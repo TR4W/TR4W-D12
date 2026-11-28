@@ -3120,7 +3120,7 @@ begin
   // scrolled.  Get() is indexed against FList, so FList is what to count.
   CC := SpotsList.Count;
     if CC = 0 then Exit;
-     if Settings.So2r.QsyInactiveRadio then
+     if Settings.So2r.QsyInactiveRadio and Settings.So2r.TwoRadioMode then
         begin
         Band := InactiveRadioptr.BandMemory
         end
@@ -3153,7 +3153,7 @@ begin
       end;
    Spot := SpotsList.Get(j);
    logger.info('[NEXTBM] CALL = ' + Spot.FCall + ' Freq = ' + IntToStr(Spot.FFrequency));
-   if Settings.So2r.QsyInactiveRadio then
+   if Settings.So2r.QsyInactiveRadio and Settings.So2r.TwoRadioMode then
       begin
       logger.Info('Enter NextBandMap INACTIVE-Radio: ' + Spot.FCall);
       PutCallToCallWindow(OnDeckCall);

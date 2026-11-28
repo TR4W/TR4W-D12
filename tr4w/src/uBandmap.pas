@@ -168,6 +168,8 @@ function TuneRadioToSpot(Spot: TSpotRecord; Radio: RadioType): boolean;
 var
   EntryBand: BandType;
   EntryMode: ModeType;
+  lockout: TOtherRadioBand;
+  otherBand: BandType;
   //  Index                                 : integer;
   QZBOffset: integer;
 const
@@ -205,36 +207,56 @@ begin
      Settings.So2r.QsyInactiveRadio := False;
      Settings.So2r.InBandLockout := False;
      end;
-  if Settings.BandMap.So2rDisplay then
-    // B1: was (not WKBusy).  This is the WIDEST of the B1 substitutions -- CPU,
-    // CAT and YCCC keying now also block a same-band SO2R spot tune, where
-    // before only the WinKeyer did.  4.105.15
-    if (ActiveBand = Spot.FBand) and (not CWStillBeingSent) then
-       begin
-       Radio := ActiveRadio;
-       Settings.So2r.QsyInactiveRadio := False;
-       end
-    else
-       begin
-       Settings.So2r.QsyInactiveRadio := True;
-       Radio := InactiveRadio;
-       end;
-  if ((Settings.So2r.InBandLockout) and (Settings.So2r.TwoRadioMode)) then
+  (* NOT WITHOUT TWO RADIO MODE (NY4I, 2026-11-28): this sends the spot to the
+    other radio, which is a two radio rule. *)
+  if Settings.BandMap.So2rDisplay and Settings.So2r.TwoRadioMode then
+     begin
+     // B1: was (not WKBusy).  This is the WIDEST of the B1 substitutions -- CPU,
+     // CAT and YCCC keying now also block a same-band SO2R spot tune, where
+     // before only the WinKeyer did.  4.105.15
+     if (ActiveBand = Spot.FBand) and (not CWStillBeingSent) then
+        begin
+        Radio := ActiveRadio;
+        Settings.So2r.QsyInactiveRadio := False;
+        end
+     else
+        begin
+        Settings.So2r.QsyInactiveRadio := True;
+        Radio := InactiveRadio;
+        end;
+     end;
+  (* THE LOCKOUT COMPARES WITH THE RADIO THAT IS NOT BEING TUNED, and only
+    while that one is connected (logstuff.OtherRadioBand). *)
+  lockout := obOff;
+  if Settings.So2r.InBandLockout then
+     begin
+     if Settings.So2r.QsyInactiveRadio and Settings.So2r.TwoRadioMode then
+        begin
+        lockout := OtherRadioBand(InActiveRadioPtr, otherBand);
+        end
+     else
+        begin
+        lockout := OtherRadioBand(ActiveRadioPtr, otherBand);
+        end;
+     end;
+  if lockout = obHeld then
      begin
      if Settings.So2r.QsyInactiveRadio then
-       if ((InActiveRadioPtr.BandMemory <> EntryBand) and (EntryBand =
-         ActiveRadioPtr.BandMemory)) then
-          begin
-          QuickDisplay(TC_2radio_warn);
-          exit;
-          end;
-     if not Settings.So2r.QsyInactiveRadio then
-       if ((ActiveBand <> EntryBand) and (EntryBand =
-         InActiveRadioPtr.BandMemory)) then // 4.92.1
-          begin
-          QuickDisplay(TC_2radio_warn);
-          exit;
-          end;
+        begin
+        if (InActiveRadioPtr.BandMemory <> EntryBand) and (EntryBand = otherBand) then
+           begin
+           QuickDisplay(TC_2radio_warn);
+           exit;
+           end;
+        end
+     else
+        begin
+        if (ActiveBand <> EntryBand) and (EntryBand = otherBand) then // 4.92.1
+           begin
+           QuickDisplay(TC_2radio_warn);
+           exit;
+           end;
+        end;
      end;
 
   // Sleep(100);  4.92.4
@@ -311,6 +333,19 @@ begin
     //  CallsignsList.CallsignIsDupe(CallWindowString, EntryBand, EntryMode, Index)
     VisibleLog.CallIsADupe(CallWindowString, EntryBand, EntryMode)
     ));
+
+  (* LAST, so nothing the tune shows covers it. *)
+  if lockout = obNotConnected then
+     begin
+     if Radio = InactiveRadio then
+        begin
+        WarnOtherRadioNotConnected(InActiveRadioPtr);
+        end
+     else
+        begin
+        WarnOtherRadioNotConnected(ActiveRadioPtr);
+        end;
+     end;
 
   (* ISSUE 185: the call window was focused above, before the call went in;
     with BAND MAP CLICK GOES TO EXCHANGE on, the cursor moves on to the

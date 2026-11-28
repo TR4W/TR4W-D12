@@ -858,6 +858,10 @@ type
       procedure lstUDPDestinationsDblClick(Sender: TObject);
       procedure chkUDPEnabledChange(Sender: TObject);
       procedure chkUDPAllQSOsChange(Sender: TObject);
+      procedure chkTwoRadioModeChange(Sender: TObject);
+      (* The options under Two radio mode are grey while it is off: they are
+        not applied then (NY4I, 2026-11-28). *)
+      procedure ShowTwoRadioEnables;
 
       procedure btnOKClick(Sender: TObject);
       procedure btnCancelClick(Sender: TObject);
@@ -3488,6 +3492,8 @@ begin
       LogPhase(FTiming, '  Cluster list (DAT)');
       BuildBindings;
       FBindings.LoadAll;
+      (* An unchanged box raises no OnChange, so asked for here too. *)
+      ShowTwoRadioEnables;
       ShowHamScorePlainHttpNote;
       ShowScoreVerifyNote;
       LogPhase(FTiming, '  Bindings');
@@ -10601,6 +10607,33 @@ end;
 procedure TPrefsForm.chkUDPAllQSOsChange(Sender: TObject);
 begin
    CaptureUDPFields;
+end;
+
+(* A handler of its own, so the blanket dirty hook leaves this box alone:
+  hence the MarkDirty here. *)
+procedure TPrefsForm.chkTwoRadioModeChange(Sender: TObject);
+begin
+   ShowTwoRadioEnables;
+   MarkDirty(Sender);
+end;
+
+procedure TPrefsForm.ShowTwoRadioEnables;
+var
+   boxes: array[0..7] of TCheckBox;
+   i: integer;
+begin
+   boxes[0] := chkAltDBuffer;
+   boxes[1] := chkAltDCQ;
+   boxes[2] := chkAlwaysBlindCQ;
+   boxes[3] := chkSkipActiveBand;
+   boxes[4] := chkInBandLockout;
+   boxes[5] := chkQSYInactive;
+   boxes[6] := chkSwapRelaySense;
+   boxes[7] := chkWaitForStrength;
+   for i := Low(boxes) to High(boxes) do
+      begin
+      boxes[i].Enabled := chkTwoRadioMode.Checked;
+      end;
 end;
 
 function TPrefsForm.ApplyNow(const aActivate: boolean): boolean;

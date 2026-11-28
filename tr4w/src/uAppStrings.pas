@@ -2022,6 +2022,8 @@ resourcestring
    (* Club Log answered in test mode (uClubLogClient); the logger's name is put
       in front by the owner. *)
    SClubLogTestModeNotice = 'TEST MODE: Club Log accepted the QSO but saved nothing. If you did not mean to test, replace the test API key, save, and restart TR4W.';
+   (* logstuff.WarnOtherRadioNotConnected; %d is the radio number, 1 or 2. *)
+   STwoRadioOtherNotConnected = 'Radio %d is not connected: its band is not skipped or locked out';
    (* THE CLOUDLOG / WAVELOG "FIND..." BUTTON beside the Station profile
       (NY4I, 2026-11-24): one read-only GET of the station locations the key's
       owner has, to pick the NUMBER from. Nothing is sent that is not a read;

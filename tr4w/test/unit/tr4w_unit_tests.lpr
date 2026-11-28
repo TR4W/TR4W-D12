@@ -240,6 +240,7 @@ uses
    uTestQSONumberAndNameEntry in 'uTestQSONumberAndNameEntry.pas',
    uTestPostalCodeEntry in 'uTestPostalCodeEntry.pas',
    uTestRSTWordReading in 'uTestRSTWordReading.pas',
+   uTestTwoRadioBand in 'uTestTwoRadioBand.pas',
    uTestSortedStringList in 'uTestSortedStringList.pas',
    uTestCallsignsList   in 'uTestCallsignsList.pas',
    uTestOffBandCredit   in 'uTestOffBandCredit.pas',
@@ -1433,6 +1434,7 @@ begin
    RegisterSuite(TQSONumberAndNameEntryTests.Create('QSONumberAndNameEntry'));
    RegisterSuite(TPostalCodeEntryTests.Create('PostalCodeEntry'));
    RegisterSuite(TRSTWordReadingTests.Create('RSTWordReading'));
+   RegisterSuite(TTwoRadioBandTests.Create('TwoRadioBand'));
    RegisterSuite(TSortedStringListTests.Create('SortedStringList'));
    RegisterSuite(TCallsignsListTests.Create('CallsignsList'));
    RegisterSuite(TTestNetFraming.Create('NetFraming'));

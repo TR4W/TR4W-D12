@@ -397,7 +397,7 @@ begin
   // Focus must freeze the VIEW, never the MODEL.  Display still honours the
   // flag, so the rows stay put under the operator's mouse; the spots are now
   // waiting there when focus leaves instead of being lost.
-  if Settings.BandMap.So2rDisplay then
+  if Settings.BandMap.So2rDisplay and Settings.So2r.TwoRadioMode then
     if ((Radio1.FilteredStatus.Freq <> 0) and (Radio2.FilteredStatus.Freq <> 0))
       then
       if ((ActiveBand <> Spot.Fband) and (InactiveRadioptr.BandMemory <>

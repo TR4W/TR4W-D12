@@ -573,6 +573,27 @@ var
 procedure BandChange(var ActiveBand: BandType; Direction: DirectionType;
                      Radio: RadioPtr = nil);
 
+(* WHAT A TWO RADIO RULE MAY DO ABOUT THE OTHER RADIO'S BAND (NY4I,
+  2026-11-28: a radio 2 that had been switched off, and two radio mode
+  unticked, still took 20 m out of Alt-B). Skip the active band and in-band
+  lockout both ask this.
+
+  - obOff: two radio mode is off. No rule under it applies.
+  - obNotConnected: the other radio is not there, so its band cannot be known.
+    The caller lets the operator have every band, and says so.
+  - obHeld: the other radio is connected and reports aBand. aBand is its own
+    present reading, never BandMemory, which the log restores from the last
+    run. *)
+type
+   TOtherRadioBand = (obOff, obNotConnected, obHeld);
+function OtherRadioBandState(const aTwoRadioMode, aOtherLive: boolean): TOtherRadioBand;
+(* Connected, usable, and has reported a frequency. *)
+function RadioIsLive(aRadio: RadioPtr): boolean;
+(* The state of the radio that is not aRadio; aBand is set for obHeld. *)
+function OtherRadioBand(aRadio: RadioPtr; out aBand: BandType): TOtherRadioBand;
+(* On the quick command line: the radio that is not aRadio is not connected. *)
+procedure WarnOtherRadioNotConnected(aRadio: RadioPtr);
+
 procedure CalculateQSOPoints(var RXData: ContestExchange); overload;
 (* A LOGGED QSO, SCORED BY ITS OWN RECORDED STATION -- log schema 3, stage 3:
   the rescore, the ADIF import and Edit QSO hand in the row's my_* facts, and
@@ -1162,6 +1183,69 @@ begin
   Result := Radio^.tFactoryObject.CoversFrequency(f);
 end;
 
+function OtherRadioBandState(const aTwoRadioMode, aOtherLive: boolean): TOtherRadioBand;
+begin
+  if not aTwoRadioMode then
+     begin
+     Result := obOff;
+     end
+  else if not aOtherLive then
+     begin
+     Result := obNotConnected;
+     end
+  else
+     begin
+     Result := obHeld;
+     end;
+end;
+
+function RadioIsLive(aRadio: RadioPtr): boolean;
+begin
+  Result := (aRadio <> nil) and (aRadio^.tFactoryObject <> nil) and
+            aRadio^.tFactoryObject.IsConnected and
+            aRadio^.tFactoryObject.IsOperational and
+            (aRadio^.FilteredStatus.Freq <> 0);
+end;
+
+function OtherOfTheTwoRadios(aRadio: RadioPtr): RadioPtr;
+begin
+  if aRadio = @Radio1 then
+     begin
+     Result := @Radio2;
+     end
+  else
+     begin
+     Result := @Radio1;
+     end;
+end;
+
+function OtherRadioBand(aRadio: RadioPtr; out aBand: BandType): TOtherRadioBand;
+var
+  other: RadioPtr;
+begin
+  aBand := NoBand;
+  other := OtherOfTheTwoRadios(aRadio);
+  (* The link is asked about only in two radio mode. *)
+  Result := OtherRadioBandState(Settings.So2r.TwoRadioMode,
+               Settings.So2r.TwoRadioMode and RadioIsLive(other));
+  if Result = obHeld then
+     begin
+     aBand := other^.FilteredStatus.Band;
+     end;
+end;
+
+procedure WarnOtherRadioNotConnected(aRadio: RadioPtr);
+var
+  number: integer;
+begin
+  number := 1;
+  if OtherOfTheTwoRadios(aRadio) = @Radio2 then
+     begin
+     number := 2;
+     end;
+  QuickDisplay(UnicodeFormat(STwoRadioOtherNotConnected, [number]));
+end;
+
 procedure BandChange(var ActiveBand: BandType; Direction: DirectionType;
                      Radio: RadioPtr = nil);
 
@@ -1172,6 +1256,8 @@ var
   TempInteger: integer;
   attempts: integer;
   startBand: BandType;
+  otherState: TOtherRadioBand;
+  otherBand: BandType;
 begin
   if Radio = nil then
      begin
@@ -1186,6 +1272,14 @@ begin
   // walk needs.
   startBand := ActiveBand;
   attempts := 0;
+
+  (* Asked once, before the walk. *)
+  otherState := obOff;
+  otherBand := NoBand;
+  if Settings.So2r.SkipActiveBand then
+     begin
+     otherState := OtherRadioBand(Radio, otherBand);
+     end;
 
   NextBand:
 
@@ -1266,22 +1360,20 @@ begin
        goto NextBand;
        end;
 
-  if Settings.So2r.SkipActiveBand then
+  if (otherState = obHeld) and (otherBand = ActiveBand) then
      begin
-     if (Radio1.BandMemory = ActiveBand) then
-        begin
-        goto NextBand;
-        end;
-     if (Radio2.BandMemory = ActiveBand) then
-        begin
-        goto NextBand;
-        end;
+     goto NextBand;
      end;
 
   SendStationStatus(sstBandModeFreq);
 
   //{WLI}
   DisplayBandMode(ActiveBand, ActiveMode, True);
+
+  if otherState = obNotConnected then
+     begin
+     WarnOtherRadioNotConnected(Radio);
+     end;
 
   //?? ??? ???? ?????? ? ?????????
   {

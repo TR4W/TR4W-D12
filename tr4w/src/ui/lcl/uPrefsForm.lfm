@@ -4137,6 +4137,7 @@ object PrefsForm: TPrefsForm
         AutoSize = False
         Caption = 'Two radio mode'
         TabOrder = 0
+        OnChange = chkTwoRadioModeChange
       end
       object lblTwoRadioIntro: TLabel
         Left = 12

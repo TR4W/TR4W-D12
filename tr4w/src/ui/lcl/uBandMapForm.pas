@@ -1028,7 +1028,7 @@ begin
       end;
 
    if ((Radio1.FilteredStatus.Freq <> 0) and (Radio2.FilteredStatus.Freq <> 0)) and
-      Settings.So2r.QsyInactiveRadio then
+      Settings.So2r.QsyInactiveRadio and Settings.So2r.TwoRadioMode then
       begin
       InactiveRadioPtr.BandMemory := spot.FBand;
       tClearDupeInfoCall;

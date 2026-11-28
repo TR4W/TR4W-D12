@@ -13082,3 +13082,8 @@ msgstr ""
 #, fuzzy
 msgid "TEST MODE: Club Log accepted the QSO but saved nothing. If you did not mean to test, replace the test API key, save, and restart TR4W."
 msgstr ""
+
+#: uappstrings.stworadioothernotconnected
+#, fuzzy, object-pascal-format
+msgid "Radio %d is not connected: its band is not skipped or locked out"
+msgstr ""
