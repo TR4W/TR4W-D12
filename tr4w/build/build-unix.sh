@@ -1406,7 +1406,7 @@ stage_package() {
    # without it no server certificate can be verified, on any platform, and
    # FPC does not fall back to a system trust store -- see uTLSTrust.pas.
    for f in cty.dat TRMASTER.DTA commands_help_eng.ini r150s.dat rfobl.dat \
-            cluster_commands.txt cacert.pem; do
+            cluster_commands.txt cacert.pem trcluster.dat; do
       if [ -f "$TARGET/$f" ]; then
          cp "$TARGET/$f" "$stage/"
       else

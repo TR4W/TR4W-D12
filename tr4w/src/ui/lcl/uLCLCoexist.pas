@@ -225,6 +225,25 @@ begin
    // Registers the widgetset and the platform services an LCL form needs to
    // create its window.  It does not start a message loop; RunLCLApplication
    // does that, once TR4W has finished starting up.
+
+   {$IFDEF LINUX}
+   (* LET THE LCL SCALE THE FORMS TO THE SCREEN'S DPI -- LINUX ONLY. gtk2
+     sizes system-font text by the desktop's DPI whatever the program asks.
+     With scaling off, a 192 DPI desktop (Mint on a Panasonic CF-33,
+     2026-11-28) drew that text about twice the height of the 96 DPI controls
+     holding it, and left fonts given in pixels half the size.
+
+     NOT ON WINDOWS, whose manifest declares no DPI awareness, and not on
+     macOS, where this was not seen.
+
+     A FORM IS SCALED AT THE END OF ITS AfterConstruction, AFTER OnCreate.
+     So code that sizes a window from measured text belongs in an
+     AfterConstruction override, after inherited; before it, the text is
+     already screen-sized and the controls are not, so the growth gets
+     scaled a second time. A pixel constant applied after construction goes
+     through Scale96ToForm. *)
+   Application.Scaled := True;
+   {$ENDIF}
    Application.Initialize;
    gInitialised := True;
 

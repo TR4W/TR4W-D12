@@ -1382,6 +1382,7 @@ type
    public
       constructor Create(AOwner: TComponent); override;
       destructor Destroy; override;
+      procedure AfterConstruction; override;
       (* The scroll box a designed page's controls sit in, or the page itself
         when it has none. Public so uTestPrefsPlacement can ask where a
         designed control now lives. *)
@@ -2406,7 +2407,6 @@ begin
    // uncalled -- which opened Preferences with an empty navigation strip and no
    // error anywhere, because an empty tree is not a failure to any layer here.
    BuildNavTree;
-   FitNavWidth;
    LogPhase(FTiming, 'BuildNavTree');
 
    // THE SEARCH RESULTS OVERLAY, created here rather than streamed.
@@ -2464,6 +2464,15 @@ begin
    // has nothing unsaved, but the designer leaves every button enabled, and
    // FDirty being False by default would never say so.
    Dirty := False;
+end;
+
+(* The navigation strip is widened to its widest caption here, not in the
+  constructor: the inherited call has by then scaled the form, so the text and
+  the strip are measured at the same size (uLCLCoexist.InitLCLApplication). *)
+procedure TPrefsForm.AfterConstruction;
+begin
+   inherited AfterConstruction;
+   FitNavWidth;
 end;
 
 // The nav sections are DESIGNED, not built here -- add one in the IDE, set its

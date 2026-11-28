@@ -335,6 +335,7 @@ type
    public
       constructor Create(AOwner: TComponent); override;
       destructor Destroy; override;
+      procedure AfterConstruction; override;
       (* A callbook reply, on the main thread.  Fills ONLY the boxes that are
         still empty, and says so. *)
       procedure ApplyCallbook(const aRec: TCallbookRecord);
@@ -506,14 +507,7 @@ begin
       cbxContinent.Items.EndUpdate;
    end;
 
-   FBaseClientHeight := ClientHeight;
-   FBaseClientWidth := ClientWidth;
-   FBaseHeaderHeight := pnlHeader.Height;
    AssignCaptions;
-   (* The captions are final now: every page's label column is fitted to its
-     language once, and the window is as wide as the widest page needs. *)
-   FBaseClientWidth := FBaseClientWidth
-                       + GrowWithinRoom(FitPageColumns, Screen.WorkAreaWidth - Width);
    ApplyFieldHelp;
    LoadStation;
    LoadWSJTX;
@@ -521,6 +515,22 @@ begin
 
    FPlan := SetupPagePlan([]);
    FIndex := 0;
+end;
+
+(* THE GEOMETRY, once the inherited call has scaled the form
+  (uLCLCoexist.InitLCLApplication). The designed sizes are kept for every later
+  page change, so read in the constructor they would shrink the window to its
+  unscaled size on the second page. *)
+procedure TfrmSetupWizard.AfterConstruction;
+begin
+   inherited AfterConstruction;
+   FBaseClientHeight := ClientHeight;
+   FBaseClientWidth := ClientWidth;
+   FBaseHeaderHeight := pnlHeader.Height;
+   (* The captions are final: every page's label column is fitted to its
+     language once, and the window is as wide as the widest page needs. *)
+   FBaseClientWidth := FBaseClientWidth
+                       + GrowWithinRoom(FitPageColumns, Screen.WorkAreaWidth - Width);
    ShowCurrentPage;
 end;
 
@@ -1503,7 +1513,7 @@ begin
      lay out from measurement and can be wider than the designed window.  The
      page control's frame is SLACK.  FBaseClientWidth already holds what the
      widest fitted page needs (FitPageColumns). *)
-   neededWidth := aHostedWidth + SLACK;
+   neededWidth := aHostedWidth + Scale96ToForm(SLACK);
    if neededWidth < FBaseClientWidth then
       begin
       neededWidth := FBaseClientWidth;
@@ -1528,7 +1538,7 @@ begin
 
    (* The designed page area under a taller header: the window grows by what
      the header grew, so no page loses its bottom rows. *)
-   needed := pnlHeader.Height + aHosted + pnlButtons.Height + SLACK;
+   needed := pnlHeader.Height + aHosted + pnlButtons.Height + Scale96ToForm(SLACK);
    if needed < FBaseClientHeight + (pnlHeader.Height - FBaseHeaderHeight) then
       begin
       needed := FBaseClientHeight + (pnlHeader.Height - FBaseHeaderHeight);

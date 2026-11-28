@@ -208,7 +208,9 @@ begin
       // height of one button; at the inherited size two words fill the width and
       // the rest is clipped, which is what NY4I saw.
       lab.ParentFont := False;
-      lab.Font.Height := -11;
+      (* Scaled here: this runs at the show, after the LCL has scaled the form,
+        so a pixel height set now would stay at its 96 DPI size. *)
+      lab.Font.Height := Scale96ToForm(-11);
 
       FCaptions[k] := lab;
       FKeys[k].Caption := '';   // the panel no longer draws its own text

@@ -646,6 +646,10 @@ var
     file states none. *)
   SavedMainWindowScale: integer = 0;
 
+(* Set by a start with no saved window layout; PlaceFirstRunFunctionKeys
+  clears it. *)
+  GPlaceKeysUnderMainWindow: boolean = False;
+
 //function DrawEdit(lParam: lParam; wParam: wParam): Cardinal;
 procedure ProcessMenu(menuID: integer);
 procedure ProcessTAB(lowparam: Word);
@@ -3519,17 +3523,14 @@ begin
 
   if tr4w_WindowsArray[tw_MAINWINDOW_INDEX].WndRect.Right = 0 then
      begin
-     Left := (GetSystemMetrics(SM_CXSCREEN) - 46 * 17) div 2;
+     Left := (GetSystemMetrics(SM_CXSCREEN) - MainWindowLayoutWidth) div 2;
      tr4w_WindowsArray[tw_MAINWINDOW_INDEX].WndRect.Top := 100;
      tr4w_WindowsArray[tw_MAINWINDOW_INDEX].WndRect.Left := Left;
 
+     (* Its place depends on the main window's real size, which does not
+       exist yet: RestoreToolWindows puts it under the main window. *)
      tr4w_WindowsArray[tw_FUNCTIONKEYSWINDOW_INDEX].WndVisible := True;
-     tr4w_WindowsArray[tw_FUNCTIONKEYSWINDOW_INDEX].WndRect.Top := 24 * 17 + 100;
-     tr4w_WindowsArray[tw_FUNCTIONKEYSWINDOW_INDEX].WndRect.Left := Left;
-     tr4w_WindowsArray[tw_FUNCTIONKEYSWINDOW_INDEX].WndRect.Right := 46 * 17 +
-       Left;
-     tr4w_WindowsArray[tw_FUNCTIONKEYSWINDOW_INDEX].WndRect.Bottom := 24 * 17 +
-       130 + 40;
+     GPlaceKeysUnderMainWindow := True;
 
      tr4w_WindowsArray[tw_NETWINDOW_INDEX].WndRect.Right := 500;
      tr4w_WindowsArray[tw_TELNETWINDOW_INDEX].WndRect.Right := 650;
@@ -5450,6 +5451,41 @@ const
 
 { THE TOOL WINDOWS.  Runs from the MESSAGE LOOP, not before it -- see
   OpenOtherWindows. }
+(* THE FIRST START'S FUNCTION KEYS WINDOW, UNDER THE MAIN WINDOW (NY4I,
+  2026-11-28). Until then it was given a fixed rectangle sized for a 782 px
+  main window five log rows tall, which a first start no longer is. The main
+  window is on screen by now, so its client origin says where its bottom
+  really is, title bar and menu included. *)
+procedure PlaceFirstRunFunctionKeys;
+var
+   main, keys: Types.TRect;
+   work: Types.TRect;
+   shiftUp: integer;
+begin
+   if (not GPlaceKeysUnderMainWindow) or (TR4WMainForm = nil) then
+      begin
+      Exit;
+      end;
+   GPlaceKeysUnderMainWindow := False;
+
+   main := Types.Rect(TR4WMainForm.Left, TR4WMainForm.Top,
+                      TR4WMainForm.Left + TR4WMainForm.Width,
+                      TR4WMainForm.ClientOrigin.Y + TR4WMainForm.ClientHeight);
+   work := TR4WMainForm.Monitor.WorkareaRect;
+   keys := FirstRunKeysPlacement(main, FirstRunKeysHeight(MainWindowScale),
+                                 TR4WMainForm.ClientOrigin.Y - TR4WMainForm.Top,
+                                 work.Top, work.Bottom, shiftUp);
+   if shiftUp > 0 then
+      begin
+      TR4WMainForm.Top := TR4WMainForm.Top - shiftUp;
+      end;
+   tr4w_WindowsArray[tw_FUNCTIONKEYSWINDOW_INDEX].WndRect := keys;
+   logger.Info('[Startup] first start: Function Keys at (%d,%d) %d x %d, main ' +
+               'window moved up %d',
+               [keys.Left, keys.Top, keys.Right - keys.Left,
+                keys.Bottom - keys.Top, shiftUp]);
+end;
+
 procedure RestoreToolWindows;
 var
   i: WindowsType;
@@ -5458,6 +5494,8 @@ var
   chosen: WindowsType;
 begin
   try
+     PlaceFirstRunFunctionKeys;
+
      (* THE BAND MAP OR THE DUPE SHEET, FROM CATEGORY-ASSISTED -- issue 201.
        This runs once, when a contest is opened, so the chosen window joins
        the saved layout and opens in the loop below; a mid-contest change of
@@ -10004,6 +10042,29 @@ end;
   2026-11-21). WS_FIRST_RUN is that setting's default scale, so a fresh
   install opens exactly as before; what is not carried over is a non-default
   WINDOW SIZE in a file with no saved window layout at all. *)
+function FirstRunMainWindowScale: integer;
+const
+   (* What the window needs round its client area -- title bar, menu, status
+     strip and a margin -- in pixels at 96 DPI. An allowance: none of it can
+     be measured before the window has a handle. *)
+   WINDOW_CHROME_96 = 100;
+var
+   dpi: integer;
+begin
+   (* THE DIALOGS' DPI: the screen's only where the LCL scales them. *)
+   if Application.Scaled then
+      begin
+      dpi := Screen.PixelsPerInch;
+      end
+   else
+      begin
+      dpi := 96;
+      end;
+
+   Result := uMainLayout.FirstRunScale(dpi, Screen.WorkAreaWidth,
+                Screen.WorkAreaHeight - (WINDOW_CHROME_96 * dpi) div 96);
+end;
+
 function MainWindowScale: integer;
 begin
    if (SavedMainWindowScale >= uMainLayout.WS_MIN) and
@@ -10013,7 +10074,7 @@ begin
       end
    else
       begin
-      Result := uMainLayout.WS_FIRST_RUN;
+      Result := FirstRunMainWindowScale;
       end;
 end;
 

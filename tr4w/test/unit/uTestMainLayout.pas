@@ -82,6 +82,8 @@ type
       procedure Test_ScaleForClientAtItsBoundaries;
       procedure Test_TheScaleFollowsTheWidth;
       procedure Test_AShortWindowCapsTheScale;
+      procedure Test_FirstRunScaleFollowsTheDialogsDpi;
+      procedure Test_FirstRunKeysGoUnderTheMainWindow;
       procedure Test_StretchXKeepsEveryEdge;
       procedure Test_TheBottomBandStretchesToTheWidth;
       procedure Test_TheLogCellPadGrowsWithTheFont;
@@ -1565,6 +1567,72 @@ begin
    end;
 end;
 
+procedure TMainLayoutTests.Test_FirstRunScaleFollowsTheDialogsDpi;
+const
+   BIG = 100000;
+
+   (* The client height a first-run window needs at aWS. *)
+   function FirstRunHeight(const aWS: integer): integer;
+   begin
+      Result := FixedBandsHeight(aWS) +
+                LogHeightForRows(MAIN_LOG_FIRST_RUN_ROWS, aWS);
+   end;
+
+begin
+   BeginTest('MainLayout: a first start is as large as the scaled dialogs, ' +
+             'where the screen has room');
+
+   CheckEquals(WS_FIRST_RUN, FirstRunScale(96, BIG, BIG), 'unscaled dialogs');
+   CheckEquals(WS_FIRST_RUN, FirstRunScale(96, 100, 100),
+               'unscaled dialogs on a tiny screen: the room is not consulted');
+   CheckEquals(WS_FIRST_RUN, FirstRunScale(0, BIG, BIG), 'no DPI answer');
+   CheckEquals(2 * WS_FIRST_RUN, FirstRunScale(192, BIG, BIG), '192 DPI');
+   CheckEquals(25, FirstRunScale(144, BIG, BIG), '144 DPI');
+   CheckEquals(WS_MAX, FirstRunScale(960, BIG, BIG), 'never above WS_MAX');
+
+   (* The CF-33's work area, near enough: both dimensions fit at 34. *)
+   CheckEquals(34, FirstRunScale(192, 2160, 1200), 'a 2160 wide screen');
+
+   CheckEquals(30, FirstRunScale(192, LayoutWidth(30), BIG),
+               'lowered to the width');
+   CheckEquals(28, FirstRunScale(192, BIG, FirstRunHeight(28)),
+               'lowered to the height, the log''s rows included');
+   CheckEquals(WS_FIRST_RUN, FirstRunScale(192, 100, 100),
+               'never below the unscaled first start');
+end;
+
+procedure TMainLayoutTests.Test_FirstRunKeysGoUnderTheMainWindow;
+var
+   main, keys: TRect;
+   shiftUp: integer;
+begin
+   BeginTest('MainLayout: a first start puts Function Keys under the main ' +
+             'window, as wide as it');
+
+   CheckEquals(70, FirstRunKeysHeight(WS_FIRST_RUN), 'height at 96 DPI');
+   CheckEquals(140, FirstRunKeysHeight(2 * WS_FIRST_RUN), 'height at 192 DPI');
+
+   (* Room to spare: directly under, nothing moves. *)
+   main := Rect(300, 100, 1082, 700);
+   keys := FirstRunKeysPlacement(main, 70, 30, 0, 1000, shiftUp);
+   CheckEquals(300, keys.Left, 'left edges line up');
+   CheckEquals(1082, keys.Right, 'right edges line up');
+   CheckEquals(700, keys.Top, 'its title bar starts where the main window ends');
+   CheckEquals(770, keys.Bottom, 'its height');
+   CheckEquals(0, shiftUp, 'nothing to move');
+
+   (* 40 px short, with 100 above: the main window moves up 40 and the keys
+     follow it. *)
+   keys := FirstRunKeysPlacement(main, 70, 30, 0, 760, shiftUp);
+   CheckEquals(40, shiftUp, 'the main window moves up by the shortfall');
+   CheckEquals(660, keys.Top, 'still directly under the moved window');
+
+   (* 150 short with only 100 above: the keys stay on screen and overlap. *)
+   keys := FirstRunKeysPlacement(main, 70, 30, 0, 650, shiftUp);
+   CheckEquals(100, shiftUp, 'never above the work area');
+   CheckEquals(550, keys.Top, 'its bottom is the work area''s bottom');
+end;
+
 (* THE HEIGHT CAP ON A SHOWN WINDOW: wide enough for ws 20 and only as tall as
   ws 17's floor stays at 17; made tall enough for 19, it steps to 19 and no
   further. *)
@@ -1871,6 +1939,8 @@ begin
    Test_ScaleForClientAtItsBoundaries;
    Test_TheScaleFollowsTheWidth;
    Test_AShortWindowCapsTheScale;
+   Test_FirstRunScaleFollowsTheDialogsDpi;
+   Test_FirstRunKeysGoUnderTheMainWindow;
    Test_StretchXKeepsEveryEdge;
    Test_TheBottomBandStretchesToTheWidth;
    Test_TheLogCellPadGrowsWithTheFont;

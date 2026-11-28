@@ -286,6 +286,7 @@ type
    public
       constructor Create(AOwner: TComponent); override;
       destructor Destroy; override;
+      procedure AfterConstruction; override;
       procedure EditRadio(const aRadio: TRadioDefinition; const aOnDone: TRadioEditDone);
       (* THE EDITOR AS PART OF ANOTHER WINDOW.  Loads aRadio and moves the
         editing panel into aHost, centred; this form itself is never shown and
@@ -637,8 +638,14 @@ begin
 
    PopulateTypeCombo;
    PopulatePortCombos;
+end;
 
-   (* Last: every caption is final here (TranslateForm, the poll rate). *)
+(* Every caption is final by here (TranslateForm, the poll rate), and the
+  inherited call has scaled the form: the fitting measures text at the screen's
+  size, so the controls must be at that size too. *)
+procedure TRadioEditForm.AfterConstruction;
+begin
+   inherited AfterConstruction;
    FitLayout;
 end;
 

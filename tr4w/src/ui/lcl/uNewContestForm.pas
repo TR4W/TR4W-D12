@@ -218,6 +218,7 @@ type
     function  OpenSelectedRow: boolean;
   public
     destructor Destroy; override;
+    procedure AfterConstruction; override;
     { Population -- what WM_INITDIALOG used to do with CreateWindow calls. }
     procedure PopulateFiles(const aDir: string);
     procedure FillContests;
@@ -358,8 +359,11 @@ const
     The three move together: the field column starts one gap right of where the
     label column ends, and ROW_FIELD_WIDTH is only the DESIGN width -- the
     fields are akRight-anchored and stretch with the form. }
-  ROW_LABEL_LEFT  = 8;
-  ROW_LABEL_WIDTH = 160;
+  (* The label column's right edge stays at 168. It starts 6 px further left
+    than lblMyCall since 2026-11-28: gtk2's Ubuntu font draws
+    CATEGORY-TRANSMITTER a little wider than 160. *)
+  ROW_LABEL_LEFT  = 2;
+  ROW_LABEL_WIDTH = 166;
   ROW_FIELD_LEFT  = 176;
   ROW_FIELD_WIDTH = 180;
   FIRST_CHOICE_ROW = 4;   // rows 1..3 are free text, 4..9 are CATEGORY-* lists
@@ -452,7 +456,6 @@ end;
 procedure TfrmNewContest.HandleCreate(Sender: TObject);
 begin
    BuildRows;
-   FFileGridDesigned := grdFiles.Width;
    SetFileGridHeaders;
    edtMyCall.OnChange := FieldChanged;
    FNotified := NoContest;
@@ -460,8 +463,18 @@ begin
       its OnChange finds no list yet and only records the value. *)
    chkSoonestFirst.Checked := GSoonestFirst;
    FillContests;
-   SizeContestList;
    FillCategories;
+end;
+
+(* THE SIZES THAT DEPEND ON THE SCREEN'S SCALE. The LCL scales the form at the
+  end of the inherited call, after OnCreate (uLCLCoexist.InitLCLApplication).
+  Measured in OnCreate, the contest list's width was added in screen pixels and
+  then scaled again: 3764 px wide on a 2160 px screen. *)
+procedure TfrmNewContest.AfterConstruction;
+begin
+   inherited AfterConstruction;
+   FFileGridDesigned := grdFiles.Width;
+   SizeContestList;
 end;
 
 destructor TfrmNewContest.Destroy;
@@ -1249,10 +1262,11 @@ begin
 
    for i := Low(FRows) to High(FRows) do
       begin
-      rowTop := ROW_TOP + shift + (i - 1) * ROW_HEIGHT;
+      (* ROW_TOP and ROW_HEIGHT are 96 DPI numbers; shift is measured. *)
+      rowTop := Scale96ToForm(ROW_TOP + (i - 1) * ROW_HEIGHT) + shift;
       if Assigned(FRows[i].Caption) then
          begin
-         FRows[i].Caption.Top := rowTop + 3;
+         FRows[i].Caption.Top := rowTop + Scale96ToForm(3);
          end;
       if Assigned(FRows[i].Field) then
          begin

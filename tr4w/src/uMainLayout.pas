@@ -292,6 +292,42 @@ const
 function ScaleForClient(const aClientWidth, aLayoutHeight,
                         aCurrentWs: integer): integer;
 
+(* THE SCALE A FIRST START OPENS AT ON A SCREEN WHOSE DIALOGS ARE SCALED
+  (NY4I, 2026-11-28: "start the main window at the dialogs size until a user
+  does a resize"). A saved scale is never passed through here.
+
+  - aDpi: the DPI the LCL scales the dialogs to; 96 where it does not scale
+    them (Application.Scaled off), whatever the screen reports.
+  - aRoomWidth, aRoomHeight: the largest client area the screen can give.
+
+  At 96 or less the answer is WS_FIRST_RUN, whatever the room. Above it,
+  WS_FIRST_RUN grown by aDpi / 96, lowered until the layout with a first-run
+  log fits the room, and never below WS_FIRST_RUN. *)
+function FirstRunScale(const aDpi, aRoomWidth, aRoomHeight: integer): integer;
+
+(* The Function Keys window's first height: 70 px at WS_FIRST_RUN, in
+  proportion at a larger first scale. *)
+function FirstRunKeysHeight(const aWS: integer): integer;
+
+(* WHERE THE FUNCTION KEYS WINDOW FIRST GOES: directly under the main window,
+  as wide as it. Asked once the main window is on screen, on a first start
+  only.
+
+  - aMain: the main window's left and right, its top as the window's Top, and
+    its bottom as the lowest screen row it covers.
+  - aKeysHeight: the keys window's client height.
+  - aCaptionHeight: what a window's title bar adds above its client area.
+  - aWorkTop, aWorkBottom: the screen's work area.
+
+  Result is the keys window's rectangle (top is its Top, bottom is Top plus
+  its client height). aMainShiftUp is how far the main window must move up so
+  that both fit, never past aWorkTop; where they cannot both fit, the keys
+  window is lifted to stay on screen and overlaps the main window's bottom. *)
+function FirstRunKeysPlacement(const aMain: TRect;
+                               const aKeysHeight, aCaptionHeight,
+                                     aWorkTop, aWorkBottom: integer;
+                               out aMainShiftUp: integer): TRect;
+
 implementation
 
 const
@@ -593,6 +629,65 @@ begin
       begin
       Result := WS_MAX;
       end;
+end;
+
+function FirstRunScale(const aDpi, aRoomWidth, aRoomHeight: integer): integer;
+const
+   DESIGN_DPI = 96;
+begin
+   Result := WS_FIRST_RUN;
+   if aDpi <= DESIGN_DPI then
+      begin
+      Exit;
+      end;
+
+   Result := ClampScale((WS_FIRST_RUN * aDpi) div DESIGN_DPI);
+   while (Result > WS_FIRST_RUN) and
+         ((LayoutWidth(Result) > aRoomWidth) or
+          (FixedBandsHeight(Result) +
+           LogHeightForRows(MAIN_LOG_FIRST_RUN_ROWS, Result) > aRoomHeight)) do
+      begin
+      Dec(Result);
+      end;
+end;
+
+function FirstRunKeysHeight(const aWS: integer): integer;
+const
+   HEIGHT_AT_FIRST_RUN_SCALE = 70;
+begin
+   Result := (HEIGHT_AT_FIRST_RUN_SCALE * aWS) div WS_FIRST_RUN;
+end;
+
+function FirstRunKeysPlacement(const aMain: TRect;
+                               const aKeysHeight, aCaptionHeight,
+                                     aWorkTop, aWorkBottom: integer;
+                               out aMainShiftUp: integer): TRect;
+var
+   top, overrun, room: integer;
+begin
+   aMainShiftUp := 0;
+   top := aMain.Bottom;
+
+   overrun := top + aCaptionHeight + aKeysHeight - aWorkBottom;
+   if overrun > 0 then
+      begin
+      room := aMain.Top - aWorkTop;
+      if room < 0 then
+         begin
+         room := 0;
+         end;
+      if overrun < room then
+         begin
+         aMainShiftUp := overrun;
+         end
+      else
+         begin
+         aMainShiftUp := room;
+         end;
+      top := top - overrun;
+      end;
+
+   Result := Rect(aMain.Left, top, aMain.Right, top + aKeysHeight);
 end;
 
 function ScaleForClient(const aClientWidth, aLayoutHeight,
