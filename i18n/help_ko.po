@@ -2820,9 +2820,12 @@ msgctxt "TC_HELP_RADIO_EDITOR_PORT"
 msgid "The serial port the radio's CAT (control) cable is connected to. A port marked (not present) is the port this radio is set to but which is not plugged in right now; it is kept unless you choose another."
 msgstr "직렬 포트 라디오의 CAT (제어) 케이블에 연결됩니다. 표시된 포트 (현재 되지 않음) 포트 이 라디오 설정 하지만 지금은 폐쇄 되지 않는; 그것은 당신이 다른 선택 하지 않는 한 유지."
 
+# 2026-11-28: the English was reworded (issue 346); please check this text.
 #. Config command: RADIO EDITOR STARTUP COMMAND
+#, fuzzy
+#| msgid "Text sent to the radio exactly as typed (up to 50 characters), once each time the link to the radio comes up, after a short wait for the radio to settle; it is sent again after the radio is power-cycled. Use it for a radio setting you always want. On an Icom radio it is not sent: a CI-V frame must begin with the bytes FE FE and end with FD, which typed text is not, and the log says why."
 msgctxt "TC_HELP_RADIO_EDITOR_STARTUP_COMMAND"
-msgid "Text sent to the radio exactly as typed (up to 50 characters), once each time the link to the radio comes up, after a short wait for the radio to settle; it is sent again after the radio is power-cycled. Use it for a radio setting you always want. On an Icom radio it is not sent: a CI-V frame must begin with the bytes FE FE and end with FD, which typed text is not, and the log says why."
+msgid "Text sent to the radio exactly as typed (up to 50 characters), once each time the link to the radio comes up, after a short wait for the radio to settle; it is sent again after the radio is power-cycled. Use it for a radio setting you always want. It is for radios whose commands are plain (ASCII) text: it cannot carry binary commands, and hex digits typed here are sent as text. On an Icom radio it is not sent: a CI-V frame must begin with the bytes FE FE and end with FD, which typed text is not, and the log says why. It is not sent through FLRig either, and through DXLab Commander it must be one complete Commander message."
 msgstr "입력 (최대 50 문자)로 정확히 라디오로 전송 된 텍스트는 라디오에 링크를 한 번, 전파가 정착하기 위해 짧은 대기 후; 라디오가 재생 된 후 다시 전송됩니다. 항상 원하는 라디오 설정을 위해 사용하십시오. Icom 라디오에서 전송되지 않습니다 : CI-V 프레임은 바이트 FE FE와 FD와 함께 시작해야하며, 유형 텍스트가 아니라 로그는 왜 말한다."
 
 #. Config command: RADIO EDITOR STOP BITS

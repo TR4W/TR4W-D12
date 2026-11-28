@@ -2820,9 +2820,12 @@ msgctxt "TC_HELP_RADIO_EDITOR_PORT"
 msgid "The serial port the radio's CAT (control) cable is connected to. A port marked (not present) is the port this radio is set to but which is not plugged in right now; it is kept unless you choose another."
 msgstr "Do portu szeregowego podłączony jest kabel CAT (sterujący). Port oznaczony (nie obecny) jest portem, do którego nastawione jest to radio, ale który nie jest teraz podłączony; jest on przechowywany, chyba że wybierzesz inne."
 
+# 2026-11-28: the English was reworded (issue 346); please check this text.
 #. Config command: RADIO EDITOR STARTUP COMMAND
+#, fuzzy
+#| msgid "Text sent to the radio exactly as typed (up to 50 characters), once each time the link to the radio comes up, after a short wait for the radio to settle; it is sent again after the radio is power-cycled. Use it for a radio setting you always want. On an Icom radio it is not sent: a CI-V frame must begin with the bytes FE FE and end with FD, which typed text is not, and the log says why."
 msgctxt "TC_HELP_RADIO_EDITOR_STARTUP_COMMAND"
-msgid "Text sent to the radio exactly as typed (up to 50 characters), once each time the link to the radio comes up, after a short wait for the radio to settle; it is sent again after the radio is power-cycled. Use it for a radio setting you always want. On an Icom radio it is not sent: a CI-V frame must begin with the bytes FE FE and end with FD, which typed text is not, and the log says why."
+msgid "Text sent to the radio exactly as typed (up to 50 characters), once each time the link to the radio comes up, after a short wait for the radio to settle; it is sent again after the radio is power-cycled. Use it for a radio setting you always want. It is for radios whose commands are plain (ASCII) text: it cannot carry binary commands, and hex digits typed here are sent as text. On an Icom radio it is not sent: a CI-V frame must begin with the bytes FE FE and end with FD, which typed text is not, and the log says why. It is not sent through FLRig either, and through DXLab Commander it must be one complete Commander message."
 msgstr "Tekst wysłany do radia dokładnie tak jak wpisany (do 50 znaków), raz za każdym razem, gdy pojawia się link do radia, po krótkim czekaniu na rozstrzygnięcie radia; jest wysyłany ponownie po radio jest power- cykled. Użyj go do nagłośnienia radia, którego zawsze chcesz. W radiu Icom nie jest wysyłane: klatka CI- V musi zacząć się od bajtów FE FE i zakończyć na FD, który nie jest wpisany tekst, a dziennik mówi dlaczego."
 
 #. Config command: RADIO EDITOR STOP BITS
