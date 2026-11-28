@@ -443,6 +443,7 @@ begin
             answer := client.Deliver(job);
             if answer.OperatorNotice <> '' then
                begin
+               log.Warn('[ExternalDelivery] %s: %s', [FDestination, answer.OperatorNotice]);
                (* Queued to the main thread by the owner; never shown from here. *)
                Notice(answer.OperatorNotice);
                end;
@@ -498,8 +499,14 @@ begin
             until settled;
             if answer.Outcome in [doUncertain, doFailed] then
                begin
-               log.Warn('[ExternalDelivery] Contact %s: %s (HTTP %d)',
-                  [job.Key.Contact, answer.ErrorCode, answer.Status]);
+               log.Warn('[ExternalDelivery] %s', [DeliveryResultLine(FDestination, job, answer)]);
+               end
+            else
+               begin
+               log.Info('[ExternalDelivery] %s', [DeliveryResultLine(FDestination, job, answer)]);
+               end;
+            if answer.Outcome in [doUncertain, doFailed] then
+               begin
                (* THE CLIENT'S OWN SENTENCE, when it gave one (plain http refused,
                   2026-11-24), is what the operator is told: Notice keeps only the
                   LAST text, so the bare code here would have replaced it. *)

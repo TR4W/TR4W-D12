@@ -13315,3 +13315,8 @@ msgstr ""
 #, fuzzy
 msgid "Double-click inserts a command with its braces. If you type one instead, put it in braces, like {SPOTME}."
 msgstr ""
+
+#: uappstrings.sclublogtestmodenotice
+#, fuzzy
+msgid "TEST MODE: Club Log accepted the QSO but saved nothing. If you did not mean to test, replace the test API key, save, and restart TR4W."
+msgstr ""

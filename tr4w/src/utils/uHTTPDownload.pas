@@ -1234,6 +1234,13 @@ begin
          LastModified := res.LastModified;
          ResponseContentType := res.ContentType;
          Result     := True;
+         (* THE STATUS NUMBER ONLY. NY4I's ruling (2026-11-05) stands: nothing
+           else received is logged -- no body, no header, no reason phrase, at
+           any level (uTestHttpSecrets). The number was asked for on
+           2026-11-28. *)
+         logger.Debug('[HTTP] reply %s -> HTTP %d',
+                      [ScrubBoth(Method + ' ' + wire.URL, BearerToken, Password),
+                       StatusCode]);
          end
       else if not refusalLogged then
          begin

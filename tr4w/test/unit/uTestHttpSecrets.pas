@@ -295,6 +295,9 @@ begin
    end;
    CheckTrue(GCaptured.Count > 0, 'the requests themselves were logged');
    CheckEquals(0, Pos('MARKER', GCaptured.Text), 'nothing received is logged: ' + GCaptured.Text);
+   CheckTrue(Pos('[HTTP] reply POST https://api.invalid/v1/x -> HTTP 400',
+                 GCaptured.Text) > 0,
+             'but a POST''s status number is: ' + GCaptured.Text);
 end;
 
 procedure THttpSecretsTests.Test_ScrubSecret;

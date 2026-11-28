@@ -397,10 +397,32 @@ begin
       CheckEquals('', answer.ErrorCode);
       CheckEquals('clublog:test-mode', answer.RemoteId);
       CheckTrue(not answer.Pause, 'test token does not stop the queue');
+      CheckTrue(Pos('TEST MODE', answer.OperatorNotice) = 1,
+                'the operator is told nothing was saved');
       job.RemoteId := answer.RemoteId;
       Replies.Add('{"status":"created","qsoid":null,"test_mode":true}');
       answer := client.Deliver(job);
       CheckTrue(answer.Outcome = doConfirmed, 'test-mode edit validates another upload');
+      CheckEquals('', answer.OperatorNotice, 'and told once');
+
+      (* THE LOG LINES (2026-11-28): one per delivery, one per reply. *)
+      job.Payload := '<call:5>W2XYZ<EOR>';
+      job.Deleted := False;
+      answer.Outcome := doConfirmed;
+      answer.Status := 201;
+      answer.ErrorCode := '';
+      CheckEquals('Club Log shack: send W2XYZ succeeded (HTTP 201)',
+                  string(DeliveryResultLine('Club Log shack', job, answer)));
+      job.Payload := '{"id":1}';
+      job.Key.Contact := 'abc123';
+      job.Deleted := True;
+      answer.Outcome := doFailed;
+      answer.Status := 403;
+      answer.ErrorCode := 'CLUBLOG_HTTP_403';
+      CheckEquals('Club Log shack: delete QSO abc123 FAILED (HTTP 403) CLUBLOG_HTTP_403',
+                  string(DeliveryResultLine('Club Log shack', job, answer)));
+      job.Deleted := False;
+      job.Payload := EDITED;
       CheckEquals('POST', string(Methods[Methods.Count - 1]));
       CheckEquals('https://clublog.org/api/v1/qso', string(URLs[URLs.Count - 1]));
       job.Deleted := True;

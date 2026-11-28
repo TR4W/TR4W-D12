@@ -6,6 +6,7 @@ type
    TClubLogClient = class(TExternalDeliveryClient)
    private
       FCall, FToken: string;
+      FTestModeSaid: boolean;
       function Request(const aMethod, aPath, aBody: string): TExternalDeliveryResult;
    protected
       function NewRequest: THttpRequest; virtual;
@@ -15,7 +16,7 @@ type
       function Deliver(const aJob: TDeliveryJob): TExternalDeliveryResult; override;
    end;
 implementation
-uses SysUtils, fpjson, uJSON;
+uses SysUtils, fpjson, uJSON, uAppStrings;
 const
    // Local delivery marker, never a Club Log qsoid or part of an API path.
    CLUBLOG_TEST_DELIVERY = 'clublog:test-mode';
@@ -135,6 +136,13 @@ begin
                   Result.Outcome := doConfirmed;
                   Result.Pause := False;
                   Result.ErrorCode := '';
+                  (* DELIVERED AS FAR AS THE QUEUE IS CONCERNED, AND NOTHING WAS
+                    STORED. Said once per client (NY4I, 2026-11-28). *)
+                  if not FTestModeSaid then
+                     begin
+                     FTestModeSaid := True;
+                     Result.OperatorNotice := SClubLogTestModeNotice;
+                     end;
                   end
                else if (value <> nil) and (value.JSONType = jtNumber) and
                   ValidQsoId(UTF8Decode(value.AsJSON)) then

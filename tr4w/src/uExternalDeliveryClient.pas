@@ -75,6 +75,11 @@ function ApplyNothingSent(aRequest: THttpRequest; const aCodePrefix, aService: s
   calls it at each place it raises a notice, so a later call cannot replace a
   sentence with a code. *)
 function DeliveryNoticeText(const aResult: TExternalDeliveryResult): string;
+(* THE ONE LOG LINE EVERY DELIVERY ATTEMPT GETS, whatever the service (NY4I,
+  2026-11-28: "we do need more logging"). The callsign is read from an ADIF
+  payload; where there is none the QSO's id names it. *)
+function DeliveryResultLine(const aDestination: string; const aJob: TDeliveryJob;
+                            const aResult: TExternalDeliveryResult): string;
 (* HTTP 429, CLASSIFIED ONCE for the services that read Retry-After (Club Log,
   Cloudlog/Wavelog). Returns True, with aResult filled, when the status is 429:
   a retry, not paused, after the server's Retry-After seconds (60 when absent
@@ -98,6 +103,74 @@ begin
    else
       begin
       Result := aResult.ErrorCode;
+      end;
+end;
+
+(* The value of the first <CALL:n> field, or ''. *)
+function AdifCallsign(const aPayload: string): string;
+var
+   at, closing, length_: integer;
+begin
+   Result := '';
+   at := Pos('<CALL:', UpperCase(aPayload));
+   if at = 0 then
+      begin
+      Exit;
+      end;
+   at := at + Length('<CALL:');
+   closing := at;
+   while (closing <= Length(aPayload)) and (aPayload[closing] <> '>') do
+      begin
+      Inc(closing);
+      end;
+   length_ := StrToIntDef(UTF8Encode(Copy(aPayload, at, closing - at)), 0);
+   if (length_ > 0) and (closing <= Length(aPayload)) then
+      begin
+      Result := Copy(aPayload, closing + 1, length_);
+      end;
+end;
+
+function DeliveryResultLine(const aDestination: string; const aJob: TDeliveryJob;
+                            const aResult: TExternalDeliveryResult): string;
+var
+   qso, verb, outcome: string;
+begin
+   qso := AdifCallsign(aJob.Payload);
+   if qso = '' then
+      begin
+      qso := 'QSO ' + aJob.Key.Contact;
+      end;
+
+   verb := 'send';
+   if aJob.Deleted then
+      begin
+      verb := 'delete';
+      end;
+
+   case aResult.Outcome of
+      doConfirmed:
+         begin
+         outcome := 'succeeded';
+         end;
+      doRetry:
+         begin
+         outcome := 'not done, will retry';
+         end;
+      doUncertain:
+         begin
+         outcome := 'UNCERTAIN';
+         end;
+   else
+      begin
+      outcome := 'FAILED';
+      end;
+   end;
+
+   Result := aDestination + ': ' + verb + ' ' + qso + ' ' + outcome +
+             ' (HTTP ' + string(IntToStr(aResult.Status)) + ')';
+   if aResult.ErrorCode <> '' then
+      begin
+      Result := Result + ' ' + aResult.ErrorCode;
       end;
 end;
 
