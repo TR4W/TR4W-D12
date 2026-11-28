@@ -304,6 +304,7 @@ end;
 procedure TContestYODX.DescribeSession(const aStation: TStationContext;
                                        aSession: TSessionDefaults);
 begin
+   SendOnlyAStateStatedForThisContest(aStation, aSession);
    aSession.ContestName := 'YO-DX-HF Contest';
    aSession.AddDomesticCountry('YO');
 end;

@@ -1679,6 +1679,22 @@ begin
                Format('%-7s', [PinStation(aStation, aContest).MyCountry]);
       end;
 
+   (* RSGB 160 WRITES '--' FOR NO DISTRICT, sent or received -- the sponsor's
+      Cabrillo filler (2026-11-28). These rows pinned a blank. *)
+   if aContest = RSGB18 then
+      begin
+      if (Trim(Copy(aSent, 9, 40)) = '') and
+         (Pos('TRC', aSent) = 0)         then
+         begin
+         aSent := Copy(aSent, 1, 13) + '--      ';
+         end;
+      if (Trim(Copy(aRec, 9, 40)) = '') and
+         (Pos('TRC', aRec) = 0)         then
+         begin
+         aRec := Copy(aRec, 1, 11) + '--';
+         end;
+      end;
+
    (* ARRL DX OUTSIDE THE USA AND CANADA RECEIVES A STATE OR PROVINCE, and
       the column is the one logged. These rows pinned the Power field, which
       that entrant's parse never fills (2026-11-27). *)

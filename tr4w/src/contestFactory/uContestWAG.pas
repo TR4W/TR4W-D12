@@ -332,6 +332,7 @@ end;
 procedure TContestWAG.DescribeSession(const aStation: TStationContext;
                                       aSession: TSessionDefaults);
 begin
+   SendOnlyAStateStatedForThisContest(aStation, aSession);
    (* A German station counts countries, everyone else counts DOKs. For the
       WAG, German stations count Germany as a country multiplier by hand after
       the contest. *)

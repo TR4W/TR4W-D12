@@ -41,6 +41,16 @@ rename this "## Unreleased" to "### X.X.X (YYYY-MM-DD) — HANDLE", move it unde
 appropriate month group below, and bump tr4w/src/Version.pas to match.
 -->
 
+#### Export fixes: CA, PA, VA ADIF order; DARC XMAS and RSGB 160 sent exchange (`contestFactory`)
+
+- `ADIFSentQSONumberThenState`; California, Pennsylvania and Virginia use it. Ural Cup and the Ukraine
+  Championship keep the state-first helper.
+- `TContestBase.SendOnlyAStateStatedForThisContest` is that rule; the 18 "domestic QTH or serial" contests
+  (D7's exchange types) call it, as XMAS, RSGB 160 and IARU do. ARRL 10 and the RTTY Roundup must not.
+  REF's received exchange is still refused (issue 332), so its four export cases fail.
+- XMAS and RSGB 160 `DescribeSession` send nothing in MY STATE's place unless it was stated for the
+  contest (the IARU rule). RSGB 160 writes `--` for no district in Cabrillo only.
+
 ### 5.1.7 (2026-11-27) - NY4I
 
 #### IARU HF and ARRL Digital sent exchanges (`contestFactory`)

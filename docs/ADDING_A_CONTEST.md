@@ -1031,6 +1031,9 @@ The suggestions below come from running it on many contests.
   outside Pennsylvania and the age for the Youth Championship RF. `MY LICENSE YEAR` asks for two
   digits. If the prompt is unclear, look at the dialog; the GUI test machine
   can take the screenshot (`tools/gui_test`).
+- **Where only some entrants send a QTH** (the rest a serial, a zone, nothing), asked under "I am in",
+  call `SendOnlyAStateStatedForThisContest` from `DescribeSession`. Without it the station's everyday
+  state is sent in the serial's place (2026-11-28, 18 contests).
 - **A value of its own gets a field of its own.** ARRL DX sent its power in
   `MY STATE` until 2026-11-27; it asks `MY POWER` now. A contest whose rows
   depend on the entrant's side reads `TNewContestPrompts.MyCountry` in

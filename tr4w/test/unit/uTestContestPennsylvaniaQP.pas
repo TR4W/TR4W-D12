@@ -309,7 +309,7 @@ begin
    ctx := Default(TCabrilloQSOContext);
    qso.NumberSent := 12;
    CheckEquals('12   DX    ', PAIdentity.FormatCabrilloSentExchange(my, qso, ctx), 'Cabrillo, no MY STATE');
-   CheckEquals('DX   12    ', PAIdentity.FormatADIFSentExchange(my, qso), 'ADIF, no MY STATE');
+   CheckEquals('12   DX    ', PAIdentity.FormatADIFSentExchange(my, qso), 'ADIF, no MY STATE');
    my.MyState := 'NTX';
    CheckEquals('12   NTX   ', PAIdentity.FormatCabrilloSentExchange(my, qso, ctx), 'Cabrillo, a section');
 end;

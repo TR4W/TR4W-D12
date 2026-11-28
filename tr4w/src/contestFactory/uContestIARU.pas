@@ -439,10 +439,7 @@ procedure TContestIARU.DescribeSession(const aStation: TStationContext;
                                        aSession: TSessionDefaults);
 begin
    inherited DescribeSession(aStation, aSession);
-   if not aStation.MyStateStatedForContest then
-      begin
-      aSession.SentState := '';
-      end;
+   SendOnlyAStateStatedForThisContest(aStation, aSession);
 end;
 
 (* THE CQ EXCHANGE THIS CONTEST OFFERS WHEN THE OPERATOR HAS NONE --

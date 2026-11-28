@@ -4731,5 +4731,1501 @@
          "CT"
       ],
       "source": "rules/ARRL-DX/DX-Rules.md rule 4.2.2: 'DX stations send a signal report and power as a number or abbreviation'; sample https://wwrof.org/cabrillo/cabrillo-qso-data/ (read 2026-11-27) shows HC8N '59 700' / W1AW '59 CT'. DL1ABC is a test station. ASSUMPTION ABOUT INPUT: New Contest asks this contest only MY STATE, so the DX station's power (100) is put there; the sponsor says nothing about how a logger is told the power. A log made before MY POWER holds the power as the contest's MY STATE (NY4I approved keeping that, 2026-11-27)."
+   },
+   {
+      "name": "CA-QP-OUT",
+      "contest": "CALIFORNIA QSO PARTY",
+      "station": {
+         "MY CALL": "NY4I",
+         "MY STATE": "FL"
+      },
+      "station_settings": {
+         "State": "FL",
+         "Section": "WCF",
+         "Grid": "EL88PA",
+         "Name": "TOM",
+         "ItuZone": 8,
+         "Zone": "5"
+      },
+      "worked": "K6QZO",
+      "typed": "5 ALAM",
+      "band": "20",
+      "mode": "SSB",
+      "sent": [
+         "1",
+         "FL"
+      ],
+      "received": [
+         "5",
+         "ALAM"
+      ],
+      "source": "CA-QSO-PARTY-Rules.txt: 'California stations send QSO number and 4-letter county abbreviation.' / 'Stations outside of California send QSO number and 2-letter State, Canadian province/territory, or \"DX\".' / 'It is unnecessary to send leading zeros in the QSO number.' No signal report column: https://robot.cqp.org/cqp/qso_syntax.html (read 2026-11-27) 'A signal report (e.g., 59 or 599) is not part of the exchange, so it does not appear in the log.' ALAM: https://cqp.org/cqp_multipliers.html (read 2026-11-27)."
+   },
+   {
+      "name": "CA-QP-IN-US",
+      "contest": "CALIFORNIA QSO PARTY",
+      "station": {
+         "MY CALL": "NY4I",
+         "MY STATE": "SCLA"
+      },
+      "station_settings": {
+         "State": "FL",
+         "Section": "WCF",
+         "Grid": "EL88PA",
+         "Name": "TOM",
+         "ItuZone": 8,
+         "Zone": "5"
+      },
+      "worked": "W1QZO",
+      "typed": "7 MA",
+      "band": "40",
+      "mode": "CW",
+      "sent": [
+         "1",
+         "SCLA"
+      ],
+      "received": [
+         "7",
+         "MA"
+      ],
+      "source": "CA-QSO-PARTY-Rules.txt: 'California stations send QSO number and 4-letter county abbreviation.' / 'Stations outside of California send QSO number and 2-letter State, Canadian province/territory, or \"DX\".' SCLA as sent QTH: https://robot.cqp.org/cqp/qso_syntax.html sample lines (read 2026-11-27)."
+   },
+   {
+      "name": "CA-QP-IN-DX",
+      "contest": "CALIFORNIA QSO PARTY",
+      "station": {
+         "MY CALL": "NY4I",
+         "MY STATE": "SCLA"
+      },
+      "station_settings": {
+         "State": "FL",
+         "Section": "WCF",
+         "Grid": "EL88PA",
+         "Name": "TOM",
+         "ItuZone": 8,
+         "Zone": "5"
+      },
+      "worked": "DL1ABC",
+      "typed": "12 DX",
+      "band": "20",
+      "mode": "SSB",
+      "sent": [
+         "1",
+         "SCLA"
+      ],
+      "received": [
+         "12",
+         "DX"
+      ],
+      "source": "CA-QSO-PARTY-Rules.txt: 'Stations outside of California send QSO number and 2-letter State, Canadian province/territory, or \"DX\".' / 'DX is the QTH sent by all stations outside of the U.S. and Canada'."
+   },
+   {
+      "name": "CA-QP-DXENT",
+      "contest": "CALIFORNIA QSO PARTY",
+      "station": {
+         "MY CALL": "DL1ABC",
+         "MY STATE": "DX"
+      },
+      "station_settings": {
+         "State": "",
+         "Section": "",
+         "Grid": "JO31AA",
+         "Name": "TOM",
+         "ItuZone": 28,
+         "Zone": "14"
+      },
+      "worked": "K6QZO",
+      "typed": "5 ALAM",
+      "band": "20",
+      "mode": "CW",
+      "sent": [
+         "1",
+         "DX"
+      ],
+      "received": [
+         "5",
+         "ALAM"
+      ],
+      "source": "CA-QSO-PARTY-Rules.txt: 'DX is the QTH sent by all stations outside of the U.S. and Canada'. ALAM: https://cqp.org/cqp_multipliers.html (read 2026-11-27)."
+   },
+   {
+      "name": "PA-QP-OUT",
+      "contest": "PA QSO PARTY",
+      "station": {
+         "MY CALL": "NY4I",
+         "MY STATE": "WCF"
+      },
+      "station_settings": {
+         "State": "FL",
+         "Section": "WCF",
+         "Grid": "EL88PA",
+         "Name": "TOM",
+         "ItuZone": 8,
+         "Zone": "5"
+      },
+      "worked": "K3QZO",
+      "typed": "5 LEH",
+      "band": "20",
+      "mode": "SSB",
+      "sent": [
+         "1",
+         "WCF"
+      ],
+      "received": [
+         "5",
+         "LEH"
+      ],
+      "source": "PAQSO_Rules.md 5.a: 'Sequential serial number plus PA county, ARRL section, Canadian section, or \"DX\".' 5.b: 'Logged exchanges must conform to the specified Pennsylvania County or the ARRL/Canadian section abbreviations'. LEH: PA_QSO_County_Abbreviations.pdf. Florida entrant's location is the ARRL section (WCF), not the state."
+   },
+   {
+      "name": "PA-QP-IN-US",
+      "contest": "PA QSO PARTY",
+      "station": {
+         "MY CALL": "NY4I",
+         "MY STATE": "LEH"
+      },
+      "station_settings": {
+         "State": "FL",
+         "Section": "WCF",
+         "Grid": "EL88PA",
+         "Name": "TOM",
+         "ItuZone": 8,
+         "Zone": "5"
+      },
+      "worked": "K4QZO",
+      "typed": "7 WCF",
+      "band": "40",
+      "mode": "CW",
+      "sent": [
+         "1",
+         "LEH"
+      ],
+      "received": [
+         "7",
+         "WCF"
+      ],
+      "source": "PAQSO_Rules.md 5.a: 'Sequential serial number plus PA county, ARRL section, Canadian section, or \"DX\".'"
+   },
+   {
+      "name": "PA-QP-IN-DX",
+      "contest": "PA QSO PARTY",
+      "station": {
+         "MY CALL": "NY4I",
+         "MY STATE": "LEH"
+      },
+      "station_settings": {
+         "State": "FL",
+         "Section": "WCF",
+         "Grid": "EL88PA",
+         "Name": "TOM",
+         "ItuZone": 8,
+         "Zone": "5"
+      },
+      "worked": "DL1ABC",
+      "typed": "12 DX",
+      "band": "20",
+      "mode": "SSB",
+      "sent": [
+         "1",
+         "LEH"
+      ],
+      "received": [
+         "12",
+         "DX"
+      ],
+      "source": "PAQSO_Rules.md 5.a: 'Sequential serial number plus PA county, ARRL section, Canadian section, or \"DX\".'"
+   },
+   {
+      "name": "PA-QP-DXENT",
+      "contest": "PA QSO PARTY",
+      "station": {
+         "MY CALL": "DL1ABC",
+         "MY STATE": "DX"
+      },
+      "station_settings": {
+         "State": "",
+         "Section": "",
+         "Grid": "JO31AA",
+         "Name": "TOM",
+         "ItuZone": 28,
+         "Zone": "14"
+      },
+      "worked": "K3QZO",
+      "typed": "5 LEH",
+      "band": "20",
+      "mode": "CW",
+      "sent": [
+         "1",
+         "DX"
+      ],
+      "received": [
+         "5",
+         "LEH"
+      ],
+      "source": "PAQSO_Rules.md 5.a: 'Sequential serial number plus PA county, ARRL section, Canadian section, or \"DX\".'"
+   },
+   {
+      "name": "VA-QP-OUT",
+      "contest": "VAQP",
+      "station": {
+         "MY CALL": "NY4I",
+         "MY STATE": "FL"
+      },
+      "station_settings": {
+         "State": "FL",
+         "Section": "WCF",
+         "Grid": "EL88PA",
+         "Name": "TOM",
+         "ItuZone": 8,
+         "Zone": "5"
+      },
+      "worked": "K4QZV",
+      "typed": "5 LDN",
+      "band": "20",
+      "mode": "SSB",
+      "sent": [
+         "1",
+         "FL"
+      ],
+      "received": [
+         "5",
+         "LDN"
+      ],
+      "source": "2026_VAQP_Rules.md: 'Exchange QSO number and QTH (Virginia County or Independent City for VA stations; State, Province or \"DX\" for others).' LDN: VA-QSO-PARTY-Counties.txt (Loudoun). No report column: https://www.qsl.net/sterling/VA_QSO_Party/2017_VQP/2017_VQP_Cabrillo.html (read 2026-11-27; 2017 edition) 'QSO: freq mo date time call nr qth call nr qth t'."
+   },
+   {
+      "name": "VA-QP-IN-US",
+      "contest": "VAQP",
+      "station": {
+         "MY CALL": "NY4I",
+         "MY STATE": "FFX"
+      },
+      "station_settings": {
+         "State": "FL",
+         "Section": "WCF",
+         "Grid": "EL88PA",
+         "Name": "TOM",
+         "ItuZone": 8,
+         "Zone": "5"
+      },
+      "worked": "W1QZO",
+      "typed": "7 CT",
+      "band": "40",
+      "mode": "CW",
+      "sent": [
+         "1",
+         "FFX"
+      ],
+      "received": [
+         "7",
+         "CT"
+      ],
+      "source": "2026_VAQP_Rules.md: 'Exchange QSO number and QTH (Virginia County or Independent City for VA stations; State, Province or \"DX\" for others).' FFX: VA-QSO-PARTY-Counties.txt (Fairfax county)."
+   },
+   {
+      "name": "VA-QP-IN-DX",
+      "contest": "VAQP",
+      "station": {
+         "MY CALL": "NY4I",
+         "MY STATE": "FFX"
+      },
+      "station_settings": {
+         "State": "FL",
+         "Section": "WCF",
+         "Grid": "EL88PA",
+         "Name": "TOM",
+         "ItuZone": 8,
+         "Zone": "5"
+      },
+      "worked": "DL1ABC",
+      "typed": "12 DX",
+      "band": "20",
+      "mode": "SSB",
+      "sent": [
+         "1",
+         "FFX"
+      ],
+      "received": [
+         "12",
+         "DX"
+      ],
+      "source": "2026_VAQP_Rules.md: 'State, Province or \"DX\" for others'. The 2017 sponsor Cabrillo page (URL in VA-QP-OUT, read 2026-11-27) shows a DL7TG line with QTH DX."
+   },
+   {
+      "name": "VA-QP-DXENT",
+      "contest": "VAQP",
+      "station": {
+         "MY CALL": "DL1ABC",
+         "MY STATE": "DX"
+      },
+      "station_settings": {
+         "State": "",
+         "Section": "",
+         "Grid": "JO31AA",
+         "Name": "TOM",
+         "ItuZone": 28,
+         "Zone": "14"
+      },
+      "worked": "K4QZV",
+      "typed": "5 LDN",
+      "band": "20",
+      "mode": "CW",
+      "sent": [
+         "1",
+         "DX"
+      ],
+      "received": [
+         "5",
+         "LDN"
+      ],
+      "source": "2026_VAQP_Rules.md: 'State, Province or \"DX\" for others'."
+   },
+   {
+      "name": "RSGB-160-NONUK",
+      "contest": "RSGB-160",
+      "station": {
+         "MY CALL": "NY4I"
+      },
+      "station_settings": {
+         "State": "FL",
+         "Section": "WCF",
+         "Grid": "EL88PA",
+         "Name": "TOM",
+         "ItuZone": 8,
+         "Zone": "5"
+      },
+      "worked": "G3SJJ",
+      "typed": "599 003 NG",
+      "band": "160",
+      "mode": "CW",
+      "sent": [
+         "599",
+         "001",
+         "--"
+      ],
+      "received": [
+         "599",
+         "003",
+         "NG"
+      ],
+      "source": "rules/RSGB-160 rule 5: 'RST plus Serial Number starting at 1... UK&CD entrants also send their 2-character District Code.' Sample https://www.rsgbcc.org/hf/formats/topband.txt (read 2026-11-27): 'QSO:  1826 CW 2016-02-13 1901 G3QSL         599 001  NL     G3SJJ         599 003  NG', and '--' in the district column for a non-UK station. https://www.rsgbcc.org/hf/information/cabrillo.shtml (read 2026-11-27) ex2: 'Filled with hyphens if no other info'. The sample shows '--' only on the received side; the sent '--' rests on that field definition.",
+      "adif": {
+         "sent": [
+            "599",
+            "001"
+         ],
+         "why": "'--' is the sponsor's Cabrillo filler for no district; it is not sent on the air, and ADIF holds what was exchanged"
+      }
+   },
+   {
+      "name": "RSGB-160-UK",
+      "contest": "RSGB-160",
+      "station": {
+         "MY CALL": "G3QSL",
+         "MY STATE": "NL"
+      },
+      "i_am_in": true,
+      "station_settings": {
+         "State": "",
+         "Section": "",
+         "Grid": "IO91AA",
+         "Name": "TOM",
+         "ItuZone": 27,
+         "Zone": "14"
+      },
+      "worked": "PA0INA",
+      "typed": "599 005",
+      "band": "160",
+      "mode": "CW",
+      "sent": [
+         "599",
+         "001",
+         "NL"
+      ],
+      "received": [
+         "599",
+         "005",
+         "--"
+      ],
+      "source": "Sample https://www.rsgbcc.org/hf/formats/topband.txt (read 2026-11-27): '... G3QSL         599 004  NL     PA0INA        599 005  --' (serial sent is 001 here because the log is new). Test station using the sponsor sample's call and district.",
+      "adif": {
+         "received": [
+            "599",
+            "005"
+         ],
+         "why": "'--' is the sponsor's Cabrillo filler for no district; it is not sent on the air, and ADIF holds what was exchanged"
+      }
+   },
+   {
+      "name": "DARC-XMAS-NONGERMAN",
+      "contest": "DARC-XMAS",
+      "station": {
+         "MY CALL": "NY4I"
+      },
+      "station_settings": {
+         "State": "FL",
+         "Section": "WCF",
+         "Grid": "EL88PA",
+         "Name": "TOM",
+         "ItuZone": 8,
+         "Zone": "5"
+      },
+      "worked": "DL1ABC",
+      "typed": "599 A01",
+      "band": "40",
+      "mode": "CW",
+      "sent": [
+         "599",
+         "001"
+      ],
+      "received": [
+         "599",
+         "A01"
+      ],
+      "source": "DERIVED from the exchange rule, no log sample: rules/XMAS/DARC-XMAS-RULES.txt 4: 'German stations send RS(T) and their DOK... All stations outside of Germany, send only: RS(T) + serial number'; 9: Cabrillo. A01 is a test DOK."
+   },
+   {
+      "name": "ARI-DX-OUTSIDE",
+      "contest": "ARI-DX",
+      "station": {
+         "MY CALL": "NY4I"
+      },
+      "station_settings": {
+         "State": "FL",
+         "Section": "WCF",
+         "Grid": "EL88PA",
+         "Name": "TOM",
+         "ItuZone": 8,
+         "Zone": "5"
+      },
+      "worked": "I2QZQ",
+      "typed": "599 MI",
+      "band": "20",
+      "mode": "CW",
+      "sent": [
+         "599",
+         "001"
+      ],
+      "received": [
+         "599",
+         "MI"
+      ],
+      "source": "D7, which these contests came from (NY4I, 2026-11-28): VC.pas ContestsArray states AE: RSTAndQSONumberOrDomesticQTHExchange, and trdos/PostUnit.PAS's sent arm writes MY STATE when it has one, else the serial. New Contest asks the host station's MY STATE under 'I am in', so a station outside has none: its everyday state is not one. 'MI' is a code from the contest's domestic file, a test value."
+   },
+   {
+      "name": "ARI-DX-INSIDE",
+      "contest": "ARI-DX",
+      "station": {
+         "MY CALL": "I2QZY",
+         "MY STATE": "MI"
+      },
+      "i_am_in": true,
+      "station_settings": {
+         "State": "FL",
+         "Section": "WCF",
+         "Grid": "EL88PA",
+         "Name": "TOM",
+         "ItuZone": 8,
+         "Zone": "5"
+      },
+      "worked": "W1AW",
+      "typed": "599 005",
+      "band": "20",
+      "mode": "CW",
+      "sent": [
+         "599",
+         "MI"
+      ],
+      "received": [
+         "599",
+         "005"
+      ],
+      "source": "D7, which these contests came from (NY4I, 2026-11-28): VC.pas ContestsArray states AE: RSTAndQSONumberOrDomesticQTHExchange, and trdos/PostUnit.PAS's sent arm writes MY STATE when it has one, else the serial. New Contest asks the host station's MY STATE under 'I am in', so a station outside has none: its everyday state is not one. 'MI' is a code from the contest's domestic file, a test value."
+   },
+   {
+      "name": "CIS-OUTSIDE",
+      "contest": "CIS",
+      "station": {
+         "MY CALL": "NY4I"
+      },
+      "station_settings": {
+         "State": "FL",
+         "Section": "WCF",
+         "Grid": "EL88PA",
+         "Name": "TOM",
+         "ItuZone": 8,
+         "Zone": "5"
+      },
+      "worked": "UA3QZQ",
+      "typed": "599 RU01",
+      "band": "20",
+      "mode": "CW",
+      "sent": [
+         "599",
+         "001"
+      ],
+      "received": [
+         "599",
+         "RU01"
+      ],
+      "source": "D7, which these contests came from (NY4I, 2026-11-28): VC.pas ContestsArray states AE: RSTDomesticQTHOrQSONumberExchange, and trdos/PostUnit.PAS's sent arm writes MY STATE when it has one, else the serial. New Contest asks the host station's MY STATE under 'I am in', so a station outside has none: its everyday state is not one. 'RU01' is a code from the contest's domestic file, a test value."
+   },
+   {
+      "name": "CIS-INSIDE",
+      "contest": "CIS",
+      "station": {
+         "MY CALL": "UA3QZY",
+         "MY STATE": "RU01"
+      },
+      "i_am_in": true,
+      "station_settings": {
+         "State": "FL",
+         "Section": "WCF",
+         "Grid": "EL88PA",
+         "Name": "TOM",
+         "ItuZone": 8,
+         "Zone": "5"
+      },
+      "worked": "W1AW",
+      "typed": "599 005",
+      "band": "20",
+      "mode": "CW",
+      "sent": [
+         "599",
+         "RU01"
+      ],
+      "received": [
+         "599",
+         "005"
+      ],
+      "source": "D7, which these contests came from (NY4I, 2026-11-28): VC.pas ContestsArray states AE: RSTDomesticQTHOrQSONumberExchange, and trdos/PostUnit.PAS's sent arm writes MY STATE when it has one, else the serial. New Contest asks the host station's MY STATE under 'I am in', so a station outside has none: its everyday state is not one. 'RU01' is a code from the contest's domestic file, a test value."
+   },
+   {
+      "name": "HA-DX-OUTSIDE",
+      "contest": "HA DX",
+      "station": {
+         "MY CALL": "NY4I"
+      },
+      "station_settings": {
+         "State": "FL",
+         "Section": "WCF",
+         "Grid": "EL88PA",
+         "Name": "TOM",
+         "ItuZone": 8,
+         "Zone": "5"
+      },
+      "worked": "HA5QZQ",
+      "typed": "599 BP",
+      "band": "20",
+      "mode": "CW",
+      "sent": [
+         "599",
+         "001"
+      ],
+      "received": [
+         "599",
+         "BP"
+      ],
+      "source": "D7, which these contests came from (NY4I, 2026-11-28): VC.pas ContestsArray states AE: RSTDomesticQTHOrQSONumberExchange, and trdos/PostUnit.PAS's sent arm writes MY STATE when it has one, else the serial. New Contest asks the host station's MY STATE under 'I am in', so a station outside has none: its everyday state is not one. 'BP' is a code from the contest's domestic file, a test value."
+   },
+   {
+      "name": "HA-DX-INSIDE",
+      "contest": "HA DX",
+      "station": {
+         "MY CALL": "HA5QZY",
+         "MY STATE": "BP"
+      },
+      "i_am_in": true,
+      "station_settings": {
+         "State": "FL",
+         "Section": "WCF",
+         "Grid": "EL88PA",
+         "Name": "TOM",
+         "ItuZone": 8,
+         "Zone": "5"
+      },
+      "worked": "W1AW",
+      "typed": "599 005",
+      "band": "20",
+      "mode": "CW",
+      "sent": [
+         "599",
+         "BP"
+      ],
+      "received": [
+         "599",
+         "005"
+      ],
+      "source": "D7, which these contests came from (NY4I, 2026-11-28): VC.pas ContestsArray states AE: RSTDomesticQTHOrQSONumberExchange, and trdos/PostUnit.PAS's sent arm writes MY STATE when it has one, else the serial. New Contest asks the host station's MY STATE under 'I am in', so a station outside has none: its everyday state is not one. 'BP' is a code from the contest's domestic file, a test value."
+   },
+   {
+      "name": "HELVETIA-OUTSIDE",
+      "contest": "HELVETIA",
+      "station": {
+         "MY CALL": "NY4I"
+      },
+      "station_settings": {
+         "State": "FL",
+         "Section": "WCF",
+         "Grid": "EL88PA",
+         "Name": "TOM",
+         "ItuZone": 8,
+         "Zone": "5"
+      },
+      "worked": "HB9QZQ",
+      "typed": "599 ZH",
+      "band": "20",
+      "mode": "CW",
+      "sent": [
+         "599",
+         "001"
+      ],
+      "received": [
+         "599",
+         "ZH"
+      ],
+      "source": "D7, which these contests came from (NY4I, 2026-11-28): VC.pas ContestsArray states AE: RSTDomesticQTHOrQSONumberExchange, and trdos/PostUnit.PAS's sent arm writes MY STATE when it has one, else the serial. New Contest asks the host station's MY STATE under 'I am in', so a station outside has none: its everyday state is not one. 'ZH' is a code from the contest's domestic file, a test value."
+   },
+   {
+      "name": "HELVETIA-INSIDE",
+      "contest": "HELVETIA",
+      "station": {
+         "MY CALL": "HB9QZY",
+         "MY STATE": "ZH"
+      },
+      "i_am_in": true,
+      "station_settings": {
+         "State": "FL",
+         "Section": "WCF",
+         "Grid": "EL88PA",
+         "Name": "TOM",
+         "ItuZone": 8,
+         "Zone": "5"
+      },
+      "worked": "W1AW",
+      "typed": "599 005",
+      "band": "20",
+      "mode": "CW",
+      "sent": [
+         "599",
+         "ZH"
+      ],
+      "received": [
+         "599",
+         "005"
+      ],
+      "source": "D7, which these contests came from (NY4I, 2026-11-28): VC.pas ContestsArray states AE: RSTDomesticQTHOrQSONumberExchange, and trdos/PostUnit.PAS's sent arm writes MY STATE when it has one, else the serial. New Contest asks the host station's MY STATE under 'I am in', so a station outside has none: its everyday state is not one. 'ZH' is a code from the contest's domestic file, a test value."
+   },
+   {
+      "name": "KOS-CW-OUTSIDE",
+      "contest": "KING-OF-SPAIN-CW",
+      "station": {
+         "MY CALL": "NY4I"
+      },
+      "station_settings": {
+         "State": "FL",
+         "Section": "WCF",
+         "Grid": "EL88PA",
+         "Name": "TOM",
+         "ItuZone": 8,
+         "Zone": "5"
+      },
+      "worked": "EA4QZQ",
+      "typed": "599 M",
+      "band": "20",
+      "mode": "CW",
+      "sent": [
+         "599",
+         "001"
+      ],
+      "received": [
+         "599",
+         "M"
+      ],
+      "source": "D7, which these contests came from (NY4I, 2026-11-28): VC.pas ContestsArray states AE: RSTDomesticQTHOrQSONumberExchange, and trdos/PostUnit.PAS's sent arm writes MY STATE when it has one, else the serial. New Contest asks the host station's MY STATE under 'I am in', so a station outside has none: its everyday state is not one. 'M' is a code from the contest's domestic file, a test value."
+   },
+   {
+      "name": "KOS-CW-INSIDE",
+      "contest": "KING-OF-SPAIN-CW",
+      "station": {
+         "MY CALL": "EA4QZY",
+         "MY STATE": "M"
+      },
+      "i_am_in": true,
+      "station_settings": {
+         "State": "FL",
+         "Section": "WCF",
+         "Grid": "EL88PA",
+         "Name": "TOM",
+         "ItuZone": 8,
+         "Zone": "5"
+      },
+      "worked": "W1AW",
+      "typed": "599 005",
+      "band": "20",
+      "mode": "CW",
+      "sent": [
+         "599",
+         "M"
+      ],
+      "received": [
+         "599",
+         "005"
+      ],
+      "source": "D7, which these contests came from (NY4I, 2026-11-28): VC.pas ContestsArray states AE: RSTDomesticQTHOrQSONumberExchange, and trdos/PostUnit.PAS's sent arm writes MY STATE when it has one, else the serial. New Contest asks the host station's MY STATE under 'I am in', so a station outside has none: its everyday state is not one. 'M' is a code from the contest's domestic file, a test value."
+   },
+   {
+      "name": "KOS-SSB-OUTSIDE",
+      "contest": "KING-OF-SPAIN-SSB",
+      "station": {
+         "MY CALL": "NY4I"
+      },
+      "station_settings": {
+         "State": "FL",
+         "Section": "WCF",
+         "Grid": "EL88PA",
+         "Name": "TOM",
+         "ItuZone": 8,
+         "Zone": "5"
+      },
+      "worked": "EA4QZQ",
+      "typed": "59 M",
+      "band": "20",
+      "mode": "SSB",
+      "sent": [
+         "59",
+         "001"
+      ],
+      "received": [
+         "59",
+         "M"
+      ],
+      "source": "D7, which these contests came from (NY4I, 2026-11-28): VC.pas ContestsArray states AE: RSTDomesticQTHOrQSONumberExchange, and trdos/PostUnit.PAS's sent arm writes MY STATE when it has one, else the serial. New Contest asks the host station's MY STATE under 'I am in', so a station outside has none: its everyday state is not one. 'M' is a code from the contest's domestic file, a test value."
+   },
+   {
+      "name": "KOS-SSB-INSIDE",
+      "contest": "KING-OF-SPAIN-SSB",
+      "station": {
+         "MY CALL": "EA4QZY",
+         "MY STATE": "M"
+      },
+      "i_am_in": true,
+      "station_settings": {
+         "State": "FL",
+         "Section": "WCF",
+         "Grid": "EL88PA",
+         "Name": "TOM",
+         "ItuZone": 8,
+         "Zone": "5"
+      },
+      "worked": "W1AW",
+      "typed": "59 005",
+      "band": "20",
+      "mode": "SSB",
+      "sent": [
+         "59",
+         "M"
+      ],
+      "received": [
+         "59",
+         "005"
+      ],
+      "source": "D7, which these contests came from (NY4I, 2026-11-28): VC.pas ContestsArray states AE: RSTDomesticQTHOrQSONumberExchange, and trdos/PostUnit.PAS's sent arm writes MY STATE when it has one, else the serial. New Contest asks the host station's MY STATE under 'I am in', so a station outside has none: its everyday state is not one. 'M' is a code from the contest's domestic file, a test value."
+   },
+   {
+      "name": "RDAC-OUTSIDE",
+      "contest": "RDAC",
+      "station": {
+         "MY CALL": "NY4I"
+      },
+      "station_settings": {
+         "State": "FL",
+         "Section": "WCF",
+         "Grid": "EL88PA",
+         "Name": "TOM",
+         "ItuZone": 8,
+         "Zone": "5"
+      },
+      "worked": "UA3QZQ",
+      "typed": "599 MO12",
+      "band": "20",
+      "mode": "CW",
+      "sent": [
+         "599",
+         "001"
+      ],
+      "received": [
+         "599",
+         "MO12"
+      ],
+      "source": "D7, which these contests came from (NY4I, 2026-11-28): VC.pas ContestsArray states AE: RSTDomesticQTHOrQSONumberExchange, and trdos/PostUnit.PAS's sent arm writes MY STATE when it has one, else the serial. New Contest asks the host station's MY STATE under 'I am in', so a station outside has none: its everyday state is not one. 'MO12' is a code from the contest's domestic file, a test value."
+   },
+   {
+      "name": "RDAC-INSIDE",
+      "contest": "RDAC",
+      "station": {
+         "MY CALL": "UA3QZY",
+         "MY STATE": "MO12"
+      },
+      "i_am_in": true,
+      "station_settings": {
+         "State": "FL",
+         "Section": "WCF",
+         "Grid": "EL88PA",
+         "Name": "TOM",
+         "ItuZone": 8,
+         "Zone": "5"
+      },
+      "worked": "W1AW",
+      "typed": "599 005",
+      "band": "20",
+      "mode": "CW",
+      "sent": [
+         "599",
+         "MO12"
+      ],
+      "received": [
+         "599",
+         "005"
+      ],
+      "source": "D7, which these contests came from (NY4I, 2026-11-28): VC.pas ContestsArray states AE: RSTDomesticQTHOrQSONumberExchange, and trdos/PostUnit.PAS's sent arm writes MY STATE when it has one, else the serial. New Contest asks the host station's MY STATE under 'I am in', so a station outside has none: its everyday state is not one. 'MO12' is a code from the contest's domestic file, a test value."
+   },
+   {
+      "name": "SP-DX-OUTSIDE",
+      "contest": "SP DX",
+      "station": {
+         "MY CALL": "NY4I"
+      },
+      "station_settings": {
+         "State": "FL",
+         "Section": "WCF",
+         "Grid": "EL88PA",
+         "Name": "TOM",
+         "ItuZone": 8,
+         "Zone": "5"
+      },
+      "worked": "SP5QZQ",
+      "typed": "599 B",
+      "band": "20",
+      "mode": "CW",
+      "sent": [
+         "599",
+         "001"
+      ],
+      "received": [
+         "599",
+         "B"
+      ],
+      "source": "D7, which these contests came from (NY4I, 2026-11-28): VC.pas ContestsArray states AE: RSTDomesticQTHOrQSONumberExchange, and trdos/PostUnit.PAS's sent arm writes MY STATE when it has one, else the serial. New Contest asks the host station's MY STATE under 'I am in', so a station outside has none: its everyday state is not one. 'B' is a code from the contest's domestic file, a test value."
+   },
+   {
+      "name": "SP-DX-INSIDE",
+      "contest": "SP DX",
+      "station": {
+         "MY CALL": "SP5QZY",
+         "MY STATE": "B"
+      },
+      "i_am_in": true,
+      "station_settings": {
+         "State": "FL",
+         "Section": "WCF",
+         "Grid": "EL88PA",
+         "Name": "TOM",
+         "ItuZone": 8,
+         "Zone": "5"
+      },
+      "worked": "W1AW",
+      "typed": "599 005",
+      "band": "20",
+      "mode": "CW",
+      "sent": [
+         "599",
+         "B"
+      ],
+      "received": [
+         "599",
+         "005"
+      ],
+      "source": "D7, which these contests came from (NY4I, 2026-11-28): VC.pas ContestsArray states AE: RSTDomesticQTHOrQSONumberExchange, and trdos/PostUnit.PAS's sent arm writes MY STATE when it has one, else the serial. New Contest asks the host station's MY STATE under 'I am in', so a station outside has none: its everyday state is not one. 'B' is a code from the contest's domestic file, a test value."
+   },
+   {
+      "name": "UN-DX-OUTSIDE",
+      "contest": "UN DX",
+      "station": {
+         "MY CALL": "NY4I"
+      },
+      "station_settings": {
+         "State": "FL",
+         "Section": "WCF",
+         "Grid": "EL88PA",
+         "Name": "TOM",
+         "ItuZone": 8,
+         "Zone": "5"
+      },
+      "worked": "UN7QZQ",
+      "typed": "599 A01",
+      "band": "20",
+      "mode": "CW",
+      "sent": [
+         "599",
+         "001"
+      ],
+      "received": [
+         "599",
+         "A01"
+      ],
+      "source": "D7, which these contests came from (NY4I, 2026-11-28): VC.pas ContestsArray states AE: RSTDomesticQTHOrQSONumberExchange, and trdos/PostUnit.PAS's sent arm writes MY STATE when it has one, else the serial. New Contest asks the host station's MY STATE under 'I am in', so a station outside has none: its everyday state is not one. 'A01' is a code from the contest's domestic file, a test value."
+   },
+   {
+      "name": "UN-DX-INSIDE",
+      "contest": "UN DX",
+      "station": {
+         "MY CALL": "UN7QZY",
+         "MY STATE": "A01"
+      },
+      "i_am_in": true,
+      "station_settings": {
+         "State": "FL",
+         "Section": "WCF",
+         "Grid": "EL88PA",
+         "Name": "TOM",
+         "ItuZone": 8,
+         "Zone": "5"
+      },
+      "worked": "W1AW",
+      "typed": "599 005",
+      "band": "20",
+      "mode": "CW",
+      "sent": [
+         "599",
+         "A01"
+      ],
+      "received": [
+         "599",
+         "005"
+      ],
+      "source": "D7, which these contests came from (NY4I, 2026-11-28): VC.pas ContestsArray states AE: RSTDomesticQTHOrQSONumberExchange, and trdos/PostUnit.PAS's sent arm writes MY STATE when it has one, else the serial. New Contest asks the host station's MY STATE under 'I am in', so a station outside has none: its everyday state is not one. 'A01' is a code from the contest's domestic file, a test value."
+   },
+   {
+      "name": "YUDX-OUTSIDE",
+      "contest": "YUDX",
+      "station": {
+         "MY CALL": "NY4I"
+      },
+      "station_settings": {
+         "State": "FL",
+         "Section": "WCF",
+         "Grid": "EL88PA",
+         "Name": "TOM",
+         "ItuZone": 8,
+         "Zone": "5"
+      },
+      "worked": "YU1QZQ",
+      "typed": "599 BGD",
+      "band": "20",
+      "mode": "CW",
+      "sent": [
+         "599",
+         "001"
+      ],
+      "received": [
+         "599",
+         "BGD"
+      ],
+      "source": "D7, which these contests came from (NY4I, 2026-11-28): VC.pas ContestsArray states AE: RSTDomesticQTHOrQSONumberExchange, and trdos/PostUnit.PAS's sent arm writes MY STATE when it has one, else the serial. New Contest asks the host station's MY STATE under 'I am in', so a station outside has none: its everyday state is not one. 'BGD' is a code from the contest's domestic file, a test value."
+   },
+   {
+      "name": "YUDX-INSIDE",
+      "contest": "YUDX",
+      "station": {
+         "MY CALL": "YU1QZY",
+         "MY STATE": "BGD"
+      },
+      "i_am_in": true,
+      "station_settings": {
+         "State": "FL",
+         "Section": "WCF",
+         "Grid": "EL88PA",
+         "Name": "TOM",
+         "ItuZone": 8,
+         "Zone": "5"
+      },
+      "worked": "W1AW",
+      "typed": "599 005",
+      "band": "20",
+      "mode": "CW",
+      "sent": [
+         "599",
+         "BGD"
+      ],
+      "received": [
+         "599",
+         "005"
+      ],
+      "source": "D7, which these contests came from (NY4I, 2026-11-28): VC.pas ContestsArray states AE: RSTDomesticQTHOrQSONumberExchange, and trdos/PostUnit.PAS's sent arm writes MY STATE when it has one, else the serial. New Contest asks the host station's MY STATE under 'I am in', so a station outside has none: its everyday state is not one. 'BGD' is a code from the contest's domestic file, a test value."
+   },
+   {
+      "name": "OKOM-CW-OUTSIDE",
+      "contest": "OK-OM DX CW",
+      "station": {
+         "MY CALL": "NY4I"
+      },
+      "station_settings": {
+         "State": "FL",
+         "Section": "WCF",
+         "Grid": "EL88PA",
+         "Name": "TOM",
+         "ItuZone": 8,
+         "Zone": "5"
+      },
+      "worked": "OK1QZQ",
+      "typed": "599 APA",
+      "band": "20",
+      "mode": "CW",
+      "sent": [
+         "599",
+         "001"
+      ],
+      "received": [
+         "599",
+         "APA"
+      ],
+      "source": "D7, which these contests came from (NY4I, 2026-11-28): VC.pas ContestsArray states AE: RSTAndQSONumberOrDomesticQTHExchange, and trdos/PostUnit.PAS's sent arm writes MY STATE when it has one, else the serial. New Contest asks the host station's MY STATE under 'I am in', so a station outside has none: its everyday state is not one. 'APA' is a code from the contest's domestic file, a test value."
+   },
+   {
+      "name": "OKOM-CW-INSIDE",
+      "contest": "OK-OM DX CW",
+      "station": {
+         "MY CALL": "OK1QZY",
+         "MY STATE": "APA"
+      },
+      "i_am_in": true,
+      "station_settings": {
+         "State": "FL",
+         "Section": "WCF",
+         "Grid": "EL88PA",
+         "Name": "TOM",
+         "ItuZone": 8,
+         "Zone": "5"
+      },
+      "worked": "W1AW",
+      "typed": "599 005",
+      "band": "20",
+      "mode": "CW",
+      "sent": [
+         "599",
+         "APA"
+      ],
+      "received": [
+         "599",
+         "005"
+      ],
+      "source": "D7, which these contests came from (NY4I, 2026-11-28): VC.pas ContestsArray states AE: RSTAndQSONumberOrDomesticQTHExchange, and trdos/PostUnit.PAS's sent arm writes MY STATE when it has one, else the serial. New Contest asks the host station's MY STATE under 'I am in', so a station outside has none: its everyday state is not one. 'APA' is a code from the contest's domestic file, a test value."
+   },
+   {
+      "name": "OKOM-SSB-OUTSIDE",
+      "contest": "OK-OM DX SSB",
+      "station": {
+         "MY CALL": "NY4I"
+      },
+      "station_settings": {
+         "State": "FL",
+         "Section": "WCF",
+         "Grid": "EL88PA",
+         "Name": "TOM",
+         "ItuZone": 8,
+         "Zone": "5"
+      },
+      "worked": "OK1QZQ",
+      "typed": "59 APA",
+      "band": "20",
+      "mode": "SSB",
+      "sent": [
+         "59",
+         "001"
+      ],
+      "received": [
+         "59",
+         "APA"
+      ],
+      "source": "D7, which these contests came from (NY4I, 2026-11-28): VC.pas ContestsArray states AE: RSTAndQSONumberOrDomesticQTHExchange, and trdos/PostUnit.PAS's sent arm writes MY STATE when it has one, else the serial. New Contest asks the host station's MY STATE under 'I am in', so a station outside has none: its everyday state is not one. 'APA' is a code from the contest's domestic file, a test value."
+   },
+   {
+      "name": "OKOM-SSB-INSIDE",
+      "contest": "OK-OM DX SSB",
+      "station": {
+         "MY CALL": "OK1QZY",
+         "MY STATE": "APA"
+      },
+      "i_am_in": true,
+      "station_settings": {
+         "State": "FL",
+         "Section": "WCF",
+         "Grid": "EL88PA",
+         "Name": "TOM",
+         "ItuZone": 8,
+         "Zone": "5"
+      },
+      "worked": "W1AW",
+      "typed": "59 005",
+      "band": "20",
+      "mode": "SSB",
+      "sent": [
+         "59",
+         "APA"
+      ],
+      "received": [
+         "59",
+         "005"
+      ],
+      "source": "D7, which these contests came from (NY4I, 2026-11-28): VC.pas ContestsArray states AE: RSTAndQSONumberOrDomesticQTHExchange, and trdos/PostUnit.PAS's sent arm writes MY STATE when it has one, else the serial. New Contest asks the host station's MY STATE under 'I am in', so a station outside has none: its everyday state is not one. 'APA' is a code from the contest's domestic file, a test value."
+   },
+   {
+      "name": "PACC-OUTSIDE",
+      "contest": "PACC",
+      "station": {
+         "MY CALL": "NY4I"
+      },
+      "station_settings": {
+         "State": "FL",
+         "Section": "WCF",
+         "Grid": "EL88PA",
+         "Name": "TOM",
+         "ItuZone": 8,
+         "Zone": "5"
+      },
+      "worked": "PA3QZQ",
+      "typed": "599 UT",
+      "band": "20",
+      "mode": "CW",
+      "sent": [
+         "599",
+         "001"
+      ],
+      "received": [
+         "599",
+         "UT"
+      ],
+      "source": "D7, which these contests came from (NY4I, 2026-11-28): VC.pas ContestsArray states AE: RSTAndQSONumberOrDomesticQTHExchange, and trdos/PostUnit.PAS's sent arm writes MY STATE when it has one, else the serial. New Contest asks the host station's MY STATE under 'I am in', so a station outside has none: its everyday state is not one. 'UT' is a code from the contest's domestic file, a test value."
+   },
+   {
+      "name": "PACC-INSIDE",
+      "contest": "PACC",
+      "station": {
+         "MY CALL": "PA3QZY",
+         "MY STATE": "UT"
+      },
+      "i_am_in": true,
+      "station_settings": {
+         "State": "FL",
+         "Section": "WCF",
+         "Grid": "EL88PA",
+         "Name": "TOM",
+         "ItuZone": 8,
+         "Zone": "5"
+      },
+      "worked": "W1AW",
+      "typed": "599 005",
+      "band": "20",
+      "mode": "CW",
+      "sent": [
+         "599",
+         "UT"
+      ],
+      "received": [
+         "599",
+         "005"
+      ],
+      "source": "D7, which these contests came from (NY4I, 2026-11-28): VC.pas ContestsArray states AE: RSTAndQSONumberOrDomesticQTHExchange, and trdos/PostUnit.PAS's sent arm writes MY STATE when it has one, else the serial. New Contest asks the host station's MY STATE under 'I am in', so a station outside has none: its everyday state is not one. 'UT' is a code from the contest's domestic file, a test value."
+   },
+   {
+      "name": "REF-CW-OUTSIDE",
+      "contest": "REF-CW",
+      "station": {
+         "MY CALL": "NY4I"
+      },
+      "station_settings": {
+         "State": "FL",
+         "Section": "WCF",
+         "Grid": "EL88PA",
+         "Name": "TOM",
+         "ItuZone": 8,
+         "Zone": "5"
+      },
+      "worked": "F5QZQ",
+      "typed": "599 75",
+      "band": "20",
+      "mode": "CW",
+      "sent": [
+         "599",
+         "001"
+      ],
+      "received": [
+         "599",
+         "75"
+      ],
+      "source": "D7, which these contests came from (NY4I, 2026-11-28): VC.pas ContestsArray states AE: RSTAndQSONumberOrFrenchDepartmentExchange, and trdos/PostUnit.PAS's sent arm writes MY STATE when it has one, else the serial. New Contest asks the host station's MY STATE under 'I am in', so a station outside has none: its everyday state is not one. '75' is a code from the contest's domestic file, a test value."
+   },
+   {
+      "name": "REF-CW-INSIDE",
+      "contest": "REF-CW",
+      "station": {
+         "MY CALL": "F5QZY",
+         "MY STATE": "75"
+      },
+      "i_am_in": true,
+      "station_settings": {
+         "State": "FL",
+         "Section": "WCF",
+         "Grid": "EL88PA",
+         "Name": "TOM",
+         "ItuZone": 8,
+         "Zone": "5"
+      },
+      "worked": "W1AW",
+      "typed": "599 005",
+      "band": "20",
+      "mode": "CW",
+      "sent": [
+         "599",
+         "75"
+      ],
+      "received": [
+         "599",
+         "005"
+      ],
+      "source": "D7, which these contests came from (NY4I, 2026-11-28): VC.pas ContestsArray states AE: RSTAndQSONumberOrFrenchDepartmentExchange, and trdos/PostUnit.PAS's sent arm writes MY STATE when it has one, else the serial. New Contest asks the host station's MY STATE under 'I am in', so a station outside has none: its everyday state is not one. '75' is a code from the contest's domestic file, a test value."
+   },
+   {
+      "name": "REF-SSB-OUTSIDE",
+      "contest": "REF-SSB",
+      "station": {
+         "MY CALL": "NY4I"
+      },
+      "station_settings": {
+         "State": "FL",
+         "Section": "WCF",
+         "Grid": "EL88PA",
+         "Name": "TOM",
+         "ItuZone": 8,
+         "Zone": "5"
+      },
+      "worked": "F5QZQ",
+      "typed": "59 75",
+      "band": "20",
+      "mode": "SSB",
+      "sent": [
+         "59",
+         "001"
+      ],
+      "received": [
+         "59",
+         "75"
+      ],
+      "source": "D7, which these contests came from (NY4I, 2026-11-28): VC.pas ContestsArray states AE: RSTAndQSONumberOrFrenchDepartmentExchange, and trdos/PostUnit.PAS's sent arm writes MY STATE when it has one, else the serial. New Contest asks the host station's MY STATE under 'I am in', so a station outside has none: its everyday state is not one. '75' is a code from the contest's domestic file, a test value."
+   },
+   {
+      "name": "REF-SSB-INSIDE",
+      "contest": "REF-SSB",
+      "station": {
+         "MY CALL": "F5QZY",
+         "MY STATE": "75"
+      },
+      "i_am_in": true,
+      "station_settings": {
+         "State": "FL",
+         "Section": "WCF",
+         "Grid": "EL88PA",
+         "Name": "TOM",
+         "ItuZone": 8,
+         "Zone": "5"
+      },
+      "worked": "W1AW",
+      "typed": "59 005",
+      "band": "20",
+      "mode": "SSB",
+      "sent": [
+         "59",
+         "75"
+      ],
+      "received": [
+         "59",
+         "005"
+      ],
+      "source": "D7, which these contests came from (NY4I, 2026-11-28): VC.pas ContestsArray states AE: RSTAndQSONumberOrFrenchDepartmentExchange, and trdos/PostUnit.PAS's sent arm writes MY STATE when it has one, else the serial. New Contest asks the host station's MY STATE under 'I am in', so a station outside has none: its everyday state is not one. '75' is a code from the contest's domestic file, a test value."
+   },
+   {
+      "name": "UKRAINIAN-OUTSIDE",
+      "contest": "UKRAINIAN",
+      "station": {
+         "MY CALL": "NY4I"
+      },
+      "station_settings": {
+         "State": "FL",
+         "Section": "WCF",
+         "Grid": "EL88PA",
+         "Name": "TOM",
+         "ItuZone": 8,
+         "Zone": "5"
+      },
+      "worked": "UR5QZQ",
+      "typed": "599 KV",
+      "band": "20",
+      "mode": "CW",
+      "sent": [
+         "599",
+         "001"
+      ],
+      "received": [
+         "599",
+         "KV"
+      ],
+      "source": "D7, which these contests came from (NY4I, 2026-11-28): VC.pas ContestsArray states AE: RSTAndQSONumberOrDomesticQTHExchange, and trdos/PostUnit.PAS's sent arm writes MY STATE when it has one, else the serial. New Contest asks the host station's MY STATE under 'I am in', so a station outside has none: its everyday state is not one. 'KV' is a code from the contest's domestic file, a test value."
+   },
+   {
+      "name": "UKRAINIAN-INSIDE",
+      "contest": "UKRAINIAN",
+      "station": {
+         "MY CALL": "UR5QZY",
+         "MY STATE": "KV"
+      },
+      "i_am_in": true,
+      "station_settings": {
+         "State": "FL",
+         "Section": "WCF",
+         "Grid": "EL88PA",
+         "Name": "TOM",
+         "ItuZone": 8,
+         "Zone": "5"
+      },
+      "worked": "W1AW",
+      "typed": "599 005",
+      "band": "20",
+      "mode": "CW",
+      "sent": [
+         "599",
+         "KV"
+      ],
+      "received": [
+         "599",
+         "005"
+      ],
+      "source": "D7, which these contests came from (NY4I, 2026-11-28): VC.pas ContestsArray states AE: RSTAndQSONumberOrDomesticQTHExchange, and trdos/PostUnit.PAS's sent arm writes MY STATE when it has one, else the serial. New Contest asks the host station's MY STATE under 'I am in', so a station outside has none: its everyday state is not one. 'KV' is a code from the contest's domestic file, a test value."
+   },
+   {
+      "name": "WAG-OUTSIDE",
+      "contest": "WAG",
+      "station": {
+         "MY CALL": "NY4I"
+      },
+      "station_settings": {
+         "State": "FL",
+         "Section": "WCF",
+         "Grid": "EL88PA",
+         "Name": "TOM",
+         "ItuZone": 8,
+         "Zone": "5"
+      },
+      "worked": "DL1QZQ",
+      "typed": "599 A01",
+      "band": "20",
+      "mode": "CW",
+      "sent": [
+         "599",
+         "001"
+      ],
+      "received": [
+         "599",
+         "A01"
+      ],
+      "source": "D7, which these contests came from (NY4I, 2026-11-28): VC.pas ContestsArray states AE: RSTAndQSONumberOrDomesticQTHExchange, and trdos/PostUnit.PAS's sent arm writes MY STATE when it has one, else the serial. New Contest asks the host station's MY STATE under 'I am in', so a station outside has none: its everyday state is not one. 'A01' is a code from the contest's domestic file, a test value."
+   },
+   {
+      "name": "WAG-INSIDE",
+      "contest": "WAG",
+      "station": {
+         "MY CALL": "DL1QZY",
+         "MY STATE": "A01"
+      },
+      "i_am_in": true,
+      "station_settings": {
+         "State": "FL",
+         "Section": "WCF",
+         "Grid": "EL88PA",
+         "Name": "TOM",
+         "ItuZone": 8,
+         "Zone": "5"
+      },
+      "worked": "W1AW",
+      "typed": "599 005",
+      "band": "20",
+      "mode": "CW",
+      "sent": [
+         "599",
+         "A01"
+      ],
+      "received": [
+         "599",
+         "005"
+      ],
+      "source": "D7, which these contests came from (NY4I, 2026-11-28): VC.pas ContestsArray states AE: RSTAndQSONumberOrDomesticQTHExchange, and trdos/PostUnit.PAS's sent arm writes MY STATE when it has one, else the serial. New Contest asks the host station's MY STATE under 'I am in', so a station outside has none: its everyday state is not one. 'A01' is a code from the contest's domestic file, a test value."
+   },
+   {
+      "name": "YO-DX-OUTSIDE",
+      "contest": "YO-DX-HF",
+      "station": {
+         "MY CALL": "NY4I"
+      },
+      "station_settings": {
+         "State": "FL",
+         "Section": "WCF",
+         "Grid": "EL88PA",
+         "Name": "TOM",
+         "ItuZone": 8,
+         "Zone": "5"
+      },
+      "worked": "YO3QZQ",
+      "typed": "599 BV",
+      "band": "20",
+      "mode": "CW",
+      "sent": [
+         "599",
+         "001"
+      ],
+      "received": [
+         "599",
+         "BV"
+      ],
+      "source": "D7, which these contests came from (NY4I, 2026-11-28): VC.pas ContestsArray states AE: RSTAndQSONumberOrDomesticQTHExchange, and trdos/PostUnit.PAS's sent arm writes MY STATE when it has one, else the serial. New Contest asks the host station's MY STATE under 'I am in', so a station outside has none: its everyday state is not one. 'BV' is a code from the contest's domestic file, a test value."
+   },
+   {
+      "name": "YO-DX-INSIDE",
+      "contest": "YO-DX-HF",
+      "station": {
+         "MY CALL": "YO3QZY",
+         "MY STATE": "BV"
+      },
+      "i_am_in": true,
+      "station_settings": {
+         "State": "FL",
+         "Section": "WCF",
+         "Grid": "EL88PA",
+         "Name": "TOM",
+         "ItuZone": 8,
+         "Zone": "5"
+      },
+      "worked": "W1AW",
+      "typed": "599 005",
+      "band": "20",
+      "mode": "CW",
+      "sent": [
+         "599",
+         "BV"
+      ],
+      "received": [
+         "599",
+         "005"
+      ],
+      "source": "D7, which these contests came from (NY4I, 2026-11-28): VC.pas ContestsArray states AE: RSTAndQSONumberOrDomesticQTHExchange, and trdos/PostUnit.PAS's sent arm writes MY STATE when it has one, else the serial. New Contest asks the host station's MY STATE under 'I am in', so a station outside has none: its everyday state is not one. 'BV' is a code from the contest's domestic file, a test value."
    }
 ]

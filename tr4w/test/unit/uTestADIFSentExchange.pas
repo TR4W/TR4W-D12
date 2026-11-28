@@ -214,6 +214,9 @@ end;
 (* THE PINNED STX_STRING, laid out from the old machine's output. *)
 function PinnedSent(aContest: ContestType; aStation: TPinStation;
                     aVariant: integer): string;
+var
+   rows: string;
+   at: integer;
 begin
    (* THE JIDX: a Japanese entrant receives a zone, anyone else a
       prefecture -- the one pair whose STX_STRING moves with the station.
@@ -605,6 +608,21 @@ begin
       (aVariant = 1) and (Trim(Result) = '59') then
       begin
       Result := '59  ' + Format('%-7s', [PinStation(aStation, aContest).MyCountry]);
+      end;
+
+   (* CALIFORNIA, PENNSYLVANIA AND VIRGINIA WRITE THE SERIAL BEFORE THE
+     QTH, the sponsors' order (2026-11-28). These rows pinned the QTH
+     first: its last word is the serial. *)
+   if aContest in [CALQSOPARTY, PAQSOPARTY, VAQP] then
+      begin
+      rows := Trim(Result);
+      at := Length(rows);
+      while (at > 0) and (rows[at] <> ' ') do
+         begin
+         Dec(at);
+         end;
+      Result := Format('%-4s %-6s',
+                       [Copy(rows, at + 1, Length(rows)), Trim(Copy(rows, 1, at))]);
       end;
 end;
 

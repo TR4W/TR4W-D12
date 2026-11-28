@@ -103,6 +103,10 @@ type
       (* THE SPONSOR'S FORMULA -- the points alone; see the header. *)
       function CombineWithMultipliers(const aTotals: TScoreTotals): longint; override;
    public
+      (* ONLY A DISTRICT STATED FOR THIS CONTEST IS SENT -- see the body. *)
+      procedure DescribeSession(const aStation: TStationContext;
+                                aSession: TSessionDefaults); override;
+   public
       (* 160 m and nothing else -- Q71; see the body. *)
       function UsesBand(aBand: BandType): boolean; override;
    public
@@ -133,6 +137,15 @@ uses
    uADIFExchange,
    uContestRegistry,
    uTR4WStrings;
+
+const
+   (* THE DISTRICT COLUMN WITH NO DISTRICT, sent or received. The sponsor's
+     Cabrillo page: "Two-letter district code in 1.8 and 21/28 contests ...
+     Filled with hyphens if no other info", and its RSGB-160 sample writes
+     '--' for stations outside the UK (rsgbcc.org/hf/information/cabrillo.shtml
+     and /hf/formats/topband.txt, read 2026-11-28). A Cabrillo filler only:
+     ADIF holds what was exchanged. *)
+   RSGB_NO_DISTRICT = '--';
 
 (* RSGB160Method -- the legacy LOGSTUFF arm for this contest's point
    method (deleted at M10 S3), moved here as it stood (2026-10-14), the sheet asked through
@@ -261,15 +274,41 @@ end;
 function TContestRSGB18.GetCabrilloSentExchange(const aMy: TMyStationExchange;
                                                 const aQso: ContestExchange;
                                                 const aCtx: TCabrilloQSOContext): string;
+var
+   sent: TMyStationExchange;
 begin
-   Result := CabrilloSentRSTQSONumberState(aMy, aQso, aCtx);
+   (* NO DISTRICT IS '--' -- see RSGB_NO_DISTRICT. *)
+   sent := aMy;
+   if sent.MyState = '' then
+      begin
+      sent.MyState := RSGB_NO_DISTRICT;
+      end;
+   Result := CabrilloSentRSTQSONumberState(sent, aQso, aCtx);
 end;
 
 function TContestRSGB18.GetCabrilloReceivedExchange(const aMy: TMyStationExchange;
                                                     const aQso: ContestExchange;
                                                     const aCtx: TCabrilloQSOContext): string;
+var
+   context: TCabrilloQSOContext;
 begin
-   Result := CabrilloReceivedRSTQSONumberQTH(aMy, aQso, aCtx);
+   context := aCtx;
+   if context.HisQTH = '' then
+      begin
+      context.HisQTH := RSGB_NO_DISTRICT;
+      end;
+   Result := CabrilloReceivedRSTQSONumberQTH(aMy, aQso, context);
+end;
+
+(* "UK&CD entrants also send their 2-character District Code" (rule 5). New
+   Contest asks it, under "I am in the UK", so only a value stated for THIS
+   contest is sent: the station's everyday state was sent as a district
+   (2026-11-28). The IARU rule. *)
+procedure TContestRSGB18.DescribeSession(const aStation: TStationContext;
+                                         aSession: TSessionDefaults);
+begin
+   inherited DescribeSession(aStation, aSession);
+   SendOnlyAStateStatedForThisContest(aStation, aSession);
 end;
 
 (* QSO BY MODE -- issue 58 (2026-11-22), the sponsor's rule 6: "In the

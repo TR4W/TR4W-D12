@@ -334,6 +334,7 @@ end;
 procedure TContestPACC.DescribeSession(const aStation: TStationContext;
                                        aSession: TSessionDefaults);
 begin
+   SendOnlyAStateStatedForThisContest(aStation, aSession);
    if aStation.MyCountry = 'PA' then
       begin
       aSession.Exchange := RSTAndQSONumberOrDomesticQTHExchange;

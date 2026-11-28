@@ -342,7 +342,7 @@ begin
       the helper is handed DX in its place (2026-11-20 audit). *)
    sent := aMy;
    sent.MyState := SentStateOrDX(aMy);
-   Result := ADIFSentStateThenQSONumber(sent, aQso);
+   Result := ADIFSentQSONumberThenState(sent, aQso);
 end;
 
 function TContestCaliforniaQP.GetCabrilloSentExchange(const aMy: TMyStationExchange;

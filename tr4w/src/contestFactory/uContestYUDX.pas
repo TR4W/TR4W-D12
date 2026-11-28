@@ -278,6 +278,7 @@ end;
 procedure TContestYUDX.DescribeSession(const aStation: TStationContext;
                                        aSession: TSessionDefaults);
 begin
+   SendOnlyAStateStatedForThisContest(aStation, aSession);
    aSession.AddDomesticCountry('YU');
    (* A YU entrant counts no domestic multiplier -- the class's own answer
       (UsesDomesticFile), since the domestic kind went (M11 S6 part 2). *)

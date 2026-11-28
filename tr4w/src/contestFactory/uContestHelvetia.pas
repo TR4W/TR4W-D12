@@ -283,6 +283,7 @@ end;
 procedure TContestHelvetia.DescribeSession(const aStation: TStationContext;
                                            aSession: TSessionDefaults);
 begin
+   SendOnlyAStateStatedForThisContest(aStation, aSession);
    aSession.AddDomesticCountry('HB');
 end;
 

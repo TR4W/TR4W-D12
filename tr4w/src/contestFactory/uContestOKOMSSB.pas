@@ -300,6 +300,7 @@ end;
 procedure TContestOKOMSSB.DescribeSession(const aStation: TStationContext;
                                           aSession: TSessionDefaults);
 begin
+   SendOnlyAStateStatedForThisContest(aStation, aSession);
    aSession.AddDomesticCountry('OK');
    aSession.AddDomesticCountry('OM');
    aSession.Mode := Phone;

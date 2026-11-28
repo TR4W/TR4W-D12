@@ -3733,6 +3733,18 @@ type
       procedure DescribeSession(const aStation: TStationContext;
                                 aSession: TSessionDefaults); virtual;
 
+      (* SENDS IN MY STATE'S PLACE ONLY WHAT WAS ENTERED FOR THIS CONTEST: with
+         nothing entered, nothing -- so the writers and the function keys send
+         the serial, the zone or no district. For a contest where only SOME
+         entrants send a QTH there, which New Contest asks of them under "I am
+         in ..." (D7's "domestic QTH or QSO number" exchanges): D7 sent MY
+         STATE when it had one, and this program's station settings give every
+         station one. NOT for a contest whose entrants send their everyday
+         state (ARRL 10, the ARRL RTTY Roundup). Call it from
+         DescribeSession. *)
+      procedure SendOnlyAStateStatedForThisContest(const aStation: TStationContext;
+                                                   aSession: TSessionDefaults);
+
       (* SET-UP'S DEFAULT CW EXCHANGE MESSAGES -- M11 S9e part 1. FoundContest
          asks it of the ACTIVE contest (its Station is the entrant's) after
          the contest's DescribeSession has been applied. Not virtual: a
@@ -8718,6 +8730,15 @@ end;
 (* ------------------------------------------------------------------------ *)
 (* SET-UP -- M7a                                                            *)
 (* ------------------------------------------------------------------------ *)
+
+procedure TContestBase.SendOnlyAStateStatedForThisContest(const aStation: TStationContext;
+                                                          aSession: TSessionDefaults);
+begin
+   if not aStation.MyStateStatedForContest then
+      begin
+      aSession.SentState := '';
+      end;
+end;
 
 procedure TContestBase.DescribeSession(const aStation: TStationContext;
                                        aSession: TSessionDefaults);

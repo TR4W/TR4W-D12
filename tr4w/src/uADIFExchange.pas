@@ -187,6 +187,12 @@ function ADIFSentQSONumberNameState(const aMy: TMyStationExchange;
 function ADIFSentNameState(const aMy: TMyStationExchange;
                            const aQso: ContestExchange): string;
 
+(* '%-4d %-6s' of the serial then the state: the sponsor's order, and the
+  order the received exchange is written in, for a party that sends "QSO
+  number and QTH" (California, Pennsylvania, Virginia). *)
+function ADIFSentQSONumberThenState(const aMy: TMyStationExchange;
+                                    const aQso: ContestExchange): string;
+
 (* '%-4s %-6d' of the state then the serial. *)
 function ADIFSentStateThenQSONumber(const aMy: TMyStationExchange;
                                     const aQso: ContestExchange): string;
@@ -441,6 +447,12 @@ function ADIFSentNameState(const aMy: TMyStationExchange;
                            const aQso: ContestExchange): string;
 begin
   Result := Format('  %-10s %-4s', [ClippedName(aMy), ClippedState(aMy)]);
+end;
+
+function ADIFSentQSONumberThenState(const aMy: TMyStationExchange;
+                                    const aQso: ContestExchange): string;
+begin
+  Result := Format('%-4d %-6s', [aQso.NumberSent, ClippedState(aMy)]);
 end;
 
 function ADIFSentStateThenQSONumber(const aMy: TMyStationExchange;

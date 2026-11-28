@@ -333,6 +333,7 @@ end;
 procedure TContestOKDX.DescribeSession(const aStation: TStationContext;
                                        aSession: TSessionDefaults);
 begin
+   SendOnlyAStateStatedForThisContest(aStation, aSession);
    aSession.AddDomesticCountry('OK');
    aSession.AddDomesticCountry('OM');
    if not OKOMStation(string(aStation.MyCountry)) then

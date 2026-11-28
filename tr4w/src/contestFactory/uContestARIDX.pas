@@ -275,6 +275,7 @@ end;
 procedure TContestARIDX.DescribeSession(const aStation: TStationContext;
                                         aSession: TSessionDefaults);
 begin
+   SendOnlyAStateStatedForThisContest(aStation, aSession);
    aSession.AddDomesticCountry('I');
    aSession.AddDomesticCountry('IS');
    aSession.AddDomesticCountry('*IT9');

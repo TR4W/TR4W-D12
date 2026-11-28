@@ -295,6 +295,11 @@ end;
 procedure TContestDARCXmas.DescribeSession(const aStation: TStationContext;
                                            aSession: TSessionDefaults);
 begin
+   (* "All stations outside of Germany, send only: RS(T) + serial number"
+      (rule 4). What takes the serial's place is a DOK, which New Contest asks
+      under "I am in Germany" -- so only a value stated for THIS contest is
+      sent. The station's everyday state was sent as one (2026-11-28). *)
+   SendOnlyAStateStatedForThisContest(aStation, aSession);
    aSession.LiteralDomesticQTH := True;
    aSession.AddDomesticCountry('DL');
    aSession.SprintQSYRule := True;

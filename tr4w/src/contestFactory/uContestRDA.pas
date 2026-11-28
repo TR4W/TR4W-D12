@@ -366,6 +366,7 @@ end;
 procedure TContestRDA.DescribeSession(const aStation: TStationContext;
                                       aSession: TSessionDefaults);
 begin
+   SendOnlyAStateStatedForThisContest(aStation, aSession);
    aSession.AddDomesticCountries(DomesticCountriesRussia);
    aSession.DomesticMultByBand := dmbbAllBand;
 end;

@@ -303,9 +303,9 @@ function TContestPennsylvaniaQP.GetADIFSentExchange(const aMy: TMyStationExchang
                                                     const aQso: ContestExchange): string;
 begin
    (* "Sequential serial number plus PA county, ARRL section, Canadian
-      section, or DX" (rule 5.a): a DX entrant with no MY STATE sends DX.
-      The field order is the class's long-standing one (state first), kept. *)
-   Result := Format('%-4s %-6d', [Copy(SentStateOrDX(aMy), 1, 20), aQso.NumberSent]);
+      section, or DX" (rule 5.a), in that order (state first until
+      2026-11-28): a DX entrant with no MY STATE sends DX. *)
+   Result := Format('%-4d %-6s', [aQso.NumberSent, Copy(SentStateOrDX(aMy), 1, 20)]);
 end;
 
 function TContestPennsylvaniaQP.GetCabrilloSentExchange(const aMy: TMyStationExchange;

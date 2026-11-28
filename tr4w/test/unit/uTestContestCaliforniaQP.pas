@@ -258,7 +258,7 @@ begin
       my.MyState := '';
       CheckEquals('12   DX    ', contestObject.FormatCabrilloSentExchange(my, rx, ctx),
                   'a DX entrant sends DX in the Cabrillo column');
-      CheckEquals('DX   12    ', contestObject.FormatADIFSentExchange(my, rx),
+      CheckEquals('12   DX    ', contestObject.FormatADIFSentExchange(my, rx),
                   'and in the ADIF STX_STRING');
       station := Entrant(False);
       station.MyState := '';

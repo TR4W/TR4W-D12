@@ -307,7 +307,7 @@ end;
 function TContestVirginiaQP.GetADIFSentExchange(const aMy: TMyStationExchange;
                                                 const aQso: ContestExchange): string;
 begin
-   Result := ADIFSentStateThenQSONumber(aMy, aQso);
+   Result := ADIFSentQSONumberThenState(aMy, aQso);
 end;
 
 function TContestVirginiaQP.GetCabrilloSentExchange(const aMy: TMyStationExchange;

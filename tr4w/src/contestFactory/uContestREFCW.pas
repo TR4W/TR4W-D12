@@ -105,6 +105,10 @@ type
          M9a. See TContestBase.DescribeNewContestPrompts. *)
       procedure DescribeNewContestPrompts(aPrompts: TNewContestPrompts); override;
    public
+      (* Only a department entered for this contest is sent. *)
+      procedure DescribeSession(const aStation: TStationContext;
+                                aSession: TSessionDefaults); override;
+   public
       (* THE DOMESTIC FILE -- see TContestBase.UsesDomesticFile (M11 S6). *)
       function UsesDomesticFile: boolean; override;
    end;
@@ -259,6 +263,16 @@ end;
    The same steps on ticking the box stood for REFSSB.
    Each contest holds its own copy (design 1.4), so a sponsor
    changing one changes one. *)
+(* "French stations send their department, others a serial": D7's
+   RSTAndQSONumberOrFrenchDepartmentExchange. See
+   TContestBase.SendOnlyAStateStatedForThisContest. *)
+procedure TContestREFCW.DescribeSession(const aStation: TStationContext;
+                                        aSession: TSessionDefaults);
+begin
+   inherited DescribeSession(aStation, aSession);
+   SendOnlyAStateStatedForThisContest(aStation, aSession);
+end;
+
 procedure TContestREFCW.DescribeNewContestPrompts(aPrompts: TNewContestPrompts);
 begin
    aPrompts.OfferIAmIn(TC_FRANCE);

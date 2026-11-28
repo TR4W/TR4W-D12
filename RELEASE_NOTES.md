@@ -44,6 +44,21 @@ month group below, and bump tr4w/src/Version.pas to match. Keep entries
 user-facing — no file paths or source-level jargon.
 -->
 
+#### Contests
+
+- **California, Pennsylvania and Virginia QSO parties, ADIF:** your sent exchange is now written serial
+  number first, then your location, as the received exchange is.
+- **Contests where only some stations send a location, and the rest a serial number:** if your station
+  settings held a state, a station outside the host area sent it instead of its serial number. This covers
+  ARI DX, CIS, Hungarian DX, Helvetia, King of Spain, RDAC, SP DX, UN DX, YU DX, OK-OM, PACC, REF,
+  Ukrainian DX, WAG and YO DX. If you made a Cabrillo file for one with an earlier 5.x release, check it.
+  **If you are in the host area, tick "I am in" in New Contest and enter your code there;** a code kept only
+  in your station settings is no longer sent.
+- **DARC Christmas Contest and RSGB 1.8 MHz:** your station's everyday state is no longer sent as a DOK or
+  a district. A station without one sends a serial number (Christmas) or no district (RSGB). The RSGB
+  Cabrillo file writes `--` where there is no district, sent or received, as the sponsor's sample does.
+  If you made a Cabrillo file for either with an earlier 5.x release, check it and export it again.
+
 ---
 
 ## 5.1.x — November 2026

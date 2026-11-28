@@ -56,6 +56,7 @@ type
       procedure Test_ChoicesListEveryContestOnce;
       procedure Test_IARUSendsASocietyOnlyWhenStatedForTheContest;
       procedure Test_ARRLDXSendsItsPowerOutsideWAndVE;
+      procedure Test_ThoseWithNoQTHToSendIgnoreTheEverydayState;
       procedure Test_ARRLDXAsksTheRowItsCallCallsFor;
       procedure Test_OnlyTheALLJALimitsThePowerToItsLetters;
       procedure Test_ChoicesActiveFirstThenByDisplayName;
@@ -203,6 +204,59 @@ begin
                'an older log: the state entered for the contest is its power');
    CheckEquals('(unchanged)', SentBy('K', 'FL', '100', False),
                'a W station sends its state, whatever MY POWER holds');
+end;
+
+(* DARC XMAS sends a DOK and RSGB 160 a district where a station has one,
+  and New Contest asks for it. The everyday state was sent as either
+  (2026-11-28). *)
+procedure TContestUITests.Test_ThoseWithNoQTHToSendIgnoreTheEverydayState;
+const
+   ONLY_STATED: array[0..19] of ContestType = (
+      DARCXMAS, RSGB18, ARI_DX, CIS, HADX, HELVETIA, KINGOFSPAINCW, KINGOFSPAINSSB,
+      RDA, SPDX, UNDX, YUDX, OKDX, OKOMSSB, PACC, REFCW, REFSSB, UKRAINIAN, WAG, YODX);
+
+   function SentBy(aContest: ContestType; aStated: boolean): string;
+   var
+      station: TStationContext;
+      session: TSessionDefaults;
+   begin
+      station := Default(TStationContext);
+      station.MyState := 'FL';
+      station.MyStateStatedForContest := aStated;
+      session := TSessionDefaults.Create;
+      try
+         ContestIdentity(aContest).DescribeSession(station, session);
+         if session.IsStated(svSentState) then
+            begin
+            Result := 'sends "' + session.SentState + '"';
+            end
+         else
+            begin
+            Result := 'sends the stated value';
+            end;
+      finally
+         session.Free;
+      end;
+   end;
+
+var
+   i: integer;
+   who: string;
+begin
+   BeginTest('Test_ThoseWithNoQTHToSendIgnoreTheEverydayState');
+   (* And D7's "domestic QTH or QSO number" contests (NY4I, 2026-11-28). *)
+   for i := Low(ONLY_STATED) to High(ONLY_STATED) do
+      begin
+      who := ContestWho(ContestIdentity(ONLY_STATED[i]));
+      CheckEquals('sends ""', SentBy(ONLY_STATED[i], False),
+                  who + ': the everyday state is not sent');
+      CheckEquals('sends the stated value', SentBy(ONLY_STATED[i], True),
+                  who + ': a value entered for the contest is');
+      end;
+   (* THEIR W AND VE ENTRANTS SEND THEIR EVERYDAY STATE, and must keep it. *)
+   CheckEquals('sends the stated value', SentBy(ARRL10, False), 'ARRL 10 keeps the station state');
+   CheckEquals('sends the stated value', SentBy(ARRL_RTTY_ROUNDUP, False),
+               'the RTTY Roundup too');
 end;
 
 procedure TContestUITests.Test_ARRLDXAsksTheRowItsCallCallsFor;
@@ -1236,6 +1290,7 @@ procedure TContestUITests.RunAllTests;
 begin
    Test_IARUSendsASocietyOnlyWhenStatedForTheContest;
    Test_ARRLDXSendsItsPowerOutsideWAndVE;
+   Test_ThoseWithNoQTHToSendIgnoreTheEverydayState;
    Test_ARRLDXAsksTheRowItsCallCallsFor;
    Test_OnlyTheALLJALimitsThePowerToItsLetters;
    Test_ChoicesListEveryContestOnce;

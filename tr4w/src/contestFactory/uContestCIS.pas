@@ -270,6 +270,7 @@ end;
 procedure TContestCIS.DescribeSession(const aStation: TStationContext;
                                       aSession: TSessionDefaults);
 begin
+   SendOnlyAStateStatedForThisContest(aStation, aSession);
    aSession.AddDomesticCountries(DomesticCountriesRussia);
    aSession.AddDomesticCountry('UR');
    aSession.AddDomesticCountry('EU');

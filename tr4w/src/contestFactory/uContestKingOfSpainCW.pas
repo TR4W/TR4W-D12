@@ -284,6 +284,7 @@ end;
 procedure TContestKingOfSpainCW.DescribeSession(const aStation: TStationContext;
                                                 aSession: TSessionDefaults);
 begin
+   SendOnlyAStateStatedForThisContest(aStation, aSession);
    aSession.AddDomesticCountry('EA');
    aSession.AddDomesticCountry('EA6');
    aSession.AddDomesticCountry('EA8');

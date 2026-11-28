@@ -249,6 +249,7 @@ end;
 procedure TContestSPDX.DescribeSession(const aStation: TStationContext;
                                        aSession: TSessionDefaults);
 begin
+   SendOnlyAStateStatedForThisContest(aStation, aSession);
    aSession.AddDomesticCountry('SP');
 end;
 

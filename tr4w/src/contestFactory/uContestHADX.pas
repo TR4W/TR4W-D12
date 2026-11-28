@@ -262,6 +262,7 @@ end;
 procedure TContestHADX.DescribeSession(const aStation: TStationContext;
                                        aSession: TSessionDefaults);
 begin
+   SendOnlyAStateStatedForThisContest(aStation, aSession);
    aSession.AddDomesticCountry('HA');
 end;
 
