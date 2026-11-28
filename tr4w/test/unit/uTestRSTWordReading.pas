@@ -43,8 +43,7 @@ type
       procedure Test_AgeParserReadsTheReportAsValidRSTDoes;
       procedure Test_AgeParserRefusesWhatValidRSTRefuses;
       procedure Test_AgeParserRefusalWritesNothing;
-      procedure Test_FrenchDepartmentParserRefusesEveryEntryToday;
-      procedure Intended_FrenchDepartmentParserReadsTheReportAsValidRSTDoes;
+      procedure Test_FrenchDepartmentParserReadsItsOwnWords;
       procedure Test_ZoneThenReportFormChecksTheReport;
       procedure Test_YearThenReportFormChecksTheReport;
       procedure Test_ContinentParserReadsTheReportAsValidRSTDoes;
@@ -180,18 +179,10 @@ begin
    AgeRefused('599 45 W1AW 300', CW);
 end;
 
-(* THE REF PARSER AS PRODUCTION RUNS IT (review M8, 2026-11-16). It reads
-   ParserArray, and nothing in the engine fills ParserArray before it -- only
-   the age parser calls ParseArray2 -- so in a REF session the array is empty
-   and every typed entry is refused (issue 332, which needs NY4I's ruling on
-   the exchange). This pins THAT, with ParserArray emptied the way a fresh
-   session has it, and the report untouched. The empty array also reached
-   paElements[paCount - 1] = paElements[-1], a read before the array; the
-   parser now refuses an empty array without reading it.
-
-   The behaviour issue 332 intends is Intended_FrenchDepartmentParserReads
-   TheReportAsValidRSTDoes below. *)
-procedure TRSTWordReadingTests.Test_FrenchDepartmentParserRefusesEveryEntryToday;
+(* THE REF PARSER CUTS ITS OWN WORDS (issue 332; until 2026-11-28 nothing
+   did, and every typed entry was refused). ParserArray is emptied first, as
+   a fresh session has it. A station that is not French: RS(T) and serial. *)
+procedure TRSTWordReadingTests.Test_FrenchDepartmentParserReadsItsOwnWords;
 var
    rx: ContestExchange;
    accepted: boolean;
@@ -203,50 +194,7 @@ var
          rx := Default(ContestExchange);
          rx.QTH.CountryID := 'K';
          rx.RSTReceived := SENTINEL_RST;
-         rx.NumberReceived := SENTINEL_AGE;
-         (* An empty entry zeroes ParserArray: what the parser meets in a
-            REF session, where nothing calls ParseArray2. *)
          ParseArray2('');
-         Result := ProcessRSTAndQSONumberOrFrenchDepartmentExchange(Str80(aText), rx);
-      finally
-         LeaveMode;
-         end;
-   end;
-
-begin
-   BeginTest('Test_FrenchDepartmentParserRefusesEveryEntryToday');
-   accepted := Run('5 123', CW);
-   CheckFalse(accepted, '"5 123" CW is refused today (issue 332)');
-   CheckEquals(SENTINEL_RST, Integer(rx.RSTReceived), '"5 123" CW: the RS(T) untouched');
-   CheckEquals(SENTINEL_AGE, Integer(rx.NumberReceived), '"5 123" CW: the serial untouched');
-
-   accepted := Run('599 123', CW);
-   CheckFalse(accepted, '"599 123" CW is refused today (issue 332)');
-   CheckEquals(SENTINEL_RST, Integer(rx.RSTReceived), '"599 123" CW: the RS(T) untouched');
-
-   accepted := Run('123', CW);
-   CheckFalse(accepted, '"123" CW is refused today (issue 332)');
-end;
-
-(* NOT RUN -- the behaviour issue 332 intends, kept so the fix has its test
-   waiting. The framework has no skip, so this is left out of RunAllTests on
-   purpose; add it there when REF's parser reads its own words. It calls
-   ParseArray2 itself, which production does not do: that call is exactly
-   what issue 332 must move into the engine. A station that is not French:
-   RS(T) and serial. *)
-procedure TRSTWordReadingTests.Intended_FrenchDepartmentParserReadsTheReportAsValidRSTDoes;
-var
-   rx: ContestExchange;
-   accepted: boolean;
-
-   function Run(const aText: string; aMode: ModeType): boolean;
-   begin
-      EnterMode(aMode);
-      try
-         rx := Default(ContestExchange);
-         rx.QTH.CountryID := 'K';
-         rx.RSTReceived := SENTINEL_RST;
-         ParseArray2(Str80(aText));
          Result := ProcessRSTAndQSONumberOrFrenchDepartmentExchange(Str80(aText), rx);
       finally
          (* An empty entry zeroes ParserArray, so no later suite inherits
@@ -257,7 +205,7 @@ var
    end;
 
 begin
-   BeginTest('Intended_FrenchDepartmentParserReadsTheReportAsValidRSTDoes');
+   BeginTest('Test_FrenchDepartmentParserReadsItsOwnWords');
    accepted := Run('5 123', CW);
    CheckTrue(accepted, '"5 123" CW is accepted');
    CheckEquals(559, Integer(rx.RSTReceived), '"5 123" CW: the strength alone is 559 (was 514)');
@@ -628,9 +576,7 @@ begin
    Test_AgeParserReadsTheReportAsValidRSTDoes;
    Test_AgeParserRefusesWhatValidRSTRefuses;
    Test_AgeParserRefusalWritesNothing;
-   Test_FrenchDepartmentParserRefusesEveryEntryToday;
-   (* Intended_FrenchDepartmentParserReadsTheReportAsValidRSTDoes is NOT run:
-      issue 332. See its header. *)
+   Test_FrenchDepartmentParserReadsItsOwnWords;
    Test_ZoneThenReportFormChecksTheReport;
    Test_YearThenReportFormChecksTheReport;
    Test_ContinentParserReadsTheReportAsValidRSTDoes;

@@ -5604,6 +5604,17 @@ function ProcessRSTAndQSONumberOrFrenchDepartmentExchange(Exchange: Str80; var
 begin
   Result := False;
 
+  (* CUT THE WORDS HERE (issue 332). Nothing filled ParserArray before this
+    parser, here or in D7, so every typed entry was refused. The exchange, from
+    the Coupe du REF rules of 20 April 2026, section 6: French stations send
+    RST and department (overseas ones their prefix), everybody else RST and a
+    serial number. Either is the last word typed. *)
+  ParseArray2(Exchange);   (* paCount is the answer, not its result *)
+  if ParserArray.paCount <= 0 then
+     begin
+     Exit;
+     end;
+
   if ParserArray.paCount = 2 then
      begin
      if (ParserArray.paElements[0].prType <> eetNumber) or not
@@ -5615,8 +5626,7 @@ begin
 
   if FrenchID(RXData.QTH.CountryID) then
      begin
-     RXData.QTHString := Exchange; //n4af 4.36.5
-     //    RXData.QTHString := ParserArray.paElements[ParserArray.paCount - 1].prString;
+     RXData.QTHString := ParserArray.paElements[ParserArray.paCount - 1].prString;
      if length(RXData.QTHString) = 1 then
         begin
         RXData.QTHString := '0' + RXData.QTHString;
@@ -5628,16 +5638,6 @@ begin
      end
   else
      begin
-     (* NOTHING CUT, NOTHING READ (review M8, 2026-11-16): nothing in the
-       engine fills ParserArray before this parser (issue 332), so in a REF
-       session paCount is 0, and paElements[paCount - 1] read the element
-       BEFORE the array. An empty array is refused without reading it; that
-       is what the garbage read answered in practice -- every typed entry is
-       refused today, which issue 332 must fix with NY4I's ruling. *)
-     if ParserArray.paCount <= 0 then
-        begin
-        Exit;
-        end;
      if ParserArray.paElements[ParserArray.paCount - 1].prType = eetNumber then
         begin
         RXData.NumberReceived := ParserArray.paElements[ParserArray.paCount -
@@ -7496,7 +7496,12 @@ begin
            end;
 
         end;
-     inc(PositionCounter);
+     (* A word holds 23 characters; a longer one is cut rather than written
+       past the end of the record (the entry takes up to 80). *)
+     if PositionCounter < High(ParserArray.paElements[0].prString) then
+        begin
+        inc(PositionCounter);
+        end;
      ParserArray.paElements[Element].prString[PositionCounter] :=
        ExchangeString[i];
      if ExchangeString[i] in ['0'..'9'] then
