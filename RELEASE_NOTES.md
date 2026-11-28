@@ -59,6 +59,10 @@ user-facing — no file paths or source-level jargon.
   A size you choose is kept. If you have already run TR4W, your saved size stays; drag the window wider to
   enlarge it. Some tool windows, such as the dupe sheet, still open small.
 - The package now includes the DX cluster list.
+- **A keyring that does not answer no longer freezes TR4W.** On an account with no keyring, a first start
+  could stop for good. TR4W now waits 30 seconds, says the password cannot be saved, and carries on without
+  asking the keyring again until you restart it. If a keyring password prompt is on screen, answer it
+  within that time.
 
 #### Two radios
 
@@ -74,11 +78,20 @@ user-facing — no file paths or source-level jargon.
 - **Club Log test mode is now announced.** With a test API key, Club Log accepts a QSO and saves nothing;
   TR4W now says so on screen.
 - The log file records the result of every upload, and at DEBUG level the HTTP status number.
+- **A replaced API key now takes effect when you save Preferences, with no restart,** for Club Log, World
+  Radio League, Cloudlog/Wavelog and QRZ; so do the certificate and Allow insecure boxes. QSOs still waiting
+  are sent with the new settings. A new logger, a changed address, account or logbook, any DXKeeper change,
+  or a key that is empty or cannot be read still needs a restart, and TR4W now says so in a message when you
+  save. Changing the key does not resend QSOs that Club Log accepted in test mode.
+
+#### Radios
+
+- The help for the radio editor's Startup command says it is for radios that take plain text commands.
 
 #### Contests
 
 - **REF CW and SSB accept the exchange again.** Every typed entry was refused. French stations send RST
-  and department, everyone else RST and a serial number.
+  and department, everyone else RST and a serial number. More than two words are refused.
 - **California, Pennsylvania and Virginia QSO parties, ADIF:** your sent exchange is now written serial
   number first, then your location, as the received exchange is.
 - **Contests where only some stations send a location, and the rest a serial number:** if your station

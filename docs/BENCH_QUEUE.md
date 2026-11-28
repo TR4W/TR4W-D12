@@ -1,5 +1,15 @@
 # Bench queue — what is waiting for a real run
 
+- [ ] **External logger key change with no restart (#393, 2026-11-28).** With a Club Log test key and one
+  QSO delivered, save the real key without restarting: the row must not read stalled or Restart, and the
+  next QSO must reach Club Log. Repeat after a rejected key has paused the logger: delivery resumes after
+  Save. Change a logbook: the restart message appears once on OK, Apply and Activate. Check that the status
+  line on the External Logger page and the longer note in the logger editor fit.
+
+- [ ] **Linux keyring time limit in the app (#392, 2026-11-28).** The unit was measured on its own with an
+  unanswered keyring prompt (30 s, then later calls at once) and with a working keyring. Not run: a true
+  first start of the program on an account with no keyring. The original hang did not recur that day.
+
 - [ ] **Two radio rules with real radios (2026-11-28).** Unit tests cover the rule with no radio only.
   (1) Two radio mode off, both skip boxes ticked: Alt-B and Alt-V reach every band. (2) Mode on, both
   radios connected, radio 2 on 20 m: Alt-B skips 20 m. (3) Switch radio 2 off: within the serial reply

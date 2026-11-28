@@ -48,7 +48,23 @@ appropriate month group below, and bump tr4w/src/Version.pas to match.
 - `Application.Scaled` on Linux only. A form is scaled at the end of `AfterConstruction`, so sizing from
   measured text moved into overrides there; rows placed later go through `Scale96ToForm`.
 - `FirstRunScale`, `FirstRunKeysPlacement`; the first-start block no longer hard-codes scale 17.
-- `build-unix.sh` packages `trcluster.dat`. Open: issue 392 (first-start keyring hang, not caused by this).
+- `build-unix.sh` packages `trcluster.dat`.
+
+#### Linux keyring time limit (`uKeychainLinux`) — Issue #392
+
+- Every libsecret `_sync` call gets a `GCancellable` that `TKeyringDeadline` cancels after 30 s. The result
+  is `ksUnavailable`, and later calls in the session answer at once.
+
+#### External loggers apply new settings in place (`uExternalLoggers`, `uDurableExternalLogger`, providers, `uPrefsForm`) — Issue #393
+
+- Same `DeliveryId`, different `SettingsStamp`: `RefreshSettings` re-reads the definition
+  (`ReadDefinition`, also the constructor's path) and retires the worker (`RetireWorker`); the watchdog
+  starts the next. An empty credential is refused. A new definition, a changed destination and DXKeeper
+  still wait for a restart, and `ApplyNow` says so in a message.
+
+#### Startup command help (`i18n/help_*.po`) — Issue #346
+
+- Reworded; translations kept and marked fuzzy.
 
 #### Two radio rules (`logstuff`, `uBandmap`, `uPrefsForm`)
 
@@ -64,7 +80,8 @@ appropriate month group below, and bump tr4w/src/Version.pas to match.
 #### REF exchange (`logstuff`) — Issue #332
 
 - The parser calls `ParseArray2`; a French department is the last word. `ParseArray2` stops at 23
-  characters a word. Matrix records REF-CW and REF-SSB are not yet re-frozen.
+  characters a word. More than two words are refused. Matrix records re-frozen: REF-CW, REF-SSB,
+  CALIFORNIA_QSO_PARTY, PA_QSO_PARTY, VAQP, RSGB-160.
 
 #### Export fixes: CA, PA, VA ADIF order; DARC XMAS and RSGB 160 sent exchange (`contestFactory`)
 
