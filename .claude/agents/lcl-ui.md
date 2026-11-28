@@ -53,6 +53,25 @@ could not be trusted (a shadow counter), every pixel was ours
 broke outright. It is a `TStringGrid` now — **none of those four failures can
 recur** — and roughly fifty lines of canvas work in `MainUnit` are deleted.
 
+## LINUX SCALES FORMS, AND IT DOES SO AFTER `OnCreate` (2026-11-28)
+
+`Application.Scaled` is on for Linux only (`uLCLCoexist`). The LCL scales a
+form at the end of `TCustomForm.AfterConstruction`, after `OnCreate` and the
+constructor. So:
+
+- **Sizing from measured text goes in an `AfterConstruction` override, after
+  `inherited`.** Earlier, the text is screen-sized and the controls are not, and
+  the growth is scaled again (New Contest came out 3764 px wide).
+- **A designed size kept for later is read there too**, or it shrinks the window
+  when used (the setup wizard's base sizes).
+- **A pixel constant applied after construction goes through `Scale96ToForm`**
+  (New Contest's rows, a font height set at show).
+- **The main window sizes itself** from the scale step `ws`; only its first
+  start follows the dialogs (`uMainLayout.FirstRunScale`). Other tool windows
+  still have 96 DPI default sizes.
+
+Windows and macOS do not scale; every call above is an identity there.
+
 ## NEVER WRITE A COUNT OR A LIST OF SURVIVORS
 
 This is a standing instruction from NY4I: *"stale info in CLAUDE.md wastes my

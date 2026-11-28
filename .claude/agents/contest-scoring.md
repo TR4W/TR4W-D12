@@ -1024,12 +1024,16 @@ there; D7 stored the digits. `0`, CW 60..99, 600+ and 4+ digits are refused
 (NY4I #282). CW 10..59 reads as the session default, `001` as 519. `LooksLikeRST` (the
 LOOK FOR RST SENT detector) is a separate, older shape test and was NOT
 touched. **Open (not 330):** ValidRST reads a lone strength on
-Digital as 51..59, not 519..599 (D7 the same); and REF CW/SSB's parser reads
-`ParserArray`, which nothing fills before it (only the age parser calls
-`ParseArray2`), so REF refuses every typed entry (all 222 matrix parse rows,
-D7's code the same; issue 332). Its empty-array read of `paElements[-1]` is
-guarded (M8), and `uTestRSTWordReading` pins TODAY's refusal with the
-intended test parked, not run. The continent parser reads the continent from
+Digital as 51..59, not 519..599 (D7 the same). **REF's parser cuts its own
+words since issue 332 (2026-11-28):** nothing had filled `ParserArray` (D7 the
+same), so every entry was refused. It calls `ParseArray2` and tests `paCount`,
+never the function's result, which is unset when the entry ends in a space. A
+French station's department is the LAST word. A word is cut at 23 characters.
+Rules: `docs/ContestRules/REF`, section 6. The matrix records REF-CW and
+REF-SSB still hold the refusals until they are re-frozen. **Two radio rules
+that read the other radio's band ask `OtherRadioBand`** (mode on, and the other
+radio connected and reporting), never `BandMemory`, which the log restores.
+The continent parser reads the continent from
 the words BEFORE the one it is on (`Copy(Exchange, ...)`, D7 the same), so
 `599 NA` is refused in CQMM and the SA WW -- not fixed.
 

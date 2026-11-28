@@ -10051,16 +10051,16 @@ const
 var
    dpi: integer;
 begin
-   (* THE DIALOGS' DPI: the screen's only where the LCL scales them. *)
-   if Application.Scaled then
+   (* Where the LCL does not scale the dialogs, the screen is not asked at
+     all: this runs on every start with no saved layout. *)
+   if not Application.Scaled then
       begin
-      dpi := Screen.PixelsPerInch;
-      end
-   else
-      begin
-      dpi := 96;
+      Result := uMainLayout.WS_FIRST_RUN;
+      Exit;
       end;
 
+   (* THE DIALOGS' DPI. *)
+   dpi := Screen.PixelsPerInch;
    Result := uMainLayout.FirstRunScale(dpi, Screen.WorkAreaWidth,
                 Screen.WorkAreaHeight - (WINDOW_CHROME_96 * dpi) div 96);
 end;

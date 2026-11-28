@@ -316,7 +316,7 @@ begin
      begin
      Exit;
      end;
-    if not Settings.So2r.QsyInactiveRadio then
+    if not (Settings.So2r.QsyInactiveRadio and Settings.So2r.TwoRadioMode) then
    //  tSetExchWindInitExchangeEntry ; // 4.138.2
        begin
        PutCallToCallWindow(Spot.FCall);

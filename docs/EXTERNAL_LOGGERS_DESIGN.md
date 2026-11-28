@@ -188,6 +188,8 @@ The outbox preserves both current and confirmed payloads. If a reply is lost, th
 
 Authentication errors stop the affected worker. Club Log pauses on other failed/unrecognised responses as well, avoiding automatic request storms. The editor shows pending/in-flight/synced/uncertain/failed durable counts. Fix credentials/configuration and restart for a paused worker; uncertain remote state requires reconciliation before replay. No bulk real-time backfill or whole-log deletion is introduced.
 
+Each delivery attempt writes one `[ExternalDelivery]` line: destination, callsign (or QSO id), outcome, HTTP status and result code. DEBUG adds each POST reply's status number; no reply body, header or reason phrase is logged. A Club Log test-mode reply raises one on-screen notice and a warning that nothing was saved there.
+
 ## Remaining External Logger issues
 
 Investigated all five currently open issues bearing the label; none were closed at investigation time. This change implements the Club Log pilot and the shared foundation, not the other providers' protocols.

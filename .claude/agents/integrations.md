@@ -896,6 +896,17 @@ State, Id, StateKind (`LOGGER_COL_*`); the hidden-column rules index from `LOGGE
 `uTestWRLDelivery.TestNotDeliverableQso` / `TestUnlistedLoggersAreListed`. UNBENCHED: the button
 column's real click and look (LCL), and WRL's reply to a corrected, re-sent QSO.
 
+## What an upload leaves in the log (2026-11-28)
+
+A Club Log test key looked like success, with nothing in the log to say
+otherwise. Now the worker writes one `DeliveryResultLine` per attempt, and
+`THttpRequest.Send` logs a POST reply's **status number** at DEBUG. NY4I's
+2026-11-05 ruling stands for everything else received: no body, header or
+reason phrase (`uTestHttpSecrets`). Logging Club Log's message text would
+change that ruling; it has been asked and not answered. A test-mode reply
+raises `SClubLogTestModeNotice` once per client. A changed key applies only
+after a restart (issue 393).
+
 ## Prefer a reported error over a silent fallback
 
 Several defects on this branch were silent downgrades. A companion program that

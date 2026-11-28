@@ -376,8 +376,9 @@ end;
 (* THE WHOLE REQUEST WE SEND, as one DEBUG line: method, URL, the headers we set
   and the body (NY4I, 2026-11-05: "good to see what we actually send to WRL").
   Every credential is masked in all of it, the body included -- a form body can
-  carry the password. THIS LOGS WHAT WE SEND AND NOTHING WE RECEIVE: no response
-  body and no response header is logged anywhere, at any level (NY4I's ruling). *)
+  carry the password. THIS LOGS WHAT WE SEND. Of what we receive, no response
+  body and no response header is logged anywhere, at any level (NY4I's ruling);
+  THttpRequest.Send logs a reply's status number and nothing else. *)
 function RequestDebugLine(aWire: THttpWireRequest;
                           const aSecret1, aSecret2: string): string;
 begin
