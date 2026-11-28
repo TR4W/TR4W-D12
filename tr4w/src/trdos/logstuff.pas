@@ -5700,9 +5700,11 @@ begin
     parser, here or in D7, so every typed entry was refused. The exchange, from
     the Coupe du REF rules of 20 April 2026, section 6: French stations send
     RST and department (overseas ones their prefix), everybody else RST and a
-    serial number. Either is the last word typed. *)
+    serial number. Either is the last word typed, with or without the report,
+    so more than two words is refused: "JOE CT 1234" logged 1234 as a serial.
+    ParseArray2 stops after four words, which this still refuses. *)
   ParseArray2(Exchange);   (* paCount is the answer, not its result *)
-  if ParserArray.paCount <= 0 then
+  if (ParserArray.paCount <= 0) or (ParserArray.paCount > 2) then
      begin
      Exit;
      end;

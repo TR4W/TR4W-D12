@@ -218,6 +218,34 @@ begin
    accepted := Run('699 123', CW);
    CheckFalse(accepted, '"699 123" CW is refused');
    CheckEquals(SENTINEL_RST, Integer(rx.RSTReceived), '"699 123" CW: the RS(T) untouched');
+
+   (* A report and one word is the whole exchange.  The last word alone used
+     to be read, so a call's other business was logged as a serial. *)
+   accepted := Run('CT 99 A 123', CW);
+   CheckFalse(accepted, '"CT 99 A 123" is refused');
+
+   accepted := Run('JOE CT 1234', CW);
+   CheckFalse(accepted, '"JOE CT 1234" is refused');
+   CheckEquals(0, Integer(rx.NumberReceived), '"JOE CT 1234": no serial stored');
+
+   accepted := Run('599 001 123', CW);
+   CheckFalse(accepted, '"599 001 123" is refused');
+
+   accepted := Run('599 001 123 456 789', CW);
+   CheckFalse(accepted, 'five words are refused');
+
+   (* A French station's entry is held to the same two words. *)
+   EnterMode(CW);
+   try
+      rx := Default(ContestExchange);
+      rx.QTH.CountryID := 'F';
+      CheckFalse(ProcessRSTAndQSONumberOrFrenchDepartmentExchange(Str80('599 CT 75'), rx),
+                 'French station: three words are refused');
+      CheckEquals('', string(rx.QTHString), 'French station: no department stored');
+   finally
+      ParseArray2('');
+      LeaveMode;
+      end;
 end;
 
 (* THE CW ZONE-THEN-REPORT FORM ('14 599'). NY4I on issue 282: "If the
