@@ -79,8 +79,17 @@ unit uKeychainLinux;
     collection locked          ksLocked      (SECRET_ERROR_IS_LOCKED)
     unlock prompt dismissed    ksLocked      (G_IO_ERROR_CANCELLED)
     no such entry              ksNotFound
+    no answer in time          ksUnavailable, and the keyring is not asked
+                               again this session
 
   NOTHING IS WRITTEN ANYWHERE WEAKER in any of these. See uKeychain.
+
+  EVERY CALL HAS A TIME LIMIT (issue 392). On an account with no keyring
+  secret_password_storev_sync never returned: the first settings save stopped
+  the program for good, with no prompt on screen. The _sync calls block the
+  main thread, so a second thread cancels their GCancellable when the limit
+  passes -- cancelling is the one GIO call meant to be made from another
+  thread.
 
   ------------------------------------------------------------------------
   WHAT IS NOT VERIFIED, AND IS ON THE BENCH QUEUE
@@ -109,6 +118,8 @@ implementation
 {$IFDEF LINUX}
 uses
    SysUtils,
+   Classes,
+   syncobjs,
    ctypes,
    dynlibs,
    uKeychain;
@@ -123,6 +134,15 @@ const
      ------------------------------------------------------------------ *)
    SECRET_LIB = 'libsecret-1.so.0';
    GLIB_LIB   = 'libglib-2.0.so.0';
+   (* GCancellable and its release. Both are already in the process: libsecret
+     is built on them. *)
+   GIO_LIB     = 'libgio-2.0.so.0';
+   GOBJECT_LIB = 'libgobject-2.0.so.0';
+
+   (* HOW LONG ONE CALL MAY TAKE. A call can be waiting for the operator at an
+     unlock prompt, so this is long enough to type a password and short enough
+     that a keyring that never answers is not mistaken for a dead program. *)
+   KEYRING_TIME_LIMIT_MS = 30000;
 
    (* The tag uKeychain reports as the active scheme. *)
    BACKEND_NAME = 'libsecret1';
@@ -219,6 +239,27 @@ type
    (* libsecret's own error domain, asked of libsecret rather than guessed
      from the string it happens to register it under. *)
    TSecretErrorGetQuark = function: GQuark; cdecl;
+   TGCancellableNew = function: Pointer; cdecl;
+   TGCancellableCancel = procedure(aCancellable: Pointer); cdecl;
+   TGObjectUnref = procedure(aObject: Pointer); cdecl;
+
+   (* ONE CALL'S TIME LIMIT.  Create it, pass Cancellable to the _sync call,
+     then Finish.  Expired says the limit passed and the call was cancelled. *)
+   TKeyringDeadline = class(TThread)
+   private
+      FDone: TEvent;
+      FCancellable: Pointer;
+      FExpired: boolean;
+   protected
+      procedure Execute; override;
+   public
+      constructor Create;
+      destructor Destroy; override;
+      (* Ends the wait and joins the thread, after which Expired is settled. *)
+      procedure Finish;
+      property Cancellable: Pointer read FCancellable;
+      property Expired: boolean read FExpired;
+   end;
 
    TLinuxKeychain = class(TKeychainBackend)
    public
@@ -236,6 +277,14 @@ var
    GLoaded:    boolean = False;
    GSecretLib: TLibHandle = NilHandle;
    GGlibLib:   TLibHandle = NilHandle;
+   GGioLib:    TLibHandle = NilHandle;
+   GGObjectLib: TLibHandle = NilHandle;
+   (* Set once a call has run out of time.  Every later call then answers at
+     once: one save writes several secrets, and each would wait in turn. *)
+   GNoAnswer:  boolean = False;
+   g_cancellable_new:    TGCancellableNew = nil;
+   g_cancellable_cancel: TGCancellableCancel = nil;
+   g_object_unref:       TGObjectUnref = nil;
    GSchema:    TSecretSchema;
 
    secret_password_storev_sync:  TSecretPasswordStorevSync = nil;
@@ -323,7 +372,24 @@ begin
       Exit;
       end;
 
+   GGioLib := LoadLibrary(UnicodeString(GIO_LIB));
+   GGObjectLib := LoadLibrary(UnicodeString(GOBJECT_LIB));
+   if (GGioLib = NilHandle) or (GGObjectLib = NilHandle) then
+      begin
+      ReportKeychainDetail('',
+         GIO_LIB + ' or ' + GOBJECT_LIB + ' could not be loaded, so the '
+         + 'Secret Service cannot be used and no password can be kept between '
+         + 'sessions.');
+      Exit;
+      end;
+
    missing := '';
+   @g_cancellable_new :=
+      Resolve(GGioLib, 'g_cancellable_new', missing);
+   @g_cancellable_cancel :=
+      Resolve(GGioLib, 'g_cancellable_cancel', missing);
+   @g_object_unref :=
+      Resolve(GGObjectLib, 'g_object_unref', missing);
    @secret_password_storev_sync :=
       Resolve(GSecretLib, 'secret_password_storev_sync', missing);
    @secret_password_lookupv_sync :=
@@ -461,6 +527,65 @@ begin
    aError := nil;
 end;
 
+constructor TKeyringDeadline.Create;
+begin
+   FDone := TEvent.Create(nil, True, False, '');
+   FCancellable := g_cancellable_new();
+   inherited Create(False);
+end;
+
+destructor TKeyringDeadline.Destroy;
+begin
+   Finish;
+   inherited Destroy;
+   if FCancellable <> nil then
+      begin
+      g_object_unref(FCancellable);
+      end;
+   FDone.Free;
+end;
+
+procedure TKeyringDeadline.Execute;
+begin
+   if FDone.WaitFor(KEYRING_TIME_LIMIT_MS) = wrTimeout then
+      begin
+      FExpired := True;
+      g_cancellable_cancel(FCancellable);
+      end;
+end;
+
+procedure TKeyringDeadline.Finish;
+begin
+   FDone.SetEvent;
+   WaitFor;
+end;
+
+(* Whether a call may be made: the libraries are there and the keyring has not
+  already failed to answer. *)
+function KeyringUsable: boolean;
+begin
+   Result := (not GNoAnswer) and EnsureLoaded;
+end;
+
+(* A call that ran out of time ends as a cancelled one, which StatusFromError
+  reads as a dismissed prompt.  It is an unavailable keyring: say so, once,
+  and stop asking it. *)
+function NoAnswer(const aName: string; var aError: PGError): TKeychainStatus;
+begin
+   if aError <> nil then
+      begin
+      g_error_free(aError);
+      aError := nil;
+      end;
+   GNoAnswer := True;
+   ReportKeychainDetail(aName,
+      'the Secret Service did not answer within '
+      + IntToStr(KEYRING_TIME_LIMIT_MS div 1000) + ' seconds. It is not asked '
+      + 'again until TR4W is restarted. Check that this account has a keyring '
+      + 'and that it is unlocked.');
+   Result := ksUnavailable;
+end;
+
 function TLinuxKeychain.Name: string;
 begin
    Result := BACKEND_NAME;
@@ -483,8 +608,10 @@ var
    attributes: Pointer;
    err: PGError;
    stored: gboolean;
+   deadline: TKeyringDeadline;
+   expired: boolean;
 begin
-   if not EnsureLoaded then
+   if not KeyringUsable then
       begin
       Result := ksUnavailable;
       Exit;
@@ -500,9 +627,17 @@ begin
       (* A nil collection is the default one ("login" on GNOME). Storing
         with the same attributes REPLACES the entry, which is how CredWriteW
         behaves on Windows. *)
-      stored := secret_password_storev_sync(@GSchema, attributes, nil,
-                                            PAnsiChar(labelText),
-                                            PAnsiChar(secret), nil, @err);
+      deadline := TKeyringDeadline.Create;
+      try
+         stored := secret_password_storev_sync(@GSchema, attributes, nil,
+                                               PAnsiChar(labelText),
+                                               PAnsiChar(secret),
+                                               deadline.Cancellable, @err);
+         deadline.Finish;
+         expired := deadline.Expired;
+      finally
+         deadline.Free;
+      end;
    finally
       g_hash_table_unref(attributes);
    end;
@@ -510,6 +645,12 @@ begin
    if stored <> 0 then
       begin
       Result := ksOk;
+      Exit;
+      end;
+
+   if expired then
+      begin
+      Result := NoAnswer(aName, err);
       Exit;
       end;
 
@@ -532,9 +673,11 @@ var
    attributes: Pointer;
    err: PGError;
    found: PAnsiChar;
+   deadline: TKeyringDeadline;
+   expired: boolean;
 begin
    aValue := '';
-   if not EnsureLoaded then
+   if not KeyringUsable then
       begin
       Result := ksUnavailable;
       Exit;
@@ -545,7 +688,15 @@ begin
 
    attributes := NewAttributes(account);
    try
-      found := secret_password_lookupv_sync(@GSchema, attributes, nil, @err);
+      deadline := TKeyringDeadline.Create;
+      try
+         found := secret_password_lookupv_sync(@GSchema, attributes,
+                                               deadline.Cancellable, @err);
+         deadline.Finish;
+         expired := deadline.Expired;
+      finally
+         deadline.Free;
+      end;
    finally
       g_hash_table_unref(attributes);
    end;
@@ -559,6 +710,12 @@ begin
          secret_password_free(found);
       end;
       Result := ksOk;
+      Exit;
+      end;
+
+   if expired then
+      begin
+      Result := NoAnswer(aName, err);
       Exit;
       end;
 
@@ -578,8 +735,10 @@ var
    attributes: Pointer;
    err: PGError;
    removed: gboolean;
+   deadline: TKeyringDeadline;
+   expired: boolean;
 begin
-   if not EnsureLoaded then
+   if not KeyringUsable then
       begin
       Result := ksUnavailable;
       Exit;
@@ -590,7 +749,15 @@ begin
 
    attributes := NewAttributes(account);
    try
-      removed := secret_password_clearv_sync(@GSchema, attributes, nil, @err);
+      deadline := TKeyringDeadline.Create;
+      try
+         removed := secret_password_clearv_sync(@GSchema, attributes,
+                                                deadline.Cancellable, @err);
+         deadline.Finish;
+         expired := deadline.Expired;
+      finally
+         deadline.Free;
+      end;
    finally
       g_hash_table_unref(attributes);
    end;
@@ -598,6 +765,12 @@ begin
    if removed <> 0 then
       begin
       Result := ksOk;
+      Exit;
+      end;
+
+   if expired then
+      begin
+      Result := NoAnswer(aName, err);
       Exit;
       end;
 
