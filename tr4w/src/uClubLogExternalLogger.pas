@@ -18,6 +18,7 @@ type
       function BuildPayload(const aRecord: ContestExchange; const aFacts: TQsoMyFacts;
          const aSent: AnsiString): string; override;
       function CreateWorker: TExternalDeliveryWorker; override;
+      procedure ReadDefinition(const aDefinition: TExternalLoggerDefinition); override;
    public
       constructor Create(const aDefinition: TExternalLoggerDefinition; aComputerId: AnsiChar);
    end;
@@ -38,8 +39,15 @@ end;
 constructor TClubLogExternalLogger.Create(const aDefinition: TExternalLoggerDefinition;
    aComputerId: AnsiChar);
 begin
-   inherited Create(aDefinition.DeliveryId, 'ClubLog', aDefinition.Logbook,
-      aDefinition.ApiKey, aComputerId, True);
+   inherited Create(aDefinition.DeliveryId, '', '', '', aComputerId, True);
+   ReadDefinition(aDefinition);
+end;
+procedure TClubLogExternalLogger.ReadDefinition(
+   const aDefinition: TExternalLoggerDefinition);
+begin
+   inherited ReadDefinition(aDefinition);
+   FAccount := 'ClubLog';
+   FLogbook := aDefinition.Logbook;
 end;
 function TClubLogExternalLogger.BuildPayload(const aRecord: ContestExchange;
    const aFacts: TQsoMyFacts; const aSent: AnsiString): string;

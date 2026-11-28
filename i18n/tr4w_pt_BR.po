@@ -10093,8 +10093,8 @@ msgstr "Nenhum registro do concurso está aberto."
 
 #: uappstrings.sloggereditornote
 #, fuzzy
-msgid "Save to Preferences returns this logger to the Preferences window. Click Save there to store it; Active takes effect then, with no restart. A logger added since TR4W started, or a changed key, host or logbook, applies after you restart TR4W. Each logger sends independently."
-msgstr "Salvar em Preferências devolve este registrador à janela Preferências. Clique em Salvar lá para armazená-lo; Active faz efeito então, sem reiniciar. Um registrador adicionado desde que TR4W começou, ou uma chave mudada, host ou diário de bordo, aplica-se depois de reiniciar TR4W. Cada registrador envia independentemente."
+msgid "Save to Preferences returns this logger to the Preferences window. Click Save there to store it; Active, a new key and the check boxes take effect then. A new logger, or a changed host, address or logbook, applies after a restart. Each logger sends independently."
+msgstr ""
 
 #: uappstrings.sloggerfieldcloudlogkey
 #, fuzzy
@@ -10119,8 +10119,8 @@ msgstr "Adicionar..."
 
 #: uappstrings.sloggergridchanged
 #, fuzzy
-msgid "Logger definitions changed. Save Preferences to apply Enabled and Order now; connection changes apply after a restart."
-msgstr "As definições do registrador mudaram. Salvar Preferências para aplicar Activado e Ordem agora; as mudanças de conexão se aplicam após um reinício."
+msgid "Logger definitions changed. Save Preferences to apply them; a new logger or a changed destination applies after a restart."
+msgstr ""
 
 #: uappstrings.sloggergridedit
 #, fuzzy
@@ -10130,8 +10130,8 @@ msgstr "Editar..."
 
 #: uappstrings.sloggergridhint
 #, fuzzy
-msgid "Right-click a logger to edit it, change Send new QSOs, move or remove it; drag the Order cell to reorder. Active loggers send in Order. Save Preferences to apply Enabled and Order now; a new logger, or changed connection settings, applies after a restart."
-msgstr "Clique com o botão direito de um registrador para editá-lo, alterar Enviar novos QSOs, mover ou remover; arraste a célula Ordem para reordenar. Registradores ativos enviam ordem. Salvar Preferências para aplicar Activado e Ordem agora; um registrador novo, ou configurações de conexão alteradas, aplica-se após um reinício."
+msgid "Right-click a logger to edit it, change Send new QSOs, move or remove it; drag the Order cell to reorder. Active loggers send in Order. Save Preferences to apply changes; a new logger, or a changed host, address, account or logbook, applies after a restart."
+msgstr ""
 
 #: uappstrings.sloggergridlogger
 #: uappstrings.sdeliverycollogger
@@ -10182,8 +10182,8 @@ msgstr "Remover a definição do registrador? Entregas pendentes permanecem no r
 
 #: uappstrings.sloggergridsavedrestart
 #, fuzzy
-msgid "Saved. Enabled and Order are in effect. %d logger(s) with new or changed connection settings apply after you restart TR4W."
-msgstr "Salvo. Ativado e Ordem em vigor. %d Registrador(es) com configurações de conexão novas ou alteradas se aplicam após reiniciar TR4W."
+msgid "Saved, but %d logger(s) will not use the new settings until you restart TR4W. The Connection column on the External Logger page shows which."
+msgstr ""
 
 #: uappstrings.sloggergridsend
 #, fuzzy
@@ -13039,7 +13039,7 @@ msgstr ""
 
 #: uappstrings.sloggerplainhttprefusednotice
 #, fuzzy
-msgid "nothing was sent: the address is plain http. Use https, or tick Allow insecure in this logger's settings, save, and restart TR4W."
+msgid "nothing was sent: the address is plain http. Use https, or tick Allow insecure in this logger's settings and save Preferences."
 msgstr ""
 
 #: uappstrings.sloggerswindowedit
@@ -13362,7 +13362,7 @@ msgstr ""
 
 #: uappstrings.sclublogtestmodenotice
 #, fuzzy
-msgid "TEST MODE: Club Log accepted the QSO but saved nothing. If you did not mean to test, replace the test API key, save, and restart TR4W."
+msgid "TEST MODE: Club Log accepted the QSO but saved nothing. If you did not mean to test, replace the test API key and save Preferences."
 msgstr ""
 
 #: uappstrings.stworadioothernotconnected

@@ -799,17 +799,20 @@ capture/lifecycle and worker code; HTTP never spans a database transaction.
 New contacts, changes and deletes are required for every implemented provider.
 Club Log replacements delete the last confirmed remote identity before creating
 the edited contact; uncertain creates/replacements are not blindly replayed.
-**Save applies the Enabled flag and the delivery order live, with no restart**
-(issue 233); anything else waits for one, so queued work is never retargeted
-underneath a running worker. Every saved definition gets a service at start-up
+**Save applies the Enabled flag, the delivery order and -- for an unchanged
+destination -- a durable logger's other settings (a replaced key included) live,
+with no restart** (issues 233 and 393). Queued work is never retargeted: a
+changed destination waits for a restart. Every saved definition gets a service at start-up
 (an inactive one owns no worker) and the set of services is FIXED for the
 session, so the dispatcher thread reads a list that never changes;
 `TExternalLoggers.ApplyConfiguration` (main thread, called by Preferences after
 the file is written) flips each service's switch and reorders. Off always
-applies (it stops NEW handoffs; queued work stays); on applies only to a service
-whose settings are what it was started with. A definition added since start, or
-whose connection settings (anything its provider reads, secrets included, by
-`SettingsStamp`) changed, runs as started until restart and its row says so.
+applies (it stops NEW handoffs; queued work stays). Where the delivery id is the
+same and the settings differ (`SettingsStamp`), a durable service re-reads them,
+retires its worker and lets the watchdog start the replacement, never two at
+once; an empty (unreadable) key is never applied. A definition added since
+start, a changed destination, a changed DXKeeper and that empty-key case run as
+started until restart: the row says so and Save shows a message.
 
 ### 8. Digital mode integration
 

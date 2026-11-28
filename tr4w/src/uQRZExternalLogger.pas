@@ -24,6 +24,7 @@ type
       function BuildPayload(const aRecord: ContestExchange; const aFacts: TQsoMyFacts;
          const aSent: AnsiString): string; override;
       function CreateWorker: TExternalDeliveryWorker; override;
+      procedure ReadDefinition(const aDefinition: TExternalLoggerDefinition); override;
    public
       constructor Create(const aDefinition: TExternalLoggerDefinition; aComputerId: AnsiChar);
    end;
@@ -45,8 +46,15 @@ end;
 constructor TQRZExternalLogger.Create(const aDefinition: TExternalLoggerDefinition;
    aComputerId: AnsiChar);
 begin
-   inherited Create(aDefinition.DeliveryId, QRZ_ACCOUNT, aDefinition.Logbook,
-      aDefinition.ApiKey, aComputerId, True);
+   inherited Create(aDefinition.DeliveryId, '', '', '', aComputerId, True);
+   ReadDefinition(aDefinition);
+end;
+procedure TQRZExternalLogger.ReadDefinition(
+   const aDefinition: TExternalLoggerDefinition);
+begin
+   inherited ReadDefinition(aDefinition);
+   FAccount := QRZ_ACCOUNT;
+   FLogbook := aDefinition.Logbook;
 end;
 function TQRZExternalLogger.BuildPayload(const aRecord: ContestExchange;
    const aFacts: TQsoMyFacts; const aSent: AnsiString): string;

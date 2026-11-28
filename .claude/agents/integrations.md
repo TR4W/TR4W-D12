@@ -393,16 +393,30 @@ delivery order (`FOrder`, ids, never indices), then `LogStoreStartExternalDelive
 just-enabled durable worker. **The set of services is still fixed** (`FIds`/`FServices` are
 what the dispatcher thread reads and are never resized live; do not add a service live
 without reworking that) and `FActive`/`FOrder`/`FCommandCount` are main-thread only. Rule:
-off always applies, on only for a service whose `SettingsStamp` (provider + every field it
-reads, secrets hashed, Name/LogbookName out; NOT `DeliveryId`) equals the one it started
-with; added/changed definitions wait for a restart (`TExternalLoggerSnapshot.Stale`, state
-`elsRestartNeeded`; unsaved flag changes read `elsApplyOnSave`); a REMOVED definition is
-switched off. A durable service's `SetActive(False)` asks its worker to stop and parks it in
-`FStalled` (never joined on the main thread; the in-flight delivery settles first), and
-`WatchdogTick` starts the replacement only if still enabled -- no second worker beside a
-retiring one. Contacts logged while off are not backfilled. DXKeeper's in-memory queue keeps
-draining after a switch-off. Pinned in `uTestExternalLoggers` (`LiveApplyTests`, including a
-dispatcher held open mid-delivery while Save applies). **The Connection column** is
+off always applies, on only for a service that is not stale. **Stale** = its `SettingsStamp`
+(provider + every field it reads, secrets hashed, Name/LogbookName out; NOT `DeliveryId`)
+differs from the saved one AND it could not take the change. **A durable service takes it IN
+PLACE (issue 393, 2026-11-28)** when the `DeliveryId` is the same (key, certificate box, Allow
+insecure): `RefreshSettings` -> `ReadDefinition` (the ONE place a provider reads its
+definition, used by its constructor too: **a new provider field goes there, never in the
+constructor**) + `TakeCommonSettings` + `RetireWorker` + clear `FPaused`/`FReported`/
+`FLocalNotice`/notice throttle (what a restart clears), and the composite moves `FStamps`.
+Refused when `CredentialOf(definition)` is '' (ACLog returns its placeholder): that is what an
+UNREADABLE vault secret looks like and must never replace a working key; a really cleared key
+therefore waits for a restart. A new definition, a changed destination and DXKeeper (base
+`RefreshSettings` is False) still wait (`TExternalLoggerSnapshot.Stale`, state
+`elsRestartNeeded`; unsaved changes to a key still read as saved until Save); a REMOVED
+definition is switched off. `ApplyConfiguration`'s count is what Preferences says in a
+`ShowMessage`, once per Save, from `ApplyNow` (not `SaveStore`, which Activate calls twice).
+**`RetireWorker` is the one retirement** (SetActive off, watchdog, resync resume, refresh): the
+worker is asked to stop and parked in `FStalled` (never joined on the main thread; the
+in-flight delivery settles first), and `WatchdogTick` starts the replacement only if still
+enabled -- no second worker beside a retiring one (a starting worker recovers every in-flight
+row as interrupted). `DELIVERY_STALLED` is reported only when the WATCHDOG parked it
+(`FGaveUp`). A worker holds COPIES of its key and settings; its only references back are the
+`OnNotice` and `Watch.OnGiveUp` callbacks. Contacts logged while off are not backfilled. DXKeeper's in-memory queue keeps
+draining after a switch-off. Pinned in `uTestExternalLoggers` (`RefreshInPlaceTests`, and
+`LiveApplyTests`, including a dispatcher held open mid-delivery while Save applies). **The Connection column** is
 `DeriveExternalLoggerState(enabled, known, snapshot, counts)` in `uExternalLoggerService`:
 `StateSnapshot(deliveryId)` on the composite (keyed by DELIVERY id, so an edited
 destination reads "not running"), the worker's `FillSnapshot` (locked `FStatusLock` fields:
@@ -774,8 +788,7 @@ else reached the operator. **There was no external-logger "allow insecure" setti
   Cloudlog only (`TLoggerFieldList.AddAllowInsecure`, caption `SAllowInsecureCaption`), so `EXTERNAL_LOGGER_MAX_FIELDS`
   is 5. **In `SettingsStamp` (appended only when ticked, so every other stamp is byte-identical) and
   NOT in `DestinationFingerprint`/`DeliveryId`** (ticking a box must not park the queue; pinned).
-  **Consequence to tell the operator: it is a connection setting, so a running logger keeps its old
-  choice until a restart. The fix sequence is tick, Save, RESTART, Resync.**
+  **A running logger takes it at Save (issue 393). The fix sequence is tick, Save, Resync.**
 * Plumbed worker -> client: `TCloudlogExternalLogger` -> `TCloudlogWorker.AllowInsecure` ->
   `TExternalDeliveryClient.AllowInsecure` (zero = False) -> `StampRequest` sets
   `THttpRequest.AllowInsecure`. Not a service property (only Cloudlog declares it).
@@ -904,8 +917,10 @@ otherwise. Now the worker writes one `DeliveryResultLine` per attempt, and
 2026-11-05 ruling stands for everything else received: no body, header or
 reason phrase (`uTestHttpSecrets`). Logging Club Log's message text would
 change that ruling; it has been asked and not answered. A test-mode reply
-raises `SClubLogTestModeNotice` once per client. A changed key applies only
-after a restart (issue 393).
+raises `SClubLogTestModeNotice` once per client. A changed key applies at Save
+(issue 393). Rows delivered in test mode hold the local marker
+`clublog:test-mode`: they are `synced`, so a new key does not send them; a later
+edit POSTs them as new (no DELETE first) and a later delete sends nothing.
 
 ## Prefer a reported error over a silent fallback
 

@@ -10730,8 +10730,8 @@ msgstr "대회 로그가 없습니다."
 
 #: uappstrings.sloggereditornote
 #, fuzzy
-msgid "Save to Preferences returns this logger to the Preferences window. Click Save there to store it; Active takes effect then, with no restart. A logger added since TR4W started, or a changed key, host or logbook, applies after you restart TR4W. Each logger sends independently."
-msgstr "Preferences로 저장하면 이 로그를 Preferences 창에 반환합니다. 저장하려면 저장하십시오. 활성 효과는 다시 시작하지 않습니다. TR4W가 시작되거나 변경된 키, 호스트 또는 로그북이가 TR4W를 다시 시작합니다. 각 로거는 독립적으로 보냅니다."
+msgid "Save to Preferences returns this logger to the Preferences window. Click Save there to store it; Active, a new key and the check boxes take effect then. A new logger, or a changed host, address or logbook, applies after a restart. Each logger sends independently."
+msgstr ""
 
 #: uappstrings.sloggerfieldcloudlogkey
 #, fuzzy
@@ -10756,8 +10756,8 @@ msgstr "더 보기"
 
 #: uappstrings.sloggergridchanged
 #, fuzzy
-msgid "Logger definitions changed. Save Preferences to apply Enabled and Order now; connection changes apply after a restart."
-msgstr "Logger 정의 변경. 지금 Enabled 및 Order를 적용하려면 Preferences를 저장하십시오. 연결 변경은 재시작 후 적용됩니다."
+msgid "Logger definitions changed. Save Preferences to apply them; a new logger or a changed destination applies after a restart."
+msgstr ""
 
 #: uappstrings.sloggergridedit
 #, fuzzy
@@ -10767,8 +10767,8 @@ msgstr "편집..."
 
 #: uappstrings.sloggergridhint
 #, fuzzy
-msgid "Right-click a logger to edit it, change Send new QSOs, move or remove it; drag the Order cell to reorder. Active loggers send in Order. Save Preferences to apply Enabled and Order now; a new logger, or changed connection settings, applies after a restart."
-msgstr "편집하려면 logger를 마우스 오른쪽 버튼으로 클릭하고 새 QSO를 변경하거나 이동하거나 제거하십시오. 주문 셀을 드래그하십시오. Active loggers는 순서에서 보냅니다. 지금 Enabled 및 Order를 적용하려면 Preferences를 저장하십시오. 새로운 logger 또는 변경된 연결 설정은 재시작 후 적용됩니다."
+msgid "Right-click a logger to edit it, change Send new QSOs, move or remove it; drag the Order cell to reorder. Active loggers send in Order. Save Preferences to apply changes; a new logger, or a changed host, address, account or logbook, applies after a restart."
+msgstr ""
 
 #: uappstrings.sloggergridlogger
 #: uappstrings.sdeliverycollogger
@@ -10819,8 +10819,8 @@ msgstr "logger 정의 제거? 배송은 콘테스트 로그에 유지하고 다�
 
 #: uappstrings.sloggergridsavedrestart
 #, fuzzy
-msgid "Saved. Enabled and Order are in effect. %d logger(s) with new or changed connection settings apply after you restart TR4W."
-msgstr "다운로드 Enabled와 순서는 효력에서 입니다. %d logger(s) 와 new or changes connection settings apply after you restart TR4W."
+msgid "Saved, but %d logger(s) will not use the new settings until you restart TR4W. The Connection column on the External Logger page shows which."
+msgstr ""
 
 #: uappstrings.sloggergridsend
 #, fuzzy
@@ -13677,7 +13677,7 @@ msgstr ""
 
 #: uappstrings.sloggerplainhttprefusednotice
 #, fuzzy
-msgid "nothing was sent: the address is plain http. Use https, or tick Allow insecure in this logger's settings, save, and restart TR4W."
+msgid "nothing was sent: the address is plain http. Use https, or tick Allow insecure in this logger's settings and save Preferences."
 msgstr ""
 
 #: uappstrings.sloggerswindowedit
@@ -14000,7 +14000,7 @@ msgstr ""
 
 #: uappstrings.sclublogtestmodenotice
 #, fuzzy
-msgid "TEST MODE: Club Log accepted the QSO but saved nothing. If you did not mean to test, replace the test API key, save, and restart TR4W."
+msgid "TEST MODE: Club Log accepted the QSO but saved nothing. If you did not mean to test, replace the test API key and save Preferences."
 msgstr ""
 
 #: uappstrings.stworadioothernotconnected

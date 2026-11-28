@@ -309,8 +309,7 @@ begin
       if Providers[i].Id = aDefinition.ProviderId then
          begin
          Result := Providers[i].Construct(aDefinition, aComputerId);
-         Result.DisplayName := aDefinition.Name;
-         Result.VerifyServer := aDefinition.VerifyServer;
+         Result.TakeCommonSettings(aDefinition);
          Exit;
          end;
       end;

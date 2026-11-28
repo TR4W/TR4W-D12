@@ -6,11 +6,13 @@ type
    TExternalLoggersTests = class(TTestCase)
    private
       procedure LiveApplyTests;
+      procedure RefreshInPlaceTests;
    public
       procedure RunAllTests; override;
    end;
 implementation
 uses Classes, SysUtils, SyncObjs, sqldb, Forms, VC, uExternalDeliveryWorker,
+   uACLogExternalLogger, uCloudlogExternalLogger, uQRZExternalLogger,
    uExternalLoggerMigration, uSettingsModel, uExternalLoggersForm, uQsoMyFacts, uJSON, uKeychain, uExternalLoggerConfig,
    uExternalLoggers, uExternalLoggerService, uQsoDispatcher,
    uExternalLoggerFactory, uExternalLoggerRegistry, uClubLogClient,
@@ -53,6 +55,8 @@ type
    TGateClient = class(TExternalDeliveryClient)
    public
       Entered, Gate: TEvent;
+      (* The key the worker that owns this client was built with. *)
+      Key: string;
       function Deliver(const aJob: TDeliveryJob): TExternalDeliveryResult; override;
    end;
    TGateWorker = class(TExternalDeliveryWorker)
@@ -61,6 +65,7 @@ type
    protected
       function NewClient: TExternalDeliveryClient; override;
    public
+      Key: string;
       constructor Create(const aFile, aScope: string; aEntered, aGate: TEvent);
    end;
 var
@@ -70,6 +75,10 @@ var
       thread in the race test, so locked. *)
    SubmitLog: TStringList;
    SubmitLock: TCriticalSection;
+   (* 'key:payload' per gate-client delivery, in order; written on a worker
+      thread, so locked. nil except while a test wants it. *)
+   KeyLog: TStringList;
+   KeyLock: TCriticalSection;
 procedure TRecordingService.SetActive(aActive: boolean);
 begin
    if aActive then
@@ -99,10 +108,20 @@ begin
    client := TGateClient.Create;
    client.Entered := FEntered;
    client.Gate := FGate;
+   client.Key := Key;
    Result := client;
 end;
 function TGateClient.Deliver(const aJob: TDeliveryJob): TExternalDeliveryResult;
 begin
+   if KeyLog <> nil then
+      begin
+      KeyLock.Enter;
+      try
+         KeyLog.Add(AnsiString(Key + ':' + aJob.Payload));
+      finally
+         KeyLock.Leave;
+      end;
+      end;
    Entered.SetEvent;
    if Gate <> nil then
       begin
@@ -698,6 +717,7 @@ begin
       DeleteFile(path + '-shm');
    end;
    LiveApplyTests;
+   RefreshInPlaceTests;
 end;
 
 (* ----------------------------------------------------------------------- *)
@@ -722,8 +742,12 @@ type
    public
       Started: integer;
       WorkerEntered: TEvent;
+      (* Holds the delivery open until set; nil = deliver at once. *)
+      WorkerGate: TEvent;
       function CreateWorker: TExternalDeliveryWorker; override;
       procedure Tick;
+      (* The two things that stop a logger until a restart. *)
+      procedure ForcePaused;
    end;
 
 constructor TCompositeSink.Create(aManager: TExternalLoggers);
@@ -750,7 +774,15 @@ end;
 function TWorkerProbe.CreateWorker: TExternalDeliveryWorker;
 begin
    Inc(Started);
-   Result := TGateWorker.Create(FFileName, FLoggerId, WorkerEntered, nil);
+   Result := TGateWorker.Create(FFileName, FLoggerId, WorkerEntered, WorkerGate);
+   TGateWorker(Result).Key := FApiKey;
+end;
+
+procedure TWorkerProbe.ForcePaused;
+begin
+   FPaused := True;
+   FReported := True;
+   FLocalNotice := 'LOGGER_SETUP_REQUIRED';
 end;
 
 procedure TWorkerProbe.Tick;
@@ -1073,6 +1105,213 @@ begin
       probe.Free;
       workerSignal.Free;
       database.Free;
+      DeleteFile(path);
+      DeleteFile(path + '-wal');
+      DeleteFile(path + '-shm');
+   end;
+end;
+
+procedure TExternalLoggersTests.RefreshInPlaceTests;
+var
+   config: TExternalLoggerConfig;
+   def, added: TExternalLoggerDefinition;
+   manager: TExternalLoggers;
+   probe: TWorkerProbe;
+   database: TLogDatabase;
+   repository: TLogRepository;
+   entered, gate: TEvent;
+   snapshot: TExternalLoggerSnapshot;
+   path, oldId: string;
+   deadline: QWord;
+
+   procedure LogOne(const aCall: string);
+   var
+      rec: ContestExchange;
+      rowId: Int64;
+   begin
+      rec := Default(ContestExchange);
+      rec.Callsign := ShortString(aCall);
+      rec.ceRecordKind := rkQSO;
+      rec.ceComputerID := 'A';
+      rowId := repository.SaveQSO(rec);
+      probe.CaptureSavedQso(database, repository, rowId, True);
+      repository.Commit;
+      database.EndTransaction;
+      probe.AfterLogCommit(database);
+   end;
+
+   function Delivered: string;
+   var
+      i: integer;
+   begin
+      Result := '';
+      KeyLock.Enter;
+      try
+         for i := 0 to KeyLog.Count - 1 do
+            begin
+            if Result <> '' then
+               begin
+               Result := Result + ',';
+               end;
+            Result := Result + string(KeyLog[i]);
+            end;
+      finally
+         KeyLock.Leave;
+      end;
+   end;
+
+   (* Ticks the watchdog, as its timer would, until the log reads aWanted. *)
+   procedure TickUntil(const aWanted: string);
+   begin
+      deadline := GetTickCount64 + 8000;
+      while (Delivered <> aWanted) and (GetTickCount64 < deadline) do
+         begin
+         probe.Tick;
+         Sleep(10);
+         end;
+   end;
+
+   (* Whether this provider's running service takes new settings in place. *)
+   function Takes(const aProvider, aKey: string): boolean;
+   var
+      d: TExternalLoggerDefinition;
+      service: TExternalLoggerService;
+   begin
+      d := TExternalLoggerDefinition.Create;
+      try
+         d.Name := 'one';
+         d.ProviderId := aProvider;
+         d.URL := 'https://logger.invalid';
+         d.Address := 'localhost';
+         d.Port := 1100;
+         d.Account := 'account';
+         d.Logbook := 'W1AW';
+         d.ApiKey := 'first';
+         service := CreateExternalLogger(d, 'A');
+         try
+            d.ApiKey := aKey;
+            d.Name := 'renamed';
+            d.VerifyServer := False;
+            Result := service.RefreshSettings(d);
+            if Result then
+               begin
+               CheckEquals('renamed', service.DisplayName, aProvider + ': the name is re-read');
+               CheckFalse(service.VerifyServer, aProvider + ': the certificate choice is re-read');
+               end;
+         finally
+            service.Free;
+         end;
+      finally
+         d.Free;
+      end;
+   end;
+
+begin
+   BeginTest('refresh: every durable provider takes new settings; an empty key is refused where there is a key');
+   CheckTrue(Takes('CLUBLOG', 'second'), 'Club Log');
+   CheckTrue(Takes('WRL', 'second'), 'WRL');
+   CheckTrue(Takes('CLOUDLOG', 'second'), 'Cloudlog');
+   CheckTrue(Takes('QRZ', 'second'), 'QRZ');
+   CheckTrue(Takes('ACLOG', ''), 'ACLog has no key, so an empty one is normal');
+   CheckFalse(Takes('CLUBLOG', ''), 'Club Log, empty key');
+   CheckFalse(Takes('WRL', ''), 'WRL, empty key');
+   CheckFalse(Takes('CLOUDLOG', ''), 'Cloudlog, empty key');
+   CheckFalse(Takes('QRZ', ''), 'QRZ, empty key');
+
+   BeginTest('refresh: a new key is applied in place; the queued QSO goes out with it, and never two workers');
+   if Application <> nil then
+      begin
+      Application.Initialize;
+      end;
+   path := UniqueTempFileName('tr4wextlog');
+   DeleteFile(path);
+   KeyLog := TStringList.Create;
+   KeyLock := TCriticalSection.Create;
+   entered := TEvent.Create(nil, True, False, '');
+   gate := TEvent.Create(nil, True, False, '');
+   config := TExternalLoggerConfig.Create;
+   manager := TExternalLoggers.Create;
+   database := TLogDatabase.Create;
+   repository := nil;
+   probe := nil;
+   try
+      def := FixtureDefinition(config, 'a', True);
+      def.Account := 'account';
+      def.Logbook := 'book';
+      def.ApiKey := 'old-key';
+      oldId := def.DeliveryId;
+      probe := TWorkerProbe.Create('account', 'book', 'old-key', 'A', True, oldId);
+      probe.WorkerEntered := entered;
+      probe.WorkerGate := gate;
+      manager.Add(oldId, probe, True, def.SettingsStamp);
+      database.CreateNew(path);
+      repository := TLogRepository.Create(database);
+      LogOne('W1');
+      CheckTrue(entered.WaitFor(5000) = wrSignaled, 'the old worker is sending W1');
+      LogOne('W2');
+
+      def.ApiKey := 'new-key';
+      CheckEquals(0, manager.ApplyConfiguration(config), 'a new key needs no restart');
+      CheckTrue(manager.StateSnapshot(oldId, snapshot));
+      CheckFalse(snapshot.Stale, 'the row is no longer waiting');
+      CheckFalse(snapshot.Halted, 'a worker retired on purpose is not a stalled one');
+      probe.AfterLogCommit(database);
+      probe.Tick;
+      CheckEquals(1, probe.Started, 'the old worker is mid-request: no second worker beside it');
+      gate.SetEvent;
+      TickUntil('old-key:W1,new-key:W2');
+      CheckEquals('old-key:W1,new-key:W2', Delivered,
+         'the request in flight finished; the queued one went out with the new key');
+      CheckEquals(2, probe.Started);
+
+      BeginTest('refresh: it clears what a restart would clear');
+      probe.ForcePaused;
+      def.ApiKey := 'third-key';
+      CheckEquals(0, manager.ApplyConfiguration(config));
+      CheckTrue(manager.StateSnapshot(oldId, snapshot));
+      CheckFalse(snapshot.Halted, 'pause and notice are gone');
+      LogOne('W3');
+      TickUntil('old-key:W1,new-key:W2,third-key:W3');
+      CheckEquals('old-key:W1,new-key:W2,third-key:W3', Delivered, 'and it delivers again');
+      CheckEquals(3, probe.Started);
+
+      BeginTest('refresh: a key the vault could not read never replaces a working one');
+      def.ApiKey := '';
+      def.ApiKeyProtected := True;
+      CheckEquals(1, manager.ApplyConfiguration(config), 'it waits for a restart');
+      CheckTrue(manager.StateSnapshot(oldId, snapshot));
+      CheckTrue(snapshot.Stale);
+      LogOne('W4');
+      TickUntil('old-key:W1,new-key:W2,third-key:W3,third-key:W4');
+      CheckEquals('old-key:W1,new-key:W2,third-key:W3,third-key:W4', Delivered,
+         'the running logger still has its key');
+      CheckEquals(3, probe.Started, 'and its worker was left alone');
+
+      BeginTest('refresh: a changed destination waits; the count is exactly the definitions that need a restart');
+      def.ApiKey := 'fourth-key';
+      def.Logbook := 'another';
+      CheckEquals(1, manager.ApplyConfiguration(config), 'a new logbook is a new destination');
+      CheckTrue(manager.StateSnapshot(oldId, snapshot));
+      CheckTrue(snapshot.Stale);
+      CheckFalse(manager.StateSnapshot(def.DeliveryId, snapshot), 'the new one is not running');
+      added := FixtureDefinition(config, 'd', True);
+      CheckEquals(2, manager.ApplyConfiguration(config), 'the changed one and the added one');
+      def.Logbook := 'book';
+      CheckEquals(1, manager.ApplyConfiguration(config),
+         'back at its own destination the key is taken; only the added one waits');
+      LogOne('W5');
+      TickUntil('old-key:W1,new-key:W2,third-key:W3,third-key:W4,fourth-key:W5');
+      CheckEquals('old-key:W1,new-key:W2,third-key:W3,third-key:W4,fourth-key:W5', Delivered);
+   finally
+      gate.SetEvent;
+      repository.Free;
+      manager.Free;   (* owns the probe *)
+      database.Free;
+      config.Free;
+      entered.Free;
+      gate.Free;
+      FreeAndNil(KeyLog);
+      FreeAndNil(KeyLock);
       DeleteFile(path);
       DeleteFile(path + '-wal');
       DeleteFile(path + '-shm');

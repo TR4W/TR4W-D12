@@ -12,6 +12,7 @@ type
       function BuildPayload(const aRecord: ContestExchange; const aFacts: TQsoMyFacts;
                             const aSent: AnsiString): string; override;
       function CreateWorker: TExternalDeliveryWorker; override;
+      procedure ReadDefinition(const aDefinition: TExternalLoggerDefinition); override;
    public
       property ImportLegacyWRL: boolean read FImportLegacyWRL write FImportLegacyWRL;
       procedure AfterLogCommit(aDatabase: TLogDatabase); override;
@@ -71,10 +72,18 @@ function CreateWRL(const aDefinition: TExternalLoggerDefinition;
 var
    service: TWRLExternalLogger;
 begin
-   service := TWRLExternalLogger.Create(aDefinition.Account, aDefinition.Logbook,
-      aDefinition.ApiKey, aComputerId, True, aDefinition.DeliveryId);
-   service.ImportLegacyWRL := aDefinition.LegacyWRL;
+   service := TWRLExternalLogger.Create('', '', '', aComputerId, True,
+      aDefinition.DeliveryId);
+   service.ReadDefinition(aDefinition);
    Result := service;
+end;
+procedure TWRLExternalLogger.ReadDefinition(
+   const aDefinition: TExternalLoggerDefinition);
+begin
+   inherited ReadDefinition(aDefinition);
+   FAccount := aDefinition.Account;
+   FLogbook := aDefinition.Logbook;
+   ImportLegacyWRL := aDefinition.LegacyWRL;
 end;
 function LoadWRLLogbookChoices(const aWork: TExternalLoggerDefinition;
    const aChoices: TLoggerChoices): string;

@@ -6,14 +6,15 @@ uses SysUtils, Generics.Collections, VC, uQsoDispatcher, uExternalLoggerService,
 type
    (* THE SET OF SERVICES IS FIXED once started; THEIR SWITCHES ARE NOT (issue
       233). Every saved definition gets a service at start-up (an inactive one
-      owns no worker), and Save then applies two things live, on the main
-      thread: each service's Enabled flag and the delivery order
-      (ApplyConfiguration). Nothing is added, removed or rebuilt, so a queued
-      message can never find a replacement object under its destination id, and
-      the QSO dispatcher thread -- which reads FServices and FIds, and nothing
-      else here -- sees a list that never changes. A definition added since
-      start, or whose connection settings (anything its provider reads,
-      secrets included) changed, keeps what it was started with until restart.
+      owns no worker), and Save then applies live, on the main thread: each
+      service's Enabled flag, the delivery order, and -- for a destination that
+      is unchanged and whose service can take them -- its other settings, the
+      key included (ApplyConfiguration, issue 393). No service object is added,
+      removed or replaced, so a queued message can never find a replacement
+      object under its destination id, and the QSO dispatcher thread -- which
+      reads FServices and FIds, and nothing else here -- sees a list that never
+      changes. A definition added since start, a changed destination, or new
+      settings a service cannot take (DXKeeper) wait for a restart.
 
       MAIN-THREAD ONLY: FActive, FStale, FOrder, FCommandCount and every
       method but SubmitMessage. SubmitMessage runs on the dispatcher thread
@@ -168,7 +169,9 @@ end;
      the definition's own id (the destination changed, so it is the same
      definition under a new delivery id); failing that it was REMOVED;
    - REMOVED switches it off; a definition whose settings differ from what the
-     service was started with is STALE;
+     service was started with is STALE, unless it names the same destination
+     and the service takes the new settings in place (RefreshSettings, issue
+     393);
    - the wanted flag is the saved one, EXCEPT that a stale service is never
      switched ON (it would send to the old settings the operator just edited):
      off always applies, on waits for the restart;
@@ -177,8 +180,9 @@ end;
 
    Returns how many definitions still need a restart: stale ones that are
    switched on, plus switched-on definitions that no running service matches.
-   A service only has its flag flipped, so queued work is neither dropped nor
-   redirected; a durable one drains or keeps it as the lifecycle already says. *)
+   No service is added, removed or replaced, and a destination never moves, so
+   queued work is neither dropped nor redirected; a durable one drains or keeps
+   it as the lifecycle already says. *)
 function TExternalLoggers.ApplyConfiguration(const aConfig: TExternalLoggerConfig): integer;
 var
    i, k, index: integer;
@@ -243,6 +247,16 @@ begin
       else
          begin
          FStale[i] := (not exact) or (definition.SettingsStamp <> FStamps[i]);
+         (* SAME DESTINATION, OTHER SETTINGS (issue 393): the service takes
+            them in place if it can, and is then no longer stale. A changed
+            destination (not exact) is never offered. *)
+         if FStale[i] and exact and FServices[i].RefreshSettings(definition) then
+            begin
+            FStamps[i] := definition.SettingsStamp;
+            FStale[i] := False;
+            TLogLogger.GetLogger('ExternalLoggers').Info(
+               'Destination %s took its changed settings without a restart', [FIds[i]]);
+            end;
          want := aConfig.ActivePosition(definition.Id) > 0;
          if FStale[i] then
             begin

@@ -61,11 +61,12 @@ procedure StartExternalLoggerFromSettings;
 
 (* APPLY A SAVED CONFIGURATION TO THE RUNNING LOGGERS (issue 233), main thread,
    called by Preferences after the file is written. Switches each running
-   destination on or off and sets the delivery order (TExternalLoggers.
-   ApplyConfiguration), then starts the delivery of any destination just
-   switched on so its pending outbox resumes now rather than at the next QSO.
-   Returns how many definitions still need a restart (new, or connection
-   settings changed); 0 when no service is running. *)
+   destination on or off, sets the delivery order and hands over changed
+   settings (TExternalLoggers.ApplyConfiguration), then starts the delivery of
+   any destination just switched on so its pending outbox resumes now rather
+   than at the next QSO (a refreshed one resumes when the old worker has
+   left). Returns how many definitions still need a restart; 0 when no service
+   is running. *)
 function ApplyExternalLoggerConfiguration(const aConfig: TExternalLoggerConfig): integer;
 
 implementation

@@ -35,6 +35,8 @@ type
       function CreateWorker: TExternalDeliveryWorker; override;
       (* No edit call exists: 'resend all' must not hand a delivered contact over a second time. *)
       function CanUpdateDelivered: boolean; override;
+      function CredentialOf(const aDefinition: TExternalLoggerDefinition): string; override;
+      procedure ReadDefinition(const aDefinition: TExternalLoggerDefinition); override;
    public
       constructor Create(const aDefinition: TExternalLoggerDefinition; aComputerId: AnsiChar);
    end;
@@ -63,9 +65,20 @@ end;
 constructor TACLogExternalLogger.Create(const aDefinition: TExternalLoggerDefinition;
    aComputerId: AnsiChar);
 begin
-   inherited Create(aDefinition.DeliveryId, ACLOG_ACCOUNT,
-      Trim(aDefinition.Address) + ':' + string(IntToStr(aDefinition.Port)),
-      ACLOG_NO_CREDENTIAL, aComputerId, True);
+   inherited Create(aDefinition.DeliveryId, '', '', '', aComputerId, True);
+   ReadDefinition(aDefinition);
+end;
+function TACLogExternalLogger.CredentialOf(
+   const aDefinition: TExternalLoggerDefinition): string;
+begin
+   Result := ACLOG_NO_CREDENTIAL;
+end;
+procedure TACLogExternalLogger.ReadDefinition(
+   const aDefinition: TExternalLoggerDefinition);
+begin
+   inherited ReadDefinition(aDefinition);
+   FAccount := ACLOG_ACCOUNT;
+   FLogbook := Trim(aDefinition.Address) + ':' + string(IntToStr(aDefinition.Port));
    FHost := Trim(aDefinition.Address);
    FPort := aDefinition.Port;
 end;

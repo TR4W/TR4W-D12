@@ -1087,6 +1087,11 @@ type
       function LegacyStoreFileName: string;
       procedure LoadStore;
       function SaveStore(out aError: string): boolean;
+   private
+      (* How many external loggers the last SaveStore left waiting for a
+        restart (ApplyExternalLoggerConfiguration's answer). *)
+      FLoggersNeedingRestart: integer;
+   private
 
       procedure RefreshRadioList;
       procedure RefreshKeyerList;
@@ -2686,8 +2691,8 @@ var
    tciPort: integer;
    clashRadio: string;
    bindErrors: string;
-   pendingRestart: integer;
 begin
+   FLoggersNeedingRestart := 0;
    Result := FStore.Validate(aError);
    if not Result then
       begin
@@ -2771,22 +2776,23 @@ begin
       // not take effect until a restart is a settings screen that lies.
       uRotatorControl.ConfigureRotators(FStore);
 
-      // External loggers, on the same footing (issue 233): the Enabled flag
-      // and the delivery order of the loggers already running take effect now.
-      // Only a logger added since start, or one whose connection settings
-      // changed, still waits for a restart, and the status line says so.  Not
-      // for a settings file with no definition library: there is nothing saved
-      // to apply, and an empty one would switch the running loggers off.
+      // External loggers, on the same footing (issues 233 and 393): what the
+      // loggers already running can take, takes effect now.  What waits for a
+      // restart is counted here, shown on the status line, and said to the
+      // operator by ApplyNow.  Not for a settings file with no definition
+      // library: there is nothing saved to apply, and an empty one would
+      // switch the running loggers off.
       if FStore.ExternalLoggers.Present then
          begin
-         pendingRestart := ApplyExternalLoggerConfiguration(FStore.ExternalLoggers);
+         FLoggersNeedingRestart :=
+            ApplyExternalLoggerConfiguration(FStore.ExternalLoggers);
          if FLoggerGrid <> nil then
             begin
             FLoggerGrid.Refresh;
-            if pendingRestart > 0 then
+            if FLoggersNeedingRestart > 0 then
                begin
                lblLoggerStatus.Caption := UTF8Encode(
-                  UnicodeFormat(SLoggerGridSavedRestart, [pendingRestart]));
+                  UnicodeFormat(SLoggerGridSavedRestart, [FLoggersNeedingRestart]));
                end
             else
                begin
@@ -10661,6 +10667,14 @@ begin
       end;
 
    Dirty := False;
+
+   (* SAID IN A BOX (issue 393): the status line alone is on one page, and OK
+     closes the window over it.  Here, so it is said once per Save however the
+     rest of this goes -- Activate saves a second time below. *)
+   if FLoggersNeedingRestart > 0 then
+      begin
+      ShowMessage(UnicodeFormat(SLoggerGridSavedRestart, [FLoggersNeedingRestart]));
+      end;
 
    if not aActivate then
       begin

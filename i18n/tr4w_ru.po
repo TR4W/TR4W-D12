@@ -10366,8 +10366,8 @@ msgstr "Журнал соревнований не открыт."
 
 #: uappstrings.sloggereditornote
 #, fuzzy
-msgid "Save to Preferences returns this logger to the Preferences window. Click Save there to store it; Active takes effect then, with no restart. A logger added since TR4W started, or a changed key, host or logbook, applies after you restart TR4W. Each logger sends independently."
-msgstr "Save to Preferences возвращает этот регистратор в окно Preferences. Нажмите Сохранить там, чтобы сохранить его; Активный вступает в силу тогда, без перезапуска. После запуска TR4W применяется регистратор или измененный ключ, хост или журнал. Каждый регистратор отправляет самостоятельно."
+msgid "Save to Preferences returns this logger to the Preferences window. Click Save there to store it; Active, a new key and the check boxes take effect then. A new logger, or a changed host, address or logbook, applies after a restart. Each logger sends independently."
+msgstr ""
 
 #: uappstrings.sloggerfieldcloudlogkey
 #, fuzzy
@@ -10392,8 +10392,8 @@ msgstr "Добавить..."
 
 #: uappstrings.sloggergridchanged
 #, fuzzy
-msgid "Logger definitions changed. Save Preferences to apply Enabled and Order now; connection changes apply after a restart."
-msgstr "Изменились определения логгеров. Сохранить Предпочтения для применения Enabled и Order сейчас; изменения соединения применяются после перезагрузки."
+msgid "Logger definitions changed. Save Preferences to apply them; a new logger or a changed destination applies after a restart."
+msgstr ""
 
 #: uappstrings.sloggergridedit
 #, fuzzy
@@ -10403,8 +10403,8 @@ msgstr "Редактировать..."
 
 #: uappstrings.sloggergridhint
 #, fuzzy
-msgid "Right-click a logger to edit it, change Send new QSOs, move or remove it; drag the Order cell to reorder. Active loggers send in Order. Save Preferences to apply Enabled and Order now; a new logger, or changed connection settings, applies after a restart."
-msgstr "Нажмите правой кнопкой мыши регистратор, чтобы отредактировать его, изменить отправку новых QSO, переместить или удалить его; перетащите ячейку Заказа для повторного заказа. Активные регистраторы отправляют заказ. Сохраните предпочтения для применения Enabled и Order сейчас; новый регистратор или измененные настройки подключения применяются после перезагрузки."
+msgid "Right-click a logger to edit it, change Send new QSOs, move or remove it; drag the Order cell to reorder. Active loggers send in Order. Save Preferences to apply changes; a new logger, or a changed host, address, account or logbook, applies after a restart."
+msgstr ""
 
 #: uappstrings.sloggergridlogger
 #: uappstrings.sdeliverycollogger
@@ -10455,8 +10455,8 @@ msgstr "Удалить определение регистратора? Дост
 
 #: uappstrings.sloggergridsavedrestart
 #, fuzzy
-msgid "Saved. Enabled and Order are in effect. %d logger(s) with new or changed connection settings apply after you restart TR4W."
-msgstr "Спасён. Порядок и порядок действуют. %d logger(ы) с новыми или измененными настройками подключения применяются после перезагрузки TR4W."
+msgid "Saved, but %d logger(s) will not use the new settings until you restart TR4W. The Connection column on the External Logger page shows which."
+msgstr ""
 
 #: uappstrings.sloggergridsend
 #, fuzzy
@@ -13312,7 +13312,7 @@ msgstr ""
 
 #: uappstrings.sloggerplainhttprefusednotice
 #, fuzzy
-msgid "nothing was sent: the address is plain http. Use https, or tick Allow insecure in this logger's settings, save, and restart TR4W."
+msgid "nothing was sent: the address is plain http. Use https, or tick Allow insecure in this logger's settings and save Preferences."
 msgstr ""
 
 #: uappstrings.sloggerswindowedit
@@ -13635,7 +13635,7 @@ msgstr ""
 
 #: uappstrings.sclublogtestmodenotice
 #, fuzzy
-msgid "TEST MODE: Club Log accepted the QSO but saved nothing. If you did not mean to test, replace the test API key, save, and restart TR4W."
+msgid "TEST MODE: Club Log accepted the QSO but saved nothing. If you did not mean to test, replace the test API key and save Preferences."
 msgstr ""
 
 #: uappstrings.stworadioothernotconnected

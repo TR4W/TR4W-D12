@@ -10335,8 +10335,8 @@ msgstr "Kein Contest Log ist offen."
 
 #: uappstrings.sloggereditornote
 #, fuzzy
-msgid "Save to Preferences returns this logger to the Preferences window. Click Save there to store it; Active takes effect then, with no restart. A logger added since TR4W started, or a changed key, host or logbook, applies after you restart TR4W. Each logger sends independently."
-msgstr "Save to Preferences gibt diesen Logger in das Fenster Preferences zurück. Klicken Sie dort speichern, um es zu speichern; Aktiv wird dann ohne Neustart wirksam. Ein Logger, der seit dem Start von TR4W hinzugefügt wurde, oder ein geänderter Schlüssel, Host oder Logbuch, gilt nach dem Neustart von TR4W. Jeder Logger sendet unabhängig."
+msgid "Save to Preferences returns this logger to the Preferences window. Click Save there to store it; Active, a new key and the check boxes take effect then. A new logger, or a changed host, address or logbook, applies after a restart. Each logger sends independently."
+msgstr ""
 
 #: uappstrings.sloggerfieldcloudlogkey
 #, fuzzy
@@ -10361,8 +10361,8 @@ msgstr "Hinzufügen..."
 
 #: uappstrings.sloggergridchanged
 #, fuzzy
-msgid "Logger definitions changed. Save Preferences to apply Enabled and Order now; connection changes apply after a restart."
-msgstr "Logger-Definitionen geändert. Speichern Sie Einstellungen zum Anwenden Aktiviert und Bestellen jetzt; Verbindungsänderungen gelten nach einem Neustart."
+msgid "Logger definitions changed. Save Preferences to apply them; a new logger or a changed destination applies after a restart."
+msgstr ""
 
 #: uappstrings.sloggergridedit
 #, fuzzy
@@ -10372,8 +10372,8 @@ msgstr "Edit..."
 
 #: uappstrings.sloggergridhint
 #, fuzzy
-msgid "Right-click a logger to edit it, change Send new QSOs, move or remove it; drag the Order cell to reorder. Active loggers send in Order. Save Preferences to apply Enabled and Order now; a new logger, or changed connection settings, applies after a restart."
-msgstr "Klicken Sie mit der rechten Maustaste auf einen Logger, um ihn zu bearbeiten, senden Sie neue QSOs, verschieben oder entfernen Sie ihn; ziehen Sie die Order-Zelle zur Neubestellung. Aktive Logger senden Ordnung. Einstellungen speichern, um Enabled and Order jetzt anzuwenden; ein neuer Logger oder geänderte Verbindungseinstellungen gelten nach einem Neustart."
+msgid "Right-click a logger to edit it, change Send new QSOs, move or remove it; drag the Order cell to reorder. Active loggers send in Order. Save Preferences to apply changes; a new logger, or a changed host, address, account or logbook, applies after a restart."
+msgstr ""
 
 #: uappstrings.sloggergridlogger
 #: uappstrings.sdeliverycollogger
@@ -10424,8 +10424,8 @@ msgstr "Logger-Definition entfernen? Ausstehende Lieferungen bleiben im Wettbewe
 
 #: uappstrings.sloggergridsavedrestart
 #, fuzzy
-msgid "Saved. Enabled and Order are in effect. %d logger(s) with new or changed connection settings apply after you restart TR4W."
-msgstr "Gerettet. Enabled und Order sind in Kraft. %d Logger mit neuen oder geänderten Verbindungseinstellungen gelten nach dem Neustart von TR4W."
+msgid "Saved, but %d logger(s) will not use the new settings until you restart TR4W. The Connection column on the External Logger page shows which."
+msgstr ""
 
 #: uappstrings.sloggergridsend
 #, fuzzy
@@ -13281,7 +13281,7 @@ msgstr ""
 
 #: uappstrings.sloggerplainhttprefusednotice
 #, fuzzy
-msgid "nothing was sent: the address is plain http. Use https, or tick Allow insecure in this logger's settings, save, and restart TR4W."
+msgid "nothing was sent: the address is plain http. Use https, or tick Allow insecure in this logger's settings and save Preferences."
 msgstr ""
 
 #: uappstrings.sloggerswindowedit
@@ -13604,7 +13604,7 @@ msgstr ""
 
 #: uappstrings.sclublogtestmodenotice
 #, fuzzy
-msgid "TEST MODE: Club Log accepted the QSO but saved nothing. If you did not mean to test, replace the test API key, save, and restart TR4W."
+msgid "TEST MODE: Club Log accepted the QSO but saved nothing. If you did not mean to test, replace the test API key and save Preferences."
 msgstr ""
 
 #: uappstrings.stworadioothernotconnected

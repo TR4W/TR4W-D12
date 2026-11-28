@@ -58,9 +58,9 @@ type
          for a definition saved before the field existed: the shared HTTP layer
          refuses http:// unless the caller says so (THttpRequest.AllowInsecure),
          and only a provider that declares the box (Cloudlog / Wavelog) can
-         say so. Like VerifyServer it is in SettingsStamp (a connection setting:
-         a running service keeps what it started with until a restart) and NOT
-         in DestinationFingerprint (ticking a box must not park the queue). *)
+         say so. Like VerifyServer it is in SettingsStamp (a running service
+         takes the change at Save, issue 393) and NOT in DestinationFingerprint
+         (ticking a box must not park the queue). *)
       AllowInsecure: boolean;
       constructor Create;
       procedure Assign(const aOther: TExternalLoggerDefinition);
@@ -72,7 +72,8 @@ type
          DeliveryId is NOT this: it names the durable queue and must not move
          when a key is replaced. The composite compares the stamp it was
          started with to the saved definition's; a difference means the
-         running service holds old settings and only a restart changes that. *)
+         running service holds old settings, which it either takes in place
+         (TExternalLoggerService.RefreshSettings) or keeps until a restart. *)
       function SettingsStamp: string;
       (* The editor and the provider field descriptors address a setting by
          key (the LF_ constants below). An unknown key reads '' and writes

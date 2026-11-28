@@ -5,7 +5,8 @@ interface
 
 uses
    VC, uQsoDispatcher, uExternalLoggerService, uLogDatabase, uLogRepository, uQsoMyFacts,
-   uExternalDeliveryWorker, uLogConnectionWatch, uExternalLoggerActions, ExtCtrls;
+   uExternalDeliveryWorker, uLogConnectionWatch, uExternalLoggerActions,
+   uExternalLoggerConfig, ExtCtrls;
 
 type
    TDurableExternalLogger = class(TExternalLoggerService)
@@ -30,6 +31,19 @@ type
         is freed, and a new one started, once it has (never waited for on the
         main thread -- it may be stuck in the very statement that stalled). *)
       FStalled: TExternalDeliveryWorker;
+      (* FStalled is there because the WATCHDOG gave up on it, not because this
+        owner asked a healthy worker to stop; only the first is reported as a
+        stalled delivery. *)
+      FGaveUp: boolean;
+      (* THE ONE WAY A WORKER IS RETIRED while the log stays open. *)
+      procedure RetireWorker;
+      (* The credential this provider's workers are given: the definition's API
+        key, unless a provider has none. '' means there is none to use. *)
+      function CredentialOf(const aDefinition: TExternalLoggerDefinition): string; virtual;
+      (* EVERYTHING A PROVIDER TAKES FROM ITS DEFINITION, in one place, so the
+        constructor and RefreshSettings cannot differ. A provider overrides it,
+        calls inherited, and reads every field of its own here. *)
+      procedure ReadDefinition(const aDefinition: TExternalLoggerDefinition); virtual;
       procedure QueueDeliveryNotice;
       procedure ShowDeliveryNotice(aData: PtrInt);
       procedure StartWorker;
@@ -75,6 +89,8 @@ type
       procedure LogClosed; override;
       procedure RequestStop; override;
       procedure SetActive(aActive: boolean); override;
+      function RefreshSettings(const aDefinition: TExternalLoggerDefinition): boolean;
+         override;
       procedure FillSnapshot(var aSnapshot: TExternalLoggerSnapshot); override;
       function QueuesCommands: boolean; override;
       function StopFinished: boolean; override;
@@ -366,14 +382,8 @@ begin
             FReported := False;
             aTally.Resumed := True;
             (* AfterLogCommit stopped the worker when the pause began and left
-               it in place; retire it as SetActive does, so the watchdog
-               starts a fresh one (never joined on the main thread). *)
-            if (FWorker <> nil) and (FStalled = nil) then
-               begin
-               FWorker.RequestStop;
-               FStalled := FWorker;
-               FWorker := nil;
-               end;
+               it in place; retire it, so the watchdog starts a fresh one. *)
+            RetireWorker;
             TLogLogger.GetLogger(FLoggerId).Warn('[ExternalDelivery] Delivery resumed by the ' +
                'operator''s resync.');
             end;
@@ -627,6 +637,7 @@ begin
    if (FStalled <> nil) and FStalled.Finished then
       begin
       FreeAndNil(FStalled);
+      FGaveUp := False;
       if (FFileName <> '') and FEnabled then
          begin
          TLogLogger.GetLogger(FLoggerId).Warn('[LogWatchdog] the old delivery worker has ' +
@@ -650,9 +661,71 @@ begin
       end;
    TLogLogger.GetLogger(FLoggerId).Error('[LogWatchdog] the delivery worker''s transaction will ' +
       'not end; stopping the worker. Pending deliveries remain in the log.');
-   FWorker.RequestStop;
-   FStalled := FWorker;
-   FWorker := nil;
+   RetireWorker;
+   FGaveUp := True;
+end;
+
+(* NEVER WAITED FOR HERE (an HTTP request may be out, and this is the
+   operator's thread): the worker is asked to stop and parked in FStalled, the
+   slot it waits in until it has exited. It finishes and settles the delivery
+   it holds, then leaves; WatchdogTick frees it and, if the logger is on,
+   starts its replacement -- so there are never two workers side by side, which
+   matters because a starting worker treats every in-flight row as interrupted.
+   A worker that already exited (a refused key) is retired the same way.
+   FStalled is nil whenever FWorker is not: StartWorker runs only when both
+   are, and this moves one into the other. *)
+procedure TDurableExternalLogger.RetireWorker;
+begin
+   if (FWorker <> nil) and (FStalled = nil) then
+      begin
+      FWorker.RequestStop;
+      FStalled := FWorker;
+      FWorker := nil;
+      end;
+end;
+
+function TDurableExternalLogger.CredentialOf(
+   const aDefinition: TExternalLoggerDefinition): string;
+begin
+   Result := aDefinition.ApiKey;
+end;
+
+procedure TDurableExternalLogger.ReadDefinition(
+   const aDefinition: TExternalLoggerDefinition);
+begin
+   FApiKey := CredentialOf(aDefinition);
+end;
+
+(* Issue 393, main thread. The destination is the one this service already
+   serves, so its durable queue (delivery id, account, logbook) does not move:
+   only what is used to reach it does. A worker holds COPIES of those values,
+   taken when it was built, so changing the owner's fields cannot reach a
+   running one; it is retired and its successor is built from the new ones.
+
+   AN EMPTY CREDENTIAL IS REFUSED. It is what a secret the operating system's
+   vault could not read looks like, and it must never replace a working key
+   under a running logger. A key the operator really cleared is refused too:
+   that takes effect at the next start. *)
+function TDurableExternalLogger.RefreshSettings(
+   const aDefinition: TExternalLoggerDefinition): boolean;
+begin
+   Result := False;
+   if CredentialOf(aDefinition) = '' then
+      begin
+      Exit;
+      end;
+   ReadDefinition(aDefinition);
+   TakeCommonSettings(aDefinition);
+   RetireWorker;
+   (* WHAT A RESTART WOULD CLEAR: the pause, the notices and their latches. The
+     gap marker of a paused logger stays in the log, and the new worker reports
+     and clears it, as the first one after a restart does. *)
+   FPaused := False;
+   FReported := False;
+   FLocalNotice := '';
+   FNoticeTick := 0;
+   FNoticeHeld := 0;
+   Result := True;
 end;
 
 procedure TDurableExternalLogger.QueueDeliveryNotice;
@@ -718,22 +791,15 @@ end;
    calls it, so the pending outbox resumes at once), and contacts logged while
    it was off were never captured and stay unsent -- no backfill.
 
-   OFF asks the worker to stop and parks it in FStalled, the slot a worker
-   waits in until it has exited. It is NEVER waited for here (an HTTP request
-   may be out, and this is the operator's thread): the worker finishes and
-   settles the delivery it holds, then leaves; WatchdogTick frees it. Unsent
-   work stays in the outbox, untouched, for the next enable. Capture of an
-   EDIT or DELETE of an already-bound contact continues, as the design says. *)
+   OFF retires the worker (RetireWorker). Unsent work stays in the outbox,
+   untouched, for the next enable. Capture of an EDIT or DELETE of an
+   already-bound contact continues, as the design says. *)
 procedure TDurableExternalLogger.SetActive(aActive: boolean);
 begin
    FEnabled := aActive;
-   if (not aActive) and (FWorker <> nil) then
+   if not aActive then
       begin
-      FWorker.RequestStop;
-      (* FStalled is nil whenever FWorker is not: StartWorker runs only when
-         both are, and WorkerStalled moves one into the other. *)
-      FStalled := FWorker;
-      FWorker := nil;
+      RetireWorker;
       end;
 end;
 
@@ -747,7 +813,7 @@ begin
       FWorker.FillSnapshot(aSnapshot);
       aSnapshot.WorkerRunning := not FWorker.Finished;
       end
-   else if FStalled <> nil then
+   else if (FStalled <> nil) and FGaveUp then
       begin
       aSnapshot.Halted := True;
       aSnapshot.Code := 'DELIVERY_STALLED';
@@ -811,6 +877,7 @@ begin
          FStalled := nil;
          end;
       end;
+   FGaveUp := False;
    Application.RemoveAsyncCalls(Self);
    FFileName := '';
    FPaused := False;

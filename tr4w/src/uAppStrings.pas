@@ -122,10 +122,10 @@ resourcestring
    SWRLWhyOther           = 'the request failed (%s).';
    (* World Radio League's request id, for a support request. *)
    SWRLRequestId          = '(request id %s)';
-   SLoggerGridHint        = 'Right-click a logger to edit it, change Send new QSOs, move or remove it; drag the Order cell to reorder. Active loggers send in Order. Save Preferences to apply Enabled and Order now; a new logger, or changed connection settings, applies after a restart.';
-   SLoggerGridChanged     = 'Logger definitions changed. Save Preferences to apply Enabled and Order now; connection changes apply after a restart.';
+   SLoggerGridHint        = 'Right-click a logger to edit it, change Send new QSOs, move or remove it; drag the Order cell to reorder. Active loggers send in Order. Save Preferences to apply changes; a new logger, or a changed host, address, account or logbook, applies after a restart.';
+   SLoggerGridChanged     = 'Logger definitions changed. Save Preferences to apply them; a new logger or a changed destination applies after a restart.';
    (* After a save (issue 233). %d is how many loggers still wait for a restart. *)
-   SLoggerGridSavedRestart = 'Saved. Enabled and Order are in effect. %d logger(s) with new or changed connection settings apply after you restart TR4W.';
+   SLoggerGridSavedRestart = 'Saved, but %d logger(s) will not use the new settings until you restart TR4W. The Connection column on the External Logger page shows which.';
    (* THE ENABLED CHECKBOX AND THE CONNECTION STATE COLUMN (issue 226). The
       state text names what the running delivery worker last did; the colour
       only repeats it. %d is a count, %s a fixed delivery code. *)
@@ -1904,7 +1904,7 @@ resourcestring
    (* The editor's note under the Active box. What applies on the Preferences
       Save and what waits for a restart is issue 233's rule, the one
       SLoggerGridHint states for the grid. *)
-   SLoggerEditorNote         = 'Save to Preferences returns this logger to the Preferences window. Click Save there to store it; Active takes effect then, with no restart. A logger added since TR4W started, or a changed key, host or logbook, applies after you restart TR4W. Each logger sends independently.';
+   SLoggerEditorNote         = 'Save to Preferences returns this logger to the Preferences window. Click Save there to store it; Active, a new key and the check boxes take effect then. A new logger, or a changed host, address or logbook, applies after a restart. Each logger sends independently.';
    (* The editor's delivery status line for this logger in the open contest
       log. The five %d are counts. *)
    SLoggerEditorNoLog        = 'No contest log is open.';
@@ -2018,10 +2018,10 @@ resourcestring
    SLoggersWindowEdit        = 'Edit / add...';
    SLoggersWindowOn          = 'On';
    SLoggersWindowOff         = 'Off';
-   SLoggerPlainHttpRefusedNotice ='nothing was sent: the address is plain http. Use https, or tick Allow insecure in this logger''s settings, save, and restart TR4W.';
+   SLoggerPlainHttpRefusedNotice ='nothing was sent: the address is plain http. Use https, or tick Allow insecure in this logger''s settings and save Preferences.';
    (* Club Log answered in test mode (uClubLogClient); the logger's name is put
       in front by the owner. *)
-   SClubLogTestModeNotice = 'TEST MODE: Club Log accepted the QSO but saved nothing. If you did not mean to test, replace the test API key, save, and restart TR4W.';
+   SClubLogTestModeNotice = 'TEST MODE: Club Log accepted the QSO but saved nothing. If you did not mean to test, replace the test API key and save Preferences.';
    (* logstuff.WarnOtherRadioNotConnected; %d is the radio number, 1 or 2. *)
    STwoRadioOtherNotConnected = 'Radio %d is not connected: its band is not skipped or locked out';
    (* THE CLOUDLOG / WAVELOG "FIND..." BUTTON beside the Station profile

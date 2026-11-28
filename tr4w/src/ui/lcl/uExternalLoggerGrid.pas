@@ -17,8 +17,8 @@ unit uExternalLoggerGrid;
    working copy only; Save writes it and APPLIES IT LIVE (issue 233: the
    composite's set of services is fixed, its switches and order are not), so
    the State column says "Applies on Save" until then. "Restart TR4W to apply"
-   is kept for what only a restart changes: a logger added since start, or one
-   whose connection settings were changed.
+   is kept for what only a restart changes: a logger added since start, a
+   changed destination, or settings a running service cannot take (issue 393).
 
    THE STATE COLUMN is read-only text, derived by DeriveExternalLoggerState
    from a snapshot of the running service (OnQueryState, set by the owner) and
@@ -910,7 +910,7 @@ end;
    WORKING COPY the way the editor's Logbook choice is (Logbook = the id,
    LogbookName = the name, Account only when it was empty), and the owner is
    told through OnChanged; Save writes it. A changed logbook is a changed
-   connection setting (SettingsStamp), so a running logger keeps its old one
+   destination (a new DeliveryId), so a running logger keeps its old one
    until TR4W restarts, which the text says. If the definition is gone from the
    working copy (removed meanwhile) the logbook still exists at WRL: its name
    and id are shown so nothing is lost. *)

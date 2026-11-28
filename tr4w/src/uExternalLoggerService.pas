@@ -64,6 +64,17 @@ type
          master switch allows (uHTTPDownload.VerifyWanted). Set once, on the
          main thread, right after construction. *)
       property VerifyServer: boolean read GetVerifyServer write SetVerifyServer;
+      (* What every service takes from its definition, whatever its provider:
+         the name and the certificate choice. Called when the registry builds
+         the service and again by RefreshSettings. Main thread. *)
+      procedure TakeCommonSettings(const aDefinition: TExternalLoggerDefinition);
+      (* Issue 393. aDefinition names the SAME destination (the same
+         DeliveryId) with different settings. True when this running service
+         has taken them in place and is now what a restart would have built;
+         False when it cannot, and keeps what it has until a restart. The base
+         cannot. Main thread. *)
+      function RefreshSettings(const aDefinition: TExternalLoggerDefinition): boolean;
+         virtual;
       (* Fills the parts of aSnapshot only this service knows. Main thread. *)
       procedure FillSnapshot(var aSnapshot: TExternalLoggerSnapshot); virtual;
       (* The snapshot of the destination aDeliveryId names; False when this
@@ -75,10 +86,12 @@ type
          there is at least one, so an empty list never reads as "never tried".
          Main thread. *)
       function ConfiguredCount: integer; virtual;
-      (* Issue 233. Applies a SAVED configuration to the running service, on
-         the main thread: the Enabled flag and the delivery order only. Returns
-         the number of definitions that still need a restart (new, or with
-         changed connection settings). The base runs nothing and needs none. *)
+      (* Issues 233 and 393. Applies a SAVED configuration to the running
+         service, on the main thread: the Enabled flag, the delivery order, and
+         new settings for a destination that can take them (RefreshSettings).
+         Returns the number of definitions that still need a restart (new, a
+         changed destination, or settings the service cannot take). The base
+         runs nothing and needs none. *)
       function ApplyConfiguration(const aConfig: TExternalLoggerConfig): integer; virtual;
       procedure SetActive(aActive: boolean); virtual;
       function QueuesCommands: boolean; virtual;
@@ -225,6 +238,19 @@ end;
 procedure TExternalLoggerService.SetVerifyServer(aValue: boolean);
 begin
    FUnverified := not aValue;
+end;
+
+procedure TExternalLoggerService.TakeCommonSettings(
+   const aDefinition: TExternalLoggerDefinition);
+begin
+   DisplayName := aDefinition.Name;
+   VerifyServer := aDefinition.VerifyServer;
+end;
+
+function TExternalLoggerService.RefreshSettings(
+   const aDefinition: TExternalLoggerDefinition): boolean;
+begin
+   Result := False;
 end;
 
 procedure TExternalLoggerService.FillSnapshot(var aSnapshot: TExternalLoggerSnapshot);

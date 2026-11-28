@@ -36,6 +36,7 @@ type
       function CreateWorker: TExternalDeliveryWorker; override;
       (* No edit call exists: 'resend all' must not create a delivered contact a second time. *)
       function CanUpdateDelivered: boolean; override;
+      procedure ReadDefinition(const aDefinition: TExternalLoggerDefinition); override;
    public
       constructor Create(const aDefinition: TExternalLoggerDefinition; aComputerId: AnsiChar);
    end;
@@ -71,8 +72,15 @@ end;
 constructor TCloudlogExternalLogger.Create(const aDefinition: TExternalLoggerDefinition;
    aComputerId: AnsiChar);
 begin
-   inherited Create(aDefinition.DeliveryId, CLOUDLOG_ACCOUNT, aDefinition.Logbook,
-      aDefinition.ApiKey, aComputerId, True);
+   inherited Create(aDefinition.DeliveryId, '', '', '', aComputerId, True);
+   ReadDefinition(aDefinition);
+end;
+procedure TCloudlogExternalLogger.ReadDefinition(
+   const aDefinition: TExternalLoggerDefinition);
+begin
+   inherited ReadDefinition(aDefinition);
+   FAccount := CLOUDLOG_ACCOUNT;
+   FLogbook := aDefinition.Logbook;
    FBaseUrl := aDefinition.URL;
    FAllowInsecure := aDefinition.AllowInsecure;
 end;
