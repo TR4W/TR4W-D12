@@ -44,8 +44,41 @@ month group below, and bump tr4w/src/Version.pas to match. Keep entries
 user-facing — no file paths or source-level jargon.
 -->
 
+---
+
+## 5.1.x — November 2026
+
+### 5.1.8 (2026-11-28) - NY4I
+
+#### Linux
+
+- **Text now fits its windows on high-resolution screens.** On a 192 DPI Mint desktop, labels and buttons
+  were cut off, or text was half size. Windows are now scaled to the screen, including the setup wizard,
+  New Contest and Preferences. Not every window has been checked yet.
+- **A first start opens the main window at the same size as the dialogs,** with Function Keys under it.
+  A size you choose is kept. If you have already run TR4W, your saved size stays; drag the window wider to
+  enlarge it. Some tool windows, such as the dupe sheet, still open small.
+- The package now includes the DX cluster list.
+
+#### Two radios
+
+- **A radio that is not there no longer takes a band away.** With two radio mode off, or radio 2 switched
+  off, band up and down could still skip the band radio 2 was last on.
+- Skip active band and in-band lockout now apply only in two radio mode and only while the other radio is
+  connected. When it is not, TR4W says so and every band is open.
+- QSY inactive radio, the SO2R band map display and Wait for strength also need two radio mode. Preferences
+  greys the options under Two radio mode while it is off.
+
+#### External loggers
+
+- **Club Log test mode is now announced.** With a test API key, Club Log accepts a QSO and saves nothing;
+  TR4W now says so on screen.
+- The log file records the result of every upload, and at DEBUG level the HTTP status number.
+
 #### Contests
 
+- **REF CW and SSB accept the exchange again.** Every typed entry was refused. French stations send RST
+  and department, everyone else RST and a serial number.
 - **California, Pennsylvania and Virginia QSO parties, ADIF:** your sent exchange is now written serial
   number first, then your location, as the received exchange is.
 - **Contests where only some stations send a location, and the rest a serial number:** if your station
@@ -58,10 +91,6 @@ user-facing — no file paths or source-level jargon.
   a district. A station without one sends a serial number (Christmas) or no district (RSGB). The RSGB
   Cabrillo file writes `--` where there is no district, sent or received, as the sponsor's sample does.
   If you made a Cabrillo file for either with an earlier 5.x release, check it and export it again.
-
----
-
-## 5.1.x — November 2026
 
 ### 5.1.7 (2026-11-27) - NY4I
 

@@ -1,5 +1,24 @@
 # Bench queue — what is waiting for a real run
 
+- [ ] **Two radio rules with real radios (2026-11-28).** Unit tests cover the rule with no radio only.
+  (1) Two radio mode off, both skip boxes ticked: Alt-B and Alt-V reach every band. (2) Mode on, both
+  radios connected, radio 2 on 20 m: Alt-B skips 20 m. (3) Switch radio 2 off: within the serial reply
+  timeout 20 m comes back and the quick command line says radio 2 is not connected. (4) In-band lockout:
+  the same three steps by clicking a spot on radio 2's band. (5) Preferences > Operating > Two radio:
+  the options are grey with the mode off and live when it is ticked; Save is enabled by the tick. Not yet
+  seen on a screen.
+
+- [ ] **REF exchange in the entry window (2026-11-28).** REF CW and SSB: `599 75` for F5ABC logs
+  department 75; `599 005` for a station outside France logs serial 5; a bare `75` logs too.
+
+- [ ] **Linux windows not yet looked at (2026-11-28).** On a high-DPI screen: the Cabrillo summary
+  window (it doubles to 1320 px tall), the other Preferences pages, the radio editor and Edit QSO opened
+  on their own, the message editor and List of commands, About, Zones. Function Keys labels stay blank
+  until the first click (as before the change). Dupe sheet and other tool windows still open small.
+
+- [ ] **Club Log test mode notice (2026-11-28).** With a test API key: one on-screen notice, and one
+  result line per upload in tr4w.log.
+
 - [ ] **ARRL DX power, on the air side (2026-11-27).** Unit and export tests cover the files; nothing has
   sent or edited it in the app. With a DX call (say DL1xx) in ARRL DX CW and `MY POWER` = `KW`: (1) the CQ
   exchange and F-key memories send `5NN KW`; (2) the sent-exchange line in the main window shows `KW`;

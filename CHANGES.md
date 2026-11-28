@@ -41,13 +41,37 @@ rename this "## Unreleased" to "### X.X.X (YYYY-MM-DD) — HANDLE", move it unde
 appropriate month group below, and bump tr4w/src/Version.pas to match.
 -->
 
+### 5.1.8 (2026-11-28) - NY4I
+
+#### Linux screen scaling (`uLCLCoexist`, `uMainLayout`, `MainUnit`, `uNewContestForm`, `uPrefsForm`, `uRadioEditForm`, `uSetupWizardForm`)
+
+- `Application.Scaled` on Linux only. A form is scaled at the end of `AfterConstruction`, so sizing from
+  measured text moved into overrides there; rows placed later go through `Scale96ToForm`.
+- `FirstRunScale`, `FirstRunKeysPlacement`; the first-start block no longer hard-codes scale 17.
+- `build-unix.sh` packages `trcluster.dat`. Open: issue 392 (first-start keyring hang, not caused by this).
+
+#### Two radio rules (`logstuff`, `uBandmap`, `uPrefsForm`)
+
+- `OtherRadioBand`: the other radio holds a band only in two radio mode and while connected, read from
+  `FilteredStatus`, never `BandMemory` (restored from the log). QSY inactive, SO2R band map display and
+  wait-for-strength are gated on two radio mode.
+
+#### External delivery logging (`uExternalDeliveryWorker`, `uExternalDeliveryClient`, `uHTTPDownload`)
+
+- `DeliveryResultLine` per attempt; the POST status number at DEBUG and nothing else received; a Club Log
+  test-mode reply raises `SClubLogTestModeNotice`.
+
+#### REF exchange (`logstuff`) — Issue #332
+
+- The parser calls `ParseArray2`; a French department is the last word. `ParseArray2` stops at 23
+  characters a word. Matrix records REF-CW and REF-SSB are not yet re-frozen.
+
 #### Export fixes: CA, PA, VA ADIF order; DARC XMAS and RSGB 160 sent exchange (`contestFactory`)
 
 - `ADIFSentQSONumberThenState`; California, Pennsylvania and Virginia use it. Ural Cup and the Ukraine
   Championship keep the state-first helper.
 - `TContestBase.SendOnlyAStateStatedForThisContest` is that rule; the 18 "domestic QTH or serial" contests
   (D7's exchange types) call it, as XMAS, RSGB 160 and IARU do. ARRL 10 and the RTTY Roundup must not.
-  REF's received exchange is still refused (issue 332), so its four export cases fail.
 - XMAS and RSGB 160 `DescribeSession` send nothing in MY STATE's place unless it was stated for the
   contest (the IARU rule). RSGB 160 writes `--` for no district in Cabrillo only.
 
