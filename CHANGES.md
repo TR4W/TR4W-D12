@@ -41,6 +41,31 @@ rename this "## Unreleased" to "### X.X.X (YYYY-MM-DD) — HANDLE", move it unde
 appropriate month group below, and bump tr4w/src/Version.pas to match.
 -->
 
+### 5.1.9 (2026-11-28) - NY4I
+
+#### Log grid scrolling (`uLogGrid`)
+
+- **`TLogGrid.Paint` erased the partly visible row**: it filled below the last whole row that fits even with
+  more records below, and `TCustomGrid.ScrollBy`'s blit carried the blank up the grid. It fills only below
+  `CellRect(0, RowCount - 1).Bottom` now. Reproduced and retested on the Windows test VM; gtk2 not rechecked.
+
+#### Spots and score posting (`uBandmap`, `uGetScores`, `uPostScoresForm`)
+
+- `TuneRadioToSpot` calls `ClearQuickDisplayText` after the no-band exit.
+- `ScorePostTimedOut`: no status and the 30 s reply limit passed reads "Timeout". The limit is unchanged.
+- `RunPOSTGetScoresThread` returns False while a post is in flight, and Post now says so.
+
+#### External loggers (`uExternalDeliveryClient`, `uClubLogClient`, other delivery clients)
+
+- `KeepServerMessage` / `ServerMessageText`: a delivery that did not succeed ends its log line with
+  `; server said: ...`, credentials masked, one line, 1000 characters.
+- Club Log: a 422 to a POST no longer pauses the destination.
+
+#### Program message titles and contest search (`uAltP`, `uAltPForm`, `uEditMessageForm`, `uContestChoices`) — Issues #394, #395
+
+- `MessageWindowTitle` names the message set and mode.
+- The search also matches `ContestId`, and reads a hyphen as a space.
+
 ### 5.1.8 (2026-11-28) - NY4I
 
 #### Linux screen scaling (`uLCLCoexist`, `uMainLayout`, `MainUnit`, `uNewContestForm`, `uPrefsForm`, `uRadioEditForm`, `uSetupWizardForm`)

@@ -48,6 +48,36 @@ user-facing — no file paths or source-level jargon.
 
 ## 5.1.x — November 2026
 
+### 5.1.9 (2026-11-28) - NY4I
+
+#### The log window
+
+- **Scrolling no longer garbles the log.** After scrolling with the scrollbar, each row could show only a
+  thin slice of itself.
+
+#### Band map and spots
+
+- Clicking a new spot clears the message left from the last one, such as "is a dupe!!".
+
+#### Online score posting
+
+- When the score server does not answer in time, the window now says **Timeout** instead of "Failed to
+  connect". Your score may still have arrived.
+- **Post now** now tells you when a post is already in progress.
+
+#### External loggers
+
+- **One contact refused by Club Log no longer stops the rest.** An upload answered with error 422 now fails
+  that contact only. A refused edit of a contact already sent still pauses Club Log for you to check.
+- When an upload does not succeed, the log file now includes the server's reply, with your passwords and
+  keys hidden, for Club Log, QRZ, Cloudlog/Wavelog and World Radio League.
+
+#### Usability
+
+- The Program message windows show which messages you are editing (CQ, search and pounce / exchange, or
+  other) and CW or SSB.
+- The New Contest search also finds a contest by its short name, such as POTA or ARRL SS.
+
 ### 5.1.8 (2026-11-28) - NY4I
 
 #### Linux
