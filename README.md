@@ -3,7 +3,7 @@
 TR4W — Cross-platform contest logging
 The TRLOG-descended contest logger for Windows, macOS and Linux.
 
-Website available at https://tr4w.net
+Website available at https://tr4w.github.io/TR4W-D12/
 
 **Operator guide:** https://tr4w.github.io/TR4W-D12/ — source in `user-guide/` on main. See [DOCS.md](DOCS.md) for local preview, pinned dependencies and publishing. Operating instructions cover 5.0.37 and marked Unreleased changes through 48806af1; generated reference inventories remain historical snapshots.
 
