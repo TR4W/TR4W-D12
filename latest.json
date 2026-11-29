@@ -1,9 +1,9 @@
 {
   "schema": 1,
-  "tag": "v5.1.4",
-  "version": "5.1.4",
-  "published": "2026-11-26T17:42:09Z",
-  "release_url": "https://github.com/TR4W/TR4W-D12/releases/tag/v5.1.4",
+  "tag": "v5.1.9",
+  "version": "5.1.9",
+  "published": "2026-11-29T06:47:03Z",
+  "release_url": "https://github.com/TR4W/TR4W-D12/releases/tag/v5.1.9",
   "platforms": {
     "windows-x64": {
       "label": "Windows",
@@ -12,10 +12,10 @@
       "files": [
         {
           "role": "installer",
-          "name": "tr4w_setup_5.1.4-x64.exe",
-          "url": "https://github.com/TR4W/TR4W-D12/releases/download/v5.1.4/tr4w_setup_5.1.4-x64.exe",
-          "size": 60921514,
-          "sha256": "fa5ee9165404fbbd7a363b9de3db0ec79f3d3d5b642708bae15d02a1f872ca26",
+          "name": "tr4w_setup_5.1.9-x64.exe",
+          "url": "https://github.com/TR4W/TR4W-D12/releases/download/v5.1.9/tr4w_setup_5.1.9-x64.exe",
+          "size": 61006939,
+          "sha256": "377398bc272b8ac66282af18537928eca59402d8aab04d73ee37f24fa77e04d5",
           "description": "Windows installer for 64-bit Windows. Run it to install or upgrade TR4W."
         }
       ],
@@ -28,18 +28,18 @@
       "files": [
         {
           "role": "pkg",
-          "name": "tr4w-5.1.4-aarch64-darwin.pkg",
-          "url": "https://github.com/TR4W/TR4W-D12/releases/download/v5.1.4/tr4w-5.1.4-aarch64-darwin.pkg",
-          "size": 26974104,
-          "sha256": "81055962380a6009655a218b757cc68faa6449b548ffdd4df1da5aae9d36a4f3",
+          "name": "tr4w-5.1.9-aarch64-darwin.pkg",
+          "url": "https://github.com/TR4W/TR4W-D12/releases/download/v5.1.9/tr4w-5.1.9-aarch64-darwin.pkg",
+          "size": 27008950,
+          "sha256": "bb21f812021d74e5d974aaa9edf18cc33658c5656e54d532a6f3301cc08ea9e3",
           "description": "Installer package for Apple Silicon Macs. Double-click it to place TR4W.app in Applications."
         },
         {
           "role": "dmg",
-          "name": "tr4w-5.1.4-aarch64-darwin.dmg",
-          "url": "https://github.com/TR4W/TR4W-D12/releases/download/v5.1.4/tr4w-5.1.4-aarch64-darwin.dmg",
-          "size": 37535516,
-          "sha256": "4a59047e1dcd32b1e9453c54c753613d8a950cb637a08f6c803b795084077b8f",
+          "name": "tr4w-5.1.9-aarch64-darwin.dmg",
+          "url": "https://github.com/TR4W/TR4W-D12/releases/download/v5.1.9/tr4w-5.1.9-aarch64-darwin.dmg",
+          "size": 38231039,
+          "sha256": "9b06847c2e2e96ad9e333f626c8fa16ed2099c0f5dafbc291f414daa6ff6506a",
           "description": "Disk image for Apple Silicon Macs. Open it and drag TR4W.app to Applications; includes the multi-op server."
         }
       ],
@@ -52,10 +52,10 @@
       "files": [
         {
           "role": "appimage",
-          "name": "TR4W-5.1.4-x86_64.AppImage",
-          "url": "https://github.com/TR4W/TR4W-D12/releases/download/v5.1.4/TR4W-5.1.4-x86_64.AppImage",
-          "size": 44321272,
-          "sha256": "ad114b66dc829cd0616ce24410ceb6dce88848532968b5b434bb5319e52d752f",
+          "name": "TR4W-5.1.9-x86_64.AppImage",
+          "url": "https://github.com/TR4W/TR4W-D12/releases/download/v5.1.9/TR4W-5.1.9-x86_64.AppImage",
+          "size": 44419576,
+          "sha256": "b7d18c940c1bbb5d4ad923e7dd71417ccf517b0f121bd45d94d520abd48c9f5d",
           "description": "Single-file application for 64-bit Linux. Make it executable and run it; see the release notes for the distributions it supports."
         }
       ],
@@ -65,9 +65,9 @@
   "virustotal": {
     "role": "virustotal",
     "name": "virustotal-report.md",
-    "url": "https://github.com/TR4W/TR4W-D12/releases/download/v5.1.4/virustotal-report.md",
-    "size": 896,
-    "sha256": "4e49104bea891de67a151b58657c59e4229d324975718634faebc919e974815f",
+    "url": "https://github.com/TR4W/TR4W-D12/releases/download/v5.1.9/virustotal-report.md",
+    "size": 702,
+    "sha256": "2814fbadca2df917de049dc8b353380fe5e6cff9f8bd56c19756693948a45b2b",
     "description": "VirusTotal scan report for this release's files."
   }
 }
