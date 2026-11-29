@@ -508,6 +508,10 @@ begin
       begin
       Result := DXKeeperReasonText(aCode, False);
       end;
+   if (Result = '') and (aCode = 'CLUBLOG_HTTP_422') then
+      begin
+      Result := SLoggerWhyClubLog422;
+      end;
    if (Result = '') and (Length(aCode) >= Length(INSECURE_SUFFIX)) and
       (Copy(aCode, Length(aCode) - Length(INSECURE_SUFFIX) + 1, Length(INSECURE_SUFFIX)) =
        INSECURE_SUFFIX) then

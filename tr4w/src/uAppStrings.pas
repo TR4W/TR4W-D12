@@ -1970,6 +1970,7 @@ resourcestring
    SAllowInsecureCaption     = 'Allow insecure (plain http)';
    SLoggerPlainHttpNotice    = 'This address is plain http. Everything sent, including your API key, travels unencrypted. Use https if the server offers it. If you must use http, tick Allow insecure.';
    SLoggerWhyInsecure        = 'plain http not allowed (tick Allow insecure or use https)';
+   SLoggerWhyClubLog422      = 'Club Log did not accept this contact (tr4w.log has its reply)';
    (* CLOUDLOG / WAVELOG FAILURES IN WORDS (NY4I, 2026-11-24: a Cloudlog served
       through index.php answered 404 and the operator saw only the code
       CLOUDLOG_HTTP_404). DeliveryFailureReasonText maps each code to one of

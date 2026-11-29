@@ -90,6 +90,9 @@ procedure ShowAltPWindow;
   the Win32 version had no equivalent and repainted per row. }
 procedure AltPBeginUpdate;
 procedure AltPClear;
+(* The window's title. The owner's to say, because it names which messages are
+  listed (uAltP.MessageWindowTitle); UTF-8 bytes, as the LCL holds them. *)
+procedure AltPSetTitle(const aTitle: AnsiString);
 { AnsiString THROUGHOUT, not string.  These land in LCL TListItem.Caption and
   SubItems, which are AnsiString (TTranslateString); a UnicodeString API would
   be converted back at every single row. }
@@ -183,6 +186,14 @@ begin
    if TR4WAltPForm <> nil then
       begin
       TR4WAltPForm.lvMessages.Items.Clear;
+      end;
+end;
+
+procedure AltPSetTitle(const aTitle: AnsiString);
+begin
+   if TR4WAltPForm <> nil then
+      begin
+      TR4WAltPForm.Caption := aTitle;
       end;
 end;
 

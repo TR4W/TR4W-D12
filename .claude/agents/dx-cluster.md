@@ -143,6 +143,11 @@ You own how spots reach TR4W and how they are shown.
   not change; it is local knowledge and the network and file readers clear it.
   Details: `docs/BANDMAP_LCL_DESIGN.md` section 7.
 
+- **A NEW SPOT CLEARS THE QUICK-COMMAND NOTICE** (NY4I, 2026-11-28: the last
+  call's "is a dupe!!" stayed up). `TuneRadioToSpot` calls `ClearQuickDisplayText`
+  right after the no-band exit, ahead of every notice the tune raises. A caller
+  that raises a notice there BEFORE calling it would lose it.
+
 - **EVERY SPOT CLICK ENDS IN `uBandmap.TuneRadioToSpot`** (band map double-click,
   console double-click, NEXTBM) and it is where the call reaches the field
   (issues 244 and 247, 2026-11-08). **Typing a call runs only

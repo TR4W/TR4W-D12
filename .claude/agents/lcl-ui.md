@@ -1058,6 +1058,19 @@ placeholders in the `.lfm`). The grid keeps its data in cells (two hidden column
 and the state's ordinal) with the state colour from `OnPrepareCanvas`, as the Preferences grid does.
 Bench: how it looks, refreshes and resyncs on a real run (BENCH_QUEUE).
 
+## The program message titles (issue 394, 2026-11-28)
+
+The Alt-P list and the message editor say which set and mode they show
+(`uAltP.MessageWindowTitle`, pinned in `uTestAltPRows`). `uAltPForm` still knows nothing about
+messages: `uAltP.DisplaymessagesList` hands it the title through `AltPSetTitle`, on every fill.
+
+## A grid's own Paint must not wipe what a scroll will move (2026-11-28)
+
+`TCustomGrid.ScrollBy` blits the screen (`ScrollWindowEx`) and repaints only the exposed strip, so
+anything wrong anywhere on screen travels with the next scroll. `TLogGrid.Paint` whited out the
+partly visible next row, and a few small scrolls left every row a slice. It now fills only below
+`CellRect(0, RowCount - 1).Bottom`. The LCL DOES draw partial rows.
+
 ## Coordinate with
 
 Every other agent — each owns a window. `i18n` on any caption.

@@ -272,6 +272,31 @@ begin
    end;
 end;
 
+(* Does the New Contest list keep the contest whose short name is aId when
+  the operator types aTyped? *)
+function ListedBySearch(const aId, aTyped: string): boolean;
+var
+   choices: TContestChoices;
+   rows: TContestChoiceIndexes;
+   i: integer;
+begin
+   Result := False;
+   choices := TContestChoices.Create;
+   try
+      rows := choices.Matching(aTyped, True);
+      for i := 0 to High(rows) do
+         begin
+         if ContestId(choices.Contest[rows[i]]) = aId then
+            begin
+            Result := True;
+            Break;
+            end;
+         end;
+   finally
+      choices.Free;
+   end;
+end;
+
 procedure TNewContestFormTests.Test_SearchMatchesAnywhereIgnoringCase;
 begin
    BeginTest('Test_SearchMatchesAnywhereIgnoringCase');
@@ -294,6 +319,14 @@ begin
              'an empty search keeps every name');
    CheckTrue(ContestChoiceMatches('Michigan QSO Party', '   '),
              'an all-blank search keeps every name');
+   CheckTrue(ContestChoiceMatches('ARRL-SS-CW', 'arrl ss'),
+             'a space finds a hyphen');
+   CheckTrue(ContestChoiceMatches('ARRL SS CW', 'arrl-ss'),
+             'a hyphen finds a space');
+   CheckTrue(ListedBySearch('POTA', 'POTA'),
+             'the short name finds a contest whose line does not hold it (issue 395)');
+   CheckTrue(ListedBySearch('ARRL-SS-CW', 'ARRL SS'),
+             'and with a space for its hyphen');
 end;
 
 procedure TNewContestFormTests.Test_AnEmptySearchKeepsTheWholeListInOrder;

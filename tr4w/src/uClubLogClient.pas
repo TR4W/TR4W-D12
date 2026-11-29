@@ -93,6 +93,18 @@ begin
          begin
          Result.Outcome := doFailed;
          Result.ErrorCode := 'CLUBLOG_HTTP_' + string(IntToStr(Result.Status));
+         (* A 422 TO AN UPLOAD IS ABOUT THIS ONE CONTACT: "nothing is stored",
+           and the request "needs to be changed rather than repeated" (Club
+           Log's REST API pages, "How to upload QSOs in real time" and "IP
+           address bans", read 2026-11-28). It fails once and the others are
+           still sent. 401 and 403 mean stop sending; 404 and 409, and a 422 to
+           a DELETE, are not documented there, so they still pause. A
+           replacement whose POST is refused after its DELETE pauses all the
+           same (Deliver). *)
+         if (aMethod = 'POST') and (Result.Status = 422) then
+            begin
+            Result.Pause := False;
+            end;
          Exit;
          end;
       if not (Result.Status in [200, 201]) then
@@ -167,6 +179,7 @@ begin
          root.Free;
       end;
    finally
+      KeepServerMessage(request, Result);
       request.Free;
    end;
 end;

@@ -303,6 +303,7 @@ begin
          root.Free;
       end;
    finally
+      KeepServerMessage(request, Result);
       request.Free;
    end;
 end;

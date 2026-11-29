@@ -186,6 +186,13 @@ begin
    Tokens.Add(AnsiString(BearerToken));
    StatusCode := ReplyCode;
    Response := string(Replies[0]);
+   (* 'CODE:nnn body' gives one reply its own status, for a call that makes two
+     requests. *)
+   if Copy(Response, 1, 5) = 'CODE:' then
+      begin
+      StatusCode := StrToIntDef(AnsiString(Copy(Response, 6, 3)), 0);
+      Response := Copy(Response, 10, MaxInt);
+      end;
    if Copy(Response, 1, 7) = 'HEADER:' then
       begin
       ResponseStatusText := Copy(Response, 8, MaxInt);
@@ -408,6 +415,8 @@ begin
       CheckTrue(answer.Pause, 'credential rejection stops the destination');
       CheckEquals(5, Bodies.Count, 'failed delete cannot be followed by a create');
       CheckEquals(0, Pos('fixture-token', answer.ErrorCode));
+      CheckEquals('do not expose server text: ********', string(answer.ServerMessage),
+                  'the reply is kept for the log, the token masked');
       ReplyCode := 201;
       job.RemoteId := '';
       Replies.Add('{"status":"created","qsoid":null,"test_mode":true}');
@@ -430,6 +439,7 @@ begin
       answer.Outcome := doConfirmed;
       answer.Status := 201;
       answer.ErrorCode := '';
+      answer.ServerMessage := 'a reply that succeeded is not logged';
       CheckEquals('Club Log shack: send W2XYZ succeeded (HTTP 201)',
                   string(DeliveryResultLine('Club Log shack', job, answer)));
       job.Payload := '{"id":1}';
@@ -438,8 +448,20 @@ begin
       answer.Outcome := doFailed;
       answer.Status := 403;
       answer.ErrorCode := 'CLUBLOG_HTTP_403';
+      answer.ServerMessage := '';
       CheckEquals('Club Log shack: delete QSO abc123 FAILED (HTTP 403) CLUBLOG_HTTP_403',
                   string(DeliveryResultLine('Club Log shack', job, answer)));
+      answer.ServerMessage := 'Invalid QSO';
+      CheckEquals('Club Log shack: delete QSO abc123 FAILED (HTTP 403) CLUBLOG_HTTP_403; ' +
+                  'server said: Invalid QSO',
+                  string(DeliveryResultLine('Club Log shack', job, answer)));
+      CheckEquals('key ******** was refused again ********',
+                  string(ServerMessageText('key  s3cret' + #13#10 + 'was'#9'refused again other',
+                     's3cret', 'other')),
+                  'both secrets masked; one line');
+      CheckEquals(SERVER_MESSAGE_MAX + 3,
+                  Length(ServerMessageText(StringOfChar(WideChar('x'), 5000), '', '')),
+                  'a long reply is cut');
       job.Deleted := False;
       job.Payload := EDITED;
       CheckEquals('POST', string(Methods[Methods.Count - 1]));
@@ -472,7 +494,24 @@ begin
       CheckTrue(answer.Outcome = doRetry);
       CheckTrue(not answer.Pause);
       CheckTrue(answer.RetrySeconds >= 60);
+      ReplyCode := 422;
+      Replies.Add('{"message":"contact refused"}');
+      answer := client.Deliver(job);
+      CheckTrue(answer.Outcome = doFailed, '422: this contact is not stored');
+      CheckTrue(not answer.Pause, '422 refuses one contact; the others are still sent');
+      CheckEquals('CLUBLOG_HTTP_422', string(answer.ErrorCode));
       job.RemoteId := '123456789';
+      Replies.Add('{"message":"delete refused"}');
+      answer := client.Deliver(job);
+      CheckTrue(answer.Outcome = doFailed);
+      CheckTrue(answer.Pause, 'a 422 to a DELETE still pauses');
+      Replies.Add('CODE:200 {"status":"deleted"}');
+      Replies.Add('CODE:422 {"message":"replacement refused"}');
+      answer := client.Deliver(job);
+      CheckTrue(answer.Outcome = doUncertain, 'the old contact is gone');
+      CheckTrue(answer.Pause, 'a refused replacement waits for review');
+      CheckEquals('CLUBLOG_REPLACEMENT_REQUIRES_REVIEW', string(answer.ErrorCode));
+      CheckEquals(0, Replies.Count);
       ReplyCode := 404;
       Replies.Add('{"error":"not_found"}');
       answer := client.Deliver(job);

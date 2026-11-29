@@ -377,6 +377,8 @@ begin
       (* The 201 echoes the whole ADIF string back. *)
       request.MaxResponseBytes := 262144;
       request.Send;
+      (* Kept here, the one place every outcome below has passed. *)
+      KeepServerMessage(request, Result);
       Result.Status := request.StatusCode;
       if ApplyNothingSent(request, 'CLOUDLOG_', 'Cloudlog', Result) then
          begin

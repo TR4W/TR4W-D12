@@ -585,6 +585,12 @@ what each transport is expected to say. Pinned in `uTestUrlTest` and `uTestHttpT
 
 ## The score POSTING URL default, and a POST across a redirect (issue 253, 2026-11-09)
 
+**A score post that gets no reply in time says "Timeout" (NY4I, 2026-11-28).**
+`uGetScores.ScorePostTimedOut`: the generic transport reports a read that times out only as `hfOther`,
+so the elapsed time against the request's `IOMs` decides. **The 30 s limit stays:** NY4I ruled a slow
+reply is most likely the server's issue and the next post replaces a lost score, so no retry or longer
+wait is to be built. (One replay that day was answered 200 after 135 s.)
+
 `SCORE_POSTING_DEFAULT_URL` = `https://contestonlinescore.com/post/` (trailing slash; the server
 answers 301 to it from `/post`). The former default `post.contestonlinescore.com` serves an
 expired self-signed placeholder certificate and could never verify; a saved copy of exactly
@@ -914,13 +920,29 @@ column's real click and look (LCL), and WRL's reply to a corrected, re-sent QSO.
 A Club Log test key looked like success, with nothing in the log to say
 otherwise. Now the worker writes one `DeliveryResultLine` per attempt, and
 `THttpRequest.Send` logs a POST reply's **status number** at DEBUG. NY4I's
-2026-11-05 ruling stands for everything else received: no body, header or
-reason phrase (`uTestHttpSecrets`). Logging Club Log's message text would
-change that ruling; it has been asked and not answered. A test-mode reply
+2026-11-05 ruling stands for the HTTP layer: it logs no body, header or
+reason phrase (`uTestHttpSecrets`). **The exception is a delivery that did not
+succeed (NY4I, 2026-11-28: "log the error messsge of the external loggers"):**
+`DeliveryResultLine` ends with `; server said: ...`. A new delivery client calls
+`KeepServerMessage(request, Result)` before it frees the request, and names
+every secret it sends as the request's `BearerToken` or `Password`, which is
+what gets masked. A test-mode reply
 raises `SClubLogTestModeNotice` once per client. A changed key applies at Save
 (issue 393). Rows delivered in test mode hold the local marker
 `clublog:test-mode`: they are `synced`, so a new key does not send them; a later
 edit POSTs them as new (no DELETE first) and a later delete sends nothing.
+
+## A Club Log 422 fails one contact (2026-11-28, CQ WW)
+
+One 422 paused Club Log for the session: `TClubLogClient.Request` starts with `Pause` True and its
+refusal arm never cleared it. Club Log's REST pages: 422 means nothing is stored and the request must
+be changed rather than repeated; 401/403 mean stop sending. **Only a 422 to a POST no longer pauses**
+(404, 409 and a 422 to a DELETE are undocumented and still do; a replacement refused after its DELETE
+still pauses). Club Log also
+says repeated refused requests can get an address blocked, without stating a limit: nothing here
+counts them, so a fault that made EVERY contact 422 would send one refused request per contact.
+
+Post Now while a score post is in flight now says so (`RunPOSTGetScoresThread` returns False).
 
 ## Prefer a reported error over a silent fallback
 

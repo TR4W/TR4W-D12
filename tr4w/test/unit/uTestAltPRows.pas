@@ -29,6 +29,7 @@ uses
 type
    TAltPRowTests = class(TTestCase)
    protected
+      procedure Test_TheTitleNamesTheSetAndTheMode;
       procedure Test_EveryRowReportsTheKeyItWasAddedWith;
       procedure Test_SelectByKeyFindsTheRowWhereverItIs;
       procedure Test_TheNotAFunctionKeyRowIsMinusOneNotNil;
@@ -47,6 +48,8 @@ implementation
 uses
    Forms,      (* Application *)
    ComCtrls,   (* TListView -- the LCL pin *)
+   VC,         (* CQMsgWin and the modes *)
+   uAltP,      (* MessageWindowTitle *)
    uAltPForm;
 
 (* The four keys that test the edges: -1 (not a function key -- the 'other
@@ -339,8 +342,21 @@ begin
    end;
 end;
 
+procedure TAltPRowTests.Test_TheTitleNamesTheSetAndTheMode;
+begin
+   BeginTest('Alt-P: the title says which messages and which mode (issue 394)');
+   CheckEquals('List: CQ (CW)',
+               string(MessageWindowTitle('List', CQMsgWin, CW)));
+   CheckEquals('List: Search and pounce / Exchange (CW)',
+               string(MessageWindowTitle('List', ExMsgWin, Digital)),
+               'digital shows the CW memories');
+   CheckEquals('List: Other messages (SSB)',
+               string(MessageWindowTitle('List', OtherMsgWin, Phone)));
+end;
+
 procedure TAltPRowTests.RunAllTests;
 begin
+   Test_TheTitleNamesTheSetAndTheMode;
    Test_EveryRowReportsTheKeyItWasAddedWith;
    Test_SelectByKeyFindsTheRowWhereverItIs;
    Test_TheNotAFunctionKeyRowIsMinusOneNotNil;

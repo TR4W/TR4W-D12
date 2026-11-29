@@ -188,11 +188,14 @@ function ContestChoiceCaption(aContest: TContestHandle): string;
   alphabetical list. So "qso" keeps every QSO party, and "sprint" every
   sprint.
 
-  IT MATCHES THE CAPTION, the words the operator is reading: the display name,
-  plus the inactive mark when there is one. A row never shows the contest's
-  internal id (NY4I: "let's leave out the internal name"), so the search
-  cannot find a contest by it either -- a search for words that are not on the
-  screen would answer with lines that do not appear to match. *)
+  A hyphen and a space are alike.
+
+  THIS ASKS ONE TEXT. TContestChoices.Matching asks it twice (issue 395,
+  NY4I 2026-11-28, fixing a report that "POTA" found nothing): about the
+  caption, the display name plus any inactive mark, AND about the contest's
+  short name (ContestId). The row still does not SHOW the short name ("let's
+  leave out the internal name"), so a line can be kept for words that are not
+  on it; until that day the search read the caption only, for that reason. *)
 function ContestChoiceMatches(const aCaption, aFilter: string): boolean;
 
 (* CAN A NEW CONTEST BE STARTED AS THIS ONE? -- Q59, NY4I 2026-10-16: "I see
@@ -501,6 +504,24 @@ begin
    Result := FCaptions[aIndex];
 end;
 
+(* Lower case, with each hyphen read as one space: 'ARRL SS' finds
+  'ARRL-SS-CW'. One for one, so blanks typed inside the search still count. *)
+function SearchFold(const aText: string): string;
+var
+   i: integer;
+begin
+   (* UnicodeLowerCase, NOT LowerCase: LowerCase folds ASCII only, and a
+     sponsor's name need not be ASCII. *)
+   Result := UnicodeLowerCase(aText);
+   for i := 1 to Length(Result) do
+      begin
+      if Result[i] = '-' then
+         begin
+         Result[i] := ' ';
+         end;
+      end;
+end;
+
 function ContestChoiceMatches(const aCaption, aFilter: string): boolean;
 var
    wanted: string;
@@ -511,9 +532,7 @@ begin
       Result := True;
       Exit;
       end;
-   (* UnicodeLowerCase, NOT LowerCase: LowerCase folds ASCII only, and a
-      sponsor's name need not be ASCII. *)
-   Result := Pos(UnicodeLowerCase(wanted), UnicodeLowerCase(aCaption)) > 0;
+   Result := Pos(SearchFold(wanted), SearchFold(aCaption)) > 0;
 end;
 
 function ContestCanStartNew(aContest: TContestHandle): boolean;
@@ -545,7 +564,9 @@ begin
          begin
          Continue;
          end;
-      if ContestChoiceMatches(FCaptions[i], aFilter) then
+      (* THE LINE, OR THE CONTEST'S SHORT NAME (issue 395). *)
+      if ContestChoiceMatches(FCaptions[i], aFilter) or
+         ContestChoiceMatches(ContestId(FContests[i]), aFilter) then
          begin
          Result[n] := i;
          inc(n);

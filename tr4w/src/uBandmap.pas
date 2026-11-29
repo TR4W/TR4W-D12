@@ -194,6 +194,10 @@ begin
      logger.trace('Exiting TuneRadioToSpot due to NoBand');
      exit;
      end;
+  (* THE NOTICE BELONGS TO THE SPOT BEFORE THIS ONE (NY4I on the air,
+    2026-11-28: "DR1A is a dupe!!" stayed up beside the next call). Cleared
+    HERE, ahead of every notice this tune can raise. *)
+  ClearQuickDisplayText;
   (* THESE THREE ARE RUN-TIME STATE WRITTEN INTO SETTINGS, so the operator's
     configured values are kept first, as forced (NY4I, 2026-11-15): the file
     keeps what the operator chose, not "off because radio 2 was switched off"

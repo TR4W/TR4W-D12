@@ -16919,3 +16919,28 @@ msgstr ""
 #, fuzzy, object-pascal-format
 msgid "Radio %d is not connected: its band is not skipped or locked out"
 msgstr ""
+
+#: utr4wstrings.tc_scoreposttimeout
+#, fuzzy
+msgid "Timeout"
+msgstr ""
+
+#: utr4wstrings.tc_messagesetexchange
+#, fuzzy
+msgid "Search and pounce / Exchange"
+msgstr ""
+
+#: utr4wstrings.tc_messagesetother
+#, fuzzy
+msgid "Other messages"
+msgstr ""
+
+#: utr4wstrings.tc_scorepostinprogress
+#, fuzzy
+msgid "A score post is already in progress"
+msgstr ""
+
+#: uappstrings.sloggerwhyclublog422
+#, fuzzy
+msgid "Club Log did not accept this contact (tr4w.log has its reply)"
+msgstr ""

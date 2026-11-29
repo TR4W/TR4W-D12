@@ -404,9 +404,18 @@ const
   scrolls now, so there is no reason to make a whole number of rows fit." A
   fractional height is fine. An unpainted remainder is not.
 
-  GridHeight is the LCL's own sum of the row heights, so this asks the control
-  what it drew rather than recomputing it -- there is no second arithmetic here
-  to disagree with the first. *)
+  ONLY BELOW THE LAST ROW OF THE LOG, AND THE GRID SAYS WHERE THAT IS NOW:
+  CellRect of the last row is its place at the current scroll position. Past
+  the bottom of the client, there is nothing to fill.
+
+  IT DOES NOT "DRAW WHOLE ROWS AND STOP", which is what this routine assumed
+  until 2026-11-28: it filled everything below the last whole row that fits,
+  rows or no rows. With more QSOs below, the LCL draws the next one PARTLY
+  there, and the fill wiped it. A scroll then BLITS what is on screen up
+  (TCustomGrid.ScrollBy, ScrollWindowEx) and repaints only the strip it
+  exposed, so the wiped part travelled up the log: after a few small scrolls
+  every row showed only a slice of itself (NY4I during CQ WW, scrollbar thumb;
+  reproduced on the test VM with the down arrow). *)
 procedure TLogGrid.Paint;
 var
    rest:  TRect;
@@ -414,35 +423,11 @@ var
 begin
    inherited Paint;
 
-   if DefaultRowHeight <= 0 then
-      begin
-      Exit;
-      end;
+   drawn := CellRect(0, RowCount - 1).Bottom;
 
-   (* HOW FAR DOWN THE GRID ACTUALLY DREW, WHICH IS NOT GridHeight.
-
-     THE FIRST VERSION OF THIS USED GridHeight AND FIXED NOTHING FOR AN
-     OPERATOR, because GridHeight is the sum of ALL rows -- and the moment the
-     log holds more QSOs than fit, that is LARGER than the client. The guard
-     `if GridHeight >= ClientHeight then Exit` then skipped the fill in exactly
-     the case every real contest is in.
-
-     It looked right here because a fresh contest has no QSOs: GridHeight was
-     one header row, smaller than the client, the fill ran, and the strip went.
-     NY4I's log had fifteen. Same defect as the snap before it -- a fix
-     validated on the one state that does not exhibit the problem.
-
-     THE GRID DRAWS WHOLE ROWS AND STOPS. So the painted extent is the largest
-     multiple of the row height that fits, capped by however many rows exist.
-     Both terms are needed: the first covers a scrolling log, the second an
-     almost-empty one. *)
-   drawn := (ClientHeight div DefaultRowHeight) * DefaultRowHeight;
-   if GridHeight < drawn then
-      begin
-      drawn := GridHeight;
-      end;
-
-   if drawn >= ClientHeight then
+   (* 0 is CellRect's answer for "no such cell": fill nothing then, never the
+     whole grid. *)
+   if (drawn <= 0) or (drawn >= ClientHeight) then
       begin
       Exit;
       end;

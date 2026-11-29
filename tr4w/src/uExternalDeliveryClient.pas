@@ -15,6 +15,10 @@ type
         condition the operator can cure (issue 221: the CA bundle is missing),
         and only the first time, so it is not shown on every retry. *)
       OperatorNotice: string;
+      (* What the server answered, cleaned by ServerMessageText: for tr4w.log
+        only, never stored or shown. DeliveryResultLine writes it for a send
+        that did not succeed. *)
+      ServerMessage: string;
    end;
 
    TExternalDeliveryClient = class
@@ -34,6 +38,11 @@ type
          master. A client calls it right after NewRequest, so a test double
          that replaces NewRequest is stamped as well. *)
       procedure StampRequest(aRequest: THttpRequest);
+      (* A client calls this before it frees a delivery request, on every path:
+        it keeps the server's reply, with the request's own credentials
+        (BearerToken, Password) masked. *)
+      procedure KeepServerMessage(aRequest: THttpRequest;
+                                  var aResult: TExternalDeliveryResult);
    public
       (* The destination's own "verify the server's certificate" choice and its
          display name, set by the worker that built the client. *)
@@ -75,9 +84,20 @@ function ApplyNothingSent(aRequest: THttpRequest; const aCodePrefix, aService: s
   calls it at each place it raises a notice, so a later call cannot replace a
   sentence with a code. *)
 function DeliveryNoticeText(const aResult: TExternalDeliveryResult): string;
+(* A SERVER'S REPLY AS ONE SAFE PIECE OF A LOG LINE. Both secrets are masked
+  FIRST (a cut must not leave part of one), then control characters become
+  spaces (a reply cannot start a log line of its own), runs of spaces become
+  one, and it is cut at SERVER_MESSAGE_MAX. *)
+function ServerMessageText(const aText, aSecret1, aSecret2: string): string;
+const
+   (* Long enough for a reply that echoes one ADIF record before its reason. *)
+   SERVER_MESSAGE_MAX = 1000;
 (* THE ONE LOG LINE EVERY DELIVERY ATTEMPT GETS, whatever the service (NY4I,
   2026-11-28: "we do need more logging"). The callsign is read from an ADIF
-  payload; where there is none the QSO's id names it. *)
+  payload; where there is none the QSO's id names it. An attempt that did not
+  succeed ends with the server's reply (NY4I, 2026-11-28: "log the error
+  message of the external loggers"). The HTTP layer itself still logs no reply
+  body. *)
 function DeliveryResultLine(const aDestination: string; const aJob: TDeliveryJob;
                             const aResult: TExternalDeliveryResult): string;
 (* HTTP 429, CLASSIFIED ONCE for the services that read Retry-After (Club Log,
@@ -130,6 +150,43 @@ begin
       end;
 end;
 
+function ServerMessageText(const aText, aSecret1, aSecret2: string): string;
+var
+   scrubbed: string;
+   i: integer;
+   c: WideChar;
+begin
+   Result := '';
+   scrubbed := ScrubSecret(ScrubSecret(aText, aSecret1), aSecret2);
+   for i := 1 to Length(scrubbed) do
+      begin
+      c := scrubbed[i];
+      if (Ord(c) <= 32) or ((Ord(c) >= 127) and (Ord(c) <= 159)) or
+         (Ord(c) = $2028) or (Ord(c) = $2029) then
+         begin
+         if (Result = '') or (Result[Length(Result)] = ' ') then
+            begin
+            Continue;
+            end;
+         c := ' ';
+         end;
+      Result := Result + c;
+      if Length(Result) > SERVER_MESSAGE_MAX then
+         begin
+         Result := Copy(Result, 1, SERVER_MESSAGE_MAX) + '...';
+         Exit;
+         end;
+      end;
+   Result := Trim(Result);
+end;
+
+procedure TExternalDeliveryClient.KeepServerMessage(aRequest: THttpRequest;
+                                                    var aResult: TExternalDeliveryResult);
+begin
+   aResult.ServerMessage := ServerMessageText(aRequest.Response,
+      aRequest.BearerToken, aRequest.Password);
+end;
+
 function DeliveryResultLine(const aDestination: string; const aJob: TDeliveryJob;
                             const aResult: TExternalDeliveryResult): string;
 var
@@ -171,6 +228,10 @@ begin
    if aResult.ErrorCode <> '' then
       begin
       Result := Result + ' ' + aResult.ErrorCode;
+      end;
+   if (aResult.Outcome <> doConfirmed) and (aResult.ServerMessage <> '') then
+      begin
+      Result := Result + '; server said: ' + aResult.ServerMessage;
       end;
 end;
 

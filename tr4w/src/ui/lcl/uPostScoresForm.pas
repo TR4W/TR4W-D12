@@ -158,7 +158,12 @@ end;
 
 procedure TfrmPostScores.PostNowClick(Sender: TObject);
 begin
-   RunPOSTGetScoresThread;
+   if not RunPOSTGetScoresThread then
+      begin
+      (* Said, not ignored: a press did nothing visible while a post waited
+         for its reply (CQ WW, 2026-11-28). *)
+      ShowGetScoresStatus(TC_SCOREPOSTINPROGRESS);
+      end;
    FrmSetFocus;
 end;
 

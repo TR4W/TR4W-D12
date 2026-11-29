@@ -190,7 +190,9 @@ The outbox preserves both current and confirmed payloads. If a reply is lost, th
 
 Authentication errors stop the affected worker. Club Log pauses on other failed/unrecognised responses as well, avoiding automatic request storms. The editor shows pending/in-flight/synced/uncertain/failed durable counts. For a paused worker, fix the key and Save (issue 393); a change of destination, or a pause with nothing to edit, needs a restart. Uncertain remote state requires reconciliation before replay. No bulk real-time backfill or whole-log deletion is introduced.
 
-Each delivery attempt writes one `[ExternalDelivery]` line: destination, callsign (or QSO id), outcome, HTTP status and result code. DEBUG adds each POST reply's status number; no reply body, header or reason phrase is logged. A Club Log test-mode reply raises one on-screen notice and a warning that nothing was saved there.
+A Club Log HTTP 422 to an upload (POST) fails that one contact and does not pause the destination (2026-11-28; Club Log's REST pages say nothing is stored and the request must be changed, not repeated). 401 and 403 still pause, as do the undocumented 404 and 409.
+
+Each delivery attempt writes one `[ExternalDelivery]` line: destination, callsign (or QSO id), outcome, HTTP status and result code. An attempt that did not succeed ends its line with `; server said: ...`, the server's reply (NY4I, 2026-11-28): each client calls `KeepServerMessage` before it frees the request, and `ServerMessageText` masks the request's credentials, makes it one line and cuts it at 1000 characters. It is never stored or shown. A successful reply is not logged; DXKeeper and AC Log are TCP hand-offs with no reply text here. DEBUG adds each POST reply's status number; the HTTP layer itself logs no reply body, header or reason phrase. A Club Log test-mode reply raises one on-screen notice and a warning that nothing was saved there.
 
 ## Remaining External Logger issues
 

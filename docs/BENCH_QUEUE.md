@@ -8109,3 +8109,15 @@ Written from a log and a capture, unrun: the build is clean, the unit tests (`uT
 - [ ] **A cleared call comes back.** With WSJT-X still transmitting to the station, empty the call window with the mouse (not Escape): the call returns at the next TX. Escape: it does not. After the QSO is logged it does not return within 90 s.
 
 - [ ] **STATE from the received grid (2026-11-25).** ARRL Digital (or any grid contest): export ADIF. EXPECT: a QSO whose grid lies in one state (e.g. DM78 from a K call) carries `<STATE:2>CO` and `<DXCC:3>291` before the QTH; a grid in several states (EN61, or one whose edge touches a second state: DM37 is AZ and UT), an unknown grid, or a KP4/DX call in a border grid carries neither. The table is the ARRL's `vuccgrids.dat`, per DXCC entity of the call: CN88 from a K call is `WA`, from a VE call `BC`; a VE call in EN29 (MB and ON) gets none; a Newfoundland or Quebec grid writes `NL`/`QC`. Same STATE in the DXKeeper/Club Log payload. UNRUN: the unit tests (`uTestGridLookup`, `Test_ADIFStateFromTheReceivedGrid`) were written, not run.
+
+## Added 2026-11-28 -- CQ WW CW field fixes and issues 394, 395
+
+Unit tests pass; none of this has been seen in the running program.
+
+- [ ] **A new spot clears the old notice.** Click a dupe spot ("... is a dupe!!"), then a spot that is not one (band map double-click, Next in band map, console double-click). EXPECT: the old line goes at once. A spot that is itself a dupe shows ITS line, and the two radio warnings still show.
+- [ ] **Score post words.** With a slow or silent score server: "Timeout" after 30 s, `Score post: timeout after N ms` in tr4w.log. A wrong host name still says "Failed to connect". Press Post Now while one is waiting: "A score post is already in progress"; the timer never raises that line.
+- [ ] **A refused logger send says why.** A real refusal from Club Log (or QRZ, Cloudlog, WRL): the `[ExternalDelivery]` line ends `; server said: ...`, with no key in it.
+- [ ] **Club Log 422.** After one contact is refused with 422, the next logged contact is still sent; the Connection column reads `Idle (... 1 failed: Club Log did not accept this contact ...)`.
+- [ ] **Message window titles (394).** Tools > Program message, each of C, E, O, in CW and SSB: both the list and the editor title name the set and the mode. Also from a function key button's right-click, in CQ and S&P. Nothing is cut off.
+- [ ] **New Contest search (395).** Type `POTA`, `ARRL SS`, `WAG`, `QSO`: the expected contests are listed.
+- [ ] **The log stays whole while scrolling.** A log longer than the window: down arrow ten times from the top, drag the thumb slowly both ways, mouse wheel. EXPECT: every row whole; no strip under the last QSO at the end of the log. Linux (gtk2): still no grey band under the last row, with a short log and a long one.

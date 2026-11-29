@@ -223,6 +223,11 @@ resourcestring
 
    // UGETSCORES
    TC_FAILEDTOCONNECTTOGETSCORESORG      = 'Failed to connect';
+   TC_SCOREPOSTTIMEOUT                   = 'Timeout';
+   TC_SCOREPOSTINPROGRESS                = 'A score post is already in progress';
+   // THE PROGRAM MESSAGE WINDOW TITLES (issue 394)
+   TC_MESSAGESETEXCHANGE                 = 'Search and pounce / Exchange';
+   TC_MESSAGESETOTHER                    = 'Other messages';
    TC_NOANSWERFROMSERVER                 = 'No answer from server';
    TC_UPLOADEDSUCCESSFULLY               = 'Uploaded successfully.';
    TC_FAILEDTOLOAD                       = 'Failed to load. View getscoresanswer.html for details.';

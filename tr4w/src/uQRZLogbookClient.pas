@@ -22,8 +22,10 @@ unit uQRZLogbookClient;
    the wrong mechanism (it makes an Authorization header QRZ never reads). Like
    Cloudlog the request names the key as its Password with no Username plus
    Sensitive: uHTTPDownload scrubs it, raw and URL-encoded, from every log line
-   (the [HTTP] DEBUG line carries the body). The reply's REASON is never shown or
-   logged here: a refusal is the fixed code QRZ_REJECTED.
+   (the [HTTP] DEBUG line carries the body). The operator is shown no REASON: a
+   refusal is the fixed code QRZ_REJECTED. The reply of an attempt that did not
+   succeed goes to tr4w.log, key masked, on the delivery's result line
+   (DeliveryResultLine; NY4I, 2026-11-28).
 
    EVERY REQUEST IDENTIFIES ITSELF: User-Agent is TR4W/<version> (CALL), kept
    under 128 characters as QRZ asks.
@@ -243,6 +245,7 @@ begin
          Result.ErrorCode := 'QRZ_INVALID_RESPONSE';
          end;
    finally
+      KeepServerMessage(request, Result);
       request.Free;
    end;
 end;
@@ -290,8 +293,8 @@ begin
          (* A plain insert that QRZ calls a duplicate: the QSO is ALREADY on QRZ,
             most likely from an earlier attempt whose reply was lost. It is
             delivered, only its LOGID is unknown, so a marker stands in (the
-            outbox refuses a confirmed create with an empty id). The reason text
-            is read, never kept or shown. *)
+            outbox refuses a confirmed create with an empty id). A success, so the
+            reason text is not logged. *)
          Result.Outcome := doConfirmed;
          Result.Pause := False;
          Result.ErrorCode := '';

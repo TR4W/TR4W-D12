@@ -62,6 +62,13 @@ uses
 procedure DisplaymessagesList(mt: MesWindowType; MessageMode: ModeType);
 procedure EditMessage;
 
+(* THE TITLE OF THE MESSAGE LIST AND OF THE MESSAGE EDITOR (issue 394):
+  aBase, then which set of messages and which mode, as
+  'List of messages: CQ (CW)'. The mode is the one whose memories
+  DisplaymessagesList shows: digital uses the CW ones, anything else SSB. *)
+function MessageWindowTitle(const aBase: string; aWindow: MesWindowType;
+                            aMode: ModeType): string;
+
 const
   (* Eight since 2026-11-22: the ninth row, TAIL END %s MESSAGE, went with
     the tail-end feature (issue 60; the names are in uCFG.RETIRED_COMMANDS). *)
@@ -107,6 +114,37 @@ implementation
 uses MainUnit,
   uSettingsModel,   { Settings.Messages, Settings.Cw -- the message templates }
   uAltPForm;   { the view -- see ShowAltP }
+
+function MessageWindowTitle(const aBase: string; aWindow: MesWindowType;
+                            aMode: ModeType): string;
+var
+   setName: string;
+   modeName: string;
+begin
+   case aWindow of
+      CQMsgWin:
+         begin
+         setName := 'CQ';   (* the same word in every language TR4W ships *)
+         end;
+      ExMsgWin:
+         begin
+         setName := TC_MESSAGESETEXCHANGE;
+         end;
+   else
+      begin
+      setName := TC_MESSAGESETOTHER;
+      end;
+   end;
+   if aMode in [CW, Digital] then
+      begin
+      modeName := 'CW';
+      end
+   else
+      begin
+      modeName := 'SSB';
+      end;
+   Result := aBase + ': ' + setName + ' (' + modeName + ')';
+end;
 
 function OtherMessageCommandFormat(aIndex: integer): AnsiString;
 begin
@@ -219,6 +257,7 @@ var
 begin
   AltPBeginUpdate;
   AltPClear;
+  AltPSetTitle(UTF8Encode(MessageWindowTitle(RC_LISTOFMESS, mt, MessageMode)));
 //  if Mode in [CW, Digital] then ModeString := 'CW' else ModeString := 'SSB';
 
   TempMode := MessageMode;

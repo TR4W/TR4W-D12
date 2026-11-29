@@ -49,6 +49,7 @@ type
       procedure Test_AClientNobodyConfiguredVerifies;
       procedure Test_HamScoreMatrix;
       procedure Test_ScorePostMatrix;
+      procedure Test_ScorePostTimeoutIsNamed;
       procedure Test_TheUrlTestMatrix;
       procedure Test_ADefinitionsChoiceReachesItsService;
       procedure Test_ADestinationThatOptsOutDoesNotAffectAnother;
@@ -551,6 +552,22 @@ begin
    end;
 end;
 
+procedure TVerifyServerTests.Test_ScorePostTimeoutIsNamed;
+begin
+   CheckTrue(ScorePostTimedOut(hfOther, 0, 30015, 30000),
+             'the generic transport, the whole reply limit passed');
+   CheckTrue(ScorePostTimedOut(hfIOTimedOut, 0, 100, 30000),
+             'the transport said it timed out');
+   CheckFalse(ScorePostTimedOut(hfOther, 0, 15100, 30000),
+              'a connect failure comes sooner');
+   CheckFalse(ScorePostTimedOut(hfConnectTimedOut, 0, 15100, 30000),
+              'a connect timeout is a failure to connect');
+   CheckFalse(ScorePostTimedOut(hfOther, 500, 31000, 30000),
+              'the server answered');
+   CheckFalse(ScorePostTimedOut(hfCannotConnect, 0, 31000, 30000),
+              'a named failure keeps its own message');
+end;
+
 procedure TVerifyServerTests.Test_TheUrlTestMatrix;
 var
    fake: TFakeHttpTransport;
@@ -676,6 +693,7 @@ begin
    Test_AClientNobodyConfiguredVerifies;
    Test_HamScoreMatrix;
    Test_ScorePostMatrix;
+   Test_ScorePostTimeoutIsNamed;
    Test_TheUrlTestMatrix;
    Test_ADefinitionsChoiceReachesItsService;
    Test_ADestinationThatOptsOutDoesNotAffectAnother;

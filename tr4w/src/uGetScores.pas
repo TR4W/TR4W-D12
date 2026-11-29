@@ -50,7 +50,9 @@ uses
   uScoreBreakdown,      // TBreakdownTotals -- GatherBreakdownTotals fills one
   uTR4WStrings;
 function CreateConnectionAndSendReportToGetScores(aParameter: Pointer): DWORD; stdcall;
-procedure RunPOSTGetScoresThread;
+(* Starts a score post. False when one is still in progress, so nothing new
+   was started: the Post Now button says so, the timer ignores it. *)
+function RunPOSTGetScoresThread: boolean;
 //function MakePOSTRequest: integer;
 //function MakePOSTRequestForRDXC2010: integer;
 function MakePOSTRequestNew: integer;
@@ -63,6 +65,14 @@ procedure ShowGetScoresStatus(Status: string);
    shared layer ANDs that with the global master. The caller sets the Body and
    owns the result. *)
 function NewScorePostRequest(const aUrl: string): THttpPost;
+
+(* DID A FAILED SCORE POST RUN OUT OF TIME WAITING FOR THE REPLY? (NY4I,
+   2026-11-28: report it as a timeout.) True with no status and either the
+   transport saying so, or the generic transport's catch-all (hfOther: a read
+   that times out is only "Error reading data from socket") after the whole
+   reply limit has passed. A sooner failure, or a connect failure, is False. *)
+function ScorePostTimedOut(aFailure: THttpFailure; aStatus: integer;
+   aElapsedMs, aLimitMs: Int64): boolean;
 
 // Issue #783 -- HamScore RTC support reuses the dynamicresults fragment
 // the existing scoreboard poster already builds.  This returns just the
@@ -112,9 +122,10 @@ uses
   uContestRegistry,  // ContestIdentity -- the contest's ADIF id
   FCONTEST;          // SentMyState -- the state sent, design 7.11 (M9a)
 
-procedure RunPOSTGetScoresThread;
+function RunPOSTGetScoresThread: boolean;
 begin
-  if not ThreadStarted(GetScoresThreadID) then
+  Result := not ThreadStarted(GetScoresThreadID);
+  if Result then
      begin
      logger.Debug('Calling tCreateThread from RunPOSTGetScoresThread');
      GetScoresThreadHandle := tCreateThread(CreateConnectionAndSendReportToGetScores, GetScoresThreadID);
@@ -133,10 +144,20 @@ begin
    Result.Destination   := 'score posting';
 end;
 
+function ScorePostTimedOut(aFailure: THttpFailure; aStatus: integer;
+   aElapsedMs, aLimitMs: Int64): boolean;
+begin
+   Result := (aStatus = 0) and
+             ((aFailure = hfIOTimedOut) or
+              ((aFailure = hfOther) and (aElapsedMs >= aLimitMs)));
+end;
+
 function CreateConnectionAndSendReportToGetScores(aParameter: Pointer): DWORD; stdcall;
 var
    post      : THttpPost;
    sURL      : string;
+   started   : QWord;
+   elapsed   : QWord;
    (* A FILE handle -- tOpenFileForWrite, sWriteFile, CloseHandle. Not a
      window, and never was. *)
    h         : THandle;
@@ -161,7 +182,9 @@ begin
       post.Body          := CharBufferText(GetScoresBuffer);
 
       logger.Debug('Score post: URL = %s', [sURL]);
+      started := GetTickCount64;
       post.Send;
+      elapsed := GetTickCount64 - started;
 
       if post.StatusCode = 200 then
          begin
@@ -200,6 +223,11 @@ begin
               operator is told which address the server named and where to
               report it, in the score window rather than a dialog. *)
             ShowGetScoresStatus(post.FailReason);
+            end
+         else if ScorePostTimedOut(post.Failure, post.StatusCode, elapsed, post.IOMs) then
+            begin
+            logger.Warn('Score post: timeout after %d ms', [integer(elapsed)]);
+            ShowGetScoresStatus(TC_SCOREPOSTTIMEOUT);
             end
          else
             begin

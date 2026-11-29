@@ -207,7 +207,8 @@ procedure TfrmEditMessage.HandleShow(Sender: TObject);
 
 begin
 
-   Caption            := RC_PROGRMESS;
+   Caption            := UTF8Encode(MessageWindowTitle(RC_PROGRMESS, MesWindow,
+                                                       ActiveMode));
    lblMessage.Caption := string(RC_MESSAGE);
    lblCaption.Caption := string(RC_CAPTION);
    btnList.Caption    := string(TC_LIST_OF_COMMAND);
