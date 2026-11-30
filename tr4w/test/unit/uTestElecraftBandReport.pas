@@ -20,12 +20,20 @@ unit uTestElecraftBandReport;
     the FB the re-query asks for;
   - SetBand sends the Elecraft BN code for every band, on both drivers -- the
     K4 used to send Ord(band), one band off.
+
+  And two follow-ups:
+  - an IF$ reply writes nothing.  The K4 reference gives IF no '$' form and
+    the K4 answers IF$ with a plain IF for VFO A; the old code routed an IF$
+    by its payload's VFO field, so one would have overwritten VFO A, RIT,
+    XIT and split.  The K4 no longer asks IF$;
+  - a serial REOPEN is a new link too: it does not go through Connect, and
+    the first BN after it used to find the old value and ask for nothing.
 *)
 
 interface
 
 uses
-   uTR4WTestFramework;
+   uTR4WTestFramework, uFactoryRadioBase;
 
 type
    TElecraftBandReportTests = class(TTestCase)
@@ -38,6 +46,18 @@ type
       procedure Test_K4_FreshRadio_ConnectRepliesSettle;
       procedure Test_K4_SetBand_SendsTheElecraftCode;
       procedure Test_Serial_SetBand_SendsTheElecraftCode;
+      procedure CheckDollarIFWouldMoveA;
+      procedure PlayIFDollar(r: TFactoryRadioBase);
+      procedure Test_K4_IFDollar_WritesNothing;
+      procedure Test_Serial_IFDollar_WritesNothing;
+      procedure Test_K4_AsksNoIFDollar;
+      procedure Test_K4_AsksNoXTDollar;
+      procedure Test_OnOff_AcceptsOnlyZeroAndOne;
+      procedure PlayXITReports(r: TFactoryRadioBase);
+      procedure Test_K4_XTQuestion_ChangesNoXIT;
+      procedure Test_Serial_XTQuestion_ChangesNoXIT;
+      procedure Test_Serial_Reopen_FirstBNRequeries;
+      procedure Test_K4Serial_Reopen_FirstBNRequeries;
    public
       procedure RunAllTests; override;
    end;
@@ -45,8 +65,8 @@ type
 implementation
 
 uses
-   SysUtils, StrUtils, uFactoryRadioBase, uRadioBand, uRadioElecraftK4,
-   uRadioElecraftSerial;
+   SysUtils, StrUtils, VC, uRadioBand, uRadioElecraftK4,
+   uRadioElecraftSerial, uRadioElecraftBase, uElecraftIF, uSerialPort;
 
 type
    (* The shipped K4, with the wire written down instead of sent. *)
@@ -54,6 +74,7 @@ type
    public
       sent: string;
       procedure SendToRadio(s: string); overload; override;
+      procedure UseImpossiblePort;
    end;
 
    (* The shipped K3/KX3 base, likewise. *)
@@ -61,11 +82,27 @@ type
    public
       sent: string;
       procedure SendToRadio(s: string); overload; override;
+      procedure UseImpossiblePort;
    end;
 
 const
-   K4_REQUERY     = 'BN;BN$;MD;MD$;DT;DT$;FA;FB;IF;IF$;FP;FP$;';
+   K4_REQUERY     = 'BN;BN$;MD;MD$;DT;DT$;FA;FB;IF;FP;FP$;';
    SERIAL_REQUERY = 'BN;BN$;MD;MD$;DT;DT$;FA;FB;IF;FP;FP$;';
+
+   (* A device no machine has, so ReopenSerialPort runs its whole attempt --
+     close, reset, open -- and the open fails without touching real hardware.
+     The successful-open branch is therefore NOT exercised here. *)
+{$IFDEF WINDOWS}
+   IMPOSSIBLE_PORT = '\\.\TR4W_TEST_NO_SUCH_DEVICE';
+{$ELSE}
+   IMPOSSIBLE_PORT = '/dev/tr4w-test-no-such-device';
+{$ENDIF}
+
+   (* A plain IF as the K4 sent it on 2026-11-30 (VFO A, 20m CW, nothing on). *)
+   PLAIN_IF  = 'IF00014005000     +000000 0003000001 ';
+   (* An IF$ that, routed by its own 'v' field (0 = A), would set A to 7.025
+     MHz with RIT on at +500 Hz and split on -- every value different. *)
+   DOLLAR_IF = 'IF$00007025000     +050010 0002001001 ';
 
    (* The frequency in the issue's log: inside the 20m range FreqToRadioBand
      uses (11..15 MHz), with the radio's band setting on 30m (BN04). *)
@@ -80,6 +117,20 @@ end;
 procedure TSerialBandProbe.SendToRadio(s: string);
 begin
    sent := sent + s;
+end;
+
+(* A serial port object for ReopenSerialPort to close and reopen.  The radio's
+  destructor frees it. *)
+procedure TK4BandProbe.UseImpossiblePort;
+begin
+   Self.serialPort := Serial1;
+   Self.serialPortObj := TSerialPort.Create(IMPOSSIBLE_PORT);
+end;
+
+procedure TSerialBandProbe.UseImpossiblePort;
+begin
+   Self.serialPort := Serial1;
+   Self.serialPortObj := TSerialPort.Create(IMPOSSIBLE_PORT);
 end;
 
 (* How many times aNeedle appears in aHay, not overlapping. *)
@@ -122,9 +173,7 @@ end;
 (* The issue's sequence, played many times: the radio says BN04 while the
   dial is at 12.918510 MHz, and answers every re-query with the same.  The
   caller has already settled VFO B's BN, so only VFO A's report is new.
-  No IF$: it goes through the same IF decode, which routes on the payload's
-  VFO field and not on the '$' (read from the code, not seen on a radio) --
-  a separate question, not this test's subject. *)
+  No IF$: that has its own tests below. *)
 procedure PlayStorm(r: TFactoryRadioBase);
 var
    i: integer;
@@ -262,7 +311,7 @@ end;
 (* A fresh K4, as Initialize leaves it: BN and BN$ arrive, each re-queries
   once, and the answers to the re-query settle -- no third one, however often
   they are repeated.  VFO B's band then comes from FB, which only the
-  re-query asks for (Connect and Initialize ask IF$, never FB). *)
+  re-query asks for (Connect and Initialize never ask FB). *)
 procedure TElecraftBandReportTests.Test_K4_FreshRadio_ConnectRepliesSettle;
 var
    r: TK4BandProbe;
@@ -334,6 +383,211 @@ begin
    end;
 end;
 
+(* The IF$ payload is a VALID IF that names VFO A, so a driver routing it by
+  its own 'v' field -- the old code -- would have applied all of it to A.
+  Checked here, so the tests below cannot pass by the payload being junk. *)
+procedure TElecraftBandReportTests.CheckDollarIFWouldMoveA;
+var
+   info: TElecraftIF;
+begin
+   CheckTrue(ParseElecraftIF(Copy(DOLLAR_IF, 4, MaxInt), info) = ifeNone,
+               'precondition: the IF$ payload decodes');
+   CheckEquals(7025000, info.FrequencyHz, 'precondition: 7.025 MHz');
+   CheckFalse(info.RXVFOIsB, 'precondition: it names VFO A');
+   CheckTrue(info.RITOn and info.SplitOn, 'precondition: RIT and split on');
+end;
+
+(* Apply PLAIN_IF and an FB, then an IF$: nothing of either VFO may move. *)
+procedure TElecraftBandReportTests.PlayIFDollar(r: TFactoryRadioBase);
+begin
+   r.ProcessMsg(PLAIN_IF);
+   r.ProcessMsg('FB00014030000');
+   CheckEquals(14005000, r.frequency[nrVFOA], 'precondition: A from the plain IF');
+   CheckFalse(r.IsSplitEnabled, 'precondition: split off');
+
+   r.ProcessMsg(DOLLAR_IF);
+   CheckEquals(14005000, r.frequency[nrVFOA], 'IF$ must not write VFO A''s frequency');
+   CheckEquals(14030000, r.frequency[nrVFOB], 'nor VFO B''s');
+   CheckTrue(r.mode[nrVFOA] = rmCW, 'nor A''s mode (the IF$ says USB)');
+   CheckEquals(0, r.RITOffset[nrVFOA], 'nor the RIT offset');
+   CheckFalse(r.IsSplitEnabled, 'nor split');
+end;
+
+procedure TElecraftBandReportTests.Test_K4_IFDollar_WritesNothing;
+var
+   r: TK4BandProbe;
+begin
+   BeginTest('K4: an IF$ reply writes nothing (IF has no VFO B form)');
+   CheckDollarIFWouldMoveA;
+   r := TK4BandProbe.Create;
+   try
+      PlayIFDollar(r);
+   finally
+      r.Free;
+   end;
+end;
+
+procedure TElecraftBandReportTests.Test_Serial_IFDollar_WritesNothing;
+var
+   r: TSerialBandProbe;
+begin
+   BeginTest('K3/KX3: an IF$ reply writes nothing');
+   CheckDollarIFWouldMoveA;
+   r := TSerialBandProbe.Create;
+   try
+      PlayIFDollar(r);
+   finally
+      r.Free;
+   end;
+end;
+
+(* The K4 reference (rev D5, as QK4 transcribes it) lists IF as 'IF;' with no
+  sub-receiver form, and the 2026-11-30 log shows IF$ answered by a second
+  plain IF.  Not on connect, not in the re-query. *)
+procedure TElecraftBandReportTests.Test_K4_AsksNoIFDollar;
+var
+   r: TK4BandProbe;
+begin
+   BeginTest('K4: IF$ is never asked (Initialize, re-query)');
+   r := TK4BandProbe.Create;
+   try
+      r.ProcessMsg('BN05');      (* the first message runs Initialize, then re-queries *)
+      CheckTrue(Pos('IF;', r.sent) > 0, 'precondition: IF is asked');
+      CheckEquals(0, CountOf('IF$', r.sent), 'IF$ is not');
+   finally
+      r.Free;
+   end;
+end;
+
+(* XT likewise has no '$' form in the reference, and the K4 answered every
+  XT$; in the 2026-11-30 log with 'XT?'. *)
+procedure TElecraftBandReportTests.Test_K4_AsksNoXTDollar;
+var
+   r: TK4BandProbe;
+begin
+   BeginTest('K4: XT$ is never asked (Initialize, re-query)');
+   r := TK4BandProbe.Create;
+   try
+      r.ProcessMsg('BN05');
+      CheckTrue(Pos('XT;', r.sent) > 0, 'precondition: XT is asked');
+      CheckTrue(Pos('RT$;', r.sent) > 0, 'precondition: RT$ (a real $ form) still is');
+      CheckEquals(0, CountOf('XT$', r.sent), 'XT$ is not');
+   finally
+      r.Free;
+   end;
+end;
+
+procedure TElecraftBandReportTests.Test_OnOff_AcceptsOnlyZeroAndOne;
+var
+   isOn: boolean;
+begin
+   BeginTest('ElecraftOnOff: only a plain 0 or 1 is an on/off report');
+   isOn := True;
+   CheckTrue(ElecraftOnOff('0', isOn) and (not isOn), '0 is off');
+   CheckTrue(ElecraftOnOff('1', isOn) and isOn, '1 is on');
+   CheckFalse(ElecraftOnOff('?', isOn), '''?'' (an unaccepted command) is not off');
+   CheckTrue(isOn, 'and leaves the value alone');
+   CheckFalse(ElecraftOnOff('', isOn), 'empty');
+   CheckFalse(ElecraftOnOff('10', isOn), 'two characters');
+   CheckFalse(ElecraftOnOff(' 1', isOn), 'a leading space');
+end;
+
+(* XT1 sets A's XIT; then 'XT?' (the K4's answer to XT$;) and a valid-looking
+  'XT$0' must change neither VFO; then XT0 still clears it. *)
+procedure TElecraftBandReportTests.PlayXITReports(r: TFactoryRadioBase);
+var
+   bBefore: boolean;
+begin
+   r.ProcessMsg('XT1');
+   CheckTrue(r.IsXITOn[nrVFOA], 'precondition: XT1 sets A''s XIT');
+   bBefore := r.IsXITOn[nrVFOB];
+
+   r.ProcessMsg('XT?');
+   CheckTrue(r.IsXITOn[nrVFOA], '''XT?'' must not switch A''s XIT off (it used to)');
+   CheckTrue(r.IsXITOn[nrVFOB] = bBefore, '''XT?'' must not change B''s');
+
+   r.ProcessMsg('XT$0');
+   CheckTrue(r.IsXITOn[nrVFOA], 'an XT$ reply must not change A''s XIT');
+   CheckTrue(r.IsXITOn[nrVFOB] = bBefore, 'nor B''s: XT has no VFO B form');
+
+   r.ProcessMsg('XT0');
+   CheckFalse(r.IsXITOn[nrVFOA], 'a plain XT0 still clears it');
+end;
+
+procedure TElecraftBandReportTests.Test_K4_XTQuestion_ChangesNoXIT;
+var
+   r: TK4BandProbe;
+begin
+   BeginTest('K4: XT? and XT$ replies change no XIT state');
+   r := TK4BandProbe.Create;
+   try
+      PlayXITReports(r);
+   finally
+      r.Free;
+   end;
+end;
+
+procedure TElecraftBandReportTests.Test_Serial_XTQuestion_ChangesNoXIT;
+var
+   r: TSerialBandProbe;
+begin
+   BeginTest('K3/KX3: XT? and XT$ replies change no XIT state');
+   r := TSerialBandProbe.Create;
+   try
+      PlayXITReports(r);
+   finally
+      r.Free;
+   end;
+end;
+
+(* BN05 twice on one link (one re-query), then a serial reopen, then BN05: the
+  reopen is a new link, so the same BN must re-query again. *)
+procedure TElecraftBandReportTests.Test_Serial_Reopen_FirstBNRequeries;
+var
+   r: TSerialBandProbe;
+begin
+   BeginTest('K3/KX3: a serial reopen is a new link -- its first BN re-queries');
+   r := TSerialBandProbe.Create;
+   try
+      r.UseImpossiblePort;
+      r.ProcessMsg('FA00014025000');
+      r.sent := '';
+      r.ProcessMsg('BN05');
+      r.ProcessMsg('BN05');
+      CheckEquals(1, CountOf(SERIAL_REQUERY, r.sent), 'precondition: one re-query on this link');
+
+      CheckFalse(r.ReopenSerialPort, 'precondition: the impossible port does not open');
+      r.ProcessMsg('BN05');
+      CheckEquals(2, CountOf(SERIAL_REQUERY, r.sent),
+                  'the same BN after a REOPEN must re-query: the reopen does not ' +
+                  'go through Connect, and used to keep the old link''s value');
+   finally
+      r.Free;
+   end;
+end;
+
+procedure TElecraftBandReportTests.Test_K4Serial_Reopen_FirstBNRequeries;
+var
+   r: TK4BandProbe;
+begin
+   BeginTest('K4 on serial: a reopen is a new link -- its first BN re-queries');
+   r := TK4BandProbe.Create;
+   try
+      r.UseImpossiblePort;
+      r.ProcessMsg('FA00014025000');
+      r.sent := '';
+      r.ProcessMsg('BN05');
+      r.ProcessMsg('BN05');
+      CheckEquals(1, CountOf(K4_REQUERY, r.sent), 'precondition: one re-query on this link');
+
+      CheckFalse(r.ReopenSerialPort, 'precondition: the impossible port does not open');
+      r.ProcessMsg('BN05');
+      CheckEquals(2, CountOf(K4_REQUERY, r.sent), 'the same BN after a REOPEN must re-query');
+   finally
+      r.Free;
+   end;
+end;
+
 procedure TElecraftBandReportTests.RunAllTests;
 begin
    Test_K4_StormSequence_OneRequery_BandFromFrequency;
@@ -344,6 +598,15 @@ begin
    Test_K4_FreshRadio_ConnectRepliesSettle;
    Test_K4_SetBand_SendsTheElecraftCode;
    Test_Serial_SetBand_SendsTheElecraftCode;
+   Test_K4_IFDollar_WritesNothing;
+   Test_Serial_IFDollar_WritesNothing;
+   Test_K4_AsksNoIFDollar;
+   Test_K4_AsksNoXTDollar;
+   Test_OnOff_AcceptsOnlyZeroAndOne;
+   Test_K4_XTQuestion_ChangesNoXIT;
+   Test_Serial_XTQuestion_ChangesNoXIT;
+   Test_Serial_Reopen_FirstBNRequeries;
+   Test_K4Serial_Reopen_FirstBNRequeries;
 end;
 
 end.

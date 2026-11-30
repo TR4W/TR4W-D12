@@ -415,7 +415,7 @@ end;
 
 function TElecraftSerial.BandChangeQueries: string;
 begin
-   (* Both VFOs' state.  No IF$: the K3/KX3 string never carried one. *)
+   (* Both VFOs' state.  No IF$ (see TElecraftRadio.HandleIFReport). *)
    Result := 'BN;BN$;MD;MD$;DT;DT$;FA;FB;IF;FP;FP$;';
 end;
 
@@ -541,6 +541,7 @@ var
    sDataMode: string;
    vfo: TRadioVFO;
    whichVFO: TVFO;
+   onOff: boolean;
 begin
    // The reading thread hands us one ';'-terminated CAT response at a time, with
    // the ';' stripped.  A "$" in column 3 addresses VFO B.
@@ -621,8 +622,8 @@ begin
          Self.SetSplitOn(AnsiLeftStr(sData,1) = '1');
          logger.trace('[ProcessMessage] FT (Split) = %s',[AnsiLeftStr(sData,1)]);
          end;
-      7: begin                                     // IF
-         Self.ParseIFCommand(sData);
+      7: begin                                     (* IF -- an IF$ is dropped (issue #412) *)
+         Self.HandleIFReport(whichVFO, sData);
          end;
       8: begin                                     // KS
          i := StrToIntDef(AnsiLeftStr(sData,3),-1);
@@ -653,8 +654,22 @@ begin
          end;
       12:Self.radioState := rsReceive;             // RX
       13:Self.radioState := rsTransmit;            // TX
-      14:begin                                     // XT
-         Self.SetXITOn(AnsiLeftStr(sData,1) = '1');   // per-radio; write every VFO copy the window reads
+      14:begin                                     (* XT *)
+         (* Per-radio: SetXITOn writes every VFO copy the window reads.  Only
+           a plain 0/1 is applied (issue #412): an XT$ reply has no documented
+           form and a '?' (an unaccepted command) is not "off". *)
+         if whichVFO = nrVFOB then
+            begin
+            logger.debug('[ProcessMessage] XT$ reply (%s) ignored -- XT has no VFO B form', [sData]);
+            end
+         else if ElecraftOnOff(sData, onOff) then
+            begin
+            Self.SetXITOn(onOff);
+            end
+         else
+            begin
+            logger.debug('[ProcessMessage] XT reply (%s) is not 0/1 -- XIT state unchanged', [sData]);
+            end;
          end;
       15:begin                                     // RO
          RITSign := IfThen(AnsiLeftStr(sData,1) = '-',-1,1);

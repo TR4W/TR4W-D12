@@ -94,6 +94,20 @@ here was wrong within a day, twice.
   band, the two disagreed and the re-query, which asks for `BN` again, looped
   about 1,300 times a second. **A handler that re-queries must compare against what
   that same message last said, never against a field its own re-query rewrites.**
+- **The K4 has no `IF$`.** The K4 Programmer's Reference (rev D5, transcribed in
+  `C:\projects\QK4\resources\k4_cat_commands.json`, `supportsSubRx`) gives IF and
+  XT no `$` form; the radio answers `IF$;` with a plain VFO A `IF` and `XT$;` with
+  `XT?`. Check that file before sending a `$` command. The K4 sends neither now;
+  an `IF$` or `XT$` reply is dropped, and an on/off report is applied only when
+  its data is exactly `0`/`1` (`uRadioElecraftBase.ElecraftOnOff`) -- `XT?` once
+  switched VFO A's XIT off. The serial K3 Initialize still sends `IF$;`/`XT$;`
+  (no K3 evidence). The RT arms still read anything but `1` as off.
+- **A NEW LINK IS NOT ALWAYS `Connect`.** A serial reopen (`ReopenSerialPort`)
+  is a new link that bypasses it; both call the virtual `ResetPerLinkState`, so
+  per-link memory goes in an override of THAT (calling inherited), never in a
+  `Connect` override. `ReopenSerialPort` itself sends nothing: no driver
+  connect commands (Elecraft `K31;`, AI level, priming queries) are repeated.
+  The poller re-sends only the operator's startup command, and keeps polling.
 - **Read the D7 tree at `C:\TR4W` as the authority on old behaviour. Never mirror
   a fix back into it.**
 

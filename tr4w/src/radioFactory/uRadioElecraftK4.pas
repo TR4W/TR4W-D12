@@ -614,7 +614,11 @@ begin
          Self.pollingInterval := 1000; // 1 Hz keep-alive ping
          end;
       Self.SendToRadio('RT;XT;RO;FT;ID;MD;DT$;IF;');
-      Self.SendToRadio('RT$;XT$;RO$;MD$;DT$;IF$;');
+      (* No IF$: the K4 reference gives IF no '$' form, and the radio answers
+        IF$ with a second plain IF for VFO A (issue #412, tr4w.log
+        2026-11-30).  No XT$ either: the reference gives XT no '$' form, and
+        the radio answers XT$; with 'XT?'. *)
+      Self.SendToRadio('RT$;RO$;MD$;DT$;');
 
       (* ASK WHAT THE SPAN IS, ON EVERY LINK-UP.  The radio pushes #SPN whenever
         it changes, but not unprompted at connect -- so without this the span
@@ -877,8 +881,8 @@ end;
 
 function TK4Radio.BandChangeQueries: string;
 begin
-   (* Both VFOs' state; IF$ is the K4's, which the K3/KX3 string lacks. *)
-   Result := 'BN;BN$;MD;MD$;DT;DT$;FA;FB;IF;IF$;FP;FP$;';
+   (* Both VFOs' state.  No IF$ -- see Connect. *)
+   Result := 'BN;BN$;MD;MD$;DT;DT$;FA;FB;IF;FP;FP$;';
 end;
 
 procedure TK4Radio.VFOBumpDown(whichVFO: TVFO);
@@ -1007,6 +1011,7 @@ var
    sDataMode: string;
    vfo: TRadioVFO;
    vfoBCommand: boolean;
+   onOff: boolean;
 begin
 // This is called by the process that receives data on the socket - Event
 // K4 messages are seperated by semi-colons (;) but each message should not have the ; as that is the ReadLn delimiter.
@@ -1139,8 +1144,15 @@ begin
             Self.SendToRadio('FT1;');
             end;
          end;
-      7: begin             // IF
-         Self.ParseIFCommand(sData);
+      7: begin             (* IF -- an IF$ is dropped (issue #412) *)
+         if vfoBCommand then
+            begin
+            Self.HandleIFReport(nrVFOB, sData);
+            end
+         else
+            begin
+            Self.HandleIFReport(nrVFOA, sData);
+            end;
          end;
       8: begin             // KS
          logger.debug('Received %s in response to KS command',[sData]);
@@ -1175,10 +1187,23 @@ begin
          end;
       12:Self.radioState := rsReceive; // RX
       13:Self.radioState := rsTransmit; // TX
-      14:begin              // XT
-         vfo.XITState := AnsiLeftStr(sData,1) = '1';
-         //Self.XITState := AnsiLeftStr(sData,1) = '1';
-         logger.trace('[ProcessMessage] XIT Enabled is %s',[AnsiLeftStr(sData,1)]);
+      14:begin              (* XT *)
+         (* XT has no '$' form (K4 reference rev D5: global, XTn;), so an XT$
+           reply is undocumented and dropped, like IF$; and 'XT?' -- the K4's
+           answer to XT$; -- is not "off".  Issue #412. *)
+         if vfoBCommand then
+            begin
+            logger.debug('[ProcessMessage] XT$ reply (%s) ignored -- XT has no VFO B form', [sData]);
+            end
+         else if ElecraftOnOff(sData, onOff) then
+            begin
+            vfo.XITState := onOff;
+            logger.trace('[ProcessMessage] XIT Enabled is %s',[sData]);
+            end
+         else
+            begin
+            logger.debug('[ProcessMessage] XT reply (%s) is not 0/1 -- XIT state unchanged', [sData]);
+            end;
          end;
       15:begin    // RO
          RITSign := IfThen(AnsiLeftStr(sData,1) = '-',-1,1);
@@ -1405,7 +1430,7 @@ begin
       end;
    logger.debug('[TK4Radio.Initialize] Sending KS;BN;RT;XT;RO;FT;ID;MD;DT$;IF;FP; to radio');
    Self.SendToRadio('KS;BN;RT;XT;RO;FT;ID;MD;DT;IF;FP;');
-   Self.SendToRadio('BN$;RT$;XT$;RO$;MD$;DT$;IF$;FP$;');
+   Self.SendToRadio('BN$;RT$;RO$;MD$;DT$;FP$;');   (* no IF$ or XT$ -- see Connect *)
 end;
 
 procedure TK4Radio.SendToRadio(whichVFO: TVFO; sCmd: string; sData: string);

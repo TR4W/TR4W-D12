@@ -74,16 +74,23 @@ uses
   the table can be pinned without a radio. *)
 function ElecraftBandCode(band: TRadioBand): string;
 
+(* An on/off report's data ('0' or '1', as in XTn; or RTn;).  False -- and
+  isOn untouched -- for anything else, above all the radio's '?' for a command
+  it does not accept: the K4 answers XT$; with 'XT?', and reading that as
+  "not '1'" switched VFO A's XIT off (issue #412).  Pure. *)
+function ElecraftOnOff(const sData: string; out isOn: boolean): boolean;
+
 type
    TElecraftRadio = class(TKYRadio)
    private
       (* THE LAST BN NUMBER THE RADIO REPORTED, PER VFO (issue #412).  Not a
         band: the number as the radio sent it, so a code outside the HF table
         (a K4 transverter band) is still a distinct value.  FBandCodeHeard
-        False = nothing reported on THIS link -- cleared in Connect, so the
-        first BN of every link re-queries.  Written on the reading thread
-        (HandleBandReport) and the polling thread (Connect, when no link is
-        up); plain integers and booleans, no managed type. *)
+        False = nothing reported on THIS link -- cleared in ResetPerLinkState
+        (Connect, and a serial reopen), so the first BN of every link
+        re-queries.  Written on the reading thread (HandleBandReport) and the
+        polling thread (ResetPerLinkState, when no link is up); plain integers
+        and booleans, no managed type. *)
       FBandCode: array[TVFO] of integer;
       FBandCodeHeard: array[TVFO] of boolean;
    protected
@@ -96,9 +103,10 @@ type
         the dial can leave it -- see the unit header. *)
       procedure HandleBandReport(whichVFO: TVFO; const sCode: string);
 
-      (* What to ask after the band setting moved.  A TRAIT OF THE SUBCLASS:
-        the K4 adds IF$, the K3/KX3 string does not.  The base never asks
-        which radio it is. *)
+      (* What to ask after the band setting moved.  A TRAIT OF THE SUBCLASS;
+        the base never asks which radio it is.  (The K4's string used to add
+        IF$; it is gone -- see HandleIFReport.  The two strings are identical
+        now.) *)
       function  BandChangeQueries: string; virtual; abstract;
 
       // Apply a decoded IF (Transceiver Information) response to this radio's
@@ -117,10 +125,18 @@ type
 
       // Elecraft wire-format helper, shared for the same reason.
       function  ModeStrToMode(sMode: string; sDataMode: string): TRadioMode;
-   public
-      (* A new link has reported no band yet -- then the transport's Connect. *)
-      function  Connect: integer; override;
+      (* A new link has reported no band yet -- then the base's list.  Reached
+        from Connect (first connect, network reconnect) and from a serial
+        reopen, which does not go through Connect. *)
+      procedure ResetPerLinkState; override;
 
+      (* An IF report.  A '$'-addressed one (whichVFO = B) is LOGGED AND
+        DROPPED: the K4 Programmer's Reference gives IF no sub-receiver form,
+        the K4 answers IF$ with a plain IF carrying VFO A, and an IF carries
+        RIT, XIT, split and TX state that no VFO-B reply is documented to
+        report.  A plain IF goes to ParseIFCommand.  Issue #412. *)
+      procedure HandleIFReport(whichVFO: TVFO; const sData: string);
+   public
       (* BN<code>; from ElecraftBandCode.  vfo is not used: BN addresses VFO A,
         as both drivers' copies did before (issue #412 changed only the code). *)
       procedure SetBand(band: TRadioBand; vfo: TVFO = nrVFOA); override;
@@ -237,6 +253,15 @@ begin
       end;
 end;
 
+function ElecraftOnOff(const sData: string; out isOn: boolean): boolean;
+begin
+   Result := (sData = '0') or (sData = '1');
+   if Result then
+      begin
+      isOn := sData = '1';
+      end;
+end;
+
 function ElecraftBandCode(band: TRadioBand): string;
 begin
    case band of
@@ -258,7 +283,7 @@ begin
    end;
 end;
 
-function TElecraftRadio.Connect: integer;
+procedure TElecraftRadio.ResetPerLinkState;
 var
    v: TVFO;
 begin
@@ -272,7 +297,17 @@ begin
       FBandCodeHeard[v] := False;
       FBandCode[v] := 0;
       end;
-   Result := inherited Connect;
+   inherited ResetPerLinkState;
+end;
+
+procedure TElecraftRadio.HandleIFReport(whichVFO: TVFO; const sData: string);
+begin
+   if whichVFO = nrVFOB then
+      begin
+      logger.Debug('[HandleIFReport] IF$ reply (%s) ignored -- IF has no VFO B form', [sData]);
+      Exit;
+      end;
+   Self.ParseIFCommand(sData);
 end;
 
 (* '$' for VFO B, as the wire spells it -- for the log lines only. *)

@@ -777,8 +777,15 @@ Type TFactoryRadioBase = class(TObject)
 
       (* WHAT EVERY NEW LINK FORGETS, ONCE.  The first thing Connect does; a
         driver whose Connect does not call inherited (it owns its transport)
-        calls this instead, so the list is never repeated per driver. *)
-      procedure ResetPerLinkState;
+        calls this instead, so the list is never repeated per driver.
+        ReopenSerialPort calls it too: a reopened port is a new link that does
+        not go through Connect.
+
+        VIRTUAL so a family can add what IT must forget (the Elecraft BN
+        memory, issue #412).  An override calls inherited -- replacing the
+        list wholesale would drop the base's items silently.  Runs on the
+        polling thread while no link is up (before the port opens). *)
+      procedure ResetPerLinkState; virtual;
 
       (* SEND THIS RADIO'S KEEP-ALIVE (issue 6).  Called by MaintainKeepAlive
         every FCapabilities.KeepAliveIntervalMs, on the POLLING thread, and only
@@ -2529,6 +2536,13 @@ begin
          begin
          serialPortObj.Close;
          end;
+      (* THE OLD LINK ENDED AT THE CLOSE, so what it reported is forgotten
+        here -- for the same reason Connect forgets it, and through the same
+        routine.  Before the open, so nothing from the new link can arrive
+        ahead of the reset; and whether or not the open succeeds, because the
+        old link is over either way (issue #412: without this, the first BN
+        after a power cycle found the old value and asked for nothing). *)
+      Self.ResetPerLinkState;
       serialPortObj.OpenRaw(serialBaudRate, serialDataBits, serialStopBits,
                             serialParity, serialRts, serialDtr);
       Result := serialPortObj.IsOpen;

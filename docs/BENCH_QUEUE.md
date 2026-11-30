@@ -9,9 +9,24 @@
   the frequency. (3) Reset Radio Ports: the band is right without touching the radio, and VFO B's band
   shows (on a new radio object it now comes from the FB the first BN$ re-query asks, not from BN$).
   Separately, pull the network cable for a reconnect: the band is still right afterwards (a reconnect
-  asks only IF/IF$, because Initialize runs once per object).
+  asks no BN and no FA/FB -- `RT;XT;RO;FT;ID;MD;DT$;IF;` and the `$` set -- because Initialize runs
+  once per object).
   (4) The same on a K3/K3S over serial, with AI0 and AI2. (The SetBand fix has no bench step: nothing
   in the program calls an Elecraft SetBand today; a band change goes by frequency.)
+  (5) **Follow-up, uncommitted at the time of writing: IF$ and the serial reopen.** The K4 no longer
+  asks `IF$;` (the reference gives IF no `$` form; the log showed it answered by a second plain IF for
+  VFO A), and an `IF$` reply, if one ever came, is dropped. On the K4: the connect and band-change
+  lines in tr4w.log carry no `IF$` and no `XT$` (the K4 answered every `XT$;` with `XT?`, which
+  switched VFO A's XIT off; `XT?` and `XT$` replies now change nothing), no `XT?` appears, and VFO A/B,
+  RIT, XIT and split still show right after a connect -- turn XIT on at the radio, reconnect, and it
+  stays on.
+  On a K3/K3S over serial (the only path that still sends `IF$;`, from Initialize): note what the
+  radio answers to `IF$;` and to `XT$;` (`IF$...`, a plain `IF...`, or `?`) and that VFO A is not
+  overwritten by it -- if the K3 answers either with `?`, drop it from the serial Initialize string too.
+  Then power-cycle the K3 with TR4W running: after `[ReopenSerialPort] ... reopened`, the radio's
+  first BN logs `[HandleBandReport] BN.. -- band setting changed` and one re-query. Also whether the K3
+  still answers `$` commands after the power cycle -- a reopen does NOT re-send `K31;` or the AI level
+  (only the operator's startup command, if one is set, goes again).
 
 - [ ] **The server confirms each QSO: two machines (#407, 2026-11-29). BOTH ENDS MUST BE PROTOCOL 7**
   (deploy TR4WServerPy from branch confirm-407, or the in-tree tr4wserver of the same build). Unit tests
