@@ -236,7 +236,7 @@ no second stage directory, no `tr4w\redist\i386-win32`, no `/DTR4WARCH`, no 32-b
 
 ## Platforms
 
-Windows x86_64 only (32-bit Windows is not supported, ever), Linux x86_64 (app + server + tarball), macOS aarch64 (app + server +
+Windows x86_64 only (32-bit Windows is not supported, ever), Linux x86_64 (app + server + tarball), macOS aarch64 and x86_64 (separate builds, not universal; app + server +
 `.app` bundle). x86_64-win64 compiles, links, passes the unit tests, the corpus and the matrix, and starts —
 and **has not been run for a contest by anyone.** Compiling is not running.
 
@@ -327,7 +327,7 @@ the runner. Pending changes on a runner mean either an un-gitignored artifact or
 something has gone wrong.
 
 `windows11-ci-d12` (`win-ci`), `linux-ci-build-tr4w` (`linux-ci`), `mac-ci-tr4w`
-(`mac-ci`). **One Windows runner, so queue time looks like slow runs** — a job
+(`mac-ci`), `macmini-intel-ci-tr4w` (`mac-intel-ci`: the Intel Mac build, same job run as a matrix; its toolchain and runner `.env` are in `docs/CI_RUNNER_SETUP.md`, and it keeps to the versions proven on issue 409). **One Windows runner, so queue time looks like slow runs** — a job
 reported at 19m57s ran in ~18s. Check queue time before diagnosing a hang.
 
 **But a job QUEUED while a matching runner shows online and IDLE is not queue

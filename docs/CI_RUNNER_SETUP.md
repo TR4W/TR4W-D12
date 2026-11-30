@@ -1,7 +1,7 @@
 # Setting up a self-hosted CI runner
 
-**Written 2026-08-14**, from actually doing it on `win-ci`. **Corrected 2026-09-28: there are now
-THREE runners, and this document described only the first.**
+**Written 2026-08-14**, from actually doing it on `win-ci`. **Corrected 2026-09-28: there are
+runners for every platform, and this document described only the first.**
 
 TR4W's workflows run on **self-hosted runners** — one per platform — because the build needs a
 FreePascal + Lazarus toolchain that no GitHub-hosted image carries, and because the macOS
@@ -11,7 +11,8 @@ signing identity lives in a machine's keychain rather than in a secret. This is 
 |---|---|---|
 | `windows11-ci-d12` | `win-ci` | the app, `tr4wserver`, the NSIS installer, the VirusTotal scan, the release |
 | `linux-ci-build-tr4w` | `linux-ci` | the app, the server, the tarball and the AppImage |
-| `mac-ci-tr4w` | `mac-ci` | the app, the server, the `.dmg`, the `.pkg`, the `.dSYM`s — and signs and notarizes them |
+| `mac-ci-tr4w` | `mac-ci` | Apple silicon: the app, the server, the `.dmg`, the `.pkg`, the `.dSYM`s — and signs and notarizes them |
+| `macmini-intel-ci-tr4w` | `mac-intel-ci` | the same for Intel Macs; see [The Intel Mac runner](#the-intel-mac-runner) |
 
 **ONE WINDOWS RUNNER, so queue time reads as slow runs.** A job reported at 19m57s once ran in ~18s.
 Check queue time before diagnosing a hang.
@@ -43,7 +44,8 @@ time, and does not exercise the packaging, signing and upload path a release tak
 *diagnosis* — a log, hardware, an interactive experiment. (NY4I, 2026-09-28: *"that was before
 self-hosted running system and github ci builds were used."*)
 
-**Each job's `runs-on:` label must exist on its runner** — `win-ci`, `linux-ci`, `mac-ci`. A missing
+**Each job's `runs-on:` label must exist on its runner** — `win-ci`, `linux-ci`, `mac-ci`,
+`mac-intel-ci`. A missing
 or misspelled label is the single most common way to end up with a job queued forever against a
 healthy runner.
 
@@ -154,6 +156,63 @@ workstation, so the VM is not a meaningful bottleneck.
 since 2026-10-14. The box's runners are `actions-runner` (`ny4i/TR4QT`),
 `actions-runner-n4af-tr4w` (`n4af/TR4W`), `actions-runner-qk4` (`ny4i/QK4`) and
 `actions-runner-v334` (this repo); `actions-runner-fresh*` are unconfigured.
+
+## The Intel Mac runner
+
+A Mac mini (2018, Intel), `ssh macmini-intel-ci`, user `toms`. **It is not a dedicated build
+machine**, so nothing here uses `sudo` except the Xcode licence, and nothing is installed with
+Homebrew. The oldest macOS the Intel build supports is 15.7.
+
+**The setup is the one that was proven on an Intel MacBook Air (issue 409). Do not substitute
+versions without proving the result on screen again:**
+
+| part | version | where |
+|---|---|---|
+| Xcode | 26.6, command-line tools only | `/Applications/Xcode-26.6.app` |
+| FPC | 3.2.2, the official `fpc-3.2.2.intelarm64-macosx.dmg` | `~/tr4w-toolchain/fpc` |
+| Lazarus | 4.8, commit `62c14a4d`, cocoa LCL | `~/tr4w-toolchain/lazarus` |
+| OpenSSL | built from source | `~/tr4w-toolchain/openssl-dylibs` |
+
+The Xcode 26.6 **application** will not open there (it asks for macOS 26.2); its command-line
+tools run, selected by `DEVELOPER_DIR`. `xcode-select` is not changed. An older Xcode 13.4.1 is
+also on the machine and is not used.
+
+1. Unpack Apple's `Xcode_26.6_Universal.xip` (`xip --expand`) and move the result to the path
+   above. Agree to the licence (needs the password): run this and type **`agree`** at the end of
+   the text.
+   `sudo DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer xcodebuild -license`
+2. Toolchain and OpenSSL. Both scripts check what they download and write only under
+   `~/tr4w-toolchain`:
+
+   ```sh
+   export DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer
+   sh tr4w/build/setup-mac-intel-toolchain.sh <the fpc dmg>
+   sh tr4w/build/setup-mac-intel-openssl.sh
+   ```
+
+3. Register the runner in `~/actions-runner-tr4w` (the `osx-x64` package), label
+   **`mac-intel-ci` and never `mac-ci`**:
+
+   ```sh
+   ./config.sh --url https://github.com/TR4W/TR4W-D12 --token <REG_TOKEN> \
+               --name macmini-intel-ci-tr4w --labels mac-intel-ci --work _work
+   ```
+
+4. Add these lines to the runner's `.env` file. They are what only this machine needs, which is
+   why `release.yml` does not set them:
+
+   ```
+   DEVELOPER_DIR=/Applications/Xcode-26.6.app/Contents/Developer
+   PPC_CONFIG_PATH=/Users/toms/tr4w-toolchain/etc
+   TR4W_MAC_OPENSSL_DIR=/Users/toms/tr4w-toolchain/openssl-dylibs
+   ```
+
+5. `./svc.sh install && ./svc.sh start`. This is a LaunchAgent, as on `mac-ci`: **it runs only
+   while `toms` is logged in**, so after a restart somebody logs in (or automatic login is on).
+6. Signing: the **Developer ID Application** and **Developer ID Installer** identities, with
+   their private keys, go in `toms`'s login keychain. NY4I moves them; they never go in a
+   repository secret. Until then the Intel job builds and then fails at packaging, because
+   `TR4W_MAC_SIGN=1` refuses to produce an unsigned download.
 
 ## Three traps this setup surfaced
 

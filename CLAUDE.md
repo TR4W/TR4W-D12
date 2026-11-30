@@ -224,7 +224,8 @@ do not invent a substitute guard in passing, and do not repeat the retracted cla
 ### Building off Windows
 
 **THREE PLATFORMS BUILD FROM THIS TREE**, as of 2026-09-08 — Windows, Linux x86_64 and macOS
-aarch64. **Windows is x86_64-win64 ONLY, and 32-bit Windows is not supported and never will be**
+(aarch64, and separately x86_64 for Intel Macs, not a universal binary; the Intel builder is in
+[`docs/CI_RUNNER_SETUP.md`](docs/CI_RUNNER_SETUP.md)). **Windows is x86_64-win64 ONLY, and 32-bit Windows is not supported and never will be**
 (issue 299; NY4I, 2026-11-12: *"I have no plans to ever support 32 bit Windows OS"*): the build
 scripts take no `-Cpu`/`-Os`, there is no i386 build, and `tr4w\target` holds the 64-bit DLL set.
 The 32-bit build existed as a safety net behind `-Cpu i386` from the 2026-11-12 flip until that

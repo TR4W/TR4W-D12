@@ -13,10 +13,10 @@
 # stable API or wire format (its README), so the server end -- TR4WServerPy's
 # libtailcat -- must be built from the SAME commit.
 #
-# TO MOVE TO A NEWER GO: change GO_VERSION and all three GO_SHA256 values. They
-# are the sha256 column of https://go.dev/dl/ for these three archives:
+# TO MOVE TO A NEWER GO: change GO_VERSION and every GO_SHA256 value. They
+# are the sha256 column of https://go.dev/dl/ for these archives:
 #   go<version>.windows-amd64.zip   go<version>.linux-amd64.tar.gz
-#   go<version>.darwin-arm64.tar.gz
+#   go<version>.darwin-arm64.tar.gz go<version>.darwin-amd64.tar.gz
 # upstream's go.mod names the minimum (go 1.27.2 at this commit).
 
 TAILCAT_REPO=https://github.com/tailscale/tailcat.git
@@ -26,3 +26,4 @@ GO_VERSION=1.27.3
 GO_SHA256_WINDOWS_AMD64=f26081f438319757f8a1b46d7d0b2c5ec7583d4038e485e0aa725cfde7885fff
 GO_SHA256_LINUX_AMD64=65efbc80fdc1fa2cd2631cad5b481777a68e8725f34e89f50fc6ac714e379b40
 GO_SHA256_DARWIN_ARM64=dd3908cf20959d798c1e06ebe5b72213f0505ce01373b40ce3110975a6cd99c2
+GO_SHA256_DARWIN_AMD64=b6f8e931e4ab497fcde6da8ae4499a58f9d258e55c8a80824a516eae5950a750
