@@ -13344,3 +13344,8 @@ msgstr ""
 #, fuzzy
 msgid "NEXTBANDMAP_INACTIVE needs Two Radio Mode"
 msgstr ""
+
+#: uappstrings.snetnotconfirmedcount
+#, fuzzy
+msgid "Not confirmed by the server: %d"
+msgstr ""

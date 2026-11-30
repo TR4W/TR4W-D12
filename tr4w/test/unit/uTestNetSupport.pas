@@ -36,7 +36,8 @@ unit uTestNetSupport;
 interface
 
 uses
-   SysUtils, Classes, SyncObjs, VC, uTR4WTestFramework, uNetCatchUp, uWireQso;
+   SysUtils, Classes, SyncObjs, VC, uTR4WTestFramework, uNetCatchUp, uWireQso,
+   uNetFraming;
 
 type
    TNetStoreTestCase = class(TTestCase)
@@ -96,6 +97,11 @@ type
       FLast: TWireValues;
       FLastSender: Byte;
       FAttempts: integer;
+      (* The QSO messages written, in order: wire id and guid. *)
+      FRowIds: array of Word;
+      FRowGuids: array of string;
+      FRowCount: integer;
+      FAnswered: integer;
    public
       (* The 1-based number of the write from which writes fail; 0 never. *)
       FailFrom: integer;
@@ -114,7 +120,18 @@ type
       function Last: TWireValues;
       function LastSender: Byte;
       function LastValue(const aColumn: string): string;
+      (* The next written QSO message the test has not answered yet, as the
+        server would name it. False when there is none. *)
+      function NextUnanswered(out aKindId: Word; out aGuid: string): boolean;
    end;
+
+(* THE SERVER'S REPLY THROUGH THE REAL RECEIVE ARM, then the settle the drain
+  does after a read. *)
+procedure FeedWireReply(aKindId: Word; const aGuid: string;
+                        aOutcome: TNetReplyOutcome = nroStored);
+(* Answers "stored" to every QSO message aLink has written and the test has not
+  answered yet. Returns how many. *)
+function ConfirmWritten(aLink: TStubLink): integer;
 
 (* A WIRE ROW with every column at its default, then these set. aComputerId is the
   letter of the station that logged it. *)
@@ -144,7 +161,63 @@ implementation
 
 uses
    sqldb, FileUtil, utils_text, TF, Version, uNet, uNetHello, uLogStore, uLogDatabase,
-   uLogRepository, uContestRegistry, PostUnit, uNetFraming, uQsoColumns;
+   uLogRepository, uContestRegistry, PostUnit, uQsoColumns;
+
+procedure PutReply(aKindId: Word; const aGuid: string; aOutcome: TNetReplyOutcome);
+var
+   packet: TBytes;
+   i: integer;
+   desync: boolean;
+begin
+   packet := BuildWireReply(aKindId, aOutcome, aGuid);
+   for i := 0 to High(packet) do
+      begin
+      NetBuffer[i + 1] := AnsiChar(packet[i]);
+      end;
+   if (ConsumeNetBuffer(Length(packet), desync) <> Length(packet)) or desync then
+      begin
+      raise Exception.Create('the reply was not consumed whole');
+      end;
+end;
+
+procedure FeedWireReply(aKindId: Word; const aGuid: string;
+                        aOutcome: TNetReplyOutcome);
+begin
+   PutReply(aKindId, aGuid, aOutcome);
+   SettleServerProgress;
+end;
+
+function ConfirmWritten(aLink: TStubLink): integer;
+var
+   kindId: Word;
+   guid: string;
+begin
+   Result := 0;
+   while aLink.NextUnanswered(kindId, guid) do
+      begin
+      PutReply(kindId, guid, nroStored);
+      Inc(Result);
+      end;
+   SettleServerProgress;
+end;
+
+function TStubLink.NextUnanswered(out aKindId: Word; out aGuid: string): boolean;
+begin
+   aKindId := 0;
+   aGuid := '';
+   FLock.Enter;
+   try
+      Result := FAnswered < FRowCount;
+      if Result then
+         begin
+         aKindId := FRowIds[FAnswered];
+         aGuid := FRowGuids[FAnswered];
+         Inc(FAnswered);
+         end;
+   finally
+      FLock.Leave;
+   end;
+end;
 
 function WireValue(const aValues: TWireValues; const aColumn: string): string;
 begin
@@ -240,6 +313,14 @@ begin
             FLast := values;
             FLastSender := sender;
             FWritten.Add(kind + WireValue(values, 'callsign'));
+            if FRowCount = Length(FRowIds) then
+               begin
+               SetLength(FRowIds, (FRowCount * 2) + 64);
+               SetLength(FRowGuids, Length(FRowIds));
+               end;
+            FRowIds[FRowCount] := id;
+            FRowGuids[FRowCount] := WireValue(values, 'guid');
+            Inc(FRowCount);
             end
          else
             begin

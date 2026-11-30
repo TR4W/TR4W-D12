@@ -408,10 +408,10 @@ function ConsumeNetBuffer(const i: integer; out aDesync: boolean): integer;
   has already been acted on. NetServiceResend is that step; ResendOfflineWork is
   the work and may be called directly.
 
-  WHEN A QSO COUNTS AS SENT is uNetResend's header: when the writer thread has
-  handed its bytes to the socket, not when it was posted. A flag changes only
-  then, on the main thread (SettleServerProgress). A packet that is never
-  written leaves its row owing, and the next link sends it again.
+  WHEN A QSO COUNTS AS SENT is uNetResend's header: when the SERVER'S REPLY
+  names its guid (protocol 7), not when it was posted or written. A flag changes
+  only then, on the main thread (SettleServerProgress). A row that is never
+  confirmed stays owing, and the next link sends it again.
 
   WHAT A SECOND SEND DOES. Nothing: both servers and this client ignore a QSO
   whose (ceQSOID1, ceQSOID2) they already hold (ReceivedQsoIsKnown). *)
@@ -442,7 +442,7 @@ procedure NetServiceCatchUp;
 (* THE THIRD HALF: RESTOCKING A SERVER THAT LOST ITS LOG (2026-10-28). The fetch
   that catches this station up also shows which of THIS log's QSOs the server
   lacks (uNetCatchUp.TPushPlan); this posts them. Each goes as NET_WIRE_OFFLINE_ID,
-  which both servers store, ACK and do NOT relay, so the stations that are
+  which both servers store, answer and do NOT relay, so the stations that are
   connected are not flooded. NO TAG: the rows are already sent_to_server = 1, so
   no flag is written when the packets go (SettleServerProgress sees nothing to
   settle). A link that drops half way needs no repair: the plan is made again
@@ -465,10 +465,23 @@ function NetCanRestock: boolean;
   read yet. TPushPlan counts them as owed. Cleared when a link comes up. *)
 function NetResentThisLink: TGuidSet;
 
-(* Record what became of the QSO packets the writer thread has finished with,
-  and bring tUSQ / tUSQE into line with the log. Main thread. The writer
-  schedules it; a test calls it. *)
+(* Take in what the writer thread has finished with (a write starts the reply
+  clock) and what the server has confirmed, record the confirmed rows in the log
+  and bring tUSQ / tUSQE into line with it. Main thread. The writer schedules it,
+  the drain calls it after the replies; a test calls it. *)
 procedure SettleServerProgress;
+
+(* THE LINK THAT ACCEPTS WRITES AND DELIVERS NOTHING (protocol 7). When a QSO or
+  edit has been written and no reply has come for NET_CONFIRM_TIMEOUT_MS, the
+  link is dropped so the retry timer reconnects and the resend sends what is
+  unconfirmed. NetLinkTick calls it; a test passes its own aNow. True when it
+  dropped the link. *)
+function NetCheckConfirmStall(const aNow: QWord): boolean;
+
+(* QSOs and edits the server has not confirmed: the rows the LOG says are owed,
+  whether they are on their way, were logged offline or could not be stored.
+  What the Network window shows. *)
+function NetUnconfirmedCount: Cardinal;
 
 (* Do we already hold this QSO? A QSO arriving twice -- a resend of one the
   server had, an overlap of a live send and a resend -- must be logged once. It is
@@ -542,21 +555,6 @@ var
   PreviousSerialNumberType              : TSerialNumberType = sntUnknown {sntFree};
 
   ServerSerialNumber                    : integer;
-  (* A PORTABLE EVENT, NOT A WIN32 HANDLE (2026-09-08).
-
-    THIS ONE WAS SEPARABLE AND THE OTHER THREE ARE NOT, which is the whole
-    reason it moved on its own. tCW_Event, tCWPaddle_Event and tDVP_Event are
-    handed to winmm's timeSetEvent with TIME_CALLBACK_EVENT_SET -- the
-    multimedia timer signals the Win32 HANDLE itself -- so they cannot become
-    a TEvent without replacing the CW element clock. tNet_Event never touches
-    timeSetEvent: it is an ordinary producer/consumer signal between the
-    network reader and the log-sync loop, and TEvent does that on every
-    platform.
-
-    AUTO-RESET, matching CreateEvent(nil, FALSE, FALSE, nil): TEvent's second
-    argument is ManualReset, so False here means the wait consumes the signal
-    exactly as the Win32 one did. *)
-  tNet_Event                            : SyncObjs.TEvent;
   CurrentDisplayedRow                   : integer = 1;
 
   MF                                    : MultsFrequencies;
@@ -1070,6 +1068,33 @@ begin
    end;
 end;
 
+(* THE SERVER'S REPLY TO ONE OF THIS STATION'S QSO MESSAGES (protocol 7). It only
+  goes into the ledger here; the log is written once, after the whole read
+  (SettleServerProgress), so a large resend is not one transaction per row. *)
+procedure HandleWireReply(const aPayload: TBytes);
+var
+   kindId: Word;
+   outcome: TNetReplyOutcome;
+   guid: string;
+begin
+   if not TakeWireReply(aPayload, kindId, outcome, guid) then
+      begin
+      logger.Warn('[Net] a reply from the server could not be read and was ignored');
+      Exit;
+      end;
+   GNetDelivery.Confirm(kindId, guid, outcome, GetTickCount64);
+   if outcome = nroNotStored then
+      begin
+      logger.Warn('[Net] the server did NOT store QSO guid %s (message %d); it ' +
+                  'stays owed and goes again on a later link', [guid, kindId]);
+      end
+   else
+      begin
+      logger.Debug('[Net] the server holds QSO guid %s (message %d, outcome %d)',
+                   [guid, kindId, Ord(outcome)]);
+      end;
+end;
+
 (* A STATION ON ANOTHER BUILD IS REPORTED, NEVER REFUSED (issue 120 item 4).
   One Error line and one operator notice per (station, version) per link,
   through the notice latch the contest report uses. The server's own version
@@ -1237,7 +1262,7 @@ var
           past it, so it is a desync (the buffer is dropped, the link is kept
           and the server, which judges the same way, has dropped the sender). A
           frame that is not all here yet is a short tail. *)
-        if NetIsWireId(MsgId) then
+        if NetIsLengthFramedId(MsgId) then
            begin
            if (i - Bufindex + 1) < NET_WIRE_HEADER_SIZE then
               begin
@@ -1267,7 +1292,14 @@ var
               WirePayload[WireK] := Byte(NetBuffer[Bufindex + NET_WIRE_HEADER_SIZE + WireK]);
               inc(WireK);
               end;
-           HandleWireMessage(MsgId, WirePayload);
+           if MsgId = NET_WIRE_REPLY_ID then
+              begin
+              HandleWireReply(WirePayload);
+              end
+           else
+              begin
+              HandleWireMessage(MsgId, WirePayload);
+              end;
            inc(Bufindex, WireTotal);
            if Bufindex - 1 >= i then
               begin
@@ -1518,10 +1550,6 @@ var
 
                 SM_GETSTATUS_MESSAGE: SendFullStationStatus;
 
-                SM_RECEIVED_UPDATED_QSO_MESSAGE:
-//                asm                nop end;
-                  tNet_Event.SetEvent;
-
                 SM_SERIAL_NUMBER_CHANGED:
                   begin
                     ServerSerialNumber := ServerMessagePtr^.smParam;
@@ -1642,10 +1670,22 @@ var
    GStationStateLock: SyncObjs.TCriticalSection = nil;
    GNetDrainer: TNetDrainer = nil;
    GNetPending: TBytes;   { nil to begin with -- a dynamic array is }
+   (* Bytes have arrived that the main thread has not parsed yet. A reply may be
+     among them, so silence is not judged while this is set. Under GNetLock. *)
+   GNetUnparsed: boolean = False;
 
 procedure TNetDrainer.Drain(Data: PtrInt);
 begin
+   GNetLock.Acquire;
+   try
+      GNetUnparsed := False;
+   finally
+      GNetLock.Release;
+   end;
    DrainBuffer;
+   (* THE ROWS THE REPLIES IN THAT READ CONFIRMED, written down in one go and
+     before the resend asks the log what is still owed. *)
+   SettleServerProgress;
    (* AFTER everything that arrived has been handled, whatever it was: a server
      HELLO and the refusal that may follow it in one read are both acted on
      before any QSO is posted. *)
@@ -1806,6 +1846,7 @@ begin
       have := Length(GNetPending);
       SetLength(GNetPending, have + Length(aData));
       Move(aData[0], GNetPending[have], Length(aData));
+      GNetUnparsed := True;
    finally
       GNetLock.Release;
    end;
@@ -1902,6 +1943,9 @@ begin
    GResentQsoCount := 0;
    GCatchUpDue := False;
    GResentKeys.Clear;
+   (* NOTHING POSTED ON THE LAST LINK WILL BE ANSWERED ON THIS ONE. Without this
+     one lost edit would leave its row dirty for ever. *)
+   GNetDelivery.ForgetInFlight;
 end;
 
 function NetDeliveryLedger: TNetDelivery;
@@ -1926,6 +1970,7 @@ begin
      NetClient.Disconnect;
      end;
   GNetPending := nil;
+  GNetUnparsed := False;
   ServerSerialNumber := 0;
   FillChar(MF, SizeOf(MultsFrequencies), 0);
   NetLinkChanged;
@@ -2964,8 +3009,88 @@ begin
    ShowConnectionStatus(TC_DISCONNECTEDFROM);
 end;
 
+function NetUnconfirmedCount: Cardinal;
+begin
+   Result := tUSQ + tUSQE;
+end;
+
+(* Recount the owed rows, and tell the watchers when the number changed. *)
+procedure RefreshUnconfirmedCount;
+var
+   unsent, dirty: integer;
+begin
+   if not LogStoreCountUnsentToServer(unsent, dirty) then
+      begin
+      Exit;
+      end;
+   if (Cardinal(unsent) = tUSQ) and (Cardinal(dirty) = tUSQE) then
+      begin
+      Exit;
+      end;
+   tUSQ := unsent;
+   tUSQE := dirty;
+   (* THE LOG LINE for these two numbers; the Network window shows their sum. *)
+   logger.Debug('[Net] still owed to the server: %d QSO(s), %d edit(s)',
+                [unsent, dirty]);
+   NetLinkObservers.Notify(nil);
+end;
+
+function NetCheckConfirmStall(const aNow: QWord): boolean;
+var
+   silent: integer;
+   givenUp: string;
+   unparsed: boolean;
+begin
+   Result := False;
+   if not NetIsConnected then
+      begin
+      Exit;
+      end;
+   SettleServerProgress;
+
+   GNetLock.Acquire;
+   try
+      unparsed := GNetUnparsed;
+   finally
+      GNetLock.Release;
+   end;
+   if unparsed then
+      begin
+      Exit;
+      end;
+
+   if not GNetDelivery.CheckStall(aNow, NET_CONFIRM_TIMEOUT_MS, silent, givenUp) then
+      begin
+      Exit;
+      end;
+   Result := True;
+   logger.Warn('[Net] no reply from the server for %d s while %d QSO message(s) ' +
+               'awaited one; dropping the link so that what is unconfirmed is ' +
+               'sent again', [NET_CONFIRM_TIMEOUT_MS div 1000, silent]);
+   if givenUp <> '' then
+      begin
+      logger.Error('[Net] NEVER ANSWERED after %d dropped links (message id and ' +
+                   'guid): %s. These stay owed and are still sent, but no longer ' +
+                   'drop the link. Check the server log.',
+                   [NET_CONFIRM_MAX_STALL_DROPS, givenUp]);
+      end;
+   NetLinkWentDown;
+end;
+
 procedure NetLinkTick;
 begin
+   (* A QSO LOGGED WHILE THE LINK IS DOWN IS POSTED NOWHERE, so only a recount
+     shows it. *)
+   RefreshUnconfirmedCount;
+
+   (* A LINK THAT LOOKS UP AND ANSWERS NOTHING IS DROPPED; the next tick
+     reconnects it. *)
+   if GLinkWanted and NetIsConnected and (not ThreadStarted(NetThreadID)) then
+      begin
+      NetCheckConfirmStall(GetTickCount64);
+      Exit;
+      end;
+
    (* THE RETRY, FOR AS LONG AS A LINK IS WANTED. TryConnectToNetwork refuses on
      its own while connected, while a refusal stands, and while an attempt is
      already running, so this needs no state of its own. *)
@@ -3044,11 +3169,9 @@ begin
       logger.Info('[Net] leaving the network');
       end;
    NetDisconnect;
-   (* THE DRAIN THAT NetDisconnect GIVES THE WRITER IS WHEN THE LAST QSOS GO, and
-     the main thread's settle is queued behind this very call, so it would never
-     run: the program is exiting. Record what became of them now, while the log
-     is still open. Whatever it misses is sent again next time and ignored by
-     whoever already has it. *)
+   (* RECORD WHAT THE SERVER HAS ALREADY CONFIRMED, while the log is still open:
+     the main thread's queued settle would never run. Whatever is unconfirmed is
+     sent again next time and ignored by whoever already has it. *)
    SettleServerProgress;
    NetTunnelClose;
 end;
@@ -3644,15 +3767,17 @@ begin
    StartServerCatchUp(cuOnConnect);
 end;
 
-(* WHAT BECAME OF THE QSO PACKETS THE WRITER HAS FINISHED WITH, written down.
-  Main thread. Flags only, in one transaction; a QSO whose bytes reached the
-  socket is marked sent, an edit is cleared when every edit packet for it has,
-  and anything that failed is left exactly as it was -- owing. *)
+(* WHAT THE WRITER HAS FINISHED WITH, AND WHAT THE SERVER HAS CONFIRMED, taken
+  in and written down. Main thread. Flags only, in one transaction: a QSO is
+  marked sent when the server says it holds it, an edit is cleared when every
+  edit packet for it has been confirmed, and anything else is left exactly as it
+  was -- owing. A written packet changes no flag; it starts the reply clock. *)
 procedure SettleServerProgress;
 var
    sent, edited: TNetTags;
    sentKeys, editKeys: TQsoSessionKeys;
-   lost, i, unsent, dirty: integer;
+   lost, i: integer;
+   written: boolean;
    id1, id2: Cardinal;
 begin
    if GNetDelivery = nil then
@@ -3660,11 +3785,9 @@ begin
       Exit;
       end;
 
-   GNetDelivery.Settle(sent, edited, lost);
-   if (Length(sent) = 0) and (Length(edited) = 0) and (lost = 0) then
-      begin
-      Exit;
-      end;
+   written := GNetDelivery.Unsettled > 0;
+   GNetDelivery.Settle(GetTickCount64, lost);
+   GNetDelivery.TakeMarks(sent, edited);
 
    SetLength(sentKeys, Length(sent));
    for i := 0 to High(sent) do
@@ -3685,9 +3808,9 @@ begin
       begin
       if not LogStoreMarkServerProgress(sentKeys, editKeys) then
          begin
-         logger.Error('[Net] could not record that %d QSO(s) and %d edit(s) ' +
-                      'reached the server; they stay unsent and go again on ' +
-                      'the next link', [Length(sentKeys), Length(editKeys)]);
+         logger.Error('[Net] could not record that the server confirmed %d QSO(s) ' +
+                      'and %d edit(s); they stay unsent and go again on the next ' +
+                      'link', [Length(sentKeys), Length(editKeys)]);
          end;
       end;
 
@@ -3698,14 +3821,9 @@ begin
                   'and a restock is planned again from the server''s log', [lost]);
       end;
 
-   if LogStoreCountUnsentToServer(unsent, dirty) then
+   if written or (lost > 0) or (Length(sentKeys) > 0) or (Length(editKeys) > 0) then
       begin
-      tUSQ := unsent;
-      tUSQE := dirty;
-      (* THE ONLY PLACE THESE TWO NUMBERS CAN BE READ is this line: the log
-        compare window that showed them is gone (Phase 1, C6). *)
-      logger.Debug('[Net] still owed to the server: %d QSO(s), %d edit(s)',
-                   [unsent, dirty]);
+      RefreshUnconfirmedCount;
       end;
 end;
 
@@ -3748,9 +3866,11 @@ end;
   A row that cannot be read, a message over the wire's limit, or a refusal at
   SendToNet posts nothing and answers False (the first two are logged here).
   aGuid is the row's guid for the caller's ledger ('' when nothing was built).
-  True means POSTED, not delivered. *)
-function PostWireRow(aRecordType: Word; aRowId: Int64; aTag: Int64;
-                     out aGuid: string): boolean;
+  True means POSTED, not delivered. A posted row with a tag then AWAITS the
+  server's reply (the ledger). An EDIT that cannot be posted is told to the
+  ledger too, so that no earlier edit's reply clears the row's dirty flag. *)
+function TryPostWireRow(aRecordType: Word; aRowId: Int64; aTag: Int64;
+                        out aGuid: string): boolean;
 var
    values: TWireValues;
    packet: TBytes;
@@ -3794,11 +3914,21 @@ begin
       Exit;
       end;
 
-   if (aRecordType = NET_WIRE_EDIT_ID) and (GNetDelivery <> nil) then
+   if GNetDelivery <> nil then
       begin
-      GNetDelivery.EditPosted(aTag);
+      GNetDelivery.Posted(aRecordType, aGuid, aTag);
       end;
    Result := True;
+end;
+
+function PostWireRow(aRecordType: Word; aRowId: Int64; aTag: Int64;
+                     out aGuid: string): boolean;
+begin
+   Result := TryPostWireRow(aRecordType, aRowId, aTag, aGuid);
+   if (not Result) and (aRecordType = NET_WIRE_EDIT_ID) and (GNetDelivery <> nil) then
+      begin
+      GNetDelivery.EditNotPosted;
+      end;
 end;
 
 function SendRowToServer(RecordType: Word; aRowId: Int64; aTag: Int64): boolean;
@@ -3958,12 +4088,6 @@ initialization
   GNetDelivery := TNetDelivery.Create;
   GResentKeys := TGuidSet.Create;
 
-  (* OWNED HERE NOW, not created in uProgramMain's CreateEvent block with the
-    three CW/DVP events. It is this unit's signal and nothing outside uses it,
-    so its lifetime belongs with GNetLock's rather than in the startup
-    sequence. *)
-  tNet_Event  := SyncObjs.TEvent.Create(nil, False, False, '');
-
 finalization
   (* SAFE BY ORDER, not by a lock. Unit finalization runs after the program
     body has returned, and ExitProgram calls NetLinkShutdown (which calls
@@ -3978,7 +4102,6 @@ finalization
   FreeAndNil(GResentKeys);
   FreeAndNil(GNetLock);
   FreeAndNil(GStationStateLock);
-  FreeAndNil(tNet_Event);
 
 end.
 {

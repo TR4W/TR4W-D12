@@ -35,7 +35,7 @@ REPO = os.path.dirname(os.path.dirname(HERE))
 PROBE = os.path.join(HERE, 'netprobe.py')
 SQLITE_DLL = os.path.join(REPO, 'tr4w', 'redist', 'x86_64-win64', 'sqlite3.dll')
 
-DEFAULT_CASES = ['qso', 'burst', 'edit', 'dup', 'hello', 'resend', 'restock',
+DEFAULT_CASES = ['confirm', 'qso', 'burst', 'edit', 'dup', 'hello', 'resend', 'restock',
                  'catchup', 'serial', 'badcrc', 'big', 'legacy', 'offline-ack',
                  'clear']
 

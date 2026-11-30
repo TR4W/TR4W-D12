@@ -234,7 +234,8 @@ var
   ServerBuffer                          : array[0..NET_RECEIVE_BUFFER_SIZE - 1] of AnsiChar;
   (* OFFLINE QSOs stored in the run being held, whose ACK waits for the commit:
     sent only after the store's Release returned True (13.6 rule 11). *)
-  PendingOfflineAcks                    : integer = 0;
+  (* The replies a held run of OFFLINE rows owes after its commit. *)
+  OfflineReplies                        : TWireReplyRun = nil;
   tr4wServerPassword                    : array[0..010] of AnsiChar;
   (* The message-only window that receives WM_SOCK_*. Owned by the program
     (tr4wserver.lpr); declared here because RunServer and RunSyncListener are
@@ -316,7 +317,8 @@ var
 //procedure SortServerLog;
 //function SortServerLogArrayShell: boolean;
 
-procedure SendConfirmMessage(s: TClientHandle);
+procedure SendWireReply(s: TClientHandle; const aReply: TWireReply);
+procedure SendWireReplies(s: TClientHandle; const aReplies: TWireReplies);
 procedure SerialNumbersChanged;
 procedure UpdateSerialNumbersStatus(s: TClientHandle; Status: TSerialNumberType);
 (* THE ADDRESS TO BIND TO, from TR4WSERVER.INI key BIND ADDRESS.
@@ -722,6 +724,17 @@ begin
                 arm sends. It consumes the whole frame whatever the verdict: a
                 refused row does not drop the link. *)
               Bufindex := Bufindex + HandleWireFrame(aSocket, Bufindex);
+            end;
+
+          NET_WIRE_REPLY_ID:
+            begin
+              SkipSize := NET_WIRE_HEADER_SIZE +
+                          (Ord(ServerBuffer[Bufindex + 2]) or
+                           (Ord(ServerBuffer[Bufindex + 3]) shl 8) or
+                           (Ord(ServerBuffer[Bufindex + 4]) shl 16) or
+                           (Ord(ServerBuffer[Bufindex + 5]) shl 24));
+              logger.Warn('[Net] a station sent a server reply message -- skipped');
+              Bufindex := Bufindex + SkipSize;
             end;
 
           NET_CLIENTSTATUS_ID:
@@ -1144,17 +1157,27 @@ begin
 
   if outcome.RunFailed then
      begin
-     (* The whole held run was rolled back: nothing in it may be acknowledged. *)
-     PendingOfflineAcks := 0;
+     (* The whole held run was rolled back: everything it owed is "not
+       stored", and goes before this row's own reply. *)
+     if OfflineReplies <> nil then
+        begin
+        SendWireReplies(aSocket, OfflineReplies.Take(False));
+        end;
      end;
-  if outcome.AckAfterRelease then
-     begin
-     inc(PendingOfflineAcks);
-     end;
-  if outcome.AckNow then
-     begin
-     SendConfirmMessage(aSocket);
-     end;
+  case outcome.ReplyTiming of
+     wrNow:
+        begin
+        SendWireReply(aSocket, outcome.Reply);
+        end;
+     wrAfterRelease:
+        begin
+        if OfflineReplies = nil then
+           begin
+           OfflineReplies := TWireReplyRun.Create;
+           end;
+        OfflineReplies.Defer(outcome.Reply);
+        end;
+  end;
   if outcome.Relay then
      begin
      ServerBuffer[aAt + NET_WIRE_HEADER_SIZE] := AnsiChar(ClientsSoocketsArray[slot].clHello.hmComputerID);
@@ -1172,26 +1195,23 @@ end;
 
 procedure FinishOfflineRun(aSocket: Cardinal);
 var
-  i, acks: integer;
+  committed: boolean;
 begin
-  acks := PendingOfflineAcks;
-  PendingOfflineAcks := 0;
   if ServerLogStore = nil then
      begin
      Exit;
      end;
-  if ServerLogStore.Release then
+  committed := ServerLogStore.Release;
+  if (OfflineReplies = nil) or (OfflineReplies.Count = 0) then
      begin
-     for i := 1 to acks do
-        begin
-        SendConfirmMessage(aSocket);
-        end;
-     end
-  else if acks > 0 then
-     begin
-     logger.Error('[Net] the commit of a run of OFFLINE QSOs failed: ' + IntToStr(acks) +
-                  ' row(s) are NOT acknowledged');
+     Exit;
      end;
+  if not committed then
+     begin
+     logger.Error('[Net] the commit of a run of OFFLINE QSOs failed: ' +
+                  IntToStr(OfflineReplies.Count) + ' row(s) are answered "not stored"');
+     end;
+  SendWireReplies(aSocket, OfflineReplies.Take(committed));
 end;
 
 (* THE LOG-INFO PACKET (sent on admit) now carries the ROW COUNT in
@@ -1603,10 +1623,23 @@ begin
   DisplaySENDBytes;
 end;
 
-procedure SendConfirmMessage(s: TClientHandle);
+(* THE REPLY TO ONE QSO MESSAGE (protocol 7), to its sender only. *)
+procedure SendWireReply(s: TClientHandle; const aReply: TWireReply);
+var
+  packet: TBytes;
 begin
-  ServerMessage.smMessage := SM_RECEIVED_UPDATED_QSO_MESSAGE;
-  sSend(s, ServerMessage, SizeOf(ServerMessage), dmROLQ);
+  packet := BuildWireReply(aReply.KindId, aReply.Outcome, aReply.Guid);
+  sSend(s, packet[0], Length(packet), dmROLQ);
+end;
+
+procedure SendWireReplies(s: TClientHandle; const aReplies: TWireReplies);
+var
+  i: integer;
+begin
+  for i := 0 to High(aReplies) do
+     begin
+     SendWireReply(s, aReplies[i]);
+     end;
 end;
 
 function ServerMessageBox(const Text: string; uType: Cardinal): integer;

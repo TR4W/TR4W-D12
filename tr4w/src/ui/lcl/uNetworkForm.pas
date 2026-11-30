@@ -43,6 +43,7 @@ uses
 type
    TfrmNetwork = class(TForm)
       lvClients: TListView;
+      sbrLink: TStatusBar;
       procedure HandleCreate(Sender: TObject);
       procedure HandleShow(Sender: TObject);
       procedure HandleClose(Sender: TObject; var CloseAction: TCloseAction);
@@ -53,6 +54,9 @@ type
                                       var DefaultDraw: boolean);
    public
       destructor Destroy; override;
+
+      (* The status line: what the server has not confirmed. *)
+      procedure ShowUnconfirmedCount;
 
       { One cell.  Rows are created on demand, so a status arriving for a
         station that has no row yet does not have to be ordered. }
@@ -82,6 +86,7 @@ uses
    uNet,         { the columns, NetWindowCaption, DisplayAllClients }
    uNetLink,     { NetLinkObservers -- how this window follows the link }
    uSettingsModel, { Settings.Computer.Id -- whose row is highlighted yellow }
+   uAppStrings,  { SNetNotConfirmedCount }
    uColumnHeaders, (* ApplyColumnHeaders -- NO COLUMN HEADER, issue 352 *)
    uLCLFormHelpers;
 
@@ -138,14 +143,22 @@ begin
    inherited Destroy;
 end;
 
+procedure TfrmNetwork.ShowUnconfirmedCount;
+begin
+   sbrLink.SimpleText := TCaption(SysUtils.Format(SNetNotConfirmedCount,
+                                                  [NetUnconfirmedCount]));
+end;
+
 procedure TfrmNetwork.LinkChanged(Sender: TObject);
 begin
    Caption := TCaption(NetWindowCaption);
+   ShowUnconfirmedCount;
 end;
 
 procedure TfrmNetwork.RefreshFromLink;
 begin
    Caption := TCaption(NetWindowCaption);
+   ShowUnconfirmedCount;
    DisplayAllClients;
 end;
 

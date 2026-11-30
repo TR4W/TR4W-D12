@@ -1092,6 +1092,11 @@ begin
          CheckTrue(WaitWrites(link, 3), 'and written');
          CheckEquals('', link.LastValue('rcvd_year'), 'and carries none');
          SettleServerProgress;
+         (* These rows are stored as already sent, so what is shown here is only
+           that the server's replies are taken in; "written is still owed,
+           confirmed is sent" is uTestNetResend's. *)
+         CheckEquals(3, ConfirmWritten(link), 'the server answers all three');
+         CheckEquals(0, NetDeliveryLedger.Awaiting, 'and nothing is awaited');
       finally
          NetClient.Free;
          NetClient := nil;
@@ -1275,6 +1280,8 @@ begin
          CheckTrue(WaitWrites(link, 2), 'and written');
          CheckEquals('91', link.LastValue('year_sent'), 'the peer''s, not this station''s');
          SettleServerProgress;
+         CheckEquals(2, ConfirmWritten(link), 'the server answers both');
+         CheckEquals(0, NetDeliveryLedger.Awaiting, 'and nothing is awaited');
       finally
          NetClient.Free;
          NetClient := nil;

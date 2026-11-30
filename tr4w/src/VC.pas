@@ -581,6 +581,10 @@ const
   NET_WIRE_QSO_ID                       = 1041;
   NET_WIRE_EDIT_ID                      = 1051;
   NET_WIRE_OFFLINE_ID                   = 1057;
+  (* PROTOCOL 7 (issue 407): THE SERVER'S REPLY to one QSO, EDIT or OFFLINE
+    message, naming the row's guid and what became of it. Server to station
+    only; length-framed like the three above (uNetFraming.BuildWireReply). *)
+  NET_WIRE_REPLY_ID                     = 1058;
   NET_THIS_QTC_WAS__SEND_ID             = 1056;
 
   (* NET_TAKESERVERQSO_ID: D7's server sent one log record in it (the id, the
@@ -625,7 +629,8 @@ const
   SM_GETSTATUS_MESSAGE                  = 8270;
   SM_CLEAR_DUPESHEET_MESSAGE            = 8280;
   SM_CLEAR_MULTSHEET_MESSAGE            = 8290;
-  SM_RECEIVED_UPDATED_QSO_MESSAGE       = 8300;
+  (* 8300 (SM_RECEIVED_UPDATED_QSO_MESSAGE) is RETIRED with protocol 7: it named
+    no QSO. The reply is NET_WIRE_REPLY_ID. The number is not to be reused. *)
   SM_SERIAL_NUMBER_CHANGED              = 8310;
 
   { THE SERVER REFUSED THIS STATION'S COMPUTER ID.  smParam carries the id that

@@ -350,7 +350,9 @@ serial state is not needed**; the scan reproduces it.
   `UpdateQSOInServerlog`). `NoteServerLogFailure` counts, shows `LOG NOT SAVING`,
   and sends one intercom notice on the first failure and one on recovery
   (`uServerLogHealth`, 79-character limit). **The QSO is still relayed** when the
-  store fails, deliberately: no packet acknowledges a QSO, so the sender will never
+  store fails, deliberately (SUPERSEDED REASON, protocol 7, section 13.8: the
+  sender is now told "not stored" and offers it again; the relay stays): no packet
+  acknowledged a QSO, so the sender would never
   offer it again, and withholding it would take it from the other stations' dupe
   and mult checks. The next station to link restocks it.
 - A torn tail at start is offered a backup-then-trim, only when the first record
@@ -862,7 +864,8 @@ link is NOT dropped. A NUL is never sent (blank).
 
 **Server behaviour.** Stores through `TServerWireStore`; relays a NEW or EDIT to
 every other station only when stored (or already held, for the duplicate case:
-not relayed); an OFFLINE row is stored but never relayed and is ACKed only after
+not relayed; SUPERSEDED by 13.8 for what the SENDER is told); an OFFLINE row is
+stored but never relayed and is answered only after
 `Release` (13.6 rule 11); an edit for a guid not held is relayed and ACKed, not
 stored (as today). Clear-all, clear-dupesheet, clear-mults and the serial scan
 use the store's `Clear`, `ClearFlags`, `MaxNumberSent`. **Clear-all-logs copies
@@ -895,3 +898,57 @@ their scripts (or turned into a row dump), the old 1040/1050/1055 framing.
 **The Move/FillChar ceiling (418) must not rise.** New code uses `TBytes`,
 `SetLength`/`Copy`, `Default()`, assignment and indexed loops, never `Move`,
 `FillChar` or `ZeroMemory`; the lint is run on every commit of this change.
+
+### 13.8 Protocol 7: the reply that names the row (issue 407, 2026-11-29)
+
+**Why.** A station marked a row sent when its socket write succeeded. On
+2026-11-29 (CQ WW CW) writes kept succeeding for seconds on a link that delivered
+nothing, and three QSOs recorded as sent had never reached the server. An edit or
+delete lost that way was recovered by nothing.
+
+**Both ends must be 7** (`NET_PROTOCOL_VERSION`, the sync stream's `schema`).
+
+**The message.** `NET_WIRE_REPLY_ID` = 1058, server to station only, length-framed
+like the QSO messages:
+
+| bytes | holds |
+|-------|-------|
+| 0-1 | id 1058, little-endian |
+| 2-5 | payload length, little-endian (3 + guid bytes) |
+| 6-7 | the id of the message answered: 1041 new, 1051 edit, 1057 offline |
+| 8 | outcome: 1 stored, 2 already held, 3 not stored |
+| 9.. | the row's guid, UTF-8, 1 to 100 bytes, no terminator |
+
+Binary, so both servers write the same bytes. The 8300 message is retired.
+
+**Server.** Every QSO, EDIT and OFFLINE message from an accepted station whose
+guid can be read gets exactly one reply, to its sender only. A row refused for its
+checksum or a number is "not stored"; a payload that is not one JSON object has no
+guid and gets none (the Python server also reads no guid from a payload that is not
+UTF-8 or is under two bytes). A connection with no accepted HELLO gets none (it is
+being refused). NEW: stored, already held, or not stored (disk, schema); a disk
+refusal is STILL relayed. EDIT: "stored" when the write succeeded, also for a guid
+the log does not hold (nothing stored, as D7 stands; "not stored" there would leave
+a row the restock skips for ever, because it never pushes an owed row); "not
+stored" when the write failed. The in-tree server relays a failed EDIT and
+TR4WServerPy does not, as before. OFFLINE: stored / already held replies go only
+after the held run committed; if it did not, every one is "not stored".
+
+**Station.** `sent_to_server` and `server_dirty` change only on the reply
+(`uNetResend.TNetDelivery`; unit header 2). A row never confirmed stays owed and the
+next link resends it as NEW or EDIT, which the servers relay. Stations ignore a NEW
+whose guid they hold, which covers the second relay of a row the server first could
+not store. "Not stored" keeps the row owed and is progress, not silence: it is sent
+again on a later link, whatever causes that link.
+
+**Silence.** With something written and awaiting a reply, and no reply of any kind
+for `NET_CONFIRM_TIMEOUT_MS` = 10 s (from the later of the last reply and the write
+of the oldest awaited message), the station drops the link and the existing retry
+timer reconnects. The check runs on that timer, so detection takes up to one
+NETWORK STATUS UPDATE INTERVAL more. Restock rows (already marked sent) are not
+awaited; their replies still count as progress. A message can cost at most
+`NET_CONFIRM_MAX_STALL_DROPS` = 3 links; after that it is still owed and still
+resent but no longer times a link, and an Error line names it.
+
+**Window.** The Network window's status line shows "Not confirmed by the server:
+N", the owed QSOs plus owed edits in the log.

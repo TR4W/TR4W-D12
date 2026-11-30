@@ -92,8 +92,37 @@ type
   which is the difference between reporting a desync and spinning on it. }
 function NetMessageSize(const aId: word): integer;
 
-(* The three protocol-5 QSO messages: id, 4-byte length, payload. *)
+(* The three protocol-5 QSO messages: id, 4-byte length, payload. These are the
+  ROWS a station sends; the server's reply is not one of them. *)
 function NetIsWireId(const aId: word): boolean;
+
+(* Every message whose size is in its own header: the three rows and the
+  server's reply. What a stream walker asks. *)
+function NetIsLengthFramedId(const aId: word): boolean;
+
+type
+   (* WHAT BECAME OF A ROW AT THE SERVER (protocol 7, issue 407). The wire byte is
+     the ordinal plus one, so a zero byte is never an outcome. *)
+   TNetReplyOutcome = (
+      nroStored,        (* committed (for an EDIT: the write committed) *)
+      nroAlreadyHeld,   (* the server already holds this guid *)
+      nroNotStored);    (* refused, or the write failed: the row stays owed *)
+
+const
+   (* The answered id (2 bytes LE) and the outcome byte; the guid follows. *)
+   NET_REPLY_FIXED_PAYLOAD = 3;
+   NET_REPLY_MAX_GUID_BYTES = 100;
+
+(* THE SERVER'S REPLY, protocol 7: id NET_WIRE_REPLY_ID, 4-byte LE payload length,
+  then the answered wire id (2 bytes LE: which kind of message this answers), one
+  outcome byte, and the row's guid in UTF-8. Binary on purpose: both servers
+  write the same bytes. Raises EWireQsoError for a kind that is not a row, or an
+  empty or over-long guid. *)
+function BuildWireReply(const aAnsweredId: Word; const aOutcome: TNetReplyOutcome;
+                        const aGuid: string): TBytes;
+(* aPayload: the bytes after the six header bytes. False when it is not a reply. *)
+function TakeWireReply(const aPayload: TBytes; out aAnsweredId: Word;
+                       out aOutcome: TNetReplyOutcome; out aGuid: string): boolean;
 
 (* SMALL LITTLE-ENDIAN HELPERS -- the ONE place a header is read or written, so
   no caller pokes bytes through a pointer cast. Put* grow nothing: the caller
@@ -287,6 +316,11 @@ begin
              (aId = NET_WIRE_OFFLINE_ID);
 end;
 
+function NetIsLengthFramedId(const aId: word): boolean;
+begin
+   Result := NetIsWireId(aId) or (aId = NET_WIRE_REPLY_ID);
+end;
+
 function OutboundPacketIsWellFormed(const aId: word; const aLen: integer): boolean;
 var
    size: integer;
@@ -462,7 +496,7 @@ begin
    at := aOffset - 1;            // 1-based position, 0-based array
    aId := word(aBuffer[at]) or (word(aBuffer[at + 1]) shl 8);
 
-   if NetIsWireId(aId) then
+   if NetIsLengthFramedId(aId) then
       begin
       (* THE SIZE IS IN THE HEADER. Fewer than the six header bytes is a partial
         message; an over-large declaration is refused from the header alone. *)
@@ -719,6 +753,62 @@ begin
       end;
    aSender := aPayload[0];
    Result := TakeJsonBody(aColumns, aPayload, 1, aValues, aReason);
+end;
+
+function BuildWireReply(const aAnsweredId: Word; const aOutcome: TNetReplyOutcome;
+                        const aGuid: string): TBytes;
+var
+   guid: TBytes;
+   i, payload: integer;
+begin
+   if not NetIsWireId(aAnsweredId) then
+      begin
+      raise EWireQsoError.CreateFmt('A reply cannot answer message id %d.', [aAnsweredId]);
+      end;
+   guid := Utf8BytesOf(aGuid);
+   if (Length(guid) < 1) or (Length(guid) > NET_REPLY_MAX_GUID_BYTES) then
+      begin
+      raise EWireQsoError.CreateFmt('A reply cannot name a guid of %d bytes.', [Length(guid)]);
+      end;
+   payload := NET_REPLY_FIXED_PAYLOAD + Length(guid);
+   SetLength(Result, NET_WIRE_HEADER_SIZE + payload);
+   PutWordLE(Result, 0, NET_WIRE_REPLY_ID);
+   PutCardinalLE(Result, 2, payload);
+   PutWordLE(Result, NET_WIRE_HEADER_SIZE, aAnsweredId);
+   Result[NET_WIRE_HEADER_SIZE + 2] := Byte(Ord(aOutcome) + 1);
+   for i := 0 to High(guid) do
+      begin
+      Result[NET_WIRE_HEADER_SIZE + NET_REPLY_FIXED_PAYLOAD + i] := guid[i];
+      end;
+end;
+
+function TakeWireReply(const aPayload: TBytes; out aAnsweredId: Word;
+                       out aOutcome: TNetReplyOutcome; out aGuid: string): boolean;
+var
+   code: integer;
+begin
+   Result := False;
+   aAnsweredId := 0;
+   aOutcome := nroNotStored;
+   aGuid := '';
+   if (Length(aPayload) <= NET_REPLY_FIXED_PAYLOAD) or
+      (Length(aPayload) > NET_REPLY_FIXED_PAYLOAD + NET_REPLY_MAX_GUID_BYTES) then
+      begin
+      Exit;
+      end;
+   code := aPayload[2];
+   if (code < Ord(Low(TNetReplyOutcome)) + 1) or (code > Ord(High(TNetReplyOutcome)) + 1) then
+      begin
+      Exit;
+      end;
+   if not NetIsWireId(GetWordLE(aPayload, 0)) then
+      begin
+      Exit;
+      end;
+   aAnsweredId := GetWordLE(aPayload, 0);
+   aOutcome := TNetReplyOutcome(code - 1);
+   aGuid := TextOfUtf8(aPayload, NET_REPLY_FIXED_PAYLOAD);
+   Result := True;
 end;
 
 function BuildSyncHeaderFrame(const aContest: string; const aRows: integer): TBytes;

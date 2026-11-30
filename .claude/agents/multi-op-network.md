@@ -32,6 +32,44 @@ You own the link between stations at a multi-op.
 against this tree and **do not hold**, and the V2 design in it is TR4QT's, not a
 plan for this repo.
 
+## Protocol 7: a row is sent when THE SERVER SAYS SO (issue 407, 2026-11-29)
+
+**This section supersedes every statement below that a flag changes when the
+writer writes, that the server acknowledges no QSO, or that 8300 is the ack.**
+Design: `docs/TR4WSERVER_SQLITE_DESIGN.md` 13.8 (layout, server rules, timeout).
+
+- Reply `NET_WIRE_REPLY_ID` 1058 (`uNetFraming.BuildWireReply` / `TakeWireReply`).
+  It is length-framed (`NetIsLengthFramedId`) but NOT a row (`NetIsWireId` stays
+  the three a station sends; do not widen it). Server decisions:
+  `uServerWireFrames` (`ReplyTiming`, `TWireReplyRun`). Parity:
+  TR4WServerPy `build_wire_reply`, `tools/netprobe --case confirm`.
+- Client: `uNet.HandleWireReply` only feeds `uNetResend.TNetDelivery.Confirm`;
+  the drain then calls `SettleServerProgress`, which writes all that read's marks
+  in ONE transaction and recounts once. The ledger entry maps (kind, guid) to the
+  row's session pair, which is what `LogStoreMarkServerProgress` takes. A written
+  packet only starts the clock. `TryPostWireRow` registers the entry; a failed
+  EDIT post calls `EditNotPosted` (drops every awaited edit and any untaken
+  clear, so an older reply cannot clear a newer edit's dirty flag). The ledger is
+  emptied by `NetBeginLinkSession`. `tNet_Event` and the 8300 arm are gone.
+- Silence: `NetCheckConfirmStall` from `NetLinkTick` (10 s, 3 strikes per kind
+  and guid, kept across links; not judged while unparsed bytes wait). Restock
+  rows (tag 0) are not awaited. "Not stored" is progress; its row goes again only
+  on a later link, and the restock skips owed rows.
+- An EDIT for a guid the server lacks is answered "stored" on purpose:
+  `TPushPlan.Consider` never pushes an owed row, so "not stored" would strand it.
+  Open: such an edit of ANOTHER station's QSO on a server that lost its log
+  reaches that server only through the logging station's restock (its old copy).
+- The Network window's status line is the LOG's owed rows (`NetUnconfirmedCount`
+  = tUSQ + tUSQE), recounted on settle and on each link tick, not the ledger.
+- netprobe: `dup` ("second claimant gets 8320") and `legacy` ("the other station
+  is untouched") fail on BOTH servers: their probes claim an id already held from
+  the same address, and the takeover rule accepts it (the Pascal server's log
+  says "taken over from the stale session" in both cases). Not protocol 7.
+  netprobe still said protocol 5 and its codec test 89 columns before issue 407,
+  so there is no earlier run to compare with.
+- A 5,000-row restock against the in-tree server, loopback, replies included:
+  1.58 s on 2026-11-29 (the 42 ms a row above is the old flat-file server).
+
 ## A NEW QSO'S PACKET IS SENT ONLY AFTER THE LOCAL COMMIT (issue 347, plan commit 4, 2026-11-22)
 
 `LogContact` copies the record into its leg at the point it used to call

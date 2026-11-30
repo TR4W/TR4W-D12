@@ -70,6 +70,12 @@ NET_NETWORKDXSPOT_ID = 1030
 NET_WIRE_QSO_ID = 1041
 NET_WIRE_EDIT_ID = 1051
 NET_WIRE_OFFLINE_ID = 1057
+# Protocol 7 (issue 407): the server's reply, naming the row.  Payload: the
+# answered id (2 bytes LE), one outcome byte, the guid in UTF-8.
+NET_WIRE_REPLY_ID = 1058
+REPLY_STORED = 1
+REPLY_ALREADY_HELD = 2
+REPLY_NOT_STORED = 3
 NET_TAKESERVERQSO_ID = 1060
 NET_TIMESYN_ID = 1070
 NET_PARAMETER_ID = 1080
@@ -84,11 +90,12 @@ NET_HELLO_ID = 1150
 RETIRED_IDS = {1040: 'QSOINFO', 1050: 'EDITEDQSO', 1055: 'OFFLINEQSO'}
 RETIRED_QSO_SIZE = 2 + 376 + 4 + 1 + 1      # what protocol 4 framed them at
 
-VARIABLE_IDS = (NET_WIRE_QSO_ID, NET_WIRE_EDIT_ID, NET_WIRE_OFFLINE_ID)
+VARIABLE_IDS = (NET_WIRE_QSO_ID, NET_WIRE_EDIT_ID, NET_WIRE_OFFLINE_ID,
+                NET_WIRE_REPLY_ID)
 WIRE_HEADER = struct.Struct('<HI')
 MAX_WIRE_PAYLOAD = 60000
 
-NET_PROTOCOL_VERSION = 5
+NET_PROTOCOL_VERSION = 7
 HELLO_VERSION_CHARS = 16
 HELLO_CONTEST_CHARS = 48
 HELLO_SIZE = 2 + 2 + 1 + 1 + HELLO_VERSION_CHARS + HELLO_CONTEST_CHARS     # 70
@@ -99,7 +106,6 @@ SM_DISCONECT_CLIENT = 8260
 SM_GETSTATUS = 8270
 SM_CLEAR_DUPESHEET = 8280
 SM_CLEAR_MULTSHEET = 8290
-SM_RECEIVED_UPDATED_QSO = 8300
 SM_SERIAL_NUMBER_CHANGED = 8310
 SM_COMPUTERID_IN_USE = 8320
 SM_PROTOCOL_MISMATCH = 8330
@@ -933,6 +939,62 @@ def case_burst(ctx):
       r.ok('burst', 'in arrival order, row for row', after.rows[len(before):] == sent)
 
 
+def reply_fields(data):
+   """(answered id, outcome, guid) of a reply frame."""
+   answered, outcome = struct.unpack_from('<HB', data, WIRE_HEADER.size)
+   return answered, outcome, data[WIRE_HEADER.size + 3:].decode('utf-8')
+
+
+def take_reply(probe, wait, kind_id, guid):
+   """The reply to this kind of message about this guid: its outcome, or None."""
+   data = probe.take(NET_WIRE_REPLY_ID, wait,
+                     where=lambda d: reply_fields(d)[0] == kind_id and
+                     reply_fields(d)[2] == guid)
+   return None if data is None else reply_fields(data)[1]
+
+
+def guid_of(ctx, values):
+   return values[ctx.codec.index('guid')]
+
+
+def case_confirm(ctx):
+   """Protocol 7: every QSO, EDIT and OFFLINE message with a readable guid gets
+   exactly one reply, to its sender only, naming the guid, the message it
+   answers and the outcome."""
+   r = ctx.report
+   timeout = ctx.args.timeout
+   a = ctx.probe('A', 1)
+   b = ctx.probe('B', 2)
+   a.settle(0.5)
+   b.settle(0.5)
+   first = ctx.row('K1CONF')
+   second = ctx.row('K1CONF2')
+   steps = (('a new QSO', NET_WIRE_QSO_ID, first, REPLY_STORED),
+            ('the same new QSO again', NET_WIRE_QSO_ID, first, REPLY_ALREADY_HELD),
+            ('an edit', NET_WIRE_EDIT_ID, first, REPLY_STORED),
+            ('an offline row the server holds', NET_WIRE_OFFLINE_ID, first, REPLY_ALREADY_HELD),
+            ('a new offline row', NET_WIRE_OFFLINE_ID, second, REPLY_STORED))
+   for label, kind, values, expected in steps:
+      a.send(ctx.msg(kind, 1, values))
+      got = take_reply(a, timeout, kind, guid_of(ctx, values))
+      r.ok('confirm', '%s is answered with outcome %d' % (label, expected),
+           got == expected, 'got %s' % got)
+   bad = json.loads(ctx.codec.encode(ctx.row('K1CONF3')))
+   bad['k'] = '00000000'
+   a.send(build_wire(NET_WIRE_QSO_ID, 1, json.dumps(bad, separators=(',', ':'))))
+   got = take_reply(a, timeout, NET_WIRE_QSO_ID, bad['guid'])
+   r.ok('confirm', 'a refused row that can be named is answered "not stored"',
+        got == REPLY_NOT_STORED, 'got %s' % got)
+   a.send(build_wire(NET_WIRE_QSO_ID, 1, '{"guid": oops'))
+   a.pump(1.0)
+   r.ok('confirm', 'a row with no readable guid gets no reply, and no reply is sent twice',
+        not any(i == NET_WIRE_REPLY_ID for i, _ in a.inbox))
+   b.pump(0.5)
+   r.ok('confirm', 'a reply goes to the sender only',
+        not any(i == NET_WIRE_REPLY_ID for i, _ in b.inbox))
+   r.ok('confirm', 'both stations still connected', a.alive(timeout) and b.alive(timeout))
+
+
 def case_edit(ctx):
    r = ctx.report
    a = ctx.probe('A', 1)
@@ -949,8 +1011,8 @@ def case_edit(ctx):
    got = b.take(NET_WIRE_EDIT_ID, ctx.args.timeout)
    ok, detail = relayed_equals(ctx, got, edited, 1)
    r.ok('edit', 'B receives the edit', ok, detail)
-   ack = a.take(NET_SERVERMESSAGE_ID, ctx.args.timeout, SM_RECEIVED_UPDATED_QSO)
-   r.ok('edit', 'sender gets the 8300 ACK', ack is not None)
+   got = take_reply(a, ctx.args.timeout, NET_WIRE_EDIT_ID, guid_of(ctx, edited))
+   r.ok('edit', 'sender is told the edit was stored', got == REPLY_STORED, 'got %s' % got)
    time.sleep(0.5)
    after = ctx.view()
    if before is None or after is None:
@@ -960,14 +1022,13 @@ def case_edit(ctx):
            len(after.rows) == len(before.rows) and after.rows[-1] == edited,
            'rows %d -> %d, last call %s' % (len(before.rows), len(after.rows),
                                             after.rows[-1][ctx.codec.index('callsign')]))
-   # An edit of a guid the server never held: relayed and ACKed, stores nothing.
-   a.take(NET_SERVERMESSAGE_ID, 0.2, SM_RECEIVED_UPDATED_QSO)
+   # An edit of a guid the server never held: relayed and answered, stores nothing.
    stray = ctx.row('K1STRAY')
    a.send(ctx.msg(NET_WIRE_EDIT_ID, 1, stray))
    got = b.take(NET_WIRE_EDIT_ID, ctx.args.timeout)
    r.ok('edit', 'an edit of an unheld guid is relayed', got is not None)
-   ack = a.take(NET_SERVERMESSAGE_ID, ctx.args.timeout, SM_RECEIVED_UPDATED_QSO)
-   r.ok('edit', 'and acknowledged', ack is not None)
+   got = take_reply(a, ctx.args.timeout, NET_WIRE_EDIT_ID, guid_of(ctx, stray))
+   r.ok('edit', 'and answered "stored"', got == REPLY_STORED, 'got %s' % got)
    time.sleep(0.5)
    final = ctx.view()
    if final is not None and after is not None:
@@ -978,7 +1039,7 @@ def case_edit(ctx):
    b.take(NET_WIRE_QSO_ID, ctx.args.timeout)
    mid = ctx.wait_rows(len(after.rows) + 1 if after is not None else 1, 3)
    a.send(ctx.msg(NET_WIRE_EDIT_ID, 1, ctx.row('K1ANON2', guid='')))
-   a.take(NET_SERVERMESSAGE_ID, ctx.args.timeout, SM_RECEIVED_UPDATED_QSO)
+   a.pump(1.0)                       # no guid, so no reply to wait for
    time.sleep(0.5)
    end = ctx.view()
    if mid is not None and end is not None:
@@ -1279,11 +1340,11 @@ def case_resend(ctx):
       r.ok('resend', 'a second NEW of a held QSO is not stored', grew == 0, 'grew by %d' % grew)
    r.ok('resend', 'the sender stays connected', a.alive(timeout))
 
-   # The same QSO as OFFLINE: not stored, but acknowledged.
-   a.take(NET_SERVERMESSAGE_ID, 0.2, SM_RECEIVED_UPDATED_QSO)
+   # The same QSO as OFFLINE: not stored, and answered "already held".
    a.send(ctx.msg(NET_WIRE_OFFLINE_ID, 1, values))
-   ack = a.take(NET_SERVERMESSAGE_ID, timeout, SM_RECEIVED_UPDATED_QSO)
-   r.ok('resend', 'an OFFLINE row of a held QSO is acknowledged', ack is not None)
+   got = take_reply(a, timeout, NET_WIRE_OFFLINE_ID, guid_of(ctx, values))
+   r.ok('resend', 'an OFFLINE row of a held QSO is answered "already held"',
+        got == REPLY_ALREADY_HELD, 'got %s' % got)
    time.sleep(0.5)
    grew = log_growth(held_rows, ctx.rows())
    if grew is not None:
@@ -1293,8 +1354,9 @@ def case_resend(ctx):
    # relayed (which is why the client resends as NEW).
    fresh = ctx.row('K1RS2')
    a.send(ctx.msg(NET_WIRE_OFFLINE_ID, 1, fresh))
-   ack = a.take(NET_SERVERMESSAGE_ID, timeout, SM_RECEIVED_UPDATED_QSO)
-   r.ok('resend', 'a new OFFLINE row is acknowledged', ack is not None)
+   got = take_reply(a, timeout, NET_WIRE_OFFLINE_ID, guid_of(ctx, fresh))
+   r.ok('resend', 'a new OFFLINE row is answered "stored"', got == REPLY_STORED,
+        'got %s' % got)
    time.sleep(0.5)
    now = ctx.rows()
    grew = log_growth(held_rows, now)
@@ -1388,7 +1450,7 @@ def case_catchup(ctx):
    r.add('catchup', 'the server log can be downloaded on the sync port', 'PASS',
          '%d rows' % len(view.rows))
    r.ok('catchup', 'the header frame is {contest, rows, schema} and agrees with the rows',
-        view.header.get('rows') == len(view.rows) and view.header.get('schema') == 5
+        view.header.get('rows') == len(view.rows) and view.header.get('schema') == NET_PROTOCOL_VERSION
         and set(view.header.keys()) == {'contest', 'rows', 'schema'},
         'header %s' % json.dumps(view.header, sort_keys=True))
    r.ok('catchup', 'the header names the contest the first station announced',
@@ -1424,7 +1486,7 @@ def case_catchup(ctx):
 
    edited = ctx.row('K1CUEDIT', int(keys[0], 16))
    a.send(ctx.msg(NET_WIRE_EDIT_ID, 1, edited))
-   a.take(NET_SERVERMESSAGE_ID, timeout, SM_RECEIVED_UPDATED_QSO)
+   take_reply(a, timeout, NET_WIRE_EDIT_ID, guid_of(ctx, edited))
    time.sleep(0.5)
    edit_view = ctx.view()
    if edit_view is None:
@@ -1459,13 +1521,20 @@ def case_catchup(ctx):
            struct.unpack('<HIIIIB', announced[0])[3] == len(restarted.rows))
 
 
+def is_offline_ack(item):
+   """A reply saying the server holds an OFFLINE row."""
+   found_id, data = item
+   if found_id != NET_WIRE_REPLY_ID:
+      return False
+   answered, outcome, _guid = reply_fields(data)
+   return answered == NET_WIRE_OFFLINE_ID and outcome != REPLY_NOT_STORED
+
+
 def count_acks(probe, wanted, wait):
-   """Wait up to `wait` seconds for `wanted` acknowledgements (8300) and return
-   how many have arrived."""
+   """Wait up to `wait` seconds for `wanted` replies saying an OFFLINE row is
+   held and return how many have arrived."""
    def acks():
-      return sum(1 for found_id, data in probe.inbox
-                 if found_id == NET_SERVERMESSAGE_ID and
-                 server_message_fields(data)[0] == SM_RECEIVED_UPDATED_QSO)
+      return sum(1 for item in probe.inbox if is_offline_ack(item))
    deadline = time.time() + wait
    while time.time() < deadline and not probe.eof and probe.bad_id is None:
       if acks() >= wanted:
@@ -1475,9 +1544,7 @@ def count_acks(probe, wanted, wait):
 
 
 def forget_acks(probe):
-   probe.inbox = [item for item in probe.inbox
-                  if not (item[0] == NET_SERVERMESSAGE_ID and
-                          server_message_fields(item[1])[0] == SM_RECEIVED_UPDATED_QSO)]
+   probe.inbox = [item for item in probe.inbox if item[0] != NET_WIRE_REPLY_ID]
 
 
 def restock_round(ctx, a, b, count, tag):
@@ -1499,7 +1566,9 @@ def restock_round(ctx, a, b, count, tag):
    acks = count_acks(a, count, wait)
    took = time.time() - started
    r.add(tag, 'bytes written in one send', 'INFO', '%d (%d QSOs)' % (len(blob), count))
-   r.ok(tag, 'every OFFLINE row is acknowledged (8300)', acks == count, '%d of %d' % (acks, count))
+   r.ok(tag, 'every OFFLINE row is answered as held', acks == count, '%d of %d' % (acks, count))
+   named = sorted(reply_fields(d)[2] for i, d in a.inbox if is_offline_ack((i, d)))
+   r.ok(tag, 'one reply for each row, by name', named == sorted(guid_of(ctx, v) for v in ours))
    r.add(tag, 'timing', 'INFO', '%.2f s (%.1f ms each)' % (took, 1000.0 * took / max(count, 1)))
 
    b.pump(1.0)
@@ -1720,7 +1789,7 @@ def case_offline_ack(ctx):
    a.settle(0.5)
    rows = [ctx.row('K1OFF%d' % (i % 10), rcvd_name='Zoë') for i in range(count)]
    a.send(b''.join(ctx.msg(NET_WIRE_OFFLINE_ID, 1, v) for v in rows))
-   first = a.take(NET_SERVERMESSAGE_ID, timeout + 5, SM_RECEIVED_UPDATED_QSO)
+   first = a.take(NET_WIRE_REPLY_ID, timeout + 5)
    r.ok('offline-ack', 'the first acknowledgement arrives', first is not None)
    # Kill at once: everything the server has acknowledged must already be on disk.
    ctx.launcher.kill()
@@ -1836,6 +1905,7 @@ def case_clear(ctx):
 
 
 CASES = {
+   'confirm': case_confirm,
    'selftest': case_selftest,
    'connect': case_connect,
    'spot': case_spot,
@@ -1909,7 +1979,7 @@ def run_case(name, args, report, codec):
 
 
 def parse_args(argv):
-   p = argparse.ArgumentParser(description='Speak TR4W multi-op protocol 5 at a server.')
+   p = argparse.ArgumentParser(description='Speak TR4W multi-op protocol 7 at a server.')
    p.add_argument('--case', default='all',
                   help='one of %s, or all (default)' % ', '.join(CASES))
    p.add_argument('--host', default='127.0.0.1')

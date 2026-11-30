@@ -2028,6 +2028,9 @@ resourcestring
    (* The NEXTBANDMAP_INACTIVE command, refused (issue 406). The command's
       name is not translated. *)
    SNextBandMapNeedsTwoRadioMode = 'NEXTBANDMAP_INACTIVE needs Two Radio Mode';
+   (* THE NETWORK WINDOW'S STATUS LINE (issue 407). %d counts the QSOs and
+      edits in this log that the multi-op server has not confirmed. *)
+   SNetNotConfirmedCount = 'Not confirmed by the server: %d';
    (* THE CLOUDLOG / WAVELOG "FIND..." BUTTON beside the Station profile
       (NY4I, 2026-11-24): one read-only GET of the station locations the key's
       owner has, to pick the NUMBER from. Nothing is sent that is not a read;

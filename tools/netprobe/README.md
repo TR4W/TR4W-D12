@@ -102,3 +102,7 @@ compares rows instead.
   does).
 - Without `--launch`, the cases that need a restart or a kill (`offline-ack`, the
   restart half of `catchup` and `serial`, the backup check of `clear`) are SKIPped.
+
+## Protocol 7 (issue 407)
+
+The server answers every QSO, EDIT and OFFLINE message with a reply naming the row (id 1058: answered id, outcome 1 stored / 2 already held / 3 not stored, guid). `--case confirm` checks it; the 8300 message is gone.

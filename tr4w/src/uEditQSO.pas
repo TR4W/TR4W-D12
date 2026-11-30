@@ -987,8 +987,8 @@ begin
 
   (* THE ROW IS STORED DIRTY, so the server hears of the edit even when no
      link is up now -- the STORE sets it on this write (uLogStore.
-     OwedToTheServer, issue 386), and the flag is cleared when the packet
-     reaches the socket (uNet.SettleServerProgress). *)
+     OwedToTheServer, issue 386), and the flag is cleared when the server
+     confirms the edit (uNet.SettleServerProgress). *)
 
   (* NO DIVISION ANY MORE, AND THAT DIVISION WAS A BUG.
 

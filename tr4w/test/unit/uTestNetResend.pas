@@ -26,15 +26,18 @@
 
   uNetResend, ALONE: a QSO's tag, what each row owes the server, the sequence
   that keeps two QSOs made in one clock step apart, and the ledger that decides
-  when a flag may change (written is sent, posted is not; an edit is done only
-  when every edit packet for it was written).
+  when a flag may change and when a link is silent (protocol 7, issue 407:
+  written is still owed, CONFIRMED is sent; an edit is done only when every edit
+  packet for it was confirmed).
 
   THE REAL uNet OVER A WRITER WITH NO SOCKET: a TNetClient.CreateWithWriter,
   whose packets go through the same queue and the same writer thread a real link
   uses, to a stub that can fail, block or record. The store is a real SQLite log
   in a scratch directory. So what is proven here is the chain a bench would
-  watch: a row is stored unsent, the packet is POSTED, the row is still unsent,
-  the packet is WRITTEN, the row is sent; a write that fails leaves the row
+  watch: a row is stored unsent, the packet is POSTED and then WRITTEN and the
+  row is still unsent, the server's REPLY arrives through the real receive arm
+  and the row is sent; a link that takes writes and answers nothing is dropped
+  and the next one sends it all again; a write that fails leaves the row
   unsent and the next link sends it; a burst cut in half is finished by the next
   link without repeating what went; the server's HELLO releases the catch-up,
   once per link; an import is never sent; and a QSO that arrives twice is logged
@@ -66,15 +69,20 @@ type
       procedure Test_ARowOwesWhatItsFlagsSayAndNothingWithoutAnIdentity;
       procedure Test_TheSequenceNeverRepeatsInOneClockStep;
       procedure Test_TheSequenceFollowsAClockThatMovesOnAndWraps;
-      procedure Test_AWrittenQsoIsSentAndAFailedOneIsNot;
-      procedure Test_AnEditIsDoneOnlyWhenEveryEditPostedForItWasWritten;
-      procedure Test_AFailedEditIsNeverDoneByTheOnesAroundIt;
+      procedure Test_AWrittenQsoIsStillOwedAndAConfirmedOneIsSent;
+      procedure Test_AnEditIsDoneOnlyWhenEveryEditPostedForItWasConfirmed;
+      procedure Test_AFailedOrRefusedEditIsNeverDoneByTheOnesAroundIt;
+      procedure Test_SilenceIsNoReplyAtAllNotTheAgeOfThePost;
+      procedure Test_AMessageNeverAnsweredCanOnlyDropTheLinkThreeTimes;
+      procedure Test_ALinkThatTakesWritesAndAnswersNothingIsDroppedAndAllIsResent;
+      procedure Test_NotStoredKeepsTheRowOwedAndIsNotSilence;
+      procedure Test_AnEditThatCannotBePostedIsNotClearedByAnEarlierReply;
 
       (* The real uNet, a stub writer, a scratch store. *)
-      procedure Test_PostedIsNotSentUntilTheWriterHasWrittenIt;
+      procedure Test_WrittenIsStillOwedAndConfirmedIsSent;
       procedure Test_ThePacketSaysSentButTheRecordIsLeftAlone;
       procedure Test_AWriteThatFailsLeavesTheRowUnsentAndTheNextLinkSendsIt;
-      procedure Test_AnEditIsCleanedOnlyOnceBothPacketsWereWritten;
+      procedure Test_AnEditIsCleanedOnlyOnceBothPacketsWereConfirmed;
       procedure Test_AnEditWhoseWriteFailedStaysDirty;
       procedure Test_TheServersHelloReleasesTheCatchUpOncePerLink;
       procedure Test_TheCatchUpSendsExactlyWhatIsOwedAndAnImportIsNeverSent;
@@ -204,118 +212,276 @@ begin
    ResetQsoSequence;
 end;
 
-procedure TNetResendTests.Test_AWrittenQsoIsSentAndAFailedOneIsNot;
+procedure TNetResendTests.Test_AWrittenQsoIsStillOwedAndAConfirmedOneIsSent;
 var
    d: TNetDelivery;
    sent, done: TNetTags;
    lost: integer;
 begin
-   BeginTest('a QSO whose packet was written is sent, one whose write failed is not');
+   BeginTest('written is still owed, confirmed is sent, and only for the row named');
    d := TNetDelivery.Create;
    try
+      d.Posted(NET_WIRE_QSO_ID, 'g10', 10);
+      d.Posted(NET_WIRE_QSO_ID, 'g11', 11);
+      d.Posted(NET_WIRE_QSO_ID, 'g12', 12);
+      d.Posted(NET_WIRE_OFFLINE_ID, 'restock', 0);
+      CheckEquals(3, d.Awaiting, 'a restock row (tag 0) is not awaited');
+
       CheckTrue(d.Report(NET_KIND_QSOINFO, 10, True),
                 'the first report asks for a settle');
       CheckFalse(d.Report(NET_KIND_QSOINFO, 11, False),
                  'the next, with one already asked for, does not');
-      CheckFalse(d.Report(NET_KIND_OFFLINEQSO, 12, True), 'nor does a third');
-      CheckEquals(3, d.Unsettled, 'three are waiting');
-
-      d.Settle(sent, done, lost);
-      CheckEquals(2, Length(sent), 'two QSOs are sent');
-      CheckTrue((sent[0] = 10) and (sent[1] = 12), 'the written ones, in order');
-      CheckEquals(0, Length(done), 'no edit is done');
+      CheckEquals(2, d.Unsettled, 'two are waiting');
+      d.Settle(1000, lost);
       CheckEquals(1, lost, 'one packet was lost');
-      CheckEquals(0, d.Unsettled, 'nothing is left waiting');
-      CheckTrue(d.Report(NET_KIND_QSOINFO, 13, True),
-                'after a settle the next report asks again');
-      d.Settle(sent, done, lost);
-      CheckEquals(1, Length(sent), 'and is settled in its turn');
+      d.TakeMarks(sent, done);
+      CheckEquals(0, Length(sent), 'WRITTEN IS STILL OWED: nothing may be marked');
+      CheckEquals(2, d.Awaiting, 'the failed one is no longer awaited');
 
-      d.Report(NET_KIND_QSOINFO, 0, True);
-      d.Settle(sent, done, lost);
-      CheckEquals(0, Length(sent), 'a packet with tag 0 is tied to no row');
+      (* The reply can beat the write report. *)
+      CheckTrue(d.Confirm(NET_WIRE_QSO_ID, 'g12', nroAlreadyHeld, 1100),
+                'a reply before the write report is taken');
+      d.Report(NET_KIND_QSOINFO, 12, True);
+      d.Settle(1200, lost);
+      CheckEquals(1, d.Awaiting, 'and the late report adds nothing back');
+      d.TakeMarks(sent, done);
+      CheckEquals(1, Length(sent), 'already held is sent');
+      CheckTrue(sent[0] = 12, 'that row only');
+
+      CheckFalse(d.Confirm(NET_WIRE_EDIT_ID, 'g10', nroStored, 1300),
+                 'an edit reply does not answer a new QSO');
+      CheckFalse(d.Confirm(NET_WIRE_QSO_ID, 'nobody', nroStored, 1300),
+                 'a guid nothing is awaited for answers nothing');
+      CheckTrue(d.Confirm(NET_WIRE_QSO_ID, 'g10', nroStored, 1400), 'its own does');
+      d.TakeMarks(sent, done);
+      CheckEquals(1, Length(sent), 'one row');
+      CheckTrue(sent[0] = 10, 'the one named');
+      CheckEquals(0, d.Awaiting, 'nothing is awaited');
+
+      d.Posted(NET_WIRE_QSO_ID, 'g13', 13);
+      CheckTrue(d.Confirm(NET_WIRE_QSO_ID, 'g13', nroNotStored, 1500), 'not stored is an answer');
+      d.TakeMarks(sent, done);
+      CheckEquals(0, Length(sent), 'that marks nothing');
+      CheckEquals(0, d.Awaiting, 'and is no longer awaited');
    finally
       d.Free;
    end;
 end;
 
-procedure TNetResendTests.Test_AnEditIsDoneOnlyWhenEveryEditPostedForItWasWritten;
+procedure TNetResendTests.Test_AnEditIsDoneOnlyWhenEveryEditPostedForItWasConfirmed;
 var
    d: TNetDelivery;
    sent, done: TNetTags;
    lost: integer;
 begin
-   BeginTest('an edit is done only when every edit posted for that QSO was written');
+   BeginTest('an edit is done only when every edit posted for that QSO was confirmed');
    d := TNetDelivery.Create;
    try
-      d.EditPosted(7);
-      d.EditPosted(7);
+      d.Posted(NET_WIRE_EDIT_ID, 'g7', 7);
+      d.Posted(NET_WIRE_EDIT_ID, 'g7', 7);
       CheckEquals(2, d.EditsInFlight, 'two edits are in flight for one QSO');
-
       d.Report(NET_KIND_EDITEDQSO, 7, True);
-      d.Settle(sent, done, lost);
-      CheckEquals(0, Length(done), 'the first one written does not clear the flag');
+      d.Report(NET_KIND_EDITEDQSO, 7, True);
+      d.Settle(0, lost);
+      d.TakeMarks(sent, done);
+      CheckEquals(0, Length(done), 'both written clears nothing');
+
+      d.Confirm(NET_WIRE_EDIT_ID, 'g7', nroStored, 1);
+      d.TakeMarks(sent, done);
+      CheckEquals(0, Length(done), 'one confirmation does not clear the flag');
       CheckEquals(1, d.EditsInFlight, 'one is still in flight');
 
-      d.Report(NET_KIND_EDITEDQSO, 7, True);
-      d.Settle(sent, done, lost);
+      d.Confirm(NET_WIRE_EDIT_ID, 'g7', nroStored, 2);
+      d.TakeMarks(sent, done);
       CheckEquals(1, Length(done), 'the second does');
       CheckTrue(done[0] = 7, 'for that QSO');
-      CheckEquals(0, d.EditsInFlight, 'and nothing is in flight');
+      CheckEquals(0, Length(sent), 'an edit marks nothing sent');
 
-      (* One settle holding both is the same. *)
-      d.EditPosted(8);
-      d.EditPosted(8);
-      d.Report(NET_KIND_EDITEDQSO, 8, True);
-      d.Report(NET_KIND_EDITEDQSO, 8, True);
-      d.Settle(sent, done, lost);
-      CheckEquals(1, Length(done), 'both in one settle: done once');
+      (* A newer edit posted before an older confirmation was written down. *)
+      d.Posted(NET_WIRE_EDIT_ID, 'g6', 6);
+      d.Confirm(NET_WIRE_EDIT_ID, 'g6', nroStored, 2);
+      d.Posted(NET_WIRE_EDIT_ID, 'g6', 6);
+      d.TakeMarks(sent, done);
+      CheckEquals(0, Length(done), 'the older confirmation does not clear the newer edit');
+      d.Confirm(NET_WIRE_EDIT_ID, 'g6', nroStored, 2);
+      d.TakeMarks(sent, done);
+      CheckEquals(1, Length(done), 'its own does');
 
-      (* An edit nobody posted through the ledger, written, is done; a tagless
-        one is tied to no row. *)
-      d.Report(NET_KIND_EDITEDQSO, 9, True);
-      d.Report(NET_KIND_EDITEDQSO, 0, True);
-      d.Settle(sent, done, lost);
-      CheckEquals(1, Length(done), 'an untracked written edit is done');
-      CheckTrue(done[0] = 9, 'that one');
+      (* A LOST EDIT MUST NOT LEAVE THE ROW DIRTY FOR EVER. *)
+      d.Posted(NET_WIRE_EDIT_ID, 'g8', 8);
+      d.ForgetInFlight;                       (* a new link session *)
+      CheckEquals(0, d.EditsInFlight, 'a new link awaits nothing from the last');
+      d.Posted(NET_WIRE_EDIT_ID, 'g8', 8);
+      d.Confirm(NET_WIRE_EDIT_ID, 'g8', nroStored, 3);
+      d.TakeMarks(sent, done);
+      CheckEquals(1, Length(done), 'the resent edit, confirmed, is done');
    finally
       d.Free;
    end;
 end;
 
-procedure TNetResendTests.Test_AFailedEditIsNeverDoneByTheOnesAroundIt;
+procedure TNetResendTests.Test_AFailedOrRefusedEditIsNeverDoneByTheOnesAroundIt;
 var
    d: TNetDelivery;
    sent, done: TNetTags;
    lost: integer;
 begin
-   BeginTest('a failed edit keeps the flag for good, whatever else was written');
+   BeginTest('a failed or refused edit keeps the flag, whatever else was confirmed');
    d := TNetDelivery.Create;
    try
-      (* The second of two edits fails: the first one written must not
-        clear a flag whose later edit never reached the server. *)
-      d.EditPosted(7);
-      d.EditPosted(7);
+      (* The second of two writes fails. *)
+      d.Posted(NET_WIRE_EDIT_ID, 'g7', 7);
+      d.Posted(NET_WIRE_EDIT_ID, 'g7', 7);
       d.Report(NET_KIND_EDITEDQSO, 7, True);
       d.Report(NET_KIND_EDITEDQSO, 7, False);
-      d.Settle(sent, done, lost);
-      CheckEquals(0, Length(done), 'not done');
+      d.Settle(0, lost);
       CheckEquals(1, lost, 'one lost');
+      d.Confirm(NET_WIRE_EDIT_ID, 'g7', nroStored, 1);
+      d.TakeMarks(sent, done);
+      CheckEquals(0, Length(done), 'not done');
       CheckEquals(0, d.EditsInFlight, 'and the ledger is clear for the next edit');
 
-      d.EditPosted(7);
-      d.Report(NET_KIND_EDITEDQSO, 7, True);
-      d.Settle(sent, done, lost);
+      d.Posted(NET_WIRE_EDIT_ID, 'g7', 7);
+      d.Confirm(NET_WIRE_EDIT_ID, 'g7', nroStored, 2);
+      d.TakeMarks(sent, done);
       CheckEquals(1, Length(done),
-                  'a later edit, written, carries the whole record and is done');
+                  'a later edit, confirmed, carries the whole record and is done');
 
-      (* The first fails, the second is written: same answer. *)
-      d.EditPosted(8);
-      d.EditPosted(8);
-      d.Report(NET_KIND_EDITEDQSO, 8, False);
-      d.Report(NET_KIND_EDITEDQSO, 8, True);
-      d.Settle(sent, done, lost);
-      CheckEquals(0, Length(done), 'a failure anywhere in the group means not done');
+      (* The server could not store the first of two. *)
+      d.Posted(NET_WIRE_EDIT_ID, 'g8', 8);
+      d.Posted(NET_WIRE_EDIT_ID, 'g8', 8);
+      d.Confirm(NET_WIRE_EDIT_ID, 'g8', nroNotStored, 3);
+      d.Confirm(NET_WIRE_EDIT_ID, 'g8', nroStored, 4);
+      d.TakeMarks(sent, done);
+      CheckEquals(0, Length(done), 'a refusal anywhere in the group means not done');
+
+      (* A newer edit that could not be posted: an older reply, even one taken
+        in and not yet written down, clears nothing. *)
+      d.Posted(NET_WIRE_EDIT_ID, 'g9', 9);
+      d.Confirm(NET_WIRE_EDIT_ID, 'g9', nroStored, 5);
+      d.EditNotPosted;
+      d.TakeMarks(sent, done);
+      CheckEquals(0, Length(done), 'the held clear is dropped');
+      d.Posted(NET_WIRE_EDIT_ID, 'g9', 9);
+      d.EditNotPosted;
+      CheckFalse(d.Confirm(NET_WIRE_EDIT_ID, 'g9', nroStored, 6),
+                 'and an edit still in flight is no longer awaited');
+      d.TakeMarks(sent, done);
+      CheckEquals(0, Length(done), 'so nothing is cleared');
+   finally
+      d.Free;
+   end;
+end;
+
+procedure TNetResendTests.Test_SilenceIsNoReplyAtAllNotTheAgeOfThePost;
+const
+   LIMIT = NET_CONFIRM_TIMEOUT_MS;
+var
+   d: TNetDelivery;
+   lost, silent, i: integer;
+   gaveUp: string;
+   stalled: boolean;
+
+   procedure PostAndWrite(const aGuid: string; aTag: Int64; aAt: QWord);
+   begin
+      d.Posted(NET_WIRE_QSO_ID, aGuid, aTag);
+      d.Report(NET_KIND_QSOINFO, aTag, True);
+      d.Settle(aAt, lost);
+   end;
+
+begin
+   BeginTest('silence is no reply at all, counted from the write');
+   CheckTrue((LIMIT > 7000) and (LIMIT <= 10000),
+             'above the 7.0 s a delivered QSO was late, at most the 10 s a real stall began at');
+   d := TNetDelivery.Create;
+   try
+      d.Posted(NET_WIRE_QSO_ID, 'a', 1);
+      CheckFalse(d.CheckStall(100000000, LIMIT, silent, gaveUp),
+                 'posted and not written starts no clock');
+      d.ForgetInFlight;
+
+      PostAndWrite('a', 1, 100000);
+      CheckFalse(d.CheckStall(100000 + LIMIT - 1, LIMIT, silent, gaveUp), 'not yet');
+      PostAndWrite('b', 2, 100000 + LIMIT - 100);
+      CheckTrue(d.CheckStall(100000 + LIMIT, LIMIT, silent, gaveUp),
+                'a newer write does not restart the clock');
+      CheckEquals(2, silent, 'two awaited');
+      CheckEquals(0, d.Awaiting, 'the link''s ledger is forgotten');
+      d.ForgetInFlight;
+
+      (* A LARGE RESEND ANSWERS FOR MINUTES and must not time out. *)
+      for i := 1 to 300 do
+         begin
+         d.Posted(NET_WIRE_QSO_ID, 'r' + IntToStr(i), 1000 + i);
+         d.Report(NET_KIND_QSOINFO, 1000 + i, True);
+         end;
+      d.Settle(200000, lost);
+      stalled := False;
+      for i := 1 to 299 do
+         begin
+         d.Confirm(NET_WIRE_QSO_ID, 'r' + IntToStr(i), nroStored, 200000 + QWord(i) * 1000);
+         stalled := stalled or
+                    d.CheckStall(200000 + QWord(i) * 1000 + 999, LIMIT, silent, gaveUp);
+         end;
+      CheckFalse(stalled, '299 seconds of replies: never a stall');
+      CheckFalse(d.CheckStall(499000 + LIMIT - 1, LIMIT, silent, gaveUp),
+                 'counted from the last reply');
+      (* "Not stored" and a reply to nothing known are progress too. *)
+      d.Confirm(NET_WIRE_OFFLINE_ID, 'a restock row', nroNotStored, 505000);
+      CheckFalse(d.CheckStall(499000 + LIMIT, LIMIT, silent, gaveUp), 'any reply is progress');
+      CheckTrue(d.CheckStall(505000 + LIMIT, LIMIT, silent, gaveUp), 'then silence');
+   finally
+      d.Free;
+   end;
+end;
+
+procedure TNetResendTests.Test_AMessageNeverAnsweredCanOnlyDropTheLinkThreeTimes;
+const
+   LIMIT = NET_CONFIRM_TIMEOUT_MS;
+var
+   d: TNetDelivery;
+   sent, done: TNetTags;
+   lost, silent, link: integer;
+   gaveUp: string;
+   at: QWord;
+
+   (* One link: both are sent; only 'good' is ever answered. *)
+   function Drops: boolean;
+   begin
+      Inc(at, 1000000);
+      d.ForgetInFlight;
+      d.Posted(NET_WIRE_QSO_ID, 'bad', 1);
+      d.Posted(NET_WIRE_QSO_ID, 'good', 2);
+      d.Report(NET_KIND_QSOINFO, 1, True);
+      d.Report(NET_KIND_QSOINFO, 2, True);
+      d.Settle(at, lost);
+      d.Confirm(NET_WIRE_QSO_ID, 'good', nroStored, at + 10);
+      Result := d.CheckStall(at + 10 + LIMIT, LIMIT, silent, gaveUp);
+   end;
+
+begin
+   BeginTest('a message the server never answers can drop the link three times, no more');
+   d := TNetDelivery.Create;
+   try
+      at := 0;
+      for link := 1 to NET_CONFIRM_MAX_STALL_DROPS do
+         begin
+         CheckTrue(Drops, 'drop ' + IntToStr(link));
+         if link < NET_CONFIRM_MAX_STALL_DROPS then
+            begin
+            CheckEquals('', gaveUp, 'not given up yet');
+            end
+         else
+            begin
+            CheckTrue(Pos('bad', gaveUp) > 0, 'named when it is given up: ' + gaveUp);
+            end;
+         end;
+      CheckFalse(Drops, 'the fourth link is left up');
+      CheckFalse(Drops, 'and the fifth');
+      CheckTrue(d.Confirm(NET_WIRE_QSO_ID, 'bad', nroStored, at + 20), 'a late reply still counts');
+      d.TakeMarks(sent, done);
+      CheckTrue(Length(sent) > 0, 'and marks the row');
+      CheckTrue(Drops, 'having been answered, it may time a link again');
    finally
       d.Free;
    end;
@@ -325,17 +491,16 @@ end;
 (* the real uNet over a writer with no socket                                   *)
 (* --------------------------------------------------------------------------- *)
 
-(* THE POINT OF CHOOSING "WRITTEN": a packet that is only posted leaves its row
-  unsent. The writer is held at a gate; the packet is posted (SendRecordToServer
-  says True), the main thread settles, and the row is STILL unsent -- a link
-  that died here would lose the QSO, and the log still says so. Released, the
-  writer writes, the main thread settles, and now it is sent. *)
-procedure TNetResendTests.Test_PostedIsNotSentUntilTheWriterHasWrittenIt;
+(* WRITTEN IS STILL OWED, CONFIRMED IS SENT (protocol 7). The writer is held at a
+  gate; the packet is posted and the row is unsent. Released, the writer writes
+  -- and the row is STILL unsent, because a link can take writes and deliver
+  nothing. The server's reply, through the real receive arm, marks it. *)
+procedure TNetResendTests.Test_WrittenIsStillOwedAndConfirmedIsSent;
 var
    link: TStubLink;
    rec: ContestExchange;
 begin
-   BeginTest('a posted QSO is not sent until the writer has written it');
+   BeginTest('a written QSO is still owed; the server''s reply makes it sent');
    OpenScratchStore;
    link := TStubLink.Create;
    link.Gate := TEvent.Create(nil, True, False, '');
@@ -348,14 +513,20 @@ begin
 
          CheckTrue(SendRecordToServer(NET_WIRE_QSO_ID, rec), 'the packet is posted');
          SettleServerProgress;
-         CheckFalse(RowSent(401, 1),
-                    'POSTED, NOT WRITTEN: the row is still unsent');
+         CheckFalse(RowSent(401, 1), 'posted: the row is unsent');
 
          link.Gate.SetEvent;
          CheckTrue(WaitSettled(1), 'the writer wrote it and reported');
          SettleServerProgress;
-         CheckTrue(RowSent(401, 1), 'WRITTEN: now the row is sent');
+         CheckFalse(RowSent(401, 1), 'WRITTEN: THE ROW IS STILL UNSENT');
+         CheckEquals(1, integer(NetUnconfirmedCount), 'and counted as unconfirmed');
+
+         FeedWireReply(NET_WIRE_QSO_ID, 'some-other-guid');
+         CheckFalse(RowSent(401, 1), 'a reply naming another row marks nothing');
+         FeedWireReply(NET_WIRE_QSO_ID, RowGuid(401, 1));
+         CheckTrue(RowSent(401, 1), 'CONFIRMED: now the row is sent');
          CheckEquals(0, integer(tUSQ), 'and nothing is counted as unsent');
+         CheckEquals(0, integer(NetUnconfirmedCount), 'nor as unconfirmed');
       finally
          link.Gate.SetEvent;
          NetClient.Free;
@@ -363,6 +534,140 @@ begin
       end;
    finally
       link.Gate.Free;
+      link.Free;
+      CloseScratchStore;
+   end;
+end;
+
+(* THE 2026-11-29 LINK: every write succeeds and nothing arrives. The station
+  drops it after the limit, and the next link sends every QSO and edit logged in
+  that window again, as NEW and EDIT messages, which the server relays. *)
+procedure TNetResendTests.Test_ALinkThatTakesWritesAndAnswersNothingIsDroppedAndAllIsResent;
+var
+   silentLink, next: TStubLink;
+   first, second, edited: ContestExchange;
+begin
+   BeginTest('a link that takes writes and answers nothing is dropped, and everything is resent');
+   OpenScratchStore;
+   gNotices := TStringList.Create;
+   ResendNoticeSink := RecordNotice;
+   silentLink := TStubLink.Create;
+   next := TStubLink.Create;
+   try
+      NetClient := TNetClient.CreateWithWriter(silentLink.Write);
+      AttachNetClient(NetClient);
+      try
+         NetBeginLinkSession;
+         first := AppendRow('K1PS8', 406, 1, False, False);
+         second := AppendRow('K13B8', 407, 1, False, False);
+         edited := AppendRow('K1EDT', 408, 1, True, True);
+         CheckTrue(SendRecordToServer(NET_WIRE_QSO_ID, first), 'posted');
+         CheckTrue(SendRecordToServer(NET_WIRE_QSO_ID, second), 'posted');
+         CheckTrue(SendRecordToServer(NET_WIRE_EDIT_ID, edited), 'posted');
+         CheckTrue(WaitSettled(3), 'all three were written');
+         CheckFalse(NetCheckConfirmStall(GetTickCount64), 'at once it is not silent');
+         CheckFalse(RowSent(406, 1) or RowSent(407, 1), 'nothing is marked sent');
+         CheckTrue(RowDirty(408, 1), 'and the edit is still owed');
+         CheckTrue(NetCheckConfirmStall(GetTickCount64 + NET_CONFIRM_TIMEOUT_MS + 1),
+                   'after the limit the link is dropped');
+         CheckFalse(NetIsConnected, 'it is down');
+         CheckFalse(NetCheckConfirmStall(GetTickCount64 + 100000), 'and is dropped once');
+      finally
+         NetClient.Free;
+         NetClient := nil;
+      end;
+
+      NetClient := TNetClient.CreateWithWriter(next.Write);
+      AttachNetClient(NetClient);
+      try
+         NetBeginLinkSession;
+         FeedHello(0, '');
+         NetServiceResend;
+         CheckTrue(WaitWrites(next, 4), 'the resend and the note were written');
+         CheckEquals('QK1PS8,QK13B8,EK1EDT,S', next.WrittenText,
+                     'new QSOs as new, the edit as an edit');
+         CheckEquals(3, ConfirmWritten(next), 'the server answers all three');
+         CheckTrue(RowSent(406, 1) and RowSent(407, 1), 'both are sent');
+         CheckFalse(RowDirty(408, 1), 'and the edit is done');
+         CheckEquals(0, integer(NetUnconfirmedCount), 'nothing is unconfirmed');
+         CheckFalse(NetCheckConfirmStall(GetTickCount64 + 100000),
+                    'with nothing awaited, silence is not a fault');
+      finally
+         NetClient.Free;
+         NetClient := nil;
+      end;
+   finally
+      next.Free;
+      silentLink.Free;
+      ResendNoticeSink := nil;
+      FreeAndNil(gNotices);
+      CloseScratchStore;
+   end;
+end;
+
+procedure TNetResendTests.Test_NotStoredKeepsTheRowOwedAndIsNotSilence;
+var
+   link: TStubLink;
+   rec: ContestExchange;
+begin
+   BeginTest('"not stored" keeps the row owed and does not drop the link');
+   OpenScratchStore;
+   link := TStubLink.Create;
+   try
+      NetClient := TNetClient.CreateWithWriter(link.Write);
+      AttachNetClient(NetClient);
+      try
+         NetBeginLinkSession;
+         rec := AppendRow('K1FULL', 409, 1, False, False);
+         CheckTrue(SendRecordToServer(NET_WIRE_QSO_ID, rec), 'posted');
+         CheckTrue(WaitSettled(1), 'written');
+         FeedWireReply(NET_WIRE_QSO_ID, RowGuid(409, 1), nroNotStored);
+         CheckFalse(RowSent(409, 1), 'the row stays owed');
+         CheckEquals(1, integer(NetUnconfirmedCount), 'and counted');
+         CheckEquals(0, NetDeliveryLedger.Awaiting, 'but nothing is awaited');
+         CheckFalse(NetCheckConfirmStall(GetTickCount64 + 100000),
+                    'so a full server disk does not make the station reconnect');
+         CheckTrue(NetIsConnected, 'the link stays up');
+      finally
+         NetClient.Free;
+         NetClient := nil;
+      end;
+   finally
+      link.Free;
+      CloseScratchStore;
+   end;
+end;
+
+(* THE NEWER EDIT NEVER LEFT. Edit one is posted; the link goes down; edit two is
+  committed and cannot be posted; edit one's reply, already read, is handled. The
+  row must stay dirty. *)
+procedure TNetResendTests.Test_AnEditThatCannotBePostedIsNotClearedByAnEarlierReply;
+var
+   link: TStubLink;
+   rec: ContestExchange;
+   guid: string;
+begin
+   BeginTest('an edit that cannot be posted is not cleared by an earlier edit''s reply');
+   OpenScratchStore;
+   link := TStubLink.Create;
+   try
+      NetClient := TNetClient.CreateWithWriter(link.Write);
+      AttachNetClient(NetClient);
+      try
+         NetBeginLinkSession;
+         rec := AppendRow('K1TWOED', 410, 1, True, True);
+         guid := RowGuid(410, 1);
+         CheckTrue(SendRecordToServer(NET_WIRE_EDIT_ID, rec), 'the first edit is posted');
+         CheckTrue(WaitSettled(1), 'written');
+         NetDisconnect;
+         CheckFalse(SendRecordToServer(NET_WIRE_EDIT_ID, rec), 'the second cannot be');
+         FeedWireReply(NET_WIRE_EDIT_ID, guid);
+         CheckTrue(RowDirty(410, 1), 'the row is still dirty');
+      finally
+         NetClient.Free;
+         NetClient := nil;
+      end;
+   finally
       link.Free;
       CloseScratchStore;
    end;
@@ -457,7 +762,9 @@ begin
          SettleServerProgress;
          CheckEquals('QK1LOST,S', next.WrittenText,
                      'the QSO, then the note that a batch arrived');
-         CheckTrue(RowSent(403, 1), 'now it is sent');
+         CheckFalse(RowSent(403, 1), 'written: still owed');
+         CheckEquals(1, ConfirmWritten(next), 'the server answers it');
+         CheckTrue(RowSent(403, 1), 'confirmed: now it is sent');
          CheckEquals(0, integer(tUSQ), 'and nothing is counted as unsent');
          CheckEquals(1, gNotices.Count, 'the operator was told once');
       finally
@@ -473,37 +780,39 @@ begin
    end;
 end;
 
-procedure TNetResendTests.Test_AnEditIsCleanedOnlyOnceBothPacketsWereWritten;
+procedure TNetResendTests.Test_AnEditIsCleanedOnlyOnceBothPacketsWereConfirmed;
 var
    link: TStubLink;
    rec: ContestExchange;
+   guid: string;
 begin
-   BeginTest('an edit is cleaned once both edit packets were written');
+   BeginTest('an edit is cleaned once both edit packets were confirmed');
    OpenScratchStore;
    link := TStubLink.Create;
-   link.Gate := TEvent.Create(nil, True, False, '');
    try
       NetClient := TNetClient.CreateWithWriter(link.Write);
       AttachNetClient(NetClient);
       try
          NetBeginLinkSession;
          rec := AppendRow('K1EDIT', 404, 1, True, True);
+         guid := RowGuid(404, 1);
          CheckTrue(SendRecordToServer(NET_WIRE_EDIT_ID, rec), 'the first edit is posted');
          CheckTrue(SendRecordToServer(NET_WIRE_EDIT_ID, rec), 'and a second');
          CheckEquals(2, NetDeliveryLedger.EditsInFlight, 'both are in flight');
-         link.Gate.SetEvent;
          CheckTrue(WaitSettled(2), 'both were written');
          SettleServerProgress;
-         CheckFalse(RowDirty(404, 1), 'the row is clean');
+         CheckTrue(RowDirty(404, 1), 'written: still dirty');
+         FeedWireReply(NET_WIRE_EDIT_ID, guid);
+         CheckTrue(RowDirty(404, 1), 'one confirmation: still dirty');
+         FeedWireReply(NET_WIRE_EDIT_ID, guid);
+         CheckFalse(RowDirty(404, 1), 'both: the row is clean');
          CheckTrue(RowSent(404, 1), 'and was sent all along');
          CheckEquals(0, integer(tUSQE), 'nothing is counted as edited');
       finally
-         link.Gate.SetEvent;
          NetClient.Free;
          NetClient := nil;
       end;
    finally
-      link.Gate.Free;
       link.Free;
       CloseScratchStore;
    end;
@@ -518,8 +827,8 @@ begin
    OpenScratchStore;
    link := TStubLink.Create;
    try
-      (* The first edit is written, the second fails: the log must still say the
-        server holds an older version. *)
+      (* The first edit is written and confirmed, the second fails: the log must
+        still say the server holds an older version. *)
       link.FailFrom := 2;
       NetClient := TNetClient.CreateWithWriter(link.Write);
       AttachNetClient(NetClient);
@@ -530,6 +839,7 @@ begin
          CheckTrue(SendRecordToServer(NET_WIRE_EDIT_ID, rec), 'and a second');
          CheckTrue(WaitSettled(2), 'both finished');
          SettleServerProgress;
+         CheckEquals(1, ConfirmWritten(link), 'the server answers the one it got');
          CheckTrue(RowDirty(405, 1), 'the row is still dirty');
          CheckEquals(1, integer(tUSQE), 'and counted as edited');
       finally
@@ -635,6 +945,9 @@ begin
 
          CheckEquals('QK1A,QK1B,EK1C,QK1D,EK1D,S', link.WrittenText,
                      'a QSO for each never sent, an edit for each edited, in log order');
+         CheckEquals(3, integer(tUSQ), 'all written, none confirmed: three still owed');
+         CheckEquals(2, integer(tUSQE), 'and two edits');
+         CheckEquals(5, ConfirmWritten(link), 'the server answers the five');
 
          ReadFlags(421, 1, sent, dirty);
          CheckTrue(sent and (not dirty), 'A is sent');
@@ -699,6 +1012,7 @@ begin
          CheckTrue(WaitWrites(first, 11), 'all ten and the note were attempted');
          SettleServerProgress;
          CheckEquals(5, first.CountOf('Q'), 'five went');
+         CheckEquals(5, ConfirmWritten(first), 'and the server answers those five');
          CheckEquals(5, integer(tUSQ), 'five are still owed');
          for i := 1 to 5 do
             begin
@@ -723,6 +1037,7 @@ begin
          SettleServerProgress;
          CheckEquals('QK1B6,QK1B7,QK1B8,QK1B9,QK1B10,S', second.WrittenText,
                      'exactly the five that had not gone, and none of the five that had');
+         CheckEquals(5, ConfirmWritten(second), 'confirmed');
          CheckEquals(0, integer(tUSQ), 'and none is owed now');
       finally
          NetClient.Free;
@@ -781,6 +1096,13 @@ begin
          CheckTrue(WaitWrites(link, BURST + 1), 'and all were written, with the note');
          SettleServerProgress;
          CheckEquals(BURST, link.CountOf('Q'), 'two hundred QSO packets');
+         CheckEquals(BURST, integer(tUSQ), 'written, not confirmed: all still owed');
+         started := GetTickCount64;
+         CheckEquals(BURST, ConfirmWritten(link), 'two hundred replies');
+         (* THE COST OF A REPLY PER ROW (issue 381): the replies of one read are
+           one transaction and one recount. *)
+         WriteLn('[MEASURE] 200 replies taken in and marked in ',
+                 GetTickCount64 - started, ' ms');
          CheckEquals(0, integer(tUSQ), 'none is owed any more');
          CheckTrue(RowSent(5000 + BURST, 1), 'the last is marked');
       finally
@@ -933,14 +1255,19 @@ begin
    Test_ARowOwesWhatItsFlagsSayAndNothingWithoutAnIdentity;
    Test_TheSequenceNeverRepeatsInOneClockStep;
    Test_TheSequenceFollowsAClockThatMovesOnAndWraps;
-   Test_AWrittenQsoIsSentAndAFailedOneIsNot;
-   Test_AnEditIsDoneOnlyWhenEveryEditPostedForItWasWritten;
-   Test_AFailedEditIsNeverDoneByTheOnesAroundIt;
+   Test_AWrittenQsoIsStillOwedAndAConfirmedOneIsSent;
+   Test_AnEditIsDoneOnlyWhenEveryEditPostedForItWasConfirmed;
+   Test_AFailedOrRefusedEditIsNeverDoneByTheOnesAroundIt;
+   Test_SilenceIsNoReplyAtAllNotTheAgeOfThePost;
+   Test_AMessageNeverAnsweredCanOnlyDropTheLinkThreeTimes;
 
-   Test_PostedIsNotSentUntilTheWriterHasWrittenIt;
+   Test_WrittenIsStillOwedAndConfirmedIsSent;
+   Test_ALinkThatTakesWritesAndAnswersNothingIsDroppedAndAllIsResent;
+   Test_NotStoredKeepsTheRowOwedAndIsNotSilence;
+   Test_AnEditThatCannotBePostedIsNotClearedByAnEarlierReply;
    Test_ThePacketSaysSentButTheRecordIsLeftAlone;
    Test_AWriteThatFailsLeavesTheRowUnsentAndTheNextLinkSendsIt;
-   Test_AnEditIsCleanedOnlyOnceBothPacketsWereWritten;
+   Test_AnEditIsCleanedOnlyOnceBothPacketsWereConfirmed;
    Test_AnEditWhoseWriteFailedStaysDirty;
    Test_TheServersHelloReleasesTheCatchUpOncePerLink;
    Test_TheCatchUpSendsExactlyWhatIsOwedAndAnImportIsNeverSent;

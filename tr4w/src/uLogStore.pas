@@ -3976,7 +3976,7 @@ end;
 (* AN OPERATOR'S CHANGE TO A LOGGED QSO IS OWED TO THE MULTI-OP SERVER, and the
   store says so (issue 386 step 3): the record written is aQso with
   server_dirty set, so no caller can forget it. The flag is cleared when the
-  edit packet has been written to the socket (uNet.SettleServerProgress); with
+  server confirms the edit (uNet.SettleServerProgress); with
   no link the row stays owed and the resend takes it.
 
   ONLY THE OPERATOR'S ENTRIES: LogStoreUpdateQSOAtIndex (Edit QSO) and

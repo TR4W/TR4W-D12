@@ -711,7 +711,11 @@ begin
 
          (* NO FLAG, NO LEDGER. *)
          CheckEquals(0, NetDeliveryLedger.Unsettled, 'nothing is waiting for the main thread to settle');
-         SettleServerProgress;
+         (* A restock row is already sent: its reply is not awaited, so a long
+           restock can never be the reason a link is dropped, and the reply
+           changes no flag. *)
+         CheckEquals(0, NetDeliveryLedger.Awaiting, 'and no reply is awaited');
+         CheckEquals(60, ConfirmWritten(link), 'the server''s sixty replies are taken in');
          CheckEquals(60, LogRowCount, 'no row was added');
          for i := 1 to 60 do
             begin

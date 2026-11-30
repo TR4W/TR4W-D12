@@ -38,20 +38,37 @@ unit uNetResend;
      through the network path) owes nothing: it cannot be told apart from its
      neighbours on the wire, nor marked afterwards by its ids.
 
-  2. WHEN A FLAG MAY CHANGE (TNetDelivery). A QSO counts as SENT when the writer
-     thread has handed its bytes to the socket -- not when the packet was posted
-     to the send queue (a link that dies with packets still queued would lose
-     them and the log would say they were delivered), and not when an
-     application-level acknowledgement arrives (the server acknowledges no
-     QSO packet; adding one is a protocol change). What is written is NOT proof
-     the server read it: a packet in the kernel's send buffer when the cable is
-     pulled is still lost. The server and every station ignore a QSO whose
-     (ceQSOID1, ceQSOID2) they already hold, so the remedy for that sliver is a
-     harmless second send, never a lost QSO.
+  2. WHEN A FLAG MAY CHANGE (TNetDelivery), protocol 7 (issue 407). A QSO counts
+     as SENT only when THE SERVER SAYS it holds it: a reply naming the row's guid
+     (NET_WIRE_REPLY_ID), outcome "stored" or "already held". A socket write is
+     no proof -- on 2026-11-29 (CQ WW CW) writes succeeded for seconds on a link
+     that delivered nothing, and three QSOs were recorded as sent that the server
+     never read. The write only STARTS THE CLOCK. Until the reply arrives the row
+     stays owed, so the resend on the next link sends it again, as a NEW QSO or
+     an EDIT, and the server relays it. The server and every station ignore a
+     QSO whose guid they hold, so a second send is harmless.
      An EDIT clears server_dirty only when EVERY edit packet posted for that QSO
-     has been written: a second edit posted before the first one's write is
-     reported must not have its need cleared by the first, and an edit whose
-     write failed keeps the flag for good (the next link-up sends it again).
+     has been confirmed: replies come back in order on one link, and an older
+     confirmation must not clear a newer edit. An edit that failed to write, that
+     the server answered "not stored", or that could not be posted at all, keeps
+     the flag; a later link sends it again.
+     "NOT STORED" (a full disk, a refused row) keeps the row owed and is NOT
+     silence: it counts as progress and causes no reconnect.
+     THE LEDGER IS OF ONE LINK. ForgetInFlight empties it when a link session
+     begins, or one lost edit would leave its row dirty for ever.
+
+  2b. SILENCE (CheckStall). When something written is awaiting a reply and NO
+     REPLY AT ALL has arrived for NET_CONFIRM_TIMEOUT_MS -- counted from the
+     later of the last reply and the write of the oldest message awaited -- the
+     link is not delivering, and the caller drops it so the existing reconnect
+     and resend do the rest. It is not the age of the oldest post: a large resend
+     takes minutes and replies all the way through. A newer write does not
+     restart the clock, or a QSO every few seconds would hide a dead link.
+     BOUNDED: each message awaited when a stall is declared gets a strike, by
+     (kind, guid), kept ACROSS links and cleared by any reply for it. After
+     NET_CONFIRM_MAX_STALL_DROPS strikes it no longer times a link (it is still
+     owed, still resent, and its late reply still counts), so a row the server
+     never answers cannot reconnect the station for ever. The caller logs it.
 
   3. A QSO ID THAT IS UNIQUE (NextQsoSequence). ceQSOID1 is a tick taken once at
      program start; ceQSOID2 was GetTickCount64 at the moment of the QSO, whose
@@ -61,8 +78,10 @@ unit uNetResend;
      ignore a QSO whose pair they hold, so the second would have vanished. This
      makes ceQSOID2 strictly increasing within a run.
 
-  THREADS. Report is called on the WRITER thread; everything else here is the
-  MAIN thread's, as is the NextQsoSequence state.
+  THREADS. Report is called on the WRITER thread and ForgetInFlight on the
+  CONNECT thread; the rest of TNetDelivery is the MAIN thread's. All of its
+  state is under one lock. NextQsoSequence is the main thread's. No clock is
+  read here: every tick is a parameter.
 *)
 
 interface
@@ -70,8 +89,20 @@ interface
 uses
    SysUtils,
    Classes,
+   Contnrs,
    SyncObjs,
-   VC;
+   VC,
+   uNetFraming;   (* TNetReplyOutcome and the length-framed ids *)
+
+const
+   (* HOW LONG THE LINK MAY SAY NOTHING WHILE A QSO OR EDIT AWAITS ITS REPLY.
+     From 2026-11-29: QSOs arrived 3.8 to 7.0 s late and WERE delivered, so the
+     limit is above 7 s; the real stalls, which lost QSOs, lasted 10 to 16 s.
+     The caller checks on the link's retry timer, so a drop comes up to one
+     NETWORK STATUS UPDATE INTERVAL later than this. *)
+   NET_CONFIRM_TIMEOUT_MS = 10000;
+   (* How many times one unanswered message may cost the station its link. *)
+   NET_CONFIRM_MAX_STALL_DROPS = 3;
 
 const
    (* The packet kinds uNet.NetPacketKind names, as the send queue carries them. *)
@@ -118,57 +149,115 @@ type
 
    TNetWriteOutcomes = array of TNetWriteOutcome;
 
-   (* WHAT BECAME OF THE QSO PACKETS: the writer thread reports, the main thread
-     settles. *)
+   (* WHAT THE SERVER HAS NOT YET CONFIRMED, and what the log may now record.
+     See the unit header, 2 and 2b. *)
    TNetDelivery = class(TObject)
    private
       FLock: TCriticalSection;
       FOutcomes: TNetWriteOutcomes;
       FCount: integer;
-      (* Edit packets posted and not yet settled, by tag. Main thread only. *)
-      FEdits: TStringList;
-      (* AnsiString, because TStringList's own methods take one: a unicode
-        string passed to them is narrowed on every call. *)
-      function EditKey(aTag: Int64): AnsiString;
+      (* The messages awaiting a reply, in the order they were posted. *)
+      FAwaited: TObjectList;
+      (* Every entry before this one has had its write reported. *)
+      FNextUnwritten: integer;
+      (* Rows (tags) with an edit that did not reach the server's log: a
+        confirmation of another edit of the same row must not clear it. *)
+      FBadEdits: TNetTags;
+      (* Confirmed, not yet taken by TakeMarks. *)
+      FSent: TNetTags;
+      FEditsDone: TNetTags;
+      (* When the last reply of any kind arrived on this link. 0 = none. *)
+      FLastReplyAt: QWord;
+      (* Strikes by kind and guid: one sorted line each, with its count. KEPT
+        ACROSS LINKS. SORTED because a silent link can strike thousands of rows
+        at once and every reply looks its row up. AnsiString lines, because
+        TStringList's own methods take them. *)
+      FStrikes: TStringList;
+      function StrikeKey(aKindId: Word; const aGuid: string): AnsiString;
+      function StrikesFor(aKindId: Word; const aGuid: string): integer;
+      procedure AddStrike(aKindId: Word; const aGuid: string);
+      procedure ForgetStrikes(aKindId: Word; const aGuid: string);
+      procedure DeleteAwaited(aAt: integer);
+      function HasEditAwaited(aTag: Int64): boolean;
+      procedure ForgetInFlightLocked;
    public
       constructor Create;
       destructor Destroy; override;
 
-      (* MAIN THREAD. An EDITEDQSO packet for aTag was handed to the send
-        queue. Call it right after the post succeeds. *)
-      procedure EditPosted(aTag: Int64);
+      (* MAIN THREAD. A wire message of kind aKindId (NET_WIRE_QSO_ID, _EDIT_ID
+        or _OFFLINE_ID) naming aGuid was handed to the send queue for the row
+        whose tag is aRowTag. Call it right after the post succeeds. A restock
+        row (tag 0) owes nothing and is not awaited. *)
+      procedure Posted(aKindId: Word; const aGuid: string; aRowTag: Int64);
 
-      (* ANY THREAD (the writer's). A packet's write finished: aWritten True
+      (* MAIN THREAD. An edit was committed to the log but could not be posted.
+        No confirmation of an earlier edit may clear a dirty flag now: every
+        awaited edit is forgotten, so every dirty row stays dirty and the next
+        link sends it. *)
+      procedure EditNotPosted;
+
+      (* ANY THREAD (the writer thread). A packet write finished: aWritten True
         when its bytes went to the socket, False when the write failed. Returns
         True when the caller should arrange for Settle to run -- the outcome
         queue was empty, so no earlier call has already done so. *)
       function Report(const aKind: string; aTag: Int64; aWritten: boolean): boolean;
 
-      (* MAIN THREAD. Takes every reported outcome, in the order they were
-        reported, and says what the log should now record:
-          aSent         tags of QSOs whose QSOINFO / OFFLINEQSO was written
-                        (sent_to_server may become 1);
-          aEditsDone    tags whose edits have ALL been written
-                        (server_dirty may become 0);
-          aLost         how many QSO or edit packets failed to write.
-        A packet with no tag (0) cannot be tied to a row; it counts as lost
-        when it failed and is otherwise ignored. *)
-      procedure Settle(out aSent, aEditsDone: TNetTags; out aLost: integer);
+      (* MAIN THREAD. Takes every reported write outcome, in order. A written
+        message starts the clock (aNow) and CHANGES NO FLAG. A failed one is no
+        longer awaited, and aLost counts it. A report for a message whose reply
+        already arrived does nothing. *)
+      procedure Settle(aNow: QWord; out aLost: integer);
+
+      (* MAIN THREAD. The reply from the server. Any reply is progress. The
+        oldest awaited message of this kind and guid is no longer awaited;
+        False when there is none (an earlier link, or a restock row). What the
+        log may now record is held for TakeMarks. *)
+      function Confirm(aKindId: Word; const aGuid: string;
+                       aOutcome: TNetReplyOutcome; aNow: QWord): boolean;
+
+      (* What the replies since the last call allow the log to record:
+          aSent         tags of QSOs the server holds (sent_to_server may
+                        become 1);
+          aEditsDone    tags whose edits are ALL confirmed (server_dirty may
+                        become 0). *)
+      procedure TakeMarks(out aSent, aEditsDone: TNetTags);
+
+      (* IS THE LINK SILENT? True when a written message is awaited and nothing
+        has been heard for aLimitMs (unit header, 2b). Then every written,
+        awaited message gets a strike and the ledger of this link is forgotten:
+        the caller drops the link. aSilent is how many timed it; aGivenUp names
+        (kind id and guid) those that reached their last strike just now, and is
+        '' otherwise. *)
+      function CheckStall(aNow, aLimitMs: QWord; out aSilent: integer;
+                          out aGivenUp: string): boolean;
+
+      (* A new link: nothing posted on the last one will be answered. *)
+      procedure ForgetInFlight;
 
       (* Outcomes reported and not yet settled. *)
       function Unsettled: integer;
-      (* Edit packets posted and not yet settled. *)
+      (* Messages posted and awaiting a reply. *)
+      function Awaiting: integer;
+      (* Edit messages among them. *)
       function EditsInFlight: integer;
    end;
 
 implementation
 
 type
-   (* How many edit packets for one QSO are in flight, and whether any failed. *)
-   TEditInFlight = class(TObject)
+   TStrikeCount = class(TObject)
    public
       Count: integer;
-      Failed: boolean;
+   end;
+
+   (* One message awaiting its reply. *)
+   TAwaitedReply = class(TObject)
+   public
+      KindId: Word;
+      Guid: string;
+      Tag: Int64;
+      Written: boolean;
+      WrittenAt: QWord;
    end;
 
 var
@@ -224,49 +313,207 @@ end;
 
 { ---------------------------------------------------------------- TNetDelivery -- }
 
+(* Small list helpers for the three tag lists. *)
+procedure AddTag(var aList: TNetTags; aTag: Int64);
+begin
+   SetLength(aList, Length(aList) + 1);
+   aList[High(aList)] := aTag;
+end;
+
+function TagAt(const aList: TNetTags; aTag: Int64): integer;
+var
+   i: integer;
+begin
+   Result := -1;
+   for i := 0 to High(aList) do
+      begin
+      if aList[i] = aTag then
+         begin
+         Result := i;
+         Exit;
+         end;
+      end;
+end;
+
+procedure RemoveTag(var aList: TNetTags; aTag: Int64);
+var
+   at, i: integer;
+begin
+   at := TagAt(aList, aTag);
+   if at < 0 then
+      begin
+      Exit;
+      end;
+   for i := at to High(aList) - 1 do
+      begin
+      aList[i] := aList[i + 1];
+      end;
+   SetLength(aList, Length(aList) - 1);
+end;
+
+(* The wire message a packet kind of the send queue is. 0 = not a QSO packet. *)
+function WireIdOfKind(const aKind: string): Word;
+begin
+   Result := 0;
+   if aKind = NET_KIND_QSOINFO then
+      begin
+      Result := NET_WIRE_QSO_ID;
+      end
+   else if aKind = NET_KIND_EDITEDQSO then
+      begin
+      Result := NET_WIRE_EDIT_ID;
+      end
+   else if aKind = NET_KIND_OFFLINEQSO then
+      begin
+      Result := NET_WIRE_OFFLINE_ID;
+      end;
+end;
+
 constructor TNetDelivery.Create;
 begin
    inherited Create;
    FLock := TCriticalSection.Create;
-   FEdits := TStringList.Create;
-   FEdits.Sorted := True;
-   FEdits.Duplicates := dupIgnore;
-   FEdits.OwnsObjects := True;
+   FAwaited := TObjectList.Create(True);
+   FStrikes := TStringList.Create;
+   FStrikes.CaseSensitive := True;
+   FStrikes.Sorted := True;
+   FStrikes.OwnsObjects := True;
 end;
 
 destructor TNetDelivery.Destroy;
 begin
-   FEdits.Free;
+   FStrikes.Free;
+   FAwaited.Free;
    FLock.Free;
    inherited Destroy;
 end;
 
-function TNetDelivery.EditKey(aTag: Int64): AnsiString;
+function TNetDelivery.StrikeKey(aKindId: Word; const aGuid: string): AnsiString;
 begin
-   Result := IntToHex(aTag, 16);
+   Result := AnsiString(IntToStr(aKindId) + ' ' + aGuid);
 end;
 
-procedure TNetDelivery.EditPosted(aTag: Int64);
+function TNetDelivery.StrikesFor(aKindId: Word; const aGuid: string): integer;
 var
    at: integer;
-   state: TEditInFlight;
 begin
-   if aTag = 0 then
+   Result := 0;
+   if FStrikes.Count = 0 then
       begin
       Exit;
       end;
-
-   at := FEdits.IndexOf(EditKey(aTag));
-   if at < 0 then
+   at := FStrikes.IndexOf(StrikeKey(aKindId, aGuid));
+   if at >= 0 then
       begin
-      state := TEditInFlight.Create;
-      FEdits.AddObject(EditKey(aTag), state);
+      Result := TStrikeCount(FStrikes.Objects[at]).Count;
+      end;
+end;
+
+procedure TNetDelivery.AddStrike(aKindId: Word; const aGuid: string);
+var
+   at: integer;
+   strikes: TStrikeCount;
+begin
+   at := FStrikes.IndexOf(StrikeKey(aKindId, aGuid));
+   if at >= 0 then
+      begin
+      strikes := TStrikeCount(FStrikes.Objects[at]);
       end
    else
       begin
-      state := TEditInFlight(FEdits.Objects[at]);
+      strikes := TStrikeCount.Create;
+      FStrikes.AddObject(StrikeKey(aKindId, aGuid), strikes);
       end;
-   Inc(state.Count);
+   Inc(strikes.Count);
+end;
+
+procedure TNetDelivery.ForgetStrikes(aKindId: Word; const aGuid: string);
+var
+   at: integer;
+begin
+   if FStrikes.Count = 0 then
+      begin
+      Exit;
+      end;
+   at := FStrikes.IndexOf(StrikeKey(aKindId, aGuid));
+   if at >= 0 then
+      begin
+      FStrikes.Delete(at);
+      end;
+end;
+
+procedure TNetDelivery.DeleteAwaited(aAt: integer);
+begin
+   FAwaited.Delete(aAt);
+   if aAt < FNextUnwritten then
+      begin
+      Dec(FNextUnwritten);
+      end;
+end;
+
+function TNetDelivery.HasEditAwaited(aTag: Int64): boolean;
+var
+   i: integer;
+   entry: TAwaitedReply;
+begin
+   Result := False;
+   for i := 0 to FAwaited.Count - 1 do
+      begin
+      entry := TAwaitedReply(FAwaited[i]);
+      if (entry.KindId = NET_WIRE_EDIT_ID) and (entry.Tag = aTag) then
+         begin
+         Result := True;
+         Exit;
+         end;
+      end;
+end;
+
+procedure TNetDelivery.Posted(aKindId: Word; const aGuid: string; aRowTag: Int64);
+var
+   entry: TAwaitedReply;
+begin
+   if (aRowTag = 0) or (aGuid = '') then
+      begin
+      Exit;
+      end;
+   FLock.Enter;
+   try
+      entry := TAwaitedReply.Create;
+      entry.KindId := aKindId;
+      entry.Guid := aGuid;
+      entry.Tag := aRowTag;
+      FAwaited.Add(entry);
+      (* A NEWER EDIT OF THIS ROW IS ON ITS WAY: an older one confirmed but not
+        yet written down must not clear its flag. *)
+      if aKindId = NET_WIRE_EDIT_ID then
+         begin
+         RemoveTag(FEditsDone, aRowTag);
+         end;
+   finally
+      FLock.Leave;
+   end;
+end;
+
+procedure TNetDelivery.EditNotPosted;
+var
+   i: integer;
+begin
+   FLock.Enter;
+   try
+      for i := FAwaited.Count - 1 downto 0 do
+         begin
+         if TAwaitedReply(FAwaited[i]).KindId = NET_WIRE_EDIT_ID then
+            begin
+            DeleteAwaited(i);
+            end;
+         end;
+      SetLength(FBadEdits, 0);
+      (* Confirmed but not yet written down: the dirty flag now stands for a
+        newer edit, so it must stay. *)
+      SetLength(FEditsDone, 0);
+   finally
+      FLock.Leave;
+   end;
 end;
 
 function TNetDelivery.Report(const aKind: string; aTag: Int64;
@@ -288,82 +535,254 @@ begin
    end;
 end;
 
-procedure TNetDelivery.Settle(out aSent, aEditsDone: TNetTags; out aLost: integer);
+procedure TNetDelivery.Settle(aNow: QWord; out aLost: integer);
 var
-   taken: TNetWriteOutcomes;
-   i, at, nSent, nEdits: integer;
-   state: TEditInFlight;
+   i, n, at: integer;
+   kindId: Word;
+   entry: TAwaitedReply;
 begin
-   SetLength(aSent, 0);
-   SetLength(aEditsDone, 0);
    aLost := 0;
-   nSent := 0;
-   nEdits := 0;
-
    FLock.Enter;
    try
-      taken := Copy(FOutcomes, 0, FCount);
+      for n := 0 to FCount - 1 do
+         begin
+         if not FOutcomes[n].Written then
+            begin
+            Inc(aLost);
+            end;
+         kindId := WireIdOfKind(FOutcomes[n].Kind);
+         if (kindId = 0) or (FOutcomes[n].Tag = 0) then
+            begin
+            Continue;
+            end;
+
+         (* The writer is first in, first out, so the entry is at or just after
+           the first one whose write has not been reported. *)
+         at := -1;
+         for i := FNextUnwritten to FAwaited.Count - 1 do
+            begin
+            entry := TAwaitedReply(FAwaited[i]);
+            if (not entry.Written) and (entry.KindId = kindId) and
+               (entry.Tag = FOutcomes[n].Tag) then
+               begin
+               at := i;
+               Break;
+               end;
+            end;
+         if at < 0 then
+            begin
+            Continue;   (* already confirmed, or forgotten with its link *)
+            end;
+
+         if FOutcomes[n].Written then
+            begin
+            entry := TAwaitedReply(FAwaited[at]);
+            entry.Written := True;
+            entry.WrittenAt := aNow;
+            end
+         else
+            begin
+            if kindId = NET_WIRE_EDIT_ID then
+               begin
+               AddTag(FBadEdits, FOutcomes[n].Tag);
+               DeleteAwaited(at);
+               if not HasEditAwaited(FOutcomes[n].Tag) then
+                  begin
+                  RemoveTag(FBadEdits, FOutcomes[n].Tag);
+                  end;
+               end
+            else
+               begin
+               DeleteAwaited(at);
+               end;
+            end;
+
+         while (FNextUnwritten < FAwaited.Count) and
+               TAwaitedReply(FAwaited[FNextUnwritten]).Written do
+            begin
+            Inc(FNextUnwritten);
+            end;
+         end;
       FCount := 0;
    finally
       FLock.Leave;
    end;
+end;
 
-   for i := 0 to High(taken) do
-      begin
-      if not taken[i].Written then
-         begin
-         Inc(aLost);
-         end;
+function TNetDelivery.Confirm(aKindId: Word; const aGuid: string;
+                              aOutcome: TNetReplyOutcome; aNow: QWord): boolean;
+var
+   i: integer;
+   entry: TAwaitedReply;
+   tag: Int64;
+begin
+   Result := False;
+   FLock.Enter;
+   try
+      FLastReplyAt := aNow;
+      ForgetStrikes(aKindId, aGuid);
 
-      if taken[i].Kind = NET_KIND_EDITEDQSO then
+      for i := 0 to FAwaited.Count - 1 do
          begin
-         if taken[i].Tag = 0 then
+         entry := TAwaitedReply(FAwaited[i]);
+         if (entry.KindId <> aKindId) or (entry.Guid <> aGuid) then
             begin
             Continue;
             end;
-         at := FEdits.IndexOf(EditKey(taken[i].Tag));
-         if at < 0 then
-            begin
-            (* Not tracked -- a packet posted before this ledger existed, or a
-              settle that ran twice. A written edit with no other in flight is
-              done. *)
-            if taken[i].Written then
-               begin
-               SetLength(aEditsDone, nEdits + 1);
-               aEditsDone[nEdits] := taken[i].Tag;
-               Inc(nEdits);
-               end;
-            Continue;
-            end;
+         Result := True;
+         tag := entry.Tag;
+         DeleteAwaited(i);
 
-         state := TEditInFlight(FEdits.Objects[at]);
-         Dec(state.Count);
-         if not taken[i].Written then
+         if aKindId = NET_WIRE_EDIT_ID then
             begin
-            state.Failed := True;
-            end;
-         if state.Count <= 0 then
-            begin
-            if not state.Failed then
+            if aOutcome = nroNotStored then
                begin
-               SetLength(aEditsDone, nEdits + 1);
-               aEditsDone[nEdits] := taken[i].Tag;
-               Inc(nEdits);
+               AddTag(FBadEdits, tag);
                end;
-            FEdits.Delete(at);
-            end;
-         end
-      else if (taken[i].Kind = NET_KIND_QSOINFO) or
-              (taken[i].Kind = NET_KIND_OFFLINEQSO) then
-         begin
-         if taken[i].Written and (taken[i].Tag <> 0) then
+            if not HasEditAwaited(tag) then
+               begin
+               if TagAt(FBadEdits, tag) < 0 then
+                  begin
+                  AddTag(FEditsDone, tag);
+                  end;
+               while TagAt(FBadEdits, tag) >= 0 do
+                  begin
+                  RemoveTag(FBadEdits, tag);
+                  end;
+               end;
+            end
+         else if aOutcome <> nroNotStored then
             begin
-            SetLength(aSent, nSent + 1);
-            aSent[nSent] := taken[i].Tag;
-            Inc(nSent);
+            AddTag(FSent, tag);
+            end;
+         Break;
+         end;
+   finally
+      FLock.Leave;
+   end;
+end;
+
+procedure TNetDelivery.TakeMarks(out aSent, aEditsDone: TNetTags);
+begin
+   FLock.Enter;
+   try
+      aSent := FSent;
+      aEditsDone := FEditsDone;
+      FSent := nil;
+      FEditsDone := nil;
+   finally
+      FLock.Leave;
+   end;
+end;
+
+function TNetDelivery.CheckStall(aNow, aLimitMs: QWord; out aSilent: integer;
+                                 out aGivenUp: string): boolean;
+var
+   i: integer;
+   entry: TAwaitedReply;
+   since: QWord;
+   (* The keys struck in THIS drop: two edits of one row share one. *)
+   struck: TStringList;
+
+   (* May this one time the link: written, and not struck out? *)
+   function Times(aEntry: TAwaitedReply): boolean;
+   begin
+      Result := aEntry.Written and
+                (StrikesFor(aEntry.KindId, aEntry.Guid) < NET_CONFIRM_MAX_STALL_DROPS);
+   end;
+
+begin
+   Result := False;
+   aSilent := 0;
+   aGivenUp := '';
+   FLock.Enter;
+   try
+      (* THE OLDEST ONE THAT TIMES THE LINK, and no further: this runs on every
+        tick, and a large resend awaits thousands. *)
+      entry := nil;
+      for i := 0 to FAwaited.Count - 1 do
+         begin
+         if Times(TAwaitedReply(FAwaited[i])) then
+            begin
+            entry := TAwaitedReply(FAwaited[i]);
+            Break;
             end;
          end;
+      if entry = nil then
+         begin
+         Exit;
+         end;
+
+      since := entry.WrittenAt;
+      if FLastReplyAt > since then
+         begin
+         since := FLastReplyAt;
+         end;
+      if (aNow < since) or (aNow - since < aLimitMs) then
+         begin
+         Exit;
+         end;
+
+      Result := True;
+      struck := TStringList.Create;
+      try
+         struck.CaseSensitive := True;
+         struck.Sorted := True;
+         for i := 0 to FAwaited.Count - 1 do
+            begin
+            entry := TAwaitedReply(FAwaited[i]);
+            (* Struck out already. *)
+            if not Times(entry) then
+               begin
+               Continue;
+               end;
+            Inc(aSilent);
+            if struck.IndexOf(StrikeKey(entry.KindId, entry.Guid)) >= 0 then
+               begin
+               Continue;
+               end;
+            struck.Add(StrikeKey(entry.KindId, entry.Guid));
+            AddStrike(entry.KindId, entry.Guid);
+            if StrikesFor(entry.KindId, entry.Guid) = NET_CONFIRM_MAX_STALL_DROPS then
+               begin
+               (* THE FIRST FEW BY NAME: a dead link gives up thousands at once. *)
+               if Length(aGivenUp) < 400 then
+                  begin
+                  if aGivenUp <> '' then
+                     begin
+                     aGivenUp := aGivenUp + ', ';
+                     end;
+                  aGivenUp := aGivenUp + string(StrikeKey(entry.KindId, entry.Guid));
+                  end;
+               end;
+            end;
+      finally
+         struck.Free;
       end;
+      ForgetInFlightLocked;
+   finally
+      FLock.Leave;
+   end;
+end;
+
+procedure TNetDelivery.ForgetInFlightLocked;
+begin
+   FAwaited.Clear;
+   FNextUnwritten := 0;
+   SetLength(FBadEdits, 0);
+   FLastReplyAt := 0;
+end;
+
+procedure TNetDelivery.ForgetInFlight;
+begin
+   FLock.Enter;
+   try
+      (* Replies already taken in (TakeMarks not yet called) are facts and are
+        kept. *)
+      ForgetInFlightLocked;
+   finally
+      FLock.Leave;
+   end;
 end;
 
 function TNetDelivery.Unsettled: integer;
@@ -376,15 +795,33 @@ begin
    end;
 end;
 
+function TNetDelivery.Awaiting: integer;
+begin
+   FLock.Enter;
+   try
+      Result := FAwaited.Count;
+   finally
+      FLock.Leave;
+   end;
+end;
+
 function TNetDelivery.EditsInFlight: integer;
 var
    i: integer;
 begin
    Result := 0;
-   for i := 0 to FEdits.Count - 1 do
-      begin
-      Inc(Result, TEditInFlight(FEdits.Objects[i]).Count);
-      end;
+   FLock.Enter;
+   try
+      for i := 0 to FAwaited.Count - 1 do
+         begin
+         if TAwaitedReply(FAwaited[i]).KindId = NET_WIRE_EDIT_ID then
+            begin
+            Inc(Result);
+            end;
+         end;
+   finally
+      FLock.Leave;
+   end;
 end;
 
 end.

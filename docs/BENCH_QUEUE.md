@@ -1,5 +1,21 @@
 # Bench queue — what is waiting for a real run
 
+- [ ] **The server confirms each QSO: two machines (#407, 2026-11-29). BOTH ENDS MUST BE PROTOCOL 7**
+  (deploy TR4WServerPy from branch confirm-407, or the in-tree tr4wserver of the same build). Unit tests
+  use a stub link; netprobe uses loopback. Unrun in the program: (1) log, edit and delete with the link
+  up: the Network window's "Not confirmed by the server" returns to 0 within a second or so, and
+  tr4w.log shows no "did NOT store". (2) THE 11-29 CASE: with two stations connected, block station A's
+  traffic to the server without closing the connection (a firewall drop rule on the Pi, or pull the
+  Pi's side of a switch), log QSOs and one edit, wait. EXPECT: within about 10 to 15 s tr4w.log says
+  "no reply from the server ... dropping the link"; the count shows what is owed; restore the traffic:
+  A reconnects, resends them as new and edit messages, station B receives every one LIVE, the count
+  returns to 0, the server holds each once. (3) A server with a full disk: the count stays up, the link
+  does NOT cycle, and after space is freed and the link is reconnected the rows go. (4) A large resend
+  (log a few hundred offline, then connect) and a restock of an emptied server, on the Pi: no drop in
+  the middle, and say how long each takes (#381). (5) Over RF or Tailcat during CW transmission: count
+  the drops the 10 s limit causes, and whether any was on a link that would have recovered.
+  (6) Look at the status line in the Network window on Windows and gtk2, also in a long language.
+
 - [ ] **Double-click on the band map (#403, 2026-11-29).** With spots arriving, double-click entries,
   including one in a partly visible column at the right edge: the map must not move between the two
   clicks and the spot clicked is the one tuned. After a single click the map resumes within about half

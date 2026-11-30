@@ -749,8 +749,8 @@ begin
   (* Rewrites the newest row. The seek-and-write it replaces addressed the same
      record as "the last SizeOf(ContestExchange) bytes of the file". *)
   (* THE SERVER HAS TO HEAR OF THE DELETE (or the undelete), and the log says so
-    until the packet has been written. The row is stored dirty and the flag is
-    cleared when the edit reaches the socket (uNet.SettleServerProgress). With
+    until the server confirms it. The row is stored dirty and the flag is
+    cleared when the server's reply arrives (uNet.SettleServerProgress). With
     no link the row simply stays dirty and goes when one comes. It was sent
     AFTER the rewrite and the flag never set, so a delete made offline was lost.
     The STORE sets the flag on the rewrite (uLogStore.OwedToTheServer, issue
@@ -2108,7 +2108,7 @@ begin
        arrives carrying its own. *)
      StampSessionSentYear(ContestIdentity(Contest), RXData);
      (* NOT SENT YET, whatever this record held before: the flag is set when the
-       packet has been written to the socket (uNet.SettleServerProgress), and
+       server's reply says it holds the QSO (uNet.SettleServerProgress), and
        it is stored as it stands here. *)
      RXData.ceSendToServer := False;
      RXData.ceNeedSendToServerAE := False;

@@ -15,7 +15,7 @@ object frmNetwork: TfrmNetwork
   OnShow = HandleShow
   object lvClients: TListView
     Left = 0
-    Height = 240
+    Height = 218
     Top = 0
     Width = 500
     Align = alClient
@@ -25,5 +25,13 @@ object frmNetwork: TfrmNetwork
     TabOrder = 0
     ViewStyle = vsReport
     OnCustomDrawItem = ClientsCustomDrawItem
+  end
+  object sbrLink: TStatusBar
+    Left = 0
+    Height = 22
+    Top = 218
+    Width = 500
+    Panels = <>
+    SimplePanel = True
   end
 end

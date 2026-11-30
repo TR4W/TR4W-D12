@@ -93,7 +93,13 @@ const
      column list IS the record checksum's order, so a protocol-5 peer's rows
      would not verify; it is refused at the HELLO instead. TR4WServerPy moves
      to 6 with this build. *)
-   NET_PROTOCOL_VERSION = 6;
+   (* 7 SINCE 2026-11-29 (issue 407): the server answers every QSO, EDIT and
+     OFFLINE message with a reply that NAMES THE ROW (NET_WIRE_REPLY_ID,
+     uNetFraming) and a station marks a row sent only on that reply. The 8300
+     message is gone. A protocol-6 server sends no reply a station could use and
+     a protocol-6 station cannot frame the new id, so both ends must be 7.
+     TR4WServerPy and tools/netprobe move with this build. *)
+   NET_PROTOCOL_VERSION = 7;
 
    HELLO_VERSION_CHARS  = 16;
    HELLO_CONTEST_CHARS  = 48;

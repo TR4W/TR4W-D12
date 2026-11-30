@@ -10957,9 +10957,9 @@ begin
   CE.ceOperator := CurrentOperator;
   (* THE YEAR THIS STATION SENT travels with the QSO (issue 300, protocol 4). *)
   StampSessionSentYear(ContestIdentity(Contest), CE);
-  (* NOT SENT YET, and the log is told so: the flag is set when the packet has
-    been written to the socket (uNet.SettleServerProgress), never because it was
-    merely posted. *)
+  (* NOT SENT YET, and the log is told so: the flag is set when the server's
+    reply says it holds the QSO (uNet.SettleServerProgress), never because it
+    was merely posted or written. *)
   CE.ceSendToServer := False;
   CE.ceNeedSendToServerAE := False;
 end;
