@@ -141,6 +141,13 @@ begin
                'named as written');
    CheckEquals('', string(FirstUnknownMessageWord('CQ {ROVERCALL} {BANDUP} {$SPEED+} { \')),
                'nothing unknown');
+   (* Issue 406: three names that begin alike. Each is its own word. *)
+   CheckEquals('', string(FirstUnknownMessageWord(
+      '{NEXTBANDMAP} {NEXTBANDMAP_ACTIVE} {NEXTBANDMAP_INACTIVE}')),
+      'all three next-entry commands are known');
+   CheckEquals('NEXTBANDMAP_OTHER',
+      string(FirstUnknownMessageWord('{NEXTBANDMAP_OTHER}')),
+      'and a longer name is not taken for NEXTBANDMAP');
 end;
 
 procedure TMessageTextTests.Test_OldBookendsAndTheirUpgrade;

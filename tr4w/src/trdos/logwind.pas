@@ -404,7 +404,6 @@ const
     it. *)
 var
 
-  k                                     : integer;
   //  BMDrawCounter                    : integer;
 
   ActiveBackground                      : Byte;
@@ -832,7 +831,11 @@ procedure IncrementTime(Count: integer);
 procedure tCalculateRate();
 procedure LoadBandMap;
 procedure LookForOnDeckCall(var ExchangeString: OpenString {Str80});
+(* THE THREE NEXT-ENTRY COMMANDS (issue 406): NEXTBANDMAP, _ACTIVE and
+  _INACTIVE. See StepBandMap in the implementation. *)
 procedure NextBandMapEntry ;
+procedure NextBandMapEntryActive;
+procedure NextBandMapEntryInactive;
 procedure BMFirst;
 
 
@@ -937,6 +940,7 @@ uses
   PostUnit,
   LogDupe,
   uBandMapView,
+  uBandMapOrder,  // NextStepRow, TBandMapStepAnchor (issue 406)
   (* ContestIdentity -- what call entry shows, asked of the contest (M9b). *)
   uContestRegistry,
   (* TScoreParts and SScorePartHint -- the score's hint (issue 86). *)
@@ -3097,80 +3101,204 @@ begin
      end;
   end;
 
- procedure NextBandMapEntry;
+(* WHICH RADIO A NEXT-ENTRY COMMAND IS FOR (issue 406). *)
+type
+  TNextEntryChoice = (neAsConfigured, neActive, neInactive);
+
 var
- // NumberEntriesDisplayed                : integer;
-  Band                                  : BandType;
- // Mode                                  : ModeType;
-  CC                                    : integer;
- // CurCursorPosData                      : integer;
- // numberbandentries                     : integer;
-  //i: integer;
-  j                                  : integer;
-  Spot                                  : TSpotRecord;
-  //d                                     : pChar;
-  //str1                                   : str10;
+  (* The entry each radio was last stepped to. Per radio, so alternating the
+    _ACTIVE and _INACTIVE commands keeps both places; keyed by the radio, so
+    it survives an SO2R swap. Made and freed with the unit. *)
+  GStepAnchors: array[RadioType] of TBandMapStepAnchor;
 
+(* STEP TO THE NEXT ENTRY AS THE BAND MAP SHOWS IT (issue 406).
+
+  NEXTBANDMAP used to walk the stored spot list, which is in frequency order
+  and unfiltered, so with the map in beam order -- or filtered -- it jumped
+  about. It asks the spot store for the list the map's own filters and order
+  produce (StepSpots) and uBandMapOrder.NextStepRow picks the row.
+
+  Which radio and which list:
+    NEXTBANDMAP           as ever, the inactive radio with QSY INACTIVE RADIO
+                          in two radio mode, else the active radio. Inactive:
+                          that radio's band and mode. Active: whatever the map
+                          is showing.
+    NEXTBANDMAP_ACTIVE    the active radio, its band and mode.
+    NEXTBANDMAP_INACTIVE  the inactive radio, its band and mode.
+
+  A named radio's band and mode hold even with ALL BANDS or ALL MODES on, and
+  the map is switched to them. THE LIST IS BUILT FOR THAT BAND, not read back
+  from the map: the radio polls also move the map's band and mode.
+
+  The window need not be open. Main thread. *)
+procedure StepBandMap(const aChoice: TNextEntryChoice);
+var
+  toInactive: boolean;
+  namedList: boolean;
+  radio: RadioType;
+  band: BandType;
+  mode: ModeType;
+  indexes: array of integer;
+  rows: array of TSpotRecord;
+  frequencies: array of integer;
+  calls: array of string;
+  shownLimit: integer;
+  count: integer;
+  next: integer;
+  i: integer;
+  keyBand: integer;
+  keyMode: integer;
+  listKey: integer;
+  Spot: TSpotRecord;
 begin
-   TempSpot.FBand := NoBand;
-              BMp := 0;
-  // THE MODEL'S COUNT, not the control's.  This asked the list box how many
-  // items it held and then indexed SpotsList.Get with the answer -- two
-  // different lists whenever a filter was active or the display limit had
-  // scrolled.  Get() is indexed against FList, so FList is what to count.
-  CC := SpotsList.Count;
-    if CC = 0 then Exit;
-     if Settings.So2r.QsyInactiveRadio and Settings.So2r.TwoRadioMode then
+  TempSpot.FBand := NoBand;
+  BMp := 0;
+  if SpotsList.Count = 0 then
+     begin
+     Exit;
+     end;
+
+  toInactive := (aChoice = neInactive) or
+                ((aChoice = neAsConfigured) and
+                 Settings.So2r.QsyInactiveRadio and Settings.So2r.TwoRadioMode);
+  namedList := toInactive or (aChoice = neActive);
+
+  if toInactive then
+     begin
+     radio := InActiveRadio;
+     band := InactiveRadioPtr.BandMemory;
+     (* ITS OWN MODE (NY4I, 2026-11-29). The active radio's mode was used
+       with the inactive radio's band. *)
+     mode := InactiveRadioPtr.ModeMemory;
+     end
+  else
+     begin
+     radio := ActiveRadio;
+     if namedList then
         begin
-        Band := InactiveRadioptr.BandMemory
+        band := ActiveBand;
+        mode := ActiveMode;
         end
-       else
-          begin
-          Band := ActiveRadioptr.BandMemory;
-          end;
+     else
+        begin
+        band := BandMapBand;
+        mode := BandMapMode;
+        end;
+     end;
 
+  (* NOTHING REPORTED YET: switching the map to these would blank it (the
+    poller refuses them for the same reason). *)
+  if (band = NoBand) or (mode = NoMode) then
+     begin
+     logger.Info('[NEXTBM] no band or mode to step: band=%d mode=%d inactive=%d',
+                 [Ord(band), Ord(mode), Ord(toInactive)]);
+     Exit;
+     end;
 
+  if namedList then
+     begin
+     SetBandMapBandMode(band, mode, 'next band map entry');
+     SpotsList.RequestRepaint;
+     end;
 
+  shownLimit := 0;
+  if Assigned(BandMapShownLimit) then
+     begin
+     shownLimit := BandMapShownLimit();
+     end;
 
-   (* THE SEARCH IS THE STORE'S (issue 202): the first spot from k on whose
-     band is the one being worked and whose mode is the active mode. It stops
-     at Count - 1. This loop once ran to Count, where Get answers an all-zero
-     record (Band160, CW), so on 160 CW with nothing further the "match" put
-     an EMPTY call in the call box. It also assigned CallWindowString :=
-     Spot.FCall for EVERY spot it passed, leaving the global on whatever it
-     scanned last while the call box showed something else. Now only the
-     matched spot is acted on, and TuneRadioToSpot -- which clears the exchange
-     box, then puts the call in -- is the only writer of the call. *)
-   if (k < 0) or (k >= CC) then
-      begin
-      k := 0;
-      end;
-   j := SpotsList.IndexOfNextForBandMode(k, Band, ActiveMode);
-   if j < 0 then
-      begin
-      k := 0;
-      Exit;
-      end;
-   Spot := SpotsList.Get(j);
-   logger.info('[NEXTBM] CALL = ' + Spot.FCall + ' Freq = ' + IntToStr(Spot.FFrequency));
-   if Settings.So2r.QsyInactiveRadio and Settings.So2r.TwoRadioMode then
-      begin
-      logger.Info('Enter NextBandMap INACTIVE-Radio: ' + Spot.FCall);
-      PutCallToCallWindow(OnDeckCall);
-      TuneRadioToSpot(Spot, InActiveRadio);
-      end
-   else
-      begin
-      logger.info('[NEXTBM-Active] CALL = ' + Spot.FCall);
-      TuneRadioToSpot(Spot, ActiveRadio);
-      end;
-   k := j + 1;
-   if k >= SpotsList.Count then
-      begin
-      k := 0;
-      end;
+  SetLength(indexes, SpotsList.Count + 1);
+  count := SpotsList.StepSpots(indexes, band, mode, namedList, shownLimit);
 
-end;     // end procedure
+  (* COPIES, as the map's own snapshot takes: tuning can add a spot, which
+    renumbers the store. *)
+  SetLength(rows, count);
+  SetLength(frequencies, count);
+  SetLength(calls, count);
+  for i := 0 to count - 1 do
+     begin
+     rows[i] := SpotsList.Get(indexes[i]);
+     frequencies[i] := rows[i].FFrequency;
+     calls[i] := string(rows[i].FCall);
+     end;
+
+  keyBand := STEP_ANY;
+  if namedList or (not Settings.BandMap.AllBands) then
+     begin
+     keyBand := Ord(band);
+     end;
+  keyMode := STEP_ANY;
+  if namedList or (not Settings.BandMap.AllModes) then
+     begin
+     keyMode := Ord(mode);
+     end;
+  listKey := BandMapListKey(keyBand, keyMode);
+
+  next := NextStepRow(frequencies, calls, GStepAnchors[radio],
+                      Settings.BandMap.SortByBeamHeading, listKey);
+  if next < 0 then
+     begin
+     logger.Info('[NEXTBM] no entry to step to: band=%d mode=%d named=%d',
+                 [Ord(band), Ord(mode), Ord(namedList)]);
+     Exit;
+     end;
+
+  Spot := rows[next];
+  (* REMEMBERED BEFORE THE TUNE: an entry the in-band lockout refuses must not
+    be offered again on the next press. *)
+  GStepAnchors[radio].Remember(Spot.FFrequency, calls[next], next, listKey);
+  logger.Info('[NEXTBM] CALL = %s Freq = %d, row %d of %d, band=%d mode=%d inactive=%d',
+              [string(Spot.FCall), Spot.FFrequency, next + 1, count, Ord(band),
+               Ord(mode), Ord(toInactive)]);
+
+  if toInactive then
+     begin
+     PutCallToCallWindow(OnDeckCall);
+     end;
+  if aChoice = neAsConfigured then
+     begin
+     TuneRadioToSpot(Spot, radio);
+     end
+  else
+     begin
+     TuneRadioToSpot(Spot, radio, strNamed);
+     end;
+end;
+
+procedure NextBandMapEntry;
+begin
+  StepBandMap(neAsConfigured);
+end;
+
+procedure NextBandMapEntryActive;
+begin
+  StepBandMap(neActive);
+end;
+
+procedure NextBandMapEntryInactive;
+begin
+  StepBandMap(neInactive);
+end;
+
+procedure InitStepAnchors;
+var
+  radio: RadioType;
+begin
+  for radio := Low(RadioType) to High(RadioType) do
+     begin
+     GStepAnchors[radio] := TBandMapStepAnchor.Create;
+     end;
+end;
+
+procedure FreeStepAnchors;
+var
+  radio: RadioType;
+begin
+  for radio := Low(RadioType) to High(RadioType) do
+     begin
+     FreeAndNil(GStepAnchors[radio]);
+     end;
+end;
 
 procedure BMFirst;
 begin
@@ -3441,12 +3569,14 @@ begin
 end;
 
 
-begin
+initialization
   WindInit;
   (* THE CODE SPEED READOUT, DRAWN ON THE MAIN THREAD (issue #108).  A thread
     that changes CodeSpeed requests mtCodeSpeedDisplay instead of calling
     DisplayCodeSpeed, which assigns pnlCodeSpeed.Caption. *)
   RegisterMainThreadJob(mtCodeSpeedDisplay, @DisplayCodeSpeed);
+  InitStepAnchors;
+
+finalization
+  FreeStepAnchors;
 end.
-
-

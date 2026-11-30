@@ -60,6 +60,66 @@ procedure OrderByBeam(const aHeadings: array of integer;
 function FirstSpotAbove(const aFrequencies: array of integer;
                         const aCursor: integer): integer;
 
+(* STEPPING THROUGH THE MAP -- NEXTBANDMAP (issue 406, NY4I 2026-11-29).
+
+  NY4I: "if I am looking at the bandmap and W4AFC is on top of AF4O, then I
+  expect the order to be W4AFC then AF4O. If another spot is entered in the
+  middle of those two, it would be that one." So the command steps through the
+  list in the order the map shows it, and what it remembers is the ENTRY it
+  last tuned to -- never a position in the spot store, which moves as spots
+  arrive and expire. *)
+const
+   (* A call re-spotted this close to where it was is the same entry, moved. *)
+   STEP_SAME_ENTRY_HZ = 1000;
+
+type
+   (* The entry a radio was last stepped to. One per radio, so stepping one
+     radio does not lose the other's place. It remembers WHICH LIST it was in
+     (BandMapListKey): a place in one band's list means nothing in another's. *)
+   TBandMapStepAnchor = class
+   private
+      FHasEntry: boolean;
+      FFrequency: integer;
+      FCall: string;
+      FRow: integer;
+      FListKey: integer;
+   public
+      procedure Remember(const aFrequency: integer; const aCall: string;
+                         const aRow, aListKey: integer);
+      procedure Forget;
+      property HasEntry: boolean read FHasEntry;
+      property Frequency: integer read FFrequency;
+      property Call: string read FCall;
+      (* The row it had in the list it was chosen from. *)
+      property Row: integer read FRow;
+      property ListKey: integer read FListKey;
+   end;
+
+const
+   (* BandMapListKey's "not limited to one": ALL BANDS or ALL MODES. *)
+   STEP_ANY = -1;
+
+(* WHICH LIST IS BEING STEPPED: the one band and one mode it is limited to, as
+  ordinals, or STEP_ANY. With ALL BANDS on, tuning moves the map's band but
+  the list is the same one, so the band must then be STEP_ANY. *)
+function BandMapListKey(const aBand, aMode: integer): integer;
+
+(* THE ROW TO STEP TO. aFrequencies and aCalls are the displayed list, in
+  display order, one entry each. -1 for an empty list.
+
+    * Nothing remembered, or remembered in another list: the first row.
+    * The remembered entry is in the list (same frequency and call, or else the
+      same call within STEP_SAME_ENTRY_HZ): the row after it, wrapping to the
+      first.
+    * It has gone (worked and hidden, expired, filtered out): in frequency
+      order, the first row above its frequency; in beam order, the row now at
+      the place it had. Either wraps to the first row. *)
+function NextStepRow(const aFrequencies: array of integer;
+                     const aCalls: array of string;
+                     const aAnchor: TBandMapStepAnchor;
+                     const aBeamOrder: boolean;
+                     const aListKey: integer): integer;
+
 (* THE LEFTMOST COLUMN that puts aTargetCol in the middle of aVisibleCols,
   clamped to what the grid can scroll to: never below 0, never past the point
   where the last column is at the right edge. A grid that fits entirely has
@@ -105,6 +165,23 @@ function NearestSpotIndex(const aFrequencies: array of integer;
   MIN_DISPLAY_LIMIT and is EVEN: the centring window in
   TDXSpotsList.BuildVisibleSpots spans (limit div 2) below and above the
   radio, so an odd limit shows one fewer spot and a limit of 1 shows none. *)
+(* THE ROW TO OUTLINE (issue 405). In frequency order it is the spot nearest
+  the radio (NearestSpotIndex). In beam-heading order the outline answers
+  "which spot is the beam on": the one closest to where the beam points, and
+  of several equally close, the one nearest the radio (the first of them with
+  no radio). With no commanded heading (aReference = NO_HEADING), or no row
+  with a heading, it is the spot nearest the radio again. aHeadings and
+  aFrequencies are the displayed rows, one entry each. -1 for none. *)
+function BeamOutlineRow(const aHeadings, aFrequencies: array of integer;
+                        const aReference, aCursor: integer): integer;
+
+(* THE MAP HOLDS STILL FOR A DOUBLE CLICK (issue 403, NY4I on the air,
+  2026-11-29: "add a delay so I have time to double click before it shifts").
+  True while a first click at aPressedAt may still become a double click.
+  Times are milliseconds from one clock; aPressedAt 0 is no click waiting. *)
+function HeldForDoubleClick(const aNow, aPressedAt: QWord;
+                            const aDoubleClickMs: integer): boolean;
+
 const
    MIN_DISPLAY_LIMIT = 2;
 
@@ -253,6 +330,110 @@ begin
    Result := High(aFrequencies);
 end;
 
+procedure TBandMapStepAnchor.Remember(const aFrequency: integer;
+                                      const aCall: string;
+                                      const aRow, aListKey: integer);
+begin
+   FHasEntry  := True;
+   FListKey   := aListKey;
+   FFrequency := aFrequency;
+   FCall      := aCall;
+   FRow       := aRow;
+end;
+
+procedure TBandMapStepAnchor.Forget;
+begin
+   FHasEntry  := False;
+   FFrequency := 0;
+   FCall      := '';
+   FRow       := 0;
+   FListKey   := 0;
+end;
+
+function BandMapListKey(const aBand, aMode: integer): integer;
+const
+   (* More than any mode ordinal, so two lists never share a key. *)
+   MODE_SPAN = 100;
+begin
+   Result := ((aBand + 1) * MODE_SPAN) + (aMode + 1);
+end;
+
+(* Where the remembered entry is now, or -1. The exact entry wins; failing
+  that, the nearest row with the same call within STEP_SAME_ENTRY_HZ. *)
+function AnchorRow(const aFrequencies: array of integer;
+                   const aCalls: array of string;
+                   const aAnchor: TBandMapStepAnchor): integer;
+var
+   i: integer;
+   distance: integer;
+   best: integer;
+begin
+   Result := -1;
+   best := STEP_SAME_ENTRY_HZ + 1;
+   for i := 0 to High(aFrequencies) do
+      begin
+      if aCalls[i] <> aAnchor.Call then
+         begin
+         Continue;
+         end;
+      distance := Abs(aFrequencies[i] - aAnchor.Frequency);
+      if distance < best then
+         begin
+         best := distance;
+         Result := i;
+         end;
+      end;
+end;
+
+function NextStepRow(const aFrequencies: array of integer;
+                     const aCalls: array of string;
+                     const aAnchor: TBandMapStepAnchor;
+                     const aBeamOrder: boolean;
+                     const aListKey: integer): integer;
+var
+   i: integer;
+   count: integer;
+   found: integer;
+begin
+   Result := -1;
+   count := Length(aFrequencies);
+   if count = 0 then
+      begin
+      Exit;
+      end;
+
+   Result := 0;
+   if (not aAnchor.HasEntry) or (aAnchor.ListKey <> aListKey) then
+      begin
+      Exit;
+      end;
+
+   found := AnchorRow(aFrequencies, aCalls, aAnchor);
+   if found >= 0 then
+      begin
+      Result := (found + 1) mod count;
+      Exit;
+      end;
+
+   if aBeamOrder then
+      begin
+      if (aAnchor.Row >= 0) and (aAnchor.Row < count) then
+         begin
+         Result := aAnchor.Row;
+         end;
+      Exit;
+      end;
+
+   for i := 0 to count - 1 do
+      begin
+      if aFrequencies[i] > aAnchor.Frequency then
+         begin
+         Result := i;
+         Exit;
+         end;
+      end;
+end;
+
 function CentreLeftCol(const aTargetCol, aVisibleCols,
                        aColCount: integer): integer;
 var
@@ -309,6 +490,53 @@ begin
          Result := i;
          end;
       end;
+end;
+
+function BeamOutlineRow(const aHeadings, aFrequencies: array of integer;
+                        const aReference, aCursor: integer): integer;
+var
+   i: integer;
+   rank, bestRank: integer;
+   distance, bestDistance: integer;
+begin
+   Result := -1;
+   bestRank := 0;
+   bestDistance := 0;
+   if aReference >= 0 then
+      begin
+      for i := 0 to High(aHeadings) do
+         begin
+         if aHeadings[i] < 0 then
+            begin
+            Continue;
+            end;
+         rank := BeamRank(aHeadings[i], aReference);
+         distance := 0;
+         if aCursor > 0 then
+            begin
+            distance := Abs(aFrequencies[i] - aCursor);
+            end;
+         if (Result < 0) or (rank < bestRank) or
+            ((rank = bestRank) and (distance < bestDistance)) then
+            begin
+            Result := i;
+            bestRank := rank;
+            bestDistance := distance;
+            end;
+         end;
+      end;
+   if Result < 0 then
+      begin
+      Result := NearestSpotIndex(aFrequencies, aCursor);
+      end;
+end;
+
+function HeldForDoubleClick(const aNow, aPressedAt: QWord;
+                            const aDoubleClickMs: integer): boolean;
+begin
+   Result := (aPressedAt <> 0) and (aDoubleClickMs > 0) and
+             (aNow >= aPressedAt) and
+             (aNow - aPressedAt < QWord(aDoubleClickMs));
 end;
 
 function EffectiveDisplayLimit(const aSetting, aRowsDown,

@@ -55,6 +55,7 @@ interface
 uses
   Forms, Controls, Grids, ComCtrls, Menus, ExtCtrls, Classes, Graphics,
   LCLType,      { HWND, VK_* -- the LCL's own, so this unit needs no Windows }
+  LCLIntf,      { GetDoubleClickTime, as the widget set reports it }
   VC,           { TSpotRecord, CallString }
   uTR4WStrings;
 
@@ -94,6 +95,8 @@ type
     procedure SpotsDrawCell(Sender: TObject; aCol, aRow: integer;
                             aRect: TRect; aState: TGridDrawState);
     procedure SpotsDblClick(Sender: TObject);
+    procedure SpotsMouseDown(Sender: TObject; Button: TMouseButton;
+                             Shift: TShiftState; X, Y: integer);
     procedure SpotsKeyUp(Sender: TObject; var Key: word; Shift: TShiftState);
     procedure SpotsSelection(Sender: TObject; aCol, aRow: integer);
     procedure SpotsEnter(Sender: TObject);
@@ -147,9 +150,16 @@ type
       rebuild. *)
     FAppliedLimit: integer;
 
+    (* When the left button last went down on the grid, or 0: while a double
+      click may still follow, the map is not rebuilt (issue 403). *)
+    FPressedAt: QWord;
+
+    function  HoldingForDoubleClick: boolean;
+
     function  SpotIndexAt(const aCol, aRow: integer): integer;
     function  FittingLimit: integer;
     function  RowFrequencies: TBandMapFrequencies;
+    function  OutlineRow: integer;
   public
     { Called through the view seam, from places that used to post a message to a
       list box handle: BMFirst (a hot key) and ProcessReturn (Enter). }
@@ -341,6 +351,7 @@ begin
    BandMapRefresh    := nil;
    BandMapSelected   := nil;
    BandMapSelectTop  := nil;
+   BandMapShownLimit := nil;
    TR4WBandMapForm   := nil;
 end;
 
@@ -390,6 +401,30 @@ begin
       end;
    Result := EffectiveDisplayLimit(Settings.BandMap.DisplayLimit, rowsDown,
                                    visibleCols);
+end;
+
+(* WHICH ROW GETS THE OUTLINE (issues 65 and 405). The choice is
+  uBandMapOrder's; this only supplies the displayed rows. Headings are worked
+  out only in beam order with a commanded heading, the one case that reads
+  them. *)
+function TfrmBandMap.OutlineRow: integer;
+var
+   headings: array of integer;
+   i: integer;
+begin
+   if (not Settings.BandMap.SortByBeamHeading) or
+      (SpotsList.BeamReference = NO_HEADING) or (FRowCount < 1) then
+      begin
+      Result := NearestSpotIndex(RowFrequencies, FRadioFreq);
+      Exit;
+      end;
+   SetLength(headings, FRowCount);
+   for i := 0 to FRowCount - 1 do
+      begin
+      headings[i] := SpotBeamHeading(FRows[i]);
+      end;
+   Result := BeamOutlineRow(headings, RowFrequencies,
+                            SpotsList.BeamReference, FRadioFreq);
 end;
 
 function TfrmBandMap.RowFrequencies: TBandMapFrequencies;
@@ -575,7 +610,7 @@ begin
 
    (* ISSUE 65 (b): the one spot nearest the radio is outlined. -1 with no
      radio or no spots, and then nothing is outlined. *)
-   FNearestRow := NearestSpotIndex(RowFrequencies, FRadioFreq);
+   FNearestRow := OutlineRow;
 
    LayOutGrid;
    RestoreSelection;
@@ -715,6 +750,11 @@ begin
       Exit;
       end;
    if not SpotsList.NeedsRepaint then
+      begin
+      Exit;
+      end;
+   (* The token is not consumed, so a later tick draws what was held back. *)
+   if HoldingForDoubleClick then
       begin
       Exit;
       end;
@@ -1016,11 +1056,31 @@ begin
    FFrozen := False;
 end;
 
+function TfrmBandMap.HoldingForDoubleClick: boolean;
+begin
+   Result := HeldForDoubleClick(GetTickCount64, FPressedAt,
+                                integer(GetDoubleClickTime));
+end;
+
+(* THE FIRST CLICK STARTS THE HOLD. The second one arrives here too, marked
+  ssDouble, before OnDblClick: it must not start another. *)
+procedure TfrmBandMap.SpotsMouseDown(Sender: TObject; Button: TMouseButton;
+                                     Shift: TShiftState; X, Y: integer);
+begin
+   if (Button <> mbLeft) or (ssDouble in Shift) then
+      begin
+      Exit;
+      end;
+   FPressedAt := GetTickCount64;
+end;
+
 procedure TfrmBandMap.SpotsDblClick(Sender: TObject);
 var
    spot: TSpotRecord;
    callPlaced: boolean;
 begin
+   (* The double click arrived: draw again at once. *)
+   FPressedAt := 0;
    callPlaced := False;
    if not SelectedSpot(spot) then
       begin
@@ -1325,9 +1385,25 @@ end;
 
 procedure BandMapRefreshImpl;
 begin
+   if TR4WBandMapForm = nil then
+      begin
+      Exit;
+      end;
+   (* Not now, but not lost: the refresh tick draws it after the hold. *)
+   if TR4WBandMapForm.HoldingForDoubleClick then
+      begin
+      SpotsList.RequestRepaint;
+      Exit;
+      end;
+   TR4WBandMapForm.RebuildSnapshot;
+end;
+
+function BandMapShownLimitImpl: integer;
+begin
+   Result := 0;
    if TR4WBandMapForm <> nil then
       begin
-      TR4WBandMapForm.RebuildSnapshot;
+      Result := TR4WBandMapForm.FAppliedLimit;
       end;
 end;
 
@@ -1361,6 +1437,7 @@ begin
    BandMapRefresh    := @BandMapRefreshImpl;
    BandMapSelected   := @BandMapSelectedImpl;
    BandMapSelectTop  := @BandMapSelectTopImpl;
+   BandMapShownLimit := @BandMapShownLimitImpl;
 
 end;
 

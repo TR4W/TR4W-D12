@@ -166,10 +166,24 @@ You own how spots reach TR4W and how they are shown.
   per refresh tick, never while the grid has focus) and BAND MAP SORT BY BEAM HEADING
   (`TDXSpotsList.BeamOrderedWindow`: angular distance from where the beam was last
   COMMANDED, `uRotatorControl.RotatorBeamHeading`; no driver reads the azimuth back;
-  no reference = absolute heading; no heading = last; stepping stays in frequency
-  order). The arithmetic is the leaf `uBandMapOrder` (pins: `uTestBandMapOrder`).
+  no reference = absolute heading; no heading = last). The arithmetic is the leaf `uBandMapOrder` (pins: `uTestBandMapOrder`).
   `SpotBeamHeading` is the one spot-to-heading routine, shared with the country
   panel. Details: `docs/BANDMAP_LCL_DESIGN.md` section 8.
+  **The outline follows the order** (issue 405): in beam order it is
+  `uBandMapOrder.BeamOutlineRow` (closest to the beam, ties nearest the radio;
+  no commanded heading = nearest the radio), using `SpotsList.BeamReference`,
+  the heading that list was sorted by.
+
+- **NEXTBANDMAP, `_ACTIVE` AND `_INACTIVE` STEP THE LIST AS SHOWN** (issue 406).
+  `logwind.StepBandMap` asks `TDXSpotsList.StepSpots`, which shares ONE filter
+  pass (`FilterSpots`) with `BuildVisibleSpots` -- add a display filter there and
+  both get it. The list is built for an explicit band and mode, NOT read from
+  `BandMapBand`: the radio polls move that. `uBandMapOrder.NextStepRow` picks the
+  row from a per-radio anchor (the entry last tuned to, never a store index).
+  Frequency order has no display limit (the window slides); beam order keeps to
+  the limit shown (`uBandMapView.BandMapShownLimit`). The two named commands
+  pass `TuneRadioToSpot(..., strNamed)`: without it the routine picks the radio
+  and the call-window write from BAND MAP SO2R DISPLAY and QSY INACTIVE RADIO.
 
 - **SELF-SPOTTING** (issue 188, NY4I 2026-11-19; the leaf `uSelfSpotRule`, glue
   `uSelfSpot`, pins `uTestSelfSpot`). Three triggers -- the `SPOTME` command in a

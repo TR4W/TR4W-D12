@@ -75,11 +75,29 @@ const
       (Menu: Ord(WBE); Text: 'WARC band')
       );
   }
+type
+   (* WHO CHOSE THE RADIO (issue 406).
+
+     strBySettings -- a click or NEXTBANDMAP: BAND MAP SO2R DISPLAY may send
+     the spot to the other radio, and QSY INACTIVE RADIO says whether this
+     is an inactive-radio tune.
+
+     strNamed -- NEXTBANDMAP_ACTIVE / _INACTIVE: the radio passed is the one
+     tuned, and it alone says whether this is an inactive-radio tune. The
+     operator's settings are not changed to get that. *)
+   TSpotTuneRadio = (strBySettings, strNamed);
+
 (* Tunes to the spot and, unless the spot is a CQ/NEW marker or goes to the
   inactive radio, puts its call in the call window. TRUE when it put the call
   there -- the one case BAND MAP CLICK GOES TO EXCHANGE acts on (issue 185).
   A caller that does not care ignores the result. *)
-function TuneRadioToSpot(Spot: TSpotRecord; Radio: RadioType): boolean;
+function TuneRadioToSpot(Spot: TSpotRecord; Radio: RadioType;
+                         aChoice: TSpotTuneRadio = strBySettings): boolean;
+
+(* PURE: is this tune the inactive radio's? It decides which radio the in-band
+  lockout checks and whether the call stays out of the call window. *)
+function SpotTuneIsForInactive(aNamed, aRadioIsInactive, aQsyInactive,
+                               aTwoRadioMode: boolean): boolean;
 
 (* ISSUE 185, PURE: the cursor goes to the EXCHANGE window after a spot tune
   only when the operator turned BAND MAP CLICK GOES TO EXCHANGE on AND the
@@ -164,7 +182,21 @@ begin
       end;
 end;
 
-function TuneRadioToSpot(Spot: TSpotRecord; Radio: RadioType): boolean;
+function SpotTuneIsForInactive(aNamed, aRadioIsInactive, aQsyInactive,
+                               aTwoRadioMode: boolean): boolean;
+begin
+   if aNamed then
+      begin
+      Result := aRadioIsInactive;
+      end
+   else
+      begin
+      Result := aQsyInactive and aTwoRadioMode;
+      end;
+end;
+
+function TuneRadioToSpot(Spot: TSpotRecord; Radio: RadioType;
+                         aChoice: TSpotTuneRadio): boolean;
 var
   EntryBand: BandType;
   EntryMode: ModeType;
@@ -172,6 +204,9 @@ var
   otherBand: BandType;
   //  Index                                 : integer;
   QZBOffset: integer;
+  named: boolean;
+  forInactive: boolean;
+  heldCheckIsInactive: boolean;
 const
   MAX_QZB_OFFSET = 30;
 begin
@@ -213,7 +248,9 @@ begin
      end;
   (* NOT WITHOUT TWO RADIO MODE (NY4I, 2026-11-28): this sends the spot to the
     other radio, which is a two radio rule. *)
-  if Settings.BandMap.So2rDisplay and Settings.So2r.TwoRadioMode then
+  named := aChoice = strNamed;
+  if (not named) and Settings.BandMap.So2rDisplay and
+     Settings.So2r.TwoRadioMode then
      begin
      // B1: was (not WKBusy).  This is the WIDEST of the B1 substitutions -- CPU,
      // CAT and YCCC keying now also block a same-band SO2R spot tune, where
@@ -231,10 +268,24 @@ begin
      end;
   (* THE LOCKOUT COMPARES WITH THE RADIO THAT IS NOT BEING TUNED, and only
     while that one is connected (logstuff.OtherRadioBand). *)
+  (* Asked AFTER the SO2R display block, which can change both the radio and
+    QSY INACTIVE RADIO. *)
+  forInactive := SpotTuneIsForInactive(named, Radio = InactiveRadio,
+                                       Settings.So2r.QsyInactiveRadio,
+                                       Settings.So2r.TwoRadioMode);
+  (* The held arm below has always read QSY INACTIVE RADIO alone. *)
+  if named then
+     begin
+     heldCheckIsInactive := forInactive;
+     end
+  else
+     begin
+     heldCheckIsInactive := Settings.So2r.QsyInactiveRadio;
+     end;
   lockout := obOff;
   if Settings.So2r.InBandLockout then
      begin
-     if Settings.So2r.QsyInactiveRadio and Settings.So2r.TwoRadioMode then
+     if forInactive then
         begin
         lockout := OtherRadioBand(InActiveRadioPtr, otherBand);
         end
@@ -245,7 +296,7 @@ begin
      end;
   if lockout = obHeld then
      begin
-     if Settings.So2r.QsyInactiveRadio then
+     if heldCheckIsInactive then
         begin
         if (InActiveRadioPtr.BandMemory <> EntryBand) and (EntryBand = otherBand) then
            begin
@@ -320,7 +371,7 @@ begin
      begin
      Exit;
      end;
-    if not (Settings.So2r.QsyInactiveRadio and Settings.So2r.TwoRadioMode) then
+    if not forInactive then
    //  tSetExchWindInitExchangeEntry ; // 4.138.2
        begin
        PutCallToCallWindow(Spot.FCall);

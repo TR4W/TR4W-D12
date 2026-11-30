@@ -42,11 +42,17 @@ type
      handle. }
    TBandMapActionProc = procedure;
 
+   (* How many spots the window shows at most: BAND MAP DISPLAY LIMIT as a
+     ceiling on what fits. NEXTBANDMAP asks, so that in beam order it stays
+     inside what is on screen (issue 406). *)
+   TBandMapShownLimitProc = function: integer;
+
 var
    { Assigned when the band map form opens, cleared when it closes. }
    BandMapRefresh:    TBandMapRefreshProc  = nil;
    BandMapSelected:   TBandMapSelectedProc = nil;
    BandMapSelectTop:  TBandMapActionProc   = nil;
+   BandMapShownLimit: TBandMapShownLimitProc = nil;
 
 { True when an LCL band map form is on screen and owns the display.  The one
   test every fallback path should use, so "is there a form" is spelled the same

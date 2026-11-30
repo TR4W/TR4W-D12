@@ -13558,3 +13558,8 @@ msgstr ""
 #, fuzzy
 msgid "Club Log did not accept this contact (tr4w.log has its reply)"
 msgstr ""
+
+#: uappstrings.snextbandmapneedstworadiomode
+#, fuzzy
+msgid "NEXTBANDMAP_INACTIVE needs Two Radio Mode"
+msgstr ""

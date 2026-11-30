@@ -1465,8 +1465,9 @@ type
       (* BAND MAP SORT BY BEAM HEADING (issue 82, NY4I option 1b): order the map
         by angular distance from where the beam points now, nearest first,
         spots with no heading last. Default False. While on, the display limit
-        takes the first N in that order and centring on the radio is off;
-        spot stepping stays in frequency order. *)
+        takes the first N in that order and centring on the radio is off.
+        NEXTBANDMAP steps in this order (issue 406), and the outline moves to
+        the spot the beam is on (issue 405). *)
       property SortByBeamHeading: boolean read FSortByBeamHeading write SetSortByBeamHeading;
       // Was BandMapMultsOnly.
       property MultsOnly: boolean read FMultsOnly write SetMultsOnly;
@@ -1516,8 +1517,9 @@ type
 
         THE VFO MARKER (issue 65, NY4I 2026-11-19: "a plus b") is drawn
         twice in this colour: the frequency field of a spot within GuardBand
-        of the radio, and an outline round the one spot nearest the radio.
-        Neither is the selection. *)
+        of the radio, and an outline round the one spot nearest the radio --
+        in beam-heading order, round the spot closest to the beam (issue 405,
+        uBandMapOrder.BeamOutlineRow). Neither is the selection. *)
       property SelectionColor: string read FSelectionColor write FSelectionColor;
       property DupeColor: string read FDupeColor write FDupeColor;
       property MultColor: string read FMultColor write FMultColor;

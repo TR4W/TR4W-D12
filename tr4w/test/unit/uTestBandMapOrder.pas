@@ -44,6 +44,11 @@ type
       procedure Test_TextSize_Step;
       procedure Test_FollowsRadio_ModeChangeAtSameFrequency;
       procedure Test_AClusterSpotOn14240IsBand20Phone;
+      procedure Test_HeldForDoubleClick;
+      procedure Test_BeamOutline_ClosestToTheBeam;
+      procedure Test_Step_NextRowAsShownAndWraps;
+      procedure Test_Step_TheEntryMovedOrWentAway;
+      procedure Test_Step_AnotherListStartsAtTheTop;
    public
       procedure RunAllTests; override;
    end;
@@ -451,8 +456,130 @@ begin
    end;
 end;
 
+(* ISSUE 406: which row NEXTBANDMAP goes to. The rows are the list as the map
+  shows it. *)
+function StepFrom(const aAnchorFreq: integer; const aAnchorCall: string;
+                  const aAnchorRow: integer; const aBeamOrder: boolean;
+                  const aFrequencies: array of integer;
+                  const aCalls: array of string): integer;
+var
+   anchor: TBandMapStepAnchor;
+begin
+   anchor := TBandMapStepAnchor.Create;
+   try
+      if aAnchorCall <> '' then
+         begin
+         anchor.Remember(aAnchorFreq, aAnchorCall, aAnchorRow, 1);
+         end;
+      Result := NextStepRow(aFrequencies, aCalls, anchor, aBeamOrder, 1);
+   finally
+      anchor.Free;
+   end;
+end;
+
+procedure TBandMapOrderTests.Test_Step_NextRowAsShownAndWraps;
+begin
+   BeginTest('Test_Step_NextRowAsShownAndWraps');
+   CheckEquals(-1, StepFrom(0, '', 0, False, [], []), 'nothing to step to');
+   CheckEquals(0, StepFrom(0, '', 0, False, [100, 200], ['A', 'B']),
+      'nothing remembered: the first row');
+   CheckEquals(1, StepFrom(100, 'A', 0, False, [100, 200], ['A', 'B']), 'the row below');
+   CheckEquals(0, StepFrom(200, 'B', 1, False, [100, 200], ['A', 'B']), 'wraps');
+   (* NY4I: a spot entered between two entries comes next. *)
+   CheckEquals(1, StepFrom(21001000, 'W4AFC', 0, False,
+      [21001000, 21001500, 21002000], ['W4AFC', 'K1NEW', 'AF4O']),
+      'a spot that arrived between two entries is next');
+   (* Beam order: the rows are not in frequency order, and the order shown wins. *)
+   CheckEquals(2, StepFrom(21005000, 'W4AFC', 1, True,
+      [21009000, 21005000, 21001000], ['X1X', 'W4AFC', 'AF4O']),
+      'beam order: the row below, though its frequency is lower');
+end;
+
+procedure TBandMapOrderTests.Test_Step_TheEntryMovedOrWentAway;
+begin
+   BeginTest('Test_Step_TheEntryMovedOrWentAway');
+   CheckEquals(2, StepFrom(21025600, 'VE3EJ', 1, False,
+      [21024000, 21025640, 21025900], ['A', 'VE3EJ', 'VE3ZR']),
+      're-spotted 40 Hz away: the same entry, so on to the next');
+   CheckEquals(0, StepFrom(21025000, 'VE3EJ', 0, False,
+      [21090000, 21091000], ['VE3EJ', 'B']),
+      'the same call far away is another entry: first row above where we were');
+   CheckEquals(1, StepFrom(21002000, 'GONE', 1, False,
+      [21001000, 21003000], ['A', 'C']),
+      'gone, frequency order: the next higher frequency, not the top again');
+   CheckEquals(0, StepFrom(21009000, 'GONE', 2, False,
+      [21001000, 21003000], ['A', 'C']), 'gone from the top: wraps');
+   CheckEquals(1, StepFrom(21002000, 'GONE', 1, True,
+      [21009000, 21001000, 21005000], ['A', 'B', 'C']),
+      'gone, beam order: the row that moved into its place');
+   CheckEquals(0, StepFrom(21002000, 'GONE', 3, True,
+      [21009000, 21001000], ['A', 'B']), 'gone from the end in beam order: wraps');
+end;
+
+(* ISSUE 405: in beam order the outline marks the spot the beam is on. *)
+procedure TBandMapOrderTests.Test_BeamOutline_ClosestToTheBeam;
+begin
+   BeginTest('Test_BeamOutline_ClosestToTheBeam');
+   CheckEquals(1, BeamOutlineRow([100, 45, 200], [14001000, 14090000, 14002000],
+      50, 14001000), 'closest to the beam, though far from the radio');
+   CheckEquals(1, BeamOutlineRow([100, 10], [14001000, 14002000], 350, 14001000),
+      'across north: 10 is 20 degrees from 350, 100 is 110');
+   CheckEquals(2, BeamOutlineRow([50, 50, 50], [14001000, 14050000, 14012000],
+      50, 14011000), 'a tie goes to the one nearest the radio');
+   CheckEquals(0, BeamOutlineRow([50, 50], [14001000, 14050000], 50, 0),
+      'a tie with no radio: the first');
+   CheckEquals(1, BeamOutlineRow([NO_HEADING, 200], [14001000, 14050000],
+      10, 14001000), 'a spot with no heading never wins on the beam');
+   CheckEquals(0, BeamOutlineRow([NO_HEADING, NO_HEADING], [14001000, 14050000],
+      10, 14001000), 'no row has a heading: nearest the radio');
+   CheckEquals(1, BeamOutlineRow([100, 200], [14001000, 14050000],
+      NO_HEADING, 14049000), 'no commanded heading: nearest the radio, as before');
+   CheckEquals(-1, BeamOutlineRow([100], [14001000], NO_HEADING, 0),
+      'no heading and no radio: nothing');
+   CheckEquals(-1, BeamOutlineRow([], [], 90, 14001000), 'no rows');
+end;
+
+procedure TBandMapOrderTests.Test_Step_AnotherListStartsAtTheTop;
+var
+   anchor: TBandMapStepAnchor;
+begin
+   BeginTest('Test_Step_AnotherListStartsAtTheTop');
+   anchor := TBandMapStepAnchor.Create;
+   try
+      anchor.Remember(21009000, 'GONE', 2, BandMapListKey(4, 0));
+      CheckEquals(0, NextStepRow([28009000, 28001000, 28005000, 28007000],
+         ['A', 'B', 'C', 'D'], anchor, True, BandMapListKey(5, 0)),
+         'beam order, another band: the top, not the old row number');
+      CheckEquals(2, NextStepRow([28009000, 28001000, 28005000, 28007000],
+         ['A', 'B', 'C', 'D'], anchor, True, BandMapListKey(4, 0)),
+         'the same list still resumes at the row');
+   finally
+      anchor.Free;
+   end;
+   Check(BandMapListKey(1, 2) <> BandMapListKey(2, 1), 'band and mode are not swapped');
+   Check(BandMapListKey(STEP_ANY, 0) <> BandMapListKey(0, 0), 'ALL BANDS is its own list');
+   Check(BandMapListKey(0, STEP_ANY) <> BandMapListKey(0, 0), 'so is ALL MODES');
+end;
+
+(* ISSUE 403: how long the map holds still after a click. *)
+procedure TBandMapOrderTests.Test_HeldForDoubleClick;
+begin
+   BeginTest('Test_HeldForDoubleClick');
+   CheckTrue(HeldForDoubleClick(1000, 1000, 500), 'at the click');
+   CheckTrue(HeldForDoubleClick(1499, 1000, 500), 'just inside the double click time');
+   CheckFalse(HeldForDoubleClick(1500, 1000, 500), 'and released when it has passed');
+   CheckFalse(HeldForDoubleClick(100, 0, 500), 'no click waiting');
+   CheckFalse(HeldForDoubleClick(1000, 1000, 0), 'a widget set with no double click time');
+   CheckFalse(HeldForDoubleClick(900, 1000, 500), 'never held by a click not yet made');
+end;
+
 procedure TBandMapOrderTests.RunAllTests;
 begin
+   Test_HeldForDoubleClick;
+   Test_Step_AnotherListStartsAtTheTop;
+   Test_BeamOutline_ClosestToTheBeam;
+   Test_Step_NextRowAsShownAndWraps;
+   Test_Step_TheEntryMovedOrWentAway;
    Test_AClusterSpotOn14240IsBand20Phone;
    Test_FollowsRadio_ModeChangeAtSameFrequency;
    Test_AngularDistance_WrapsAtNorth;

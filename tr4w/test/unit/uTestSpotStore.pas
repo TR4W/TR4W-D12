@@ -56,7 +56,7 @@ type
       procedure Test_ResetTimesAndDupes;
       procedure Test_UpdateDupeStatusMatchesCallBandMode;
       procedure Test_MutatorsRaiseTheRepaintToken;
-      procedure Test_NextForBandMode_FindsFromStartAndNeverPastTheEnd;
+      procedure Test_StepSpots_UsesTheMapsFiltersForTheBandAsked;
    public
       procedure RunAllTests; override;
    end;
@@ -503,33 +503,77 @@ begin
    Empty;
 end;
 
-(* ISSUE 202: the search behind NEXTBANDMAP. Spots are kept in frequency
-  order: K1AAA and K1BBB are 20 CW, K1CCC is 15 CW. *)
-procedure TSpotStoreTests.Test_NextForBandMode_FindsFromStartAndNeverPastTheEnd;
+(* ISSUE 406: the list NEXTBANDMAP steps through. It is built for the band
+  and mode asked for, whatever the map itself is set to. K1AAA and K1BBB are
+  20 CW, K1CCC is 15 CW, K1DDD is 20 Phone. *)
+procedure TSpotStoreTests.Test_StepSpots_UsesTheMapsFiltersForTheBandAsked;
+var
+   idx: array of integer;
+   allBands, allModes, byBeam, multsOnly: boolean;
+   spot: TSpotRecord;
+
+   (* The calls in the list, in its order, comma separated. *)
+   function Calls(aBand: BandType; aMode: ModeType; aOne: boolean): string;
+   var
+      i, n: integer;
+   begin
+      SetLength(idx, SpotsList.Count + 1);
+      n := SpotsList.StepSpots(idx, aBand, aMode, aOne);
+      Result := '';
+      for i := 0 to n - 1 do
+         begin
+         if i > 0 then
+            begin
+            Result := Result + ',';
+            end;
+         Result := Result + string(SpotsList.Get(idx[i]).FCall);
+         end;
+   end;
+
 begin
-   Empty;
-   CheckEquals(-1, SpotsList.IndexOfNextForBandMode(0, Band160, CW),
-      'an empty store has no match, and Count = 0 is not an index to read');
-   Put(BASE_FREQ + 1000, 'K1AAA', Band20);
-   Put(BASE_FREQ + 2000, 'K1BBB', Band20);
-   Put(BASE_FREQ + 3000, 'K1CCC', Band15);
-   CheckEquals(0, SpotsList.IndexOfNextForBandMode(0, Band20, CW), 'first 20 CW');
-   CheckEquals(1, SpotsList.IndexOfNextForBandMode(1, Band20, CW),
-      'from the index itself, so a caller advances by passing match + 1');
-   CheckEquals(-1, SpotsList.IndexOfNextForBandMode(2, Band20, CW),
-      'no 20 CW from index 2 on');
-   CheckEquals(2, SpotsList.IndexOfNextForBandMode(-5, Band15, CW),
-      'a negative start scans from 0');
-   CheckEquals(-1, SpotsList.IndexOfNextForBandMode(0, Band20, Phone),
-      'the mode must match as well');
-   (* THE DEFECT: the old loop ran to Count, where Get answers the all-zero
-     record -- Band160, CW. Next on 160 CW with no 160 spot "matched" it and
-     put an empty call in the call box. *)
-   CheckEquals(-1, SpotsList.IndexOfNextForBandMode(0, Band160, CW),
-      '160 CW with no 160 spot: no match, not the all-zero record past the end');
-   CheckEquals(-1, SpotsList.IndexOfNextForBandMode(3, Band15, CW),
-      'a start past the last index finds nothing');
-   Empty;
+   BeginTest('the NEXTBANDMAP list: the map''s filters and order, for the band asked');
+   allBands  := Settings.BandMap.AllBands;
+   allModes  := Settings.BandMap.AllModes;
+   byBeam    := Settings.BandMap.SortByBeamHeading;
+   multsOnly := Settings.BandMap.MultsOnly;
+   try
+      Settings.BandMap.AllBands := False;
+      Settings.BandMap.AllModes := False;
+      Settings.BandMap.SortByBeamHeading := False;
+      Settings.BandMap.MultsOnly := False;
+      Empty;
+      CheckEquals('', Calls(Band20, CW, False), 'an empty store');
+      Put(BASE_FREQ + 2000, 'K1BBB', Band20);
+      Put(BASE_FREQ + 1000, 'K1AAA', Band20);
+      Put(BASE_FREQ + 3000, 'K1CCC', Band15);
+      spot := Default(TSpotRecord);
+      spot.FFrequency := BASE_FREQ + 4000;
+      spot.FCall := 'K1DDD';
+      spot.FBand := Band20;
+      spot.FMode := Phone;
+      spot.FSysTime := UTCNow;
+      SpotsList.AddSpot(spot, False);
+
+      CheckEquals('K1AAA,K1BBB', Calls(Band20, CW, False),
+         '20 CW, in frequency order');
+      CheckEquals('K1CCC', Calls(Band15, CW, False),
+         'another band, whatever the map is showing');
+      CheckEquals('K1DDD', Calls(Band20, Phone, False), 'the mode filters too');
+      CheckEquals('', Calls(Band160, CW, False), 'a band with no spot');
+
+      Settings.BandMap.AllBands := True;
+      Settings.BandMap.AllModes := True;
+      CheckEquals('K1AAA,K1BBB,K1CCC,K1DDD', Calls(Band20, CW, False),
+         'ALL BANDS and ALL MODES: all that the map shows');
+      CheckEquals('K1AAA,K1BBB', Calls(Band20, CW, True),
+         'a named radio keeps its band and mode even then');
+   finally
+      Empty;
+      Settings.BandMap.AllBands := allBands;
+      Settings.BandMap.AllModes := allModes;
+      Settings.BandMap.SortByBeamHeading := byBeam;
+      Settings.BandMap.MultsOnly := multsOnly;
+   end;
 end;
 
 procedure TSpotStoreTests.RunAllTests;
@@ -571,7 +615,7 @@ begin
       Test_ResetTimesAndDupes;
       Test_UpdateDupeStatusMatchesCallBandMode;
       Test_MutatorsRaiseTheRepaintToken;
-      Test_NextForBandMode_FindsFromStartAndNeverPastTheEnd;
+      Test_StepSpots_UsesTheMapsFiltersForTheBandAsked;
    finally
       Empty;
       if so2r then

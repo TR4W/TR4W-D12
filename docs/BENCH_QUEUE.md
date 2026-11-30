@@ -1,5 +1,24 @@
 # Bench queue — what is waiting for a real run
 
+- [ ] **Double-click on the band map (#403, 2026-11-29).** With spots arriving, double-click entries,
+  including one in a partly visible column at the right edge: the map must not move between the two
+  clicks and the spot clicked is the one tuned. After a single click the map resumes within about half
+  a second. Arrow keys still scroll the selection into view.
+
+- [ ] **NEXTBANDMAP as shown, and the beam outline (#406, #405, 2026-11-29).** Unit tests cover the
+  list and the row choice only. With a live band map: (1) frequency order, press repeatedly: each press
+  goes to the next entry shown, wraps at the end, and a spot arriving between two entries comes next.
+  (2) Beam order with a turned rotator: the same, down the columns; the red outline sits on the spot
+  closest to the beam and moves when the rotator is turned. (3) Work a station with dupes hidden, press
+  again: it goes on, not back to the top. (4) Window closed: the command still steps. (5) Two radios:
+  plain NEXTBANDMAP with QSY inactive uses radio 2's band AND mode; `NEXTBANDMAP_ACTIVE` and
+  `_INACTIVE` tune the radio named, also with BAND MAP SO2R DISPLAY on; the inactive one leaves the call
+  window to OnDeck as before. Also check what the operating mode (CQ or S&P) is afterwards.
+  (6) Plain `NEXTBANDMAP` with BAND MAP SO2R DISPLAY on: that setting can send the spot to the other
+  radio and flips QSY INACTIVE RADIO, while the remembered place stays with the radio first chosen;
+  check that repeated presses still advance. (7) Two Radio Mode off: `NEXTBANDMAP_INACTIVE` says it
+  needs Two Radio Mode and nothing changes.
+
 - [ ] **External logger key change with no restart (#393, 2026-11-28).** With a Club Log test key and one
   QSO delivered, save the real key without restarting: the row must not read stalled or Restart, and the
   next QSO must reach Club Log. Repeat after a rejected key has paused the logger: delivery resumes after

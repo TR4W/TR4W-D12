@@ -109,6 +109,7 @@ procedure scLASTCQFREQ;
 procedure scLOGIN;
 procedure scSENDTOCLUSTER;
 procedure scSPOTME;
+procedure scNEXTBANDMAPINACTIVE;
 procedure scDUPECHECK;
 procedure scBOOLSWAP;
 procedure scSPAN;
@@ -124,7 +125,7 @@ const
 
 
  // sCommands                             =  67  {$IF MMTYMODE} + 5  {$IFEND};
-  sCommands                             =  72 + 2 + 1 + 5 + 1 + 4 + 1 + 2;  // + SPOTME (issue 188). Issue 61 Added OTRSP command + 5 display entries + BOOLSWAP + SPAN and its 3 display rows (issue 192) + the {ROVERCALL} / {ROVERQTH} display rows (2026-11-20)
+  sCommands                             =  72 + 2 + 1 + 5 + 1 + 4 + 1 + 2 + 2;  // + NEXTBANDMAP_ACTIVE / _INACTIVE (issue 406). + SPOTME (issue 188). Issue 61 Added OTRSP command + 5 display entries + BOOLSWAP + SPAN and its 3 display rows (issue 192) + the {ROVERCALL} / {ROVERQTH} display rows (2026-11-20)
 
   sCommandsArray                        : array[0..sCommands - 1] of TsCommandsArrayType =
     (
@@ -180,6 +181,8 @@ const
     (caCommand: 'WK_SWAPTUNE'; caAddress: scWK_SWAPTUNE),
     (caCommand: 'WK_RESET'; caAddress: scWK_RESET),
     (caCommand: 'NEXTBANDMAP'; caAddress: NEXTBANDMAPENTRY),
+    (caCommand: 'NEXTBANDMAP_ACTIVE'; caAddress: NextBandMapEntryActive),   // issue 406
+    (caCommand: 'NEXTBANDMAP_INACTIVE'; caAddress: scNEXTBANDMAPINACTIVE),
  //   (caCommand: 'BMFIRST'; caAddress: BMFIRST),
     (caCommand: 'SENDTOCLUSTER'; caAddress: scSENDTOCLUSTER),
     (caCommand: 'SPOTME'; caAddress: scSPOTME),   // issue 188
@@ -779,6 +782,22 @@ begin
   (* The ShortString itself. @scFileName[1] was a bare pointer into a value
     with no NUL, so the send ran past the end of it. *)
   uTelnet.SendViaTelnetSocket(scFileName);
+end;
+
+(* NEXTBANDMAP_INACTIVE (issue 406). The inactive radio is a TWO RADIO MODE
+  idea (NY4I, 2026-11-28: sending a spot to the other radio is a two radio
+  rule). Without the mode the command would tune whatever sits in the other
+  slot, and clear the exchange and call windows doing it. The reason is the
+  command's notice, so it is shown after "executed". *)
+procedure scNEXTBANDMAPINACTIVE;
+begin
+   if not Settings.So2r.TwoRadioMode then
+      begin
+      GCommandNotice := UnicodeFormat(SNextBandMapNeedsTwoRadioMode, []);
+      GCommandNoticeIsError := True;
+      Exit;
+      end;
+   NextBandMapEntryInactive;
 end;
 
 (* SPOTME -- the station spots ITSELF (issue 188). Takes no argument: the call,

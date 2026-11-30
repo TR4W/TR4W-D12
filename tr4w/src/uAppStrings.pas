@@ -2025,6 +2025,9 @@ resourcestring
    SClubLogTestModeNotice = 'TEST MODE: Club Log accepted the QSO but saved nothing. If you did not mean to test, replace the test API key and save Preferences.';
    (* logstuff.WarnOtherRadioNotConnected; %d is the radio number, 1 or 2. *)
    STwoRadioOtherNotConnected = 'Radio %d is not connected: its band is not skipped or locked out';
+   (* The NEXTBANDMAP_INACTIVE command, refused (issue 406). The command's
+      name is not translated. *)
+   SNextBandMapNeedsTwoRadioMode = 'NEXTBANDMAP_INACTIVE needs Two Radio Mode';
    (* THE CLOUDLOG / WAVELOG "FIND..." BUTTON beside the Station profile
       (NY4I, 2026-11-24): one read-only GET of the station locations the key's
       owner has, to pick the NUMBER from. Nothing is sent that is not a read;

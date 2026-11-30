@@ -95,13 +95,24 @@ type
     // spot that had not arrived.  A counter cannot be missed or double-cleared.
     FRepaintToken: cardinal;
     FPaintedToken: cardinal;
+    (* The beam heading the last beam-ordered list was sorted by, or
+      NO_HEADING (issue 405). *)
+    FBeamReference: integer;
     function GetCount: integer;
+    (* THE MAP'S FILTERS, one copy for the display and for NEXTBANDMAP. Writes
+      the passing FList indexes to aIndex in frequency order and returns how
+      many. aBand and aMode apply when ALL BANDS / ALL MODES are off. *)
+    function FilterSpots(var aIndex: array of integer; const aBand: BandType;
+                         const aMode: ModeType;
+                         var aCursorRow: integer): integer;
     (* The first aLimit of the filtered spots aIndex[0..aFilteredCount-1],
-      in beam order (issue 82), written back to aIndex; returns how many. *)
+      in beam order (issue 82), written back to aIndex; returns how many.
+      aBand is the band whose rotator gives the beam's heading. *)
     function BeamOrderedWindow(var aIndex: array of integer;
                                const aFilteredCount: integer;
                                var aCursorRow: integer;
-                               const aLimit: integer): integer;
+                               const aLimit: integer;
+                               const aBand: BandType): integer;
 
   protected
     function CompareStrings(const s1, s2: CallString): integer;
@@ -174,15 +185,24 @@ type
     // frequencies.  Linear over at most a thousand entries and only ever called
     // from an operator action.
     function IndexOfSpot(const aSpot: TSpotRecord): integer;
-    (* NEXT BAND MAP ENTRY'S SEARCH (issue 202): the index of the first spot at
-      or after aStart whose band and mode are aBand and aMode, or -1. The scan
-      stops at Count - 1; NextBandMapEntry once ran one past it and matched the
-      all-zero record Get answers for an index outside the list (Band160, CW),
-      so Next on 160 CW with nothing further blanked the call box. A negative
-      aStart scans from 0. Read-only; main thread. *)
-    function IndexOfNextForBandMode(aStart: integer; aBand: BandType;
-                                    aMode: ModeType): integer;
+    (* THE LIST NEXTBANDMAP STEPS THROUGH (issue 406): the map's filters and
+      order for aBand and aMode, built for the caller's band whatever the map
+      is set to, and with or without a window. FList indexes in aIndex, which
+      must hold Count entries; returns how many. Main thread.
+
+        aOneBandMode  only aBand/aMode spots, even with ALL BANDS or ALL
+                      MODES on -- a radio is named.
+        aBeamLimit    how many the map shows in beam order (0 = BAND MAP
+                      DISPLAY LIMIT). Frequency order has no limit: the shown
+                      window slides with the radio, so it is the whole list. *)
+    function StepSpots(var aIndex: array of integer; const aBand: BandType;
+                       const aMode: ModeType; const aOneBandMode: boolean;
+                       const aBeamLimit: integer = 0): integer;
     property RepaintToken: cardinal read FRepaintToken;
+    (* WHERE THE BEAM WAS FOR THE LIST JUST BUILT. Meaningful straight after
+      BuildVisibleSpots in beam order: the map's outline reads it, so the
+      sort and the outline use one heading. *)
+    property BeamReference: integer read FBeamReference;
   end;
 
 { HOW OLD A SPOT IS, IN WHOLE SECONDS.  The arithmetic is uSpotAge, which is a
@@ -362,6 +382,7 @@ begin
   FList := TSpotsList.Create;
   FCriticalSection := TCriticalSection.Create;
   FCurrentCursorFreq := -1;
+  FBeamReference := NO_HEADING;
 end;
 
 destructor TDXSpotsList.Destroy;
@@ -508,36 +529,20 @@ begin
 
 end;
 
-function TDXSpotsList.BuildVisibleSpots(var aIndex: array of integer;
-                                        var aCursorRow: integer;
-                                        const aLimit: integer): integer;
+function TDXSpotsList.FilterSpots(var aIndex: array of integer;
+                                  const aBand: BandType;
+                                  const aMode: ModeType;
+                                  var aCursorRow: integer): integer;
 var
-  limit: integer;
-  FilteredSpotCount: integer;
   k: integer;
   i: integer;
-  bottom: integer;
-  top: integer;
-  centre: integer;
-  centrefound: boolean;
   NumberEntriesDisplayed: integer;
   // Diagnostic counters -- per-filter rejection tallies (issue: bandmap-startup-clear).
   // Total of all reject* + rejNoNext + NumberEntriesDisplayed should equal FList.Count.
   rejDupeNext, rejBand, rejMode, rejDupeFlag, rejCQ, rejWARC, rejMultsOnly, rejVHF, rejDigital: Integer;
 begin
-  limit := aLimit;
-  if limit <= 0 then
-     begin
-     limit := Settings.BandMap.DisplayLimit;
-     end;
-  bottom := 0;
-  top := 1;
-  centrefound := False; // 4.79.3
   rejDupeNext := 0; rejBand := 0; rejMode := 0; rejDupeFlag := 0;
   rejCQ := 0; rejWARC := 0; rejMultsOnly := 0; rejVHF := 0; rejDigital := 0;
-  //  inc(SpotsDisplayed);
-  //  setwindowtext(OpModeWindowHandle,inttopchar(SpotsDisplayed));
-  UpdateSpotsMultiplierStatus;
   NumberEntriesDisplayed := 0;
   k := 0;
   for i := 0 to FList.Count - 1 do
@@ -554,13 +559,13 @@ begin
         continue;
         end;
      if not Settings.BandMap.AllBands then
-       if FList[i].FBand <> BandmapBand then
+       if FList[i].FBand <> aBand then
           begin
           Inc(rejBand);
           Continue; //Gav  ActiveBand changed to BandmapBand
           end;
      if not Settings.BandMap.AllModes then
-       if FList[i].FMode <> BandmapMode then
+       if FList[i].FMode <> aMode then
           begin
           Inc(rejMode);
           Continue; //Gav  ActiveMode changed to BandmapMode
@@ -610,20 +615,89 @@ begin
      inc(k);
 
      end;
-  logger.Trace('[BuildVisibleSpots] filter pass: FList.Count=%d, passed=%d, rejected by: NextDup=%d Band=%d Mode=%d DupeFlag=%d CQ=%d WARC=%d MultsOnly=%d VHF=%d Digital=%d',
+  logger.Trace('[FilterSpots] filter pass: FList.Count=%d, passed=%d, rejected by: NextDup=%d Band=%d Mode=%d DupeFlag=%d CQ=%d WARC=%d MultsOnly=%d VHF=%d Digital=%d',
     [FList.Count, NumberEntriesDisplayed, rejDupeNext, rejBand, rejMode, rejDupeFlag,
      rejCQ, rejWARC, rejMultsOnly, rejVHF, rejDigital]);
+  Result := k;
+end;
+
+function TDXSpotsList.StepSpots(var aIndex: array of integer;
+                                const aBand: BandType; const aMode: ModeType;
+                                const aOneBandMode: boolean;
+                                const aBeamLimit: integer): integer;
+var
+  count: integer;
+  limit: integer;
+  cursorRow: integer;
+  i: integer;
+begin
+  UpdateSpotsMultiplierStatus;
+  cursorRow := -1;
+  count := FilterSpots(aIndex, aBand, aMode, cursorRow);
+
+  (* BEAM ORDER SHOWS THE FIRST N, so stepping stays inside them. *)
+  if Settings.BandMap.SortByBeamHeading then
+     begin
+     limit := aBeamLimit;
+     if limit <= 0 then
+        begin
+        limit := Settings.BandMap.DisplayLimit;
+        end;
+     count := BeamOrderedWindow(aIndex, count, cursorRow, limit, aBand);
+     end;
+
+  Result := count;
+  if not aOneBandMode then
+     begin
+     Exit;
+     end;
+
+  (* A NAMED RADIO: its band and mode only, the order kept. *)
+  Result := 0;
+  for i := 0 to count - 1 do
+     begin
+     if (FList[aIndex[i]].FBand = aBand) and (FList[aIndex[i]].FMode = aMode) then
+        begin
+        aIndex[Result] := aIndex[i];
+        Inc(Result);
+        end;
+     end;
+end;
+
+function TDXSpotsList.BuildVisibleSpots(var aIndex: array of integer;
+                                        var aCursorRow: integer;
+                                        const aLimit: integer): integer;
+var
+  limit: integer;
+  FilteredSpotCount: integer;
+  k: integer;
+  bottom: integer;
+  top: integer;
+  centre: integer;
+  centrefound: boolean;
+begin
+  limit := aLimit;
+  if limit <= 0 then
+     begin
+     limit := Settings.BandMap.DisplayLimit;
+     end;
+  bottom := 0;
+  top := 1;
+  centrefound := False; // 4.79.3
+  //  inc(SpotsDisplayed);
+  //  setwindowtext(OpModeWindowHandle,inttopchar(SpotsDisplayed));
+  UpdateSpotsMultiplierStatus;
+  FilteredSpotCount := FilterSpots(aIndex, BandmapBand, BandmapMode, aCursorRow);
 
   //Gav   Start of added section to limit and centre bandmap on vfo, using pointers to Flist stored in aIndex arrray
-
-  FilteredSpotCount := k;
 
   (* BEAM HEADING ORDER (issue 82): the window is not a stretch of the
     frequency-ordered list round the cursor, so the centring below does not
     apply. The display limit takes the first N in beam order instead. *)
   if Settings.BandMap.SortByBeamHeading then
      begin
-     Result := BeamOrderedWindow(aIndex, FilteredSpotCount, aCursorRow, limit);
+     Result := BeamOrderedWindow(aIndex, FilteredSpotCount, aCursorRow, limit,
+                                 BandmapBand);
      Exit;
      end;
 
@@ -750,7 +824,8 @@ end;
 function TDXSpotsList.BeamOrderedWindow(var aIndex: array of integer;
                                         const aFilteredCount: integer;
                                         var aCursorRow: integer;
-                                        const aLimit: integer): integer;
+                                        const aLimit: integer;
+                                        const aBand: BandType): integer;
 var
   headings: array of integer;
   order: array of integer;
@@ -764,9 +839,10 @@ begin
      Exit;
      end;
 
-  // Where the beam points, for the band the map is showing (SO2R: the map's
-  // radio, as for centring -- BandmapBand is the one the cursor tracks).
-  reference := RotatorBeamHeading(string(BandStringsArrayWithOutSpaces[BandmapBand]));
+  // Where the beam points, for the band of the list being built: the map's
+  // own, or the band NEXTBANDMAP is stepping.
+  reference := RotatorBeamHeading(string(BandStringsArrayWithOutSpaces[aBand]));
+  FBeamReference := reference;
 
   SetLength(headings, aFilteredCount);
   SetLength(order, aFilteredCount);
@@ -844,26 +920,6 @@ end;
 procedure TDXSpotsList.MarkPainted;
 begin
   FPaintedToken := FRepaintToken;
-end;
-
-function TDXSpotsList.IndexOfNextForBandMode(aStart: integer; aBand: BandType;
-                                             aMode: ModeType): integer;
-var
-  i: integer;
-begin
-  Result := -1;
-  if aStart < 0 then
-     begin
-     aStart := 0;
-     end;
-  for i := aStart to FList.Count - 1 do
-     begin
-     if (FList[i].FBand = aBand) and (FList[i].FMode = aMode) then
-        begin
-        Result := i;
-        Exit;
-        end;
-     end;
 end;
 
 function TDXSpotsList.IndexOfSpot(const aSpot: TSpotRecord): integer;

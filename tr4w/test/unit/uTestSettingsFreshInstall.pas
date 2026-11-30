@@ -702,6 +702,19 @@ begin
    CheckFalse(SpotTuneFocusesExchange(True, False), 'on, but no call placed (a CQ/NEW marker, the inactive radio): the call window');
    CheckTrue(SpotTuneFocusesExchange(True, True), 'on and the call placed: the exchange window');
    CheckFalse(SpotTuneFocusesExchange(False, False), 'off and nothing placed');
+
+   (* Issue 406. A click goes by the two settings, whatever radio it passes;
+     a command that names a radio goes by the radio alone. *)
+   CheckTrue(SpotTuneIsForInactive(False, False, True, True),
+      'by settings: QSY INACTIVE RADIO in two radio mode');
+   CheckFalse(SpotTuneIsForInactive(False, True, False, True),
+      'by settings: the radio passed does not decide');
+   CheckFalse(SpotTuneIsForInactive(False, True, True, False),
+      'by settings: not without two radio mode');
+   CheckTrue(SpotTuneIsForInactive(True, True, False, False),
+      'named: the inactive radio, with both settings off');
+   CheckFalse(SpotTuneIsForInactive(True, False, True, True),
+      'named: the active radio, with both settings on');
 end;
 
 (* ---------------------------------------------------------------------

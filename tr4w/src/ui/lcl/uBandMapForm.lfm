@@ -30,7 +30,7 @@ object frmBandMap: TfrmBandMap
     DefaultRowHeight = 14
     FixedCols = 0
     FixedRows = 0
-    Options = [goThumbTracking, goSmoothScroll]
+    Options = [goThumbTracking, goSmoothScroll, goDontScrollPartCell]
     PopupMenu = pmBandMap
     RowCount = 1
     ScrollBars = ssAutoHorizontal
@@ -40,6 +40,7 @@ object frmBandMap: TfrmBandMap
     OnEnter = SpotsEnter
     OnExit = SpotsExit
     OnKeyUp = SpotsKeyUp
+    OnMouseDown = SpotsMouseDown
     OnSelection = SpotsSelection
   end
   object sbSpot: TStatusBar
