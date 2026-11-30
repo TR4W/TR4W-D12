@@ -8184,3 +8184,14 @@ Unit tests pass; none of this has been seen in the running program.
 - [ ] **Message window titles (394).** Tools > Program message, each of C, E, O, in CW and SSB: both the list and the editor title name the set and the mode. Also from a function key button's right-click, in CQ and S&P. Nothing is cut off.
 - [ ] **New Contest search (395).** Type `POTA`, `ARRL SS`, `WAG`, `QSO`: the expected contests are listed.
 - [ ] **The log stays whole while scrolling.** A log longer than the window: down arrow ten times from the top, drag the thumb slowly both ways, mouse wheel. EXPECT: every row whole; no strip under the last QSO at the end of the log. Linux (gtk2): still no grey band under the last row, with a short log and a long one.
+
+## Added 2026-11-30 -- the main window's date, clock and minute work follow the clock (issue 413; lcl-ui)
+
+Unit tests pin the minute/hour decision (`uTestClockChange`); nothing here has been seen running.
+
+- [ ] **The date rolls at 00:00 UTC.** Leave TR4W running across 00:00 UTC on each platform. EXPECT: the date panel shows the new UTC date within a second of midnight, and HH:MM and the full time agree with it on every tick.
+- [ ] **A Mac asleep across midnight (the report).** On the Mac, start TR4W before 00:00 UTC, close the lid (or let it sleep) and wake it after 00:00 UTC, ideally after 01:00. EXPECT: within a second of waking the date, HH:MM and full time are all current; the hourly reset happened once (the rate/hour display starts the new hour); no repeated beeps or reminders. Also leave a Mac running, awake, across 00:00 UTC with App Nap possible (TR4W in the background behind another app).
+- [ ] **A clock set by hand.** With TR4W running, set the system clock forward an hour, then back. EXPECT: the three clock panels follow on the next tick; the minute work runs once for each change (band map spots age by one step, not by the gap). Windows, Linux and macOS.
+- [ ] **Per-minute work runs once a minute.** Over ten minutes with QSOs logged: the rate display updates once a minute; with a MINITOUR DURATION set, the tour display updates each minute (it was second 1); a REMINDER set for a minute fires once. The packet / auto-CQ loops that call the tick many times a second do not make it fire more.
+- [ ] **Hand-log mode.** HAND LOG MODE = TRUE: the clock panels show the hand-log time, the Alt increment-time rows move it and repaint the three panels, and a system clock change no longer replaces the hand-log time (on Windows it used to).
+- [ ] **A logged QSO's date and time.** Log a QSO a few seconds before and after 00:00 UTC: the log row's date and time are one reading (never the new date with the old day's time, or the reverse).

@@ -78,12 +78,13 @@ type
     A designed control is still REPOSITIONED by that loop; being in the .lfm
     gives it an editable identity, not a fixed geometry. }
   TTR4WMainForm = class(TForm)
-    (* POLLS FOR THE TWO THINGS WINDOWS USED TO SEND A MESSAGE ABOUT.
+    (* POLLS FOR WHAT WINDOWS USED TO SEND WM_DISPLAYCHANGE ABOUT.
 
-      WM_TIMECHANGE and WM_DISPLAYCHANGE had no cross-platform equivalent, and
-      catching them is why a window procedure was subclassed in front of this
-      form at all. NY4I, 2026-09-06: "unless there is an alternative cross
-      platform way, a timer to check both time and screen info?" *)
+      It had no cross-platform equivalent, and catching it (with WM_TIMECHANGE)
+      is why a window procedure was subclassed in front of this form at all.
+      NY4I, 2026-09-06: "unless there is an alternative cross platform way, a
+      timer to check both time and screen info?" The clock half went with
+      issue 413: the one-second tick reads the clock on every call. *)
     tmrSystemWatch: TTimer;
 
     (* THE NOTICE TIMER -- A ONE-SHOT WIPE FOR pnlQuickCommand.
@@ -1111,7 +1112,7 @@ uses
    Menus,              // TMenuItem -- the menu is a TMainMenu now
    uMenu,              // BuildTR4WMainMenu -- the menu from T_MENU_ARRAY
    uEditingKeys,       // KeystrokeBelongsToTheFocusedControl -- see IsShortcut
-   uSystemWatch,       // the clock/display poll -- see SystemWatchTick
+   uSystemWatch,       // the display-layout poll -- see SystemWatchTick
    uGetServerLog,      // the headless-sync state
    uContestRegistry,   // StoredQSOIsXQSO -- a grid row greys an X-QSO (Q98 S1)
    SysUtils,           // UpperCase
@@ -3208,7 +3209,7 @@ end;
     WM_SETFOCUS           OnActivate
     WM_SIZE               OnWindowStateChange
     WM_LBUTTONDOWN        OnMouseDown
-    WM_TIMECHANGE         a poll -- uSystemWatch
+    WM_TIMECHANGE         nothing: the one-second tick reads the clock (issue 413)
     WM_DISPLAYCHANGE      a poll -- uSystemWatch
     WM_WINDOWPOSCHANGING  WMWindowPosChanging, via LM_WINDOWPOSCHANGING
     WM_USER_HEADLESS_...  uMainThread.RunOnMainThread
@@ -3594,21 +3595,11 @@ begin
    (* Cheap: two property reads unless the answer has changed. *)
    ReportHorizontalScroll;
 
-   if SystemClockJumped then
-      begin
-      (* WAS THE WM_TIMECHANGE ARM. GetSystemTime first, exactly as it did:
-        SystemTimeChanging re-reads UTC itself but SKIPS that in hand-log mode,
-        and the arm forced it either way. *)
-      {$IFDEF WINDOWS}
-      GetSystemTime(UTC);
-      {$ENDIF}
-      SystemTimeChanging;
-      if logger <> nil then
-         begin
-         logger.Info('[SystemWatch] the system clock was changed -- readouts refreshed');
-         end;
-      end;
-
+   (* THE WM_TIMECHANGE ARM IS GONE (issue 413). The one-second tick paints the
+     clock from a fresh reading every time, so a changed system clock shows on
+     the next tick with nothing to detect. The arm also overwrote the hand-log
+     time with the system clock on Windows; hand-log time now stays the
+     operator's. *)
    if DisplayLayoutChanged then
       begin
       (* WAS THE WM_DISPLAYCHANGE ARM. Issue #1060: a monitor was added or

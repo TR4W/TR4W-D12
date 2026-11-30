@@ -510,7 +510,14 @@ procedure StartSendingNow(FromKeyBoard: boolean);
 procedure ClearLog;
 //function TryToCheckTheLatestVersion: boolean;
 procedure tGetSystemTime;
-procedure SystemTimeChanging;
+(* ONE CLOCK READING, into the caller's own record (issue 413): the system's UTC
+  clock, or in hand-log mode the operator's time held in UTC. Never writes the
+  global UTC, which the score-post thread also writes. *)
+procedure ReadUTCClock(out aReading: SYSTEMTIME);
+(* Reads the clock once, refreshes the global UTC from that reading (outside
+  hand-log mode) and paints the date, HH:MM and full time from it. The one
+  painter of those three panels. Returns the reading. *)
+function ShowUTCClock: SYSTEMTIME;
 function AddRecordToLogAndSendToNetwork(var CE: ContestExchange): boolean;
 (* THE TWO HALVES OF IT, for a caller that commits several records in one
   store call (the WAE QTC series): stamp each record as this station's, new,
@@ -841,6 +848,7 @@ uses
    Version,          (* TR4W_WEBSITE -- Help > Home Page *)
    uCategoryWindow,  (* CategoryOpeningWindow -- issue 201 *)
    uScoreCellStyle,  (* PointsTotalBold -- LayOutMainWindow *)
+   uFreqTimeFormat,  (* FormatHourMinute, FormatFullTime -- ShowUTCClock *)
   uAppPaths,  // ContestDir, DownloadedDataFilePath, BackupDir -- where files live
    uAppTimers,   (* StartAppTimer / StopAppTimer -- LCL TTimers, not SetTimer *)
   Menus,              // TMenuItem -- the menu is a TMainMenu now
@@ -10929,15 +10937,40 @@ begin
 {$IFEND}
 end;
 
-procedure SystemTimeChanging;
+procedure ReadUTCClock(out aReading: SYSTEMTIME);
 begin
+  if Settings.Operating.HandLogMode then
+     begin
+     aReading := UTC;
+     end
+  else
+     begin
+     TF.FillSystemTimeUTC(aReading);   (* see tGetSystemTime *)
+     end;
+end;
+
+(* THE THREE CLOCK PANELS COME FROM ONE READING (issue 413). They were painted
+  by three getters that each read the clock again, and the tick painted the
+  date only on a tick that read second 0 of minute 0 -- so a missed tick left
+  yesterday's date up for an hour or a day. Now every call paints all three
+  from the same reading; an unchanged caption is not rewritten (TControl.SetText
+  exits on equal text). *)
+function ShowUTCClock: SYSTEMTIME;
+var
+  qsoTime: TQSOTime;
+begin
+  ReadUTCClock(Result);
+  (* The global is still refreshed here, once a second: ShowTourDuration, the
+    Beacons window and the score XML read it without reading the clock. *)
   if not Settings.Operating.HandLogMode then
      begin
-     TF.FillSystemTimeUTC(UTC);   (* see tGetSystemTime *)
+     UTC := Result;
      end;
-  TR4WMainForm.pnlClock.Caption := GetTimeString;
-  TR4WMainForm.pnlFullTime.Caption := GetFullTimeString(False);
-  TR4WMainForm.pnlDate.Caption := LclText(GetDateString);
+  SystemTimeToQSOTime(Result, qsoTime);
+  TR4WMainForm.pnlClock.Caption := LclText(uFreqTimeFormat.FormatHourMinute(Result.wHour, Result.wMinute));
+  TR4WMainForm.pnlFullTime.Caption := LclText(uFreqTimeFormat.FormatFullTime(Result.wHour, Result.wMinute,
+                                         Result.wSecond, Result.wMilliseconds, False));
+  TR4WMainForm.pnlDate.Caption := LclText(tGetDateFormat(qsoTime));
 end;
 
 procedure StampLocalLogRecord(var CE: ContestExchange);

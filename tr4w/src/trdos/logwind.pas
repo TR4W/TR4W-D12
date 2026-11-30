@@ -949,7 +949,14 @@ uses
   (* mtCodeSpeedDisplay -- the readout a worker thread asks for (issue #108). *)
   uMainThreadWork,
   (* RefreshToggleKeyerMenuCaption -- Alt-K says what it toggles (issue 23). *)
-  uMenu;
+  uMenu,
+  (* ClockMinuteKey, ClockChangesSince -- the tick's minute and hour work (issue 413). *)
+  uClockChange;
+
+var
+  (* The minute the last UpdateTimeAndRateDisplays call saw; NO_CLOCK_MINUTE
+    before the first, so starting the program is not a change (issue 413). *)
+  LastClockMinuteKey: Int64 = NO_CLOCK_MINUTE;
 
 
 function DEPlusMyCall: Str160;
@@ -1951,6 +1958,10 @@ var
   DateString, DayString                 : Str20;
   Hour, Minute{, Second, Hundredths}      : Word;
   AlarmInteger, RecordNumber, IntegerTime {, RateMinute}: integer;
+  reading                               : SYSTEMTIME;
+  readingQSOTime                        : TQSOTime;
+  minuteKey                             : Int64;
+  changes                               : TClockChanges;
 //  TempBand                              : BandType;
 begin
 
@@ -1961,12 +1972,19 @@ begin
 
   //-----------------------time------------------------------------
 
-  //  tGetSystemTime;
+  (* ONE CLOCK READING PER CALL (issue 413). The date, HH:MM and full time are
+    painted from it on every call, and the minute and hour work below runs when
+    the reading is in a different minute or hour from the last call's --
+    never "on the tick that reads second 0", which a 1000 ms timer not tied to
+    the clock can miss (and two calls inside second 0 ran twice). *)
+  reading := ShowUTCClock;
+  minuteKey := ClockMinuteKey(reading.wYear, reading.wMonth, reading.wDay,
+                              reading.wHour, reading.wMinute);
+  changes := ClockChangesSince(LastClockMinuteKey, minuteKey);
+  LastClockMinuteKey := minuteKey;
 
   if ShowTime then
      begin
-     TR4WMainForm.pnlFullTime.Caption := GetFullTimeString(False);
-
      if tElapsedTimeFromLastQSO <> 0 then
         begin
         tDispalyTimeFromLastQSO;
@@ -1985,14 +2003,11 @@ begin
         end;
      end;
 
-  {reminder}
-  if UTC.wSecond = 1 then
+  if ccMinute in changes then { a new minute }
      begin
+     (* Was on the tick that read second 1; it shows only the minute. *)
      ShowTourDuration;
-     end;
 
-  if UTC.wSecond = 0 then { See if new minute }
-     begin
      inc(MinutesSinceLastBMUpdate); {KK1L: 6.65}
 
        {if tDupesInteval > 0 then RefreshOZHRBandMap;}
@@ -2013,11 +2028,9 @@ begin
         // TR4W no longer repaints the band map once a minute for nobody.
         SpotsList.DecrementSpotsTimes;
         end;
-     TR4WMainForm.pnlClock.Caption := GetTimeString;
 
-     if UTC.wMinute = 0 then
+     if ccHour in changes then
         begin
-        TR4WMainForm.pnlDate.Caption := LclText(GetDateString);
         TotalThisHour := 0;
         tThisHourBandChanges := 0;
 
@@ -2026,9 +2039,13 @@ begin
 
      if NumberReminderRecords > 0 then
         begin
-        IntegerTime := GetIntegerTime;
-        DayString := UpperCase(GetDayString);
-        DateString := UpperCase(GetDateString);
+        (* From the tick's reading, not three more clock reads: a read that
+          crossed into the next minute would check that minute's reminders now
+          and skip this one's. *)
+        IntegerTime := reading.wHour * 100 + reading.wMinute;
+        DayString := UpperCase(DayStringOf(reading));
+        SystemTimeToQSOTime(reading, readingQSOTime);
+        DateString := UpperCase(tGetDateFormat(readingQSOTime));
 
         for RecordNumber := 0 to NumberReminderRecords - 1 do
           if Reminders^[RecordNumber].Time = IntegerTime then
@@ -2067,7 +2084,7 @@ begin
         begin
         AlarmInteger := AlarmHour * 100 + AlarmMinute;
 
-        if AlarmInteger = GetIntegerTime then
+        if AlarmInteger = reading.wHour * 100 + reading.wMinute then
            begin
            //{WLI}                WakeUp;
      AlarmMinute := AlarmMinute + 4;
@@ -2243,7 +2260,10 @@ begin
   //WLI    SetTime (Hours, Minutes, 0, 0);
 //  LastDisplayedTime := '';
 //  LastDisplayedDate := '';
-  SystemTimeChanging;
+  (* Paint only, as SystemTimeChanging did (issue 413). In hand-log mode the
+    one-second timer is not started (uProgramMain), so the minute work runs
+    only where something else calls UpdateTimeAndRateDisplays. *)
+  ShowUTCClock;
 //  UpdateTimeAndRateDisplays(True, False);
 end;
 

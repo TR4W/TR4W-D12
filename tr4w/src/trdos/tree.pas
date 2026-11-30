@@ -752,6 +752,8 @@ function FirstLetter(InputString: Str80): Char;
 function GetColorInteger(ColorString: Str80): tr4wColors;
 function GetDateString: string;
 function GetDayString: Str80;
+(* The day name (Sunday..Saturday) of a clock reading. *)
+function DayStringOf(const aReading: SYSTEMTIME): Str80;
 //procedure GetFileNames(Path: Str80; Mask: Str80; var FileNames: FileNameRecord);
 
 function GetFirstString(LongString: string): string;
@@ -817,6 +819,8 @@ function tGetBandFromString(BandStr: ShortString): BandType;
 
 procedure IncSystemTime(var St: SYSTEMTIME; Offset: int64);
 procedure tGetQSOSystemTime(var Time: TQSOTime);
+(* A clock reading as the QSO time record (year < 2000 is 0). *)
+procedure SystemTimeToQSOTime(const aReading: SYSTEMTIME; var Time: TQSOTime);
 function QSOTimeToSeconds(t: TQSOTime): integer;
 //procedure Congrats;
 
@@ -1866,16 +1870,21 @@ begin
 }
 end;
 
+function DayStringOf(const aReading: SYSTEMTIME): Str80;
+const
+  DayTags                               : array[0..6] of string[9] = ('Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday');
+begin
+  Result := DayTags[aReading.wDayOfWeek mod 7];
+end;
+
 function GetDayString: Str80;
 
 { This function will look at the DOS clock and generate a nice looking
     ASCII string showing the name of the day of the week (ie: Monday).  }
 
-const
-  DayTags                               : array[0..6] of string[9] = ('Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday');
 begin
   tGetSystemTime;
-  GetDayString := DayTags[UTC.wDayOfWeek];
+  GetDayString := DayStringOf(UTC);
 end;
 {
 }
@@ -3829,22 +3838,36 @@ begin
   St.wDayOfWeek := DayOfWeek(dt) - 1;
 end;
 
-procedure tGetQSOSystemTime(var Time: TQSOTime);
+procedure SystemTimeToQSOTime(const aReading: SYSTEMTIME; var Time: TQSOTime);
 begin
-  tGetSystemTime;
-  if UTC.wYear < 2000 then
+  if aReading.wYear < 2000 then
      begin
      Time.qtYear := 0
      end
   else
      begin
-     Time.qtYear := UTC.wYear - 2000;
+     Time.qtYear := aReading.wYear - 2000;
      end;
-  Time.qtMonth := UTC.wMonth;
-  Time.qtDay := UTC.wDay;
-  Time.qtHour := UTC.wHour;
-  Time.qtMinute := UTC.wMinute;
-  Time.qtSecond := UTC.wSecond;
+  Time.qtMonth := aReading.wMonth;
+  Time.qtDay := aReading.wDay;
+  Time.qtHour := aReading.wHour;
+  Time.qtMinute := aReading.wMinute;
+  Time.qtSecond := aReading.wSecond;
+end;
+
+(* FROM A PRIVATE READING, NOT THROUGH THE GLOBAL UTC (issue 413). The
+  score-post thread (uGetScores) also writes UTC, so a QSO stamped through the
+  global could take its date from one reading and its time from another.
+  ReadUTCClock is the same clock tGetSystemTime read, including the hand-log
+  time in hand-log mode; it only no longer refreshes the global as a side
+  effect, which no caller of this or of GetDateString relied on (the
+  one-second tick refreshes it). *)
+procedure tGetQSOSystemTime(var Time: TQSOTime);
+var
+  reading: SYSTEMTIME;
+begin
+  ReadUTCClock(reading);
+  SystemTimeToQSOTime(reading, Time);
 end;
 
 function QSOTimeToSeconds(t: TQSOTime): integer;

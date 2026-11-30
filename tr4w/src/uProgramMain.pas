@@ -244,6 +244,7 @@ uses
   uEntryStatus,
   uSentExchangeDisplay,
   uRadioPanelState,
+  uClockChange,
   uContestDates,
   uContestSchedule,
   uClusterTokens,
@@ -3124,8 +3125,9 @@ begin
   ClearContestExchange(ReceivedData);
   SetUpToSendOnActiveRadio;
 
+  (* Paints the date, HH:MM and full time from one clock reading (issue 413),
+    which is all the SystemTimeChanging call that stood after it did. *)
   UpdateTimeAndRateDisplays(True, True);
-  SystemTimeChanging;
   DisplayRate(0);
   tDispalyMyComputerID;
   TR4WMainForm.pnlCurrentOperator.Caption := string(CurrentOperator);

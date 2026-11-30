@@ -101,6 +101,8 @@ uses
    uTestSentExchangeDisplay in 'uTestSentExchangeDisplay.pas',
    uRadioPanelState     in '..\..\src\uRadioPanelState.pas',
    uTestRadioPanelState in 'uTestRadioPanelState.pas',
+   uClockChange         in '..\..\src\uClockChange.pas',
+   uTestClockChange     in 'uTestClockChange.pas',
    uFlexRadioUtils      in '..\..\src\radioFactory\uFlexRadioUtils.pas',
    uTestFlexRadioUtils  in 'uTestFlexRadioUtils.pas',
    VC                   in '..\..\src\VC.pas',
@@ -1550,6 +1552,7 @@ begin
    RegisterSuite(TEntryStatusTests.Create('EntryStatus'));
    RegisterSuite(TSentExchangeDisplayTests.Create('SentExchangeDisplay'));
    RegisterSuite(TRadioPanelStateTests.Create('RadioPanelState'));
+   RegisterSuite(TClockChangeTests.Create('ClockChange'));
    RegisterSuite(TSelfSpotTests.Create('SelfSpot'));
    RegisterSuite(TBandMapOrderTests.Create('BandMapOrder'));
    RegisterSuite(TFunctionKeyBankTests.Create('FunctionKeyBank'));
