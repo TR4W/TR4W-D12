@@ -10,15 +10,19 @@ unit uOpenSSLLoader;
   and libeay32.dll, which is exactly what the installer puts beside tr4w.exe --
   verified 2026-09-09 by fetching cty.dat with the bundled pair untouched.
 
-  macOS HAS NO OpenSSL AT ALL, WHICH IS WORSE THAN A WRONG NAME.  Apple removed
-  the shipped libssl years ago and there is no replacement in /usr/lib; the
-  system's own TLS is LibreSSL reached through Security.framework, which FPC
-  does not use.  Measured on an Apple Silicon Mac, 2026-09-09:
+  ON macOS THERE IS NO OpenSSL TR4W CAN USE, AND FPC'S DEFAULT MUST NOT BE
+  ASKED.  `ls /usr/lib/libssl*.dylib` finds no files, but that proves nothing:
+  macOS serves system libraries from a cache, and dlopen can load one that has
+  no file.  Measured with a plain InitSSLInterface, 2026-11-30:
 
-      ls /usr/lib/libssl*.dylib      no matches
-      openssl version                LibreSSL 3.3.6   (the CLI, not a dylib)
+      Apple silicon, macOS 27.2.1, FPC 3.2.2    loads nothing
+      Intel, macOS 15, FPC 3.2.2                loads Apple's libssl.0.9.8,
+                                                which has no X509_check_host
+      Intel, macOS 15.7.4, FPC 3.2.4rc1         loads Apple's libssl.46
 
-  So FPC's default finds nothing.
+  In the middle case the load SUCCEEDED, so the bundled copy was never tried
+  and uTLSTrust refused every https request.  So on macOS the plain attempt is
+  not made at all, and no system copy is ever a fallback.
 
   SO TR4W.app CARRIES ITS OWN, as of 5.0.16.  build-unix.sh's packaging stage
   copies libssl and libcrypto into Contents/Frameworks, rewrites their install
@@ -60,7 +64,8 @@ unit uOpenSSLLoader;
   changed at run time, and vendoring five thousand lines of RTL to alter one
   array is a maintenance burden that outlives the problem -- FPC fixed it
   upstream after 3.2.2.  When the toolchain moves, EnsureOpenSSL's first
-  attempt simply succeeds and the rest of this unit stops running.
+  attempt simply succeeds on Linux and the symlink work stops running.  (Not on
+  macOS, where that attempt is not made: see above.)
 
   WHY NOT INDY, which is what this program used before: Indy 10.6.3.3 does not
   fail to FIND OpenSSL 3, it REFUSES it -- "Unsupported SSL Library version:
@@ -204,7 +209,7 @@ end;
 (* WHERE A MAC KEEPS AN OpenSSL.  OURS FIRST, AND THAT ORDER IS THE POINT:
   the library TR4W was built against and signed with is the one it should
   load, on every Mac, whether or not the operator has ever heard of Homebrew.
-  Apple ships no libssl.dylib at all -- there is no system copy to prefer.
+  Apple's own copies in /usr/lib are deliberately not in this list.
 
   The rest are fallbacks for a build that is not in a bundle (a developer
   running the binary straight out of build-out) and for an operator whose
@@ -384,9 +389,11 @@ begin
    GTried       := True;
    GLastAttempt := GetTickCount64;
 
-   (* FIRST, JUST ASK.  On Windows, on macOS, on a Linux box that has the -dev
-     symlink, and on any future FPC whose version list has caught up, this
-     succeeds and nothing below ever runs. *)
+   (* FIRST, JUST ASK -- everywhere but macOS.  On Windows, on a Linux box that
+     has the -dev symlink, and on a Linux FPC whose version list has caught up,
+     this succeeds and nothing below ever runs.  On macOS a success here is
+     Apple's library and not the one TR4W ships: see the header. *)
+{$IFNDEF DARWIN}
    if InitSSLInterface then
       begin
       GUsable     := True;
@@ -394,6 +401,7 @@ begin
       Result      := True;
       Exit;
       end;
+{$ENDIF}
 
 {$IFDEF LINUX}
    sslPath    := NewestLibrary('libssl');
