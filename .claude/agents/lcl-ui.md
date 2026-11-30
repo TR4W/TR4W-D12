@@ -1064,6 +1064,14 @@ The Alt-P list and the message editor say which set and mode they show
 (`uAltP.MessageWindowTitle`, pinned in `uTestAltPRows`). `uAltPForm` still knows nothing about
 messages: `uAltP.DisplaymessagesList` hands it the title through `AltPSetTitle`, on every fill.
 
+## macOS: no `TListItem.DisplayRect` while a window is opening (2026-11-30)
+
+The cocoa widget set answers it with `NSTableView viewAtColumn:row:`. Asked from Alt-P's
+`OnShow` it raised `NSInternalInconsistencyException` (`column < _columnCount`) and closed
+the program (Intel, macOS 15.8; Apple silicon not tried). A Pascal `try` cannot catch it.
+Measure after the window is up, with `Application.QueueAsyncCall` (`uAltPForm.MeasureOnScreen`);
+`uTestListViewSelection` asserts the measurement is reached.
+
 ## A grid's own Paint must not wipe what a scroll will move (2026-11-28)
 
 `TCustomGrid.ScrollBy` blits the screen (`ScrollWindowEx`) and repaints only the exposed strip, so

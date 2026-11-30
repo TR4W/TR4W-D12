@@ -126,6 +126,15 @@ begin
    try
       OpenAltP(5);          (* F6: row 5 of the standard bank *)
       CheckAltPWindowSelects(5, 'first open');
+      (* The floor is measured from a real row. On macOS that happens after the
+        window is up, so show it was reached, here and after a bank change. *)
+      CheckTrue(TR4WAltPForm.lvMessages.Constraints.MinHeight > 0,
+                'first open: the list floor was measured');
+      TR4WAltPForm.lvMessages.Constraints.MinHeight := 0;
+      AltPSetBank(1);
+      Application.ProcessMessages;
+      CheckTrue(TR4WAltPForm.lvMessages.Constraints.MinHeight > 0,
+                'control bank: the list floor was measured');
    finally
       FreeAndNil(TR4WAltPForm);
       MesWindow           := savedWindow;
