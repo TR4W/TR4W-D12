@@ -1,5 +1,18 @@
 # Bench queue — what is waiting for a real run
 
+- [ ] **K4 band display outside the band setting (#412, 2026-11-30).** Unit tests play the log's
+  sequence with no radio. **NY4I, 2026-11-30: verified on the K4, "works as I expected"; the numbered
+  steps he ran were not itemized.** On the K4 (network, AI5): (1) select 30m, then tune VFO A out of the band to
+  about 12.9 MHz: the band display reads 20m and stays there, and tr4w.log shows ONE
+  `[HandleBandReport] BN04 -- band setting changed` line and one `BN;BN$;...` re-query, not thousands.
+  (2) Change band on the radio a few times, both VFOs: each change re-queries once and the display follows
+  the frequency. (3) Reset Radio Ports: the band is right without touching the radio, and VFO B's band
+  shows (on a new radio object it now comes from the FB the first BN$ re-query asks, not from BN$).
+  Separately, pull the network cable for a reconnect: the band is still right afterwards (a reconnect
+  asks only IF/IF$, because Initialize runs once per object).
+  (4) The same on a K3/K3S over serial, with AI0 and AI2. (The SetBand fix has no bench step: nothing
+  in the program calls an Elecraft SetBand today; a band change goes by frequency.)
+
 - [ ] **The server confirms each QSO: two machines (#407, 2026-11-29). BOTH ENDS MUST BE PROTOCOL 7**
   (deploy TR4WServerPy from branch confirm-407, or the in-tree tr4wserver of the same build). Unit tests
   use a stub link; netprobe uses loopback. Unrun in the program: (1) log, edit and delete with the link

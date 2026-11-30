@@ -45,8 +45,23 @@ unit uRadioElecraftBase;
   worth one override is not a reason to keep a second copy of the other forty
   nine lines.
 
-  BandNumToBand and ModeStrToMode came along for the same reason: both were
-  character-for-character copies wrapping the shared uElecraftIF decode.
+  ModeStrToMode came along for the same reason: both copies were
+  character-for-character wrappers of the shared uElecraftIF decode.
+
+  BN AND SetBand LIVE HERE TOO (issue #412, 2026-11-30), for the same reason
+  and because the copies had drifted into two defects:
+
+    * each driver's BN arm WROTE THE BAND, and re-queried whenever the BN band
+      differed from the band the frequency gave.  The K4's BN is its band
+      SETTING, which the dial can leave: on 30m tuned to 12.9 MHz, BN said 30m,
+      FA/IF said 20m, the re-query asked for both again, and TR4W sent the
+      re-query 38,710 times in 29 seconds while the band display flipped.  The
+      frequency is now the ONLY source of a band (FA/FB/IF), and BN only says
+      "the radio's band setting moved -- ask for the rest" -- once per change,
+      per VFO (HandleBandReport).  BN$ also wrote VFO A's band; it writes none.
+    * the K4's SetBand built the BN code and then sent Ord(band) instead,
+      which is one band off ("BN 5;" -- the K4's 20m -- for 30m).  One code
+      table now, ElecraftBandCode, and one SetBand.
 }
 
 interface
@@ -54,10 +69,37 @@ interface
 uses
    uFactoryRadioBase, uRadioKYBase, uRadioBand;
 
+(* The Elecraft BN band code for a band -- '00' (160 m) .. '10' (6 m), the
+  K3/KX3/K4 table -- or '' for a band the BN command cannot name.  Pure, so
+  the table can be pinned without a radio. *)
+function ElecraftBandCode(band: TRadioBand): string;
+
 type
    TElecraftRadio = class(TKYRadio)
+   private
+      (* THE LAST BN NUMBER THE RADIO REPORTED, PER VFO (issue #412).  Not a
+        band: the number as the radio sent it, so a code outside the HF table
+        (a K4 transverter band) is still a distinct value.  FBandCodeHeard
+        False = nothing reported on THIS link -- cleared in Connect, so the
+        first BN of every link re-queries.  Written on the reading thread
+        (HandleBandReport) and the polling thread (Connect, when no link is
+        up); plain integers and booleans, no managed type. *)
+      FBandCode: array[TVFO] of integer;
+      FBandCodeHeard: array[TVFO] of boolean;
    protected
       procedure DeclareCWProsigns; override;
+
+      (* A BN (whichVFO = A) or BN$ (B) report.  Re-queries the radio's state
+        when the number differs from the last one this VFO reported on this
+        link -- and ONLY then.  NEVER WRITES A BAND: the band comes from the
+        frequency (FA, FB, IF), because BN is the radio's band SETTING and
+        the dial can leave it -- see the unit header. *)
+      procedure HandleBandReport(whichVFO: TVFO; const sCode: string);
+
+      (* What to ask after the band setting moved.  A TRAIT OF THE SUBCLASS:
+        the K4 adds IF$, the K3/KX3 string does not.  The base never asks
+        which radio it is. *)
+      function  BandChangeQueries: string; virtual; abstract;
 
       // Apply a decoded IF (Transceiver Information) response to this radio's
       // state.  Decoding is uElecraftIF.ParseElecraftIF; this is everything
@@ -73,9 +115,15 @@ type
       // nothing.
       procedure SelectOperatingVFO(rxVFOIsB: boolean); virtual;
 
-      // Elecraft wire-format helpers, shared for the same reason.
+      // Elecraft wire-format helper, shared for the same reason.
       function  ModeStrToMode(sMode: string; sDataMode: string): TRadioMode;
-      function  BandNumToBand(sBand: string): TRadioBand;
+   public
+      (* A new link has reported no band yet -- then the transport's Connect. *)
+      function  Connect: integer; override;
+
+      (* BN<code>; from ElecraftBandCode.  vfo is not used: BN addresses VFO A,
+        as both drivers' copies did before (issue #412 changed only the code). *)
+      procedure SetBand(band: TRadioBand; vfo: TVFO = nrVFOA); override;
    end;
 
 implementation
@@ -189,35 +237,97 @@ begin
       end;
 end;
 
-function TElecraftRadio.BandNumToBand(sBand: string): TRadioBand;
-var
-   iBand: integer;
+function ElecraftBandCode(band: TRadioBand): string;
 begin
-   iBand := StrToIntDef(sBand, -9);
-   logger.trace('[BandNumToBand] Converting band string "%s" to iBand=%d', [sBand, iBand]);
-   case iBand of
-      0: Result := rb160m;
-      1: Result := rb80m;
-      2: Result := rb60m;
-      3: Result := rb40m;
-      4: Result := rb30m;
-      5: Result := rb20m;
-      6: Result := rb17m;
-      7: Result := rb15m;
-      8: Result := rb12m;
-      9: Result := rb10m;
-      10:Result := rb6m;
-      -9:begin
-         logger.Error('[BandNumToBand] Invalid band requested (non-numeric): %s', [sBand]);
-         Result := rbNone;
-         end;
+   case band of
+      rb160m: Result := '00';
+      rb80m:  Result := '01';
+      rb60m:  Result := '02';
+      rb40m:  Result := '03';
+      rb30m:  Result := '04';
+      rb20m:  Result := '05';
+      rb17m:  Result := '06';
+      rb15m:  Result := '07';
+      rb12m:  Result := '08';
+      rb10m:  Result := '09';
+      rb6m:   Result := '10';
    else
       begin
-      logger.Error('[BandNumToBand] Unhandled band value: %d (from string: %s)', [iBand, sBand]);
-      Result := rbNone;
+      Result := '';
       end;
    end;
-   logger.trace('[BandNumToBand] Result band = %d', [Ord(Result)]);
+end;
+
+function TElecraftRadio.Connect: integer;
+var
+   v: TVFO;
+begin
+   (* WHAT THE LAST LINK SAID IS NOT WHAT THIS ONE WILL SAY.  Without this, a
+     radio whose band setting is unchanged across a reconnect -- the usual
+     case -- would never get the re-query its first BN should trigger, and
+     FirstProcessMessage (which runs Initialize) is armed only once per
+     object, not per link. *)
+   for v := Low(TVFO) to High(TVFO) do
+      begin
+      FBandCodeHeard[v] := False;
+      FBandCode[v] := 0;
+      end;
+   Result := inherited Connect;
+end;
+
+(* '$' for VFO B, as the wire spells it -- for the log lines only. *)
+function BNSuffix(whichVFO: TVFO): string;
+begin
+   if whichVFO = nrVFOB then
+      begin
+      Result := '$';
+      end
+   else
+      begin
+      Result := '';
+      end;
+end;
+
+procedure TElecraftRadio.HandleBandReport(whichVFO: TVFO; const sCode: string);
+var
+   code: integer;
+begin
+   code := StrToIntDef(Trim(sCode), -1);
+   if code < 0 then
+      begin
+      logger.Warn('[HandleBandReport] BN%s with a non-numeric band (%s) -- ignored',
+                  [BNSuffix(whichVFO), sCode]);
+      Exit;
+      end;
+
+   if FBandCodeHeard[whichVFO] and (FBandCode[whichVFO] = code) then
+      begin
+      (* The SAME setting again -- most often the radio answering our own
+        re-query.  Asking again here is what made the loop. *)
+      logger.Trace('[HandleBandReport] BN%s%.2d unchanged', [BNSuffix(whichVFO), code]);
+      Exit;
+      end;
+
+   (* Remember BEFORE sending, so the answer to this re-query -- which carries
+     BN and BN$ -- finds the value already recorded. *)
+   FBandCode[whichVFO] := code;
+   FBandCodeHeard[whichVFO] := True;
+   logger.Debug('[HandleBandReport] BN%s%.2d -- band setting changed, re-querying %s',
+                [BNSuffix(whichVFO), code, BandChangeQueries]);
+   Self.SendToRadio(BandChangeQueries);
+end;
+
+procedure TElecraftRadio.SetBand(band: TRadioBand; vfo: TVFO = nrVFOA);
+var
+   code: string;
+begin
+   code := ElecraftBandCode(band);
+   if code = '' then
+      begin
+      logger.Error('[SetBand] band %d has no Elecraft BN code -- nothing sent', [Ord(band)]);
+      Exit;
+      end;
+   Self.SendToRadio('BN' + code + ';');
 end;
 
 end.

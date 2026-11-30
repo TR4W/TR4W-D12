@@ -1220,6 +1220,7 @@ uTestContestFileKind       in 'uTestContestFileKind.pas',
    uRadioElecraftK4     in '..\..\src\radioFactory\uRadioElecraftK4.pas',
    uTestSplitReassert   in 'uTestSplitReassert.pas',
    uTestTXInhibit       in 'uTestTXInhibit.pas',
+   uTestElecraftBandReport in 'uTestElecraftBandReport.pas',
    uTestTXInhibitAlert  in 'uTestTXInhibitAlert.pas',
    uTestRadioKeepAlive  in 'uTestRadioKeepAlive.pas',
    uTestRadioPTTByCAT   in 'uTestRadioPTTByCAT.pas',
@@ -1626,6 +1627,7 @@ begin
    RegisterSuite(TClusterTokensTests.Create('ClusterTokens'));
    RegisterSuite(TSplitReassertTests.Create('SplitReassert'));
    RegisterSuite(TTXInhibitTests.Create('TXInhibit'));
+   RegisterSuite(TElecraftBandReportTests.Create('ElecraftBandReport'));
    RegisterSuite(TTXInhibitAlertTests.Create('TXInhibitAlert'));
    RegisterSuite(TRadioKeepAliveTests.Create('RadioKeepAlive'));
    RegisterSuite(TRadioPTTByCATTests.Create('RadioPTTByCAT'));

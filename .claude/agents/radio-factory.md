@@ -87,6 +87,13 @@ here was wrong within a day, twice.
   default, logradio applies the rule, and the editor enables the box on the same
   predicate and blanks it when the radio TYPE changes (a stale id would open the
   new type as the old rig).
+- **Elecraft `BN` is the radio's band SETTING, not the dial's band** (issue 412,
+  2026-11-30). A K4 on its 30m setting can be tuned to 12.9 MHz. The band comes
+  from the frequency only (`FA`/`FB`/`IF`); `BN` only re-queries, once per changed
+  value per VFO (`TElecraftRadio.HandleBandReport`). When `BN` also wrote the
+  band, the two disagreed and the re-query, which asks for `BN` again, looped
+  about 1,300 times a second. **A handler that re-queries must compare against what
+  that same message last said, never against a field its own re-query rewrites.**
 - **Read the D7 tree at `C:\TR4W` as the authority on old behaviour. Never mirror
   a fix back into it.**
 

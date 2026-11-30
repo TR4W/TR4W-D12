@@ -78,6 +78,7 @@ type
     procedure ApplyAutoInfoLevel(level: integer); override;
     // Puts auto-info back to 0 on the way out -- see the implementation.
     procedure Disconnect; override;
+    function  BandChangeQueries: string; override;
   private
     FAutoInfoLevel: integer;
   public
@@ -118,7 +119,6 @@ type
     procedure Split(splitOn: boolean); override;
     procedure SetRITFreq(whichVFO: TVFO; hz: integer); override;
     procedure SetXITFreq(whichVFO: TVFO; hz: integer); override;
-    procedure SetBand(band: TRadioBand; vfo: TVFO = nrVFOA); override;
     function  ToggleBand(vfo: TVFO = nrVFOA): TRadioBand; override;
     procedure SetFilter(filter: TRadioFilter; vfo: TVFO = nrVFOA); override;
     function  SetFilterHz(hz: integer; vfo: TVFO = nrVFOA): integer; override;
@@ -413,28 +413,10 @@ begin
    Self.SetRITFreq(whichVFO, hz);   // shared RIT/XIT offset register on Elecraft
 end;
 
-procedure TElecraftSerial.SetBand(band: TRadioBand; vfo: TVFO = nrVFOA);
-var s: string;
+function TElecraftSerial.BandChangeQueries: string;
 begin
-   case band of
-      rb160m: s := '00';
-      rb80m:  s := '01';
-      rb60m:  s := '02';
-      rb40m:  s := '03';
-      rb30m:  s := '04';
-      rb20m:  s := '05';
-      rb17m:  s := '06';
-      rb15m:  s := '07';
-      rb12m:  s := '08';
-      rb10m:  s := '09';
-      rb6m:   s := '10';
-   else
-      begin
-      logger.Error('Invalid band requested %d',[Ord(band)]);
-      Exit;
-      end;
-   end;
-   Self.SendToRadio(Format('BN%s;',[s]));
+   (* Both VFOs' state.  No IF$: the K3/KX3 string never carried one. *)
+   Result := 'BN;BN$;MD;MD$;DT;DT$;FA;FB;IF;FP;FP$;';
 end;
 
 procedure TElecraftSerial.VFOBumpDown(whichVFO: TVFO);
@@ -558,6 +540,7 @@ var
    ritHz: integer;
    sDataMode: string;
    vfo: TRadioVFO;
+   whichVFO: TVFO;
 begin
    // The reading thread hands us one ';'-terminated CAT response at a time, with
    // the ';' stripped.  A "$" in column 3 addresses VFO B.
@@ -567,13 +550,14 @@ begin
    if AnsiMidStr(sMessage,3,1) = '$' then
       begin
       sData := AnsiMidStr(sMessage,4,length(sMessage));
-      vfo := Self.vfo[nrVFOB];
+      whichVFO := nrVFOB;
       end
    else
       begin
       sData := AnsiMidStr(sMessage,3,length(sMessage));
-      vfo := Self.vfo[nrVFOA];
+      whichVFO := nrVFOA;
       end;
+   vfo := Self.vfo[whichVFO];
    if AnsiRightStr(sData,1) = ';' then      // defensive: strip a stray ';'
       begin
       SetLength(sData,length(sData)-1);
@@ -590,13 +574,9 @@ begin
             end;
          end;
       2: begin                                     // BN
-         if Self.BandNumToBand(sData) <> vfo.band then
-            begin    // band change -- prime RIT/MD settings for both VFOs
-            logger.debug('[ProcessMessage] BN Received %s - re-querying state',[sData]);
-            Self.SendToRadio('BN;BN$;MD;MD$;DT;DT$;FA;FB;IF;FP;FP$;');
-            end;
-         vfo.band := Self.BandNumToBand(sData);
-         Self.vfo[nrVFOA].band := Self.BandNumToBand(sData);
+         (* Re-queries on a change and writes NO band: the band comes from
+           FA/FB/IF (issue #412 -- see uRadioElecraftBase). *)
+         Self.HandleBandReport(whichVFO, sData);
          end;
       3: begin                                     // DT
          // DT updates only the remembered data sub-mode; do NOT overwrite mode.

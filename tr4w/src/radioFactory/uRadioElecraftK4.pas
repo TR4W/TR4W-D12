@@ -71,6 +71,7 @@ Type TK4Radio = class(TElecraftRadio)
       procedure RecordDisplayReport(const sMessage: string);
    protected
       procedure SelectOperatingVFO(rxVFOIsB: boolean); override;
+      function  BandChangeQueries: string; override;
 
       // Handed to the thread as its callback so the Assigned check on
       // OnSpectrumFrame happens per frame -- a window that unsubscribes stops
@@ -140,7 +141,6 @@ Type TK4Radio = class(TElecraftRadio)
       procedure Split(splitOn: boolean); override;
       procedure SetRITFreq(whichVFO: TVFO; hz: integer); override;
       procedure SetXITFreq(whichVFO: TVFO; hz: integer); override;
-      procedure SetBand(band: TRadioBand; vfo: TVFO = nrVFOA); override;
       function  ToggleBand(vfo: TVFO = nrVFOA): TRadioBand; override;
       procedure SetFilter(filter: TRadioFilter; vfo: TVFO = nrVFOA); override;
       function  SetFilterHz(hz: integer; vfo: TVFO = nrVFOA): integer; override;
@@ -875,29 +875,10 @@ begin
    Self.SetRITFreq(whichVFO, hz); // Same on K4
 end;
 
-procedure TK4Radio.SetBand(band: TRadioBand; vfo: TVFO = nrVFOA);
-var s: string;
+function TK4Radio.BandChangeQueries: string;
 begin
-
-   case band of
-      rb160m: s := '00';
-      rb80m: s := '01';
-      rb60m: s := '02';
-      rb40m: s := '03';
-      rb30m: s := '04';
-      rb20m: s := '05';
-      rb17m: s := '06';
-      rb15m: s := '07';
-      rb12m: s := '08';
-      rb10m: s := '09';
-      rb6m:  s := '10';
-   else
-      begin
-      logger.Error('Invalid band requested %d',[Ord(band)]);
-      Exit;
-      end;
-   end;
-   Self.SendToRadio(Format('BN%2d;',[Ord(band)]));
+   (* Both VFOs' state; IF$ is the K4's, which the K3/KX3 string lacks. *)
+   Result := 'BN;BN$;MD;MD$;DT;DT$;FA;FB;IF;IF$;FP;FP$;';
 end;
 
 procedure TK4Radio.VFOBumpDown(whichVFO: TVFO);
@@ -1083,14 +1064,16 @@ begin
             end;
          end;
       2: begin              // BN
-         if Self.BandNumToBand(sData) <> vfo.band then
-            begin    // band change so prime RIT, MD settings
-            logger.debug('[TK4Radio.ProcessMessage] BN Received %s - Sending BN;BN$;MD;MD$;DT;DT$;FA;FB;IF;IF$;FP;FP$; to radio',[sData]);
-            Self.SendToRadio('BN;BN$;MD;MD$;DT;DT$;FA;FB;IF;IF$;FP;FP$;');
+         (* Re-queries on a change and writes NO band: the band comes from
+           FA/FB/IF (issue #412 -- see uRadioElecraftBase). *)
+         if vfoBCommand then
+            begin
+            Self.HandleBandReport(nrVFOB, sData);
+            end
+         else
+            begin
+            Self.HandleBandReport(nrVFOA, sData);
             end;
-         vfo.band := Self.BandNumToBand(sData);   // if I just set this, then CurrentStatus.band does not get set. It requires the next line to show up upon resetting the ports.
-         Self.vfo[nrVFOA].band := Self.BandNumToBand(sData);     // These two things should be the same.
-         logger.trace('[ProcessMessage] Received band number of %s',[sData]);
          end;
       3: begin             // DT
          // DT updates only the remembered data sub-mode.
