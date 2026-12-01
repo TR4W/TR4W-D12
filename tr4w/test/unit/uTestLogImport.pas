@@ -917,10 +917,9 @@ end;
   x86_64, and at 116 on aarch64. Every field from there on decodes wrong --
   measured, the same QSO gives Continent = 1 on Linux and 86 on macOS.
 
-  THAT DEFECT IS NOT FIXED BY THIS GATE, it is SCOPED by it. Windows is where
-  import runs, Windows is where it is tested, and
-  TestTheRecordHasTheSameFIELD_OFFSETSEverywhere stays as the thing that says
-  why if anyone tries to widen it again. *)
+  THE LAYOUT DEFECT WAS FIXED 2026-12-01: the file's record is the packed
+  TTrwRecordV17 of uLogBinaryFile, and its offsets are tested on every
+  platform. The tests behind this gate have not been tried off Windows since. *)
 procedure TLogImportTests.RunAllTests;
 begin
 {$IFNDEF WINDOWS}

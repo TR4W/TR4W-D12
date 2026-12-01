@@ -78,11 +78,15 @@ uses
   pinned against literal numbers in uTestLogBinaryFile, and the size again at
   compile time below. DO NOT EDIT THIS TYPE: there are files on disk in it.
 
-  IT IS A PLAIN record, NOT packed, ON PURPOSE: the layout IS the x86 natural
-  alignment D7 used (two pad bytes before NumberReceived, two at the end), and
-  the pins say so. The importer is a Windows migration path; on aarch64 the
-  natural alignment differs and the pins fail there -- see
-  uTestLogBinaryFile, TestTheRecordHasTheSameFIELD_OFFSETSEverywhere.
+  IT IS packed, AND D7'S TWO GAPS ARE WRITTEN AS FIELDS (NY4I, 2026-12-01).
+  The file's layout is the x86 natural alignment D7 used: two pad bytes before
+  NumberReceived (D7Pad198) and two at the end (D7Pad374). It was a plain
+  record, which left each compiler to find those gaps, and aarch64 laid the
+  middle of the record two bytes late: the size was still 376, so nothing
+  complained, and a .TRW imported there lost every country and continent.
+  Packed with the gaps stated, no compiler has anything to decide. The offsets
+  are checked on every platform by uTestLogBinaryFile,
+  TestTheRecordHasTheSameFIELD_OFFSETSEverywhere.
 
   WHAT 5.x CARVED OUT OF sReserved IS NOT HERE. RcvdYear, YearSent, the
   off-contest stamp and the rover place were carved from D7's sReserved in the
@@ -99,7 +103,7 @@ type
       qtSecond: Byte;
    end;
 
-   TTrwQTHRecordV17 = record
+   TTrwQTHRecordV17 = packed record
       CountryID: string[5];
       Zone: Byte;
       reserved: Byte;
@@ -109,7 +113,7 @@ type
       Country: Word;
    end;
 
-   TTrwRecordV17 = record
+   TTrwRecordV17 = packed record
       tSysTime: TTrwQSOTimeV17;
       Band: Byte;                   (* BandType *)
       Mode: Byte;                   (* ModeType *)
@@ -154,6 +158,7 @@ type
       ZERO_08: Byte;
       Power: string[6];
       ZERO_09: Byte;
+      D7Pad198: array[0..1] of Byte;   (* D7's alignment gap; not carried *)
       NumberReceived: Integer;
       NumberSent: Integer;
       RSTSent: SmallInt;
@@ -181,6 +186,7 @@ type
       id: string[32];
       ceXQSO: Boolean;
       sReserved: string[49];        (* never written by D7; not carried *)
+      D7Pad374: array[0..1] of Byte;   (* D7's alignment gap at the end *)
    end;
 
    (* THE D7 HEADER: the first record of the file, padded to one record. It was

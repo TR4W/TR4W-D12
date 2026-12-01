@@ -1455,17 +1455,15 @@ widen and gain fields now** (see the next section). It changed no field.
   `LogStoreUpdateNewestQSO` and the QTC mark. NOT the rescore batch, a peer's
   edit or a catch-up. Pinned: `uTestLogStore.TestAnOperatorsEditIsOwedToTheServer`.
 
-**TWO OPEN GAPS IN THAT ROAD (2026-12-01, NOT fixed).** NY4I the same day:
-*"We can never trust an input file."*
+**THE RECORD IS packed, ITS TWO GAPS WRITTEN AS FIELDS (2026-12-01). KEEP IT
+SO.** As a plain record, aarch64 laid its middle two bytes late with the size
+still 376, so a `.TRW` imported on Apple silicon lost every country and
+continent and nothing complained: the offsets test was skipped off Windows.
+The size and offsets tests now run on every platform. NY4I the same day: the
+importer stays in the program, and *"We can never trust an input file."*
 
-- **ON aarch64 THE RECORD IS LAID OUT WRONG.** It is a plain `record`. Measured
-  on `mac-ci`: `Check` at 115 (file 113), `QTH` at 116 (114), `DXQTH` at 148
-  (146), `Power` at 192 (190); `Callsign` (44) and `NumberReceived` (200) are
-  right; the first field to move was not identified. The size is still 376, so
-  the compile-time check passes. The offsets test above is skipped off Windows.
-  No platform guard stops an import there. `PostUnitReports` shows it: fed by a
-  `.TRW`, every QSO loses country and continent. Other suites fed by a `.TRW`
-  pass on that CPU, which does not show the rows are right.
+**ONE OPEN GAP IN THAT ROAD (2026-12-01, NOT fixed).**
+
 - **FROM THE CODE, NOT REPRODUCED: A REFUSED `.TRW` BECOMES AN EMPTY NEW LOG.**
   `BinaryLogHasRecords` is False for any reader status but `lbOK` as well as for
   no records, and `EnsureOpen` then takes `CreateNew`. The reader's message is
