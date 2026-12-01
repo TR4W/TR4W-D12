@@ -294,10 +294,11 @@ begin
          end;
       FBackup := '';
       end;
-   (* ExportToADIF writes the log's name with .ADI beside the .trw. *)
-   if FileExists(ChangeFileExt(FTrw, '.ADI')) then
+   (* ExportToADIF's file, beside the .trw. Ask the program for its name:
+     Linux tells .adi from .ADI. *)
+   if FileExists(LogExportFileName(FTrw, lekADIF)) then
       begin
-      DeleteFile(ChangeFileExt(FTrw, '.ADI'));
+      DeleteFile(LogExportFileName(FTrw, lekADIF));
       end;
    if FileExists(FTrw) then
       begin
@@ -1369,7 +1370,7 @@ begin
          end;
       target := calls[index];
       tag := '<CALL:' + IntToStr(Length(target)) + '>' + target + ' ';
-      adiFile := ChangeFileExt(FTrw, '.ADI');
+      adiFile := LogExportFileName(FTrw, lekADIF);
 
       liveBefore := -1;
       if LogStoreRepository <> nil then

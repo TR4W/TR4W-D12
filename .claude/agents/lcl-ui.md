@@ -644,15 +644,18 @@ token -> width at 96 dpi. **A token is never an index or a caption** --
   the bar, and ignores the bar's own resize (`gfUpdatingScrollbar`), so an automatic
   bar leaves the row one bar-width off -- passing on one machine, failing on the runner.
   Never set an `ssAuto*` value after the fill.
-- **ON COCOA THAT BAR IS NOT PERMANENT** (measured on an Intel Mac, 2026-12-01; NOT
-  fixed). The custom control's scroll view is created with `setAutohidesScrollers(True)`
-  (`cocoawsforms.pas`, Lazarus 4.8), and with non-overlay scroll bars the External
-  logger grid's client width moved 15 px as its rows crossed overflow, leaving the
-  columns that far off until a resize (`uTestExternalLoggerGrid`). That the auto-hide
-  is the cause is read from the code, not proven by a changed build.
+- **ON COCOA THAT BAR IS NOT PERMANENT** (Intel Mac, 2026-12-01; NOT fixed). A grid is
+  a custom control (`TCocoaWSCustomControl`; Cocoa registers no grid class). In Lazarus
+  4.8 `cocoawinapi.inc`, `SetScrollInfo` on its `TCocoaManualScrollView` calls
+  `ShowScrollBar` with "page is smaller than range", so the bar goes when the rows fit,
+  although `TCustomGrid` passes `SIF_DISABLENOSCROLL`. In `uTestExternalLoggerGrid`,
+  with non-overlay scroll bars, the client width moved 15 px as the rows crossed
+  overflow and the columns did not follow. That this branch is the cause is read from
+  the code, not proven by a changed build; nor has it been looked for in the app.
 - **LCL 4.8 COCOA CAN CALL A CONTROL IT NO LONGER HOLDS** (2026-12-01, NOT fixed).
-  `TCocoaWSScrollerUtil.asyncAdjustSize` (every `SetScrollInfo`; skipped with overlay
-  scroll bars) keeps ONE raw control pointer for a queued `AdjustSize` and nothing
+  `TCocoaWSScrollerUtil.asyncAdjustSize` (called only from the `TCocoaScrollView`
+  branch of `SetScrollInfo`, which a grid does not take; skipped with overlay scroll
+  bars) keeps ONE raw control pointer for a queued `AdjustSize` and nothing
   cancels it when the control is freed. The unit-test exe's exit 217 symbolizes into
   `doAdjustSize`, run from the queue as `Application` is destroyed; that the pointer
   is a freed control is an inference. The app links the same code; no such crash has
