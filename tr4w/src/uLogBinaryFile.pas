@@ -250,6 +250,7 @@ type
    TLogBinaryStatus = (
       lbOK,
       lbCannotOpen,        (* no such file, or locked by a running TR4W *)
+      lbEmpty,             (* a file of no bytes: there is no log in it *)
       lbTooSmall,          (* smaller than one header *)
       lbStrideMismatch,    (* not header + N * record -- see the header comment *)
       lbWrongVersion,      (* the header names a format other than v1.7 *)
@@ -668,6 +669,13 @@ begin
          Exit;
          end;
    end;
+
+   if FStream.Size = 0 then
+      begin
+      ReportFailure(lbEmpty,
+           SysUtils.Format('"%s" is empty.', [aFileName]));
+      Exit;
+      end;
 
    if FStream.Size < SizeOf(FHeader) then
       begin

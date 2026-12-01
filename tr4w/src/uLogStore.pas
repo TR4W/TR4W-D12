@@ -2577,30 +2577,20 @@ type
 function OldLogState(out aReason: string): TOldLogState;
 var
    reader: TLogBinaryReader;
-   fileName: string;
-   info: TSearchRec;
-   isEmpty: boolean;
 begin
    aReason := '';
    Result := olNothing;
-   fileName := CharBufferText(TR4W_LOG_FILENAME);
-   if not FileExists(fileName) then
-      begin
-      Exit;
-      end;
-   isEmpty := False;
-   if FindFirst(fileName, faAnyFile, info) = 0 then
-      begin
-      isEmpty := info.Size = 0;
-      FindClose(info);
-      end;
-   if isEmpty then
+   if not FileExists(CharBufferText(TR4W_LOG_FILENAME)) then
       begin
       Exit;
       end;
 
-   reader := TLogBinaryReader.Create(fileName);
+   reader := TLogBinaryReader.Create(CharBufferText(TR4W_LOG_FILENAME));
    try
+      if reader.Status = lbEmpty then
+         begin
+         Exit;
+         end;
       if reader.Status <> lbOK then
          begin
          aReason := reader.Message;
