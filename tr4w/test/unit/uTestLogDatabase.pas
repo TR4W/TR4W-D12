@@ -56,6 +56,13 @@ type
       procedure TestWritablePassesOnAFreshLog;
       procedure TestWritableReportsAClosedLog;
       procedure TestWritableReportsAReadOnlyFile;
+{$IFDEF UNIX}
+      procedure TestWritableReportsAReadOnlyFolder;
+{$ENDIF}
+
+      (* what a close leaves, and reading it afterwards *)
+      procedure TestACleanCloseLeavesNoSidecar;
+      procedure TestAClosedLogOpensReadOnly;
 
       (* backup *)
       procedure TestAnOlderLogGainsTheSessionTable;
@@ -890,6 +897,121 @@ begin
    CheckTrue(r.Report <> '', 'and it says why');
 end;
 
+(* A CLOSE REMOVES -wal AND -shm. Apple's SQLite keeps them unless each
+  connection says otherwise (TLogConnection.SwitchOffPersistentWal), and the
+  import's publish, the restore and the peek all ask whether one is there. *)
+procedure TLogDatabaseTests.TestACleanCloseLeavesNoSidecar;
+var
+   db: TLogDatabase;
+   fn: string;
+begin
+   BeginTest('a clean close leaves no -wal and no -shm');
+   fn := TempLogName('cleanclose.db');
+   Scrub(fn);
+
+   db := TLogDatabase.Create;
+   try
+      db.CreateNew(fn);
+      db.Close;
+   finally
+      db.Free;
+   end;
+   CheckEquals('', LogSidecarPresent(fn), 'after the log was made and closed');
+
+   db := TLogDatabase.Create;
+   try
+      db.Open(fn);
+      db.Close;
+   finally
+      db.Free;
+   end;
+   CheckEquals('', LogSidecarPresent(fn), 'after it was opened and closed again');
+   Scrub(fn);
+end;
+
+(* AND THE CLOSED LOG, WHICH NOW HAS NO SIDECAR, STILL OPENS READ-ONLY: the
+  backup before an upgrade does this. Apple's SQLite refuses it unless the
+  sidecars are made first (CreateMissingSidecars). Still read-only: a write
+  is refused. *)
+procedure TLogDatabaseTests.TestAClosedLogOpensReadOnly;
+var
+   db: TLogDatabase;
+   fn: string;
+   refused: boolean;
+begin
+   BeginTest('a closed log with no sidecar opens read-only, and refuses a write');
+   fn := TempLogName('readclosed.db');
+   Scrub(fn);
+
+   db := TLogDatabase.Create;
+   try
+      db.CreateNew(fn);
+   finally
+      db.Free;
+   end;
+   CheckEquals('', LogSidecarPresent(fn), 'precondition: no sidecar');
+
+   refused := False;
+   db := TLogDatabase.Create;
+   try
+      db.OpenReadOnly(fn);
+      CheckEquals(LOG_SCHEMA_VERSION, db.SchemaVersion, 'it reads');
+      try
+         db.Connection.ExecutePragma('PRAGMA user_version = 1');
+      except
+         on E: ESQLDatabaseError do
+            begin
+            refused := True;
+            end;
+      end;
+   finally
+      db.Free;
+   end;
+   CheckTrue(refused, 'a write is refused');
+   Scrub(fn);
+end;
+
+{$IFDEF UNIX}
+(* THE FOLDER, not the file: under WAL the log needs to create files beside
+  itself. Unix only, where a test can take that permission away. A run as
+  root would not be refused, and then this fails and says so. *)
+procedure TLogDatabaseTests.TestWritableReportsAReadOnlyFolder;
+var
+   db: TLogDatabase;
+   dir, fn: string;
+   r: TIntegrityResult;
+begin
+   BeginTest('a log in a folder that cannot be written is reported');
+   dir := TempLogName('ro-folder');
+   ForceDirectories(dir);
+   fn := IncludeTrailingPathDelimiter(dir) + 'inside.db';
+   Scrub(fn);
+
+   db := TLogDatabase.Create;
+   try
+      db.CreateNew(fn);
+      if FpChmod(RawByteString(dir), S_IRUSR or S_IXUSR) <> 0 then
+         begin
+         CheckTrue(False, 'the folder could not be made read-only');
+         end
+      else
+         begin
+         try
+            r := db.CheckWritable;
+            CheckFalse(r.Ok, 'it must not report itself writable');
+            CheckTrue(Pos('folder', r.Report) > 0, 'and names the folder: ' + r.Report);
+         finally
+            FpChmod(RawByteString(dir), S_IRUSR or S_IWUSR or S_IXUSR);
+         end;
+         end;
+   finally
+      db.Free;
+   end;
+   Scrub(fn);
+   RemoveDir(dir);
+end;
+{$ENDIF}
+
 procedure TLogDatabaseTests.TestWritableReportsAReadOnlyFile;
 var
    db: TLogDatabase;
@@ -1588,6 +1710,11 @@ begin
    TestWritablePassesOnAFreshLog;
    TestWritableReportsAClosedLog;
    TestWritableReportsAReadOnlyFile;
+{$IFDEF UNIX}
+   TestWritableReportsAReadOnlyFolder;
+{$ENDIF}
+   TestACleanCloseLeavesNoSidecar;
+   TestAClosedLogOpensReadOnly;
    TestAnOlderLogGainsTheSessionTable;
    TestAStampBehindItsColumnsOpensCurrent;
    TestAFailedMigrationChangesNothing;

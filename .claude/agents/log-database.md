@@ -264,6 +264,25 @@ other.
   bumps the schema cookie). Today every one of them runs at open or migration,
   before `TLogRepository.Create` prepares anything. Keep it that way.
 
+**APPLE'S SQLITE DIFFERS IN TWO WAYS (2026-11-30, probes on SQLite 3.43.2
+Intel and 3.54.0 arm64; the app bundles no SQLite).** Only the Intel mini runs
+Mac unit tests, which is how this went unseen on Apple silicon.
+- **"Persistent WAL" is ON by default**, so a close left `-wal` (empty) and
+  `-shm`. `TLogConnection.SwitchOffPersistentWal` turns it off on every
+  connect: it is per connection, and of two writers the LAST to close decides.
+  Open a log only through `TLogConnection`. Every "a clean close removes both
+  sidecars" statement here depends on it.
+- **A read-only open of a WAL database with NO sidecar fails** (result 14) even
+  in a writable folder; immutable and read-write work. `CreateMissingSidecars`
+  (Darwin only, inside `OpenConnection`) first makes them with a short
+  read-write connection that KEEPS Apple's default (`FKeepSidecars`); switching
+  it off there would delete them again. Skipped when any sidecar exists.
+  `query_only` on a read-write connection is NOT a substitute: it also refuses
+  `VACUUM INTO`. Limit, accepted by NY4I: no sidecar plus an unwritable folder
+  cannot be read this way.
+- `.TRW` logs are a Windows thing (NY4I: a Mac or Linux will never have one;
+  convert on Windows before moving).
+
 **And the stray-`-wal` worry that went with that finding did NOT reproduce**
 (measured 2026-09-19): on a clean close SQLite removed both sidecars, so the
 old code left nothing behind. The exposure was only a crash mid-check, and a
