@@ -211,9 +211,29 @@ that machine but is incomplete (no `git` or `xcrun`), so `xcode-select` refuses 
 5. `./svc.sh install && ./svc.sh start`. This is a LaunchAgent, as on `mac-ci`: **it runs only
    while `toms` is logged in**, so after a restart somebody logs in (or automatic login is on).
 6. Signing: the **Developer ID Application** and **Developer ID Installer** identities, with
-   their private keys, go in `toms`'s login keychain. NY4I moves them; they never go in a
-   repository secret. Until then the Intel job builds and then fails at packaging, because
-   `TR4W_MAC_SIGN=1` refuses to produce an unsigned download.
+   their private keys, go in the **System keychain**, which is where `mac-ci` keeps them.
+   NY4I moves them; they never go in a repository secret. Until then the Intel job builds and
+   then fails at packaging, because `TR4W_MAC_SIGN=1` refuses to produce an unsigned download.
+
+   Export both from the other Mac as one `.p12` file, copy it over, and run this in Terminal.
+   It asks for the administrator password and then the export password:
+
+   ```sh
+   sudo security import <the .p12> -k /Library/Keychains/System.keychain \
+        -T /usr/bin/codesign -T /usr/bin/productbuild -T /usr/bin/pkgbuild
+   ```
+
+   Then delete every copy of the `.p12` once a workflow run has signed.
+
+   **An earlier attempt must be removed completely first.** On this Mac, importing again over
+   the old identities reported `2 identities imported` but the old access settings stayed.
+   Deleting a certificate in Keychain Access leaves its private key behind (listed as
+   `Imported Private Key`). What preceded the working import: `sudo security delete-identity
+   -c "<identity name>" /Library/Keychains/System.keychain` for both identities, and removing
+   the leftover keys from the login keychain. Which of those steps mattered was not isolated.
+
+   A signing test over `ssh` (both `codesign` and `productbuild --sign`) gave the same result
+   as the runner here, and is much faster than a workflow run.
 
 ## Three traps this setup surfaced
 
