@@ -1462,13 +1462,14 @@ continent and nothing complained: the offsets test was skipped off Windows.
 The size and offsets tests now run on every platform. NY4I the same day: the
 importer stays in the program, and *"We can never trust an input file."*
 
-**ONE OPEN GAP IN THAT ROAD (2026-12-01, NOT fixed).**
-
-- **FROM THE CODE, NOT REPRODUCED: A REFUSED `.TRW` BECOMES AN EMPTY NEW LOG.**
-  `BinaryLogHasRecords` is False for any reader status but `lbOK` as well as for
-  no records, and `EnsureOpen` then takes `CreateNew`. The reader's message is
-  never read on that road, and once the `.db` exists the `.TRW` is not looked at
-  again. **A new reason to refuse a `.TRW` must be handled there first.**
+**A `.TRW` HAS THREE STATES, NOT TWO (2026-12-01, `uLogStore.OldLogState`).**
+Nothing to migrate (absent, empty, or a header with no records) makes a new log;
+records are migrated; **anything the reader refuses, or an import that fails,
+stands the store down through `StandDownForOldLog`: the operator is told why and
+NO LOG IS MADE.** As a yes/no, a refused file got an empty new log, after which
+the `.TRW` is never read again. A new reason to refuse belongs in the reader or
+the importer, which reach that road. Pinned: `uTestLogStore.TestARefusedTrwMakesNoLog`
+and `TestAnEmptyOldLogIsANewContest`.
 
 ## THE WAE QTC MARK IS WRITTEN BY ROW ID THROUGH THE STORE (issue 385, 2026-11-26)
 

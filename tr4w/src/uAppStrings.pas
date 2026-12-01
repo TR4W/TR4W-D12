@@ -1664,6 +1664,15 @@ resourcestring
       'Nothing can be saved to it -- NO QSO IS BEING LOGGED. Close what holds ' +
       'the log and restart TR4W to log again.';
 
+   (* A contest with a .TRW and no log yet, where the .TRW cannot be imported
+     (uLogStore.StandDownForOldLog). The first %s is the .TRW, the second why,
+     in the importer's own words. *)
+   SLogOldLogRefused =
+      'TR4W could not import the old log for this contest:' + #10 +
+      '%s' + #10#10 + '%s' + #10#10 +
+      'No new log was made, and the old log was not changed. NO QSO IS BEING ' +
+      'LOGGED. Fix the problem above, then restart TR4W.';
+
    (* A write that met a locked log after every retry (uLogStore.Disable). %s
      says what was being written ("appending a QSO"). *)
    SLogBusyNotSaved =

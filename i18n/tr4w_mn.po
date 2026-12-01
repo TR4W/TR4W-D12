@@ -13386,3 +13386,14 @@ msgstr ""
 #, fuzzy
 msgid "Not confirmed by the server: %d"
 msgstr ""
+
+#: uappstrings.slogoldlogrefused
+#, fuzzy
+msgid ""
+"TR4W could not import the old log for this contest:\n"
+"%s\n"
+"\n"
+"%s\n"
+"\n"
+"No new log was made, and the old log was not changed. NO QSO IS BEING LOGGED. Fix the problem above, then restart TR4W."
+msgstr ""

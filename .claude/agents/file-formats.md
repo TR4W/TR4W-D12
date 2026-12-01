@@ -67,9 +67,9 @@ opens the contest. Do not add a reader for an older format.
 trust an input file."* Past the version and size, the one field refusal found is
 an unknown contest number. `TrwRecordToQso` casts the enum bytes unchecked. A bad
 continent is stored as unknown by `uLogRepository` and counted in
-`DecodeAnomalies`, **which nothing reads**, whatever the comment there says. A
-refused file can also become an empty new log: see `log-database.md`, under the
-frozen D7 record, which also says why that record is `packed`.
+`DecodeAnomalies`, **which nothing reads**, whatever the comment there says.
+`log-database.md`, under the frozen D7 record, says why that record is `packed`
+and what happens to a refused file.
 
 **The record carries a received year since issue 298 stage 1 (2026-11-12)** --
 `RcvdYear` (Word, 324) and `RcvdYearKnown` (326), carved from `sReserved` like

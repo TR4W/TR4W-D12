@@ -2561,21 +2561,78 @@ begin
    Result := LogDatabaseFileName(CharBufferText(TR4W_LOG_FILENAME));
 end;
 
-(* DOES A BINARY LOG WITH QSOs IN IT EXIST?
+type
+   TOldLogState = (
+      olNothing,      (* no .TRW, an empty one, or a header with no records *)
+      olHasRecords,   (* there is a contest to migrate *)
+      olUnreadable    (* a file is there and this build cannot read it *)
+   );
 
-  A yes/no question now, not a count. Counts were what the drift check compared,
-  and the drift check is gone with the second store -- see EnsureOpen. The only
-  remaining caller asks whether there is anything to MIGRATE. *)
-function BinaryLogHasRecords: boolean;
+(* IS THERE A BINARY LOG TO MIGRATE?
+
+  THREE ANSWERS, AND IT WAS TWO (2026-12-01). A yes/no said "no" for a .TRW the
+  reader REFUSED as well as for one that was not there, so an older format or a
+  damaged file got a new empty log beside it -- and once a log exists the .TRW
+  is never read again. aReason is the reader's sentence for olUnreadable. *)
+function OldLogState(out aReason: string): TOldLogState;
 var
    reader: TLogBinaryReader;
+   fileName: string;
+   info: TSearchRec;
+   isEmpty: boolean;
 begin
-   reader := TLogBinaryReader.Create(CharBufferText(TR4W_LOG_FILENAME));
+   aReason := '';
+   Result := olNothing;
+   fileName := CharBufferText(TR4W_LOG_FILENAME);
+   if not FileExists(fileName) then
+      begin
+      Exit;
+      end;
+   isEmpty := False;
+   if FindFirst(fileName, faAnyFile, info) = 0 then
+      begin
+      isEmpty := info.Size = 0;
+      FindClose(info);
+      end;
+   if isEmpty then
+      begin
+      Exit;
+      end;
+
+   reader := TLogBinaryReader.Create(fileName);
    try
-      Result := (reader.Status = lbOK) and (reader.ExpectedRecords > 0);
+      if reader.Status <> lbOK then
+         begin
+         aReason := reader.Message;
+         Result := olUnreadable;
+         end
+      else if reader.ExpectedRecords > 0 then
+         begin
+         Result := olHasRecords;
+         end;
    finally
       reader.Free;
    end;
+end;
+
+(* A .TRW THAT CANNOT BE IMPORTED STANDS THE STORE DOWN: no log is made, and the
+  operator is told which file and why. Not Disable's notice, which is about a
+  write to a log that exists and says where that log is. *)
+procedure StandDownForOldLog(const aReason: string);
+begin
+   FreeAndNil(GRepository);
+   FreeAndNil(GDatabase);
+   GDisabled := True;
+   if logger <> nil then
+      begin
+      logger.Error('[LogStore] the old log %s was not imported, and no log was ' +
+                   'made: %s', [CharBufferText(TR4W_LOG_FILENAME), aReason]);
+      end;
+   if not tSilentExport then
+      begin
+      ShowFailureNotice(LclText(UnicodeFormat(SLogOldLogRefused,
+                        [CharBufferText(TR4W_LOG_FILENAME), aReason])));
+      end;
 end;
 
 (* True when the log is open and usable.
@@ -2751,6 +2808,9 @@ var
    integrity: TIntegrityResult;
    writable: TIntegrityResult;
    damaged: Exception;
+   (* What the .TRW is, and why it could not be read or imported. *)
+   oldLog: TOldLogState;
+   oldLogProblem: string;
 
    (* Returns False rather than raising: the caller is a try/except that would
      only disable the shadow anyway, and raising here meant constructing an
@@ -2787,9 +2847,13 @@ var
          end;
 
       Result := res.Ok;
-      if (not Result) and (logger <> nil) then
+      if not Result then
          begin
-         logger.Error('[LogStore] could not build the log: %s', [res.Message]);
+         oldLogProblem := res.Message;
+         if logger <> nil then
+            begin
+            logger.Error('[LogStore] could not build the log: %s', [res.Message]);
+            end;
          end;
    end;
 
@@ -2827,13 +2891,27 @@ begin
       GDatabase := TLogDatabase.Create;
       ApplyStoreBusyTimeout;
 
+      oldLog := olNothing;
+      oldLogProblem := '';
+      if not FileExists(dbName) then
+         begin
+         oldLog := OldLogState(oldLogProblem);
+         end;
+
+      if oldLog = olUnreadable then
+         begin
+         StandDownForOldLog(oldLogProblem);
+         Result := False;
+         Exit;
+         end;
+
       if FileExists(dbName) then
          begin
          (* Probed first, and the operator asked if it is locked: Retry,
            Read-only, or Quit (2026-10-31). *)
          OpenExistingLog(dbName);
          end
-      else if BinaryLogHasRecords then
+      else if oldLog = olHasRecords then
          begin
          (* AN EXISTING CONTEST, OPENED BY THIS BUILD FOR THE FIRST TIME.
             Migrate it rather than presenting the operator with an empty log
@@ -2842,7 +2920,7 @@ begin
          FreeAndNil(GDatabase);
          if not RebuildFromBinary('migrating an existing binary log') then
             begin
-            GDisabled := True;
+            StandDownForOldLog(oldLogProblem);
             Result := False;
             Exit;
             end;
