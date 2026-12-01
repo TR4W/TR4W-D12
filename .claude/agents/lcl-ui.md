@@ -644,6 +644,20 @@ token -> width at 96 dpi. **A token is never an index or a caption** --
   the bar, and ignores the bar's own resize (`gfUpdatingScrollbar`), so an automatic
   bar leaves the row one bar-width off -- passing on one machine, failing on the runner.
   Never set an `ssAuto*` value after the fill.
+- **ON COCOA THAT BAR IS NOT PERMANENT** (measured on an Intel Mac, 2026-12-01; NOT
+  fixed). The custom control's scroll view is created with `setAutohidesScrollers(True)`
+  (`cocoawsforms.pas`, Lazarus 4.8), and with non-overlay scroll bars the External
+  logger grid's client width moved 15 px as its rows crossed overflow, leaving the
+  columns that far off until a resize (`uTestExternalLoggerGrid`). That the auto-hide
+  is the cause is read from the code, not proven by a changed build.
+- **LCL 4.8 COCOA CAN CALL A CONTROL IT NO LONGER HOLDS** (2026-12-01, NOT fixed).
+  `TCocoaWSScrollerUtil.asyncAdjustSize` (every `SetScrollInfo`; skipped with overlay
+  scroll bars) keeps ONE raw control pointer for a queued `AdjustSize` and nothing
+  cancels it when the control is freed. The unit-test exe's exit 217 symbolizes into
+  `doAdjustSize`, run from the queue as `Application` is destroyed; that the pointer
+  is a freed control is an inference. The app links the same code; no such crash has
+  been seen in it. A native Mac crash report is NOT written for it -- look in the
+  program's own logs.
 - **A save MARKS; `FlushColumnWidths` WRITES** -- in the window's close handler, and in
   `SaveTR4WPOSFILE` (exit and the 5-second autosave, whose tick also fires on
   `ColumnWidthsPending`). A restore reads the file overlaid by the unwritten marks.
