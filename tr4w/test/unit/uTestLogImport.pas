@@ -23,7 +23,7 @@ unit uTestLogImport;
 interface
 
 uses
-   uTR4WTestFramework;
+   uTR4WTestFramework, uLogImport;
 
 type
    TLogImportTests = class(TTestCase)
@@ -55,6 +55,12 @@ type
       procedure TestImportRefusesAnExistingTarget;
       procedure TestImportReportsAMissingSource;
       procedure TestImportRefusesAContestNumberItDoesNotKnow;
+      procedure PatchAndImport(aRecord, aOffset: integer; aValue: Byte;
+                               out aResult: TLogImportResult;
+                               out aTargetMade: boolean);
+      procedure TestImportRefusesARecordThatIsNotOne;
+      procedure TestAnUnknownContinentIsImportedAndCounted;
+      procedure TestWhatARecordIsJudgedOn;
       procedure TestImportedQSOsAreQueryable;
       procedure TestAKnownQSOKeepsItsRealValues;
       procedure TestCountyLineRowsShareOneSet;
@@ -65,7 +71,7 @@ type
 implementation
 
 uses
-   SysUtils, Classes, sqldb, VC, uLogDatabase, uLogRepository, uLogBinaryFile, uLogImport,
+   SysUtils, Classes, sqldb, VC, uLogDatabase, uLogRepository, uLogBinaryFile,
    uContestRegistry;   (* FirstByIdContestHandle, IsKnownContest -- Q108 S3 *)
 
 (* TInt64Array comes from uLogRepository -- see RelatedRowIds. *)
@@ -602,6 +608,118 @@ begin
                                    'a contest registered by id');
 end;
 
+(* A fixture with one byte of one record replaced, imported. aRecord counts
+  from 1; the header is one record long, so that is also its place. *)
+procedure TLogImportTests.PatchAndImport(aRecord, aOffset: integer; aValue: Byte;
+                                         out aResult: TLogImportResult;
+                                         out aTargetMade: boolean);
+var
+   source, fn: string;
+   s: TMemoryStream;
+begin
+   source := TempDb('patched_record.trw');
+   fn := TempDb('patched_record.db');
+   Scrub(source);
+   Scrub(fn);
+   s := TMemoryStream.Create;
+   try
+      s.LoadFromFile(BinaryLogFixture('cqww_ssb_2025_ny4i'));
+      s.Position := aRecord * TRW_RECORD_SIZE + aOffset;
+      s.WriteBuffer(aValue, 1);
+      s.SaveToFile(source);
+   finally
+      s.Free;
+   end;
+
+   aResult := ImportBinaryLog(source, fn);
+   aTargetMade := FileExists(fn);
+   Scrub(fn);
+   if FileExists(source) then
+      begin
+      DeleteFile(source);
+      end;
+end;
+
+procedure TLogImportTests.TestImportRefusesARecordThatIsNotOne;
+
+   procedure Refused(aRecord, aOffset: integer; aValue: Byte;
+                     const aSays: string);
+   var
+      res: TLogImportResult;
+      made: boolean;
+   begin
+      PatchAndImport(aRecord, aOffset, aValue, res, made);
+      CheckFalse(res.Ok, aSays + ': refused');
+      CheckFalse(made, aSays + ': no log is left behind');
+      CheckTrue(Pos('record ' + IntToStr(aRecord) + ' ', res.Message) > 0,
+                aSays + ': the record is named -- got: ' + res.Message);
+      CheckTrue(Pos(aSays, res.Message) > 0,
+                aSays + ': and the field -- got: ' + res.Message);
+   end;
+
+begin
+   BeginTest('TestImportRefusesARecordThatIsNotOne');
+   (* Offsets are the file's: month 1, band 6, mode 7, record kind 23, the
+     callsign's length byte 44. *)
+   Refused(2, 23, 9, 'record kind');
+   Refused(2, 6, 200, 'band');
+   Refused(2, 7, 200, 'mode');
+   Refused(3, 44, 200, 'callsign');
+   Refused(2, 1, 13, 'date and time');
+   Refused(1, 6, 200, 'band');
+end;
+
+procedure TLogImportTests.TestAnUnknownContinentIsImportedAndCounted;
+var
+   res: TLogImportResult;
+   made: boolean;
+begin
+   BeginTest('TestAnUnknownContinentIsImportedAndCounted');
+   (* QTH is at 114 and its continent 15 bytes in. *)
+   PatchAndImport(2, 129, 200, res, made);
+   CheckTrue(res.Ok, 'imported: ' + res.Message);
+   CheckTrue(made, 'and the log is made');
+   CheckEquals(1, res.UnknownContinents, 'one continent was no continent');
+   CheckTrue(Pos('continent', res.Message) > 0,
+             'and the result says so -- got: ' + res.Message);
+end;
+
+procedure TLogImportTests.TestWhatARecordIsJudgedOn;
+var
+   r: TTrwRecordV17;
+   (* The same record as the file's bytes, to write a note's text into. *)
+   bytes: array[0..TRW_RECORD_SIZE - 1] of Byte absolute r;
+   i: integer;
+
+   procedure Blank;
+   begin
+      r := Default(TTrwRecordV17);
+   end;
+
+begin
+   BeginTest('TestWhatARecordIsJudgedOn');
+   Blank;
+   CheckEquals('', TrwRecordProblem(r),
+               'all zeros: no date, no id, no frequency -- all of it passes');
+
+   (* A note's text lies over bytes 36..115, so nothing there is a field. *)
+   Blank;
+   r.ceRecordKind := Ord(rkNote);
+   for i := 36 to 36 + TRW_NOTE_REGION - 1 do
+      begin
+      bytes[i] := Ord('z');
+      end;
+   CheckEquals('', TrwRecordProblem(r), 'a full note is not judged as fields');
+   r.ceRecordKind := Ord(rkQSO);
+   CheckTrue(TrwRecordProblem(r) <> '', 'the same bytes as a QSO are refused');
+
+   (* A note is still judged outside its text. *)
+   Blank;
+   r.ceRecordKind := Ord(rkNote);
+   r.Band := 200;
+   CheckTrue(Pos('band', TrwRecordProblem(r)) > 0, 'a note''s band is judged');
+end;
+
 procedure TLogImportTests.CheckImportRefusesContestNumber(aNumber: Byte;
                                                           const aWhat: string);
 var
@@ -933,6 +1051,9 @@ begin
    TestImportRefusesAnExistingTarget;
    TestImportReportsAMissingSource;
    TestImportRefusesAContestNumberItDoesNotKnow;
+   TestImportRefusesARecordThatIsNotOne;
+   TestAnUnknownContinentIsImportedAndCounted;
+   TestWhatARecordIsJudgedOn;
    TestImportedQSOsAreQueryable;
    TestAKnownQSOKeepsItsRealValues;
    TestCountyLineRowsShareOneSet;

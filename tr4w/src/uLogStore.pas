@@ -2847,6 +2847,11 @@ var
          end;
 
       Result := res.Ok;
+      (* What an import that succeeded has to say about the file. *)
+      if Result and (res.Message <> '') and (logger <> nil) then
+         begin
+         logger.Warn('[LogStore] the old log was imported: %s', [res.Message]);
+         end;
       if not Result then
          begin
          oldLogProblem := res.Message;

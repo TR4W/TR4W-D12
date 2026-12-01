@@ -232,6 +232,20 @@ procedure TrwRecordToQso(const aTrw: TTrwRecordV17; var aQso: ContestExchange);
   the first NUL, or all TRW_NOTE_REGION of them. *)
 function TrwNoteText(const aTrw: TTrwRecordV17): AnsiString;
 
+(* WHY A RECORD MUST NOT BE IMPORTED, or '' when it may be (NY4I, 2026-12-01:
+  "We can never trust an input file").
+
+  ONLY WHAT WOULD MAKE THE QSO WRONG OR UNREADABLE: a record kind, band, mode,
+  extended mode or radio slot this program does not have, a text longer than its
+  field, or a date or time that is none. A month or day of 0 is "no time" and
+  passes. Nothing else is judged here: real logs have no exchange id in most
+  records, a frequency of 0, and the like. A bad continent is not a refusal; the
+  repository stores it as unknown and counts it.
+
+  A NOTE'S TEXT LIES OVER BYTES 36..115, so no field in that region is judged
+  for a note. *)
+function TrwRecordProblem(const aTrw: TTrwRecordV17): string;
+
 type
    TLogBinaryStatus = (
       lbOK,
@@ -254,6 +268,7 @@ type
       FHeader: TTrwHeaderV17;
       FExpectedRecords: Int64;
       FRecordsRead: Int64;
+      FRecordProblem: string;
 
       procedure ReportFailure(aStatus: TLogBinaryStatus; const aMessage: string);
    public
@@ -279,6 +294,9 @@ type
         They differ only if the file was truncated mid-write. *)
       property ExpectedRecords: Int64 read FExpectedRecords;
       property RecordsRead: Int64 read FRecordsRead;
+      (* TrwRecordProblem of the record ReadNext last handed out. When it is
+        not '', that record was NOT converted: aRecord came back cleared. *)
+      property RecordProblem: string read FRecordProblem;
    end;
 
 (* THE RECORDS ExportToADIF EMITS, and the reason this predicate is here rather
@@ -369,6 +387,102 @@ begin
    Result.qtHour   := h;
    Result.qtMinute := mi;
    Result.qtSecond := s;
+end;
+
+(* --------------------------------------------------------------------------- *)
+
+function TrwRecordProblem(const aTrw: TTrwRecordV17): string;
+var
+   isNote: boolean;
+   problem: string;
+
+   (* THE FIRST PROBLEM IS THE ONE REPORTED. *)
+   procedure Report(const aText: string);
+   begin
+      if problem = '' then
+         begin
+         problem := aText;
+         end;
+   end;
+
+   procedure CheckValue(const aName: string; aValue, aHighest: integer);
+   begin
+      if aValue > aHighest then
+         begin
+         Report(Format('has %s %d, and the highest there is is %d',
+                       [aName, aValue, aHighest]));
+         end;
+   end;
+
+   procedure CheckText(const aName: string; aLength, aCapacity: integer);
+   begin
+      if aLength > aCapacity then
+         begin
+         Report(Format('says its %s is %d characters long, in a field of %d',
+                       [aName, aLength, aCapacity]));
+         end;
+   end;
+
+   procedure CheckTime;
+   var
+      stamp: TDateTime;
+   begin
+      if (aTrw.tSysTime.qtMonth = 0) or (aTrw.tSysTime.qtDay = 0) then
+         begin
+         Exit;
+         end;
+      if (not TryEncodeDate(2000 + aTrw.tSysTime.qtYear, aTrw.tSysTime.qtMonth,
+                            aTrw.tSysTime.qtDay, stamp)) or
+         (not TryEncodeTime(aTrw.tSysTime.qtHour, aTrw.tSysTime.qtMinute,
+                            aTrw.tSysTime.qtSecond, 0, stamp)) then
+         begin
+         Report(Format('has no such date and time: year %d month %d day %d ' +
+                       '%d:%d:%d',
+                       [2000 + aTrw.tSysTime.qtYear, aTrw.tSysTime.qtMonth,
+                        aTrw.tSysTime.qtDay, aTrw.tSysTime.qtHour,
+                        aTrw.tSysTime.qtMinute, aTrw.tSysTime.qtSecond]));
+         end;
+   end;
+
+begin
+   problem := '';
+
+   (* THE KIND FIRST: it says which of the bytes below are fields at all. *)
+   CheckValue('record kind', aTrw.ceRecordKind, Ord(High(LogRecordKind)));
+   isNote := aTrw.ceRecordKind = Ord(rkNote);
+
+   CheckTime;
+   CheckValue('band', aTrw.Band, Ord(High(BandType)));
+   CheckValue('mode', aTrw.Mode, Ord(High(ModeType)));
+   CheckText('postal code', Length(aTrw.PostalCode_old), SizeOf(aTrw.PostalCode_old) - 1);
+
+   if not isNote then
+      begin
+      (* Bytes 36..115: a note's text lies over all of these. *)
+      CheckValue('extended mode', aTrw.ExtMode, Ord(High(ExtendedModeType)));
+      CheckValue('radio slot', aTrw.ceRadio, Ord(High(RadioType)));
+      CheckText('prefix', Length(aTrw.Prefix), SizeOf(aTrw.Prefix) - 1);
+      CheckText('callsign', Length(aTrw.Callsign), SizeOf(aTrw.Callsign) - 1);
+      CheckText('exchange', Length(aTrw.ExchString), SizeOf(aTrw.ExchString) - 1);
+      CheckText('class', Length(aTrw.ceClass), SizeOf(aTrw.ceClass) - 1);
+      CheckText('country', Length(aTrw.QTH.CountryID), SizeOf(aTrw.QTH.CountryID) - 1);
+      end;
+
+   CheckText('country prefix', Length(aTrw.QTH.Prefix), SizeOf(aTrw.QTH.Prefix) - 1);
+   CheckText('standard call', Length(aTrw.QTH.StandardCall), SizeOf(aTrw.QTH.StandardCall) - 1);
+   CheckText('DX location', Length(aTrw.DXQTH), SizeOf(aTrw.DXQTH) - 1);
+   CheckText('domestic multiplier', Length(aTrw.DomMultQTH), SizeOf(aTrw.DomMultQTH) - 1);
+   CheckText('domestic location', Length(aTrw.DomesticQTH), SizeOf(aTrw.DomesticQTH) - 1);
+   CheckText('name', Length(aTrw.Name), SizeOf(aTrw.Name) - 1);
+   CheckText('power', Length(aTrw.Power), SizeOf(aTrw.Power) - 1);
+   CheckText('location', Length(aTrw.QTHString), SizeOf(aTrw.QTHString) - 1);
+   CheckText('sent random characters', Length(aTrw.RandomCharsSent), SizeOf(aTrw.RandomCharsSent) - 1);
+   CheckText('chapter', Length(aTrw.Chapter), SizeOf(aTrw.Chapter) - 1);
+   CheckText('kids field', Length(aTrw.Kids), SizeOf(aTrw.Kids) - 1);
+   CheckText('received random characters', Length(aTrw.RandomCharsReceived), SizeOf(aTrw.RandomCharsReceived) - 1);
+   CheckText('exchange id', Length(aTrw.id), SizeOf(aTrw.id) - 1);
+
+   Result := problem;
 end;
 
 (* --------------------------------------------------------------------------- *)
@@ -648,7 +762,11 @@ begin
       Exit;
       end;
 
-   TrwRecordToQso(trw, aRecord);
+   FRecordProblem := TrwRecordProblem(trw);
+   if FRecordProblem = '' then
+      begin
+      TrwRecordToQso(trw, aRecord);
+      end;
 
    Inc(FRecordsRead);
    Result := True;

@@ -2453,7 +2453,8 @@ begin
      stored with a garbage continent is a scoring error nobody sees.
 
      Out of range is stored as NULL -- the same as unknown, which is what it
-     is -- and reported once so it cannot be mistaken for a clean import. *)
+     is -- and counted; uLogImport reports the count, so it cannot be mistaken
+     for a clean import. *)
    if (rec.QTH.Continent = UnknownContinent) or
       (Ord(rec.QTH.Continent) > Ord(High(ContinentType))) then
       begin
