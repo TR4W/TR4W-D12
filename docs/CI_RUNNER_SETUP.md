@@ -160,8 +160,8 @@ since 2026-10-14. The box's runners are `actions-runner` (`ny4i/TR4QT`),
 ## The Intel Mac runner
 
 A Mac mini (2018, Intel), `ssh macmini-intel-ci`, user `toms`. **It is not a dedicated build
-machine**, so nothing here uses `sudo` except the Xcode licence, and nothing is installed with
-Homebrew. The oldest macOS the Intel build supports is 15.7.
+machine**, so `sudo` is used only for the Xcode licence and the signing identities (step 6), and
+nothing is installed with Homebrew. The oldest macOS the Intel build supports is 15.7.
 
 **The setup is the one that was proven on an Intel MacBook Air (issue 409). Do not substitute
 versions without proving the result on screen again:**
@@ -216,7 +216,7 @@ that machine but is incomplete (no `git` or `xcrun`), so `xcode-select` refuses 
    then fails at packaging, because `TR4W_MAC_SIGN=1` refuses to produce an unsigned download.
 
    Export both from the other Mac as one `.p12` file, copy it over, and run this in Terminal.
-   It asks for the administrator password and then the export password:
+   It needs the administrator password and the export password:
 
    ```sh
    sudo security import <the .p12> -k /Library/Keychains/System.keychain \
