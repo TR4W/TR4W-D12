@@ -282,6 +282,9 @@ Mac unit tests, which is how this went unseen on Apple silicon.
   cannot be read this way.
 - `.TRW` logs are a Windows thing (NY4I: a Mac or Linux will never have one;
   convert on Windows before moving).
+- **The log store tests (`uTestLogStore`) run on every platform**, and the Linux
+  CI job fails when they do. **A test asks `LogExportFileName` for an export's
+  name:** Linux tells `.adi` from `.ADI`, which Windows and macOS hid.
 
 **And the stray-`-wal` worry that went with that finding did NOT reproduce**
 (measured 2026-09-19): on a clean close SQLite removed both sidecars, so the
