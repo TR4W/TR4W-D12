@@ -439,9 +439,11 @@ trace was a paragraph in a 25 MB log. Three things now stand:
 - **macOS aarch64 (`mac-ci`) SKIPs the suite** (no display). **The Intel Mac job
   runs it**, in a logged-in GUI session on the mini, and has no unit-test gate: the
   job reads success while its `unit tests (run)` stage says FAIL. **Read that row
-  in the job log.** For `mac-ci` it would take a logged-in GUI session with the
-  runner started in it (a launchd agent, not a daemon), or a headless widgetset
-  (the tests drive real `TForm`s, so that is a port, not a flag).
+  in the job log.** The difference is `DISPLAY`, which `build-unix.sh` tests for and
+  Cocoa ignores: XQuartz on the mini sets it in the runner's environment, and
+  `mac-ci` has no XQuartz. By hand over ssh, with a user logged in at the console
+  and `DISPLAY=:0`, the suite runs on `mac-ci` (2026-12-01). Running it from the
+  `mac-ci` runner service has not been tried.
 
 `Lint-DomFileCase` (in `Run-Lints.ps1`) holds every `.dom` a contest class names,
 and every `INCLUDE FILE` line, to the file's EXACT case; 10 class names and 95

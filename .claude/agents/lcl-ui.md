@@ -652,6 +652,9 @@ token -> width at 96 dpi. **A token is never an index or a caption** --
   with non-overlay scroll bars, the client width moved 15 px as the rows crossed
   overflow and the columns did not follow. That this branch is the cause is read from
   the code, not proven by a changed build; nor has it been looked for in the app.
+  Apple silicon (`mac-ci`, one hand run) failed with the same widths. **Do not ask
+  `osascript` over ssh which scroll bar style a test run had:** it answered overlay
+  on both Macs, while both test runs behaved as non-overlay (not explained).
 - **LCL 4.8 COCOA CAN CALL A CONTROL IT NO LONGER HOLDS** (2026-12-01, NOT fixed).
   `TCocoaWSScrollerUtil.asyncAdjustSize` (called only from the `TCocoaScrollView`
   branch of `SetScrollInfo`, which a grid does not take; skipped with overlay scroll
