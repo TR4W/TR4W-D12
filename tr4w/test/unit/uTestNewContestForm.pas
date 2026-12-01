@@ -1228,10 +1228,15 @@ begin
       CheckEquals(g1 - g0, frm.Constraints.MinWidth - min0, 'and so does its minimum');
       if w1 < Screen.WorkAreaWidth then
          begin
-         (* The grid on screen is the group less its designed margins. *)
-         CheckTrue(frm.grdFiles.Width + (g1 - g0) >= columns,
+         (* SHOWN, AND THE GRID ITSELF MEASURED. It was worked out as the unshown
+           grid's width plus the group's growth, which needs a widget set that
+           lays out an unshown form: Cocoa leaves the grid at its designed 276
+           (measured on mac-ci, 2026-12-01: shown, 745 for 730 of columns). *)
+         ShowOffScreen(frm);
+         CheckTrue(frm.grdFiles.ClientWidth >= columns,
                    'the grid, once laid out, holds every column (' +
-                   IntToStr(frm.grdFiles.Width + (g1 - g0)) + ' >= ' + IntToStr(columns) + ')');
+                   IntToStr(frm.grdFiles.ClientWidth) + ' >= ' + IntToStr(columns) + ')');
+         frm.Hide;
          end;
 
       frm.PopulateFiles(dir);
