@@ -652,10 +652,17 @@ token -> width at 96 dpi. **A token is never an index or a caption** --
   with non-overlay scroll bars, the client width moved 15 px as the rows crossed
   overflow and the columns did not follow. That this branch is the cause is read from
   the code, not proven by a changed build; nor has it been looked for in the app.
-  Apple silicon (`mac-ci`, one hand run) failed with the same widths. **Do not ask
-  `osascript` over ssh which scroll bar style a test run had:** it answered overlay
-  on both Macs, while both test runs behaved as non-overlay (not explained).
-- **LCL 4.8 COCOA CAN CALL A CONTROL IT NO LONGER HOLDS** (2026-12-01, NOT fixed).
+  Apple silicon (`mac-ci`) failed with the same widths. **Do not ask `osascript`
+  or a short program which scroll bar style a test run had:** both answered
+  overlay, while the full test program printed always-shown (0) at its end
+  (`uTestMacExit` prints it). Why it differs is not established.
+- **LCL 4.8 COCOA CAN CALL A CONTROL IT NO LONGER HOLDS** (2026-12-01; the test
+  program is protected, LCL and the app are unchanged). A small program that
+  frees a shown scroll box and ends without processing events failed at exit with
+  always-shown bars; processing events while the box lived, or a last
+  `asyncAdjustSize` naming a live control, made it exit cleanly.
+  `uTestMacExit.SettleCocoaBeforeExit` does the latter at the end of the suite.
+  In general,
   `TCocoaWSScrollerUtil.asyncAdjustSize` (called only from the `TCocoaScrollView`
   branch of `SetScrollInfo`, which a grid does not take; skipped with overlay scroll
   bars) keeps ONE raw control pointer for a queued `AdjustSize` and nothing

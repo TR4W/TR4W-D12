@@ -695,6 +695,9 @@ uses
    uTestExternalLoggers in 'uTestExternalLoggers.pas',
    uTestShowOffScreen in 'uTestShowOffScreen.pas',
    uTestExternalLoggerGrid in 'uTestExternalLoggerGrid.pas',
+{$IFDEF DARWIN}
+   uTestMacExit in 'uTestMacExit.pas',
+{$ENDIF}
    uTestExternalLoggerActions in 'uTestExternalLoggerActions.pas',
    uTestExternalLoggerStatusModel in 'uTestExternalLoggerStatusModel.pas',
    uTestColumnWidthStore in 'uTestColumnWidthStore.pas',
@@ -1697,4 +1700,8 @@ begin
          ExitCode := 1;
          end;
    end;
+{$IFDEF DARWIN}
+   (* LAST: see uTestMacExit. Without it the program can fault while ending. *)
+   SettleCocoaBeforeExit;
+{$ENDIF}
 end.
