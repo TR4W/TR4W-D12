@@ -338,3 +338,6 @@ tools/udc/cache/
 
 # Documentation preview environment
 .venv-docs/
+
+# Sample ADIF files from real logs: contact details, and this repository is public
+ADI-Files/

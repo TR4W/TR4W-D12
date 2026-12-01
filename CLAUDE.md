@@ -626,18 +626,6 @@ the per-unit ini-to-JSON detail is in
 [`docs/migration_interim_artifacts/CFG_MIGRATION_PLAN.md`](docs/migration_interim_artifacts/CFG_MIGRATION_PLAN.md).
 Both are archived.
 
-### 4. Contest flow
-
-1. Callsign typed → `CallWindowChange`
-2. Super Check Partial → `logscp.pas` (TRMASTER.DTA)
-3. Dupe check → `logdupe.pas`
-4. Country/multiplier → `uctydat.pas` (CTY.DAT), `uMults.pas`
-5. Exchange parsing → `logstuff.pas` `ProcessExchange()` → the contest's
-   `ParseReceivedExchange` (M5b; design doc §8.2g)
-6. Validation → `ContestExchange` record
-7. Network broadcast → `uNet.pas`
-8. Display update → `logwind.pas`
-
 ### 5. Radio control — the factory
 
 **All radios go through the factory.** `src/radioFactory/` holds one unit per family base and one per
@@ -851,13 +839,6 @@ records the commits).
 
 TR4W has four mutually exclusive ways to key CW. Each is now a `TCWKeyer` strategy adapter, and
 **no consumer outside the factory branches on keyer type any more**:
-
-| Adapter          | Unit                     | Device                                                   |
-| ---------------- | ------------------------ | -------------------------------------------------------- |
-| `TCWKeyerCAT`    | `src/uCWKeyerCAT.pas`    | CW-by-CAT over the radio link                            |
-| `TCWKeyerWinKey` | `src/uCWKeyerWinKey.pas` | WinKeyer (own thread, `uWinKey.pas` )                    |
-| `TCWKeyerYCCC`   | `src/uCWKeyerYCCC.pas`   | YCCC SO2R+ box                                           |
-| `TCWKeyerCPU`    | `src/uCWKeyerCPU.pas`    | DTR/RTS keying (`LOGK1EA`) — ~~LPT~~, removed 2026-09-13 |
 
 Base and selection live in `src/uCWKeyerBase.pas`; `src/trdos/LogCW.pas` is the facade. Per-keyer
 capabilities (`ckTune`, `ckDeleteLastChar`, `ckMessageChaining`) let the UI grey what the chosen
