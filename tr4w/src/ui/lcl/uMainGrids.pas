@@ -279,7 +279,8 @@ end;
 
 procedure PrepareNeedPanel(const aPanel: TElementPanel;
                           const aElement: TMainWindowElement;
-                          const aCaption: TCaption);
+                          const aCaption: TCaption;
+                          const aRole: TMainTextRole = mtrValue);
 begin
    if aPanel = nil then
       begin
@@ -287,6 +288,16 @@ begin
       end;
 
    ApplyMainFontTo(aPanel.Font);
+   (* THE WEIGHT IS uMainLayout.MainTextBold's: a label (a band heading, a
+     row caption) is regular, a value keeps BOLD FONT's weight. *)
+   if MainTextBold(aRole, fsBold in aPanel.Font.Style) then
+      begin
+      aPanel.Font.Style := aPanel.Font.Style + [fsBold];
+      end
+   else
+      begin
+      aPanel.Font.Style := aPanel.Font.Style - [fsBold];
+      end;
 
    (* THE FONT'S OWN HEIGHT, SIGN INCLUDED -- not its negation.
 
@@ -424,7 +435,15 @@ begin
          begin
          GTotalsCell[c, r] := BindPanel(Format('pnlTotalCell_%d_%d', [c, r]));
          MakeFlat(GTotalsCell[c, r]);
-         PrepareNeedPanel(GTotalsCell[c, r], mweWholeScreen, '');
+         (* Column 0 holds the row captions (QSOs, Mults); the rest, numbers. *)
+         if c = 0 then
+            begin
+            PrepareNeedPanel(GTotalsCell[c, r], mweWholeScreen, '', mtrLabel);
+            end
+         else
+            begin
+            PrepareNeedPanel(GTotalsCell[c, r], mweWholeScreen, '');
+            end;
          end;
       end;
 
@@ -434,7 +453,7 @@ begin
       begin
       GTotalsHead[c] := BindPanel(Format('pnlTotalHead_%d', [c]));
       MakeFlat(GTotalsHead[c]);
-      PrepareNeedPanel(GTotalsHead[c], mweWholeScreen, '');
+      PrepareNeedPanel(GTotalsHead[c], mweWholeScreen, '', mtrLabel);
       end;
 
    (* THE POINTS TOTAL IS A SCORE CELL TOO, though it is a TWindows[] element
@@ -595,8 +614,8 @@ procedure ConfigureNeedRows(const aQSOByMode, aMultByMode: boolean);
          end;
 
       (* Open-array indexing is zero-based; the rows are one-based. *)
-      PrepareNeedPanel(aLabels[0], rowOneElement, '');
-      PrepareNeedPanel(aLabels[1], aElement, '');
+      PrepareNeedPanel(aLabels[0], rowOneElement, '', mtrLabel);
+      PrepareNeedPanel(aLabels[1], aElement, '', mtrLabel);
 
       if aByMode then
          begin

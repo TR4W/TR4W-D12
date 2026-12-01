@@ -14,7 +14,8 @@ unit uScoreCellStyle;
       its own background and its own text, both operator-chosen through the
       window colour roles. Nothing here is a new default colour, so a custom
       palette or a dark one gets a separator that belongs to it.
-    * The points total's weight.
+    * Not the points total's weight any more: uMainLayout.MainTextBold
+      decides every main-window weight (2026-11-30).
 
   It does not decide WHICH cells are flat (uMainGrids does: every totals cell,
   every band header but the active one, and the points total) or how the rule
@@ -46,15 +47,6 @@ interface
   resolves system colours with Graphics.ColorToRGB first, because a system
   colour's value is an index with the high bit set, not a colour. *)
 function FlatRuleRGB(const aBackRGB, aTextRGB: longint): longint;
-
-(* THE POINTS TOTAL'S WEIGHT: bold, whatever the window's font is.
-
-  A TFont offers exactly one step heavier than normal -- fsBold; there is no
-  semibold to choose -- so "slightly stronger" is bold. When the operator's
-  configured font is already bold (Settings.Font.Bold) there is no heavier
-  step and the cell is simply bold like everything else, so it is never drawn
-  lighter than its neighbours. *)
-function PointsTotalBold(const aConfiguredBold: boolean): boolean;
 
 const
    FLAT_RULE_START_PERCENT = 20;
@@ -106,13 +98,6 @@ begin
       percent := percent + FLAT_RULE_STEP_PERCENT;
       Result := BlendRGB(back, text, percent);
       end;
-end;
-
-function PointsTotalBold(const aConfiguredBold: boolean): boolean;
-begin
-   (* aConfiguredBold is named so the call site states what it was asked
-     about; both answers are bold, for the reason given in the interface. *)
-   Result := aConfiguredBold or True;
 end;
 
 end.

@@ -23,6 +23,7 @@ type
       procedure Test_TheSoftRuleIsSeenOnEveryPaletteWindow;
       procedure Test_TheSoftRuleMovesTowardTheText;
       procedure Test_OnlyTheCallsignIsBold;
+      procedure Test_OnlyARightThenLeftPairOfHeadingsFaces;
       procedure Test_TheNumbersAreRightAligned;
       procedure Test_OtherColumnsKeepTheirDeclaredAlignment;
       procedure Test_RowStylesStayDistinctWithSelectionOnAndOff;
@@ -148,6 +149,35 @@ begin
              'an already bold font is unchanged');
    CheckTrue(LogCellFontStyle(logColFreq, [fsBold]) = [fsBold],
              'a bold font stays bold in every column');
+
+   (* A HEADING IS A LABEL (2026-11-30): regular under a bold font, and the
+     rest of the operator's style kept. *)
+   CheckTrue(LogHeadingFontStyle([fsBold]) = [], 'a heading is regular under BOLD FONT');
+   CheckTrue(LogHeadingFontStyle([]) = [], 'a heading is regular without it');
+   CheckTrue(LogHeadingFontStyle([fsBold, fsItalic]) = [fsItalic],
+             'a heading keeps italic and drops only bold');
+end;
+
+(* TWO HEADINGS FACE EACH OTHER ONLY WHEN THE FIRST IS RIGHT-ALIGNED AND THE
+  NEXT LEFT-ALIGNED ("QsS" then "Callsign"): both sit on the shared edge.
+  Every other pair already has a column's width between its texts. *)
+procedure TLogGridStyleTests.Test_OnlyARightThenLeftPairOfHeadingsFaces;
+begin
+   BeginTest('Test_OnlyARightThenLeftPairOfHeadingsFaces');
+   CheckTrue(LogHeadingsFace(taRightJustify, taLeftJustify), 'right then left faces');
+   CheckFalse(LogHeadingsFace(taLeftJustify, taRightJustify), 'left then right does not');
+   CheckFalse(LogHeadingsFace(taLeftJustify, taLeftJustify), 'left then left does not');
+   CheckFalse(LogHeadingsFace(taRightJustify, taRightJustify), 'right then right does not');
+   CheckFalse(LogHeadingsFace(taRightJustify, taCenter), 'right then centred does not');
+   CheckFalse(LogHeadingsFace(taCenter, taLeftJustify), 'centred then left does not');
+
+   (* The pairs the report named, through the real alignment rule. *)
+   CheckTrue(LogHeadingsFace(LogColumnAlignment(logColNumberSent, ColumnsArray[logColNumberSent].Align),
+                             LogColumnAlignment(logColCallsign, ColumnsArray[logColCallsign].Align)),
+             'QsS then Callsign faces');
+   CheckTrue(LogHeadingsFace(LogColumnAlignment(logColFreq, ColumnsArray[logColFreq].Align),
+                             LogColumnAlignment(logColOperator, ColumnsArray[logColOperator].Align)),
+             'Freq then Op faces');
 end;
 
 procedure TLogGridStyleTests.Test_TheNumbersAreRightAligned;
@@ -248,6 +278,7 @@ begin
    Test_TheSoftRuleIsSeenOnEveryPaletteWindow;
    Test_TheSoftRuleMovesTowardTheText;
    Test_OnlyTheCallsignIsBold;
+   Test_OnlyARightThenLeftPairOfHeadingsFaces;
    Test_TheNumbersAreRightAligned;
    Test_OtherColumnsKeepTheirDeclaredAlignment;
    Test_RowStylesStayDistinctWithSelectionOnAndOff;

@@ -29,6 +29,8 @@ type
       procedure Test_AnUnresolvedIndexBitIsIgnored;
       procedure Test_TheRuleNeverOutweighsTheText;
       procedure Test_ThePointsTotalIsBoldWhateverTheFont;
+      procedure Test_LabelsAreRegularAndValuesFollowBoldFont;
+      procedure Test_NoElementIsHeavierThanBefore;
    public
       procedure RunAllTests; override;
    end;
@@ -36,6 +38,9 @@ type
 implementation
 
 uses
+   SysUtils,            (* IntToStr *)
+   VC,                  (* TMainWindowElement *)
+   uMainLayout,         (* MainTextBold, ElementTextRole -- the weight rule *)
    uRemMultWorkState,   (* ContrastRatio, RelativeLuminance *)
    uScoreCellStyle;
 
@@ -136,8 +141,49 @@ end;
 procedure TScoreCellStyleTests.Test_ThePointsTotalIsBoldWhateverTheFont;
 begin
    BeginTest('Test_ThePointsTotalIsBoldWhateverTheFont');
-   CheckTrue(PointsTotalBold(False), 'a regular window font: the total is bold');
-   CheckTrue(PointsTotalBold(True), 'a bold window font: the total is not made lighter');
+   CheckTrue(MainTextBold(ElementTextRole(mweTotalScore), False),
+             'a regular window font: the total is bold');
+   CheckTrue(MainTextBold(ElementTextRole(mweTotalScore), True),
+             'a bold window font: the total is not made lighter');
+end;
+
+(* THE MAIN-WINDOW WEIGHT RULE (2026-11-30): labels regular, values follow
+  BOLD FONT, emphasis bold. *)
+procedure TScoreCellStyleTests.Test_LabelsAreRegularAndValuesFollowBoldFont;
+begin
+   BeginTest('Test_LabelsAreRegularAndValuesFollowBoldFont');
+   CheckFalse(MainTextBold(mtrLabel, True), 'a label is regular under BOLD FONT');
+   CheckFalse(MainTextBold(mtrLabel, False), 'a label is regular without BOLD FONT');
+   CheckTrue(MainTextBold(mtrValue, True), 'a value is bold under BOLD FONT');
+   CheckFalse(MainTextBold(mtrValue, False), 'a value is regular without BOLD FONT');
+   CheckTrue(MainTextBold(mtrEmphasis, False), 'emphasis is bold without BOLD FONT');
+
+   CheckTrue(ElementTextRole(mweQSONeedsHeader) = mtrLabel, 'QSO INFORMATION is a label');
+   CheckTrue(ElementTextRole(mweMultNeedsHeader) = mtrLabel, 'MULTIPLIER INFORMATION is a label');
+   CheckTrue(ElementTextRole(mweRadioOneFreq) = mtrValue, 'a frequency is a value');
+   CheckTrue(ElementTextRole(mweQSONumber) = mtrEmphasis, 'the QSO number is emphasis');
+end;
+
+(* NOTHING IS EVER HEAVIER THAN BEFORE THE RULE: before it, every element was
+  BOLD FONT's weight except the points total and the QSO number, which were
+  always bold. A lighter weight is never wider, so this is also why no fitted
+  caption can start clipping. *)
+procedure TScoreCellStyleTests.Test_NoElementIsHeavierThanBefore;
+var
+   e: TMainWindowElement;
+   configured: boolean;
+   before: boolean;
+begin
+   BeginTest('Test_NoElementIsHeavierThanBefore');
+   for configured := False to True do
+      begin
+      for e := Low(TMainWindowElement) to High(TMainWindowElement) do
+         begin
+         before := configured or (e = mweTotalScore) or (e = mweQSONumber);
+         CheckTrue(before or not MainTextBold(ElementTextRole(e), configured),
+                   'element ' + IntToStr(Ord(e)) + ' is no heavier than before');
+         end;
+      end;
 end;
 
 procedure TScoreCellStyleTests.RunAllTests;
@@ -152,6 +198,8 @@ begin
    Test_AnUnresolvedIndexBitIsIgnored;
    Test_TheRuleNeverOutweighsTheText;
    Test_ThePointsTotalIsBoldWhateverTheFont;
+   Test_LabelsAreRegularAndValuesFollowBoldFont;
+   Test_NoElementIsHeavierThanBefore;
 end;
 
 end.

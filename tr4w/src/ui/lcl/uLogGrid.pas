@@ -163,12 +163,24 @@ type
         of a value go through it, so a column is never sized in one font and
         drawn in another. Headers stay in the grid's own Font. *)
       procedure AssignCellFont(const aColumn: LogColumnsType);
-      (* THE WIDEST OF A COLUMN'S HEADING AND ITS CACHED VALUES, PLUS THE PAD
-        EITHER SIDE -- the one measurement fit-and-fill, MinimumWidth and the
-        divider double-click share. The heading and the pad are in the grid's
-        Font, the values in the cell font. Leaves the canvas in the grid's
-        Font. *)
-      function  FittedWidth(const aColumn: LogColumnsType): integer;
+      (* WHERE THE COLUMN SHOWN AT aIndex PUTS ITS TEXT (LogColumnAlignment). *)
+      function  ColumnAlignmentAt(const aIndex: integer): TAlignment;
+      (* THE EXTRA ROOM A HEADING TAKES ON EACH SIDE, beyond CellPad: one
+        CellPad on a side that faces a neighbour's heading across the shared
+        edge (LogHeadingsFace), else 0. The canvas holds the font. *)
+      procedure HeadingInsets(const aIndex: integer;
+                              out aLeft, aRight: integer);
+      (* THE NARROWEST A COLUMN CAN BE AND SHOW ITS WHOLE HEADING: the text in
+        the grid's Font, CellPad either side and the facing insets. Every
+        heading floor goes through this, so measuring and painting agree.
+        Leaves the canvas in the grid's Font. *)
+      function  HeadingFloor(const aIndex: integer): integer;
+      (* THE WIDEST OF A COLUMN'S HEADING FLOOR AND ITS CACHED VALUES PLUS THE
+        PAD EITHER SIDE -- the one measurement fit-and-fill, MinimumWidth and
+        the divider double-click share. The heading is in the grid's Font,
+        the values in the cell font; the values never take a heading inset.
+        Leaves the canvas in the grid's Font. *)
+      function  FittedWidth(const aIndex: integer): integer;
    protected
       (* A divider was dragged or double-clicked: the width is this grid's,
         and is marked for the settings file -- see the body. *)
@@ -313,6 +325,11 @@ function LogSoftRuleColor(const aWindowRGB: longint): longint;
 function LogCellFontStyle(const aColumn: LogColumnsType;
                           const aBase: TFontStyles): TFontStyles;
 
+(* THE WEIGHT OF A COLUMN HEADING: a label, so uMainLayout.MainTextBold's
+  label weight (regular) over the grid's own style (2026-11-30). Drawn only;
+  every width is still measured in the grid's Font. *)
+function LogHeadingFontStyle(const aBase: TFontStyles): TFontStyles;
+
 (* WHERE A COLUMN'S TEXT SITS. The numbers an operator compares down the log
   -- the serials sent and received, the QSO points and the frequency -- are
   right-aligned, so their digits line up whatever their length; every other
@@ -320,6 +337,14 @@ function LogCellFontStyle(const aColumn: LogColumnsType;
   aligned alike. ColumnsArray itself is not changed. *)
 function LogColumnAlignment(const aColumn: LogColumnsType;
                             const aDeclaredAlign: byte): TAlignment;
+
+(* TWO HEADINGS THAT MEET AT THEIR SHARED EDGE (2026-11-30): a right-aligned
+  column shown immediately before a left-aligned one ("QsS" then "Callsign",
+  "Freq" then "Op"). Both headings sit against the same divider, only the two
+  pads apart, and read as one word. Such a pair takes an extra inset on each
+  facing side (TLogGrid.HeadingInsets). Decided from alignment, never from a
+  column's name. *)
+function LogHeadingsFace(const aLeftAlign, aRightAlign: TAlignment): boolean;
 
 (* ONE ROW'S BACKGROUND AND TEXT. A deleted QSO is red and an X-QSO grey,
   whether or not the row is selected; the selection moves only the
@@ -726,7 +751,7 @@ begin
          begin
          (* Never narrower than its own header -- see UserWidth. *)
          w := ClampRestoredWidth(UserWidth(c),
-                                 HeaderTextWidth(c) + CellPad * 2,
+                                 HeadingFloor(i),
                                  MIN_COLUMN_WIDTH);
          end
       else
@@ -735,7 +760,7 @@ begin
 
          if (c >= logColNumberReceive) and Settings.Log.ColumnAutoSize then
             begin
-            header := HeaderTextWidth(c) + CellPad * 2;
+            header := HeadingFloor(i);
             if header > w then
                begin
                w := header;
@@ -809,7 +834,7 @@ begin
       if UserWidth(c) > 0 then
          begin
          want[i]  := ClampRestoredWidth(UserWidth(c),
-                                        HeaderTextWidth(c) + CellPad * 2,
+                                        HeadingFloor(i),
                                         MIN_COLUMN_WIDTH);
          fixed[i] := True;
          Inc(total, want[i]);
@@ -817,7 +842,7 @@ begin
          end;
 
       (* Measured in the font the values are painted in -- see FittedWidth. *)
-      w := FittedWidth(c);
+      w := FittedWidth(i);
       if w < MIN_COLUMN_WIDTH then
          begin
          w := MIN_COLUMN_WIDTH;
@@ -978,7 +1003,7 @@ begin
          end
       else
          begin
-         w := FittedWidth(c);
+         w := FittedWidth(i);
          end;
 
       if w < MIN_COLUMN_WIDTH then
@@ -1202,6 +1227,24 @@ begin
       end;
 end;
 
+function LogHeadingFontStyle(const aBase: TFontStyles): TFontStyles;
+begin
+   Result := aBase;
+   if MainTextBold(mtrLabel, fsBold in aBase) then
+      begin
+      Include(Result, fsBold);
+      end
+   else
+      begin
+      Exclude(Result, fsBold);
+      end;
+end;
+
+function LogHeadingsFace(const aLeftAlign, aRightAlign: TAlignment): boolean;
+begin
+   Result := (aLeftAlign = taRightJustify) and (aRightAlign = taLeftJustify);
+end;
+
 function LogColumnAlignment(const aColumn: LogColumnsType;
                             const aDeclaredAlign: byte): TAlignment;
 begin
@@ -1262,34 +1305,77 @@ begin
    Canvas.Font.Style := LogCellFontStyle(aColumn, Font.Style);
 end;
 
-function TLogGrid.FittedWidth(const aColumn: LogColumnsType): integer;
+function TLogGrid.ColumnAlignmentAt(const aIndex: integer): TAlignment;
+begin
+   Result := LogColumnAlignment(FColumnOf[aIndex], ColumnsArray[FColumnOf[aIndex]].Align);
+end;
+
+procedure TLogGrid.HeadingInsets(const aIndex: integer;
+                                 out aLeft, aRight: integer);
+begin
+   aLeft  := 0;
+   aRight := 0;
+
+   if (aIndex > 0) and
+      LogHeadingsFace(ColumnAlignmentAt(aIndex - 1), ColumnAlignmentAt(aIndex)) then
+      begin
+      aLeft := CellPad;
+      end;
+
+   if (aIndex < High(FColumnOf)) and
+      LogHeadingsFace(ColumnAlignmentAt(aIndex), ColumnAlignmentAt(aIndex + 1)) then
+      begin
+      aRight := CellPad;
+      end;
+end;
+
+function TLogGrid.HeadingFloor(const aIndex: integer): integer;
 var
-   k:   integer;
-   w:   integer;
-   pad: integer;
+   insetLeft:  integer;
+   insetRight: integer;
 begin
    Canvas.Font.Assign(Font);
+   HeadingInsets(aIndex, insetLeft, insetRight);
+   Result := HeaderTextWidth(FColumnOf[aIndex]) + CellPad * 2 + insetLeft + insetRight;
+end;
+
+function TLogGrid.FittedWidth(const aIndex: integer): integer;
+var
+   k:      integer;
+   w:      integer;
+   pad:    integer;
+   widest: integer;
+   c:      LogColumnsType;
+begin
+   c := FColumnOf[aIndex];
+
    (* The heading is a floor: a column narrower than its own name is
      unreadable however short its values are. *)
-   Result := HeaderTextWidth(aColumn);
+   Result := HeadingFloor(aIndex);
    pad    := CellPad;
 
-   AssignCellFont(aColumn);
+   (* The values, in their own font, with the plain pad: a heading inset is
+     the heading's alone. *)
+   widest := 0;
+   AssignCellFont(c);
    for k := Low(FCache) to High(FCache) do
       begin
       if not FCache[k].Row.Valid then
          begin
          Continue;
          end;
-      w := Canvas.TextWidth(FCache[k].Row.Text[aColumn]);
-      if w > Result then
+      w := Canvas.TextWidth(FCache[k].Row.Text[c]);
+      if w > widest then
          begin
-         Result := w;
+         widest := w;
          end;
       end;
 
    Canvas.Font.Assign(Font);
-   Inc(Result, pad * 2);
+   if widest + pad * 2 > Result then
+      begin
+      Result := widest + pad * 2;
+      end;
 end;
 
 (* A COLUMN'S HEADING, AS THE OPERATOR READS IT, for the LCL. ColumnsArray's
@@ -1436,7 +1522,7 @@ begin
 
    (* The heading, the cached values in their painted font, and the pad --
      the same measurement fit-and-fill makes. *)
-   widest := FittedWidth(c) + DIVIDER_DBLCLICK_PAD;
+   widest := FittedWidth(aCol) + DIVIDER_DBLCLICK_PAD;
    if widest < MIN_COLUMN_WIDTH then
       begin
       widest := MIN_COLUMN_WIDTH;
@@ -1708,6 +1794,9 @@ var
    cell:  TRect;
    back:  longint;
    fore:  longint;
+   insetLeft:  integer;
+   insetRight: integer;
+   slack:      integer;
 begin
    if (aCol < 0) or (aCol > High(FColumnOf)) then
       begin
@@ -1740,10 +1829,35 @@ begin
       inherited DrawCell(aCol, aRow, aRect, aState);
       Canvas.Brush.Style := bsClear;
       Canvas.Font.Color  := Font.Color;
+      (* A heading is a label: regular (LogHeadingFontStyle). The widths are
+        still measured in the grid's Font, which is never narrower, so no
+        column moves and no heading clips. *)
+      Canvas.Font.Style  := LogHeadingFontStyle(Font.Style);
+      (* The facing insets (HeadingInsets), but never more than the cell's
+        slack: a column narrower than its HeadingFloor -- a declared width
+        with no heading floor -- loses inset before it loses heading text. *)
+      HeadingInsets(aCol, insetLeft, insetRight);
+      slack := (aRect.Right - aRect.Left) - CellPad * 2 -
+               Canvas.TextWidth(HeaderText(c));
+      if slack < 0 then
+         begin
+         slack := 0;
+         end;
+      if insetLeft + insetRight > slack then
+         begin
+         if insetLeft > slack div 2 then
+            begin
+            insetLeft := slack div 2;
+            end;
+         if insetRight > slack - insetLeft then
+            begin
+            insetRight := slack - insetLeft;
+            end;
+         end;
       (* Plain arithmetic, not InflateRect -- that is a Win32 API and this
         unit names no platform. *)
-      Inc(aRect.Left, CellPad);
-      Dec(aRect.Right, CellPad);
+      Inc(aRect.Left, CellPad + insetLeft);
+      Dec(aRect.Right, CellPad + insetRight);
       Canvas.TextRect(aRect, aRect.Left, aRect.Top, HeaderText(c), style);
       Canvas.Brush.Style := bsSolid;
       Exit;

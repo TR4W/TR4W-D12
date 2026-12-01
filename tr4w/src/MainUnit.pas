@@ -847,7 +847,6 @@ uses
    uQTCSeries,       (* QTCRecordCounts, QTCSeriesHighWater -- LoadinLog *)
    Version,          (* TR4W_WEBSITE -- Help > Home Page *)
    uCategoryWindow,  (* CategoryOpeningWindow -- issue 201 *)
-   uScoreCellStyle,  (* PointsTotalBold -- LayOutMainWindow *)
    uFreqTimeFormat,  (* FormatHourMinute, FormatFullTime -- ShowUTCClock *)
   uAppPaths,  // ContestDir, DownloadedDataFilePath, BackupDir -- where files live
    uAppTimers,   (* StartAppTimer / StopAppTimer -- LCL TTimers, not SetTimer *)
@@ -5066,21 +5065,15 @@ begin
      // own TFont, so the SHAPE goes across instead.  These are the same three
      // numbers tCreateFont was given for MainFont.  The WSJT-X indicator and
      // the QSO number have their own, set below.
-     (* THE POINTS TOTAL ('0 Pts') IS BOLD -- the UI refresh proposal's
-       "slightly stronger weight" (2026-11-22), decided by
-       uScoreCellStyle.PointsTotalBold. Here, not once at startup, because this
-       loop sets every element's weight on each layout and would undo it. The
-       face and the size are the window's, as before. *)
-     if e = mweTotalScore then
+     (* THE WEIGHT IS uMainLayout.MainTextBold's (2026-11-30): labels regular,
+       values BOLD FONT, the points total ('0 Pts') always bold. Here, not
+       once at startup, because this loop sets every element's weight on each
+       layout and would undo it. The face and the size are the window's. *)
+     if (e <> mweWSJTX) and (e <> mweQSONumber) then
         begin
         SetElementFont(e, Settings.Font.Face,
                        ElementFontHeight(aWS, Settings.Font.Size),
-                       PointsTotalBold(Settings.Font.Bold));
-        end
-     else if (e <> mweWSJTX) and (e <> mweQSONumber) then
-        begin
-        SetElementFont(e, Settings.Font.Face,
-                       ElementFontHeight(aWS, Settings.Font.Size), Settings.Font.Bold);
+                       MainTextBold(ElementTextRole(e), Settings.Font.Bold));
         end;
      end;
 

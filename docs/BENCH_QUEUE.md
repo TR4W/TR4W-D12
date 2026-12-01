@@ -8195,3 +8195,16 @@ Unit tests pin the minute/hour decision (`uTestClockChange`); nothing here has b
 - [ ] **Per-minute work runs once a minute.** Over ten minutes with QSOs logged: the rate display updates once a minute; with a MINITOUR DURATION set, the tour display updates each minute (it was second 1); a REMINDER set for a minute fires once. The packet / auto-CQ loops that call the tick many times a second do not make it fire more.
 - [ ] **Hand-log mode.** HAND LOG MODE = TRUE: the clock panels show the hand-log time, the Alt increment-time rows move it and repaint the three panels, and a system clock change no longer replaces the hand-log time (on Windows it used to).
 - [ ] **A logged QSO's date and time.** Log a QSO a few seconds before and after 00:00 UTC: the log row's date and time are one reading (never the new date with the old day's time, or the reverse).
+
+## Added 2026-11-30 -- less bold on the main window: labels regular (lcl-ui)
+
+`uMainLayout.MainTextBold` decides the weight: a label is regular, a value keeps BOLD FONT, the points total and the QSO number stay bold. Labels are the two needs-strip titles (QSO / MULTIPLIER INFORMATION), the needs-strip row captions, the totals grid's band headings and its row captions (column 0), and the column headings of every log grid (main log, previous-dupes list, Log Search). Unit tests pin the rule; it has been seen only on Windows (before/after captures, one radio).
+
+- [ ] **Mac (Cocoa).** Default settings: the headings and captions above are regular; callsigns, frequencies, counts, the score and the QSO number still bold. Nothing clipped or ellipsised that was whole before; no column of the log moved.
+- [ ] **Linux (gtk2).** The same, on the Mint machine.
+- [ ] **BOLD FONT off.** Everything regular except the points total and the QSO number, exactly as before this change.
+- [ ] **Two radios.** SO2R view: the radio names and frequencies and the active-radio tint read as before.
+- [ ] **The active band heading** (blue) is still clearly the active one now that it is regular.
+- [ ] **Headings that met at one edge are apart (separate change, same day).** A right-aligned column followed by a left-aligned one (QsS then Callsign, Freq then Op) gives each heading one more cell pad on its facing side (`uLogGrid.LogHeadingsFace`, `TLogGrid.HeadingInsets`; every heading floor is `HeadingFloor`). EXPECT on Windows, Mac and Linux, in the main log, Log Search and the previous-dupes list, at a small and a large window: "QsS" and "Callsign" read as two words, each still sits over its own values, no heading is cut with an ellipsis. A grid that fits its columns to their contents (the main log is one) may widen a column for its heading, so values and later columns can shift a few pixels; a dragged column keeps its width. Seen on Windows only, main log, three window sizes.
+
+- [ ] **Entry fields (NOT CHANGED this round).** Judge whether the call and exchange fields stand out enough from the regular-weight labels around them. No focus cue is planned.

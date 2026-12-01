@@ -146,6 +146,27 @@ function ElementHasPanel(const aElement: TMainWindowElement): boolean;
   top-band row from column NEEDS_BLOCK_FIRST_COLUMN on is the needs block. *)
 function ElementBand(const aElement: TMainWindowElement): TMainBand;
 
+type
+   (* WHAT A PIECE OF MAIN-WINDOW TEXT IS, FOR ITS WEIGHT (2026-11-30).
+     A LABEL names something (a column heading, a row caption, a strip's
+     title); a VALUE is what the operator reads at a glance (a callsign, a
+     frequency, a count); EMPHASIS is a value that is bold whatever BOLD FONT
+     says (the points total, the QSO number). *)
+   TMainTextRole = (mtrLabel, mtrValue, mtrEmphasis);
+
+(* THE ONE RULE FOR MAIN-WINDOW TEXT WEIGHT. aConfiguredBold is BOLD FONT
+  (Settings.Font.Bold). A value follows it, emphasis is always bold, and a
+  label is regular. So nothing is ever drawn HEAVIER than BOLD FONT made it
+  before this rule, and with BOLD FONT off nothing changes at all; a lighter
+  weight is never wider, so no fitted caption can start clipping. *)
+function MainTextBold(const aRole: TMainTextRole;
+                      const aConfiguredBold: boolean): boolean;
+
+(* An element's role. Only the two strip titles (QSO INFORMATION and
+  MULTIPLIER INFORMATION) are labels; everything not known to be a label is
+  a value, so it keeps the weight it has today. *)
+function ElementTextRole(const aElement: TMainWindowElement): TMainTextRole;
+
 (* An element's panel, from its TWindows[] row, IN ITS BAND. *)
 function ElementRect(const aElement: TMainWindowElement;
                      const aWS: integer): TRect;
@@ -404,6 +425,41 @@ begin
    else
       begin
       Result := mbTop;
+      end;
+end;
+
+function MainTextBold(const aRole: TMainTextRole;
+                      const aConfiguredBold: boolean): boolean;
+begin
+   case aRole of
+      mtrLabel:
+         begin
+         Result := False;
+         end;
+      mtrEmphasis:
+         begin
+         Result := True;
+         end;
+   else
+      begin
+      Result := aConfiguredBold;
+      end;
+   end;
+end;
+
+function ElementTextRole(const aElement: TMainWindowElement): TMainTextRole;
+begin
+   if aElement in [mweQSONeedsHeader, mweMultNeedsHeader] then
+      begin
+      Result := mtrLabel;
+      end
+   else if aElement in [mweTotalScore, mweQSONumber] then
+      begin
+      Result := mtrEmphasis;
+      end
+   else
+      begin
+      Result := mtrValue;
       end;
 end;
 
