@@ -63,6 +63,14 @@ is 256 (either can divide by 376 by chance), development builds wrote 368-byte
 records marked v1.7, and one wrote v1.8. A current 4.x converts v1.5/v1.6 when it
 opens the contest. Do not add a reader for an older format.
 
+**THE RECORDS ARE HARDLY CHECKED (2026-12-01, NOT fixed).** NY4I: *"We can never
+trust an input file."* Past the version and size, the one field refusal found is
+an unknown contest number. `TrwRecordToQso` casts the enum bytes unchecked. A bad
+continent is stored as unknown by `uLogRepository` and counted in
+`DecodeAnomalies`, **which nothing reads**, whatever the comment there says. On
+aarch64 the record is also laid out wrong, and a refused file can become an
+empty new log: both are in `log-database.md`, under the frozen D7 record.
+
 **The record carries a received year since issue 298 stage 1 (2026-11-12)** --
 `RcvdYear` (Word, 324) and `RcvdYearKnown` (326), carved from `sReserved` like
 `ceXQSO`; still 376 bytes, no earlier offset moved. The .TRW reader leaves both
