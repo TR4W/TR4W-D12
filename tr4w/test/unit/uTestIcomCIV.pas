@@ -23,6 +23,7 @@ type
       procedure Test_PTTOnPayloadIsSubcommandPlusData;
       procedure Test_PTTOffPayloadIsSubcommandPlusData;
       procedure Test_PTTPayloadsAreNotBareSubcommands;
+      procedure Test_IC7110ReadsTransceiveOnNetworkStartup;
 
       // BCD byte encode/decode
       procedure Test_ByteToBCD_Zero;
@@ -68,6 +69,48 @@ type
    end;
 
 implementation
+
+uses
+   uRadioIcom7110;
+
+type
+   TIcom7110StartupProbe = class(TIcom7110Radio)
+   private
+      FFirstCommand: string;
+   public
+      procedure SendToRadio(s: string); overload; override;
+      function OpenStreamAndGetFirstCommand: string;
+   end;
+
+procedure TIcom7110StartupProbe.SendToRadio(s: string);
+begin
+   if FFirstCommand = '' then
+      begin
+      FFirstCommand := s;
+      end;
+end;
+
+function TIcom7110StartupProbe.OpenStreamAndGetFirstCommand: string;
+begin
+   FFirstCommand := '';
+   CIVStreamOpened;
+   Result := FFirstCommand;
+end;
+
+procedure TIcomCIVTests.Test_IC7110ReadsTransceiveOnNetworkStartup;
+var
+   radio: TIcom7110StartupProbe;
+begin
+   BeginTest('IC-7110 reads CI-V Transceive on network startup');
+   radio := TIcom7110StartupProbe.Create;
+   try
+      CheckTrue(radio.OpenStreamAndGetFirstCommand =
+                #$FE#$FE#$BA#$E0#$1A#$05#$01#$36#$FD,
+                'A7894-4J p. 10 puts CI-V Transceive at $0136');
+   finally
+      radio.Free;
+   end;
+end;
 
 { ---------------------------------------------------------------- PTT ----- }
 
@@ -448,6 +491,7 @@ begin
    Test_PTTOnPayloadIsSubcommandPlusData;
    Test_PTTOffPayloadIsSubcommandPlusData;
    Test_PTTPayloadsAreNotBareSubcommands;
+   Test_IC7110ReadsTransceiveOnNetworkStartup;
    // BCD byte
    Test_ByteToBCD_Zero;
    Test_ByteToBCD_SingleDigit;

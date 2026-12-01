@@ -4679,14 +4679,38 @@ that means correctly rather than as before. Two things follow:
   should keep working it needs a deliberate `MarkConfigToken` alias -- ask before
   adding one, because preserving it means preserving a bug.
 
-### [ ] Icom IC-7110 -- a clone, not a driver
+### [ ] Icom IC-7110 CI-V bench
 
-Added the same evening. It is the IC-705's driver with a different name and the
-one fact available: CI-V `$BA`. The band plan, transceive menu address, scope
-geometry, HamLib id (still the IC-705's, deliberately) and serial parameters are
-all inherited and unverified -- the radio was announced days ago and has no CI-V
-reference guide yet. It needs a real manual and a real radio before it is
-offered to anyone as finished.
+The IC-705-derived profile was checked against Icom's A7894-4J guide. CI-V
+Transceive is read with `1A 05 01 36`. The old query at `01 31` read the USB
+CW keying setting, so its response could be reported as the wrong Transceive
+state. The guide confirms the `BA` address, CAT CW, 6–48 WPM, voice memories,
+PTT, split and RIT/XIT commands. [Icom CI-V guide, pp. 5–18](https://www.icom.co.jp/support/manual/9102/)
+
+- **Connection and coverage.** Icom specifies RS-BA1 over Wi-Fi. TR4W
+  requests a CI-V stream, so AetherSDR's Wi-Fi AF setting is for its audio
+  path. Check CAT over Wi-Fi and both USB-C ports.
+  Set the controller USB port to serial mode. With the REMOTE jack, match
+  the radio's CI-V baud rate. Verify the existing `1E 00/01` startup probe
+  supplies the radio's TX ranges, including 4 m on the EUR model. The static
+  fallback still omits 4 m. HamLib ID 3085 selects the IC-705 profile. Use the
+  native driver for the bench. [Icom CI-V guide, pp. 4–5, 16, 18](https://www.icom.co.jp/support/manual/9102/) · [Icom regional model specifications](https://www.icomjapan.com/news/4765/) · [Hamlib model list](https://github.com/Hamlib/Hamlib/blob/master/include/hamlib/riglist.h)
+- **MAIN and SUB.** `25/26 00/01` address MAIN's selected and unselected VFOs.
+  `07 D2` reports MAIN/SUB focus. Compare TR4W's frequency and mode display
+  and tuning with both front-panel focus settings. TR4W reads frequency via
+  `25`, but the legacy `05/06` writes and untagged mode updates lack an
+  explicit MAIN selector. Tagged `25/26` operations are the documented path
+  for explicit MAIN control. [Icom CI-V guide, pp. 6, 16, 29](https://www.icom.co.jp/support/manual/9102/) · [AetherSDR implementation](https://github.com/aethersdr/AetherSDR/pull/7507)
+- **DATA mode.** Check entry into and exit from DATA. The IC-7110 uses the
+  binary DATA flag `00/01`, while the shared driver accepts configured IDs
+  2 and 3. Icom documents DATA off as `1A 06 00 00`. TR4W's shared legacy
+  write sends one zero. [Icom CI-V guide, pp. 24, 29](https://www.icom.co.jp/support/manual/9102/)
+- **Scope.** Verify a live 475-point Wi-Fi sweep with levels 0–160. The radio
+  streams one receiver selected by `27 12`. Choose MAIN on the radio for
+  TR4W's panadapter. If the radio streams SUB, the window filters those
+  frames out. Icom documents 11 divisions over USB. TR4W exposes Icom
+  spectrum over the network. AetherSDR tested MAIN/SUB selection with a
+  loopback fixture. [Icom CI-V guide, pp. 16, 29–30](https://www.icom.co.jp/support/manual/9102/) · [AetherSDR bring-up](https://github.com/aethersdr/AetherSDR/issues/7506)
 
 ---
 

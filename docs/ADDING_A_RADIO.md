@@ -457,8 +457,8 @@ In this order:
 
 1. **The manufacturer's CAT manual** for *that* model. For a radio announced too
    recently to have one, say so in the unit header and mark every inherited value
-   as inherited — see `uRadioIcom7110.pas`, which is an IC-705 clone and states
-   that plainly rather than reading like a verified driver.
+   as inherited. When the guide is published, check those values against it and
+   record the outstanding bench work. See the IC-7110 entry in [BENCH_QUEUE.md](BENCH_QUEUE.md#--icom-ic-7110-ci-v-bench).
 2. **An independent implementation** — hamlib, or the D7 tree at `C:\TR4W`.
 3. **TR4W's own code** — authoritative for "what does TR4W do?", which is the
    question a migration must answer. Grep D12 and D7 before opening a manual for
