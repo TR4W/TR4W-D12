@@ -3297,12 +3297,6 @@ begin
    TestTheClearBackupNameRule;
    TestThePeriodicBackupNameRule;
    TestAPeriodicBackupGoesToTheFolderItIsGiven;
-{$IFNDEF WINDOWS}
-   (* SAID, NOT SILENT -- as the LogImport suite: these migrate a D7 binary
-     log, which is a Windows migration path. *)
-   WriteLn('  SKIPPED: migrates a D7 binary log, which is a Windows migration path.');
-   Exit;
-{$ENDIF}
    TestAnAppendThatMigratesTheLogInsertsTheQSO;
    TestAnAppendAfterAnEarlierMigrationInsertsTheQSO;
    TestARewriteThatMigratesTheLogRewritesTheNewestQSO;
