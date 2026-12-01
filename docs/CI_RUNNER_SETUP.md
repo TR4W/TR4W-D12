@@ -174,8 +174,9 @@ versions without proving the result on screen again:**
 | OpenSSL | built from source | `~/tr4w-toolchain/openssl-dylibs` |
 
 The Xcode 26.6 **application** will not open there (it asks for macOS 26.2); its command-line
-tools run, selected by `DEVELOPER_DIR`. `xcode-select` is not changed. An older Xcode 13.4.1 is
-also on the machine and is not used.
+tools run, selected by `DEVELOPER_DIR`. The machine's default (`xcode-select`) is set to 26.6
+too, since the older Xcode 13.4.1 was removed. `/Library/Developer/CommandLineTools` exists on
+that machine but is incomplete (no `git` or `xcrun`), so `xcode-select` refuses it.
 
 1. Unpack Apple's `Xcode_26.6_Universal.xip` (`xip --expand`) and move the result to the path
    above. Agree to the licence (needs the password): run this and type **`agree`** at the end of
