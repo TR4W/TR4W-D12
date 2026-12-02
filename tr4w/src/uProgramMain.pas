@@ -248,6 +248,8 @@ uses
   uContestDates,
   uContestSchedule,
   uClusterTokens,
+  uClusterHostList,
+  uClusterCommandsFile,
   uGetScores,
   uStations,
   uAltD,

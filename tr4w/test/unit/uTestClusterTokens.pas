@@ -40,6 +40,9 @@ type
       procedure TestExpandingToEmptyStringDropsTheSegment;
       procedure TestNilLookupLeavesEverythingVerbatim;
       procedure TestNormalizeTrimsAndUpcases;
+      procedure TestCountryTokenNeedsAPrefix;
+      procedure TestContinentTokenIsTheCodeNotTheName;
+      procedure TestAnUnknownStationValueLeavesTheTokenVerbatim;
    public
       procedure RunAllTests; override;
    end;
@@ -240,8 +243,75 @@ begin
                'digits and punctuation are left as they are');
 end;
 
+procedure TClusterTokensTests.TestCountryTokenNeedsAPrefix;
+var
+   value: string;
+begin
+   BeginTest('TestCountryTokenNeedsAPrefix');
+   CheckTrue(ClusterCountryTokenValue('K', value), 'a prefix is a value');
+   CheckEquals('K', value, 'as it is');
+   CheckTrue(ClusterCountryTokenValue(' dl ', value), 'spaces and case are tolerated');
+   CheckEquals('DL', value, 'trimmed and upper-cased');
+   CheckFalse(ClusterCountryTokenValue('', value),
+              'a station that could not be placed has no prefix, and no filter is built');
+   CheckFalse(ClusterCountryTokenValue('   ', value), 'blanks are no prefix');
+   CheckEquals('', value, 'and nothing is left in the value');
+end;
+
+procedure TClusterTokensTests.TestContinentTokenIsTheCodeNotTheName;
+var
+   value: string;
+begin
+   BeginTest('TestContinentTokenIsTheCodeNotTheName');
+   CheckTrue(ClusterContinentTokenValue('NA', value), 'NA');
+   CheckEquals('NA', value, 'the code');
+   CheckTrue(ClusterContinentTokenValue('eu', value), 'case is tolerated');
+   CheckEquals('EU', value, 'upper-cased');
+   CheckTrue(ClusterContinentTokenValue('SA', value), 'SA');
+   CheckTrue(ClusterContinentTokenValue('AF', value), 'AF');
+   CheckTrue(ClusterContinentTokenValue('AS', value), 'AS');
+   CheckTrue(ClusterContinentTokenValue('OC', value), 'OC');
+   CheckTrue(ClusterContinentTokenValue('AN', value), 'AN');
+   CheckFalse(ClusterContinentTokenValue('NONE', value),
+              'an unplaced station holds NONE, which is not a continent');
+   CheckEquals('', value, 'and nothing is left in the value');
+   CheckFalse(ClusterContinentTokenValue('North America', value),
+              'a display name is not a code');
+   CheckFalse(ClusterContinentTokenValue('', value), 'empty');
+end;
+
+(* THE LOOKUP SAYING NO IS HOW uTelnet SKIPS THE COMMAND: the token stays as
+  typed in the expansion, which is what it checks for and what the preview
+  shows.  Pinned with a lookup built on the same two rules. *)
+function StationLookup(const Token: string; out Value: string): boolean;
+begin
+   Result := False;
+   Value := '';
+   if Token = 'MY_CTY' then
+      begin
+      Result := ClusterCountryTokenValue('', Value);
+      end
+   else if Token = 'MY_CONT' then
+      begin
+      Result := ClusterContinentTokenValue('NA', Value);
+      end;
+end;
+
+procedure TClusterTokensTests.TestAnUnknownStationValueLeavesTheTokenVerbatim;
+begin
+   BeginTest('TestAnUnknownStationValueLeavesTheTokenVerbatim');
+   CheckEquals('set/dx/filter spottercty={MY_CTY} and spottercont=NA',
+               SegmentsToText(ExpandClusterSegments(
+                  'set/dx/filter spottercty={MY_CTY} and spottercont={MY_CONT}',
+                  StationLookup)),
+               'the unknown country stays visible, the known continent expands');
+end;
+
 procedure TClusterTokensTests.RunAllTests;
 begin
+   TestCountryTokenNeedsAPrefix;
+   TestContinentTokenIsTheCodeNotTheName;
+   TestAnUnknownStationValueLeavesTheTokenVerbatim;
    TestPlainTextIsUntouched;
    TestSingleTokenExpands;
    TestTokenIsCaseInsensitive;

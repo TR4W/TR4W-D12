@@ -1197,6 +1197,10 @@ uTestContestFileKind       in 'uTestContestFileKind.pas',
    uTestLegacyConversionCheck in 'uTestLegacyConversionCheck.pas',
    uLegacyConversionCheck in '..\..\src\uLegacyConversionCheck.pas',
    uTestClusterTokens   in 'uTestClusterTokens.pas',
+   uClusterHostList     in '..\..\src\uClusterHostList.pas',
+   uTestClusterHostList in 'uTestClusterHostList.pas',
+   uClusterCommandsFile in '..\..\src\uClusterCommandsFile.pas',
+   uTestClusterCommandsFile in 'uTestClusterCommandsFile.pas',
    // Kenwood + Elecraft model units: listed so their initialization sections
    // self-register here, which is what puts them under the base-constructor
    // and registry coverage tests.
@@ -1640,6 +1644,8 @@ begin
    RegisterSuite(TQTCCountsTests.Create('QTCCounts'));
    RegisterSuite(TScoringMyFactsTests.Create('ScoringMyFacts'));
    RegisterSuite(TClusterTokensTests.Create('ClusterTokens'));
+   RegisterSuite(TClusterHostListTests.Create('ClusterHostList'));
+   RegisterSuite(TClusterCommandsFileTests.Create('ClusterCommandsFile'));
    RegisterSuite(TSplitReassertTests.Create('SplitReassert'));
    RegisterSuite(TTXInhibitTests.Create('TXInhibit'));
    RegisterSuite(TElecraftBandReportTests.Create('ElecraftBandReport'));

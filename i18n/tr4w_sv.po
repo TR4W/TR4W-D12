@@ -13400,3 +13400,33 @@ msgid ""
 "\n"
 "No new log was made, and the old log was not changed. NO QSO IS BEING LOGGED. Fix the problem above, then restart TR4W."
 msgstr ""
+
+#: uappstrings.sclustercommandnotsent
+#, fuzzy
+msgid "Not sent: {%s} has no value for this station yet, and a filter built without it would be wrong. Set MY CALL (or MY COUNTRY) and try again."
+msgstr ""
+
+#: uappstrings.sclustercommandsfilemissing
+#, fuzzy
+msgid "No cluster commands file was found (%s)."
+msgstr ""
+
+#: uappstrings.sclustercommandsfilenocopy
+#, fuzzy
+msgid "Could not make an editable copy of the cluster commands file: %s"
+msgstr ""
+
+#: uappstrings.sclustercommandsfilenotopened
+#, fuzzy
+msgid "Could not open %s"
+msgstr ""
+
+#: uappstrings.sclustereditcommandsfile
+#, fuzzy
+msgid "Edit commands file"
+msgstr ""
+
+#: uappstrings.sclustershowcommandsfile
+#, fuzzy
+msgid "Show commands file in folder"
+msgstr ""

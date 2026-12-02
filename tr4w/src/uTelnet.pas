@@ -120,6 +120,11 @@ procedure EnumCLUSTERCOMMANDSTXT(var FileString: ShortString);
 
 const
   MAXITEMSINTELNETPOPUPMENU = 70;
+  (* The Tags of the two actions at the foot of the Commands menu (issue 404).
+    A command item's Tag is 1000 and up, so these can never be mistaken for
+    one, and they are not counted against MAXITEMSINTELNETPOPUPMENU. *)
+  TELNET_MENU_EDIT_COMMANDS = 900;
+  TELNET_MENU_SHOW_COMMANDS = 901;
   TELNETBUTTONS = 6{$IFDEF LANG_RUS} + 1{$ENDIF};
 
 var
@@ -178,7 +183,10 @@ uses
   uPrefsForm,          // ShowPreferencesAtPage / NAV_CLUSTER -- the Configure button
   SyncObjs,          // the queue lock, shared with the cluster reader thread
   uClusterTokens,    // the braced-token parser, a leaf so it can be tested
-  uDXClusterClient,   // the socket half, extracted so it can be tested headless
+  uClusterHostList,  // the drop-down's content and selection, a leaf likewise
+  uClusterCommandsFile, // where the commands file is, and its editable copy
+  uAppPaths,         // WritableSettingsDir, DataDir -- the commands file's tiers
+  uDXClusterClient,  // the socket half, extracted so it can be tested headless
   uDXSpotParse,       // the decode half, likewise -- ProcessDX keeps only APPLY
   uAppStrings,        // SYouAreSpottedBy -- SpottedByAnotherStationText
   uBandmap,
@@ -370,6 +378,13 @@ const
 var
   ClusterTooltipText: array[0..511] of AnsiChar; // stable storage for the tip text
 
+  (* THE NAME OF A TOKEN THE LAST EXPANSION COULD NOT GIVE A VALUE (issue 404),
+    '' when every token had one.  Set by TelnetClusterTokenValue, cleared and
+    read by TelnetFormMenuHandler.  A side channel because the lookup's
+    contract is only "found or not", and the parser rightly leaves an unfound
+    token verbatim for the preview. *)
+  GUnresolvedClusterToken: string = '';
+
 // THE TOKEN VOCABULARY -- the half that needs the application's state.
 //
 // The parser itself now lives in uClusterTokens, which links without the
@@ -437,6 +452,35 @@ begin
    else if Token = 'MY_POSTALCODE' then
       begin
       Value := Settings.My.ResolvedPostalCode
+      end
+   (* {MY_CTY} AND {MY_CONT} (issue 404) -- the station's entity prefix and
+     continent, so the shipped filter lines need no operator's values typed
+     into them.  THE UNKNOWN CASE SENDS NOTHING.  Both go into a live cluster
+     filter; an empty prefix or the continent 'NONE' is what a station that
+     could not be placed holds, and sending 'spottercty=' (or leaving the
+     braces in) to a node either errors or filters every spot away, and the
+     operator learns it from a silent band map.  So the lookup answers
+     False -- the preview shows the token as typed -- and records which one,
+     and TelnetFormMenuHandler skips the command and says why on the console.
+     Skipping beats leaving the braces visible: a literal '{MY_CTY}' still
+     reaches the cluster as a command. *)
+   else if Token = 'MY_CTY' then
+      begin
+      if not ClusterCountryTokenValue(Settings.My.Country, Value) then
+         begin
+         GUnresolvedClusterToken := Token;
+         Result := False;
+         end;
+      end
+   else if Token = 'MY_CONT' then
+      begin
+      if (MyContinent = UnknownContinent) or
+         (not ClusterContinentTokenValue(ContinentTypeSA[MyContinent], Value)) then
+         begin
+         GUnresolvedClusterToken := Token;
+         Value := '';
+         Result := False;
+         end;
       end
    else if Token = 'CALL' then
       begin
@@ -542,15 +586,35 @@ end;
   everything up to the first space as host:port (see the note there, and the
   control-id bug it records). Preferences shows the same cluster the other way
   round, 'Name - host:port', because nothing parses that. }
+var
+  (* WHAT THE DROP-DOWN WAS LAST BUILT FROM, kept so the selection can be
+    decided without asking the combo, and the active cluster's NAME so that two
+    defined clusters sharing an address select the one the operator made
+    active. *)
+  GHostEntries: TClusterHostEntries;
+  GActiveClusterName: string = '';
+  (* THE ADDRESS KEPT IN THE COMBO ONLY BECAUSE THE LINK WAS UP TO IT after the
+    library was edited (see SelectClusterHost).  '' when nothing is kept.
+    Disconnect releases it: auto-reconnect dials the combo text, so a removed
+    address left there would be retried for the rest of the contest. *)
+  GKeptHostAddress: string = '';
+  (* Lines of the commands file AppendTelnetPopupMenu refused because the menu
+    was at MAXITEMSINTELNETPOPUPMENU.  Reset by every rebuild of the menu. *)
+  GClusterCommandsDropped: integer = 0;
+
 procedure AddDefinedClustersToHostList;
 var
    store: TRadioConfigStore;
    keyers: TKeyerConfigStore;
    udp: TUDPBroadcastConfig;
-   loadErr, line: string;
+   loadErr: string;
    i, defined: integer;
+   servers, names: array of string;
 begin
    defined := 0;
+   SetLength(servers, 0);
+   SetLength(names, 0);
+   GActiveClusterName := '';
    if FileExists(RadioStoreFileName) then
       begin
       store  := TRadioConfigStore.Create;
@@ -559,19 +623,13 @@ begin
       try
          if LoadConfig(RadioStoreFileName, store, keyers, loadErr, udp) then
             begin
+            GActiveClusterName := store.ActiveClusterName;
+            SetLength(servers, store.ClusterCount);
+            SetLength(names, store.ClusterCount);
             for i := 0 to store.ClusterCount - 1 do
                begin
-               if Trim(store.Cluster(i).Server) = '' then
-                  begin
-                  Continue;      // a half-entered definition is not a choice
-                  end;
-               line := Trim(store.Cluster(i).Server);
-               if Trim(store.Cluster(i).Name) <> '' then
-                  begin
-                  line := line + '  ' + Trim(store.Cluster(i).Name);
-                  end;
-               TelnetAddHostItem(line);
-               Inc(defined);
+               servers[i] := store.Cluster(i).Server;
+               names[i] := store.Cluster(i).Name;
                end;
             end
          else
@@ -585,29 +643,79 @@ begin
       end;
       end;
 
-   { THE SERVER ACTUALLY IN USE IS ALWAYS OFFERED, even when it is not in the
-     library. An operator upgrading from a version without one has TELNET SERVER
-     in their ini and a cluster that works; taking it out of the list because it
-     has no definition yet would be a regression dressed as tidiness. It does
-     NOT count towards `defined` -- it is not a library entry, and if it is the
-     only thing here the prompt still belongs on screen. }
-   if Trim(Settings.Telnet.Server) <> '' then
+   { THE SERVER ACTUALLY IN USE IS OFFERED WHEN NO DEFINED CLUSTER HAS ITS
+     ADDRESS. An operator upgrading from a version without a library has TELNET
+     SERVER in their ini and a cluster that works; taking it out of the list
+     because it has no definition yet would be a regression dressed as tidiness.
+     When a defined cluster DOES have that address it is already listed, with
+     its name, and adding the bare address as well showed one cluster twice
+     (issue 415). It does NOT count towards `defined` -- it is not a library
+     entry, and if it is the only thing here the prompt still belongs on screen.
+     The rule is BuildClusterHostEntries'; it is pinned by uTestClusterHostList. }
+   GHostEntries := BuildClusterHostEntries(servers, names,
+                                           Trim(Settings.Telnet.Server), defined);
+   for i := 0 to High(GHostEntries) do
       begin
-      TelnetAddHostItem(Trim(Settings.Telnet.Server));
+      TelnetAddHostItem(GHostEntries[i]);
       end;
 
    TelnetSetNoClustersHint(defined = 0);
+end;
+
+(* THE ADDRESS THE LIVE SESSION WAS DIALLED WITH, '' when there is none.  Only
+  fields are read (IsConnected is not a socket probe), so this is safe at any
+  time on the main thread. *)
+function ConnectedClusterAddress: string;
+begin
+   Result := '';
+   if ClusterClient.IsConnected then
+      begin
+      Result := PendingTelnetHost + ':' + IntToStr(PendingTelnetPort);
+      end;
+end;
+
+(* PUT THE RIGHT ENTRY IN THE COMBO after it has been (re)built from the
+  library.  aChosen is what it said before, '' on a first show.  The decision
+  is uClusterHostList.DecideClusterSelection's; this only carries it out and
+  remembers an address kept on account of the live link. *)
+procedure SelectClusterHost(const aChosen: string);
+var
+   entryIndex: integer;
+begin
+   GKeptHostAddress := '';
+   case DecideClusterSelection(GHostEntries, aChosen, Trim(Settings.Telnet.Server),
+                               GActiveClusterName, ConnectedClusterAddress,
+                               entryIndex) of
+      cskNothing:
+         begin
+         // no choice and no current server: the combo stays as it is
+         end;
+      cskEntry:
+         begin
+         TelnetSelectHostItem(GHostEntries[entryIndex]);
+         end;
+      cskKeepChosen:
+         begin
+         TelnetSelectHostItem(aChosen);
+         GKeptHostAddress := ClusterEntryAddress(aChosen);
+         end;
+   end;
 end;
 
 { Rebuild the drop-down after the cluster library has been edited, KEEPING THE
   OPERATOR'S CURRENT CHOICE.
 
   Called from Preferences when it saves. The selection is read before the
-  rebuild and put back after, so editing an unrelated cluster -- or adding one
-  -- does not silently repoint the window at a different server. If the entry
-  they had selected is gone, the text is still restored rather than snapped to
-  row 0: they may be connected to it right now, and a combo that disagrees with
-  the live connection is worse than one showing something not in the list.
+  rebuild and put back after (SelectClusterHost), so editing an unrelated
+  cluster -- or adding one -- does not silently repoint the window at a
+  different server.
+
+  IF THE ENTRY THEY HAD SELECTED IS GONE the old text is kept ONLY WHILE THE
+  LINK IS UP TO THAT ADDRESS, so the combo never disagrees with the live
+  connection. Otherwise the current server is selected. Putting the old text
+  back unconditionally (issue 415) meant a corrected address was never
+  selected, and because TelnetConnect dials the combo text, the next connect
+  and every auto-reconnect retried the address that had just been fixed.
 
   DOES NOTHING IF THE WINDOW HAS NEVER BEEN OPENED -- there is no list to
   rebuild, and TelnetFormShowHandler will build it correctly when it is. }
@@ -624,10 +732,142 @@ begin
    AddDefinedClustersToHostList;
    TelnetEndHostList;
 
-   if Trim(chosen) <> '' then
+   SelectClusterHost(chosen);
+end;
+
+(* THE LINK IS DOWN: A KEPT ADDRESS HAS DONE ITS JOB.  Called from Disconnect,
+  the one teardown both the operator's button and a server-initiated close
+  reach, which is before ArmTelnetRetry arms the next attempt.
+
+  Only when the combo still says the kept address.  If the operator has chosen
+  or typed something since, that is their choice and it stands -- this must
+  never replace a host somebody typed. *)
+procedure ReleaseKeptClusterHost;
+begin
+   if GKeptHostAddress = '' then
       begin
-      TelnetSelectHostItem(chosen);
+      Exit;
       end;
+
+   if SameClusterAddress(TelnetHostText, GKeptHostAddress) then
+      begin
+      logger.Info('[Telnet] %s is no longer a defined cluster and the link to it is down -- ' +
+                  'selecting the current server', [GKeptHostAddress]);
+      SelectClusterHost('');
+      end;
+   GKeptHostAddress := '';
+end;
+
+(* THE THREE FOLDERS THE COMMANDS FILE IS LOOKED FOR IN (issue 404); the order
+  and the reasons are uClusterCommandsFile's.  The settings folder is
+  WritableSettingsDir -- the one that follows --settings and is writable on
+  every platform -- and the shipped one is DataDir, which is READ-ONLY (inside
+  the signed bundle on macOS, a read-only mount in an AppImage) and is never
+  written. *)
+function ClusterCommandsFileInUse(out aTier: TClusterCommandsTier): string;
+begin
+   Result := ResolveClusterCommandsFile(CharBufferText(TR4W_LOG_PATH_NAME),
+                                        uAppPaths.WritableSettingsDir,
+                                        uAppPaths.DataDir, aTier);
+end;
+
+(* THE COMMANDS POPUP, rebuilt from the file as it is NOW.  It was built once,
+  when the window was shown, so an edit did not appear until the window was
+  closed and reopened; it is now rebuilt every time Commands is clicked.
+
+  THE TWO ACTIONS AT THE BOTTOM ARE OUTSIDE THE 70-ITEM CAP: they are added
+  after the file's lines by a different routine and are not counted in
+  ItemsInTelnetPopupMenu, so a file that fills the menu cannot push them out.
+  TelLastMenuParent is reset first, or a file that ends inside a '>' submenu
+  would swallow them into it. *)
+procedure BuildClusterCommandsMenu;
+var
+   path: string;
+   tier: TClusterCommandsTier;
+begin
+   ItemsInTelnetPopupMenu := 0;
+   TelLastMenuParent := nil;
+   GClusterCommandsDropped := 0;
+
+   TelnetMenuClear;
+   AppendTelnetPopupMenu('HELP');
+   AppendTelnetPopupMenu('SHOW/USERS');
+   AppendTelnetPopupMenu('SHOW/WWV');
+   AppendTelnetPopupMenu('SHOW/FILTER');
+
+   path := ClusterCommandsFileInUse(tier);
+   if path <> '' then
+      begin
+      // A qualified path, which EnumerateLinesInFile uses as given.
+      EnumerateLinesInFile(path, EnumCLUSTERCOMMANDSTXT, True);
+      end
+   else
+      begin
+      logger.Info('[Telnet] No %s found; the Commands menu holds only the built-in commands',
+                  [CLUSTER_COMMANDS_FILENAME]);
+      end;
+
+   if GClusterCommandsDropped > 0 then
+      begin
+      logger.Warn('[Telnet] %s has more lines than the Commands menu can hold (%d items): ' +
+                  '%d line(s) were not shown', [path, MAXITEMSINTELNETPOPUPMENU,
+                                                GClusterCommandsDropped]);
+      end;
+
+   TelLastMenuParent := nil;
+   TelnetMenuAddItem(nil, '-', -1, True);
+   TelnetMenuAddAction(SClusterEditCommandsFile, TELNET_MENU_EDIT_COMMANDS);
+   TelnetMenuAddAction(SClusterShowCommandsFile, TELNET_MENU_SHOW_COMMANDS);
+end;
+
+(* EDIT / SHOW COMMANDS FILE.  Reached through TelnetFormOnMenuAction, never
+  through the handler that sends an item's caption to the cluster. *)
+procedure TelnetFormMenuActionHandler(const aId: integer);
+var
+   path, reason: string;
+   tier: TClusterCommandsTier;
+begin
+   case aId of
+      TELNET_MENU_EDIT_COMMANDS:
+         begin
+         // The operator's copy, made from the shipped file the first time.
+         if PrepareClusterCommandsForEdit(CharBufferText(TR4W_LOG_PATH_NAME),
+                                          uAppPaths.WritableSettingsDir,
+                                          uAppPaths.DataDir, path, reason) then
+            begin
+            logger.Info('[Telnet] Editing %s', [path]);
+            OpenInDefaultTextEditor(path);
+            end
+         else if path = '' then
+            begin
+            logger.Warn('[Telnet] No %s to edit', [CLUSTER_COMMANDS_FILENAME]);
+            AddStringToTelnetConsole(UnicodeFormat(SClusterCommandsFileMissing,
+                                                   [CLUSTER_COMMANDS_FILENAME]), tstError);
+            end
+         else
+            begin
+            logger.Warn('[Telnet] Could not copy %s for editing: %s', [path, reason]);
+            AddStringToTelnetConsole(UnicodeFormat(SClusterCommandsFileNoCopy,
+                                                   [reason]), tstError);
+            end;
+         end;
+
+      TELNET_MENU_SHOW_COMMANDS:
+         begin
+         // The file the menu is showing -- an operator's copy if there is one,
+         // else the shipped file (revealed, never opened for editing).
+         path := ClusterCommandsFileInUse(tier);
+         if path = '' then
+            begin
+            AddStringToTelnetConsole(UnicodeFormat(SClusterCommandsFileMissing,
+                                                   [CLUSTER_COMMANDS_FILENAME]), tstError);
+            end
+         else
+            begin
+            ShowPathInFileManager(path);
+            end;
+         end;
+   end;
 end;
 
 { WM_INITDIALOG.  A dialog was rebuilt every time it opened; a form is created
@@ -666,14 +906,9 @@ begin
   AddDefinedClustersToHostList;
   TelnetEndHostList;
 
-  TelnetSelectHostItem(Settings.Telnet.Server);
+  SelectClusterHost('');
 
-  TelnetMenuClear;
-  AppendTelnetPopupMenu('HELP');
-  AppendTelnetPopupMenu('SHOW/USERS');
-  AppendTelnetPopupMenu('SHOW/WWV');
-  AppendTelnetPopupMenu('SHOW/FILTER');
-  EnumerateLinesInFile('CLUSTER_COMMANDS.TXT', EnumCLUSTERCOMMANDSTXT, True);
+  BuildClusterCommandsMenu;
 
   TelnetSetConnected(TelnetIsConnected);
   TelnetSetFreezePressed(TelnetFreezeMode);
@@ -713,6 +948,8 @@ begin
 
     TELNET_CMD_COMMANDS:
       begin
+      // Rebuilt from the file as it is now, so an edit shows at once.
+      BuildClusterCommandsMenu;
       TelnetShowCommandMenu;
       end;
 
@@ -781,7 +1018,18 @@ begin
   // Issue #973: expand braced tokens to live values before sending.  Capped at
   // 250 so SendViaTelnetSocket's CRLF append cannot overflow its 256-byte
   // buffer when expansion GROWS the string.
+  GUnresolvedClusterToken := '';
   Expanded := AnsiString(SegmentsToText(TelnetClusterSegments(Item)));
+  if GUnresolvedClusterToken <> '' then
+     begin
+     // {MY_CTY} or {MY_CONT} had no usable value: send NOTHING (see
+     // TelnetClusterTokenValue) and tell the operator which command and why.
+     logger.Warn('[Telnet] Not sent, {%s} is unknown for this station: %s',
+                 [GUnresolvedClusterToken, Item]);
+     AddStringToTelnetConsole(UnicodeFormat(SClusterCommandNotSent,
+                                            [GUnresolvedClusterToken]), tstError);
+     Exit;
+     end;
   if Length(Expanded) > 250 then
      begin
      SetLength(Expanded, 250);
@@ -974,6 +1222,14 @@ begin
         // greyed, Disconnect enabled -- and TelThreadID was never cleared,
         // which also blocked reconnecting.  (NY4I: sent `bye` to the
         // simulator, 2026-08-04.)
+        //
+        // THE REASON IS LOGGED FIRST, session or not: a failed connect has no
+        // session, so the line below that explains it ("could not resolve ...")
+        // used to be discarded and the log read "no socket error reported".
+        if aEvent.Text <> '' then
+           begin
+           logger.Warn('[Telnet] Link reported: %s', [string(aEvent.Text)]);
+           end;
         if TelnetSessionActive then
            begin
            if aEvent.Code <> 0 then
@@ -1095,7 +1351,12 @@ procedure TClusterEvents.Disconnected(const Text: string; Code: Integer);
 begin
   // Connect failure and mid-session close are the same message to the user; the
   // handler distinguishes them, as before, by which KIND it receives.
-  QueueClusterEvent(cekClosed, Code, '');
+  (* THE REASON TRAVELS WITH THE EVENT (issue 415, related item).  It was dropped
+    here -- '' was queued -- so a name that would not resolve reached the log as
+    "no socket error reported (see the preceding reason)" with no reason
+    anywhere before it: the resolver's error carries code 0, and the text was
+    the only place it lived. *)
+  QueueClusterEvent(cekClosed, Code, AnsiString(Text));
 end;
 
 // Runs on its own thread purely because Connect BLOCKS (10 s timeout) and must
@@ -1131,8 +1392,8 @@ end;
 // (UI access stays on the UI thread), then spawns the I/O thread.
 procedure StartTelnetConnect;
 var
-  i: integer;
   Host: string;
+  Port: integer;
 begin
   if ThreadStarted(TelThreadID) then
      begin
@@ -1164,19 +1425,15 @@ begin
     empty string and TR4W dialled ":23" forever, retrying on the backoff with a
     perfectly healthy-looking log.  A number is not a name and the compiler
     cannot check it. }
-  Host := TelnetHostText;
-
-  i := Pos(' ', Host);
-  if i > 0 then
+  (* THE SAME ROUTINE THE DROP-DOWN USES to tell whether two entries are one
+    server (issue 415): the address is taken out of an entry in one place. *)
+  if SplitClusterAddress(TelnetHostText, Host, Port) then
      begin
-     Host := Copy(Host, 1, i - 1);
-     end;
-
-  i := Pos(':', Host);
-  if i > 0 then
+     PendingTelnetPort := Port;
+     end
+  else
      begin
-     PendingTelnetPort := StrToIntDef(Copy(Host, i + 1, MaxInt), 23);
-     Host := Copy(Host, 1, i - 1);
+     Host := '';
      end;
 
   if Host = '' then
@@ -1309,6 +1566,11 @@ begin
   // Session is over: the next TELNET_CLOSED (a late one from the reader, say)
   // must not run this teardown a second time.
   TelnetSessionActive := False;
+
+  // The link is down, so an address kept in the combo only because the link was
+  // up to it (the library was edited meanwhile) must not outlive the session:
+  // the retry that follows dials the combo text.
+  ReleaseKeptClusterHost;
 
   { One call, one fact -- see the note in the connected handler.  The two
     EnableWindow calls against control ids 104 and 102 that stood here are part
@@ -2282,6 +2544,9 @@ var
 begin
   if ItemsInTelnetPopupMenu > MAXITEMSINTELNETPOPUPMENU - 1 then
      begin
+     // Counted, so BuildClusterCommandsMenu can say how many lines of the file
+     // the menu could not show -- they used to vanish without a word.
+     Inc(GClusterCommandsDropped);
      Exit;
      end;
   if MenuText = '' then
@@ -2387,6 +2652,7 @@ initialization
   TelnetFormOnCommand         := @TelnetFormCommandHandler;
   TelnetFormOnSend            := @TelnetFormSendHandler;
   TelnetFormOnMenu            := @TelnetFormMenuHandler;
+  TelnetFormOnMenuAction      := @TelnetFormMenuActionHandler;
   TelnetFormOnConsoleDblClick := @TelnetFormConsoleDblClickHandler;
   ClusterClient := TDXClusterClient.Create;
   ClusterClient.OnLine         := ClusterEvents.Line;

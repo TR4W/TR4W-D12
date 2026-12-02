@@ -489,8 +489,24 @@ SectionEnd
 ;SectionEnd
 
 
-Section /o "cluster_commands.txt" Secclustercomm
+Section "cluster_commands.txt" Secclustercomm
+  ; WAS /o (UNCHECKED BY DEFAULT), so a default install never laid this file
+  ; down and the DX cluster window's Commands menu held only its four built-in
+  ; commands (issue 404; no other line of this script installs it).  Checked
+  ; now.
+  ;
+  ; INSTALLED ONLY WHEN ABSENT.  Operators have edited the copy in the program
+  ; folder in place, and an upgrade must not replace what they wrote -- never
+  ; delete or overwrite an existing user file.  The program now reads a personal
+  ; copy in the settings folder first (Commands > Edit commands file makes it),
+  ; so this file is the shipped fallback.
+  ;
+  ; OPEN, the permanent fix from issue 404: ship cluster_commands.txt.sample and
+  ; never install the operator's file at all.  Until then an existing file keeps
+  ; its old content on upgrade, including lines (and tokens) added since.
+  SetOverwrite off
   File ..\target\cluster_commands.txt
+  SetOverwrite on
 SectionEnd
 
 Section "TRMASTER.DTA" Sectrmaster

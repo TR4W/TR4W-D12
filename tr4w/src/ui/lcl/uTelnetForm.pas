@@ -115,6 +115,8 @@ type
       procedure ConsoleDblClick(Sender: TObject);
       procedure MenuItemClick(Sender: TObject);
       procedure AttachCommandHandler(const aItem: TMenuItem);
+      procedure ActionItemClick(Sender: TObject);
+      procedure AttachActionHandler(const aItem: TMenuItem);
    private
       { BUILT IN CODE, NOT DESIGNED.  It carries no designed content -- the
         glyphs are added from the compiled-in resource at create -- so putting
@@ -178,6 +180,11 @@ var
    { A cluster command was chosen from the popup.  Carries the item's Tag,
      which is the same 1000-based id the Win32 menu used. }
    TelnetFormOnMenu: procedure(const aId: integer) = nil;
+
+   (* A menu ACTION was chosen -- Edit commands file, Show commands file in
+     folder.  A separate event from the one above on purpose: that one sends
+     the item's CAPTION to the cluster, and these captions are never commands. *)
+   TelnetFormOnMenuAction: procedure(const aId: integer) = nil;
 
 procedure CreateTR4WTelnetWindow;
 
@@ -252,6 +259,11 @@ procedure TelnetRememberCommand(const aText: string);
 procedure TelnetMenuClear;
 function  TelnetMenuAddItem(const aParent: TMenuItem; const aCaption: string;
                             const aId: integer; const aEnabled: boolean): TMenuItem;
+(* A MENU ITEM THAT DOES SOMETHING RATHER THAN SENDS SOMETHING.  Always top
+  level, and wired to TelnetFormOnMenuAction, never to the handler that sends
+  the caption to the cluster.  aId is the item's Tag and must not be one a
+  command can carry (those are 1000 and up). *)
+function  TelnetMenuAddAction(const aCaption: string; const aId: integer): TMenuItem;
 procedure TelnetShowCommandMenu;
 { The caption of the item carrying this id, '' if there is none.  The caller
   needs the TEXT because that is the cluster command; the id only identifies
@@ -971,6 +983,19 @@ begin
    aItem.OnClick := MenuItemClick;
 end;
 
+procedure TfrmTelnet.ActionItemClick(Sender: TObject);
+begin
+   if Assigned(TelnetFormOnMenuAction) and (Sender is TMenuItem) then
+      begin
+      TelnetFormOnMenuAction(TMenuItem(Sender).Tag);
+      end;
+end;
+
+procedure TfrmTelnet.AttachActionHandler(const aItem: TMenuItem);
+begin
+   aItem.OnClick := ActionItemClick;
+end;
+
 procedure TfrmTelnet.ConsoleDblClick(Sender: TObject);
 begin
    if (lstConsole.ItemIndex >= 0) and Assigned(TelnetFormOnConsoleDblClick) then
@@ -1448,6 +1473,21 @@ begin
       begin
       aParent.Add(Result);
       end;
+end;
+
+function TelnetMenuAddAction(const aCaption: string; const aId: integer): TMenuItem;
+begin
+   Result := nil;
+   if not FormUsable then
+      begin
+      Exit;
+      end;
+
+   Result := TMenuItem.Create(TR4WTelnetForm.popCommands);
+   Result.Caption := aCaption;
+   Result.Tag := aId;
+   TR4WTelnetForm.AttachActionHandler(Result);
+   TR4WTelnetForm.popCommands.Items.Add(Result);
 end;
 
 { Depth-first, because commands live in submenus.  Recursive rather than a
