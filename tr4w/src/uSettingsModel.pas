@@ -4007,6 +4007,19 @@ type
       FKeptForced: TStringList;
       (* See AwaitingStartupLoad. *)
       FAwaitingStartupLoad: boolean;
+      (* EVERY SECRET'S BUILT-IN VALUE, path=value, captured in the
+        constructor before anything is assigned (issue 392). See
+        SecretNeedsNoVault. *)
+      FSecretDefaults: TStringList;
+      (* THE SECRET PATHS THE VAULT MAY HOLD AN ENTRY FOR: a <Name>Ref was
+        loaded, or this object stored the value. Only these are ever removed
+        or overwritten by a save that holds nothing to store. *)
+      FSecretsInVault: TStringList;
+      (* True when a save has nothing to put in the vault for this secret and
+        no entry of ours can be there to remove or replace. See
+        ProtectSecretsInDocument. *)
+      function SecretNeedsNoVault(const aPath, aValue: string): boolean;
+      procedure CaptureSecretDefaults;
       procedure BuildCommandMap;
       (* The path KeepStationValue may keep for this command, or '' -- see
         there for what is excluded and why. *)
@@ -4028,7 +4041,7 @@ type
       (* Applied to the finished document and to the freshly loaded
         object, NOT inside the streamer. See ProtectSecretsInDocument. *)
       procedure ProtectSecretsInDocument(const aDoc: TJSONObject);
-      procedure UnprotectSecretsAfterLoad;
+      procedure UnprotectSecretsAfterLoad(const aObj: TJSONObject);
       (* A settings file written before BACKUP DESTINATION: see FromJSON. *)
       procedure CarryFormerBackupFileName(const aObj: TJSONObject);
       (* A settings file written before FREQUENCY POLL RATE moved to the
@@ -6360,10 +6373,20 @@ begin
    FStated.CaseSensitive := True;
    FStated.Sorted := True;
    FStated.Duplicates := dupIgnore;
+
+   (* THE SECRETS' BUILT-IN VALUES, while the groups still hold them. *)
+   FSecretDefaults := TStringList.Create;
+   CaptureSecretDefaults;
+   FSecretsInVault := TStringList.Create;
+   FSecretsInVault.CaseSensitive := False;
+   FSecretsInVault.Sorted := True;
+   FSecretsInVault.Duplicates := dupIgnore;
 end;
 
 destructor TR4WSettings.Destroy;
 begin
+   FSecretsInVault.Free;
+   FSecretDefaults.Free;
    FKeptForced.Free;
    FKept.Free;
    FStated.Free;
@@ -7933,7 +7956,86 @@ end;
   IF THE VAULT REFUSES, NEITHER MEMBER IS WRITTEN. The password is not put
   anywhere weaker and not left in the file in the clear -- it is kept for the
   session and asked for again, and the keychain reports why.
+
+  A SECRET THE OPERATOR NEVER SET IS NOT TAKEN TO THE VAULT AT ALL (issue
+  392). On a Linux account with no keyring the first save of a true first
+  start stopped the program for good, storing Server.Password -- which held
+  only its built-in 'TR4WSERVER'. The rule, per secret:
+
+    empty or the built-in value, and no entry of ours can exist
+        -> no vault call, no reference. The next load leaves the property
+           at its built-in value, which is what it was.
+    empty, and an entry may exist (a reference was loaded, or this object
+    stored it)
+        -> StoreSecret(name, ''), exactly as before: the entry is removed,
+           or KEPT with its reference when this session could not read it.
+    anything else -- including the built-in value over an existing entry
+        -> stored, as before. Putting the built-in value over the old entry
+           is what keeps a password changed BACK to the default from coming
+           back as the old one at the next start (the read-failed case would
+           otherwise keep the old entry and its reference).
 *)
+function TR4WSettings.SecretNeedsNoVault(const aPath, aValue: string): boolean;
+var
+   defaultIndex: integer;
+   isDefault: boolean;
+begin
+   if FSecretsInVault.IndexOf(AnsiString(aPath)) >= 0 then
+      begin
+      Result := False;
+      Exit;
+      end;
+   defaultIndex := FSecretDefaults.IndexOfName(AnsiString(aPath));
+   isDefault := (defaultIndex >= 0) and
+                (aValue = string(FSecretDefaults.ValueFromIndex[defaultIndex]));
+   Result := (aValue = '') or isDefault;
+end;
+
+(* Every secret's value on the object as the constructor left it. The same
+  path spelling ProtectSecretsInDocument and UnprotectSecretsAfterLoad build:
+  the published property names, dot-separated. *)
+procedure TR4WSettings.CaptureSecretDefaults;
+
+   procedure Walk(const aObj: TObject; const aPrefix: string);
+   var
+      props: PPropList;
+      count, i: integer;
+      info: PPropInfo;
+      child: TObject;
+      path: string;
+   begin
+      count := GetPropList(aObj.ClassInfo, props);
+      if count = 0 then
+         begin
+         Exit;
+         end;
+      try
+         for i := 0 to count - 1 do
+            begin
+            info := props^[i];
+            path := aPrefix + string(info^.Name);
+            if info^.PropType^.Kind = tkClass then
+               begin
+               child := GetObjectProp(aObj, info);
+               if child <> nil then
+                  begin
+                  Walk(child, path + '.');
+                  end;
+               end
+            else if IsSecretProperty(info) then
+               begin
+               FSecretDefaults.Add(AnsiString(path + '=' + GetUnicodeStrProp(aObj, info)));
+               end;
+            end;
+      finally
+         FreeMem(props);
+      end;
+   end;
+
+begin
+   Walk(Self, '');
+end;
+
 procedure TR4WSettings.ProtectSecretsInDocument(const aDoc: TJSONObject);
 
    procedure Walk(const aObj: TObject; const aNode: TJSONObject;
@@ -7947,6 +8049,7 @@ procedure TR4WSettings.ProtectSecretsInDocument(const aDoc: TJSONObject);
       name: string;
       secretName: string;
       plainValue: string;
+      vaultIndex: integer;
    begin
       if aNode = nil then
          begin
@@ -7990,10 +8093,29 @@ procedure TR4WSettings.ProtectSecretsInDocument(const aDoc: TJSONObject);
                  took it or refused, the password does not go in the file. *)
                aNode.Delete(idx);
 
+               (* NOTHING TO STORE AND NOTHING OF OURS TO REMOVE: the vault
+                 is not asked. See the rule above SecretNeedsNoVault. *)
+               if SecretNeedsNoVault(secretName, plainValue) then
+                  begin
+                  Continue;
+                  end;
+
                if StoreSecret(secretName, plainValue) then
                   begin
+                  FSecretsInVault.Add(AnsiString(secretName));
                   aNode.Add(UTF8Encode(name + KEYCHAIN_REF_SUFFIX),
                             UTF8Encode(secretName));
+                  end
+               else if plainValue = '' then
+                  begin
+                  (* REMOVED, or the removal was refused and reported. Either
+                    way no reference is written, so the next load will not
+                    look for it; this session stops asking too. *)
+                  vaultIndex := FSecretsInVault.IndexOf(AnsiString(secretName));
+                  if vaultIndex >= 0 then
+                     begin
+                     FSecretsInVault.Delete(vaultIndex);
+                     end;
                   end;
                end;
             end;
@@ -8364,7 +8486,7 @@ begin
    (* AND THE SECRETS COME OUT OF THE VAULT, for the same reason the ranges
      are re-imposed here: the de-streamer assigned what the file carried, and
      for a secret the file carries nothing. *)
-   UnprotectSecretsAfterLoad;
+   UnprotectSecretsAfterLoad(aObj);
    CarryFormerBackupFileName(aObj);
    CarryFormerFrequencyPollRate(aObj);
    (* THE ONE-SHOT FIXUP FOR THE HAMSCORE URL (issue 250): after the load, so
@@ -8429,14 +8551,35 @@ begin
    AssignByCommand('BACKUP LOG FILE NAME', UTF8Decode(logNode.Items[oldIndex].AsString));
 end;
 
-procedure TR4WSettings.UnprotectSecretsAfterLoad;
+procedure TR4WSettings.UnprotectSecretsAfterLoad(const aObj: TJSONObject);
 
-   procedure Walk(const aObj: TObject; const aPrefix: string);
+   (* The member of aNode called aName, or nil -- aNode may itself be nil: a
+     group the file does not carry. *)
+   function MemberOf(const aNode: TJSONObject; const aName: string): TJSONData;
+   var
+      idx: integer;
+   begin
+      Result := nil;
+      if aNode = nil then
+         begin
+         Exit;
+         end;
+      idx := aNode.IndexOfName(UTF8Encode(aName));
+      if idx >= 0 then
+         begin
+         Result := aNode.Items[idx];
+         end;
+   end;
+
+   procedure Walk(const aObj: TObject; const aNode: TJSONObject;
+                  const aPrefix: string);
    var
       props: PPropList;
       count, i: integer;
       info: PPropInfo;
       child: TObject;
+      childNode: TJSONData;
+      plainMember: TJSONData;
       path: string;
       plain: string;
    begin
@@ -8456,29 +8599,57 @@ procedure TR4WSettings.UnprotectSecretsAfterLoad;
                child := GetObjectProp(aObj, info);
                if child <> nil then
                   begin
-                  Walk(child, path + '.');
+                  childNode := MemberOf(aNode, string(info^.Name));
+                  if childNode is TJSONObject then
+                     begin
+                     Walk(child, TJSONObject(childNode), path + '.');
+                     end
+                  else
+                     begin
+                     Walk(child, nil, path + '.');
+                     end;
                   end;
                end
             else if IsSecretProperty(info) then
                begin
                (*
-                 WHAT THE DE-STREAMER LEFT IN THE PROPERTY DECIDES WHICH
-                 CASE THIS IS.
+                 THE FILE DECIDES WHICH CASE THIS IS (issue 392), not what
+                 the property holds.
 
-                 It assigned whatever member matched the property name. For a
-                 file this build wrote there is no such member -- only
-                 <Name>Ref, which the de-streamer ignored -- so the property
-                 is EMPTY and the value comes from the vault.
+                 A NON-EMPTY <Name> MEMBER IS A PLAINTEXT PASSWORD from
+                 before any of this. The de-streamer has assigned it and it
+                 is left exactly as it is; the next save puts it in the
+                 vault and removes it from the file. That is the whole of
+                 the upgrade path, and it needs no flag day.
 
-                 A NON-EMPTY PROPERTY IS A PLAINTEXT PASSWORD from before any
-                 of this, and it is left exactly as it is. The next save puts
-                 it in the vault and removes it from the file. That is the
-                 whole of the upgrade path, and it needs no flag day.
+                 A <Name>Ref MEMBER MEANS THE VAULT HOLDS IT, and that is the
+                 only case that asks the vault. It used to be asked whenever the
+                 property was EMPTY, which went wrong both ways:
+                   * a secret never stored was read at every start, and the
+                     store's "holds no such secret" was logged as a warning
+                     each time (seen on every Mac start);
+                   * Server.Password is built holding 'TR4WSERVER', so it was
+                     never empty and a stored server password was NEVER read
+                     back -- and the next save wrote the default over it.
+
+                 NEITHER MEMBER: nothing was stored, and the property keeps
+                 the value it has -- the built-in one on a fresh object. The
+                 vault is not asked.
                *)
-               if GetUnicodeStrProp(aObj, info) <> '' then
+               plainMember := MemberOf(aNode, string(info^.Name));
+               if (plainMember <> nil) and (plainMember.JSONType = jtString) and
+                  (plainMember.AsString <> '') then
                   begin
                   Continue;
                   end;
+               if MemberOf(aNode, string(info^.Name) + KEYCHAIN_REF_SUFFIX) = nil then
+                  begin
+                  Continue;
+                  end;
+
+               (* AN ENTRY OF OURS MAY BE THERE from here on, whether or not
+                 it reads: a save that holds nothing must still remove it. *)
+               FSecretsInVault.Add(AnsiString(path));
 
                (* A REFUSAL LEAVES THE SETTING EMPTY, deliberately. The store
                  says what went wrong -- a revoked credential, a file from
@@ -8501,7 +8672,7 @@ procedure TR4WSettings.UnprotectSecretsAfterLoad;
    end;
 
 begin
-   Walk(Self, '');
+   Walk(Self, aObj, '');
 end;
 
 procedure FlattenLegacyCommands(const aCommands: TJSONObject;

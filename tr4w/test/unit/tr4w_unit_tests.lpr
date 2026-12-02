@@ -786,6 +786,7 @@ uses
    uTestTelnetConsoleKinds in 'uTestTelnetConsoleKinds.pas',
    uTestCrashContext    in 'uTestCrashContext.pas',
    uTestKeychain     in 'uTestKeychain.pas',
+   uTestSecretDefaults in 'uTestSecretDefaults.pas',
    uTestWindowSnap      in 'uTestWindowSnap.pas',
    uAppPaths            in '..\..\src\uAppPaths.pas',
    uDomFileKeys         in '..\..\src\uDomFileKeys.pas',
@@ -1583,6 +1584,7 @@ begin
    RegisterSuite(THPTimerTests.Create('HPTimer'));
    RegisterSuite(TLogNoteTests.Create('LogNote'));
    RegisterSuite(TKeychainTests.Create('Keychain'));
+   RegisterSuite(TSecretDefaultsTests.Create('SecretDefaults'));
    RegisterSuite(TTestWindowSnap.Create('WindowSnap'));
    RegisterSuite(TLogBinaryFileTests.Create('LogBinaryFile'));
    RegisterSuite(TLogDatabaseTests.Create('LogDatabase'));

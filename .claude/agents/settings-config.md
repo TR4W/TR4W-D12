@@ -206,6 +206,27 @@ that in both directions.
   queue). The remembered list is main-thread only and unlocked; every caller
   is the settings load/save or the radio store. Pinned in `uTestKeychain`
   (`TReadLockedKeychain`, shared with `uTestRadioConfigStore`).
+- **A SECRET THE OPERATOR NEVER SET DOES NOT GO NEAR THE VAULT (issue 392,
+  2026-12-02).** The four settings secrets are `Server.Password` (built-in
+  `TR4WSERVER`), `Server.TailcatAddress`, `Hamscore.Password` and
+  `ExternalLogger.ApiKey` (all `''`). `ProtectSecretsInDocument` skips one
+  that is empty or its built-in value (captured in the constructor,
+  `FSecretDefaults`) **unless an entry of ours may exist** (`FSecretsInVault`:
+  a `<Name>Ref` was loaded, or this object stored it). Empty with an entry ->
+  `StoreSecret(name, '')` as before (removed, or kept with its Ref after a
+  failed read). The built-in value over an entry -> STORED, so a password
+  changed back to the default cannot come back as the old one.
+  **`UnprotectSecretsAfterLoad` reads the vault ONLY for a `<Name>Ref` the file
+  carries** (a non-empty plaintext member is still the legacy upgrade).
+  It used to read whenever the property was EMPTY, which (a) read every
+  never-stored secret at each start -- the Mac "holds no such secret" warning
+  -- and (b) never read `Server.Password` (never empty), so a changed server
+  password came back as `TR4WSERVER` and the next save overwrote the vault.
+  Pinned by `uTestSecretDefaults` (counting vault: zero calls on a fresh save
+  and a Ref-less load). **Not covered:** the library stores
+  (`uKeychainJSON.AddProtectedPassword`: radios, clusters, logger
+  definitions) still call `StoreSecret(name, '')` -- a vault DELETE -- for
+  every definition with an empty password on every save.
 - **ONE HOME FOR THE LOG LEVEL: `Settings.Log.DebugLevel`** (default DEBUG,
   NY4I 2026-09-14). The radio store's `logging.level` is written only when an
   operator CHOSE a level; absent or `''` means **no opinion**, and
