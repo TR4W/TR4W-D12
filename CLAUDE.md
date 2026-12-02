@@ -451,6 +451,17 @@ vendored because the gate must run on a clean clone with no network; it is Pytho
 leave its indentation alone and record any patch in `VENDORED.md`. `uTestADIF` also pins every tag
 TR4W writes against ADIF 3.1.6's field list (`ADIF_SPEC_VERSION` in `uADIF`).
 
+**adifmt DECIDES, K1MU's validator is a second opinion (NY4I, 2026-12-01), and TR4W NEVER EXPORTS
+NON-COMPLIANT ADIF.** `uADIF.EmitADIFContact` is the one place every record passes, and it moves a
+`STATE`/`MY_STATE` that ADIF does not allow for its DXCC (291, 6, 110, 1 only) out of the record into
+`APP_TR4W_NONCOMPLIANT_<TAG>` with the original value, and logs a Warn. The contact is kept. The script
+therefore fails the run on (1) any adifmt error not listed in `expected-adifmt-<source>.txt`, (2) any
+`APP_TR4W_NONCOMPLIANT_*` not pinned in `expected-noncompliant-<source>.txt`, and a pinned one that is
+not written, and (3) adifmt no longer rejecting a synthetic `STATE ON` / DXCC 291 record. The Winter Field
+Day `ON` record and ARKTIKA's `MY_STATE 343` (its sent exchange; ARKTIKA is not an ADIF contest) are the
+two pinned ones. An unknown `CONTEST_ID` is an adifmt WARNING and decides nothing. adifmt is not in
+`release.yml` yet.
+
 ### MANDATORY: a headless run of the app goes through the launcher, or does what it does
 
 `tr4w/test/Run-Headless.ps1 <app arguments>`. It runs from `tr4w/target` (so the tracked

@@ -3,8 +3,13 @@
 #
 # IS THE ADIF TR4W WRITES ACCEPTED BY AN INDEPENDENT VALIDATOR?
 #
-# Runs K1MU's ADIF validator (tools/adifvalidator, vendored -- see its
-# VENDORED.md) over the ADIF the three producers write:
+# TWO VALIDATORS, AND adifmt DECIDES (NY4I, 2026-12-01: "adifmt is the more up
+# to date parser. YOu can use K1MU's tool but as a check. adifmt is the
+# decider."). adifmt is flwyd/adif-multitool. K1MU's validator
+# (tools/adifvalidator, vendored -- see its VENDORED.md) runs as a second
+# opinion: its findings are printed and decide nothing.
+#
+# The ADIF the three producers write:
 #
 #   corpus     build-out/corpus-work/<slug>/*.ADI   export-d12-corpus.sh
 #   roundtrip  build-out/adif-validate/roundtrip/   test-adif-roundtrip.sh
@@ -16,28 +21,22 @@
 # work files as it goes, and the matrix keeps its ADIF inside .matrix records).
 # With no argument it checks all three.
 #
-# WHAT FAILS THE RUN: any "Compliance error" -- the file is not valid ADIF
-# (an unknown tag, a MODE not in the enumeration, a SUBMODE of the wrong MODE)
-# -- that is not PINNED, and any pin that matches nothing.
+# WHAT FAILS THE RUN: any adifmt ERROR that is not EXPECTED, and any expected
+# error that adifmt does not report. adifmt's warnings are listed and decide
+# nothing.
 #
-# THE PINS, known-findings-<source>.txt beside this script: one line per
-# excused finding, "<file>|<count>|<message>" exactly as the run reports it
-# (the line number is dropped), a "#" comment above each block saying WHY. A
-# finding is excused only by its exact line, count included; a pin that no
-# longer matches a finding FAILS as stale, so a fixed defect cannot stay
-# excused -- the corpus's known.*.diff rule. There is no switch to skip the
-# check. Use a pin only for SYNTHETIC INPUT (the matrix feeds every contest
-# one fixed table of QSOs, some of which no live entry could produce); a real
-# defect is fixed in the exporter.
-# WHAT DOES NOT: "Consistency error" findings, which judge DATA the validator
-# knows better than the contest does (a zone that does not fit a country, a
-# call sign it thinks is odd). They are counted and the distinct kinds listed,
-# so a new kind is visible, but they are not this gate's verdict.
+# THE EXPECTED ERRORS, expected-adifmt-<source>.txt beside this script: one
+# line each, "<name>|<count>|<message>" exactly as the run reports it (the
+# record number is dropped), a "#" comment above each saying WHY. <name> is the
+# corpus set's folder, or the file's name for the other sources. AN EXPECTED
+# ERROR IS ALSO A CHECK OF THE CHECK: if adifmt stops rejecting a value that is
+# known to be wrong, the run fails.
 #
 # IT FAILS CLOSED. A check that passes because it checked nothing is worse than
 # no check (CLAUDE.md, "guards must not fail open"). Each of these exits 1 with
-# a message: no python, no validator, a requested source with zero files, the
-# validator crashing or producing no summary line.
+# a message: no adifmt, a requested source with zero files, adifmt ending in a
+# way that is not a validation result, no python or no K1MU validator, or the
+# K1MU validator crashing.
 set -u
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -167,96 +166,188 @@ while read -r src f; do
    grep 'Consistency error' "$cons" | sed 's/^Consistency error on line [0-9]*: //' >> "$WORK/cons-kinds.txt"
 done < "$LIST"
 
-# ---- the pins. For each source that ran: what is not excused, and what is
-# excused but no longer happens.
-unexcused=0; stale=0
+# ---- the second opinion: K1MU's findings, printed, deciding nothing.
 echo
+printf 'second opinion (K1MU, decides nothing): %d file(s), %d compliance error(s), %d consistency finding(s)\n' \
+   "$files" "$comp_total" "$cons_total"
 for s in corpus roundtrip matrix; do
-   [ -n "${src_files[$s]:-}" ] || continue
-   actual="$WORK/actual-$s.txt"
-   [ -f "$actual" ] || : > "$actual"
-   pins="$HERE/known-findings-$s.txt"
-   clean="$WORK/pins-$s.txt"
-   : > "$clean"
-   if [ -f "$pins" ]; then
-      grep -v '^[[:space:]]*#' "$pins" | tr -d '\r' | grep -v '^[[:space:]]*$' > "$clean"
-   fi
-   n_actual=$(wc -l < "$actual")
-   n_pins=$(wc -l < "$clean")
-   : > "$WORK/unexcused-$s.txt"
-   : > "$WORK/stale-$s.txt"
-   if [ "$n_pins" -gt 0 ]; then
-      grep -Fxv -f "$clean" "$actual" > "$WORK/unexcused-$s.txt"
-   else
-      cat "$actual" > "$WORK/unexcused-$s.txt"
-   fi
-   if [ "$n_actual" -gt 0 ]; then
-      grep -Fxv -f "$actual" "$clean" > "$WORK/stale-$s.txt"
-   else
-      cat "$clean" > "$WORK/stale-$s.txt"
-   fi
-   u=$(wc -l < "$WORK/unexcused-$s.txt")
-   t=$(wc -l < "$WORK/stale-$s.txt")
-   unexcused=$((unexcused + u))
-   stale=$((stale + t))
-   printf '  %-10s %4d file(s), %d compliance error(s): %d finding line(s), %d pinned, %d NOT pinned, %d stale pin(s)\n' \
-      "$s" "${src_files[$s]}" "${src_comp[$s]:-0}" "$n_actual" "$((n_actual - u))" "$u" "$t"
-   if [ "$u" -gt 0 ]; then
-      echo "    NOT PINNED (file|count|message):"
-      head -40 "$WORK/unexcused-$s.txt" | sed 's/^/      /'
-      [ "$u" -gt 40 ] && echo "      ... $((u - 40)) more in $WORK/unexcused-$s.txt"
-   fi
-   if [ "$t" -gt 0 ]; then
-      echo "    STALE PIN -- it matches no finding (remove it from known-findings-$s.txt):"
-      sed 's/^/      /' "$WORK/stale-$s.txt"
-   fi
+   [ -s "$WORK/actual-$s.txt" ] || continue
+   echo "    $s compliance findings (file|count|message):"
+   head -20 "$WORK/actual-$s.txt" | sed 's/^/      /'
 done
-
 if [ "$cons_total" -gt 0 ]; then
-   echo
-   echo "consistency findings (reported, NOT a verdict): $cons_total"
    sort "$WORK/cons-kinds.txt" | uniq -c | sort -rn | head -12 | sed 's/^/    /'
 fi
 
-# ---- adifmt (flwyd/adif-multitool), ADVISORY. NY4I, 2026-11-19: adifmt should
-# supersede the vendored validator, and it knows ADIF 3.1.8 (JTTY). It is a Go
-# program installed with `go install`, which a clean clone cannot do without a
-# network fetch, so it is NOT the gate: when it is on PATH (or in ~/go/bin) its
-# WARNING and ERROR lines are counted and the first few shown; when it is not,
-# one line says so. Never a verdict until it can be vendored as a binary.
+# ---- THE VERDICT: adifmt (flwyd/adif-multitool). A Go program installed with
+# `go install`; ADIFMT_BIN names one directly.
 ADIFMT=""
-if command -v adifmt >/dev/null 2>&1; then
+if [ -n "${ADIFMT_BIN:-}" ]; then
+   ADIFMT="$ADIFMT_BIN"
+elif command -v adifmt >/dev/null 2>&1; then
    ADIFMT="adifmt"
 elif [ -x "$HOME/go/bin/adifmt.exe" ]; then
    ADIFMT="$HOME/go/bin/adifmt.exe"
 elif [ -x "$HOME/go/bin/adifmt" ]; then
    ADIFMT="$HOME/go/bin/adifmt"
 fi
+[ -n "$ADIFMT" ] && "$ADIFMT" version >/dev/null 2>&1 \
+   || die "adifmt does not run here, and it decides this check (go install github.com/flwyd/adif-multitool/cmd/adifmt@latest, or set ADIFMT_BIN)"
+
+: > "$WORK/adifmt-findings.txt"
+broken=""
+while read -r src f; do
+   if [ "$src" = "corpus" ]; then
+      name="$(basename "$(dirname "$f")")"
+   else
+      name="$(basename "$f")"
+   fi
+   "$ADIFMT" validate "$(native "$f")" >/dev/null 2>"$WORK/adifmt-one.txt"
+   rc=$?
+   tr -d '\r' < "$WORK/adifmt-one.txt" > "$WORK/adifmt-one.lf"
+   errs=$(grep -c '^ERROR on ' "$WORK/adifmt-one.lf")
+   # A non-zero exit must be adifmt's own "got N errors" for the N lines read.
+   # Anything else -- a file it could not parse, a changed message -- is not a
+   # result, and must not pass as "no errors".
+   if [ "$rc" -ne 0 ] && ! grep -q "validate got $errs errors" "$WORK/adifmt-one.lf"; then
+      broken="$broken $name(rc=$rc)"
+      tail -5 "$WORK/adifmt-one.lf" | sed 's/^/           /' >&2
+   fi
+   if [ "$rc" -eq 0 ] && [ "$errs" -ne 0 ]; then
+      broken="$broken $name(errors-with-exit-0)"
+   fi
+   grep -E '^(WARNING|ERROR) on ' "$WORK/adifmt-one.lf" \
+      | sed -E "s/^(WARNING|ERROR) on .* record ([0-9]+): /\1|$src|$name|\2|/" \
+      >> "$WORK/adifmt-findings.txt"
+done < "$LIST"
+
+n_err=$(grep -c '^ERROR|' "$WORK/adifmt-findings.txt")
+n_warn=$(grep -c '^WARNING|' "$WORK/adifmt-findings.txt")
 echo
-if [ -z "$ADIFMT" ]; then
-   echo "adifmt: not installed here -- advisory pass skipped (go install github.com/flwyd/adif-multitool/cmd/adifmt@latest)"
-else
-   : > "$WORK/adifmt-findings.txt"
+echo "adifmt $("$ADIFMT" version 2>&1 | head -1) (DECIDES): $files file(s), $n_err error(s), $n_warn warning(s)"
+awk -F'|' '{ printf "    %-7s %s record %s: %s\n", $1, $3, $4, $5 }' "$WORK/adifmt-findings.txt" | head -30
+
+unexpected=0; missing=0
+echo
+for s in corpus roundtrip matrix; do
+   [ -n "${src_files[$s]:-}" ] || continue
+   awk -F'|' -v s="$s" '$1 == "ERROR" && $2 == s { print $3 "|" $5 }' "$WORK/adifmt-findings.txt" \
+      | sort | uniq -c \
+      | awk '{ c = $1; $1 = ""; sub(/^ /, ""); i = index($0, "|"); print substr($0, 1, i - 1) "|" c "|" substr($0, i + 1) }' \
+      > "$WORK/adifmt-actual-$s.txt"
+   expected="$HERE/expected-adifmt-$s.txt"
+   : > "$WORK/adifmt-expected-$s.txt"
+   if [ -f "$expected" ]; then
+      grep -v '^[[:space:]]*#' "$expected" | tr -d '\r' | grep -v '^[[:space:]]*$' > "$WORK/adifmt-expected-$s.txt"
+   fi
+   grep -Fxv -f "$WORK/adifmt-expected-$s.txt" "$WORK/adifmt-actual-$s.txt" > "$WORK/adifmt-unexpected-$s.txt"
+   grep -Fxv -f "$WORK/adifmt-actual-$s.txt" "$WORK/adifmt-expected-$s.txt" > "$WORK/adifmt-missing-$s.txt"
+   u=$(wc -l < "$WORK/adifmt-unexpected-$s.txt")
+   m=$(wc -l < "$WORK/adifmt-missing-$s.txt")
+   e=$(wc -l < "$WORK/adifmt-expected-$s.txt")
+   unexpected=$((unexpected + u))
+   missing=$((missing + m))
+   printf '  %-10s expected error line(s): %d listed, %d seen, %d MISSING; %d UNEXPECTED\n' \
+      "$s" "$e" "$((e - m))" "$m" "$u"
+   if [ "$u" -gt 0 ]; then
+      echo "    UNEXPECTED (name|count|message):"
+      head -40 "$WORK/adifmt-unexpected-$s.txt" | sed 's/^/      /'
+   fi
+   if [ "$m" -gt 0 ]; then
+      echo "    MISSING -- expected, and adifmt did not report it:"
+      sed 's/^/      /' "$WORK/adifmt-missing-$s.txt"
+   fi
+done
+
+# ---- THE EXPORT MUST CATCH ITS OWN BAD ADIF (NY4I, 2026-12-01: "we should never
+# export non-compliant ADIF ... export APP_TR4W_NONCOMPLIANT_MY_STATE:3>343 so the
+# user could track it down"). TR4W moves a value ADIF does not allow into
+# APP_TR4W_NONCOMPLIANT_<TAG> and leaves the real tag out, so adifmt has nothing
+# to reject. Two checks follow from that:
+#   1. adifmt reports no error we did not list (above: any bad ADIF we did not
+#      expect fails the run);
+#   2. every APP_TR4W_NONCOMPLIANT_<TAG> in the files is one we pinned in
+#      expected-noncompliant-<source>.txt ("<name>|<count>|<TAG>", a "#" comment
+#      above each saying why), and every pinned one is there -- so the bad value
+#      is caught into the field, and a record that stops being caught fails.
+nc_unexpected=0; nc_missing=0
+for s in corpus roundtrip matrix; do
+   [ -n "${src_files[$s]:-}" ] || continue
+   : > "$WORK/nc-actual-$s.txt"
    while read -r src f; do
-      "$ADIFMT" validate "$(native "$f")" 2>&1 >/dev/null | grep -E '^(WARNING|ERROR) on ' \
-         | sed "s|^\(WARNING\|ERROR\) on [^ ]* |\1 $src $(basename "$f") |" >> "$WORK/adifmt-findings.txt"
+      [ "$src" = "$s" ] || continue
+      if [ "$s" = "corpus" ]; then
+         name="$(basename "$(dirname "$f")")"
+      else
+         name="$(basename "$f")"
+      fi
+      grep -o -i '<APP_TR4W_NONCOMPLIANT_[A-Z0-9_]*:' "$f" | tr -d '\r' \
+         | sed -E 's/^<APP_TR4W_NONCOMPLIANT_//I; s/:$//' | tr 'a-z' 'A-Z' | sort | uniq -c \
+         | awk -v n="$name" '{ print n "|" $1 "|" $2 }' >> "$WORK/nc-actual-$s.txt"
    done < "$LIST"
-   echo "adifmt $("$ADIFMT" version 2>&1 | head -1): $(grep -c '^ERROR' "$WORK/adifmt-findings.txt") error(s), $(grep -c '^WARNING' "$WORK/adifmt-findings.txt") warning(s) (advisory, NOT a verdict; all in $WORK/adifmt-findings.txt)"
-   sed 's/ record [0-9]*:/:/' "$WORK/adifmt-findings.txt" | sort | uniq -c | sort -rn | head -8 | sed 's/^/    /'
+   : > "$WORK/nc-expected-$s.txt"
+   if [ -f "$HERE/expected-noncompliant-$s.txt" ]; then
+      grep -v '^[[:space:]]*#' "$HERE/expected-noncompliant-$s.txt" | tr -d '\r' | grep -v '^[[:space:]]*$' > "$WORK/nc-expected-$s.txt"
+   fi
+   grep -Fxv -f "$WORK/nc-expected-$s.txt" "$WORK/nc-actual-$s.txt" > "$WORK/nc-unexpected-$s.txt"
+   grep -Fxv -f "$WORK/nc-actual-$s.txt" "$WORK/nc-expected-$s.txt" > "$WORK/nc-missing-$s.txt"
+   u=$(wc -l < "$WORK/nc-unexpected-$s.txt")
+   m=$(wc -l < "$WORK/nc-missing-$s.txt")
+   e=$(wc -l < "$WORK/nc-expected-$s.txt")
+   nc_unexpected=$((nc_unexpected + u))
+   nc_missing=$((nc_missing + m))
+   printf '  %-10s APP_TR4W_NONCOMPLIANT_* field(s): %d pinned, %d seen, %d MISSING; %d UNEXPECTED\n' \
+      "$s" "$e" "$((e - m))" "$m" "$u"
+   if [ "$u" -gt 0 ]; then
+      echo "    UNEXPECTED (name|count|tag) -- the export moved a value nobody pinned:"
+      sed 's/^/      /' "$WORK/nc-unexpected-$s.txt"
+   fi
+   if [ "$m" -gt 0 ]; then
+      echo "    MISSING -- pinned, and the export did not write it:"
+      sed 's/^/      /' "$WORK/nc-missing-$s.txt"
+   fi
+done
+
+# ---- THE CHECK OF THE CHECK: adifmt must still reject the bad value the export
+# now keeps out of the file. A synthetic record, written here, with the exact
+# shape the corpus once produced (STATE ON beside DXCC 291). If adifmt accepted
+# it, "adifmt found no errors" above would prove nothing.
+SYNTH="$WORK/synthetic-bad.adi"
+printf '<ADIF_VER:5>3.1.6 <EOH>\n<CALL:5>WE3WI <QSO_DATE:8>20250126 <TIME_ON:6>164152 <BAND:3>20m <MODE:3>SSB <DXCC:3>291 <STATE:2>ON <EOR>\n' > "$SYNTH"
+"$ADIFMT" validate "$(native "$SYNTH")" >/dev/null 2>"$WORK/adifmt-synth.txt"
+synth_rc=$?
+if [ "$synth_rc" -eq 0 ] || ! grep -q 'STATE value "ON" is not valid for DXCC="291"' "$WORK/adifmt-synth.txt"; then
+   echo "  SELF-CHECK FAILED: adifmt did not reject a synthetic STATE ON for DXCC 291 (exit $synth_rc)"
+   synth_failed=1
+else
+   echo "  self-check: adifmt rejects a synthetic STATE ON for DXCC 291, as it must"
+   synth_failed=0
 fi
 
 echo
 if [ -n "$crashed" ]; then
-   echo "=== ADIF validation: FAILED -- the validator crashed on:$crashed ==="
+   echo "=== ADIF validation: FAILED -- the K1MU validator crashed on:$crashed ==="
+   exit 1
+fi
+if [ -n "$broken" ]; then
+   echo "=== ADIF validation: FAILED -- adifmt gave no usable result for:$broken ==="
    exit 1
 fi
 if [ "$files" -eq 0 ]; then
    echo "=== ADIF validation: FAILED -- no file was validated ==="
    exit 1
 fi
-if [ "$unexcused" -ne 0 ] || [ "$stale" -ne 0 ]; then
-   echo "=== ADIF validation: FAILED -- $unexcused unpinned finding line(s), $stale stale pin(s) in $files file(s); see $WORK/out ==="
+if [ "$unexpected" -ne 0 ] || [ "$missing" -ne 0 ]; then
+   echo "=== ADIF validation: FAILED -- adifmt: $unexpected unexpected error line(s), $missing expected one(s) missing ==="
    exit 1
 fi
-echo "=== ADIF validation: $files file(s), $comp_total compliance error(s) all pinned, $cons_total consistency finding(s) ==="
+if [ "$synth_failed" -ne 0 ]; then
+   echo "=== ADIF validation: FAILED -- adifmt no longer rejects a known-bad record, so its verdict means nothing ==="
+   exit 1
+fi
+if [ "$nc_unexpected" -ne 0 ] || [ "$nc_missing" -ne 0 ]; then
+   echo "=== ADIF validation: FAILED -- APP_TR4W_NONCOMPLIANT_*: $nc_unexpected unexpected, $nc_missing pinned one(s) missing ==="
+   exit 1
+fi
+echo "=== ADIF validation: PASSED -- adifmt checked $files file(s): every error is expected, every expected error appeared, every noncompliant value was caught ==="
 exit 0

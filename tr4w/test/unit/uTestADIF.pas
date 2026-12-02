@@ -108,6 +108,7 @@ type
       procedure Test_ExchangeFromSRX_AnRSTOnItsOwnIsNoExchange;
       procedure Test_ResolveSRX_TheReportAloneIsWrittenOnce;
       procedure Test_SweepstakesSRXIsSpacedInSponsorOrder;
+      procedure Test_ANonCompliantSubdivisionIsMovedNotWritten;
    end;
 
 implementation
@@ -1822,6 +1823,41 @@ begin
    CheckEquals('43M', Written('43M', 43, 'M', 31, ''), 'no section: as logged');
 end;
 
+(* WE NEVER EXPORT NON-COMPLIANT ADIF (NY4I, 2026-12-01). The two real cases:
+  Winter Field Day record 1123 -- a US call logged with section ONS, so STATE
+  ON beside DXCC 291 -- and ARKTIKA's sent exchange 343, written as MY_STATE
+  beside MY_DXCC 291. Each is moved to APP_TR4W_NONCOMPLIANT_<TAG> with its
+  original value, the contact is kept, and a valid value is left alone. *)
+procedure TADIFHelperTests.Test_ANonCompliantSubdivisionIsMovedNotWritten;
+
+   function Fixed(const aRecord: string; aExpectMoved: integer): string;
+   var
+      moved: integer;
+   begin
+      Result := ADIFWithoutNoncompliantSubdivisions(aRecord, moved);
+      CheckEquals(aExpectMoved, moved, 'fields moved in ' + aRecord);
+   end;
+
+begin
+   BeginTest('Test_ANonCompliantSubdivisionIsMovedNotWritten');
+   CheckEquals('<CALL:5>WE3WI <DXCC:3>291 <ARRL_SECT:3>ONS <APP_TR4W_NONCOMPLIANT_STATE:2>ON ',
+               Fixed('<CALL:5>WE3WI <STATE:2>ON <DXCC:3>291 <ARRL_SECT:3>ONS ', 1),
+               'ON is not a state of 291');
+   CheckEquals('<CALL:6>UA9YUH <MY_DXCC:3>291 <APP_TR4W_NONCOMPLIANT_MY_STATE:3>343 ',
+               Fixed('<CALL:6>UA9YUH <MY_STATE:3>343 <MY_DXCC:3>291 ', 1),
+               '343 is not a state of 291');
+   (* STATE is not found inside MY_STATE: a good STATE stays, a bad MY_STATE moves. *)
+   CheckEquals('<STATE:2>NY <DXCC:3>291 <MY_DXCC:3>291 <APP_TR4W_NONCOMPLIANT_MY_STATE:2>ZZ ',
+               Fixed('<STATE:2>NY <DXCC:3>291 <MY_STATE:2>ZZ <MY_DXCC:3>291 ', 1),
+               'only MY_STATE moves');
+   (* Valid, or not judged: written exactly as they were. *)
+   CheckEquals('<STATE:2>NY <DXCC:3>291 ', Fixed('<STATE:2>NY <DXCC:3>291 ', 0), 'a state');
+   CheckEquals('<STATE:2>ON <DXCC:1>1 ', Fixed('<STATE:2>ON <DXCC:1>1 ', 0), 'a province of Canada');
+   CheckEquals('<STATE:2>ZZ <DXCC:3>223 ', Fixed('<STATE:2>ZZ <DXCC:3>223 ', 0), 'an entity not judged');
+   CheckEquals('<STATE:2>ZZ ', Fixed('<STATE:2>ZZ ', 0), 'no DXCC to judge by');
+   CheckEquals('<STATE:2>ak <DXCC:1>6 ', Fixed('<STATE:2>ak <DXCC:1>6 ', 0), 'case is not judged');
+end;
+
 procedure TADIFHelperTests.Test_ResolveSRX_TheReportAloneIsWrittenOnce;
 
    function Written(const aTyped: string; aRST, aSerial, aZone, aAge: integer): string;
@@ -1852,6 +1888,7 @@ procedure TADIFHelperTests.RunAllTests;
 begin
    Test_ResolveSRX_TheReportAloneIsWrittenOnce;
    Test_SweepstakesSRXIsSpacedInSponsorOrder;
+   Test_ANonCompliantSubdivisionIsMovedNotWritten;
    Test_GetADIFBand_KnownBands;
    Test_GetADIFBand_UnknownBand;
    Test_GetADIFBand_CaseInsensitive;

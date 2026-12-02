@@ -1,0 +1,13 @@
+# APP_TR4W_NONCOMPLIANT_<TAG> fields the ADIF round trip export MUST write: <file>|<count>|<TAG>.
+# An unlisted one fails the run, and so does a listed one that is not written.
+#
+# The round trip imports each set's reference ADIF and exports it again.
+#
+# Winter Field Day record 1123: STATE ON beside DXCC 291 (see the corpus file).
+winter_fd_2025_w4ta.adi|1|STATE
+#
+# ARKTIKA is not an ADIF contest and its sent exchange (343, a region code) is not an
+# ADIF state. The import stamps our station on the record and the export would have
+# written MY_STATE 343 beside MY_DXCC 291, which adifmt rejects (NY4I, 2026-12-01).
+# The export leaves MY_STATE out and writes the value here.
+arktika_2026_ny4i.adi|1|MY_STATE

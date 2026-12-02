@@ -1,0 +1,8 @@
+# APP_TR4W_NONCOMPLIANT_<TAG> fields the golden corpus export MUST write: <set>|<count>|<TAG>.
+# An unlisted one fails the run, and so does a listed one that is not written.
+#
+# Winter Field Day record 1123: a US call (DXCC 291) logged with section ONS, so the
+# export would have written STATE ON, a province and not a state of 291. adifmt rejects
+# that (NY4I, 2026-12-01: "ON failing is the expected condition"). The export keeps the
+# contact, leaves STATE out and writes the original value here.
+winter_fd_2025_w4ta|1|STATE
