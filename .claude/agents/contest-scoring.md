@@ -927,7 +927,10 @@ after `CONTEST`. Every reader of the session kind (LOGEDIT's lookup `case`, the
 sees the override; CUSTOM reaches `CUSTOM INITIAL EXCHANGE STRING` only this
 way (no class chooses it). NOT touched (NY4I, 2026-12-02): the contest's
 `InitialExchangeFromCall` (NONE does not turn it off), the initial exchange
-file, the remembered exchange, and every exchange/multiplier/scoring rule. The
+file, the remembered exchange, and every exchange/multiplier/scoring rule.
+**ONE EXCEPTION, D7's and unchanged: CUSTOM.** LOGEDIT's `CustomInitialExchange`
+arm `Exit`s before the from-call block, so under CUSTOM a QSO party's DX prefix
+is not filled (open for NY4I: keep, or fall through when CUSTOM builds nothing). The
 default changes no contest -- pinned over the registry walk at four stations by
 `uTestInitialExchangeSource`.
 

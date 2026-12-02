@@ -219,7 +219,9 @@ the target shape, the M-step migration order and the open questions.
   still decide it, FCONTEST remembers that choice
   (`ContestChosenInitialExchange`) and `ApplyInitialExchangeSource` writes the
   session's kind as the override over it. A class never reads the setting,
-  and `InitialExchangeFromCall` is NOT affected by it (NY4I, 2026-12-02).
+  and `InitialExchangeFromCall` is NOT affected by it (NY4I, 2026-12-02) --
+  except under CUSTOM, whose LOGEDIT arm exits before the from-call block
+  (D7's shape, unchanged; open for NY4I).
 - **THE POINT METHOD IS GONE AS A CONCEPT (M10 S4, 2026-10-14).**
   `QSOPointMethodType`, the row's `QP` column, `TContestBase.QSOPointMethod`
   / `GetQSOPointMethod` (and every class's override) and `ActiveQSOPointMethod`

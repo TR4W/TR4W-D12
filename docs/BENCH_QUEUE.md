@@ -1,5 +1,15 @@
 # Bench queue — what is waiting for a real run
 
+- [ ] **INITIAL EXCHANGE SOURCE (#391, 2026-12-02).** Unit tests drive FCONTEST's writer and the log
+  replay; the window was never seen. (1) Preferences > Contest > Initial exchange: the last row is
+  "Initial Exchange Source" under the bold note "Normally set automatically by the contest", the
+  drop-down offers CONTEST DEFAULT, NONE ... CUSTOM, and the tooltip shows the help. (2) In a QSO party,
+  type a DX call with CONTEST DEFAULT and with NONE: the DX prefix is filled in both times. (3) Change it
+  MID-SESSION to NAME (with TRMASTER.DTA present) and type a call TRMASTER knows: the name is filled
+  without reopening the log; tr4w.log has one `[FCONTEST] INITIAL EXCHANGE SOURCE = NAME` line. (4) Close
+  and reopen the log: still NAME. (5) CUSTOM with a CUSTOM INITIAL EXCHANGE STRING such as `NAME QTH`.
+  The contest matrix must run before release (it should move no contest: the default is untouched).
+
 - [ ] **K4 band display outside the band setting (#412, 2026-11-30).** Unit tests play the log's
   sequence with no radio. **NY4I, 2026-11-30: verified on the K4, "works as I expected"; the numbered
   steps he ran were not itemized.** On the K4 (network, AI5): (1) select 30m, then tune VFO A out of the band to
