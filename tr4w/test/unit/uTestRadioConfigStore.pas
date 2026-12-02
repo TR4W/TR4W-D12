@@ -43,6 +43,8 @@ uses
    uRadioConfigLegacyMap,
    (* The keyer half of the applied snapshot: a WinKeyer edited and saved. *)
    uKeyerConfigStore,
+   (* The third library that keeps a password through uKeychainJSON. *)
+   uExternalLoggerConfig,
    uRadioConfigApply;   (* ActiveRadioSettingsChanged, AppliedRadios *)
 
 type
@@ -83,6 +85,10 @@ type
       procedure Test_AnUnreadablePasswordKeepsItsReference;
       procedure Test_NoVaultMeansNoPasswordAnywhere;
       procedure Test_ClusterPasswordGoesToTheVaultToo;
+      procedure Test_AnEmptyLibraryPasswordAsksTheVaultNothing;
+      procedure Test_AClearedRadioPasswordIsStillRemoved;
+      procedure Test_AClearedClusterPasswordIsStillRemoved;
+      procedure Test_AClearedLoggerKeyIsStillRemoved;
       procedure Test_TCISectionRoundTrips;
       procedure Test_TCIMigratesFromGeneralTciServer;
       procedure Test_TCINewSectionWinsOverTheOldKey;
@@ -992,6 +998,285 @@ begin
       end;
    finally
       root.Free;
+   end;
+end;
+
+(* ------------------------------------------------------------------------
+  AN EMPTY PASSWORD IN A LIBRARY (issue 392). A definition whose password was
+  ALWAYS empty asks the vault nothing; one whose password was CLEARED still has
+  its entry removed. See the rule in uKeychainJSON.
+  ------------------------------------------------------------------------ *)
+
+function CountingVaultCalls(const aVault: TReadLockedKeychain): integer;
+begin
+   Result := aVault.Reads + aVault.Writes + aVault.Deletes;
+end;
+
+function ClusterPasswordRefIn(const aRoot: TJSONObject): string;
+var
+   v: TJSONValue;
+   arr: TJSONArray;
+begin
+   Result := '';
+   v := aRoot.GetValue('clusters');
+   if (v = nil) or not (v is TJSONArray) then
+      begin
+      Exit;
+      end;
+   arr := TJSONArray(v);
+   if arr.Count = 0 then
+      begin
+      Exit;
+      end;
+   v := TJSONObject(arr.Items[0]).GetValue('passwordRef');
+   if (v <> nil) and (v is TJSONString) then
+      begin
+      Result := JSONText(v);
+      end;
+end;
+
+procedure TRadioConfigStoreTests.Test_AnEmptyLibraryPasswordAsksTheVaultNothing;
+var
+   vault: TReadLockedKeychain;
+   store: TRadioConfigStore;
+   radio: TRadioDefinition;
+   cluster: TClusterDefinition;
+   logger, loggerBack: TExternalLoggerDefinition;
+   root, loggerDoc: TJSONObject;
+   err: string;
+begin
+   BeginTest('Test_AnEmptyLibraryPasswordAsksTheVaultNothing');
+   (* THE FIRST START ON AN ACCOUNT WITH NO KEYRING. The setup wizard saves a
+     radio, a cluster and a logger with no password; each used to ask the
+     vault to delete an entry that could not exist, and on Linux each such
+     call could wait. *)
+   vault := TReadLockedKeychain.Create;
+   RegisterKeychainBackend(vault);
+   root := nil;
+   loggerDoc := nil;
+   logger := TExternalLoggerDefinition.Create;
+   loggerBack := TExternalLoggerDefinition.Create;
+   try
+      store := TRadioConfigStore.Create;
+      try
+         radio := TRadioDefinition.Create;
+         radio.Name := 'K4 Remote';
+         CheckTrue(store.AddRadio(radio, err), 'added: ' + err);
+         cluster := TClusterDefinition.Create;
+         cluster.Name   := 'W3LPL';
+         cluster.Server := 'w3lpl.net:7373';
+         CheckTrue(store.AddCluster(cluster), 'the cluster was added');
+         root := store.SaveToJSON;
+      finally
+         store.Free;
+      end;
+      CheckEquals(0, CountingVaultCalls(vault),
+                  'saving a radio and a cluster with no password asks the vault nothing');
+      CheckEquals('', PasswordRefIn(root), 'no radio reference is written');
+      CheckEquals('', ClusterPasswordRefIn(root), 'no cluster reference is written');
+
+      store := TRadioConfigStore.Create;
+      try
+         store.LoadFromJSON(root);
+         CheckEquals(0, CountingVaultCalls(vault), 'nor does loading them');
+         FreeAndNil(root);
+         root := store.SaveToJSON;
+         CheckEquals(0, CountingVaultCalls(vault), 'nor a second save');
+      finally
+         store.Free;
+      end;
+
+      logger.Id := 'lg392';
+      logger.Name := 'Club Log';
+      logger.ProviderId := 'CLUBLOG';
+      loggerDoc := logger.ToJSON;
+      CheckEquals(0, CountingVaultCalls(vault),
+                  'a logger with no key or password asks the vault nothing');
+      loggerBack.LoadJSON(loggerDoc);
+      CheckEquals(0, CountingVaultCalls(vault), 'nor does loading it');
+   finally
+      loggerBack.Free;
+      logger.Free;
+      loggerDoc.Free;
+      root.Free;
+      InstallTestKeychain;
+   end;
+end;
+
+procedure TRadioConfigStoreTests.Test_AClearedRadioPasswordIsStillRemoved;
+var
+   vault: TReadLockedKeychain;
+   store: TRadioConfigStore;
+   radio: TRadioDefinition;
+   root, saved: TJSONObject;
+   err, reference: string;
+begin
+   BeginTest('Test_AClearedRadioPasswordIsStillRemoved');
+   (* THE OTHER HALF OF THE RULE. A password stored in an earlier session and
+     cleared in this one is known only by the Ref the file carried; the
+     clearing save must still remove the entry, or the operator could find it
+     in the desktop's password manager afterwards. *)
+   vault := TReadLockedKeychain.Create;
+   RegisterKeychainBackend(vault);
+   root := nil;
+   saved := nil;
+   try
+      store := TRadioConfigStore.Create;
+      try
+         radio := TRadioDefinition.Create;
+         radio.Name := 'K4 Remote';
+         radio.NetworkPassword := 'p@ss w0rd!';
+         CheckTrue(store.AddRadio(radio, err), 'added: ' + err);
+         root := store.SaveToJSON;
+      finally
+         store.Free;
+      end;
+      reference := PasswordRefIn(root);
+      CheckTrue(reference <> '', 'the password reached the vault');
+
+      (* A NEW SESSION: a new vault forgets what this one stored, as a restart
+        would. The entry is put straight into it, as the keyring would hold
+        it from the earlier session. *)
+      vault := TReadLockedKeychain.Create;
+      RegisterKeychainBackend(vault);
+      vault.WriteSecret(reference, 'p@ss w0rd!');
+      CheckFalse(SecretMayBeStored(reference), 'nothing is known before the load');
+
+      store := TRadioConfigStore.Create;
+      try
+         store.LoadFromJSON(root);
+         CheckEquals('p@ss w0rd!', store.FindRadio('K4 Remote').NetworkPassword,
+                     'the password is read through its reference');
+         store.FindRadio('K4 Remote').NetworkPassword := '';
+         saved := store.SaveToJSON;
+         CheckEquals(1, vault.Deletes, 'the cleared password is removed once');
+         CheckFalse(vault.Holds(reference), 'and the vault no longer has it');
+         CheckEquals('', PasswordRefIn(saved), 'and no reference is written');
+
+         FreeAndNil(saved);
+         saved := store.SaveToJSON;
+         CheckEquals(1, vault.Deletes, 'the next save does not ask again');
+      finally
+         store.Free;
+      end;
+
+      (* THE SAME SESSION: stored, then cleared before any restart. *)
+      FreeAndNil(saved);
+      store := TRadioConfigStore.Create;
+      try
+         radio := TRadioDefinition.Create;
+         radio.Name := 'IC-9700';
+         radio.NetworkPassword := 'second';
+         CheckTrue(store.AddRadio(radio, err), 'added: ' + err);
+         saved := store.SaveToJSON;
+         reference := PasswordRefIn(saved);
+         CheckTrue(vault.Holds(reference), 'stored');
+         radio.NetworkPassword := '';
+         FreeAndNil(saved);
+         saved := store.SaveToJSON;
+         CheckFalse(vault.Holds(reference), 'and removed when cleared in the same session');
+      finally
+         store.Free;
+      end;
+   finally
+      saved.Free;
+      root.Free;
+      InstallTestKeychain;
+   end;
+end;
+
+procedure TRadioConfigStoreTests.Test_AClearedClusterPasswordIsStillRemoved;
+var
+   vault: TReadLockedKeychain;
+   store: TRadioConfigStore;
+   cluster: TClusterDefinition;
+   root, saved: TJSONObject;
+   reference: string;
+begin
+   BeginTest('Test_AClearedClusterPasswordIsStillRemoved');
+   vault := TReadLockedKeychain.Create;
+   RegisterKeychainBackend(vault);
+   root := nil;
+   saved := nil;
+   try
+      store := TRadioConfigStore.Create;
+      try
+         cluster := TClusterDefinition.Create;
+         cluster.Name     := 'W3LPL';
+         cluster.Server   := 'w3lpl.net:7373';
+         cluster.Password := 'c1uster p@ss';
+         CheckTrue(store.AddCluster(cluster), 'the cluster was added');
+         root := store.SaveToJSON;
+      finally
+         store.Free;
+      end;
+      reference := ClusterPasswordRefIn(root);
+      CheckTrue(reference <> '', 'the password reached the vault');
+
+      (* A NEW SESSION, the entry already in its vault. *)
+      vault := TReadLockedKeychain.Create;
+      RegisterKeychainBackend(vault);
+      vault.WriteSecret(reference, 'c1uster p@ss');
+
+      store := TRadioConfigStore.Create;
+      try
+         store.LoadFromJSON(root);
+         store.Cluster(0).Password := '';
+         saved := store.SaveToJSON;
+         CheckEquals(1, vault.Deletes, 'the cleared password is removed');
+         CheckFalse(vault.Holds(reference), 'and the vault no longer has it');
+         CheckEquals('', ClusterPasswordRefIn(saved), 'and no reference is written');
+      finally
+         store.Free;
+      end;
+   finally
+      saved.Free;
+      root.Free;
+      InstallTestKeychain;
+   end;
+end;
+
+procedure TRadioConfigStoreTests.Test_AClearedLoggerKeyIsStillRemoved;
+var
+   vault: TReadLockedKeychain;
+   first, back: TExternalLoggerDefinition;
+   doc, saved: TJSONObject;
+   reference: string;
+begin
+   BeginTest('Test_AClearedLoggerKeyIsStillRemoved');
+   (* uExternalLoggerConfig gates on ApiKeyProtected itself; this pins that
+     the gate and uKeychainJSON's agree on a cleared key. *)
+   vault := TReadLockedKeychain.Create;
+   RegisterKeychainBackend(vault);
+   doc := nil;
+   saved := nil;
+   first := TExternalLoggerDefinition.Create;
+   back := TExternalLoggerDefinition.Create;
+   try
+      first.Id := 'lg392';
+      first.Name := 'Club Log';
+      first.ProviderId := 'CLUBLOG';
+      first.ApiKey := 'the-key';
+      doc := first.ToJSON;
+      reference := JSONGetStr(doc, 'apiKeyRef', '');
+      CheckTrue(reference <> '', 'the key reached the vault');
+
+      vault := TReadLockedKeychain.Create;
+      RegisterKeychainBackend(vault);
+      vault.WriteSecret(reference, 'the-key');
+
+      back.LoadJSON(doc);
+      CheckEquals('the-key', back.ApiKey, 'the key is read through its reference');
+      back.ApiKey := '';
+      saved := back.ToJSON;
+      CheckEquals(1, vault.Deletes, 'the cleared key is removed');
+      CheckFalse(vault.Holds(reference), 'and the vault no longer has it');
+   finally
+      back.Free;
+      first.Free;
+      saved.Free;
+      doc.Free;
+      InstallTestKeychain;
    end;
 end;
 
@@ -3261,6 +3546,10 @@ begin
    Test_AnUnreadablePasswordKeepsItsReference;
    Test_NoVaultMeansNoPasswordAnywhere;
    Test_ClusterPasswordGoesToTheVaultToo;
+   Test_AnEmptyLibraryPasswordAsksTheVaultNothing;
+   Test_AClearedRadioPasswordIsStillRemoved;
+   Test_AClearedClusterPasswordIsStillRemoved;
+   Test_AClearedLoggerKeyIsStillRemoved;
    Test_TCISectionRoundTrips;
    Test_TCIMigratesFromGeneralTciServer;
    Test_TCINewSectionWinsOverTheOldKey;

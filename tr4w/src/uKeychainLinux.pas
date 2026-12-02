@@ -89,7 +89,8 @@ unit uKeychainLinux;
   the program for good, with no prompt on screen. The _sync calls block the
   main thread, so a second thread cancels their GCancellable when the limit
   passes -- cancelling is the one GIO call meant to be made from another
-  thread.
+  thread. A store or a read gets 30 seconds, a remove 10
+  (uKeychain.KeychainTimeLimitMs); the notice names which one ran out.
 
   ------------------------------------------------------------------------
   WHAT IS NOT VERIFIED, AND IS ON THE BENCH QUEUE
@@ -139,10 +140,9 @@ const
    GIO_LIB     = 'libgio-2.0.so.0';
    GOBJECT_LIB = 'libgobject-2.0.so.0';
 
-   (* HOW LONG ONE CALL MAY TAKE. A call can be waiting for the operator at an
-     unlock prompt, so this is long enough to type a password and short enough
-     that a keyring that never answers is not mistaken for a dead program. *)
-   KEYRING_TIME_LIMIT_MS = 30000;
+   (* HOW LONG ONE CALL MAY TAKE is uKeychain.KeychainTimeLimitMs: 30 s for a
+     store or a read, 10 s for a remove. The reasons are written there, where
+     a test can reach them. *)
 
    (* The tag uKeychain reports as the active scheme. *)
    BACKEND_NAME = 'libsecret1';
@@ -250,10 +250,11 @@ type
       FDone: TEvent;
       FCancellable: Pointer;
       FExpired: boolean;
+      FLimitMs: cardinal;
    protected
       procedure Execute; override;
    public
-      constructor Create;
+      constructor Create(const aOperation: TKeychainOperation);
       destructor Destroy; override;
       (* Ends the wait and joins the thread, after which Expired is settled. *)
       procedure Finish;
@@ -527,8 +528,10 @@ begin
    aError := nil;
 end;
 
-constructor TKeyringDeadline.Create;
+constructor TKeyringDeadline.Create(const aOperation: TKeychainOperation);
 begin
+   (* Set before the thread starts, which is the inherited Create below. *)
+   FLimitMs := KeychainTimeLimitMs(aOperation);
    FDone := TEvent.Create(nil, True, False, '');
    FCancellable := g_cancellable_new();
    inherited Create(False);
@@ -547,7 +550,7 @@ end;
 
 procedure TKeyringDeadline.Execute;
 begin
-   if FDone.WaitFor(KEYRING_TIME_LIMIT_MS) = wrTimeout then
+   if FDone.WaitFor(FLimitMs) = wrTimeout then
       begin
       FExpired := True;
       g_cancellable_cancel(FCancellable);
@@ -569,8 +572,11 @@ end;
 
 (* A call that ran out of time ends as a cancelled one, which StatusFromError
   reads as a dismissed prompt.  It is an unavailable keyring: say so, once,
-  and stop asking it. *)
-function NoAnswer(const aName: string; var aError: PGError): TKeychainStatus;
+  and stop asking it.  The latch is shared by every kind of call: a keyring
+  that did not answer a remove is not asked to store either. *)
+function NoAnswer(const aName: string;
+                  const aOperation: TKeychainOperation;
+                  var aError: PGError): TKeychainStatus;
 begin
    if aError <> nil then
       begin
@@ -579,10 +585,11 @@ begin
       end;
    GNoAnswer := True;
    ReportKeychainDetail(aName,
-      'the Secret Service did not answer within '
-      + IntToStr(KEYRING_TIME_LIMIT_MS div 1000) + ' seconds. It is not asked '
-      + 'again until TR4W is restarted. Check that this account has a keyring '
-      + 'and that it is unlocked.');
+      'the Secret Service did not answer a '
+      + KeychainOperationText(aOperation) + ' request within '
+      + IntToStr(KeychainTimeLimitMs(aOperation) div 1000) + ' seconds. It '
+      + 'is not asked again until TR4W is restarted. Check that this account '
+      + 'has a keyring and that it is unlocked.');
    Result := ksUnavailable;
 end;
 
@@ -627,7 +634,7 @@ begin
       (* A nil collection is the default one ("login" on GNOME). Storing
         with the same attributes REPLACES the entry, which is how CredWriteW
         behaves on Windows. *)
-      deadline := TKeyringDeadline.Create;
+      deadline := TKeyringDeadline.Create(koStore);
       try
          stored := secret_password_storev_sync(@GSchema, attributes, nil,
                                                PAnsiChar(labelText),
@@ -650,7 +657,7 @@ begin
 
    if expired then
       begin
-      Result := NoAnswer(aName, err);
+      Result := NoAnswer(aName, koStore, err);
       Exit;
       end;
 
@@ -688,7 +695,7 @@ begin
 
    attributes := NewAttributes(account);
    try
-      deadline := TKeyringDeadline.Create;
+      deadline := TKeyringDeadline.Create(koRead);
       try
          found := secret_password_lookupv_sync(@GSchema, attributes,
                                                deadline.Cancellable, @err);
@@ -715,7 +722,7 @@ begin
 
    if expired then
       begin
-      Result := NoAnswer(aName, err);
+      Result := NoAnswer(aName, koRead, err);
       Exit;
       end;
 
@@ -749,7 +756,7 @@ begin
 
    attributes := NewAttributes(account);
    try
-      deadline := TKeyringDeadline.Create;
+      deadline := TKeyringDeadline.Create(koDelete);
       try
          removed := secret_password_clearv_sync(@GSchema, attributes,
                                                 deadline.Cancellable, @err);
@@ -770,7 +777,7 @@ begin
 
    if expired then
       begin
-      Result := NoAnswer(aName, err);
+      Result := NoAnswer(aName, koDelete, err);
       Exit;
       end;
 

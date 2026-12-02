@@ -113,9 +113,16 @@
   in-memory vault; no real keyring has run this. (1) Linux, an account with no keyring (only the
   `session` collection; `ReadAlias default` answers `/`), no `settings/tr4w.json`: start TR4W, OK in New
   Contest. The log is created, the program continues at once, no prompt, and `tr4w.log` has no
-  `[Keychain]` line. Add nothing in the setup wizard for this step: a radio, cluster or external logger
-  saved with an empty password still asks the keyring to delete an entry (`AddProtectedPassword`), which
-  on this account is one 30 s wait and a `[Keychain]` warning. (2) Same account: set a Hamscore password in Preferences and save. Expect at most 30 s
+  `[Keychain]` line. (1b, 2026-12-02) Same account, no `settings/tr4w.json` again: in the setup wizard
+  add a radio with NO password, and a cluster and an external logger with none; finish. No wait, and no
+  `[Keychain]` line: an empty library password no longer asks the keyring to delete an entry unless the
+  file carried its `...Ref` or this session stored it (`uKeychain.SecretMayBeStored`). (1c) On an account
+  WITH a working keyring: give a radio a network password, save, restart, clear the password, save; the
+  entry `TR4W/...` is gone from Seahorse ("Passwords and Keys"). (1d) If a remove ever times out, the
+  wait is 10 s (a store or read 30 s) and the `[Keychain]` line says `did not answer a remove request
+  within 10 seconds`. (1e) With a stored password and the keyring LOCKED, clear the password and save: if
+  an unlock prompt appears, is 10 s enough to answer it? A remove that runs out of time turns the keyring
+  off for the rest of the session, stores included (the latch is shared). (2) Same account: set a Hamscore password in Preferences and save. Expect at most 30 s
   once, then one `[Keychain] ... cannot be saved` warning in the log and no dialog. (3) A Mac with the
   current `tr4w.json`: start twice; the second start logs no `could not be read back ... holds no such
   secret`. (4) Any platform: set SERVER PASSWORD to something other than `TR4WSERVER`, restart, and

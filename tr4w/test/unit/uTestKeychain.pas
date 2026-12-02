@@ -86,6 +86,8 @@ type
       procedure TestANewValueAfterAFailedReadStoresAndClears;
       procedure TestForgetRemovesEvenAnUnreadableSecret;
       procedure TestAvailabilityIsAnswerable;
+      procedure TestARemoveGetsTheShorterTimeLimit;
+      procedure TestWhatMayBeStoredFollowsStoreAndRemove;
    public
       procedure RunAllTests; override;
    end;
@@ -647,6 +649,65 @@ begin
    CheckEquals('memory1', ActiveKeychainName, 'and it names itself');
 end;
 
+procedure TKeychainTests.TestARemoveGetsTheShorterTimeLimit;
+begin
+   (* ISSUE 392, NY4I 2026-12-02: a remove waits at most 10 s, a store or a
+     read 30 s. The Linux backend applies the limit and cannot be built
+     here, so the choice is a pure function this suite can ask. *)
+   BeginTest('a remove gets 10 seconds, a store or a read 30');
+   CheckEquals(10000, KEYCHAIN_DELETE_TIME_LIMIT_MS, 'the remove limit is 10 s');
+   CheckEquals(30000, KEYCHAIN_CALL_TIME_LIMIT_MS, 'the other limit is 30 s');
+   CheckEquals(KEYCHAIN_DELETE_TIME_LIMIT_MS, integer(KeychainTimeLimitMs(koDelete)),
+               'a remove uses the remove limit');
+   CheckEquals(KEYCHAIN_CALL_TIME_LIMIT_MS, integer(KeychainTimeLimitMs(koStore)),
+               'a store uses the other');
+   CheckEquals(KEYCHAIN_CALL_TIME_LIMIT_MS, integer(KeychainTimeLimitMs(koRead)),
+               'and so does a read');
+   CheckEquals('remove', KeychainOperationText(koDelete), 'the notice names a remove');
+   CheckEquals('store', KeychainOperationText(koStore), 'and a store');
+   CheckEquals('read', KeychainOperationText(koRead), 'and a read');
+end;
+
+procedure TKeychainTests.TestWhatMayBeStoredFollowsStoreAndRemove;
+var
+   vault: TReadLockedKeychain;
+   back: string;
+begin
+   (* THE QUESTION uKeychainJSON ASKS before an empty save goes near the
+     vault (issue 392). *)
+   BeginTest('what may be stored follows a store, a reference and a remove');
+   vault := TReadLockedKeychain.Create;
+   RegisterKeychainBackend(vault);
+   try
+      CheckFalse(SecretMayBeStored(SECRET_NAME), 'nothing is known at first');
+      CheckTrue(StoreSecret(SECRET_NAME, 'Hunter2'), 'stored');
+      CheckTrue(SecretMayBeStored('HAMSCORE.PASSWORD'),
+                'a store marks it, in any case of the name');
+      CheckFalse(StoreSecret(SECRET_NAME, ''), 'cleared');
+      CheckFalse(SecretMayBeStored(SECRET_NAME), 'a remove the vault answered clears it');
+
+      NoteSecretReference('Other.Secret');
+      CheckTrue(SecretMayBeStored('Other.Secret'), 'a loaded reference marks it');
+      vault.FailReads := True;
+      CheckFalse(FetchSecret('Other.Secret', back), 'a read fails');
+      CheckTrue(SecretMayBeStored('Other.Secret'), 'which does not clear the mark');
+      vault.FailReads := False;
+      CheckFalse(FetchSecret('Other.Secret', back), 'nothing is there');
+      CheckTrue(SecretMayBeStored('Other.Secret'),
+                'and a not-found read does not clear it either');
+
+      CheckTrue(StoreSecret(SECRET_NAME, 'Hunter2'), 'stored again');
+      CheckTrue(ForgetSecret(SECRET_NAME), 'forgotten');
+      CheckFalse(SecretMayBeStored(SECRET_NAME), 'a forget clears it');
+
+      CheckTrue(StoreSecret(SECRET_NAME, 'Hunter2'), 'stored once more');
+      InstallTestKeychain;
+      CheckFalse(SecretMayBeStored(SECRET_NAME), 'and a new vault forgets everything');
+   finally
+      InstallTestKeychain;
+   end;
+end;
+
 procedure TKeychainTests.RunAllTests;
 begin
    TestRoundTrip;
@@ -666,6 +727,8 @@ begin
    TestANewValueAfterAFailedReadStoresAndClears;
    TestForgetRemovesEvenAnUnreadableSecret;
    TestAvailabilityIsAnswerable;
+   TestARemoveGetsTheShorterTimeLimit;
+   TestWhatMayBeStoredFollowsStoreAndRemove;
 end;
 
 end.

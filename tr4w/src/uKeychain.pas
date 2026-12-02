@@ -175,6 +175,38 @@ type
    *)
    TKeychainNotice = procedure(const aName, aMessage: string);
 
+   (* WHICH KIND OF CALL A BACKEND IS MAKING, for the time limit it gets and
+     for the notice that names it. *)
+   TKeychainOperation = (koStore, koRead, koDelete);
+
+const
+   (*
+     HOW LONG ONE VAULT CALL MAY TAKE, where a backend can wait at all (issue
+     392). Only the Linux backend applies these today: its libsecret _sync
+     calls can block with no answer on an account that has no keyring.
+
+     A STORE OR A READ GETS 30 SECONDS: it can be waiting for the operator at
+     an unlock prompt, so the limit is long enough to type a password and
+     short enough that a keyring that never answers is not mistaken for a
+     dead program.
+
+     A DELETE GETS 10 SECONDS (NY4I, 2026-12-02). Nothing the operator is
+     waiting to use depends on it -- the value is already gone from TR4W --
+     so a keyring that does not answer should cost the session as little as
+     possible. A delete that runs out of time leaves the entry in the vault;
+     the notice says so.
+   *)
+   KEYCHAIN_CALL_TIME_LIMIT_MS   = 30000;
+   KEYCHAIN_DELETE_TIME_LIMIT_MS = 10000;
+
+(* The limit a call of this kind gets. Pure, so the choice is testable on a
+  platform whose backend does not apply it. *)
+function KeychainTimeLimitMs(const aOperation: TKeychainOperation): cardinal;
+
+(* The operation in words, for a notice: 'store', 'read', 'remove'. Not
+  translated: it goes to the log, not the screen. *)
+function KeychainOperationText(const aOperation: TKeychainOperation): string;
+
 (* Install the vault this build uses. The last one installed wins, which is
   what lets a platform unit take over simply by being listed. *)
 procedure RegisterKeychainBackend(const aBackend: TKeychainBackend);
@@ -236,6 +268,28 @@ function FetchSecret(const aName: string; out aPlain: string): boolean;
   it: deleting the definition is an explicit instruction. *)
 function ForgetSecret(const aName: string): boolean;
 
+(*
+  COULD THE VAULT HOLD AN ENTRY OF OURS UNDER THIS NAME? (issue 392)
+
+  An entry can exist only if a document loaded this session carried a
+  reference to it (NoteSecretReference) or this session stored or read it.
+  Anything else -- a definition whose password was always empty -- has
+  nothing to remove, and asking the vault to remove it is a call that can
+  wait on a keyring that does not answer.
+
+  The answer is session-wide and keyed by the upper-cased name, like the
+  unreadable list, so a definition copied between store objects keeps it.
+  A STORE sets it, a DELETE that the vault answered (removed or not there)
+  clears it. A delete that failed leaves it set: the entry may still be
+  there. A new vault forgets everything.
+*)
+function SecretMayBeStored(const aName: string): boolean;
+
+(* A loaded document named this reference. Call it BEFORE the read, and
+  whatever the read answers: a reference whose read failed still points at
+  an entry that may exist. *)
+procedure NoteSecretReference(const aName: string);
+
 (* FOR TESTS ONLY. Installs an in-memory vault, so a suite can pin the round
   trip, the removal and the not-found case without touching the machine's
   real one. *)
@@ -268,38 +322,96 @@ var
    *)
    GUnreadable: TStringList = nil;
 
-function UnreadableIndex(const aName: string): integer;
+   (* THE NAMES AN ENTRY OF OURS MAY EXIST UNDER. See SecretMayBeStored in
+     the interface. Held and threaded exactly as GUnreadable is. *)
+   GMayExist: TStringList = nil;
+
+(* ONE SET OF UPPER-CASED NAMES, the shape both lists above share. *)
+function NameIndex(const aList: TStringList; const aName: string): integer;
 begin
-   if GUnreadable = nil then
+   if aList = nil then
       begin
       Result := -1;
       Exit;
       end;
-   Result := GUnreadable.IndexOf(AnsiString(UpperCase(aName)));
+   Result := aList.IndexOf(AnsiString(UpperCase(aName)));
+end;
+
+procedure AddName(var aList: TStringList; const aName: string);
+begin
+   if NameIndex(aList, aName) >= 0 then
+      begin
+      Exit;
+      end;
+   if aList = nil then
+      begin
+      aList := TStringList.Create;
+      end;
+   aList.Add(AnsiString(UpperCase(aName)));
+end;
+
+procedure RemoveName(const aList: TStringList; const aName: string);
+var
+   idx: integer;
+begin
+   idx := NameIndex(aList, aName);
+   if idx >= 0 then
+      begin
+      aList.Delete(idx);
+      end;
+end;
+
+function UnreadableIndex(const aName: string): integer;
+begin
+   Result := NameIndex(GUnreadable, aName);
 end;
 
 procedure RememberUnreadable(const aName: string);
 begin
-   if UnreadableIndex(aName) >= 0 then
-      begin
-      Exit;
-      end;
-   if GUnreadable = nil then
-      begin
-      GUnreadable := TStringList.Create;
-      end;
-   GUnreadable.Add(AnsiString(UpperCase(aName)));
+   AddName(GUnreadable, aName);
 end;
 
 procedure ForgetUnreadable(const aName: string);
-var
-   idx: integer;
 begin
-   idx := UnreadableIndex(aName);
-   if idx >= 0 then
+   RemoveName(GUnreadable, aName);
+end;
+
+function SecretMayBeStored(const aName: string): boolean;
+begin
+   Result := NameIndex(GMayExist, aName) >= 0;
+end;
+
+procedure NoteSecretReference(const aName: string);
+begin
+   AddName(GMayExist, aName);
+end;
+
+function KeychainTimeLimitMs(const aOperation: TKeychainOperation): cardinal;
+begin
+   if aOperation = koDelete then
       begin
-      GUnreadable.Delete(idx);
+      Result := KEYCHAIN_DELETE_TIME_LIMIT_MS;
+      end
+   else
+      begin
+      Result := KEYCHAIN_CALL_TIME_LIMIT_MS;
       end;
+end;
+
+function KeychainOperationText(const aOperation: TKeychainOperation): string;
+begin
+   case aOperation of
+      koStore:
+         begin
+         Result := 'store';
+         end;
+      koRead:
+         begin
+         Result := 'read';
+         end;
+   else
+      Result := 'remove';
+   end;
 end;
 
 procedure SetKeychainNotice(const aNotice: TKeychainNotice);
@@ -349,6 +461,11 @@ begin
    if GUnreadable <> nil then
       begin
       GUnreadable.Clear;
+      end;
+   (* AND WHAT MIGHT BE STORED was about that store too. *)
+   if GMayExist <> nil then
+      begin
+      GMayExist.Clear;
       end;
 
    (* REGISTERING A SCHEME TWICE REPLACES IT, so a unit that re-registers
@@ -412,7 +529,12 @@ begin
       if GActive <> nil then
          begin
          status := GActive.DeleteSecret(aName);
-         if not (status in [ksOk, ksNotFound]) then
+         if status in [ksOk, ksNotFound] then
+            begin
+            (* Nothing of ours is there any more. *)
+            RemoveName(GMayExist, aName);
+            end
+         else
             begin
             Report(aName, 'could not be removed: the secret store '
                           + StatusText(status) + '.');
@@ -439,6 +561,7 @@ begin
       (* The operator's new value replaced whatever could not be read, so
         an empty store from here on is a real removal again. *)
       ForgetUnreadable(aName);
+      AddName(GMayExist, aName);
       Result := True;
       Exit;
       end;
@@ -472,6 +595,13 @@ begin
    if status in [ksOk, ksNotFound] then
       begin
       ForgetUnreadable(aName);
+      if status = ksOk then
+         begin
+         (* It is there, so a later empty save has something to remove. A
+           not-found read does NOT clear the mark: a dismissed prompt may
+           answer that way on Linux (unmeasured, see uKeychainLinux). *)
+         AddName(GMayExist, aName);
+         end;
       end
    else
       begin
@@ -505,6 +635,7 @@ begin
    if Result then
       begin
       ForgetUnreadable(aName);
+      RemoveName(GMayExist, aName);
       end;
 end;
 
@@ -615,5 +746,7 @@ finalization
    GActive := nil;
    GUnreadable.Free;
    GUnreadable := nil;
+   GMayExist.Free;
+   GMayExist := nil;
 
 end.
