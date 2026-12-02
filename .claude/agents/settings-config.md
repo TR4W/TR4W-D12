@@ -238,10 +238,23 @@ that in both directions.
   -- and (b) never read `Server.Password` (never empty), so a changed server
   password came back as `TR4WSERVER` and the next save overwrote the vault.
   Pinned by `uTestSecretDefaults` (counting vault: zero calls on a fresh save
-  and a Ref-less load). **Not covered:** the library stores
-  (`uKeychainJSON.AddProtectedPassword`: radios, clusters, logger
-  definitions) still call `StoreSecret(name, '')` -- a vault DELETE -- for
-  every definition with an empty password on every save.
+  and a Ref-less load). **The library stores follow the same rule (2026-12-02):**
+  `uKeychainJSON.AddProtectedPassword` (radios, clusters, logger definitions)
+  skips an empty password unless `uKeychain.SecretMayBeStored(name)` -- a
+  session-wide, upper-cased set: marked by `ReadProtectedPassword` for every
+  Ref it loads (before the read, whatever it answers), by a successful
+  non-empty store or a successful read; cleared by a delete the vault answered
+  (ok or not-found) or `ForgetSecret`; emptied by a new backend. So a CLEARED
+  password is still removed and an ALWAYS-EMPTY one asks nothing. The logger
+  already gated on `ApiKeyProtected`/`PasswordProtected`. Pinned in
+  `uTestRadioConfigStore` (`Test_AnEmptyLibraryPasswordAsksTheVaultNothing`,
+  `Test_ACleared*`). Left alone: `DeleteRadio`/`DeleteCluster` still call
+  `ForgetSecret` unconditionally (operator action). **Linux time limits:** a
+  remove gets `KEYCHAIN_DELETE_TIME_LIMIT_MS` (10 s), a store or read
+  `KEYCHAIN_CALL_TIME_LIMIT_MS` (30 s), chosen by the pure
+  `uKeychain.KeychainTimeLimitMs`; the one "do not ask again" latch is shared.
+  **A keyring timeout reaches the LOG only** (`KeychainNoticeToLog`, Warn);
+  nothing on screen says it.
 - **ONE HOME FOR THE LOG LEVEL: `Settings.Log.DebugLevel`** (default DEBUG,
   NY4I 2026-09-14). The radio store's `logging.level` is written only when an
   operator CHOSE a level; absent or `''` means **no opinion**, and
