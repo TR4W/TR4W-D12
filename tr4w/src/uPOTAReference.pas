@@ -56,6 +56,24 @@ interface
   parks. *)
 function IsValidPOTAPark(const park: string): boolean;
 
+(* ONE OR MORE PARKS, COMMA-SEPARATED ('US-1234' or 'US-1234,US-5678', an
+  n-fer), in ADIF's POTARefList form: each piece trimmed, rejoined with a
+  bare comma, no space (ADIF 3.1.8: "a comma-delimited list of one or more
+  POTARef items"). '' when the text is not a list of parks -- an empty piece
+  (a stray comma) is not a park. The case is kept as typed. *)
+function NormalizedPOTAParkList(const aText: string): string;
+
+(* The parks of a list, each trimmed, in order; an EMPTY array when aText is
+  not a list of parks. The one splitter -- the list form above, MY_DXCC /
+  MY_STATE and a future one-file-per-park upload all walk this. *)
+type
+   TPOTAParkArray = array of string;
+
+function SplitPOTAParkList(const aText: string): TPOTAParkArray;
+
+(* Whether aText is a list of one or more parks (NormalizedPOTAParkList <> ''). *)
+function IsPOTAParkList(const aText: string): boolean;
+
 (* The park an imported ADIF record names, or '' when it names none.
 
   POTA_REF wins when it is a valid park.  Failing that, a record written by
@@ -166,6 +184,58 @@ begin
          Result := aSIGInfo;
          end;
       end;
+end;
+
+function SplitPOTAParkList(const aText: string): TPOTAParkArray;
+var
+   rest: string;
+   piece: string;
+   comma: integer;
+begin
+   SetLength(Result, 0);
+   rest := aText;
+   repeat
+      comma := Pos(',', rest);
+      if comma > 0 then
+         begin
+         piece := Trim(Copy(rest, 1, comma - 1));
+         rest := Copy(rest, comma + 1, MaxInt);
+         end
+      else
+         begin
+         piece := Trim(rest);
+         rest := '';
+         end;
+      if not IsValidPOTAPark(piece) then
+         begin
+         SetLength(Result, 0);
+         Exit;
+         end;
+      SetLength(Result, Length(Result) + 1);
+      Result[High(Result)] := piece;
+   until comma = 0;
+end;
+
+function NormalizedPOTAParkList(const aText: string): string;
+var
+   parks: TPOTAParkArray;
+   i: integer;
+begin
+   Result := '';
+   parks := SplitPOTAParkList(aText);
+   for i := 0 to High(parks) do
+      begin
+      if i > 0 then
+         begin
+         Result := Result + ',';
+         end;
+      Result := Result + parks[i];
+      end;
+end;
+
+function IsPOTAParkList(const aText: string): boolean;
+begin
+   Result := NormalizedPOTAParkList(aText) <> '';
 end;
 
 function LooksLikeAState(state: string): boolean;

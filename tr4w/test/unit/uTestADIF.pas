@@ -1275,6 +1275,13 @@ begin
    CheckTrue(Pos('<MY_CQ_ZONE:1>5', text) > 0, 'a good CQ zone: ' + text);
    CheckTrue(Pos('<MY_ITU_ZONE:1>8', text) > 0, 'a good ITU zone: ' + text);
    CheckTrue(Pos('<MY_POTA_REF:7>US-1234', text) > 0, 'a good park: ' + text);
+
+   (* ISSUE 397: SEVERAL PARKS are ADIF's POTARefList, blanks removed. *)
+   facts.Park := 'US-1234, US-9876';
+   text := EmitADIFMyStationFields(qso, facts, '');
+   CheckTrue(Pos('<MY_POTA_REF:15>US-1234,US-9876', text) > 0, 'a park list: ' + text);
+   CheckTrue(Pos('<MY_SIG_INFO:16>US-1234, US-9876', text) > 0,
+             'MY_SIG_INFO stays as typed: ' + text);
 end;
 
 procedure TADIFHelperTests.Test_OldDOKAndFOCNamesStillImport;

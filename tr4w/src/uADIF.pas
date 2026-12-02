@@ -751,7 +751,8 @@ uses
    uDXCCEntities,
    (* IsADIFARRLSection -- the one list of ADIF's section codes. *)
    uARRLSections,
-   (* IsValidPOTAPark -- the one shape test for a park reference. *)
+   (* IsPOTAParkList, NormalizedPOTAParkList -- the one shape test for a park
+      reference or a comma-separated list of them. *)
    uPOTAReference,
    (* IsIOTAReference -- the one shape test for an IOTA reference. *)
    uStationFieldCheck,
@@ -3112,10 +3113,11 @@ begin
       begin
       Add('MY_SIG', 'POTA');
       Add('MY_SIG_INFO', string(aFacts.Park));
-      (* MY_POTA_REF only for a well-formed reference (IsValidPOTAPark). *)
-      if IsValidPOTAPark(string(aFacts.Park)) then
+      (* MY_POTA_REF only for a well-formed reference or list of them
+         (IsPOTAParkList), written in ADIF's list form. *)
+      if IsPOTAParkList(string(aFacts.Park)) then
          begin
-         Add('MY_POTA_REF', string(aFacts.Park));
+         Add('MY_POTA_REF', NormalizedPOTAParkList(string(aFacts.Park)));
          end;
       end;
 end;

@@ -35,6 +35,7 @@ type
       procedure Test_ClassAndSection;
       procedure Test_RSTQSONumber;
       procedure Test_POTAParkIsJustThePark;
+      procedure Test_POTAParkListIsNotCut;
       procedure Test_BadQSOYieldsTheErrorMarker;
       procedure Test_DEFECT_AgeAndQSONumberHasThreeSpecsAndTwoArgs;
    end;
@@ -155,6 +156,25 @@ end;
   the placeholder 'Error generating my exchange' this test pinned is deleted,
   because a robot reads a placeholder as an exchange. A contest with no
   layout raises instead, and the caller reports it. *)
+(* Issue 397: a list of parks is never cut at ten; text that is not a list is. *)
+procedure TTestADIFExchange.Test_POTAParkListIsNotCut;
+var
+   my: TMyStationExchange;
+begin
+   my := MakeMy;
+   my.MyPark := 'US-1234,US-9876';
+   CheckEquals('US-1234,US-9876', ADIFSentPark(my, MakeRx), 'two parks, whole');
+   my.MyPark := 'US-1234 , US-9876,US-12345';
+   CheckEquals('US-1234,US-9876,US-12345', ADIFSentPark(my, MakeRx),
+               'three parks, blanks removed (ADIF list form)');
+   my.MyPark := 'US-1234,';
+   CheckEquals('US-1234,', ADIFSentPark(my, MakeRx),
+               'a stray comma is not a list: the old cut at ten');
+   my.MyPark := 'US-1234,US-9876,XX';
+   CheckEquals('US-1234,US', ADIFSentPark(my, MakeRx),
+               'a list with a bad piece is not a list: the old cut at ten');
+end;
+
 procedure TTestADIFExchange.Test_BadQSOYieldsTheErrorMarker;
 var
    raised: boolean;
@@ -203,6 +223,7 @@ begin
    Test_ClassAndSection;
    Test_RSTQSONumber;
    Test_POTAParkIsJustThePark;
+   Test_POTAParkListIsNotCut;
    Test_BadQSOYieldsTheErrorMarker;
    Test_DEFECT_AgeAndQSONumberHasThreeSpecsAndTwoArgs;
 end;

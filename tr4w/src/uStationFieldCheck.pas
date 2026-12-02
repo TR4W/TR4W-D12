@@ -156,7 +156,7 @@ uses
    uAppStrings,    (* the reasons, as resourcestrings *)
    uGridShape,     (* IsGoodLookingGrid *)
    uARRLSections,  (* IsADIFARRLSection *)
-   uPOTAReference; (* IsValidPOTAPark *)
+   uPOTAReference; (* IsValidPOTAPark, IsPOTAParkList *)
 
 var
    CountryCheck: TStationTextCheck = nil;
@@ -370,31 +370,9 @@ end;
   for an n-fer. Every piece must be a park; an empty piece (a stray comma)
   is not one. *)
 function IsParkList(const aText: string): boolean;
-var
-   rest: string;
-   piece: string;
-   comma: integer;
 begin
-   Result := False;
-   rest := aText;
-   repeat
-      comma := Pos(',', rest);
-      if comma > 0 then
-         begin
-         piece := Trim(Copy(rest, 1, comma - 1));
-         rest := Copy(rest, comma + 1, MaxInt);
-         end
-      else
-         begin
-         piece := Trim(rest);
-         rest := '';
-         end;
-      if not IsValidPOTAPark(piece) then
-         begin
-         Exit;
-         end;
-   until comma = 0;
-   Result := True;
+   (* The one list rule is uPOTAReference's -- the export reads the same. *)
+   Result := IsPOTAParkList(aText);
 end;
 
 (* MY STATE: ONLY A TWO-LETTER VALUE IS JUDGED (NY4I, 2026-11-16: "A state
