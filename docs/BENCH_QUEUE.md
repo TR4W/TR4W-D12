@@ -32,6 +32,10 @@
   5 s later), and the TX-inhibited state is back as soon as the radio answers. (Hamlib's Kenwood and
   Elecraft backends and `tools/radiosim` carry no `IF$` or `XT$`, so step 5's K3 question is still
   only the radio's to answer.)
+  (7) **Auto-info across a power cycle, serial K3/K3S and K4 (2026-12-02).** With AI on (AI2), the serial
+  poll is cut to `IF;` because auto-info supplies VFO B, and a reopen does NOT re-send the AI level.
+  Power-cycle the radio with TR4W running, then turn VFO B on the radio: if the display does not follow,
+  the radio came back with AI off and the reopen must re-send it (a decision for NY4I, not made here).
 
 - [ ] **The server confirms each QSO: two machines (#407, 2026-11-29). BOTH ENDS MUST BE PROTOCOL 7**
   (deploy TR4WServerPy from branch confirm-407, or the in-tree tr4wserver of the same build). Unit tests
