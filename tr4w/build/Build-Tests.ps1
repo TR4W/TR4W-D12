@@ -313,7 +313,26 @@ if ($Run)
          # nohalt -- see the header: a heaptrc report must not end the run.
          $env:HEAPTRC = (('' + $savedHeaptrc) + ' nohalt').Trim()
          }
-      $testOut = & $exe 2>&1
+      # THE RUN IS STREAMED, NOT CAPTURED WHOLE: the checked suite takes about
+      # half an hour on win-ci and used to print nothing until it exited, which
+      # looks exactly like a hang (2026-12-01: a healthy run was cancelled at
+      # minute 20). Every line is still collected for the checks below; a
+      # progress line (lines seen, the suite now running) goes out each minute.
+      $runClock  = [System.Diagnostics.Stopwatch]::StartNew()
+      $lastBeat  = 0
+      $lineCount = 0
+      $testOut = & $exe 2>&1 | ForEach-Object {
+         $lineCount++
+         if ($runClock.Elapsed.TotalSeconds - $lastBeat -ge 60)
+            {
+            $lastBeat = $runClock.Elapsed.TotalSeconds
+            $where = ("$_" -replace '^\[(PASS|FAIL)\]\s*', '')
+            if ($where.Length -gt 90) { $where = $where.Substring(0, 90) }
+            Write-Host ("  ... tests running {0:N0} min, {1} lines so far; now: {2}" -f
+                        $runClock.Elapsed.TotalMinutes, $lineCount, $where)
+            }
+         $_
+         }
       $testRc  = $LASTEXITCODE
       }
    finally
