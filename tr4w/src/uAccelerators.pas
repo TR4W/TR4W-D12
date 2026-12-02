@@ -227,7 +227,31 @@ const
   spelling of a key exists as text. *)
 function AcceleratorDisplayFor(const aId: Word): string;
 
+(* EVERY keystroke a command answers, in table order, joined by aSeparator --
+  '' when it has none. 10317 has two (Alt+P and Ctrl+Alt+W); AcceleratorDisplayFor
+  names only the first. The How do I window (uHowDoI) shows them all, because
+  "which key does this" is the question it answers. *)
+function AcceleratorDisplaysFor(const aId: Word; const aSeparator: string): string;
+
 implementation
+
+function AcceleratorDisplaysFor(const aId: Word; const aSeparator: string): string;
+var
+   i: integer;
+begin
+   Result := '';
+   for i := Low(ACCELERATORS) to High(ACCELERATORS) do
+      begin
+      if ACCELERATORS[i].acId = aId then
+         begin
+         if Result <> '' then
+            begin
+            Result := Result + aSeparator;
+            end;
+         Result := Result + ACCELERATORS[i].acDisplay;
+         end;
+      end;
+end;
 
 function AcceleratorDisplayFor(const aId: Word): string;
 var
