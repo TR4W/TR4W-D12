@@ -60,9 +60,12 @@ unit uPrefsSearch;
     3. a word that matches nothing may be stood in for by a RELATED word
        (FASTER for SPEED), which ranks below the word itself.
 
-  A ROW THE FIRST PASS FINDS IS ALWAYS FOUND, AND RANKS ABOVE EVERY ROW ONLY
-  THE SECOND PASS FINDS -- so anything an operator typed before this change
-  still lands where it did, in every language, with or without word lists.
+  A ROW THE FIRST PASS FINDS IS FOUND, AND RANKS ABOVE EVERY ROW ONLY THE
+  SECOND PASS FINDS -- so anything an operator typed before this change still
+  lands where it did, in every language, with or without word lists. The one
+  exception is a needle of two or more words that are ALL filler
+  ("how do I"): it keeps a first-pass row only when each word starts a word of the
+  name ('my i' -> MY IOTA), not when it is merely inside one (HOW in SHOW).
 
   NOT A LANGUAGE MODEL and nothing per setting: the word lists are short,
   shared by every row, and stated below and in uAppStrings.
@@ -119,9 +122,11 @@ const
       'WHERE WHEN WHY IS IT OF IN ON FOR WITH WANT TURN GET';
 
    (* Related words: groups separated by ';', words by spaces. A question word
-     that matches nothing is tried as each other word of its group. Only the
-     groups a test in uTestPrefsSearch needs are here (issue 396: "only where
-     tests show a need"). *)
+     that matches nothing is tried as each other word of its group. The
+     speed and CW groups are what uTestPrefsSearch needs ('make the CW
+     faster', 'change my CW speed'); RIG/RADIO and MEMORY/MACRO are the
+     issue's own examples and no test pins them yet (issue 396 says "only
+     where tests show a need" -- NY4I to keep or drop). *)
    PREFS_RELATED_WORDS_EN =
       'SPEED WPM FASTER SLOWER;RIG RADIO TRANSCEIVER;MEMORY MACRO MESSAGE;' +
       'CW CODE';
@@ -441,8 +446,9 @@ begin
          end;
       end;
 
-   (* "how do I" is a question with nothing in it. One word is never filler:
-     it is somebody typing, and the first pass takes it literally. *)
+   (* "how do I" is a question with nothing in it (see Score for the one
+     way such a needle still finds a row). One word is never filler: it is
+     somebody typing, and the first pass takes it literally. *)
    FAllFiller := (Length(typed) > 1) and (Length(words) = 0);
 
    SetLength(FWords, Length(words));
@@ -513,16 +519,29 @@ var
    found: boolean;
 begin
    Result := PREFS_MATCH_NONE;
-   if (FLiteral = '') or FAllFiller then
+   if FLiteral = '' then
       begin
       Exit;
       end;
 
-   (* THE FIRST PASS, UNCHANGED. Whatever it finds is found, above the rest. *)
+   (* THE FIRST PASS, UNCHANGED. Whatever it finds is found, above the rest
+     -- with ONE exception, a needle made only of filler words. "how do I"
+     is found by the first pass inside SHOW and WINDOW, which is noise; but
+     'my i' and 'my it' are an operator typing towards MY IOTA and MY ITU
+     ZONE, and must not empty the list mid-word. So for such a needle the
+     first pass counts only when every word STARTS a word of the name. *)
    literal := PrefsMatchScore(aCaption, aCommand, FLiteral);
+   if FAllFiller and (literal < PREFS_MATCH_COMMAND_WORD) then
+      begin
+      Exit;
+      end;
    if literal > PREFS_MATCH_NONE then
       begin
       Result := PREFS_RANK_LITERAL + literal;
+      Exit;
+      end;
+   if FAllFiller then
+      begin
       Exit;
       end;
 

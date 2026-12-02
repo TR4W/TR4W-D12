@@ -401,6 +401,8 @@ begin
 end;
 
 procedure TPrefsSearchTests.Test_AllFillerFindsNothing;
+var
+   q: TPrefsQuestion;
 begin
    BeginTest('Test_AllFillerFindsNothing');
    (* HOW, DO and I are inside SHOW, WINDOW and nearly everything else, so
@@ -409,6 +411,29 @@ begin
    CheckEquals(0, HitCount('how do I change the'), 'nor does more filler');
    (* One word is somebody typing, never filler. *)
    Check(HitCount('my') > 0, '''my'' alone is taken literally');
+   (* And typing towards MY IOTA / MY ITU ZONE passes through 'my i' and
+     'my it', both all filler: the row must not vanish mid-word. (Those rows
+     are hand-wired on the Station page, so they are not in GRows.) *)
+   q := TPrefsQuestion.Create('my i', '', '');
+   try
+      Check(q.Score('MY IOTA', 'MY IOTA', '') > PREFS_MATCH_NONE, '''my i'' finds MY IOTA');
+   finally
+      q.Free;
+   end;
+   q := TPrefsQuestion.Create('my it', '', '');
+   try
+      Check(q.Score('MY ITU ZONE', 'MY ITU ZONE', '') > PREFS_MATCH_NONE,
+            '''my it'' finds MY ITU ZONE');
+   finally
+      q.Free;
+   end;
+   q := TPrefsQuestion.Create('how do I', '', '');
+   try
+      CheckEquals(PREFS_MATCH_NONE, q.Score('Show the window', 'SHOW WINDOW', ''),
+                  '''how do I'' is not found inside SHOW and WINDOW');
+   finally
+      q.Free;
+   end;
 end;
 
 procedure TPrefsSearchTests.Test_WithoutWordListsTodaysResultsStayOnTop;
