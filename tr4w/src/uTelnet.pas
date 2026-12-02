@@ -120,6 +120,11 @@ procedure EnumCLUSTERCOMMANDSTXT(var FileString: ShortString);
 
 const
   MAXITEMSINTELNETPOPUPMENU = 70;
+  (* The Tags of the two actions at the foot of the Commands menu (issue 404).
+    A command item's Tag is 1000 and up, so these can never be mistaken for
+    one, and they are not counted against MAXITEMSINTELNETPOPUPMENU. *)
+  TELNET_MENU_EDIT_COMMANDS = 900;
+  TELNET_MENU_SHOW_COMMANDS = 901;
   TELNETBUTTONS = 6{$IFDEF LANG_RUS} + 1{$ENDIF};
 
 var
@@ -179,6 +184,8 @@ uses
   SyncObjs,          // the queue lock, shared with the cluster reader thread
   uClusterTokens,    // the braced-token parser, a leaf so it can be tested
   uClusterHostList,  // the drop-down's content and selection, a leaf likewise
+  uClusterCommandsFile, // where the commands file is, and its editable copy
+  uAppPaths,         // WritableSettingsDir, DataDir -- the commands file's tiers
   uDXClusterClient,  // the socket half, extracted so it can be tested headless
   uDXSpotParse,       // the decode half, likewise -- ProcessDX keeps only APPLY
   uAppStrings,        // SYouAreSpottedBy -- SpottedByAnotherStationText
@@ -371,6 +378,13 @@ const
 var
   ClusterTooltipText: array[0..511] of AnsiChar; // stable storage for the tip text
 
+  (* THE NAME OF A TOKEN THE LAST EXPANSION COULD NOT GIVE A VALUE (issue 404),
+    '' when every token had one.  Set by TelnetClusterTokenValue, cleared and
+    read by TelnetFormMenuHandler.  A side channel because the lookup's
+    contract is only "found or not", and the parser rightly leaves an unfound
+    token verbatim for the preview. *)
+  GUnresolvedClusterToken: string = '';
+
 // THE TOKEN VOCABULARY -- the half that needs the application's state.
 //
 // The parser itself now lives in uClusterTokens, which links without the
@@ -438,6 +452,35 @@ begin
    else if Token = 'MY_POSTALCODE' then
       begin
       Value := Settings.My.ResolvedPostalCode
+      end
+   (* {MY_CTY} AND {MY_CONT} (issue 404) -- the station's entity prefix and
+     continent, so the shipped filter lines need no operator's values typed
+     into them.  THE UNKNOWN CASE SENDS NOTHING.  Both go into a live cluster
+     filter; an empty prefix or the continent 'NONE' is what a station that
+     could not be placed holds, and sending 'spottercty=' (or leaving the
+     braces in) to a node either errors or filters every spot away, and the
+     operator learns it from a silent band map.  So the lookup answers
+     False -- the preview shows the token as typed -- and records which one,
+     and TelnetFormMenuHandler skips the command and says why on the console.
+     Skipping beats leaving the braces visible: a literal '{MY_CTY}' still
+     reaches the cluster as a command. *)
+   else if Token = 'MY_CTY' then
+      begin
+      if not ClusterCountryTokenValue(Settings.My.Country, Value) then
+         begin
+         GUnresolvedClusterToken := Token;
+         Result := False;
+         end;
+      end
+   else if Token = 'MY_CONT' then
+      begin
+      if (MyContinent = UnknownContinent) or
+         (not ClusterContinentTokenValue(ContinentTypeSA[MyContinent], Value)) then
+         begin
+         GUnresolvedClusterToken := Token;
+         Value := '';
+         Result := False;
+         end;
       end
    else if Token = 'CALL' then
       begin
@@ -555,6 +598,9 @@ var
     Disconnect releases it: auto-reconnect dials the combo text, so a removed
     address left there would be retried for the rest of the contest. *)
   GKeptHostAddress: string = '';
+  (* Lines of the commands file AppendTelnetPopupMenu refused because the menu
+    was at MAXITEMSINTELNETPOPUPMENU.  Reset by every rebuild of the menu. *)
+  GClusterCommandsDropped: integer = 0;
 
 procedure AddDefinedClustersToHostList;
 var
@@ -712,6 +758,118 @@ begin
    GKeptHostAddress := '';
 end;
 
+(* THE THREE FOLDERS THE COMMANDS FILE IS LOOKED FOR IN (issue 404); the order
+  and the reasons are uClusterCommandsFile's.  The settings folder is
+  WritableSettingsDir -- the one that follows --settings and is writable on
+  every platform -- and the shipped one is DataDir, which is READ-ONLY (inside
+  the signed bundle on macOS, a read-only mount in an AppImage) and is never
+  written. *)
+function ClusterCommandsFileInUse(out aTier: TClusterCommandsTier): string;
+begin
+   Result := ResolveClusterCommandsFile(CharBufferText(TR4W_LOG_PATH_NAME),
+                                        uAppPaths.WritableSettingsDir,
+                                        uAppPaths.DataDir, aTier);
+end;
+
+(* THE COMMANDS POPUP, rebuilt from the file as it is NOW.  It was built once,
+  when the window was shown, so an edit did not appear until the window was
+  closed and reopened; it is now rebuilt every time Commands is clicked.
+
+  THE TWO ACTIONS AT THE BOTTOM ARE OUTSIDE THE 70-ITEM CAP: they are added
+  after the file's lines by a different routine and are not counted in
+  ItemsInTelnetPopupMenu, so a file that fills the menu cannot push them out.
+  TelLastMenuParent is reset first, or a file that ends inside a '>' submenu
+  would swallow them into it. *)
+procedure BuildClusterCommandsMenu;
+var
+   path: string;
+   tier: TClusterCommandsTier;
+begin
+   ItemsInTelnetPopupMenu := 0;
+   TelLastMenuParent := nil;
+   GClusterCommandsDropped := 0;
+
+   TelnetMenuClear;
+   AppendTelnetPopupMenu('HELP');
+   AppendTelnetPopupMenu('SHOW/USERS');
+   AppendTelnetPopupMenu('SHOW/WWV');
+   AppendTelnetPopupMenu('SHOW/FILTER');
+
+   path := ClusterCommandsFileInUse(tier);
+   if path <> '' then
+      begin
+      // A qualified path, which EnumerateLinesInFile uses as given.
+      EnumerateLinesInFile(path, EnumCLUSTERCOMMANDSTXT, True);
+      end
+   else
+      begin
+      logger.Info('[Telnet] No %s found; the Commands menu holds only the built-in commands',
+                  [CLUSTER_COMMANDS_FILENAME]);
+      end;
+
+   if GClusterCommandsDropped > 0 then
+      begin
+      logger.Warn('[Telnet] %s has more lines than the Commands menu can hold (%d items): ' +
+                  '%d line(s) were not shown', [path, MAXITEMSINTELNETPOPUPMENU,
+                                                GClusterCommandsDropped]);
+      end;
+
+   TelLastMenuParent := nil;
+   TelnetMenuAddItem(nil, '-', -1, True);
+   TelnetMenuAddAction(SClusterEditCommandsFile, TELNET_MENU_EDIT_COMMANDS);
+   TelnetMenuAddAction(SClusterShowCommandsFile, TELNET_MENU_SHOW_COMMANDS);
+end;
+
+(* EDIT / SHOW COMMANDS FILE.  Reached through TelnetFormOnMenuAction, never
+  through the handler that sends an item's caption to the cluster. *)
+procedure TelnetFormMenuActionHandler(const aId: integer);
+var
+   path, reason: string;
+   tier: TClusterCommandsTier;
+begin
+   case aId of
+      TELNET_MENU_EDIT_COMMANDS:
+         begin
+         // The operator's copy, made from the shipped file the first time.
+         if PrepareClusterCommandsForEdit(CharBufferText(TR4W_LOG_PATH_NAME),
+                                          uAppPaths.WritableSettingsDir,
+                                          uAppPaths.DataDir, path, reason) then
+            begin
+            logger.Info('[Telnet] Editing %s', [path]);
+            OpenInDefaultTextEditor(path);
+            end
+         else if path = '' then
+            begin
+            logger.Warn('[Telnet] No %s to edit', [CLUSTER_COMMANDS_FILENAME]);
+            AddStringToTelnetConsole(UnicodeFormat(SClusterCommandsFileMissing,
+                                                   [CLUSTER_COMMANDS_FILENAME]), tstError);
+            end
+         else
+            begin
+            logger.Warn('[Telnet] Could not copy %s for editing: %s', [path, reason]);
+            AddStringToTelnetConsole(UnicodeFormat(SClusterCommandsFileNoCopy,
+                                                   [reason]), tstError);
+            end;
+         end;
+
+      TELNET_MENU_SHOW_COMMANDS:
+         begin
+         // The file the menu is showing -- an operator's copy if there is one,
+         // else the shipped file (revealed, never opened for editing).
+         path := ClusterCommandsFileInUse(tier);
+         if path = '' then
+            begin
+            AddStringToTelnetConsole(UnicodeFormat(SClusterCommandsFileMissing,
+                                                   [CLUSTER_COMMANDS_FILENAME]), tstError);
+            end
+         else
+            begin
+            ShowPathInFileManager(path);
+            end;
+         end;
+   end;
+end;
+
 { WM_INITDIALOG.  A dialog was rebuilt every time it opened; a form is created
   once and reshown, so this runs on every show and must be idempotent -- which
   is why the menu and the host list are CLEARED first.  The Win32 version could
@@ -750,12 +908,7 @@ begin
 
   SelectClusterHost('');
 
-  TelnetMenuClear;
-  AppendTelnetPopupMenu('HELP');
-  AppendTelnetPopupMenu('SHOW/USERS');
-  AppendTelnetPopupMenu('SHOW/WWV');
-  AppendTelnetPopupMenu('SHOW/FILTER');
-  EnumerateLinesInFile('CLUSTER_COMMANDS.TXT', EnumCLUSTERCOMMANDSTXT, True);
+  BuildClusterCommandsMenu;
 
   TelnetSetConnected(TelnetIsConnected);
   TelnetSetFreezePressed(TelnetFreezeMode);
@@ -795,6 +948,8 @@ begin
 
     TELNET_CMD_COMMANDS:
       begin
+      // Rebuilt from the file as it is now, so an edit shows at once.
+      BuildClusterCommandsMenu;
       TelnetShowCommandMenu;
       end;
 
@@ -863,7 +1018,18 @@ begin
   // Issue #973: expand braced tokens to live values before sending.  Capped at
   // 250 so SendViaTelnetSocket's CRLF append cannot overflow its 256-byte
   // buffer when expansion GROWS the string.
+  GUnresolvedClusterToken := '';
   Expanded := AnsiString(SegmentsToText(TelnetClusterSegments(Item)));
+  if GUnresolvedClusterToken <> '' then
+     begin
+     // {MY_CTY} or {MY_CONT} had no usable value: send NOTHING (see
+     // TelnetClusterTokenValue) and tell the operator which command and why.
+     logger.Warn('[Telnet] Not sent, {%s} is unknown for this station: %s',
+                 [GUnresolvedClusterToken, Item]);
+     AddStringToTelnetConsole(UnicodeFormat(SClusterCommandNotSent,
+                                            [GUnresolvedClusterToken]), tstError);
+     Exit;
+     end;
   if Length(Expanded) > 250 then
      begin
      SetLength(Expanded, 250);
@@ -2378,6 +2544,9 @@ var
 begin
   if ItemsInTelnetPopupMenu > MAXITEMSINTELNETPOPUPMENU - 1 then
      begin
+     // Counted, so BuildClusterCommandsMenu can say how many lines of the file
+     // the menu could not show -- they used to vanish without a word.
+     Inc(GClusterCommandsDropped);
      Exit;
      end;
   if MenuText = '' then
@@ -2483,6 +2652,7 @@ initialization
   TelnetFormOnCommand         := @TelnetFormCommandHandler;
   TelnetFormOnSend            := @TelnetFormSendHandler;
   TelnetFormOnMenu            := @TelnetFormMenuHandler;
+  TelnetFormOnMenuAction      := @TelnetFormMenuActionHandler;
   TelnetFormOnConsoleDblClick := @TelnetFormConsoleDblClickHandler;
   ClusterClient := TDXClusterClient.Create;
   ClusterClient.OnLine         := ClusterEvents.Line;

@@ -1,8 +1,43 @@
+; DX CLUSTER COMMANDS MENU.  The Commands menu of the DX cluster window is built from this file.
+; One line is one menu item, and the line is the command sent to the cluster.
+; Lines that start with a semicolon are comments: they are skipped and do not count toward the 70 items
+; the menu can hold (lines past 70 are left out, and tr4w.log says how many).
+;
+; NOTE (temporary): edits made to the copy of this file in the program folder can be overwritten by an
+; install or an upgrade.  Use Commands > Edit commands file: it keeps your own copy in the settings folder
+; and the menu reads that copy first.
+;
+; LINE PREFIXES:  -  separator    .  back to the top level    >TITLE  start a submenu
+;                 #  greyed item  !  ticked item              =  plain item (when a command starts with one of these)
+;
+; TOKENS.  A word in braces is replaced by a live value when the command is picked from the menu.
+;   {MY_CALL}        station callsign
+;   {MY_CTY}         station country: the cty.dat prefix, for example K, DL, G
+;   {MY_CONT}        station continent: NA, SA, EU, AF, AS, OC or AN
+;   {MY_STATE}       state, as set for this contest
+;   {MY_SECTION}     section, as set for this contest
+;   {MY_NAME}        name, as set for this contest
+;   {MY_GRID}        grid, as set for this contest
+;   {MY_ZONE}        zone, as set for this contest
+;   {MY_CHECK}       check, as set for this contest
+;   {MY_PREC}        precedence, as set for this contest
+;   {MY_CLASS}       Field Day class, as set for this contest
+;   {MY_PARK}        park, as set for this contest
+;   {MY_POSTALCODE}  postal code, as set for this contest
+;   {CALL}           text in the call window
+;   {DATE}           current date
+;   {TIME}           current time
+;   {BAND}           active band
+;   {FREQ}           Radio 1 frequency in kHz, one decimal
+; A token TR4W does not know is sent as typed.  {{ and }} give a literal brace.
+; If {MY_CTY} or {MY_CONT} has no value for this station (the callsign could not be placed), the command
+; is NOT sent and the cluster window says so: a filter built without them would be wrong.
+; The lines below that name states, for example spotterstate=[FL,GA], are EXAMPLES: put your own states in.
 -
 DIRECTORY
 -
 #AR-CLUSTER COMMANDS:
-set/dx/filter call={MY_CALL} or (not skimmer and spottercont=NA) or ((skimmer and unique>2))
+set/dx/filter call={MY_CALL} or (not skimmer and spottercont={MY_CONT}) or ((skimmer and unique>2))
 SET/NOFILTER
 >SET FILTER
 SET/FILTER DXBANDMODE/PASS 160-CW
@@ -17,10 +52,10 @@ SET/FILTER DXBANDMODE/PASS 15-CW
 SET/FILTER DXBANDMODE/PASS 15-SSB
 SET/FILTER DXBANDMODE/PASS 10-CW
 SET/FILTER DXBANDMODE/PASS 10-SSB
-set/dx/filter spottercty=k and spotterstate = {MY_STATE}
-set/dx/filter call={MY_CALL} or (not skimmer and spottercont=NA) or ((skimmer and unique>2) and  not skimbusted and (spotterstate=[FL,GA]))
-set/dx/filter call={MY_CALL} or (not skimmer and spottercont=NA) or ((skimmer and unique>2) and skimvalid and (spotterstate=[FL,GA]))
-set/dx/filter call={MY_CALL} or (not skimmer and spottercont=NA) or ((skimmer and not skimbusted) and skimvalid)
+set/dx/filter spottercty={MY_CTY} and spotterstate = {MY_STATE}
+set/dx/filter call={MY_CALL} or (not skimmer and spottercont={MY_CONT}) or ((skimmer and unique>2) and  not skimbusted and (spotterstate=[FL,GA]))
+set/dx/filter call={MY_CALL} or (not skimmer and spottercont={MY_CONT}) or ((skimmer and unique>2) and skimvalid and (spotterstate=[FL,GA]))
+set/dx/filter call={MY_CALL} or (not skimmer and spottercont={MY_CONT}) or ((skimmer and not skimbusted) and skimvalid)
 -
 #DXSPIDER CLUSTER COMMANDS:
 >ACCEPT

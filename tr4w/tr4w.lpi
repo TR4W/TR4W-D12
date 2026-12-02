@@ -42,7 +42,7 @@
         <PackageName Value="LCL"/>
       </Item1>
     </RequiredPackages>
-    <Units Count="425">
+    <Units Count="426">
       <Unit0>
         <Filename Value="tr4w.lpr"/>
         <IsPartOfProject Value="True"/>
@@ -1865,6 +1865,10 @@
         <Filename Value="src/uClusterHostList.pas"/>
         <IsPartOfProject Value="True"/>
       </Unit424>
+      <Unit425>
+        <Filename Value="src/uClusterCommandsFile.pas"/>
+        <IsPartOfProject Value="True"/>
+      </Unit425>
     </Units>
   </ProjectOptions>
   <CompilerOptions>

@@ -1,5 +1,21 @@
 # Bench queue — what is waiting for a real run
 
+- [ ] **DX cluster window: server list and commands file (#415, #404, 2026-12-02).** Needs a real
+  cluster and a window to look at; the leaves are unit-tested, the window and the link are not.
+  (1) One defined cluster with a name, current server the same address: the drop-down shows ONE entry,
+  the named one. (2) Correct the address in Preferences and save while DISCONNECTED: the window selects
+  the new address, Connect dials it, and tr4w.log shows no attempt at the old one. (3) Same while
+  CONNECTED: the combo keeps the old address, the link stays up; then Disconnect (or let it drop): the
+  combo switches to the new address before the retry, and tr4w.log has `no longer a defined cluster`.
+  (4) Type a name that does not resolve: tr4w.log shows `Link reported: could not resolve '...'` before
+  the `no socket error reported` line. (5) Commands menu: the two items at the bottom below a separator;
+  Edit commands file makes `cluster_commands.txt` in the settings folder (never in the program folder)
+  and opens it in the text editor; Show commands file in folder reveals the file in use; an edit appears
+  the next time Commands is clicked; the two captions are never sent to the cluster. (6) A station
+  with no country (MY CALL not placeable): picking a `{MY_CTY}` or `{MY_CONT}` line sends nothing and
+  the console says why. On macOS and the Linux AppImage the first Edit must succeed (read-only shipped
+  file). The installer change (file installed when absent, no longer unchecked) is not built or run here.
+
 - [ ] **K4 band display outside the band setting (#412, 2026-11-30).** Unit tests play the log's
   sequence with no radio. **NY4I, 2026-11-30: verified on the K4, "works as I expected"; the numbered
   steps he ran were not itemized.** On the K4 (network, AI5): (1) select 30m, then tune VFO A out of the band to

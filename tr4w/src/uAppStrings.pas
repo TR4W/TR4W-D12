@@ -2446,6 +2446,16 @@ resourcestring
      station. Shown on the window's status line. *)
    SQTCReportsOurOwnQSO       = 'That QSO is with us: a QTC may not report it back';
 
+   (* THE DX CLUSTER WINDOW'S COMMANDS FILE (issue 404).  The two captions are
+     the bottom items of the Commands menu.  The messages go to the cluster
+     console: %s is a file name or the system's own words for the refusal. *)
+   SClusterEditCommandsFile      = 'Edit commands file';
+   SClusterShowCommandsFile      = 'Show commands file in folder';
+   SClusterCommandsFileMissing   = 'No cluster commands file was found (%s).';
+   SClusterCommandsFileNoCopy    = 'Could not make an editable copy of the cluster commands file: %s';
+   SClusterCommandsFileNotOpened = 'Could not open %s';
+   SClusterCommandNotSent        = 'Not sent: {%s} has no value for this station yet, and a filter built without it would be wrong. Set MY CALL (or MY COUNTRY) and try again.';
+
 implementation
 
 end.

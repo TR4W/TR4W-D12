@@ -52,6 +52,25 @@ function ExpandClusterSegments(const Src: string;
 // The finished command text, segments concatenated.
 function SegmentsToText(const Segments: TClusterSegments): string;
 
+(* THE TWO TOKENS WHOSE VALUE MAY NOT BE KNOWN (issue 404): {MY_CTY} and
+  {MY_CONT}.  Both go into a live cluster FILTER, where an empty value is not
+  "nothing" -- 'spottercty=' either errors or, worse, filters every spot away
+  -- so each answers False when the station's value is not usable and the
+  caller decides what that means (uTelnet sends nothing and says why).
+
+  aPrefix is Settings.My.Country, the cty.dat entity prefix ('K', 'DL', 'G').
+  It is empty when MY CALL cannot be placed.  The prefix is returned as it is
+  held; the command text is upper-cased by the file loader anyway. *)
+function ClusterCountryTokenValue(const aPrefix: string;
+                                  out aValue: string): boolean;
+
+(* aCode is the two-letter code ContinentTypeSA holds for MyContinent: NA SA EU
+  AF AS OC AN.  'NONE' is what an unplaced station holds, and it is not a
+  continent, so it is refused -- as is anything else that is not one of the
+  seven.  NOT the translatable display name (tContinentArray). *)
+function ClusterContinentTokenValue(const aCode: string;
+                                    out aValue: string): boolean;
+
 implementation
 
 function NormalizeClusterToken(const S: string): string;
@@ -193,6 +212,26 @@ begin
    for i := 0 to Length(Segments) - 1 do
       begin
       Result := Result + Segments[i].Text;
+      end;
+end;
+
+function ClusterCountryTokenValue(const aPrefix: string;
+                                  out aValue: string): boolean;
+begin
+   aValue := NormalizeClusterToken(aPrefix);
+   Result := aValue <> '';
+end;
+
+function ClusterContinentTokenValue(const aCode: string;
+                                    out aValue: string): boolean;
+begin
+   aValue := NormalizeClusterToken(aCode);
+   Result := (aValue = 'NA') or (aValue = 'SA') or (aValue = 'EU') or
+             (aValue = 'AF') or (aValue = 'AS') or (aValue = 'OC') or
+             (aValue = 'AN');
+   if not Result then
+      begin
+      aValue := '';
       end;
 end;
 

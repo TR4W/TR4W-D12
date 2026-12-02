@@ -249,6 +249,7 @@ uses
   uContestSchedule,
   uClusterTokens,
   uClusterHostList,
+  uClusterCommandsFile,
   uGetScores,
   uStations,
   uAltD,

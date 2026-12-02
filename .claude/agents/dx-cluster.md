@@ -204,6 +204,32 @@ You own how spots reach TR4W and how they are shown.
   in `GCommandNotice` (`uProcessCommand`). The last spot SENT is session state, not
   saved. The two settings' help text is in `help_en.po` (and the `uSettingsModel` comments).
 
+- **THE SERVER DROP-DOWN IS A LEAF'S DECISION** (issue 415): `uClusterHostList` builds
+  the entries (`host:port  Name`), one per address, compared without case with a
+  missing port counting as 23; the current server (`Settings.Telnet.Server`) is added
+  bare ONLY when no defined cluster has that address; two defined clusters with one
+  address and different names both stay, and the active cluster's name picks which is
+  selected. `SplitClusterAddress` is the ONE routine that takes host and port out of an
+  entry -- the list and `StartTelnetConnect` both ask it. After a library edit the old
+  combo text survives ONLY while the link is up to that address (`cskKeepChosen`);
+  `Disconnect` calls `ReleaseKeptClusterHost`, because auto-reconnect dials the combo
+  text. A connect failure's reason travels on the `cekClosed` event (it was queued as
+  `''`) and is logged before the `cekConnectFailed` line.
+
+- **THE COMMANDS MENU IS REBUILT ON EVERY CLICK OF COMMANDS** (issue 404;
+  `BuildClusterCommandsMenu`). The file is `cluster_commands.txt` (lower case: the old
+  upper-case name never resolved on a case-sensitive file system). Lookup is
+  `uClusterCommandsFile`: contest folder, then `WritableSettingsDir`, then the shipped
+  `DataDir` copy; **a contest-folder hit that is the shipped file is the shipped tier**
+  (a default Windows install). The first Edit copies shipped to the settings folder,
+  never over an existing file, and never writes to `DataDir` (inside the signed bundle on
+  macOS, a read-only AppImage mount). The two action items sit OUTSIDE the 70-item cap
+  with Tags 900 and 901 and their own event (`TelnetFormOnMenuAction`); the caption of
+  a command item is what is SENT, so an action must never use `TelnetMenuAddItem`.
+  `{MY_CTY}` / `{MY_CONT}` with no usable value send NOTHING and say so
+  (`GUnresolvedClusterToken`). The installer installs the file only when absent; the
+  permanent fix (ship a `.sample`) is open.
+
 ## Open
 
 **`uSpots` `ERangeError` is STILL OPEN** — see the `winter-fd-corpus-crash`
