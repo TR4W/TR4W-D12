@@ -243,14 +243,13 @@ type
       // never a combo index -- an index re-points at a different port the day
       // the list changes, which is the trap the radio store documents.
       ControlPort: string;
-      // 0 means "whatever the driver prefers" -- the DCU-1 wants 4800 and the
-      // rest 9600, and that is the driver's business, not a number the operator
-      // should have to know.
+      // 0 uses the driver's default. Drivers without a default require a rate.
       BaudRate: integer;
 
-      // PstRotator is UDP and has no port at all.
+      // Network endpoint. The driver's transport selects the port field.
       IPAddress: string;
       UDPPort: integer;
+      TCPPort: integer;
 
       // Which bands this rotator turns for.  EMPTY MEANS ALL BANDS, which is
       // the right default for the overwhelmingly common case of one rotator:
@@ -1008,6 +1007,8 @@ const
 function TransportToStr(const aTransport: TRadioTransport): string;
 function StrToTransport(const aValue: string): TRadioTransport;
 
+function RotatorTcpEndpointIsValid(const aHost: string; const aTCPPort: integer): boolean;
+
 (* True when aRate is a legal frequency poll rate. *)
 function FrequencyPollRateInRange(const aRate: integer): boolean;
 
@@ -1553,6 +1554,11 @@ end;
 
 { ------------------------------------------------------ TRotatorDefinition - }
 
+function RotatorTcpEndpointIsValid(const aHost: string; const aTCPPort: integer): boolean;
+begin
+   Result := (Trim(aHost) <> '') and (aTCPPort >= 1) and (aTCPPort <= High(Word));
+end;
+
 procedure TRotatorDefinition.Assign(const aOther: TRotatorDefinition);
 begin
    if aOther = nil then
@@ -1565,6 +1571,7 @@ begin
    BaudRate    := aOther.BaudRate;
    IPAddress   := aOther.IPAddress;
    UDPPort     := aOther.UDPPort;
+   TCPPort     := aOther.TCPPort;
    Bands       := aOther.Bands;
 end;
 
@@ -3204,6 +3211,10 @@ begin
       rot.AddPair('baudRate',    TJSONNumber.Create(FRotators[i].BaudRate));
       rot.AddPair('ipAddress',   FRotators[i].IPAddress);
       rot.AddPair('udpPort',     TJSONNumber.Create(FRotators[i].UDPPort));
+      if FRotators[i].TCPPort <> 0 then
+         begin
+         rot.AddPair('tcpPort', TJSONNumber.Create(FRotators[i].TCPPort));
+         end;
       rot.AddPair('bands',       FRotators[i].Bands);
       rotators.AddElement(rot);
       end;
@@ -3334,7 +3345,8 @@ var
    profile: TStationProfile;
    v: TJSONValue;
    lst: TStringList;
-   i, s: integer;
+   i, s, code: integer;
+   rotatorTcpPort: word;
    err: string;
 begin
    Clear;
@@ -3560,6 +3572,16 @@ begin
          rotDef.IPAddress   := JSONStr(obj, 'ipAddress',   '');
          rotDef.UDPPort     := JSONInt(obj, 'udpPort',     0);
          rotDef.Bands       := JSONStr(obj, 'bands',       '');
+         v := obj.GetValue('tcpPort');
+         if v is TJSONNumber then
+            begin
+            // Parse before narrowing so an out-of-range value cannot select a different port.
+            ValChecked(JSONText(v), rotatorTcpPort, code);
+            if code = 0 then
+               begin
+               rotDef.TCPPort := rotatorTcpPort;
+               end;
+            end;
          // AddRotator refuses a blank or duplicate name and does NOT free on
          // refusal, so the object has to be released here or a malformed file
          // leaks one per bad entry.

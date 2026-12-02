@@ -50,6 +50,8 @@ uses
    SysUtils;
 
 type
+   TRotatorTransport = (rotSerial, rotUDP, rotTCP);
+
    { What a rotator can do.  Declared per driver, never asked of a type. }
    TRotatorCapability = (
       rcTurn,        // point at an azimuth -- every rotator has this
@@ -105,8 +107,10 @@ type
         what kind of rotator it has.  Both replace a branch that used to live
         outside: LogCfg's `if DCU1 then BaudRate := 4800`, and RotorControl's
         early return for the UDP-only PstRotator. }
-      function PreferredBaudRate: integer; virtual;
-      function UsesSerialPort: boolean; virtual;
+      function PreferredBaudRate: integer; virtual; // 0 requires an explicit rate for serial
+      function SerialDataBits: byte; virtual;
+      function Transport: TRotatorTransport; virtual;
+      function UsesSerialPort: boolean;
    end;
 
 implementation
@@ -190,12 +194,19 @@ begin
    Result := 1200;
 end;
 
+function TRotatorBase.SerialDataBits: byte;
+begin
+   Result := 8;
+end;
+
+function TRotatorBase.Transport: TRotatorTransport;
+begin
+   Result := rotSerial;
+end;
+
 function TRotatorBase.UsesSerialPort: boolean;
 begin
-   // True for all but PstRotator.  Stated as a default rather than asked of a
-   // type, so a future networked rotator answers False by overriding rather
-   // than by being added to a list somewhere else.
-   Result := True;
+   Result := Transport = rotSerial;
 end;
 
 procedure TRotatorBase.Stop;

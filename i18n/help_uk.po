@@ -2445,14 +2445,16 @@ msgid "The bands this rotator turns for, separated by spaces, for example 20 15 
 msgstr "Гурти цього ротатора обертаються, відокремлені пробілами, наприклад 20 15 10. Полотно означає кожен гурт, який є те, що станція з однією антеною хоче. Тільки ротатор у використанні обертається, і тільки на смугі він списує."
 
 #. Config command: PREFERENCES ROTATOR BAUD RATE
+#, fuzzy
 msgctxt "TC_HELP_PREFERENCES_ROTATOR_BAUD_RATE"
-msgid "The serial speed for the rotator controller. Blank or 0 uses the default for the chosen type, which is shown greyed in the box."
-msgstr "Серійна швидкість регулятора ротора. Заглушка або 0 використовує за замовчуванням для обраного типу, який відображається сірим у ящику."
+msgid "Enter the baud rate configured on the serial controller. Blank or 0 uses the suggested rate when one is shown."
+msgstr ""
 
 #. Config command: PREFERENCES ROTATOR IP ADDRESS
+#, fuzzy
 msgctxt "TC_HELP_PREFERENCES_ROTATOR_IP_ADDRESS"
-msgid "For a network rotator (PstRotator), the IP address of the computer it runs on. Blank uses the PSTROTATOR IP ADDRESS setting, 127.0.0.1 unless changed."
-msgstr "Для мережевого ротора (PstRotator), IP-адреса комп'ютера вона працює. Бланк використовує PSTROTATOR IP ADDRESS Налаштування, 127.0.0.1 якщо змінено."
+msgid "Enter the host or IP address for a network rotator. Find RT-21 can fill in the address for a TCP-connected RT-21. For PstRotator, a blank address uses the PSTROTATOR IP ADDRESS setting."
+msgstr ""
 
 #. Config command: PREFERENCES ROTATOR NAME
 msgctxt "TC_HELP_PREFERENCES_ROTATOR_NAME"
@@ -2465,9 +2467,16 @@ msgid "The serial port the rotator controller is connected to. Used only by a ty
 msgstr "З'єднано послідовний порт регулятора ротора. Використовується тільки за типом, який має серійний порт; сірий для мережі ротатор."
 
 #. Config command: PREFERENCES ROTATOR TYPE
+#, fuzzy
 msgctxt "TC_HELP_PREFERENCES_ROTATOR_TYPE"
-msgid "The rotator controller and the protocol TR4W speaks to it. PstRotator is reached over UDP; every other type uses a serial port."
-msgstr "Контролер ротора і протокол TR4W говорить про це. PstRotator досягається над UDP; кожен другий тип використовує серійний порт."
+msgid "Choose the rotator controller and how it is connected. The type determines which connection fields are used."
+msgstr ""
+
+#. Config command: PREFERENCES ROTATOR TCP PORT
+#, fuzzy
+msgctxt "TC_HELP_PREFERENCES_ROTATOR_TCP_PORT"
+msgid "Enter the serial TCP port configured on the RT-21, or use Find RT-21 to fill in the port and address."
+msgstr ""
 
 #. Config command: PREFERENCES ROTATOR UDP PORT
 msgctxt "TC_HELP_PREFERENCES_ROTATOR_UDP_PORT"

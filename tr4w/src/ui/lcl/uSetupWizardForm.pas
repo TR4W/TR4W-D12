@@ -44,7 +44,7 @@ unit uSetupWizardForm;
                 (SeedExternalLoggers), its secrets left to SaveConfig's
                 keychain path (issue 334)
     rotator     the rotator type and port, as Preferences' Rotators page sets
-                them (FillRotatorTypeCombo, RotatorUsesSerialPort,
+                them (FillRotatorTypeCombo, RotatorTransportFor,
                 FillSerialPortCombo), staged by StageSetupRotator and made
                 live with ConfigureRotators -- what Preferences' save does
     WSJT-X      the five Settings.Wsjtx settings Preferences' WSJT-X page
@@ -78,6 +78,8 @@ uses
    ComCtrls,
    uInputCaption,     // TInputCaption -- a caption a screen reader can name (issue 278)
    uRadioConfigStore,
+   uRotatorBase,
+   uRT21FindDialog,
    uKeyerConfigStore,
    uRadioEditForm,
    uKeyerEditForm,
@@ -182,8 +184,11 @@ type
       lblRotatorPort: TInputCaption;
       edtRotatorIP: TEdit;
       lblRotatorIP: TInputCaption;
+      btnFindRotator: TButton;
       edtRotatorUDP: TEdit;
       lblRotatorUDP: TInputCaption;
+      edtRotatorTCP: TEdit;
+      lblRotatorTCP: TInputCaption;
 
       (* Every Settings.Wsjtx setting Preferences' WSJT-X page offers.  The
         rows below the port hang from the row above (AnchorSideTop), so a
@@ -226,6 +231,7 @@ type
       procedure ServerSelect(Sender: TObject);
       procedure DetailsChange(Sender: TObject);
       procedure RotatorTypeChange(Sender: TObject);
+      procedure RotatorEndpointChange(Sender: TObject);
       procedure WSJTXEnableChange(Sender: TObject);
    private
       FFields: TObjectList<TWizStationField>;
@@ -260,6 +266,7 @@ type
       FLoggerDraftActive: boolean;
       (* The rotator page's two lists are filled when it is first reached. *)
       FRotatorListsLoaded: boolean;
+      FRotatorFinder: TRT21FindButton;
       (* What the WSJT-X settings held when the wizard opened: only a change
         is written (CommitStation's rule, decided by SetupWsjtxChanges).
         Owned; made in the constructor, before the first LoadWSJTX. *)
@@ -299,7 +306,8 @@ type
       procedure LoadRotatorLists;
       procedure ShowRotatorTransport;
       procedure ClearRotatorPage;
-      function RotatorIsSerial: boolean;
+      function RotatorTransport: TRotatorTransport;
+      procedure UseFoundRotator(const aHost: string; aPort: integer);
       function RotatorDraft: TRotatorDefinition;
       procedure LoadWSJTX;
       procedure ShowWSJTXSwitch;
@@ -508,6 +516,8 @@ begin
    end;
 
    AssignCaptions;
+   FRotatorFinder := TRT21FindButton.Create(Self, edtRotatorIP, edtRotatorTCP,
+                                          btnFindRotator, UseFoundRotator);
    ApplyFieldHelp;
    LoadStation;
    LoadWSJTX;
@@ -536,6 +546,7 @@ end;
 
 destructor TfrmSetupWizard.Destroy;
 begin
+   FreeAndNil(FRotatorFinder);
    (* The editors first: they hold the editing copies freed with them. *)
    DropRadioEditor;
    DropKeyerEditor;
@@ -632,6 +643,7 @@ begin
    lblRotatorPort.Caption := SWizRotatorPort;
    lblRotatorIP.Caption   := SWizRotatorAddress;
    lblRotatorUDP.Caption  := SWizRotatorUDPPort;
+   lblRotatorTCP.Caption  := SRotatorTCPPort;
    chkWSJTXEnable.Caption := SWizWSJTXEnable;
    lblWSJTXPort.Caption   := SWizWSJTXPort;
    chkWSJTXHighlights.Caption       := SWizWSJTXHighlights;
@@ -1122,6 +1134,10 @@ var
    heading, intro: AnsiString;
 begin
    page := FPlan[FIndex];
+   if page <> spRotator then
+      begin
+      FRotatorFinder.Cancel;
+      end;
    heading := '';
    intro := '';
    case page of
@@ -1427,8 +1443,10 @@ begin
                     [cbxServer, lblPort, edtPort, edtLogin, edtPassword, edtCommand]);
    FitCaptionColumn([lblPort], [edtPort]);
 
-   FitCaptionColumn([lblRotatorType, lblRotatorPort, lblRotatorIP, lblRotatorUDP],
-                    [cbxRotatorType, cbxRotatorPort, edtRotatorIP, edtRotatorUDP]);
+   FitCaptionColumn([lblRotatorType, lblRotatorPort, lblRotatorIP, lblRotatorUDP,
+                     lblRotatorTCP],
+                    [cbxRotatorType, cbxRotatorPort, edtRotatorIP, btnFindRotator,
+                     edtRotatorUDP, edtRotatorTCP]);
 
    FitCaptionColumn([lblWSJTXPort, lblWSJTXMulticast],
                     [edtWSJTXPort, edtWSJTXMulticast]);
@@ -1605,8 +1623,7 @@ begin
    ShowRotatorTransport;
 end;
 
-(* Whether the chosen type is on a serial port; no type yet reads as serial. *)
-function TfrmSetupWizard.RotatorIsSerial: boolean;
+function TfrmSetupWizard.RotatorTransport: TRotatorTransport;
 var
    baud: integer;
    id: string;
@@ -1616,31 +1633,50 @@ begin
       begin
       id := SelectedTag(cbxRotatorType);
       end;
-   Result := RotatorUsesSerialPort(id, baud);
+   Result := RotatorTransportFor(id, baud);
 end;
 
-(* SERIAL OR NETWORK IS THE DRIVER'S ANSWER (RotatorUsesSerialPort), the rule
-  Preferences follows: the port for a serial rotator, the address and UDP port
-  for one that is not.  A network rotator left blank uses the program's
-  defaults, shown greyed in the boxes. *)
 procedure TfrmSetupWizard.ShowRotatorTransport;
 var
-   serial: boolean;
+   transport: TRotatorTransport;
 begin
-   serial := RotatorIsSerial;
-   cbxRotatorPort.Enabled := serial;
-   lblRotatorPort.Enabled := serial;
-   edtRotatorIP.Enabled   := not serial;
-   lblRotatorIP.Enabled   := not serial;
-   edtRotatorUDP.Enabled  := not serial;
-   lblRotatorUDP.Enabled  := not serial;
-   edtRotatorIP.TextHint  := LclText(string(Settings.Rotator.IpAddress));
-   edtRotatorUDP.TextHint := LclText(IntToStr(Settings.Rotator.UdpPort));
+   transport := RotatorTransport;
+   cbxRotatorPort.Enabled := transport = rotSerial;
+   lblRotatorPort.Enabled := cbxRotatorPort.Enabled;
+   edtRotatorIP.Enabled   := transport <> rotSerial;
+   lblRotatorIP.Enabled   := edtRotatorIP.Enabled;
+   edtRotatorUDP.Enabled  := transport = rotUDP;
+   lblRotatorUDP.Enabled  := edtRotatorUDP.Enabled;
+   edtRotatorTCP.Visible  := transport = rotTCP;
+   lblRotatorTCP.Visible  := edtRotatorTCP.Visible;
+   btnFindRotator.Visible := edtRotatorTCP.Visible;
+   edtRotatorIP.TextHint  := '';
+   edtRotatorUDP.TextHint := '';
+   if transport = rotUDP then
+      begin
+      edtRotatorIP.TextHint  := LclText(string(Settings.Rotator.IpAddress));
+      edtRotatorUDP.TextHint := IntToStr(Settings.Rotator.UdpPort);
+      end;
 end;
 
 procedure TfrmSetupWizard.RotatorTypeChange(Sender: TObject);
 begin
+   RotatorEndpointChange(Sender);
    ShowRotatorTransport;
+end;
+
+procedure TfrmSetupWizard.RotatorEndpointChange(Sender: TObject);
+begin
+   if FRotatorFinder <> nil then
+      begin
+      FRotatorFinder.Cancel;
+      end;
+end;
+
+procedure TfrmSetupWizard.UseFoundRotator(const aHost: string; aPort: integer);
+begin
+   edtRotatorIP.Text := LclText(aHost);
+   edtRotatorTCP.Text := IntToStr(aPort);
 end;
 
 (* UNTICKED: nothing chosen is kept, so a re-ticked rotator starts blank. *)
@@ -1650,6 +1686,7 @@ begin
    cbxRotatorPort.ItemIndex := -1;
    edtRotatorIP.Text  := '';
    edtRotatorUDP.Text := '';
+   edtRotatorTCP.Text := '';
    if FRotatorListsLoaded then
       begin
       ShowRotatorTransport;
@@ -1662,6 +1699,7 @@ end;
   it. *)
 function TfrmSetupWizard.RotatorDraft: TRotatorDefinition;
 var
+   transport: TRotatorTransport;
    udp: Longint;
    code: integer;
 begin
@@ -1671,12 +1709,18 @@ begin
       Result.RotatorId := SelectedTag(cbxRotatorType);
       end;
    Result.ControlPort := PORT_NONE;
-   if RotatorIsSerial then
+   transport := RotatorTransport;
+   if transport = rotSerial then
       begin
       if cbxRotatorPort.ItemIndex >= 0 then
          begin
          Result.ControlPort := SelectedTag(cbxRotatorPort);
          end;
+      end
+   else if transport = rotTCP then
+      begin
+      Result.IPAddress := Trim(edtRotatorIP.Text);
+      Result.TCPPort := ReadRotatorTcpPort(edtRotatorTCP.Text);
       end
    else
       begin
@@ -1767,6 +1811,7 @@ begin
       HintFromHelp(cbxRotatorPort,       lblRotatorPort,    'PREFERENCES ROTATOR PORT');
       HintFromHelp(edtRotatorIP,         lblRotatorIP,      'PREFERENCES ROTATOR IP ADDRESS');
       HintFromHelp(edtRotatorUDP,        lblRotatorUDP,     'PREFERENCES ROTATOR UDP PORT');
+      HintFromHelp(edtRotatorTCP,        lblRotatorTCP,     'PREFERENCES ROTATOR TCP PORT');
 
       // WSJT-X
       HintFromHelp(chkWSJTXEnable,       nil,               WSJTX_CMD_ENABLED);
@@ -2026,6 +2071,7 @@ end;
 function TfrmSetupWizard.PageIsComplete(const aPage: TSetupPage): boolean;
 var
    call: string;
+   transport: TRotatorTransport;
 begin
    Result := True;
    case aPage of
@@ -2060,13 +2106,14 @@ begin
          end;
       spRotator:
          begin
+         transport := RotatorTransport;
          if cbxRotatorType.ItemIndex < 0 then
             begin
             ShowMessage(SWizRotatorNeedsType);
             cbxRotatorType.SetFocus;
             Result := False;
             end
-         else if RotatorIsSerial and
+         else if (transport = rotSerial) and
                  ((cbxRotatorPort.ItemIndex < 0) or
                   UnicodeSameText(SelectedTag(cbxRotatorPort), PORT_NONE)) then
             begin
@@ -2074,11 +2121,27 @@ begin
             cbxRotatorPort.SetFocus;
             Result := False;
             end
-         else if (not RotatorIsSerial) and (not IsValidClusterPort(edtRotatorUDP.Text)) then
+         else if (transport = rotUDP) and (not IsValidClusterPort(edtRotatorUDP.Text)) then
             begin
             (* IsValidClusterPort is the general rule: blank, or 1 to 65535. *)
             ShowMessage(SWizRotatorUDPPortBad);
             edtRotatorUDP.SetFocus;
+            Result := False;
+            end
+         else if (transport = rotTCP) and
+                 (not RotatorTcpEndpointIsValid(edtRotatorIP.Text,
+                                               ReadRotatorTcpPort(edtRotatorTCP.Text))) then
+            begin
+            if Trim(edtRotatorIP.Text) = '' then
+               begin
+               ShowMessage(SRotatorTCPNeedsHost);
+               edtRotatorIP.SetFocus;
+               end
+            else
+               begin
+               ShowMessage(SRotatorTCPPortBad);
+               edtRotatorTCP.SetFocus;
+               end;
             Result := False;
             end;
          end;
@@ -2172,6 +2235,7 @@ end;
 
 procedure TfrmSetupWizard.HandleClose(Sender: TObject; var Action: TCloseAction);
 begin
+   FRotatorFinder.Cancel;
    (* Freed, not hidden: the next opening starts from what is on disk.
      Cancel before "Create configuration" has written nothing.
 

@@ -42,7 +42,7 @@
         <PackageName Value="LCL"/>
       </Item1>
     </RequiredPackages>
-    <Units Count="416">
+    <Units Count="424">
       <Unit0>
         <Filename Value="tr4w.lpr"/>
         <IsPartOfProject Value="True"/>
@@ -1829,6 +1829,38 @@
         <HasResources Value="True"/>
         <ResourceBaseClass Value="Form"/>
       </Unit415>
+      <Unit416>
+        <Filename Value="src/rotatorFactory/uRotatorGS232AB.pas"/>
+        <IsPartOfProject Value="True"/>
+      </Unit416>
+      <Unit417>
+        <Filename Value="src/rotatorFactory/uRotatorRC2800.pas"/>
+        <IsPartOfProject Value="True"/>
+      </Unit417>
+      <Unit418>
+        <Filename Value="src/rotatorFactory/uRotatorBG030.pas"/>
+        <IsPartOfProject Value="True"/>
+      </Unit418>
+      <Unit419>
+        <Filename Value="src/rotatorFactory/uRotatorRT21.pas"/>
+        <IsPartOfProject Value="True"/>
+      </Unit419>
+      <Unit420>
+        <Filename Value="src/rotatorFactory/uRT21Protocol.pas"/>
+        <IsPartOfProject Value="True"/>
+      </Unit420>
+      <Unit421>
+        <Filename Value="src/rotatorFactory/uRT21TCP.pas"/>
+        <IsPartOfProject Value="True"/>
+      </Unit421>
+      <Unit422>
+        <Filename Value="src/rotatorFactory/uRT21Discovery.pas"/>
+        <IsPartOfProject Value="True"/>
+      </Unit422>
+      <Unit423>
+        <Filename Value="src/ui/lcl/uRT21FindDialog.pas"/>
+        <IsPartOfProject Value="True"/>
+      </Unit423>
     </Units>
   </ProjectOptions>
   <CompilerOptions>

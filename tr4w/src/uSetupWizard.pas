@@ -211,7 +211,8 @@ uses
    SysUtils,
    uPortAddress,        // DeviceNameFromStoredPort
    uRadioRegistry,      // DisplayNameId
-   uRotatorRegistry,    // RotatorDisplayName, RotatorUsesSerialPort
+   uRotatorBase,        // TRotatorTransport
+   uRotatorRegistry,    // RotatorDisplayName, RotatorTransportFor
    uExternalLoggerRegistry,   // FindExternalLoggerRegistration -- the display name
    uAppStrings;
 
@@ -532,21 +533,28 @@ begin
       end;
 end;
 
-(* "on COM3" or "at 127.0.0.1:12000": how the rotator is reached, asked of the
-  DRIVER (serial or not), never of a list of type names here.  A network
-  rotator left blank uses the program's defaults (uRotatorControl), so blank
-  says nothing rather than a wrong address. *)
-function RotatorConnectionPhrase(const aRotator: TRotatorDefinition): string;
+(* A TCP rotator has an explicit endpoint. UDP settings can use the legacy
+  PstRotator defaults in uRotatorControl. *)
+function RotatorConnectionPhrase(const aRotator: TRotatorDefinition;
+                                 const aTransport: TRotatorTransport): string;
 var
    addr, portName: string;
-   baud: integer;
+   port: integer;
 begin
-   if not RotatorUsesSerialPort(aRotator.RotatorId, baud) then
+   if aTransport <> rotSerial then
       begin
       addr := Trim(aRotator.IPAddress);
-      if aRotator.UDPPort > 0 then
+      if aTransport = rotTCP then
          begin
-         addr := addr + ':' + IntToStr(aRotator.UDPPort);
+         port := aRotator.TCPPort;
+         end
+      else
+         begin
+         port := aRotator.UDPPort;
+         end;
+      if port > 0 then
+         begin
+         addr := addr + ':' + IntToStr(port);
          end;
       if addr = '' then
          begin
@@ -576,10 +584,20 @@ function StageSetupRotator(const aStore: TRadioConfigStore;
 var
    rotator: TRotatorDefinition;
    base: string;
+   transport: TRotatorTransport;
+   baud: integer;
 begin
    Result := False;
    if (aStore = nil) or (aRotator = nil) then
       begin
+      Exit;
+      end;
+
+   transport := RotatorTransportFor(aRotator.RotatorId, baud);
+   if (transport = rotTCP) and
+      (not RotatorTcpEndpointIsValid(aRotator.IPAddress, aRotator.TCPPort)) then
+      begin
+      AddReportLine(aReport, SWizResRotatorFailed);
       Exit;
       end;
 
@@ -606,7 +624,7 @@ begin
    AddReportLine(aReport, UnicodeFormat(SWizResRotator,
                                         [rotator.Name,
                                          RotatorDisplayName(rotator.RotatorId),
-                                         RotatorConnectionPhrase(rotator)]));
+                                         RotatorConnectionPhrase(rotator, transport)]));
 end;
 
 (* aBase, or aBase 2, aBase 3 ... -- the store's own spelling of a second name

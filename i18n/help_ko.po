@@ -2641,14 +2641,16 @@ msgid "The bands this rotator turns for, separated by spaces, for example 20 15 
 msgstr "밴드 이 로터는 공백에 의해 분리, 예를 들어 20 15 10. 공백은 1개의 안테나를 가진 역인 각 밴드를, 원합니다 의미합니다. 사용의 회전자 만, 밴드에서만 목록입니다."
 
 #. Config command: PREFERENCES ROTATOR BAUD RATE
+#, fuzzy
 msgctxt "TC_HELP_PREFERENCES_ROTATOR_BAUD_RATE"
-msgid "The serial speed for the rotator controller. Blank or 0 uses the default for the chosen type, which is shown greyed in the box."
-msgstr "회전자 관제사를 위한 일련 속도. 공백 또는 0은 상자에서 회색을 보이는 선택된 유형에 대한 기본을 사용합니다."
+msgid "Enter the baud rate configured on the serial controller. Blank or 0 uses the suggested rate when one is shown."
+msgstr ""
 
 #. Config command: PREFERENCES ROTATOR IP ADDRESS
+#, fuzzy
 msgctxt "TC_HELP_PREFERENCES_ROTATOR_IP_ADDRESS"
-msgid "For a network rotator (PstRotator), the IP address of the computer it runs on. Blank uses the PSTROTATOR IP ADDRESS setting, 127.0.0.1 unless changed."
-msgstr "네트워크 로터 (PstRotator)의 경우 컴퓨터의 IP 주소가 켜집니다. 빈 용도 PSTROTATOR IP ADDRESS 설정, 127.0.0.1 변경하지 않는."
+msgid "Enter the host or IP address for a network rotator. Find RT-21 can fill in the address for a TCP-connected RT-21. For PstRotator, a blank address uses the PSTROTATOR IP ADDRESS setting."
+msgstr ""
 
 #. Config command: PREFERENCES ROTATOR NAME
 msgctxt "TC_HELP_PREFERENCES_ROTATOR_NAME"
@@ -2661,9 +2663,16 @@ msgid "The serial port the rotator controller is connected to. Used only by a ty
 msgstr "직렬 포트 로터 컨트롤러가 연결됩니다. 직렬 포트가 있는 유형에 의해서만 사용해; 네트워크 로터를 위해 회색으로 합니다."
 
 #. Config command: PREFERENCES ROTATOR TYPE
+#, fuzzy
 msgctxt "TC_HELP_PREFERENCES_ROTATOR_TYPE"
-msgid "The rotator controller and the protocol TR4W speaks to it. PstRotator is reached over UDP; every other type uses a serial port."
-msgstr "rotator 컨트롤러와 프로토콜 TR4W는 그것을 말합니다. PstRotator는 UDP에 도달합니다; 다른 유형은 직렬 포트를 사용합니다."
+msgid "Choose the rotator controller and how it is connected. The type determines which connection fields are used."
+msgstr ""
+
+#. Config command: PREFERENCES ROTATOR TCP PORT
+#, fuzzy
+msgctxt "TC_HELP_PREFERENCES_ROTATOR_TCP_PORT"
+msgid "Enter the serial TCP port configured on the RT-21, or use Find RT-21 to fill in the port and address."
+msgstr ""
 
 #. Config command: PREFERENCES ROTATOR UDP PORT
 msgctxt "TC_HELP_PREFERENCES_ROTATOR_UDP_PORT"

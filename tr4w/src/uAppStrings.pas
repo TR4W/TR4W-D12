@@ -2328,6 +2328,19 @@ resourcestring
    SWizRotatorNeedsType  = 'Choose the rotator type, or go back and untick it.';
    SWizRotatorNeedsPort  = 'Choose the serial port the rotator is on, or go back and untick it.';
    SWizRotatorUDPPortBad = 'The UDP port must be a number from 1 to 65535, or blank.';
+
+   // Shared by Preferences and the Setup Wizard.
+   SRotatorTCPPort       = 'TCP port:';
+   SRotatorTCPNeedsHost  = 'Enter the RT-21 host or IP address.';
+   SRotatorTCPPortBad    = 'Enter a TCP port from 1 to 65535.';
+   SRotatorFind          = 'Find RT-21';
+   SRotatorFindSearching = 'Searching for an RT-21...';
+   SRotatorFindNone      = 'No RT-21 answered.';
+   // Host, port and device name returned by discovery.
+   SRotatorFindUse       = 'Use %s:%d (%s)?';
+   SRotatorTransportNote = 'Set the serial port and baud rate for serial control. For network control, set the IP address and port.';
+   SRotatorFindFailed    = 'RT-21 discovery failed.';
+
    SWizWSJTXHeading      = 'WSJT-X';
    SWizWSJTXIntro        = 'TR4W can take decodes and logged QSOs from WSJT-X and mark the calls you still need. In WSJT-X, set Settings > Reporting > UDP Server to 127.0.0.1 and the port below.';
    SWizWSJTXEnable       = 'Use WSJT-X with TR4W';

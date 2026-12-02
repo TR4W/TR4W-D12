@@ -740,7 +740,16 @@ object PrefsForm: TPrefsForm
         Width = 200
         AutoSize = False
         TabOrder = 8
-        OnChange = edtRotatorIPChange
+        OnChange = RotatorEndpointChange
+      end
+      object btnFindRotator: TButton
+        Left = 350
+        Height = 25
+        Top = 303
+        Width = 150
+        ShowHint = True
+        TabOrder = 9
+        Visible = False
       end
       object lblRotatorUDP: TLabel
         Left = 12
@@ -756,13 +765,33 @@ object PrefsForm: TPrefsForm
         Top = 336
         Width = 90
         AutoSize = False
-        TabOrder = 9
+        TabOrder = 10
         OnChange = edtRotatorUDPChange
+      end
+      object edtRotatorTCP: TEdit
+        Left = 140
+        Height = 22
+        Top = 368
+        Width = 90
+        AutoSize = False
+        TabOrder = 11
+        Visible = False
+        OnChange = RotatorEndpointChange
+      end
+      object lblRotatorTCP: TInputCaption
+        Left = 12
+        Height = 17
+        Top = 372
+        Width = 120
+        AutoSize = False
+        FocusControl = edtRotatorTCP
+        TabStop = False
+        Visible = False
       end
       object lblRotatorBands: TLabel
         Left = 12
         Height = 17
-        Top = 372
+        Top = 404
         Width = 120
         AutoSize = False
         Caption = 'Bands:'
@@ -770,16 +799,16 @@ object PrefsForm: TPrefsForm
       object edtRotatorBands: TEdit
         Left = 140
         Height = 22
-        Top = 368
+        Top = 400
         Width = 300
         AutoSize = False
-        TabOrder = 10
+        TabOrder = 12
         OnChange = edtRotatorBandsChange
       end
       object lblRotatorBandsHint: TLabel
         Left = 12
         Height = 51
-        Top = 398
+        Top = 430
         Width = 620
         AutoSize = False
         Caption = 'Leave blank and this rotator turns for every band, which is what a station with one antenna wants.  List bands - 20 15 10 - to have TR4W choose between several rotators by band.'
@@ -790,10 +819,9 @@ object PrefsForm: TPrefsForm
       object lblRotatorNote: TLabel
         Left = 12
         Height = 51
-        Top = 456
+        Top = 488
         Width = 620
         AutoSize = False
-        Caption = 'PstRotator is reached over UDP and has no serial port; the others use one.  A blank baud rate lets each type use what it expects - the DCU-1 wants 4800 where the rest want 9600.'
         Font.Color = clGrayText
         ParentFont = False
         WordWrap = True

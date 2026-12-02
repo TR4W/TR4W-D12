@@ -2641,14 +2641,16 @@ msgid "The bands this rotator turns for, separated by spaces, for example 20 15 
 msgstr "这个转子转向的波段,由空格分隔,例如20 15 10. 空白意味着每个乐队,这就是一个有天线的站想要的. 只有旋转器在使用旋转, 并且只在它的乐队列表。"
 
 #. Config command: PREFERENCES ROTATOR BAUD RATE
+#, fuzzy
 msgctxt "TC_HELP_PREFERENCES_ROTATOR_BAUD_RATE"
-msgid "The serial speed for the rotator controller. Blank or 0 uses the default for the chosen type, which is shown greyed in the box."
-msgstr "转子控制器的序列速度 。 空白或 0 对所选类型使用默认值,在框中显示为灰色。"
+msgid "Enter the baud rate configured on the serial controller. Blank or 0 uses the suggested rate when one is shown."
+msgstr ""
 
 #. Config command: PREFERENCES ROTATOR IP ADDRESS
+#, fuzzy
 msgctxt "TC_HELP_PREFERENCES_ROTATOR_IP_ADDRESS"
-msgid "For a network rotator (PstRotator), the IP address of the computer it runs on. Blank uses the PSTROTATOR IP ADDRESS setting, 127.0.0.1 unless changed."
-msgstr "对于一个网络转子(PstRotator),它所运行的计算机的IP地址. 空白使用 PSTROTATOR IP ADDRESS 设置,127.0.0.1,除非更改。"
+msgid "Enter the host or IP address for a network rotator. Find RT-21 can fill in the address for a TCP-connected RT-21. For PstRotator, a blank address uses the PSTROTATOR IP ADDRESS setting."
+msgstr ""
 
 #. Config command: PREFERENCES ROTATOR NAME
 msgctxt "TC_HELP_PREFERENCES_ROTATOR_NAME"
@@ -2661,9 +2663,16 @@ msgid "The serial port the rotator controller is connected to. Used only by a ty
 msgstr "转子控制器连接的序列端口. 仅被具有串行端口的类型所使用;灰色为网络转子所使用."
 
 #. Config command: PREFERENCES ROTATOR TYPE
+#, fuzzy
 msgctxt "TC_HELP_PREFERENCES_ROTATOR_TYPE"
-msgid "The rotator controller and the protocol TR4W speaks to it. PstRotator is reached over UDP; every other type uses a serial port."
-msgstr "转子控制器和协议TR4W与之对接. PstRotator通过UDP到达;其他类型都使用串行端口."
+msgid "Choose the rotator controller and how it is connected. The type determines which connection fields are used."
+msgstr ""
+
+#. Config command: PREFERENCES ROTATOR TCP PORT
+#, fuzzy
+msgctxt "TC_HELP_PREFERENCES_ROTATOR_TCP_PORT"
+msgid "Enter the serial TCP port configured on the RT-21, or use Find RT-21 to fill in the port and address."
+msgstr ""
 
 #. Config command: PREFERENCES ROTATOR UDP PORT
 msgctxt "TC_HELP_PREFERENCES_ROTATOR_UDP_PORT"

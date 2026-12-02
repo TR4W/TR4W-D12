@@ -18,7 +18,7 @@ unit uRotatorAlfaSpid;
 {$I ..\tr4w.inc}
 
 {
-  Alfa SPID rot2prog azimuth command -- a BINARY, FIXED-LENGTH frame.
+  Alfa SPID Rot1Prog azimuth command -- a BINARY, FIXED-LENGTH frame.
 
   THIS IS THE DRIVER THAT JUSTIFIES THE FACTORY.  The legacy code formatted it
   like the others and then reached back into the buffer afterwards, because SPID
@@ -103,7 +103,7 @@ begin
    Result[3] := Byte(Ord('0') + wire mod 10);
    Result[4] := Byte(Ord('0'));
 
-   Result[5]  := $01;   // azimuth resolution: one degree per unit
+   Result[5]  := $01;   // Legacy TR4W value. Rot1Prog ignores this outbound field.
    // 6..10 are the elevation digits and their resolution -- left zero, see the
    // unit header.
    Result[11] := $2F;

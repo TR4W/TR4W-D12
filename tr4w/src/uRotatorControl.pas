@@ -37,9 +37,8 @@ unit uRotatorControl;
   and no operator has to learn the feature exists.
 
   TRANSPORT.  A driver builds bytes and knows nothing about where they go.  Here
-  is where a serial rotator's frame reaches the port handle and PstRotator's
-  reaches a UDP socket.  That split is what let every frame be unit-tested with
-  no hardware.
+  is where a rotator's frame reaches serial or TCP, or a PstRotator heading
+  reaches its UDP socket. The factory can test each frame without hardware.
 
   MIGRATION, and why nothing breaks for an operator who has not opened the new
   page.  If the library is empty, Configure SEEDS one rotator from the legacy
@@ -93,6 +92,7 @@ uses
    VC,
    Tree,
    uSerialPort,  // TSerialPort -- the one serial transport, no Win32 here
+   uRT21TCP,
    LOGSTUFF,     // SendPSTRotorCommand -- the UDP socket, reused not rebuilt
    LOGWIND,      (* ActiveRotatorPort -- ROTATOR PORT is still a CFGCA row.
                    The rotator TYPE left this unit; the PORT has not, and it
@@ -132,6 +132,8 @@ type
         expressible at all -- which a pair of globals could never be. }
       IPAddress: string;
       UDPPort: integer;
+      TCPPort: integer;
+      TCPLink: TRT21TCPLink;
       { 0 means "whatever the driver prefers" -- the store's own wording, and the
         reason a definition need not know that a DCU-1 wants 4800. }
       BaudRate: integer;
@@ -176,9 +178,6 @@ var
    GLive: TObjectList<TLiveRotator> = nil;
 
 
-// Forward: SendBytes is a method on the type declared above, but the routine it
-// delegates to needs PortFromName and the driver's UsesSerialPort, so it lives
-// further down with the rest of the transport.
 procedure SendToRotator(const aLive: TLiveRotator; const aBytes: TBytes); forward;
 
 // Forward for the same reason: SendToRotator retries the open before it
@@ -190,6 +189,7 @@ destructor TLiveRotator.Destroy;
 begin
    (* The rotator owns its port, so it closes it. Nothing else can be holding
      it: a port belongs to exactly one controller. *)
+   FreeAndNil(TCPLink);
    FreeAndNil(Link);
    FreeAndNil(Driver);
    inherited Destroy;
@@ -207,6 +207,11 @@ begin
    // By NAME, through the same table the rest of the program uses.  An index
    // would re-point at a different port the day the list changes -- the trap the
    // radio store documents and the reason ControlPort is stored as text.
+   Result := PortValueFromDeviceName(aName);
+   if (Result <> NoPort) and SameTextAscii(SerialDeviceName(Result), Trim(aName)) then
+      begin
+      Exit;
+      end;
    Result := NoPort;
    for p := Low(PortType) to High(PortType) do
       begin
@@ -249,24 +254,38 @@ begin
 end;
 
 procedure SendToRotator(const aLive: TLiveRotator; const aBytes: TBytes);
-var
-   frame: TBytes;
 begin
    if Length(aBytes) = 0 then
       begin
       Exit;
       end;
 
-   if not aLive.Driver.UsesSerialPort then
-      begin
-      // PstRotator: its own UDP interface, which takes a heading rather than a
-      // frame.  The legacy code reached this by returning early ABOVE the case;
-      // here it is simply a different Send for a driver that answered
-      // UsesSerialPort = False, and the routine that owns the socket is reused
-      // untouched rather than reimplemented.
-      SendPSTRotorCommand(aLive.LastHeading, aLive.IPAddress, aLive.UDPPort);
-      Exit;
-      end;
+   case aLive.Driver.Transport of
+      rotUDP:
+         begin
+         SendPSTRotorCommand(aLive.LastHeading, aLive.IPAddress, aLive.UDPPort);
+         Exit;
+         end;
+      rotTCP:
+         begin
+         if aLive.TCPLink = nil then
+            begin
+            if not RotatorTcpEndpointIsValid(aLive.IPAddress, aLive.TCPPort) then
+               begin
+               if not aLive.PortReported then
+                  begin
+                  logger.Warn('[Rotator] "%s" needs a host and TCP port in Preferences > Rotators',
+                              [aLive.Name]);
+                  aLive.PortReported := True;
+                  end;
+               Exit;
+               end;
+            aLive.TCPLink := TRT21TCPLink.Create(Trim(aLive.IPAddress), word(aLive.TCPPort));
+            end;
+         aLive.TCPLink.QueueFrame(aBytes);
+         Exit;
+         end;
+   end;
 
    // RETRY HERE, because the hardware comes and goes: the port only exists
    // while the controller is powered, and TR4W is usually started first. Opening
@@ -278,13 +297,6 @@ begin
       Exit;
       end;
 
-   (* A CAP OF 64 BYTES STOOD HERE, from a fixed local buffer -- the frame was
-     copied into it a byte at a time and silently TRUNCATED if a driver ever
-     produced more. No driver does, which is why nothing ever noticed, and a
-     truncated rotator frame would have been a very quiet defect indeed.
-     TSerialPort takes the bytes, so there is no buffer to overrun. *)
-   frame := Copy(aBytes, 0, Length(aBytes));
-
    (* A WRITE THAT FAILS MEANS THE PORT WENT AWAY, and the handle does not say
      so. Retrying the OPEN only covers a port that was never opened -- power
      the controller off after TR4W has opened it and the port object stays
@@ -295,7 +307,7 @@ begin
      closed port as its cue. Same idea as MaintainSerialLink on the radios --
      an open port is not a working link. *)
    try
-      aLive.Link.WriteBytes(frame);
+      aLive.Link.WriteBytes(aBytes);
    except
       on E: Exception do
          begin
@@ -311,7 +323,7 @@ begin
 
    logger.Trace('[uRotatorControl] %s (%s) on %s, %d bytes',
       [aLive.Name, aLive.Driver.DisplayName, (PortTypeSA[aLive.Port]),
-       Length(frame)]);
+       Length(aBytes)]);
 end;
 
 procedure ClearLive;
@@ -324,7 +336,7 @@ end;
 
 procedure AddLive(const aName, aRotatorId, aPortName, aBands: string;
                   const aIPAddress: string = ''; const aUDPPort: integer = 0;
-                  const aBaudRate: integer = 0);
+                  const aBaudRate: integer = 0; const aTCPPort: integer = 0);
 var
    live: TLiveRotator;
 begin
@@ -348,21 +360,8 @@ begin
    // unmigrated station keeps working and says so once in the log.
    live.IPAddress := aIPAddress;
    live.UDPPort   := aUDPPort;
+   live.TCPPort   := aTCPPort;
    live.BaudRate  := aBaudRate;
-   if live.IPAddress = '' then
-      begin
-      live.IPAddress := string(Settings.Rotator.IpAddress);
-      end;
-   if live.UDPPort = 0 then
-      begin
-      live.UDPPort := Settings.Rotator.UdpPort;
-      end;
-   if (aIPAddress = '') or (aUDPPort = 0) then
-      begin
-      logger.Info('[uRotatorControl] %s has no stored UDP endpoint; using the '
-                  + 'legacy %s:%d from tr4w.ini',
-                  [aName, live.IPAddress, live.UDPPort]);
-      end;
 
    // Each driver gets ITS OWN rotator's SendBytes, so a driver's frame can only
    // reach that rotator's port.  A shared send would put one rotator's frame on
@@ -382,6 +381,23 @@ begin
                    [aName, aRotatorId]);
       live.Free;
       Exit;
+      end;
+
+   if live.Driver.Transport = rotUDP then
+      begin
+      if live.IPAddress = '' then
+         begin
+         live.IPAddress := string(Settings.Rotator.IpAddress);
+         end;
+      if live.UDPPort = 0 then
+         begin
+         live.UDPPort := Settings.Rotator.UdpPort;
+         end;
+      if (aIPAddress = '') or (aUDPPort = 0) then
+         begin
+         logger.Info('[uRotatorControl] %s has no stored UDP endpoint; using the '
+                     + 'legacy %s:%d from tr4w.ini', [aName, live.IPAddress, live.UDPPort]);
+         end;
       end;
 
    GLive.Add(live);
@@ -469,7 +485,8 @@ begin
                  aStore.Rotator(active).Bands,
                  aStore.Rotator(active).IPAddress,
                  aStore.Rotator(active).UDPPort,
-                 aStore.Rotator(active).BaudRate);
+                 aStore.Rotator(active).BaudRate,
+                 aStore.Rotator(active).TCPPort);
          end;
 
       if aStore.RotatorCount > 1 then
@@ -526,6 +543,22 @@ begin
       Exit;
       end;
 
+   baud := aLive.BaudRate;
+   if baud = 0 then
+      begin
+      baud := aLive.Driver.PreferredBaudRate;
+      end;
+   if baud <= 0 then
+      begin
+      if not aLive.PortReported then
+         begin
+         logger.Warn('[Rotator] "%s" needs an explicit baud rate in Preferences > Rotators',
+                     [aLive.Name]);
+         aLive.PortReported := True;
+         end;
+      Exit;
+      end;
+
    if aLive.Link = nil then
       begin
       (* One rule, one place -- uPortAddress.  The object outlives any one
@@ -535,15 +568,9 @@ begin
       end;
    port := aLive.Link;
 
-   baud := aLive.BaudRate;
-   if baud = 0 then
-      begin
-      baud := aLive.Driver.PreferredBaudRate;
-      end;
-
    try
-      (* 8 data bits, no parity, 1 stop bit -- exactly what InitializeSerialPort
-        was called with here.
+      (* Data bits come from the driver. The serial protocols use no parity,
+        one stop bit, and no flow control.
 
         DTR AND RTS ASSERTED, deliberately, because the Win32 open used to do it
         for us: it set the DCB's fDtrControl and fRtsControl bits on every port
@@ -551,7 +578,7 @@ begin
         keeps a controller powered or enabled off one of those lines working.
         Nothing about a rotator protocol wants them, but something on the wire
         might. *)
-      port.OpenRaw(baud, 8, 1, 0, True, True);
+      port.OpenRaw(baud, aLive.Driver.SerialDataBits, 1, 0, True, True);
       Result := port.IsOpen;
    except
       on E: Exception do

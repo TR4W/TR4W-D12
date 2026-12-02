@@ -60,7 +60,7 @@ type
       { UDP, not a COM port.  The port-opening path asks this instead of
         checking which rotator it has -- the early return above, made into a
         property of the driver. }
-      function UsesSerialPort: boolean; override;
+      function Transport: TRotatorTransport; override;
    end;
 
 implementation
@@ -73,9 +73,9 @@ begin
    Result := 'PstRotator (UDP)';
 end;
 
-function TRotatorPSTRotator.UsesSerialPort: boolean;
+function TRotatorPSTRotator.Transport: TRotatorTransport;
 begin
-   Result := False;
+   Result := rotUDP;
 end;
 
 function TRotatorPSTRotator.TurnFrame(const aAzimuth: integer): TBytes;

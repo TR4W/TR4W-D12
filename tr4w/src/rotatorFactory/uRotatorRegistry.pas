@@ -21,19 +21,9 @@ unit uRotatorRegistry;
   WHICH ROTATORS EXIST -- the single source of truth, exactly as
   uRadioRegistry is for radios.
 
-  Each driver unit registers itself from its own initialization section, so
-  ADDING A ROTATOR TOUCHES ONE NEW UNIT plus the two project files.  No shared
-  table to edit, no parallel arrays to keep in step -- those are what the radio
-  factory removed, and repeating them here would be repeating the mistake for
-  the sake of familiarity.
-
-  IDs ARE STRINGS, not an enum.  The legacy RotatorType enum
-  (logwind.pas:133) is what makes the current code a `case`, and an enum forces
-  every new rotator through a shared type declaration -- which is precisely the
-  shared file a factory exists to stop editing.  The ids here are deliberately
-  the legacy SPELLINGS ('DCU1', 'ORION', 'YAESU', 'ALFA SPID', 'PSTROTATOR')
-  from RotatorTypeSA, so an existing ROTATOR TYPE line in an operator's ini
-  still names something real while the two systems overlap.
+  Each driver registers itself in its unit's initialization section. Stable
+  IDs are used by the library and the legacy ROTATOR TYPE setting. The legacy
+  setting also accepts NONE, which has no driver.
 
   SELF-REGISTRATION HAS ONE HAZARD and it is worth naming: a unit dropped from
   the project link registers nothing and fails SILENTLY -- the rotator simply
@@ -50,35 +40,10 @@ uses
    uRotatorBase;
 
 type
-   (*
-     WHICH ROTATORS EXIST, AS THE SUBSYSTEM'S OWN TAXONOMY.
-
-     Moved here from trdos/logwind.pas, 2026-09-13. NY4I: the rotator is a
-     subsystem, so its type parameters are "strictly supporting the factory
-     objects (just like the radio works)" -- they belong with the factory and
-     not in the settings model, which holds only a TOKEN.
-
-     THE ENUM IS NEARLY VESTIGIAL ALREADY, and that is the point of the note
-     below: ids are STRINGS here. What survives is the legacy seed, which
-     turns an operator's ROTATOR TYPE into an id.
-   *)
-   RotatorType = (NoRotator, DCU1Rotator, OrionRotator, YaesuRotator,
-                  AlfaSpidRotator, PSTRotator);
-
    { A PLAIN procedure pointer. Each driver registers a named unit-level
      function; none of them captured anything, so the anonymous form bought
      nothing and cost a closure-capable compiler. }
    TRotatorFactoryProc = function (const aSend: TRotatorSendProc): TRotatorBase;
-
-const
-   (* THE CONFIG-FILE TOKEN FOR EACH, IN ORDINAL ORDER. string, not PAnsiChar:
-     nothing indexes it through a pointer since the CFGCA row went.
-
-     REGISTERED BY NAME against Settings.Rotator.RotatorType, which is both
-     what a config file is allowed to say and what the Preferences drop-down
-     offers -- and what Lint-SpellingTables checks. *)
-   RotatorTypeSA: array[RotatorType] of string =
-      ('NONE', 'DCU1', 'ORION', 'YAESU', 'ALFA SPID', 'PSTROTATOR');
 
 { Called from a driver unit's initialization. }
 procedure RegisterRotator(const aId, aDisplayName: string;
@@ -99,16 +64,15 @@ function RegisteredCount: integer;
 (* WHETHER A ROTATOR OF THIS TYPE IS ON A SERIAL PORT -- the DRIVER'S answer,
   asked by building one, so no caller keeps a list of type names (a future
   networked rotator answers for itself).  aPreferredBaud is what it uses when
-  no baud rate is stated, 0 for an id that is not registered.  An unknown id
+  no baud rate is stated, 0 when there is no default. An unknown id
   reads as serial, the shape most rotators have.  Preferences' Rotators page
   and the setup wizard's rotator page both ask this (issue 334). *)
-function RotatorUsesSerialPort(const aId: string; out aPreferredBaud: integer): boolean;
+function RotatorTransportFor(const aId: string; out aPreferredBaud: integer): TRotatorTransport;
 
 implementation
 
 uses
-   uSettingsModel;   (* RegisterSettingAllowedValues -- this unit publishes
-                       its own vocabulary; see the initialization section *)
+   uSettingsModel;
 
 type
    TRotatorEntry = record
@@ -209,11 +173,11 @@ begin
       end;
 end;
 
-function RotatorUsesSerialPort(const aId: string; out aPreferredBaud: integer): boolean;
+function RotatorTransportFor(const aId: string; out aPreferredBaud: integer): TRotatorTransport;
 var
    drv: TRotatorBase;
 begin
-   Result := True;
+   Result := rotSerial;
    aPreferredBaud := 0;
    drv := CreateRotator(aId, nil);
    if drv = nil then
@@ -221,8 +185,11 @@ begin
       Exit;
       end;
    try
-      Result := drv.UsesSerialPort;
-      aPreferredBaud := drv.PreferredBaudRate;
+      Result := drv.Transport;
+      if Result = rotSerial then
+         begin
+         aPreferredBaud := drv.PreferredBaudRate;
+         end;
    finally
       drv.Free;
    end;
@@ -240,14 +207,24 @@ begin
       end;
 end;
 
-initialization
-   (* THE VOCABULARY A CONFIG FILE MAY USE FOR ROTATOR TYPE.
+function RotatorTypeVocabulary: TArray<string>;
+var
+   ids: TArray<string>;
+   i: integer;
+begin
+   ids := RegisteredRotatorIds;
+   Result := nil;
+   SetLength(Result, Length(ids) + 1);
+   Result[0] := 'NONE';
+   for i := 0 to High(ids) do
+      begin
+      Result[i + 1] := ids[i];
+      end;
+end;
 
-     Published BY THE SUBSYSTEM, because the subsystem is what knows which
-     rotators exist -- the settings model holds only the token. Registered by
-     NAME so Lint-SpellingTables still checks it: a duplicate or blank here
-     would make a rotator unreachable by name. *)
-   RegisterSettingAllowedValues('Rotator.RotatorType', RotatorTypeSA);
+initialization
+   // Read the registry when settings ask, after the drivers have registered.
+   RegisterSettingAllowedValuesProvider('Rotator.RotatorType', @RotatorTypeVocabulary);
 
 finalization
    FreeAndNil(GEntries);

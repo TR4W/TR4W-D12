@@ -4867,6 +4867,7 @@ msgid "Lets another position read this station's radio.  Takes effect when TR4W 
 msgstr "Lad en anden position læse denne stations radio. Det virker, når TR4W begynder."
 
 #: tprefsform.lblradiotcpport.caption
+#: uappstrings.srotatortcpport
 #, fuzzy
 msgid "TCP port:"
 msgstr "TCP port:"
@@ -13335,4 +13336,44 @@ msgstr ""
 #: uappstrings.snetnotconfirmedcount
 #, fuzzy
 msgid "Not confirmed by the server: %d"
+msgstr ""
+
+#: uappstrings.srotatorfind
+#, fuzzy
+msgid "Find RT-21"
+msgstr ""
+
+#: uappstrings.srotatorfindfailed
+#, fuzzy
+msgid "RT-21 discovery failed."
+msgstr ""
+
+#: uappstrings.srotatorfindnone
+#, fuzzy
+msgid "No RT-21 answered."
+msgstr ""
+
+#: uappstrings.srotatorfindsearching
+#, fuzzy
+msgid "Searching for an RT-21..."
+msgstr ""
+
+#: uappstrings.srotatorfinduse
+#, fuzzy
+msgid "Use %s:%d (%s)?"
+msgstr ""
+
+#: uappstrings.srotatortcpneedshost
+#, fuzzy
+msgid "Enter the RT-21 host or IP address."
+msgstr ""
+
+#: uappstrings.srotatortcpportbad
+#, fuzzy
+msgid "Enter a TCP port from 1 to 65535."
+msgstr ""
+
+#: uappstrings.srotatortransportnote
+#, fuzzy
+msgid "Set the serial port and baud rate for serial control. For network control, set the IP address and port."
 msgstr ""

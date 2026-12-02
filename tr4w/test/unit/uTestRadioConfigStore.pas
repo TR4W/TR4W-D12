@@ -123,6 +123,7 @@ type
       procedure Test_JSONWithoutIdsMigratesProfileReferences;
       procedure Test_RenameLeavesProfileReferencesAlone;
       procedure Test_ActiveRotatorSurvivesBeingRetyped;
+      procedure Test_JSONRotatorTcpPortIsOptionalAndRoundTrips;
       procedure Test_JSONRoundTripsEveryRadioField;
       procedure Test_JSONRoundTripsProfilesAndGeneral;
       procedure Test_JSONStoresTheSchemaVersion;
@@ -2257,6 +2258,43 @@ begin
    end;
 end;
 
+procedure TRadioConfigStoreTests.Test_JSONRotatorTcpPortIsOptionalAndRoundTrips;
+var
+   store: TRadioConfigStore;
+   root, saved: TJSONObject;
+   rotators: TJSONArray;
+begin
+   BeginTest('Test_JSONRotatorTcpPortIsOptionalAndRoundTrips');
+   root := TJSONObject(TJSONObject.ParseJSONValue(
+      '{"rotators":[{"name":"Pst","rotatorId":"PSTROTATOR","udpPort":12000},' +
+      '{"name":"Tower","rotatorId":"RT21 TCP","ipAddress":"rotator.local","tcpPort":6555},' +
+      '{"name":"Bad port","rotatorId":"RT21 TCP","tcpPort":4294973851}]}'));
+   store := TRadioConfigStore.Create;
+   try
+      store.LoadFromJSON(root);
+      CheckEquals(0, store.Rotator(0).TCPPort, 'the legacy definition has no TCP endpoint');
+      CheckEquals(0, store.Rotator(2).TCPPort, 'an oversized port does not wrap to 6555');
+
+      saved := store.SaveToJSON;
+      try
+         rotators := saved.GetValue(JSONKEY_ROTATORS) as TJSONArray;
+         CheckTrue(TJSONObject(rotators.Items[0]).GetValue('tcpPort') = nil,
+                   'the optional key is absent for the legacy UDP definition');
+         store.LoadFromJSON(saved);
+         CheckEquals(12000, store.Rotator(0).UDPPort, 'the existing UDP port survives');
+         CheckEquals('RT21 TCP', store.Rotator(1).RotatorId, 'the TCP driver ID survives');
+         CheckEquals('rotator.local', store.Rotator(1).IPAddress, 'the host survives');
+         CheckEquals(6555, store.Rotator(1).TCPPort, 'the selected TCP port survives');
+         CheckEquals(0, store.Rotator(1).UDPPort, 'the TCP port does not become a UDP port');
+      finally
+         saved.Free;
+      end;
+   finally
+      store.Free;
+      root.Free;
+   end;
+end;
+
 procedure TRadioConfigStoreTests.Test_RenameLeavesProfileReferencesAlone;
 var
    store: TRadioConfigStore;
@@ -3263,6 +3301,7 @@ begin
    Test_JSONWithoutIdsMigratesProfileReferences;
    Test_RenameLeavesProfileReferencesAlone;
    Test_ActiveRotatorSurvivesBeingRetyped;
+   Test_JSONRotatorTcpPortIsOptionalAndRoundTrips;
    Test_JSONRoundTripsEveryRadioField;
    Test_JSONRoundTripsProfilesAndGeneral;
    Test_JSONStoresTheSchemaVersion;

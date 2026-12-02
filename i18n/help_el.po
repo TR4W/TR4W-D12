@@ -2641,14 +2641,16 @@ msgid "The bands this rotator turns for, separated by spaces, for example 20 15 
 msgstr "Οι ζώνες για τις οποίες γίνεται περιστροφή, χωρίζονται από χώρους, για παράδειγμα 20 15 10. Κενό σημαίνει κάθε μπάντα, που είναι αυτό που θέλει ένας σταθμός με μία κεραία. Μόνο ο στροφέας εν χρήσει γυρίζει, και μόνο σε μια μπάντα απαριθμεί."
 
 #. Config command: PREFERENCES ROTATOR BAUD RATE
+#, fuzzy
 msgctxt "TC_HELP_PREFERENCES_ROTATOR_BAUD_RATE"
-msgid "The serial speed for the rotator controller. Blank or 0 uses the default for the chosen type, which is shown greyed in the box."
-msgstr "Η σειριακή ταχύτητα για τον ελεγκτή στροφέα. Το κενό ή το 0 χρησιμοποιεί το προκαθορισμένο για τον επιλεγμένο τύπο, το οποίο εμφανίζεται γκρι στο πλαίσιο."
+msgid "Enter the baud rate configured on the serial controller. Blank or 0 uses the suggested rate when one is shown."
+msgstr ""
 
 #. Config command: PREFERENCES ROTATOR IP ADDRESS
+#, fuzzy
 msgctxt "TC_HELP_PREFERENCES_ROTATOR_IP_ADDRESS"
-msgid "For a network rotator (PstRotator), the IP address of the computer it runs on. Blank uses the PSTROTATOR IP ADDRESS setting, 127.0.0.1 unless changed."
-msgstr "Για έναν στροφέα δικτύου (PstRotator), τη διεύθυνση IP του υπολογιστή που λειτουργεί. Το κενό χρησιμοποιεί το PSTROTATOR IP ADDRESS ρύθμιση, 127.0.0.1 εκτός αν αλλάξει."
+msgid "Enter the host or IP address for a network rotator. Find RT-21 can fill in the address for a TCP-connected RT-21. For PstRotator, a blank address uses the PSTROTATOR IP ADDRESS setting."
+msgstr ""
 
 #. Config command: PREFERENCES ROTATOR NAME
 msgctxt "TC_HELP_PREFERENCES_ROTATOR_NAME"
@@ -2661,9 +2663,16 @@ msgid "The serial port the rotator controller is connected to. Used only by a ty
 msgstr "Η σειριακή θύρα με την οποία συνδέεται ο ελεγκτής στροφέα. Χρησιμοποιείται μόνο από έναν τύπο που έχει σειριακή θύρα· γκρίζα για έναν στροφέα δικτύου."
 
 #. Config command: PREFERENCES ROTATOR TYPE
+#, fuzzy
 msgctxt "TC_HELP_PREFERENCES_ROTATOR_TYPE"
-msgid "The rotator controller and the protocol TR4W speaks to it. PstRotator is reached over UDP; every other type uses a serial port."
-msgstr "Ο ελεγκτής στροφέα και το πρωτόκολλο TR4W το μιλούν. PstRotator επιτυγχάνεται πάνω από UDP; κάθε άλλος τύπος χρησιμοποιεί μια σειριακή θύρα."
+msgid "Choose the rotator controller and how it is connected. The type determines which connection fields are used."
+msgstr ""
+
+#. Config command: PREFERENCES ROTATOR TCP PORT
+#, fuzzy
+msgctxt "TC_HELP_PREFERENCES_ROTATOR_TCP_PORT"
+msgid "Enter the serial TCP port configured on the RT-21, or use Find RT-21 to fill in the port and address."
+msgstr ""
 
 #. Config command: PREFERENCES ROTATOR UDP PORT
 msgctxt "TC_HELP_PREFERENCES_ROTATOR_UDP_PORT"

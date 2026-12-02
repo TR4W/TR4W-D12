@@ -87,6 +87,7 @@ uses
    ExtCtrls,       // TPath -- the nav expander chevron
    Graphics,      // TBrushKind / TStrokeCap / TStrokeJoin for that chevron
    uRadioConfigStore,
+   uRT21FindDialog,
    uKeyerConfigStore,
    uRadioEditForm,   // the Radio editor, its own unit since it is next to be designed
    uKeyerEditForm,   // the CW keying-device editor
@@ -622,8 +623,11 @@ type
       lblRotatorBaudHint: TLabel;
       lblRotatorIP: TLabel;
       edtRotatorIP: TEdit;
+      btnFindRotator: TButton;
       lblRotatorUDP: TLabel;
       edtRotatorUDP: TEdit;
+      lblRotatorTCP: TInputCaption;
+      edtRotatorTCP: TEdit;
       lblRotatorBands: TLabel;
       edtRotatorBands: TEdit;
       lblRotatorBandsHint: TLabel;
@@ -834,7 +838,7 @@ type
       procedure cbxRotatorPortChange(Sender: TObject);
       procedure edtRotatorNameChange(Sender: TObject);
       procedure edtRotatorBaudChange(Sender: TObject);
-      procedure edtRotatorIPChange(Sender: TObject);
+      procedure RotatorEndpointChange(Sender: TObject);
       procedure edtRotatorUDPChange(Sender: TObject);
       procedure edtRotatorBandsChange(Sender: TObject);
       procedure btnAddRotatorClick(Sender: TObject);
@@ -991,6 +995,7 @@ type
       FUDPEditTarget: TUDPDestination;
       FUDPEditClone: TUDPDestination;
       FUDPEditIsNew: boolean;
+      FRotatorFinder: TRT21FindButton;
       { HOW DEEP IN A LOAD WE ARE, not whether we are in one.
         A boolean here was cleared by whichever inner scope finished FIRST:
         ShowSelectedCluster and ShowSelectedRotator both ran inside
@@ -1143,6 +1148,9 @@ type
       procedure LoadRotatorList;
       procedure ShowSelectedRotator;
       procedure CaptureSelectedRotator;
+      function ActiveRotatorReadyToSave(out aError: string): boolean;
+      procedure CancelRotatorFind;
+      procedure UseFoundRotator(const aHost: string; aPort: integer);
       procedure LoadRemainingPanels;
       procedure SaveRemainingPanels;
       procedure LoadClusterPanels;
@@ -1688,7 +1696,8 @@ uses
    uSettingsDeclarations, // DeclareAllSettings
    ComPortEnumerator,   // the real serial ports, same source as the radio editor
    uRotatorControl,     // rebuild the live rotators when the library is saved
-   uRotatorRegistry,    // the type list, and RotatorUsesSerialPort -- asked, not assumed
+   uRotatorRegistry,    // rotator type list and transport capabilities
+   uRotatorBase,        // TRotatorTransport
    uCallSignRoutines,   // IsAGoodCall -- the MY CALL sanity check
    uBandPlanForm,       // ShowBandPlan -- the two ctFreqList rows' Edit button.
                         // Direct, not via uBMCF: that unit is the seam for the
@@ -2362,6 +2371,11 @@ begin
    TranslateForm(Self);
    LogPhase(FTiming, 'TranslateForm');
 
+   lblRotatorTCP.Caption := SRotatorTCPPort;
+   lblRotatorNote.Caption := SRotatorTransportNote;
+   FRotatorFinder := TRT21FindButton.Create(Self, edtRotatorIP, edtRotatorTCP,
+                                          btnFindRotator, UseFoundRotator);
+
    (* The plain-http note's text is the resourcestring, so it is translated
      whichever catalogue key a language carries; the .lfm holds the same
      English for the designer. *)
@@ -2577,6 +2591,7 @@ end;
 
 destructor TPrefsForm.Destroy;
 begin
+   FreeAndNil(FRotatorFinder);
    // Before FStore goes: a provider still pointing here would hand a freed
    // store to the next setting that tried to save.
    uSettingsLegacy.ActiveStoreProvider := nil;
@@ -2694,6 +2709,11 @@ var
 begin
    FLoggersNeedingRestart := 0;
    Result := FStore.Validate(aError);
+   if not Result then
+      begin
+      Exit;
+      end;
+   Result := ActiveRotatorReadyToSave(aError);
    if not Result then
       begin
       Exit;
@@ -6251,6 +6271,10 @@ begin
       begin
       wanted := NavTagOf(tvNav.Selected);
       end;
+   if wanted <> NAV_ROTATORS then
+      begin
+      CancelRotatorFind;
+      end;
 
    // A SECTION PANEL IS ANY CHILD OF layContent WHOSE TAG MATCHES.  No case
    // statement and no tag-to-panel table: adding a section is designer work
@@ -7850,6 +7874,7 @@ begin
    HintFromHelp(edtRotatorBaud,     lblRotatorBaud,     'PREFERENCES ROTATOR BAUD RATE');
    HintFromHelp(edtRotatorIP,       lblRotatorIP,       'PREFERENCES ROTATOR IP ADDRESS');
    HintFromHelp(edtRotatorUDP,      lblRotatorUDP,      'PREFERENCES ROTATOR UDP PORT');
+   HintFromHelp(edtRotatorTCP,      lblRotatorTCP,      'PREFERENCES ROTATOR TCP PORT');
    HintFromHelp(edtRotatorBands,    lblRotatorBands,    'PREFERENCES ROTATOR BANDS');
 
    // TCI server (TCI DEBUG and TCI MAX TX SECONDS are the store's own names)
@@ -8611,15 +8636,17 @@ end;
 procedure TPrefsForm.ShowSelectedRotator;
 var
    r: TRotatorDefinition;
-   serial: boolean;
+   transport: TRotatorTransport;
    baud: integer;
 begin
+   CancelRotatorFind;
    if (lstRotators.ItemIndex < 0) or (lstRotators.ItemIndex >= FStore.RotatorCount) then
       begin
       edtRotatorName.Text  := '';
       edtRotatorBaud.Text  := '';
       edtRotatorIP.Text    := '';
       edtRotatorUDP.Text   := '';
+      edtRotatorTCP.Text   := '';
       edtRotatorBands.Text := '';
       cbxRotatorType.ItemIndex := -1;
       cbxRotatorPort.ItemIndex := -1;
@@ -8635,6 +8662,9 @@ begin
       edtRotatorBaud.Enabled  := False;
       edtRotatorIP.Enabled    := False;
       edtRotatorUDP.Enabled   := False;
+      edtRotatorTCP.Visible   := False;
+      lblRotatorTCP.Visible   := False;
+      btnFindRotator.Visible  := False;
       edtRotatorBands.Enabled := False;
       btnRemoveRotator.Enabled := False;
       Exit;
@@ -8682,14 +8712,17 @@ begin
          begin
          edtRotatorUDP.Text := '';
          end;
+      if r.TCPPort > 0 then
+         begin
+         edtRotatorTCP.Text := IntToStr(r.TCPPort);
+         end
+      else
+         begin
+         edtRotatorTCP.Text := '';
+         end;
       edtRotatorBands.Text := r.Bands;
 
-      // WHETHER IT IS SERIAL IS THE DRIVER'S ANSWER, not a list of type names
-      // kept here.  Building one and asking it is what stops this form growing
-      // the `if type = PSTROTATOR` the factory exists to remove -- and a future
-      // networked rotator greys the right fields without touching this unit.
-      // The registry asks it (RotatorUsesSerialPort), for the wizard too.
-      serial := RotatorUsesSerialPort(r.RotatorId, baud);
+      transport := RotatorTransportFor(r.RotatorId, baud);
       // The greyed hint shows what this type uses when the box is left
       // blank, so the default is visible without being typed in and
       // thereby frozen against a later change.
@@ -8702,10 +8735,13 @@ begin
          edtRotatorBaud.TextHint := '';
          end;
 
-      cbxRotatorPort.Enabled := serial;
-      edtRotatorBaud.Enabled := serial;
-      edtRotatorIP.Enabled   := not serial;
-      edtRotatorUDP.Enabled  := not serial;
+      cbxRotatorPort.Enabled := transport = rotSerial;
+      edtRotatorBaud.Enabled := transport = rotSerial;
+      edtRotatorIP.Enabled   := transport <> rotSerial;
+      edtRotatorUDP.Enabled  := transport = rotUDP;
+      edtRotatorTCP.Visible  := transport = rotTCP;
+      lblRotatorTCP.Visible  := edtRotatorTCP.Visible;
+      btnFindRotator.Visible := edtRotatorTCP.Visible;
    finally
       EndLoading;
    end;
@@ -8769,6 +8805,7 @@ begin
       end;
 
    r.Bands := Trim(edtRotatorBands.Text);
+   r.TCPPort := ReadRotatorTcpPort(edtRotatorTCP.Text);
 
    // The row follows the edit -- see CaptureSelectedCluster for why this is
    // ListItems[].Text and not a rebuild.
@@ -8804,8 +8841,67 @@ begin
    CaptureSelectedRotator;
 end;
 
-procedure TPrefsForm.edtRotatorIPChange(Sender: TObject);
+procedure TPrefsForm.CancelRotatorFind;
 begin
+   if FRotatorFinder <> nil then
+      begin
+      FRotatorFinder.Cancel;
+      end;
+end;
+
+function TPrefsForm.ActiveRotatorReadyToSave(out aError: string): boolean;
+var
+   i, baud: integer;
+   rotator: TRotatorDefinition;
+begin
+   aError := '';
+   Result := True;
+   if FStore.RotatorCount = 0 then
+      begin
+      Exit;
+      end;
+
+   i := FStore.IndexOfActiveRotator;
+   if i < 0 then
+      begin
+      i := 0;
+      end;
+   rotator := FStore.Rotator(i);
+   if (RotatorTransportFor(rotator.RotatorId, baud) <> rotTCP) or
+      RotatorTcpEndpointIsValid(rotator.IPAddress, rotator.TCPPort) then
+      begin
+      Exit;
+      end;
+
+   SelectPage(NAV_ROTATORS);
+   lstRotators.ItemIndex := i;
+   ShowSelectedRotator;
+   if Trim(rotator.IPAddress) = '' then
+      begin
+      aError := SRotatorTCPNeedsHost;
+      end
+   else
+      begin
+      aError := SRotatorTCPPortBad;
+      end;
+   Result := False;
+end;
+
+procedure TPrefsForm.UseFoundRotator(const aHost: string; aPort: integer);
+begin
+   BeginLoading;
+   try
+      edtRotatorIP.Text := LclText(aHost);
+      edtRotatorTCP.Text := IntToStr(aPort);
+   finally
+      EndLoading;
+   end;
+   CaptureSelectedRotator;
+end;
+
+procedure TPrefsForm.RotatorEndpointChange(Sender: TObject);
+begin
+   CancelRotatorFind;
    CaptureSelectedRotator;
 end;
 
@@ -10904,6 +11000,7 @@ procedure TPrefsForm.FormClose(Sender: TObject; var Action: TCloseAction);
 var
    answer: integer;
 begin
+   CancelRotatorFind;
    // The X is easy to hit by accident, so unsaved work gets a question rather
    // than being silently kept OR silently thrown away.  Cancel means "do not
    // close" -- caNone -- which is the option that makes the prompt safe to

@@ -41,6 +41,7 @@ type
       procedure TestPlanWithEveryItem;
       procedure TestStageRotatorIsActiveAndUnique;
       procedure TestStageNetworkRotatorSaysDefaultAddress;
+      procedure TestStageTcpRotatorRequiresAndReportsEndpoint;
       procedure TestStageLoggerAddsAndActivates;
       procedure TestStageLoggerRefusesAnUnseededLibrary;
       procedure TestStageLoggerTakesBackAnInvalidDefinition;
@@ -519,6 +520,38 @@ begin
    end;
 end;
 
+procedure TSetupWizardTests.TestStageTcpRotatorRequiresAndReportsEndpoint;
+var
+   store: TRadioConfigStore;
+   draft: TRotatorDefinition;
+   report: string;
+begin
+   BeginTest('TestStageTcpRotatorRequiresAndReportsEndpoint');
+   store := TRadioConfigStore.Create;
+   draft := NewRotatorDraft('RT21 TCP', 'NONE');
+   try
+      draft.IPAddress := '  ';
+      draft.TCPPort := 6555;
+      report := '';
+      CheckFalse(StageSetupRotator(store, draft, report), 'TCP requires a host');
+
+      draft.IPAddress := 'rotator.local';
+      draft.TCPPort := 65536;
+      CheckFalse(StageSetupRotator(store, draft, report), 'TCP requires a valid port');
+      CheckEquals(0, store.RotatorCount, 'an incomplete definition never becomes active');
+
+      draft.TCPPort := 6555;
+      draft.UDPPort := 12000;
+      report := '';
+      CheckTrue(StageSetupRotator(store, draft, report), 'TCP rotator staged');
+      CheckEquals(6555, store.Rotator(0).TCPPort, 'the draft TCP port is copied');
+      CheckTrue(Pos('rotator.local:6555', report) > 0, 'the report names the actual endpoint');
+   finally
+      draft.Free;
+      store.Free;
+   end;
+end;
+
 function NewLoggerDraft(const aName, aProvider: string): TExternalLoggerDefinition;
 begin
    Result := TExternalLoggerDefinition.Create;
@@ -718,6 +751,7 @@ begin
    TestPlanWithEveryItem;
    TestStageRotatorIsActiveAndUnique;
    TestStageNetworkRotatorSaysDefaultAddress;
+   TestStageTcpRotatorRequiresAndReportsEndpoint;
    TestStageLoggerAddsAndActivates;
    TestStageLoggerRefusesAnUnseededLibrary;
    TestStageLoggerTakesBackAnInvalidDefinition;

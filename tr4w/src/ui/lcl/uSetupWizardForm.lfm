@@ -706,6 +706,7 @@ object frmSetupWizard: TfrmSetupWizard
         Top = 60
         Width = 160
         TabOrder = 5
+        OnChange = RotatorEndpointChange
       end
       object lblRotatorIP: TInputCaption
         Left = 16
@@ -717,12 +718,21 @@ object frmSetupWizard: TfrmSetupWizard
         FocusControl = edtRotatorIP
         TabOrder = 4
       end
+      object btnFindRotator: TButton
+        Left = 330
+        Height = 25
+        Top = 59
+        Width = 150
+        ShowHint = True
+        TabOrder = 6
+        Visible = False
+      end
       object edtRotatorUDP: TEdit
         Left = 160
         Height = 23
         Top = 86
         Width = 70
-        TabOrder = 7
+        TabOrder = 8
       end
       object lblRotatorUDP: TInputCaption
         Left = 16
@@ -732,7 +742,26 @@ object frmSetupWizard: TfrmSetupWizard
         AutoSize = False
         Caption = 'lblRotatorUDP'
         FocusControl = edtRotatorUDP
-        TabOrder = 6
+        TabOrder = 7
+      end
+      object edtRotatorTCP: TEdit
+        Left = 160
+        Height = 23
+        Top = 112
+        Width = 70
+        TabOrder = 10
+        Visible = False
+        OnChange = RotatorEndpointChange
+      end
+      object lblRotatorTCP: TInputCaption
+        Left = 16
+        Height = 17
+        Top = 115
+        Width = 140
+        AutoSize = False
+        FocusControl = edtRotatorTCP
+        TabOrder = 9
+        Visible = False
       end
     end
     object tsWSJTX: TTabSheet
