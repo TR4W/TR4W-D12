@@ -303,7 +303,8 @@ The search is unit-tested over the real menu and key tables (`uTestHowDoI`), and
 - [ ] **The CW speed question.** Type `how do I change my CW speed`. EXPECT CW speed (Alt+S), CW Speed Up (PgUp), CW Speed Down (PgDn) among the first rows, each with its menu path (Alt- / Commands). PgUp and PgDn typed in the box move the caret and do NOT change the CW speed (the window is modal).
 - [ ] **Other questions.** `export cabrillo` (Tools > Commands > CAB first, File > Export > Cabrillo with Ctrl+Alt+B close behind), `pgup`, `band up`, and a nonsense sentence (grid empties; the line says keys with no menu entry are not listed).
 - [ ] **Layout.** The Menu column takes the window's width and the grid fills to the right edge with its vertical bar; widen and narrow the window; read the wrapped hint at the bottom beside Close at 100% and on the Linux runner's scaled fonts. Report any clipped column.
-- [ ] **A translated UI** (German): the window's captions follow the language once the catalogues carry them; the search still finds `cw speed` (English command words are always searched).
+- [ ] **A translated UI** (German): the window's captions follow the language once the catalogues carry them. This window searches the TRANSLATED menu captions and paths plus the key text -- unlike Preferences, there is no English command name per row -- so an English question finds a command only where its translation kept the English words (German `CW speed` does today). Say whether English questions must work in every language.
+- [ ] **Typing towards a question.** Type `how do I` slowly: say whether the window's own row (Help > How do I...?) showing as the only answer mid-typing reads as noise, and whether it should be left out of its own results.
 
 ## Added 2026-11-26 -- WAE: QSOs SENT IN A QTC ARE MARKED IN THE LOG AND NOT OFFERED AGAIN (issue 385; log-database, contest-scoring, multi-op-network)
 
