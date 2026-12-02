@@ -2957,3 +2957,8 @@ msgctxt "TC_HELP_N1MM_LISTEN_ADDRESS"
 msgid "The address the N1MM log listener binds to. 127.0.0.1 accepts only the same computer; use this computer's LAN address to accept QSOs from another computer. Blank means 127.0.0.1."
 msgstr ""
 
+#. Config command: INITIAL EXCHANGE SOURCE   (default: CONTEST DEFAULT)
+msgctxt "TC_HELP_INITIAL_EXCHANGE_SOURCE"
+msgid "Normally set automatically by the contest: CONTEST DEFAULT lets the contest choose how the initial exchange is filled in. Choose another value only to override that choice for this contest: NONE, NAME, NAME QTH, CHECK SECTION, SECTION, QTH, FOC NUMBER, GRID, ZONE, USER 1 to USER 5 (from the TRMASTER.DTA database), or CUSTOM, which builds it from the CUSTOM INITIAL EXCHANGE STRING. It changes only what is filled in; the exchange, multiplier and scoring rules stay with the contest. The initial exchange file, the memory of an earlier contact and anything the contest fills in from the callsign itself (such as a DX prefix in a QSO party) still work, even with NONE."
+msgstr ""
+

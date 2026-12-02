@@ -913,6 +913,27 @@ routine is deleted (M11 S9a), and `scan.py`'s `KIND_PARAMETERS` is empty.
 `SESSION` map in the same commit**, or its shape-4 rows vanish from the
 inventory in silence.
 
+## INITIAL EXCHANGE SOURCE overrides the session's initial exchange kind (issue 391, 2026-12-02)
+
+`ContestSession.InitialExchange` is the kind IN FORCE: the contest's choice
+(`GetInitialExchangeKind`, then DescribeSession -- JIDX at a JA station) unless
+the operator's contest-scoped `INITIAL EXCHANGE SOURCE` names one of D7's
+values. FCONTEST is the one place: set-up's two writes go through
+`WriteContestInitialExchange` (remembers the choice,
+`ContestChosenInitialExchange`), and `ApplyInitialExchangeSource` writes the
+session -- also run as the setting's effect, because the log replays its rows
+after `CONTEST`. Every reader of the session kind (LOGEDIT's lookup `case`, the
+`ZoneInitialExchange` first-word trim, the matrix's `active.initialexchange`)
+sees the override; CUSTOM reaches `CUSTOM INITIAL EXCHANGE STRING` only this
+way (no class chooses it). NOT touched (NY4I, 2026-12-02): the contest's
+`InitialExchangeFromCall` (NONE does not turn it off), the initial exchange
+file, the remembered exchange, and every exchange/multiplier/scoring rule.
+**ONE EXCEPTION, D7's and unchanged: CUSTOM.** LOGEDIT's `CustomInitialExchange`
+arm `Exit`s before the from-call block, so under CUSTOM a QSO party's DX prefix
+is not filled (open for NY4I: keep, or fall through when CUSTOM builds nothing). The
+default changes no contest -- pinned over the registry walk at four stations by
+`uTestInitialExchangeSource`.
+
 ## The three dupe/multiplier stores are classes (pointer audit P8, 2026-10-17)
 
 `uMults.mo` (`TMultsObject`), its `PrfList`/`DomList` (`TSortedStringList`)

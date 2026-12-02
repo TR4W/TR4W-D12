@@ -365,7 +365,8 @@ begin
                               'contest.initialExchangeCursorPos',
                               'contest.initialExchangeOverwrite',
                               'contest.reverseInitialEx',
-                              'contest.exchangeMemoryEnable']);
+                              'contest.exchangeMemoryEnable',
+                              'contest.initialExchangeSource']);
    Pin(NAV_CONTESTMULTS, ['files.ctrlj.domesticFilename', 'contest.multByBand',
                           'contest.multByMode', 'contest.multSheetAutoReset',
                           'contest.multReportMinimumBands',

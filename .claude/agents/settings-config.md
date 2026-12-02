@@ -417,6 +417,16 @@ station setting.
   line until M11). The contest's class decides. **The four `QSO POINTS ...`
   overrides are NOT retired.** User-defined contests are a future feature, to
   be designed another way -- do not revive these for it.
+- **`INITIAL EXCHANGE SOURCE` (issue 391, 2026-12-02) is the initial
+  exchange's operator layer, under a NEW name** -- `INITIAL EXCHANGE` stays
+  retired, because older logs carry `INITIAL EXCHANGE = NONE` placeholder rows
+  that must not turn a contest's lookup off. `Settings.Contest.
+  InitialExchangeSource` (contest-scoped, aliased, default `CONTEST DEFAULT`),
+  vocabulary `uInitialExchangeSource.InitialExchangeSourceSA` (registered in
+  uCFG), placed last on Contest > Initial exchange under a one-line note
+  heading. Its effect is a TOKEN arm (above `GEffectsLive`) calling
+  `FCONTEST.ApplyInitialExchangeSource`, because the log's rows are replayed
+  AFTER `CONTEST`. Pinned by `uTestInitialExchangeSource`.
   - **The CONTEST arm's country-mode derivation survives** in
     `uSettingsEffects.ApplyTokenSetting` (plan F5); the DX arm's copy went.
   - **Stored log rows** of the seven: `KeepOnlyStatements` sets them aside in

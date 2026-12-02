@@ -190,7 +190,9 @@ const
    BAND                    = 'Contest.Band';
    CONTEST_TOKEN           = 'Contest.ContestToken';
    INITIAL_EXCHANGE_CURSOR_POS = 'Contest.InitialExchangeCursorPos';
-   MODE                    = 'Contest.Mode';
+   (* Issue 391: FCONTEST applies it over the contest's choice. *)
+   INITIAL_EXCHANGE_SOURCE = 'Contest.InitialExchangeSource';
+   MODE                  = 'Contest.Mode';
    MY_CONTINENT            = 'Contest.MyContinent';
    QSL_MODE                = 'Contest.QslMode';
    SINGLE_BAND_SCORE       = 'Contest.SingleBandScore';
@@ -425,6 +427,15 @@ begin
       begin
       ApplyMultiplierToken(Settings.Contest.InitialExchangeCursorPos, IECursorPosTypeStringArray,
                            @InitialExchangeCursorPos);
+      end;
+
+   (* INITIAL EXCHANGE SOURCE -- issue 391. ABOVE THE GEffectsLive GATE: the
+     contest log replays its stored rows AFTER the CONTEST set-up, so the
+     override must reach the session during the load, not only from
+     Preferences. FCONTEST is the one place it is applied. *)
+   if UnicodeSameText(aPath, INITIAL_EXCHANGE_SOURCE) then
+      begin
+      ApplyInitialExchangeSource;
       end;
 
    if UnicodeSameText(aPath, MODE) then

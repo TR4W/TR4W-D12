@@ -79,6 +79,10 @@ implementation
 
 uses
   SysUtils,          // Exception -- see DeclareAllSettings' failure guard
+  (* SPrefsInitialExchangeSourceCaption (issue 391). EARLY ON PURPOSE: this
+    tree resolves a name to the LAST unit declaring it, so every unit below
+    still wins a name it shares with this one. *)
+  uAppStrings,
   uConfigValues,
    LogWind,           // the four QSO-point globals -- see TQSOPointsAccess
    uSettingsRegistry,
@@ -517,6 +521,9 @@ begin
                           RS_CONTEST_INITIALEXCHANGECURSORPOS);
    RegisterModelSetting('contest.initialExchangeOverwrite','INITIAL EXCHANGE OVERWRITE',
                           RS_CONTEST_INITIALEXCHANGEOVERWRITE);
+   (* Issue 391. Its vocabulary is registered by uCFG. *)
+   RegisterModelSetting('contest.initialExchangeSource','INITIAL EXCHANGE SOURCE',
+                          SPrefsInitialExchangeSourceCaption);
    RegisterModelSetting( 'contest.literalDomesticQth',  'LITERAL DOMESTIC QTH',
                           RS_CONTEST_LITERALDOMESTICQTH);
    RegisterModelSetting('contest.logRsSent',           'LOG RS SENT',
