@@ -13,7 +13,7 @@
   once per object).
   (4) The same on a K3/K3S over serial, with AI0 and AI2. (The SetBand fix has no bench step: nothing
   in the program calls an Elecraft SetBand today; a band change goes by frequency.)
-  (5) **Follow-up, uncommitted at the time of writing: IF$ and the serial reopen.** The K4 no longer
+  (5) **Follow-up, committed in `633151e5c`: IF$ and the serial reopen.** The K4 no longer
   asks `IF$;` (the reference gives IF no `$` form; the log showed it answered by a second plain IF for
   VFO A), and an `IF$` reply, if one ever came, is dropped. On the K4: the connect and band-change
   lines in tr4w.log carry no `IF$` and no `XT$` (the K4 answered every `XT$;` with `XT?`, which
@@ -27,6 +27,11 @@
   first BN logs `[HandleBandReport] BN.. -- band setting changed` and one re-query. Also whether the K3
   still answers `$` commands after the power cycle -- a reopen does NOT re-send `K31;` or the AI level
   (only the operator's startup command, if one is set, goes again).
+  (6) **K4 on serial, TX test across a reopen (2026-12-02).** Put the K4 in TX test, power-cycle it with
+  TR4W running: after `[ReopenSerialPort] ... reopened`, the next poll sends `TS;` at once (not up to
+  5 s later), and the TX-inhibited state is back as soon as the radio answers. (Hamlib's Kenwood and
+  Elecraft backends and `tools/radiosim` carry no `IF$` or `XT$`, so step 5's K3 question is still
+  only the radio's to answer.)
 
 - [ ] **The server confirms each QSO: two machines (#407, 2026-11-29). BOTH ENDS MUST BE PROTOCOL 7**
   (deploy TR4WServerPy from branch confirm-407, or the in-tree tr4wserver of the same build). Unit tests
