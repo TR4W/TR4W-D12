@@ -82,6 +82,21 @@
   unanswered keyring prompt (30 s, then later calls at once) and with a working keyring. Not run: a true
   first start of the program on an account with no keyring. The original hang did not recur that day.
 
+- [ ] **A first start asks the keyring nothing (#392, 2026-12-02; settings-config).** The settings save
+  no longer stores a secret that is empty or still its built-in value (Server.Password's `TR4WSERVER`),
+  and the load reads the vault only for a secret whose `<Name>Ref` the file carries. Unit tests use an
+  in-memory vault; no real keyring has run this. (1) Linux, an account with no keyring (only the
+  `session` collection; `ReadAlias default` answers `/`), no `settings/tr4w.json`: start TR4W, OK in New
+  Contest. The log is created, the program continues at once, no prompt, and `tr4w.log` has no
+  `[Keychain]` line. Add nothing in the setup wizard for this step: a radio, cluster or external logger
+  saved with an empty password still asks the keyring to delete an entry (`AddProtectedPassword`), which
+  on this account is one 30 s wait and a `[Keychain]` warning. (2) Same account: set a Hamscore password in Preferences and save. Expect at most 30 s
+  once, then one `[Keychain] ... cannot be saved` warning in the log and no dialog. (3) A Mac with the
+  current `tr4w.json`: start twice; the second start logs no `could not be read back ... holds no such
+  secret`. (4) Any platform: set SERVER PASSWORD to something other than `TR4WSERVER`, restart, and
+  check that Preferences and a server connection use the changed password (before this change it came
+  back as `TR4WSERVER`). Then set it back to `TR4WSERVER`, restart, and check it stays.
+
 - [ ] **Two radio rules with real radios (2026-11-28).** Unit tests cover the rule with no radio only.
   (1) Two radio mode off, both skip boxes ticked: Alt-B and Alt-V reach every band. (2) Mode on, both
   radios connected, radio 2 on 20 m: Alt-B skips 20 m. (3) Switch radio 2 off: within the serial reply
