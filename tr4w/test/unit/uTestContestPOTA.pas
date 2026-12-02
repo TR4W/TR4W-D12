@@ -62,6 +62,7 @@ type
       procedure Test_POTAWorkedStationDXCCIsItsCallsigns;
       procedure Test_POTAMyDXCCAndStateComeFromMyPark;
       procedure Test_AnActivationFromSeveralParks;
+      procedure Test_POTAPrefixDXCC;
       procedure Test_TheBaseExchangeBlockIsTheSRXString;
       procedure Test_POTAImportsAParkOrAState;
       procedure Test_OnlyPOTAOffersTheParkTools;
@@ -133,11 +134,12 @@ begin
       csv.Add('"GB-0349","An English Park","1","223","GB-ENG","50.5","-3.7","IO80cn"');
       csv.Add('"VE-0001","A Row Without An Entity","1","","","","",""');
       csv.Add('"US-0664","A Second Georgia Park","1","291","US-GA","33.1","-84.1","EM83ab"');
+      csv.Add('"US-0700","A Florida Park","1","291","US-FL","28.0","-82.0","EL88aa"');
       csv.SaveToFile(path);
    finally
       csv.Free;
       end;
-   CheckEquals(8, LoadPOTAParks(path), 'the park fixture loads');
+   CheckEquals(9, LoadPOTAParks(path), 'the park fixture loads');
    DeleteFile(path);
 end;
 
@@ -405,9 +407,19 @@ begin
    CheckEquals(Tags('GB-0349', '223', ''), Mine('GB-0349'),
                'an English park: MY_DXCC, no MY_STATE');
 
-   (* A PARK THE LIST DOES NOT HOLD, OR HOLDS WITHOUT AN ENTITY: neither. *)
-   CheckEquals(Tags('US-9999', '', ''), Mine('US-9999'), 'a park not in the list');
+   (* A PARK THE LIST DOES NOT HOLD: its prefix names the entity (US is 291),
+      the state is unknowable. *)
+   CheckEquals(Tags('US-9999', '291', ''), Mine('US-9999'),
+               'a US park not in the list: DXCC from its prefix, no state');
+   (* A ROW WITH NO ENTITY IS NOT A KNOWN PARK; VE is Venezuela in POTA, and
+      is not in the prefix table, so neither tag. *)
    CheckEquals(Tags('VE-0001', '', ''), Mine('VE-0001'), 'a row with no entity');
+   (* A PREFIX THAT NAMES SEVERAL ENTITIES (GB is England, Scotland, Wales,
+      Northern Ireland) or none: neither tag. *)
+   CheckEquals(Tags('GB-9999', '', ''), Mine('GB-9999'), 'an ambiguous prefix');
+   CheckEquals(Tags('QQ-9999', '', ''), Mine('QQ-9999'), 'an unknown prefix');
+   CheckEquals(Tags('DE-9999', '230', ''), Mine('DE-9999'), 'a German park: DE is 230');
+   CheckEquals(Tags('CA-9999', '1', ''), Mine('CA-9999'), 'a Canadian park: CA is 1');
 
    (* NO PARK OF OUR OWN: nothing to look up. *)
    CheckEquals(Tags('', '', ''), Mine(''), 'no MY PARK');
@@ -476,10 +488,26 @@ begin
    CheckEquals(Tags('US-0663,CA-0001', 'US-0663,CA-0001', '', ''),
                Block('US-0663,CA-0001'),
                'USA and Canada: neither tag');
-   (* A PARK THE LIST DOES NOT HOLD makes the place unknowable: neither. *)
-   CheckEquals(Tags('US-0663,US-9999', 'US-0663,US-9999', '', ''),
+   CheckEquals(Tags('US-0663,US-0700', 'US-0663,US-0700', '291', ''),
+               Block('US-0663,US-0700'),
+               'Georgia and Florida: DXCC only');
+   CheckEquals(Tags('US-0663,CA-9999', 'US-0663,CA-9999', '', ''),
+               Block('US-0663,CA-9999'),
+               'USA and an unlisted Canadian park: two entities, neither tag');
+   (* A PARK THE LIST DOES NOT HOLD: its prefix gives the DXCC when it agrees,
+      the state is unknowable. *)
+   CheckEquals(Tags('US-0663,US-9999', 'US-0663,US-9999', '291', ''),
                Block('US-0663,US-9999'),
-               'one park not in the list: neither tag');
+               'one known park and one unlisted US park: DXCC 291, no state');
+   CheckEquals(Tags('US-9998,US-9999', 'US-9998,US-9999', '291', ''),
+               Block('US-9998,US-9999'),
+               'two unlisted US parks: DXCC 291, no state');
+   CheckEquals(Tags('US-0663,QQ-9999', 'US-0663,QQ-9999', '', ''),
+               Block('US-0663,QQ-9999'),
+               'an unknown prefix: no DXCC');
+   CheckEquals(Tags('US-0663,GB-9999', 'US-0663,GB-9999', '', ''),
+               Block('US-0663,GB-9999'),
+               'a known US park and an ambiguous prefix: neither tag');
 
    (* NOT A LIST OF PARKS (a stray comma): no MY_POTA_REF, as for any bad park. *)
    CheckEquals(EmitADIFField('MY_SIG', 'POTA') +
@@ -496,6 +524,37 @@ begin
    ApplyADIFFieldsToExchange(fields, qso, temps);
    CheckEquals('US-0663,US-0664', string(MyFactsFromADIF(temps).Park),
                'a multi-park MY_POTA_REF round-trips through the import');
+end;
+
+(* THE PREFIX TABLE, EVERY ROW (numbers checked against the park list's
+  entityId column and adifmt's DXCC_Entity_Code, 2026-12-02), and what must
+  answer 0: a prefix naming several entities, an unlisted one, a malformed
+  reference. *)
+procedure TContestPOTATests.Test_POTAPrefixDXCC;
+
+   procedure Pin(const aPrefix: string; aDXCC: integer);
+   begin
+      CheckEquals(aDXCC, POTAPrefixDXCC(aPrefix + '-0001'), aPrefix);
+   end;
+
+begin
+   BeginTest('Test_POTAPrefixDXCC');
+   Pin('AR', 100); Pin('AT', 206); Pin('AU', 150); Pin('BE', 209);
+   Pin('BR', 108); Pin('CA', 1);   Pin('CH', 287); Pin('CZ', 503);
+   Pin('DE', 230); Pin('DK', 221); Pin('FI', 224); Pin('HR', 497);
+   Pin('HU', 239); Pin('IE', 245); Pin('JP', 339); Pin('KR', 137);
+   Pin('MX', 50);  Pin('NL', 263); Pin('PL', 269); Pin('RO', 275);
+   Pin('SE', 284); Pin('SI', 499); Pin('SK', 504); Pin('TH', 387);
+   Pin('US', 291); Pin('ZA', 462);
+
+   CheckEquals(291, POTAPrefixDXCC('us-12345'), 'lower case, five digits');
+   CheckEquals(0, POTAPrefixDXCC('VE-0001'), 'VE is Venezuela in POTA: not in the table');
+   CheckEquals(0, POTAPrefixDXCC('JA-0001'), 'JA is not a POTA prefix');
+   CheckEquals(0, POTAPrefixDXCC('GB-0001'), 'GB spans four entities');
+   CheckEquals(0, POTAPrefixDXCC('FR-0001'), 'FR spans several entities');
+   CheckEquals(0, POTAPrefixDXCC('QQ-0001'), 'an unknown prefix');
+   CheckEquals(0, POTAPrefixDXCC('US-12'), 'a malformed reference');
+   CheckEquals(0, POTAPrefixDXCC(''), 'nothing');
 end;
 
 (* EVERY OTHER CONTEST'S BLOCK IS THE SRX_STRING THE TAIL ALWAYS WROTE --
@@ -659,6 +718,7 @@ begin
    Test_POTAWorkedStationDXCCIsItsCallsigns;
    Test_POTAMyDXCCAndStateComeFromMyPark;
    Test_AnActivationFromSeveralParks;
+   Test_POTAPrefixDXCC;
    Test_TheBaseExchangeBlockIsTheSRXString;
    Test_POTAImportsAParkOrAState;
    Test_OnlyPOTAOffersTheParkTools;

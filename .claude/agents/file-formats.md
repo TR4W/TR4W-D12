@@ -576,9 +576,16 @@ multipliers, CTY.DAT, band lookup and CRC32.
   `POTARefList` (comma-delimited, NO space: `US-1234,US-9876`; spec 3.1.8, confirmed in adifmt's
   `MyPotaRefField`); `MY_SIG_INFO` stays the text as typed. `STX_STRING` and the sent-exchange
   panel (the same getter) print the whole list and cut at ten only text that is NOT a park
-  list; nothing else on the path is a ShortString or has a MaxLength. `MY_DXCC` is written only
-  when every park is in the park list and all name one entity, `MY_STATE` only when each
-  names one subdivision and it is the same; otherwise neither. One file per park for the POTA
+  list; nothing else on the path is a ShortString or has a MaxLength. **WHAT IS KNOWN IS WRITTEN, WHAT IS
+  AMBIGUOUS IS NOT (NY4I, 2026-12-02).** `MY_DXCC`: each reference's entity is the park list's own
+  entityId, else the one its PREFIX names (`uPOTAReference.POTAPrefixDXCC`: 26 prefixes, each
+  checked against the park list's entityId column and adifmt's DXCC numbers; POTA's prefixes are
+  NOT cty.dat's -- Canada is `CA`, `VE` is Venezuela; GB, FR, ES, IT, NO, NZ... span several
+  entities and answer none; `US` answers 291 although 2% of its parks are AK/HI). Written when
+  all references name the SAME entity; two entities, or one with none, write none. `MY_STATE`
+  only when EVERY park is in the list, each names one subdivision and it is the same and valid
+  for the entity; an unlisted park means no state. The unlisted-park log warning says what was
+  still written. One file per park for the POTA
   upload is a separate issue: walk `SplitPOTAParkList`. Not yet handled: ADIF's POTARef also
   allows 1-4 letter prefixes and an `@location` suffix; `IsValidPOTAPark` does not.
 
