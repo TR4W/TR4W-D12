@@ -3031,6 +3031,7 @@ function EmitADIFMyStationFields(const rec: ContestExchange;
 
 var
    dxcc: integer;
+   myState: string;
    operatorCall: AnsiString;
 begin
    Result := '';
@@ -3057,7 +3058,33 @@ begin
       begin
       Add('MY_GRIDSQUARE', string(aFacts.Grid));
       end;
-   Add('MY_STATE', string(aFacts.State));
+   (* A SECTION IS NOT A STATE. In a contest that sends a section, MY STATE
+     holds the section (WCF), and it is stored as such. MY_STATE is written
+     only as a state: a section ADIF's DXCC does not take as a primary
+     subdivision is replaced by its state (WCF -> FL, EB -> CA), and is left
+     out when it has none (PR, VI, DX, the territories) or when that state is
+     not valid for the DXCC. A code that is both (NE, OR, MI) is already a
+     state and is kept. MY_ARRL_SECT below still carries the section. *)
+   dxcc := 0;
+   if Length(aFacts.Country) > 0 then
+      begin
+      dxcc := ADIFDXCCOfCTYEntity(string(aFacts.Country));
+      end;
+   myState := UpperCase(Trim(string(aFacts.State)));
+   if (IsADIFARRLSection(myState)) and
+      (not IsADIFPrimarySubdivisionOfDXCC(dxcc, myState)) then
+      begin
+      myState := StateFromARRLSection(myState);
+      if (dxcc <> 0) and (not IsADIFPrimarySubdivisionOfDXCC(dxcc, myState)) then
+         begin
+         myState := '';
+         end;
+      end
+   else
+      begin
+      myState := string(aFacts.State);
+      end;
+   Add('MY_STATE', myState);
    Add('MY_CNTY', string(aFacts.County));
    if IsADIFARRLSection(string(aFacts.Section)) then
       begin
@@ -3076,11 +3103,6 @@ begin
       Add('MY_ITU_ZONE', ZoneValue(aFacts.ITUZone));
       end;
 
-   dxcc := 0;
-   if Length(aFacts.Country) > 0 then
-      begin
-      dxcc := ADIFDXCCOfCTYEntity(string(aFacts.Country));
-      end;
    Add('MY_DXCC', ZoneValue(dxcc));
 
    (* OUR PARK, LAST. POTA writes these three itself from the record's park,

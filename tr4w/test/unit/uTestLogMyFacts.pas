@@ -87,6 +87,7 @@ type
       procedure TestANeverCapturedRowWritesNoMYTags;
       procedure TestACapturedRowWritesItsTagsInOrder;
       procedure TestATagTheContestWroteIsNotWrittenTwice;
+      procedure TestASectionIsNeverWrittenAsMyState;
       procedure TestTheStationCallFollowsTheOperatorRule;
       procedure TestTheMYTagsSurviveARoundTrip;
       (* the export reads the record -- stage 4 *)
@@ -1226,6 +1227,63 @@ begin
    (* STATE is the worked station's and must not hide MY_STATE. *)
    tags := EmitADIFMyStationFields(qso, SampleFacts, '<STATE:2>CT ');
    CheckTrue(Pos('<MY_STATE:', tags) > 0, 'STATE is not MY_STATE');
+end;
+
+procedure TLogMyFactsTests.TestASectionIsNeverWrittenAsMyState;
+var
+   qso: ContestExchange;
+   facts: TQsoMyFacts;
+   tags: string;
+begin
+   BeginTest('MY_STATE is a state: a section held in MY STATE is mapped or left out');
+   MakeQSO(qso, 1);
+
+   (* ARRL 160 on the Mac: MY STATE holds the section WCF. *)
+   facts := SampleFacts;
+   facts.State := 'WCF';
+   facts.Section := 'WCF';
+   tags := EmitADIFMyStationFields(qso, facts, '');
+   CheckTrue(Pos('<MY_STATE:2>FL ', tags) > 0, 'WCF is written as its state, FL');
+   CheckTrue(Pos('<MY_ARRL_SECT:3>WCF ', tags) > 0, 'the section is still written');
+   CheckEquals(0, Pos('MY_STATE:3', tags), 'never the section as the state');
+
+   (* A section that is also a state keeps working. *)
+   facts.State := 'OR';
+   facts.Section := 'OR';
+   tags := EmitADIFMyStationFields(qso, facts, '');
+   CheckTrue(Pos('<MY_STATE:2>OR ', tags) > 0, 'OR is a state');
+
+   (* A real state in a state-sending contest is unchanged. *)
+   facts.State := 'FL';
+   facts.Section := 'SFL';
+   tags := EmitADIFMyStationFields(qso, facts, '');
+   CheckTrue(Pos('<MY_STATE:2>FL ', tags) > 0, 'FL stays FL');
+   CheckTrue(Pos('<MY_ARRL_SECT:3>SFL ', tags) > 0, 'SFL still written');
+
+   (* A section with no single state is left out, MY_ARRL_SECT stays. *)
+   facts.State := 'MDC';
+   facts.Section := 'MDC';
+   tags := EmitADIFMyStationFields(qso, facts, '');
+   CheckEquals(0, Pos('<MY_STATE:', tags), 'MDC has no one state');
+   CheckTrue(Pos('<MY_ARRL_SECT:3>MDC ', tags) > 0, 'MDC section written');
+
+   (* Canada: a RAC section that is one province is that province. *)
+   facts.Country := 'VE';
+   facts.State := 'GH';
+   facts.Section := 'GH';
+   tags := EmitADIFMyStationFields(qso, facts, '');
+   CheckTrue(Pos('<MY_STATE:2>ON ', tags) > 0, 'GH is in Ontario');
+   facts.State := 'BC';
+   facts.Section := 'BC';
+   tags := EmitADIFMyStationFields(qso, facts, '');
+   CheckTrue(Pos('<MY_STATE:2>BC ', tags) > 0, 'BC is BC');
+
+   (* The province is not valid for a US station: left out, not guessed. *)
+   facts.Country := 'K';
+   facts.State := 'GH';
+   facts.Section := 'GH';
+   tags := EmitADIFMyStationFields(qso, facts, '');
+   CheckEquals(0, Pos('<MY_STATE:', tags), 'ON is not a state of DXCC 291');
 end;
 
 procedure TLogMyFactsTests.TestTheStationCallFollowsTheOperatorRule;
@@ -2370,6 +2428,7 @@ begin
    TestANeverCapturedRowWritesNoMYTags;
    TestACapturedRowWritesItsTagsInOrder;
    TestATagTheContestWroteIsNotWrittenTwice;
+   TestASectionIsNeverWrittenAsMyState;
    TestTheStationCallFollowsTheOperatorRule;
    TestTheMYTagsSurviveARoundTrip;
    TestTheExportCallFollowsTheRecord;

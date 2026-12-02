@@ -1147,7 +1147,10 @@ resourcestring
    (* A PARTY WHOSE OUTSIDE STATIONS SEND THEIR ARRL OR RAC SECTION
      (TNewContestHostArea.OutsideTakesSection -- the Pennsylvania QSO Party,
      NY4I 2026-11-20): the row's label, its notice (%0:s the area) and the
-     refusal of an entry that is no section (%s the entry). *)
+     refusal of an entry that is no section (%s the entry). The label is
+     also the ARRL 160's ticked row (2026-12-02): its W/VE entrant sends an
+     ARRL/RAC section, kept in MY STATE. One string for both, so one
+     translation; renaming the identifier would orphan its catalogue entries. *)
    SNewContestHostAreaSectionLabel = 'MY SECTION';
    SNewContestHostAreaOutsideSectionNotice =
       'You are outside %0:s: enter your ARRL or RAC section (e.g. WCF or ' +

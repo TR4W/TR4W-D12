@@ -863,7 +863,9 @@ begin
          end;
       ARRL160:
          begin
-         Result := StepComment(TC_ENTERTHEQTHTHATYOUWANTTOSEND, ncfMyState);
+         (* The row names the ARRL/RAC section it holds (2026-12-02). *)
+         Result := StepCommentLabelled(TC_ENTERTHEQTHTHATYOUWANTTOSEND, ncfMyState,
+                                       SNewContestHostAreaSectionLabel);
          end;
       ARRL_RTTY_ROUNDUP:
          begin
@@ -1125,7 +1127,10 @@ end;
   issue 320: "every label that shows it says Zone"); issue 320 moves the
   branch to its own MY BRANCH NUMBER setting.
   PCC and Arktika Spring label the row they ask on TICKING (issue 51) --
-  ExpectedInsideRowLabel below.
+  ExpectedInsideRowLabel below -- and so does the ARRL 160 (2026-12-02):
+  its W/VE entrant sends an ARRL/RAC section, kept in MY STATE, so its
+  ticked row reads MY SECTION. ARRL 10 and the RTTY Roundup ask the same
+  words for a state or province and keep MY STATE.
   Every other step of every contest gives no label, so its row reads its
   command name as before: a registry walk, so a by-id contest is held too. *)
 
@@ -1171,6 +1176,10 @@ begin
    if IsLegacyContest(aContest, PCC) or IsLegacyContest(aContest, ARKTIKA_SPRING) then
       begin
       Result := SNewContestMemberNumberLabel;
+      end
+   else if IsLegacyContest(aContest, ARRL160) then
+      begin
+      Result := SNewContestHostAreaSectionLabel;
       end
    else
       begin
@@ -1402,6 +1411,21 @@ begin
                StepCommentLabelled(TC_ENTERYOURNAMEANDQTH, ncfMyState,
                                    SNewContestQTHOrMemberLabel),
                RenderedPrompts(CWOPS, False), 'CWT: MY NAME, then the QTH-or-member row');
+
+   (* THE ARRL 160 AND ARRL 10 BY NAME (2026-12-02): both ask "the QTH that
+      you want to send" when their box is ticked, and both queue MY STATE.
+      The ARRL 160's entrant sends an ARRL/RAC section, so its row reads MY
+      SECTION; the ARRL 10's sends a state or province, so its row keeps
+      the command's own name. *)
+   CheckEquals(StepCommentLabelled(TC_ENTERTHEQTHTHATYOUWANTTOSEND, ncfMyState,
+                                   SNewContestHostAreaSectionLabel),
+               RenderedPrompts(ARRL160, True),
+               'ARRL 160: the ticked row reads MY SECTION and queues MY STATE');
+   CheckEquals('MY SECTION', SNewContestHostAreaSectionLabel,
+               'the section label is the words MY SECTION');
+   CheckEquals(StepComment(TC_ENTERTHEQTHTHATYOUWANTTOSEND, ncfMyState),
+               RenderedPrompts(ARRL10, True),
+               'ARRL 10: a state or province, the row keeps MY STATE');
 
    (* THE JOCK WHITE FIELD DAY BY NAME (issue 287): the branch-number prompt
       sits beside a row that says what it edits -- MY ZONE, unlabelled, since

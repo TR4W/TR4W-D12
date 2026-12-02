@@ -503,11 +503,19 @@ end;
    The same steps on ticking the box stood for ARRL10, ARRLDXCW,
    ARRL_RTTY_ROUNDUP.
    Each contest holds its own copy (design 1.4), so a sponsor
-   changing one changes one. *)
+   changing one changes one.
+   THE TICKED ROW IS LABELLED MY SECTION (2026-12-02, NY4I on a Mac): this
+   contest's W/VE entrant sends an ARRL/RAC SECTION (the box says so, and the
+   domestic file is arrlsect), and the row read MY STATE. The command queued
+   stays MY STATE -- CQExchangeDefault sends aStation.MyState -- only the
+   label the operator reads changes (TNewContestPrompt.RowLabel). ARRL 10,
+   whose entrants send a state or province, keeps MY STATE. *)
 procedure TContestARRL160.DescribeNewContestPrompts(aPrompts: TNewContestPrompts);
 begin
    aPrompts.OfferIAmInCaption(SNewContestBoxSendsARRLOrRACSection);
-   aPrompts.AskFieldWithCommentWhenInside(TC_ENTERTHEQTHTHATYOUWANTTOSEND, ncfMyState);
+   aPrompts.AskFieldWithCommentAndLabelWhenInside(TC_ENTERTHEQTHTHATYOUWANTTOSEND,
+                                                  ncfMyState,
+                                                  SNewContestHostAreaSectionLabel);
 end;
 
 (* THE "I SEND AN ARRL OR RAC SECTION" BOX IS THIS CONTEST'S DOMESTIC LIST -- issue
