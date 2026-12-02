@@ -73,6 +73,12 @@ Type TK4Radio = class(TElecraftRadio)
       procedure SelectOperatingVFO(rxVFOIsB: boolean); override;
       function  BandChangeQueries: string; override;
 
+      (* A new link -- Connect, or a serial reopen, which bypasses Connect --
+        then the Elecraft base's list.  Re-arms the TX-test clock: the base
+        forgets TX inhibit here, and without this a serial reopen waited up
+        to K4_TX_TEST_POLL_MS to ask again (Connect asks at once). *)
+      procedure ResetPerLinkState; override;
+
       // Handed to the thread as its callback so the Assigned check on
       // OnSpectrumFrame happens per frame -- a window that unsubscribes stops
       // being called immediately, rather than the thread holding a handler it
@@ -685,6 +691,16 @@ begin
       begin
       AskTXTest;
       end;
+end;
+
+procedure TK4Radio.ResetPerLinkState;
+begin
+   (* THE LAST LINK'S "ASKED" IS NOT THIS LINK'S.  The base clears TX inhibit
+     on every new link; 0 makes the next AskTXTestIfDue ask TS; at once, so a
+     serial reopen learns the state on its first poll, as Connect does by
+     asking directly.  Issue #412 follow-up. *)
+   FTXTestAskedTick := 0;
+   inherited ResetPerLinkState;
 end;
 procedure TK4Radio.Transmit;
 begin

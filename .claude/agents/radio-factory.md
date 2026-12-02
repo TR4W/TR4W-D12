@@ -419,7 +419,9 @@ says nothing yet). The pair is guarded by its own `FTXInhibitLock`, not
   for `PTTStatusChanged`. Nothing above the factory reads the driver.
 - **The K4** parses `TSn;` (0 off, 1 on, reason `"TX test mode"`), asks `TS;`
   in `Connect` and from `PollRadioState` every `K4_TX_TEST_POLL_MS` (5 s) on its
-  own clock -- NOT appended to every `IF;`. Whether it PUSHES `TS` under
+  own clock -- NOT appended to every `IF;`. Every new link re-arms that clock
+  (`TK4Radio.ResetPerLinkState`, 2026-12-02), so a serial reopen -- which
+  bypasses `Connect` -- asks on its first poll. Whether it PUSHES `TS` under
   auto-info is unverified (`docs/BENCH_QUEUE.md`); do not claim it does.
 - **Only the K4 declares it**, pinned by a registry walk
   (`uTestTXInhibit.Test_OnlyTheK4DeclaresTheTrait`). The K3/K3S/KX have no

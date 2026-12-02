@@ -28,6 +28,8 @@ unit uTestElecraftBandReport;
     XIT and split.  The K4 no longer asks IF$;
   - a serial REOPEN is a new link too: it does not go through Connect, and
     the first BN after it used to find the old value and ask for nothing.
+    Likewise the K4's TX-test clock: a reopen forgets TX inhibit, and the
+    first poll after it now asks TS; rather than waiting up to 5 s.
 *)
 
 interface
@@ -58,6 +60,7 @@ type
       procedure Test_Serial_XTQuestion_ChangesNoXIT;
       procedure Test_Serial_Reopen_FirstBNRequeries;
       procedure Test_K4Serial_Reopen_FirstBNRequeries;
+      procedure Test_K4Serial_Reopen_AsksTXTestAtOnce;
    public
       procedure RunAllTests; override;
    end;
@@ -588,6 +591,34 @@ begin
    end;
 end;
 
+(* A poll asks TS; then the 5 s clock holds the next one back.  A serial
+  reopen forgets TX inhibit (base) and must re-arm that clock, so the very
+  next poll asks again -- as Connect does by asking directly. *)
+procedure TElecraftBandReportTests.Test_K4Serial_Reopen_AsksTXTestAtOnce;
+var
+   r: TK4BandProbe;
+begin
+   BeginTest('K4 on serial: the first poll after a reopen asks TS; at once');
+   r := TK4BandProbe.Create;
+   try
+      r.UseImpossiblePort;
+      r.PollRadioState;
+      CheckEquals(1, CountOf('TS;', r.sent), 'precondition: the first poll asks TS;');
+      r.sent := '';
+      r.PollRadioState;
+      CheckEquals(0, CountOf('TS;', r.sent), 'precondition: the clock holds the next one back');
+
+      CheckFalse(r.ReopenSerialPort, 'precondition: the impossible port does not open');
+      r.sent := '';
+      r.PollRadioState;
+      CheckEquals(1, CountOf('TS;', r.sent),
+                  'the first poll after a REOPEN must ask TS;: the reopen forgot ' +
+                  'TX inhibit, and used to wait up to 5 s to ask again');
+   finally
+      r.Free;
+   end;
+end;
+
 procedure TElecraftBandReportTests.RunAllTests;
 begin
    Test_K4_StormSequence_OneRequery_BandFromFrequency;
@@ -607,6 +638,7 @@ begin
    Test_Serial_XTQuestion_ChangesNoXIT;
    Test_Serial_Reopen_FirstBNRequeries;
    Test_K4Serial_Reopen_FirstBNRequeries;
+   Test_K4Serial_Reopen_AsksTXTestAtOnce;
 end;
 
 end.
