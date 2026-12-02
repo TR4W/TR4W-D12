@@ -260,6 +260,51 @@ jobs:
           .\FullBuild.ps1 -BuildInstaller
           if ($LASTEXITCODE -ne 0) { throw "FullBuild.ps1 failed with exit code $LASTEXITCODE" }
 
+      # ---------------------------------------------------------------
+      # ADIF VALIDATION (NY4I, 2026-12-01). adifmt (flwyd/adif-multitool) DECIDES
+      # whether the ADIF we write is valid; K1MU's vendored validator is a second
+      # opinion. Both run as the LAST STEP of the corpus and of the ADIF round
+      # trip, so running those two is running the validation.
+      #
+      # adifmt is `go install`ed at a PINNED version, with the SAME pinned Go
+      # that Build-Tailcat.ps1 just cached (tailcat.pin names the version), so
+      # no second Go is downloaded and a moving @latest cannot change a verdict.
+      # To move adifmt: change ADIFMT_VERSION here, rerun, and read the findings.
+      # ---------------------------------------------------------------
+      - name: Install adifmt (pinned)
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ADIFMT_VERSION = 'v0.1.23'
+          $pin = Get-Content "$env:GITHUB_WORKSPACE\tr4w\build\tailcat.pin" |
+                 Where-Object { $_ -match '^GO_VERSION=' } | Select-Object -First 1
+          if (-not $pin) { throw "GO_VERSION not found in tailcat.pin" }
+          $goVer = ($pin -split '=', 2)[1].Trim()
+          $go = Join-Path $env:RUNNER_TOOL_CACHE "tr4w-tailcat\toolchain\go$goVer\go\bin\go.exe"
+          if (-not (Test-Path -LiteralPath $go)) {
+            throw "Pinned Go $goVer not at $go (Build libtailcat.dll should have cached it)."
+          }
+          $bin = Join-Path $env:RUNNER_TOOL_CACHE 'tr4w-adifmt'
+          New-Item -ItemType Directory -Force -Path $bin | Out-Null
+          $env:GOBIN = $bin
+          & $go install "github.com/flwyd/adif-multitool/cmd/adifmt@$ADIFMT_VERSION"
+          if ($LASTEXITCODE -ne 0) { throw "go install adifmt $ADIFMT_VERSION failed ($LASTEXITCODE)" }
+          $exe = Join-Path $bin 'adifmt.exe'
+          & $exe version
+          if ($LASTEXITCODE -ne 0) { throw "adifmt does not run" }
+          "ADIFMT_BIN=$exe" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+      # The corpus (13 logs, ADIF + Cabrillo byte-diffed against the D7 references)
+      # and the ADIF round trip, each ending in the ADIF validator. Run against the
+      # app FullBuild.ps1 just built (tr4w/test/app-exe.sh). A failure here fails
+      # the build BEFORE the installer is uploaded.
+      - name: ADIF validation (corpus, round trip, adifmt)
+        shell: bash
+        run: |
+          set -o pipefail
+          bash tr4w/test/corpus/export-d12-corpus.sh
+          bash tr4w/test/corpus/test-adif-roundtrip.sh
+
       - name: Locate installer
         id: artifact
         shell: powershell
