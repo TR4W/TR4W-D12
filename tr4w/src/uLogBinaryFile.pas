@@ -78,11 +78,15 @@ uses
   pinned against literal numbers in uTestLogBinaryFile, and the size again at
   compile time below. DO NOT EDIT THIS TYPE: there are files on disk in it.
 
-  IT IS A PLAIN record, NOT packed, ON PURPOSE: the layout IS the x86 natural
-  alignment D7 used (two pad bytes before NumberReceived, two at the end), and
-  the pins say so. The importer is a Windows migration path; on aarch64 the
-  natural alignment differs and the pins fail there -- see
-  uTestLogBinaryFile, TestTheRecordHasTheSameFIELD_OFFSETSEverywhere.
+  IT IS packed, AND D7'S TWO GAPS ARE WRITTEN AS FIELDS (NY4I, 2026-12-01).
+  The file's layout is the x86 natural alignment D7 used: two pad bytes before
+  NumberReceived (D7Pad198) and two at the end (D7Pad374). It was a plain
+  record, which left each compiler to find those gaps, and aarch64 laid the
+  middle of the record two bytes late: the size was still 376, so nothing
+  complained, and a .TRW imported there lost every country and continent.
+  Packed with the gaps stated, no compiler has anything to decide. The offsets
+  are checked on every platform by uTestLogBinaryFile,
+  TestTheRecordHasTheSameFIELD_OFFSETSEverywhere.
 
   WHAT 5.x CARVED OUT OF sReserved IS NOT HERE. RcvdYear, YearSent, the
   off-contest stamp and the rover place were carved from D7's sReserved in the
@@ -99,7 +103,7 @@ type
       qtSecond: Byte;
    end;
 
-   TTrwQTHRecordV17 = record
+   TTrwQTHRecordV17 = packed record
       CountryID: string[5];
       Zone: Byte;
       reserved: Byte;
@@ -109,7 +113,7 @@ type
       Country: Word;
    end;
 
-   TTrwRecordV17 = record
+   TTrwRecordV17 = packed record
       tSysTime: TTrwQSOTimeV17;
       Band: Byte;                   (* BandType *)
       Mode: Byte;                   (* ModeType *)
@@ -154,6 +158,7 @@ type
       ZERO_08: Byte;
       Power: string[6];
       ZERO_09: Byte;
+      D7Pad198: array[0..1] of Byte;   (* D7's alignment gap; not carried *)
       NumberReceived: Integer;
       NumberSent: Integer;
       RSTSent: SmallInt;
@@ -181,6 +186,7 @@ type
       id: string[32];
       ceXQSO: Boolean;
       sReserved: string[49];        (* never written by D7; not carried *)
+      D7Pad374: array[0..1] of Byte;   (* D7's alignment gap at the end *)
    end;
 
    (* THE D7 HEADER: the first record of the file, padded to one record. It was
@@ -226,10 +232,25 @@ procedure TrwRecordToQso(const aTrw: TTrwRecordV17; var aQso: ContestExchange);
   the first NUL, or all TRW_NOTE_REGION of them. *)
 function TrwNoteText(const aTrw: TTrwRecordV17): AnsiString;
 
+(* WHY A RECORD MUST NOT BE IMPORTED, or '' when it may be (NY4I, 2026-12-01:
+  "We can never trust an input file").
+
+  ONLY WHAT WOULD MAKE THE QSO WRONG OR UNREADABLE: a record kind, band, mode,
+  extended mode or radio slot this program does not have, a text longer than its
+  field, or a date or time that is none. A month or day of 0 is "no time" and
+  passes. Nothing else is judged here: real logs have no exchange id in most
+  records, a frequency of 0, and the like. A bad continent is not a refusal; the
+  repository stores it as unknown and counts it.
+
+  A NOTE'S TEXT LIES OVER BYTES 36..115, so no field in that region is judged
+  for a note. *)
+function TrwRecordProblem(const aTrw: TTrwRecordV17): string;
+
 type
    TLogBinaryStatus = (
       lbOK,
       lbCannotOpen,        (* no such file, or locked by a running TR4W *)
+      lbEmpty,             (* a file of no bytes: there is no log in it *)
       lbTooSmall,          (* smaller than one header *)
       lbStrideMismatch,    (* not header + N * record -- see the header comment *)
       lbWrongVersion,      (* the header names a format other than v1.7 *)
@@ -248,6 +269,7 @@ type
       FHeader: TTrwHeaderV17;
       FExpectedRecords: Int64;
       FRecordsRead: Int64;
+      FRecordProblem: string;
 
       procedure ReportFailure(aStatus: TLogBinaryStatus; const aMessage: string);
    public
@@ -273,6 +295,9 @@ type
         They differ only if the file was truncated mid-write. *)
       property ExpectedRecords: Int64 read FExpectedRecords;
       property RecordsRead: Int64 read FRecordsRead;
+      (* TrwRecordProblem of the record ReadNext last handed out. When it is
+        not '', that record was NOT converted: aRecord came back cleared. *)
+      property RecordProblem: string read FRecordProblem;
    end;
 
 (* THE RECORDS ExportToADIF EMITS, and the reason this predicate is here rather
@@ -363,6 +388,102 @@ begin
    Result.qtHour   := h;
    Result.qtMinute := mi;
    Result.qtSecond := s;
+end;
+
+(* --------------------------------------------------------------------------- *)
+
+function TrwRecordProblem(const aTrw: TTrwRecordV17): string;
+var
+   isNote: boolean;
+   problem: string;
+
+   (* THE FIRST PROBLEM IS THE ONE REPORTED. *)
+   procedure Report(const aText: string);
+   begin
+      if problem = '' then
+         begin
+         problem := aText;
+         end;
+   end;
+
+   procedure CheckValue(const aName: string; aValue, aHighest: integer);
+   begin
+      if aValue > aHighest then
+         begin
+         Report(Format('has %s %d, and the highest there is is %d',
+                       [aName, aValue, aHighest]));
+         end;
+   end;
+
+   procedure CheckText(const aName: string; aLength, aCapacity: integer);
+   begin
+      if aLength > aCapacity then
+         begin
+         Report(Format('says its %s is %d characters long, in a field of %d',
+                       [aName, aLength, aCapacity]));
+         end;
+   end;
+
+   procedure CheckTime;
+   var
+      stamp: TDateTime;
+   begin
+      if (aTrw.tSysTime.qtMonth = 0) or (aTrw.tSysTime.qtDay = 0) then
+         begin
+         Exit;
+         end;
+      if (not TryEncodeDate(2000 + aTrw.tSysTime.qtYear, aTrw.tSysTime.qtMonth,
+                            aTrw.tSysTime.qtDay, stamp)) or
+         (not TryEncodeTime(aTrw.tSysTime.qtHour, aTrw.tSysTime.qtMinute,
+                            aTrw.tSysTime.qtSecond, 0, stamp)) then
+         begin
+         Report(Format('has no such date and time: year %d month %d day %d ' +
+                       '%d:%d:%d',
+                       [2000 + aTrw.tSysTime.qtYear, aTrw.tSysTime.qtMonth,
+                        aTrw.tSysTime.qtDay, aTrw.tSysTime.qtHour,
+                        aTrw.tSysTime.qtMinute, aTrw.tSysTime.qtSecond]));
+         end;
+   end;
+
+begin
+   problem := '';
+
+   (* THE KIND FIRST: it says which of the bytes below are fields at all. *)
+   CheckValue('record kind', aTrw.ceRecordKind, Ord(High(LogRecordKind)));
+   isNote := aTrw.ceRecordKind = Ord(rkNote);
+
+   CheckTime;
+   CheckValue('band', aTrw.Band, Ord(High(BandType)));
+   CheckValue('mode', aTrw.Mode, Ord(High(ModeType)));
+   CheckText('postal code', Length(aTrw.PostalCode_old), SizeOf(aTrw.PostalCode_old) - 1);
+
+   if not isNote then
+      begin
+      (* Bytes 36..115: a note's text lies over all of these. *)
+      CheckValue('extended mode', aTrw.ExtMode, Ord(High(ExtendedModeType)));
+      CheckValue('radio slot', aTrw.ceRadio, Ord(High(RadioType)));
+      CheckText('prefix', Length(aTrw.Prefix), SizeOf(aTrw.Prefix) - 1);
+      CheckText('callsign', Length(aTrw.Callsign), SizeOf(aTrw.Callsign) - 1);
+      CheckText('exchange', Length(aTrw.ExchString), SizeOf(aTrw.ExchString) - 1);
+      CheckText('class', Length(aTrw.ceClass), SizeOf(aTrw.ceClass) - 1);
+      CheckText('country', Length(aTrw.QTH.CountryID), SizeOf(aTrw.QTH.CountryID) - 1);
+      end;
+
+   CheckText('country prefix', Length(aTrw.QTH.Prefix), SizeOf(aTrw.QTH.Prefix) - 1);
+   CheckText('standard call', Length(aTrw.QTH.StandardCall), SizeOf(aTrw.QTH.StandardCall) - 1);
+   CheckText('DX location', Length(aTrw.DXQTH), SizeOf(aTrw.DXQTH) - 1);
+   CheckText('domestic multiplier', Length(aTrw.DomMultQTH), SizeOf(aTrw.DomMultQTH) - 1);
+   CheckText('domestic location', Length(aTrw.DomesticQTH), SizeOf(aTrw.DomesticQTH) - 1);
+   CheckText('name', Length(aTrw.Name), SizeOf(aTrw.Name) - 1);
+   CheckText('power', Length(aTrw.Power), SizeOf(aTrw.Power) - 1);
+   CheckText('location', Length(aTrw.QTHString), SizeOf(aTrw.QTHString) - 1);
+   CheckText('sent random characters', Length(aTrw.RandomCharsSent), SizeOf(aTrw.RandomCharsSent) - 1);
+   CheckText('chapter', Length(aTrw.Chapter), SizeOf(aTrw.Chapter) - 1);
+   CheckText('kids field', Length(aTrw.Kids), SizeOf(aTrw.Kids) - 1);
+   CheckText('received random characters', Length(aTrw.RandomCharsReceived), SizeOf(aTrw.RandomCharsReceived) - 1);
+   CheckText('exchange id', Length(aTrw.id), SizeOf(aTrw.id) - 1);
+
+   Result := problem;
 end;
 
 (* --------------------------------------------------------------------------- *)
@@ -549,6 +670,13 @@ begin
          end;
    end;
 
+   if FStream.Size = 0 then
+      begin
+      ReportFailure(lbEmpty,
+           SysUtils.Format('"%s" is empty.', [aFileName]));
+      Exit;
+      end;
+
    if FStream.Size < SizeOf(FHeader) then
       begin
       ReportFailure(lbTooSmall,
@@ -642,7 +770,11 @@ begin
       Exit;
       end;
 
-   TrwRecordToQso(trw, aRecord);
+   FRecordProblem := TrwRecordProblem(trw);
+   if FRecordProblem = '' then
+      begin
+      TrwRecordToQso(trw, aRecord);
+      end;
 
    Inc(FRecordsRead);
    Result := True;

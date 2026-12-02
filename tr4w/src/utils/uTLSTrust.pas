@@ -131,6 +131,11 @@ uses
   something. Which place answered is logged once, and again if it changes. *)
 function TrustBundlePath: string;
 
+(* Write which OpenSSL was loaded to the log, once. For the transport, after
+  EnsureOpenSSL answers True and whether or not the request is verified: a
+  wrong library looks like a certificate or network fault without this line. *)
+procedure LogOpenSSLLoaded;
+
 (* Is there a bundle that can be opened for reading? False means a verified
   request cannot be made and NOTHING WOULD BE SENT. *)
 function TrustBundleUsable: boolean;
@@ -214,6 +219,7 @@ var
    GDataDirSeam:    string = '';
    GProgramDirSeam: string = '';
    GBundleLogged:   string = '';
+   GOpenSSLLogged:  string = '';
    GAlerted:        array of string;
    (* Own logger rather than a unit's global, as uHTTPDownload does; the same
      name so one appender sees both. *)
@@ -324,6 +330,23 @@ begin
          begin
          GBundleLogged := Result;
          GLog.Info('[TLS] CA bundle: %s (%s)', [Result, tier]);
+         end;
+   finally
+      GLock.Leave;
+   end;
+end;
+
+procedure LogOpenSSLLoaded;
+var
+   what: string;
+begin
+   what := OpenSSLDiagnostic;
+   GLock.Enter;
+   try
+      if what <> GOpenSSLLogged then
+         begin
+         GOpenSSLLogged := what;
+         GLog.Info('[TLS] %s', [what]);
          end;
    finally
       GLock.Leave;

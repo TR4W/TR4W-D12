@@ -79,6 +79,13 @@ type
    private
       procedure SizeColumns;
       procedure SizeListMinimum;
+{$IFDEF DARWIN}
+   private
+      (* False from the start of every open until the window is on screen. See
+        SizeListMinimum. *)
+      FRowsMeasurable: boolean;
+      procedure MeasureOnScreen(aData: PtrInt);
+{$ENDIF}
    end;
 
 { THE VIEW'S SIDE OF THE SEAM.  uAltP calls these; it never touches a control. }
@@ -395,6 +402,11 @@ procedure TfrmAltP.HandleShow(Sender: TObject);
    end;
 
 begin
+{$IFDEF DARWIN}
+   (* The fill below runs BankClick, which must not measure yet. *)
+   FRowsMeasurable := False;
+{$ENDIF}
+
    { ASSIGNED HERE, NOT LEFT IN THE .lfm.  A designed caption is English forever;
      these constants are in the catalogues and were unreachable while the Win32
      dialog hardcoded the same words. }
@@ -447,7 +459,25 @@ begin
 
    SizeListMinimum;
    ApplyContentMinimumSize(Self);
+{$IFDEF DARWIN}
+   (* Runs after the window is on screen. The LCL drops the call if the form is
+     freed first. *)
+   Application.QueueAsyncCall(MeasureOnScreen, 0);
+{$ENDIF}
 end;
+
+{$IFDEF DARWIN}
+procedure TfrmAltP.MeasureOnScreen(aData: PtrInt);
+begin
+   if not Visible then
+      begin
+      Exit;
+      end;
+   FRowsMeasurable := True;
+   SizeListMinimum;
+   ApplyContentMinimumSize(Self);
+end;
+{$ENDIF}
 
 procedure TfrmAltP.HandleKeyDown(Sender: TObject; var Key: word;
                                  Shift: TShiftState);
@@ -544,12 +574,25 @@ end;
 
   Nothing to measure means nothing to say: an unfilled list keeps whatever
   floor it already had rather than being pinned to a made-up one. }
+
+(* ON macOS, NEVER WHILE THE WINDOW IS STILL OPENING. The LCL answers
+  DisplayRect with NSTableView viewAtColumn:row:, which during OnShow raised
+  NSInternalInconsistencyException (column >= 0 && column < _columnCount) and
+  closed TR4W on every Alt-P (Intel, macOS 15.8, 2026-11-30). It is an
+  Objective-C exception, so a Pascal try cannot catch it. *)
 procedure TfrmAltP.SizeListMinimum;
 var
    r      : TRect;
    rowH   : integer;
    headerH: integer;
 begin
+{$IFDEF DARWIN}
+   if not FRowsMeasurable then
+      begin
+      Exit;
+      end;
+{$ENDIF}
+
    if lvMessages.Items.Count = 0 then
       begin
       Exit;

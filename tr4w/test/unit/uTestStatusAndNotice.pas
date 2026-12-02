@@ -3189,8 +3189,14 @@ begin
 
       Unkey;
       CheckEquals(PTTStatusString[PTT_OFF], pnl.Caption, 'unkey: the indicator says OFF');
+      (* This element's own background is the neutral one, and on macOS the
+        panel stores the window colour for it (TElementPanel.SetColor). *)
+      {$IFDEF DARWIN}
+      CheckEquals(clForm, pnl.Color, 'and is back on its own background');
+      {$ELSE}
       CheckEquals(tr4wColorsArray[TWindows[mwePTTStatus].mweBackG], pnl.Color,
                   'and is back on its own background');
+      {$ENDIF}
       CheckTrue(DrainUntilStatus(stoRadio1, '', 2000),
                 'and the status panel is cleared, got "' + StatusText(stoRadio1) + '"');
 

@@ -76,6 +76,7 @@ uses
    uFileText,             (* TempDirectory, CombinePath, DeleteFileIfExists *)
    utils_text,            (* CharBufferText, SetCharBuffer *)
    uCommandHelp,          (* TCommandHelp -- the License year command's own help *)
+   uAppPaths,             (* BesideProgramFilePath -- where help is staged *)
    uAppStrings,           (* SPrefsPageHasNoSettingsYet -- issue 279 *)
    uSettingsBinding,      (* CaptionOfLabelFor -- issue 278 *)
    FileUtil,              (* CopyFile, DeleteDirectory -- the staged help, issue 280 *)
@@ -1265,7 +1266,10 @@ var
 begin
    BeginTest('the Station boxes carry their setting''s help as a tooltip (issue 280)');
    stagedBeside := False;
-   besideHelp   := ExtractFilePath(ParamStr(0)) + 'help';
+   (* The program's own answer: beside the binary on Linux, ..\Resources on
+     macOS. Naming the binary's folder here staged the file where macOS never
+     looks. *)
+   besideHelp   := BesideProgramFilePath('help');
    if Application <> nil then
       begin
       Application.Initialize;
@@ -1299,10 +1303,11 @@ begin
          end;
 
 {$IFNDEF WINDOWS}
-      (* Off Windows HelpDir does not look in the working directory: it tries
-        /usr/share/tr4w, then beside the program.  So the catalogue is also staged
-        beside the test binary -- only when nothing is there already, and removed
-        afterwards.  A help\ that is already there is left alone and the checks
+      (* Off Windows HelpDir does not look in the working directory: on Linux
+        it tries /usr/share/tr4w and then beside the program, on macOS the
+        bundle's Resources.  So the catalogue is also staged where
+        BesideProgramFilePath says -- only when nothing is there already, and
+        removed afterwards.  A help\ that is already there is left alone and the checks
         below fail closed if it holds no help_en.po. *)
       if not DirectoryExists(besideHelp) then
          begin

@@ -68,6 +68,8 @@ https://www2.census.gov/geo/docs/maps-data/data/rel2020/zcta520/tab20_zcta520_co
 https://www2.census.gov/geo/docs/reference/codes2020/national_county2020.txt | tooling | head | tools\trmaster\lookup_build.py | Census county codes, input of the callsign lookup build
 https://docs.google.com/spreadsheets/d/1Ew8b1WAorFRCixGRsr031atxmS0SsycvmOczS_fDqzc/export?format=csv | tooling | head | tools\trmaster\build_trmaster.cmd | CWops member sheet | docs.google.com,googleusercontent.com
 http://www.dxcluster.info/telnet/TRCLUSTER.DAT | tooling | head | build\Invoke-Release.ps1
+https://gitlab.com/freepascal.org/lazarus/lazarus.git | tooling | skip | build\setup-mac-intel-toolchain.sh | a git remote, not a web page
+https://github.com/openssl/openssl/releases/download/openssl-$OPENSSL_VERSION/$tarball | template | sample | build\setup-mac-intel-openssl.sh | https://github.com/openssl/openssl/releases/download/openssl-3.6.3/openssl-3.6.3.tar.gz | github.com,githubusercontent.com
 https://github.com/ | doc | head | build\Invoke-Release.ps1 | a repository's actions page is built from the runner's slug
 # ---- namespaces and licences: identifiers, never fetched -------------------------------------
 http://www.apple.com/DTDs/PropertyList-1.0.dtd | namespace | none | build\build-unix.sh

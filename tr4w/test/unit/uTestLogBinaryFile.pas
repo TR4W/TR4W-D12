@@ -435,10 +435,10 @@ end;
   free to change.
 
   376 IS NOT A NUMBER CHOSEN HERE. It is what D7 wrote and what every old log
-  on disk is made of. A plain `record`, not `packed`: the file format is the
-  x86 natural alignment D7 used, so this is also a PORTABILITY GATE -- on a
-  platform where it fails, TR4W cannot read an old log and must not pretend to.
-  The compile-time {$IF SizeOf} check in uLogBinaryFile says the same. *)
+  on disk is made of. The type is `packed` with D7's two gaps stated as fields,
+  so every CPU lays it out the same way; this and the offset pins run on every
+  platform. The compile-time size check in uLogBinaryFile covers the size only,
+  and a wrong layout can have the right size. *)
 procedure TLogBinaryFileTests.TestTheRecordIsTheSameSizeEverywhere;
 begin
    BeginTest('TestTheRecordIsTheSameSizeEverywhere');
@@ -864,12 +864,10 @@ end;
   there on decodes wrong -- measured, the same QSO gives Continent = 1 on
   Linux and 86 on macOS.
 
-  THAT DEFECT IS NOT FIXED BY THIS GATE, it is SCOPED by it. Windows is where
-  import runs, Windows is where it is tested, and
-  TestTheRecordHasTheSameFIELD_OFFSETSEverywhere stays as the thing that says
-  why if anyone tries to widen it again. The converter tests are arithmetic on
-  records, not files, so they run everywhere -- but their offsets are x86's,
-  so they too sit after the skip. *)
+  THE LAYOUT DEFECT WAS FIXED 2026-12-01: the file's record is the packed
+  TTrwRecordV17 of uLogBinaryFile, and the size and offset tests run on every
+  platform, ahead of this gate. The rest behind it have not been tried off
+  Windows since. *)
 
 (* THE RUNTIME TWIN OF VC's COMPILE GUARD (issue 386). The guard,
   TContestExchangeMustStayUnmanaged, stops the build when a managed field is
@@ -944,6 +942,11 @@ begin
    TestTheRecordStaysUnmanaged;
    TestClearZeroesEveryByte;
    TestSameBytesComparesBytesNotText;
+   (* The layout is a fact about the compiler, so it is asked of every one: an
+     aarch64 build once laid this record out differently and no test ran to
+     say so. *)
+   TestTheRecordIsTheSameSizeEverywhere;
+   TestTheRecordHasTheSameFIELD_OFFSETSEverywhere;
 
 {$IFNDEF WINDOWS}
    (* SAID, NOT SILENT: a suite that quietly contributes nothing is
@@ -962,8 +965,6 @@ begin
    TestStrideMismatchIsRefused;
    TestAnotherLogVersionIsRefused;
    TestEveryBinaryLogFixtureReads;
-   TestTheRecordIsTheSameSizeEverywhere;
-   TestTheRecordHasTheSameFIELD_OFFSETSEverywhere;
    TestTheConverterCarriesEveryByte;
    TestTheConverterLeavesThe5xFieldsUnset;
    TestTheLegacyDeleteFlagIsFolded;

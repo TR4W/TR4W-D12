@@ -85,8 +85,13 @@ type
         it is the one that has to be there. *)
       Exportable: integer;
 
-      (* Empty when Ok. Otherwise a sentence, already fit to show. *)
+      (* When not Ok, a sentence already fit to show. When Ok it is empty,
+        or says what was imported with a reservation. *)
       Message: string;
+
+      (* Records whose continent was no continent. They are imported, with the
+        continent stored as unknown. *)
+      UnknownContinents: integer;
 
       (* A STAGED FILE LEFT BY AN EARLIER IMPORT THAT NEVER FINISHED, and
         deleted before this one began: its path, or empty when there was none.
@@ -231,6 +236,25 @@ begin
                begin
                Inc(aResult.RecordsRead);
 
+               (* A RECORD THAT FAILS THE READER'S CHECKS IS NOT SAVED, and one
+                 failure means nothing is committed. The loop goes on so the
+                 report can say how many. Record 1 stops it: the contest is
+                 taken from that record, so no later row could be written. *)
+               if aReader.RecordProblem <> '' then
+                  begin
+                  Inc(aResult.RecordsFailed);
+                  if aFailure = '' then
+                     begin
+                     aFailure := SysUtils.Format('record %d %s.',
+                                    [aResult.RecordsRead, aReader.RecordProblem]);
+                     end;
+                  if aResult.RecordsRead = 1 then
+                     begin
+                     Break;
+                     end;
+                  Continue;
+                  end;
+
                (* THE CONTEST COMES FROM THE RECORDS, because a binary log has no
                  header that says which one it is. Taken from the first, then
                  checked against the rest: "one log is one contest" is measured
@@ -341,6 +365,7 @@ begin
                   repo.SaveSessionValue(LOG_OFF_CONTEST_BACKFILL_KEY, '1');
                   end;
                repo.Commit;
+               aResult.UnknownContinents := repo.DecodeAnomalies;
                Result := True;
                end;
          finally
@@ -499,6 +524,17 @@ begin
             'The last one is incomplete -- TR4W ignores a trailing partial ' +
             'record, and so does this.',
             [aSourceFile, reader.ExpectedRecords, Result.RecordsRead]);
+         end;
+
+      if Result.UnknownContinents > 0 then
+         begin
+         if Result.Message <> '' then
+            begin
+            Result.Message := Result.Message + ' ';
+            end;
+         Result.Message := Result.Message + SysUtils.Format(
+            '%d record(s) held a continent that is not one; it was stored as ' +
+            'unknown.', [Result.UnknownContinents]);
          end;
 
       Result.Ok := True;

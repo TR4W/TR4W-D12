@@ -224,7 +224,8 @@ do not invent a substitute guard in passing, and do not repeat the retracted cla
 ### Building off Windows
 
 **THREE PLATFORMS BUILD FROM THIS TREE**, as of 2026-09-08 — Windows, Linux x86_64 and macOS
-aarch64. **Windows is x86_64-win64 ONLY, and 32-bit Windows is not supported and never will be**
+(aarch64, and separately x86_64 for Intel Macs, not a universal binary; the Intel builder is in
+[`docs/CI_RUNNER_SETUP.md`](docs/CI_RUNNER_SETUP.md)). **Windows is x86_64-win64 ONLY, and 32-bit Windows is not supported and never will be**
 (issue 299; NY4I, 2026-11-12: *"I have no plans to ever support 32 bit Windows OS"*): the build
 scripts take no `-Cpu`/`-Os`, there is no i386 build, and `tr4w\target` holds the 64-bit DLL set.
 The 32-bit build existed as a safety net behind `-Cpu i386` from the 2026-11-12 flip until that
@@ -449,6 +450,17 @@ It fails closed: no python, no validator, zero files, or a validator crash each 
 vendored because the gate must run on a clean clone with no network; it is Python with tabs, so
 leave its indentation alone and record any patch in `VENDORED.md`. `uTestADIF` also pins every tag
 TR4W writes against ADIF 3.1.6's field list (`ADIF_SPEC_VERSION` in `uADIF`).
+
+**adifmt DECIDES, K1MU's validator is a second opinion (NY4I, 2026-12-01), and TR4W NEVER EXPORTS
+NON-COMPLIANT ADIF.** `uADIF.EmitADIFContact` is the one place every record passes, and it moves a
+`STATE`/`MY_STATE` that ADIF does not allow for its DXCC (291, 6, 110, 1 only) out of the record into
+`APP_TR4W_NONCOMPLIANT_<TAG>` with the original value, and logs a Warn. The contact is kept. The script
+therefore fails the run on (1) any adifmt error not listed in `expected-adifmt-<source>.txt`, (2) any
+`APP_TR4W_NONCOMPLIANT_*` not pinned in `expected-noncompliant-<source>.txt`, and a pinned one that is
+not written, and (3) adifmt no longer rejecting a synthetic `STATE ON` / DXCC 291 record. The Winter Field
+Day `ON` record and ARKTIKA's `MY_STATE 343` (its sent exchange; ARKTIKA is not an ADIF contest) are the
+two pinned ones. An unknown `CONTEST_ID` is an adifmt WARNING and decides nothing. adifmt is not in
+`release.yml` yet.
 
 ### MANDATORY: a headless run of the app goes through the launcher, or does what it does
 

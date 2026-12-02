@@ -85,6 +85,11 @@ case "$(uname -s)-$(uname -m)" in
    Darwin-arm64)
       TARGET=aarch64-darwin; GO_PLATFORM=darwin-arm64; PIN_KEY=GO_SHA256_DARWIN_ARM64
       GOOS=darwin; GOARCH=arm64; LIB=libtailcat.dylib; MACOS_MIN=${TAILCAT_MACOS_MIN:-11.0} ;;
+   Darwin-x86_64)
+      # 15.7 is the oldest macOS the Intel build supports (NY4I); build-unix.sh
+      # puts the same number in that build's Info.plist.
+      TARGET=x86_64-darwin;  GO_PLATFORM=darwin-amd64; PIN_KEY=GO_SHA256_DARWIN_AMD64
+      GOOS=darwin; GOARCH=amd64; LIB=libtailcat.dylib; MACOS_MIN=${TAILCAT_MACOS_MIN:-15.7} ;;
    *)
       fail "no pinned Go toolchain for $(uname -s) $(uname -m); add its sha256 to tailcat.pin and a case here" ;;
 esac

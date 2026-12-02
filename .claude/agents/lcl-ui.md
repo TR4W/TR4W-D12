@@ -644,6 +644,33 @@ token -> width at 96 dpi. **A token is never an index or a caption** --
   the bar, and ignores the bar's own resize (`gfUpdatingScrollbar`), so an automatic
   bar leaves the row one bar-width off -- passing on one machine, failing on the runner.
   Never set an `ssAuto*` value after the fill.
+- **ON COCOA THAT BAR IS NOT PERMANENT** (Intel Mac, 2026-12-01; NOT fixed). A grid is
+  a custom control (`TCocoaWSCustomControl`; Cocoa registers no grid class). In Lazarus
+  4.8 `cocoawinapi.inc`, `SetScrollInfo` on its `TCocoaManualScrollView` calls
+  `ShowScrollBar` with "page is smaller than range", so the bar goes when the rows fit,
+  although `TCustomGrid` passes `SIF_DISABLENOSCROLL`. In `uTestExternalLoggerGrid`,
+  with non-overlay scroll bars, the client width moved 15 px as the rows crossed
+  overflow and the columns did not follow. That this branch is the cause is read from
+  the code, not proven by a changed build; nor has it been looked for in the app.
+  Apple silicon (`mac-ci`) failed with the same widths. **Do not ask `osascript`
+  or a short program which scroll bar style a test run had:** both answered
+  overlay, while the full test program printed always-shown (0) at its end
+  (`uTestMacExit` prints it). Why it differs is not established.
+- **LCL 4.8 COCOA CAN CALL A CONTROL IT NO LONGER HOLDS** (2026-12-01; the test
+  program is protected, LCL and the app are unchanged). A small program that
+  frees a shown scroll box and ends without processing events failed at exit with
+  always-shown bars; processing events while the box lived, or a last
+  `asyncAdjustSize` naming a live control, made it exit cleanly.
+  `uTestMacExit.SettleCocoaBeforeExit` does the latter at the end of the suite.
+  In general,
+  `TCocoaWSScrollerUtil.asyncAdjustSize` (called only from the `TCocoaScrollView`
+  branch of `SetScrollInfo`, which a grid does not take; skipped with overlay scroll
+  bars) keeps ONE raw control pointer for a queued `AdjustSize` and nothing
+  cancels it when the control is freed. The unit-test exe's exit 217 symbolizes into
+  `doAdjustSize`, run from the queue as `Application` is destroyed; that the pointer
+  is a freed control is an inference. The app links the same code; no such crash has
+  been seen in it. A native Mac crash report is NOT written for it -- look in the
+  program's own logs.
 - **A save MARKS; `FlushColumnWidths` WRITES** -- in the window's close handler, and in
   `SaveTR4WPOSFILE` (exit and the 5-second autosave, whose tick also fires on
   `ColumnWidthsPending`). A restore reads the file overlaid by the unwritten marks.
@@ -1063,6 +1090,14 @@ Bench: how it looks, refreshes and resyncs on a real run (BENCH_QUEUE).
 The Alt-P list and the message editor say which set and mode they show
 (`uAltP.MessageWindowTitle`, pinned in `uTestAltPRows`). `uAltPForm` still knows nothing about
 messages: `uAltP.DisplaymessagesList` hands it the title through `AltPSetTitle`, on every fill.
+
+## macOS: no `TListItem.DisplayRect` while a window is opening (2026-11-30)
+
+The cocoa widget set answers it with `NSTableView viewAtColumn:row:`. Asked from Alt-P's
+`OnShow` it raised `NSInternalInconsistencyException` (`column < _columnCount`) and closed
+the program (Intel, macOS 15.8; Apple silicon not tried). A Pascal `try` cannot catch it.
+Measure after the window is up, with `Application.QueueAsyncCall` (`uAltPForm.MeasureOnScreen`);
+`uTestListViewSelection` asserts the measurement is reached.
 
 ## A grid's own Paint must not wipe what a scroll will move (2026-11-28)
 

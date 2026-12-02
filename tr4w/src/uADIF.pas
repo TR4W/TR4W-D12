@@ -661,6 +661,17 @@ function IsADIFPrimarySubdivision(const aCountryID, aCode: string): boolean;
 // comes from the park list.
 function IsADIFPrimarySubdivisionOfDXCC(aDXCC: integer; const aCode: string): boolean;
 
+(* WE NEVER EXPORT NON-COMPLIANT ADIF (NY4I, 2026-12-01: "we should never export
+   non-compliant ADIF ... export APP_TR4W_NONCOMPLIANT_MY_STATE:3>343 so the user
+   could track it down"). aRecord is one record's tags, before <EOR>. A STATE
+   whose DXCC is one of the four entities this unit knows the subdivisions of
+   (291, 6, 110, 1) and that is not one of them is REMOVED, and the original
+   value is written as APP_TR4W_NONCOMPLIANT_STATE at the end; MY_STATE against
+   MY_DXCC the same. The contact is kept. Any other DXCC, or no DXCC, is not
+   judged: nothing says what is right there. aMoved counts the fields moved. *)
+function ADIFWithoutNoncompliantSubdivisions(const aRecord: string;
+                                             out aMoved: integer): string;
+
 // THE QTH A QSO PARTY JUDGES A QSO BY: the domestic table's resolved key
 // (DomesticQTH -- 'Pin', 'AddVT', 'Md') when the record has one, else the
 // QTH as logged (QTHString), trimmed.  The key, not the typed text, because
@@ -2335,6 +2346,85 @@ begin
    end;
 end;
 
+(* Finds <aName: in aRecord (a '<' opens it, so STATE is never found inside
+   MY_STATE). aFrom..aTo is the whole field -- the '<', the value and the blank
+   EmitADIFField writes after it -- and aValue the value. False when the tag is
+   absent or malformed. *)
+function FindADIFField(const aRecord, aName: string;
+                       out aFrom, aTo: integer; out aValue: string): boolean;
+var
+   p, q, len: integer;
+begin
+   Result := False;
+   aValue := '';
+   p := Pos('<' + aName + ':', UpperCase(aRecord));
+   if p = 0 then
+      begin
+      Exit;
+      end;
+   q := p + Length(aName) + 2;
+   len := 0;
+   while (q <= Length(aRecord)) and (aRecord[q] >= '0') and (aRecord[q] <= '9') do
+      begin
+      len := len * 10 + Ord(aRecord[q]) - Ord('0');
+      Inc(q);
+      end;
+   (* An optional ':type' is skipped to the closing '>'. *)
+   while (q <= Length(aRecord)) and (aRecord[q] <> '>') do
+      begin
+      Inc(q);
+      end;
+   if (q > Length(aRecord)) or (q + len > Length(aRecord)) then
+      begin
+      Exit;
+      end;
+   aValue := Copy(aRecord, q + 1, len);
+   aFrom := p;
+   aTo := q + len;
+   if (aTo < Length(aRecord)) and (aRecord[aTo + 1] = ' ') then
+      begin
+      Inc(aTo);
+      end;
+   Result := True;
+end;
+
+function ADIFWithoutNoncompliantSubdivisions(const aRecord: string;
+                                             out aMoved: integer): string;
+const
+   SUBDIVISION_TAGS: array[0..1] of string = ('STATE', 'MY_STATE');
+   ENTITY_TAGS: array[0..1] of string = ('DXCC', 'MY_DXCC');
+var
+   i, from, till, dxfrom, dxto, dxcc, k: integer;
+   value, dxValue: string;
+begin
+   Result := aRecord;
+   aMoved := 0;
+   for i := 0 to 1 do
+      begin
+      if (FindADIFField(Result, SUBDIVISION_TAGS[i], from, till, value)) and
+         (FindADIFField(Result, ENTITY_TAGS[i], dxfrom, dxto, dxValue)) then
+         begin
+         dxcc := 0;
+         for k := 1 to Length(dxValue) do
+            begin
+            if (dxValue[k] >= '0') and (dxValue[k] <= '9') and (dxcc < 100000) then
+               begin
+               dxcc := dxcc * 10 + Ord(dxValue[k]) - Ord('0');
+               end;
+            end;
+         (* Not a Pascal set: 291 is past a set's 255. *)
+         if ((dxcc = 291) or (dxcc = 6) or (dxcc = 110) or (dxcc = 1)) and
+            (not IsADIFPrimarySubdivisionOfDXCC(dxcc, UpperCase(Trim(value)))) then
+            begin
+            Delete(Result, from, till - from + 1);
+            Result := Result + EmitADIFField('APP_TR4W_NONCOMPLIANT_' +
+                                             SUBDIVISION_TAGS[i], value);
+            Inc(aMoved);
+            end;
+         end;
+      end;
+end;
+
 (* The CTY country is turned into its DXCC code and the DXCC answer is asked --
    'K' is 291, 'KL' 6, 'KH6' 110, 'VE' 1; every other CTY entity, and an
    unknown one (code 0), answers False as before. *)
@@ -2941,6 +3031,7 @@ function EmitADIFMyStationFields(const rec: ContestExchange;
 
 var
    dxcc: integer;
+   myState: string;
    operatorCall: AnsiString;
 begin
    Result := '';
@@ -2967,7 +3058,33 @@ begin
       begin
       Add('MY_GRIDSQUARE', string(aFacts.Grid));
       end;
-   Add('MY_STATE', string(aFacts.State));
+   (* A SECTION IS NOT A STATE. In a contest that sends a section, MY STATE
+     holds the section (WCF), and it is stored as such. MY_STATE is written
+     only as a state: a section ADIF's DXCC does not take as a primary
+     subdivision is replaced by its state (WCF -> FL, EB -> CA), and is left
+     out when it has none (PR, VI, DX, the territories) or when that state is
+     not valid for the DXCC. A code that is both (NE, OR, MI) is already a
+     state and is kept. MY_ARRL_SECT below still carries the section. *)
+   dxcc := 0;
+   if Length(aFacts.Country) > 0 then
+      begin
+      dxcc := ADIFDXCCOfCTYEntity(string(aFacts.Country));
+      end;
+   myState := UpperCase(Trim(string(aFacts.State)));
+   if (IsADIFARRLSection(myState)) and
+      (not IsADIFPrimarySubdivisionOfDXCC(dxcc, myState)) then
+      begin
+      myState := StateFromARRLSection(myState);
+      if (dxcc <> 0) and (not IsADIFPrimarySubdivisionOfDXCC(dxcc, myState)) then
+         begin
+         myState := '';
+         end;
+      end
+   else
+      begin
+      myState := string(aFacts.State);
+      end;
+   Add('MY_STATE', myState);
    Add('MY_CNTY', string(aFacts.County));
    if IsADIFARRLSection(string(aFacts.Section)) then
       begin
@@ -2986,11 +3103,6 @@ begin
       Add('MY_ITU_ZONE', ZoneValue(aFacts.ITUZone));
       end;
 
-   dxcc := 0;
-   if Length(aFacts.Country) > 0 then
-      begin
-      dxcc := ADIFDXCCOfCTYEntity(string(aFacts.Country));
-      end;
    Add('MY_DXCC', ZoneValue(dxcc));
 
    (* OUR PARK, LAST. POTA writes these three itself from the record's park,
@@ -3027,6 +3139,8 @@ end;
 function EmitADIFContact(const rec: ContestExchange; const aFacts: TQsoMyFacts;
                          const aSent: AnsiString; tailEmitter: TContestTailEmitter;
                          aContest: TContestBase; const aExtra: string): string;
+var
+   moved: integer;
 begin
    Result := EmitADIFRecord(rec, aContest);
    if Assigned(tailEmitter) then
@@ -3035,6 +3149,15 @@ begin
       end;
    Result := Result + aExtra;
    Result := Result + EmitADIFMyStationFields(rec, aFacts, Result);
+   (* THE LAST WORD BEFORE THE RECORD LEAVES: whoever wrote a STATE, the contest
+     class, the tail or our station's tags, a value ADIF does not allow for its
+     country is moved to APP_TR4W_NONCOMPLIANT_<TAG> and reported. *)
+   Result := ADIFWithoutNoncompliantSubdivisions(Result, moved);
+   if moved > 0 then
+      begin
+      logger.Warn('[ADIF export] %s: %d field(s) not valid ADIF were written as APP_TR4W_NONCOMPLIANT_*',
+                  [string(rec.Callsign), moved]);
+      end;
    Result := Result + '<EOR>'#13#10;
 end;
 

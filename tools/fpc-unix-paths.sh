@@ -204,5 +204,21 @@ fpc_darwin_link_flags() {
    # a newer FPC (3.3.1 fixed the metadata layout) rather than an older linker.
    # Written down here so that when it stops working the cause is not a mystery.
    printf ' -k-ld_classic'
+
+   # INTEL ONLY: RECORD SDK 10.15 IN THE BINARY (issue 409).
+   #
+   # An app linked with the macOS 14 SDK or later gets AppKit's newer drawing
+   # behaviour, where a view is not clipped to its bounds.  On the Intel build
+   # that left most of Preferences > Radios not drawn.  Linked with this, on
+   # the same Mac with the same source, NY4I saw the page.  Which view painted
+   # over the others was never identified, and no other effect of the older
+   # recorded value was looked for.
+   #
+   # This changes only the SDK version written into the binary; the headers and
+   # libraries used are still the ones from -XR above.  The Apple silicon build
+   # is left alone: the binaries checked on its builder already record 10.15.
+   if [ "$(uname -m)" = x86_64 ]; then
+      printf ' -k-sdk_version -k10.15'
+   fi
    return 0
 }

@@ -291,7 +291,7 @@ else
    $testExe = Join-Path $TR4W_DIR 'test\unit\tr4w_unit_tests_fpc.exe'
    if (-not (Test-Path $testExe)) { Fail "unit test binary missing at $testExe" }
 
-   Write-Host '  running the unit tests; this prints nothing until the test exe exits'
+   Write-Host '  running the unit tests; a progress line is printed each minute'
 
    Push-Location (Split-Path $testExe -Parent)
    try
@@ -326,7 +326,7 @@ else
    # -----------------------------------------------------------------------
    Phase 'Unit tests (checked: -gt -gh)'
    Write-Host '  builds the checked test exe, then runs the whole suite under heaptrc;'
-   Write-Host '  after "BUILD OK" the run prints nothing until it exits (minutes, not seconds)'
+   Write-Host '  after "BUILD OK" a progress line is printed each minute (the run takes about half an hour on win-ci)'
 
    & (Join-Path $BUILD_DIR 'Build-Tests.ps1') -Checked -Run -Fpc $tc.FpcExe -Laz $tc.LazDir | Out-Host
    if ($LASTEXITCODE -ne 0) { Fail 'checked unit tests failed -- app build aborted' }

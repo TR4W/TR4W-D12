@@ -21,7 +21,10 @@ exercises the DATABASE.
 
 **NY4I decided on 2026-09-08 that the `.TRW` is import-only AND Windows-only
 going forward.** The three D7-binary test suites are scoped to Windows for that
-reason (`05480bd3`).
+reason (`05480bd3`). **On 2026-12-01 NY4I kept the importer in the program** and
+had its record layout fixed for every CPU, so no build misreads a `.TRW`;
+nothing stops an import off Windows. The three suites are still scoped to
+Windows, apart from the record's size and offset tests.
 
 **D1 IS DONE**, including the acceptance criterion it was written for:
 `src/ui/lcl/uLogEditForm.pas` and `uLogSearchForm.pas` are LCL forms over

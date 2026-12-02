@@ -141,6 +141,10 @@ begin
       aResult.ErrorMessage := OpenSSLDiagnostic;
       Exit;
       end;
+   if useTLS then
+      begin
+      LogOpenSSLLoaded;
+      end;
 
    http := TFPHTTPClient.Create(nil);
    try

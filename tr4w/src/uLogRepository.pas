@@ -2446,14 +2446,15 @@ begin
      memory and produced a wrong string in silence; on macOS it hit an unmapped
      page and took an EAccessViolation.
 
-     SO THE UNDERLYING DEFECT IS THE RECORD LAYOUT, not this line -- see
-     TestTheRecordHasTheSameFIELD_OFFSETSEverywhere. But a lookup table indexed
+     THE UNDERLYING DEFECT WAS THE RECORD LAYOUT, not this line, and it is
+     fixed (2026-12-01): see TTrwRecordV17 in uLogBinaryFile. But a lookup table indexed
      by unvalidated file data should never have been unguarded on any platform:
      the silent wrong answer is the worse of the two outcomes, because a QSO
      stored with a garbage continent is a scoring error nobody sees.
 
      Out of range is stored as NULL -- the same as unknown, which is what it
-     is -- and reported once so it cannot be mistaken for a clean import. *)
+     is -- and counted; uLogImport reports the count, so it cannot be mistaken
+     for a clean import. *)
    if (rec.QTH.Continent = UnknownContinent) or
       (Ord(rec.QTH.Continent) > Ord(High(ContinentType))) then
       begin

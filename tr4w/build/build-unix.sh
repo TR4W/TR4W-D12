@@ -148,6 +148,16 @@ case "$(uname -s)" in
 esac
 ARCH="$CPU-$OS"
 
+# THE OLDEST macOS THE BUNDLE SAYS IT RUNS ON (Info.plist).  The Intel build's
+# is 15.7, the oldest Intel macOS NY4I supports; it has been run on nothing
+# older.  Only the bundle states it: the binary's own minimum is the compiler's
+# default, as in the build that was proven.  build-tailcat.sh holds the same
+# pair of numbers for the library it builds.
+case "$CPU" in
+   x86_64) MAC_MIN_OS=15.7 ;;
+   *)      MAC_MIN_OS=11.0 ;;
+esac
+
 # The widgetset picks which interfaces.ppu is linked, and IT IS THE PLATFORM:
 # cocoa on macOS, gtk2 on Linux (what the Debian and Ubuntu lazarus packages
 # build; qt5 exists on some installs). Overridable because getting it wrong
@@ -1241,8 +1251,8 @@ package_tailcat() {
          say "  FAILED: $_name names paths outside the OS:$_bad"
          return 1
       fi
-      # What the library asks of the OS, for the log: Info.plist promises 11.0
-      # and Go sets its own floor.  Read it, do not assume it.
+      # What the library asks of the OS, for the log: Info.plist promises
+      # $MAC_MIN_OS and Go sets its own floor.  Read it, do not assume it.
       say "  tailcat  : $_name, $(otool -l "$_libdir/$_name" | awk '/minos/ { print "minos " $2; exit }')"
    else
       say "  tailcat  : $_name, $(($(wc -c < "$_libdir/$_name") / 1024)) KB"
@@ -1554,7 +1564,7 @@ $localizations"
 $localizations
   </array>
   <key>NSHighResolutionCapable</key>   <true/>
-  <key>LSMinimumSystemVersion</key>    <string>11.0</string>
+  <key>LSMinimumSystemVersion</key>    <string>$MAC_MIN_OS</string>
 </dict>
 </plist>
 PLIST

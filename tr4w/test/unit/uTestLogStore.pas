@@ -149,6 +149,12 @@ type
       procedure TestAQTCMarkIgnoresZeroAndCollidingIds;
       procedure TestAQTCMarkThatCannotCommitIsReported;
       procedure TestAnOperatorsEditIsOwedToTheServer;
+      (* A .TRW that is there but cannot be imported stops the store, says
+        why and makes no log; a missing, empty or header-only one is a new
+        contest. *)
+      procedure TestARefusedTrwMakesNoLog;
+      procedure TestAnEmptyOldLogIsANewContest;
+      procedure CheckNoLogIsMadeFrom(const aWhat, aReason: string);
       (* A raw connection on FDb holding the write lock, and its release. *)
       function HoldWriteLock: TObject;
       procedure ReleaseWriteLock(var aHolder: TObject);
@@ -294,10 +300,11 @@ begin
          end;
       FBackup := '';
       end;
-   (* ExportToADIF writes the log's name with .ADI beside the .trw. *)
-   if FileExists(ChangeFileExt(FTrw, '.ADI')) then
+   (* ExportToADIF's file, beside the .trw. Ask the program for its name:
+     Linux tells .adi from .ADI. *)
+   if FileExists(LogExportFileName(FTrw, lekADIF)) then
       begin
-      DeleteFile(ChangeFileExt(FTrw, '.ADI'));
+      DeleteFile(LogExportFileName(FTrw, lekADIF));
       end;
    if FileExists(FTrw) then
       begin
@@ -1369,7 +1376,7 @@ begin
          end;
       target := calls[index];
       tag := '<CALL:' + IntToStr(Length(target)) + '>' + target + ' ';
-      adiFile := ChangeFileExt(FTrw, '.ADI');
+      adiFile := LogExportFileName(FTrw, lekADIF);
 
       liveBefore := -1;
       if LogStoreRepository <> nil then
@@ -3292,17 +3299,128 @@ begin
    end;
 end;
 
+(* The file at FTrw has been made unreadable by the caller. The open must fail,
+  the operator must be told why, and NO log may be made: once one exists the
+  .TRW is never read again, so an empty log there hides the contest. *)
+procedure TLogStoreTests.CheckNoLogIsMadeFrom(const aWhat, aReason: string);
+var
+   fresh: ContestExchange;
+begin
+   LogStoreForgetFailureForTests;
+   GNotices := 0;
+   GLastNotice := '';
+   LogStoreFailureNotice := @CountNotice;
+   tSilentExport := False;
+   try
+      CheckFalse(LogStoreEnsureOpen, aWhat + ': the open fails');
+      fresh.Clear;
+      fresh.Callsign := NEW_CALL;
+      CheckFalse(LogStoreAppendQSO(fresh), aWhat + ': no QSO is taken');
+      CheckFalse(FileExists(FDb), aWhat + ': no log was made');
+      CheckEquals(1, GNotices, aWhat + ': the operator is told once');
+      CheckTrue(Pos(aReason, GLastNotice) > 0,
+                aWhat + ': and told why: ' + GLastNotice);
+   finally
+      tSilentExport := True;
+      LogStoreFailureNotice := nil;
+      LogStoreClose;
+      LogStoreForgetFailureForTests;
+   end;
+end;
+
+procedure TLogStoreTests.TestARefusedTrwMakesNoLog;
+
+   (* One byte of the copied fixture is replaced. *)
+   procedure Patch(aOffset: Int64; aValue: Byte);
+   var
+      f: TFileStream;
+   begin
+      f := TFileStream.Create(FTrw, fmOpenReadWrite or fmShareDenyNone);
+      try
+         f.Position := aOffset;
+         f.WriteBuffer(aValue, 1);
+      finally
+         f.Free;
+      end;
+   end;
+
+begin
+   BeginTest('a .TRW that cannot be imported stops the store and makes no log');
+
+   (* Another version: byte 3 of the header's 'v1.7'. *)
+   PrepareMigration(FIXTURE_SET);
+   try
+      Patch(3, Ord('6'));
+      CheckNoLogIsMadeFrom('another version', 'v1.6');
+   finally
+      Restore;
+   end;
+
+   (* A damaged length: one byte past the last whole record. *)
+   PrepareMigration(FIXTURE_SET);
+   try
+      Patch(TRW_RECORD_SIZE * 3, 0);
+      with TFileStream.Create(FTrw, fmOpenReadWrite or fmShareDenyNone) do
+         begin
+         try
+            Size := Size + 1;
+         finally
+            Free;
+         end;
+         end;
+      CheckNoLogIsMadeFrom('a damaged length', 'left over');
+   finally
+      Restore;
+   end;
+
+   (* The reader accepts it and the import refuses it: the first record's
+     contest byte, 265 bytes past the header. *)
+   PrepareMigration(FIXTURE_SET);
+   try
+      Patch(TRW_RECORD_SIZE + 265, 250);
+      CheckNoLogIsMadeFrom('a failed import', 'contest');
+   finally
+      Restore;
+   end;
+end;
+
+procedure TLogStoreTests.TestAnEmptyOldLogIsANewContest;
+var
+   sizes: array[0..1] of Int64;
+   i: integer;
+begin
+   BeginTest('an empty or header-only .TRW is a new contest');
+   sizes[0] := 0;
+   sizes[1] := TRW_RECORD_SIZE;
+   for i := Low(sizes) to High(sizes) do
+      begin
+      PrepareMigration(FIXTURE_SET);
+      try
+         with TFileStream.Create(FTrw, fmOpenReadWrite or fmShareDenyNone) do
+            begin
+            try
+               Size := sizes[i];
+            finally
+               Free;
+            end;
+            end;
+         LogStoreForgetFailureForTests;
+         CheckTrue(LogStoreEnsureOpen,
+                   'a new log opens beside a .TRW of ' + IntToStr(sizes[i]) + ' bytes');
+         CheckTrue(FileExists(FDb), 'and it is made');
+      finally
+         Restore;
+      end;
+      end;
+end;
+
 procedure TLogStoreTests.RunAllTests;
 begin
+   TestARefusedTrwMakesNoLog;
+   TestAnEmptyOldLogIsANewContest;
    TestTheClearBackupNameRule;
    TestThePeriodicBackupNameRule;
    TestAPeriodicBackupGoesToTheFolderItIsGiven;
-{$IFNDEF WINDOWS}
-   (* SAID, NOT SILENT -- as the LogImport suite: these migrate a D7 binary
-     log, which is a Windows migration path. *)
-   WriteLn('  SKIPPED: migrates a D7 binary log, which is a Windows migration path.');
-   Exit;
-{$ENDIF}
    TestAnAppendThatMigratesTheLogInsertsTheQSO;
    TestAnAppendAfterAnEarlierMigrationInsertsTheQSO;
    TestARewriteThatMigratesTheLogRewritesTheNewestQSO;

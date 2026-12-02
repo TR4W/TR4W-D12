@@ -236,7 +236,7 @@ no second stage directory, no `tr4w\redist\i386-win32`, no `/DTR4WARCH`, no 32-b
 
 ## Platforms
 
-Windows x86_64 only (32-bit Windows is not supported, ever), Linux x86_64 (app + server + tarball), macOS aarch64 (app + server +
+Windows x86_64 only (32-bit Windows is not supported, ever), Linux x86_64 (app + server + tarball), macOS aarch64 and x86_64 (separate builds, not universal; app + server +
 `.app` bundle). x86_64-win64 compiles, links, passes the unit tests, the corpus and the matrix, and starts —
 and **has not been run for a contest by anyone.** Compiling is not running.
 
@@ -327,7 +327,7 @@ the runner. Pending changes on a runner mean either an un-gitignored artifact or
 something has gone wrong.
 
 `windows11-ci-d12` (`win-ci`), `linux-ci-build-tr4w` (`linux-ci`), `mac-ci-tr4w`
-(`mac-ci`). **One Windows runner, so queue time looks like slow runs** — a job
+(`mac-ci`), `macmini-intel-ci-tr4w` (`mac-intel-ci`: the Intel Mac build, same job run as a matrix; its toolchain and runner `.env` are in `docs/CI_RUNNER_SETUP.md`, and it keeps to the versions proven on issue 409). **One Windows runner, so queue time looks like slow runs** — a job
 reported at 19m57s ran in ~18s. Check queue time before diagnosing a hang.
 
 **But a job QUEUED while a matching runner shows online and IDLE is not queue
@@ -436,10 +436,14 @@ trace was a paragraph in a 25 MB log. Three things now stand:
   40495951500 read "no row"). It runs AFTER the uploads, so it reddens the
   job and withholds no artifact; the job stays `continue-on-error`, so the
   **workflow run still reads success -- read the job, not the run.**
-- **macOS still SKIPs the suite** (no display). To run it: a logged-in GUI
-  session on `mac-ci` with the runner started in it (a launchd agent, not a
-  daemon), or a headless widgetset (`nogui`/`customdrawn` for the tests only; the
-  tests drive real `TForm`s, so that is a port, not a flag). Neither is small.
+- **macOS aarch64 (`mac-ci`) SKIPs the suite** (no display). **The Intel Mac job
+  runs it**, in a logged-in GUI session on the mini, and has no unit-test gate: the
+  job reads success while its `unit tests (run)` stage says FAIL. **Read that row
+  in the job log.** The difference is `DISPLAY`, which `build-unix.sh` tests for and
+  Cocoa ignores: XQuartz on the mini sets it in the runner's environment, and
+  `mac-ci` has no XQuartz. By hand over ssh, with a user logged in at the console
+  and `DISPLAY=:0`, the suite runs on `mac-ci` (2026-12-01). Running it from the
+  `mac-ci` runner service has not been tried.
 
 `Lint-DomFileCase` (in `Run-Lints.ps1`) holds every `.dom` a contest class names,
 and every `INCLUDE FILE` line, to the file's EXACT case; 10 class names and 95

@@ -63,6 +63,20 @@ is 256 (either can divide by 376 by chance), development builds wrote 368-byte
 records marked v1.7, and one wrote v1.8. A current 4.x converts v1.5/v1.6 when it
 opens the contest. Do not add a reader for an older format.
 
+**EVERY RECORD IS CHECKED BEFORE IT IS CONVERTED (2026-12-01).** NY4I: *"We can
+never trust an input file."* `uLogBinaryFile.TrwRecordProblem` reads the raw
+record: kind first, then band, mode, extended mode, radio slot, each text's
+length against its field, and the date and time (month or day 0 is "no time").
+A problem refuses the WHOLE import, naming record and field; a note's bytes
+36..115 are text and are not judged. A bad continent is stored as unknown and
+counted (`TLogImportResult.UnknownContinents`, said in the result's message).
+**A new strict rule needs real logs first:** most records of some have no
+exchange id, and frequency 0 is common. The limits were tried on 13 sample logs,
+all plain QSOs: **no note, QTC or deleted record has been tried from a real
+file.** Not judged yet: booleans, the contest byte past record 1, and numeric
+ranges. `log-database.md`, under the frozen D7 record, says why that record is
+`packed` and what happens to a refused file.
+
 **The record carries a received year since issue 298 stage 1 (2026-11-12)** --
 `RcvdYear` (Word, 324) and `RcvdYearKnown` (326), carved from `sReserved` like
 `ceXQSO`; still 376 bytes, no earlier offset moved. The .TRW reader leaves both
@@ -132,7 +146,7 @@ findings are counted only. The corpus cannot do this job: the D7 references are 
 valid ADIF. `ADIF_SPEC_VERSION` (`uADIF`) is 3.1.8 (2026-11-19: it lists the MFSK submode JTTY, which TR4W now
 writes as `MODE MFSK` + `SUBMODE JTTY`; 3.1.7/3.1.8 add no field), and `uTestADIF` pins every tag we write
 against 3.1.6's field list, which is still the field list. The validator's JTTY and FT2 rows are recorded local patches (FT2: `eFT2`, appended after `eJTTY` 2026-11-19 for issues 88/122, written `MODE MFSK` + `SUBMODE FT2`, the 3.1.8 spelling; WSJT-X 3.3.0-beta6's source has no FT2, so no real file has been seen).
-**adifmt (flwyd/adif-multitool v0.1.23, `go install`; NY4I 2026-11-19: it should supersede the vendored validator)** knows ADIF 3.1.8 and accepts `MFSK`/`JTTY`. `validate-adif-outputs.sh` runs it as an ADVISORY pass when it is on PATH or in `~/go/bin` (counts, first findings) and says so when it is absent; it is not the gate, because a clean clone cannot `go install` without a network fetch. It becomes the authority when its binary can be vendored (or CI installs a pinned version) and its STATE/DXCC and non-ASCII findings are triaged. A tag we write that the spec lacks is a finding to fix in the exporter, not
+**adifmt (flwyd/adif-multitool v0.1.23, `go install`) DECIDES since 2026-12-01 (NY4I); K1MU's vendored validator is a second opinion.** It knows ADIF 3.1.8 and accepts `MFSK`/`JTTY`. `validate-adif-outputs.sh` fails closed without it. TR4W never exports non-compliant ADIF: `EmitADIFContact` moves a `STATE`/`MY_STATE` that is not valid for its DXCC (291, 6, 110, 1 are the only ones judged -- `IsADIFPrimarySubdivisionOfDXCC`) into `APP_TR4W_NONCOMPLIANT_<TAG>` and logs it; the script pins those in `expected-noncompliant-<source>.txt`. A DXCC outside the four is not judged, so a bad STATE there is still written. Never test a DXCC code with a Pascal set: 291 is past a set's 255. Not yet in release.yml (adifmt must be installed on win-ci).
 something to patch into the validator (`DOK` became `DARC_DOK` and `FOC_NUM` became
 `APP_TR4W_FOC_NUM` on 2026-10-23; the import still reads the old names). **The export writes a
 field only when its value has ADIF's shape** (`uADIF.IsADIFNumber`, `IsADIFGridSquare`,

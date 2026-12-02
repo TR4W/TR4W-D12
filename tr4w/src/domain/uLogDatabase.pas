@@ -313,7 +313,12 @@ type
    TLogConnection = class(TSQLite3Connection)
    private
       FWatch: TLogConnectionWatch;
+      (* True only on the short connection that creates the sidecars before a
+        read-only open on macOS (CreateMissingSidecars). Every other
+        connection switches SQLite's persistent WAL off when it connects. *)
+      FKeepSidecars: boolean;
       procedure SetWatch(aWatch: TLogConnectionWatch);
+      procedure SwitchOffPersistentWal;
       (* THE FAILURE OF AN execsql, AS ESQLDatabaseError WITH SQLite's
         EXTENDED CODE. execsql raises a plain EDatabaseError carrying the
         message only; the code is read back from the handle, the way the
@@ -830,9 +835,35 @@ begin
       end;
 end;
 
+(* A CLEAN CLOSE REMOVES -wal AND -shm. That is SQLite's documented default,
+  and this program relies on it (an import is published by rename, a restore
+  moves a log aside, a peek asks whether a sidecar is there). APPLE'S SQLite
+  turns "persistent WAL" ON, so on macOS both files stayed after every close
+  (measured 2026-11-30, SQLite 3.43.2 and 3.54.0). It is a setting of each
+  connection, and with two writers the last one to close decided, so it is set
+  here for all of them. Where it is already off this changes nothing.
+
+  sqlite3_file_control through FPC's own sqlite3dyn, already loaded for the
+  open connection; sqldb has no method for it. The PAnsiChar is the C API's
+  own parameter. *)
+procedure TLogConnection.SwitchOffPersistentWal;
+const
+   MAIN_DATABASE: AnsiString = 'main';
+var
+   persist: integer;
+begin
+   persist := 0;
+   sqlite3_file_control(psqlite3(Handle), PAnsiChar(MAIN_DATABASE),
+                        SQLITE_FCNTL_PERSIST_WAL, @persist);
+end;
+
 procedure TLogConnection.DoInternalConnect;
 begin
    inherited DoInternalConnect;
+   if not FKeepSidecars then
+      begin
+      SwitchOffPersistentWal;
+      end;
    if FWatch <> nil then
       begin
       FWatch.Attach(Handle);
@@ -1998,6 +2029,51 @@ begin
    Result := FConnection.Connected;
 end;
 
+{$IFDEF DARWIN}
+(* APPLE'S SQLite CANNOT OPEN A WAL LOG READ-ONLY WHEN IT HAS NO SIDECAR, even
+  in a writable folder ("unable to open database file", result 14; measured
+  2026-11-30). With persistent WAL off, that is every cleanly closed log, and
+  a log copied from another computer: the backup before an upgrade is such an
+  open.
+
+  So a short ordinary connection reads the file first and leaves Apple's
+  default on, which keeps the -wal and -shm it creates. The caller's
+  connection is then truly read-only. The database file itself was byte for
+  byte unchanged in that measurement. It runs no write pragma, cannot create
+  the database, and is not made beside any sidecar, a -journal included.
+
+  THE LIMIT: a log with no sidecar in a folder that cannot be written still
+  cannot be read this way (NY4I, 2026-11-30: no case needs read-only access
+  only). A failure here is dropped: the read-only open that follows meets the
+  same fault and reports it. *)
+procedure CreateMissingSidecars(const aFileName: string);
+var
+   primer: TLogConnection;
+begin
+   if LogSidecarPresent(aFileName) <> '' then
+      begin
+      Exit;
+      end;
+   primer := TLogConnection.Create(nil);
+   try
+      primer.FKeepSidecars := True;
+      primer.DatabaseName := AnsiString(aFileName);
+      primer.OpenFlags := [sofReadWrite];
+      try
+         primer.Open;
+         primer.ExecutePragma('PRAGMA schema_version');
+         primer.Close;
+      except
+         on E: EDatabaseError do
+            begin
+            end;
+      end;
+   finally
+      primer.Free;
+   end;
+end;
+{$ENDIF}
+
 procedure TLogDatabase.OpenConnection(const aFileName: string);
 var
    wrapped: ELogDatabaseError;
@@ -2023,6 +2099,9 @@ begin
       end
    else if FReadOnly then
       begin
+{$IFDEF DARWIN}
+      CreateMissingSidecars(aFileName);
+{$ENDIF}
       FConnection.OpenFlags := [sofReadOnly];
       end
    else

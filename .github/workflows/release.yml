@@ -260,6 +260,51 @@ jobs:
           .\FullBuild.ps1 -BuildInstaller
           if ($LASTEXITCODE -ne 0) { throw "FullBuild.ps1 failed with exit code $LASTEXITCODE" }
 
+      # ---------------------------------------------------------------
+      # ADIF VALIDATION (NY4I, 2026-12-01). adifmt (flwyd/adif-multitool) DECIDES
+      # whether the ADIF we write is valid; K1MU's vendored validator is a second
+      # opinion. Both run as the LAST STEP of the corpus and of the ADIF round
+      # trip, so running those two is running the validation.
+      #
+      # adifmt is `go install`ed at a PINNED version, with the SAME pinned Go
+      # that Build-Tailcat.ps1 just cached (tailcat.pin names the version), so
+      # no second Go is downloaded and a moving @latest cannot change a verdict.
+      # To move adifmt: change ADIFMT_VERSION here, rerun, and read the findings.
+      # ---------------------------------------------------------------
+      - name: Install adifmt (pinned)
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ADIFMT_VERSION = 'v0.1.23'
+          $pin = Get-Content "$env:GITHUB_WORKSPACE\tr4w\build\tailcat.pin" |
+                 Where-Object { $_ -match '^GO_VERSION=' } | Select-Object -First 1
+          if (-not $pin) { throw "GO_VERSION not found in tailcat.pin" }
+          $goVer = ($pin -split '=', 2)[1].Trim()
+          $go = Join-Path $env:RUNNER_TOOL_CACHE "tr4w-tailcat\toolchain\go$goVer\go\bin\go.exe"
+          if (-not (Test-Path -LiteralPath $go)) {
+            throw "Pinned Go $goVer not at $go (Build libtailcat.dll should have cached it)."
+          }
+          $bin = Join-Path $env:RUNNER_TOOL_CACHE 'tr4w-adifmt'
+          New-Item -ItemType Directory -Force -Path $bin | Out-Null
+          $env:GOBIN = $bin
+          & $go install "github.com/flwyd/adif-multitool/adifmt@$ADIFMT_VERSION"
+          if ($LASTEXITCODE -ne 0) { throw "go install adifmt $ADIFMT_VERSION failed ($LASTEXITCODE)" }
+          $exe = Join-Path $bin 'adifmt.exe'
+          & $exe version
+          if ($LASTEXITCODE -ne 0) { throw "adifmt does not run" }
+          "ADIFMT_BIN=$exe" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+      # The corpus (13 logs, ADIF + Cabrillo byte-diffed against the D7 references)
+      # and the ADIF round trip, each ending in the ADIF validator. Run against the
+      # app FullBuild.ps1 just built (tr4w/test/app-exe.sh). A failure here fails
+      # the build BEFORE the installer is uploaded.
+      - name: ADIF validation (corpus, round trip, adifmt)
+        shell: bash
+        run: |
+          set -o pipefail
+          bash tr4w/test/corpus/export-d12-corpus.sh
+          bash tr4w/test/corpus/test-adif-roundtrip.sh
+
       - name: Locate installer
         id: artifact
         shell: powershell
@@ -577,12 +622,36 @@ jobs:
             exit 1
           fi
 
+  # ONE macOS JOB, RUN ONCE FOR EACH PROCESSOR.  Two separate builds, not a
+  # universal binary (NY4I, 2026-11-29).  The Intel runner's label is
+  # mac-intel-ci and it must never also carry mac-ci, or an Apple silicon build
+  # could be handed to it.
+  #
+  # What only the Intel machine needs is in that runner's own .env file, not
+  # here (docs/CI_RUNNER_SETUP.md): DEVELOPER_DIR, PPC_CONFIG_PATH and
+  # TR4W_MAC_OPENSSL_DIR.  Setting them here would set them, possibly empty,
+  # on the Apple silicon build too.
   build-macos:
-    name: macOS (aarch64)
-    runs-on: [self-hosted, mac-ci]
+    name: macOS (${{ matrix.cpu }})
+    runs-on: [self-hosted, "${{ matrix.runner }}"]
     timeout-minutes: 60
     continue-on-error: true
     needs: build
+
+    strategy:
+      # One processor's failure must not cancel the other's build.
+      fail-fast: false
+      matrix:
+        include:
+          - cpu: aarch64
+            runner: mac-ci
+            fpc_home: /Users/toms/fpcupdeluxe/fpc/bin/aarch64-darwin/fpc
+            lazarus_dir: /Users/toms/fpcupdeluxe/lazarus
+          - cpu: x86_64
+            runner: mac-intel-ci
+            # tr4w/build/setup-mac-intel-toolchain.sh puts these here.
+            fpc_home: /Users/toms/tr4w-toolchain/fpc/bin/fpc
+            lazarus_dir: /Users/toms/tr4w-toolchain/lazarus
 
     env:
       # PIN BOTH, TO THE SAME INSTALL. Unpinned, build-unix.sh chooses FPC and
@@ -590,8 +659,8 @@ jobs:
       # another's LCL -- the mismatched-RTL failure that reports
       # "Can't find unit LCLIntf" for a unit that is plainly there, and which
       # had this box misdiagnosed as unprovisioned for a week.
-      FPC_HOME: /Users/toms/fpcupdeluxe/fpc/bin/aarch64-darwin/fpc
-      LAZARUS_DIR: /Users/toms/fpcupdeluxe/lazarus
+      FPC_HOME: ${{ matrix.fpc_home }}
+      LAZARUS_DIR: ${{ matrix.lazarus_dir }}
 
     steps:
       - name: Checkout source
@@ -607,12 +676,10 @@ jobs:
           # And this is not hypothetical -- an fpcupdeluxe UPDATE deleted the
           # cocoa LCL on 2026-09-14 from a box that had shipped an artifact
           # the week before, leaving nogui only.
-          ws="$LAZARUS_DIR/lcl/units/aarch64-darwin"
+          ws="$LAZARUS_DIR/lcl/units/${{ matrix.cpu }}-darwin"
           if [ ! -f "$ws/cocoa/interfaces.ppu" ]; then
             echo "::error::cocoa widgetset missing under $ws (found: $(ls "$ws" 2>/dev/null | tr '\n' ' '))"
-            echo "Rebuild it on that machine with:"
-            echo "  cd \$HOME/fpcupdeluxe/lazarus && make lcl LCL_PLATFORM=cocoa \\"
-            echo "       PP=\$HOME/fpcupdeluxe/fpc/bin/aarch64-darwin/fpc CPU_TARGET=aarch64 OS_TARGET=darwin"
+            echo "Rebuild it on that machine; docs/CI_RUNNER_SETUP.md, section 3."
             exit 1
           fi
           echo "cocoa widgetset present"
@@ -847,7 +914,7 @@ jobs:
         run: |
           set -e
           v="${{ needs.build.outputs.version }}"
-          base="build-out/dist/tr4w-$v-aarch64-darwin"
+          base="build-out/dist/tr4w-$v-${{ matrix.cpu }}-darwin"
 
           # BOTH, OR NEITHER -- AND THAT IS NOW A REAL INVARIANT rather than a
           # preference. With TR4W_MAC_SIGN=1 the packaging stage signs and
@@ -891,7 +958,7 @@ jobs:
       - name: Upload macOS artifacts
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
-          name: tr4w-macos-${{ needs.build.outputs.version }}
+          name: tr4w-macos-${{ matrix.cpu }}-${{ needs.build.outputs.version }}
           # Both, and if-no-files-found stays 'error': the step above has
           # already proved at least one exists, so an empty upload here would
           # mean the path glob is wrong rather than the build being empty.
@@ -938,7 +1005,7 @@ jobs:
         if: steps.pkg.outcome == 'success'
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
-          name: tr4w-macos-pkg-${{ needs.build.outputs.version }}
+          name: tr4w-macos-pkg-${{ matrix.cpu }}-${{ needs.build.outputs.version }}
           path: ${{ steps.pkg.outputs.path }}
           retention-days: 90
           if-no-files-found: error
@@ -968,7 +1035,7 @@ jobs:
       - name: Upload macOS symbols
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
-          name: tr4w-macos-symbols-${{ needs.build.outputs.version }}
+          name: tr4w-macos-symbols-${{ matrix.cpu }}-${{ needs.build.outputs.version }}
           # The whole staging directory: two .dSYM zips and the manifest that
           # maps each to its UUID. if-no-files-found stays 'error' because the
           # step above has already proved they exist -- an empty upload here
@@ -1224,32 +1291,18 @@ jobs:
           name: tr4w-linux-appimage-${{ needs.build.outputs.version }}
           path: release-files
 
-      - name: Download macOS artifact (optional)
+      # EVERY macOS ARTIFACT OF THIS VERSION, BOTH PROCESSORS: the disk image
+      # and tarball, the symbols, and the installer package.  They are still
+      # uploaded separately, so one can be absent without the others; a pattern
+      # takes whatever exists.  Optional on the usual terms (NY4I, 2026-09-17),
+      # and the audit below names each file that is missing.  The file names
+      # carry the processor, so merging them into one directory cannot collide.
+      - name: Download macOS artifacts (optional)
         continue-on-error: true
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
-          name: tr4w-macos-${{ needs.build.outputs.version }}
-          path: release-files
-
-      # Optional on the same terms as every other macOS artifact, and for the
-      # same reason: a Unix failure must not withhold the Windows installer
-      # (NY4I, 2026-09-17). Absence is reported by the audit below, with the
-      # producing job's result beside it.
-      - name: Download macOS symbols (optional)
-        continue-on-error: true
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
-        with:
-          name: tr4w-macos-symbols-${{ needs.build.outputs.version }}
-          path: release-files
-
-      # Its own artifact because it is uploaded by its own step -- the .pkg must
-      # be able to be absent without the .dmg being absent, which is the whole
-      # arrangement on the producing side.
-      - name: Download macOS installer package (optional)
-        continue-on-error: true
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
-        with:
-          name: tr4w-macos-pkg-${{ needs.build.outputs.version }}
+          pattern: tr4w-macos-*-${{ needs.build.outputs.version }}
+          merge-multiple: true
           path: release-files
 
       - name: Stage TRMASTER.DTA from the release tag
@@ -1304,28 +1357,35 @@ jobs:
             @{ Label = 'VirusTotal report'; Filter = 'virustotal-report.md';         Job = 'virustotal-scan'; Required = $true;  Result = '${{ needs['virustotal-scan'].result }}' },
             @{ Label = 'TRMASTER data';     Filter = 'TRMASTER.DTA';                Job = 'release';         Required = $true;  Result = 'staged from tag' },
             @{ Label = 'Linux tarball';     Filter = 'tr4w-*-x86_64-linux.tar.gz';   Job = 'build-linux';     Required = $false; Result = '${{ needs['build-linux'].result }}' },
-            @{ Label = 'Linux AppImage';    Filter = 'TR4W-*-x86_64.AppImage';       Job = 'build-linux';     Required = $false; Result = '${{ needs['build-linux'].result }}' },
-            @{ Label = 'macOS disk image';  Filter = 'tr4w-*-aarch64-darwin.dmg';    Job = 'build-macos';     Required = $false; Result = '${{ needs['build-macos'].result }}' },
-            @{ Label = 'macOS tarball';     Filter = 'tr4w-*-aarch64-darwin.tar.gz'; Job = 'build-macos';     Required = $false; Result = '${{ needs['build-macos'].result }}' },
-            # THE INSTALLER PACKAGE, alongside the disk image rather than
-            # instead of it -- the .dmg is the artifact whose Gatekeeper path a
-            # human has actually walked, and a .pkg is assessed under a
-            # different policy nothing here had exercised before 5.0.24.
-            # Optional on the same terms as every other macOS artifact.
-            @{ Label = 'macOS installer pkg';  Filter = 'tr4w-*-aarch64-darwin.pkg';           Job = 'build-macos'; Required = $false; Result = '${{ needs['build-macos'].result }}' },
-            # THE SYMBOLS ARE OPTIONAL ON THE SAME TERMS as the artifacts they
-            # describe -- they come off build-macos, which is allowed to fail.
-            # Deliberately NOT promoted to Required: that ruling is about which
-            # JOB produced a thing, not about how much anyone wants it.
-            #
-            # The manifest is audited alongside the two archives because it is
-            # what makes them usable: it maps each binary to the UUID its .dSYM
-            # belongs to, and matching by version instead is how you symbolise a
-            # crash against the wrong build and believe the answer.
-            @{ Label = 'macOS app symbols';    Filter = 'tr4w-*-aarch64-darwin.dSYM.zip';       Job = 'build-macos'; Required = $false; Result = '${{ needs['build-macos'].result }}' },
-            @{ Label = 'macOS server symbols'; Filter = 'tr4wserver-*-aarch64-darwin.dSYM.zip'; Job = 'build-macos'; Required = $false; Result = '${{ needs['build-macos'].result }}' },
-            @{ Label = 'macOS symbol manifest';Filter = 'symbols-*-aarch64-darwin.txt';         Job = 'build-macos'; Required = $false; Result = '${{ needs['build-macos'].result }}' }
+            @{ Label = 'Linux AppImage';    Filter = 'TR4W-*-x86_64.AppImage';       Job = 'build-linux';     Required = $false; Result = '${{ needs['build-linux'].result }}' }
           )
+          # THE SAME SIX macOS FILES FOR EACH PROCESSOR.  The result shown is
+          # the whole build-macos matrix's, so on a failure read both jobs.
+          #
+          # THE INSTALLER PACKAGE is alongside the disk image rather than
+          # instead of it -- the .dmg is the artifact whose Gatekeeper path a
+          # human has actually walked, and a .pkg is assessed under a different
+          # policy nothing here had exercised before 5.0.24.
+          #
+          # THE SYMBOLS ARE OPTIONAL ON THE SAME TERMS as the artifacts they
+          # describe -- they come off build-macos, which is allowed to fail.
+          # Deliberately NOT promoted to Required: that ruling is about which
+          # JOB produced a thing, not about how much anyone wants it.  The
+          # manifest is audited with the two archives because it is what makes
+          # them usable: it maps each binary to the UUID its .dSYM belongs to,
+          # and matching by version instead is how you symbolise a crash against
+          # the wrong build and believe the answer.
+          foreach ($cpu in 'aarch64', 'x86_64') {
+            foreach ($m in @(
+              @('disk image',      "tr4w-*-$cpu-darwin.dmg"),
+              @('tarball',         "tr4w-*-$cpu-darwin.tar.gz"),
+              @('installer pkg',   "tr4w-*-$cpu-darwin.pkg"),
+              @('app symbols',     "tr4w-*-$cpu-darwin.dSYM.zip"),
+              @('server symbols',  "tr4wserver-*-$cpu-darwin.dSYM.zip"),
+              @('symbol manifest', "symbols-*-$cpu-darwin.txt"))) {
+              $expected += @{ Label = "macOS $cpu $($m[0])"; Filter = $m[1]; Job = 'build-macos'; Required = $false; Result = '${{ needs['build-macos'].result }}' }
+            }
+          }
           $missing = 0
           $missingRequired = @()
           foreach ($e in $expected) {
@@ -1397,7 +1457,7 @@ jobs:
       - name: Note the signed macOS artifacts
         shell: powershell
         run: |
-          $mac = Get-ChildItem -Path release-files -Filter 'tr4w-*-aarch64-darwin.tar.gz' -File -ErrorAction SilentlyContinue
+          $mac = Get-ChildItem -Path release-files -Filter 'tr4w-*-darwin.tar.gz' -File -ErrorAction SilentlyContinue
           if (-not $mac) {
             Write-Host 'No macOS artifact in this release -- nothing to note.'
             exit 0
@@ -1411,7 +1471,11 @@ jobs:
             'verify them without a network connection. There is no quarantine step to',
             'run and no *damaged* dialog to work around.',
             '',
-            'Three downloads are offered and they carry the same build:',
+            '**Pick the one for your Mac.** `aarch64` is for Apple silicon (M1 and',
+            'later). `x86_64` is for Intel Macs and needs macOS 15.7 or later. They',
+            'are separate downloads, not one universal build.',
+            '',
+            'Three downloads are offered for each, and they carry the same build:',
             '',
             '- `.pkg` -- the installer. Double-click it; it places `TR4W.app` in',
             '  Applications for you.',
@@ -1437,8 +1501,8 @@ jobs:
             'for 32-bit PowerPC stabs -- so shipping one inside the app would double',
             'its size and resolve nothing. Resolving happens after the fact:',
             '',
-            '- `tr4w-<version>-aarch64-darwin.dSYM.zip` and the `tr4wserver` one.',
-            '- `symbols-<version>-aarch64-darwin.txt` -- each binary with its UUID.',
+            '- `tr4w-<version>-<cpu>-darwin.dSYM.zip` and the `tr4wserver` one.',
+            '- `symbols-<version>-<cpu>-darwin.txt` -- each binary with its UUID.',
             '',
             'Take the UUID from the report `Binary Images:` line, find it in the',
             'manifest, unzip the matching archive, and run:',
@@ -1447,6 +1511,8 @@ jobs:
             'atos -o tr4w.dSYM/Contents/Resources/DWARF/tr4w -arch arm64 \',
             '     -l <load address> <address> [<address>...]',
             '```',
+            '',
+            'Use `-arch x86_64` for the Intel build.',
             '',
             '**MATCH BY UUID, NEVER BY VERSION.** Two builds of one version have',
             'different UUIDs, and `atos` given the wrong `.dSYM` does not refuse -- it',
@@ -1550,12 +1616,12 @@ jobs:
             release-files/TRMASTER.DTA
             release-files/tr4w-*-x86_64-linux.tar.gz
             release-files/TR4W-*-x86_64.AppImage
-            release-files/tr4w-*-aarch64-darwin.dmg
-            release-files/tr4w-*-aarch64-darwin.tar.gz
-            release-files/tr4w-*-aarch64-darwin.pkg
-            release-files/tr4w-*-aarch64-darwin.dSYM.zip
-            release-files/tr4wserver-*-aarch64-darwin.dSYM.zip
-            release-files/symbols-*-aarch64-darwin.txt
+            release-files/tr4w-*-darwin.dmg
+            release-files/tr4w-*-darwin.tar.gz
+            release-files/tr4w-*-darwin.pkg
+            release-files/tr4w-*-darwin.dSYM.zip
+            release-files/tr4wserver-*-darwin.dSYM.zip
+            release-files/symbols-*-darwin.txt
           # FALSE, AND IT HAS TO BE. The Linux and macOS jobs are
           # continue-on-error and this job's `if:` does not require either to
           # have succeeded -- a Unix failure must not withhold the Windows

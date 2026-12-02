@@ -166,7 +166,10 @@ type
 constructor TRawLog.Create(const aFileName: string);
 begin
    inherited Create;
-   FConnection := TSQLite3Connection.Create(nil);
+   (* THE PROGRAM'S CONNECTION CLASS, so a close here leaves what a close
+     leaves in the program: a plain TSQLite3Connection keeps Apple's
+     persistent WAL on, and left a -wal beside this fixture on macOS. *)
+   FConnection := TLogConnection.Create(nil);
    FTransaction := TSQLTransaction.Create(nil);
    FConnection.Transaction := FTransaction;
    FTransaction.DataBase := FConnection;
