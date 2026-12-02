@@ -124,12 +124,13 @@ const
    (* Related words: groups separated by ';', words by spaces. A question word
      that matches nothing is tried as each other word of its group. The
      speed and CW groups are what uTestPrefsSearch needs ('make the CW
-     faster', 'change my CW speed'); RIG/RADIO and MEMORY/MACRO are the
-     issue's own examples and no test pins them yet (issue 396 says "only
-     where tests show a need" -- NY4I to keep or drop). *)
+     faster', 'change my CW speed'), and they are the only ones: issue 396
+     asks for a group "only where tests show a need". RIG/RADIO/TRANSCEIVER
+     and MEMORY/MACRO/MESSAGE were dropped on 2026-12-02 -- no test needed
+     them and they widened answers rather than improving them. Add a group
+     with the question that needs it, as a test. *)
    PREFS_RELATED_WORDS_EN =
-      'SPEED WPM FASTER SLOWER;RIG RADIO TRANSCEIVER;MEMORY MACRO MESSAGE;' +
-      'CW CODE';
+      'SPEED WPM FASTER SLOWER;CW CODE';
 
 type
    (* NOT SysUtils.TStringArray: that is an array of AnsiString (SysUtils is

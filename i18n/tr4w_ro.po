@@ -13670,5 +13670,5 @@ msgstr ""
 
 #: uappstrings.sprefssearchrelatedwords
 #, fuzzy
-msgid "speed wpm faster slower; rig radio transceiver; memory macro message; cw code"
+msgid "speed wpm faster slower; cw code"
 msgstr ""

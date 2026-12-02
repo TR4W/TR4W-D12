@@ -2461,7 +2461,7 @@ resourcestring
      Translate the words, not the punctuation. Leaving either as English is
      harmless. *)
    SPrefsSearchFillerWords    = 'a an the I me my to do does how can change have from set make what where when why is it of in on for with want turn get';
-   SPrefsSearchRelatedWords   = 'speed wpm faster slower; rig radio transceiver; memory macro message; cw code';
+   SPrefsSearchRelatedWords   = 'speed wpm faster slower; cw code';
 
 implementation
 
