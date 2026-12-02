@@ -5792,16 +5792,16 @@ begin
      under Program Files): the shipped copy is read in place, so updating it
      in place failed with "Access is denied" on TRMASTER.DTA.tmp. A redirected
      run downloads to the per-user folder, which FCONTEST looks in first. *)
-   if (SysUtils.FileExists(resolved))            and
-      (not WritableFilesRedirected)              and
-      (DirectoryIsWritable(ExtractFilePath(resolved))) then
-      begin
-      Result := resolved;
-      end
-   else
-      begin
-      Result := DownloadedDataFilePath('TRMASTER.DTA');
-      end;
+   (* NOR WHEN IT IS INSIDE A SHIPPED PACKAGE (2026-12-02): a macOS .app the
+     user owns has a WRITABLE Contents/Resources, and a download landed in the
+     signed bundle (Intel Mac tr4w.log). DownloadTargetFor refuses a file under
+     *.app/Contents or an AppImage mount, however writable. *)
+   Result := DownloadTargetFor(resolved,
+                               DownloadedDataFilePath('TRMASTER.DTA'),
+                               SysUtils.FileExists(resolved),
+                               WritableFilesRedirected,
+                               (not PathIsInsideShippedPackage(resolved)) and
+                               DirectoryIsWritable(ExtractFilePath(resolved)));
 end;
 
 (* SHOW A TOOL WINDOW AND BRING IT FORWARD -- never closes it.
