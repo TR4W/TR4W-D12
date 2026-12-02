@@ -262,19 +262,30 @@ procedure THowDoITests.Test_TheMenuPathIsSearched;
 var
    index: THowDoIIndex;
    rows: THowDoIRowArray;
+   r: THowDoIRow;
 begin
    BeginTest('Test_TheMenuPathIsSearched');
    index := NewIndex;
    try
-      (* EXPORT is only in the path, CABRILLO only in the caption. *)
+      (* For File > Export > Cabrillo, EXPORT is only in the path and
+        CABRILLO only in the caption. Tools > Commands > "CAB - export the
+        log as Cabrillo" names both words, so it ranks first -- a name match
+        outranks a path match, by design -- and both are true answers. *)
       rows := index.Search('how do I export cabrillo', '', '');
-      CheckTrue(Length(rows) > 0, 'export cabrillo finds something');
+      CheckTrue(Length(rows) >= 2, 'export cabrillo finds both answers');
       if Length(rows) > 0 then
          begin
-         CheckEquals('Cabrillo', rows[0].Caption, 'the first answer');
-         CheckEquals('File' + HOWDOI_PATH_SEPARATOR + 'Export',
-                     rows[0].MenuPath, 'and where it is');
-         CheckEquals('Ctrl+Alt+B', rows[0].Keys, 'and its key');
+         CheckEquals(menu_cmd_cab, rows[0].MenuId,
+                     'the command naming both words is first');
+         end;
+      CheckTrue(KeysInTop(rows, 'Ctrl+Alt+B', 3),
+                'File > Export > Cabrillo (Ctrl+Alt+B), found by its path, is in the first three');
+      r := RowFor(index, menu_cabrillo);
+      CheckTrue(r <> nil, 'Cabrillo export is a row');
+      if r <> nil then
+         begin
+         CheckEquals('File' + HOWDOI_PATH_SEPARATOR + 'Export', r.MenuPath,
+                     'and it is under File > Export');
          end;
    finally
       index.Free;
