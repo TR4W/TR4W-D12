@@ -570,6 +570,17 @@ multipliers, CTY.DAT, band lookup and CRC32.
   my_rover_places)`; `TCabrilloActivations.ActivationCall` uses the same
   routine. A schema-12 rover row (my_call NY4I/KIN/QUE, no places) exports
   unchanged.
+- **A POTA ACTIVATION FROM SEVERAL PARKS (issue 397).** MY PARK holds a comma list.
+  `uPOTAReference.SplitPOTAParkList` is the ONE splitter (`NormalizedPOTAParkList`,
+  `IsPOTAParkList` and `uStationFieldCheck.IsParkList` all use it). `MY_POTA_REF` is ADIF's
+  `POTARefList` (comma-delimited, NO space: `US-1234,US-9876`; spec 3.1.8, confirmed in adifmt's
+  `MyPotaRefField`); `MY_SIG_INFO` stays the text as typed. `STX_STRING` and the sent-exchange
+  panel (the same getter) print the whole list and cut at ten only text that is NOT a park
+  list; nothing else on the path is a ShortString or has a MaxLength. `MY_DXCC` is written only
+  when every park is in the park list and all name one entity, `MY_STATE` only when each
+  names one subdivision and it is the same; otherwise neither. One file per park for the POTA
+  upload is a separate issue: walk `SplitPOTAParkList`. Not yet handled: ADIF's POTARef also
+  allows 1-4 letter prefixes and an `@location` suffix; `IsValidPOTAPark` does not.
 
 ## Coordinate with
 

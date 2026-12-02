@@ -61,6 +61,7 @@ type
       procedure Test_POTAExportsItsActivation;
       procedure Test_POTAWorkedStationDXCCIsItsCallsigns;
       procedure Test_POTAMyDXCCAndStateComeFromMyPark;
+      procedure Test_AnActivationFromSeveralParks;
       procedure Test_TheBaseExchangeBlockIsTheSRXString;
       procedure Test_POTAImportsAParkOrAState;
       procedure Test_OnlyPOTAOffersTheParkTools;
@@ -131,11 +132,12 @@ begin
       csv.Add('"CA-0001","A British Columbia Park","1","1","CA-BC","49.1","-123.1","CN89jc"');
       csv.Add('"GB-0349","An English Park","1","223","GB-ENG","50.5","-3.7","IO80cn"');
       csv.Add('"VE-0001","A Row Without An Entity","1","","","","",""');
+      csv.Add('"US-0664","A Second Georgia Park","1","291","US-GA","33.1","-84.1","EM83ab"');
       csv.SaveToFile(path);
    finally
       csv.Free;
       end;
-   CheckEquals(7, LoadPOTAParks(path), 'the park fixture loads');
+   CheckEquals(8, LoadPOTAParks(path), 'the park fixture loads');
    DeleteFile(path);
 end;
 
@@ -411,6 +413,91 @@ begin
    CheckEquals(Tags('', '', ''), Mine(''), 'no MY PARK');
 end;
 
+(* AN ACTIVATION FROM SEVERAL PARKS (issue 397): MY PARK 'US-0663,US-0664'.
+  The panel and STX_STRING print every park, MY_POTA_REF is ADIF's
+  POTARefList, MY_SIG_INFO is the text as typed, and MY_DXCC / MY_STATE are
+  written only where the parks agree. *)
+procedure TContestPOTATests.Test_AnActivationFromSeveralParks;
+var
+   contest: TContestBase;
+   qso: ContestExchange;
+   fields: TADIFFieldList;
+   temps: TADIFRecordTemps;
+
+   function Block(const aPark: string): string;
+   begin
+      Result := ExchangeBlock(MyPark(aPark), POTAQso('CT', ''));
+   end;
+
+   function Tags(const aSigInfo, aRef, aDXCC, aState: string): string;
+   begin
+      Result := EmitADIFField('MY_SIG', 'POTA') +
+                EmitADIFField('MY_SIG_INFO', aSigInfo) +
+                EmitADIFField('MY_POTA_REF', aRef) +
+                EmitADIFField('MY_DXCC', aDXCC) +
+                EmitADIFField('MY_STATE', aState);
+   end;
+
+begin
+   BeginTest('Test_AnActivationFromSeveralParks');
+   LoadParkFixture;
+   contest := ContestIdentity(POTA);
+
+   (* THE PANEL AND STX_STRING: both parks, none cut (it was ten characters). *)
+   CheckEquals('US-0663,US-0664',
+               contest.FormatADIFSentExchange(MyPark('US-0663,US-0664'), POTAQso('CT', '')),
+               'STX_STRING holds both parks');
+   CheckEquals('US-0663,US-0664',
+               contest.SentExchangeDisplayText('NY4I', MyPark('US-0663,US-0664'), POTAQso('CT', '')),
+               'the panel shows both parks');
+   CheckEquals('US-0663,US-0664,US-0002',
+               contest.FormatADIFSentExchange(MyPark('US-0663, US-0664 ,US-0002'), POTAQso('CT', '')),
+               'three parks, typed with spaces, in ADIF list form');
+   (* ONE PARK AS BEFORE. *)
+   CheckEquals('US-0663',
+               contest.FormatADIFSentExchange(MyPark('US-0663'), POTAQso('CT', '')),
+               'a single park is unchanged');
+
+   (* THE EXPORT: MY_POTA_REF is the list with no space; MY_SIG_INFO is as typed. *)
+   CheckEquals(Tags('US-0663,US-0664', 'US-0663,US-0664', '291', 'GA'),
+               Block('US-0663,US-0664'),
+               'two Georgia parks: one DXCC, one state');
+   CheckEquals(Tags('US-0663, US-0664', 'US-0663,US-0664', '291', 'GA'),
+               Block('US-0663, US-0664'),
+               'MY_SIG_INFO is the text as typed, MY_POTA_REF is the list form');
+
+   (* PARKS THAT DISAGREE: the shared DXCC, no state; two countries, neither. *)
+   CheckEquals(Tags('US-0663,US-0002', 'US-0663,US-0002', '', ''),
+               Block('US-0663,US-0002'),
+               'Georgia and Alaska are different DXCC entities: neither tag');
+   CheckEquals(Tags('US-0663,US-0015', 'US-0663,US-0015', '291', ''),
+               Block('US-0663,US-0015'),
+               'Georgia and a three-state park: DXCC agrees, no state');
+   CheckEquals(Tags('US-0663,CA-0001', 'US-0663,CA-0001', '', ''),
+               Block('US-0663,CA-0001'),
+               'USA and Canada: neither tag');
+   (* A PARK THE LIST DOES NOT HOLD makes the place unknowable: neither. *)
+   CheckEquals(Tags('US-0663,US-9999', 'US-0663,US-9999', '', ''),
+               Block('US-0663,US-9999'),
+               'one park not in the list: neither tag');
+
+   (* NOT A LIST OF PARKS (a stray comma): no MY_POTA_REF, as for any bad park. *)
+   CheckEquals(EmitADIFField('MY_SIG', 'POTA') +
+               EmitADIFField('MY_SIG_INFO', 'US-0663,') +
+               EmitADIFField('SRX_STRING', ''),
+               ExchangeBlock(MyPark('US-0663,'), POTAQso('CT', '')),
+               'a stray comma is not a park list');
+
+   (* THE IMPORT READS THE LIST BACK. *)
+   InitContestExchangeForParse(qso);
+   ParseADIFFieldsList('<CALL:4>W1AW <BAND:3>20m <MODE:2>CW <QSO_DATE:8>20261001 ' +
+                       '<TIME_ON:4>1200 <MY_SIG:4>POTA <MY_POTA_REF:15>US-0663,US-0664 <EOR>',
+                       fields);
+   ApplyADIFFieldsToExchange(fields, qso, temps);
+   CheckEquals('US-0663,US-0664', string(MyFactsFromADIF(temps).Park),
+               'a multi-park MY_POTA_REF round-trips through the import');
+end;
+
 (* EVERY OTHER CONTEST'S BLOCK IS THE SRX_STRING THE TAIL ALWAYS WROTE --
    every identity the registry answers with, by-id contests included
    (issue #135). *)
@@ -571,6 +658,7 @@ begin
    Test_POTAExportsItsActivation;
    Test_POTAWorkedStationDXCCIsItsCallsigns;
    Test_POTAMyDXCCAndStateComeFromMyPark;
+   Test_AnActivationFromSeveralParks;
    Test_TheBaseExchangeBlockIsTheSRXString;
    Test_POTAImportsAParkOrAState;
    Test_OnlyPOTAOffersTheParkTools;

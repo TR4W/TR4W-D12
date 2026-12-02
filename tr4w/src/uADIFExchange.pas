@@ -243,8 +243,9 @@ function ADIFSentNotImplemented(const aMy: TMyStationExchange;
 implementation
 
 uses
-  uCabrilloExchange;   // SerialWidth only: the three F25 layouts print the
+  uCabrilloExchange,   // SerialWidth only: the three F25 layouts print the
                        // same serial the Cabrillo column does.
+  uPOTAReference;      // NormalizedPOTAParkList (a park list is not clipped)
 
 (* THE MACHINE'S SHORTSTRINGS. It copied each station field into a ShortString
    of the width VC gives it, once, at the top, and every arm read the copy.
@@ -266,9 +267,20 @@ begin
   Result := string(GridString(aMy.MyGrid));
 end;
 
+(* A LIST OF PARKS IS NEVER CUT (issue 397). The machine's string[10] held one
+   reference (seven or eight characters); an activation from several parks
+   (MY PARK 'US-1234,US-9876') lost the second one, or half of it. A text that
+   IS a list of parks prints whole, in ADIF's list form (no spaces); anything
+   else is cut at ten as before. The only limit is therefore the operator's
+   own list: STX_STRING is free text in ADIF, and the panel shows the same
+   string. *)
 function ClippedPark(const aMy: TMyStationExchange): string;
 begin
-  Result := string(Str10(aMy.MyPark));
+  Result := NormalizedPOTAParkList(aMy.MyPark);
+  if Result = '' then
+    begin
+    Result := string(Str10(aMy.MyPark));
+    end;
 end;
 
 function ClippedZone(const aMy: TMyStationExchange): integer;

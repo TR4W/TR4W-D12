@@ -153,7 +153,8 @@ uses
    SysUtils, uContestRegistry, uContestFixedPoints,
    (* EmitADIFField -- the tags this contest writes. *)
    uADIF,
-   (* IsValidPOTAPark, ResolvePOTAParkFromADIF, LooksLikeAState. *)
+   (* IsValidPOTAPark, IsPOTAParkList, NormalizedPOTAParkList,
+      SplitPOTAParkList, ResolvePOTAParkFromADIF, LooksLikeAState. *)
    uPOTAReference,
    (* LooksLikeGridSquare. *)
    uGridShape,
@@ -196,7 +197,8 @@ end;
    not the reference's two letters: US-0002 is Alaska, 6). MY_STATE is the
    park's subdivision when the park names exactly one AND ADIF has a Primary
    Administrative Subdivision of that code for that DXCC entity (the US, Alaska,
-   Hawaii and Canada); otherwise MY_DXCC is written alone.
+   Hawaii and Canada); otherwise MY_DXCC is written alone. For SEVERAL parks
+   (issue 397) see the note in the body: written only where the parks agree.
 
    A park the list does not hold -- or no list at all -- writes neither, and
    says so once in the log: the list is the park's only source here, and a
@@ -205,35 +207,72 @@ end;
    load. *)
 function MyStationLocationFields(const aMyPark: string): string;
 var
+   parks: TPOTAParkArray;
+   i: integer;
    dxcc: integer;
+   firstDXCC: integer;
    locations: string;
    state: string;
+   commonState: string;
 begin
    Result := '';
-   if not IsValidPOTAPark(aMyPark) then
+   parks := SplitPOTAParkList(aMyPark);
+   if Length(parks) = 0 then
       begin
       Exit;
       end;
 
    EnsurePOTAParksLoaded;
-   if not GetPOTAParkEntity(aMyPark, dxcc, locations) then
+
+   (* SEVERAL PARKS (issue 397) are one place only where they agree. Every
+     park must be in the list; MY_DXCC is written only when all name the same
+     entity, MY_STATE only when each names exactly one subdivision and it is
+     the same one. Parks in different states or countries write neither
+     (never the first's): an activation straddling a state line has no one
+     state, the same rule a single park spanning several already follows. *)
+   firstDXCC := 0;
+   commonState := '';
+   for i := 0 to High(parks) do
       begin
-      if aMyPark <> lastUnlocatedPark then
+      if not GetPOTAParkEntity(parks[i], dxcc, locations) then
          begin
-         lastUnlocatedPark := aMyPark;
-         logger.Warn(Format(
-            'POTA ADIF: park %s is not in the park list, so MY_DXCC and ' +
-            'MY_STATE are left out. Download the park list (Help menu).',
-            [aMyPark]));
+         if aMyPark <> lastUnlocatedPark then
+            begin
+            lastUnlocatedPark := aMyPark;
+            logger.Warn(Format(
+               'POTA ADIF: park %s is not in the park list, so MY_DXCC and ' +
+               'MY_STATE are left out. Download the park list (Help menu).',
+               [parks[i]]));
+            end;
+         Result := '';
+         Exit;
          end;
-      Exit;
+
+      state := SoleSubdivision(locations);
+      if i = 0 then
+         begin
+         firstDXCC := dxcc;
+         commonState := state;
+         end
+      else
+         begin
+         if dxcc <> firstDXCC then
+            begin
+            (* Two countries: neither tag. *)
+            Exit;
+            end;
+         if state <> commonState then
+            begin
+            commonState := '';
+            end;
+         end;
       end;
 
-   Result := EmitADIFField('MY_DXCC', IntToStr(dxcc));
-   state := SoleSubdivision(locations);
-   if (state <> '') and IsADIFPrimarySubdivisionOfDXCC(dxcc, state) then
+   Result := EmitADIFField('MY_DXCC', IntToStr(firstDXCC));
+   if (commonState <> '') and
+      IsADIFPrimarySubdivisionOfDXCC(firstDXCC, commonState) then
       begin
-      Result := Result + EmitADIFField('MY_STATE', state);
+      Result := Result + EmitADIFField('MY_STATE', commonState);
       end;
 end;
 
@@ -418,11 +457,15 @@ function TContestPOTA.EmitADIFExchangeFields(const aMy: TMyStationExchange;
 begin
    Result := EmitADIFField('MY_SIG', 'POTA');
    Result := Result + EmitADIFField('MY_SIG_INFO', aMy.MyPark);
-   (* MY_POTA_REF IS A POTA REFERENCE (IsValidPOTAPark): a park that is not
-     one stays in MY_SIG_INFO, which takes any text, and is not written here. *)
-   if IsValidPOTAPark(aMy.MyPark) then
+   (* MY_POTA_REF IS A POTA REFERENCE LIST (IsPOTAParkList): a park that is
+     not one stays in MY_SIG_INFO, which takes any text, and is not written
+     here. *)
+   (* SEVERAL PARKS (issue 397): ADIF's POTARefList, comma-delimited, no
+     spaces -- 'US-1234,US-9876'. A single park is written as it always was. *)
+   if IsPOTAParkList(aMy.MyPark) then
       begin
-      Result := Result + EmitADIFField('MY_POTA_REF', aMy.MyPark);
+      Result := Result + EmitADIFField('MY_POTA_REF',
+                                       NormalizedPOTAParkList(aMy.MyPark));
       end;
    Result := Result + MyStationLocationFields(aMy.MyPark);
    Result := Result + EmitADIFField('SRX_STRING',
