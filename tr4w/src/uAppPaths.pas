@@ -460,6 +460,25 @@ function DirectoryIsWritable(const aDir: string): boolean;
   8.3 resolution: the caller passes absolute long names. *)
 function PathIsWithinFolder(const aPath, aFolder: string): boolean;
 
+(* IS aPath INSIDE SOMETHING THE PROGRAM SHIPS AS A SEALED PACKAGE? Pure string
+  work. A macOS application bundle (a folder named *.app holding Contents, which
+  is signed and notarized) or an AppImage mount (/tmp/.mount_XXXX, a new path
+  every launch). A folder like that can be writable to its owner -- /Applications
+  /TR4W.app is, when the user owns it -- and a file written there still
+  invalidates the seal, so "writable" is not the question. Nothing the program
+  downloads or generates is ever written inside one. *)
+function PathIsInsideShippedPackage(const aPath: string): boolean;
+
+(* WHERE A TRMASTER.DTA (OR ANY DOWNLOAD THAT REFRESHES A FILE IN PLACE) GOES.
+  aResolved is the file the program is reading now; aDownloadedPath the
+  downloaded-tier path (DownloadedDataFilePath). The resolved file is updated in
+  place -- an operator's own copy beside a contest, a portable install -- only
+  when it exists, the run is not redirected, its folder accepts a new file AND
+  it is not inside a shipped package. Otherwise the downloaded tier. *)
+function DownloadTargetFor(const aResolved, aDownloadedPath: string;
+                           aResolvedExists, aRedirected,
+                           aFolderWritable: boolean): string;
+
 (* THE POLICY: is the install folder inside either Program Files folder? The
   two folders are what the shell answered (FOLDERID_ProgramFiles,
   FOLDERID_ProgramFilesX86); an empty one -- a lookup that failed -- matches
@@ -869,6 +888,36 @@ begin
      'C:\Program Files Extra\' does not start with 'C:\Program Files\'.
      UnicodeSameText, not SameText, which takes AnsiString. *)
    Result := UnicodeSameText(Copy(path, 1, Length(folder)), folder);
+end;
+
+function PathIsInsideShippedPackage(const aPath: string): boolean;
+var
+   folded: string;
+begin
+   (* Folded and lower-cased the way PathIsWithinFolder compares, so a
+     '/Applications/TR4W.app/Contents/Resources/x' and a backslash spelling
+     both answer. '.app\contents\' needs the folder named *.app AND its
+     Contents, so a contest folder called "my.app" alone is not a bundle. *)
+   folded := UnicodeLowerCase(FoldedFolder(aPath));
+   Result := (Pos('.app\contents\', folded) > 0) or
+             (Pos('\.mount_', folded) > 0);
+end;
+
+function DownloadTargetFor(const aResolved, aDownloadedPath: string;
+                           aResolvedExists, aRedirected,
+                           aFolderWritable: boolean): string;
+begin
+   if aResolvedExists                              and
+      (not aRedirected)                            and
+      aFolderWritable                              and
+      (not PathIsInsideShippedPackage(aResolved)) then
+      begin
+      Result := aResolved;
+      end
+   else
+      begin
+      Result := aDownloadedPath;
+      end;
 end;
 
 function InstallIsUnderProgramFiles(const aInstallDir, aProgramFiles,

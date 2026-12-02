@@ -80,6 +80,7 @@ type
       procedure Test_ThePolicyWithNoBaseSaysWhy;
       procedure Test_TheShellAnswerBeatsTheEnvironment;
       procedure Test_TheProgramFilesNoticeIsTrueForAnAdministrator;
+      procedure Test_ADownloadNeverTargetsAShippedPackage;
    public
       constructor Create(const AName: string);
       destructor Destroy; override;
@@ -633,6 +634,49 @@ begin
    CheckFalse(WritableRootNoticeDue(True, root), 'and the notice is then not due again');
 end;
 
+procedure TWritableRootTests.Test_ADownloadNeverTargetsAShippedPackage;
+const
+   SETTINGS_COPY = '/Users/op/Library/Application Support/TR4W/TRMASTER.DTA';
+   BUNDLE_COPY   = '/Applications/TR4W.app/Contents/Resources/TRMASTER.DTA';
+   CONTEST_COPY  = '/Users/op/tr4w/TRMASTER.DTA';
+   PF_COPY       = 'C:\Program Files\TR4W\TRMASTER.DTA';
+   APPIMAGE_COPY = '/tmp/.mount_TR4W-5EnhBOm/usr/bin/TRMASTER.DTA';
+begin
+   BeginTest('Test_ADownloadNeverTargetsAShippedPackage');
+   CheckTrue(PathIsInsideShippedPackage(BUNDLE_COPY), 'a file in a .app bundle is packaged');
+   CheckTrue(PathIsInsideShippedPackage('/applications/tr4w.APP/contents/Resources/x'),
+             'case does not matter');
+   CheckTrue(PathIsInsideShippedPackage(APPIMAGE_COPY), 'a file in an AppImage mount is packaged');
+   CheckFalse(PathIsInsideShippedPackage(CONTEST_COPY), 'a contest folder is not');
+   CheckFalse(PathIsInsideShippedPackage(PF_COPY), 'Program Files is not');
+   CheckFalse(PathIsInsideShippedPackage('/Users/op/my.app/TRMASTER.DTA'),
+              'a folder merely named .app, with no Contents, is not a bundle');
+
+   (* The bug: the bundle folder is WRITABLE to its owner. *)
+   CheckEquals(SETTINGS_COPY,
+               DownloadTargetFor(BUNDLE_COPY, SETTINGS_COPY, True, False, True),
+               'a writable bundle copy goes to the settings tier');
+   CheckEquals(SETTINGS_COPY,
+               DownloadTargetFor(APPIMAGE_COPY, SETTINGS_COPY, True, False, True),
+               'an AppImage mount copy goes to the settings tier');
+   CheckEquals(CONTEST_COPY,
+               DownloadTargetFor(CONTEST_COPY, SETTINGS_COPY, True, False, True),
+               'the contest-folder copy still updates in place');
+   CheckEquals(PF_COPY,
+               DownloadTargetFor(PF_COPY, 'C:\Users\op\AppData\Roaming\TR4W\settings\TRMASTER.DTA',
+                                 True, False, True),
+               'a writable Program Files copy is unchanged');
+   CheckEquals(SETTINGS_COPY,
+               DownloadTargetFor(PF_COPY, SETTINGS_COPY, True, True, True),
+               'a redirected run goes to the settings tier');
+   CheckEquals(SETTINGS_COPY,
+               DownloadTargetFor(CONTEST_COPY, SETTINGS_COPY, True, False, False),
+               'a folder that refuses a file goes to the settings tier');
+   CheckEquals(SETTINGS_COPY,
+               DownloadTargetFor(CONTEST_COPY, SETTINGS_COPY, False, False, True),
+               'no file yet goes to the settings tier');
+end;
+
 procedure TWritableRootTests.RunAllTests;
 begin
    Test_AWritableFolderChangesNothing;
@@ -655,6 +699,7 @@ begin
    Test_ThePolicyWithNoBaseSaysWhy;
    Test_TheShellAnswerBeatsTheEnvironment;
    Test_TheProgramFilesNoticeIsTrueForAnAdministrator;
+   Test_ADownloadNeverTargetsAShippedPackage;
 end;
 
 end.
