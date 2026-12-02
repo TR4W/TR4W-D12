@@ -79,7 +79,9 @@
   in-memory vault; no real keyring has run this. (1) Linux, an account with no keyring (only the
   `session` collection; `ReadAlias default` answers `/`), no `settings/tr4w.json`: start TR4W, OK in New
   Contest. The log is created, the program continues at once, no prompt, and `tr4w.log` has no
-  `[Keychain]` line. (2) Same account: set a Hamscore password in Preferences and save. Expect at most 30 s
+  `[Keychain]` line. Add nothing in the setup wizard for this step: a radio, cluster or external logger
+  saved with an empty password still asks the keyring to delete an entry (`AddProtectedPassword`), which
+  on this account is one 30 s wait and a `[Keychain]` warning. (2) Same account: set a Hamscore password in Preferences and save. Expect at most 30 s
   once, then one `[Keychain] ... cannot be saved` warning in the log and no dialog. (3) A Mac with the
   current `tr4w.json`: start twice; the second start logs no `could not be read back ... holds no such
   secret`. (4) Any platform: set SERVER PASSWORD to something other than `TR4WSERVER`, restart, and

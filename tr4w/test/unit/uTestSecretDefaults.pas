@@ -41,6 +41,7 @@ type
       procedure TestClearingAStoredSecretRemovesIt;
       procedure TestBackToTheDefaultDoesNotResurrectTheOld;
       procedure TestAnUnreadSecretKeepsItsReference;
+      procedure TestARefusedStoreKeepsTheStoredReference;
    public
       procedure RunAllTests; override;
    end;
@@ -352,6 +353,56 @@ begin
    end;
 end;
 
+procedure TSecretDefaultsTests.TestARefusedStoreKeepsTheStoredReference;
+var
+   vault: TReadLockedKeychain;
+   a, b, c: TR4WSettings;
+   first, second: TJSONObject;
+begin
+   (* AFTER ONE LINUX KEYRING TIMEOUT EVERY WRITE OF THE SESSION IS REFUSED.
+     The load reads the vault only for a referenced secret, so a save that
+     dropped the reference would orphan the stored value for good. *)
+   BeginTest('a refused store over a stored secret keeps its reference');
+   vault := InstallCountingVault;
+   a := TR4WSettings.Create;
+   b := TR4WSettings.Create;
+   c := TR4WSettings.Create;
+   first := nil;
+   second := nil;
+   try
+      a.Hamscore.Password := 'pw';
+      first := a.ToJSON;
+
+      b.FromJSON(first);
+      b.Hamscore.Password := 'newpw';
+      vault.FailWrites := True;
+      second := b.ToJSON;
+      vault.FailWrites := False;
+      CheckTrue(HasMember(second, 'Hamscore.PasswordRef'), 'the reference is kept');
+      CheckTrue(vault.Holds('Hamscore.Password'), 'and so is the entry');
+      c.FromJSON(second);
+      CheckEquals('pw', string(c.Hamscore.Password),
+                  'the next session reads the older stored value');
+
+      (* AND A NEW SECRET THE VAULT REFUSED HAS NOTHING TO POINT AT. *)
+      FreeAndNil(second);
+      a.Server.TailcatAddress := 'tcABCD';
+      vault.FailWrites := True;
+      second := a.ToJSON;
+      vault.FailWrites := False;
+      CheckFalse(HasMember(second, 'Server.TailcatAddressRef'),
+                 'no reference for a value that was never stored');
+   finally
+      vault.FailWrites := False;
+      second.Free;
+      first.Free;
+      c.Free;
+      b.Free;
+      a.Free;
+      RestoreVault;
+   end;
+end;
+
 procedure TSecretDefaultsTests.RunAllTests;
 begin
    TestAFreshSaveAsksTheVaultNothing;
@@ -361,6 +412,7 @@ begin
    TestClearingAStoredSecretRemovesIt;
    TestBackToTheDefaultDoesNotResurrectTheOld;
    TestAnUnreadSecretKeepsItsReference;
+   TestARefusedStoreKeepsTheStoredReference;
 end;
 
 end.

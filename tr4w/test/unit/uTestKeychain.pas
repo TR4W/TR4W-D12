@@ -51,6 +51,9 @@ type
       (* HOW MANY TIMES EACH CALL REACHED THE VAULT, so a test can pin that
         a save or a load did not ask it at all (issue 392). *)
       Reads, Writes, Deletes: integer;
+      (* A write answers ksUnavailable and stores nothing -- a keyring that
+        stopped answering mid-session. *)
+      FailWrites: boolean;
       constructor Create;
       destructor Destroy; override;
       function Name: string; override;
@@ -192,6 +195,7 @@ begin
    FItems := TStringList.Create;
    FItems.CaseSensitive := False;
    FailReads := False;
+   FailWrites := False;
    Reads := 0;
    Writes := 0;
    Deletes := 0;
@@ -217,6 +221,11 @@ function TReadLockedKeychain.WriteSecret(const aName,
                                          aValue: string): TKeychainStatus;
 begin
    Inc(Writes);
+   if FailWrites then
+      begin
+      Result := ksUnavailable;
+      Exit;
+      end;
    FItems.Values[AnsiString(aName)] := AnsiString(aValue);
    Result := ksOk;
 end;

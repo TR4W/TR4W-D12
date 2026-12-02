@@ -7940,23 +7940,6 @@ begin
 end;
 
 (*
-  PUT EVERY SECRET IN THE VAULT AND LEAVE A REFERENCE BEHIND.
-
-  THE VALUE MEMBER IS REMOVED AND `<Name>Ref` IS ADDED, so the file carries
-  the SETTING'S NAME and never the password:
-
-      "Password"    gone
-      "PasswordRef" "Hamscore.Password"
-
-  A SEPARATE MEMBER RATHER THAN A TAG INSIDE THE VALUE. An earlier version
-  wrote scheme:reference, and NY4I rejected the shape: it reads like web
-  basic authentication, and it cannot be told apart from a password that
-  happens to contain a colon. A member name has no such ambiguity.
-
-  IF THE VAULT REFUSES, NEITHER MEMBER IS WRITTEN. The password is not put
-  anywhere weaker and not left in the file in the clear -- it is kept for the
-  session and asked for again, and the keychain reports why.
-
   A SECRET THE OPERATOR NEVER SET IS NOT TAKEN TO THE VAULT AT ALL (issue
   392). On a Linux account with no keyring the first save of a true first
   start stopped the program for good, storing Server.Password -- which held
@@ -8036,6 +8019,28 @@ begin
    Walk(Self, '');
 end;
 
+(*
+  PUT EVERY SECRET IN THE VAULT AND LEAVE A REFERENCE BEHIND.
+
+  THE VALUE MEMBER IS REMOVED AND `<Name>Ref` IS ADDED, so the file carries
+  the SETTING'S NAME and never the password:
+
+      "Password"    gone
+      "PasswordRef" "Hamscore.Password"
+
+  A SEPARATE MEMBER RATHER THAN A TAG INSIDE THE VALUE. An earlier version
+  wrote scheme:reference, and NY4I rejected the shape: it reads like web
+  basic authentication, and it cannot be told apart from a password that
+  happens to contain a colon. A member name has no such ambiguity.
+
+  IF THE VAULT REFUSES, THE VALUE IS NOT WRITTEN. The password is not put
+  anywhere weaker and not left in the file in the clear -- it is kept for the
+  session and asked for again, and the keychain reports why. The REFERENCE
+  is still written when an entry of ours was already there (see
+  SecretNeedsNoVault): the load reads the vault only for a referenced
+  secret, so dropping it would orphan the stored value for good -- after one
+  Linux keyring timeout every later save of the session is refused.
+*)
 procedure TR4WSettings.ProtectSecretsInDocument(const aDoc: TJSONObject);
 
    procedure Walk(const aObj: TObject; const aNode: TJSONObject;
@@ -8103,6 +8108,16 @@ procedure TR4WSettings.ProtectSecretsInDocument(const aDoc: TJSONObject);
                if StoreSecret(secretName, plainValue) then
                   begin
                   FSecretsInVault.Add(AnsiString(secretName));
+                  aNode.Add(UTF8Encode(name + KEYCHAIN_REF_SUFFIX),
+                            UTF8Encode(secretName));
+                  end
+               else if (plainValue <> '') and
+                       (FSecretsInVault.IndexOf(AnsiString(secretName)) >= 0) then
+                  begin
+                  (* REFUSED, OVER AN ENTRY OF OURS: keep pointing at it. The
+                    next start reads the older stored value, as it did before
+                    the load keyed on the reference -- the same rule as
+                    uKeychainJSON.AddProtectedPassword's aKeepReference. *)
                   aNode.Add(UTF8Encode(name + KEYCHAIN_REF_SUFFIX),
                             UTF8Encode(secretName));
                   end

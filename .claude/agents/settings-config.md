@@ -215,7 +215,10 @@ that in both directions.
   a `<Name>Ref` was loaded, or this object stored it). Empty with an entry ->
   `StoreSecret(name, '')` as before (removed, or kept with its Ref after a
   failed read). The built-in value over an entry -> STORED, so a password
-  changed back to the default cannot come back as the old one.
+  changed back to the default cannot come back as the old one. A REFUSED
+  store over an entry of ours still writes the Ref (as
+  `AddProtectedPassword`'s `aKeepReference`): after one Linux keyring timeout
+  every write of the session fails, and a dropped Ref would orphan the entry.
   **`UnprotectSecretsAfterLoad` reads the vault ONLY for a `<Name>Ref` the file
   carries** (a non-empty plaintext member is still the legacy upgrade).
   It used to read whenever the property was EMPTY, which (a) read every
