@@ -25,6 +25,7 @@ type
       procedure Test_TheMenuPathIsSearched;
       procedure Test_AKeyAsTypedFindsItsCommand;
       procedure Test_NonsenseFindsNothing;
+      procedure Test_TheWindowHoldsTheAnswerInItsCells;
    public
       procedure RunAllTests; override;
    end;
@@ -32,7 +33,10 @@ type
 implementation
 
 uses
+   Forms,          (* Application -- a streamed form needs it initialised *)
    Menus,          (* TMenuItem -- the built menu, for the path check *)
+   uAppStrings,    (* SHowDoIHint, SHowDoINoMatch *)
+   uHowDoIForm,    (* TfrmHowDoI -- the designed window *)
    Controls,       (* TCaption *)
    VC,             (* menu_ ids *)
    uMenu,
@@ -314,6 +318,50 @@ begin
    end;
 end;
 
+(* THE DESIGNED WINDOW, streamed from its .lfm and driven through its edit
+  box: the answer is in the grid's own Cells, and an empty or nonsense
+  question leaves no rows. Never shown -- geometry is a bench question. *)
+procedure THowDoITests.Test_TheWindowHoldsTheAnswerInItsCells;
+var
+   index: THowDoIIndex;
+   f: TfrmHowDoI;
+   first: integer;
+begin
+   BeginTest('Test_TheWindowHoldsTheAnswerInItsCells');
+   Application.Initialize;
+   index := NewIndex;
+   try
+      f := TfrmHowDoI.Create(nil);
+      try
+         f.Prepare(index);
+         first := f.grdResults.FixedRows;
+         CheckEquals(3, f.grdResults.Columns.Count, 'command, key and menu');
+         CheckEquals(first, f.grdResults.RowCount, 'an empty box answers nothing');
+         CheckEquals(string(SHowDoIHint), string(f.lblStatus.Caption),
+                     'an empty box says what the window is for');
+
+         f.edtQuestion.Text := 'pgup';
+         CheckTrue(f.grdResults.RowCount > first, 'pgup puts rows in the grid');
+         if f.grdResults.RowCount > first then
+            begin
+            CheckEquals('CW Speed Up', string(f.grdResults.Cells[0, first]),
+                        'the command');
+            CheckEquals('PgUp', string(f.grdResults.Cells[1, first]), 'its key');
+            CheckTrue(string(f.grdResults.Cells[2, first]) <> '', 'and its menu');
+            end;
+
+         f.edtQuestion.Text := 'how do I frobnicate the zorblax';
+         CheckEquals(first, f.grdResults.RowCount, 'nonsense empties the grid');
+         CheckEquals(string(SHowDoINoMatch), string(f.lblStatus.Caption),
+                     'and says what the window cannot see');
+      finally
+         f.Free;
+      end;
+   finally
+      index.Free;
+   end;
+end;
+
 procedure THowDoITests.RunAllTests;
 begin
    Test_TheIndexHoldsTheMenuWithItsKeys;
@@ -322,6 +370,7 @@ begin
    Test_TheMenuPathIsSearched;
    Test_AKeyAsTypedFindsItsCommand;
    Test_NonsenseFindsNothing;
+   Test_TheWindowHoldsTheAnswerInItsCells;
 end;
 
 initialization

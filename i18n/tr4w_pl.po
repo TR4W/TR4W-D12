@@ -8752,6 +8752,7 @@ msgid "\"CLEARMULTSHEET\" to clear all multsheets in network"
 msgstr "\"CLEARMULTSHEET\" czyści wykaz mnożników w sieci"
 
 #: utr4wstrings.tc_command
+#: uappstrings.showdoicolumncommand
 #, fuzzy
 msgid "Command"
 msgstr "Polecenie"
@@ -17015,4 +17016,40 @@ msgstr ""
 #: uappstrings.sprefssearchrelatedwords
 #, fuzzy
 msgid "speed wpm faster slower; cw code"
+msgstr ""
+
+#: uappstrings.showdoiclose
+#, fuzzy
+msgctxt "uappstrings.showdoiclose"
+msgid "Close"
+msgstr ""
+
+#: uappstrings.showdoicolumnkey
+#, fuzzy
+msgid "Key"
+msgstr ""
+
+#: uappstrings.showdoicolumnmenu
+#, fuzzy
+msgid "Menu"
+msgstr ""
+
+#: uappstrings.showdoihint
+#, fuzzy
+msgid "Shows which key runs a menu command and where it is on the menu. Nothing here runs a command. To find a setting, use the search box in Preferences."
+msgstr ""
+
+#: uappstrings.showdoinomatch
+#, fuzzy
+msgid "No menu command matches. Keys with no menu entry (Enter, the function-key messages, the editing keys) are not listed here."
+msgstr ""
+
+#: uappstrings.showdoiquestion
+#, fuzzy
+msgid "Type a question or a few words, such as \"change my CW speed\":"
+msgstr ""
+
+#: uappstrings.smenuhowdoi
+#, fuzzy
+msgid "How do I...?"
 msgstr ""

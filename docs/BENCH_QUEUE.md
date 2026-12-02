@@ -295,6 +295,16 @@ at what they cover; this is the list of what they cannot see.
 
 ---
 
+## Added 2026-12-02 -- HELP > HOW DO I...?: KEYS AND MENU COMMANDS FROM A QUESTION (issue 396 stage 4; lcl-ui, i18n)
+
+The search is unit-tested over the real menu and key tables (`uTestHowDoI`), and the window is streamed and driven through its edit box there, but it has never been SHOWN.
+
+- [ ] **Open it.** Help > How do I...? is the first row of the Help menu. EXPECT a window titled "How do I...?", the caret in the box, an empty grid with the headings Command / Key / Menu, and the hint under it saying nothing here runs a command. Escape and Close both close it.
+- [ ] **The CW speed question.** Type `how do I change my CW speed`. EXPECT CW speed (Alt+S), CW Speed Up (PgUp), CW Speed Down (PgDn) among the first rows, each with its menu path (Alt- / Commands). PgUp and PgDn typed in the box move the caret and do NOT change the CW speed (the window is modal).
+- [ ] **Other questions.** `export cabrillo` (File > Export, Ctrl+Alt+B first), `pgup`, `band up`, and a nonsense sentence (grid empties; the line says keys with no menu entry are not listed).
+- [ ] **Layout.** The Menu column takes the window's width and the grid fills to the right edge with its vertical bar; widen and narrow the window; read the wrapped hint at the bottom beside Close at 100% and on the Linux runner's scaled fonts. Report any clipped column.
+- [ ] **A translated UI** (German): the window's captions follow the language once the catalogues carry them; the search still finds `cw speed` (English command words are always searched).
+
 ## Added 2026-11-26 -- WAE: QSOs SENT IN A QTC ARE MARKED IN THE LOG AND NOT OFFERED AGAIN (issue 385; log-database, contest-scoring, multi-op-network)
 
 The mark was written through the old `.TRW` file, which this build does not write, so on a new log no QSO was ever marked sent and the next QTC offered the same ones again. It now goes to the SQLite log by row, in one transaction. Unit-tested on a real log; never run in the program.

@@ -69,6 +69,11 @@ unit uPrefsSearch;
 
   NOT A LANGUAGE MODEL and nothing per setting: the word lists are short,
   shared by every row, and stated below and in uAppStrings.
+
+  TWO CALLERS, TWO KINDS OF ROW. Preferences scores the settings here;
+  uHowDoI scores the menu commands and their keys (Help -> How do I...?,
+  issue 396 stage 4) with the same class. Neither box searches the other's
+  rows -- the settings box stays settings only.
 *)
 
 interface

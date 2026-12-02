@@ -2463,6 +2463,19 @@ resourcestring
    SPrefsSearchFillerWords    = 'a an the I me my to do does how can change have from set make what where when why is it of in on for with want turn get';
    SPrefsSearchRelatedWords   = 'speed wpm faster slower; cw code';
 
+   (* HELP -> HOW DO I...? (issue 396, stage 4): a window that searches the
+     menu commands and their keys with the same question search. SMenuHowDoI
+     is the Help menu row AND the window's title. The window shows where a
+     command is; it never runs one. *)
+   SMenuHowDoI                = 'How do I...?';
+   SHowDoIQuestion            = 'Type a question or a few words, such as "change my CW speed":';
+   SHowDoIColumnCommand       = 'Command';
+   SHowDoIColumnKey           = 'Key';
+   SHowDoIColumnMenu          = 'Menu';
+   SHowDoIHint                = 'Shows which key runs a menu command and where it is on the menu. Nothing here runs a command. To find a setting, use the search box in Preferences.';
+   SHowDoINoMatch             = 'No menu command matches. Keys with no menu entry (Enter, the function-key messages, the editing keys) are not listed here.';
+   SHowDoIClose               = 'Close';
+
 implementation
 
 end.

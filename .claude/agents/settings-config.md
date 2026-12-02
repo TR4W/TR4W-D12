@@ -50,7 +50,10 @@ words match the caption, command or help text (help at a word start only,
 ranked below a name match), with a short related-word list. The word lists are
 English constants plus two `uAppStrings` resourcestrings a translation adds to.
 `uTestPrefsSearch` ranks the REAL registry and `help_en.po`, so a help text
-rewrite can move a pinned answer. Keys and menu commands are NOT searched yet.
+rewrite can move a pinned answer. Keys and menu commands are NOT searched by
+this box, on purpose: Help -> How do I...? (`uHowDoI`, `uHowDoIForm`, stage 4)
+searches them with the same `TPrefsQuestion`. Related-word groups are only
+SPEED/WPM/FASTER/SLOWER and CW/CODE; add one only with the test that needs it.
 `uTestCommandHelp` pins ZERO registered commands without English help (the
 KNOWN_HELP_GAPS list is gone, 2026-11-21) -- so a new setting fails there until
 its entry is written in `i18n/help_en.po` and propagated with

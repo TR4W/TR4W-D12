@@ -325,6 +325,7 @@ uses
    uRadioKenwoodBase in '..\..\src\radioFactory\uRadioKenwoodBase.pas',
    uTestPrefsSearch in 'uTestPrefsSearch.pas',
    uHowDoI in '..\..\src\uHowDoI.pas',
+   uHowDoIForm in '..\..\src\ui\lcl\uHowDoIForm.pas',
    uTestHowDoI in 'uTestHowDoI.pas',
    uTestPrefsPlacement in 'uTestPrefsPlacement.pas',
    uTestPrefsLayout in 'uTestPrefsLayout.pas',

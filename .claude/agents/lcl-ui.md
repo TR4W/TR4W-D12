@@ -1091,6 +1091,15 @@ The Alt-P list and the message editor say which set and mode they show
 (`uAltP.MessageWindowTitle`, pinned in `uTestAltPRows`). `uAltPForm` still knows nothing about
 messages: `uAltP.DisplaymessagesList` hands it the title through `AltPSetTitle`, on every fill.
 
+## Help > How do I...? (issue 396 stage 4, 2026-12-02)
+
+`uHowDoIForm` (designed, MODAL so PgUp typed in it never reaches the main menu's shortcut) renders
+`uHowDoI`, which joins `T_MENU_ARRAY` (walked with `BuildTR4WMainMenu`'s three markers) to
+`ACCELERATORS` by id and scores the rows with `uPrefsSearch.TPrefsQuestion`. The grid holds the
+answer in its `Cells`; a row runs NOTHING (the menu holds Clear Log), so do not add a double-click.
+A menu move or a new row reaches it with no edit; a key with no menu row (Enter, function-key
+messages, editing keys) is not covered. `uTestHowDoI` pins the path against the built menu.
+
 ## macOS: no `TListItem.DisplayRect` while a window is opening (2026-11-30)
 
 The cocoa widget set answers it with `NSTableView viewAtColumn:row:`. Asked from Alt-P's
