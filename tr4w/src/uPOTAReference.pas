@@ -82,6 +82,25 @@ function IsPOTAParkList(const aText: string): boolean;
   in SIG_INFO is not a park.  The caller falls back to the state otherwise. *)
 function ResolvePOTAParkFromADIF(const aPOTARef, aSIG, aSIGInfo: string): string;
 
+(* THE DXCC ENTITY A REFERENCE'S TWO-LETTER PREFIX NAMES, 0 when the prefix is
+  not one that names exactly one entity. This is the answer for a park the
+  park list does not hold (issue 397, NY4I 2026-12-02: "we know the park from
+  its prefix"); a park the list holds is answered by its own entityId column,
+  which is better (US-0002 is Alaska, 6).
+
+  POTA's prefixes are NOT cty.dat's and not always the call's: Canada is CA
+  (VE is Venezuela, 148), Japan JP, Germany DE. The table holds the 26
+  prefixes the table in the body lists, each verified two ways (the
+  2026-12-02 pota_parks.csv, 95,189 rows, where it carries one entityId; and
+  adifmt's DXCC number for it). It is NOT every unambiguous prefix: others
+  (AE, BA, BG, CL, CN, CU, DO, EE, ... ) also name one entity and are simply
+  not added yet. Any prefix not listed answers 0, as does one whose country
+  spans several entities (GB, FR, ES, IT, NO, NZ, PT, RU, ...): no MY_DXCC is
+  written for it, "if ambiguous, don't". 'US' answers 291 although 283 of
+  its 13,408 parks are Alaska (6) or Hawaii (110); that is the rule NY4I
+  stated, and a park in the list is never answered from here. *)
+function POTAPrefixDXCC(const aReference: string): integer;
+
 (* A US state, DC or a Canadian province, as its two upper-case letters --
   what a POTA hunter sends when he is not in a park. CASE-SENSITIVE, as Tree's
   copy always was: a caller that wants 'pa' to count upper-cases it first. *)
@@ -236,6 +255,53 @@ end;
 function IsPOTAParkList(const aText: string): boolean;
 begin
    Result := NormalizedPOTAParkList(aText) <> '';
+end;
+
+function POTAPrefixDXCC(const aReference: string): integer;
+type
+   TPrefixEntity = record
+      Prefix: string;
+      DXCC: integer;
+   end;
+const
+   (* Sorted by prefix only for the reader. Each entity number was checked
+     against adifmt v0.1.23's DXCC_Entity_Code enumeration (ADIF 3.1.8), and
+     each prefix against the park list's entityId column (every row, or all
+     but a handful: AU 11,384 of 11,400, BR 842 of 844, CA 6,600 of
+     6,602, JP 1,247 of 1,249, MX 539 of 540, ZA 181 of 182). *)
+   PREFIX_ENTITIES: array[0 .. 25] of TPrefixEntity = (
+      (Prefix: 'AR'; DXCC: 100), (Prefix: 'AT'; DXCC: 206),
+      (Prefix: 'AU'; DXCC: 150), (Prefix: 'BE'; DXCC: 209),
+      (Prefix: 'BR'; DXCC: 108), (Prefix: 'CA'; DXCC: 1),
+      (Prefix: 'CH'; DXCC: 287), (Prefix: 'CZ'; DXCC: 503),
+      (Prefix: 'DE'; DXCC: 230), (Prefix: 'DK'; DXCC: 221),
+      (Prefix: 'FI'; DXCC: 224), (Prefix: 'HR'; DXCC: 497),
+      (Prefix: 'HU'; DXCC: 239), (Prefix: 'IE'; DXCC: 245),
+      (Prefix: 'JP'; DXCC: 339), (Prefix: 'KR'; DXCC: 137),
+      (Prefix: 'MX'; DXCC: 50),  (Prefix: 'NL'; DXCC: 263),
+      (Prefix: 'PL'; DXCC: 269), (Prefix: 'RO'; DXCC: 275),
+      (Prefix: 'SE'; DXCC: 284), (Prefix: 'SI'; DXCC: 499),
+      (Prefix: 'SK'; DXCC: 504), (Prefix: 'TH'; DXCC: 387),
+      (Prefix: 'US'; DXCC: 291), (Prefix: 'ZA'; DXCC: 462));
+var
+   i: integer;
+   prefix: string;
+begin
+   Result := 0;
+   if not IsValidPOTAPark(aReference) then
+      begin
+      Exit;
+      end;
+
+   prefix := UpperCase(Copy(aReference, 1, 2));
+   for i := Low(PREFIX_ENTITIES) to High(PREFIX_ENTITIES) do
+      begin
+      if PREFIX_ENTITIES[i].Prefix = prefix then
+         begin
+         Result := PREFIX_ENTITIES[i].DXCC;
+         Exit;
+         end;
+      end;
 end;
 
 function LooksLikeAState(state: string): boolean;

@@ -200,9 +200,10 @@ end;
    Hawaii and Canada); otherwise MY_DXCC is written alone. For SEVERAL parks
    (issue 397) see the note in the body: written only where the parks agree.
 
-   A park the list does not hold -- or no list at all -- writes neither, and
-   says so once in the log: the list is the park's only source here, and a
-   made-up entity is worse than a missing tag. EnsurePOTAParksLoaded reads the
+   A park the list does not hold -- or no list at all -- gets its DXCC from
+   its reference's prefix where that names one entity (uPOTAReference.
+   POTAPrefixDXCC) and NO state, and says so once in the log; a prefix that
+   names no one entity writes neither tag. EnsurePOTAParksLoaded reads the
    CSV on first need, because a headless /EXPORT never starts the startup
    load. *)
 function MyStationLocationFields(const aMyPark: string): string;
@@ -214,8 +215,12 @@ var
    locations: string;
    state: string;
    commonState: string;
+   dxccKnown: boolean;
+   stateKnown: boolean;
+   unlisted: string;
 begin
    Result := '';
+   unlisted := '';
    parks := SplitPOTAParkList(aMyPark);
    if Length(parks) = 0 then
       begin
@@ -224,31 +229,41 @@ begin
 
    EnsurePOTAParksLoaded;
 
-   (* SEVERAL PARKS (issue 397) are one place only where they agree. Every
-     park must be in the list; MY_DXCC is written only when all name the same
-     entity, MY_STATE only when each names exactly one subdivision and it is
-     the same one. Parks in different states or countries write neither
-     (never the first's): an activation straddling a state line has no one
-     state, the same rule a single park spanning several already follows. *)
+   (* WHAT IS KNOWN IS WRITTEN, WHAT IS AMBIGUOUS IS NOT (NY4I, 2026-12-02).
+     MY_DXCC: each reference's entity is the park list's own (US-0002 is
+     Alaska) and, for a park the list does not hold, the one its PREFIX names
+     (POTAPrefixDXCC; 0 for a prefix that names several or none). It is
+     written when every reference names the SAME entity; two entities, or one
+     reference with none, write no MY_DXCC. MY_STATE: only when EVERY park is
+     in the list, each names exactly one subdivision and it is the same one
+     (an unlisted park's state is unknowable from its reference, and an
+     activation across a state line has no one state). *)
    firstDXCC := 0;
    commonState := '';
+   dxccKnown := True;
+   stateKnown := True;
    for i := 0 to High(parks) do
       begin
-      if not GetPOTAParkEntity(parks[i], dxcc, locations) then
+      if GetPOTAParkEntity(parks[i], dxcc, locations) then
          begin
-         if aMyPark <> lastUnlocatedPark then
+         state := SoleSubdivision(locations);
+         end
+      else
+         begin
+         dxcc := POTAPrefixDXCC(parks[i]);
+         state := '';
+         stateKnown := False;
+         if unlisted <> '' then
             begin
-            lastUnlocatedPark := aMyPark;
-            logger.Warn(Format(
-               'POTA ADIF: park %s is not in the park list, so MY_DXCC and ' +
-               'MY_STATE are left out. Download the park list (Help menu).',
-               [parks[i]]));
+            unlisted := unlisted + ',';
             end;
-         Result := '';
-         Exit;
+         unlisted := unlisted + parks[i];
          end;
 
-      state := SoleSubdivision(locations);
+      if dxcc <= 0 then
+         begin
+         dxccKnown := False;
+         end;
       if i = 0 then
          begin
          firstDXCC := dxcc;
@@ -258,8 +273,7 @@ begin
          begin
          if dxcc <> firstDXCC then
             begin
-            (* Two countries: neither tag. *)
-            Exit;
+            dxccKnown := False;
             end;
          if state <> commonState then
             begin
@@ -268,11 +282,36 @@ begin
          end;
       end;
 
-   Result := EmitADIFField('MY_DXCC', IntToStr(firstDXCC));
-   if (commonState <> '') and
-      IsADIFPrimarySubdivisionOfDXCC(firstDXCC, commonState) then
+   if dxccKnown then
       begin
-      Result := Result + EmitADIFField('MY_STATE', commonState);
+      Result := EmitADIFField('MY_DXCC', IntToStr(firstDXCC));
+      if stateKnown and
+         (commonState <> '')   and
+         IsADIFPrimarySubdivisionOfDXCC(firstDXCC, commonState) then
+         begin
+         Result := Result + EmitADIFField('MY_STATE', commonState);
+         end;
+      end;
+
+   (* SAID AFTER THE OUTCOME IS KNOWN, so it states what was written, and
+      once per MY PARK text, not once per QSO. *)
+   if (unlisted <> '') and (aMyPark <> lastUnlocatedPark) then
+      begin
+      lastUnlocatedPark := aMyPark;
+      if Result = '' then
+         begin
+         logger.Warn(Format(
+            'POTA ADIF: park(s) %s not in the park list; no one entity can ' +
+            'be named, so MY_DXCC and MY_STATE are left out. Download the ' +
+            'park list (Help menu).', [unlisted]));
+         end
+      else
+         begin
+         logger.Warn(Format(
+            'POTA ADIF: park(s) %s not in the park list. Written: %s. ' +
+            'MY_STATE is left out when a park is unlisted. Download the park ' +
+            'list (Help menu).', [unlisted, Trim(Result)]));
+         end;
       end;
 end;
 

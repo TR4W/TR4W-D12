@@ -4004,7 +4004,9 @@ cannot press a key. One live activation covers all of it.
   loaded** (Download POTA Parks): every record has `<MY_SIG:4>POTA`,
   `MY_SIG_INFO` and `MY_POTA_REF` = MY PARK, `MY_DXCC` (and `MY_STATE`
   for a single-subdivision park) from MY PARK's row in the list -- a park
-  not in the list writes neither and warns once -- and **no
+  not in the list writes `MY_DXCC` from its reference's prefix where that
+  names one entity (US-, CA-, DE-, AU-, JP- ...), no `MY_STATE`, and warns
+  once -- and **no
   `CONTEST_ID`**. A park QSO: `SRX_STRING`, `SIG`, `SIG_INFO` and
   `POTA_REF` = the park, one record per park of an n-fer. **`DXCC` is the
   WORKED CALL's country** (Q62, `d6dd0208`), never the shape of what it
