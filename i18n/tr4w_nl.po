@@ -14118,3 +14118,13 @@ msgid ""
 "\n"
 "No new log was made, and the old log was not changed. NO QSO IS BEING LOGGED. Fix the problem above, then restart TR4W."
 msgstr ""
+
+#: uappstrings.sprefsinitialexchangesourcecaption
+#, fuzzy
+msgid "Initial Exchange Source"
+msgstr ""
+
+#: uappstrings.sprefsinitialexchangesourcenote
+#, fuzzy
+msgid "Normally set automatically by the contest"
+msgstr ""

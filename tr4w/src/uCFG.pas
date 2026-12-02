@@ -451,6 +451,7 @@ uses uBandFrequency, MainUnit, SysUtils,   // Issue #997 -- SysUtils for Format/
      uContestRegistry,     // KnownContests, ContestId -- CONTEST's vocabulary
      uColumnWidthStore,    (* ContestColumnWidths -- where a COLUMN WIDTH line goes *)
      uStationFieldCheck,   (* LicenseYearIsDigits; the Station page's country hook *)
+     uInitialExchangeSource, (* InitialExchangeSourceSA -- INITIAL EXCHANGE SOURCE's vocabulary *)
      uStateBridge;      // RefreshWSJTXIndicator -- the box tracks WSJT-X ENABLED
 
 var
@@ -2230,6 +2231,10 @@ initialization
    RegisterSettingValueSpelling('Contest.ContestToken', @CurrentContestSpelling);
    RegisterSettingAllowedValues('Contest.InitialExchangeCursorPos',
                                 IECursorPosTypeStringArray);
+   (* INITIAL EXCHANGE SOURCE (issue 391): CONTEST DEFAULT and D7's INITIAL
+     EXCHANGE spellings, from the table FCONTEST resolves the override with. *)
+   RegisterSettingAllowedValues('Contest.InitialExchangeSource',
+                                InitialExchangeSourceSA);
    RegisterSettingAllowedValues('Contest.Mode', ModeStringArray);
    RegisterSettingAllowedValues('Contest.MyContinent', ContinentTypeSA);
    RegisterSettingAllowedValues('Contest.QslMode',

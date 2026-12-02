@@ -213,7 +213,13 @@ the target shape, the M-step migration order and the open questions.
 - **`QSO POINT METHOD` IS RETIRED (M10 S2, 2026-10-14)**, with `EXCHANGE
   RECEIVED`, `INITIAL EXCHANGE` and the four multiplier commands -- names in
   `uCFG.RETIRED_COMMANDS`, no effect. The class decides all seven. The four
-  `QSO POINTS ...` overrides stay and run before the class.
+  `QSO POINTS ...` overrides stay and run before the class. **The initial
+  exchange kind has an operator override again (issue 391), under the new
+  name `INITIAL EXCHANGE SOURCE`**: `GetInitialExchangeKind` / DescribeSession
+  still decide it, FCONTEST remembers that choice
+  (`ContestChosenInitialExchange`) and `ApplyInitialExchangeSource` writes the
+  session's kind as the override over it. A class never reads the setting,
+  and `InitialExchangeFromCall` is NOT affected by it (NY4I, 2026-12-02).
 - **THE POINT METHOD IS GONE AS A CONCEPT (M10 S4, 2026-10-14).**
   `QSOPointMethodType`, the row's `QP` column, `TContestBase.QSOPointMethod`
   / `GetQSOPointMethod` (and every class's override) and `ActiveQSOPointMethod`

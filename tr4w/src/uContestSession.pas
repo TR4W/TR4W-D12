@@ -52,7 +52,11 @@ http://www.gnu.org/licenses/gpl-3.0.txt
       read-only so a stray `:=` does not compile. Nothing enforces the writer
       beyond that: count the Write* callers
       (rg -i "\.Write(InitialExchange|Exchange)")
-      -- FCONTEST and the tests are the only legitimate ones. Named Write*,
+      -- FCONTEST and the tests are the only legitimate ones. Since issue 391
+      the initial exchange's one FCONTEST writer is ApplyInitialExchangeSource,
+      which writes the contest's choice with the operator's INITIAL EXCHANGE
+      SOURCE applied over it; it also runs as that setting's effect
+      (uSettingsEffects), still through FCONTEST. Named Write*,
       not Set*, because TSessionDefaults (what a contest STATES) already has
       a SetInitialExchange (and SetExchange), and "who
       writes the session" must be one search.
@@ -125,7 +129,10 @@ type
    public
       (* The initial exchange the call window pre-fills from -- the kind
         LOGEDIT.InitialExchangeEntry asks. A fresh session holds
-        NoInitialExchange, the zero the global it replaces started from. *)
+        NoInitialExchange, the zero the global it replaces started from.
+        The kind IN FORCE: the contest's choice unless the operator's
+        INITIAL EXCHANGE SOURCE overrides it (issue 391); the contest's own
+        choice is FCONTEST.ContestChosenInitialExchange. *)
       property InitialExchange: InitialExchangeType read FInitialExchange;
 
       (* The received exchange kind set-up resolved. Its readers left one by

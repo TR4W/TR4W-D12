@@ -2061,6 +2061,11 @@ begin
    aTable.Place('contest.initialExchangeOverwrite',       NAV_CONTESTINITIALEX);
    aTable.Place('contest.reverseInitialEx',               NAV_CONTESTINITIALEX);
    aTable.Place('contest.exchangeMemoryEnable',           NAV_CONTESTINITIALEX);
+   (* INITIAL EXCHANGE SOURCE (issue 391), LAST and under its own heading,
+     which is the note NY4I asked for beside it: the contest normally sets
+     this. Last, so the heading sits over this row alone. *)
+   aTable.Place('contest.initialExchangeSource',          NAV_CONTESTINITIALEX,
+                SPrefsInitialExchangeSourceNote);
 
    (* DOMESTIC FILENAME is shown READ-ONLY, as it always was -- the contest
      sets it.  So are the three MULT rows. *)

@@ -352,6 +352,7 @@ uses
    uContestBase in '..\..\src\contestFactory\uContestBase.pas',
    uContestRegistry in '..\..\src\contestFactory\uContestRegistry.pas',
    uContestSession in '..\..\src\uContestSession.pas',
+   uInitialExchangeSource in '..\..\src\uInitialExchangeSource.pas',
    uContestStateQSOPartyBase in '..\..\src\contestFactory\uContestStateQSOPartyBase.pas',
    uContestFixedPoints in '..\..\src\contestFactory\uContestFixedPoints.pas',
    uPrefixMultiplierKey in '..\..\src\contestFactory\uPrefixMultiplierKey.pas',
@@ -599,6 +600,7 @@ uses
    uTestContestById in 'uTestContestById.pas',
    uTestContestMultipliers in 'uTestContestMultipliers.pas',
    uTestContestSession in 'uTestContestSession.pas',
+   uTestInitialExchangeSource in 'uTestInitialExchangeSource.pas',
    uTestContestDisplay in 'uTestContestDisplay.pas',
    uTestRadioLinkRetry in 'uTestRadioLinkRetry.pas',
    (* THE STATUS/NOTICE SPLIT.  It streams uMainForm.lfm -- a designed form
@@ -1311,6 +1313,7 @@ begin
    RegisterSuite(TContestTotalsTests.Create('ContestTotals'));
    RegisterSuite(TContestMultipliersTests.Create('ContestMultipliers'));
    RegisterSuite(TContestSessionTests.Create('ContestSession'));
+   RegisterSuite(TInitialExchangeSourceTests.Create('InitialExchangeSource'));
    RegisterSuite(TContestDisplayTests.Create('ContestDisplay'));
    RegisterSuite(TContestStatesItsRulesTests.Create('ContestStatesItsRules'));
    RegisterSuite(TContestDatesTests.Create('ContestDates'));

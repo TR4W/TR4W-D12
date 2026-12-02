@@ -3334,6 +3334,7 @@ type
       FBand: string;
       FContestToken: string;
       FInitialExchangeCursorPos: string;
+      FInitialExchangeSource: string;
       FMode: string;
       FMyContinent: string;
       FQslMode: string;
@@ -3346,6 +3347,7 @@ type
       procedure SetDomesticFilename(const aValue: string);
       procedure SetContestToken(const aValue: string);
       procedure SetInitialExchangeCursorPos(const aValue: string);
+      procedure SetInitialExchangeSource(const aValue: string);
       procedure SetMode(const aValue: string);
       procedure SetMyContinent(const aValue: string);
       procedure SetQslMode(const aValue: string);
@@ -3551,6 +3553,20 @@ type
       property ContestToken: string read FContestToken write SetContestToken;
       property InitialExchangeCursorPos: string
          read FInitialExchangeCursorPos write SetInitialExchangeCursorPos;
+      (* INITIAL EXCHANGE SOURCE -- issue 391. How the initial exchange is
+        filled in, overriding the contest's own choice for this contest only:
+        CONTEST DEFAULT (the contest decides, as it always has) or one of D7's
+        INITIAL EXCHANGE spellings (uInitialExchangeSource.InitialExchangeSourceSA,
+        the registered vocabulary). Contest-scoped like the rest of this group.
+        THE SETTER RAISES THE CHANGE, and uSettingsEffects hands it to
+        FCONTEST.ApplyInitialExchangeSource, the one place it is applied -- so
+        it takes effect whenever it arrives: a stored row replayed after the
+        contest is set up, Preferences, a .cfg line, a peer. NOT the retired
+        INITIAL EXCHANGE, whose placeholder rows in older logs must not turn a
+        contest's lookup off. Aliased: the derived name would lead with
+        CONTEST. *)
+      property InitialExchangeSource: string
+         read FInitialExchangeSource write SetInitialExchangeSource;
       property Mode: string read FMode write SetMode;
       (* MY CONTINENT. NY4I kept this out of an earlier batch because it has
         71 references in LOGSTUFF -- scoring, multipliers, DX/domestic
@@ -5646,6 +5662,11 @@ begin
    SetStr(FInitialExchangeCursorPos, aValue, 'InitialExchangeCursorPos');
 end;
 
+procedure TContestSettings.SetInitialExchangeSource(const aValue: string);
+begin
+   SetStr(FInitialExchangeSource, aValue, 'InitialExchangeSource');
+end;
+
 procedure TContestSettings.SetMode(const aValue: string);
 begin
    SetStr(FMode, aValue, 'Mode');
@@ -6233,6 +6254,9 @@ begin
    FBand                     := '160';          // BandType zero
    FContestToken             := 'DUMMY CONTEST';
    FInitialExchangeCursorPos := 'AT END';
+   (* The contest decides -- uInitialExchangeSource's first spelling, written
+     out here because this unit does not use that one (issue 391). *)
+   FInitialExchangeSource    := 'CONTEST DEFAULT';
    FMode                     := 'CW';
    FMyContinent              := 'NONE';
    FQslMode                  := 'NONE';
@@ -6845,7 +6869,10 @@ begin
    Alias('BAND',                       'Contest.Band');
    Alias('CONTEST',                    'Contest.ContestToken');
    Alias('INITIAL EXCHANGE CURSOR POS','Contest.InitialExchangeCursorPos');
-   Alias('MODE',                       'Contest.Mode');
+   (* Issue 391. NEVER 'INITIAL EXCHANGE', which is retired (see the
+     property). *)
+   Alias('INITIAL EXCHANGE SOURCE',    'Contest.InitialExchangeSource');
+   Alias('MODE',                      'Contest.Mode');
    Alias('MY CONTINENT',               'Contest.MyContinent');
    Alias('QSL MODE',                   'Contest.QslMode');
    Alias('SINGLE BAND SCORE',          'Contest.SingleBandScore');

@@ -470,7 +470,7 @@ begin
            moment two settings were added, which is exactly what it is for --
            a derived name that invents a command TR4W never had would start
            claiming a multi-op peer message. *)
-         CheckEquals(324, names.Count,
+         CheckEquals(325, names.Count,
                      'one name per migrated setting, plus the eleven that'
                      + ' answer to more than one -- MY STATE/MY QTH, the'
                      + ' eight mode-less message spellings, and QUICK QSL'
@@ -553,7 +553,11 @@ begin
                      + ' MY PREFECTURE and MY POWER CLASS, the ALL JA'
                      + ' station facts (new, no CFGCA row, issue 361), 2026-11-23;'
                      + ' 324 with MY POWER, a second name of MY POWER CLASS for'
-                     + ' the power ARRL DX sends, 2026-11-27');
+                     + ' the power ARRL DX sends, 2026-11-27; 325 with'
+                     + ' INITIAL EXCHANGE SOURCE, the operator''s override of'
+                     + ' the contest''s initial exchange lookup (a new name:'
+                     + ' the retired INITIAL EXCHANGE stays ignored),'
+                     + ' contest-scoped, issue 391, 2026-12-02');
       finally
          names.Free;
       end;
@@ -1968,6 +1972,7 @@ const
       + '"INITIAL EXCHANGE CURSOR POS",'
       + '"INITIAL EXCHANGE FILENAME",'
       + '"INITIAL EXCHANGE OVERWRITE",'
+      + '"INITIAL EXCHANGE SOURCE",'
       + '"INSERT MODE",'
       + '"INTERCOM FILE ENABLE",'
       + '"KEYPAD CW MEMORIES",'

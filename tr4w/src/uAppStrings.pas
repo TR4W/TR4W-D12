@@ -2446,6 +2446,16 @@ resourcestring
      station. Shown on the window's status line. *)
    SQTCReportsOurOwnQSO       = 'That QSO is with us: a QTC may not report it back';
 
+   (* INITIAL EXCHANGE SOURCE (issue 391). The caption of the setting's row in
+     Preferences (Contest > Initial exchange), and the note shown as the
+     heading above it: NY4I asked for a note beside the setting saying the
+     contest normally sets this. ONE LINE: a group heading is a 600-pixel
+     bold label that does not wrap, so keep a translation short too. The help
+     text (the tooltip) says the rest. The values themselves (CONTEST DEFAULT,
+     NONE, NAME ...) are config tokens and are not translated. *)
+   SPrefsInitialExchangeSourceCaption = 'Initial Exchange Source';
+   SPrefsInitialExchangeSourceNote    = 'Normally set automatically by the contest';
+
 implementation
 
 end.

@@ -76,6 +76,14 @@ type
       procedure Test_ASharedValueTooLongForTheWireIsToldAtEntry;
    end;
 
+(* A CONTEST LOG'S config ROWS, FOR A TEST. SeedRows writes command/value
+  pairs (aRows: command, value, command, value...) as 'contest' rows into the
+  CLOSED log aDb; StoredRow reads one back, '' when it has none. Exported for
+  uTestInitialExchangeSource (issue 391), so the two suites seed and read a log
+  one way. *)
+procedure SeedRows(const aDb: string; const aRows: array of string);
+function StoredRow(const aDb, aCommand: string): string;
+
 implementation
 
 uses

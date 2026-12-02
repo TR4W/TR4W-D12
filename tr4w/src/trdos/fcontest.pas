@@ -116,6 +116,35 @@ procedure ClearContestSentState;
 
 function FoundContest(CMD: ShortString): boolean;
 
+(* THE INITIAL EXCHANGE THE SESSION RUNS -- issue 391 (INITIAL EXCHANGE
+  SOURCE). THE ONE PLACE the operator's override is applied.
+
+  WriteContestInitialExchange records what the CONTEST chose -- set-up's two
+  writes go through it: the class's trait (ApplyContestTraits) and, where the
+  station decides, what DescribeSession stated (ApplySessionDefaults) -- and
+  then applies the override.
+
+  ApplyInitialExchangeSource writes uContestSession.ContestSession's
+  InitialExchange as uInitialExchangeSource.ResolveInitialExchangeKind of the
+  contest's choice and Settings.Contest.InitialExchangeSource: the contest's
+  kind for CONTEST DEFAULT, else the kind the setting names. It is also the
+  setting's effect (uSettingsEffects), because the setting can arrive AFTER
+  set-up -- the contest log replays its stored rows after CONTEST, and
+  Preferences never re-runs FoundContest. Remembering the contest's choice
+  apart from the kind in force is what lets CONTEST DEFAULT give it back.
+
+  It changes only which lookup fills the initial exchange; every reader of
+  the session's kind (LOGEDIT.InitialExchangeEntry, the zone trim, the matrix
+  line) sees the overridden value. The contest's InitialExchangeFromCall, the
+  initial exchange file and the memory of an earlier contact are not touched
+  (NY4I, 2026-12-02). Main thread, as the rest of set-up. *)
+procedure WriteContestInitialExchange(aKind: InitialExchangeType);
+procedure ApplyInitialExchangeSource;
+
+(* What the contest chose, before any override -- NoInitialExchange until a
+  contest has been set up. For the tests and a log line. *)
+function ContestChosenInitialExchange: InitialExchangeType;
+
 (* DOES THIS CONTEST'S SET-UP STATE ANY DOMESTIC COUNTRY? -- 2026-10-23.
 
   The two places FoundContest adds them, and nothing else: the US QSO-party
@@ -160,6 +189,8 @@ uses
    uContestFactory,
    (* ContestSession -- the one writer of the session's kinds (M10 S9a). *)
    uContestSession,
+   (* ResolveInitialExchangeKind -- INITIAL EXCHANGE SOURCE (issue 391). *)
+   uInitialExchangeSource,
    uDomFileKeys,       // FoundMyStateInDomFile's reading rule
    uRoverState,        // RoverState -- SentPlaceNow
    SysUtils,      // ExtractFilePath/ExtractFileName -- see SetUpFileNames
@@ -662,6 +693,40 @@ begin
   end;
 end;
 
+var
+  (* What the contest chose for the initial exchange -- the trait, or what
+    DescribeSession stated over it -- before INITIAL EXCHANGE SOURCE (issue
+    391). Written only by WriteContestInitialExchange. *)
+  GContestInitialExchange: InitialExchangeType = NoInitialExchange;
+
+procedure ApplyInitialExchangeSource;
+var
+  inForce: InitialExchangeType;
+begin
+  inForce := ResolveInitialExchangeKind(GContestInitialExchange,
+                                        Settings.Contest.InitialExchangeSource);
+  ContestSession.WriteInitialExchange(inForce);
+  if (inForce <> GContestInitialExchange) and (logger <> nil) then
+     begin
+     logger.Info('[FCONTEST] INITIAL EXCHANGE SOURCE = %s: the initial exchange is %s ' +
+                 '(the contest chose %s)',
+                 [Settings.Contest.InitialExchangeSource,
+                  InitialExchangeSourceSpelling(inForce),
+                  InitialExchangeSourceSpelling(GContestInitialExchange)]);
+     end;
+end;
+
+procedure WriteContestInitialExchange(aKind: InitialExchangeType);
+begin
+  GContestInitialExchange := aKind;
+  ApplyInitialExchangeSource;
+end;
+
+function ContestChosenInitialExchange: InitialExchangeType;
+begin
+  Result := GContestInitialExchange;
+end;
+
 (* THE ONE WRITER OF WHAT A CONTEST'S SET-UP STATES -- M7a, 2026-10-02.
 
   The contest filled aSession (TContestBase.DescribeSession) and wrote
@@ -710,7 +775,9 @@ begin
      end;
   if aSession.IsStated(svInitialExchange) then
      begin
-     ContestSession.WriteInitialExchange(aSession.InitialExchange);
+     (* The contest's choice; INITIAL EXCHANGE SOURCE is applied over it
+       there (issue 391). *)
+     WriteContestInitialExchange(aSession.InitialExchange);
      end;
   if aSession.IsStated(svInitialExchangeCursorAtStart) then
      begin
@@ -918,6 +985,10 @@ end;
   runs after this. So they are assigned unconditionally, and the replay that
   used to re-apply a stated token here is gone with the settings. The other
   values ARE their property, so a stated one is simply not assigned.
+  ONE EXCEPTION SINCE ISSUE 391: the initial exchange has an operator layer
+  again, under a NEW name, INITIAL EXCHANGE SOURCE (the retired INITIAL
+  EXCHANGE stays ignored). It is applied over the contest's choice in
+  ApplyInitialExchangeSource, not here, because it can arrive after set-up.
   The seventh, ActiveQSOPointMethod, is deleted with the point method
   (M10 S4): it was read nowhere once LOGSTUFF's scoring case went. *)
 procedure ApplyContestTraits(aContest: TContestBase);
@@ -953,7 +1024,9 @@ begin
   CTY.ctyZoneMode := aContest.ZoneMode;
 
   ContestSession.WriteExchange(aContest.ExchangeKind);
-  ContestSession.WriteInitialExchange(aContest.InitialExchangeKind);
+  (* The contest's choice; INITIAL EXCHANGE SOURCE is applied over it there
+    (issue 391). *)
+  WriteContestInitialExchange(aContest.InitialExchangeKind);
   (* The domestic kind's write went with the kind (M11 S6 part 2): the
     contest answers HasDomesticMultiplier and its domestic rules itself. *)
 end;
