@@ -192,7 +192,7 @@ elif [ -x "$HOME/go/bin/adifmt" ]; then
    ADIFMT="$HOME/go/bin/adifmt"
 fi
 [ -n "$ADIFMT" ] && "$ADIFMT" version >/dev/null 2>&1 \
-   || die "adifmt does not run here, and it decides this check (go install github.com/flwyd/adif-multitool/cmd/adifmt@latest, or set ADIFMT_BIN)"
+   || die "adifmt does not run here, and it decides this check (go install github.com/flwyd/adif-multitool/adifmt@latest, or set ADIFMT_BIN)"
 
 : > "$WORK/adifmt-findings.txt"
 broken=""

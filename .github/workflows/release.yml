@@ -287,7 +287,7 @@ jobs:
           $bin = Join-Path $env:RUNNER_TOOL_CACHE 'tr4w-adifmt'
           New-Item -ItemType Directory -Force -Path $bin | Out-Null
           $env:GOBIN = $bin
-          & $go install "github.com/flwyd/adif-multitool/cmd/adifmt@$ADIFMT_VERSION"
+          & $go install "github.com/flwyd/adif-multitool/adifmt@$ADIFMT_VERSION"
           if ($LASTEXITCODE -ne 0) { throw "go install adifmt $ADIFMT_VERSION failed ($LASTEXITCODE)" }
           $exe = Join-Path $bin 'adifmt.exe'
           & $exe version
