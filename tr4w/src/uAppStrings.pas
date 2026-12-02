@@ -2446,6 +2446,23 @@ resourcestring
      station. Shown on the window's status line. *)
    SQTCReportsOurOwnQSO       = 'That QSO is with us: a QTC may not report it back';
 
+   (* THE PREFERENCES SEARCH READS A PLAIN QUESTION (issue 396). Two word
+     lists, NOT sentences, for uPrefsSearch.TPrefsQuestion; the English lists
+     are always in force as well, so these ADD your language's words.
+
+     FILLER: words a question is made of that name no setting -- "how", "do",
+     "I", "the". Space separated. Keep it short: a word listed here can never
+     be searched for in a question.
+
+     RELATED: groups of words that mean the same thing to an operator,
+     separated by ';', the words of a group by spaces. A question word that
+     finds nothing is tried as each other word of its group.
+
+     Translate the words, not the punctuation. Leaving either as English is
+     harmless. *)
+   SPrefsSearchFillerWords    = 'a an the I me my to do does how can change have from set make what where when why is it of in on for with want turn get';
+   SPrefsSearchRelatedWords   = 'speed wpm faster slower; rig radio transceiver; memory macro message; cw code';
+
 implementation
 
 end.

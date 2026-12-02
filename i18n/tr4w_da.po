@@ -13388,3 +13388,13 @@ msgid ""
 "\n"
 "No new log was made, and the old log was not changed. NO QSO IS BEING LOGGED. Fix the problem above, then restart TR4W."
 msgstr ""
+
+#: uappstrings.sprefssearchfillerwords
+#, fuzzy
+msgid "a an the I me my to do does how can change have from set make what where when why is it of in on for with want turn get"
+msgstr ""
+
+#: uappstrings.sprefssearchrelatedwords
+#, fuzzy
+msgid "speed wpm faster slower; rig radio transceiver; memory macro message; cw code"
+msgstr ""
