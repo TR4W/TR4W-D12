@@ -181,9 +181,9 @@ var
      which is the same 1000-based id the Win32 menu used. }
    TelnetFormOnMenu: procedure(const aId: integer) = nil;
 
-   { A menu ACTION was chosen -- Edit commands file, Show commands file in
+   (* A menu ACTION was chosen -- Edit commands file, Show commands file in
      folder.  A separate event from the one above on purpose: that one sends
-     the item's CAPTION to the cluster, and these captions are never commands. }
+     the item's CAPTION to the cluster, and these captions are never commands. *)
    TelnetFormOnMenuAction: procedure(const aId: integer) = nil;
 
 procedure CreateTR4WTelnetWindow;
