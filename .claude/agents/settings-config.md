@@ -42,6 +42,18 @@ Preferences showed three rows for one value. They went; the parser still resolve
 registration of any property. Hand-wired controls get the same hint
 from `AddHandWiredToSearchIndex` via `uSettingsBinding.ApplyCommandHelpHint`. The
 program does NOT read `commands_help_*.ini`; that is `ini2po.py`'s input.
+**The help is SEARCHED too (issue 396, 2026-12-02):** the Preferences
+search box scores with `uPrefsSearch.TPrefsQuestion` (pure, no LCL) -- the
+old all-words pass first (its hits always rank on top), then a question pass:
+filler words dropped, a row qualifies when MORE THAN HALF of the remaining
+words match the caption, command or help text (help at a word start only,
+ranked below a name match), with a short related-word list. The word lists are
+English constants plus two `uAppStrings` resourcestrings a translation adds to.
+`uTestPrefsSearch` ranks the REAL registry and `help_en.po`, so a help text
+rewrite can move a pinned answer. Keys and menu commands are NOT searched by
+this box, on purpose: Help -> How do I...? (`uHowDoI`, `uHowDoIForm`, stage 4)
+searches them with the same `TPrefsQuestion`. Related-word groups are only
+SPEED/WPM/FASTER/SLOWER and CW/CODE; add one only with the test that needs it.
 `uTestCommandHelp` pins ZERO registered commands without English help (the
 KNOWN_HELP_GAPS list is gone, 2026-11-21) -- so a new setting fails there until
 its entry is written in `i18n/help_en.po` and propagated with

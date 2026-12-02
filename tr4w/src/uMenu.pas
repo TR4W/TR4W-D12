@@ -277,6 +277,7 @@ const
     T_MENU_ARRAY_SIZE                     = 176 + 1 {MMTTY window}{$IFDEF LANG_RUS} + 1{$ENDIF} {menu_wiki_rus -- was +3 until 2026-09-08, when Help->Contents and its separator had already gone} + 2 {RC_RESET_RADIO_PORTS, separator, Repeat POTA Parks} + 2 {HamScore Resync (Tools) + HamScore Status (Windows menu), Issue #783} + 1 {3830 Score under File-Reports} + 1 {Edit Cabrillo Summary under Tools, Issue #914} + 1 {Download TRMASTER.DTA, 2026-08-16} - 1 {Appearance removed, 2026-08-16} - 1 {Synchronize PC time removed, 2026-08-25 -- setting the clock needs UAC} - 1 {Device Manager removed, 2026-09-01 -- an application does not shell out to mmc} - 1 {MP3 Recorder removed, 2026-09-07 -- recording moves to QSOCapture} + 1 {Run Verification Checks under Tools, 2026-09-12} - 1 {LPT ports removed, 2026-09-13 -- the parallel port is gone from the program} + 5 {Net menu: Connect, Disconnect, Reconnect, Show Network window and a separator, 2026-10-27} - 1 {Synchronize time on all computers removed, 2026-11-03 -- a station may not set another's clock} + 1 (* File -> Open Log..., issue 218 *) + 1 (* Help -> Download call history for this contest, 2026-11-08 *) + 1 (* Tools -> Setup Wizard, 2026-11-14 *) + 1 (* Tools -> Correct Station Facts, issue 223 *) + 17 (* Tools -> Commands: the submenu, its 15 commands and the back-out row, issue 87 *) + 1 (* Tools -> Commands -> ROVER, issues 133 and 87 *)
                                             + 1 (* Control -> Self-spot, issue 188 *)
                                             + 1 (* Windows -> External loggers, 2026-11-24 *)
+                                            + 1 (* Help -> How do I...?, issue 396 *)
                                             - 0 {Check for Updates taken OFF the menu 2026-08-28 -- see the row below};
 
 var
@@ -586,6 +587,9 @@ var
       which is how the pair surfaced at all. *)
 //    (mrText: RC_SEND_BUG; mrId: menu_send_bug),
 //    (mrText: '-'; mrId: 0),
+    (* FIRST ON THE HELP MENU: the question an operator brings to Help
+      (issue 396). It shows where a command is and never runs one. *)
+    (mrText: ''; mrId: menu_how_do_i),
     (mrText: ''; mrId: menu_home_page),
     (mrText: ''; mrID: menu_download_latest_cty_dat), // 4.75.3
     (mrText: ''; mrId: menu_download_trmaster),  // 2026-08-16
@@ -909,6 +913,7 @@ begin
    (* RC_CONTENTS and its separator stood here, under the LANG_RUS guard.
      Help -> Contents lost its ROWS with the CHM help system on 2026-09-07;
      these two captions stayed behind, exactly as RC_MP3REC did above. *)
+   Inc(i); T_MENU_ARRAY[i].mrText := SMenuHowDoI;
    Inc(i); T_MENU_ARRAY[i].mrText := RC_HOMEPAGE;
    Inc(i); T_MENU_ARRAY[i].mrText := RC_Download;
    Inc(i); T_MENU_ARRAY[i].mrText := 'Download TRMASTER.DTA';

@@ -1663,6 +1663,7 @@ msgstr "Kontroltidspunkt"
 #. Section: UOPTION
 #: tr4w/src/lang/tr4w_consts_eng.pas:317
 #: utr4wstrings.tc_command
+#: uappstrings.showdoicolumncommand
 #, fuzzy
 msgid "Command"
 msgstr "Kommando"
@@ -13427,4 +13428,50 @@ msgstr ""
 #: uappstrings.sprefsinitialexchangesourcenote
 #, fuzzy
 msgid "Normally set automatically by the contest"
+msgstr ""
+
+#: uappstrings.sprefssearchfillerwords
+#, fuzzy
+msgid "a an the I me my to do does how can change have from set make what where when why is it of in on for with want turn get"
+msgstr ""
+
+#: uappstrings.sprefssearchrelatedwords
+#, fuzzy
+msgid "speed wpm faster slower; cw code"
+msgstr ""
+
+#: uappstrings.showdoiclose
+#, fuzzy
+msgctxt "uappstrings.showdoiclose"
+msgid "Close"
+msgstr ""
+
+#: uappstrings.showdoicolumnkey
+#, fuzzy
+msgid "Key"
+msgstr ""
+
+#: uappstrings.showdoicolumnmenu
+#, fuzzy
+msgid "Menu"
+msgstr ""
+
+#: uappstrings.showdoihint
+#, fuzzy
+msgid "Shows which key runs a menu command and where it is on the menu. Nothing here runs a command. To find a setting, use the search box in Preferences."
+msgstr ""
+
+#: uappstrings.showdoinomatch
+#, fuzzy
+msgid "No menu command matches. Keys with no menu entry (Enter, the function-key messages, the editing keys) are not listed here."
+msgstr ""
+
+#: uappstrings.showdoiquestion
+#, fuzzy
+msgid "Type a question or a few words, such as \"change my CW speed\":"
+msgstr ""
+
+#: uappstrings.smenuhowdoi
+#, fuzzy
+msgid "How do I...?"
 msgstr ""

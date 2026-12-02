@@ -324,6 +324,9 @@ uses
    uRadioElecraftBase in '..\..\src\radioFactory\uRadioElecraftBase.pas',
    uRadioKenwoodBase in '..\..\src\radioFactory\uRadioKenwoodBase.pas',
    uTestPrefsSearch in 'uTestPrefsSearch.pas',
+   uHowDoI in '..\..\src\uHowDoI.pas',
+   uHowDoIForm in '..\..\src\ui\lcl\uHowDoIForm.pas',
+   uTestHowDoI in 'uTestHowDoI.pas',
    uTestPrefsPlacement in 'uTestPrefsPlacement.pas',
    uTestPrefsLayout in 'uTestPrefsLayout.pas',
    uAccelerators in '..\..\src\uAccelerators.pas',
@@ -1552,6 +1555,8 @@ begin
    RegisterSuite(TTestNetLink.Create('NetLink'));
    RegisterSuite(TEditingKeysTests.Create('EditingKeys'));
    RegisterSuite(TPrefsSearchTests.Create('PrefsSearch'));
+   (* After MenuShortcuts as well: the path check reuses the menu it built. *)
+   RegisterSuite(THowDoITests.Create('HowDoI'));
    RegisterSuite(TPrefsPlacementTests.Create('PrefsPlacement'));
    RegisterSuite(TPrefsLayoutTests.Create('PrefsLayout'));
    RegisterSuite(TRadioStatusTests.Create('RadioStatus'));

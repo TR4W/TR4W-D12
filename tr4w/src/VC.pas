@@ -2905,6 +2905,7 @@ const
   menu_hamscore_resync                 = 10609;  // Issue #783 -- HamScore RTC: wipe server log + re-send all QSOs
   menu_download_trmaster               = 10610;  // TRMASTER.DTA (Super Check Partial), 2026-08-16
   menu_download_call_history           = 10612;  // the contest's call history file (supercheckhistory.com), 2026-11-08
+  menu_how_do_i                        = 10613;  // Help -> How do I...?, issue 396 -- keys and menu commands searched as a question
   // menu_windows_hamscore is intentionally placed in the 10200-10219 auto-mapped
   // range as 10199 + Ord(tw_HAMSCOREWINDOW_INDEX) = 10199 + 20.  This lets the
   // existing CheckMenuItem in OpenTR4WWindow auto-toggle the menu checkmark and

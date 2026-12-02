@@ -1,0 +1,86 @@
+object frmHowDoI: TfrmHowDoI
+  Left = 0
+  Height = 420
+  Top = 0
+  Width = 680
+  Caption = '(assigned at run time)'
+  ClientHeight = 420
+  ClientWidth = 680
+  Constraints.MinHeight = 300
+  Constraints.MinWidth = 480
+  Position = poScreenCenter
+  LCLVersion = '4.8.0.0'
+  object lblQuestion: TLabel
+    Left = 12
+    Height = 15
+    Top = 12
+    Width = 656
+    Anchors = [akTop, akLeft, akRight]
+    AutoSize = False
+    Caption = '(assigned at run time)'
+    FocusControl = edtQuestion
+  end
+  object edtQuestion: TEdit
+    Left = 12
+    Height = 23
+    Top = 32
+    Width = 656
+    Anchors = [akTop, akLeft, akRight]
+    TabOrder = 0
+    OnChange = edtQuestionChange
+  end
+  object grdResults: TStringGrid
+    Left = 12
+    Height = 250
+    Top = 66
+    Width = 656
+    Anchors = [akTop, akLeft, akRight, akBottom]
+    ColCount = 3
+    Columns = <
+      item
+        ReadOnly = True
+        Title.Caption = '(assigned at run time)'
+        Width = 280
+      end
+      item
+        ReadOnly = True
+        Title.Caption = '(assigned at run time)'
+        Width = 130
+      end
+      item
+        ReadOnly = True
+        Title.Caption = '(assigned at run time)'
+        Width = 220
+      end>
+    FixedCols = 0
+    Options = [goFixedVertLine, goFixedHorzLine, goVertLine, goHorzLine, goRowSelect, goSmoothScroll, goThumbTracking]
+    RowCount = 1
+    TabOrder = 1
+  end
+  object lblStatus: TLabel
+    Left = 12
+    Height = 76
+    Top = 326
+    Width = 552
+    AnchorSideRight.Control = btnClose
+    AnchorSideRight.Side = asrTop
+    Anchors = [akLeft, akRight, akBottom]
+    AutoSize = False
+    BorderSpacing.Right = 12
+    Caption = '(assigned at run time)'
+    WordWrap = True
+  end
+  object btnClose: TButton
+    Left = 576
+    Height = 28
+    Top = 380
+    Width = 92
+    Anchors = [akRight, akBottom]
+    AutoSize = True
+    Cancel = True
+    Constraints.MinWidth = 92
+    Caption = '(assigned at run time)'
+    ModalResult = 2
+    TabOrder = 2
+  end
+end

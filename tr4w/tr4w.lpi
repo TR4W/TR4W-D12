@@ -42,7 +42,7 @@
         <PackageName Value="LCL"/>
       </Item1>
     </RequiredPackages>
-    <Units Count="426">
+    <Units Count="428">
       <Unit0>
         <Filename Value="tr4w.lpr"/>
         <IsPartOfProject Value="True"/>
@@ -1869,6 +1869,17 @@
         <Filename Value="src/uClusterCommandsFile.pas"/>
         <IsPartOfProject Value="True"/>
       </Unit425>
+      <Unit426>
+        <Filename Value="src/uHowDoI.pas"/>
+        <IsPartOfProject Value="True"/>
+      </Unit426>
+      <Unit427>
+        <Filename Value="src/ui/lcl/uHowDoIForm.pas"/>
+        <IsPartOfProject Value="True"/>
+        <ComponentName Value="frmHowDoI"/>
+        <HasResources Value="True"/>
+        <ResourceBaseClass Value="Form"/>
+      </Unit427>
     </Units>
   </ProjectOptions>
   <CompilerOptions>

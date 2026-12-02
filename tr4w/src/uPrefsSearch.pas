@@ -40,11 +40,41 @@ unit uPrefsSearch;
   that LEFT Ctrl-J, so without the legacy name in the index the migration
   silently invalidates the vocabulary of every long-time user.
 
-  MULTI-TOKEN AND ALL TOKENS MUST MATCH.  'cw far' finds FARNSWORTH ENABLE
-  because both tokens appear across the caption and the command. Tokens are ANDed
-  rather than ORed: an operator adding a word is narrowing, exactly as the
-  Windows Settings box does -- 'en' then 'env'.
+  TWO PASSES, AND THE FIRST IS WHAT THIS UNIT ALWAYS DID (PrefsMatchScore).
+  'cw far' finds FARNSWORTH ENABLE because both tokens appear across the
+  caption and the command. In that pass tokens are ANDed rather than ORed: an
+  operator adding a word is narrowing, exactly as the Windows Settings box
+  does -- 'en' then 'env'.
 }
+(*
+  THE SECOND PASS READS A PLAIN QUESTION (issue 396), and it is TPrefsQuestion.
+  "how do I have the call sign update from the exchange window" ANDed word by
+  word finds nothing, because no row holds HAVE or FROM. So:
+
+    1. filler words (HOW, DO, I, THE, CHANGE, ...) are dropped, and a row
+       qualifies when MORE THAN HALF of the remaining words match -- not all.
+       Two words still need both ('farnsworth zzz' finds nothing), so a short
+       search narrows as it always did;
+    2. a word may match the row's HELP TEXT (help_<code>.po), at the start of a
+       word only, and a help match ranks below a name match;
+    3. a word that matches nothing may be stood in for by a RELATED word
+       (FASTER for SPEED), which ranks below the word itself.
+
+  A ROW THE FIRST PASS FINDS IS FOUND, AND RANKS ABOVE EVERY ROW ONLY THE
+  SECOND PASS FINDS -- so anything an operator typed before this change still
+  lands where it did, in every language, with or without word lists. The one
+  exception is a needle of two or more words that are ALL filler
+  ("how do I"): it keeps a first-pass row only when each word starts a word of the
+  name ('my i' -> MY IOTA), not when it is merely inside one (HOW in SHOW).
+
+  NOT A LANGUAGE MODEL and nothing per setting: the word lists are short,
+  shared by every row, and stated below and in uAppStrings.
+
+  TWO CALLERS, TWO KINDS OF ROW. Preferences scores the settings here;
+  uHowDoI scores the menu commands and their keys (Help -> How do I...?,
+  issue 396 stage 4) with the same class. Neither box searches the other's
+  rows -- the settings box stays settings only.
+*)
 
 interface
 
@@ -71,6 +101,79 @@ const
   tokens, ALL of which must match something. An empty needle matches nothing:
   the results list stays shut until there is something to search for. }
 function PrefsMatchScore(const aCaption, aCommand, aNeedle: string): integer;
+
+const
+   (* THE QUESTION PASS'S RANKS -- see TPrefsQuestion.Score.
+
+     A first-pass (literal) hit scores PREFS_RANK_LITERAL plus its
+     PrefsMatchScore, which is above any second-pass score, so the two never
+     interleave. A second-pass score is, highest key first: the number of the
+     question's words the row answers, then how many of those its NAME
+     answered (caption or command), then the weakest of those name matches. *)
+   PREFS_RANK_LITERAL         = 10000000;
+   PREFS_RANK_PER_WORD        = 10000;
+   PREFS_RANK_PER_NAMED_WORD  = 200;
+
+   (* ENGLISH IS ALWAYS IN FORCE. Every command name is English, and so is the
+     vocabulary of every operator who learned TR4W from Ctrl-J, whatever the
+     UI language; a translation ADDS its own words (uAppStrings) to these.
+
+     Filler: space-separated, upper case. Kept short on purpose -- a word here
+     can never be searched for inside a question, so it must be one no setting
+     is found by. (A one-word search is never filler: 'my' still finds every
+     MY setting, because the first pass takes it literally.) *)
+   PREFS_FILLER_WORDS_EN =
+      'A AN THE I ME MY TO DO DOES HOW CAN CHANGE HAVE FROM SET MAKE WHAT ' +
+      'WHERE WHEN WHY IS IT OF IN ON FOR WITH WANT TURN GET';
+
+   (* Related words: groups separated by ';', words by spaces. A question word
+     that matches nothing is tried as each other word of its group. The
+     speed and CW groups are what uTestPrefsSearch needs ('make the CW
+     faster', 'change my CW speed'), and they are the only ones: issue 396
+     asks for a group "only where tests show a need". RIG/RADIO/TRANSCEIVER
+     and MEMORY/MACRO/MESSAGE were dropped on 2026-12-02 -- no test needed
+     them and they widened answers rather than improving them. Add a group
+     with the question that needs it, as a test. *)
+   PREFS_RELATED_WORDS_EN =
+      'SPEED WPM FASTER SLOWER;CW CODE';
+
+type
+   (* NOT SysUtils.TStringArray: that is an array of AnsiString (SysUtils is
+     built without UnicodeStrings), so every word stored in it would narrow,
+     and a translated word outside the ANSI code page would be mangled. *)
+   TPrefsWordList = array of string;
+
+   (* ONE QUESTION, parsed once per keystroke and scored against every row.
+
+     A class rather than a function because the parse -- splitting, dropping
+     filler, finding each word's related words -- is the same for every row,
+     and Preferences scores several hundred rows per keystroke. *)
+   TPrefsQuestion = class(TObject)
+   private
+      FLiteral: string;                  // the needle as typed, trimmed, upper case
+      FAllFiller: boolean;               // two or more words, every one filler
+      FWords: TPrefsWordList;              // the words left after the filler went
+      FRelated: array of TPrefsWordList;   // per word: the other words of its group
+   public
+      (* aFillerWords / aRelatedWords are the UI language's own lists, in the
+        formats above, ADDED to the English ones; '' adds nothing. *)
+      constructor Create(const aNeedle, aFillerWords, aRelatedWords: string);
+
+      (* How well one row answers the question. aHelpWords is the row's help
+        text passed through PrefsHelpWords ONCE, when the index is built, not
+        per keystroke. PREFS_MATCH_NONE = do not show it; higher sorts first. *)
+      function Score(const aCaption, aCommand, aHelpWords: string): integer;
+
+      (* The words the question pass searches for (the filler gone) -- for a
+        test, and for a caller that wants to say what was searched. *)
+      function WordCount: integer;
+      function WordAt(const aIndex: integer): string;
+   end;
+
+(* Help text as the question pass searches it: upper case, every character
+  that is not a letter or a digit made a space, and a space at each end, so
+  "the start of a word" is ' ' + word. Computed once per row. *)
+function PrefsHelpWords(const aHelpText: string): string;
 
 implementation
 
@@ -217,6 +320,312 @@ begin
       begin
       Result := best;
       end;
+end;
+
+(* ------------------------------------------------------ the question pass - *)
+
+(* A letter or digit, for splitting words. Anything above ASCII counts as a
+  letter, so a word in a translated help text is kept whole rather than cut at
+  its first accented letter. Already upper case when this is asked. *)
+function IsWordChar(const aChar: char): boolean;
+begin
+   Result := ((aChar >= 'A') and (aChar <= 'Z')) or
+             ((aChar >= '0') and (aChar <= '9')) or
+             (Ord(aChar) > 127);
+end;
+
+(* Upper case, every non-word character a space, runs of spaces kept (they
+  cost nothing to search past). *)
+function WordsOnly(const aText: string): string;
+var
+   i: integer;
+begin
+   Result := UpperCase(aText);
+   for i := 1 to Length(Result) do
+      begin
+      if not IsWordChar(Result[i]) then
+         begin
+         Result[i] := ' ';
+         end;
+      end;
+end;
+
+function PrefsHelpWords(const aHelpText: string): string;
+begin
+   if Trim(aHelpText) = '' then
+      begin
+      Result := '';
+      end
+   else
+      begin
+      Result := ' ' + WordsOnly(aHelpText) + ' ';
+      end;
+end;
+
+(* Split on spaces into upper-case words; empty pieces are dropped. *)
+procedure AppendWords(const aText: string; var aWords: TPrefsWordList);
+var
+   rest, word: string;
+   sp: integer;
+begin
+   rest := Trim(aText);
+   while rest <> '' do
+      begin
+      sp := Pos(' ', rest);
+      if sp = 0 then
+         begin
+         word := rest;
+         rest := '';
+         end
+      else
+         begin
+         word := Copy(rest, 1, sp - 1);
+         rest := Trim(Copy(rest, sp + 1, Length(rest)));
+         end;
+      if word <> '' then
+         begin
+         SetLength(aWords, Length(aWords) + 1);
+         aWords[High(aWords)] := word;
+         end;
+      end;
+end;
+
+function InWords(const aWord: string; const aWords: TPrefsWordList): boolean;
+var
+   i: integer;
+begin
+   Result := False;
+   for i := 0 to High(aWords) do
+      begin
+      if aWords[i] = aWord then
+         begin
+         Result := True;
+         Exit;
+         end;
+      end;
+end;
+
+(* Does the help text hold aWord at the START of one of its words? A one- or
+  two-letter word must be the WHOLE word -- 'CW' must not be found in every
+  CWxxx, and a help text runs to 900 characters, so a loose short match would
+  find nearly every row. *)
+function HelpHasWord(const aHelpWords, aWord: string): boolean;
+begin
+   if (aHelpWords = '') or (aWord = '') then
+      begin
+      Result := False;
+      end
+   else if Length(aWord) <= 2 then
+      begin
+      Result := Pos(' ' + aWord + ' ', aHelpWords) > 0;
+      end
+   else
+      begin
+      Result := Pos(' ' + aWord, aHelpWords) > 0;
+      end;
+end;
+
+constructor TPrefsQuestion.Create(const aNeedle, aFillerWords, aRelatedWords: string);
+var
+   typed, filler, words, groupWords: TPrefsWordList;
+   groups: string;
+   rest, group: string;
+   i, j, k, semi: integer;
+begin
+   inherited Create;
+   FLiteral := Trim(UpperCase(aNeedle));
+
+   SetLength(typed, 0);
+   AppendWords(WordsOnly(aNeedle), typed);
+
+   SetLength(filler, 0);
+   AppendWords(PREFS_FILLER_WORDS_EN, filler);
+   AppendWords(WordsOnly(aFillerWords), filler);
+
+   SetLength(words, 0);
+   for i := 0 to High(typed) do
+      begin
+      if not InWords(typed[i], filler) then
+         begin
+         SetLength(words, Length(words) + 1);
+         words[High(words)] := typed[i];
+         end;
+      end;
+
+   (* "how do I" is a question with nothing in it (see Score for the one
+     way such a needle still finds a row). One word is never filler: it is
+     somebody typing, and the first pass takes it literally. *)
+   FAllFiller := (Length(typed) > 1) and (Length(words) = 0);
+
+   SetLength(FWords, Length(words));
+   SetLength(FRelated, Length(words));
+   for i := 0 to High(words) do
+      begin
+      FWords[i] := words[i];
+      SetLength(FRelated[i], 0);
+      end;
+
+   (* Each word's related words: every OTHER word of every group it is in. *)
+   groups := PREFS_RELATED_WORDS_EN;
+   if Trim(aRelatedWords) <> '' then
+      begin
+      groups := groups + ';' + aRelatedWords;
+      end;
+   rest := groups;
+   while rest <> '' do
+      begin
+      semi := Pos(';', rest);
+      if semi = 0 then
+         begin
+         group := rest;
+         rest  := '';
+         end
+      else
+         begin
+         group := Copy(rest, 1, semi - 1);
+         rest  := Copy(rest, semi + 1, Length(rest));
+         end;
+
+      SetLength(groupWords, 0);
+      AppendWords(WordsOnly(group), groupWords);
+      for i := 0 to High(FWords) do
+         begin
+         if not InWords(FWords[i], groupWords) then
+            begin
+            Continue;
+            end;
+         for j := 0 to High(groupWords) do
+            begin
+            if (groupWords[j] <> FWords[i]) and
+               not InWords(groupWords[j], FRelated[i]) then
+               begin
+               k := Length(FRelated[i]);
+               SetLength(FRelated[i], k + 1);
+               FRelated[i][k] := groupWords[j];
+               end;
+            end;
+         end;
+      end;
+end;
+
+function TPrefsQuestion.WordCount: integer;
+begin
+   Result := Length(FWords);
+end;
+
+function TPrefsQuestion.WordAt(const aIndex: integer): string;
+begin
+   Result := FWords[aIndex];
+end;
+
+function TPrefsQuestion.Score(const aCaption, aCommand, aHelpWords: string): integer;
+var
+   cap, cmd: string;
+   literal, i, j, s, matched, named, weakest: integer;
+   found: boolean;
+begin
+   Result := PREFS_MATCH_NONE;
+   if FLiteral = '' then
+      begin
+      Exit;
+      end;
+
+   (* THE FIRST PASS, UNCHANGED. Whatever it finds is found, above the rest
+     -- with ONE exception, a needle made only of filler words. "how do I"
+     is found by the first pass inside SHOW and WINDOW, which is noise; but
+     'my i' and 'my it' are an operator typing towards MY IOTA and MY ITU
+     ZONE, and must not empty the list mid-word. So for such a needle the
+     first pass counts only when every word STARTS a word of the name. *)
+   literal := PrefsMatchScore(aCaption, aCommand, FLiteral);
+   if FAllFiller and (literal < PREFS_MATCH_COMMAND_WORD) then
+      begin
+      Exit;
+      end;
+   if literal > PREFS_MATCH_NONE then
+      begin
+      Result := PREFS_RANK_LITERAL + literal;
+      Exit;
+      end;
+   if FAllFiller then
+      begin
+      Exit;
+      end;
+
+   if Length(FWords) = 0 then
+      begin
+      Exit;
+      end;
+
+   cap := UpperCase(aCaption);
+   cmd := UpperCase(aCommand);
+   matched := 0;
+   named   := 0;
+   weakest := PREFS_MATCH_EXACT;
+
+   for i := 0 to High(FWords) do
+      begin
+      s := TokenScore(cap, cmd, FWords[i]);
+      if s > PREFS_MATCH_NONE then
+         begin
+         Inc(matched);
+         Inc(named);
+         if s < weakest then
+            begin
+            weakest := s;
+            end;
+         Continue;
+         end;
+
+      (* A related word in the NAME stands in, ranked as the weakest kind of
+        name match -- and ahead of the word itself in the help, so 'CW speed'
+        finds CODE SPEED by its name rather than by its description. *)
+      found := False;
+      for j := 0 to High(FRelated[i]) do
+         begin
+         if TokenScore(cap, cmd, FRelated[i][j]) > PREFS_MATCH_NONE then
+            begin
+            Inc(matched);
+            Inc(named);
+            weakest := PREFS_MATCH_COMMAND_PART;
+            found   := True;
+            Break;
+            end;
+         end;
+      if found then
+         begin
+         Continue;
+         end;
+
+      if HelpHasWord(aHelpWords, FWords[i]) then
+         begin
+         Inc(matched);
+         Continue;
+         end;
+
+      (* Last, a related word in the help. *)
+      for j := 0 to High(FRelated[i]) do
+         begin
+         if HelpHasWord(aHelpWords, FRelated[i][j]) then
+            begin
+            Inc(matched);
+            Break;
+            end;
+         end;
+      end;
+
+   (* MORE THAN HALF. Two words need both, three need two, five need three. *)
+   if 2 * matched <= Length(FWords) then
+      begin
+      Exit;
+      end;
+
+   if named = 0 then
+      begin
+      weakest := PREFS_MATCH_NONE;
+      end;
+   Result := (matched * PREFS_RANK_PER_WORD) +
+             (named * PREFS_RANK_PER_NAMED_WORD) +
+             weakest;
 end;
 
 end.

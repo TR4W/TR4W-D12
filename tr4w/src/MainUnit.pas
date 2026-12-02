@@ -911,6 +911,7 @@ uses
   uHamScoreForm,           // CreateTR4WHamScoreWindow
   uExternalLoggersStatusForm, // CreateTR4WExternalLoggersWindow
   uVerificationForm,       // ShowVerificationChecks -- Tools menu
+  uHowDoIForm,             // ShowHowDoI -- Help menu, issue 396
   uSetupWizardForm,        // ShowSetupWizard -- Tools menu
   uCorrectStationFactsDialog, // ShowCorrectStationFacts -- Tools menu, issue 223
   uIntercomForm,           // CreateTR4WIntercomWindow
@@ -6703,6 +6704,13 @@ begin
     // with the website as a clickable link.  See src/ui/lcl/uAboutForm.pas.
     menu_about:
       ShowAboutBox;
+
+    (* ISSUE 396: which key runs a command, and where it is on the menu,
+      found from a typed question. The window runs nothing -- uHowDoIForm. *)
+    menu_how_do_i:
+      begin
+      ShowHowDoI;
+      end;
 
     // menu_send_bug: SendMail('tr4w@qrz.ru', True);
 

@@ -152,6 +152,9 @@ type
         or used as a command (issue 264: the keyer library, whose settings are
         in the keyer editor, a form not built while Preferences is open). *)
       Keywords: string;
+      (* The command's help text through uPrefsSearch.PrefsHelpWords, filled
+        once when the index is built (issue 396); '' when there is none. *)
+      HelpWords: string;
       SectionTag: NativeInt;
       SectionName: string;
       Control: TWinControl;
@@ -1672,7 +1675,7 @@ uses
    StrUtils,             // IfThen
    Math,                 // Max -- clamping the scroll position
    uLCLTranslate,
-   uPrefsSearch,   // PrefsMatchScore -- the ranking, unit tested without a UI
+   uPrefsSearch,   // TPrefsQuestion -- the ranking, unit tested without a UI
 {$IFDEF WINDOWS}
    Windows,   // SetCursor / LoadCursor / IDC_* -- see ShowBusyCursor below
 {$ENDIF}
@@ -5320,6 +5323,22 @@ begin
 
    SetLength(FSearchIndex, n);
 
+   (* THE HELP TEXT, so a question can be answered from a description (issue
+     396). Prepared once here, not per keystroke. The tooltip's own source:
+     the command's help in the UI language over English, '' where there is
+     none -- and in a dev tree with no help\ folder that is every row. *)
+   if FCommandHelp <> nil then
+      begin
+      for k := 0 to n - 1 do
+         begin
+         if FSearchIndex[k].Command <> '' then
+            begin
+            FSearchIndex[k].HelpWords :=
+               PrefsHelpWords(FCommandHelp.Describe(FSearchIndex[k].Command));
+            end;
+         end;
+      end;
+
    logger.Info('[Prefs] search index: %d entries (%d registered setting(s) exist)',
                [n, SettingCount]);
 end;
@@ -5601,6 +5620,7 @@ var
    i, j, score, count: integer;
    hit: TPrefsSearchHit;
    matchWords: string;
+   question: TPrefsQuestion;
 begin
    if not FSearchIndexBuilt then
       begin
@@ -5616,22 +5636,32 @@ begin
 
    count := 0;
    SetLength(FSearchHits, Length(FSearchIndex));
-   for i := 0 to High(FSearchIndex) do
-      begin
-      // Keywords rank as the command does: below the caption the row shows.
-      matchWords := FSearchIndex[i].Command;
-      if FSearchIndex[i].Keywords <> '' then
+   (* A PLAIN QUESTION IS ANSWERED TOO (issue 396): parsed once, scored per
+     row. Anything the old all-words search found is still found, above the
+     rest; the word lists are the UI language's, over English. *)
+   question := TPrefsQuestion.Create(aNeedle, SPrefsSearchFillerWords,
+                                     SPrefsSearchRelatedWords);
+   try
+      for i := 0 to High(FSearchIndex) do
          begin
-         matchWords := Trim(matchWords + ' ' + FSearchIndex[i].Keywords);
+         // Keywords rank as the command does: below the caption the row shows.
+         matchWords := FSearchIndex[i].Command;
+         if FSearchIndex[i].Keywords <> '' then
+            begin
+            matchWords := Trim(matchWords + ' ' + FSearchIndex[i].Keywords);
+            end;
+         score := question.Score(FSearchIndex[i].Caption, matchWords,
+                                 FSearchIndex[i].HelpWords);
+         if score > PREFS_MATCH_NONE then
+            begin
+            FSearchHits[count].Score := score;
+            FSearchHits[count].Entry := i;
+            Inc(count);
+            end;
          end;
-      score := PrefsMatchScore(FSearchIndex[i].Caption, matchWords, aNeedle);
-      if score > PREFS_MATCH_NONE then
-         begin
-         FSearchHits[count].Score := score;
-         FSearchHits[count].Entry := i;
-         Inc(count);
-         end;
-      end;
+   finally
+      question.Free;
+   end;
    SetLength(FSearchHits, count);
 
    // Insertion sort, descending by score then by caption. The caption tiebreak

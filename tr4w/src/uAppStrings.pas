@@ -2464,6 +2464,35 @@ resourcestring
      NONE, NAME ...) are config tokens and are not translated. *)
    SPrefsInitialExchangeSourceCaption = 'Initial Exchange Source';
    SPrefsInitialExchangeSourceNote    = 'Normally set automatically by the contest';
+   (* THE PREFERENCES SEARCH READS A PLAIN QUESTION (issue 396). Two word
+     lists, NOT sentences, for uPrefsSearch.TPrefsQuestion; the English lists
+     are always in force as well, so these ADD your language's words.
+
+     FILLER: words a question is made of that name no setting -- "how", "do",
+     "I", "the". Space separated. Keep it short: a word listed here can never
+     be searched for in a question.
+
+     RELATED: groups of words that mean the same thing to an operator,
+     separated by ';', the words of a group by spaces. A question word that
+     finds nothing is tried as each other word of its group.
+
+     Translate the words, not the punctuation. Leaving either as English is
+     harmless. *)
+   SPrefsSearchFillerWords    = 'a an the I me my to do does how can change have from set make what where when why is it of in on for with want turn get';
+   SPrefsSearchRelatedWords   = 'speed wpm faster slower; cw code';
+
+   (* HELP -> HOW DO I...? (issue 396, stage 4): a window that searches the
+     menu commands and their keys with the same question search. SMenuHowDoI
+     is the Help menu row AND the window's title. The window shows where a
+     command is; it never runs one. *)
+   SMenuHowDoI                = 'How do I...?';
+   SHowDoIQuestion            = 'Type a question or a few words, such as "change my CW speed":';
+   SHowDoIColumnCommand       = 'Command';
+   SHowDoIColumnKey           = 'Key';
+   SHowDoIColumnMenu          = 'Menu';
+   SHowDoIHint                = 'Shows which key runs a menu command and where it is on the menu. Nothing here runs a command. To find a setting, use the search box in Preferences.';
+   SHowDoINoMatch             = 'No menu command matches. Keys with no menu entry (Enter, the function-key messages, the editing keys) are not listed here.';
+   SHowDoIClose               = 'Close';
 
 implementation
 
