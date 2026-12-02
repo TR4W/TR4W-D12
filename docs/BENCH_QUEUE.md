@@ -120,7 +120,9 @@
   WITH a working keyring: give a radio a network password, save, restart, clear the password, save; the
   entry `TR4W/...` is gone from Seahorse ("Passwords and Keys"). (1d) If a remove ever times out, the
   wait is 10 s (a store or read 30 s) and the `[Keychain]` line says `did not answer a remove request
-  within 10 seconds`. (2) Same account: set a Hamscore password in Preferences and save. Expect at most 30 s
+  within 10 seconds`. (1e) With a stored password and the keyring LOCKED, clear the password and save: if
+  an unlock prompt appears, is 10 s enough to answer it? A remove that runs out of time turns the keyring
+  off for the rest of the session, stores included (the latch is shared). (2) Same account: set a Hamscore password in Preferences and save. Expect at most 30 s
   once, then one `[Keychain] ... cannot be saved` warning in the log and no dialog. (3) A Mac with the
   current `tr4w.json`: start twice; the second start logs no `could not be read back ... holds no such
   secret`. (4) Any platform: set SERVER PASSWORD to something other than `TR4WSERVER`, restart, and
