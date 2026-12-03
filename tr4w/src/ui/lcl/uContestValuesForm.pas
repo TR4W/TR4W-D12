@@ -159,6 +159,16 @@ type
   on that, because its QSO changed under it. Main thread. *)
 function ShowContestValues(aOpening: TContestValuesOpening): boolean;
 
+(* CORRECT LOGGED CONTACTS: the plan, ONE confirmation naming the counts and
+  the backup (Cancel is the default and the Esc answer), then the backup,
+  one transaction, and the announce with one rescore where a value scores.
+  Each failure is said. True, with the rows changed in aChanged, only when
+  something was committed. Shared by this window's correction step and View
+  / Edit Log's Change Common Values (uCommonValuesForm), so the two cannot
+  drift. Main thread. *)
+function RunLoggedValueCorrections(const aItems: TLoggedValueCorrections;
+                                   out aChanged: integer): boolean;
+
 implementation
 
 {$R *.lfm}
@@ -785,25 +795,14 @@ begin
 end;
 
 function TfrmContestValues.FillFilterChoices(aRow: TContestValueRow; aList: TStrings): integer;
-var
-   i: integer;
 begin
-   (* "Every contact" first for a fact; never for Operator (ruling Q8: a
-     multi-op log is never flattened). Answers how many items precede the
-     tally's values. *)
-   aList.Clear;
+   (* The rule is uContestValues' (shared with Change Common Values).
+     Answers how many items precede the tally's values. *)
+   LoggedValueFilterChoices(aRow.Key, aRow.Tally, aList);
    Result := 0;
    if not aRow.Key.IsOperator then
       begin
-      aList.Add(LclText(SContestValuesEveryContact));
       Result := 1;
-      end;
-   if aRow.Tally <> nil then
-      begin
-      for i := 0 to aRow.Tally.Count - 1 do
-         begin
-         aList.Add(LclText(FilterChoiceText(aRow, i)));
-         end;
       end;
 end;
 
@@ -976,22 +975,8 @@ begin
       (* The old-value filter: the chosen text names one of the tally's
          values, or "every contact" (a fact only). *)
       holding := Trim(UTF8Decode(grdCorrect.Cells[CCOL_HOLDING, gridRow]));
-      item.OldFilterOn := False;
-      item.OldText := '';
-      matched := (not row.Key.IsOperator) and (holding = SContestValuesEveryContact);
-      if (not matched) and (row.Tally <> nil) then
-         begin
-         for i := 0 to row.Tally.Count - 1 do
-            begin
-            if holding = FilterChoiceText(row, i) then
-               begin
-               item.OldFilterOn := True;
-               item.OldText := row.Tally.Values[i];
-               matched := True;
-               Break;
-               end;
-            end;
-         end;
+      matched := LoggedValueFilterOf(row.Key, row.Tally, holding,
+                                     item.OldFilterOn, item.OldText);
       if not matched then
          begin
          Say(UnicodeFormat(SContestValuesProblem,
@@ -1022,11 +1007,7 @@ end;
 procedure TfrmContestValues.btnApplyCorrectClick(Sender: TObject);
 var
    items: TLoggedValueCorrections;
-   plan, done: TLoggedValuesCorrectionResult;
-   lines: string;
-   i: integer;
-   it: TStationCorrectionResult;
-   answer: TModalResult;
+   changed: integer;
 begin
    grdCorrect.EditorMode := False;
    if not BuildCorrections(items) then
@@ -1038,9 +1019,32 @@ begin
       ModalResult := mrOk;
       Exit;
       end;
+   if not RunLoggedValueCorrections(items, changed) then
+      begin
+      Exit;
+      end;
+   FCorrected := True;
+   ModalResult := mrOk;
+end;
+
+function RunLoggedValueCorrections(const aItems: TLoggedValueCorrections;
+                                   out aChanged: integer): boolean;
+var
+   plan, done: TLoggedValuesCorrectionResult;
+   lines: string;
+   i: integer;
+   it: TStationCorrectionResult;
+   answer: TModalResult;
+begin
+   Result := False;
+   aChanged := 0;
+   if Length(aItems) = 0 then
+      begin
+      Exit;
+      end;
 
    (* WHAT WOULD CHANGE -- read only, so the question can name the counts. *)
-   plan := LogStorePlanLoggedValues(items);
+   plan := LogStorePlanLoggedValues(aItems);
    try
       if not plan.Ok then
          begin
@@ -1081,7 +1085,7 @@ begin
    end;
 
    (* THE CHANGE: one backup, one transaction, committed -- or nothing. *)
-   done := LogStoreCorrectLoggedValues(items, BackupDir);
+   done := LogStoreCorrectLoggedValues(aItems, BackupDir);
    try
       if not done.Ok then
          begin
@@ -1096,12 +1100,12 @@ begin
       (* COMMITTED: only now is anyone told; one rescore when a value scores. *)
       AnnounceStationCorrection(done.RowIds, done.RecordIndexes, done.Peer,
                                 done.NeedsRescore);
-      FCorrected := True;
+      aChanged := done.RowsChanged;
+      Result := True;
       Say(UnicodeFormat(SContestValuesCorrectDone, [done.RowsChanged, done.BackupPath]));
    finally
       done.Free;
    end;
-   ModalResult := mrOk;
 end;
 
 end.

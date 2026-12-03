@@ -129,6 +129,20 @@ function OperatorCallProblem(const aText: string): string;
 function RowIsCorrectable(aKey: TLoggedValueKey): boolean;
 function CorrectionOffered(aKey: TLoggedValueKey; const aNewValue: string): boolean;
 
+(* THE "ONLY CONTACTS HOLDING" CHOICES, as LCL text in aList (cleared
+  first): SContestValuesEveryContact first for a fact -- never for Operator
+  (ruling Q8: a multi-op log is never flattened) -- then each value the
+  tally holds, in its order (LoggedValueText). *)
+procedure LoggedValueFilterChoices(aKey: TLoggedValueKey; aTally: TLoggedValueTally;
+                                   aList: TStrings);
+
+(* WHICH FILTER A CHOSEN TEXT NAMES: every contact (aFilterOn False; a fact
+  only) or one of the tally's values (aFilterOn True, aOldText as the column
+  stores it). False when the text names neither. *)
+function LoggedValueFilterOf(aKey: TLoggedValueKey; aTally: TLoggedValueTally;
+                             const aChoice: string; out aFilterOn: boolean;
+                             out aOldText: AnsiString): boolean;
+
 (* THE CATEGORY LINE under the grid: each stated CATEGORY-* (Cabrillo
   spelling) of aSettings.Contest, joined by ', '; '' when none is stated. *)
 function StatedCategoriesText(aSettings: TR4WSettings): string;
@@ -410,6 +424,56 @@ end;
 function CorrectionOffered(aKey: TLoggedValueKey; const aNewValue: string): boolean;
 begin
    Result := RowIsCorrectable(aKey) and (Trim(aNewValue) <> '');
+end;
+
+procedure LoggedValueFilterChoices(aKey: TLoggedValueKey; aTally: TLoggedValueTally;
+                                   aList: TStrings);
+var
+   i: integer;
+begin
+   if aList = nil then
+      begin
+      Exit;
+      end;
+   aList.Clear;
+   if not aKey.IsOperator then
+      begin
+      aList.Add(LclText(SContestValuesEveryContact));
+      end;
+   if aTally <> nil then
+      begin
+      for i := 0 to aTally.Count - 1 do
+         begin
+         aList.Add(LclText(LoggedValueText(aTally.Values[i])));
+         end;
+      end;
+end;
+
+function LoggedValueFilterOf(aKey: TLoggedValueKey; aTally: TLoggedValueTally;
+                             const aChoice: string; out aFilterOn: boolean;
+                             out aOldText: AnsiString): boolean;
+var
+   i: integer;
+   choice: string;
+begin
+   aFilterOn := False;
+   aOldText := '';
+   choice := Trim(aChoice);
+   Result := (not aKey.IsOperator) and (choice = SContestValuesEveryContact);
+   if Result or (aTally = nil) then
+      begin
+      Exit;
+      end;
+   for i := 0 to aTally.Count - 1 do
+      begin
+      if choice = LoggedValueText(aTally.Values[i]) then
+         begin
+         aFilterOn := True;
+         aOldText := aTally.Values[i];
+         Result := True;
+         Exit;
+         end;
+      end;
 end;
 
 function StatedCategoriesText(aSettings: TR4WSettings): string;
