@@ -193,6 +193,31 @@ function StationFactFeedsScoring(aFact: TStationFact): boolean;
 function StationCorrectionAsks(aScope: TStationFactScope; aOffered: boolean;
                                aCount: integer): boolean;
 
+type
+   (* WHERE THE CONTEST'S VALUE OF ONE FACT COMES FROM -- the "This contest's
+      values" window's Source column (plan 2.2, stage 2).
+        cvsStated               the contest states its own value
+        cvsStatedSameAsStation  it states one, and it equals the station's
+                                (blanks around either do not count)
+        cvsFollowsStation       it states none: the station's value is used *)
+   TContestValueSource = (cvsStated, cvsStatedSameAsStation, cvsFollowsStation);
+
+function ContestValueSource(aSettings: TR4WSettings; aFact: TStationFact): TContestValueSource;
+
+(* THE WINDOW'S ROWS: every fact aContest's New Contest prompts ask for
+  (ContestUsesStationFact) PLUS every fact it states by any other route (a
+  .cfg import, an ITU zone), so every statement is visible and can be
+  cleared. No second list: the enumeration and the prompts decide. *)
+function ContestValueRows(aSettings: TR4WSettings; aContest: TContestBase): TStationFacts;
+
+(* "FOLLOW THE STATION": withdraw the contest's statement of aFact (ruling Q1:
+  the log row is then rewritten as 'station', which a reopen does not apply --
+  the caller records it with uLogStore.LogStoreRecordContestStatement and
+  StationFactCommand, which writes every name of the fact). True when it
+  changed; a fact the contest does not state is left as it is (False). Never
+  writes the station's value. *)
+function ClearContestValue(aSettings: TR4WSettings; aFact: TStationFact): boolean;
+
 implementation
 
 uses
@@ -390,6 +415,52 @@ function StationCorrectionAsks(aScope: TStationFactScope; aOffered: boolean;
 begin
    (* See the declaration. *)
    Result := (aScope = sfsAlsoContest) and aOffered and (aCount > 0);
+end;
+
+function ContestValueSource(aSettings: TR4WSettings; aFact: TStationFact): TContestValueSource;
+begin
+   (* See the declaration. *)
+   Result := cvsFollowsStation;
+   if (aSettings = nil) or (not aSettings.My.HasContestOverride(aFact)) then
+      begin
+      Exit;
+      end;
+   if Trim(aSettings.My.ContestOverride(aFact)) = Trim(aSettings.My.StationValue(aFact)) then
+      begin
+      Result := cvsStatedSameAsStation;
+      end
+   else
+      begin
+      Result := cvsStated;
+      end;
+end;
+
+function ContestValueRows(aSettings: TR4WSettings; aContest: TContestBase): TStationFacts;
+var
+   fact: TStationFact;
+begin
+   (* See the declaration. *)
+   Result := [];
+   for fact := Low(TStationFact) to High(TStationFact) do
+      begin
+      if ((aSettings <> nil) and aSettings.My.HasContestOverride(fact)) or
+         ContestUsesStationFact(aContest, fact) then
+         begin
+         Include(Result, fact);
+         end;
+      end;
+end;
+
+function ClearContestValue(aSettings: TR4WSettings; aFact: TStationFact): boolean;
+begin
+   (* See the declaration. *)
+   Result := False;
+   if (aSettings = nil) or (not aSettings.My.HasContestOverride(aFact)) then
+      begin
+      Exit;
+      end;
+   aSettings.My.ClearContestOverride(aFact);
+   Result := True;
 end;
 
 end.

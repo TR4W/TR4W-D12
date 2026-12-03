@@ -107,6 +107,34 @@ type
    end;
    TStationFactCorrections = array of TStationFactCorrection;
 
+   (* ONE ROW OF THE CONTEST VALUES WINDOW (plan 2.4 / 2.5, 2026-12-03): a
+      station fact, or the Operator row (IsOperator; Fact is then not read).
+      Operator is not a TStationFact: it lives in CurrentOperator, per
+      position, and on the QSO as operator_call. *)
+   TLoggedValueKey = record
+      IsOperator: boolean;
+      Fact: TStationFact;
+   end;
+
+   (* ONE VALUE OF THE WINDOW TO CORRECT ON LOGGED QSOs -- what
+      uLogStore.LogStoreCorrectLoggedValues takes. A RECORD BECAUSE IT IS AN
+      INTERFACE PARAMETER, like TStationFactCorrection.
+        Value        which row
+        NewText      the new value AS TYPED, UTF8Encoded
+        OldFilterOn  only rows holding OldText change; REQUIRED for Operator
+        OldText      as the column stores it -- exactly a TLoggedValueTally
+                     value ('' = none; a zone's digits)
+        FromIndex    0 = every record; else from that record index on (the
+                     index RowIdAtIndex counts) *)
+   TLoggedValueCorrection = record
+      Value: TLoggedValueKey;
+      NewText: AnsiString;
+      OldFilterOn: boolean;
+      OldText: AnsiString;
+      FromIndex: Int64;
+   end;
+   TLoggedValueCorrections = array of TLoggedValueCorrection;
+
 (* WRITE ONE sfkAsTyped FACT'S TEXT INTO aFacts -- aValue is the resolved
   setting (Settings.My.Resolved(aFact)), UTF8Encoded here: a name may be
   Cyrillic, and the record's fields are AnsiString. A fact that is not
