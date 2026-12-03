@@ -1009,6 +1009,12 @@ function StrToTransport(const aValue: string): TRadioTransport;
 
 function RotatorTcpEndpointIsValid(const aHost: string; const aTCPPort: integer): boolean;
 
+(* WHICH ENDPOINT THE ACTIVE ROTATOR NAMES, as one comparable string; '' with no
+  rotator. Preferences takes it at load and validates the endpoint only when it
+  differs, so a bad definition already in the file does not block a save of
+  something else. *)
+function ActiveRotatorEndpointKey(const aStore: TRadioConfigStore): string;
+
 (* True when aRate is a legal frequency poll rate. *)
 function FrequencyPollRateInRange(const aRate: integer): boolean;
 
@@ -1557,6 +1563,26 @@ end;
 function RotatorTcpEndpointIsValid(const aHost: string; const aTCPPort: integer): boolean;
 begin
    Result := (Trim(aHost) <> '') and (aTCPPort >= 1) and (aTCPPort <= High(Word));
+end;
+
+function ActiveRotatorEndpointKey(const aStore: TRadioConfigStore): string;
+var
+   i: integer;
+   rotator: TRotatorDefinition;
+begin
+   Result := '';
+   if aStore.RotatorCount = 0 then
+      begin
+      Exit;
+      end;
+   i := aStore.IndexOfActiveRotator;
+   if i < 0 then
+      begin
+      i := 0;
+      end;
+   rotator := aStore.Rotator(i);
+   Result := rotator.Id + '|' + rotator.RotatorId + '|' + Trim(rotator.IPAddress) + '|' +
+             IntToStr(rotator.TCPPort);
 end;
 
 procedure TRotatorDefinition.Assign(const aOther: TRotatorDefinition);

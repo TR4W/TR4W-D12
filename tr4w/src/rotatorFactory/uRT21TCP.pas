@@ -51,6 +51,10 @@ type
       FLock: TCriticalSection;
       FPending: TBytes;
       FExpires: QWord;
+      (* Guarded by the unit's gLinkLock, with the hold count. *)
+      FOwnsSlot: boolean;
+      function ClaimSlot: boolean;
+      procedure YieldSlot;
       procedure TakePending(var aFrame: TBytes; var aExpires: QWord);
    protected
       procedure Execute; override;
@@ -59,6 +63,16 @@ type
       destructor Destroy; override;
       procedure QueueFrame(const aFrame: TBytes);
    end;
+
+(* THE RT-21 TAKES ONE TCP CLIENT AT A TIME, so anything else that wants to
+  connect (Find) holds the links first. HoldRT21Links asks every live link to
+  close its own socket and waits, bounded, until they have; no link connects
+  again until the matching ResumeRT21Links. A turn queued during the hold is
+  kept and sent on resume if it has not expired. Calls nest. Call both from the
+  same worker thread, never from a link. Returns True when a link had a
+  connection to give up. *)
+function HoldRT21Links: boolean;
+procedure ResumeRT21Links;
 
 implementation
 
@@ -72,9 +86,96 @@ const
    RT21_RECONNECT_QUIET_MS = 2000;
    RT21_MOVE_EXPIRY_MS = 3000;
    RT21_MOVE_GAP_MS = 500;
+   (* Longer than one connect plus the three identity replies. *)
+   RT21_RELEASE_WAIT_MS = 4000;
 
 var
    logger: TLogLogger;
+   gLinkLock: TCriticalSection;
+   gLinks: TList;
+   gHolds: integer = 0;
+
+function AnyLinkOwnsSlot: boolean;
+var
+   i: integer;
+begin
+   Result := False;
+   gLinkLock.Acquire;
+   try
+      for i := 0 to gLinks.Count - 1 do
+         begin
+         if TRT21TCPLink(gLinks[i]).FOwnsSlot then
+            begin
+            Result := True;
+            end;
+         end;
+   finally
+      gLinkLock.Release;
+   end;
+end;
+
+procedure WakeLinks;
+var
+   i: integer;
+begin
+   gLinkLock.Acquire;
+   try
+      for i := 0 to gLinks.Count - 1 do
+         begin
+         TRT21TCPLink(gLinks[i]).FWake.SetEvent;
+         end;
+   finally
+      gLinkLock.Release;
+   end;
+end;
+
+function LinksAreHeld: boolean;
+begin
+   gLinkLock.Acquire;
+   try
+      Result := gHolds > 0;
+   finally
+      gLinkLock.Release;
+   end;
+end;
+
+function HoldRT21Links: boolean;
+var
+   deadline: QWord;
+begin
+   gLinkLock.Acquire;
+   try
+      Inc(gHolds);
+   finally
+      gLinkLock.Release;
+   end;
+   Result := AnyLinkOwnsSlot;
+   WakeLinks;
+   deadline := GetTickCount64 + RT21_RELEASE_WAIT_MS;
+   while AnyLinkOwnsSlot and (GetTickCount64 < deadline) do
+      begin
+      Sleep(10);
+      end;
+   if AnyLinkOwnsSlot then
+      begin
+      logger.Warn('[RT-21] a live link did not release its connection in %d ms',
+         [RT21_RELEASE_WAIT_MS]);
+      end;
+end;
+
+procedure ResumeRT21Links;
+begin
+   gLinkLock.Acquire;
+   try
+      if gHolds > 0 then
+         begin
+         Dec(gHolds);
+         end;
+   finally
+      gLinkLock.Release;
+   end;
+   WakeLinks;
+end;
 
 constructor TRT21TCPConnection.Create(const aHost: string; aPort: word; aConnectMs: integer);
 begin
@@ -230,6 +331,12 @@ begin
    FPort := aPort;
    FWake := TEvent.Create(nil, False, False, '');
    FLock := TCriticalSection.Create;
+   gLinkLock.Acquire;
+   try
+      gLinks.Add(Self);
+   finally
+      gLinkLock.Release;
+   end;
    Start;
 end;
 
@@ -241,8 +348,39 @@ begin
       FWake.SetEvent;
       end;
    inherited Destroy;
+   (* Off the list before the event goes: WakeLinks signals it. *)
+   gLinkLock.Acquire;
+   try
+      gLinks.Remove(Self);
+   finally
+      gLinkLock.Release;
+   end;
    FWake.Free;
    FLock.Free;
+end;
+
+function TRT21TCPLink.ClaimSlot: boolean;
+begin
+   gLinkLock.Acquire;
+   try
+      Result := gHolds = 0;
+      if Result then
+         begin
+         FOwnsSlot := True;
+         end;
+   finally
+      gLinkLock.Release;
+   end;
+end;
+
+procedure TRT21TCPLink.YieldSlot;
+begin
+   gLinkLock.Acquire;
+   try
+      FOwnsSlot := False;
+   finally
+      gLinkLock.Release;
+   end;
 end;
 
 procedure TRT21TCPLink.QueueFrame(const aFrame: TBytes);
@@ -291,7 +429,7 @@ begin
          // Meridian spaces motion commands. A newer turn can replace the
          // pending one during the wait, and closing wakes it immediately.
          nowMs := GetTickCount64;
-         while (not Terminated) and (nowMs < nextMove) do
+         while (not Terminated) and (nowMs < nextMove) and (not LinksAreHeld) do
             begin
             FWake.WaitFor(cardinal(nextMove - nowMs));
             nowMs := GetTickCount64;
@@ -300,11 +438,24 @@ begin
             begin
             Break;
             end;
+         (* This thread owns the socket, so it is the one that closes it. A
+           deliberate release arms no reconnect backoff and leaves the pending
+           turn where it is. *)
+         if not ClaimSlot then
+            begin
+            FreeAndNil(connection);
+            YieldSlot;
+            Continue;
+            end;
          frame := nil;
          TakePending(frame, expires);
          if (Length(frame) = 0) or (GetTickCount64 >= expires) or
             (GetTickCount64 < quietUntil) then
             begin
+            if connection = nil then
+               begin
+               YieldSlot;
+               end;
             Continue;
             end;
 
@@ -334,6 +485,7 @@ begin
             on E: Exception do
                begin
                FreeAndNil(connection);
+               YieldSlot;
                quietUntil := GetTickCount64 + RT21_RECONNECT_QUIET_MS;
                logger.Warn('[RT-21] %s:%d turn failed: %s', [FHost, FPort, E.Message]);
                end;
@@ -341,10 +493,17 @@ begin
          end;
    finally
       connection.Free;
+      YieldSlot;
    end;
 end;
 
 initialization
    logger := TLogLogger.GetLogger('TR4WDebugLog');
+   gLinkLock := TCriticalSection.Create;
+   gLinks := TList.Create;
+
+finalization
+   gLinks.Free;
+   gLinkLock.Free;
 
 end.

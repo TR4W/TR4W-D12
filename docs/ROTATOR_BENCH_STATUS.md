@@ -26,7 +26,8 @@ Compared with `C:\projects\RCF\Drivers\Rotator` and the five rotator classes lin
 TR4W stores a driver ID in the rotator definition, looks up the driver in `uRotatorRegistry`,
 and lets `uRotatorControl` open the port using that driver's serial settings. The driver
 encodes the azimuth and the controller facade owns the port. Preferences and Setup Wizard
-use the same registry as the legacy `ROTATOR TYPE` selector, which also accepts `NONE`.
+use the same registry as the legacy `ROTATOR TYPE` selector, which also offers `NONE`
+and leaves out TCP drivers, having no host or TCP port to give them.
 
 | RCF model | Comparison |
 |---|---|
@@ -77,7 +78,9 @@ The factory shares the native move encoder across serial and TCP. The TCP worker
 opens a connection on demand, verifies the controller, and checks for a heading
 reply before sending a turn. Repeated turns reuse the socket. A failed send drops
 that turn and allows a later command to reconnect. The controller can accept one
-TCP client at a time. The band map still shows the last commanded heading.
+TCP client at a time, so Find first has the live link close its connection. Saving
+Preferences keeps the live link unless the rotator's connection settings changed.
+The band map still shows the last commanded heading.
 
 ## What the DCU-1 run settled
 

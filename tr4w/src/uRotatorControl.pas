@@ -74,6 +74,11 @@ procedure OpenRotatorPorts;
 { How many rotators are live.  For the log and for a test. }
 function LiveRotatorCount: integer;
 
+(* NOTE ON ConfigureRotators: a call that leaves the active rotator's
+  transport settings as they were keeps the live rotator -- its connection, any
+  turn still queued, and the last commanded heading. Only a change to what the
+  driver or transport actually uses rebuilds it. *)
+
 (* WHERE THE BEAM POINTS NOW, for the band map's sort by beam heading (issue 82):
   the heading the first rotator serving aBandName was last TOLD to reach, or -1
   when there is none (no rotator serves the band, or none has been turned yet).
@@ -111,6 +116,7 @@ type
       Port: PortType;
       Bands: string;
       Name: string;
+      RotatorId: string;
       { The heading this rotator was last told to reach.  Kept because the UDP
         path takes a HEADING while a driver produces BYTES -- see SendToRotator.
         Reconstructing it from the payload would work today and would break the
@@ -326,26 +332,18 @@ begin
        Length(aBytes)]);
 end;
 
-procedure ClearLive;
-begin
-   if GLive <> nil then
-      begin
-      GLive.Clear;
-      end;
-end;
-
-procedure AddLive(const aName, aRotatorId, aPortName, aBands: string;
-                  const aIPAddress: string = ''; const aUDPPort: integer = 0;
-                  const aBaudRate: integer = 0; const aTCPPort: integer = 0);
+(* A rotator as a definition describes it, with nothing opened yet. nil for an
+  id this build does not have. *)
+function BuildLive(const aName, aRotatorId, aPortName, aBands: string;
+                   const aIPAddress: string = ''; const aUDPPort: integer = 0;
+                   const aBaudRate: integer = 0;
+                   const aTCPPort: integer = 0): TLiveRotator;
 var
    live: TLiveRotator;
 begin
-   if GLive = nil then
-      begin
-      GLive := TObjectList<TLiveRotator>.Create(True);
-      end;
-
+   Result := nil;
    live := TLiveRotator.Create;
+   live.RotatorId := aRotatorId;
    live.Name  := aName;
    live.Port  := PortFromName(aPortName);
    live.Bands := aBands;
@@ -400,13 +398,74 @@ begin
          end;
       end;
 
-   GLive.Add(live);
+   Result := live;
 end;
 
-procedure SeedFromLegacySettings;
+(* The baud rate a serial rotator would be opened at. *)
+function EffectiveBaud(const aLive: TLiveRotator): integer;
+begin
+   Result := aLive.BaudRate;
+   if Result = 0 then
+      begin
+      Result := aLive.Driver.PreferredBaudRate;
+      end;
+end;
+
+(* Whether two rotators would put the same bytes on the same wire. Only what
+  the driver's transport uses is compared; name and band claim are routing. *)
+function SameConnection(const aOld, aNew: TLiveRotator): boolean;
+begin
+   Result := SameTextAscii(aOld.RotatorId, aNew.RotatorId);
+   if not Result then
+      begin
+      Exit;
+      end;
+   case aNew.Driver.Transport of
+      rotUDP:
+         begin
+         Result := SameTextAscii(Trim(aOld.IPAddress), Trim(aNew.IPAddress)) and
+                   (aOld.UDPPort = aNew.UDPPort);
+         end;
+      rotTCP:
+         begin
+         Result := SameTextAscii(Trim(aOld.IPAddress), Trim(aNew.IPAddress)) and
+                   (aOld.TCPPort = aNew.TCPPort);
+         end;
+   else
+      begin
+      Result := (aOld.Port = aNew.Port) and (EffectiveBaud(aOld) = EffectiveBaud(aNew));
+      end;
+   end;
+end;
+
+(* Make aWanted the live set (nil for none). Takes ownership of it. *)
+procedure SetLive(aWanted: TLiveRotator);
+begin
+   if GLive = nil then
+      begin
+      GLive := TObjectList<TLiveRotator>.Create(True);
+      end;
+
+   if (aWanted <> nil) and (GLive.Count = 1) and SameConnection(GLive[0], aWanted) then
+      begin
+      GLive[0].Name := aWanted.Name;
+      GLive[0].Bands := aWanted.Bands;
+      aWanted.Free;
+      Exit;
+      end;
+
+   GLive.Clear;
+   if aWanted <> nil then
+      begin
+      GLive.Add(aWanted);
+      end;
+end;
+
+function LegacySeed: TLiveRotator;
 var
    id: string;
 begin
+   Result := nil;
    // THE MIGRATION PATH.  An operator who has never opened the Rotators page
    // still has ROTATOR TYPE and ROTATOR PORT from their ini, and must keep
    // working exactly as before.  Seeding one rotator from those means there is
@@ -432,12 +491,12 @@ begin
      rendered from an ordinal through PortTypeSA, which produced 'SERIAL 7'
      and could not express a device node.
 
-     The legacy seed passes no endpoint on purpose: AddLive fills it from the
+     The legacy seed passes no endpoint on purpose: BuildLive fills it from the
      same globals this path already represents, in one place rather than two. *)
    (* NORMALISED, because an ini written before 2026-09-13 holds 'SERIAL 7'
      and the store holds the OS name.  DeviceNameFromStoredPort translates
      that one case and passes a device node through untouched. *)
-   AddLive('Rotator', id,
+   Result := BuildLive('Rotator', id,
            AnsiString(DeviceNameFromStoredPort(Settings.Rotator.Port)), '');
    logger.Info('[uRotatorControl] seeded one %s rotator from the legacy settings', [id]);
 end;
@@ -445,8 +504,9 @@ end;
 procedure ConfigureRotators(const aStore: TRadioConfigStore);
 var
    active: integer;
+   wanted: TLiveRotator;
 begin
-   ClearLive;
+   wanted := nil;
 
    if aStore <> nil then
       begin
@@ -479,7 +539,7 @@ begin
 
       if active >= 0 then
          begin
-         AddLive(aStore.Rotator(active).Name,
+         wanted := BuildLive(aStore.Rotator(active).Name,
                  aStore.Rotator(active).RotatorId,
                  aStore.Rotator(active).ControlPort,
                  aStore.Rotator(active).Bands,
@@ -497,10 +557,11 @@ begin
          end;
       end;
 
-   if LiveRotatorCount = 0 then
+   if wanted = nil then
       begin
-      SeedFromLegacySettings;
+      wanted := LegacySeed;
       end;
+   SetLive(wanted);
 
    logger.Info('[uRotatorControl] %d rotator(s) live', [LiveRotatorCount]);
 end;

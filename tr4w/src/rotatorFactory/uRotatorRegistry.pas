@@ -23,7 +23,9 @@ unit uRotatorRegistry;
 
   Each driver registers itself in its unit's initialization section. Stable
   IDs are used by the library and the legacy ROTATOR TYPE setting. The legacy
-  setting also accepts NONE, which has no driver.
+  setting also offers NONE, which has no driver, and leaves out TCP drivers: it
+  has nowhere to take a host and TCP port from. A file that already holds such
+  an id still loads it unchanged; the turn then logs the missing endpoint.
 
   SELF-REGISTRATION HAS ONE HAZARD and it is worth naming: a unit dropped from
   the project link registers nothing and fails SILENTLY -- the rotator simply
@@ -210,16 +212,22 @@ end;
 function RotatorTypeVocabulary: TArray<string>;
 var
    ids: TArray<string>;
-   i: integer;
+   i, count, baud: integer;
 begin
    ids := RegisteredRotatorIds;
    Result := nil;
    SetLength(Result, Length(ids) + 1);
    Result[0] := 'NONE';
+   count := 1;
    for i := 0 to High(ids) do
       begin
-      Result[i + 1] := ids[i];
+      if RotatorTransportFor(ids[i], baud) <> rotTCP then
+         begin
+         Result[count] := ids[i];
+         Inc(count);
+         end;
       end;
+   SetLength(Result, count);
 end;
 
 initialization
