@@ -63,28 +63,29 @@ probe confirmed the same endpoint in 641 ms. Physical movement is a separate ben
 
 ## Remaining integration work
 
-1. **Make Find work after a turn.** The live TCP link keeps its socket open while
-   discovery opens a second one. The controller can refuse that second connection.
-   Coordinate Find with the active link for the same endpoint and cover both first
-   setup and rediscovery after a turn with a single-client fixture.
-   [TCP link](../tr4w/src/rotatorFactory/uRT21TCP.pas) · [Discovery](../tr4w/src/rotatorFactory/uRT21Discovery.pas)
-2. **Preserve the live rotator across unrelated Preferences saves.** Saving
-   Preferences rebuilds the live rotator and can discard pending motion, reset the
-   last requested heading, or wait for network I/O. Reconfigure only when the
-   active rotator's effective settings change. Validate the edited or newly selected
-   endpoint so a malformed TCP definition already in the store cannot block unrelated
-   settings saves. Test these paths through the active rotator configuration.
-   [Preferences save](../tr4w/src/ui/lcl/uPrefsForm.pas) · [Rotator controller](../tr4w/src/uRotatorControl.pas)
-3. **Show when a TCP turn is dropped.** The worker can discard an expired move or a
-   move during reconnect backoff. The band map uses the last requested bearing.
-   Surface an operator-visible failure so they know to issue a fresh command, and
-   test a disconnect followed by recovery without replay of the old request.
-   [TCP worker](../tr4w/src/rotatorFactory/uRT21TCP.pas) · [Normal turn entry point](../tr4w/src/uRotatorControl.pas)
-4. **Remove `RT21 TCP` from legacy `ROTATOR TYPE` choices.** The legacy seed has no
-   source for the TCP endpoint. Keep the TCP driver in the Preferences and Setup
-   Wizard lists, and update the vocabulary test to match transports the legacy
-   setting can configure. [Registry](../tr4w/src/rotatorFactory/uRotatorRegistry.pas) ·
-   [Rotator tests](../tr4w/test/unit/uTestRotatorFactory.pas)
+**Show when a TCP turn is dropped.** The worker can discard an expired move or a
+move during reconnect backoff, including a turn issued during a long Find. The band
+map uses the last requested bearing. Surface an operator-visible failure so they
+know to issue a fresh command, and test a disconnect followed by recovery without
+replay of the old request.
+[TCP worker](../tr4w/src/rotatorFactory/uRT21TCP.pas) · [Normal turn entry point](../tr4w/src/uRotatorControl.pas)
+
+## Closed on the rt21-followup branch
+
+- **Find with a one-client controller.** The RT-21 accepts one TCP connection at a
+  time. `FindRT21` holds every live link while it runs: each worker closes its own
+  socket, arms no backoff, and sends a still-unexpired queued turn afterwards. A
+  loopback fixture that closes a second client covers first setup and rediscovery.
+- **Unrelated Preferences saves.** `ConfigureRotators` keeps the live rotator when
+  the driver and the settings its transport uses are unchanged, so the connection,
+  queued turn and last heading survive. Preferences validates the active TCP
+  endpoint only when it was edited or newly selected since load. The key function is
+  unit tested; the form wiring has no automated test. The radio side's
+  `TAppliedRadioSnapshot` holds radio and keyer definitions by slot, so it was not
+  reused: here the live rotator itself is the record of what was applied.
+- **Legacy `ROTATOR TYPE`.** TCP drivers are no longer offered. A file that already
+  holds `RT21 TCP` loads it unchanged; with an empty rotator library the turn logs
+  the missing host and port.
 
 ## Physical bench checks
 
@@ -92,7 +93,9 @@ probe confirmed the same endpoint in 641 ms. Physical movement is a separate ben
    with the exact host and port. Check cancellation and the wait cursor. Accept the
    result, save it as the active rotator, and verify that the endpoint persists.
 2. Use the normal TR4W turn command and confirm the heading on the controller. Check
-   repeated TCP turns, rediscovery after a turn, and recovery after a power cycle.
+   repeated TCP turns, rediscovery after a turn (the controller must free its one
+   connection within the 250 ms Find allows; this is not measured), and recovery
+   after a power cycle.
    Verify that a previous turn does not replay after reconnect. Record firmware if
    it can be read locally and save the relevant `[RT-21]` log lines.
 3. Select **Green Heron RT-21 (Serial)** and verify turns at the controller's configured

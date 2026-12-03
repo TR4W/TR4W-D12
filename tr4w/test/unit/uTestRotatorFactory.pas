@@ -43,6 +43,11 @@ type
       procedure Test_RCFMoveFrames;
       procedure Test_RT21MoveAndReplies;
       procedure Test_RT21TCPProbeAndTurn;
+      procedure Test_RT21FindWithOneClientController;
+      procedure Test_ReconfigureKeepsAnUnchangedRotator;
+      procedure Test_ActiveRotatorEndpointKey;
+      procedure Test_LegacyRotatorTypeTcpStillLoads;
+      function ExpectMove(const aFrame: string): boolean;
       procedure Test_YaesuMatchesTheLegacyFormat;
       procedure Test_OrionMatchesTheLegacyFormat;
       procedure Test_DCU1SendsTargetAndStartTogether;
@@ -73,6 +78,9 @@ uses
    uRT21Discovery,
    uRT21TCP,
    uSettingsModel,
+   uJSON,
+   uRadioConfigStore,
+   uRotatorControl,
    uRotatorBase,
    uRotatorRegistry,
    uRotatorYaesu,
@@ -158,17 +166,211 @@ end;
 procedure TRotatorFactoryTests.Test_RotatorTypeCommandUsesRegistry;
 var
    ids, values: TArray<string>;
-   i: integer;
+   i, count, baud: integer;
 begin
    BeginTest('ROTATOR TYPE accepts NONE and the registered IDs');
    ids := RegisteredRotatorIds;
    values := Settings.AllowedValuesForCommand('ROTATOR TYPE');
-   CheckEquals(Length(ids) + 1, Length(values), 'settings vocabulary count');
    CheckEquals('NONE', values[0], 'legacy disable token');
+   count := 1;
    for i := 0 to High(ids) do
       begin
-      CheckEquals(ids[i], values[i + 1], 'registry ID in settings');
+      (* The legacy setting has nowhere to take a TCP endpoint from. *)
+      if RotatorTransportFor(ids[i], baud) <> rotTCP then
+         begin
+         CheckEquals(ids[i], values[count], 'registry ID in settings');
+         Inc(count);
+         end;
       end;
+   CheckEquals(count, Length(values), 'settings vocabulary count');
+   CheckTrue(IsRegistered('RT21 TCP'), 'the TCP driver stays in the registry');
+end;
+
+procedure TRotatorFactoryTests.Test_LegacyRotatorTypeTcpStillLoads;
+var
+   written, read: TR4WSettings;
+   obj: TJSONObject;
+begin
+   BeginTest('a settings file holding ROTATOR TYPE RT21 TCP loads unchanged');
+   written := TR4WSettings.Create;
+   read := TR4WSettings.Create;
+   try
+      written.Rotator.RotatorType := 'RT21 TCP';
+      obj := written.ToJSON;
+      try
+         read.FromJSON(obj);
+      finally
+         obj.Free;
+      end;
+      CheckEquals('RT21 TCP', read.Rotator.RotatorType, 'no other driver is selected');
+   finally
+      read.Free;
+      written.Free;
+   end;
+end;
+
+function TRotatorFactoryTests.ExpectMove(const aFrame: string): boolean;
+begin
+   Result := (FRT21Move.WaitFor(6000) = wrSignaled) and (FRT21MoveFrame = aFrame);
+end;
+
+procedure TRotatorFactoryTests.Test_RT21FindWithOneClientController;
+var
+   server: TIdTCPServer;
+   port: word;
+   link: TRT21TCPLink;
+   driver: TRotatorBase;
+   found: TRT21Found;
+begin
+   BeginTest('Find works against a one-client controller, before and after a turn');
+   FRT21Move := TEvent.Create(nil, False, False, '');
+   FRT21Identity := 'RT-21 4.13.2';
+   FRT21Status := '38.0;';
+   server := TIdTCPServer.Create(nil);
+   try
+      server.Bindings.Add.IP := '127.0.0.1';
+      (* Indy accepts the excess connection and closes it at once. *)
+      server.MaxConnections := 1;
+      server.OnExecute := RT21Exchange;
+      server.Active := True;
+      port := server.Bindings[0].Port;
+
+      link := TRT21TCPLink.Create('127.0.0.1', port);
+      driver := CreateRotator('RT21 TCP', link.QueueFrame);
+      try
+         (* aScanLan False throughout: a miss must never sweep the real LAN. *)
+         found := FindRT21('127.0.0.1', port, nil, False);
+         CheckEquals(port, found.Port, 'first setup: nothing holds the slot');
+         Sleep(300);
+
+         driver.TurnTo(7);
+         CheckTrue(ExpectMove('AP1007.0'#13), 'the turn reached the controller');
+         CheckEquals('', ProbeRT21('127.0.0.1', port).Host,
+                     'the fixture refuses a second client while the link is connected');
+
+         found := FindRT21('127.0.0.1', port, nil, False);
+         CheckEquals(port, found.Port, 'rediscovery after a turn');
+         Sleep(300);
+
+         driver.TurnTo(12);
+         CheckTrue(ExpectMove('AP1012.0'#13), 'the link reconnects with no backoff');
+
+         (* A turn queued while held is sent on resume. *)
+         HoldRT21Links;
+         try
+            driver.TurnTo(20);
+            CheckTrue(FRT21Move.WaitFor(300) = wrTimeout, 'nothing is sent while held');
+         finally
+            ResumeRT21Links;
+         end;
+         CheckTrue(ExpectMove('AP1020.0'#13), 'the held turn survived the hold');
+      finally
+         driver.Free;
+         link.Free;
+      end;
+   finally
+      server.Free;
+      FRT21Move.Free;
+   end;
+end;
+
+procedure TRotatorFactoryTests.Test_ReconfigureKeepsAnUnchangedRotator;
+var
+   first, second: TIdTCPServer;
+   store: TRadioConfigStore;
+   rot: TRotatorDefinition;
+   savedType: string;
+
+   function StartServer: TIdTCPServer;
+   begin
+      Result := TIdTCPServer.Create(nil);
+      Result.Bindings.Add.IP := '127.0.0.1';
+      Result.OnConnect := RT21Connected;
+      Result.OnExecute := RT21Exchange;
+      Result.Active := True;
+   end;
+
+begin
+   BeginTest('reconfiguring an unchanged rotator keeps its link, turn and heading');
+   FRT21Move := TEvent.Create(nil, False, False, '');
+   FRT21Identity := 'RT-21 4.13.2';
+   FRT21Status := '38.0;';
+   FRT21Connects := 0;
+   savedType := Settings.Rotator.RotatorType;
+   Settings.Rotator.RotatorType := 'NONE';
+   first := StartServer;
+   second := StartServer;
+   store := TRadioConfigStore.Create;
+   try
+      rot := TRotatorDefinition.Create;
+      rot.Name := 'Tower';
+      rot.RotatorId := 'RT21 TCP';
+      rot.IPAddress := '127.0.0.1';
+      rot.TCPPort := first.Bindings[0].Port;
+      store.AddRotator(rot);
+
+      ConfigureRotators(store);
+      TurnRotator(7, '');
+      (* At once, so the turn is still queued or in flight. *)
+      ConfigureRotators(store);
+      CheckTrue(ExpectMove('AP1007.0'#13), 'the pending turn survived');
+      CheckEquals(7, RotatorBeamHeading(''), 'the heading survived');
+
+      rot.Name := 'Renamed';
+      ConfigureRotators(store);
+      TurnRotator(12, '');
+      CheckTrue(ExpectMove('AP1012.0'#13), 'second turn');
+      CheckEquals(1, InterlockedCompareExchange(FRT21Connects, 0, 0), 'same connection');
+
+      rot.TCPPort := second.Bindings[0].Port;
+      ConfigureRotators(store);
+      CheckEquals(-1, RotatorBeamHeading(''), 'a changed endpoint is a new rotator');
+      TurnRotator(20, '');
+      CheckTrue(ExpectMove('AP1020.0'#13), 'turn on the new endpoint');
+      CheckEquals(2, InterlockedCompareExchange(FRT21Connects, 0, 0), 'a new connection');
+   finally
+      ConfigureRotators(nil);
+      Settings.Rotator.RotatorType := savedType;
+      store.Free;
+      second.Free;
+      first.Free;
+      FRT21Move.Free;
+   end;
+end;
+
+procedure TRotatorFactoryTests.Test_ActiveRotatorEndpointKey;
+var
+   store: TRadioConfigStore;
+   rot: TRotatorDefinition;
+   saved: string;
+begin
+   BeginTest('only an edited or newly selected endpoint changes the key');
+   store := TRadioConfigStore.Create;
+   try
+      CheckEquals('', ActiveRotatorEndpointKey(store), 'no rotator');
+      rot := TRotatorDefinition.Create;
+      rot.Name := 'Bad';
+      rot.RotatorId := 'RT21 TCP';
+      store.AddRotator(rot);
+      saved := ActiveRotatorEndpointKey(store);
+
+      rot.Name := 'Still bad';
+      rot.Bands := '20';
+      CheckTrue(saved = ActiveRotatorEndpointKey(store), 'name and bands are not the endpoint');
+      rot.IPAddress := 'rotator.local';
+      CheckTrue(saved <> ActiveRotatorEndpointKey(store), 'an edited host');
+
+      saved := ActiveRotatorEndpointKey(store);
+      rot := TRotatorDefinition.Create;
+      rot.Name := 'Other';
+      rot.RotatorId := 'RT21 TCP';
+      rot.IPAddress := 'rotator.local';
+      store.AddRotator(rot);
+      store.ActiveRotatorId := rot.Id;
+      CheckTrue(saved <> ActiveRotatorEndpointKey(store), 'a newly selected rotator');
+   finally
+      store.Free;
+   end;
 end;
 
 procedure TRotatorFactoryTests.Test_RCFMoveFrames;
@@ -258,7 +460,7 @@ begin
       found := ProbeRT21('127.0.0.1', port);
       CheckEquals('', found.Host, 'reject an unrelated controller after it reports a heading');
       FRT21Identity := 'RT-21 4.13.2';
-      found := FindRT21('127.0.0.1', port, nil);
+      found := FindRT21('127.0.0.1', port, nil, False);
       CheckEquals('127.0.0.1', found.Host, 'probe found the loopback controller');
       CheckEquals(port, found.Port, 'probe preserves the configured TCP port');
       CheckEquals('RT-21 4.13.2', found.Firmware, 'probe ignored echo and extracted firmware');
@@ -473,6 +675,10 @@ begin
    Test_RCFMoveFrames;
    Test_RT21MoveAndReplies;
    Test_RT21TCPProbeAndTurn;
+   Test_RT21FindWithOneClientController;
+   Test_ReconfigureKeepsAnUnchangedRotator;
+   Test_ActiveRotatorEndpointKey;
+   Test_LegacyRotatorTypeTcpStillLoads;
    Test_YaesuMatchesTheLegacyFormat;
    Test_OrionMatchesTheLegacyFormat;
    Test_DCU1SendsTargetAndStartTogether;

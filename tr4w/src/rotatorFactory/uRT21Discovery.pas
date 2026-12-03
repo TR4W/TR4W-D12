@@ -33,9 +33,13 @@ type
 { A hit must return a heading and RT-21 firmware or status on the same socket. }
 function ProbeRT21(const aHost: string; aPort: word): TRT21Found;
 
-{ Call from a worker. An empty Host in the result means no hit or cancelled. }
+(* Call from a worker. An empty Host in the result means no hit or cancelled.
+  Live TCP links give up their connections for the duration, because the
+  controller accepts one client. aScanLan False stops after the entered host:
+  the tests use it so they can never reach a controller on the LAN. *)
 function FindRT21(const aHost: string; aPort: integer;
-                  const aCancelled: IRT21ScanCancellation): TRT21Found;
+                  const aCancelled: IRT21ScanCancellation;
+                  aScanLan: boolean = True): TRT21Found;
 
 implementation
 
@@ -48,6 +52,9 @@ const
    SCAN_BUDGET_MS = 14000;
    CONNECT_MS = 500;
    REPLY_MS = 400;
+   (* Time for the controller to free its one slot after a link closes. A
+     guess: not measured on hardware. *)
+   SLOT_SETTLE_MS = 250;
    CONTROLLER_PORTS: array[0..1] of word = (6555, 6665);
 
 type
@@ -324,8 +331,9 @@ begin
    end;
 end;
 
-function FindRT21(const aHost: string; aPort: integer;
-                  const aCancelled: IRT21ScanCancellation): TRT21Found;
+function SearchForRT21(const aHost: string; aPort: integer;
+                       const aCancelled: IRT21ScanCancellation;
+                       aScanLan: boolean): TRT21Found;
 var
    hosts: TStringList;
    host: string;
@@ -348,7 +356,8 @@ begin
          hosts.Add(UTF8Encode(host));
          Result := ScanHosts(hosts, aPort, aCancelled);
          end;
-      if (Result.Host = '') and ((aCancelled = nil) or (not aCancelled.IsCancelled)) then
+      if aScanLan and (Result.Host = '') and
+         ((aCancelled = nil) or (not aCancelled.IsCancelled)) then
          begin
          AddLocalHosts(hosts);
          if host <> '' then
@@ -374,6 +383,21 @@ begin
       begin
       logger.Info('[RT-21] Find found no controller after %d ms', [GetTickCount64 - started]);
       end;
+end;
+
+function FindRT21(const aHost: string; aPort: integer;
+                  const aCancelled: IRT21ScanCancellation;
+                  aScanLan: boolean): TRT21Found;
+begin
+   try
+      if HoldRT21Links then
+         begin
+         Sleep(SLOT_SETTLE_MS);
+         end;
+      Result := SearchForRT21(aHost, aPort, aCancelled, aScanLan);
+   finally
+      ResumeRT21Links;
+   end;
 end;
 
 initialization

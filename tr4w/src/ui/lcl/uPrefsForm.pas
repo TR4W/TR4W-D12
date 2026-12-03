@@ -1099,6 +1099,8 @@ type
       (* How many external loggers the last SaveStore left waiting for a
         restart (ApplyExternalLoggerConfiguration's answer). *)
       FLoggersNeedingRestart: integer;
+      (* ActiveRotatorEndpointKey of the store as last loaded or saved. *)
+      FSavedRotatorEndpoint: string;
    private
 
       procedure RefreshRadioList;
@@ -2468,6 +2470,7 @@ begin
    SelectFirstSection;
    LogPhase(FTiming, 'SelectFirstSection');
    LoadStore;
+   FSavedRotatorEndpoint := ActiveRotatorEndpointKey(FStore);
    LogPhase(FTiming, 'LoadStore');
    RefreshAll;
    LogPhase(FTiming, 'RefreshAll');
@@ -2789,6 +2792,8 @@ begin
         SaveClusterPanels, which is where this used to run and could only ever
         see the previous contents. }
       TelnetRefreshClusterList;
+
+      FSavedRotatorEndpoint := ActiveRotatorEndpointKey(FStore);
 
       // HERE, not in the two ApplyNow call sites.  The broadcaster's settings
       // and the file must change together: a save that did not reconfigure
@@ -8902,7 +8907,8 @@ begin
       i := 0;
       end;
    rotator := FStore.Rotator(i);
-   if (RotatorTransportFor(rotator.RotatorId, baud) <> rotTCP) or
+   if (ActiveRotatorEndpointKey(FStore) = FSavedRotatorEndpoint) or
+      (RotatorTransportFor(rotator.RotatorId, baud) <> rotTCP) or
       RotatorTcpEndpointIsValid(rotator.IPAddress, rotator.TCPPort) then
       begin
       Exit;
@@ -10974,6 +10980,7 @@ begin
    sw := TStopwatch.StartNew;
    FStore.Clear;
    LoadStore;
+   FSavedRotatorEndpoint := ActiveRotatorEndpointKey(FStore);
    RefreshAll;
    // CLEARED AFTER THE REFRESH, not before.  Repopulating the controls fires
    // their change events, and while Loading suppresses the marker, clearing the
