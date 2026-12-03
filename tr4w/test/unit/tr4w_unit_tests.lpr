@@ -879,6 +879,9 @@ uTestContestFileKind       in 'uTestContestFileKind.pas',
       Edit QSO's check of a changed value, and the station-value correction. *)
    uStationFactChange   in '..\..\src\uStationFactChange.pas',
    uTestStationFactChange in 'uTestStationFactChange.pas',
+   (* The contest values window's rules (plan 2.4 / 2.5, stage 4). *)
+   uContestValues       in '..\..\src\uContestValues.pas',
+   uTestContestValues   in 'uTestContestValues.pas',
    (* A locked log: the busy classifier, the lock probe, the stale-snapshot
       write, the WRL worker's rollback and the watchdog (2026-10-31). *)
    uLogConnectionWatch  in '..\..\src\domain\uLogConnectionWatch.pas',
@@ -1643,6 +1646,7 @@ begin
    RegisterSuite(TServerWireFramesTests.Create('ServerWireFrames'));
    RegisterSuite(TLogMigrationBackupTests.Create('LogMigrationBackup'));
    RegisterSuite(TStationFactChangeTests.Create('StationFactChange'));
+   RegisterSuite(TContestValuesTests.Create('ContestValues'));
    RegisterSuite(TLogStoreTests.Create('LogStore'));
    RegisterSuite(TLogMyFactsTests.Create('LogMyFacts'));
    RegisterSuite(TPostUnitReportsTests.Create('PostUnitReports'));

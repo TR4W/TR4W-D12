@@ -505,6 +505,19 @@ Original stage 2 list:
   - clear then `Resolved` = station value;
   - clear of an unstated fact = no change.
 
+**Stages 3 and 4: BUILT 2026-12-03 in branch `values-form`, not committed;
+unit test run not completed (see the hand-off).** `src/uContestValues.pas` (the
+rules, `uTestContestValues`), `src/ui/lcl/uContestValuesForm.pas/.lfm` (modal;
+values step and correction step), Tools > This Contest's Values (menu id
+10027), Tools > Correct Station Facts opens the same window on its correction
+step (`uCorrectStationFactsDialog` deleted; its job is the correction step,
+whose unedited rows are offered unticked), the Station page's button and
+`uPrefsForm.ReloadPreferencesStationPage`, Login lifted into
+`MainUnit.ApplyOperatorLogin`, Edit QSO's Operator right-click. "Takes
+effect" is `uContestValues.StationFactLiveness`, a STATIC table (state, zones,
+grid: set-up at the next open; an asked-for value: CW messages at the next
+open), not walked per contest class. No GUI case was written (BENCH_QUEUE).
+
 **Stage 3: the form.**
 - `uContestValuesForm` (.pas/.lfm, `RegisterClass` if needed,
   `Lint-LFMProperties`).

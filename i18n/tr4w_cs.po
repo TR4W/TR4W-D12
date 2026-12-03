@@ -11301,6 +11301,7 @@ msgid "Band"
 msgstr "Pásmo"
 
 #: tfrmlogsearch.lbloperator.caption
+#: uappstrings.scontestvaluesoperator
 #, fuzzy
 msgid "Operator"
 msgstr "Provozovatel"
@@ -13715,4 +13716,296 @@ msgstr ""
 #: uappstrings.srotatorturnnotsent
 #, fuzzy
 msgid "Rotator turn to %d degrees was not sent. Issue the turn again."
+msgstr ""
+
+#: uappstrings.scontestvaluesapplybutton
+#, fuzzy
+msgid "Apply"
+msgstr ""
+
+#: uappstrings.scontestvaluesaskcorrect
+#, fuzzy
+msgid "The new values apply to new contacts. Also correct contacts already logged?"
+msgstr ""
+
+#: uappstrings.scontestvaluesaskno
+#, fuzzy
+msgid "No, new contacts only"
+msgstr ""
+
+#: uappstrings.scontestvaluesaskyes
+#, fuzzy
+msgid "Yes, choose which..."
+msgstr ""
+
+#: uappstrings.scontestvaluesback
+#, fuzzy
+msgid "Back"
+msgstr ""
+
+#: uappstrings.scontestvaluescancel
+#, fuzzy
+msgctxt "uappstrings.scontestvaluescancel"
+msgid "Cancel"
+msgstr ""
+
+#: uappstrings.scontestvaluescategories
+#, fuzzy
+msgid "Categories: %s"
+msgstr ""
+
+#: uappstrings.scontestvaluescategoriesnone
+#, fuzzy
+msgid "Categories: none stated"
+msgstr ""
+
+#: uappstrings.scontestvaluescolcorrect
+#, fuzzy
+msgid "Correct"
+msgstr ""
+
+#: uappstrings.scontestvaluescolcorrectto
+#, fuzzy
+msgid "Correct to"
+msgstr ""
+
+#: uappstrings.scontestvaluescoleffect
+#, fuzzy
+msgid "Takes effect"
+msgstr ""
+
+#: uappstrings.scontestvaluescolfollow
+#, fuzzy
+msgid "Follow the station"
+msgstr ""
+
+#: uappstrings.scontestvaluescolfromrecord
+#, fuzzy
+msgid "From log record"
+msgstr ""
+
+#: uappstrings.scontestvaluescollogged
+#, fuzzy
+msgid "Logged contacts"
+msgstr ""
+
+#: uappstrings.scontestvaluescolonlyholding
+#, fuzzy
+msgid "Only contacts holding"
+msgstr ""
+
+#: uappstrings.scontestvaluescolsends
+#, fuzzy
+msgid "Sends from the next contact"
+msgstr ""
+
+#: uappstrings.scontestvaluescolsource
+#, fuzzy
+msgid "Source"
+msgstr ""
+
+#: uappstrings.scontestvaluescolstation
+#, fuzzy
+msgid "Station default"
+msgstr ""
+
+#: uappstrings.scontestvaluescolvalue
+#, fuzzy
+msgid "Value"
+msgstr ""
+
+#: uappstrings.scontestvaluesconfirm
+#, fuzzy
+msgid ""
+"Apply these values to new contacts?\n"
+"\n"
+"%s"
+msgstr ""
+
+#: uappstrings.scontestvaluesconfirmline
+#, fuzzy
+msgid "%0:s: %1:s -> %2:s"
+msgstr ""
+
+#: uappstrings.scontestvaluescorrectbutton
+#, fuzzy
+msgid "Correct logged contacts..."
+msgstr ""
+
+#: uappstrings.scontestvaluescorrectconfirm
+#, fuzzy
+msgid ""
+"This CHANGES %0:d logged contact(s):\n"
+"%1:s\n"
+"\n"
+"The log is BACKED UP FIRST. Each changed contact is then sent again as an edit -- to Club Log, WRL and any other external logger, to the multi-op server and as a UDP replace -- and the log is rescored where a value scores."
+msgstr ""
+
+#: uappstrings.scontestvaluescorrectdone
+#, fuzzy
+msgid ""
+"%0:d logged contact(s) corrected.\n"
+"The log as it was is in %1:s"
+msgstr ""
+
+#: uappstrings.scontestvaluescorrectintro
+#, fuzzy
+msgid "Tick each value to correct on contacts already logged. The log is backed up first, and each changed contact is sent again as an edit. Operator changes only contacts logged at this position that hold the chosen call."
+msgstr ""
+
+#: uappstrings.scontestvaluescorrectline
+#, fuzzy
+msgid "%0:s -> \"%1:s\": %2:d (now %3:s). Not changed: %4:d imported, %5:d never recorded, %6:d per place, %7:d another value, %8:d other stations'. %9:d a peer's."
+msgstr ""
+
+#: uappstrings.scontestvalueseditcabrillo
+#, fuzzy
+msgid "Edit Cabrillo Summary..."
+msgstr ""
+
+#: uappstrings.scontestvalueseverycontact
+#, fuzzy
+msgid "(every contact)"
+msgstr ""
+
+#: uappstrings.scontestvaluesfixfirst
+#, fuzzy
+msgid "Correct the value marked in red first."
+msgstr ""
+
+#: uappstrings.scontestvaluesfollowtext
+#, fuzzy
+msgid "follow the station (%s)"
+msgstr ""
+
+#: uappstrings.scontestvaluesfrommycall
+#, fuzzy
+msgid "%s (from MY CALL)"
+msgstr ""
+
+#: uappstrings.scontestvaluesintro
+#, fuzzy
+msgid "What this contest sends from the next contact. Change a value, or tick \"Follow the station\" to use your station default again. Contacts already logged keep what they sent unless you correct them."
+msgstr ""
+
+#: uappstrings.scontestvaluesloggednone
+#, fuzzy
+msgid "(no contacts)"
+msgstr ""
+
+#: uappstrings.scontestvaluesmessagesatopen
+#, fuzzy
+msgid "next contact; CW messages at the next open"
+msgstr ""
+
+#: uappstrings.scontestvaluesmycall
+#, fuzzy
+msgid "MY CALL: %s (not changed here)"
+msgstr ""
+
+#: uappstrings.scontestvaluesmycalldiffers
+#, fuzzy
+msgid "MY CALL: %0:s for this contest; the station's call is %1:s (not changed here)"
+msgstr ""
+
+#: uappstrings.scontestvaluesmycallfallback
+#, fuzzy
+msgid "%s (MY CALL)"
+msgstr ""
+
+#: uappstrings.scontestvaluesnextcontact
+#, fuzzy
+msgid "next contact"
+msgstr ""
+
+#: uappstrings.scontestvaluesnothere
+#, fuzzy
+msgid "Not corrected here: %s. They change new contacts only (the license year has its own correction on the Preferences Station page)."
+msgstr ""
+
+#: uappstrings.scontestvaluesnotrecorded
+#, fuzzy
+msgid "%d not recorded"
+msgstr ""
+
+#: uappstrings.scontestvaluesoperatorproblem
+#, fuzzy
+msgid "This does not look like a callsign."
+msgstr ""
+
+#: uappstrings.scontestvaluesotherstations
+#, fuzzy
+msgid "%d logged at other stations"
+msgstr ""
+
+#: uappstrings.scontestvaluesproblem
+#, fuzzy
+msgid "%0:s: %1:s"
+msgstr ""
+
+#: uappstrings.scontestvaluessetupatopen
+#, fuzzy
+msgid "next contact; CW messages and contest set-up at the next open"
+msgstr ""
+
+#: uappstrings.scontestvaluesseveral
+#, fuzzy
+msgid "several values (%s)"
+msgstr ""
+
+#: uappstrings.scontestvaluessourcefollows
+#, fuzzy
+msgid "follows the station"
+msgstr ""
+
+#: uappstrings.scontestvaluessourceoperator
+#, fuzzy
+msgid "this position (Login)"
+msgstr ""
+
+#: uappstrings.scontestvaluessourcesame
+#, fuzzy
+msgid "this contest (same as the station)"
+msgstr ""
+
+#: uappstrings.scontestvaluessourcestated
+#, fuzzy
+msgid "this contest"
+msgstr ""
+
+#: uappstrings.scontestvaluestitle
+#, fuzzy
+msgid "This contest's values"
+msgstr ""
+
+#: uappstrings.scontestvaluesvaluecount
+#, fuzzy
+msgctxt "uappstrings.scontestvaluesvaluecount"
+msgid "%0:s %1:d"
+msgstr ""
+
+#: uappstrings.scontestvaluesvaluenone
+#, fuzzy
+msgctxt "uappstrings.scontestvaluesvaluenone"
+msgid "(none)"
+msgstr ""
+
+#: uappstrings.seditqsochangeoperatorall
+#, fuzzy
+msgid "Change in all records..."
+msgstr ""
+
+#: uappstrings.seditqsochangeoperatorsavefirst
+#, fuzzy
+msgid "Save or cancel this QSO's changes first: a correction of logged contacts can change this QSO too."
+msgstr ""
+
+#: uappstrings.smenucontestvalues
+#, fuzzy
+msgid "This Contest's Values..."
+msgstr ""
+
+#: uappstrings.sprefscontestvaluesbutton
+#, fuzzy
+msgid "This contest's values..."
 msgstr ""

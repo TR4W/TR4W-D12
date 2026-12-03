@@ -42,7 +42,7 @@
         <PackageName Value="LCL"/>
       </Item1>
     </RequiredPackages>
-    <Units Count="428">
+    <Units Count="430">
       <Unit0>
         <Filename Value="tr4w.lpr"/>
         <IsPartOfProject Value="True"/>
@@ -1880,6 +1880,17 @@
         <HasResources Value="True"/>
         <ResourceBaseClass Value="Form"/>
       </Unit427>
+      <Unit428>
+        <Filename Value="src/uContestValues.pas"/>
+        <IsPartOfProject Value="True"/>
+      </Unit428>
+      <Unit429>
+        <Filename Value="src/ui/lcl/uContestValuesForm.pas"/>
+        <IsPartOfProject Value="True"/>
+        <ComponentName Value="frmContestValues"/>
+        <HasResources Value="True"/>
+        <ResourceBaseClass Value="Form"/>
+      </Unit429>
     </Units>
   </ProjectOptions>
   <CompilerOptions>

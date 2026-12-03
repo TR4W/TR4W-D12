@@ -1057,17 +1057,39 @@ the contest's all-modes caption. **Do not add a fit rule**: the cell's own
 `FitCaption` shrinks and logs; `uTestTotalsModeText` measures `123/456` in the
 All column at `WS_MIN` through a real `TElementPanel`.
 
-## Tools > Correct Station Facts (issue 223, 2026-11-22)
+## Tools > This Contest's Values; Correct Station Facts is a way into it (2026-12-03)
 
-`src/ui/lcl/uCorrectStationFactsDialog.pas`, NO `.lfm`: the LCL's own
-`InputCombo` (which fact), `InputQuery` (the value, offered from
-`Settings.My.Resolved`; the first log record, 1-based) and `QuestionDlg`
-(the confirmation; Cancel is the default AND the Esc answer, compared by modal
-result). Every string through `LclText`. Menu id `menu_correct_station_facts`
-(10026) beside Run Verification Checks in `uMenu`; dispatched in `MainUnit`.
-Refused while the log is read-only. The rules, the write and the announce are
-not here (log-database). Not run on screen yet (BENCH_QUEUE); `InputCombo` was
-checked in the local `C:\Lazarus` only.
+`src/ui/lcl/uContestValuesForm.pas/.lfm`, MODAL, two steps on two alClient
+panels (one visible). The rules are `uContestValues` (a leaf, unit tested);
+the form renders them and calls the engine (`uStationFactChange`,
+`uLogStore.LogStorePlanLoggedValues` / `LogStoreCorrectLoggedValues`,
+`uEditQSO.AnnounceStationCorrection`). Plan:
+`docs/CONTEST_VALUES_WINDOW_PLAN.md`.
+
+- **The data is in the grid's cells**; the one typed field beside them is
+  `FRows` (`TContestValueRow`: key, what it showed at opening, what the contest
+  sent before, the tally). Drop-downs come from the grid's own pick-list editor
+  in `OnSelectEditor` (`StationFactChoices`); "Follow the station" is a
+  `cbsCheckboxColumn` ('1'/'0'), empty and reset on the Operator row. A refused
+  value is red through `OnPrepareCanvas`. The grid event signatures take
+  `AnsiString` explicitly (the LCL's 8-bit `string`).
+- **OK is the default button** (`Lint-FormDefaults`), and `btnOKClick` first
+  asks whether a cell editor of the grid has the focus: Enter typed there only
+  ends the edit. The correction step has no default (its button changes logged
+  contacts); `Default` and `Cancel` move between the steps in code.
+- Tools > Correct Station Facts (`menu_correct_station_facts`, 10026) opens it on
+  the CORRECTION step, where every correctable row is listed (edited rows
+  ticked, others unticked) -- that is the old one-fact dialog's job, and
+  `uCorrectStationFactsDialog` is deleted. Tools > This Contest's Values is
+  `menu_contest_values` (10027).
+- Operator is applied through `MainUnit.ApplyOperatorLogin`, which Login
+  (`menu_login`) calls too. Edit QSO's `edtOperator` has a `PopupMenu`
+  ("Change in all records...") that REPLACES its native cut/copy/paste menu;
+  it is refused while the QSO has unsaved edits, and Edit QSO closes when a
+  correction ran (its QSO changed under it).
+- After applying, `uPrefsForm.ReloadPreferencesStationPage` reloads an open,
+  untouched Preferences. Refused while the log is read-only or unusable. Not
+  run on screen yet (BENCH_QUEUE).
 
 ## The External loggers window (2026-11-24)
 

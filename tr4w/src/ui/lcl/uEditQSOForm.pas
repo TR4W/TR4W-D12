@@ -80,6 +80,7 @@ interface
 uses
   Classes, SysUtils, Forms, Controls, StdCtrls, ExtCtrls, DateTimePicker,
   LCLType,
+  Menus,         // TPopupMenu -- Operator's "Change in all records..."
   uTR4WStrings,
   uQsoMyFacts,   // TQsoMyFacts -- our station as recorded for the QSO
   uExternalDelivery,  // TDeliveryStatusList -- the deliveries btnDeliveries shows
@@ -145,7 +146,15 @@ type
 
     btnSave, btnCancel: TButton;
 
+    // OPERATOR'S RIGHT-CLICK (plan 2.5, ruling Q9): "Change in all records..."
+    // opens the contest values window on its Operator row. This menu REPLACES
+    // the box's native cut/copy/paste menu -- a control has one PopupMenu, and
+    // the LCL offers no way to add to the widget set's own.
+    pmOperator: TPopupMenu;
+    miChangeOperatorAll: TMenuItem;
+
     procedure HandleShow(Sender: TObject);
+    procedure miChangeOperatorAllClick(Sender: TObject);
     procedure HandleClose(Sender: TObject; var Action: TCloseAction);
     procedure HandleCloseQuery(Sender: TObject; var CanClose: boolean);
     function  ConfirmSave: boolean;
@@ -364,6 +373,8 @@ uses
   // resolves a name to the LAST unit declaring it).
   uAppStrings,        // SEditQSODeliveriesButton, SEditQSOMy* -- the our-station group
   Math,               // Max -- the measured layout
+  Dialogs,            // ShowMessage -- Operator's right-click refusal
+  uContestValuesForm, // ShowContestValues -- Operator's "Change in all records..."
   uDeliveryStatusForm, // ShowDeliveryStatus -- the delivery window
   uEditQSO,           // the load and save halves, which stayed put
   uLCLFormHelpers,    // ShowModalOverWin32Parent; TextWidthInFont, WidestText
@@ -1240,6 +1251,7 @@ begin
    (* The .lfm text is a placeholder: the catalogue is the one route. Before
       FitLayout, which measures it. *)
    btnDeliveries.Caption := SEditQSODeliveriesButton;
+   miChangeOperatorAll.Caption := SEditQSOChangeOperatorAll;
 
    // LoadQSOIntoEditForm answers False for the records this dialog refuses to
    // edit -- a note, a skipped QSO, anything that is not rkQSO, or a log that
@@ -1326,6 +1338,23 @@ begin
       // Not dirty any more, so HandleCloseQuery does not ask a second time for
       // the same action. The button's enabled state IS the dirty flag.
       btnSave.Enabled := False;
+      Close;
+      end;
+end;
+
+procedure TfrmEditQSO.miChangeOperatorAllClick(Sender: TObject);
+begin
+   (* Refused while this QSO holds unsaved edits: a correction can change
+     this QSO's row, and closing over it would lose them. *)
+   if btnSave.Enabled then
+      begin
+      ShowMessage(SEditQSOChangeOperatorSaveFirst);
+      Exit;
+      end;
+   (* The QSO on screen is stale once logged contacts were corrected: close
+     without saving, so it cannot write the old operator back. *)
+   if ShowContestValues(cvoOperator) then
+      begin
       Close;
       end;
 end;

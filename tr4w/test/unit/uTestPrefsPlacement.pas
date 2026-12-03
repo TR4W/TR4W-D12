@@ -1201,6 +1201,15 @@ begin
                begin
                Continue;
                end;
+            (* A button is a Tab stop that is no input: the page's "This
+              contest's values..." (2026-12-03). Counted apart, and it must
+              come after every input. *)
+            if stop is TButton then
+               begin
+               CheckEquals(Length(rows), n,
+                           stop.Name + ': a button comes after every input');
+               Continue;
+               end;
             CheckTrue(not (stop is TStaticText),
                       stop.Name + ': a caption is not a Tab stop');
             if n <= High(rows) then

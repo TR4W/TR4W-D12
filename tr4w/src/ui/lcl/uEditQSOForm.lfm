@@ -648,8 +648,15 @@ object frmEditQSO: TfrmEditQSO
     Height = 21
     Top = 356
     Width = 135
+    PopupMenu = pmOperator
     TabOrder = 26
     OnChange = FieldChanged
+  end
+  object pmOperator: TPopupMenu
+    object miChangeOperatorAll: TMenuItem
+      Caption = '(assigned at run time)'
+      OnClick = miChangeOperatorAllClick
+    end
   end
   object btnCancel: TButton
     Left = 483

@@ -300,6 +300,13 @@ var
 procedure CheckNumber;
 procedure OpenListOfMessages;
 procedure OpenStationInformationWindow(const aOnAccept: TCabrilloSummaryAction);
+(* LOGIN: aCall becomes this position's operator -- checked as a callsign
+  (uContestValues.OperatorCallProblem: Login's two tiers), then the operator
+  panel, the restart file and the peers' station status. False, changing
+  nothing, when the call is refused. ONE routine for the Login menu item and
+  the contest values window's Operator row (plan 2.5), so the two cannot
+  drift. It never writes MY CALL or a setting. Main thread. *)
+function ApplyOperatorLogin(const aCall: string): boolean;
 function GetAddMultBand(Mult: TAdditionalMultByBand; Band: BandType): BandType;
 procedure scWK_RESET; // n4af 4.43.10
 procedure SetCommand(const c: string);
@@ -913,7 +920,8 @@ uses
   uVerificationForm,       // ShowVerificationChecks -- Tools menu
   uHowDoIForm,             // ShowHowDoI -- Help menu, issue 396
   uSetupWizardForm,        // ShowSetupWizard -- Tools menu
-  uCorrectStationFactsDialog, // ShowCorrectStationFacts -- Tools menu, issue 223
+  uContestValuesForm,  // ShowContestValues -- Tools menu, plan 2.4 (issues 223, 241, 401, 418)
+  uContestValues,      // OperatorCallProblem -- ApplyOperatorLogin's check
   uIntercomForm,           // CreateTR4WIntercomWindow
   uRadioPanelForm,         // CreateTR4WRadioPanelWindow -- both radios
   uNetworkForm,            // CreateTR4WNetworkWindow
@@ -6638,9 +6646,11 @@ begin
       The checks are read-only and the window runs them itself, so there is
       nothing to set up here. *)
     menu_run_verification_checks: ShowVerificationChecks;
-    (* ISSUE 223: one station value on every logged QSO, backed up first and
-      ending in a rescore -- uCorrectStationFactsDialog. *)
-    menu_correct_station_facts: ShowCorrectStationFacts;
+    (* ISSUE 223 AND PLAN 2.4: Correct Station Facts is a way into the
+      contest values window, whose correction step does that job (backed up
+      first, ending in a rescore). One window, one engine. *)
+    menu_correct_station_facts: ShowContestValues(cvoCorrectLogged);
+    menu_contest_values: ShowContestValues(cvoValues);
     (* THE SETUP WIZARD ON REQUEST -- it opens by itself only on a brand-new
       install (uProgramMain); this is every later time. *)
     menu_setup_wizard: ShowSetupWizard;
@@ -6859,31 +6869,14 @@ begin
         TempCallstring := QuickEditResponse(TC_CURRENT_OPERATOR_CALLSIGN, High(CurrentOperator));
         if length(TempCallstring) > 0 then
            begin
-           // A US-looking call is held to the stricter US form; anything else
-           // only has to be a good callsign. Same two tiers as before, with
-           // the regexes replaced by uCallSignRoutines -- see IsAGoodCall.
-           if IsAUSPrefix(TempCallString) then
-              begin
-              loginAccepted := IsAGoodUSCall(TempCallString);
-              end
-           else
-              begin
-              loginAccepted := IsAGoodCall(TempCallString);
-              end;
-
-           if loginAccepted then
-              begin
-              SetCharBuffer(CurrentOperator, TempCallstring);
-              TR4WMainForm.pnlCurrentOperator.Caption := LclText(CharBufferText(CurrentOperator));
-              Sheet.SaveRestartFile; // Issue 661 ny4i
-              SendStationStatus(sstOperator);
-              end
-           else
+           (* The checks and the steps are ApplyOperatorLogin's, shared with
+             the contest values window's Operator row. *)
+           loginAccepted := ApplyOperatorLogin(string(TempCallstring));
+           if not loginAccepted then
               begin
               ShowMessage(TC_LOGINCALLDOESLOOKLIKECALLSIGN);
               end;
            end;
-        // ShowMessage(CurrentOperator);
       end;
 
     menu_net_connect:
@@ -12519,6 +12512,25 @@ end;
 procedure OpenStationInformationWindow(const aOnAccept: TCabrilloSummaryAction);
 begin
   ShowCreateCabrillo(aOnAccept);
+end;
+
+function ApplyOperatorLogin(const aCall: string): boolean;
+var
+   call: string;
+begin
+   (* See the declaration. The check is the leaf's (unit tested): a US
+     prefix is held to the US form, anything else need only be a good call,
+     and the call fits the operator column. *)
+   call := UpperCase(Trim(aCall));
+   Result := OperatorCallProblem(call) = '';
+   if not Result then
+      begin
+      Exit;
+      end;
+   SetCharBuffer(CurrentOperator, call);
+   TR4WMainForm.pnlCurrentOperator.Caption := LclText(CharBufferText(CurrentOperator));
+   Sheet.SaveRestartFile; // Issue 661 ny4i
+   SendStationStatus(sstOperator);
 end;
 
 procedure OpenListOfMessages;

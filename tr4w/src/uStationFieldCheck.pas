@@ -92,6 +92,9 @@ const
      the Station page read these. *)
    FIELD_DAY_CLASS_LETTERS        = 'ABCDEF';
    WINTER_FIELD_DAY_CLASS_LETTERS = 'IOHM';
+   (* THE SWEEPSTAKES PRECEDENCE LETTERS, named once: IsPrecedence reads
+     them, and the contest values window offers them as a drop-down. *)
+   PRECEDENCE_LETTERS             = 'QABUMS';
 
 (* '' when aText is acceptable for the Station-page setting aCommand (its
   command name, 'MY GRID'), else a short, translated reason. aText is
@@ -423,7 +426,7 @@ end;
 
 function IsPrecedence(const aText: string): boolean;
 begin
-   Result := (Length(aText) = 1) and (Pos(UpCase(aText[1]), 'QABUMS') > 0);
+   Result := (Length(aText) = 1) and (Pos(UpCase(aText[1]), PRECEDENCE_LETTERS) > 0);
 end;
 
 function ShouldHoldFocus(const aProblem, aText: string;
