@@ -577,10 +577,9 @@ New questions from 2.4 and 2.5:
   **Recommend:** the backup is enough for now; the right-click opens this
   window with the Operator row selected.
 
-- **Q10 (county, 2.6).** In a QSO party, when the operator picks a county as
-  `MY COUNTY`, should it also fill the county key that party sends, and the
-  reverse? **Recommend: yes, from the key to the county** (the key is what is
-  sent, and the party's file names the county); not the reverse.
+- **Q10 (county, 2.6). ANSWERED by NY4I 2026-12-03: yes.** In a QSO party the
+  county key that is sent also fills `MY COUNTY` (the party's file names the
+  county). Picking a county does not change the key.
 
 - **Q1 (#241 B, clearing).** Clearing a contest value makes the contest follow
   the station default again. In the log, the row is rewritten as a "station"
