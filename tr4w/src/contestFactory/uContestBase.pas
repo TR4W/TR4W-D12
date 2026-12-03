@@ -758,6 +758,9 @@ type
                                    var aExch: ContestExchange): boolean; virtual; abstract;
       function ParseRSTLongJAPrefecture(const aText: string; var aExch: ContestExchange): boolean; virtual; abstract;
       function ParseRSTNameAndQTH(const aText: string; var aExch: ContestExchange): boolean; virtual; abstract;
+      (* General QSO: RS(T), name, state and grid in any order, each word read
+         by its shape -- LOGSTUFF.ProcessFreeFormRSTNameAndQTHExchange. *)
+      function ParseFreeFormRSTNameAndQTH(const aText: string; var aExch: ContestExchange): boolean; virtual; abstract;
       function ParseRSTPossibleDomesticQTHAndPower(const aText: string; var aExch: ContestExchange): boolean; virtual; abstract;
       function ParseRSTPower(const aText: string; var aExch: ContestExchange): boolean; virtual; abstract;
       function ParseRSTPrefecture(const aText: string; var aExch: ContestExchange): boolean; virtual; abstract;

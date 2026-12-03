@@ -741,6 +741,10 @@ function ProcessRSTAndQTHExchange(Exchange: ShortString; var RXData:
   ContestExchange): boolean;
 function ProcessRSTNameAndQTHExchange(Exchange: Str80; var RXData:
   ContestExchange): boolean;
+(* General QSO's free-form reading: RS(T), name, state and grid in any order --
+  see the implementation. In the interface for uTestRSTWordReading. *)
+function ProcessFreeFormRSTNameAndQTHExchange(Exchange: Str80; var RXData:
+  ContestExchange): boolean;
 function ProcessRSTAndPOTAPark(Exchange: ShortString; var RXData:
   ContestExchange): boolean;
 function ParseArray(e: Str80): boolean;
@@ -4726,6 +4730,161 @@ begin
   RXData.RSTReceived := DefaultRST;
 end;
 
+(* GENERAL QSO'S EXCHANGE IS FREE-FORM, AND EACH WORD IS READ BY WHAT IT LOOKS
+  LIKE, NOT WHERE IT STANDS (NY4I, 2026-12-02, operating as W1AW/4: "Several
+  times the exchange I was given would be a signal report, a name and a
+  state ... if I entered just KS in the exchange field, it put that in
+  name"). ProcessRSTNameAndQTHExchange read by position, so a lone state was
+  the name; that routine is unchanged because the BWQP still uses it.
+
+  Every word, in any order:
+    - all digits, the first one: the received RS(T), as ReadRSTWord reads it
+      for the mode in force (a 599 on Phone is refused, as everywhere; on CW a
+      two-digit 59 or 45 is the session default, ValidRST's rule). A number
+      that is no report refuses the entry, naming the word.
+    - on a Digital QSO, a signed dB report ('-08', '+03'): the received report
+      as its signed value, as ReadWSJTXTypedExchange stores it.
+    - four characters or more that are a Maidenhead grid (IsADIFGridSquare,
+      the shape the ADIF export writes GRIDSQUARE from): the grid.
+    - a US state, DC or Canadian province code (uPOTAReference.LooksLikeAState,
+      the word upper-cased): the state. When more than one word is a state
+      code, the LAST is the state and the earlier ones are part of the name --
+      the exchange is sent name-then-QTH, so 'AL MI' is Al in Michigan.
+    - anything else, and any later number, grid or state code: the name, the
+      words joined in the order typed (ten characters at most: Name is a
+      Str10).
+
+  WHERE THEY ARE STORED -- there is no state or grid field in the record:
+    - the grid is DomesticQTH, the slot the ADIF export writes GRIDSQUARE
+      from (PostUnit's tail, and TContestBase.ADIFReceivedGridSquare reads it
+      first), as General QSO's ADIF import stores it;
+    - the QTH (QTHString, the log's QTH column) is the state, else the grid.
+  A typed state is not written as ADIF STATE: General QSO keeps the base
+  answer, a state only from a grid.
+  No report in the entry is the session's default. The entry is read on a
+  copy and written only when accepted. *)
+function ProcessFreeFormRSTNameAndQTHExchange(Exchange: Str80; var RXData:
+  ContestExchange): boolean;
+var
+  remaining: ShortString;
+  word: Str80;
+  words: array of string;
+  i: integer;
+  count: integer;
+  stateIndex: integer;
+  gridIndex: integer;
+  rstIndex: integer;
+  db: integer;
+  rst: smallInt;
+  nameText: string;
+  parsed: ContestExchange;
+begin
+  Result := True;
+
+  if Exchange = '' then
+     begin
+     if RXData.RSTReceived = 0 then
+        begin
+        RXData.RSTReceived := DefaultRST;
+        end;
+     Exit;
+     end;
+
+  (* Cut the words. RemoveFirstString reads line breaks as blanks and skips
+    runs of blanks. *)
+  remaining := Exchange;
+  count := 0;
+  SetLength(words, 0);
+  while True do
+     begin
+     word := RemoveFirstString(remaining);
+     if word = '' then
+        begin
+        Break;
+        end;
+     SetLength(words, count + 1);
+     words[count] := string(word);
+     Inc(count);
+     end;
+
+  parsed := RXData;
+  parsed.RSTReceived := DefaultRST;
+  rstIndex := -1;
+  gridIndex := -1;
+  stateIndex := -1;
+
+  for i := 0 to count - 1 do
+     begin
+     if (rstIndex < 0) and StringIsAllNumbers(words[i]) then
+        begin
+        if not ReadReportWordOrRefuse(words[i], rst) then
+           begin
+           Result := False;
+           Exit;
+           end;
+        parsed.RSTReceived := rst;
+        rstIndex := i;
+        end
+     else if (rstIndex < 0)                 and
+             (ActiveMode = Digital)         and
+             WSJTXReadDBReport(words[i], db) then
+        begin
+        parsed.RSTReceived := smallInt(db);
+        rstIndex := i;
+        end
+     else if (gridIndex < 0)              and
+             (Length(words[i]) >= 4)      and
+             IsADIFGridSquare(words[i])   then
+        begin
+        gridIndex := i;
+        end
+     else if LooksLikeAState(UpperCase(words[i])) then
+        begin
+        stateIndex := i;
+        end;
+     end;
+
+  (* The name is every word that is not the report, the grid or the (last)
+    state, in the order typed. *)
+  nameText := '';
+  for i := 0 to count - 1 do
+     begin
+     if (i = rstIndex) or (i = gridIndex) or (i = stateIndex) then
+        begin
+        Continue;
+        end;
+     if nameText = '' then
+        begin
+        nameText := words[i];
+        end
+     else
+        begin
+        nameText := nameText + ' ' + words[i];
+        end;
+     end;
+  parsed.Name := Str10(Trim(Copy(nameText, 1, 10)));
+
+  parsed.DomesticQTH := '';
+  if gridIndex >= 0 then
+     begin
+     parsed.DomesticQTH := Str10(words[gridIndex]);
+     end;
+  if stateIndex >= 0 then
+     begin
+     parsed.QTHString := Str10(UpperCase(words[stateIndex]));
+     end
+  else if gridIndex >= 0 then
+     begin
+     parsed.QTHString := Str10(words[gridIndex]);
+     end
+  else
+     begin
+     parsed.QTHString := '';
+     end;
+
+  RXData := parsed;
+end;
+
 procedure LookForCutNumbers(var Exchange: ShortString {Str80});
 
 var
@@ -7717,6 +7876,7 @@ type
                                    var aExch: ContestExchange): boolean; override;
       function ParseRSTLongJAPrefecture(const aText: string; var aExch: ContestExchange): boolean; override;
       function ParseRSTNameAndQTH(const aText: string; var aExch: ContestExchange): boolean; override;
+      function ParseFreeFormRSTNameAndQTH(const aText: string; var aExch: ContestExchange): boolean; override;
       function ParseRSTPossibleDomesticQTHAndPower(const aText: string; var aExch: ContestExchange): boolean; override;
       function ParseRSTPower(const aText: string; var aExch: ContestExchange): boolean; override;
       function ParseRSTPrefecture(const aText: string; var aExch: ContestExchange): boolean; override;
@@ -7945,6 +8105,11 @@ end;
 function TEngineExchangeParsers.ParseRSTNameAndQTH(const aText: string; var aExch: ContestExchange): boolean;
 begin
    Result := ProcessRSTNameAndQTHExchange(TypedExchange(aText), aExch);
+end;
+
+function TEngineExchangeParsers.ParseFreeFormRSTNameAndQTH(const aText: string; var aExch: ContestExchange): boolean;
+begin
+   Result := ProcessFreeFormRSTNameAndQTHExchange(TypedExchange(aText), aExch);
 end;
 
 function TEngineExchangeParsers.ParseRSTPossibleDomesticQTHAndPower(const aText: string; var aExch: ContestExchange): boolean;

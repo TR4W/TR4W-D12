@@ -107,6 +107,7 @@ type
                                    var aExch: ContestExchange): boolean; override;
       function ParseRSTLongJAPrefecture(const aText: string; var aExch: ContestExchange): boolean; override;
       function ParseRSTNameAndQTH(const aText: string; var aExch: ContestExchange): boolean; override;
+      function ParseFreeFormRSTNameAndQTH(const aText: string; var aExch: ContestExchange): boolean; override;
       function ParseRSTPossibleDomesticQTHAndPower(const aText: string; var aExch: ContestExchange): boolean; override;
       function ParseRSTPower(const aText: string; var aExch: ContestExchange): boolean; override;
       function ParseRSTPrefecture(const aText: string; var aExch: ContestExchange): boolean; override;
@@ -336,6 +337,11 @@ end;
 function TStubExchangeParsers.ParseRSTNameAndQTH(const aText: string; var aExch: ContestExchange): boolean;
 begin
    Result := Answer('ParseRSTNameAndQTH', aText, aExch);
+end;
+
+function TStubExchangeParsers.ParseFreeFormRSTNameAndQTH(const aText: string; var aExch: ContestExchange): boolean;
+begin
+   Result := Answer('ParseFreeFormRSTNameAndQTH', aText, aExch);
 end;
 
 function TStubExchangeParsers.ParseRSTPossibleDomesticQTHAndPower(const aText: string; var aExch: ContestExchange): boolean;

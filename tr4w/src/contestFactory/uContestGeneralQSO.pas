@@ -164,7 +164,10 @@ function TContestGeneralQSO.ParseReceivedExchangeFormat(const aText: string;
                                                         aParsers: TExchangeParsers;
                                                         var aExch: ContestExchange): boolean;
 begin
-   Result := aParsers.ParseRSTNameAndQTH(aText, aExch);
+   (* FREE-FORM, EACH WORD READ BY ITS SHAPE (NY4I, 2026-12-02): a lone state
+      is the QTH, never the name -- see
+      LOGSTUFF.ProcessFreeFormRSTNameAndQTHExchange. *)
+   Result := aParsers.ParseFreeFormRSTNameAndQTH(aText, aExch);
 end;
 
 function TContestGeneralQSO.ExchangeTextMayHoldGridSquare: boolean;
