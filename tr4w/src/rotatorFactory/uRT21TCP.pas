@@ -41,6 +41,20 @@ type
       procedure WriteFrame(const aFrame: TBytes);
    end;
 
+   (* A TURN THE LINK DISCARDED, told to whoever made the link. Called ON THE
+     LINK'S OWN THREAD: the receiver marshals, and must hold no pointer to the
+     link or its owner, because either may be freed before the main thread
+     runs. aHeading and aTurnId are what QueueTurn was given. *)
+   TRT21TurnDroppedProc = procedure(aHeading: integer; aTurnId: int64);
+
+   (* One queued turn: the bytes, and what the caller said they were. *)
+   TRT21Turn = record
+      Frame: TBytes;
+      Expires: QWord;
+      Heading: integer;
+      TurnId: int64;
+   end;
+
    { TCP connect and reads run here. A turn is consumed once and never retried
      after a socket failure. The newest queued bearing replaces an older one. }
    TRT21TCPLink = class(TThread)
@@ -49,26 +63,35 @@ type
       FPort: word;
       FWake: TEvent;
       FLock: TCriticalSection;
-      FPending: TBytes;
-      FExpires: QWord;
+      FPending: TRT21Turn;
+      FOnDropped: TRT21TurnDroppedProc;
       (* Guarded by the unit's gLinkLock, with the hold count. *)
       FOwnsSlot: boolean;
       function ClaimSlot: boolean;
       procedure YieldSlot;
-      procedure TakePending(var aFrame: TBytes; var aExpires: QWord);
+      function TakePending(var aTurn: TRT21Turn): boolean;
+      function PendingExpiry(out aExpires: QWord): boolean;
+      procedure DropTurn(const aTurn: TRT21Turn; const aReason: string);
    protected
       procedure Execute; override;
    public
-      constructor Create(const aHost: string; aPort: word);
+      (* aOnDropped is given here, not set later, because the thread starts
+        inside the constructor. *)
+      constructor Create(const aHost: string; aPort: word;
+                         aOnDropped: TRT21TurnDroppedProc = nil);
       destructor Destroy; override;
+      (* A turn with no heading to report (-1). The driver's send signature. *)
       procedure QueueFrame(const aFrame: TBytes);
+      (* A turn that, if discarded, is reported with this heading and id. *)
+      procedure QueueTurn(const aFrame: TBytes; aHeading: integer; aTurnId: int64);
    end;
 
 (* THE RT-21 TAKES ONE TCP CLIENT AT A TIME, so anything else that wants to
   connect (Find) holds the links first. HoldRT21Links asks every live link to
   close its own socket and waits, bounded, until they have; no link connects
   again until the matching ResumeRT21Links. A turn queued during the hold is
-  kept and sent on resume if it has not expired. Calls nest. Call both from the
+  kept and sent on resume if it has not expired; one that expires while the
+  hold lasts is dropped AT its expiry, and reported then. Calls nest. Call both from the
   same worker thread, never from a link. Returns True when a link had a
   connection to give up. *)
 function HoldRT21Links: boolean;
@@ -324,11 +347,13 @@ begin
       end;
 end;
 
-constructor TRT21TCPLink.Create(const aHost: string; aPort: word);
+constructor TRT21TCPLink.Create(const aHost: string; aPort: word;
+                                aOnDropped: TRT21TurnDroppedProc);
 begin
    inherited Create(True);
    FHost := aHost;
    FPort := aPort;
+   FOnDropped := aOnDropped;
    FWake := TEvent.Create(nil, False, False, '');
    FLock := TCriticalSection.Create;
    gLinkLock.Acquire;
@@ -348,6 +373,14 @@ begin
       FWake.SetEvent;
       end;
    inherited Destroy;
+   (* The thread has ended. A turn still queued is discarded with the link --
+     the rotator was reconfigured or the program is closing -- so it is
+     logged, and nobody is told: there is no one left to issue it again to. *)
+   if Length(FPending.Frame) > 0 then
+      begin
+      logger.Info('[RT-21] %s:%d turn to %d degrees discarded: the link was closed',
+         [FHost, FPort, FPending.Heading]);
+      end;
    (* Off the list before the event goes: WakeLinks signals it. *)
    gLinkLock.Acquire;
    try
@@ -385,47 +418,89 @@ end;
 
 procedure TRT21TCPLink.QueueFrame(const aFrame: TBytes);
 begin
+   QueueTurn(aFrame, -1, 0);
+end;
+
+procedure TRT21TCPLink.QueueTurn(const aFrame: TBytes; aHeading: integer; aTurnId: int64);
+begin
    FLock.Acquire;
    try
-      FPending := Copy(aFrame);
-      FExpires := GetTickCount64 + RT21_MOVE_EXPIRY_MS;
+      (* A newer turn REPLACES a queued one: the operator wants the beam where
+        they last pointed it, so the older bearing was superseded, not lost,
+        and nobody is told to issue it again. *)
+      if Length(FPending.Frame) > 0 then
+         begin
+         logger.Debug('[RT-21] %s:%d queued turn to %d degrees replaced by %d',
+            [FHost, FPort, FPending.Heading, aHeading]);
+         end;
+      FPending.Frame := Copy(aFrame);
+      FPending.Expires := GetTickCount64 + RT21_MOVE_EXPIRY_MS;
+      FPending.Heading := aHeading;
+      FPending.TurnId := aTurnId;
    finally
       FLock.Release;
    end;
    FWake.SetEvent;
 end;
 
-procedure TRT21TCPLink.TakePending(var aFrame: TBytes; var aExpires: QWord);
+(* Moves the queued turn into aTurn. False, and aTurn untouched, when there is
+  none. *)
+function TRT21TCPLink.TakePending(var aTurn: TRT21Turn): boolean;
 begin
    FLock.Acquire;
    try
-      if Length(FPending) > 0 then
+      Result := Length(FPending.Frame) > 0;
+      if Result then
          begin
-         aFrame := FPending;
-         aExpires := FExpires;
-         FPending := nil;
+         aTurn := FPending;
+         FPending.Frame := nil;
          end;
    finally
       FLock.Release;
    end;
 end;
 
+function TRT21TCPLink.PendingExpiry(out aExpires: QWord): boolean;
+begin
+   FLock.Acquire;
+   try
+      Result := Length(FPending.Frame) > 0;
+      aExpires := FPending.Expires;
+   finally
+      FLock.Release;
+   end;
+end;
+
+(* EVERY DISCARDED TURN COMES THROUGH HERE: one log line, and the owner told.
+  The turn is gone -- nothing re-queues it -- so after a reconnect the
+  controller is never sent an old bearing. *)
+procedure TRT21TCPLink.DropTurn(const aTurn: TRT21Turn; const aReason: string);
+begin
+   logger.Warn('[RT-21] %s:%d turn to %d degrees was not sent: %s',
+      [FHost, FPort, aTurn.Heading, aReason]);
+   if Assigned(FOnDropped) then
+      begin
+      FOnDropped(aTurn.Heading, aTurn.TurnId);
+      end;
+end;
+
 procedure TRT21TCPLink.Execute;
 var
    connection: TRT21TCPConnection;
-   frame: TBytes;
+   turn, newer: TRT21Turn;
    firmware: string;
-   expires, quietUntil, nextMove, nowMs: QWord;
+   quietUntil, nextMove, nowMs, heldExpiry: QWord;
+   waitMs: cardinal;
 begin
    connection := nil;
-   frame := nil;
-   expires := 0;
    quietUntil := 0;
    nextMove := 0;
+   waitMs := INFINITE;
    try
       while not Terminated do
          begin
-         FWake.WaitFor(INFINITE);
+         FWake.WaitFor(waitMs);
+         waitMs := INFINITE;
          // Meridian spaces motion commands. A newer turn can replace the
          // pending one during the wait, and closing wakes it immediately.
          nowMs := GetTickCount64;
@@ -445,13 +520,45 @@ begin
             begin
             FreeAndNil(connection);
             YieldSlot;
+            (* HELD, because a Find is running. A queued turn waits for the
+              hold to end, but not past its expiry: it is dropped AT its
+              expiry, so the operator hears of it while the Find still runs
+              rather than whenever it ends. Until then, wake at that time. *)
+            if PendingExpiry(heldExpiry) then
+               begin
+               nowMs := GetTickCount64;
+               if nowMs >= heldExpiry then
+                  begin
+                  if TakePending(turn) then
+                     begin
+                     DropTurn(turn, 'it expired while another connection held the controller');
+                     end;
+                  end
+               else
+                  begin
+                  waitMs := cardinal(heldExpiry - nowMs);
+                  end;
+               end;
             Continue;
             end;
-         frame := nil;
-         TakePending(frame, expires);
-         if (Length(frame) = 0) or (GetTickCount64 >= expires) or
-            (GetTickCount64 < quietUntil) then
+         if not TakePending(turn) then
             begin
+            if connection = nil then
+               begin
+               YieldSlot;
+               end;
+            Continue;
+            end;
+         if (GetTickCount64 >= turn.Expires) or (GetTickCount64 < quietUntil) then
+            begin
+            if GetTickCount64 >= turn.Expires then
+               begin
+               DropTurn(turn, 'it expired before the link could send it');
+               end
+            else
+               begin
+               DropTurn(turn, 'the link is waiting to reconnect after a failure');
+               end;
             if connection = nil then
                begin
                YieldSlot;
@@ -475,11 +582,25 @@ begin
                end;
 
             // Use any newer turn queued while the controller was being checked.
-            TakePending(frame, expires);
-            if (not Terminated) and (GetTickCount64 < expires) then
+            if TakePending(newer) then
                begin
-               connection.WriteFrame(frame);
+               logger.Debug('[RT-21] %s:%d turn to %d degrees replaced by %d during the check',
+                  [FHost, FPort, turn.Heading, newer.Heading]);
+               turn := newer;
+               end;
+            if Terminated then
+               begin
+               logger.Info('[RT-21] %s:%d turn to %d degrees discarded: the link was closed',
+                  [FHost, FPort, turn.Heading]);
+               end
+            else if GetTickCount64 < turn.Expires then
+               begin
+               connection.WriteFrame(turn.Frame);
                nextMove := GetTickCount64 + RT21_MOVE_GAP_MS;
+               end
+            else
+               begin
+               DropTurn(turn, 'it expired while the controller was being checked');
                end;
          except
             on E: Exception do
@@ -487,7 +608,9 @@ begin
                FreeAndNil(connection);
                YieldSlot;
                quietUntil := GetTickCount64 + RT21_RECONNECT_QUIET_MS;
-               logger.Warn('[RT-21] %s:%d turn failed: %s', [FHost, FPort, E.Message]);
+               (* The turn is consumed: it is never retried after a socket
+                 failure, so a reconnect cannot replay it. *)
+               DropTurn(turn, 'the connection failed (' + E.Message + ')');
                end;
          end;
          end;

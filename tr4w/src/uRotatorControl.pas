@@ -86,8 +86,22 @@ function LiveRotatorCount: integer;
   It is the commanded heading, not the rotator's own report: no driver reads the
   azimuth back (rcReadAzimuth is declared and no driver implements it), so
   there is nothing truer to ask. A rotator turned by hand or by its own
-  controller after TR4W's last command is not seen. *)
+  controller after TR4W's last command is not seen. A turn the TCP link
+  dropped is forgotten (-1) unless a newer turn has been issued since. *)
 function RotatorBeamHeading(const aBandName: string): integer;
+
+(* A TURN THE TCP LINK DISCARDED (it expired, or the link was reconnecting).
+  The link calls RotatorTurnDropped on ITS OWN thread; that counts it and hands
+  the heading and turn id to the main thread, which shows
+  RotatorTurnDroppedNotice on the main window's notice line and, if that turn
+  is still the rotator's newest, stops RotatorBeamHeading reporting it. A newer
+  turn is never cleared by an older one's drop: the turn id says which is
+  which. *)
+procedure RotatorTurnDropped(aHeading: integer; aTurnId: int64);
+function RotatorTurnDroppedNotice(const aHeading: integer): string;
+
+(* How many drops the links have reported since start. For a test. *)
+function RotatorTurnDropCount: integer;
 
 implementation
 
@@ -105,6 +119,8 @@ uses
    uRotatorRegistry,
    uSettingsModel, // Settings.Rotator -- the PstRotator endpoint
    uSpots,         // SpotsList.RequestRepaint -- the band map's beam order
+   uAppStrings,    // SRotatorTurnNotSent
+   uMainThread,    // RunOnMainThread -- a drop is handed over from the link
    MainUnit;     // logger
 
 type
@@ -122,6 +138,10 @@ type
         Reconstructing it from the payload would work today and would break the
         first time a UDP rotator sent anything but bare digits. }
       LastHeading: integer;
+      (* Which turn LastHeading came from: GTurnCounter at that TurnRotator,
+        0 before the first. A drop names its turn by this, so only the drop of
+        THIS turn may clear LastHeading. *)
+      LastTurnId: int64;
       { THE UDP ENDPOINT, on the rotator rather than in a global.
 
         It was two globals -- Settings.Rotator.IpAddress and Settings.Rotator.UdpPort, fed by
@@ -182,6 +202,13 @@ type
 
 var
    GLive: TObjectList<TLiveRotator> = nil;
+   (* Main thread only: TurnRotator is its one writer. *)
+   GTurnCounter: int64 = 0;
+   (* Written by link threads, read by tests. *)
+   GDropCount: LongInt = 0;
+   (* Set first in finalization: a drop reported after it is not handed on,
+     and one already queued does nothing when it runs. *)
+   GClosed: boolean = False;
 
 
 procedure SendToRotator(const aLive: TLiveRotator; const aBytes: TBytes); forward;
@@ -286,9 +313,10 @@ begin
                   end;
                Exit;
                end;
-            aLive.TCPLink := TRT21TCPLink.Create(Trim(aLive.IPAddress), word(aLive.TCPPort));
+            aLive.TCPLink := TRT21TCPLink.Create(Trim(aLive.IPAddress), word(aLive.TCPPort),
+                                                 RotatorTurnDropped);
             end;
-         aLive.TCPLink.QueueFrame(aBytes);
+         aLive.TCPLink.QueueTurn(aBytes, aLive.LastHeading, aLive.LastTurnId);
          Exit;
          end;
    end;
@@ -725,13 +753,15 @@ begin
    // two antennas on one band has a reason for both, and picking one silently
    // would be this code deciding something the operator already decided.
    turned := False;
+   Inc(GTurnCounter);
    for i := 0 to GLive.Count - 1 do
       begin
       if ServesBand(GLive[i].Bands, aBandName) then
          begin
          // Recorded BEFORE the turn: the send happens inside TurnTo, and the
-         // UDP path reads it from here.
+         // UDP and TCP paths read them from here.
          GLive[i].LastHeading := aHeading;
+         GLive[i].LastTurnId := GTurnCounter;
          GLive[i].Driver.TurnTo(aHeading);
          turned := True;
          end;
@@ -768,6 +798,82 @@ begin
       end;
 end;
 
+function RotatorTurnDroppedNotice(const aHeading: integer): string;
+begin
+   Result := Format(SRotatorTurnNotSent, [aHeading]);
+end;
+
+function RotatorTurnDropCount: integer;
+begin
+   Result := InterlockedCompareExchange(GDropCount, 0, 0);
+end;
+
+(* THE HEADING AND TURN ID TRAVEL AS ONE PtrInt, so nothing is allocated and
+  nothing points at a rotator or a link -- either may be freed before the main
+  thread runs this. The heading is -1..359, kept in the low 16 bits. *)
+function PackDroppedTurn(aHeading: integer; aTurnId: int64): PtrInt;
+begin
+   Result := PtrInt((aTurnId shl 16) or (aHeading and $FFFF));
+end;
+
+(* ON THE MAIN THREAD. *)
+procedure ShowDroppedTurn(aData: PtrInt);
+var
+   heading, i: integer;
+   turnId: int64;
+   cleared: boolean;
+begin
+   if GClosed then
+      begin
+      Exit;
+      end;
+   heading := SmallInt(Word(aData and $FFFF));
+   turnId := int64(aData) shr 16;
+
+   (* Only the rotator whose NEWEST turn this was stops reporting it. A turn
+     issued since keeps its heading, whatever happened to this one. *)
+   cleared := False;
+   if (GLive <> nil) and (turnId <> 0) then
+      begin
+      for i := 0 to GLive.Count - 1 do
+         begin
+         if GLive[i].LastTurnId = turnId then
+            begin
+            GLive[i].LastHeading := -1;
+            cleared := True;
+            end;
+         end;
+      end;
+   if cleared and Settings.BandMap.SortByBeamHeading and (SpotsList <> nil) then
+      begin
+      SpotsList.RequestRepaint;
+      end;
+
+   (* A NOTICE, not a dialog: the operator is mid-contest, and the remedy is
+     one keystroke away. QuickDisplay logs the text as well. *)
+   QuickDisplay(RotatorTurnDroppedNotice(heading));
+end;
+
+procedure RotatorTurnDropped(aHeading: integer; aTurnId: int64);
+begin
+   if not GClosed then
+      begin
+      try
+         RunOnMainThread(ShowDroppedTurn, PackDroppedTurn(aHeading, aTurnId));
+      except
+         on E: Exception do
+            begin
+            (* The async queue raises once it is shut down -- an ordinary exit.
+              The link has already logged the drop itself. *)
+            logger.Warn('[uRotatorControl] turn drop not shown: %s', [E.Message]);
+            end;
+      end;
+      end;
+   (* Counted AFTER the hand-over, so a test that sees the count knows the
+     notice is already queued. *)
+   InterlockedIncrement(GDropCount);
+end;
+
 function LiveRotatorCount: integer;
 begin
    if GLive = nil then
@@ -783,6 +889,9 @@ end;
 initialization
 
 finalization
+   (* FIRST: freeing GLive joins the link threads, and a drop they report on
+     the way out must not queue work for a unit that is gone. *)
+   GClosed := True;
    FreeAndNil(GLive);
 
 end.

@@ -165,7 +165,7 @@ You own how spots reach TR4W and how they are shown.
   CENTER ON RADIO (a sideways `LeftCol` scroll in `uBandMapForm.CenterOnRadio`, once
   per refresh tick, never while the grid has focus) and BAND MAP SORT BY BEAM HEADING
   (`TDXSpotsList.BeamOrderedWindow`: angular distance from where the beam was last
-  COMMANDED, `uRotatorControl.RotatorBeamHeading`; no driver reads the azimuth back;
+  COMMANDED, `uRotatorControl.RotatorBeamHeading`, which forgets a turn the RT-21 TCP link dropped unless a newer one followed; no driver reads the azimuth back;
   no reference = absolute heading; no heading = last). The arithmetic is the leaf `uBandMapOrder` (pins: `uTestBandMapOrder`).
   `SpotBeamHeading` is the one spot-to-heading routine, shared with the country
   panel. Details: `docs/BANDMAP_LCL_DESIGN.md` section 8.

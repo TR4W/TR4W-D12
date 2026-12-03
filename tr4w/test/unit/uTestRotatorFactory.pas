@@ -28,7 +28,7 @@ unit uTestRotatorFactory;
 interface
 
 uses
-   SysUtils, SyncObjs, IdContext, uTR4WTestFramework;
+   SysUtils, SyncObjs, IdContext, uRadioConfigStore, uTR4WTestFramework;
 
 type
    TRotatorFactoryTests = class(TTestCase)
@@ -45,6 +45,13 @@ type
       procedure Test_RT21TCPProbeAndTurn;
       procedure Test_RT21FindWithOneClientController;
       procedure Test_ReconfigureKeepsAnUnchangedRotator;
+      procedure Test_RT21TurnDroppedNoticeWording;
+      procedure Test_RT21DropDuringFindIsShownAndNotReplayed;
+      procedure Test_RT21DisconnectRecoversWithoutReplay;
+      function StartTCPRotator(const aStore: TRadioConfigStore; aPort: word): TRotatorDefinition;
+      function WaitForDrops(aCount: integer): boolean;
+      function PumpUntilHeading(aHeading: integer): boolean;
+      function FramesSeen: string;
       procedure Test_ActiveRotatorEndpointKey;
       procedure Test_LegacyRotatorTypeTcpStillLoads;
       function ExpectMove(const aFrame: string): boolean;
@@ -65,6 +72,11 @@ type
       FRT21Identity: string;
       FRT21Status: string;
       FRT21Connects: LongInt;
+      (* Every motion frame the fixture received, '|'-separated, when
+        FRT21Lock is assigned; and a request to hang up on the next command. *)
+      FRT21Lock: TCriticalSection;
+      FRT21Frames: string;
+      FRT21HangUp: LongInt;
       procedure RT21Connected(aContext: TIdContext);
       procedure RT21Exchange(aContext: TIdContext);
    end;
@@ -79,7 +91,7 @@ uses
    uRT21TCP,
    uSettingsModel,
    uJSON,
-   uRadioConfigStore,
+   Forms,          (* Application.ProcessMessages -- runs a queued drop notice *)
    uRotatorControl,
    uRotatorBase,
    uRotatorRegistry,
@@ -338,6 +350,186 @@ begin
    end;
 end;
 
+procedure TRotatorFactoryTests.Test_RT21TurnDroppedNoticeWording;
+begin
+   BeginTest('a dropped turn is announced in the approved words');
+   CheckEquals('Rotator turn to 20 degrees was not sent. Issue the turn again.',
+               RotatorTurnDroppedNotice(20), 'the notice text');
+end;
+
+(* One live RT-21 TCP rotator on the loopback fixture at aPort. *)
+function TRotatorFactoryTests.StartTCPRotator(const aStore: TRadioConfigStore;
+                                              aPort: word): TRotatorDefinition;
+begin
+   Result := TRotatorDefinition.Create;
+   Result.Name := 'Tower';
+   Result.RotatorId := 'RT21 TCP';
+   Result.IPAddress := '127.0.0.1';
+   Result.TCPPort := aPort;
+   aStore.AddRotator(Result);
+   ConfigureRotators(aStore);
+end;
+
+(* A bounded wait on the link having reported aCount drops in total. *)
+function TRotatorFactoryTests.WaitForDrops(aCount: integer): boolean;
+var
+   deadline: QWord;
+begin
+   deadline := GetTickCount64 + 8000;
+   while (RotatorTurnDropCount < aCount) and (GetTickCount64 < deadline) do
+      begin
+      Sleep(10);
+      end;
+   Result := RotatorTurnDropCount >= aCount;
+end;
+
+(* The drop's notice runs on the main thread -- this one -- through the LCL's
+  async queue, so it is pumped, bounded, until the beam reads aHeading. *)
+function TRotatorFactoryTests.PumpUntilHeading(aHeading: integer): boolean;
+var
+   deadline: QWord;
+begin
+   deadline := GetTickCount64 + 2000;
+   repeat
+      Application.ProcessMessages;
+      Result := RotatorBeamHeading('') = aHeading;
+      if not Result then
+         begin
+         Sleep(10);
+         end;
+   until Result or (GetTickCount64 >= deadline);
+end;
+
+function TRotatorFactoryTests.FramesSeen: string;
+begin
+   FRT21Lock.Acquire;
+   try
+      Result := FRT21Frames;
+   finally
+      FRT21Lock.Release;
+   end;
+end;
+
+procedure TRotatorFactoryTests.Test_RT21DropDuringFindIsShownAndNotReplayed;
+var
+   server: TIdTCPServer;
+   store: TRadioConfigStore;
+   savedType: string;
+   base: integer;
+begin
+   BeginTest('a turn that expires during a Find is reported, forgotten and never sent');
+   Application.Initialize;
+   FRT21Move := TEvent.Create(nil, False, False, '');
+   FRT21Lock := TCriticalSection.Create;
+   FRT21Frames := '';
+   FRT21Identity := 'RT-21 4.13.2';
+   FRT21Status := '38.0;';
+   savedType := Settings.Rotator.RotatorType;
+   Settings.Rotator.RotatorType := 'NONE';
+   server := TIdTCPServer.Create(nil);
+   store := TRadioConfigStore.Create;
+   try
+      server.Bindings.Add.IP := '127.0.0.1';
+      server.OnExecute := RT21Exchange;
+      server.Active := True;
+      StartTCPRotator(store, server.Bindings[0].Port);
+
+      TurnRotator(7, '');
+      CheckTrue(ExpectMove('AP1007.0'#13), 'the link is up');
+
+      base := RotatorTurnDropCount;
+      HoldRT21Links;
+      try
+         TurnRotator(20, '');
+         CheckTrue(WaitForDrops(base + 1), 'the held turn is dropped at its expiry, during the Find');
+         CheckEquals(20, RotatorBeamHeading(''), 'nothing changes until the main thread runs');
+         CheckTrue(PumpUntilHeading(-1), 'the band map stops showing the dropped bearing');
+
+         (* An older drop must not clear a newer turn. *)
+         TurnRotator(30, '');
+         CheckTrue(WaitForDrops(base + 2), 'the second held turn is dropped');
+         TurnRotator(40, '');
+         Application.ProcessMessages;
+         CheckEquals(40, RotatorBeamHeading(''), 'the newer turn keeps its bearing');
+      finally
+         ResumeRT21Links;
+      end;
+      CheckTrue(ExpectMove('AP1040.0'#13), 'the live turn is sent after the Find');
+      CheckEquals(0, Pos('AP1020', FramesSeen), 'the first dropped turn was never sent');
+      CheckEquals(0, Pos('AP1030', FramesSeen), 'the second dropped turn was never sent');
+      CheckEquals(40, RotatorBeamHeading(''), 'the sent turn is the beam');
+   finally
+      ConfigureRotators(nil);
+      Settings.Rotator.RotatorType := savedType;
+      store.Free;
+      server.Free;
+      FreeAndNil(FRT21Lock);
+      FRT21Move.Free;
+   end;
+end;
+
+procedure TRotatorFactoryTests.Test_RT21DisconnectRecoversWithoutReplay;
+var
+   server: TIdTCPServer;
+   store: TRadioConfigStore;
+   savedType: string;
+   base, heading: integer;
+   deadline: QWord;
+   sent: boolean;
+begin
+   BeginTest('a turn lost to a disconnect is reported, and recovery does not replay it');
+   Application.Initialize;
+   FRT21Move := TEvent.Create(nil, False, False, '');
+   FRT21Lock := TCriticalSection.Create;
+   FRT21Frames := '';
+   FRT21HangUp := 0;
+   FRT21Identity := 'RT-21 4.13.2';
+   FRT21Status := '38.0;';
+   savedType := Settings.Rotator.RotatorType;
+   Settings.Rotator.RotatorType := 'NONE';
+   server := TIdTCPServer.Create(nil);
+   store := TRadioConfigStore.Create;
+   try
+      server.Bindings.Add.IP := '127.0.0.1';
+      server.OnExecute := RT21Exchange;
+      server.Active := True;
+      StartTCPRotator(store, server.Bindings[0].Port);
+
+      TurnRotator(7, '');
+      CheckTrue(ExpectMove('AP1007.0'#13), 'the link is up');
+
+      (* The controller hangs up on the next command: the heading check. *)
+      base := RotatorTurnDropCount;
+      InterlockedExchange(FRT21HangUp, 1);
+      TurnRotator(12, '');
+      CheckTrue(WaitForDrops(base + 1), 'the turn lost to the disconnect is reported');
+      CheckTrue(PumpUntilHeading(-1), 'and the band map forgets its bearing');
+
+      (* Recovery: keep turning, bounded, until a turn is sent. Turns inside
+        the reconnect backoff are dropped too, each with its own report. *)
+      heading := 100;
+      sent := False;
+      deadline := GetTickCount64 + 8000;
+      while (not sent) and (GetTickCount64 < deadline) do
+         begin
+         Inc(heading);
+         TurnRotator(heading, '');
+         sent := FRT21Move.WaitFor(400) = wrSignaled;
+         end;
+      CheckTrue(sent, 'the link reconnected');
+      CheckEquals(Format('AP1%.3d.0'#13, [heading]), FRT21MoveFrame, 'the new turn is what was sent');
+      CheckEquals(0, Pos('AP1012', FramesSeen), 'the lost turn was never replayed');
+      CheckEquals(heading, RotatorBeamHeading(''), 'the sent turn is the beam');
+   finally
+      ConfigureRotators(nil);
+      Settings.Rotator.RotatorType := savedType;
+      store.Free;
+      server.Free;
+      FreeAndNil(FRT21Lock);
+      FRT21Move.Free;
+   end;
+end;
+
 procedure TRotatorFactoryTests.Test_ActiveRotatorEndpointKey;
 var
    store: TRadioConfigStore;
@@ -414,6 +606,12 @@ var
    command: string;
 begin
    command := aContext.Connection.IOHandler.ReadLn(';', 1000, 128, IndyTextEncoding_ASCII);
+   if (command <> '') and (InterlockedExchange(FRT21HangUp, 0) <> 0) then
+      begin
+      (* The controller going away under a connected link. *)
+      aContext.Connection.Disconnect;
+      Exit;
+      end;
    if command = 'BI1' then
       begin
       aContext.Connection.IOHandler.Write('BI1;38.', IndyTextEncoding_ASCII);
@@ -431,6 +629,15 @@ begin
    else if Copy(command, 1, 3) = 'AP1' then
       begin
       FRT21MoveFrame := command;
+      if FRT21Lock <> nil then
+         begin
+         FRT21Lock.Acquire;
+         try
+            FRT21Frames := FRT21Frames + command + '|';
+         finally
+            FRT21Lock.Release;
+         end;
+         end;
       FRT21Move.SetEvent;
       end;
 end;
@@ -677,6 +884,9 @@ begin
    Test_RT21TCPProbeAndTurn;
    Test_RT21FindWithOneClientController;
    Test_ReconfigureKeepsAnUnchangedRotator;
+   Test_RT21TurnDroppedNoticeWording;
+   Test_RT21DropDuringFindIsShownAndNotReplayed;
+   Test_RT21DisconnectRecoversWithoutReplay;
    Test_ActiveRotatorEndpointKey;
    Test_LegacyRotatorTypeTcpStillLoads;
    Test_YaesuMatchesTheLegacyFormat;

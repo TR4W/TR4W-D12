@@ -13301,3 +13301,8 @@ msgstr ""
 #, fuzzy
 msgid "How do I...?"
 msgstr ""
+
+#: uappstrings.srotatorturnnotsent
+#, fuzzy
+msgid "Rotator turn to %d degrees was not sent. Issue the turn again."
+msgstr ""
