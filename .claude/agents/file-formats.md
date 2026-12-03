@@ -501,6 +501,19 @@ multipliers, CTY.DAT, band lookup and CRC32.
   are gone and `corpus_cleanup_on_exit` (corpus-lib.sh) removes `$WORK.*`, `$WORK-*` and `$EXE` on any
   exit. Pinned by `uTestLogDatabase.TestExportNames*`.
 
+## CNTY and MY_CNTY have ONE spelling routine (2026-12-02)
+
+`uADIF.ADIFSecondarySubdivision(dxcc, state, county)`: for 291, 6, 110 the value is
+`ST,County`; another entity's is written as held; an unknown DXCC accepts only the comma
+form. `ADIFWithoutNoncompliantSubdivisions` applies it to every record (a bare county gets
+its record's STATE / MY_STATE, else it moves to `APP_TR4W_NONCOMPLIANT_CNTY` / `_MY_CNTY`),
+and `MergeLinkedADIFContacts` applies it to our linked-county list. adifmt checks Alaska
+county names only (that list is in the routine); other names are not checked. The row's
+`my_county` may be bare (an import or a hand edit) or `ST,County`; ADIF export and the Edit
+QSO window read it, no Cabrillo writer does, and import keeps what the file said. The contacted
+station's `CNTY` has no destination on import (logged only), so it never reaches `QTHString`.
+A new county writer needs no code of its own.
+
 ## A rover's QSO in the exports (issues 133/87, 2026-11-19)
 
 - The sent exchange of a row with `my_rover_qth` sends THAT place in the

@@ -454,7 +454,9 @@ TR4W writes against ADIF 3.1.6's field list (`ADIF_SPEC_VERSION` in `uADIF`).
 **adifmt DECIDES, K1MU's validator is a second opinion (NY4I, 2026-12-01), and TR4W NEVER EXPORTS
 NON-COMPLIANT ADIF.** `uADIF.EmitADIFContact` is the one place every record passes, and it moves a
 `STATE`/`MY_STATE` that ADIF does not allow for its DXCC (291, 6, 110, 1 only) out of the record into
-`APP_TR4W_NONCOMPLIANT_<TAG>` with the original value, and logs a Warn. The contact is kept. The script
+`APP_TR4W_NONCOMPLIANT_<TAG>` with the original value, and logs a Warn. The contact is kept.
+`CNTY`/`MY_CNTY` pass the same place: `uADIF.ADIFSecondarySubdivision` writes `ST,County` for 291, 6
+and 110, and moves what it cannot spell the same way. The script
 therefore fails the run on (1) any adifmt error not listed in `expected-adifmt-<source>.txt`, (2) any
 `APP_TR4W_NONCOMPLIANT_*` not pinned in `expected-noncompliant-<source>.txt`, and a pinned one that is
 not written, and (3) adifmt no longer rejecting a synthetic `STATE ON` / DXCC 291 record. The Winter Field

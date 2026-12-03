@@ -317,7 +317,7 @@ done
 # when someone else operated, which is the operator's rule, not this test's.
 # ---------------------------------------------------------------------------
 MY_SET="na_sprint_cw_2026_ny4i"
-MY_TAGS='<MY_GRIDSQUARE:6>EN01AB <MY_STATE:2>NE <MY_CNTY:3>LAN <MY_ARRL_SECT:2>NE <MY_IOTA:6>NA-001 <MY_CQ_ZONE:1>4 <MY_ITU_ZONE:1>7 <MY_DXCC:3>291 <MY_SIG:4>POTA <MY_SIG_INFO:7>US-1234 <MY_POTA_REF:7>US-1234 '
+MY_TAGS='<MY_GRIDSQUARE:6>EN01AB <MY_STATE:2>NE <MY_CNTY:12>NE,LANCASTER <MY_ARRL_SECT:2>NE <MY_IOTA:6>NA-001 <MY_CQ_ZONE:1>4 <MY_ITU_ZONE:1>7 <MY_DXCC:3>291 <MY_SIG:4>POTA <MY_SIG_INFO:7>US-1234 <MY_POTA_REF:7>US-1234 '
 if [ -z "$ONLY" ] || [ "$ONLY" = "$MY_SET" ]; then
    if [ -f "$CORPUS/$MY_SET/ref.adi" ]; then
       awk -v tags="$MY_TAGS" '

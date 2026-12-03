@@ -205,7 +205,8 @@ begin
    Result.Call := 'NY4I/R';
    Result.Grid := 'EN01AB';
    Result.State := 'NE';
-   Result.County := 'LAN';
+   (* ADIF's spelling, so an export and re-import gives it back unchanged. *)
+   Result.County := 'NE,LANCASTER';
    Result.Section := 'NE';
    Result.Park := 'US-1234';
    Result.Iota := 'NA-001';
@@ -1200,7 +1201,7 @@ begin
    MakeQSO(qso, 1);
    qso.ceOperator := 'K9OPS';
    CheckEquals('<STATION_CALLSIGN:6>NY4I/R <MY_GRIDSQUARE:6>EN01AB ' +
-               '<MY_STATE:2>NE <MY_CNTY:3>LAN <MY_ARRL_SECT:2>NE ' +
+               '<MY_STATE:2>NE <MY_CNTY:12>NE,LANCASTER <MY_ARRL_SECT:2>NE ' +
                '<MY_IOTA:6>NA-001 <MY_CQ_ZONE:1>4 <MY_ITU_ZONE:1>7 ' +
                '<MY_DXCC:3>291 <MY_SIG:4>POTA <MY_SIG_INFO:7>US-1234 ' +
                '<MY_POTA_REF:7>US-1234 ',
@@ -1330,6 +1331,11 @@ begin
    CheckTrue(at > 0, 'the export has a header');
    body := Copy(adif, at + 5, MaxInt);
    ParseOneRecord(body, again, back, sent);
+   (* THE ONE CHANGE, ON PURPOSE: the input holds the old bare county, and the
+     export writes ADIF's 'ST,County', which is what comes back and what a
+     live QSO stores. *)
+   CheckEquals('LAN', string(facts.County), 'the bare form imports as written');
+   facts.County := 'NE,LAN';
    CheckFactsEqual(facts, back, 'the station after the round trip');
    CheckEquals('W1AW', string(again.Callsign), 'and the QSO is the same QSO');
 end;
