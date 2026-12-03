@@ -46,6 +46,7 @@ interface
 
 uses
    Classes, SysUtils, Forms, Controls, Graphics, LCLType,
+   ExtCtrls, StdCtrls,   (* TPanel, TButton -- the Change Common Values row *)
    uLogGrid,
    VC, uLogSource, MainUnit;
 
@@ -56,6 +57,11 @@ const
 
 type
    TfrmLogEdit = class(TForm)
+      (* "Change Common Values..." (NY4I, 2026-12-03): one value changed on
+        the contacts already logged -- uCommonValuesForm. *)
+      pnlButtons: TPanel;
+      btnCommonValues: TButton;
+      procedure btnCommonValuesClick(Sender: TObject);
       procedure FormCreate(Sender: TObject);
       procedure FormShow(Sender: TObject);
       procedure FormClose(Sender: TObject; var CloseAction: TCloseAction);
@@ -95,6 +101,8 @@ uses
    uEditQSO,
    uContestRegistry,  (* StoredQSOIsXQSO -- a row greys an X-QSO, Q98 S1 *)
    uLCLFormHelpers,   (* SaveFormBounds / TryRestoreFormBounds *)
+   uAppStrings,       (* SLogEditCommonValuesButton *)
+   uCommonValuesForm, (* ShowCommonValues *)
    uMainForm;   (* was TR4WMainForm, the owner -- ShowModalOverWin32Parent owns it now; drop after a build proves name resolution does not depend on it *)
 
 var
@@ -143,9 +151,19 @@ begin
    SaveFormBounds(frmLogEdit, LAYOUT_NAME, frmLogEdit.Visible);
 end;
 
+procedure TfrmLogEdit.btnCommonValuesClick(Sender: TObject);
+begin
+   (* The dialog says how many changed; the grid shows them. *)
+   if ShowCommonValues > 0 then
+      begin
+      ReloadFromLog;
+      end;
+end;
+
 procedure TfrmLogEdit.FormCreate(Sender: TObject);
 begin
    FOpen := False;
+   btnCommonValues.Caption := SLogEditCommonValuesButton;
 
    (* IN CODE RATHER THAN IN THE .lfm, because TLogGrid is not a registered
      design-time component and a .lfm naming a class the streaming loader

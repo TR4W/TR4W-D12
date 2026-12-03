@@ -1929,6 +1929,20 @@ resourcestring
    SContestValuesCorrectDone    = '%0:d logged contact(s) corrected.' + sLineBreak +
                                   'The log as it was is in %1:s';
    SPrefsContestValuesButton    = 'This contest''s values...';
+
+   (* VIEW / EDIT LOG > CHANGE COMMON VALUES (uCommonValuesForm, NY4I
+     2026-12-03): one value changed on contacts already logged. *)
+   SLogEditCommonValuesButton   = 'Change Common Values...';
+   SCommonValuesTitle           = 'Change common values';
+   SCommonValuesWhich           = 'Value to change:';
+   SCommonValuesLogged          = 'Logged contacts now hold:';
+   SCommonValuesHolding         = 'Change contacts holding:';
+   SCommonValuesNew             = 'New value:';
+   SCommonValuesNote            = 'This changes contacts already logged. It does not ' +
+                                  'change what the next contact sends.';
+   SCommonValuesOperatorNote    = 'This changes contacts already logged. For new ' +
+                                  'contacts, use Login.';
+   SCommonValuesChange          = 'Change...';
    SEditQSOChangeOperatorAll    = 'Change in all records...';
    SEditQSOChangeOperatorSaveFirst = 'Save or cancel this QSO''s changes first: ' +
                                      'a correction of logged contacts can change ' +

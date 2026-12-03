@@ -14051,3 +14051,48 @@ msgstr ""
 #, fuzzy
 msgid "This contest's values..."
 msgstr ""
+
+#: uappstrings.scommonvalueschange
+#, fuzzy
+msgid "Change..."
+msgstr ""
+
+#: uappstrings.scommonvaluesholding
+#, fuzzy
+msgid "Change contacts holding:"
+msgstr ""
+
+#: uappstrings.scommonvalueslogged
+#, fuzzy
+msgid "Logged contacts now hold:"
+msgstr ""
+
+#: uappstrings.scommonvaluesnew
+#, fuzzy
+msgid "New value:"
+msgstr ""
+
+#: uappstrings.scommonvaluesnote
+#, fuzzy
+msgid "This changes contacts already logged. It does not change what the next contact sends."
+msgstr ""
+
+#: uappstrings.scommonvaluesoperatornote
+#, fuzzy
+msgid "This changes contacts already logged. For new contacts, use Login."
+msgstr ""
+
+#: uappstrings.scommonvaluestitle
+#, fuzzy
+msgid "Change common values"
+msgstr ""
+
+#: uappstrings.scommonvalueswhich
+#, fuzzy
+msgid "Value to change:"
+msgstr ""
+
+#: uappstrings.slogeditcommonvaluesbutton
+#, fuzzy
+msgid "Change Common Values..."
+msgstr ""

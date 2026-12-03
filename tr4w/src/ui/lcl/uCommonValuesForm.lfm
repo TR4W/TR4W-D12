@@ -1,0 +1,139 @@
+object frmCommonValues: TfrmCommonValues
+  Left = 0
+  Height = 262
+  Top = 0
+  Width = 540
+  BorderIcons = [biSystemMenu]
+  BorderStyle = bsDialog
+  Caption = '(assigned at run time)'
+  ClientHeight = 262
+  ClientWidth = 540
+  Position = poMainFormCenter
+  OnDestroy = FormDestroy
+  LCLVersion = '4.8.0.0'
+  object lblWhich: TLabel
+    Left = 12
+    Height = 18
+    Top = 16
+    Width = 170
+    AutoSize = False
+    Caption = '(assigned at run time)'
+    FocusControl = cboWhich
+  end
+  object cboWhich: TComboBox
+    Left = 190
+    Height = 23
+    Top = 12
+    Width = 330
+    Constraints.MinWidth = 200
+    ItemHeight = 15
+    Style = csDropDownList
+    TabOrder = 0
+    OnChange = cboWhichChange
+  end
+  object lblLogged: TLabel
+    Left = 12
+    Height = 18
+    Top = 48
+    Width = 170
+    AutoSize = False
+    Caption = '(assigned at run time)'
+  end
+  object lblLoggedValues: TLabel
+    Left = 190
+    Height = 34
+    Top = 48
+    Width = 330
+    AutoSize = False
+    Caption = ''
+    ShowAccelChar = False
+    WordWrap = True
+  end
+  object lblHolding: TLabel
+    Left = 12
+    Height = 18
+    Top = 94
+    Width = 170
+    AutoSize = False
+    Caption = '(assigned at run time)'
+    FocusControl = cboHolding
+  end
+  object cboHolding: TComboBox
+    Left = 190
+    Height = 23
+    Top = 90
+    Width = 330
+    Constraints.MinWidth = 200
+    ItemHeight = 15
+    Style = csDropDownList
+    TabOrder = 1
+  end
+  object lblNew: TLabel
+    Left = 12
+    Height = 18
+    Top = 126
+    Width = 170
+    AutoSize = False
+    Caption = '(assigned at run time)'
+    FocusControl = cboNew
+  end
+  object cboNew: TComboBox
+    Left = 190
+    Height = 23
+    Top = 122
+    Width = 330
+    Constraints.MinWidth = 200
+    ItemHeight = 15
+    TabOrder = 2
+  end
+  object lblProblem: TLabel
+    Left = 12
+    Height = 18
+    Top = 156
+    Width = 508
+    AutoSize = False
+    Caption = ''
+    Font.Color = clRed
+    ParentFont = False
+    ShowAccelChar = False
+  end
+  object lblNote: TLabel
+    Left = 12
+    Height = 34
+    Top = 180
+    Width = 508
+    AutoSize = False
+    Caption = ''
+    ShowAccelChar = False
+    WordWrap = True
+  end
+  object btnChange: TButton
+    Left = 324
+    Height = 28
+    Top = 224
+    Width = 92
+    AnchorSideRight.Control = btnCancel
+    AnchorSideRight.Side = asrTop
+    Anchors = [akRight, akBottom]
+    AutoSize = True
+    BorderSpacing.Right = 12
+    Constraints.MinWidth = 92
+    Caption = '(assigned at run time)'
+    Default = True
+    TabOrder = 3
+    OnClick = btnChangeClick
+  end
+  object btnCancel: TButton
+    Left = 428
+    Height = 28
+    Top = 224
+    Width = 92
+    Anchors = [akRight, akBottom]
+    AutoSize = True
+    Cancel = True
+    Constraints.MinWidth = 92
+    Caption = '(assigned at run time)'
+    ModalResult = 2
+    TabOrder = 4
+  end
+end
