@@ -2322,7 +2322,11 @@ resourcestring
      A rotator's first name, in the wizard and in Preferences' Add alike; the
      store makes it unique ('Rotator 2'). *)
    SDefaultRotatorName   = 'Rotator';
-   SWizItemLogger        = 'An external logger';
+   (* The main window's notice when the RT-21 TCP link discards a turn (it
+     expired, or the link was reconnecting). %d is the requested heading in
+     whole degrees. *)
+   SRotatorTurnNotSent   = 'Rotator turn to %d degrees was not sent. Issue the turn again.';
+   SWizItemLogger       = 'An external logger';
    SWizItemLoggerHint    = 'Each QSO also goes to DXKeeper, Club Log, QRZ, Cloudlog/Wavelog or another logbook.';
    SWizItemRotator       = 'An antenna rotator';
    SWizItemRotatorHint   = 'TR4W turns the antenna toward the station you are working.';

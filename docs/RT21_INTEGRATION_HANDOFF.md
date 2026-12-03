@@ -63,12 +63,31 @@ probe confirmed the same endpoint in 641 ms. Physical movement is a separate ben
 
 ## Remaining integration work
 
-**Show when a TCP turn is dropped.** The worker can discard an expired move or a
-move during reconnect backoff, including a turn issued during a long Find. The band
-map uses the last requested bearing. Surface an operator-visible failure so they
-know to issue a fresh command, and test a disconnect followed by recovery without
-replay of the old request.
-[TCP worker](../tr4w/src/rotatorFactory/uRT21TCP.pas) · [Normal turn entry point](../tr4w/src/uRotatorControl.pas)
+None in code. The physical bench checks below remain.
+
+## Closed on the rotator-notice branch
+
+- **Show when a TCP turn is dropped.** Every discarded turn passes through
+  `TRT21TCPLink.DropTurn`: one Warn line (`[RT-21] host:port turn to N degrees was
+  not sent: <reason>`) and the owner's callback. The cases are: expired before it
+  could be sent, inside the reconnect backoff, expired while the controller was
+  checked, a failed connection, and expired while a Find holds the link. A held turn
+  is now dropped AT its expiry, so the operator hears of it during the Find. A
+  turn REPLACED by a newer one is not a drop (Debug line only), and one discarded
+  because the link is closing is logged at Info with no notice. The callback runs
+  on the link thread. `uRotatorControl.RotatorTurnDropped` packs the heading and a
+  turn id into one `PtrInt` for `uMainThread.RunOnMainThread`, so the queued call
+  holds no pointer to a rotator or link. On the main thread, the notice line shows
+  `SRotatorTurnNotSent` ("Rotator turn to N degrees was not sent. Issue the turn
+  again.", in every catalogue). `RotatorBeamHeading` drops to -1 only when the
+  dropped turn is still that rotator's newest (`TLiveRotator.LastTurnId`), so an
+  older drop never clears a newer turn. Finalization sets `GClosed` before freeing
+  the links, which stops new hand-overs and makes an already-queued one do
+  nothing. A dropped turn is never re-queued, so a reconnect cannot replay it.
+  Tests: `Test_RT21DropDuringFindIsShownAndNotReplayed` and
+  `Test_RT21DisconnectRecoversWithoutReplay` (the loopback fixture hangs up on a
+  connected link), plus the wording pin. It has not been seen on a screen; that
+  check is item 2 below.
 
 ## Closed on the rt21-followup branch
 
@@ -96,7 +115,9 @@ replay of the old request.
    repeated TCP turns, rediscovery after a turn (the controller must free its one
    connection within the 250 ms Find allows; this is not measured), and recovery
    after a power cycle.
-   Verify that a previous turn does not replay after reconnect. Record firmware if
+   Verify that a previous turn does not replay after reconnect. With the controller
+   unplugged from the LAN, issue a turn: the main window's notice line should read
+   "Rotator turn to N degrees was not sent. Issue the turn again." Record firmware if
    it can be read locally and save the relevant `[RT-21]` log lines.
 3. Select **Green Heron RT-21 (Serial)** and verify turns at the controller's configured
    4800 and 9600 baud settings. Check unplug and replug, and a controller power cycle
