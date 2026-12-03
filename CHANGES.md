@@ -41,6 +41,33 @@ rename this "## Unreleased" to "### X.X.X (YYYY-MM-DD) — HANDLE", move it unde
 appropriate month group below, and bump tr4w/src/Version.pas to match.
 -->
 
+### 5.1.10 (2026-12-03) - NY4I
+
+#### Correcting logged contacts (`uContestValues`, `uContestValuesForm`, `uCommonValuesForm`, `uLogStore`) -- Issues #241, #401, #418
+
+- **One engine for several values**: one verified backup, one transaction, an old-value filter, Operator on this station's own rows.
+- **Two windows over it**: This Contest's Values, and View / Edit Log > Change Common Values. `uCorrectStationFactsDialog` is deleted.
+- **Station facts**: every command name of a fact is recorded together.
+
+#### Exports (`uADIF`, `logstuff`) -- Issue #397
+
+- `CNTY` / `MY_CNTY` are `ST,County`, each word capitalized; a `STATE` invalid for its DXCC is not written as one.
+- General QSO reads the exchange by each word's shape; QSL AND LOG looks the call up before parsing.
+- A multi-park POTA activation shows and exports every park.
+
+#### RT-21 (`rotatorFactory/uRT21*`)
+
+- Discovery, one-client handling, a notice for a turn not sent, turn logging.
+
+#### Multi-op -- Issue #407
+
+- Protocol 7: a QSO or edit is marked sent only when the server confirms it.
+
+#### Other -- Issues #391, #392, #396, #403, #404, #412, #413
+
+- How do I window and plain-question Preferences search; per-contest INITIAL EXCHANGE SOURCE; keyring time limits;
+  band map stepping; cluster commands file; Elecraft BN loop; main window clock; Intel Mac build; .TRW import checks.
+
 ### 5.1.9 (2026-11-28) - NY4I
 
 #### Log grid scrolling (`uLogGrid`)

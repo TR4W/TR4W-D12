@@ -1059,6 +1059,9 @@ All column at `WS_MIN` through a real `TElementPanel`.
 
 ## Tools > This Contest's Values; Correct Station Facts is a way into it (2026-12-03)
 
+**View / Edit Log > Change Common Values** (`uCommonValuesForm`, 2026-12-03) is the second way into the
+same engine, for logged contacts only; both call `uContestValuesForm.RunLoggedValueCorrections`.
+
 `src/ui/lcl/uContestValuesForm.pas/.lfm`, MODAL, two steps on two alClient
 panels (one visible). The rules are `uContestValues` (a leaf, unit tested);
 the form renders them and calls the engine (`uStationFactChange`,

@@ -46,6 +46,60 @@ user-facing — no file paths or source-level jargon.
 
 ---
 
+## 5.1.x — December 2026
+
+### 5.1.10 (2026-12-03) - NY4I
+
+**Multi-op: update every station and tr4wserver together.** The network protocol changed.
+
+#### Correcting a log (new, and still being refined)
+
+- View / Edit Log has a **Change Common Values** button, to change the operator or a station value on
+  contacts already logged. The log is backed up first.
+- **This Contest's Values** shows what this contest sends, your station default and what the logged
+  contacts hold, and lets you change them. Correct Station Facts now opens this window.
+
+#### Rotator
+
+- Green Heron RT-21 over the network: Find your controller, and a message tells you when a turn was not
+  sent. The controller accepts only one network connection at a time.
+
+#### General QSO and POTA
+
+- The General QSO exchange can be typed in any order; the report, name, state and grid are recognized.
+- A POTA activation from several parks shows and exports every park.
+
+#### ADIF export
+
+- Counties are written as state and county, such as FL,Pinellas.
+- A STATE that is not valid for the country is no longer written as a STATE.
+
+#### Multi-op
+
+- A contact or edit is marked sent only when the server confirms it.
+
+#### Radios
+
+- Elecraft K4: no more flipping band indicator when the dial is outside the radio's band.
+- Icom IC-7110: the CI-V Transceive setting is read correctly.
+
+#### Band map and DX cluster
+
+- Stepping follows the order shown, and a click waits so you can double click.
+- The cluster Commands menu can edit and show your commands file.
+
+#### Usability
+
+- Help > How do I...? finds the key or menu for a typed question, and Preferences search reads a plain
+  question.
+- A new per-contest choice for where the initial exchange comes from.
+- The date and clock no longer stay on the previous day.
+
+#### macOS and Linux
+
+- macOS: an Intel build is added, and contest logs close and read correctly.
+- Linux: saving a password now gives up after a time limit where there is no keyring.
+
 ## 5.1.x — November 2026
 
 ### 5.1.9 (2026-11-28) - NY4I
