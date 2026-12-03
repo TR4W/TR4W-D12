@@ -668,9 +668,34 @@ function IsADIFPrimarySubdivisionOfDXCC(aDXCC: integer; const aCode: string): bo
    (291, 6, 110, 1) and that is not one of them is REMOVED, and the original
    value is written as APP_TR4W_NONCOMPLIANT_STATE at the end; MY_STATE against
    MY_DXCC the same. The contact is kept. Any other DXCC, or no DXCC, is not
-   judged: nothing says what is right there. aMoved counts the fields moved. *)
+   judged: nothing says what is right there. aMoved counts the fields moved.
+
+   THEN CNTY AGAINST STATE AND DXCC, AND MY_CNTY AGAINST MY_STATE AND MY_DXCC:
+   each is rewritten as ADIFSecondarySubdivision spells it (a bare 'PINELLAS'
+   beside FL and 291 becomes 'FL,PINELLAS'), or, where that routine has no
+   answer, moved to APP_TR4W_NONCOMPLIANT_<TAG> like a bad STATE. A rewritten
+   county is not counted in aMoved. *)
 function ADIFWithoutNoncompliantSubdivisions(const aRecord: string;
                                              out aMoved: integer): string;
+
+(* THE ONE SPELLING OF AN ADIF SECONDARY SUBDIVISION (CNTY, MY_CNTY and the
+   linked-county lists). aCounty is what we hold: 'Pinellas' or 'FL,Pinellas';
+   aState the record's primary subdivision; aDXCC its entity (0 unknown).
+
+     291, 6, 110 (US, Alaska, Hawaii)  'ST,County'. ST must be a state of that
+                  entity -- the county's own prefix if it has one, else
+                  aState. Alaska's county must also be in ADIF's enumeration,
+                  the only entity ADIF lists. Other US county NAMES are not
+                  checked: ADIF enumerates none.
+     other entity  as held: ADIF's format there is the entity's own (a Japanese
+                  JCC number has no state), and nothing here judges it.
+     unknown (0)  only a value already in 'ST,County' form.
+
+   The county's case is kept; ADIF compares these without case. False (and
+   aValue '') when there is no compliant spelling -- a bare county is never
+   the answer for the US or for an unknown entity. *)
+function ADIFSecondarySubdivision(aDXCC: integer; const aState, aCounty: string;
+                                  out aValue: string): boolean;
 
 // THE QTH A QSO PARTY JUDGES A QSO BY: the domestic table's resolved key
 // (DomesticQTH -- 'Pin', 'AddVT', 'Md') when the record has one, else the
@@ -2389,14 +2414,102 @@ begin
    Result := True;
 end;
 
+function ADIFSecondarySubdivision(aDXCC: integer; const aState, aCounty: string;
+                                  out aValue: string): boolean;
+const
+   (* ADIF 3.1.8, Secondary_Administrative_Subdivision, DXCC 6 -- every entry,
+      the deleted ones included. *)
+   ADIF_ALASKA_SUBDIVISIONS =
+      ';Aleutians East;Aleutians Islands;Aleutians West;Anchorage;Angoon;Barrow' +
+      ';Bethel;Bristol Bay;Cordova-McCarthy;Denali;Dillingham;Fairbanks' +
+      ';Fairbanks North Star;First Judicial District;Fourth Judicial District' +
+      ';Haines;Juneau;Hoonah-Angoon;Kenai Peninsula;Kenai-Cook Inlet;Ketchikan' +
+      ';Ketchikan Gateway;Kobuk;Kodiak Island;Kuskokwim;Kusilvak' +
+      ';Lake and Peninsula;Lynn Canal-Icy Straits;Matanuska-Susitna;Nome' +
+      ';North Slope;Northwest Arctic;Outer Ketchikan;Palmer-Wasilla-Talkeetna' +
+      ';Petersburg;Pribilof Islands;Prince of Wales;Prince of Wales-Hyder' +
+      ';Prince of Wales-Outer Ketchikan;Saint Matthew Island' +
+      ';Second Judicial District;Seward;Sitka;Skagway-Hoonah-Angoon;Skagway' +
+      ';Skagway-Yakuta;Skagway-Yakutat-Angoon;Southeast Fairbanks' +
+      ';Third Judicial District;Upper Yukon;Valdez-Chitina-Whittier' +
+      ';Valdez-Cordova;Wade Hampton;Wales-Hyder;Wrangell;Wrangell-Petersburg' +
+      ';Yakutat;Yukon-Koyukuk;';
+var
+   county, state, name: string;
+   comma: integer;
+begin
+   Result := False;
+   aValue := '';
+   county := Trim(aCounty);
+   if county = '' then
+      begin
+      Exit;
+      end;
+   (* Not a Pascal set: 291 is past a set's 255. *)
+   if (aDXCC <> 0) and (aDXCC <> 291) and (aDXCC <> 6) and (aDXCC <> 110) then
+      begin
+      aValue := county;
+      Result := True;
+      Exit;
+      end;
+   comma := Pos(',', county);
+   if comma > 0 then
+      begin
+      state := UpperCase(Trim(Copy(county, 1, comma - 1)));
+      name := Trim(Copy(county, comma + 1, MaxInt));
+      end
+   else
+      begin
+      if aDXCC = 0 then
+         begin
+         Exit;
+         end;
+      state := UpperCase(Trim(aState));
+      name := county;
+      end;
+   (* ':' and ';' separate the entries of the county lists. *)
+   if (state = '') or (name = '') or (Pos(',', name) > 0) or
+      (Pos(':', name) > 0) or (Pos(';', name) > 0) then
+      begin
+      Exit;
+      end;
+   if (aDXCC <> 0) and (not IsADIFPrimarySubdivisionOfDXCC(aDXCC, state)) then
+      begin
+      Exit;
+      end;
+   if (aDXCC = 6) and
+      (Pos(';' + UpperCase(name) + ';', UpperCase(ADIF_ALASKA_SUBDIVISIONS)) = 0) then
+      begin
+      Exit;
+      end;
+   aValue := state + ',' + name;
+   Result := True;
+end;
+
+(* The digits of a DXCC tag's value; 0 when there are none. *)
+function DXCCOfTagValue(const aValue: string): integer;
+var
+   k: integer;
+begin
+   Result := 0;
+   for k := 1 to Length(aValue) do
+      begin
+      if (aValue[k] >= '0') and (aValue[k] <= '9') and (Result < 100000) then
+         begin
+         Result := Result * 10 + Ord(aValue[k]) - Ord('0');
+         end;
+      end;
+end;
+
 function ADIFWithoutNoncompliantSubdivisions(const aRecord: string;
                                              out aMoved: integer): string;
 const
    SUBDIVISION_TAGS: array[0..1] of string = ('STATE', 'MY_STATE');
    ENTITY_TAGS: array[0..1] of string = ('DXCC', 'MY_DXCC');
+   COUNTY_TAGS: array[0..1] of string = ('CNTY', 'MY_CNTY');
 var
-   i, from, till, dxfrom, dxto, dxcc, k: integer;
-   value, dxValue: string;
+   i, from, till, dxfrom, dxto, stfrom, stto, dxcc: integer;
+   value, dxValue, stValue, county: string;
 begin
    Result := aRecord;
    aMoved := 0;
@@ -2405,14 +2518,7 @@ begin
       if (FindADIFField(Result, SUBDIVISION_TAGS[i], from, till, value)) and
          (FindADIFField(Result, ENTITY_TAGS[i], dxfrom, dxto, dxValue)) then
          begin
-         dxcc := 0;
-         for k := 1 to Length(dxValue) do
-            begin
-            if (dxValue[k] >= '0') and (dxValue[k] <= '9') and (dxcc < 100000) then
-               begin
-               dxcc := dxcc * 10 + Ord(dxValue[k]) - Ord('0');
-               end;
-            end;
+         dxcc := DXCCOfTagValue(dxValue);
          (* Not a Pascal set: 291 is past a set's 255. *)
          if ((dxcc = 291) or (dxcc = 6) or (dxcc = 110) or (dxcc = 1)) and
             (not IsADIFPrimarySubdivisionOfDXCC(dxcc, UpperCase(Trim(value)))) then
@@ -2422,6 +2528,35 @@ begin
                                              SUBDIVISION_TAGS[i], value);
             Inc(aMoved);
             end;
+         end;
+      end;
+
+   (* THE COUNTIES, after the states: a STATE moved above no longer vouches
+     for its county. *)
+   for i := 0 to 1 do
+      begin
+      if not FindADIFField(Result, COUNTY_TAGS[i], from, till, value) then
+         begin
+         Continue;
+         end;
+      dxValue := '';
+      stValue := '';
+      FindADIFField(Result, ENTITY_TAGS[i], dxfrom, dxto, dxValue);
+      FindADIFField(Result, SUBDIVISION_TAGS[i], stfrom, stto, stValue);
+      if ADIFSecondarySubdivision(DXCCOfTagValue(dxValue), stValue, value, county) then
+         begin
+         if county <> value then
+            begin
+            Delete(Result, from, till - from + 1);
+            Insert(EmitADIFField(COUNTY_TAGS[i], county), Result, from);
+            end;
+         end
+      else
+         begin
+         Delete(Result, from, till - from + 1);
+         Result := Result + EmitADIFField('APP_TR4W_NONCOMPLIANT_' +
+                                          COUNTY_TAGS[i], value);
+         Inc(aMoved);
          end;
       end;
 end;
@@ -3238,6 +3373,47 @@ var
    i, k, n: integer;
    key: AnsiString;
    merges: boolean;
+
+   (* A county of row aRow, spelled as ADIF has it before it joins aList --
+     the list tags are not seen by the per-record check. *)
+   procedure AddADIFCounty(var aList: TADIFCountyList; aRow, aDXCC: integer;
+                           const aState, aCounty: string);
+   var
+      county: string;
+   begin
+      if aCounty = '' then
+         begin
+         Exit;
+         end;
+      if ADIFSecondarySubdivision(aDXCC, aState, aCounty, county) and
+         (Pos(',', county) > 0) then
+         begin
+         AddDistinctCounty(aList, county);
+         end
+      else
+         begin
+         logger.Warn('[ADIF export] %s: county "%s" has no ADIF form and is left out of the county list',
+                     [string(records[aRow].Callsign), aCounty]);
+         end;
+   end;
+
+   (* Both sides of row aRow into the lists of contact aInto. *)
+   procedure AddCounties(aInto, aRow: integer);
+   var
+      dxcc: integer;
+   begin
+      dxcc := 0;
+      if Length(aMyFacts[aRow].Country) > 0 then
+         begin
+         dxcc := ADIFDXCCOfCTYEntity(string(aMyFacts[aRow].Country));
+         end;
+      AddADIFCounty(myLists[aInto], aRow, dxcc, string(aMyFacts[aRow].State),
+                    string(aMyFacts[aRow].County));
+      AddADIFCounty(workedLists[aInto], aRow,
+                    DXCCOfTagValue(ADIFWorkedStationDXCC(records[aRow])), '',
+                    aWorkedCounty(records[aRow]));
+   end;
+
 begin
    n := 0;
    SetLength(outRecords, Length(records));
@@ -3258,8 +3434,7 @@ begin
          if merges and firstOfSet.TryGetValue(key, k) then
             begin
             (* A FURTHER ROW OF A CONTACT ALREADY WRITTEN: its counties only. *)
-            AddDistinctCounty(myLists[k], string(aMyFacts[i].County));
-            AddDistinctCounty(workedLists[k], aWorkedCounty(records[i]));
+            AddCounties(k, i);
             end
          else
             begin
@@ -3271,8 +3446,7 @@ begin
             if merges then
                begin
                firstOfSet.Add(key, k);
-               AddDistinctCounty(myLists[k], string(aMyFacts[i].County));
-               AddDistinctCounty(workedLists[k], aWorkedCounty(records[i]));
+               AddCounties(k, i);
                end;
             end;
          end;
