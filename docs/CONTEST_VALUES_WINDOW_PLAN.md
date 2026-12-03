@@ -548,19 +548,12 @@ committed.**
 
 ## 6. Questions only NY4I can answer (each with a recommendation)
 
-**Status on 2026-12-02. Decided by NY4I:** the three steps (alias fix; one
-window for #241 and #401; Operator as a row), and the ruling "apply to new
-contacts, then ask whether to also correct the ones already logged, defaulting
-to No". That settles #401's "to settle in the design" question. **Q1 to Q6 are
-all still open.** The #241 thread holds NY4I's 2026-11-22 replies (A:
-*"Whatever parameters we asked of the operator at the new contest setup needs
-to be editable"*; B: *"need more info"*; C: *"possibly related to A?"*). A
-later comment, also posted from the `ny4i` account, explains B and C and
-states answers ("clearing a row will rewrite ... as source 'station'"). The
-thread does not show whether that is NY4I's ruling or a posted draft, so it
-is not treated as decided here; NY4I to confirm. His A bears
-on Q2 (it argues MY CALL and the categories should be editable, not
-read-only), but does not answer it.
+**All answered.** NY4I 2026-12-02: the three steps (alias fix; one window for
+#241 and #401; Operator as a row), and "apply to new contacts, then ask whether
+to also correct the ones already logged, defaulting to No". NY4I 2026-12-03:
+*"Q1 - Q9 your recommendations approved"*, and Q10 yes. The recommendation under
+each question below is therefore the ruling. Follow-on issues: #419 (changing MY
+CALL, Q2) and #420 (re-running contest set-up, Q5).
 
 New questions from 2.4 and 2.5:
 
