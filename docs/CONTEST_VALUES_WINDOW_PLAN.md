@@ -393,6 +393,42 @@ Measured in the code:
 
 ---
 
+### 2.6 County, a drop-down that follows the state (added 2026-12-03)
+
+**Agreed by NY4I: add it to the plan.** Nothing here is built.
+
+**What exists today:**
+
+- **There is no `MY COUNTY` setting** (`uLogStore`, `docs/F26_EXCHANGE_LAYOUTS.md`
+  decision 2). `my_county` on a QSO comes from a rover's QSO party county, an
+  ADIF import or Edit QSO. So this row needs the setting and the station fact
+  first.
+- **In a QSO party, an in-area station's `MY STATE` holds the county key**
+  (`PIN`); New Contest labels that row `MY COUNTY`.
+- **County names** are in the `target/dom/*_cty.dom` files (`PIN`, `^Pinellas`).
+  Those are organized by contest: some cover several states, some are Canadian,
+  and it has not been checked that every state is covered.
+- **ADIF lists counties for Alaska only** (3.1.8, III.B.22); the other states are
+  referred to CQ's USA-CA award.
+- Export writes `ST,County` with each word capitalized
+  (`uADIF.ADIFSecondarySubdivision`).
+
+**The control:**
+
+- State first. The county list offers that state's counties only, and narrows as
+  the operator types.
+- No state: the county box is disabled. The whole US list is not offered.
+- A state with no list, or DX: typed text.
+- Changing the state clears a county that is not in the new state.
+- Where a QSO party has a county key, it is shown beside the name.
+
+**Work needed first:** one county list per state, with its source stated, checked
+for coverage against the 50 states. The files disagree on some
+spellings (`Dekalb` and `DeKalb`, `Dewitt` and `DeWitt`) and write `_` for a space
+in places; the list would show those.
+
+---
+
 ## 3. Interaction with in-flight logging
 
 - **Logged QSOs do not change.** Schema 9 stores every fact on the QSO row
@@ -541,6 +577,11 @@ New questions from 2.4 and 2.5:
   **Recommend:** the backup is enough for now; the right-click opens this
   window with the Operator row selected.
 
+- **Q10 (county, 2.6).** In a QSO party, when the operator picks a county as
+  `MY COUNTY`, should it also fill the county key that party sends, and the
+  reverse? **Recommend: yes, from the key to the county** (the key is what is
+  sent, and the party's file names the county); not the reverse.
+
 - **Q1 (#241 B, clearing).** Clearing a contest value makes the contest follow
   the station default again. In the log, the row is rewritten as a "station"
   record (the existing rule; reopen ignores it), rather than deleted or given a
@@ -584,6 +625,9 @@ New questions from 2.4 and 2.5:
 | 3 form | `.lfm` + about 400 lines, strings and catalogues, menu, Station-page button, GUI case | 1.5 to 2 days (the GUI case and catalogue propagation are the slow part) |
 | 4 liveness and correction hand-off | needs a per-fact reader audit with contest-scoring | 0.5 to 1 day |
 | 5 docs and agents | | 0.25 day |
+
+**The county drop-down (2.6) is not estimated:** the setting, the per-state
+lists and the control are all new.
 
 **Total: about 3 to 4 days, estimated BEFORE 2.4 and 2.5.** Those add: the
 several-values engine (one backup, one transaction for many values, an
