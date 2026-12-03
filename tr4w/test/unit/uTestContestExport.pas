@@ -84,6 +84,8 @@ uses
    uARRLSections, uCabrilloExchange,
    (* TContestStateQSOPartyBase -- which contests are state parties (Q76). *)
    uContestStateQSOPartyBase,
+   (* TContestGeneralQSO -- the one non-party that writes a STATE. *)
+   uContestGeneralQSO,
    (* ContestsToWalk -- the invariants walk the registry (Q108 S1). *)
    uTestRegisteredContests,
    (* HostStateCodes, ShippedCountyKeys, HostIsCanadian -- a party's host,
@@ -992,7 +994,8 @@ end;
 
    An out-of-state station in Connecticut gets STATE:CT from exactly the QSO
    parties -- every state party (TContestStateQSOPartyBase), the 7QP, New
-   England and IN7QPNE -- and nothing from any other contest. CNTY is
+   England and IN7QPNE -- and from General QSO, whose typed state is the
+   worked station's (2026-12-02), and nothing from any other contest. CNTY is
    written by every state party whose host is a US state, and by no party
    whose host is a Canadian province (ADIF has no Canadian county
    enumeration: British Columbia since Q89, Ontario since #127 -- the host
@@ -1072,6 +1075,15 @@ begin
          begin
          CheckEquals('CT', GetADIFStateForQSO(PartyQSO(HandleOf(identity), 'CT', 'Ct', 'K')),
                      ContestWho(identity) + ': a Connecticut station is CT');
+         end
+      else if identity is TContestGeneralQSO then
+         begin
+         (* THE ONE NON-PARTY THAT WRITES A STATE (NY4I, 2026-12-02): General
+            QSO's free-form exchange stores the state the station sent, and
+            it is written when ADIF allows it for the call's DXCC --
+            uTestRSTWordReading.Test_GeneralQSOTypedStateIsTheADIFState. *)
+         CheckEquals('CT', GetADIFStateForQSO(PartyQSO(HandleOf(identity), 'CT', 'Ct', 'K')),
+                     ContestWho(identity) + ': the typed state is the STATE');
          end
       else
          begin

@@ -62,6 +62,7 @@ type
       procedure Test_NAQPStateAndNameInEitherOrder;
       procedure Test_SweepstakesMultiplierHintIsTheSection;
       procedure Test_ALLJARememberedExchangeHasNoNul;
+      procedure Test_GeneralQSOStateIsTheCallsCountryInLiveEntry;
    end;
 
 implementation
@@ -1127,8 +1128,68 @@ begin
    end;
 end;
 
+(* GENERAL QSO THROUGH LIVE ENTRY (NY4I, 2026-12-02): a state word is a state
+   only of the country the CALL looks up to -- ParametersOkay locates the call
+   (after any call correction) before it parses, so a portable call answers
+   for the country CTY.DAT gives it. And a six-character grid typed in the
+   exchange is the grid, not a call correction, with CALLSIGN UPDATE ENABLE on. *)
+procedure TExchangeWordOrderTests.Test_GeneralQSOStateIsTheCallsCountryInLiveEntry;
+var
+   rx: ContestExchange;
+   accepted: boolean;
+   savedCallsignUpdate: boolean;
+
+   procedure CheckEntry(const aCall, aExch, aName, aQTH: string);
+   begin
+      accepted := Enter(aCall, aExch, rx);
+      CheckTrue(accepted, aCall + ' "' + aExch + '" is taken: ' + string(ExchangeErrorMessage));
+      CheckEquals(aName, string(rx.Name), aCall + ' "' + aExch + '": the name');
+      CheckEquals(aQTH, string(rx.QTHString), aCall + ' "' + aExch + '": the QTH');
+   end;
+
+begin
+   BeginTest('Test_GeneralQSOStateIsTheCallsCountryInLiveEntry');
+   CheckTrue(LoadCountryFile, 'cty.dat loads');
+   SetUpSession(GENERALQSO, [], '');
+   savedCallsignUpdate := Settings.CallWindow.CallsignUpdateEnable;
+   try
+      Settings.CallWindow.CallsignUpdateEnable := True;
+
+      (* The owner's cases. *)
+      CheckEntry('W1AW', 'AL', '', 'AL');
+      CheckEntry('DL1ABC', 'AL', 'AL', '');
+      CheckEntry('W1AW', 'AL TX', 'AL', 'TX');
+      (* A Canadian call: its province; a US call: the province is a name. *)
+      CheckEntry('VE3XYZ', 'JEAN ON', 'JEAN', 'ON');
+      CheckEntry('W1AW', 'JEAN ON', 'JEAN ON', '');
+      (* Alaska: the state of its own entity, and of a US call. *)
+      CheckEntry('KL7XYZ', 'BOB AK', 'BOB', 'AK');
+      CheckEntry('W1AW', 'BOB AK', 'BOB', 'AK');
+      (* Portable calls, as CTY.DAT places them. *)
+      CheckEntry('W1AW/4', 'BOB KS', 'BOB', 'KS');
+      CheckEntry('VE3/W1AW', 'JEAN ON', 'JEAN', 'ON');
+      CheckEntry('DL/W1AW', 'AL', 'AL', '');
+
+      (* THE GRID IS NOT A CALL CORRECTION. *)
+      accepted := Enter('W1AW', '59 TOM EM17KS', rx);
+      CheckTrue(accepted, '"59 TOM EM17KS" taken: ' + string(ExchangeErrorMessage));
+      CheckEquals('W1AW', string(rx.Callsign), '"59 TOM EM17KS": the call is kept');
+      CheckEquals('EM17KS', string(rx.DomesticQTH), '"59 TOM EM17KS": the grid');
+      CheckEquals('TOM', string(rx.Name), '"59 TOM EM17KS": the name');
+      (* A real call in the exchange still corrects the call. *)
+      accepted := Enter('W1AW', '59 TOM KS K5CM', rx);
+      CheckTrue(accepted, '"59 TOM KS K5CM" taken: ' + string(ExchangeErrorMessage));
+      CheckEquals('K5CM', string(rx.Callsign), '"59 TOM KS K5CM": the call is corrected');
+      CheckEquals('KS', string(rx.QTHString), '"59 TOM KS K5CM": the state of the corrected call');
+   finally
+      Settings.CallWindow.CallsignUpdateEnable := savedCallsignUpdate;
+      RestoreSession;
+   end;
+end;
+
 procedure TExchangeWordOrderTests.RunAllTests;
 begin
+   Test_GeneralQSOStateIsTheCallsCountryInLiveEntry;
    Test_ALLJARememberedExchangeHasNoNul;
    Test_SweepstakesMultiplierHintIsTheSection;
    Test_SweepstakesPrecedenceBeforeTheSerial;
