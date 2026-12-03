@@ -23,17 +23,21 @@ uses
    Classes, SysUtils, SyncObjs, IdTCPClient;
 
 type
+   TRT21ReplyKind = (rt21Heading, rt21FirmwareReply, rt21Status);
+
    { The caller owns the connection and uses it from one thread. }
    TRT21TCPConnection = class
    private
       FClient: TIdTCPClient;
-      function ReadReply(aForVersion: boolean; aTimeoutMs: integer): string;
+      function ReadReply(aKind: TRT21ReplyKind; aTimeoutMs: integer): string;
+      function QueryReply(const aCommand: RawByteString; aKind: TRT21ReplyKind;
+                          aTimeoutMs: integer): string;
    public
       constructor Create(const aHost: string; aPort: word; aConnectMs: integer);
       destructor Destroy; override;
       procedure Connect;
       function QueryHeading(aTimeoutMs: integer): boolean;
-      function QueryFirmware(aTimeoutMs: integer): string;
+      function Identify(aTimeoutMs: integer; out aFirmware: string): boolean;
       procedure WriteFrame(const aFrame: TBytes);
    end;
 
@@ -69,6 +73,9 @@ const
    RT21_MOVE_EXPIRY_MS = 3000;
    RT21_MOVE_GAP_MS = 500;
 
+var
+   logger: TLogLogger;
+
 constructor TRT21TCPConnection.Create(const aHost: string; aPort: word; aConnectMs: integer);
 begin
    inherited Create;
@@ -90,10 +97,10 @@ begin
    FClient.Connect;
 end;
 
-function TRT21TCPConnection.ReadReply(aForVersion: boolean; aTimeoutMs: integer): string;
+function TRT21TCPConnection.ReadReply(aKind: TRT21ReplyKind; aTimeoutMs: integer): string;
 var
    io: TIdIOHandler;
-   frame: RawByteString;
+   frame, body: RawByteString;
    used: integer;
    deadline, nowMs: QWord;
    ch: AnsiChar;
@@ -119,16 +126,34 @@ begin
          begin
          if (used > 0) and (used <= RT21_REPLY_LIMIT) then
             begin
-            if aForVersion then
+            body := Copy(frame, 1, used);
+            if logger.IsTraceEnabled then
                begin
-               if ch = ';' then
+               logger.Trace('[RT-21] %s:%d RX %s', [FClient.Host, FClient.Port,
+                  ToHex(RawToBytes(body[1], used))]);
+               end;
+            case aKind of
+               rt21Heading:
                   begin
-                  Result := RT21Firmware(Copy(frame, 1, used));
+                  if RT21IsHeading(body) then
+                     begin
+                     Result := 'OK';
+                     end;
                   end;
-               end
-            else if RT21IsHeading(Copy(frame, 1, used)) then
-               begin
-               Result := 'OK';
+               rt21FirmwareReply:
+                  begin
+                  if ch = ';' then
+                     begin
+                     Result := RT21Firmware(body);
+                     end;
+                  end;
+               rt21Status:
+                  begin
+                  if (ch = ';') and RT21IsStatus(body) then
+                     begin
+                     Result := 'OK';
+                     end;
+                  end;
                end;
             if Result <> '' then
                begin
@@ -148,16 +173,46 @@ begin
    until False;
 end;
 
-function TRT21TCPConnection.QueryHeading(aTimeoutMs: integer): boolean;
+function TRT21TCPConnection.QueryReply(const aCommand: RawByteString; aKind: TRT21ReplyKind;
+                                      aTimeoutMs: integer): string;
 begin
-   FClient.IOHandler.Write(AnsiString(RT21_QUERY_HEADING), IndyTextEncoding_ASCII);
-   Result := ReadReply(False, aTimeoutMs) <> '';
+   logger.Trace('[RT-21] %s:%d TX %s', [FClient.Host, FClient.Port, aCommand]);
+   FClient.IOHandler.Write(AnsiString(aCommand), IndyTextEncoding_ASCII);
+   Result := ReadReply(aKind, aTimeoutMs);
+   if Result = '' then
+      begin
+      logger.Trace('[RT-21] %s:%d no matching reply to %s in %d ms',
+         [FClient.Host, FClient.Port, aCommand, aTimeoutMs]);
+      end;
 end;
 
-function TRT21TCPConnection.QueryFirmware(aTimeoutMs: integer): string;
+function TRT21TCPConnection.QueryHeading(aTimeoutMs: integer): boolean;
 begin
-   FClient.IOHandler.Write(AnsiString(RT21_QUERY_VERSION), IndyTextEncoding_ASCII);
-   Result := ReadReply(True, aTimeoutMs);
+   Result := QueryReply(RT21_QUERY_HEADING, rt21Heading, aTimeoutMs) <> '';
+end;
+
+function TRT21TCPConnection.Identify(aTimeoutMs: integer; out aFirmware: string): boolean;
+begin
+   aFirmware := '';
+   if not QueryHeading(aTimeoutMs) then
+      begin
+      Exit(False);
+      end;
+   aFirmware := QueryReply(RT21_QUERY_VERSION, rt21FirmwareReply, aTimeoutMs);
+   if aFirmware <> '' then
+      begin
+      logger.Debug('[RT-21] %s:%d confirmed by firmware reply: %s',
+         [FClient.Host, FClient.Port, aFirmware]);
+      Exit(True);
+      end;
+
+   // Some LAN controllers answer heading and status but do not report a version.
+   Result := QueryReply(RT21_QUERY_STATUS, rt21Status, aTimeoutMs) <> '';
+   if Result then
+      begin
+      logger.Debug('[RT-21] %s:%d confirmed by status reply (no RT-21 firmware reply)',
+         [FClient.Host, FClient.Port]);
+      end;
 end;
 
 procedure TRT21TCPConnection.WriteFrame(const aFrame: TBytes);
@@ -221,6 +276,7 @@ procedure TRT21TCPLink.Execute;
 var
    connection: TRT21TCPConnection;
    frame: TBytes;
+   firmware: string;
    expires, quietUntil, nextMove, nowMs: QWord;
 begin
    connection := nil;
@@ -257,8 +313,7 @@ begin
                begin
                connection := TRT21TCPConnection.Create(FHost, FPort, RT21_LINK_CONNECT_MS);
                connection.Connect;
-               if (not connection.QueryHeading(RT21_LINK_REPLY_MS)) or
-                  (connection.QueryFirmware(RT21_LINK_REPLY_MS) = '') then
+               if not connection.Identify(RT21_LINK_REPLY_MS, firmware) then
                   begin
                   raise Exception.Create('Controller did not identify as an RT-21');
                   end;
@@ -280,7 +335,7 @@ begin
                begin
                FreeAndNil(connection);
                quietUntil := GetTickCount64 + RT21_RECONNECT_QUIET_MS;
-               TLogLogger.GetLogger('RT21').Warn('RT-21 %s:%d: %s', [FHost, FPort, E.Message]);
+               logger.Warn('[RT-21] %s:%d turn failed: %s', [FHost, FPort, E.Message]);
                end;
          end;
          end;
@@ -288,5 +343,8 @@ begin
       connection.Free;
    end;
 end;
+
+initialization
+   logger := TLogLogger.GetLogger('TR4WDebugLog');
 
 end.

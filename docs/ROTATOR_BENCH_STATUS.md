@@ -18,7 +18,7 @@ very different claims.
 | M2 RC2800 | `RC2800` | - | - | Defaults to 9600 8N1. Select this driver for firmware that accepts `A<degrees><CR>`. |
 | Rohde & Schwarz BG030 | `BG030` | - | - | Address 11, 7N1. Set the controller's baud rate in Preferences → Rotators. |
 | Green Heron RT-21 (serial) | `RT21` | - | - | Native immediate move at 4800 8N1. Set 9600 in Preferences if configured on the controller. |
-| Green Heron RT-21 (TCP) | `RT21 TCP` | - | - | Native command over the controller's configured TCP port. Find RT-21 verifies heading and firmware. |
+| Green Heron RT-21 (TCP) | `RT21 TCP` | - | - | Native command over the controller's configured TCP port. Find RT-21 verifies heading and either firmware or RT-21 status. |
 
 ## RCF driver comparison
 
@@ -65,10 +65,13 @@ on RT-21 firmware 4.13 and later. [Green Heron Version 4 addendum](https://www.g
 
 Choose **Green Heron RT-21 (TCP)** in Preferences → Rotators or the Setup Wizard.
 Enter the controller's host and serial TCP port, or use **Find RT-21** to fill them.
-Discovery uses Meridian's `BI1;` then `R11;` check on the nearby IPv4 subnets. It
-also probes the entered host and custom port. The first confirmed controller is
-offered for selection. TR4W saves the selected TCP port alongside the address and
-keeps PstRotator's UDP settings in their existing fields.
+Discovery requests a heading (`BI1;`) and firmware (`R11;`) on the same connection.
+Some LAN controllers answer the heading and status queries while staying silent on
+firmware. A valid RT-21 status frame from `R21;` confirms those controllers. Discovery
+checks the entered host first. With a blank host it starts with nearby IPv4 addresses,
+checking ports 6555 and 6665 plus any entered port. A wait cursor shows while Find runs,
+and the button changes to Cancel. TR4W offers the first confirmed controller for selection
+and saves its TCP port alongside the address. PstRotator uses its own UDP port field.
 
 The factory shares the native move encoder across serial and TCP. The TCP worker
 opens a connection on demand, verifies the controller, and checks for a heading

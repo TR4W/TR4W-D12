@@ -22,15 +22,24 @@ interface
 const
    RT21_QUERY_HEADING: RawByteString = 'BI1;';
    RT21_QUERY_VERSION: RawByteString = 'R11;';
+   RT21_QUERY_STATUS: RawByteString = 'R21;';
 
 // Check complete response bodies with their stream delimiters already removed.
 function RT21IsHeading(const aFrame: RawByteString): boolean;
+function RT21IsStatus(const aFrame: RawByteString): boolean;
 function RT21Firmware(const aFrame: RawByteString): string;
 
 implementation
 
 uses
    SysUtils;
+
+function HasStatusPrefix(const aFrame: RawByteString): boolean;
+begin
+   // The flag can be an ASCII digit or a raw byte, including NUL for stopped.
+   Result := (Length(aFrame) > 4) and (aFrame[1] = #1) and (aFrame[2] = '0') and
+             (aFrame[3] in [#0..#5, '0'..'9']) and (aFrame[4] = '>');
+end;
 
 function RT21IsHeading(const aFrame: RawByteString): boolean;
 var
@@ -41,10 +50,7 @@ var
 begin
    body := aFrame;
 
-   // LAN replies may carry a status prefix ahead of the heading. The flag
-   // can be an ASCII digit or a raw byte, including NUL for stopped.
-   if (Length(body) > 4) and (body[1] = #1) and (body[2] = '0') and
-      (body[3] in [#0..#5, '0'..'9']) and (body[4] = '>') then
+   if HasStatusPrefix(body) then
       begin
       Delete(body, 1, 4);
       end
@@ -72,6 +78,11 @@ begin
       end;
 
    Result := ((heading >= 0) and (heading <= 359.9)) or (heading = 360);
+end;
+
+function RT21IsStatus(const aFrame: RawByteString): boolean;
+begin
+   Result := HasStatusPrefix(aFrame) and RT21IsHeading(aFrame);
 end;
 
 function RT21Firmware(const aFrame: RawByteString): string;

@@ -58,6 +58,7 @@ type
       FRT21Move: TEvent;
       FRT21MoveFrame: string;
       FRT21Identity: string;
+      FRT21Status: string;
       FRT21Connects: LongInt;
       procedure RT21Connected(aContext: TIdContext);
       procedure RT21Exchange(aContext: TIdContext);
@@ -192,6 +193,9 @@ begin
    CheckTrue(RT21IsHeading('131.9'), 'plain heading');
    CheckTrue(RT21IsHeading(#1'0'#0'>132.4'), 'binary idle status and heading');
    CheckTrue(RT21IsHeading(#1'0'#1'>122.6'), 'binary moving status and heading');
+   CheckTrue(RT21IsStatus(#1'0'#0'>38.0'), 'captured status from the LAN controller');
+   CheckFalse(RT21IsStatus('38.0'), 'a bare heading cannot replace firmware identification');
+   CheckFalse(RT21IsStatus(#1'0'#0'>361.2'), 'status still requires a valid heading');
    CheckFalse(RT21IsHeading('BI1'), 'echo is not a heading');
    CheckFalse(RT21IsHeading('361.2'), 'invalid heading');
    CheckEquals('RT-21 4.13.2', RT21Firmware('1'#1'RT-21 4.13.2'), 'register echo and SOH');
@@ -210,13 +214,17 @@ begin
    command := aContext.Connection.IOHandler.ReadLn(';', 1000, 128, IndyTextEncoding_ASCII);
    if command = 'BI1' then
       begin
-      aContext.Connection.IOHandler.Write('BI1;'#1'0'#0'>13', IndyTextEncoding_ASCII);
+      aContext.Connection.IOHandler.Write('BI1;38.', IndyTextEncoding_ASCII);
       Sleep(10);
-      aContext.Connection.IOHandler.Write('2.4;', IndyTextEncoding_ASCII);
+      aContext.Connection.IOHandler.Write('0;', IndyTextEncoding_ASCII);
       end
-   else if command = 'R11' then
+   else if (command = 'R11') and (FRT21Identity <> '') then
       begin
       aContext.Connection.IOHandler.Write('R11;1'#1 + FRT21Identity + ';', IndyTextEncoding_ASCII);
+      end
+   else if command = 'R21' then
+      begin
+      aContext.Connection.IOHandler.Write(FRT21Status, IndyTextEncoding_ASCII);
       end
    else if Copy(command, 1, 3) = 'AP1' then
       begin
@@ -246,6 +254,7 @@ begin
       port := server.Bindings[0].Port;
 
       FRT21Identity := 'DCU-1';
+      FRT21Status := '38.0;';
       found := ProbeRT21('127.0.0.1', port);
       CheckEquals('', found.Host, 'reject an unrelated controller after it reports a heading');
       FRT21Identity := 'RT-21 4.13.2';
@@ -253,6 +262,13 @@ begin
       CheckEquals('127.0.0.1', found.Host, 'probe found the loopback controller');
       CheckEquals(port, found.Port, 'probe preserves the configured TCP port');
       CheckEquals('RT-21 4.13.2', found.Firmware, 'probe ignored echo and extracted firmware');
+
+      FRT21Identity := '';
+      FRT21Status := #1'0'#0'>38.0;';
+      found := ProbeRT21('127.0.0.1', port);
+      CheckEquals('127.0.0.1', found.Host, 'probe accepts RT-21 status when firmware is silent');
+      CheckEquals(port, found.Port, 'status detection preserves the configured TCP port');
+      CheckEquals('', found.Firmware, 'status detection does not invent a firmware version');
 
       connectCount := InterlockedCompareExchange(FRT21Connects, 0, 0);
       link := TRT21TCPLink.Create('127.0.0.1', port);

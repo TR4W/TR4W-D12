@@ -30,7 +30,7 @@ type
       Firmware: string;
    end;
 
-{ A hit must return both a heading and an RT-21 identity on the same socket. }
+{ A hit must return a heading and RT-21 firmware or status on the same socket. }
 function ProbeRT21(const aHost: string; aPort: word): TRT21Found;
 
 { Call from a worker. An empty Host in the result means no hit or cancelled. }
@@ -40,7 +40,7 @@ function FindRT21(const aHost: string; aPort: integer;
 implementation
 
 uses
-   Classes, SysUtils, SyncObjs, IdGlobal, IdStack, uRT21TCP;
+   Classes, SysUtils, SyncObjs, IdGlobal, IdStack, Log4D, uRT21TCP;
 
 const
    MAX_SCAN_HOSTS = 512;
@@ -81,6 +81,9 @@ type
       constructor Create(aScan: TRT21Scan);
    end;
 
+var
+   logger: TLogLogger;
+
 function ProbeRT21(const aHost: string; aPort: word): TRT21Found;
 var
    connection: TRT21TCPConnection;
@@ -89,20 +92,20 @@ begin
    connection := TRT21TCPConnection.Create(aHost, aPort, CONNECT_MS);
    try
       try
+         logger.Trace('[RT-21] probing %s:%d', [aHost, aPort]);
          connection.Connect;
-         if not connection.QueryHeading(REPLY_MS) then
-            begin
-            Exit;
-            end;
-         Result.Firmware := connection.QueryFirmware(REPLY_MS);
-         if Result.Firmware <> '' then
+         if connection.Identify(REPLY_MS, Result.Firmware) then
             begin
             Result.Host := aHost;
             Result.Port := aPort;
             end;
       except
-         // Most candidate sockets refuse the connection or time out.
-         Result := Default(TRT21Found);
+         on E: Exception do
+            begin
+            // Most candidate sockets refuse the connection or time out.
+            logger.Trace('[RT-21] probe %s:%d failed: %s', [aHost, aPort, E.Message]);
+            Result := Default(TRT21Found);
+            end;
       end;
    finally
       connection.Free;
@@ -293,6 +296,8 @@ begin
          begin
          workerCount := MAX_SCAN_WORKERS;
          end;
+      logger.Debug('[RT-21] probing up to %d TCP endpoints on %d hosts with %d workers',
+         [Length(scan.FTargets), aHosts.Count, workerCount]);
       workers := nil;
       SetLength(workers, workerCount);
       try
@@ -323,6 +328,8 @@ function FindRT21(const aHost: string; aPort: integer;
                   const aCancelled: IRT21ScanCancellation): TRT21Found;
 var
    hosts: TStringList;
+   host: string;
+   started: QWord;
 begin
    Result := Default(TRT21Found);
    if (aCancelled <> nil) and aCancelled.IsCancelled then
@@ -330,27 +337,46 @@ begin
       Exit;
       end;
 
+   host := Trim(aHost);
+   started := GetTickCount64;
+   logger.Info('[RT-21] Find started (entered host "%s", custom port %d)', [host, aPort]);
    hosts := TStringList.Create;
    try
       // Try the address the operator supplied before opening a LAN sweep.
-      if Trim(aHost) <> '' then
+      if host <> '' then
          begin
-         hosts.Add(UTF8Encode(Trim(aHost)));
+         hosts.Add(UTF8Encode(host));
          Result := ScanHosts(hosts, aPort, aCancelled);
-         if (Result.Host <> '') or ((aCancelled <> nil) and aCancelled.IsCancelled) then
-            begin
-            Exit;
-            end;
          end;
-      AddLocalHosts(hosts);
-      if Trim(aHost) <> '' then
+      if (Result.Host = '') and ((aCancelled = nil) or (not aCancelled.IsCancelled)) then
          begin
-         hosts.Delete(0); // Already tried, and AddLocalHosts deduplicates.
+         AddLocalHosts(hosts);
+         if host <> '' then
+            begin
+            hosts.Delete(0); // Already tried, and AddLocalHosts deduplicates.
+            end;
+         Result := ScanHosts(hosts, aPort, aCancelled);
          end;
-      Result := ScanHosts(hosts, aPort, aCancelled);
    finally
       hosts.Free;
    end;
+   if (aCancelled <> nil) and aCancelled.IsCancelled then
+      begin
+      Result := Default(TRT21Found);
+      logger.Info('[RT-21] Find cancelled after %d ms', [GetTickCount64 - started]);
+      end
+   else if Result.Host <> '' then
+      begin
+      logger.Info('[RT-21] Find confirmed %s:%d in %d ms',
+         [Result.Host, Result.Port, GetTickCount64 - started]);
+      end
+   else
+      begin
+      logger.Info('[RT-21] Find found no controller after %d ms', [GetTickCount64 - started]);
+      end;
 end;
+
+initialization
+   logger := TLogLogger.GetLogger('TR4WDebugLog');
 
 end.

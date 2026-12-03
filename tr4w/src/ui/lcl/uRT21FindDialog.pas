@@ -40,6 +40,7 @@ type
       FOnFound: TRT21FoundEvent;
       procedure ButtonClick(Sender: TObject);
       procedure PollFind(Sender: TObject);
+      procedure EndSearch;
    public
       constructor Create(aOwner: TComponent; aHostEdit, aPortEdit: TEdit;
                          aButton: TButton; aOnFound: TRT21FoundEvent); reintroduce;
@@ -53,7 +54,7 @@ function ReadRotatorTcpPort(const aText: string): integer;
 implementation
 
 uses
-   SysUtils, SyncObjs, Dialogs, Controls, uAppStrings, utils_text;
+   SysUtils, SyncObjs, Dialogs, Controls, Forms, Log4D, uAppStrings, utils_text;
 
 type
    TRT21FindTicket = class(TInterfacedObject, IRT21ScanCancellation, IRT21FindTicket)
@@ -174,6 +175,7 @@ begin
    except
       on E: Exception do
          begin
+         TLogLogger.GetLogger('TR4WDebugLog').Warn('[RT-21] Find failed: %s', [E.Message]);
          FResultTarget.Complete(Default(TRT21Found), True);
          end;
    end;
@@ -210,9 +212,18 @@ begin
       end;
    FTicket.Cancel;
    FTicket := nil;
-   FTimer.Enabled := False;
+   EndSearch;
    FButton.Caption := SRotatorFind;
    FButton.Hint := '';
+end;
+
+procedure TRT21FindButton.EndSearch;
+begin
+   if FTimer.Enabled then
+      begin
+      FTimer.Enabled := False;
+      Screen.EndWaitCursor;
+      end;
 end;
 
 procedure TRT21FindButton.ButtonClick(Sender: TObject);
@@ -247,6 +258,7 @@ begin
    end;
    FButton.Caption := SWizCancel;
    FButton.Hint := SRotatorFindSearching;
+   Screen.BeginWaitCursor;
    FTimer.Enabled := True;
 end;
 
@@ -254,6 +266,7 @@ procedure TRT21FindButton.PollFind(Sender: TObject);
 var
    ticket: IRT21FindTicket;
    found: TRT21Found;
+   deviceName: string;
    failed: boolean;
    answer: integer;
 begin
@@ -262,6 +275,7 @@ begin
       begin
       Exit;
       end;
+   EndSearch;
 
    if failed or (found.Host = '') then
       begin
@@ -279,9 +293,13 @@ begin
 
    // Keep the ticket during the confirmation. Closing the owner or changing
    // drafts cancels it and suppresses a callback into obsolete controls.
-   FTimer.Enabled := False;
+   deviceName := found.Firmware;
+   if deviceName = '' then
+      begin
+      deviceName := 'RT-21';
+      end;
    answer := QuestionDlg(SRotatorFind,
-      Format(SRotatorFindUse, [LclText(found.Host), found.Port, LclText(found.Firmware)]),
+      Format(SRotatorFindUse, [LclText(found.Host), found.Port, LclText(deviceName)]),
       mtConfirmation, [mrYes, mrCancel, 'IsDefault', 'IsCancel'], 0);
    if ticket.IsCancelled then
       begin
