@@ -133,6 +133,8 @@ type
          and a failed COMMIT each change nothing. *)
       procedure TestAStationCorrectionChangesOnlyOurStation;
       procedure TestAStationCorrectionThatCannotCommitChangesNothing;
+      procedure TestSeveralValuesAreOneBackupAndOneTransaction;
+      procedure TestSeveralValuesWhoseCommitFailsChangeNothing;
       (* ISSUES 347/348, PLAN COMMIT 2 (2026-11-22): one operator entry of
          several legs is ONE transaction through LogStoreAppendLiveQSOs --
          a leg refused, a commit refused, a full disk or a held lock leaves
@@ -2664,6 +2666,294 @@ begin
    end;
 end;
 
+(* THE CONTEST VALUES WINDOW'S ENGINE (plan 2.4 / 2.5): how many correction
+  backups the scratch folder holds. *)
+function CountCorrectionBackups(const aDir: string): integer;
+var
+   sr: TSearchRec;
+begin
+   Result := 0;
+   if FindFirst(IncludeTrailingPathDelimiter(aDir) + '*before correction*.db',
+                faAnyFile, sr) = 0 then
+      begin
+      try
+         repeat
+            Inc(Result);
+         until FindNext(sr) <> 0;
+      finally
+         FindClose(sr);
+      end;
+      end;
+end;
+
+function ValueCorrection(aIsOperator: boolean; aFact: TStationFact;
+                         const aNew: string; aFilterOn: boolean;
+                         const aOld: string): TLoggedValueCorrection;
+begin
+   Result.Value.IsOperator := aIsOperator;
+   Result.Value.Fact := aFact;
+   Result.NewText := UTF8Encode(aNew);
+   Result.OldFilterOn := aFilterOn;
+   Result.OldText := UTF8Encode(aOld);
+   Result.FromIndex := 0;
+end;
+
+function ValueKey(aIsOperator: boolean; aFact: TStationFact): TLoggedValueKey;
+begin
+   Result.IsOperator := aIsOperator;
+   Result.Fact := aFact;
+end;
+
+const
+   (* Every QSO ours (single-op: no computer id), precedence A, operator
+     NY4I; then three B, two W1AW, and one peer's QSO from computer B. *)
+   SQL_SEED_VALUES = 'UPDATE qso SET my_source = ''logged'', my_cq_zone = 5, ' +
+                     'my_prec = ''A'', operator_call = ''NY4I'', computer_id = NULL ' +
+                     'WHERE record_kind = ''QSO''';
+
+(* The seed's rows, by their place among the non-deleted QSOs. *)
+procedure SeedSeveralValues(const aDb: string);
+begin
+   ExecOnFile(aDb, [SQL_SEED_VALUES,
+                    SeedRowStatement('my_prec = ''B''', 0),
+                    SeedRowStatement('my_prec = ''B''', 1),
+                    SeedRowStatement('my_prec = ''B''', 2),
+                    SeedRowStatement('operator_call = ''W1AW''', 3),
+                    SeedRowStatement('operator_call = ''W1AW''', 4),
+                    SeedRowStatement('operator_call = ''W1AW'', computer_id = ''B''', 5)]);
+end;
+
+(* The tally of one value, found by its text; -1 when absent. *)
+function TallyCountOf(aTally: TLoggedValueTally; const aValue: AnsiString): integer;
+var
+   i: integer;
+begin
+   Result := -1;
+   for i := 0 to aTally.Count - 1 do
+      begin
+      if aTally.Values[i] = aValue then
+         begin
+         Result := aTally.Counts[i];
+         end;
+      end;
+end;
+
+procedure TLogStoreTests.TestSeveralValuesAreOneBackupAndOneTransaction;
+var
+   items: TLoggedValueCorrections;
+   res: TLoggedValuesCorrectionResult;
+   tally: TLoggedValueTally;
+   qsos, backupsBefore, i: integer;
+   savedId: AnsiChar;
+   backupPath: string;
+
+   (* A request refused before anything is touched. *)
+   procedure CheckRefused(const aItems: TLoggedValueCorrections; const aWhat: string);
+   var
+      refused: TLoggedValuesCorrectionResult;
+   begin
+      refused := LogStoreCorrectLoggedValues(aItems, ScratchBackupDir);
+      try
+         CheckFalse(refused.Ok, aWhat + ': refused');
+         CheckTrue(refused.Reason <> '', aWhat + ': with a reason');
+         CheckEquals('', refused.BackupPath, aWhat + ': before any backup');
+         CheckEquals(0, refused.RowsChanged, aWhat + ': nothing changed');
+      finally
+         refused.Free;
+      end;
+   end;
+
+begin
+   BeginTest('contest values window: several values, one backup, one transaction, ' +
+             'an old-value filter, the operator on our own rows, and the tally');
+
+   PrepareMigration(FIXTURE_SET);
+   savedId := Settings.Computer.Id;
+   backupPath := '';
+   Settings.Computer.Id := #0;
+   try
+      CheckTrue(LogStoreEnsureOpen, 'the open migrates the log');
+      LogStoreClose;
+      SeedSeveralValues(FDb);
+      ExecOnFile(FDb, ['CREATE TABLE station_snap AS SELECT * FROM qso']);
+      qsos := integer(ScalarFromFile(FDb, SQL_QSO_COUNT));
+      CheckTrue(qsos > 10, 'precondition: a log to correct');
+
+      (* THE TALLY: each value and its count; a peer's operator apart. *)
+      tally := LogStoreTallyLoggedValues(ValueKey(False, sfPrec));
+      try
+         CheckTrue(tally <> nil, 'the precedence tally reads');
+         CheckEquals(2, tally.Count, 'two precedences');
+         CheckEquals(qsos - 3, TallyCountOf(tally, 'A'), 'A on the rest');
+         CheckEquals(3, TallyCountOf(tally, 'B'), 'B on three');
+         CheckEquals(0, tally.NotCaptured, 'every row recorded it');
+      finally
+         tally.Free;
+      end;
+      tally := LogStoreTallyLoggedValues(ValueKey(False, sfZone));
+      try
+         CheckTrue(tally <> nil, 'the zone tally reads');
+         CheckEquals(qsos, TallyCountOf(tally, '5'), 'a zone as its digits');
+      finally
+         tally.Free;
+      end;
+      tally := LogStoreTallyLoggedValues(ValueKey(True, sfZone));
+      try
+         CheckTrue(tally <> nil, 'the operator tally reads');
+         CheckEquals(qsos - 3, TallyCountOf(tally, 'NY4I'), 'NY4I on ours');
+         CheckEquals(2, TallyCountOf(tally, 'W1AW'), 'W1AW on two of ours');
+         CheckEquals(1, tally.NotOurs, 'the peer''s QSO counted apart');
+      finally
+         tally.Free;
+      end;
+      LogStoreClose;
+
+      (* REFUSED BEFORE ANYTHING IS TOUCHED. *)
+      SetLength(items, 1);
+      items[0] := ValueCorrection(True, sfZone, 'N0OP', False, '');
+      CheckRefused(items, 'an operator correction with no old value');
+      items[0] := ValueCorrection(True, sfZone, 'N0OP W', True, 'W1AW');
+      CheckRefused(items, 'an operator with a space');
+      SetLength(items, 2);
+      items[0] := ValueCorrection(False, sfPrec, 'U', False, '');
+      items[1] := ValueCorrection(False, sfPrec, 'M', False, '');
+      CheckRefused(items, 'one value asked twice');
+      items[1] := ValueCorrection(False, sfPark, 'K-1234', False, '');
+      CheckRefused(items, 'a list holding a value not bulk-correctable');
+      CheckEquals(0, CountCorrectionBackups(ScratchBackupDir), 'no refusal took a backup');
+
+      (* THREE VALUES AT ONCE. *)
+      SetLength(items, 3);
+      items[0] := ValueCorrection(False, sfZone, '14', False, '');
+      items[1] := ValueCorrection(False, sfPrec, 'U', True, 'B');
+      items[2] := ValueCorrection(True, sfZone, 'N0OP', True, 'W1AW');
+      backupsBefore := CountCorrectionBackups(ScratchBackupDir);
+      res := LogStoreCorrectLoggedValues(items, ScratchBackupDir);
+      try
+         CheckTrue(res.Ok, 'three values commit: ' + res.Reason);
+         backupPath := res.BackupPath;
+         CheckTrue(FileExists(backupPath), 'a backup was taken first');
+         CheckEquals(backupsBefore + 1, CountCorrectionBackups(ScratchBackupDir),
+                     'exactly ONE backup for the three values');
+         CheckEquals(3, Length(res.Items), 'one result per value');
+         CheckEquals(qsos, res.Items[0].RowsChanged, 'the zone on every QSO');
+         CheckEquals(3, res.Items[1].RowsChanged, 'the precedence only where it was B');
+         CheckEquals(qsos - 3, res.Items[1].Plan.OtherValue,
+                     'the rest held another precedence and were left');
+         CheckEquals(2, res.Items[2].RowsChanged, 'the operator on our two W1AW rows');
+         CheckEquals(1, res.Items[2].Plan.NotOurs, 'not the peer''s');
+         CheckEquals(qsos, res.RowsChanged, 'each changed row once in the merged list');
+         CheckEquals(qsos, Length(res.RowIds), 'and announced once');
+         for i := 1 to High(res.RowIds) do
+            begin
+            CheckTrue(res.RowIds[i] > res.RowIds[i - 1], 'merged rows in log order, once');
+            end;
+         CheckTrue(res.NeedsRescore, 'a station fact changed: rescore');
+         CheckEquals(backupPath, res.Items[2].BackupPath, 'every value names the one backup');
+      finally
+         res.Free;
+      end;
+      LogStoreClose;
+      CheckEquals(qsos, ScalarFromFile(FDb, SQL_ZONE_IS + '14'), 'the file: zone 14 everywhere');
+      CheckEquals(3, ScalarFromFile(FDb, 'SELECT COUNT(id) FROM qso WHERE my_prec = ''U'''),
+                  'the file: U only where B was');
+      CheckEquals(0, ScalarFromFile(FDb, 'SELECT COUNT(id) FROM qso WHERE my_prec = ''B'''),
+                  'the file: no B left');
+      CheckEquals(2, ScalarFromFile(FDb, 'SELECT COUNT(id) FROM qso WHERE operator_call = ''N0OP'' ' +
+                                         'AND server_dirty = 1'),
+                  'the file: our two operators changed and owed to the server');
+      CheckEquals(1, ScalarFromFile(FDb, 'SELECT COUNT(id) FROM qso WHERE operator_call = ''W1AW'' ' +
+                                         'AND computer_id = ''B'''),
+                  'the file: the peer''s operator untouched');
+      CheckEquals(0, ScalarFromFile(backupPath, 'SELECT COUNT(id) FROM qso WHERE my_prec = ''U'''),
+                  'the backup holds the log as it was before');
+
+      (* THE OPERATOR ALONE: no rescore, provenance untouched. *)
+      ExecOnFile(FDb, ['UPDATE qso SET my_source = ''logged'' WHERE record_kind = ''QSO''']);
+      SetLength(items, 1);
+      items[0] := ValueCorrection(True, sfZone, 'N0OQ', True, 'N0OP');
+      res := LogStoreCorrectLoggedValues(items, ScratchBackupDir);
+      try
+         CheckTrue(res.Ok, 'the operator alone commits: ' + res.Reason);
+         CheckEquals(2, res.RowsChanged, 'its two rows');
+         CheckFalse(res.NeedsRescore, 'the operator alone needs no rescore');
+         DeleteCorrectionBackup(res.BackupPath);
+      finally
+         res.Free;
+      end;
+      LogStoreClose;
+      CheckEquals(0, ScalarFromFile(FDb, 'SELECT COUNT(id) FROM qso WHERE record_kind = ''QSO'' ' +
+                                         'AND my_source IS NOT ''logged'''),
+                  'the operator correction marks no row edited');
+   finally
+      Settings.Computer.Id := savedId;
+      LogStoreForgetFailureForTests;
+      DeleteCorrectionBackup(backupPath);
+      Restore;
+   end;
+end;
+
+(* THE R2 TRAP OVER THREE VALUES: the COMMIT fails, and not one column of
+  any row -- the operator's included -- moved. *)
+procedure TLogStoreTests.TestSeveralValuesWhoseCommitFailsChangeNothing;
+var
+   items: TLoggedValueCorrections;
+   res: TLoggedValuesCorrectionResult;
+   savedId: AnsiChar;
+   backupPath: string;
+begin
+   BeginTest('contest values window: a correction of several values whose COMMIT fails ' +
+             'changes nothing');
+
+   PrepareMigration(FIXTURE_SET);
+   savedId := Settings.Computer.Id;
+   backupPath := '';
+   Settings.Computer.Id := #0;
+   try
+      CheckTrue(LogStoreEnsureOpen, 'the open migrates the log');
+      LogStoreClose;
+      SeedSeveralValues(FDb);
+      ExecOnFile(FDb, ['CREATE TABLE station_snap AS SELECT * FROM qso',
+                       'CREATE TABLE commit_trap_parent (id INTEGER PRIMARY KEY)',
+                       'CREATE TABLE commit_trap (parent_id INTEGER REFERENCES ' +
+                          'commit_trap_parent(id) DEFERRABLE INITIALLY DEFERRED)',
+                       'CREATE TRIGGER commit_trap_on_update AFTER UPDATE ON qso ' +
+                          'BEGIN INSERT INTO commit_trap (parent_id) VALUES (-1); END']);
+
+      SetLength(items, 3);
+      items[0] := ValueCorrection(False, sfZone, '14', False, '');
+      items[1] := ValueCorrection(False, sfPrec, 'U', True, 'B');
+      items[2] := ValueCorrection(True, sfZone, 'N0OP', True, 'W1AW');
+      res := LogStoreCorrectLoggedValues(items, ScratchBackupDir);
+      try
+         backupPath := res.BackupPath;
+         CheckTrue((backupPath <> '') and FileExists(backupPath),
+                   'the backup was taken: the failure came at the commit');
+         CheckFalse(res.Ok, 'a commit that fails is not reported done');
+         CheckEquals(0, res.RowsChanged, 'and reports no row changed');
+         CheckEquals(0, Length(res.RowIds), 'and nothing to announce');
+         CheckFalse(res.Items[2].Ok, 'no value reports done');
+      finally
+         res.Free;
+      end;
+      LogStoreForgetFailureForTests;
+      LogStoreClose;
+      CheckEquals(0,
+                  ScalarFromFile(FDb, 'SELECT COUNT(id) FROM qso q JOIN station_snap s ' +
+                                      'USING (id) WHERE q.my_cq_zone IS NOT s.my_cq_zone ' +
+                                      'OR q.my_prec IS NOT s.my_prec ' +
+                                      'OR q.operator_call IS NOT s.operator_call ' +
+                                      'OR q.my_source IS NOT s.my_source ' +
+                                      'OR q.server_dirty IS NOT s.server_dirty'),
+                  'no row''s zone, precedence, operator, provenance or flag moved');
+   finally
+      Settings.Computer.Id := savedId;
+      LogStoreForgetFailureForTests;
+      DeleteCorrectionBackup(backupPath);
+      Restore;
+   end;
+end;
+
 type
    (* ONE OPERATOR ENTRY OF THREE LEGS -- a county line, as it reaches the
      store: one exchange id, one serial, three QSOs. *)
@@ -3443,6 +3733,8 @@ begin
    TestAChangeWhoseCommitFailsIsNotReportedSaved;
    TestAStationCorrectionChangesOnlyOurStation;
    TestAStationCorrectionThatCannotCommitChangesNothing;
+   TestSeveralValuesAreOneBackupAndOneTransaction;
+   TestSeveralValuesWhoseCommitFailsChangeNothing;
    TestALiveEntryIsAllOrNothing;
    TestAFullDiskRefusesTheWholeEntryAndTheRetryWritesOneSet;
    TestALockedLogRefusesTheWholeEntry;

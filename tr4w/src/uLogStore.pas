@@ -447,13 +447,69 @@ type
 
   NOT DONE HERE, because the store cannot reach them: the rescore, and the
   per-row edit event (UDP, the non-durable loggers, HamScore) and
-  NET_EDITEDQSO_ID. uStationCorrection.AnnounceStationCorrection does those,
-  after this commit. *)
+  NET_EDITEDQSO_ID. uEditQSO.AnnounceStationCorrection does those, after
+  this commit.
+
+  BOTH ARE ONE-VALUE CALLS OF LogStorePlanLoggedValues /
+  LogStoreCorrectLoggedValues (below, 2026-12-03): one engine, no copy. *)
 function LogStorePlanStationCorrection(const aCorrection: TStationFactCorrection;
                                        aFromIndex: Int64): TStationCorrectionResult;
 function LogStoreCorrectStationFacts(const aCorrection: TStationFactCorrection;
                                      aFromIndex: Int64;
                                      const aBackupDir: string): TStationCorrectionResult;
+
+type
+   (* WHAT ONE CALL OF SEVERAL VALUES DID, OR WOULD DO. The caller frees it.
+     Ok False: Reason says why and NOTHING changed. Items holds one
+     TStationCorrectionResult per request, in order (owned; its Plan lists
+     that value's rows and skips). RowIds / RecordIndexes / Peer are the
+     changed rows MERGED, each row ONCE, in log order -- what to announce
+     (uEditQSO.AnnounceStationCorrection): one replacement per row, not one
+     per value. A row is a peer's only if every value that changed it says
+     so. NeedsRescore: a station fact changed a row (Operator alone does not
+     score). RowsChanged counts merged rows. *)
+   TLoggedValuesCorrectionResult = class
+   public
+      Ok: boolean;
+      Reason: string;
+      BackupPath: string;
+      RowsChanged: integer;
+      NeedsRescore: boolean;
+      Items: array of TStationCorrectionResult;
+      RowIds: TInt64Array;
+      RecordIndexes: TInt64Array;
+      Peer: array of boolean;
+      destructor Destroy; override;
+      (* Hands Items[aIndex] to the caller, who frees it. *)
+      function TakeItem(aIndex: integer): TStationCorrectionResult;
+   end;
+
+(* SEVERAL VALUES, ONE BACKUP, ONE TRANSACTION (plan 2.4). The same steps as
+  LogStoreCorrectStationFacts (which is now this with one value), for a list:
+    1. every value judged before anything is opened (a fact must be bulk-
+       correctable and pass StationFactBulkProblem; Operator needs a value
+       of at most OPERATOR_CALL_MAX_BYTES with no space, and its filter; one
+       fact or Operator at most once per call); the store open and writable;
+    2. BeginMainWrite;
+    3. ONE dated verified backup "<log> before correction <UTC>Z.db";
+    4. for each value in turn, its plan read and its rows written (a later
+       value sees the earlier ones' writes); then ONE durable-logger capture
+       per merged row of OURS; COMMIT;
+    5. only now Ok, ONE audit line PER VALUE (fact, filter, old values, new
+       value, rows, skips, backup), the delivery worker woken.
+  Plan reads only (steps 1 and 4's reads, no backup).
+  NOT DONE HERE, as before: the rescore (NeedsRescore says whether) and the
+  per-row edit event -- uEditQSO.AnnounceStationCorrection, after this. *)
+function LogStorePlanLoggedValues(const aItems: TLoggedValueCorrections): TLoggedValuesCorrectionResult;
+function LogStoreCorrectLoggedValues(const aItems: TLoggedValueCorrections;
+                                     const aBackupDir: string): TLoggedValuesCorrectionResult;
+
+(* WHAT THE LOGGED CONTACTS HOLD for one value of the window (plan 2.4's
+  "Logged contacts" column): a station fact's column (every fact, the park
+  and the license year included), or for the Operator row the operator call
+  of the QSOs logged at THIS station. nil when the log cannot be read (logged;
+  the store stays enabled). The caller frees it. *)
+function LogStoreTallyLoggedValues(const aValue: TLoggedValueKey): TLoggedValueTally;
 
 (* EMPTY THE LOG. False if there was no usable store to empty, so a caller can
   tell "cleared" from "could not".
@@ -5303,46 +5359,233 @@ begin
    inherited Destroy;
 end;
 
-(* THE HALF PLAN AND CORRECT SHARE: the value judged, the plan's column, value
-  and scope filled. False, with the reason in aResult, when the value is
-  refused -- before anything is opened or read. *)
-function PrepareStationCorrection(const aCorrection: TStationFactCorrection;
-   aFromIndex: Int64; aResult: TStationCorrectionResult): boolean;
+destructor TLoggedValuesCorrectionResult.Destroy;
+var
+   i: integer;
+begin
+   for i := 0 to High(Items) do
+      begin
+      Items[i].Free;
+      end;
+   inherited Destroy;
+end;
+
+function TLoggedValuesCorrectionResult.TakeItem(aIndex: integer): TStationCorrectionResult;
+begin
+   Result := Items[aIndex];
+   Items[aIndex] := nil;
+end;
+
+const
+   (* The Operator row in the audit line and a refusal. English, as every
+      audit line is; the window's own caption is the form stage's. *)
+   OPERATOR_VALUE_CAPTION = 'Operator';
+
+(* ONE REQUEST JUDGED, and its plan's column, value, filter and scope filled.
+  False, with the reason in aResult, when it is refused -- before anything is
+  opened or read. *)
+function PrepareLoggedValueCorrection(const aItem: TLoggedValueCorrection;
+   aResult: TStationCorrectionResult): boolean;
 var
    typed: string;
    problem: string;
 begin
    Result := False;
-   typed := UTF8Decode(aCorrection.NewText);
-   aResult.FactCaption := StationFactCaption(aCorrection.Fact);
-   aResult.Column := STATION_FACT_IN_RECORD[aCorrection.Fact].Column;
+   typed := UTF8Decode(aItem.NewText);
+   aResult.Plan.FromIndex := aItem.FromIndex;
+   if aResult.Plan.FromIndex < 0 then
+      begin
+      aResult.Plan.FromIndex := 0;
+      end;
+   aResult.Plan.OldFilterOn := aItem.OldFilterOn;
+   aResult.Plan.OldFilter := aItem.OldText;
    aResult.NewValue := Trim(typed);
-   problem := StationFactBulkProblem(aCorrection.Fact, typed);
+
+   if aItem.Value.IsOperator then
+      begin
+      aResult.FactCaption := OPERATOR_VALUE_CAPTION;
+      aResult.Column := OPERATOR_CALL_COLUMN;
+      if aResult.NewValue = '' then
+         begin
+         aResult.Reason := SStationCorrectionEmptyValue;
+         Exit;
+         end;
+      (* Our own rows, one old value (Q8, plan 2.5); a value a record can
+        carry back whole; this station's id to say which rows are ours. *)
+      if (not aItem.OldFilterOn) or
+         (Length(UTF8Encode(aResult.NewValue)) > OPERATOR_CALL_MAX_BYTES) or
+         (Pos(' ', aResult.NewValue) > 0) then
+         begin
+         aResult.Reason := UnicodeFormat(SStationCorrectionNotAllowed,
+                                         [OPERATOR_VALUE_CAPTION]);
+         Exit;
+         end;
+      aResult.Plan.Column := OPERATOR_CALL_COLUMN;
+      aResult.Plan.NewText := UTF8Encode(aResult.NewValue);
+      aResult.Plan.IsZone := False;
+      (* #0 is a single-op station; the repository reads it as no id. *)
+      aResult.Plan.ComputerId := AnsiString(Settings.Computer.Id);
+      Result := True;
+      Exit;
+      end;
+
+   aResult.FactCaption := StationFactCaption(aItem.Value.Fact);
+   aResult.Column := STATION_FACT_IN_RECORD[aItem.Value.Fact].Column;
+   problem := StationFactBulkProblem(aItem.Value.Fact, typed);
    if problem <> '' then
       begin
       aResult.Reason := problem;
       Exit;
       end;
    aResult.Plan.Column := AnsiString(aResult.Column);
-   aResult.Plan.NewText := StationFactBulkColumnText(aCorrection.Fact, typed);
-   aResult.Plan.IsZone := StationFactColumnIsZone(aCorrection.Fact);
-   if aFromIndex < 0 then
-      begin
-      aFromIndex := 0;
-      end;
-   aResult.Plan.FromIndex := aFromIndex;
+   aResult.Plan.NewText := StationFactBulkColumnText(aItem.Value.Fact, typed);
+   aResult.Plan.IsZone := StationFactColumnIsZone(aItem.Value.Fact);
    Result := True;
 end;
 
-function LogStorePlanStationCorrection(const aCorrection: TStationFactCorrection;
-                                       aFromIndex: Int64): TStationCorrectionResult;
+(* EVERY REQUEST JUDGED (step 1): one result per request in aResult.Items, and
+  False with aResult.Reason at the first refusal -- including a value asked
+  for twice, which one transaction could not apply as two answers. *)
+function PrepareLoggedValues(const aItems: TLoggedValueCorrections;
+   aResult: TLoggedValuesCorrectionResult): boolean;
+var
+   i, j: integer;
+begin
+   Result := False;
+   SetLength(aResult.Items, Length(aItems));
+   for i := 0 to High(aItems) do
+      begin
+      aResult.Items[i] := TStationCorrectionResult.Create;
+      end;
+   for i := 0 to High(aItems) do
+      begin
+      if not PrepareLoggedValueCorrection(aItems[i], aResult.Items[i]) then
+         begin
+         aResult.Reason := aResult.Items[i].Reason;
+         Exit;
+         end;
+      for j := 0 to i - 1 do
+         begin
+         if aResult.Items[j].Column = aResult.Items[i].Column then
+            begin
+            aResult.Reason := SStationCorrectionFailed;
+            if logger <> nil then
+               begin
+               logger.Error('[LogStore] a correction named %s twice; nothing was changed',
+                            [aResult.Items[i].Column]);
+               end;
+            Exit;
+            end;
+         end;
+      end;
+   Result := True;
+end;
+
+(* THE CHANGED ROWS OF EVERY VALUE, EACH ROW ONCE, in log order -- one
+  replacement per row. Each plan lists its rows in row-id order (its read is
+  ORDER BY id), so this is a merge of sorted lists. A row is a peer's only if
+  every value that changed it says so. *)
+procedure MergeChangedRows(aResult: TLoggedValuesCorrectionResult);
+var
+   k: integer;
+   plan: TStationValueCorrectionPlan;
+   ids, indexes: TInt64Array;
+   peers: array of boolean;
+   a, b, n: integer;
+begin
+   SetLength(aResult.RowIds, 0);
+   SetLength(aResult.RecordIndexes, 0);
+   SetLength(aResult.Peer, 0);
+   aResult.NeedsRescore := False;
+   for k := 0 to High(aResult.Items) do
+      begin
+      plan := aResult.Items[k].Plan;
+      if plan.Count = 0 then
+         begin
+         Continue;
+         end;
+      if not plan.IsOperator then
+         begin
+         aResult.NeedsRescore := True;
+         end;
+      SetLength(ids, Length(aResult.RowIds) + plan.Count);
+      SetLength(indexes, Length(ids));
+      SetLength(peers, Length(ids));
+      a := 0;
+      b := 0;
+      n := 0;
+      while (a < Length(aResult.RowIds)) or (b < plan.Count) do
+         begin
+         if (b >= plan.Count) or
+            ((a < Length(aResult.RowIds)) and (aResult.RowIds[a] < plan.RowIds[b])) then
+            begin
+            ids[n] := aResult.RowIds[a];
+            indexes[n] := aResult.RecordIndexes[a];
+            peers[n] := aResult.Peer[a];
+            Inc(a);
+            end
+         else if (a >= Length(aResult.RowIds)) or (plan.RowIds[b] < aResult.RowIds[a]) then
+            begin
+            ids[n] := plan.RowIds[b];
+            indexes[n] := plan.RecordIndexes[b];
+            peers[n] := plan.Peer[b];
+            Inc(b);
+            end
+         else
+            begin
+            ids[n] := aResult.RowIds[a];
+            indexes[n] := aResult.RecordIndexes[a];
+            peers[n] := aResult.Peer[a] and plan.Peer[b];
+            Inc(a);
+            Inc(b);
+            end;
+         Inc(n);
+         end;
+      SetLength(ids, n);
+      SetLength(indexes, n);
+      SetLength(peers, n);
+      aResult.RowIds := ids;
+      aResult.RecordIndexes := indexes;
+      (* Copied, not assigned: the field and the local are two distinct
+         dynamic array types. *)
+      SetLength(aResult.Peer, n);
+      for a := 0 to n - 1 do
+         begin
+         aResult.Peer[a] := peers[a];
+         end;
+      ids := nil;
+      indexes := nil;
+      peers := nil;
+      end;
+   aResult.RowsChanged := Length(aResult.RowIds);
+end;
+
+(* The filter in the audit line's words. *)
+function CorrectionScopeText(aPlan: TStationValueCorrectionPlan): string;
+begin
+   if not aPlan.OldFilterOn then
+      begin
+      Result := 'every row';
+      end
+   else if aPlan.OldFilter = '' then
+      begin
+      Result := 'only rows holding (none)';
+      end
+   else
+      begin
+      Result := 'only rows holding "' + UTF8Decode(aPlan.OldFilter) + '"';
+      end;
+end;
+
+function LogStorePlanLoggedValues(const aItems: TLoggedValueCorrections): TLoggedValuesCorrectionResult;
 var
    rebuilt: boolean;
+   i: integer;
 begin
    (* See the declaration. A READ: a failure is logged and the store stays
       enabled. *)
-   Result := TStationCorrectionResult.Create;
-   if not PrepareStationCorrection(aCorrection, aFromIndex, Result) then
+   Result := TLoggedValuesCorrectionResult.Create;
+   if not PrepareLoggedValues(aItems, Result) then
       begin
       Exit;
       end;
@@ -5356,9 +5599,15 @@ begin
          begin
          Exit;
          end;
-      GRepository.PlanStationValueCorrection(Result.Plan);
-      Result.RowsChanged := Result.Plan.Count;
-      Result.OldValues := Result.Plan.OldValuesText;
+      for i := 0 to High(Result.Items) do
+         begin
+         GRepository.PlanStationValueCorrection(Result.Items[i].Plan);
+         Result.Items[i].RowsChanged := Result.Items[i].Plan.Count;
+         Result.Items[i].OldValues := Result.Items[i].Plan.OldValuesText;
+         Result.Items[i].Reason := '';
+         Result.Items[i].Ok := True;
+         end;
+      MergeChangedRows(Result);
       Result.Reason := '';
       Result.Ok := True;
    except
@@ -5375,21 +5624,21 @@ begin
    end;
 end;
 
-function LogStoreCorrectStationFacts(const aCorrection: TStationFactCorrection;
-                                     aFromIndex: Int64;
-                                     const aBackupDir: string): TStationCorrectionResult;
+function LogStoreCorrectLoggedValues(const aItems: TLoggedValueCorrections;
+                                     const aBackupDir: string): TLoggedValuesCorrectionResult;
 const
    WHAT = 'correcting a station fact on logged QSOs';
 var
    rebuilt: boolean;
    backupReport: string;
    i: integer;
+   item: TStationCorrectionResult;
 begin
    (* See the declaration; the numbered steps are its. *)
-   Result := TStationCorrectionResult.Create;
+   Result := TLoggedValuesCorrectionResult.Create;
 
    (* 1. *)
-   if not PrepareStationCorrection(aCorrection, aFromIndex, Result) then
+   if not PrepareLoggedValues(aItems, Result) then
       begin
       Exit;
       end;
@@ -5408,12 +5657,19 @@ begin
          Result.Reason := SStationCorrectionReadOnly;
          Exit;
          end;
+      if Length(aItems) = 0 then
+         begin
+         Result.Reason := '';
+         Result.Ok := True;
+         Exit;
+         end;
 
       (* 2. *)
       BeginMainWrite;
 
-      (* 3. THE BACKUP FIRST, AND NO BACKUP MEANS NO CHANGE (NY4I). Its own
-         read-only connection: what it copies is what the plan reads. *)
+      (* 3. THE BACKUP FIRST, AND NO BACKUP MEANS NO CHANGE (NY4I) -- ONE for
+         every value. Its own read-only connection: what it copies is what
+         the plans read. *)
       if not LogStoreBackupBefore(CORRECTION_BACKUP_INFIX, aBackupDir,
                                   Result.BackupPath, backupReport) then
          begin
@@ -5427,19 +5683,25 @@ begin
          Exit;
          end;
 
-      (* 4. ONE TRANSACTION: the plan's read, every row's write, and each of
-         our rows' durable delivery. A peer's row is corrected here but never
-         delivered from this station (TStationValueCorrectionPlan). *)
-      GRepository.PlanStationValueCorrection(Result.Plan);
-      Result.RowsChanged := GRepository.ApplyStationValueCorrection(Result.Plan);
+      (* 4. ONE TRANSACTION: each value's plan read and rows written in turn
+         (a later value's plan sees the earlier writes), then each of OUR
+         merged rows' durable delivery ONCE. A peer's row is corrected here
+         but never delivered from this station (TStationValueCorrectionPlan). *)
+      for i := 0 to High(Result.Items) do
+         begin
+         item := Result.Items[i];
+         GRepository.PlanStationValueCorrection(item.Plan);
+         item.RowsChanged := GRepository.ApplyStationValueCorrection(item.Plan);
+         end;
+      MergeChangedRows(Result);
       if externalLogger <> nil then
          begin
-         for i := 0 to Result.Plan.Count - 1 do
+         for i := 0 to High(Result.RowIds) do
             begin
-            if not Result.Plan.Peer[i] then
+            if not Result.Peer[i] then
                begin
                externalLogger.CaptureSavedQso(GDatabase, GRepository,
-                                              Result.Plan.RowIds[i], False);
+                                              Result.RowIds[i], False);
                end;
             end;
          end;
@@ -5448,21 +5710,30 @@ begin
          GRepository.Commit;
          end;
 
-      (* 5. AND ONLY NOW. *)
-      Result.OldValues := Result.Plan.OldValuesText;
+      (* 5. AND ONLY NOW: one audit line per value. *)
+      for i := 0 to High(Result.Items) do
+         begin
+         item := Result.Items[i];
+         item.OldValues := item.Plan.OldValuesText;
+         item.BackupPath := Result.BackupPath;
+         item.Reason := '';
+         item.Ok := True;
+         if logger <> nil then
+            begin
+            logger.Info('[LogStore] STATION CORRECTION: %s (%s) %s -> "%s" on %d QSO(s) ' +
+                        'from record %d, %s; not changed: %d already, %d holding ' +
+                        'another value, %d never recorded, %d imported, %d per place, ' +
+                        '%d logged at another station; backup %s',
+                        [item.FactCaption, item.Column, item.OldValues,
+                         item.NewValue, item.RowsChanged, item.Plan.FromIndex,
+                         CorrectionScopeText(item.Plan), item.Plan.Already,
+                         item.Plan.OtherValue, item.Plan.NotCaptured,
+                         item.Plan.Imported, item.Plan.PerPlace,
+                         item.Plan.NotOurs, Result.BackupPath]);
+            end;
+         end;
       Result.Reason := '';
       Result.Ok := True;
-      if logger <> nil then
-         begin
-         logger.Info('[LogStore] STATION CORRECTION: %s (%s) %s -> "%s" on %d QSO(s) ' +
-                     'from record %d; not changed: %d already, %d never recorded, ' +
-                     '%d imported, %d per place; backup %s',
-                     [Result.FactCaption, Result.Column, Result.OldValues,
-                      Result.NewValue, Result.RowsChanged, Result.Plan.FromIndex,
-                      Result.Plan.Already, Result.Plan.NotCaptured,
-                      Result.Plan.Imported, Result.Plan.PerPlace,
-                      Result.BackupPath]);
-         end;
       if Result.RowsChanged > 0 then
          begin
          LogStoreStartExternalDelivery;
@@ -5472,10 +5743,111 @@ begin
          begin
          Result.Ok := False;
          Result.RowsChanged := 0;
+         Result.NeedsRescore := False;
+         SetLength(Result.RowIds, 0);
+         SetLength(Result.RecordIndexes, 0);
+         SetLength(Result.Peer, 0);
+         for i := 0 to High(Result.Items) do
+            begin
+            Result.Items[i].Ok := False;
+            Result.Items[i].RowsChanged := 0;
+            end;
          Result.Reason := SStationCorrectionFailed;
          Disable(WHAT, E);
          end;
    end;
+end;
+
+function LogStoreTallyLoggedValues(const aValue: TLoggedValueKey): TLoggedValueTally;
+var
+   rebuilt: boolean;
+   column: AnsiString;
+   computerId: AnsiString;
+begin
+   (* See the declaration. A READ: a failure is logged, nil is answered and
+      the store stays enabled. *)
+   Result := nil;
+   if GDisabled then
+      begin
+      Exit;
+      end;
+   computerId := '';
+   if aValue.IsOperator then
+      begin
+      column := OPERATOR_CALL_COLUMN;
+      computerId := AnsiString(Settings.Computer.Id);
+      end
+   else
+      begin
+      column := AnsiString(STATION_FACT_IN_RECORD[aValue.Fact].Column);
+      end;
+   Result := TLoggedValueTally.Create;
+   try
+      if not EnsureOpen(rebuilt) then
+         begin
+         FreeAndNil(Result);
+         Exit;
+         end;
+      GRepository.TallyLoggedValues(column, computerId, Result);
+   except
+      on E: Exception do
+         begin
+         FreeAndNil(Result);
+         if logger <> nil then
+            begin
+            logger.Error('[LogStore] could not read what the logged QSOs hold for ' +
+                         '%s: %s', [column, E.Message]);
+            end;
+         end;
+   end;
+end;
+
+(* TOOLS > CORRECT STATION FACTS IS THE SAME ENGINE WITH ONE VALUE: its request
+  as a list of one (no filter -- every row not already the value), and its
+  result the list's only item, carrying the call's outcome. *)
+function OneStationCorrection(const aCorrection: TStationFactCorrection;
+                              aFromIndex: Int64): TLoggedValueCorrections;
+begin
+   SetLength(Result, 1);
+   Result[0].Value.IsOperator := False;
+   Result[0].Value.Fact := aCorrection.Fact;
+   Result[0].NewText := aCorrection.NewText;
+   Result[0].OldFilterOn := False;
+   Result[0].OldText := '';
+   Result[0].FromIndex := aFromIndex;
+end;
+
+function OnlyItemOf(aAll: TLoggedValuesCorrectionResult): TStationCorrectionResult;
+begin
+   try
+      Result := aAll.TakeItem(0);
+      Result.Ok := aAll.Ok;
+      if not aAll.Ok then
+         begin
+         Result.Reason := aAll.Reason;
+         end;
+      Result.BackupPath := aAll.BackupPath;
+   finally
+      aAll.Free;
+   end;
+end;
+
+function LogStorePlanStationCorrection(const aCorrection: TStationFactCorrection;
+                                       aFromIndex: Int64): TStationCorrectionResult;
+begin
+   (* See the declaration. *)
+   Result := OnlyItemOf(LogStorePlanLoggedValues(OneStationCorrection(aCorrection,
+                                                                      aFromIndex)));
+end;
+
+function LogStoreCorrectStationFacts(const aCorrection: TStationFactCorrection;
+                                     aFromIndex: Int64;
+                                     const aBackupDir: string): TStationCorrectionResult;
+begin
+   (* See the declaration. *)
+   Result := OnlyItemOf(LogStoreCorrectLoggedValues(OneStationCorrection(aCorrection,
+                                                                         aFromIndex),
+                                                    aBackupDir));
 end;
 
 function LogStoreCountUnsentToServer(out aUnsent, aDirty: integer): boolean;

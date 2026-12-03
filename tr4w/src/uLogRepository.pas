@@ -302,6 +302,14 @@ type
       Sample: string;
    end;
 
+const
+   (* The operator's column: the one non-station column a correction may
+      set (plan 2.5). *)
+   OPERATOR_CALL_COLUMN = 'operator_call';
+   (* The widest operator_call a record can carry back (VC.OperatorType). *)
+   OPERATOR_CALL_MAX_BYTES = 10;
+
+type
    (* ONE STATION VALUE SET ON LOGGED QSOs -- Tools > Correct Station Facts
       (issue 223). The caller fills Column, NewText, IsZone and FromIndex;
       TLogRepository.PlanStationValueCorrection fills the rest, in ONE pass
@@ -325,10 +333,29 @@ type
          my_rover_qth or my_sent_unit set      skipped (its station is per
                                                place): PerPlace
          already NewText                       unchanged: Already
+      THE OLD-VALUE FILTER (the contest values window, plan 2.4, 2026-12-03):
+      with OldFilterOn, a row that would change but does not hold exactly
+      OldFilter (as the column stores it, '' = none; a zone's digits as
+      TLoggedValueTally gives them) is left alone and counted in OtherValue.
+      Off (Tools > Correct Station Facts), every row not already NewText.
+
+      OPERATOR (plan 2.5, NY4I's Q8: our own rows only). Column =
+      OPERATOR_CALL_COLUMN: the rows are QSOs, not deleted, from FromIndex,
+      whose computer_id is ComputerId (uQsoMyFacts.QsoWasLoggedHere's rule);
+      any other is NotOurs. The filter is REQUIRED (a multi-op log is never
+      flattened). A changed row gets operator_call and server_dirty = 1 and
+      nothing else: my_source is not an operator's provenance. No row is a
+      peer's, and per-place rows are not skipped (the operator is not per
+      place).
       A class, not a record: it owns lists and answers questions. *)
    TStationValueCorrectionPlan = class
    public
       Column: AnsiString;
+      OldFilterOn: boolean;
+      OldFilter: AnsiString;
+      (* Operator only: this station's computer id, as the column stores it. *)
+      ComputerId: AnsiString;
+      OtherValue, NotOurs: integer;
       (* As the column stores it: a zone's decimal digits, else UTF-8 text.
          Never '' -- a correction states a value. *)
       NewText: AnsiString;
@@ -347,6 +374,31 @@ type
       (* The distinct old values, in first-seen order, joined by ', ', each
          quoted; "(none)" for a NULL. For the one audit line. *)
       function OldValuesText: string;
+      (* Is this an Operator correction (Column = OPERATOR_CALL_COLUMN)? *)
+      function IsOperator: boolean;
+   end;
+
+   (* WHAT THE LOGGED CONTACTS HOLD FOR ONE VALUE -- the contest values
+      window's "Logged contacts" column (plan 2.4): one value when all agree,
+      else "several values", each with its count. Values are as the column
+      stores them (UTF-8 text; a zone's or a year's decimal digits; '' for
+      none), in first-seen log order; Counts in step. Filled by
+      TLogRepository.TallyLoggedValues. Rows counted: QSOs, not deleted.
+        a station column  a row whose my_source is NULL never recorded our
+                          station (a log before schema 9): NotCaptured, apart
+        operator_call     only rows logged HERE (computer_id); a peer's row
+                          is NotOurs, apart *)
+   TLoggedValueTally = class
+   public
+      Values: array of AnsiString;
+      Counts: array of integer;
+      NotCaptured, NotOurs: integer;
+      procedure Clear;
+      procedure Add(const aValue: AnsiString);
+      (* How many distinct values. *)
+      function Count: integer;
+      (* The rows counted under a value. *)
+      function Total: integer;
    end;
 
    (* Reads and writes QSOs.  Owns its prepared statements and nothing else --
@@ -771,9 +823,17 @@ type
          is not changed -- the plan and the log disagree, so the caller rolls
          back. Answers the rows changed. DOES NOT COMMIT. aPlan.Column must
          be a station value column (RequireStationValueColumn) and NOT
-         my_call: the call is the identity every export signs with. *)
+         my_call: the call is the identity every export signs with -- or
+         OPERATOR_CALL_COLUMN (see the plan's class for its rows). *)
       procedure PlanStationValueCorrection(aPlan: TStationValueCorrectionPlan);
       function ApplyStationValueCorrection(aPlan: TStationValueCorrectionPlan): integer;
+      (* WHAT THE LOGGED CONTACTS HOLD FOR aColumn -- see TLoggedValueTally.
+         aColumn is a station value column (year_sent and my_park included:
+         they are rows of the window even though they are not corrected in
+         bulk) or OPERATOR_CALL_COLUMN, for which aComputerId says which rows
+         are ours. READS ONLY. *)
+      procedure TallyLoggedValues(const aColumn, aComputerId: AnsiString;
+                                  aTally: TLoggedValueTally);
       (* aEdited is the row's edited flag (schema 4, Q113): True for a memory
          the OPERATOR edited, which LoadEditedMessages hands back at open.
          Every other row records the contest's default as it stood. *)
@@ -3427,6 +3487,56 @@ begin
    NotCaptured := 0;
    Imported := 0;
    PerPlace := 0;
+   OtherValue := 0;
+   NotOurs := 0;
+end;
+
+function TStationValueCorrectionPlan.IsOperator: boolean;
+begin
+   Result := Column = OPERATOR_CALL_COLUMN;
+end;
+
+procedure TLoggedValueTally.Clear;
+begin
+   SetLength(Values, 0);
+   SetLength(Counts, 0);
+   NotCaptured := 0;
+   NotOurs := 0;
+end;
+
+procedure TLoggedValueTally.Add(const aValue: AnsiString);
+var
+   i: integer;
+begin
+   for i := 0 to High(Values) do
+      begin
+      if Values[i] = aValue then
+         begin
+         Inc(Counts[i]);
+         Exit;
+         end;
+      end;
+   i := Length(Values);
+   SetLength(Values, i + 1);
+   SetLength(Counts, i + 1);
+   Values[i] := aValue;
+   Counts[i] := 1;
+end;
+
+function TLoggedValueTally.Count: integer;
+begin
+   Result := Length(Values);
+end;
+
+function TLoggedValueTally.Total: integer;
+var
+   i: integer;
+begin
+   Result := 0;
+   for i := 0 to High(Counts) do
+      begin
+      Result := Result + Counts[i];
+      end;
 end;
 
 procedure TStationValueCorrectionPlan.AddRow(aRowId, aRecordIndex: Int64;
@@ -3502,13 +3612,39 @@ const
    (* A second name for the same value: one parameter name used twice is not
      something to rely on through sqldb's parameter parsing. *)
    SQL_APPLY_GUARD: AnsiString = ' IS NOT :same';
+   (* The operator's plan and write: computer_id decides "ours"; the write
+     sets the operator and owes the row to the server, and touches nothing
+     else -- never my_source. *)
+   SQL_PLAN_OPERATOR: AnsiString =
+      'SELECT id, record_kind, deleted, computer_id, operator_call FROM qso ORDER BY id';
+   SQL_APPLY_OPERATOR: AnsiString =
+      'UPDATE qso SET operator_call = :new, server_dirty = 1 ' +
+      'WHERE id = :id AND operator_call IS NOT :same';
+   (* The tally's read: the kind and state of each row, and the value. *)
+   SQL_TALLY_HEAD: AnsiString = 'SELECT record_kind, deleted, ';
+   SQL_TALLY_STATION: AnsiString = 'my_source, ';
+   SQL_TALLY_OPERATOR: AnsiString = 'computer_id, ';
 
 (* THE CORRECTION'S COLUMN, checked: a station value column, never the call,
-  and a zone's value is one or two digits. *)
+  and a zone's value is one or two digits -- or the operator's, with its
+  filter, its width and this station's id. *)
 procedure RequireCorrectableColumn(aPlan: TStationValueCorrectionPlan);
 var
    i: integer;
 begin
+   if aPlan.IsOperator then
+      begin
+      if (aPlan.NewText = '') or (Length(aPlan.NewText) > OPERATOR_CALL_MAX_BYTES) or
+         (Pos(' ', aPlan.NewText) > 0) then
+         begin
+         raise Exception.CreateFmt('not an operator call: "%s"', [aPlan.NewText]);
+         end;
+      if not aPlan.OldFilterOn then
+         begin
+         raise Exception.Create('an operator correction is scoped to one old value');
+         end;
+      Exit;
+      end;
    RequireStationValueColumn(aPlan.Column);
    if aPlan.Column = 'my_call' then
       begin
@@ -3532,6 +3668,21 @@ begin
             raise Exception.CreateFmt('not a zone: "%s"', [aPlan.NewText]);
             end;
          end;
+      end;
+end;
+
+(* A COMPUTER ID AS ONE STATION: a single-op station's id is #0 (COMPUTER ID
+  unset), which a row may hold as NULL, '' or that one byte; all three are
+  the same station. *)
+function StationIdOf(const aId: AnsiString): AnsiString;
+begin
+   if (aId = '') or (aId = #0) then
+      begin
+      Result := '';
+      end
+   else
+      begin
+      Result := aId;
       end;
 end;
 
@@ -3559,12 +3710,44 @@ begin
    aPlan.Clear;
    q := NewReadQuery;
    try
-      q.SQL.Text := SQL_PLAN_HEAD + aPlan.Column + SQL_PLAN_TAIL;
+      if aPlan.IsOperator then
+         begin
+         q.SQL.Text := SQL_PLAN_OPERATOR;
+         end
+      else
+         begin
+         q.SQL.Text := SQL_PLAN_HEAD + aPlan.Column + SQL_PLAN_TAIL;
+         end;
       q.Open;
       recIndex := 0;
       while not q.EOF do
          begin
          if (recIndex >= aPlan.FromIndex) and
+            (AnsiString(q.Fields[1].AsString) = 'QSO') and
+            (q.Fields[2].AsInteger = 0) and
+            aPlan.IsOperator then
+            begin
+            (* OURS ONLY (Q8); then already, then the filter. *)
+            old := AnsiString(q.Fields[4].AsString);
+            if StationIdOf(AnsiString(q.Fields[3].AsString)) <>
+               StationIdOf(aPlan.ComputerId) then
+               begin
+               Inc(aPlan.NotOurs);
+               end
+            else if old = aPlan.NewText then
+               begin
+               Inc(aPlan.Already);
+               end
+            else if old <> aPlan.OldFilter then
+               begin
+               Inc(aPlan.OtherValue);
+               end
+            else
+               begin
+               aPlan.AddRow(q.Fields[0].AsLargeInt, recIndex, old, False);
+               end;
+            end
+         else if (recIndex >= aPlan.FromIndex) and
             (AnsiString(q.Fields[1].AsString) = 'QSO') and
             (q.Fields[2].AsInteger = 0) then
             begin
@@ -3586,6 +3769,10 @@ begin
             else if old = aPlan.NewText then
                begin
                Inc(aPlan.Already);
+               end
+            else if aPlan.OldFilterOn and (old <> aPlan.OldFilter) then
+               begin
+               Inc(aPlan.OtherValue);
                end
             else
                begin
@@ -3617,11 +3804,18 @@ begin
    q := TSQLQuery.Create(nil);
    try
       q.DataBase := FDatabase.Connection;
-      q.SQL.Text := SQL_UPDATE_HEAD + aPlan.Column + SQL_APPLY_SET +
-                    aPlan.Column + SQL_APPLY_GUARD;
+      if aPlan.IsOperator then
+         begin
+         q.SQL.Text := SQL_APPLY_OPERATOR;
+         end
+      else
+         begin
+         q.SQL.Text := SQL_UPDATE_HEAD + aPlan.Column + SQL_APPLY_SET +
+                       aPlan.Column + SQL_APPLY_GUARD;
+         end;
       for i := 0 to aPlan.Count - 1 do
          begin
-         if aPlan.IsZone then
+         if aPlan.IsZone and (not aPlan.IsOperator) then
             begin
             q.ParamByName('new').AsInteger := ZoneTextValue(aPlan.NewText);
             q.ParamByName('same').AsInteger := ZoneTextValue(aPlan.NewText);
@@ -3641,6 +3835,61 @@ begin
             end;
          Inc(Result);
          end;
+   finally
+      q.Free;
+   end;
+end;
+
+procedure TLogRepository.TallyLoggedValues(const aColumn, aComputerId: AnsiString;
+                                           aTally: TLoggedValueTally);
+var
+   q: TSQLQuery;
+   isOperator: boolean;
+begin
+   (* See the declaration. The column is checked because it is joined in as
+      text: the operator's, or a word of QSO_MY_COLUMNS other than the
+      provenance (year_sent allowed: the window shows it). *)
+   isOperator := aColumn = OPERATOR_CALL_COLUMN;
+   if (not isOperator) and
+      ((aColumn = '') or (aColumn = 'my_source') or
+       (Pos(SQL_COMMA_SPACE + aColumn + SQL_COMMA, MY_COLUMN_LIST) = 0)) then
+      begin
+      raise Exception.CreateFmt('not a logged value column: "%s"', [aColumn]);
+      end;
+   aTally.Clear;
+   q := NewReadQuery;
+   try
+      if isOperator then
+         begin
+         q.SQL.Text := SQL_TALLY_HEAD + SQL_TALLY_OPERATOR + aColumn + SQL_PLAN_TAIL;
+         end
+      else
+         begin
+         q.SQL.Text := SQL_TALLY_HEAD + SQL_TALLY_STATION + aColumn + SQL_PLAN_TAIL;
+         end;
+      q.Open;
+      while not q.EOF do
+         begin
+         if (AnsiString(q.Fields[0].AsString) = 'QSO') and
+            (q.Fields[1].AsInteger = 0) then
+            begin
+            if isOperator and
+               (StationIdOf(AnsiString(q.Fields[2].AsString)) <> StationIdOf(aComputerId)) then
+               begin
+               Inc(aTally.NotOurs);
+               end
+            else if (not isOperator) and (AnsiString(q.Fields[2].AsString) = '') then
+               begin
+               Inc(aTally.NotCaptured);
+               end
+            else
+               begin
+               aTally.Add(AnsiString(q.Fields[3].AsString));
+               end;
+            end;
+         q.Next;
+         end;
+      q.Close;
    finally
       q.Free;
    end;

@@ -1514,6 +1514,49 @@ that file's stale records over the rows (read, not run on the old code).
 - Tests (`uTestLogStore`): no `.TRW` + reopen, a stopped book, a leftover
   `.TRW` with an edited row, (0, 0) and colliding pairs, a failed COMMIT.
 
+## SEVERAL VALUES, ONE BACKUP, ONE TRANSACTION: THE CONTEST VALUES WINDOW'S ENGINE (2026-12-03)
+
+`docs/CONTEST_VALUES_WINDOW_PLAN.md` 2.4 / 2.5 (NY4I approved Q1-Q9). No
+form yet; the engine below is what it calls. The section after this one is
+the same engine with one value.
+
+- **`uLogStore.LogStoreCorrectLoggedValues(items, backupDir)`** (and
+  `LogStorePlanLoggedValues`, read only) over
+  `uStationFactRecord.TLoggedValueCorrection` (`Value: TLoggedValueKey` =
+  fact or Operator, `NewText`, `OldFilterOn` + `OldText`, `FromIndex`).
+  Every item judged before anything opens (a value twice in one call is
+  refused); ONE `before correction` backup; each value planned then applied
+  IN TURN inside ONE transaction (a later plan sees earlier writes); then
+  `CaptureSavedQso` ONCE per MERGED row of ours; COMMIT; one audit line PER
+  VALUE (now also naming the filter, `OtherValue` and `NotOurs`). Result
+  `TLoggedValuesCorrectionResult`: `Items` (one `TStationCorrectionResult`
+  each), the merged `RowIds`/`RecordIndexes`/`Peer` (row once, log order;
+  peer only if every value says so), `NeedsRescore` (a station fact moved a
+  row). **`LogStoreCorrectStationFacts` and `LogStorePlanStationCorrection`
+  are now one-item calls of it** (`OneStationCorrection` / `OnlyItemOf`); do
+  not grow a second copy.
+- **The old-value filter is an explicit flag**: `OldText = ''` already means
+  "none" (NULL), so the Tools dialog's "every row" is `OldFilterOn = False`.
+  The filter text is what `TLoggedValueTally` returns (a zone `'5'`).
+- **Operator** (`OPERATOR_CALL_COLUMN`, not a `TStationFact`): rows QSO, not
+  deleted, from FromIndex, `computer_id` this station's (`StationIdOf`: a
+  single-op `#0` id equals NULL, '' and `#0` in a row). Filter REQUIRED (Q8:
+  a multi-op log is never flattened; a peer's row is `NotOurs`). Its own SET,
+  `operator_call` and `server_dirty = 1` ONLY -- **never `SQL_APPLY_SET`**,
+  whose CASE would turn a NULL `my_source` into `edited`. At most
+  `OPERATOR_CALL_MAX_BYTES` (10), no space. It runs through
+  `ApplyStationValueCorrection`, so the 22-path pin covers the routine but
+  NOT the operator statement separately.
+- **`TLogRepository.TallyLoggedValues` / `LogStoreTallyLoggedValues`**: the
+  window's "Logged contacts" -- each value as the column stores it and its
+  count (first-seen order), `NotCaptured` (my_source NULL) and `NotOurs`
+  (operator) apart. Allows `year_sent` and `my_park` (rows of the window, not
+  bulk-correctable). One row read per QSO, no `group_concat`.
+- `uEditQSO.AnnounceStationCorrection(..., aRescore)`: False for Operator
+  alone.
+- Tests: `uTestLogStore.TestSeveralValuesAreOneBackupAndOneTransaction`,
+  `TestSeveralValuesWhoseCommitFailsChangeNothing` (R2 trap).
+
 ## TOOLS > CORRECT STATION FACTS: ONE my_* VALUE ON EVERY LOGGED QSO (issue 223, 2026-11-22)
 
 NY4I's rulings on issue 223: only our station's my_* facts (never the

@@ -473,7 +473,29 @@ committed.**
   (both rows one value; a clear leaves no `contest` row; a reopen follows the
   station).
 
-**Stage 2: the rule leaf.**
+**Stage 2: the rule leaf, and the engine of 2.4 / 2.5. BUILT 2026-12-03 in
+branch `values-engine`, not committed; no form.**
+- Leaf: `uStationFactChange.ContestValueSource`, `ContestValueRows`,
+  `ClearContestValue` (test `uTestStationFactChange.Test_TheContestValuesRowsSourcesAndClear`).
+- Engine: `uLogStore.LogStoreCorrectLoggedValues(items, backupDir)` and
+  `LogStorePlanLoggedValues(items)` over `uStationFactRecord.TLoggedValueCorrection`
+  (fact or Operator, new value, old-value filter, from-record): one backup,
+  one transaction, one durable-logger capture per merged row, one audit line
+  per value, `NeedsRescore` for the caller. `LogStoreCorrectStationFacts` is
+  now that call with one value (Tools > Correct Station Facts unchanged).
+- Counts: `uLogStore.LogStoreTallyLoggedValues(TLoggedValueKey)` ->
+  `uLogRepository.TLoggedValueTally` (each value and count, never-recorded
+  rows and a peer's operator rows apart).
+- Operator: `operator_call` on rows whose `computer_id` is this station's
+  (a single-op `#0` id matches NULL, '' and `#0`), one old value required,
+  `operator_call` and `server_dirty` written and nothing else.
+  `uEditQSO.AnnounceStationCorrection` takes `aRescore` (False for Operator
+  alone). Login's steps are NOT lifted yet (the form stage).
+- Tests: `uTestLogStore.TestSeveralValuesAreOneBackupAndOneTransaction`,
+  `TestSeveralValuesWhoseCommitFailsChangeNothing`.
+- Not done: the pin that a clean-close capture cannot undo a clear (2.3).
+
+Original stage 2 list:
 - `ContestValueSource`, `ContestValueRows`, `ClearContestValue` in
   `uStationFactChange`.
 - Tests (`uTestStationFactOverrides` or a new `uTestContestValues`):

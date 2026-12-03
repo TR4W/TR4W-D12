@@ -45,6 +45,7 @@ type
       procedure Test_EditQSOChecksOnlyAChangedValue;
       procedure Test_ThePageShowsTheContestsValueAndAsksWhenItChanges;
       procedure Test_EachContestShowsItsOwnValues;
+      procedure Test_TheContestValuesRowsSourcesAndClear;
    public
       procedure RunAllTests; override;
    end;
@@ -469,6 +470,74 @@ begin
    end;
 end;
 
+(* STAGE 2 OF THE CONTEST VALUES WINDOW: where each value comes from, which
+  rows the window has, and "follow the station". *)
+procedure TStationFactChangeTests.Test_TheContestValuesRowsSourcesAndClear;
+var
+   s: TR4WSettings;
+   fact: TStationFact;
+   rows: TStationFacts;
+begin
+   BeginTest('contest values window: each fact''s source, the rows, and clearing');
+   s := TR4WSettings.Create;
+   try
+      (* EVERY FACT: follows, stated the same, cleared, cleared again. *)
+      for fact := Low(TStationFact) to High(TStationFact) do
+         begin
+         CheckTrue(ContestValueSource(s, fact) = cvsFollowsStation,
+                   StationFactCommand(fact) + ': nothing stated follows the station');
+         CheckFalse(ClearContestValue(s, fact),
+                    StationFactCommand(fact) + ': clearing what is not stated changes nothing');
+         if s.TryOverrideForContest(StationFactCommand(fact), s.My.StationValue(fact)) then
+            begin
+            CheckTrue(ContestValueSource(s, fact) = cvsStatedSameAsStation,
+                      StationFactCommand(fact) + ': stated, equal to the station');
+            CheckTrue(ClearContestValue(s, fact), StationFactCommand(fact) + ': cleared');
+            CheckTrue(ContestValueSource(s, fact) = cvsFollowsStation,
+                      StationFactCommand(fact) + ': follows again');
+            CheckFalse(ClearContestValue(s, fact),
+                       StationFactCommand(fact) + ': a second clear changes nothing');
+            end;
+         end;
+
+      (* STATED DIFFERENTLY, then cleared: Resolved is the station's again,
+         and the station's value was never written. *)
+      CheckTrue(s.TrySetByCommand('MY PREC', 'B'), 'the station''s precedence');
+      CheckTrue(s.TryOverrideForContest('MY PREC', 'U'), 'the contest''s');
+      CheckTrue(ContestValueSource(s, sfPrec) = cvsStated, 'U over B is stated');
+      CheckTrue(s.TryOverrideForContest('MY PREC', 'B'), 'the contest states B');
+      CheckTrue(ContestValueSource(s, sfPrec) = cvsStatedSameAsStation,
+                'B stated over a station B is the same');
+      CheckTrue(s.TryOverrideForContest('MY ZONE', '3'), 'a contest zone');
+      CheckTrue(ContestValueSource(s, sfZone) <> cvsFollowsStation, 'the zone is stated');
+      CheckTrue(ClearContestValue(s, sfZone), 'the zone cleared');
+      CheckEquals(s.My.StationValue(sfZone), s.My.Resolved(sfZone),
+                  'a cleared zone resolves to the station''s');
+      CheckTrue(ClearContestValue(s, sfPrec), 'the precedence cleared');
+      CheckEquals('B', s.My.Resolved(sfPrec), 'a cleared precedence is the station''s B');
+      CheckEquals('B', s.My.StationValue(sfPrec), 'and the station''s was not touched');
+
+      (* THE ROWS: what the contest asks, plus what it states. *)
+      rows := ContestValueRows(s, ContestIdentity(ARRLSSCW));
+      CheckTrue(sfPrec in rows, 'Sweepstakes asks the precedence');
+      CheckTrue(sfCheck in rows, 'and the check');
+      CheckFalse(sfName in rows, 'not a name');
+      CheckFalse(sfItuZone in rows, 'nor an ITU zone it neither asks nor states');
+      CheckTrue(s.TryOverrideForContest('MY ITU ZONE', '8'), 'a .cfg states the ITU zone');
+      rows := ContestValueRows(s, ContestIdentity(ARRLSSCW));
+      CheckTrue(sfItuZone in rows, 'a stated ITU zone is a row');
+      rows := ContestValueRows(s, nil);
+      CheckTrue(rows = [sfItuZone], 'with no contest, only what is stated');
+      rows := ContestValueRows(s, ContestIdentity(CQWWCW));
+      CheckFalse(sfPrec in rows, 'CQWW has no precedence row');
+      CheckTrue(ClearContestValue(s, sfItuZone), 'the ITU zone cleared');
+      rows := ContestValueRows(s, ContestIdentity(ARRLSSCW));
+      CheckFalse(sfItuZone in rows, 'and its row goes with the statement');
+   finally
+      s.Free;
+   end;
+end;
+
 procedure TStationFactChangeTests.RunAllTests;
 begin
    Test_ThePageShowsTheContestsValueAndAsksWhenItChanges;
@@ -481,6 +550,7 @@ begin
    Test_ACorrectionIsOfferedOnlyForAValueKeptAsTyped;
    Test_TheCorrectionTakesThisStationsCapturedRowsOnly;
    Test_EditQSOChecksOnlyAChangedValue;
+   Test_TheContestValuesRowsSourcesAndClear;
 
    if (FDir <> '') and RemoveDir(FDir) then
       begin

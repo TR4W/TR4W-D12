@@ -81,10 +81,15 @@ function EditRefusedByReadOnlyLog: boolean;
   an unconnected station resends it). A peer's row is the peer's to announce.
 
   The three arrays are the plan's (uLogStore.TStationCorrectionResult.Plan),
-  in step. Call ONLY after LogStoreCorrectStationFacts answered Ok: nothing
-  here may announce what the log did not take. Main thread. *)
+  or the merged rows of several values (uLogStore.
+  TLoggedValuesCorrectionResult: each row once), in step. aRescore False
+  skips the rescore -- for a correction that changed only the operator
+  (NeedsRescore False), which no score reads. Call ONLY after the store
+  answered Ok: nothing here may announce what the log did not take. Main
+  thread. *)
 procedure AnnounceStationCorrection(const aRowIds, aRecordIndexes: array of Int64;
-                                    const aPeer: array of boolean);
+                                    const aPeer: array of boolean;
+                                    aRescore: boolean = True);
 
 function CheckSystemTimeRecord(Time: TQSOTime): boolean;
 procedure ShowNote(CE: ContestExchange);
@@ -1091,7 +1096,8 @@ begin
  end;
 
 procedure AnnounceStationCorrection(const aRowIds, aRecordIndexes: array of Int64;
-                                    const aPeer: array of boolean);
+                                    const aPeer: array of boolean;
+                                    aRescore: boolean);
 var
    rec: ContestExchange;
    facts: TQsoMyFacts;
@@ -1104,8 +1110,11 @@ begin
    (* See the declaration. THE RESCORE FIRST: the bulk write changed only our
       station's columns, so every announced record must carry the points the
       corrected station earns -- Edit QSO recalculates before its write; this
-      write did not. *)
-   RescoreLog;
+      write did not. Not for the operator alone: no score reads it. *)
+   if aRescore then
+      begin
+      RescoreLog;
+      end;
 
    announced := 0;
    unread := 0;
