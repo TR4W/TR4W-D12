@@ -51,6 +51,10 @@ type
       procedure Test_QTHParsersReadTheReportAsValidRSTDoes;
       procedure Test_POTAReadsTheReportAsValidRSTDoes;
       procedure Test_GeneralQSOReadsWSJTXReportAndGridOnDigital;
+      procedure FreeForm(const aText: string; aRST: integer; const aName, aQTH, aDomesticQTH: string);
+      procedure Test_GeneralQSOFreeFormReadsEachWordByItsShape;
+      procedure Test_GeneralQSOFreeFormRefusesWhatIsNoReport;
+      procedure Test_GeneralQSOFreeFormGridReachesTheExport;
    end;
 
 implementation
@@ -61,6 +65,8 @@ uses
    uAppStrings,
    uTR4WStrings,
    LogWind,
+   uContestBase,
+   uContestRegistry,
    LOGSTUFF;
 
 const
@@ -518,7 +524,8 @@ begin
       end;
 end;
 
-(* GENERAL QSO ON A DIGITAL QSO READS WSJT-X'S '-08 FN41' (2026-11-25): the
+(* THE RST-NAME-QTH PARSER (General QSO's until 2026-12-02, the BWQP's
+   since) ON A DIGITAL QSO READS WSJT-X'S '-08 FN41' (2026-11-25): the
    signed dB report is the received RST as its signed value (what uADIF stores
    for RST_RCVD '-08'), a grid of four characters or more is the QTH, and the
    name is taken only from a word that is neither. Phone and CW are as they
@@ -598,9 +605,179 @@ begin
       end;
 end;
 
+(* ONE FREE-FORM ENTRY, ACCEPTED, AND WHAT EACH FIELD HOLDS AFTER IT. The
+   record starts with a sentinel report and stale text in every field the
+   parser writes, so a field it should clear is seen not to be left alone. *)
+procedure TRSTWordReadingTests.FreeForm(const aText: string; aRST: integer;
+                                        const aName, aQTH, aDomesticQTH: string);
+var
+   rx: ContestExchange;
+   accepted: boolean;
+begin
+   rx := Default(ContestExchange);
+   rx.RSTReceived := SENTINEL_RST;
+   rx.Name := 'STALE';
+   rx.QTHString := 'STALE';
+   rx.DomesticQTH := 'STALE';
+   accepted := ProcessFreeFormRSTNameAndQTHExchange(Str80(aText), rx);
+   CheckTrue(accepted, '"' + aText + '" accepted');
+   CheckEquals(aRST, Integer(rx.RSTReceived), '"' + aText + '": RST');
+   CheckEquals(aName, string(rx.Name), '"' + aText + '": name');
+   CheckEquals(aQTH, string(rx.QTHString), '"' + aText + '": QTH');
+   CheckEquals(aDomesticQTH, string(rx.DomesticQTH), '"' + aText + '": DomesticQTH (the grid)');
+end;
+
+(* GENERAL QSO READS EACH WORD BY ITS SHAPE, IN ANY ORDER (NY4I, 2026-12-02:
+   "if I entered just KS in the exchange field, it put that in name"). *)
+procedure TRSTWordReadingTests.Test_GeneralQSOFreeFormReadsEachWordByItsShape;
+begin
+   BeginTest('Test_GeneralQSOFreeFormReadsEachWordByItsShape');
+   EnterMode(Phone);
+   try
+      (* The two cases of the request. *)
+      FreeForm('KS', 59, '', 'KS', '');
+      FreeForm('59 BOB KS', 59, 'BOB', 'KS', '');
+      (* Any order. *)
+      FreeForm('BOB KS 59', 59, 'BOB', 'KS', '');
+      FreeForm('KS BOB 59', 59, 'BOB', 'KS', '');
+      FreeForm('KS 45 BOB', 45, 'BOB', 'KS', '');
+      (* A province counts as a state; a lower-case state is upper-cased. *)
+      FreeForm('57 JEAN QC', 57, 'JEAN', 'QC', '');
+      FreeForm('59 bob ks', 59, 'bob', 'KS', '');
+      (* Name only, report only, nothing typed but a name of two words. *)
+      FreeForm('BOB', 59, 'BOB', '', '');
+      FreeForm('55', 55, '', '', '');
+      FreeForm('MARY ANN TX', 59, 'MARY ANN', 'TX', '');
+      (* A name that is also a state code: the LAST state code is the state. *)
+      FreeForm('AL MI', 59, 'AL', 'MI', '');
+      FreeForm('59 AL KY', 59, 'AL', 'KY', '');
+      FreeForm('DE CA 59', 59, 'DE', 'CA', '');
+      FreeForm('AL', 59, '', 'AL', '');
+      (* The grid is always DomesticQTH, the slot the export's GRIDSQUARE is
+         written from; the QTH is the state, else the grid. *)
+      FreeForm('59 BOB EM17', 59, 'BOB', 'EM17', 'EM17');
+      FreeForm('EM17 BOB', 59, 'BOB', 'EM17', 'EM17');
+      FreeForm('59 BOB KS EM17', 59, 'BOB', 'KS', 'EM17');
+      FreeForm('EM17KS TOM KS', 59, 'TOM', 'KS', 'EM17KS');
+      (* No state and no grid: every other word is the name (it was name and
+         QTH by position). *)
+      FreeForm('59 TOM PARIS', 59, 'TOM PARIS', '', '');
+      (* The name is a Str10: a long name is cut at ten characters. *)
+      FreeForm('59 BOBBY JOE SMITH KS', 59, 'BOBBY JOE', 'KS', '');
+      (* A second number is not a report: it is kept in the name text. *)
+      FreeForm('59 BOB 73 KS', 59, 'BOB 73', 'KS', '');
+      (* Off Digital a signed word is not a report: it is a name word. *)
+      FreeForm('-08 KS', 59, '-08', 'KS', '');
+   finally
+      LeaveMode;
+      end;
+
+   EnterMode(CW);
+   try
+      FreeForm('599 BOB KS', 599, 'BOB', 'KS', '');
+      FreeForm('KS 579 BOB', 579, 'BOB', 'KS', '');
+      FreeForm('KS', 599, '', 'KS', '');
+      (* A strength alone, as ValidRST reads it on CW. *)
+      FreeForm('BOB KS 5', 559, 'BOB', 'KS', '');
+      (* A Phone-shaped report on CW is ValidRST's 10..59 rule: the session's
+         default report. *)
+      FreeForm('59 BOB KS', 599, 'BOB', 'KS', '');
+   finally
+      LeaveMode;
+      end;
+
+   EnterMode(Digital);
+   try
+      (* WSJT-X's '-08 FN41', and a state after it. *)
+      FreeForm('-08 FN41', -8, '', 'FN41', 'FN41');
+      FreeForm('+03 BOB KS', 3, 'BOB', 'KS', '');
+      FreeForm('-08 KS', -8, '', 'KS', '');
+      FreeForm('599 TOM FL', 599, 'TOM', 'FL', '');
+      FreeForm('FN41', 599, '', 'FN41', 'FN41');
+   finally
+      LeaveMode;
+      end;
+end;
+
+(* A NUMBER THAT IS NO REPORT REFUSES THE ENTRY AND WRITES NOTHING. A
+   three-digit report on Phone is refused (NY4I, 2026-11-16), as in every
+   other parser. *)
+procedure TRSTWordReadingTests.Test_GeneralQSOFreeFormRefusesWhatIsNoReport;
+var
+   rx: ContestExchange;
+   accepted: boolean;
+begin
+   BeginTest('Test_GeneralQSOFreeFormRefusesWhatIsNoReport');
+   EnterMode(Phone);
+   try
+      rx := Default(ContestExchange);
+      rx.RSTReceived := SENTINEL_RST;
+      rx.Name := 'STALE';
+      ExchangeErrorMessage := 'stale';
+      accepted := ProcessFreeFormRSTNameAndQTHExchange('599 BOB KS', rx);
+      CheckFalse(accepted, 'Phone "599 BOB KS" is refused');
+      CheckEquals(UnicodeFormat(SExchangeNotASignalReport, ['599']), ExchangeErrorMessage,
+                  'Phone "599 BOB KS": the message names the report');
+      CheckEquals(SENTINEL_RST, Integer(rx.RSTReceived), 'Phone "599 BOB KS": RS(T) untouched');
+      CheckEquals('STALE', string(rx.Name), 'Phone "599 BOB KS": name untouched');
+   finally
+      LeaveMode;
+      end;
+
+   EnterMode(CW);
+   try
+      rx := Default(ContestExchange);
+      ExchangeErrorMessage := 'stale';
+      accepted := ProcessFreeFormRSTNameAndQTHExchange('BOB 699 KS', rx);
+      CheckFalse(accepted, 'CW "BOB 699 KS" is refused');
+      CheckEquals(UnicodeFormat(SExchangeNotASignalReport, ['699']), ExchangeErrorMessage,
+                  'CW "BOB 699 KS": the message names the report');
+      CheckEquals('', string(rx.QTHString), 'CW "BOB 699 KS": QTH untouched');
+   finally
+      LeaveMode;
+      end;
+end;
+
+(* THE GRID IS WHERE THE EXPORT LOOKS (PostUnit's tail writes GRIDSQUARE from
+   DomesticQTH; ADIFReceivedGridSquare, asked here, reads the same slot first
+   and feeds the base's state-from-grid answer), and a typed state is not
+   written as STATE by General QSO (the base answers a state only from a
+   grid): no non-state can become STATE through this parser. *)
+procedure TRSTWordReadingTests.Test_GeneralQSOFreeFormGridReachesTheExport;
+var
+   rx: ContestExchange;
+begin
+   BeginTest('Test_GeneralQSOFreeFormGridReachesTheExport');
+   EnterMode(Phone);
+   try
+      rx := Default(ContestExchange);
+      CheckTrue(ProcessFreeFormRSTNameAndQTHExchange('59 BOB KS EM17', rx), '"59 BOB KS EM17" accepted');
+      CheckEquals('EM17', ContestIdentity(GENERALQSO).ADIFReceivedGridSquare(rx),
+                  'state and grid: GRIDSQUARE is the grid');
+
+      rx := Default(ContestExchange);
+      CheckTrue(ProcessFreeFormRSTNameAndQTHExchange('BOB EM17', rx), '"BOB EM17" accepted');
+      CheckEquals('EM17', ContestIdentity(GENERALQSO).ADIFReceivedGridSquare(rx),
+                  'grid alone: GRIDSQUARE is the grid');
+
+      rx := Default(ContestExchange);
+      rx.QTH.CountryID := 'K';
+      CheckTrue(ProcessFreeFormRSTNameAndQTHExchange('59 BOB KS', rx), '"59 BOB KS" accepted');
+      CheckEquals('', ContestIdentity(GENERALQSO).ADIFReceivedGridSquare(rx),
+                  'a state is no grid');
+      CheckEquals('', ContestIdentity(GENERALQSO).ADIFWorkedStationState(rx),
+                  'a typed state is not exported as STATE (the base reads only a grid)');
+   finally
+      LeaveMode;
+      end;
+end;
+
 procedure TRSTWordReadingTests.RunAllTests;
 begin
    Test_GeneralQSOReadsWSJTXReportAndGridOnDigital;
+   Test_GeneralQSOFreeFormReadsEachWordByItsShape;
+   Test_GeneralQSOFreeFormRefusesWhatIsNoReport;
+   Test_GeneralQSOFreeFormGridReachesTheExport;
    Test_AgeParserReadsTheReportAsValidRSTDoes;
    Test_AgeParserRefusesWhatValidRSTRefuses;
    Test_AgeParserRefusalWritesNothing;

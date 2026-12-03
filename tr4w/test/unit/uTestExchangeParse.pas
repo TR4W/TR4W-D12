@@ -1095,11 +1095,21 @@ begin
 
 
 
-      BWQP, GENERALQSO:
+      BWQP:
 
          begin
 
          Result := 'ParseRSTNameAndQTH';
+
+         end;
+
+
+
+      GENERALQSO:
+
+         begin
+
+         Result := 'ParseFreeFormRSTNameAndQTH';
 
          end;
 
@@ -1507,6 +1517,10 @@ const
       zone, so it has its own parser (ParseRSTLicenceYear) and does not ask
       the CTY zone mode. Their shape stays RSTZoneExchange. *)
    LEFT_THEIR_SESSION_SHAPES_PARSER = [EUROPEANHFC, KVP];
+   (* GENERAL QSO, 2026-12-02 (NY4I): its exchange is free-form, each word
+      read by its shape, so it has its own parser (ParseFreeFormRSTNameAndQTH).
+      Its shape stays RSTNameAndQTHExchange, which the BWQP still parses. *)
+   LEFT_ITS_SESSION_SHAPES_PARSER_FREE_FORM = [GENERALQSO];
 
 procedure TExchangeParseTests.Test_PinnedHelperIsTheSessionShapes;
 var
@@ -1532,6 +1546,15 @@ begin
                         string(ContestTypeSA[c]) + ': the shape it left');
             CheckEquals('ParseRSTLicenceYear', PinnedHelper(c, s),
                         string(ContestTypeSA[c]) + ': the licence year''s own parser');
+            Inc(checked);
+            Continue;
+            end;
+         if c in LEFT_ITS_SESSION_SHAPES_PARSER_FREE_FORM then
+            begin
+            CheckEquals('ParseRSTNameAndQTH', LegacyHelper(Kinds(c, PinStation(s, c)).Exchange),
+                        string(ContestTypeSA[c]) + ': the shape it left');
+            CheckEquals('ParseFreeFormRSTNameAndQTH', PinnedHelper(c, s),
+                        string(ContestTypeSA[c]) + ': the free-form parser');
             Inc(checked);
             Continue;
             end;

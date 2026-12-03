@@ -421,7 +421,7 @@ which also heals existing logs.
 
 ## TYPED `-08 FN41` ON A DIGITAL QSO (General QSO / RST-name-QTH parser, NY4I, 2026-11-25)
 
-`ProcessRSTNameAndQTHExchange` (shared by General QSO and the BWQP) first asks `ReadWSJTXTypedExchange`: ONLY when
+`ProcessRSTNameAndQTHExchange` (the BWQP's; General QSO's until 2026-12-02, below) first asks `ReadWSJTXTypedExchange`: ONLY when
 `ActiveMode = Digital` AND the first word is a signed dB report (`WSJTXReadDBReport`: `-08`, `+03`, `-8`, -30..+50) or a
 grid of 4+ characters (`IsADIFGridSquare`; a 2-letter state is never a grid). Then: the dB report is
 `RSTReceived` as its SIGNED value (-8) -- the same value `uADIF` stores for WSJT-X's `RST_RCVD` (`StrToIntDef` keeps the
@@ -432,6 +432,20 @@ Everything else -- `599 TOM FL` on digital, all Phone/CW entries, a leading `-` 
 byte for byte. Risk to know: any digital entry whose first word is a 4-char `AA99` shape is now a grid, never a name.
 Pinned (unrun) in `uTestRSTWordReading.Test_GeneralQSOReadsWSJTXReportAndGridOnDigital`. UNBENCHED: Enter on the
 filled text through the real entry path (MainUnit pre-processing of the exchange was not read).
+
+**GENERAL QSO NO LONGER USES THAT PARSER (NY4I, 2026-12-02, as W1AW/4: a lone `KS` went to Name).** Its format is
+`ParseFreeFormRSTNameAndQTH` -> `LOGSTUFF.ProcessFreeFormRSTNameAndQTHExchange`; the BWQP alone keeps
+`ProcessRSTNameAndQTHExchange` (positional, a DX country there is its QTH). Every word, any order, by its shape: the
+first all-digit word is the RS(T) (`ReadReportWordOrRefuse`: Phone `599` refused, CW `59`/`45` is the default 599,
+a non-report refuses); on Digital a signed dB word is the report; a 4+ `IsADIFGridSquare` word is the grid; a
+`uPOTAReference.LooksLikeAState(UpperCase(word))` word is the state, and with several the LAST wins (`AL MI` = Al in
+Michigan); everything else (later numbers, grids, earlier state codes) is the Name, joined, cut at 10. Stored: the
+grid -> `DomesticQTH` ALWAYS (PostUnit's tail writes GRIDSQUARE from `DomesticQTH` only -- the old parser's typed
+grid, in `QTHString` alone, never reached GRIDSQUARE), as General's ADIF import stores it; `QTHString` = the state,
+else the grid. A typed state is NOT exported as STATE: General keeps the base
+`ADIFWorkedStationState` (grid only); an override would move the `general_qso_2026_w1aw4` corpus (one `QTH OK` record)
+and is left to NY4I. Behaviour change: `TOM PARIS` (no state, no grid) is now a two-word name, no QTH. Pinned by
+`uTestRSTWordReading.Test_GeneralQSOFreeForm*`; the matrix's frozen GENERALQSO parse rows are not re-run.
 
 ## AN INBOUND ADIF RECORD IS NOT TYPED TEXT (NY4I, 2026-11-25)
 
