@@ -661,6 +661,24 @@ function IsADIFPrimarySubdivision(const aCountryID, aCode: string): boolean;
 // comes from the park list.
 function IsADIFPrimarySubdivisionOfDXCC(aDXCC: integer; const aCode: string): boolean;
 
+(* IS aCode (upper case) A STATE OR PROVINCE OF THE WORKED CALL'S COUNTRY? --
+   the question a free-form exchange asks of a two-letter word before it takes
+   it as the station's state rather than a name word (NY4I, 2026-12-02: "AL"
+   from a W call is Alabama, from a DL call it is the name Al). aCountryID is
+   the CTY entity the CALLSIGN looked up to (QTH.CountryID), so a portable call
+   answers for the country CTY.DAT gives it (W1AW/VE3 is Canada, DL1AA/W1 the
+   USA).
+
+   WIDER THAN IsADIFPrimarySubdivision ON PURPOSE: the USA, Alaska and Hawaii
+   are three DXCC entities and ONE country of states, so a call of any of the
+   three takes any of the 50 states and DC (a W call in Alaska sending AK, with
+   no /KL7, is common). Canada takes its 13 provinces and territories. A
+   province from a US call, or a state from a Canadian call, is NOT a state:
+   it reads as a name word. Any other country, or none, answers False.
+   Whether the state may then be written as ADIF STATE is the narrower
+   IsADIFPrimarySubdivision's question, asked by the export. *)
+function IsStateOrProvinceOfCallsCountry(const aCountryID, aCode: string): boolean;
+
 (* WE NEVER EXPORT NON-COMPLIANT ADIF (NY4I, 2026-12-01: "we should never export
    non-compliant ADIF ... export APP_TR4W_NONCOMPLIANT_MY_STATE:3>343 so the user
    could track it down"). aRecord is one record's tags, before <EOR>. A STATE
@@ -2567,6 +2585,26 @@ end;
 function IsADIFPrimarySubdivision(const aCountryID, aCode: string): boolean;
 begin
    Result := IsADIFPrimarySubdivisionOfDXCC(ADIFDXCCOfCTYEntity(aCountryID), aCode);
+end;
+
+function IsStateOrProvinceOfCallsCountry(const aCountryID, aCode: string): boolean;
+begin
+   case ADIFDXCCOfCTYEntity(Trim(aCountryID)) of
+      291, 6, 110:
+         begin
+         Result := IsCodeInList(aCode, ADIF_US_STATES) or
+                   (aCode = 'AK')                      or
+                   (aCode = 'HI');
+         end;
+      1:
+         begin
+         Result := IsCodeInList(aCode, ADIF_CANADIAN_PROVINCES);
+         end;
+   else
+      begin
+      Result := False;
+      end;
+   end;
 end;
 
 function ADIFPartyQTHKey(const aQso: ContestExchange): string;

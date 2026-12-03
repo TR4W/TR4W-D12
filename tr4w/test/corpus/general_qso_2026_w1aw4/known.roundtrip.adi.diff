@@ -6,3 +6,12 @@
 # missing sent name). This pin is the corpus's only line-exact record of it.
 -<CALL:6>TI2NSV <BAND:3>20m <QSO_DATE:8>20260211 <TIME_ON:6>003523 <TIME_OFF:6>003523 <RST_SENT:2>59 <RST_RCVD:2>59 <MODE:3>SSB <SUBMODE:3>USB <FREQ:6>14.248 <STX:5>00043 <OPERATOR:6>W1AW/4 <STX_STRING:6>59 TOM <SRX_STRING:5>59 59 <EOR>
 +<CALL:6>TI2NSV <BAND:3>20m <QSO_DATE:8>20260211 <TIME_ON:6>003523 <TIME_OFF:6>003523 <RST_SENT:2>59 <RST_RCVD:2>59 <MODE:3>SSB <SUBMODE:3>USB <FREQ:6>14.248 <STX:5>00043 <OPERATOR:6>W1AW/4 <STX_STRING:6>59 TOM <SRX_STRING:2>59 <EOR>
+#
+# General QSO writes the state the station sent as ADIF STATE (NY4I, 2026-12-02,
+# signed off for this record): K5CM's QTH OK is Oklahoma, a state ADIF allows for
+# a K call (DXCC 291), so the record gains STATE and the DXCC every STATE writer
+# writes beside it (TContestGeneralQSO.ADIFWorkedStationState). The golden
+# export's compare cannot show it -- known-divergences.txt's slug row excuses
+# this set's whole ADIF -- so this pin is its only line-exact record.
+-<CALL:4>K5CM <BAND:3>20m <QSO_DATE:8>20260211 <TIME_ON:6>005354 <TIME_OFF:6>005354 <RST_SENT:2>59 <RST_RCVD:2>59 <MODE:3>SSB <SUBMODE:3>USB <FREQ:6>14.248 <QTH:2>OK <NAME:3>CON <STX:5>00079 <OPERATOR:6>W1AW/4 <STX_STRING:6>59 TOM <SRX_STRING:9>59 CON OK <EOR>
++<CALL:4>K5CM <BAND:3>20m <QSO_DATE:8>20260211 <TIME_ON:6>005354 <TIME_OFF:6>005354 <RST_SENT:2>59 <RST_RCVD:2>59 <MODE:3>SSB <SUBMODE:3>USB <FREQ:6>14.248 <STATE:2>OK <DXCC:3>291 <QTH:2>OK <NAME:3>CON <STX:5>00079 <OPERATOR:6>W1AW/4 <STX_STRING:6>59 TOM <SRX_STRING:9>59 CON OK <EOR>

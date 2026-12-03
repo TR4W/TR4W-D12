@@ -52,9 +52,13 @@ type
       procedure Test_POTAReadsTheReportAsValidRSTDoes;
       procedure Test_GeneralQSOReadsWSJTXReportAndGridOnDigital;
       procedure FreeForm(const aText: string; aRST: integer; const aName, aQTH, aDomesticQTH: string);
+      procedure FreeFormFrom(const aCountryID: string; const aText: string; aRST: integer;
+                             const aName, aQTH, aDomesticQTH: string);
       procedure Test_GeneralQSOFreeFormReadsEachWordByItsShape;
+      procedure Test_GeneralQSOFreeFormStateIsTheCallsCountrys;
       procedure Test_GeneralQSOFreeFormRefusesWhatIsNoReport;
       procedure Test_GeneralQSOFreeFormGridReachesTheExport;
+      procedure Test_GeneralQSOTypedStateIsTheADIFState;
    end;
 
 implementation
@@ -607,14 +611,24 @@ end;
 
 (* ONE FREE-FORM ENTRY, ACCEPTED, AND WHAT EACH FIELD HOLDS AFTER IT. The
    record starts with a sentinel report and stale text in every field the
-   parser writes, so a field it should clear is seen not to be left alone. *)
+   parser writes, so a field it should clear is seen not to be left alone.
+   FreeForm is a call of the USA (CTY entity 'K'); FreeFormFrom names the
+   country the call looked up to, as ParametersOkay's locate leaves it. *)
 procedure TRSTWordReadingTests.FreeForm(const aText: string; aRST: integer;
                                         const aName, aQTH, aDomesticQTH: string);
+begin
+   FreeFormFrom('K', aText, aRST, aName, aQTH, aDomesticQTH);
+end;
+
+procedure TRSTWordReadingTests.FreeFormFrom(const aCountryID: string; const aText: string;
+                                            aRST: integer;
+                                            const aName, aQTH, aDomesticQTH: string);
 var
    rx: ContestExchange;
    accepted: boolean;
 begin
    rx := Default(ContestExchange);
+   rx.QTH.CountryID := DXMultiplierString(aCountryID);
    rx.RSTReceived := SENTINEL_RST;
    rx.Name := 'STALE';
    rx.QTHString := 'STALE';
@@ -641,8 +655,9 @@ begin
       FreeForm('BOB KS 59', 59, 'BOB', 'KS', '');
       FreeForm('KS BOB 59', 59, 'BOB', 'KS', '');
       FreeForm('KS 45 BOB', 45, 'BOB', 'KS', '');
-      (* A province counts as a state; a lower-case state is upper-cased. *)
-      FreeForm('57 JEAN QC', 57, 'JEAN', 'QC', '');
+      (* A province is a Canadian call's state; a lower-case state is
+         upper-cased. *)
+      FreeFormFrom('VE', '57 JEAN QC', 57, 'JEAN', 'QC', '');
       FreeForm('59 bob ks', 59, 'bob', 'KS', '');
       (* Name only, report only, nothing typed but a name of two words. *)
       FreeForm('BOB', 59, 'BOB', '', '');
@@ -699,6 +714,44 @@ begin
       end;
 end;
 
+(* A STATE IS A STATE ONLY OF THE WORKED CALL'S COUNTRY (NY4I, 2026-12-02: "AL"
+   from a W call is Alabama, from a DL call the name Al). The USA, Alaska and
+   Hawaii are one country of states; Canada has its provinces; every other
+   country -- and a record whose call found none -- has no state words. *)
+procedure TRSTWordReadingTests.Test_GeneralQSOFreeFormStateIsTheCallsCountrys;
+begin
+   BeginTest('Test_GeneralQSOFreeFormStateIsTheCallsCountrys');
+   EnterMode(Phone);
+   try
+      (* The owner's three cases. *)
+      FreeFormFrom('K', 'AL', 59, '', 'AL', '');
+      FreeFormFrom('DL', 'AL', 59, 'AL', '', '');
+      FreeFormFrom('K', 'AL TX', 59, 'AL', 'TX', '');
+      FreeFormFrom('DL', 'AL TX', 59, 'AL TX', '', '');
+      FreeFormFrom('DL', '59 AL DE', 59, 'AL DE', '', '');
+      (* Alaska and Hawaii: any US state from any of the three entities. *)
+      FreeFormFrom('KL', '59 BOB AK', 59, 'BOB', 'AK', '');
+      FreeFormFrom('K', '59 BOB AK', 59, 'BOB', 'AK', '');
+      FreeFormFrom('KH6', '59 BOB HI', 59, 'BOB', 'HI', '');
+      FreeFormFrom('KH6', '59 BOB CA', 59, 'BOB', 'CA', '');
+      (* Canada: its provinces, and no US state. *)
+      FreeFormFrom('VE', '59 JEAN ON', 59, 'JEAN', 'ON', '');
+      FreeFormFrom('VE', '59 JEAN TX', 59, 'JEAN TX', '', '');
+      (* A province from a US call is a name word. *)
+      FreeFormFrom('K', '59 JEAN ON', 59, 'JEAN ON', '', '');
+      FreeFormFrom('K', 'BOB QC', 59, 'BOB QC', '', '');
+      (* No country (a call CTY.DAT does not know): no state words. *)
+      FreeFormFrom('', 'AL', 59, 'AL', '', '');
+      (* A territory of the USA that is its own entity (Puerto Rico) has no
+         state words either. *)
+      FreeFormFrom('KP4', '59 BOB PR', 59, 'BOB PR', '', '');
+      (* A grid is a grid whatever the country. *)
+      FreeFormFrom('DL', '59 KLAUS JO62', 59, 'KLAUS', 'JO62', 'JO62');
+   finally
+      LeaveMode;
+      end;
+end;
+
 (* A NUMBER THAT IS NO REPORT REFUSES THE ENTRY AND WRITES NOTHING. A
    three-digit report on Phone is refused (NY4I, 2026-11-16), as in every
    other parser. *)
@@ -740,9 +793,8 @@ end;
 
 (* THE GRID IS WHERE THE EXPORT LOOKS (PostUnit's tail writes GRIDSQUARE from
    DomesticQTH; ADIFReceivedGridSquare, asked here, reads the same slot first
-   and feeds the base's state-from-grid answer), and a typed state is not
-   written as STATE by General QSO (the base answers a state only from a
-   grid): no non-state can become STATE through this parser. *)
+   and feeds the base's state-from-grid answer). The typed state's own export
+   is Test_GeneralQSOTypedStateIsTheADIFState. *)
 procedure TRSTWordReadingTests.Test_GeneralQSOFreeFormGridReachesTheExport;
 var
    rx: ContestExchange;
@@ -765,19 +817,69 @@ begin
       CheckTrue(ProcessFreeFormRSTNameAndQTHExchange('59 BOB KS', rx), '"59 BOB KS" accepted');
       CheckEquals('', ContestIdentity(GENERALQSO).ADIFReceivedGridSquare(rx),
                   'a state is no grid');
-      CheckEquals('', ContestIdentity(GENERALQSO).ADIFWorkedStationState(rx),
-                  'a typed state is not exported as STATE (the base reads only a grid)');
    finally
       LeaveMode;
       end;
+end;
+
+(* THE TYPED STATE IS ADIF STATE, ONLY WHEN ADIF ALLOWS IT FOR THE RECORD'S
+   DXCC (NY4I, 2026-12-02), and the record's other QTHs keep the base's
+   state-from-grid answer. Asked through the identity object, as
+   uADIF.GetADIFStateForQSO asks it. *)
+procedure TRSTWordReadingTests.Test_GeneralQSOTypedStateIsTheADIFState;
+
+   function StateOf(const aCountryID, aQTH, aDomesticQTH: string): string;
+   var
+      rx: ContestExchange;
+   begin
+      rx := Default(ContestExchange);
+      rx.QTH.CountryID := DXMultiplierString(aCountryID);
+      rx.QTHString := Str10(aQTH);
+      rx.DomesticQTH := Str10(aDomesticQTH);
+      Result := ContestIdentity(GENERALQSO).ADIFWorkedStationState(rx);
+   end;
+
+var
+   rx: ContestExchange;
+begin
+   BeginTest('Test_GeneralQSOTypedStateIsTheADIFState');
+   (* The typed state, through the parser and the export's question. *)
+   EnterMode(Phone);
+   try
+      rx := Default(ContestExchange);
+      rx.QTH.CountryID := 'K';
+      CheckTrue(ProcessFreeFormRSTNameAndQTHExchange('59 BOB KS', rx), '"59 BOB KS" accepted');
+      CheckEquals('KS', ContestIdentity(GENERALQSO).ADIFWorkedStationState(rx),
+                  'W call, KS: STATE KS');
+   finally
+      LeaveMode;
+      end;
+
+   (* The corpus's K5CM record: QTH OK, a K call. *)
+   CheckEquals('OK', StateOf('K', 'OK', ''), 'stored QTH OK from a K call: STATE OK');
+   CheckEquals('ON', StateOf('VE', 'ON', ''), 'VE call, ON: STATE ON');
+   CheckEquals('AK', StateOf('KL', 'AK', ''), 'KL call, AK: STATE AK');
+   (* Taken as the QTH by the parser, but not ADIF's for that DXCC: no STATE,
+      never a value the export would have to move out as non-compliant. *)
+   CheckEquals('', StateOf('K', 'AK', ''), 'K call, AK: no STATE (AK is DXCC 6)');
+   CheckEquals('', StateOf('K', 'HI', ''), 'K call, HI: no STATE (HI is DXCC 110)');
+   CheckEquals('', StateOf('KH6', 'CA', ''), 'KH6 call, CA: no STATE');
+   CheckEquals('', StateOf('K', 'ON', ''), 'K call, ON: no STATE');
+   CheckEquals('', StateOf('DL', 'AL', ''), 'DL call: no STATE');
+   CheckEquals('', StateOf('', 'TX', ''), 'no country: no STATE');
+   (* A QTH that is no state falls to the base (the state of a received
+      grid; there is none here). *)
+   CheckEquals('', StateOf('K', 'PARIS', ''), 'a word that is no state: no STATE');
 end;
 
 procedure TRSTWordReadingTests.RunAllTests;
 begin
    Test_GeneralQSOReadsWSJTXReportAndGridOnDigital;
    Test_GeneralQSOFreeFormReadsEachWordByItsShape;
+   Test_GeneralQSOFreeFormStateIsTheCallsCountrys;
    Test_GeneralQSOFreeFormRefusesWhatIsNoReport;
    Test_GeneralQSOFreeFormGridReachesTheExport;
+   Test_GeneralQSOTypedStateIsTheADIFState;
    Test_AgeParserReadsTheReportAsValidRSTDoes;
    Test_AgeParserRefusesWhatValidRSTRefuses;
    Test_AgeParserRefusalWritesNothing;

@@ -97,6 +97,13 @@ type
       (* MAY AN EXCHANGE WORD BE A GRID? -- see
          TContestBase.ExchangeTextMayHoldGridSquare (M11 S9e part 1). *)
       function ExchangeTextMayHoldGridSquare: boolean; override;
+   public
+      (* THE TYPED STATE IS THE WORKED STATION'S ADIF STATE (NY4I, 2026-12-02)
+         -- see TContestBase.ADIFWorkedStationState. *)
+      function ADIFWorkedStationState(const aQso: ContestExchange): string; override;
+      (* A SIX- OR EIGHT-CHARACTER GRID IS NOT A CALLSIGN -- see
+         TContestBase.MayBeACallsign. *)
+      function MayBeACallsign(const aWord: string): boolean; override;
    end;
 
 implementation
@@ -104,6 +111,8 @@ implementation
 uses
    uCabrilloExchange,
    uExchangeFields,
+   (* IsADIFPrimarySubdivision, IsADIFGridSquare. *)
+   uADIF,
    SysUtils, uContestRegistry, uContestFixedPoints;
 
 procedure TContestGeneralQSO.CalculateQSOPoints(var aQso: ContestExchange);
@@ -173,6 +182,45 @@ end;
 function TContestGeneralQSO.ExchangeTextMayHoldGridSquare: boolean;
 begin
    Result := True;
+end;
+
+(* THE STATE THE STATION SENT, WHEN ADIF ALLOWS IT FOR THE CALL'S DXCC (NY4I,
+   2026-12-02). The free-form parser stores a typed state in QTHString, and
+   takes it as a state only when the CALL's country has states or provinces
+   (uADIF.IsStateOrProvinceOfCallsCountry); the export asks the narrower,
+   per-DXCC question, IsADIFPrimarySubdivision, so a W call that sent HI
+   keeps HI as its QTH and writes no STATE (ADIF's HI belongs to DXCC 110) --
+   never a value EmitADIFContact would have to move out as non-compliant.
+   Anything else in QTHString (a grid, a QTH logged by an older parser that
+   is no state) falls to the base: the state of the received grid. *)
+function TContestGeneralQSO.ADIFWorkedStationState(const aQso: ContestExchange): string;
+var
+   typed: string;
+begin
+   typed := UpperCase(Trim(string(aQso.QTHString)));
+   if IsADIFPrimarySubdivision(Trim(string(aQso.QTH.CountryID)), typed) then
+      begin
+      Result := typed;
+      end
+   else
+      begin
+      Result := inherited ADIFWorkedStationState(aQso);
+      end;
+end;
+
+(* A GRID TYPED IN THE EXCHANGE IS NOT A CALL CORRECTION (2026-12-02). With
+   CALLSIGN UPDATE ENABLE on, ParametersOkay takes the last exchange word that
+   LOGSTUFF.LooksLikeACallSign accepts as the call, and a six-character grid
+   has a call's shape -- EM17KS is letters, digits, letters -- so '59 TOM
+   EM17KS' logged the QSO with EM17KS. This exchange holds grids
+   (ExchangeTextMayHoldGridSquare), so a word that is a full Maidenhead grid
+   (six or eight characters; a four-character one ends in a digit and is
+   never a call) is not offered as one. The cost: a call of exactly that shape
+   (a grid-shaped special-event call) is corrected in the call window, not by
+   typing it in the exchange. *)
+function TContestGeneralQSO.MayBeACallsign(const aWord: string): boolean;
+begin
+   Result := not ((Length(aWord) >= 6) and IsADIFGridSquare(aWord));
 end;
 
 function TContestGeneralQSO.GetFlags: TContestFlags;

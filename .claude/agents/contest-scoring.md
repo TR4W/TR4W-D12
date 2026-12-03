@@ -438,14 +438,27 @@ filled text through the real entry path (MainUnit pre-processing of the exchange
 `ProcessRSTNameAndQTHExchange` (positional, a DX country there is its QTH). Every word, any order, by its shape: the
 first all-digit word is the RS(T) (`ReadReportWordOrRefuse`: Phone `599` refused, CW `59`/`45` is the default 599,
 a non-report refuses); on Digital a signed dB word is the report; a 4+ `IsADIFGridSquare` word is the grid; a
-`uPOTAReference.LooksLikeAState(UpperCase(word))` word is the state, and with several the LAST wins (`AL MI` = Al in
+word is the state only when it is a state of the WORKED CALL'S COUNTRY (NY4I, same day: `AL` from a W call is Alabama,
+from a DL call the name Al) -- `uADIF.IsStateOrProvinceOfCallsCountry(RXData.QTH.CountryID, UpperCase(word))`: a K,
+KL or KH6 call takes any of the 50 states and DC, a VE call its 13 provinces/territories, every other country (and
+an unlocated call) none; a province from a US call is a name word. The country is the one `ParametersOkay`'s
+`ctyLocateCallStripRover` gave the call (after any call correction) BEFORE the parse, so a portable call answers as
+CTY.DAT places it (VE3/W1AW is Canada). **QSL AND LOG mode does not locate the call before `ProcessExchange`**, so
+there the parse sees whatever country the record held. With several states the LAST wins (`AL MI` = Al in
 Michigan); everything else (later numbers, grids, earlier state codes) is the Name, joined, cut at 10. Stored: the
 grid -> `DomesticQTH` ALWAYS (PostUnit's tail writes GRIDSQUARE from `DomesticQTH` only -- the old parser's typed
 grid, in `QTHString` alone, never reached GRIDSQUARE), as General's ADIF import stores it; `QTHString` = the state,
-else the grid. A typed state is NOT exported as STATE: General keeps the base
-`ADIFWorkedStationState` (grid only); an override would move the `general_qso_2026_w1aw4` corpus (one `QTH OK` record)
-and is left to NY4I. Behaviour change: `TOM PARIS` (no state, no grid) is now a two-word name, no QTH. Pinned by
-`uTestRSTWordReading.Test_GeneralQSOFreeForm*`; the matrix's frozen GENERALQSO parse rows are not re-run.
+else the grid. **The typed state IS ADIF STATE** (`TContestGeneralQSO.ADIFWorkedStationState`): `QTHString` when
+`IsADIFPrimarySubdivision` allows it for the record's CTY entity (narrower than the parse: a K call's `AK`/`HI` is
+its QTH but writes no STATE), else the base's grid rule. It moved the `general_qso_2026_w1aw4` K5CM record (`QTH
+OK`, now `STATE OK`) -- pinned in that set's `known.roundtrip.adi.diff`; the golden ADIF compare cannot see it (the
+set's slug row in `known-divergences.txt` excuses its whole ADIF). **A 6-character grid in the exchange is not a
+call correction:** `TContestGeneralQSO.MayBeACallsign` refuses a 6+ `IsADIFGridSquare` word (`EM17KS` has a
+call's shape and was taken as the call with CALLSIGN UPDATE ENABLE on); the other `ExchangeTextMayHoldGridSquare`
+contests are unchanged (open). Behaviour change: `TOM PARIS` (no state, no grid) is now a two-word name, no QTH. Pinned by
+`uTestRSTWordReading.Test_GeneralQSOFreeForm*` / `Test_GeneralQSOTypedStateIsTheADIFState` and
+`uTestExchangeWordOrder.Test_GeneralQSOStateIsTheCallsCountryInLiveEntry`; the matrix's frozen GENERALQSO parse rows
+are not re-run.
 
 ## AN INBOUND ADIF RECORD IS NOT TYPED TEXT (NY4I, 2026-11-25)
 

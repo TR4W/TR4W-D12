@@ -4746,10 +4746,17 @@ end;
       as its signed value, as ReadWSJTXTypedExchange stores it.
     - four characters or more that are a Maidenhead grid (IsADIFGridSquare,
       the shape the ADIF export writes GRIDSQUARE from): the grid.
-    - a US state, DC or Canadian province code (uPOTAReference.LooksLikeAState,
-      the word upper-cased): the state. When more than one word is a state
-      code, the LAST is the state and the earlier ones are part of the name --
-      the exchange is sent name-then-QTH, so 'AL MI' is Al in Michigan.
+    - a state or province OF THE WORKED CALL'S COUNTRY (NY4I, 2026-12-02):
+      uADIF.IsStateOrProvinceOfCallsCountry, asked with the CTY entity the
+      call looked up to (RXData.QTH.CountryID -- ParametersOkay locates the
+      call, after any correction, before it parses) and the word upper-cased.
+      A call of the USA, Alaska or Hawaii takes the 50 states and DC; a
+      Canadian call its provinces and territories; any other country none, so
+      'AL' from a DL call is the name Al. A province from a US call is a name
+      word too. Case cannot tell them apart: the entry field forces capitals.
+      When more than one word is a state code, the LAST is the state and the
+      earlier ones are part of the name -- the exchange is sent
+      name-then-QTH, so 'AL MI' is Al in Michigan.
     - anything else, and any later number, grid or state code: the name, the
       words joined in the order typed (ten characters at most: Name is a
       Str10).
@@ -4759,8 +4766,8 @@ end;
       from (PostUnit's tail, and TContestBase.ADIFReceivedGridSquare reads it
       first), as General QSO's ADIF import stores it;
     - the QTH (QTHString, the log's QTH column) is the state, else the grid.
-  A typed state is not written as ADIF STATE: General QSO keeps the base
-  answer, a state only from a grid.
+  The typed state reaches ADIF STATE through General QSO's
+  ADIFWorkedStationState, when ADIF allows it for the record's DXCC.
   No report in the entry is the session's default. The entry is read on a
   copy and written only when accepted. *)
 function ProcessFreeFormRSTNameAndQTHExchange(Exchange: Str80; var RXData:
@@ -4838,7 +4845,8 @@ begin
         begin
         gridIndex := i;
         end
-     else if LooksLikeAState(UpperCase(words[i])) then
+     else if IsStateOrProvinceOfCallsCountry(string(RXData.QTH.CountryID),
+                                             UpperCase(words[i])) then
         begin
         stateIndex := i;
         end;
