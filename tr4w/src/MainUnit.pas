@@ -8484,7 +8484,10 @@ begin
           RData.RSTSent := (Settings.Log.RstSent);
           end;
 
-     // LocateCall(RData.Callsign, RData.QTH, True);
+     (* THE CALL'S COUNTRY IS LOOKED UP BEFORE THE EXCHANGE IS READ, as the
+        path below does: a parser asks it whether 'KS' is a state of this
+        station, and without it a lone state was kept as the name. *)
+     ctyLocateCallStripRover(RData.Callsign, RData.QTH);
 
      (* The DX QTH, then the prefix, from one contest lookup -- M11 S4. *)
      SetDXQTHAndPrefix(RData);

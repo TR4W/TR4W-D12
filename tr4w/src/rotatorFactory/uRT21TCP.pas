@@ -437,6 +437,7 @@ begin
       FPending.Expires := GetTickCount64 + RT21_MOVE_EXPIRY_MS;
       FPending.Heading := aHeading;
       FPending.TurnId := aTurnId;
+      logger.Debug('[RT-21] %s:%d turn to %d degrees queued', [FHost, FPort, aHeading]);
    finally
       FLock.Release;
    end;
@@ -596,7 +597,11 @@ begin
             else if GetTickCount64 < turn.Expires then
                begin
                connection.WriteFrame(turn.Frame);
-               nextMove := GetTickCount64 + RT21_MOVE_GAP_MS;
+               (* Written to the socket; the controller does not answer it. *)
+               logger.Info('[RT-21] %s:%d turn to %d degrees sent: %s',
+                  [FHost, FPort, turn.Heading,
+                   Trim(StringOf(turn.Frame))]);
+               nextMove :=GetTickCount64 + RT21_MOVE_GAP_MS;
                end
             else
                begin
