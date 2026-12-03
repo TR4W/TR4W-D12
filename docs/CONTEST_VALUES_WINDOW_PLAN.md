@@ -1,9 +1,17 @@
-# Plan: "This contest's exchange values" window (issues 241 and 300)
+# Plan: "This contest's values" window (issues #241, #300, #401, #418)
 
-Status: **PLAN ONLY, for NY4I's approval.** Nothing here has been built. Written
-2026-11-22 by the settings-config agent. Areas: settings-config (owner),
-lcl-ui (the form), log-database (the config rows), contest-scoring (what
-reads a value, and when).
+Status, 2026-12-02: **Stage 1 (the MY STATE / MY QTH defect) is built** in
+branch `station-facts`, not yet committed. **The window is still a plan, for
+NY4I to check.** NY4I approved three steps on 2026-12-02: the alias fix, one
+window for #401 and #241, and Operator as a row in it (#418). Written
+2026-11-22 by the settings-config agent, revised 2026-12-02 (sections 2.4,
+2.5, 6). Areas: settings-config (owner), lcl-ui (the form), log-database (the
+config rows and the bulk correction), contest-scoring (rescore, what reads a
+value and when), multi-op-network and integrations (Operator, propagation).
+
+**NY4I's ruling for every edit in the window (2026-12-02):** *"apply to new
+contacts, then ask whether to also correct the ones already logged,
+defaulting to No."*
 
 NY4I's words this plan answers:
 
@@ -37,11 +45,10 @@ NY4I's words this plan answers:
    `station`, which the reopen does not apply. Deleting the row would be undone
    by the next clean-close capture. Recommendation: use the existing rule.
 5. **The plan found a real defect to fix first:** MY STATE has a second name,
-   MY QTH. Both names get a `config` row. A mid-session edit or clear rewrites
-   only one of them, so a stale `MY QTH` `contest` row can bring a cleared or
-   changed value back on reopen. This is reasoned from the code, not measured.
-   It only happens when the edit is not followed by a clean close. Stage 1 fixes
-   it.
+   MY QTH. Both names get a `config` row. A mid-session edit or clear rewrote
+   only one of them, leaving a stale `MY QTH` `contest` row. **Measured
+   2026-12-02:** the stale row is left, and a cleared value comes back on
+   reopen. **Fixed (Stage 1, see 2.3).**
 6. Changing a value mid-contest changes NEW QSOs only. Since schema 9 every fact
    is stored on the QSO row. Old QSOs are corrected by the existing second
    question (default No) or by Tools > Correct Station Facts (97c832798).
@@ -57,7 +64,10 @@ NY4I's words this plan answers:
 
 ### 1.1 The facts
 
-`uSettingsModel.TStationFact` (uSettingsModel.pas:2449) has 14 members:
+`uSettingsModel.TStationFact` had 14 members when this was written; it has 16
+now (`sfPrefecture` and `sfPowerClass` were added since; not in the table
+below). The window takes its rows from the enumeration, so they need no extra
+work.
 
 | fact | command | New Contest field | kept on the QSO (`uStationFactRecord.STATION_FACT_IN_RECORD`) | feeds scoring (`StationFactFeedsScoring`) |
 |---|---|---|---|---|
@@ -186,9 +196,9 @@ can be cleared. No second list is created.
 - **OK applies all changed rows in one go.** If a changed fact is kept on the
   QSO as typed, it then asks the existing second question, default No,
   "correct N logged QSOs that sent the old value?"
-  (`StationFactCorrectionOf`, `LogStoreCountQSOsSentStationValue`). For the two
-  zones and the year, the message names Tools > Correct Station Facts or the
-  year correction instead.
+  (`StationFactCorrectionOf`, `LogStoreCountQSOsSentStationValue`). For the
+  year, the message names the year correction instead. (Superseded by 2.4:
+  the zones are in the bulk whitelist and are corrected in the window.)
 
 **Below the grid:** read-only lines for MY CALL (the contest's call, and the
 station's if they differ) and for the category rows, with a button "Edit
@@ -241,14 +251,145 @@ asked `ncfMyQTH` states it under `MY QTH`. `StationFactCommand(sfState)` names
 one of them. Since issue 300 / schema 9, a Station-page "Also this contest"
 edit of MY STATE rewrites only that row. The other `contest` row keeps the old
 value until a clean close. After a crash it stays, and on reopen it is replayed
-too, so which one wins depends on replay order. This is reasoned from the code,
-not measured; Stage 1's test is the measurement. The license year never hit it
+too, so which one wins depends on replay order. The license year never hit it
 because it has no second name.
 
-**Fix:** a routine that records every command name resolving to the fact
-(`uLogContestStatements.CaptureStationFactRowsFor(settings, repo, fact)`, a loop
-over `CommandNames` filtered by `StationFactOfCommand`). Both the Station page
-and the window call it through one `uLogStore` entry point.
+**Measured 2026-12-02** (`uTestStationFactOverrides.Test_EveryNameOfAFactIsWrittenTogether`,
+part one; real SQLite log rows, and the reopen modelled by the suite's
+`ApplyStoredRows`, not `uLogStore`'s own loop): state UT through `MY QTH`,
+capture (both rows `contest` UT), clear the override and record `MY STATE`
+only. The `MY QTH` row stays `contest` UT, and the reopen resolves the state to
+**UT, the cleared value**.
+
+What was NOT shown: a wrong result through today's only path, the Station
+page's "Also this contest" EDIT (no control clears an override yet). For an
+edit the stale `MY QTH` row is left too, but reasoning from
+`LoadContestConfig`'s `ORDER BY command` says `MY STATE` replays after it and
+wins, so the reopen would come out right by sort order. Not measured.
+
+**Fix, as built:** `uLogContestStatements.CaptureStationFactRowsFor(settings,
+repo, command)` writes the row for every command name that resolves to the
+same fact (a loop over `CommandNames` filtered by `StationFactOfCommand`).
+`uLogStore.LogStoreRecordContestStatement` calls it for any overridable fact,
+so every existing caller (the Station page, the license year) is fixed with
+no change at the call site. **This differs from the earlier plan**, which
+proposed a separate `LogStoreRecordStationFact` entry point and repointing
+callers; one entry point that does the right thing needs neither. Part two of
+the test pins an edit and a clear, recorded under either name.
+
+### 2.4 One window for #241 and #401 (revised 2026-12-02)
+
+#401 asks for Tools > Correct Station Facts to become one grid where several
+values are seen and changed together. NY4I approved one window for both
+issues. It replaces the grid in 2.1, and Correct Station Facts becomes a way
+into it (same window, same engine), not a second dialog.
+
+**The grid, one row per value:**
+
+| Value | Sends from the next contact | Station default | Logged contacts | Change? |
+|---|---|---|---|---|
+| MY PREC | U (this contest) | B | M | edited |
+| MY CHECK | 80 | 80 | 80 | |
+| MY STATE | FL (follows the station) | FL | several values (FL 120, GA 3) | |
+| Operator | NY4I | W1AW/4 (MY CALL) | W1AW/4 | edited |
+
+- **Sends from the next contact** is the only editable column (2.1's rules:
+  format check inline, a "follow the station" choice per fact row). Where the
+  choices are known, a drop-down (#401); MY STATE stays free text, because
+  some contests send a county or another area.
+- **Logged contacts** is what our rows hold: the one value when all agree,
+  otherwise **"several values"** with each value and its count. Rows that never
+  recorded the fact (logs before schema 9) are counted apart, as the plan
+  report does today (`Plan.NotCaptured`).
+- **Rows:** 2.1's rule (asked at New Contest, or stated) plus Operator (2.5).
+
+**What OK does (NY4I's ruling):**
+
+1. One confirmation listing every edited row, old and new.
+2. **New contacts:** each fact through `TryOverrideForContest` and
+   `LogStoreRecordContestStatement` (every name, Stage 1); Operator as in 2.5.
+3. **Then one question, default No:** "Also correct contacts already logged?"
+   For each edited row the operator may narrow it:
+   - **only contacts holding one old value** (picked from that row's
+     "several values"; the default is the value this contest sent before the
+     edit);
+   - **and/or from record N onward** (today's `aFromIndex`).
+   No means only new contacts change.
+   The old-value filter is NEW for the bulk engine: `LogStoreCorrectStationFacts`
+   changes every row not already holding the new value and does not read
+   `OldText`. Only the Preferences second question counts by old value today.
+
+**Today's safeguards, kept and widened to several rows at once:**
+
+- **Backup first**, verified; no backup, no change
+  (`LogStoreBackupBefore`, step 3 of `LogStoreCorrectStationFacts`).
+- **One transaction** for every row of every edited value. Today's engine takes
+  one fact per call, each with its own backup and commit. It needs one call
+  for a list of (fact, new value, old-value filter, from-record) with one
+  backup and one commit. This is the main new piece of engine work.
+- **External loggers:** each of our changed rows captured inside the
+  transaction (`CaptureSavedQso`, one replacement per row, not one per value).
+- **Multi-op:** a peer's row is corrected locally and never delivered from
+  this station (`Plan.Peer`); our rows are announced as edits
+  (`uEditQSO.AnnounceStationCorrection`: UDP, non-durable loggers, HamScore,
+  `NET_EDITEDQSO_ID`).
+- **Rescore once**, after the commit, not per value.
+- **The bulk whitelist** (`uStationFactRecord.STATION_FACT_BULK_CORRECTABLE`):
+  MY PARK and MY LICENSE YEAR are not bulk-correctable. Their rows change new
+  contacts only, and the question says why (the year has its own correction,
+  `uLicenseYearChange`). MY CALL is not offered (issue 223).
+- **Rows the engine skips today stay skipped:** imported rows and per-place
+  rows (a rover's `my_rover_qth`, an in-state party's `my_sent_unit`), and rows
+  that never recorded the fact (`PlanStationValueCorrection`).
+- **One audit line per value** in `tr4w.log` (fact, old values, new value,
+  rows, backup).
+
+**Not in this window:** received fields (call, band, exchange). #418 lists
+them as later work; they change dupes and multipliers and need contest
+validation per row.
+
+### 2.5 Operator as a row (#418)
+
+**Operator is not a station fact, and the window must treat it differently.**
+Measured in the code:
+
+| | a station fact (MY PREC...) | Operator |
+|---|---|---|
+| where it lives | `Settings.My.*` (station) plus the contest's override | the global `CurrentOperator` (VC.pas), per position |
+| how it is set during a contest | New Contest, Preferences, the window | Login (`menu_login`, the `OPON` command): checked as a callsign (`IsAGoodUSCall` / `IsAGoodCall`), then the main window's operator panel, `Sheet.SaveRestartFile`, and `SendStationStatus(sstOperator)` to the peers |
+| default | the station's value | MY CALL, when empty at contest open (`LogCfg`) |
+| kept across a restart | the log's `config` rows | the log's `session_state` key `currentOperator` (`logdupe`) |
+| on each QSO | `my_*` columns (schema 9) | `operator_call`, copied from `CurrentOperator` at log time |
+| scoring | some facts feed it | none found (`rg -i ceOperator` over `src`: readers are export, log search, operator list, Edit QSO, WSJT-X, the repository and the binary-log import; no scoring unit) |
+
+**What `operator_call` affects:**
+
+- ADIF `OPERATOR`, and `STATION_CALLSIGN` when the operator differs from the
+  station call (`uADIF`, `postunit`).
+- Cabrillo `OPERATORS:` header, built from the log's operators
+  (`uOperatorList`, `uCbrSum`); `CATEGORY-OPERATOR` is a different thing (a
+  category statement) and is not touched.
+- The multi-op wire: `operator_call` is an on-the-wire column (`uQsoColumns`),
+  and the operator is part of the station status peers see.
+- Log search by operator, and the external loggers (via the ADIF record).
+
+**So the Operator row:**
+
+- **Sends from the next contact** = `CurrentOperator`. An edit runs the same
+  steps as Login. Those steps are lifted out of `menu_login` into one routine
+  that both call, so the two cannot drift. It never writes MY CALL or a
+  settings value, and it is this position only.
+- **Station default** shows MY CALL, read-only (it is only the fallback).
+- **Logged contacts:** a multi-op log holds several operators by design, so
+  "several values" is normal here. **The correction's default scope is "only
+  contacts holding operator X"**, never every contact, so a multi-op log is
+  not flattened (#418).
+- **The same safeguards as 2.4.** Operator needs its own entry beside the
+  whitelist (it is a column, not a `TStationFact`). No rescore is needed for
+  Operator alone. Each of our changed rows is still announced as an edit.
+- **Peers' rows:** under 2.4's rule a peer's row would be changed locally and
+  not delivered. For Operator that is doubtful, because the peer's operator is
+  the peer's. Recommendation: offer only our own rows for Operator. See Q8.
 
 ---
 
@@ -286,16 +427,15 @@ and the window call it through one `uLogStore` entry point.
 
 ## 4. Staged commits (each: quick loop only, `Build-Tests.ps1 -Run`)
 
-**Stage 1: one fact, every name (defect fix, no UI).**
-- `uLogContestStatements.CaptureStationFactRowsFor(aSettings, aRepository, aFact)`.
-- A `uLogStore` entry point, `LogStoreRecordStationFact(aFact)`, that commits
-  once.
-- Repoint the Station page (uPrefsForm.pas:9697) and `uLicenseYearChange`'s
-  caller to it.
-- Tests (`uTestLogContestStatements`):
-  - state MY STATE through `MY QTH`, capture, change through `MY STATE`, record,
-    and `LoadContestConfig` must hold one value for both names;
-  - a cleared override leaves zero `contest` rows for the fact.
+**Stage 1: one fact, every name (defect fix, no UI). BUILT 2026-12-02, not
+committed.**
+- `uLogContestStatements.CaptureStationFactRowsFor(aSettings, aRepository, aCommand)`.
+- `uLogStore.LogStoreRecordContestStatement` calls it for an overridable fact
+  (no new entry point; no caller changed).
+- Test `uTestStationFactOverrides.Test_EveryNameOfAFactIsWrittenTogether`:
+  the defect through one name, then an edit and a clear through every name
+  (both rows one value; a clear leaves no `contest` row; a reopen follows the
+  station).
 
 **Stage 2: the rule leaf.**
 - `ContestValueSource`, `ContestValueRows`, `ClearContestValue` in
@@ -344,9 +484,10 @@ and the window call it through one `uLogStore` entry point.
 
 ## 5. Risks
 
-1. **The alias defect is live today**, independent of this window: a Station-page
-   "Also this contest" edit of MY STATE in a contest that used MY QTH. This is
-   why Stage 1 comes first.
+1. **The alias defect** (fixed in Stage 1): a Station-page "Also this contest"
+   edit of MY STATE in a contest that used MY QTH left a stale row. Today's
+   edit path probably resolved right by sort order (2.3); a clear, which this
+   window adds, would not have.
 2. **Derived MY ZONE.** `StationValue(sfZone)` can be a value derived from MY
    CALL (`ZoneWasSet` False). Clearing to "follow the station" then follows the
    derivation, which is correct but must be labelled "(from MY CALL)", or it
@@ -370,6 +511,35 @@ and the window call it through one `uLogStore` entry point.
 ---
 
 ## 6. Questions only NY4I can answer (each with a recommendation)
+
+**Status on 2026-12-02. Decided by NY4I:** the three steps (alias fix; one
+window for #241 and #401; Operator as a row), and the ruling "apply to new
+contacts, then ask whether to also correct the ones already logged, defaulting
+to No". That settles #401's "to settle in the design" question. **Q1 to Q6 are
+all still open.** The #241 thread holds NY4I's 2026-11-22 replies (A:
+*"Whatever parameters we asked of the operator at the new contest setup needs
+to be editable"*; B: *"need more info"*; C: *"possibly related to A?"*). A
+later comment, also posted from the `ny4i` account, explains B and C and
+states answers ("clearing a row will rewrite ... as source 'station'"). The
+thread does not show whether that is NY4I's ruling or a posted draft, so it
+is not treated as decided here; NY4I to confirm. His A bears
+on Q2 (it argues MY CALL and the categories should be editable, not
+read-only), but does not answer it.
+
+New questions from 2.4 and 2.5:
+
+- **Q7.** The correction's old-value filter: default to "only contacts that
+  held the value this contest sent before the edit" for every row?
+  **Recommend: yes** (it is what the existing second question counts,
+  `LogStoreCountQSOsSentStationValue`), with "every contact" as an explicit
+  choice.
+- **Q8.** Operator in a multi-op log: correct only our own rows (recommended),
+  or also peers' rows locally as the station-fact correction does?
+- **Q9 (#418's own questions, unanswered).** Is a "revert last bulk change"
+  command needed, or is the backup enough? And is Edit QSO's right-click "Change
+  in all records..." on Operator wanted as a second way into this window?
+  **Recommend:** the backup is enough for now; the right-click opens this
+  window with the Operator row selected.
 
 - **Q1 (#241 B, clearing).** Clearing a contest value makes the contest follow
   the station default again. In the log, the row is rewritten as a "station"
@@ -415,6 +585,12 @@ and the window call it through one `uLogStore` entry point.
 | 4 liveness and correction hand-off | needs a per-fact reader audit with contest-scoring | 0.5 to 1 day |
 | 5 docs and agents | | 0.25 day |
 
-**Total: about 3 to 4 days.** Rework if Q2 or Q5 widen the scope. The unknown
+**Total: about 3 to 4 days, estimated BEFORE 2.4 and 2.5.** Those add: the
+several-values engine (one backup, one transaction for many values, an
+old-value filter), the "Logged contacts" column, and the Operator row (Login's
+steps lifted into one routine, its own correctable entry). Not yet estimated;
+plausibly another 2 to 3 days, most of it the engine and its tests. The
+stage list in section 4 has not been re-cut for them. Rework if Q2 or Q5
+widen the scope. The unknown
 is Stage 4: a per-fact list of set-up readers was sampled here (rg of
 `My.Resolved*`), not walked from every contest class.

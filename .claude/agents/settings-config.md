@@ -573,7 +573,9 @@ in Utah for one contest.
   choose the right one.** The station context's `MyZone` is MY CQ ZONE,
   resolved.
 - **In the log:** `uLogContestStatements.CaptureStationFactRows` writes the
-  override as `contest`, else the station's value as `station`. On reopen,
+  override as `contest`, else the station's value as `station`. A single
+  change goes through `CaptureStationFactRowsFor`, which writes every command
+  name of the fact (MY STATE is also MY QTH). On reopen,
   a fact row is routed before the no-op skip, so **a fact is never
   demoted** (see Open).
 - **It is not 7.11's SentState.** `FCONTEST.SentMyState` is the contest's
