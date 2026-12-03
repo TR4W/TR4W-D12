@@ -351,6 +351,18 @@ at what they cover; this is the list of what they cannot see.
 
 ---
 
+## Added 2026-12-03 -- TOOLS > THIS CONTEST'S VALUES (issues 241, 300, 401, 418; lcl-ui, settings-config, log-database)
+
+- [ ] **The window, SS.** New Contest ARRL SS with MY PREC = M, station default B; log one QSO. Tools > This Contest's Values. EXPECT: MY PREC shows M, Source "this contest", Station default B, Logged contacts M, a drop-down of Q A B U M S; MY CALL and the categories read-only below, Edit Cabrillo Summary opens its window and the line updates after it. Tick Follow the station on MY PREC, OK: one confirmation naming M -> follow the station (B), then "Also correct contacts already logged?" with No the default (Enter and Esc both No). Log a second QSO; close and reopen: EXPECT the window shows MY PREC "follows the station" (B), the FIRST QSO still exports M, the second B.
+- [ ] **The correction step.** Change MY PREC to U, OK, answer Yes. EXPECT MY PREC ticked, "Only contacts holding" defaulting to the value sent before (M), From log record 1; Change the QSOs: the confirmation lists counts and says the log is backed up first; after it, a backup in `settings\backup`, one audit line per value in tr4w.log, Club Log / WRL replace the contacts.
+- [ ] **Operator.** In the window type a new Operator (and a bad one: red, named under the grid, OK refused). EXPECT the main window's operator panel changes as Login does; the correction offers only the old operator call, never "every contact". In a multi-op log a peer's rows are untouched.
+- [ ] **Tools > Correct Station Facts** opens the same window on its correction step; an UNEDITED wrong MY ZONE can be ticked and corrected there (the old dialog's job).
+- [ ] **Edit QSO, right-click Operator.** EXPECT the menu shows "Change in all records..." (and NO cut/copy/paste: the popup replaces the native one -- judge whether that is acceptable); with an unsaved edit it refuses with a message; otherwise the window opens on the Operator row, and Edit QSO closes if a correction ran.
+- [ ] **Preferences.** Open Preferences > Station, press "This contest's values...", change a value: EXPECT the page shows the new value after the window closes; the button sits under the contest note without overlap at 100% and at 14 pt.
+- [ ] **Layout on gtk2 and cocoa** (column widths are 96-dpi fixed; the checkbox column and pick-list editor were never seen there).
+
+---
+
 ## Added 2026-12-02 -- HELP > HOW DO I...?: KEYS AND MENU COMMANDS FROM A QUESTION (issue 396 stage 4; lcl-ui, i18n)
 
 The search is unit-tested over the real menu and key tables (`uTestHowDoI`), and the window is streamed and driven through its edit box there, but it has never been SHOWN.

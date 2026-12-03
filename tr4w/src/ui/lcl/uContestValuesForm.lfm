@@ -1,0 +1,289 @@
+object frmContestValues: TfrmContestValues
+  Left = 0
+  Height = 400
+  Top = 0
+  Width = 900
+  BorderIcons = [biSystemMenu]
+  Caption = '(assigned at run time)'
+  ClientHeight = 400
+  ClientWidth = 900
+  Constraints.MinHeight = 320
+  Constraints.MinWidth = 640
+  Position = poScreenCenter
+  OnDestroy = FormDestroy
+  LCLVersion = '4.8.0.0'
+  object pnlValues: TPanel
+    Left = 0
+    Height = 400
+    Top = 0
+    Width = 900
+    Align = alClient
+    BevelOuter = bvNone
+    ClientHeight = 400
+    ClientWidth = 900
+    TabOrder = 0
+    object lblIntro: TLabel
+      Left = 12
+      Height = 34
+      Top = 8
+      Width = 876
+      Anchors = [akTop, akLeft, akRight]
+      AutoSize = False
+      Caption = '(assigned at run time)'
+      ShowAccelChar = False
+      WordWrap = True
+    end
+    object grdValues: TStringGrid
+      Left = 12
+      Height = 214
+      Top = 48
+      Width = 876
+      Anchors = [akTop, akLeft, akRight, akBottom]
+      ColCount = 7
+      Columns = <
+        item
+          ReadOnly = True
+          Title.Caption = '(assigned at run time)'
+          Width = 120
+        end
+        item
+          Title.Caption = '(assigned at run time)'
+          Width = 150
+        end
+        item
+          ButtonStyle = cbsCheckboxColumn
+          Title.Caption = '(assigned at run time)'
+          Width = 110
+        end
+        item
+          ReadOnly = True
+          Title.Caption = '(assigned at run time)'
+          Width = 120
+        end
+        item
+          ReadOnly = True
+          Title.Caption = '(assigned at run time)'
+          Width = 110
+        end
+        item
+          ReadOnly = True
+          Title.Caption = '(assigned at run time)'
+          Width = 140
+        end
+        item
+          ReadOnly = True
+          Title.Caption = '(assigned at run time)'
+          Width = 200
+        end>
+      FixedCols = 0
+      Options = [goFixedVertLine, goFixedHorzLine, goVertLine, goHorzLine, goEditing, goSmoothScroll, goThumbTracking]
+      RowCount = 1
+      TabOrder = 0
+      OnCheckboxToggled = grdValuesCheckboxToggled
+      OnPrepareCanvas = grdValuesPrepareCanvas
+      OnSelectEditor = grdValuesSelectEditor
+      OnSetEditText = grdValuesSetEditText
+    end
+    object lblProblem: TLabel
+      Left = 12
+      Height = 18
+      Top = 268
+      Width = 876
+      Anchors = [akLeft, akRight, akBottom]
+      AutoSize = False
+      Caption = ''
+      Font.Color = clRed
+      ParentFont = False
+      ShowAccelChar = False
+    end
+    object lblMyCall: TLabel
+      Left = 12
+      Height = 18
+      Top = 292
+      Width = 690
+      AnchorSideRight.Control = btnEditCabrillo
+      AnchorSideRight.Side = asrTop
+      Anchors = [akLeft, akRight, akBottom]
+      AutoSize = False
+      BorderSpacing.Right = 12
+      Caption = '(assigned at run time)'
+      ShowAccelChar = False
+    end
+    object lblCategories: TLabel
+      Left = 12
+      Height = 18
+      Top = 316
+      Width = 690
+      AnchorSideRight.Control = btnEditCabrillo
+      AnchorSideRight.Side = asrTop
+      Anchors = [akLeft, akRight, akBottom]
+      AutoSize = False
+      BorderSpacing.Right = 12
+      Caption = '(assigned at run time)'
+      ShowAccelChar = False
+    end
+    object btnEditCabrillo: TButton
+      Left = 714
+      Height = 28
+      Top = 310
+      Width = 174
+      Anchors = [akRight, akBottom]
+      AutoSize = True
+      Constraints.MinWidth = 92
+      Caption = '(assigned at run time)'
+      TabOrder = 1
+      OnClick = btnEditCabrilloClick
+    end
+    object btnCorrect: TButton
+      Left = 12
+      Height = 28
+      Top = 358
+      Width = 190
+      Anchors = [akLeft, akBottom]
+      AutoSize = True
+      Constraints.MinWidth = 92
+      Caption = '(assigned at run time)'
+      TabOrder = 2
+      OnClick = btnCorrectClick
+    end
+    object btnOK: TButton
+      Left = 692
+      Height = 28
+      Top = 358
+      Width = 92
+      AnchorSideRight.Control = btnCancel
+      AnchorSideRight.Side = asrTop
+      Anchors = [akRight, akBottom]
+      AutoSize = True
+      BorderSpacing.Right = 12
+      Constraints.MinWidth = 92
+      Caption = '(assigned at run time)'
+      Default = True
+      TabOrder = 3
+      OnClick = btnOKClick
+    end
+    object btnCancel: TButton
+      Left = 796
+      Height = 28
+      Top = 358
+      Width = 92
+      Anchors = [akRight, akBottom]
+      AutoSize = True
+      Cancel = True
+      Constraints.MinWidth = 92
+      Caption = '(assigned at run time)'
+      ModalResult = 2
+      TabOrder = 4
+    end
+  end
+  object pnlCorrect: TPanel
+    Left = 0
+    Height = 400
+    Top = 0
+    Width = 900
+    Align = alClient
+    BevelOuter = bvNone
+    ClientHeight = 400
+    ClientWidth = 900
+    TabOrder = 1
+    Visible = False
+    object lblCorrectIntro: TLabel
+      Left = 12
+      Height = 34
+      Top = 8
+      Width = 876
+      Anchors = [akTop, akLeft, akRight]
+      AutoSize = False
+      Caption = '(assigned at run time)'
+      ShowAccelChar = False
+      WordWrap = True
+    end
+    object grdCorrect: TStringGrid
+      Left = 12
+      Height = 240
+      Top = 48
+      Width = 876
+      Anchors = [akTop, akLeft, akRight, akBottom]
+      ColCount = 5
+      Columns = <
+        item
+          ButtonStyle = cbsCheckboxColumn
+          Title.Caption = '(assigned at run time)'
+          Width = 80
+        end
+        item
+          ReadOnly = True
+          Title.Caption = '(assigned at run time)'
+          Width = 150
+        end
+        item
+          ReadOnly = True
+          Title.Caption = '(assigned at run time)'
+          Width = 180
+        end
+        item
+          Title.Caption = '(assigned at run time)'
+          Width = 220
+        end
+        item
+          Title.Caption = '(assigned at run time)'
+          Width = 120
+        end>
+      FixedCols = 0
+      Options = [goFixedVertLine, goFixedHorzLine, goVertLine, goHorzLine, goEditing, goSmoothScroll, goThumbTracking]
+      RowCount = 1
+      TabOrder = 0
+      OnSelectEditor = grdCorrectSelectEditor
+    end
+    object lblNotHere: TLabel
+      Left = 12
+      Height = 50
+      Top = 296
+      Width = 876
+      Anchors = [akLeft, akRight, akBottom]
+      AutoSize = False
+      Caption = ''
+      ShowAccelChar = False
+      WordWrap = True
+    end
+    object btnBack: TButton
+      Left = 12
+      Height = 28
+      Top = 358
+      Width = 92
+      Anchors = [akLeft, akBottom]
+      AutoSize = True
+      Constraints.MinWidth = 92
+      Caption = '(assigned at run time)'
+      TabOrder = 1
+      OnClick = btnBackClick
+    end
+    object btnApplyCorrect: TButton
+      Left = 632
+      Height = 28
+      Top = 358
+      Width = 152
+      AnchorSideRight.Control = btnCloseCorrect
+      AnchorSideRight.Side = asrTop
+      Anchors = [akRight, akBottom]
+      AutoSize = True
+      BorderSpacing.Right = 12
+      Constraints.MinWidth = 92
+      Caption = '(assigned at run time)'
+      TabOrder = 2
+      OnClick = btnApplyCorrectClick
+    end
+    object btnCloseCorrect: TButton
+      Left = 796
+      Height = 28
+      Top = 358
+      Width = 92
+      Anchors = [akRight, akBottom]
+      AutoSize = True
+      Constraints.MinWidth = 92
+      Caption = '(assigned at run time)'
+      ModalResult = 2
+      TabOrder = 3
+    end
+  end
+end

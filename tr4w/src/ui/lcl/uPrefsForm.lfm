@@ -1594,7 +1594,7 @@ object PrefsForm: TPrefsForm
       end
       object lblStationContestNote: TLabel
         Left = 380
-        Height = 80
+        Height = 54
         Top = 306
         Width = 280
         AutoSize = False
@@ -1602,6 +1602,17 @@ object PrefsForm: TPrefsForm
         ShowAccelChar = False
         Visible = False
         WordWrap = True
+      end
+      object btnContestValues: TButton
+        Left = 380
+        Height = 26
+        Top = 362
+        Width = 200
+        AutoSize = True
+        Constraints.MinWidth = 92
+        Caption = '(assigned at run time)'
+        TabOrder = 40
+        OnClick = btnContestValuesClick
       end
       object lblStationProblem: TLabel
         Left = 12

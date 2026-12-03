@@ -52,6 +52,13 @@ function StateFromARRLSection(const aSection: string): string;
   passes this. *)
 function IsADIFARRLSection(const aCode: string): boolean;
 
+(* THE SECTIONS AN OPERATOR CAN SEND TODAY, in the spec's order: ADIF's
+  enumeration WITHOUT the five it has deleted (GTA, MAR, NT, NWT, ON), which
+  an old log may hold but nobody sends. The contest values window offers
+  these as MY SECTION's drop-down. *)
+function CurrentARRLSectionCount: integer;
+function CurrentARRLSection(aIndex: integer): string;
+
 implementation
 
 uses
@@ -222,6 +229,47 @@ begin
          begin
          Result := True;
          Exit;
+         end;
+      end;
+end;
+
+(* Is this one of the five sections ADIF has deleted? *)
+function IsDeletedARRLSection(const aCode: string): boolean;
+begin
+   Result := (aCode = 'GTA') or (aCode = 'MAR') or (aCode = 'NT') or
+             (aCode = 'NWT') or (aCode = 'ON');
+end;
+
+function CurrentARRLSectionCount: integer;
+var
+   i: integer;
+begin
+   Result := 0;
+   for i := Low(ADIF_ARRL_SECTIONS) to High(ADIF_ARRL_SECTIONS) do
+      begin
+      if not IsDeletedARRLSection(ADIF_ARRL_SECTIONS[i]) then
+         begin
+         Inc(Result);
+         end;
+      end;
+end;
+
+function CurrentARRLSection(aIndex: integer): string;
+var
+   i, n: integer;
+begin
+   Result := '';
+   n := -1;
+   for i := Low(ADIF_ARRL_SECTIONS) to High(ADIF_ARRL_SECTIONS) do
+      begin
+      if not IsDeletedARRLSection(ADIF_ARRL_SECTIONS[i]) then
+         begin
+         Inc(n);
+         if n = aIndex then
+            begin
+            Result := ADIF_ARRL_SECTIONS[i];
+            Exit;
+            end;
          end;
       end;
 end;

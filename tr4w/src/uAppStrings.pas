@@ -1825,41 +1825,114 @@ resourcestring
    SStationCorrectionFailed     = 'Nothing was changed: the contest log did not ' +
                                   'take the correction. See tr4w.log.';
    SStationCorrectionReadOnly   = 'Nothing was changed: the contest log is read-only.';
-   (* The Tools-menu dialog (uCorrectStationFactsDialog). *)
+   (* Tools > Correct Station Facts opens the contest values window
+     (uContestValuesForm) since 2026-12-03; these are its shared words. *)
    SMenuCorrectStationFacts     = 'Correct Station Facts...';
    SStationCorrectionTitle      = 'Correct station facts on logged QSOs';
-   SStationCorrectionChooseFact = 'Which of your station''s values is wrong on the ' +
-                                  'QSOs already logged?';
-   (* %s the fact's name. *)
-   SStationCorrectionValuePrompt = 'The value the QSOs should have for %s:';
-   SStationCorrectionFromPrompt = 'Change the QSOs from log record number ' +
-                                  '(1 = every QSO in the log):';
    SStationCorrectionBadFrom    = 'A log record number is a whole number from 1 up.';
    SStationCorrectionNothing    = 'No logged QSO needs changing.';
-   SStationCorrectionScopeAll   = 'ALL PRIOR CONTACTS in the log';
-   (* %d the first log record number changed. *)
-   SStationCorrectionScopeFrom  = 'every contact from log record %d on';
-   (* %0:s the fact, %1:s the new value, %2:d the QSOs to change, %3:s the
-     scope (SStationCorrectionScopeAll / ...From), %4:s what they hold now,
-     %5:d imported, %6:d never recorded, %7:d per place, %8:d of the %2:d
-     a multi-op peer's. *)
-   SStationCorrectionConfirm    = 'This CHANGES %0:s to "%1:s" on %2:d logged QSO(s): %3:s.' +
-                                  sLineBreak + 'They say now: %4:s.' + sLineBreak +
-                                  sLineBreak +
-                                  'The log is BACKED UP FIRST. Each changed QSO is then ' +
-                                  'sent again as an edit -- to Club Log, WRL and any other ' +
-                                  'external logger, to the multi-op server and as a UDP ' +
-                                  'replace -- and the log is rescored. %8:d of them are a ' +
-                                  'multi-op peer''s: corrected here, sent by that station.' +
-                                  sLineBreak + sLineBreak +
-                                  'Not changed: %5:d imported, %6:d never recorded (they ' +
-                                  'follow your setting: correct it in Preferences too), ' +
-                                  '%7:d per place (a rover or an in-state party).';
    SStationCorrectionChangeButton = 'Change the QSOs';
    SStationCorrectionCancelButton = 'Cancel';
-   (* %0:s the fact, %1:s the value, %2:d the QSOs changed, %3:s the backup. *)
-   SStationCorrectionDone       = '%0:s is now "%1:s" on %2:d logged QSO(s).' + sLineBreak +
-                                  'The log as it was is in %3:s';
+
+   (* THE "THIS CONTEST'S VALUES" WINDOW (uContestValuesForm; plan
+     docs/CONTEST_VALUES_WINDOW_PLAN.md 2.1, 2.4, 2.5). *)
+   SMenuContestValues           = 'This Contest''s Values...';
+   SContestValuesTitle          = 'This contest''s values';
+   SContestValuesIntro          = 'What this contest sends from the next contact. Change a ' +
+                                  'value, or tick "Follow the station" to use your station ' +
+                                  'default again. Contacts already logged keep what they ' +
+                                  'sent unless you correct them.';
+   SContestValuesColValue       = 'Value';
+   SContestValuesColSends       = 'Sends from the next contact';
+   SContestValuesColFollow      = 'Follow the station';
+   SContestValuesColSource      = 'Source';
+   SContestValuesColStation     = 'Station default';
+   SContestValuesColLogged      = 'Logged contacts';
+   SContestValuesColEffect      = 'Takes effect';
+   SContestValuesSourceStated   = 'this contest';
+   SContestValuesSourceSame     = 'this contest (same as the station)';
+   SContestValuesSourceFollows  = 'follows the station';
+   SContestValuesSourceOperator = 'this position (Login)';
+   (* %s the station's zone, worked out from MY CALL rather than stated. *)
+   SContestValuesFromMyCall     = '%s (from MY CALL)';
+   SContestValuesOperator       = 'Operator';
+   (* %s MY CALL, the Operator row's fallback. *)
+   SContestValuesMyCallFallback = '%s (MY CALL)';
+   SContestValuesLoggedNone     = '(no contacts)';
+   SContestValuesValueNone      = '(none)';
+   (* %s a list of SContestValuesValueCount, joined by ', '. *)
+   SContestValuesSeveral        = 'several values (%s)';
+   (* %0:s a value, %1:d how many logged contacts hold it. *)
+   SContestValuesValueCount     = '%0:s %1:d';
+   SContestValuesNotRecorded    = '%d not recorded';
+   SContestValuesOtherStations  = '%d logged at other stations';
+   SContestValuesNextContact    = 'next contact';
+   SContestValuesMessagesAtOpen = 'next contact; CW messages at the next open';
+   SContestValuesSetupAtOpen    = 'next contact; CW messages and contest set-up at the next open';
+   (* %s the contest's MY CALL. *)
+   SContestValuesMyCall         = 'MY CALL: %s (not changed here)';
+   (* %0:s the contest's MY CALL, %1:s the station's own call. *)
+   SContestValuesMyCallDiffers  = 'MY CALL: %0:s for this contest; the station''s call is ' +
+                                  '%1:s (not changed here)';
+   (* %s the stated categories, joined by ', '. *)
+   SContestValuesCategories     = 'Categories: %s';
+   SContestValuesCategoriesNone = 'Categories: none stated';
+   SContestValuesEditCabrillo   = 'Edit Cabrillo Summary...';
+   SContestValuesCorrectButton  = 'Correct logged contacts...';
+   SContestValuesOK             = 'OK';
+   SContestValuesCancel         = 'Cancel';
+   SContestValuesBack           = 'Back';
+   (* %0:s the value's name, %1:s why it is refused. *)
+   SContestValuesProblem        = '%0:s: %1:s';
+   SContestValuesOperatorProblem = 'This does not look like a callsign.';
+   SContestValuesFixFirst       = 'Correct the value marked in red first.';
+   (* %s one SContestValuesConfirmLine per changed value. *)
+   SContestValuesConfirm        = 'Apply these values to new contacts?' + sLineBreak +
+                                  sLineBreak + '%s';
+   (* %0:s the value's name, %1:s what it sent, %2:s what it will send. *)
+   SContestValuesConfirmLine    = '%0:s: %1:s -> %2:s';
+   (* %s the station's value it will follow. *)
+   SContestValuesFollowText     = 'follow the station (%s)';
+   SContestValuesApplyButton    = 'Apply';
+   SContestValuesAskCorrect     = 'The new values apply to new contacts. Also correct ' +
+                                  'contacts already logged?';
+   SContestValuesAskNo          = 'No, new contacts only';
+   SContestValuesAskYes         = 'Yes, choose which...';
+   SContestValuesCorrectIntro   = 'Tick each value to correct on contacts already logged. ' +
+                                  'The log is backed up first, and each changed contact is ' +
+                                  'sent again as an edit. Operator changes only contacts ' +
+                                  'logged at this position that hold the chosen call.';
+   SContestValuesColCorrect     = 'Correct';
+   SContestValuesColCorrectTo   = 'Correct to';
+   SContestValuesColOnlyHolding = 'Only contacts holding';
+   SContestValuesColFromRecord  = 'From log record';
+   SContestValuesEveryContact   = '(every contact)';
+   (* %s the values' names, joined by ', '. *)
+   SContestValuesNotHere        = 'Not corrected here: %s. They change new contacts only ' +
+                                  '(the license year has its own correction on the ' +
+                                  'Preferences Station page).';
+   (* %0:d the contacts to change, %1:s one SContestValuesCorrectLine per value. *)
+   SContestValuesCorrectConfirm = 'This CHANGES %0:d logged contact(s):' + sLineBreak +
+                                  '%1:s' + sLineBreak + sLineBreak +
+                                  'The log is BACKED UP FIRST. Each changed contact is then ' +
+                                  'sent again as an edit -- to Club Log, WRL and any other ' +
+                                  'external logger, to the multi-op server and as a UDP ' +
+                                  'replace -- and the log is rescored where a value scores.';
+   (* %0:s the value, %1:s the new text, %2:d contacts to change, %3:s what
+     they hold now, %4:d imported, %5:d never recorded, %6:d per place, %7:d
+     holding another value, %8:d logged at other stations, %9:d a multi-op
+     peer's (corrected here, sent by that station). *)
+   SContestValuesCorrectLine    = '%0:s -> "%1:s": %2:d (now %3:s). Not changed: %4:d ' +
+                                  'imported, %5:d never recorded, %6:d per place, %7:d ' +
+                                  'another value, %8:d other stations''. %9:d a peer''s.';
+   (* %0:d the contacts changed, %1:s the backup. *)
+   SContestValuesCorrectDone    = '%0:d logged contact(s) corrected.' + sLineBreak +
+                                  'The log as it was is in %1:s';
+   SPrefsContestValuesButton    = 'This contest''s values...';
+   SEditQSOChangeOperatorAll    = 'Change in all records...';
+   SEditQSOChangeOperatorSaveFirst = 'Save or cancel this QSO''s changes first: ' +
+                                     'a correction of logged contacts can change ' +
+                                     'this QSO too.';
 
    (* FILE > OPEN LOG... (issue 218, S0; the New Contest dialog since issue
      228). TR4W closes the open contest the way File > Exit does and starts

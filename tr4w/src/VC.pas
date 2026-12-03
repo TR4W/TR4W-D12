@@ -2737,6 +2737,7 @@ const
   menu_open_log                         = 10024;  // File -> Open Log..., issue 218
   menu_setup_wizard                     = 10025;  // Tools -> Setup Wizard...
   menu_correct_station_facts            = 10026;  // Tools -> Correct Station Facts..., issue 223
+  menu_contest_values                   = 10027;  // Tools -> This Contest's Values..., plan 2.4
   (* TOOLS -> COMMANDS (issue 87 step 0): one item per call-window command.
     uMenu.CALL_WINDOW_COMMANDS pairs each id with the word the call window
     accepts, and MainUnit.CheckCommandInCallsignWindow dispatches on the id, so

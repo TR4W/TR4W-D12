@@ -365,6 +365,10 @@ type
         (uStationFactChange.TStationFactsShown; NY4I's bench, 2026-11-17).
         The text is set in code from uAppStrings. *)
       lblStationContestNote: TLabel;
+      (* Opens the contest values window (uContestValuesForm), where each
+        value the contest states is seen beside the station's and can be
+        changed or made to follow the station again. *)
+      btnContestValues: TButton;
       lblMyContinent: TInputCaption;
       cbxMyContinent: TComboBox;
       lblMyCall: TInputCaption;
@@ -762,6 +766,8 @@ type
         OnChange and then fails: the same RTE 217 that made Preferences
         unopenable for a day. Lint-FormFields caught it here instead. }
       procedure edtSearchChange(Sender: TObject);
+      (* The Station page's "This contest's values..." button. *)
+      procedure btnContestValuesClick(Sender: TObject);
       procedure edtSearchKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
       procedure btnAddClick(Sender: TObject);
       procedure btnEditClick(Sender: TObject);
@@ -1608,6 +1614,12 @@ procedure ShowPreferences;
   would overwrite the first. *)
 function PreferencesIsShowing: boolean;
 
+(* THE CONTEST VALUES WINDOW SAVED (plan risk 3): an open, untouched
+  Preferences shows the Station page's values again -- the same reload its
+  opening does. A page with unsaved edits is left as the operator left it.
+  Nothing when Preferences was never opened. *)
+procedure ReloadPreferencesStationPage;
+
 (* THE QUESTION ASKED WHEN A PROFILE'S PORTS COLLIDE, and its answer: True when
   the operator says go ahead anyway.  Advisory, not fatal -- some collisions
   are legitimate on a shared cable -- so the operator decides.  ONE definition
@@ -1676,6 +1688,7 @@ implementation
 uses
    StrUtils,             // IfThen
    Math,                 // Max -- clamping the scroll position
+   uContestValuesForm,   // ShowContestValues -- the Station page's button
    uLCLTranslate,
    uPrefsSearch,   // TPrefsQuestion -- the ranking, unit tested without a UI
 {$IFDEF WINDOWS}
@@ -9637,6 +9650,7 @@ begin
       begin
       FStationShown := TStationFactsShown.Create;
       end;
+   btnContestValues.Caption := SPrefsContestValuesButton;
 
    for f in StationFields do
       begin
@@ -9692,6 +9706,27 @@ end;
 (* A license year as the two license-year questions show it: trimmed, or
   SLicenseYearNone for none. *)
 function ShownLicenseYear(const aYear: string): string; forward;
+
+procedure ReloadPreferencesStationPage;
+begin
+   if (gPrefsForm = nil) or gPrefsForm.Dirty then
+      begin
+      Exit;
+      end;
+   gPrefsForm.BeginLoading;
+   try
+      gPrefsForm.LoadStationPanel;
+   finally
+      gPrefsForm.EndLoading;
+   end;
+end;
+
+procedure TPrefsForm.btnContestValuesClick(Sender: TObject);
+begin
+   (* The window is modal; on its save it reloads this page itself
+     (ReloadPreferencesStationPage), unless the page has unsaved edits. *)
+   ShowContestValues(cvoValues);
+end;
 
 procedure TPrefsForm.ShowStationContestNote;
 var
