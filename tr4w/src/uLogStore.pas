@@ -807,9 +807,10 @@ function RestoreEditedMessageMemories(aRepository: TLogRepository): integer;
 
   AND A STATION FACT THE CONTEST MAY STATE (issue 300) -- MY LICENSE YEAR
   when Preferences asks and the operator chooses this contest's year. Its row
-  is the close capture's rule for one command
-  (uLogContestStatements.CaptureStationFactRow): 'contest' while stated,
-  else the station's value as 'station'.
+  is the close capture's rule, for every name of the fact
+  (uLogContestStatements.CaptureStationFactRowsFor -- MY STATE and MY QTH
+  are one fact with two rows): 'contest' while stated, else the station's
+  value as 'station'.
 
   True when the row is committed. A batch /EXPORT writes nothing, like the
   close capture. With the store disabled nothing is written, a warning says
@@ -5573,8 +5574,10 @@ begin
          begin
          (* A STATION FACT THE CONTEST MAY STATE (issue 300: the license year
            chosen in Preferences). Not contest-scoped, so CaptureContestStatement
-           would write nothing; the close capture's own rule, for one row. *)
-         written := CaptureStationFactRow(Settings, GRepository, aCommand);
+           would write nothing; the close capture's own rule, for EVERY name
+           of the fact (MY STATE and MY QTH, 2026-12-02): one name alone left
+           the other row holding the old value, and a reopen replayed it. *)
+         written := CaptureStationFactRowsFor(Settings, GRepository, aCommand) > 0;
          end
       else
          begin

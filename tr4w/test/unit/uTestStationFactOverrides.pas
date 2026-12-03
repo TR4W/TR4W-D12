@@ -58,6 +58,7 @@ type
       procedure Test_ReopenMakesTheRowTheOverrideAgain;
       procedure Test_LicenseYearIsCapturedAndReopened;
       procedure Test_OneFactIsWrittenTheMomentItChanges;
+      procedure Test_EveryNameOfAFactIsWrittenTogether;
       procedure Test_ALogWrittenBefore712;
       procedure Test_StationContextCarriesTheResolvedCQZone;
       procedure Test_TheStateSentFallsBackToTheResolvedState;
@@ -575,6 +576,127 @@ begin
    Scrub(fn);
 end;
 
+(* MY STATE HAS A SECOND NAME, MY QTH, AND THE LOG HOLDS A ROW FOR EACH
+  (2026-12-02, docs/CONTEST_VALUES_WINDOW_PLAN.md 2.3). The whole capture
+  writes both. A change recorded under ONE name -- what the Station page's
+  "Also this contest" did, through StationFactCommand -- left the other row
+  'contest' with the OLD value, and the reopen replayed it: a cleared state
+  came back. Part one measures that through the single-name call; part two
+  pins that CaptureStationFactRowsFor, which uLogStore now calls, keeps both
+  rows one value for an edit and for a clear. *)
+procedure TStationFactOverrideTests.Test_EveryNameOfAFactIsWrittenTogether;
+var
+   db: TLogDatabase;
+   repo: TLogRepository;
+   s, after: TR4WSettings;
+   fn, v, src: string;
+begin
+   BeginTest('every name of a station fact (MY STATE, MY QTH) is written together');
+
+   (* PART ONE: the defect, through one name. *)
+   fn := TempLogName('alias_one_name.db');
+   Scrub(fn);
+   s := TR4WSettings.Create;
+   after := TR4WSettings.Create;
+   db := TLogDatabase.Create;
+   try
+      db.CreateNew(fn);
+      repo := TLogRepository.Create(db);
+      try
+         s.TrySetByCommand('MY STATE', 'FL');
+         CheckTrue(s.TryOverrideForContest('MY QTH', 'UT'), 'stated through MY QTH');
+         CaptureStationFactRows(s, repo);
+         repo.Commit;
+         v := StoredRow(repo, 'MY QTH', src);
+         CheckEquals('contest', src, 'MY QTH has a contest row');
+         CheckEquals('UT', v, 'holding UT');
+         v := StoredRow(repo, 'MY STATE', src);
+         CheckEquals('contest', src, 'and so has MY STATE');
+         CheckEquals('UT', v, 'holding UT');
+
+         s.My.ClearContestOverride(sfState);
+         CheckEquals('MY STATE', StationFactCommand(sfState),
+                     'the name the Station page records');
+         CaptureStationFactRow(s, repo, StationFactCommand(sfState));
+         repo.Commit;
+         StoredRow(repo, 'MY STATE', src);
+         CheckEquals('', src, 'the cleared name is a station record');
+         v := StoredRow(repo, 'MY QTH', src);
+         CheckEquals('contest', src, 'THE DEFECT: the other name is still the contest''s');
+         CheckEquals('UT', v, 'with the old value');
+
+         after.TrySetByCommand('MY STATE', 'FL');
+         ApplyStoredRows(after, repo);
+         CheckEquals('UT', after.My.ResolvedState,
+                     'THE DEFECT: the reopen brings the cleared value back');
+      finally
+         repo.Free;
+      end;
+   finally
+      db.Free;
+      after.Free;
+      s.Free;
+   end;
+   Scrub(fn);
+
+   (* PART TWO: every name, as uLogStore.LogStoreRecordContestStatement now
+     writes a fact. *)
+   fn := TempLogName('alias_every_name.db');
+   Scrub(fn);
+   s := TR4WSettings.Create;
+   after := TR4WSettings.Create;
+   db := TLogDatabase.Create;
+   try
+      db.CreateNew(fn);
+      repo := TLogRepository.Create(db);
+      try
+         CheckEquals(0, CaptureStationFactRowsFor(s, repo, 'MY CALL'),
+                     'MY CALL is not a fact: nothing written');
+         CheckEquals(0, CaptureStationFactRowsFor(s, nil, 'MY STATE'),
+                     'no log, nothing written');
+
+         s.TrySetByCommand('MY STATE', 'FL');
+         s.TryOverrideForContest('MY QTH', 'UT');
+         CaptureStationFactRows(s, repo);
+         repo.Commit;
+
+         (* An edit under MY STATE. *)
+         CheckTrue(s.TryOverrideForContest('MY STATE', 'GA'), 'changed to GA');
+         CheckEquals(2, CaptureStationFactRowsFor(s, repo, 'MY STATE'),
+                     'both names written');
+         repo.Commit;
+         v := StoredRow(repo, 'MY STATE', src);
+         CheckEquals('GA', v, 'MY STATE holds GA');
+         v := StoredRow(repo, 'MY QTH', src);
+         CheckEquals('contest', src, 'MY QTH is still the contest''s');
+         CheckEquals('GA', v, 'and holds GA too');
+
+         (* A clear, recorded under the second name this time. *)
+         s.My.ClearContestOverride(sfState);
+         CheckEquals(2, CaptureStationFactRowsFor(s, repo, 'MY QTH'),
+                     'both names written for a clear');
+         repo.Commit;
+         StoredRow(repo, 'MY STATE', src);
+         CheckEquals('', src, 'no contest row for MY STATE');
+         StoredRow(repo, 'MY QTH', src);
+         CheckEquals('', src, 'and none for MY QTH');
+
+         after.TrySetByCommand('MY STATE', 'FL');
+         ApplyStoredRows(after, repo);
+         CheckFalse(after.My.HasContestOverride(sfState),
+                    'the reopen states nothing for the state');
+         CheckEquals('FL', after.My.ResolvedState, 'so it follows the station');
+      finally
+         repo.Free;
+      end;
+   finally
+      db.Free;
+      after.Free;
+      s.Free;
+   end;
+   Scrub(fn);
+end;
+
 procedure TStationFactOverrideTests.Test_ALogWrittenBefore712;
 var
    db: TLogDatabase;
@@ -703,6 +825,7 @@ begin
    Test_ReopenMakesTheRowTheOverrideAgain;
    Test_LicenseYearIsCapturedAndReopened;
    Test_OneFactIsWrittenTheMomentItChanges;
+   Test_EveryNameOfAFactIsWrittenTogether;
    Test_ALogWrittenBefore712;
    Test_StationContextCarriesTheResolvedCQZone;
    Test_TheStateSentFallsBackToTheResolvedState;

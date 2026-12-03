@@ -1783,7 +1783,9 @@ section 7.8.
   2026-10-13). MY STATE, MY ZONE, MY GRID and the rest of
   `uSettingsModel.TStationFact` are written by
   `CaptureStationFactRows`: the contest's override as `contest` while it is
-  stated, else the station's value as `station`. On reopen such a row
+  stated, else the station's value as `station`. A single change writes every
+  command name of the fact (`CaptureStationFactRowsFor`), so MY STATE and
+  MY QTH cannot disagree. On reopen such a row
   becomes the override again through `uCFG.ApplyContestStatement`, BEFORE
   the no-op skip. The skip compares against the station's value and would
   otherwise demote an override equal to it. A log written before 7.12 holds

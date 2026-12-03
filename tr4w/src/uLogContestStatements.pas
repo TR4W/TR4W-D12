@@ -192,6 +192,17 @@ function CaptureStationFactRow(aSettings: TR4WSettings;
                                aRepository: TLogRepository;
                                const aCommand: string): boolean;
 
+(* THE SAME RULE FOR EVERY NAME OF THE FACT aCommand NAMES -- MY STATE and
+  its second name MY QTH are one fact with two rows (2026-12-02). The whole
+  capture writes both; a change written under one name alone left the other
+  row 'contest' with the OLD value, and a reopen replayed it: a cleared MY
+  STATE came back from its MY QTH row. Writing every name keeps the rows one
+  value. Returns how many rows were written; 0 for a command that is not an
+  overridable station fact. Does not commit. *)
+function CaptureStationFactRowsFor(aSettings: TR4WSettings;
+                                   aRepository: TLogRepository;
+                                   const aCommand: string): integer;
+
 (* WHAT CaptureStationFactRows WRITES FOR ONE COMMAND -- the value and the
   source -- or False for a command that is not an overridable station fact.
   Separate so a test can ask what the log will hold without a database. *)
@@ -423,6 +434,40 @@ begin
       aRepository.SaveConfigValue(AnsiString(aCommand), AnsiString(value),
                                   AnsiString(source));
       end;
+end;
+
+function CaptureStationFactRowsFor(aSettings: TR4WSettings;
+                                   aRepository: TLogRepository;
+                                   const aCommand: string): integer;
+var
+   names: TStringList;
+   i: integer;
+   fact, other: TStationFact;
+begin
+   Result := 0;
+   if (aSettings = nil) or (aRepository = nil) or
+      (not aSettings.CommandIsContestOverridable(aCommand)) or
+      (not aSettings.StationFactOfCommand(aCommand, fact)) then
+      begin
+      Exit;
+      end;
+
+   names := aSettings.CommandNames;
+   try
+      for i := 0 to names.Count - 1 do
+         begin
+         if aSettings.StationFactOfCommand(string(names[i]), other) and
+            (other = fact) then
+            begin
+            if CaptureStationFactRow(aSettings, aRepository, string(names[i])) then
+               begin
+               Inc(Result);
+               end;
+            end;
+         end;
+   finally
+      names.Free;
+   end;
 end;
 
 function CaptureStationFactRows(aSettings: TR4WSettings;
