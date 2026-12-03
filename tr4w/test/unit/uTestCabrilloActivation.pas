@@ -686,11 +686,11 @@ begin
       CheckEquals(0, CountOf('VE3FRV/W2/', adif), 'never the assembled call in ADIF');
       CheckEquals(1, CountOf('<MY_STATE:2>NY', adif), 'MY_STATE is the host state');
       CheckEquals(0, CountOf('<MY_STATE:3>', adif), 'never the unit');
-      CheckEquals(1, CountOf('<MY_CNTY:8>NY,KINGS', adif), 'MY_CNTY the first of ours');
-      CheckEquals(1, CountOf('<CNTY:14>NY,CATTARAUGUS', adif), 'CNTY the first of theirs');
-      CheckEquals(1, CountOf('<MY_USACA_COUNTIES:18>NY,KINGS:NY,QUEENS', adif),
+      CheckEquals(1, CountOf('<MY_CNTY:8>NY,Kings', adif), 'MY_CNTY the first of ours');
+      CheckEquals(1, CountOf('<CNTY:14>NY,Cattaraugus', adif), 'CNTY the first of theirs');
+      CheckEquals(1, CountOf('<MY_USACA_COUNTIES:18>NY,Kings:NY,Queens', adif),
                   'our two counties in the standard field');
-      CheckEquals(1, CountOf('<USACA_COUNTIES:24>NY,CATTARAUGUS:NY,CAYUGA', adif),
+      CheckEquals(1, CountOf('<USACA_COUNTIES:24>NY,Cattaraugus:NY,Cayuga', adif),
                   'theirs too');
       CheckEquals(1, CountOf('<STX_STRING:7>599 KIN', adif), 'the record sent its first unit');
 

@@ -110,11 +110,14 @@ type
       procedure Test_SweepstakesSRXIsSpacedInSponsorOrder;
       procedure Test_ANonCompliantSubdivisionIsMovedNotWritten;
       procedure Test_CountyIsWrittenInADIFForm;
+      procedure Test_CountyCasingMatchesTheCountyFiles;
    end;
 
 implementation
 
 uses
+   Classes,
+   uTestContestObjects,  (* ShippedDomDir *)
    SysUtils,
    VC,
    uADIF,
@@ -1121,10 +1124,10 @@ begin
    CheckEquals('W2BN', string(records[1].Callsign), 'the contact where its first row was');
    CheckEquals('CAT', string(records[1].QTHString), 'the FIRST row is written');
    CheckEquals('NY,KINGS', string(facts[1].County), 'its MY_CNTY is the first county');
-   CheckEquals('<USACA_COUNTIES:24>NY,CATTARAUGUS:NY,CAYUGA ' +
-               '<APP_TR4W_CNTY_ALT:48>US_Counties:NY/CATTARAUGUS;US_Counties:NY/CAYUGA ' +
-               '<MY_USACA_COUNTIES:18>NY,KINGS:NY,QUEENS ' +
-               '<APP_TR4W_MY_CNTY_ALT:42>US_Counties:NY/KINGS;US_Counties:NY/QUEENS ',
+   CheckEquals('<USACA_COUNTIES:24>NY,Cattaraugus:NY,Cayuga ' +
+               '<APP_TR4W_CNTY_ALT:48>US_Counties:NY/Cattaraugus;US_Counties:NY/Cayuga ' +
+               '<MY_USACA_COUNTIES:18>NY,Kings:NY,Queens ' +
+               '<APP_TR4W_MY_CNTY_ALT:42>US_Counties:NY/Kings;US_Counties:NY/Queens ',
                extras[1], 'and both sides'' counties, each once');
    CheckEquals('K1ABC', string(records[2].Callsign), 'the n-fer''s first park');
    CheckEquals('K1ABC', string(records[3].Callsign), 'and its second, a record of its own');
@@ -1145,8 +1148,8 @@ begin
    MergeLinkedADIFContacts(records, facts, sent, setIds,
                            @TestWritesCounty, @TestWorkedCounty, extras);
    CheckEquals(1, Length(extras), 'one contact');
-   CheckTrue(Pos('<MY_USACA_COUNTIES:18>NY,KINGS:NY,QUEENS ', extras[0]) > 0, extras[0]);
-   CheckTrue(Pos('US_Counties:NY/KINGS;US_Counties:NY/QUEENS ', extras[0]) > 0, extras[0]);
+   CheckTrue(Pos('<MY_USACA_COUNTIES:18>NY,Kings:NY,Queens ', extras[0]) > 0, extras[0]);
+   CheckTrue(Pos('US_Counties:NY/Kings;US_Counties:NY/Queens ', extras[0]) > 0, extras[0]);
 end;
 
 (* THE SHAPES THE EXPORT CHECKS BEFORE IT WRITES (NY4I, 2026-10-23: the ADIF
@@ -1912,11 +1915,17 @@ var
 begin
    BeginTest('Test_CountyIsWrittenInADIFForm');
 
-   Spelled(291, 'FL', 'PINELLAS', 'FL,PINELLAS');
+   Spelled(291, 'FL', 'PINELLAS', 'FL,Pinellas');
+   (* Every word (NY4I: El Dorado). *)
+   Spelled(291, 'CA', 'EL DORADO', 'CA,El Dorado');
+   Spelled(291, 'FL', 'MIAMI-DADE', 'FL,Miami-Dade');
+   Spelled(291, 'FL', 'st. johns', 'FL,St. Johns');
+   Spelled(291, 'FL', 'DESOTO', 'FL,DeSoto');
+   Spelled(291, 'OK', 'MCINTOSH', 'OK,McIntosh');
    Spelled(291, 'FL', 'FL,Pinellas', 'FL,Pinellas');
    Spelled(291, '', 'fl, Pinellas', 'FL,Pinellas');
    Spelled(110, 'HI', 'Hawaii', 'HI,Hawaii');
-   Spelled(6, 'AK', 'anchorage', 'AK,anchorage');
+   Spelled(6, 'AK', 'anchorage', 'AK,Anchorage');
    Spelled(6, 'AK', 'Nosuch', '');
    Spelled(291, '', 'Pinellas', '');
    Spelled(291, 'ON', 'York', '');
@@ -1928,7 +1937,7 @@ begin
    Spelled(291, 'FL', '', '');
 
    Fixed('<MY_STATE:2>FL <MY_CNTY:8>PINELLAS <MY_DXCC:3>291 ',
-         '<MY_STATE:2>FL <MY_CNTY:11>FL,PINELLAS <MY_DXCC:3>291 ', 0);
+         '<MY_STATE:2>FL <MY_CNTY:11>FL,Pinellas <MY_DXCC:3>291 ', 0);
    Fixed('<MY_CNTY:8>PINELLAS <MY_DXCC:3>291 ',
          '<MY_DXCC:3>291 <APP_TR4W_NONCOMPLIANT_MY_CNTY:8>PINELLAS ', 1);
    (* CNTY is judged by STATE and DXCC, never by ours. *)
@@ -1947,12 +1956,84 @@ begin
    facts.County := 'PINELLAS';
    facts.Country := 'K';
    written := EmitADIFContact(rec, facts, '', nil, nil);
-   CheckTrue(Pos('<MY_CNTY:11>FL,PINELLAS ', written) > 0, written);
+   CheckTrue(Pos('<MY_CNTY:11>FL,Pinellas ', written) > 0, written);
 
    (* AND THE IMPORT TAKES EITHER FORM AS WRITTEN, which exports the same. *)
    facts.County := 'FL,PINELLAS';
    written := EmitADIFContact(rec, facts, '', nil, nil);
-   CheckTrue(Pos('<MY_CNTY:11>FL,PINELLAS ', written) > 0, written);
+   CheckTrue(Pos('<MY_CNTY:11>FL,Pinellas ', written) > 0, written);
+end;
+
+(* THE COUNTY FILES SPELL THE NAMES PROPERLY, and the setting and the log hold
+  capitals: every US file's name, upper-cased, must come back as the file has
+  it. The Canadian files are out -- their counties are never 'ST,County'. *)
+procedure TADIFHelperTests.Test_CountyCasingMatchesTheCountyFiles;
+const
+   CANADIAN: array[0..4] of string =
+      ('acqp_cty.dom', 'cpqp_cty.dom', 'ontario_cty.dom', 'quebec_cty.dom', 've7_cty.dom');
+   (* Where a file differs from the county's own spelling (other files write
+     DeKalb and DeWitt) or abbreviates. *)
+   FILE_DIFFERS = '|Dekalb|Dewitt|Lac Qui Parle|Lower CT Rivier|';
+var
+   search: TSearchRec;
+   lines: TStringList;
+   line, name, value, dir: string;
+   i, k, p, names: integer;
+   canadian_: boolean;
+begin
+   BeginTest('Test_CountyCasingMatchesTheCountyFiles');
+   dir := IncludeTrailingPathDelimiter(ShippedDomDir);
+   names := 0;
+   lines := TStringList.Create;
+   try
+      if FindFirst(dir + '*_cty.dom', faAnyFile, search) = 0 then
+         begin
+         repeat
+            canadian_ := False;
+            for k := 0 to High(CANADIAN) do
+               begin
+               canadian_ := canadian_ or UnicodeSameText(string(search.Name), CANADIAN[k]);
+               end;
+            if not canadian_ then
+               begin
+               lines.LoadFromFile(AnsiString(dir + string(search.Name)));
+               for i := 0 to lines.Count - 1 do
+                  begin
+                  line := string(lines[i]);
+                  p := Pos('^', line);
+                  if (p = 0) or (Pos('=', line) = 0) or (Pos('=', line) > p) then
+                     begin
+                     Continue;
+                     end;
+                  name := Copy(line, p + 1, MaxInt);
+                  if Pos(',', name) > 0 then
+                     begin
+                     name := Copy(name, 1, Pos(',', name) - 1);
+                     end;
+                  if Pos(';', name) > 0 then
+                     begin
+                     name := Copy(name, 1, Pos(';', name) - 1);
+                     end;
+                  name := Trim(name);
+                  (* A name the file itself holds in capitals says nothing. *)
+                  if (name = '') or (name = UpperCase(name)) or
+                     (Pos('|' + name + '|', FILE_DIFFERS) > 0) then
+                     begin
+                     Continue;
+                     end;
+                  ADIFSecondarySubdivision(291, 'FL', UpperCase(name), value);
+                  CheckEquals('FL,' + StringReplace(name, '_', ' ', [rfReplaceAll]),
+                              value, string(search.Name));
+                  Inc(names);
+                  end;
+               end;
+         until FindNext(search) <> 0;
+         FindClose(search);
+         end;
+   finally
+      lines.Free;
+   end;
+   CheckTrue(names > 2000, 'county names read: ' + IntToStr(names));
 end;
 
 procedure TADIFHelperTests.Test_ResolveSRX_TheReportAloneIsWrittenOnce;
@@ -1987,6 +2068,7 @@ begin
    Test_SweepstakesSRXIsSpacedInSponsorOrder;
    Test_ANonCompliantSubdivisionIsMovedNotWritten;
    Test_CountyIsWrittenInADIFForm;
+   Test_CountyCasingMatchesTheCountyFiles;
    Test_GetADIFBand_KnownBands;
    Test_GetADIFBand_UnknownBand;
    Test_GetADIFBand_CaseInsensitive;

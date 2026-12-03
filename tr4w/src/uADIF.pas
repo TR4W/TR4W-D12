@@ -690,7 +690,7 @@ function IsStateOrProvinceOfCallsCountry(const aCountryID, aCode: string): boole
 
    THEN CNTY AGAINST STATE AND DXCC, AND MY_CNTY AGAINST MY_STATE AND MY_DXCC:
    each is rewritten as ADIFSecondarySubdivision spells it (a bare 'PINELLAS'
-   beside FL and 291 becomes 'FL,PINELLAS'), or, where that routine has no
+   beside FL and 291 becomes 'FL,Pinellas'), or, where that routine has no
    answer, moved to APP_TR4W_NONCOMPLIANT_<TAG> like a bad STATE. A rewritten
    county is not counted in aMoved. *)
 function ADIFWithoutNoncompliantSubdivisions(const aRecord: string;
@@ -709,7 +709,8 @@ function ADIFWithoutNoncompliantSubdivisions(const aRecord: string;
                   JCC number has no state), and nothing here judges it.
      unknown (0)  only a value already in 'ST,County' form.
 
-   The county's case is kept; ADIF compares these without case. False (and
+   A US or Hawaii name held all in one case is written with each word
+   capitalized ('CA,El Dorado'); Alaska's as ADIF spells it. False (and
    aValue '') when there is no compliant spelling -- a bare county is never
    the answer for the US or for an unknown entity. *)
 function ADIFSecondarySubdivision(aDXCC: integer; const aState, aCounty: string;
@@ -2432,6 +2433,81 @@ begin
    Result := True;
 end;
 
+(* 'PALM BEACH' -> 'Palm Beach' (NY4I: 'FL,Pinellas'). A name already in mixed
+  case is the source's own spelling and is kept. Capitals are what the county
+  files, imports and logged rows hold, so the exceptions below
+  are the names a plain word-by-word rule gets wrong; uTestADIF holds every US
+  county file to it. *)
+function ADIFCountyNameCasing(const aName: string): string;
+const
+   SPELLED: array[0..5] of string =
+      ('DeKalb', 'DeSoto', 'DeWitt', 'DuPage', 'JoDaviess', 'LaSalle');
+   SMALL_WORDS = ' and du of qui the ';
+var
+   i, start: integer;
+   part: string;
+
+   procedure CaseWord(aFrom, aTo: integer);
+   var
+      k: integer;
+   begin
+      if aTo < aFrom then
+         begin
+         Exit;
+         end;
+      part := LowerCase(Copy(Result, aFrom, aTo - aFrom + 1));
+      if (aFrom = 1) or (Pos(' ' + part + ' ', SMALL_WORDS) = 0) then
+         begin
+         part[1] := UpCase(part[1]);
+         (* 'McIntosh', "O'Brien" -- but "George's". *)
+         if (Length(part) > 2) and (Copy(part, 1, 2) = 'Mc') then
+            begin
+            part[3] := UpCase(part[3]);
+            end;
+         if (Length(part) > 2) and (Copy(part, 1, 2) = 'O''') then
+            begin
+            part[3] := UpCase(part[3]);
+            end;
+         for k := 0 to High(SPELLED) do
+            begin
+            if UnicodeSameText(part, SPELLED[k]) then
+               begin
+               part := SPELLED[k];
+               end;
+            end;
+         end;
+      for k := 1 to Length(part) do
+         begin
+         Result[aFrom + k - 1] := part[k];
+         end;
+   end;
+
+begin
+   (* Some county files write 'El_Paso' so the name is one word to them. *)
+   Result := aName;
+   for i := 1 to Length(Result) do
+      begin
+      if Result[i] = '_' then
+         begin
+         Result[i] := ' ';
+         end;
+      end;
+   if (aName <> UpperCase(aName)) and (aName <> LowerCase(aName)) then
+      begin
+      Exit;
+      end;
+   start := 1;
+   for i := 1 to Length(Result) do
+      begin
+      if CharInSet(Result[i], [' ', '-', '.', '/', '&', '(', ')']) then
+         begin
+         CaseWord(start, i - 1);
+         start := i + 1;
+         end;
+      end;
+   CaseWord(start, Length(Result));
+end;
+
 function ADIFSecondarySubdivision(aDXCC: integer; const aState, aCounty: string;
                                   out aValue: string): boolean;
 const
@@ -2454,7 +2530,7 @@ const
       ';Yakutat;Yukon-Koyukuk;';
 var
    county, state, name: string;
-   comma: integer;
+   comma, found: integer;
 begin
    Result := False;
    aValue := '';
@@ -2495,10 +2571,19 @@ begin
       begin
       Exit;
       end;
-   if (aDXCC = 6) and
-      (Pos(';' + UpperCase(name) + ';', UpperCase(ADIF_ALASKA_SUBDIVISIONS)) = 0) then
+   if aDXCC = 6 then
       begin
-      Exit;
+      (* ADIF lists Alaska's, so its spelling is the one written. *)
+      found := Pos(';' + UpperCase(name) + ';', UpperCase(ADIF_ALASKA_SUBDIVISIONS));
+      if found = 0 then
+         begin
+         Exit;
+         end;
+      name := Copy(ADIF_ALASKA_SUBDIVISIONS, found + 1, Length(name));
+      end
+   else
+      begin
+      name := ADIFCountyNameCasing(name);
       end;
    aValue := state + ',' + name;
    Result := True;

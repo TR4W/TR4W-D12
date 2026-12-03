@@ -508,7 +508,12 @@ multipliers, CTY.DAT, band lookup and CRC32.
 form. `ADIFWithoutNoncompliantSubdivisions` applies it to every record (a bare county gets
 its record's STATE / MY_STATE, else it moves to `APP_TR4W_NONCOMPLIANT_CNTY` / `_MY_CNTY`),
 and `MergeLinkedADIFContacts` applies it to our linked-county list. adifmt checks Alaska
-county names only (that list is in the routine); other names are not checked. The row's
+county names only (that list is in the routine); other names are not checked. **Casing
+(NY4I, 2026-12-03):** each word capitalized (`CA,El Dorado`), applied here to a name held all
+in one case (county files read upper cased, imports and rows hold capitals); mixed case is
+kept, `_` becomes a space, Alaska takes ADIF's spelling. `ADIFCountyNameCasing` holds the
+exceptions (`DeKalb`, `McIntosh`, `Isle of Wight`), and
+`uTestADIF.Test_CountyCasingMatchesTheCountyFiles` holds it to every US county file. The row's
 `my_county` may be bare (an import or a hand edit) or `ST,County`; ADIF export and the Edit
 QSO window read it, no Cabrillo writer does, and import keeps what the file said. The contacted
 station's `CNTY` has no destination on import (logged only), so it never reaches `QTHString`.
