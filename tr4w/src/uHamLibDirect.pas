@@ -32,12 +32,11 @@ const
     Windows. The PATH fallback further down is the branch that does NOT
     translate, and it is only a fallback.
 
-    WHAT IS STILL OWED IS PACKAGING, NOT CODE: hamlib has its own dependencies
-    (libusb and friends), and a dlopen'd library's dependencies are resolved by
-    the loader's normal search, which does NOT include the directory the
-    library was loaded from. The standard idiom is an $ORIGIN rpath on the
-    executable at link time so a bundled set resolves beside it. That belongs
-    in the Linux/macOS build and installer, not here. *)
+    PACKAGING: Linux ships the pinned libhamlib.so.4 beside the binary
+    (build-unix.sh, package_hamlib). A dlopen'd library's own dependencies
+    (libusb) are resolved by the loader's normal search, which does NOT include
+    the directory the library was loaded from: the AppImage puts them on
+    LD_LIBRARY_PATH, and the tarball takes them from the system. *)
 {$IF DEFINED(WINDOWS)}
   HAMLIB_LIB = 'libhamlib-4.dll';
 {$ELSEIF DEFINED(DARWIN)}

@@ -221,22 +221,36 @@ object frmNewContest: TfrmNewContest
     end
   end
   object btnOK: TButton
+    AnchorSideRight.Control = btnCancel
+    AnchorSideRight.Side = asrTop
+    Anchors = [akRight, akBottom]
+    AutoSize = True
+    BorderSpacing.Right = 8
+    Constraints.MaxHeight = 30
+    Constraints.MinHeight = 30
+    Constraints.MinWidth = 88
     Left = 760
     Height = 30
     Top = 484
     Width = 88
-    Anchors = [akRight, akBottom]
     Caption = 'OK'
     Default = True
     TabOrder = 2
     OnClick = btnOKClick
   end
   object btnCancel: TButton
+    AnchorSideRight.Control = Owner
+    AnchorSideRight.Side = asrBottom
+    Anchors = [akRight, akBottom]
+    AutoSize = True
+    BorderSpacing.Right = 8
+    Constraints.MaxHeight = 30
+    Constraints.MinHeight = 30
+    Constraints.MinWidth = 88
     Left = 856
     Height = 30
     Top = 484
     Width = 88
-    Anchors = [akRight, akBottom]
     Cancel = True
     Caption = 'Cancel'
     ModalResult = 2

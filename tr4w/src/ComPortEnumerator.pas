@@ -213,6 +213,20 @@ procedure UnregisterComPortNotification(var AHandle: Pointer);
 function IsComPortArrivalOrRemoval(AWParam: WPARAM): Boolean;
 {$ENDIF}
 
+(* CAN TR4W'S SETTINGS NAME THIS PORT?  The ONE rule behind Addressable, used by
+  every arm that sets it -- live Windows, live Linux, live macOS and the
+  remembered-but-absent arm -- so they cannot disagree.
+
+  WINDOWS: a COM number in 1..MAX_ADDRESSABLE_COM_PORT, exactly as before.  The
+  Windows radio path still shadows a port with a PortType ordinal, and a COM
+  number past the enum would be stored and then not opened.
+
+  EVERYWHERE ELSE: any non-empty device name (issue 423, PORT_IDENTITY_PLAN
+  step 5).  The store holds the OS name, every open path reads the name before
+  the ordinal (uPortAddress.PortKindOf), and the CPU keyer's port table is
+  keyed by name -- so /dev/ttyUSB0 is carried end to end without an ordinal. *)
+function PortNameIsAddressable(const aPortName: string): Boolean;
+
 implementation
 
 // `delayed` raises W1002 (platform-specific symbol) on every import below.  That
@@ -690,7 +704,7 @@ begin
             info.FriendlyName := DeviceRegistryString(deviceInfoSet, deviceInfoData, SPDRP_FRIENDLYNAME);
             info.DeviceDesc   := DeviceRegistryString(deviceInfoSet, deviceInfoData, SPDRP_DEVICEDESC);
             info.InstanceID   := DeviceInstanceID(deviceInfoSet, deviceInfoData);
-            info.Addressable  := info.PortNumber <= MAX_ADDRESSABLE_COM_PORT;
+            info.Addressable  := PortNameIsAddressable(info.PortName);
             info.Present      := (info.PortNumber <= High(Byte)) and
                                  (Byte(info.PortNumber) in presentPorts);
             if used = Length(found) then
@@ -973,16 +987,13 @@ begin
                info.FriendlyName := driver;
                end;
 
-            (* NOT ADDRESSABLE, AND THAT IS NOT A PROPERTY OF THE PORT.
-              Addressable asks whether TR4W's CONFIG VOCABULARY can name this
-              port, and today it cannot: a port travels through the settings as
-              'SERIAL n', which PortTypeSA turns into a PortType ordinal and
-              MainUnit.ConvertPortTypeToCOMString turns back into 'COMn'.  No
-              ordinal means /dev/ttyUSB0.  So the port is listed WITH the
-              reason rather than hidden -- note 1 at the top of this unit --
-              and lifting this is a change to the config plumbing, not to the
-              enumerator. *)
-            info.Addressable := False;
+            (* ADDRESSABLE SINCE ISSUE 423.  Addressable asks whether TR4W's
+              CONFIG VOCABULARY can name this port.  Until then it could not --
+              a port travelled as 'SERIAL n' and no ordinal means /dev/ttyUSB0
+              -- so it was listed with that reason.  The store now holds the
+              device name and every open path reads it; see
+              PortNameIsAddressable. *)
+            info.Addressable := PortNameIsAddressable(info.PortName);
             info.Present     := True;
 
             if used = Length(found) then
@@ -1102,12 +1113,9 @@ begin
          info.DeviceDesc   := suffix;
          info.InstanceID   := suffix;
 
-         (* NOT ADDRESSABLE, for the same reason as Linux and not a property of
-           the port: TR4W's config vocabulary says 'SERIAL n', which resolves to
-           a PortType ordinal and back to 'COMn'. No ordinal names
-           /dev/cu.usbserial-A50285BI. Listed WITH the reason rather than
-           hidden -- note 1 at the top of this unit. *)
-         info.Addressable := False;
+         (* ADDRESSABLE SINCE ISSUE 423, for the same reason as Linux -- see
+           PortNameIsAddressable. *)
+         info.Addressable := PortNameIsAddressable(info.PortName);
          info.Present     := True;
 
          if used = Length(found) then
@@ -1140,6 +1148,20 @@ end;
 {$ENDIF}
 {$ENDIF}
 {$ENDIF}
+
+function PortNameIsAddressable(const aPortName: string): Boolean;
+{$IFDEF WINDOWS}
+var
+   n: Integer;
+{$ENDIF}
+begin
+   {$IFDEF WINDOWS}
+   n := ComPortNumber(aPortName);
+   Result := (n > 0) and (n <= MAX_ADDRESSABLE_COM_PORT);
+   {$ELSE}
+   Result := Trim(aPortName) <> '';
+   {$ENDIF}
+end;
 
 function TComPortEnumerator.Count: Integer;
 begin
@@ -1252,8 +1274,7 @@ begin
    AInfo.PortNumber   := ComPortNumber(ARemembered.PortName);
    AInfo.FriendlyName := ARemembered.FriendlyName;
    AInfo.InstanceID   := ARemembered.InstanceID;
-   AInfo.Addressable  := (AInfo.PortNumber > 0) and
-                         (AInfo.PortNumber <= MAX_ADDRESSABLE_COM_PORT);
+   AInfo.Addressable  := PortNameIsAddressable(AInfo.PortName);
    Result := pmOffline;
 end;
 

@@ -393,7 +393,7 @@ var
 begin
    BeginTest('Test_TheSendingBoxesNameWhatIsSent');
 
-   Box(ARRL10, SNewContestBoxSendsStateOrProvince);
+   Box(ARRL10, SNewContestBoxInNorthAmerica);
    Box(ARRL160, SNewContestBoxSendsARRLOrRACSection);
    Box(ARRL_RTTY_ROUNDUP, SNewContestBoxSendsStateOrProvince);
    Box(CQ160CW, SNewContestBoxSendsStateOrProvince);
@@ -404,7 +404,8 @@ begin
    CheckTrue(Pos('&', SNewContestBoxSendsStateOrProvince) = 1, 'state caption: &I');
    CheckTrue(Pos('&', SNewContestBoxSendsARRLOrRACSection) = 1, 'section caption: &I');
 
-   (* THE KP4 CASE NY4I NAMED: ticked in ARRL 10 with a Puerto Rico call is
+   (* THE KP4 CASE NY4I NAMED: a box that names what is sent, ticked with a
+      Puerto Rico call, is
       asked, in the caption's words (as the box paints them, through the
       dialog's own uCaptionText.DisplayedText) and never as "I am in North
       America". *)

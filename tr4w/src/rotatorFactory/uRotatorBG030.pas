@@ -26,8 +26,13 @@ uses
 type
    TRotatorBG030 = class(TRotatorBase)
    protected
+      procedure DeclareCapabilities; override;
+      function StopFrame: TBytes; override;
+      function QueryFrame: TBytes; override;
       function TurnFrame(const aAzimuth: integer): TBytes; override;
    public
+      function ParseHeadingReply(var aBuffer: RawByteString;
+                                 out aHeading: integer): boolean; override;
       class function DisplayName: string; override;
       function PreferredBaudRate: integer; override;
       function SerialDataBits: byte; override;
@@ -57,6 +62,51 @@ end;
 function TRotatorBG030.TurnFrame(const aAzimuth: integer): TBytes;
 begin
    Result := Ascii(#10 + Format('A11W%.3d', [aAzimuth]) + #13);
+end;
+
+procedure TRotatorBG030.DeclareCapabilities;
+begin
+   SetCapabilities([rcStop, rcReadAzimuth]);
+end;
+
+function TRotatorBG030.StopFrame: TBytes;
+begin
+   // RCF "RS BG30.cs", the Stop request.
+   Result := Ascii(#10'A11H'#13);
+end;
+
+function TRotatorBG030.QueryFrame: TBytes;
+begin
+   // RCF "RS BG30.cs", the poll.
+   Result := Ascii(#10'A11O'#13);
+end;
+
+(* '<LF>A11Wddds<CR>' where s is R, L, G or H (RCF "RS BG30.cs"
+  ParseCommand).  The status letter is REQUIRED: without it the line is the
+  echo of our own turn command, which carries the commanded heading. *)
+function TRotatorBG030.ParseHeadingReply(var aBuffer: RawByteString;
+   out aHeading: integer): boolean;
+var
+   line: RawByteString;
+   heading: integer;
+begin
+   aHeading := -1;
+   Result := False;
+   while TakeLine(aBuffer, [#13], line) do
+      begin
+      line := Trim(line);
+      if (Length(line) <> 8) or (Copy(line, 1, 4) <> 'A11W') or
+         (not (line[8] in ['R', 'L', 'G', 'H'])) then
+         begin
+         Continue;
+         end;
+      heading := RotatorThreeDigits(line, 5);
+      if (heading >= 0) and (heading <= 360) then
+         begin
+         aHeading := heading mod 360;
+         Result := True;
+         end;
+      end;
 end;
 
 function CreateBG030(const aSend: TRotatorSendProc): TRotatorBase;

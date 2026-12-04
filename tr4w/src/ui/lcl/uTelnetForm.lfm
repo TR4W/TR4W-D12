@@ -150,22 +150,32 @@ object frmTelnet: TfrmTelnet
       TabOrder = 0
     end
     object cboCommand: TComboBox
+      AnchorSideRight.Control = btnSend
+      AnchorSideRight.Side = asrTop
+      Anchors = [akTop, akLeft, akRight]
+      BorderSpacing.Right = 6
       Left = 170
       Height = 23
       Top = 3
       Width = 740
-      Anchors = [akTop, akLeft, akRight]
       Enabled = False
       ItemHeight = 15
       TabOrder = 1
       OnKeyDown = CommandKeyDown
     end
     object btnSend: TButton
+      AnchorSideRight.Control = pnlEntry
+      AnchorSideRight.Side = asrBottom
+      Anchors = [akTop, akRight]
+      AutoSize = True
+      BorderSpacing.Right = 4
+      Constraints.MaxHeight = 23
+      Constraints.MinHeight = 23
+      Constraints.MinWidth = 57
       Left = 916
       Height = 23
       Top = 3
       Width = 57
-      Anchors = [akTop, akRight]
       Caption = 'Send'
       Default = True
       Enabled = False

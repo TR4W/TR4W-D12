@@ -64,6 +64,9 @@ type
       procedure Test_LoadOfEmptyFileYieldsEmptyStore;
       procedure Test_UnknownJSONKeysAreCollected;
       procedure Test_AddRejectsBlankAndDuplicateNames;
+      procedure Test_ADuplicateHasItsOwnId;
+      procedure Test_ASharedIdIsRepairedOnLoad;
+      procedure Test_ASharedKeyerIdIsRepairedOnLoad;
       procedure Test_NameMatchingIsCaseInsensitive;
       procedure Test_RenameFixesProfileReferences;
       procedure Test_RenameToTakenNameRefused;
@@ -1282,6 +1285,29 @@ end;
 
 { ------------------------------------------------------ names and edits --- }
 
+(* Duplicate used to copy the id, so a profile using one radio showed both as
+  in use (NY4I, 2026-12-04). *)
+procedure TRadioConfigStoreTests.Test_ADuplicateHasItsOwnId;
+var
+   store: TRadioConfigStore;
+   original, copy: TRadioDefinition;
+   err: string;
+begin
+   BeginTest('Test_ADuplicateHasItsOwnId');
+   store := TRadioConfigStore.Create;
+   try
+      original := TRadioDefinition.Create;
+      original.Name := 'TCI';
+      CheckTrue(store.AddRadio(original, err), 'added: ' + err);
+      copy := store.DuplicateRadio(original, err);
+      CheckTrue(copy <> nil, 'duplicated: ' + err);
+      CheckTrue(copy.Id <> original.Id, 'the copy has its own id');
+      CheckTrue(copy.Name <> original.Name, 'and its own name');
+   finally
+      store.Free;
+   end;
+end;
+
 procedure TRadioConfigStoreTests.Test_AddRejectsBlankAndDuplicateNames;
 var
    store: TRadioConfigStore;
@@ -2465,6 +2491,89 @@ end;
 
   The reference must survive: the profile named a radio, and after loading it
   must point at that radio BY ID, still show the name, and validate. }
+(* A file Duplicate wrote: two radios, one id.  The later radio gets its own,
+  and each profile still means the radio it names. *)
+procedure TRadioConfigStoreTests.Test_ASharedIdIsRepairedOnLoad;
+var
+   store: TRadioConfigStore;
+   root: TJSONObject;
+begin
+   BeginTest('Test_ASharedIdIsRepairedOnLoad');
+   root := TJSONObject(TJSONObject.ParseJSONValue(
+      '{"radios":[{"id":"X1","name":"TCI","registryId":"K3"},' +
+      '           {"id":"X1","name":"TCI (2)","registryId":"K3"}],' +
+      ' "profiles":[{"name":"A","radio1":"TCI","radio1Id":"X1",' +
+      '               "radio2":"TCI (2)","radio2Id":"X1"}]}'));
+   try
+      store := TRadioConfigStore.Create;
+      try
+         store.LoadFromJSON(root);
+         CheckEquals('X1', store.FindRadio('TCI').Id, 'the first keeps the id');
+         CheckTrue(store.FindRadio('TCI (2)').Id <> 'X1', 'the second gets its own');
+         CheckEquals('X1', store.Profile(0).Radio1Id, 'slot one still means TCI');
+         CheckEquals(store.FindRadio('TCI (2)').Id, store.Profile(0).Radio2Id,
+                     'slot two follows the radio it names');
+      finally
+         store.Free;
+      end;
+   finally
+      root.Free;
+   end;
+end;
+
+(* Keyers the same way: repaired on load, the same answer each load, and the CW
+  output follows the keyer it names. *)
+procedure TRadioConfigStoreTests.Test_ASharedKeyerIdIsRepairedOnLoad;
+var
+   store: TRadioConfigStore;
+   keyers: TKeyerConfigStore;
+   root: TJSONObject;
+   arr: TJSONArray;
+   first, copyId: string;
+   pass: integer;
+begin
+   BeginTest('Test_ASharedKeyerIdIsRepairedOnLoad');
+   root := TJSONObject(TJSONObject.ParseJSONValue(
+      '{"keyers":[{"id":"K1","name":"WK","kind":"WINKEYER"},' +
+      '           {"id":"K1","name":"WK 2","kind":"WINKEYER"}],' +
+      ' "profiles":[{"name":"A","cwOutput1":"WK","cwOutput1Id":"K1",' +
+      '               "cwOutput2":"WK 2","cwOutput2Id":"K1"}]}'));
+   try
+      arr := TJSONArray(root.GetValue('keyers'));
+      first := '';
+      for pass := 1 to 2 do
+         begin
+         store := TRadioConfigStore.Create;
+         keyers := TKeyerConfigStore.Create;
+         try
+            store.LoadFromJSON(root);
+            keyers.FromJSON(arr);
+            store.FollowKeyerRepairs(keyers.Repairs);
+            copyId := keyers.FindKeyer('WK 2').Id;
+            CheckEquals('K1', keyers.FindKeyer('WK').Id, 'the first keeps the id');
+            CheckTrue(copyId <> 'K1', 'the second gets its own');
+            CheckEquals('K1', store.Profile(0).CWOutput1Id, 'output one still means WK');
+            CheckEquals(copyId, store.Profile(0).CWOutput2Id, 'output two follows WK 2');
+            if pass = 1 then
+               begin
+               first := copyId;
+               end
+            else
+               begin
+               CheckEquals(first, copyId, 'the same id on every load');
+               end;
+            CheckTrue(keyers.DuplicateKeyer(keyers.FindKeyer('WK')).Id <> 'K1',
+                      'a duplicated keyer has its own id');
+         finally
+            keyers.Free;
+            store.Free;
+         end;
+         end;
+   finally
+      root.Free;
+   end;
+end;
+
 procedure TRadioConfigStoreTests.Test_JSONWithoutIdsMigratesProfileReferences;
 var
    store: TRadioConfigStore;
@@ -3563,6 +3672,9 @@ begin
    Test_LoggingPresentSectionSuppressesTheSeed;
 
    Test_AddRejectsBlankAndDuplicateNames;
+   Test_ADuplicateHasItsOwnId;
+   Test_ASharedIdIsRepairedOnLoad;
+   Test_ASharedKeyerIdIsRepairedOnLoad;
    Test_NameMatchingIsCaseInsensitive;
    Test_RenameFixesProfileReferences;
    Test_RenameToTakenNameRefused;

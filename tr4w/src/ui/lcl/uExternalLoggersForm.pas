@@ -103,6 +103,18 @@ type
          shown, so "lay out when visible" means "lay out when hosted" too. *)
       FHosted: boolean;
       FOnLayoutChanged: TNotifyEvent;
+      (* THE DEFINITION AS OPENED, and whether it was active: what IsModified
+        compares the controls with. A copy, because a provider change rewrites
+        FDefinition while the dialog is open. Not a control signature: a
+        logbook list arriving after the opening refills a drop-down without
+        the operator. *)
+      FCleanDefinition: TExternalLoggerDefinition;
+      FCleanActive: boolean;
+      (* Discard was chosen once; a close deferred behind a loading list
+        (FCloseRequested) does not ask again. *)
+      FDiscardChosen: boolean;
+      function SaveForClose: boolean;
+      procedure DiscardForClose;
       procedure LayoutChanged;
       procedure ClearCredentials;
       function BuildRow(const aDescriptor: TLoggerFieldDescriptor;
@@ -155,6 +167,9 @@ type
          list is loading (LoadRunning: the host says why); False after telling
          the operator why when a check refuses. *)
       function AcceptEdits: boolean;
+      (* True when the controls hold something other than the definition as
+        opened -- what Escape, Cancel and the X ask about. *)
+      function IsModified: boolean;
       property Config: TExternalLoggerConfig read FConfig;
       (* The definition being edited; owned by Config. *)
       property Definition: TExternalLoggerDefinition read FDefinition;
@@ -334,6 +349,7 @@ begin
    FRows.Free;
    FFields.Free;
    FConfig.Free;
+   FCleanDefinition.Free;
    inherited Destroy;
 end;
 
@@ -1306,9 +1322,26 @@ begin
       end;
 end;
 
+(* ESCAPE, CANCEL AND THE X ASK when the definition was edited (NY4I,
+  2026-12-04); Save, which closes with mrOK, does not. The question comes
+  before the wait for a loading list, so a close deferred behind one does not
+  ask again. *)
 procedure TExternalLoggersForm.EditorCloseQuery(Sender: TObject;
    var aCanClose: boolean);
 begin
+   if (ModalResult = mrOK) or FHosted then
+      begin
+      aCanClose := FTask = nil;
+      Exit;
+      end;
+   if not FDiscardChosen then
+      begin
+      aCanClose := MayCloseWithChanges(IsModified, Caption, SaveForClose, DiscardForClose);
+      if (not aCanClose) or (ModalResult = mrOK) then
+         begin
+         Exit;
+         end;
+      end;
    aCanClose := FTask = nil;
    if FTask <> nil then
       begin
@@ -1368,7 +1401,53 @@ end;
 procedure TExternalLoggersForm.BeginEdit(const aDefinition: TExternalLoggerDefinition);
 begin
    FDefinition := aDefinition;
+   FreeAndNil(FCleanDefinition);
+   FCleanDefinition := TExternalLoggerDefinition.Create;
+   FCleanDefinition.Assign(aDefinition);
+   FCleanActive := FConfig.ActivePosition(aDefinition.Id) > 0;
+   FDiscardChosen := False;
    ShowDefinition;
+end;
+
+function TExternalLoggersForm.IsModified: boolean;
+var
+   scratch: TExternalLoggerDefinition;
+begin
+   Result := False;
+   if (FDefinition = nil) or (FCleanDefinition = nil) then
+      begin
+      Exit;
+      end;
+   scratch := TExternalLoggerDefinition.Create;
+   try
+      scratch.Assign(FCleanDefinition);
+      scratch.Name := Trim(UTF8Decode(edtName.Text));
+      scratch.ProviderId := UTF8Decode(cbProvider.Text);
+      ReadRows(scratch, False);
+      (* SettingsStamp covers the provider and every field it reads, secrets
+        and the check boxes included; the rest are display-only fields. *)
+      Result := (scratch.SettingsStamp <> FCleanDefinition.SettingsStamp) or
+                (scratch.Name <> FCleanDefinition.Name) or
+                (scratch.LogbookName <> FCleanDefinition.LogbookName) or
+                (scratch.SiteURL <> FCleanDefinition.SiteURL) or
+                (chkActive.Checked <> FCleanActive);
+   finally
+      scratch.Free;
+   end;
+end;
+
+function TExternalLoggersForm.SaveForClose: boolean;
+begin
+   Result := AcceptEdits;
+   if Result then
+      begin
+      ModalResult := mrOK;
+      end;
+end;
+
+procedure TExternalLoggersForm.DiscardForClose;
+begin
+   FDiscardChosen := True;
 end;
 
 procedure TExternalLoggersForm.ShowDefinition;

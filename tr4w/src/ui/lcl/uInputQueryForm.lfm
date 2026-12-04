@@ -40,6 +40,8 @@ object frmInputQuery: TfrmInputQuery
     TabOrder = 0
   end
   object btnOK: TButton
+    AutoSize = True
+    Constraints.MinWidth = 80
     Left = 125
     Height = 25
     Top = 80
@@ -50,6 +52,11 @@ object frmInputQuery: TfrmInputQuery
     OnClick = btnOKClick
   end
   object btnCancel: TButton
+    AnchorSideLeft.Control = btnOK
+    AnchorSideLeft.Side = asrBottom
+    AutoSize = True
+    BorderSpacing.Left = 10
+    Constraints.MinWidth = 80
     Left = 215
     Height = 25
     Top = 80

@@ -62,6 +62,7 @@ type
       procedure Test_OffBandQSOIsNoDupeAndMakesNone;
       procedure Test_EveryBandStillMarksDupesForAContestUsingThemAll;
       procedure Test_CreditedBandsClearsOnlyUnusedBands;
+      procedure Test_NeedNotCountedPerBandSpreadsToCreditedBands;
       procedure Test_OffBandShowsNoMultiplierNeeded;
    end;
 
@@ -211,6 +212,23 @@ begin
       end;
    CheckTrue((mask and (Cardinal(1) shl Ord(AllBands))) <> 0,
              'the AllBands key is kept -- it is not a band');
+end;
+
+procedure TOffBandCreditTests.Test_NeedNotCountedPerBandSpreadsToCreditedBands;
+var
+   tenMeter: TContestBase;
+   mask: Cardinal;
+begin
+   BeginTest('Test_NeedNotCountedPerBandSpreadsToCreditedBands');
+
+   tenMeter := ContestIdentity(ARRL10);
+   mask := SpreadAllBandsNeed(tenMeter, Cardinal(1) shl Ord(AllBands));
+   CheckTrue((mask and (Cardinal(1) shl Ord(Band10))) <> 0,
+             'not worked in this mode: ARRL 10 shows 10 needed');
+   CheckTrue((mask and (Cardinal(1) shl Ord(Band20))) = 0,
+             'and no band the contest does not use');
+   CheckEquals(0, Integer(SpreadAllBandsNeed(tenMeter, 0)),
+               'worked in this mode: nothing needed');
 end;
 
 procedure TOffBandCreditTests.Test_OffBandShowsNoMultiplierNeeded;
@@ -391,6 +409,7 @@ begin
    Test_OffBandQSOIsNoDupeAndMakesNone;
    Test_EveryBandStillMarksDupesForAContestUsingThemAll;
    Test_CreditedBandsClearsOnlyUnusedBands;
+   Test_NeedNotCountedPerBandSpreadsToCreditedBands;
    Test_OffBandShowsNoMultiplierNeeded;
 end;
 

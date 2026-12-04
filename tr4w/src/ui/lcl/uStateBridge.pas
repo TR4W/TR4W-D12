@@ -245,7 +245,7 @@ begin
      "TX INHIBITED: <reason>" (uTXInhibitView).  The caption change is also
      what repaints the colour -- TElementPanel reports it and the sweep runs
      MainUnit.PTTIndicatorBack, the one rule for this box. *)
-   if RadioState.TXInhibitAlert then
+   if RadioState.TXInhibitAlert or RadioState.TXInhibited then
       begin
       caption := STXInhibitedIndicator;
       end
@@ -259,6 +259,13 @@ begin
       end;
 
    TR4WMainForm.pnlPTTStatus.Caption := caption;
+
+   (* THE COLOUR HERE TOO.  INH is shown both idle and keyed, so a key-up can
+     change the colour without changing the caption, and the caption was what
+     used to bring the colour sweep. *)
+   SetElementColors(mwePTTStatus,
+                    tr4wColorsArray[PTTIndicatorBack],
+                    tr4wColorsArray[TWindows[mwePTTStatus].mweColor]);
 end;
 
 procedure TStateBridge.PTTChanged;

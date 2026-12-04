@@ -183,6 +183,7 @@ type
 
    TKeyerConfigStore = class(TObject)
    private
+      FRepairs: TDefinitionRepairs;
       FKeyers: TObjectList<TKeyerDefinition>;
       function KeyerToJSON(const aKeyer: TKeyerDefinition): TJSONObject;
       procedure KeyerFromJSON(const aObj: TJSONObject; const aKeyer: TKeyerDefinition);
@@ -204,6 +205,10 @@ type
       function RenameKeyer(const aOldName, aNewName: string; out aError: string): boolean;
       // 'WinKeyer', 'WinKeyer 2', ... -- never collides with an existing name.
       function UniqueKeyerName(const aBase: string): string;
+      (* A copy is a new keyer: its own id and an unused name. *)
+      function DuplicateKeyer(const aSource: TKeyerDefinition): TKeyerDefinition;
+      (* The shared ids the last FromJSON repaired. *)
+      property Repairs: TDefinitionRepairs read FRepairs;
 
       // Whole-store validation: unique names, a name on every keyer, and a port
       // on every kind that needs one. Returns False with a human-readable
@@ -655,6 +660,24 @@ begin
    aKeyer.WKPaddleSwitchpoint  := Num('wkPaddleSwitchpoint', 0);
 end;
 
+function TKeyerConfigStore.DuplicateKeyer(const aSource: TKeyerDefinition): TKeyerDefinition;
+var
+   newName, newId: string;
+begin
+   Result := nil;
+   if aSource = nil then
+      begin
+      Exit;
+      end;
+
+   newName := UniqueKeyerName(aSource.Name);
+   Result := AddKeyer(newName, aSource.Kind);
+   newId := Result.Id;
+   Result.Assign(aSource);
+   Result.Id := newId;      (* Assign carries the source's *)
+   Result.Name := newName;
+end;
+
 function TKeyerConfigStore.ToJSON: TJSONArray;
 var
    i: integer;
@@ -673,6 +696,7 @@ var
    k: TKeyerDefinition;
 begin
    Clear;
+   FRepairs := nil;
    if aArray = nil then
       begin
       Exit;
@@ -685,6 +709,15 @@ begin
          obj := TJSONObject(aArray.Items[i]);
          k := TKeyerDefinition.Create;
          KeyerFromJSON(obj, k);
+         (* TWO KEYERS WITH ONE ID: Duplicate used to copy it. *)
+         if FindKeyerById(k.Id) <> nil then
+            begin
+            SetLength(FRepairs, Length(FRepairs) + 1);
+            FRepairs[High(FRepairs)].OldId := k.Id;
+            FRepairs[High(FRepairs)].Name := k.Name;
+            k.Id := RepairedDefinitionId(k.Id, k.Name);
+            FRepairs[High(FRepairs)].NewId := k.Id;
+            end;
          FKeyers.Add(k);
          end;
       end;

@@ -40,13 +40,11 @@
 # building on an older base (a container or an old VM), and the builder has
 # neither docker nor podman today. See task #17.
 #
-# WHAT IS NOT IN THE BUNDLE, AND THEREFORE STILL DEPENDS ON THE HOST: HamLib.
-# DLOPENED below lists sqlite3 and OpenSSL and nothing else, and libhamlib is
-# not installed on the build host to be copied even if it were listed. A
-# HamLib-driven radio therefore needs libhamlib.so.4 present on the user's
-# machine -- dlopen will find a system copy through the loader cache, but that
-# combination has never been exercised. Radios TR4W drives itself are not
-# affected.
+# HAMLIB COMES FROM THE STAGE, like the rest of the payload: build-unix.sh's
+# package_hamlib builds the pinned release and puts it beside the binary, with
+# its notices.  What is AppImage-specific is its dependencies: they go in
+# usr/lib, where AppRun's LD_LIBRARY_PATH lets the loader find them (the program
+# itself does not search usr/lib).  No HamLib, no AppImage.
 #
 # IT ADDS A DEPENDENCY OF ITS OWN: FUSE 2 on the tester's machine, or they run
 # it with --appimage-extract-and-run.
@@ -134,18 +132,23 @@ is_host_lib() {
 # they are exactly the ones a tester is most likely to be missing.
 DLOPENED="libsqlite3.so.0 libssl.so.3 libcrypto.so.3 libssl.so.1.1 libcrypto.so.1.1"
 
+copy_ldd() {
+   # ldd's second column is the resolved path; entries without one (vdso) have
+   # no path to copy and are skipped by the -f test.
+   ldd "$1" | sed -n 's/.*=> \(\/[^ ]*\).*/\1/p' | while read -r lib; do
+      base=$(basename "$lib")
+      if is_host_lib "$base"; then continue; fi
+      [ -f "$lib" ] || continue
+      cp -L -n "$lib" "$2/" 2>/dev/null || true
+   done
+}
+
 collect_libs() {
    exe="$1"; dest="$2"
    mkdir -p "$dest"
 
-   # ldd's second column is the resolved path; entries without one (vdso) have
-   # no path to copy and are skipped by the -f test.
-   ldd "$exe" | sed -n 's/.*=> \(\/[^ ]*\).*/\1/p' | while read -r lib; do
-      base=$(basename "$lib")
-      if is_host_lib "$base"; then continue; fi
-      [ -f "$lib" ] || continue
-      cp -L -n "$lib" "$dest/" 2>/dev/null || true
-   done
+   copy_ldd "$exe" "$dest"
+   copy_ldd "$HAMLIB" "$dest"
 
    for name in $DLOPENED; do
       # ldconfig knows where the loader would find it, which is the same
@@ -157,22 +160,28 @@ collect_libs() {
    done
 }
 
-if [ "${1:-}" = "--deps" ]; then
-   echo "Libraries that would travel with the AppImage:"
-   tmp=$(mktemp -d)
-   collect_libs "$STAGE/tr4w" "$tmp"
-   ls -1 "$tmp" | sed 's/^/  /'
-   echo ""
-   echo "From the host (deliberately NOT bundled): $HOST_LIBS" | tr -s ' '
-   rm -rf "$tmp"
-   exit 0
-fi
-
+# BEFORE ANYTHING IS ASSEMBLED. The old image is removed first so a failed run
+# leaves none behind.
+[ "${1:-}" = "--deps" ] || rm -f "$OUT"
 [ -d "$STAGE" ] || {
    echo "no staged payload at $STAGE"
    echo "run: sh tr4w/build/build-linux.sh   (it produces the package stage)"
    exit 2
 }
+HAMLIB="$STAGE/libhamlib.so.4"
+[ -f "$HAMLIB" ] || { echo "no HamLib at $HAMLIB -- no AppImage"; exit 1; }
+
+if [ "${1:-}" = "--deps" ]; then
+   echo "Libraries that would travel with the AppImage:"
+   tmp=$(mktemp -d)
+   collect_libs "$STAGE/tr4w" "$tmp"
+   ls -1 "$tmp" | sed 's/^/  /'
+   echo "  libhamlib.so.4 (beside the binary, in usr/bin)"
+   echo ""
+   echo "From the host (deliberately NOT bundled): $HOST_LIBS" | tr -s ' '
+   rm -rf "$tmp"
+   exit 0
+fi
 
 echo "=== AppDir ==="
 rm -rf "$APPDIR"
@@ -190,6 +199,41 @@ rm -rf "$APPDIR/usr/bin/server"        # tr4wserver ships in the tarball, not he
 
 collect_libs "$STAGE/tr4w" "$APPDIR/usr/lib"
 echo "  bundled $(ls -1 "$APPDIR/usr/lib" | wc -l) library file(s)"
+
+# ---------------------------------------------------------------------------
+# THE PROOF THAT HAMLIB IS COMPLETE. It arrived beside the binary with the
+# stage; its dependencies must now resolve from inside the AppDir.
+# ---------------------------------------------------------------------------
+# Asked the way AppRun will ask: every dependency that is not deliberately the
+# host's must resolve, and from inside the AppDir. The collecting above ignores
+# copy errors, so this is what fails the build.
+resolved=$(LD_LIBRARY_PATH="$APPDIR/usr/lib" ldd "$APPDIR/usr/bin/libhamlib.so.4")
+bad=$(printf '%s\n' "$resolved" | while read -r name arrow path rest; do
+   if [ "$arrow" != '=>' ] || is_host_lib "$name"; then continue; fi
+   case "$path" in "$APPDIR"/*) ;; *) echo "$name -> $path $rest" ;; esac
+done)
+if [ -n "$bad" ]; then
+   echo "  HamLib dependencies not satisfied from inside the AppDir:"
+   echo "$bad"
+   exit 1
+fi
+printf '%s\n' "$resolved" | grep -q 'libusb-1.0' || {
+   echo "  HamLib was built without libusb"
+   exit 1
+}
+
+# The stage's notice file covers HamLib. Added here: the host libraries this
+# script bundled for it, in the distribution's words.
+[ -f "$APPDIR/usr/bin/libhamlib-NOTICES.txt" ] || {
+   echo "  the stage has no libhamlib-NOTICES.txt"
+   exit 1
+}
+for pkg in libusb-1.0-0 libudev1 libcap2; do
+   echo ""
+   echo "=== $pkg $(dpkg-query -W -f='${Version}' "$pkg") (from the build host) ==="
+   cat "/usr/share/doc/$pkg/copyright"
+done >> "$APPDIR/usr/bin/libhamlib-NOTICES.txt"
+echo "  HamLib: $(wc -c < "$APPDIR/usr/bin/libhamlib.so.4") bytes, dependencies in usr/lib"
 
 # ---------------------------------------------------------------------------
 # THE UNVERSIONED .so SYMLINKS, WITHOUT WHICH THE BUNDLE DOES NOT LAUNCH.

@@ -228,80 +228,102 @@ object frmKeyerEdit: TfrmKeyerEdit
         TabOrder = 8
       end
       object chkWKAutospace: TCheckBox
+        Constraints.MinWidth = 190
         Left = 12
         Height = 19
         Top = 158
         Width = 190
-        AutoSize = False
         Caption = 'Auto space'
         TabOrder = 9
       end
       object chkWKCTSpacing: TCheckBox
+        AnchorSideLeft.Control = chkWKAutospace
+        AnchorSideLeft.Side = asrBottom
+        BorderSpacing.Left = 8
+        Constraints.MinWidth = 190
         Left = 210
         Height = 19
         Top = 158
         Width = 190
-        AutoSize = False
         Caption = 'CT spacing'
         TabOrder = 10
       end
       object chkWKIgnoreSpeedPot: TCheckBox
+        AnchorSideLeft.Control = chkWKCTSpacing
+        AnchorSideLeft.Side = asrBottom
+        BorderSpacing.Left = 0
+        Constraints.MinWidth = 150
         Left = 400
         Height = 19
         Top = 158
         Width = 150
-        AutoSize = False
         Caption = 'Ignore speed pot'
         TabOrder = 11
       end
       object chkWKSidetoneEnable: TCheckBox
+        Constraints.MinWidth = 190
         Left = 12
         Height = 19
         Top = 184
         Width = 190
-        AutoSize = False
         Caption = 'Sidetone on'
         TabOrder = 12
       end
       object chkWKPaddleOnlySidetone: TCheckBox
+        AnchorSideLeft.Control = chkWKSidetoneEnable
+        AnchorSideLeft.Side = asrBottom
+        BorderSpacing.Left = 8
+        Constraints.MinWidth = 190
         Left = 210
         Height = 19
         Top = 184
         Width = 190
-        AutoSize = False
         Caption = 'Paddle-only sidetone'
         TabOrder = 13
       end
       object chkWKPaddleSwap: TCheckBox
+        AnchorSideLeft.Control = chkWKPaddleOnlySidetone
+        AnchorSideLeft.Side = asrBottom
+        BorderSpacing.Left = 0
+        Constraints.MinWidth = 150
         Left = 400
         Height = 19
         Top = 184
         Width = 150
-        AutoSize = False
         Caption = 'Swap paddles'
         TabOrder = 14
       end
     end
   end
   object btnOK: TButton
+    AnchorSideRight.Control = btnCancel
+    AnchorSideRight.Side = asrTop
     Left = 352
     Height = 25
     Top = 352
     Width = 90
     Anchors = [akRight, akBottom]
+    AutoSize = True
+    BorderSpacing.Right = 10
     Caption = 'Save and close'
+    Constraints.MinWidth = 90
     Default = True
     TabOrder = 4
     OnClick = HandleOK
   end
   object btnCancel: TButton
+    AnchorSideRight.Control = Owner
+    AnchorSideRight.Side = asrBottom
     Left = 452
     Height = 25
     Top = 352
     Width = 90
     Anchors = [akRight, akBottom]
+    AutoSize = True
+    BorderSpacing.Right = 28
     Cancel = True
     Caption = 'Cancel'
+    Constraints.MinWidth = 90
     TabOrder = 5
     OnClick = HandleCancel
   end

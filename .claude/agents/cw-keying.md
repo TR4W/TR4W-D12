@@ -402,6 +402,25 @@ record's field order the wire format by accident. Adding or reordering a
 `TwkValueList` field no longer changes what the keyer receives; changing
 `wkValueListBytes` does, and the test says so.
 
+## `$` and `%` key the TYPED name first (2026-12-03)
+
+`$` (salutation + name) and `%` (name) key `uMessageText.NameToSend`: the name
+the exchange window parses to (`logstuff.ExchangeWindowName`, the QSO not yet
+logged), else `CD.GetName`; CLUB is no name. `ExchangeWindowName` is the ONE
+reader for `|`, `$` and `%` -- it runs `ProcessExchange` on a scratch record
+and puts `ExchangeErrorMessage`/`ExchangeErrorToken` back. **It is still a
+real parse**: SAC's `AbandonEntry` runs `InitializeQSO`, so a `|`/`$`/`%` in a
+SAC message with text in the exchange window can wipe the entry (as `|`
+always could). Gating (`Settings.SayHi.Enable`, rate cutoff) is unchanged.
+With Say Hi OFF, sending says so ONCE per message on the notice line
+(`QuickDisplay`, `SMessageNameNotSentSayHiOff`); saving one says so in a box
+(`uEditMessageForm.WarnIfSavedMessageNameNeedsSayHi`, after the save, never
+for a Phone/FM bank). "Uses a name" is `MessageUsesNameToken`: text parts
+only -- `{$SPEED+}`, a `%` in an argument, an old bookend body and the
+character after Ctrl-[ do not count. Only `LogSend.SendCrypticCWString`
+expands them (CW and Digital); DVP does not. `logsubs1.AddOnCQExchange` still
+picks the NAME KNOWN exchange from `CD.GetName` alone.
+
 ## Brace words in a message, and the rover's call (NY4I, 2026-11-20)
 
 **ONE GRAMMAR: `src/uMessageText.pas`** (a leaf, pinned by

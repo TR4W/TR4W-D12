@@ -53,6 +53,8 @@ https://contestcalendar.com/contestdetails.php?ref=%u | template | skip | MainUn
 # ---- tooling: fetched by a build script or a tools program, not by the app -------------------
 https://curl.se/ca/cacert.pem | tooling | head | build\full.nsi
 https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-$ARCH.AppImage | template | sample | build-appimage.sh | https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage | github.com,objects.githubusercontent.com,release-assets.githubusercontent.com
+https://github.com/Hamlib/Hamlib/releases/download/$HAMLIB_VERSION/hamlib-$HAMLIB_VERSION.tar.gz | template | sample | build-hamlib.sh | https://github.com/Hamlib/Hamlib/releases/download/4.7.2/hamlib-4.7.2.tar.gz | github.com,objects.githubusercontent.com,release-assets.githubusercontent.com
+https://hamlib.github.io/ | doc | head | build-unix.sh
 https://github.com/AppImage/type2-runtime/releases/download/continuous/runtime-$ARCH | template | sample | build-appimage.sh | https://github.com/AppImage/type2-runtime/releases/download/continuous/runtime-x86_64 | github.com,objects.githubusercontent.com,release-assets.githubusercontent.com
 https://go.dev/dl/$archive | template | sample | build\Build-Tailcat.ps1 | https://go.dev/dl/go1.27.3.windows-amd64.zip | go.dev,dl.google.com
 https://supercheckpartial.com/downloads/MASTER.DTA | tooling | head | tools\trmaster\trmaster_build.py

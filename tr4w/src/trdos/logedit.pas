@@ -1531,15 +1531,9 @@ begin
      CreateModeSpecificMultiplierInfo(Call, TempMult, Both, OutputValue);
 
      if not Settings.Mult.ByBand then
-       if (OutputValue and (1 shl integer(AllBands))) <> 0 then
-          begin
-          (* Needed on every band -- every band the contest USES (M8). *)
-          OutputValue := CreditedBands(ContestIdentity(Contest), $FFFFFFFF);
-          end
-       else
-          begin
-          OutputValue := 0;
-          end;
+        begin
+        OutputValue := SpreadAllBandsNeed(ContestIdentity(Contest), OutputValue);
+        end;
 
      SetMultNeedBands(Both, OutputValue);
 
@@ -1645,6 +1639,14 @@ begin
      (uMainGrids.SetNeedBands), so an uncredited band is an empty cell in its
      own column. *)
   OutputString := integer(CreditedBands(ContestIdentity(Contest), Cardinal(OutputString)));
+
+  (* A QSO COUNTED ONCE, NOT ONCE PER BAND, was asked of AllBands alone, which
+     the strip does not draw: in ARRL 10 "QSO needs" stayed empty for a mode
+     the station had not been worked on (NY4I, 2026-12-04). *)
+  if not Settings.Qso.ByBand then
+     begin
+     OutputString := integer(SpreadAllBandsNeed(ContestIdentity(Contest), Cardinal(OutputString)));
+     end;
 end;
 
 procedure EditableLog.ShowQSOStatus(Call: string);

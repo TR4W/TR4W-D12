@@ -190,22 +190,26 @@ begin
      Exit;
      end;
 
-  // THE NUMERIC KEYPAD AS CW MEMORIES.  Fires whatever has focus, which is why
-  // it was in the loop and is now here rather than on a form.
-  if (Settings.Cw.KeypadMemories)           and
-     (Key >= VK_NUMPAD0) and (Key <= VK_NUMPAD9) then
-     begin
-     if Key <> VK_NUMPAD0 then
-        begin
-        ProcessFuntionKeys(Key + 27);
-        end
-     else
-        begin
-        ProcessFuntionKeys(Key + 37);
-        end;
-     Key := VK_UNKNOWN;
-     Exit;
-     end;
+   // The keypad can send CW memories. A destination edit keeps the digits
+   // when the focused-control rule gives the key to the rotator window.
+   if Settings.Cw.KeypadMemories and
+      (Key >= VK_NUMPAD0) and (Key <= VK_NUMPAD9) then
+      begin
+      if KeystrokeBelongsToTheFocusedControl(Key, Shift) then
+         begin
+         Exit;
+         end;
+      if Key <> VK_NUMPAD0 then
+         begin
+         ProcessFuntionKeys(Key + 27);
+         end
+      else
+         begin
+         ProcessFuntionKeys(Key + 37);
+         end;
+      Key := VK_UNKNOWN;
+      Exit;
+      end;
 
   if TelnetHasFocus then
      begin

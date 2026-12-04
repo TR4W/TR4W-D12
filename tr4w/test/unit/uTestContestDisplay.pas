@@ -351,7 +351,7 @@ begin
       ARRL10:
          begin
          (* issue 167, NY4I 2026-11-19: the box names what is sent. *)
-         Result := StepCaption(SNewContestBoxSendsStateOrProvince);
+         Result := StepCaption(SNewContestBoxInNorthAmerica);
          end;
       ARRL160:
          begin

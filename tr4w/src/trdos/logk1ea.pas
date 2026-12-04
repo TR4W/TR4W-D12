@@ -31,6 +31,9 @@ uses
   (* TSerialPort -- the keyer keys on one. In the INTERFACE clause because
     K1EAKeyer.SerialPortObject is declared there. *)
   uSerialPort,
+  (* TPortKind -- tGetPortType asks the KIND, not the ordinal.  Moved up from
+    the implementation clause; FPC rejects a unit named in both. *)
+  uPortAddress,
   TF,
   VC,
   BeepUnit,
@@ -184,8 +187,12 @@ type
       now, so this array holds what its name always implied: the ports the CPU
       keyer keys on.
 
-      nil means not open. *)
-    SerialPortObject: array[TSerialPortRange] of TSerialPort;
+      KEYED BY DEVICE NAME since 2026-12-03 (issue 423).  It was
+      array[TSerialPortRange], indexed by the PortType ordinal, and a port on
+      /dev/ttyUSB0 has none -- the index was NoPort, outside the range.  Created
+      on first use by KeyerPortTable; the table owns every port in it.  Ask
+      KeyerPortTable, never this field directly. *)
+    SerialPortObject: TSerialPortTable;
 
     //    SerialPortOutputBuffer: array[Serial1..Serial9] of CharacterBuffer;
     //    SerialPortInputBuffer: array[Serial1..Serial9] of CharacterBuffer;
@@ -349,8 +356,8 @@ var
 //    CurtisModeA: False;
     CodeSpeed: 35;
     KeyerInitialized: False;
-    (* nil, once for every port in the range. *)
-    SerialPortObject: (nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil)
+    (* Created on first use -- see KeyerPortTable. *)
+    SerialPortObject: nil
     );
 
   DVKDelay                              : integer;
@@ -455,7 +462,23 @@ function tPaddleFootSwitchThreadProc(aParameter: Pointer): DWORD; stdcall;
 procedure tSetPaddleElementLength;
 function DisplayByte(b: Byte): string;
 procedure tFootSwitchProcedure;
-function tGetPortType(port: PortType): PortInterface;
+(* The KIND of a keyer port -- RadioObject.KeyerPortKind -- not its ordinal:
+  a keyer on /dev/ttyUSB0 has no ordinal and is serial all the same. *)
+function tGetPortType(const aKind: TPortKind): PortInterface;
+(* THE CPU KEYER'S PORT TABLE, created on first use.  Main thread only. *)
+function KeyerPortTable: TSerialPortTable;
+(* CLOSE ONE KEYER PORT: free it and clear EVERY radio's reference to it.
+
+  aHeld is the object the radio holds (tKeyerSerialPort); when it is nil the
+  port is found by aName.  By the HELD object first, because a teardown can run
+  after the radio's configured name has already changed.
+
+  BOTH RADIOS ARE CLEARED, not only the caller: both may nominate one keyer
+  port, and the other radio's reference would otherwise point at a freed
+  object.  That other radio loses its keying line until its ports are next
+  opened -- which is what closing a shared port always meant; the difference
+  is that it is now nil instead of dangling. *)
+procedure ReleaseKeyerPort(const aHeld: TSerialPort; const aName: string);
 //procedure testF(uTimerID, uMessage: UINT; dwUser, dw1, dw2: DWORD) stdcall;
 (* MAIN THREAD ONLY (issue #132): it swaps radios, sets the op mode and may
   send a CQ.  The keying threads request a job that runs it. *)
@@ -501,7 +524,6 @@ implementation
 
 uses
    uSettingsModel,     // Settings -- the settings that have left CFGCA
-   uPortAddress,   // SerialDeviceName -- the one port-name rule
    uAppTimers,   (* StartAppTimer / StopAppTimer -- LCL TTimers, not SetTimer *)
    uMainThreadWork, (* mtCWAutoCallTerminate / mtCWMessageEnded -- issue #132 *)
   (* FIRST IN THE CLAUSE, deliberately. Every other unit here then takes
@@ -1727,7 +1749,7 @@ begin
 
   portName := EffectiveDeviceName(aRadio^.tKeyerPortName, aRadio^.tKeyerPort);
 
-  port := CPUKeyer.SerialPortObject[aRadio^.tKeyerPort];
+  port := KeyerPortTable.Find(portName);
 
   if (port = nil) or (not port.IsOpen) then
      begin
@@ -1744,10 +1766,7 @@ begin
         begin
         (* One rule, one place -- uPortAddress.  This was a copy of it, and
           the comment that used to sit here named the three other copies. *)
-        port := TSerialPort.Create(
-                   EffectiveDeviceName(aRadio^.tKeyerPortName,
-                                       aRadio^.tKeyerPort));
-        CPUKeyer.SerialPortObject[aRadio^.tKeyerPort] := port;
+        port := KeyerPortTable.Acquire(portName);
         end;
 
      if aRadio^.RadioKeyerStopBits = 2 then
@@ -1859,9 +1878,6 @@ end;
 
 procedure K1EAKeyer.UnInitializeKeyer;
 
-var
-  SerialPort                            : PortType;
-
 begin
   (* IT NEVER ACTUALLY CLOSED ANYTHING. The old body set the array slot to
     INVALID_HANDLE_VALUE and THEN called CloseHandle on the slot it had just
@@ -1869,9 +1885,11 @@ begin
     life of the process, and the operator found out by not being able to
     reopen it. Two statements in the wrong order, invisible in review because
     both name the right thing. *)
-  for SerialPort := Serial1 to Serial20 do
+  (* EVERY PORT IN THE TABLE.  The loop this replaces ran Serial1..Serial20
+    over a 64-port array, so a keyer on COM21 or above was never closed. *)
+  if CPUKeyer.SerialPortObject <> nil then
      begin
-     FreeAndNil(CPUKeyer.SerialPortObject[SerialPort]);
+     CPUKeyer.SerialPortObject.FreeAll;
      end;
   Radio1.tKeyerSerialPort := nil;
   Radio2.tKeyerSerialPort := nil;
@@ -2678,10 +2696,10 @@ begin
 
 end;
 
-function tGetPortType(port: PortType): PortInterface;
+function tGetPortType(const aKind: TPortKind): PortInterface;
 begin
   Result := NoInterface;
-  if port in SerialPorts then
+  if aKind = pkSerial then
      begin
      Result := SerialInterface
      end;
@@ -2713,9 +2731,47 @@ begin
 
 end;
 
+function KeyerPortTable: TSerialPortTable;
+begin
+  if CPUKeyer.SerialPortObject = nil then
+     begin
+     CPUKeyer.SerialPortObject := TSerialPortTable.Create;
+     end;
+  Result := CPUKeyer.SerialPortObject;
+end;
+
+procedure ReleaseKeyerPort(const aHeld: TSerialPort; const aName: string);
+var
+  port: TSerialPort;
+begin
+  port := aHeld;
+  if port = nil then
+     begin
+     port := KeyerPortTable.Find(aName);
+     end;
+  if port = nil then
+     begin
+     Exit;
+     end;
+  if Radio1.tKeyerSerialPort = port then
+     begin
+     Radio1.tKeyerSerialPort := nil;
+     end;
+  if Radio2.tKeyerSerialPort = port then
+     begin
+     Radio2.tKeyerSerialPort := nil;
+     end;
+  KeyerPortTable.Release(port);
+end;
+
 initialization
   (* Issue #132 -- what the CW thread used to do to the UI itself. *)
   RegisterMainThreadJob(mtCWAutoCallTerminate, @RunCWAutoCallTerminate);
   RegisterMainThreadJob(mtCWMessageEnded, @RunCWMessageEnded);
+
+finalization
+  (* Frees whatever ports are still in the table -- UnInitializeKeyer has
+    normally emptied it already. *)
+  FreeAndNil(CPUKeyer.SerialPortObject);
 
 end.

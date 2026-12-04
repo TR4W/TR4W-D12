@@ -1145,6 +1145,7 @@ begin
          if section is TJSONArray then
             begin
             aKeyers.FromJSON(TJSONArray(section));
+            aRadios.FollowKeyerRepairs(aKeyers.Repairs);
             end;
          // An absent 'keyers' key means a file written before the keyer library
          // existed. Not an error -- the store simply stays empty.

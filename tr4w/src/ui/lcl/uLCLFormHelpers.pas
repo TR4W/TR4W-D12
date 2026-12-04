@@ -531,6 +531,12 @@ type
 function ComNameToPortValue(const aComName: string): string;
 procedure FillSerialPortCombo(const aCombo: TComboBox;
                               const aEnumerator: TComPortEnumerator);
+(* SELECT A STORED PORT IN A COMBO FILLED BY FillSerialPortCombo, ADDING IT
+  WHEN IT IS NOT LISTED rather than dropping to NONE.  One routine for every
+  port editor -- radio CAT, radio keyer, WinKeyer, rotator -- because each
+  copy of this had been written separately and one had already been the
+  "opening the editor cleared my port" defect.  See the body. *)
+procedure SelectStoredPort(const aCombo: TComboBox; const aStored: string);
 function IsIcomRadio(const aRegistryId: string): boolean;
 // The role each serial control line performs, spelled EXACTLY as
 // tr4w_RTSDTRTypeSA does (logradio.pas:100).  The vocabulary is reproduced here
@@ -745,6 +751,58 @@ procedure ControlPreferredSize(const aControl: TControl; out aWidth, aHeight: in
   care which. *)
 function CaptionFocusControl(const aCaption: TControl): TWinControl;
 
+(* UNSAVED WORK IS NEVER LOST WITHOUT A QUESTION (NY4I, 2026-12-04).
+
+  ONE QUESTION FOR EVERY EDITING DIALOG -- Preferences, the radio, keyer and
+  UDP destination editors, the external logger editor, the band plan, Edit
+  Message and This Contest's Values. Escape, Cancel and the window's X all
+  arrive at the form's close, and the close asks MayCloseWithChanges:
+
+    - nothing changed: True at once, no question;
+    - Save:    aSave runs; True only if it succeeded, so a refused save keeps
+               the dialog open with the work still in it;
+    - Discard: aDiscard runs (may be nil); True;
+    - Cancel in the question (or Escape on it): False, the dialog stays.
+
+  A programmatic close never reaches it: OK / Save hide the form, or mark it
+  clean before they close, and freeing a form does not ask it to close.
+
+  THE QUESTION IS A VARIABLE, so a test can answer it. The unit-test binary
+  installs a stub that never shows a window (uTestUnsavedChanges); an
+  --unattended run that reached the real question would be ended by
+  uUnattendedGuard, which is the backstop for every modal. *)
+type
+   TUnsavedChangesAnswer = (ucaSave, ucaDiscard, ucaKeepOpen);
+   TUnsavedChangesQuestion = function(const aTitle: TCaption): TUnsavedChangesAnswer;
+   TSaveChangesFunc = function: boolean of object;
+   TDiscardChangesProc = procedure of object;
+
+var
+   (* nil means the real three-button question (AskUnsavedChangesDialog). *)
+   UnsavedChangesQuestion: TUnsavedChangesQuestion;
+
+(* The real question: "Save your changes before closing?", Yes (default),
+  No and Cancel, titled with the dialog's own caption. *)
+function AskUnsavedChangesDialog(const aTitle: TCaption): TUnsavedChangesAnswer;
+
+(* Through UnsavedChangesQuestion when it is set. *)
+function AskAboutUnsavedChanges(const aTitle: TCaption): TUnsavedChangesAnswer;
+
+(* The decision above. aTitle is the dialog's caption; aSave must not be nil. *)
+function MayCloseWithChanges(const aChanged: boolean; const aTitle: TCaption;
+                             const aSave: TSaveChangesFunc;
+                             const aDiscard: TDiscardChangesProc): boolean;
+
+(* WHAT THE OPERATOR CAN EDIT UNDER aRoot, as one string: every edit's text,
+  every combo's index and text, every check box's and radio button's state,
+  and every cell of a string grid -- the open cell read from its EDITOR, so a
+  value typed and not yet committed counts. Taken after a dialog has loaded
+  and compared at its close, it answers "has anything changed?" without a
+  hand-kept flag that can miss a control.
+
+  IT HOLDS SECRETS (a password box's text). Compare it; never log it. *)
+function ControlValuesSignature(const aRoot: TWinControl): AnsiString;
+
 implementation
 
 uses
@@ -758,6 +816,7 @@ uses
    Log4D,
    uRadioConfigStore,
    uRadioRegistry,
+   utils_text, // LclText -- the unsaved-changes question
    VC;
 
 procedure ShowWithoutTakingFocus(const aForm: TCustomForm);
@@ -1031,6 +1090,155 @@ end;
 procedure AddComboItem(const aCombo: TComboBox; const aText, aTag: string);
 begin
    AddTaggedRow(aCombo, aCombo.Items, aText, aTag);
+end;
+
+(* Preferences' own question, lifted here (2026-12-04) when the editors
+  joined it: Yes is the default, Cancel keeps the dialog. *)
+function AskUnsavedChangesDialog(const aTitle: TCaption): TUnsavedChangesAnswer;
+var
+   answer: integer;
+begin
+   answer := QuestionDlg(aTitle,
+                         LclText(TC_PREFS_UNSAVED),
+                         mtConfirmation,
+                         [mrYes, 'IsDefault', mrNo, mrCancel], 0);
+   case answer of
+      mrYes:
+         begin
+         Result := ucaSave;
+         end;
+      mrNo:
+         begin
+         Result := ucaDiscard;
+         end;
+   else
+      begin
+      (* Cancel, Escape on the question, or its own X: nothing is decided. *)
+      Result := ucaKeepOpen;
+      end;
+   end;
+end;
+
+function AskAboutUnsavedChanges(const aTitle: TCaption): TUnsavedChangesAnswer;
+begin
+   if Assigned(UnsavedChangesQuestion) then
+      begin
+      Result := UnsavedChangesQuestion(aTitle);
+      end
+   else
+      begin
+      Result := AskUnsavedChangesDialog(aTitle);
+      end;
+end;
+
+function MayCloseWithChanges(const aChanged: boolean; const aTitle: TCaption;
+                             const aSave: TSaveChangesFunc;
+                             const aDiscard: TDiscardChangesProc): boolean;
+begin
+   Result := True;
+   if not aChanged then
+      begin
+      Exit;
+      end;
+
+   case AskAboutUnsavedChanges(aTitle) of
+      ucaSave:
+         begin
+         (* A save that is refused (validation, a bad path) must NOT close
+           the dialog and lose the work it just refused to store. *)
+         Result := aSave();
+         end;
+      ucaDiscard:
+         begin
+         if Assigned(aDiscard) then
+            begin
+            aDiscard();
+            end;
+         end;
+   else
+      begin
+      Result := False;
+      end;
+   end;
+end;
+
+function ControlValuesSignature(const aRoot: TWinControl): AnsiString;
+var
+   signature: AnsiString;
+
+   procedure Add(const aText: AnsiString);
+   begin
+      signature := signature + aText + #1;
+   end;
+
+   (* The text an open cell editor holds; the cell itself until it ends. *)
+   function GridCellText(const aGrid: TCustomStringGrid; const aCol, aRow: integer): AnsiString;
+   begin
+      Result := aGrid.Cells[aCol, aRow];
+      if aGrid.EditorMode and (aCol = aGrid.Col) and (aRow = aGrid.Row) then
+         begin
+         if aGrid.Editor is TCustomEdit then
+            begin
+            Result := TCustomEdit(aGrid.Editor).Text;
+            end
+         else if aGrid.Editor is TCustomComboBox then
+            begin
+            Result := TCustomComboBox(aGrid.Editor).Text;
+            end;
+         end;
+   end;
+
+   procedure Walk(const aControl: TControl);
+   var
+      i, c, r: integer;
+      grid: TCustomStringGrid;
+   begin
+      if aControl is TCustomStringGrid then
+         begin
+         grid := TCustomStringGrid(aControl);
+         for r := 0 to grid.RowCount - 1 do
+            begin
+            for c := 0 to grid.ColCount - 1 do
+               begin
+               Add(GridCellText(grid, c, r));
+               end;
+            end;
+         (* Not walked further: the grid's cell editor is its child, and
+           was read above as the cell it edits. *)
+         Exit;
+         end;
+
+      if aControl is TCustomEdit then
+         begin
+         Add(TCustomEdit(aControl).Text);
+         end
+      else if aControl is TCustomComboBox then
+         begin
+         Add(AnsiString(IntToStr(TCustomComboBox(aControl).ItemIndex)) + '|' +
+             TCustomComboBox(aControl).Text);
+         end
+      else if aControl is TCustomCheckBox then
+         begin
+         (* TRadioButton is a TCustomCheckBox in the LCL. *)
+         Add(AnsiString(IntToStr(Ord(TCustomCheckBox(aControl).State))));
+         end;
+
+      if aControl is TWinControl then
+         begin
+         for i := 0 to TWinControl(aControl).ControlCount - 1 do
+            begin
+            Walk(TWinControl(aControl).Controls[i]);
+            end;
+         end;
+   end;
+
+begin
+   signature := '';
+   if aRoot <> nil then
+      begin
+      Walk(aRoot);
+      end;
+   Result := signature;
 end;
 
 type
@@ -1311,10 +1519,10 @@ end;
   displayed would put 'COM17 - Silicon Labs CP210x' into the settings file,
   which is the corruption the legacy dialog had to be fixed for.
 
-  A PORT THAT CANNOT BE SELECTED IS LISTED AND SAYS SO.  Two things reach that
-  arm: a COM number above what PortType can represent, and -- today -- every
-  port on Linux, where the settings file has no spelling for a device node at
-  all.  Both get PORT_NONE as their tag and a caption that says why, because
+  A PORT THAT CANNOT BE SELECTED IS LISTED AND SAYS SO.  One thing reaches that
+  arm now: a Windows COM number above what PortType can represent.  A Linux or
+  macOS device node used to as well, and is selectable since issue 423 -- see
+  ComPortEnumerator.PortNameIsAddressable.  Both get PORT_NONE as their tag and a caption that says why, because
   dropping them silently turns "TR4W cannot address my port yet" into "TR4W
   cannot see my adapter", and only one of those is true.  It is also the rule
   ComPortEnumerator's own header lays down (note 1). *)
@@ -1352,6 +1560,56 @@ begin
                       PORT_NONE);
          end;
       end;
+end;
+
+(* SELECT THE PORT THIS DEVICE IS ACTUALLY CONFIGURED FOR, whatever spelling
+  it is stored in and whether or not the port is plugged in right now.
+
+  TWO WAYS THE PLAIN SelectByTag LOST A PORT, and NY4I hit both on 2026-09-14
+  with a station whose radios predate the port-naming change:
+
+  1. AN OLD SPELLING. The store held 'SERIAL 15'; the combo's tags are OS
+     names ('COM15'), so nothing matched. DeviceNameFromStoredPort is the
+     translation that already exists for exactly this -- uRadioConfigApply
+     uses it to OPEN the port -- so the editor was the one place that did not
+     know both spellings.
+
+  2. A PORT THAT IS NOT PRESENT. A USB adapter unplugged at that moment, or a
+     config carried from another machine. COM18 is configured, COM18 is not
+     enumerated, nothing matches.
+
+  AND THE FALLBACK MADE EITHER ONE DESTRUCTIVE. SelectByTag drops to
+  ItemIndex := 0 when no tag matches, and item 0 of a port combo is NONE --
+  so the dialog came up showing no port, and pressing OK wrote that back.
+  MERELY OPENING THE EDITOR CLEARED THE PORT. The operator's report was "I had
+  to re-select the serial port", which is the polite version: the value was
+  gone whether they noticed or not, and for the unplugged case it would have
+  happened to a perfectly good configuration.
+
+  SO AN UNMATCHED PORT IS ADDED TO THE LIST AND SELECTED, labelled so it is
+  obvious it is not currently there. The operator sees what the radio is set
+  to, can leave it alone, and OK writes back the same value. That is the same
+  principle as the greyed unsupported ports FillSerialPortCombo already adds:
+  show it, mark it, do not silently drop it. *)
+procedure SelectStoredPort(const aCombo: TComboBox; const aStored: string);
+var
+   wanted: string;
+begin
+   (* Both spellings, one answer. '' and 'NONE' come back as '', which is a
+     real selection rather than a failure to match. *)
+   wanted := DeviceNameFromStoredPort(aStored);
+   if wanted = '' then
+      begin
+      SelectByTag(aCombo, PORT_NONE);
+      Exit;
+      end;
+
+   if not HasTag(aCombo, wanted) then
+      begin
+      AddComboItem(aCombo, wanted + '  ' + TC_PREFS_PORT_NOT_PRESENT, wanted);
+      end;
+
+   SelectByTag(aCombo, wanted);
 end;
 
 // Is this registry id an Icom?  ManufacturerOf reads the first word of the

@@ -293,16 +293,18 @@ end;
 (* THE WINDOW'S SLOT, MENU ID AND SAVED-POSITION NAME. The menu id is derived
    from the ordinal (SetMenuChecked(10199 + Ord(ID)), the windows-menu dispatch's
    range guard), so a slot that moves without its id moves the check mark onto a
-   different window. The window is the LAST real one: every "to
-   tw_..._INDEX" loop ends at it, and tw_Dummy11 must stay beyond it. *)
+   different window. The next slot and its menu id belong to the rotator. *)
 procedure TExternalLoggerStatusModelTests.Test_WindowSlotAndMenuIdAgree;
 begin
-   BeginTest('Window slot: menu id = 10199 + ordinal, a saved-position name of its own, and the last real window');
+   BeginTest('External loggers and rotator have distinct window slots and matching menu IDs');
    CheckEquals(10199 + Ord(tw_EXTLOGGERSWINDOW_INDEX), menu_windows_externalloggers);
    CheckEquals(10199 + Ord(tw_HAMSCOREWINDOW_INDEX), menu_windows_hamscore, 'HamScore did not move');
    CheckEquals('ExternalLoggers', WindowNames[tw_EXTLOGGERSWINDOW_INDEX]);
-   CheckTrue(Succ(tw_EXTLOGGERSWINDOW_INDEX) = tw_Dummy11, 'tw_Dummy11 stays beyond the last window');
    CheckTrue(Succ(tw_HAMSCOREWINDOW_INDEX) = tw_EXTLOGGERSWINDOW_INDEX);
+   CheckTrue(Succ(tw_EXTLOGGERSWINDOW_INDEX) = tw_ROTATORWINDOW_INDEX);
+   CheckEquals(10199 + Ord(tw_ROTATORWINDOW_INDEX), menu_windows_rotator);
+   CheckEquals('Rotator', WindowNames[tw_ROTATORWINDOW_INDEX]);
+   CheckTrue(tw_ROTATORWINDOW_INDEX <= LastManagedWindow);
 end;
 
 procedure TExternalLoggerStatusModelTests.RunAllTests;

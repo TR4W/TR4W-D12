@@ -247,7 +247,10 @@ begin
      with the parallel port. *)
    (* 90 -> 89 on 2026-11-03: Ctrl+Alt+T sent the time to every station, a feature
      removed because a station may not set another's clock. *)
-   CheckEquals(89, installed, 'installed bindings (the table read out of the binary)');
+   (* macOS adds four: Control+Up and Down,
+     and Control+Option+Up and Down, as second bindings for CW speed (2026-12-03). *)
+   CheckEquals({$IFDEF DARWIN} 93 {$ELSE} 89 {$ENDIF}, installed,
+               'installed bindings (the table read out of the binary)');
    CheckEquals(4, displayOnly, 'display-only rows');
 
    // Named individually: each is here for a DIFFERENT reason and losing any one

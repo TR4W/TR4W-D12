@@ -113,6 +113,10 @@ The four HamLib DLLs (`libhamlib-4.dll`, `libgcc_s_seh-1.dll`,
 HamLib Windows zip. Update them together so the runtime is internally
 consistent.
 
+**The Linux tarball and AppImage ship the same version, built from source:** change
+`HAMLIB_VERSION` and `HAMLIB_SHA256` in `tr4w/build/build-hamlib.sh` in the same
+commit.
+
 1. **Download the upstream zip.** Go to
    <https://github.com/Hamlib/Hamlib/releases> and grab the latest
    **`hamlib-w64-X.Y.Z.zip`** — the 64-bit build. Do **not** download

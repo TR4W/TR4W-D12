@@ -43,6 +43,18 @@ uses
    uCaptionText,
    uHowDoI;
 
+const
+   (* The keys How do I shows for CW Speed Up / Down. On macOS
+     Control+arrow is a second binding (uAccelerators),
+     joined by uHowDoI.HOWDOI_KEY_SEPARATOR. *)
+{$IFDEF DARWIN}
+   CW_UP_KEYS   = 'PgUp' + HOWDOI_KEY_SEPARATOR + 'Ctrl+Up';
+   CW_DOWN_KEYS = 'PgDn' + HOWDOI_KEY_SEPARATOR + 'Ctrl+Down';
+{$ELSE}
+   CW_UP_KEYS   = 'PgUp';
+   CW_DOWN_KEYS = 'PgDn';
+{$ENDIF}
+
 var
    (* THE REAL MENU, built once per process and freed at the end -- the reason
      uTestMenuShortcuts and uTestNetLink give: uMenu publishes the items and
@@ -141,7 +153,7 @@ begin
       CheckTrue(r <> nil, 'CW Speed Up is a row');
       if r <> nil then
          begin
-         CheckEquals('PgUp', r.Keys, 'CW Speed Up is PgUp');
+         CheckEquals(CW_UP_KEYS, r.Keys, 'CW Speed Up is PgUp');
          end;
 
       r := RowFor(index, menu_alt_cwspeed);
@@ -241,8 +253,8 @@ begin
       rows := index.Search('how do I change my CW speed', '', '');
       CheckTrue(Length(rows) >= 3,
                 IntToStr(Length(rows)) + ' rows for the CW speed question');
-      CheckTrue(KeysInTop(rows, 'PgUp', 6), 'PgUp is among the first six');
-      CheckTrue(KeysInTop(rows, 'PgDn', 6), 'PgDn is among the first six');
+      CheckTrue(KeysInTop(rows, CW_UP_KEYS, 6), 'PgUp is among the first six');
+      CheckTrue(KeysInTop(rows, CW_DOWN_KEYS, 6), 'PgDn is among the first six');
       CheckTrue(KeysInTop(rows, 'Alt+S', 6), 'Alt+S is among the first six');
       if Length(rows) > 0 then
          begin
@@ -252,7 +264,7 @@ begin
 
       (* "faster" is related to SPEED; CW is in the caption. *)
       rows := index.Search('make the CW faster', '', '');
-      CheckTrue(KeysInTop(rows, 'PgUp', 6), 'make the CW faster finds PgUp');
+      CheckTrue(KeysInTop(rows, CW_UP_KEYS, 6), 'make the CW faster finds PgUp');
    finally
       index.Free;
    end;
@@ -357,7 +369,7 @@ begin
             begin
             CheckEquals('CW Speed Up', string(f.grdResults.Cells[0, first]),
                         'the command');
-            CheckEquals('PgUp', string(f.grdResults.Cells[1, first]), 'its key');
+            CheckEquals(CW_UP_KEYS, string(f.grdResults.Cells[1, first]), 'its key');
             CheckTrue(string(f.grdResults.Cells[2, first]) <> '', 'and its menu');
             end;
 

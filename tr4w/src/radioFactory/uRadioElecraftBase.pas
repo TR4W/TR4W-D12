@@ -80,6 +80,10 @@ function ElecraftBandCode(band: TRadioBand): string;
   "not '1'" switched VFO A's XIT off (issue #412).  Pure. *)
 function ElecraftOnOff(const sData: string; out isOn: boolean): boolean;
 
+const
+   (* What the operator is shown, for every Elecraft that reports it. *)
+   ELECRAFT_TX_TEST_REASON = 'TX test mode';
+
 type
    TElecraftRadio = class(TKYRadio)
    private

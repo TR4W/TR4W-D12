@@ -85,13 +85,18 @@ type
     procedure btnOKClick(Sender: TObject);
     procedure btnCancelClick(Sender: TObject);
     procedure HandleResize(Sender: TObject);
+    procedure HandleCloseQuery(Sender: TObject; var CanClose: boolean);
   private
+    (* The grid as loaded, or as last saved: Escape, Cancel and the X ask
+      only when the grid differs from it. *)
+    FCleanSignature: AnsiString;
     // The measured widths from FitColumnsToText, kept because the spread has to
     // be recomputed from the MINIMUMS on every resize. Growing the current
     // widths instead compounds: drag the window wider twice and the columns end
     // up wider than the window.
     FMinColWidth: array[COL_BAND..COL_SSB] of integer;
     procedure SaveBandPlan;
+    function SaveForClose: boolean;
     // Column widths come from the TEXT, not from a guess.  DefaultColWidth was
     // 110px and the widest heading, 'BAND MAP CUTOFF FREQUENCY', does not fit
     // in it -- so three of the four headings were clipped and the operator
@@ -186,6 +191,7 @@ begin
 
    grdBandPlan.Col := COL_CUTOFF;
    grdBandPlan.Row := 1;
+   FCleanSignature := ControlValuesSignature(Self);
 
    // ORDER MATTERS: the columns are measured first because the width floor
    // is derived from them, and the saved bounds are applied last so the
@@ -501,12 +507,30 @@ end;
 procedure TfrmBandPlan.btnOKClick(Sender: TObject);
 begin
    SaveBandPlan;
+   (* Saved, so clean: the Close below must not ask. *)
+   FCleanSignature := ControlValuesSignature(Self);
    Close;
 end;
 
 procedure TfrmBandPlan.btnCancelClick(Sender: TObject);
 begin
    Close;
+end;
+
+function TfrmBandPlan.SaveForClose: boolean;
+begin
+   (* An open cell's text is not in Cells until its editor ends. *)
+   grdBandPlan.EditorMode := False;
+   SaveBandPlan;
+   Result := True;
+end;
+
+(* ESCAPE, CANCEL AND THE X ASK when the grid was edited (NY4I, 2026-12-04).
+  An open cell counts: ControlValuesSignature reads its editor. *)
+procedure TfrmBandPlan.HandleCloseQuery(Sender: TObject; var CanClose: boolean);
+begin
+   CanClose := MayCloseWithChanges(ControlValuesSignature(Self) <> FCleanSignature,
+                                   Caption, SaveForClose, nil);
 end;
 
 procedure ShowBandPlan;

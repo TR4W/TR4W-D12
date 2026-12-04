@@ -53,8 +53,9 @@
 #                          v6.  There is no side-by-side assembly on Linux.
 #   -WG                    the PE subsystem flag.  ELF has no subsystem field;
 #                          a GUI program is one that opens a display.
-#   the shipped DLLs       libhamlib, sqlite3 and OpenSSL are packages here, not
-#                          files beside the binary.  The architecture check in
+#   the shipped DLLs       sqlite3 and OpenSSL are packages here, not files
+#                          beside the binary; the pinned HamLib is the
+#                          exception (package_hamlib).  The architecture check in
 #                          Build-App.ps1 guards a Windows-loader failure mode
 #                          (0xC000007B before any of our code runs) that the ELF
 #                          loader reports properly and at link time.
@@ -1260,6 +1261,52 @@ package_tailcat() {
    return 0
 }
 
+# ---------------------------------------------------------------------------
+# THE PINNED HAMLIB, Linux only (build-hamlib.sh names the version).
+#
+# It goes BESIDE THE BINARY, the first place uHamLibDirect looks
+# (PrivateLibraryDir), and is loaded by that full path, so a system copy does
+# not take its place.  Its own dependencies (libusb) are the system's in the
+# tarball; build-appimage.sh adds them to the AppImage.  No HamLib, no package.
+# ---------------------------------------------------------------------------
+package_hamlib() {
+   _dir=$1
+
+   if ! sh "$BUILD_DIR/build-hamlib.sh"; then
+      say '  FAILED: HamLib did not build; see build-hamlib above.'
+      return 1
+   fi
+   # The same variable build-hamlib.sh reads, which CI sets.
+   _prefix="${HAMLIB_WORK:-$OUTROOT/hamlib}/prefix"
+   if [ ! -f "$_prefix/lib/libhamlib.so.4" ]; then
+      say "  FAILED: build-hamlib exited 0 with no $_prefix/lib/libhamlib.so.4"
+      return 1
+   fi
+
+   # cp -L turns the prefix's symlink into a real file under the soname the
+   # program asks for.
+   cp -L "$_prefix/lib/libhamlib.so.4" "$_dir/libhamlib.so.4" || return 1
+   strip --strip-unneeded "$_dir/libhamlib.so.4" || return 1
+
+   # THE LICENCE TEXTS TRAVEL WITH THE LIBRARY (docs/THIRD_PARTY_NOTICES.md).
+   for _f in tr4w-source.txt COPYING.LIB COPYING; do
+      [ -f "$_prefix/$_f" ] || { say "  FAILED: no $_prefix/$_f"; return 1; }
+   done
+   {
+      echo "libhamlib.so.4 -- Hamlib (https://hamlib.github.io/), LGPL-2.1-or-later."
+      echo "Unmodified, built from this source release:"
+      cat "$_prefix/tr4w-source.txt"
+      echo "It is a separate shared library and may be replaced with another build."
+      echo ""
+      cat "$_prefix/COPYING.LIB"
+      echo ""
+      cat "$_prefix/COPYING"
+   } > "$_dir/libhamlib-NOTICES.txt" || return 1
+
+   say "  hamlib   : libhamlib.so.4, $(($(wc -c < "$_dir/libhamlib.so.4") / 1024)) KB"
+   return 0
+}
+
 mac_bundle_localizations() {
    res="$TR4W_DIR/res/tr4w_languages.res"
    [ -f "$res" ] || return 0
@@ -1382,12 +1429,11 @@ mac_bundle_icon() {
 #   shipped      tr4w, tr4wserver, cty.dat, TRMASTER.DTA, cacert.pem, dom/,
 #                commands_help_eng.ini, r150s.dat, rfobl.dat,
 #                cluster_commands.txt, i18n help catalogues
-#   NOT shipped  every .dll.  libhamlib, sqlite3 and OpenSSL are PACKAGES on
-#                Linux, resolved by the dynamic linker from the system, not
-#                files carried beside the binary.  That is a real difference in
-#                kind and not an omission: bundling them would mean vendoring
-#                shared objects and setting an rpath, which is a decision
-#                nobody has made.  inpout32 has no Linux counterpart at all --
+#   NOT shipped  every .dll.  sqlite3 and OpenSSL are PACKAGES on Linux,
+#                resolved by the dynamic linker from the system, and so are
+#                HamLib's own dependencies (libusb).
+#   SHIPPED      on Linux, the pinned libhamlib.so.4 beside the binary
+#                (package_hamlib).  inpout32 has no Linux counterpart at all --
 #                LPT keying there is ppdev, which is a port, not a packaging
 #                question.
 #   NOT shipped  tr4w.dbg.  -Xg is not passed (see compile), so there is none.
@@ -1580,6 +1626,11 @@ PLIST
       # AppImage copies $stage into usr/bin, so it carries it too.
       if ! package_tailcat "$stage" "$stage"; then
          record FAIL 'package' 'libtailcat could not be built'
+         return 1
+      fi
+      # The AppImage takes HamLib from here too.
+      if ! package_hamlib "$stage"; then
+         record FAIL 'package' 'HamLib could not be built'
          return 1
       fi
       if [ -f "${SERVER_EXE:-}" ]; then

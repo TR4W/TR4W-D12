@@ -351,6 +351,10 @@ type
     (* A resize that kept ws: stretch the bottom band to the new width, bounds
       only. See RescaleToClient. *)
     procedure RestretchBottomBand;
+    (* macOS ONLY, wired in Loaded: the status strip's text, bold and inset
+      from the window's rounded corner. See STATUS_STRIP_LEFT_INSET_96. *)
+    procedure StatusBarDrawPanel(StatusBar: TStatusBar; Panel: TStatusPanel;
+                                 const Rect: TRect);
   protected
     (* After streaming: the status strip gets its fitted font here, so a
       form that is only streamed -- as the unit tests do -- carries it too.
@@ -2427,11 +2431,33 @@ var
    (* The pixel size ApplyStatusStripFont last chose; 0 before the first. *)
    GLastStatusStripPx: integer = 0;
 
+const
+   (* THE macOS STATUS STRIP IS BOLD AND STARTS CLEAR OF THE WINDOW'S ROUNDED
+     BOTTOM-LEFT CORNER (NY4I, 2026-12-03: the corner hid the first letters).
+
+     WHY THE PANELS ARE OWNER-DRAWN THERE, AND ONLY THERE. The cocoa widget set
+     draws a TStatusBar panel through one NSButtonCell whose font it fixes at
+     creation -- NSFont.systemFontOfSize(smallSystemFontSize),
+     TCocoaWSStatusBar.CreateHandle (cocoawscomctrls.pas, Lazarus 4.8) -- and
+     starts each panel's text at the panel's own left edge
+     (TCocoaStatusBar.drawRect, cocoastatusbar.pas). So neither the control's
+     Font.Style nor any property reaches the text on the Mac: the native levers
+     do not exist. psOwnerDraw and the control's own OnDrawPanel are the LCL's
+     route for that; the text stays in Panels[].Text, so nothing that reads or
+     writes the strip changes. Windows and Linux keep the widget set's drawing. *)
+   STATUS_STRIP_LEFT_INSET_96 = {$IFDEF DARWIN}12{$ELSE}0{$ENDIF};
+   (* The left pad of every other panel, as the cell gave it. *)
+   STATUS_PANEL_TEXT_PAD_96 = 4;
+   STATUS_STRIP_FONT_STYLE: TFontStyles = {$IFDEF DARWIN}[fsBold]{$ELSE}[]{$ENDIF};
+
 procedure ApplyStatusStripFont(const aBar: TStatusBar; const aStripWidth: integer);
 const
    (* Today's Windows strip: Segoe UI 9 pt, 12 px at 96 DPI. Set in POINTS
      so it scales with the screen the way the system font did. *)
-   START_POINTS = 9;
+   (* macOS: 11, the size the cocoa cell drew the strip in before it was
+     owner-drawn (NSFont.smallSystemFontSize); cocoa reports 72 ppi, so 9 pt
+     would be 9 px there and SMALLER than the text it replaces. *)
+   START_POINTS = {$IFDEF DARWIN}11{$ELSE}9{$ENDIF};
    (* Below this the text stops being worth showing; at the floor a long
      status clips rather than turning to dots. *)
    FLOOR_PX = 8;
@@ -2501,14 +2527,16 @@ begin
 
    (* The NARROWEST panel: LayOutStatusPanels gives every panel but the last
      Width div Count, and the last the remainder, which is never less. *)
-   room := aStripWidth div aBar.Panels.Count - PANEL_TEXT_INSET;
+   room := aStripWidth div aBar.Panels.Count - PANEL_TEXT_INSET
+           - aBar.Scale96ToForm(STATUS_STRIP_LEFT_INSET_96);
 
    face := Settings.Font.Face;
    if face <> '' then
       begin
       aBar.Font.Name := LclText(face);
       end;
-   aBar.Font.Style := [];
+   (* Bold on macOS, so the fit below measures the text as it is drawn. *)
+   aBar.Font.Style := STATUS_STRIP_FONT_STYLE;
    aBar.Font.Size := START_POINTS;
 
    probe := TBitmap.Create;
@@ -2551,9 +2579,50 @@ begin
 end;
 
 procedure TTR4WMainForm.Loaded;
+{$IFDEF DARWIN}
+var
+   i: integer;
+{$ENDIF}
 begin
    inherited Loaded;
+{$IFDEF DARWIN}
+   (* See STATUS_STRIP_LEFT_INSET_96 for why the Mac strip is owner-drawn. *)
+   for i := 0 to sbStatus.Panels.Count - 1 do
+      begin
+      sbStatus.Panels[i].Style := psOwnerDraw;
+      end;
+   sbStatus.OnDrawPanel := StatusBarDrawPanel;
+{$ENDIF}
    ApplyStatusStripFont(sbStatus, MainWindowLayoutWidth);
+end;
+
+procedure TTR4WMainForm.StatusBarDrawPanel(StatusBar: TStatusBar;
+                                           Panel: TStatusPanel;
+                                           const Rect: TRect);
+var
+   r:     TRect;
+   style: TTextStyle;
+begin
+   r := Rect;
+   if Panel.Index = 0 then
+      begin
+      r.Left := r.Left + Scale96ToForm(STATUS_STRIP_LEFT_INSET_96);
+      end
+   else
+      begin
+      r.Left := r.Left + Scale96ToForm(STATUS_PANEL_TEXT_PAD_96);
+      end;
+
+   (* The strip's own Font, which ApplyStatusStripFont fitted (bold here). *)
+   StatusBar.Canvas.Font := StatusBar.Font;
+   StatusBar.Canvas.Brush.Style := bsClear;
+
+   style := StatusBar.Canvas.TextStyle;
+   style.Layout     := tlCenter;
+   style.SingleLine := True;
+   style.Clipping   := True;
+   style.Opaque     := False;
+   StatusBar.Canvas.TextRect(r, r.Left, r.Top, Panel.Text, style);
 end;
 
 procedure TTR4WMainForm.StatusBarResize(Sender: TObject);

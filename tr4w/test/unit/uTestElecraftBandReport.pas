@@ -61,6 +61,7 @@ type
       procedure Test_Serial_Reopen_FirstBNRequeries;
       procedure Test_K4Serial_Reopen_FirstBNRequeries;
       procedure Test_K4Serial_Reopen_AsksTXTestAtOnce;
+      procedure Test_K4Network_PollAsksNoTXTest;
    public
       procedure RunAllTests; override;
    end;
@@ -619,8 +620,25 @@ begin
    end;
 end;
 
+(* The network K4 is on AI5 and pushes TS itself (NY4I, 2026-12-04). *)
+procedure TElecraftBandReportTests.Test_K4Network_PollAsksNoTXTest;
+var
+   r: TK4BandProbe;
+begin
+   BeginTest('K4 on the network: the poll asks no TS;');
+   r := TK4BandProbe.Create;
+   try
+      r.PollRadioState;
+      CheckEquals(1, CountOf('PING;', r.sent), 'precondition: this is the network poll');
+      CheckEquals(0, CountOf('TS;', r.sent), 'the network poll must not ask TS;');
+   finally
+      r.Free;
+   end;
+end;
+
 procedure TElecraftBandReportTests.RunAllTests;
 begin
+   Test_K4Network_PollAsksNoTXTest;
    Test_K4_StormSequence_OneRequery_BandFromFrequency;
    Test_Serial_StormSequence_OneRequery_BandFromFrequency;
    Test_K4_BNDollar_DoesNotTouchVFOA;

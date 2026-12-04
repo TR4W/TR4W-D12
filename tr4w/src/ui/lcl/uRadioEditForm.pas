@@ -220,14 +220,21 @@ type
       procedure HandleCancel(Sender: TObject);
       procedure HandleShow(Sender: TObject);
       procedure HandleClose(Sender: TObject; var Action: TCloseAction);
+      procedure HandleCloseQuery(Sender: TObject; var CanClose: boolean);
    private
       // STATE, not controls: nothing here is streamed, so it keeps the F prefix
       // and stays private.
       FRadio: TRadioDefinition;
-      // What the radio looked like when the editor opened.  Comparing against
-      // this answers "did anything change" exactly, with no dirty flag to keep
-      // in step with the control count.
-      FSnapshot: TRadioDefinition;
+      (* WHAT THE CONTROLS HELD WHEN THE RADIO WAS LOADED, and its transport
+        (a tab, which the signature does not read). Comparing against these
+        answers "did anything change" with no dirty flag to keep in step with
+        the control count. Not a clone compared through SaveTo: an untouched
+        new radio has no type, does not validate, and read as changed. *)
+      FCleanSignature: AnsiString;
+      FCleanTransport: TRadioTransport;
+      (* Set when the close question's Save stored the edits, so the close
+        reports them accepted. *)
+      FAcceptedOnClose: boolean;
       FOnDone: TRadioEditDone;
       FOnTypeChanged: TNotifyEvent;
       // Advanced is a tab but NOT a transport, so the transport is REMEMBERED
@@ -261,7 +268,8 @@ type
       procedure LoadFromRadio;
       function SaveToRadio(out aError: string): boolean;
       function SaveTo(const aTarget: TRadioDefinition; out aError: string): boolean;
-      function IsModified: boolean;
+      (* The close question's Save: AcceptEdits, remembered for HandleClose. *)
+      function SaveForClose: boolean;
       procedure UpdateEnabledState;
       (* EVERY FIELD'S TOOLTIP, from the help catalogue in the UI language,
         through the one rule Preferences uses (ApplyCommandHelpHint). The
@@ -299,6 +307,9 @@ type
         EditRadio / EditRadioIn -- exactly what Save and close does, minus
         closing.  False (after telling the operator why) when it was refused. *)
       function AcceptEdits: boolean;
+      (* True when the controls hold something other than what was loaded --
+        what Escape, Cancel and the X ask about (MayCloseWithChanges). *)
+      function IsModified: boolean;
       (* The registry id of the radio type chosen in the combo, '' when none
         is chosen yet -- what a host asks to decide what else to offer. *)
       function SelectedRegistryId: string;
@@ -627,8 +638,9 @@ begin
    // window handle with the coexistence layer -- and keyboard handling is what
    // that registration exists for.  Re-assigning the same handlers costs
    // nothing and makes a designer accident survivable.
-   OnShow  := HandleShow;
-   OnClose := HandleClose;
+   OnShow       := HandleShow;
+   OnClose      := HandleClose;
+   OnCloseQuery := HandleCloseQuery;
 
    // Every control exists the moment streaming finishes, so the guard that
    // BuildControls needed is satisfied earlier now -- but it is still needed.
@@ -789,55 +801,9 @@ begin
    end;
 end;
 
-(* SELECT THE PORT THIS RADIO IS ACTUALLY CONFIGURED FOR, whatever spelling
-  it is stored in and whether or not the port is plugged in right now.
-
-  TWO WAYS THE PLAIN SelectByTag LOST A PORT, and NY4I hit both on 2026-09-14
-  with a station whose radios predate the port-naming change:
-
-  1. AN OLD SPELLING. The store held 'SERIAL 15'; the combo's tags are OS
-     names ('COM15'), so nothing matched. DeviceNameFromStoredPort is the
-     translation that already exists for exactly this -- uRadioConfigApply
-     uses it to OPEN the port -- so the editor was the one place that did not
-     know both spellings.
-
-  2. A PORT THAT IS NOT PRESENT. A USB adapter unplugged at that moment, or a
-     config carried from another machine. COM18 is configured, COM18 is not
-     enumerated, nothing matches.
-
-  AND THE FALLBACK MADE EITHER ONE DESTRUCTIVE. SelectByTag drops to
-  ItemIndex := 0 when no tag matches, and item 0 of a port combo is NONE --
-  so the dialog came up showing no port, and pressing OK wrote that back.
-  MERELY OPENING THE EDITOR CLEARED THE PORT. The operator's report was "I had
-  to re-select the serial port", which is the polite version: the value was
-  gone whether they noticed or not, and for the unplugged case it would have
-  happened to a perfectly good configuration.
-
-  SO AN UNMATCHED PORT IS ADDED TO THE LIST AND SELECTED, labelled so it is
-  obvious it is not currently there. The operator sees what the radio is set
-  to, can leave it alone, and OK writes back the same value. That is the same
-  principle as the greyed unsupported ports FillSerialPortCombo already adds:
-  show it, mark it, do not silently drop it. *)
-procedure SelectStoredPort(const aCombo: TComboBox; const aStored: string);
-var
-   wanted: string;
-begin
-   (* Both spellings, one answer. '' and 'NONE' come back as '', which is a
-     real selection rather than a failure to match. *)
-   wanted := DeviceNameFromStoredPort(aStored);
-   if wanted = '' then
-      begin
-      SelectByTag(aCombo, PORT_NONE);
-      Exit;
-      end;
-
-   if not HasTag(aCombo, wanted) then
-      begin
-      AddComboItem(aCombo, wanted + '  ' + TC_PREFS_PORT_NOT_PRESENT, wanted);
-      end;
-
-   SelectByTag(aCombo, wanted);
-end;
+(* SelectStoredPort lives in uLCLFormHelpers now: the keyer editor and the
+  rotator page need exactly the same rule, and a second copy is how they
+  drift. *)
 
 // Drives the three pickers from an '8N1'-style string.  An unparseable or
 // empty value falls back to 8N1 -- the near-universal default -- rather than
@@ -927,13 +893,10 @@ begin
    FRadio  := aRadio;
    FOnDone := aOnDone;
 
-   FreeAndNil(FSnapshot);
-   if aRadio <> nil then
-      begin
-      FSnapshot := aRadio.Clone;
-      end;
    PopulatePortCombos;   // ports may have changed since the form was built
    LoadFromRadio;
+   FCleanSignature := ControlValuesSignature(Self);
+   FCleanTransport := FTransport;
 end;
 
 procedure TRadioEditForm.LoadFromRadio;
@@ -1081,38 +1044,15 @@ end;
 
 destructor TRadioEditForm.Destroy;
 begin
-   FreeAndNil(FSnapshot);
    inherited Destroy;
 end;
 
-// True when the controls hold something different from what was loaded.  It
-// works by writing the controls into a scratch copy and comparing -- so it can
-// never disagree with what OK would actually save, which a hand-maintained
-// dirty flag eventually does.
+(* True when the controls hold something different from what was loaded. *)
 function TRadioEditForm.IsModified: boolean;
-var
-   scratch: TRadioDefinition;
-   err: string;
 begin
-   Result := False;
-   if (FRadio = nil) or (FSnapshot = nil) then
-      begin
-      Exit;
-      end;
-
-   scratch := FRadio.Clone;
-   try
-      // A scratch copy that will not even validate is certainly not identical
-      // to the snapshot, so treat that as modified and let the prompt appear.
-      if not SaveTo(scratch, err) then
-         begin
-         Result := True;
-         Exit;
-         end;
-      Result := not scratch.SameAs(FSnapshot);
-   finally
-      scratch.Free;
-   end;
+   Result := (FRadio <> nil) and
+             ((ControlValuesSignature(Self) <> FCleanSignature) or
+              (FTransport <> FCleanTransport));
 end;
 
 function TRadioEditForm.SaveToRadio(out aError: string): boolean;
@@ -1707,26 +1647,40 @@ begin
       end;
 end;
 
+(* CANCEL, AND SO ESCAPE, CLOSE THE WAY THE X DOES: HandleCloseQuery asks
+  when there are changes (NY4I, 2026-12-04). *)
 procedure TRadioEditForm.HandleCancel(Sender: TObject);
 begin
-   Hide;
-   if Assigned(FOnDone) then
-      begin
-      FOnDone(False);
-      end;
+   Close;
 end;
 
 procedure TRadioEditForm.HandleShow(Sender: TObject);
 begin
 end;
 
+function TRadioEditForm.SaveForClose: boolean;
+begin
+   Result := AcceptEdits;
+   FAcceptedOnClose := Result;
+end;
+
+procedure TRadioEditForm.HandleCloseQuery(Sender: TObject; var CanClose: boolean);
+begin
+   FAcceptedOnClose := False;
+   CanClose := MayCloseWithChanges(IsModified, Caption, SaveForClose, nil);
+end;
+
 procedure TRadioEditForm.HandleClose(Sender: TObject; var Action: TCloseAction);
+var
+   accepted: boolean;
 begin
    Action := caHide;
-   // Closing with the window button means Cancel: the operator did not accept.
+   (* Not accepted unless the close question's Save stored the edits. *)
+   accepted := FAcceptedOnClose;
+   FAcceptedOnClose := False;
    if Assigned(FOnDone) then
       begin
-      FOnDone(False);
+      FOnDone(accepted);
       end;
 end;
 

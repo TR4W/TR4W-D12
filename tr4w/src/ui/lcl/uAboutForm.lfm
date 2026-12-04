@@ -37,6 +37,12 @@ object frmAbout: TfrmAbout
     OnClick = lblURLClick
   end
   object btnOK: TButton
+    AnchorSideRight.Control = Owner
+    AnchorSideRight.Side = asrBottom
+    Anchors = [akTop, akRight]
+    AutoSize = True
+    BorderSpacing.Right = 16
+    Constraints.MinWidth = 80
     Left = 304
     Height = 25
     Top = 264

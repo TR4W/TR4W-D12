@@ -101,6 +101,8 @@ type
       Loaded: string;
       Derivable: boolean;
       OperatorOwned: boolean;
+      (* What the box showed once the window had loaded. *)
+      Shown: string;
    end;
 
    TfrmSetupWizard = class(TForm)
@@ -288,6 +290,9 @@ type
       (* The country file is being fetched on its own thread, and its done-event
         is a method of this form -- so the form must not be freed under it. *)
       FDownloading: boolean;
+      (* "Create configuration" has run: nothing is left to discard. *)
+      FCommitted: boolean;
+      FContinentShown: string;
       (* The result page's two texts: the brief report, and the same with the
         detail lines added, which "Show details" switches to. *)
       FReportBrief: string;
@@ -339,6 +344,8 @@ type
       procedure CommitStation(const aStore: TRadioConfigStore;
                               var aReport: string);
       procedure Commit;
+      procedure RememberShownStation;
+      function OperatorChanged: boolean;
       procedure SplitPickedServer(aData: PtrInt);
    public
       constructor Create(AOwner: TComponent); override;
@@ -348,6 +355,24 @@ type
         still empty, and says so. *)
       procedure ApplyCallbook(const aRec: TCallbookRecord);
    end;
+
+(* CANCEL, ESCAPE AND THE X ASK BEFORE THROWING AN ENTERED SETUP AWAY
+  (NY4I, 2026-12-04).  A variable, as uLCLFormHelpers.UnsavedChangesQuestion
+  is, so a test answers it and no modal opens.  True means discard. *)
+type
+   TDiscardSetupQuestion = function(const aTitle: TCaption): boolean;
+
+var
+   (* nil means the real two-button question. *)
+   DiscardSetupQuestion: TDiscardSetupQuestion;
+
+(* The decision.  A download keeps the window open (its done-event is the
+  form's).  Otherwise it closes at once unless the operator changed something
+  that has not been created yet; aNobodyToAsk (shutting down, --unattended)
+  never asks. *)
+function SetupWizardMayClose(const aDownloading, aCommitted, aChanged,
+                             aNobodyToAsk: boolean;
+                             const aTitle: TCaption): boolean;
 
 (* Open the wizard, or bring the open one forward.  Refuses, with a message,
   while Preferences is on screen: both edit the same libraries from their own
@@ -403,6 +428,7 @@ uses
    uCallbookFactory,    // LookupCallsignAsync
    LCLIntf,             // GetWindowRect -- the LCL's own, not the Windows unit's
    utils_text,          // LclText -- a UTF-16 string onto an LCL property
+   uUnattendedGuard,    // UnattendedGuardInstalled
    MainUnit;            // logger
 
 const
@@ -432,6 +458,39 @@ begin
    if gCallbookTarget <> nil then
       begin
       gCallbookTarget.ApplyCallbook(aRec);
+      end;
+end;
+
+(* Keep going is the default AND what Escape on the question does. *)
+function AskDiscardSetupDialog(const aTitle: TCaption): boolean;
+begin
+   Result := QuestionDlg(aTitle,
+                         LclText(SWizDiscardQuestion),
+                         TMsgDlgType.mtConfirmation,
+                         [mrYes, LclText(SWizDiscard),
+                          mrNo, LclText(SWizKeepGoing), 'IsDefault', 'IsCancel'],
+                         0) = mrYes;
+end;
+
+function SetupWizardMayClose(const aDownloading, aCommitted, aChanged,
+                             aNobodyToAsk: boolean;
+                             const aTitle: TCaption): boolean;
+begin
+   if aDownloading then
+      begin
+      Result := False;
+      end
+   else if aCommitted or (not aChanged) or aNobodyToAsk then
+      begin
+      Result := True;
+      end
+   else if Assigned(DiscardSetupQuestion) then
+      begin
+      Result := DiscardSetupQuestion(aTitle);
+      end
+   else
+      begin
+      Result := AskDiscardSetupDialog(aTitle);
       end;
 end;
 
@@ -525,6 +584,39 @@ begin
 
    FPlan := SetupPagePlan([]);
    FIndex := 0;
+   RememberShownStation;
+end;
+
+procedure TfrmSetupWizard.RememberShownStation;
+var
+   f: TWizStationField;
+begin
+   for f in FFields do
+      begin
+      f.Shown := string(f.Edit.Text);
+      end;
+   FContinentShown := string(cbxContinent.Text);
+end;
+
+(* HAS THE OPERATOR ENTERED ANYTHING?  A ticked item, or a Station box that
+  differs from what it showed.  A derived box counts only once it is the
+  operator's: a country file download fills those by itself.  Every later page
+  exists only for a ticked item, so the checklist covers them. *)
+function TfrmSetupWizard.OperatorChanged: boolean;
+var
+   f: TWizStationField;
+begin
+   Result := (TickedItems <> []) or
+             (FContinentOwned and
+              (not UnicodeSameText(string(cbxContinent.Text), FContinentShown)));
+   for f in FFields do
+      begin
+      if ((not f.Derivable) or f.OperatorOwned) and
+         (not UnicodeSameText(string(f.Edit.Text), f.Shown)) then
+         begin
+         Result := True;
+         end;
+      end;
 end;
 
 (* THE GEOMETRY, once the inherited call has scaled the form
@@ -2257,7 +2349,9 @@ end;
   X cannot end a startup run from under it. *)
 procedure TfrmSetupWizard.HandleCloseQuery(Sender: TObject; var CanClose: boolean);
 begin
-   CanClose := not FDownloading;
+   CanClose := SetupWizardMayClose(FDownloading, FCommitted, OperatorChanged,
+                                   Application.Terminated or UnattendedGuardInstalled,
+                                   Caption);
 end;
 
 { ------------------------------------------------------------- country file ---- }
@@ -2449,6 +2543,7 @@ var
    rotator: TRotatorDefinition;
    profile: TStationProfile;
 begin
+   FCommitted := True;
    report := '';
    details := '';
    ticked := TickedItems;

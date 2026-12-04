@@ -1,5 +1,16 @@
 # Bench queue — what is waiting for a real run
 
+- [ ] **Rotator window: current heading, call pre-fill, Stop turning (2026-12-04).** Unit tests only
+  (loopback and byte tests); no controller and no window has been seen. Per rotator type on hand
+  (table in `ROTATOR_BENCH_STATUS.md`): (1) Open Windows > Rotator: "Current heading" matches the
+  controller's display and follows a hand turn; power the controller off: a dash within a few seconds,
+  one log line, no repeats; power on: it comes back. (2) Turn, then press Stop turning mid-travel: the
+  antenna stops. RC2800 especially (two commands sent back to back); DCU-1 `AS1;`. (3) RT-21 TCP:
+  turn while the window is polling, then Stop within half a second of Turn; Find RT-21 while the
+  window is open. (4) Type a call in the main window: the destination fills, nothing turns; clear the
+  call: it clears; type your own text first: it is kept; open the window with a call already entered.
+  (5) Orion and PstRotator: dash and a disabled Stop button. (6) The window's layout at its minimum size.
+
 - [ ] **DX cluster window: server list and commands file (#415, #404, 2026-12-02).** Needs a real
   cluster and a window to look at; the leaves are unit-tested, the window and the link are not.
   (1) One defined cluster with a name, current server the same address: the drop-down shows ONE entry,
@@ -348,6 +359,22 @@ swallowed menu, invisible entry fields, a double caret, a window collapsed to
 named `K3S`, Escape not closing a dialog, a settings field accepting letters, and
 a message key written with four bytes of garbage on the end. The gates are good
 at what they cover; this is the list of what they cannot see.
+
+---
+
+## Added 2026-12-04 -- EDITING DIALOGS ASK BEFORE LOSING CHANGES, ON ESC, CANCEL AND X (lcl-ui)
+
+One question, `uLCLFormHelpers.MayCloseWithChanges`: "Save your changes before closing?", Yes (default) / No / Cancel, titled with the dialog's own caption. Run each check by Escape, by the Cancel button and by the window's X.
+
+- [ ] **Untouched closes at once.** Open each of: Preferences > Radios Add and Edit, CW keyers Add and Edit, UDP Add and Edit, the external logger editor (Add and Edit), Band plan, Edit Message (Alt-P, a row), Tools > This Contest's Values. Close without touching anything. EXPECT no question. In particular an untouched NEW radio (no type) and NEW keyer (no port) must not ask.
+- [ ] **Changed asks.** Change one field in each and close. EXPECT the question. Cancel: the dialog stays with the change. No: it closes and the change is gone (reopen to see). Yes: saved as OK would save; a value OK would refuse (keyer with no port, UDP port 0, Edit Message with an unknown {word}) shows OK's message and the dialog STAYS open.
+- [ ] **Changed back is not a change.** Type a character and delete it, then close. EXPECT no question.
+- [ ] **OK never asks.** OK / Save in each dialog closes without the question.
+- [ ] **A grid with a cell open** (Band plan, This Contest's Values). Type in a cell and, WITHOUT leaving it: (a) press Esc ONCE -- EXPECT the cell edit is undone and the dialog stays (no question); (b) press Esc a SECOND time -- EXPECT the dialog closes with no question if the cell was put back; (c) type again and click the X with the cell open -- EXPECT the question, and Yes stores the typed value. Record what Esc once vs twice actually does on Windows, gtk2 and cocoa.
+- [ ] **External logger: a logbook list loading.** Edit a logger with a key so the drop-down loads; close while it loads without changing anything. EXPECT no question, and the window closes when the load ends. Change a field, close, answer No while it loads: EXPECT ONE question, not a second when the load ends.
+- [ ] **Preferences: Add/Edit while an editor is showing.** Open the radio editor (Edit), change a field, then press Edit (or Add) in Preferences again. EXPECT the question; Cancel keeps the editor in front with the change; No reloads it with the new choice; Yes saves the first edit and then opens the new one. Same for CW keyers and UDP. With the editor UNCHANGED, Add/Edit reopens it on the new choice with no question.
+- [ ] **This Contest's Values, Yes in the question** runs OK's own confirmations; answering its "Also correct contacts already logged?" with Yes leaves the window on the correction step. The correction step itself does not ask on close (it changes nothing until its button).
+- [ ] **NOT DONE: the setup wizard** still closes without asking (Save has no meaning mid-wizard; it needs its own wording -- see the report).
 
 ---
 
@@ -2943,6 +2970,16 @@ corpus checks the bytes; the menu route and the SCP upload have not been run.
 A sponsor that wants the call as the file name (Georgia QP, Russian DX) gets a
 manual rename by the operator. NY4I, 2026-10-26: no export option for it.
 
+## Added 2026-12-04 -- K3 / KX3 TX TEST FROM `IC`
+
+Unit-tested from constructed bytes only; no real radio has answered.
+
+- [ ] **K3, KX3 (and KX2 set up as KX3).** Toggle TX TEST at the rig while
+  receiving: EXPECT `INH` in the PTT box within a poll, `OFF` when it goes.
+  Key in test mode: red `INH` and the status message.
+- [ ] **The radio otherwise behaves as before** -- these two now read replies
+  byte for byte: frequency, mode, split, CW by CAT, DVK.
+
 ## Added 2026-10-26 -- K4 TX TEST MODE IS SHOWN ON A KEY-UP (issue #97 phase 2)
 
 Unit-tested: the decision (`uTestTXInhibitAlert`), a CW message through the
@@ -2981,7 +3018,11 @@ screen. Put the K4 in TX TEST mode (`TS1`) and keep tr4w.log open.
   radio that will not transmit* (`PTT TX INHIBIT BEEP`). BEEP ENABLE must
   also be on -- it is the master cue every beep obeys. EXPECT one warning
   beep per key-up and none with the box unticked.
-- [ ] **No dialog, ever**, and nothing at all while receiving in test mode.
+- [ ] **No dialog, ever.**
+- [ ] **INH while receiving (NY4I, 2026-12-04).** Switch TX TEST on at the rig
+  without keying: EXPECT the PTT box to read `INH` on its NORMAL background and
+  nothing on the status panel. Key: red, as above. TX TEST off: `OFF`. SO2R:
+  the box follows the active radio when you switch.
 - [ ] **SO2R, keyers swapped (issue #97 review).** Two radios on CW-by-CAT,
   radio 2 in test mode, send to the inactive radio (Ctrl-A or a dueling
   CQ), then press SPACE in S&P with nothing in the call window (it sends
@@ -2999,17 +3040,10 @@ Unit-tested: the `TSn;` parse, a reply split across reads, the connect-time
 the evidence is the log (what a key-up SHOWS is the phase 2 entry above). Set DEBUG LOG LEVEL = DEBUG (TRACE for
 the second item's raw lines).
 
-- [ ] **Does the K4 PUSH `TS` when test mode is toggled at the front panel?**
-  TR4W asks `TS;` at every link-up and then every 5 s, because whether the
-  radio sends it unsolicited under auto-info is UNKNOWN. Network K4 (AI5),
-  then serial K4 (AI2). Toggle TX TEST on and off at the rig several times,
-  a few seconds apart. EXPECT `[TX inhibit] ON -- the radio reports: TX
-  test mode` and `[TX inhibit] OFF` for each toggle. The QUESTION is the
-  delay: if every line lands within a fraction of a second of the toggle,
-  the K4 pushes it; if they land up to 5 s late, only the poll is finding
-  it. At TRACE, a pushed one shows `Received from radio: (TS1)` with no
-  `TS;` sent just before it. Report which, per transport -- if it is
-  pushed, the 5 s poll can go.
+- [ ] **Does a SERIAL K4 push `TS`?** The network K4 does (NY4I, 2026-12-04),
+  so the network poll no longer asks. Serial still asks `TS;` every 5 s. With
+  auto-info on, toggle TX TEST at the rig at TRACE: a pushed one shows
+  `Received from radio: (TS1)` with no `TS;` sent just before it.
 - [ ] **How fast does the K4 report TX state?** Matters only for phase 2's
   second trigger (keying from a footswitch or mic PTT, which TR4W did not
   start). Key the K4 from the front panel / PTT, network and serial. At
@@ -8317,3 +8351,11 @@ Unit tests pin the minute/hour decision (`uTestClockChange`); nothing here has b
 
 - [ ] **macOS: the TRMASTER.DTA download stays out of the bundle.** On a signed, notarized /Applications/TR4W.app that you own, Help > download TRMASTER.DTA. EXPECT tr4w.log to say `[TRMaster] downloading to` a path under ~/Library/Application Support/TR4W (not Contents/Resources), the file to be there, `codesign --verify --deep --strict /Applications/TR4W.app` to print nothing and exit 0, and Super Check Partial to answer from the new file. The primary URL tr4w.github.io/TRMASTER.DTA returned 404 on 2026-12-02 and only the tr4w.net fallback worked; that is not changed here.
 - [ ] **POTA activation from several parks (issue 397).** Set MY PARK to `US-0663,US-0664` (or any two). EXPECT: the sent-exchange line above the call window shows both parks and is not cut; if three or more parks do not fit the label, say how it looks.
+
+## Added 2026-12-04 -- setup wizard discard question, RT-21 retries, dupe sheet titles
+
+Unit tests only; no window and no controller has been seen.
+
+- [ ] **Setup wizard discard question.** Tools > Setup Wizard, touch nothing: Esc, Cancel and the X each close at once. Type something (or tick an item): each of the three asks; Enter and Esc on the question keep the wizard with what was typed; "Discard setup" closes it. Also on the first-run (startup) wizard, and with Esc while a radio or logger page is showing. After "Create configuration" nothing asks. Closing TR4W with the wizard open does not hang or ask.
+- [ ] **RT-21 TCP missed reply (hardware).** Leave the rotator window open for a session and turn a few times: tr4w.log shows `no heading reply; attempt 2 of 3` at most now and then, without `heading readback failed` after it; Stop during a turn is still immediate. Power the controller off: the dash still appears within several seconds.
+- [ ] **Dupe sheet titles follow the radio.** Open both dupe sheets (SO2R), then activate another profile, and separately change a radio in an active slot in Preferences and save: both titles name the new radio, like the radio panels.

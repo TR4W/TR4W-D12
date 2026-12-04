@@ -45,6 +45,8 @@ uses
 type
    TRotatorDCU1 = class(TRotatorBase)
    protected
+      procedure DeclareCapabilities; override;
+      function StopFrame: TBytes; override;
       function TurnFrame(const aAzimuth: integer): TBytes; override;
    public
       class function DisplayName: string; override;
@@ -71,6 +73,18 @@ end;
 function TRotatorDCU1.TurnFrame(const aAzimuth: integer): TBytes;
 begin
    Result := Ascii(Format('AP1%.3d;AM1;', [aAzimuth]));
+end;
+
+procedure TRotatorDCU1.DeclareCapabilities;
+begin
+   SetCapabilities([rcStop]);
+end;
+
+function TRotatorDCU1.StopFrame: TBytes;
+begin
+   // Hamlib rotorez.c dcu1_rot_stop.  Its DCU-1 model has no get_position,
+   // so there is no readback here.
+   Result := Ascii('AS1;');
 end;
 
 // A NAMED unit-level function, not an anonymous one.  The registry's factory type is a

@@ -84,6 +84,7 @@ uses
   uMainForm,   { the main window's elements are LCL controls }
   uRadioPanelForm,   { RadioPanelsRefreshActive -- the panels are forms }
   uRadioPolling,
+  uTXInhibitView,   (* NoteActiveRadioChanged *)
   uRadioRegistry,   // the rc* capability members (re-exported for using units)
   LOGSUBS2,
   uSettingsModel,   // Settings.Cw -- the CW settings that are not session state
@@ -650,6 +651,7 @@ begin
 
   SetUpToSendOnActiveRadio; // 4.62.1  issue 278 remove 4.54.2 comment on this line
   DisplayRadio(ActiveRadio);
+  NoteActiveRadioChanged;
   DisplayBandMode(ActiveBand, ActiveMode, False);
   UpdateTotals2;
   // THE ACTIVE-RADIO TINT.  These were two InvalidateRects, which worked

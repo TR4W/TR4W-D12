@@ -19,15 +19,23 @@ object frmIniRetire: TfrmIniRetire
     WordWrap = True
   end
   object chkDontAsk: TCheckBox
+    Constraints.MinWidth = 438
     Left = 16
     Height = 22
     Top = 136
     Width = 438
-    AutoSize = False
     Caption = 'chkDontAsk'
     TabOrder = 0
   end
   object btnYes: TButton
+    AnchorSideRight.Control = btnNo
+    AnchorSideRight.Side = asrTop
+    Anchors = [akTop, akRight]
+    AutoSize = True
+    BorderSpacing.Right = 8
+    Constraints.MaxHeight = 26
+    Constraints.MinHeight = 26
+    Constraints.MinWidth = 84
     Left = 278
     Height = 26
     Top = 162
@@ -38,6 +46,14 @@ object frmIniRetire: TfrmIniRetire
     TabOrder = 1
   end
   object btnNo: TButton
+    AnchorSideRight.Control = Owner
+    AnchorSideRight.Side = asrBottom
+    Anchors = [akTop, akRight]
+    AutoSize = True
+    BorderSpacing.Right = 16
+    Constraints.MaxHeight = 26
+    Constraints.MinHeight = 26
+    Constraints.MinWidth = 84
     Left = 370
     Height = 26
     Top = 162

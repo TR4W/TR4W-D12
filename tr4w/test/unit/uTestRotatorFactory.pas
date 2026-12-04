@@ -62,16 +62,31 @@ type
       procedure Test_AlfaSpidAddsThreeSixtyLikeTheLegacyCode;
       procedure Test_PSTRotatorIsTextAndNotSerial;
       procedure Test_AzimuthIsNormalisedOnce;
+      procedure Test_RotatorHeadingNumbersAndPaths;
+      procedure Test_RotatorHeadingPrefixes;
       procedure Test_SerialProfiles;
       procedure CheckSerialProfile(const aId: string; aBaud: integer; aBits: byte);
       procedure Test_UnknownRotatorIsNilNotAnException;
       procedure Test_StopIsRefusedWhenNotSupported;
+      procedure Test_StopAndQueryFrames;
+      procedure Test_HeadingParsers;
+      procedure Test_PrefillRule;
+      procedure Test_RT21TCPPollAndStop;
+      procedure Test_RT21MissedHeadingReplies;
+      procedure CheckBytes(const aExpected: RawByteString; const aActual: TBytes;
+                           const aWhat: string);
+      procedure CheckReply(const aId: string; const aReply: RawByteString;
+                           aHeading: integer; const aWhat: string);
    private
       FRT21Move: TEvent;
       FRT21MoveFrame: string;
       FRT21Identity: string;
       FRT21Status: string;
       FRT21Connects: LongInt;
+      FRT21Stops: LongInt;
+      FRT21Silent: LongInt;
+      FRT21Extra: LongInt;
+      FRT21Queries: LongInt;
       (* Every motion frame the fixture received, '|'-separated, when
         FRT21Lock is assigned; and a request to hang up on the next command. *)
       FRT21Lock: TCriticalSection;
@@ -92,6 +107,8 @@ uses
    uSettingsModel,
    uJSON,
    Forms,          (* Application.ProcessMessages -- runs a queued drop notice *)
+   LogGrid,
+   uCTYDAT,
    uRotatorControl,
    uRotatorBase,
    uRotatorRegistry,
@@ -612,11 +629,29 @@ begin
       aContext.Connection.Disconnect;
       Exit;
       end;
+   // A bare ';' is the RT-21 stop. A read that timed out is empty too, so
+   // only one that consumed the terminator counts.
+   if (command = '') and (not aContext.Connection.IOHandler.ReadLnTimedout) then
+      begin
+      InterlockedIncrement(FRT21Stops);
+      end;
    if command = 'BI1' then
       begin
+      InterlockedIncrement(FRT21Queries);
+      if InterlockedCompareExchange(FRT21Silent, 0, 0) > 0 then
+         begin
+         InterlockedDecrement(FRT21Silent);
+         Exit;
+         end;
       aContext.Connection.IOHandler.Write('BI1;38.', IndyTextEncoding_ASCII);
       Sleep(10);
       aContext.Connection.IOHandler.Write('0;', IndyTextEncoding_ASCII);
+      if InterlockedExchange(FRT21Extra, 0) <> 0 then
+         begin
+         (* A second, late answer nobody asked for. *)
+         Sleep(100);
+         aContext.Connection.IOHandler.Write('99.0;', IndyTextEncoding_ASCII);
+         end;
       end
    else if (command = 'R11') and (FRT21Identity <> '') then
       begin
@@ -814,6 +849,81 @@ begin
    CheckEquals(Ord('4'), Frame('ALFA SPID', 450)[1], '450 normalises to 90, then +360');
 end;
 
+procedure TRotatorFactoryTests.Test_RotatorHeadingNumbersAndPaths;
+const
+   invalid: array[0..5] of string = ('', '-1', '361', '99999999999', '90.5', '0x5A');
+var
+   heading, i: integer;
+begin
+   BeginTest('numeric rotator destinations use whole degrees and wrap at north');
+   CheckEquals(Ord(rdsReady), Ord(ResolveRotatorHeading('0', '', heading)), 'north needs no station grid');
+   CheckEquals(0, heading, 'north');
+   CheckEquals(Ord(rdsReady), Ord(ResolveRotatorHeading(' 359 ', '', heading)), 'trim surrounding spaces');
+   CheckEquals(359, heading, 'last degree before north');
+   CheckEquals(Ord(rdsReady), Ord(ResolveRotatorHeading('360', '', heading)), '360 is accepted');
+   CheckEquals(0, heading, '360 is sent as north');
+
+   for i := Low(invalid) to High(invalid) do
+      begin
+      heading := 90;
+      CheckEquals(Ord(rdsInvalid), Ord(ResolveRotatorHeading(invalid[i], '', heading)),
+                  'reject numeric input ' + QuotedStr(invalid[i]));
+      CheckEquals(-1, heading, 'discard the previous heading');
+      end;
+
+   CheckEquals(359, RotatorPathHeading(359, False), 'short path keeps the heading');
+   CheckEquals(180, RotatorPathHeading(0, True), 'long path at north');
+   CheckEquals(0, RotatorPathHeading(180, True), 'long path wraps to north');
+   CheckEquals(179, RotatorPathHeading(359, True), 'long path wraps past north');
+end;
+
+procedure TRotatorFactoryTests.Test_RotatorHeadingPrefixes;
+const
+   stationGrid = 'EM17';
+   destinations: array[0..5] of string = (' k4 ', 'K6', 'W1', 'K4ABC', 'VE3', 'JA1');
+   destinationGrids: array[0..5] of string = ('EM73', 'DM06', 'FN48', 'EM73', 'FN04', 'PM95');
+var
+   savedCountryData: CTYInterface;
+   ctyPath: string;
+   heading, i: integer;
+begin
+   BeginTest('rotator prefixes and calls use the existing country and district grids');
+   ctyPath := ExtractFilePath(ParamStr(0)) + '..' + PathDelim + '..' +
+              PathDelim + 'target' + PathDelim + 'cty.dat';
+   savedCountryData := CTY;
+   try
+      CTY := Default(CTYInterface);
+      if not ctyLoadInCountryFile(ctyPath, False, False, True) then
+         begin
+         CheckTrue(False, 'could not load ' + ctyPath);
+         Exit;
+         end;
+
+      for i := Low(destinations) to High(destinations) do
+         begin
+         CheckEquals(Ord(rdsReady), Ord(ResolveRotatorHeading(destinations[i], stationGrid, heading)),
+                     'resolve ' + destinations[i]);
+         CheckEquals(GetBeamHeading(stationGrid, destinationGrids[i]) mod 360, heading,
+                     'expected district grid for ' + destinations[i]);
+         end;
+
+      heading := 90;
+      CheckEquals(Ord(rdsInvalid), Ord(ResolveRotatorHeading('QQ9', stationGrid, heading)), 'unknown prefix');
+      CheckEquals(-1, heading, 'unknown prefix clears the previous heading');
+      heading := 90;
+      CheckEquals(Ord(rdsInvalid), Ord(ResolveRotatorHeading('K4?', stationGrid, heading)), 'embedded punctuation');
+      CheckEquals(-1, heading, 'malformed input clears the previous heading');
+      heading := 90;
+      CheckEquals(Ord(rdsNeedsGrid), Ord(ResolveRotatorHeading('K4', '', heading)), 'a prefix requires a station grid');
+      CheckEquals(-1, heading, 'empty station grid clears the previous heading');
+      heading := 90;
+      CheckEquals(Ord(rdsNeedsGrid), Ord(ResolveRotatorHeading('K4', 'ZZ99', heading)), 'malformed station grid');
+      CheckEquals(-1, heading, 'malformed station grid clears the previous heading');
+   finally
+      CTY := savedCountryData;
+   end;
+end;
+
 procedure TRotatorFactoryTests.CheckSerialProfile(const aId: string; aBaud: integer; aBits: byte);
 var
    r: TRotatorBase;
@@ -862,9 +972,10 @@ begin
    // other -- an empty frame would otherwise be sent to a live rotator.
    probe := TWireProbe.Create;
    probe.bytes := nil;
-   r := CreateRotator('YAESU', probe.Send);
+   r := CreateRotator('ORION', probe.Send);
    try
       CheckFalse(r.Supports(rcStop), 'no stop capability declared');
+      CheckFalse(r.Supports(rcReadAzimuth), 'nor readback');
       r.Stop;
       CheckTrue(probe.bytes = nil, 'and nothing was sent');
 
@@ -875,8 +986,328 @@ begin
    end;
 end;
 
+procedure TRotatorFactoryTests.CheckBytes(const aExpected: RawByteString;
+   const aActual: TBytes; const aWhat: string);
+var
+   i: integer;
+   same: boolean;
+begin
+   same := Length(aExpected) = Length(aActual);
+   if same then
+      begin
+      for i := 0 to High(aActual) do
+         begin
+         if Ord(aExpected[i + 1]) <> aActual[i] then
+            begin
+            same := False;
+            end;
+         end;
+      end;
+   CheckTrue(same, aWhat);
+end;
+
+(* The reply split at every byte, with garbage in front: nothing may be read
+  from a partial reply unless it is a shorter complete one, and the whole must
+  give the heading.  aHeading -1 means it must never be accepted. *)
+procedure TRotatorFactoryTests.CheckReply(const aId: string; const aReply: RawByteString;
+   aHeading: integer; const aWhat: string);
+var
+   r: TRotatorBase;
+   probe: TWireProbe;
+   buffer: RawByteString;
+   split, heading, got: integer;
+begin
+   probe := TWireProbe.Create;
+   r := CreateRotator(aId, probe.Send);
+   try
+      for split := 0 to Length(aReply) do
+         begin
+         got := -1;
+         buffer := Copy(aReply, 1, split);
+         if r.ParseHeadingReply(buffer, heading) then
+            begin
+            got := heading;
+            end;
+         buffer := buffer + Copy(aReply, split + 1, Length(aReply));
+         if r.ParseHeadingReply(buffer, heading) then
+            begin
+            got := heading;
+            end;
+         CheckEquals(aHeading, got, aId + ' ' + aWhat);
+         end;
+   finally
+      r.Free;
+      probe.Free;
+   end;
+end;
+
+procedure TRotatorFactoryTests.Test_StopAndQueryFrames;
+const
+   ZEROS: RawByteString = #0#0#0#0#0#0#0#0#0#0;
+
+   procedure One(const aId: string; const aStop, aQuery: RawByteString);
+   var
+      r: TRotatorBase;
+      probe: TWireProbe;
+   begin
+      probe := TWireProbe.Create;
+      probe.bytes := nil;
+      r := CreateRotator(aId, probe.Send);
+      try
+         r.Stop;
+         CheckBytes(aStop, probe.bytes, aId + ' stop bytes');
+         CheckBytes(aQuery, r.HeadingQuery, aId + ' query bytes');
+         CheckTrue((aStop <> '') = r.Supports(rcStop), aId + ' stop capability');
+         CheckTrue((aQuery <> '') = r.Supports(rcReadAzimuth), aId + ' read capability');
+      finally
+         r.Free;
+         probe.Free;
+      end;
+   end;
+
+begin
+   BeginTest('Stop and heading query bytes, per driver');
+   One('RT21', ';', 'BI1;');
+   One('RT21 TCP', ';', 'BI1;');
+   One('DCU1', 'AS1;', '');
+   One('YAESU', 'S'#13, 'C2'#13);
+   One('GS232AB', 'S'#13, 'C2'#13);
+   One('ALFA SPID', 'W' + ZEROS + #$0F#$20, 'W' + ZEROS + #$1F#$20);
+   One('RC2800', 'A'#13'S'#13, 'A'#13);
+   One('BG030', #10'A11H'#13, #10'A11O'#13);
+   One('ORION', '', '');
+   One('PSTROTATOR', '', '');
+end;
+
+procedure TRotatorFactoryTests.Test_HeadingParsers;
+begin
+   BeginTest('Heading replies: split anywhere, garbage and command echoes');
+   CheckReply('RT21', ' 38.0;', 38, 'padded tenths');
+   CheckReply('RT21', 'xx;131.6;', 132, 'garbage then a rounded heading');
+   CheckReply('RT21', 'B'#1'359.8;', 0, 'echo, SOH, rounds to north');
+   CheckReply('RT21', 'AP1090.0'#13';', -1, 'our own turn echoed');
+   CheckReply('RT21', '999.0;', -1, 'out of range');
+   CheckReply('GS232AB', '+0090+0000'#13#10, 90, 'GS-232A');
+   CheckReply('GS232AB', 'AZ=007   EL=000'#13#10, 7, 'GS-232B');
+   CheckReply('YAESU', '?>'#13#10'AZ=450'#13, 90, 'overlap travel');
+   CheckReply('YAESU', 'M090'#13'AZ=9x'#13, -1, 'echo and a damaged reply');
+   CheckReply('ALFA SPID', 'W'#4#5#0' ', 90, 'Rot1Prog 450 - 360');
+   CheckReply('ALFA SPID', 'zzWqW'#3#6#0' ', 0, 'resynchronises');
+   CheckReply('ALFA SPID', 'W4500'#1#0#0#0#0#0'/ ', -1, 'the turn command echoed');
+   CheckReply('RC2800', 'A P=  98.1 S=9 MV'#13, 98, 'moving form');
+   CheckReply('RC2800', 'A=43.7 S=9 M'#13#10, 43, 'short form');
+   CheckReply('RC2800', 'A'#13'A90'#13'E P= 10.0 S=9 S'#13'A ERR=05'#13, -1,
+      'echoes, elevation and errors');
+   CheckReply('BG030', #10'A11W247R'#13, 247, 'turning');
+   CheckReply('BG030', 'junk'#13#10'A11W005H'#13, 5, 'stopped, after noise');
+   CheckReply('BG030', #10'A11W090'#13, -1, 'our own turn echoed');
+end;
+
+procedure TRotatorFactoryTests.Test_PrefillRule;
+var
+   state: TRotatorPrefill;
+   box: string;
+
+   procedure Step(const aCall: string; aEditing: boolean; const aExpected, aWhat: string);
+   var
+      next: string;
+   begin
+      if RotatorPrefillDestination(state, aCall, box, aEditing, next) then
+         begin
+         box := next;
+         end;
+      CheckEquals(aExpected, box, aWhat);
+   end;
+
+begin
+   BeginTest('Rotator destination pre-fill from the call window');
+   state := Default(TRotatorPrefill);
+   box := '';
+   Step('K4', False, 'K4', 'a call entered before the window opens fills it');
+   Step('K4ABC', False, 'K4ABC', 'and follows the typing');
+   Step('', False, '', 'clearing the call clears the auto-fill');
+   Step('14025', False, '', 'a frequency is not a destination');
+   Step('VE3', False, 'VE3', 'next call');
+   box := '270';
+   Step('VE3XX', False, '270', 'operator text is kept');
+   Step('', False, '270', 'and survives the call being cleared');
+   box := '';
+   Step('G4', True, '', 'nothing while presets are being edited');
+   Step('G4', False, 'G4', 'applied afterwards');
+   box := '';
+   Step('G4', False, '', 'an operator who empties the box is left alone');
+end;
+
+procedure TRotatorFactoryTests.Test_RT21TCPPollAndStop;
+var
+   server: TIdTCPServer;
+   link: TRT21TCPLink;
+   heading, i: integer;
+   tick: QWord;
+begin
+   BeginTest('RT-21 TCP link reads the heading and sends a bare stop');
+   FRT21Connects := 0;
+   FRT21Identity := 'RT-21 4.13.2';
+   FRT21Status := '38.0;';
+   FRT21Move := TEvent.Create(nil, False, False, '');
+   server := TIdTCPServer.Create(nil);
+   try
+      server.Bindings.Add.IP := '127.0.0.1';
+      server.OnExecute := RT21Exchange;
+      server.Active := True;
+      link := TRT21TCPLink.Create('127.0.0.1', server.Bindings[0].Port);
+      try
+         CheckFalse(link.LatestHeading(heading, tick), 'nothing before a read');
+         link.RequestHeading;
+         for i := 1 to 400 do
+            begin
+            if link.LatestHeading(heading, tick) then
+               begin
+               Break;
+               end;
+            Sleep(10);
+            end;
+         CheckTrue(link.LatestHeading(heading, tick), 'a reading arrived');
+         CheckEquals(38, heading, 'the controller''s own heading');
+         FRT21Stops := 0;
+         CheckFalse(link.QueueStop(TBytes.Create(Ord(';'))), 'no turn to cancel');
+         for i := 1 to 400 do
+            begin
+            if InterlockedCompareExchange(FRT21Stops, 0, 0) > 0 then
+               begin
+               Break;
+               end;
+            Sleep(10);
+            end;
+         CheckEquals(1, InterlockedCompareExchange(FRT21Stops, 0, 0), 'one bare ; on the wire');
+      finally
+         link.Free;
+      end;
+   finally
+      server.Free;
+      FRT21Move.Free;
+   end;
+end;
+
+procedure TRotatorFactoryTests.Test_RT21MissedHeadingReplies;
+var
+   server: TIdTCPServer;
+   link: TRT21TCPLink;
+   heading, i: integer;
+   tick, lastTick, started: QWord;
+
+   (* A reading newer than lastTick, within aMs. *)
+   function NewReading(aMs: integer): boolean;
+   var
+      until_: QWord;
+   begin
+      until_ := GetTickCount64 + QWord(aMs);
+      repeat
+         Result := link.LatestHeading(heading, tick) and (tick <> lastTick);
+         if not Result then
+            begin
+            Sleep(10);
+            end;
+      until Result or (GetTickCount64 >= until_);
+      if Result then
+         begin
+         lastTick := tick;
+         end;
+   end;
+
+begin
+   BeginTest('RT-21 retries a missed heading reply on the same connection');
+   FRT21Connects := 0;
+   FRT21Silent := 0;
+   FRT21Extra := 0;
+   FRT21Stops := 0;
+   FRT21Identity := 'RT-21 4.13.2';
+   FRT21Status := '38.0;';
+   server := TIdTCPServer.Create(nil);
+   try
+      server.Bindings.Add.IP := '127.0.0.1';
+      server.OnConnect := RT21Connected;
+      server.OnExecute := RT21Exchange;
+      server.Active := True;
+      link := TRT21TCPLink.Create('127.0.0.1', server.Bindings[0].Port);
+      try
+         lastTick := 0;
+         link.RequestHeading;
+         CheckTrue(NewReading(4000), 'first reading');
+
+         (* Armed only now: on a new connection the identity replies would
+           swallow the extra one. *)
+         FRT21Extra := 1;
+         link.RequestHeading;
+         CheckTrue(NewReading(4000), 'the reading that leaves a late one behind');
+
+         (* Let the unasked '99.0' arrive and wait in the socket. *)
+         Sleep(300);
+         link.RequestHeading;
+         CheckTrue(NewReading(4000), 'second reading');
+         CheckEquals(38, heading, 'the late bytes were discarded, not read');
+
+         FRT21Silent := 2;
+         link.RequestHeading;
+         CheckTrue(NewReading(5000), 'the third attempt answered');
+         CheckEquals(1, InterlockedCompareExchange(FRT21Connects, 0, 0),
+                     'two missed replies kept the connection');
+
+         (* A Stop asked for while a reply is missing does not wait out the
+           retries (three of them are 2.1 s). *)
+         FRT21Queries := 0;
+         FRT21Silent := 3;
+         link.RequestHeading;
+         for i := 1 to 400 do
+            begin
+            if InterlockedCompareExchange(FRT21Queries, 0, 0) > 0 then
+               begin
+               Break;
+               end;
+            Sleep(5);
+            end;
+         started := GetTickCount64;
+         link.QueueStop(TBytes.Create(Ord(';')));
+         for i := 1 to 400 do
+            begin
+            if InterlockedCompareExchange(FRT21Stops, 0, 0) > 0 then
+               begin
+               Break;
+               end;
+            Sleep(5);
+            end;
+         CheckEquals(1, InterlockedCompareExchange(FRT21Stops, 0, 0), 'the stop arrived');
+         CheckTrue(GetTickCount64 - started < 1500, 'before the retries would have ended');
+         CheckEquals(1, InterlockedCompareExchange(FRT21Connects, 0, 0),
+                     'on the same connection');
+
+         FRT21Silent := 3;
+         link.RequestHeading;
+         for i := 1 to 500 do
+            begin
+            if not link.LatestHeading(heading, tick) then
+               begin
+               Break;
+               end;
+            Sleep(10);
+            end;
+         CheckFalse(link.LatestHeading(heading, tick), 'three misses give the connection up');
+      finally
+         link.Free;
+         FRT21Silent := 0;
+      end;
+   finally
+      server.Free;
+   end;
+end;
+
 procedure TRotatorFactoryTests.RunAllTests;
 begin
+   Test_StopAndQueryFrames;
+   Test_HeadingParsers;
+   Test_PrefillRule;
+   Test_RT21TCPPollAndStop;
+   Test_RT21MissedHeadingReplies;
    Test_AllRotatorsAreRegistered;
    Test_RotatorTypeCommandUsesRegistry;
    Test_RCFMoveFrames;
@@ -896,6 +1327,8 @@ begin
    Test_AlfaSpidAddsThreeSixtyLikeTheLegacyCode;
    Test_PSTRotatorIsTextAndNotSerial;
    Test_AzimuthIsNormalisedOnce;
+   Test_RotatorHeadingNumbersAndPaths;
+   Test_RotatorHeadingPrefixes;
    Test_SerialProfiles;
    Test_UnknownRotatorIsNilNotAnException;
    Test_StopIsRefusedWhenNotSupported;

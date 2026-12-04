@@ -15,6 +15,10 @@ object frmProgramMessage: TfrmProgramMessage
   OnKeyDown = HandleKeyDown
   OnShow = HandleShow
   object btnCQ: TButton
+    AutoSize = True
+    Constraints.MaxHeight = 26
+    Constraints.MinHeight = 26
+    Constraints.MinWidth = 350
     Left = 30
     Height = 26
     Top = 20
@@ -24,6 +28,10 @@ object frmProgramMessage: TfrmProgramMessage
     OnClick = btnCQClick
   end
   object btnExchange: TButton
+    AutoSize = True
+    Constraints.MaxHeight = 26
+    Constraints.MinHeight = 26
+    Constraints.MinWidth = 350
     Left = 30
     Height = 26
     Top = 50
@@ -33,6 +41,10 @@ object frmProgramMessage: TfrmProgramMessage
     OnClick = btnExchangeClick
   end
   object btnOther: TButton
+    AutoSize = True
+    Constraints.MaxHeight = 26
+    Constraints.MinHeight = 26
+    Constraints.MinWidth = 350
     Left = 30
     Height = 26
     Top = 80

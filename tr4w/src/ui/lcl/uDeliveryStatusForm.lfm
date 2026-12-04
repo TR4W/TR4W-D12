@@ -37,11 +37,16 @@ object frmDeliveryStatus: TfrmDeliveryStatus
     ClientWidth = 520
     TabOrder = 1
     object btnClose: TButton
+      AnchorSideRight.Control = pnlButtons
+      AnchorSideRight.Side = asrBottom
+      Anchors = [akTop, akRight]
+      AutoSize = True
+      BorderSpacing.Right = 8
+      Constraints.MinWidth = 90
       Left = 422
       Height = 25
       Top = 6
       Width = 90
-      Anchors = [akTop, akRight]
       Cancel = True
       Caption = '(assigned at run time)'
       Default = True

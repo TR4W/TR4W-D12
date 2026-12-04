@@ -50,6 +50,10 @@ object frmAltP: TfrmAltP
     OnDblClick = MessagesDblClick
   end
   object btnEdit: TBitBtn
+    AutoSize = True
+    Constraints.MaxHeight = 28
+    Constraints.MinHeight = 28
+    Constraints.MinWidth = 90
     Left = 8
     Height = 28
     Top = 384
@@ -61,11 +65,18 @@ object frmAltP: TfrmAltP
     OnClick = EditClick
   end
   object btnClose: TBitBtn
+    AnchorSideRight.Control = Owner
+    AnchorSideRight.Side = asrBottom
+    Anchors = [akRight, akBottom]
+    AutoSize = True
+    BorderSpacing.Right = 8
+    Constraints.MaxHeight = 28
+    Constraints.MinHeight = 28
+    Constraints.MinWidth = 90
     Left = 702
     Height = 28
     Top = 384
     Width = 90
-    Anchors = [akRight, akBottom]
     Cancel = True
     Caption = 'Close'
     TabOrder = 3

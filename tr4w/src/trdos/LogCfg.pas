@@ -125,6 +125,12 @@ uses
    (* ContestIdentity(Contest).CQExchangeDefault and the station it is
       handed -- tSetupExchangeNumbers (M7a). *)
    uContestRegistry,
+   {$IFNDEF WINDOWS}
+   (* WinKeySettings -- the WinKeyer's port, for the issue 423 clash report.
+     Gated with its only use so the Windows unit graph and name resolution
+     are untouched. *)
+   uWinKey,
+   {$ENDIF}
    uContestFactory;
    (* uContestSession STOOD HERE for the session's kinds; the last one this
       unit read, the domestic kind's DoingDomesticMults, is the contest's
@@ -241,6 +247,58 @@ begin
 
 end;
 
+{$IFNDEF WINDOWS}
+(* ISSUE 423: two consumers of one device node, logged.  See the call site.
+  The rotators are not in this list: each opens its own port and a second open
+  of the same node is reported by uRotatorControl.OpenPortFor. *)
+procedure ReportPortClashesOffWindows;
+const
+   OWNERS: array[0..4] of string =
+      ('radio 1 CAT', 'radio 2 CAT', 'radio 1 keyer', 'radio 2 keyer', 'WinKeyer');
+var
+   names: array[0..4] of string;
+   first, second: Integer;
+begin
+   names[0] := '';
+   names[1] := '';
+   names[2] := '';
+   names[3] := '';
+   names[4] := '';
+   if Radio1.CATPortKind = pkSerial then
+      begin
+      names[0] := EffectiveDeviceName(Radio1.tCATPortName, Radio1.tCATPortType);
+      end;
+   if Radio2.CATPortKind = pkSerial then
+      begin
+      names[1] := EffectiveDeviceName(Radio2.tCATPortName, Radio2.tCATPortType);
+      end;
+   if Radio1.KeyerPortKind = pkSerial then
+      begin
+      names[2] := EffectiveDeviceName(Radio1.tKeyerPortName, Radio1.tKeyerPort);
+      end;
+   if Radio2.KeyerPortKind = pkSerial then
+      begin
+      names[3] := EffectiveDeviceName(Radio2.tKeyerPortName, Radio2.tKeyerPort);
+      end;
+   if WinKeySettings.wksWinKey2Enable and
+      (PortKindOf(WinKeySettings.wksWinKey2PortName,
+                  WinKeySettings.wksWinKey2Port) = pkSerial) then
+      begin
+      names[4] := EffectiveDeviceName(WinKeySettings.wksWinKey2PortName,
+                                      WinKeySettings.wksWinKey2Port);
+      end;
+
+   if FirstPortClash(names, ['', '', 'keyer', 'keyer', ''], first, second) then
+      begin
+      logger.Error('[Startup] %s and %s are both configured on %s. This system '
+                   + 'does not stop two programs or two devices sharing a serial '
+                   + 'port; the two will corrupt each other''s traffic. Give each '
+                   + 'its own port.',
+                   [OWNERS[first], OWNERS[second], names[first]]);
+      end;
+end;
+{$ENDIF}
+
 procedure CheckAndInitializeSerialPorts;
 begin
 
@@ -280,8 +338,10 @@ begin
        AnsiString and this unit is UnicodeString, so the plain one narrows both
        arguments and the build counts that.  A device name is ASCII either
        way -- written down rather than left to the compiler. *)
-     UnicodeSameText(EffectiveDeviceName(Radio1.tCATPortName, Radio1.tCATPortType),
-                     EffectiveDeviceName(Radio2.tCATPortName, Radio2.tCATPortType)) then
+     (* SameDeviceName: case-insensitive on Windows, as before; a Unix path
+       is case-sensitive, as the OS is. *)
+     SameDeviceName(EffectiveDeviceName(Radio1.tCATPortName, Radio1.tCATPortType),
+                    EffectiveDeviceName(Radio2.tCATPortName, Radio2.tCATPortType)) then
      begin
      showwarning(SysUtils.Format(TC_PORT_CONFLICT_STARTUP,
         [EffectiveDeviceName(Radio1.tCATPortName, Radio1.tCATPortType)]));
@@ -293,6 +353,17 @@ begin
      Radio2.tCATPortType := NoPort;
      Radio2.tCATPortName := '';
      end;
+
+  {$IFNDEF WINDOWS}
+  (* EVERY OTHER CLAIM ON ONE DEVICE, OFF WINDOWS ONLY (issue 423).  On Windows
+    the second open of a COM port fails, so a clash announces itself as a dead
+    device.  A Unix open of /dev/ttyUSB0 has no such exclusivity: both opens
+    succeed and the two readers steal each other's bytes, silently.  So it is
+    found from the configuration and LOGGED with both owners.  Both radios'
+    CPU keyer ports share the group 'keyer' -- one keying line for two radios
+    is a supported arrangement, and LOGK1EA opens it once. *)
+  ReportPortClashesOffWindows;
+  {$ENDIF}
 
   (* THE ACTIVE PROFILE DECIDES (issue 286). Skipping leaves both slots
     configured and closed; Activate and Reset Radio Ports open them, and

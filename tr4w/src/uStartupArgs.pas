@@ -42,6 +42,16 @@ function PositionalArgumentOf(const aArgs: array of string;
                               aIndex: integer): string;
 function PositionalArgument(aIndex: integer): string;
 
+(* IS THIS ARGUMENT A SWITCH RATHER THAN A FILE?  A leading '-' is.  A leading
+  '/' is only when nothing after it looks like a path -- no second '/' and no
+  '.' -- because on Linux and macOS every full path starts with '/', and a
+  contest file given that way was being ignored (2026-12-04). *)
+function IsSwitchArgument(const aArg: string): boolean;
+
+(* The contest file: the first argument that is neither a switch nor the value
+  of --settings or --lang.  '' when there is none. *)
+function ContestFileArgumentOf(const aArgs: array of string): string;
+
 (* The file named after /IMPORT, wherever /IMPORT stands, or ''. *)
 function ImportFileOf(const aArgs: array of string): string;
 
@@ -135,6 +145,44 @@ end;
 function PositionalArgument(aIndex: integer): string;
 begin
    Result := PositionalArgumentOf(CommandLineStartupArgs, aIndex);
+end;
+
+function IsSwitchArgument(const aArg: string): boolean;
+var
+   rest: string;
+begin
+   Result := False;
+   if aArg = '' then
+      begin
+      Exit;
+      end;
+   if aArg[1] = '-' then
+      begin
+      Result := True;
+      Exit;
+      end;
+   if aArg[1] = '/' then
+      begin
+      rest := Copy(aArg, 2, MaxInt);
+      Result := (Pos('/', rest) = 0) and (Pos('.', rest) = 0);
+      end;
+end;
+
+function ContestFileArgumentOf(const aArgs: array of string): string;
+var
+   positional: TStartupArgs;
+   i: integer;
+begin
+   Result := '';
+   positional := PositionalArguments(aArgs);
+   for i := 0 to Length(positional) - 1 do
+      begin
+      if (positional[i] <> '') and (not IsSwitchArgument(positional[i])) then
+         begin
+         Result := positional[i];
+         Exit;
+         end;
+      end;
 end;
 
 function ImportFileOf(const aArgs: array of string): string;

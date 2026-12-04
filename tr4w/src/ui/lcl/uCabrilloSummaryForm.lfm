@@ -36,22 +36,36 @@ object frmCabrilloSummary: TfrmCabrilloSummary
     ClientWidth = 460
     TabOrder = 1
     object btnOK: TButton
+      AnchorSideRight.Control = btnCancel
+      AnchorSideRight.Side = asrTop
+      Anchors = [akTop, akRight]
+      AutoSize = True
+      BorderSpacing.Right = 8
+      Constraints.MaxHeight = 28
+      Constraints.MinHeight = 28
+      Constraints.MinWidth = 95
       Left = 250
       Height = 28
       Top = 8
       Width = 95
-      Anchors = [akTop, akRight]
       Caption = 'OK'
       Default = True
       TabOrder = 0
       OnClick = OKClick
     end
     object btnCancel: TButton
+      AnchorSideRight.Control = pnlButtons
+      AnchorSideRight.Side = asrBottom
+      Anchors = [akTop, akRight]
+      AutoSize = True
+      BorderSpacing.Right = 12
+      Constraints.MaxHeight = 28
+      Constraints.MinHeight = 28
+      Constraints.MinWidth = 95
       Left = 353
       Height = 28
       Top = 8
       Width = 95
-      Anchors = [akTop, akRight]
       Cancel = True
       Caption = 'Cancel'
       TabOrder = 1

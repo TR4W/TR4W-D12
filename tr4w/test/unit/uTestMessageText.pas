@@ -20,7 +20,9 @@ interface
 
 uses
    SysUtils, Contnrs,
-   uTR4WTestFramework, VC, uMessageText, uProcessCommand;
+   uTR4WTestFramework, VC, uMessageText, uProcessCommand,
+   uEditMessageForm,   // MessageEditNameNeedsSayHiText -- the save warning
+   uAppStrings;        // SMessageEditNameNeedsSayHi
 
 type
    TMessageTextTests = class(TTestCase)
@@ -34,6 +36,9 @@ type
       procedure Test_ChainPredicate;
       procedure Test_PickerText;
       procedure Test_FoundCommandTakesOutCommandsAndUnknownWords;
+      procedure Test_NameToSendPrefersTheExchangeWindow;
+      procedure Test_MessageUsesNameToken;
+      procedure Test_SaveWarnsOnlyWithSayHiOff;
    public
       procedure RunAllTests; override;
    end;
@@ -240,6 +245,43 @@ begin
    CheckEquals('TU'#4' X', string(s), 'the bookend is taken out');
 end;
 
+(* '$' AND '%' (2026-12-03): the name typed in the exchange window wins,
+  the name database is the fallback, CLUB is no name. *)
+procedure TMessageTextTests.Test_NameToSendPrefersTheExchangeWindow;
+begin
+   BeginTest('Test_NameToSendPrefersTheExchangeWindow');
+   CheckEquals('TOM', string(NameToSend('TOM', 'BOB')), 'the typed name wins');
+   CheckEquals('TOM', string(NameToSend(' tom ', '')), 'upper case, trimmed');
+   CheckEquals('BOB', string(NameToSend('', 'Bob')), 'the database when nothing is typed');
+   CheckEquals('BOB', string(NameToSend('   ', 'BOB')), 'blanks are nothing typed');
+   CheckEquals('', string(NameToSend('', '')), 'no name anywhere');
+   CheckEquals('', string(NameToSend('', 'CLUB')), 'a club has no name to greet');
+   CheckEquals('', string(NameToSend('club', 'BOB')), 'nor when CLUB is typed');
+end;
+
+procedure TMessageTextTests.Test_MessageUsesNameToken;
+begin
+   BeginTest('Test_MessageUsesNameToken');
+   CheckTrue(MessageUsesNameToken('$ 5NN #'), 'the salutation and name');
+   CheckTrue(MessageUsesNameToken('TU % 73'), 'the name');
+   CheckTrue(MessageUsesNameToken('{SPEED+}$'), 'after a command');
+   CheckFalse(MessageUsesNameToken('CQ TEST \ \'), 'plain text');
+   CheckFalse(MessageUsesNameToken('{$SPEED+} TU'), 'the inactive-radio mark is not a name');
+   CheckFalse(MessageUsesNameToken('{SENDTOCLUSTER=50%} TU'), 'nor a % in an argument');
+   CheckFalse(MessageUsesNameToken(#3#1'SPEED+'#4' TU'), 'nor an old command');
+   CheckFalse(MessageUsesNameToken('TU '#27'$'), 'nor the character after Ctrl-[');
+   CheckFalse(MessageUsesNameToken(''), 'empty');
+end;
+
+procedure TMessageTextTests.Test_SaveWarnsOnlyWithSayHiOff;
+begin
+   BeginTest('Test_SaveWarnsOnlyWithSayHiOff');
+   CheckEquals(string(SMessageEditNameNeedsSayHi),
+               MessageEditNameNeedsSayHiText('$ 5NN', False), 'Say Hi off: warned');
+   CheckEquals('', MessageEditNameNeedsSayHiText('$ 5NN', True), 'Say Hi on: nothing');
+   CheckEquals('', MessageEditNameNeedsSayHiText('5NN #', False), 'no name token: nothing');
+end;
+
 procedure TMessageTextTests.RunAllTests;
 begin
    Test_CrypticCharactersAreText;
@@ -251,6 +293,9 @@ begin
    Test_ChainPredicate;
    Test_PickerText;
    Test_FoundCommandTakesOutCommandsAndUnknownWords;
+   Test_NameToSendPrefersTheExchangeWindow;
+   Test_MessageUsesNameToken;
+   Test_SaveWarnsOnlyWithSayHiOff;
 end;
 
 end.

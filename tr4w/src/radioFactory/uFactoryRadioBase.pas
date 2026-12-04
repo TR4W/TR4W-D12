@@ -820,6 +820,9 @@ Type TFactoryRadioBase = class(TObject)
       pollingInterval: Integer;        // Milliseconds between polls (default 100)
       bAddTermination: Boolean;        // True (default): SendToRadio appends CR/LF (WriteLn). Kenwood TS-890 LAN sets this False -- its CAT parser rejects a trailing CR/LF; the K4 tolerates/ignores it, so it stays True.
       SerialProtocolIsBinary: Boolean; // False (default): serial CAT is ASCII text -> WriteString/ReadString. True (Icom CI-V, set in TIcomRadio): the frame is raw bytes (Ord 0..255 per Char, incl. >= $80 like FE/88/FD) -> byte-exact WriteBytes/ReadBytes, so D12's UTF-16/ASCII encoding can't corrupt them.
+      (* READ SIDE ONLY: replies carry bytes >= $80 in an otherwise ASCII
+        protocol (the Elecraft K3's IC flags).  Writes stay text. *)
+      SerialReadIsByteExact: Boolean;
       SerialFixedFrameLength: integer;  // >0: serial responses are fixed-length binary with NO terminator (Yaesu FT1000MP: 32-byte status block). Default 0 = terminator-delimited. Implies SerialProtocolIsBinary.
 
       // Change the expected fixed frame length AFTER the reading thread is running.
@@ -1139,6 +1142,26 @@ Type TFactoryRadioBase = class(TObject)
         opening a new one here would put it somewhere a reader does not look
         for it. *)
       property serialPortName: string read localSerialPortName write localSerialPortName;
+
+      (* DOES THIS RADIO TALK OVER A SERIAL LINK THAT THIS BASE OWNS?
+
+        THE ONE QUESTION every "is it serial" site on the factory path asks
+        (Connect, SerialLinkIsOpen, ReopenSerialPort, MaintainSerialLink,
+        IsConnected, the poller, the K4/Icom/Kenwood network-or-serial arms).
+        They used to ask the ORDINAL -- `serialPort <> NoPort` -- and a radio on
+        /dev/ttyUSB0 has no ordinal, so it fell into the NETWORK arm.  The NAME
+        decides first, through uPortAddress.PortKindOf, the same rule
+        RadioObject.CATPortKind uses.  docs\PORT_IDENTITY_PLAN.md step 3.
+
+        VIRTUAL, AND THamLibDirect ANSWERS FALSE.  AdoptFactoryObject hands the
+        CAT port name to EVERY factory object, HamLib's included, and on Windows
+        that name is 'COM7' today.  A bare name test would move a HamLib radio
+        into MaintainSerialLink and the serial poll arms -- on Windows, not just
+        Unix.  HamLib opens and owns its own port; this base never does.  The
+        subclass declares the trait, the base guards on it (CLAUDE.md rule 1). *)
+      function UsesSerialLink: boolean; virtual;
+      (* The device name for log lines -- '' for a radio not on serial. *)
+      function SerialLinkName: string;
       property CWSpeed: integer read GetCWSpeed;
 
       (* THE RADIO HAS REPORTED ITS KEYER SPEED.  Every driver that learns the
@@ -1443,6 +1466,10 @@ Type TFactoryRadioBase = class(TObject)
 
 end;
 
+
+(* Received bytes as a string, one byte per Char -- how the reading thread
+  hands on a byte-exact reply. *)
+function WireStringFromBytes(const b: TBytes): string;
 
 implementation
 
@@ -2189,10 +2216,11 @@ begin
    (* IN SerialPorts, NOT merely <> NoPort.  The old test let a port
      configured as NETWORK -- ordinal 65 -- through to a name formatter that
      would have produced 'COM65'.  The network arm below is the one that
-     should take that case, and now does. *)
-   if Self.serialPort in SerialPorts then
+     should take that case, and now does.  UsesSerialLink, so a device node
+     with no ordinal takes the serial arm too. *)
+   if Self.UsesSerialLink then
       begin
-      comPortName := EffectiveDeviceName(Self.serialPortName, Self.serialPort);
+      comPortName := SerialLinkName;
 
       logger.Info('[TFactoryRadioBase.Connect] Connecting to serial radio on %s', [comPortName]);
 
@@ -2236,7 +2264,7 @@ begin
             rt := TReadingThread.Create(serialPortObj, baseProcMsg, SocketLock, @Disconnecting);
             rt.readTerminator := Self.readTerminator;
             rt.radioName := Self.rigLabel + ' ' + Self.radioModel;
-            rt.binaryProtocol := Self.SerialProtocolIsBinary;  // Icom CI-V: read raw bytes, not a codepage-decoded string
+            rt.binaryProtocol := Self.SerialProtocolIsBinary or Self.SerialReadIsByteExact;  // Icom CI-V: read raw bytes, not a codepage-decoded string
             rt.fixedFrameLength := Self.SerialFixedFrameLength; // Yaesu FT1000MP: fixed-length binary, no terminator
             rt.frameValidator := Self.ValidateFrame;  // virtual: resolves to the radio's override, or the base's accept-all
             logger.Info('[TFactoryRadioBase.Connect] Created serial reading thread');
@@ -2425,9 +2453,23 @@ begin
    Result := IndyLinkIsOpen(socket);
 end;
 
+function TFactoryRadioBase.UsesSerialLink: boolean;
+begin
+   Result := PortKindOf(Self.serialPortName, Self.serialPort) = pkSerial;
+end;
+
+function TFactoryRadioBase.SerialLinkName: string;
+begin
+   Result := '';
+   if Self.UsesSerialLink then
+      begin
+      Result := EffectiveDeviceName(Self.serialPortName, Self.serialPort);
+      end;
+end;
+
 function TFactoryRadioBase.SerialLinkIsOpen: boolean;
 begin
-   Result := (Self.serialPort <> NoPort) and Assigned(serialPortObj) and serialPortObj.IsOpen;
+   Result := Self.UsesSerialLink and Assigned(serialPortObj) and serialPortObj.IsOpen;
 end;
 
 function TFactoryRadioBase.LinkIsOpen: boolean;
@@ -2521,7 +2563,7 @@ end;
 function TFactoryRadioBase.ReopenSerialPort: Boolean;
 begin
    Result := False;
-   if (Self.serialPort = NoPort) or (not Assigned(serialPortObj)) then
+   if (not Self.UsesSerialLink) or (not Assigned(serialPortObj)) then
       begin
       Exit;
       end;
@@ -2571,19 +2613,19 @@ begin
          // in exactly the same way.
          Disconnecting := False;
 
-         logger.Info('[ReopenSerialPort] %s reopened COM%d after prolonged silence',
-                     [Self.radioModel, Ord(Self.serialPort)]);
+         logger.Info('[ReopenSerialPort] %s reopened %s after prolonged silence',
+                     [Self.radioModel, SerialLinkName]);
          end
       else
          begin
-         logger.Warn('[ReopenSerialPort] %s could not reopen COM%d',
-                     [Self.radioModel, Ord(Self.serialPort)]);
+         logger.Warn('[ReopenSerialPort] %s could not reopen %s',
+                     [Self.radioModel, SerialLinkName]);
          end;
    except
       on E: Exception do
          begin
-         logger.Error('[ReopenSerialPort] %s failed to reopen COM%d: %s - %s',
-                      [Self.radioModel, Ord(Self.serialPort), E.ClassName, E.Message]);
+         logger.Error('[ReopenSerialPort] %s failed to reopen %s: %s - %s',
+                      [Self.radioModel, SerialLinkName, E.ClassName, E.Message]);
          Result := False;
          end;
    end;
@@ -2603,9 +2645,9 @@ end;
 // speaks again -- there is no separate "we are healthy" bookkeeping to get wrong.
 procedure TFactoryRadioBase.MaintainSerialLink;
 begin
-   if Self.serialPort = NoPort then
+   if not Self.UsesSerialLink then
       begin
-      Exit;      // network radios reconnect via the socket path
+      Exit;      // network (and HamLib) radios reconnect via their own path
       end;
    if GetTickCount64 - FLastSerialReopenTick < LongWord(FSerialReopenDelay) then
       begin
@@ -3062,7 +3104,7 @@ begin
       end;
 
    // Check serial connection first
-   if (Self.serialPort <> NoPort) and Assigned(serialPortObj) then
+   if Self.UsesSerialLink and Assigned(serialPortObj) then
       begin
       try
          // For serial, port being "open" isn't enough - radio might be powered off

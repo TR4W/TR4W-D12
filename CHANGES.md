@@ -41,6 +41,38 @@ rename this "## Unreleased" to "### X.X.X (YYYY-MM-DD) — HANDLE", move it unde
 appropriate month group below, and bump tr4w/src/Version.pas to match.
 -->
 
+### 5.1.11 (2026-12-04) - NY4I
+
+#### Rotator (`uRotatorForm`, `uRotatorControl`, `rotatorFactory`)
+
+- **Rotator window**: designed form, proportional scaling with a minimum size.
+- **Readback and stop** per driver where a source defines them; DCU-1 stops only, Orion and PstRotator
+  have neither. See `docs/ROTATOR_BENCH_STATUS.md`.
+- **RT-21 TCP**: a missed heading reply is retried twice on the same connection, late bytes discarded.
+  This includes the check made before a turn.
+
+#### Radio (`radioFactory`, `uRadioState`, `uTXInhibitView`) -- Issue #412
+
+- `TRadioState.TXInhibited` drives INH while idle. K3/KX3 TX TEST is read from `IC;`, byte-exact.
+- `IF$;` removed from the Elecraft serial init; a networked K4 asks `TS;` on connect only.
+
+#### Needs and prompts (`logedit`, `uContestBase`, `uContestARRL10`)
+
+- `SpreadAllBandsNeed` expands an AllBands-only need for both needs strips.
+- `SNewContestBoxInNorthAmerica` for ARRL 10.
+
+#### Configuration and dialogs
+
+- `DuplicateRadio` / `DuplicateKeyer` give new ids; shared ids are repaired on load (`uDefinitionId`).
+- `MayCloseWithChanges` (`uLCLFormHelpers`) guards editors and Preferences; the Setup Wizard asks
+  before discarding.
+
+#### Platforms (`ComPortEnumerator`, `uSerialPort`, `uStartupArgs`, build scripts) -- Issue #423
+
+- Named serial ports off Windows.
+- `IsSwitchArgument` no longer treats an absolute Unix path as a switch.
+- The Linux tarball and AppImage ship the pinned HamLib (`build-hamlib.sh`).
+
 ### 5.1.10 (2026-12-03) - NY4I
 
 #### Correcting logged contacts (`uContestValues`, `uContestValuesForm`, `uCommonValuesForm`, `uLogStore`) -- Issues #241, #401, #418

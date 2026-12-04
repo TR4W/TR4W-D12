@@ -38,6 +38,8 @@ type
       procedure TestRotatorPageAsksTheDriver;
       procedure TestWSJTXPageShowsWhatIsStored;
       procedure TestShownWSJTXPageFitsItsNotes;
+      procedure TestCloseDecision;
+      procedure TestCloseAsksOnlyAfterAChange;
    public
       procedure RunAllTests; override;
    end;
@@ -67,6 +69,59 @@ begin
       end;
    Result := TfrmSetupWizard.Create(nil);
    Result.edtCall.Text := 'W1AW';
+end;
+
+var
+   GAsked: integer = 0;
+   GAnswerDiscard: boolean = False;
+
+function StubDiscard(const aTitle: TCaption): boolean;
+begin
+   Inc(GAsked);
+   Result := GAnswerDiscard;
+end;
+
+procedure TSetupWizardFormTests.TestCloseDecision;
+begin
+   BeginTest('TestCloseDecision');
+   GAsked := 0;
+   GAnswerDiscard := False;
+   CheckTrue(SetupWizardMayClose(False, False, False, False, 'x'), 'untouched closes');
+   CheckTrue(SetupWizardMayClose(False, True, True, False, 'x'), 'created closes');
+   CheckTrue(SetupWizardMayClose(False, False, True, True, 'x'), 'nobody to ask closes');
+   CheckFalse(SetupWizardMayClose(True, False, False, False, 'x'), 'a download keeps it open');
+   CheckEquals(0, GAsked, 'none of those asked');
+   CheckFalse(SetupWizardMayClose(False, False, True, False, 'x'), 'Keep going stays');
+   GAnswerDiscard := True;
+   CheckTrue(SetupWizardMayClose(False, False, True, False, 'x'), 'Discard closes');
+   CheckEquals(2, GAsked, 'asked each time');
+end;
+
+procedure TSetupWizardFormTests.TestCloseAsksOnlyAfterAChange;
+var
+   frm: TfrmSetupWizard;
+   canClose: boolean;
+begin
+   BeginTest('TestCloseAsksOnlyAfterAChange');
+   if Application <> nil then
+      begin
+      Application.Initialize;
+      end;
+   GAnswerDiscard := False;
+   frm := TfrmSetupWizard.Create(nil);
+   try
+      GAsked := 0;
+      canClose := False;
+      frm.OnCloseQuery(frm, canClose);
+      CheckTrue(canClose, 'an untouched wizard closes');
+      CheckEquals(0, GAsked, 'without a question');
+      frm.edtCall.Text := 'ZZ9ZZ';
+      frm.OnCloseQuery(frm, canClose);
+      CheckFalse(canClose, 'a typed callsign is asked about');
+      CheckEquals(1, GAsked, 'once');
+   finally
+      frm.Free;
+   end;
 end;
 
 procedure TSetupWizardFormTests.TestStartsOnStation;
@@ -525,6 +580,12 @@ begin
    TestUntickingRemovesThePage;
    TestShowsOffScreen;
    TestACallbookReplyFillsOnlyTheStationPage;
+   TestCloseDecision;
+   TestCloseAsksOnlyAfterAChange;
 end;
+
+initialization
+   (* NO REAL QUESTION IN THE TEST BINARY. *)
+   DiscardSetupQuestion := StubDiscard;
 
 end.

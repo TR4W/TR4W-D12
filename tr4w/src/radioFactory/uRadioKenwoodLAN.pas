@@ -261,7 +261,7 @@ begin
    // operator who previously used the radio over the network, and still has the
    // Admin ID stored, would connect by serial and sit in ksWaitingForCN waiting
    // for a ##CN1; that a serial radio will never send.
-   if (Self.serialPort = NoPort) and (Length(NetworkUsername) > 0) then
+   if (not Self.UsesSerialLink) and (Length(NetworkUsername) > 0) then
       begin
       FAuthState := ksWaitingForCN;
       end
@@ -282,7 +282,7 @@ begin
          end
       else
          begin
-         if Self.serialPort <> NoPort then
+         if Self.UsesSerialLink then
             begin
             logger.Info('[%s.Connect] serial connected; no LAN auth on this transport',
                         [Self.rigLabel]);

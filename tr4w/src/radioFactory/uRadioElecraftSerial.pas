@@ -548,6 +548,28 @@ begin
    logger.Trace('[ProcessMessage] Received from radio: (%s)',[sMessage]);
    UpdateLastValidResponse;  // any message proves the radio is answering
    sCommand := AnsiLeftStr(sMessage,2);
+
+   (* IC -- icons and status, ICabcde: five bytes of flags, each with bit 7 set.
+     Byte a, bit 5 is TX TEST (K3/KX3 Programmer's Reference, table 4).  Read
+     from sMessage by ordinal: the string helpers below would damage the bytes. *)
+   if Self.Supports(rcReportsTXInhibit) and (Copy(sMessage, 1, 2) = 'IC') then
+      begin
+      if (Length(sMessage) >= 7) and ((Ord(sMessage[3]) and $80) <> 0) then
+         begin
+         if (Ord(sMessage[3]) and $20) <> 0 then
+            begin
+            Self.SetTXInhibited(True, ELECRAFT_TX_TEST_REASON);
+            end
+         else
+            begin
+            Self.SetTXInhibited(False, '');
+            end;
+         end
+      else
+         begin
+         logger.Warn('[ProcessMessage] IC reply is not five flag bytes -- ignored');
+         end;
+      end;
    if AnsiMidStr(sMessage,3,1) = '$' then
       begin
       sData := AnsiMidStr(sMessage,4,length(sMessage));
@@ -706,6 +728,8 @@ begin
 end;
 
 procedure TElecraftSerial.PollRadioState;
+var
+   poll: string;
 begin
    // Serial poll: IF gives VFO A freq+mode+RIT/XIT/split/TX and the operating
    // VFO; FB/MD$/DT$ give VFO B's freq/mode/sub-mode via the "$" suffix.  This is
@@ -747,12 +771,18 @@ begin
    // display silently stops tracking VFO B.
    if FAutoInfoLevel > 0 then
       begin
-      Self.SendToRadio('IF;');
+      poll := 'IF;';
       end
    else
       begin
-      Self.SendToRadio('IF;FB;MD$;DT$;');
+      poll := 'IF;FB;MD$;DT$;';
       end;
+   (* TX TEST is never pushed on these radios, so it is asked with the rest. *)
+   if Self.Supports(rcReportsTXInhibit) then
+      begin
+      poll := poll + 'IC;';
+      end;
+   Self.SendToRadio(poll);
 end;
 
 procedure TElecraftSerial.Disconnect;
@@ -837,7 +867,7 @@ begin
    Self.SetAIMode(FAutoInfoLevel);
    logger.debug('[Initialize] Querying full state (KS;BN;RT;XT;RO;FT;MD;DT;IF;FP; + $ VFO B)');
    Self.SendToRadio('KS;BN;RT;XT;RO;FT;MD;DT;IF;FP;');
-   Self.SendToRadio('BN$;RT$;XT$;RO$;MD$;DT$;IF$;FP$;');
+   Self.SendToRadio('BN$;RT$;XT$;RO$;MD$;DT$;FP$;');   (* no IF$ -- see BandChangeQueries *)
 end;
 
 // VFO-addressed send: "$" selects VFO B.

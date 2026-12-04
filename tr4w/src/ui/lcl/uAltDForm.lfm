@@ -36,6 +36,8 @@ object frmAltD: TfrmAltD
     OnKeyPress = edtCallKeyPress
   end
   object btnOK: TButton
+    AutoSize = True
+    Constraints.MinWidth = 80
     Left = 55
     Height = 25
     Top = 68
@@ -47,6 +49,11 @@ object frmAltD: TfrmAltD
     OnClick = btnOKClick
   end
   object btnCancel: TButton
+    AnchorSideLeft.Control = btnOK
+    AnchorSideLeft.Side = asrBottom
+    AutoSize = True
+    BorderSpacing.Left = 10
+    Constraints.MinWidth = 80
     Left = 145
     Height = 25
     Top = 68

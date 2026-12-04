@@ -312,7 +312,7 @@ end;
    changing one changes one. *)
 procedure TContestARRL10.DescribeNewContestPrompts(aPrompts: TNewContestPrompts);
 begin
-   aPrompts.OfferIAmInCaption(SNewContestBoxSendsStateOrProvince);
+   aPrompts.OfferIAmInCaption(SNewContestBoxInNorthAmerica);
    aPrompts.AskFieldWithCommentWhenInside(TC_ENTERTHEQTHTHATYOUWANTTOSEND, ncfMyState);
 end;
 

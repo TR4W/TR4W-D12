@@ -31,8 +31,8 @@ unit uOpenLogRelaunch;
   mutex is the thing that is actually waited on; a pid can be reused, a mutex
   name cannot be held by a process that has gone.
 
-  `--switch=value`, ONE ARGUMENT, DELIBERATELY. uProgramMain.FirstNonSwitchArgument
-  takes the first argument that does not start with - or / as the contest file,
+  `--switch=value`, ONE ARGUMENT, DELIBERATELY. uStartupArgs.ContestFileArgumentOf
+  takes the first argument that is not a switch as the contest file,
   so a switch with a separate value would make the pid the contest.
 
   NO LCL AND NO PLATFORM UNIT. string here is UnicodeString (tr4w.inc), and the
@@ -289,7 +289,7 @@ begin
       arg := aParentArgs[i];
 
       (* --settings <path>, --lang <code>, -l <code>: the switch and the value
-        after it. The same three names uProgramMain.FirstNonSwitchArgument
+        after it. The same three names uStartupArgs.PositionalArguments
         treats as taking a value, so the two agree on what a value is. A
         switch with nothing after it is dropped: the parent read nothing from
         it either. *)

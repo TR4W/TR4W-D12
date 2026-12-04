@@ -59,6 +59,10 @@ begin
    // DVK voice recorder, and the base's MemoryKeyer drives a K3 by emulating
    // front-panel MSG/REC buttons (SWT21/31/35/39) this radio does not have.
    FCapabilities.Flags := FCapabilities.Flags + [rcCWByCAT, rcCWSpeedSync];
+   (* TX TEST, read from IC -- see TElecraftSerial.  Its flag bytes need the
+     byte-exact read. *)
+   FCapabilities.Flags := FCapabilities.Flags + [rcReportsTXInhibit];
+   SerialReadIsByteExact := True;
    // PTT by CAT: "Yes" in the TR4W Feature to Radio Feature Matrix (issue 36).
    FCapabilities.PTTByCAT := pbcConfirmed;
 end;

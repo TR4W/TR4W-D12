@@ -174,6 +174,7 @@ uses
   uPostScoresForm,
   uHamScoreForm,
   uExternalLoggersStatusForm,
+  uRotatorForm,
   uIntercomForm,
   uRadioPanelForm,
   uPanadapterRestore,
@@ -686,52 +687,6 @@ begin
      logger.Fatal('Downloaded CTY.DAT failed to load');
      end;
 end;
-
-{ The first command-line argument that is not a switch, or '' if there is none.
-
-  TR4W's one positional argument is the contest file, and it used to be read as
-  ParamStr(1) because it was the only thing anyone passed. --lang broke that:
-  `tr4w.exe --lang es` made "--lang" the contest name, so the New Contest dialog
-  never opened and TR4W tried to load a contest called --lang. An operator who
-  wanted a Spanish UI had to name a contest to get one (NY4I, 2026-08-27).
-
-  A SWITCH THAT TAKES A VALUE SWALLOWS IT. Otherwise `--lang es` leaves "es"
-  standing in the next position, looking exactly like a contest file -- the same
-  bug moved along by one. The --lang=es form carries its own value.
-
-  Anything starting with - or / is a switch. TR4W's own /EXPORT uses the slash
-  form and takes no value. }
-function FirstNonSwitchArgument: string;
-var
-   i:   integer;
-   arg: string;
-begin
-   Result := '';
-   i := 1;
-   while i <= ParamCount do
-      begin
-      arg := ParamStr(i);
-
-      if (arg <> '') and ((arg[1] = '-') or (arg[1] = '/')) then
-         begin
-         (* UnicodeSameText on all three, including the two that were here:
-           SysUtils' SameText takes AnsiString, so each call narrows BOTH
-           sides. Adding a third comparison to a line that already paid for
-           two was the moment to stop paying. *)
-         if UnicodeSameText(arg, '--lang') or UnicodeSameText(arg, '-l')
-            or UnicodeSameText(arg, '--settings') then
-            begin
-            Inc(i);        // the switch consumes the value after it
-            end;
-         Inc(i);
-         Continue;
-         end;
-
-      Result := arg;
-      Exit;
-      end;
-end;
-
 
 { COMMAND-LINE HELP, and the reason it is a message box rather than WriteLn.
 
@@ -2164,10 +2119,10 @@ begin
 {$ELSE}
 
   { THE CONTEST FILE IS THE FIRST ARGUMENT THAT IS NOT A SWITCH -- see
-    FirstNonSwitchArgument. Reading ParamStr(1) directly was right while a
+    uStartupArgs.ContestFileArgumentOf. Reading ParamStr(1) directly was right while a
     contest file was the only thing anyone passed, and stopped being right the
     moment --lang existed. }
-  s := FirstNonSwitchArgument;
+  s := ContestFileArgumentOf(CommandLineStartupArgs);
 
   (* A NEW CONTEST HANDED OVER BY FILE > OPEN LOG (issue 228). The parent ran
     the New Contest dialog, wrote what it queued to this file and restarted

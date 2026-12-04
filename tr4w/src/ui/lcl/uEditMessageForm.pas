@@ -97,12 +97,17 @@ type
     procedure btnEditWavClick(Sender: TObject);
     procedure btnOKClick(Sender: TObject);
     procedure btnCancelClick(Sender: TObject);
+    procedure HandleCloseQuery(Sender: TObject; var CanClose: boolean);
   private
     FRow: integer;              // the Alt-P list row being edited
+    (* The message and caption as loaded, or as last saved: Escape, Cancel
+      and the X ask only when they differ from it. *)
+    FCleanSignature: AnsiString;
     FMessageSel: integer;       // caret position, remembered across focus loss
     FCaptionSel: integer;
     FAllowEscapes: boolean;     // armed by Ctrl+P -- see the unit header
     function SaveToConfig: boolean;
+    function SaveForClose: boolean;
   end;
 
 // the single-message editor.  Parent and message index both come from the
@@ -155,6 +160,22 @@ function MessageEditRefusalText(const aText: AnsiString; aIsCaption: boolean): s
   (uMessageText.FirstUnknownMessageWord): '' when every word is known. Apart
   from the dialog, like the length refusal, so a test can read it. *)
 function MessageEditUnknownWordText(const aText: AnsiString): string;
+
+(* WHAT THE OPERATOR IS TOLD when a SAVED message keys a name ('$' or '%',
+  uMessageText.MessageUsesNameToken) and SAY HI is off, so the name will not
+  be sent (2026-12-03): '' otherwise. The save is NOT refused. A pure
+  function, so the test program can ask it without a dialog. *)
+function MessageEditNameNeedsSayHiText(const aText: AnsiString;
+                                       aSayHiEnabled: boolean): string;
+
+(* THE ONE ROUTINE EVERY MESSAGE SAVE CALLS after the message is applied:
+  shows MessageEditNameNeedsSayHiText for Settings.SayHi.Enable in a box,
+  when it has anything to say. Never refuses and never undoes the save.
+  aIsVoiceMessage: a Phone/FM message is a list of recordings
+  (LogSend.SendCrypticDVPString), where '$' and '%' key nothing, so it is
+  never warned about. *)
+procedure WarnIfSavedMessageNameNeedsSayHi(const aText: AnsiString;
+                                           aIsVoiceMessage: boolean);
 
 implementation
 
@@ -232,6 +253,7 @@ begin
    FMessageSel   := 0;
    FCaptionSel   := 0;
    FAllowEscapes := False;
+   FCleanSignature := ControlValuesSignature(Self);
 
    edtMessage.SetFocus;
 end;
@@ -543,6 +565,40 @@ begin
    Result := UnicodeFormat(SMessageEditUnknownWord, [string(word)]);
 end;
 
+function MessageEditNameNeedsSayHiText(const aText: AnsiString;
+                                       aSayHiEnabled: boolean): string;
+begin
+   Result := '';
+   if aSayHiEnabled then
+      begin
+      Exit;
+      end;
+   if not MessageUsesNameToken(aText) then
+      begin
+      Exit;
+      end;
+   Result := SMessageEditNameNeedsSayHi;
+end;
+
+procedure WarnIfSavedMessageNameNeedsSayHi(const aText: AnsiString;
+                                           aIsVoiceMessage: boolean);
+var
+   warning: string;
+begin
+   if aIsVoiceMessage then
+      begin
+      Exit;
+      end;
+   warning := MessageEditNameNeedsSayHiText(aText, Settings.SayHi.Enable);
+   if warning = '' then
+      begin
+      Exit;
+      end;
+   logger.Info('[EditMessage] saved a message that keys a name ' +
+               'while Say Hi is off -- the name will not be sent');
+   MessageDlg(LclText(warning), mtInformation, [mbOK], 0);
+end;
+
 function TfrmEditMessage.SaveToConfig: boolean;
 var
   stored: AnsiString;
@@ -619,6 +675,11 @@ begin
    ApplyAcceptedMessageEdit(AnsiString(lblKeyName.Caption), ShortString(stored),
                             MesWindow <> OtherMsgWin,
                             ShortString(AnsiString(edtCaption.Text)));
+
+   (* SAVED, AND THEN TOLD (2026-12-03): a message keying a name while SAY
+     HI is off is kept, and the operator learns the name will not go out.
+     The Alt-P bank follows ActiveMode (see HandleShow's title). *)
+   WarnIfSavedMessageNameNeedsSayHi(stored, ActiveMode in [Phone, FM]);
 end;
 
 procedure TfrmEditMessage.btnOKClick(Sender: TObject);
@@ -629,12 +690,31 @@ begin
       Exit;
       end;
    DisplaymessagesList(MesWindow, ActiveMode);
+   (* Saved, so clean: the Close below must not ask. *)
+   FCleanSignature := ControlValuesSignature(Self);
    Close;
 end;
 
 procedure TfrmEditMessage.btnCancelClick(Sender: TObject);
 begin
    Close;
+end;
+
+(* ESCAPE, CANCEL AND THE X ASK when the message or its caption was edited
+  (NY4I, 2026-12-04). Save is OK's: a refused message keeps the dialog. *)
+procedure TfrmEditMessage.HandleCloseQuery(Sender: TObject; var CanClose: boolean);
+begin
+   CanClose := MayCloseWithChanges(ControlValuesSignature(Self) <> FCleanSignature,
+                                   Caption, SaveForClose, nil);
+end;
+
+function TfrmEditMessage.SaveForClose: boolean;
+begin
+   Result := SaveToConfig;
+   if Result then
+      begin
+      DisplaymessagesList(MesWindow, ActiveMode);
+      end;
 end;
 
 procedure ShowEditMessage(const aRow: integer);

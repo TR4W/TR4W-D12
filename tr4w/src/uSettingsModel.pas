@@ -3076,7 +3076,7 @@ type
    end;
 
    (*
-     THE ROTATOR BRIDGE -- PstRotator, reached over UDP.
+     ROTATOR DEFAULTS AND OPERATOR PRESETS.
 
      TWO ALIASES FOR ONE REASON: the commands spell the product's name as a
      single word, PSTROTATOR, and no identifier can produce that without
@@ -3084,8 +3084,8 @@ type
      group is named for the JOB rather than the product, because a second
      rotator bridge would belong in it.
 
-     uRotatorControl is the only reader and already copies both into its own
-     live record, so nothing here is read on a hot path.
+     uRotatorControl copies the legacy connection defaults into its own live
+     record. The rotator window owns editing the station's preset targets.
    *)
    TRotatorSettings = class(TSettingsGroup)
    private
@@ -3093,8 +3093,10 @@ type
       FPort: string;
       FIpAddress: string;
       FUdpPort: TRotatorUdpPort;
+      FPresets: TStrings;
    public
       constructor Create;
+      destructor Destroy; override;
    published
       (*
         WHICH ROTATOR, AS A TOKEN -- 'NONE', 'DCU1', 'ORION', 'YAESU',
@@ -3128,6 +3130,8 @@ type
       property IpAddress: string read FIpAddress write FIpAddress;
       // Was PSTRotatorUDPPort.
       property UdpPort: TRotatorUdpPort read FUdpPort write FUdpPort;
+      // Preserve an empty entry for each skipped preset slot.
+      property Presets: TStrings read FPresets;
    end;
 
    (*
@@ -4710,6 +4714,9 @@ uses
    uAppPaths,    // DataFileNameOnly -- see TContestSettings.DomesticFilename
    uKeychain;    // StoreSecret / FetchSecret -- see TSecretText
 
+const
+   SETTINGS_JSON_STREAM_OPTIONS = [jsoStreamChildren, jsoTStringsAsArray];
+
 var
    GSettings: TR4WSettings = nil;
 
@@ -6200,11 +6207,18 @@ end;
 constructor TRotatorSettings.Create;
 begin
    inherited Create;
+   FPresets := TStringList.Create;
    // The values logstuff's declarations carried.
    FIpAddress := '127.0.0.1';
    FUdpPort   := 12000;
    // The token for NoRotator, which is what the global carried.
    FRotatorType := 'NONE';
+end;
+
+destructor TRotatorSettings.Destroy;
+begin
+   FPresets.Free;
+   inherited Destroy;
 end;
 
 constructor TDupeSheetSettings.Create;
@@ -7937,10 +7951,8 @@ begin
         method is assigned to an event by name. The address-of form is the
         objfpc spelling and is a syntax error here. *)
       streamer.OnStreamProperty := StreamPropertyHook;
-      (* jsoStreamChildren is what makes the nested objects appear at all --
-        without it a child object property is skipped in silence, which reads
-        as "that area has no settings" rather than as an error. *)
-      streamer.Options := streamer.Options + [jsoStreamChildren];
+      // Stream nested settings and keep preset slots as a JSON array.
+      streamer.Options := streamer.Options + SETTINGS_JSON_STREAM_OPTIONS;
       Result := streamer.ObjectToJSON(Self);
    finally
       streamer.Free;
@@ -8208,7 +8220,7 @@ begin
    streamer := TJSONStreamer.Create(nil);
    try
       streamer.OnStreamProperty := StreamPropertyHook;
-      streamer.Options := streamer.Options + [jsoStreamChildren];
+      streamer.Options := streamer.Options + SETTINGS_JSON_STREAM_OPTIONS;
       doc := streamer.ObjectToJSON(aOwner);
    finally
       streamer.Free;

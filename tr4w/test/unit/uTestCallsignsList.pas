@@ -66,6 +66,7 @@ type
       procedure Test_FindNumberReverseLookup;
       procedure Test_PartialsListSubstringOrderAndLimit;
       procedure Test_CapacityRefusesTheHundredThousandAndFirst;
+      procedure Test_ADupeSheetTitleFollowsItsRadio;
    end;
 
 implementation
@@ -75,6 +76,10 @@ uses
    VC,
    uSettingsModel,
    uCallsigns,
+   uDupeSheetForm,   (* TfrmDupeSheet -- the title a radio change rewrites *)
+   MainUnit,         (* RefreshRadioWindowCaptions *)
+   LogRadio,         (* Radio1 *)
+   Forms,
    uCallHistory,   (* TCallHistoryAddResult -- issue 267's clear *)
    uContestRegistry,
    LogSCP,
@@ -537,8 +542,40 @@ begin
       end;
 end;
 
+(* The path a profile activate and a Preferences save both take. *)
+procedure TCallsignsListTests.Test_ADupeSheetTitleFollowsItsRadio;
+var
+   frm: TfrmDupeSheet;
+   savedForm: TObject;
+   savedName: Str20;
+begin
+   BeginTest('Test_ADupeSheetTitleFollowsItsRadio');
+   if Application <> nil then
+      begin
+      Application.Initialize;
+      end;
+   savedForm := Radio1.tDupeSheetForm;
+   savedName := Radio1.RadioName;
+   frm := TfrmDupeSheet.Create(nil);
+   try
+      Radio1.tDupeSheetForm := frm;
+      Radio1.RadioName := 'FIRSTRIG';
+      RefreshRadioWindowCaptions;
+      CheckTrue(Pos('FIRSTRIG', string(frm.Caption)) > 0, 'titled with the radio');
+      Radio1.RadioName := 'K3';
+      RefreshRadioWindowCaptions;
+      CheckTrue(Pos('K3', string(frm.Caption)) > 0, 'retitled after the change');
+      CheckEquals(0, Pos('FIRSTRIG', string(frm.Caption)), 'the old name is gone');
+   finally
+      Radio1.tDupeSheetForm := savedForm;
+      Radio1.RadioName := savedName;
+      frm.Free;
+   end;
+end;
+
 procedure TCallsignsListTests.RunAllTests;
 begin
+   Test_ADupeSheetTitleFollowsItsRadio;
    Test_EmptyListFindsNothing;
    Test_OrderIsOrdinalAndCaseBlind;
    Test_ARepeatCountsQSOsUpTo255;

@@ -72,15 +72,7 @@ unpacks into a temporary directory and needs nothing installed:
 ./TR4W-5.0.11-x86_64.AppImage --appimage-extract-and-run
 ```
 
-**Two things are knowingly missing from it:**
-
-- **HamLib is not bundled.** A radio driven through HamLib needs
-  `libhamlib.so.4` installed on the machine (`sudo apt install libhamlib4`),
-  and that combination has not been tested from inside an AppImage. Radios TR4W
-  drives directly — Elecraft, Icom, Kenwood, Yaesu, Flex, TCI — are unaffected.
-- **The icon is a placeholder**, a plain blue square. The only artwork in the
-  tree is a 32×32 Windows titlebar icon, which is too small to use. Real
-  artwork is pending.
+HamLib is inside it, with the libraries HamLib needs.
 
 Your settings, log and contest files live in the same places either way —
 see *Where it puts things* below. Nothing is written inside the AppImage.
@@ -95,13 +87,13 @@ still package it.
 
 ```sh
 # Debian, Ubuntu, Mint
-sudo apt install libgtk2.0-0t64 libsqlite3-0 libssl3
+sudo apt install libgtk2.0-0t64 libsqlite3-0 libssl3 libusb-1.0-0
 
 # Fedora
-sudo dnf install gtk2 sqlite-libs openssl-libs
+sudo dnf install gtk2 sqlite-libs openssl-libs libusb1
 
 # Arch
-sudo pacman -S gtk2 sqlite openssl
+sudo pacman -S gtk2 sqlite openssl libusb
 ```
 
 Older Debian-family releases call the GTK package `libgtk2.0-0` and the
@@ -123,16 +115,48 @@ so this is not optional. Two traps here, both real:
 **OpenSSL** — the DX cluster over TLS, the CTY.DAT update check and score
 posting. Without it those fail and the rest of the program is fine.
 
-**HamLib — optional, and only if you use a HamLib-backed radio.**
-`libhamlib.so.4`, from `libhamlib4` (Debian family) or `hamlib` (Fedora,
-Arch). Every other radio family talks to the rig directly and needs nothing.
-TR4W says so at start-up:
+**HamLib — included; do not install it.** `libhamlib.so.4` is in the folder
+beside `tr4w`, and TR4W uses that copy. What it needs from your system is
+**libusb** (`libusb-1.0.so.0`, in the commands above). Only HamLib-backed radios
+use it; every other radio family talks to the rig directly.
 
-```
-HamLib DLL = libhamlib.so.4 not found (no HamLib radio can be used)
-```
+**The HamLib copy needs glibc 2.38** (Ubuntu 24.04, Debian 13, Fedora 39 or
+newer), which is newer than TR4W itself needs. On an older system TR4W runs, but
+HamLib-backed radios do not, unless you build HamLib yourself as below.
 
-That line is harmless unless you configured a HamLib radio.
+#### Building HamLib on an older system
+
+For the `.tar.gz` only: the AppImage cannot be changed, and needs glibc 2.38 as a
+whole. A HamLib compiled on your own machine uses your C library. TR4W itself
+does not need rebuilding. **These steps have not yet been tried on an older
+system.**
+
+1. Install the build tools. On Debian, Ubuntu or Mint:
+
+   ```sh
+   sudo apt install build-essential curl git pkg-config libusb-1.0-0-dev
+   ```
+
+2. Get the TR4W source and run its HamLib script. It downloads the same HamLib
+   release TR4W ships, checks it and compiles it inside the source folder.
+   Nothing is installed on your system.
+
+   ```sh
+   git clone https://github.com/TR4W/TR4W-D12.git
+   cd TR4W-D12
+   sh tr4w/build/build-hamlib.sh
+   ```
+
+3. Copy the result over the one in your TR4W folder (the folder holding `tr4w`):
+
+   ```sh
+   cp -L build-out/hamlib/prefix/lib/libhamlib.so.4 /path/to/your/tr4w-folder/
+   ```
+
+**It has to replace that file.** TR4W looks beside its own program first, so a
+HamLib installed in `/usr/local/lib` or from your distribution is not used.
+Unpacking a newer TR4W puts the shipped copy back, so repeat step 3 after an
+upgrade.
 
 **A graphical text editor**, for *Tools → Open in text editor*. TR4W looks for
 `xed`, `gnome-text-editor`, `gedit`, `kate`, `kwrite`, `mousepad`, `pluma`,

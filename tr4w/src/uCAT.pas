@@ -201,8 +201,11 @@ begin
   {Close Keyer Port}
   if CATWTR^.KeyerPortKind = pkSerial then
      begin
-     CATWTR^.tKeyerSerialPort := nil;
-     FreeAndNil(CPUKeyer.SerialPortObject[CATWTR^.tKeyerPort]);
+     (* By the object this radio holds, then by name -- and both radios'
+       references cleared.  LOGK1EA.ReleaseKeyerPort says why. *)
+     ReleaseKeyerPort(CATWTR^.tKeyerSerialPort,
+                      EffectiveDeviceName(CATWTR^.tKeyerPortName,
+                                          CATWTR^.tKeyerPort));
      end;
   CATWTR^.tKeyerPortHandle := LPT_NO_PORT;   (* an LPT address, not a handle *)
 

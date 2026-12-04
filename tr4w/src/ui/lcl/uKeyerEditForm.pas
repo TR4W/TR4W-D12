@@ -100,14 +100,20 @@ type
       procedure HandleCancel(Sender: TObject);
       procedure HandleShow(Sender: TObject);
       procedure HandleClose(Sender: TObject; var Action: TCloseAction);
+      procedure HandleCloseQuery(Sender: TObject; var CanClose: boolean);
    private
       FKeyer: TKeyerDefinition;
       FOnDone: TKeyerEditDone;
+      (* What the controls held when the keyer was loaded (see IsModified),
+        and whether the close question's Save stored the edits. *)
+      FCleanSignature: AnsiString;
+      FAcceptedOnClose: boolean;
       // False until streaming has finished. Assigning a combo's ItemIndex fires
       // OnChange, and the handler would otherwise run against controls that are
       // still nil -- the same guard uRadioEditForm needs, for the same reason.
       FBuilt: boolean;
 
+      function SaveForClose: boolean;
       procedure PopulateKindCombo;
       procedure PopulateWinKeyCombos;
       procedure PopulatePortCombo;
@@ -129,6 +135,9 @@ type
         without the closing.  False, after telling the operator why, when it
         was refused. *)
       function AcceptEdits: boolean;
+      (* True when the controls hold something other than what was loaded --
+        what Escape, Cancel and the X ask about (MayCloseWithChanges). *)
+      function IsModified: boolean;
    end;
 
 implementation
@@ -159,8 +168,9 @@ begin
    // form still opens and looks right, having silently stopped registering its
    // window handle with the coexistence layer, which is what keyboard handling
    // depends on.
-   OnShow  := HandleShow;
-   OnClose := HandleClose;
+   OnShow       := HandleShow;
+   OnClose      := HandleClose;
+   OnCloseQuery := HandleCloseQuery;
 
    FBuilt := True;
    PopulateKindCombo;
@@ -296,6 +306,14 @@ begin
    FOnDone := aOnDone;
    PopulatePortCombo;   // ports may have changed since the form was built
    LoadFromKeyer;
+   FCleanSignature := ControlValuesSignature(Self);
+end;
+
+(* Not SaveToKeyer into a scratch copy: an untouched new keyer has no port,
+  does not validate, and would read as changed. *)
+function TfrmKeyerEdit.IsModified: boolean;
+begin
+   Result := (FKeyer <> nil) and (ControlValuesSignature(Self) <> FCleanSignature);
 end;
 
 procedure TfrmKeyerEdit.LoadFromKeyer;
@@ -325,8 +343,11 @@ begin
    (* NORMALISED FIRST.  The combo tags are OS names, so a keyer stored before
      the 2026-09-13 ruling -- holding 'SERIAL 15' -- matched no tag and its
      port showed as unselected, which reads as "no port configured" for a
-     keyer that has one. *)
-   SelectByTag(cbxPort, DeviceNameFromStoredPort(FKeyer.Port));
+     keyer that has one.  And a port that is not listed right now -- an
+     adapter unplugged -- is ADDED and selected, because SelectByTag's
+     fallback is NONE and OK would have written that back.  The same rule
+     as the radio editor, from the same routine. *)
+   SelectStoredPort(cbxPort, FKeyer.Port);
 
    SelectByTag(cbxWKKeyerMode, FKeyer.WKKeyerMode);
    SelectByTag(cbxWKSidetone,  FKeyer.WKSidetoneFrequency);
@@ -456,26 +477,40 @@ begin
       end;
 end;
 
+(* CANCEL, AND SO ESCAPE, CLOSE THE WAY THE X DOES: HandleCloseQuery asks
+  when there are changes (NY4I, 2026-12-04). *)
 procedure TfrmKeyerEdit.HandleCancel(Sender: TObject);
 begin
-   Hide;
-   if Assigned(FOnDone) then
-      begin
-      FOnDone(False);
-      end;
+   Close;
 end;
 
 procedure TfrmKeyerEdit.HandleShow(Sender: TObject);
 begin
 end;
 
+function TfrmKeyerEdit.SaveForClose: boolean;
+begin
+   Result := AcceptEdits;
+   FAcceptedOnClose := Result;
+end;
+
+procedure TfrmKeyerEdit.HandleCloseQuery(Sender: TObject; var CanClose: boolean);
+begin
+   FAcceptedOnClose := False;
+   CanClose := MayCloseWithChanges(IsModified, Caption, SaveForClose, nil);
+end;
+
 procedure TfrmKeyerEdit.HandleClose(Sender: TObject; var Action: TCloseAction);
+var
+   accepted: boolean;
 begin
    Action := caHide;
-   // Closing with the window button means Cancel: the operator did not accept.
+   (* Not accepted unless the close question's Save stored the edits. *)
+   accepted := FAcceptedOnClose;
+   FAcceptedOnClose := False;
    if Assigned(FOnDone) then
       begin
-      FOnDone(False);
+      FOnDone(accepted);
       end;
 end;
 

@@ -45,22 +45,36 @@ object frmVerification: TfrmVerification
     WordWrap = True
   end
   object btnRun: TButton
+    AnchorSideRight.Control = btnClose
+    AnchorSideRight.Side = asrTop
+    Anchors = [akRight, akBottom]
+    AutoSize = True
+    BorderSpacing.Right = 8
+    Constraints.MaxHeight = 28
+    Constraints.MinHeight = 28
+    Constraints.MinWidth = 100
     Left = 428
     Height = 28
     Top = 372
     Width = 100
-    Anchors = [akRight, akBottom]
     Caption = 'btnRun'
     Default = True
     TabOrder = 2
     OnClick = btnRunClick
   end
   object btnClose: TButton
+    AnchorSideRight.Control = Owner
+    AnchorSideRight.Side = asrBottom
+    Anchors = [akRight, akBottom]
+    AutoSize = True
+    BorderSpacing.Right = 12
+    Constraints.MaxHeight = 28
+    Constraints.MinHeight = 28
+    Constraints.MinWidth = 92
     Left = 536
     Height = 28
     Top = 372
     Width = 92
-    Anchors = [akRight, akBottom]
     Cancel = True
     Caption = 'btnClose'
     ModalResult = 2

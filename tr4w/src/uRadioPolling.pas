@@ -603,7 +603,7 @@ begin
                // arrives via CI-V transceive, so a 10ms cadence enqueues ~500 CI-V cmds/sec
                // and permanently floods the rate-limited send queue (25ms/command) -- keep
                // the Icom's own 1s pollingInterval.
-               if ro.requiresPolling and (ro.serialPort <> NoPort) and ro.honorsFreqPollRate then
+               if ro.requiresPolling and ro.UsesSerialLink and ro.honorsFreqPollRate then
                   begin
                   ro.pollingInterval := ClampFrequencyPollRate(rig^.FrequencyPollRate);
                   logger.Debug('[pFactoryRadio] Serial polling interval set to %dms (FREQUENCY POLL RATE)',
@@ -986,8 +986,9 @@ begin
          // when the port is OPENED.  So after a spell of silence, reopen it.
          // Throttled with a backoff: a radio that is simply switched off must not
          // cause the port to be hammered open and closed.
-         // Network radios (serialPort = NoPort) fall through to the reconnect path.
-         if Assigned(ro) and (ro.serialPort <> NoPort) then
+         // Network and HamLib radios (not UsesSerialLink) fall through to the
+         // reconnect path.  The name decides, so /dev/ttyUSB0 is serial here too.
+         if Assigned(ro) and ro.UsesSerialLink then
             begin
             if ro.requiresPolling and
                (GetTickCount64 - lastPollTick >= LongWord(ro.pollingInterval)) then

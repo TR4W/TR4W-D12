@@ -10,6 +10,20 @@ are described in [`UPDATING_RUNTIME_DLLS.md`](UPDATING_RUNTIME_DLLS.md) and are
 not listed here yet. Adding them is open work, not a statement that they need no
 notice.
 
+## HamLib in the Linux tarball and AppImage
+
+| | |
+|---|---|
+| What | `libhamlib.so.4` beside the binary (`usr/bin` in the AppImage). The AppImage also carries, from the build host, `libusb-1.0.so.0`, `libudev.so.1` and `libcap.so.2`; the tarball uses the user's system copies |
+| Source | HamLib: the official release tarball named, with its SHA-256, in `tr4w/build/build-hamlib.sh`; unmodified. The other three: Ubuntu's packages |
+| Built by | `tr4w/build/build-hamlib.sh`, run by `build-unix.sh`'s package stage (`package_hamlib`). It is never committed |
+| Licence | HamLib's library is LGPL-2.1-or-later (its tools are GPL; none ship). libusb LGPL-2.1+; libudev and libcap as their copyright files say |
+| Ships as | the library and **`libhamlib-NOTICES.txt`** beside it: source URL, build options, HamLib's `COPYING.LIB` and `COPYING`. The AppImage's copy of the file adds the three packages' copyright files |
+
+HamLib is loaded at run time as a separate shared library, so a user can replace
+it. The Windows and macOS copies, and the other libraries the AppImage lifts
+from its build host, are still not covered here.
+
 ## libtailcat (the Tailcat tunnel, issue 293)
 
 | | |

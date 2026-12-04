@@ -43,6 +43,7 @@ type
       procedure Test_TheGuardedKeysStayWithTheHook;
       procedure Test_TheThreeEditingKeysJoinTheColumn;
       procedure Test_TheFourUnmodifiedKeysJoinTheColumn;
+      procedure Test_TheCWSpeedKeysFollowThePlatform;
       procedure Test_TheNamedDisplayOnlyRowsAreBound;
       procedure Test_TheCaptionIsJustTheCaption;
       procedure Test_MenuCommandExistsFindsAndMisses;
@@ -143,7 +144,13 @@ begin
      The numbers are pinned because a row changing sides is a decision about
      who answers a keystroke, and it must never happen as a side effect. *)
    CheckEquals(82, menuOwned, 'rows a menu item owns');
+{$IFDEF DARWIN}
+   (* macOS 2026-12-03: the menu keeps the page keys for the four CW speed ids,
+     and the four arrow rows are the hook's second bindings. *)
+   CheckEquals(15, hookInstalled, 'rows the input hook still installs');
+{$ELSE}
    CheckEquals(11, hookInstalled, 'rows the input hook still installs');
+{$ENDIF}
 end;
 
 procedure TMenuShortcutTests.Test_MenuOwnedRowsQualify;
@@ -374,6 +381,63 @@ begin
    CheckEquals(integer(Menus.ShortCut(VK_NEXT, [ssCtrl])),
                integer(MenuShortCutFor(10514)),
                'and Ctrl+PgDn');
+end;
+
+(* THE INDEX OF THE ROW THAT BINDS THIS KEYSTROKE, OR -1. *)
+function RowForKeystroke(const aKey: word; const aCtrl, aAlt: boolean): integer;
+var
+   i: integer;
+begin
+   Result := -1;
+   for i := Low(ACCELERATORS) to High(ACCELERATORS) do
+      begin
+      if (ACCELERATORS[i].acKey = aKey)    and
+         (ACCELERATORS[i].acCtrl = aCtrl)  and
+         (ACCELERATORS[i].acAlt = aAlt)    and
+         (not ACCELERATORS[i].acShift)     then
+         begin
+         Result := i;
+         Exit;
+         end;
+      end;
+end;
+
+(* NY4I, 2026-12-03: ON macOS ONLY, Control+Up / Down and Control+Option+Up / Down
+  are ALSO bound to the CW speed commands. The menu shows the page keys on every
+  platform. Windows and Linux bind no arrow with Ctrl at all. *)
+procedure TMenuShortcutTests.Test_TheCWSpeedKeysFollowThePlatform;
+var
+   pgUp: integer;
+begin
+   BeginTest('Test_TheCWSpeedKeysFollowThePlatform');
+
+{$IFDEF DARWIN}
+   (* THE ARROWS ARE SECOND ROWS: the input hook installs them and the menu does
+     not own them, so the menu keeps showing the page keys. *)
+   pgUp := RowForKeystroke(VK_UP, True, False);
+   CheckTrue(pgUp >= 0, 'Control+Up is bound');
+   if pgUp >= 0 then
+      begin
+      CheckEquals(10503, integer(ACCELERATORS[pgUp].acId), 'Control+Up is CW Speed Up');
+      CheckTrue(ACCELERATORS[pgUp].acInstall, 'the hook installs Control+Up');
+      CheckFalse(AcceleratorRowBelongsToTheMenu(pgUp), 'the menu does not own Control+Up');
+      end;
+   CheckTrue(RowForKeystroke(VK_DOWN, True, False) >= 0, 'Control+Down is bound');
+   CheckTrue(RowForKeystroke(VK_UP, True, True) >= 0, 'Control+Option+Up is bound');
+   CheckTrue(RowForKeystroke(VK_DOWN, True, True) >= 0, 'Control+Option+Down is bound');
+{$ELSE}
+   CheckEquals(-1, RowForKeystroke(VK_UP, True, False), 'no Ctrl+Up row off macOS');
+   CheckEquals(-1, RowForKeystroke(VK_DOWN, True, False), 'no Ctrl+Down row off macOS');
+   CheckEquals(-1, RowForKeystroke(VK_UP, True, True), 'no Ctrl+Alt+Up row off macOS');
+   CheckEquals(-1, RowForKeystroke(VK_DOWN, True, True), 'no Ctrl+Alt+Down row off macOS');
+
+   pgUp := RowForKeystroke(VK_PRIOR, False, False);
+   CheckTrue(pgUp >= 0, 'PgUp is bound');
+   if pgUp >= 0 then
+      begin
+      CheckTrue(AcceleratorRowBelongsToTheMenu(pgUp), 'the menu owns PgUp off macOS');
+      end;
+{$ENDIF}
 end;
 
 procedure TMenuShortcutTests.Test_TheThreeEditingKeysJoinTheColumn;
@@ -684,6 +748,7 @@ begin
    Test_TheGuardedKeysStayWithTheHook;
    Test_TheThreeEditingKeysJoinTheColumn;
    Test_TheFourUnmodifiedKeysJoinTheColumn;
+   Test_TheCWSpeedKeysFollowThePlatform;
    Test_TheNamedDisplayOnlyRowsAreBound;
    Test_TheCaptionIsJustTheCaption;
    Test_MenuCommandExistsFindsAndMisses;

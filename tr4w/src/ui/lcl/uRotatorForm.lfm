@@ -1,0 +1,277 @@
+object frmRotator: TfrmRotator
+   Left = 0
+   Height = 353
+   Top = 0
+   Width = 552
+   BorderStyle = bsSizeToolWin
+   Caption = '(assigned at run time)'
+   ClientHeight = 353
+   ClientWidth = 552
+   Constraints.MinHeight = 376
+   Constraints.MinWidth = 552
+   KeyPreview = True
+   LCLVersion = '4.8.0.0'
+   OnClose = HandleClose
+   OnCreate = HandleCreate
+   OnHide = HandleHide
+   OnKeyDown = HandleKeyDown
+   OnResize = HandleResize
+   OnShow = HandleShow
+   object lblBand: TLabel
+      Left = 12
+      Height = 18
+      Top = 10
+      Width = 528
+      Anchors = [akTop, akLeft, akRight]
+      Caption = '(assigned at run time)'
+      WordWrap = True
+   end
+   object lblCurrentHeading: TLabel
+      Left = 12
+      Height = 18
+      Top = 31
+      Width = 528
+      Anchors = [akTop, akLeft, akRight]
+      Caption = '(assigned at run time)'
+      WordWrap = True
+   end
+   object lblLastHeading: TLabel
+      Left = 12
+      Height = 18
+      Top = 52
+      Width = 528
+      Anchors = [akTop, akLeft, akRight]
+      Caption = '(assigned at run time)'
+      WordWrap = True
+   end
+   object lblRoute: TLabel
+      Left = 12
+      Height = 18
+      Top = 73
+      Width = 528
+      Anchors = [akTop, akLeft, akRight]
+      Caption = '(assigned at run time)'
+      WordWrap = True
+   end
+   object lblDestination: TLabel
+      Left = 12
+      Height = 18
+      Top = 101
+      Width = 528
+      Anchors = [akTop, akLeft, akRight]
+      Caption = '(assigned at run time)'
+      FocusControl = edtDestination
+      WordWrap = True
+   end
+   object edtDestination: TEdit
+      Left = 12
+      Height = 27
+      Top = 122
+      Width = 528
+      Anchors = [akTop, akLeft, akRight]
+      CharCase = ecUppercase
+      TabOrder = 0
+      OnChange = DestinationChange
+   end
+   object lblPreview: TLabel
+      Left = 12
+      Height = 18
+      Top = 155
+      Width = 528
+      Anchors = [akTop, akLeft, akRight]
+      Caption = '(assigned at run time)'
+      WordWrap = True
+   end
+   object pnlTurns: TPanel
+      Left = 12
+      Height = 32
+      Top = 189
+      Width = 528
+      Anchors = [akTop, akLeft, akRight]
+      BevelOuter = bvNone
+      ChildSizing.ControlsPerLine = 3
+      ChildSizing.EnlargeHorizontal = crsHomogenousChildResize
+      ChildSizing.EnlargeVertical = crsHomogenousChildResize
+      ChildSizing.HorizontalSpacing = 6
+      ChildSizing.Layout = cclLeftToRightThenTopToBottom
+      ClientHeight = 32
+      ClientWidth = 528
+      TabOrder = 1
+      object btnShort: TButton
+         Left = 0
+         Height = 30
+         Top = 0
+         Width = 172
+         AutoSize = True
+         Caption = '(assigned at run time)'
+         Constraints.MinHeight = 30
+         TabOrder = 0
+         OnClick = PathClick
+      end
+      object btnLong: TButton
+         Left = 178
+         Height = 30
+         Top = 0
+         Width = 172
+         AutoSize = True
+         Caption = '(assigned at run time)'
+         Constraints.MinHeight = 30
+         TabOrder = 1
+         OnClick = PathClick
+      end
+      object btnPark: TButton
+         Left = 356
+         Height = 30
+         Top = 0
+         Width = 172
+         AutoSize = True
+         Caption = '(assigned at run time)'
+         Constraints.MinHeight = 30
+         TabOrder = 2
+         OnClick = ParkClick
+      end
+   end
+   object pnlPresets: TPanel
+      Left = 12
+      Height = 66
+      Top = 235
+      Width = 528
+      Anchors = [akTop, akLeft, akRight]
+      BevelOuter = bvNone
+      ChildSizing.ControlsPerLine = 4
+      ChildSizing.EnlargeHorizontal = crsHomogenousChildResize
+      ChildSizing.EnlargeVertical = crsHomogenousChildResize
+      ChildSizing.HorizontalSpacing = 6
+      ChildSizing.Layout = cclLeftToRightThenTopToBottom
+      ChildSizing.VerticalSpacing = 6
+      ClientHeight = 66
+      ClientWidth = 528
+      TabOrder = 2
+      object btnPreset1: TButton
+         Left = 0
+         Height = 30
+         Top = 0
+         Width = 127
+         AutoSize = True
+         Caption = '(assigned at run time)'
+         Tag = 1
+         Constraints.MinHeight = 30
+         TabOrder = 0
+         OnClick = PresetClick
+      end
+      object btnPreset2: TButton
+         Left = 133
+         Height = 30
+         Top = 0
+         Width = 127
+         AutoSize = True
+         Caption = '(assigned at run time)'
+         Tag = 2
+         Constraints.MinHeight = 30
+         TabOrder = 1
+         OnClick = PresetClick
+      end
+      object btnPreset3: TButton
+         Left = 266
+         Height = 30
+         Top = 0
+         Width = 127
+         AutoSize = True
+         Caption = '(assigned at run time)'
+         Tag = 3
+         Constraints.MinHeight = 30
+         TabOrder = 2
+         OnClick = PresetClick
+      end
+      object btnPreset4: TButton
+         Left = 399
+         Height = 30
+         Top = 0
+         Width = 127
+         AutoSize = True
+         Caption = '(assigned at run time)'
+         Tag = 4
+         Constraints.MinHeight = 30
+         TabOrder = 3
+         OnClick = PresetClick
+      end
+      object btnPreset5: TButton
+         Left = 0
+         Height = 30
+         Top = 36
+         Width = 127
+         AutoSize = True
+         Caption = '(assigned at run time)'
+         Tag = 5
+         Constraints.MinHeight = 30
+         TabOrder = 4
+         OnClick = PresetClick
+      end
+      object btnPreset6: TButton
+         Left = 133
+         Height = 30
+         Top = 36
+         Width = 127
+         AutoSize = True
+         Caption = '(assigned at run time)'
+         Tag = 6
+         Constraints.MinHeight = 30
+         TabOrder = 5
+         OnClick = PresetClick
+      end
+      object btnPreset7: TButton
+         Left = 266
+         Height = 30
+         Top = 36
+         Width = 127
+         AutoSize = True
+         Caption = '(assigned at run time)'
+         Tag = 7
+         Constraints.MinHeight = 30
+         TabOrder = 6
+         OnClick = PresetClick
+      end
+      object btnPreset8: TButton
+         Left = 399
+         Height = 30
+         Top = 36
+         Width = 127
+         AutoSize = True
+         Caption = '(assigned at run time)'
+         Tag = 8
+         Constraints.MinHeight = 30
+         TabOrder = 7
+         OnClick = PresetClick
+      end
+   end
+   object btnEditPresets: TButton
+      Left = 12
+      Height = 30
+      Top = 312
+      Width = 130
+      AutoSize = True
+      Caption = '(assigned at run time)'
+      Constraints.MinHeight = 30
+      Constraints.MinWidth = 130
+      TabOrder = 3
+      OnClick = EditPresetsClick
+   end
+   object btnStop: TButton
+      Left = 410
+      Height = 30
+      Top = 312
+      Width = 130
+      Anchors = [akTop, akRight]
+      AutoSize = True
+      Caption = '(assigned at run time)'
+      Constraints.MinHeight = 30
+      Constraints.MinWidth = 130
+      TabOrder = 4
+      OnClick = StopClick
+   end
+   object tmrRefresh: TTimer
+      Enabled = False
+      Interval = 500
+      OnTimer = RefreshTick
+   end
+end

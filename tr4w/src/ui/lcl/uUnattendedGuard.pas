@@ -18,6 +18,10 @@ interface
 (* Call once, before anything that can open a window. *)
 procedure InstallUnattendedGuard;
 
+(* True in an --unattended run: a window that has a question to ask on its way
+  out answers it itself instead. *)
+function UnattendedGuardInstalled: boolean;
+
 implementation
 
 uses
@@ -48,6 +52,11 @@ begin
       EarlyTrace('[Unattended]   ' + string(BackTraceStrFunc(frames[i])));
       end;
    Halt(EXITCODE_UNATTENDED);
+end;
+
+function UnattendedGuardInstalled: boolean;
+begin
+   Result := guard <> nil;
 end;
 
 procedure InstallUnattendedGuard;

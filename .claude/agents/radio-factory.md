@@ -418,16 +418,17 @@ says nothing yet). The pair is guarded by its own `FTXInhibitLock`, not
   the SETTLED status (`ReadRadioStatus`), the same snapshot `TXOn` is taken from
   for `PTTStatusChanged`. Nothing above the factory reads the driver.
 - **The K4** parses `TSn;` (0 off, 1 on, reason `"TX test mode"`), asks `TS;`
-  in `Connect` and from `PollRadioState` every `K4_TX_TEST_POLL_MS` (5 s) on its
-  own clock -- NOT appended to every `IF;`. Every new link re-arms that clock
-  (`TK4Radio.ResetPerLinkState`, 2026-12-02), so a serial reopen -- which
-  bypasses `Connect` -- asks on its first poll. Whether it PUSHES `TS` under
-  auto-info is unverified (`docs/BENCH_QUEUE.md`); do not claim it does.
-- **Only the K4 declares it**, pinned by a registry walk
-  (`uTestTXInhibit.Test_OnlyTheK4DeclaresTheTrait`). The K3/K3S/KX have no
-  documented equivalent: Hamlib's `rigs/kenwood/k3.c`/`elecraft.c` carry no TX
-  TEST read, and `uRadioElecraftSerial` already notes `TQ` reports TX TEST as
-  transmitting rather than as a separate state. Candidates not wired: the Flex
+  in `Connect`. The NETWORK K4 pushes `TS0;`/`TS1;` itself (NY4I, 2026-12-04), so
+  only SERIAL also asks from `PollRadioState`, every `K4_TX_TEST_POLL_MS` (5 s),
+  re-armed on each new link (`TK4Radio.ResetPerLinkState`) because a serial
+  reopen bypasses `Connect`. A serial push is unverified.
+- **The K3 and KX3 declare it too** (2026-12-04): `IC;` goes with every poll and
+  byte a bit 5 is TX TEST. The flag bytes have bit 7 set, so these two set
+  `SerialReadIsByteExact` (reads only; writes stay text with their CR). A KX2
+  works the same (NY4I) but has no registration of its own. Not the K2.
+- **The K3, KX3 and K4 are all that declare it**, pinned by a registry walk
+  (`uTestTXInhibit.Test_OnlyTheK4DeclaresTheTrait`).
+  Candidates not wired: the Flex
   API's `interlock` reason (`uRadioFlexAPI.ProcessInterlockStatus` reads only
   `state`), the IC-7610's `$16 $66`, the FT-990/FT-1000D read-flags inhibit bits.
 

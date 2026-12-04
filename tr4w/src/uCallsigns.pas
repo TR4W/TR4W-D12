@@ -254,6 +254,11 @@ function DupeBitsSay(const aDupes: TDupesArray; Band: BandType; Mode: ModeType):
   keys and stay as they are. *)
 function ContestDupeSlot(Mode: ModeType): ModeType;
 
+(* TITLES aRadio's DUPE SHEET from its name, band and mode; nothing when it
+  has none open.  The fill uses it, and so does a change of radio
+  (MainUnit.RefreshRadioWindowCaptions). *)
+procedure RefreshDupeSheetCaption(aRadio: RadioPtr);
+
 (* CLEARS EVERY DUPE SHEET'S MARKS -- CallsignsList and QualifiedDupes,
   which must never disagree about what has been worked. *)
 procedure ClearAllDupeSheets;
@@ -947,7 +952,6 @@ var
   Band                                  : BandType;
   Mode                                  : ModeType;
   TempChar                              : AnsiChar;
-  rn                                    : AnsiString;   // the radio name, length-correct
 begin
 //  if not Sheet.DupeSheetEnable then Exit;
   (* THE FORM, DIRECTLY. This read a handle off the radio, checked it against
@@ -1003,6 +1007,20 @@ begin
   // that consumed these pushes, and the matching `add esp,16` was already
   // commented out, so the pushes fed nothing (absorbed by the stack frame).
 
+  RefreshDupeSheetCaption(Radio);
+end;
+
+procedure RefreshDupeSheetCaption(aRadio: RadioPtr);
+var
+  frm                                   : TfrmDupeSheet;
+  rn                                    : AnsiString;   // the radio name, length-correct
+begin
+  frm := TfrmDupeSheet(aRadio.tDupeSheetForm);
+  if frm = nil then
+     begin
+     Exit;
+     end;
+
   // Issue #997 - wsprintf-push formatting converted to ANSI TF.Format
   // (wsprintfA).  TC_DUPESHEET already carries two %s specs (band, mode); the
   // appended ' - %s' adds the radio name -> three PAnsiChar args.  Writing
@@ -1018,10 +1036,10 @@ begin
   // and with two of these windows open at once that is the first thing to read.
   // Composed from TC_DUPESHEET rather than a new literal, so the only English
   // here is still the one that was already translated.
-  rn := AnsiString(Radio.RadioName);
+  rn := AnsiString(aRadio.RadioName);
   frm.Caption := SysUtils.Format(AnsiString(LclText('%s ' + TC_DUPESHEET)),
-                                 [rn, BandStringsArray[Band],
-                                  ModeStringArray[Mode]]);
+                                 [rn, BandStringsArray[aRadio.BandMemory],
+                                  ModeStringArray[ContestDupeSlot(aRadio.ModeMemory)]]);
 end;
 
 { WHAT WM_INITDIALOG DID.  Reached through the form's OnShow -- see the seam in

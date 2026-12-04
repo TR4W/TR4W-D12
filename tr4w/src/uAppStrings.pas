@@ -1186,6 +1186,11 @@ resourcestring
       '&I send a state or province';
    SNewContestBoxSendsARRLOrRACSection =
       '&I send an ARRL/RAC section';
+   (* ARRL 10 ALONE SAYS THE PLACE, as D7 did (NY4I, 2026-12-04): its
+      stations that send a state or province are the North American ones
+      (K, VE, XE, KL) and KH6. It is asked about at OK like the two above. *)
+   SNewContestBoxInNorthAmerica =
+      '&I am in North America';
    (* THE QUESTION FOR THAT BOX, asked once at OK. %0:s is the box's caption
      as shown (without the &), %1:s MY CALL, %2:s the country the country
      file puts that call in. Yes creates the contest as entered; No goes back
@@ -2178,6 +2183,14 @@ resourcestring
       not know: the word is skipped and nothing of it is sent. %0:s is the
       word, without its braces. *)
    SMessageUnknownWordSkipped = 'The message names {%0:s}, which TR4W does not know. It was skipped and not sent.';
+   (* $ (a greeting and the name) and % (the name) in a CW message send the
+      other station's name only when Say Hi is on (Preferences). Shown in a
+      box when a message holding one is SAVED while Say Hi is off; the message
+      is still saved. *)
+   SMessageEditNameNeedsSayHi = 'This message uses $ or %, which send the other station''s name. Say Hi is off, so the name will not be sent until you turn Say Hi on. The message was saved.';
+   (* On the status line when a message being sent holds $ or % and Say Hi is
+      off: the rest of the message is sent, without the name. *)
+   SMessageNameNotSentSayHiOff = 'The name was not sent: Say Hi is off.';
    (* The network pass words ({PASS B}, {PASS 14000}, {LASTPASSEDFREQ}): a
       message that cannot be filled in is NOT SENT, and these say why.
       %0:s is the word's argument as written (the station or band) and, for
@@ -2296,6 +2309,10 @@ resourcestring
    SWizCreate            = 'Create configuration';
    SWizCancel            = 'Cancel';
    SWizClose             = 'Close';
+   (* Asked by Cancel, Escape and the X once something has been entered. *)
+   SWizDiscardQuestion   = 'Discard this setup? Nothing you have entered will be saved.';
+   SWizDiscard           = 'Discard setup';
+   SWizKeepGoing         = 'Keep going';
 
    SWizStationHeading    = 'Your station';
    SWizStationIntro      = 'Who you are and where you are. Only the callsign is required, and all of this can be changed later in Preferences > Station.';
@@ -2413,6 +2430,24 @@ resourcestring
      expired, or the link was reconnecting). %d is the requested heading in
      whole degrees. *)
    SRotatorTurnNotSent   = 'Rotator turn to %d degrees was not sent. Issue the turn again.';
+   SRotatorWindowTitle   = 'Rotator';
+   SRotatorDestination   = 'Callsign, prefix or azimuth';
+   SRotatorTurnShort     = 'Turn short path';
+   SRotatorTurnLong      = 'Turn long path';
+   SRotatorPark          = 'Park at 0 degrees';
+   SRotatorActiveBand    = 'Active band %s';
+   SRotatorLastCommanded = 'Last commanded heading %s';
+   SRotatorCurrentHeading = 'Current heading %s';
+   SRotatorStop          = 'Stop turning';
+   SRotatorStopNotSent   = 'Rotator stop was not sent. Press Stop again.';
+   SRotatorNoRoute       = 'No rotator is configured for the active band.';
+   SRotatorPathPreview   = 'Short path %0:d degrees   Long path %1:d degrees';
+   SRotatorInvalidDestination = 'Enter a known callsign or prefix, or an azimuth from 0 to 360.';
+   SRotatorMissingGrid   = 'Set your station grid to calculate a heading.';
+   SRotatorPreset        = 'Preset %d';
+   SRotatorEditPresets   = 'Edit presets...';
+   SRotatorInvalidPreset = 'Preset %d needs a known callsign or prefix, an azimuth from 0 to 360, or a blank value.';
+   SRotatorPresetSaveFailed = 'Could not save the rotator presets.';
    SWizItemLogger       = 'An external logger';
    SWizItemLoggerHint    = 'Each QSO also goes to DXKeeper, Club Log, QRZ, Cloudlog/Wavelog or another logbook.';
    SWizItemRotator       = 'An antenna rotator';

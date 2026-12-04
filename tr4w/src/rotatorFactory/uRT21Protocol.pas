@@ -26,6 +26,8 @@ const
 
 // Check complete response bodies with their stream delimiters already removed.
 function RT21IsHeading(const aFrame: RawByteString): boolean;
+// The same check, with the heading rounded to whole degrees, 0..359.
+function RT21ParseHeading(const aFrame: RawByteString; out aDegrees: integer): boolean;
 function RT21IsStatus(const aFrame: RawByteString): boolean;
 function RT21Firmware(const aFrame: RawByteString): string;
 
@@ -43,12 +45,26 @@ end;
 
 function RT21IsHeading(const aFrame: RawByteString): boolean;
 var
+   degrees: integer;
+begin
+   Result := RT21ParseHeading(aFrame, degrees);
+end;
+
+function RT21ParseHeading(const aFrame: RawByteString; out aDegrees: integer): boolean;
+var
    body: RawByteString;
    cursor: integer;
    heading: double;
    pointFormat: TFormatSettings;
 begin
+   aDegrees := -1;
    body := aFrame;
+
+   // <echo><SOH><value>, firmware 4.14 (Meridian Rt21Protocol.cpp stripNoise).
+   if (Length(body) > 2) and (body[2] = #1) and (body[1] in ['A'..'Z', '0'..'9']) then
+      begin
+      Delete(body, 1, 2);
+      end;
 
    if HasStatusPrefix(body) then
       begin
@@ -78,6 +94,10 @@ begin
       end;
 
    Result := ((heading >= 0) and (heading <= 359.9)) or (heading = 360);
+   if Result then
+      begin
+      aDegrees := Round(heading) mod 360;
+      end;
 end;
 
 function RT21IsStatus(const aFrame: RawByteString): boolean;

@@ -126,10 +126,13 @@ type
       procedure btnOKClick(Sender: TObject);
       procedure btnBackClick(Sender: TObject);
       procedure btnApplyCorrectClick(Sender: TObject);
+      procedure FormCloseQuery(Sender: TObject; var CanClose: boolean);
    private
       FRows: TList;           (* of TContestValueRow, owned; grid row - 1 *)
       FCorrectRows: TList;    (* of TContestValueRow, NOT owned; grdCorrect row - 1 *)
       FCorrected: boolean;
+      (* The close question's Save: OK's own path, which may ask more. *)
+      function SaveForClose: boolean;
       procedure AssignCaptions;
       procedure LoadRows;
       procedure ShowStatedLines;
@@ -743,6 +746,39 @@ begin
          end;
       end;
    ModalResult := mrOk;
+end;
+
+function TfrmContestValues.SaveForClose: boolean;
+begin
+   ModalResult := mrNone;
+   btnOKClick(nil);
+   Result := ModalResult = mrOk;
+end;
+
+(* ESCAPE, CANCEL AND THE X ASK when a value was edited on the values step
+  (NY4I, 2026-12-04). OK closes with mrOk and is not asked about; the
+  correction step changes nothing until its own button, and is not asked
+  about either. An open cell is ended first, so what it holds counts. *)
+procedure TfrmContestValues.FormCloseQuery(Sender: TObject; var CanClose: boolean);
+var
+   r: integer;
+   changed: boolean;
+begin
+   CanClose := True;
+   if (ModalResult = mrOk) or (not pnlValues.Visible) then
+      begin
+      Exit;
+      end;
+   grdValues.EditorMode := False;
+   changed := False;
+   for r := grdValues.FixedRows to grdValues.RowCount - 1 do
+      begin
+      if RowChanged(r) then
+         begin
+         changed := True;
+         end;
+      end;
+   CanClose := MayCloseWithChanges(changed, Caption, SaveForClose, nil);
 end;
 
 procedure TfrmContestValues.ApplyToNewContacts;

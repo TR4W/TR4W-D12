@@ -61,6 +61,10 @@ object frmServerLog: TfrmServerLog
     Caption = '0'
   end
   object btnGetLog: TButton
+    AutoSize = True
+    Constraints.MaxHeight = 28
+    Constraints.MinHeight = 28
+    Constraints.MinWidth = 140
     Left = 368
     Height = 28
     Top = 8
@@ -71,6 +75,13 @@ object frmServerLog: TfrmServerLog
     OnClick = btnGetLogClick
   end
   object btnAddMissing: TButton
+    AnchorSideLeft.Control = btnGetLog
+    AnchorSideLeft.Side = asrBottom
+    AutoSize = True
+    BorderSpacing.Left = 6
+    Constraints.MaxHeight = 28
+    Constraints.MinHeight = 28
+    Constraints.MinWidth = 260
     Left = 514
     Height = 28
     Top = 8
@@ -81,6 +92,10 @@ object frmServerLog: TfrmServerLog
     OnClick = btnAddMissingClick
   end
   object btnSendMissing: TButton
+    AutoSize = True
+    Constraints.MaxHeight = 28
+    Constraints.MinHeight = 28
+    Constraints.MinWidth = 300
     Left = 368
     Height = 28
     Top = 44
@@ -103,11 +118,18 @@ object frmServerLog: TfrmServerLog
     OnChange = chkShowContentChange
   end
   object btnClose: TButton
+    AnchorSideRight.Control = Owner
+    AnchorSideRight.Side = asrBottom
+    Anchors = [akTop, akRight]
+    AutoSize = True
+    BorderSpacing.Right = 9
+    Constraints.MaxHeight = 28
+    Constraints.MinHeight = 28
+    Constraints.MinWidth = 75
     Left = 900
     Height = 28
     Top = 8
     Width = 75
-    Anchors = [akTop, akRight]
     Cancel = True
     Caption = 'Close'
     TabOrder = 5

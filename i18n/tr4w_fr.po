@@ -14601,3 +14601,124 @@ msgstr ""
 #, fuzzy
 msgid "Change Common Values..."
 msgstr ""
+
+#: uappstrings.srotatoractiveband
+#, fuzzy
+msgid "Active band %s"
+msgstr ""
+
+#: uappstrings.srotatordestination
+#, fuzzy
+msgid "Callsign, prefix or azimuth"
+msgstr ""
+
+#: uappstrings.srotatoreditpresets
+#, fuzzy
+msgid "Edit presets..."
+msgstr ""
+
+#: uappstrings.srotatorinvaliddestination
+#, fuzzy
+msgid "Enter a known callsign or prefix, or an azimuth from 0 to 360."
+msgstr ""
+
+#: uappstrings.srotatorinvalidpreset
+#, fuzzy
+msgid "Preset %d needs a known callsign or prefix, an azimuth from 0 to 360, or a blank value."
+msgstr ""
+
+#: uappstrings.srotatorlastcommanded
+#, fuzzy
+msgid "Last commanded heading %s"
+msgstr ""
+
+#: uappstrings.srotatormissinggrid
+#, fuzzy
+msgid "Set your station grid to calculate a heading."
+msgstr ""
+
+#: uappstrings.srotatornoroute
+#, fuzzy
+msgid "No rotator is configured for the active band."
+msgstr ""
+
+#: uappstrings.srotatorpark
+#, fuzzy
+msgid "Park at 0 degrees"
+msgstr ""
+
+#: uappstrings.srotatorpathpreview
+#, fuzzy
+msgid "Short path %0:d degrees   Long path %1:d degrees"
+msgstr ""
+
+#: uappstrings.srotatorpreset
+#, fuzzy
+msgid "Preset %d"
+msgstr ""
+
+#: uappstrings.srotatorpresetsavefailed
+#, fuzzy
+msgid "Could not save the rotator presets."
+msgstr ""
+
+#: uappstrings.srotatorturnlong
+#, fuzzy
+msgid "Turn long path"
+msgstr ""
+
+#: uappstrings.srotatorturnshort
+#, fuzzy
+msgid "Turn short path"
+msgstr ""
+
+#: uappstrings.srotatorwindowtitle
+#, fuzzy
+msgctxt "uappstrings.srotatorwindowtitle"
+msgid "Rotator"
+msgstr ""
+
+#: uappstrings.smessageeditnameneedssayhi
+#, fuzzy
+msgid "This message uses $ or %, which send the other station's name. Say Hi is off, so the name will not be sent until you turn Say Hi on. The message was saved."
+msgstr ""
+
+#: uappstrings.smessagenamenotsentsayhioff
+#, fuzzy
+msgid "The name was not sent: Say Hi is off."
+msgstr ""
+
+#: uappstrings.srotatorcurrentheading
+#, fuzzy
+msgid "Current heading %s"
+msgstr ""
+
+#: uappstrings.srotatorstop
+#, fuzzy
+msgid "Stop turning"
+msgstr ""
+
+#: uappstrings.srotatorstopnotsent
+#, fuzzy
+msgid "Rotator stop was not sent. Press Stop again."
+msgstr ""
+
+#: uappstrings.swizdiscardquestion
+#, fuzzy
+msgid "Discard this setup? Nothing you have entered will be saved."
+msgstr ""
+
+#: uappstrings.swizdiscard
+#, fuzzy
+msgid "Discard setup"
+msgstr ""
+
+#: uappstrings.swizkeepgoing
+#, fuzzy
+msgid "Keep going"
+msgstr ""
+
+#: uappstrings.snewcontestboxinnorthamerica
+#, fuzzy
+msgid "&I am in North America"
+msgstr ""

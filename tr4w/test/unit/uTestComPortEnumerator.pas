@@ -25,6 +25,7 @@ type
       procedure Test_DescribeDoesNotRepeatThePortName;
       procedure Test_OrderingIsNumericNotAlphabetic;
       procedure Test_LiveListIsSelfConsistent;
+      procedure Test_AddressableIsOneRulePerPlatform;
    public
       procedure RunAllTests; override;
    end;
@@ -53,8 +54,8 @@ begin
    CheckEquals(0,  ComPortNumber('COM'), 'no number at all');
    CheckEquals(0,  ComPortNumber('COM3 (Silicon Labs)'), 'a decorated name');
    CheckEquals(0,  ComPortNumber('LPT1'), 'a parallel port is not a COM port');
-   (* THE LINUX CASE, and the reason Addressable is False there today: a device
-     node carries no COM number, and TR4W stores a port as SERIAL n. *)
+   (* THE LINUX CASE: a device node carries no COM number.  That no longer
+     makes it unaddressable (issue 423) -- see PortNameIsAddressable. *)
    CheckEquals(0,  ComPortNumber('/dev/ttyUSB0'), 'a Linux device node');
    CheckEquals(0,  ComPortNumber('/dev/cu.usbserial-A50285BI'), 'a macOS node');
 end;
@@ -150,27 +151,47 @@ begin
                      Format('the recorded number disagrees with the name "%s"',
                             [names[i]]));
          (* Addressable is a statement about TR4W's config vocabulary, not
-           about the port: it is true exactly when the port can be stored as
-           SERIAL n. *)
-         if info.Addressable then
-            begin
-            CheckTrue((info.PortNumber >= 1) and
-                      (info.PortNumber <= MAX_ADDRESSABLE_COM_PORT),
-                      Format('"%s" is addressable but its number is %d',
-                             [names[i], info.PortNumber]));
-            end
-         else
-            begin
-            CheckFalse((info.PortNumber >= 1) and
-                       (info.PortNumber <= MAX_ADDRESSABLE_COM_PORT) and
-                       (Pos('/', info.PortName) = 0),
-                       Format('"%s" is storable as SERIAL %d but marked unaddressable',
-                              [names[i], info.PortNumber]));
-            end;
+           about the port, and ONE function states it for every arm and every
+           platform.  A live entry that disagrees with it is an arm that
+           grew its own rule. *)
+         CheckTrue(PortNameIsAddressable(info.PortName) = info.Addressable,
+                     Format('"%s": Addressable disagrees with PortNameIsAddressable',
+                            [names[i]]));
          end;
    finally
       enumerator.Free;
    end;
+end;
+
+procedure TComPortEnumeratorTests.Test_AddressableIsOneRulePerPlatform;
+var
+   n: Integer;
+begin
+   BeginTest('a port is addressable by the platform''s own rule');
+   CheckFalse(PortNameIsAddressable(''),    'an empty name is no port');
+   CheckFalse(PortNameIsAddressable('   '), 'nor are blanks');
+   {$IFDEF WINDOWS}
+   (* UNCHANGED ON WINDOWS: a COM number the PortType enum can shadow, every
+     one of them, and nothing either side. *)
+   for n := 1 to MAX_ADDRESSABLE_COM_PORT do
+      begin
+      CheckTrue(PortNameIsAddressable('COM' + IntToStr(n)),
+                Format('COM%d is addressable', [n]));
+      end;
+   CheckFalse(PortNameIsAddressable('COM0'), 'COM0 is not a port');
+   CheckFalse(PortNameIsAddressable('COM' + IntToStr(MAX_ADDRESSABLE_COM_PORT + 1)),
+              'one past the enum is not addressable on Windows');
+   CheckFalse(PortNameIsAddressable('/dev/ttyUSB0'),
+              'a device node is not a Windows port');
+   {$ELSE}
+   (* OFF WINDOWS ANY DEVICE NAME IS -- issue 423.  The number range does not
+     matter: there is no ordinal behind the name. *)
+   n := 0;
+   CheckTrue(PortNameIsAddressable('/dev/ttyUSB0'), 'a Linux device node');
+   CheckTrue(PortNameIsAddressable('/dev/cu.usbserial-A50285BI'), 'a macOS node');
+   CheckTrue(PortNameIsAddressable('/dev/ttyACM12'), 'a CDC-ACM node');
+   CheckEquals(0, n, 'n is only used on Windows');
+   {$ENDIF}
 end;
 
 procedure TComPortEnumeratorTests.RunAllTests;
@@ -179,6 +200,7 @@ begin
    Test_DescribeDoesNotRepeatThePortName;
    Test_OrderingIsNumericNotAlphabetic;
    Test_LiveListIsSelfConsistent;
+   Test_AddressableIsOneRulePerPlatform;
 end;
 
 end.

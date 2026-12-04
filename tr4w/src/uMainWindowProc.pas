@@ -475,13 +475,37 @@ begin
       end;
 end;
 
+(* ON macOS, CONTROL+UP AND CONTROL+DOWN (WITH OR WITHOUT OPTION) ARE CW
+  SPEED KEYS (uAccelerators), AND THE ENTRY FIELDS MUST LEAVE THEM
+  ALONE. The LCL runs a control's OnKeyDown BEFORE it tests the menu shortcuts
+  (wincontrol.inc, TWinControl.DoKeyDownBeforeInterface), and EntryKeyDown
+  answers any VK_UP / VK_DOWN -- whatever the modifiers -- by switching fields
+  and zeroing the key, so without this the keystroke could be taken as a
+  field switch. Windows and Linux bind no arrow, and keep the
+  arms as they were. *)
+function ArrowIsACWSpeedKey(const aKey: word; const aShift: TShiftState): boolean;
+begin
+   Result := False;
+{$IFDEF DARWIN}
+   Result := ((aKey = VK_UP) or (aKey = VK_DOWN)) and (ssCtrl in aShift);
+{$ENDIF}
+end;
+
 procedure TTR4WEntryEvents.CallKeyDown(Sender: TObject; var Key: word; Shift: TShiftState);
 begin
+   if ArrowIsACWSpeedKey(Key, Shift) then
+      begin
+      Exit;
+      end;
    EntryKeyDown(Key, efCall);
 end;
 
 procedure TTR4WEntryEvents.ExchangeKeyDown(Sender: TObject; var Key: word; Shift: TShiftState);
 begin
+   if ArrowIsACWSpeedKey(Key, Shift) then
+      begin
+      Exit;
+      end;
    EntryKeyDown(Key, efExchange);
 end;
 

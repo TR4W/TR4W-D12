@@ -99,7 +99,10 @@ type
   end;
 
 const
-  ACCELERATORS: array[0..92] of TAcceleratorRow = (
+  (* macOS carries four more rows: the Control+arrow CW speed keys. *)
+  ACCELERATOR_LAST = {$IFDEF DARWIN}96{$ELSE}92{$ENDIF};
+
+  ACCELERATORS: array[0..ACCELERATOR_LAST] of TAcceleratorRow = (
     (acId: 10002; acCtrl: false; acAlt: true ; acShift: false; acKey: $58; acDisplay: 'Alt+X'; acInstall: true),   // menu_exit
     (acId: 10003; acCtrl: true ; acAlt: true ; acShift: false; acKey: $42; acDisplay: 'Ctrl+Alt+B'; acInstall: true),   // menu_cabrillo
     (acId: 10100; acCtrl: true ; acAlt: false; acShift: false; acKey: $4A; acDisplay: 'Ctrl+J'; acInstall: true),   // menu_options
@@ -180,8 +183,16 @@ const
     (acId: 10500; acCtrl: false; acAlt: false; acShift: false; acKey: $13; acDisplay: 'Pause'; acInstall: true),   // menu_mainwindow_setfocus
     (acId: 10501; acCtrl: false; acAlt: false; acShift: false; acKey: $2D; acDisplay: 'Ins'; acInstall: true),   // menu_insertmode
     (acId: 10502; acCtrl: false; acAlt: false; acShift: false; acKey: $1B; acDisplay: 'Esc'; acInstall: true),   // menu_escape
-    (acId: 10503; acCtrl: false; acAlt: false; acShift: false; acKey: $21; acDisplay: 'PgUp'; acInstall: false),   // menu_cwspeedup -- the MENU ITEM binds it; see uMenu's two exception lists
-    (acId: 10504; acCtrl: false; acAlt: false; acShift: false; acKey: $22; acDisplay: 'PgDn'; acInstall: false),   // menu_cwspeeddown -- likewise
+    (acId: 10503; acCtrl: false; acAlt: false; acShift: false; acKey: $21; acDisplay: 'PgUp'; acInstall: false),   // menu_cwspeedup -- the MENU ITEM binds it
+    (acId: 10504; acCtrl: false; acAlt: false; acShift: false; acKey: $22; acDisplay: 'PgDn'; acInstall: false),   // menu_cwspeeddown -- the MENU ITEM binds it
+{$IFDEF DARWIN}
+    (* macOS ONLY (NY4I, 2026-12-03): Control+Up / Control+Down also change the
+      active radio's CW speed, for laptops with no page keys. The FIRST row for
+      an id is the menu item's ShortCut, so the menu shows PgUp / PgDn as on
+      the other platforms; these are second rows the input hook installs. *)
+    (acId: 10503; acCtrl: true ; acAlt: false; acShift: false; acKey: $26; acDisplay: 'Ctrl+Up'; acInstall: true),   // menu_cwspeedup -- second binding, the hook's
+    (acId: 10504; acCtrl: true ; acAlt: false; acShift: false; acKey: $28; acDisplay: 'Ctrl+Down'; acInstall: true),   // menu_cwspeeddown -- second binding, the hook's
+{$ENDIF}
     (acId: 10505; acCtrl: false; acAlt: false; acShift: true ; acKey: $09; acDisplay: 'Shift+Tab'; acInstall: true),   // menu_cqmode
     (acId: 10506; acCtrl: false; acAlt: false; acShift: false; acKey: $09; acDisplay: 'Tab'; acInstall: true),   // menu_spmode_ortab
     (acId: 10507; acCtrl: false; acAlt: false; acShift: false; acKey: $C0; acDisplay: '`'; acInstall: true),   // menu_ctrl_sendspot
@@ -189,6 +200,12 @@ const
     (acId: 10510; acCtrl: true ; acAlt: true ; acShift: false; acKey: $53; acDisplay: 'Ctrl+Alt+S'; acInstall: true),   // menu_getserverlog
     (acId: 10513; acCtrl: true ; acAlt: false; acShift: false; acKey: $21; acDisplay: 'Ctrl+PgUp'; acInstall: true),   // menu_inactiveradio_cwspeedup
     (acId: 10514; acCtrl: true ; acAlt: false; acShift: false; acKey: $22; acDisplay: 'Ctrl+PgDn'; acInstall: true),   // menu_inactiveradio_cwspeeddown
+{$IFDEF DARWIN}
+    (* macOS ONLY: Control+Option+Up / Down also change the inactive radio's CW
+      speed. Second rows, so the menu shows Ctrl+PgUp / Ctrl+PgDn. *)
+    (acId: 10513; acCtrl: true ; acAlt: true ; acShift: false; acKey: $26; acDisplay: 'Ctrl+Alt+Up'; acInstall: true),   // menu_inactiveradio_cwspeedup
+    (acId: 10514; acCtrl: true ; acAlt: true ; acShift: false; acKey: $28; acDisplay: 'Ctrl+Alt+Down'; acInstall: true),   // menu_inactiveradio_cwspeeddown
+{$ENDIF}
     (acId: 10517; acCtrl: true ; acAlt: true ; acShift: false; acKey: $49; acDisplay: 'Ctrl+Alt+I'; acInstall: true),   // menu_login
     (acId: 10557; acCtrl: true ; acAlt: true ; acShift: false; acKey: $4D; acDisplay: 'Ctrl+Alt+M'; acInstall: true),   // menu_windowsmanager
     (* Alt+H IS GONE (2026-09-07) with Help -> Contents and the CHM viewer.

@@ -2,8 +2,9 @@ unit uSerialPort;
 {$I tr4w.inc}
 
 (* THE ONE SERIAL PORT OBJECT. One instance per open port, owned by whatever
-  opened it -- a radio, a rotator, a keyer -- never shared and never in a
-  global table.
+  opened it -- a radio, a rotator, a keyer.  The one exception is the CPU
+  keyer, whose ports both radios may share: those live in a TSerialPortTable
+  (below), keyed by device name, and the table owns them.
 
   IT SPEAKS NO WIN32. The body was CreateFileW / GetCommState / SetCommState /
   SetCommTimeouts / ReadFile / WriteFile / PurgeComm until 2026-09-07, which
@@ -134,7 +135,46 @@ type
     property ReadTimeoutMs: integer read FReadTimeoutMs write FReadTimeoutMs;
   end;
 
+  (* PORT OBJECTS KEYED BY DEVICE NAME, OWNED BY THE TABLE.
+
+    For the one owner that genuinely shares a port: the CPU keyer, where both
+    radios may nominate the same keying line and it can only be opened once.
+    It was `array[TSerialPortRange] of TSerialPort`, indexed by the PortType
+    ordinal -- and a port on /dev/ttyUSB0 has no ordinal, so the index was
+    NoPort, outside the range.  docs\PORT_IDENTITY_PLAN.md step 4.
+
+    THE TABLE OWNS EVERY PORT IN IT.  Release frees one and FreeAll frees the
+    rest; a holder of a reference (RadioObject.tKeyerSerialPort) must be
+    cleared by whoever releases -- LOGK1EA.ReleaseKeyerPort does that for both
+    radios.  Nothing here opens a port: Acquire creates the object closed.
+
+    Names compare through uPortAddress.SameDeviceName -- case-insensitive on
+    Windows only, as the OS is. *)
+  TSerialPortTable = class
+  private
+    FNames: array of string;
+    FPorts: array of TSerialPort;
+    function IndexOfName(const aName: string): Integer;
+    function IndexOfPort(const aPort: TSerialPort): Integer;
+    procedure RemoveAt(aIndex: Integer);
+  public
+    destructor Destroy; override;
+    (* The port for this name, or nil. *)
+    function Find(const aName: string): TSerialPort;
+    (* The port for this name, created (closed) if the table has none.  nil
+      for an empty name: '' is "no port", never a device. *)
+    function Acquire(const aName: string): TSerialPort;
+    (* Free this port and drop it from the table.  A port the table does not
+      hold is left alone -- it is not ours to free. *)
+    procedure Release(const aPort: TSerialPort);
+    procedure FreeAll;
+    function Count: Integer;
+  end;
+
 implementation
+
+uses
+  uPortAddress;   // SameDeviceName -- one rule for "the same port"
 
 const
   (* SerOpen answers 0 on failure, NOT INVALID_HANDLE_VALUE -- it maps the
@@ -390,6 +430,127 @@ begin
 
    SetLength(Result, got);
    Move(buffer[0], Result[0], got);
+end;
+
+(* ---------------------------------------------------------------------------
+  TSerialPortTable
+  --------------------------------------------------------------------------- *)
+
+destructor TSerialPortTable.Destroy;
+begin
+   FreeAll;
+   inherited Destroy;
+end;
+
+function TSerialPortTable.IndexOfName(const aName: string): Integer;
+var
+   i: Integer;
+begin
+   Result := -1;
+   for i := 0 to High(FNames) do
+      begin
+      if SameDeviceName(FNames[i], aName) then
+         begin
+         Result := i;
+         Exit;
+         end;
+      end;
+end;
+
+function TSerialPortTable.IndexOfPort(const aPort: TSerialPort): Integer;
+var
+   i: Integer;
+begin
+   Result := -1;
+   if aPort = nil then
+      begin
+      Exit;
+      end;
+   for i := 0 to High(FPorts) do
+      begin
+      if FPorts[i] = aPort then
+         begin
+         Result := i;
+         Exit;
+         end;
+      end;
+end;
+
+procedure TSerialPortTable.RemoveAt(aIndex: Integer);
+var
+   i: Integer;
+begin
+   for i := aIndex to High(FPorts) - 1 do
+      begin
+      FNames[i] := FNames[i + 1];
+      FPorts[i] := FPorts[i + 1];
+      end;
+   SetLength(FNames, Length(FNames) - 1);
+   SetLength(FPorts, Length(FPorts) - 1);
+end;
+
+function TSerialPortTable.Find(const aName: string): TSerialPort;
+var
+   index: Integer;
+begin
+   Result := nil;
+   index := IndexOfName(aName);
+   if index >= 0 then
+      begin
+      Result := FPorts[index];
+      end;
+end;
+
+function TSerialPortTable.Acquire(const aName: string): TSerialPort;
+var
+   n: Integer;
+begin
+   Result := nil;
+   if Trim(aName) = '' then
+      begin
+      Exit;
+      end;
+   Result := Find(aName);
+   if Result <> nil then
+      begin
+      Exit;
+      end;
+   Result := TSerialPort.Create(Trim(aName));
+   n := Length(FPorts);
+   SetLength(FNames, n + 1);
+   SetLength(FPorts, n + 1);
+   FNames[n] := Trim(aName);
+   FPorts[n] := Result;
+end;
+
+procedure TSerialPortTable.Release(const aPort: TSerialPort);
+var
+   index: Integer;
+   port: TSerialPort;
+begin
+   index := IndexOfPort(aPort);
+   if index < 0 then
+      begin
+      Exit;
+      end;
+   port := FPorts[index];
+   (* Out of the table FIRST, so a destructor that raises cannot leave a
+     freed object behind in it. *)
+   RemoveAt(index);
+   port.Free;
+end;
+
+procedure TSerialPortTable.FreeAll;
+begin
+   while Length(FPorts) > 0 do
+      begin
+      Release(FPorts[High(FPorts)]);
+      end;
+end;
+
+function TSerialPortTable.Count: Integer;
+begin
+   Result := Length(FPorts);
 end;
 
 end.

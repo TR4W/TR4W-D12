@@ -2182,8 +2182,9 @@ begin
       if (Self.FactoryId <> '') and uRadioRegistry.IsRegisteredId(string(Self.FactoryId)) and
          uRadioRegistry.SupportsSerialId(string(Self.FactoryId)) then
          begin
-         logger.Info('[%s.SetUpRadioInterface] Setting up %s serial via factory id: Port=%d, Baud=%d',
-                     [Self.RadioName, uRadioRegistry.DisplayNameId(string(Self.FactoryId)), Ord(tCATPortType), RadioBaudRate]);
+         logger.Info('[%s.SetUpRadioInterface] Setting up %s serial via factory id: Port=%s, Baud=%d',
+                     [Self.RadioName, uRadioRegistry.DisplayNameId(string(Self.FactoryId)),
+                      EffectiveDeviceName(tCATPortName, tCATPortType), RadioBaudRate]);
          Self.tFactoryObject := TRadioFactory.CreateRadioSerialById(
             string(Self.FactoryId),
             tCATPortType,
@@ -2229,8 +2230,9 @@ begin
          uRadioRegistry.SupportsSerialId(Self.RadioId) then
          begin
          // Registered serial-capable radio -> build it through the factory.
-         logger.Info('[%s.SetUpRadioInterface] Setting up %s serial via factory: Port=%d, Baud=%d, DataBits=%d, Parity=%d, StopBits=%d',
-                     [Self.RadioName, uRadioRegistry.DisplayNameId(Self.RadioId), Ord(tCATPortType),
+         logger.Info('[%s.SetUpRadioInterface] Setting up %s serial via factory: Port=%s, Baud=%d, DataBits=%d, Parity=%d, StopBits=%d',
+                     [Self.RadioName, uRadioRegistry.DisplayNameId(Self.RadioId),
+                      EffectiveDeviceName(tCATPortName, tCATPortType),
                       RadioBaudRate, RadioNumberBits, Ord(RadioParity), RadioStopBits]);
          Self.tFactoryObject := TRadioFactory.CreateRadioSerialById(
             Self.RadioId,

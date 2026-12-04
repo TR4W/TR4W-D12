@@ -8,7 +8,32 @@ piece of work so the third is not designed in isolation from what it replaces.
 |---|---|---|
 | 1 | The drop-down tells the truth | **DONE** |
 | 2 | Linux enumerates its ports | **DONE**, verified against real hardware |
-| 3 | The device name becomes the identity | **PLANNED — this document** |
+| 3 | The device name becomes the identity | **CODE DONE 2026-12-03 (issue 423) — bench pending**, see *Status* below |
+
+## Status, 2026-12-03 (issue 423)
+
+Steps 1-5 are in the code. **None of it has run against hardware off Windows**;
+the bench list is in the issue. What landed, and where:
+
+| step | what | where |
+|---|---|---|
+| 1 | name carrier beside the enum | already there: `tCATPortName`, `tKeyerPortName`, `wksWinKey2PortName`, `TFactoryRadioBase.serialPortName`; the rotator gained `TLiveRotator.PortName` |
+| 2 | store holds the OS name | already there (`DeviceNameFromStoredPort`) |
+| 3 | kind from the name | `RadioObject.CATPortKind/KeyerPortKind` (already); **`TFactoryRadioBase.UsesSerialLink`** (virtual; `THamLibDirect` answers False) for every factory site; `tGetPortType(TPortKind)` for PTT; `RotatorPortKind` |
+| 4 | keyer ports keyed by name | `uSerialPort.TSerialPortTable`, owned by `CPUKeyer.SerialPortObject` via `LOGK1EA.KeyerPortTable`; `ReleaseKeyerPort` clears BOTH radios' references (it used to leave the other radio's dangling), and `UnInitializeKeyer` frees every port (it stopped at Serial20) |
+| 5 | selectable | `ComPortEnumerator.PortNameIsAddressable` -- one rule for every arm: Windows unchanged (COM1..COM64), elsewhere any device name |
+
+**The HamLib trap, written down:** `AdoptFactoryObject` hands the CAT name to
+every factory object, and on Windows that name is `COM7` today. A bare
+name test would have moved a HamLib radio into `MaintainSerialLink`. Hence the
+virtual trait, pinned exhaustively in `uTestSerialLinkKind`.
+
+**Clashes.** A Unix open has no exclusivity. `uPortAddress.FirstPortClash`
+finds two claims on one node (the two radios' CPU keyer ports may share);
+`LOGCFG.ReportPortClashesOffWindows` logs one at startup, off Windows only.
+It is a log line, not a dialog -- a translated notice is follow-up work.
+
+Step 6 (retiring the 64 serial `PortType` members) is not started.
 
 ---
 

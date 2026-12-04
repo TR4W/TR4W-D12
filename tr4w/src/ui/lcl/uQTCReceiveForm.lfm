@@ -91,11 +91,18 @@ object frmQTCReceive: TfrmQTCReceive
       AutoSize = False
     end
     object btnCancel: TButton
+      AnchorSideRight.Control = pnlFooter
+      AnchorSideRight.Side = asrBottom
+      Anchors = [akTop, akRight]
+      AutoSize = True
+      BorderSpacing.Right = 15
+      Constraints.MaxHeight = 28
+      Constraints.MinHeight = 28
+      Constraints.MinWidth = 95
       Left = 390
       Height = 28
       Top = 32
       Width = 95
-      Anchors = [akTop, akRight]
       Cancel = True
       Caption = 'Cancel'
       TabOrder = 0

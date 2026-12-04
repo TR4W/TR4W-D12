@@ -65,8 +65,13 @@ uses
 type
    TRotatorAlfaSpid = class(TRotatorBase)
    protected
+      procedure DeclareCapabilities; override;
+      function StopFrame: TBytes; override;
+      function QueryFrame: TBytes; override;
       function TurnFrame(const aAzimuth: integer): TBytes; override;
    public
+      function ParseHeadingReply(var aBuffer: RawByteString;
+                                 out aHeading: integer): boolean; override;
       class function DisplayName: string; override;
    end;
 
@@ -108,6 +113,73 @@ begin
    // unit header.
    Result[11] := $2F;
    Result[12] := $20;
+end;
+
+procedure TRotatorAlfaSpid.DeclareCapabilities;
+begin
+   SetCapabilities([rcStop, rcReadAzimuth]);
+end;
+
+(* A 13-byte Rot1Prog command that carries no position: 'W', ten zeros, the
+  command byte and a space (Hamlib spid.c spid_rot_stop, 0x0F, and
+  spid_rot_get_position, 0x1F; spid.txt "COMMAND PACKETS"). *)
+function SpidCommand(aCommand: byte): TBytes;
+begin
+   Result := nil;
+   SetLength(Result, 13);                 // a new array is zeroed
+   Result[0] := Ord('W');
+   Result[11] := aCommand;
+   Result[12] := $20;
+end;
+
+function TRotatorAlfaSpid.StopFrame: TBytes;
+begin
+   Result := SpidCommand($0F);
+end;
+
+function TRotatorAlfaSpid.QueryFrame: TBytes;
+begin
+   Result := SpidCommand($1F);
+end;
+
+(* Five bytes: 'W', three digit VALUES (not ASCII), a space.  The heading is
+  H1*100 + H2*10 + H3 - 360 (spid.txt "RESPONSE PACKETS"). *)
+function TRotatorAlfaSpid.ParseHeadingReply(var aBuffer: RawByteString;
+   out aHeading: integer): boolean;
+var
+   start, heading: integer;
+begin
+   aHeading := -1;
+   Result := False;
+   repeat
+      start := Pos(RawByteString('W'), aBuffer);
+      if start = 0 then
+         begin
+         aBuffer := '';
+         Exit;
+         end;
+      Delete(aBuffer, 1, start - 1);
+      if Length(aBuffer) < 5 then
+         begin
+         Exit;
+         end;
+      if (Ord(aBuffer[2]) <= 9) and (Ord(aBuffer[3]) <= 9) and
+         (Ord(aBuffer[4]) <= 9) and (aBuffer[5] = ' ') then
+         begin
+         heading := Ord(aBuffer[2]) * 100 + Ord(aBuffer[3]) * 10 + Ord(aBuffer[4]) - 360;
+         // Within one turn either side of the travel; anything else is noise.
+         if (heading >= -360) and (heading <= 540) then
+            begin
+            aHeading := (heading + 360) mod 360;
+            Result := True;
+            end;
+         Delete(aBuffer, 1, 5);
+         end
+      else
+         begin
+         Delete(aBuffer, 1, 1);
+         end;
+   until False;
 end;
 
 // A NAMED unit-level function, not an anonymous one.  The registry's factory type is a

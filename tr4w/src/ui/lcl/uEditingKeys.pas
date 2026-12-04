@@ -20,6 +20,8 @@ unit uEditingKeys;
     Enter          on a BUTTON outside the main window, added 2026-11-12 for
                    issue 297: the focused button presses itself, as Enter does
                    in every toolkit. See the arm.
+    Rotator        Enter, keypad digits and text editing stay in the rotator
+                   controls while choosing a heading or editing presets.
 
   ONE FUNCTION ANSWERS ALL OF THEM. Two predicates side by side would be two rules
   free to disagree about the case they share -- which form is the main window,
@@ -125,6 +127,7 @@ uses
    uWindowTable,     (* tr4w_WindowsArray -- which form is the telnet window *)
    uSettingsModel,   (* Settings.Operating.StandardEditKeys *)
    uMainForm,        (* TR4WMainForm -- the one window the rule exempts *)
+   uRotatorForm,     (* the rotator window and its native preset editor *)
    VC,               (* tw_TELNETWINDOW_INDEX *)
    MainUnit;         (* logger *)
 
@@ -256,6 +259,19 @@ begin
       end;
 
    owner := GetParentForm(aFocused);
+
+   (* Heading entry uses the keypad for digits. Enter and Ctrl+Enter must not
+      send their logging commands here. The native preset dialog is a separate
+      form and already owns Enter, but the keypad handler runs before the
+      general modal guard. *)
+   if (TR4WRotatorForm <> nil) and (owner <> nil) and
+      ((owner = TR4WRotatorForm) or
+       (TR4WRotatorForm.EditingPresets and (fsModal in owner.FormState))) and
+      ((aKey = VK_RETURN) or ((aKey >= VK_NUMPAD0) and (aKey <= VK_NUMPAD9)) or
+       ((aFocused is TCustomEdit) and IsAStandardEditingKeystroke(aKey, aShift))) then
+      begin
+      Exit(True);
+      end;
 
    (* ARM ONE: PGUP AND PGDN, WHICH A SCROLLABLE CONTROL ANSWERS ITSELF.
 

@@ -79,7 +79,7 @@
 [CmdletBinding()]
 param(
    [string] $SourceDir,
-   [int]    $Ceiling = 156,
+   [int]    $Ceiling = 11,
    [switch] $SelfTest
 )
 

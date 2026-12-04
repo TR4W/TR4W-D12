@@ -56,6 +56,18 @@ uses
    uRotatorBase,
    uRadioConfigStore;
 
+type
+   TRotatorDestinationStatus = (rdsInvalid, rdsNeedsGrid, rdsReady);
+
+{ Resolve an azimuth or a CTY.DAT callsign/prefix on the main thread.
+  aHeading is -1 unless the destination is ready to turn. }
+function ResolveRotatorHeading(const aDestination, aStationGrid: string;
+   out aHeading: integer): TRotatorDestinationStatus;
+function RotatorPathHeading(aHeading: integer; aLongPath: boolean): integer;
+
+{ True when a turn can be routed to a configured rotator or UDP broadcast. }
+function RotatorHasRoute(const aBandName: string): boolean;
+
 { Rebuild the live rotators from the library.  Called at startup and whenever
   the settings are saved.  Seeds from the legacy settings when the library is
   empty -- see the unit header. }
@@ -83,12 +95,35 @@ function LiveRotatorCount: integer;
   the heading the first rotator serving aBandName was last TOLD to reach, or -1
   when there is none (no rotator serves the band, or none has been turned yet).
 
-  It is the commanded heading, not the rotator's own report: no driver reads the
-  azimuth back (rcReadAzimuth is declared and no driver implements it), so
-  there is nothing truer to ask. A rotator turned by hand or by its own
+  It is the commanded heading, not the rotator's own report: not every driver
+  can read the azimuth back, and the controller's report (RotatorReadHeading)
+  is only polled while the rotator window is visible. A rotator turned by hand or by its own
   controller after TR4W's last command is not seen. A turn the TCP link
   dropped is forgotten (-1) unless a newer turn has been issued since. *)
 function RotatorBeamHeading(const aBandName: string): integer;
+
+(* STOP AND READBACK, as each driver declares them.  RotatorStop stops every
+  live rotator serving the band that can stop.  RotatorPoll is called while the
+  operator window is visible: it never blocks, never opens a serial port, and
+  asks about once a second.  RotatorReadHeading is what the controller itself
+  last reported, or -1 -- never the commanded heading. *)
+function RotatorCanStop(const aBandName: string): boolean;
+procedure RotatorStop(const aBandName: string);
+procedure RotatorPoll(const aBandName: string);
+function RotatorReadHeading(const aBandName: string): integer;
+
+(* THE PRE-FILL RULE for the operator window's destination, with its memory.
+  Acts only when the call changes, so an operator who clears or edits the box
+  is left alone.  True when aNewDestination should replace the box. *)
+type
+   TRotatorPrefill = record
+      LastCall: string;
+      AutoText: string;
+   end;
+
+function RotatorPrefillDestination(var aState: TRotatorPrefill;
+   const aCall, aDestination: string; aEditingPresets: boolean;
+   out aNewDestination: string): boolean;
 
 (* A TURN THE TCP LINK DISCARDED (it expired, or the link was reconnecting).
   The link calls RotatorTurnDropped on ITS OWN thread; that counts it and hands
@@ -117,6 +152,12 @@ uses
                    The rotator TYPE left this unit; the PORT has not, and it
                    goes with the port slice *)
    uRotatorRegistry,
+   uCallSignRoutines, // ValidCallCharacter
+   uCTYDAT,         // ctyGetGrid -- the country and call-area grids
+   uGridShape,      // IsGoodLookingGrid
+   LogGrid,         // GetBeamHeading
+   uUDPBroadcastConfig,
+   uUDPBroadcaster,
    uSettingsModel, // Settings.Rotator -- the PstRotator endpoint
    uSpots,         // SpotsList.RequestRepaint -- the band map's beam order
    uAppStrings,    // SRotatorTurnNotSent
@@ -130,6 +171,11 @@ type
    public
       Driver: TRotatorBase;
       Port: PortType;
+      (* THE DEVICE NAME when the ordinal cannot carry it -- /dev/ttyUSB0 --
+        and '' otherwise, so a COM port behaves exactly as before.  Read
+        through RotatorPortKind / RotatorPortText, never on its own.  Issue
+        423; the same split as RadioObject.tCATPortName. *)
+      PortName: string;
       Bands: string;
       Name: string;
       RotatorId: string;
@@ -160,6 +206,16 @@ type
       UDPPort: integer;
       TCPPort: integer;
       TCPLink: TRT21TCPLink;
+      (* Serial readback: bytes not yet parsed, the last reading and when
+        (0 = none), when to ask next, the last poll call, and the first
+        unanswered query (0 = none). *)
+      RxBuffer: RawByteString;
+      Reading: integer;
+      ReadingTick: QWord;
+      NextQueryTick: QWord;
+      LastPollTick: QWord;
+      AskedTick: QWord;
+      SilenceReported: boolean;
       { 0 means "whatever the driver prefers" -- the store's own wording, and the
         reason a definition need not know that a DCU-1 wants 4800. }
       BaudRate: integer;
@@ -213,6 +269,34 @@ var
 
 procedure SendToRotator(const aLive: TLiveRotator; const aBytes: TBytes); forward;
 
+const
+   ROTATOR_QUERY_MS = 1000;
+   (* A silent controller is asked less often. *)
+   ROTATOR_SILENT_QUERY_MS = 5000;
+   ROTATOR_SILENT_AFTER_MS = 5000;
+   (* An older reading is not shown. *)
+   ROTATOR_READING_LIFE_MS = 3500;
+
+(* WHAT KIND OF PORT this rotator is on -- the name first, as everywhere. *)
+function RotatorPortKind(const aLive: TLiveRotator): TPortKind;
+begin
+   Result := PortKindOf(aLive.PortName, aLive.Port);
+end;
+
+(* The port as a log line spells it: the device name when there is one, the
+  legacy token otherwise -- which is what every line here printed before. *)
+function RotatorPortText(const aLive: TLiveRotator): string;
+begin
+   if aLive.PortName <> '' then
+      begin
+      Result := aLive.PortName;
+      end
+   else
+      begin
+      Result := PortTypeSA[aLive.Port];
+      end;
+end;
+
 // Forward for the same reason: SendToRotator retries the open before it
 // writes, and the routine that does the opening needs the driver's
 // PreferredBaudRate, so it lives further down with the rest of the setup.
@@ -256,6 +340,72 @@ begin
       end;
 end;
 
+function ResolveRotatorHeading(const aDestination, aStationGrid: string;
+   out aHeading: integer): TRotatorDestinationStatus;
+var
+   destination, grid: string;
+   countryId: DXMultiplierString;
+   character: char;
+   heading, parseCode: integer;
+begin
+   Result := rdsInvalid;
+   aHeading := -1;
+   destination := UpperCase(Trim(aDestination));
+   if (destination = '') or (Length(destination) > CallstringLength) then
+      begin
+      Exit;
+      end;
+
+   if StringIsAllNumbers(destination) then
+      begin
+      ValChecked(destination, heading, parseCode);
+      if (parseCode = 0) and (heading >= 0) and (heading <= 360) then
+         begin
+         aHeading := heading mod 360;
+         Result := rdsReady;
+         end;
+      Exit;
+      end;
+
+   if (destination[1] = '/') or (destination[Length(destination)] = '/') or
+      (Pos('//', destination) > 0) then
+      begin
+      Exit;
+      end;
+   for character in destination do
+      begin
+      if not ValidCallCharacter(character) then
+         begin
+         Exit;
+         end;
+      end;
+
+   countryId := '';
+   grid := ctyGetGrid(destination, countryId);
+   if not IsGoodLookingGrid(grid) then
+      begin
+      Exit;
+      end;
+   heading := GetBeamHeading(aStationGrid, grid);
+   if heading < 0 then
+      begin
+      Result := rdsNeedsGrid;
+      Exit;
+      end;
+   // The great-circle calculation can round a near-north bearing to 360.
+   aHeading := heading mod 360;
+   Result := rdsReady;
+end;
+
+function RotatorPathHeading(aHeading: integer; aLongPath: boolean): integer;
+begin
+   Result := aHeading;
+   if aLongPath then
+      begin
+      Result := (aHeading + 180) mod 360;
+      end;
+end;
+
 { Does this rotator serve this band? }
 function ServesBand(const aClaim, aBandName: string): boolean;
 var
@@ -286,6 +436,58 @@ begin
    Result := Pos(' ' + Trim(aBandName) + ' ', ' ' + claim + ' ') > 0;
 end;
 
+function RotatorHasRoute(const aBandName: string): boolean;
+var
+   live: TLiveRotator;
+begin
+   Result := UDPBroadcaster.Enabled(usRotor);
+   if Result or (GLive = nil) then
+      begin
+      Exit;
+      end;
+   for live in GLive do
+      begin
+      if ServesBand(live.Bands, aBandName) then
+         begin
+         Exit(True);
+         end;
+      end;
+end;
+
+function EnsureTCPLink(const aLive: TLiveRotator): boolean;
+begin
+   if aLive.TCPLink = nil then
+      begin
+      if not RotatorTcpEndpointIsValid(aLive.IPAddress, aLive.TCPPort) then
+         begin
+         if not aLive.PortReported then
+            begin
+            logger.Warn('[Rotator] "%s" needs a host and TCP port in Preferences > Rotators',
+                        [aLive.Name]);
+            aLive.PortReported := True;
+            end;
+         Exit(False);
+         end;
+      aLive.TCPLink := TRT21TCPLink.Create(Trim(aLive.IPAddress), word(aLive.TCPPort),
+                                           RotatorTurnDropped);
+      end;
+   Result := True;
+end;
+
+(* A write failed: the port went away.  Closing it makes the next COMMAND
+  reopen it; a poll never does. *)
+procedure CloseFailedPort(const aLive: TLiveRotator; const aReason: string);
+begin
+   logger.Warn('[uRotatorControl] %s: write to %s failed (%s) -- closing '
+               + 'the port; it will be reopened on the next command',
+               [aLive.Name, RotatorPortText(aLive), aReason]);
+   aLive.Link.Close;
+   // Say it again when it comes back.
+   aLive.PortReported := False;
+   aLive.ReadingTick := 0;
+   aLive.RxBuffer := '';
+end;
+
 procedure SendToRotator(const aLive: TLiveRotator; const aBytes: TBytes);
 begin
    if Length(aBytes) = 0 then
@@ -301,20 +503,9 @@ begin
          end;
       rotTCP:
          begin
-         if aLive.TCPLink = nil then
+         if not EnsureTCPLink(aLive) then
             begin
-            if not RotatorTcpEndpointIsValid(aLive.IPAddress, aLive.TCPPort) then
-               begin
-               if not aLive.PortReported then
-                  begin
-                  logger.Warn('[Rotator] "%s" needs a host and TCP port in Preferences > Rotators',
-                              [aLive.Name]);
-                  aLive.PortReported := True;
-                  end;
-               Exit;
-               end;
-            aLive.TCPLink := TRT21TCPLink.Create(Trim(aLive.IPAddress), word(aLive.TCPPort),
-                                                 RotatorTurnDropped);
+            Exit;
             end;
          aLive.TCPLink.QueueTurn(aBytes, aLive.LastHeading, aLive.LastTurnId);
          Exit;
@@ -345,18 +536,16 @@ begin
    except
       on E: Exception do
          begin
-         logger.Warn('[uRotatorControl] %s: write to %s failed (%s) -- closing '
-                     + 'the port; it will be reopened on the next command',
-                     [aLive.Name, (PortTypeSA[aLive.Port]), E.Message]);
-         aLive.Link.Close;
-         // Say it again when it comes back.
-         aLive.PortReported := False;
+         CloseFailedPort(aLive, E.Message);
          Exit;
          end;
    end;
 
+   // Give the controller a moment before the next heading query.
+   aLive.NextQueryTick := GetTickCount64 + ROTATOR_QUERY_MS;
+
    logger.Trace('[uRotatorControl] %s (%s) on %s, %d bytes',
-      [aLive.Name, aLive.Driver.DisplayName, (PortTypeSA[aLive.Port]),
+      [aLive.Name, aLive.Driver.DisplayName, RotatorPortText(aLive),
        Length(aBytes)]);
 end;
 
@@ -374,7 +563,15 @@ begin
    live.RotatorId := aRotatorId;
    live.Name  := aName;
    live.Port  := PortFromName(aPortName);
+   (* A NAME ONLY WHEN THE ORDINAL HAS NONE.  PortFromName already resolved
+     COMn, 'SERIAL n', NETWORK and the LPT spellings; what is left at NoPort
+     with text in it is a device node ('' and 'NONE' come back as ''). *)
+   if live.Port = NoPort then
+      begin
+      live.PortName := DeviceNameFromStoredPort(aPortName);
+      end;
    live.Bands := aBands;
+   live.Reading := -1;
    // Not turned yet. An object's fields start at zero, which would read as
    // "pointing north" to RotatorBeamHeading.
    live.LastHeading := -1;
@@ -461,7 +658,9 @@ begin
          end;
    else
       begin
-      Result := (aOld.Port = aNew.Port) and (EffectiveBaud(aOld) = EffectiveBaud(aNew));
+      Result := (aOld.Port = aNew.Port) and
+                (aOld.PortName = aNew.PortName) and
+                (EffectiveBaud(aOld) = EffectiveBaud(aNew));
       end;
    end;
 end;
@@ -610,7 +809,8 @@ var
    port: TSerialPort;
 begin
    Result := False;
-   if (aLive = nil) or (not aLive.Driver.UsesSerialPort) or (aLive.Port = NoPort) then
+   if (aLive = nil) or (not aLive.Driver.UsesSerialPort) or
+      (RotatorPortKind(aLive) = pkNone) then
       begin
       Exit;
       end;
@@ -625,10 +825,10 @@ begin
      `<> NoPort`, which a port configured as NETWORK satisfies, and the name
      formatter would then have produced 'COM65'.  Refusing and saying so beats
      opening whatever answers to that. *)
-   if not (aLive.Port in SerialPorts) then
+   if RotatorPortKind(aLive) <> pkSerial then
       begin
       logger.Error('[Rotator] "%s" needs a serial port and is configured for %s',
-                   [aLive.Name, (PortTypeSA[aLive.Port])]);
+                   [aLive.Name, RotatorPortText(aLive)]);
       Exit;
       end;
 
@@ -653,7 +853,7 @@ begin
       (* One rule, one place -- uPortAddress.  The object outlives any one
         open: it is created once and reopened as the controller comes and
         goes. *)
-      aLive.Link := TSerialPort.Create(SerialDeviceName(aLive.Port));
+      aLive.Link := TSerialPort.Create(EffectiveDeviceName(aLive.PortName, aLive.Port));
       end;
    port := aLive.Link;
 
@@ -678,7 +878,7 @@ begin
             // ONCE, not once per attempt.
             logger.Warn('[uRotatorControl] %s: %s is not available -- %s. It '
                         + 'will be opened when it appears.',
-                        [aLive.Name, (PortTypeSA[aLive.Port]), E.Message]);
+                        [aLive.Name, RotatorPortText(aLive), E.Message]);
             aLive.PortReported := True;
             end;
          Exit;
@@ -688,7 +888,7 @@ begin
    if Result then
       begin
       logger.Info('[uRotatorControl] %s opened on %s at %d baud',
-                  [aLive.Name, (PortTypeSA[aLive.Port]), baud]);
+                  [aLive.Name, RotatorPortText(aLive), baud]);
       // Say it again if it goes away and comes back.
       aLive.PortReported := False;
       end;
@@ -721,7 +921,7 @@ begin
 
    for i := 0 to GLive.Count - 1 do
       begin
-      if (not GLive[i].Driver.UsesSerialPort) or (GLive[i].Port = NoPort) then
+      if (not GLive[i].Driver.UsesSerialPort) or (RotatorPortKind(GLive[i]) = pkNone) then
          begin
          Continue;
          end;
@@ -800,7 +1000,253 @@ end;
 
 function RotatorTurnDroppedNotice(const aHeading: integer): string;
 begin
+   if aHeading = RT21_STOP_HEADING then
+      begin
+      Result := SRotatorStopNotSent;
+      Exit;
+      end;
    Result := Format(SRotatorTurnNotSent, [aHeading]);
+end;
+
+function RotatorCanStop(const aBandName: string): boolean;
+var
+   live: TLiveRotator;
+begin
+   Result := False;
+   if GLive = nil then
+      begin
+      Exit;
+      end;
+   for live in GLive do
+      begin
+      if ServesBand(live.Bands, aBandName) and live.Driver.Supports(rcStop) then
+         begin
+         Exit(True);
+         end;
+      end;
+end;
+
+procedure RotatorStop(const aBandName: string);
+var
+   live: TLiveRotator;
+begin
+   if GLive = nil then
+      begin
+      Exit;
+      end;
+   for live in GLive do
+      begin
+      if (not ServesBand(live.Bands, aBandName)) or
+         (not live.Driver.Supports(rcStop)) then
+         begin
+         Continue;
+         end;
+      logger.Info('[uRotatorControl] stop: %s', [live.Name]);
+      if live.Driver.Transport = rotTCP then
+         begin
+         // A turn still queued never goes out, so it is not "last commanded".
+         if EnsureTCPLink(live) and live.TCPLink.QueueStop(live.Driver.StopBytes) then
+            begin
+            live.LastHeading := -1;
+            end;
+         end
+      else
+         begin
+         live.Driver.Stop;
+         end;
+      end;
+end;
+
+procedure PollSerial(const aLive: TLiveRotator);
+var
+   data: TBytes;
+   chunk: RawByteString;
+   heading, i: integer;
+   nowMs: QWord;
+begin
+   // Only a port a turn or startup has already opened.
+   if (aLive.Link = nil) or (not aLive.Link.IsOpen) then
+      begin
+      aLive.ReadingTick := 0;
+      Exit;
+      end;
+   nowMs := GetTickCount64;
+   try
+      (* 1 ms: takes what has arrived. Zero would mean no timeout at all. *)
+      aLive.Link.ReadTimeoutMs := 1;
+      data := aLive.Link.ReadBytes(256);
+      if nowMs - aLive.LastPollTick > ROTATOR_READING_LIFE_MS then
+         begin
+         // The window was away: whatever is buffered is old.
+         data := nil;
+         aLive.RxBuffer := '';
+         aLive.AskedTick := 0;
+         end;
+      aLive.LastPollTick := nowMs;
+      if Length(data) > 0 then
+         begin
+         SetLength(chunk, Length(data));
+         for i := 0 to High(data) do
+            begin
+            chunk[i + 1] := AnsiChar(data[i]);    // byte-exact
+            end;
+         aLive.RxBuffer := aLive.RxBuffer + chunk;
+         if aLive.Driver.ParseHeadingReply(aLive.RxBuffer, heading) then
+            begin
+            aLive.Reading := heading;
+            aLive.ReadingTick := nowMs;
+            aLive.AskedTick := 0;
+            if aLive.SilenceReported then
+               begin
+               logger.Info('[uRotatorControl] %s: heading readback restored', [aLive.Name]);
+               aLive.SilenceReported := False;
+               end;
+            end;
+         end;
+      if (not aLive.SilenceReported) and (aLive.AskedTick <> 0) and
+         (nowMs - aLive.AskedTick > ROTATOR_SILENT_AFTER_MS) then
+         begin
+         logger.Info('[uRotatorControl] %s: no heading reply on %s',
+                     [aLive.Name, RotatorPortText(aLive)]);
+         aLive.SilenceReported := True;
+         end;
+      if nowMs >= aLive.NextQueryTick then
+         begin
+         aLive.Link.WriteBytes(aLive.Driver.HeadingQuery);
+         if aLive.AskedTick = 0 then
+            begin
+            aLive.AskedTick := nowMs;
+            end;
+         if aLive.SilenceReported then
+            begin
+            aLive.NextQueryTick := nowMs + ROTATOR_SILENT_QUERY_MS;
+            end
+         else
+            begin
+            // A little under the period, so a 500 ms timer asks every second.
+            aLive.NextQueryTick := nowMs + ROTATOR_QUERY_MS - 100;
+            end;
+         end;
+   except
+      on E: Exception do
+         begin
+         CloseFailedPort(aLive, E.Message);
+         end;
+   end;
+end;
+
+procedure RotatorPoll(const aBandName: string);
+var
+   live: TLiveRotator;
+   nowMs: QWord;
+begin
+   if GLive = nil then
+      begin
+      Exit;
+      end;
+   for live in GLive do
+      begin
+      if (not ServesBand(live.Bands, aBandName)) or
+         (not live.Driver.Supports(rcReadAzimuth)) then
+         begin
+         Continue;
+         end;
+      case live.Driver.Transport of
+         rotSerial:
+            begin
+            PollSerial(live);
+            end;
+         rotTCP:
+            begin
+            nowMs := GetTickCount64;
+            if (nowMs >= live.NextQueryTick) and EnsureTCPLink(live) then
+               begin
+               live.TCPLink.RequestHeading;
+               live.NextQueryTick := nowMs + ROTATOR_QUERY_MS - 100;
+               end;
+            end;
+         end;
+      end;
+end;
+
+function RotatorReadHeading(const aBandName: string): integer;
+var
+   live: TLiveRotator;
+   heading: integer;
+   tick: QWord;
+begin
+   Result := -1;
+   if GLive = nil then
+      begin
+      Exit;
+      end;
+   for live in GLive do
+      begin
+      if (not ServesBand(live.Bands, aBandName)) or
+         (not live.Driver.Supports(rcReadAzimuth)) then
+         begin
+         Continue;
+         end;
+      heading := live.Reading;
+      tick := live.ReadingTick;
+      if (live.Driver.Transport = rotTCP) and
+         ((live.TCPLink = nil) or (not live.TCPLink.LatestHeading(heading, tick))) then
+         begin
+         tick := 0;
+         end;
+      if (tick <> 0) and (GetTickCount64 - tick <= ROTATOR_READING_LIFE_MS) then
+         begin
+         Exit(heading);
+         end;
+      end;
+end;
+
+function RotatorPrefillDestination(var aState: TRotatorPrefill;
+   const aCall, aDestination: string; aEditingPresets: boolean;
+   out aNewDestination: string): boolean;
+var
+   call: string;
+   character: char;
+   hasLetter, ours: boolean;
+begin
+   Result := False;
+   aNewDestination := aDestination;
+   if aEditingPresets then
+      begin
+      Exit;
+      end;
+   (* The call field also takes frequencies and the like; a number there must
+     not become an azimuth. *)
+   call := UpperCase(Trim(aCall));
+   hasLetter := False;
+   for character in call do
+      begin
+      if character in ['A'..'Z'] then
+         begin
+         hasLetter := True;
+         end;
+      end;
+   if not hasLetter then
+      begin
+      call := '';
+      end;
+   if call = aState.LastCall then
+      begin
+      Exit;
+      end;
+   aState.LastCall := call;
+
+   ours := (aState.AutoText <> '') and (aDestination = aState.AutoText);
+   if ours or ((aDestination = '') and (call <> '')) then
+      begin
+      aState.AutoText := call;
+      aNewDestination := call;
+      Result := aNewDestination <> aDestination;
+      end
+   else
+      begin
+      aState.AutoText := '';
+      end;
 end;
 
 function RotatorTurnDropCount: integer;

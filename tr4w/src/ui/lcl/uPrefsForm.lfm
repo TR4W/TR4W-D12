@@ -103,20 +103,20 @@ object PrefsForm: TPrefsForm
         ParentFont = False
       end
       object chkCWEnable: TCheckBox
+        Constraints.MinWidth = 460
         Left = 12
         Height = 22
         Top = 78
         Width = 460
-        AutoSize = False
         Caption = 'Send CW'
         TabOrder = 0
       end
       object chkCWSpeedFromDatabase: TCheckBox
+        Constraints.MinWidth = 460
         Left = 12
         Height = 22
         Top = 104
         Width = 460
-        AutoSize = False
         Caption = 'Match the speed a station was worked at before'
         TabOrder = 1
       end
@@ -238,6 +238,8 @@ object PrefsForm: TPrefsForm
         OnDblClick = lstKeyersDblClick
       end
       object btnAddKeyer: TButton
+        AutoSize = True
+        Constraints.MinWidth = 95
         Left = 445
         Height = 25
         Top = 30
@@ -247,6 +249,8 @@ object PrefsForm: TPrefsForm
         OnClick = btnAddKeyerClick
       end
       object btnEditKeyer: TButton
+        AutoSize = True
+        Constraints.MinWidth = 95
         Left = 445
         Height = 25
         Top = 62
@@ -256,6 +260,8 @@ object PrefsForm: TPrefsForm
         OnClick = btnEditKeyerClick
       end
       object btnDuplicateKeyer: TButton
+        AutoSize = True
+        Constraints.MinWidth = 95
         Left = 445
         Height = 25
         Top = 94
@@ -265,6 +271,8 @@ object PrefsForm: TPrefsForm
         OnClick = btnDuplicateKeyerClick
       end
       object btnRemoveKeyer: TButton
+        AutoSize = True
+        Constraints.MinWidth = 95
         Left = 445
         Height = 25
         Top = 126
@@ -328,6 +336,8 @@ object PrefsForm: TPrefsForm
         OnDblClick = lstRadiosDblClick
       end
       object btnAdd: TButton
+        AutoSize = True
+        Constraints.MinWidth = 95
         Left = 445
         Height = 25
         Top = 30
@@ -337,6 +347,8 @@ object PrefsForm: TPrefsForm
         OnClick = btnAddClick
       end
       object btnEdit: TButton
+        AutoSize = True
+        Constraints.MinWidth = 95
         Left = 445
         Height = 25
         Top = 62
@@ -346,6 +358,8 @@ object PrefsForm: TPrefsForm
         OnClick = btnEditClick
       end
       object btnDuplicate: TButton
+        AutoSize = True
+        Constraints.MinWidth = 95
         Left = 445
         Height = 25
         Top = 94
@@ -355,6 +369,8 @@ object PrefsForm: TPrefsForm
         OnClick = btnDuplicateClick
       end
       object btnRemove: TButton
+        AutoSize = True
+        Constraints.MinWidth = 95
         Left = 445
         Height = 25
         Top = 126
@@ -384,6 +400,8 @@ object PrefsForm: TPrefsForm
           OnChange = cbxProfileChange
         end
         object btnNewProfile: TButton
+          AutoSize = True
+          Constraints.MinWidth = 80
           Left = 220
           Height = 25
           Top = 26
@@ -393,6 +411,11 @@ object PrefsForm: TPrefsForm
           OnClick = btnNewProfileClick
         end
         object btnRenameProfile: TButton
+          AnchorSideLeft.Control = btnNewProfile
+          AnchorSideLeft.Side = asrBottom
+          AutoSize = True
+          BorderSpacing.Left = 5
+          Constraints.MinWidth = 90
           Left = 305
           Height = 25
           Top = 26
@@ -402,6 +425,11 @@ object PrefsForm: TPrefsForm
           OnClick = btnRenameProfileClick
         end
         object btnDeleteProfile: TButton
+          AnchorSideLeft.Control = btnRenameProfile
+          AnchorSideLeft.Side = asrBottom
+          AutoSize = True
+          BorderSpacing.Left = 5
+          Constraints.MinWidth = 80
           Left = 400
           Height = 25
           Top = 26
@@ -547,6 +575,8 @@ object PrefsForm: TPrefsForm
           Caption = 'Active profile: '
         end
         object btnActivate: TButton
+          AutoSize = True
+          Constraints.MinWidth = 225
           Left = 300
           Height = 25
           Top = 212
@@ -612,6 +642,8 @@ object PrefsForm: TPrefsForm
         OnSelectionChange = lstRotatorsChange
       end
       object btnAddRotator: TButton
+        AutoSize = True
+        Constraints.MinWidth = 95
         Left = 445
         Height = 25
         Top = 30
@@ -621,6 +653,8 @@ object PrefsForm: TPrefsForm
         OnClick = btnAddRotatorClick
       end
       object btnRemoveRotator: TButton
+        AutoSize = True
+        Constraints.MinWidth = 95
         Left = 445
         Height = 25
         Top = 62
@@ -630,6 +664,8 @@ object PrefsForm: TPrefsForm
         OnClick = btnRemoveRotatorClick
       end
       object btnUseRotator: TButton
+        AutoSize = True
+        Constraints.MinWidth = 95
         Left = 445
         Height = 25
         Top = 94
@@ -841,11 +877,11 @@ object PrefsForm: TPrefsForm
       ParentColor = False
       TabOrder = 3
       object chkUDPEnabled: TCheckBox
+        Constraints.MinWidth = 300
         Left = 12
         Height = 22
         Top = 10
         Width = 300
-        AutoSize = False
         Caption = 'Broadcast UDP data'
         TabOrder = 0
         OnChange = chkUDPEnabledChange
@@ -868,6 +904,8 @@ object PrefsForm: TPrefsForm
         OnDblClick = lstUDPDestinationsDblClick
       end
       object btnUDPAdd: TButton
+        AutoSize = True
+        Constraints.MinWidth = 100
         Left = 445
         Height = 25
         Top = 66
@@ -877,6 +915,8 @@ object PrefsForm: TPrefsForm
         OnClick = btnUDPAddClick
       end
       object btnUDPEdit: TButton
+        AutoSize = True
+        Constraints.MinWidth = 100
         Left = 445
         Height = 25
         Top = 98
@@ -886,6 +926,8 @@ object PrefsForm: TPrefsForm
         OnClick = btnUDPEditClick
       end
       object btnUDPRemove: TButton
+        AutoSize = True
+        Constraints.MinWidth = 100
         Left = 445
         Height = 25
         Top = 130
@@ -895,6 +937,8 @@ object PrefsForm: TPrefsForm
         OnClick = btnUDPRemoveClick
       end
       object btnUDPTest: TButton
+        AutoSize = True
+        Constraints.MinWidth = 100
         Left = 445
         Height = 25
         Top = 162
@@ -904,11 +948,11 @@ object PrefsForm: TPrefsForm
         OnClick = btnUDPTestClick
       end
       object chkUDPAllQSOs: TCheckBox
+        Constraints.MinWidth = 420
         Left = 12
         Height = 22
         Top = 230
         Width = 420
-        AutoSize = False
         Caption = 'Also broadcast edited and previously logged QSOs'
         TabOrder = 6
         OnChange = chkUDPAllQSOsChange
@@ -977,47 +1021,47 @@ object PrefsForm: TPrefsForm
         Caption = 'Detailed logging for one subsystem'
       end
       object chkTelnetDebug: TCheckBox
+        Constraints.MinWidth = 420
         Left = 24
         Height = 22
         Top = 114
         Width = 420
-        AutoSize = False
         Caption = 'DX cluster - log all telnet traffic'
         TabOrder = 1
       end
       object chkTCIDebug: TCheckBox
+        Constraints.MinWidth = 420
         Left = 24
         Height = 22
         Top = 140
         Width = 420
-        AutoSize = False
         Caption = 'TCI server - log every command, both directions'
         TabOrder = 2
       end
       object chkHamLibDebug: TCheckBox
+        Constraints.MinWidth = 420
         Left = 24
         Height = 22
         Top = 166
         Width = 420
-        AutoSize = False
         Caption = 'HamLib - debug logging'
         TabOrder = 3
       end
       object chkHamLibTrace: TCheckBox
+        Constraints.MinWidth = 420
         Left = 24
         Height = 22
         Top = 192
         Width = 420
-        AutoSize = False
         Caption = 'HamLib - internal trace to hamlib_trace.log'
         TabOrder = 4
       end
       object chkHamLibAsyncOnly: TCheckBox
+        Constraints.MinWidth = 420
         Left = 24
         Height = 22
         Top = 218
         Width = 420
-        AutoSize = False
         Caption = 'HamLib - async callbacks only, no heartbeat (testing)'
         TabOrder = 5
       end
@@ -1103,16 +1147,19 @@ object PrefsForm: TPrefsForm
       TabOrder = 5
       Visible = False
       object chkTCIServer: TCheckBox
+        Constraints.MinWidth = 185
         Left = 12
         Height = 22
         Top = 12
         Width = 185
-        AutoSize = False
         Caption = 'Enable the TCI server'
         TabOrder = 0
         OnChange = chkTCIServerChange
       end
       object lblTCIServerScope: TLabel
+        AnchorSideLeft.Control = chkTCIServer
+        AnchorSideLeft.Side = asrBottom
+        BorderSpacing.Left = 3
         Left = 200
         Height = 17
         Top = 15
@@ -1146,11 +1193,11 @@ object PrefsForm: TPrefsForm
         TabOrder = 1
       end
       object chkTCIBindAll: TCheckBox
+        Constraints.MinWidth = 480
         Left = 12
         Height = 22
         Top = 134
         Width = 480
-        AutoSize = False
         Caption = 'Also listen on the network (other computers can connect)'
         TabOrder = 2
       end
@@ -1691,29 +1738,29 @@ object PrefsForm: TPrefsForm
         ParentFont = False
       end
       object chkWSJTXEnabled: TCheckBox
+        Constraints.MinWidth = 420
         Left = 12
         Height = 22
         Top = 34
         Width = 420
-        AutoSize = False
         Caption = 'Exchange data with WSJT-X'
         TabOrder = 0
       end
       object chkWSJTXRadioControl: TCheckBox
+        Constraints.MinWidth = 420
         Left = 12
         Height = 22
         Top = 60
         Width = 420
-        AutoSize = False
         Caption = 'Let WSJT-X control the radio'
         TabOrder = 1
       end
       object chkWSJTXHighlights: TCheckBox
+        Constraints.MinWidth = 420
         Left = 12
         Height = 22
         Top = 86
         Width = 420
-        AutoSize = False
         Caption = 'Send callsign highlighting to WSJT-X'
         TabOrder = 2
       end
@@ -1838,11 +1885,11 @@ object PrefsForm: TPrefsForm
         OnClick = AddExternalLoggerClick
       end
       object chkLoggerEnabled: TCheckBox
+        Constraints.MinWidth = 420
         Left = 12
         Height = 22
         Top = 68
         Width = 420
-        AutoSize = False
         Caption = 'Send QSOs to it as they are logged'
         TabOrder = 2
       end
@@ -2364,6 +2411,8 @@ object PrefsForm: TPrefsForm
             TabOrder = 3
           end
           object btnBrowseDVKPath: TButton
+            AutoSize = True
+            Constraints.MinWidth = 70
             Left = 544
             Height = 25
             Top = 126
@@ -2388,6 +2437,8 @@ object PrefsForm: TPrefsForm
             TabOrder = 5
           end
           object btnBrowseDVKRecorder: TButton
+            AutoSize = True
+            Constraints.MinWidth = 70
             Left = 544
             Height = 25
             Top = 158
@@ -2445,11 +2496,11 @@ object PrefsForm: TPrefsForm
         WordWrap = True
       end
       object chkSpotCollector: TCheckBox
+        Constraints.MinWidth = 460
         Left = 12
         Height = 22
         Top = 160
         Width = 460
-        AutoSize = False
         Caption = 'Integrate with DXLab SpotCollector'
         TabOrder = 0
       end
@@ -2507,6 +2558,8 @@ object PrefsForm: TPrefsForm
         TabOrder = 0
       end
       object btnBrowseMMTTY: TButton
+        AutoSize = True
+        Constraints.MinWidth = 95
         Left = 548
         Height = 25
         Top = 37
@@ -2562,6 +2615,8 @@ object PrefsForm: TPrefsForm
         OnSelectionChange = lstClustersChange
       end
       object btnAddCluster: TButton
+        AutoSize = True
+        Constraints.MinWidth = 95
         Left = 445
         Height = 25
         Top = 30
@@ -2571,6 +2626,8 @@ object PrefsForm: TPrefsForm
         OnClick = btnAddClusterClick
       end
       object btnRemoveCluster: TButton
+        AutoSize = True
+        Constraints.MinWidth = 95
         Left = 445
         Height = 25
         Top = 62
@@ -2580,6 +2637,8 @@ object PrefsForm: TPrefsForm
         OnClick = btnRemoveClusterClick
       end
       object btnUseCluster: TButton
+        AutoSize = True
+        Constraints.MinWidth = 95
         Left = 445
         Height = 25
         Top = 94
@@ -2728,11 +2787,11 @@ object PrefsForm: TPrefsForm
         ParentFont = False
       end
       object chkClusterAtStartup: TCheckBox
+        Constraints.MinWidth = 460
         Left = 12
         Height = 22
         Top = 450
         Width = 460
-        AutoSize = False
         Caption = 'Connect at startup'
         TabOrder = 9
       end
@@ -2852,74 +2911,74 @@ object PrefsForm: TPrefsForm
         ParentFont = False
       end
       object chkBandMapDupes: TCheckBox
+        Constraints.MinWidth = 460
         Left = 12
         Height = 22
         Top = 132
         Width = 460
-        AutoSize = False
         Caption = 'Show duplicates'
         TabOrder = 3
       end
       object chkBandMapMultsOnly: TCheckBox
+        Constraints.MinWidth = 460
         Left = 12
         Height = 22
         Top = 158
         Width = 460
-        AutoSize = False
         Caption = 'Multipliers only'
         TabOrder = 4
       end
       object chkBandMapAllBands: TCheckBox
+        Constraints.MinWidth = 460
         Left = 12
         Height = 22
         Top = 184
         Width = 460
-        AutoSize = False
         Caption = 'All bands'
         TabOrder = 5
       end
       object chkBandMapAllModes: TCheckBox
+        Constraints.MinWidth = 460
         Left = 12
         Height = 22
         Top = 210
         Width = 460
-        AutoSize = False
         Caption = 'All modes'
         TabOrder = 6
       end
       object chkBandMapCQ: TCheckBox
+        Constraints.MinWidth = 460
         Left = 12
         Height = 22
         Top = 236
         Width = 460
-        AutoSize = False
         Caption = 'Show CQ spots'
         TabOrder = 7
       end
       object chkBandMapCallWindow: TCheckBox
+        Constraints.MinWidth = 460
         Left = 12
         Height = 22
         Top = 262
         Width = 460
-        AutoSize = False
         Caption = 'Show the call window entry'
         TabOrder = 8
       end
       object chkBandMapSO2R: TCheckBox
+        Constraints.MinWidth = 460
         Left = 12
         Height = 22
         Top = 288
         Width = 460
-        AutoSize = False
         Caption = 'SO2R display'
         TabOrder = 9
       end
       object chkBandMapGHz: TCheckBox
+        Constraints.MinWidth = 460
         Left = 12
         Height = 22
         Top = 314
         Width = 460
-        AutoSize = False
         Caption = 'Show GHz'
         TabOrder = 10
       end
@@ -3271,13 +3330,13 @@ object PrefsForm: TPrefsForm
         WordWrap = True
       end
       object chkNetAutoSync: TCheckBox
+        Constraints.MinWidth = 500
         AnchorSideTop.Control = lblNetComputerIDHint
         AnchorSideTop.Side = asrBottom
         Left = 12
         Height = 22
         Top = 254
         Width = 500
-        AutoSize = False
         BorderSpacing.Top = 15
         Caption = 'Synchronize the log when connecting'
         TabOrder = 6
@@ -3389,6 +3448,8 @@ object PrefsForm: TPrefsForm
         TabOrder = 0
       end
       object btnChooseFont: TButton
+        AutoSize = True
+        Constraints.MinWidth = 100
         Left = 428
         Height = 25
         Top = 37
@@ -3590,6 +3651,8 @@ object PrefsForm: TPrefsForm
         TabOrder = 1
       end
       object btnBrowseBackup: TButton
+        AutoSize = True
+        Constraints.MinWidth = 95
         Left = 548
         Height = 25
         Top = 71
@@ -3636,11 +3699,11 @@ object PrefsForm: TPrefsForm
         ParentFont = False
       end
       object chkHamScoreEnable: TCheckBox
+        Constraints.MinWidth = 460
         Left = 12
         Height = 22
         Top = 34
         Width = 460
-        AutoSize = False
         Caption = 'Post my score while the contest runs'
         TabOrder = 0
       end
@@ -3739,11 +3802,11 @@ object PrefsForm: TPrefsForm
         TabOrder = 5
       end
       object chkHamScoreContact: TCheckBox
+        Constraints.MinWidth = 460
         Left = 12
         Height = 22
         Top = 254
         Width = 460
-        AutoSize = False
         Caption = 'Include contact information'
         TabOrder = 6
       end
@@ -3904,11 +3967,11 @@ object PrefsForm: TPrefsForm
         ParentFont = False
       end
       object chkSayHiEnable: TCheckBox
+        Constraints.MinWidth = 460
         Left = 12
         Height = 22
         Top = 34
         Width = 460
-        AutoSize = False
         Caption = 'Send a greeting to stations worked before'
         TabOrder = 0
       end
@@ -3939,11 +4002,11 @@ object PrefsForm: TPrefsForm
         ParentFont = False
       end
       object chkKeypadCWMemories: TCheckBox
+        Constraints.MinWidth = 460
         Left = 12
         Height = 22
         Top = 100
         Width = 460
-        AutoSize = False
         Caption = 'Number keypad sends CW memories'
         TabOrder = 2
       end
@@ -4044,11 +4107,11 @@ object PrefsForm: TPrefsForm
         TabOrder = 6
       end
       object chkFarnsworth: TCheckBox
+        Constraints.MinWidth = 460
         Left = 12
         Height = 22
         Top = 402
         Width = 460
-        AutoSize = False
         Caption = 'Farnsworth spacing'
         TabOrder = 7
       end
@@ -4105,29 +4168,29 @@ object PrefsForm: TPrefsForm
         ParentFont = False
       end
       object chkHFBands: TCheckBox
+        Constraints.MinWidth = 460
         Left = 12
         Height = 22
         Top = 34
         Width = 460
-        AutoSize = False
         Caption = 'HF (160 - 10 m)'
         TabOrder = 0
       end
       object chkWARCBands: TCheckBox
+        Constraints.MinWidth = 460
         Left = 12
         Height = 22
         Top = 60
         Width = 460
-        AutoSize = False
         Caption = 'WARC (30, 17, 12 m)'
         TabOrder = 1
       end
       object chkVHFBands: TCheckBox
+        Constraints.MinWidth = 460
         Left = 12
         Height = 22
         Top = 86
         Width = 460
-        AutoSize = False
         Caption = 'VHF and up (6 m and above)'
         TabOrder = 2
       end
@@ -4169,11 +4232,11 @@ object PrefsForm: TPrefsForm
         ParentFont = False
       end
       object chkTwoRadioMode: TCheckBox
+        Constraints.MinWidth = 460
         Left = 12
         Height = 22
         Top = 34
         Width = 460
-        AutoSize = False
         Caption = 'Two radio mode'
         TabOrder = 0
         OnChange = chkTwoRadioModeChange
@@ -4188,38 +4251,38 @@ object PrefsForm: TPrefsForm
         WordWrap = True
       end
       object chkAltDBuffer: TCheckBox
+        Constraints.MinWidth = 460
         Left = 12
         Height = 22
         Top = 110
         Width = 460
-        AutoSize = False
         Caption = 'Alt-D remembers what you typed'
         TabOrder = 1
       end
       object chkAltDCQ: TCheckBox
+        Constraints.MinWidth = 460
         Left = 12
         Height = 22
         Top = 136
         Width = 460
-        AutoSize = False
         Caption = 'Alt-D can start a CQ on the second radio'
         TabOrder = 2
       end
       object chkAlwaysBlindCQ: TCheckBox
+        Constraints.MinWidth = 460
         Left = 12
         Height = 22
         Top = 162
         Width = 460
-        AutoSize = False
         Caption = 'Always call a blind CQ'
         TabOrder = 3
       end
       object chkSkipActiveBand: TCheckBox
+        Constraints.MinWidth = 460
         Left = 12
         Height = 22
         Top = 188
         Width = 460
-        AutoSize = False
         Caption = 'Skip the band the other radio is on'
         TabOrder = 4
       end

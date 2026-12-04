@@ -244,6 +244,12 @@ begin
      through Scale96ToForm. *)
    Application.Scaled := True;
    {$ENDIF}
+   {$IFDEF DARWIN}
+   (* THE APPLICATION MENU'S About, Hide AND Quit ITEMS ARE BUILT FROM THE
+     TITLE. Unset, it is the executable's name and they read "tr4w" under a
+     menu bar that says TR4W (that one comes from Info.plist). *)
+   Application.Title := 'TR4W';
+   {$ENDIF}
    Application.Initialize;
    gInitialised := True;
 

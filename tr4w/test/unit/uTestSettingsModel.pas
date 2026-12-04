@@ -140,6 +140,10 @@ begin
       a.ExternalLogger.Address := '10.0.0.7';
       a.ExternalLogger.Port    := 52002;
       a.ExternalLogger.Enabled := True;
+      a.Rotator.Presets.Add('90');
+      a.Rotator.Presets.Add('');
+      a.Rotator.Presets.Add('K4');
+      a.Rotator.Presets.Add('');
 
       obj := a.ToJSON;
       try
@@ -147,6 +151,8 @@ begin
            the file readable without a key list beside it. *)
          CheckTrue(obj.FindPath('ExternalLogger') <> nil,
                    'the group must appear as its own object');
+         CheckTrue(obj.FindPath('Rotator.Presets') is TJSONArray,
+                   'preset slots are stored as a JSON array');
          b.FromJSON(obj);
       finally
          obj.Free;
@@ -155,6 +161,14 @@ begin
       CheckEquals('10.0.0.7', b.ExternalLogger.Address, 'address');
       CheckEquals(52002, b.ExternalLogger.Port, 'port');
       CheckTrue(b.ExternalLogger.Enabled, 'enabled');
+      CheckEquals(4, b.Rotator.Presets.Count, 'preset slot count');
+      if b.Rotator.Presets.Count = 4 then
+         begin
+         CheckEquals('90', b.Rotator.Presets[0], 'bearing preset');
+         CheckEquals('', b.Rotator.Presets[1], 'empty slot between presets');
+         CheckEquals('K4', b.Rotator.Presets[2], 'call area preset');
+         CheckEquals('', b.Rotator.Presets[3], 'trailing empty slot');
+         end;
    finally
       b.Free;
       a.Free;
@@ -176,7 +190,7 @@ begin
       s.ExternalLogger.Port    := 52002;
 
       obj := TJSONObject(TJSONObject.ParseJSONValue(
-                '{"ExternalLogger":{"Port":52099}}'));
+                '{"ExternalLogger":{"Port":52099},"Rotator":{"UdpPort":12001}}'));
       CheckTrue(obj <> nil, 'the fixture must parse');
       try
          s.FromJSON(obj);
@@ -187,6 +201,8 @@ begin
       CheckEquals(52099, s.ExternalLogger.Port, 'the key that WAS there applies');
       CheckEquals('10.0.0.7', s.ExternalLogger.Address,
                   'the key that was NOT there must not have been reset');
+      CheckEquals(12001, s.Rotator.UdpPort, 'old rotator setting still loads');
+      CheckEquals(0, s.Rotator.Presets.Count, 'old file starts with no saved presets');
    finally
       s.Free;
    end;

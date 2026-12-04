@@ -272,8 +272,8 @@ sh tr4w/build/build-unix.sh --list     # what the stages are, and stop
   Windows: the gtk2 UI works from the bundle, and a network radio links. **macOS remains
   unrun.** Building is still not running, and this is not a contest: **CW element timing off
   Windows is a plain `Sleep` placeholder and will not key** (see
-  `docs/PLATFORM_CLOCK_ABSTRACTION.md` part 2), serial ports are not selectable there yet
-  (`docs/PORT_IDENTITY_PLAN.md` step 5), and no QSO has been logged. `README.md`'s *"Where
+  `docs/PLATFORM_CLOCK_ABSTRACTION.md` part 2), serial ports can be selected there by device
+  name (issue 423) but are lightly tested, and no QSO has been logged. `README.md`'s *"Where
   this actually stands"* is the honest status; keep it there rather than duplicating it here.
 - **`build-unix.sh` does NOT stop at the first failing stage**, unlike `FullBuild.ps1` — every stage
   reports its own first error so the summary is a ranked worklist. Its own header still describes an
@@ -1326,10 +1326,10 @@ badly, so count properly or do not quote a number**):
   `{$IFDEF WINDOWS}`. **Off Windows the CW half falls back to plain `Sleep` and will not key a
   contest** -- a stated placeholder; see `docs/PLATFORM_CLOCK_ABSTRACTION.md` part 2.
 - `libhamlib`: all bindings go through one three-arm constant (`uHamLibDirect.pas`, `HAMLIB_LIB`).
-  **What is open is the other half:** HamLib is `dlopen`'d and its OWN dependencies resolve by the
-  loader's normal search, so bundling it needs its dependency tree collected.
-  `build-appimage.sh` collects `ldd` for the EXECUTABLE only, so HamLib is absent from the AppImage
-  and **every HamLib-backed radio is non-functional there**.
+  **Linux ships the pinned HamLib beside the binary** (`build-hamlib.sh`, `package_hamlib` in
+  `build-unix.sh`), in the tarball and the AppImage. HamLib is `dlopen`'d and its OWN dependencies
+  (libusb) resolve by the loader's normal search: the AppImage carries them, the tarball takes the
+  system's. The copy built on the CI host needs glibc 2.38, newer than the program does.
 - `user32`, `comdlg32` (the LCL has dialogs for all of it), `setupapi`, `hid`, `kernel32`,
   `comctl32`, `ws2_32`, `shlwapi`, `msvcrt`: Win32 API, where the port replaces the FUNCTION.
 - The parallel port and `InpOut32` are gone (2026-09-13); BAND DECODER OUTPUT lapses until OTRSP AUX

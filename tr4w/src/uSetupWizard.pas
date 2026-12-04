@@ -208,6 +208,7 @@ function SetupDetailLines(const aRadio: TRadioDefinition;
 implementation
 
 uses
+   uDefinitionId,
    SysUtils,
    uPortAddress,        // DeviceNameFromStoredPort
    uRadioRegistry,      // DisplayNameId
@@ -412,6 +413,7 @@ var
    radio: TRadioDefinition;
    keyer: TKeyerDefinition;
    keyerName: string;
+   keyerId: string;
    cluster: TClusterDefinition;
    profile: TStationProfile;
    err: string;
@@ -434,6 +436,10 @@ begin
    if aRadio <> nil then
       begin
       radio := aRadio.Clone;
+      if aStore.FindRadioById(radio.Id) <> nil then
+         begin
+         radio.Id := NewDefinitionId;
+         end;
       radio.Name := aStore.UniqueRadioName(radio.Name);
       (* THE DRAFT CARRIES THE TWO CW CHOICES in the radio's own CW fields,
         which are where the wizard's checkboxes write; they belong to the
@@ -464,7 +470,9 @@ begin
       begin
       keyerName := aKeyers.UniqueKeyerName(aKeyer.Name);
       keyer := aKeyers.AddKeyer(keyerName, aKeyer.Kind);
+      keyerId := keyer.Id;
       keyer.Assign(aKeyer);
+      keyer.Id := keyerId;      (* Assign carries the draft's *)
       keyer.Name := keyerName;
       Include(Result, siKeyer);
       AddReportLine(aReport, UnicodeFormat(SWizResKeyer,

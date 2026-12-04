@@ -72,6 +72,8 @@ object frmHamScore: TfrmHamScore
     TabOrder = 0
   end
   object btnPushNow: TButton
+    AutoSize = True
+    Constraints.MinWidth = 130
     Left = 8
     Height = 25
     Top = 233
@@ -82,6 +84,11 @@ object frmHamScore: TfrmHamScore
     OnClick = PushNowClick
   end
   object btnResync: TButton
+    AnchorSideLeft.Control = btnPushNow
+    AnchorSideLeft.Side = asrBottom
+    AutoSize = True
+    BorderSpacing.Left = 10
+    Constraints.MinWidth = 250
     Left = 148
     Height = 25
     Top = 233

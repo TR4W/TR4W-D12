@@ -359,9 +359,8 @@ function SiblingProgramPath(const aName: string): string;
               loader looks by default.
     macOS     Contents/Frameworks, the place Apple prescribes for an
               application's private dynamic libraries.
-    Linux     beside the binary.  Nothing is shipped there today -- OpenSSL,
-              SQLite and HamLib are packages -- so this is the honest answer
-              for the AppImage layout rather than a promise.
+    Linux     beside the binary, where the package puts libhamlib.so.4 (and
+              libtailcat.so).  OpenSSL and SQLite are system packages.
 
   It does NOT create the directory and does not check that anything is in it.
   A caller that finds it empty has learned something real. *)
@@ -1365,11 +1364,10 @@ begin
    Result := LogDir;
 end;
 
-(* Beside the binary. Nothing is shipped here by the tarball -- OpenSSL,
-  SQLite and HamLib are packages on Linux -- and the AppImage carries its
-  bundled copies where its own runtime finds them, so no caller looks here
-  today. It is answered rather than left out because a missing arm in a
-  per-platform block is a unit that stops compiling for one platform only. *)
+(* Beside the binary: the tarball and the AppImage's usr/bin both hold
+  libhamlib.so.4 there. FPC's ParamStr(0) on Linux is /proc/self/exe, so this
+  is the real binary's folder however it was started. OpenSSL and SQLite are not
+  looked for here. *)
 function PrivateLibraryDir: string;
 begin
    Result := ExtractFilePath(ParamStr(0));

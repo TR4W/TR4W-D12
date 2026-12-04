@@ -48,6 +48,41 @@ user-facing — no file paths or source-level jargon.
 
 ## 5.1.x — December 2026
 
+### 5.1.11 (2026-12-04) - NY4I
+
+#### Rotator
+
+- New **Windows > Rotator** window: turn by azimuth, callsign or prefix, short or long path, with Park
+  and station presets. It resizes like the other windows.
+- It shows the rotator's current heading, fills in the call from the main window, and has **Stop
+  turning** (not on every rotator type).
+- A Green Heron RT-21 on the network now retries when a heading reply is missed.
+
+#### Radio
+
+- Elecraft K4, K3 and KX3: **INH** shows while the radio is in TX TEST, not only once you transmit.
+- Removed an unneeded command sent to Elecraft serial radios, and the repeated TX TEST query to a
+  networked K4.
+
+#### Fixes
+
+- **QSO needs** now shows bands for contests that count a station once per mode or once altogether,
+  such as ARRL 10.
+- ARRL 10 New Contest asks **I am in North America** again.
+- Duplicating a radio or keyer no longer leaves the copy sharing the original's identity; affected
+  setups are repaired on load.
+- Preferences, the editors and the Setup Wizard ask before Esc or Cancel throws away changes.
+- Dupe sheet titles follow a radio change.
+- Say Hi accepts the name tokens in messages.
+- Several buttons and captions that were clipped now fit.
+
+#### Mac and Linux
+
+- Serial ports can be selected for radios, keyers and rotators (new, lightly tested).
+- Linux packages include HamLib.
+- A contest file given by full path now opens.
+- Mac: CW speed is Control+Up/Down, and the bottom status line is no longer cut off.
+
 ### 5.1.10 (2026-12-03) - NY4I
 
 **Multi-op: update every station and tr4wserver together.** The network protocol changed.

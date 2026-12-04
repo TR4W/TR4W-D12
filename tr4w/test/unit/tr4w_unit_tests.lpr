@@ -84,6 +84,7 @@ uses
    uRadioBand           in '..\..\src\radioFactory\uRadioBand.pas',
    uTestRadioBand       in 'uTestRadioBand.pas',
    uTestComboTags       in 'uTestComboTags.pas',
+   uTestUnsavedChanges  in 'uTestUnsavedChanges.pas',
    uTestAltPRows        in 'uTestAltPRows.pas',
    uTestListViewSelection in 'uTestListViewSelection.pas',
    uTestLogSearchFilters in 'uTestLogSearchFilters.pas',
@@ -689,6 +690,7 @@ uses
    uTestSerialParams    in 'uTestSerialParams.pas',
    uTestComPortEnumerator in 'uTestComPortEnumerator.pas',
    uTestPortAddress in 'uTestPortAddress.pas',
+   uTestSerialLinkKind in 'uTestSerialLinkKind.pas',
    uTestSerialDiagnosis in 'uTestSerialDiagnosis.pas',
    uTestSettingsModel in 'uTestSettingsModel.pas',
    uTestSettingsConvert in 'uTestSettingsConvert.pas',
@@ -1299,6 +1301,7 @@ begin
    RegisterSuite(TIcomCIVTests.Create('IcomCIV'));
    RegisterSuite(TRadioBandTests.Create('RadioBand'));
    RegisterSuite(TComboTagTests.Create('ComboTags'));
+   RegisterSuite(TUnsavedChangesTests.Create('UnsavedChanges'));
    RegisterSuite(TAltPRowTests.Create('AltPRows'));
    RegisterSuite(TListViewSelectionTests.Create('ListViewSelection'));
    RegisterSuite(TLogSearchFilterTests.Create('LogSearchFilters'));
@@ -1494,6 +1497,7 @@ begin
    RegisterSuite(TTransverterOffsetTests.Create('TransverterOffset'));
    RegisterSuite(TComPortEnumeratorTests.Create('ComPortEnumerator'));
    RegisterSuite(TPortAddressTests.Create('PortAddress'));
+   RegisterSuite(TSerialLinkKindTests.Create('SerialLinkKind'));
    RegisterSuite(TSerialDiagnosisTests.Create('SerialDiagnosis'));
    RegisterSuite(TSettingsModelTests.Create('SettingsModel'));
    RegisterSuite(TSettingsConvertTests.Create('SettingsConvert'));

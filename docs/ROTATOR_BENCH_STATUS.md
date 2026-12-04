@@ -3,6 +3,24 @@
 What has actually been exercised against a real rotator, by whom, and when — the
 same standard `RADIO_BENCH_STATUS.md` applies to radios.
 
+## Operator window
+
+Open **Windows → Rotator** to enter an azimuth, callsign, or prefix. Short Path
+and Long Path use the two bearings shown in the preview. Park commands 0°.
+**Edit presets** saves up to eight destinations for the station. A preset button
+sends its short-path heading using the current station grid for prefixes.
+
+The native tool window resolves destinations through `uRotatorControl`, which
+uses the CTY.DAT call-area grid and the same `LogGrid.GetBeamHeading` calculation
+as the beam display. Turns use `LogStuff.RotorControl`, so the active band selects
+the configured rotators and the enabled UDP broadcast still receives the turn.
+The window shows two headings: the **current** heading the controller itself
+reports (a dash when the driver has no readback, or nothing answered in the last
+few seconds) and the **last commanded** one. A call typed in the main window
+pre-fills the destination (never turns; typed text is kept). **Stop turning**
+stops the rotators serving the active band, where the driver can. Preset text
+is stored in the `Rotator` group of `tr4w.json` and resolved when used.
+
 `Tested` is a date (YYYY-MM-DD); `-` means untested. Put what was **actually
 exercised** in Notes — "connects" and "turns, and survives a power cycle" are
 very different claims.
@@ -19,6 +37,33 @@ very different claims.
 | Rohde & Schwarz BG030 | `BG030` | - | - | Address 11, 7N1. Set the controller's baud rate in Preferences → Rotators. |
 | Green Heron RT-21 (serial) | `RT21` | - | - | Native immediate move at 4800 8N1. Set 9600 in Preferences if configured on the controller. |
 | Green Heron RT-21 (TCP) | `RT21 TCP` | - | - | Native command over the controller's configured TCP port. Find RT-21 verifies heading and either firmware or RT-21 status. |
+
+## Readback and stop, per rotator (ALL UNTESTED on hardware)
+
+Taken from the sources named; nothing here has been sent to a controller.
+Polling runs only while the window is visible, about once a second.
+
+| Registry id | Heading query / reply | Stop | Source |
+|---|---|---|---|
+| `RT21`, `RT21 TCP` | `BI1;` / `nnn.n;` (echo or SOH accepted) | `;` | Hamlib `rotorez/rotorez.c` (`rt21_rot_get_position`, `rotorez_rot_stop`); Meridian `src/rotor/Rt21Protocol.cpp`, `docs/RT21_PROTOCOL.md` |
+| `DCU1` | none (dash) | `AS1;` | Hamlib `rotorez/rotorez.c` `dcu1_rot_stop`; its DCU-1 caps have no `get_position`. An RT-21 set up as DCU-1 may not honor `AS1;`: choose the RT-21 type for it |
+| `YAESU`, `GS232AB` | `C2<CR>` / `+0aaa+0eee` or `AZ=aaa EL=eee` | `S<CR>` | Hamlib `gs232a/gs232.c`, `gs232a/gs232a.c`, `gs232a/gs232b.c` |
+| `ALFA SPID` | 13 bytes, command `1F` / `57 H1 H2 H3 20`, H1*100+H2*10+H3-360 | 13 bytes, command `0F` | Hamlib `spid/spid.c`, `spid/spid.txt` (Rot1Prog) |
+| `RC2800` | `A<CR>` / `A P=ff.f ...` or `A=ff.f ...` | `A<CR>S<CR>` sent back to back (Hamlib reads between them) | Hamlib `m2/rc2800.c` |
+| `BG030` | `<LF>A11O<CR>` / `<LF>A11Wddds<CR>`, s = R, L, G, H | `<LF>A11H<CR>` | RCF `Drivers/Rotator/RS BG30.cs` |
+| `ORION` | none (no source) | none (button disabled) | - |
+| `PSTROTATOR` | none (readback path not verified) | none (button disabled) | - |
+
+Notes. A serial poll uses only a port already open (startup or a turn opens
+it); Stop opens it on demand like a turn. Over TCP the link thread does both: a
+Stop goes ahead of everything and cancels a queued turn, and can wait up to one
+reply timeout behind a poll in progress. While the window is visible the TCP
+link holds the RT-21's single client connection, and it stays open after the
+window closes, as it already did after a turn. A failed TCP poll waits 10 s.
+SERIAL readback runs on the UI thread (the same thread that already writes
+turns): a read of about 1 ms and a synchronous write, capped only by the port's
+write timeout (30 s on Windows), from the window timer. Not yet moved to a
+worker.
 
 ## RCF driver comparison
 
@@ -37,9 +82,8 @@ and leaves out TCP drivers, having no host or TCP port to give them.
 | RC2800 | Sends `A<degrees><CR>` with unpadded whole degrees. Some RC2800 firmware uses semicolon-terminated commands and requires a different driver. [M2 RC2800PRKX manual](https://www.m2inc.com/content/PDF%20MANUALS/RC2800%20SERIES/RC2800PRKXMAN02-W.pdf#page=16), [M2 RC2800PRKX2SU manual](https://www.m2inc.com/content/PDF%20MANUALS/RC2800%20SERIES/RC2800PRKX2SUMAN01.pdf#page=19) |
 | BG030 | Sends `<LF>A11Wddd<CR>`. RCF polls with `<LF>A11O<CR>` and sends `<LF>A11H<CR>` after the controller reports arrival. Hardware validation should establish whether the halt is required. |
 
-Orion and PstRotator have no RCF counterpart. RCF also supports manual stop, bearing offsets,
-movement gating, and position polling. TR4W's operator controls send an azimuth and display
-the last commanded heading.
+Orion and PstRotator have no RCF counterpart. RCF also supports bearing offsets and
+movement gating, which TR4W does not.
 
 ## Green Heron RT-21 compatibility
 
@@ -54,8 +98,7 @@ device name that the legacy startup seed passes to the rotator facade.
 
 Meridian's `src/rotor/Rt21Protocol.cpp` sends `AP1007.0<CR>;` for an immediate move
 on serial and raw TCP. It also supports a bare `;` to stop and reads actual heading
-with `BI1;` and `AI1;`. The DCU-1 path in TR4W has whole-degree turns and tracks the
-last commanded heading. Its stop and position readback are absent.
+with `BI1;` and `AI1;`. The DCU-1 path in TR4W has whole-degree turns, a stop and no readback.
 
 Meridian's `Rt21Finder.cpp` looks for a valid heading after `BI1;`, then verifies an
 RT-21 firmware response to `R11;`. Its Settings dialog searches nearby IPv4 addresses
@@ -111,6 +154,9 @@ had not been covered, and it is the one his own operating hits.
 
 ## Still owed
 
+* With a real controller, use the Rotator window to verify short-path,
+  long-path, preset and Park turns. On a station with two band-assigned
+  controllers, switch bands and confirm that the selected antenna moves.
 * Any rotator other than the DCU-1.
 * **Two rotators at once**, band-split — the case `ServesBand` exists for. It has
   never worked before, so there is no "it used to be fine" baseline.

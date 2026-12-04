@@ -11,6 +11,7 @@ object frmEditMessage: TfrmEditMessage
   Position = poMainFormCenter
   LCLVersion = '4.8.0.0'
   OnClose = HandleClose
+  OnCloseQuery = HandleCloseQuery
   OnShow = HandleShow
   object lblKeyName: TLabel
     Left = 5
@@ -62,6 +63,8 @@ object frmEditMessage: TfrmEditMessage
     OnExit = edtCaptionExit
   end
   object btnEditWav: TButton
+    AutoSize = True
+    Constraints.MinWidth = 110
     Left = 5
     Height = 25
     Top = 105
@@ -71,6 +74,11 @@ object frmEditMessage: TfrmEditMessage
     OnClick = btnEditWavClick
   end
   object btnOK: TButton
+    AnchorSideLeft.Control = btnEditWav
+    AnchorSideLeft.Side = asrBottom
+    AutoSize = True
+    BorderSpacing.Left = 50
+    Constraints.MinWidth = 80
     Left = 165
     Height = 25
     Top = 105
@@ -81,6 +89,11 @@ object frmEditMessage: TfrmEditMessage
     OnClick = btnOKClick
   end
   object btnCancel: TButton
+    AnchorSideLeft.Control = btnOK
+    AnchorSideLeft.Side = asrBottom
+    AutoSize = True
+    BorderSpacing.Left = 10
+    Constraints.MinWidth = 80
     Left = 255
     Height = 25
     Top = 105
@@ -91,6 +104,12 @@ object frmEditMessage: TfrmEditMessage
     OnClick = btnCancelClick
   end
   object btnList: TButton
+    AnchorSideRight.Control = Owner
+    AnchorSideRight.Side = asrBottom
+    Anchors = [akTop, akRight]
+    AutoSize = True
+    BorderSpacing.Right = 10
+    Constraints.MinWidth = 110
     Left = 385
     Height = 25
     Top = 105

@@ -21,8 +21,10 @@ http://www.gnu.org/licenses/gpl-3.0.txt
 
 (* THE TX-INHIBITED WARNING ON THE MAIN WINDOW -- issue #97, phase 2.
 
-  WHAT THE OPERATOR SEES, for one key-up on a radio that reports it will not
-  radiate (a K4 in TX test mode), and nothing at any other time:
+  WHILE THE ACTIVE RADIO REPORTS it will not radiate (a K4 in TX test mode)
+  the PTT indicator says INH on its ordinary colour (NY4I, 2026-12-04).
+
+  WHAT THE OPERATOR SEES IN ADDITION, for one key-up on such a radio:
 
     * the PTT indicator says INH on the alert colour (uStateBridge.ApplyPTT and
       MainUnit.PTTIndicatorBack, driven by RadioState.TXInhibitAlert);
@@ -87,6 +89,10 @@ procedure NoteTransmitStarting(rig: RadioPtr);
 (* TR4W has dropped PTT on rig.  Any thread. *)
 procedure NoteTransmitEnded(rig: RadioPtr);
 
+(* The other radio is now the active one: the indicator follows it.  Never
+  raises. *)
+procedure NoteActiveRadioChanged;
+
 (* THE REVIEW: both radios' settled status, plus whatever TR4W did since the
   last review, applied and presented.  MAIN THREAD -- it is the mtTXInhibitAlert
   job, and the triggers call it directly when they are already there. *)
@@ -150,6 +156,8 @@ var
      failure); the clear asks the panel's cache whether this text is still the
      one showing before it writes ''. *)
    GPosted: array[TRadioSlot] of string;
+   (* What the last review heard from each radio, a down link read as no. *)
+   GInhibited: array[TRadioSlot] of boolean;
    GWaitTimer: TTimer = nil;
    GWaiter: TTXInhibitWaiter = nil;
 
@@ -260,6 +268,8 @@ procedure PublishIndicator;
 begin
    if RadioState <> nil then
       begin
+      RadioState.TXInhibited := (ActiveRadioPtr <> nil) and
+                                GInhibited[SlotOf(ActiveRadioPtr)];
       RadioState.TXInhibitAlert := GAlerts[stoRadio1].Showing or
                                    GAlerts[stoRadio2].Showing;
       end;
@@ -292,6 +302,7 @@ begin
       linkUp := not rig^.RadioDisconnected;
       inhibited := linkUp and RadioTXInhibited(rig, reason);
       radioTX := linkUp and ReadRadioStatus(rig).TXOn;
+      GInhibited[slot] := inhibited;
 
       alert.BeepEnabled := Settings.Ptt.TxInhibitBeep;
       alert.RadioReport(radioTX, inhibited, reason);
@@ -400,6 +411,18 @@ begin
    end;
 end;
 
+procedure NoteActiveRadioChanged;
+begin
+   try
+      RequestReview;
+   except
+      on E: Exception do
+         begin
+         ReportFault('the active-radio review', E);
+         end;
+   end;
+end;
+
 procedure ResetTXInhibitAlerts;
 var
    slot: TRadioSlot;
@@ -411,6 +434,7 @@ begin
       GKeyPending[slot] := 0;
       GUnkeyPending[slot] := 0;
       GKeyUpNoted[slot] := 0;
+      GInhibited[slot] := False;
       PresentSlot(slot);
       end;
    PublishIndicator;

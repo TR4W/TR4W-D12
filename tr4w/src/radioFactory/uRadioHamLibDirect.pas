@@ -165,6 +165,13 @@ type
     function Connect: Integer; override;
     procedure Disconnect; override;
 
+    (* FALSE, ALWAYS.  HamLib opens and owns its own serial port (rig_open), so
+      the base's serial link -- MaintainSerialLink, the poller's serial arms --
+      must never run for this radio, even though AdoptFactoryObject hands it
+      the CAT port name like every other factory object, and on Windows that
+      name is 'COM7' today.  See the base declaration. *)
+    function UsesSerialLink: boolean; override;
+
     // Required TFactoryRadioBase implementations
     procedure ProcessMsg(msg: string); override;
     procedure Transmit; override;
@@ -1423,6 +1430,11 @@ end;
 procedure THamLibDirect.SendToRadio(whichVFO: TVFO; sCmd: string; sData: string);
 begin
   // Not used in direct DLL mode
+end;
+
+function THamLibDirect.UsesSerialLink: boolean;
+begin
+   Result := False;
 end;
 
 function THamLibDirect.GetISConnected: boolean;

@@ -38,6 +38,7 @@ type
       procedure Test_MixedWithOtherReplies_FollowsOnlyTS;
       procedure Test_RadioWithoutTheTrait_CannotRaiseIt;
       procedure Test_OnlyTheK4DeclaresTheTrait;
+      procedure Test_K3_IC_ReportsTXTest;
       procedure Test_TS1ThenTS0_IsTwoStatusChanges;
       procedure Test_RadioTXInhibited_ReadsTheSettledStatus;
       procedure Test_ReasonComparesContentNotStaleBytes;
@@ -211,7 +212,7 @@ var
    declared: string;
    checked: integer;
 begin
-   BeginTest('Registry: the K4 is the one radio that declares rcReportsTXInhibit');
+   BeginTest('Registry: the K3, KX3 and K4 declare rcReportsTXInhibit, and no other');
    declared := '';
    checked := 0;
    ids := uRadioRegistry.RegisteredIds;
@@ -235,9 +236,59 @@ begin
       end;
 
    CheckTrue(checked > 0, 'the registry produced no radios to check');
-   CheckEquals('Elecraft K4 ', declared,
-               'exactly one radio declares rcReportsTXInhibit, and it is the K4 -- ' +
-               'the only driver that parses a TX-inhibit report');
+   CheckTrue(Pos('Elecraft K3 ', declared) > 0, 'the K3 declares it: ' + declared);
+   CheckTrue(Pos('Elecraft KX3 ', declared) > 0, 'the KX3 declares it: ' + declared);
+   CheckTrue(Pos('Elecraft K4 ', declared) > 0, 'the K4 declares it: ' + declared);
+   CheckEquals(Length('Elecraft K3 Elecraft KX3 Elecraft K4 '), Length(declared),
+               'and no other radio parses a TX-inhibit report: ' + declared);
+end;
+
+(* IC + five flag bytes, built from bytes the way the reading thread builds
+  them.  Byte a bit 5 is TX TEST. *)
+function ICReply(aFlagsA: byte): string;
+var
+   bytes: TBytes;
+begin
+   SetLength(bytes, 7);
+   bytes[0] := Ord('I');
+   bytes[1] := Ord('C');
+   bytes[2] := aFlagsA;
+   bytes[3] := $80;
+   bytes[4] := $80;
+   bytes[5] := $80;
+   bytes[6] := $80;
+   Result := WireStringFromBytes(bytes);
+end;
+
+procedure TTXInhibitTests.Test_K3_IC_ReportsTXTest;
+var
+   r: TFactoryRadioBase;
+   why: string;
+begin
+   BeginTest('K3: IC byte a bit 5 is TX TEST');
+   r := uRadioRegistry.CreateInstance(K3);
+   try
+      CheckTrue(r.SerialReadIsByteExact, 'the flag bytes need a byte-exact read');
+      r.ProcessMsg(ICReply($A0));
+      CheckTrue(Inhibited(r, why), 'bit 5 set raises it');
+      CheckEquals(K4_REASON, why, 'with the same words as the K4');
+      r.ProcessMsg(ICReply($DF));
+      CheckFalse(Inhibited(r, why), 'every other bit set, bit 5 clear, clears it');
+      r.ProcessMsg(ICReply($FF));
+      CheckTrue(Inhibited(r, why), 'a byte of all ones has it set');
+      r.ProcessMsg('IC');
+      CheckTrue(Inhibited(r, why), 'a short reply changes nothing');
+   finally
+      r.Free;
+   end;
+
+   r := uRadioRegistry.CreateInstance(K2);
+   try
+      r.ProcessMsg(ICReply($A0));
+      CheckFalse(Inhibited(r, why), 'the K2 does not read IC');
+   finally
+      r.Free;
+   end;
 end;
 
 (* The polling loop, reduced to the part that matters: capture into the current
@@ -368,6 +419,7 @@ begin
    Test_MixedWithOtherReplies_FollowsOnlyTS;
    Test_RadioWithoutTheTrait_CannotRaiseIt;
    Test_OnlyTheK4DeclaresTheTrait;
+   Test_K3_IC_ReportsTXTest;
    Test_TS1ThenTS0_IsTwoStatusChanges;
    Test_RadioTXInhibited_ReadsTheSettledStatus;
    Test_ReasonComparesContentNotStaleBytes;

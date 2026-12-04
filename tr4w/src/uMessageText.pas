@@ -144,6 +144,22 @@ function UpgradeMessageBookends(const aText: AnsiString;
   cryptic character, a display row, a word already in braces. *)
 function MessagePickerText(const aInsertable: AnsiString): AnsiString;
 
+(* THE NAME A '$' (salutation and name) OR '%' (name) KEYS -- 2026-12-03.
+  aExchangeName is the name typed in the exchange window for the QSO being
+  worked (not logged yet); aDatabaseName is the name database's answer for
+  the call. The typed name wins; the database is the fallback, as it was the
+  only source before. Upper case, trimmed. '' when neither gives a name, or
+  when the name is CLUB (the old rule: a club call has no name to greet). *)
+function NameToSend(const aExchangeName, aDatabaseName: AnsiString): AnsiString;
+
+(* DOES aText KEY A NAME -- a '$' or a '%' the CW sender reads as the
+  salutation-and-name or the name (LogSend.SendCrypticCWString). Only TEXT
+  counts: a '$' inside braces is the inactive-radio mark ({$SPEED+}), a '%'
+  in a command's argument is the argument, an old Ctrl-C..Ctrl-D body is a
+  command, and the character after a Ctrl-[ is a command character, keyed
+  as the sender's command mode keys it. *)
+function MessageUsesNameToken(const aText: AnsiString): boolean;
+
 implementation
 
 uses
@@ -543,6 +559,58 @@ begin
       begin
       Result := '{' + aInsertable + '}';
       end;
+end;
+
+function NameToSend(const aExchangeName, aDatabaseName: AnsiString): AnsiString;
+begin
+   Result := UpperCase(Trim(aExchangeName));
+   if Result = '' then
+      begin
+      Result := UpperCase(Trim(aDatabaseName));
+      end;
+   if Result = 'CLUB' then
+      begin
+      Result := '';
+      end;
+end;
+
+function MessageUsesNameToken(const aText: AnsiString): boolean;
+var
+   parts: TObjectList;
+   part: TMessagePart;
+   i, at: integer;
+begin
+   Result := False;
+   parts := TObjectList.Create(True);
+   try
+      ParseMessage(aText, parts);
+      for i := 0 to parts.Count - 1 do
+         begin
+         part := TMessagePart(parts[i]);
+         if part.Kind <> mpText then
+            begin
+            Continue;
+            end;
+         at := 1;
+         while at <= Length(part.Text) do
+            begin
+            (* Ctrl-[ (#27): the next character is a command, not text. *)
+            if part.Text[at] = #27 then
+               begin
+               at := at + 2;
+               Continue;
+               end;
+            if (part.Text[at] = '$') or (part.Text[at] = '%') then
+               begin
+               Result := True;
+               Exit;
+               end;
+            Inc(at);
+            end;
+         end;
+   finally
+      parts.Free;
+   end;
 end;
 
 initialization

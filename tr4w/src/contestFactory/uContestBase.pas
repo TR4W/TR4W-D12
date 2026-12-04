@@ -4481,6 +4481,12 @@ function QSOIsXQSO(aContest: TContestBase; const aQso: ContestExchange): boolean
    no bands. *)
 function CreditedBands(aContest: TContestBase; aBandMask: Cardinal): Cardinal;
 
+(* A NEED STRIP'S MASK WHERE SOMETHING IS NOT COUNTED PER BAND. Such a mask
+   carries its answer in the AllBands key alone, and the strips draw only
+   real bands: needed means needed on every band the contest credits, else
+   on none. The "QSO needs" and "Mult needs" strips both ask here. *)
+function SpreadAllBandsNeed(aContest: TContestBase; aBandMask: Cardinal): Cardinal;
+
 (* ONE 3830SCORES COLUMN -- its heading and the kinds it adds together; what
    a contest's Get3830Summary builds its answer from. *)
 function Make3830Column(const aTitle: string;
@@ -5707,6 +5713,18 @@ begin
          begin
          Result := Result and not (Cardinal(1) shl Ord(b));
          end;
+      end;
+end;
+
+function SpreadAllBandsNeed(aContest: TContestBase; aBandMask: Cardinal): Cardinal;
+begin
+   if (aBandMask and (Cardinal(1) shl Ord(AllBands))) <> 0 then
+      begin
+      Result := CreditedBands(aContest, $FFFFFFFF);
+      end
+   else
+      begin
+      Result := 0;
       end;
 end;
 

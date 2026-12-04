@@ -1396,6 +1396,12 @@ type
       procedure DiscardChanges;
       procedure EditorDone(const aAccepted: boolean);
       function ApplyNow(const aActivate: boolean): boolean;
+      (* ApplyNow(False), shaped for MayCloseWithChanges. *)
+      function SaveBeforeClosing: boolean;
+      (* AN EDITOR ALREADY SHOWING IS NOT RELOADED UNDER THE OPERATOR: it is
+        closed the way its Cancel closes it, which asks when it holds changes.
+        False (and the editor brought to the front) when it stayed open. *)
+      function ReleaseShowingEditor(const aEditor: TCustomForm): boolean;
    private
       (* Filled by CheckEveryInventoriedSettingHasOneEditor: each key with no
         editor or with two, one per line; '' when none is faulty. *)
@@ -3257,6 +3263,10 @@ end;
 
 procedure TPrefsForm.btnAddKeyerClick(Sender: TObject);
 begin
+   if not ReleaseShowingEditor(FKeyerEditor) then
+      begin
+      Exit;
+      end;
    if FKeyerEditor = nil then
       begin
       FKeyerEditor := TfrmKeyerEdit.Create(Self);
@@ -3279,6 +3289,10 @@ procedure TPrefsForm.EditSelectedKeyer;
 var
    target: TKeyerDefinition;
 begin
+   if not ReleaseShowingEditor(FKeyerEditor) then
+      begin
+      Exit;
+      end;
    target := SelectedKeyer;
    if target = nil then
       begin
@@ -3343,7 +3357,7 @@ end;
 
 procedure TPrefsForm.btnDuplicateKeyerClick(Sender: TObject);
 var
-   source, copy: TKeyerDefinition;
+   source: TKeyerDefinition;
 begin
    source := SelectedKeyer;
    if source = nil then
@@ -3351,9 +3365,7 @@ begin
       Exit;
       end;
 
-   copy := FKeyerStore.AddKeyer(FKeyerStore.UniqueKeyerName(source.Name), source.Kind);
-   copy.Assign(source);
-   copy.Name := FKeyerStore.UniqueKeyerName(source.Name);
+   FKeyerStore.DuplicateKeyer(source);
    Dirty := True;
    RefreshAll;
 end;
@@ -6493,6 +6505,10 @@ end;
 
 procedure TPrefsForm.btnAddClick(Sender: TObject);
 begin
+   if not ReleaseShowingEditor(FEditor) then
+      begin
+      Exit;
+      end;
    if FEditor = nil then
       begin
       FEditor := TRadioEditForm.Create(Self);
@@ -6516,6 +6532,10 @@ procedure TPrefsForm.EditSelectedRadio;
 var
    radio: TRadioDefinition;
 begin
+   if not ReleaseShowingEditor(FEditor) then
+      begin
+      Exit;
+      end;
    radio := SelectedRadio;
    if radio = nil then
       begin
@@ -6554,16 +6574,14 @@ begin
       Exit;
       end;
 
-   copy := radio.Clone;
-   copy.Name := FStore.UniqueRadioName(radio.Name);
-   if FStore.AddRadio(copy, err) then
+   copy := FStore.DuplicateRadio(radio, err);
+   if copy <> nil then
       begin
       Dirty := True;
       RefreshAll;
       end
    else
       begin
-      copy.Free;
       ShowMessage(err);
       end;
 end;
@@ -8739,11 +8757,9 @@ begin
       // it back rather than selecting nothing is what stops opening this page
       // on a machine with the interface unplugged from silently clearing the
       // operator's rotator port.
-      if (r.ControlPort <> '') and (not HasTag(cbxRotatorPort, r.ControlPort)) then
-         begin
-         AddComboItem(cbxRotatorPort, r.ControlPort + ' (not present)', r.ControlPort);
-         end;
-      SelectByTag(cbxRotatorPort, r.ControlPort);
+      // uLCLFormHelpers.SelectStoredPort -- the one rule every port editor
+      // uses; this was a copy of it with an untranslated caption.
+      SelectStoredPort(cbxRotatorPort, r.ControlPort);
 
       // Blank rather than 0: 0 means "the type's own default", and showing it
       // as a number invites the operator to treat it as a chosen value.
@@ -10621,6 +10637,10 @@ end;
 
 procedure TPrefsForm.btnUDPAddClick(Sender: TObject);
 begin
+   if not ReleaseShowingEditor(FUDPEditor) then
+      begin
+      Exit;
+      end;
    if FUDPEditor = nil then
       begin
       FUDPEditor := TfrmUDPDestinationEdit.Create(Self);
@@ -10642,6 +10662,10 @@ procedure TPrefsForm.EditSelectedUDPDestination;
 var
    target: TUDPDestination;
 begin
+   if not ReleaseShowingEditor(FUDPEditor) then
+      begin
+      Exit;
+      end;
    target := SelectedUDPDestination;
    if target = nil then
       begin
@@ -11025,10 +11049,12 @@ begin
    LogPhase(sw, 'CANCEL: reload', True);
 end;
 
+(* CANCEL, AND SO ESC, CLOSE THE WAY THE X DOES: FormClose asks when there
+  are unsaved changes.  Discarding here without a question lost a radio just
+  added (NY4I, 2026-12-04). *)
 procedure TPrefsForm.btnCancelClick(Sender: TObject);
 begin
-   DiscardChanges;
-   Hide;
+   Close;
 end;
 
 procedure TPrefsForm.FormShow(Sender: TObject);
@@ -11073,45 +11099,41 @@ begin
    ShowStationProblem(StationFields, CheckAllStationFields(StationFields), False);
 end;
 
+function TPrefsForm.SaveBeforeClosing: boolean;
+begin
+   Result := ApplyNow(False);
+end;
+
+function TPrefsForm.ReleaseShowingEditor(const aEditor: TCustomForm): boolean;
+begin
+   Result := True;
+   if (aEditor = nil) or (not aEditor.Visible) then
+      begin
+      Exit;
+      end;
+   (* Close, not Hide: the editor's own close asks about changes, saves or
+     discards, and reports to its Done handler -- all before the caller
+     touches the edit target the handler reads. *)
+   aEditor.Close;
+   Result := not aEditor.Visible;
+   if not Result then
+      begin
+      aEditor.BringToFront;
+      end;
+end;
+
 procedure TPrefsForm.FormClose(Sender: TObject; var Action: TCloseAction);
-var
-   answer: integer;
 begin
    CancelRotatorFind;
-   // The X is easy to hit by accident, so unsaved work gets a question rather
-   // than being silently kept OR silently thrown away.  Cancel means "do not
-   // close" -- caNone -- which is the option that makes the prompt safe to
-   // dismiss.
-   if FDirty then
+   (* The X is easy to hit by accident, so unsaved work gets a question rather
+     than being silently kept OR silently thrown away -- the one question
+     every editing dialog asks (uLCLFormHelpers.MayCloseWithChanges). Cancel
+     in it, or a save that fails, keeps the window open. *)
+   if not MayCloseWithChanges(FDirty, LclText(TC_PREFS_UNSAVEDTITLE),
+                              SaveBeforeClosing, DiscardChanges) then
       begin
-      (* THREE BUTTONS, and the caption is this prompt's own rather than a
-        blanket 'TR4W'. MB_YESNOCANCEL focused Yes, which QuestionDlg does for
-        the first button anyway; the marker is written out so that stays true
-        if the order is ever edited. *)
-      answer := QuestionDlg(LclText(TC_PREFS_UNSAVEDTITLE),
-                            LclText(TC_PREFS_UNSAVED),
-                            mtConfirmation,
-                            [mrYes, 'IsDefault', mrNo, mrCancel], 0);
-      if answer = mrCancel then
-         begin
-         Action := caNone;
-         Exit;
-         end;
-
-      if answer = mrYes then
-         begin
-         // A save that fails (validation, a bad path) must NOT close the window
-         // and lose the work it just refused to store.
-         if not ApplyNow(False) then
-            begin
-            Action := caNone;
-            Exit;
-            end;
-         end
-      else
-         begin
-         DiscardChanges;
-         end;
+      Action := caNone;
+      Exit;
       end;
 
    (* Any grid column dragged on these pages -- the external loggers, the

@@ -24,6 +24,8 @@ object frmWinManager: TfrmWinManager
     OnSelectionChange = lstWindowsSelectionChange
   end
   object btnOK: TButton
+    AutoSize = True
+    Constraints.MinWidth = 80
     Left = 70
     Height = 25
     Top = 212
@@ -34,6 +36,11 @@ object frmWinManager: TfrmWinManager
     OnClick = btnOKClick
   end
   object btnCancel: TButton
+    AnchorSideLeft.Control = btnOK
+    AnchorSideLeft.Side = asrBottom
+    AutoSize = True
+    BorderSpacing.Left = 10
+    Constraints.MinWidth = 80
     Left = 160
     Height = 25
     Top = 212

@@ -710,6 +710,12 @@ type
       // Takes ownership of aRadio.  Returns False (and frees nothing) if the
       // name is blank or already taken -- the caller still owns it then.
       function AddRadio(const aRadio: TRadioDefinition; out aError: string): boolean;
+         (* A COPY IS A NEW RADIO: its own id and an unused name.  Clone keeps
+           the id, which is right for an editor and wrong here. *)
+         function DuplicateRadio(const aSource: TRadioDefinition;
+                                 out aError: string): TRadioDefinition;
+         (* Moves the CW outputs that name a repaired keyer to its new id. *)
+         procedure FollowKeyerRepairs(const aRepairs: TDefinitionRepairs);
       // Refuses while any profile still refers to it: a dangling reference is
       // a profile that silently loses a radio, which is worse than a refusal.
       function DeleteRadio(const aName: string; out aError: string): boolean;
@@ -2254,6 +2260,49 @@ begin
    Result := True;
 end;
 
+function TRadioConfigStore.DuplicateRadio(const aSource: TRadioDefinition;
+                                          out aError: string): TRadioDefinition;
+begin
+   Result := nil;
+   if aSource = nil then
+      begin
+      aError := 'No radio supplied';
+      Exit;
+      end;
+
+   Result := aSource.Clone;
+   Result.Id := NewDefinitionId;
+   Result.Name := UniqueRadioName(aSource.Name);
+   if not AddRadio(Result, aError) then
+      begin
+      FreeAndNil(Result);
+      end;
+end;
+
+procedure TRadioConfigStore.FollowKeyerRepairs(const aRepairs: TDefinitionRepairs);
+var
+   i, j: integer;
+   prof: TStationProfile;
+begin
+   for i := 0 to ProfileCount - 1 do
+      begin
+      prof := Profile(i);
+      for j := 0 to High(aRepairs) do
+         begin
+         if (prof.CWOutput1Id = aRepairs[j].OldId) and
+            UnicodeSameText(prof.CWOutput1, aRepairs[j].Name) then
+            begin
+            prof.CWOutput1Id := aRepairs[j].NewId;
+            end;
+         if (prof.CWOutput2Id = aRepairs[j].OldId) and
+            UnicodeSameText(prof.CWOutput2, aRepairs[j].Name) then
+            begin
+            prof.CWOutput2Id := aRepairs[j].NewId;
+            end;
+         end;
+      end;
+end;
+
 function TRadioConfigStore.DeleteRadio(const aName: string; out aError: string): boolean;
 var
    idx, i: integer;
@@ -3361,6 +3410,9 @@ end;
 
 procedure TRadioConfigStore.LoadFromJSON(const aRoot: TJSONObject);
 var
+   sharedId: string;
+   j: integer;
+   repaired: TDefinitionRepairs;
    arr: TJSONArray;
    obj: TJSONObject;
    general, tci, logging, commands: TJSONObject;
@@ -3664,6 +3716,18 @@ begin
             radioDef.Id := NewDefinitionId;
             end;
          radioDef.Name              := JSONStr(obj,  JSONKEY_NAME,      '');
+         (* TWO RADIOS WITH ONE ID: Duplicate used to copy it.  The later one
+           gets its own; the profile reader below moves a reference that names
+           it. *)
+         if FindRadioById(radioDef.Id) <> nil then
+            begin
+            sharedId := radioDef.Id;
+            radioDef.Id := RepairedDefinitionId(sharedId, radioDef.Name);
+            SetLength(repaired, Length(repaired) + 1);
+            repaired[High(repaired)].OldId := sharedId;
+            repaired[High(repaired)].Name := radioDef.Name;
+            repaired[High(repaired)].NewId := radioDef.Id;
+            end;
          radioDef.RegistryId        := JSONStr(obj,  'registryId',      '');
          radioDef.Transport         := StrToTransport(
                                        JSONStr(obj,  'transport',       TRANSPORTNAME[rtSerial]));
@@ -3766,6 +3830,19 @@ begin
             if radioDef <> nil then
                begin
                profile.Radio2Id := radioDef.Id;
+               end;
+            end;
+         for j := 0 to High(repaired) do
+            begin
+            if (profile.Radio1Id = repaired[j].OldId) and
+               UnicodeSameText(profile.Radio1Name, repaired[j].Name) then
+               begin
+               profile.Radio1Id := repaired[j].NewId;
+               end;
+            if (profile.Radio2Id = repaired[j].OldId) and
+               UnicodeSameText(profile.Radio2Name, repaired[j].Name) then
+               begin
+               profile.Radio2Id := repaired[j].NewId;
                end;
             end;
          profile.DefaultActiveSlot := JSONInt(obj, 'defaultActiveSlot', 1);

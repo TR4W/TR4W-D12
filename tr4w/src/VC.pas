@@ -2480,13 +2480,15 @@ type
    {20}tw_HAMSCOREWINDOW_INDEX,
    (* {21} The External loggers window (NY4I, 2026-11-24): status of every
      external logger, Resync, and a way to its Preferences page. Menu id
-     10199 + 21 = 10220 (menu_windows_externalloggers). It is the LAST real
-     window: every "to tw_..._INDEX" loop over the windows ends here. *)
+     10199 + 21 = 10220 (menu_windows_externalloggers). *)
    {21}tw_EXTLOGGERSWINDOW_INDEX,
-   {22}tw_Dummy11
+   {22}tw_ROTATORWINDOW_INDEX,
+   {23}tw_Dummy11
     );
 
 const
+  LastManagedWindow = Pred(High(WindowsType));
+
   // THE WINDOW'S NAME, and since 2026-08-20 an ON-DISK CONTRACT: this is the
   // key each window's saved position is stored under in the 'windows' section
   // of settings/tr4w.json.  It started life in MainUnit as short labels for the
@@ -2510,7 +2512,7 @@ const
     'RemMults', 'Radio1', 'Radio2', 'Telnet', 'Network',
     'MMTTY', 'Intercom', 'PostScores', 'Stations', 'StationsRMDX',
     'StationsRMDOM', 'StationsRMZone', 'Unused17', 'StationsRMPrefix',
-    'DupeSheet2', 'HamScore', 'ExternalLoggers', 'Dummy11');
+    'DupeSheet2', 'HamScore', 'ExternalLoggers', 'Rotator', 'Dummy11');
 
 type
   LogColumnsType =
@@ -2915,6 +2917,7 @@ const
   // The External loggers window: 10199 + Ord(tw_EXTLOGGERSWINDOW_INDEX) = 10199 + 21,
   // the same derivation, so the menu check mark and the open/close routing follow.
   menu_windows_externalloggers         = 10220;  // 2026-11-24 -- External loggers window toggle
+  menu_windows_rotator                 = 10221;
   menu_check_latest_version             = 10611;  // 2026-08-22 -- Help menu
   menu_home_page                        = 10606;
 //  menu_send_bug                         = 10605;

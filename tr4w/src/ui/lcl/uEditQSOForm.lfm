@@ -614,6 +614,8 @@ object frmEditQSO: TfrmEditQSO
     OnChange = FieldChanged
   end
   object btnDeliveries: TButton
+    AutoSize = True
+    Constraints.MinWidth = 90
     Left = 483
     Height = 23
     Top = 330
@@ -624,6 +626,8 @@ object frmEditQSO: TfrmEditQSO
     OnClick = btnDeliveriesClick
   end
   object btnSave: TButton
+    AutoSize = True
+    Constraints.MinWidth = 90
     Left = 483
     Height = 23
     Top = 353
@@ -659,6 +663,8 @@ object frmEditQSO: TfrmEditQSO
     end
   end
   object btnCancel: TButton
+    AutoSize = True
+    Constraints.MinWidth = 90
     Left = 483
     Height = 23
     Top = 380

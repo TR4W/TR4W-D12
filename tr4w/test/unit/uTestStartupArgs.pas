@@ -24,6 +24,7 @@ type
       procedure TestImportLogIsHeadless;
       procedure TestImportFile;
       procedure TestAnOrdinaryStartIsNeither;
+      procedure TestAFullPathIsAContestFile;
    public
       procedure RunAllTests; override;
    end;
@@ -134,6 +135,26 @@ begin
    CheckFalse(ArgumentsNameAHeadlessJob(['a.db']), 'job');
 end;
 
+procedure TStartupArgsTests.TestAFullPathIsAContestFile;
+begin
+   BeginTest('TestAFullPathIsAContestFile');
+   CheckEquals('/home/op/tr4w/cqww.db',
+               ContestFileArgumentOf(['/home/op/tr4w/cqww.db']), 'Linux path');
+   CheckEquals('/Users/op/tr4w/field day.db',
+               ContestFileArgumentOf(['--settings', '/tmp/s.json',
+                                      '/Users/op/tr4w/field day.db']),
+               'after --settings and its value');
+   CheckEquals('/wktest.db', ContestFileArgumentOf(['/wktest.db']),
+               'a file at the root');
+   CheckEquals('C:\L\a.db', ContestFileArgumentOf(['C:\L\a.db', '/EXPORT']),
+               'Windows path');
+   CheckEquals('', ContestFileArgumentOf(['/EXPORT', '--lang', 'es']),
+               'switches only');
+   CheckTrue(IsSwitchArgument('/EXPORT'), '/EXPORT');
+   CheckTrue(IsSwitchArgument('/?'), '/?');
+   CheckTrue(IsSwitchArgument('--wait-for-instance=12'), 'two dashes');
+end;
+
 procedure TStartupArgsTests.RunAllTests;
 begin
    TestTheLineThatWaitedAllNight;
@@ -144,6 +165,7 @@ begin
    TestImportLogIsHeadless;
    TestImportFile;
    TestAnOrdinaryStartIsNeither;
+   TestAFullPathIsAContestFile;
 end;
 
 end.

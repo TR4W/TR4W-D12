@@ -1169,7 +1169,9 @@ begin
   // Network connection when serial port is not set and IP address is provided
   // Use TFactoryRadioBase() cast to access base class radioAddress (string),
   // not TIcomRadio.RadioAddress which is the CI-V address (Byte)
-  Result := (serialPort = NoPort) and
+  // UsesSerialLink, not `serialPort = NoPort`: a radio on /dev/ttyUSB0 has
+  // no ordinal and is not a network radio.
+  Result := (not UsesSerialLink) and
             (Length(TFactoryRadioBase(Self).radioAddress) > 0) and
             (radioPort > 0);
 end;

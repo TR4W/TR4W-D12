@@ -83,6 +83,15 @@ type
         why rcStop is a declared capability rather than an assumption. }
       function StopFrame: TBytes; virtual;
 
+      (* Called by the constructor.  A driver that can stop, or report where it
+        is, declares it here AND overrides the matching frame. *)
+      procedure DeclareCapabilities; virtual;
+
+      (* One complete line off the front of aBuffer, ended by any of aEnds.
+        False, and the partial line kept, until a terminator arrives. *)
+      class function TakeLine(var aBuffer: RawByteString; const aEnds: TSysCharSet;
+                              out aLine: RawByteString): boolean; static;
+
       procedure SetCapabilities(const aCaps: TRotatorCapabilities);
       procedure Send(const aBytes: TBytes);
 
@@ -98,6 +107,19 @@ type
       procedure TurnTo(const aAzimuth: integer);
       procedure Stop;
 
+      (* The bytes of a stop and of a heading query; nil when unsupported.
+        For a transport that has to send them itself. *)
+      function StopBytes: TBytes;
+      function HeadingQuery: TBytes;
+
+      (* Consume what has arrived from the controller.  True when aBuffer held
+        at least one complete, valid reading; aHeading is the last of them,
+        0..359.  A partial reply stays in aBuffer; anything else is dropped.
+        Only a controller's REPORT may be accepted here -- never the echo of a
+        command, which would show the commanded heading as a reading. *)
+      function ParseHeadingReply(var aBuffer: RawByteString;
+                                 out aHeading: integer): boolean; virtual;
+
       function Supports(const aCapability: TRotatorCapability): boolean;
 
       { For the UI and the log. }
@@ -111,9 +133,35 @@ type
       function SerialDataBits: byte; virtual;
       function Transport: TRotatorTransport; virtual;
       function UsesSerialPort: boolean;
+   protected
+      function QueryFrame: TBytes; virtual;
    end;
 
+(* Three decimal digits at aStart, or -1.  For the drivers' reply parsers. *)
+function RotatorThreeDigits(const aText: RawByteString; aStart: integer): integer;
+
 implementation
+
+function RotatorThreeDigits(const aText: RawByteString; aStart: integer): integer;
+var
+   i: integer;
+begin
+   Result := -1;
+   if aStart + 2 > Length(aText) then
+      begin
+      Exit;
+      end;
+   for i := aStart to aStart + 2 do
+      begin
+      if not (aText[i] in ['0'..'9']) then
+         begin
+         Exit;
+         end;
+      end;
+   Result := (Ord(aText[aStart]) - Ord('0')) * 100 +
+             (Ord(aText[aStart + 1]) - Ord('0')) * 10 +
+             Ord(aText[aStart + 2]) - Ord('0');
+end;
 
 constructor TRotatorBase.Create(const aSend: TRotatorSendProc);
 begin
@@ -122,6 +170,67 @@ begin
    // Every rotator turns.  A driver adds to this; none has to remember to
    // declare the one capability they all share.
    FCapabilities := [rcTurn];
+   DeclareCapabilities;
+end;
+
+procedure TRotatorBase.DeclareCapabilities;
+begin
+end;
+
+function TRotatorBase.QueryFrame: TBytes;
+begin
+   Result := nil;
+end;
+
+function TRotatorBase.StopBytes: TBytes;
+begin
+   Result := nil;
+   if Supports(rcStop) then
+      begin
+      Result := StopFrame;
+      end;
+end;
+
+function TRotatorBase.HeadingQuery: TBytes;
+begin
+   Result := nil;
+   if Supports(rcReadAzimuth) then
+      begin
+      Result := QueryFrame;
+      end;
+end;
+
+function TRotatorBase.ParseHeadingReply(var aBuffer: RawByteString;
+                                        out aHeading: integer): boolean;
+begin
+   aBuffer := '';
+   aHeading := -1;
+   Result := False;
+end;
+
+class function TRotatorBase.TakeLine(var aBuffer: RawByteString; const aEnds: TSysCharSet;
+                                     out aLine: RawByteString): boolean;
+const
+   LINE_LIMIT = 128;
+var
+   i: integer;
+begin
+   aLine := '';
+   for i := 1 to Length(aBuffer) do
+      begin
+      if aBuffer[i] in aEnds then
+         begin
+         aLine := Copy(aBuffer, 1, i - 1);
+         Delete(aBuffer, 1, i);
+         Exit(True);
+         end;
+      end;
+   (* Noise with no terminator must not grow without bound. *)
+   if Length(aBuffer) > LINE_LIMIT then
+      begin
+      aBuffer := '';
+      end;
+   Result := False;
 end;
 
 procedure TRotatorBase.SetCapabilities(const aCaps: TRotatorCapabilities);

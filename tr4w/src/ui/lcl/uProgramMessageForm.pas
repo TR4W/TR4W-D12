@@ -64,6 +64,7 @@ type
   private
     FChosen: boolean;
     procedure ChooseBank(const aWindow: MesWindowType);
+    procedure FitWidthToButtons;
   end;
 
 // the program-message box (Tools -> Program message).
@@ -78,7 +79,8 @@ implementation
 {$R *.lfm}
 
 uses
-  uLCLFormHelpers,   // ShowModalOverWin32Parent -- ownership and centring
+  Math,              // Max
+  uLCLFormHelpers,   // ShowModalOverWin32Parent, ControlPreferredSize
   MainUnit,    // MesWindow, OpenListOfMessages, logger
   Log4D;
 
@@ -98,6 +100,36 @@ begin
    btnCQ.Caption       := RC_PRESS_C;
    btnExchange.Caption := RC_PRESS_E;
    btnOther.Caption    := RC_PRESS_O;
+
+   FitWidthToButtons;
+end;
+
+(* THE BUTTONS ARE AutoSize, AND A TRANSLATION CAN OUTGROW THE WINDOW. Each
+  caption is a sentence in a button that starts 30 px in; the window is made
+  as wide as the widest button plus the same margin on the right. Asked of the
+  widget set (GetPreferredSize), because the captions were assigned a moment
+  ago and an AutoSize button may not have re-measured yet. On Windows English
+  fits the designed 410 px, so nothing moves there. Never narrower than designed. *)
+procedure TfrmProgramMessage.FitWidthToButtons;
+var
+   buttons: array[0..2] of TButton;
+   need:    integer;
+   pw, ph:  integer;
+   i:       integer;
+begin
+   buttons[0] := btnCQ;
+   buttons[1] := btnExchange;
+   buttons[2] := btnOther;
+   need := ClientWidth;
+   for i := Low(buttons) to High(buttons) do
+      begin
+      ControlPreferredSize(buttons[i], pw, ph);
+      need := Max(need, 2 * buttons[i].Left + Max(pw, buttons[i].Constraints.MinWidth));
+      end;
+   if need > ClientWidth then
+      begin
+      ClientWidth := need;
+      end;
 end;
 
 procedure TfrmProgramMessage.HandleClose(Sender: TObject; var Action: TCloseAction);

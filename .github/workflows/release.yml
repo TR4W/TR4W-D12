@@ -470,6 +470,8 @@ jobs:
           # libtailcat's cache (Go, checkout, caches, the built library) lives
           # outside the workspace, which actions/checkout cleans every run.
           export TAILCAT_WORK="$RUNNER_TOOL_CACHE/tr4w-tailcat"
+          # The same for the pinned HamLib the tarball and AppImage carry.
+          export HAMLIB_WORK="$RUNNER_TOOL_CACHE/tr4w-hamlib"
           sh tr4w/build/build-unix.sh || true
           # KEPT OUT OF build-out: the later `build-unix.sh --symbols` step is
           # its own invocation, and every invocation deletes and rewrites
@@ -1543,8 +1545,11 @@ jobs:
       # bundle's floor is the AppImage's floor, and quoting the executable's
       # would promise it runs on distributions where it cannot start.
       #
-      # THE HONEST GAPS ARE STATED, not fixed here: HamLib is not in the
-      # bundle, and the icon is a generated placeholder.
+      # HamLib IS in the tarball and the AppImage: build-unix.sh's package stage
+      # builds the pinned release (build-hamlib.sh) and fails without it. It
+      # needs gcc, make and libusb-1.0-0-dev on this runner, and downloads from
+      # GitHub. The library built on this runner needs GLIBC_2.38, so on the
+      # older systems sent to the tarball, HamLib radios do not work.
       - name: Note the Linux AppImage
         shell: powershell
         run: |
@@ -1574,7 +1579,9 @@ jobs:
             'Ubuntu 24.04 and 23.10, Debian 13, and Fedora 39 or newer. It does **not** run on',
             'Ubuntu 22.04 LTS, Ubuntu 20.04, Debian 12 or RHEL 9 -- on those it stops at once',
             'complaining about `GLIBC_2.38`. On an older machine use the `.tar.gz` instead,',
-            'which goes back further but expects GTK 2 to be installed already.',
+            'which goes back further but expects GTK 2 to be installed already. The HamLib',
+            'library in it still needs `GLIBC_2.38`, so on those older systems radios driven',
+            'through HamLib do not work; radios TR4W drives directly are not affected.',
             '',
             '**It may need FUSE, and many current distributions no longer ship it.** An',
             'AppImage normally mounts itself, which wants libfuse2. If it refuses to start',
@@ -1585,13 +1592,9 @@ jobs:
             "./$($img.Name) --appimage-extract-and-run",
             '```',
             '',
-            'Two things are knowingly unfinished in this build:',
-            '',
-            '- **Radios driven through HamLib will not work from the AppImage** unless',
-            '  `libhamlib` is already installed on the machine -- it is not bundled, and',
-            '  that combination has not been tested. Radios TR4W drives directly (Elecraft,',
-            '  Icom, Kenwood, Yaesu, Flex, TCI) are unaffected.',
-            '- **The icon is a placeholder**, a plain blue square. Real artwork is pending.',
+            'HamLib travels inside the AppImage and the `.tar.gz`. The `.tar.gz` uses your',
+            'system''s libusb (package `libusb-1.0-0` on Debian and Ubuntu). No radio has',
+            'been driven through either copy yet.',
             '',
             'Linux builds remain BUILDS. The AppImage has been launched on the machine that',
             'made it and on nothing else; see the README for what has and has not been run.',

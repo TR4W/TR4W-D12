@@ -3188,7 +3188,8 @@ begin
                   'one line per KEY-UP, not per status update');
 
       Unkey;
-      CheckEquals(PTTStatusString[PTT_OFF], pnl.Caption, 'unkey: the indicator says OFF');
+      CheckEquals(STXInhibitedIndicator, pnl.Caption,
+                  'unkeyed but still in TX test: the indicator stays INH');
       (* This element's own background is the neutral one, and on macOS the
         panel stores the window colour for it (TElementPanel.SetColor). *)
       {$IFDEF DARWIN}
@@ -3203,6 +3204,11 @@ begin
       KeyUp(True);
       CheckEquals(2, CountTXInhibitWarnings(capture), 'the next key-up logs again');
       Unkey;
+
+      (* TX TEST OFF while receiving: OFF again. *)
+      SetSettledTXState(@Radio1, False, False, '');
+      ReviewTXInhibit;
+      CheckEquals(PTTStatusString[PTT_OFF], pnl.Caption, 'not inhibited, idle: OFF');
 
       (* NOT INHIBITED: an ordinary key-up looks as it always has. *)
       KeyUp(False);

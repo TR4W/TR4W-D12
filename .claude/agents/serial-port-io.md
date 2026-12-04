@@ -20,17 +20,28 @@ You own how TR4W finds, names and talks to a serial device.
 
 ## The governing fact
 
-**TR4W stores a port as `SERIAL n`** — its own token, not an OS name. So
-`/dev/ttyUSB0`, which has no ordinal, reports **`Addressable: no`**, and that is
-**correct by design, not a defect**. The enumerator lists the port *with* that
-reason rather than hiding it.
+**A port is its OS name, and THE NAME DECIDES THE KIND** (issue 423,
+2026-12-03). The store holds `COM7` / `/dev/ttyUSB0`; the `PortType` ordinal is
+only a Windows shadow, and is `NoPort` for a device node. So **never ask the
+ordinal what kind a port is** -- ask `uPortAddress.PortKindOf(name, ordinal)`
+or its wrappers: `RadioObject.CATPortKind/KeyerPortKind`,
+`TFactoryRadioBase.UsesSerialLink`, `uRotatorControl.RotatorPortKind`. A
+`serialPort <> NoPort` test sends a Linux radio into the network arm.
 
-Making such a port selectable is **step 5** of the plan, and **must not land
-before step 4** (the `SerialPortObject` array → dictionary rework). A new adapter
-does not unblock that.
+**`UsesSerialLink` IS VIRTUAL AND `THamLibDirect` ANSWERS FALSE.** Every factory
+object is handed the CAT name (`AdoptFactoryObject`), HamLib's included -- on
+Windows too. A bare name test puts HamLib in `MaintainSerialLink`.
 
-The plan holds the measurement that makes this tractable: of everything still
-asking `PortType`, **43 sites ask only WHAT KIND and just 4 ask WHICH PORT**.
+**Addressable is one function**, `ComPortEnumerator.PortNameIsAddressable`:
+COM1..COM64 on Windows (unchanged), any device name elsewhere. Steps 1-5 of the
+plan are in the code; **off-Windows hardware is unproven** until the bench says
+otherwise. The CPU keyer's ports are a `TSerialPortTable` keyed by name
+(`LOGK1EA.KeyerPortTable`); release one with `ReleaseKeyerPort`, which clears
+BOTH radios' references.
+
+**A Unix open is not exclusive.** Two consumers of one node both succeed and
+corrupt each other. `uPortAddress.FirstPortClash` finds that from the
+configuration; `LOGCFG.ReportPortClashesOffWindows` logs it.
 
 ## Measured, on real hardware
 

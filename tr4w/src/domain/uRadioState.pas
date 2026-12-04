@@ -59,10 +59,13 @@ type
    private
       FPTTOn: boolean;
       FTXInhibitAlert: boolean;
+      FTXInhibited: boolean;
       function  GetPTTOn: boolean;
       procedure SetPTTOn(const aValue: boolean);
       function  GetTXInhibitAlert: boolean;
       procedure SetTXInhibitAlert(const aValue: boolean);
+      function  GetTXInhibited: boolean;
+      procedure SetTXInhibited(const aValue: boolean);
    public
       { Set from the radio polling thread; read from the main thread. Both go
         through the lock, and setting it to what it already is notifies nobody --
@@ -75,6 +78,9 @@ type
         (uTXInhibitAlert decides); the bridge decides what the PTT indicator
         looks like.  Same coalescing as PTTOn. *)
       property TXInhibitAlert: boolean read GetTXInhibitAlert write SetTXInhibitAlert;
+      (* THE ACTIVE RADIO SAYS IT WILL NOT RADIATE, keyed or not.  Set by
+        uTXInhibitView; the indicator reads INH without the alert colour. *)
+      property TXInhibited: boolean read GetTXInhibited write SetTXInhibited;
    end;
 
 { THE ONE INSTANCE. A global, as uWSJTXState is, and for the same reason: making
@@ -133,6 +139,35 @@ begin
    try
       changed := FTXInhibitAlert <> aValue;
       FTXInhibitAlert := aValue;
+   finally
+      Unlock;
+   end;
+
+   (* Outside the lock, as SetPTTOn does. *)
+   if changed then
+      begin
+      NotifyChanged;
+      end;
+end;
+
+function TRadioState.GetTXInhibited: boolean;
+begin
+   Lock;
+   try
+      Result := FTXInhibited;
+   finally
+      Unlock;
+   end;
+end;
+
+procedure TRadioState.SetTXInhibited(const aValue: boolean);
+var
+   changed: boolean;
+begin
+   Lock;
+   try
+      changed := FTXInhibited <> aValue;
+      FTXInhibited := aValue;
    finally
       Unlock;
    end;

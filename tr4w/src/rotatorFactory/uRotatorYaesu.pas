@@ -37,8 +37,13 @@ uses
 type
    TRotatorYaesu = class(TRotatorBase)
    protected
+      procedure DeclareCapabilities; override;
+      function StopFrame: TBytes; override;
+      function QueryFrame: TBytes; override;
       function TurnFrame(const aAzimuth: integer): TBytes; override;
    public
+      function ParseHeadingReply(var aBuffer: RawByteString;
+                                 out aHeading: integer): boolean; override;
       class function DisplayName: string; override;
    end;
 
@@ -55,6 +60,54 @@ end;
 function TRotatorYaesu.TurnFrame(const aAzimuth: integer): TBytes;
 begin
    Result := Ascii(Format('M%.3d', [aAzimuth]) + #$0D);
+end;
+
+procedure TRotatorYaesu.DeclareCapabilities;
+begin
+   SetCapabilities([rcStop, rcReadAzimuth]);
+end;
+
+function TRotatorYaesu.StopFrame: TBytes;
+begin
+   // All stop (Hamlib gs232a.c gs232a_rot_stop, gs232b.c gs232b_rot_stop).
+   Result := Ascii('S'#13);
+end;
+
+function TRotatorYaesu.QueryFrame: TBytes;
+begin
+   Result := Ascii('C2'#13);
+end;
+
+(* GS-232A answers '+0aaa+0eee' (Hamlib gs232a.c gs232a_rot_get_position) and
+  GS-232B 'AZ=aaa   EL=eee' (gs232b.c gs232b_rot_get_position).  An
+  azimuth-only unit may send the first field alone. *)
+function TRotatorYaesu.ParseHeadingReply(var aBuffer: RawByteString;
+   out aHeading: integer): boolean;
+var
+   line: RawByteString;
+   heading: integer;
+begin
+   aHeading := -1;
+   Result := False;
+   while TakeLine(aBuffer, [#13, #10], line) do
+      begin
+      line := Trim(line);
+      heading := -1;
+      if Copy(line, 1, 2) = '+0' then
+         begin
+         heading := RotatorThreeDigits(line, 3);
+         end
+      else if Copy(line, 1, 3) = 'AZ=' then
+         begin
+         heading := RotatorThreeDigits(line, 4);
+         end;
+      // 450-degree rotators report past north.
+      if (heading >= 0) and (heading <= 450) then
+         begin
+         aHeading := heading mod 360;
+         Result := True;
+         end;
+      end;
 end;
 
 // A NAMED unit-level function, not an anonymous one.  The registry's factory type is a

@@ -765,8 +765,16 @@ procedure BackupLogNow;
   backup when BACKUP LOG FREQUENCY of them have been logged since the last
   one. LogContact calls it once per record it writes. *)
 procedure CountQsoTowardPeriodicBackup;
+(* '$' and '%': the name is the one typed in the exchange window, else the
+  name database's (uMessageText.NameToSend), 2026-12-03. *)
 procedure SayHello(Call: CallString);
 procedure SayName(Call: CallString);
+(* THE NAME TYPED IN THE EXCHANGE WINDOW, as the contest parses it -- the QSO
+  is not logged yet. '' when the window is empty or the parse finds no name.
+  The one reader for '|', '$' and '%'. The parse's error report
+  (ExchangeErrorMessage / ExchangeErrorToken) is put back as it was: sending
+  a message is not the operator logging the exchange. *)
+function ExchangeWindowName: Str80;
 procedure SendMultiInfoMessage(Band: BandType; Mode: ModeType; Message: Str80);
 procedure SendMultiCommand(Source: Byte; Destination: Byte; ControlByte: Byte;
   Message: string);
@@ -852,6 +860,7 @@ function BandIsEnabledForContest(const aBand: BandType): boolean;
 implementation
 
 uses uNet,
+   uMessageText,        (* NameToSend -- the name '$' and '%' key *)
    uQTCSeries,          (* QTCQuotaKey -- the per-pair QTC quota's key *)
    uUDPBroadcastConfig, (* TUDPStream / usRotor *)
    uUDPBroadcaster,     (* the one place that knows where a stream goes *)
@@ -1593,17 +1602,44 @@ begin
   AddStringToBuffer(ProperSalutation(Call), Config.CWTone);
 end;
 
+function ExchangeWindowName: Str80;
+
+var
+  TempString: Str80;
+  TempReceivedData: ContestExchange;
+  SavedErrorMessage: string;
+  SavedErrorToken: Str40;
+
+begin
+  Result := '';
+  TempString := ExchangeWindowString;
+  GetRidOfPrecedingSpaces(TempString);
+  GetRidOfPostcedingSpaces(TempString);
+  if TempString = '' then
+     begin
+     Exit;
+     end;
+  SavedErrorMessage := ExchangeErrorMessage;
+  SavedErrorToken := ExchangeErrorToken;
+  TempReceivedData.Clear;
+  ProcessExchange(TempString, TempReceivedData);
+  ExchangeErrorMessage := SavedErrorMessage;
+  ExchangeErrorToken := SavedErrorToken;
+  Result := TempReceivedData.Name;
+end;
+
 procedure SayHello(Call: CallString);
 
 var
-  Salutation, Name: Str20;
+  Salutation: Str20;
+  Name: Str80;
   RandomNumber: integer;
 
 begin
   Call := RootCall(Call);
-  Name := UpperCase(CD.GetName(Call));
+  Name := NameToSend(ExchangeWindowName, CD.GetName(Call));
 
-  if (Name <> '') and (Name <> 'CLUB') then
+  if Name <> '' then
      begin
      Salutation := ProperSalutation(Call);
      if Salutation = 'TU' then
@@ -1641,13 +1677,13 @@ end;
 procedure SayName(Call: CallString);
 
 var
-  Name: Str20;
+  Name: Str80;
 
 begin
   Call := RootCall(Call);
-  Name := UpperCase(CD.GetName(Call));
+  Name := NameToSend(ExchangeWindowName, CD.GetName(Call));
 
-  if (Name <> '') and (Name <> 'CLUB') then
+  if Name <> '' then
      begin
      AddStringToBuffer(Name + ' ', Config.CWTone);
      ReceivedData.NameSent := True;

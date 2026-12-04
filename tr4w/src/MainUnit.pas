@@ -917,6 +917,8 @@ uses
   uPostScoresForm,         // CreateTR4WPostScoresWindow
   uHamScoreForm,           // CreateTR4WHamScoreWindow
   uExternalLoggersStatusForm, // CreateTR4WExternalLoggersWindow
+  uRotatorForm,               // CreateTR4WRotatorWindow
+  uRotatorControl,            // RotatorPathHeading
   uVerificationForm,       // ShowVerificationChecks -- Tools menu
   uHowDoIForm,             // ShowHowDoI -- Help menu, issue 396
   uSetupWizardForm,        // ShowSetupWizard -- Tools menu
@@ -2756,12 +2758,8 @@ begin
 
   store := TWindowLayoutStore.Create;
   try
-     // The SAME range FindAndSaveRectOfAllWindows fills, deliberately. Beyond
-     // tw_HAMSCOREWINDOW_INDEX is only tw_Dummy11, which is not a window and
-     // whose rect is therefore whatever the array was initialised with --
-     // writing it would put a permanent entry for a non-existent window in the
-     // operator's settings file.
-     for i := tw_MAINWINDOW_INDEX to tw_EXTLOGGERSWINDOW_INDEX do
+     // The same managed range FindAndSaveRectOfAllWindows fills.
+     for i := tw_MAINWINDOW_INDEX to LastManagedWindow do
         begin
         store.SetLayout(WindowNames[i],
                         tr4w_WindowsArray[i].WndRect,
@@ -3298,7 +3296,7 @@ var
    live: TRect;
 begin
    CascadeIndex := 0;
-   for i := tw_MAINWINDOW_INDEX to tw_EXTLOGGERSWINDOW_INDEX do
+   for i := tw_MAINWINDOW_INDEX to LastManagedWindow do
       begin
       (* WAS h = 0 / IsWindow(h) / IsIconic(h) -- three Win32 questions about
         an object we hold. A nil entry is a closed window (IsWindow's job, and
@@ -3377,7 +3375,7 @@ begin
          Exit;
          end;
 
-      for i := tw_MAINWINDOW_INDEX to tw_EXTLOGGERSWINDOW_INDEX do
+      for i := tw_MAINWINDOW_INDEX to LastManagedWindow do
          begin
          r       := tr4w_WindowsArray[i].WndRect;
          visible := tr4w_WindowsArray[i].WndVisible;
@@ -3496,7 +3494,7 @@ begin
      begin
      SeedLayoutFromLegacyPOSFile;
      end;
-  for i := tw_BANDMAPWINDOW_INDEX to tw_EXTLOGGERSWINDOW_INDEX do
+  for i := tw_BANDMAPWINDOW_INDEX to LastManagedWindow do
      begin
      if tr4w_WindowsArray[i].WndRect.Right = 0 then
         begin
@@ -3554,11 +3552,11 @@ begin
   // Issue #739: validate every restored rect against the current monitor layout
   // so a window saved on a now-absent monitor is pulled back on-screen (cascaded).
   CascadeIndex := 0;
-  for i := tw_MAINWINDOW_INDEX to tw_EXTLOGGERSWINDOW_INDEX do
+  for i := tw_MAINWINDOW_INDEX to LastManagedWindow do
      begin
      EnsureRectOnScreen(i, CascadeIndex);
      end;
-  for i := tw_BANDMAPWINDOW_INDEX to tw_EXTLOGGERSWINDOW_INDEX do
+  for i := tw_BANDMAPWINDOW_INDEX to LastManagedWindow do
      begin
      tr4w_WindowsArray[i].WndForm := nil;
      end;
@@ -3941,7 +3939,7 @@ begin
   closedCount    := 0;
   changedCount   := 0;
   preservedCount := 0;
-  for tipos := tw_MAINWINDOW_INDEX to tw_EXTLOGGERSWINDOW_INDEX do
+  for tipos := tw_MAINWINDOW_INDEX to LastManagedWindow do
      begin
      { SAVE WHAT THE RESTORE WILL READ -- see LclFormFor.  Windows only for a
        window that is still a Win32 dialog. }
@@ -5519,7 +5517,7 @@ begin
         tr4w_WindowsArray[chosen].WndVisible := True;
         end;
 
-     for i := tw_BANDMAPWINDOW_INDEX to tw_EXTLOGGERSWINDOW_INDEX do  // Issue #783 -- include HamScore in restore
+     for i := tw_BANDMAPWINDOW_INDEX to LastManagedWindow do
        begin
        if tr4w_WindowsArray[i].WndVisible then
           begin
@@ -5757,12 +5755,7 @@ begin
       heading := LastHeadingShown;
       end;
 
-   if longPath then
-      begin
-      heading := (heading + 180) mod 360;
-      end;
-
-   RotorControl(heading);
+   RotorControl(RotatorPathHeading(heading, longPath));
 end;
 
 // Where a downloaded TRMASTER.DTA should be written.
@@ -6011,7 +6004,7 @@ begin
   LowordWparam := LoWord(menuID);
 
   if LowordWparam >= menu_windows_bandmap then
-    if LowordWparam <= menu_windows_externalloggers then  // Issue #783 -- extended past dupesheet2; and past HamScore for External loggers
+    if LowordWparam <= menu_windows_rotator then
        begin
        ID := WindowsType(LowordWparam - menu_windows_bandmap + 1);
 
@@ -6032,7 +6025,7 @@ begin
        lclForm := LclFormFor(ID);
        if (not tWindowsExist(ID)) then
           begin
-          OpenTR4WWindow(ID);
+          OpenTR4WWindow(ID, ID <> tw_ROTATORWINDOW_INDEX);
           end
        else if (lclForm <> nil) and (not lclForm.Visible) then
           begin
@@ -7571,11 +7564,14 @@ begin
       end;
 end;
 
-{ Both radio panels, after anything that can repoint a slot. }
+{ Both radio panels and both dupe sheets, after anything that can repoint a
+  slot. }
 procedure RefreshRadioWindowCaptions;
 begin
    RefreshRadioWindowCaption(tw_RADIOINTERFACEWINDOW1_INDEX);
    RefreshRadioWindowCaption(tw_RADIOINTERFACEWINDOW2_INDEX);
+   RefreshDupeSheetCaption(@Radio1);
+   RefreshDupeSheetCaption(@Radio2);
 end;
 
 
@@ -7690,6 +7686,7 @@ const
     tw_MASTERWINDOW_INDEX,
     tw_HAMSCOREWINDOW_INDEX,   // Issue #783 Phase 4 -- HamScore status window
     tw_EXTLOGGERSWINDOW_INDEX, // 2026-11-24 -- External loggers window
+    tw_ROTATORWINDOW_INDEX,
     tw_Dummy11
     );
 var
@@ -7829,6 +7826,11 @@ begin
      begin
      CreateTR4WExternalLoggersWindow;
      lclForm := TR4WExternalLoggersForm;
+     end
+  else if ID = tw_ROTATORWINDOW_INDEX then
+     begin
+     CreateTR4WRotatorWindow;
+     lclForm := TR4WRotatorForm;
      end
   else if ID = tw_POSTSCORESWINDOW_INDEX then
      begin
@@ -12574,7 +12576,7 @@ begin
        begin
        goto DrawPTTLabel;
        end;
-    TempPortInterface := tGetPortType(ActiveRadioPtr.tKeyerPort);
+    TempPortInterface := tGetPortType(ActiveRadioPtr.KeyerPortKind);
     if TempPortInterface <> NoInterface then
        begin
        if TempPortInterface = SerialInterface then
@@ -12634,7 +12636,7 @@ begin
      begin
      goto DrawPTTLabel;
      end;
-  TempPortInterface := tGetPortType(ActiveRadioPtr.tKeyerPort);
+  TempPortInterface := tGetPortType(ActiveRadioPtr.KeyerPortKind);
   if TempPortInterface <> NoInterface then
      begin
      if TempPortInterface = SerialInterface then

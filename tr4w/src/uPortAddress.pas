@@ -211,6 +211,39 @@ function PortValueFromDeviceName(const aDeviceName: string): PortType;
 *)
 function DeviceNameFromStoredPort(const aStored: string): string;
 
+(*
+  DO TWO DEVICE NAMES NAME THE SAME PORT?
+
+  CASE-INSENSITIVE ON WINDOWS ONLY, because that is what the operating system
+  does: 'com7' opens COM7 there, and /dev/ttyUSB0 and /dev/ttyusb0 are two
+  different paths everywhere else.  Trimmed, like EffectiveDeviceName.
+
+  AN EMPTY NAME MATCHES NOTHING, itself included -- '' is "no port", and two
+  devices with no port are not sharing one.
+*)
+function SameDeviceName(const aLeft, aRight: string): Boolean;
+
+(*
+  THE FIRST PAIR OF CLAIMS ON ONE DEVICE THAT MAY NOT SHARE IT.
+
+  aNames[i] is the device name claim i would open ('' for none -- skipped).
+  aShareGroups[i] says who may share: two claims with the SAME NON-EMPTY group
+  may name one port without a clash.  That is the CPU keyer's case: both radios
+  may nominate one keyer port and the keyer opens it once (see LOGK1EA's port
+  table).  An empty group shares with nobody.
+
+  WHY THIS EXISTS NOW.  A second open of a COM port on Windows FAILS, so a
+  clash there announced itself as a dead radio.  A Unix open has no such
+  exclusivity by default -- two opens of /dev/ttyUSB0 both succeed and the two
+  readers steal each other's bytes, silently.  So the clash has to be found
+  from the configuration, before anything opens.
+
+  Answers False and leaves aFirst/aSecond at -1 when there is none.  The arrays
+  must be the same length; a mismatch is a programming error and answers False.
+*)
+function FirstPortClash(const aNames, aShareGroups: array of string;
+                        out aFirst, aSecond: Integer): Boolean;
+
 implementation
 
 uses
@@ -319,6 +352,59 @@ begin
       begin
       // A token this does not recognise is not a port name either.
       Result := '';
+      end;
+end;
+
+function SameDeviceName(const aLeft, aRight: string): Boolean;
+var
+   left, right: string;
+begin
+   left  := Trim(aLeft);
+   right := Trim(aRight);
+   if (left = '') or (right = '') then
+      begin
+      Result := False;
+      Exit;
+      end;
+   {$IFDEF WINDOWS}
+   (* UnicodeSameText, not SameText: SysUtils' SameText is AnsiString in FPC
+     3.2.2 and this unit is UnicodeString. *)
+   Result := UnicodeSameText(left, right);
+   {$ELSE}
+   Result := left = right;
+   {$ENDIF}
+end;
+
+function FirstPortClash(const aNames, aShareGroups: array of string;
+                        out aFirst, aSecond: Integer): Boolean;
+var
+   i, j: Integer;
+begin
+   Result  := False;
+   aFirst  := -1;
+   aSecond := -1;
+   if Length(aNames) <> Length(aShareGroups) then
+      begin
+      Exit;
+      end;
+
+   for i := Low(aNames) to High(aNames) do
+      begin
+      for j := i + 1 to High(aNames) do
+         begin
+         if not SameDeviceName(aNames[i], aNames[j]) then
+            begin
+            Continue;
+            end;
+         if (aShareGroups[i] <> '') and (aShareGroups[i] = aShareGroups[j]) then
+            begin
+            Continue;
+            end;
+         aFirst  := i;
+         aSecond := j;
+         Result  := True;
+         Exit;
+         end;
       end;
 end;
 

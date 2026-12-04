@@ -10,6 +10,7 @@ object frmBandPlan: TfrmBandPlan
   Position = poMainFormCenter
   LCLVersion = '4.8.0.0'
   OnClose = HandleClose
+  OnCloseQuery = HandleCloseQuery
   OnResize = HandleResize
   OnShow = HandleShow
   object grdBandPlan: TStringGrid
@@ -25,22 +26,32 @@ object frmBandPlan: TfrmBandPlan
     TabOrder = 0
   end
   object btnOK: TButton
+    AnchorSideRight.Control = btnCancel
+    AnchorSideRight.Side = asrTop
+    Anchors = [akRight, akBottom]
+    AutoSize = True
+    BorderSpacing.Right = 8
+    Constraints.MinWidth = 80
     Left = 244
     Height = 25
     Top = 295
     Width = 80
-    Anchors = [akRight, akBottom]
     Caption = 'OK'
     Default = True
     TabOrder = 1
     OnClick = btnOKClick
   end
   object btnCancel: TButton
+    AnchorSideRight.Control = Owner
+    AnchorSideRight.Side = asrBottom
+    Anchors = [akRight, akBottom]
+    AutoSize = True
+    BorderSpacing.Right = 8
+    Constraints.MinWidth = 80
     Left = 332
     Height = 25
     Top = 295
     Width = 80
-    Anchors = [akRight, akBottom]
     Cancel = True
     Caption = 'Cancel'
     TabOrder = 2

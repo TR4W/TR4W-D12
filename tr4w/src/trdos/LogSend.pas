@@ -60,6 +60,7 @@ uses uTelnet,
   FCONTEST,         // SentMyState -- the state sent, design 7.11 (M9a)
   uRoverState,      // RovingCall -- {ROVERCALL}, issues 133 and 87
   uMessageText,     // MessageWordAt -- the brace words (2026-11-20)
+  uAppStrings,      // SMessageNameNotSentSayHiOff
   uNet;             // ExpandNetPassWords -- {PASS B} and friends (issue 71)
 
 procedure SendCrypticDVPString(SendString: ShortString);
@@ -112,6 +113,24 @@ begin
 
 end;
 
+(* A '$' OR '%' MET WITH SAY HI OFF (2026-12-03): the name is not keyed, and
+  the operator is told on the notice line -- once per message, however many
+  of them it holds. A notice, not a dialog: the message is going out and the
+  focus stays where it is. *)
+procedure NoteNameSkippedSayHiOff(var aShown: boolean);
+begin
+  if Settings.SayHi.Enable then
+     begin
+     Exit;
+     end;
+  if aShown then
+     begin
+     Exit;
+     end;
+  aShown := True;
+  QuickDisplay(SMessageNameNotSentSayHiOff);
+end;
+
 procedure SendCrypticCWString(SendString: Str160);
 
 { Control-A will put the message out on the InactiveRadio and set the flag
@@ -130,7 +149,7 @@ var
   TempCall                              : CallString;
   TempString                            : Str80;
   i                                     : integer;
-  TempReceivedData                      : ContestExchange;
+  NameSkippedNoticeShown                : boolean;
   WordName, WordArgument                : AnsiString;
   WordHasArgument                       : boolean;
   WordLength                            : integer;
@@ -177,6 +196,7 @@ begin
   //SetPTT;
 
   NumberCharsBeingSent := 0;
+  NameSkippedNoticeShown := False;
 
   CommandMode := False;
   DebugMsg('CrypticCWString = [' + SendString + ']');
@@ -352,15 +372,28 @@ begin
                end;
           end;
 
+        (* THE NAME: the one typed in the exchange window, else the name
+          database's (LogStuff.SayHello / SayName, 2026-12-03). With SAY HI
+          off nothing of it is keyed, as before, and the operator is told
+          once per message on the notice line -- no dialog, no focus change.
+          Over the rate cutoff it is skipped in silence, as before. *)
         '$':
           if Settings.SayHi.Enable and (Rate < Settings.SayHi.RateCutoff) then
              begin
              SayHello(CallWindowString);
+             end
+          else
+             begin
+             NoteNameSkippedSayHiOff(NameSkippedNoticeShown);
              end;
         '%':
           if Settings.SayHi.Enable and (Rate < Settings.SayHi.RateCutoff) then
              begin
              SayName(CallWindowString);
+             end
+          else
+             begin
+             NoteNameSkippedSayHiOff(NameSkippedNoticeShown);
              end;
 
         ':':
@@ -383,14 +416,10 @@ begin
 
         '|':
           begin
-            TempString := ExchangeWindowString;
-            GetRidOfPrecedingSpaces(TempString);
-            GetRidOfPostcedingSpaces(TempString);
-            TempReceivedData.Clear;
-            ProcessExchange(TempString, TempReceivedData);
-            if TempReceivedData.Name <> '' then
+            TempString := ExchangeWindowName;
+            if TempString <> '' then
                begin
-               AddStringToBuffer(TempReceivedData.Name + ' ', Config.CWTone);
+               AddStringToBuffer(TempString + ' ', Config.CWTone);
                end;
           end;
 

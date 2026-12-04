@@ -86,9 +86,16 @@ type
       procedure btnCancelClick(Sender: TObject);
       procedure FormShow(Sender: TObject);
       procedure FormClose(Sender: TObject; var Action: TCloseAction);
+      procedure FormCloseQuery(Sender: TObject; var CanClose: boolean);
    private
       FDestination: TUDPDestination;
       FOnDone: TUDPDestinationEditDone;
+      (* What the controls held when the destination was loaded (see
+        IsModified), and whether the close question's Save stored the edits. *)
+      FCleanSignature: AnsiString;
+      FAcceptedOnClose: boolean;
+      function AcceptEdits: boolean;
+      function SaveForClose: boolean;
 
       function  StreamCheckBox(const aStream: TUDPStream): TCheckBox;
       function  CheckedStreams: TUDPStreams;
@@ -100,6 +107,9 @@ type
       constructor Create(AOwner: TComponent); override;
       procedure EditDestination(const aDestination: TUDPDestination;
                                 const aOnDone: TUDPDestinationEditDone);
+      (* True when the controls hold something other than what was loaded --
+        what Escape, Cancel and the X ask about (MayCloseWithChanges). *)
+      function IsModified: boolean;
    end;
 
 implementation
@@ -110,6 +120,7 @@ uses
    Dialogs,
    uLCLFormHelpers,
    uLCLTranslate,
+   utils_text,            // LclText -- a refusal shown to the operator
    uAppPaths,             // HelpDir -- where the help catalogues are
    uEmbeddedTranslations, // ActiveUILanguage -- which help catalogue to load
    uCommandHelp,          // TCommandHelp -- every field's tooltip
@@ -143,8 +154,9 @@ begin
    // The form still opens and looks right, having silently stopped registering
    // its window handle with the coexistence layer, which is what keyboard
    // handling depends on.
-   OnShow  := FormShow;
-   OnClose := FormClose;
+   OnShow       := FormShow;
+   OnClose      := FormClose;
+   OnCloseQuery := FormCloseQuery;
 
    // SAID, not hidden.  Nothing in TR4W sends an app-info broadcast yet -- the
    // stream exists in the format and the feature is unfinished rather than
@@ -237,8 +249,14 @@ begin
    FDestination := aDestination;
    FOnDone      := aOnDone;
    LoadFromDestination;
+   FCleanSignature := ControlValuesSignature(Self);
    Show;
    BringToFront;
+end;
+
+function TfrmUDPDestinationEdit.IsModified: boolean;
+begin
+   Result := (FDestination <> nil) and (ControlValuesSignature(Self) <> FCleanSignature);
 end;
 
 procedure TfrmUDPDestinationEdit.LoadFromDestination;
@@ -335,12 +353,9 @@ begin
 end;
 
 procedure TfrmUDPDestinationEdit.btnOKClick(Sender: TObject);
-var
-   err: string;
 begin
-   if not SaveToDestination(err) then
+   if not AcceptEdits then
       begin
-      ShowMessage(err);
       Exit;
       end;
    Hide;
@@ -350,26 +365,53 @@ begin
       end;
 end;
 
+(* CANCEL, AND SO ESCAPE, CLOSE THE WAY THE X DOES: FormCloseQuery asks when
+  there are changes (NY4I, 2026-12-04). *)
 procedure TfrmUDPDestinationEdit.btnCancelClick(Sender: TObject);
 begin
-   Hide;
-   if Assigned(FOnDone) then
-      begin
-      FOnDone(False);
-      end;
+   Close;
 end;
 
 procedure TfrmUDPDestinationEdit.FormShow(Sender: TObject);
 begin
 end;
 
+(* VALIDATE AND WRITE, telling the operator why when refused -- OK's and the
+  close question's Save alike. *)
+function TfrmUDPDestinationEdit.AcceptEdits: boolean;
+var
+   err: string;
+begin
+   Result := SaveToDestination(err);
+   if not Result then
+      begin
+      ShowMessage(LclText(err));
+      end;
+end;
+
+function TfrmUDPDestinationEdit.SaveForClose: boolean;
+begin
+   Result := AcceptEdits;
+   FAcceptedOnClose := Result;
+end;
+
+procedure TfrmUDPDestinationEdit.FormCloseQuery(Sender: TObject; var CanClose: boolean);
+begin
+   FAcceptedOnClose := False;
+   CanClose := MayCloseWithChanges(IsModified, Caption, SaveForClose, nil);
+end;
+
 procedure TfrmUDPDestinationEdit.FormClose(Sender: TObject; var Action: TCloseAction);
+var
+   accepted: boolean;
 begin
    Action := caHide;
-   // Closing with the window button means Cancel: the operator did not accept.
+   (* Not accepted unless the close question's Save stored the edits. *)
+   accepted := FAcceptedOnClose;
+   FAcceptedOnClose := False;
    if Assigned(FOnDone) then
       begin
-      FOnDone(False);
+      FOnDone(accepted);
       end;
 end;
 

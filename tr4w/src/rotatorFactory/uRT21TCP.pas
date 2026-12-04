@@ -22,6 +22,9 @@ interface
 uses
    Classes, SysUtils, SyncObjs, IdTCPClient;
 
+const
+   RT21_STOP_HEADING = -2;
+
 type
    TRT21ReplyKind = (rt21Heading, rt21FirmwareReply, rt21Status);
 
@@ -29,7 +32,9 @@ type
    TRT21TCPConnection = class
    private
       FClient: TIdTCPClient;
+      FHeadingRead: integer;     // from the last heading reply
       function ReadReply(aKind: TRT21ReplyKind; aTimeoutMs: integer): string;
+      procedure DiscardInput;
       function QueryReply(const aCommand: RawByteString; aKind: TRT21ReplyKind;
                           aTimeoutMs: integer): string;
    public
@@ -37,6 +42,8 @@ type
       destructor Destroy; override;
       procedure Connect;
       function QueryHeading(aTimeoutMs: integer): boolean;
+      // Whole degrees, or -1 when the controller does not answer.
+      function ReadHeading(aTimeoutMs: integer): integer;
       function Identify(aTimeoutMs: integer; out aFirmware: string): boolean;
       procedure WriteFrame(const aFrame: TBytes);
    end;
@@ -65,11 +72,21 @@ type
       FLock: TCriticalSection;
       FPending: TRT21Turn;
       FOnDropped: TRT21TurnDroppedProc;
+      (* Guarded by FLock. *)
+      FStop: TRT21Turn;
+      FPollWanted: boolean;
+      FHeading: integer;
+      FHeadingTick: QWord;
       (* Guarded by the unit's gLinkLock, with the hold count. *)
       FOwnsSlot: boolean;
       function ClaimSlot: boolean;
       procedure YieldSlot;
       function TakePending(var aTurn: TRT21Turn): boolean;
+      function TakeStop(var aTurn: TRT21Turn): boolean;
+      function StopWaiting: boolean;
+      function TurnWaiting: boolean;
+      function TakePoll: boolean;
+      procedure StoreHeading(aHeading: integer);
       function PendingExpiry(out aExpires: QWord): boolean;
       procedure DropTurn(const aTurn: TRT21Turn; const aReason: string);
    protected
@@ -84,6 +101,16 @@ type
       procedure QueueFrame(const aFrame: TBytes);
       (* A turn that, if discarded, is reported with this heading and id. *)
       procedure QueueTurn(const aFrame: TBytes; aHeading: integer; aTurnId: int64);
+      (* A stop goes ahead of everything and discards a turn still queued;
+        True when it did.  A stop that cannot be sent is reported with heading
+        RT21_STOP_HEADING. *)
+      function QueueStop(const aFrame: TBytes): boolean;
+      (* Ask the link's thread to read the heading once. Never blocks; asking
+        again before it has done so adds nothing. *)
+      procedure RequestHeading;
+      (* The last heading read, and when (GetTickCount64).  False when the last
+        attempt failed or none has succeeded. *)
+      function LatestHeading(out aHeading: integer; out aTick: QWord): boolean;
    end;
 
 (* THE RT-21 TAKES ONE TCP CLIENT AT A TIME, so anything else that wants to
@@ -106,9 +133,14 @@ const
    RT21_REPLY_LIMIT = 128;
    RT21_LINK_CONNECT_MS = 1000;
    RT21_LINK_REPLY_MS = 700;
+   (* Heading queries on one connection before the link gives it up: the first
+     and two more. *)
+   RT21_HEADING_ATTEMPTS = 3;
    RT21_RECONNECT_QUIET_MS = 2000;
    RT21_MOVE_EXPIRY_MS = 3000;
    RT21_MOVE_GAP_MS = 500;
+   (* A controller that failed a poll is not asked again for this long. *)
+   RT21_POLL_QUIET_MS = 10000;
    (* Longer than one connect plus the three identity replies. *)
    RT21_RELEASE_WAIT_MS = 4000;
 
@@ -225,7 +257,7 @@ function TRT21TCPConnection.ReadReply(aKind: TRT21ReplyKind; aTimeoutMs: integer
 var
    io: TIdIOHandler;
    frame, body: RawByteString;
-   used: integer;
+   used, degrees: integer;
    deadline, nowMs: QWord;
    ch: AnsiChar;
 begin
@@ -259,8 +291,9 @@ begin
             case aKind of
                rt21Heading:
                   begin
-                  if RT21IsHeading(body) then
+                  if RT21ParseHeading(body, degrees) then
                      begin
+                     FHeadingRead := degrees;
                      Result := 'OK';
                      end;
                   end;
@@ -297,9 +330,28 @@ begin
    until False;
 end;
 
+(* Whatever arrived after an earlier query gave up on it must not be read as
+  the answer to the next one.  Raises when the controller has gone. *)
+procedure TRT21TCPConnection.DiscardInput;
+var
+   io: TIdIOHandler;
+   reads: integer;
+begin
+   io := FClient.IOHandler;
+   reads := 0;
+   (* Bounded: a controller that never stops talking must not hold the link. *)
+   while (reads < 16) and io.CheckForDataOnSource(0) do
+      begin
+      Inc(reads);
+      end;
+   io.InputBuffer.Clear;
+   io.CheckForDisconnect(True, True);
+end;
+
 function TRT21TCPConnection.QueryReply(const aCommand: RawByteString; aKind: TRT21ReplyKind;
                                       aTimeoutMs: integer): string;
 begin
+   DiscardInput;
    logger.Trace('[RT-21] %s:%d TX %s', [FClient.Host, FClient.Port, aCommand]);
    FClient.IOHandler.Write(AnsiString(aCommand), IndyTextEncoding_ASCII);
    Result := ReadReply(aKind, aTimeoutMs);
@@ -313,6 +365,15 @@ end;
 function TRT21TCPConnection.QueryHeading(aTimeoutMs: integer): boolean;
 begin
    Result := QueryReply(RT21_QUERY_HEADING, rt21Heading, aTimeoutMs) <> '';
+end;
+
+function TRT21TCPConnection.ReadHeading(aTimeoutMs: integer): integer;
+begin
+   Result := -1;
+   if QueryHeading(aTimeoutMs) then
+      begin
+      Result := FHeadingRead;
+      end;
 end;
 
 function TRT21TCPConnection.Identify(aTimeoutMs: integer; out aFirmware: string): boolean;
@@ -444,6 +505,114 @@ begin
    FWake.SetEvent;
 end;
 
+function TRT21TCPLink.QueueStop(const aFrame: TBytes): boolean;
+begin
+   FLock.Acquire;
+   try
+      Result := Length(FPending.Frame) > 0;
+      if Result then
+         begin
+         logger.Info('[RT-21] %s:%d queued turn to %d degrees cancelled by Stop',
+            [FHost, FPort, FPending.Heading]);
+         FPending.Frame := nil;
+         end;
+      FStop.Frame := Copy(aFrame);
+      FStop.Expires := GetTickCount64 + RT21_MOVE_EXPIRY_MS;
+      FStop.Heading := RT21_STOP_HEADING;
+      FStop.TurnId := 0;
+   finally
+      FLock.Release;
+   end;
+   FWake.SetEvent;
+end;
+
+function TRT21TCPLink.TakeStop(var aTurn: TRT21Turn): boolean;
+begin
+   FLock.Acquire;
+   try
+      Result := Length(FStop.Frame) > 0;
+      if Result then
+         begin
+         aTurn := FStop;
+         FStop.Frame := nil;
+         end;
+   finally
+      FLock.Release;
+   end;
+end;
+
+function TRT21TCPLink.StopWaiting: boolean;
+begin
+   FLock.Acquire;
+   try
+      Result := Length(FStop.Frame) > 0;
+   finally
+      FLock.Release;
+   end;
+end;
+
+function TRT21TCPLink.TurnWaiting: boolean;
+begin
+   FLock.Acquire;
+   try
+      Result := Length(FPending.Frame) > 0;
+   finally
+      FLock.Release;
+   end;
+end;
+
+procedure TRT21TCPLink.RequestHeading;
+begin
+   FLock.Acquire;
+   try
+      FPollWanted := True;
+   finally
+      FLock.Release;
+   end;
+   FWake.SetEvent;
+end;
+
+function TRT21TCPLink.TakePoll: boolean;
+begin
+   FLock.Acquire;
+   try
+      Result := FPollWanted;
+      FPollWanted := False;
+   finally
+      FLock.Release;
+   end;
+end;
+
+procedure TRT21TCPLink.StoreHeading(aHeading: integer);
+begin
+   FLock.Acquire;
+   try
+      FHeading := aHeading;
+      if aHeading < 0 then
+         begin
+         FHeadingTick := 0;
+         end
+      else
+         begin
+         FHeadingTick := GetTickCount64;
+         end;
+   finally
+      FLock.Release;
+   end;
+end;
+
+function TRT21TCPLink.LatestHeading(out aHeading: integer; out aTick: QWord): boolean;
+begin
+   FLock.Acquire;
+   try
+      aTick := FHeadingTick;
+      aHeading := FHeading;
+      Result := aTick <> 0;
+   finally
+      FLock.Release;
+   end;
+end;
+
 (* Moves the queued turn into aTurn. False, and aTurn untouched, when there is
   none. *)
 function TRT21TCPLink.TakePending(var aTurn: TRT21Turn): boolean;
@@ -477,8 +646,15 @@ end;
   controller is never sent an old bearing. *)
 procedure TRT21TCPLink.DropTurn(const aTurn: TRT21Turn; const aReason: string);
 begin
-   logger.Warn('[RT-21] %s:%d turn to %d degrees was not sent: %s',
-      [FHost, FPort, aTurn.Heading, aReason]);
+   if aTurn.Heading = RT21_STOP_HEADING then
+      begin
+      logger.Warn('[RT-21] %s:%d Stop was not sent: %s', [FHost, FPort, aReason]);
+      end
+   else
+      begin
+      logger.Warn('[RT-21] %s:%d turn to %d degrees was not sent: %s',
+         [FHost, FPort, aTurn.Heading, aReason]);
+      end;
    if Assigned(FOnDropped) then
       begin
       FOnDropped(aTurn.Heading, aTurn.TurnId);
@@ -490,12 +666,138 @@ var
    connection: TRT21TCPConnection;
    turn, newer: TRT21Turn;
    firmware: string;
-   quietUntil, nextMove, nowMs, heldExpiry: QWord;
+   quietUntil, nextMove, nowMs, heldExpiry, pollQuietUntil: QWord;
    waitMs: cardinal;
+   heading: integer;
+   pollFailed: boolean;
+   turnGaveWay: boolean;
+
+   (* ONE MISSED REPLY IS NOT A LOST CONNECTION: ask again on the same one.
+     aGaveWay says the retries stopped because something else is waiting -- a
+     Stop, the link closing, or (for a poll) a turn or Find hold -- and the connection is
+     then neither good nor bad.  A socket error is an exception, not a retry. *)
+   function HeadingAnswers(aForTurn: boolean; out aGaveWay: boolean): boolean;
+   var
+      attempt: integer;
+   begin
+      aGaveWay := False;
+      attempt := 1;
+      repeat
+         Result := connection.QueryHeading(RT21_LINK_REPLY_MS);
+         if Result or (attempt >= RT21_HEADING_ATTEMPTS) then
+            begin
+            Exit;
+            end;
+         if Terminated or StopWaiting or
+            ((not aForTurn) and (TurnWaiting or LinksAreHeld)) then
+            begin
+            aGaveWay := True;
+            Exit;
+            end;
+         Inc(attempt);
+         logger.Debug('[RT-21] %s:%d no heading reply; attempt %d of %d',
+            [FHost, FPort, attempt, RT21_HEADING_ATTEMPTS]);
+      until False;
+   end;
+
+   procedure PollHeading;
+   var
+      problem: string;
+      gaveWay: boolean;
+   begin
+      if (GetTickCount64 < quietUntil) or (GetTickCount64 < pollQuietUntil) then
+         begin
+         Exit;
+         end;
+      problem := '';
+      try
+         if connection = nil then
+            begin
+            connection := TRT21TCPConnection.Create(FHost, FPort, RT21_LINK_CONNECT_MS);
+            connection.Connect;
+            if not connection.Identify(RT21_LINK_REPLY_MS, firmware) then
+               begin
+               problem := 'it did not identify as an RT-21';
+               end;
+            end;
+         if problem = '' then
+            begin
+            if HeadingAnswers(False, gaveWay) then
+               begin
+               heading := connection.FHeadingRead;
+               end
+            else if gaveWay then
+               begin
+               (* The waiting command goes next, on this connection; the next
+                 poll reads the heading. *)
+               Exit;
+               end
+            else
+               begin
+               problem := 'no heading reply';
+               end;
+            end;
+      except
+         on E: Exception do
+            begin
+            problem := E.Message;
+            end;
+      end;
+      if problem = '' then
+         begin
+         StoreHeading(heading);
+         if pollFailed then
+            begin
+            logger.Info('[RT-21] %s:%d heading readback restored', [FHost, FPort]);
+            pollFailed := False;
+            end;
+         end
+      else
+         begin
+         (* A failed READ arms no turn backoff: a turn asked for next still
+           gets its own attempt. *)
+         FreeAndNil(connection);
+         YieldSlot;
+         StoreHeading(-1);
+         pollQuietUntil := GetTickCount64 + RT21_POLL_QUIET_MS;
+         if not pollFailed then
+            begin
+            logger.Info('[RT-21] %s:%d heading readback failed: %s', [FHost, FPort, problem]);
+            pollFailed := True;
+            end;
+         end;
+   end;
+
+   procedure SendStop;
+   begin
+      try
+         if connection = nil then
+            begin
+            connection := TRT21TCPConnection.Create(FHost, FPort, RT21_LINK_CONNECT_MS);
+            connection.Connect;
+            if not connection.Identify(RT21_LINK_REPLY_MS, firmware) then
+               begin
+               raise Exception.Create('Controller did not identify as an RT-21');
+               end;
+            end;
+         connection.WriteFrame(turn.Frame);
+         logger.Info('[RT-21] %s:%d Stop sent', [FHost, FPort]);
+      except
+         on E: Exception do
+            begin
+            FreeAndNil(connection);
+            YieldSlot;
+            DropTurn(turn, 'the connection failed (' + E.Message + ')');
+            end;
+      end;
+   end;
+
 begin
    connection := nil;
    quietUntil := 0;
    nextMove := 0;
+   pollQuietUntil := 0;
+   pollFailed := False;
    waitMs := INFINITE;
    try
       while not Terminated do
@@ -505,7 +807,8 @@ begin
          // Meridian spaces motion commands. A newer turn can replace the
          // pending one during the wait, and closing wakes it immediately.
          nowMs := GetTickCount64;
-         while (not Terminated) and (nowMs < nextMove) and (not LinksAreHeld) do
+         while (not Terminated) and (nowMs < nextMove) and (not LinksAreHeld) and
+               (not StopWaiting) do
             begin
             FWake.WaitFor(cardinal(nextMove - nowMs));
             nowMs := GetTickCount64;
@@ -521,6 +824,12 @@ begin
             begin
             FreeAndNil(connection);
             YieldSlot;
+            TakePoll;
+            StoreHeading(-1);
+            if TakeStop(turn) then
+               begin
+               DropTurn(turn, 'another connection holds the controller');
+               end;
             (* HELD, because a Find is running. A queued turn waits for the
               hold to end, but not past its expiry: it is dropped AT its
               expiry, so the operator hears of it while the Find still runs
@@ -542,8 +851,23 @@ begin
                end;
             Continue;
             end;
+         if TakeStop(turn) then
+            begin
+            SendStop;
+            if connection = nil then
+               begin
+               YieldSlot;
+               end;
+            (* A turn queued after the Stop is still waiting. *)
+            FWake.SetEvent;
+            Continue;
+            end;
          if not TakePending(turn) then
             begin
+            if TakePoll then
+               begin
+               PollHeading;
+               end;
             if connection = nil then
                begin
                YieldSlot;
@@ -577,13 +901,14 @@ begin
                   raise Exception.Create('Controller did not identify as an RT-21');
                   end;
                end
-            else if not connection.QueryHeading(RT21_LINK_REPLY_MS) then
+            else if (not HeadingAnswers(True, turnGaveWay)) and (not turnGaveWay) then
                begin
                raise Exception.Create('No heading reply from the RT-21');
                end;
 
             // Use any newer turn queued while the controller was being checked.
-            if TakePending(newer) then
+            // A turn queued after a waiting Stop stays queued behind it.
+            if (not StopWaiting) and TakePending(newer) then
                begin
                logger.Debug('[RT-21] %s:%d turn to %d degrees replaced by %d during the check',
                   [FHost, FPort, turn.Heading, newer.Heading]);
@@ -593,6 +918,12 @@ begin
                begin
                logger.Info('[RT-21] %s:%d turn to %d degrees discarded: the link was closed',
                   [FHost, FPort, turn.Heading]);
+               end
+            else if StopWaiting then
+               begin
+               logger.Info('[RT-21] %s:%d turn to %d degrees cancelled by Stop',
+                  [FHost, FPort, turn.Heading]);
+               FWake.SetEvent;
                end
             else if GetTickCount64 < turn.Expires then
                begin

@@ -26,8 +26,13 @@ uses
 type
    TRotatorRT21 = class(TRotatorBase)
    protected
+      procedure DeclareCapabilities; override;
+      function StopFrame: TBytes; override;
+      function QueryFrame: TBytes; override;
       function TurnFrame(const aAzimuth: integer): TBytes; override;
    public
+      function ParseHeadingReply(var aBuffer: RawByteString;
+                                 out aHeading: integer): boolean; override;
       class function DisplayName: string; override;
       function PreferredBaudRate: integer; override;
    end;
@@ -41,6 +46,7 @@ type
 implementation
 
 uses
+   uRT21Protocol,
    uRotatorRegistry;
 
 class function TRotatorRT21.DisplayName: string;
@@ -69,6 +75,41 @@ end;
 function TRotatorRT21TCP.Transport: TRotatorTransport;
 begin
    Result := rotTCP;
+end;
+
+procedure TRotatorRT21.DeclareCapabilities;
+begin
+   SetCapabilities([rcStop, rcReadAzimuth]);
+end;
+
+function TRotatorRT21.StopFrame: TBytes;
+begin
+   // A bare ';' stops with a short ramp (RT-21 manual 3.05 Appendix F;
+   // Hamlib rotorez.c rotorez_rot_stop, which its RT-21 model uses).
+   Result := Ascii(';');
+end;
+
+function TRotatorRT21.QueryFrame: TBytes;
+begin
+   Result := Ascii(string(RT21_QUERY_HEADING));
+end;
+
+function TRotatorRT21.ParseHeadingReply(var aBuffer: RawByteString;
+   out aHeading: integer): boolean;
+var
+   line: RawByteString;
+   heading: integer;
+begin
+   aHeading := -1;
+   Result := False;
+   while TakeLine(aBuffer, [';', #13, #10], line) do
+      begin
+      if RT21ParseHeading(line, heading) then
+         begin
+         aHeading := heading;
+         Result := True;
+         end;
+      end;
 end;
 
 function CreateRT21(const aSend: TRotatorSendProc): TRotatorBase;

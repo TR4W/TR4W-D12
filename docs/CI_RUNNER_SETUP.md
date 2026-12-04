@@ -113,6 +113,10 @@ RTL and LCL units (Windows TR4W is 64-bit only since 2026-11-12; the recipe here
 
 Plus **NSIS** (`makensis.exe`) for the installer step, and **git**.
 
+**Linux (`linux-ci`):** the AppImage builds HamLib from source (`tr4w/build/build-hamlib.sh`), which
+needs `gcc`, `make`, `curl`, `pkg-config` and **`libusb-1.0-0-dev`**. All were present on the runner
+on 2026-12-03. Its cache is `$RUNNER_TOOL_CACHE/tr4w-hamlib`.
+
 ### 3. Repo variables (optional)
 
 `release.yml` reads three, each falling back to discovery or a sane default:

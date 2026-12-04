@@ -64,7 +64,7 @@ Type TK4Radio = class(TElecraftRadio)
       FDisplayState: TK4DisplayState;
       FDisplayStateLock: TCriticalSection;
 
-      // Ask TS; if K4_TX_TEST_POLL_MS has passed since it was last asked.
+      // Serial only: ask TS; if K4_TX_TEST_POLL_MS has passed since last asked.
       procedure AskTXTestIfDue;
       procedure AskTXTest;
 
@@ -253,7 +253,7 @@ begin
    // serialPort alone; NoPort is portType's first value, VC.pas:46).  It is the
    // same discriminator Connect uses below, deliberately -- two different tests
    // for "am I on the network" would be free to disagree.
-   Result := Supports(rcSpectrum) and (Self.serialPort = NoPort);
+   Result := Supports(rcSpectrum) and (not Self.UsesSerialLink);
 end;
 
 (* THE MAIN PAN IS DRAWN AT THE RADIO'S OWN SPAN, NOT AT THE FRAME'S.
@@ -576,7 +576,7 @@ begin
    Result := Inherited Connect;
    if Self.IsConnected then
       begin
-      if Self.serialPort <> NoPort then
+      if Self.UsesSerialLink then
          begin
          // Serial: auto-info at the operator's level (default 2), with the
          // poll kept as the backstop.  See ApplyAutoInfoLevel for why serial
@@ -664,20 +664,15 @@ end;
   test mode is in effect, the TX icon flashes and the transceiver will not put
   out power, though it still keys any downstream gear").
 
-  ASKED, NOT TRUSTED TO ARRIVE.  Whether the K4 sends TS unsolicited when test
-  mode is toggled at the front panel is a bench question nobody has answered
-  (docs/BENCH_QUEUE.md).  So TR4W asks at link-up and every K4_TX_TEST_POLL_MS
-  after that.  If the bench shows it IS pushed, the poll can go; until then it
-  is the only thing that guarantees the state is ever learned.
+  PUSHED ON THE NETWORK (NY4I, 2026-12-04): the K4 sends TS0; / TS1; by itself
+  under auto-info, so a network link, always AI5, asks only at link-up.
 
-  MODEST ON PURPOSE.  Test mode is set by hand and changes rarely, and on
-  serial every command in the poll costs roughly 125 ms of CAT time while
-  transmitting (see uRadioPolling's flow-control note).  One TS; in five
-  seconds does not touch the frequency/mode poll's own cadence -- it is a
-  separate command on its own clock, not added to every IF;. *)
+  SERIAL STILL ASKS every K4_TX_TEST_POLL_MS as well.  Its auto-info level is
+  the operator's and may be 0, where the radio volunteers nothing, and a push
+  over serial has not been observed.  One TS; in five seconds, on its own clock
+  and not added to every IF;. *)
 const
    K4_TX_TEST_POLL_MS = 5000;
-   K4_TX_TEST_REASON  = 'TX test mode';
 
 procedure TK4Radio.AskTXTest;
 begin
@@ -1279,7 +1274,7 @@ begin
             end
          else if Copy(sData, 1, 1) = '1' then
             begin
-            Self.SetTXInhibited(True, K4_TX_TEST_REASON);
+            Self.SetTXInhibited(True, ELECRAFT_TX_TEST_REASON);
             end
          else
             begin
@@ -1298,7 +1293,7 @@ end;
 
 procedure TK4Radio.PollRadioState;
 begin
-   if Self.serialPort <> NoPort then
+   if Self.UsesSerialLink then
       begin
       // IF gives VFO A freq + mode + RIT/XIT/split/TX state in one response.
       // FB gives VFO B frequency.
@@ -1332,9 +1327,11 @@ begin
       Self.SendToRadio('PING;');
       end;
 
-   // Both transports: see AskTXTest.  On its own clock, so the IF; above
-   // keeps its cadence.
-   AskTXTestIfDue;
+   // See AskTXTest.  On its own clock, so the IF; above keeps its cadence.
+   if Self.UsesSerialLink then
+      begin
+      AskTXTestIfDue;
+      end;
 end;
 
 procedure TK4Radio.SetAIMode(i: integer);
@@ -1378,7 +1375,7 @@ begin
 
    // Stored, not sent.  Connect and Initialize send it at the point in the
    // sequence where the port is actually open; sending here would race it.
-   if Self.serialPort <> NoPort then
+   if Self.UsesSerialLink then
       begin
       logger.Debug('[ApplyAutoInfoLevel] serial: requested %d -> auto-info %d%s',
          [level, FAutoInfoLevel,
@@ -1408,7 +1405,7 @@ begin
    //
    // Best effort, and quiet about failing: by the time this runs the radio may
    // already be gone, which is not worth an error on the way out.
-   if (Self.serialPort <> NoPort) and (FAutoInfoLevel > 0) then
+   if Self.UsesSerialLink and (FAutoInfoLevel > 0) then
       begin
       try
          logger.Debug('[Disconnect] serial: restoring auto-info to 0');
@@ -1436,7 +1433,7 @@ begin
    // Serial takes the operator's level (default 2, set by ApplyAutoInfoLevel).
    // NOT 5: AI5 is the K4's network-side firehose and would flood a serial
    // port.  Network is always 5 and is not the operator's to change.
-   if Self.serialPort <> NoPort then
+   if Self.UsesSerialLink then
       begin
       Self.SetAIMode(FAutoInfoLevel)
       end
