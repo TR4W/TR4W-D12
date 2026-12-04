@@ -98,13 +98,9 @@ type
          TContestBase: ScoreQSO is the one public scoring entry. *)
       procedure CalculateQSOPoints(var aQso: ContestExchange); override;
    public
-      (* A RUSSIAN STATION ENTERED LIVE IS NOT LOGGED -- see the header. It
-         stood in LOGSTUFF.ProcessRSTAndQSONumberExchange; the entry is
-         abandoned through the session, which is what initializeqso did. *)
-      function ParseReceivedExchange(const aText: string;
-                                     const aSession: TReceivedExchangeSession;
-                                     var aExch: ContestExchange;
-                                     out aErrorMessage: string): boolean; override;
+      (* RUSSIA AND BELARUS ARE NOT ELIGIBLE -- the sponsor's statement for
+         2026 (NRAU). The QSO is logged as an X-QSO; see the body. *)
+      function CreditsWorkedStation(const aQso: ContestExchange): boolean; override;
    public
       (* DOES IT HAVE A PREFIX MULTIPLIER AT THIS STATION? -- see
          TContestBase.HasPrefixMultiplier (M11 S3 part 2). *)
@@ -188,28 +184,18 @@ begin
       end;
 end;
 
-function TContestSACSSB.ParseReceivedExchange(const aText: string;
-                                            const aSession: TReceivedExchangeSession;
-                                            var aExch: ContestExchange;
-                                            out aErrorMessage: string): boolean;
-begin
-   (* NO SHAPE TEST -- THIS CONTEST'S SESSION ALWAYS PARSES
-      RSTQSONumberExchange, its trait, and no DescribeSession
-      states another, so the test that stood here was always true.
-      Deleted at M11 S2 (plan F11). *)
-   if aSession.CallWindowHasCall                    and
-      ((aExch.QTH.CountryID = 'UA')  or
-       (aExch.QTH.CountryID = 'EU')  or
-       (aExch.QTH.CountryID = 'UA9') or
-       (aExch.QTH.CountryID = 'UA2'))               then
-      begin
-      aErrorMessage := '';
-      aSession.AbandonEntry;
-      Result := False;
-      Exit;
-      end;
+(* "Based on the unanimous decision by the Nordic Radio Amateur Union (NRAU)
+   it is decided that the stations from Russia and Belarus are not eligible
+   for participation in the 2026 Scandinavian Activity Contest (SAC)."
 
-   Result := inherited ParseReceivedExchange(aText, aSession, aExch, aErrorMessage);
+   LOGGED, AS AN X-QSO (NY4I, 2026-12-04: "It is not our place to not log a
+   contact"). D7 and TR4W to 5.1.11 cleared the typed entry instead. *)
+function TContestSACSSB.CreditsWorkedStation(const aQso: ContestExchange): boolean;
+begin
+   Result := not ((aQso.QTH.CountryID = 'UA')  or
+                  (aQso.QTH.CountryID = 'UA2') or
+                  (aQso.QTH.CountryID = 'UA9') or
+                  (aQso.QTH.CountryID = 'EU'));
 end;
 
 function TContestSACSSB.GetDisplayName: string;

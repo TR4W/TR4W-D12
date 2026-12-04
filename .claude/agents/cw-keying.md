@@ -409,9 +409,7 @@ the exchange window parses to (`logstuff.ExchangeWindowName`, the QSO not yet
 logged), else `CD.GetName`; CLUB is no name. `ExchangeWindowName` is the ONE
 reader for `|`, `$` and `%` -- it runs `ProcessExchange` on a scratch record
 and puts `ExchangeErrorMessage`/`ExchangeErrorToken` back. **It is still a
-real parse**: SAC's `AbandonEntry` runs `InitializeQSO`, so a `|`/`$`/`%` in a
-SAC message with text in the exchange window can wipe the entry (as `|`
-always could). Gating (`Settings.SayHi.Enable`, rate cutoff) is unchanged.
+real parse.** Gating (`Settings.SayHi.Enable`, rate cutoff) is unchanged.
 With Say Hi OFF, sending says so ONCE per message on the notice line
 (`QuickDisplay`, `SMessageNameNotSentSayHiOff`); saving one says so in a box
 (`uEditMessageForm.WarnIfSavedMessageNameNeedsSayHi`, after the save, never

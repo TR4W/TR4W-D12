@@ -140,7 +140,6 @@ var
    GTrace: string;
    GRowText: string;
    GZoneAsked: string;
-   GAbandoned: integer;
 
 (* The stub's parse, given the parser asked for -- see the header. *)
 function PinBehaviour(const aHelper: string; const aText: string;
@@ -191,11 +190,6 @@ end;
 function PinIsDomesticQTH(const aQTH: string): boolean;
 begin
    Result := Pos(',' + UpperCase(aQTH) + ',', DOMESTIC_KEYS) > 0;
-end;
-
-procedure PinAbandonEntry;
-begin
-   inc(GAbandoned);
 end;
 
 (* THE PARSER THE OLD MACHINE'S ARM CALLED, by the helper name S9d gave it --
@@ -294,7 +288,6 @@ begin
    session.ZoneOfCall := @PinZoneOfCall;
    session.IsDomesticQTH := @PinIsDomesticQTH;
    session.CallWindowHasCall := aLive;
-   session.AbandonEntry := @PinAbandonEntry;
    session.MarkRefusedWord := nil;
    Result := aContestObject.ParseReceivedExchange(aText, session, aExch, aMessage);
 end;
@@ -331,8 +324,7 @@ begin
              ' dom=' + string(aExch.DomesticQTH) +
              ' zone=' + IntToStr(aExch.Zone) +
              ' nr=' + IntToStr(aExch.NumberReceived) +
-             ' zask=' + GZoneAsked +
-             ' ab=' + IntToStr(GAbandoned);
+             ' zask=' + GZoneAsked;
 end;
 
 procedure ResetRow(aRow: integer);
@@ -340,7 +332,6 @@ begin
    GTrace := '';
    GRowText := RowText(aRow);
    GZoneAsked := '';
-   GAbandoned := 0;
 end;
 
 (* What the program does with row aRow. *)
@@ -377,7 +368,6 @@ const
      n  the plain parse, and a missing precedence named (Sweepstakes)
      o  the plain parse accepted, then refused out of state (a state party)
      u  nothing parsed: refused with TC_INVALID (UK/EI)
-     a  nothing parsed: the live entry abandoned (SAC)
      z  the plain parse, and the zone filled from the call (IARU)
      c  the plain parse, and the QTH copied to the domestic QTH (UA4W)
      2  the plain parse twice: the composite's, then its party's (IN7QPNE)
@@ -476,10 +466,6 @@ begin
       'u':
          begin
          msg := string(TC_INVALID);
-         end;
-      'a':
-         begin
-         GAbandoned := 1;
          end;
       'z':
          begin
@@ -1304,8 +1290,8 @@ const
    (* RAC: a VE0 station sends a serial. *)
    CODES_RAC           = '.q.....q.....q.....q.....q.....q.....q.....q.....q.....q.....q....';
 
-   (* SAC: a Russian station in live entry is abandoned, unparsed. *)
-   CODES_SAC           = '...a.....a.....a.....a.....a.....a.....a.....a.....a.....a.....a..';
+   (* SAC: every station is parsed; a Russian one is logged as an X-QSO. *)
+   CODES_SAC           = '..................................................................';
 
    (* The UA4W Championship: an accepted QTH is the domestic QTH. *)
    CODES_UA4W          = '......cccccccccccccccccccccccccccccccccccc............cccccccccccc';

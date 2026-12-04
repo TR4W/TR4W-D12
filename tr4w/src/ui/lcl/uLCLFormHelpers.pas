@@ -432,7 +432,11 @@ procedure CaptureGridColumnWidth(const aGrid: TCustomDrawGrid; const aName: stri
   whether a later layout pass happens to heal it is a matter of message timing,
   which is why the unit tests passed on one machine and failed on the CI
   runner. With the bar permanent, ClientWidth never depends on the row count.
-  TLogGrid made the same choice (uLogGrid, its constructor). *)
+  TLogGrid made the same choice (uLogGrid, its constructor).
+
+  COCOA DOES NOT KEEP THE BAR PERMANENT: its SetScrollInfo hides it whenever
+  the rows fit. There the fill is repeated when the client width moves --
+  TCocoaGridRefill, in the implementation. *)
 procedure FillGridFromColumn(const aGrid: TCustomDrawGrid; const aFillCol: integer;
                              const aMinSize: integer);
 
@@ -817,7 +821,94 @@ uses
    uRadioConfigStore,
    uRadioRegistry,
    utils_text, // LclText -- the unsaved-changes question
-   VC;
+   VC
+{$IFDEF DARWIN}
+   , LMessages   // LM_SIZE -- TCocoaGridRefill
+{$ENDIF}
+   ;
+
+{$IFDEF DARWIN}
+type
+   (* FILL AGAIN WHEN THE COCOA SCROLLBAR COMES OR GOES.
+
+     TCocoaWidgetSet.SetScrollInfo ends in ShowScrollBar(page < range), so
+     ssVertical does not hold the bar there. When it toggles, the grid is sent
+     LM_SIZE with the new client width, but its bounds have not moved, so
+     nothing runs AutoFillColumns again and the row ends a bar-width short of
+     the edge or runs under the bar. Measured 2026-12-04, macOS 27.
+
+     Queued, not done inline: the message arrives while the grid is still
+     computing its sizes. Owned by the grid, so it goes when the grid does. *)
+   TCocoaGridRefill = class(TComponent)
+   private
+      FGrid: TCustomDrawGrid;
+      FPreviousProc: TWndMethod;
+      FQueued: boolean;
+      procedure GridProc(var aMessage: TLMessage);
+      procedure Refill(aData: PtrInt);
+   public
+      constructor Create(aGrid: TCustomDrawGrid); reintroduce;
+      destructor Destroy; override;
+   end;
+
+constructor TCocoaGridRefill.Create(aGrid: TCustomDrawGrid);
+begin
+   inherited Create(aGrid);
+   FGrid := aGrid;
+   FPreviousProc := aGrid.WindowProc;
+   aGrid.WindowProc := GridProc;
+end;
+
+destructor TCocoaGridRefill.Destroy;
+begin
+   Application.RemoveAsyncCalls(Self);
+   FGrid.WindowProc := FPreviousProc;
+   inherited Destroy;
+end;
+
+procedure TCocoaGridRefill.GridProc(var aMessage: TLMessage);
+begin
+   FPreviousProc(aMessage);
+   if (aMessage.Msg = LM_SIZE) and (not FQueued) then
+      begin
+      FQueued := True;
+      Application.QueueAsyncCall(Refill, 0);
+      end;
+end;
+
+procedure TCocoaGridRefill.Refill(aData: PtrInt);
+var
+   col, total: integer;
+begin
+   FQueued := False;
+   total := 0;
+   for col := 0 to FGrid.ColCount - 1 do
+      begin
+      total := total + FGrid.ColWidths[col];
+      end;
+   if total <> FGrid.ClientWidth then
+      begin
+      (* The one public road to InternalAutoFillColumns. *)
+      FGrid.AutoFillColumns := False;
+      FGrid.AutoFillColumns := True;
+      end;
+end;
+
+(* One per grid, however often the grid is sized. *)
+procedure WatchCocoaScrollBar(const aGrid: TCustomDrawGrid);
+var
+   i: integer;
+begin
+   for i := 0 to aGrid.ComponentCount - 1 do
+      begin
+      if aGrid.Components[i] is TCocoaGridRefill then
+         begin
+         Exit;
+         end;
+      end;
+   TCocoaGridRefill.Create(aGrid);
+end;
+{$ENDIF}
 
 procedure ShowWithoutTakingFocus(const aForm: TCustomForm);
 var
@@ -2607,6 +2698,9 @@ begin
       end;
    aGrid.Columns[fillIndex].SizePriority := 1;
    aGrid.Columns[fillIndex].MinSize := aMinSize;
+{$IFDEF DARWIN}
+   WatchCocoaScrollBar(aGrid);
+{$ENDIF}
    (* BEFORE AutoFillColumns (the interface comment says why the bar is
       permanent): with a handle, this shows the bar first, so the fill that
       turning AutoFillColumns on runs measures the width it will keep. *)

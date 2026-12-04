@@ -8261,13 +8261,6 @@ begin
   Result := ctyGetZone(aCall);
 end;
 
-(* What live entry does to give up on the QSO being typed -- the
-  TReceivedExchangeSession service SAC's rule asks for. *)
-procedure ParseSessionAbandonEntry;
-begin
-  InitializeQSO;
-end;
-
 (* The word a class's refusal is about, where live entry puts the caret --
   the TReceivedExchangeSession service RTC's serial-0 refusal asks for. The
   word is ASCII exchange text, cut from what was typed. *)
@@ -8312,7 +8305,6 @@ begin
     table (Q107). *)
   session.IsDomesticQTH := @DomesticTableKnowsQTH;
   session.CallWindowHasCall := CallWindowString <> '';
-  session.AbandonEntry := @ParseSessionAbandonEntry;
   session.MarkRefusedWord := @ParseSessionMarkRefusedWord;
   (* LOGDUPE's, the lookup typed entry runs -- IN7QPNE's county line asks
     it which party a queued county belongs to (issue 85). *)

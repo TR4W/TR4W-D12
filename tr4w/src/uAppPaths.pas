@@ -645,9 +645,18 @@ begin
       end;
 end;
 
+{$IFDEF DARWIN}
+var
+   (* THE PROGRAM'S FOLDER, MADE ABSOLUTE AT STARTUP. macOS hands ParamStr(0)
+     over as it was typed, so a relative one stops resolving as soon as the
+     working directory moves: the bundled data, help included, goes missing.
+     Linux and Windows give a full path. Set in this unit's initialization. *)
+   GDarwinProgramDir: string;
+{$ENDIF}
+
 function SiblingProgramPath(const aName: string): string;
 begin
-   Result := ExtractFilePath(ParamStr(0)) + aName
+   Result := {$IFDEF DARWIN}GDarwinProgramDir{$ELSE}ExtractFilePath(ParamStr(0)){$ENDIF} + aName
 {$IFDEF WINDOWS}
              + '.exe'
 {$ENDIF}
@@ -1231,7 +1240,7 @@ end;
 function BundleResources: string;
 begin
    Result := IncludeTrailingPathDelimiter(
-                ExpandFileName(ExtractFilePath(ParamStr(0)) + '../Resources'));
+                ExpandFileName(GDarwinProgramDir + '../Resources'));
 end;
 
 { And Contents/Frameworks is its sibling -- where build-unix.sh's packaging
@@ -1241,7 +1250,7 @@ end;
 function PrivateLibraryDir: string;
 begin
    Result := IncludeTrailingPathDelimiter(
-                ExpandFileName(ExtractFilePath(ParamStr(0)) + '../Frameworks'));
+                ExpandFileName(GDarwinProgramDir + '../Frameworks'));
 end;
 
 function HomeDir: string;
@@ -1739,5 +1748,10 @@ function BesideContestLogFilePath(const aLogPath, aName: string): string;
 begin
    Result := ExtractFilePath(aLogPath) + aName;
 end;
+
+{$IFDEF DARWIN}
+initialization
+   GDarwinProgramDir := ExtractFilePath(ExpandFileName(ParamStr(0)));
+{$ENDIF}
 
 end.

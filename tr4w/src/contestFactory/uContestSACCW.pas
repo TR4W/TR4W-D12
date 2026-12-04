@@ -48,9 +48,8 @@ http://www.gnu.org/licenses/gpl-3.0.txt
   station scores 0 for another Scandinavian, 2 for the rest of Europe and 3
   for the world. Anybody else scores 1 for a Scandinavian and 0 otherwise,
   tripled on 80 and 40 m for a station outside Europe. 160 m scores 0.
-  ITS PARSE: a Russian station (UA, UA2, UA9, EU) entered live, against a call
-  in the call window, is not logged -- the entry is abandoned, silently, as
-  4.123.10 wrote it. Under this shape, before its parse. *)
+  RUSSIA AND BELARUS (UA, UA2, UA9, EU) are not eligible: such a QSO is
+  logged as an X-QSO (CreditsWorkedStation). *)
 unit uContestSACCW;
 
 {$I tr4w.inc}
@@ -98,13 +97,9 @@ type
          TContestBase: ScoreQSO is the one public scoring entry. *)
       procedure CalculateQSOPoints(var aQso: ContestExchange); override;
    public
-      (* A RUSSIAN STATION ENTERED LIVE IS NOT LOGGED -- see the header. It
-         stood in LOGSTUFF.ProcessRSTAndQSONumberExchange; the entry is
-         abandoned through the session, which is what initializeqso did. *)
-      function ParseReceivedExchange(const aText: string;
-                                     const aSession: TReceivedExchangeSession;
-                                     var aExch: ContestExchange;
-                                     out aErrorMessage: string): boolean; override;
+      (* RUSSIA AND BELARUS ARE NOT ELIGIBLE -- the sponsor's statement for
+         2026 (NRAU). The QSO is logged as an X-QSO; see the body. *)
+      function CreditsWorkedStation(const aQso: ContestExchange): boolean; override;
    public
       (* DOES IT HAVE A PREFIX MULTIPLIER AT THIS STATION? -- see
          TContestBase.HasPrefixMultiplier (M11 S3 part 2). *)
@@ -188,28 +183,18 @@ begin
       end;
 end;
 
-function TContestSACCW.ParseReceivedExchange(const aText: string;
-                                            const aSession: TReceivedExchangeSession;
-                                            var aExch: ContestExchange;
-                                            out aErrorMessage: string): boolean;
-begin
-   (* NO SHAPE TEST -- THIS CONTEST'S SESSION ALWAYS PARSES
-      RSTQSONumberExchange, its trait, and no DescribeSession
-      states another, so the test that stood here was always true.
-      Deleted at M11 S2 (plan F11). *)
-   if aSession.CallWindowHasCall                    and
-      ((aExch.QTH.CountryID = 'UA')  or
-       (aExch.QTH.CountryID = 'EU')  or
-       (aExch.QTH.CountryID = 'UA9') or
-       (aExch.QTH.CountryID = 'UA2'))               then
-      begin
-      aErrorMessage := '';
-      aSession.AbandonEntry;
-      Result := False;
-      Exit;
-      end;
+(* "Based on the unanimous decision by the Nordic Radio Amateur Union (NRAU)
+   it is decided that the stations from Russia and Belarus are not eligible
+   for participation in the 2026 Scandinavian Activity Contest (SAC)."
 
-   Result := inherited ParseReceivedExchange(aText, aSession, aExch, aErrorMessage);
+   LOGGED, AS AN X-QSO (NY4I, 2026-12-04: "It is not our place to not log a
+   contact"). D7 and TR4W to 5.1.11 cleared the typed entry instead. *)
+function TContestSACCW.CreditsWorkedStation(const aQso: ContestExchange): boolean;
+begin
+   Result := not ((aQso.QTH.CountryID = 'UA')  or
+                  (aQso.QTH.CountryID = 'UA2') or
+                  (aQso.QTH.CountryID = 'UA9') or
+                  (aQso.QTH.CountryID = 'EU'));
 end;
 
 function TContestSACCW.GetDisplayName: string;

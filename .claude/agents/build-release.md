@@ -482,3 +482,11 @@ commit. Format and rules: `build/ReferencedUrls.psm1`.
 ## Coordinate with
 
 Every agent — you are the gate they all pass through.
+
+## Unit tests off Windows
+
+- **macOS needs no `DISPLAY`**; `headless_prefix` runs the suite there. A logged-in console session is
+  what Cocoa needs. Both Mac jobs and the Linux job have a step that fails unless the `unit tests`
+  stage row is `PASS`.
+- **The test binary is `test/unit/tr4w_unit_tests_<os>`.** Require a `PASSED:` line from any hand run:
+  `perl -e 'alarm N; exec @ARGV'` exits 0 when the program does not exist.

@@ -784,12 +784,21 @@ stage_app() {
 # ssh, for CI, and for anything else that runs the script -- and the caller
 # cannot forget it.
 #
+# macOS HAS NEITHER VARIABLE: Cocoa draws through the window server, which a
+# logged-in console session provides whether or not the caller is in it.  Asking
+# for DISPLAY there skipped the whole suite on the Apple silicon builder while
+# the Intel one, which has XQuartz and so a DISPLAY, ran it.  A Mac with nobody
+# logged in fails to start the suite, which the stage reports as a failure.
+#
 # If there is no display AND no xvfb-run, the stage does not run the tests and
 # says exactly that.  It is still counted as not-completed -- see record() --
 # so nothing goes green on a missing display either.
 headless_prefix() {
    # An existing display is used as-is: xvfb-run inside a desktop session is
    # pointless, and nesting it inside an outer xvfb-run would be worse.
+   if [ "$(uname -s)" = Darwin ]; then
+      return 0
+   fi
    if [ -n "${DISPLAY:-}" ] || [ -n "${WAYLAND_DISPLAY:-}" ]; then
       return 0
    fi

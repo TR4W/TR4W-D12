@@ -320,7 +320,8 @@ end;
 procedure TContestARRLRTTYRoundup.DescribeNewContestPrompts(aPrompts: TNewContestPrompts);
 begin
    aPrompts.OfferIAmInCaption(SNewContestBoxSendsStateOrProvince);
-   aPrompts.AskFieldWithCommentWhenInside(TC_ENTERTHEQTHTHATYOUWANTTOSEND, ncfMyState);
+   aPrompts.AskFieldWithCommentAndLabelWhenInside(TC_ENTERTHEQTHTHATYOUWANTTOSEND, ncfMyState,
+                                                  SNewContestStateProvinceLabel);
 end;
 
 (* THE "I SEND A STATE OR PROVINCE" BOX IS THIS CONTEST'S DOMESTIC LIST -- issue

@@ -589,8 +589,9 @@ identity -- never nil) with a `TReceivedExchangeSession`: the engine's parsers
 (`Parsers`, a `uContestBase.TExchangeParsers` -- one named method per format,
 LOGSTUFF's `TEngineExchangeParsers`), `ExchangeFormatOf` (nil from the engine;
 IN7QPNE alone sets it, so its judging party's rules judge IN7QPNE's format),
-and engine services (`ZoneOfCall`, `IsDomesticQTH`, `CallWindowHasCall`,
-`AbandonEntry`). **THE PARSER MACHINE IS GONE (M11 S9d, 2026-10-15)**:
+and engine services (`ZoneOfCall`, `IsDomesticQTH`, `CallWindowHasCall`).
+No service clears what the operator typed: a QSO that earns no credit is
+logged as an X-QSO (`CreditsWorkedStation`). **THE PARSER MACHINE IS GONE (M11 S9d, 2026-10-15)**:
 `ParseExchangeShape`, the `case` over the kind, became those 51 named methods
 (its five unreached arms and the four parsers only they called are deleted),
 and every registered contest states `ParseReceivedExchangeFormat` (184

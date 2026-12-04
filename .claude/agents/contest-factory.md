@@ -873,8 +873,8 @@ the target shape, the M-step migration order and the open questions.
   session is DATA (`TReceivedExchangeSession`): the engine's parsers
   (`Parsers`, a `TExchangeParsers` -- one named method per format, since M11
   S9d), `ExchangeFormatOf` (nil but in IN7QPNE's party hand-off), and
-  services `ZoneOfCall`, `IsDomesticQTH`, `CallWindowHasCall`,
-  `AbandonEntry` -- the class reads no global and the tests hand it the
+  services `ZoneOfCall`, `IsDomesticQTH`, `CallWindowHasCall`
+  -- the class reads no global and the tests hand it the
   shared stub `uTestExchangeParserStub`. **The base parses in the contest's
   FORMAT: `ParseReceivedExchangeFormat`, a protected virtual every registered
   contest states (184 overrides, M11 S9d) by calling the parser for its format

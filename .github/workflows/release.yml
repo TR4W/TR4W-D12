@@ -837,7 +837,11 @@ jobs:
 
           # libtailcat's cache lives outside the workspace (see build-linux).
           export TAILCAT_WORK="$RUNNER_TOOL_CACHE/tr4w-tailcat"
+          rm -f "$RUNNER_TEMP/mac-stage-results.tsv"
           sh tr4w/build/build-unix.sh 2>&1 | tee "$RUNNER_TEMP/build-unix.log" || true
+          # Kept out of build-out: the later --symbols step rewrites
+          # stage-results.tsv with its own rows. Read by the unit-test gate.
+          cp "$results" "$RUNNER_TEMP/mac-stage-results.tsv" || true
 
           if [ ! -f "$results" ]; then
             echo "::error::build-unix.sh produced no $results, so it did not reach its summary -- it died outright. Nothing from this run can be trusted; see the step output above."
@@ -1105,6 +1109,27 @@ jobs:
       # report. The default guards the case where the build step exited before
       # writing the variable -- that path has already failed the job loudly and
       # is not this step's to re-diagnose.
+      # DID THE UNIT TESTS PASS? The same gate as the Linux job: unmasked,
+      # after the uploads so it withholds nothing, and a SKIP is a failure.
+      # Until 2026-12-04 neither Mac job had one, and the Apple silicon job
+      # skipped the suite for want of a DISPLAY variable.
+      - name: Gate -- the unit tests must have passed
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: |
+          results="$RUNNER_TEMP/mac-stage-results.tsv"
+          if [ ! -f "$results" ]; then
+            echo "::error::the build step left no stage table at $results, so the unit-test verdict is unknown."
+            exit 1
+          fi
+          status=$(awk -F '\t' '$2 ~ /^unit tests/ { print $1; exit }' "$results")
+          echo "unit tests stage: ${status:-no row}"
+          awk -F '\t' '$2 ~ /^unit tests/ { print "  " $1 "  " $2 "  " $3 }' "$results"
+          if [ "$status" != PASS ]; then
+            echo "::error::the macOS unit tests did not pass (stage row: ${status:-none}). See the 'Build, sign and notarize' step."
+            exit 1
+          fi
+
       - name: The installer package must have been produced
         if: ${{ !cancelled() }}
         shell: bash

@@ -1143,3 +1143,13 @@ partly visible next row, and a few small scrolls left every row a slice. It now 
 ## Coordinate with
 
 Every other agent — each owns a window. `i18n` on any caption.
+
+## Cocoa traps (measured 2026-12-04)
+
+- **Cocoa does not keep a grid's scrollbar permanent.** `ScrollBars := ssVertical` still hides the bar
+  when the rows fit, so the client width moves with the row count and `AutoFillColumns` does not run
+  again. `FillGridFromColumn` re-fills on `LM_SIZE` there (`TCocoaGridRefill`).
+- **Guard Mac-only code with `{$IFDEF DARWIN}`.** The Unix build defines no `LCLCOCOA`, so code behind
+  it is silently not compiled.
+- **`ParamStr(0)` on macOS is as typed**, possibly relative. `uAppPaths` makes it absolute at startup;
+  go through it.

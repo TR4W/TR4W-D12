@@ -816,10 +816,6 @@ type
    (* CTY.DAT's zone for a callsign, in the session's zone list. *)
    TCallZoneLookup = function(const aCall: string): Byte;
 
-   (* What live entry does to give up on the QSO being typed: the call and
-      exchange windows are cleared and the cursor goes back to the call. *)
-   TEntryAbandon = procedure;
-
    (* WHERE A REFUSAL POINTS -- the word of the typed exchange a contest's
       refusal is about, so live entry puts the caret just after it
       (LOGSTUFF's ExchangeErrorToken, Issue #1010). The engine's parsers set
@@ -937,7 +933,6 @@ type
       ZoneOfCall: TCallZoneLookup;
       IsDomesticQTH: TDomesticQTHTest;
       CallWindowHasCall: boolean;
-      AbandonEntry: TEntryAbandon;
       MarkRefusedWord: TRefusedWordMark;
       ResolveDomesticQTH: TDomesticQTHResolve;
    end;

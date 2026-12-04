@@ -1152,6 +1152,9 @@ resourcestring
      ARRL/RAC section, kept in MY STATE. One string for both, so one
      translation; renaming the identifier would orphan its catalogue entries. *)
    SNewContestHostAreaSectionLabel = 'MY SECTION';
+   (* The MY STATE row where a Canadian enters a province (NY4I,
+      2026-12-04). *)
+   SNewContestStateProvinceLabel = 'MY STATE/PROV';
    SNewContestHostAreaOutsideSectionNotice =
       'You are outside %0:s: enter your ARRL or RAC section (e.g. WCF or ' +
       'ONE), or DX. Tick the box if you are in %0:s.';
@@ -1190,7 +1193,7 @@ resourcestring
       stations that send a state or province are the North American ones
       (K, VE, XE, KL) and KH6. It is asked about at OK like the two above. *)
    SNewContestBoxInNorthAmerica =
-      '&I am in North America';
+      '&I am in North America (+ AK and HI)';
    (* THE QUESTION FOR THAT BOX, asked once at OK. %0:s is the box's caption
      as shown (without the &), %1:s MY CALL, %2:s the country the country
      file puts that call in. Yes creates the contest as entered; No goes back

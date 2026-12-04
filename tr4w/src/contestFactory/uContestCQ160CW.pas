@@ -357,7 +357,8 @@ end;
 procedure TContestCQ160CW.DescribeNewContestPrompts(aPrompts: TNewContestPrompts);
 begin
    aPrompts.OfferIAmInCaption(SNewContestBoxSendsStateOrProvince);
-   aPrompts.AskFieldWithCommentWhenInside(TC_ENTERSTATEFORUSPROVINCEFORCANADA, ncfMyState);
+   aPrompts.AskFieldWithCommentAndLabelWhenInside(TC_ENTERSTATEFORUSPROVINCEFORCANADA, ncfMyState,
+                                                  SNewContestStateProvinceLabel);
 end;
 
 (* THE "I SEND A STATE OR PROVINCE" BOX IS THIS CONTEST'S DOMESTIC LIST -- issue

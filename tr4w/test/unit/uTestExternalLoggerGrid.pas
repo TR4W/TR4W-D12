@@ -994,9 +994,14 @@ begin
       CheckTrue(grid.RowCount * grid.DefaultRowHeight > grid.ClientHeight,
          'the rows overflow the grid');
       CheckColumnsFill(form, grid, 900, 'wider, rows overflow');
+      (* NOT ON macOS: Cocoa hides the bar whenever the rows fit, whatever
+         ScrollBars says, so the client width does follow the row count there.
+         The columns must still fill it -- CheckColumnsFill, every time. *)
+{$IFNDEF DARWIN}
       CheckEquals(fewRowsClient, grid.ClientWidth,
          'the overflowing rows did not move the client width (' +
          IntToStr(fewRowsClient) + ' -> ' + IntToStr(grid.ClientWidth) + ')');
+{$ENDIF}
       CheckColumnsFill(form, grid, 674, 'designed width, rows overflow');
       (* And back: the extra loggers removed, the rows fit again. *)
       FillConfig(config);
@@ -1006,8 +1011,10 @@ begin
          'the rows fit the grid again');
       CheckColumnsFill(form, grid, 674, 'designed width, rows fit again');
       CheckColumnsFill(form, grid, 900, 'wider, rows fit again');
+{$IFNDEF DARWIN}
       CheckEquals(fewRowsClient, grid.ClientWidth,
          'fewer rows did not move the client width either');
+{$ENDIF}
    finally
       config.Free;
       form.Free;

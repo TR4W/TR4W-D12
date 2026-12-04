@@ -859,7 +859,8 @@ begin
          end;
       ARRL10:
          begin
-         Result := StepComment(TC_ENTERTHEQTHTHATYOUWANTTOSEND, ncfMyState);
+         Result := StepCommentLabelled(TC_ENTERTHEQTHTHATYOUWANTTOSEND, ncfMyState,
+                                       SNewContestStateProvinceLabel);
          end;
       ARRL160:
          begin
@@ -869,7 +870,8 @@ begin
          end;
       ARRL_RTTY_ROUNDUP:
          begin
-         Result := StepComment(TC_ENTERTHEQTHTHATYOUWANTTOSEND, ncfMyState);
+         Result := StepCommentLabelled(TC_ENTERTHEQTHTHATYOUWANTTOSEND, ncfMyState,
+                                       SNewContestStateProvinceLabel);
          end;
       BSCI:
          begin
@@ -889,11 +891,13 @@ begin
          end;
       CQ160CW:
          begin
-         Result := StepComment(TC_ENTERSTATEFORUSPROVINCEFORCANADA, ncfMyState);
+         Result := StepCommentLabelled(TC_ENTERSTATEFORUSPROVINCEFORCANADA, ncfMyState,
+                                       SNewContestStateProvinceLabel);
          end;
       CQ160SSB:
          begin
-         Result := StepComment(TC_ENTERSTATEFORUSPROVINCEFORCANADA, ncfMyState);
+         Result := StepCommentLabelled(TC_ENTERSTATEFORUSPROVINCEFORCANADA, ncfMyState,
+                                       SNewContestStateProvinceLabel);
          end;
       CQIR:
          begin
@@ -901,7 +905,8 @@ begin
          end;
       CQWWRTTY:
          begin
-         Result := StepComment(TC_ENTERSTATEFORUSPROVINCEFORCANADA, ncfMyState);
+         Result := StepCommentLabelled(TC_ENTERSTATEFORUSPROVINCEFORCANADA, ncfMyState,
+                                       SNewContestStateProvinceLabel);
          end;
       DARC10M:
          begin
@@ -1169,8 +1174,9 @@ end;
 
 (* THE ROW LABEL A CONTEST GIVES WHEN ITS "I AM IN" BOX IS TICKED (issue 51):
   PCC and Arktika Spring ask a club member for its number, kept in MY STATE,
-  and label that row SNewContestMemberNumberLabel. Every other contest's
-  ticked rows give no label. *)
+  and label that row SNewContestMemberNumberLabel. ARRL 160's reads MY
+  SECTION, and the state-or-province rows read MY STATE/PROV. Every other
+  contest's ticked rows give no label. *)
 function ExpectedInsideRowLabel(aContest: TContestBase): string;
 begin
    if IsLegacyContest(aContest, PCC) or IsLegacyContest(aContest, ARKTIKA_SPRING) then
@@ -1180,6 +1186,14 @@ begin
    else if IsLegacyContest(aContest, ARRL160) then
       begin
       Result := SNewContestHostAreaSectionLabel;
+      end
+   else if IsLegacyContest(aContest, ARRL10)            or
+           IsLegacyContest(aContest, ARRL_RTTY_ROUNDUP) or
+           IsLegacyContest(aContest, CQ160CW)           or
+           IsLegacyContest(aContest, CQ160SSB)          or
+           IsLegacyContest(aContest, CQWWRTTY) then
+      begin
+      Result := SNewContestStateProvinceLabel;
       end
    else
       begin
@@ -1415,17 +1429,18 @@ begin
    (* THE ARRL 160 AND ARRL 10 BY NAME (2026-12-02): both ask "the QTH that
       you want to send" when their box is ticked, and both queue MY STATE.
       The ARRL 160's entrant sends an ARRL/RAC section, so its row reads MY
-      SECTION; the ARRL 10's sends a state or province, so its row keeps
-      the command's own name. *)
+      SECTION; the ARRL 10's sends a state or province, so its row reads MY
+      STATE/PROV. *)
    CheckEquals(StepCommentLabelled(TC_ENTERTHEQTHTHATYOUWANTTOSEND, ncfMyState,
                                    SNewContestHostAreaSectionLabel),
                RenderedPrompts(ARRL160, True),
                'ARRL 160: the ticked row reads MY SECTION and queues MY STATE');
    CheckEquals('MY SECTION', SNewContestHostAreaSectionLabel,
                'the section label is the words MY SECTION');
-   CheckEquals(StepComment(TC_ENTERTHEQTHTHATYOUWANTTOSEND, ncfMyState),
+   CheckEquals(StepCommentLabelled(TC_ENTERTHEQTHTHATYOUWANTTOSEND, ncfMyState,
+                                   SNewContestStateProvinceLabel),
                RenderedPrompts(ARRL10, True),
-               'ARRL 10: a state or province, the row keeps MY STATE');
+               'ARRL 10: the ticked row reads MY STATE/PROV');
 
    (* THE JOCK WHITE FIELD DAY BY NAME (issue 287): the branch-number prompt
       sits beside a row that says what it edits -- MY ZONE, unlabelled, since

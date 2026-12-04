@@ -48,6 +48,22 @@ user-facing — no file paths or source-level jargon.
 
 ## 5.1.x — December 2026
 
+### 5.1.12 (2026-12-04) - NY4I
+
+#### Contests
+
+- SAC: a Russian or Belarusian station is now logged, as an X-QSO with no credit, instead of the
+  typed entry being cleared.
+- New Contest: the checkbox reads **I am in North America (+ AK and HI)** where that is what it
+  means, and the box it opens is labelled **MY STATE/PROV**.
+
+#### Mac
+
+- The columns of the external logger and colour lists in Preferences now fill the list when the
+  scrollbar comes or goes.
+- Starting TR4W from a terminal with a relative path no longer risks losing its help text and other
+  bundled files.
+
 ### 5.1.11 (2026-12-04) - NY4I
 
 #### Rotator

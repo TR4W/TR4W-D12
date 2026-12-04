@@ -13727,5 +13727,10 @@ msgstr ""
 
 #: uappstrings.snewcontestboxinnorthamerica
 #, fuzzy
-msgid "&I am in North America"
+msgid "&I am in North America (+ AK and HI)"
+msgstr ""
+
+#: uappstrings.snewconteststateprovincelabel
+#, fuzzy
+msgid "MY STATE/PROV"
 msgstr ""

@@ -67,7 +67,7 @@ type
       procedure Test_UA4WQTHIsTheDomesticQTH;
       procedure Test_IARUSocietyGetsItsZone;
       procedure Test_UKEIStationMustSendTwoWords;
-      procedure Test_SACAbandonsARussianLiveEntry;
+      procedure Test_SACLogsARussianStationUncredited;
       procedure Test_SweepstakesNamesAMissingPrecedence;
       procedure Test_SweepstakesRefusesAnAmbiguousSerial;
       procedure Test_OutOfStateWorksOnlyTheHostState;
@@ -130,7 +130,6 @@ var
    GShapeSetsQTH: string;
    GShapeSetsDomestic: string;
    GZoneAsked: string;
-   GAbandoned: integer;
    GDomesticKeys: string;
 
 (* The stubbed parsers' behaviour: aHelper is the parser asked for. *)
@@ -163,11 +162,6 @@ begin
    Result := Pos(',' + UpperCase(aQTH) + ',', ',' + GDomesticKeys + ',') > 0;
 end;
 
-procedure StubAbandonEntry;
-begin
-   inc(GAbandoned);
-end;
-
 procedure ResetStub;
 begin
    GShapeCalls := 0;
@@ -177,7 +171,6 @@ begin
    GShapeSetsQTH := '';
    GShapeSetsDomestic := '';
    GZoneAsked := '';
-   GAbandoned := 0;
    GDomesticKeys := '';
 end;
 
@@ -188,7 +181,6 @@ begin
    Result.ZoneOfCall := @StubZoneOfCall;
    Result.IsDomesticQTH := @StubIsDomesticQTH;
    Result.CallWindowHasCall := aLive;
-   Result.AbandonEntry := @StubAbandonEntry;
    Result.MarkRefusedWord := nil;
    Result.ResolveDomesticQTH := nil;
 end;
@@ -449,18 +441,17 @@ begin
    CheckTrue(ok, 'a station outside the UK and Ireland: the shape decides');
 end;
 
-procedure TContestParseTests.Test_SACAbandonsARussianLiveEntry;
+procedure TContestParseTests.Test_SACLogsARussianStationUncredited;
 const
    RUSSIAN_COUNTRIES: array[0..3] of string = ('UA', 'UA9', 'UA2', 'EU');
 var
    exch: ContestExchange;
    msg: string;
-   ok: boolean;
    c: ContestType;
    i: integer;
    country: string;
 begin
-   BeginTest('Test_SACAbandonsARussianLiveEntry');
+   BeginTest('Test_SACLogsARussianStationUncredited');
    for c in [SACCW, SACSSB] do
       begin
       for i := Low(RUSSIAN_COUNTRIES) to High(RUSSIAN_COUNTRIES) do
@@ -468,23 +459,15 @@ begin
          country := RUSSIAN_COUNTRIES[i];
          ResetStub;
          exch := NewExch('UA3ABC', country);
-         ok := Parse(c, True, '599 123', exch, msg);
-         CheckFalse(ok, string(ContestTypeSA[c]) + ' ' + country + ': refused');
-         CheckEquals(1, GAbandoned, string(ContestTypeSA[c]) + ' ' + country + ': the entry is abandoned');
-         CheckEquals(0, GShapeCalls, string(ContestTypeSA[c]) + ' ' + country + ': not parsed');
-         CheckEquals('', msg, string(ContestTypeSA[c]) + ' ' + country + ': silently, as it always was');
+         CheckTrue(Parse(c, True, '599 123', exch, msg),
+                   string(ContestTypeSA[c]) + ' ' + country + ': parsed, so it can be logged');
+         CheckFalse(ContestIdentity(c).CreditsWorkedStation(exch),
+                    string(ContestTypeSA[c]) + ' ' + country + ': not credited, so an X-QSO');
          end;
 
-      ResetStub;
-      exch := NewExch('UA3ABC', 'UA');
-      ok := Parse(c, False, '599 123', exch, msg);
-      CheckTrue(ok, string(ContestTypeSA[c]) + ': not live entry -- parsed');
-      CheckEquals(0, GAbandoned, string(ContestTypeSA[c]) + ': nothing abandoned');
-
-      ResetStub;
       exch := NewExch('SM5ABC', 'SM');
-      ok := Parse(c, True, '599 123', exch, msg);
-      CheckTrue(ok, string(ContestTypeSA[c]) + ': a Scandinavian station is parsed');
+      CheckTrue(ContestIdentity(c).CreditsWorkedStation(exch),
+                string(ContestTypeSA[c]) + ': a Scandinavian station is credited');
       end;
 end;
 
@@ -1204,7 +1187,7 @@ begin
    Test_UA4WQTHIsTheDomesticQTH;
    Test_IARUSocietyGetsItsZone;
    Test_UKEIStationMustSendTwoWords;
-   Test_SACAbandonsARussianLiveEntry;
+   Test_SACLogsARussianStationUncredited;
    Test_SweepstakesNamesAMissingPrecedence;
    Test_SweepstakesRefusesAnAmbiguousSerial;
    Test_OutOfStateWorksOnlyTheHostState;

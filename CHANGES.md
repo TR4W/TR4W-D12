@@ -41,6 +41,23 @@ rename this "## Unreleased" to "### X.X.X (YYYY-MM-DD) — HANDLE", move it unde
 appropriate month group below, and bump tr4w/src/Version.pas to match.
 -->
 
+### 5.1.12 (2026-12-04) - NY4I
+
+#### Contests (`uContestSACCW`, `uContestSACSSB`, `uContestBase`, `logstuff`)
+
+- SAC overrides `CreditsWorkedStation` (False for UA, UA2, UA9, EU). The `ParseReceivedExchange`
+  override and the `AbandonEntry` session service are removed.
+- `SNewContestStateProvinceLabel`; new text for `SNewContestBoxInNorthAmerica`.
+
+#### macOS (`uLCLFormHelpers`, `uAppPaths`)
+
+- `TCocoaGridRefill`: Cocoa hides a grid's bar despite `ssVertical`; refill on `LM_SIZE`.
+- The program folder is made absolute at startup (relative `ParamStr(0)`).
+
+#### Build and CI (`build-unix.sh`, `release.yml`)
+
+- The unit tests run on macOS without `DISPLAY`; both Mac jobs gate on the `unit tests` stage.
+
 ### 5.1.11 (2026-12-04) - NY4I
 
 #### Rotator (`uRotatorForm`, `uRotatorControl`, `rotatorFactory`)

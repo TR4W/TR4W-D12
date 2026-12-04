@@ -353,7 +353,8 @@ end;
 procedure TContestCQWWRTTY.DescribeNewContestPrompts(aPrompts: TNewContestPrompts);
 begin
    aPrompts.OfferIAmInCaption(SNewContestBoxSendsStateOrProvince);
-   aPrompts.AskFieldWithCommentWhenInside(TC_ENTERSTATEFORUSPROVINCEFORCANADA, ncfMyState);
+   aPrompts.AskFieldWithCommentAndLabelWhenInside(TC_ENTERSTATEFORUSPROVINCEFORCANADA, ncfMyState,
+                                                  SNewContestStateProvinceLabel);
 end;
 
 (* THE "I SEND A STATE OR PROVINCE" BOX IS W/VE -- issue 167; the continent until
