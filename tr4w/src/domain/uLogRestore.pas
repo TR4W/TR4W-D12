@@ -188,8 +188,10 @@ type
 function ClassifyRestoreName(const aLogFile, aFileName: string;
    out aKind: TRestoreBackupKind; out aPrevious, aStaged: boolean): boolean;
 
-(* Newest QSO first, then the newer file, then the path. *)
-function CompareRestoreCandidates(constref aLeft, aRight: TRestoreCandidate): integer;
+(* Newest QSO first, then the newer file, then the path.
+  Match Generics.Defaults: FPC 3.2.3 changed comparison arguments to const. *)
+function CompareRestoreCandidates({$IF FPC_FULLVERSION >= 30203}const{$ELSE}constref{$ENDIF}
+   aLeft, aRight: TRestoreCandidate): integer;
 procedure SortRestoreCandidates(aList: TRestoreCandidateList);
 
 (* Do two names name one file? Case-insensitive on Windows only. *)
@@ -383,7 +385,8 @@ begin
       end;
 end;
 
-function CompareRestoreCandidates(constref aLeft, aRight: TRestoreCandidate): integer;
+function CompareRestoreCandidates({$IF FPC_FULLVERSION >= 30203}const{$ELSE}constref{$ENDIF}
+   aLeft, aRight: TRestoreCandidate): integer;
 begin
    Result := 0;
    if aLeft.LastQSOTime > aRight.LastQSOTime then

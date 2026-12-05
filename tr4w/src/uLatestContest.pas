@@ -141,8 +141,10 @@ type
   A tie in 1 falls through to 2's keys. File names compare without case; the
   full path breaks a remaining tie, so the order is total.
 
-  Negative when aLeft lists first. *)
-function CompareContestFiles(constref aLeft, aRight: TLatestContest): integer;
+  Negative when aLeft lists first. Match Generics.Defaults: FPC 3.2.3
+  changed comparison arguments from constref to const. *)
+function CompareContestFiles({$IF FPC_FULLVERSION >= 30203}const{$ELSE}constref{$ENDIF}
+   aLeft, aRight: TLatestContest): integer;
 
 (* aFiles in CompareContestFiles' order. *)
 procedure SortContestFiles(aFiles: TContestFileList);
@@ -237,7 +239,8 @@ begin
       end;
 end;
 
-function CompareContestFiles(constref aLeft, aRight: TLatestContest): integer;
+function CompareContestFiles({$IF FPC_FULLVERSION >= 30203}const{$ELSE}constref{$ENDIF}
+   aLeft, aRight: TLatestContest): integer;
 begin
    (* Described first. *)
    if aLeft.Described <> aRight.Described then

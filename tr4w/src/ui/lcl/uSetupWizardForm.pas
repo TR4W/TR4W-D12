@@ -218,7 +218,7 @@ type
       tmrLookup: TTimer;
 
       procedure HandleShow(Sender: TObject);
-      procedure HandleClose(Sender: TObject; var Action: TCloseAction);
+      procedure HandleClose(Sender: TObject; var Action: Forms.TCloseAction);
       procedure HandleCloseQuery(Sender: TObject; var CanClose: boolean);
       procedure btnCtyDownloadClick(Sender: TObject);
       procedure btnBackClick(Sender: TObject);
@@ -2325,7 +2325,7 @@ begin
       end;
 end;
 
-procedure TfrmSetupWizard.HandleClose(Sender: TObject; var Action: TCloseAction);
+procedure TfrmSetupWizard.HandleClose(Sender: TObject; var Action: Forms.TCloseAction);
 begin
    FRotatorFinder.Cancel;
    (* Freed, not hidden: the next opening starts from what is on disk.
@@ -2336,11 +2336,11 @@ begin
      order that can fault. *)
    if FStartupMode then
       begin
-      Action := caHide;
+      Action := Forms.caHide;
       end
    else
       begin
-      Action := caFree;
+      Action := Forms.caFree;
       end;
 end;
 

@@ -67,6 +67,11 @@ unit uOpenSSLLoader;
   attempt simply succeeds on Linux and the symlink work stops running.  (Not on
   macOS, where that attempt is not made: see above.)
 
+  Newer FPC OpenSSL units remove DLLSSLName/DLLUtilName and accept full
+  library filenames through InitSSLInterface instead. Test for the old API's
+  declaration rather than a compiler version: packaged 3.2.3 snapshots differ.
+  Only the old API needs the Linux symlink and Darwin suffix adjustments.
+
   WHY NOT INDY, which is what this program used before: Indy 10.6.3.3 does not
   fail to FIND OpenSSL 3, it REFUSES it -- "Unsupported SSL Library version:
   300000D0" -- with and without the symlink, measured both ways.  That is a
@@ -397,7 +402,11 @@ begin
    if InitSSLInterface then
       begin
       GUsable     := True;
+{$IF DECLARED(DLLSSLName)}
       GDiagnostic := 'OpenSSL loaded as ' + DLLSSLName;
+{$ELSE}
+      GDiagnostic := 'OpenSSL loaded by the system library search';
+{$ENDIF}
       Result      := True;
       Exit;
       end;
@@ -415,6 +424,7 @@ begin
       Exit;
       end;
 
+{$IF DECLARED(DLLSSLName)}
    dir := IncludeTrailingPathDelimiter(SettingsDir) + 'ssl';
    if not ForceDirectories(dir) then
       begin
@@ -435,15 +445,19 @@ begin
    DLLSSLName  := IncludeTrailingPathDelimiter(dir) + 'libssl';
    DLLUtilName := IncludeTrailingPathDelimiter(dir) + 'libcrypto';
 
-   if InitSSLInterface then
+   GUsable := InitSSLInterface;
+{$ELSE}
+   GUsable := InitSSLInterface(sslPath, cryptoPath);
+{$ENDIF}
+   if GUsable then
       begin
       GUsable     := True;
-      GDiagnostic := 'OpenSSL loaded from ' + sslPath + ' via ' + DLLSSLName;
+      GDiagnostic := 'OpenSSL loaded from ' + sslPath;
       Result      := True;
       Exit;
       end;
 
-   GDiagnostic := 'found ' + sslPath + ' and linked it, but OpenSSL still '
+   GDiagnostic := 'found ' + sslPath + ', but OpenSSL still '
                   + 'would not initialise';
    Result := False;
 {$ELSE}
@@ -508,10 +522,15 @@ begin
          Continue;
          end;
 
+{$IF DECLARED(DLLSSLName)}
       DLLVersions[2] := DylibVersionSuffix(sslPath, 'libssl');
       DLLSSLName     := IncludeTrailingPathDelimiter(dir) + 'libssl';
       DLLUtilName    := IncludeTrailingPathDelimiter(dir) + 'libcrypto';
-      if InitSSLInterface then
+      GUsable := InitSSLInterface;
+{$ELSE}
+      GUsable := InitSSLInterface(sslPath, cryptoPath);
+{$ENDIF}
+      if GUsable then
          begin
          GUsable     := True;
          GDiagnostic := 'OpenSSL loaded from ' + sslPath;
@@ -530,7 +549,7 @@ begin
                   + 'TR4W.app is incomplete.';
    Result := False;
 {$ELSE}
-   GDiagnostic := 'OpenSSL could not be initialised (' + DLLSSLName + ')';
+   GDiagnostic := 'OpenSSL could not be initialised by the system library search';
    Result := False;
 {$ENDIF}
 {$ENDIF}
