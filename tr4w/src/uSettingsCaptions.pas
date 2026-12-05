@@ -68,6 +68,7 @@ resourcestring
    RS_APPEARANCE_NOCAPTION                    = 'Tool windows have no title bar';
    RS_APPEARANCE_NOCOLUMNHEADER               = 'Hide the log column headings';
    RS_APPEARANCE_SHOWGRIDLINES                = 'Draw gridlines in the log';
+   RS_APPEARANCE_SHOWCONTESTTIMELEFT          = 'Show time left in contest';
    RS_APPEARANCE_LANGUAGE                     = 'Language';
    (* Not a label: the first item of the Language drop-down, meaning "store
      nothing and follow the operating system". *)

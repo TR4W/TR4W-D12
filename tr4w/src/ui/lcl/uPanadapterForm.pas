@@ -457,6 +457,7 @@ function PanadapterWasOpen(const aSlot: integer): boolean;
 implementation
 
 uses
+   uMainForm,   // WindowIsOpen, ForgetHiddenWindow (issue 422)
    uLCLFormHelpers,     // LeaveFormUnowned -- a tool window has no owner form
    Types,               // IntersectRect -- the RTL one, not Windows
    uWindowLayoutStore,  // the bounds, keyed by name
@@ -670,6 +671,8 @@ begin
      window next time.  True here would reopen, next run, a window they
      had just dismissed. }
    SaveCurrentBounds(False);
+   // Closed while the main window was minimised: restore must not reopen it.
+   ForgetHiddenWindow(Self);
 
    // Closing STOPS THE STREAM.  It is a second TCP socket and ~150 KB/s; a
    // hidden window quietly consuming that would be a cost nobody asked for.
@@ -1774,7 +1777,7 @@ end;
 function TfrmPanadapter.LayoutDiffersFromDisk: boolean;
 begin
    Result := (not FHaveSaved)
-             or (FSavedVisible <> Visible)
+             or (FSavedVisible <> WindowIsOpen(Self))
              or (not EqualRect(FSavedBounds, LiveBounds));
 end;
 
@@ -2765,7 +2768,7 @@ begin
            open -- which is the whole point.  Before this, bounds were written
            in HandleClose alone, so an operator who moved the window and then
            quit saved nothing at all (NY4I, 2026-08-26). }
-         GPanForms[slot].SaveCurrentBounds(GPanForms[slot].Visible);
+         GPanForms[slot].SaveCurrentBounds(WindowIsOpen(GPanForms[slot]));
          end;
       end;
 end;

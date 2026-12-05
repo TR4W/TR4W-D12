@@ -674,6 +674,7 @@ type
       chkNoCaption: TCheckBox;
       chkNoColumnHeader: TCheckBox;
       chkShowGridlines: TCheckBox;
+      chkShowContestTimeLeft: TCheckBox;
       (* THE DISPLAY LANGUAGE. Bound like any other setting; its items are
         captions ('Deutsch (de)') over catalogue codes -- see
         TSettingBase.ValueCaption. *)
@@ -7766,6 +7767,7 @@ begin
    FBindings.Bind(chkNoCaption,          'appearance.noCaption');
    FBindings.Bind(chkNoColumnHeader,     'appearance.noColumnHeader');
    FBindings.Bind(chkShowGridlines,      'appearance.showGridlines');
+   FBindings.Bind(chkShowContestTimeLeft, 'appearance.showContestTimeLeft');
    FBindings.Bind(cbxLanguage,           'appearance.language');
 
    FBindings.Bind(chkDVKEnable,          'audio.dvk.enable');

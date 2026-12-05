@@ -14727,3 +14727,34 @@ msgstr ""
 #, fuzzy
 msgid "MY STATE/PROV"
 msgstr ""
+
+#: uappstrings.scontesttimeleft
+#, fuzzy
+msgid "%s left"
+msgstr ""
+
+#: uappstrings.scontesttimestartsin
+#, fuzzy
+msgid "Starts in %s"
+msgstr ""
+
+#: tprefsform.chkshowcontesttimeleft.caption
+#: usettingscaptions.rs_appearance_showcontesttimeleft
+#, fuzzy
+msgid "Show time left in contest"
+msgstr ""
+
+#: uappstrings.scontesttimeover
+#, fuzzy
+msgid "Contest over"
+msgstr ""
+
+#: uappstrings.scontesttimestartsathint
+#, fuzzy
+msgid "Starts %s"
+msgstr ""
+
+#: uappstrings.scontesttimeendsathint
+#, fuzzy
+msgid "Ends %s"
+msgstr ""

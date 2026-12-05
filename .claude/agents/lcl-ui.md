@@ -1153,3 +1153,19 @@ Every other agent — each owns a window. `i18n` on any caption.
   it is silently not compiled.
 - **`ParamStr(0)` on macOS is as typed**, possibly relative. `uAppPaths` makes it absolute at startup;
   go through it.
+
+## Minimise and the tool windows (#422)
+
+- The tool windows are unowned, so minimising the main window hides them by hand
+  (`uMainForm.HideWindowsWithTheMainWindow`).
+- **A layout save asks `WindowIsOpen`, never `Visible`**, or a quit while minimised records the
+  window as closed. A close handler that records "closed" also calls `ForgetHiddenWindow`.
+- `OnHide`/`OnShow` fire on every minimise and restore, not only on an operator's open and close.
+
+## Contest time left (#243)
+
+- The decision is `uContestTimeLeft` (one timed period only, UTC); `MainUnit` only paints it.
+- Text, warning level and tooltip each come from the leaf; the tick writes each only when it changed.
+- The warning colour is a rule in `RefreshMainWindowElementColors`' sweep, reading
+  `GContestTimeLeftWarning`. Writing it only from the tick would be undone by the next sweep.
+- `ShowHint` is set in code: the panel's `.lfm` block belongs to `gen_main_elements.py`.

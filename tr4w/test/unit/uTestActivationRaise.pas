@@ -48,12 +48,14 @@ type
       procedure Test_ARaiseCannotFeedItself;
       procedure Test_ArmingCountsAsARaise;
       procedure Test_OnlyTheFinishedRestoreArmsTheRaise;
+      procedure Test_WindowsHiddenWithTheMainOneStayOpen;
    end;
 
 implementation
 
 uses
    SysUtils,
+   Forms,
    uMainForm,
    uTestAutomaticXQSO;   (* SourceText -- a file under tr4w/src, as text *)
 
@@ -208,8 +210,44 @@ begin
               'a clock reading before the raise is never an echo');
 end;
 
+(* ISSUE 422. A window hidden by a minimise still counts as open, which is
+  what the layout save writes; one closed while hidden does not come back.
+  Two plain forms; whatever else the suite left showing is hidden and shown
+  again with them. *)
+procedure TActivationRaiseTests.Test_WindowsHiddenWithTheMainOneStayOpen;
+var
+   kept, closed: TForm;
+begin
+   BeginTest('Test_WindowsHiddenWithTheMainOneStayOpen');
+   kept := TForm.CreateNew(nil);
+   closed := TForm.CreateNew(nil);
+   try
+      kept.Show;
+      closed.Show;
+
+      HideWindowsWithTheMainWindow;
+      CheckFalse(kept.Visible, 'hidden');
+      CheckTrue(WindowIsOpen(kept), 'and still open');
+
+      HideWindowsWithTheMainWindow;
+      CheckTrue(WindowIsOpen(kept), 'a second minimise keeps the list');
+
+      ForgetHiddenWindow(closed);
+      CheckFalse(WindowIsOpen(closed), 'closed while hidden');
+
+      ShowWindowsHiddenWithTheMainWindow;
+      CheckTrue(kept.Visible, 'shown again');
+      CheckFalse(closed.Visible, 'the closed one stays closed');
+      CheckFalse(IsHiddenWithTheMainWindow(kept), 'the list is empty');
+   finally
+      kept.Free;
+      closed.Free;
+   end;
+end;
+
 procedure TActivationRaiseTests.RunAllTests;
 begin
+   Test_WindowsHiddenWithTheMainOneStayOpen;
    Test_ARaiseCannotFeedItself;
    Test_RaisesWhenActiveAndNothingBlocks;
    Test_NeverOverAModal;

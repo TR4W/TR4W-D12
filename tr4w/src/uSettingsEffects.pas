@@ -254,6 +254,11 @@ const
      whatever is open, so the change shows without a restart. *)
    NO_COLUMN_HEADER = 'MainWindow.NoColumnHeader';
 
+   (* THE CONTEST TIME LEFT PANEL (issue 243). Hidden or shown again on Save,
+     without a restart; whether the contest counts down at all was decided
+     once at set-up and is not re-read here. *)
+   SHOW_CONTEST_TIME_LEFT = 'MainWindow.ShowContestTimeLeft';
+
    (* THE NEXT SERIAL NUMBER ON SCREEN, crP: 5. The panel shows what will
      be sent, and whether an abandoned QSO gives its number back changes
      that -- so the display has to follow the setting rather than wait
@@ -670,6 +675,13 @@ begin
       (* Every TLogGrid on an open form and the two list views; a window not
         built yet reads the setting when it is. *)
       ApplyColumnHeadersToOpenWindows;
+      end;
+
+   if UnicodeSameText(aPath, SHOW_CONTEST_TIME_LEFT) then
+      begin
+      (* MainUnit's: a ShowElement and one refresh, no log read, and safe
+        before the window or the contest exists. *)
+      ApplyContestTimeLeftSetting;
       end;
 
    if InGroup(aPath, BAND_MAP) or InGroup(aPath, BANDS)

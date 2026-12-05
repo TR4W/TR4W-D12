@@ -1059,6 +1059,19 @@ object TR4WMainForm: TTR4WMainForm
       ParentFont = False
       TabOrder = 43
     end
+    object pnlContestTimeLeft: TElementPanel
+      Left = 408
+      Height = 17
+      Top = 102
+      Width = 136
+      Alignment = taCenter
+      AutoSize = False
+      BevelOuter = bvNone
+      Caption = ''
+      ParentColor = False
+      ParentFont = False
+      TabOrder = 44
+    end
   end
   object pnlBottomBand: TPanel
     Left = 0

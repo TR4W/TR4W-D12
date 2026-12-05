@@ -579,11 +579,11 @@ type
    end;
 
    (*
-     THE MAIN WINDOW'S APPEARANCE -- four flags an operator sets once and
+     THE MAIN WINDOW'S APPEARANCE -- flags an operator sets once and
      forgets, which the settings store has always grouped under
-     "appearance.".
+     "appearance." (four from D7, plus SHOW CONTEST TIME LEFT, 2026-12-04).
 
-     ALL FOUR CARRY AN ALIAS, and for the usual reason: TR4W's command
+     EVERY ONE CARRIES AN ALIAS, and for the usual reason: TR4W's command
      vocabulary is flat, so the names are NO BORDER and SHOW GRIDLINES rather
      than MAIN WINDOW NO BORDER. A property path necessarily puts the group
      first.
@@ -600,12 +600,14 @@ type
       FNoCaption: boolean;
       FNoColumnHeader: boolean;
       FShowGridlines: boolean;
+      FShowContestTimeLeft: boolean;
       FRateDisplay: RateDisplayType;
       FHourDisplay: HourDisplayType;
       FUserInfoShown: UserInfoType;
       FAlertColor: string;
       procedure SetNoColumnHeader(aValue: boolean);
       procedure SetShowGridlines(aValue: boolean);
+      procedure SetShowContestTimeLeft(aValue: boolean);
    public
       constructor Create;
    published
@@ -631,6 +633,15 @@ type
         issue 352 gave it a setter: the property wrote its field directly, and
         only a setter raises Changed. *)
       property ShowGridlines: boolean read FShowGridlines write SetShowGridlines;
+      (* SHOW CONTEST TIME LEFT, aliased (new, no CFGCA row; NY4I, issue 243,
+        2026-12-04). Whether the main window's CONTEST TIME LEFT panel
+        (mweContestTimeLeft) may be shown at all. On, the panel shows only for
+        a contest whose schedule is one timed period, as uContestTimeLeft
+        decides; off, it is hidden whatever the contest. DEFAULT TRUE, set in
+        the constructor: a tr4w.json without the member keeps it. The setter
+        raises Changed, so uSettingsEffects applies it on Save. *)
+      property ShowContestTimeLeft: boolean
+         read FShowContestTimeLeft write SetShowContestTimeLeft;
       (* ROW COUNT (RowCount, the global LinesInEditableLog in VC.pas) WAS
         RETIRED 2026-11-21 (NY4I). It had become only the log pane's starting
         height; the window's height decides that now, restored from the saved
@@ -5723,8 +5734,10 @@ end;
 constructor TMainWindowSettings.Create;
 begin
    inherited Create;
-   (* The values VC.pas' declarations carried. The four booleans keep the
-     False the field initialiser gives them, which is also what they had. *)
+   (* The values VC.pas' declarations carried. The four D7 booleans keep the
+     False the field initialiser gives them, which is also what they had.
+     ShowContestTimeLeft is newer and defaults True (NY4I). *)
+   FShowContestTimeLeft := True;
    // logwind's declaration commented its default as QSOs, and zero is it.
    FRateDisplay := QSOs;
    FHourDisplay := ThisHour;
@@ -5748,6 +5761,11 @@ end;
 procedure TMainWindowSettings.SetShowGridlines(aValue: boolean);
 begin
    SetBool(FShowGridlines, aValue, 'ShowGridlines');
+end;
+
+procedure TMainWindowSettings.SetShowContestTimeLeft(aValue: boolean);
+begin
+   SetBool(FShowContestTimeLeft, aValue, 'ShowContestTimeLeft');
 end;
 
 procedure TMessageSettings.SetAutoQslInterval(aValue: TAutoQslInterval);
@@ -6784,11 +6802,12 @@ begin
    Alias('ENABLE N1MM LOG LISTENER',     'Wsjtx.N1mmListenerEnabled');
    Alias('N1MM LISTEN ADDRESS',          'Wsjtx.N1mmListenAddress');
 
-   (* The four main-window appearance flags. Flat names, every one. *)
+   (* The main-window appearance flags. Flat names, every one. *)
    Alias('NO BORDER',        'MainWindow.NoBorder');
    Alias('NO CAPTION',       'MainWindow.NoCaption');
    Alias('NO COLUMN HEADER', 'MainWindow.NoColumnHeader');
    Alias('SHOW GRIDLINES',   'MainWindow.ShowGridlines');
+   Alias('SHOW CONTEST TIME LEFT', 'MainWindow.ShowContestTimeLeft');
 
    (* The multi-op network's four, none of which name the network. *)
    Alias('ALLOW AUTO UPDATE',          'Network.AllowAutoUpdate');

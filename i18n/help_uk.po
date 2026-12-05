@@ -2766,3 +2766,8 @@ msgctxt "TC_HELP_INITIAL_EXCHANGE_SOURCE"
 msgid "Normally set automatically by the contest: CONTEST DEFAULT lets the contest choose how the initial exchange is filled in. Choose another value only to override that choice for this contest: NONE, NAME, NAME QTH, CHECK SECTION, SECTION, QTH, FOC NUMBER, GRID, ZONE, USER 1 to USER 5 (from the TRMASTER.DTA database), or CUSTOM, which builds it from the CUSTOM INITIAL EXCHANGE STRING. It changes only what is filled in; the exchange, multiplier and scoring rules stay with the contest. The initial exchange file, the memory of an earlier contact and anything the contest fills in from the callsign itself (such as a DX prefix in a QSO party) still work, even with NONE."
 msgstr ""
 
+#. Config command: SHOW CONTEST TIME LEFT   (default: TRUE)
+msgctxt "TC_HELP_SHOW_CONTEST_TIME_LEFT"
+msgid "When this parameter is TRUE, the main window shows how much of the contest is left: the time to the start in the 24 hours before it, and the time left while it runs. It is shown only for a contest with one fixed start and end time. FALSE hides it. The change is shown at once."
+msgstr ""
+

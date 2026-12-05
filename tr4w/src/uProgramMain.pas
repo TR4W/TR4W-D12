@@ -248,6 +248,7 @@ uses
   uClockChange,
   uContestDates,
   uContestSchedule,
+  uContestTimeLeft,
   uClusterTokens,
   uClusterHostList,
   uClusterCommandsFile,

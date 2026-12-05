@@ -1705,6 +1705,11 @@ msgctxt "tprefsform.chkshowgridlines.caption"
 msgid "Draw gridlines in the log"
 msgstr ""
 
+#: tprefsform.chkshowcontesttimeleft.caption
+msgctxt "tprefsform.chkshowcontesttimeleft.caption"
+msgid "Show time left in contest"
+msgstr ""
+
 #: tprefsform.chkskipactiveband.caption
 msgctxt "tprefsform.chkskipactiveband.caption"
 msgid "Skip the band the other radio is on"
@@ -3189,6 +3194,11 @@ msgstr ""
 #: usettingscaptions.rs_appearance_showgridlines
 msgctxt "usettingscaptions.rs_appearance_showgridlines"
 msgid "Draw gridlines in the log"
+msgstr ""
+
+#: usettingscaptions.rs_appearance_showcontesttimeleft
+msgctxt "usettingscaptions.rs_appearance_showcontesttimeleft"
+msgid "Show time left in contest"
 msgstr ""
 
 #: usettingscaptions.rs_audio_dvk_enable

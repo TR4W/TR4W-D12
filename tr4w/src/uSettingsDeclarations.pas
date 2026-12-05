@@ -209,6 +209,9 @@ begin
                          RS_APPEARANCE_NOCOLUMNHEADER);
    RegisterModelSetting( 'appearance.showGridlines',          'SHOW GRIDLINES',
                          RS_APPEARANCE_SHOWGRIDLINES);
+   (* The main window's CONTEST TIME LEFT panel, issue 243, 2026-12-04. *)
+   RegisterModelSetting( 'appearance.showContestTimeLeft',    'SHOW CONTEST TIME LEFT',
+                         RS_APPEARANCE_SHOWCONTESTTIMELEFT);
 
    (* THE DISPLAY LANGUAGE, 2026-09-19. Needs a restart, and genuinely: the
      catalogue is loaded once, before the first form streams. Its values are

@@ -486,7 +486,7 @@ begin
            moment two settings were added, which is exactly what it is for --
            a derived name that invents a command TR4W never had would start
            claiming a multi-op peer message. *)
-         CheckEquals(325, names.Count,
+         CheckEquals(326, names.Count,
                      'one name per migrated setting, plus the eleven that'
                      + ' answer to more than one -- MY STATE/MY QTH, the'
                      + ' eight mode-less message spellings, and QUICK QSL'
@@ -573,7 +573,10 @@ begin
                      + ' INITIAL EXCHANGE SOURCE, the operator''s override of'
                      + ' the contest''s initial exchange lookup (a new name:'
                      + ' the retired INITIAL EXCHANGE stays ignored),'
-                     + ' contest-scoped, issue 391, 2026-12-02');
+                     + ' contest-scoped, issue 391, 2026-12-02; 326 with'
+                     + ' SHOW CONTEST TIME LEFT, the main window''s'
+                     + ' countdown panel (new, no CFGCA row, issue 243),'
+                     + ' 2026-12-04');
       finally
          names.Free;
       end;
@@ -2130,6 +2133,7 @@ const
       + '"SHORT 2",'
       + '"SHORT 9",'
       + '"SHORT INTEGERS",'
+      + '"SHOW CONTEST TIME LEFT",'
       + '"SHOW DOMESTIC MULTIPLIER NAME",'
       + '"SHOW FREQUENCY IN LOG",'
       + '"SHOW GRIDLINES",'

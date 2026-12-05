@@ -33,8 +33,9 @@
 #   x86_64-win64\libtailcat.dll          the result
 #   x86_64-win64\libtailcat.built.txt    what it was built from (the cache key)
 #   x86_64-win64\libtailcat-NOTICES.txt  the licence of every module linked in
-# and the DLL alone is then copied to tr4w\redist\x86_64-win64\, from where
-# Build-App.ps1 stages every *.dll beside the 64-bit exe.
+# and the DLL is then copied to tr4w\redist\x86_64-win64\, from where
+# Build-App.ps1 stages every *.dll beside the 64-bit exe. The notices are copied
+# to <repo>\build-out\tailcat\x86_64-win64\, from where full.nsi packs them.
 #
 # IT FAILS CLOSED. A checkout that is not the pinned commit, a toolchain archive
 # whose checksum differs, a linked module with no licence file, or an output that
@@ -67,6 +68,8 @@ if ($RedistDir -eq '')
    $RedistDir = Join-Path $TR4W_DIR "redist\$TARGET"
    }
 $STAGED = Join-Path $RedistDir 'libtailcat.dll'
+# full.nsi reads the notices from this one place, wherever the cache is.
+$STAGED_NOTICES = Join-Path $REPO_ROOT "build-out\tailcat\$TARGET\libtailcat-NOTICES.txt"
 
 function Fail
    {
@@ -74,6 +77,18 @@ function Fail
 
    Write-Host "Build-Tailcat: FAILED: $Text" -ForegroundColor Red
    exit 1
+   }
+
+# Put the notices where the installer looks. With the default TAILCAT_WORK they
+# are already there; CI keeps the cache outside the workspace, and 5.1.11 and
+# 5.1.12 shipped the DLL without them because only the DLL was copied.
+function Publish-Notices
+   {
+   if ([IO.Path]::GetFullPath($NOTICES) -ne [IO.Path]::GetFullPath($STAGED_NOTICES))
+      {
+      New-Item -ItemType Directory -Force -Path (Split-Path $STAGED_NOTICES -Parent) | Out-Null
+      Copy-Item -LiteralPath $NOTICES -Destination $STAGED_NOTICES -Force
+      }
    }
 
 # ---------------------------------------------------------------------------
@@ -228,6 +243,7 @@ if (-not $Force -and (Test-UpToDate))
          }
       Write-Host "Build-Tailcat: cached build restaged into $RedistDir."
       }
+   Publish-Notices
    Write-Host 'Build-Tailcat: up to date, nothing built.'
    Show-Result -Path $STAGED
    exit 0
@@ -494,6 +510,7 @@ if ((Get-Sha256 -Path $STAGED) -ne $sha)
    {
    Fail "the copy in $RedistDir does not match the DLL that was built"
    }
+Publish-Notices
 
 Write-Host 'Build-Tailcat: BUILD OK'
 Show-Result -Path $STAGED

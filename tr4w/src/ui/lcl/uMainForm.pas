@@ -169,6 +169,7 @@ type
     pnlClock: TElementPanel;
     pnlCodeSpeed: TElementPanel;
     pnlComputerID: TElementPanel;
+    pnlContestTimeLeft: TElementPanel;
     pnlCountryName: TElementPanel;
     pnlCQQSOCounter: TElementPanel;
     pnlCQTotal: TElementPanel;
@@ -693,6 +694,19 @@ const
 function RaisedWithTheMainWindow(const aIsMain, aShowing, aMinimized,
                                  aHasParent, aIsHint: boolean): boolean;
 
+(* MINIMISING THE MAIN WINDOW HIDES TR4W's OTHER WINDOWS, AND RESTORING IT
+  SHOWS THOSE AGAIN (issue 422). The tool windows are unowned on purpose
+  (issue 1), so the window system does not do this for us. A window hidden
+  here is still OPEN: every layout save asks WindowIsOpen, not Visible, or a
+  quit while minimised would record every one of them as closed. Closing one
+  while it is hidden calls ForgetHiddenWindow, so restore does not bring it
+  back. *)
+procedure HideWindowsWithTheMainWindow;
+procedure ShowWindowsHiddenWithTheMainWindow;
+function IsHiddenWithTheMainWindow(const aForm: TCustomForm): boolean;
+function WindowIsOpen(const aForm: TCustomForm): boolean;
+procedure ForgetHiddenWindow(const aForm: TCustomForm);
+
 (* THE POSSIBLE-CALL STRIP: its colours, once.
 
   DESIGNED IN uMainForm.lfm (a TStringGrid that holds its callsigns) and
@@ -1135,6 +1149,7 @@ uses
    uPanelUpdate,       // StatusSubsystemName -- the name each status ends with
    uMainLayout,        // LogRowHeight -- the log grids' row height at a scale
    LazMethodList,      // TMethodList -- the main scale's observers
+   uLCLFormHelpers,    // ShowWithoutTakingFocus -- restoring after a minimise
    MainUnit;           // LogRowTextFor, Config -- see CreateTR4WEditableLog
 
 const
@@ -1211,7 +1226,7 @@ var
    { Each element and the component that shows it.  Generated from the same
      table as the .lfm, so a row added to TWindows[] cannot reach one and
      miss the other. }
-   ELEMENT_COMPONENTS: array[0 .. 43] of
+   ELEMENT_COMPONENTS: array[0 .. 44] of
       record
          Element: TMainWindowElement;
          Name:    string;
@@ -1222,6 +1237,7 @@ var
       (Element: mweClock; Name: 'pnlClock'),
       (Element: mweCodeSpeed; Name: 'pnlCodeSpeed'),
       (Element: mweComputerID; Name: 'pnlComputerID'),
+      (Element: mweContestTimeLeft; Name: 'pnlContestTimeLeft'),
       (Element: mweCountryName; Name: 'pnlCountryName'),
       (Element: mweCQQSOCounter; Name: 'pnlCQQSOCounter'),
       (Element: mweCQTotal; Name: 'pnlCQTotal'),
@@ -3701,6 +3717,15 @@ end;
 
 procedure TTR4WMainForm.MainFormWindowStateChange(Sender: TObject);
 begin
+   if WindowState = wsMinimized then
+      begin
+      HideWindowsWithTheMainWindow;
+      end
+   else
+      begin
+      ShowWindowsHiddenWithTheMainWindow;
+      end;
+
    (* ShowWindow ON ANOTHER PROGRAM'S WINDOW, AND WINDOWS-ONLY.
 
      MMTTY is a separate EXE -- WinExec'd, not a DLL -- and MMTTYEngine is its
@@ -4828,6 +4853,102 @@ begin
              (not aMinimized) and
              (not aHasParent) and
              (not aIsHint);
+end;
+
+var
+   (* Bottom-most first, so showing them in order rebuilds the stacking.
+     A pointer here is only ever compared until Screen confirms it still
+     exists. *)
+   GHiddenWithMain: array of TCustomForm;
+
+function IsHiddenWithTheMainWindow(const aForm: TCustomForm): boolean;
+var
+   i: integer;
+begin
+   Result := False;
+   for i := 0 to High(GHiddenWithMain) do
+      begin
+      if (aForm <> nil) and (GHiddenWithMain[i] = aForm) then
+         begin
+         Result := True;
+         Exit;
+         end;
+      end;
+end;
+
+function WindowIsOpen(const aForm: TCustomForm): boolean;
+begin
+   Result := (aForm <> nil) and
+             (aForm.Visible or IsHiddenWithTheMainWindow(aForm));
+end;
+
+procedure ForgetHiddenWindow(const aForm: TCustomForm);
+var
+   i: integer;
+begin
+   for i := 0 to High(GHiddenWithMain) do
+      begin
+      if GHiddenWithMain[i] = aForm then
+         begin
+         GHiddenWithMain[i] := nil;
+         end;
+      end;
+end;
+
+procedure HideWindowsWithTheMainWindow;
+var
+   i: integer;
+   f: TCustomForm;
+begin
+   (* A second minimise notification must not empty the list. *)
+   if Length(GHiddenWithMain) > 0 then
+      begin
+      Exit;
+      end;
+
+   (* A dialog inside ShowModal must not be hidden under itself (Show Desktop
+     can minimise with one up). *)
+   if Screen.GetCurrentModalForm <> nil then
+      begin
+      Exit;
+      end;
+
+   for i := Screen.CustomFormZOrderCount - 1 downto 0 do
+      begin
+      f := Screen.CustomFormsZOrdered[i];
+      (* Minimised is passed as False: a tool window the operator minimised
+        goes too, and comes back minimised. *)
+      if RaisedWithTheMainWindow(f = TR4WMainForm, f.Visible, False,
+                                 f.Parent <> nil, f is THintWindow) then
+         begin
+         SetLength(GHiddenWithMain, Length(GHiddenWithMain) + 1);
+         GHiddenWithMain[High(GHiddenWithMain)] := f;
+         end;
+      end;
+
+   (* Hidden after the list is complete: hiding reorders the Z list. *)
+   for i := 0 to High(GHiddenWithMain) do
+      begin
+      GHiddenWithMain[i].Visible := False;
+      end;
+end;
+
+procedure ShowWindowsHiddenWithTheMainWindow;
+var
+   i, j: integer;
+begin
+   for i := 0 to High(GHiddenWithMain) do
+      begin
+      for j := 0 to Screen.CustomFormCount - 1 do
+         begin
+         if Screen.CustomForms[j] = GHiddenWithMain[i] then
+            begin
+            ShowWithoutTakingFocus(Screen.CustomForms[j]);
+            Break;
+            end;
+         end;
+      end;
+   SetLength(GHiddenWithMain, 0);
 end;
 
 procedure TActivationRaiser.ApplicationActivated(Sender: TObject);

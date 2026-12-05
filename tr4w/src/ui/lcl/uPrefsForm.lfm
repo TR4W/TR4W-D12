@@ -3582,6 +3582,17 @@ object PrefsForm: TPrefsForm
         Caption = 'Draw gridlines in the log'
         TabOrder = 8
       end
+      object chkShowContestTimeLeft: TCheckBox
+        AnchorSideTop.Control = chkShowGridlines
+        AnchorSideTop.Side = asrBottom
+        Left = 12
+        Height = 22
+        Top = 338
+        Width = 540
+        BorderSpacing.Top = 4
+        Caption = 'Show time left in contest'
+        TabOrder = 9
+      end
     end
     object layBackup: TPanel
       Tag = 9

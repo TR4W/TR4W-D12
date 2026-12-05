@@ -1370,6 +1370,11 @@ msgctxt "TC_HELP_SHORT_INTEGERS"
 msgid "When this parameter is TRUE, TR4W will allow short abbreviations for some integers when they are sent as part of a QSO number. The actual abbreviations that are used can be programmed using the Alt-P command or the SHORT 0, SHORT 1, SHORT 2, and SHORT 9 commands."
 msgstr "When this parameter is TRUE, TR4W will allow short abbreviations for some integers when they are sent as part of a QSO number. The actual abbreviations that are used can be programmed using the Alt-P command or the SHORT 0, SHORT 1, SHORT 2, and SHORT 9 commands."
 
+#. Config command: SHOW CONTEST TIME LEFT   (default: TRUE)
+msgctxt "TC_HELP_SHOW_CONTEST_TIME_LEFT"
+msgid "When this parameter is TRUE, the main window shows how much of the contest is left: the time to the start in the 24 hours before it, and the time left while it runs. It is shown only for a contest with one fixed start and end time. FALSE hides it. The change is shown at once."
+msgstr "When this parameter is TRUE, the main window shows how much of the contest is left: the time to the start in the 24 hours before it, and the time left while it runs. It is shown only for a contest with one fixed start and end time. FALSE hides it. The change is shown at once."
+
 #. Config command: SHOW DOMESTIC MULTIPLIER NAME   (default: FALSE)
 msgctxt "TC_HELP_SHOW_DOMESTIC_MULTIPLIER_NAME"
 msgid "When this parameter is TRUE, the remaining multipliers window lists each domestic multiplier by the name its domestic multiplier (.dom) file gives it (the entry starting with ^), where it has one, instead of its abbreviation, and widens the column to fit. The change is shown at once."

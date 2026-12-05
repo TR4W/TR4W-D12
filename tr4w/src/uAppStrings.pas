@@ -1751,6 +1751,22 @@ resourcestring
      SHORT; a longer translation wraps onto the reason's line. *)
    SEntryStatusQsoNotSaved = 'QSO not saved';
    SEntryStatusLogReadOnly = 'Log read-only';
+
+   (* THE MAIN WINDOW'S CONTEST TIME LEFT PANEL (issue 243, uContestTimeLeft).
+     %s is a duration: '36h 31min', '5h 07min', '42min' or, under ten
+     minutes, '9:59' (minutes:seconds). h and min are international symbols
+     and are not translated. The panel is eight grid units wide; KEEP THESE
+     SHORT -- a longer translation is drawn in a smaller font. 'Starts in'
+     shows only in the 24 hours before a contest's start; '%s left' while it
+     runs; 'Contest over' for one hour after its end. *)
+   SContestTimeStartsIn = 'Starts in %s';
+   SContestTimeLeft = '%s left';
+   SContestTimeOver = 'Contest over';
+   (* THE SAME PANEL'S TOOLTIP: the exact UTC instant of the start (before
+     it) or of the end (while it runs). %s is '2100Z Sat' -- the UTC time
+     with a Z, then the short day name (translated separately). *)
+   SContestTimeStartsAtHint = 'Starts %s';
+   SContestTimeEndsAtHint = 'Ends %s';
    (* The names the call and exchange fields give assistive technology
      (AccessibleName). *)
    SEntryFieldCallName = 'Call';

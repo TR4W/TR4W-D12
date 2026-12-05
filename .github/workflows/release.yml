@@ -245,6 +245,9 @@ jobs:
           $dll = Join-Path $env:GITHUB_WORKSPACE 'tr4w\redist\x86_64-win64\libtailcat.dll'
           if (-not (Test-Path $dll)) { throw "libtailcat.dll was not produced at $dll" }
           Write-Host "  libtailcat.dll: $((Get-Item $dll).Length) bytes"
+          # full.nsi takes the notices with /nonfatal, so a release checks here.
+          $notices = Join-Path $env:GITHUB_WORKSPACE 'build-out\tailcat\x86_64-win64\libtailcat-NOTICES.txt'
+          if (-not (Test-Path $notices)) { throw "The libtailcat licence notices are not at $notices" }
 
       # ---------------------------------------------------------------
       # ONE packaging path. FullBuild.ps1 runs the lints, builds and RUNS the

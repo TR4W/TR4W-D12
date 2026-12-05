@@ -258,6 +258,10 @@ begin
    CheckFalse(Settings.MainWindow.NoCaption,      'NoCaption was False');
    CheckFalse(Settings.MainWindow.NoColumnHeader, 'NoColumnHeader was False');
    CheckFalse(Settings.MainWindow.ShowGridlines,  'ShowGridlines was False');
+   (* NEWER, AND TRUE (NY4I, issue 243): the CONTEST TIME LEFT panel shows
+     unless the operator turns it off. *)
+   CheckTrue(Settings.MainWindow.ShowContestTimeLeft,
+             'ShowContestTimeLeft defaults True');
    CheckFalse(Settings.Cw.IncludeFKeyNumber, 'IncludeFKeyNumber was False');
 end;
 

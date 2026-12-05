@@ -364,7 +364,7 @@ begin
 
    (* THE LIVE VISIBILITY, so quitting with the window open records it as open
      -- which is the point of saving at exit as well as at close. *)
-   SaveFormBounds(frmLogSearch, LAYOUT_NAME, frmLogSearch.Visible);
+   SaveFormBounds(frmLogSearch, LAYOUT_NAME, WindowIsOpen(frmLogSearch));
 end;
 
 procedure TfrmLogSearch.FormCreate(Sender: TObject);

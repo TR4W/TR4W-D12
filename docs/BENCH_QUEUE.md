@@ -1,5 +1,40 @@
 # Bench queue — what is waiting for a real run
 
+- [ ] **Open Log comes back in front (2026-12-04; lcl-ui, NOT RUN, Windows only).** With another
+  program's window behind TR4W: File > Open Log, then New Contest. The restarted window is in front with
+  the caret in the call field, and tr4w.log reads `[Startup] main window in the foreground: True`. If it
+  reads False, look for `[OpenLog] Windows would not let the new copy take the foreground`.
+
+- [ ] **Minimising the main window hides the other windows (#422, 2026-12-04; lcl-ui, NOT RUN, no unit
+  test).** With the band map, dupe sheet, function keys, a radio panel, the rotator and a panadapter
+  open, some overlapping: (1) minimise the main window: every TR4W window goes, one taskbar button stays.
+  (2) Restore: the same windows return in the same places and stacking, one that was closed beforehand
+  stays closed, and typing goes to the call field. (3) Quit from the taskbar while minimised and start
+  again: they all reopen. (4) Wait over a minute minimised (the layout autosave) before (3). (5) Use
+  Win+D and Show Desktop. (6) The rotator window's heading updates again after a restore. (7) Linux and
+  macOS: the same, each window manager.
+
+- [ ] **Contest time left panel (#243, 2026-12-04; lcl-ui, NOT RUN).** The decision is unit-tested
+  (`uTestContestTimeLeft`); the panel has never been seen. It sits in the top band on the beam heading row
+  (columns 24..31, row 6, left of the JA heading line) and exists only for a contest whose schedule is ONE timed period (CQ WW CW: yes;
+  a QSO party, General QSO: no panel). (1) Open CQ WW CW with the PC clock (UTC) inside its weekend: the
+  panel reads e.g. `12h 00min left` in the operator's own colours and steps once a minute; its tooltip
+  reads `Ends 0000Z Mon` (the real end instant, not 2359Z Sun). (1b) Within the last hour: `42min left`
+  on AMBER (palette ORANGE) with readable text; under 10 minutes `9:59 left` on RED (the ALERT COLOR),
+  stepping EVERY SECOND; at the end `Contest over` back in the operator's colours, for one hour, then
+  blank. While amber or red, change a colour in Preferences > Colors and Save: the warning stays; after
+  the end, the panel is in the new operator colours. (2) Set the clock to the Friday before, within
+  24 h: `Starts in 5h 30min` (tooltip `Starts 0000Z Sat`), never amber or red; more than 24 h before:
+  blank. (3) A Georgia QP log: no panel. (4) Open LAST
+  YEAR's CQ WW CW log during this year's running: it counts down (the log's dates play no part). (5) The text fits at the smallest and largest
+  window scale and in a long translation (`Starts in` in German). The longest English text is
+  `Starts in 24h 00min`: estimated (PIL, Arial Bold, not the LCL) at about 154 px in the 136 px cell at
+  ws 17 (one fewer hour digit is still over the cell), so the panel is expected to SHRINK its font
+  for the whole hours part of the lead-in (24 h to 1 h before the start) -- judge whether that reads. Running texts (`48h 00min left`, about 112 px) are estimated to fit. (6) SHOW CONTEST TIME LEFT
+  (Preferences > Appearance, "Show time left in contest", default on): with (1) showing, untick and
+  Save -- the panel goes at once, no restart; tick and Save -- it is back with the current text. With
+  it unticked, restart TR4W: no panel. With a Georgia QP log, ticking it shows nothing.
+
 - [ ] **Rotator window: current heading, call pre-fill, Stop turning (2026-12-04).** Unit tests only
   (loopback and byte tests); no controller and no window has been seen. Per rotator type on hand
   (table in `ROTATOR_BENCH_STATUS.md`): (1) Open Windows > Rotator: "Current heading" matches the

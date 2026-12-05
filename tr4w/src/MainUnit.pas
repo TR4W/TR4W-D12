@@ -604,6 +604,22 @@ procedure LayOutMainWindow(const aWS: integer);
 procedure RefreshSentExchange;
 procedure RefreshSentExchangeFor(const aBand: BandType; const aMode: ModeType);
 
+(* THE CONTEST TIME LEFT PANEL (issue 243; the rule is uContestTimeLeft's).
+  SetUpContestTimeLeft runs once a contest and its log are open (the end of
+  RestoreToolWindows): it shows the panel only for a contest whose schedule
+  is ONE timed period.
+  RefreshContestTimeLeft runs on OneSecondTick and writes the caption, the
+  tooltip and the warning colours each only when it changed; the colours
+  are also re-applied by RefreshMainWindowElementColors' sweep, which reads
+  the same level, so a palette change never wipes a warning and the end of
+  one restores the operator's colours. ApplyContestTimeLeftSetting is the SHOW CONTEST TIME
+  LEFT effect (uSettingsEffects): it re-decides the panel's visibility from the
+  setting and what set-up found, with no re-read of the log. MAIN THREAD ONLY:
+  from any other thread all three return. *)
+procedure SetUpContestTimeLeft;
+procedure RefreshContestTimeLeft;
+procedure ApplyContestTimeLeftSetting;
+
 (* THE BOTTOM BAND'S CONTROLS, STRETCHED ACROSS aBandWidth (uMainLayout.StretchX):
   the TWindows[] panels of that band, the entry fields, the progress bars, the
   minitour row and the auto-send arrow. BOUNDS ONLY -- no font is changed, so it
@@ -850,6 +866,10 @@ const
 implementation
 
 uses
+{$IFDEF WINDOWS}
+   (* FIRST, so every unit after it wins a name they share. Used QUALIFIED. *)
+   jwawinuser,       // AllowSetForegroundWindow -- FPC's Windows unit lacks it
+{$ENDIF}
    uSettingsModel,   // Settings -- where retired CFGCA rows live
    uQTCSeries,       (* QTCRecordCounts, QTCSeriesHighWater -- LoadinLog *)
    Version,          (* TR4W_WEBSITE -- Help > Home Page *)
@@ -966,7 +986,11 @@ uses
   uContestRegistry,  // ContestIdentity -- the contest's calendar ids, M1; ContestId, the handle (Q108 S2)
   uContestBase,      // QSOCountsTowardTotals -- which records the loader counts, M6
   uContestFactory,   // ActiveContest -- the rescore's one lookup per QSO, M11 S4
-  uScoreTotals;      // AddLoggedQSO -- the bonus view, kept with the totals, M6
+  uScoreTotals,      // AddLoggedQSO -- the bonus view, kept with the totals, M6
+  uSpotAge,          (* UTCNow -- the clock the contest countdown reads, issue 243 *)
+  uContestSchedule,  (* TScheduleClause -- TrySingleTimedPeriod's answer *)
+  uContestTimeLeft,  (* DecideContestTimeLeft -- the CONTEST TIME LEFT panel, issue 243 *)
+  uRemMultWorkState; (* ReadableTextOn -- the text colour on a time-left warning *)
 
 
 
@@ -1128,6 +1152,173 @@ end;
 procedure RefreshSentExchange;
 begin
    RefreshSentExchangeFor(ActiveBand, ActiveMode);
+end;
+
+var
+   (* THE CONTEST TIME LEFT PANEL'S SESSION STATE, set once by
+     SetUpContestTimeLeft. GContestTimeLeftCounts: the open contest's
+     schedule is one timed period, so the panel is shown and the tick has
+     work; False until set-up (a tick before the contest and its log are open
+     draws nothing) and for every other contest (the tick returns at once).
+     Open Log is a restart (issue 218), so one contest per process. *)
+   GContestTimeLeftCounts: boolean = False;
+   (* THE WARNING LEVEL THE PANEL WEARS NOW (uContestTimeLeft decides it).
+     Read by RefreshMainWindowElementColors' sweep as well as written by the
+     tick, so the sweep never wipes a warning and ctwNone falls back to the
+     operator's TWindows[] colours. *)
+   GContestTimeLeftWarning: TContestTimeLeftWarning = ctwNone;
+
+(* THE PANEL'S COLOURS FOR A WARNING LEVEL. ctwNone: the operator's own
+  (Preferences > Colors, TWindows[]). Amber is the palette's ORANGE and red
+  the operator's ALERT COLOR (red by default); the text on either is black
+  or white, whichever reads (ReadableTextOn, at least 4.5:1). ColorToRGB
+  first: a system colour is an index, not RGB. *)
+procedure ContestTimeLeftColors(const aWarning: TContestTimeLeftWarning;
+                                out aBack, aFore: TColor);
+begin
+   case aWarning of
+      ctwAmber:
+         begin
+         aBack := tr4wColorsArray[trOrange];
+         aFore := TColor(uRemMultWorkState.ReadableTextOn(ColorToRGB(aBack)));
+         end;
+      ctwRed:
+         begin
+         aBack := tr4wColorsArray[AlertColor];
+         aFore := TColor(uRemMultWorkState.ReadableTextOn(ColorToRGB(aBack)));
+         end;
+      else
+         begin
+         aBack := tr4wColorsArray[TWindows[mweContestTimeLeft].mweBackG];
+         aFore := tr4wColorsArray[TWindows[mweContestTimeLeft].mweColor];
+         end;
+   end;
+end;
+
+procedure ApplyContestTimeLeftColors;
+var
+   back: TColor;
+   fore: TColor;
+begin
+   ContestTimeLeftColors(GContestTimeLeftWarning, back, fore);
+   SetElementColors(mweContestTimeLeft, back, fore);
+end;
+
+(* THE TOOLTIP, written only when it changed; ShowHint is set here because
+  the panel's .lfm block belongs to tools/gen_main_elements.py, which does
+  not keep a ShowHint. *)
+procedure SetContestTimeLeftHint(const aHint: string);
+var
+   hint: TTranslateString;   (* the type of TControl.Hint, so no conversion *)
+begin
+   if (TR4WMainForm = nil) or (TR4WMainForm.pnlContestTimeLeft = nil) then
+      begin
+      Exit;
+      end;
+   hint := LclText(aHint);
+   if TR4WMainForm.pnlContestTimeLeft.Hint <> hint then
+      begin
+      TR4WMainForm.pnlContestTimeLeft.Hint := hint;
+      end;
+   if not TR4WMainForm.pnlContestTimeLeft.ShowHint then
+      begin
+      TR4WMainForm.pnlContestTimeLeft.ShowHint := True;
+      end;
+end;
+
+(* BLANK TEXT, NO TOOLTIP AND THE OPERATOR'S COLOURS, written whatever the
+  cached level says: set-up and the setting's effect do not trust it. *)
+procedure ClearContestTimeLeftView;
+begin
+   SetElementText(mweContestTimeLeft, '');
+   SetContestTimeLeftHint('');
+   GContestTimeLeftWarning := ctwNone;
+   ApplyContestTimeLeftColors;
+end;
+
+(* THE OPEN CONTEST'S SCHEDULE STRING, '' when there is no contest object. *)
+function OpenContestSchedule: string;
+var
+   rules: TContestBase;
+begin
+   Result := '';
+   rules := ActiveContest(Contest);
+   if rules = nil then
+      begin
+      rules := ContestIdentity(Contest);
+      end;
+   if rules <> nil then
+      begin
+      Result := rules.Schedule;
+      end;
+end;
+
+procedure SetUpContestTimeLeft;
+var
+   clause: TScheduleClause;
+   counts: boolean;
+begin
+   if not OnMainThread then
+      begin
+      Exit;
+      end;
+
+   counts := TrySingleTimedPeriod(OpenContestSchedule, clause);
+   GContestTimeLeftCounts := counts;
+
+   ClearContestTimeLeftView;
+   ShowElement(mweContestTimeLeft,
+               ContestTimeLeftPanelShown(Settings.MainWindow.ShowContestTimeLeft,
+                                         counts));
+   RefreshContestTimeLeft;
+end;
+
+procedure ApplyContestTimeLeftSetting;
+begin
+   if not OnMainThread then
+      begin
+      Exit;
+      end;
+   (* SAFE BEFORE SET-UP AND BEFORE THE WINDOW: GContestTimeLeftCounts is False
+     until SetUpContestTimeLeft, so this hides (and set-up decides again), and
+     ShowElement is a no-op while the panel does not exist. Clearing the text
+     first means a panel shown again never flashes a stale countdown (or a
+     stale warning colour); the refresh writes the current one at once. *)
+   ClearContestTimeLeftView;
+   ShowElement(mweContestTimeLeft,
+               ContestTimeLeftPanelShown(Settings.MainWindow.ShowContestTimeLeft,
+                                         GContestTimeLeftCounts));
+   RefreshContestTimeLeft;
+end;
+
+procedure RefreshContestTimeLeft;
+var
+   seconds: integer;
+   instant: TDateTime;
+   show: TContestTimeLeftShow;
+   warning: TContestTimeLeftWarning;
+begin
+   (* A HIDDEN PANEL HAS NO TICK WORK: the setting off means no schedule parse
+     each second. *)
+   if (not OnMainThread) or
+      (not ContestTimeLeftPanelShown(Settings.MainWindow.ShowContestTimeLeft,
+                                     GContestTimeLeftCounts)) then
+      begin
+      Exit;
+      end;
+   (* THE REAL UTC CLOCK, never the hand-log time: the countdown is about the
+     contest on the air now (uContestTimeLeft's note). SetElementText asks the
+     panel and writes only a changed caption; the tooltip is compared the
+     same way; the colours are written only when the LEVEL changes. *)
+   show := DecideContestTimeLeft(OpenContestSchedule, UTCNow, seconds, instant);
+   SetElementText(mweContestTimeLeft, ContestTimeLeftText(show, seconds));
+   SetContestTimeLeftHint(ContestTimeLeftHint(show, instant));
+   warning := ContestTimeLeftWarning(show, seconds);
+   if warning <> GContestTimeLeftWarning then
+      begin
+      GContestTimeLeftWarning := warning;
+      ApplyContestTimeLeftColors;
+      end;
 end;
 
 (* THE FURTHER LEGS OF ONE ENTER -- every queued park, every queued county,
@@ -2161,6 +2352,15 @@ begin
       if ((e = mweRadioTwoFreq) or (e = mweRadioTwo)) and Radio2.RadioDisconnected then
          begin
          fore := AlertColor;
+         end;
+
+      if e = mweContestTimeLeft then
+         begin
+         (* A TIME-LEFT WARNING SURVIVES THE SWEEP (issue 243): the panel's
+           own rule, which falls back to TWindows[] at ctwNone. Its text
+           colour is not a palette entry, so it is written here directly. *)
+         ApplyContestTimeLeftColors;
+         Continue;
          end;
 
       SetElementColors(e, tr4wColorsArray[back], tr4wColorsArray[fore]);
@@ -3606,6 +3806,7 @@ end;
 procedure OneSecondTick;
 begin
   UpdateTimeAndRateDisplays(True, True);
+  RefreshContestTimeLeft;   (* the CONTEST TIME LEFT panel, issue 243 *)
   HamScoreScoreTick;   { builds the score the HamScore uploader posts -- see uHamScore }
   SelfSpotTick;        (* the automatic self-spot, issue 188; a no-op unless CLUSTER AUTO SELF SPOT is on *)
 
@@ -3998,7 +4199,9 @@ begin
      // wrong means a window the operator closed comes back on the next run.
      // IsWindowVisible answers for a zero handle too (False), which is the
      // closed case.
-     tr4w_WindowsArray[tipos].WndVisible := (lclForm <> nil) and lclForm.Visible;
+     (* A window hidden because the main window is minimised is still open
+       (issue 422). *)
+     tr4w_WindowsArray[tipos].WndVisible := WindowIsOpen(lclForm);
      if not TempBool then
         begin
         (* COUNTED, NOT ANNOUNCED. This was one Trace line per closed window
@@ -5561,6 +5764,11 @@ begin
      // START-UP IS THE ONE PLACE THAT IS NOT TRUE: the operator just launched
      // the program, and the window they launched belongs in front.
      FocusEntry(TR4WCallEdit, True);
+     (* Windows can refuse that silently, so say which happened. *)
+     {$IFDEF WINDOWS}
+     logger.Info('[Startup] main window in the foreground: %s',
+                 [BoolToStr(Windows.GetForegroundWindow = TR4WMainForm.Handle, True)]);
+     {$ENDIF}
   finally
      (* AND ONLY NOW IS THE RAISE ON ACTIVATION ARMED (issue 219). Armed before
        this restore ran, an application activation from start-up -- which the
@@ -5588,6 +5796,10 @@ begin
 
      (* THE EXCHANGE ABOUT TO BE SENT, once the contest is open (issue 355). *)
      RefreshSentExchange;
+
+     (* THE CONTEST TIME LEFT PANEL, once the contest and its log are open
+       (issue 243); OneSecondTick keeps it current from here. *)
+     SetUpContestTimeLeft;
   end;
 end;
 
@@ -5971,6 +6183,19 @@ begin
          RequestRelaunch(RelaunchExecutable(ParamStr(0),
                                             string(SysUtils.GetEnvironmentVariable('APPIMAGE'))),
                          args);
+         (* LET THE NEW COPY COME TO THE FRONT. Windows refuses the foreground
+           to a process whose parent has already closed its windows, so the
+           new main window opened behind other programs. Granted NOW, while
+           this copy is still in front; it lasts until the operator's next
+           input elsewhere. To ASFW_ANY (-1) because the new copy does not
+           exist yet. No LCL equivalent: the rule is Windows' own. *)
+         {$IFDEF WINDOWS}
+         if not jwawinuser.AllowSetForegroundWindow(DWORD(-1)) then
+            begin
+            logger.Info('[OpenLog] Windows would not let the new copy take the foreground (error %d)',
+                        [Windows.GetLastError]);
+            end;
+         {$ENDIF}
          ExitProgram(False);
          Exit;
          end;
@@ -8199,6 +8424,7 @@ begin
        next open. Hide is what the framework's own path does two routines up
        (form.Close -> caHide -> here). *)
      tr4w_WindowsArray[ID].WndForm.Hide;
+     ForgetHiddenWindow(tr4w_WindowsArray[ID].WndForm);
      end;
   tr4w_WindowsArray[ID].WndForm := nil;
   tr4w_WindowsArray[ID].WndVisible := False;

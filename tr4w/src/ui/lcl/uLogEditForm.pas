@@ -148,7 +148,7 @@ begin
       Exit;
       end;
 
-   SaveFormBounds(frmLogEdit, LAYOUT_NAME, frmLogEdit.Visible);
+   SaveFormBounds(frmLogEdit, LAYOUT_NAME, WindowIsOpen(frmLogEdit));
 end;
 
 procedure TfrmLogEdit.btnCommonValuesClick(Sender: TObject);

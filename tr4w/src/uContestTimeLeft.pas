@@ -2,27 +2,81 @@ unit uContestTimeLeft;
 
 (* HOW MUCH OF A CONTEST IS LEFT -- issue 243.
 
-  A LEAF, as uSpotAge is: three UTC instants in, a phase and a whole number of
-  minutes out. Nothing here knows what a contest is, where its times come from
-  or how they are shown, so every boundary is pinned by uTestContestTimeLeft
-  rather than judged on a bench.
+  A LEAF, as uSpotAge is. Two layers, both pinned by uTestContestTimeLeft
+  rather than judged on a bench:
 
-  WHERE THE TIMES WILL COME FROM IS NOT BUILT. No contest class states when it
-  runs yet (design Q99, CONTEST_FACTORY_OPEN_QUESTIONS.md: accepted, not
-  built), and the contest row's start_time / end_time columns are written by
-  nothing. So the caller has no window to give this today, and an unknown
-  window is a phase of its own (cpNoWindow) that a display shows as nothing.
+    - THE ARITHMETIC: three UTC instants in, a phase and a whole number of
+      seconds out (ContestPhaseAt, ContestSecondsLeft, FormatTimeLeft).
+    - THE DECISION (DecideContestTimeLeft and the three readers of its answer:
+      ContestTimeLeftText, ContestTimeLeftWarning, ContestTimeLeftHint): a
+      contest class's schedule string (TContestBase.Schedule, uContestSchedule's
+      grammar) and "now" in; what the main window's CONTEST TIME LEFT panel
+      shows, which warning colour it wears and its tooltip out.
+      MainUnit.RefreshContestTimeLeft is the only caller and does nothing but
+      hand the answers to the panel, writing only what changed.
 
-  ONE WINDOW, START TO END. A contest with more than one operating period in
-  a weekend (the Georgia QP's Saturday and Sunday sessions) is not expressible
-  here; that is Q99's shape to decide, not this unit's.
+  NY4I'S RULINGS (issue 243, 2026-11-22 and 2026-12-04):
+
+    - ONLY ONE FIXED PERIOD COUNTS DOWN. A schedule that states exactly one
+      clause, and states its time ('at HH:MM UTC for N h'), is the only case
+      that shows anything. '' (not stated), 'unscheduled', a schedule that
+      does not parse, several clauses (a QSO party's two sessions) and a
+      date-only clause (no stated start time -- its midnight is the parser's,
+      not the sponsor's) show nothing. "If a contest's times changed, leave
+      its start and stop blank": the class states '' and this shows nothing.
+    - WHILE IT RUNS: '<time> left'.
+    - BEFORE IT: 'Starts in <time>', ONLY in the 24 hours before the start
+      (start - 24 h inclusive, to the start exclusive).
+    - FOR ONE HOUR FROM THE END INSTANT: 'Contest over' (end inclusive, end +
+      1 h exclusive), then nothing.
+    - OTHERWISE NOTHING: more than an hour after the end, or more than 24 h
+      before the start.
+
+  THE TIME (FormatTimeLeft), from WHOLE SECONDS, never days:
+      1 hour or more            '36h 31min'  (minutes rounded UP, two digits)
+      10 minutes to under 1 h   '42min'      (rounded UP)
+      under 10 minutes          '9:59'       (M:SS, changes every second)
+    The tier is chosen AFTER rounding up, so 3541 s reads '1h 00min' and
+    600 s reads '10min'; 599 s reads '9:59'. h and min are the international
+    symbols and are not translated.
+
+  THE WARNING (ContestTimeLeftWarning), WHILE RUNNING ONLY, from the raw
+  seconds: amber under 1 hour, red under 10 minutes. So from 3541 s to 3599 s
+  the panel reads '1h 00min left' in amber: there IS less than an hour left,
+  and the text has rounded up. Every other time the operator's own element
+  colours apply (MainUnit maps the level to colours; this unit knows none).
+
+  THE TOOLTIP (ContestTimeLeftHint): the exact UTC instant of the next
+  boundary -- 'Starts 2100Z Sat' before the start, 'Ends 0300Z Mon' while it
+  runs, '' otherwise. THE REAL INSTANT, NOT A FRIENDLIER ONE: a contest that
+  ends at 0000Z Monday reads 'Ends 0000Z Mon', because that is the instant
+  the countdown reaches, not '2359Z Sun' (which would be a minute early).
+
+  WHICH DATE THE PERIOD IS RESOLVED AGAINST: THE CLOCK, uSpotAge.UTCNow --
+  never the log's dates and never the hand-log clock. The countdown is about
+  the contest on the air now. uContestSchedule.TryNextSchedulePeriod answers
+  the clause's FIRST period (in time order, every anchor kind) whose END is
+  after the instant asked about. It is asked about now minus one hour, so a
+  period that ended within the hour is still answered (and reads 'Contest
+  over'); otherwise the answer is the period running now or the next one.
+  The one-hour edges are decided in whole seconds since the end, never by
+  the resolver's floating-point compare; a period found that ended an hour
+  or more ago (the compare and the rounding disagree by under a second) is
+  answered again from now.
+
+  THE LOG'S OWN DATES PLAY NO PART (NY4I, 2026-12-04). A rule that blanked a
+  log whose earliest QSO was from an earlier year would also have blanked a
+  January contest holding a December test QSO.
 
   UTC ONLY. The sponsor's UTC is the contest's definition; the local clock
-  zone never enters. The caller passes uSpotAge.UTCNow. *)
+  zone never enters. *)
 
 {$I tr4w.inc}
 
 interface
+
+uses
+   uContestSchedule;   (* TScheduleClause, the parser and the resolver *)
 
 type
    TContestPhase = (
@@ -35,20 +89,86 @@ type
   is "not known", as an unset TDateTime is. *)
 function ContestPhaseAt(const aNowUTC, aStartUTC, aEndUTC: TDateTime): TContestPhase;
 
-(* Whole minutes to the next boundary: to the END while running, to the START
-  before it, 0 otherwise. ROUNDED UP, so a running contest never reads 0:00
-  while there is still time to work a station; it reads 0:00 at the end. *)
-function ContestMinutesLeft(const aNowUTC, aStartUTC, aEndUTC: TDateTime): integer;
+(* Whole seconds to the next boundary: to the END while running, to the START
+  before it, 0 otherwise. At least 1 while running or before the start, so
+  the panel never reads 0:00 while there is still time; it is blank (or
+  'Contest over') at the end. *)
+function ContestSecondsLeft(const aNowUTC, aStartUTC, aEndUTC: TDateTime): integer;
 
-(* aMinutes as hours:minutes, 'H:MM'. The hours do NOT wrap at 24: a 48-hour
-  contest with 30 h 5 min left reads '30:05'. Negative reads '0:00'. Digits
-  and a colon only, so nothing here needs translating. *)
-function FormatHoursMinutes(const aMinutes: integer): string;
+(* aSeconds in the panel's three tiers -- see the unit note. Digits and the
+  international symbols h and min only, so nothing here is translated.
+  Zero or negative reads '0:00'. *)
+function FormatTimeLeft(const aSeconds: integer): string;
+
+const
+   (* THE LEAD-IN: 'Starts in' shows only this close to the start. *)
+   CONTEST_LEAD_IN_MINUTES = 24 * 60;
+   (* 'Contest over' shows for this long from the end instant. *)
+   CONTEST_OVER_SECONDS = 60 * 60;
+   (* Below this the time reads M:SS (and the warning is red). *)
+   CONTEST_SECONDS_TIER_BELOW = 10 * 60;
+   (* Below this, while running, the warning is amber. *)
+   CONTEST_AMBER_BELOW_SECONDS = 60 * 60;
+
+type
+   (* WHAT THE PANEL SHOWS. *)
+   TContestTimeLeftShow = (
+      ctlNothing,     (* blank *)
+      ctlStartsIn,    (* 'Starts in <time>', within the lead-in *)
+      ctlTimeLeft,    (* '<time> left' while it runs *)
+      ctlOver);       (* 'Contest over', for an hour from the end *)
+
+   (* THE WARNING COLOUR LEVEL. ctwNone is the operator's own colours. *)
+   TContestTimeLeftWarning = (
+      ctwNone,
+      ctwAmber,       (* running, under an hour left *)
+      ctwRed);        (* running, under ten minutes left *)
+
+(* WHETHER aScheduleText COUNTS DOWN AT ALL: it parses, is not 'unscheduled'
+  and states exactly one TIMED clause. The panel is shown for such a contest
+  only. aClause is that clause when True. *)
+function TrySingleTimedPeriod(const aScheduleText: string;
+                              out aClause: TScheduleClause): boolean;
+
+(* THE DECISION -- see the unit note. aSeconds is the time to show (0 for
+  ctlNothing and ctlOver). aInstantUTC is the boundary the tooltip names: the
+  start for ctlStartsIn, the end for ctlTimeLeft and ctlOver, 0 for
+  ctlNothing. *)
+function DecideContestTimeLeft(const aScheduleText: string;
+                               const aNowUTC: TDateTime;
+                               out aSeconds: integer;
+                               out aInstantUTC: TDateTime): TContestTimeLeftShow;
+
+(* THE TEXT FOR A DECISION: '' for ctlNothing. Words from uAppStrings. *)
+function ContestTimeLeftText(const aShow: TContestTimeLeftShow;
+                             const aSeconds: integer): string;
+
+(* THE WARNING FOR A DECISION: amber or red while RUNNING only. *)
+function ContestTimeLeftWarning(const aShow: TContestTimeLeftShow;
+                                const aSeconds: integer): TContestTimeLeftWarning;
+
+(* aInstantUTC as 'HHMMZ Ddd', rounded to the whole second first (so a
+  floating-point 23:59:59.9999 is the next day's 0000Z). The day name is the
+  translated TC_SUN..TC_SAT. *)
+function FormatUTCDayTime(const aInstantUTC: TDateTime): string;
+
+(* THE TOOLTIP FOR A DECISION: 'Starts <instant>' before the start, 'Ends
+  <instant>' while running, '' otherwise. Words from uAppStrings. *)
+function ContestTimeLeftHint(const aShow: TContestTimeLeftShow;
+                             const aInstantUTC: TDateTime): string;
+
+(* WHETHER THE PANEL IS SHOWN: the operator's SHOW CONTEST TIME LEFT
+  (Settings.MainWindow.ShowContestTimeLeft) is on AND the open contest counts
+  down (TrySingleTimedPeriod). Off hides it whatever the contest. *)
+function ContestTimeLeftPanelShown(const aSettingOn: boolean;
+                                   const aContestCounts: boolean): boolean;
 
 implementation
 
 uses
-   SysUtils;
+   SysUtils,
+   uTR4WStrings,   (* TC_SUN..TC_SAT, the translated short day names *)
+   uAppStrings;
 
 function WindowIsKnown(const aStartUTC, aEndUTC: TDateTime): boolean;
 begin
@@ -75,7 +195,7 @@ begin
       end;
 end;
 
-(* Whole seconds from aFrom to aTo, rounded to the nearest second first so a
+(* Whole seconds from aFrom to aTo, rounded to the nearest second so a
   TDateTime's floating-point residue (a few microseconds either way) cannot
   turn an exact minute into one more. *)
 function SecondsUntil(const aFrom, aTo: TDateTime): Int64;
@@ -83,7 +203,30 @@ begin
    Result := Round((aTo - aFrom) * SecsPerDay);
 end;
 
-function CeilingMinutes(const aSeconds: Int64): integer;
+const
+   (* THE CEILING OF A COUNT: no contest and no lead-in comes near it (the
+     schedule grammar caps a period at a week), and it keeps the rounding
+     below (+ 59) clear of integer overflow for any window passed in. *)
+   MAX_SECONDS_LEFT = 366 * 24 * 60 * 60;
+
+(* At least 1, at most MAX_SECONDS_LEFT. *)
+function ClampedSeconds(const aSeconds: Int64): integer;
+begin
+   if aSeconds < 1 then
+      begin
+      Result := 1;
+      end
+   else if aSeconds > MAX_SECONDS_LEFT then
+      begin
+      Result := MAX_SECONDS_LEFT;
+      end
+   else
+      begin
+      Result := integer(aSeconds);
+      end;
+end;
+
+function CeilingMinutes(const aSeconds: integer): integer;
 begin
    if aSeconds <= 0 then
       begin
@@ -91,26 +234,22 @@ begin
       end
    else
       begin
-      Result := integer((aSeconds + 59) div 60);
+      Result := (aSeconds + 59) div 60;
       end;
 end;
 
-function ContestMinutesLeft(const aNowUTC, aStartUTC, aEndUTC: TDateTime): integer;
+function ContestSecondsLeft(const aNowUTC, aStartUTC, aEndUTC: TDateTime): integer;
 begin
+   (* At least one: under half a second rounds to 0, and a boundary still
+     ahead must not read 0:00. *)
    case ContestPhaseAt(aNowUTC, aStartUTC, aEndUTC) of
       cpNotStarted:
          begin
-         Result := CeilingMinutes(SecondsUntil(aNowUTC, aStartUTC));
+         Result := ClampedSeconds(SecondsUntil(aNowUTC, aStartUTC));
          end;
       cpRunning:
          begin
-         (* At least one: under half a second left rounds to 0 seconds, and a
-           running contest must not read 0:00. *)
-         Result := CeilingMinutes(SecondsUntil(aNowUTC, aEndUTC));
-         if Result < 1 then
-            begin
-            Result := 1;
-            end;
+         Result := ClampedSeconds(SecondsUntil(aNowUTC, aEndUTC));
          end;
    else
       begin
@@ -119,19 +258,268 @@ begin
    end;
 end;
 
-function FormatHoursMinutes(const aMinutes: integer): string;
+function FormatTimeLeft(const aSeconds: integer): string;
 var
+   seconds: integer;
    minutes: integer;
 begin
-   minutes := aMinutes;
-   if minutes < 0 then
+   seconds := aSeconds;
+   if seconds < 0 then
       begin
-      minutes := 0;
+      seconds := 0;
+      end
+   else if seconds > MAX_SECONDS_LEFT then
+      begin
+      seconds := MAX_SECONDS_LEFT;
       end;
 
    (* UnicodeFormat, not Format: FPC 3.2.2's SysUtils.Format and IntToStr are
      AnsiString, and this unit's strings are not. *)
-   Result := UnicodeFormat('%d:%.2d', [minutes div 60, minutes mod 60]);
+   if seconds < CONTEST_SECONDS_TIER_BELOW then
+      begin
+      Result := UnicodeFormat('%d:%.2d', [seconds div 60, seconds mod 60]);
+      Exit;
+      end;
+
+   (* THE TIER FROM THE ROUNDED-UP MINUTES: 3541 s is 60 min, so '1h 00min'. *)
+   minutes := CeilingMinutes(seconds);
+   if minutes >= 60 then
+      begin
+      Result := UnicodeFormat('%dh %.2dmin', [minutes div 60, minutes mod 60]);
+      end
+   else
+      begin
+      Result := UnicodeFormat('%dmin', [minutes]);
+      end;
+end;
+
+function TrySingleTimedPeriod(const aScheduleText: string;
+                              out aClause: TScheduleClause): boolean;
+var
+   schedule: TContestSchedule;
+   parseError: string;
+begin
+   Result := False;
+   aClause := Default(TScheduleClause);
+   (* '' IS "NOT STATED" and is not a parse error worth anything here. *)
+   if Trim(aScheduleText) = '' then
+      begin
+      Exit;
+      end;
+   if not TryParseContestSchedule(aScheduleText, schedule, parseError) then
+      begin
+      Exit;
+      end;
+   if schedule.Unscheduled or
+      (Length(schedule.Clauses) <> 1) or
+      (not schedule.Clauses[0].HasWindow) then
+      begin
+      Exit;
+      end;
+   aClause := schedule.Clauses[0];
+   Result := True;
+end;
+
+function DecideContestTimeLeft(const aScheduleText: string;
+                               const aNowUTC: TDateTime;
+                               out aSeconds: integer;
+                               out aInstantUTC: TDateTime): TContestTimeLeftShow;
+var
+   clause: TScheduleClause;
+   startUTC, endUTC: TDateTime;
+   sinceEnd: Int64;
+begin
+   Result := ctlNothing;
+   aSeconds := 0;
+   aInstantUTC := 0;
+   if not TrySingleTimedPeriod(aScheduleText, clause) then
+      begin
+      Exit;
+      end;
+   (* THE PERIOD THAT ENDED WITHIN THE HOUR, ELSE THE ONE RUNNING NOW, ELSE
+     THE NEXT ONE: the resolver answers the first period ending after the
+     instant asked about. *)
+   if not TryNextSchedulePeriod(clause, aNowUTC - CONTEST_OVER_SECONDS / SecsPerDay,
+                                startUTC, endUTC) then
+      begin
+      Exit;
+      end;
+
+   if ContestPhaseAt(aNowUTC, startUTC, endUTC) = cpEnded then
+      begin
+      sinceEnd := SecondsUntil(endUTC, aNowUTC);
+      if sinceEnd < CONTEST_OVER_SECONDS then
+         begin
+         Result := ctlOver;
+         aInstantUTC := endUTC;
+         Exit;
+         end;
+      (* AN HOUR OR MORE AGO by the whole seconds: ask again from now. *)
+      if not TryNextSchedulePeriod(clause, aNowUTC, startUTC, endUTC) then
+         begin
+         Exit;
+         end;
+      end;
+
+   case ContestPhaseAt(aNowUTC, startUTC, endUTC) of
+      cpRunning:
+         begin
+         Result := ctlTimeLeft;
+         aSeconds := ContestSecondsLeft(aNowUTC, startUTC, endUTC);
+         aInstantUTC := endUTC;
+         end;
+      cpNotStarted:
+         begin
+         (* WHOLE MINUTES, rounded up, compared as integers: no floating-point
+           comparison at the 24-hour boundary. *)
+         aSeconds := ContestSecondsLeft(aNowUTC, startUTC, endUTC);
+         if CeilingMinutes(aSeconds) <= CONTEST_LEAD_IN_MINUTES then
+            begin
+            Result := ctlStartsIn;
+            aInstantUTC := startUTC;
+            end
+         else
+            begin
+            aSeconds := 0;
+            end;
+         end;
+      else
+         begin
+         (* cpNoWindow, or cpEnded on the second ask: the resolver answers a
+           period whose end is after now, so neither is expected; blank is
+           safe. *)
+         end;
+   end;
+end;
+
+function ContestTimeLeftText(const aShow: TContestTimeLeftShow;
+                             const aSeconds: integer): string;
+begin
+   (* RESOURCESTRINGS ARE 8-BIT and this unit's strings are not, so the
+     pattern is widened before UnicodeFormat (FPC 3.2.2's Format is
+     AnsiString). *)
+   case aShow of
+      ctlStartsIn:
+         begin
+         Result := UnicodeFormat(string(SContestTimeStartsIn),
+                                 [FormatTimeLeft(aSeconds)]);
+         end;
+      ctlTimeLeft:
+         begin
+         Result := UnicodeFormat(string(SContestTimeLeft),
+                                 [FormatTimeLeft(aSeconds)]);
+         end;
+      ctlOver:
+         begin
+         Result := string(SContestTimeOver);
+         end;
+      else
+         begin
+         Result := '';
+         end;
+   end;
+end;
+
+function ContestTimeLeftWarning(const aShow: TContestTimeLeftShow;
+                                const aSeconds: integer): TContestTimeLeftWarning;
+begin
+   Result := ctwNone;
+   if aShow <> ctlTimeLeft then
+      begin
+      Exit;
+      end;
+   if aSeconds < CONTEST_SECONDS_TIER_BELOW then
+      begin
+      Result := ctwRed;
+      end
+   else if aSeconds < CONTEST_AMBER_BELOW_SECONDS then
+      begin
+      Result := ctwAmber;
+      end;
+end;
+
+function ShortDayName(const aDayOfWeek: integer): string;
+begin
+   (* SysUtils.DayOfWeek: 1 is Sunday. *)
+   case aDayOfWeek of
+      1:
+         begin
+         Result := string(TC_SUN);
+         end;
+      2:
+         begin
+         Result := string(TC_MON);
+         end;
+      3:
+         begin
+         Result := string(TC_TUE);
+         end;
+      4:
+         begin
+         Result := string(TC_WED);
+         end;
+      5:
+         begin
+         Result := string(TC_THU);
+         end;
+      6:
+         begin
+         Result := string(TC_FRI);
+         end;
+      else
+         begin
+         Result := string(TC_SAT);
+         end;
+   end;
+end;
+
+function FormatUTCDayTime(const aInstantUTC: TDateTime): string;
+var
+   totalSeconds: Int64;
+   days: Int64;
+   secondOfDay: Int64;
+   dayStart: TDateTime;
+begin
+   (* INTEGER ARITHMETIC AFTER ONE ROUNDING, so a value a hair before
+     midnight cannot print as 2359Z of the day before, and a time of day
+     never carries into 24:00. *)
+   totalSeconds := Round(aInstantUTC * SecsPerDay);
+   days := totalSeconds div SecsPerDay;
+   secondOfDay := totalSeconds mod SecsPerDay;
+   (* AN ASSIGNMENT, NOT A CAST: TDateTime(anInt64) may reinterpret the bits
+     rather than convert the value. *)
+   dayStart := days;
+   Result := UnicodeFormat('%.2d%.2dZ %s',
+                           [secondOfDay div 3600,
+                            (secondOfDay mod 3600) div 60,
+                            ShortDayName(DayOfWeek(dayStart))]);
+end;
+
+function ContestTimeLeftHint(const aShow: TContestTimeLeftShow;
+                             const aInstantUTC: TDateTime): string;
+begin
+   case aShow of
+      ctlStartsIn:
+         begin
+         Result := UnicodeFormat(string(SContestTimeStartsAtHint),
+                                 [FormatUTCDayTime(aInstantUTC)]);
+         end;
+      ctlTimeLeft:
+         begin
+         Result := UnicodeFormat(string(SContestTimeEndsAtHint),
+                                 [FormatUTCDayTime(aInstantUTC)]);
+         end;
+      else
+         begin
+         Result := '';
+         end;
+   end;
+end;
+
+function ContestTimeLeftPanelShown(const aSettingOn: boolean;
+                                   const aContestCounts: boolean): boolean;
+begin
+   Result := aSettingOn and aContestCounts;
 end;
 
 end.
