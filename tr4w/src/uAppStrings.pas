@@ -2596,6 +2596,7 @@ resourcestring
      console: %s is a file name or the system's own words for the refusal. *)
    SClusterEditCommandsFile      = 'Edit commands file';
    SClusterShowCommandsFile      = 'Show commands file in folder';
+   SClusterUseSampleQuestion     = 'You have no cluster commands file yet. Use the sample one? A copy is made in your settings folder, which you can edit.';
    SClusterCommandsFileMissing   = 'No cluster commands file was found (%s).';
    SClusterCommandsFileNoCopy    = 'Could not make an editable copy of the cluster commands file: %s';
    SClusterCommandsFileNotOpened = 'Could not open %s';

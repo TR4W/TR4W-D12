@@ -1478,7 +1478,9 @@ type
         spots with no heading last. Default False. While on, the display limit
         takes the first N in that order and centring on the radio is off.
         NEXTBANDMAP steps in this order (issue 406), and the outline moves to
-        the spot the beam is on (issue 405). *)
+        the spot the beam is on (issue 405): by the rotator's reported heading
+        when there is a fresh one, though the order stays on the commanded
+        heading. *)
       property SortByBeamHeading: boolean read FSortByBeamHeading write SetSortByBeamHeading;
       // Was BandMapMultsOnly.
       property MultsOnly: boolean read FMultsOnly write SetMultsOnly;

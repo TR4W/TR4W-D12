@@ -108,6 +108,10 @@ tr4w/target/*
 !tr4w/target/dom
 !tr4w/target/trcluster.dat
 !tr4w/target/commands*.ini
+# The DX cluster commands: the SAMPLE ships (issue 404). cluster_commands.txt is
+# the operator's own file and is never tracked or installed.
+!tr4w/target/cluster_commands.txt.sample
+tr4w/target/cluster_commands.txt
 # The trusted root bundle, tracked so a fresh clone can verify a server it
 # talks to. UNLIKE cty.dat above, nothing rewrites this at run time -- it
 # changes only when someone deliberately refreshes it from

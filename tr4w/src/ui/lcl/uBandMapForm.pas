@@ -145,6 +145,18 @@ type
       rebuild. Independent of the selection, which the operator owns. *)
     FNearestRow: integer;
 
+    (* WHAT THE OUTLINE NEEDS BETWEEN REBUILDS (issue 405), so that a new
+      rotator reading moves the outline and nothing else. All are taken for the
+      rows on screen: the band they were built for (its rotator is the one
+      polled and read); the commanded heading they were sorted by (a copy,
+      because NEXTBANDMAP sorts other lists and overwrites
+      SpotsList.BeamReference); their headings, worked out once, on first need;
+      and the heading FNearestRow was chosen with. *)
+    FRotatorBand: string;
+    FBeamCommanded: integer;
+    FRowHeadings: array of integer;
+    FOutlineHeading: integer;
+
     (* The display limit the last rebuild used: BAND MAP DISPLAY LIMIT as a
       ceiling on what fits (issue 65). A resize that changes it asks for a
       rebuild. *)
@@ -159,7 +171,9 @@ type
     function  SpotIndexAt(const aCol, aRow: integer): integer;
     function  FittingLimit: integer;
     function  RowFrequencies: TBandMapFrequencies;
-    function  OutlineRow: integer;
+    function  CurrentOutlineHeading: integer;
+    function  OutlineRow(const aHeading: integer): integer;
+    procedure FollowRotator;
   public
     { Called through the view seam, from places that used to post a message to a
       list box handle: BMFirst (a hot key) and ProcessReturn (Enter). }
@@ -234,6 +248,7 @@ implementation
 {$R *.lfm}
 
 uses
+   uRotatorControl,    (* RotatorPoll, RotatorReadHeading -- first, so it shadows nothing *)
    uSettingsModel,     // Settings.BandMap -- the eight display filters
   SysUtils,
   uLCLFormHelpers,   // LeaveFormUnowned -- a tool window has no owner form
@@ -328,6 +343,9 @@ begin
    FNearestRow := -1;
    FRadioFreq  := 0;
    FAppliedLimit := 0;
+   FRotatorBand := '';
+   FBeamCommanded := NO_HEADING;
+   FOutlineHeading := NO_HEADING;
    RebuildSnapshot;
 end;
 
@@ -403,28 +421,63 @@ begin
                                    visibleCols);
 end;
 
+(* THE HEADING THE OUTLINE FOLLOWS NOW (issue 405): in beam order, the
+  rotator's own report, else the commanded heading the rows were sorted by.
+  NO_HEADING in frequency order. RotatorReadHeading answers -1 for a stale
+  reading and for a rotator type that cannot be read. *)
+function TfrmBandMap.CurrentOutlineHeading: integer;
+begin
+   if not Settings.BandMap.SortByBeamHeading then
+      begin
+      Result := NO_HEADING;
+      Exit;
+      end;
+   Result := OutlineHeading(RotatorReadHeading(FRotatorBand), FBeamCommanded);
+end;
+
 (* WHICH ROW GETS THE OUTLINE (issues 65 and 405). The choice is
-  uBandMapOrder's; this only supplies the displayed rows. Headings are worked
-  out only in beam order with a commanded heading, the one case that reads
-  them. *)
-function TfrmBandMap.OutlineRow: integer;
+  uBandMapOrder's; this only supplies the displayed rows. Their headings are
+  worked out only when there is a beam heading to compare them with. *)
+function TfrmBandMap.OutlineRow(const aHeading: integer): integer;
 var
-   headings: array of integer;
    i: integer;
 begin
-   if (not Settings.BandMap.SortByBeamHeading) or
-      (SpotsList.BeamReference = NO_HEADING) or (FRowCount < 1) then
+   if (aHeading = NO_HEADING) or (FRowCount < 1) then
       begin
       Result := NearestSpotIndex(RowFrequencies, FRadioFreq);
       Exit;
       end;
-   SetLength(headings, FRowCount);
-   for i := 0 to FRowCount - 1 do
+   if Length(FRowHeadings) <> FRowCount then
       begin
-      headings[i] := SpotBeamHeading(FRows[i]);
+      SetLength(FRowHeadings, FRowCount);
+      for i := 0 to FRowCount - 1 do
+         begin
+         FRowHeadings[i] := SpotBeamHeading(FRows[i]);
+         end;
       end;
-   Result := BeamOutlineRow(headings, RowFrequencies,
-                            SpotsList.BeamReference, FRadioFreq);
+   Result := BeamOutlineRow(FRowHeadings, RowFrequencies, aHeading, FRadioFreq);
+end;
+
+(* THE ROTATOR HAS MOVED: MOVE THE OUTLINE, AND ONLY THE OUTLINE (issue 405).
+  No rebuild, no reorder, no selection, cursor or scroll change, and no
+  tuning: NY4I, "We do not want to select the spot unless a user clicks on
+  it". Repaints only when the outlined row changes. *)
+procedure TfrmBandMap.FollowRotator;
+var
+   heading, row: integer;
+begin
+   heading := CurrentOutlineHeading;
+   if heading = FOutlineHeading then
+      begin
+      Exit;
+      end;
+   FOutlineHeading := heading;
+   row := OutlineRow(heading);
+   if row <> FNearestRow then
+      begin
+      FNearestRow := row;
+      grdSpots.Invalidate;
+      end;
 end;
 
 function TfrmBandMap.RowFrequencies: TBandMapFrequencies;
@@ -598,6 +651,10 @@ begin
    cursorRow := -1;
    FAppliedLimit := FittingLimit;
    n := SpotsList.BuildVisibleSpots(idx, cursorRow, FAppliedLimit);
+   (* For the outline, taken now: see the fields. *)
+   FRotatorBand := string(BandStringsArrayWithOutSpaces[BandmapBand]);
+   FBeamCommanded := SpotsList.BeamReference;
+   FRowHeadings := nil;
 
    SetLength(FRows, n);
    for i := 0 to n - 1 do
@@ -610,7 +667,8 @@ begin
 
    (* ISSUE 65 (b): the one spot nearest the radio is outlined. -1 with no
      radio or no spots, and then nothing is outlined. *)
-   FNearestRow := OutlineRow;
+   FOutlineHeading := CurrentOutlineHeading;
+   FNearestRow := OutlineRow(FOutlineHeading);
 
    LayOutGrid;
    RestoreSelection;
@@ -749,13 +807,25 @@ begin
       begin
       Exit;
       end;
-   if not SpotsList.NeedsRepaint then
+   (* ASK THE ROTATOR WHILE THE MAP IS UP IN BEAM ORDER (issue 405).
+     RotatorPoll rate-limits per rotator, so this and the rotator window
+     together send no more queries than one of them; it never opens a serial
+     port. *)
+   if Settings.BandMap.SortByBeamHeading then
       begin
-      Exit;
+      RotatorPoll(FRotatorBand);
       end;
    (* The token is not consumed, so a later tick draws what was held back. *)
    if HoldingForDoubleClick then
       begin
+      Exit;
+      end;
+   if not SpotsList.NeedsRepaint then
+      begin
+      if Settings.BandMap.SortByBeamHeading then
+         begin
+         FollowRotator;
+         end;
       Exit;
       end;
    SpotsList.MarkPainted;

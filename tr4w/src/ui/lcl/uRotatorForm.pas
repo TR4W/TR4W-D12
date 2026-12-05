@@ -326,6 +326,8 @@ end;
 procedure TfrmRotator.PresetClick(Sender: TObject);
 begin
    edtDestination.Text := PresetDestination(TButton(Sender).Tag);
+   (* The box's own spelling, which is what the next pre-fill compares. *)
+   RotatorPrefillPresetShown(FPrefill, UTF8Decode(edtDestination.Text));
    TurnPath(False);
 end;
 

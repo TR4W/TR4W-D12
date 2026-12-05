@@ -1437,7 +1437,7 @@ mac_bundle_icon() {
 #
 #   shipped      tr4w, tr4wserver, cty.dat, TRMASTER.DTA, cacert.pem, dom/,
 #                commands_help_eng.ini, r150s.dat, rfobl.dat,
-#                cluster_commands.txt, i18n help catalogues
+#                cluster_commands.txt.sample, i18n help catalogues
 #   NOT shipped  every .dll.  sqlite3 and OpenSSL are PACKAGES on Linux,
 #                resolved by the dynamic linker from the system, and so are
 #                HamLib's own dependencies (libusb).
@@ -1471,7 +1471,7 @@ stage_package() {
    # without it no server certificate can be verified, on any platform, and
    # FPC does not fall back to a system trust store -- see uTLSTrust.pas.
    for f in cty.dat TRMASTER.DTA commands_help_eng.ini r150s.dat rfobl.dat \
-            cluster_commands.txt cacert.pem trcluster.dat; do
+            cluster_commands.txt.sample cacert.pem trcluster.dat; do
       if [ -f "$TARGET/$f" ]; then
          cp "$TARGET/$f" "$stage/"
       else

@@ -1,11 +1,11 @@
-; DX CLUSTER COMMANDS MENU.  The Commands menu of the DX cluster window is built from this file.
+; DX CLUSTER COMMANDS MENU.  The Commands menu of the DX cluster window is built from your own file,
+; cluster_commands.txt; Commands > Edit commands file opens it.  TR4W ships only a sample,
+; cluster_commands.txt.sample, which every install or upgrade replaces: make your changes in your own
+; file, not in the sample.
+;
 ; One line is one menu item, and the line is the command sent to the cluster.
 ; Lines that start with a semicolon are comments: they are skipped and do not count toward the 70 items
 ; the menu can hold (lines past 70 are left out, and tr4w.log says how many).
-;
-; NOTE (temporary): edits made to the copy of this file in the program folder can be overwritten by an
-; install or an upgrade.  Use Commands > Edit commands file: it keeps your own copy in the settings folder
-; and the menu reads that copy first.
 ;
 ; LINE PREFIXES:  -  separator    .  back to the top level    >TITLE  start a submenu
 ;                 #  greyed item  !  ticked item              =  plain item (when a command starts with one of these)

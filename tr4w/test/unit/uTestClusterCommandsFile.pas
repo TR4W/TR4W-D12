@@ -6,9 +6,10 @@ unit uTestClusterCommandsFile;
   directories and "never write to the shipped folder" and "never overwrite an
   existing copy" are CHECKED rather than read off the code:
 
-    shipped\    stands for the program folder -- inside the signed bundle on
-                macOS, a read-only mount in an AppImage.  Its file must come
-                out of every case byte-for-byte as it went in.
+    shipped\    stands for the install folder -- inside the signed bundle on
+                macOS, a read-only mount in an AppImage.  It holds the sample,
+                or a legacy operator's cluster_commands.txt.  Its files must
+                come out of every case byte-for-byte as they went in.
     settings\   the writable tier.
     contest\    the open contest log's folder. *)
 
@@ -33,6 +34,11 @@ type
       procedure TestNothingToEdit;
       procedure TestNoWritableFolderMeansNoEditableCopy;
       procedure TestUnknownFoldersAreSkipped;
+      procedure TestTheSampleAloneIsNotACommandsFile;
+      procedure TestAcceptingTheSampleCopiesItToSettings;
+      procedure TestTheSampleNeverOverwritesACopy;
+      procedure TestAMissingSampleIsReported;
+      procedure TestEditWithOnlyTheSampleCopiesIt;
    public
       procedure RunAllTests; override;
    end;
@@ -45,6 +51,18 @@ uses
 var
    GRoot: string = '';
 
+function SampleFile: string;
+begin
+   Result := CombinePath(CombinePath(GRoot, 'shipped'), CLUSTER_COMMANDS_SAMPLE_FILENAME);
+end;
+
+procedure PutSample(const aText: string);
+var
+   reason: string;
+begin
+   TryWriteAllTextUTF8(SampleFile, aText, reason);
+end;
+
 (* A fresh empty tree under the temp folder: root\shipped, root\settings,
   root\contest all exist and are empty. *)
 procedure NewTree;
@@ -56,6 +74,7 @@ begin
    DeleteFileIfExists(CombinePath(CombinePath(GRoot, 'shipped'), CLUSTER_COMMANDS_FILENAME));
    DeleteFileIfExists(CombinePath(CombinePath(GRoot, 'settings'), CLUSTER_COMMANDS_FILENAME));
    DeleteFileIfExists(CombinePath(CombinePath(GRoot, 'contest'), CLUSTER_COMMANDS_FILENAME));
+   DeleteFileIfExists(CombinePath(CombinePath(GRoot, 'shipped'), CLUSTER_COMMANDS_SAMPLE_FILENAME));
 end;
 
 function Dir(const aName: string): string;
@@ -99,7 +118,7 @@ begin
    NewTree;
    Put('shipped', 'HELP');
    CheckEquals(FileIn('shipped'), Resolve(tier), 'the shipped file is read');
-   CheckTrue(tier = cctShipped, 'and is the shipped tier');
+   CheckTrue(tier = cctInstall, 'and is the shipped tier');
 end;
 
 procedure TClusterCommandsFileTests.TestSettingsCopyBeatsShipped;
@@ -141,7 +160,7 @@ begin
                ResolveClusterCommandsFile(Dir('shipped'), Dir('settings'),
                                           Dir('shipped'), tier),
                'the one file');
-   CheckTrue(tier = cctShipped, 'it is the shipped tier, whichever name found it');
+   CheckTrue(tier = cctInstall, 'it is the shipped tier, whichever name found it');
 end;
 
 procedure TClusterCommandsFileTests.TestFirstEditCopiesTheShippedFileToSettings;
@@ -228,7 +247,80 @@ begin
    CheckEquals(FileIn('shipped'),
                ResolveClusterCommandsFile('', '', Dir('shipped'), tier),
                'an unknown contest and settings folder do not hide the shipped file');
-   CheckTrue(tier = cctShipped, 'shipped');
+   CheckTrue(tier = cctInstall, 'shipped');
+end;
+
+procedure TClusterCommandsFileTests.TestTheSampleAloneIsNotACommandsFile;
+var
+   tier: TClusterCommandsTier;
+begin
+   BeginTest('TestTheSampleAloneIsNotACommandsFile');
+   NewTree;
+   PutSample('HELP');
+   CheckEquals('', Resolve(tier), 'the menu is never built from the sample');
+   CheckTrue(tier = cctNone, 'no tier, so the operator is asked');
+   CheckEquals(SampleFile, ClusterCommandsSamplePath(Dir('shipped')),
+               'and there is a sample to offer');
+end;
+
+procedure TClusterCommandsFileTests.TestAcceptingTheSampleCopiesItToSettings;
+var
+   path, reason: string;
+   tier: TClusterCommandsTier;
+begin
+   BeginTest('TestAcceptingTheSampleCopiesItToSettings');
+   NewTree;
+   PutSample('HELP' + #13#10 + 'SHOW/WWV');
+   CheckTrue(CopyClusterCommandsSample(Dir('settings'), Dir('shipped'), path, reason),
+             'the sample is copied');
+   CheckEquals(FileIn('settings'), path, 'to the settings folder, without .sample');
+   CheckEquals('HELP' + #13#10 + 'SHOW/WWV', ReadAllTextUTF8(FileIn('settings')),
+               'with its content');
+   CheckEquals('HELP' + #13#10 + 'SHOW/WWV', ReadAllTextUTF8(SampleFile),
+               'and the sample is untouched');
+   CheckEquals(FileIn('settings'), Resolve(tier), 'and the menu now reads the copy');
+end;
+
+procedure TClusterCommandsFileTests.TestTheSampleNeverOverwritesACopy;
+var
+   path, reason: string;
+begin
+   BeginTest('TestTheSampleNeverOverwritesACopy');
+   NewTree;
+   PutSample('HELP');
+   Put('settings', 'MY OWN EDITS');
+   CheckTrue(CopyClusterCommandsSample(Dir('settings'), Dir('shipped'), path, reason),
+             'the existing file is the answer');
+   CheckEquals('MY OWN EDITS', ReadAllTextUTF8(FileIn('settings')),
+               'and it stands');
+end;
+
+procedure TClusterCommandsFileTests.TestAMissingSampleIsReported;
+var
+   path, reason: string;
+begin
+   BeginTest('TestAMissingSampleIsReported');
+   NewTree;
+   CheckEquals('', ClusterCommandsSamplePath(Dir('shipped')), 'no sample');
+   CheckFalse(CopyClusterCommandsSample(Dir('settings'), Dir('shipped'), path, reason),
+              'nothing to copy');
+   CheckEquals('', path, 'no path');
+   CheckTrue(reason <> '', 'and the reason is stated');
+   CheckFalse(FileExists(FileIn('settings')), 'and nothing is invented');
+end;
+
+procedure TClusterCommandsFileTests.TestEditWithOnlyTheSampleCopiesIt;
+var
+   path, reason: string;
+begin
+   BeginTest('TestEditWithOnlyTheSampleCopiesIt');
+   NewTree;
+   PutSample('HELP');
+   CheckTrue(PrepareClusterCommandsForEdit(Dir('contest'), Dir('settings'),
+                                           Dir('shipped'), path, reason),
+             'an editable copy is made from the sample');
+   CheckEquals(FileIn('settings'), path, 'in the settings folder');
+   CheckEquals('HELP', ReadAllTextUTF8(FileIn('settings')), 'with its content');
 end;
 
 procedure TClusterCommandsFileTests.RunAllTests;
@@ -244,6 +336,11 @@ begin
    TestNothingToEdit;
    TestNoWritableFolderMeansNoEditableCopy;
    TestUnknownFoldersAreSkipped;
+   TestTheSampleAloneIsNotACommandsFile;
+   TestAcceptingTheSampleCopiesItToSettings;
+   TestTheSampleNeverOverwritesACopy;
+   TestAMissingSampleIsReported;
+   TestEditWithOnlyTheSampleCopiesIt;
 end;
 
 end.

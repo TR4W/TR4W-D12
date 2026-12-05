@@ -14003,3 +14003,8 @@ msgstr ""
 #, fuzzy
 msgid "Ends %s"
 msgstr ""
+
+#: uappstrings.sclusterusesamplequestion
+#, fuzzy
+msgid "You have no cluster commands file yet. Use the sample one? A copy is made in your settings folder, which you can edit."
+msgstr ""

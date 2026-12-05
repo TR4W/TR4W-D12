@@ -60,7 +60,14 @@
   the next time Commands is clicked; the two captions are never sent to the cluster. (6) A station
   with no country (MY CALL not placeable): picking a `{MY_CTY}` or `{MY_CONT}` line sends nothing and
   the console says why. On macOS and the Linux AppImage the first Edit must succeed (read-only shipped
-  file). The installer change (file installed when absent, no longer unchecked) is not built or run here.
+  file). (7) THE SAMPLE ONLY SHIPS: with no `cluster_commands.txt` in the contest, settings or program
+  folder, the first Commands click asks whether to use the sample. Yes: the copy appears in the settings
+  folder and the menu pops with it (watch that it pops after the question, on gtk2 and macOS too). No:
+  four built-in commands, no second question until restart, and Edit commands file still makes the copy.
+  With the sample removed too, the console names `cluster_commands.txt.sample`. This source tree never
+  asks while the untracked `tr4w/target/cluster_commands.txt` is there. (8) Installer: an upgrade leaves
+  an existing `cluster_commands.txt` byte for byte and lays down the `.sample`. Neither the installer nor
+  the Unix package has been built.
 - [ ] **INITIAL EXCHANGE SOURCE (#391, 2026-12-02).** Unit tests drive FCONTEST's writer and the log
   replay; the window was never seen. (1) Preferences > Contest > Initial exchange: the last row is
   "Initial Exchange Source" under the bold note "Normally set automatically by the contest", the
@@ -133,7 +140,11 @@
   list and the row choice only. With a live band map: (1) frequency order, press repeatedly: each press
   goes to the next entry shown, wraps at the end, and a spot arriving between two entries comes next.
   (2) Beam order with a turned rotator: the same, down the columns; the red outline sits on the spot
-  closest to the beam and moves when the rotator is turned. (3) Work a station with dupes hidden, press
+  closest to the beam and moves when the rotator is turned (by TR4W, by hand or from its controller;
+  the order changes only on a TR4W turn, and the selection and scroll never change). With the rotator
+  window closed the outline still follows. On the RT-21 TCP link, note that the map now holds the
+  controller's one connection while visible; on a serial rotator it follows only if the port is open
+  (startup or a turn). With the controller off, the outline falls back to the commanded heading. (3) Work a station with dupes hidden, press
   again: it goes on, not back to the top. (4) Window closed: the command still steps. (5) Two radios:
   plain NEXTBANDMAP with QSY inactive uses radio 2's band AND mode; `NEXTBANDMAP_ACTIVE` and
   `_INACTIVE` tune the radio named, also with BAND MAP SO2R DISPLAY on; the inactive one leaves the call
@@ -978,7 +989,7 @@ Two settings in `Settings.BandMap`, both default OFF, each a Preferences > Band 
 - [ ] **The grid's own scroll bar and `LeftCol`.** `grdSpots.LeftCol` was set from code for the first time. Check the horizontal scroll bar thumb follows, a hand scroll is not undone while focused, and the selected spot stays selected after a re-centre. goSmoothScroll is on: confirm it lands on a column boundary, not between two.
 - [ ] **SO2R.** With two radios, centring follows `BandMapCursorFrequency`, the radio the map is showing: swap radios (and the map's band) and the view follows that radio, not the other.
 - [ ] **Sort by beam heading, with a rotator.** Set MY GRID, define a rotator (Preferences, Rotator) and turn it toward a spot the usual way. With SORT BY BEAM HEADING on, the spots nearest where the beam was last TOLD to point come first, with the country panel's headings (issue 186) rising away from it on both sides, wrapping through north (beam on 350: a spot at 10 is nearer than one at 100). The map must re-sort when the rotator is turned again. A spot with no grid, and the CQ / NEW markers, go to the end.
-- [ ] **Sort by beam heading, with NO rotator command yet.** Nothing was ever commanded, so the order is the absolute heading, 0 to 359 (the issue's option a). Same after a restart until the first turn: TR4W does not read the rotator's own azimuth back (no driver implements it), so a rotator moved by hand or from its own controller is not seen -- confirm that is acceptable.
+- [ ] **Sort by beam heading, with NO rotator command yet.** Nothing was ever commanded, so the order is the absolute heading, 0 to 359 (the issue's option a). Same after a restart until the first turn: The order never follows the rotator's reported azimuth (only the outline does, issue 405), so a rotator moved by hand does not re-sort -- confirm that is acceptable.
 - [ ] **Display limit in beam order.** Set BAND MAP DISPLAY LIMIT to the minimum (30) with more than 30 spots: the map shows the 30 nearest the beam, not a frequency window. NEXTBM / spot stepping stays in FREQUENCY order (unchanged on purpose); confirm it still steps sensibly.
 - [ ] **The two items together.** With SORT BY BEAM HEADING on, the CENTER ON RADIO menu item is greyed and the view stays at the first column. Turn the sort off: frequency order returns and, with centring on, the view re-centres.
 - [ ] **Persistence.** Tick both from the menu, quit, restart: both still ticked (and still ticked in Preferences). Untick from Preferences, Save: the menu follows.

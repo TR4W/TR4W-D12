@@ -1136,6 +1136,15 @@ begin
    Step('G4', False, 'G4', 'applied afterwards');
    box := '';
    Step('G4', False, '', 'an operator who empties the box is left alone');
+
+   (* A PRESET IS REPLACEABLE: it left the next call out of the box. *)
+   box := '045';
+   RotatorPrefillPresetShown(state, box);
+   Step('G4', False, '045', 'the same call leaves the preset showing');
+   Step('DL1', False, 'DL1', 'the next call replaces it');
+   box := '090';
+   RotatorPrefillPresetShown(state, box);
+   Step('', False, '', 'clearing the call clears a preset too');
 end;
 
 procedure TRotatorFactoryTests.Test_RT21TCPPollAndStop;

@@ -175,6 +175,12 @@ function NearestSpotIndex(const aFrequencies: array of integer;
 function BeamOutlineRow(const aHeadings, aFrequencies: array of integer;
                         const aReference, aCursor: integer): integer;
 
+(* THE HEADING THE OUTLINE FOLLOWS (issue 405, NY4I 2026-12-04: "outline only").
+  What the rotator REPORTS when there is a reading, else what it was last
+  COMMANDED to; NO_HEADING when there is neither, and BeamOutlineRow then marks
+  the spot nearest the radio. The list ORDER does not ask this. *)
+function OutlineHeading(const aReported, aCommanded: integer): integer;
+
 (* THE MAP HOLDS STILL FOR A DOUBLE CLICK (issue 403, NY4I on the air,
   2026-11-29: "add a delay so I have time to double click before it shifts").
   True while a first click at aPressedAt may still become a double click.
@@ -528,6 +534,22 @@ begin
    if Result < 0 then
       begin
       Result := NearestSpotIndex(aFrequencies, aCursor);
+      end;
+end;
+
+function OutlineHeading(const aReported, aCommanded: integer): integer;
+begin
+   if aReported >= 0 then
+      begin
+      Result := aReported;
+      end
+   else if aCommanded >= 0 then
+      begin
+      Result := aCommanded;
+      end
+   else
+      begin
+      Result := NO_HEADING;
       end;
 end;
 

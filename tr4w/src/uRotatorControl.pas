@@ -96,15 +96,18 @@ function LiveRotatorCount: integer;
   when there is none (no rotator serves the band, or none has been turned yet).
 
   It is the commanded heading, not the rotator's own report: not every driver
-  can read the azimuth back, and the controller's report (RotatorReadHeading)
-  is only polled while the rotator window is visible. A rotator turned by hand or by its own
+  can read the azimuth back. The band map's ORDER uses this; its outline
+  prefers the report (RotatorReadHeading, issue 405). For the order, a rotator
+  turned by hand or by its own
   controller after TR4W's last command is not seen. A turn the TCP link
   dropped is forgotten (-1) unless a newer turn has been issued since. *)
 function RotatorBeamHeading(const aBandName: string): integer;
 
 (* STOP AND READBACK, as each driver declares them.  RotatorStop stops every
   live rotator serving the band that can stop.  RotatorPoll is called while the
-  operator window is visible: it never blocks, never opens a serial port, and
+  rotator window is visible, or the band map is visible in beam order (the
+  rate limit is per rotator, so two callers do not double the queries): it
+  never blocks, never opens a serial port, and
   asks about once a second.  RotatorReadHeading is what the controller itself
   last reported, or -1 -- never the commanded heading. *)
 function RotatorCanStop(const aBandName: string): boolean;
@@ -124,6 +127,10 @@ type
 function RotatorPrefillDestination(var aState: TRotatorPrefill;
    const aCall, aDestination: string; aEditingPresets: boolean;
    out aNewDestination: string): boolean;
+
+(* A PRESET PUT aText IN THE BOX. It is not the operator's typing, so the next
+  call replaces it (and clearing the call clears it), as with an auto-fill. *)
+procedure RotatorPrefillPresetShown(var aState: TRotatorPrefill; const aText: string);
 
 (* A TURN THE TCP LINK DISCARDED (it expired, or the link was reconnecting).
   The link calls RotatorTurnDropped on ITS OWN thread; that counts it and hands
@@ -1199,6 +1206,11 @@ begin
          Exit(heading);
          end;
       end;
+end;
+
+procedure RotatorPrefillPresetShown(var aState: TRotatorPrefill; const aText: string);
+begin
+   aState.AutoText := aText;
 end;
 
 function RotatorPrefillDestination(var aState: TRotatorPrefill;

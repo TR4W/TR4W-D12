@@ -46,6 +46,7 @@ type
       procedure Test_AClusterSpotOn14240IsBand20Phone;
       procedure Test_HeldForDoubleClick;
       procedure Test_BeamOutline_ClosestToTheBeam;
+      procedure Test_BeamOutline_ReportedHeadingFirst;
       procedure Test_Step_NextRowAsShownAndWraps;
       procedure Test_Step_TheEntryMovedOrWentAway;
       procedure Test_Step_AnotherListStartsAtTheTop;
@@ -539,6 +540,22 @@ begin
    CheckEquals(-1, BeamOutlineRow([], [], 90, 14001000), 'no rows');
 end;
 
+(* ISSUE 405: the outline follows the rotator's report, then the commanded
+  heading, then the radio. *)
+procedure TBandMapOrderTests.Test_BeamOutline_ReportedHeadingFirst;
+begin
+   BeginTest('Test_BeamOutline_ReportedHeadingFirst');
+   CheckEquals(200, OutlineHeading(200, 50), 'the report wins');
+   CheckEquals(0, OutlineHeading(0, 50), 'a report of north is a report');
+   CheckEquals(50, OutlineHeading(NO_HEADING, 50), 'no reading: the commanded heading');
+   CheckEquals(200, OutlineHeading(200, NO_HEADING), 'a reading before any turn');
+   CheckEquals(NO_HEADING, OutlineHeading(NO_HEADING, NO_HEADING), 'neither');
+   CheckEquals(1, BeamOutlineRow([50, 200], [14001000, 14050000],
+      OutlineHeading(200, 50), 14001000), 'the row the beam is really on');
+   CheckEquals(0, BeamOutlineRow([50, 200], [14001000, 14050000],
+      OutlineHeading(NO_HEADING, NO_HEADING), 14001000), 'neither: nearest the radio');
+end;
+
 procedure TBandMapOrderTests.Test_Step_AnotherListStartsAtTheTop;
 var
    anchor: TBandMapStepAnchor;
@@ -578,6 +595,7 @@ begin
    Test_HeldForDoubleClick;
    Test_Step_AnotherListStartsAtTheTop;
    Test_BeamOutline_ClosestToTheBeam;
+   Test_BeamOutline_ReportedHeadingFirst;
    Test_Step_NextRowAsShownAndWraps;
    Test_Step_TheEntryMovedOrWentAway;
    Test_AClusterSpotOn14240IsBand20Phone;

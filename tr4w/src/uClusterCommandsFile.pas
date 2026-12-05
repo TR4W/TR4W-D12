@@ -10,19 +10,25 @@ unit uClusterCommandsFile;
     contest folder   the open contest log's folder (TR4W_LOG_PATH_NAME)
     settings folder  uAppPaths.WritableSettingsDir -- writable on every
                      platform and moved by --settings
-    shipped folder   uAppPaths.DataDir -- READ-ONLY: inside the signed bundle
+    install folder   uAppPaths.DataDir -- READ-ONLY: inside the signed bundle
                      on macOS, a read-only mount in an AppImage, and the
                      install folder (possibly under Program Files) on Windows
 
-  LOOKUP ORDER: contest folder, then settings folder, then the shipped file.
+  ONLY A SAMPLE IS SHIPPED, cluster_commands.txt.sample in the install folder.
+  The sample is never what the menu is built from: the operator is asked, and a
+  yes COPIES it to the settings folder.
 
-  THE CONTEST FOLDER MAY BE THE SHIPPED FOLDER.  On a default Windows install
-  the contest log sits beside tr4w.exe, so the first hit is the shipped file
-  itself.  That is NOT an operator's copy, and treating it as one would send
-  Edit into the install folder and never make the personal copy.  A hit that is
-  the same file as the shipped one is therefore the shipped tier.
+  LOOKUP ORDER: contest folder, then settings folder, then install folder.  A
+  cluster_commands.txt in the install folder is a LEGACY operator file: earlier
+  installers put it there and operators edited it in place.  It is read as it
+  always was.
 
-  NOTHING HERE WRITES TO THE SHIPPED FOLDER, AND NOTHING OVERWRITES OR DELETES
+  THE CONTEST FOLDER MAY BE THE INSTALL FOLDER.  On a default Windows install
+  the contest log sits beside tr4w.exe.  A hit there is the install tier
+  whichever name found it, so a settings-folder copy still wins over it and Edit
+  never opens a file in the install folder.
+
+  NOTHING HERE WRITES TO THE INSTALL FOLDER, AND NOTHING OVERWRITES OR DELETES
   A FILE THAT EXISTS. *)
 
 {$I tr4w.inc}
@@ -31,25 +37,38 @@ interface
 
 const
    CLUSTER_COMMANDS_FILENAME = 'cluster_commands.txt';
+   CLUSTER_COMMANDS_SAMPLE_FILENAME = CLUSTER_COMMANDS_FILENAME + '.sample';
 
 type
-   TClusterCommandsTier = (cctNone, cctContest, cctSettings, cctShipped);
+   TClusterCommandsTier = (cctNone, cctContest, cctSettings, cctInstall);
 
 (* The file the menu is built from: its full path and the tier it came from.
-  '' (and cctNone) when there is no such file anywhere.  A directory may be ''
-  (not known), and is then skipped. *)
+  '' (and cctNone) when there is no such file anywhere; the sample does not
+  count.  A directory may be '' (not known), and is then skipped. *)
 function ResolveClusterCommandsFile(const aContestDir, aSettingsDir,
-                                    aShippedDir: string;
+                                    aInstallDir: string;
                                     out aTier: TClusterCommandsTier): string;
 
-(* THE FILE TO HAND TO AN EDITOR.  An operator's copy is used as it is -- the
-  contest folder's, else the settings folder's.  When only the shipped file
-  exists it is COPIED to the settings folder (never over an existing file) and
-  the copy's path is returned, so the shipped file is never opened for editing.
+(* The shipped sample's full path, or '' when there is none. *)
+function ClusterCommandsSamplePath(const aInstallDir: string): string;
 
-  False, with aReason, when there is nothing to copy or the copy was refused. *)
+(* THE OPERATOR SAID YES TO THE SAMPLE: copy it to the settings folder as
+  cluster_commands.txt, never over an existing file.  aPath is the file in the
+  settings folder on success.  On failure aPath is '' when there is no sample,
+  else the sample that could not be copied, and aReason says why. *)
+function CopyClusterCommandsSample(const aSettingsDir, aInstallDir: string;
+                                   out aPath: string;
+                                   out aReason: string): boolean;
+
+(* THE FILE TO HAND TO AN EDITOR.  An operator's copy is used as it is -- the
+  contest folder's, else the settings folder's.  An install-folder file is
+  COPIED to the settings folder first, and so is the sample when there is no
+  file at all; a file in the install folder is never opened for editing.
+
+  False, with aReason, when there is nothing to copy (aPath = '') or the copy
+  was refused. *)
 function PrepareClusterCommandsForEdit(const aContestDir, aSettingsDir,
-                                       aShippedDir: string;
+                                       aInstallDir: string;
                                        out aPath: string;
                                        out aReason: string): boolean;
 
@@ -81,17 +100,17 @@ begin
 end;
 
 function ResolveClusterCommandsFile(const aContestDir, aSettingsDir,
-                                    aShippedDir: string;
+                                    aInstallDir: string;
                                     out aTier: TClusterCommandsTier): string;
 var
-   contestPath, settingsPath, shippedPath: string;
+   contestPath, settingsPath, installPath: string;
 begin
    aTier := cctNone;
    Result := '';
 
    contestPath := '';
    settingsPath := '';
-   shippedPath := '';
+   installPath := '';
    if aContestDir <> '' then
       begin
       contestPath := WithSeparator(aContestDir) + CLUSTER_COMMANDS_FILENAME;
@@ -100,13 +119,13 @@ begin
       begin
       settingsPath := WithSeparator(aSettingsDir) + CLUSTER_COMMANDS_FILENAME;
       end;
-   if aShippedDir <> '' then
+   if aInstallDir <> '' then
       begin
-      shippedPath := WithSeparator(aShippedDir) + CLUSTER_COMMANDS_FILENAME;
+      installPath := WithSeparator(aInstallDir) + CLUSTER_COMMANDS_FILENAME;
       end;
 
    if (contestPath <> '') and FileExists(contestPath) and
-      ((shippedPath = '') or (not SameFile(contestPath, shippedPath))) then
+      ((installPath = '') or (not SameFile(contestPath, installPath))) then
       begin
       aTier := cctContest;
       Result := contestPath;
@@ -120,30 +139,86 @@ begin
       Exit;
       end;
 
-   if (shippedPath <> '') and FileExists(shippedPath) then
+   if (installPath <> '') and FileExists(installPath) then
       begin
-      aTier := cctShipped;
-      Result := shippedPath;
+      aTier := cctInstall;
+      Result := installPath;
       end;
 end;
 
+function ClusterCommandsSamplePath(const aInstallDir: string): string;
+begin
+   Result := '';
+   if (aInstallDir <> '') and
+      FileExists(WithSeparator(aInstallDir) + CLUSTER_COMMANDS_SAMPLE_FILENAME) then
+      begin
+      Result := WithSeparator(aInstallDir) + CLUSTER_COMMANDS_SAMPLE_FILENAME;
+      end;
+end;
+
+(* Copy aSource to cluster_commands.txt in the settings folder.  A file already
+  there is the operator's: it stands, and is the answer.  On failure aPath is
+  left naming the source. *)
+function CopyToSettings(const aSource, aSettingsDir: string;
+                        out aPath: string; out aReason: string): boolean;
+var
+   copyPath: string;
+begin
+   Result := False;
+   aReason := '';
+   aPath := aSource;
+
+   if aSettingsDir = '' then
+      begin
+      (* No writable folder to copy to.  Opening the source would invite an
+        edit that an upgrade overwrites, or that cannot be saved at all. *)
+      aReason := 'no writable settings folder';
+      Exit;
+      end;
+
+   copyPath := WithSeparator(aSettingsDir) + CLUSTER_COMMANDS_FILENAME;
+   if FileExists(copyPath) or
+      TryWriteAllTextUTF8(copyPath, ReadAllTextUTF8(aSource), aReason) then
+      begin
+      aPath := copyPath;
+      Result := True;
+      end;
+end;
+
+function CopyClusterCommandsSample(const aSettingsDir, aInstallDir: string;
+                                   out aPath: string;
+                                   out aReason: string): boolean;
+var
+   sample: string;
+begin
+   sample := ClusterCommandsSamplePath(aInstallDir);
+   if sample = '' then
+      begin
+      Result := False;
+      aPath := '';
+      aReason := CLUSTER_COMMANDS_SAMPLE_FILENAME;
+      Exit;
+      end;
+   Result := CopyToSettings(sample, aSettingsDir, aPath, aReason);
+end;
+
 function PrepareClusterCommandsForEdit(const aContestDir, aSettingsDir,
-                                       aShippedDir: string;
+                                       aInstallDir: string;
                                        out aPath: string;
                                        out aReason: string): boolean;
 var
    tier: TClusterCommandsTier;
-   found, copyPath: string;
+   found: string;
 begin
    Result := False;
    aReason := '';
-   found := ResolveClusterCommandsFile(aContestDir, aSettingsDir, aShippedDir, tier);
+   found := ResolveClusterCommandsFile(aContestDir, aSettingsDir, aInstallDir, tier);
    aPath := found;
 
    case tier of
       cctNone:
          begin
-         aReason := CLUSTER_COMMANDS_FILENAME;
+         Result := CopyClusterCommandsSample(aSettingsDir, aInstallDir, aPath, aReason);
          end;
 
       cctContest, cctSettings:
@@ -151,30 +226,9 @@ begin
          Result := True;
          end;
 
-      cctShipped:
+      cctInstall:
          begin
-         if aSettingsDir = '' then
-            begin
-            (* No writable folder to copy to.  Opening the shipped file would
-              invite an edit that an upgrade overwrites, or that cannot be
-              saved at all. *)
-            aReason := 'no writable settings folder';
-            Exit;
-            end;
-         copyPath := WithSeparator(aSettingsDir) + CLUSTER_COMMANDS_FILENAME;
-         if FileExists(copyPath) then
-            begin
-            (* Cannot happen after the resolution above, unless it appeared
-              meanwhile: it is the operator's, and it stands. *)
-            aPath := copyPath;
-            Result := True;
-            Exit;
-            end;
-         if TryWriteAllTextUTF8(copyPath, ReadAllTextUTF8(found), aReason) then
-            begin
-            aPath := copyPath;
-            Result := True;
-            end;
+         Result := CopyToSettings(found, aSettingsDir, aPath, aReason);
          end;
    end;
 end;

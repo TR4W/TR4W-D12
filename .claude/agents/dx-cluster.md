@@ -165,14 +165,19 @@ You own how spots reach TR4W and how they are shown.
   CENTER ON RADIO (a sideways `LeftCol` scroll in `uBandMapForm.CenterOnRadio`, once
   per refresh tick, never while the grid has focus) and BAND MAP SORT BY BEAM HEADING
   (`TDXSpotsList.BeamOrderedWindow`: angular distance from where the beam was last
-  COMMANDED, `uRotatorControl.RotatorBeamHeading`, which forgets a turn the RT-21 TCP link dropped unless a newer one followed; no driver reads the azimuth back;
+  COMMANDED, `uRotatorControl.RotatorBeamHeading`, which forgets a turn the RT-21 TCP link dropped unless a newer one followed; the ORDER never uses the reported azimuth;
   no reference = absolute heading; no heading = last). The arithmetic is the leaf `uBandMapOrder` (pins: `uTestBandMapOrder`).
   `SpotBeamHeading` is the one spot-to-heading routine, shared with the country
   panel. Details: `docs/BANDMAP_LCL_DESIGN.md` section 8.
   **The outline follows the order** (issue 405): in beam order it is
   `uBandMapOrder.BeamOutlineRow` (closest to the beam, ties nearest the radio;
-  no commanded heading = nearest the radio), using `SpotsList.BeamReference`,
-  the heading that list was sorted by.
+  no heading = nearest the radio). The heading is `OutlineHeading`: the REPORTED
+  azimuth (`RotatorReadHeading`), else the commanded one the list was sorted by
+  (`SpotsList.BeamReference`, copied at rebuild because `StepSpots` overwrites it).
+  **A reading moves the outline ONLY** (NY4I: "outline only"):
+  `uBandMapForm.FollowRotator` never rebuilds, selects, scrolls or tunes. The
+  visible beam-order map calls `RotatorPoll` (rate-limited per rotator; never
+  opens a serial port; does connect a TCP rotator).
 
 - **NEXTBANDMAP, `_ACTIVE` AND `_INACTIVE` STEP THE LIST AS SHOWN** (issue 406).
   `logwind.StepBandMap` asks `TDXSpotsList.StepSpots`, which shares ONE filter
@@ -219,16 +224,20 @@ You own how spots reach TR4W and how they are shown.
 - **THE COMMANDS MENU IS REBUILT ON EVERY CLICK OF COMMANDS** (issue 404;
   `BuildClusterCommandsMenu`). The file is `cluster_commands.txt` (lower case: the old
   upper-case name never resolved on a case-sensitive file system). Lookup is
-  `uClusterCommandsFile`: contest folder, then `WritableSettingsDir`, then the shipped
-  `DataDir` copy; **a contest-folder hit that is the shipped file is the shipped tier**
-  (a default Windows install). The first Edit copies shipped to the settings folder,
-  never over an existing file, and never writes to `DataDir` (inside the signed bundle on
-  macOS, a read-only AppImage mount). The two action items sit OUTSIDE the 70-item cap
+  `uClusterCommandsFile`: contest folder, then `WritableSettingsDir`, then `DataDir`;
+  **a contest-folder hit that is the `DataDir` file is the install tier** (a default
+  Windows install). **ONLY `cluster_commands.txt.sample` IS SHIPPED**: the installer and
+  the Unix package never write `cluster_commands.txt`, and one in `DataDir` is a legacy
+  operator file, read as before. With no file anywhere the first Commands click of the
+  session ASKS (`OfferClusterCommandsSample`, from the button handler, never from
+  `BuildClusterCommandsMenu`, which runs at start-up; skipped when `--unattended`); yes
+  copies the sample to the settings folder. Edit makes the same copy (from a `DataDir`
+  file if there is one, else the sample). Never over an existing file, never written to
+  `DataDir` (inside the signed bundle on macOS, a read-only AppImage mount). The two action items sit OUTSIDE the 70-item cap
   with Tags 900 and 901 and their own event (`TelnetFormOnMenuAction`); the caption of
   a command item is what is SENT, so an action must never use `TelnetMenuAddItem`.
   `{MY_CTY}` / `{MY_CONT}` with no usable value send NOTHING and say so
-  (`GUnresolvedClusterToken`). The installer installs the file only when absent; the
-  permanent fix (ship a `.sample`) is open.
+  (`GUnresolvedClusterToken`).
 
 ## Open
 

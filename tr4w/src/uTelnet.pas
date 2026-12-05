@@ -25,6 +25,7 @@ unit uTelnet;
 interface
 
 uses
+  LCLType,         // IDYES, YesOrNo's answer -- FIRST, so every other unit outranks it
   Classes,         // TStringList -- the DX-cluster alert list
   Menus,           // TMenuItem -- the commands popup is an LCL menu now
   uConfigValues,   // Config -- migrated settings
@@ -185,6 +186,7 @@ uses
   uClusterTokens,    // the braced-token parser, a leaf so it can be tested
   uClusterHostList,  // the drop-down's content and selection, a leaf likewise
   uClusterCommandsFile, // where the commands file is, and its editable copy
+  uUnattendedGuard,     // no question when nobody is there to answer
   uAppPaths,         // WritableSettingsDir, DataDir -- the commands file's tiers
   uDXClusterClient,  // the socket half, extracted so it can be tested headless
   uDXSpotParse,       // the decode half, likewise -- ProcessDX keeps only APPLY
@@ -601,6 +603,10 @@ var
   (* Lines of the commands file AppendTelnetPopupMenu refused because the menu
     was at MAXITEMSINTELNETPOPUPMENU.  Reset by every rebuild of the menu. *)
   GClusterCommandsDropped: integer = 0;
+  (* The operator has been asked about the sample commands file this session
+    (or told there is none).  Not saved: the next run asks again until there is
+    a file. *)
+  GClusterSampleOffered: boolean = False;
 
 procedure AddDefinedClustersToHostList;
 var
@@ -761,14 +767,67 @@ end;
 (* THE THREE FOLDERS THE COMMANDS FILE IS LOOKED FOR IN (issue 404); the order
   and the reasons are uClusterCommandsFile's.  The settings folder is
   WritableSettingsDir -- the one that follows --settings and is writable on
-  every platform -- and the shipped one is DataDir, which is READ-ONLY (inside
-  the signed bundle on macOS, a read-only mount in an AppImage) and is never
-  written. *)
+  every platform -- and the install one is DataDir, which holds the shipped
+  sample, is READ-ONLY (inside the signed bundle on macOS, a read-only mount in
+  an AppImage) and is never written. *)
 function ClusterCommandsFileInUse(out aTier: TClusterCommandsTier): string;
 begin
    Result := ResolveClusterCommandsFile(CharBufferText(TR4W_LOG_PATH_NAME),
                                         uAppPaths.WritableSettingsDir,
                                         uAppPaths.DataDir, aTier);
+end;
+
+(* ONLY A SAMPLE IS SHIPPED (issue 404), so an operator with no commands file
+  is asked, once a session, whether to use it.  Called from the Commands button
+  BEFORE the menu is built and popped -- never from BuildClusterCommandsMenu,
+  which also runs when the window is shown, at start-up.  No leaves the four
+  built-in commands. *)
+procedure OfferClusterCommandsSample;
+var
+   path, reason: string;
+   tier: TClusterCommandsTier;
+begin
+   if GClusterSampleOffered or (ClusterCommandsFileInUse(tier) <> '') then
+      begin
+      Exit;
+      end;
+   // Set before the question, so nothing can ask it twice.
+   GClusterSampleOffered := True;
+
+   if ClusterCommandsSamplePath(uAppPaths.DataDir) = '' then
+      begin
+      logger.Warn('[Telnet] No %s and no %s in %s', [CLUSTER_COMMANDS_FILENAME,
+                  CLUSTER_COMMANDS_SAMPLE_FILENAME, uAppPaths.DataDir]);
+      AddStringToTelnetConsole(UnicodeFormat(SClusterCommandsFileMissing,
+                               [CLUSTER_COMMANDS_SAMPLE_FILENAME]), tstError);
+      Exit;
+      end;
+
+   // --unattended ends the run at any window that waits for an answer.
+   if UnattendedGuardInstalled then
+      begin
+      logger.Info('[Telnet] Unattended run: the sample commands file was not offered');
+      Exit;
+      end;
+
+   if YesOrNo(SClusterUseSampleQuestion) <> IDYES then
+      begin
+      logger.Info('[Telnet] The operator declined the sample commands file');
+      Exit;
+      end;
+
+   if CopyClusterCommandsSample(uAppPaths.WritableSettingsDir, uAppPaths.DataDir,
+                                path, reason) then
+      begin
+      logger.Info('[Telnet] Sample commands file copied to %s', [path]);
+      end
+   else
+      begin
+      logger.Warn('[Telnet] Could not copy the sample commands file %s: %s',
+                  [path, reason]);
+      AddStringToTelnetConsole(UnicodeFormat(SClusterCommandsFileNoCopy,
+                                             [reason]), tstError);
+      end;
 end;
 
 (* THE COMMANDS POPUP, rebuilt from the file as it is NOW.  It was built once,
@@ -830,7 +889,8 @@ begin
    case aId of
       TELNET_MENU_EDIT_COMMANDS:
          begin
-         // The operator's copy, made from the shipped file the first time.
+         // The operator's copy, made from an install-folder file or the sample
+         // the first time.
          if PrepareClusterCommandsForEdit(CharBufferText(TR4W_LOG_PATH_NAME),
                                           uAppPaths.WritableSettingsDir,
                                           uAppPaths.DataDir, path, reason) then
@@ -840,9 +900,11 @@ begin
             end
          else if path = '' then
             begin
-            logger.Warn('[Telnet] No %s to edit', [CLUSTER_COMMANDS_FILENAME]);
+            // No file of any kind: the sample itself is missing.
+            logger.Warn('[Telnet] No %s to edit and no %s', [CLUSTER_COMMANDS_FILENAME,
+                        CLUSTER_COMMANDS_SAMPLE_FILENAME]);
             AddStringToTelnetConsole(UnicodeFormat(SClusterCommandsFileMissing,
-                                                   [CLUSTER_COMMANDS_FILENAME]), tstError);
+                                     [CLUSTER_COMMANDS_SAMPLE_FILENAME]), tstError);
             end
          else
             begin
@@ -854,8 +916,7 @@ begin
 
       TELNET_MENU_SHOW_COMMANDS:
          begin
-         // The file the menu is showing -- an operator's copy if there is one,
-         // else the shipped file (revealed, never opened for editing).
+         // The file the menu is showing (revealed, never opened for editing).
          path := ClusterCommandsFileInUse(tier);
          if path = '' then
             begin
@@ -948,7 +1009,9 @@ begin
 
     TELNET_CMD_COMMANDS:
       begin
-      // Rebuilt from the file as it is now, so an edit shows at once.
+      // Ask first, then pop the menu; rebuilt from the file as it is now, so
+      // an edit (or the sample just copied) shows at once.
+      OfferClusterCommandsSample;
       BuildClusterCommandsMenu;
       TelnetShowCommandMenu;
       end;
