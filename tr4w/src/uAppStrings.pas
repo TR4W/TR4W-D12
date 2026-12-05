@@ -2600,7 +2600,7 @@ resourcestring
    SClusterCommandsFileMissing   = 'No cluster commands file was found (%s).';
    SClusterCommandsFileNoCopy    = 'Could not make an editable copy of the cluster commands file: %s';
    SClusterCommandsFileNotOpened = 'Could not open %s';
-   SClusterCommandNotSent        = 'Not sent: {%s} has no value for this station yet, and a filter built without it would be wrong. Set MY CALL (or MY COUNTRY) and try again.';
+   SClusterCommandNotSent        = 'Not sent: {%s} has no value right now, and the command would be wrong without it. Give it a value and try again.';
    (* INITIAL EXCHANGE SOURCE (issue 391). The caption of the setting's row in
      Preferences (Contest > Initial exchange), and the note shown as the
      heading above it: NY4I asked for a note beside the setting saying the

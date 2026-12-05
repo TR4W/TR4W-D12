@@ -10,9 +10,9 @@ unit uTestClusterTokens;
 // string instead would send a command that is silently missing a field, and
 // against a live cluster that reads as the cluster misbehaving.
 //
-// The segment flags are pinned too, because they are what the preview uses to
-// show which text was substituted, and a flag that is merely PLAUSIBLE renders
-// as a preview that lies about what is going out.
+// The segment flags are pinned too, because a caller that shows which text was
+// substituted depends on them.  ComposeClusterCommand, which decides what goes
+// out and what is refused, is pinned at the end.
 
 {$I ..\..\src\tr4w.inc}
 
@@ -37,7 +37,14 @@ type
       procedure TestEmptySourceGivesNoSegments;
       procedure TestLiteralRunsAreNotFragmented;
       procedure TestSubstitutedFlagMarksOnlyTheValue;
-      procedure TestExpandingToEmptyStringDropsTheSegment;
+      procedure TestAKnownTokenWithNoValueStaysAsTyped;
+      procedure TestComposeSendsAKnownValue;
+      procedure TestComposeBlocksOnAnEmptyValue;
+      procedure TestComposeNamesTheFirstEmptyToken;
+      procedure TestComposeSendsAnUnknownToken;
+      procedure TestComposeDoesNotBlockOnEscapedBraces;
+      procedure TestComposeDoesNotReparseAValue;
+      procedure TestComposeCapsTheLength;
       procedure TestNilLookupLeavesEverythingVerbatim;
       procedure TestNormalizeTrimsAndUpcases;
       procedure TestCountryTokenNeedsAPrefix;
@@ -52,8 +59,7 @@ implementation
 uses
    SysUtils, uClusterTokens;
 
-// The test vocabulary.  MY_EMPTY exists to pin that a token which legitimately
-// expands to nothing is FOUND -- it must not fall through to the verbatim path.
+// The test vocabulary.  MY_EMPTY and MY_BLANK are KNOWN tokens with no value.
 function TestLookup(const Token: string; out Value: string): boolean;
 begin
    Result := True;
@@ -70,6 +76,14 @@ begin
    else if Token = 'MY_EMPTY' then
       begin
       Value := '';
+      end
+   else if Token = 'MY_BLANK' then
+      begin
+      Value := '   ';
+      end
+   else if Token = 'MY_BRACES' then
+      begin
+      Value := '{MY_EMPTY}';
       end
    else
       begin
@@ -209,19 +223,16 @@ begin
    CheckFalse(Segments[2].Substituted, 'which is not substituted');
 end;
 
-procedure TClusterTokensTests.TestExpandingToEmptyStringDropsTheSegment;
+procedure TClusterTokensTests.TestAKnownTokenWithNoValueStaysAsTyped;
 var
    Segments: TClusterSegments;
 begin
-   BeginTest('TestExpandingToEmptyStringDropsTheSegment');
-   // MY_EMPTY is FOUND but has no value -- the token disappears rather than
-   // being left verbatim, and contributes no empty segment for the preview to
-   // render.
+   BeginTest('TestAKnownTokenWithNoValueStaysAsTyped');
    Segments := ExpandClusterSegments('A{MY_EMPTY}B', TestLookup);
-   CheckEquals('AB', SegmentsToText(Segments),
-               'a token that expands to nothing simply vanishes');
-   CheckEquals(1, Length(Segments),
-               'and the literals either side join up');
+   CheckEquals('A{MY_EMPTY}B', SegmentsToText(Segments),
+               'a known token with no value does not vanish');
+   CheckEquals(1, Length(Segments), 'and is part of the literal run');
+   CheckFalse(Segments[0].Substituted, 'nothing was substituted');
 end;
 
 procedure TClusterTokensTests.TestNilLookupLeavesEverythingVerbatim;
@@ -280,9 +291,8 @@ begin
    CheckFalse(ClusterContinentTokenValue('', value), 'empty');
 end;
 
-(* THE LOOKUP SAYING NO IS HOW uTelnet SKIPS THE COMMAND: the token stays as
-  typed in the expansion, which is what it checks for and what the preview
-  shows.  Pinned with a lookup built on the same two rules. *)
+(* A lookup that says no leaves the token as typed.  Built on the two station
+  value rules. *)
 function StationLookup(const Token: string; out Value: string): boolean;
 begin
    Result := False;
@@ -307,8 +317,102 @@ begin
                'the unknown country stays visible, the known continent expands');
 end;
 
+procedure TClusterTokensTests.TestComposeSendsAKnownValue;
+var
+   wire: AnsiString;
+   blocking: string;
+begin
+   BeginTest('TestComposeSendsAKnownValue');
+   CheckTrue(ComposeClusterCommand('SET/QTH {MY_GRID}', TestLookup, wire, blocking),
+             'a command with every value may be sent');
+   CheckEquals('SET/QTH EL88', string(wire), 'expanded');
+   CheckEquals('', blocking, 'nothing blocks it');
+end;
+
+procedure TClusterTokensTests.TestComposeBlocksOnAnEmptyValue;
+var
+   wire: AnsiString;
+   blocking: string;
+begin
+   BeginTest('TestComposeBlocksOnAnEmptyValue');
+   CheckFalse(ComposeClusterCommand('A={ my_empty } B={MY_CALL}', TestLookup,
+                                    wire, blocking),
+              'a known token with no value blocks the command');
+   CheckEquals('MY_EMPTY', blocking, 'the token is named, normalised');
+   CheckEquals('A={ my_empty } B=NY4I', string(wire),
+               'it stays as typed and the rest expands');
+   CheckFalse(ComposeClusterCommand('{MY_BLANK}', TestLookup, wire, blocking),
+              'blanks are no value');
+end;
+
+procedure TClusterTokensTests.TestComposeNamesTheFirstEmptyToken;
+var
+   wire: AnsiString;
+   blocking: string;
+begin
+   BeginTest('TestComposeNamesTheFirstEmptyToken');
+   CheckFalse(ComposeClusterCommand('{MY_BLANK} {MY_EMPTY}', TestLookup,
+                                    wire, blocking), 'blocked');
+   CheckEquals('MY_BLANK', blocking, 'the first one');
+   CheckEquals('{MY_BLANK} {MY_EMPTY}', string(wire), 'both stay in braces');
+end;
+
+procedure TClusterTokensTests.TestComposeSendsAnUnknownToken;
+var
+   wire: AnsiString;
+   blocking: string;
+begin
+   BeginTest('TestComposeSendsAnUnknownToken');
+   CheckTrue(ComposeClusterCommand('SET/QTH {MY_TYPO}', TestLookup, wire, blocking),
+             'an unknown token does not block');
+   CheckEquals('SET/QTH {MY_TYPO}', string(wire), 'sent as typed');
+end;
+
+procedure TClusterTokensTests.TestComposeDoesNotBlockOnEscapedBraces;
+var
+   wire: AnsiString;
+   blocking: string;
+begin
+   BeginTest('TestComposeDoesNotBlockOnEscapedBraces');
+   CheckTrue(ComposeClusterCommand('{{MY_EMPTY}}', TestLookup, wire, blocking),
+             'an escaped brace is literal text');
+   CheckEquals('{MY_EMPTY}', string(wire), 'one level of braces comes off');
+end;
+
+procedure TClusterTokensTests.TestComposeDoesNotReparseAValue;
+var
+   wire: AnsiString;
+   blocking: string;
+begin
+   BeginTest('TestComposeDoesNotReparseAValue');
+   CheckTrue(ComposeClusterCommand('{MY_BRACES}', TestLookup, wire, blocking),
+             'a value is not read as a template');
+   CheckEquals('{MY_EMPTY}', string(wire), 'the value as it is');
+end;
+
+procedure TClusterTokensTests.TestComposeCapsTheLength;
+var
+   wire: AnsiString;
+   blocking: string;
+begin
+   BeginTest('TestComposeCapsTheLength');
+   ComposeClusterCommand(StringOfChar('A', CLUSTER_COMMAND_MAX_LENGTH), TestLookup,
+                         wire, blocking);
+   CheckEquals(CLUSTER_COMMAND_MAX_LENGTH, Length(wire), 'at the limit nothing is cut');
+   ComposeClusterCommand(StringOfChar('A', CLUSTER_COMMAND_MAX_LENGTH - 1) + '{MY_CALL}',
+                         TestLookup, wire, blocking);
+   CheckEquals(CLUSTER_COMMAND_MAX_LENGTH, Length(wire), 'expansion past the limit is cut');
+end;
+
 procedure TClusterTokensTests.RunAllTests;
 begin
+   TestComposeSendsAKnownValue;
+   TestComposeBlocksOnAnEmptyValue;
+   TestComposeNamesTheFirstEmptyToken;
+   TestComposeSendsAnUnknownToken;
+   TestComposeDoesNotBlockOnEscapedBraces;
+   TestComposeDoesNotReparseAValue;
+   TestComposeCapsTheLength;
    TestCountryTokenNeedsAPrefix;
    TestContinentTokenIsTheCodeNotTheName;
    TestAnUnknownStationValueLeavesTheTokenVerbatim;
@@ -325,7 +429,7 @@ begin
    TestEmptySourceGivesNoSegments;
    TestLiteralRunsAreNotFragmented;
    TestSubstitutedFlagMarksOnlyTheValue;
-   TestExpandingToEmptyStringDropsTheSegment;
+   TestAKnownTokenWithNoValueStaysAsTyped;
    TestNilLookupLeavesEverythingVerbatim;
    TestNormalizeTrimsAndUpcases;
 end;

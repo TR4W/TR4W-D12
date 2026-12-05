@@ -14098,7 +14098,7 @@ msgstr ""
 
 #: uappstrings.sclustercommandnotsent
 #, fuzzy
-msgid "Not sent: {%s} has no value for this station yet, and a filter built without it would be wrong. Set MY CALL (or MY COUNTRY) and try again."
+msgid "Not sent: {%s} has no value right now, and the command would be wrong without it. Give it a value and try again."
 msgstr ""
 
 #: uappstrings.sclustercommandsfilemissing

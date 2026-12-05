@@ -76,6 +76,13 @@ type
       property Kind: TelnetStringType read FKind;
    end;
 
+   (* A command in the Commands popup.  Template is the line from the commands
+     file; the Caption shows it expanded and is never sent. *)
+   TClusterCommandMenuItem = class(TMenuItem)
+   public
+      Template: string;
+   end;
+
    TfrmTelnet = class(TForm)
       pnlToolbar: TPanel;
       btnConnect: TBitBtn;
@@ -257,18 +264,25 @@ procedure TelnetRememberCommand(const aText: string);
 
 { ---- the commands popup -------------------------------------------------- }
 procedure TelnetMenuClear;
-function  TelnetMenuAddItem(const aParent: TMenuItem; const aCaption: string;
-                            const aId: integer; const aEnabled: boolean): TMenuItem;
+(* A separator ('-') or a submenu title.  It carries no command. *)
+function  TelnetMenuAddItem(const aParent: TMenuItem;
+                            const aCaption: string): TMenuItem;
+(* A command item.  aTemplate is the file's line, kept on the item; aCaption is
+  only what is shown ('&' is doubled here, so it is not an accelerator). *)
+function  TelnetMenuAddCommand(const aParent: TMenuItem;
+                               const aTemplate, aCaption: string;
+                               const aId: integer;
+                               const aEnabled: boolean): TMenuItem;
 (* A MENU ITEM THAT DOES SOMETHING RATHER THAN SENDS SOMETHING.  Always top
-  level, and wired to TelnetFormOnMenuAction, never to the handler that sends
-  the caption to the cluster.  aId is the item's Tag and must not be one a
-  command can carry (those are 1000 and up). *)
+  level, and wired to TelnetFormOnMenuAction, never to the handler that sends a
+  command.  aId is the item's Tag and must not be one a command can carry (those
+  are 1000 and up). *)
 function  TelnetMenuAddAction(const aCaption: string; const aId: integer): TMenuItem;
 procedure TelnetShowCommandMenu;
-{ The caption of the item carrying this id, '' if there is none.  The caller
-  needs the TEXT because that is the cluster command; the id only identifies
-  it.  Win32 read this back with GetMenuStringA for the same reason. }
-function  TelnetMenuCaption(const aId: integer): string;
+(* The template of the command item carrying this id, '' if there is none.  The
+  template is the cluster command before expansion; the caption is only a view
+  of it. *)
+function  TelnetMenuTemplate(const aId: integer): string;
 
 implementation
 
@@ -971,7 +985,7 @@ begin
       end;
 end;
 
-{ THE FORM WIRES ITS OWN EVENT.  TelnetMenuAddItem is a plain function and
+{ THE FORM WIRES ITS OWN EVENT.  TelnetMenuAddCommand is a plain function and
   would have to say TR4WTelnetForm.MenuItemClick, which reads as a dotted
   name -- and Lint-FormEvents deliberately ignores those, because that is how
   it recognises an implementation header (Lint-FormEvents.ps1:151).  So a
@@ -1442,11 +1456,25 @@ begin
    TR4WTelnetForm.popCommands.Items.Clear;
 end;
 
-{ aParent nil means top level.  Returns the item so the caller can use it as the
-  parent of a submenu -- which is how the Win32 version's TelLastPopMemu worked,
-  except that this cannot get out of step with itself. }
-function TelnetMenuAddItem(const aParent: TMenuItem; const aCaption: string;
-                           const aId: integer; const aEnabled: boolean): TMenuItem;
+(* aParent nil means top level. *)
+procedure PlaceMenuItem(const aParent, aItem: TMenuItem);
+begin
+   if aParent = nil then
+      begin
+      TR4WTelnetForm.popCommands.Items.Add(aItem);
+      end
+   else
+      begin
+      aParent.Add(aItem);
+      end;
+end;
+
+(* Returns the item so the caller can use it as the parent of a submenu -- which
+  is how the Win32 version's TelLastPopMemu worked, except that this cannot get
+  out of step with itself.  No handler: clicking a submenu title must open it,
+  not send it. *)
+function TelnetMenuAddItem(const aParent: TMenuItem;
+                           const aCaption: string): TMenuItem;
 begin
    Result := nil;
    if not FormUsable then
@@ -1456,23 +1484,36 @@ begin
 
    Result := TMenuItem.Create(TR4WTelnetForm.popCommands);
    Result.Caption := aCaption;
-   Result.Tag := aId;
-   Result.Enabled := aEnabled;
-   { A separator and a submenu PARENT carry no command, so neither gets a
-     handler -- clicking a submenu title must open it, not send it. }
-   if (aId >= 0) and (aCaption <> '-') then
+   Result.Tag := -1;
+   PlaceMenuItem(aParent, Result);
+end;
+
+function TelnetMenuAddCommand(const aParent: TMenuItem;
+                              const aTemplate, aCaption: string;
+                              const aId: integer;
+                              const aEnabled: boolean): TMenuItem;
+var
+   item: TClusterCommandMenuItem;
+begin
+   Result := nil;
+   if not FormUsable then
       begin
-      TR4WTelnetForm.AttachCommandHandler(Result);
+      Exit;
       end;
 
-   if aParent = nil then
+   item := TClusterCommandMenuItem.Create(TR4WTelnetForm.popCommands);
+   item.Template := aTemplate;
+   item.Caption := AnsiString(UnicodeStringReplace(aCaption, '&', '&&',
+                                                   [rfReplaceAll]));
+   item.Tag := aId;
+   item.Enabled := aEnabled;
+   // A line that is just '-' draws as a separator and sends nothing.
+   if aTemplate <> '-' then
       begin
-      TR4WTelnetForm.popCommands.Items.Add(Result);
-      end
-   else
-      begin
-      aParent.Add(Result);
+      TR4WTelnetForm.AttachCommandHandler(item);
       end;
+   PlaceMenuItem(aParent, item);
+   Result := item;
 end;
 
 function TelnetMenuAddAction(const aCaption: string; const aId: integer): TMenuItem;
@@ -1490,21 +1531,21 @@ begin
    TR4WTelnetForm.popCommands.Items.Add(Result);
 end;
 
-{ Depth-first, because commands live in submenus.  Recursive rather than a
-  parallel id->text list: a second list is the thing that drifts. }
-function FindCaption(const aItem: TMenuItem; const aId: integer): string;
+(* Depth-first, because commands live in submenus.  Recursive rather than a
+  parallel id->text list: a second list is the thing that drifts. *)
+function FindTemplate(const aItem: TMenuItem; const aId: integer): string;
 var
    i: integer;
 begin
    Result := '';
    for i := 0 to aItem.Count - 1 do
       begin
-      if aItem[i].Tag = aId then
+      if (aItem[i] is TClusterCommandMenuItem) and (aItem[i].Tag = aId) then
          begin
-         Result := aItem[i].Caption;
+         Result := TClusterCommandMenuItem(aItem[i]).Template;
          Exit;
          end;
-      Result := FindCaption(aItem[i], aId);
+      Result := FindTemplate(aItem[i], aId);
       if Result <> '' then
          begin
          Exit;
@@ -1512,14 +1553,14 @@ begin
       end;
 end;
 
-function TelnetMenuCaption(const aId: integer): string;
+function TelnetMenuTemplate(const aId: integer): string;
 begin
    Result := '';
    if not FormUsable then
       begin
       Exit;
       end;
-   Result := FindCaption(TR4WTelnetForm.popCommands.Items, aId);
+   Result := FindTemplate(TR4WTelnetForm.popCommands.Items, aId);
 end;
 
 procedure TelnetShowCommandMenu;

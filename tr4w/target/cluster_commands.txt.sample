@@ -10,7 +10,8 @@
 ; LINE PREFIXES:  -  separator    .  back to the top level    >TITLE  start a submenu
 ;                 #  greyed item  !  ticked item              =  plain item (when a command starts with one of these)
 ;
-; TOKENS.  A word in braces is replaced by a live value when the command is picked from the menu.
+; TOKENS.  A word in braces is replaced by a live value.  The menu shows each line with the values filled
+; in, and they are read again when the command is picked, so what is sent is current.
 ;   {MY_CALL}        station callsign
 ;   {MY_CTY}         station country: the cty.dat prefix, for example K, DL, G
 ;   {MY_CONT}        station continent: NA, SA, EU, AF, AS, OC or AN
@@ -30,8 +31,9 @@
 ;   {BAND}           active band
 ;   {FREQ}           Radio 1 frequency in kHz, one decimal
 ; A token TR4W does not know is sent as typed.  {{ and }} give a literal brace.
-; If {MY_CTY} or {MY_CONT} has no value for this station (the callsign could not be placed), the command
-; is NOT sent and the cluster window says so: a filter built without them would be wrong.
+; If a token listed above has no value (for example no state is set, or the call window is empty), it
+; stays in braces in the menu, the command is NOT sent and the cluster window says so.
+; A command longer than 250 characters after filling in is cut to 250, in the menu and when sent.
 ; The lines below that name states, for example spotterstate=[FL,GA], are EXAMPLES: put your own states in.
 -
 DIRECTORY

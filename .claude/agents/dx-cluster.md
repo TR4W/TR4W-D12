@@ -234,10 +234,13 @@ You own how spots reach TR4W and how they are shown.
   copies the sample to the settings folder. Edit makes the same copy (from a `DataDir`
   file if there is one, else the sample). Never over an existing file, never written to
   `DataDir` (inside the signed bundle on macOS, a read-only AppImage mount). The two action items sit OUTSIDE the 70-item cap
-  with Tags 900 and 901 and their own event (`TelnetFormOnMenuAction`); the caption of
-  a command item is what is SENT, so an action must never use `TelnetMenuAddItem`.
-  `{MY_CTY}` / `{MY_CONT}` with no usable value send NOTHING and say so
-  (`GUnresolvedClusterToken`).
+  with Tags 900 and 901 and their own event (`TelnetFormOnMenuAction`).
+  **A COMMAND ITEM'S CAPTION IS ONLY A VIEW** (2026-12-05): it is the line as it
+  would go out now (`&` doubled). The file's line is `TClusterCommandMenuItem.Template`,
+  and the click expands THAT again; never send a caption.
+  `uClusterTokens.ComposeClusterCommand` is the one answer for caption and send,
+  including the 250-byte cap: **any KNOWN token with a blank value** stays in braces,
+  blocks the send and is named on the console; an unknown token is sent as typed.
 
 ## Open
 

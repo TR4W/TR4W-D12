@@ -370,22 +370,13 @@ const
 // ---------------------------------------------------------------------------
 //  Issue #973 - field substitution in cluster_commands.txt
 //
-//  Cluster command lines may embed {TOKEN} placeholders that are expanded to
-//  live program values at send time (and previewed in a hover tooltip).
+//  Cluster command lines may embed {TOKEN} placeholders.  The Commands menu
+//  shows each line with them filled in, and the line is expanded again from the
+//  template when it is picked, so TIME, FREQ, CALL and BAND are live.
 //  Doubled braces are literal escapes: {{ -> {  and  }} -> }.
-//  Unknown tokens are left verbatim so a typo is visible in the preview
-//  rather than silently transmitted as a blank into a live cluster filter.
+//  Unknown tokens are left verbatim, and sent, so a typo is visible.
+//  A known token with no value blocks the command (uClusterTokens).
 // ---------------------------------------------------------------------------
-
-var
-  ClusterTooltipText: array[0..511] of AnsiChar; // stable storage for the tip text
-
-  (* THE NAME OF A TOKEN THE LAST EXPANSION COULD NOT GIVE A VALUE (issue 404),
-    '' when every token had one.  Set by TelnetClusterTokenValue, cleared and
-    read by TelnetFormMenuHandler.  A side channel because the lookup's
-    contract is only "found or not", and the parser rightly leaves an unfound
-    token verbatim for the preview. *)
-  GUnresolvedClusterToken: string = '';
 
 // THE TOKEN VOCABULARY -- the half that needs the application's state.
 //
@@ -395,7 +386,8 @@ var
 // MY_CALL means the Settings.My.Call global.
 //
 // Result is False for an unrecognised token so the parser can leave it
-// verbatim.  This is the single source of truth for the token vocabulary.
+// verbatim.  A known token with no value is True with ''.  This is the single
+// source of truth for the token vocabulary.
 //
 // THE MY_ TOKENS ARE THE STATION'S FACTS AS THIS CONTEST HAS THEM -- the
 // Resolved* values, design 7.12: an operator who took the laptop to Utah and
@@ -457,31 +449,19 @@ begin
       end
    (* {MY_CTY} AND {MY_CONT} (issue 404) -- the station's entity prefix and
      continent, so the shipped filter lines need no operator's values typed
-     into them.  THE UNKNOWN CASE SENDS NOTHING.  Both go into a live cluster
-     filter; an empty prefix or the continent 'NONE' is what a station that
-     could not be placed holds, and sending 'spottercty=' (or leaving the
-     braces in) to a node either errors or filters every spot away, and the
-     operator learns it from a silent band map.  So the lookup answers
-     False -- the preview shows the token as typed -- and records which one,
-     and TelnetFormMenuHandler skips the command and says why on the console.
-     Skipping beats leaving the braces visible: a literal '{MY_CTY}' still
-     reaches the cluster as a command. *)
+     into them.  A station that could not be placed has an empty prefix or the
+     continent 'NONE'; both come back as '', and an empty value blocks the
+     command (ComposeClusterCommand).  Sending 'spottercty=' either errors or
+     filters every spot away. *)
    else if Token = 'MY_CTY' then
       begin
-      if not ClusterCountryTokenValue(Settings.My.Country, Value) then
-         begin
-         GUnresolvedClusterToken := Token;
-         Result := False;
-         end;
+      ClusterCountryTokenValue(Settings.My.Country, Value);
       end
    else if Token = 'MY_CONT' then
       begin
-      if (MyContinent = UnknownContinent) or
-         (not ClusterContinentTokenValue(ContinentTypeSA[MyContinent], Value)) then
+      if MyContinent <> UnknownContinent then
          begin
-         GUnresolvedClusterToken := Token;
-         Value := '';
-         Result := False;
+         ClusterContinentTokenValue(ContinentTypeSA[MyContinent], Value);
          end;
       end
    else if Token = 'CALL' then
@@ -512,28 +492,15 @@ begin
       end;
 end;
 
-// The expansion, keeping the boundary between literal text and substituted
-// values so a caller can SHOW the operator which parts came from a token.
-function TelnetClusterSegments(const Src: string): TClusterSegments;
-begin
-   Result := ExpandClusterSegments(Src, TelnetClusterTokenValue);
-end;
-
-{ ---------------------------------------------------------------------------
-  WHAT THE DIALOG PROCEDURE USED TO DO.
+(* WHAT THE DIALOG PROCEDURE USED TO DO.
 
   TelnetWndDlgProc is GONE and so is the tracking tooltip it drove.  Everything
   below is the same work, reached the same way, with the WM_ dispatch replaced
   by the form calling back.  The button ids are deliberately unchanged so the
   arms can be read against the originals.
 
-  THE PREVIEW TOOLTIP IS NOT REPLACED HERE.  It was a TTF_TRACK tooltip driven
-  from WM_MENUSELECT, and it existed to show a command's expanded value on
-  hover.  A Win32 tooltip is plain text, so it could never show WHICH part was
-  substituted -- which is what NY4I asked for.  uClusterTokens already returns
-  that as segments, and a TPopupMenu can draw them; that is the next step, not
-  a reimplementation of the tooltip.
-  --------------------------------------------------------------------------- }
+  The tooltip showed a command's expanded value on hover.  The Commands menu
+  captions show it now (AppendTelnetPopupMenu). *)
 
 { THE TWO TIMERS.  Both were SetTimer against the dialog's HWND with the tick
   handled in its WM_TIMER arm, so both had to convert with it.
@@ -874,7 +841,7 @@ begin
       end;
 
    TelLastMenuParent := nil;
-   TelnetMenuAddItem(nil, '-', -1, True);
+   TelnetMenuAddItem(nil, '-');
    TelnetMenuAddAction(SClusterEditCommandsFile, TELNET_MENU_EDIT_COMMANDS);
    TelnetMenuAddAction(SClusterShowCommandsFile, TELNET_MENU_SHOW_COMMANDS);
 end;
@@ -1066,38 +1033,30 @@ begin
   TelnetSetCommandText('');
 end;
 
-{ A cluster command chosen from the popup. }
+(* A cluster command chosen from the popup.  What is sent comes from the
+  item's TEMPLATE, expanded now, never from its caption. *)
 procedure TelnetFormMenuHandler(const aId: integer);
 var
-  Expanded: AnsiString;
-  Item: string;
+  Wire: AnsiString;
+  Template, BlockingToken: string;
 begin
-  Item := TelnetMenuCaption(aId);
-  if Item = '' then
+  Template := TelnetMenuTemplate(aId);
+  if Template = '' then
      begin
      Exit;
      end;
 
-  // Issue #973: expand braced tokens to live values before sending.  Capped at
-  // 250 so SendViaTelnetSocket's CRLF append cannot overflow its 256-byte
-  // buffer when expansion GROWS the string.
-  GUnresolvedClusterToken := '';
-  Expanded := AnsiString(SegmentsToText(TelnetClusterSegments(Item)));
-  if GUnresolvedClusterToken <> '' then
+  if not ComposeClusterCommand(Template, TelnetClusterTokenValue,
+                               Wire, BlockingToken) then
      begin
-     // {MY_CTY} or {MY_CONT} had no usable value: send NOTHING (see
-     // TelnetClusterTokenValue) and tell the operator which command and why.
-     logger.Warn('[Telnet] Not sent, {%s} is unknown for this station: %s',
-                 [GUnresolvedClusterToken, Item]);
+     // Send NOTHING and tell the operator which token had no value.
+     logger.Warn('[Telnet] Not sent, {%s} has no value: %s',
+                 [BlockingToken, Template]);
      AddStringToTelnetConsole(UnicodeFormat(SClusterCommandNotSent,
-                                            [GUnresolvedClusterToken]), tstError);
+                                            [BlockingToken]), tstError);
      Exit;
      end;
-  if Length(Expanded) > 250 then
-     begin
-     SetLength(Expanded, 250);
-     end;
-  SendViaTelnetSocket(Expanded);
+  SendViaTelnetSocket(Wire);
 end;
 
 { A console line was double-clicked: if it is a spot, tune to it.  Re-decoded
@@ -2604,6 +2563,8 @@ var
   Text: string;
   Enabled: boolean;
   Offset: integer;
+  Template, BlockingToken: string;
+  Wire: AnsiString;
 begin
   if ItemsInTelnetPopupMenu > MAXITEMSINTELNETPOPUPMENU - 1 then
      begin
@@ -2623,7 +2584,7 @@ begin
 
   if Text[1] = '-' then
      begin
-     TelnetMenuAddItem(TelLastMenuParent, '-', -1, True);
+     TelnetMenuAddItem(TelLastMenuParent, '-');
      Inc(ItemsInTelnetPopupMenu);
      Exit;
      end;
@@ -2636,7 +2597,7 @@ begin
 
   if Text[1] = '>' then
      begin
-     TelLastMenuParent := TelnetMenuAddItem(nil, Copy(Text, 2, MaxInt), -1, True);
+     TelLastMenuParent := TelnetMenuAddItem(nil, Copy(Text, 2, MaxInt));
      Inc(ItemsInTelnetPopupMenu);
      Exit;
      end;
@@ -2651,8 +2612,12 @@ begin
      Offset := 2;
      end;
 
-  TelnetMenuAddItem(TelLastMenuParent, Copy(Text, Offset, MaxInt),
-                    1000 + ItemsInTelnetPopupMenu, Enabled);
+  (* The caption is the line as it would go out now; a token with no value stays
+    in braces.  The menu is rebuilt before every popup. *)
+  Template := Copy(Text, Offset, MaxInt);
+  ComposeClusterCommand(Template, TelnetClusterTokenValue, Wire, BlockingToken);
+  TelnetMenuAddCommand(TelLastMenuParent, Template, string(Wire),
+                       1000 + ItemsInTelnetPopupMenu, Enabled);
   Inc(ItemsInTelnetPopupMenu);
 end;
 

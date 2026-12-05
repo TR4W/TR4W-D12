@@ -12,23 +12,29 @@ unit uClusterTokens;
 // MY_CALL means the MyCall global is another, and that second job needs the
 // application's state.  So the caller supplies a lookup function and this unit
 // stays linkable on its own.  That split is not just for the tests: it is what
-// lets the same parser serve the send path and the preview.
+// lets the same parser serve the send path and the Commands menu captions.
 //
-// WHY SEGMENTS RATHER THAN A STRING.  The preview shows the operator what will
-// actually go out, and the useful part of that is seeing WHICH text was
-// substituted -- so the result records each run of text with a flag, and the
-// caller decides how to distinguish them (italics, colour, or not at all).
-// Callers that only want the finished text ask SegmentsToText.
+// WHY SEGMENTS RATHER THAN A STRING.  The result records each run of text with a
+// flag, so a caller can distinguish WHICH text was substituted (italics, colour,
+// or not at all).  Callers that only want the finished text ask SegmentsToText.
+// What a command line would send is asked of ComposeClusterCommand.
 
 {$I tr4w.inc}
 
 interface
 
+const
+   (* The longest command sent.  SendViaTelnetSocket appends CRLF inside a
+     256-byte buffer, and expansion can GROW a line.  Counted in BYTES. *)
+   CLUSTER_COMMAND_MAX_LENGTH = 250;
+
 type
-   // Returns True and sets Value when Token is one this application knows.
-   // Token arrives already normalized.  An unknown token must return False,
-   // NOT an empty string -- the parser leaves unknown tokens verbatim so a
-   // typo is visible to the operator instead of silently deleting itself.
+   (* Returns True when Token is one this application knows, and sets Value;
+     a known token that has no value right now returns True with ''.  Token
+     arrives already normalized.  An unknown token must return False -- the
+     parser leaves unknown tokens verbatim so a typo is visible to the operator
+     instead of silently deleting itself.  A known token with a blank value is
+     also left as typed, and it BLOCKS the command (ComposeClusterCommand). *)
    TClusterTokenLookup = function(const Token: string; out Value: string): boolean;
 
    TClusterSegment = record
@@ -45,18 +51,29 @@ type
 function NormalizeClusterToken(const S: string): string;
 
 // Expands every braced token in Src.  Pure -- no global state is read or
-// written here -- so it is safe on the send path and the hover preview alike.
+// written here -- so it is safe on the send path and the menu captions alike.
 function ExpandClusterSegments(const Src: string;
                                Lookup: TClusterTokenLookup): TClusterSegments;
 
 // The finished command text, segments concatenated.
 function SegmentsToText(const Segments: TClusterSegments): string;
 
+(* WHAT A COMMAND LINE WOULD SEND NOW -- the one answer for both the Commands
+  menu caption and the send.  aWire is the expanded template, cut to
+  CLUSTER_COMMAND_MAX_LENGTH.  Returns False when it must NOT be sent: a known
+  token has no value.  aBlockingToken then names the first such token, and every
+  such token is still in braces in aWire. *)
+function ComposeClusterCommand(const aTemplate: string;
+                               aLookup: TClusterTokenLookup;
+                               out aWire: AnsiString;
+                               out aBlockingToken: string): boolean;
+
 (* THE TWO TOKENS WHOSE VALUE MAY NOT BE KNOWN (issue 404): {MY_CTY} and
   {MY_CONT}.  Both go into a live cluster FILTER, where an empty value is not
   "nothing" -- 'spottercty=' either errors or, worse, filters every spot away
-  -- so each answers False when the station's value is not usable and the
-  caller decides what that means (uTelnet sends nothing and says why).
+  -- so each answers False, with an empty value, when the station's value is not
+  usable.  uTelnet hands that empty value to the parser, which blocks the
+  command as it does for any known token with no value.
 
   aPrefix is Settings.My.Country, the cty.dat entity prefix ('K', 'DL', 'G').
   It is empty when MY CALL cannot be placed.  The prefix is returned as it is
@@ -132,14 +149,18 @@ begin
    Segments[Last + 1].Substituted := Substituted;
 end;
 
-function ExpandClusterSegments(const Src: string;
-                               Lookup: TClusterTokenLookup): TClusterSegments;
+(* THE ONE PARSER.  aEmptyToken is the first known token that had no value,
+  '' when there was none. *)
+function ParseClusterTemplate(const Src: string;
+                              Lookup: TClusterTokenLookup;
+                              out aEmptyToken: string): TClusterSegments;
 var
    Token, Value: string;
    i, Len, j: integer;
    Found: boolean;
 begin
    Result := nil;
+   aEmptyToken := '';
    Len := Length(Src);
    i := 1;
 
@@ -182,12 +203,16 @@ begin
                Found := Lookup(Token, Value);
                end;
 
-            if Found then
+            if Found and (NormalizeClusterToken(Value) <> '') then
                begin
                AppendSegment(Result, Value, True);
                end
             else
                begin
+               if Found and (aEmptyToken = '') then
+                  begin
+                  aEmptyToken := Token;
+                  end;
                // Leave the token verbatim, braces included.
                AppendSegment(Result, Copy(Src, i, j - i + 1), False);
                end;
@@ -201,6 +226,28 @@ begin
          Inc(i);
          end;
       end;
+end;
+
+function ExpandClusterSegments(const Src: string;
+                               Lookup: TClusterTokenLookup): TClusterSegments;
+var
+   emptyToken: string;
+begin
+   Result := ParseClusterTemplate(Src, Lookup, emptyToken);
+end;
+
+function ComposeClusterCommand(const aTemplate: string;
+                               aLookup: TClusterTokenLookup;
+                               out aWire: AnsiString;
+                               out aBlockingToken: string): boolean;
+begin
+   aWire := AnsiString(SegmentsToText(
+               ParseClusterTemplate(aTemplate, aLookup, aBlockingToken)));
+   if Length(aWire) > CLUSTER_COMMAND_MAX_LENGTH then
+      begin
+      SetLength(aWire, CLUSTER_COMMAND_MAX_LENGTH);
+      end;
+   Result := aBlockingToken = '';
 end;
 
 function SegmentsToText(const Segments: TClusterSegments): string;
