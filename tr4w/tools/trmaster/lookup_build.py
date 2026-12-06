@@ -24,8 +24,9 @@ previous files untouched and exits non-zero:
 Usage:
    python lookup_build.py [--output-dir dist] [--workdir _work] [--force]
 
-The Statistics Canada boundary zip (lcd_000a21a_e.zip) is a one-time download
-placed in <workdir>/geo/; see LOOKUP_DB.md.  Standard library only.
+The Statistics Canada boundary zip (lcd_000a21a_e.zip) is downloaded by hand into
+<workdir>/geo/ (Statistics Canada blocks scripts; each run logs the file's age);
+see LOOKUP_DB.md.  Standard library only.
 """
 
 import argparse
@@ -61,6 +62,7 @@ DB_NAME = "fcc_lookup.sqlite"
 GZ_NAME = DB_NAME + ".gz"
 MANIFEST_NAME = "manifest.json"
 BOUNDARY_NAME = "lcd_000a21a_e.zip"
+BOUNDARY_PAGE_URL = "https://www12.statcan.gc.ca/census-recensement/2021/geo/sip-pis/boundary-limites/index2021-eng.cfm?year=21"
 
 # 2020 Census files: the county list and the ZIP (ZCTA) -> county relationship.
 COUNTY_LIST_URL = "https://www2.census.gov/geo/docs/reference/codes2020/national_county2020.txt"
@@ -541,7 +543,13 @@ def main():
       table = county_section.CountySectionTable(crosswalk_path)
       if not boundary_zip.exists():
          raise RuntimeError(f"missing Statistics Canada boundary file {boundary_zip} "
-                            f"(one-time download; see LOOKUP_DB.md)")
+                            f"(download by hand from {BOUNDARY_PAGE_URL}; see LOOKUP_DB.md)")
+      # Statistics Canada blocks scripted downloads (Cloudflare challenge), and its
+      # REST service timed out on every query (2026-12-06), so this file cannot be
+      # refreshed automatically.  Say how old it is so staleness is visible.
+      age_days = int((time.time() - boundary_zip.stat().st_mtime) // 86400)
+      log(f"Boundary file {boundary_zip.name} is {age_days} days old. "
+          f"Newer editions: {BOUNDARY_PAGE_URL}")
 
       # ---- FCC data ----
       if args.zip_file:

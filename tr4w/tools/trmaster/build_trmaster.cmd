@@ -50,6 +50,15 @@ if not exist "%SEED%" (
     goto :error
 )
 
+REM --- 0. refresh the FCC/ISED snapshot (no-op when the sources are unchanged) -
+REM     lookup_build.py reads the Last-Modified of the FCC and ISED files and
+REM     exits 0 at once if nothing changed, so this is two HTTP requests on an
+REM     idle day.  A failed run leaves the previous dist\ files untouched, but
+REM     we stop rather than silently build with a stale snapshot.  No --deploy:
+REM     publishing to the website is a separate decision.
+echo [0/5] refreshing FCC/ISED snapshot (lookup_build.py) ...
+"%PYTHON%" lookup_build.py --output-dir dist --workdir "%WORK%" || goto :error
+
 REM --- 1. refresh SCP.DB (used for the QRZ-verified prune) --------------------
 echo [1/5] downloading SCP.DB ...
 curl -sL --fail -o "%SCPDB%" https://supercheckpartial.com/downloads/SCP.DB || goto :error

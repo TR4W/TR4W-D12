@@ -195,7 +195,7 @@ Run `lookup_build.py` with `python`, **not** `python -I`: it imports its sibling
 modules. (The tests insert their own folder into the path, so `-I` is fine
 there.)
 
-### One-time setup: the Statistics Canada boundary file
+### Manual download: the Statistics Canada boundary file
 
 Download **2021 Census Boundary Files**, **English**, **SHP**, Cartographic
 Boundary File, **Census divisions**, from the Statistics Canada "Boundary files,
