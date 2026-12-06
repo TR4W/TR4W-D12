@@ -6,7 +6,7 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="TR4W — Cross-platform contest logging, rooted in TRLOG. Operator guide for the 5.x preview.">
+        <meta name="description" content="TR4W — Cross-platform contest logging, rooted in TRLOG. Installation and operating guide for Windows, macOS, Linux, and Raspberry Pi.">
       
       
       
@@ -27,7 +27,7 @@
     
     
       
-        <title>Choose your version - TR4W Operator Guide</title>
+        <title>Get started - TR4W Operator Guide</title>
       
     
     
@@ -76,7 +76,7 @@
     <div data-md-component="skip">
       
         
-        <a href="#choose-your-version" class="md-skip">
+        <a href="#get-started-with-tr4w" class="md-skip">
           Skip to content
         </a>
       
@@ -110,7 +110,7 @@
         <div class="md-header__topic" data-md-component="header-topic">
           <span class="md-ellipsis">
             
-              Choose your version
+              Get started
             
           </span>
         </div>
@@ -407,7 +407,7 @@
           
   
   
-  About this preview
+  About the guide
 
         </a>
       </li>
@@ -697,7 +697,7 @@
   <span class="md-ellipsis">
     
   
-    Choose your version
+    Get started
   
 
     
@@ -715,7 +715,7 @@
   <span class="md-ellipsis">
     
   
-    Choose your version
+    Get started
   
 
     
@@ -741,10 +741,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#native-desktop-builds" class="md-nav__link">
+  <a href="#1-download-and-install" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Native desktop builds
+        1. Download and install
       
     </span>
   </a>
@@ -752,10 +752,21 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#what-this-guide-verifies" class="md-nav__link">
+  <a href="#2-create-a-practice-contest" class="md-nav__link">
     <span class="md-ellipsis">
       
-        What this guide verifies
+        2. Create a practice contest
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-log-and-check-one-practice-contact" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. Log and check one practice contact
       
     </span>
   </a>
@@ -2535,7 +2546,7 @@
   <span class="md-ellipsis">
     
   
-    About this preview
+    About the guide
   
 
     
@@ -2551,7 +2562,7 @@
             <span class="md-nav__icon md-icon"></span>
             
   
-    About this preview
+    About the guide
   
 
           </label>
@@ -2703,10 +2714,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#native-desktop-builds" class="md-nav__link">
+  <a href="#1-download-and-install" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Native desktop builds
+        1. Download and install
       
     </span>
   </a>
@@ -2714,10 +2725,21 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#what-this-guide-verifies" class="md-nav__link">
+  <a href="#2-create-a-practice-contest" class="md-nav__link">
     <span class="md-ellipsis">
       
-        What this guide verifies
+        2. Create a practice contest
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-log-and-check-one-practice-contact" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. Log and check one practice contact
       
     </span>
   </a>
@@ -2741,44 +2763,59 @@
 
 
 
-<h1 id="choose-your-version">Choose your version<a class="headerlink" href="#choose-your-version" title="Permanent link">&para;</a></h1>
-<p>Check the version shown by your TR4W build before choosing instructions.</p>
+<h1 id="get-started-with-tr4w">Get started with TR4W<a class="headerlink" href="#get-started-with-tr4w" title="Permanent link">&para;</a></h1>
+<p>TR4W 5.x logs contest contacts on Windows, macOS, Linux, and Raspberry Pi. Follow these steps to install it and make a first <strong>practice</strong> contact. Keep practice contacts in a separate log from any contest entry you will submit.</p>
+<h2 id="1-download-and-install">1. Download and install<a class="headerlink" href="#1-download-and-install" title="Permanent link">&para;</a></h2>
+<p>Get the <a href="https://github.com/TR4W/TR4W-D12/releases/latest">latest TR4W release</a>. Choose the file for your computer:</p>
 <table>
 <thead>
 <tr>
-<th>What you are running</th>
-<th>Start here</th>
+<th>Computer</th>
+<th>Download</th>
+<th>First step</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>Public Windows 4.x release</td>
-<td>Use the <a href="https://tr4w.net/">TR4W website</a> for downloads and the <a href="https://github.com/TR4W/TR4W/wiki">wiki</a> for its manual.</td>
+<td>64-bit Windows</td>
+<td><code>tr4w_setup_&lt;version&gt;-x64.exe</code></td>
+<td>Run the installer, then open TR4W from the Start menu.</td>
 </tr>
 <tr>
-<td>TR4W 5.1.0</td>
-<td>Follow this guide. See <a href="migration.html#upgrade-an-existing-5x-database">log upgrades</a> and <a href="../station/network.html">multi-op compatibility</a> before upgrading.</td>
+<td>Apple Silicon Mac (M1 or later)</td>
+<td><code>tr4w-&lt;version&gt;-aarch64-darwin.pkg</code></td>
+<td>Run the installer, then open TR4W from Applications.</td>
 </tr>
 <tr>
-<td>FreePascal/Lazarus 5.x preview</td>
-<td>Use this guide as a draft companion to your build's release notes.</td>
+<td>Intel Mac (macOS 15.7 or later)</td>
+<td><code>tr4w-&lt;version&gt;-x86_64-darwin.pkg</code></td>
+<td>Run the installer, then open TR4W from Applications.</td>
 </tr>
 <tr>
-<td>Native Linux 5.x preview</td>
-<td>Read <a href="install.html#linux-requirements-and-troubleshooting">Linux requirements and troubleshooting</a> in this guide.</td>
+<td>Linux x86-64</td>
+<td><code>TR4W-&lt;version&gt;-x86_64.AppImage</code></td>
+<td>Make it executable, then run it. It needs a recent distribution; see <a href="install.html#linux-requirements-and-troubleshooting">Linux requirements</a>.</td>
 </tr>
 <tr>
-<td>Native macOS 5.x</td>
-<td>TR4W runs natively on macOS. See the <a href="install.html">installation guide</a> for <code>.pkg</code>, <code>.dmg</code>, and archive installation choices.</td>
+<td>Raspberry Pi with 64-bit Pi OS (Debian 13)</td>
+<td><code>tr4w-&lt;version&gt;-aarch64-linux.tar.gz</code></td>
+<td>Extract the archive and run <code>./tr4w</code> from the extracted directory.</td>
 </tr>
 </tbody>
 </table>
-<h2 id="native-desktop-builds">Native desktop builds<a class="headerlink" href="#native-desktop-builds" title="Permanent link">&para;</a></h2>
-<p>This version runs natively on Windows, macOS, and Linux. Use the package built for your platform and CPU. Platform-specific hardware and packaging notes still apply.</p>
-<p>The Linux packages covered here are preview builds. The tarball and AppImage have different glibc requirements. See <a href="install.html#linux-requirements-and-troubleshooting">installation requirements</a> and <a href="../station/cw.html">CW sending options</a> for platform limitations. Package requirements depend on how the artifact was built.</p>
-<h2 id="what-this-guide-verifies">What this guide verifies<a class="headerlink" href="#what-this-guide-verifies" title="Permanent link">&para;</a></h2>
-<p>The November 22, 2026 refresh covers the <strong>5.1.0</strong> tag at <code>4a0707be1</code>. The command, contest, radio, and language tables use that source. Older screenshots retain their original version labels. See <a href="../about/updates.html">recent guide updates</a> for the review scope and <a href="../about/sources.html">evidence</a> for remaining operator checks.</p>
-<p><a href="../about/sources.html">Evidence and outstanding reviews</a></p>
+<p>The Mac builds are separate downloads for Apple Silicon and Intel. The Raspberry Pi download is a tarball, not an AppImage. Check the files attached to the release before downloading; the available packages can change. See <a href="install.html">detailed installation instructions</a> for other package formats and troubleshooting. For TR4W 4.x on Windows, use the <a href="https://tr4w.net/">earlier downloads and manual</a>.</p>
+<h2 id="2-create-a-practice-contest">2. Create a practice contest<a class="headerlink" href="#2-create-a-practice-contest" title="Permanent link">&para;</a></h2>
+<p>On first launch, find <strong>Start a new contest</strong> in <strong>Open configuration file or start a new contest</strong>. Search for <strong>CW Open</strong>, select <strong>CWOps CW Open</strong>, enter your own <strong>Callsign</strong> and <strong>MY NAME</strong>, review the category fields, then choose <strong>OK</strong>. TR4W offers the <strong>Setup Wizard</strong> after the new contest opens. Enter your station details, including the grid square for your operating location; you can leave equipment choices for later.</p>
+<p>The title bar should show <strong>CWOPEN</strong> and your callsign. This practice log is a <code>.db</code> file that TR4W can reopen later. To use a radio or send CW, configure and test the <a href="../station/radio.html">radio connection</a> and <a href="../station/cw.html">CW sending method</a> separately before transmitting.</p>
+<h2 id="3-log-and-check-one-practice-contact">3. Log and check one practice contact<a class="headerlink" href="#3-log-and-check-one-practice-contact" title="Permanent link">&para;</a></h2>
+<p>The following rehearsal records a contact <strong>without sending CW</strong>. It uses sample data, not an on-air QSO:</p>
+<ol>
+<li>In the callsign field, type <code>K6RB</code> and press <strong>Ctrl+Enter</strong>.</li>
+<li>In the exchange field, type <code>1 ROB</code> and press <strong>Ctrl+Enter</strong> again.</li>
+<li>Check the new log row for the callsign, received serial and name, UTC time, band, and mode. The outgoing serial should advance to 2.</li>
+<li>Close TR4W normally, reopen the practice log, and confirm the contact is still there.</li>
+</ol>
+<p><strong>Ctrl+Enter writes a real log entry even though it sends no CW.</strong> Use it only in your practice log for this rehearsal. The <a href="https://github.com/TR4W/TR4W-D12/blob/main/docs/TR4W-for-CWOPS.md">CW Open and CWT walkthrough</a> explains message setup, sending an exchange, and correcting a QSO; <a href="first-contest.html">Open your first contest</a> covers the contest picker and station setup in more detail.</p>
 
 
 

@@ -6,7 +6,7 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="TR4W — Cross-platform contest logging, rooted in TRLOG. Operator guide for the 5.x preview.">
+        <meta name="description" content="TR4W — Cross-platform contest logging, rooted in TRLOG. Installation and operating guide for Windows, macOS, Linux, and Raspberry Pi.">
       
       
       
@@ -407,7 +407,7 @@
           
   
   
-  About this preview
+  About the guide
 
         </a>
       </li>
@@ -688,7 +688,7 @@
   <span class="md-ellipsis">
     
   
-    Choose your version
+    Get started
   
 
     
@@ -2546,7 +2546,7 @@
   <span class="md-ellipsis">
     
   
-    About this preview
+    About the guide
   
 
     
@@ -2562,7 +2562,7 @@
             <span class="md-nav__icon md-icon"></span>
             
   
-    About this preview
+    About the guide
   
 
           </label>
@@ -2771,7 +2771,7 @@
 <h2 id="try-an-older-contest-on-a-copy">Try an older contest on a copy<a class="headerlink" href="#try-an-older-contest-on-a-copy" title="Permanent link">&para;</a></h2>
 <ol>
 <li>Close the old TR4W instance and copy the entire contest folder to a separate test location.</li>
-<li>Start the 5.x preview and use <strong>Browse...</strong> in the opening dialog to select the copied legacy configuration.</li>
+<li>Start TR4W 5.x and use <strong>Browse...</strong> in the opening dialog to select the copied legacy configuration.</li>
 <li>Allow the program to open the contest, then check the calls, exchanges, number of contacts, and contest selection.</li>
 <li>Close and reopen the migrated contest and check it again.</li>
 <li>Keep the original folder until you have compared an export from the migrated log with your original records.</li>
@@ -2782,7 +2782,7 @@
 <p>Work on the copied folder during this evaluation. This prototype has not tested round-trip compatibility or recovery of a live contest database. For subsequent backups of an open 5.x log, use the <a href="../log/backup.html">verified backup procedure</a>.</p>
 </div>
 <h2 id="settings-also-changed">Settings also changed<a class="headerlink" href="#settings-also-changed" title="Permanent link">&para;</a></h2>
-<p>Do not assume that an old instruction to edit <code>tr4w.ini</code> describes the current settings store. The current code has a typed settings model and the Linux notes identify <code>~/.config/tr4w/tr4w.json</code> as the settings file. Prefer the program's settings controls while evaluating the preview.</p>
+<p>Do not assume that an old instruction to edit <code>tr4w.ini</code> describes the current settings store. The current code has a typed settings model and the Linux notes identify <code>~/.config/tr4w/tr4w.json</code> as the settings file. Prefer the program's settings controls while evaluating the migrated copy.</p>
 <details class="info">
 <summary>Source check</summary>
 <p><code>tr4w/src/ui/lcl/uNewContestForm.pas</code> (<code>PopulateFiles</code>), <code>tr4w/src/uSettingsModel.pas</code>, and <code>docs/INSTALL_LINUX.md</code>. Full migration, backup, and recovery procedures remain review tasks.</p>
