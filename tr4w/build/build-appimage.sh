@@ -349,7 +349,10 @@ exec "$HERE/usr/bin/tr4w" "$@"
 APPRUN
 chmod +x "$APPDIR/AppRun"
 
-cp "$TR4W/res/icon/tr4w.desktop" "$APPDIR/tr4w.desktop"
+# tr -d '\r' rather than cp: appimagetool REFUSES a carriage return, and git does
+# not rewrite an unchanged file when .gitattributes changes, so a long-lived
+# runner checkout can still hold the CRLF copy.
+tr -d '\r' < "$TR4W/res/icon/tr4w.desktop" > "$APPDIR/tr4w.desktop"
 
 # appimagetool insists on an icon, and the desktop entry above names it `tr4w`,
 # so this file is what a Linux launcher and an application menu draw.

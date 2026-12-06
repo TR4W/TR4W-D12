@@ -1635,7 +1635,8 @@ PLIST
       # Include the standard hicolor layout so an installed tarball can expose
       # its icon to Linux application menus on x86_64 and Raspberry Pi alike.
       mkdir -p "$stage/share/applications" || return 1
-      cp "$TR4W_DIR/res/icon/tr4w.desktop" "$stage/share/applications/tr4w.desktop" || return 1
+      # CR stripped: a launcher rejects it, and a runner checkout may be stale CRLF.
+      tr -d '\r' < "$TR4W_DIR/res/icon/tr4w.desktop" > "$stage/share/applications/tr4w.desktop" || return 1
       for _icon_size in 16 32 64 128 256 512; do
          _icon="$TR4W_DIR/res/icon/tr4w_${_icon_size}.png"
          if [ ! -f "$_icon" ]; then
