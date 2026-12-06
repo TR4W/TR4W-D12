@@ -20,11 +20,15 @@ The Mac builds are separate downloads for Apple Silicon and Intel. The Raspberry
 
 On first launch, if no callsign has been saved, TR4W offers the **Setup Wizard** before opening a contest. Choose **Yes**. Enter your callsign and station details, including the grid square for your operating location. The wizard can also set up your radio, CW keyer, DX cluster, and other station equipment and services. Finish with **Create configuration**.
 
+![Setup Wizard station page with callsign, first name, grid, and location fields](<../assets/v5.1.0/Wizard First Page.png>)
+
 You can return to the wizard later from **Tools → Setup Wizard**. Before transmitting, test the [radio connection](../station/radio.md) and [CW sending method](../station/cw.md) at your station.
 
 ## 3. Create a practice contest
 
 After the wizard closes, **Open configuration file or start a new contest** appears. Under **Start a new contest**, search for **CW Open** and select **CWOps CW Open**. Check the callsign supplied by the wizard, enter **MY NAME** as the name you will send, review the category fields, then choose **OK**.
+
+![CW Open selected in the New Contest window, with callsign, name, and category fields](../assets/cwops/foreground/new-contest-bd4e9e64468c.png)
 
 The title bar should show **CWOPEN** and your callsign. This practice log is a `.db` file that TR4W can reopen later.
 
@@ -36,5 +40,9 @@ The following rehearsal records a contact **without sending CW**. It uses sample
 2. In the exchange field, type `1 ROB` and press **Ctrl+Enter** again.
 3. Check the new log row for the callsign, received serial and name, UTC time, band, and mode. The outgoing serial should advance to 2.
 4. Close TR4W normally, reopen the practice log, and confirm the contact is still there.
+
+![Example practice log row showing the sample K6RB contact and received name ROB](../assets/cwops/foreground/practice-qso-98590acca005.png)
+
+The screenshots are examples from earlier Windows builds; enter your own station details and check the current controls on your platform.
 
 **Ctrl+Enter writes a real log entry even though it sends no CW.** Use it only in your practice log for this rehearsal. The [CW Open and CWT walkthrough](https://github.com/TR4W/TR4W-D12/blob/main/docs/TR4W-for-CWOPS.md) explains message setup, sending an exchange, and correcting a QSO; [Open your first contest](first-contest.md) covers the contest picker and station setup in more detail.
