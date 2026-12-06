@@ -2699,6 +2699,7 @@ object PrefsForm: TPrefsForm
         AutoSize = False
         Caption = 'host:port, for example dxc.nc7j.com:7373.  The drop-down lists the servers in TRCLUSTER.DAT; you can also type one that is not on it.'
         Font.Color = clGrayText
+        Font.Height = -12
         ParentFont = False
         WordWrap = True
       end
@@ -2727,6 +2728,7 @@ object PrefsForm: TPrefsForm
         AutoSize = False
         Caption = 'blank = my station callsign'
         Font.Color = clGrayText
+        Font.Height = -12
         ParentFont = False
       end
       object lblClusterPassword: TLabel
@@ -2773,6 +2775,7 @@ object PrefsForm: TPrefsForm
         AutoSize = False
         Caption = 'Sent once the login is accepted - filters, set/name, sh/dx.  Separate several with a semicolon.'
         Font.Color = clGrayText
+        Font.Height = -12
         ParentFont = False
         WordWrap = True
       end
@@ -2803,6 +2806,7 @@ object PrefsForm: TPrefsForm
         AutoSize = False
         Caption = 'The cluster reconnects on its own after a drop.  Telnet logging is on the Logging page; spot display and ageing are on Band Map.'
         Font.Color = clGrayText
+        Font.Height = -12
         ParentFont = False
         WordWrap = True
       end

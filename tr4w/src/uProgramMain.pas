@@ -261,6 +261,7 @@ uses
   uKeychain,      // SetKeychainNotice -- where a vault failure is reported
   uCrashLog,
   uCrashLogLCL,
+  uGtkStyleRefresh,   (* gtk2: the LCL's out-of-date style cache *)
   (* The log carries its own contest configuration -- phase E2. *)
   uLogStore,
   uLogDatabase,   // LogDatabaseFileName -- the contest database path
@@ -1807,6 +1808,9 @@ begin
    // for why the LCL half is a second unit and not a define.
    InstallCrashLogLCL;
 
+   (* After the logger, so that clearing the cache is recorded. *)
+   InstallGtkStyleRefresh;
+
    (* THE KEYCHAIN'S REPORTS GO TO THE LOG, from before the first secret is
      read. See KeychainNoticeToLog. *)
    TLogLogger.GetLogger('TR4WDebugLog.Keychain').Level := Log4D.Warn;
@@ -2233,6 +2237,7 @@ begin
         logger.Info('[SetupWizard] country file: %s (%s)',
                     [wizardCtyPath, wizardCtyTier]);
         LoadCountryFileFrom(wizardCtyPath);
+        RefreshStaleGtkStyles('before the setup wizard');
         RunSetupWizardAtStartup;
         if StartupMainCallsign(TR4WConfigFileName) <> '' then
            begin

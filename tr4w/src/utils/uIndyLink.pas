@@ -59,7 +59,10 @@ const
 
 (* True when the link is open, from fields only -- never Connected.  False for
   a nil client, a client with no handler yet, or a handler that is not
-  socket-based. *)
+  socket-based -- and False WHILE A CONNECT IS STILL IN PROGRESS, for a
+  handler IndyLinkOwnHandler made (issue 425).  Indy sets Opened and allocates
+  the socket before the connect finishes, so without that a sender was told the
+  link was open and, on Linux, its write waited out the connect timeout. *)
 function IndyLinkIsOpen(conn: TIdTCPConnection): boolean;
 
 (* Make the client's IOHandler if it has none.  aOnStatus is forwarded because
@@ -73,7 +76,34 @@ procedure IndyLinkOwnHandler(client: TIdTCPClientCustom; aOnStatus: TIdStatusEve
 implementation
 
 uses
-   IdIOHandler, IdIOHandlerSocket;
+   IdIOHandler, IdIOHandlerSocket, IdIOHandlerStack;
+
+type
+   (* Indy's own handler, plus the one fact it does not keep: whether the
+     connect has FINISHED.  A single Boolean, written by the connecting thread
+     and read by senders. *)
+   TIndyLinkIOHandler = class(TIdIOHandlerStack)
+   private
+      FConnectDone: boolean;
+   protected
+      procedure ConnectClient; override;
+   public
+      procedure Close; override;
+      property ConnectDone: boolean read FConnectDone;
+   end;
+
+procedure TIndyLinkIOHandler.ConnectClient;
+begin
+   FConnectDone := False;
+   inherited ConnectClient;   (* raises when the connect fails or times out *)
+   FConnectDone := True;
+end;
+
+procedure TIndyLinkIOHandler.Close;
+begin
+   FConnectDone := False;
+   inherited Close;
+end;
 
 function IndyLinkIsOpen(conn: TIdTCPConnection): boolean;
 var
@@ -102,6 +132,11 @@ begin
    Result := io.Opened and
              (not io.ClosedGracefully) and
              sockHandler.BindingAllocated;
+
+   if Result and (io is TIndyLinkIOHandler) then
+      begin
+      Result := TIndyLinkIOHandler(io).ConnectDone;
+      end;
 end;
 
 procedure IndyLinkOwnHandler(client: TIdTCPClientCustom; aOnStatus: TIdStatusEvent);
@@ -115,7 +150,7 @@ begin
 
    (* Built in a local and published last: SetIOHandler assigns FSocket before
      FIOHandler, so a reader that sees the handler also sees its Socket. *)
-   ownedHandler := TIdIOHandler.MakeDefaultIOHandler(client);
+   ownedHandler := TIndyLinkIOHandler.Create(client);
    if Assigned(aOnStatus) then
       begin
       ownedHandler.OnStatus := aOnStatus;

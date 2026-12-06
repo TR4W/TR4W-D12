@@ -66,6 +66,7 @@ interface
 
 uses
    SysUtils, Classes, SyncObjs, IdTCPServer, IdContext, IdGlobal, IdIOHandler,
+   IdComponent, uIndyLink,
    Log4D, uTestLogCapture,
    uTR4WTestFramework, uFactoryRadioBase, uRadioElecraftK4,
    uK4DisplayReport;   // K4_DISPLAY_QUERIES
@@ -81,6 +82,7 @@ type
       function  BufferedInbound: Integer;
       function  WaitInboundArrived(AMs: Integer): Boolean;
       function  Handler: TIdIOHandler;
+      procedure WatchConnect(AOnStatus: TIdStatusEvent);
       function  HandlerIsManaged: Boolean;
       procedure ConnectThroughRadio(const AHost: string; APort: Integer);
       procedure ConnectWithReader(const AHost: string; APort: Integer);
@@ -93,6 +95,11 @@ type
       FLock:     TCriticalSection;
       FReceived: TStringList;      // lines the fixture server heard (server thread)
       FHangUp:   Boolean;          // set by a test: the server closes its end
+      FDuringProbe:  TSocketNoReadProbe;   // asked about from inside its connect
+      FSawConnecting: Boolean;
+      FOpenWhileConnecting: Boolean;
+      procedure ConnectStatus(ASender: TObject; const AStatus: TIdStatus;
+                              const AStatusText: AnsiString);
       procedure ServerConnect(AContext: TIdContext);
       procedure ServerExecute(AContext: TIdContext);
       function  StartServer: Word;
@@ -110,6 +117,7 @@ type
       procedure Test_SendToRadio_AfterPeerHangsUp_DoesNotRaise;
       procedure Test_FailedConnect_KeepsTheSameIOHandler;
       procedure Test_ConnectAfterFailedConnect_ReusesTheHandler;
+      procedure Test_LinkReadsClosedWhileStillConnecting;
       procedure Test_SpanAskedAfterConnect_WhenSpectrumStartedFirst;
       procedure Test_SpanAskedAgainOnReconnect;
       procedure Test_StopAndUnkey_NotConnected_LogNoError;
@@ -180,6 +188,13 @@ begin
    Result := socket.IOHandler;
 end;
 
+(* The handler is made by the first real Connect, so make it the same way here
+  and hand it the test's own status event. *)
+procedure TSocketNoReadProbe.WatchConnect(AOnStatus: TIdStatusEvent);
+begin
+   IndyLinkOwnHandler(socket, AOnStatus);
+end;
+
 function TSocketNoReadProbe.HandlerIsManaged: Boolean;
 begin
    Result := socket.ManagedIOHandler;
@@ -212,6 +227,56 @@ begin
 end;
 
 (* ---- fixture server (its own threads) ------------------------------------- *)
+
+(* Indy reports hsConnecting from inside ConnectClient, after the socket is
+  allocated and before it connects -- the window a sender fell into. *)
+procedure TRadioSocketNoReadTests.ConnectStatus(ASender: TObject;
+   const AStatus: TIdStatus; const AStatusText: AnsiString);
+begin
+   if AStatus = hsConnecting then
+      begin
+      FSawConnecting := True;
+      FOpenWhileConnecting := FDuringProbe.LinkIsOpen;
+      end;
+end;
+
+(* ISSUE 425. The link read as open for the whole of a connect, so a command
+  sent then waited out the connect timeout on the sender's thread. *)
+procedure TRadioSocketNoReadTests.Test_LinkReadsClosedWhileStillConnecting;
+var
+   probe: TSocketNoReadProbe;
+   port: Word;
+begin
+   BeginTest('A link reads as closed while its connect is still in progress');
+
+   port := StartServer;
+   probe := TSocketNoReadProbe.Create;
+   try
+      FDuringProbe := probe;
+      FSawConnecting := False;
+      FOpenWhileConnecting := True;
+      probe.WatchConnect(ConnectStatus);
+
+      probe.AttachWithoutReader('127.0.0.1', port);
+
+      CheckTrue(FSawConnecting, 'Indy reported the connect in progress');
+      CheckFalse(FOpenWhileConnecting, 'the link is not open while connecting');
+      CheckTrue(probe.LinkIsOpen, 'the link is open once the connect has finished');
+
+      probe.HangUpLocally;
+      CheckFalse(probe.LinkIsOpen, 'the link is closed after a disconnect');
+
+      (* The same handler is reused: the answer must start again from closed. *)
+      FOpenWhileConnecting := True;
+      probe.AttachWithoutReader('127.0.0.1', port);
+      CheckFalse(FOpenWhileConnecting, 'not open while reconnecting either');
+      probe.HangUpLocally;
+   finally
+      FDuringProbe := nil;
+      ReleaseProbe(probe);
+      StopServer;
+   end;
+end;
 
 procedure TRadioSocketNoReadTests.ServerConnect(AContext: TIdContext);
 begin
@@ -923,6 +988,7 @@ begin
       Test_SendToRadio_AfterPeerHangsUp_DoesNotRaise;
       Test_FailedConnect_KeepsTheSameIOHandler;
       Test_ConnectAfterFailedConnect_ReusesTheHandler;
+      Test_LinkReadsClosedWhileStillConnecting;
       Test_SpanAskedAfterConnect_WhenSpectrumStartedFirst;
       Test_SpanAskedAgainOnReconnect;
       Test_StopAndUnkey_NotConnected_LogNoError;
