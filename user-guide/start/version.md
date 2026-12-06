@@ -16,13 +16,19 @@ Get the [latest TR4W release](https://github.com/TR4W/TR4W-D12/releases/latest).
 
 The Mac builds are separate downloads for Apple Silicon and Intel. The Raspberry Pi download is a tarball, not an AppImage. Check the files attached to the release before downloading; the available packages can change. See [detailed installation instructions](install.md) for other package formats and troubleshooting. For TR4W 4.x on Windows, use the [earlier downloads and manual](https://tr4w.net/).
 
-## 2. Create a practice contest
+## 2. Set up your station
 
-On first launch, find **Start a new contest** in **Open configuration file or start a new contest**. Search for **CW Open**, select **CWOps CW Open**, enter your own **Callsign** and **MY NAME**, review the category fields, then choose **OK**. TR4W offers the **Setup Wizard** after the new contest opens. Enter your station details, including the grid square for your operating location; you can leave equipment choices for later.
+On first launch, if no callsign has been saved, TR4W offers the **Setup Wizard** before opening a contest. Choose **Yes**. Enter your callsign and station details, including the grid square for your operating location. The wizard can also set up your radio, CW keyer, DX cluster, and other station equipment and services. Finish with **Create configuration**.
 
-The title bar should show **CWOPEN** and your callsign. This practice log is a `.db` file that TR4W can reopen later. To use a radio or send CW, configure and test the [radio connection](../station/radio.md) and [CW sending method](../station/cw.md) separately before transmitting.
+You can return to the wizard later from **Tools → Setup Wizard**. Before transmitting, test the [radio connection](../station/radio.md) and [CW sending method](../station/cw.md) at your station.
 
-## 3. Log and check one practice contact
+## 3. Create a practice contest
+
+After the wizard closes, **Open configuration file or start a new contest** appears. Under **Start a new contest**, search for **CW Open** and select **CWOps CW Open**. Check the callsign supplied by the wizard, enter **MY NAME** as the name you will send, review the category fields, then choose **OK**.
+
+The title bar should show **CWOPEN** and your callsign. This practice log is a `.db` file that TR4W can reopen later.
+
+## 4. Log and check one practice contact
 
 The following rehearsal records a contact **without sending CW**. It uses sample data, not an on-air QSO:
 
