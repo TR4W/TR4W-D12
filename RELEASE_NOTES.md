@@ -48,6 +48,47 @@ user-facing — no file paths or source-level jargon.
 
 ## 5.1.x — December 2026
 
+### 5.1.13 (2026-12-05) - NY4I
+
+#### Raspberry Pi
+
+- TR4W now has a download for 64-bit Raspberry Pi (new, lightly tested).
+- Fixed blank windows and repeated access violations seen on the Pi desktop.
+- Known problems: some text is cut off with the Pi's larger font, and the Setup Wizard's Cancel
+  confirmation may not appear.
+
+#### Radio and network
+
+- On Linux, a network radio that was switched off or unreachable could freeze the window for several
+  seconds after Enter. Fixed. Other radio commands are still sent from the window itself; that is
+  being changed next.
+
+#### Contests
+
+- A main-window field shows **time left** in a contest with one timed period, and "Starts in" during
+  the day before. Turn it on or off in Preferences > Appearance.
+
+#### DX cluster
+
+- The Commands menu shows each command with your values filled in. A command with a missing value is
+  not sent, and you are told which one.
+- TR4W now ships only a sample commands file and never overwrites yours.
+
+#### Rotator and band map
+
+- The band map outline in beam-heading order follows the rotator.
+- Choosing a preset no longer stops the next call from filling the destination.
+
+#### Windows and files
+
+- Minimizing the main window hides TR4W's other windows, and restoring brings them back.
+- After **File > Open Log**, the restarted window can come to the front.
+- The Windows installer includes the libtailcat license notices again.
+
+#### Preferences
+
+- The help text on the DX Cluster page fits better on Linux.
+
 ### 5.1.12 (2026-12-04) - NY4I
 
 #### Contests

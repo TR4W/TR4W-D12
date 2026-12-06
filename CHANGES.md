@@ -41,6 +41,38 @@ rename this "## Unreleased" to "### X.X.X (YYYY-MM-DD) — HANDLE", move it unde
 appropriate month group below, and bump tr4w/src/Version.pas to match.
 -->
 
+### 5.1.13 (2026-12-05) - NY4I
+
+#### Raspberry Pi (`uGtkStyleRefresh`, `uOpenSSLLoader`, `uLatestContest`, `uLogRestore`)
+
+- Builds with FPC 3.2.3 and Lazarus 4.8 on aarch64: OpenSSL loader API, comparer parameter
+  modifiers, a qualified `TCloseAction`.
+- gtk2: `ReleaseAllStyles` when a cached LCL style no longer matches its widget (stale `PGtkStyle`,
+  access violation in `gdk_gc_get_values`). A workaround for an LCL defect.
+- `uPrefsForm.lfm`: `Font.Height` on the four coloured DX Cluster labels.
+
+#### Network links (`uIndyLink`) - Issue #425 (first part)
+
+- `IndyLinkIsOpen` is False until the connect has finished. Indy sets `Opened` before connecting, so
+  a write blocked until the connect timeout (Linux) or failed with 10057 (Windows).
+
+#### DX cluster, band map, rotator (`uClusterTokens`, `uTelnetForm`, `uRotatorControl`) - Issues #404, #405
+
+- Commands menu shows filled-in `{TOKEN}` values; a known token with no value blocks the send.
+- Only `cluster_commands.txt.sample` ships.
+- Beam-order outline follows the reported, then commanded, heading; a preset is replaceable.
+
+#### Main window and installer - Issues #243, #422
+
+- Contest time left field; minimise and restore of all windows; Open Log foreground permission.
+- The installer carries the libtailcat licence notices.
+
+#### Build and CI (`release.yml`, `latest_release_json.py`)
+
+- New `build-pi` job on a Raspberry Pi runner (label `raspi-ci`); the download page lists Intel Mac
+  and Raspberry Pi.
+- Contest matrix re-frozen; `expected-noncompliant-matrix.txt` added.
+
 ### 5.1.12 (2026-12-04) - NY4I
 
 #### Contests (`uContestSACCW`, `uContestSACSSB`, `uContestBase`, `logstuff`)
