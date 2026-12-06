@@ -752,10 +752,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#2-create-a-practice-contest" class="md-nav__link">
+  <a href="#2-set-up-your-station" class="md-nav__link">
     <span class="md-ellipsis">
       
-        2. Create a practice contest
+        2. Set up your station
       
     </span>
   </a>
@@ -763,10 +763,21 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#3-log-and-check-one-practice-contact" class="md-nav__link">
+  <a href="#3-create-a-practice-contest" class="md-nav__link">
     <span class="md-ellipsis">
       
-        3. Log and check one practice contact
+        3. Create a practice contest
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-log-and-check-one-practice-contact" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. Log and check one practice contact
       
     </span>
   </a>
@@ -2725,10 +2736,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#2-create-a-practice-contest" class="md-nav__link">
+  <a href="#2-set-up-your-station" class="md-nav__link">
     <span class="md-ellipsis">
       
-        2. Create a practice contest
+        2. Set up your station
       
     </span>
   </a>
@@ -2736,10 +2747,21 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#3-log-and-check-one-practice-contact" class="md-nav__link">
+  <a href="#3-create-a-practice-contest" class="md-nav__link">
     <span class="md-ellipsis">
       
-        3. Log and check one practice contact
+        3. Create a practice contest
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-log-and-check-one-practice-contact" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. Log and check one practice contact
       
     </span>
   </a>
@@ -2804,10 +2826,15 @@
 </tbody>
 </table>
 <p>The Mac builds are separate downloads for Apple Silicon and Intel. The Raspberry Pi download is a tarball, not an AppImage. Check the files attached to the release before downloading; the available packages can change. See <a href="install.html">detailed installation instructions</a> for other package formats and troubleshooting. For TR4W 4.x on Windows, use the <a href="https://tr4w.net/">earlier downloads and manual</a>.</p>
-<h2 id="2-create-a-practice-contest">2. Create a practice contest<a class="headerlink" href="#2-create-a-practice-contest" title="Permanent link">&para;</a></h2>
-<p>On first launch, find <strong>Start a new contest</strong> in <strong>Open configuration file or start a new contest</strong>. Search for <strong>CW Open</strong>, select <strong>CWOps CW Open</strong>, enter your own <strong>Callsign</strong> and <strong>MY NAME</strong>, review the category fields, then choose <strong>OK</strong>. TR4W offers the <strong>Setup Wizard</strong> after the new contest opens. Enter your station details, including the grid square for your operating location; you can leave equipment choices for later.</p>
-<p>The title bar should show <strong>CWOPEN</strong> and your callsign. This practice log is a <code>.db</code> file that TR4W can reopen later. To use a radio or send CW, configure and test the <a href="../station/radio.html">radio connection</a> and <a href="../station/cw.html">CW sending method</a> separately before transmitting.</p>
-<h2 id="3-log-and-check-one-practice-contact">3. Log and check one practice contact<a class="headerlink" href="#3-log-and-check-one-practice-contact" title="Permanent link">&para;</a></h2>
+<h2 id="2-set-up-your-station">2. Set up your station<a class="headerlink" href="#2-set-up-your-station" title="Permanent link">&para;</a></h2>
+<p>On first launch, if no callsign has been saved, TR4W offers the <strong>Setup Wizard</strong> before opening a contest. Choose <strong>Yes</strong>. Enter your callsign and station details, including the grid square for your operating location. The wizard can also set up your radio, CW keyer, DX cluster, and other station equipment and services. Finish with <strong>Create configuration</strong>.</p>
+<p><img alt="Setup Wizard station page with callsign, first name, grid, and location fields" src="../assets/v5.1.0/Wizard%20First%20Page.png" /></p>
+<p>You can return to the wizard later from <strong>Tools → Setup Wizard</strong>. Before transmitting, test the <a href="../station/radio.html">radio connection</a> and <a href="../station/cw.html">CW sending method</a> at your station.</p>
+<h2 id="3-create-a-practice-contest">3. Create a practice contest<a class="headerlink" href="#3-create-a-practice-contest" title="Permanent link">&para;</a></h2>
+<p>After the wizard closes, <strong>Open configuration file or start a new contest</strong> appears. Under <strong>Start a new contest</strong>, search for <strong>CW Open</strong> and select <strong>CWOps CW Open</strong>. Check the callsign supplied by the wizard, enter <strong>MY NAME</strong> as the name you will send, review the category fields, then choose <strong>OK</strong>.</p>
+<p><img alt="CW Open selected in the New Contest window, with callsign, name, and category fields" src="../assets/cwops/foreground/new-contest-bd4e9e64468c.png" /></p>
+<p>The title bar should show <strong>CWOPEN</strong> and your callsign. This practice log is a <code>.db</code> file that TR4W can reopen later.</p>
+<h2 id="4-log-and-check-one-practice-contact">4. Log and check one practice contact<a class="headerlink" href="#4-log-and-check-one-practice-contact" title="Permanent link">&para;</a></h2>
 <p>The following rehearsal records a contact <strong>without sending CW</strong>. It uses sample data, not an on-air QSO:</p>
 <ol>
 <li>In the callsign field, type <code>K6RB</code> and press <strong>Ctrl+Enter</strong>.</li>
@@ -2815,6 +2842,8 @@
 <li>Check the new log row for the callsign, received serial and name, UTC time, band, and mode. The outgoing serial should advance to 2.</li>
 <li>Close TR4W normally, reopen the practice log, and confirm the contact is still there.</li>
 </ol>
+<p><img alt="Example practice log row showing the sample K6RB contact and received name ROB" src="../assets/cwops/foreground/practice-qso-98590acca005.png" /></p>
+<p>The screenshots are examples from earlier Windows builds; enter your own station details and check the current controls on your platform.</p>
 <p><strong>Ctrl+Enter writes a real log entry even though it sends no CW.</strong> Use it only in your practice log for this rehearsal. The <a href="https://github.com/TR4W/TR4W-D12/blob/main/docs/TR4W-for-CWOPS.md">CW Open and CWT walkthrough</a> explains message setup, sending an exchange, and correcting a QSO; <a href="first-contest.html">Open your first contest</a> covers the contest picker and station setup in more detail.</p>
 
 
