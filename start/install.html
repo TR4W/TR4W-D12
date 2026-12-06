@@ -2812,15 +2812,15 @@
 </tr>
 <tr>
 <td>Hamlib</td>
-<td>Install <code>libhamlib.so.4</code> if using a Hamlib-backed radio</td>
-<td>Not bundled; host-library use needs testing with the package</td>
+<td>Included. The <code>.tar.gz</code> also needs the system's libusb (<code>libusb-1.0-0</code>)</td>
+<td>Included, with libusb. The Hamlib copy in both needs glibc 2.38</td>
 </tr>
 </tbody>
 </table>
 <p>Run <code>ldd --version</code> in a terminal to check glibc. An error such as <code>GLIBC_2.34 not found</code> means the tarball needs a newer runtime than the system provides. An AppImage does not eliminate the glibc requirement. Do not replace the operating system's C library manually to launch TR4W; use a compatible package or OS.</p>
-<p>For the tarball, install runtime libraries through your distribution's package manager. Debian-family package names include <code>libgtk2.0-0</code> or <code>libgtk2.0-0t64</code>, <code>libsqlite3-0</code>, and the OpenSSL runtime matching the release. Fedora uses <code>gtk2</code>, <code>sqlite-libs</code>, and <code>openssl-libs</code>; Arch uses <code>gtk2</code>, <code>sqlite</code>, and <code>openssl</code>. Package availability and exact names depend on the distribution release. The <code>sqlite3</code> command-line tool alone is not a substitute for the SQLite shared library, and TR4W does not require the SQLite development package.</p>
+<p>For the tarball, install runtime libraries through your distribution's package manager. Debian-family package names include <code>libgtk2.0-0</code> or <code>libgtk2.0-0t64</code>, <code>libsqlite3-0</code>, the OpenSSL runtime matching the release, and <code>libusb-1.0-0</code>. Fedora uses <code>gtk2</code>, <code>sqlite-libs</code>, <code>openssl-libs</code>, and <code>libusb1</code>; Arch uses <code>gtk2</code>, <code>sqlite</code>, <code>openssl</code>, and <code>libusb</code>. Package availability and exact names depend on the distribution release. The <code>sqlite3</code> command-line tool alone is not a substitute for the SQLite shared library, and TR4W does not require the SQLite development package.</p>
 <p>For an AppImage, make the actual downloaded file executable with <code>chmod +x</code> and launch it. If FUSE mounting fails, add <code>--appimage-extract-and-run</code> to that launch command. Keep the full tarball contents together when using the tarball, then run <code>./tr4w</code> from the extracted directory.</p>
-<p>A missing-Hamlib message matters only if you selected a Hamlib-backed radio; native TR4W radio drivers do not require it. Check the <a href="../reference/radios.html">radio support table</a> before installing an optional backend. Windows DLL plug-ins cannot be assumed to work on Linux, and <a href="../station/cw.html">CPU-generated CW has platform limitations</a>.</p>
+<p>Hamlib ships with both Linux packages; a Hamlib load failure matters only if you selected a Hamlib-backed radio, because native TR4W radio drivers do not require it. Check the <a href="../reference/radios.html">radio support table</a> before installing an optional backend. Windows DLL plug-ins cannot be assumed to work on Linux, and <a href="../station/cw.html">CPU-generated CW has platform limitations</a>.</p>
 <p>Both package formats use the same <a href="files.html">operator file locations</a>: contest databases default to <code>~/tr4w</code>, with settings and diagnostic logs in their separate user directories. Nothing should be stored inside an AppImage. For startup problems, record the distribution/version, package filename, exact error, glibc version, and the <a href="../log/diagnostics.html">diagnostic log</a> if one was created.</p>
 </div>
 <div class="tabbed-block">

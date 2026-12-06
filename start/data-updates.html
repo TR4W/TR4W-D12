@@ -2804,7 +2804,7 @@
 <h2 id="download-and-check">Download and check<a class="headerlink" href="#download-and-check" title="Permanent link">&para;</a></h2>
 <ol>
 <li>Finish any active operating task and retain a backup of the contest before changing data used for scoring.</li>
-<li>Select the appropriate download action and wait for its completion or error report.</li>
+<li>Select the appropriate download action and wait for its completion or error report. <strong>Help → Download TRMASTER.DTA</strong> updates callsign data without installing a new TR4W version.</li>
 <li>Check the destination if diagnosing a failure. Downloads use the <a href="files.html">settings directory</a>, or the directory of the explicit <code>--settings</code> file, rather than the application bundle.</li>
 <li>In 5.1.0 a successful TRMASTER or call-history load takes effect in the running application. If the new file fails validation or loading, TR4W continues using the previous data. Follow the program's message for other data files.</li>
 <li>Check a known call/prefix or park reference. For POTA, confirm that the expected park name appears.</li>
@@ -2813,7 +2813,7 @@
 <h2 id="if-an-update-fails">If an update fails<a class="headerlink" href="#if-an-update-fails" title="Permanent link">&para;</a></h2>
 <p>Read the diagnostic message for network, TLS, or destination-write errors. Confirm that the active settings directory is writable and that the download was for the intended station profile. Do not overwrite files inside a read-only AppImage or signed application bundle to work around a failed download.</p>
 <h2 id="sources">Sources<a class="headerlink" href="#sources" title="Permanent link">&para;</a></h2>
-<p>Current actions and destinations: <code>MainUnit.pas</code>, <code>uMenu.pas</code>, <code>uAppPaths.pas</code>. Downloaders: <code>uCTYUpdate.pas</code>, <code>uTRMasterUpdate.pas</code>, and <code>uPOTAParks.pas</code>. The TRMASTER downloader names <code>https://tr4w.net/TRMASTER.DTA</code>; the POTA module names <code>https://pota.app/all_parks_ext.csv</code>. Endpoint availability was not tested for this documentation update.</p>
+<p>Current actions and destinations are in <code>MainUnit.pas</code>, <code>uMenu.pas</code>, and <code>uAppPaths.pas</code>. The TRMASTER downloader in <code>uTRMasterUpdate.pas</code> uses the stable Pages address with a <code>tr4w.net</code> fallback in builds that support Pages. Earlier builds fetch from <code>tr4w.net</code>. You can also download the standalone file shipped with a version from its GitHub release assets, once available. <a href="https://github.com/TR4W/TR4W-D12/releases">TR4W releases</a></p>
 
 
 
