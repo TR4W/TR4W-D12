@@ -58,6 +58,15 @@
 *.sh            text eol=lf
 
 # ---------------------------------------------------------------------------
+# A Linux desktop entry.  The default rule above checks text out CRLF, and
+# appimagetool REFUSES a .desktop file with a carriage return ("file contains
+# at least one line ending with a carriage return"), which failed the
+# AppImage stage of the 2026-12-06 release trial.  A launcher reads the
+# same file out of the tarball, where a CR is just as wrong.
+# ---------------------------------------------------------------------------
+*.desktop       text eol=lf
+
+# ---------------------------------------------------------------------------
 # BYTE-EXACT FIXTURES -- never convert, never normalise.
 #
 # The golden-master corpus (tr4w/test/corpus) byte-diffs ref.adi/ref.cbr
