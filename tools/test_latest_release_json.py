@@ -49,9 +49,13 @@ class FullReleaseTests(unittest.TestCase):
       self.assertEqual(self.out["published"], "2026-11-23T07:50:11Z")
       self.assertEqual(self.out["release_url"], "https://github.com/TR4W/TR4W-D12/releases/tag/v5.1.0")
 
-   def test_three_platforms_all_available(self):
-      self.assertEqual(list(self.out["platforms"]), ["windows-x64", "macos-aarch64", "linux-x86_64"])
-      for key, platform in self.out["platforms"].items():
+   def test_every_platform_listed_in_page_order(self):
+      self.assertEqual(list(self.out["platforms"]),
+                       ["windows-x64", "macos-aarch64", "macos-x86_64", "linux-aarch64", "linux-x86_64"])
+
+   def test_the_platforms_5_1_0_shipped_are_all_available(self):
+      for key in ("windows-x64", "macos-aarch64", "linux-x86_64"):
+         platform = self.out["platforms"][key]
          self.assertTrue(platform["available"], key)
          self.assertEqual(platform["missing"], [], key)
          self.assertNotIn("reason", platform, key)
@@ -98,6 +102,32 @@ class FullReleaseTests(unittest.TestCase):
       for platform in self.out["platforms"].values():
          for entry in platform["files"]:
             self.assertEqual(entry["url"], BASE + entry["name"])
+
+
+class IntelMacAndPiTests(unittest.TestCase):
+   """5.1.0 had neither, so their assets are added to its payload under the
+   names release.yml gives them."""
+
+   NAMES = ("tr4w-5.1.0-x86_64-darwin.pkg", "tr4w-5.1.0-x86_64-darwin.dmg",
+            "tr4w-5.1.0-aarch64-linux.tar.gz")
+
+   def test_each_is_offered_under_its_own_platform(self):
+      release = full_release()
+      for name in self.NAMES:
+         release["assets"].append(
+            {"name": name, "size": 1, "url": BASE + name, "digest": "sha256:" + "0" * 64})
+      platforms = tool.build(release)["platforms"]
+      self.assertEqual([f["name"] for f in platforms["macos-x86_64"]["files"]], list(self.NAMES[:2]))
+      self.assertEqual([f["name"] for f in platforms["linux-aarch64"]["files"]], [self.NAMES[2]])
+      self.assertEqual([f["name"] for f in platforms["linux-x86_64"]["files"]],
+                       ["TR4W-5.1.0-x86_64.AppImage"])
+      self.assertEqual([f["name"] for f in platforms["macos-aarch64"]["files"]],
+                       ["tr4w-5.1.0-aarch64-darwin.pkg", "tr4w-5.1.0-aarch64-darwin.dmg"])
+
+   def test_a_release_without_them_says_so(self):
+      platforms = tool.build(full_release())["platforms"]
+      for key in ("macos-x86_64", "linux-aarch64"):
+         self.assertFalse(platforms[key]["available"], key)
 
 
 class PartialReleaseTests(unittest.TestCase):

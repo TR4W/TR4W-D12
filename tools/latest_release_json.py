@@ -72,6 +72,37 @@ PLATFORMS = [
       ],
    },
    {
+      "key": "macos-x86_64",
+      "label": "macOS",
+      "detail": "Intel",
+      "required": False,
+      "files": [
+         {
+            "role": "pkg",
+            "pattern": r"^tr4w-.+-x86_64-darwin\.pkg$",
+            "description": "Installer package for Intel Macs. Double-click it to place TR4W.app in Applications.",
+         },
+         {
+            "role": "dmg",
+            "pattern": r"^tr4w-.+-x86_64-darwin\.dmg$",
+            "description": "Disk image for Intel Macs. Open it and drag TR4W.app to Applications; includes the multi-op server.",
+         },
+      ],
+   },
+   {
+      "key": "linux-aarch64",
+      "label": "Raspberry Pi",
+      "detail": "64-bit",
+      "required": False,
+      "files": [
+         {
+            "role": "tarball",
+            "pattern": r"^tr4w-.+-aarch64-linux\.tar\.gz$",
+            "description": "Archive for 64-bit Raspberry Pi OS (Debian 13). Unpack it and run tr4w; new and lightly tested.",
+         },
+      ],
+   },
+   {
       "key": "linux-x86_64",
       "label": "Linux",
       "detail": "x86-64",

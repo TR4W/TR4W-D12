@@ -239,6 +239,19 @@ that machine but is incomplete (no `git` or `xcrun`), so `xcode-select` refuses 
    A signing test over `ssh` (both `codesign` and `productbuild --sign`) gave the same result
    as the runner here, and is much faster than a workflow run.
 
+## The Raspberry Pi runner (2026-12-05)
+
+`raspi-ci-tr4w`, label `raspi-ci`, runs the `build-pi` job. It must never also carry `linux-ci`.
+
+- A Raspberry Pi 5, 64-bit Raspberry Pi OS (Debian 13), FPC 3.2.3 and Lazarus 4.8 from the
+  distribution at `/usr/share/lazarus/4.8.0`. The job sets `LAZARUS_DIR` to it, because
+  `build-unix.sh` does not find it by itself.
+- Installed in `~/actions-runner-tr4w` as a systemd service. The same machine has a second runner in
+  `~/actions-runner` for another repository; leave that one alone.
+- The unit tests need `xvfb`.
+- The tarball is built against Debian 13's glibc, so older systems cannot run it.
+- It is also a desktop machine in use, not a disposable builder.
+
 ## Three traps this setup surfaced
 
 Both are fixed in the build scripts now, but they are worth knowing because they are the shape of

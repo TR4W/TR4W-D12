@@ -5,7 +5,7 @@
 #   2. Manual (Actions UI)   -> build + installer, no release
 #
 # Pipeline. NOTHING RUNS ON A GITHUB-HOSTED SERVER -- every job is on one of
-# three self-hosted lab runners. This header said "TR4W is Windows-only; ALL
+# self-hosted lab runners. This header said "TR4W is Windows-only; ALL
 # jobs run on [self-hosted, win-ci]" until 2026-09-28, by which time the file
 # below had built Linux and macOS for weeks; it was read as authority and it
 # was wrong:
@@ -14,6 +14,7 @@
 #                               tr4w.dbg (the symbols) as artifacts
 #   build-linux (linux-ci)   -> build-unix.sh: app, tr4wserver, tarball,
 #                               AppImage
+#   build-pi (raspi-ci)      -> build-unix.sh on a Raspberry Pi: tarball
 #   build-macos (mac-ci)     -> build-unix.sh: app, tr4wserver, signed and
 #                               notarized .app / .dmg / .pkg
 #   virustotal-scan (win-ci) -> download installer, scan via VT API, produce
@@ -624,6 +625,85 @@ jobs:
           awk -F '\t' '$2 ~ /^unit tests/ { print "  " $1 "  " $2 "  " $3 }' "$results"
           if [ "$status" != PASS ]; then
             echo "::error::the Linux unit tests did not pass (stage row: ${status:-none}). See the 'Build (build-unix.sh)' step: every unexpected failure, a crash and any stale known-failure pin is listed there."
+            exit 1
+          fi
+
+  # RASPBERRY PI (aarch64 Linux). The same script as build-linux on a Pi 5
+  # running 64-bit Pi OS, with its own label so the x86_64 job can never land
+  # here.  Optional on the same terms as the other Unix jobs: it never withholds
+  # the Windows installer.  The artifact is the tarball only -- the AppImage
+  # stage is x86_64.  It is built on Debian 13, so it needs that glibc or newer.
+  build-pi:
+    name: Raspberry Pi (aarch64)
+    runs-on: [self-hosted, raspi-ci]
+    timeout-minutes: 90
+    continue-on-error: true
+    needs: build
+
+    env:
+      # The distribution's Lazarus is not on the search list build-unix.sh uses.
+      LAZARUS_DIR: /usr/share/lazarus/4.8.0
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+
+      - name: Preflight -- xvfb and the pinned Lazarus must be there
+        shell: bash
+        run: |
+          command -v xvfb-run >/dev/null 2>&1 || { echo "::error::xvfb-run is not installed on this runner."; exit 1; }
+          [ -d "$LAZARUS_DIR/lcl/units/aarch64-linux" ] || { echo "::error::no LCL units for aarch64-linux under $LAZARUS_DIR."; exit 1; }
+
+      - name: Build (build-unix.sh)
+        shell: bash
+        run: |
+          # `|| true` for the same reason as build-linux: the files decide what
+          # is publishable, and the gate below judges the unit tests.
+          rm -f build-out/stage-results.tsv "$RUNNER_TEMP/pi-stage-results.tsv"
+          export TAILCAT_WORK="$RUNNER_TOOL_CACHE/tr4w-tailcat"
+          export HAMLIB_WORK="$RUNNER_TOOL_CACHE/tr4w-hamlib"
+          sh tr4w/build/build-unix.sh || true
+          cp build-out/stage-results.tsv "$RUNNER_TEMP/pi-stage-results.tsv" || true
+
+      - name: Locate tarball
+        id: artifact
+        shell: bash
+        run: |
+          set -e
+          f="build-out/dist/tr4w-${{ needs.build.outputs.version }}-aarch64-linux.tar.gz"
+          if [ ! -f "$f" ]; then
+            echo "::warning::no tarball at $f -- the Raspberry Pi artifact will be absent from this release"
+            ls -la build-out/dist 2>/dev/null || true
+            exit 1
+          fi
+          echo "found $f ($(stat -c%s "$f") bytes)"
+          echo "path=$f" >> "$GITHUB_OUTPUT"
+
+      - name: Upload Raspberry Pi artifact
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: tr4w-pi-${{ needs.build.outputs.version }}
+          path: ${{ steps.artifact.outputs.path }}
+          retention-days: 90
+          if-no-files-found: error
+
+      - name: Verify symbols survived to the artifact
+        shell: bash
+        run: sh tr4w/build/build-unix.sh --symbols
+
+      - name: Gate -- the unit tests must have passed
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: |
+          results="$RUNNER_TEMP/pi-stage-results.tsv"
+          if [ ! -f "$results" ]; then
+            echo "::error::the build step left no stage table, so the unit-test verdict is unknown."
+            exit 1
+          fi
+          awk -F '\t' '{ print "  " $1 "  " $2 "  " $3 }' "$results"
+          status=$(awk -F '\t' '$2 ~ /^unit tests/ { print $1; exit }' "$results")
+          if [ "$status" != PASS ]; then
+            echo "::error::the Raspberry Pi unit tests did not pass (stage row: ${status:-none})."
             exit 1
           fi
 
@@ -1239,7 +1319,7 @@ jobs:
     # failed Unix job as a success. That would be a second, invisible reason
     # the condition holds, and it would quietly stop working the day someone
     # removed continue-on-error. Those two results are simply never consulted.
-    needs: [build, virustotal-scan, build-linux, build-macos]
+    needs: [build, virustotal-scan, build-linux, build-pi, build-macos]
     runs-on: [self-hosted, win-ci]
     if: >-
       !cancelled()
@@ -1321,6 +1401,13 @@ jobs:
           name: tr4w-linux-appimage-${{ needs.build.outputs.version }}
           path: release-files
 
+      - name: Download Raspberry Pi tarball (optional)
+        continue-on-error: true
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: tr4w-pi-${{ needs.build.outputs.version }}
+          path: release-files
+
       # EVERY macOS ARTIFACT OF THIS VERSION, BOTH PROCESSORS: the disk image
       # and tarball, the symbols, and the installer package.  They are still
       # uploaded separately, so one can be absent without the others; a pattern
@@ -1387,7 +1474,8 @@ jobs:
             @{ Label = 'VirusTotal report'; Filter = 'virustotal-report.md';         Job = 'virustotal-scan'; Required = $true;  Result = '${{ needs['virustotal-scan'].result }}' },
             @{ Label = 'TRMASTER data';     Filter = 'TRMASTER.DTA';                Job = 'release';         Required = $true;  Result = 'staged from tag' },
             @{ Label = 'Linux tarball';     Filter = 'tr4w-*-x86_64-linux.tar.gz';   Job = 'build-linux';     Required = $false; Result = '${{ needs['build-linux'].result }}' },
-            @{ Label = 'Linux AppImage';    Filter = 'TR4W-*-x86_64.AppImage';       Job = 'build-linux';     Required = $false; Result = '${{ needs['build-linux'].result }}' }
+            @{ Label = 'Linux AppImage';    Filter = 'TR4W-*-x86_64.AppImage';       Job = 'build-linux';     Required = $false; Result = '${{ needs['build-linux'].result }}' },
+            @{ Label = 'Raspberry Pi tarball'; Filter = 'tr4w-*-aarch64-linux.tar.gz'; Job = 'build-pi';  Required = $false; Result = '${{ needs['build-pi'].result }}' }
           )
           # THE SAME SIX macOS FILES FOR EACH PROCESSOR.  The result shown is
           # the whole build-macos matrix's, so on a failure read both jobs.
@@ -1647,6 +1735,7 @@ jobs:
             release-files/TRMASTER.DTA
             release-files/tr4w-*-x86_64-linux.tar.gz
             release-files/TR4W-*-x86_64.AppImage
+            release-files/tr4w-*-aarch64-linux.tar.gz
             release-files/tr4w-*-darwin.dmg
             release-files/tr4w-*-darwin.tar.gz
             release-files/tr4w-*-darwin.pkg

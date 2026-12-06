@@ -85,6 +85,10 @@ case "$(uname -s)-$(uname -m)" in
    Darwin-arm64)
       TARGET=aarch64-darwin; GO_PLATFORM=darwin-arm64; PIN_KEY=GO_SHA256_DARWIN_ARM64
       GOOS=darwin; GOARCH=arm64; LIB=libtailcat.dylib; MACOS_MIN=${TAILCAT_MACOS_MIN:-11.0} ;;
+   Linux-aarch64)
+      # 64-bit Raspberry Pi OS.
+      TARGET=aarch64-linux;  GO_PLATFORM=linux-arm64; PIN_KEY=GO_SHA256_LINUX_ARM64
+      GOOS=linux; GOARCH=arm64; LIB=libtailcat.so; MACOS_MIN= ;;
    Darwin-x86_64)
       # 15.7 is the oldest macOS the Intel build supports (NY4I); build-unix.sh
       # puts the same number in that build's Info.plist.

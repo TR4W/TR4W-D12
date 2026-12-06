@@ -305,6 +305,10 @@ keeping:
   printing failure. Capture the command's own status.
 - ~~`xattr -dr com.apple.quarantine`~~ is history. Do not put it in a release body.
 
+**A fifth runner, `raspi-ci-tr4w` (`raspi-ci`), builds the Raspberry Pi tarball** (job `build-pi`,
+optional like the other Unix jobs); see `docs/CI_RUNNER_SETUP.md`. gtk2 on the Pi desktop needs
+`uGtkStyleRefresh`.
+
 ## The ADIF validator is a gate step (2026-10-23)
 
 `tr4w/test/adif-validate/validate-adif-outputs.sh` is called at the END of `export-d12-corpus.sh`,

@@ -28,7 +28,7 @@ hide:
 
 </section>
 
-<div class="tr4w-ribbon"><span>Keyboard first</span><span>Native on three platforms</span><span>Built by radio amateurs</span></div>
+<div class="tr4w-ribbon"><span>Keyboard first</span><span>Native on Windows, macOS and Linux</span><span>Built by radio amateurs</span></div>
 
 <section class="tr4w-section" markdown>
 
@@ -128,7 +128,7 @@ Each connection has its own capabilities. Cloudlog / Wavelog and ACLog currently
 
 ## Choose your desktop.
 
-The latest TR4W release has native downloads for all three platforms. Choose the package for your operating system and CPU.
+The latest TR4W release has native downloads for Windows, macOS, Linux and Raspberry Pi. Choose the package for your operating system and CPU.
 
 <p class="tr4w-latest-line" aria-live="polite" hidden></p>
 
@@ -152,7 +152,7 @@ The current 5.x line targets **64-bit Windows**. For a 32-bit Windows station, k
 
 <div class="tr4w-download" data-platform="macos-aarch64" markdown>
 
-### macOS
+### macOS (Apple Silicon)
 
 Native **Apple Silicon** packages. Choose an installer or a disk image to suit your station.
 
@@ -163,6 +163,38 @@ Native **Apple Silicon** packages. Choose an installer or a disk image to suit y
 </div>
 
 [macOS installation →](start/install.md)
+
+</div>
+
+<div class="tr4w-download" data-platform="macos-x86_64" markdown>
+
+### macOS (Intel)
+
+Native packages for **Intel** Macs.
+
+<div class="tr4w-download-files" markdown>
+
+[Download from the release page](https://github.com/TR4W/TR4W-D12/releases/latest){ .tr4w-button }
+
+</div>
+
+[macOS installation →](start/install.md)
+
+</div>
+
+<div class="tr4w-download" data-platform="linux-aarch64" markdown>
+
+### Raspberry Pi
+
+A **64-bit** archive for Raspberry Pi OS (Debian 13). New and lightly tested.
+
+<div class="tr4w-download-files" markdown>
+
+[Download from the release page](https://github.com/TR4W/TR4W-D12/releases/latest){ .tr4w-button }
+
+</div>
+
+[Linux installation →](start/install.md)
 
 </div>
 
