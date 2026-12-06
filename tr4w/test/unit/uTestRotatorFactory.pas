@@ -1076,7 +1076,7 @@ begin
    One('RC2800', 'A'#13'S'#13, 'A'#13);
    One('BG030', #10'A11H'#13, #10'A11O'#13);
    One('ORION', '', '');
-   One('PSTROTATOR', '', '');
+   One('PSTROTATOR', '<PST><STOP>1</STOP></PST>', '<PST>AZ?</PST>');
 end;
 
 procedure TRotatorFactoryTests.Test_HeadingParsers;
@@ -1101,6 +1101,17 @@ begin
    CheckReply('BG030', #10'A11W247R'#13, 247, 'turning');
    CheckReply('BG030', 'junk'#13#10'A11W005H'#13, 5, 'stopped, after noise');
    CheckReply('BG030', #10'A11W090'#13, -1, 'our own turn echoed');
+   CheckReply('PSTROTATOR', 'AZ:47'#13, 47, 'PstRotator, as measured');
+   CheckReply('PSTROTATOR', 'AZ:047'#13#10, 47, 'leading zero');
+   CheckReply('PSTROTATOR', 'AZ:47.4'#13, 47, 'decimals round down');
+   CheckReply('PSTROTATOR', 'AZ:47.5'#13, 48, 'and up');
+   CheckReply('PSTROTATOR', 'AZ:359.6'#13, 0, 'rounds to north');
+   CheckReply('PSTROTATOR', 'AZ:360'#13, 0, '360 is north');
+   CheckReply('PSTROTATOR', 'AZ:361'#13, -1, 'out of range');
+   CheckReply('PSTROTATOR', 'EL:12'#13, -1, 'elevation is not an azimuth');
+   CheckReply('PSTROTATOR', 'AZ:'#13, -1, 'no number');
+   CheckReply('PSTROTATOR', 'AZ:4x'#13, -1, 'a damaged reply');
+   CheckReply('PSTROTATOR', 'EL:12'#13'AZ:90'#13, 90, 'an azimuth after other lines');
 end;
 
 procedure TRotatorFactoryTests.Test_PrefillRule;

@@ -108,6 +108,7 @@ type
       procedure ProcessMsg(msg: string); override;
       procedure PollRadioState; override;
       procedure SendToRadio(s: string); overload; override;
+      function UsesBaseSendQueue: Boolean; override;
 
       procedure Transmit; override;
       procedure Receive; override;
@@ -379,6 +380,13 @@ end;
 function TTCIRadio.LinkIsOpen: boolean;
 begin
    Result := GetISConnected;
+end;
+
+(* THIS RADIO SENDS BY ITS OWN ROAD -- a WebSocket -- so the base class
+  does not create its send queue for it.  See TFactoryRadioBase.UsesBaseSendQueue. *)
+function TTCIRadio.UsesBaseSendQueue: Boolean;
+begin
+   Result := False;
 end;
 
 procedure TTCIRadio.SendToRadio(s: string);

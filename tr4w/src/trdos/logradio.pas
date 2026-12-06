@@ -1904,6 +1904,12 @@ begin
 
    logger.Info('[%s.ShutDownRadioInterface] Stopping polling thread', [Self.RadioName]);
    Self.PollingStopRequested := True;
+   (* AN UNKEY QUEUED A MOMENT AGO MUST REACH THE RADIO BEFORE THE LINK IS CUT.
+     PutAllRadiosIntoReceive runs just before this on the way out, and a queued
+     RX; that is dropped here is a K3 left keyed (the defect that file records).
+     Bounded: it ends at once when the queue is empty, and costs the full wait
+     only when the link is dead. *)
+   ro.FlushSendQueue(DISCONNECT_FLUSH_MS);
    ro.InterruptLink;
 
    pollerStopped := True;

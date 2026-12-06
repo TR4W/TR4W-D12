@@ -101,7 +101,7 @@ unit uRadioYaesuASCII;
 
 interface
 
-uses uFactoryRadioBase, uRadioBand, StrUtils, SysUtils, Math, TF, Log4D, VC, uRadioRegistry;
+uses uFactoryRadioBase, uRadioSendQueue, uRadioBand, StrUtils, SysUtils, Math, TF, Log4D, VC, uRadioRegistry;
 
 type
   TYaesuSerial = class(TFactoryRadioBase)
@@ -200,7 +200,7 @@ end;
 
 procedure TYaesuSerial.Transmit;
 begin
-   Self.SendToRadio('TX1;');
+   Self.QueueToRadio('TX1;', skKeyUp);
 end;
 
 procedure TYaesuSerial.Receive;

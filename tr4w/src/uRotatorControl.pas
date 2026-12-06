@@ -154,6 +154,7 @@ uses
    Tree,
    uSerialPort,  // TSerialPort -- the one serial transport, no Win32 here
    uRT21TCP,
+   uPstRotatorUdp,  // where PstRotator points, asked over UDP
    LOGSTUFF,     // SendPSTRotorCommand -- the UDP socket, reused not rebuilt
    LOGWIND,      (* ActiveRotatorPort -- ROTATOR PORT is still a CFGCA row.
                    The rotator TYPE left this unit; the PORT has not, and it
@@ -213,6 +214,9 @@ type
       UDPPort: integer;
       TCPPort: integer;
       TCPLink: TRT21TCPLink;
+      (* PstRotator's readback: a thread that asks over UDP and listens on
+        the port above the one it sends to.  nil until the first poll. *)
+      UDPLink: TPstRotatorUdpLink;
       (* Serial readback: bytes not yet parsed, the last reading and when
         (0 = none), when to ask next, the last poll call, and the first
         unanswered query (0 = none). *)
@@ -313,6 +317,7 @@ destructor TLiveRotator.Destroy;
 begin
    (* The rotator owns its port, so it closes it. Nothing else can be holding
      it: a port belongs to exactly one controller. *)
+   FreeAndNil(UDPLink);
    FreeAndNil(TCPLink);
    FreeAndNil(Link);
    FreeAndNil(Driver);
@@ -477,6 +482,36 @@ begin
          end;
       aLive.TCPLink := TRT21TCPLink.Create(Trim(aLive.IPAddress), word(aLive.TCPPort),
                                            RotatorTurnDropped);
+      end;
+   Result := True;
+end;
+
+function EnsureUDPLink(const aLive: TLiveRotator): boolean;
+var
+   query: TBytes;
+   text: RawByteString;
+begin
+   if aLive.UDPLink = nil then
+      begin
+      if not PstRotatorUdpEndpointIsValid(aLive.IPAddress, aLive.UDPPort) then
+         begin
+         if not aLive.PortReported then
+            begin
+            logger.Warn('[Rotator] "%s" needs a host and a UDP port below 65535 in '
+                        + 'Preferences > Rotators to read its heading', [aLive.Name]);
+            aLive.PortReported := True;
+            end;
+         Exit(False);
+         end;
+      // The driver states the query as bytes; the link sends text.
+      query := aLive.Driver.HeadingQuery;
+      SetLength(text, Length(query));
+      if Length(query) > 0 then
+         begin
+         Move(query[0], text[1], Length(query));
+         end;
+      aLive.UDPLink := TPstRotatorUdpLink.Create(Trim(aLive.IPAddress), word(aLive.UDPPort),
+                                                 text, aLive.Driver.ParseHeadingReply);
       end;
    Result := True;
 end;
@@ -1057,6 +1092,13 @@ begin
             live.LastHeading := -1;
             end;
          end
+      else if live.Driver.Transport = rotUDP then
+         begin
+         (* NOT Driver.Stop: that reaches SendToRotator, whose UDP branch sends
+           the last HEADING -- a stop would turn the antenna again. *)
+         SendPSTRotorStop(live.IPAddress, live.UDPPort);
+         live.LastHeading := -1;   // stopped: it is not on its way anywhere
+         end
       else
          begin
          live.Driver.Stop;
@@ -1172,6 +1214,15 @@ begin
                live.NextQueryTick := nowMs + ROTATOR_QUERY_MS - 100;
                end;
             end;
+         rotUDP:
+            begin
+            nowMs := GetTickCount64;
+            if (nowMs >= live.NextQueryTick) and EnsureUDPLink(live) then
+               begin
+               live.UDPLink.RequestHeading;
+               live.NextQueryTick := nowMs + ROTATOR_QUERY_MS - 100;
+               end;
+            end;
          end;
       end;
 end;
@@ -1198,6 +1249,11 @@ begin
       tick := live.ReadingTick;
       if (live.Driver.Transport = rotTCP) and
          ((live.TCPLink = nil) or (not live.TCPLink.LatestHeading(heading, tick))) then
+         begin
+         tick := 0;
+         end;
+      if (live.Driver.Transport = rotUDP) and
+         ((live.UDPLink = nil) or (not live.UDPLink.LatestHeading(heading, tick))) then
          begin
          tick := 0;
          end;

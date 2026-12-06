@@ -185,6 +185,7 @@ type
       procedure InterruptLink; override;
 
       procedure SendToRadio(s: string); overload; override;
+      function UsesBaseSendQueue: Boolean; override;
       procedure SendToRadio(whichVFO: TVFO; sCmd: string; sData: string); overload; override;
       procedure SendToRadioUrgent(const s: string); override;
       function  StartupCommandIsSendable(const cmd: string;
@@ -759,6 +760,13 @@ end;
 (* -------------------------------------------------------------- outbound -- *)
 
 (* ANY THREAD.  Queued; DrainUrgentQueue writes it from the polling thread. *)
+(* THIS RADIO SENDS BY ITS OWN ROAD -- its own queue, drained by the polling thread -- so the base class
+  does not create its send queue for it.  See TFactoryRadioBase.UsesBaseSendQueue. *)
+function TDXLabCommanderRadio.UsesBaseSendQueue: Boolean;
+begin
+   Result := False;
+end;
+
 procedure TDXLabCommanderRadio.SendToRadio(s: string);
 begin
    if s = '' then

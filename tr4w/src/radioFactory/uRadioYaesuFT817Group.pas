@@ -61,7 +61,7 @@ unit uRadioYaesuFT817Group;
 
 interface
 
-uses uFactoryRadioBase, uRadioYaesuBinary, uRadioBand, StrUtils, SysUtils, Math,
+uses uFactoryRadioBase, uRadioSendQueue, uRadioYaesuBinary, uRadioBand, StrUtils, SysUtils, Math,
      TF, Log4D, VC, uRadioRegistry;
 
 const
@@ -428,7 +428,7 @@ end;
 // PTT via CAT (row T:1, TX $08 / RX $88 -- legacy FT817PTTOn / FT817PTTOff).
 procedure TYaesuFT817Group.Transmit;
 begin
-   Self.SendBytes($00, $00, $00, $00, FT817_PTT_ON_OPCODE);
+   Self.QueueToRadio(Frame5($00, $00, $00, $00, FT817_PTT_ON_OPCODE), skKeyUp);
 end;
 
 procedure TYaesuFT817Group.Receive;

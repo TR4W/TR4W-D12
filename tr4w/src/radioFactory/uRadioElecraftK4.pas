@@ -19,7 +19,7 @@ unit uRadioElecraftK4;
 
 interface
 uses
-   uRadioElecraftBase, uFactoryRadioBase, uRadioBand, StrUtils, SysUtils, Math, TF, Log4D, VC, uRadioRegistry, uCWFraming,
+   uRadioElecraftBase, uFactoryRadioBase, uRadioSendQueue, uRadioBand, StrUtils, SysUtils, Math, TF, Log4D, VC, uRadioRegistry, uCWFraming,
      uElecraftIF,   // shared IF decode -- the K3 uses the same one
      uSpectrumTypes, uK4SpectrumThread,   // the panadapter stream on CAT port + 1
      uK4DisplayReport,   // the radio's own display settings (#REF, #SCL, #AR ...)
@@ -699,7 +699,7 @@ begin
 end;
 procedure TK4Radio.Transmit;
 begin
-   Self.SendToRadio('TX;');
+   Self.QueueToRadio('TX;', skKeyUp);
 end;
 
 procedure TK4Radio.Receive;
@@ -728,7 +728,7 @@ begin
    // SendStopToRadio: at startup LogCW clears CW on the radio being left
    // before this radio's CAT link is up, and that is a no-op, not an error
    // (issue #99).
-   Self.SendStopToRadio('KY ' + Chr(4) + ';RX;');
+   Self.SendStopToRadio('KY ' + Chr(4) + ';RX;', skAbortUnkey);
 end;
 
 

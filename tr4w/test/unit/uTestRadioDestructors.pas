@@ -72,7 +72,7 @@ interface
 uses
    SysUtils, Classes, SyncObjs, IdTCPServer, IdContext, IdGlobal,
    uTR4WTestFramework, uFactoryRadioBase, uRadioRegistry, uRadioElecraftK4,
-   uRadioIcomBase,   // TCIVSendThread -- issue #105
+   uRadioSendQueue,  // the send thread -- issue #105 (was Icom's TCIVSendThread)
    LogRadio,         // RadioObject, ShutDownRadioInterface -- issue #104;
                      // ShutDownRadiosForExit -- issue #107
    MainUnit,         // logger -- LOGRADIO's ERROR on a leaked radio, issue #107
@@ -110,11 +110,14 @@ type
       property Error: string read FError;
    end;
 
-   (* The shipped TCIVSendThread, with Execute wrapped so an exception it
-     raises is RECORDED instead of vanishing into TThread.FatalException --
-     which Free discards.  Nothing else is changed. *)
-   TCIVSendThreadProbe = class(TCIVSendThread)
+   (* The shipped send queue, with Execute wrapped so an exception it raises
+     is RECORDED instead of vanishing into TThread.FatalException -- which
+     Free discards.  Nothing else is changed. *)
+   TSendQueueProbe = class(TRadioSendQueue)
+   private
+      procedure IgnoreWrite(const aItem: TSendItem);
    public
+      constructor CreateProbe;
       procedure Execute; override;
    end;
 
@@ -183,7 +186,7 @@ uses
 var
    gProbeDestroyed: Boolean = False;
 
-   (* What TCIVSendThreadProbe.Execute caught, '' for nothing.  Written on the
+   (* What TSendQueueProbe.Execute caught, '' for nothing.  Written on the
      probe's thread, read on the test thread after the join. *)
    gCIVThreadFault: string = '';
 
@@ -238,7 +241,17 @@ begin
       end;
 end;
 
-procedure TCIVSendThreadProbe.Execute;
+constructor TSendQueueProbe.CreateProbe;
+begin
+   inherited Create('probe', IgnoreWrite);
+end;
+
+procedure TSendQueueProbe.IgnoreWrite(const aItem: TSendItem);
+begin
+   // an idle queue never writes
+end;
+
+procedure TSendQueueProbe.Execute;
 begin
    try
       inherited Execute;
@@ -603,7 +616,7 @@ end;
 
 procedure TRadioDestructorTests.Test_FreeRunningCIVSendThread;
 var
-   t: TCIVSendThreadProbe;
+   t: TSendQueueProbe;
    freer: TBackgroundFree;
    finished: Boolean;
    pass: Integer;
@@ -616,8 +629,7 @@ begin
    for pass := 1 to 3 do
       begin
       gCIVThreadFault := '';
-      t := TCIVSendThreadProbe.Create(nil);
-      t.Start;
+      t := TSendQueueProbe.CreateProbe;   // starts itself
       Sleep(120);    // well inside Execute's 50 ms WaitFor loop
 
       freer := TBackgroundFree.Create(t);
@@ -640,20 +652,19 @@ end;
 
 procedure TRadioDestructorTests.Test_FreeNeverStartedCIVSendThread;
 var
-   t: TCIVSendThreadProbe;
+   t: TSendQueueProbe;
    freer: TBackgroundFree;
    finished: Boolean;
 begin
-   BeginTest('a CI-V send thread that was never started frees, and promptly');
+   BeginTest('a send queue freed the moment it is created frees, and promptly');
 
-   (* Created suspended, as TIcomRadio.Connect creates it, and never resumed.
-     A destructor that simply WaitFor'd would wait on a thread that never runs;
-     TThread.Destroy starts it with Terminated set so it can finish. *)
+   (* Freed with no time to settle: a destructor that stopped it before it had
+     started running, or joined a thread that never began, would hang here. *)
    gCIVThreadFault := '';
-   t := TCIVSendThreadProbe.Create(nil);
+   t := TSendQueueProbe.CreateProbe;
    freer := TBackgroundFree.Create(t);
    finished := freer.WaitDone(5000);
-   CheckTrue(finished, 'Free of a never-started CI-V send thread did not return in 5 s');
+   CheckTrue(finished, 'Free of a just-created send queue did not return in 5 s');
    if finished then
       begin
       CheckEquals('', freer.Error, 'Free raised');

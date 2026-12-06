@@ -53,7 +53,7 @@ interface
 
 
 uses
-  uFactoryRadioBase, uRadioBand, uIcomNetworkTransport, uIcomNetworkTypes, SysUtils, StrUtils, VC, Log4D,
+  uFactoryRadioBase, uRadioSendQueue, uRadioBand, uIcomNetworkTransport, uIcomNetworkTypes, SysUtils, StrUtils, VC, Log4D,
   uIcomCIV, Classes, SyncObjs, uCWFraming,
   uSpectrumTypes, uIcomScope;   // the panadapter seam and the $27 bandscope decoder
 
@@ -79,9 +79,7 @@ const
   CIV_PAYLOAD_PTT_OFF = #$00#$00;
 
 type
-  TIcomRadio = class; // forward — TCIVSendThread holds a back-reference
-
-  TCIVPriority = (civpNormal, civpUrgent);
+  TIcomRadio = class; // forward
 
   { A RAW COPY OF EVERY $27 $00 PAYLOAD, for capturing a fixture.
 
@@ -97,25 +95,6 @@ type
     decoder bug and then be used to prove that decoder right. }
   TIcomScopePayloadProc = procedure(const APayload: TBytes) of object;
 
-  // Serializes all outbound CI-V commands through a single thread with a minimum
-  // inter-command delay. Prevents any combination of callers (poll, user actions,
-  // transceive follow-ups) from flooding the radio's CI-V input buffer.
-  TCIVSendThread = class(TThread)
-  private
-    FOwner: TIcomRadio;
-    FNormalQueue: TStringList;   // FIFO — index 0 is head
-    FUrgentQueue: TStringList;   // Drained before normal queue
-    FLock: TCriticalSection;
-    FHasWork: TEvent;            // Auto-reset; signaled on each Enqueue call
-    procedure DrainQueues;
-  public
-    constructor Create(AOwner: TIcomRadio);
-    destructor Destroy; override;
-    procedure Execute; override;
-    procedure Enqueue(const cmd: string; priority: TCIVPriority = civpNormal);
-    procedure Stop;
-  end;
-
   TIcomRadio = class(TFactoryRadioBase)
   private
     FRadioAddress: Byte;          // CI-V address of radio (e.g., 0x94 for IC-7300)
@@ -127,9 +106,6 @@ type
     FNetworkTransport: TIcomNetworkTransport;
     FNetworkUsername: string;
     FNetworkPassword: string;
-
-    // CI-V send queue — serializes outbound commands with inter-command spacing
-    FCIVSendThread: TCIVSendThread;
 
     // Band memory: remembers last frequency per band (like TR4QT)
     FBandMemory: array[TRadioBand] of LongInt;
@@ -164,11 +140,6 @@ type
     procedure ProcessScopeSpanReply(const data: string);
     function ScopeSelector: string;      // the selector byte $27 $15 and friends carry
 
-    // Actual UDP send — only called by TCIVSendThread.DrainQueues
-    procedure DoSendDirect(const s: string);
-    // Stop, join and free FCIVSendThread -- Disconnect and Destroy
-    procedure StopCIVSendQueue;
-
     // One-shot $19 $00 transceiver-ID query, triggered by the FIRST mode
     // response of the connection rather than the connect burst itself.
     procedure QueryTransceiverIDOnce;
@@ -184,7 +155,8 @@ type
     function StartupCommandIsSendable(const cmd: string;
                                       out reason: string): boolean; override;
 
-    // Serial bus discipline -- called only by TCIVSendThread.DrainQueues.
+    // Serial bus discipline -- called only by the send thread, through the
+    // BeforeQueuedWrite and QueuedWriteDelayMs hooks.
     procedure WaitForBusQuiet;
     function SerialInterCommandDelayMs: integer;
 
@@ -267,11 +239,19 @@ type
   public
     constructor Create; reintroduce;
     destructor Destroy; override;
+    (* Runs BEFORE the base frees its send queue (and before this destructor), so
+      the frame StopSpectrum queues -- scope data off -- still goes out. *)
+    procedure BeforeDestruction; override;
     procedure ProcessMsg(msg: string); override;
     function Connect: integer; override;
     procedure Disconnect; override;
-    procedure SendToRadio(s: string); overload; override;
-    procedure SendToRadioUrgent(const s: string); override;  // Bypasses normal queue order (PTT, CW stop)
+    (* THE SEND QUEUE IS THE BASE'S (uRadioSendQueue), with Icom's two rules as
+      hooks: wait for the CI-V bus to go quiet before a write, and space the
+      commands afterwards.  WriteNow is the one place a frame reaches the wire,
+      on the send thread: the UDP transport on a LAN, the base's port otherwise. *)
+    procedure WriteNow(const s: string); override;
+    procedure BeforeQueuedWrite; override;
+    function QueuedWriteDelayMs: Integer; override;
 
     // Polling interface implementation
     procedure QueryVFOAFrequency; override;
@@ -458,126 +438,6 @@ const
   CIV_BUS_QUIET_CAP_MS = 250;
                                     // Icom CI-V over network needs ~20-30ms between
                                     // commands to avoid overflowing the radio's input buffer.
-  CIV_QUEUE_MAX_NORMAL       = 50;  // Safety cap: drop normal items beyond this depth.
-                                    // In normal operation the queue depth is 4 (one poll burst).
-
-// ---- TCIVSendThread --------------------------------------------------------
-
-constructor TCIVSendThread.Create(AOwner: TIcomRadio);
-begin
-  inherited Create(True);  // Suspended — caller calls Resume
-  FOwner := AOwner;
-  FNormalQueue := TStringList.Create;
-  FUrgentQueue := TStringList.Create;
-  FLock := TCriticalSection.Create;
-  FHasWork := TEvent.Create(nil, False, False, '');  // Auto-reset, initially non-signaled
-  FreeOnTerminate := False;
-end;
-
-(* STOP AND JOIN THE THREAD, THEN FREE WHAT IT USES -- in that order, and with
-  no help from the caller (issue #105).
-
-  This freed the event, the lock and both queues FIRST and only then called
-  inherited Destroy, which is what terminates and joins.  A thread still
-  running was therefore left in FHasWork.WaitFor / DrainQueues on freed
-  objects.  It was latent only because the one caller, StopCIVSendQueue,
-  happened to Stop and WaitFor before freeing.
-
-  Stop sets Terminated and wakes the wait; TThread.Destroy then joins (and
-  starts a never-started thread so that it can finish).  Freeing the fields
-  AFTER inherited Destroy is sound: TObject.Destroy releases nothing, and the
-  instance memory goes in FreeInstance, after this destructor returns.  The
-  frees tolerate nil, for a constructor that raised part-way. *)
-destructor TCIVSendThread.Destroy;
-begin
-  Stop;
-  inherited Destroy;
-  FHasWork.Free;
-  FLock.Free;
-  FUrgentQueue.Free;
-  FNormalQueue.Free;
-end;
-
-procedure TCIVSendThread.Execute;
-begin
-  while not Terminated do
-     begin
-     FHasWork.WaitFor(50);  // 50ms timeout so we wake even if a signal is missed
-     DrainQueues;
-     end;
-end;
-
-procedure TCIVSendThread.DrainQueues;
-var
-  cmd: string;
-  hasItem: Boolean;
-begin
-  repeat
-     cmd := '';
-     hasItem := False;
-     FLock.Acquire;
-     try
-        if FUrgentQueue.Count > 0 then
-           begin
-           cmd := FUrgentQueue[0];
-           FUrgentQueue.Delete(0);
-           hasItem := True;
-           end
-        else if FNormalQueue.Count > 0 then
-           begin
-           cmd := FNormalQueue[0];
-           FNormalQueue.Delete(0);
-           hasItem := True;
-           end;
-     finally
-        FLock.Release;
-     end;
-
-     if hasItem then
-        begin
-        FOwner.WaitForBusQuiet;   // serial only: never start a TX over an RX in flight
-        FOwner.DoSendDirect(cmd);
-        if not Terminated then
-           begin
-           Sleep(FOwner.SerialInterCommandDelayMs);
-           end;
-        end;
-  until (not hasItem) or Terminated;
-end;
-
-procedure TCIVSendThread.Enqueue(const cmd: string; priority: TCIVPriority = civpNormal);
-begin
-  FLock.Acquire;
-  try
-     if priority = civpUrgent then
-        begin
-        FUrgentQueue.Add(cmd)
-        end
-     else
-        begin
-        if FNormalQueue.Count >= CIV_QUEUE_MAX_NORMAL then
-           begin
-           logger.Warn('[TCIVSendThread.Enqueue] Normal queue full (%d items) — dropping command',
-                       [FNormalQueue.Count]);
-           Exit;
-           end;
-        FNormalQueue.Add(cmd);
-        end;
-  finally
-     FLock.Release;
-  end;
-  FHasWork.SetEvent;
-end;
-
-procedure TCIVSendThread.Stop;
-begin
-  Terminate;         // Sets Terminated := True
-  // nil only when the constructor raised before creating it -- Destroy runs then
-  if FHasWork <> nil then
-     begin
-     FHasWork.SetEvent; // Wake up immediately if waiting
-     end;
-end;
 
 // ---- CI-V Protocol Constants -----------------------------------------------
 const
@@ -787,6 +647,13 @@ begin
   // silently do nothing when it sat earlier in this constructor.
 end;
 
+procedure TIcomRadio.BeforeDestruction;
+begin
+  StopSpectrum;
+  FlushSendQueue(DISCONNECT_FLUSH_MS);   // so the frame above is on the wire
+  inherited BeforeDestruction;
+end;
+
 destructor TIcomRadio.Destroy;
 begin
   // BEFORE the transport goes.  StopSpectrum sends $27 $11 $00 to turn the
@@ -796,12 +663,12 @@ begin
   StopSpectrum;
 
   (* THE SEND QUEUE BEFORE ANYTHING IT WRITES THROUGH.  Its thread calls
-    DoSendDirect on this object, which reaches FNetworkTransport and the
+    WriteNow on this object, which reaches FNetworkTransport and the
     base's serial port and SocketLock -- all freed below or by the base.
     Disconnect normally stopped it already; a radio freed without one (or with
     StopSpectrum's frame just queued above) still has it running.  This line
     did not exist while the destructor never ran. *)
-  StopCIVSendQueue;
+  StopSendQueue;   // normally gone already (BeforeDestruction); a constructor that raised skipped it
   FreeAndNil(FScopeDecoder);
 
   if FNetworkTransport <> nil then
@@ -1183,10 +1050,9 @@ begin
   //   concurrently; without a queue they race each other on the serial port,
   //   flooding the radio's CI-V buffer and causing dropped responses.
   // Network: prevents flooding the radio's UDP CI-V input buffer.
-  if FCIVSendThread = nil then
+  if not SendQueueRunning then
      begin
-     FCIVSendThread := TCIVSendThread.Create(Self);
-     FCIVSendThread.Resume;
+     StartSendQueue;
      logger.Info('[TIcomRadio.Connect] CI-V send queue thread started');
      end;
 
@@ -1237,31 +1103,11 @@ begin
      end;
 end;
 
-(* Stop and free the CI-V send queue thread.  Idempotent; shared by
-  Disconnect and Destroy so the stop-then-join is written once.
-
-  The thread's destructor now stops and joins by itself (issue #105); the
-  explicit Stop and WaitFor stay here so FCIVSendThread is not nilled until the
-  thread has finished -- SendToRadio reads that field from other threads and
-  falls back to a direct send when it is nil. *)
-procedure TIcomRadio.StopCIVSendQueue;
-begin
-  if FCIVSendThread = nil then
-     begin
-     Exit;
-     end;
-  logger.Debug('[TIcomRadio] Stopping CI-V send queue thread');
-  FCIVSendThread.Stop;
-  FCIVSendThread.WaitFor;
-  FreeAndNil(FCIVSendThread);
-  logger.Debug('[TIcomRadio] CI-V send queue thread stopped');
-end;
-
 procedure TIcomRadio.Disconnect;
 begin
   // Stop the send queue first — prevents the queue thread from writing to a
   // port/socket that is about to be closed by inherited Disconnect below.
-  StopCIVSendQueue;
+  StopSendQueue;
 
   if IsNetworkConnection and (FNetworkTransport <> nil) then
      begin
@@ -1278,9 +1124,9 @@ begin
      end;
 end;
 
-// DoSendDirect — the only place that calls FNetworkTransport.SendCivData.
-// Must only be called from TCIVSendThread.DrainQueues to preserve inter-command spacing.
-procedure TIcomRadio.DoSendDirect(const s: string);
+// WriteNow — the only place that calls FNetworkTransport.SendCivData.
+// Called only by the send thread, which preserves inter-command spacing.
+procedure TIcomRadio.WriteNow(const s: string);
 begin
   if logger.IsTraceEnabled then
      begin
@@ -1313,37 +1159,19 @@ begin
      end
   else
      begin
-     inherited SendToRadio(s);
+     inherited WriteNow(s);   // the base's serial write, on the send thread
      end;
 end;
 
-// SendToRadio — enqueues at normal priority.
-// All existing callers (poll, set freq/mode, RIT/XIT, etc.) use this path.
-// Queue is active for BOTH serial and network; see Connect for rationale.
-procedure TIcomRadio.SendToRadio(s: string);
+(* The two Icom rules, run by the send thread around every write. *)
+procedure TIcomRadio.BeforeQueuedWrite;
 begin
-  if FCIVSendThread <> nil then
-     begin
-     FCIVSendThread.Enqueue(s, civpNormal)
-     end
-  else
-     begin
-     DoSendDirect(s);  // Fallback: queue not yet started (should not happen after Connect)
-     end;
+  WaitForBusQuiet;   // serial only: never start a TX over an RX in flight
 end;
 
-// SendToRadioUrgent — enqueues at urgent priority, ahead of any normal items.
-// Use for time-critical commands: PTT on/off, CW stop.
-procedure TIcomRadio.SendToRadioUrgent(const s: string);
+function TIcomRadio.QueuedWriteDelayMs: Integer;
 begin
-  if FCIVSendThread <> nil then
-     begin
-     FCIVSendThread.Enqueue(s, civpUrgent)
-     end
-  else
-     begin
-     DoSendDirect(s);
-     end;
+  Result := SerialInterCommandDelayMs;
 end;
 
 function TIcomRadio.GetIsConnected: boolean;
@@ -2553,7 +2381,7 @@ begin
     $FA:  // Command NG (NAK)
       begin
         // The frame is just FE FE <to> <from> FA FD -- it does NOT say what was
-        // refused.  DoSendDirect records the last command put on the wire, and
+        // refused.  WriteNow records the last command put on the wire, and
         // the send queue serialises, so that is the one being refused.  Naming
         // it turns "something was rejected" into "this radio does not support
         // $1E", which is the difference between noise and a capability.
@@ -2756,12 +2584,14 @@ end;
 // Radio control methods - basic implementations
 procedure TIcomRadio.Transmit;
 begin
-  SendToRadioUrgent(BuildCIVCommand($1C, CIV_PAYLOAD_PTT_ON));   // PTT on — urgent
+  // PTT on: a key-up, and urgent so it does not wait behind a poll burst.  An
+  // unkey purges a key-up still queued, so RX cannot be overtaken by its own TX.
+  QueueToRadio(BuildCIVCommand($1C, CIV_PAYLOAD_PTT_ON), skKeyUp, True);
 end;
 
 procedure TIcomRadio.Receive;
 begin
-  // An unkey: urgent (SendStopToRadio sends through SendToRadioUrgent), and a
+  // An unkey: urgent (SendStopToRadio queues it first), and a
   // no-op with no open link -- before Connect, or a network radio whose UDP
   // transport does not exist yet (issue #99).
   SendStopToRadio(BuildCIVCommand($1C, CIV_PAYLOAD_PTT_OFF));
@@ -2969,7 +2799,7 @@ begin
   // are 20, 27-3F and 41-7A -- so it was a byte outside the alphabet the command
   // accepts.  An IC-7100 tolerated it, which is why this went unnoticed; a radio
   // that does not would have refused every CW message.
-  SendToRadio(BuildCIVCommand($17, FCWBuffer));
+  QueueToRadio(BuildCIVCommand($17, FCWBuffer), skCWText);
   logger.info('[%s.SendCW] Sending CW: "%s"', [radioModel, FCWBuffer]);
 
   // Clear buffer after sending
@@ -2986,7 +2816,7 @@ procedure TIcomRadio.StopCW;
 begin
   // CI-V command $17 $FF stops CW sending -- urgent, to jump the queue, and a
   // no-op with no open link (SendStopToRadio; issue #99)
-  SendStopToRadio(BuildCIVCommand($17, #$FF));
+  SendStopToRadio(BuildCIVCommand($17, #$FF), skAbort);
   logger.debug('[%s.StopCW] CW transmission stopped', [radioModel]);
 end;
 

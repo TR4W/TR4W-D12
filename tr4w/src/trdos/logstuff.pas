@@ -793,6 +793,7 @@ procedure SendUDPRotorCommand(Heading: integer);
 procedure SendPSTRotorCommand(Heading: integer;
                               const IPAddress: string;
                               UDPPort: integer);   // Issue #732
+procedure SendPSTRotorStop(const IPAddress: string; UDPPort: integer);
 function ValidClass(sClass: Str10): boolean;
 
 { Header and Stamp routines - used when generating a log string }
@@ -8619,6 +8620,18 @@ begin
     sharing across threads, and a host name here would resolve on the caller. *)
   QsoDispatcher.PostUDPDirect(IPAddress, UDPPort, sBuf, 'PstRotator');
 end; // SendPSTRotorCommand
+
+(* STOP A PSTROTATOR: <PST><STOP>1</STOP></PST> stops the rotor and switches
+  PstRotator to manual mode (its UDP section).  Sent the same way as a turn,
+  through the QSO dispatcher, and for the same reason. *)
+procedure SendPSTRotorStop(const IPAddress: string; UDPPort: integer);
+var
+   sBuf: AnsiString;
+begin
+   sBuf := '<PST><STOP>1</STOP></PST>';
+   logger.Trace('[SendPSTRotorStop] -> %s:%d %s', [IPAddress, UDPPort, sBuf]);
+   QsoDispatcher.PostUDPDirect(IPAddress, UDPPort, sBuf, 'PstRotator');
+end; // SendPSTRotorStop
 
 function ValidClass(sClass: Str10): boolean; // ny4i 4.45.3
 var

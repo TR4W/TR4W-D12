@@ -65,7 +65,7 @@ unit uRadioYaesuBinary;
 
 interface
 
-uses uFactoryRadioBase, uRadioBand, StrUtils, SysUtils, Math, TF, Log4D, VC;
+uses uFactoryRadioBase, uRadioSendQueue, uRadioBand, StrUtils, SysUtils, Math, TF, Log4D, VC;
 
 const
    // "This radio has no such mode" -- the convention already used by the DIGL /
@@ -382,7 +382,7 @@ begin
       logger.Warn('[Transmit] PTT-via-CAT not supported by %s', [Self.radioModel]);
       Exit;
       end;
-   Self.SendToRadio(PTTFrameOn);
+   Self.QueueToRadio(PTTFrameOn, skKeyUp);
 end;
 
 procedure TYaesuBinary.Receive;

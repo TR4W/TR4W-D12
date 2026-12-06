@@ -72,7 +72,7 @@ unit uRadioFlexCAT;
 interface
 
 uses
-   uRadioKenwoodBase, uFactoryRadioBase, uRadioBand, SysUtils, StrUtils, Math, Log4D, VC,
+   uRadioKenwoodBase, uFactoryRadioBase, uRadioSendQueue, uRadioBand, SysUtils, StrUtils, Math, Log4D, VC,
      uRadioRegistry, uCWFraming;
 
 const
@@ -505,7 +505,7 @@ end;
 
 procedure TFlexCAT.Transmit;
 begin
-   Self.SendToRadio('ZZTX1;');
+   Self.QueueToRadio('ZZTX1;', skKeyUp);
 end;
 
 procedure TFlexCAT.Receive;
@@ -620,7 +620,7 @@ begin
    // SmartSDR extended command with no Kenwood-subset equivalent -- the plain
    // KY0;/RX; pair the other Kenwood-protocol radios use does not stop a Flex.
    CWBuffer := '';
-   Self.SendStopToRadio('ZZSS;');   // a no-op with no open link (issue #99)
+   Self.SendStopToRadio('ZZSS;', skAbort);   // a no-op with no open link (issue #99)
 end;
 
 procedure TFlexCAT.SetCWSpeed(speed: integer);

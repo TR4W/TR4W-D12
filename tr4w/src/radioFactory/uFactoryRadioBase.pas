@@ -23,6 +23,7 @@ uses
   Classes, StrUtils, Log4D, uLogConfig, VC, Tree, IdException, IdStack, SyncObjs, uSerialPort, uRadioBand,
    uHostResolve,   // ResolveHostForConnect -- a .local radio name, issue 148
    uCWFraming,   // TCWFrameRule / TCWProsign -- the CW traits a radio declares
+   uRadioSendQueue,   // the per-radio send queue: no radio write on the caller's thread (#425 B)
    uSpectrumTypes,  // TSpectrumFrame / TSpectrumFrameProc -- the panadapter seam
    IdTCPClient, IdComponent, IdTCPConnection, IdThreadComponent, IdExceptionCore,
    SysUtils,
@@ -402,6 +403,11 @@ const
 
    // Reconnection configuration
    RECONNECT_INITIAL_DELAY = 1000;    // 1 second initial delay
+   (* The longest Disconnect waits for the send queue to empty, so an unkey
+     queued just before the link closes still goes out.  A bounded exception to
+     the no-waiting-on-I/O rule: it ends at once when the queue is empty, and
+     costs this long only when the link is dead. *)
+   DISCONNECT_FLUSH_MS = 250;
    // 5 seconds, not 30.  NY4I timed a power cycle at 13.55 s from switch-on to
    // the frequency reappearing -- and almost all of that was WAITING FOR THE
    // NEXT ATTEMPT, not the radio: he switched on part way through an 8 or 16
@@ -466,6 +472,11 @@ Type TFactoryRadioBase = class(TObject)
       rt: TReadingThread;
       baseProcMsg: TProcessMsgRef;
       SocketLock: TCriticalSection;
+      (* THE SEND QUEUE (issue #425 part B).  nil for a radio that has its own
+        send path (UsesBaseSendQueue False).  Created in the constructor, freed
+        and joined in BeforeDestruction, before any subclass destructor. *)
+      FSendQueue: TRadioSendQueue;
+      FLastKeyUpTicket: QWord;   // the newest key-up queued; see WaitKeyUpWritten
       FLastValidResponse: TDateTime;  // Track last valid response for timeout detection
 
       // ONE OUTSTANDING POLL AT A TIME -- see PollOutstanding.
@@ -760,7 +771,15 @@ Type TFactoryRadioBase = class(TObject)
         Sent through SendToRadioUrgent, so a radio that queues its commands
         puts a stop at the front.  Returns True when it was handed over, so a caller
         with a follow-up (a settle delay) can skip it when nothing was sent. *)
-      function SendStopToRadio(const s: string): boolean;
+      (* aKind says WHAT is being stopped, so the queue can purge what the stop
+        makes pointless: skUnkey (the default) purges a queued key-up,
+        skAbort purges queued CW text, skAbortUnkey does both.  See
+        uRadioSendQueue. *)
+      (* aPauseAfterMs: the radio needs this long after the stop is WRITTEN (the
+        K3's 75 ms after an abort).  It rides with the item so it is measured
+        from the write, which a Sleep on the caller's thread cannot do. *)
+      function SendStopToRadio(const s: string; aKind: TSendKind = skUnkey;
+                               aPauseAfterMs: Integer = 0): boolean;
 
       (* THE RADIO SAID IT WILL / WILL NOT RADIATE WHEN KEYED (issue #97).
         A driver calls this from its parser with what the radio reported;
@@ -1098,6 +1117,43 @@ Type TFactoryRadioBase = class(TObject)
         commands (TIcomRadio's CI-V send thread) overrides it to jump the
         queue.  SendStopToRadio sends through here. *)
       procedure SendToRadioUrgent(const s: string); virtual;
+      (* SEND A COMMAND THAT MEANS SOMETHING TO THE QUEUE: CW text, a key-up, an
+        unkey, an abort, a command a newer one replaces (aCoalesceKey), a
+        command the radio needs a settle time after (aPauseAfterMs, measured
+        from the WRITE).  Returns the queue ticket, 0 when it was not queued.
+        A radio with its own send path (UsesBaseSendQueue False) gets the
+        plain SendToRadio / SendToRadioUrgent instead, as it always did. *)
+      function QueueToRadio(const s: string; aKind: TSendKind; aUrgent: Boolean = False;
+                            const aCoalesceKey: string = ''; aPauseAfterMs: Integer = 0): QWord;
+      (* False for a radio that sends by some other road: Icom (its CI-V frames and
+        UDP link), TCI (a WebSocket), FLRig, DXLab Commander, HamLib Direct. *)
+      function UsesBaseSendQueue: Boolean; virtual;
+      (* Wait until everything queued has been written, or the timeout.  Used
+        on the way out so an unkey is on the wire before the link closes.
+        True when empty.  Tests use it too: a send is no longer finished when
+        SendToRadio returns. *)
+      function FlushSendQueue(aTimeoutMs: Cardinal): Boolean;
+      (* Has the newest queued key-up left the queue?  PTT waits on this, capped,
+        so the first CW element is not driven before the rig is told to key. *)
+      function WaitKeyUpWritten(aTimeoutMs: Cardinal): Boolean;
+      (* THE ONE PLACE A BYTE REACHES THE PORT OR SOCKET.  Called ONLY by the send
+        thread (a family that keeps its own thread, Icom, calls it from there).
+        Never from a UI thread: it logs an error if it is. *)
+      procedure WriteNow(const s: string); virtual;
+      (* The queue's life.  The constructor starts it for a radio that uses the
+        base queue; a family whose link comes and goes (Icom) stops it on
+        Disconnect and starts it again on Connect.  StopSendQueue flushes first,
+        bounded, so an unkey queued a moment ago is not lost. *)
+      procedure StartSendQueue;
+      function SendQueueRunning: Boolean;
+      procedure StopSendQueue;
+      (* Run on the send thread around every write.  Icom waits here for the CI-V
+        bus to go quiet and spaces its commands; the base does neither. *)
+      procedure BeforeQueuedWrite; virtual;
+      function QueuedWriteDelayMs: Integer; virtual;
+      function EnqueueToBase(const s: string; aKind: TSendKind; aUrgent: Boolean;
+                             const aCoalesceKey: string; aPauseAfterMs: Integer): QWord;
+      procedure QueueWrite(const aItem: TSendItem);
       // Per-radio state setters -- base owns storage; radio classes call these to
       // reflect on/off state into the field the matching display getter reads.
       procedure SetRITOn(value: boolean);
@@ -1630,6 +1686,10 @@ begin
    DeclareCoverage;
 
    SocketLock := TCriticalSection.Create;
+   if UsesBaseSendQueue then
+      begin
+      StartSendQueue;
+      end;
    FTXInhibitLock := TCriticalSection.Create;
    FTXInhibited := False;
    FTXInhibitReason := '';
@@ -1975,6 +2035,10 @@ procedure TFactoryRadioBase.CloseNetworkLink;
 begin
    if not SocketIsConnected then
       begin
+      (* NOT OPEN YET MAY MEAN A CONNECT IS IN FLIGHT -- the polling thread is
+        inside Indy's 5 s ConnectTimeout, and exit waited all of it for a
+        switched-off network radio.  Fail that handshake now. *)
+      IndyLinkAbortConnect(socket);
       Exit;
       end;
    try
@@ -2034,7 +2098,8 @@ begin
       begin
       rt.Terminate;      // first, so the reader leaves as soon as its read fails
       end;
-   CloseNetworkLink;
+   CloseNetworkLink;   // a write blocked on a dead socket returns, so the join below can finish
+   FreeAndNil(FSendQueue);   // stops and JOINS the sender, before any subclass destructor runs
    StopReadingThread;
    inherited BeforeDestruction;
 end;
@@ -2070,6 +2135,7 @@ begin
      timeout.  The old body joined first, which would have hung on any
      connected network radio -- it never ran, so it never did. *)
    CloseNetworkLink;
+   FreeAndNil(FSendQueue);   // idempotent: BeforeDestruction is skipped when a constructor raised
    StopReadingThread;
 
    (* The socket component OWNS its IOHandler (Connect's IndyLinkOwnHandler
@@ -2477,7 +2543,8 @@ begin
    Result := SerialLinkIsOpen or SocketIsConnected;
 end;
 
-function TFactoryRadioBase.SendStopToRadio(const s: string): boolean;
+function TFactoryRadioBase.SendStopToRadio(const s: string; aKind: TSendKind;
+                                           aPauseAfterMs: Integer): boolean;
 begin
    Result := LinkIsOpen;
    if not Result then
@@ -2485,12 +2552,143 @@ begin
       logger.Debug('[SendStopToRadio] (%s) not sent -- no open link, so nothing to stop', [WireHex(s)]);
       Exit;
       end;
-   SendToRadioUrgent(s);
+   QueueToRadio(s, aKind, True, '', aPauseAfterMs);
 end;
 
 procedure TFactoryRadioBase.SendToRadioUrgent(const s: string);
 begin
-   SendToRadio(s);
+   EnqueueToBase(s, skOther, True, '', 0);
+end;
+
+function TFactoryRadioBase.UsesBaseSendQueue: Boolean;
+begin
+   Result := True;
+end;
+
+(* The base's own enqueue.  Never reaches a subclass's SendToRadio, so a radio
+  that declares UsesBaseSendQueue False and forgets to override SendToRadio
+  cannot recurse. *)
+function TFactoryRadioBase.EnqueueToBase(const s: string; aKind: TSendKind;
+                                         aUrgent: Boolean; const aCoalesceKey: string;
+                                         aPauseAfterMs: Integer): QWord;
+begin
+   Result := 0;
+   // Don't queue if we're disconnecting
+   if Disconnecting then
+      begin
+      logger.debug('[SendToRadio] Ignoring command (%s) - radio is disconnecting',[s]);
+      Exit;
+      end;
+   if FSendQueue = nil then
+      begin
+      (* No direct write as a fallback: that is the defect this queue removes.
+        A radio gets here with no queue only while it is being torn down. *)
+      logger.Warn('[SendToRadio] No send queue (%s) -- command dropped: %s', [Self.ClassName, s]);
+      Exit;
+      end;
+   Result := FSendQueue.Enqueue(s, aKind, aUrgent, aCoalesceKey, aPauseAfterMs);
+   if (Result = 0) and (aKind <> skOther) then
+      begin
+      logger.Error('[SendToRadio] A %d command was not queued -- the queue is stopped: %s',
+                   [Ord(aKind), s]);
+      end;
+end;
+
+function TFactoryRadioBase.QueueToRadio(const s: string; aKind: TSendKind; aUrgent: Boolean;
+                                        const aCoalesceKey: string; aPauseAfterMs: Integer): QWord;
+begin
+   if UsesBaseSendQueue then
+      begin
+      Result := EnqueueToBase(s, aKind, aUrgent, aCoalesceKey, aPauseAfterMs);
+      if aKind = skKeyUp then
+         begin
+         FLastKeyUpTicket := Result;
+         end;
+      end
+   else
+      begin
+      // A radio with its own send road: its own override, as before.
+      Result := 0;
+      if aUrgent or (aKind in [skUnkey, skAbort, skAbortUnkey]) then
+         begin
+         SendToRadioUrgent(s);
+         end
+      else
+         begin
+         SendToRadio(s);
+         end;
+      end;
+end;
+
+function TFactoryRadioBase.FlushSendQueue(aTimeoutMs: Cardinal): Boolean;
+begin
+   if FSendQueue = nil then
+      begin
+      Result := True;
+      Exit;
+      end;
+   Result := FSendQueue.Flush(aTimeoutMs);
+end;
+
+function TFactoryRadioBase.WaitKeyUpWritten(aTimeoutMs: Cardinal): Boolean;
+begin
+   if FSendQueue = nil then
+      begin
+      Result := True;
+      Exit;
+      end;
+   Result := FSendQueue.WaitWritten(FLastKeyUpTicket, aTimeoutMs);
+end;
+
+(* The send thread's write procedure: the queue hands over an item, the
+  radio writes it.  A family with a before/after hook sets them on the queue
+  in its own constructor. *)
+procedure TFactoryRadioBase.QueueWrite(const aItem: TSendItem);
+begin
+   (* THE RULE THIS EXISTS TO KEEP: NO RADIO I/O ON THE MAIN THREAD.  The queue's
+     thread calls this.  If the main thread ever does, say so loudly rather than
+     freeze quietly on a dead link. *)
+   if GetCurrentThreadId = MainThreadID then
+      begin
+      logger.Error('[QueueWrite] radio write on the MAIN thread -- it must go through the send queue: %s', [aItem.Wire]);
+      end;
+   WriteNow(aItem.Wire);
+end;
+
+procedure TFactoryRadioBase.StartSendQueue;
+begin
+   if FSendQueue <> nil then
+      begin
+      Exit;
+      end;
+   FSendQueue := TRadioSendQueue.Create(Self.ClassName, QueueWrite);
+   FSendQueue.BeforeWrite := BeforeQueuedWrite;
+   FSendQueue.AfterWriteDelay := QueuedWriteDelayMs;
+end;
+
+function TFactoryRadioBase.SendQueueRunning: Boolean;
+begin
+   Result := FSendQueue <> nil;
+end;
+
+procedure TFactoryRadioBase.StopSendQueue;
+begin
+   if FSendQueue = nil then
+      begin
+      Exit;
+      end;
+   FlushSendQueue(DISCONNECT_FLUSH_MS);
+   FreeAndNil(FSendQueue);   // stops and JOINS the sender
+end;
+
+procedure TFactoryRadioBase.BeforeQueuedWrite;
+begin
+   // nothing: the base writes at once
+end;
+
+function TFactoryRadioBase.QueuedWriteDelayMs: Integer;
+begin
+   Result := 0;
 end;
 
 procedure TFactoryRadioBase.InterruptLink;
@@ -2515,6 +2713,11 @@ begin
      exception becomes the LCL's unhandled-exception modal in front of an
      operator who has already asked to quit.  Best effort, and one log line per
      failure -- the same intent TK4Radio.Disconnect states. *)
+   (* AN UNKEY QUEUED A MOMENT AGO MUST REACH THE RADIO BEFORE THE LINK GOES.
+     Bounded, so a dead link cannot hold the UI: a write that is blocked is
+     the one case where this waits the whole time. *)
+   FlushSendQueue(DISCONNECT_FLUSH_MS);
+
    if SocketIsConnected then
       begin
       // Pulls the reading thread off its ReadLn so it sees it is Terminated.
@@ -2788,6 +2991,11 @@ begin
 end;
 
 procedure TFactoryRadioBase.SendToRadio(s: string);
+begin
+   EnqueueToBase(s, skOther, False, '', 0);
+end;
+
+procedure TFactoryRadioBase.WriteNow(const s: string);
 var nLen: integer;
 begin
    // Don't try to send if we're disconnecting
@@ -2959,6 +3167,14 @@ end;
 
 procedure TFactoryRadioBase.ResetPerLinkState;
 begin
+   (* A BACKLOG FROM THE OLD LINK MUST NOT REACH THE NEW ONE: a Kenwood LAN
+     radio's authentication is reply-driven, and a stale tune ahead of ##CN;
+     would be sent to a peer that has not logged in. *)
+   if FSendQueue <> nil then
+      begin
+      FSendQueue.Clear;
+      end;
+
    (* A fresh hearing on CW speed sync -- see the comment at the top of
      Connect for why this lives on the radio and not in TReadingThread. *)
    Self.ResetCWSpeedSync;

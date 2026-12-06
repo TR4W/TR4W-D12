@@ -39,7 +39,7 @@ unit uRadioFlexAPI;
 interface
 
 uses
-   uFactoryRadioBase, uRadioBand, StrUtils, SysUtils, Log4D, uCWFraming;
+   uFactoryRadioBase, uRadioSendQueue, uRadioBand, StrUtils, SysUtils, Log4D, uCWFraming;
 
 const
    (* THE KEEP-ALIVE (issue 6) -- TR4W-SIDE DETECTION ONLY.
@@ -83,7 +83,7 @@ type TFlexAPI = class(TFactoryRadioBase)
       FCWBuffer:      string;    // Accumulates characters until SendCW flushes them
 
       function  NextSeq: integer;
-      procedure SendFlexCmd(cmd: string);
+      procedure SendFlexCmd(cmd: string; aKind: TSendKind = skOther);
       // The wire line for a command, sequence number included -- SendFlexCmd
       // sends it, and a stop hands it to SendStopToRadio (issue #99).
       function  FlexCmdLine(const cmd: string): string;
@@ -290,16 +290,24 @@ begin
    Result := Format('C%d|%s', [NextSeq, cmd]);
 end;
 
-procedure TFlexAPI.SendFlexCmd(cmd: string);
+procedure TFlexAPI.SendFlexCmd(cmd: string; aKind: TSendKind);
 var
    fullCmd: string;
 begin
    fullCmd := FlexCmdLine(cmd);
    logger.trace('[FlexAPI TX] %s', [fullCmd]);
-   // Self, not inherited: TFlexAPI does not override SendToRadio(s), so this
-   // lands on the same base routine -- and a test probe that does override it
-   // captures the lines (uTestFlexAPISplit).
-   Self.SendToRadio(fullCmd);
+   (* Self, not inherited: TFlexAPI does not override SendToRadio(s), so this
+     lands on the same base routine -- and a test probe that does override it
+     captures the lines (uTestFlexAPISplit).  A command that means something to
+     the queue (CW text, a key-up) says so through QueueToRadio. *)
+   if aKind = skOther then
+      begin
+      Self.SendToRadio(fullCmd);
+      end
+   else
+      begin
+      Self.QueueToRadio(fullCmd, aKind);
+      end;
 end;
 
 function TFlexAPI.SliceForVFO(whichVFO: TVFO): integer;
@@ -835,7 +843,7 @@ end;
 
 procedure TFlexAPI.Transmit;
 begin
-   SendFlexCmd('xmit 1');
+   SendFlexCmd('xmit 1', skKeyUp);
 end;
 
 procedure TFlexAPI.Receive;
@@ -952,7 +960,7 @@ begin
       end;
 
    logger.trace('[FlexAPI.SendCW] Sending CW: "%s"', [FCWBuffer]);
-   SendFlexCmd('cwx send "' + encoded + '"');
+   SendFlexCmd('cwx send "' + encoded + '"', skCWText);
    FCWBuffer := '';
 end;
 
@@ -970,7 +978,7 @@ end;
 procedure TFlexAPI.StopCW;
 begin
    FCWBuffer := '';
-   SendStopToRadio(FlexCmdLine('cwx clear'));   // a no-op with no open link (issue #99)
+   SendStopToRadio(FlexCmdLine('cwx clear'), skAbort);   // a no-op with no open link (issue #99)
 end;
 
 procedure TFlexAPI.SetCWSpeed(speed: integer);

@@ -60,7 +60,7 @@ unit uRadioElecraftSerial;
 
 interface
 
-uses uFactoryRadioBase, uRadioKYBase, uRadioElecraftBase,
+uses uFactoryRadioBase, uRadioSendQueue, uRadioKYBase, uRadioElecraftBase,
      uRadioBand, StrUtils, SysUtils, Math, TF, Log4D, VC, uCWFraming,
      uElecraftIF;   // shared IF decode -- the K4 uses the same one
 
@@ -206,7 +206,7 @@ end;
 
 procedure TElecraftSerial.Transmit;
 begin
-   Self.SendToRadio('TX;');
+   Self.QueueToRadio('TX;', skKeyUp);
 end;
 
 procedure TElecraftSerial.Receive;
@@ -259,10 +259,10 @@ begin
    //
    // SendStopToRadio: with the port closed there is nothing to abort, so no
    // error and no settle either (issue #99).
-   if Self.SendStopToRadio('KY ' + Self.CWAbortChar + ';RX;') then
-      begin
-      Sleep(CW_ABORT_SETTLE_MS);
-      end;
+   (* THE SETTLE IS A PAUSE AFTER THE WRITE, carried by the queued item.  It was
+     a Sleep here, on the caller's thread, which a queue would have measured
+     from the enqueue instead of from the abort reaching the radio. *)
+   Self.SendStopToRadio('KY ' + Self.CWAbortChar + ';RX;', skAbortUnkey, CW_ABORT_SETTLE_MS);
 end;
 
 procedure TElecraftSerial.SetFrequency(freq: longint; vfo: TVFO; mode: TRadioMode);

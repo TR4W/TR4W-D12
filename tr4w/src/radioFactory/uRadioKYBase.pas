@@ -51,7 +51,7 @@ unit uRadioKYBase;
 interface
 
 uses
-   uFactoryRadioBase;
+   uFactoryRadioBase, uRadioSendQueue;
 
 type
    TKYRadio = class(TFactoryRadioBase)
@@ -107,7 +107,7 @@ begin
       Exit;
       end;
    logger.Info('[%s.SendCW] Sending CW: "%s"', [radioModel, CWBuffer]);
-   Self.SendToRadio(CWCommand(CWBuffer, Self.CWSendImmediate));
+   Self.QueueToRadio(CWCommand(CWBuffer, Self.CWSendImmediate), skCWText);
    CWBuffer := '';
    Self.CWSendImmediate := False;
 end;

@@ -181,6 +181,8 @@ uses
    uRT21TCP in '..\..\src\rotatorFactory\uRT21TCP.pas',
    uRT21Discovery in '..\..\src\rotatorFactory\uRT21Discovery.pas',
    uTestRotatorFactory in 'uTestRotatorFactory.pas',
+   uPstRotatorUdp in '..\..\src\rotatorFactory\uPstRotatorUdp.pas',
+   uTestPstRotatorUdp in 'uTestPstRotatorUdp.pas',
    uSettingsRegistry in '..\..\src\uSettingsRegistry.pas',
    uSettingsLegacy in '..\..\src\uSettingsLegacy.pas',
    uSettingsModelBinding in '..\..\src\uSettingsModelBinding.pas',
@@ -265,7 +267,9 @@ uses
    uTestOperatorCQMemory in 'uTestOperatorCQMemory.pas',
    uCallSignRoutines    in '..\..\src\uCallSignRoutines.pas',
    uTestCallSignRoutines in 'uTestCallSignRoutines.pas',
+   uRadioSendQueue      in '..\..\src\radioFactory\uRadioSendQueue.pas',
    uFactoryRadioBase    in '..\..\src\radioFactory\uFactoryRadioBase.pas',
+   uTestRadioSendQueue  in 'uTestRadioSendQueue.pas',
    uRadioYaesuASCII     in '..\..\src\radioFactory\uRadioYaesuASCII.pas',
    uRadioYaesuFTDX10    in '..\..\src\radioFactory\uRadioYaesuFTDX10.pas',
    uRadioYaesuFT991     in '..\..\src\radioFactory\uRadioYaesuFT991.pas',
@@ -1538,6 +1542,7 @@ begin
    RegisterSuite(TRadioDestructorTests.Create('RadioDestructors'));
    RegisterSuite(TCommandArgumentTests.Create('CommandArgument'));
    RegisterSuite(TCWFramingTests.Create('CWFraming'));
+   RegisterSuite(TRadioSendQueueTests.Create('RadioSendQueue'));
    RegisterSuite(TContestFactoryTests.Create('ContestFactory'));
    RegisterSuite(TOffBandCreditTests.Create('OffBandCredit'));
    RegisterSuite(TAutomaticXQSOTests.Create('AutomaticXQSO'));
@@ -1572,6 +1577,7 @@ begin
    RegisterSuite(TSettingsRegistryTests.Create('SettingsRegistry'));
    RegisterSuite(TAllSettingsTests.Create('AllSettings'));
    RegisterSuite(TRotatorFactoryTests.Create('RotatorFactory'));
+   RegisterSuite(TPstRotatorUdpTests.Create('PstRotatorUdp'));
    RegisterSuite(TDXClusterClientTests.Create('DXClusterClient'));
    RegisterSuite(TDXSpotParseTests.Create('DXSpotParse'));
    RegisterSuite(TSpotAgeTests.Create('SpotAge'));

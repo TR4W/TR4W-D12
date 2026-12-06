@@ -202,6 +202,7 @@ type
     procedure VFOBumpDown(whichVFO: TVFO); override;
     procedure VFOBumpUp(whichVFO: TVFO); override;
     procedure SendToRadio(whichVFO: TVFO; sCmd: string; sData: string); override;
+    function UsesBaseSendQueue: Boolean; override;
 
     // Drain the urgent command queue — called from polling thread each loop cycle.
     // Processes all pending user commands (freq, mode, PTT, RIT, XIT, split)
@@ -1425,6 +1426,13 @@ procedure THamLibDirect.VFOBumpUp(whichVFO: TVFO);
 begin
   logger.Debug('[THamLibDirect.VFOBumpUp] %s', [VFOToString(whichVFO)]);
   // Use rig_vfo_op with RIG_OP_UP
+end;
+
+(* THIS RADIO SENDS BY ITS OWN ROAD -- HamLib, through typed records its polling thread drains -- so the base class
+  does not create its send queue for it.  See TFactoryRadioBase.UsesBaseSendQueue. *)
+function THamLibDirect.UsesBaseSendQueue: Boolean;
+begin
+   Result := False;
 end;
 
 procedure THamLibDirect.SendToRadio(whichVFO: TVFO; sCmd: string; sData: string);

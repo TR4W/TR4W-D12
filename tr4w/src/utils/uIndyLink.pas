@@ -73,6 +73,20 @@ function IndyLinkIsOpen(conn: TIdTCPConnection): boolean;
   -- the FLRig driver's link. *)
 procedure IndyLinkOwnHandler(client: TIdTCPClientCustom; aOnStatus: TIdStatusEvent);
 
+(* CUT SHORT A CONNECT THAT IS STILL IN FLIGHT, from any thread.
+
+  Indy runs the handshake on a helper thread and the connecting thread waits
+  out ConnectTimeout (INDY_LINK_CONNECT_TIMEOUT_MS).  Closing the socket
+  handle fails the handshake, the helper ends, and the waiting loop (which
+  tests it every 125 ms) raises at once instead of at the timeout -- the
+  same Close Indy's own timeout path makes.  TIdSocketHandle.CloseSocket
+  takes the handle's own lock, which is why it may be called from a thread
+  that is not the connecting one.  Does nothing when no socket has been
+  allocated yet or the link is already open (use Disconnect(False) for
+  that), so it is safe to call whenever; the connect then ends at its
+  timeout, as it always did. *)
+procedure IndyLinkAbortConnect(conn: TIdTCPConnection);
+
 implementation
 
 uses
@@ -137,6 +151,24 @@ begin
       begin
       Result := TIndyLinkIOHandler(io).ConnectDone;
       end;
+end;
+
+procedure IndyLinkAbortConnect(conn: TIdTCPConnection);
+var
+   sockHandler: TIdIOHandlerSocket;
+begin
+   if (conn = nil) or (conn.IOHandler = nil) then
+      begin
+      Exit;
+      end;
+
+   sockHandler := conn.Socket;
+   if (sockHandler = nil) or (not sockHandler.BindingAllocated) or (sockHandler.Binding = nil) then
+      begin
+      Exit;
+      end;
+
+   sockHandler.Binding.CloseSocket;
 end;
 
 procedure IndyLinkOwnHandler(client: TIdTCPClientCustom; aOnStatus: TIdStatusEvent);

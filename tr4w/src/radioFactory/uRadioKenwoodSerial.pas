@@ -54,7 +54,7 @@ interface
 
 uses
    uRadioKenwoodBase,
-  uFactoryRadioBase, uRadioBand, VC, SysUtils, StrUtils, Log4D, uCWFraming;
+  uFactoryRadioBase, uRadioSendQueue, uRadioBand, VC, SysUtils, StrUtils, Log4D, uCWFraming;
 
 type
   TKenwoodSerial = class(TKenwoodProtocolRadio)
@@ -559,7 +559,7 @@ end;
 // PTT / CW.
 procedure TKenwoodSerial.Transmit;
 begin
-  Self.SendToRadio('TX;');
+  Self.QueueToRadio('TX;', skKeyUp);
 end;
 
 procedure TKenwoodSerial.Receive;
@@ -585,7 +585,7 @@ begin
    // legacy code sent them.
    Self.CWBuffer := '';
    // SendStopToRadio: with no open link there is nothing to stop (issue #99).
-   Self.SendStopToRadio('KY0;');
+   Self.SendStopToRadio('KY0;', skAbort);
    Self.SendStopToRadio('RX;');
 end;
 

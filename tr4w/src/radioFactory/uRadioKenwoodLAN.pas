@@ -66,7 +66,7 @@ http://www.gnu.org/licenses/gpl-3.0.txt
 
 interface
 uses
-   uRadioKenwoodBase, uFactoryRadioBase, uRadioBand, StrUtils, SysUtils, Math, TF, Log4D, VC, uRadioRegistry,
+   uRadioKenwoodBase, uFactoryRadioBase, uRadioSendQueue, uRadioBand, StrUtils, SysUtils, Math, TF, Log4D, VC, uRadioRegistry,
      uCWFraming;
 
 type
@@ -856,7 +856,7 @@ begin
       begin
       Exit;
       end;
-   Self.SendToRadio('TX;');
+   Self.QueueToRadio('TX;', skKeyUp);
 end;
 
 procedure TKenwoodLAN.Receive;
@@ -897,7 +897,7 @@ begin
       begin
       Exit;
       end;
-   Self.SendStopToRadio('KY0;RX;');   // a no-op with no open link (issue #99)
+   Self.SendStopToRadio('KY0;RX;', skAbortUnkey);   // a no-op with no open link (issue #99)
 end;
 
 // ============================================================================

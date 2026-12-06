@@ -87,7 +87,7 @@ unit uRadioTenTecOrion;
 interface
 
 uses
-  uFactoryRadioBase, uRadioBand, SysUtils, StrUtils, Math, Log4D, VC,
+  uFactoryRadioBase, uRadioSendQueue, uRadioBand, SysUtils, StrUtils, Math, Log4D, VC,
   uRadioRegistry, uCWFraming;
 
 const
@@ -420,7 +420,7 @@ begin
       end;
    for i := 1 to Length(FCWBuffer) do
       begin
-      Self.SendToRadio('/' + FCWBuffer[i] + ORION_CR);
+      Self.QueueToRadio('/' + FCWBuffer[i] + ORION_CR, skCWText);
       end;
    FCWBuffer := '';
 end;
@@ -440,7 +440,7 @@ begin
    // If a bench test shows CW resuming after Escape, that is the reason, and
    // the fix is an additional buffer-clear command -- not more *TU.
    // SendStopToRadio: with no open link there is nothing to unkey (issue #99).
-   Self.SendStopToRadio('*TU' + ORION_CR);
+   Self.SendStopToRadio('*TU' + ORION_CR, skAbortUnkey);
 end;
 
 function TTenTecOrionRadio.CWIsFactoryOwned: Boolean;
