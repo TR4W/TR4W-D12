@@ -73,6 +73,13 @@ It discovers the toolchain, sets every unit search path, reads the version from
 error. When all four pass it writes
 `build-out/dist/tr4w-<version>-<arch>.tar.gz`.
 
+The Linux tarball includes `share/applications/tr4w.desktop` and matching
+`share/icons/hicolor/*/apps/tr4w.png` files for desktop menus on x86_64 and
+Raspberry Pi. Install those under a standard application-data location when
+installing the tarball, and put its `tr4w` executable on `PATH` for the launcher.
+The AppImage carries the same icon and desktop entry inside its image. The
+macOS build generates `TR4W.icns` from the same tracked artwork for its `.app`.
+
 Individual stages: `--app`, `--tests`, `--server`, `--package`, `--appimage`
 (Linux x86_64 only), `--symbols`, `--list`. `--symbols` re-reads the FINISHED
 artifacts -- the extracted tarball, the unpacked AppImage, the mounted `.dmg` --

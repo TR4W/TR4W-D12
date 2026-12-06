@@ -1631,6 +1631,20 @@ PLIST
       fi
    else
       cp "$APP_EXE" "$stage/tr4w"
+      # Desktop entries use the same artwork as the macOS bundle and AppImage.
+      # Include the standard hicolor layout so an installed tarball can expose
+      # its icon to Linux application menus on x86_64 and Raspberry Pi alike.
+      mkdir -p "$stage/share/applications" || return 1
+      cp "$TR4W_DIR/res/icon/tr4w.desktop" "$stage/share/applications/tr4w.desktop" || return 1
+      for _icon_size in 16 32 64 128 256 512; do
+         _icon="$TR4W_DIR/res/icon/tr4w_${_icon_size}.png"
+         if [ ! -f "$_icon" ]; then
+            record FAIL 'package' "missing Linux icon: $_icon"
+            return 1
+         fi
+         mkdir -p "$stage/share/icons/hicolor/${_icon_size}x${_icon_size}/apps" || return 1
+         cp "$_icon" "$stage/share/icons/hicolor/${_icon_size}x${_icon_size}/apps/tr4w.png" || return 1
+      done
       # Beside the binary, which is where PrivateLibraryDir looks.  The
       # AppImage copies $stage into usr/bin, so it carries it too.
       if ! package_tailcat "$stage" "$stage"; then

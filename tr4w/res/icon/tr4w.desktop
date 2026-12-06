@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=TR4W
+Comment=Amateur radio contest logger
+Exec=tr4w
+Icon=tr4w
+Categories=HamRadio;Network;
+Terminal=false

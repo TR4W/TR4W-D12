@@ -196,6 +196,9 @@ mkdir -p "$APPDIR/usr/bin" "$APPDIR/usr/lib"
 # and would never be found.
 cp -R "$STAGE"/. "$APPDIR/usr/bin/"
 rm -rf "$APPDIR/usr/bin/server"        # tr4wserver ships in the tarball, not here
+# The tarball's desktop entry and icons belong in the AppDir's standard share
+# tree; the application data above must stay beside the executable.
+mv "$APPDIR/usr/bin/share" "$APPDIR/usr/share"
 
 collect_libs "$STAGE/tr4w" "$APPDIR/usr/lib"
 echo "  bundled $(ls -1 "$APPDIR/usr/lib" | wc -l) library file(s)"
@@ -346,16 +349,7 @@ exec "$HERE/usr/bin/tr4w" "$@"
 APPRUN
 chmod +x "$APPDIR/AppRun"
 
-cat > "$APPDIR/tr4w.desktop" <<DESKTOP
-[Desktop Entry]
-Type=Application
-Name=TR4W
-Comment=Amateur radio contest logger
-Exec=tr4w
-Icon=tr4w
-Categories=HamRadio;Network;
-Terminal=false
-DESKTOP
+cp "$TR4W/res/icon/tr4w.desktop" "$APPDIR/tr4w.desktop"
 
 # appimagetool insists on an icon, and the desktop entry above names it `tr4w`,
 # so this file is what a Linux launcher and an application menu draw.
