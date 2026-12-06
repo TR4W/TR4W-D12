@@ -1,0 +1,19 @@
+# APP_TR4W_NONCOMPLIANT_<TAG> fields the contest matrix export MUST write: <name>|<count>|<TAG>.
+# An unlisted one fails the run, and so does a listed one that is not written.
+#
+# ALL OF THESE COME FROM IMPOSSIBLE TEST STATIONS, checked record by record on 2026-12-05:
+#
+# STATE: the matrix's in-state contact, K9HQP, is a US call (DXCC 291) giving the host
+# party's province or Hawaii.
+AC-QSO-PARTY.adi|3|STATE
+BCQP.adi|3|STATE
+CP-QSO-PARTY.adi|3|STATE
+HI-QSO-PARTY.adi|3|STATE
+ON-QSO-PARTY.adi|3|STATE
+QC-QSO-PARTY.adi|3|STATE
+# Hawaii's county field for the same contact.
+HI-QSO-PARTY.adi|3|CNTY
+# The us-host station of the Hawaii party is K0AAA, a mainland call, stating it is in
+# Hawaii. A KH6 call would be DXCC 110 and the values would be accepted.
+HI-QSO-PARTY.adi|18|MY_CNTY
+HI-QSO-PARTY.adi|18|MY_STATE
