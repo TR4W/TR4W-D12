@@ -1,5 +1,11 @@
 # Recent guide updates
 
+## December 6, 2026 — getting started
+
+- Replaced the version-choice page with a short path from the [current downloads](../start/version.md) through a first practice contact.
+- Checked the published 5.1.13 release assets for Windows x64, Linux x86-64, Raspberry Pi aarch64, and separate Apple Silicon and Intel Mac builds. Updated the [installation instructions](../start/install.md) and removed outdated preview labels from the beginner path.
+- The contact-entry sequence comes from the [CWOPS walkthrough](https://github.com/TR4W/TR4W-D12/blob/main/docs/TR4W-for-CWOPS.md). This documentation edit did not install packages or test a physical station. The detailed feature and generated reference pages retain their 5.1.0 review scope.
+
 ## November 22, 2026 — 5.1.0
 
 - Documented [protocol 5 upgrades and catch-up](../station/network.md), [schema upgrades](../start/migration.md#upgrade-an-existing-5x-database), and [full-disk recovery and station corrections](../log/restore.md).

@@ -1,24 +1,24 @@
 # Install TR4W
 
-Choose the package for your operating system and CPU from the [TR4W-D12 releases](https://github.com/TR4W/TR4W-D12/releases). This guide covers 5.1.0. Check the asset name and read the notes supplied with your chosen release.
+Choose the package for your operating system and CPU from the [latest TR4W release](https://github.com/TR4W/TR4W-D12/releases/latest). Check the asset name and read the notes supplied with your chosen release. For a short path through your first practice contact, start with [Get started with TR4W](version.md).
 
-TR4W runs natively on Windows, macOS, and Linux. Start at the [TR4W website](https://tr4w.net/) or the project's release channel and select the intended version; these pages document 5.x.
+TR4W 5.x runs natively on Windows, macOS, and Linux, including 64-bit Raspberry Pi OS. Download 5.x from the GitHub release page above. The [TR4W website](https://tr4w.net/) currently distributes the earlier 4.x Windows version.
 
 === "Windows"
 
-    1. Obtain `tr4w_setup_<version>-x64.exe` or the corresponding complete preview package from the project's release channel. Current 5.x Windows builds require 64-bit Windows. Use 4.x on a 32-bit Windows system.
+    1. Obtain `tr4w_setup_<version>-x64.exe` from the release page. Current 5.x Windows builds require 64-bit Windows. Use 4.x on a 32-bit Windows system.
     2. Close TR4W before replacing an existing installation. Preserve your contest files and settings.
-    3. Run the installer, or extract the complete preview package into a writable location according to its supplied instructions. Keep required libraries and data with the application.
+    3. Run the installer. If using an archive from another source, keep its required libraries and data with the application.
     4. When moving from 4.x, run the [INI-to-JSON converter](ini-to-json.md) before the first normal launch.
     5. Launch using the installed shortcut. A Program Files installation keeps [writable files](files.md) under `%APPDATA%\TR4W`. The Start menu's **Release notes** shortcut opens the notes included with the installer.
 
 === "Linux"
 
-    Native preview packages include a tarball and an AppImage. Choose the package compatible with your system using the requirements below.
+    The x86-64 release includes a tarball and an AppImage. Choose the package compatible with your system using the requirements below. Raspberry Pi uses a separate 64-bit tarball.
 
     ## Linux requirements and troubleshooting
 
-    These requirements describe the preview packages reviewed for this guide. Check the requirements supplied with a newer package rather than assuming its build dependencies are identical.
+    These requirements describe the current x86-64 packages. Check the requirements supplied with a newer package rather than assuming its build dependencies are identical.
 
     | Component | Tarball | Reviewed AppImage |
     | --- | --- | --- |
@@ -38,9 +38,15 @@ TR4W runs natively on Windows, macOS, and Linux. Start at the [TR4W website](htt
 
     Both package formats use the same [operator file locations](files.md): contest databases default to `~/tr4w`, with settings and diagnostic logs in their separate user directories. Nothing should be stored inside an AppImage. For startup problems, record the distribution/version, package filename, exact error, glibc version, and the [diagnostic log](../log/diagnostics.md) if one was created.
 
+=== "Raspberry Pi"
+
+    Download `tr4w-<version>-aarch64-linux.tar.gz` for a **64-bit Raspberry Pi OS (Debian 13)** system. This is a native tarball; there is no Raspberry Pi AppImage. Extract it, keep the contents together, and run `./tr4w` from the extracted `tr4w-<version>-aarch64-linux` directory.
+
+    Install the GTK2, SQLite, OpenSSL, and libusb runtime libraries your Pi OS release requires. The Raspberry Pi package is new and lightly tested; verify radio control and CW keying at your own station before relying on them in a contest. See [CW sending options](../station/cw.md) for platform limitations.
+
 === "macOS"
 
-    TR4W runs natively on macOS. The [5.0.26 release](https://github.com/TR4W/TR4W-D12/releases/tag/v5.0.26) provides signed and Apple-notarized downloads for **Apple Silicon** (`aarch64-darwin`). These are not Intel Mac packages.
+    TR4W runs natively on both **Apple Silicon** (`aarch64-darwin`) and **Intel** (`x86_64-darwin`) Macs. Choose the package for your CPU; the downloads are separate, not universal. The current Intel build requires macOS 15.7 or later. The current Mac downloads are signed and Apple-notarized.
 
     | Download | How to install | Includes multi-op server? |
     | --- | --- | --- |
@@ -48,11 +54,11 @@ TR4W runs natively on Windows, macOS, and Linux. Start at the [TR4W website](htt
     | `.dmg` — disk image | Open the image and drag `TR4W.app` to Applications, then eject the image. | Yes, `tr4wserver` is beside the app in the image. |
     | `.tar.gz` — archive | Extract the archive, keep the app bundle intact, and copy it to Applications. | Yes, beside the app in the extracted payload. |
 
-    For a normal desktop installation, download the Apple Silicon `.pkg` for the version you intend to run. Close any running TR4W instance before installing an update, complete Installer, then open **Applications → TR4W** and confirm the version. Station setup, including callsign and grid, happens in TR4W after installation.
+    For a normal desktop installation, download the `.pkg` for your Mac's CPU. Close any running TR4W instance before installing an update, complete Installer, then open **Applications → TR4W** and confirm the version. Station setup, including callsign and grid, happens in TR4W after installation.
 
     All three formats carry the same application build. Choose the disk image or archive if this Mac must also run the [multi-op server](../station/network.md); the installer alone does not install it. Installing the app does not start a server automatically.
 
-    The `.dSYM.zip` archives and `symbols-…txt` manifest are diagnostic aids for alpha/beta testing, not installers or runtime dependencies. You do not need them to run TR4W. See [crash reporting](../log/diagnostics.md#report-a-crash).
+    The `.dSYM.zip` archives and `symbols-…txt` manifest are diagnostic aids, not installers or runtime dependencies. You do not need them to run TR4W. See [crash reporting](../log/diagnostics.md#report-a-crash).
 
     The published packages have stapled notarization tickets. Normal installation does not require removing quarantine attributes or disabling Gatekeeper.
 

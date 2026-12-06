@@ -223,7 +223,7 @@ A native **x86-64** AppImage. Check its runtime requirements before installing.
 
 </div>
 
-Check the assets attached to the release for platform availability; the file list is the authority. [Choose your version](start/version.md) and review the [CW platform notes](station/cw.md) before setting up a station.
+Check the assets attached to the release for platform availability; the file list is the authority. [Get started](start/version.md) and review the [CW platform notes](station/cw.md) before setting up a station.
 
 </section>
 

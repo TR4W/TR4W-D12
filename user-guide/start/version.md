@@ -1,23 +1,34 @@
-# Choose your version
+# Get started with TR4W
 
-Check the version shown by your TR4W build before choosing instructions.
+TR4W 5.x logs contest contacts on Windows, macOS, Linux, and Raspberry Pi. Follow these steps to install it and make a first **practice** contact. Keep practice contacts in a separate log from any contest entry you will submit.
 
-| What you are running | Start here |
-| --- | --- |
-| Public Windows 4.x release | Use the [TR4W website](https://tr4w.net/) for downloads and the [wiki](https://github.com/TR4W/TR4W/wiki) for its manual. |
-| TR4W 5.1.0 | Follow this guide. See [log upgrades](migration.md#upgrade-an-existing-5x-database) and [multi-op compatibility](../station/network.md) before upgrading. |
-| FreePascal/Lazarus 5.x preview | Use this guide as a draft companion to your build's release notes. |
-| Native Linux 5.x preview | Read [Linux requirements and troubleshooting](install.md#linux-requirements-and-troubleshooting) in this guide. |
-| Native macOS 5.x | TR4W runs natively on macOS. See the [installation guide](install.md) for `.pkg`, `.dmg`, and archive installation choices. |
+## 1. Download and install
 
-## Native desktop builds
+Get the [latest TR4W release](https://github.com/TR4W/TR4W-D12/releases/latest). Choose the file for your computer:
 
-This version runs natively on Windows, macOS, and Linux. Use the package built for your platform and CPU. Platform-specific hardware and packaging notes still apply.
+| Computer | Download | First step |
+| --- | --- | --- |
+| 64-bit Windows | `tr4w_setup_<version>-x64.exe` | Run the installer, then open TR4W from the Start menu. |
+| Apple Silicon Mac (M1 or later) | `tr4w-<version>-aarch64-darwin.pkg` | Run the installer, then open TR4W from Applications. |
+| Intel Mac (macOS 15.7 or later) | `tr4w-<version>-x86_64-darwin.pkg` | Run the installer, then open TR4W from Applications. |
+| Linux x86-64 | `TR4W-<version>-x86_64.AppImage` | Make it executable, then run it. It needs a recent distribution; see [Linux requirements](install.md#linux-requirements-and-troubleshooting). |
+| Raspberry Pi with 64-bit Pi OS (Debian 13) | `tr4w-<version>-aarch64-linux.tar.gz` | Extract the archive and run `./tr4w` from the extracted directory. |
 
-The Linux packages covered here are preview builds. The tarball and AppImage have different glibc requirements. See [installation requirements](install.md#linux-requirements-and-troubleshooting) and [CW sending options](../station/cw.md) for platform limitations. Package requirements depend on how the artifact was built.
+The Mac builds are separate downloads for Apple Silicon and Intel. The Raspberry Pi download is a tarball, not an AppImage. Check the files attached to the release before downloading; the available packages can change. See [detailed installation instructions](install.md) for other package formats and troubleshooting. For TR4W 4.x on Windows, use the [earlier downloads and manual](https://tr4w.net/).
 
-## What this guide verifies
+## 2. Create a practice contest
 
-The November 22, 2026 refresh covers the **5.1.0** tag at `4a0707be1`. The command, contest, radio, and language tables use that source. Older screenshots retain their original version labels. See [recent guide updates](../about/updates.md) for the review scope and [evidence](../about/sources.md) for remaining operator checks.
+On first launch, find **Start a new contest** in **Open configuration file or start a new contest**. Search for **CW Open**, select **CWOps CW Open**, enter your own **Callsign** and **MY NAME**, review the category fields, then choose **OK**. TR4W offers the **Setup Wizard** after the new contest opens. Enter your station details, including the grid square for your operating location; you can leave equipment choices for later.
 
-[Evidence and outstanding reviews](../about/sources.md)
+The title bar should show **CWOPEN** and your callsign. This practice log is a `.db` file that TR4W can reopen later. To use a radio or send CW, configure and test the [radio connection](../station/radio.md) and [CW sending method](../station/cw.md) separately before transmitting.
+
+## 3. Log and check one practice contact
+
+The following rehearsal records a contact **without sending CW**. It uses sample data, not an on-air QSO:
+
+1. In the callsign field, type `K6RB` and press **Ctrl+Enter**.
+2. In the exchange field, type `1 ROB` and press **Ctrl+Enter** again.
+3. Check the new log row for the callsign, received serial and name, UTC time, band, and mode. The outgoing serial should advance to 2.
+4. Close TR4W normally, reopen the practice log, and confirm the contact is still there.
+
+**Ctrl+Enter writes a real log entry even though it sends no CW.** Use it only in your practice log for this rehearsal. The [CW Open and CWT walkthrough](https://github.com/TR4W/TR4W-D12/blob/main/docs/TR4W-for-CWOPS.md) explains message setup, sending an exchange, and correcting a QSO; [Open your first contest](first-contest.md) covers the contest picker and station setup in more detail.

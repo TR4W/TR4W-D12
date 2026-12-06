@@ -8,6 +8,7 @@
 | Earlier operator review | 5.0.26 through 3753d2ba; September 29, 2026 |
 | Earlier operator review | 5.0.37 plus source through `48806af1`, November 8, 2026 |
 | Current guide and regenerated reference | `v5.1.0`, commit `4a0707be141d12c48327358c23deeddd2f0af0b7`, November 22, 2026 |
+| Getting started and installation downloads | Published `v5.1.13` assets and release notes, December 6, 2026; operating example from `docs/TR4W-for-CWOPS.md` |
 | TR4W wiki | `d512ef6d6adfa8c187b6c9c7992af0cc9d60d791`, fetched September 24, 2026 |
 | Public website | [tr4w.net](https://tr4w.net/), consulted September 24, 2026; describes 4.x |
 | Local documentation | Files in the development snapshot above; includes historical manuals and design proposals |
@@ -26,7 +27,7 @@ The command generator verifies accepted names against the settings model test, r
 
 | Guide page | Primary evidence | Review still needed |
 | --- | --- | --- |
-| Choose your version | `tr4w/src/Version.pas`, `docs/INSTALL_LINUX.md`, website | Actual release artifacts and each supported OS |
+| Get started | Published release asset list and notes; CWOPS practice QSO walkthrough | Installation and operating checks on each supported OS |
 | Open your first contest | `uNewContestForm.lfm` and `.pas` in `tr4w/src/ui/lcl/` | First-run screens, complete QSO and export walkthrough |
 | Moving from 4.x | `uNewContestForm.pas`, `uSettingsModel.pas`, Linux notes | Migration on representative copied logs and recovery |
 | Connect a radio | `uRadioEditForm.lfm`, TCP/IP wiki guide | Menu route and hardware tests per transport |

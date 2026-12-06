@@ -4,7 +4,7 @@ Source of truth: **main**. Editorial source: `user-guide/`. Configuration: `mkdo
 
 MkDocs builds the product landing page from [user-guide/index.md](user-guide/index.md). The **Operator guide** link opens `guide.html`, which comes from [user-guide/guide.md](user-guide/guide.md). The landing-page styles live in [landing.css](user-guide/assets/stylesheets/landing.css).
 
-The MkDocs toolchain was adopted into main on November 8, 2026. The old `docs/mkdocs-prototype` branch records that history. The current operating instructions and reference tables cover **5.1.0**, tagged at `4a0707be1`.
+The MkDocs toolchain was adopted into main on November 8, 2026. The old `docs/mkdocs-prototype` branch records that history. The detailed operating instructions and reference tables were reviewed against **5.1.0**, tagged at `4a0707be1`. The getting-started and installation pages use the published release assets and notes checked on December 6, 2026.
 
 The existing engineering `docs/` folder is intentionally not the site's input: it mixes plans, investigations, historical manuals, and current instructions. The operator guide selects and reconciles sources rather than presenting every Markdown file as current documentation.
 
@@ -41,7 +41,7 @@ Output: `build-out/docs-site/index.html`. Flat HTML URLs and Material's offline 
 
 ## Refresh operating instructions
 
-Start with RELEASE_NOTES.md and CHANGES.md after the guide's recorded baseline. Distinguish published releases from their Unreleased sections, then check affected forms and handlers before rewriting procedures. Update the version scope in the guide homepage, Choose your version, Evidence and review, Recent guide updates, and this file. Reconcile related pages so old instructions do not contradict the new procedure.
+Start with RELEASE_NOTES.md and CHANGES.md after the guide's recorded baseline. Distinguish published releases from their Unreleased sections, then check affected forms and handlers before rewriting procedures. Update the version scope in the guide homepage, Get started, Evidence and review, Recent guide updates, and this file. Reconcile related pages so old instructions do not contradict the new procedure.
 
 Do not infer live hardware or remote-service success from source review. Record those review limits. Preserve generated reference provenance until its inventory and extractor have been reconciled and successfully regenerated. Validate both strict site configurations and the search index; publishing is a separate step.
 
@@ -67,7 +67,7 @@ This prototype does not depend on that clone at build time. Wiki changes should 
 
 - Strict build passes with internal links and anchors checked.
 - Navigation, theme switching, tabbed instructions, and search are usable.
-- Operators can distinguish 4.x instructions from 5.x preview content.
+- Operators can distinguish 4.x instructions from the current 5.x release and the detailed guide's reviewed baseline.
 - Source-only checks are clearly distinguished from hands-on verification.
 
 The guide remains a documentation preview; it does not change the application or claim a complete manual conversion.

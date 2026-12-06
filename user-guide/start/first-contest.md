@@ -36,7 +36,7 @@ Under **Open an existing configuration**, select a log or use **Browse...**. The
 
 While operating, **File → Open Log** opens the same picker. Selecting a different contest restarts TR4W to load that contest.
 
-The current picker lists contest `.db` files. It also lists a legacy `.CFG` when no corresponding `.db` exists. Opening a legacy contest can start migration; use a copy when evaluating the preview. See [Moving from 4.x](migration.md).
+The current picker lists contest `.db` files. It also lists a legacy `.CFG` when no corresponding `.db` exists. Opening a legacy contest can start migration; use a copy when moving from 4.x. See [Moving from 4.x](migration.md).
 
 ## Check the whole workflow
 

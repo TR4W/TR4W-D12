@@ -11,7 +11,7 @@ TR4W 5.1.0 opens contest logs at **schema 13**. On first open it verifies a back
 ## Try an older contest on a copy
 
 1. Close the old TR4W instance and copy the entire contest folder to a separate test location.
-2. Start the 5.x preview and use **Browse...** in the opening dialog to select the copied legacy configuration.
+2. Start TR4W 5.x and use **Browse...** in the opening dialog to select the copied legacy configuration.
 3. Allow the program to open the contest, then check the calls, exchanges, number of contacts, and contest selection.
 4. Close and reopen the migrated contest and check it again.
 5. Keep the original folder until you have compared an export from the migrated log with your original records.
@@ -23,7 +23,7 @@ The picker lists a legacy `.CFG` only when its matching `.db` is absent. Its imp
 
 ## Settings also changed
 
-Do not assume that an old instruction to edit `tr4w.ini` describes the current settings store. The current code has a typed settings model and the Linux notes identify `~/.config/tr4w/tr4w.json` as the settings file. Prefer the program's settings controls while evaluating the preview.
+Do not assume that an old instruction to edit `tr4w.ini` describes the current settings store. The current code has a typed settings model and the Linux notes identify `~/.config/tr4w/tr4w.json` as the settings file. Prefer the program's settings controls while evaluating the migrated copy.
 
 ??? info "Source check"
     `tr4w/src/ui/lcl/uNewContestForm.pas` (`PopulateFiles`), `tr4w/src/uSettingsModel.pas`, and `docs/INSTALL_LINUX.md`. Full migration, backup, and recovery procedures remain review tasks.

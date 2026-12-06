@@ -4,8 +4,8 @@ A free, open-source contest logger rooted in N6TR's TRLOG. TR4W brings keyboard-
 
 Native on **Windows, macOS, and Linux**. [Install the build for your platform](start/install.md) and check its release-specific notes.
 
-!!! warning "5.x documentation preview"
-    This guide covers **TR4W 5.1.0**. Check [Choose your version](start/version.md) before upgrading. Multi-op stations must [upgrade the server and all clients together](station/network.md).
+!!! note "Guide scope"
+    The detailed feature and reference pages were reviewed against **TR4W 5.1.0**; check your release notes for later changes. New operators can follow [Get started](start/version.md). Multi-op stations must [upgrade the server and all clients together](station/network.md).
 
 ## What's new
 

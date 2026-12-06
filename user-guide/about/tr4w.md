@@ -14,7 +14,7 @@ TR4W and TRLinux are separate projects. TRLinux is an independent Linux port of 
 
 Use **TR4W for Windows**, **TR4W for macOS**, and **TR4W for Linux** when identifying platform-specific builds. The product name stays TR4W.
 
-TR4W runs natively on Windows, macOS, and Linux. This guide documents a development preview; individual hardware features and release readiness still need platform-specific validation. [Choose your version](../start/version.md) identifies the documented snapshot.
+TR4W runs natively on Windows, macOS, and Linux, including a 64-bit Raspberry Pi build. Hardware support and operating checks vary by platform; review the notes for the package you download. [Get started](../start/version.md) covers installation and a first practice contact.
 
 ## Native applications
 
