@@ -7985,6 +7985,13 @@ begin
    HintFromHelp(edtRotatorUDP,      lblRotatorUDP,      'PREFERENCES ROTATOR UDP PORT');
    HintFromHelp(edtRotatorTCP,      lblRotatorTCP,      'PREFERENCES ROTATOR TCP PORT');
 
+   // Antennas
+   HintFromHelp(edtAntennaName,      lblAntennaName,      'PREFERENCES ANTENNA NAME');
+   HintFromHelp(edtAntennaBands,     lblAntennaBands,     'PREFERENCES ANTENNA BANDS');
+   HintFromHelp(edtAntennaOffset,    lblAntennaOffset,    'PREFERENCES ANTENNA OFFSET');
+   HintFromHelp(edtAntennaBeamwidth, lblAntennaBeamwidth, 'PREFERENCES ANTENNA BEAMWIDTH');
+   HintFromHelp(cbxAntennaRotator,   lblAntennaTurnedBy,  'PREFERENCES ANTENNA ROTATOR');
+
    // TCI server (TCI DEBUG and TCI MAX TX SECONDS are the store's own names)
    HintFromHelp(chkTCIServer,       nil,                'PREFERENCES TCI SERVER');
    HintFromHelp(edtTCIPort,         lblTCIPort,         'PREFERENCES TCI PORT');

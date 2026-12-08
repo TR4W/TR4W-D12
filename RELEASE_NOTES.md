@@ -48,6 +48,41 @@ user-facing — no file paths or source-level jargon.
 
 ## 5.1.x — December 2026
 
+### 5.1.14 (2026-12-08) - NY4I
+
+#### CW
+
+- The main window's CW cell now shows how CW is actually being sent: **WK** (with the WinKeyer
+  version) when a WinKeyer is active, **DTR** or **RTS** for the computer keyer, **CAT** when CW is
+  sent by the radio, and a dimmed **CW: none** when nothing can key.
+- CW can be keyed by DTR on the same serial port that carries CAT (tested on an Elecraft K4).
+- Keypad numbers 1 to 9 now play the CW message memories, and the CAT PTT line is no longer raised
+  while sending CW.
+
+#### Program messages
+
+- **Import messages from a TR4W (D7) CFG file** is a new button in the Program messages window. It
+  reads an old .cfg, shows what it would import in a grid (new, replaces, same) and lets you tick
+  what you want. CW and phone memories are imported, and so are the other messages, such as the
+  REPEAT S&P exchange and the QSL messages. Nothing else in the file is touched. Cancel is the
+  default button.
+- A message containing a character code of 128 or higher, such as a prosign, no longer loses it
+  when the log is closed and reopened. Messages already damaged cannot be recovered.
+
+#### Rotators and antennas
+
+- New Antennas library, rotators keyed by band, a rotator window selector, and PSTRotator heading
+  readback. A portable call such as W4/NY4I now points at the right country.
+
+#### Radio
+
+- Radio commands are sent off the main window, so a slow or switched-off network radio no longer
+  stalls the screen. Quitting while a connection is being made no longer waits for it.
+
+#### Languages
+
+- Corrected Swedish, Korean, Ukrainian, Russian, Chinese and Finnish wording in the new dialogs.
+
 ### 5.1.13 (2026-12-05) - NY4I
 
 #### Raspberry Pi

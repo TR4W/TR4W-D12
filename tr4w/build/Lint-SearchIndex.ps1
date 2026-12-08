@@ -167,7 +167,10 @@ $NOT_A_SETTING = @(
    'edtClusterPassword',
    # the rotator being edited in lstRotators
    'cbxRotatorPort', 'cbxRotatorType', 'edtRotatorBaud',
-   'edtRotatorIP', 'edtRotatorName', 'edtRotatorUDP',
+   'edtRotatorIP', 'edtRotatorName', 'edtRotatorUDP', 'edtRotatorTCP',
+   # the antenna being edited in lstAntennas
+   'cbxAntennaRotator', 'edtAntennaBands', 'edtAntennaBeamwidth',
+   'edtAntennaName', 'edtAntennaOffset',
    # the station profile being edited -- per-profile, not global
    'cbxProfile', 'cbxRadio1', 'cbxRadio2', 'cbxCW1', 'cbxCW2',
    'chkSpeedSync1', 'chkSpeedSync2', 'chkSO2R', 'chkAutoConnect',

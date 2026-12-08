@@ -2395,6 +2395,31 @@ msgctxt "TC_HELP_PREFERENCES_ROTATOR_BANDS"
 msgid "The bands this rotator turns for, separated by spaces, for example 20 15 10. Blank means every band, which is what a station with one antenna wants. Only the rotator in use turns, and only on a band it lists."
 msgstr "The bands this rotator turns for, separated by spaces, for example 20 15 10. Blank means every band, which is what a station with one antenna wants. Only the rotator in use turns, and only on a band it lists."
 
+#. Config command: PREFERENCES ANTENNA NAME
+msgctxt "TC_HELP_PREFERENCES_ANTENNA_NAME"
+msgid "A name for this antenna, unique among your antennas."
+msgstr "A name for this antenna, unique among your antennas."
+
+#. Config command: PREFERENCES ANTENNA BANDS
+msgctxt "TC_HELP_PREFERENCES_ANTENNA_BANDS"
+msgid "The bands this antenna covers, separated by spaces, for example 20 15 10. Blank means every band."
+msgstr "The bands this antenna covers, separated by spaces, for example 20 15 10. Blank means every band."
+
+#. Config command: PREFERENCES ANTENNA OFFSET
+msgctxt "TC_HELP_PREFERENCES_ANTENNA_OFFSET"
+msgid "How many degrees clockwise of the rotator's reading this antenna's beam points. A dipole broadside to the boom is 90. Blank is 0."
+msgstr "How many degrees clockwise of the rotator's reading this antenna's beam points. A dipole broadside to the boom is 90. Blank is 0."
+
+#. Config command: PREFERENCES ANTENNA BEAMWIDTH
+msgctxt "TC_HELP_PREFERENCES_ANTENNA_BEAMWIDTH"
+msgid "The antenna's beamwidth in degrees, 1 to 360. Blank means not stated."
+msgstr "The antenna's beamwidth in degrees, 1 to 360. Blank means not stated."
+
+#. Config command: PREFERENCES ANTENNA ROTATOR
+msgctxt "TC_HELP_PREFERENCES_ANTENNA_ROTATOR"
+msgid "The rotator that turns this antenna. (none) means it is not turned."
+msgstr "The rotator that turns this antenna. (none) means it is not turned."
+
 #. Config command: PREFERENCES TCI SERVER   (default: FALSE)
 msgctxt "TC_HELP_PREFERENCES_TCI_SERVER"
 msgid "Runs a TCI server so other programs (WSJT-X, JTDX, a skimmer) can control the radio TR4W has open, even one with no TCI of its own; Radio 1 is trx 0 and Radio 2 is trx 1. Saving starts or stops it. It listens only on this computer unless network listening is ticked."

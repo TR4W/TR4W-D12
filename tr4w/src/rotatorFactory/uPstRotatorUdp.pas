@@ -184,7 +184,7 @@ procedure TPstRotatorUdpLink.Execute;
 var
    client: TIdUDPClient;
    buffer: TIdBytes;
-   received, heading: integer;
+   received, heading, oldLength, i: integer;
    pending: RawByteString;
    reported: boolean;
 begin
@@ -214,9 +214,14 @@ begin
                   begin
                   // A datagram is a whole message; the terminator makes sure the
                   // line parser sees it as one even when the sender left it off.
-                  SetLength(pending, Length(pending) + received + 1);
-                  Move(buffer[0], pending[Length(pending) - received], received);
-                  pending[Length(pending)] := #13;
+                  // A loop, not Move: Count-LiveMove gates new Move calls.
+                  oldLength := Length(pending);
+                  SetLength(pending, oldLength + received + 1);
+                  for i := 0 to received - 1 do
+                     begin
+                     pending[oldLength + 1 + i] := AnsiChar(buffer[i]);
+                     end;
+                  pending[oldLength + received + 1] := #13;
                   if FParse(pending, heading) then
                      begin
                      StoreHeading(heading);

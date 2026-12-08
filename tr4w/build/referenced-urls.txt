@@ -62,6 +62,7 @@ https://supercheckpartial.com/downloads/SCP.DB | tooling | head | tools\trmaster
 https://xmldata.qrz.com/xml/current/ | tooling | head | tools\trmaster\trmaster_names_qrz.py | the real use is credentialed; a check sends none
 https://data.fcc.gov/download/pub/uls/complete/l_amat.zip | tooling | head | tools\trmaster\fcc_import.py | FCC amateur licence database, input of the callsign lookup build
 https://apc-cap.ic.gc.ca/datafiles/amateur_delim.zip | tooling | head | tools\trmaster\lookup_build.py | ISED amateur file, input of the callsign lookup build
+https://www12.statcan.gc.ca/census-recensement/2021/geo/sip-pis/boundary-limites/index2021-eng.cfm?year=21 | tooling | skip | tools\trmaster\lookup_build.py | Statistics Canada boundary page, input of the callsign lookup build; not probed
 https://download.geonames.org/export/zip/US.zip | tooling | head | tools\trmaster\lookup_build.py | GeoNames US postal codes, input of the callsign lookup build
 https://github.com/TR4W/TR4W.github.io.git | tooling | skip | tools\trmaster\lookup_build.py | where lookup_build.py --deploy pushes the lookup database (a git remote, not a web page)
 https://tr4w.github.io/fcc_lookup.sqlite.gz | tooling | skip | tools\trmaster\lookup_build.py | comment: the published file's address (the program's own copy is Version.FCC_LICENSE_DOWNLOAD_URL)

@@ -41,6 +41,39 @@ rename this "## Unreleased" to "### X.X.X (YYYY-MM-DD) — HANDLE", move it unde
 appropriate month group below, and bump tr4w/src/Version.pas to match.
 -->
 
+### 5.1.14 (2026-12-08) - NY4I
+
+#### CW method cell (`uStateBridge`, `uCWKeyerBase`, `logradio`, `uKeyerState`) - Issue #429
+
+- `TCWKeyer` gained virtual `MethodLabel` and `CanKeyNow`; `ApplyKeyer` shows WK%d v%d, DTR, RTS, CAT
+  or `SCWMethodNone`. `CWKeyingLine` (cklNone/cklDTR/cklRTS) is shared with `DriveCWLine` and
+  `CPUKeyerCannotKeyReason`. Re-evaluated on radio, keyer, SO2R and YCCC changes.
+- CAT and CPU keyer may share one serial port (#427); CAT PTT is never raised in CW; keypad plays
+  the Ctrl bank memories.
+
+#### Program messages (`uLogRepository`, `uMessageImport`, `uImportMessagesForm`, `uProgramMessageForm`) - Issues #429, #432
+
+- **Bytes 128 and up survive the log**: `SaveMessage` bound with `AsString` went through UTF-8 and
+  wrote U+FFFD. `MessageBytesAsText` / `MessageTextAsBytes` write one char per byte; no schema change.
+- **CFG import**: `CollectMessageImport` builds a plan from the whole file first, `ApplyMessageImport`
+  writes only ticked rows through `ApplyAcceptedMessageEdit` (the Alt-P route, `edited=1`). "Other
+  messages" are taken by whitelist from `TMessageTemplateSettings` with a pin test. 255-byte limit via
+  `MessageEditFits`. Preview is a `TStringGrid` with a checkbox column, Cancel default.
+
+#### Rotators (`uRotatorControl`, `uPstRotatorUdp`, `uRadioConfigStore`, `uctydat`)
+
+- Antennas library, band-keyed rotators, selector in the rotator window, PSTRotator `AZ?` readback;
+  `GetNumber` on the standard call for portable heading.
+
+#### Radio (`uIndyLink`, radio send path) - Issue #425 (stages 1-3)
+
+- Radio writes moved off the UI thread; in-flight connect aborted on exit.
+
+#### Languages (`i18n`)
+
+- 28 new `SImport*` strings, `SCWMethodNone`, antenna and rotator strings in all 21 catalogues;
+  six wrong entries corrected (sv/ko/uk/ru/zh_CN/fi).
+
 ### 5.1.13 (2026-12-05) - NY4I
 
 #### Raspberry Pi (`uGtkStyleRefresh`, `uOpenSSLLoader`, `uLatestContest`, `uLogRestore`)

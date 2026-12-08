@@ -726,6 +726,7 @@ function EnsureUDPLink(const aLive: TLiveRotator): boolean;
 var
    query: TBytes;
    text: RawByteString;
+   i: integer;
 begin
    if aLive.UDPLink = nil then
       begin
@@ -742,9 +743,9 @@ begin
       // The driver states the query as bytes; the link sends text.
       query := aLive.Driver.HeadingQuery;
       SetLength(text, Length(query));
-      if Length(query) > 0 then
+      for i := 0 to High(query) do
          begin
-         Move(query[0], text[1], Length(query));
+         text[i + 1] := AnsiChar(query[i]);
          end;
       aLive.UDPLink := TPstRotatorUdpLink.Create(Trim(aLive.IPAddress), word(aLive.UDPPort),
                                                  text, aLive.Driver.ParseHeadingReply);
