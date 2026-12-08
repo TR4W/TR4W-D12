@@ -41,7 +41,7 @@ rename this "## Unreleased" to "### X.X.X (YYYY-MM-DD) — HANDLE", move it unde
 appropriate month group below, and bump tr4w/src/Version.pas to match.
 -->
 
-### 5.1.14 (2026-12-08) - NY4I
+### 5.1.15 (2026-12-08) - NY4I
 
 #### CW method cell (`uStateBridge`, `uCWKeyerBase`, `logradio`, `uKeyerState`) - Issue #429
 
@@ -68,6 +68,10 @@ appropriate month group below, and bump tr4w/src/Version.pas to match.
 #### Radio (`uIndyLink`, radio send path) - Issue #425 (stages 1-3)
 
 - Radio writes moved off the UI thread; in-flight connect aborted on exit.
+
+#### macOS (`uFactoryRadioBase`)
+
+- `QueueWrite` compares thread ids as `PtrUInt`; `GetCurrentThreadId` is a LongInt and `MainThreadID` a TThreadID on macOS.
 
 #### Languages (`i18n`)
 

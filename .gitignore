@@ -220,6 +220,7 @@ CLAUDE.local.md
 
 # GitHub Wiki — separate repo at n4af/TR4W.wiki.git, cloned locally for editing
 wiki/
+
 pcap/
 spike/units/
 spike/units_indy/
@@ -228,6 +229,8 @@ spike/*.o
 spike/*.ppu
 spike/*.exe
 spike/units/
+
+InboundUserLogs/
 
 
 # Test builds sent to the radio-bench testers -- packaged by FullBuild.ps1 and

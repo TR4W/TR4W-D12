@@ -48,7 +48,7 @@ user-facing — no file paths or source-level jargon.
 
 ## 5.1.x — December 2026
 
-### 5.1.14 (2026-12-08) - NY4I
+### 5.1.15 (2026-12-08) - NY4I
 
 #### CW
 
@@ -78,6 +78,10 @@ user-facing — no file paths or source-level jargon.
 
 - Radio commands are sent off the main window, so a slow or switched-off network radio no longer
   stalls the screen. Quitting while a connection is being made no longer waits for it.
+
+#### macOS
+
+- Fixes the macOS builds, which did not compile in the first 5.1.14 attempt (that release was never published).
 
 #### Languages
 
