@@ -3716,7 +3716,6 @@ msgid "Rename..."
 msgstr "Nimeä..."
 
 #: tprefsform.btnusecluster.caption
-#: tprefsform.btnuserotator.caption
 #, fuzzy
 msgctxt "tprefsform.btnusecluster.caption"
 msgid "Use this"
@@ -4893,15 +4892,16 @@ msgstr "TCP-portti:"
 #~ msgid "Parallel (LPT) port wiring for this station: relay switching, band data out to a decoder per operating position, and stereo audio control. These follow the DESK, not the radio, so they stay put when you activate a different radio. Leave them None unless you have such an interface - whether TR4W keeps supporting LPT at all is still an open question, which the greyed box below is a placeholder for."
 #~ msgstr "Rinnakkainen (LPT) portti johdot tälle asemalle: rele kytkentä, bändi tiedot ulos dekooderi per käyttöpaikka, ja stereo äänenohjaus. Nämä seuraavat DESKiä, eivät radiota, joten ne pysyvät paikallaan, kun aktivoit toisen radion. Jätä ne Ei mitään, ellei sinulla ole tällaista käyttöliittymää - onko TR4W jatkaa LPT:n tukemista ollenkaan, on edelleen avoin kysymys, johon alla oleva harmaa laatikko on paikkaholkki."
 
-#: tprefsform.lblrotatorbands.caption
+#: tprefsform.lblantennabands.caption
 #, fuzzy
 msgid "Bands:"
 msgstr "Bändit:"
 
+# 2026-12-07: obsolete -- the .lfm caption was reworded to 'Which bands this rotator turns, and any beam offset, are set per antenna on the Antennas page. A rotator with no antennas ticked turns for every band.'; the identifier moved to a new entry.
 #: tprefsform.lblrotatorbandshint.caption
 #, fuzzy
-msgid "Leave blank and this rotator turns for every band, which is what a station with one antenna wants.  List bands - 20 15 10 - to have TR4W choose between several rotators by band."
-msgstr "Jätä tyhjä ja tämä pyörittäjä kääntyy jokaiselle bändille, mitä yksi antenni haluaa. Listakaistat - 20 15 10 - TR4W valita useita pyörittäjiä bändiltä."
+#~ msgid "Leave blank and this rotator turns for every band, which is what a station with one antenna wants.  List bands - 20 15 10 - to have TR4W choose between several rotators by band."
+#~ msgstr "Jätä tyhjä ja tämä pyörittäjä kääntyy jokaiselle bändille, mitä yksi antenni haluaa. Listakaistat - 20 15 10 - TR4W valita useita pyörittäjiä bändiltä."
 
 #: tprefsform.lblrotatorbaud.caption
 #, fuzzy
@@ -10061,6 +10061,7 @@ msgstr "Cloudlog / Wavelog osoite (https://...)"
 
 #: uappstrings.sloggergridadd
 #: tprefsform.btnaddexternallogger.caption
+#: tprefsform.btnaddantenna.caption
 #, fuzzy
 msgid "Add..."
 msgstr "Lisää..."
@@ -13989,3 +13990,150 @@ msgstr ""
 #, fuzzy
 msgid "You have no cluster commands file yet. Use the sample one? A copy is made in your settings folder, which you can edit."
 msgstr ""
+
+#: uappstrings.santennaallbands
+#, fuzzy
+msgid "all bands"
+msgstr "kaikki bändit"
+
+#: uappstrings.sdefaultantennaname
+#, fuzzy
+msgid "Antenna"
+msgstr "Antenni"
+
+#: uappstrings.sprefsnavantennas
+#, fuzzy
+msgid "Antennas"
+msgstr "Antennit"
+
+#: uappstrings.sremoveantennaconfirm
+#, fuzzy
+msgid "Remove the antenna \"%s\"?"
+msgstr "Poista antenni \"%s\"?"
+
+#: tprefsform.lblmyantennas.caption
+#, fuzzy
+msgid "My antennas"
+msgstr "Antenninit"
+
+#: tprefsform.btnremoveantenna.caption
+#, fuzzy
+msgid "Remove"
+msgstr "Poista"
+
+#: tprefsform.lblantennaname.caption
+#, fuzzy
+msgid "Name:"
+msgstr "Nimi:"
+
+#: tprefsform.lblantennabandshint.caption
+#, fuzzy
+msgid "blank = every band; e.g. 20 15 10"
+msgstr "tyhjä = jokainen nauha; esim. 20 15 10"
+
+#: tprefsform.lblantennaoffset.caption
+#, fuzzy
+msgid "Offset:"
+msgstr "Offset:"
+
+#: tprefsform.lblantennaoffsethint.caption
+#, fuzzy
+msgid "degrees clockwise of the rotator's reading"
+msgstr "asteita myötäpäivään rotaattorin lukemista"
+
+#: tprefsform.lblantennabeamwidth.caption
+#, fuzzy
+msgid "Beamwidth:"
+msgstr "Säteenleveys:"
+
+#: tprefsform.lblantennabeamwidthhint.caption
+#, fuzzy
+msgid "degrees; blank = not stated"
+msgstr "asteita; nolla = ei ilmoitettu"
+
+#: tprefsform.lblantennaturnedby.caption
+#, fuzzy
+msgid "Turned by:"
+msgstr "Käännetty:"
+
+# 2026-12-07: obsolete -- the .lfm caption was reworded again to 'The offset is how many degrees clockwise of the rotator's reading this antenna's beam points: a dipole mounted broadside to the boom is 90.  The rotator is sent the bearing minus the offset.  Beamwidth is kept for automatic turning later.  An antenna is turned by one rotator; a rotator with no antennas turns for every band.'; the identifier moved to a new entry.
+#: tprefsform.lblantennanote.caption
+#, fuzzy
+#~ msgid "The offset is how many degrees clockwise of the rotator's reading this antenna's beam points: a dipole mounted broadside to the boom is 90.  The rotator is sent the bearing minus the offset.  Beamwidth is kept for automatic turning later.  A rotator with antennas ticked serves those antennas' bands; a rotator with none ticked keeps using its own Bands on the Rotators page."
+#~ msgstr "Ohitus on se, kuinka monta astetta myötäpäivään pyörittäjä lukee tämän antennin sädepisteitä: dipole asennettu leveä puoli puomi on 90. Rotaattori lähetetään laakeri miinus offset. Säteenleveys säilytetään automaattista kääntämistä varten. Antenneilla tikitetty rotaattori palvelee antennien taajuuksia; rotaattori, jossa ei ole tikitetty, käyttää omia Bändejä Rotaattorit-sivulla."
+
+# 2026-12-07: obsolete -- the .lfm caption was reworded again to 'Which bands this rotator turns, and any beam offset, are set per antenna on the Antennas page. A rotator with no antennas turns for every band.'; the identifier moved to a new entry.
+#: tprefsform.lblrotatorbandshint.caption
+#, fuzzy
+#~ msgid "Which bands this rotator turns, and any beam offset, are set per antenna on the Antennas page. A rotator with no antennas ticked turns for every band."
+#~ msgstr "Mitkä kaistat tämä pyörittäjä kääntyy, ja mikä tahansa säde offset, asetetaan antennin sivulla. Pyörittäjä ilman antenneja tikitetty kierrosta jokaiselle bändille."
+
+# 2026-12-07: machine error: a radio band is 'kaista' (as in the first sentence), not 'bändi' (music band). Was: "Mitkä kaistat tämä pyörittäjä kääntyy, ja mikä tahansa säde offset, asetetaan antennin sivulla. Rotaattori, jossa ei ole antenneja, kääntyy jokaiselle bändille."
+# 2026-12-07: obsolete -- the .lfm caption was reworded a third time to 'Which bands this rotator turns, and any beam offset, are set per antenna on the Antennas page. A rotator that turns no antenna does not turn; with no antennas defined at all, the first rotator turns for every band.'; the identifier moved to a new entry.
+#: tprefsform.lblrotatorbandshint.caption
+#, fuzzy
+#~ msgid "Which bands this rotator turns, and any beam offset, are set per antenna on the Antennas page. A rotator with no antennas turns for every band."
+#~ msgstr "Mitkä kaistat tämä pyörittäjä kääntyy, ja mikä tahansa säde offset, asetetaan antennin sivulla. Rotaattori, jossa ei ole antenneja, kääntyy jokaiselle kaistalle."
+
+# 2026-12-07: machine error: the last clause had no verb. Was: "Ohitus on se, kuinka monta astetta myötäpäivään pyörittäjä lukee tämän antennin sädepisteitä: dipole asennettu leveä puoli puomi on 90. Rotaattori lähetetään laakeri miinus offset. Säteenleveys säilytetään automaattista kääntämistä varten. Antennia kääntää yksi pyörittäjä; rotaattori ilman antenneja jokaiselle kaistalle."
+# 2026-12-07: obsolete -- the .lfm caption was reworded a third time to 'The offset is how many degrees clockwise of the rotator's reading this antenna's beam points: a dipole mounted broadside to the boom is 90.  The rotator is sent the bearing minus the offset.  Beamwidth is kept for automatic turning later.  An antenna is turned by one rotator; a rotator that turns no antenna does not turn, unless no antennas are defined at all.'; the identifier moved to a new entry.
+#: tprefsform.lblantennanote.caption
+#, fuzzy
+#~ msgid "The offset is how many degrees clockwise of the rotator's reading this antenna's beam points: a dipole mounted broadside to the boom is 90.  The rotator is sent the bearing minus the offset.  Beamwidth is kept for automatic turning later.  An antenna is turned by one rotator; a rotator with no antennas turns for every band."
+#~ msgstr "Ohitus on se, kuinka monta astetta myötäpäivään pyörittäjä lukee tämän antennin sädepisteitä: dipole asennettu leveä puoli puomi on 90. Rotaattori lähetetään laakeri miinus offset. Säteenleveys säilytetään automaattista kääntämistä varten. Antennia kääntää yksi pyörittäjä; rotaattori ilman antenneja kääntyy jokaiselle kaistalle."
+
+#: uappstrings.srotatorbyband
+#, fuzzy
+msgid "(by band)"
+msgstr "(kaistakohtaisesti)"
+
+#: uappstrings.srotatorchooser
+#, fuzzy
+msgid "Rotator:"
+msgstr "Roottori:"
+
+#: uappstrings.srotatornoantennachoose
+#, fuzzy
+msgid "No antenna for %s m - choose a rotator"
+msgstr "Ei antennia %s m - valitse pyörittäjä"
+
+# 2026-12-07: machine error: 'kääntymätön pyörittäjä' is 'unturned rotator'. Was: "Antennia ei ole määritelty %s m - kääntymätön pyörittäjä"
+#: uappstrings.srotatornoantennaforband
+#, fuzzy
+msgid "No antenna defined for %s m - rotator not turned"
+msgstr "Antennia ei ole määritelty %s m - pyörittäjää ei käännetty"
+
+#: uappstrings.srotatornoantennarow
+#, fuzzy
+msgid "no antenna - does not turn"
+msgstr "ei antennia - ei käänny"
+
+# mt-seed: skip -- 2026-12-07: 'on a band' became 'switched on' or a garbled clause; 'turn' and 'beam' mistranslated; needs a native reader. Was: "Radio %0:d on päällä %1:s m, joka %2:s myös kääntyy - tämä käännös liikkuu sen palkki"
+#: uappstrings.srotatorsharedbandwarning
+#, fuzzy
+msgid "Radio %0:d is on %1:s m, which %2:s also turns - this turn moves its beam"
+msgstr ""
+
+# mt-seed: skip -- 2026-12-07: the draft garbles the sentence (bands, the beam offset or the negation lost); needs a native reader. Was: "Mitkä kaistat tämä pyörittäjä kääntyy, ja mikä tahansa säde offset, asetetaan antennin sivulla. Yksikään antennia kääntävä rotaattori ei käänny; ilman mitään antenneja ensimmäinen pyörittäjä kääntyy jokaiselle kaistalle."
+#: tprefsform.lblrotatorbandshint.caption
+#, fuzzy
+msgid "Which bands this rotator turns, and any beam offset, are set per antenna on the Antennas page. A rotator that turns no antenna does not turn; with no antennas defined at all, the first rotator turns for every band."
+msgstr ""
+
+# mt-seed: skip -- 2026-12-07: 'bearing' is a compass bearing, not a ball bearing; the draft garbles the sentence; needs a native reader. Was: "Ohitus on se, kuinka monta astetta myötäpäivään pyörittäjä lukee tämän antennin sädepisteitä: dipole asennettu leveä puoli puomi on 90. Rotaattori lähetetään laakeri miinus offset. Säteenleveys säilytetään automaattista kääntämistä varten. Antennia kääntää yksi pyörittäjä; yksikään antenni ei pyöri, ellei antennia ole määritelty lainkaan."
+#: tprefsform.lblantennanote.caption
+#, fuzzy
+msgid "The offset is how many degrees clockwise of the rotator's reading this antenna's beam points: a dipole mounted broadside to the boom is 90.  The rotator is sent the bearing minus the offset.  Beamwidth is kept for automatic turning later.  An antenna is turned by one rotator; a rotator that turns no antenna does not turn, unless no antennas are defined at all."
+msgstr ""
+
+# mt-seed: skip -- 2026-12-07, that became a conjunction; keypad read as keyboard; left English, retranslate by hand
+#: uappstrings.skeypadmemoryempty
+#, fuzzy
+msgid "Keypad %0:d sends %1:s: that memory is empty"
+msgstr ""
+
+# mt-seed: skip -- 2026-12-07, hand draft, not the engine: kept short for the ~8-character CW method cell, CW left in English; fuzzy until a native reader checks it
+#: uappstrings.scwmethodnone
+#, fuzzy
+msgid "CW: none"
+msgstr "CW: ei"

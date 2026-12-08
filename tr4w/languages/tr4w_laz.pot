@@ -1281,6 +1281,11 @@ msgctxt "tprefsform.btnadd.caption"
 msgid "Add..."
 msgstr ""
 
+#: tprefsform.btnaddantenna.caption
+msgctxt "tprefsform.btnaddantenna.caption"
+msgid "Add..."
+msgstr ""
+
 #: tprefsform.btnaddcluster.caption
 msgctxt "tprefsform.btnaddcluster.caption"
 msgid "Add..."
@@ -1384,6 +1389,11 @@ msgctxt "tprefsform.btnremove.caption"
 msgid "Remove"
 msgstr ""
 
+#: tprefsform.btnremoveantenna.caption
+msgctxt "tprefsform.btnremoveantenna.caption"
+msgid "Remove"
+msgstr ""
+
 #: tprefsform.btnremovecluster.caption
 msgctxt "tprefsform.btnremovecluster.caption"
 msgid "Remove"
@@ -1426,11 +1436,6 @@ msgstr ""
 
 #: tprefsform.btnusecluster.caption
 msgctxt "tprefsform.btnusecluster.caption"
-msgid "Use this"
-msgstr ""
-
-#: tprefsform.btnuserotator.caption
-msgctxt "tprefsform.btnuserotator.caption"
 msgid "Use this"
 msgstr ""
 
@@ -1859,6 +1864,44 @@ msgstr ""
 msgid "Connecting to: (none chosen)"
 msgstr ""
 
+#: tprefsform.lblantennabands.caption
+msgctxt "tprefsform.lblantennabands.caption"
+msgid "Bands:"
+msgstr ""
+
+#: tprefsform.lblantennabandshint.caption
+msgid "blank = every band; e.g. 20 15 10"
+msgstr ""
+
+#: tprefsform.lblantennabeamwidth.caption
+msgid "Beamwidth:"
+msgstr ""
+
+#: tprefsform.lblantennabeamwidthhint.caption
+msgid "degrees; blank = not stated"
+msgstr ""
+
+#: tprefsform.lblantennaname.caption
+msgctxt "tprefsform.lblantennaname.caption"
+msgid "Name:"
+msgstr ""
+
+#: tprefsform.lblantennanote.caption
+msgid "The offset is how many degrees clockwise of the rotator's reading this antenna's beam points: a dipole mounted broadside to the boom is 90.  The rotator is sent the bearing minus the offset.  Beamwidth is kept for automatic turning later.  An antenna is turned by one rotator; a rotator that turns no antenna does not turn, unless no antennas are defined at all."
+msgstr ""
+
+#: tprefsform.lblantennaoffset.caption
+msgid "Offset:"
+msgstr ""
+
+#: tprefsform.lblantennaoffsethint.caption
+msgid "degrees clockwise of the rotator's reading"
+msgstr ""
+
+#: tprefsform.lblantennaturnedby.caption
+msgid "Turned by:"
+msgstr ""
+
 #: tprefsform.lblappearheading.caption
 msgctxt "tprefsform.lblappearheading.caption"
 msgid "Main window"
@@ -2192,6 +2235,10 @@ msgctxt "tprefsform.lblmp3player.caption"
 msgid "MP3 player program"
 msgstr ""
 
+#: tprefsform.lblmyantennas.caption
+msgid "My antennas"
+msgstr ""
+
 #: tprefsform.lblmycall.caption
 msgid "Callsign:"
 msgstr ""
@@ -2406,12 +2453,8 @@ msgstr ""
 msgid "TCP port:"
 msgstr ""
 
-#: tprefsform.lblrotatorbands.caption
-msgid "Bands:"
-msgstr ""
-
 #: tprefsform.lblrotatorbandshint.caption
-msgid "Leave blank and this rotator turns for every band, which is what a station with one antenna wants.  List bands - 20 15 10 - to have TR4W choose between several rotators by band."
+msgid "Which bands this rotator turns, and any beam offset, are set per antenna on the Antennas page. A rotator that turns no antenna does not turn; with no antennas defined at all, the first rotator turns for every band."
 msgstr ""
 
 #: tprefsform.lblrotatorbaud.caption
@@ -2850,6 +2893,10 @@ msgstr ""
 msgid "CTY.DAT"
 msgstr ""
 
+#: uappstrings.scwmethodnone
+msgid "CW: none"
+msgstr ""
+
 #: uappstrings.sdownloadcouldnotstart
 msgid "the download was refused before it began (bad URL)."
 msgstr ""
@@ -2902,6 +2949,11 @@ msgstr ""
 #: uappstrings.siniretiretitle
 msgctxt "uappstrings.siniretiretitle"
 msgid "Old settings file"
+msgstr ""
+
+#: uappstrings.skeypadmemoryempty
+#, object-pascal-format
+msgid "Keypad %0:d sends %1:s: that memory is empty"
 msgstr ""
 
 #: uappstrings.snetcomputeridinuse

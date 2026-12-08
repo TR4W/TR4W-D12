@@ -4417,7 +4417,6 @@ msgid "Rename..."
 msgstr "リネーム."
 
 #: tprefsform.btnusecluster.caption
-#: tprefsform.btnuserotator.caption
 #, fuzzy
 msgctxt "tprefsform.btnusecluster.caption"
 msgid "Use this"
@@ -5606,15 +5605,16 @@ msgstr "TCPポート:"
 #~ msgid "Parallel (LPT) port wiring for this station: relay switching, band data out to a decoder per operating position, and stereo audio control. These follow the DESK, not the radio, so they stay put when you activate a different radio. Leave them None unless you have such an interface - whether TR4W keeps supporting LPT at all is still an open question, which the greyed box below is a placeholder for."
 #~ msgstr "パラレル(LPT)ポート配線:リレースイッチ、バンドデータを操作位置ごとのデコーダーに出力し、ステレオオーディオ制御。 これらは、ラジオではなく、DESKに従うので、別のラジオを活性化するときに置くままです。 そのようなインターフェイスを持っている場合を除き、それらを残してください - TR4WがすべてでLPTをサポートし続けるかどうかは、下の灰色の箱がプレースホルダーであるオープン質問です."
 
-#: tprefsform.lblrotatorbands.caption
+#: tprefsform.lblantennabands.caption
 #, fuzzy
 msgid "Bands:"
 msgstr "バンド:"
 
+# 2026-12-07: obsolete -- the .lfm caption was reworded to 'Which bands this rotator turns, and any beam offset, are set per antenna on the Antennas page. A rotator with no antennas ticked turns for every band.'; the identifier moved to a new entry.
 #: tprefsform.lblrotatorbandshint.caption
 #, fuzzy
-msgid "Leave blank and this rotator turns for every band, which is what a station with one antenna wants.  List bands - 20 15 10 - to have TR4W choose between several rotators by band."
-msgstr "空白のままにして、この回転子はすべてのバンドのために回します。これは一つのアンテナが望むステーションです。 リストバンド - 20 15 10 - バンドで複数の回転子の間でTR4W選択を持っている."
+#~ msgid "Leave blank and this rotator turns for every band, which is what a station with one antenna wants.  List bands - 20 15 10 - to have TR4W choose between several rotators by band."
+#~ msgstr "空白のままにして、この回転子はすべてのバンドのために回します。これは一つのアンテナが望むステーションです。 リストバンド - 20 15 10 - バンドで複数の回転子の間でTR4W選択を持っている."
 
 #: tprefsform.lblrotatorbaud.caption
 #, fuzzy
@@ -10805,6 +10805,7 @@ msgstr "Cloudlog/Wavelogアドレス(https://...)"
 
 #: uappstrings.sloggergridadd
 #: tprefsform.btnaddexternallogger.caption
+#: tprefsform.btnaddantenna.caption
 #, fuzzy
 msgid "Add..."
 msgstr "追加..."
@@ -14751,3 +14752,154 @@ msgstr ""
 #, fuzzy
 msgid "You have no cluster commands file yet. Use the sample one? A copy is made in your settings folder, which you can edit."
 msgstr ""
+
+#: uappstrings.santennaallbands
+#, fuzzy
+msgid "all bands"
+msgstr "すべてのバンド"
+
+#: uappstrings.sdefaultantennaname
+#, fuzzy
+msgid "Antenna"
+msgstr "アンテナ"
+
+#: uappstrings.sprefsnavantennas
+#, fuzzy
+msgid "Antennas"
+msgstr "アンテナ"
+
+# mt-seed: skip -- 2026-12-07, the engine appended unrelated text ("contact us") and dropped the question, retranslate
+#: uappstrings.sremoveantennaconfirm
+#, fuzzy
+msgid "Remove the antenna \"%s\"?"
+msgstr ""
+
+#: tprefsform.lblmyantennas.caption
+#, fuzzy
+msgid "My antennas"
+msgstr "私のアンテナ"
+
+#: tprefsform.btnremoveantenna.caption
+#, fuzzy
+msgid "Remove"
+msgstr "削除"
+
+#: tprefsform.lblantennaname.caption
+#, fuzzy
+msgid "Name:"
+msgstr "名前:"
+
+#: tprefsform.lblantennabandshint.caption
+#, fuzzy
+msgid "blank = every band; e.g. 20 15 10"
+msgstr "blank = すべてのバンド。例えば20 15 10"
+
+#: tprefsform.lblantennaoffset.caption
+#, fuzzy
+msgid "Offset:"
+msgstr "オフセット:"
+
+#: tprefsform.lblantennaoffsethint.caption
+#, fuzzy
+msgid "degrees clockwise of the rotator's reading"
+msgstr "回転子の読書の時計回りの度"
+
+#: tprefsform.lblantennabeamwidth.caption
+#, fuzzy
+msgid "Beamwidth:"
+msgstr "ビーム幅:"
+
+#: tprefsform.lblantennabeamwidthhint.caption
+#, fuzzy
+msgid "degrees; blank = not stated"
+msgstr "度;空白 = 記載されていない"
+
+#: tprefsform.lblantennaturnedby.caption
+#, fuzzy
+msgid "Turned by:"
+msgstr "によって回される:"
+
+# 2026-12-07: obsolete -- the .lfm caption was reworded again to 'The offset is how many degrees clockwise of the rotator's reading this antenna's beam points: a dipole mounted broadside to the boom is 90.  The rotator is sent the bearing minus the offset.  Beamwidth is kept for automatic turning later.  An antenna is turned by one rotator; a rotator with no antennas turns for every band.'; the identifier moved to a new entry.
+#: tprefsform.lblantennanote.caption
+#, fuzzy
+#~ msgid "The offset is how many degrees clockwise of the rotator's reading this antenna's beam points: a dipole mounted broadside to the boom is 90.  The rotator is sent the bearing minus the offset.  Beamwidth is kept for automatic turning later.  A rotator with antennas ticked serves those antennas' bands; a rotator with none ticked keeps using its own Bands on the Rotators page."
+#~ msgstr "オフセットは、回転子のこのアンテナのビームポイントを読み取る度時計回りの度数です。ブームの横にダイポールが取り付けられた点は90です。 回転子は軸受けマイナスをオフセット送られます。 ビーム幅は、後で自動回転のために保持されます。 アンテナが刻まれた回転子は、それらのアンテナのバンドを機能させます。 どれも刻まれていない回転子は、回転子ページ上の独自のバンドを使用して保持します。"
+
+# mt-seed: skip -- 2026-12-07: the engine looped ('回転子の回転子の回転子') and dropped the second sentence; needs a Japanese reader. Was: "どのバンドはこの回転子の回転子の回転子およびあらゆるビーム オフセット、アンテナのページのアンテナによって置かれます。 すべてのバンドのアンテナが刻まれない回転子。"
+# 2026-12-07: obsolete -- the .lfm caption was reworded again to 'Which bands this rotator turns, and any beam offset, are set per antenna on the Antennas page. A rotator with no antennas turns for every band.'; the identifier moved to a new entry.
+#: tprefsform.lblrotatorbandshint.caption
+#, fuzzy
+#~ msgid "Which bands this rotator turns, and any beam offset, are set per antenna on the Antennas page. A rotator with no antennas ticked turns for every band."
+#~ msgstr ""
+
+# mt-seed: skip -- 2026-12-07: the engine looped ('回転子の回転子の回転子') and the second sentence lost its verb; needs a native reader. Was: "どのバンドはこの回転子の回転子の回転子およびあらゆるビーム オフセット、アンテナのページのアンテナによって置かれます。 あらゆるバンドのアンテナ無しの回転子。"
+# 2026-12-07: obsolete -- the .lfm caption was reworded a third time to 'Which bands this rotator turns, and any beam offset, are set per antenna on the Antennas page. A rotator that turns no antenna does not turn; with no antennas defined at all, the first rotator turns for every band.'; the identifier moved to a new entry.
+#: tprefsform.lblrotatorbandshint.caption
+#, fuzzy
+#~ msgid "Which bands this rotator turns, and any beam offset, are set per antenna on the Antennas page. A rotator with no antennas turns for every band."
+#~ msgstr ""
+
+# mt-seed: skip -- 2026-12-07: the last sentence lost 'no antennas' and says the opposite; needs a native reader. Was: "オフセットは、回転子のこのアンテナのビームポイントを読み取る度時計回りの度数です。ブームの横にダイポールが取り付けられた点は90です。 回転子は軸受けマイナスをオフセット送られます。 ビーム幅は、後で自動回転のために保持されます。 1つの回転子でアンテナを回します。すべてのバンドのためのアンテナの回転子。"
+# 2026-12-07: obsolete -- the .lfm caption was reworded a third time to 'The offset is how many degrees clockwise of the rotator's reading this antenna's beam points: a dipole mounted broadside to the boom is 90.  The rotator is sent the bearing minus the offset.  Beamwidth is kept for automatic turning later.  An antenna is turned by one rotator; a rotator that turns no antenna does not turn, unless no antennas are defined at all.'; the identifier moved to a new entry.
+#: tprefsform.lblantennanote.caption
+#, fuzzy
+#~ msgid "The offset is how many degrees clockwise of the rotator's reading this antenna's beam points: a dipole mounted broadside to the boom is 90.  The rotator is sent the bearing minus the offset.  Beamwidth is kept for automatic turning later.  An antenna is turned by one rotator; a rotator with no antennas turns for every band."
+#~ msgstr ""
+
+#: uappstrings.srotatorbyband
+#, fuzzy
+msgid "(by band)"
+msgstr "(バンド別)"
+
+# 2026-12-07: machine error: the catalogue's word is ローテーター. Was: "回転子:"
+#: uappstrings.srotatorchooser
+#, fuzzy
+msgid "Rotator:"
+msgstr "ローテーター:"
+
+# 2026-12-07: machine error: the catalogue's word is ローテーター. Was: "アンテナなし %s m - 回転子を選ぶ"
+#: uappstrings.srotatornoantennachoose
+#, fuzzy
+msgid "No antenna for %s m - choose a rotator"
+msgstr "アンテナなし %s m - ローテーターを選ぶ"
+
+# 2026-12-07: machine error: the catalogue's word for an antenna rotator is ローテーター (回転子 is a motor's rotor). Was: "アンテナ定義なし %s m - 回転子が回転しない"
+#: uappstrings.srotatornoantennaforband
+#, fuzzy
+msgid "No antenna defined for %s m - rotator not turned"
+msgstr "アンテナ定義なし %s m - ローテーターが回転しない"
+
+# 2026-12-07: machine error: '電源なし' is 'no power'. Was: "アンテナなし - 電源なし"
+#: uappstrings.srotatornoantennarow
+#, fuzzy
+msgid "no antenna - does not turn"
+msgstr "アンテナなし - 回転しない"
+
+# mt-seed: skip -- 2026-12-07: 'on a band' became 'switched on' or a garbled clause; 'turn' and 'beam' mistranslated; needs a native reader. Was: "ラジオ %0:d お問い合わせ %1:s m の、 %2:s また、ターン - このターンは、そのビームを動かす"
+#: uappstrings.srotatorsharedbandwarning
+#, fuzzy
+msgid "Radio %0:d is on %1:s m, which %2:s also turns - this turn moves its beam"
+msgstr ""
+
+# mt-seed: skip -- 2026-12-07: the draft garbles the sentence (bands, the beam offset or the negation lost); needs a native reader. Was: "どのバンドはこの回転子の回転子の回転子およびあらゆるビーム オフセット、アンテナのページのアンテナによって置かれます。 アンテナが回転しない回転子。アンテナがまったく定義されていないため、すべてのバンドで最初の回転子が回転します。"
+#: tprefsform.lblrotatorbandshint.caption
+#, fuzzy
+msgid "Which bands this rotator turns, and any beam offset, are set per antenna on the Antennas page. A rotator that turns no antenna does not turn; with no antennas defined at all, the first rotator turns for every band."
+msgstr ""
+
+# mt-seed: skip -- 2026-12-07: 'bearing' is a compass bearing, not a ball bearing; the draft garbles the sentence; needs a native reader. Was: "オフセットは、回転子のこのアンテナのビームポイントを読み取る度時計回りの度数です。ブームの横にダイポールが取り付けられた点は90です。 回転子は軸受けマイナスをオフセット送られます。 ビーム幅は、後で自動回転のために保持されます。 アンテナは1回転子で回されます。アンテナがまったく定義されていない限り、アンテナを回転させない回転子が回転しません。"
+#: tprefsform.lblantennanote.caption
+#, fuzzy
+msgid "The offset is how many degrees clockwise of the rotator's reading this antenna's beam points: a dipole mounted broadside to the boom is 90.  The rotator is sent the bearing minus the offset.  Beamwidth is kept for automatic turning later.  An antenna is turned by one rotator; a rotator that turns no antenna does not turn, unless no antennas are defined at all."
+msgstr ""
+
+#: uappstrings.skeypadmemoryempty
+#, fuzzy
+msgid "Keypad %0:d sends %1:s: that memory is empty"
+msgstr "キーパッド %0:d メッセージ %1:s: メモリが空"
+
+# mt-seed: skip -- 2026-12-07, hand draft, not the engine: kept short for the ~8-character CW method cell, CW left in English; fuzzy until a native reader checks it
+#: uappstrings.scwmethodnone
+#, fuzzy
+msgid "CW: none"
+msgstr "CW: なし"

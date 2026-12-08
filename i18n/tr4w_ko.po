@@ -4396,7 +4396,6 @@ msgid "Rename..."
 msgstr "이름 ..."
 
 #: tprefsform.btnusecluster.caption
-#: tprefsform.btnuserotator.caption
 #, fuzzy
 msgctxt "tprefsform.btnusecluster.caption"
 msgid "Use this"
@@ -5573,15 +5572,16 @@ msgstr "TCP 포트:"
 #~ msgid "Parallel (LPT) port wiring for this station: relay switching, band data out to a decoder per operating position, and stereo audio control. These follow the DESK, not the radio, so they stay put when you activate a different radio. Leave them None unless you have such an interface - whether TR4W keeps supporting LPT at all is still an open question, which the greyed box below is a placeholder for."
 #~ msgstr "이 역을 위한 평행한 (LPT) 항구 배선: 릴레이 엇바꾸기, 활동 위치 당 암호로 하는 악대 자료, 및 입체 음향 오디오 통제. 이들은 DESK를 따르고, 라디오가 아닌, 다른 라디오를 활성화 할 때 넣어. 만약 TR4W가 LPT를 지원하지 않는 경우, 아래 회색 상자가 위주인 개방적인 질문입니다."
 
-#: tprefsform.lblrotatorbands.caption
+#: tprefsform.lblantennabands.caption
 #, fuzzy
 msgid "Bands:"
 msgstr "밴드:"
 
+# 2026-12-07: obsolete -- the .lfm caption was reworded to 'Which bands this rotator turns, and any beam offset, are set per antenna on the Antennas page. A rotator with no antennas ticked turns for every band.'; the identifier moved to a new entry.
 #: tprefsform.lblrotatorbandshint.caption
 #, fuzzy
-msgid "Leave blank and this rotator turns for every band, which is what a station with one antenna wants.  List bands - 20 15 10 - to have TR4W choose between several rotators by band."
-msgstr "공백을 남겨두고 이 회전 장치는 1개의 안테나를 가진 역인 각 밴드를 위해 돌립니다. 목록 밴드 - 20 15 10 - TR4W가 밴드에 의해 여러 로터 사이에서 선택합니다."
+#~ msgid "Leave blank and this rotator turns for every band, which is what a station with one antenna wants.  List bands - 20 15 10 - to have TR4W choose between several rotators by band."
+#~ msgstr "공백을 남겨두고 이 회전 장치는 1개의 안테나를 가진 역인 각 밴드를 위해 돌립니다. 목록 밴드 - 20 15 10 - TR4W가 밴드에 의해 여러 로터 사이에서 선택합니다."
 
 #: tprefsform.lblrotatorbaud.caption
 #, fuzzy
@@ -10751,6 +10751,7 @@ msgstr "Cloudlog / 파로그 주소 (https://...)"
 
 #: uappstrings.sloggergridadd
 #: tprefsform.btnaddexternallogger.caption
+#: tprefsform.btnaddantenna.caption
 #, fuzzy
 msgid "Add..."
 msgstr "더 보기"
@@ -14690,3 +14691,154 @@ msgstr ""
 #, fuzzy
 msgid "You have no cluster commands file yet. Use the sample one? A copy is made in your settings folder, which you can edit."
 msgstr ""
+
+#: uappstrings.santennaallbands
+#, fuzzy
+msgid "all bands"
+msgstr "모든 밴드"
+
+#: uappstrings.sdefaultantennaname
+#, fuzzy
+msgid "Antenna"
+msgstr "안테나"
+
+#: uappstrings.sprefsnavantennas
+#, fuzzy
+msgid "Antennas"
+msgstr "안테나"
+
+#: uappstrings.sremoveantennaconfirm
+#, fuzzy
+msgid "Remove the antenna \"%s\"?"
+msgstr "안테나 제거 \"%s\"?"
+
+#: tprefsform.lblmyantennas.caption
+#, fuzzy
+msgid "My antennas"
+msgstr "내 안테나"
+
+# mt-seed: skip -- 2026-12-07, the engine answers with unrelated text ("other products"), retranslate
+#: tprefsform.btnremoveantenna.caption
+#, fuzzy
+msgid "Remove"
+msgstr ""
+
+#: tprefsform.lblantennaname.caption
+#, fuzzy
+msgid "Name:"
+msgstr "이름:"
+
+#: tprefsform.lblantennabandshint.caption
+#, fuzzy
+msgid "blank = every band; e.g. 20 15 10"
+msgstr "공백 = 모든 밴드; 예를들면 20 15 10"
+
+# mt-seed: skip -- 2026-12-07, the engine answers with unrelated text ("supply capacity"), retranslate
+#: tprefsform.lblantennaoffset.caption
+#, fuzzy
+msgid "Offset:"
+msgstr ""
+
+#: tprefsform.lblantennaoffsethint.caption
+#, fuzzy
+msgid "degrees clockwise of the rotator's reading"
+msgstr "rotator의 독서의 시계 방향"
+
+#: tprefsform.lblantennabeamwidth.caption
+#, fuzzy
+msgid "Beamwidth:"
+msgstr "광속 폭:"
+
+#: tprefsform.lblantennabeamwidthhint.caption
+#, fuzzy
+msgid "degrees; blank = not stated"
+msgstr "도; 공백 = 명시되지 않음"
+
+# mt-seed: skip -- 2026-12-07, the engine answers with unrelated text ("loading"), retranslate
+#: tprefsform.lblantennaturnedby.caption
+#, fuzzy
+msgid "Turned by:"
+msgstr ""
+
+# 2026-12-07: obsolete -- the .lfm caption was reworded again to 'The offset is how many degrees clockwise of the rotator's reading this antenna's beam points: a dipole mounted broadside to the boom is 90.  The rotator is sent the bearing minus the offset.  Beamwidth is kept for automatic turning later.  An antenna is turned by one rotator; a rotator with no antennas turns for every band.'; the identifier moved to a new entry.
+#: tprefsform.lblantennanote.caption
+#, fuzzy
+#~ msgid "The offset is how many degrees clockwise of the rotator's reading this antenna's beam points: a dipole mounted broadside to the boom is 90.  The rotator is sent the bearing minus the offset.  Beamwidth is kept for automatic turning later.  A rotator with antennas ticked serves those antennas' bands; a rotator with none ticked keeps using its own Bands on the Rotators page."
+#~ msgstr "오프셋은 이 안테나의 광속 점을 읽는 회전 장치의 시계가 얼마나 많은 정도입니다: 붐에 dipole에 의하여 거치되는 광대역은 90입니다. rotator는 방위 minus를 상쇄 보냈습니다. Beamwidth는 자동적인 도는을 위해 나중에 지켜집니다. 안테나를 가진 회전 장치는 그 안테나의 밴드를 봉사합니다; 아무도를 가진 회전 장치는 회전 장치 페이지에 그것의 자신의 밴드를 사용하여 유지합니다."
+
+# 2026-12-07: obsolete -- the .lfm caption was reworded again to 'Which bands this rotator turns, and any beam offset, are set per antenna on the Antennas page. A rotator with no antennas turns for every band.'; the identifier moved to a new entry.
+#: tprefsform.lblrotatorbandshint.caption
+#, fuzzy
+#~ msgid "Which bands this rotator turns, and any beam offset, are set per antenna on the Antennas page. A rotator with no antennas ticked turns for every band."
+#~ msgstr "이 회전 장치 회전을 어느 밴드, 그리고 어떤 광속 상쇄는, 안테나 페이지에 안테나 당 놓입니다. 안테나가없는 로터는 모든 밴드를 위해 회전합니다."
+
+# 2026-12-07: obsolete -- the .lfm caption was reworded a third time to 'Which bands this rotator turns, and any beam offset, are set per antenna on the Antennas page. A rotator that turns no antenna does not turn; with no antennas defined at all, the first rotator turns for every band.'; the identifier moved to a new entry.
+#: tprefsform.lblrotatorbandshint.caption
+#, fuzzy
+#~ msgid "Which bands this rotator turns, and any beam offset, are set per antenna on the Antennas page. A rotator with no antennas turns for every band."
+#~ msgstr "이 회전 장치 회전을 어느 밴드, 그리고 어떤 광속 상쇄는, 안테나 페이지에 안테나 당 놓입니다. 안테나가없는 회전 장치는 모든 밴드를 위해 회전합니다."
+
+# mt-seed: skip -- 2026-12-07: the last sentence reads 'antenna for each band, no rotator'; needs a native reader. Was: "오프셋은 이 안테나의 광속 점을 읽는 회전 장치의 시계가 얼마나 많은 정도입니다: 붐에 dipole에 의하여 거치되는 광대역은 90입니다. rotator는 방위 minus를 상쇄 보냈습니다. Beamwidth는 자동적인 도는을 위해 나중에 지켜집니다. 안테나는 1개의 rotator에 의해 돌립니다; 안테나가 각 밴드를 위해 rotator 없음."
+# 2026-12-07: obsolete -- the .lfm caption was reworded a third time to 'The offset is how many degrees clockwise of the rotator's reading this antenna's beam points: a dipole mounted broadside to the boom is 90.  The rotator is sent the bearing minus the offset.  Beamwidth is kept for automatic turning later.  An antenna is turned by one rotator; a rotator that turns no antenna does not turn, unless no antennas are defined at all.'; the identifier moved to a new entry.
+#: tprefsform.lblantennanote.caption
+#, fuzzy
+#~ msgid "The offset is how many degrees clockwise of the rotator's reading this antenna's beam points: a dipole mounted broadside to the boom is 90.  The rotator is sent the bearing minus the offset.  Beamwidth is kept for automatic turning later.  An antenna is turned by one rotator; a rotator with no antennas turns for every band."
+#~ msgstr ""
+
+# 2026-12-07: machine error: 'by' was dropped. Was: "(대역)"
+#: uappstrings.srotatorbyband
+#, fuzzy
+msgid "(by band)"
+msgstr "(대역별)"
+
+#: uappstrings.srotatorchooser
+#, fuzzy
+msgid "Rotator:"
+msgstr "회전 장치:"
+
+#: uappstrings.srotatornoantennachoose
+#, fuzzy
+msgid "No antenna for %s m - choose a rotator"
+msgstr "안테나 없음 %s m - 회전기를 선택하십시오"
+
+# mt-seed: skip -- 2026-12-07: '켜지지 않음' is 'does not switch on', not 'not turned'; needs a native reader. Was: "안테나가 정의되지 않음 %s m - rotator가 켜지지 않음"
+#: uappstrings.srotatornoantennaforband
+#, fuzzy
+msgid "No antenna defined for %s m - rotator not turned"
+msgstr ""
+
+# 2026-12-07: machine draft rewritten (the draft dropped 'does not turn'); still fuzzy, needs a native reader. Was: "안테나가 없습니다."
+#: uappstrings.srotatornoantennarow
+#, fuzzy
+msgid "no antenna - does not turn"
+msgstr "안테나 없음 - 회전하지 않음"
+
+# mt-seed: skip -- 2026-12-07: 'on a band' became 'switched on' or a garbled clause; 'turn' and 'beam' mistranslated; needs a native reader. Was: "라디오 %0:d 으로 %1:s m, 즉 %2:s 또한 회전 -이 회전은 빔을 이동"
+#: uappstrings.srotatorsharedbandwarning
+#, fuzzy
+msgid "Radio %0:d is on %1:s m, which %2:s also turns - this turn moves its beam"
+msgstr ""
+
+# mt-seed: skip -- 2026-12-07: the draft garbles the sentence (bands, the beam offset or the negation lost); needs a native reader. Was: "이 회전 장치 회전을 어느 밴드, 그리고 어떤 광속 상쇄는, 안테나 페이지에 안테나 당 놓입니다. 안테나를 턴하지 않는 회전자; 안테나가 전혀 정의되지 않는, 모든 밴드에 대한 첫 번째 회전자 회전."
+#: tprefsform.lblrotatorbandshint.caption
+#, fuzzy
+msgid "Which bands this rotator turns, and any beam offset, are set per antenna on the Antennas page. A rotator that turns no antenna does not turn; with no antennas defined at all, the first rotator turns for every band."
+msgstr ""
+
+# mt-seed: skip -- 2026-12-07: 'bearing' is a compass bearing, not a ball bearing; the draft garbles the sentence; needs a native reader. Was: "오프셋은 이 안테나의 광속 점을 읽는 회전 장치의 시계가 얼마나 많은 정도입니다: 붐에 dipole에 의하여 거치되는 광대역은 90입니다. rotator는 방위 minus를 상쇄 보냈습니다. Beamwidth는 자동적인 도는을 위해 나중에 지켜집니다. 안테나는 1개의 rotator에 의해 돌립니다; 안테나가 끄지 않는 rotator는, 안테나가 전혀 정의되지 않는 경우에."
+#: tprefsform.lblantennanote.caption
+#, fuzzy
+msgid "The offset is how many degrees clockwise of the rotator's reading this antenna's beam points: a dipole mounted broadside to the boom is 90.  The rotator is sent the bearing minus the offset.  Beamwidth is kept for automatic turning later.  An antenna is turned by one rotator; a rotator that turns no antenna does not turn, unless no antennas are defined at all."
+msgstr ""
+
+# mt-seed: skip -- 2026-12-07, the engine answered sends with unrelated website text; left English, retranslate by hand
+#: uappstrings.skeypadmemoryempty
+#, fuzzy
+msgid "Keypad %0:d sends %1:s: that memory is empty"
+msgstr ""
+
+# mt-seed: skip -- 2026-12-07, hand draft, not the engine: kept short for the ~8-character CW method cell, CW left in English; fuzzy until a native reader checks it
+#: uappstrings.scwmethodnone
+#, fuzzy
+msgid "CW: none"
+msgstr "CW: 없음"

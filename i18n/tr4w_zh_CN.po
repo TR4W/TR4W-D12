@@ -5203,7 +5203,6 @@ msgid "Rename..."
 msgstr "重命名..."
 
 #: tprefsform.btnusecluster.caption
-#: tprefsform.btnuserotator.caption
 #, fuzzy
 msgctxt "tprefsform.btnusecluster.caption"
 msgid "Use this"
@@ -6372,15 +6371,16 @@ msgstr "TCP 端口 :"
 #~ msgid "Parallel (LPT) port wiring for this station: relay switching, band data out to a decoder per operating position, and stereo audio control. These follow the DESK, not the radio, so they stay put when you activate a different radio. Leave them None unless you have such an interface - whether TR4W keeps supporting LPT at all is still an open question, which the greyed box below is a placeholder for."
 #~ msgstr "本站的平行(LPT)端口线路:中继切换,波段数据向每个操作位置解码器输出,以及立体声控制. 这些跟随DESK,而不是收音机,所以当你激活另一个收音机时,它们就留在原地. 除非您有这样的接口 - TR4W 是否一直支持 LPT 仍然是一个未决问题, 下面的灰色框是一个占位符 ."
 
-#: tprefsform.lblrotatorbands.caption
+#: tprefsform.lblantennabands.caption
 #, fuzzy
 msgid "Bands:"
 msgstr "乐队 :"
 
+# 2026-12-07: obsolete -- the .lfm caption was reworded to 'Which bands this rotator turns, and any beam offset, are set per antenna on the Antennas page. A rotator with no antennas ticked turns for every band.'; the identifier moved to a new entry.
 #: tprefsform.lblrotatorbandshint.caption
 #, fuzzy
-msgid "Leave blank and this rotator turns for every band, which is what a station with one antenna wants.  List bands - 20 15 10 - to have TR4W choose between several rotators by band."
-msgstr "留空,这个旋转器转动每个带, 这就是一个站和一个天线想要的。 List bands - 20 15 10 - 让TR4W按乐队在几个转子之间选择."
+#~ msgid "Leave blank and this rotator turns for every band, which is what a station with one antenna wants.  List bands - 20 15 10 - to have TR4W choose between several rotators by band."
+#~ msgstr "留空,这个旋转器转动每个带, 这就是一个站和一个天线想要的。 List bands - 20 15 10 - 让TR4W按乐队在几个转子之间选择."
 
 #: tprefsform.lblrotatorbaud.caption
 #, fuzzy
@@ -9612,6 +9612,7 @@ msgstr "Cloudlog/ Wavelog 地址 (https://."
 
 #: uappstrings.sloggergridadd
 #: tprefsform.btnaddexternallogger.caption
+#: tprefsform.btnaddantenna.caption
 #, fuzzy
 msgid "Add..."
 msgstr "添加..."
@@ -13531,3 +13532,155 @@ msgstr ""
 #, fuzzy
 msgid "You have no cluster commands file yet. Use the sample one? A copy is made in your settings folder, which you can edit."
 msgstr ""
+
+#: uappstrings.santennaallbands
+#, fuzzy
+msgid "all bands"
+msgstr "所有带"
+
+#: uappstrings.sdefaultantennaname
+#, fuzzy
+msgid "Antenna"
+msgstr "天线"
+
+#: uappstrings.sprefsnavantennas
+#, fuzzy
+msgid "Antennas"
+msgstr "天线"
+
+# mt-seed: skip -- 2026-12-07, the engine appended a stray word, retranslate
+#: uappstrings.sremoveantennaconfirm
+#, fuzzy
+msgid "Remove the antenna \"%s\"?"
+msgstr ""
+
+#: tprefsform.lblmyantennas.caption
+#, fuzzy
+msgid "My antennas"
+msgstr "我的天线"
+
+#: tprefsform.btnremoveantenna.caption
+#, fuzzy
+msgid "Remove"
+msgstr "删除"
+
+#: tprefsform.lblantennaname.caption
+#, fuzzy
+msgid "Name:"
+msgstr "名称 :"
+
+#: tprefsform.lblantennabandshint.caption
+#, fuzzy
+msgid "blank = every band; e.g. 20 15 10"
+msgstr "空白=每个带;例如,20 15 10"
+
+#: tprefsform.lblantennaoffset.caption
+#, fuzzy
+msgid "Offset:"
+msgstr "偏移 :"
+
+#: tprefsform.lblantennaoffsethint.caption
+#, fuzzy
+msgid "degrees clockwise of the rotator's reading"
+msgstr "转子读取时顺时针"
+
+# mt-seed: skip -- 2026-12-07, the engine transliterated the word instead of translating it, retranslate
+#: tprefsform.lblantennabeamwidth.caption
+#, fuzzy
+msgid "Beamwidth:"
+msgstr ""
+
+#: tprefsform.lblantennabeamwidthhint.caption
+#, fuzzy
+msgid "degrees; blank = not stated"
+msgstr "度; 空白 = 未说明"
+
+#: tprefsform.lblantennaturnedby.caption
+#, fuzzy
+msgid "Turned by:"
+msgstr "转身:"
+
+# 2026-12-07: obsolete -- the .lfm caption was reworded again to 'The offset is how many degrees clockwise of the rotator's reading this antenna's beam points: a dipole mounted broadside to the boom is 90.  The rotator is sent the bearing minus the offset.  Beamwidth is kept for automatic turning later.  An antenna is turned by one rotator; a rotator with no antennas turns for every band.'; the identifier moved to a new entry.
+#: tprefsform.lblantennanote.caption
+#, fuzzy
+#~ msgid "The offset is how many degrees clockwise of the rotator's reading this antenna's beam points: a dipole mounted broadside to the boom is 90.  The rotator is sent the bearing minus the offset.  Beamwidth is kept for automatic turning later.  A rotator with antennas ticked serves those antennas' bands; a rotator with none ticked keeps using its own Bands on the Rotators page."
+#~ msgstr "相抵是转子顺时针读取这道天线的光束点的多等分:一个被安装到隆起的宽边的平面是90分. 转动器被发送轴向减平分. Beamwidth被保留用于以后自动转弯. 一个有被勾住的天线的回旋器为那些天线的波段服务;一个没有被勾住的回旋器在回旋器的页面上继续使用自己的回旋器."
+
+# 2026-12-07: obsolete -- the .lfm caption was reworded again to 'Which bands this rotator turns, and any beam offset, are set per antenna on the Antennas page. A rotator with no antennas turns for every band.'; the identifier moved to a new entry.
+#: tprefsform.lblrotatorbandshint.caption
+#, fuzzy
+#~ msgid "Which bands this rotator turns, and any beam offset, are set per antenna on the Antennas page. A rotator with no antennas ticked turns for every band."
+#~ msgstr "旋转器转动的哪个波段 以及任何光束相抵 被设定在天线上 每个乐队都有没有天线的旋转器"
+
+# 2026-12-07: machine error: '乐队' is a music band; the draft's own word for a radio band is '波段'. Was: "旋转器转动的哪个波段 以及任何光束相抵 被设定在天线上 一个没有天线的旋转器转动每个乐队。"
+# mt-seed: skip -- 2026-12-07: the draft lost 'on the Antennas page', which is the point of the hint; needs a native reader. Was: "旋转器转动的哪个波段 以及任何光束相抵 被设定在天线上 一个没有天线的旋转器转动每个波段。"
+# 2026-12-07: obsolete -- the .lfm caption was reworded a third time to 'Which bands this rotator turns, and any beam offset, are set per antenna on the Antennas page. A rotator that turns no antenna does not turn; with no antennas defined at all, the first rotator turns for every band.'; the identifier moved to a new entry.
+#: tprefsform.lblrotatorbandshint.caption
+#, fuzzy
+#~ msgid "Which bands this rotator turns, and any beam offset, are set per antenna on the Antennas page. A rotator with no antennas turns for every band."
+#~ msgstr ""
+
+# 2026-12-07: obsolete -- the .lfm caption was reworded a third time to 'The offset is how many degrees clockwise of the rotator's reading this antenna's beam points: a dipole mounted broadside to the boom is 90.  The rotator is sent the bearing minus the offset.  Beamwidth is kept for automatic turning later.  An antenna is turned by one rotator; a rotator that turns no antenna does not turn, unless no antennas are defined at all.'; the identifier moved to a new entry.
+#: tprefsform.lblantennanote.caption
+#, fuzzy
+#~ msgid "The offset is how many degrees clockwise of the rotator's reading this antenna's beam points: a dipole mounted broadside to the boom is 90.  The rotator is sent the bearing minus the offset.  Beamwidth is kept for automatic turning later.  An antenna is turned by one rotator; a rotator with no antennas turns for every band."
+#~ msgstr "相抵是转子顺时针读取这道天线的光束点的多等分:一个被安装到隆起的宽边的平面是90分. 转动器被发送轴向减平分. Beamwidth被保留用于以后自动转弯. 天线由一转子转动;一转子无天线为每个波段转动."
+
+# 2026-12-07: machine error: 乐队 is a music band. Was: "(由乐队)"
+#: uappstrings.srotatorbyband
+#, fuzzy
+msgid "(by band)"
+msgstr "(按波段)"
+
+#: uappstrings.srotatorchooser
+#, fuzzy
+msgid "Rotator:"
+msgstr "旋转器 :"
+
+# 2026-12-07: machine error: the catalogue says 旋转器. Was: "无天线 %s m - 选择转子"
+#: uappstrings.srotatornoantennachoose
+#, fuzzy
+msgid "No antenna for %s m - choose a rotator"
+msgstr "无天线 %s m - 选择旋转器"
+
+# 2026-12-07: machine error: 转子 is a motor's rotor; the catalogue says 旋转器. Was: "没有定义天线 %s m- 转子未转动"
+#: uappstrings.srotatornoantennaforband
+#, fuzzy
+msgid "No antenna defined for %s m - rotator not turned"
+msgstr "没有定义天线 %s m - 旋转器未转动"
+
+# 2026-12-07: machine error: 转弯 is turning a corner. Was: "没有天线 - 不转弯"
+#: uappstrings.srotatornoantennarow
+#, fuzzy
+msgid "no antenna - does not turn"
+msgstr "没有天线 - 不转动"
+
+# mt-seed: skip -- 2026-12-07: 'on a band' became 'switched on' or a garbled clause; 'turn' and 'beam' mistranslated; needs a native reader. Was: "电台 %0:d 开始 %1:s m,哪个 %2:s 也转弯 - 这个转弯会移动它的梁"
+#: uappstrings.srotatorsharedbandwarning
+#, fuzzy
+msgid "Radio %0:d is on %1:s m, which %2:s also turns - this turn moves its beam"
+msgstr ""
+
+# mt-seed: skip -- 2026-12-07: the draft garbles the sentence (bands, the beam offset or the negation lost); needs a native reader. Was: "旋转器转动的哪个波段 以及任何光束相抵 被设定在天线上 无天线转动的转动器不转动;没有定义任何天线,第一个转动器会转动到每个波段."
+#: tprefsform.lblrotatorbandshint.caption
+#, fuzzy
+msgid "Which bands this rotator turns, and any beam offset, are set per antenna on the Antennas page. A rotator that turns no antenna does not turn; with no antennas defined at all, the first rotator turns for every band."
+msgstr ""
+
+# mt-seed: skip -- 2026-12-07: 'bearing' is a compass bearing, not a ball bearing; the draft garbles the sentence; needs a native reader. Was: "相抵是转子顺时针读取这道天线的光束点的多等分:一个被安装到隆起的宽边的平面是90分. 转动器被发送轴向减平分. Beamwidth被保留用于以后自动转弯. 天线由一转子所转;一转子不转子所转子所转子所转子所转子所转子所转子所转子所转子所转子所转子所转子所转子所转子所转子所转子所转子所转子所转子所转子所转子所转子所转子所转子所转子所转子所转子所转子所转子所转子所转子所转子所转子所转子所转子所出子所出子所出子所出子所出子所出子所出之子所出子所出之子所出子所出子所出子所出子所出子所出子所出子所出子所出子所出子所出子所出子所出子所出子所出子所出子所出子所出子所出子所出子所出子所出子所出子所出子所出子所出子所出子所出子所出子所出子所出子所出子所出子所出子所出子所出子所出"
+#: tprefsform.lblantennanote.caption
+#, fuzzy
+msgid "The offset is how many degrees clockwise of the rotator's reading this antenna's beam points: a dipole mounted broadside to the boom is 90.  The rotator is sent the bearing minus the offset.  Beamwidth is kept for automatic turning later.  An antenna is turned by one rotator; a rotator that turns no antenna does not turn, unless no antennas are defined at all."
+msgstr ""
+
+# mt-seed: skip -- 2026-12-07, memory read as computer RAM; keypad read as keyboard; left English, retranslate by hand
+#: uappstrings.skeypadmemoryempty
+#, fuzzy
+msgid "Keypad %0:d sends %1:s: that memory is empty"
+msgstr ""
+
+# mt-seed: skip -- 2026-12-07, hand draft, not the engine: kept short for the ~8-character CW method cell, CW left in English; fuzzy until a native reader checks it
+#: uappstrings.scwmethodnone
+#, fuzzy
+msgid "CW: none"
+msgstr "CW: 无"

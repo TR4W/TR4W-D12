@@ -3766,8 +3766,7 @@ msgctxt "tprefsform.btnrenameprofile.caption"
 msgid "Rename..."
 msgstr "Ім'я."
 
-#: tprefsform.btnusecluster.caption tprefsform.btnuserotator.caption
-#: tprefsform.btnuserotator.caption
+#: tprefsform.btnusecluster.caption
 #, fuzzy
 msgctxt "tprefsform.btnusecluster.caption"
 msgid "Use this"
@@ -4944,15 +4943,16 @@ msgstr "TCP порт:"
 #~ msgid "Parallel (LPT) port wiring for this station: relay switching, band data out to a decoder per operating position, and stereo audio control. These follow the DESK, not the radio, so they stay put when you activate a different radio. Leave them None unless you have such an interface - whether TR4W keeps supporting LPT at all is still an open question, which the greyed box below is a placeholder for."
 #~ msgstr "Паралел (LPT) порт проводка для цієї станції: реле перемикання, групові дані з декодера на робочу позицію та стерео аудіо контроль. Про це слідуйте за радіо DESK, щоб вони залишалися при активації іншої радіостанції. Залиште їх Ні, якщо у вас є такий інтерфейс - чи підтримує TR4W LPT на все ще є відкритим питанням, який сірий ящик нижче є власником місця."
 
-#: tprefsform.lblrotatorbands.caption
+#: tprefsform.lblantennabands.caption
 #, fuzzy
 msgid "Bands:"
 msgstr "Гурти:"
 
+# 2026-12-07: obsolete -- the .lfm caption was reworded to 'Which bands this rotator turns, and any beam offset, are set per antenna on the Antennas page. A rotator with no antennas ticked turns for every band.'; the identifier moved to a new entry.
 #: tprefsform.lblrotatorbandshint.caption
 #, fuzzy
-msgid "Leave blank and this rotator turns for every band, which is what a station with one antenna wants.  List bands - 20 15 10 - to have TR4W choose between several rotators by band."
-msgstr "Залиште порожній і цей ротатор перетворюється на кожну смугу, яка є те, що станція з однією антеною хоче. Список гуртів - 20 15 10 - мати TR4W вибрати між декількома ротаторами по смугі."
+#~ msgid "Leave blank and this rotator turns for every band, which is what a station with one antenna wants.  List bands - 20 15 10 - to have TR4W choose between several rotators by band."
+#~ msgstr "Залиште порожній і цей ротатор перетворюється на кожну смугу, яка є те, що станція з однією антеною хоче. Список гуртів - 20 15 10 - мати TR4W вибрати між декількома ротаторами по смугі."
 
 #: tprefsform.lblrotatorbaud.caption
 #, fuzzy
@@ -9832,6 +9832,7 @@ msgstr "Хмарлог / Хвилялог адрес (https://...)"
 
 #: uappstrings.sloggergridadd
 #: tprefsform.btnaddexternallogger.caption
+#: tprefsform.btnaddantenna.caption
 #, fuzzy
 msgid "Add..."
 msgstr "Додати..."
@@ -13770,3 +13771,154 @@ msgstr ""
 #, fuzzy
 msgid "You have no cluster commands file yet. Use the sample one? A copy is made in your settings folder, which you can edit."
 msgstr ""
+
+#: uappstrings.santennaallbands
+#, fuzzy
+msgid "all bands"
+msgstr "всі гурти"
+
+#: uappstrings.sdefaultantennaname
+#, fuzzy
+msgid "Antenna"
+msgstr "Антени"
+
+#: uappstrings.sprefsnavantennas
+#, fuzzy
+msgid "Antennas"
+msgstr "Антени"
+
+#: uappstrings.sremoveantennaconfirm
+#, fuzzy
+msgid "Remove the antenna \"%s\"?"
+msgstr "Видалити антену \"%s\"?"
+
+#: tprefsform.lblmyantennas.caption
+#, fuzzy
+msgid "My antennas"
+msgstr "Моя антена"
+
+#: tprefsform.btnremoveantenna.caption
+#, fuzzy
+msgid "Remove"
+msgstr "Прибрати"
+
+#: tprefsform.lblantennaname.caption
+#, fuzzy
+msgid "Name:"
+msgstr "Ім'я:"
+
+#: tprefsform.lblantennabandshint.caption
+#, fuzzy
+msgid "blank = every band; e.g. 20 15 10"
+msgstr "порожній = кожен гурт; наприклад 20 15 10"
+
+#: tprefsform.lblantennaoffset.caption
+#, fuzzy
+msgid "Offset:"
+msgstr "Оффсет:"
+
+#: tprefsform.lblantennaoffsethint.caption
+#, fuzzy
+msgid "degrees clockwise of the rotator's reading"
+msgstr "градусів за годинниковою стрілкою"
+
+# mt-seed: skip -- 2026-12-07, the engine answers with unrelated text ("errors"), retranslate
+#: tprefsform.lblantennabeamwidth.caption
+#, fuzzy
+msgid "Beamwidth:"
+msgstr ""
+
+#: tprefsform.lblantennabeamwidthhint.caption
+#, fuzzy
+msgid "degrees; blank = not stated"
+msgstr "ступені; порожні = не зазначені"
+
+#: tprefsform.lblantennaturnedby.caption
+#, fuzzy
+msgid "Turned by:"
+msgstr "Вимкнено:"
+
+# 2026-12-07: obsolete -- the .lfm caption was reworded again to 'The offset is how many degrees clockwise of the rotator's reading this antenna's beam points: a dipole mounted broadside to the boom is 90.  The rotator is sent the bearing minus the offset.  Beamwidth is kept for automatic turning later.  An antenna is turned by one rotator; a rotator with no antennas turns for every band.'; the identifier moved to a new entry.
+#: tprefsform.lblantennanote.caption
+#, fuzzy
+#~ msgid "The offset is how many degrees clockwise of the rotator's reading this antenna's beam points: a dipole mounted broadside to the boom is 90.  The rotator is sent the bearing minus the offset.  Beamwidth is kept for automatic turning later.  A rotator with antennas ticked serves those antennas' bands; a rotator with none ticked keeps using its own Bands on the Rotators page."
+#~ msgstr "Змішаний - це скільки градусів за годинниковою стрілкою прочитання даної антени балки: диполь монтується широка до буму 90. Підшипник направляється підшипником мінусом офсету. Помилки тримають для автоматичного повороту пізніше. Ротатор з антенами, що торкаються, служить стрічками антени; ротатор без удару зберігає за допомогою власних смуг на сторінці ротаторів."
+
+# 2026-12-07: obsolete -- the .lfm caption was reworded again to 'Which bands this rotator turns, and any beam offset, are set per antenna on the Antennas page. A rotator with no antennas turns for every band.'; the identifier moved to a new entry.
+#: tprefsform.lblrotatorbandshint.caption
+#, fuzzy
+#~ msgid "Which bands this rotator turns, and any beam offset, are set per antenna on the Antennas page. A rotator with no antennas ticked turns for every band."
+#~ msgstr "Які смуги, що обертаються, і будь-який зсув балки, встановлюються на антену на сторінці антени. Ротатор без антени тьмяні повороти для кожної смуги."
+
+# mt-seed: skip -- 2026-12-07: 'which strips that rotate' lost the rotator; band became 'group'; needs a native reader. Was: "Які смуги, що обертаються, і будь-який зсув балки, встановлюються на антену на сторінці антени. Для кожної групи обертається ротатор без антен."
+# 2026-12-07: obsolete -- the .lfm caption was reworded a third time to 'Which bands this rotator turns, and any beam offset, are set per antenna on the Antennas page. A rotator that turns no antenna does not turn; with no antennas defined at all, the first rotator turns for every band.'; the identifier moved to a new entry.
+#: tprefsform.lblrotatorbandshint.caption
+#, fuzzy
+#~ msgid "Which bands this rotator turns, and any beam offset, are set per antenna on the Antennas page. A rotator with no antennas turns for every band."
+#~ msgstr ""
+
+# mt-seed: skip -- 2026-12-07: offset as 'mixed', beamwidth as 'errors are kept', 'the antenna is transformed'; needs a native reader. Was: "Змішаний - це скільки градусів за годинниковою стрілкою прочитання даної антени балки: диполь монтується широка до буму 90. Підшипник направляється підшипником мінусом офсету. Помилки тримають для автоматичного повороту пізніше. Антена перетворена одним ротатором; ротатор без антен перетворюється на кожну смугу."
+# 2026-12-07: obsolete -- the .lfm caption was reworded a third time to 'The offset is how many degrees clockwise of the rotator's reading this antenna's beam points: a dipole mounted broadside to the boom is 90.  The rotator is sent the bearing minus the offset.  Beamwidth is kept for automatic turning later.  An antenna is turned by one rotator; a rotator that turns no antenna does not turn, unless no antennas are defined at all.'; the identifier moved to a new entry.
+#: tprefsform.lblantennanote.caption
+#, fuzzy
+#~ msgid "The offset is how many degrees clockwise of the rotator's reading this antenna's beam points: a dipole mounted broadside to the boom is 90.  The rotator is sent the bearing minus the offset.  Beamwidth is kept for automatic turning later.  An antenna is turned by one rotator; a rotator with no antennas turns for every band."
+#~ msgstr ""
+
+# 2026-12-07: machine error: 'гурт' is a music band. Was: "(з гуртом)"
+#: uappstrings.srotatorbyband
+#, fuzzy
+msgid "(by band)"
+msgstr "(за діапазоном)"
+
+#: uappstrings.srotatorchooser
+#, fuzzy
+msgid "Rotator:"
+msgstr "Ротор:"
+
+# 2026-12-07: machine draft rewritten ('Ні антена' is not a sentence); still fuzzy, needs a native reader. Was: "Ні антена %s м - вибрати ротатор"
+#: uappstrings.srotatornoantennachoose
+#, fuzzy
+msgid "No antenna for %s m - choose a rotator"
+msgstr "Немає антени для %s м - виберіть ротатор"
+
+# 2026-12-07: machine error: 'не перевертався' is 'did not flip over'; agreement. Was: "Немає антени, визначених для %s м - ротатор не перевертався"
+#: uappstrings.srotatornoantennaforband
+#, fuzzy
+msgid "No antenna defined for %s m - rotator not turned"
+msgstr "Немає антени, визначеної для %s м - ротатор не повернуто"
+
+# 2026-12-07: machine error: 'не виходить' is 'does not work out'. Was: "немає антени - не виходить"
+#: uappstrings.srotatornoantennarow
+#, fuzzy
+msgid "no antenna - does not turn"
+msgstr "немає антени - не повертається"
+
+# mt-seed: skip -- 2026-12-07: 'on a band' became 'switched on' or a garbled clause; 'turn' and 'beam' mistranslated; needs a native reader. Was: "Радіо %0:d на %1:s м, які %2:s також повороти - цей поворот переміщається його балка"
+#: uappstrings.srotatorsharedbandwarning
+#, fuzzy
+msgid "Radio %0:d is on %1:s m, which %2:s also turns - this turn moves its beam"
+msgstr ""
+
+# mt-seed: skip -- 2026-12-07: the draft garbles the sentence (bands, the beam offset or the negation lost); needs a native reader. Was: "Які смуги, що обертаються, і будь-який зсув балки, встановлюються на антену на сторінці антени. Поворот, який не перетворюється в антену; без антен, визначених у всіх, перший ротатор перетворюється на кожну смугу."
+#: tprefsform.lblrotatorbandshint.caption
+#, fuzzy
+msgid "Which bands this rotator turns, and any beam offset, are set per antenna on the Antennas page. A rotator that turns no antenna does not turn; with no antennas defined at all, the first rotator turns for every band."
+msgstr ""
+
+# mt-seed: skip -- 2026-12-07: 'bearing' is a compass bearing, not a ball bearing; the draft garbles the sentence; needs a native reader. Was: "Змішаний - це скільки градусів за годинниковою стрілкою прочитання даної антени балки: диполь монтується широка до буму 90. Підшипник направляється підшипником мінусом офсету. Помилки тримають для автоматичного повороту пізніше. Антена перетворена одним ротатором; ротором, який не перетворюється в антену, якщо всі не визначені антени."
+#: tprefsform.lblantennanote.caption
+#, fuzzy
+msgid "The offset is how many degrees clockwise of the rotator's reading this antenna's beam points: a dipole mounted broadside to the boom is 90.  The rotator is sent the bearing minus the offset.  Beamwidth is kept for automatic turning later.  An antenna is turned by one rotator; a rotator that turns no antenna does not turn, unless no antennas are defined at all."
+msgstr ""
+
+# mt-seed: skip -- 2026-12-07, keypad became map and sends an imperative; left English, retranslate by hand
+#: uappstrings.skeypadmemoryempty
+#, fuzzy
+msgid "Keypad %0:d sends %1:s: that memory is empty"
+msgstr ""
+
+# mt-seed: skip -- 2026-12-07, hand draft, not the engine: kept short for the ~8-character CW method cell, CW left in English; fuzzy until a native reader checks it
+#: uappstrings.scwmethodnone
+#, fuzzy
+msgid "CW: none"
+msgstr "CW: немає"

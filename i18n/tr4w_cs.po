@@ -4032,7 +4032,6 @@ msgid "Rename..."
 msgstr "Přejmenovat..."
 
 #: tprefsform.btnusecluster.caption
-#: tprefsform.btnuserotator.caption
 #, fuzzy
 msgctxt "tprefsform.btnusecluster.caption"
 msgid "Use this"
@@ -5208,15 +5207,16 @@ msgstr "TCP port:"
 #~ msgid "Parallel (LPT) port wiring for this station: relay switching, band data out to a decoder per operating position, and stereo audio control. These follow the DESK, not the radio, so they stay put when you activate a different radio. Leave them None unless you have such an interface - whether TR4W keeps supporting LPT at all is still an open question, which the greyed box below is a placeholder for."
 #~ msgstr "Paralelní (LPT) portové zapojení pro tuto stanici: přepínání relé, data z pásma na dekodér na operační pozici a stereo audio ovládání. Tyhle následují DESK, ne rádio, takže zůstanou na místě, když aktivujete jiné rádio. Nezanechte žádné, pokud nemáte takové rozhraní - zda TR4W udržuje podporu LPT vůbec je stále otevřená otázka, která šedá krabice níže je prostředníkem pro."
 
-#: tprefsform.lblrotatorbands.caption
+#: tprefsform.lblantennabands.caption
 #, fuzzy
 msgid "Bands:"
 msgstr "Kapela:"
 
+# 2026-12-07: obsolete -- the .lfm caption was reworded to 'Which bands this rotator turns, and any beam offset, are set per antenna on the Antennas page. A rotator with no antennas ticked turns for every band.'; the identifier moved to a new entry.
 #: tprefsform.lblrotatorbandshint.caption
 #, fuzzy
-msgid "Leave blank and this rotator turns for every band, which is what a station with one antenna wants.  List bands - 20 15 10 - to have TR4W choose between several rotators by band."
-msgstr "Nechte prázdné a tento rotátor se otočí pro každou kapelu, což je to, co stanice s jednou anténou chce. Seznam kapel - 20 15 10 - mít TR4W vybrat mezi několika rotátory podle pásma."
+#~ msgid "Leave blank and this rotator turns for every band, which is what a station with one antenna wants.  List bands - 20 15 10 - to have TR4W choose between several rotators by band."
+#~ msgstr "Nechte prázdné a tento rotátor se otočí pro každou kapelu, což je to, co stanice s jednou anténou chce. Seznam kapel - 20 15 10 - mít TR4W vybrat mezi několika rotátory podle pásma."
 
 #: tprefsform.lblrotatorbaud.caption
 #, fuzzy
@@ -10278,6 +10278,7 @@ msgstr "Adresa Cloudlog / Wavelog (https: / /...)"
 
 #: uappstrings.sloggergridadd
 #: tprefsform.btnaddexternallogger.caption
+#: tprefsform.btnaddantenna.caption
 #, fuzzy
 msgid "Add..."
 msgstr "Přidat..."
@@ -14216,3 +14217,148 @@ msgstr ""
 #, fuzzy
 msgid "You have no cluster commands file yet. Use the sample one? A copy is made in your settings folder, which you can edit."
 msgstr ""
+
+#: uappstrings.santennaallbands
+#, fuzzy
+msgid "all bands"
+msgstr "všechny kapely"
+
+#: uappstrings.sdefaultantennaname
+#, fuzzy
+msgid "Antenna"
+msgstr "Antenna"
+
+#: uappstrings.sprefsnavantennas
+#, fuzzy
+msgid "Antennas"
+msgstr "Antény"
+
+#: uappstrings.sremoveantennaconfirm
+#, fuzzy
+msgid "Remove the antenna \"%s\"?"
+msgstr "Odstranit anténu \"%s\"?"
+
+#: tprefsform.lblmyantennas.caption
+#, fuzzy
+msgid "My antennas"
+msgstr "Moje antény"
+
+#: tprefsform.btnremoveantenna.caption
+#, fuzzy
+msgid "Remove"
+msgstr "Odstranit"
+
+#: tprefsform.lblantennaname.caption
+#, fuzzy
+msgid "Name:"
+msgstr "Jméno:"
+
+#: tprefsform.lblantennabandshint.caption
+#, fuzzy
+msgid "blank = every band; e.g. 20 15 10"
+msgstr "prázdné = každé pásmo; např. 20 15 10"
+
+#: tprefsform.lblantennaoffset.caption
+#, fuzzy
+msgid "Offset:"
+msgstr "Offset:"
+
+#: tprefsform.lblantennaoffsethint.caption
+#, fuzzy
+msgid "degrees clockwise of the rotator's reading"
+msgstr "stupně ve směru hodinových ručiček rotátoru"
+
+#: tprefsform.lblantennabeamwidth.caption
+#, fuzzy
+msgid "Beamwidth:"
+msgstr "Beamwide:"
+
+#: tprefsform.lblantennabeamwidthhint.caption
+#, fuzzy
+msgid "degrees; blank = not stated"
+msgstr "stupně; prázdné = není uvedeno"
+
+#: tprefsform.lblantennaturnedby.caption
+#, fuzzy
+msgid "Turned by:"
+msgstr "Otočeno:"
+
+# 2026-12-07: obsolete -- the .lfm caption was reworded again to 'The offset is how many degrees clockwise of the rotator's reading this antenna's beam points: a dipole mounted broadside to the boom is 90.  The rotator is sent the bearing minus the offset.  Beamwidth is kept for automatic turning later.  An antenna is turned by one rotator; a rotator with no antennas turns for every band.'; the identifier moved to a new entry.
+#: tprefsform.lblantennanote.caption
+#, fuzzy
+#~ msgid "The offset is how many degrees clockwise of the rotator's reading this antenna's beam points: a dipole mounted broadside to the boom is 90.  The rotator is sent the bearing minus the offset.  Beamwidth is kept for automatic turning later.  A rotator with antennas ticked serves those antennas' bands; a rotator with none ticked keeps using its own Bands on the Rotators page."
+#~ msgstr "Odstupem je, kolik stupňů ve směru směru hodinových ručiček čte body paprsku této antény: dipól namontovaný na šířku boomu je 90. Rotátor se odešle ložisko minus offset. Beamwide je ponechán pro automatické otáčení později. Rotátor s anténami zaškrtnutými slouží těmto pásům antén; rotátor s žádným zaškrtnutím používá své vlastní pásky na stránce Rotátorů."
+
+# 2026-12-07: obsolete -- the .lfm caption was reworded again to 'Which bands this rotator turns, and any beam offset, are set per antenna on the Antennas page. A rotator with no antennas turns for every band.'; the identifier moved to a new entry.
+#: tprefsform.lblrotatorbandshint.caption
+#, fuzzy
+#~ msgid "Which bands this rotator turns, and any beam offset, are set per antenna on the Antennas page. A rotator with no antennas ticked turns for every band."
+#~ msgstr "Které pásky tento rotátor otáčí, a jakýkoliv posun paprsku, jsou nastaveny na anténu na Antennas stránce. Rotátor bez antén zaškrtává zatáčky pro každou kapelu."
+
+# 2026-12-07: machine error: a radio band is 'pásmo', not 'pásky' (tapes) or 'kapela' (music band); the second sentence also lacked its verb. Was: "Které pásky tento rotátor otáčí, a jakýkoliv posun paprsku, jsou nastaveny na anténu na Antennas stránce. Rotátor bez antén pro každou kapelu."
+# 2026-12-07: obsolete -- the .lfm caption was reworded a third time to 'Which bands this rotator turns, and any beam offset, are set per antenna on the Antennas page. A rotator that turns no antenna does not turn; with no antennas defined at all, the first rotator turns for every band.'; the identifier moved to a new entry.
+#: tprefsform.lblrotatorbandshint.caption
+#, fuzzy
+#~ msgid "Which bands this rotator turns, and any beam offset, are set per antenna on the Antennas page. A rotator with no antennas turns for every band."
+#~ msgstr "Která pásma tento rotátor otáčí, a jakýkoliv posun paprsku, jsou nastaveny na anténu na Antennas stránce. Rotátor bez antén se otáčí pro každé pásmo."
+
+# 2026-12-07: machine error: a radio band is 'pásmo', not 'skupina' (group); the clause lacked its verb. Was: "Odstupem je, kolik stupňů ve směru směru hodinových ručiček čte body paprsku této antény: dipól namontovaný na šířku boomu je 90. Rotátor se odešle ložisko minus offset. Beamwide je ponechán pro automatické otáčení později. Anténu otáčí jeden rotátor, rotátor bez antén pro každou skupinu."
+# 2026-12-07: obsolete -- the .lfm caption was reworded a third time to 'The offset is how many degrees clockwise of the rotator's reading this antenna's beam points: a dipole mounted broadside to the boom is 90.  The rotator is sent the bearing minus the offset.  Beamwidth is kept for automatic turning later.  An antenna is turned by one rotator; a rotator that turns no antenna does not turn, unless no antennas are defined at all.'; the identifier moved to a new entry.
+#: tprefsform.lblantennanote.caption
+#, fuzzy
+#~ msgid "The offset is how many degrees clockwise of the rotator's reading this antenna's beam points: a dipole mounted broadside to the boom is 90.  The rotator is sent the bearing minus the offset.  Beamwidth is kept for automatic turning later.  An antenna is turned by one rotator; a rotator with no antennas turns for every band."
+#~ msgstr "Odstupem je, kolik stupňů ve směru směru hodinových ručiček čte body paprsku této antény: dipól namontovaný na šířku boomu je 90. Rotátor se odešle ložisko minus offset. Beamwide je ponechán pro automatické otáčení později. Anténu otáčí jeden rotátor, rotátor bez antén se otáčí pro každé pásmo."
+
+#: uappstrings.srotatorbyband
+#, fuzzy
+msgid "(by band)"
+msgstr "(podle pásma)"
+
+#: uappstrings.srotatorchooser
+#, fuzzy
+msgid "Rotator:"
+msgstr "Rotátor:"
+
+#: uappstrings.srotatornoantennachoose
+#, fuzzy
+msgid "No antenna for %s m - choose a rotator"
+msgstr "Žádná anténa pro %s m - zvolte rotátor"
+
+#: uappstrings.srotatornoantennaforband
+#, fuzzy
+msgid "No antenna defined for %s m - rotator not turned"
+msgstr "Žádná anténa není definována pro %s m - rotátor neotočen"
+
+#: uappstrings.srotatornoantennarow
+#, fuzzy
+msgid "no antenna - does not turn"
+msgstr "žádná anténa - neotáčí se"
+
+# mt-seed: skip -- 2026-12-07: 'on a band' became 'switched on' or a garbled clause; 'turn' and 'beam' mistranslated; needs a native reader. Was: "Rádio %0:d je na %1:s m, které %2:s také otáčky - tento obrat pohne svým paprskem"
+#: uappstrings.srotatorsharedbandwarning
+#, fuzzy
+msgid "Radio %0:d is on %1:s m, which %2:s also turns - this turn moves its beam"
+msgstr ""
+
+# 2026-12-07: machine error: 'pásky' is 'tapes'. Was: "Které pásky tento rotátor otáčí, a jakýkoliv posun paprsku, jsou nastaveny na anténu na Antennas stránce. Rotátor, který neotáčí anténou, se neotáčí; bez antén definovaných vůbec, první rotátor se otáčí pro každé pásmo."
+#: tprefsform.lblrotatorbandshint.caption
+#, fuzzy
+msgid "Which bands this rotator turns, and any beam offset, are set per antenna on the Antennas page. A rotator that turns no antenna does not turn; with no antennas defined at all, the first rotator turns for every band."
+msgstr "Která pásma tento rotátor otáčí, a jakýkoliv posun paprsku, jsou nastaveny na anténu na Antennas stránce. Rotátor, který neotáčí anténou, se neotáčí; bez antén definovaných vůbec, první rotátor se otáčí pro každé pásmo."
+
+# 2026-12-07: machine error: 'bearing' is a compass bearing, not a ball bearing. Was: "Odstupem je, kolik stupňů ve směru směru hodinových ručiček čte body paprsku této antény: dipól namontovaný na šířku boomu je 90. Rotátor se odešle ložisko minus offset. Beamwide je ponechán pro automatické otáčení později. Anténa je otočena jedním rotátorem; rotátor, který neotáčí anténou, se neotáčí, pokud nejsou definovány žádné antény."
+#: tprefsform.lblantennanote.caption
+#, fuzzy
+msgid "The offset is how many degrees clockwise of the rotator's reading this antenna's beam points: a dipole mounted broadside to the boom is 90.  The rotator is sent the bearing minus the offset.  Beamwidth is kept for automatic turning later.  An antenna is turned by one rotator; a rotator that turns no antenna does not turn, unless no antennas are defined at all."
+msgstr "Odstupem je, kolik stupňů ve směru směru hodinových ručiček čte body paprsku této antény: dipól namontovaný na šířku boomu je 90. Rotátoru se pošle azimut minus offset. Šířka svazku je ponechána pro automatické otáčení později. Anténa je otočena jedním rotátorem; rotátor, který neotáčí anténou, se neotáčí, pokud nejsou definovány žádné antény."
+
+#: uappstrings.skeypadmemoryempty
+#, fuzzy
+msgid "Keypad %0:d sends %1:s: that memory is empty"
+msgstr "Klávesnice %0:d odešle %1:s: tato paměť je prázdná"
+
+# mt-seed: skip -- 2026-12-07, hand draft, not the engine: kept short for the ~8-character CW method cell, CW left in English; fuzzy until a native reader checks it
+#: uappstrings.scwmethodnone
+#, fuzzy
+msgid "CW: none"
+msgstr "CW: není"

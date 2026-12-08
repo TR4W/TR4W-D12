@@ -4420,7 +4420,6 @@ msgid "Rename..."
 msgstr "Renomear..."
 
 #: tprefsform.btnusecluster.caption
-#: tprefsform.btnuserotator.caption
 #, fuzzy
 msgctxt "tprefsform.btnusecluster.caption"
 msgid "Use this"
@@ -5609,15 +5608,16 @@ msgstr "Porta TCP:"
 #~ msgid "Parallel (LPT) port wiring for this station: relay switching, band data out to a decoder per operating position, and stereo audio control. These follow the DESK, not the radio, so they stay put when you activate a different radio. Leave them None unless you have such an interface - whether TR4W keeps supporting LPT at all is still an open question, which the greyed box below is a placeholder for."
 #~ msgstr "Fiação de porta paralela (LPT) para esta estação: comutação de relé, dados de banda para um decodificador por posição operacional e controle de áudio estéreo. Estes seguem o DESK, não o rádio, por isso ficam quietos quando ativamos um rádio diferente. Deixe-os Nenhum, a menos que você tenha tal interface - se TR4W continua suportando LPT em tudo ainda é uma pergunta aberta, que a caixa acinzentada abaixo é um placeholder para."
 
-#: tprefsform.lblrotatorbands.caption
+#: tprefsform.lblantennabands.caption
 #, fuzzy
 msgid "Bands:"
 msgstr "Bandas:"
 
+# 2026-12-07: obsolete -- the .lfm caption was reworded to 'Which bands this rotator turns, and any beam offset, are set per antenna on the Antennas page. A rotator with no antennas ticked turns for every band.'; the identifier moved to a new entry.
 #: tprefsform.lblrotatorbandshint.caption
 #, fuzzy
-msgid "Leave blank and this rotator turns for every band, which is what a station with one antenna wants.  List bands - 20 15 10 - to have TR4W choose between several rotators by band."
-msgstr "Deixe em branco e este rotador gira para cada banda, que é o que uma estação com uma antena quer. Listar bandas - 20 15 10 - para ter TR4W escolher entre vários rotadores por banda."
+#~ msgid "Leave blank and this rotator turns for every band, which is what a station with one antenna wants.  List bands - 20 15 10 - to have TR4W choose between several rotators by band."
+#~ msgstr "Deixe em branco e este rotador gira para cada banda, que é o que uma estação com uma antena quer. Listar bandas - 20 15 10 - para ter TR4W escolher entre vários rotadores por banda."
 
 #: tprefsform.lblrotatorbaud.caption
 #, fuzzy
@@ -10817,6 +10817,7 @@ msgstr "Endereço do Cloudlog / Wavelog (https://...)"
 
 #: uappstrings.sloggergridadd
 #: tprefsform.btnaddexternallogger.caption
+#: tprefsform.btnaddantenna.caption
 #, fuzzy
 msgid "Add..."
 msgstr "Adicionar..."
@@ -14755,3 +14756,146 @@ msgstr ""
 #, fuzzy
 msgid "You have no cluster commands file yet. Use the sample one? A copy is made in your settings folder, which you can edit."
 msgstr ""
+
+#: uappstrings.santennaallbands
+#, fuzzy
+msgid "all bands"
+msgstr "todas as bandas"
+
+#: uappstrings.sdefaultantennaname
+#, fuzzy
+msgid "Antenna"
+msgstr "Antena"
+
+#: uappstrings.sprefsnavantennas
+#, fuzzy
+msgid "Antennas"
+msgstr "Antenas"
+
+#: uappstrings.sremoveantennaconfirm
+#, fuzzy
+msgid "Remove the antenna \"%s\"?"
+msgstr "Remova a antena \"%s\"?"
+
+#: tprefsform.lblmyantennas.caption
+#, fuzzy
+msgid "My antennas"
+msgstr "As minhas antenas"
+
+#: tprefsform.btnremoveantenna.caption
+#, fuzzy
+msgid "Remove"
+msgstr "Remover"
+
+#: tprefsform.lblantennaname.caption
+#, fuzzy
+msgid "Name:"
+msgstr "Nome:"
+
+#: tprefsform.lblantennabandshint.caption
+#, fuzzy
+msgid "blank = every band; e.g. 20 15 10"
+msgstr "em branco = cada banda; por exemplo, 20 15 10"
+
+#: tprefsform.lblantennaoffset.caption
+#, fuzzy
+msgid "Offset:"
+msgstr "Deslocamento:"
+
+#: tprefsform.lblantennaoffsethint.caption
+#, fuzzy
+msgid "degrees clockwise of the rotator's reading"
+msgstr "graus no sentido horário da leitura do rotador"
+
+#: tprefsform.lblantennabeamwidth.caption
+#, fuzzy
+msgid "Beamwidth:"
+msgstr "Largura de feixe:"
+
+#: tprefsform.lblantennabeamwidthhint.caption
+#, fuzzy
+msgid "degrees; blank = not stated"
+msgstr "graus; em branco = não indicado"
+
+#: tprefsform.lblantennaturnedby.caption
+#, fuzzy
+msgid "Turned by:"
+msgstr "Virado por:"
+
+# 2026-12-07: obsolete -- the .lfm caption was reworded again to 'The offset is how many degrees clockwise of the rotator's reading this antenna's beam points: a dipole mounted broadside to the boom is 90.  The rotator is sent the bearing minus the offset.  Beamwidth is kept for automatic turning later.  An antenna is turned by one rotator; a rotator with no antennas turns for every band.'; the identifier moved to a new entry.
+#: tprefsform.lblantennanote.caption
+#, fuzzy
+#~ msgid "The offset is how many degrees clockwise of the rotator's reading this antenna's beam points: a dipole mounted broadside to the boom is 90.  The rotator is sent the bearing minus the offset.  Beamwidth is kept for automatic turning later.  A rotator with antennas ticked serves those antennas' bands; a rotator with none ticked keeps using its own Bands on the Rotators page."
+#~ msgstr "O deslocamento é quantos graus no sentido horário do rotador está lendo os pontos de feixe desta antena: um dipolo montado de lado largo para o boom é 90. O rotador é enviado o rolamento menos o deslocamento. A largura de feixe é mantida para a volta automática mais tarde. Um rotador com antenas marcadas serve as bandas dessas antenas; um rotador sem nenhuma marca continua usando suas próprias bandas na página Rotadores."
+
+# 2026-12-07: obsolete -- the .lfm caption was reworded again to 'Which bands this rotator turns, and any beam offset, are set per antenna on the Antennas page. A rotator with no antennas turns for every band.'; the identifier moved to a new entry.
+#: tprefsform.lblrotatorbandshint.caption
+#, fuzzy
+#~ msgid "Which bands this rotator turns, and any beam offset, are set per antenna on the Antennas page. A rotator with no antennas ticked turns for every band."
+#~ msgstr "Que bandas este rotador gira, e qualquer deslocamento de feixe, são definidos por antena na página Antenas. Um rotador sem antenas gira para cada banda."
+
+# 2026-12-07: obsolete -- the .lfm caption was reworded a third time to 'Which bands this rotator turns, and any beam offset, are set per antenna on the Antennas page. A rotator that turns no antenna does not turn; with no antennas defined at all, the first rotator turns for every band.'; the identifier moved to a new entry.
+#: tprefsform.lblrotatorbandshint.caption
+#, fuzzy
+#~ msgid "Which bands this rotator turns, and any beam offset, are set per antenna on the Antennas page. A rotator with no antennas turns for every band."
+#~ msgstr "Que bandas este rotador gira, e qualquer deslocamento de feixe, são definidos por antena na página Antenas. Um rotador sem antenas gira para cada banda."
+
+# 2026-12-07: obsolete -- the .lfm caption was reworded a third time to 'The offset is how many degrees clockwise of the rotator's reading this antenna's beam points: a dipole mounted broadside to the boom is 90.  The rotator is sent the bearing minus the offset.  Beamwidth is kept for automatic turning later.  An antenna is turned by one rotator; a rotator that turns no antenna does not turn, unless no antennas are defined at all.'; the identifier moved to a new entry.
+#: tprefsform.lblantennanote.caption
+#, fuzzy
+#~ msgid "The offset is how many degrees clockwise of the rotator's reading this antenna's beam points: a dipole mounted broadside to the boom is 90.  The rotator is sent the bearing minus the offset.  Beamwidth is kept for automatic turning later.  An antenna is turned by one rotator; a rotator with no antennas turns for every band."
+#~ msgstr "O deslocamento é quantos graus no sentido horário do rotador está lendo os pontos de feixe desta antena: um dipolo montado de lado largo para o boom é 90. O rotador é enviado o rolamento menos o deslocamento. A largura de feixe é mantida para a volta automática mais tarde. Uma antena é girada por um rotador; um rotador sem antenas gira para cada banda."
+
+#: uappstrings.srotatorbyband
+#, fuzzy
+msgid "(by band)"
+msgstr "(por banda)"
+
+#: uappstrings.srotatorchooser
+#, fuzzy
+msgid "Rotator:"
+msgstr "Rodador:"
+
+#: uappstrings.srotatornoantennachoose
+#, fuzzy
+msgid "No antenna for %s m - choose a rotator"
+msgstr "Sem antena para %s m - escolha um rotador"
+
+#: uappstrings.srotatornoantennaforband
+#, fuzzy
+msgid "No antenna defined for %s m - rotator not turned"
+msgstr "Nenhuma antena definida para %s m - rotador não girado"
+
+#: uappstrings.srotatornoantennarow
+#, fuzzy
+msgid "no antenna - does not turn"
+msgstr "sem antena - não gira"
+
+# 2026-12-07: machine draft rewritten ('on a band' became 'switched on' or a garbled clause; 'turn' and 'beam' mistranslated); still fuzzy, needs a native reader. Was: "Rádio %0:d está ligado %1:s m, que %2:s também gira - esta volta move seu feixe"
+#: uappstrings.srotatorsharedbandwarning
+#, fuzzy
+msgid "Radio %0:d is on %1:s m, which %2:s also turns - this turn moves its beam"
+msgstr "O rádio %0:d está em %1:s m, uma banda que %2:s também roda - esta rotação move o seu feixe"
+
+#: tprefsform.lblrotatorbandshint.caption
+#, fuzzy
+msgid "Which bands this rotator turns, and any beam offset, are set per antenna on the Antennas page. A rotator that turns no antenna does not turn; with no antennas defined at all, the first rotator turns for every band."
+msgstr "Que bandas este rotador gira, e qualquer deslocamento de feixe, são definidos por antena na página Antenas. Um rotador que não gira nenhuma antena não gira; sem antenas definidas em tudo, o primeiro rotador gira para cada faixa."
+
+# 2026-12-07: machine error: 'bearing' is a compass bearing, not a ball bearing. Was: "O deslocamento é quantos graus no sentido horário do rotador está lendo os pontos de feixe desta antena: um dipolo montado de lado largo para o boom é 90. O rotador é enviado o rolamento menos o deslocamento. A largura de feixe é mantida para a volta automática mais tarde. Uma antena é girada por um rotador; um rotador que não gira nenhuma antena não gira, a menos que nenhuma antena seja definida em tudo."
+#: tprefsform.lblantennanote.caption
+#, fuzzy
+msgid "The offset is how many degrees clockwise of the rotator's reading this antenna's beam points: a dipole mounted broadside to the boom is 90.  The rotator is sent the bearing minus the offset.  Beamwidth is kept for automatic turning later.  An antenna is turned by one rotator; a rotator that turns no antenna does not turn, unless no antennas are defined at all."
+msgstr "O deslocamento é quantos graus no sentido horário do rotador está lendo os pontos de feixe desta antena: um dipolo montado de lado largo para o boom é 90. Ao rotador é enviado o azimute menos o deslocamento. A largura de feixe é mantida para a volta automática mais tarde. Uma antena é girada por um rotador; um rotador que não gira nenhuma antena não gira, a menos que nenhuma antena seja definida em tudo."
+
+# mt-seed: skip -- 2026-12-07, machine draft hand-corrected (numeric keypad, sends, the colon after the key name); fuzzy until a native reader checks it
+#: uappstrings.skeypadmemoryempty
+#, fuzzy
+msgid "Keypad %0:d sends %1:s: that memory is empty"
+msgstr "A tecla %0:d do teclado numérico envia %1:s: essa memória está vazia"
+
+# mt-seed: skip -- 2026-12-07, hand draft, not the engine: kept short for the ~8-character CW method cell, CW left in English; fuzzy until a native reader checks it
+#: uappstrings.scwmethodnone
+#, fuzzy
+msgid "CW: none"
+msgstr "CW: não"

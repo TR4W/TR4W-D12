@@ -1396,6 +1396,16 @@ resourcestring
      go there; the status panel above carries it. *)
    STXInhibitedIndicator = 'INH';
 
+   (* ------------------------------------------- CW method cell ------- *)
+
+   (* THE MAIN WINDOW'S CW METHOD CELL (mweWinKey) when CW goes to the CPU
+     keyer and it has nothing to key: no open keyer port, or neither DTR nor
+     RTS set to CW. The cell is dimmed beside it. KEEP IT SHORT -- the cell is
+     about four character cells wide (VC.TWindows[mweWinKey]). The other
+     captions of that cell (WK3 v31, CAT, YCCC, DTR, RTS) are protocol and
+     signal names and are not translated. *)
+   SCWMethodNone = 'CW: none';
+
    (* ------------------------------------ Preferences, Online scoring - *)
 
    (* THE NOTE UNDER THE HAMSCORE SERVICE URL, shown only while that URL is
@@ -1481,6 +1491,7 @@ resourcestring
    SPrefsNavHardware         = 'Hardware';
    SPrefsNavRadios           = 'Radios';
    SPrefsNavRotators         = 'Rotators';
+   SPrefsNavAntennas         = 'Antennas';
    SPrefsNavDXCluster        = 'DX Cluster';
    SPrefsNavOperating        = 'Operating';
    SPrefsNavBandMap          = 'Band Map';
@@ -2210,6 +2221,11 @@ resourcestring
    (* On the status line when a message being sent holds $ or % and Say Hi is
       off: the rest of the message is sent, without the name. *)
    SMessageNameNotSentSayHiOff = 'The name was not sent: Say Hi is off.';
+   (* On the status line when a NUMERIC KEYPAD key sends a function-key
+      memory that holds no text, so nothing was sent (issue #429). %0:d is
+      the keypad digit, %1:s the key it sends, as on the key cap: F3,
+      Ctrl-F1, Alt-F10. Not shown for a real function-key press. *)
+   SKeypadMemoryEmpty = 'Keypad %0:d sends %1:s: that memory is empty';
    (* The network pass words ({PASS B}, {PASS 14000}, {LASTPASSEDFREQ}): a
       message that cannot be filled in is NOT SENT, and these say why.
       %0:s is the word's argument as written (the station or band) and, for
@@ -2445,6 +2461,12 @@ resourcestring
      A rotator's first name, in the wizard and in Preferences' Add alike; the
      store makes it unique ('Rotator 2'). *)
    SDefaultRotatorName   = 'Rotator';
+   (* Preferences > Hardware > Antennas: a new antenna's first name (the store
+     makes it unique, 'Antenna 2'), the confirmation before one is removed
+     (%s is its name), and the list row's word for a blank Bands box. *)
+   SDefaultAntennaName   = 'Antenna';
+   SRemoveAntennaConfirm = 'Remove the antenna "%s"?';
+   SAntennaAllBands      = 'all bands';
    (* The main window's notice when the RT-21 TCP link discards a turn (it
      expired, or the link was reconnecting). %d is the requested heading in
      whole degrees. *)
@@ -2467,6 +2489,23 @@ resourcestring
    SRotatorEditPresets   = 'Edit presets...';
    SRotatorInvalidPreset = 'Preset %d needs a known callsign or prefix, an azimuth from 0 to 360, or a blank value.';
    SRotatorPresetSaveFailed = 'Could not save the rotator presets.';
+   (* A BAND NO ANTENNA SERVES TURNS NOTHING (NY4I, 2026-12-07).  %s is the band
+     as the band strip spells it without spaces ('40', '2').  The first is the
+     main window's notice after a band-keyed turn; the second is the Rotator
+     window's band line while it turns by band. *)
+   SRotatorNoAntennaForBand = 'No antenna defined for %s m - rotator not turned';
+   SRotatorNoAntennaChoose  = 'No antenna for %s m - choose a rotator';
+   (* The Rotator window's rotator selector: its caption and the first entry,
+     which turns whichever rotator turns an antenna for the active band. *)
+   SRotatorChooser          = 'Rotator:';
+   SRotatorByBand           = '(by band)';
+   (* TWO RADIOS, ONE ROTATOR (NY4I, 2026-12-07: warn, and still turn).  %0:d is
+     the other radio's number, %1:s its band, %2:s the rotator's name as the
+     operator typed it. *)
+   SRotatorSharedBandWarning = 'Radio %0:d is on %1:s m, which %2:s also turns - this turn moves its beam';
+   (* Preferences > Rotators, a list row's word for a rotator that turns no
+     antenna, and so does not turn. *)
+   SRotatorNoAntennaRow     = 'no antenna - does not turn';
    SWizItemLogger       = 'An external logger';
    SWizItemLoggerHint    = 'Each QSO also goes to DXKeeper, Club Log, QRZ, Cloudlog/Wavelog or another logbook.';
    SWizItemRotator       = 'An antenna rotator';
