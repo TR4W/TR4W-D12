@@ -10553,7 +10553,7 @@ msgstr "Syötä puhelumerkkisi jatkaaksesi."
 #: uappstrings.simportcancel
 #, fuzzy
 msgid "Cancel"
-msgstr "Peru"
+msgstr "Peruuta"
 
 #: uappstrings.swizchecklistheading
 #, fuzzy

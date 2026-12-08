@@ -12512,7 +12512,7 @@ msgstr "Зовнішні logger для цього QSO"
 #: uappstrings.simportcolstatus
 #, fuzzy
 msgid "Status"
-msgstr "Статус на сервери"
+msgstr "Статус"
 
 #: uappstrings.sdeliverycollastsent
 #, fuzzy

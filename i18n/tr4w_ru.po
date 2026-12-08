@@ -13067,7 +13067,7 @@ msgstr "Внешние регистраторы для этого QSO"
 #: uappstrings.simportcolstatus
 #, fuzzy
 msgid "Status"
-msgstr "статус"
+msgstr "Статус"
 
 #: uappstrings.sdeliverycollastsent
 #, fuzzy

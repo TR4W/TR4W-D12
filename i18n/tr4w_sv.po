@@ -10544,7 +10544,7 @@ msgstr "Ange ditt callsign att fortsätta."
 #: uappstrings.simportcancel
 #, fuzzy
 msgid "Cancel"
-msgstr "Avbokning"
+msgstr "Avbryt"
 
 #: uappstrings.swizchecklistheading
 #, fuzzy

@@ -4448,7 +4448,7 @@ msgstr "复制( C)"
 #: uappstrings.simportselectall
 #, fuzzy
 msgid "Select &all"
-msgstr "全部选择( A)"
+msgstr "全部选择(&A)"
 
 #. Section: FD Additions NY4I
 #: tr4w/src/lang/tr4w_consts_eng.pas:898

@@ -13432,7 +13432,7 @@ msgstr "이 QSO를 위한 외부 로거"
 #: uappstrings.simportcolstatus
 #, fuzzy
 msgid "Status"
-msgstr "주요연혁"
+msgstr "상태"
 
 #: uappstrings.sdeliverycollastsent
 #, fuzzy
