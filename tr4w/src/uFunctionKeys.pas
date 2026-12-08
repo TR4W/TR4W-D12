@@ -99,6 +99,43 @@ procedure ShowFunctionKeyBank(const aBank: byte);
 procedure EditFunctionKeyMessage(const aKey: integer);
 procedure ShowFunctionKeyContextMenu(const aKey: integer);
 
+(* A FUNCTION-KEY MEMORY'S NAME AS THE KEY CAP SAYS IT -- 'F3', 'Ctrl-F10',
+  'Alt-F1' -- or '' for a code outside F1..AltF12. Not translated: it names a
+  key. The right-click menu and the keypad notice both say it this way. *)
+function FunctionKeyDisplayName(const aKey: AnsiChar): string;
+
+(* THE KEY CODE A NUMERIC-KEYPAD DIGIT SENDS, before the live bank is added:
+  keypad 1..9 are Ctrl-F1..Ctrl-F9 and keypad 0 is Ctrl-F10 (VK_NUMPAD1 + 27
+  = 124 = ControlF1). -1 for a key that is not a keypad digit. *)
+function KeypadFunctionKey(const aVirtualKey: word): integer;
+
+(* WHAT THE NOTICE LINE SAYS WHEN A KEYPAD KEY SENDS AN EMPTY MEMORY (issue
+  #429): SKeypadMemoryEmpty for the digit and aKey, the key AFTER the live
+  bank is added. aCQBank picks the CQ memories, else the exchange ones -- the
+  rule MainUnit.ProcessFuntionKeys sends by. '' when the memory holds text,
+  for a key outside F1..AltF12 (a keypad key with Alt held) and for a mode
+  with no memory row. Reads through GetCQMemoryString / GetEXMemoryString,
+  so the mode folding (Digital to CW, FM to Phone) is theirs. A real
+  function-key press never asks: an F-key that sends nothing stays quiet. *)
+function KeypadEmptyMemoryNotice(const aKeypadDigit: integer;
+                                 const aKey: AnsiChar;
+                                 const aMode: ModeType;
+                                 const aCQBank: boolean): string;
+
+const
+  (* A HELD KEY AUTO-REPEATS ITS KEY-DOWN (about every 33 ms after a 500 ms
+    delay on Windows). Within this many ms of the same key's last key-down
+    it is the same press. *)
+  KEYPAD_NOTICE_SAME_PRESS_MS = 600;
+
+(* TRUE WHEN THIS KEY-DOWN IS A NEW PRESS, not the auto-repeat of a held key,
+  so the empty-memory notice is shown once per press. Records aKey and aNowMs
+  every time, so a held key -- which refreshes the stamp on every repeat --
+  is never noticed again until it is released and pressed. *)
+function KeypadNoticeIsNewPress(const aKey: AnsiChar; const aNowMs: QWord;
+                                var aLastKey: AnsiChar;
+                                var aLastMs: QWord): boolean;
+
 { THE BEHAVIOUR BEHIND THE PANELS.  Installed into uFunctionKeysForm's procedure
   variables at unit initialisation -- see the note there for why the two units
   reach each other that way rather than by a uses clause.
@@ -159,6 +196,7 @@ uses
   Controls,       { Mouse.CursorPos -- where to pop it }
   MainUnit,
   uFunctionKeysForm,   // the panels; this unit supplies what a key press MEANS
+  uAppStrings,      // SKeypadMemoryEmpty -- issue #429
   uSettingsModel;   // Settings.Cw.IncludeFKeyNumber
 
 (* FunctionKeysWindowDlgProc IS DELETED (2026-09-01).
@@ -407,6 +445,100 @@ begin
   Result := (aKey - 112) + plus;
 end;
 
+function FunctionKeyDisplayName(const aKey: AnsiChar): string;
+var
+  row                                   : integer;
+  prefix                                : string;
+begin
+  Result := '';
+  if (Ord(aKey) < Ord(F1)) or (Ord(aKey) > Ord(AltF12)) then
+     begin
+     Exit;
+     end;
+
+  row := Ord(aKey) - Ord(F1);
+  case row div 12 of            // 0 = plain, 1 = Ctrl, 2 = Alt
+     1:
+        begin
+        prefix := 'Ctrl-F';
+        end;
+     2:
+        begin
+        prefix := 'Alt-F';
+        end;
+  else
+     begin
+     prefix := 'F';
+     end;
+  end;
+  Result := prefix + IntToStr((row mod 12) + 1);
+end;
+
+function KeypadFunctionKey(const aVirtualKey: word): integer;
+begin
+  Result := -1;
+  if (aVirtualKey < VK_NUMPAD0) or (aVirtualKey > VK_NUMPAD9) then
+     begin
+     Exit;
+     end;
+
+  if aVirtualKey = VK_NUMPAD0 then
+     begin
+     Result := aVirtualKey + 37;
+     end
+  else
+     begin
+     Result := aVirtualKey + 27;
+     end;
+end;
+
+function KeypadEmptyMemoryNotice(const aKeypadDigit: integer;
+                                 const aKey: AnsiChar;
+                                 const aMode: ModeType;
+                                 const aCQBank: boolean): string;
+var
+  memory                                : AnsiString;
+begin
+  Result := '';
+  (* Refused BEFORE the getter, which would log an Error for either: the
+    send that follows asks it too, and one Error is enough. *)
+  if (Ord(aKey) < Ord(F1)) or (Ord(aKey) > Ord(AltF12)) then
+     begin
+     Exit;
+     end;
+  if not (aMode in [CW, Digital, Phone, FM]) then
+     begin
+     Exit;
+     end;
+
+  if aCQBank then
+     begin
+     memory := GetCQMemoryString(aMode, aKey);
+     end
+  else
+     begin
+     memory := GetEXMemoryString(aMode, aKey);
+     end;
+  if memory <> '' then
+     begin
+     Exit;
+     end;
+
+  Result := UnicodeFormat(SKeypadMemoryEmpty,
+                          [aKeypadDigit, FunctionKeyDisplayName(aKey)]);
+end;
+
+function KeypadNoticeIsNewPress(const aKey: AnsiChar; const aNowMs: QWord;
+                                var aLastKey: AnsiChar;
+                                var aLastMs: QWord): boolean;
+begin
+  Result := (aKey <> aLastKey) or
+            (aNowMs < aLastMs) or
+            ((aNowMs - aLastMs) > KEYPAD_NOTICE_SAME_PRESS_MS);
+  aLastKey := aKey;
+  aLastMs  := aNowMs;
+end;
+
 // Open the Alt-P message editor focused on the function key whose button is `h`
 // (mode- and shift-bank-aware). Used by the legacy right-double-click path.
 procedure EditFunctionKeyMessage(const aKey: integer);
@@ -489,7 +621,6 @@ end;
 procedure ShowFunctionKeyContextMenu(const aKey: integer);
 var
   row                                   : integer;
-  prefix                                : string;
   keyName                               : string;
   caption                               : string;
   p                                     : integer;
@@ -507,13 +638,7 @@ begin
   row := ResolveFunctionKeyRow(aKey);
   if row < 0 then Exit;
 
-  case row div 12 of            // 0 = plain, 1 = Ctrl, 2 = Alt
-     1: prefix := 'Ctrl-F';
-     2: prefix := 'Alt-F';
-  else
-     prefix := 'F';
-  end;
-  keyName := prefix + IntToStr((row mod 12) + 1);   // e.g. 'F3', 'Ctrl-F10' (not translated)
+  keyName := FunctionKeyDisplayName(AnsiChar(Ord(F1) + row));   // e.g. 'F3', 'Ctrl-F10' (not translated)
   // TC_EDITFUNCTIONKEY is the per-language 'Edit %s message' format; substitute
   // the key name for %s. Pos/Copy avoids a wsprintf varargs call.
   caption := TC_EDITFUNCTIONKEY;

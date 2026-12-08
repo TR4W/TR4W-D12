@@ -270,7 +270,7 @@ function SearchAndPounce: boolean;
 function FoundCommand(var SendString: Str160): boolean;
 procedure ShowPartialCallMults(const WindowString: CallString);
 procedure DupeCheckOnInactiveRadio(Tune: boolean);
-procedure ProcessExchangeFunctionKey(ExtendedKey: Char);
+procedure ProcessExchangeFunctionKey(ExtendedKey: AnsiChar);
 procedure ExitProgram(Ask: boolean);
 (* True when the radio's polling thread has STOPPED; False when the wait ran
   out with it still running.  Pumps sent messages while it waits -- see the
@@ -1311,7 +1311,7 @@ begin
 end;
 procedure AutoCQResume(SkipFirstMessage: boolean);
 var
-  CQMemory                : Char;
+  CQMemory                : AnsiChar;   (* a function-key code, by ordinal *)
   SendChar                : AnsiChar;
   CharacterCount                        : integer;
   FileName, TempString                  : ShortString;
@@ -1587,7 +1587,7 @@ procedure WindowEditor(var WindowString: string;
 begin
 
 end;
-procedure ProcessExchangeFunctionKey(ExtendedKey: Char);
+procedure ProcessExchangeFunctionKey(ExtendedKey: AnsiChar);
 { This procedure is used when a function key has been pressed when the
   exchange menu is up (either CQ or pounce).  A function key will send
   the memory that is assigned to that key in the CQ exchange mode. }

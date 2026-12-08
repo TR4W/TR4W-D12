@@ -95,7 +95,9 @@ uses
    uMainForm,      // ShowElement, SetElementColors
    uWSJTXState,
    uRadioState,    // PTT as state, set from the radio polling thread
-   uKeyerState,    // WinKeyer as state, set from the two read threads
+   uKeyerState,    (* the CW method's doorbell: WinKeyer state, and
+                     KeyingMayHaveChanged *)
+   uCWKeyerBase,   // ActiveCWKeyer -- which method will actually key
    uAppStrings,    // STXInhibitedIndicator -- issue #97
    Tree;           // PTTStatusString -- the ONE rendering of PTT_ON/PTT_OFF
 
@@ -113,6 +115,9 @@ type
 
 var
    GBridge: TStateBridge = nil;
+   (* The method last reported by '[CW] method is now' -- the log line only;
+     the cell itself is compared against the control. Main thread. *)
+   LastLoggedCWMethod: string = '';
 
 { ------------------------------------------------------------- WSJT-X ------ }
 
@@ -288,42 +293,64 @@ end;
 
 { ------------------------------------------------------------- keyer ------- }
 
+(* THE CW METHOD CELL: WHICH METHOD WILL ACTUALLY KEY. Element mweWinKey /
+  control pnlWinKey -- the names are older than the meaning; a rename is a
+  later change. It used to show the WinKeyer only ('WK', designed caption in
+  VC.TWindows[mweWinKey]), dimmed while the WinKeyer was not answering, which
+  said nothing about a station keying DTR on a radio's port.
+
+  THE ANSWER IS uCWKeyerBase.ActiveCWKeyer'S, NOT KeyerState's: that is the one
+  place that knows which method keys, and each adapter names itself
+  (MethodLabel) and says whether it can key (CanKeyNow) -- this view never
+  branches on keyer type. KeyerState is only the doorbell: the WinKeyer's
+  open, close and identity, and KeyingMayHaveChanged from every other input
+  (keyer ports, a radio rebuilt, the SO2R swap, the YCCC box).
+
+  COMPARED AGAINST THE CONTROL, NOT A SHADOW: a write before the form has a
+  handle is a silent no-op (see InstallStateBridge), and a remembered "last
+  applied" value would record the dropped write and never retry it. The log
+  line alone keeps a remembered value -- it reports a change of method, not
+  of paint. *)
 procedure TStateBridge.ApplyKeyer(Data: PtrInt);
 var
-   family, version: integer;
+   keyer: TCWKeyer;
    caption: string;
+   canKey: boolean;
 begin
-   if (KeyerState = nil) or (TR4WMainForm = nil) then    (* see ApplyPTT *)
+   if TR4WMainForm = nil then    (* see ApplyPTT *)
       begin
       Exit;
       end;
 
-   { THE FORMAT LIVES HERE, not in uWinKey. 'WK%d v%d' is how THIS window
-     spells a family and a version; the keyer only knows what it is.
+   keyer := ActiveCWKeyer;
+   if keyer = nil then           (* adapters not installed -- a test, or exit *)
+      begin
+      Exit;
+      end;
+   caption := keyer.MethodLabel;
+   canKey := keyer.CanKeyNow;
 
-     Family 0 means nothing has identified itself -- at start-up, and after a
-     close. The element's designed caption is 'WK' (VC.pas:849), so that is what
-     it falls back to rather than 'WK0 v0'. }
-   KeyerState.GetIdentity(family, version);
-   if family > 0 then
+   if caption <> LastLoggedCWMethod then
       begin
-      caption := Format('WK%d v%d', [family, version]);
-      end
-   else
-      begin
-      caption := 'WK';
+      LastLoggedCWMethod := caption;
+      logger.Info('[CW] method is now %s', [caption]);
       end;
 
-   TR4WMainForm.pnlWinKey.Caption := caption;
-
-   { Was EnableElement(mweWinKey, wkActive) inside wkDispayState, reached from
-     BOTH WinKey read threads. }
-   EnableElement(mweWinKey, KeyerState.Active);
+   if TR4WMainForm.pnlWinKey.Caption <> caption then
+      begin
+      TR4WMainForm.pnlWinKey.Caption := caption;
+      end;
+   if TR4WMainForm.pnlWinKey.Enabled <> canKey then
+      begin
+      EnableElement(mweWinKey, canKey);
+      end;
 end;
 
 procedure TStateBridge.KeyerChanged;
 begin
-   // Called from wkOpen and from the two WinKey read threads.
+   (* Called from wkOpen and the WinKey read thread, and through
+     KeyerState.KeyingMayHaveChanged from the keyer ports, a radio rebuild, the
+     SO2R swap and the YCCC box. *)
    if OnMainThread then
       begin
       ApplyKeyer(0);

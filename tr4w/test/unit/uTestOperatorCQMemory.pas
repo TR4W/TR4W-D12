@@ -77,6 +77,12 @@ type
       FSavedSilent: boolean;
       FTrw: string;
       FDb: string;
+      procedure Test_EveryMemorySlotReadsAndAStrayKeyReadsEmpty;
+      procedure Test_AMemoryLongerThan255BytesRoundTrips;
+      (* Ctrl-F5.. and every Alt-F key sent nothing (codes #128 up). *)
+      procedure Test_EveryFunctionKeyCodeReachesItsMemory;
+      (* Issue #429: the keypad's empty-memory notice. *)
+      procedure Test_429_AnEmptyKeypadMemorySaysSo;
       procedure Test_OnlyTheRTTYContestsReport599;
       procedure Test_TheDefaultMessagesSendTheReportGiven;
       procedure Test_AStatedCQMemoryIsNotADefault;
@@ -126,6 +132,10 @@ implementation
 
 uses
    SysUtils,
+   (* Listed first, so they shadow nothing the units below declare. *)
+   LogStuff,             (* KeyStamp -- the function-key chain's signatures *)
+   LOGSUBS1,             (* SendFunctionKeyMessage / FunctionKeyMemoryText *)
+   LOGSUBS2,             (* ProcessExchangeFunctionKey *)
    Contnrs,              (* TObjectList -- LoadEditedMessages *)
    Tree,
    uSettingsModel,
@@ -141,6 +151,9 @@ uses
    uLogRepository,
    uLogStore,            (* CaptureMessageMemories / RestoreEditedMessageMemories *)
    uEditMessageForm,     (* ApplyAcceptedMessageEdit -- what OK does *)
+   LCLType,              (* VK_NUMPAD0.. -- issue #429 *)
+   uAppStrings,          (* SKeypadMemoryEmpty *)
+   uFunctionKeys,        (* KeypadEmptyMemoryNotice and its helpers *)
    uTestLatestContest;   (* MakeTestContestLog / ScrubTestLog / DowngradeTestLog *)
 
 var
@@ -817,7 +830,7 @@ begin
                 'CQ F3 edited');
       (* A CAPTION EDIT: the text is accepted as it stands. *)
       exF1Text := string(GetEXMemoryString(CW, F1));
-      CheckTrue(ApplyAcceptedMessageEdit('EX CW MEMORY F1', ShortString(AnsiString(exF1Text)),
+      CheckTrue(ApplyAcceptedMessageEdit('EX CW MEMORY F1', AnsiString(exF1Text),
                                          True, 'MYF1'),
                 'EX F1''s caption edited');
 
@@ -1256,8 +1269,320 @@ begin
    end;
 end;
 
+(* EVERY SLOT READS, EMPTY AND SET, AND A KEY OR MODE OUTSIDE THE ARRAY READS
+  '' (2026-12-07). An access violation was seen once inside GetCQMemoryString
+  -- the copy of a slot's string faulted on a bad pointer -- and the EX getter
+  had no guard at all, so a key outside F1..AltF12 read a pointer out of the
+  global beside the array. This walks all 36 keys of both rows of both banks,
+  through the getters, after clearing and after a set. *)
+procedure TOperatorCQMemoryTests.Test_EveryMemorySlotReadsAndAStrayKeyReadsEmpty;
+const
+   STRAY_KEYS: array[0..4] of integer = (0, 63, 111, 148, 255);
+var
+   m: ModeType;
+   key: AnsiChar;
+   i: integer;
+   expected: AnsiString;
+   slots: integer;
+begin
+   BeginTest('Test_EveryMemorySlotReadsAndAStrayKeyReadsEmpty');
+   SaveProgramMemories;
+   try
+      for m := CW to Phone do
+         begin
+         for key := F1 to AltF12 do
+            begin
+            CQMemory[m, key] := '';
+            EXMemory[m, key] := '';
+            end;
+         end;
+
+      slots := 0;
+      for m := CW to Phone do
+         begin
+         if m = Digital then
+            begin
+            Continue;
+            end;
+         for key := F1 to AltF12 do
+            begin
+            CheckEquals('', string(GetCQMemoryString(m, key)),
+                        'fresh CQ ' + IntToStr(Ord(m)) + '/' + IntToStr(Ord(key)));
+            CheckEquals('', string(GetEXMemoryString(m, key)),
+                        'fresh EX ' + IntToStr(Ord(m)) + '/' + IntToStr(Ord(key)));
+
+            expected := AnsiString('M' + IntToStr(Ord(m)) + 'K' + IntToStr(Ord(key)));
+            SetCQMemoryString(m, key, 'CQ' + expected);
+            SetEXMemoryString(m, key, 'EX' + expected);
+            CheckTrue(GetCQMemoryString(m, key) = 'CQ' + expected,
+                      'set CQ ' + string(expected));
+            CheckTrue(GetEXMemoryString(m, key) = 'EX' + expected,
+                      'set EX ' + string(expected));
+            Inc(slots);
+            end;
+         end;
+      CheckEquals(72, slots, 'two rows of 36 keys, each in both banks');
+
+      (* Digital reads the CW row and FM the Phone row, as they always did. *)
+      CheckTrue(GetCQMemoryString(Digital, F3) = GetCQMemoryString(CW, F3), 'Digital is CW');
+      CheckTrue(GetEXMemoryString(FM, AltF4) = GetEXMemoryString(Phone, AltF4), 'FM is Phone');
+
+      for i := Low(STRAY_KEYS) to High(STRAY_KEYS) do
+         begin
+         CheckEquals('', string(GetCQMemoryString(CW, AnsiChar(STRAY_KEYS[i]))),
+                     'CQ key #' + IntToStr(STRAY_KEYS[i]) + ' is outside the array');
+         CheckEquals('', string(GetEXMemoryString(CW, AnsiChar(STRAY_KEYS[i]))),
+                     'EX key #' + IntToStr(STRAY_KEYS[i]) + ' is outside the array');
+         end;
+      CheckEquals('', string(GetCQMemoryString(Both, F1)), 'CQ mode Both has no row');
+      CheckEquals('', string(GetEXMemoryString(NoMode, F1)), 'EX mode NoMode has no row');
+   finally
+      RestoreProgramMemories;
+   end;
+end;
+
+(* EVERY FUNCTION-KEY CODE REACHES ITS OWN MEMORY (2026-12-07, NY4I's bench).
+  Ctrl-F5..Ctrl-F12 (#128..#135), every Alt-F key (#136..#147) and the keypad
+  memories mapped to them sent NOTHING: MainUnit.ProcessFuntionKeys passed the
+  code as a Char -- a WideChar in this tree -- through SendFunctionKeyMessage,
+  and the implicit WideChar -> AnsiChar conversion at the getter went through
+  DefaultSystemCodePage, which is UTF-8 in the program, and turned every code
+  from #128 up into '?' (#63). tr4w.log said so: "key #63 ... is outside
+  F1..AltF12 -- ignored".
+
+  Two halves. At RUN TIME every code 112..147 goes, as the integer the
+  keyboard delivers, through AnsiChar(code) -- what ProcessFuntionKeys does --
+  into FunctionKeyMemoryText, the selection SendFunctionKeyMessage sends, and
+  must come back with the text set for that slot: CW and Phone (and FM, which
+  reads Phone), CQ and exchange. At COMPILE TIME the typed procedure variables
+  below pin the chain's signatures to AnsiChar: put a Char back on any of them
+  and this unit does not compile (FPC refuses a Char routine for an AnsiChar
+  procedure type -- checked with a probe, 2026-12-07). The run-time half alone
+  cannot fail on the old chain, because the helper is new. *)
+type
+   TFunctionKeySend = procedure(Key: AnsiChar; OpMode: OpModeType);
+   TExchangeFunctionKeySend = procedure(ExtendedKey: AnsiChar);
+   TFunctionKeyText = function(aKey: AnsiChar; aMode: ModeType; aOpMode: OpModeType): AnsiString;
+   TFunctionKeyName = function(Key: AnsiChar): string;
+   TFunctionKeyStamp = procedure(Key: AnsiChar);
+
+procedure TOperatorCQMemoryTests.Test_EveryFunctionKeyCodeReachesItsMemory;
+const
+   (* The codes that were lost, named, on top of the full walk: both ends of
+     Ctrl-F5..Ctrl-F12 and both ends of the Alt row. *)
+   NAMED_CODES: array[0..3] of integer = (128, 135, 136, 147);
+   MODES: array[0..1] of ModeType = (CW, Phone);
+var
+   sendPin: TFunctionKeySend;
+   exchangePin: TExchangeFunctionKeySend;
+   textPin: TFunctionKeyText;
+   namePin: TFunctionKeyName;
+   stampPin: TFunctionKeyStamp;
+   code, m, i: integer;
+   keyCode: AnsiChar;
+   slots: integer;
+
+   function TextFor(aBank: string; aMode: ModeType; aCode: integer): AnsiString;
+   begin
+      Result := AnsiString(aBank + ' M' + IntToStr(Ord(aMode)) + ' K' + IntToStr(aCode));
+   end;
+
+begin
+   BeginTest('every function-key code 112..147 reaches its own memory under UTF-8');
+
+   (* The compile-time half. Assigned so the compiler checks them, and read
+     so it does not call them unused. *)
+   sendPin := SendFunctionKeyMessage;
+   exchangePin := ProcessExchangeFunctionKey;
+   textPin := FunctionKeyMemoryText;
+   namePin := KeyId;
+   stampPin := KeyStamp;
+   CheckTrue(Assigned(sendPin) and Assigned(exchangePin) and Assigned(textPin) and
+             Assigned(namePin) and Assigned(stampPin),
+             'the chain is typed AnsiChar end to end');
+
+   (* THE PREMISE: the program runs with UTF-8 as its code page, and so must
+     this binary, or a WideChar conversion here would not lose what it lost
+     there (uTestSettingValueWidth.Test_TheTestProgramDecodesAsUTF8). *)
+   CheckEquals(65001, integer(DefaultSystemCodePage), 'DefaultSystemCodePage');
+
+   SaveProgramMemories;
+   try
+      for m := Low(MODES) to High(MODES) do
+         begin
+         for code := Ord(F1) to Ord(AltF12) do
+            begin
+            SetCQMemoryString(MODES[m], AnsiChar(code), TextFor('CQ', MODES[m], code));
+            SetEXMemoryString(MODES[m], AnsiChar(code), TextFor('EX', MODES[m], code));
+            end;
+         end;
+
+      slots := 0;
+      for m := Low(MODES) to High(MODES) do
+         begin
+         for code := Ord(F1) to Ord(AltF12) do
+            begin
+            keyCode := AnsiChar(code);   (* as MainUnit.ProcessFuntionKeys converts it *)
+            CheckEquals(code, Ord(keyCode), 'the key code survives AnsiChar(' + IntToStr(code) + ')');
+            CheckTrue(FunctionKeyMemoryText(keyCode, MODES[m], CQOpMode) = TextFor('CQ', MODES[m], code),
+                      'CQ memory of key #' + IntToStr(code) + ' mode ' + IntToStr(Ord(MODES[m])));
+            CheckTrue(FunctionKeyMemoryText(keyCode, MODES[m], SearchAndPounceOpMode) = TextFor('EX', MODES[m], code),
+                      'EX memory of key #' + IntToStr(code) + ' mode ' + IntToStr(Ord(MODES[m])));
+            Inc(slots);
+            end;
+         end;
+      CheckEquals(72, slots, '36 keys in each of two modes');
+
+      for i := Low(NAMED_CODES) to High(NAMED_CODES) do
+         begin
+         code := NAMED_CODES[i];
+         keyCode := AnsiChar(code);
+         CheckTrue(FunctionKeyMemoryText(keyCode, CW, CQOpMode) = TextFor('CQ', CW, code),
+                   'CW CQ key #' + IntToStr(code));
+         CheckTrue(FunctionKeyMemoryText(keyCode, CW, SearchAndPounceOpMode) = TextFor('EX', CW, code),
+                   'CW EX key #' + IntToStr(code));
+         CheckTrue(FunctionKeyMemoryText(keyCode, Phone, CQOpMode) = TextFor('CQ', Phone, code),
+                   'Phone CQ key #' + IntToStr(code));
+         CheckTrue(FunctionKeyMemoryText(keyCode, FM, SearchAndPounceOpMode) = TextFor('EX', Phone, code),
+                   'FM reads the Phone EX memory of key #' + IntToStr(code));
+         CheckTrue(KeyId(keyCode) <> '', 'key #' + IntToStr(code) + ' has a name');
+         end;
+   finally
+      RestoreProgramMemories;
+   end;
+end;
+
+(* THE 255-BYTE LIMIT IS GONE, AND A MEMORY IS STILL BYTES (2026-12-07). The
+  accessors were ShortString; they are AnsiString. A '<84>' escape is ONE byte,
+  #132 -- the CPU keyer keys that byte as an accented letter -- which is why
+  the accessors are not UTF-16 `string`. *)
+procedure TOperatorCQMemoryTests.Test_AMemoryLongerThan255BytesRoundTrips;
+var
+   long: AnsiString;
+   i: integer;
+   got: AnsiString;
+begin
+   BeginTest('Test_AMemoryLongerThan255BytesRoundTrips');
+   SaveProgramMemories;
+   try
+      long := '';
+      for i := 1 to 400 do
+         begin
+         long := long + AnsiChar(Ord('A') + (i mod 26));
+         end;
+
+      SetCQMemoryString(CW, F5, long);
+      CheckEquals(400, Length(GetCQMemoryString(CW, F5)), 'CQ keeps all 400 bytes');
+      CheckTrue(GetCQMemoryString(CW, F5) = long, 'CQ reads back what was set');
+
+      SetEXMemoryString(Phone, AltF7, long);
+      CheckEquals(400, Length(GetEXMemoryString(Phone, AltF7)), 'EX keeps all 400 bytes');
+      CheckTrue(GetEXMemoryString(Phone, AltF7) = long, 'EX reads back what was set');
+
+      CheckTrue(TryApplyMessageCommand('CQ CW MEMORY F6', long), 'the editor path applies it');
+      CheckEquals(400, Length(GetCQMemoryString(CW, F6)), 'and keeps all 400 bytes');
+
+      SetCQMemoryString(CW, F7, 'A<84>B<03>');
+      got := GetCQMemoryString(CW, F7);
+      CheckEquals(4, Length(got), 'each escape is one byte');
+      CheckEquals(132, Ord(got[2]), '<84> is the byte #132');
+      CheckEquals(3, Ord(got[4]), '<03> is the byte #3');
+   finally
+      RestoreProgramMemories;
+   end;
+end;
+
+(* ISSUE #429: A KEYPAD KEY THAT SENDS AN EMPTY MEMORY SAYS SO. Keypad 1..9 are
+   Ctrl-F1..Ctrl-F9 and keypad 0 Ctrl-F10 before the live bank is added; the
+   notice names the digit and the key, reads the bank the send reads, is ''
+   when the memory has text, and '' for a key outside F1..AltF12 (a keypad key
+   with Alt held) or a mode with no row. Keypad 5 and up are #128 and up, so
+   the key is built with AnsiChar(n). A held key is one press. *)
+procedure TOperatorCQMemoryTests.Test_429_AnEmptyKeypadMemorySaysSo;
+var
+   lastKey: AnsiChar;
+   lastMs: QWord;
+begin
+   BeginTest('Test_429_AnEmptyKeypadMemorySaysSo');
+   SaveProgramMemories;
+   try
+      (* The keypad's keys, and their names. *)
+      CheckEquals(Ord(ControlF1), KeypadFunctionKey(VK_NUMPAD1), 'keypad 1 is Ctrl-F1');
+      CheckEquals(Ord(ControlF1) + 4, KeypadFunctionKey(VK_NUMPAD5), 'keypad 5 is Ctrl-F5');
+      CheckEquals(Ord(ControlF1) + 8, KeypadFunctionKey(VK_NUMPAD9), 'keypad 9 is Ctrl-F9');
+      CheckEquals(Ord(ControlF10), KeypadFunctionKey(VK_NUMPAD0), 'keypad 0 is Ctrl-F10');
+      CheckEquals(-1, KeypadFunctionKey(VK_F1), 'F1 is not a keypad key');
+      CheckEquals('F1', FunctionKeyDisplayName(F1), 'plain');
+      CheckEquals('F12', FunctionKeyDisplayName(F12), 'plain F12');
+      CheckEquals('Ctrl-F1', FunctionKeyDisplayName(ControlF1), 'Ctrl');
+      CheckEquals('Ctrl-F10', FunctionKeyDisplayName(ControlF10), 'Ctrl-F10, #133');
+      CheckEquals('Alt-F1', FunctionKeyDisplayName(AltF1), 'Alt');
+      CheckEquals('Alt-F12', FunctionKeyDisplayName(AltF12), 'Alt-F12');
+      CheckEquals('', FunctionKeyDisplayName(AnsiChar(111)), 'below F1');
+      CheckEquals('', FunctionKeyDisplayName(AnsiChar(148)), 'above Alt-F12');
+
+      (* Empty: the notice. With text: nothing. Each bank on its own. *)
+      SetCQMemoryString(CW, ControlF1, '');
+      SetEXMemoryString(CW, ControlF1, 'EX TEXT');
+      CheckEquals(UnicodeFormat(SKeypadMemoryEmpty, [1, 'Ctrl-F1']),
+                  KeypadEmptyMemoryNotice(1, ControlF1, CW, True),
+                  'an empty CQ memory says so');
+      CheckEquals('', KeypadEmptyMemoryNotice(1, ControlF1, CW, False),
+                  'the EX memory has text: nothing');
+      SetCQMemoryString(CW, ControlF1, 'CQ TEXT');
+      CheckEquals('', KeypadEmptyMemoryNotice(1, ControlF1, CW, True),
+                  'a CQ memory with text: nothing');
+
+      (* Keypad 0 and keypad 5: #133 and #128, built with AnsiChar(n). *)
+      SetCQMemoryString(CW, ControlF10, '');
+      CheckEquals(UnicodeFormat(SKeypadMemoryEmpty, [0, 'Ctrl-F10']),
+                  KeypadEmptyMemoryNotice(0, AnsiChar(KeypadFunctionKey(VK_NUMPAD0)), CW, True),
+                  'keypad 0 names Ctrl-F10');
+      SetCQMemoryString(CW, AnsiChar(KeypadFunctionKey(VK_NUMPAD5)), 'CQ F5');
+      CheckEquals('', KeypadEmptyMemoryNotice(5, AnsiChar(KeypadFunctionKey(VK_NUMPAD5)), CW, True),
+                  'keypad 5 (#128) reads its own memory');
+
+      (* With Ctrl held keypad 1 sends Alt-F1; with Alt held, past Alt-F12. *)
+      SetEXMemoryString(CW, AltF1, '');
+      CheckEquals(UnicodeFormat(SKeypadMemoryEmpty, [1, 'Alt-F1']),
+                  KeypadEmptyMemoryNotice(1, AltF1, CW, False), 'Ctrl held: Alt-F1');
+      CheckEquals('', KeypadEmptyMemoryNotice(1, AnsiChar(Ord(ControlF1) + 24), CW, False),
+                  'Alt held: no such memory, no notice');
+
+      (* Digital reads the CW row and FM the Phone row; Both has none. *)
+      CheckEquals('', KeypadEmptyMemoryNotice(5, AnsiChar(KeypadFunctionKey(VK_NUMPAD5)), Digital, True),
+                  'Digital is the CW row');
+      SetEXMemoryString(Phone, ControlF2, '');
+      CheckEquals(UnicodeFormat(SKeypadMemoryEmpty, [2, 'Ctrl-F2']),
+                  KeypadEmptyMemoryNotice(2, ControlF2, FM, False), 'FM is the Phone row');
+      CheckEquals('', KeypadEmptyMemoryNotice(2, ControlF2, Both, False), 'Both has no row');
+
+      (* ONCE PER PRESS: a held key repeats inside the window and is one press. *)
+      lastKey := #0;
+      lastMs := 0;
+      CheckTrue(KeypadNoticeIsNewPress(ControlF1, 10000, lastKey, lastMs), 'the first press');
+      CheckFalse(KeypadNoticeIsNewPress(ControlF1, 10500, lastKey, lastMs), 'auto-repeat at 500 ms');
+      CheckFalse(KeypadNoticeIsNewPress(ControlF1, 10533, lastKey, lastMs), 'and every 33 ms');
+      (* Held for two seconds: the window slides, so still one press. *)
+      CheckFalse(KeypadNoticeIsNewPress(ControlF1, 11000, lastKey, lastMs), 'held at 1 s');
+      CheckFalse(KeypadNoticeIsNewPress(ControlF1, 11500, lastKey, lastMs), 'held at 1.5 s');
+      CheckFalse(KeypadNoticeIsNewPress(ControlF1, 12000, lastKey, lastMs), 'held at 2 s');
+      CheckTrue(KeypadNoticeIsNewPress(ControlF2, 12010, lastKey, lastMs), 'another key is a press');
+      CheckTrue(KeypadNoticeIsNewPress(ControlF2,
+                                       12010 + KEYPAD_NOTICE_SAME_PRESS_MS + 1,
+                                       lastKey, lastMs),
+                'the same key after a pause is a press');
+   finally
+      RestoreProgramMemories;
+   end;
+end;
+
 procedure TOperatorCQMemoryTests.RunAllTests;
 begin
+   Test_EveryMemorySlotReadsAndAStrayKeyReadsEmpty;
+   Test_AMemoryLongerThan255BytesRoundTrips;
+   Test_EveryFunctionKeyCodeReachesItsMemory;
+   Test_429_AnEmptyKeypadMemorySaysSo;
    Test_OnlyTheRTTYContestsReport599;
    Test_TheDefaultMessagesSendTheReportGiven;
    Test_AStatedCQMemoryIsNotADefault;

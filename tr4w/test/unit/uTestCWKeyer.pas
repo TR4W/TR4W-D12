@@ -43,10 +43,14 @@ type
       procedure Test_SendStringAndStopKeysOneRadio;
       procedure Test_NoKeyUpIsNotedWhenCATKeysNothing;
       procedure Test_AFaultInTheReviewNeverReachesKeying;
+      procedure Test_CATPTTIsNotSentInCWAndRXFollowsTX;
       procedure Test_AutoSendKeysNoPossibleCallKey;
       procedure Test_CallWindowCWOffAndOnGoThroughSetCWState;
       procedure Test_PhoneEnterWithTheDVKOffSendsNothing;
       procedure Test_AWinKeyerThatCannotOpenSaysWhy;
+      procedure Test_CWKeyingLineIsOneRule;
+      procedure Test_EachKeyerNamesItsMethod;
+      procedure Test_CPUKeyerMethodNamesItsLine;
    public
       procedure RunAllTests; override;
    end;
@@ -54,8 +58,13 @@ type
 implementation
 
 uses
+   uAppStrings,         (* SCWMethodNone -- first, so nothing later is shadowed *)
    Log4D,
    ExtCtrls,            (* TTimer -- the CW-by-CAT busy window a slot needs *)
+   uSerialPort,         (* TSerialPort -- a keyer port object, never opened *)
+   uPortAddress,        (* PortValueFromDeviceName, NoPort *)
+   uKeyerState,         (* GetIdentity / SetIdentity -- the WinKeyer's label *)
+   uCWKeyerCPU,         (* CPUKeyerMethodLabel *)
    uFactoryRadioBase,   (* TFactoryRadioBase *)
    uRadioElecraftK4,    (* TK4Radio -- the recording radio's base *)
    uSettingsModel,      (* Settings.Ptt *)
@@ -1000,6 +1009,10 @@ begin
       Settings.Ptt.NoPollDuring := False;
       Radio1.tPTTStatus := PTT_OFF;
       TXInhibitFaultInjection := True;
+      (* PHONE, because CAT PTT is never sent in CW (issue #427) and this half
+        observes PTT through the CAT recording. The fixture restores the mode;
+        the CW half below sets it back itself. *)
+      ActiveMode := Phone;
 
       raised := '';
       try
@@ -1030,6 +1043,7 @@ begin
       CheckEquals(2, Faults, 'that fault is logged too');
 
       (* CW through the facade, on a spy keyer. *)
+      ActiveMode := CW;
       Radio2.CWByCAT := False;
       saved := InstallSpies(spyCAT, spyWK, spyYCCC, spyCPU);
       try
@@ -1053,6 +1067,41 @@ begin
       logger.RemoveAppender(keep);
       logger.Level := savedLevel;
       keep := nil;
+      fx.Free;
+   end;
+end;
+
+(* ISSUE #427 THROUGH THE REAL PATH: in CW neither TX; nor RX; reaches the
+  radio, and False lets PTTOn fall through to the keyer's PTT line. An RX
+  follows a TX this path sent even when the mode has since become CW, so a
+  mode change mid-transmission cannot leave the rig keyed. *)
+procedure TCWKeyerTests.Test_CATPTTIsNotSentInCWAndRXFollowsTX;
+var
+   fx: TTwoRadioFixture;
+begin
+   BeginTest('CAT PTT: nothing in CW; RX always follows a TX this path sent');
+   fx := TTwoRadioFixture.Create;
+   try
+      Settings.Ptt.ViaCommands := True;
+      Settings.Ptt.NoPollDuring := False;
+      Radio1.CATPTTKeyed := False;
+
+      ActiveMode := CW;
+      CheckFalse(tPTTVIACATForRadio(@Radio1, True), 'CW: TX refused');
+      CheckFalse(tPTTVIACATForRadio(@Radio1, False), 'CW: RX refused -- no TX was sent');
+      CheckEquals('', fx.Rec1.Log, 'nothing reached the radio in CW');
+
+      ActiveMode := Phone;
+      CheckTrue(tPTTVIACATForRadio(@Radio1, True), 'Phone: TX sent');
+      ActiveMode := CW;
+      CheckTrue(tPTTVIACATForRadio(@Radio1, False), 'RX sent after the mode became CW');
+      CheckEquals('Transmit;Receive;', fx.Rec1.Log, 'the rig is not left keyed');
+      CheckFalse(Radio1.CATPTTKeyed, 'and the latch is clear');
+
+      CheckFalse(tPTTVIACATForRadio(@Radio1, False), 'a second RX in CW is not sent');
+      CheckEquals('Transmit;Receive;', fx.Rec1.Log, 'nothing more reached the radio');
+   finally
+      Radio1.CATPTTKeyed := False;
       fx.Free;
    end;
 end;
@@ -1250,10 +1299,115 @@ begin
    Test_SendStringAndStopKeysOneRadio;
    Test_NoKeyUpIsNotedWhenCATKeysNothing;
    Test_AFaultInTheReviewNeverReachesKeying;
+   Test_CATPTTIsNotSentInCWAndRXFollowsTX;
    Test_AutoSendKeysNoPossibleCallKey;
    Test_CallWindowCWOffAndOnGoThroughSetCWState;
    Test_PhoneEnterWithTheDVKOffSendsNothing;
    Test_AWinKeyerThatCannotOpenSaysWhy;
+   Test_CWKeyingLineIsOneRule;
+   Test_EachKeyerNamesItsMethod;
+   Test_CPUKeyerMethodNamesItsLine;
+end;
+
+(* THE CW METHOD CELL'S LINE RULE IS DriveCWLine'S RULE: one pure function,
+  LogRadio.CWKeyingLine. RTS wins when both lines are CW (the original tested
+  DTR and let RTS overwrite it). *)
+procedure TCWKeyerTests.Test_CWKeyingLineIsOneRule;
+begin
+   BeginTest('Test_CWKeyingLineIsOneRule');
+   CheckTrue(CWKeyingLine(RtsDtr_CW, RtsDtr_PTT) = cklDTR, 'DTR only: DTR');
+   CheckTrue(CWKeyingLine(RtsDtr_Nothing, RtsDtr_CW) = cklRTS, 'RTS only: RTS');
+   CheckTrue(CWKeyingLine(RtsDtr_CW, RtsDtr_CW) = cklRTS, 'both CW: RTS wins');
+   CheckTrue(CWKeyingLine(RtsDtr_PTT, RtsDtr_ON) = cklNone, 'neither: none');
+   CheckTrue(CWKeyingLine(RtsDtr_Nothing, RtsDtr_Nothing) = cklNone, 'both Nothing: none');
+end;
+
+(* EACH ADAPTER NAMES ITSELF for the main window's CW method cell; the view
+  never branches on keyer type. The WinKeyer's name is what it said it was. *)
+procedure TCWKeyerTests.Test_EachKeyerNamesItsMethod;
+var
+   savedFamily, savedVersion: integer;
+   base: TCWKeyer;
+begin
+   BeginTest('Test_EachKeyerNamesItsMethod');
+   KeyerState.GetIdentity(savedFamily, savedVersion);
+   base := TCWKeyer.Create;
+   try
+      CheckTrue(base.CanKeyNow, 'the base can key -- only the CPU keyer says otherwise');
+      CheckEquals('CAT', KeyerCAT.MethodLabel, 'CW-by-CAT');
+      CheckTrue(KeyerCAT.CanKeyNow, 'CAT is never dimmed');
+      CheckEquals('YCCC', KeyerYCCC.MethodLabel, 'the YCCC box');
+      CheckTrue(KeyerYCCC.CanKeyNow, 'YCCC is never dimmed');
+
+      KeyerState.SetIdentity(0, 0);
+      CheckEquals('WK', KeyerWinKey.MethodLabel, 'a WinKeyer that has not identified itself');
+      KeyerState.SetIdentity(3, 31);
+      CheckEquals('WK3 v31', KeyerWinKey.MethodLabel, 'a WK3, version 31');
+      CheckTrue(KeyerWinKey.CanKeyNow, 'the WinKeyer is never dimmed while it is selected');
+   finally
+      KeyerState.SetIdentity(savedFamily, savedVersion);
+      base.Free;
+   end;
+end;
+
+(* THE CPU KEYER NAMES THE LINE THAT CARRIES CW on the ACTIVE radio, or
+  SCWMethodNone (dimmed) when it can key nothing: no port, a port configured
+  but not open, or no line set to CW. *)
+procedure TCWKeyerTests.Test_CPUKeyerMethodNamesItsLine;
+var
+   savedName: string;
+   savedPort: PortType;
+   savedSerial: TSerialPort;
+   savedDTR, savedRTS: tr4w_RTSDTRType;
+   port: TSerialPort;
+begin
+   BeginTest('Test_CPUKeyerMethodNamesItsLine');
+   CheckTrue(ActiveRadioPtr = @Radio1, 'precondition: radio 1 is active');
+   savedName   := Radio1.tKeyerPortName;
+   savedPort   := Radio1.tKeyerPort;
+   savedSerial := Radio1.tKeyerSerialPort;
+   savedDTR    := Radio1.tr4w_keyer_DTR_state;
+   savedRTS    := Radio1.tr4w_keyer_rts_state;
+   port := TSerialPort.Create('COM5');
+   try
+      CheckEquals(SCWMethodNone, CPUKeyerMethodLabel(nil), 'no radio');
+
+      Radio1.tKeyerPortName       := '';
+      Radio1.tKeyerPort           := NoPort;
+      Radio1.tKeyerSerialPort     := nil;
+      Radio1.tr4w_keyer_DTR_state := RtsDtr_CW;
+      Radio1.tr4w_keyer_rts_state := RtsDtr_PTT;
+      CheckEquals(SCWMethodNone, KeyerCPU.MethodLabel, 'no keyer port configured');
+      CheckFalse(KeyerCPU.CanKeyNow, 'no keyer port: dimmed');
+
+      Radio1.tKeyerPortName := 'COM5';
+      Radio1.tKeyerPort     := PortValueFromDeviceName('COM5');
+      CheckEquals(SCWMethodNone, KeyerCPU.MethodLabel, 'configured but not open');
+      CheckFalse(KeyerCPU.CanKeyNow, 'configured but not open: dimmed');
+
+      Radio1.tKeyerSerialPort := port;
+      CheckEquals('DTR', KeyerCPU.MethodLabel, 'the K4 on COM5: DTR = CW, RTS = PTT');
+      CheckTrue(KeyerCPU.CanKeyNow, 'DTR keys: not dimmed');
+
+      Radio1.tr4w_keyer_DTR_state := RtsDtr_PTT;
+      Radio1.tr4w_keyer_rts_state := RtsDtr_CW;
+      CheckEquals('RTS', KeyerCPU.MethodLabel, 'RTS = CW');
+
+      Radio1.tr4w_keyer_DTR_state := RtsDtr_CW;
+      CheckEquals('RTS', KeyerCPU.MethodLabel, 'both CW: RTS, as DriveCWLine keys');
+
+      Radio1.tr4w_keyer_DTR_state := RtsDtr_PTT;
+      Radio1.tr4w_keyer_rts_state := RtsDtr_Nothing;
+      CheckEquals(SCWMethodNone, KeyerCPU.MethodLabel, 'an open port with no line set to CW');
+      CheckFalse(KeyerCPU.CanKeyNow, 'no line set to CW: dimmed');
+   finally
+      Radio1.tKeyerPortName       := savedName;
+      Radio1.tKeyerPort           := savedPort;
+      Radio1.tKeyerSerialPort     := savedSerial;
+      Radio1.tr4w_keyer_DTR_state := savedDTR;
+      Radio1.tr4w_keyer_rts_state := savedRTS;
+      port.Free;
+   end;
 end;
 
 (* A WINKEYER THAT CANNOT OPEN SAYS WHY (review H5).  wkOpen returned False

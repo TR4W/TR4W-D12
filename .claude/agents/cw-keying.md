@@ -195,7 +195,58 @@ and Warn with the port name on a failure; `TCWKeyerCPU.SendString` logs ONE
 Warn per radio (`uCWKeyerCPU.CPUKeyerCannotKeyReason`: no port, not open, no
 line set to CW) until `InitializeKeyer` clears `CPUKeyerCannotKeyReported`.
 Log only -- no notice, no new user-visible string. PTT on the keyer port still
-loses to `wkTurnPTT` and `tPTTVIACAT` in `PTTOn`. Bench: `docs/BENCH_QUEUE.md`.
+loses to `wkTurnPTT` in `PTTOn`, and to `tPTTVIACAT` outside CW only (issue
+#427, below). Bench: `docs/BENCH_QUEUE.md`.
+
+## A keyer on the CAT port BORROWS the radio's port; no CAT PTT in CW (issue #427, 2026-12-07)
+
+K4 with CAT and keyer both on COM5 (DTR = CW, RTS = PTT): the keyer opened a
+SECOND handle on COM5, Windows refused it, and DTR never keyed while the radio
+was polled. **`LogRadio.AttachKeyerToCATPort` is the decision**, called first
+by `OpenKeyerPortFor`: when the keyer port NAME (`SameDeviceName`) is Radio1's
+or Radio2's serial CAT link, `tKeyerSerialPort` is that radio's
+`TFactoryRadioBase.LentSerialLinkPort` and nothing is opened. **The radio owns
+it** -- never Close or Free it. It survives `ReopenSerialPort` (reopened in
+place); `ShutDownRadioInterface` clears every reference first
+(`ForgetKeyerPortsLentBy`) and `CheckAndInitializePorts_ForThisRadio` re-lends
+(`ReattachKeyersToCATPorts`; Reset Radio Ports does not re-init the keyer). The
+keyer's resting levels (`KeyerLineIdleLevel`) are written into the radio's
+`serialDtr`/`serialRts`, so every reopen opens with them; a line set to Nothing
+keeps CAT's. A HamLib radio lends nothing (HamLib owns its handle).
+
+**CAT PTT is never sent in CW** (`LogRadio.CATPTTAllowed(mode, viaCommands)`,
+pure; NY4I): every other mode follows PTT VIA COMMANDS alone, because a
+sound-card voice keyer in SSB relies on it. The mode is `CATPTTModeFor`
+(ActiveMode for the active radio; the other radio's reported status mode,
+or ActiveMode while it has reported nothing -- NOT `ModeMemory`, which is 0 =
+CW until polled). RX is
+symmetric through the `CATPTTKeyed` latch: not sent when this path sent no TX,
+always sent when it did. A False from `tPTTVIACAT` is what lets `PTTOn` fall
+through to the keyer's PTT line. Pinned in `uTestKeyerPortApply`.
+
+## The main window's "WK" cell names the CW method that will key (2026-12-07)
+
+`mweWinKey` / `pnlWinKey` (names kept; a rename is a later follow-up) shows
+`ActiveCWKeyer.MethodLabel`, dimmed when `CanKeyNow` is False --
+`uStateBridge.ApplyKeyer`, which compares against the CONTROL (never a shadow)
+and logs `[CW] method is now <label>` once per change. **Each adapter states
+its own label; the view never branches on keyer type.** WinKeyer
+`WK<family> v<version>` (from `KeyerState.GetIdentity`) else `WK`; CAT `CAT`;
+YCCC `YCCC`; CPU `DTR`/`RTS` by **`LogRadio.CWKeyingLine`** -- the ONE line
+rule, which `DriveCWLine` and `CPUKeyerCannotKeyReason` also use (RTS wins if
+both are CW) -- or `uAppStrings.SCWMethodNone` (`CW: none`, dimmed) when
+`CPUKeyerCannotKeyReason` is not ''. Only the CPU keyer overrides `CanKeyNow`.
+The other labels are protocol/signal names and are NOT translated.
+
+**Re-evaluation is pushed, never polled.** `KeyerState` is the doorbell:
+the WinKeyer's own `Active`/`SetIdentity`, and `uKeyerState.NoteKeyingMayHaveChanged`
+(nil-safe; any thread) from `LogCW.InitializeKeyer`/`UnInitializeKeyer`, both
+exits of `CheckAndInitializePorts_ForThisRadio` (Reset Radio Ports, profile
+apply -- which is the only route CW BY CAT changes by), the SO2R swap in
+`logsubs1` beside `NoteActiveRadioChanged`, and `YCCCOpen`/`YCCCClose`. **A new
+input to `ActiveCWKeyer` must ring it too.** Pinned in `uTestCWKeyer`
+(`Test_CWKeyingLineIsOneRule`, `Test_EachKeyerNamesItsMethod`,
+`Test_CPUKeyerMethodNamesItsLine`); the cell itself is bench.
 
 ## An edited memory is an operator statement, and the log keeps it (Q9, Q113)
 

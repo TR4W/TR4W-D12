@@ -621,6 +621,16 @@ begin
 //          if WinKeySettings.wksKeyerMode = kmBugMode then TempInteger := TempInteger + 48;
 
   WinKeySettings.wksValueList.vlSpeedinWPM := ActiveRadioPtr.SpeedMemory;
+  (* WHAT THE KEYER IS GIVEN AT OPEN, AND IN WHAT TERMS (issue 428): a tester
+    saw the keyer go to 60 wpm after a settings edit. The speed here is the
+    radio's SpeedMemory; the pot's range is the value list's, while the pot
+    byte is read back below with wkMINWPM, a different minimum. *)
+  logger.Info('[WinKey] open: load-defaults speed=%d WPM (radio SpeedMemory), pot min=%d range=%d, ' +
+              'ignore speed pot=%s',
+              [Integer(WinKeySettings.wksValueList.vlSpeedinWPM),
+               Integer(WinKeySettings.wksValueList.vlMinWPM),
+               Integer(WinKeySettings.wksValueList.vlWPMRange),
+               BoolToStr(WinKeySettings.wksIgnoreSpeedSpot, True)]);
   wkWriteRaw(wkValueListBytes(WinKeySettings.wksValueList));
 //  wkSetupSpeedPot;
   wkSendByte(wkCMD_GETPOT);
@@ -1126,6 +1136,10 @@ begin
 {$IF WINKEYDEBUG}
 //              AddStringToTelnetConsole('speed pot byte');
 {$IFEND}
+              logger.Info('[WinKey] speed pot byte $%s -> %d WPM (pot byte - 128 + wkMINWPM %d), ignore speed pot=%s',
+                          [IntToHex(wkThreadReadBuffer[i], 2),
+                           Integer(wkThreadReadBuffer[i]) - 128 + wkMINWPM, wkMINWPM,
+                           BoolToStr(WinKeySettings.wksIgnoreSpeedSpot, True)]);
               if not WinKeySettings.wksIgnoreSpeedSpot then
                  begin
                  SetSpeed(wkThreadReadBuffer[i] - 128 + wkMINWPM);

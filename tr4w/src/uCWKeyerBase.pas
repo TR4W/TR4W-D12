@@ -96,6 +96,15 @@ type
         Default nil: a keyer that does not say keys nothing we can name, and
         uTestCWKeyer pins that all four adapters say. *)
       function KeyedRadio: RadioPtr; virtual;
+      (* WHAT THE MAIN WINDOW'S CW METHOD CELL SAYS while this keyer is
+        ActiveCWKeyer -- each adapter STATES its own, so the view never branches
+        on keyer type. Short: the cell (mweWinKey) is four characters wide.
+        Default Name. *)
+      function MethodLabel: string; virtual;
+      (* WHETHER THIS KEYER CAN KEY ANYTHING RIGHT NOW; the cell is dimmed when
+        it cannot. Default True: only the CPU keyer can be selected with nothing
+        to key (no open port, or no line set to CW). *)
+      function CanKeyNow: boolean; virtual;
       function Supports(cap: TCWKeyerCapability): boolean;
       property Name: string read FName;
       property Capabilities: TCWKeyerCapabilitySet read FCapabilities;
@@ -188,6 +197,16 @@ end;
 function TCWKeyer.KeyedRadio: RadioPtr;
 begin
    Result := nil;
+end;
+
+function TCWKeyer.MethodLabel: string;
+begin
+   Result := FName;
+end;
+
+function TCWKeyer.CanKeyNow: boolean;
+begin
+   Result := True;
 end;
 
 procedure TCWKeyer.EnsureSoleTransmitter(sendingOnActiveRadio: boolean);

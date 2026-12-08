@@ -700,12 +700,11 @@ end;
   nothing; `aKeyDown xor SerialInvert` is the same truth table with the meaning
   left in.
 
-  RTS WINS IF BOTH LINES ARE MARKED CW, because the original tested DTR first
-  and then let the RTS test overwrite the answer. That is almost certainly a
-  configuration nobody has, but it is behaviour and it is preserved. *)
+  WHICH LINE is LogRadio.CWKeyingLine -- the one rule, also what the main
+  window's CW method cell names (RTS wins if both are CW). *)
 procedure DriveCWLine(const aRadio: RadioPtr; const aKeyDown: boolean);
 var
-  useDTR, useRTS: boolean;
+  line: TCWKeyingLine;
   assert: boolean;
 begin
   if (aRadio = nil) or (aRadio^.tKeyerSerialPort = nil) then
@@ -713,19 +712,14 @@ begin
      Exit;
      end;
 
-  useDTR := aRadio^.tr4w_keyer_DTR_state = RtsDtr_CW;
-  useRTS := aRadio^.tr4w_keyer_rts_state = RtsDtr_CW;
-  if useRTS then
-     begin
-     useDTR := False;
-     end;
-  if not (useDTR or useRTS) then
+  line := CWKeyingLine(aRadio^.tr4w_keyer_DTR_state, aRadio^.tr4w_keyer_rts_state);
+  if line = cklNone then
      begin
      Exit;
      end;
 
   assert := aKeyDown xor SerialInvert;
-  if useDTR then
+  if line = cklDTR then
      begin
      aRadio^.tKeyerSerialPort.SetDTR(assert);
      end
@@ -1749,6 +1743,16 @@ begin
 
   portName := EffectiveDeviceName(aRadio^.tKeyerPortName, aRadio^.tKeyerPort);
 
+  (* THE KEYER PORT IS A RADIO'S CAT PORT: key on the radio's own open port,
+    never a second handle (issue #427 -- Windows refused the second open, so
+    DTR keying did nothing while the radio was connected). It logs its own
+    line. *)
+  if LogRadio.AttachKeyerToCATPort(aRadio) then
+     begin
+     CPUKeyer.KeyerInitialized := True;
+     Exit;
+     end;
+
   port := KeyerPortTable.Find(portName);
 
   if (port = nil) or (not port.IsOpen) then
@@ -2374,7 +2378,7 @@ end;
   cannot be handed a callback of the wrong shape. *)
 procedure AutoCQTick;
 var
-  TempChar                              : Char;
+  TempChar                              : AnsiChar;   (* a function-key code, by ordinal *)
 begin
   (* ONE SHOT. The Win32 timer was killed on entry and re-armed by whoever
     wanted another CQ; that is unchanged. *)
@@ -2387,7 +2391,7 @@ begin
   TempChar := AutoCQMemory;
   if (AutoCQMemory = F1) and Settings.Cq.RandomMode then
      begin
-     TempChar := Char(Random(4) + 112);
+     TempChar := AnsiChar(Random(4) + 112);
      end;
   if GetCQMemoryString(ActiveMode, TempChar) = '' then
      begin

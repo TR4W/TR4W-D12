@@ -762,7 +762,10 @@ function WSJTXIndicatorBack: tr4wColors;
   test can ask it.  See the implementation. }
 function PTTIndicatorBack: tr4wColors;
 
-procedure ProcessFuntionKeys(Key: integer);
+(* aKeypadDigit is the numeric-keypad digit that sent Key, or -1 for every
+  other caller: a keypad key that sends an EMPTY memory says so on the notice
+  line, once per press (issue #429). A real function key stays quiet. *)
+procedure ProcessFuntionKeys(Key: integer; aKeypadDigit: integer = -1);
 procedure CreateDirectoryIfNotExist;
 procedure CheckAndSetInitialExchangeCursorPos;
 procedure ClearInfoWindows;
@@ -8432,17 +8435,66 @@ begin
   FrmSetFocus;
 end;
 
-procedure ProcessFuntionKeys(Key: integer);
+var
+  (* The key and time of the last empty-keypad-memory notice: a held keypad
+    key auto-repeats its key-down (uFunctionKeys.KeypadNoticeIsNewPress).
+    Main thread only. *)
+  GLastKeypadNoticeKey: AnsiChar = #0;
+  GLastKeypadNoticeMs: QWord = 0;
+
+procedure ProcessFuntionKeys(Key: integer; aKeypadDigit: integer = -1);
+var
+  cqBank: boolean;
+  bankName: string;
+  notice: string;
 begin
   GetRealVirtualKey(Key);
 
+  (* AN EMPTY KEYPAD MEMORY SAYS SO (issue #429). Asked BEFORE the send: a
+    message can run commands that change the op mode, and the bank is the one
+    the send below reads -- the exchange memories in S&P, otherwise the CQ
+    memories only in CQ mode (SendFunctionKeyMessage). The send still runs
+    on an empty memory, as it always has. *)
+  notice := '';
+  cqBank := (OpMode2 <> SearchAndPounceOpMode) and (OpMode = CQOpMode);
+  if aKeypadDigit >= 0 then
+     begin
+     notice := KeypadEmptyMemoryNotice(aKeypadDigit, AnsiChar(Key), ActiveMode, cqBank);
+     end;
+
+  (* THE KEY CODE IS AN AnsiChar, BY ORDINAL, all the way to the memory
+    getters (112 = F1 .. 147 = AltF12). It was passed as a Char -- a WideChar
+    in this tree -- and the implicit WideChar -> AnsiChar conversion at the
+    getter went through the code page, which under UTF-8 turned every key
+    from #128 up (Ctrl-F5 .. Ctrl-F12, every Alt-F key) into '?', so those
+    keys sent nothing. *)
   if (OpMode2 = SearchAndPounceOpMode) then
      begin
-     ProcessExchangeFunctionKey(CHR(Key))
+     ProcessExchangeFunctionKey(AnsiChar(Key))
      end
   else
      begin
-     SendFunctionKeyMessage(CHR(Key), OpMode);
+     SendFunctionKeyMessage(AnsiChar(Key), OpMode);
+     end;
+
+  if notice <> '' then
+     begin
+     if KeypadNoticeIsNewPress(AnsiChar(Key), GetTickCount64,
+                               GLastKeypadNoticeKey, GLastKeypadNoticeMs) then
+        begin
+        if cqBank then
+           begin
+           bankName := 'CQ';
+           end
+        else
+           begin
+           bankName := 'EX';
+           end;
+        logger.Info('[Keypad] keypad %d sends %s (key #%d), %s %s memory is empty -- nothing sent',
+                    [aKeypadDigit, FunctionKeyDisplayName(AnsiChar(Key)), Key,
+                     ModeStringArray[ActiveMode], bankName]);
+        QuickDisplay(notice);
+        end;
      end;
 end;
 

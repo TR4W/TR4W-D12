@@ -677,6 +677,12 @@ begin
          begin
          logger.Warn('[TCI-SRV] PTT refused: NO POLL DURING PTT is set');
          end
+      else if not CATPTTAllowed(CATPTTModeFor(FRig), True) then
+         begin
+         (* Issue #427: no CAT PTT in CW -- the key line does it. *)
+         logger.Warn('[TCI-SRV] PTT refused: the radio is in CW, where PTT is ' +
+                     'never sent as a CAT command');
+         end
       else
          begin
          logger.Warn('[TCI-SRV] PTT refused: no radio driver');
@@ -1811,7 +1817,8 @@ begin
    //   1. 'PTT VIA COMMANDS' false  -> one DEBUG line, nothing sent
    //   2. Config.NoPollDuringPTT           -> no log at all, nothing sent
    //   3. it keys ActiveRadio, NOT the receiver the client addressed
-   // It returns False in the first two cases and every caller in the program
+   //   4. (issue #427) the radio is in CW -> one DEBUG line, nothing sent
+   // It returns False in cases 1, 2 and 4, and every caller in the program
    // ignores that.  Confirming trx:<n>,true after one of them fires tells the
    // client it is transmitting while the rig sits there -- the exact class of
    // silent downgrade this project keeps paying for, and worse here because
@@ -1896,7 +1903,8 @@ begin
          (not tPTTVIACATForRadio(@Radio2, False)) then
          begin
          logger.Error('[TCI-SRV] WATCHDOG: the unkey was REFUSED -- ' +
-                      'check "PTT VIA COMMANDS" and NO POLL DURING PTT');
+                      'check "PTT VIA COMMANDS", NO POLL DURING PTT and whether ' +
+                      'the radio is in CW (no CAT PTT there)');
          end;
    except
       on E: Exception do

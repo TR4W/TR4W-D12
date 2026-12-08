@@ -66,9 +66,15 @@ type
     At Length 255 that is a write past the end of the ShortString. Nothing
     reads that NUL any more; the four lines are gone with the pointers.
 
-    AnsiString and not string: the accessors around these take and return
-    ShortString, and an AnsiString assigned to a ShortString is not a
-    narrowing conversion where a UTF-16 one is. *)
+    AnsiString AND NOT string -- and the accessors take and return
+    AnsiString too, since 2026-12-07 (they were ShortString, which capped a
+    memory at 255 bytes and copied it on every read). A memory is BYTES:
+    SniffOutControlCharacters turns '<84>' into the single byte #132, and the
+    CPU keyer keys single bytes of #128 and up (the accented letters,
+    uTestCPUKeyerRing). A UTF-16 string cannot carry a byte that is not valid
+    UTF-8, so a `string` accessor would change keyed CW. Every reader is
+    8-bit as well (SendCrypticMessage, the Alt-P rows, the log), and an
+    AnsiString assigned to a ShortString is not a narrowing conversion. *)
   FunctionKeyMemoryArray = array[CW..Phone, F1..AltF12] of AnsiString;
 
   CWMessageCommandType = (NoCWCommand,
@@ -89,7 +95,10 @@ var
     read them only to show two permanently empty rows. *)
   PrevNr                                : Str10;   // 4.53.2
 
-  AutoCQMemory                          : Char = CHR(112);
+  (* The auto-CQ memory's function-key code (F1 = #112 .. AltF12 = #147). An
+    AnsiChar, by ordinal: as a Char (a WideChar here) every Ctrl/Alt memory
+    reached the getters as '?' and auto-CQ sent nothing. *)
+  AutoCQMemory                          : AnsiChar = CHR(112);
   CWMessageCommand                      : CWMessageCommandType {= NoCWCommand};
   CQMemory                              : FunctionKeyMemoryArray;
   EXMemory                              : FunctionKeyMemoryArray;
@@ -161,8 +170,11 @@ procedure SetSpeed(Speed: integer {byte});
 procedure SetPTT;
 procedure UnInitializeKeyer;
 
-function GetCQMemoryString(Mode: ModeType; Key: AnsiChar): ShortString; {KK1L: 6.73 Added mode}
-function GetEXMemoryString(Mode: ModeType; Key: AnsiChar): ShortString; {KK1L: 6.73 Added mode}
+(* '' for a key outside F1..AltF12 or a mode with no memory row, with an
+  Error in the log naming both -- a read outside the array dereferenced
+  whatever global sits beside it. *)
+function GetCQMemoryString(Mode: ModeType; Key: AnsiChar): AnsiString;
+function GetEXMemoryString(Mode: ModeType; Key: AnsiChar): AnsiString;
 
 procedure MemoryProgram;
 
@@ -185,7 +197,8 @@ function TimeString: Str10;
   note there records the out-of-bounds New() that caused the Ctrl-P crash of
   2026-08-15. This applies what it names and latches it; it writes nothing
   to the log. *)
-function TryApplyMessageCommand(const aCommand, aValue: ShortString): boolean;
+function TryApplyMessageCommand(const aCommand: ShortString;
+                                const aValue: AnsiString): boolean;
 
 (* WHICH MEMORY A COMMAND NAMES, WITHOUT APPLYING ANYTHING -- the parse half
   of TryApplyMessageCommand, lifted 2026-10-23 when the log became its
@@ -214,8 +227,8 @@ function MessageMemoryCommand(aCQBank: boolean; aMode: ModeType;
   second user. *)
 function MemoryKeyId(aKey: AnsiChar): AnsiString;
 
-procedure SetCQMemoryString(Mode: ModeType; Key: AnsiChar; MemoryString: ShortString {Str80});
-procedure SetEXMemoryString(Mode: ModeType; Key: AnsiChar; MemoryString: ShortString {Str80});
+procedure SetCQMemoryString(Mode: ModeType; Key: AnsiChar; const MemoryString: AnsiString);
+procedure SetEXMemoryString(Mode: ModeType; Key: AnsiChar; const MemoryString: AnsiString);
 
 (* AN OPERATOR-STATED MEMORY SURVIVES RE-SELECTING THE CONTEST -- Q9
   (2026-10-17) -- AND A RESTART -- Q113 (2026-10-23); see the
@@ -232,14 +245,14 @@ procedure NoteEXMemoryStatedByOperator(Mode: ModeType; Key: AnsiChar);
 function EXMemoryIsOperatorStated(Mode: ModeType; Key: AnsiChar): boolean;
 procedure ForgetMemoryStatementsOfOtherContests(aContest: TContestHandle);
 procedure SetContestDefaultCQMemoryString(Mode: ModeType; Key: AnsiChar;
-                                          MemoryString: ShortString);
+                                          const MemoryString: AnsiString);
 procedure SetContestDefaultEXMemoryString(Mode: ModeType; Key: AnsiChar;
-                                          MemoryString: ShortString);
+                                          const MemoryString: AnsiString);
 procedure SetContestDefaultEXCaptionMemoryString(Mode: ModeType; Key: AnsiChar;
-                                                 MemoryString: ShortString);
+                                                 const MemoryString: AnsiString);
 
-procedure SetCQCaptionMemoryString(Mode: ModeType; Key: AnsiChar; MemoryString: ShortString);
-procedure SetEXCaptionMemoryString(Mode: ModeType; Key: AnsiChar; MemoryString: ShortString);
+procedure SetCQCaptionMemoryString(Mode: ModeType; Key: AnsiChar; const MemoryString: AnsiString);
+procedure SetEXCaptionMemoryString(Mode: ModeType; Key: AnsiChar; const MemoryString: AnsiString);
 
 procedure SetNewCodeSpeed;
 procedure SetUpToSendOnActiveRadio;
@@ -281,6 +294,7 @@ uses
   uCWKeyerWinKey,
   uCWKeyerYCCC,
   uCWKeyerCPU,
+  uKeyerState,      (* KeyingMayHaveChanged -- the CW method cell re-asks *)
   (* LogStoreRecordContestStatement -- a line-input memory edit is committed
      to the log as it is made (R2, 2026-10-23). *)
   uLogStore,
@@ -1259,7 +1273,7 @@ begin
 
            repeat
              TempString                                      := LineInput('Msg = ',
-               GetCQMemoryString(ActiveMode, FunctionKey), {KK1L: 6.73 Added mode}
+               GetCQMemoryString(ActiveMode, AnsiChar(Ord(FunctionKey))), {KK1L: 6.73 Added mode}
                True,
                (ActiveMode = Phone) and (Settings.Dvk.Enable or (ActiveDVKPort <> NoPort)));
 
@@ -1288,7 +1302,7 @@ begin
 
            if (TempString <> EscapeKey) and
                {KK1L: 6.73 Added mode}
-           (GetCQMemoryString(ActiveMode, FunctionKey) <> TempString) then
+           (GetCQMemoryString(ActiveMode, AnsiChar(Ord(FunctionKey))) <> TempString) then
               begin
               SetCQMemoryString(ActiveMode, AnsiChar(Ord(FunctionKey)), TempString);
               (* THE OPERATOR STATED IT -- Q9: set-up leaves it alone now, and
@@ -1372,7 +1386,7 @@ begin
            repeat
              TempString                                      := LineInput('Msg = ',
                  {KK1L: 6.73 Added mode to GetExMemoryString}
-               GetEXMemoryString(ActiveMode, FunctionKey),
+               GetEXMemoryString(ActiveMode, AnsiChar(Ord(FunctionKey))),
                True,
                (ActiveMode = Phone) and (Settings.Dvk.Enable or (ActiveDVKPort <> NoPort)));
 
@@ -1853,228 +1867,55 @@ begin
   end;
 end;
 
-function GetCQMemoryString(Mode: ModeType; Key: AnsiChar): ShortString; {KK1L: 6.73 Added Mode to do split mode}
+(* THE GUARD EVERY ACCESSOR SHARES -- defined below, beside its long note. *)
+function FunctionKeyMemorySlot(const aWho: string; var aMode: ModeType;
+                               aKey: AnsiChar): boolean; forward;
 
-{VAR Mode: ModeType;}{KK1L: 6.73 Removed}
-
+(* THE READ IS GUARDED AS THE WRITE IS (2026-12-07). An access violation was
+  seen once in this getter: fpc_ansistr_to_shortstr reading a bad AnsiString
+  pointer out of a memory slot. Not reproduced. Until then the CQ getter
+  checked the mode only and the EX getter checked nothing, so a key outside
+  F1..AltF12 read a pointer out of whichever global sits beside the array --
+  CQMemory, EXMemory and the two caption arrays are adjacent -- and the copy
+  to the ShortString result dereferenced it. FunctionKeyMemorySlot refuses
+  that key, or a mode with no row, with an Error naming both, and the getter
+  returns ''. Digital reads the CW row and FM the Phone row, as before. *)
+function GetCQMemoryString(Mode: ModeType; Key: AnsiChar): AnsiString;
 begin
-  {Mode                                                     := ActiveMode;}{KK1L: 6.73 Removed}
-
-  { THE FIRST INDEX NEEDS THE SAME CARE AS THE SECOND, and it was the half
-    that was missing.
-
-    ModeType is (CW, Digital, Phone, Both, NoMode, FM) -- six values --
-    while FunctionKeyMemoryArray is array[CW..Phone, ...], which is the
-    first THREE. Mapping Digital to CW covered one of the three strays and
-    left Both, NoMode and FM writing a whole ROW or more past the array: 36
-    pointers, 144 bytes, landing squarely in the next one along. Range
-    checking is off, so it does not raise -- it plants a New()ed pointer in
-    a slot nothing allocated, and the fault surfaces later in whoever reads
-    it. ShowFMessages folds FM into Phone for exactly this reason
-    (uFunctionKeys.pas:263); the setters never got the same treatment.
-
-    ActiveMode reaches here directly (LogCW.pas:1386, :1490), so this is not
-    a theoretical argument about what a caller might pass. }
-  if Mode = Digital then
+  Result := '';
+  if not FunctionKeyMemorySlot('GetCQMemoryString', Mode, Key) then
      begin
-     Mode                               := CW;
-     end;
-  if Mode = FM then
-     begin
-     Mode                               := Phone;
-     end;
-  if (Mode < CW) or (Mode > Phone) then
-     begin
-     logger.Error('[GetCQMemoryString] mode %d has no memory row (CW..Phone only) -- ignored',
-                  [Ord(Mode)]);
-     // Result FIRST. A bare Exit from a ShortString function returns
-     // whatever the stack held -- the same defect as the garbage that
-     // filled the exchange window this morning.
-     Result := '';
      Exit;
      end;
-
-  GetCQMemoryString                                         := '';
-  if Mode < Both then
-     begin
-     GetCQMemoryString := CQMemory[Mode, Key];
-     end;
-
-    
+  Result := CQMemory[Mode, Key];
 end;
 
-function GetEXMemoryString(Mode: ModeType; Key: AnsiChar): ShortString; {KK1L: 6.73 Added Mode to do split mode}
-
-{VAR Mode: ModeType;}{KK1L: 6.73 Removed}
-
+function GetEXMemoryString(Mode: ModeType; Key: AnsiChar): AnsiString;
 begin
-  {Mode                                                     := ActiveMode;}{KK1L: 6.73 Removed}
-
-  { THE FIRST INDEX NEEDS THE SAME CARE AS THE SECOND, and it was the half
-    that was missing.
-
-    ModeType is (CW, Digital, Phone, Both, NoMode, FM) -- six values --
-    while FunctionKeyMemoryArray is array[CW..Phone, ...], which is the
-    first THREE. Mapping Digital to CW covered one of the three strays and
-    left Both, NoMode and FM writing a whole ROW or more past the array: 36
-    pointers, 144 bytes, landing squarely in the next one along. Range
-    checking is off, so it does not raise -- it plants a New()ed pointer in
-    a slot nothing allocated, and the fault surfaces later in whoever reads
-    it. ShowFMessages folds FM into Phone for exactly this reason
-    (uFunctionKeys.pas:263); the setters never got the same treatment.
-
-    ActiveMode reaches here directly (LogCW.pas:1386, :1490), so this is not
-    a theoretical argument about what a caller might pass. }
-  if Mode = Digital then
+  Result := '';
+  if not FunctionKeyMemorySlot('GetEXMemoryString', Mode, Key) then
      begin
-     Mode                               := CW;
-     end;
-  if Mode = FM then
-     begin
-     Mode                               := Phone;
-     end;
-  if (Mode < CW) or (Mode > Phone) then
-     begin
-     logger.Error('[GetEXMemoryString] mode %d has no memory row (CW..Phone only) -- ignored',
-                  [Ord(Mode)]);
-     // Result FIRST. A bare Exit from a ShortString function returns
-     // whatever the stack held -- the same defect as the garbage that
-     // filled the exchange window this morning.
-     Result := '';
      Exit;
      end;
-
-  GetEXMemoryString := EXMemory[Mode, Key];
+  Result := EXMemory[Mode, Key];
 end;
 
-procedure SetCQCaptionMemoryString(Mode: ModeType; Key: AnsiChar; MemoryString: ShortString);
-
+(* THE CAPTION SETTERS USE THE SAME GUARD. Each held its own copy of the key
+  and mode checks until 2026-12-07; the copies said the same thing, and the
+  reasoning is with FunctionKeyMemorySlot. *)
+procedure SetCQCaptionMemoryString(Mode: ModeType; Key: AnsiChar; const MemoryString: AnsiString);
 begin
-
-  { REFUSE A KEY THIS ARRAY CANNOT HOLD.
-
-    FunctionKeyMemoryArray is [CW..Phone, F1..AltF12] -- 112..147. Range checking
-    is off in this build, so an index outside that does not raise: it writes a
-    heap pointer into whatever global happens to sit there, and the damage
-    surfaces somewhere else entirely. That is exactly what happened on
-    2026-08-15: a config line whose key prefix was not F/A/C produced CHR(1..12)
-    here, and the crash appeared later in ShowFMessages dereferencing a
-    neighbouring global that now looked like a valid pointer.
-
-    The caller was fixed too, but this is the layer that owns the invariant, and
-    a silent out-of-bounds write is worth refusing wherever it arrives from. }
-  { ORDINALS, NOT A SET. `Key in [F1..AltF12]` rejected key #139 at run time
-    even though F1 = CHR(112) and AltF12 = CHR(147) -- it is inside the
-    range by inspection, and a standalone probe with the same mode switches
-    agrees. Char is WideChar here -- tr4w.inc turns on the UnicodeStrings
-    mode switch -- and a set
-    of WideChar is not something to rely on; the first version of this guard
-    silently discarded every Alt-F memory during config load.
-
-    Comparing ordinals says exactly what is meant and cannot be affected by
-    the set representation. The bounds are logged with any rejection so a
-    future surprise names its own numbers instead of needing a probe. }
-  if (Ord(Key) < Ord(F1)) or (Ord(Key) > Ord(AltF12)) then
+  if not FunctionKeyMemorySlot('SetCQCaptionMemoryString', Mode, Key) then
      begin
-     logger.Error('[SetCQCaptionMemoryString] key #%d is outside F1..AltF12 (%d..%d) -- ignored',
-                  [Ord(Key), Ord(F1), Ord(AltF12)]);
      Exit;
      end;
-
-  { THE FIRST INDEX NEEDS THE SAME CARE AS THE SECOND, and it was the half
-    that was missing.
-
-    ModeType is (CW, Digital, Phone, Both, NoMode, FM) -- six values --
-    while FunctionKeyMemoryArray is array[CW..Phone, ...], which is the
-    first THREE. Mapping Digital to CW covered one of the three strays and
-    left Both, NoMode and FM writing a whole ROW or more past the array: 36
-    pointers, 144 bytes, landing squarely in the next one along. Range
-    checking is off, so it does not raise -- it plants a New()ed pointer in
-    a slot nothing allocated, and the fault surfaces later in whoever reads
-    it. ShowFMessages folds FM into Phone for exactly this reason
-    (uFunctionKeys.pas:263); the setters never got the same treatment.
-
-    ActiveMode reaches here directly (LogCW.pas:1386, :1490), so this is not
-    a theoretical argument about what a caller might pass. }
-  if Mode = Digital then
-     begin
-     Mode                               := CW;
-     end;
-  if Mode = FM then
-     begin
-     Mode                               := Phone;
-     end;
-  if (Mode < CW) or (Mode > Phone) then
-     begin
-     logger.Error('[SetCQCaptionMemoryString] mode %d has no memory row (CW..Phone only) -- ignored',
-                  [Ord(Mode)]);
-     Exit;
-     end;
-
   CQCaptionMemory[Mode, Key] := MemoryString;
 end;
 
-procedure SetEXCaptionMemoryString(Mode: ModeType; Key: AnsiChar; MemoryString: ShortString);
-
+procedure SetEXCaptionMemoryString(Mode: ModeType; Key: AnsiChar; const MemoryString: AnsiString);
 begin
-
-  { REFUSE A KEY THIS ARRAY CANNOT HOLD.
-
-    FunctionKeyMemoryArray is [CW..Phone, F1..AltF12] -- 112..147. Range checking
-    is off in this build, so an index outside that does not raise: it writes a
-    heap pointer into whatever global happens to sit there, and the damage
-    surfaces somewhere else entirely. That is exactly what happened on
-    2026-08-15: a config line whose key prefix was not F/A/C produced CHR(1..12)
-    here, and the crash appeared later in ShowFMessages dereferencing a
-    neighbouring global that now looked like a valid pointer.
-
-    The caller was fixed too, but this is the layer that owns the invariant, and
-    a silent out-of-bounds write is worth refusing wherever it arrives from. }
-  { ORDINALS, NOT A SET. `Key in [F1..AltF12]` rejected key #139 at run time
-    even though F1 = CHR(112) and AltF12 = CHR(147) -- it is inside the
-    range by inspection, and a standalone probe with the same mode switches
-    agrees. Char is WideChar here -- tr4w.inc turns on the UnicodeStrings
-    mode switch -- and a set
-    of WideChar is not something to rely on; the first version of this guard
-    silently discarded every Alt-F memory during config load.
-
-    Comparing ordinals says exactly what is meant and cannot be affected by
-    the set representation. The bounds are logged with any rejection so a
-    future surprise names its own numbers instead of needing a probe. }
-  if (Ord(Key) < Ord(F1)) or (Ord(Key) > Ord(AltF12)) then
+  if not FunctionKeyMemorySlot('SetEXCaptionMemoryString', Mode, Key) then
      begin
-     logger.Error('[SetEXCaptionMemoryString] key #%d is outside F1..AltF12 (%d..%d) -- ignored',
-                  [Ord(Key), Ord(F1), Ord(AltF12)]);
-     Exit;
-     end;
-
-  { THE FIRST INDEX NEEDS THE SAME CARE AS THE SECOND, and it was the half
-    that was missing.
-
-    ModeType is (CW, Digital, Phone, Both, NoMode, FM) -- six values --
-    while FunctionKeyMemoryArray is array[CW..Phone, ...], which is the
-    first THREE. Mapping Digital to CW covered one of the three strays and
-    left Both, NoMode and FM writing a whole ROW or more past the array: 36
-    pointers, 144 bytes, landing squarely in the next one along. Range
-    checking is off, so it does not raise -- it plants a New()ed pointer in
-    a slot nothing allocated, and the fault surfaces later in whoever reads
-    it. ShowFMessages folds FM into Phone for exactly this reason
-    (uFunctionKeys.pas:263); the setters never got the same treatment.
-
-    ActiveMode reaches here directly (LogCW.pas:1386, :1490), so this is not
-    a theoretical argument about what a caller might pass. }
-  if Mode = Digital then
-     begin
-     Mode                               := CW;
-     end;
-  if Mode = FM then
-     begin
-     Mode                               := Phone;
-     end;
-  if (Mode < CW) or (Mode > Phone) then
-     begin
-     logger.Error('[SetEXCaptionMemoryString] mode %d has no memory row (CW..Phone only) -- ignored',
-                  [Ord(Mode)]);
      Exit;
      end;
   EXCaptionMemory[Mode, Key] := MemoryString;
@@ -2122,9 +1963,9 @@ begin
   Result := False;
   if (Ord(aKey) < Ord(F1)) or (Ord(aKey) > Ord(AltF12)) then
      begin
-     logger.Error('[%s] key #%d is outside F1..AltF12 (%d..%d) -- ignored, it '
-                  + 'would have written into the next array',
-                  [aWho, Ord(aKey), Ord(F1), Ord(AltF12)]);
+     logger.Error('[%s] key #%d (mode %d) is outside F1..AltF12 (%d..%d) -- ignored; '
+                  + 'it would have read or written a neighbouring global',
+                  [aWho, Ord(aKey), Ord(aMode), Ord(F1), Ord(AltF12)]);
      Exit;
      end;
 
@@ -2156,11 +1997,11 @@ end;
 
   Called AFTER SniffOutControlCharacters, so a .cfg's textual '<03>' is the
   byte by then. Byte for byte ({ for Ctrl-C, } for Ctrl-D, $ for a leading
-  Ctrl-A), so a 255-byte memory still fits. A pair whose body names no
+  Ctrl-A), so the length does not change. A pair whose body names no
   command (a typo) or holds a brace or another control character stays as
   it was and still runs as before; the log says so. *)
 procedure UpgradeMemoryBookends(const aBank: string; Mode: ModeType; Key: AnsiChar;
-                                var MemoryString: ShortString);
+                                var MemoryString: AnsiString);
 var
   upgraded: AnsiString;
   converted, leftAlone: integer;
@@ -2170,10 +2011,10 @@ begin
      Exit;
      end;
 
-  upgraded := UpgradeMessageBookends(AnsiString(MemoryString), converted, leftAlone);
+  upgraded := UpgradeMessageBookends(MemoryString, converted, leftAlone);
   if converted > 0 then
      begin
-     MemoryString := ShortString(upgraded);
+     MemoryString := upgraded;
      logger.Info('[Messages] %s memory %d/%d: %d <03>..<04> command(s) now written in braces',
                  [aBank, Ord(Mode), Ord(Key), converted]);
      end;
@@ -2186,8 +2027,9 @@ begin
      end;
 end;
 
-procedure SetCQMemoryString(Mode: ModeType; Key: AnsiChar; MemoryString: ShortString {Str80});
-
+procedure SetCQMemoryString(Mode: ModeType; Key: AnsiChar; const MemoryString: AnsiString);
+var
+  text: AnsiString;
 begin
   if not FunctionKeyMemorySlot('SetCQMemoryString', Mode, Key) then
      begin
@@ -2196,9 +2038,10 @@ begin
 
   (* KK1L: 6.72 NOTE This is where I should interpret the string just as if
     it were being read from LOGCFG.DAT *)
-  SniffOutControlCharacters(MemoryString); (* KK1L: 6.72 *)
-  UpgradeMemoryBookends('CQ', Mode, Key, MemoryString);
-  CQMemory[Mode, Key] := MemoryString;
+  text := MemoryString;
+  SniffOutControlCharacters(text); (* KK1L: 6.72 *)
+  UpgradeMemoryBookends('CQ', Mode, Key, text);
+  CQMemory[Mode, Key] := text;
 end;
 
 (* THE MEMORIES THE OPERATOR HAS STATED THIS CONTEST -- Q9 (NY4I,
@@ -2293,7 +2136,7 @@ begin
 end;
 
 procedure SetContestDefaultCQMemoryString(Mode: ModeType; Key: AnsiChar;
-                                          MemoryString: ShortString);
+                                          const MemoryString: AnsiString);
 begin
   if CQMemoryIsOperatorStated(Mode, Key) then
      begin
@@ -2303,7 +2146,7 @@ begin
 end;
 
 procedure SetContestDefaultEXMemoryString(Mode: ModeType; Key: AnsiChar;
-                                          MemoryString: ShortString);
+                                          const MemoryString: AnsiString);
 begin
   if EXMemoryIsOperatorStated(Mode, Key) then
      begin
@@ -2313,7 +2156,7 @@ begin
 end;
 
 procedure SetContestDefaultEXCaptionMemoryString(Mode: ModeType; Key: AnsiChar;
-                                                 MemoryString: ShortString);
+                                                 const MemoryString: AnsiString);
 begin
   if EXMemoryIsOperatorStated(Mode, Key) then
      begin
@@ -2322,8 +2165,9 @@ begin
   SetEXCaptionMemoryString(Mode, Key, MemoryString);
 end;
 
-procedure SetEXMemoryString(Mode: ModeType; Key: AnsiChar; MemoryString: ShortString {Str80});
-
+procedure SetEXMemoryString(Mode: ModeType; Key: AnsiChar; const MemoryString: AnsiString);
+var
+  text: AnsiString;
 begin
   if not FunctionKeyMemorySlot('SetEXMemoryString', Mode, Key) then
      begin
@@ -2332,9 +2176,10 @@ begin
 
   (* KK1L: 6.72 NOTE This is where I should interpret the string just as if
     it were being read from LOGCFG.DAT *)
-  SniffOutControlCharacters(MemoryString); (* KK1L: 6.72 *)
-  UpgradeMemoryBookends('EX', Mode, Key, MemoryString);
-  EXMemory[Mode, Key] := MemoryString;
+  text := MemoryString;
+  SniffOutControlCharacters(text); (* KK1L: 6.72 *)
+  UpgradeMemoryBookends('EX', Mode, Key, text);
+  EXMemory[Mode, Key] := text;
 end;
 
 procedure InitializeKeyer;
@@ -2346,6 +2191,8 @@ begin
   // see the final keyer settings: one Warn per conflicting combination, rather
   // than the operator discovering the precedence by experiment.
   WarnIfKeyerConfigsConflict;
+  (* The keyer ports were (re)opened: the CW method cell asks again. *)
+  NoteKeyingMayHaveChanged;
 end;
 
 procedure UnInitializeKeyer;
@@ -2353,6 +2200,7 @@ procedure UnInitializeKeyer;
 begin
   //  if CPUKeyer.KeyerInitialized then
   CPUKeyer.UnInitializeKeyer;
+  NoteKeyingMayHaveChanged;
 end;
 
 procedure SetUpToSendOnActiveRadio;
@@ -2555,14 +2403,14 @@ end;
 
 function MemoryKeyId(aKey: AnsiChar): AnsiString;
 begin
-   (* BY ORDINAL, AND THAT IS THE WHOLE POINT. The memory keys are AnsiChar
-     codes 112..147, and KeyId takes a Char, which tr4w.inc makes a
-     WideChar. Char(anAnsiChar) is a CODE-PAGE CONVERSION, not a cast: #139
-     (AltF4) arrives as U+2039, which is no function key, so KeyId answered
-     '' for nearly every Ctrl and every Alt key -- the codes from #128 up.
-     The log's capture skipped every one of them (found by Q113's test,
-     2026-10-23). Char(Ord(...)) keeps the code. *)
-   Result := AnsiString(KeyId(Char(Ord(aKey))));
+   (* NO CONVERSION, AND THAT IS THE WHOLE POINT. The memory keys are
+     AnsiChar codes 112..147, and so is KeyId's parameter now. It took a
+     Char (a WideChar here), and Char(anAnsiChar) is a CODE-PAGE CONVERSION,
+     not a cast: #139 (AltF4) arrived as U+2039, which is no function key,
+     so KeyId answered '' for nearly every Ctrl and every Alt key -- the
+     codes from #128 up. The log's capture skipped every one of them (found
+     by Q113's test, 2026-10-23). *)
+   Result := AnsiString(KeyId(aKey));
 end;
 
 function MessageMemoryCommand(aCQBank: boolean; aMode: ModeType;
@@ -2748,7 +2596,7 @@ begin
    Result := True;
 end;
 
-function TryApplyMessageCommand(const aCommand, aValue: ShortString): boolean;
+function TryApplyMessageCommand(const aCommand: ShortString; const aValue: AnsiString): boolean;
 var
    cqBank: boolean;
    mode: ModeType;

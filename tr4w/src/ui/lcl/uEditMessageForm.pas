@@ -132,14 +132,16 @@ procedure ShowEditMessage(const aRow: integer);
   not stated, a batch run). Never raises. A plain procedure, so the test
   program drives the production path without a form. *)
 function ApplyAcceptedMessageEdit(const aKeyName: AnsiString;
-                                  const aText: ShortString;
+                                  const aText: AnsiString;
                                   aHasCaption: boolean;
-                                  const aCaption: ShortString): boolean;
+                                  const aCaption: AnsiString): boolean;
 
 (* DOES THIS EDIT FIT WHERE IT IS KEPT -- issue 302, 2026-11-12.
 
-  A message and its caption are ShortStrings all the way down (the escape
-  resolver, LogCW's memories), so they hold 255 BYTES of the control's text
+  A message and its caption hold 255 BYTES by a limit STATED IN CODE
+  (MessageEditFits, and again in ApplyAcceptedMessageEdit), not by the width
+  of a type; the keying path still cuts at 160 (SendCrypticMessage). It is
+  255 bytes of the control's text
   -- fewer characters than that when the text is not ASCII. OK used to cut
   a longer one in silence; it is refused instead, and the dialog stays open.
   aText is the text AS IT WILL BE STORED, in bytes as the LCL holds them: for
@@ -418,7 +420,7 @@ end;
 
 (* ONE FIELD OF AN ACCEPTED EDIT, APPLIED. Nothing is written here; see
   ApplyAcceptedMessageEdit. *)
-procedure ApplyMessageField(const aKey: AnsiString; const aCheckValue: ShortString);
+procedure ApplyMessageField(const aKey: AnsiString; const aCheckValue: AnsiString);
 var
    k: ShortString;
 begin
@@ -504,10 +506,27 @@ begin
 end;
 
 function ApplyAcceptedMessageEdit(const aKeyName: AnsiString;
-                                  const aText: ShortString;
+                                  const aText: AnsiString;
                                   aHasCaption: boolean;
-                                  const aCaption: ShortString): boolean;
+                                  const aCaption: AnsiString): boolean;
 begin
+   (* THE 255-BYTE LIMIT IS STATED HERE, NOT LEFT TO THE TYPE (NY4I,
+     2026-12-07). These were ShortStrings, which cut at 255 silently and
+     only because of what a ShortString is; a caller that skipped
+     MessageEditFits would have been truncated without a word. The dialog
+     refuses an over-long edit before it gets here, so this is the second
+     line: refuse, say so, apply nothing. *)
+   if (not MessageEditFits(aText)) or
+      (aHasCaption and (not MessageEditFits(aCaption))) then
+      begin
+      logger.Error('[EditMessage] %s: text %d bytes, caption %d bytes; a message ' +
+                   'holds %d -- not applied',
+                   [string(aKeyName), Length(aText), Length(aCaption),
+                    MESSAGE_EDIT_MAX_BYTES]);
+      Result := False;
+      Exit;
+      end;
+
    ApplyMessageField(aKeyName, aText);
 
    (* AN EMPTY CAPTION IS PASSED ON AS AN EMPTY VALUE. A nil stood here once,
@@ -658,8 +677,7 @@ begin
 
    (* NO FILE IS WRITTEN HERE -- neither the contest .cfg nor tr4w.ini. The
      edit is applied, and committed to the contest log
-     (ApplyAcceptedMessageEdit). The stored text fits 255 bytes (checked
-     above), so the ShortString conversion below cuts nothing. *)
+     (ApplyAcceptedMessageEdit), which states the 255-byte limit itself. *)
 
    (* NO CAPTION FOR AN "OTHER" MESSAGE: it has no function-key button.
 
@@ -672,9 +690,9 @@ begin
      second dialog here would repeat the first on every later edit. False is
      also the ordinary answer for a message template the operator has not
      stated, which is no failure at all. *)
-   ApplyAcceptedMessageEdit(AnsiString(lblKeyName.Caption), ShortString(stored),
+   ApplyAcceptedMessageEdit(AnsiString(lblKeyName.Caption), stored,
                             MesWindow <> OtherMsgWin,
-                            ShortString(AnsiString(edtCaption.Text)));
+                            AnsiString(edtCaption.Text));
 
    (* SAVED, AND THEN TOLD (2026-12-03): a message keying a name while SAY
      HI is off is kept, and the operator learns the name will not go out.

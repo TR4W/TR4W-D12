@@ -75,6 +75,8 @@ type
       (* The radio SendString keys -- LogCW.KeyerOutputRadioPtr -- or nil when
         CATCanKey says CWByCATSend will key nothing there. *)
       function KeyedRadio: RadioPtr; override;
+      (* 'CAT' -- a technical label, not translated. *)
+      function MethodLabel: string; override;
       // SetSpeed: inherited no-op.  Radio speed-sync is orthogonal to which
       // keyer keys (it must fire even when the WinKeyer keys), so it stays in
       // the LogCW facade, not here.
@@ -310,6 +312,11 @@ begin
       begin
       Result := nil;
       end;
+end;
+
+function TCWKeyerCAT.MethodLabel: string;
+begin
+   Result := 'CAT';
 end;
 
 procedure TCWKeyerCAT.SendChar(ch: Char);

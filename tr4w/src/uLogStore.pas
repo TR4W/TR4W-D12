@@ -2276,14 +2276,14 @@ begin
    if aCQBank then
       begin
       kind := 'CQ';
-      text := AnsiString(GetCQMemoryString(aMode, aKey));
+      text := GetCQMemoryString(aMode, aKey);
       caption := CQCaptionMemory[aMode, aKey];
       edited := CQMemoryIsOperatorStated(aMode, aKey);
       end
    else
       begin
       kind := 'EX';
-      text := AnsiString(GetEXMemoryString(aMode, aKey));
+      text := GetEXMemoryString(aMode, aKey);
       caption := EXCaptionMemory[aMode, aKey];
       edited := EXMemoryIsOperatorStated(aMode, aKey);
       end;
@@ -2388,14 +2388,14 @@ begin
            and flags it edited again at the next close. *)
          if row.Kind = 'CQ' then
             begin
-            SetCQMemoryString(mode, key, ShortString(row.Text));
-            SetCQCaptionMemoryString(mode, key, ShortString(row.Caption));
+            SetCQMemoryString(mode, key, row.Text);
+            SetCQCaptionMemoryString(mode, key, row.Caption);
             NoteCQMemoryStatedByOperator(mode, key);
             end
          else
             begin
-            SetEXMemoryString(mode, key, ShortString(row.Text));
-            SetEXCaptionMemoryString(mode, key, ShortString(row.Caption));
+            SetEXMemoryString(mode, key, row.Text);
+            SetEXCaptionMemoryString(mode, key, row.Caption);
             NoteEXMemoryStatedByOperator(mode, key);
             end;
          Inc(Result);

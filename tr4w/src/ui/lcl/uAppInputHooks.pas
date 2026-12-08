@@ -199,14 +199,9 @@ begin
          begin
          Exit;
          end;
-      if Key <> VK_NUMPAD0 then
-         begin
-         ProcessFuntionKeys(Key + 27);
-         end
-      else
-         begin
-         ProcessFuntionKeys(Key + 37);
-         end;
+      (* The digit goes with the key, so an empty memory is reported
+        (issue #429); keypad 1..9 send Ctrl-F1..Ctrl-F9, keypad 0 Ctrl-F10. *)
+      ProcessFuntionKeys(KeypadFunctionKey(Key), Key - VK_NUMPAD0);
       Key := VK_UNKNOWN;
       Exit;
       end;

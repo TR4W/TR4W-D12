@@ -95,6 +95,8 @@ const
 
 type
    tr4w_RTSDTRType = (RtsDtr_Nothing, RtsDtr_OFF, RtsDtr_ON, RtsDtr_CW, RtsDtr_PTT);
+   (* WHICH KEYER LINE CARRIES CW -- the answer of CWKeyingLine. *)
+   TCWKeyingLine = (cklNone, cklDTR, cklRTS);
    TEventHandlers = class
       procedure OnTimerTick(Sender : TObject);
    end;
@@ -377,8 +379,20 @@ type
 
         The CW and PTT lines are driven through this -- SetDTR / SetRTS -- and
         the object is owned by CPUKeyer.SerialPortObject, not by the radio: two
-        radios may nominate the same keyer port. *)
+        radios may nominate the same keyer port.
+
+        OR IT IS LENT BY A RADIO (issue #427): when the keyer port is a radio's
+        own CAT port, this is that radio's TSerialPort
+        (TFactoryRadioBase.LentSerialLinkPort) and the radio owns it -- see
+        AttachKeyerToCATPort. Either way the holder never frees it. *)
       tKeyerSerialPort: TSerialPort;
+
+      (* TRUE WHILE A CAT TX HAS BEEN SENT TO THIS RADIO BY tPTTVIACATForRadio
+        AND NO RX YET. The RX is sent when this is set even if the mode rule
+        would refuse it now -- a mode change in the middle of a transmission
+        must not strand the rig in TX -- and is not sent when it is clear and
+        the rule refuses. See CATPTTAllowed. *)
+      CATPTTKeyed: boolean;
 
       tr4w_keyer_rts_state: tr4w_RTSDTRType; //keyer RTS
       tr4w_keyer_DTR_state: tr4w_RTSDTRType; //keyer DTR
@@ -752,6 +766,21 @@ function RadioTXInhibited(rig: RadioPtr; out aReason: string): boolean;
 function tPTTVIACATForRadio(aRadio: RadioPtr; PTTOn: boolean): boolean;
 function tPTTVIACAT(PTTOn: boolean): boolean;
 
+(* MAY PTT GO TO THE RADIO AS A CAT COMMAND IN THIS MODE?  Pure.
+
+  NEVER IN CW (NY4I, issue #427): the key line or the radio's break-in keys a
+  CW transmission, and a CAT TX; ahead of it put a K4 into transmit with no
+  key line at all. Every other mode -- phone, FM, digital -- follows PTT VIA
+  COMMANDS and nothing else, because a station playing voice files through a
+  sound card in SSB sets that option and relies on it. *)
+function CATPTTAllowed(const aMode: ModeType; const aViaCommands: boolean): boolean;
+
+(* THE MODE A CAT PTT FOR THIS RADIO IS KEYING. The active radio (or nil) is
+  ActiveMode -- the program's mode, which the operator sets even with no
+  radio polled; the other radio is the mode it last reported (its settled
+  status), or ActiveMode while it has reported nothing. *)
+function CATPTTModeFor(const aRadio: RadioPtr): ModeType;
+
 // Put EVERY radio back into receive.  Call it before anything is torn down.
 //
 // WHY IT LIVES HERE.  It was first written inside MainUnit's implementation,
@@ -805,6 +834,44 @@ procedure VFOBumpUp;
 (* Drive this radio's PTT line. See the body for why it lives here.
   MainUnit is the only caller. *)
 function DrivePTTLine(const aRadio: RadioPtr; const aOn: boolean): boolean;
+
+(* THE LEVEL A KEYER LINE RESTS AT, for a line the keyer configures. Pure.
+  False for RtsDtr_Nothing (the keyer leaves that line alone, so aLevel is not
+  set). ON is high, OFF and PTT are low, and a CW line rests at key-up, which
+  is aInvert -- DriveCWLine asserts `aKeyDown xor SerialInvert`. *)
+function KeyerLineIdleLevel(const aState: tr4w_RTSDTRType; const aInvert: boolean;
+                            out aLevel: boolean): boolean;
+
+(* WHICH LINE THE CPU KEYER KEYS, from the two line settings. Pure, and the ONE
+  statement of the rule: LOGK1EA.DriveCWLine keys the line it names, and the
+  main window's CW method cell (TCWKeyerCPU.MethodLabel) names the same line.
+  RTS WINS IF BOTH ARE CW -- the original tested DTR and let RTS overwrite it. *)
+function CWKeyingLine(const aDtrState, aRtsState: tr4w_RTSDTRType): TCWKeyingLine;
+
+(* A KEYER WHOSE PORT IS A RADIO'S CAT PORT KEYS ON THE RADIO'S OPEN PORT
+  (issue #427). True when aRadio's keyer port is the serial CAT link of
+  Radio1 or Radio2 -- by NAME, from the configuration. In that case
+  aRadio^.tKeyerSerialPort is that radio's lent TSerialPort (nil if the radio
+  has not created one yet) and nothing is opened. False otherwise, and the
+  caller opens a keyer port of its own as before.
+
+  NEVER A SECOND HANDLE ON THAT PORT: Windows refuses it, and a keyer that
+  holds the port first locks CAT out. The keyer's resting levels for the lines
+  it configures become the radio's serialDtr / serialRts, so every Connect and
+  ReopenSerialPort opens the port with them; a line set to Nothing keeps the
+  CAT setting. MAIN THREAD. *)
+function AttachKeyerToCATPort(const aRadio: RadioPtr): boolean;
+
+(* AFTER A RADIO IS REBUILT: every serial keyer with no port object borrows
+  again (AttachKeyerToCATPort). Opens nothing. Reset Radio Ports rebuilds a
+  radio without re-initialising the keyer, so this is what gives a lent port
+  back. MAIN THREAD. *)
+procedure ReattachKeyersToCATPorts;
+
+(* BEFORE A RADIO IS FREED: clear every keyer reference to the port it lent
+  (both radios -- either keyer may have borrowed it). Its Destroy frees the
+  object. MAIN THREAD. *)
+procedure ForgetKeyerPortsLentBy(const aRadio: TFactoryRadioBase);
 
 (* WHICH STATUS PANEL THIS RIG WRITES.  ONE PLACE, AND IT BELONGS HERE.
 
@@ -878,6 +945,7 @@ uses
    uRadioKenwoodLAN,  // Issue #436 -- TKenwoodLAN base (TS-890S / TS-990S)
    uCWFraming,        // per-model CW length/padding rules (shared with the factory)
    uCWKeyerBase,      // KeyerCAT -- owns the cross-radio CW-by-CAT interlock
+   uKeyerState,       // KeyingMayHaveChanged -- the CW method cell re-asks
    uPanadapterForm,   // PanadapterRadioGoingAway -- a window may hold this radio
    uRadioPanelForm;   // RadioPanelsRefreshActive -- the Spectrum button follows the radio
 
@@ -1465,10 +1533,15 @@ begin
       // showing its frequency (2026-08-08).
       Self.ShutDownRadioInterface;
       ClearRadioStatus(@Self);
+      (* The keyer port this radio lent is gone: the CW method may differ. *)
+      NoteKeyingMayHaveChanged;
       Exit;
       end;
    ResolveSerialFrameSettings;
    SetUpRadioInterface;
+   (* A keyer on this radio's CAT port lost its lent port in the shutdown
+     above; the new radio lends its own (issue #427). *)
+   ReattachKeyersToCATPorts;
 
    { Was `(tCATPortHandle <> INVALID_HANDLE_VALUE) or (tFactoryObject <>
      nil)`. The first half could never be true -- see the note further down --
@@ -1482,6 +1555,9 @@ begin
          end;
       end;
 
+   (* A new radio: new capabilities (rcCWByCAT) and a new keyer port, lent or
+     opened -- the CW method cell asks ActiveCWKeyer again. *)
+   NoteKeyingMayHaveChanged;
 end;
 
 procedure RadioObject.StartPollingThread;
@@ -1938,6 +2014,12 @@ begin
      AT EXIT THE WINDOW IS DETACHED, NOT CLOSED: closing records visible=False,
      which would stop the panadapter reopening next run. *)
    PanadapterRadioGoingAway(ro, not AProgramExit);
+
+   (* A KEYER MAY BE BORROWING THIS RADIO'S PORT (issue #427), and Destroy frees
+     it. Both radios' references go before the radio does -- on the leak path
+     too, since the object is no longer this slot's. ReattachKeyersToCATPorts
+     gives the rebuilt radio's port back. *)
+   ForgetKeyerPortsLentBy(ro);
 
    (* The slot lets go of the radio BEFORE the stop request is withdrawn --
      see the header: that order is what keeps a leaked poller from resuming. *)
@@ -2980,10 +3062,36 @@ begin
       end;
 end;
 
+function CATPTTAllowed(const aMode: ModeType; const aViaCommands: boolean): boolean;
+begin
+   Result := aViaCommands and (aMode <> CW);
+end;
+
+function CATPTTModeFor(const aRadio: RadioPtr): ModeType;
+var
+   snap: RadioStatusRecord;
+begin
+   Result := ActiveMode;
+   if (aRadio = nil) or (aRadio = ActiveRadioPtr) then
+      begin
+      Exit;
+      end;
+   (* NOT ModeMemory: it is zero until the poller writes it, and ordinal 0 of
+     ModeType is CW, so a radio never polled would read as CW and lose CAT PTT.
+     A radio that has reported (a frequency) is believed; one that has not
+     takes the program's mode. *)
+   snap := ReadRadioStatus(aRadio);
+   if (snap.Freq <> 0) and (snap.Mode <> NoMode) then
+      begin
+      Result := snap.Mode;
+      end;
+end;
+
 function tPTTVIACATForRadio(aRadio: RadioPtr; PTTOn: boolean): boolean;
 
 var
    ro: TFactoryRadioBase;
+   rig: RadioPtr;
 const
 
    FT890PTTOn =
@@ -3010,16 +3118,30 @@ begin
    if aRadio <> nil then
       begin
       // The caller named a radio.  Use it.
-      ro := aRadio^.tFactoryObject;
+      rig := aRadio;
       end
    else if ActiveRadio = RadioOne then
       begin
-      ro := Radio1.tFactoryObject;
+      rig := @Radio1;
       end
    else
       begin
-      ro := Radio2.tFactoryObject;
+      rig := @Radio2;
       end;
+
+   (* THE MODE RULE, ON AND OFF ALIKE (issue #427): no TX; in CW, so no RX;
+     either -- unless this path sent the TX, when the RX always goes, so that
+     a mode change mid-transmission cannot leave the rig keyed. False here is
+     what lets PTTOn / PTTOff fall through to the keyer's PTT line. *)
+   if (not CATPTTAllowed(CATPTTModeFor(rig), Settings.Ptt.ViaCommands)) and
+      (PTTOn or (not rig^.CATPTTKeyed)) then
+      begin
+      logger.Debug('[tPTTVIACAT] %s PTT %s skipped: CW is keyed on its own line',
+                   [string(rig^.RadioName), BoolToStr(PTTOn, True)]);
+      Exit;
+      end;
+
+   ro := rig^.tFactoryObject;
    if ro <> nil then
       begin
       if PTTOn then
@@ -3030,6 +3152,7 @@ begin
          begin
          ro.Receive;
          end;
+      rig^.CATPTTKeyed := PTTOn;
       Result := true;
       end
    else
@@ -3191,6 +3314,192 @@ begin
      aRadio^.tKeyerSerialPort.SetRTS(aOn);
      end;
   Result := True;
+end;
+
+function KeyerLineIdleLevel(const aState: tr4w_RTSDTRType; const aInvert: boolean;
+                            out aLevel: boolean): boolean;
+begin
+   Result := True;
+   case aState of
+      RtsDtr_ON:
+         begin
+         aLevel := True;
+         end;
+      RtsDtr_OFF, RtsDtr_PTT:
+         begin
+         aLevel := False;
+         end;
+      RtsDtr_CW:
+         begin
+         aLevel := aInvert;
+         end;
+   else
+      begin
+      Result := False;
+      end;
+   end;
+end;
+
+function CWKeyingLine(const aDtrState, aRtsState: tr4w_RTSDTRType): TCWKeyingLine;
+begin
+   if aRtsState = RtsDtr_CW then
+      begin
+      Result := cklRTS;
+      end
+   else if aDtrState = RtsDtr_CW then
+      begin
+      Result := cklDTR;
+      end
+   else
+      begin
+      Result := cklNone;
+      end;
+end;
+
+(* The radio whose serial CAT link is on aDeviceName, or nil. Radio1 first. *)
+function CATRadioOnPort(const aDeviceName: string): RadioPtr;
+begin
+   Result := nil;
+   if (Radio1.tFactoryObject <> nil) and
+      Radio1.tFactoryObject.SerialLinkIsOn(aDeviceName) then
+      begin
+      Result := @Radio1;
+      end
+   else if (Radio2.tFactoryObject <> nil) and
+           Radio2.tFactoryObject.SerialLinkIsOn(aDeviceName) then
+      begin
+      Result := @Radio2;
+      end;
+end;
+
+function AttachKeyerToCATPort(const aRadio: RadioPtr): boolean;
+var
+   portName: string;
+   owner: RadioPtr;
+   ro: TFactoryRadioBase;
+   port: TSerialPort;
+   invert: boolean;
+   level: boolean;
+begin
+   Result := False;
+   if (aRadio = nil) or (aRadio^.KeyerPortKind <> pkSerial) then
+      begin
+      Exit;
+      end;
+
+   portName := EffectiveDeviceName(aRadio^.tKeyerPortName, aRadio^.tKeyerPort);
+   owner := CATRadioOnPort(portName);
+   if owner = nil then
+      begin
+      Exit;
+      end;
+   Result := True;
+   ro := owner^.tFactoryObject;
+
+   (* A KEYER-OWNED OBJECT OF THE SAME NAME -- left in the table by an earlier
+     open, failed or not -- goes first: it is a second handle on the radio's
+     port, or would become one. *)
+   ReleaseKeyerPort(nil, portName);
+
+   if aRadio = @Radio2 then
+      begin
+      invert := Radio2SerialInvert;
+      end
+   else
+      begin
+      invert := Radio1SerialInvert;
+      end;
+
+   (* THE KEYER'S RESTING LEVELS BECOME THE RADIO'S OPEN-TIME LEVELS, so a
+     Connect or ReopenSerialPort puts the lines where the keyer wants them
+     rather than where CAT RTS / CAT DTR said. Written on the main thread and
+     read by the poller's reopen: a boolean, and the next reopen reads the
+     new value. *)
+   if KeyerLineIdleLevel(aRadio^.tr4w_keyer_DTR_state, invert, level) then
+      begin
+      if level <> ro.serialDtr then
+         begin
+         logger.Warn('[Keyer] %s: CAT DTR and keyer DTR disagree on shared port %s; ' +
+                     'the keyer setting (%s) is used',
+                     [string(aRadio^.RadioName), portName,
+                      tr4w_RTSDTRTypeSA[aRadio^.tr4w_keyer_DTR_state]]);
+         end;
+      ro.serialDtr := level;
+      end;
+   if KeyerLineIdleLevel(aRadio^.tr4w_keyer_rts_state, invert, level) then
+      begin
+      if level <> ro.serialRts then
+         begin
+         logger.Warn('[Keyer] %s: CAT RTS and keyer RTS disagree on shared port %s; ' +
+                     'the keyer setting (%s) is used',
+                     [string(aRadio^.RadioName), portName,
+                      tr4w_RTSDTRTypeSA[aRadio^.tr4w_keyer_rts_state]]);
+         end;
+      ro.serialRts := level;
+      end;
+
+   port := ro.LentSerialLinkPort;
+   aRadio^.tKeyerSerialPort := port;
+   if port = nil then
+      begin
+      logger.Warn('[Keyer] %s keyer port %s is %s''s CAT port, which that radio has ' +
+                  'not opened; CW and PTT on it will not key until it does',
+                  [string(aRadio^.RadioName), portName, string(owner^.RadioName)]);
+      Exit;
+      end;
+
+   (* NOW, on an open port; a closed one takes them from serialDtr/serialRts
+     when it opens (SetDTR/SetRTS do nothing while it is closed). *)
+   if aRadio^.tr4w_keyer_DTR_state <> RtsDtr_Nothing then
+      begin
+      port.SetDTR(ro.serialDtr);
+      end;
+   if aRadio^.tr4w_keyer_rts_state <> RtsDtr_Nothing then
+      begin
+      port.SetRTS(ro.serialRts);
+      end;
+
+   logger.Info('[Keyer] %s keyer port %s is %s''s CAT port: keying on the radio''s ' +
+               'port (open=%s), no second handle: DTR=%s RTS=%s',
+               [string(aRadio^.RadioName), portName, string(owner^.RadioName),
+                BoolToStr(port.IsOpen, True),
+                tr4w_RTSDTRTypeSA[aRadio^.tr4w_keyer_DTR_state],
+                tr4w_RTSDTRTypeSA[aRadio^.tr4w_keyer_rts_state]]);
+end;
+
+procedure ForgetKeyerPortsLentBy(const aRadio: TFactoryRadioBase);
+var
+   lentPort: TSerialPort;
+begin
+   if aRadio = nil then
+      begin
+      Exit;
+      end;
+   lentPort := aRadio.LentSerialLinkPort;
+   if lentPort = nil then
+      begin
+      Exit;
+      end;
+   if Radio1.tKeyerSerialPort = lentPort then
+      begin
+      Radio1.tKeyerSerialPort := nil;
+      end;
+   if Radio2.tKeyerSerialPort = lentPort then
+      begin
+      Radio2.tKeyerSerialPort := nil;
+      end;
+end;
+
+procedure ReattachKeyersToCATPorts;
+begin
+   if Radio1.tKeyerSerialPort = nil then
+      begin
+      AttachKeyerToCATPort(@Radio1);
+      end;
+   if Radio2.tKeyerSerialPort = nil then
+      begin
+      AttachKeyerToCATPort(@Radio2);
+      end;
 end;
 
 initialization

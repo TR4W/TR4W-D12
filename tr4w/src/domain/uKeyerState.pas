@@ -41,9 +41,11 @@ http://www.gnu.org/licenses/gpl-3.0.txt
   one device -- so they are set in one call and notify once. Two properties each
   firing a notification would repaint twice and could be seen half-updated.
 
-  THE FORMAT STRING IS NOT HERE. 'WK%d v%d' is how the main window chooses to
-  render a family and a version; another view might write it differently, and
-  the domain must not care. src\ui\lcl\uStateBridge.pas owns it.
+  THE FORMAT STRING IS NOT HERE. 'WK%d v%d' is how the WinKeyer adapter names
+  itself as the CW method (uCWKeyerWinKey.MethodLabel); the domain must not
+  care. src\ui\lcl\uStateBridge.pas paints whatever ActiveCWKeyer names, and
+  subscribes here because every input to that answer is announced here --
+  see KeyingMayHaveChanged.
 
   NO LCL, NO WINDOWS, NO mwe* -- enforced by build\Lint-DomainPurity.ps1. }
 unit uKeyerState;
@@ -76,13 +78,34 @@ type
         after a close. }
       procedure SetIdentity(const aFamily, aVersion: integer);
       procedure GetIdentity(out aFamily, aVersion: integer);
+
+      (* SOMETHING THE CW METHOD DEPENDS ON MAY HAVE MOVED -- a keyer port
+        opened, lent or forgotten, the active radio swapped, a radio rebuilt,
+        the YCCC box opened or closed. Holds no fact of its own: it tells the
+        subscribers to ask uCWKeyerBase.ActiveCWKeyer again, because that is the
+        one place that knows which method keys. Unconditional -- the view
+        compares against what it shows, so a spurious call costs one read. Any
+        thread. *)
+      procedure KeyingMayHaveChanged;
    end;
 
 { THE ONE INSTANCE, as with the other two. }
 var
    KeyerState: TKeyerState = nil;
 
+(* KeyerState.KeyingMayHaveChanged, and nothing when the state object is gone
+  -- the callers include UnInitializeKeyer and YCCCClose, which run at exit. *)
+procedure NoteKeyingMayHaveChanged;
+
 implementation
+
+procedure NoteKeyingMayHaveChanged;
+begin
+   if KeyerState <> nil then
+      begin
+      KeyerState.KeyingMayHaveChanged;
+      end;
+end;
 
 function TKeyerState.GetActive: boolean;
 begin
@@ -129,6 +152,11 @@ begin
       begin
       NotifyChanged;
       end;
+end;
+
+procedure TKeyerState.KeyingMayHaveChanged;
+begin
+   NotifyChanged;
 end;
 
 procedure TKeyerState.GetIdentity(out aFamily, aVersion: integer);

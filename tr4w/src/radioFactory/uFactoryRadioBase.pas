@@ -1218,6 +1218,26 @@ Type TFactoryRadioBase = class(TObject)
       function UsesSerialLink: boolean; virtual;
       (* The device name for log lines -- '' for a radio not on serial. *)
       function SerialLinkName: string;
+
+      (* IS THIS RADIO'S OWN SERIAL LINK ON aDeviceName?  By the one port-name
+        rule (uPortAddress.SameDeviceName), from the CONFIGURATION -- whether
+        the port is open right now does not change the answer. False for a
+        network or HamLib radio: HamLib opens its own handle and lends none. *)
+      function SerialLinkIsOn(const aDeviceName: string): boolean;
+
+      (* THE RADIO'S PORT OBJECT, LENT to a CPU keyer whose DTR/RTS lines are on
+        the same port as CAT (issue #427): Windows refuses a second open of a
+        COM port, so a keyer that opened its own handle keyed nothing while the
+        radio was connected. nil for a radio not on serial, or before Connect
+        has created the object.
+
+        THE RADIO OWNS IT. A borrower drives SetDTR / SetRTS and nothing else:
+        never Close, never Free. The object lives exactly as long as this radio
+        -- Connect and ReopenSerialPort close and reopen it IN PLACE, so a
+        borrowed reference survives a reopen (and SetDTR/SetRTS are no-ops while
+        it is closed); Destroy frees it, so RadioObject.ShutDownRadioInterface
+        clears every keyer reference before it frees the radio. *)
+      function LentSerialLinkPort: TSerialPort;
       property CWSpeed: integer read GetCWSpeed;
 
       (* THE RADIO HAS REPORTED ITS KEYER SPEED.  Every driver that learns the
@@ -2530,6 +2550,22 @@ begin
    if Self.UsesSerialLink then
       begin
       Result := EffectiveDeviceName(Self.serialPortName, Self.serialPort);
+      end;
+end;
+
+function TFactoryRadioBase.SerialLinkIsOn(const aDeviceName: string): boolean;
+begin
+   Result := Self.UsesSerialLink and
+             (aDeviceName <> '') and
+             SameDeviceName(SerialLinkName, aDeviceName);
+end;
+
+function TFactoryRadioBase.LentSerialLinkPort: TSerialPort;
+begin
+   Result := nil;
+   if Self.UsesSerialLink then
+      begin
+      Result := serialPortObj;
       end;
 end;
 

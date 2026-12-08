@@ -283,7 +283,7 @@ type
     NumberPrecedenceCheckSection);
 
   KeyHistoryRecord = record
-    Key: Char;
+    Key: AnsiChar;   (* a function-key code, by ordinal (KeyStamp) *)
     Time: QWord {TimeRecord};   // GetTickCount64
   end;
 
@@ -623,8 +623,8 @@ procedure IncrementQTCCount(Call: CallString);
 (* IsValidPOTAPark and ResolvePOTAParkFromADIF went to the leaf uPOTAReference
   on 2026-10-13, when POTA gained its class -- see that unit. *)
 function IsValidGUID(const guid: string): boolean;
-function KeyRecentlyPressed(Key: Char; MaxElaspedSec100: LONGINT): boolean;
-procedure KeyStamp(Key: Char);
+function KeyRecentlyPressed(Key: AnsiChar; MaxElaspedSec100: LONGINT): boolean;
+procedure KeyStamp(Key: AnsiChar);
 
 procedure LoadSpecialHelloFile;
 procedure EnumHelloDAT(var FileString: ShortString);
@@ -758,7 +758,8 @@ function ProperSalutation(Call: CallString): string;
 
 
 procedure ReviewBackCopyFiles;
-procedure RotorControl(Heading: integer);
+(* aRotatorName: the rotator window's chosen rotator; '' turns by band. *)
+procedure RotorControl(Heading: integer; const aRotatorName: string = '');
 
 procedure BackupLogNow;
 (* ONE QSO HAS JUST BEEN WRITTEN TO THE LOG: count it, and take the periodic
@@ -790,6 +791,12 @@ procedure SpeedUp;
 
 procedure StuffInit;
 procedure SendUDPRotorCommand(Heading: integer);
+procedure SendUDPRotorStop;
+(* N1MM's <freqband> for a band spelling ('40' -> '7'); '' for a band it has no
+  value for.  Public so the message text can be pinned by a test. *)
+function N1MMFreqBand(const aBand: string): AnsiString;
+function N1MMRotorTurnMessage(aHeading: integer; const aBand, aRotorName: string): AnsiString;
+function N1MMRotorStopMessage(const aBand, aRotorName: string): AnsiString;
 procedure SendPSTRotorCommand(Heading: integer;
                               const IPAddress: string;
                               UDPPort: integer);   // Issue #732
@@ -1719,7 +1726,7 @@ begin
   }
 end;
 
-function KeyRecentlyPressed(Key: Char; MaxElaspedSec100: LONGINT): boolean;
+function KeyRecentlyPressed(Key: AnsiChar; MaxElaspedSec100: LONGINT): boolean;
 
 begin
   KeyRecentlyPressed := False;
@@ -1730,7 +1737,7 @@ begin
   KeyRecentlyPressed := MaxElaspedSec100 >= ElaspedSec100(KeyHistory.Time);
 end;
 
-procedure KeyStamp(Key: Char);
+procedure KeyStamp(Key: AnsiChar);
 
 begin
   KeyHistory.Key := Key;
@@ -7617,7 +7624,7 @@ begin
     Message);
 end;
 
-procedure RotorControl(Heading: integer);
+procedure RotorControl(Heading: integer; const aRotatorName: string);
 begin
   // DELEGATED to the rotator factory.  What stood here was a
   // `case ActiveRotatorType of` picking a printf format per rotator, wrapped in
@@ -7647,7 +7654,7 @@ begin
   // With one rotator defined, which is nearly every station, its claim is blank
   // and it answers for everything.
   uRotatorControl.TurnRotator(Heading,
-    string(BandStringsArrayWithOutSpaces[ActiveBand]));
+    string(BandStringsArrayWithOutSpaces[ActiveBand]), aRotatorName);
 end;
 
 function ParseArray(e: Str80): boolean;
@@ -8552,40 +8559,97 @@ begin
   result := True;
 end;
 
+(* N1MM'S <freqband>, FROM THE BAND IN PLAY.  It used to be worked out from the
+  radio's frequency, which left it BLANK with the radio off or not connected (a
+  test bench, or a station running a rotator from the keyboard) and also for
+  14.000-14.200 MHz, where the old range began at 14.201.  The band is already
+  known, so it is read from there. *)
+function N1MMFreqBand(const aBand: string): AnsiString;
+begin
+   if aBand = '160' then
+      begin
+      Result := '1.8';
+      end
+   else if aBand = '80' then
+      begin
+      Result := '3.5';
+      end
+   else if aBand = '40' then
+      begin
+      Result := '7';
+      end
+   else if aBand = '30' then
+      begin
+      Result := '10';
+      end
+   else if aBand = '20' then
+      begin
+      Result := '14';
+      end
+   else if aBand = '17' then
+      begin
+      Result := '18';
+      end
+   else if aBand = '15' then
+      begin
+      Result := '21';
+      end
+   else if aBand = '12' then
+      begin
+      Result := '24';
+      end
+   else if aBand = '10' then
+      begin
+      Result := '28';
+      end
+   else if aBand = '6' then
+      begin
+      Result := '50';
+      end
+   else
+      begin
+      Result := '';
+      end;
+end;
+
+(* THE TURN, as N1MM's rotor listener reads it.  Every element closes: the old
+  text ended <freqband> with another <freqband>, which no XML reader accepts. *)
+(* A NAME GOES INTO XML: the characters that mean something there are escaped. *)
+function XmlText(const aText: string): AnsiString;
+begin
+   Result := AnsiString(StringReplace(StringReplace(StringReplace(aText, '&', '&amp;',
+      [rfReplaceAll]), '<', '&lt;', [rfReplaceAll]), '>', '&gt;', [rfReplaceAll]));
+end;
+
+function N1MMRotorTurnMessage(aHeading: integer; const aBand, aRotorName: string): AnsiString;
+begin
+   Result := '<N1MMRotor>' +
+      '<rotor>' + XmlText(aRotorName) + '</rotor>' +
+      '<goazi>' + AnsiString(IntToStr(aHeading)) + '</goazi>' +
+      '<offset>0.0</offset>' +
+      '<bidirectional>0</bidirectional>' +
+      '<freqband>' + N1MMFreqBand(aBand) + '</freqband>' +
+      '</N1MMRotor>';
+end;
+
+(* THE STOP, in N1MM's UDP_N1MMRotorStop shape. *)
+function N1MMRotorStopMessage(const aBand, aRotorName: string): AnsiString;
+begin
+   Result := '<N1MMRotor>' +
+      '<stop>' +
+      '<rotor>' + XmlText(aRotorName) + '</rotor>' +
+      '<freqband>' + N1MMFreqBand(aBand) + '</freqband>' +
+      '</stop>' +
+      '</N1MMRotor>';
+end;
+
 procedure SendUDPRotorCommand(Heading: integer); // ny4i 4.44.9
 var
-  // msg: TIdBytes;
   sBuf: AnsiString;
-  freq: integer;
-  sFreqBand: AnsiString;
 begin
-  case ActiveRadio of
-    radioone: freq := Radio1.FilteredStatus.Freq;
-    RadioTwo: freq := Radio2.FilteredStatus.Freq;
-  else
-    freq := 0;
-  end; // case
-
-  case freq of
-    1800000..1899999: sFreqBand := '1.8';
-    3500000..3999999: sFreqBand := '3.5';
-    7000000..7999999: sFreqBand := '7';
-    10000000..10100000: sFreqBand := '10';
-    14201000..14999999: sFreqBand := '14';
-    18000000..18999999: sFreqBand := '18';
-    21000000..21999999: sFreqBand := '21';
-    24000000..24999999: sFreqBand := '24';
-    28000000..29999999: sFreqBand := '28';
-  else
-    sFreqBand := ' ';
-  end; // case
-  sBuf := '<N1MMRotor>' +
-    '<rotor>rotor name</rotor>' +
-    '<goazi>' + SysUtils.Format('%0.0d', [Heading]) + '</goazi>' +
-    '<offset>0.0</offset>' +
-    '<bidirectional>0</bidirectional>' +
-    '<freqband>' + sFreqBand + '<freqband>' +
-    '</N1MMRotor>';
+  sBuf := N1MMRotorTurnMessage(Heading,
+    string(BandStringsArrayWithOutSpaces[ActiveBand]),
+    uRotatorControl.RotatorBroadcastName(string(BandStringsArrayWithOutSpaces[ActiveBand])));
   (* EVERY DESTINATION SUBSCRIBED TO THE ROTOR STREAM. The two globals this
     replaces were the last readers of the legacy UDP settings, and they had
     already drifted from the rest of the program: the contact, score and
@@ -8597,6 +8661,18 @@ begin
   QsoDispatcher.PostUDP(usRotor, sBuf, 'rotor');
 
 end; // SendUDPRotatorCommand
+
+(* THE STOP BROADCAST, logged like the turn and the radio info.  A directed
+  action must be heard by whatever listens, not only by a rotator TR4W owns. *)
+procedure SendUDPRotorStop;
+var
+  sBuf: AnsiString;
+begin
+  sBuf := N1MMRotorStopMessage(string(BandStringsArrayWithOutSpaces[ActiveBand]),
+    uRotatorControl.RotatorBroadcastName(string(BandStringsArrayWithOutSpaces[ActiveBand])));
+  logger.Trace('[SendUDPRotorStop] N1MM rotor -> %s', [sBuf]);
+  QsoDispatcher.PostUDP(usRotor, sBuf, 'rotor');
+end;
 
 procedure SendPSTRotorCommand(Heading: integer;
                               const IPAddress: string;

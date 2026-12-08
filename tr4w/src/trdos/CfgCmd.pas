@@ -59,7 +59,11 @@ function ProcessConfigInstructions1(ID: Str80; CMD: ShortString): boolean;
 //function ProcessConfigInstructions2(ID: Str80; CMD: ShortString): boolean;
 function ProcessConfigInstructions3(ID: Str80; CMD: ShortString): boolean;
 
-procedure SniffOutControlCharacters(var TempString: ShortString);
+(* '<hh>' -> the byte hh. AnsiString, not ShortString (2026-12-07): its only
+  callers are the function-key memory setters, which hold AnsiString, and a
+  ShortString here capped a memory at 255 bytes. A byte, not a Char: the CPU
+  keyer keys single bytes of #128 and up (the accented letters). *)
+procedure SniffOutControlCharacters(var TempString: AnsiString);
 
 function ProcessRadioTypeold(CMD: ShortString; RadioPointer: RadioPtr): boolean;
 //function ProcessRadioControlPort(CMD: ShortString; RadioPointer: RadioPtr): boolean;
@@ -85,35 +89,39 @@ uses
   uBandmap,
   MainUnit;
 
-procedure SniffOutControlCharacters(var TempString: ShortString);
+procedure SniffOutControlCharacters(var TempString: AnsiString);
 
 var
   NumericString                         : Str20;
-  {wli StringLength, }NumericValue, Result: integer;
+  NumericValue, Result                  : integer;
+  (* A LOCAL INDEX. This walked the unit-global Count until 2026-12-07. *)
+  i                                     : integer;
 
 begin
-  if TempString = '' then Exit;
-
-  //wli  StringLength := length(TempString);
-
-  Count := 1;
-
-  while Count <= length(TempString) - 3 do
+  if TempString = '' then
      begin
-     if (TempString[Count] = '<') and (TempString[Count + 3] = '>') then
+     Exit;
+     end;
+
+  i := 1;
+
+  while i <= length(TempString) - 3 do
+     begin
+     if (TempString[i] = '<') and (TempString[i + 3] = '>') then
         begin
-        NumericString := UpperCase(Copy(TempString, Count + 1, 2));
+        NumericString := UpperCase(Copy(TempString, i + 1, 2));
 
         HexToInteger(NumericString, NumericValue, Result);
 
         if Result = 0 then
            begin
-           Delete(TempString, Count, 4);
-           Insert(AnsiChar(NumericValue), TempString, Count);
+           TempString := Copy(TempString, 1, i - 1) +
+                         AnsiChar(NumericValue) +
+                         Copy(TempString, i + 4, MaxInt);
            end;
         end;
 
-     inc(Count);
+     inc(i);
      end;
 end;
 

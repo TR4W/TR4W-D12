@@ -44,6 +44,8 @@ type
         YCCCSetActiveRadio) -- the box keys whichever radio it is switched to,
         not the swap rule's. *)
       function KeyedRadio: RadioPtr; override;
+      (* 'YCCC' -- a technical label, not translated. *)
+      function MethodLabel: string; override;
    end;
 
 implementation
@@ -61,6 +63,11 @@ begin
       begin
       Result := @Radio1;
       end;
+end;
+
+function TCWKeyerYCCC.MethodLabel: string;
+begin
+   Result := 'YCCC';
 end;
 
 constructor TCWKeyerYCCC.Create;

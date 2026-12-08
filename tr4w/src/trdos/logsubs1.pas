@@ -69,7 +69,14 @@ uses
 
 procedure RememberFrequency;
 procedure PutUpExchangeMenu;
-procedure SendFunctionKeyMessage(Key: Char; OpMode: OpModeType);
+(* A FUNCTION KEY'S CODE IS AN AnsiChar, by ordinal: F1 = #112 .. AltF12 =
+  #147 (tree.pas). Never a Char: that is a WideChar here, and converting one
+  to the getters' AnsiChar goes through the code page and loses #128 up. *)
+procedure SendFunctionKeyMessage(Key: AnsiChar; OpMode: OpModeType);
+(* THE MEMORY A FUNCTION KEY SENDS: the CQ bank in CQ mode, otherwise the
+  exchange bank; FM reads the Phone memories. What SendFunctionKeyMessage
+  sends, for aMode = ActiveMode. *)
+function FunctionKeyMemoryText(aKey: AnsiChar; aMode: ModeType; aOpMode: OpModeType): AnsiString;
 procedure CheckTwoRadioState(Action: TwoRadioAction);
 function SendCrypticMessage(Message: Str160): boolean;
 procedure SendCorrectCallIfNeeded;
@@ -85,6 +92,7 @@ uses
   uRadioPanelForm,   { RadioPanelsRefreshActive -- the panels are forms }
   uRadioPolling,
   uTXInhibitView,   (* NoteActiveRadioChanged *)
+  uKeyerState,      (* KeyingMayHaveChanged -- the CW method follows the swap *)
   uRadioRegistry,   // the rc* capability members (re-exported for using units)
   LOGSUBS2,
   uSettingsModel,   // Settings.Cw -- the CW settings that are not session state
@@ -260,16 +268,34 @@ begin // 1
   tWaitForNextChar := False;
 end;
 
-procedure SendFunctionKeyMessage(Key: Char; OpMode: OpModeType);
+function FunctionKeyMemoryText(aKey: AnsiChar; aMode: ModeType; aOpMode: OpModeType): AnsiString;
+var
+  TempMode: ModeType;
+begin
+  TempMode := aMode;
+  if aMode = FM then
+     begin
+     TempMode := Phone;
+     end;
+  if aOpMode = CQOpMode then
+     begin
+     Result := GetCQMemoryString(TempMode, aKey); {KK1L: 6.73 Added mode}
+     end
+  else
+     begin
+     Result := GetEXMemoryString(TempMode, aKey); {KK1L: 6.73 Added mode}
+     end;
+end;
+
+procedure SendFunctionKeyMessage(Key: AnsiChar; OpMode: OpModeType);
 
 var
 
   QSONumberString: Str20;
-  MessageKey: Char;
+  MessageKey: AnsiChar;
   Message: Str160;
   IncrementCounter: boolean;
 
-  TempMode: ModeType;
 begin
 
 
@@ -281,20 +307,8 @@ begin
     //wli      if (ActiveMode = Phone) and (DVPEnable or (ActiveDVKPort <> NoPort)) then
     //wli         if (Key >= ControlF1) and (Key <= ControlF10) then MessageKey := CHR(Ord(Key) - 35);
 
-    TempMode := ActiveMode;
-    if ActiveMode = FM then
-       begin
-       TempMode := Phone;
-       end;
     Switch := False; // n4af 4.44.7
-    if OpMode = CQOpMode then
-       begin
-       Message := GetCQMemoryString(TempMode, MessageKey) {KK1L: 6.73 Added mode}
-       end
-    else
-       begin
-       Message := GetEXMemoryString(TempMode, MessageKey); {KK1L: 6.73 Added mode}
-       end;
+    Message := FunctionKeyMemoryText(MessageKey, ActiveMode, OpMode);
 
     //{WLI}           FoundCommand (Message);
 
@@ -652,6 +666,9 @@ begin
   SetUpToSendOnActiveRadio; // 4.62.1  issue 278 remove 4.54.2 comment on this line
   DisplayRadio(ActiveRadio);
   NoteActiveRadioChanged;
+  (* A new active radio may key by another method (CW-by-CAT is per radio,
+    and the CPU keyer drives the active radio's line). *)
+  NoteKeyingMayHaveChanged;
   DisplayBandMode(ActiveBand, ActiveMode, False);
   UpdateTotals2;
   // THE ACTIVE-RADIO TINT.  These were two InvalidateRects, which worked

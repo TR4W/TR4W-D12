@@ -826,7 +826,7 @@ function QSOTimeToSeconds(t: TQSOTime): integer;
 
 {PROCEDURE}
 
-function KeyId(Key: Char): string;
+function KeyId(Key: AnsiChar): string;
 
 function LastLetter(InputString: Str160): Char;
 function LastString(InputString: ShortString {Str160} {WLI}): string;
@@ -2352,7 +2352,7 @@ begin
 end;
 
 
-function KeyId(Key: Char): string;
+function KeyId(Key: AnsiChar): string;
 
 begin
   case Key of

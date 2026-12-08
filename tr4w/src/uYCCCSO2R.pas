@@ -102,6 +102,7 @@ uses
    uSettingsModel,   // Settings -- where retired CFGCA rows live
    Windows,
    Log4D, SysUtils,
+   uKeyerState,   (* KeyingMayHaveChanged -- ycccActive moves the CW method *)
    TF;   { tCreateThread -- guarded worker threads }
 
 { ---- OTRSP protocol constants (from ycccprotocol.pas) ------------------- }
@@ -588,12 +589,14 @@ begin
 
    ycccActive := True;
    Result     := True;
+   NoteKeyingMayHaveChanged;
    logger.Debug('YCCC opened successfully (overlapped I/O)');
 end;
 
 procedure YCCCClose;
 begin
    ycccActive := False;
+   NoteKeyingMayHaveChanged;
 
    { Signal both threads to stop }
    if FStopEvent <> 0 then

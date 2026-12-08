@@ -196,7 +196,7 @@ begin
       v := v + 24;
       end;
 
-   AutoCQMemory := Char(v);
+   AutoCQMemory := AnsiChar(v);   (* 112..147, by ordinal: never a Char *)
 
    // Through the registry, never straight at the ini: SetCFGCommandValue runs
    // CheckCommand first, which is what enforces the row's 500..10000 bounds and

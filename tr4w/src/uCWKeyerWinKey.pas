@@ -48,17 +48,44 @@ type
         and SetUpToSendOn*Radio switches the output (wkSetKeyerOutput) to
         exactly that radio. *)
       function KeyedRadio: RadioPtr; override;
+      (* 'WK<family> v<version>' once the keyer has identified itself
+        (uKeyerState), else 'WK'. Technical labels, not translated. *)
+      function MethodLabel: string; override;
    end;
 
 implementation
 
 uses
+   SysUtils,     // UnicodeFormat -- string is UnicodeString here
    uWinKey, TF,
+   uKeyerState,  // GetIdentity -- what the keyer said it was
    LogCW;     // KeyerOutputRadioPtr
 
 function TCWKeyerWinKey.KeyedRadio: RadioPtr;
 begin
    Result := KeyerOutputRadioPtr;
+end;
+
+function TCWKeyerWinKey.MethodLabel: string;
+var
+   family, version: integer;
+begin
+   (* Family 0 means nothing has identified itself -- at start-up and after a
+     close -- so 'WK', not 'WK0 v0'. Moved from uStateBridge.ApplyKeyer. *)
+   family := 0;
+   version := 0;
+   if KeyerState <> nil then
+      begin
+      KeyerState.GetIdentity(family, version);
+      end;
+   if family > 0 then
+      begin
+      Result := UnicodeFormat('WK%d v%d', [family, version]);
+      end
+   else
+      begin
+      Result := 'WK';
+      end;
 end;
 
 constructor TCWKeyerWinKey.Create;

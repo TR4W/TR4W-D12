@@ -408,6 +408,32 @@ at what they cover; this is the list of what they cannot see.
 
 ---
 
+## Added 2026-12-07 -- THE MAIN WINDOW'S "WK" CELL NAMES THE CW METHOD THAT WILL KEY (cw-keying, lcl-ui)
+
+The cell (`mweWinKey` / `pnlWinKey`) now shows what `ActiveCWKeyer` will key with -- each adapter's `MethodLabel` -- instead of only the WinKeyer. `tr4w.log` gets one `[CW] method is now <label>` line per change.
+
+- [ ] **K4 on COM5, keyer DTR = CW, RTS = PTT, no WinKeyer, CW BY CAT off.** EXPECT the cell reads `DTR`, not dimmed, and `[CW] method is now DTR` in the log. Set the keyer DTR to PTT and RTS to Nothing, Save: EXPECT `CW: none`, dimmed.
+- [ ] **WinKeyer connected.** EXPECT `WK3 v31` (or your keyer's family/version) once it opens; unplug it / disable it and Save: EXPECT the cell falls back to the CPU keyer's line (or `CW: none`), matching what F1 actually keys.
+- [ ] **CW BY CAT on (K4).** EXPECT `CAT`.
+- [ ] **SO2R: radio 1 CW BY CAT, radio 2 DTR keying.** Swap radios: EXPECT the cell follows (`CAT` <-> `DTR`) at each swap.
+- [ ] **The cell is about four characters wide.** EXPECT `CW: none` and `WK3 v31` to be readable, not clipped -- and in a translated catalogue too. If clipped, the cell needs widening in `VC.TWindows[mweWinKey]` (lcl-ui).
+- [ ] **Reset Radio Ports.** EXPECT the cell keeps (or regains) the right label with no restart.
+
+---
+
+## Added 2026-12-07 -- DTR KEYING ON THE CAT PORT WHILE THE RADIO IS POLLED; NO CAT PTT IN CW (issue 427; cw-keying, radio-factory)
+
+The keyer now borrows the radio's open port when its keyer port IS the CAT port (`LogRadio.AttachKeyerToCATPort`), and `tPTTVIACATForRadio` sends neither TX; nor RX; in CW.
+
+- [ ] **K4 serial, CAT and keyer both on COM5, keyer DTR = CW, RTS = PTT, polling on.** Start TR4W. EXPECT in `tr4w.log` one `[Keyer] ... keyer port COM5 is ...'s CAT port: keying on the radio's port (open=True)` line and NO `Cannot open COM5`. F1 in CW: EXPECT the K4 keys the CQ by DTR, the frequency display keeps updating, and NO `TX;` / `RX;` in the CAT trace around the message.
+- [ ] **PTT VIA COMMANDS on, CW.** Same as above. EXPECT a Debug `PTT ... skipped: CW is keyed on its own line` per send, and RTS (PTT) drives the rig.
+- [ ] **PTT VIA COMMANDS on, SSB with a voice file (DVK).** EXPECT `TX;` before and `RX;` after, as before this change.
+- [ ] **Reset Radio Ports, then F1.** EXPECT CW still keys with no restart (the rebuilt radio lends its port again).
+- [ ] **Power-cycle the K4 mid-session** (the port reopens after silence). EXPECT CW keys after it recovers, and PTT/CW lines are not left asserted.
+- [ ] **FT-857D (the tester's case), DTR keying on the CAT cable, polling on.** EXPECT the frequency shows AND DTR keys.
+
+---
+
 ## Added 2026-12-04 -- EDITING DIALOGS ASK BEFORE LOSING CHANGES, ON ESC, CANCEL AND X (lcl-ui)
 
 One question, `uLCLFormHelpers.MayCloseWithChanges`: "Save your changes before closing?", Yes (default) / No / Cancel, titled with the dialog's own caption. Run each check by Escape, by the Cancel button and by the window's X.

@@ -48,7 +48,18 @@ type
         keying line (LOGK1EA DriveCWLine(ActiveRadioPtr, ...)), and the port
         swap in SetUpToSendOnInactiveRadio is commented out, as it was in D7. *)
       function KeyedRadio: RadioPtr; override;
+      (* THE LINE THAT CARRIES CW for the active radio -- 'DTR' or 'RTS', by
+        LogRadio.CWKeyingLine, the rule DriveCWLine keys by -- or
+        uAppStrings.SCWMethodNone when CPUKeyerCannotKeyReason says it can key
+        nothing. DTR/RTS are signal names, not translated. *)
+      function MethodLabel: string; override;
+      (* CPUKeyerCannotKeyReason(KeyedRadio) = ''. *)
+      function CanKeyNow: boolean; override;
    end;
+
+(* THE CPU KEYER'S METHOD LABEL FOR aRadio. Pure -- reads only the radio
+  record; TCWKeyerCPU.MethodLabel is this for the active radio. *)
+function CPUKeyerMethodLabel(const aRadio: RadioPtr): string;
 
 (* WHY THE CPU KEYER CANNOT KEY THIS RADIO, or '' when it can: an open keyer
   port with DTR or RTS set to CW. Pure -- reads only the radio record.
@@ -73,6 +84,7 @@ uses
    uConfigValues, // Config.PTTEnable and the paddle settings
    LogK1EA,    // CPUKeyer, CWThreadProc, CPUKeyerCannotKeyReported
    uWinKey,    // wkBusy (Q8)
+   uAppStrings, // SCWMethodNone -- the CW method cell's "nothing to key"
    uPortAddress; // pkSerial, EffectiveDeviceName -- the one port-name rule
 
 function CPUKeyerCannotKeyReason(const aRadio: RadioPtr): string;
@@ -101,11 +113,44 @@ begin
       Exit;
       end;
 
-   if (aRadio^.tr4w_keyer_DTR_state <> RtsDtr_CW) and
-      (aRadio^.tr4w_keyer_rts_state <> RtsDtr_CW) then
+   if CWKeyingLine(aRadio^.tr4w_keyer_DTR_state, aRadio^.tr4w_keyer_rts_state) = cklNone then
       begin
       Result := 'keyer port ' + portName + ' is open but neither DTR nor RTS is set to CW';
       end;
+end;
+
+function CPUKeyerMethodLabel(const aRadio: RadioPtr): string;
+begin
+   if CPUKeyerCannotKeyReason(aRadio) <> '' then
+      begin
+      Result := SCWMethodNone;
+      Exit;
+      end;
+   case CWKeyingLine(aRadio^.tr4w_keyer_DTR_state, aRadio^.tr4w_keyer_rts_state) of
+      cklRTS:
+         begin
+         Result := 'RTS';
+         end;
+      cklDTR:
+         begin
+         Result := 'DTR';
+         end;
+   else
+      begin
+      (* Unreachable: CPUKeyerCannotKeyReason says cklNone in words. *)
+      Result := SCWMethodNone;
+      end;
+   end;
+end;
+
+function TCWKeyerCPU.MethodLabel: string;
+begin
+   Result := CPUKeyerMethodLabel(KeyedRadio);
+end;
+
+function TCWKeyerCPU.CanKeyNow: boolean;
+begin
+   Result := CPUKeyerCannotKeyReason(KeyedRadio) = '';
 end;
 
 procedure WarnIfCPUKeyerCannotKey(const aRadio: RadioPtr);

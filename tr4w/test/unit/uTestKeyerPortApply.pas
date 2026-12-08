@@ -46,6 +46,9 @@ type
       procedure Test_NoRadioGetsNothing;
       procedure Test_TheCPUKeyerSaysWhyItCannotKey;
       procedure Test_TheCannotKeyWarnIsOncePerInitialisation;
+      procedure Test_CATPTTIsNeverSentInCW;
+      procedure Test_KeyerLineIdleLevels;
+      procedure Test_AKeyerOnTheCATPortBorrowsTheRadiosPort;
    public
       procedure RunAllTests; override;
    end;
@@ -57,8 +60,29 @@ uses
    MainUnit,        (* logger *)
    uTestLogCapture, (* TCaptureAppender *)
    uSerialPort,   (* TSerialPort -- created, never opened *)
-   LogK1EA,       (* CPUKeyerCannotKeyReported *)
-   uCWKeyerCPU;   (* CPUKeyerCannotKeyReason, WarnIfCPUKeyerCannotKey *)
+   LogK1EA,       (* CPUKeyerCannotKeyReported, Radio1SerialInvert, KeyerPortTable *)
+   uCWKeyerCPU,   (* CPUKeyerCannotKeyReason, WarnIfCPUKeyerCannotKey *)
+   uFactoryRadioBase; (* TFactoryRadioBase, TProcessMsgRef -- the lending radio *)
+
+type
+   (* A SERIAL RADIO THAT NEVER CONNECTS, holding a port object it was handed
+     -- what Connect leaves behind, without opening anything. It owns the
+     object, as a real radio does: Destroy frees it. *)
+   TLendingRadioProbe = class(TFactoryRadioBase)
+   public
+      procedure HandleMessage(sMessage: string);
+      procedure HoldPort(const aPort: TSerialPort);
+   end;
+
+procedure TLendingRadioProbe.HandleMessage(sMessage: string);
+begin
+   (* Nothing connects, so nothing arrives. *)
+end;
+
+procedure TLendingRadioProbe.HoldPort(const aPort: TSerialPort);
+begin
+   serialPortObj := aPort;
+end;
 
 function TKeyerPortApplyTests.MakeNetworkRadio: TRadioDefinition;
 begin
@@ -332,6 +356,141 @@ begin
    end;
 end;
 
+(* ISSUE #427, NY4I's rule: CAT PTT is never sent in CW; every other mode
+  follows PTT VIA COMMANDS and nothing else. Exhaustive over ModeType. *)
+procedure TKeyerPortApplyTests.Test_CATPTTIsNeverSentInCW;
+var
+   m: ModeType;
+begin
+   BeginTest('Test_CATPTTIsNeverSentInCW');
+   for m := Low(ModeType) to High(ModeType) do
+      begin
+      CheckFalse(CATPTTAllowed(m, False),
+                 Format('mode %d: PTT VIA COMMANDS off sends nothing', [Ord(m)]));
+      if m = CW then
+         begin
+         CheckFalse(CATPTTAllowed(m, True), 'CW: never, whatever the option');
+         end
+      else
+         begin
+         CheckTrue(CATPTTAllowed(m, True),
+                   Format('mode %d: the option decides', [Ord(m)]));
+         end;
+      end;
+   (* The cases the issue is about, written out. *)
+   CheckTrue(CATPTTAllowed(Phone, True), 'SSB voice files through a sound card keep CAT PTT');
+   CheckTrue(CATPTTAllowed(Digital, True), 'digital keeps CAT PTT');
+   CheckTrue(CATPTTAllowed(FM, True), 'FM keeps CAT PTT');
+end;
+
+procedure TKeyerPortApplyTests.Test_KeyerLineIdleLevels;
+var
+   level: boolean;
+begin
+   BeginTest('Test_KeyerLineIdleLevels');
+   level := True;
+   CheckFalse(KeyerLineIdleLevel(RtsDtr_Nothing, False, level), 'Nothing: the keyer leaves the line');
+   CheckTrue(level, 'and does not touch the answer');
+
+   CheckTrue(KeyerLineIdleLevel(RtsDtr_ON, False, level), 'ON is configured');
+   CheckTrue(level, 'ON rests high');
+   CheckTrue(KeyerLineIdleLevel(RtsDtr_OFF, True, level), 'OFF is configured');
+   CheckFalse(level, 'OFF rests low, invert or not');
+   CheckTrue(KeyerLineIdleLevel(RtsDtr_PTT, True, level), 'PTT is configured');
+   CheckFalse(level, 'PTT rests low -- DrivePTTLine never inverts');
+   CheckTrue(KeyerLineIdleLevel(RtsDtr_CW, False, level), 'CW is configured');
+   CheckFalse(level, 'CW rests at key-up: low');
+   KeyerLineIdleLevel(RtsDtr_CW, True, level);
+   CheckTrue(level, 'and high on an inverted interface');
+end;
+
+(* ISSUE #427: CAT and keyer both on COM5. The keyer keyed nothing because it
+  opened a second handle on the radio's port and Windows refused it. Now it
+  borrows the radio's object and opens nothing. NOTHING IS OPENED HERE. *)
+procedure TKeyerPortApplyTests.Test_AKeyerOnTheCATPortBorrowsTheRadiosPort;
+var
+   probe: TLendingRadioProbe;
+   lent: TSerialPort;
+   savedFactory1, savedFactory2: TFactoryRadioBase;
+   savedName: string;
+   savedPort: PortType;
+   savedSerial: TSerialPort;
+   savedDTR, savedRTS: tr4w_RTSDTRType;
+   savedInvert: boolean;
+begin
+   BeginTest('Test_AKeyerOnTheCATPortBorrowsTheRadiosPort');
+   savedFactory1 := Radio1.tFactoryObject;
+   savedFactory2 := Radio2.tFactoryObject;
+   savedName     := Radio1.tKeyerPortName;
+   savedPort     := Radio1.tKeyerPort;
+   savedSerial   := Radio1.tKeyerSerialPort;
+   savedDTR      := Radio1.tr4w_keyer_DTR_state;
+   savedRTS      := Radio1.tr4w_keyer_rts_state;
+   savedInvert   := Radio1SerialInvert;
+
+   probe := TLendingRadioProbe.Create(nil);
+   try
+      probe.serialPort     := NoPort;
+      probe.serialPortName := 'COM5';
+      probe.serialDtr      := False;
+      probe.serialRts      := False;
+
+      Radio1.tFactoryObject := probe;
+      Radio2.tFactoryObject := nil;
+      Radio1.tKeyerPortName := 'COM5';
+      Radio1.tKeyerPort     := PortValueFromDeviceName('COM5');
+      Radio1.tKeyerSerialPort     := nil;
+      Radio1.tr4w_keyer_DTR_state := RtsDtr_CW;
+      Radio1.tr4w_keyer_rts_state := RtsDtr_PTT;
+      Radio1SerialInvert          := False;
+
+      (* Before Connect has made the object: still shared, still no handle. *)
+      CheckTrue(AttachKeyerToCATPort(@Radio1), 'the keyer port is the CAT port: shared');
+      CheckTrue(Radio1.tKeyerSerialPort = nil, 'nothing lent yet, nothing opened');
+      CheckTrue(KeyerPortTable.Find('COM5') = nil, 'the keyer made no port of its own');
+
+      lent := TSerialPort.Create('COM5');
+      probe.HoldPort(lent);
+      CheckTrue(AttachKeyerToCATPort(@Radio1), 'shared once the radio holds its port');
+      CheckTrue(Radio1.tKeyerSerialPort = lent, 'the keyer keys on the RADIO''s object');
+      CheckTrue(KeyerPortTable.Find('com5') = nil, 'and still holds no handle of its own');
+      CheckFalse(probe.serialDtr, 'DTR = CW rests at key-up on every reopen');
+      CheckFalse(probe.serialRts, 'RTS = PTT rests low on every reopen');
+
+      (* The keyer's resting levels are what the radio opens with. *)
+      Radio1SerialInvert          := True;
+      Radio1.tr4w_keyer_rts_state := RtsDtr_ON;
+      AttachKeyerToCATPort(@Radio1);
+      CheckTrue(probe.serialDtr, 'an inverted CW line rests high');
+      CheckTrue(probe.serialRts, 'RTS = ON rests high');
+
+      (* Before the radio is freed, the borrowed reference goes. *)
+      ForgetKeyerPortsLentBy(probe);
+      CheckTrue(Radio1.tKeyerSerialPort = nil, 'no keyer reference outlives the radio');
+
+      (* A rebuilt radio lends again; Reset Radio Ports does not re-init the keyer. *)
+      ReattachKeyersToCATPorts;
+      CheckTrue(Radio1.tKeyerSerialPort = lent, 're-attached after a rebuild');
+
+      (* A different port is the keyer's own, as before. *)
+      Radio1.tKeyerSerialPort := nil;
+      Radio1.tKeyerPortName := 'COM6';
+      Radio1.tKeyerPort     := PortValueFromDeviceName('COM6');
+      CheckFalse(AttachKeyerToCATPort(@Radio1), 'a keyer port that is not a CAT port is not shared');
+      CheckTrue(Radio1.tKeyerSerialPort = nil, 'and nothing was borrowed');
+   finally
+      Radio1.tFactoryObject       := savedFactory1;
+      Radio2.tFactoryObject       := savedFactory2;
+      Radio1.tKeyerPortName       := savedName;
+      Radio1.tKeyerPort           := savedPort;
+      Radio1.tKeyerSerialPort     := savedSerial;
+      Radio1.tr4w_keyer_DTR_state := savedDTR;
+      Radio1.tr4w_keyer_rts_state := savedRTS;
+      Radio1SerialInvert          := savedInvert;
+      probe.Free;   (* frees the lent port too: the radio owns it *)
+   end;
+end;
+
 procedure TKeyerPortApplyTests.RunAllTests;
 begin
    Test_NetworkRadioGetsItsKeyerPort;
@@ -341,6 +500,9 @@ begin
    Test_NoRadioGetsNothing;
    Test_TheCPUKeyerSaysWhyItCannotKey;
    Test_TheCannotKeyWarnIsOncePerInitialisation;
+   Test_CATPTTIsNeverSentInCW;
+   Test_KeyerLineIdleLevels;
+   Test_AKeyerOnTheCATPortBorrowsTheRadiosPort;
 end;
 
 end.
