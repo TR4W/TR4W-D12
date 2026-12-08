@@ -53,6 +53,7 @@ type
 
       procedure Test_LoadCtyDat;
       procedure Test_UnitedStates_W1AW;
+      procedure Test_PortableDigitTurnsTheBeamToThatArea;
       procedure Test_England_G3;
       procedure Test_Japan_JA1;
       procedure Test_Germany_DL1;
@@ -178,6 +179,20 @@ begin
    BeginTest('Test_UnitedStates_W1AW');
    EnsureCtyLoaded;
    CheckEntity('W1AW', Integer(NorthAmerica), 'K', 'W1AW (USA)');
+end;
+
+(* A /DIGIT ON A CALL MEANS THAT CALL AREA (NY4I, 2026-12-06): W1AW/7 turns the beam
+  to the 7th area, not the 1st, and EA4ETR/8 to EA8 (the Canaries), not Spain. *)
+procedure TCTYDATTests.Test_PortableDigitTurnsTheBeamToThatArea;
+var
+   id: DXMultiplierString;
+begin
+   BeginTest('a /digit applies to the call area for the grid');
+   EnsureCtyLoaded;
+   CheckEquals(ctyGetGrid('W7AW', id), ctyGetGrid('W1AW/7', id), 'W1AW/7 is the 7th area');
+   CheckEquals(ctyGetGrid('NY7I', id), ctyGetGrid('NY4I/7', id), 'NY4I/7 is the 7th area');
+   CheckTrue(ctyGetGrid('W1AW/7', id) <> ctyGetGrid('W1AW', id), 'and not the 1st');
+   CheckEquals(ctyGetGrid('EA8AA', id), ctyGetGrid('EA4ETR/8', id), 'EA4ETR/8 is EA8');
 end;
 
 procedure TCTYDATTests.Test_England_G3;
@@ -1089,6 +1104,7 @@ procedure TCTYDATTests.RunAllTests;
 begin
    Test_LoadCtyDat;
    Test_UnitedStates_W1AW;
+   Test_PortableDigitTurnsTheBeamToThatArea;
    Test_England_G3;
    Test_Japan_JA1;
    Test_Germany_DL1;

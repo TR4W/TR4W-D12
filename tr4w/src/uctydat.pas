@@ -1383,7 +1383,12 @@ begin
      for TempInteger := 1 to GridsArraysCount do
        if ID = GridsIndexArray[TempInteger] then
           begin
-          TempChar := Char(GetNumber(Call));
+          (* THE DIGIT OF THE STANDARD FORM, NOT OF THE CALL AS TYPED.  W1AW/7 is
+            standardised to W7/W1AW, so the 7 the operator added is the one read;
+            GetNumber of the raw call stops at the slash and gave the 1, turning the
+            beam to the first call area (NY4I, 2026-12-06).  A call without a
+            slash is unchanged. *)
+          TempChar := Char(GetNumber(string(CTY.ctyTempQTHRecord.StandardCall)));
           if TempChar in ['0'..'9'] then
              begin
              Result := GridsArray[TempInteger][TempChar];
