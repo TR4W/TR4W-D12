@@ -132,6 +132,10 @@ type
       procedure Test_JSONWithoutIdsMigratesProfileReferences;
       procedure Test_RenameLeavesProfileReferencesAlone;
       procedure Test_ActiveRotatorSurvivesBeingRetyped;
+      procedure Test_SeveralRotatorsCanBeActive;
+      procedure Test_AntennasRoundTrip;
+      procedure Test_RotatorBandsBecomeAnAntenna;
+      procedure Test_AnAntennaHasOneRotator;
       procedure Test_JSONRotatorTcpPortIsOptionalAndRoundTrips;
       procedure Test_JSONRoundTripsEveryRadioField;
       procedure Test_JSONRoundTripsProfilesAndGeneral;
@@ -2652,6 +2656,217 @@ begin
    end;
 end;
 
+(* A ROTATOR TURNS IFF IT TURNS AN ANTENNA (NY4I, 2026-12-07), and the first rotator
+  of a station with no antennas turns every band.  The legacy Active flag is neither
+  asked nor saved; it is read from an older file only, where an active rotator with a
+  blank Bands gets an all-bands antenna and an inactive one gets none. *)
+procedure TRadioConfigStoreTests.Test_SeveralRotatorsCanBeActive;
+var
+   store, again: TRadioConfigStore;
+   a, b, c: TRotatorDefinition;
+   forty, twenty: TAntennaDefinition;
+   root: TJSONObject;
+   rotators: TJSONArray;
+   i: integer;
+begin
+   BeginTest('Test_SeveralRotatorsCanBeActive');
+   store := TRadioConfigStore.Create;
+   again := TRadioConfigStore.Create;
+   try
+      a := TRotatorDefinition.Create;
+      a.Name := 'Forty';
+      b := TRotatorDefinition.Create;
+      b.Name := 'Twenty';
+      c := TRotatorDefinition.Create;
+      c.Name := 'Spare';
+      store.AddRotator(a);
+      store.AddRotator(b);
+      store.AddRotator(c);
+      CheckTrue(store.RotatorIsLive(a), 'no antennas at all: the first rotator turns');
+      CheckFalse(store.RotatorIsLive(b), 'and only the first');
+      CheckFalse(store.RotatorIsLive(nil), 'nil turns nothing');
+
+      forty := TAntennaDefinition.Create;
+      forty.Name := '40 dipole';
+      forty.Bands := '40';
+      store.AddAntenna(forty);
+      CheckFalse(store.RotatorIsLive(a), 'an antenna nobody turns: no rotator turns');
+      twenty := TAntennaDefinition.Create;
+      twenty.Name := '20 yagi';
+      twenty.Bands := '20';
+      store.AddAntenna(twenty);
+      store.AssignAntennaToRotator(forty.Id, a);
+      store.AssignAntennaToRotator(twenty.Id, b);
+      CheckTrue(store.RotatorIsLive(a) and store.RotatorIsLive(b), 'two turn at once');
+      CheckFalse(store.RotatorIsLive(c), 'the third turns no antenna');
+
+      root := store.SaveToJSON;
+      try
+         rotators := TJSONArray(root.Elements['rotators']);
+         CheckTrue(TJSONObject(rotators.Items[0]).Find('active') = nil, 'the legacy flag is not saved');
+         CheckTrue(TJSONObject(root.Elements['general']).Find('activeRotatorId') = nil,
+                   'nor the legacy mirror');
+         again.LoadFromJSON(root);
+      finally
+         root.Free;
+      end;
+      CheckTrue(again.RotatorIsLive(again.Rotator(0)) and again.RotatorIsLive(again.Rotator(1)),
+                'both still turn after a save and load');
+      CheckFalse(again.RotatorIsLive(again.Rotator(2)), 'and the third still does not');
+
+      (* AN OLDER FILE: no antennas, three blank rotators, the flags set on two
+        and a third with a Bands claim. *)
+      store.DeleteAntenna(1);
+      store.DeleteAntenna(0);
+      c.Bands := '15';
+      root := store.SaveToJSON;
+      try
+         rotators := TJSONArray(root.Elements['rotators']);
+         TJSONObject(rotators.Items[0]).Add('active', True);
+         TJSONObject(rotators.Items[1]).Add('active', False);
+         TJSONObject(rotators.Items[2]).Add('active', False);
+         again.LoadFromJSON(root);
+      finally
+         root.Free;
+      end;
+      CheckEquals(2, again.AntennaCount, 'the active blank one and the Bands one get antennas');
+      CheckTrue(again.RotatorIsLive(again.Rotator(0)), 'the active blank rotator still turns');
+      CheckEquals('', again.AntennaById(again.Rotator(0).AntennaIds).Bands, 'for every band');
+      CheckEquals('Forty antenna', again.AntennaById(again.Rotator(0).AntennaIds).Name,
+                  'named after its rotator');
+      CheckFalse(again.RotatorIsLive(again.Rotator(1)), 'an inactive blank rotator gets none');
+      CheckTrue(again.RotatorIsLive(again.Rotator(2)), 'a Bands claim becomes an antenna as before');
+
+      (* OLDER STILL: no flags, one rotator named active in general. *)
+      root := store.SaveToJSON;
+      try
+         rotators := TJSONArray(root.Elements['rotators']);
+         for i := 0 to rotators.Count - 1 do
+            begin
+            CheckTrue(TJSONObject(rotators.Items[i]).Find('active') = nil, 'no flag to strip');
+            end;
+         TJSONObject(root.Elements['general']).Add('activeRotatorId', b.Id);
+         again.LoadFromJSON(root);
+      finally
+         root.Free;
+      end;
+      CheckFalse(again.RotatorIsLive(again.Rotator(0)), 'the first is no longer chosen');
+      CheckTrue(again.RotatorIsLive(again.Rotator(1)), 'the one the old file named turns');
+      CheckEquals('', again.AntennaById(again.Rotator(1).AntennaIds).Bands, 'for every band');
+   finally
+      again.Free;
+      store.Free;
+   end;
+end;
+
+procedure TRadioConfigStoreTests.Test_AntennasRoundTrip;
+var
+   store, again: TRadioConfigStore;
+   ant, ant2: TAntennaDefinition;
+   rot: TRotatorDefinition;
+   root: TJSONObject;
+begin
+   BeginTest('Test_AntennasRoundTrip');
+   store := TRadioConfigStore.Create;
+   again := TRadioConfigStore.Create;
+   try
+      ant := TAntennaDefinition.Create;
+      ant.Name := '40 dipole';
+      ant.Bands := '40';
+      ant.OffsetDegrees := 90;
+      ant.BeamwidthDegrees := 80;
+      CheckTrue(store.AddAntenna(ant), 'added');
+      ant2 := TAntennaDefinition.Create;
+      ant2.Name := '40 DIPOLE';
+      CheckFalse(store.AddAntenna(ant2), 'a duplicate name is refused');
+      ant2.Free;
+
+      rot := TRotatorDefinition.Create;
+      rot.Name := 'Tower';
+      store.AddRotator(rot);
+      store.SetRotatorTurnsAntenna(rot, ant.Id, True);
+      store.SetRotatorTurnsAntenna(rot, ant.Id, True);
+      CheckEquals(ant.Id, rot.AntennaIds, 'an id is held once');
+
+      root := store.SaveToJSON;
+      try
+         again.LoadFromJSON(root);
+      finally
+         root.Free;
+      end;
+      CheckEquals(1, again.AntennaCount, 'the antenna survives');
+      CheckEquals(90, again.Antenna(0).OffsetDegrees, 'offset');
+      CheckEquals(80, again.Antenna(0).BeamwidthDegrees, 'beamwidth');
+      CheckEquals('40', again.Antenna(0).Bands, 'bands');
+      CheckTrue(again.RotatorTurnsAntenna(again.Rotator(0), ant.Id), 'and the rotator still turns it');
+   finally
+      again.Free;
+      store.Free;
+   end;
+end;
+
+procedure TRadioConfigStoreTests.Test_RotatorBandsBecomeAnAntenna;
+var
+   store, again: TRadioConfigStore;
+   rot: TRotatorDefinition;
+   root: TJSONObject;
+begin
+   BeginTest('an old rotator Bands claim is carried into an antenna on load');
+   store := TRadioConfigStore.Create;
+   again := TRadioConfigStore.Create;
+   try
+      rot := TRotatorDefinition.Create;
+      rot.Name := 'RT21-Second';
+      rot.Bands := '160 80 40';
+      store.AddRotator(rot);
+      root := store.SaveToJSON;
+      try
+         again.LoadFromJSON(root);
+      finally
+         root.Free;
+      end;
+      CheckEquals(1, again.AntennaCount, 'one antenna made');
+      CheckEquals('160 80 40', again.Antenna(0).Bands, 'with the rotator''s bands');
+      CheckEquals('', again.Rotator(0).Bands, 'the rotator no longer claims bands');
+      CheckTrue(again.RotatorTurnsAntenna(again.Rotator(0), again.Antenna(0).Id), 'and turns it');
+      again.MigrateRotatorBands;
+      CheckEquals(1, again.AntennaCount, 'a second pass adds nothing');
+   finally
+      again.Free;
+      store.Free;
+   end;
+end;
+
+procedure TRadioConfigStoreTests.Test_AnAntennaHasOneRotator;
+var
+   store: TRadioConfigStore;
+   a, b: TRotatorDefinition;
+   ant: TAntennaDefinition;
+begin
+   BeginTest('assigning an antenna to a rotator takes it off the others');
+   store := TRadioConfigStore.Create;
+   try
+      a := TRotatorDefinition.Create;
+      a.Name := 'A';
+      store.AddRotator(a);
+      b := TRotatorDefinition.Create;
+      b.Name := 'B';
+      store.AddRotator(b);
+      ant := TAntennaDefinition.Create;
+      ant.Name := 'Yagi';
+      store.AddAntenna(ant);
+      store.AssignAntennaToRotator(ant.Id, a);
+      CheckTrue(store.RotatorForAntenna(ant.Id) = a, 'A turns it');
+      store.AssignAntennaToRotator(ant.Id, b);
+      CheckTrue(store.RotatorForAntenna(ant.Id) = b, 'B turns it');
+      CheckFalse(store.RotatorTurnsAntenna(a, ant.Id), 'and A no longer does');
+      store.AssignAntennaToRotator(ant.Id, nil);
+      CheckTrue(store.RotatorForAntenna(ant.Id) = nil, 'nil leaves it with none');
+   finally
+      store.Free;
+   end;
+end;
+
 procedure TRadioConfigStoreTests.Test_JSONRotatorTcpPortIsOptionalAndRoundTrips;
 var
    store: TRadioConfigStore;
@@ -3702,6 +3917,10 @@ begin
    Test_JSONWithoutIdsMigratesProfileReferences;
    Test_RenameLeavesProfileReferencesAlone;
    Test_ActiveRotatorSurvivesBeingRetyped;
+   Test_SeveralRotatorsCanBeActive;
+   Test_AntennasRoundTrip;
+   Test_RotatorBandsBecomeAnAntenna;
+   Test_AnAntennaHasOneRotator;
    Test_JSONRotatorTcpPortIsOptionalAndRoundTrips;
    Test_JSONRoundTripsEveryRadioField;
    Test_JSONRoundTripsProfilesAndGeneral;

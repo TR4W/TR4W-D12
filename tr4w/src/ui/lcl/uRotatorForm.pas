@@ -32,6 +32,8 @@ type
       btnPreset8: TButton;
       btnEditPresets: TButton;
       btnStop: TButton;
+      lblRotatorChoice: TLabel;
+      cboRotator: TComboBox;
       tmrRefresh: TTimer;
       procedure HandleCreate(Sender: TObject);
       procedure HandleShow(Sender: TObject);
@@ -46,6 +48,7 @@ type
       procedure StopClick(Sender: TObject);
       procedure PresetClick(Sender: TObject);
       procedure EditPresetsClick(Sender: TObject);
+      procedure RotatorChoiceSelect(Sender: TObject);
    private
       (* The designed layout, which a resize scales from. *)
       FDesign: TDesignLayout;
@@ -53,6 +56,14 @@ type
       FEditingPresets: boolean;
       FPreviewGrid: string;
       FPrefill: TRotatorPrefill;
+      (* THE MANUAL OVERRIDE (NY4I, 2026-12-07): the live rotator the operator
+        chose, '' for "(by band)".  Per window, not saved.  Every turn, Stop
+        and reading in this window concerns that rotator only. *)
+      FRotatorName: string;
+      (* The live names the selector was last filled from, so the 500 ms
+        refresh refills it only when the live set changed. *)
+      FListedNames: string;
+      procedure RefreshRotatorChoices;
       procedure PrefillFromCallWindow;
       procedure RefreshStatus;
       procedure RefreshPresetButtons;
@@ -116,6 +127,7 @@ begin
    btnPark.Caption := SRotatorPark;
    btnEditPresets.Caption := SRotatorEditPresets;
    btnStop.Caption := SRotatorStop;
+   lblRotatorChoice.Caption := SRotatorChooser;
 end;
 
 procedure TfrmRotator.HandleShow(Sender: TObject);
@@ -174,7 +186,7 @@ begin
       Exit;
       end;
    PrefillFromCallWindow;
-   RotatorPoll(ActiveBandName);
+   RotatorPoll;
    RefreshStatus;
    if FPreviewGrid <> Settings.My.ResolvedGrid then
       begin
@@ -182,20 +194,102 @@ begin
       end;
 end;
 
+(* THE SELECTOR: '(by band)' then each live rotator.  Refilled only when the
+  live set changed; a chosen rotator that is no longer live falls back to
+  '(by band)'. *)
+procedure TfrmRotator.RefreshRotatorChoices;
+var
+   names: string;
+   i, selected: integer;
+begin
+   names := '';
+   for i := 0 to LiveRotatorCount - 1 do
+      begin
+      names := names + LiveRotatorName(i) + #10;
+      end;
+   if (cboRotator.Items.Count > 0) and (names = FListedNames) then
+      begin
+      Exit;
+      end;
+   FListedNames := names;
+
+   selected := 0;
+   cboRotator.Items.BeginUpdate;
+   try
+      cboRotator.Items.Clear;
+      cboRotator.Items.Add(SRotatorByBand);
+      for i := 0 to LiveRotatorCount - 1 do
+         begin
+         cboRotator.Items.Add(LclText(LiveRotatorName(i)));
+         if (FRotatorName <> '') and
+            (UpperCase(LiveRotatorName(i)) = UpperCase(FRotatorName)) then
+            begin
+            selected := i + 1;
+            end;
+         end;
+   finally
+      cboRotator.Items.EndUpdate;
+   end;
+   if selected = 0 then
+      begin
+      FRotatorName := '';
+      end;
+   cboRotator.ItemIndex := selected;
+end;
+
+procedure TfrmRotator.RotatorChoiceSelect(Sender: TObject);
+begin
+   if cboRotator.ItemIndex <= 0 then
+      begin
+      FRotatorName := '';
+      end
+   else
+      begin
+      FRotatorName := LiveRotatorName(cboRotator.ItemIndex - 1);
+      end;
+   RefreshStatus;
+end;
+
 procedure TfrmRotator.RefreshStatus;
 var
-   bandName, headingText: string;
+   bandName, headingText, rotatorNames: string;
+   bandCaption: TTranslateString;
    heading: integer;
    canTurn: boolean;
 begin
+   RefreshRotatorChoices;
    bandName := ActiveBandName;
-   lblBand.Caption := Format(SRotatorActiveBand, [LclText(bandName)]);
-   canTurn := RotatorHasRoute(bandName);
+   bandCaption := Format(SRotatorActiveBand, [LclText(bandName)]);
+   (* WHICH CONTROLLER a button will move, after the band: the chosen one, or
+     those with an antenna for the band.  The name is the operator's own, so it
+     needs no translation. *)
+   if FRotatorName <> '' then
+      begin
+      rotatorNames := FRotatorName;
+      end
+   else
+      begin
+      rotatorNames := RotatorNamesFor(bandName);
+      end;
+   if rotatorNames <> '' then
+      begin
+      bandCaption := Format('%s  -  %s', [bandCaption, LclText(rotatorNames)]);
+      end
+   else if LiveRotatorCount > 0 then
+      begin
+      (* BY BAND, AND NO ANTENNA SERVES IT: a turn here would turn nothing.  The
+        buttons stay enabled, because choosing a rotator above makes them work. *)
+      bandCaption := Format(SRotatorNoAntennaChoose, [LclText(bandName)]);
+      end;
+   lblBand.Caption := bandCaption;
+   canTurn := RotatorHasRoute;
    pnlTurns.Enabled := canTurn;
    pnlPresets.Enabled := canTurn;
    if canTurn then
       begin
-      lblRoute.Caption := '';
+      (* THE LAST TURN ALSO MOVED THE OTHER RADIO'S BEAM: said here on every such
+        turn, and once on the main window's notice line. *)
+      lblRoute.Caption := LclText(RotatorSharedBandWarning);
       end
    else
       begin
@@ -203,7 +297,7 @@ begin
       end;
 
    headingText := #$2014;
-   heading := RotatorBeamHeading(bandName);
+   heading := RotatorBeamHeading(bandName, FRotatorName);
    if heading >= 0 then
       begin
       headingText := IntToStr(RotatorPathHeading(heading, False)) + #$00B0;
@@ -212,13 +306,13 @@ begin
 
    // Only what the controller reported; a dash otherwise.
    headingText := #$2014;
-   heading := RotatorReadHeading(bandName);
+   heading := RotatorReadHeading(bandName, FRotatorName);
    if heading >= 0 then
       begin
       headingText := IntToStr(heading) + #$00B0;
       end;
    lblCurrentHeading.Caption := Format(SRotatorCurrentHeading, [LclText(headingText)]);
-   btnStop.Enabled := RotatorCanStop(bandName);
+   btnStop.Enabled := RotatorCanStop(bandName, FRotatorName);
 end;
 
 procedure TfrmRotator.RefreshPresetButtons;
@@ -290,9 +384,9 @@ end;
 
 procedure TfrmRotator.TurnToHeading(aHeading: integer);
 begin
-   if RotatorHasRoute(ActiveBandName) then
+   if RotatorHasRoute then
       begin
-      RotorControl(aHeading);
+      RotorControl(aHeading, FRotatorName);
       end;
    RefreshStatus;
 end;
@@ -319,7 +413,7 @@ end;
 
 procedure TfrmRotator.StopClick(Sender: TObject);
 begin
-   RotatorStop(ActiveBandName);
+   RotatorStop(ActiveBandName, FRotatorName);
    RefreshStatus;
 end;
 

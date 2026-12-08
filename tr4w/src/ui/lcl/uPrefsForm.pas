@@ -466,8 +466,6 @@ type
       btnAddCluster: TButton;
       btnRemoveCluster: TButton;
       btnUseCluster: TButton;
-      btnUseRotator: TButton;
-      lblActiveRotator: TLabel;
       lblActiveCluster: TLabel;
       lblClusterName: TLabel;
       edtClusterName: TEdit;
@@ -635,10 +633,29 @@ type
       edtRotatorUDP: TEdit;
       lblRotatorTCP: TInputCaption;
       edtRotatorTCP: TEdit;
-      lblRotatorBands: TLabel;
-      edtRotatorBands: TEdit;
       lblRotatorBandsHint: TLabel;
       lblRotatorNote: TLabel;
+
+      // --- Antennas (Tag = NAV_ANTENNAS) -------------------------------------
+      layAntennas: TPanel;
+      lblMyAntennas: TLabel;
+      lstAntennas: TListBox;
+      btnAddAntenna: TButton;
+      btnRemoveAntenna: TButton;
+      lblAntennaName: TLabel;
+      edtAntennaName: TEdit;
+      lblAntennaBands: TLabel;
+      edtAntennaBands: TEdit;
+      lblAntennaBandsHint: TLabel;
+      lblAntennaOffset: TLabel;
+      edtAntennaOffset: TEdit;
+      lblAntennaOffsetHint: TLabel;
+      lblAntennaBeamwidth: TLabel;
+      edtAntennaBeamwidth: TEdit;
+      lblAntennaBeamwidthHint: TLabel;
+      lblAntennaTurnedBy: TLabel;
+      cbxAntennaRotator: TComboBox;
+      lblAntennaNote: TLabel;
 
       // --- Logging (Tag = NAV_LOGGING) ---------------------------------------
       // The ONE place for logging, which used to be spread across a level key,
@@ -840,8 +857,6 @@ type
       procedure btnAddClusterClick(Sender: TObject);
       procedure btnRemoveClusterClick(Sender: TObject);
       procedure btnUseClusterClick(Sender: TObject);
-      procedure btnUseRotatorClick(Sender: TObject);
-      procedure ShowActiveRotator;
       // TSelectionChangeEvent -- see lstClustersChange above.
       procedure lstRotatorsChange(Sender: TObject; User: boolean);
       procedure cbxRotatorTypeChange(Sender: TObject);
@@ -850,9 +865,13 @@ type
       procedure edtRotatorBaudChange(Sender: TObject);
       procedure RotatorEndpointChange(Sender: TObject);
       procedure edtRotatorUDPChange(Sender: TObject);
-      procedure edtRotatorBandsChange(Sender: TObject);
       procedure btnAddRotatorClick(Sender: TObject);
       procedure btnRemoveRotatorClick(Sender: TObject);
+      procedure lstAntennasChange(Sender: TObject; User: boolean);
+      procedure AntennaFieldChange(Sender: TObject);
+      procedure btnAddAntennaClick(Sender: TObject);
+      procedure btnRemoveAntennaClick(Sender: TObject);
+      procedure cbxAntennaRotatorChange(Sender: TObject);
       procedure btnOpenLogFileClick(Sender: TObject);
 
       // MUST live here, with the other streamed handlers.  The .fmx stores an
@@ -1029,6 +1048,7 @@ type
       navHardware: TTreeNode;
       navRadios: TTreeNode;
       navRotators: TTreeNode;
+      navAntennas: TTreeNode;
       navKeyers: TTreeNode;
       navCluster: TTreeNode;
       navOperating: TTreeNode;
@@ -1106,7 +1126,7 @@ type
       (* How many external loggers the last SaveStore left waiting for a
         restart (ApplyExternalLoggerConfiguration's answer). *)
       FLoggersNeedingRestart: integer;
-      (* ActiveRotatorEndpointKey of the store as last loaded or saved. *)
+      (* LiveRotatorEndpointKey of the store as last loaded or saved. *)
       FSavedRotatorEndpoint: string;
    private
 
@@ -1151,16 +1171,20 @@ type
       procedure ShowClusterRow(const aIndex: integer;
                                const aCluster: TClusterDefinition);
       procedure RefreshClusterRows;
-      function  RotatorIsActive(const aRotator: TRotatorDefinition): boolean;
       procedure ShowRotatorRow(const aIndex: integer;
                                const aRotator: TRotatorDefinition);
+      procedure ShowAllRotatorRows;
       procedure ShowActiveCluster;
       procedure ShowSelectedCluster;
       procedure CaptureSelectedCluster;
       procedure LoadRotatorList;
       procedure ShowSelectedRotator;
       procedure CaptureSelectedRotator;
-      function ActiveRotatorReadyToSave(out aError: string): boolean;
+      procedure LoadAntennaList;
+      procedure ShowSelectedAntenna;
+      procedure LoadAntennaRotators;
+      procedure CaptureSelectedAntenna;
+      function LiveRotatorsReadyToSave(out aError: string): boolean;
       procedure CancelRotatorFind;
       procedure UseFoundRotator(const aHost: string; aPort: integer);
       procedure LoadRemainingPanels;
@@ -1516,6 +1540,9 @@ const
    // tag dispatch buys.
    NAV_RADIOS            = 26;
    NAV_ROTATORS          = 27;
+   (* Hardware > Antennas: each antenna's bands, offset and beamwidth, and
+     which rotators turn it.  A designed panel, layAntennas. *)
+   NAV_ANTENNAS          = 49;
 
    (* The page that was Operating > CW.  Since issue 235 it is a child of CW
      Settings ("While operating"): NY4I, "I don't see a reason to have CW in
@@ -2490,7 +2517,7 @@ begin
    SelectFirstSection;
    LogPhase(FTiming, 'SelectFirstSection');
    LoadStore;
-   FSavedRotatorEndpoint := ActiveRotatorEndpointKey(FStore);
+   FSavedRotatorEndpoint := LiveRotatorEndpointKey(FStore);
    LogPhase(FTiming, 'LoadStore');
    RefreshAll;
    LogPhase(FTiming, 'RefreshAll');
@@ -2744,7 +2771,7 @@ begin
       begin
       Exit;
       end;
-   Result := ActiveRotatorReadyToSave(aError);
+   Result := LiveRotatorsReadyToSave(aError);
    if not Result then
       begin
       Exit;
@@ -2813,7 +2840,7 @@ begin
         see the previous contents. }
       TelnetRefreshClusterList;
 
-      FSavedRotatorEndpoint := ActiveRotatorEndpointKey(FStore);
+      FSavedRotatorEndpoint := LiveRotatorEndpointKey(FStore);
 
       // HERE, not in the two ApplyNow call sites.  The broadcaster's settings
       // and the file must change together: a save that did not reconfigure
@@ -3553,6 +3580,7 @@ begin
       LogPhase(FTiming, '  Remaining panels');
       LoadRotatorList;
       LogPhase(FTiming, '  Rotators (COM enum)');
+      LoadAntennaList;
       LoadClusterList;
       LogPhase(FTiming, '  Cluster list (DAT)');
       BuildBindings;
@@ -6341,6 +6369,12 @@ begin
       begin
       CancelRotatorFind;
       end;
+   // The rotators may have been added or renamed on their own page since this
+   // one was last shown, so its "Turned by" list is rebuilt from the store.
+   if wanted = NAV_ANTENNAS then
+      begin
+      ShowSelectedAntenna;
+      end;
 
    // A SECTION PANEL IS ANY CHILD OF layContent WHOSE TAG MATCHES.  No case
    // statement and no tag-to-panel table: adding a section is designer work
@@ -6965,6 +6999,8 @@ begin
       TNavNode(navRadios).Tag := 26;
       navRotators := tvNav.Items.AddChild(navHardware, SPrefsNavRotators);
       TNavNode(navRotators).Tag := 27;
+      navAntennas := tvNav.Items.AddChild(navHardware, SPrefsNavAntennas);
+      TNavNode(navAntennas).Tag := NAV_ANTENNAS;
       navKeyers := tvNav.Items.AddChild(navHardware, SPrefsNavCWKeyers);
       TNavNode(navKeyers).Tag := NAV_KEYERS;
       navCluster := tvNav.Items.Add(nil, SPrefsNavDXCluster);
@@ -7948,7 +7984,6 @@ begin
    HintFromHelp(edtRotatorIP,       lblRotatorIP,       'PREFERENCES ROTATOR IP ADDRESS');
    HintFromHelp(edtRotatorUDP,      lblRotatorUDP,      'PREFERENCES ROTATOR UDP PORT');
    HintFromHelp(edtRotatorTCP,      lblRotatorTCP,      'PREFERENCES ROTATOR TCP PORT');
-   HintFromHelp(edtRotatorBands,    lblRotatorBands,    'PREFERENCES ROTATOR BANDS');
 
    // TCI server (TCI DEBUG and TCI MAX TX SECONDS are the store's own names)
    HintFromHelp(chkTCIServer,       nil,                'PREFERENCES TCI SERVER');
@@ -8475,59 +8510,6 @@ begin
    LoadClusterList;
 end;
 
-// Choose the rotator that turns.  Mirrors btnUseClusterClick, deliberately: the
-// operator learns one idiom -- a tick in the list and a "Use this" button --
-// and it means the same thing on both pages.
-procedure TPrefsForm.btnUseRotatorClick(Sender: TObject);
-begin
-   if (lstRotators.ItemIndex < 0) or (lstRotators.ItemIndex >= FStore.RotatorCount) then
-      begin
-      Exit;
-      end;
-
-   { BOTH: the id is the reference, the name is the readable mirror. }
-   FStore.ActiveRotatorId   := FStore.Rotator(lstRotators.ItemIndex).Id;
-   FStore.ActiveRotatorName := FStore.Rotator(lstRotators.ItemIndex).Name;
-   ShowActiveRotator;
-   LoadRotatorList;   // redraw so the tick moves
-
-   // Choosing which rotator turns IS a change to be saved.  Without this the
-   // tick moves, the operator closes the window, and the choice is gone.
-   Dirty := True;
-
-   // NOT re-configured here.  ConfigureRotators reopens serial ports, and doing
-   // that from a settings window while the operator is mid-contest would drop a
-   // working port for a choice that takes effect on the next start anyway.
-end;
-
-// Say which rotator turns, in words, under the list.  The tick alone answers
-// "which one" but not "and the others do nothing", which is the part that was
-// invisible when every defined rotator was live.
-procedure TPrefsForm.ShowActiveRotator;
-var
-   i: integer;
-begin
-   i := FStore.IndexOfActiveRotator;
-   if i < 0 then
-      begin
-      if FStore.RotatorCount > 0 then
-         begin
-         // Matches what ConfigureRotators will actually do, rather than leaving
-         // the operator to guess that "none chosen" means "the first one".
-         lblActiveRotator.Caption :=
-            'No rotator chosen -- ' + FStore.Rotator(0).Name + ' will be used.';
-         end
-      else
-         begin
-         lblActiveRotator.Caption := 'No rotators defined.';
-         end;
-      Exit;
-      end;
-
-   lblActiveRotator.Caption := 'Turning: ' + FStore.Rotator(i).Name +
-      '   (the others are configured but do not turn)';
-end;
-
 procedure TPrefsForm.btnUseClusterClick(Sender: TObject);
 begin
    if (lstClusters.ItemIndex < 0) or (lstClusters.ItemIndex >= FStore.ClusterCount) then
@@ -8547,54 +8529,46 @@ begin
    // choice takes effect on the next connect, which the operator controls.
 end;
 
-// The tick is the SAME mark the cluster list uses, because it means the same
-// thing: this is the one in use. Without it the list said only which rotator
-// you were editing, while every defined rotator was turning (NY4I, 2026-08-16).
-//
-// The band claim is shown too. A blank claim means EVERY band, and that being
-// invisible is what made "both of mine are turning" impossible to see.
-function RotatorRowText(const aRotator: TRotatorDefinition;
-                        const aIsActive: boolean): string;
+(* A ROTATOR ROW: its name, its type and the antennas it turns.  ANTENNAS ARE
+  THE ONLY SOURCE of which bands a rotator serves, and whether it turns at all
+  (NY4I, 2026-12-07; a legacy Bands claim is migrated into an antenna on load,
+  uRadioConfigStore.MigrateRotatorBands).  So there is no "in use" tick: a
+  rotator that turns no antenna says it does not turn, and the first rotator of
+  a station with no antennas says "all bands" (TRadioConfigStore.RotatorIsLive).
+  RotatorTurnsAntenna is asked per antenna, so an id naming an antenna that is
+  gone is never shown. *)
+function RotatorRowText(const aStore: TRadioConfigStore;
+                        const aRotator: TRotatorDefinition): string;
 var
-   mark, bands: string;
+   antennas: string;
+   i: integer;
+   a: TAntennaDefinition;
 begin
-   if aIsActive then
+   antennas := '';
+   for i := 0 to aStore.AntennaCount - 1 do
       begin
-      mark := CLUSTER_ACTIVE_MARK;
-      end
-   else
-      begin
-      mark := CLUSTER_INACTIVE_MARK;
+      a := aStore.Antenna(i);
+      if aStore.RotatorTurnsAntenna(aRotator, a.Id) then
+         begin
+         if antennas <> '' then
+            begin
+            antennas := antennas + ', ';
+            end;
+         antennas := antennas + a.Name;
+         end;
       end;
 
-   if Trim(aRotator.Bands) = '' then
+   if (antennas = '') and aStore.RotatorIsLive(aRotator) then
       begin
-      bands := 'all bands';
+      antennas := SAntennaAllBands;
       end
-   else
+   else if antennas = '' then
       begin
-      bands := aRotator.Bands;
+      antennas := SRotatorNoAntennaRow;
       end;
 
-   Result := Format('%s%s [%s]  -  %s',
-      [mark, aRotator.Name, RotatorDisplayName(aRotator.RotatorId), bands]);
-end;
-
-function TPrefsForm.RotatorIsActive(const aRotator: TRotatorDefinition): boolean;
-begin
-   // BY ID. It used to be by name, and the comment here said renaming the
-   // active rotator "must carry ActiveRotatorName with it" -- nothing did, and
-   // the editor writes r.Name on EVERY KEYSTROKE in the name box, so typing a
-   // new name silently deactivated the rotator one letter in.
-   //
-   // The name is still accepted as a fallback so a store written before rotator
-   // ids keeps its active rotator until it is next saved.
-   Result := (aRotator <> nil)
-             and (((FStore.ActiveRotatorId <> '')
-                   and SameText(aRotator.Id, FStore.ActiveRotatorId))
-                  or ((FStore.ActiveRotatorId = '')
-                      and (FStore.ActiveRotatorName <> '')
-                      and SameText(aRotator.Name, FStore.ActiveRotatorName)));
+   Result := Format('%s [%s]  -  %s',
+      [aRotator.Name, RotatorDisplayName(aRotator.RotatorId), antennas]);
 end;
 
 procedure TPrefsForm.ShowRotatorRow(const aIndex: integer;
@@ -8606,7 +8580,26 @@ begin
       end;
 
    SetListItemText(lstRotators, aIndex,
-                   RotatorRowText(aRotator, RotatorIsActive(aRotator)));
+                   LclText(RotatorRowText(FStore, aRotator)));
+end;
+
+(* EVERY ROTATOR ROW, re-worded in place.  A row names the antennas its rotator
+  turns, so a tick, a rename or a removal on the Antennas page changes it.
+  Row i is FStore.Rotator(i) only while the counts agree; otherwise the list
+  is rebuilt the next time the Rotators page loads it. *)
+procedure TPrefsForm.ShowAllRotatorRows;
+var
+   i: integer;
+begin
+   if lstRotators.Items.Count <> FStore.RotatorCount then
+      begin
+      Exit;
+      end;
+
+   for i := 0 to FStore.RotatorCount - 1 do
+      begin
+      ShowRotatorRow(i, FStore.Rotator(i));
+      end;
 end;
 
 procedure FillRotatorTypeCombo(const aCombo: TComboBox);
@@ -8628,7 +8621,7 @@ end;
 procedure TPrefsForm.LoadRotatorList;
 var
    i: integer;
-   keep, active: integer;
+   keep: integer;
    enumerator: TComPortEnumerator;
 begin
    // THE TYPE LIST COMES FROM THE REGISTRY, never from the designer.  Same rule
@@ -8667,43 +8660,26 @@ begin
       ClearListItems(lstRotators);
       for i := 0 to FStore.RotatorCount - 1 do
          begin
-         lstRotators.Items.Add(RotatorRowText(FStore.Rotator(i),
-                                              RotatorIsActive(FStore.Rotator(i))));
+         lstRotators.Items.Add(LclText(RotatorRowText(FStore, FStore.Rotator(i))));
          end;
    finally
       lstRotators.Items.EndUpdate;
    end;
 
-   // KEEP THE OPERATOR'S SELECTION on a redraw, but OPEN on the ACTIVE one.
-   //
-   // Opening on index 0 meant the tick sat on one rotator while the fields
-   // below described another -- the page said "Turning: RT-21" over PSTRotator's
-   // port and baud rate (NY4I, 2026-08-17).  Reading a form that contradicts
-   // itself costs more than the redraw it saved.
+   // KEEP THE OPERATOR'S SELECTION on a redraw, and OPEN on the first rotator.
    //
    // `keep` is >= 0 only when this is a REDRAW of a list the operator was
-   // already working in, so their selection survives Add, Remove and Use this.
+   // already working in, so their selection survives Add and Remove.
    if (keep >= 0) and (keep < lstRotators.Items.Count) then
       begin
       lstRotators.ItemIndex := keep;
       end
    else if lstRotators.Items.Count > 0 then
       begin
-      active := FStore.IndexOfActiveRotator;
-      if (active >= 0) and (active < lstRotators.Items.Count) then
-         begin
-         lstRotators.ItemIndex := active;
-         end
-      else
-         begin
-         // No choice recorded: the first is what ConfigureRotators will use, so
-         // it is also what the page should be showing.
-         lstRotators.ItemIndex := 0;
-         end;
+      lstRotators.ItemIndex := 0;
       end;
 
    ShowSelectedRotator;
-   ShowActiveRotator;   // the tick says which; this says what that means
 end;
 
 procedure TPrefsForm.ShowSelectedRotator;
@@ -8720,7 +8696,6 @@ begin
       edtRotatorIP.Text    := '';
       edtRotatorUDP.Text   := '';
       edtRotatorTCP.Text   := '';
-      edtRotatorBands.Text := '';
       cbxRotatorType.ItemIndex := -1;
       cbxRotatorPort.ItemIndex := -1;
 
@@ -8738,7 +8713,6 @@ begin
       edtRotatorTCP.Visible   := False;
       lblRotatorTCP.Visible   := False;
       btnFindRotator.Visible  := False;
-      edtRotatorBands.Enabled := False;
       btnRemoveRotator.Enabled := False;
       Exit;
       end;
@@ -8747,7 +8721,6 @@ begin
    // the transport fields apply is decided below, by asking the driver.
    edtRotatorName.Enabled   := True;
    cbxRotatorType.Enabled   := True;
-   edtRotatorBands.Enabled  := True;
    btnRemoveRotator.Enabled := True;
 
    BeginLoading;
@@ -8791,7 +8764,6 @@ begin
          begin
          edtRotatorTCP.Text := '';
          end;
-      edtRotatorBands.Text := r.Bands;
 
       transport := RotatorTransportFor(r.RotatorId, baud);
       // The greyed hint shows what this type uses when the box is left
@@ -8875,7 +8847,6 @@ begin
       r.UDPPort := 0;
       end;
 
-   r.Bands := Trim(edtRotatorBands.Text);
    r.TCPPort := ReadRotatorTcpPort(edtRotatorTCP.Text);
 
    // The row follows the edit -- see CaptureSelectedCluster for why this is
@@ -8920,43 +8891,47 @@ begin
       end;
 end;
 
-function TPrefsForm.ActiveRotatorReadyToSave(out aError: string): boolean;
+function TPrefsForm.LiveRotatorsReadyToSave(out aError: string): boolean;
 var
    i, baud: integer;
    rotator: TRotatorDefinition;
 begin
    aError := '';
    Result := True;
-   if FStore.RotatorCount = 0 then
+   if (FStore.RotatorCount = 0) or
+      (LiveRotatorEndpointKey(FStore) = FSavedRotatorEndpoint) then
       begin
       Exit;
       end;
 
-   i := FStore.IndexOfActiveRotator;
-   if i < 0 then
+   for i := 0 to FStore.RotatorCount - 1 do
       begin
-      i := 0;
-      end;
-   rotator := FStore.Rotator(i);
-   if (ActiveRotatorEndpointKey(FStore) = FSavedRotatorEndpoint) or
-      (RotatorTransportFor(rotator.RotatorId, baud) <> rotTCP) or
-      RotatorTcpEndpointIsValid(rotator.IPAddress, rotator.TCPPort) then
-      begin
+      rotator := FStore.Rotator(i);
+      // Only a rotator that will turn (RotatorIsLive) is held to its endpoint.
+      if not FStore.RotatorIsLive(rotator) then
+         begin
+         Continue;
+         end;
+      if (RotatorTransportFor(rotator.RotatorId, baud) <> rotTCP) or
+         RotatorTcpEndpointIsValid(rotator.IPAddress, rotator.TCPPort) then
+         begin
+         Continue;
+         end;
+
+      SelectPage(NAV_ROTATORS);
+      lstRotators.ItemIndex := i;
+      ShowSelectedRotator;
+      if Trim(rotator.IPAddress) = '' then
+         begin
+         aError := SRotatorTCPNeedsHost;
+         end
+      else
+         begin
+         aError := SRotatorTCPPortBad;
+         end;
+      Result := False;
       Exit;
       end;
-
-   SelectPage(NAV_ROTATORS);
-   lstRotators.ItemIndex := i;
-   ShowSelectedRotator;
-   if Trim(rotator.IPAddress) = '' then
-      begin
-      aError := SRotatorTCPNeedsHost;
-      end
-   else
-      begin
-      aError := SRotatorTCPPortBad;
-      end;
-   Result := False;
 end;
 
 procedure TPrefsForm.UseFoundRotator(const aHost: string; aPort: integer);
@@ -8978,11 +8953,6 @@ begin
 end;
 
 procedure TPrefsForm.edtRotatorUDPChange(Sender: TObject);
-begin
-   CaptureSelectedRotator;
-end;
-
-procedure TPrefsForm.edtRotatorBandsChange(Sender: TObject);
 begin
    CaptureSelectedRotator;
 end;
@@ -9038,6 +9008,312 @@ begin
 
    FStore.DeleteRotator(i);
    LoadRotatorList;
+end;
+
+(* ------------------------------------------------------------ Antennas -----
+
+  Hardware > Antennas.  An antenna carries its bands, its offset from the
+  rotator's reading and its beamwidth.  The ONE rotator that turns it is chosen
+  here ("Turned by") and kept on that rotator (TRotatorDefinition.AntennaIds);
+  the store's DeleteAntenna takes a removed antenna off every rotator.  Every edit changes
+  FStore, which Save writes and hands to ConfigureRotators. *)
+
+(* THE LIST ROW: the name and the bands it serves, blank meaning every band --
+  the same shape as RotatorRowText. *)
+function AntennaRowText(const aAntenna: TAntennaDefinition): string;
+var
+   bands: string;
+begin
+   if Trim(aAntenna.Bands) = '' then
+      begin
+      bands := SAntennaAllBands;
+      end
+   else
+      begin
+      bands := aAntenna.Bands;
+      end;
+
+   Result := Format('%s  -  %s', [aAntenna.Name, bands]);
+end;
+
+procedure TPrefsForm.LoadAntennaList;
+var
+   i, keep: integer;
+begin
+   keep := lstAntennas.ItemIndex;
+   lstAntennas.Items.BeginUpdate;
+   try
+      ClearListItems(lstAntennas);
+      for i := 0 to FStore.AntennaCount - 1 do
+         begin
+         lstAntennas.Items.Add(LclText(AntennaRowText(FStore.Antenna(i))));
+         end;
+   finally
+      lstAntennas.Items.EndUpdate;
+   end;
+
+   // The row that was selected stays selected; after a removal of the last row
+   // the one above it is, and a list opened fresh starts on its first row.
+   if keep >= lstAntennas.Items.Count then
+      begin
+      keep := lstAntennas.Items.Count - 1;
+      end;
+   if (keep < 0) and (lstAntennas.Items.Count > 0) then
+      begin
+      keep := 0;
+      end;
+   lstAntennas.ItemIndex := keep;
+   ShowSelectedAntenna;
+end;
+
+procedure TPrefsForm.ShowSelectedAntenna;
+var
+   a: TAntennaDefinition;
+   selected: boolean;
+begin
+   selected := (lstAntennas.ItemIndex >= 0) and
+               (lstAntennas.ItemIndex < FStore.AntennaCount);
+   BeginLoading;
+   try
+      if selected then
+         begin
+         a := FStore.Antenna(lstAntennas.ItemIndex);
+         edtAntennaName.Text   := LclText(a.Name);
+         edtAntennaBands.Text  := LclText(a.Bands);
+         edtAntennaOffset.Text := IntToStr(a.OffsetDegrees);
+         // Blank rather than 0: 0 means "not stated", not a beam 0 degrees wide.
+         if a.BeamwidthDegrees > 0 then
+            begin
+            edtAntennaBeamwidth.Text := IntToStr(a.BeamwidthDegrees);
+            end
+         else
+            begin
+            edtAntennaBeamwidth.Text := '';
+            end;
+         end
+      else
+         begin
+         edtAntennaName.Text      := '';
+         edtAntennaBands.Text     := '';
+         edtAntennaOffset.Text    := '';
+         edtAntennaBeamwidth.Text := '';
+         end;
+      LoadAntennaRotators;
+   finally
+      EndLoading;
+   end;
+
+   // NOTHING SELECTED MEANS NOTHING TO EDIT -- the rule ShowSelectedRotator
+   // states: a box that takes typing and discards it is worse than one that
+   // refuses it.  Add... is what creates something to edit.
+   edtAntennaName.Enabled      := selected;
+   edtAntennaBands.Enabled     := selected;
+   edtAntennaOffset.Enabled    := selected;
+   edtAntennaBeamwidth.Enabled := selected;
+   cbxAntennaRotator.Enabled   := selected;
+   btnRemoveAntenna.Enabled    := selected;
+end;
+
+(* "(NONE)", THEN EVERY ROTATOR BY NAME; THE ONE THAT TURNS THE SELECTED ANTENNA
+  IS SHOWN.  One antenna has one rotator (NY4I, 2026-12-07), so this is a
+  drop-down, not a check list.  Each row's tag is the rotator's NAME (the store
+  keys rotators by name, IndexOfRotator); the "(none)" row's tag is ''.  Rebuilt
+  whenever the page is shown or the selection moves, because rotators may have
+  been added or renamed on the Rotators page.  Callers hold BeginLoading: setting
+  the selection can raise OnChange. *)
+procedure TPrefsForm.LoadAntennaRotators;
+var
+   i: integer;
+   a: TAntennaDefinition;
+   turnedBy: TRotatorDefinition;
+begin
+   a := nil;
+   if (lstAntennas.ItemIndex >= 0) and (lstAntennas.ItemIndex < FStore.AntennaCount) then
+      begin
+      a := FStore.Antenna(lstAntennas.ItemIndex);
+      end;
+
+   cbxAntennaRotator.Items.BeginUpdate;
+   try
+      ClearComboItems(cbxAntennaRotator);
+      AddComboItem(cbxAntennaRotator, TC_PREFS_NONE, '');
+      for i := 0 to FStore.RotatorCount - 1 do
+         begin
+         AddComboItem(cbxAntennaRotator, FStore.Rotator(i).Name, FStore.Rotator(i).Name);
+         end;
+   finally
+      cbxAntennaRotator.Items.EndUpdate;
+   end;
+
+   turnedBy := nil;
+   if a <> nil then
+      begin
+      turnedBy := FStore.RotatorForAntenna(a.Id);
+      end;
+   if turnedBy <> nil then
+      begin
+      SelectByTag(cbxAntennaRotator, turnedBy.Name);
+      end
+   else
+      begin
+      cbxAntennaRotator.ItemIndex := 0;
+      end;
+end;
+
+procedure TPrefsForm.CaptureSelectedAntenna;
+var
+   a: TAntennaDefinition;
+   wanted: string;
+   other, n: integer;
+begin
+   if Loading then
+      begin
+      Exit;
+      end;
+   if (lstAntennas.ItemIndex < 0) or (lstAntennas.ItemIndex >= FStore.AntennaCount) then
+      begin
+      Exit;
+      end;
+
+   a := FStore.Antenna(lstAntennas.ItemIndex);
+
+   // A blank name keeps the old one (this runs on every keystroke -- see
+   // CaptureSelectedRotator), and so does a name another antenna already has:
+   // the store refuses a duplicate when it LOADS, so saving one would lose an
+   // antenna at the next start.
+   wanted := Trim(edtAntennaName.Text);
+   other := FStore.IndexOfAntenna(wanted);
+   if (wanted <> '') and ((other < 0) or (other = lstAntennas.ItemIndex)) then
+      begin
+      a.Name := wanted;
+      end;
+
+   a.Bands := Trim(edtAntennaBands.Text);
+
+   // Kept within one turn but with its sign: the controller's NormalizeDegrees
+   // takes either, and -90 typed should not come back as 270.  Not written back
+   // into the box, because this runs on every keystroke.
+   if TryStrToInt(Trim(edtAntennaOffset.Text), n) then
+      begin
+      a.OffsetDegrees := n mod 360;
+      end
+   else
+      begin
+      a.OffsetDegrees := 0;
+      end;
+
+   // 0 is "not stated"; so is anything that is not a width a beam can have.
+   if TryStrToInt(Trim(edtAntennaBeamwidth.Text), n) and (n > 0) and (n <= 360) then
+      begin
+      a.BeamwidthDegrees := n;
+      end
+   else
+      begin
+      a.BeamwidthDegrees := 0;
+      end;
+
+   SetListItemText(lstAntennas, lstAntennas.ItemIndex, AntennaRowText(a));
+   ShowAllRotatorRows;   // a rotator's row names this antenna
+   Dirty := True;
+end;
+
+procedure TPrefsForm.lstAntennasChange(Sender: TObject; User: boolean);
+begin
+   ShowSelectedAntenna;
+end;
+
+procedure TPrefsForm.AntennaFieldChange(Sender: TObject);
+begin
+   CaptureSelectedAntenna;
+end;
+
+procedure TPrefsForm.btnAddAntennaClick(Sender: TObject);
+var
+   a: TAntennaDefinition;
+begin
+   a := TAntennaDefinition.Create;
+   a.Name := FStore.UniqueAntennaName(SDefaultAntennaName);
+   if not FStore.AddAntenna(a) then
+      begin
+      // AddAntenna does NOT free on refusal -- the caller still owns it.
+      a.Free;
+      Exit;
+      end;
+
+   LoadAntennaList;
+   lstAntennas.ItemIndex := FStore.AntennaCount - 1;
+   ShowSelectedAntenna;
+   Dirty := True;
+end;
+
+procedure TPrefsForm.btnRemoveAntennaClick(Sender: TObject);
+var
+   i: integer;
+begin
+   i := lstAntennas.ItemIndex;
+   if (i < 0) or (i >= FStore.AntennaCount) then
+      begin
+      Exit;
+      end;
+
+   if MessageDlg(Format(SRemoveAntennaConfirm, [FStore.Antenna(i).Name]),
+                 TMsgDlgType.mtConfirmation,
+                 [TMsgDlgBtn.mbYes, TMsgDlgBtn.mbNo], 0) <> mrYes then
+      begin
+      Exit;
+      end;
+
+   // The store also takes it off every rotator, so no rotator names an
+   // antenna that is gone.
+   FStore.DeleteAntenna(i);
+   LoadAntennaList;
+   ShowAllRotatorRows;   // no rotator's row may still name it
+   Dirty := True;
+end;
+
+(* THE OPERATOR CHOSE WHICH ROTATOR TURNS THE SELECTED ANTENNA, or "(none)".
+  AssignAntennaToRotator takes it off every other rotator, so an antenna is never
+  turned by two. *)
+procedure TPrefsForm.cbxAntennaRotatorChange(Sender: TObject);
+var
+   a: TAntennaDefinition;
+   wanted: string;
+   r: integer;
+   rot: TRotatorDefinition;
+begin
+   if Loading then
+      begin
+      Exit;
+      end;
+   if (lstAntennas.ItemIndex < 0) or (lstAntennas.ItemIndex >= FStore.AntennaCount) then
+      begin
+      Exit;
+      end;
+
+   rot := nil;
+   wanted := SelectedTag(cbxAntennaRotator);
+   if wanted <> '' then
+      begin
+      // A rotator renamed or removed since the list was filled: show the list
+      // again rather than hand the antenna to the wrong rotator.
+      r := FStore.IndexOfRotator(wanted);
+      if r < 0 then
+         begin
+         BeginLoading;
+         try
+            LoadAntennaRotators;
+         finally
+            EndLoading;
+         end;
+         Exit;
+         end;
+      rot := FStore.Rotator(r);
+      end;
+
+   a := FStore.Antenna(lstAntennas.ItemIndex);
+   FStore.AssignAntennaToRotator(a.Id, rot);
+   ShowAllRotatorRows;   // each rotator's row lists the antennas it turns
+   Dirty := True;
 end;
 
 procedure TPrefsForm.LoadRemainingPanels;
@@ -11041,7 +11317,7 @@ begin
    sw := TStopwatch.StartNew;
    FStore.Clear;
    LoadStore;
-   FSavedRotatorEndpoint := ActiveRotatorEndpointKey(FStore);
+   FSavedRotatorEndpoint := LiveRotatorEndpointKey(FStore);
    RefreshAll;
    // CLEARED AFTER THE REFRESH, not before.  Repopulating the controls fires
    // their change events, and while Loading suppresses the marker, clearing the

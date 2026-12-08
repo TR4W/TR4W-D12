@@ -45,6 +45,9 @@ type
       procedure Test_RT21TCPProbeAndTurn;
       procedure Test_RT21FindWithOneClientController;
       procedure Test_ReconfigureKeepsAnUnchangedRotator;
+      procedure Test_AntennaOffsetShapesTheTurn;
+      procedure Test_N1MMRotorMessages;
+      procedure Test_HeadingWithinBeam;
       procedure Test_RT21TurnDroppedNoticeWording;
       procedure Test_RT21DropDuringFindIsShownAndNotReplayed;
       procedure Test_RT21DisconnectRecoversWithoutReplay;
@@ -53,6 +56,13 @@ type
       function PumpUntilHeading(aHeading: integer): boolean;
       function FramesSeen: string;
       procedure Test_ActiveRotatorEndpointKey;
+      function AddTCPRotator(const aStore: TRadioConfigStore; const aName: string;
+                             aPort: word): TRotatorDefinition;
+      procedure AddAntennaFor(const aStore: TRadioConfigStore;
+                              const aRotator: TRotatorDefinition; const aName, aBands: string);
+      procedure Test_ABandWithNoAntennaTurnsNothing;
+      procedure Test_NoAntennasTurnsTheFirstOnEveryBand;
+      procedure Test_SharedBandWarning;
       procedure Test_LegacyRotatorTypeTcpStillLoads;
       function ExpectMove(const aFrame: string): boolean;
       procedure Test_YaesuMatchesTheLegacyFormat;
@@ -110,6 +120,7 @@ uses
    LogGrid,
    uCTYDAT,
    uRotatorControl,
+   LogStuff,         // N1MMRotorTurnMessage and friends
    uRotatorBase,
    uRotatorRegistry,
    uRotatorYaesu,
@@ -367,6 +378,104 @@ begin
    end;
 end;
 
+(* A DIPOLE MOUNTED 90 DEGREES OFF (NY4I, 2026-12-06).  Asked to point at 100 on 40 m,
+  the rotator is sent 10, and the beam is reported at 100; on 20 m, whose antenna has
+  no offset, 100 is sent as 100. *)
+procedure TRotatorFactoryTests.Test_AntennaOffsetShapesTheTurn;
+var
+   server: TIdTCPServer;
+   store: TRadioConfigStore;
+   rot: TRotatorDefinition;
+   dipole, yagi: TAntennaDefinition;
+   savedType: string;
+begin
+   BeginTest('an antenna offset is taken off the turn and added back to the beam');
+   FRT21Move := TEvent.Create(nil, False, False, '');
+   FRT21Identity := 'RT-21 4.13.2';
+   FRT21Status := '38.0;';
+   FRT21Connects := 0;
+   savedType := Settings.Rotator.RotatorType;
+   Settings.Rotator.RotatorType := 'NONE';
+   server := TIdTCPServer.Create(nil);
+   server.Bindings.Add.IP := '127.0.0.1';
+   server.OnConnect := RT21Connected;
+   server.OnExecute := RT21Exchange;
+   server.Active := True;
+   store := TRadioConfigStore.Create;
+   try
+      dipole := TAntennaDefinition.Create;
+      dipole.Name := '40 dipole';
+      dipole.Bands := '40';
+      dipole.OffsetDegrees := 90;
+      yagi := TAntennaDefinition.Create;
+      yagi.Name := 'Yagi';
+      yagi.Bands := '20 15';
+      store.AddAntenna(dipole);
+      store.AddAntenna(yagi);
+
+      rot := TRotatorDefinition.Create;
+      rot.Name := 'Tower';
+      rot.RotatorId := 'RT21 TCP';
+      rot.IPAddress := '127.0.0.1';
+      rot.TCPPort := server.Bindings[0].Port;
+      store.AddRotator(rot);
+      store.SetRotatorTurnsAntenna(rot, dipole.Id, True);
+      store.SetRotatorTurnsAntenna(rot, yagi.Id, True);
+
+      ConfigureRotators(store);
+      TurnRotator(100, '40');
+      CheckTrue(ExpectMove('AP1010.0'#13), '100 on 40 m is sent as 10');
+      CheckEquals(100, RotatorBeamHeading('40'), 'and the beam is reported at 100');
+
+      TurnRotator(100, '20');
+      CheckTrue(ExpectMove('AP1100.0'#13), 'the yagi has no offset');
+      CheckEquals(100, RotatorBeamHeading('20'), 'so its beam is the rotator');
+
+      TurnRotator(30, '40');
+      CheckTrue(ExpectMove('AP1300.0'#13), '30 on 40 m wraps: 30 less 90 is 300');
+
+      store.SetRotatorTurnsAntenna(rot, yagi.Id, False);
+      CheckFalse(store.RotatorTurnsAntenna(rot, yagi.Id), 'an antenna can be taken off');
+      store.DeleteAntenna(store.IndexOfAntenna('40 dipole'));
+      CheckEquals('', rot.AntennaIds, 'deleting an antenna takes it off its rotator');
+   finally
+      ConfigureRotators(nil);
+      Settings.Rotator.RotatorType := savedType;
+      store.Free;
+      server.Free;
+      FRT21Move.Free;
+   end;
+end;
+
+procedure TRotatorFactoryTests.Test_N1MMRotorMessages;
+begin
+   BeginTest('the N1MM rotor messages close every element and carry the band');
+   CheckEquals('<N1MMRotor><rotor>rotor name</rotor><goazi>306</goazi><offset>0.0</offset>' +
+               '<bidirectional>0</bidirectional><freqband>1.8</freqband></N1MMRotor>',
+               string(N1MMRotorTurnMessage(306, '160', 'rotor name')), 'a turn');
+   CheckEquals('<N1MMRotor><rotor>PSTRotator &amp; Co</rotor><goazi>5</goazi><offset>0.0</offset>' +
+               '<bidirectional>0</bidirectional><freqband>14</freqband></N1MMRotor>',
+               string(N1MMRotorTurnMessage(5, '20', 'PSTRotator & Co')), 'the rotator''s own name, escaped');
+   CheckEquals('rotor name', RotatorBroadcastName('20'), 'no rotator live');
+   CheckEquals('<N1MMRotor><stop><rotor>rotor name</rotor><freqband>21</freqband></stop></N1MMRotor>',
+               string(N1MMRotorStopMessage('15', 'rotor name')), 'a stop');
+   CheckEquals('14', string(N1MMFreqBand('20')), '20 m');
+   CheckEquals('50', string(N1MMFreqBand('6')), '6 m');
+   CheckEquals('', string(N1MMFreqBand('')), 'no band');
+end;
+
+procedure TRotatorFactoryTests.Test_HeadingWithinBeam;
+begin
+   BeginTest('a beam is within half its width either side, across north too');
+   CheckTrue(HeadingWithinBeam(90, 100, 30), '10 off, 15 each side');
+   CheckTrue(HeadingWithinBeam(90, 105, 30), 'exactly on the edge');
+   CheckFalse(HeadingWithinBeam(90, 106, 30), 'just outside');
+   CheckTrue(HeadingWithinBeam(355, 5, 30), 'across north');
+   CheckFalse(HeadingWithinBeam(180, 0, 90), 'opposite');
+   CheckFalse(HeadingWithinBeam(90, 90, 0), 'no width stated: never skipped');
+   CheckFalse(HeadingWithinBeam(-1, 90, 60), 'unknown current heading');
+end;
+
 procedure TRotatorFactoryTests.Test_RT21TurnDroppedNoticeWording;
 begin
    BeginTest('a dropped turn is announced in the approved words');
@@ -551,33 +660,196 @@ procedure TRotatorFactoryTests.Test_ActiveRotatorEndpointKey;
 var
    store: TRadioConfigStore;
    rot: TRotatorDefinition;
+   ant: TAntennaDefinition;
    saved: string;
 begin
-   BeginTest('only an edited or newly selected endpoint changes the key');
+   BeginTest('only an edited endpoint, or a rotator that starts turning, changes the key');
    store := TRadioConfigStore.Create;
    try
-      CheckEquals('', ActiveRotatorEndpointKey(store), 'no rotator');
+      CheckEquals('', LiveRotatorEndpointKey(store), 'no rotator');
       rot := TRotatorDefinition.Create;
       rot.Name := 'Bad';
       rot.RotatorId := 'RT21 TCP';
       store.AddRotator(rot);
-      saved := ActiveRotatorEndpointKey(store);
+      saved := LiveRotatorEndpointKey(store);
+      CheckTrue(saved <> '', 'no antennas at all: the first rotator is live');
 
       rot.Name := 'Still bad';
       rot.Bands := '20';
-      CheckTrue(saved = ActiveRotatorEndpointKey(store), 'name and bands are not the endpoint');
+      CheckTrue(saved = LiveRotatorEndpointKey(store), 'name and bands are not the endpoint');
       rot.IPAddress := 'rotator.local';
-      CheckTrue(saved <> ActiveRotatorEndpointKey(store), 'an edited host');
+      CheckTrue(saved <> LiveRotatorEndpointKey(store), 'an edited host');
 
-      saved := ActiveRotatorEndpointKey(store);
+      saved := LiveRotatorEndpointKey(store);
       rot := TRotatorDefinition.Create;
       rot.Name := 'Other';
       rot.RotatorId := 'RT21 TCP';
-      rot.IPAddress := 'rotator.local';
+      rot.IPAddress := 'other.local';
       store.AddRotator(rot);
-      store.ActiveRotatorId := rot.Id;
-      CheckTrue(saved <> ActiveRotatorEndpointKey(store), 'a newly selected rotator');
+      CheckTrue(saved = LiveRotatorEndpointKey(store), 'a second rotator with no antenna does not turn');
+      ant := TAntennaDefinition.Create;
+      ant.Name := 'Yagi';
+      store.AddAntenna(ant);
+      store.AssignAntennaToRotator(ant.Id, rot);
+      CheckTrue(saved <> LiveRotatorEndpointKey(store), 'it turns once it has an antenna');
+      CheckEquals(0, Pos('rotator.local', LiveRotatorEndpointKey(store)),
+                  'and the first, which turns none now, no longer counts');
    finally
+      store.Free;
+   end;
+end;
+
+(* A ROTATOR ON THE LOOPBACK RT-21 FIXTURE, not yet made live. *)
+function TRotatorFactoryTests.AddTCPRotator(const aStore: TRadioConfigStore;
+   const aName: string; aPort: word): TRotatorDefinition;
+begin
+   Result := TRotatorDefinition.Create;
+   Result.Name := aName;
+   Result.RotatorId := 'RT21 TCP';
+   Result.IPAddress := '127.0.0.1';
+   Result.TCPPort := aPort;
+   aStore.AddRotator(Result);
+end;
+
+(* AN ANTENNA SERVING aBands, turned by aRotator. *)
+procedure TRotatorFactoryTests.AddAntennaFor(const aStore: TRadioConfigStore;
+   const aRotator: TRotatorDefinition; const aName, aBands: string);
+var
+   ant: TAntennaDefinition;
+begin
+   ant := TAntennaDefinition.Create;
+   ant.Name := aName;
+   ant.Bands := aBands;
+   aStore.AddAntenna(ant);
+   aStore.AssignAntennaToRotator(ant.Id, aRotator);
+end;
+
+(* A BAND NO ANTENNA SERVES TURNS NOTHING (NY4I, 2026-12-07) -- no frame reaches
+  the controller -- but the rotator window's chosen rotator still turns on it. *)
+procedure TRotatorFactoryTests.Test_ABandWithNoAntennaTurnsNothing;
+var
+   server: TIdTCPServer;
+   store: TRadioConfigStore;
+   rot: TRotatorDefinition;
+   savedType: string;
+begin
+   BeginTest('a band no antenna serves turns nothing; a chosen rotator still turns');
+   FRT21Move := TEvent.Create(nil, False, False, '');
+   FRT21Lock := TCriticalSection.Create;
+   FRT21Frames := '';
+   FRT21Identity := 'RT-21 4.13.2';
+   FRT21Status := '38.0;';
+   savedType := Settings.Rotator.RotatorType;
+   Settings.Rotator.RotatorType := 'NONE';
+   server := TIdTCPServer.Create(nil);
+   store := TRadioConfigStore.Create;
+   try
+      server.Bindings.Add.IP := '127.0.0.1';
+      server.OnExecute := RT21Exchange;
+      server.Active := True;
+      rot := AddTCPRotator(store, 'Tower', server.Bindings[0].Port);
+      AddAntennaFor(store, rot, 'Yagi', '20 15 10');
+      ConfigureRotators(store);
+      CheckEquals(1, LiveRotatorCount, 'the rotator with an antenna is live');
+
+      TurnRotator(100, '40');
+      CheckEquals('', RotatorNamesFor('40'), 'nothing serves 40 m');
+      CheckEquals(-1, RotatorBeamHeading('40'), 'and nothing was told to turn');
+      CheckEquals('No antenna defined for 40 m - rotator not turned', RotatorNoAntennaNotice('40'),
+                  'the notice says why');
+
+      TurnRotator(55, '40', 'tower');
+      CheckTrue(ExpectMove('AP1055.0'#13), 'the chosen rotator turns on 40 m, at no offset');
+      CheckEquals('AP1055.0'#13'|', FramesSeen, 'and the 40 m turn by band sent nothing at all');
+      CheckEquals(55, RotatorBeamHeading('40', 'Tower'), 'the chosen rotator''s beam');
+
+      TurnRotator(30, '20');
+      CheckTrue(ExpectMove('AP1030.0'#13), 'a band its antenna serves turns it by band');
+   finally
+      ConfigureRotators(nil);
+      Settings.Rotator.RotatorType := savedType;
+      store.Free;
+      server.Free;
+      FreeAndNil(FRT21Lock);
+      FRT21Move.Free;
+   end;
+end;
+
+(* NO ANTENNAS AT ALL: the first rotator turns every band, and only it. *)
+procedure TRotatorFactoryTests.Test_NoAntennasTurnsTheFirstOnEveryBand;
+var
+   server: TIdTCPServer;
+   store: TRadioConfigStore;
+   savedType: string;
+begin
+   BeginTest('with no antennas defined, the first rotator turns on every band');
+   FRT21Move := TEvent.Create(nil, False, False, '');
+   FRT21Identity := 'RT-21 4.13.2';
+   FRT21Status := '38.0;';
+   savedType := Settings.Rotator.RotatorType;
+   Settings.Rotator.RotatorType := 'NONE';
+   server := TIdTCPServer.Create(nil);
+   store := TRadioConfigStore.Create;
+   try
+      server.Bindings.Add.IP := '127.0.0.1';
+      server.OnExecute := RT21Exchange;
+      server.Active := True;
+      AddTCPRotator(store, 'Tower', server.Bindings[0].Port);
+      AddTCPRotator(store, 'Spare', 1);
+      ConfigureRotators(store);
+      CheckEquals(1, LiveRotatorCount, 'only the first is live');
+      CheckEquals('Tower', LiveRotatorName(0), 'and it is the first');
+
+      TurnRotator(40, '40');
+      CheckTrue(ExpectMove('AP1040.0'#13), '40 m turns it');
+      TurnRotator(160, '160');
+      CheckTrue(ExpectMove('AP1160.0'#13), 'and so does 160 m');
+      CheckEquals('Tower', RotatorNamesFor('6'), 'every band names it');
+   finally
+      ConfigureRotators(nil);
+      Settings.Rotator.RotatorType := savedType;
+      store.Free;
+      server.Free;
+      FRT21Move.Free;
+   end;
+end;
+
+(* TWO RADIOS, ONE ROTATOR (NY4I, 2026-12-07).  The check is given the other radio's
+  band, so no radio is needed. *)
+procedure TRotatorFactoryTests.Test_SharedBandWarning;
+var
+   store: TRadioConfigStore;
+   first, second: TRotatorDefinition;
+   savedType: string;
+begin
+   BeginTest('a turn that also moves the other radio''s beam is named');
+   savedType := Settings.Rotator.RotatorType;
+   Settings.Rotator.RotatorType := 'NONE';
+   store := TRadioConfigStore.Create;
+   try
+      (* Port 1: never connected, nothing here turns. *)
+      first := AddTCPRotator(store, 'RT21-First', 1);
+      second := AddTCPRotator(store, 'RT21-Second', 1);
+      second.IPAddress := '127.0.0.2';
+      AddAntennaFor(store, first, 'Yagi', '20 15 10');
+      AddAntennaFor(store, second, 'Dipole', '40');
+      ConfigureRotators(store);
+      CheckEquals(2, LiveRotatorCount, 'both live');
+
+      CheckEquals('Radio 2 is on 15 m, which RT21-First also turns - this turn moves its beam',
+                  RotatorSharedBandWarningFor('20', '15', 2), 'radio 2 on a band the same rotator turns');
+      CheckEquals('', RotatorSharedBandWarningFor('20', '40', 2), 'another rotator''s band');
+      CheckEquals('', RotatorSharedBandWarningFor('20', '20', 1), 'the same band');
+      CheckEquals('', RotatorSharedBandWarningFor('20', '', 2), 'the other radio''s band unknown');
+      CheckEquals('', RotatorSharedBandWarningFor('40', '15', 2), 'the 40 m rotator does not turn 15');
+      CheckEquals('Radio 1 is on 10 m, which RT21-First also turns - this turn moves its beam',
+                  RotatorSharedBandWarningFor('40', '10', 1, 'rt21-first'),
+                  'a chosen rotator is checked, whatever the band');
+      CheckEquals('', RotatorSharedBandWarningFor('20', '15', 2, 'RT21-Second'),
+                  'a chosen rotator that does not turn the other band');
+   finally
+      ConfigureRotators(nil);
+      Settings.Rotator.RotatorType := savedType;
       store.Free;
    end;
 end;
@@ -1335,10 +1607,16 @@ begin
    Test_RT21TCPProbeAndTurn;
    Test_RT21FindWithOneClientController;
    Test_ReconfigureKeepsAnUnchangedRotator;
+   Test_AntennaOffsetShapesTheTurn;
+   Test_N1MMRotorMessages;
+   Test_HeadingWithinBeam;
    Test_RT21TurnDroppedNoticeWording;
    Test_RT21DropDuringFindIsShownAndNotReplayed;
    Test_RT21DisconnectRecoversWithoutReplay;
    Test_ActiveRotatorEndpointKey;
+   Test_ABandWithNoAntennaTurnsNothing;
+   Test_NoAntennasTurnsTheFirstOnEveryBand;
+   Test_SharedBandWarning;
    Test_LegacyRotatorTypeTcpStillLoads;
    Test_YaesuMatchesTheLegacyFormat;
    Test_OrionMatchesTheLegacyFormat;

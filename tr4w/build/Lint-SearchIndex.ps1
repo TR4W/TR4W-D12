@@ -166,7 +166,7 @@ $NOT_A_SETTING = @(
    'cbxClusterServer', 'edtClusterCommand', 'edtClusterLogin', 'edtClusterName',
    'edtClusterPassword',
    # the rotator being edited in lstRotators
-   'cbxRotatorPort', 'cbxRotatorType', 'edtRotatorBands', 'edtRotatorBaud',
+   'cbxRotatorPort', 'cbxRotatorType', 'edtRotatorBaud',
    'edtRotatorIP', 'edtRotatorName', 'edtRotatorUDP',
    # the station profile being edited -- per-profile, not global
    'cbxProfile', 'cbxRadio1', 'cbxRadio2', 'cbxCW1', 'cbxCW2',

@@ -224,6 +224,31 @@ type
       Background: string;
    end;
 
+   (* AN ANTENNA A ROTATOR TURNS (NY4I, 2026-12-06).  The station has antennas; a
+     rotator turns one or more of them.  Two facts about an antenna decide how a
+     heading is used, and neither belongs to the rotator:
+
+     OffsetDegrees -- how far the antenna's beam points CLOCKWISE of the direction
+     the rotator indicates.  A rotatable dipole mounted broadside to the main
+     antenna has 90.  To point the beam at bearing B the rotator is sent B minus
+     the offset; the beam is where the rotator reads plus the offset.
+
+     BeamwidthDegrees -- the -3 dB width.  0 means not stated.  An AUTOMATIC turn
+     is skipped while the beam is already within it; a turn the operator asks for
+     is never skipped.
+
+     Bands -- space-separated, blank meaning every band, as a rotator's own. *)
+   TAntennaDefinition = class(TObject)
+   public
+      Id: string;
+      Name: string;
+      Bands: string;
+      OffsetDegrees: integer;
+      BeamwidthDegrees: integer;
+      procedure Assign(const aOther: TAntennaDefinition);
+      constructor Create;
+   end;
+
    TRotatorDefinition = class(TObject)
    public
       // THE KEY -- see TRadioDefinition.Id. Note this is NOT RotatorId below,
@@ -256,6 +281,19 @@ type
       // an operator with a single antenna should not have to tick eleven boxes
       // to make it work.
       Bands: string;
+
+      (* THE ANTENNAS THIS ROTATOR TURNS, by id, comma-separated.  When it names
+        any, the bands the rotator serves are those of its antennas and Bands above
+        is not used; when it names none (every rotator from before antennas), Bands
+        is the claim, with no offset and no stated beamwidth. *)
+      AntennaIds: string;
+
+      (* LEGACY, READ ON LOAD ONLY (NY4I, 2026-12-07: "a legacy artifact").  It
+        was "this rotator turns".  What turns now is TRadioConfigStore.RotatorIsLive:
+        a rotator turns iff it turns an antenna.  The flag survives so
+        MigrateRotatorBands can give a rotator that was active with a blank Bands
+        an all-bands antenna; it is not saved. *)
+      Active: boolean;
 
       procedure Assign(const aOther: TRotatorDefinition);
 
@@ -558,6 +596,7 @@ type
       FExternalLoggers: TExternalLoggerConfig;
       FRadios: TObjectList<TRadioDefinition>;
       FRotators: TObjectList<TRotatorDefinition>;
+      FAntennas: TObjectList<TAntennaDefinition>;
       FBandPlan: TObjectList<TBandPlanEntry>;
       FColors: TObjectList<TElementColors>;
       FClusters: TObjectList<TClusterDefinition>;
@@ -568,20 +607,6 @@ type
         it to AnsiString on every Add and IndexOf. *)
       FPollRateUnstated: TList<string>;
       FActiveClusterName: string;
-      { The rotator that turns. ONE at a time (NY4I, 2026-08-16).
-
-        Before this, ConfigureRotators made EVERY defined rotator live and
-        TurnRotator turned every one whose band claim matched -- and a blank
-        claim matches every band. Two rotators with blank Bands therefore both
-        received every command, with nothing on screen saying so: the list
-        selection only chose which one you were EDITING.
-
-        By NAME, like ActiveClusterName, so renaming the active one has to carry
-        this with it; an index would silently re-point at whatever moved into
-        the slot. }
-      FActiveRotatorName: string;
-      { The reference. FActiveRotatorName above is the readable mirror. }
-      FActiveRotatorId: string;
       (* The contest last opened -- its .db, reopened by New Contest's "Last
          Contest" button (a .cfg before a contest became its database). NOT a
          setting -- it is bookkeeping, which is why it lives in `general` beside
@@ -905,10 +930,44 @@ type
       function  IndexOfRotator(const aName: string): integer;
       function  AddRotator(const aRotator: TRotatorDefinition): boolean;
       procedure DeleteRotator(const aIndex: integer);
-      { The active rotator, by id, falling back to the name for a store written
-        before rotators had one. -1 when there is none. }
+      (* WHETHER A ROTATOR TURNS AT ALL (NY4I, 2026-12-07).  It does iff it turns at
+        least one antenna in the library -- antennas are the only source of the
+        bands a rotator serves.  A station that has defined NO antennas at all is
+        the one exception: its FIRST rotator turns, for every band, so a
+        one-rotator station needs no setup.  The legacy Active flag is not asked;
+        it is read on load only, by MigrateRotatorBands. *)
+      function  RotatorIsLive(const aRotator: TRotatorDefinition): boolean;
+      (* LEGACY, read on load only: the first rotator whose old Active flag is set,
+        -1 when none is.  Nothing decides what turns from it any more. *)
       function  IndexOfActiveRotator: integer;
+      function  ActiveRotatorCount: integer;
       function  UniqueRotatorName(const aBase: string): string;
+
+      { The antenna library.  A rotator turns the antennas it names. }
+      function  AntennaCount: integer;
+      function  Antenna(const aIndex: integer): TAntennaDefinition;
+      function  IndexOfAntenna(const aName: string): integer;
+      function  AntennaById(const aId: string): TAntennaDefinition;
+      function  AddAntenna(const aAntenna: TAntennaDefinition): boolean;
+      { Also takes the antenna off every rotator that turned it. }
+      procedure DeleteAntenna(const aIndex: integer);
+      function  UniqueAntennaName(const aBase: string): string;
+      (* A ROTATOR'S OLD BANDS TEXT BECOMES AN ANTENNA (NY4I, 2026-12-07: antennas are the
+        only source of bands).  Run once on load; a rotator that already has antennas is
+        left alone.  A rotator with a blank Bands gets an all-bands antenna only when it
+        was marked Active (the legacy flag, or the legacy activeRotator id / name), so
+        the rotator that turned before still turns; any other is left with none. *)
+      procedure MigrateRotatorBands;
+      function  RotatorTurnsAntenna(const aRotator: TRotatorDefinition;
+                                    const aAntennaId: string): boolean;
+      procedure SetRotatorTurnsAntenna(const aRotator: TRotatorDefinition;
+                                       const aAntennaId: string; const aOn: boolean);
+      (* ONE ANTENNA HAS ONE ROTATOR (NY4I, 2026-12-07).  Hands the antenna to aRotator and
+        takes it off every other; nil leaves it with none. *)
+      procedure AssignAntennaToRotator(const aAntennaId: string;
+                                       const aRotator: TRotatorDefinition);
+      (* The rotator that turns the antenna, or nil. *)
+      function  RotatorForAntenna(const aAntennaId: string): TRotatorDefinition;
 
       { The cluster library.  One is ACTIVE -- the one TR4W connects to. }
       function  ClusterCount: integer;
@@ -919,8 +978,17 @@ type
       function  UniqueClusterName(const aBase: string): string;
       function  ActiveCluster: TClusterDefinition;
       property  ActiveClusterName: string read FActiveClusterName write FActiveClusterName;
-      property  ActiveRotatorName: string read FActiveRotatorName write FActiveRotatorName;
-      property  ActiveRotatorId: string read FActiveRotatorId write FActiveRotatorId;
+      (* LEGACY: THE OLD SINGLE CHOICE, over each definition's Active flag.  Reading
+        gives the first rotator marked active, writing makes that one the ONLY one.
+        WHICH ROTATORS TURN is RotatorIsLive, not this: the flags are read from an
+        older file so MigrateRotatorBands can give the rotator that turned an
+        antenna, and are no longer saved. *)
+      function GetActiveRotatorId: string;
+      function GetActiveRotatorName: string;
+      procedure SetActiveRotatorId(const aId: string);
+      procedure SetActiveRotatorName(const aName: string);
+      property  ActiveRotatorName: string read GetActiveRotatorName write SetActiveRotatorName;
+      property  ActiveRotatorId: string read GetActiveRotatorId write SetActiveRotatorId;
       property  LatestConfigFile: string read FLatestConfigFile write FLatestConfigFile;
       property  GridPromptShown: boolean read FGridPromptShown write FGridPromptShown;
       { The Name=Value list for one export header section ('REPORT',
@@ -955,6 +1023,7 @@ const
      obvious in the file that they are unclassified, not misfiled. }
    SECTION_OTHER         = 'other';
    JSONKEY_ROTATORS      = 'rotators';
+   JSONKEY_ANTENNAS      = 'antennas';
    JSONKEY_CLUSTERS      = 'clusters';
    JSONKEY_BANDPLAN      = 'bandPlan';
    JSONKEY_COLORS        = 'colors';
@@ -1015,11 +1084,11 @@ function StrToTransport(const aValue: string): TRadioTransport;
 
 function RotatorTcpEndpointIsValid(const aHost: string; const aTCPPort: integer): boolean;
 
-(* WHICH ENDPOINT THE ACTIVE ROTATOR NAMES, as one comparable string; '' with no
-  rotator. Preferences takes it at load and validates the endpoint only when it
-  differs, so a bad definition already in the file does not block a save of
-  something else. *)
-function ActiveRotatorEndpointKey(const aStore: TRadioConfigStore): string;
+(* WHICH ENDPOINTS THE LIVE ROTATORS NAME (TRadioConfigStore.RotatorIsLive), as one
+  comparable string; '' when none is live. Preferences takes it at load and
+  validates the endpoints only when it differs, so a bad definition already in the
+  file does not block a save of something else. *)
+function LiveRotatorEndpointKey(const aStore: TRadioConfigStore): string;
 
 (* True when aRate is a legal frequency poll rate. *)
 function FrequencyPollRateInRange(const aRate: integer): boolean;
@@ -1571,24 +1640,21 @@ begin
    Result := (Trim(aHost) <> '') and (aTCPPort >= 1) and (aTCPPort <= High(Word));
 end;
 
-function ActiveRotatorEndpointKey(const aStore: TRadioConfigStore): string;
+function LiveRotatorEndpointKey(const aStore: TRadioConfigStore): string;
 var
    i: integer;
    rotator: TRotatorDefinition;
 begin
    Result := '';
-   if aStore.RotatorCount = 0 then
+   for i := 0 to aStore.RotatorCount - 1 do
       begin
-      Exit;
+      rotator := aStore.Rotator(i);
+      if aStore.RotatorIsLive(rotator) then
+         begin
+         Result := Result + rotator.Id + '|' + rotator.RotatorId + '|' +
+                   Trim(rotator.IPAddress) + '|' + IntToStr(rotator.TCPPort) + ';';
+         end;
       end;
-   i := aStore.IndexOfActiveRotator;
-   if i < 0 then
-      begin
-      i := 0;
-      end;
-   rotator := aStore.Rotator(i);
-   Result := rotator.Id + '|' + rotator.RotatorId + '|' + Trim(rotator.IPAddress) + '|' +
-             IntToStr(rotator.TCPPort);
 end;
 
 procedure TRotatorDefinition.Assign(const aOther: TRotatorDefinition);
@@ -1605,6 +1671,8 @@ begin
    UDPPort     := aOther.UDPPort;
    TCPPort     := aOther.TCPPort;
    Bands       := aOther.Bands;
+   Active      := aOther.Active;
+   AntennaIds  := aOther.AntennaIds;
 end;
 
 function TRadioConfigStore.ColorCount: integer;
@@ -1780,18 +1848,229 @@ begin
    // leaves those bands unserved, which is a decision the operator just made.
    if (aIndex >= 0) and (aIndex < FRotators.Count) then
       begin
-      // Deleting the ACTIVE one clears the choice rather than silently
-      // promoting a neighbour -- same rule as DeleteCluster, and for the same
-      // reason: turning a rotator the operator never picked is worse than
-      // turning none until they say which.
-      if SameText(FRotators[aIndex].Id, FActiveRotatorId) or
-         SameText(FRotators[aIndex].Name, FActiveRotatorName) then
-         begin
-         FActiveRotatorName := '';
-         FActiveRotatorId   := '';
-         end;
       FRotators.Delete(aIndex);
       end;
+end;
+
+{ ------------------------------------------------------ TAntennaDefinition - }
+
+constructor TAntennaDefinition.Create;
+begin
+   inherited Create;
+   Id := NewDefinitionId;
+end;
+
+procedure TAntennaDefinition.Assign(const aOther: TAntennaDefinition);
+begin
+   if aOther = nil then
+      begin
+      Exit;
+      end;
+   Name             := aOther.Name;
+   Bands            := aOther.Bands;
+   OffsetDegrees    := aOther.OffsetDegrees;
+   BeamwidthDegrees := aOther.BeamwidthDegrees;
+end;
+
+function TRadioConfigStore.AntennaCount: integer;
+begin
+   Result := FAntennas.Count;
+end;
+
+function TRadioConfigStore.Antenna(const aIndex: integer): TAntennaDefinition;
+begin
+   Result := FAntennas[aIndex];
+end;
+
+function TRadioConfigStore.IndexOfAntenna(const aName: string): integer;
+var
+   i: integer;
+begin
+   Result := -1;
+   for i := 0 to FAntennas.Count - 1 do
+      begin
+      if UpperCase(FAntennas[i].Name) = UpperCase(aName) then
+         begin
+         Result := i;
+         Exit;
+         end;
+      end;
+end;
+
+function TRadioConfigStore.AntennaById(const aId: string): TAntennaDefinition;
+var
+   i: integer;
+begin
+   Result := nil;
+   for i := 0 to FAntennas.Count - 1 do
+      begin
+      if (aId <> '') and (UpperCase(FAntennas[i].Id) = UpperCase(aId)) then
+         begin
+         Result := FAntennas[i];
+         Exit;
+         end;
+      end;
+end;
+
+(* Refuses a blank or duplicate name and does NOT free on refusal, like AddRotator. *)
+function TRadioConfigStore.AddAntenna(const aAntenna: TAntennaDefinition): boolean;
+begin
+   Result := False;
+   if (aAntenna = nil) or (Trim(aAntenna.Name) = '') or
+      (IndexOfAntenna(aAntenna.Name) >= 0) then
+      begin
+      Exit;
+      end;
+   FAntennas.Add(aAntenna);
+   Result := True;
+end;
+
+procedure TRadioConfigStore.DeleteAntenna(const aIndex: integer);
+var
+   i: integer;
+   id: string;
+begin
+   if (aIndex < 0) or (aIndex >= FAntennas.Count) then
+      begin
+      Exit;
+      end;
+   id := FAntennas[aIndex].Id;
+   for i := 0 to FRotators.Count - 1 do
+      begin
+      SetRotatorTurnsAntenna(FRotators[i], id, False);
+      end;
+   FAntennas.Delete(aIndex);
+end;
+
+procedure TRadioConfigStore.MigrateRotatorBands;
+var
+   i: integer;
+   rot: TRotatorDefinition;
+   ant: TAntennaDefinition;
+begin
+   for i := 0 to FRotators.Count - 1 do
+      begin
+      rot := FRotators[i];
+      if rot.AntennaIds <> '' then
+         begin
+         Continue;
+         end;
+      (* A BLANK CLAIM MEANT EVERY BAND.  It becomes an all-bands antenna only for
+        a rotator that was turning (marked active); an inactive one never turned
+        and still does not. *)
+      if (Trim(rot.Bands) = '') and (not rot.Active) then
+         begin
+         Continue;
+         end;
+      ant := TAntennaDefinition.Create;
+      ant.Name := UniqueAntennaName(rot.Name + ' antenna');
+      ant.Bands := Trim(rot.Bands);
+      if AddAntenna(ant) then
+         begin
+         SetRotatorTurnsAntenna(rot, ant.Id, True);
+         rot.Bands := '';
+         end
+      else
+         begin
+         ant.Free;
+         end;
+      end;
+end;
+
+function TRadioConfigStore.UniqueAntennaName(const aBase: string): string;
+var
+   n: integer;
+begin
+   Result := aBase;
+   n := 2;
+   while IndexOfAntenna(Result) >= 0 do
+      begin
+      Result := Format('%s %d', [aBase, n]);
+      Inc(n);
+      end;
+end;
+
+procedure TRadioConfigStore.AssignAntennaToRotator(const aAntennaId: string;
+                                                  const aRotator: TRotatorDefinition);
+var
+   i: integer;
+begin
+   for i := 0 to FRotators.Count - 1 do
+      begin
+      if FRotators[i] <> aRotator then
+         begin
+         SetRotatorTurnsAntenna(FRotators[i], aAntennaId, False);
+         end;
+      end;
+   if aRotator <> nil then
+      begin
+      SetRotatorTurnsAntenna(aRotator, aAntennaId, True);
+      end;
+end;
+
+function TRadioConfigStore.RotatorForAntenna(const aAntennaId: string): TRotatorDefinition;
+var
+   i: integer;
+begin
+   Result := nil;
+   for i := 0 to FRotators.Count - 1 do
+      begin
+      if RotatorTurnsAntenna(FRotators[i], aAntennaId) then
+         begin
+         Result := FRotators[i];
+         Exit;
+         end;
+      end;
+end;
+
+function TRadioConfigStore.RotatorTurnsAntenna(const aRotator: TRotatorDefinition;
+                                               const aAntennaId: string): boolean;
+begin
+   Result := (aRotator <> nil) and (aAntennaId <> '') and
+             (Pos(',' + aAntennaId + ',', ',' + aRotator.AntennaIds + ',') > 0);
+end;
+
+procedure TRadioConfigStore.SetRotatorTurnsAntenna(const aRotator: TRotatorDefinition;
+                                                   const aAntennaId: string;
+                                                   const aOn: boolean);
+var
+   kept: string;
+   part: string;
+   i, start: integer;
+begin
+   if (aRotator = nil) or (aAntennaId = '') then
+      begin
+      Exit;
+      end;
+   (* REBUILT WITHOUT THE ID, then added back if wanted: one place that removes,
+     and a list that never holds an id twice. *)
+   kept := '';
+   start := 1;
+   for i := 1 to Length(aRotator.AntennaIds) + 1 do
+      begin
+      if (i > Length(aRotator.AntennaIds)) or (aRotator.AntennaIds[i] = ',') then
+         begin
+         part := Copy(aRotator.AntennaIds, start, i - start);
+         start := i + 1;
+         if (part <> '') and (UpperCase(part) <> UpperCase(aAntennaId)) then
+            begin
+            if kept <> '' then
+               begin
+               kept := kept + ',';
+               end;
+            kept := kept + part;
+            end;
+         end;
+      end;
+   if aOn then
+      begin
+      if kept <> '' then
+         begin
+         kept := kept + ',';
+         end;
+      kept := kept + aAntennaId;
+      end;
+   aRotator.AntennaIds := kept;
 end;
 
 constructor TRotatorDefinition.Create;
@@ -1801,6 +2080,30 @@ begin
    Id := NewDefinitionId;
 end;
 
+function TRadioConfigStore.RotatorIsLive(const aRotator: TRotatorDefinition): boolean;
+var
+   i: integer;
+begin
+   Result := False;
+   if aRotator = nil then
+      begin
+      Exit;
+      end;
+   if FAntennas.Count = 0 then
+      begin
+      Result := (FRotators.Count > 0) and (FRotators[0] = aRotator);
+      Exit;
+      end;
+   for i := 0 to FAntennas.Count - 1 do
+      begin
+      if RotatorTurnsAntenna(aRotator, FAntennas[i].Id) then
+         begin
+         Result := True;
+         Exit;
+         end;
+      end;
+end;
+
 function TRadioConfigStore.IndexOfActiveRotator: integer;
 var
    i: integer;
@@ -1808,23 +2111,85 @@ begin
    Result := -1;
    for i := 0 to FRotators.Count - 1 do
       begin
-      if (FActiveRotatorId <> '') and SameText(FRotators[i].Id, FActiveRotatorId) then
+      if FRotators[i].Active then
          begin
          Result := i;
          Exit;
          end;
       end;
-   { A store written before rotators had ids still says which one by name. }
-   if FActiveRotatorName <> '' then
+end;
+
+function TRadioConfigStore.ActiveRotatorCount: integer;
+var
+   i: integer;
+begin
+   Result := 0;
+   for i := 0 to FRotators.Count - 1 do
       begin
-      for i := 0 to FRotators.Count - 1 do
+      if FRotators[i].Active then
          begin
-         if SameText(FRotators[i].Name, FActiveRotatorName) then
-            begin
-            Result := i;
-            Exit;
-            end;
+         Inc(Result);
          end;
+      end;
+end;
+
+function TRadioConfigStore.GetActiveRotatorId: string;
+var
+   i: integer;
+begin
+   Result := '';
+   i := IndexOfActiveRotator;
+   if i >= 0 then
+      begin
+      Result := FRotators[i].Id;
+      end;
+end;
+
+function TRadioConfigStore.GetActiveRotatorName: string;
+var
+   i: integer;
+begin
+   Result := '';
+   i := IndexOfActiveRotator;
+   if i >= 0 then
+      begin
+      Result := FRotators[i].Name;
+      end;
+end;
+
+(* THE ONLY ACTIVE ROTATOR, chosen by id.  An id that names nothing changes
+  nothing, so a stale reference cannot switch every rotator off. *)
+procedure TRadioConfigStore.SetActiveRotatorId(const aId: string);
+var
+   i, found: integer;
+begin
+   found := -1;
+   for i := 0 to FRotators.Count - 1 do
+      begin
+      if (aId <> '') and (UpperCase(FRotators[i].Id) = UpperCase(aId)) then
+         begin
+         found := i;
+         end;
+      end;
+   if found < 0 then
+      begin
+      Exit;
+      end;
+   for i := 0 to FRotators.Count - 1 do
+      begin
+      FRotators[i].Active := i = found;
+      end;
+end;
+
+(* The same by name, for a store written before rotators had ids. *)
+procedure TRadioConfigStore.SetActiveRotatorName(const aName: string);
+var
+   i: integer;
+begin
+   i := IndexOfRotator(aName);
+   if i >= 0 then
+      begin
+      SetActiveRotatorId(FRotators[i].Id);
       end;
 end;
 
@@ -1962,6 +2327,7 @@ begin
    // SameText everywhere else, and a store that disagreed would answer '' for
    // a command the program is perfectly happy to apply.
    FRotators := TObjectList<TRotatorDefinition>.Create(True);
+   FAntennas := TObjectList<TAntennaDefinition>.Create(True);
    FBandPlan := TObjectList<TBandPlanEntry>.Create(True);
    FColors   := TObjectList<TElementColors>.Create(True);
    FHeaders := TStringList.Create;
@@ -2042,6 +2408,7 @@ begin
    FreeAndNil(FCommands);
    FreeAndNil(FClusters);
    FreeAndNil(FRotators);
+   FreeAndNil(FAntennas);
    FreeAndNil(FBandPlan);
    FreeAndNil(FColors);
    FreeAndNil(FProfiles);
@@ -2082,9 +2449,9 @@ begin
    FBandPlan.Clear;
    FColors.Clear;
    FRotators.Clear;
+   FAntennas.Clear;
    FClusters.Clear;
    FActiveClusterName := '';
-   FActiveRotatorName := '';
    FProfiles.Clear;
    FActiveProfileName    := '';
    FKeepLegacyIni := False;
@@ -3109,7 +3476,7 @@ var
    radios, profiles: TJSONArray;
    general, tci, logging, commands, rot, clu, hdr: TJSONObject;
    bandPlan, bp, colors, col: TJSONObject;
-   rotators, clusters: TJSONArray;
+   rotators, clusters, antennas: TJSONArray;
    lst, sections, sectionMap: TStringList;
    { ITS OWN NAME, not lst. Further down, `lst := Header(...)` BORROWS a list
      the store owns and must not free; this one is created and freed here.
@@ -3291,9 +3658,26 @@ begin
          rot.AddPair('tcpPort', TJSONNumber.Create(FRotators[i].TCPPort));
          end;
       rot.AddPair('bands',       FRotators[i].Bands);
+      (* 'active' IS NOT WRITTEN (NY4I, 2026-12-07): what turns is RotatorIsLive.
+        Written, a rotator whose antenna the operator removed would be handed a
+        new all-bands antenna by the next load's MigrateRotatorBands. *)
+      rot.AddPair('antennaIds',  FRotators[i].AntennaIds);
       rotators.AddElement(rot);
       end;
    Result.AddPair(JSONKEY_ROTATORS, rotators);
+
+   antennas := TJSONArray.Create;
+   for i := 0 to FAntennas.Count - 1 do
+      begin
+      rot := TJSONObject.Create;
+      rot.AddPair('id',        FAntennas[i].Id);
+      rot.AddPair(JSONKEY_NAME, FAntennas[i].Name);
+      rot.AddPair('bands',     FAntennas[i].Bands);
+      rot.AddPair('offset',    TJSONNumber.Create(FAntennas[i].OffsetDegrees));
+      rot.AddPair('beamwidth', TJSONNumber.Create(FAntennas[i].BeamwidthDegrees));
+      antennas.AddElement(rot);
+      end;
+   Result.AddPair(JSONKEY_ANTENNAS, antennas);
 
    // The band plan.  An OBJECT keyed by band spelling, not an array, because
    // there is exactly one entry per band and the band is the identity -- the
@@ -3359,8 +3743,8 @@ begin
       end;
    Result.AddPair(JSONKEY_CLUSTERS, clusters);
    general.AddPair('activeCluster', FActiveClusterName);
-   general.AddPair('activeRotatorId', FActiveRotatorId);
-   general.AddPair('activeRotator',   FActiveRotatorName);
+   (* activeRotatorId / activeRotator are NOT WRITTEN since 2026-12-07 -- see the
+     rotator's 'active' above.  Still read, by an older file's migration. *)
    general.AddPair('latestConfigFile', FLatestConfigFile);
    general.AddPair('gridPromptShown', TJSONBool.Create(FGridPromptShown));
 
@@ -3419,6 +3803,7 @@ var
    bandPlan, bp, colors, col: TJSONObject;
    radioDef: TRadioDefinition;
    rotDef: TRotatorDefinition;
+   antDef: TAntennaDefinition;
    cluDef: TClusterDefinition;
    profile: TStationProfile;
    v: TJSONValue;
@@ -3426,8 +3811,10 @@ var
    i, s, code: integer;
    rotatorTcpPort: word;
    err: string;
+   sawActiveFlag: boolean;
 begin
    Clear;
+   sawActiveFlag := False;
    if aRoot = nil then
       begin
       Exit;
@@ -3539,8 +3926,6 @@ begin
    // than needing a check of its own.
    FClusters.Clear;
    FActiveClusterName := JSONStr(general, 'activeCluster', '');
-   FActiveRotatorName := JSONStr(general, 'activeRotator',   '');
-   FActiveRotatorId   := JSONStr(general, 'activeRotatorId', '');
    FLatestConfigFile  := JSONStr(general, 'latestConfigFile', '');
    FGridPromptShown   := JSONBool(general, 'gridPromptShown', False);
 
@@ -3650,6 +4035,12 @@ begin
          rotDef.IPAddress   := JSONStr(obj, 'ipAddress',   '');
          rotDef.UDPPort     := JSONInt(obj, 'udpPort',     0);
          rotDef.Bands       := JSONStr(obj, 'bands',       '');
+         if obj.GetValue('active') <> nil then
+            begin
+            sawActiveFlag := True;
+            end;
+         rotDef.Active      := JSONBool(obj, 'active',     False);
+         rotDef.AntennaIds  := JSONStr(obj, 'antennaIds',  '');
          v := obj.GetValue('tcpPort');
          if v is TJSONNumber then
             begin
@@ -3669,6 +4060,49 @@ begin
             end;
          end;
       end;
+
+   FAntennas.Clear;
+   v := aRoot.GetValue(JSONKEY_ANTENNAS);
+   if (v <> nil) and (v is TJSONArray) then
+      begin
+      arr := TJSONArray(v);
+      for i := 0 to arr.Count - 1 do
+         begin
+         if not (arr.Items[i] is TJSONObject) then
+            begin
+            Continue;
+            end;
+         obj := TJSONObject(arr.Items[i]);
+         antDef := TAntennaDefinition.Create;
+         if JSONStr(obj, 'id', '') <> '' then
+            begin
+            antDef.Id := JSONStr(obj, 'id', '');
+            end;
+         antDef.Name             := JSONStr(obj, JSONKEY_NAME,  '');
+         antDef.Bands            := JSONStr(obj, 'bands',       '');
+         antDef.OffsetDegrees    := JSONInt(obj, 'offset',      0);
+         antDef.BeamwidthDegrees := JSONInt(obj, 'beamwidth',   0);
+         if not AddAntenna(antDef) then
+            begin
+            antDef.Free;
+            end;
+         end;
+      end;
+
+   (* A FILE WRITTEN BEFORE ROTATORS HAD AN ACTIVE FLAG named one active
+     rotator in `general`.  Carry that over once; a file that has the flags is
+     left exactly as it says, even when none is active.  BEFORE the migration
+     below, which reads the flags. *)
+   if not sawActiveFlag then
+      begin
+      ActiveRotatorId := JSONStr(general, 'activeRotatorId', '');
+      if ActiveRotatorCount = 0 then
+         begin
+         ActiveRotatorName := JSONStr(general, 'activeRotator', '');
+         end;
+      end;
+
+   MigrateRotatorBands;
 
    FCommands.Clear;
    v := aRoot.GetValue(JSONKEY_COMMANDS);

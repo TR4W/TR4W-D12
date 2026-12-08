@@ -256,6 +256,25 @@ object frmRotator: TfrmRotator
       TabOrder = 3
       OnClick = EditPresetsClick
    end
+   object lblRotatorChoice: TLabel
+      Left = 152
+      Height = 18
+      Top = 318
+      Width = 58
+      AutoSize = False
+      Caption = '(assigned at run time)'
+      FocusControl = cboRotator
+   end
+   object cboRotator: TComboBox
+      Left = 212
+      Height = 27
+      Top = 314
+      Width = 190
+      ItemHeight = 0
+      Style = csDropDownList
+      TabOrder = 4
+      OnSelect = RotatorChoiceSelect
+   end
    object btnStop: TButton
       Left = 410
       Height = 30
@@ -266,7 +285,7 @@ object frmRotator: TfrmRotator
       Caption = '(assigned at run time)'
       Constraints.MinHeight = 30
       Constraints.MinWidth = 130
-      TabOrder = 4
+      TabOrder = 5
       OnClick = StopClick
    end
    object tmrRefresh: TTimer

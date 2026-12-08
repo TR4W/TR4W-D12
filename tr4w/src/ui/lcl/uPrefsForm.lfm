@@ -663,24 +663,6 @@ object PrefsForm: TPrefsForm
         TabOrder = 2
         OnClick = btnRemoveRotatorClick
       end
-      object btnUseRotator: TButton
-        AutoSize = True
-        Constraints.MinWidth = 95
-        Left = 445
-        Height = 25
-        Top = 94
-        Width = 95
-        Caption = 'Use this'
-        TabOrder = 3
-        OnClick = btnUseRotatorClick
-      end
-      object lblActiveRotator: TLabel
-        Left = 12
-        Height = 14
-        Top = 161
-        Width = 520
-        AutoSize = False
-      end
       object lblRotatorName: TLabel
         Left = 12
         Height = 17
@@ -695,7 +677,7 @@ object PrefsForm: TPrefsForm
         Top = 176
         Width = 240
         AutoSize = False
-        TabOrder = 4
+        TabOrder = 3
         OnChange = edtRotatorNameChange
       end
       object lblRotatorType: TLabel
@@ -713,7 +695,7 @@ object PrefsForm: TPrefsForm
         Width = 240
         AutoSize = False
         ItemHeight = 0
-        TabOrder = 5
+        TabOrder = 4
         OnChange = cbxRotatorTypeChange
       end
       object lblRotatorPort: TLabel
@@ -731,7 +713,7 @@ object PrefsForm: TPrefsForm
         Width = 160
         AutoSize = False
         ItemHeight = 0
-        TabOrder = 6
+        TabOrder = 5
         OnChange = cbxRotatorPortChange
       end
       object lblRotatorBaud: TLabel
@@ -748,7 +730,7 @@ object PrefsForm: TPrefsForm
         Top = 272
         Width = 90
         AutoSize = False
-        TabOrder = 7
+        TabOrder = 6
         OnChange = edtRotatorBaudChange
       end
       object lblRotatorBaudHint: TLabel
@@ -775,7 +757,7 @@ object PrefsForm: TPrefsForm
         Top = 304
         Width = 200
         AutoSize = False
-        TabOrder = 8
+        TabOrder = 7
         OnChange = RotatorEndpointChange
       end
       object btnFindRotator: TButton
@@ -784,7 +766,7 @@ object PrefsForm: TPrefsForm
         Top = 303
         Width = 150
         ShowHint = True
-        TabOrder = 9
+        TabOrder = 8
         Visible = False
       end
       object lblRotatorUDP: TLabel
@@ -801,7 +783,7 @@ object PrefsForm: TPrefsForm
         Top = 336
         Width = 90
         AutoSize = False
-        TabOrder = 10
+        TabOrder = 9
         OnChange = edtRotatorUDPChange
       end
       object edtRotatorTCP: TEdit
@@ -810,7 +792,7 @@ object PrefsForm: TPrefsForm
         Top = 368
         Width = 90
         AutoSize = False
-        TabOrder = 11
+        TabOrder = 10
         Visible = False
         OnChange = RotatorEndpointChange
       end
@@ -824,30 +806,13 @@ object PrefsForm: TPrefsForm
         TabStop = False
         Visible = False
       end
-      object lblRotatorBands: TLabel
-        Left = 12
-        Height = 17
-        Top = 404
-        Width = 120
-        AutoSize = False
-        Caption = 'Bands:'
-      end
-      object edtRotatorBands: TEdit
-        Left = 140
-        Height = 22
-        Top = 400
-        Width = 300
-        AutoSize = False
-        TabOrder = 12
-        OnChange = edtRotatorBandsChange
-      end
       object lblRotatorBandsHint: TLabel
         Left = 12
         Height = 51
-        Top = 430
+        Top = 404
         Width = 620
         AutoSize = False
-        Caption = 'Leave blank and this rotator turns for every band, which is what a station with one antenna wants.  List bands - 20 15 10 - to have TR4W choose between several rotators by band.'
+        Caption = 'Which bands this rotator turns, and any beam offset, are set per antenna on the Antennas page. A rotator that turns no antenna does not turn; with no antennas defined at all, the first rotator turns for every band.'
         Font.Color = clGrayText
         ParentFont = False
         WordWrap = True
@@ -855,9 +820,192 @@ object PrefsForm: TPrefsForm
       object lblRotatorNote: TLabel
         Left = 12
         Height = 51
-        Top = 488
+        Top = 462
         Width = 620
         AutoSize = False
+        Font.Color = clGrayText
+        ParentFont = False
+        WordWrap = True
+      end
+    end
+    object layAntennas: TPanel
+      Tag = 49
+      Left = 0
+      Height = 572
+      Top = 0
+      Width = 675
+      BevelOuter = bvNone
+      ClientHeight = 572
+      ClientWidth = 675
+      Color = clWindow
+      ParentBackground = False
+      ParentColor = False
+      TabOrder = 26
+      Visible = False
+      object lblMyAntennas: TLabel
+        Left = 12
+        Height = 17
+        Top = 8
+        Width = 300
+        AutoSize = False
+        Caption = 'My antennas'
+      end
+      object lstAntennas: TListBox
+        Left = 12
+        Height = 130
+        Top = 30
+        Width = 420
+        ItemHeight = 0
+        TabOrder = 0
+        OnSelectionChange = lstAntennasChange
+      end
+      object btnAddAntenna: TButton
+        AutoSize = True
+        Constraints.MinWidth = 95
+        Left = 445
+        Height = 25
+        Top = 30
+        Width = 95
+        Caption = 'Add...'
+        TabOrder = 1
+        OnClick = btnAddAntennaClick
+      end
+      object btnRemoveAntenna: TButton
+        AutoSize = True
+        Constraints.MinWidth = 95
+        Left = 445
+        Height = 25
+        Top = 62
+        Width = 95
+        Caption = 'Remove'
+        TabOrder = 2
+        OnClick = btnRemoveAntennaClick
+      end
+      object lblAntennaName: TLabel
+        Left = 12
+        Height = 17
+        Top = 180
+        Width = 120
+        AutoSize = False
+        Caption = 'Name:'
+      end
+      object edtAntennaName: TEdit
+        Left = 140
+        Height = 22
+        Top = 176
+        Width = 240
+        AutoSize = False
+        TabOrder = 3
+        OnChange = AntennaFieldChange
+      end
+      object lblAntennaBands: TLabel
+        Left = 12
+        Height = 17
+        Top = 212
+        Width = 120
+        AutoSize = False
+        Caption = 'Bands:'
+      end
+      object edtAntennaBands: TEdit
+        Left = 140
+        Height = 22
+        Top = 208
+        Width = 200
+        AutoSize = False
+        TabOrder = 4
+        OnChange = AntennaFieldChange
+      end
+      object lblAntennaBandsHint: TLabel
+        Left = 350
+        Height = 17
+        Top = 212
+        Width = 300
+        AutoSize = False
+        Caption = 'blank = every band; e.g. 20 15 10'
+        Font.Color = clGrayText
+        ParentFont = False
+      end
+      object lblAntennaOffset: TLabel
+        Left = 12
+        Height = 17
+        Top = 244
+        Width = 120
+        AutoSize = False
+        Caption = 'Offset:'
+      end
+      object edtAntennaOffset: TEdit
+        Left = 140
+        Height = 22
+        Top = 240
+        Width = 90
+        AutoSize = False
+        TabOrder = 5
+        OnChange = AntennaFieldChange
+      end
+      object lblAntennaOffsetHint: TLabel
+        Left = 240
+        Height = 17
+        Top = 244
+        Width = 400
+        AutoSize = False
+        Caption = 'degrees clockwise of the rotator''s reading'
+        Font.Color = clGrayText
+        ParentFont = False
+      end
+      object lblAntennaBeamwidth: TLabel
+        Left = 12
+        Height = 17
+        Top = 276
+        Width = 120
+        AutoSize = False
+        Caption = 'Beamwidth:'
+      end
+      object edtAntennaBeamwidth: TEdit
+        Left = 140
+        Height = 22
+        Top = 272
+        Width = 90
+        AutoSize = False
+        TabOrder = 6
+        OnChange = AntennaFieldChange
+      end
+      object lblAntennaBeamwidthHint: TLabel
+        Left = 240
+        Height = 17
+        Top = 276
+        Width = 400
+        AutoSize = False
+        Caption = 'degrees; blank = not stated'
+        Font.Color = clGrayText
+        ParentFont = False
+      end
+      object lblAntennaTurnedBy: TLabel
+        Left = 12
+        Height = 17
+        Top = 308
+        Width = 120
+        AutoSize = False
+        Caption = 'Turned by:'
+      end
+      object cbxAntennaRotator: TComboBox
+        Left = 140
+        Height = 22
+        Top = 304
+        Width = 240
+        AutoSize = False
+        Constraints.MinWidth = 240
+        ItemHeight = 0
+        Style = csDropDownList
+        TabOrder = 7
+        OnChange = cbxAntennaRotatorChange
+      end
+      object lblAntennaNote: TLabel
+        Left = 12
+        Height = 120
+        Top = 344
+        Width = 620
+        AutoSize = False
+        Caption = 'The offset is how many degrees clockwise of the rotator''s reading this antenna''s beam points: a dipole mounted broadside to the boom is 90.  The rotator is sent the bearing minus the offset.  Beamwidth is kept for automatic turning later.  An antenna is turned by one rotator; a rotator that turns no antenna does not turn, unless no antennas are defined at all.'
         Font.Color = clGrayText
         ParentFont = False
         WordWrap = True

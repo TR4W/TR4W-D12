@@ -813,7 +813,7 @@ begin
      port. *)
    if Settings.BandMap.SortByBeamHeading then
       begin
-      RotatorPoll(FRotatorBand);
+      RotatorPoll;
       end;
    (* The token is not consumed, so a later tick draws what was held back. *)
    if HoldingForDoubleClick then

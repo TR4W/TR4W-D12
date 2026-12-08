@@ -32,9 +32,10 @@ unit uRotatorControl;
   SELECTION BY BAND.  NY4I: "I could see a case of defining a band to a rotator
   and when we tell the program to turn the rotator for a contact on 20m, it
   knows to turn the Orion rotator but on 40 meters, it turns the Yaesu rotator."
-  A rotator definition claims bands; a blank claim means every band.  With one
-  rotator defined -- which is nearly everybody -- the answer is always that one,
-  and no operator has to learn the feature exists.
+  A rotator serves the bands of the antennas it turns (NY4I, 2026-12-07); a band
+  no antenna serves turns nothing.  A station with no antennas defined at all has
+  its first rotator turn for every band -- which is nearly everybody -- so no
+  operator has to learn the feature exists.
 
   TRANSPORT.  A driver builds bytes and knows nothing about where they go.  Here
   is where a rotator's frame reaches serial or TCP, or a PstRotator heading
@@ -65,18 +66,75 @@ function ResolveRotatorHeading(const aDestination, aStationGrid: string;
    out aHeading: integer): TRotatorDestinationStatus;
 function RotatorPathHeading(aHeading: integer; aLongPath: boolean): integer;
 
-{ True when a turn can be routed to a configured rotator or UDP broadcast. }
-function RotatorHasRoute(const aBandName: string): boolean;
+(* TRUE WHEN THE ROTATOR WINDOW'S BUTTONS SHOULD BE ENABLED: a live rotator or
+  the UDP broadcast.  NOT BAND-KEYED (NY4I, 2026-12-06): the window can turn a
+  CHOSEN rotator whatever the band, so a band no antenna serves must not grey
+  the buttons.  A turn BY BAND on such a band turns nothing and says why
+  (TurnRotator). *)
+function RotatorHasRoute: boolean;
+
+(* WHICH ROTATOR(S) A TURN ON THIS BAND GOES TO, by name, comma-separated; ''
+  when none serves the band -- a band no antenna serves turns nothing (NY4I,
+  2026-12-07).  The rotator window shows it so the operator can see which
+  controller a button will move. *)
+function RotatorNamesFor(const aBandName: string): string;
+
+(* THE LIVE ROTATORS BY NAME, for the rotator window's selector.  aIndex runs
+  0..LiveRotatorCount - 1. *)
+function LiveRotatorName(const aIndex: integer): string;
+
+(* THE MAIN WINDOW'S NOTICE after a band-keyed turn on a band no antenna serves. *)
+function RotatorNoAntennaNotice(const aBandName: string): string;
+
+(* TWO RADIOS, ONE ROTATOR (NY4I, 2026-12-07: "warn, we may make it less of a
+  warning later but need it for testing now").  The warning text when a turn
+  for aBandName moves a live rotator -- aRotatorName, or every rotator serving
+  aBandName when it is '' -- that ALSO serves aOtherBandName, the band the OTHER
+  radio (number aOtherRadio) is on; '' when none does, when aOtherBandName is
+  blank, or when it is aBandName.  Pure over the live set: no radio is asked, so
+  a test injects the other band. *)
+function RotatorSharedBandWarningFor(const aBandName, aOtherBandName: string;
+   const aOtherRadio: integer; const aRotatorName: string = ''): string;
+
+(* THE WARNING THE LAST TURN RAISED, '' when it raised none.  Set by every
+  TurnRotator; the rotator window shows it. *)
+function RotatorSharedBandWarning: string;
+
+(* THE NAME THE UDP ROTOR BROADCAST CARRIES for a band: the first rotator that
+  serves it (or the fallback of a directed turn), as the operator named it, so
+  a listener such as N1MM or PstRotator can tell which rotator is meant.
+  'rotor name' when no rotator is live. *)
+function RotatorBroadcastName(const aBandName: string): string;
+
+(* WHETHER A BEAM CURRENTLY AT aCurrent IS ALREADY ON aTarget, to within half the
+  beamwidth (the -3 dB width: it hears equally well that far either side).  False
+  when the width is not stated or either heading is unknown. *)
+function HeadingWithinBeam(const aCurrent, aTarget, aBeamwidth: integer): boolean;
+
+(* FOR AN AUTOMATIC TURN ONLY: whether every rotator serving the band reports a
+  beam already within its antenna's beamwidth of aHeading, so the turn can be
+  skipped.  A turn the operator asks for must never consult this.  False when
+  any cannot say. *)
+function RotatorWithinBeamwidth(const aHeading: integer; const aBandName: string): boolean;
 
 { Rebuild the live rotators from the library.  Called at startup and whenever
   the settings are saved.  Seeds from the legacy settings when the library is
   empty -- see the unit header. }
 procedure ConfigureRotators(const aStore: TRadioConfigStore);
 
-{ Point whichever rotator serves aBandName.  aBandName is the
-  BandStringsArrayWithOutSpaces spelling ('20', '40'); blank means "do not
-  care", which matches every rotator that has not claimed specific bands. }
-procedure TurnRotator(const aHeading: integer; const aBandName: string);
+(* POINT WHICHEVER ROTATOR SERVES aBandName, or the one NAMED.  aBandName is the
+  BandStringsArrayWithOutSpaces spelling ('20', '40'); blank matches only an
+  antenna that serves every band.
+
+  aRotatorName '' is a turn BY BAND: every live rotator with an antenna serving
+  the band turns, offset by that antenna; a band none serves turns NOTHING,
+  logs at Info and shows RotatorNoAntennaNotice (NY4I, 2026-12-07 -- the old
+  fallback to the first rotator swung a beam nobody asked for).  A NAME is the
+  rotator window's manual override: that live rotator turns whatever the band,
+  offset by its antenna serving the band, or 0.  Either way, in two radio mode
+  the other radio's band is checked (RotatorSharedBandWarningFor). *)
+procedure TurnRotator(const aHeading: integer; const aBandName: string;
+                      const aRotatorName: string = '');
 
 { Open the serial port of every live rotator that has one.  Call AFTER
   ConfigureRotators -- the startup order does exactly that (tr4w.lpr:974, then
@@ -101,19 +159,35 @@ function LiveRotatorCount: integer;
   turned by hand or by its own
   controller after TR4W's last command is not seen. A turn the TCP link
   dropped is forgotten (-1) unless a newer turn has been issued since. *)
-function RotatorBeamHeading(const aBandName: string): integer;
+function RotatorBeamHeading(const aBandName: string;
+                            const aRotatorName: string = ''): integer;
 
 (* STOP AND READBACK, as each driver declares them.  RotatorStop stops every
   live rotator serving the band that can stop.  RotatorPoll is called while the
   rotator window is visible, or the band map is visible in beam order (the
   rate limit is per rotator, so two callers do not double the queries): it
   never blocks, never opens a serial port, and
-  asks about once a second.  RotatorReadHeading is what the controller itself
-  last reported, or -1 -- never the commanded heading. *)
-function RotatorCanStop(const aBandName: string): boolean;
-procedure RotatorStop(const aBandName: string);
-procedure RotatorPoll(const aBandName: string);
-function RotatorReadHeading(const aBandName: string): integer;
+  asks about once a second.
+
+  RotatorPoll ASKS EVERY ROTATOR THAT CAN ANSWER, WHATEVER THE BAND (NY4I,
+  2026-12-06).  It used to ask only a rotator claiming the current band, so a
+  hand turn of the controller on a band it did not claim was never seen -- the
+  window showed a dash for a heading that is an objective fact.  One query a
+  second to one controller costs nothing worth a setting.
+
+  RotatorReadHeading is what the controller itself last reported, or -1 --
+  never the commanded heading.  It prefers a rotator that serves the band;
+  only when NONE does, it reports any rotator's fresh reading.  A rotator that
+  serves the band but is silent is -1, not a neighbour's heading.
+
+  aRotatorName, when not '', is the rotator window's chosen rotator: Stop and
+  the reading then concern THAT rotator only. *)
+function RotatorCanStop(const aBandName: string;
+                        const aRotatorName: string = ''): boolean;
+procedure RotatorStop(const aBandName: string; const aRotatorName: string = '');
+procedure RotatorPoll;
+function RotatorReadHeading(const aBandName: string;
+                            const aRotatorName: string = ''): integer;
 
 (* THE PRE-FILL RULE for the operator window's destination, with its memory.
   Acts only when the call changes, so an operator who clears or edits the box
@@ -155,7 +229,8 @@ uses
    uSerialPort,  // TSerialPort -- the one serial transport, no Win32 here
    uRT21TCP,
    uPstRotatorUdp,  // where PstRotator points, asked over UDP
-   LOGSTUFF,     // SendPSTRotorCommand -- the UDP socket, reused not rebuilt
+   LOGSTUFF,     // SendPSTRotorCommand -- the UDP socket, reused not rebuilt; OtherRadioBand
+   LogRadio,     // ActiveRadioPtr, Radio1 -- which radio a turn's band belongs to
    LOGWIND,      (* ActiveRotatorPort -- ROTATOR PORT is still a CFGCA row.
                    The rotator TYPE left this unit; the PORT has not, and it
                    goes with the port slice *)
@@ -173,6 +248,15 @@ uses
    MainUnit;     // logger
 
 type
+   (* ONE ANTENNA OF A LIVE ROTATOR: the bands it serves and the two numbers that
+     decide how a heading is used.  See TAntennaDefinition. *)
+   TLiveAntenna = class(TObject)
+   public
+      Bands: string;
+      Offset: integer;
+      Beamwidth: integer;
+   end;
+
    { A live rotator: the driver, plus the routing facts the driver must not
      know about. }
    TLiveRotator = class(TObject)
@@ -196,6 +280,12 @@ type
         0 before the first. A drop names its turn by this, so only the drop of
         THIS turn may clear LastHeading. *)
       LastTurnId: int64;
+      (* The offset in force when LastHeading was sent.  LastHeading is what the
+        ROTATOR was told; the beam is there plus this.  0 before the first turn. *)
+      LastOffset: integer;
+      (* The antennas this rotator turns; nil or empty when it has none, in which
+        case Bands is the claim and there is no offset. *)
+      Antennas: TObjectList<TLiveAntenna>;
       { THE UDP ENDPOINT, on the rotator rather than in a global.
 
         It was two globals -- Settings.Rotator.IpAddress and Settings.Rotator.UdpPort, fed by
@@ -317,6 +407,7 @@ destructor TLiveRotator.Destroy;
 begin
    (* The rotator owns its port, so it closes it. Nothing else can be holding
      it: a port belongs to exactly one controller. *)
+   FreeAndNil(Antennas);
    FreeAndNil(UDPLink);
    FreeAndNil(TCPLink);
    FreeAndNil(Link);
@@ -448,22 +539,167 @@ begin
    Result := Pos(' ' + Trim(aBandName) + ' ', ' ' + claim + ' ') > 0;
 end;
 
-function RotatorHasRoute(const aBandName: string): boolean;
+(* DEGREES INTO 0..359, whatever the sign. *)
+function NormalizeDegrees(const aDegrees: integer): integer;
+begin
+   Result := ((aDegrees mod 360) + 360) mod 360;
+end;
+
+(* THE ANTENNA OF THIS ROTATOR THAT SERVES THE BAND, nil when it has none
+  (a rotator from before antennas) or none serves the band. *)
+function LiveAntennaFor(const aLive: TLiveRotator; const aBandName: string): TLiveAntenna;
+var
+   antenna: TLiveAntenna;
+begin
+   Result := nil;
+   if aLive.Antennas = nil then
+      begin
+      Exit;
+      end;
+   for antenna in aLive.Antennas do
+      begin
+      if ServesBand(antenna.Bands, aBandName) then
+         begin
+         Result := antenna;
+         Exit;
+         end;
+      end;
+end;
+
+(* WHETHER A ROTATOR SERVES A BAND: through its antennas when it has any,
+  otherwise by its own Bands claim.  The one place that decides. *)
+function LiveServesBand(const aLive: TLiveRotator; const aBandName: string): boolean;
+begin
+   if (aLive.Antennas <> nil) and (aLive.Antennas.Count > 0) then
+      begin
+      Result := LiveAntennaFor(aLive, aBandName) <> nil;
+      end
+   else
+      begin
+      Result := ServesBand(aLive.Bands, aBandName);
+      end;
+end;
+
+(* THE OFFSET OF THE ANTENNA SERVING THE BAND; 0 when there is none. *)
+function BandOffset(const aLive: TLiveRotator; const aBandName: string): integer;
+var
+   antenna: TLiveAntenna;
+begin
+   Result := 0;
+   antenna := LiveAntennaFor(aLive, aBandName);
+   if antenna <> nil then
+      begin
+      Result := antenna.Offset;
+      end;
+end;
+
+(* WHETHER A ROTATOR CLAIMS EVERY BAND: no antennas and a blank Bands, or an
+  antenna with a blank one. *)
+function ClaimsEveryBand(const aLive: TLiveRotator): boolean;
+var
+   antenna: TLiveAntenna;
+begin
+   if (aLive.Antennas = nil) or (aLive.Antennas.Count = 0) then
+      begin
+      Result := Trim(aLive.Bands) = '';
+      Exit;
+      end;
+   Result := False;
+   for antenna in aLive.Antennas do
+      begin
+      if Trim(antenna.Bands) = '' then
+         begin
+         Result := True;
+         end;
+      end;
+end;
+
+function RotatorBroadcastName(const aBandName: string): string;
+var
+   names: string;
+   comma: integer;
+begin
+   names := RotatorNamesFor(aBandName);
+   comma := Pos(', ', names);
+   if comma > 0 then
+      begin
+      names := Copy(names, 1, comma - 1);
+      end;
+   (* THE BROADCAST IS UNCHANGED by "a band no antenna serves turns nothing"
+     (NY4I, 2026-12-07): its listener decides for itself, so a band no local
+     antenna serves still names the first live rotator, as it did. *)
+   if (names = '') and (GLive <> nil) and (GLive.Count > 0) then
+      begin
+      names := GLive[0].Name;
+      end;
+   if names = '' then
+      begin
+      names := 'rotor name';
+      end;
+   Result := names;
+end;
+
+function RotatorNamesFor(const aBandName: string): string;
 var
    live: TLiveRotator;
 begin
-   Result := UDPBroadcaster.Enabled(usRotor);
-   if Result or (GLive = nil) then
+   Result := '';
+   if (GLive = nil) or (GLive.Count = 0) then
       begin
       Exit;
       end;
    for live in GLive do
       begin
-      if ServesBand(live.Bands, aBandName) then
+      if LiveServesBand(live, aBandName) then
          begin
-         Exit(True);
+         if Result <> '' then
+            begin
+            Result := Result + ', ';
+            end;
+         Result := Result + live.Name;
          end;
       end;
+end;
+
+function LiveRotatorName(const aIndex: integer): string;
+begin
+   Result := '';
+   if (GLive <> nil) and (aIndex >= 0) and (aIndex < GLive.Count) then
+      begin
+      Result := GLive[aIndex].Name;
+      end;
+end;
+
+(* THE LIVE ROTATOR WITH THIS NAME, nil when none.  The window passes back the
+  name it was given, so the comparison only has to ignore case. *)
+function LiveNamed(const aRotatorName: string): TLiveRotator;
+var
+   live: TLiveRotator;
+begin
+   Result := nil;
+   if (GLive = nil) or (Trim(aRotatorName) = '') then
+      begin
+      Exit;
+      end;
+   for live in GLive do
+      begin
+      if SameTextAscii(live.Name, Trim(aRotatorName)) then
+         begin
+         Result := live;
+         Exit;
+         end;
+      end;
+end;
+
+function RotatorNoAntennaNotice(const aBandName: string): string;
+begin
+   Result := Format(SRotatorNoAntennaForBand, [aBandName]);
+end;
+
+function RotatorHasRoute: boolean;
+begin
+   Result := UDPBroadcaster.Enabled(usRotor) or
+             ((GLive <> nil) and (GLive.Count > 0));
 end;
 
 function EnsureTCPLink(const aLive: TLiveRotator): boolean;
@@ -512,6 +748,8 @@ begin
          end;
       aLive.UDPLink := TPstRotatorUdpLink.Create(Trim(aLive.IPAddress), word(aLive.UDPPort),
                                                  text, aLive.Driver.ParseHeadingReply);
+      logger.Info('[uRotatorControl] %s: asking %s:%d for its heading, listening on %d',
+                  [aLive.Name, Trim(aLive.IPAddress), aLive.UDPPort, aLive.UDPPort + 1]);
       end;
    Result := True;
 end;
@@ -707,27 +945,60 @@ begin
    end;
 end;
 
-(* Make aWanted the live set (nil for none). Takes ownership of it. *)
-procedure SetLive(aWanted: TLiveRotator);
+(* MAKE aWanted THE LIVE SET.  Takes ownership of every rotator in it; the list
+  itself stays the caller's.  A wanted rotator that reaches the same wire as one
+  already live REPLACES it by carrying over the name and band claim only, so a
+  save that changed nothing about the connection keeps its open port, link and
+  last reading.  Several may be live (NY4I, 2026-12-06). *)
+procedure SetLive(const aWanted: TObjectList<TLiveRotator>);
+var
+   next: TObjectList<TLiveRotator>;
+   wanted, kept, item: TLiveRotator;
+   i: integer;
 begin
    if GLive = nil then
       begin
       GLive := TObjectList<TLiveRotator>.Create(True);
       end;
 
-   if (aWanted <> nil) and (GLive.Count = 1) and SameConnection(GLive[0], aWanted) then
-      begin
-      GLive[0].Name := aWanted.Name;
-      GLive[0].Bands := aWanted.Bands;
-      aWanted.Free;
-      Exit;
-      end;
+   next := TObjectList<TLiveRotator>.Create(False);
+   try
+      for wanted in aWanted do
+         begin
+         kept := nil;
+         for i := 0 to GLive.Count - 1 do
+            begin
+            if SameConnection(GLive[i], wanted) then
+               begin
+               kept := GLive[i];
+               Break;
+               end;
+            end;
+         if kept <> nil then
+            begin
+            GLive.Extract(kept);     // out of the owning list, not freed
+            kept.Name := wanted.Name;
+            kept.Bands := wanted.Bands;
+            FreeAndNil(kept.Antennas);
+            kept.Antennas := wanted.Antennas;   // moved, so wanted must not free them
+            wanted.Antennas := nil;
+            wanted.Free;
+            next.Add(kept);
+            end
+         else
+            begin
+            next.Add(wanted);
+            end;
+         end;
 
-   GLive.Clear;
-   if aWanted <> nil then
-      begin
-      GLive.Add(aWanted);
-      end;
+      GLive.Clear;                   // whatever is left is no longer wanted
+      for item in next do
+         begin
+         GLive.Add(item);
+         end;
+   finally
+      next.Free;
+   end;
 end;
 
 function LegacySeed: TLiveRotator;
@@ -770,67 +1041,112 @@ begin
    logger.Info('[uRotatorControl] seeded one %s rotator from the legacy settings', [id]);
 end;
 
+(* ADD ONE DEFINITION TO THE WANTED SET, unless it would share a serial port
+  with one already in it.  Two controllers cannot own one port (NY4I,
+  2026-09-07), and the second would fail to open with nothing saying why. *)
+procedure AddWanted(const aWanted: TObjectList<TLiveRotator>;
+                    const aStore: TRadioConfigStore;
+                    const aRotator: TRotatorDefinition);
+var
+   live, other: TLiveRotator;
+   i: integer;
+   definition: TAntennaDefinition;
+   antenna: TLiveAntenna;
+begin
+   (* NO BANDS CLAIM: antennas are the only source of bands (NY4I, 2026-12-07);
+     a Bands text left on a definition was migrated on load. *)
+   live := BuildLive(aRotator.Name, aRotator.RotatorId, aRotator.ControlPort,
+                     '', aRotator.IPAddress, aRotator.UDPPort,
+                     aRotator.BaudRate, aRotator.TCPPort);
+   if live = nil then
+      begin
+      Exit;
+      end;
+   live.Antennas := TObjectList<TLiveAntenna>.Create(True);
+   (* A STATION WITH NO ANTENNAS AT ALL: this is its first rotator
+     (RotatorIsLive), and it serves every band at no offset -- one synthetic
+     antenna with a blank Bands, so the one-rotator station needs no setup. *)
+   if aStore.AntennaCount = 0 then
+      begin
+      live.Antennas.Add(TLiveAntenna.Create);
+      end;
+   (* THE ANTENNAS IT TURNS, snapshotted so a later edit of the library cannot
+     change a live rotator under a turn in progress. *)
+   for i := 0 to aStore.AntennaCount - 1 do
+      begin
+      definition := aStore.Antenna(i);
+      if aStore.RotatorTurnsAntenna(aRotator, definition.Id) then
+         begin
+         antenna := TLiveAntenna.Create;
+         antenna.Bands := definition.Bands;
+         antenna.Offset := definition.OffsetDegrees;
+         antenna.Beamwidth := definition.BeamwidthDegrees;
+         live.Antennas.Add(antenna);
+         end;
+      end;
+   for other in aWanted do
+      begin
+      if (live.Driver.Transport = rotSerial) and (other.Driver.Transport = rotSerial) and
+         (live.PortName <> '') and SameTextAscii(live.PortName, other.PortName) then
+         begin
+         logger.Warn('[uRotatorControl] "%s" uses %s, which "%s" already has; ' +
+                     '"%s" is not made live', [live.Name, live.PortName, other.Name,
+                     live.Name]);
+         live.Free;
+         Exit;
+         end;
+      if ClaimsEveryBand(live) or ClaimsEveryBand(other) then
+         begin
+         logger.Warn('[uRotatorControl] "%s" and "%s" both turn for a band: one ' +
+                     'of them claims every band', [live.Name, other.Name]);
+         end;
+      end;
+   aWanted.Add(live);
+end;
+
 procedure ConfigureRotators(const aStore: TRadioConfigStore);
 var
-   active: integer;
-   wanted: TLiveRotator;
+   wanted: TObjectList<TLiveRotator>;
+   legacy: TLiveRotator;
+   i: integer;
 begin
-   wanted := nil;
-
-   if aStore <> nil then
-      begin
-      // ONE ROTATOR IS LIVE (NY4I, 2026-08-16: "just one should be active at a
-      // time").
-      //
-      // Every defined rotator used to go live, and TurnRotator turns EVERY one
-      // whose band claim matches -- a blank claim matching every band.  So two
-      // rotators with blank Bands both received every command, and nothing on
-      // screen said so: the Rotators list showed which one you were EDITING,
-      // not which one turned.
-      //
-      // Same shape as the active cluster: chosen by the operator, shown with a
-      // tick. BY ID since 2026-08-28 -- the editor rewrites a rotator's Name on
-      // every keystroke, so a name could not survive being typed over.
-      // The Bands claim still decides whether the ACTIVE one serves the band in
-      // play, so the day several rotators on different bands become real work,
-      // this is the one place that opens back up.
-      active := aStore.IndexOfActiveRotator;
-
-      // NO CHOICE RECORDED -- an existing config, or one written before this
-      // existed.  Take the first and SAY SO, rather than falling back to the
-      // turn-everything behaviour this replaces.
-      if (active < 0) and (aStore.RotatorCount > 0) then
+   wanted := TObjectList<TLiveRotator>.Create(False);
+   try
+      if aStore <> nil then
          begin
-         active := 0;
-         logger.Info('[uRotatorControl] no active rotator chosen; using "%s"',
-                     [aStore.Rotator(0).Name]);
+         (* A ROTATOR IS LIVE IFF IT TURNS AN ANTENNA (NY4I, 2026-12-07), or it
+           is the first rotator of a station with no antennas at all -- the one
+           rule, TRadioConfigStore.RotatorIsLive.  The legacy Active flag and its
+           "Use this" toggle are not asked. *)
+         for i := 0 to aStore.RotatorCount - 1 do
+            begin
+            if aStore.RotatorIsLive(aStore.Rotator(i)) then
+               begin
+               AddWanted(wanted, aStore, aStore.Rotator(i));
+               end
+            else
+               begin
+               logger.Info('[uRotatorControl] "%s" turns no antenna, so it does not turn',
+                           [aStore.Rotator(i).Name]);
+               end;
+            end;
          end;
 
-      if active >= 0 then
+      (* THE LEGACY SEED ONLY FOR A LIBRARY WITH NO ROTATORS: a library whose
+        rotators turn no antenna has said "turn nothing", and seeding one from
+        the old ini keys would contradict it. *)
+      if (wanted.Count = 0) and ((aStore = nil) or (aStore.RotatorCount = 0)) then
          begin
-         wanted := BuildLive(aStore.Rotator(active).Name,
-                 aStore.Rotator(active).RotatorId,
-                 aStore.Rotator(active).ControlPort,
-                 aStore.Rotator(active).Bands,
-                 aStore.Rotator(active).IPAddress,
-                 aStore.Rotator(active).UDPPort,
-                 aStore.Rotator(active).BaudRate,
-                 aStore.Rotator(active).TCPPort);
+         legacy := LegacySeed;
+         if legacy <> nil then
+            begin
+            wanted.Add(legacy);
+            end;
          end;
-
-      if aStore.RotatorCount > 1 then
-         begin
-         logger.Info('[uRotatorControl] %d rotator(s) defined, 1 active -- the ' +
-                     'others are configured but do not turn',
-                     [aStore.RotatorCount]);
-         end;
-      end;
-
-   if wanted = nil then
-      begin
-      wanted := LegacySeed;
-      end;
-   SetLive(wanted);
+      SetLive(wanted);
+   finally
+      wanted.Free;
+   end;
 
    logger.Info('[uRotatorControl] %d rotator(s) live', [LiveRotatorCount]);
 end;
@@ -981,60 +1297,208 @@ begin
       end;
 end;
 
-procedure TurnRotator(const aHeading: integer; const aBandName: string);
+var
+   (* THE SHARED-BAND WARNING the last turn raised, and the one the main window
+     was last shown.  Main thread only: TurnRotator is the writer. *)
+   GSharedWarning: string = '';
+   GSharedNoticeShown: string = '';
+
+(* ONE ROTATOR TURNED: the bearing asked for, less the offset of its antenna
+  serving the band (0 when none does). *)
+procedure TurnOne(const aLive: TLiveRotator; const aHeading: integer;
+                  const aBandName: string);
+var
+   rotorHeading: integer;
+begin
+   (* THE ROTATOR IS SENT WHERE THE ANTENNA'S BEAM WOULD HAVE IT.  A dipole
+     mounted 90 degrees off is turned to 90 less than the bearing, so its beam,
+     90 clockwise of the rotator, lands on it. *)
+   aLive.LastOffset := BandOffset(aLive, aBandName);
+   rotorHeading := NormalizeDegrees(aHeading - aLive.LastOffset);
+   // Recorded BEFORE the turn: the send happens inside TurnTo, and the
+   // UDP and TCP paths read them from here.
+   aLive.LastHeading := rotorHeading;
+   aLive.LastTurnId := GTurnCounter;
+   aLive.Driver.TurnTo(rotorHeading);
+end;
+
+function RotatorSharedBandWarningFor(const aBandName, aOtherBandName: string;
+   const aOtherRadio: integer; const aRotatorName: string): string;
+var
+   live: TLiveRotator;
+   named: boolean;
+begin
+   Result := '';
+   if (GLive = nil) or (Trim(aOtherBandName) = '') or
+      SameTextAscii(Trim(aOtherBandName), Trim(aBandName)) then
+      begin
+      Exit;
+      end;
+   named := Trim(aRotatorName) <> '';
+   for live in GLive do
+      begin
+      if named and (not SameTextAscii(live.Name, Trim(aRotatorName))) then
+         begin
+         Continue;
+         end;
+      if (not named) and (not LiveServesBand(live, aBandName)) then
+         begin
+         Continue;
+         end;
+      if LiveServesBand(live, aOtherBandName) then
+         begin
+         Result := Format(SRotatorSharedBandWarning,
+                          [aOtherRadio, Trim(aOtherBandName), live.Name]);
+         Exit;
+         end;
+      end;
+end;
+
+function RotatorSharedBandWarning: string;
+begin
+   Result := GSharedWarning;
+end;
+
+(* THE OTHER RADIO'S BAND, through LOGSTUFF.OtherRadioBand: in two radio mode
+  only, and only from a radio that is connected and reporting -- its own reading,
+  never BandMemory, which the log restores from the last run.  '' otherwise.
+  The ACTIVE radio is the one whose band a turn is for; aOtherRadio is the
+  other's number. *)
+function OtherRadioBandName(out aOtherRadio: integer): string;
+var
+   band: BandType;
+begin
+   Result := '';
+   aOtherRadio := 2;
+   if ActiveRadioPtr <> @Radio1 then
+      begin
+      aOtherRadio := 1;
+      end;
+   if (OtherRadioBand(ActiveRadioPtr, band) = obHeld) and (band <> NoBand) then
+      begin
+      Result := string(BandStringsArrayWithOutSpaces[band]);
+      end;
+end;
+
+(* AFTER A TURN: is a rotator that moved also the other radio's?  The rotator
+  window shows the warning on every such turn; the main window and the log say
+  it once per occurrence -- again only when it has cleared or changed. *)
+procedure CheckSharedBand(const aBandName, aRotatorName: string);
+var
+   otherRadio: integer;
+begin
+   GSharedWarning := RotatorSharedBandWarningFor(aBandName,
+                        OtherRadioBandName(otherRadio), otherRadio, aRotatorName);
+   if GSharedWarning = '' then
+      begin
+      GSharedNoticeShown := '';
+      Exit;
+      end;
+   if GSharedWarning <> GSharedNoticeShown then
+      begin
+      logger.Warn('[uRotatorControl] %s', [GSharedWarning]);
+      QuickDisplay(GSharedWarning);
+      GSharedNoticeShown := GSharedWarning;
+      end;
+end;
+
+procedure TurnRotator(const aHeading: integer; const aBandName: string;
+                      const aRotatorName: string);
 var
    i: integer;
    turned: boolean;
+   live: TLiveRotator;
 begin
    if GLive = nil then
       begin
       Exit;
       end;
 
-   // EVERY rotator that claims this band, not just the first.  A station with
-   // two antennas on one band has a reason for both, and picking one silently
-   // would be this code deciding something the operator already decided.
    turned := False;
    Inc(GTurnCounter);
-   for i := 0 to GLive.Count - 1 do
+   if Trim(aRotatorName) <> '' then
       begin
-      if ServesBand(GLive[i].Bands, aBandName) then
+      (* THE OPERATOR CHOSE THIS ROTATOR in the rotator window: it turns whatever
+        the band, offset by its antenna for the band if it has one. *)
+      live := LiveNamed(aRotatorName);
+      if live = nil then
          begin
-         // Recorded BEFORE the turn: the send happens inside TurnTo, and the
-         // UDP and TCP paths read them from here.
-         GLive[i].LastHeading := aHeading;
-         GLive[i].LastTurnId := GTurnCounter;
-         GLive[i].Driver.TurnTo(aHeading);
+         logger.Info('[uRotatorControl] "%s" is not a live rotator -- nothing turned',
+                     [aRotatorName]);
+         end
+      else
+         begin
+         TurnOne(live, aHeading, aBandName);
          turned := True;
+         end;
+      end
+   else
+      begin
+      // EVERY rotator that serves this band, not just the first.  A station with
+      // two antennas on one band has a reason for both, and picking one silently
+      // would be this code deciding something the operator already decided.
+      for i := 0 to GLive.Count - 1 do
+         begin
+         if LiveServesBand(GLive[i], aBandName) then
+            begin
+            TurnOne(GLive[i], aHeading, aBandName);
+            turned := True;
+            end;
+         end;
+
+      (* NO ANTENNA SERVES THIS BAND: NOTHING TURNS (NY4I, 2026-12-07).  The old
+        fallback swung the first rotator, which on a station with 40 m on one
+        rotator and 20 on another turns the 20 m beam for a 40 m contact.  Said
+        on the notice line, so a turn that does not happen is never silent; not
+        when no rotator is live at all (a broadcast-only station). *)
+      if (not turned) and (GLive.Count > 0) then
+         begin
+         logger.Info('[uRotatorControl] no antenna serves band "%s" -- no rotator turned',
+                     [aBandName]);
+         QuickDisplay(RotatorNoAntennaNotice(aBandName));
          end;
       end;
 
    if not turned then
       begin
-      logger.Debug('[uRotatorControl] no rotator serves band "%s" -- nothing turned',
-                   [aBandName]);
-      end
-   else if (Settings.BandMap.SortByBeamHeading) and (SpotsList <> nil) then
+      GSharedWarning := '';
+      Exit;
+      end;
+
+   CheckSharedBand(aBandName, aRotatorName);
+   if (Settings.BandMap.SortByBeamHeading) and (SpotsList <> nil) then
       begin
       // The band map is ordered by where the beam points, and it has just moved.
       SpotsList.RequestRepaint;
       end;
 end;
 
-function RotatorBeamHeading(const aBandName: string): integer;
+function RotatorBeamHeading(const aBandName: string; const aRotatorName: string): integer;
 var
    i: integer;
+   live: TLiveRotator;
 begin
    Result := -1;
    if GLive = nil then
       begin
       Exit;
       end;
+   if Trim(aRotatorName) <> '' then
+      begin
+      live := LiveNamed(aRotatorName);
+      if (live <> nil) and (live.LastHeading >= 0) then
+         begin
+         Result := NormalizeDegrees(live.LastHeading + live.LastOffset);
+         end;
+      Exit;
+      end;
    for i := 0 to GLive.Count - 1 do
       begin
-      if ServesBand(GLive[i].Bands, aBandName) and (GLive[i].LastHeading >= 0) then
+      if LiveServesBand(GLive[i], aBandName) and (GLive[i].LastHeading >= 0) then
          begin
-         Result := GLive[i].LastHeading;
+         (* WHERE THE BEAM POINTS: what the rotator was sent, plus the antenna's
+           offset.  The band map sorts by this. *)
+         Result := NormalizeDegrees(GLive[i].LastHeading + GLive[i].LastOffset);
          Exit;
          end;
       end;
@@ -1050,35 +1514,81 @@ begin
    Result := Format(SRotatorTurnNotSent, [aHeading]);
 end;
 
-function RotatorCanStop(const aBandName: string): boolean;
+(* TRUE WHEN NO LIVE ROTATOR SERVES THE BAND.  A Stop by band is sent to
+  every live rotator in that case: stopping moves nothing, so a Stop that
+  reaches too many is harmless and one that reaches none is not. *)
+function NoRotatorClaims(const aBandName: string): boolean;
 var
    live: TLiveRotator;
 begin
-   Result := False;
+   Result := True;
    if GLive = nil then
       begin
       Exit;
       end;
    for live in GLive do
       begin
-      if ServesBand(live.Bands, aBandName) and live.Driver.Supports(rcStop) then
+      if LiveServesBand(live, aBandName) then
+         begin
+         Exit(False);
+         end;
+      end;
+end;
+
+(* WHETHER A STOP FOR THIS BAND, OR FOR THE NAMED ROTATOR, REACHES aLive. *)
+function StopReaches(const aLive: TLiveRotator; const aBandName, aRotatorName: string;
+                     const aUnclaimed: boolean): boolean;
+begin
+   if Trim(aRotatorName) <> '' then
+      begin
+      Result := SameTextAscii(aLive.Name, Trim(aRotatorName));
+      end
+   else
+      begin
+      Result := aUnclaimed or LiveServesBand(aLive, aBandName);
+      end;
+end;
+
+function RotatorCanStop(const aBandName: string; const aRotatorName: string): boolean;
+var
+   live: TLiveRotator;
+   unclaimed: boolean;
+begin
+   Result := UDPBroadcaster.Enabled(usRotor);
+   if Result or (GLive = nil) then
+      begin
+      Exit;
+      end;
+   unclaimed := NoRotatorClaims(aBandName);
+   for live in GLive do
+      begin
+      if StopReaches(live, aBandName, aRotatorName, unclaimed) and
+         live.Driver.Supports(rcStop) then
          begin
          Exit(True);
          end;
       end;
 end;
 
-procedure RotatorStop(const aBandName: string);
+procedure RotatorStop(const aBandName: string; const aRotatorName: string);
 var
    live: TLiveRotator;
+   unclaimed: boolean;
 begin
+   (* THE BROADCAST FIRST, and whether or not a rotator is live: a station that
+     only broadcasts (N1MM's rotor listener) must hear a Stop too. *)
+   if UDPBroadcaster.Enabled(usRotor) then
+      begin
+      SendUDPRotorStop;
+      end;
    if GLive = nil then
       begin
       Exit;
       end;
+   unclaimed := NoRotatorClaims(aBandName);
    for live in GLive do
       begin
-      if (not ServesBand(live.Bands, aBandName)) or
+      if (not StopReaches(live, aBandName, aRotatorName, unclaimed)) or
          (not live.Driver.Supports(rcStop)) then
          begin
          Continue;
@@ -1184,7 +1694,7 @@ begin
    end;
 end;
 
-procedure RotatorPoll(const aBandName: string);
+procedure RotatorPoll;
 var
    live: TLiveRotator;
    nowMs: QWord;
@@ -1195,8 +1705,7 @@ begin
       end;
    for live in GLive do
       begin
-      if (not ServesBand(live.Bands, aBandName)) or
-         (not live.Driver.Supports(rcReadAzimuth)) then
+      if not live.Driver.Supports(rcReadAzimuth) then
          begin
          Continue;
          end;
@@ -1227,39 +1736,135 @@ begin
       end;
 end;
 
-function RotatorReadHeading(const aBandName: string): integer;
+(* ONE ROTATOR'S FRESH REPORT, or -1.  Split out so RotatorReadHeading can ask
+  the rotators that serve the band first, and the others only if none does. *)
+function FreshReading(const aLive: TLiveRotator): integer;
 var
-   live: TLiveRotator;
    heading: integer;
    tick: QWord;
+begin
+   Result := -1;
+   if not aLive.Driver.Supports(rcReadAzimuth) then
+      begin
+      Exit;
+      end;
+   heading := aLive.Reading;
+   tick := aLive.ReadingTick;
+   if (aLive.Driver.Transport = rotTCP) and
+      ((aLive.TCPLink = nil) or (not aLive.TCPLink.LatestHeading(heading, tick))) then
+      begin
+      tick := 0;
+      end;
+   if (aLive.Driver.Transport = rotUDP) and
+      ((aLive.UDPLink = nil) or (not aLive.UDPLink.LatestHeading(heading, tick))) then
+      begin
+      tick := 0;
+      end;
+   if (tick <> 0) and (GetTickCount64 - tick <= ROTATOR_READING_LIFE_MS) then
+      begin
+      Result := heading;
+      end;
+end;
+
+function HeadingWithinBeam(const aCurrent, aTarget, aBeamwidth: integer): boolean;
+var
+   apart: integer;
+begin
+   if (aBeamwidth <= 0) or (aCurrent < 0) or (aTarget < 0) then
+      begin
+      Result := False;
+      Exit;
+      end;
+   apart := Abs(NormalizeDegrees(aCurrent - aTarget));
+   if apart > 180 then
+      begin
+      apart := 360 - apart;
+      end;
+   Result := apart * 2 <= aBeamwidth;
+end;
+
+function RotatorWithinBeamwidth(const aHeading: integer; const aBandName: string): boolean;
+var
+   live: TLiveRotator;
+   antenna: TLiveAntenna;
+   reading: integer;
+   anyServes: boolean;
+begin
+   Result := False;
+   if GLive = nil then
+      begin
+      Exit;
+      end;
+   anyServes := False;
+   for live in GLive do
+      begin
+      if not LiveServesBand(live, aBandName) then
+         begin
+         Continue;
+         end;
+      anyServes := True;
+      antenna := LiveAntennaFor(live, aBandName);
+      reading := FreshReading(live);
+      if (antenna = nil) or (reading < 0) or
+         (not HeadingWithinBeam(NormalizeDegrees(reading + antenna.Offset), aHeading,
+                                antenna.Beamwidth)) then
+         begin
+         Result := False;      // one that must move, or cannot say, is enough
+         Exit;
+         end;
+      end;
+   Result := anyServes;
+end;
+
+function RotatorReadHeading(const aBandName: string; const aRotatorName: string): integer;
+var
+   live: TLiveRotator;
+   anyServes: boolean;
 begin
    Result := -1;
    if GLive = nil then
       begin
       Exit;
       end;
+   if Trim(aRotatorName) <> '' then
+      begin
+      (* THE CHOSEN ROTATOR'S OWN REPORT, its antenna's offset added back. *)
+      live := LiveNamed(aRotatorName);
+      if live <> nil then
+         begin
+         Result := FreshReading(live);
+         if Result >= 0 then
+            begin
+            Result := NormalizeDegrees(Result + BandOffset(live, aBandName));
+            end;
+         end;
+      Exit;
+      end;
+   anyServes := False;
    for live in GLive do
       begin
-      if (not ServesBand(live.Bands, aBandName)) or
-         (not live.Driver.Supports(rcReadAzimuth)) then
+      if LiveServesBand(live, aBandName) then
          begin
-         Continue;
+         anyServes := True;
+         Result := FreshReading(live);
+         if Result >= 0 then
+            begin
+            // The beam, not the rotator: the antenna's offset is added back.
+            Result := NormalizeDegrees(Result + BandOffset(live, aBandName));
+            Exit;
+            end;
          end;
-      heading := live.Reading;
-      tick := live.ReadingTick;
-      if (live.Driver.Transport = rotTCP) and
-         ((live.TCPLink = nil) or (not live.TCPLink.LatestHeading(heading, tick))) then
+      end;
+   if anyServes then
+      begin
+      Exit;   // a rotator serves this band and is silent: say so, not a neighbour's heading
+      end;
+   for live in GLive do
+      begin
+      Result := FreshReading(live);
+      if Result >= 0 then
          begin
-         tick := 0;
-         end;
-      if (live.Driver.Transport = rotUDP) and
-         ((live.UDPLink = nil) or (not live.UDPLink.LatestHeading(heading, tick))) then
-         begin
-         tick := 0;
-         end;
-      if (tick <> 0) and (GetTickCount64 - tick <= ROTATOR_READING_LIFE_MS) then
-         begin
-         Exit(heading);
+         Exit;
          end;
       end;
 end;

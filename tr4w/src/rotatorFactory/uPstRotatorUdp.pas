@@ -200,6 +200,8 @@ begin
             client.BoundPort := FSendPort + 1;
             client.ReceiveTimeout := PST_LISTEN_SLICE_MS;
             pending := '';
+            logger.Debug('[PstRotatorUdp] socket ready: sending to %s:%d, listening on %d',
+                         [FHost, FSendPort, FSendPort + 1]);
             while not Terminated do
                begin
                if TakeAsk then
@@ -218,6 +220,10 @@ begin
                   if FParse(pending, heading) then
                      begin
                      StoreHeading(heading);
+                     end
+                  else
+                     begin
+                     logger.Trace('[PstRotatorUdp] heard %d bytes that are not a heading', [received]);
                      end;
                   end;
                end;
