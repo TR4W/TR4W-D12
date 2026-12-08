@@ -1294,6 +1294,31 @@ procedure VerifyQsoColumns(aQuery: TSQLQuery; aTrailingRowId: boolean = False);
 function TokenToMode(const aToken: AnsiString): ModeType;
 function TokenToRecordKind(const aToken: AnsiString): LogRecordKind;
 
+(* A FUNCTION-KEY MEMORY IS A BYTE STRING, AND THE message TABLE KEEPS EVERY
+  BYTE (issue #432, 2026-12-07). Bytes of #128 and up carry prosigns and
+  keyer control characters ('<84>' is #132), and the CPU keyer keys them.
+  Bound as a plain string, a lone byte of #128 and up is not UTF-8 and was
+  stored as U+FFFD (EF BF BD), so it came back as three other bytes.
+
+  THE WRITE: each byte becomes the Unicode character of the same value
+  (#132 -> U+0084), so the column holds readable UTF-8 text (C2 84) and an
+  ASCII memory is stored exactly as before. Bind the result with
+  AsUnicodeString: that path (sqlite3_bind_text16) converts no code page.
+
+  THE READ, its inverse, over the column's stored UTF-8 bytes (a memo
+  field's AsUTF8String, which converts nothing): a two-byte sequence C2/C3
+  plus a continuation byte is the one byte it stands for; every other byte
+  is kept as it is. So ASCII reads as itself, and a row written before the
+  fix reads as it did -- a U+FFFD it holds stays its three bytes (the lost
+  byte cannot be recovered), and so does any other character above U+00FF --
+  with ONE exception: an old row whose memory held a UTF-8 character from
+  U+0080 to U+00FF (C2/C3 + one byte, e.g. an accented letter in a WAV file
+  name) now reads as that one byte. Not measured in any real log.
+
+  NOT readable by a build before this one: it sees C2 84, not #132. *)
+function MessageBytesAsText(const aBytes: AnsiString): UnicodeString;
+function MessageTextAsBytes(const aStored: RawByteString): AnsiString;
+
 implementation
 
 uses
@@ -1356,6 +1381,53 @@ begin
       begin
       aParam.AsInteger := aValue;
       end;
+end;
+
+function MessageBytesAsText(const aBytes: AnsiString): UnicodeString;
+var
+   i: integer;
+begin
+   SetLength(Result, Length(aBytes));
+   for i := 1 to Length(aBytes) do
+      begin
+      Result[i] := WideChar(Ord(aBytes[i]));
+      end;
+end;
+
+function MessageTextAsBytes(const aStored: RawByteString): AnsiString;
+var
+   i: integer;
+   n: integer;
+   lead: byte;
+   next: byte;
+begin
+   (* Filled by index: appending an AnsiChar to a string would go through
+     the code page, which is the conversion this pair exists to avoid. *)
+   SetLength(Result, Length(aStored));
+   n := 0;
+   i := 1;
+   while i <= Length(aStored) do
+      begin
+      lead := Ord(aStored[i]);
+      next := 0;
+      if i < Length(aStored) then
+         begin
+         next := Ord(aStored[i + 1]);
+         end;
+      Inc(n);
+      if ((lead = $C2) or (lead = $C3)) and
+         ((next and $C0) = $80)       then
+         begin
+         Result[n] := AnsiChar(((lead and $03) shl 6) or (next and $3F));
+         Inc(i, 2);
+         end
+      else
+         begin
+         Result[n] := AnsiChar(lead);
+         Inc(i);
+         end;
+      end;
+   SetLength(Result, n);
 end;
 
 procedure BindText(aParam: TParam; const aValue: AnsiString);
@@ -3913,8 +3985,9 @@ begin
       q.ParamByName('kind').AsString := aKind;
       q.ParamByName('mode').AsString := aMode;
       q.ParamByName('key_id').AsString := aKeyId;
-      q.ParamByName('text').AsString := aText;
-      q.ParamByName('caption').AsString := aCaption;
+      (* BYTES, NOT A CODE PAGE'S TEXT (issue #432): see MessageBytesAsText. *)
+      q.ParamByName('text').AsUnicodeString := MessageBytesAsText(aText);
+      q.ParamByName('caption').AsUnicodeString := MessageBytesAsText(aCaption);
       q.ParamByName('edited').AsInteger := Ord(aEdited);
       q.ExecSQL;
    finally
@@ -3949,9 +4022,11 @@ begin
 
    q := NewReadQuery;
    try
-      (* caption is nullable; IFNULL so a NULL reads as the empty caption the
-         program holds for "none". *)
-      q.SQL.Text := 'SELECT kind, mode, key_id, text, IFNULL(caption, '''') ' +
+      (* caption is nullable, and a NULL reads as the empty caption the
+         program holds for "none". It is the COLUMN, not IFNULL(caption, ''):
+         an expression is read as a string of a fixed width and a longer
+         value is cut, silently; the declared TEXT column is a memo field. *)
+      q.SQL.Text := 'SELECT kind, mode, key_id, text, caption ' +
                     'FROM message WHERE edited = 1 ' +
                     'ORDER BY kind, mode, key_id';
       q.Open;
@@ -3962,8 +4037,10 @@ begin
          row.Kind    := q.Fields[0].AsAnsiString;
          row.Mode    := q.Fields[1].AsAnsiString;
          row.KeyId   := q.Fields[2].AsAnsiString;
-         row.Text    := q.Fields[3].AsAnsiString;
-         row.Caption := q.Fields[4].AsAnsiString;
+         (* The stored UTF-8 bytes, then each one the memory held (issue
+           #432): see MessageTextAsBytes. *)
+         row.Text    := MessageTextAsBytes(q.Fields[3].AsUTF8String);
+         row.Caption := MessageTextAsBytes(q.Fields[4].AsUTF8String);
          q.Next;
          end;
       q.Close;
