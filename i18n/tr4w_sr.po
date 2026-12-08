@@ -10610,6 +10610,7 @@ msgstr ""
 #: texternalloggersform.btncancel.caption
 #: tfrmqtcreceive.btncancel.caption
 #: tfrmrover.btncancel.caption
+#: uappstrings.simportcancel
 #, fuzzy
 msgid "Cancel"
 msgstr ""
@@ -12746,6 +12747,7 @@ msgid "External loggers for this QSO"
 msgstr ""
 
 #: uappstrings.sdeliverycolstatus
+#: uappstrings.simportcolstatus
 #, fuzzy
 msgid "Status"
 msgstr ""
@@ -14156,15 +14158,7 @@ msgstr ""
 
 #: uappstrings.simportmessagesbutton
 #, fuzzy
-msgid "&Import messages from a .cfg file..."
-msgstr ""
-
-#: uappstrings.simportmessagesconfirm
-#, fuzzy
-msgid ""
-"Import %0:d messages from %1:s?\n"
-"\n"
-"This replaces the stored CQ and exchange messages the file defines. Messages it does not define are kept."
+msgid "&Import messages from a TR4W (D7) CFG file..."
 msgstr ""
 
 #: uappstrings.simportmessagesdialogtitle
@@ -14173,16 +14167,141 @@ msgid "Import messages from a .cfg file"
 msgstr ""
 
 #: uappstrings.simportmessagesdone
-#, fuzzy
-msgid "Imported %0:d messages; %1:d skipped"
-msgstr ""
-
-#: uappstrings.simportmessagessomeskipped
-#, fuzzy
-msgid "%0:d message lines in the file cannot be imported and will be skipped. The log names each one."
+#, fuzzy, object-pascal-format
+msgid "Imported %0:d messages; %1:d skipped; %2:d not selected"
 msgstr ""
 
 #: uappstrings.simportmessagesunreadable
 #, fuzzy
 msgid "Could not read %0:s. No messages were imported."
+msgstr ""
+
+#: uappstrings.simportpreviewtitle
+#, fuzzy, object-pascal-format
+msgid "Import messages from %0:s"
+msgstr ""
+
+#: uappstrings.simportpreviewintro
+#, fuzzy
+msgid "Tick the messages to import. A message you leave unticked, and every message the file does not define, is kept as it is."
+msgstr ""
+
+#: uappstrings.simportcolimport
+#, fuzzy
+msgid "Import"
+msgstr ""
+
+#: uappstrings.simportcolgroup
+#, fuzzy
+msgid "Group"
+msgstr ""
+
+#: uappstrings.simportcolkey
+#, fuzzy
+msgid "Key or message"
+msgstr ""
+
+#: uappstrings.simportcolnewtext
+#, fuzzy
+msgid "New text"
+msgstr ""
+
+#: uappstrings.simportcolnewcaption
+#, fuzzy
+msgid "New caption"
+msgstr ""
+
+#: uappstrings.simportcolcurrent
+#, fuzzy
+msgid "Stored now"
+msgstr ""
+
+#: uappstrings.simportgroupcqcw
+#, fuzzy
+msgid "CQ CW"
+msgstr ""
+
+#: uappstrings.simportgroupcqphone
+#, fuzzy
+msgid "CQ phone"
+msgstr ""
+
+#: uappstrings.simportgroupexcw
+#, fuzzy
+msgid "EX CW"
+msgstr ""
+
+#: uappstrings.simportgroupexphone
+#, fuzzy
+msgid "EX phone"
+msgstr ""
+
+#: uappstrings.simportgroupother
+#, fuzzy
+msgid "Other message"
+msgstr ""
+
+#: uappstrings.simportstatusnew
+#, fuzzy
+msgid "new"
+msgstr ""
+
+#: uappstrings.simportstatusreplaces
+#, fuzzy
+msgid "replaces"
+msgstr ""
+
+#: uappstrings.simportstatussame
+#, fuzzy
+msgid "same"
+msgstr ""
+
+#: uappstrings.simportstatusnotimported
+#, fuzzy, object-pascal-format
+msgid "not imported: %0:s"
+msgstr ""
+
+#: uappstrings.simportreasonnoequals
+#, fuzzy
+msgid "no = after the name"
+msgstr ""
+
+#: uappstrings.simportreasonnotamemory
+#, fuzzy
+msgid "not a function-key message"
+msgstr ""
+
+#: uappstrings.simportreasontoolong
+#, fuzzy, object-pascal-format
+msgid "%0:d bytes, and a message holds %1:d"
+msgstr ""
+
+#: uappstrings.simportreasonhighbyte
+#, fuzzy
+msgid "holds a character this message cannot keep"
+msgstr ""
+
+#: uappstrings.simportreasonnorow
+#, fuzzy
+msgid "no such message"
+msgstr ""
+
+#: uappstrings.simportselectall
+#, fuzzy
+msgid "Select &all"
+msgstr ""
+
+#: uappstrings.simportselectnone
+#, fuzzy
+msgid "Select &none"
+msgstr ""
+
+#: uappstrings.simportselected
+#, fuzzy
+msgid "&Import selected"
+msgstr ""
+
+#: uappstrings.simportselectioncount
+#, fuzzy, object-pascal-format
+msgid "%0:d of %1:d selected"
 msgstr ""

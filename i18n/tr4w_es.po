@@ -10349,6 +10349,7 @@ msgstr "Ingrese su llamada para continuar."
 #: texternalloggersform.btncancel.caption
 #: tfrmqtcreceive.btncancel.caption
 #: tfrmrover.btncancel.caption
+#: uappstrings.simportcancel
 #, fuzzy
 msgid "Cancel"
 msgstr "Cancelar"
@@ -12544,6 +12545,7 @@ msgid "External loggers for this QSO"
 msgstr "Loggers externos para este QSO"
 
 #: uappstrings.sdeliverycolstatus
+#: uappstrings.simportcolstatus
 #, fuzzy
 msgid "Status"
 msgstr "Situación"
@@ -13959,23 +13961,11 @@ msgstr "CW: no"
 msgid "All files"
 msgstr "Todos los archivos"
 
-# mt-seed: skip -- 2026-12-07, hand draft, not the engine: format specifiers, the line breaks, the .cfg literal and the accelerator checked by hand; fuzzy until a native reader checks it
+# mt-seed: skip -- 2026-12-07, hand draft, not the engine: format specifiers, the accelerator, the literals (TR4W, D7, CFG, CQ, EX, CW, =) and the ellipsis checked by hand; fuzzy until a native reader checks it
 #: uappstrings.simportmessagesbutton
 #, fuzzy
-msgid "&Import messages from a .cfg file..."
-msgstr "&Importar mensajes desde un archivo .cfg..."
-
-# mt-seed: skip -- 2026-12-07, hand draft, not the engine: format specifiers, the line breaks, the .cfg literal and the accelerator checked by hand; fuzzy until a native reader checks it
-#: uappstrings.simportmessagesconfirm
-#, fuzzy
-msgid ""
-"Import %0:d messages from %1:s?\n"
-"\n"
-"This replaces the stored CQ and exchange messages the file defines. Messages it does not define are kept."
-msgstr ""
-"¿Importar %0:d mensajes desde %1:s?\n"
-"\n"
-"Esto sustituye los mensajes de CQ y de intercambio guardados que define el archivo. Los mensajes que no define se conservan."
+msgid "&Import messages from a TR4W (D7) CFG file..."
+msgstr "&Importar mensajes desde un archivo CFG de TR4W (D7)..."
 
 # mt-seed: skip -- 2026-12-07, hand draft, not the engine: format specifiers, the line breaks, the .cfg literal and the accelerator checked by hand; fuzzy until a native reader checks it
 #: uappstrings.simportmessagesdialogtitle
@@ -13983,20 +13973,170 @@ msgstr ""
 msgid "Import messages from a .cfg file"
 msgstr "Importar mensajes desde un archivo .cfg"
 
-# mt-seed: skip -- 2026-12-07, hand draft, not the engine: format specifiers, the line breaks, the .cfg literal and the accelerator checked by hand; fuzzy until a native reader checks it
+# mt-seed: skip -- 2026-12-07, hand draft, not the engine: format specifiers, the accelerator, the literals (TR4W, D7, CFG, CQ, EX, CW, =) and the ellipsis checked by hand; fuzzy until a native reader checks it
 #: uappstrings.simportmessagesdone
-#, fuzzy
-msgid "Imported %0:d messages; %1:d skipped"
-msgstr "Importados %0:d mensajes; %1:d omitidos"
-
-# mt-seed: skip -- 2026-12-07, hand draft, not the engine: format specifiers, the line breaks, the .cfg literal and the accelerator checked by hand; fuzzy until a native reader checks it
-#: uappstrings.simportmessagessomeskipped
-#, fuzzy
-msgid "%0:d message lines in the file cannot be imported and will be skipped. The log names each one."
-msgstr "%0:d líneas de mensajes del archivo no se pueden importar y se omitirán. El registro de diagnóstico indica cada una."
+#, fuzzy, object-pascal-format
+msgid "Imported %0:d messages; %1:d skipped; %2:d not selected"
+msgstr "Importados %0:d mensajes; %1:d omitidos; %2:d no seleccionados"
 
 # mt-seed: skip -- 2026-12-07, hand draft, not the engine: format specifiers, the line breaks, the .cfg literal and the accelerator checked by hand; fuzzy until a native reader checks it
 #: uappstrings.simportmessagesunreadable
 #, fuzzy
 msgid "Could not read %0:s. No messages were imported."
 msgstr "No se pudo leer %0:s. No se importó ningún mensaje."
+
+# mt-seed: skip -- 2026-12-07, hand draft, not the engine: format specifiers, the accelerator, the literals (TR4W, D7, CFG, CQ, EX, CW, =) and the ellipsis checked by hand; fuzzy until a native reader checks it
+#: uappstrings.simportpreviewtitle
+#, fuzzy, object-pascal-format
+msgid "Import messages from %0:s"
+msgstr "Importar mensajes desde %0:s"
+
+# mt-seed: skip -- 2026-12-07, hand draft, not the engine: format specifiers, the accelerator, the literals (TR4W, D7, CFG, CQ, EX, CW, =) and the ellipsis checked by hand; fuzzy until a native reader checks it
+#: uappstrings.simportpreviewintro
+#, fuzzy
+msgid "Tick the messages to import. A message you leave unticked, and every message the file does not define, is kept as it is."
+msgstr "Marque los mensajes que desea importar. Un mensaje que deje sin marcar, y todo mensaje que el archivo no defina, se conserva tal como está."
+
+# mt-seed: skip -- 2026-12-07, hand draft, not the engine: format specifiers, the accelerator, the literals (TR4W, D7, CFG, CQ, EX, CW, =) and the ellipsis checked by hand; fuzzy until a native reader checks it
+#: uappstrings.simportcolimport
+#, fuzzy
+msgid "Import"
+msgstr "Importar"
+
+# mt-seed: skip -- 2026-12-07, hand draft, not the engine: format specifiers, the accelerator, the literals (TR4W, D7, CFG, CQ, EX, CW, =) and the ellipsis checked by hand; fuzzy until a native reader checks it
+#: uappstrings.simportcolgroup
+#, fuzzy
+msgid "Group"
+msgstr "Grupo"
+
+# mt-seed: skip -- 2026-12-07, hand draft, not the engine: format specifiers, the accelerator, the literals (TR4W, D7, CFG, CQ, EX, CW, =) and the ellipsis checked by hand; fuzzy until a native reader checks it
+#: uappstrings.simportcolkey
+#, fuzzy
+msgid "Key or message"
+msgstr "Tecla o mensaje"
+
+# mt-seed: skip -- 2026-12-07, hand draft, not the engine: format specifiers, the accelerator, the literals (TR4W, D7, CFG, CQ, EX, CW, =) and the ellipsis checked by hand; fuzzy until a native reader checks it
+#: uappstrings.simportcolnewtext
+#, fuzzy
+msgid "New text"
+msgstr "Texto nuevo"
+
+# mt-seed: skip -- 2026-12-07, hand draft, not the engine: format specifiers, the accelerator, the literals (TR4W, D7, CFG, CQ, EX, CW, =) and the ellipsis checked by hand; fuzzy until a native reader checks it
+#: uappstrings.simportcolnewcaption
+#, fuzzy
+msgid "New caption"
+msgstr "Etiqueta nueva"
+
+# mt-seed: skip -- 2026-12-07, hand draft, not the engine: format specifiers, the accelerator, the literals (TR4W, D7, CFG, CQ, EX, CW, =) and the ellipsis checked by hand; fuzzy until a native reader checks it
+#: uappstrings.simportcolcurrent
+#, fuzzy
+msgid "Stored now"
+msgstr "Guardado ahora"
+
+# mt-seed: skip -- 2026-12-07, hand draft, not the engine: format specifiers, the accelerator, the literals (TR4W, D7, CFG, CQ, EX, CW, =) and the ellipsis checked by hand; fuzzy until a native reader checks it
+#: uappstrings.simportgroupcqcw
+#, fuzzy
+msgid "CQ CW"
+msgstr "CQ CW"
+
+# mt-seed: skip -- 2026-12-07, hand draft, not the engine: format specifiers, the accelerator, the literals (TR4W, D7, CFG, CQ, EX, CW, =) and the ellipsis checked by hand; fuzzy until a native reader checks it
+#: uappstrings.simportgroupcqphone
+#, fuzzy
+msgid "CQ phone"
+msgstr "CQ fonía"
+
+# mt-seed: skip -- 2026-12-07, hand draft, not the engine: format specifiers, the accelerator, the literals (TR4W, D7, CFG, CQ, EX, CW, =) and the ellipsis checked by hand; fuzzy until a native reader checks it
+#: uappstrings.simportgroupexcw
+#, fuzzy
+msgid "EX CW"
+msgstr "EX CW"
+
+# mt-seed: skip -- 2026-12-07, hand draft, not the engine: format specifiers, the accelerator, the literals (TR4W, D7, CFG, CQ, EX, CW, =) and the ellipsis checked by hand; fuzzy until a native reader checks it
+#: uappstrings.simportgroupexphone
+#, fuzzy
+msgid "EX phone"
+msgstr "EX fonía"
+
+# mt-seed: skip -- 2026-12-07, hand draft, not the engine: format specifiers, the accelerator, the literals (TR4W, D7, CFG, CQ, EX, CW, =) and the ellipsis checked by hand; fuzzy until a native reader checks it
+#: uappstrings.simportgroupother
+#, fuzzy
+msgid "Other message"
+msgstr "Otro mensaje"
+
+# mt-seed: skip -- 2026-12-07, hand draft, not the engine: format specifiers, the accelerator, the literals (TR4W, D7, CFG, CQ, EX, CW, =) and the ellipsis checked by hand; fuzzy until a native reader checks it
+#: uappstrings.simportstatusnew
+#, fuzzy
+msgid "new"
+msgstr "nuevo"
+
+# mt-seed: skip -- 2026-12-07, hand draft, not the engine: format specifiers, the accelerator, the literals (TR4W, D7, CFG, CQ, EX, CW, =) and the ellipsis checked by hand; fuzzy until a native reader checks it
+#: uappstrings.simportstatusreplaces
+#, fuzzy
+msgid "replaces"
+msgstr "sustituye"
+
+# mt-seed: skip -- 2026-12-07, hand draft, not the engine: format specifiers, the accelerator, the literals (TR4W, D7, CFG, CQ, EX, CW, =) and the ellipsis checked by hand; fuzzy until a native reader checks it
+#: uappstrings.simportstatussame
+#, fuzzy
+msgid "same"
+msgstr "igual"
+
+# mt-seed: skip -- 2026-12-07, hand draft, not the engine: format specifiers, the accelerator, the literals (TR4W, D7, CFG, CQ, EX, CW, =) and the ellipsis checked by hand; fuzzy until a native reader checks it
+#: uappstrings.simportstatusnotimported
+#, fuzzy, object-pascal-format
+msgid "not imported: %0:s"
+msgstr "no importado: %0:s"
+
+# mt-seed: skip -- 2026-12-07, hand draft, not the engine: format specifiers, the accelerator, the literals (TR4W, D7, CFG, CQ, EX, CW, =) and the ellipsis checked by hand; fuzzy until a native reader checks it
+#: uappstrings.simportreasonnoequals
+#, fuzzy
+msgid "no = after the name"
+msgstr "falta = tras el nombre"
+
+# mt-seed: skip -- 2026-12-07, hand draft, not the engine: format specifiers, the accelerator, the literals (TR4W, D7, CFG, CQ, EX, CW, =) and the ellipsis checked by hand; fuzzy until a native reader checks it
+#: uappstrings.simportreasonnotamemory
+#, fuzzy
+msgid "not a function-key message"
+msgstr "no es un mensaje de tecla de función"
+
+# mt-seed: skip -- 2026-12-07, hand draft, not the engine: format specifiers, the accelerator, the literals (TR4W, D7, CFG, CQ, EX, CW, =) and the ellipsis checked by hand; fuzzy until a native reader checks it
+#: uappstrings.simportreasontoolong
+#, fuzzy, object-pascal-format
+msgid "%0:d bytes, and a message holds %1:d"
+msgstr "%0:d bytes, y un mensaje admite %1:d"
+
+# mt-seed: skip -- 2026-12-07, hand draft, not the engine: format specifiers, the accelerator, the literals (TR4W, D7, CFG, CQ, EX, CW, =) and the ellipsis checked by hand; fuzzy until a native reader checks it
+#: uappstrings.simportreasonhighbyte
+#, fuzzy
+msgid "holds a character this message cannot keep"
+msgstr "contiene un carácter que este mensaje no puede guardar"
+
+# mt-seed: skip -- 2026-12-07, hand draft, not the engine: format specifiers, the accelerator, the literals (TR4W, D7, CFG, CQ, EX, CW, =) and the ellipsis checked by hand; fuzzy until a native reader checks it
+#: uappstrings.simportreasonnorow
+#, fuzzy
+msgid "no such message"
+msgstr "no existe ese mensaje"
+
+# mt-seed: skip -- 2026-12-07, hand draft, not the engine: format specifiers, the accelerator, the literals (TR4W, D7, CFG, CQ, EX, CW, =) and the ellipsis checked by hand; fuzzy until a native reader checks it
+#: uappstrings.simportselectall
+#, fuzzy
+msgid "Select &all"
+msgstr "Seleccionar &todos"
+
+# mt-seed: skip -- 2026-12-07, hand draft, not the engine: format specifiers, the accelerator, the literals (TR4W, D7, CFG, CQ, EX, CW, =) and the ellipsis checked by hand; fuzzy until a native reader checks it
+#: uappstrings.simportselectnone
+#, fuzzy
+msgid "Select &none"
+msgstr "Seleccionar &ninguno"
+
+# mt-seed: skip -- 2026-12-07, hand draft, not the engine: format specifiers, the accelerator, the literals (TR4W, D7, CFG, CQ, EX, CW, =) and the ellipsis checked by hand; fuzzy until a native reader checks it
+#: uappstrings.simportselected
+#, fuzzy
+msgid "&Import selected"
+msgstr "&Importar seleccionados"
+
+# mt-seed: skip -- 2026-12-07, hand draft, not the engine: format specifiers, the accelerator, the literals (TR4W, D7, CFG, CQ, EX, CW, =) and the ellipsis checked by hand; fuzzy until a native reader checks it
+#: uappstrings.simportselectioncount
+#, fuzzy, object-pascal-format
+msgid "%0:d of %1:d selected"
+msgstr "%0:d de %1:d seleccionados"

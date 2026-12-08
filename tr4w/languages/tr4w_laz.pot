@@ -2916,20 +2916,60 @@ msgstr ""
 msgid "Power class"
 msgstr ""
 
+#: uappstrings.simportcancel
+msgid "Cancel"
+msgstr ""
+
+#: uappstrings.simportcolcurrent
+msgid "Stored now"
+msgstr ""
+
+#: uappstrings.simportcolgroup
+msgid "Group"
+msgstr ""
+
+#: uappstrings.simportcolkey
+msgid "Key or message"
+msgstr ""
+
+#: uappstrings.simportcolnewcaption
+msgid "New caption"
+msgstr ""
+
+#: uappstrings.simportcolnewtext
+msgid "New text"
+msgstr ""
+
+#: uappstrings.simportcolstatus
+msgid "Status"
+msgstr ""
+
+#: uappstrings.simportgroupcqcw
+msgid "CQ CW"
+msgstr ""
+
+#: uappstrings.simportgroupcqphone
+msgid "CQ phone"
+msgstr ""
+
+#: uappstrings.simportgroupexcw
+msgid "EX CW"
+msgstr ""
+
+#: uappstrings.simportgroupexphone
+msgid "EX phone"
+msgstr ""
+
+#: uappstrings.simportgroupother
+msgid "Other message"
+msgstr ""
+
 #: uappstrings.simportmessagesallfiles
 msgid "All files"
 msgstr ""
 
 #: uappstrings.simportmessagesbutton
-msgid "&Import messages from a .cfg file..."
-msgstr ""
-
-#: uappstrings.simportmessagesconfirm
-#, object-pascal-format
-msgid ""
-"Import %0:d messages from %1:s?\n"
-"\n"
-"This replaces the stored CQ and exchange messages the file defines. Messages it does not define are kept."
+msgid "&Import messages from a TR4W (D7) CFG file..."
 msgstr ""
 
 #: uappstrings.simportmessagesdialogtitle
@@ -2938,17 +2978,72 @@ msgstr ""
 
 #: uappstrings.simportmessagesdone
 #, object-pascal-format
-msgid "Imported %0:d messages; %1:d skipped"
-msgstr ""
-
-#: uappstrings.simportmessagessomeskipped
-#, object-pascal-format
-msgid "%0:d message lines in the file cannot be imported and will be skipped. The log names each one."
+msgid "Imported %0:d messages; %1:d skipped; %2:d not selected"
 msgstr ""
 
 #: uappstrings.simportmessagesunreadable
 #, object-pascal-format
 msgid "Could not read %0:s. No messages were imported."
+msgstr ""
+
+#: uappstrings.simportpreviewintro
+msgid "Tick the messages to import. A message you leave unticked, and every message the file does not define, is kept as it is."
+msgstr ""
+
+#: uappstrings.simportpreviewtitle
+#, object-pascal-format
+msgid "Import messages from %0:s"
+msgstr ""
+
+#: uappstrings.simportreasonhighbyte
+msgid "holds a character this message cannot keep"
+msgstr ""
+
+#: uappstrings.simportreasonnoequals
+msgid "no = after the name"
+msgstr ""
+
+#: uappstrings.simportreasonnorow
+msgid "no such message"
+msgstr ""
+
+#: uappstrings.simportreasonnotamemory
+msgid "not a function-key message"
+msgstr ""
+
+#: uappstrings.simportreasontoolong
+#, object-pascal-format
+msgid "%0:d bytes, and a message holds %1:d"
+msgstr ""
+
+#: uappstrings.simportselected
+msgid "&Import selected"
+msgstr ""
+
+#: uappstrings.simportselectioncount
+#, object-pascal-format
+msgid "%0:d of %1:d selected"
+msgstr ""
+
+#: uappstrings.simportselectnone
+msgid "Select &none"
+msgstr ""
+
+#: uappstrings.simportstatusnew
+msgid "new"
+msgstr ""
+
+#: uappstrings.simportstatusnotimported
+#, object-pascal-format
+msgid "not imported: %0:s"
+msgstr ""
+
+#: uappstrings.simportstatusreplaces
+msgid "replaces"
+msgstr ""
+
+#: uappstrings.simportstatussame
+msgid "same"
 msgstr ""
 
 #: uappstrings.siniretiredontask
@@ -4471,6 +4566,7 @@ msgid "Auto QSL Interval (Increase)"
 msgstr ""
 
 #: utr4wstrings.rc_import
+#: uappstrings.simportcolimport
 msgid "Import"
 msgstr ""
 
@@ -5391,6 +5487,7 @@ msgid "Open in text &editor"
 msgstr ""
 
 #: utr4wstrings.tc_editor_selectall
+#: uappstrings.simportselectall
 msgid "Select &all"
 msgstr ""
 

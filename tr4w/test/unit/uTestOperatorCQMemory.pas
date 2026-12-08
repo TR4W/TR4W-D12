@@ -87,6 +87,14 @@ type
       procedure Test_429_ImportCollectsOnlyTheMessageLines;
       procedure Test_429_ImportAppliesWhatTheFileDefinesAndSavesItEdited;
       procedure Test_429_ImportCancelledChangesNothing;
+      (* The O list's "other" messages, by whitelist (NY4I, 2026-12-07). *)
+      procedure Test_429_ImportCoversEveryOtherMessage;
+      procedure Test_429_ImportTakesTheOtherMessagesByWhitelist;
+      procedure Test_429_ImportedOtherMessagesSurviveTheReopen;
+      (* The preview: the plan's current values, and applying what is ticked. *)
+      procedure Test_429_ThePlanCarriesWhatIsStoredNow;
+      procedure Test_429_ApplyingASubsetLeavesTheRestAlone;
+      procedure Test_429_ApplyingNoneWritesNothing;
       (* Issue #432: a byte of #128 and up survives the log's message row. *)
       procedure Test_432_EveryHighByteSurvivesTheLog;
       procedure Test_432_TheByteMappingRoundTripsEveryByte;
@@ -164,6 +172,8 @@ uses
    uAppStrings,          (* SKeypadMemoryEmpty *)
    uFunctionKeys,        (* KeypadEmptyMemoryNotice and its helpers *)
    uMessageImport,       (* CollectMessageImport / ApplyMessageImport -- issue #429 *)
+   TypInfo,              (* GetPropList -- the other messages' whitelist pin *)
+   Classes,              (* TStringList -- the command names, the contest's rows *)
    uTestLatestContest;   (* MakeTestContestLog / ScrubTestLog / DowngradeTestLog *)
 
 var
@@ -1665,7 +1675,7 @@ begin
       LineWithRawByte132,
       'CQ SSB MEMORY F2 = CQ.WAV',
       'EX SSB MEMORY ALTF4 CAPTION = Rpt',
-      'CQ EXCHANGE = IMPORTED EXCHANGE',
+      'CW TONE = 1234',
       'CQ XX MEMORY F1 = bad row',
       'CQ CW MEMORY F5',
       'CQ CW MEMORY F6 = ' + RepeatedByte('A', 256),
@@ -1726,13 +1736,13 @@ end;
 (* THE SECOND PASS, THROUGH THE ALT-P EDITOR'S OWN ROUTE: what the file
   defines replaces the memory, latched as the operator's and committed to the
   log as an edited row at once; what it does not define is untouched; nothing
-  but a memory is applied (MY CALL, CONTEST and the CQ EXCHANGE template are
+  but a message is applied (MY CALL, CONTEST and CW TONE are
   in the file); a byte of #128 and up comes back from the log as itself. *)
 procedure TOperatorCQMemoryTests.Test_429_ImportAppliesWhatTheFileDefinesAndSavesItEdited;
 var
    plan: TMessageImportPlan;
    myCall: string;
-   cqExchange: string;
+   tone: integer;
    untouched: AnsiString;
    f6Before: AnsiString;
    got: AnsiString;
@@ -1754,12 +1764,12 @@ begin
       f6Before := GetCQMemoryString(CW, F6);
       SetEXMemoryString(Phone, AltF4, 'KEEP TEXT');
       myCall := Settings.My.Call;
-      cqExchange := string(Settings.Messages.CqExchangeCw);
+      tone := Settings.Cw.Tone;
       (* The file's values are not what the session holds, so the pins below
         can fail. *)
       CheckFalse(SameText(myCall, 'ZZ9IMP'), 'MY CALL differs from the file''s');
-      CheckFalse(SameText(cqExchange, 'IMPORTED EXCHANGE'),
-                 'CQ EXCHANGE differs from the file''s');
+      CheckFalse(tone = 1234,
+                 'CW TONE differs from the file''s');
 
       plan := CollectMessageImport(OldCfgWithMessages);
       CheckEquals(7, ApplyMessageImport(plan), 'every memory the file defines');
@@ -1788,8 +1798,8 @@ begin
 
       (* Nothing but a memory. *)
       CheckEquals(myCall, Settings.My.Call, 'MY CALL in the file changed nothing');
-      CheckEquals(cqExchange, string(Settings.Messages.CqExchangeCw),
-                  'the CQ EXCHANGE template in the file changed nothing');
+      CheckEquals(tone, Settings.Cw.Tone,
+                  'CW TONE in the file changed nothing');
 
       (* Saved, edited, without waiting for a close. *)
       CheckTrue(ReadMessageRow(FDb, 'CQ', 'CW', 'ControlF1', text, caption, edited),
@@ -1864,6 +1874,387 @@ begin
                  'no edited row');
    finally
       StopStore;
+      RestoreProgramMemories;
+   end;
+end;
+
+(* ------------------------- issue #429: the other messages, by whitelist *)
+
+(* THE THREE "OTHER" MESSAGE LINES OF NY4I'S 2025 ARRL-FD.CFG, VERBATIM, a
+  second spelling of a fourth (CQ EXCHANGE is CQ CW EXCHANGE), lines that are
+  NOT on the whitelist (MY CALL, CONTEST, CW TONE), and an S&P exchange
+  holding a byte of #128, which such a setting cannot keep as a byte. *)
+function OtherMessageLines: TBytes;
+var
+   highByteLine: AnsiString;
+begin
+   highByteLine := AnsiString('S&P CW EXCHANGE=5NN ?');
+   UniqueString(highByteLine);
+   highByteLine[Length(highByteLine)] := AnsiChar(132);
+   Result := CfgFileBytes([
+      'MY CALL=ZZ9IMP',
+      'CONTEST=ARRL-FD',
+      'CW TONE = 1234',
+      '[Messages]',
+      'QSL CW MESSAGE=>TU \ FD',
+      'QUICK QSL CW MESSAGE=>TU',
+      'REPEAT S&P CW EXCHANGE=3A 3A WCF WCF',
+      'CQ EXCHANGE=5NN 3A WCF',
+      highByteLine]);
+end;
+
+(* THE WHITELIST IS THE ALIAS TABLE, AND IT COVERS THE WHOLE GROUP: every
+  published property of TMessageTemplateSettings has a command name that
+  OtherMessagePath resolves to it. A property added to the group with no
+  command fails here, so the import cannot silently miss it; nothing outside
+  the group is on the list. *)
+procedure TOperatorCQMemoryTests.Test_429_ImportCoversEveryOtherMessage;
+var
+   props: PPropList;
+   count: integer;
+   i, j: integer;
+   names: TStringList;
+   wanted: string;
+   found: boolean;
+begin
+   BeginTest('Test_429_ImportCoversEveryOtherMessage');
+   names := Settings.CommandNames;
+   count := GetPropList(TMessageTemplateSettings, props);
+   try
+      CheckTrue(count >= 17, 'the group has its seventeen messages');
+      for i := 0 to count - 1 do
+         begin
+         wanted := 'Messages.' + string(props^[i]^.Name);
+         found := False;
+         for j := 0 to names.Count - 1 do
+            begin
+            if OtherMessagePath(AnsiString(names[j])) = wanted then
+               begin
+               found := True;
+               end;
+            end;
+         CheckTrue(found, wanted + ' has a command name the import takes');
+         end;
+      CheckEquals('', OtherMessagePath('MY CALL'), 'MY CALL is not a message');
+      CheckEquals('', OtherMessagePath('CONTEST'), 'nor CONTEST');
+      CheckEquals('', OtherMessagePath('CQ CW MEMORY F1'), 'a memory is not an other message');
+      CheckEquals('Messages.CqExchangeCw', OtherMessagePath('CQ EXCHANGE'),
+                  'the old spelling is taken');
+   finally
+      FreeMem(props);
+      names.Free;
+   end;
+end;
+
+(* THE ARRL-FD LINES LAND IN THE SETTINGS, AS THE O LIST'S SAVE PUTS THEM:
+  applied, stated, and the contest's row written at once; a line off the
+  whitelist changes nothing; the first pass alone (Cancel) changes nothing. *)
+procedure TOperatorCQMemoryTests.Test_429_ImportTakesTheOtherMessagesByWhitelist;
+var
+   plan: TMessageImportPlan;
+   myCall: string;
+   tone: integer;
+   qsl, quick, repeatSp, cqEx, sp: string;
+   repeatAfterSetUp, spAfterSetUp: string;
+   rows: TStringList;
+   db: TLogDatabase;
+   repo: TLogRepository;
+begin
+   BeginTest('Test_429_ImportTakesTheOtherMessagesByWhitelist');
+   SaveProgramMemories;
+   qsl := Settings.Messages.QslCw;
+   quick := Settings.Messages.QuickQslCw1;
+   repeatSp := Settings.Messages.RepeatSpExchangeCw;
+   cqEx := Settings.Messages.CqExchangeCw;
+   sp := Settings.Messages.SpExchangeCw;
+   StartStore('import429other');
+   plan := nil;
+   try
+      CheckTrue(LogStoreEnsureOpen, 'the store opens the database-only contest');
+      if not LogStoreIsUsable then
+         begin
+         Exit;
+         end;
+      SetUpContest(CQWPXCW);
+      myCall := Settings.My.Call;
+      (* AFTER the set-up, which writes the contest's default exchanges. *)
+      repeatAfterSetUp := Settings.Messages.RepeatSpExchangeCw;
+      spAfterSetUp := Settings.Messages.SpExchangeCw;
+      tone := Settings.Cw.Tone;
+      CheckFalse(SameText(myCall, 'ZZ9IMP'), 'MY CALL differs from the file''s');
+      CheckFalse(tone = 1234, 'CW TONE differs from the file''s');
+      CheckFalse(Settings.Messages.RepeatSpExchangeCw = '3A 3A WCF WCF',
+                 'REPEAT S&P differs from the file''s');
+
+      plan := CollectMessageImport(OtherMessageLines);
+      CheckEquals(0, plan.MemoryCount, 'no memories in these lines');
+      CheckEquals(4, plan.OtherCount, 'four other messages');
+      CheckEquals(4, plan.MessageCount, 'four messages in all');
+      CheckEquals(1, plan.SkippedCount, 'the #132 exchange is skipped');
+      CheckTrue(Pos('S&P CW EXCHANGE', plan.Skipped[0]) > 0, 'and named');
+
+      (* CANCEL: the first pass ran, the apply did not. *)
+      CheckEquals(repeatAfterSetUp, Settings.Messages.RepeatSpExchangeCw, 'reading applies nothing');
+      CheckFalse(Settings.CommandIsStated('REPEAT S&P CW EXCHANGE'), 'and states nothing');
+
+      CheckEquals(4, ApplyMessageImport(plan), 'every other message the file defines');
+      CheckEquals('>TU \ FD', Settings.Messages.QslCw, 'QSL CW MESSAGE');
+      CheckEquals('>TU', Settings.Messages.QuickQslCw1, 'QUICK QSL CW MESSAGE');
+      CheckEquals('3A 3A WCF WCF', Settings.Messages.RepeatSpExchangeCw, 'REPEAT S&P CW EXCHANGE');
+      CheckEquals('5NN 3A WCF', Settings.Messages.CqExchangeCw, 'CQ EXCHANGE, the old spelling');
+      CheckEquals(spAfterSetUp, Settings.Messages.SpExchangeCw, 'the skipped line changed nothing');
+      CheckTrue(Settings.CommandIsStated('REPEAT S&P CW EXCHANGE'), 'stated, as an O-list edit');
+      CheckTrue(Settings.CommandIsStated('QSL CW MESSAGE'), 'stated');
+
+      CheckEquals(myCall, Settings.My.Call, 'MY CALL in the file changed nothing');
+      CheckEquals(tone, Settings.Cw.Tone, 'CW TONE in the file changed nothing');
+
+      (* The contest's rows, read through a second connection. *)
+      rows := TStringList.Create;
+      db := TLogDatabase.Create;
+      try
+         db.OpenReadOnly(FDb);
+         repo := TLogRepository.Create(db);
+         try
+            repo.LoadContestConfig(rows);
+         finally
+            repo.Free;
+         end;
+         CheckTrue(Pos('3A 3A WCF WCF', rows.Text) > 0, 'the REPEAT S&P row is in the log');
+         CheckTrue(Pos('>TU \ FD', rows.Text) > 0, 'the QSL row is in the log');
+         CheckFalse(Pos('ZZ9IMP', rows.Text) > 0, 'MY CALL from the file is not');
+      finally
+         db.Free;
+         rows.Free;
+      end;
+   finally
+      plan.Free;
+      StopStore;
+      Settings.SetCommandStated('QSL CW MESSAGE', False);
+      Settings.SetCommandStated('QUICK QSL CW MESSAGE', False);
+      Settings.SetCommandStated('REPEAT S&P CW EXCHANGE', False);
+      Settings.SetCommandStated('CQ CW EXCHANGE', False);
+      Settings.Messages.QslCw := qsl;
+      Settings.Messages.QuickQslCw1 := quick;
+      Settings.Messages.RepeatSpExchangeCw := repeatSp;
+      Settings.Messages.CqExchangeCw := cqEx;
+      RestoreProgramMemories;
+   end;
+end;
+
+(* A RESTART: the production close, the start-up's own value, and the
+  production reopen -- the imported other message comes back, stated. *)
+procedure TOperatorCQMemoryTests.Test_429_ImportedOtherMessagesSurviveTheReopen;
+var
+   plan: TMessageImportPlan;
+   contestNow: string;
+   qsl, repeatSp, quick, cqEx: string;
+begin
+   BeginTest('Test_429_ImportedOtherMessagesSurviveTheReopen');
+   SaveProgramMemories;
+   qsl := Settings.Messages.QslCw;
+   quick := Settings.Messages.QuickQslCw1;
+   repeatSp := Settings.Messages.RepeatSpExchangeCw;
+   cqEx := Settings.Messages.CqExchangeCw;
+   StartStore('import429reopen');
+   plan := nil;
+   try
+      contestNow := CFGCommandValueAsString('CONTEST');
+      CheckTrue((contestNow = '') or (contestNow = ContestId(NoContest)),
+                'precondition: no contest is in force (found "' + contestNow + '")');
+      ForgetMemoryStatementsOfOtherContests(NoContest);
+      LogStoreApplyContestConfigWith(@SetUpTheLogsContest);
+      if not LogStoreIsUsable then
+         begin
+         CheckTrue(False, 'the store is open');
+         Exit;
+         end;
+
+      plan := CollectMessageImport(OtherMessageLines);
+      CheckEquals(4, ApplyMessageImport(plan), 'imported');
+      LogStoreClose;
+
+      (* THE NEXT RUN, before the log is read. *)
+      Settings.SetCommandStated('REPEAT S&P CW EXCHANGE', False);
+      Settings.SetCommandStated('QSL CW MESSAGE', False);
+      Settings.Messages.RepeatSpExchangeCw := 'LEFT BY START-UP';
+      Settings.Messages.QslCw := 'LEFT BY START-UP';
+
+      LogStoreApplyContestConfigWith(@SetUpTheLogsContest);
+      CheckEquals('3A 3A WCF WCF', Settings.Messages.RepeatSpExchangeCw,
+                  'REPEAT S&P came back from the log');
+      CheckEquals('>TU \ FD', Settings.Messages.QslCw, 'QSL came back from the log');
+      CheckTrue(Settings.CommandIsStated('REPEAT S&P CW EXCHANGE'), 'stated again');
+   finally
+      plan.Free;
+      StopStore;
+      Settings.SetCommandStated('QSL CW MESSAGE', False);
+      Settings.SetCommandStated('QUICK QSL CW MESSAGE', False);
+      Settings.SetCommandStated('REPEAT S&P CW EXCHANGE', False);
+      Settings.SetCommandStated('CQ CW EXCHANGE', False);
+      Settings.Messages.QslCw := qsl;
+      Settings.Messages.QuickQslCw1 := quick;
+      Settings.Messages.RepeatSpExchangeCw := repeatSp;
+      Settings.Messages.CqExchangeCw := cqEx;
+      RestoreProgramMemories;
+   end;
+end;
+
+(* ------------------------------ issue #429: the preview and the choice *)
+
+(* Two memories, two other messages, and one line that cannot be taken. *)
+function PreviewLines: TBytes;
+begin
+   Result := CfgFileBytes([
+      'CQ CW MEMORY CONTROLF1=before',
+      'CQ CW MEMORY CONTROLF2=fresh',
+      'QSL CW MESSAGE=>TU \ FD',
+      'REPEAT S&P CW EXCHANGE=3A 3A WCF WCF',
+      'CQ XX MEMORY F1=bad']);
+end;
+
+(* EACH ROW CARRIES WHAT IS STORED NOW, AND SAYS WHAT THE IMPORT WOULD DO:
+  same, new, replaces -- and a line that cannot be taken is unticked and
+  cannot be ticked. *)
+procedure TOperatorCQMemoryTests.Test_429_ThePlanCarriesWhatIsStoredNow;
+var
+   plan: TMessageImportPlan;
+   qsl, repeatSp: string;
+begin
+   BeginTest('Test_429_ThePlanCarriesWhatIsStoredNow');
+   SaveProgramMemories;
+   qsl := Settings.Messages.QslCw;
+   repeatSp := Settings.Messages.RepeatSpExchangeCw;
+   plan := nil;
+   try
+      SetCQMemoryString(CW, ControlF1, 'BEFORE');
+      SetCQMemoryString(CW, ControlF2, '');
+      SetCQCaptionMemoryString(CW, ControlF2, '');
+      Settings.Messages.QslCw := 'OLD QSL';
+      Settings.Messages.RepeatSpExchangeCw := '3A 3A WCF WCF';
+
+      plan := CollectMessageImport(PreviewLines);
+      CheckEquals(5, plan.ItemCount, 'two memories, two others, one line not taken');
+      CheckEquals(4, plan.SelectedCount, 'every message starts ticked');
+
+      CheckEquals('BEFORE', string(plan.Memory(0).CurrentText), 'Ctrl-F1 holds BEFORE now');
+      CheckTrue(plan.Memory(0).Status = isSame, 'and the file says the same');
+      CheckEquals(SImportStatusSame, ImportItemStatusText(plan.Memory(0)), 'shown as same');
+      CheckEquals(SImportGroupCQCW, ImportItemGroupText(plan.Memory(0)), 'group CQ CW');
+      CheckEquals('Ctrl-F1', ImportItemKeyText(plan.Memory(0)), 'key Ctrl-F1');
+      CheckTrue(plan.Memory(1).Status = isNew, 'Ctrl-F2 is empty now: new');
+
+      CheckEquals('OLD QSL', plan.Other(0).Current, 'the QSL message now');
+      CheckTrue(plan.Other(0).Status = isReplaces, 'the file replaces it');
+      CheckEquals('OLD QSL', string(ImportItemCurrentText(plan.Other(0))), 'shown');
+      CheckEquals(SImportGroupOther, ImportItemGroupText(plan.Other(0)), 'group Other');
+      CheckTrue(plan.Other(1).Status = isSame, 'REPEAT S&P is the same');
+
+      CheckTrue(plan.Item(4).Status = isNotImported, 'the bad line is not imported');
+      CheckFalse(plan.Item(4).CanImport, 'and cannot be');
+      CheckFalse(plan.Item(4).Selected, 'and is not ticked');
+      plan.SelectAll(True);
+      CheckFalse(plan.Item(4).Selected, 'Select all does not tick it');
+      CheckEquals(4, plan.SelectedCount, 'four ticked');
+      plan.SelectAll(False);
+      CheckEquals(0, plan.SelectedCount, 'Select none');
+      CheckEquals(4, plan.NotSelectedCount, 'four not selected');
+   finally
+      plan.Free;
+      Settings.Messages.QslCw := qsl;
+      Settings.Messages.RepeatSpExchangeCw := repeatSp;
+      RestoreProgramMemories;
+   end;
+end;
+
+(* ONLY WHAT IS TICKED IS APPLIED: an unticked memory and an unticked other
+  message keep their values, are not latched or stated, and leave no edited
+  row. *)
+procedure TOperatorCQMemoryTests.Test_429_ApplyingASubsetLeavesTheRestAlone;
+var
+   plan: TMessageImportPlan;
+   qsl, repeatSp: string;
+   text, caption: string;
+   edited: integer;
+begin
+   BeginTest('Test_429_ApplyingASubsetLeavesTheRestAlone');
+   SaveProgramMemories;
+   qsl := Settings.Messages.QslCw;
+   repeatSp := Settings.Messages.RepeatSpExchangeCw;
+   StartStore('import429subset');
+   plan := nil;
+   try
+      CheckTrue(LogStoreEnsureOpen, 'the store opens the database-only contest');
+      if not LogStoreIsUsable then
+         begin
+         Exit;
+         end;
+      SetUpContest(CQWPXCW);
+      SetCQMemoryString(CW, ControlF2, 'KEEP ME');
+      Settings.Messages.RepeatSpExchangeCw := 'KEEP REPEAT';
+
+      plan := CollectMessageImport(PreviewLines);
+      plan.Memory(1).Selected := False;   (* Ctrl-F2 *)
+      plan.Other(1).Selected := False;    (* REPEAT S&P CW EXCHANGE *)
+      CheckEquals(2, ApplyMessageImport(plan), 'two of four applied');
+      CheckEquals(2, plan.NotSelectedCount, 'two not selected');
+
+      CheckEquals('BEFORE', string(GetCQMemoryString(CW, ControlF1)), 'Ctrl-F1 applied');
+      CheckEquals('>TU \ FD', Settings.Messages.QslCw, 'QSL applied');
+
+      CheckEquals('KEEP ME', string(GetCQMemoryString(CW, ControlF2)), 'Ctrl-F2 untouched');
+      CheckFalse(CQMemoryIsOperatorStated(CW, ControlF2), 'and not latched');
+      CheckFalse(ReadMessageRow(FDb, 'CQ', 'CW', 'ControlF2', text, caption, edited) and
+                 (edited = 1), 'and no edited row');
+      CheckEquals('KEEP REPEAT', Settings.Messages.RepeatSpExchangeCw, 'REPEAT S&P untouched');
+      CheckFalse(Settings.CommandIsStated('REPEAT S&P CW EXCHANGE'), 'and not stated');
+   finally
+      plan.Free;
+      StopStore;
+      Settings.SetCommandStated('QSL CW MESSAGE', False);
+      Settings.SetCommandStated('REPEAT S&P CW EXCHANGE', False);
+      Settings.Messages.QslCw := qsl;
+      Settings.Messages.RepeatSpExchangeCw := repeatSp;
+      RestoreProgramMemories;
+   end;
+end;
+
+(* NOTHING TICKED, NOTHING WRITTEN. *)
+procedure TOperatorCQMemoryTests.Test_429_ApplyingNoneWritesNothing;
+var
+   plan: TMessageImportPlan;
+   qsl: string;
+   text, caption: string;
+   edited: integer;
+begin
+   BeginTest('Test_429_ApplyingNoneWritesNothing');
+   SaveProgramMemories;
+   qsl := Settings.Messages.QslCw;
+   StartStore('import429none');
+   plan := nil;
+   try
+      CheckTrue(LogStoreEnsureOpen, 'the store opens the database-only contest');
+      if not LogStoreIsUsable then
+         begin
+         Exit;
+         end;
+      SetUpContest(CQWPXCW);
+      SetCQMemoryString(CW, ControlF1, 'UNCHANGED');
+      Settings.Messages.QslCw := 'UNCHANGED QSL';
+
+      plan := CollectMessageImport(PreviewLines);
+      plan.SelectAll(False);
+      CheckEquals(0, ApplyMessageImport(plan), 'nothing applied');
+      CheckEquals('UNCHANGED', string(GetCQMemoryString(CW, ControlF1)), 'Ctrl-F1 as it was');
+      CheckFalse(CQMemoryIsOperatorStated(CW, ControlF1), 'not latched');
+      CheckEquals('UNCHANGED QSL', Settings.Messages.QslCw, 'QSL as it was');
+      CheckFalse(Settings.CommandIsStated('QSL CW MESSAGE'), 'not stated');
+      CheckFalse(ReadMessageRow(FDb, 'CQ', 'CW', 'ControlF1', text, caption, edited) and
+                 (edited = 1), 'no edited row');
+   finally
+      plan.Free;
+      StopStore;
+      Settings.Messages.QslCw := qsl;
       RestoreProgramMemories;
    end;
 end;
@@ -2113,6 +2504,13 @@ begin
    Test_R3_AKeyNoLongerEditedLeavesNoEditedRow;
    Test_R3_AnUnknownRowIsSkippedAndTheRestRestore;
    Test_R3_ARestoredEditIsCapturedAsAnEditAgain;
+   (* LAST: the reopen sets the log's contest up, as R3's does. *)
+   Test_429_ImportCoversEveryOtherMessage;
+   Test_429_ImportTakesTheOtherMessagesByWhitelist;
+   Test_429_ImportedOtherMessagesSurviveTheReopen;
+   Test_429_ThePlanCarriesWhatIsStoredNow;
+   Test_429_ApplyingASubsetLeavesTheRestAlone;
+   Test_429_ApplyingNoneWritesNothing;
 end;
 
 end.

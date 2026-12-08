@@ -284,13 +284,28 @@ bank and the captions, where Q9 covered only CQ.
   `TF.ReadLinesFile` / `NextLineSpan` are in TF's interface for it. The
   parser is lenient (`F13`..`F19` name F1; text after the key is ignored)
   and the import does not add a second check.
-- **OPEN (2026-12-07): the log does not keep a memory byte of #128 and up.**
-  `'TU <84>X'` comes back from `RestoreEditedMessageMemories` as
-  `'TU ' + EF BF BD + 'X'` (U+FFFD); measured in `uTestOperatorCQMemory`
-  (the import test, assertion deliberately not made). The memory itself is
-  right until the restart; the loss is in `TLogRepository.SaveMessage` /
-  `LoadEditedMessages` (which side is not determined). Affects an Alt-P edit
-  too. log-database's to fix.
+  **The OTHER messages (the O list) are imported too, by whitelist**: a
+  name is taken when `Settings.PathForCommand` resolves it into the
+  `Messages.` group (every alias, from the alias table -- no second list;
+  `Test_429_ImportCoversEveryOtherMessage` fails when a property of
+  `TMessageTemplateSettings` has no command name). Applied through
+  `ApplyAcceptedMessageEdit(name, value, False, '')` -- the O list's own
+  save, which reaches `CheckCommand(.., True)` -> `TrySetByCommand` (marked
+  stated) and `LogStoreRecordContestStatement` (the contest's config row).
+  Those settings are UTF-16 strings, so a value with a byte of #128 and up
+  is SKIPPED and reported, never converted.
+  **The operator chooses in a preview** (`uImportMessagesForm`, a
+  `TStringGrid` with a checkbox column; NY4I 2026-12-07): one row per plan
+  item with what is stored now and a status (new / replaces / same / not
+  imported); `ApplyMessageImport` applies `Selected` items only. Cancel is
+  the form's Default, Cancel and ActiveControl. The OK/Cancel `QuestionDlg`
+  it replaced showed OK as the default on Windows although `'IsDefault'`
+  followed mrCancel (a literal in that array IS a vtAnsiString, measured);
+  the cause inside the win32 task dialog was not measured -- do not rely on
+  `QuestionDlg`'s default for a destructive question without a bench check.
+- **A memory byte of #128 and up survives the log since f8d714f97**
+  (`MessageBytesAsText` / `MessageTextAsBytes` in `uLogRepository`; it was
+  stored as U+FFFD before). Rows written before that cannot be recovered.
 - **The log restores the latched memories at open**
   (`uLogStore.RestoreEditedMessageMemories`, after the contest's set-up).
   `cfgdef.UpdateSAndPF1Caption` runs after that restore, which is why it now

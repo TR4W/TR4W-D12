@@ -50,6 +50,7 @@ interface
 
 uses
   Classes, SysUtils, Forms, Controls, StdCtrls,
+  ExtCtrls,  // TBevel -- the line above the import button
   LCLType,   // VK_ESCAPE
   VC,   // MesWindowType -- named in the class declaration below, so it belongs
   uTR4WStrings;
@@ -60,6 +61,9 @@ type
     btnCQ: TButton;
     btnExchange: TButton;
     btnOther: TButton;
+    (* A thin line, and more space, between the three D7 buttons and the
+      import: it reads as a separate, newer thing (NY4I, 2026-12-07). *)
+    bvlImportSeparator: TBevel;
     btnImport: TButton;
     procedure HandleShow(Sender: TObject);
     procedure HandleClose(Sender: TObject; var Action: TCloseAction);
@@ -90,11 +94,11 @@ implementation
 
 uses
   Math,              // Max
-  Dialogs,           // QuestionDlg -- the import's confirmation
   uLCLFormHelpers,   // ShowModalOverWin32Parent, ControlPreferredSize
   MainUnit,    // MesWindow, OpenListOfMessages, logger
   uDialogs,          // OpenFileDlg -- the LCL TOpenDialog, one place
   uMessageImport,    // the .cfg message import (issue #429)
+  uImportMessagesForm, // ShowImportMessagesPreview -- the operator chooses
   uAppStrings,       // SImportMessages*
   uFunctionKeys,     // ShowFMessages -- redraw after an import
   uAltP,             // DisplaymessagesList -- likewise
@@ -151,6 +155,9 @@ begin
       begin
       ClientWidth := need;
       end;
+   (* The separator spans the same margins as the buttons, whatever width the
+     window ended up. *)
+   bvlImportSeparator.Width := ClientWidth - 2 * bvlImportSeparator.Left;
 end;
 
 procedure TfrmProgramMessage.HandleClose(Sender: TObject; var Action: TCloseAction);
@@ -205,14 +212,13 @@ end;
 
 (* IMPORT THE MESSAGES OF AN OLD .cfg (issue #429) -- uMessageImport does the
   work; this is the operator's half. Choose the file, read it whole (nothing
-  applied), ask -- Cancel the default, and Cancel changes nothing -- and only
-  then apply. Each line that could not be taken goes to the log with its
+  applied), show the preview -- Cancel the default, and Cancel changes
+  nothing -- and apply only the ticked messages. Each line that could not be taken goes to the log with its
   reason, and the status line says how many of each. *)
 procedure ImportMessagesFromCfgFile;
 var
    fileName: string;
    plan: TMessageImportPlan;
-   question: string;
    applied: integer;
    i: integer;
 begin
@@ -238,35 +244,33 @@ begin
          logger.Info('[MessageImport] skipped %s', [plan.Skipped[i]]);
          end;
 
-      if plan.MemoryCount = 0 then
+      if plan.ItemCount = 0 then
          begin
-         logger.Info('[MessageImport] %s defines no messages; %d message line(s) skipped',
-                     [fileName, plan.SkippedCount]);
-         QuickDisplay(UnicodeFormat(SImportMessagesDone, [0, plan.SkippedCount]));
+         logger.Info('[MessageImport] %s defines no messages', [fileName]);
+         QuickDisplay(UnicodeFormat(SImportMessagesDone, [0, 0, 0]));
          Exit;
          end;
 
-      question := UnicodeFormat(SImportMessagesConfirm,
-                                [plan.MemoryCount, ExtractFileName(fileName)]);
-      if plan.SkippedCount > 0 then
-         begin
-         question := question + sLineBreak + sLineBreak +
-                     UnicodeFormat(SImportMessagesSomeSkipped, [plan.SkippedCount]);
-         end;
-
-      (* CANCEL IS THE DEFAULT: the marker follows the result it applies to.
-        One reflexive Enter must not replace a station's messages. *)
-      if QuestionDlg('TR4W', LclText(question), mtConfirmation,
-                     [mrOK, mrCancel, 'IsDefault'], 0) <> mrOK then
+      (* THE PREVIEW, AND THE OPERATOR'S CHOICE (NY4I, 2026-12-07). It
+        replaces the OK/Cancel QuestionDlg, whose 'IsDefault' on Cancel was
+        read (a literal in that array is a vtAnsiString -- measured with a
+        probe program) and handed to the win32 task dialog as nDefaultButton
+        = IDCANCEL, yet NY4I's screenshot showed OK as the default; why was
+        not measured. The preview is a designed form: Cancel is its Default
+        and Cancel button and holds the focus, so Enter and Esc cancel. *)
+      if not ShowImportMessagesPreview(plan, fileName) then
          begin
          logger.Info('[MessageImport] %s: cancelled, nothing changed', [fileName]);
          Exit;
          end;
 
       applied := ApplyMessageImport(plan);
-      logger.Info('[MessageImport] %s: %d message(s) imported, %d message line(s) skipped',
-                  [fileName, applied, plan.SkippedCount]);
-      QuickDisplay(UnicodeFormat(SImportMessagesDone, [applied, plan.SkippedCount]));
+      logger.Info('[MessageImport] %s: %d message(s) imported (%d function-key, %d other ' +
+                  'in the file), %d message line(s) skipped, %d not selected',
+                  [fileName, applied, plan.MemoryCount, plan.OtherCount,
+                   plan.SkippedCount, plan.NotSelectedCount]);
+      QuickDisplay(UnicodeFormat(SImportMessagesDone,
+                                 [applied, plan.SkippedCount, plan.NotSelectedCount]));
 
       (* WHAT SHOWS THE MEMORIES, redrawn as the Alt-P editor's OK redraws
         them: the list of messages (its bank, MesWindow, in the active mode)

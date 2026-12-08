@@ -2227,25 +2227,61 @@ resourcestring
       Ctrl-F1, Alt-F10. Not shown for a real function-key press. *)
    SKeypadMemoryEmpty = 'Keypad %0:d sends %1:s: that memory is empty';
    (* IMPORTING MESSAGES FROM AN OLD .cfg FILE (issue #429, Tools > Program
-      message). Only the CQ and exchange function-key messages are read from
-      the file; nothing else in it is used. The button opens a file chooser;
-      "&I" is its keyboard shortcut, beside the C, E and O of the three
-      buttons above it. *)
-   SImportMessagesButton = '&Import messages from a .cfg file...';
+      message). Only the messages are read from the file -- the CQ and
+      exchange function-key messages and the other messages (QSL message,
+      S&P exchange and the like); nothing else in it is used. The button
+      opens a file chooser; "&I" is its keyboard shortcut, beside the C, E
+      and O of the three buttons above it. "D7" names TR4W version 4, whose
+      configuration files these are; CFG is the file type. *)
+   SImportMessagesButton = '&Import messages from a TR4W (D7) CFG file...';
    SImportMessagesDialogTitle = 'Import messages from a .cfg file';
    (* The file chooser's second filter, after "Configuration file (*.cfg)". *)
    SImportMessagesAllFiles = 'All files';
-   (* Asked before anything is changed; Cancel is the default and changes
-      nothing. %0:d is the number of messages the file defines, %1:s the
-      file's name. *)
-   SImportMessagesConfirm = 'Import %0:d messages from %1:s?' + sLineBreak + sLineBreak +
-      'This replaces the stored CQ and exchange messages the file defines. Messages it does not define are kept.';
-   (* Added under the question when some message lines in the file cannot be
-      imported (an unknown key, or a message longer than a message holds).
-      %0:d is how many; the log names each one. *)
-   SImportMessagesSomeSkipped = '%0:d message lines in the file cannot be imported and will be skipped. The log names each one.';
-   (* On the status line afterwards. %0:d messages imported, %1:d lines skipped. *)
-   SImportMessagesDone = 'Imported %0:d messages; %1:d skipped';
+   (* THE IMPORT PREVIEW: one row per message the file defines, with a check
+      box; nothing is changed until Import selected is pressed. %0:s in the
+      title is the file's name. *)
+   SImportPreviewTitle = 'Import messages from %0:s';
+   SImportPreviewIntro = 'Tick the messages to import. A message you leave unticked, and every message the file does not define, is kept as it is.';
+   (* The columns. "Stored now" is what the message holds today, which the
+      import would replace. *)
+   SImportColImport   = 'Import';
+   SImportColStatus   = 'Status';
+   SImportColGroup    = 'Group';
+   SImportColKey      = 'Key or message';
+   SImportColNewText  = 'New text';
+   SImportColNewCaption = 'New caption';
+   SImportColCurrent  = 'Stored now';
+   (* The Group column. "CQ"/"EX" are the CQ and exchange (S&P) function-key
+      banks; "Other message" is one of the messages that have no function key
+      (QSL message, S&P exchange and the like). *)
+   SImportGroupCQCW    = 'CQ CW';
+   SImportGroupCQPhone = 'CQ phone';
+   SImportGroupEXCW    = 'EX CW';
+   SImportGroupEXPhone = 'EX phone';
+   SImportGroupOther   = 'Other message';
+   (* The Status column: the message is new (nothing stored now), replaces
+      what is stored, is the same as what is stored, or cannot be imported
+      (%0:s is the reason, one of the five below). *)
+   SImportStatusNew      = 'new';
+   SImportStatusReplaces = 'replaces';
+   SImportStatusSame     = 'same';
+   SImportStatusNotImported = 'not imported: %0:s';
+   SImportReasonNoEquals   = 'no = after the name';
+   SImportReasonNotAMemory = 'not a function-key message';
+   (* %0:d is the message's length in bytes, %1:d the most a message holds. *)
+   SImportReasonTooLong    = '%0:d bytes, and a message holds %1:d';
+   SImportReasonHighByte   = 'holds a character this message cannot keep';
+   SImportReasonNoRow      = 'no such message';
+   (* The buttons. Cancel is the default: Enter and Esc both cancel. *)
+   SImportSelectAll   = 'Select &all';
+   SImportSelectNone  = 'Select &none';
+   SImportSelected    = '&Import selected';
+   SImportCancel      = 'Cancel';
+   (* Under the list: %0:d messages ticked of %1:d that can be imported. *)
+   SImportSelectionCount = '%0:d of %1:d selected';
+   (* On the status line afterwards: %0:d imported, %1:d message lines that
+      could not be imported, %2:d messages left unticked. *)
+   SImportMessagesDone = 'Imported %0:d messages; %1:d skipped; %2:d not selected';
    (* When the chosen file cannot be read, or holds nothing. %0:s is its name. *)
    SImportMessagesUnreadable = 'Could not read %0:s. No messages were imported.';
    (* The network pass words ({PASS B}, {PASS 14000}, {LASTPASSEDFREQ}): a

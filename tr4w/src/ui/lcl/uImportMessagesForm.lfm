@@ -1,0 +1,131 @@
+object frmImportMessages: TfrmImportMessages
+  Left = 0
+  Height = 440
+  Top = 0
+  Width = 900
+  BorderIcons = [biSystemMenu]
+  Caption = '(assigned at run time)'
+  ClientHeight = 440
+  ClientWidth = 900
+  Constraints.MinHeight = 300
+  Constraints.MinWidth = 640
+  Position = poMainFormCenter
+  OnShow = HandleShow
+  LCLVersion = '4.8.0.0'
+  object lblIntro: TLabel
+    Left = 12
+    Height = 34
+    Top = 8
+    Width = 876
+    Anchors = [akTop, akLeft, akRight]
+    AutoSize = False
+    Caption = '(assigned at run time)'
+    ShowAccelChar = False
+    WordWrap = True
+  end
+  object grdItems: TStringGrid
+    Left = 12
+    Height = 316
+    Top = 48
+    Width = 876
+    Anchors = [akTop, akLeft, akRight, akBottom]
+    ColCount = 7
+    Columns = <
+      item
+        ButtonStyle = cbsCheckboxColumn
+        Title.Caption = '(assigned at run time)'
+        Width = 60
+      end
+      item
+        ReadOnly = True
+        Title.Caption = '(assigned at run time)'
+        Width = 150
+      end
+      item
+        ReadOnly = True
+        Title.Caption = '(assigned at run time)'
+        Width = 90
+      end
+      item
+        ReadOnly = True
+        Title.Caption = '(assigned at run time)'
+        Width = 170
+      end
+      item
+        ReadOnly = True
+        Title.Caption = '(assigned at run time)'
+        Width = 160
+      end
+      item
+        ReadOnly = True
+        Title.Caption = '(assigned at run time)'
+        Width = 90
+      end
+      item
+        ReadOnly = True
+        Title.Caption = '(assigned at run time)'
+        Width = 150
+      end>
+    FixedCols = 0
+    Options = [goFixedVertLine, goFixedHorzLine, goVertLine, goHorzLine, goColSizing, goEditing, goSmoothScroll, goThumbTracking]
+    RowCount = 1
+    TabOrder = 0
+    OnCheckboxToggled = grdItemsCheckboxToggled
+    OnPrepareCanvas = grdItemsPrepareCanvas
+  end
+  object lblCount: TLabel
+    Left = 12
+    Height = 18
+    Top = 372
+    Width = 400
+    Anchors = [akLeft, akBottom]
+    Caption = '(assigned at run time)'
+    ShowAccelChar = False
+  end
+  object btnSelectAll: TButton
+    Left = 12
+    Height = 30
+    Top = 398
+    Width = 120
+    Anchors = [akLeft, akBottom]
+    AutoSize = True
+    Caption = '(assigned at run time)'
+    TabOrder = 1
+    OnClick = btnSelectAllClick
+  end
+  object btnSelectNone: TButton
+    Left = 140
+    Height = 30
+    Top = 398
+    Width = 120
+    Anchors = [akLeft, akBottom]
+    AutoSize = True
+    Caption = '(assigned at run time)'
+    TabOrder = 2
+    OnClick = btnSelectNoneClick
+  end
+  object btnImport: TButton
+    Left = 640
+    Height = 30
+    Top = 398
+    Width = 140
+    Anchors = [akRight, akBottom]
+    AutoSize = True
+    Caption = '(assigned at run time)'
+    ModalResult = 1
+    TabOrder = 3
+  end
+  object btnCancel: TButton
+    Left = 788
+    Height = 30
+    Top = 398
+    Width = 100
+    Anchors = [akRight, akBottom]
+    AutoSize = True
+    Cancel = True
+    Caption = '(assigned at run time)'
+    Default = True
+    ModalResult = 2
+    TabOrder = 4
+  end
+end
