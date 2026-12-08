@@ -14406,3 +14406,51 @@ msgstr ""
 #, fuzzy
 msgid "CW: none"
 msgstr "CW: nu"
+
+# mt-seed: skip -- 2026-12-07, hand draft, not the engine: format specifiers, the line breaks, the .cfg literal and the accelerator checked by hand; fuzzy until a native reader checks it
+#: uappstrings.simportmessagesallfiles
+#, fuzzy
+msgid "All files"
+msgstr "Toate fișierele"
+
+# mt-seed: skip -- 2026-12-07, hand draft, not the engine: format specifiers, the line breaks, the .cfg literal and the accelerator checked by hand; fuzzy until a native reader checks it
+#: uappstrings.simportmessagesbutton
+#, fuzzy
+msgid "&Import messages from a .cfg file..."
+msgstr "&Importă mesaje dintr-un fișier .cfg..."
+
+# mt-seed: skip -- 2026-12-07, hand draft, not the engine: format specifiers, the line breaks, the .cfg literal and the accelerator checked by hand; fuzzy until a native reader checks it
+#: uappstrings.simportmessagesconfirm
+#, fuzzy
+msgid ""
+"Import %0:d messages from %1:s?\n"
+"\n"
+"This replaces the stored CQ and exchange messages the file defines. Messages it does not define are kept."
+msgstr ""
+"Importați %0:d mesaje din %1:s?\n"
+"\n"
+"Aceasta înlocuiește mesajele CQ și de schimb salvate pe care le definește fișierul. Mesajele pe care nu le definește sunt păstrate."
+
+# mt-seed: skip -- 2026-12-07, hand draft, not the engine: format specifiers, the line breaks, the .cfg literal and the accelerator checked by hand; fuzzy until a native reader checks it
+#: uappstrings.simportmessagesdialogtitle
+#, fuzzy
+msgid "Import messages from a .cfg file"
+msgstr "Importă mesaje dintr-un fișier .cfg"
+
+# mt-seed: skip -- 2026-12-07, hand draft, not the engine: format specifiers, the line breaks, the .cfg literal and the accelerator checked by hand; fuzzy until a native reader checks it
+#: uappstrings.simportmessagesdone
+#, fuzzy
+msgid "Imported %0:d messages; %1:d skipped"
+msgstr "Importate %0:d mesaje; %1:d omise"
+
+# mt-seed: skip -- 2026-12-07, hand draft, not the engine: format specifiers, the line breaks, the .cfg literal and the accelerator checked by hand; fuzzy until a native reader checks it
+#: uappstrings.simportmessagessomeskipped
+#, fuzzy
+msgid "%0:d message lines in the file cannot be imported and will be skipped. The log names each one."
+msgstr "%0:d linii de mesaje din fișier nu pot fi importate și vor fi omise. Jurnalul le numește pe fiecare."
+
+# mt-seed: skip -- 2026-12-07, hand draft, not the engine: format specifiers, the line breaks, the .cfg literal and the accelerator checked by hand; fuzzy until a native reader checks it
+#: uappstrings.simportmessagesunreadable
+#, fuzzy
+msgid "Could not read %0:s. No messages were imported."
+msgstr "Nu s-a putut citi %0:s. Nu a fost importat niciun mesaj."

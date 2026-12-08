@@ -14903,3 +14903,51 @@ msgstr "キーパッド %0:d メッセージ %1:s: メモリが空"
 #, fuzzy
 msgid "CW: none"
 msgstr "CW: なし"
+
+# mt-seed: skip -- 2026-12-07, hand draft, not the engine: format specifiers, the line breaks, the .cfg literal and the accelerator checked by hand; fuzzy until a native reader checks it
+#: uappstrings.simportmessagesallfiles
+#, fuzzy
+msgid "All files"
+msgstr "すべてのファイル"
+
+# mt-seed: skip -- 2026-12-07, hand draft, not the engine: format specifiers, the line breaks, the .cfg literal and the accelerator checked by hand; fuzzy until a native reader checks it
+#: uappstrings.simportmessagesbutton
+#, fuzzy
+msgid "&Import messages from a .cfg file..."
+msgstr ".cfg ファイルからメッセージをインポート(&I)..."
+
+# mt-seed: skip -- 2026-12-07, hand draft, not the engine: format specifiers, the line breaks, the .cfg literal and the accelerator checked by hand; fuzzy until a native reader checks it
+#: uappstrings.simportmessagesconfirm
+#, fuzzy
+msgid ""
+"Import %0:d messages from %1:s?\n"
+"\n"
+"This replaces the stored CQ and exchange messages the file defines. Messages it does not define are kept."
+msgstr ""
+"%1:s から %0:d 件のメッセージをインポートしますか?\n"
+"\n"
+"ファイルが定義する保存済みの CQ メッセージと交換メッセージを置き換えます。ファイルが定義していないメッセージはそのまま残ります。"
+
+# mt-seed: skip -- 2026-12-07, hand draft, not the engine: format specifiers, the line breaks, the .cfg literal and the accelerator checked by hand; fuzzy until a native reader checks it
+#: uappstrings.simportmessagesdialogtitle
+#, fuzzy
+msgid "Import messages from a .cfg file"
+msgstr ".cfg ファイルからメッセージをインポート"
+
+# mt-seed: skip -- 2026-12-07, hand draft, not the engine: format specifiers, the line breaks, the .cfg literal and the accelerator checked by hand; fuzzy until a native reader checks it
+#: uappstrings.simportmessagesdone
+#, fuzzy
+msgid "Imported %0:d messages; %1:d skipped"
+msgstr "%0:d 件のメッセージをインポート、%1:d 件をスキップ"
+
+# mt-seed: skip -- 2026-12-07, hand draft, not the engine: format specifiers, the line breaks, the .cfg literal and the accelerator checked by hand; fuzzy until a native reader checks it
+#: uappstrings.simportmessagessomeskipped
+#, fuzzy
+msgid "%0:d message lines in the file cannot be imported and will be skipped. The log names each one."
+msgstr "ファイル内の %0:d 行のメッセージはインポートできないため、スキップされます。各行はログに記録されます。"
+
+# mt-seed: skip -- 2026-12-07, hand draft, not the engine: format specifiers, the line breaks, the .cfg literal and the accelerator checked by hand; fuzzy until a native reader checks it
+#: uappstrings.simportmessagesunreadable
+#, fuzzy
+msgid "Could not read %0:s. No messages were imported."
+msgstr "%0:s を読み込めませんでした。メッセージはインポートされていません。"

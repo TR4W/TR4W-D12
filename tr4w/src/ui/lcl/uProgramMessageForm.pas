@@ -26,6 +26,11 @@ unit uProgramMessageForm;
   its own named handler.  NEVER BRANCH ON Sender -- that is the house rule, and
   a three-way id switch is exactly what it exists to prevent.
 
+  A FOURTH BUTTON IMPORTS (issue #429, 2026-12-07): the CQ and exchange
+  messages of an old .cfg file, and nothing else in it -- see
+  uMessageImport. It is chosen and run after the box has gone, the same
+  way as a bank's list.
+
   ORDERING IS PRESERVED AND IT MATTERS.  The original called EndDialog and THEN
   OpenListOfMessages, so the chooser was gone before the list appeared.  A
   handler here cannot call OpenListOfMessages directly without opening the list
@@ -55,14 +60,19 @@ type
     btnCQ: TButton;
     btnExchange: TButton;
     btnOther: TButton;
+    btnImport: TButton;
     procedure HandleShow(Sender: TObject);
     procedure HandleClose(Sender: TObject; var Action: TCloseAction);
     procedure HandleKeyDown(Sender: TObject; var Key: word; Shift: TShiftState);
     procedure btnCQClick(Sender: TObject);
     procedure btnExchangeClick(Sender: TObject);
     procedure btnOtherClick(Sender: TObject);
+    procedure btnImportClick(Sender: TObject);
   private
     FChosen: boolean;
+    (* The import was chosen: ShowProgramMessage runs it once this box has
+      gone, as it opens the list for a bank. *)
+    FImportChosen: boolean;
     procedure ChooseBank(const aWindow: MesWindowType);
     procedure FitWidthToButtons;
   end;
@@ -80,8 +90,16 @@ implementation
 
 uses
   Math,              // Max
+  Dialogs,           // QuestionDlg -- the import's confirmation
   uLCLFormHelpers,   // ShowModalOverWin32Parent, ControlPreferredSize
   MainUnit,    // MesWindow, OpenListOfMessages, logger
+  uDialogs,          // OpenFileDlg -- the LCL TOpenDialog, one place
+  uMessageImport,    // the .cfg message import (issue #429)
+  uAppStrings,       // SImportMessages*
+  uFunctionKeys,     // ShowFMessages -- redraw after an import
+  uAltP,             // DisplaymessagesList -- likewise
+  LogWind,           // QuickDisplay -- the status line
+  utils_text,        // LclText
   Log4D;
 
 var
@@ -91,6 +109,7 @@ procedure TfrmProgramMessage.HandleShow(Sender: TObject);
 begin
 
    FChosen := False;
+   FImportChosen := False;
 
    // Captions come from the language constants rather than the designer, so the
    // existing translation mechanism still reaches them.  The ampersands are
@@ -100,6 +119,7 @@ begin
    btnCQ.Caption       := RC_PRESS_C;
    btnExchange.Caption := RC_PRESS_E;
    btnOther.Caption    := RC_PRESS_O;
+   btnImport.Caption   := SImportMessagesButton;
 
    FitWidthToButtons;
 end;
@@ -112,7 +132,7 @@ end;
   fits the designed 410 px, so nothing moves there. Never narrower than designed. *)
 procedure TfrmProgramMessage.FitWidthToButtons;
 var
-   buttons: array[0..2] of TButton;
+   buttons: array[0..3] of TButton;
    need:    integer;
    pw, ph:  integer;
    i:       integer;
@@ -120,6 +140,7 @@ begin
    buttons[0] := btnCQ;
    buttons[1] := btnExchange;
    buttons[2] := btnOther;
+   buttons[3] := btnImport;
    need := ClientWidth;
    for i := Low(buttons) to High(buttons) do
       begin
@@ -176,6 +197,88 @@ begin
    ChooseBank(OtherMsgWin);
 end;
 
+procedure TfrmProgramMessage.btnImportClick(Sender: TObject);
+begin
+   FImportChosen := True;
+   Close;
+end;
+
+(* IMPORT THE MESSAGES OF AN OLD .cfg (issue #429) -- uMessageImport does the
+  work; this is the operator's half. Choose the file, read it whole (nothing
+  applied), ask -- Cancel the default, and Cancel changes nothing -- and only
+  then apply. Each line that could not be taken goes to the log with its
+  reason, and the status line says how many of each. *)
+procedure ImportMessagesFromCfgFile;
+var
+   fileName: string;
+   plan: TMessageImportPlan;
+   question: string;
+   applied: integer;
+   i: integer;
+begin
+   if not OpenFileDlg(SImportMessagesDialogTitle,
+                      TC_CONFIGURATION_FILE + ' (*.cfg)|*.cfg|' +
+                      SImportMessagesAllFiles + ' (*)|*',
+                      '', fileName, True) then
+      begin
+      Exit;
+      end;
+
+   if not ReadMessageImportFile(fileName, plan) then
+      begin
+      logger.Warn('[MessageImport] %s could not be read, or is empty -- nothing imported',
+                  [fileName]);
+      QuickDisplay(UnicodeFormat(SImportMessagesUnreadable, [ExtractFileName(fileName)]));
+      Exit;
+      end;
+
+   try
+      for i := 0 to plan.SkippedCount - 1 do
+         begin
+         logger.Info('[MessageImport] skipped %s', [plan.Skipped[i]]);
+         end;
+
+      if plan.MemoryCount = 0 then
+         begin
+         logger.Info('[MessageImport] %s defines no messages; %d message line(s) skipped',
+                     [fileName, plan.SkippedCount]);
+         QuickDisplay(UnicodeFormat(SImportMessagesDone, [0, plan.SkippedCount]));
+         Exit;
+         end;
+
+      question := UnicodeFormat(SImportMessagesConfirm,
+                                [plan.MemoryCount, ExtractFileName(fileName)]);
+      if plan.SkippedCount > 0 then
+         begin
+         question := question + sLineBreak + sLineBreak +
+                     UnicodeFormat(SImportMessagesSomeSkipped, [plan.SkippedCount]);
+         end;
+
+      (* CANCEL IS THE DEFAULT: the marker follows the result it applies to.
+        One reflexive Enter must not replace a station's messages. *)
+      if QuestionDlg('TR4W', LclText(question), mtConfirmation,
+                     [mrOK, mrCancel, 'IsDefault'], 0) <> mrOK then
+         begin
+         logger.Info('[MessageImport] %s: cancelled, nothing changed', [fileName]);
+         Exit;
+         end;
+
+      applied := ApplyMessageImport(plan);
+      logger.Info('[MessageImport] %s: %d message(s) imported, %d message line(s) skipped',
+                  [fileName, applied, plan.SkippedCount]);
+      QuickDisplay(UnicodeFormat(SImportMessagesDone, [applied, plan.SkippedCount]));
+
+      (* WHAT SHOWS THE MEMORIES, redrawn as the Alt-P editor's OK redraws
+        them: the list of messages (its bank, MesWindow, in the active mode)
+        and the function-key window's captions. Each does nothing when its
+        window is not open. *)
+      DisplaymessagesList(MesWindow, ActiveMode);
+      ShowFMessages(0);
+   finally
+      plan.Free;
+   end;
+end;
+
 procedure ShowProgramMessage;
 begin
    // The try/except is permanent and deliberate: under FPC an exception that
@@ -199,6 +302,10 @@ begin
       if frmProgramMessage.FChosen then
          begin
          OpenListOfMessages;
+         end;
+      if frmProgramMessage.FImportChosen then
+         begin
+         ImportMessagesFromCfgFile;
          end;
    except
       on E: Exception do

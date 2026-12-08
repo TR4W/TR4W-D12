@@ -13684,3 +13684,51 @@ msgstr ""
 #, fuzzy
 msgid "CW: none"
 msgstr "CW: 无"
+
+# mt-seed: skip -- 2026-12-07, hand draft, not the engine: format specifiers, the line breaks, the .cfg literal and the accelerator checked by hand; fuzzy until a native reader checks it
+#: uappstrings.simportmessagesallfiles
+#, fuzzy
+msgid "All files"
+msgstr "所有文件"
+
+# mt-seed: skip -- 2026-12-07, hand draft, not the engine: format specifiers, the line breaks, the .cfg literal and the accelerator checked by hand; fuzzy until a native reader checks it
+#: uappstrings.simportmessagesbutton
+#, fuzzy
+msgid "&Import messages from a .cfg file..."
+msgstr "从 .cfg 文件导入消息(&I)..."
+
+# mt-seed: skip -- 2026-12-07, hand draft, not the engine: format specifiers, the line breaks, the .cfg literal and the accelerator checked by hand; fuzzy until a native reader checks it
+#: uappstrings.simportmessagesconfirm
+#, fuzzy
+msgid ""
+"Import %0:d messages from %1:s?\n"
+"\n"
+"This replaces the stored CQ and exchange messages the file defines. Messages it does not define are kept."
+msgstr ""
+"从 %1:s 导入 %0:d 条消息?\n"
+"\n"
+"这将替换该文件定义的已存储 CQ 和交换消息。文件未定义的消息将保留。"
+
+# mt-seed: skip -- 2026-12-07, hand draft, not the engine: format specifiers, the line breaks, the .cfg literal and the accelerator checked by hand; fuzzy until a native reader checks it
+#: uappstrings.simportmessagesdialogtitle
+#, fuzzy
+msgid "Import messages from a .cfg file"
+msgstr "从 .cfg 文件导入消息"
+
+# mt-seed: skip -- 2026-12-07, hand draft, not the engine: format specifiers, the line breaks, the .cfg literal and the accelerator checked by hand; fuzzy until a native reader checks it
+#: uappstrings.simportmessagesdone
+#, fuzzy
+msgid "Imported %0:d messages; %1:d skipped"
+msgstr "已导入 %0:d 条消息;跳过 %1:d 条"
+
+# mt-seed: skip -- 2026-12-07, hand draft, not the engine: format specifiers, the line breaks, the .cfg literal and the accelerator checked by hand; fuzzy until a native reader checks it
+#: uappstrings.simportmessagessomeskipped
+#, fuzzy
+msgid "%0:d message lines in the file cannot be imported and will be skipped. The log names each one."
+msgstr "文件中有 %0:d 行消息无法导入,将被跳过。日志会逐一列出。"
+
+# mt-seed: skip -- 2026-12-07, hand draft, not the engine: format specifiers, the line breaks, the .cfg literal and the accelerator checked by hand; fuzzy until a native reader checks it
+#: uappstrings.simportmessagesunreadable
+#, fuzzy
+msgid "Could not read %0:s. No messages were imported."
+msgstr "无法读取 %0:s。未导入任何消息。"

@@ -175,6 +175,17 @@ function EnumerateLinesInFile(const FileName: string; Func: TEnumLinesFunc; Uppe
   both. *)
 function EnumerateTextLinesInFile(const FileName: string; Func: TEnumTextLinesFunc;
                                   aUpperCase: boolean): boolean;
+(* THE ONE LINE SCANNER the two enumerators above use: the next line of raw
+  from aPos (its start and length, aPos moved past it), False when nothing is
+  left. A run of CR and LF ends a line; an empty line is never delivered.
+  In the interface since 2026-12-07, for its second caller
+  (uMessageImport, which reads a .cfg's message lines as bytes), and so is
+  the reader below: the whole file as bytes, True when it was found, read
+  and is not empty. A name with no directory is looked for under the log
+  directory, then the program directory. *)
+function ReadLinesFile(const FileName: string; out raw: TBytes): boolean;
+function NextLineSpan(const raw: TBytes; var aPos: integer;
+                      out aStart, aLength: integer): boolean;
 function tGetDateFormat(DT: TQSOTime): string;
 (* aSetting NAMES THE SETTING THAT PRODUCED THE PATH, when one did.
 

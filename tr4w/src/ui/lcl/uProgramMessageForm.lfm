@@ -1,12 +1,12 @@
 object frmProgramMessage: TfrmProgramMessage
   Left = 0
-  Height = 116
+  Height = 146
   Top = 0
   Width = 410
   BorderIcons = [biSystemMenu]
   BorderStyle = bsDialog
   Caption = 'Memory program function'
-  ClientHeight = 116
+  ClientHeight = 146
   ClientWidth = 410
   KeyPreview = True
   Position = poMainFormCenter
@@ -52,5 +52,18 @@ object frmProgramMessage: TfrmProgramMessage
     Caption = 'Press &O to program the other non function key messages.'
     TabOrder = 2
     OnClick = btnOtherClick
+  end
+  object btnImport: TButton
+    AutoSize = True
+    Constraints.MaxHeight = 26
+    Constraints.MinHeight = 26
+    Constraints.MinWidth = 350
+    Left = 30
+    Height = 26
+    Top = 110
+    Width = 350
+    Caption = '(assigned at run time)'
+    TabOrder = 3
+    OnClick = btnImportClick
   end
 end

@@ -83,6 +83,15 @@ type
       procedure Test_EveryFunctionKeyCodeReachesItsMemory;
       (* Issue #429: the keypad's empty-memory notice. *)
       procedure Test_429_AnEmptyKeypadMemorySaysSo;
+      (* Issue #429 item 3: the messages of an old .cfg, imported. *)
+      procedure Test_429_ImportCollectsOnlyTheMessageLines;
+      procedure Test_429_ImportAppliesWhatTheFileDefinesAndSavesItEdited;
+      procedure Test_429_ImportCancelledChangesNothing;
+      (* Issue #432: a byte of #128 and up survives the log's message row. *)
+      procedure Test_432_EveryHighByteSurvivesTheLog;
+      procedure Test_432_TheByteMappingRoundTripsEveryByte;
+      function StoredMessageHex(const aFileName, aKind, aMode, aKeyId,
+                                aColumn: string): string;
       procedure Test_OnlyTheRTTYContestsReport599;
       procedure Test_TheDefaultMessagesSendTheReportGiven;
       procedure Test_AStatedCQMemoryIsNotADefault;
@@ -154,6 +163,7 @@ uses
    LCLType,              (* VK_NUMPAD0.. -- issue #429 *)
    uAppStrings,          (* SKeypadMemoryEmpty *)
    uFunctionKeys,        (* KeypadEmptyMemoryNotice and its helpers *)
+   uMessageImport,       (* CollectMessageImport / ApplyMessageImport -- issue #429 *)
    uTestLatestContest;   (* MakeTestContestLog / ScrubTestLog / DowngradeTestLog *)
 
 var
@@ -1577,12 +1587,516 @@ begin
    end;
 end;
 
+(* ------------------------------------- issue #429 item 3: the .cfg import *)
+
+(* A BYTE STRING AS HEX, two digits a byte, so a failure names every byte. *)
+function BytesAsHex(const aBytes: AnsiString): string;
+var
+   i: integer;
+begin
+   Result := '';
+   for i := 1 to Length(aBytes) do
+      begin
+      Result := Result + IntToHex(Ord(aBytes[i]), 2);
+      end;
+end;
+
+(* A FILE'S BYTES, AS AN OLD .cfg HOLDS THEM: each line ended by CR LF. Built
+  byte by byte, with no string concatenation, so a line holding #132 stays
+  #132: in this mode a literal joined to an AnsiChar is a UnicodeString, and
+  the trip back turns #132 into the three bytes of U+FFFD. *)
+function CfgFileBytes(const aLines: array of AnsiString): TBytes;
+var
+   i, j, n: integer;
+begin
+   n := 0;
+   for i := Low(aLines) to High(aLines) do
+      begin
+      n := n + Length(aLines[i]) + 2;
+      end;
+   SetLength(Result, n);
+   n := 0;
+   for i := Low(aLines) to High(aLines) do
+      begin
+      for j := 1 to Length(aLines[i]) do
+         begin
+         Result[n] := Ord(aLines[i][j]);
+         Inc(n);
+         end;
+      Result[n] := 13;
+      Result[n + 1] := 10;
+      Inc(n, 2);
+      end;
+end;
+
+(* 'EX CW MEMORY CONTROLF3 = ' then the byte #132 then 'y', set in place. *)
+function LineWithRawByte132: AnsiString;
+begin
+   Result := AnsiString('EX CW MEMORY CONTROLF3 = ?y');
+   UniqueString(Result);
+   Result[Pos(AnsiString('?'), Result)] := AnsiChar(132);
+end;
+
+function RepeatedByte(aChar: AnsiChar; aCount: integer): AnsiString;
+var
+   i: integer;
+begin
+   Result := '';
+   for i := 1 to aCount do
+      begin
+      Result := Result + aChar;
+      end;
+end;
+
+(* A D7-ERA CONTEST .cfg: settings, a comment, a section header, the message
+  lines -- both banks, both rows, a caption, a caption with no text, a key
+  given twice (DIG and CW name the same row; the later line wins), a template
+  that is not a memory, and three message lines that cannot be taken. *)
+function OldCfgWithMessages: TBytes;
+begin
+   Result := CfgFileBytes([
+      'MY CALL = ZZ9IMP',
+      'CONTEST = CQ WPX CW',
+      '; a comment',
+      '[Messages]',
+      'CQ CW MEMORY CONTROLF1 = cq test \ \ test',
+      'CQ CW MEMORY CONTROLF1 CAPTION = cq',
+      'EX CW MEMORY CONTROLF2 = tu <84>x',
+      LineWithRawByte132,
+      'CQ SSB MEMORY F2 = CQ.WAV',
+      'EX SSB MEMORY ALTF4 CAPTION = Rpt',
+      'CQ EXCHANGE = IMPORTED EXCHANGE',
+      'CQ XX MEMORY F1 = bad row',
+      'CQ CW MEMORY F5',
+      'CQ CW MEMORY F6 = ' + RepeatedByte('A', 256),
+      'EX CW MEMORY F7 = ' + RepeatedByte('B', 255),
+      'CQ DIG MEMORY CONTROLF4 = first',
+      'CQ CW MEMORY CONTROLF4 = second']);
+end;
+
+(* THE FIRST PASS: the memories the file defines, under one name per row, in
+  the order first defined; every other line ignored; each message line that
+  cannot be taken named with its reason. Nothing is applied. *)
+procedure TOperatorCQMemoryTests.Test_429_ImportCollectsOnlyTheMessageLines;
+var
+   plan: TMessageImportPlan;
+   before: AnsiString;
+begin
+   BeginTest('Test_429_ImportCollectsOnlyTheMessageLines');
+   SaveProgramMemories;
+   plan := nil;
+   try
+      SetCQMemoryString(CW, ControlF1, 'BEFORE');
+      before := GetCQMemoryString(CW, ControlF1);
+      plan := CollectMessageImport(OldCfgWithMessages);
+
+      CheckEquals(7, plan.MemoryCount, 'seven memories: a key given twice is one');
+      CheckEquals('CQ CW MEMORY ControlF1', string(plan.Memory(0).Name), 'named as its row');
+      CheckEquals('CQ TEST \ \ TEST', string(plan.Memory(0).Text), 'upper-cased, as the loader did');
+      CheckTrue(plan.Memory(0).HasCaption, 'its caption line');
+      CheckEquals('CQ', string(plan.Memory(0).Caption), 'the caption');
+      CheckEquals('EX CW MEMORY ControlF2', string(plan.Memory(1).Name), 'the EX bank');
+      CheckEquals('TU <84>X', string(plan.Memory(1).Text),
+                  'the escape is the setter''s to resolve, as on load');
+      CheckEquals(132, Ord(plan.Memory(2).Text[1]), 'a raw byte #132 stays one byte');
+      CheckEquals('CQ SSB MEMORY F2', string(plan.Memory(3).Name), 'the Phone row');
+      CheckEquals('EX SSB MEMORY AltF4', string(plan.Memory(4).Name), 'a caption alone');
+      CheckFalse(plan.Memory(4).HasText, 'defines no text');
+      CheckEquals('RPT', string(plan.Memory(4).Caption), 'its caption');
+      CheckEquals('EX CW MEMORY F7', string(plan.Memory(5).Name), '255 bytes fit');
+      CheckEquals(255, Length(plan.Memory(5).Text), 'all of them');
+      CheckEquals('CQ CW MEMORY ControlF4', string(plan.Memory(6).Name),
+                  'DIG names the CW row');
+      CheckEquals('SECOND', string(plan.Memory(6).Text), 'the later line wins');
+
+      CheckEquals(3, plan.SkippedCount,
+                  'skipped: no such mode, no =, and 256 bytes');
+      CheckTrue(Pos('CQ XX MEMORY F1', plan.Skipped[0]) > 0, 'names the unknown row');
+      CheckTrue(Pos('CQ CW MEMORY F5', plan.Skipped[1]) > 0, 'names the line with no =');
+      CheckTrue(Pos('256 bytes', plan.Skipped[2]) > 0, 'says how long, never cuts');
+
+      CheckTrue(GetCQMemoryString(CW, ControlF1) = before, 'collecting applies nothing');
+      CheckFalse(CQMemoryIsOperatorStated(CW, ControlF1), 'and latches nothing');
+   finally
+      plan.Free;
+      RestoreProgramMemories;
+   end;
+end;
+
+(* THE SECOND PASS, THROUGH THE ALT-P EDITOR'S OWN ROUTE: what the file
+  defines replaces the memory, latched as the operator's and committed to the
+  log as an edited row at once; what it does not define is untouched; nothing
+  but a memory is applied (MY CALL, CONTEST and the CQ EXCHANGE template are
+  in the file); a byte of #128 and up comes back from the log as itself. *)
+procedure TOperatorCQMemoryTests.Test_429_ImportAppliesWhatTheFileDefinesAndSavesItEdited;
+var
+   plan: TMessageImportPlan;
+   myCall: string;
+   cqExchange: string;
+   untouched: AnsiString;
+   f6Before: AnsiString;
+   got: AnsiString;
+   text, caption: string;
+   edited: integer;
+begin
+   BeginTest('Test_429_ImportAppliesWhatTheFileDefinesAndSavesItEdited');
+   SaveProgramMemories;
+   StartStore('import429');
+   plan := nil;
+   try
+      CheckTrue(LogStoreEnsureOpen, 'the store opens the database-only contest');
+      if not LogStoreIsUsable then
+         begin
+         Exit;
+         end;
+      SetUpContest(CQWPXCW);
+      untouched := GetCQMemoryString(CW, F3);
+      f6Before := GetCQMemoryString(CW, F6);
+      SetEXMemoryString(Phone, AltF4, 'KEEP TEXT');
+      myCall := Settings.My.Call;
+      cqExchange := string(Settings.Messages.CqExchangeCw);
+      (* The file's values are not what the session holds, so the pins below
+        can fail. *)
+      CheckFalse(SameText(myCall, 'ZZ9IMP'), 'MY CALL differs from the file''s');
+      CheckFalse(SameText(cqExchange, 'IMPORTED EXCHANGE'),
+                 'CQ EXCHANGE differs from the file''s');
+
+      plan := CollectMessageImport(OldCfgWithMessages);
+      CheckEquals(7, ApplyMessageImport(plan), 'every memory the file defines');
+
+      (* Applied, as the bytes the loader made. *)
+      CheckEquals('CQ TEST \ \ TEST', string(GetCQMemoryString(CW, ControlF1)), 'CQ Ctrl-F1');
+      CheckEquals('CQ', string(CQCaptionMemory[CW, ControlF1]), 'and its caption');
+      got := GetEXMemoryString(CW, ControlF2);
+      CheckEquals(5, Length(got), '''TU <84>X'': the escape is one byte');
+      CheckEquals(132, Ord(got[4]), 'the byte #132');
+      CheckEquals(132, Ord(GetEXMemoryString(CW, ControlF3)[1]), 'a raw #132 too');
+      CheckEquals('CQ.WAV', string(GetCQMemoryString(Phone, F2)), 'the Phone bank');
+      CheckEquals('RPT', string(EXCaptionMemory[Phone, AltF4]), 'a caption alone');
+      CheckEquals('KEEP TEXT', string(GetEXMemoryString(Phone, AltF4)),
+                  'leaves the text it does not define');
+      CheckEquals('SECOND', string(GetCQMemoryString(CW, ControlF4)), 'the later line');
+
+      (* The operator's statement: latched, and a default cannot replace it. *)
+      CheckTrue(CQMemoryIsOperatorStated(CW, ControlF1), 'latched');
+      CheckTrue(EXMemoryIsOperatorStated(Phone, AltF4), 'latched, caption alone');
+
+      (* What the file does not define is untouched. *)
+      CheckTrue(GetCQMemoryString(CW, F3) = untouched, 'CQ F3 is not in the file');
+      CheckFalse(CQMemoryIsOperatorStated(CW, F3), 'and is not latched');
+      CheckTrue(GetCQMemoryString(CW, F6) = f6Before, 'the 256-byte line applied nothing');
+
+      (* Nothing but a memory. *)
+      CheckEquals(myCall, Settings.My.Call, 'MY CALL in the file changed nothing');
+      CheckEquals(cqExchange, string(Settings.Messages.CqExchangeCw),
+                  'the CQ EXCHANGE template in the file changed nothing');
+
+      (* Saved, edited, without waiting for a close. *)
+      CheckTrue(ReadMessageRow(FDb, 'CQ', 'CW', 'ControlF1', text, caption, edited),
+                'the Ctrl-F1 row is in the file');
+      CheckEquals('CQ TEST \ \ TEST', text, 'with its text');
+      CheckEquals('CQ', caption, 'and its caption');
+      CheckEquals(1, edited, 'flagged edited');
+      CheckTrue(ReadMessageRow(FDb, 'EX', 'PHONE', 'AltF4', text, caption, edited),
+                'the caption-only row');
+      CheckEquals('KEEP TEXT', text, 'keeps the text');
+      CheckEquals('RPT', caption, 'takes the caption');
+      CheckEquals(1, edited, 'flagged edited');
+      CheckTrue(ReadMessageRow(FDb, 'EX', 'CW', 'ControlF2', text, caption, edited),
+                'the #132 row');
+      CheckEquals(1, edited, 'flagged edited');
+      if ReadMessageRow(FDb, 'CQ', 'CW', 'F3', text, caption, edited) then
+         begin
+         CheckEquals(0, edited, 'a key not in the file is not recorded as edited');
+         end;
+
+      (* A RESTART: the edited rows come back, a byte of #128 and up as
+        itself (issue #432). *)
+      SetCQMemoryString(CW, ControlF1, 'WIPED');
+      SetEXMemoryString(CW, ControlF2, 'WIPED');
+      SetEXMemoryString(CW, ControlF3, 'WIPED');
+      CheckTrue(RestoreFrom(FDb) >= 7, 'the imported rows restore');
+      CheckEquals('CQ TEST \ \ TEST', string(GetCQMemoryString(CW, ControlF1)),
+                  'an imported memory comes back after a restart');
+      got := GetEXMemoryString(CW, ControlF2);
+      CheckEquals('54552084' + '58', BytesAsHex(got),
+                  '''TU <84>X'' comes back as the same five bytes');
+      CheckEquals(132, Ord(GetEXMemoryString(CW, ControlF3)[1]),
+                  'a raw #132 comes back as itself');
+   finally
+      plan.Free;
+      StopStore;
+      RestoreProgramMemories;
+   end;
+end;
+
+(* CANCEL: the first pass ran and the apply did not -- no memory, no latch,
+  no row. *)
+procedure TOperatorCQMemoryTests.Test_429_ImportCancelledChangesNothing;
+var
+   plan: TMessageImportPlan;
+   text, caption: string;
+   edited: integer;
+begin
+   BeginTest('Test_429_ImportCancelledChangesNothing');
+   SaveProgramMemories;
+   StartStore('import429cancel');
+   try
+      CheckTrue(LogStoreEnsureOpen, 'the store opens the database-only contest');
+      if not LogStoreIsUsable then
+         begin
+         Exit;
+         end;
+      SetUpContest(CQWPXCW);
+      SetCQMemoryString(CW, ControlF1, 'BEFORE');
+
+      plan := CollectMessageImport(OldCfgWithMessages);
+      try
+         CheckEquals(7, plan.MemoryCount, 'the file was read');
+      finally
+         plan.Free;
+      end;
+
+      CheckEquals('BEFORE', string(GetCQMemoryString(CW, ControlF1)), 'the memory is as it was');
+      CheckFalse(CQMemoryIsOperatorStated(CW, ControlF1), 'not latched');
+      CheckFalse(ReadMessageRow(FDb, 'CQ', 'CW', 'ControlF1', text, caption, edited) and
+                 (edited = 1),
+                 'no edited row');
+   finally
+      StopStore;
+      RestoreProgramMemories;
+   end;
+end;
+
+(* ---------------------------------------- issue #432: bytes of #128 and up *)
+
+(* EVERY BYTE FROM #128 TO #255, in order, set byte by byte: a literal joined
+  to an AnsiChar is a UnicodeString in this mode and would not stay bytes. *)
+function EveryHighByte: AnsiString;
+var
+   i: integer;
+begin
+   SetLength(Result, 128);
+   for i := 1 to 128 do
+      begin
+      Result[i] := AnsiChar(127 + i);
+      end;
+end;
+
+(* WHAT THE COLUMN SHOULD HOLD for EveryHighByte: each byte as the Unicode
+  character of the same value, in UTF-8 -- C2 80 .. C2 BF, C3 80 .. C3 BF. *)
+function EveryHighByteAsStoredHex: string;
+var
+   b: integer;
+begin
+   Result := '';
+   for b := 128 to 255 do
+      begin
+      Result := Result + IntToHex($C0 or (b shr 6), 2) + IntToHex($80 or (b and $3F), 2);
+      end;
+end;
+
+(* THE COLUMN'S STORED BYTES, read by SQLite's own hex() through a
+  connection of its own, so no conversion of this program's sits between the
+  file and the answer. aColumn is the test's own literal. *)
+function TOperatorCQMemoryTests.StoredMessageHex(const aFileName, aKind, aMode,
+                                                 aKeyId, aColumn: string): string;
+var
+   db: TLogDatabase;
+   q: TSQLQuery;
+begin
+   Result := '(no row)';
+   db := TLogDatabase.Create;
+   try
+      db.OpenReadOnly(aFileName);
+      q := TSQLQuery.Create(nil);
+      try
+         q.DataBase := db.Connection;
+         q.UsePrimaryKeyAsKey := False;
+         (* IN 200-CHARACTER PIECES: an expression column is read as a string
+           of 255 and a longer value is CUT, silently (log-database notes). *)
+         q.SQL.Text := 'SELECT typeof(' + aColumn + '), ' +
+                       'substr(hex(' + aColumn + '), 1, 200), ' +
+                       'substr(hex(' + aColumn + '), 201, 200), ' +
+                       'substr(hex(' + aColumn + '), 401, 200), ' +
+                       'substr(hex(' + aColumn + '), 601, 200) ' +
+                       'FROM message ' +
+                       'WHERE kind = :kind AND mode = :mode AND key_id = :key_id';
+         q.ParamByName('kind').AsString := aKind;
+         q.ParamByName('mode').AsString := aMode;
+         q.ParamByName('key_id').AsString := aKeyId;
+         q.Open;
+         if not q.EOF then
+            begin
+            Result := q.Fields[0].AsString + ':' + q.Fields[1].AsString +
+                      q.Fields[2].AsString + q.Fields[3].AsString +
+                      q.Fields[4].AsString;
+            end;
+         q.Close;
+      finally
+         q.Free;
+      end;
+   finally
+      db.Free;
+   end;
+end;
+
+(* ISSUE #432: A MEMORY IS A BYTE STRING, AND THE LOG KEEPS EVERY BYTE.
+  Bytes of #128 and up carry prosigns and keyer control characters
+  ('<84>' becomes #132), and the CPU keyer keys them. A memory and its
+  caption holding every byte from #128 to #255 are captured into a log,
+  the program "restarts", and the edit is restored: the same bytes come back.
+  Beside it, an ASCII memory comes back unchanged, and a row as the OLD code
+  wrote it (ASCII text, put in by SQL) still restores. The stored column is
+  checked too: readable UTF-8 text, each byte the character of its value. *)
+procedure TOperatorCQMemoryTests.Test_432_EveryHighByteSurvivesTheLog;
+var
+   fn: string;
+   allHigh: AnsiString;
+   db: TLogDatabase;
+begin
+   BeginTest('Test_432_EveryHighByteSurvivesTheLog');
+   fn := TempLog('bytes432.db');
+   allHigh := EveryHighByte;
+   SaveProgramMemories;
+   try
+      MakeTestContestLog(fn, ContestHandleOf(CQWPXCW), '');
+      SetUpContest(CQWPXCW);
+
+      (* THE EDITS, as the Alt-P editor latches them. *)
+      SetCQMemoryString(CW, F5, allHigh);
+      SetCQCaptionMemoryString(CW, F5, allHigh);
+      NoteCQMemoryStatedByOperator(CW, F5);
+      SetEXMemoryString(CW, F6, 'TU 5NN ASCII');
+      SetEXCaptionMemoryString(CW, F6, 'ASC');
+      NoteEXMemoryStatedByOperator(CW, F6);
+      (* The memory holds the bytes before the log sees them. *)
+      CheckEquals(BytesAsHex(allHigh), BytesAsHex(GetCQMemoryString(CW, F5)),
+                  'the memory holds every byte #128..#255 before the capture');
+
+      CaptureTo(fn);
+
+      (* WHAT THE FILE HOLDS: tells a lossy WRITE from a lossy READ. *)
+      CheckEquals('text:' + EveryHighByteAsStoredHex,
+                  StoredMessageHex(fn, 'CQ', 'CW', 'F5', 'text'),
+                  'the text column holds each byte as its own character, in UTF-8');
+      CheckEquals('text:' + EveryHighByteAsStoredHex,
+                  StoredMessageHex(fn, 'CQ', 'CW', 'F5', 'caption'),
+                  'and the caption column');
+      CheckEquals('text:' + BytesAsHex('TU 5NN ASCII'),
+                  StoredMessageHex(fn, 'EX', 'CW', 'F6', 'text'),
+                  'an ASCII memory is stored as it always was');
+
+      (* A ROW AS THE OLD CODE WROTE IT: ASCII text, edited. *)
+      db := TLogDatabase.Create;
+      try
+         db.Open(fn);
+         db.Connection.ExecuteDirect(
+            'INSERT INTO message (kind, mode, key_id, text, caption, edited) VALUES ' +
+            '(''CQ'', ''CW'', ''F7'', ''OLD ROW CQ TEST'', ''OLDCAP'', 1)');
+         db.Transaction.Commit;
+      finally
+         db.Free;
+      end;
+
+      (* THE NEXT RUN: wiped, then the log's edits restored. *)
+      SetCQMemoryString(CW, F5, 'WIPED');
+      SetCQCaptionMemoryString(CW, F5, '');
+      SetEXMemoryString(CW, F6, 'WIPED');
+      SetCQMemoryString(CW, F7, 'WIPED');
+      Restart;
+      CheckEquals(3, RestoreFrom(fn), 'three edited rows restored: CQ F5, EX F6, CQ F7');
+
+      CheckEquals(BytesAsHex(allHigh), BytesAsHex(GetCQMemoryString(CW, F5)),
+                  'every byte #128..#255 of the memory comes back as itself');
+      CheckEquals(BytesAsHex(allHigh), BytesAsHex(CQCaptionMemory[CW, F5]),
+                  'and of its caption');
+      CheckEquals('TU 5NN ASCII', string(GetEXMemoryString(CW, F6)),
+                  'an ASCII memory comes back unchanged');
+      CheckEquals('ASC', string(EXCaptionMemory[CW, F6]), 'with its caption');
+      CheckEquals('OLD ROW CQ TEST', string(GetCQMemoryString(CW, F7)),
+                  'a row the old code wrote still restores');
+      CheckEquals('OLDCAP', string(CQCaptionMemory[CW, F7]), 'with its caption');
+   finally
+      RestoreProgramMemories;
+      ScrubTestLog(fn);
+   end;
+end;
+
+(* A STRING OF RAW BYTES, given as hex pairs: no code page is involved. *)
+function BytesOfHex(const aHex: string): RawByteString;
+var
+   i: integer;
+begin
+   SetLength(Result, Length(aHex) div 2);
+   for i := 1 to Length(Result) do
+      begin
+      Result[i] := AnsiChar(StrToInt('$' + Copy(aHex, 2 * i - 1, 2)));
+      end;
+end;
+
+(* THE PAIR THE message TABLE IS WRITTEN AND READ THROUGH (issue #432), with
+  no database: every byte value is the character of the same value, and the
+  stored UTF-8 of that character reads back as the byte; ASCII is itself; a
+  stored character above U+00FF (the U+FFFD an old row holds), a lone lead
+  byte and a lead byte at the end are kept as the bytes they were. *)
+procedure TOperatorCQMemoryTests.Test_432_TheByteMappingRoundTripsEveryByte;
+var
+   b: integer;
+   one: AnsiString;
+   asText: UnicodeString;
+   stored: RawByteString;
+   expected: string;
+begin
+   BeginTest('Test_432_TheByteMappingRoundTripsEveryByte');
+   for b := 0 to 255 do
+      begin
+      SetLength(one, 1);
+      one[1] := AnsiChar(b);
+      asText := MessageBytesAsText(one);
+      CheckEquals(1, Length(asText), Format('byte %d is one character', [b]));
+      CheckEquals(b, Ord(asText[1]), Format('byte %d is the character of its value', [b]));
+      if b < 128 then
+         begin
+         expected := IntToHex(b, 2);
+         end
+      else
+         begin
+         expected := IntToHex($C0 or (b shr 6), 2) + IntToHex($80 or (b and $3F), 2);
+         end;
+      stored := BytesOfHex(expected);
+      CheckEquals(BytesAsHex(one), BytesAsHex(MessageTextAsBytes(stored)),
+                  Format('stored %s reads back as byte %d', [expected, b]));
+      end;
+
+   CheckEquals('CQ TEST NY4I 5NN', string(MessageTextAsBytes(
+                  BytesOfHex(BytesAsHex('CQ TEST NY4I 5NN')))),
+               'ASCII reads as itself');
+   CheckEquals('CQ TEST NY4I 5NN', string(MessageBytesAsText('CQ TEST NY4I 5NN')),
+               'and is written as itself');
+   CheckEquals(BytesAsHex(EveryHighByte),
+               BytesAsHex(MessageTextAsBytes(BytesOfHex(EveryHighByteAsStoredHex))),
+               'every high byte, in one string');
+   CheckEquals('545520EFBFBD58', BytesAsHex(MessageTextAsBytes(BytesOfHex('545520EFBFBD58'))),
+               'an old row''s U+FFFD stays its three bytes, as it read before');
+   CheckEquals('C241', BytesAsHex(MessageTextAsBytes(BytesOfHex('C241'))),
+               'a lead byte not followed by a continuation is kept');
+   CheckEquals('41C3', BytesAsHex(MessageTextAsBytes(BytesOfHex('41C3'))),
+               'a lead byte at the end is kept');
+   CheckEquals('', BytesAsHex(MessageTextAsBytes('')), 'empty is empty');
+end;
+
 procedure TOperatorCQMemoryTests.RunAllTests;
 begin
    Test_EveryMemorySlotReadsAndAStrayKeyReadsEmpty;
    Test_AMemoryLongerThan255BytesRoundTrips;
    Test_EveryFunctionKeyCodeReachesItsMemory;
    Test_429_AnEmptyKeypadMemorySaysSo;
+   Test_429_ImportCollectsOnlyTheMessageLines;
+   Test_429_ImportAppliesWhatTheFileDefinesAndSavesItEdited;
+   Test_429_ImportCancelledChangesNothing;
+   Test_432_TheByteMappingRoundTripsEveryByte;
+   Test_432_EveryHighByteSurvivesTheLog;
    Test_OnlyTheRTTYContestsReport599;
    Test_TheDefaultMessagesSendTheReportGiven;
    Test_AStatedCQMemoryIsNotADefault;

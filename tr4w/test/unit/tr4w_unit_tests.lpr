@@ -804,6 +804,7 @@ uses
    uNewContestHostArea  in '..\..\src\uNewContestHostArea.pas',
    uRoverState          in '..\..\src\uRoverState.pas',
    uMessageText         in '..\..\src\uMessageText.pas',
+   uMessageImport       in '..\..\src\uMessageImport.pas',
    uNetPass             in '..\..\src\uNetPass.pas',
    uRoverSession        in '..\..\src\uRoverSession.pas',
    uNewContestHome      in '..\..\src\uNewContestHome.pas',

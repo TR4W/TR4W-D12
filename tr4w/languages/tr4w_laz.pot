@@ -2916,6 +2916,41 @@ msgstr ""
 msgid "Power class"
 msgstr ""
 
+#: uappstrings.simportmessagesallfiles
+msgid "All files"
+msgstr ""
+
+#: uappstrings.simportmessagesbutton
+msgid "&Import messages from a .cfg file..."
+msgstr ""
+
+#: uappstrings.simportmessagesconfirm
+#, object-pascal-format
+msgid ""
+"Import %0:d messages from %1:s?\n"
+"\n"
+"This replaces the stored CQ and exchange messages the file defines. Messages it does not define are kept."
+msgstr ""
+
+#: uappstrings.simportmessagesdialogtitle
+msgid "Import messages from a .cfg file"
+msgstr ""
+
+#: uappstrings.simportmessagesdone
+#, object-pascal-format
+msgid "Imported %0:d messages; %1:d skipped"
+msgstr ""
+
+#: uappstrings.simportmessagessomeskipped
+#, object-pascal-format
+msgid "%0:d message lines in the file cannot be imported and will be skipped. The log names each one."
+msgstr ""
+
+#: uappstrings.simportmessagesunreadable
+#, object-pascal-format
+msgid "Could not read %0:s. No messages were imported."
+msgstr ""
+
 #: uappstrings.siniretiredontask
 msgid "Do not ask me about this file again"
 msgstr ""

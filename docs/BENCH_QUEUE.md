@@ -8431,3 +8431,16 @@ Unit tests only; no window and no controller has been seen.
 - [ ] **Setup wizard discard question.** Tools > Setup Wizard, touch nothing: Esc, Cancel and the X each close at once. Type something (or tick an item): each of the three asks; Enter and Esc on the question keep the wizard with what was typed; "Discard setup" closes it. Also on the first-run (startup) wizard, and with Esc while a radio or logger page is showing. After "Create configuration" nothing asks. Closing TR4W with the wizard open does not hang or ask.
 - [ ] **RT-21 TCP missed reply (hardware).** Leave the rotator window open for a session and turn a few times: tr4w.log shows `no heading reply; attempt 2 of 3` at most now and then, without `heading readback failed` after it; Stop during a turn is still immediate. Power the controller off: the dash still appears within several seconds.
 - [ ] **Dupe sheet titles follow the radio.** Open both dupe sheets (SO2R), then activate another profile, and separately change a radio in an active slot in Preferences and save: both titles name the new radio, like the radio panels.
+
+## Added 2026-12-07 -- import messages from an old .cfg (issue #429 item 3; cw-keying, lcl-ui)
+
+Tools > Program message has a fourth button, "Import messages from a .cfg file..." (`uProgramMessageForm`, `uMessageImport`). Only the `CQ ... MEMORY` / `EX ... MEMORY` lines (and their `CAPTION` lines) are taken; every other line in the file is ignored. Unit tests cover the reading and the apply (`uTestOperatorCQMemory.Test_429_Import*`); the dialog has not been seen.
+
+- [ ] **A D7-era .cfg that defines Ctrl-F1..F9.** Choose it: the question names the file and the number of messages, and Cancel is the default (Enter and Esc both cancel). Say OK: the status line says `Imported N messages; M skipped`. EXPECT: the messages show in Alt-P (CQ and EX banks, CW and, if the file has them, SSB), the function-key window's captions with Ctrl held show them, and keypad 1-9 send them.
+- [ ] **Restart keeps them.** Close TR4W and open the same contest: the imported messages are still there (they are saved as edited memories in the contest's log at once). KNOWN NOT TO HOLD for a message with an accented letter or a `<84>`-style byte of 128 and up: the unit test shows the log gives it back as a different character (U+FFFD), for an Alt-P edit just the same. Note what the keyer sends for such a message after the restart.
+- [ ] **A memory the file does not define is unchanged** -- edit, say, CQ F5 in Alt-P first; after the import it is still your text.
+- [ ] **Cancel changes nothing**: no memory, no status line, nothing in Alt-P.
+- [ ] **Nothing else in the file is applied**: MY CALL, ports, CONTEST and the like in that .cfg leave Preferences and the contest as they were.
+- [ ] **A line that cannot be taken** (a message longer than 255 bytes, or a mistyped key such as `CQ XX MEMORY F1`): the question adds how many will be skipped; tr4w.log has one `[MessageImport] skipped line N: NAME: reason` per line and a summary.
+- [ ] **Text is upper-cased, as D7's loader did**, captions included. Say if that is unwelcome.
+- [ ] **The button's caption fits** on Windows, Mac and Linux, and Alt-I (or I) chooses it like C, E and O.

@@ -2226,6 +2226,28 @@ resourcestring
       the keypad digit, %1:s the key it sends, as on the key cap: F3,
       Ctrl-F1, Alt-F10. Not shown for a real function-key press. *)
    SKeypadMemoryEmpty = 'Keypad %0:d sends %1:s: that memory is empty';
+   (* IMPORTING MESSAGES FROM AN OLD .cfg FILE (issue #429, Tools > Program
+      message). Only the CQ and exchange function-key messages are read from
+      the file; nothing else in it is used. The button opens a file chooser;
+      "&I" is its keyboard shortcut, beside the C, E and O of the three
+      buttons above it. *)
+   SImportMessagesButton = '&Import messages from a .cfg file...';
+   SImportMessagesDialogTitle = 'Import messages from a .cfg file';
+   (* The file chooser's second filter, after "Configuration file (*.cfg)". *)
+   SImportMessagesAllFiles = 'All files';
+   (* Asked before anything is changed; Cancel is the default and changes
+      nothing. %0:d is the number of messages the file defines, %1:s the
+      file's name. *)
+   SImportMessagesConfirm = 'Import %0:d messages from %1:s?' + sLineBreak + sLineBreak +
+      'This replaces the stored CQ and exchange messages the file defines. Messages it does not define are kept.';
+   (* Added under the question when some message lines in the file cannot be
+      imported (an unknown key, or a message longer than a message holds).
+      %0:d is how many; the log names each one. *)
+   SImportMessagesSomeSkipped = '%0:d message lines in the file cannot be imported and will be skipped. The log names each one.';
+   (* On the status line afterwards. %0:d messages imported, %1:d lines skipped. *)
+   SImportMessagesDone = 'Imported %0:d messages; %1:d skipped';
+   (* When the chosen file cannot be read, or holds nothing. %0:s is its name. *)
+   SImportMessagesUnreadable = 'Could not read %0:s. No messages were imported.';
    (* The network pass words ({PASS B}, {PASS 14000}, {LASTPASSEDFREQ}): a
       message that cannot be filled in is NOT SENT, and these say why.
       %0:s is the word's argument as written (the station or band) and, for

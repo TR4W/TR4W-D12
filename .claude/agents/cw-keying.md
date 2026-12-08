@@ -270,6 +270,27 @@ bank and the captions, where Q9 covered only CQ.
   name's parse and its inverse. Build a key with `AnsiChar(n)` or
   `AnsiChar(Ord(aChar))`, never by an implicit `Char` -> `AnsiChar`
   conversion: that one goes through the code page and loses #128 and up.
+- **Importing an old .cfg's messages is the editor's OK, once per memory**
+  (issue #429 item 3, 2026-12-07; Tools > Program message > Import).
+  `uMessageImport.CollectMessageImport` reads the file's bytes the way the
+  loader did (column-1 comments, first `=`, spaces/tabs trimmed, a..z
+  upper-cased), takes ONLY names `ParseMessageMemoryCommand` accepts, applies
+  nothing and reports each message line it cannot take; after the operator's
+  yes, `ApplyMessageImport` calls `ApplyAcceptedMessageEdit` per memory, so
+  each one is latched and committed as an edited row. **Gate on the parser
+  before that call**: a name it refuses falls through to
+  `CheckCommand(.., True)`, a trusted settings write. The limit is
+  `MessageEditFits` on the value as the file spells it (`<03>` = 4 bytes).
+  `TF.ReadLinesFile` / `NextLineSpan` are in TF's interface for it. The
+  parser is lenient (`F13`..`F19` name F1; text after the key is ignored)
+  and the import does not add a second check.
+- **OPEN (2026-12-07): the log does not keep a memory byte of #128 and up.**
+  `'TU <84>X'` comes back from `RestoreEditedMessageMemories` as
+  `'TU ' + EF BF BD + 'X'` (U+FFFD); measured in `uTestOperatorCQMemory`
+  (the import test, assertion deliberately not made). The memory itself is
+  right until the restart; the loss is in `TLogRepository.SaveMessage` /
+  `LoadEditedMessages` (which side is not determined). Affects an Alt-P edit
+  too. log-database's to fix.
 - **The log restores the latched memories at open**
   (`uLogStore.RestoreEditedMessageMemories`, after the contest's set-up).
   `cfgdef.UpdateSAndPF1Caption` runs after that restore, which is why it now

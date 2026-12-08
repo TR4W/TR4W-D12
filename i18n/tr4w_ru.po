@@ -14476,3 +14476,51 @@ msgstr "Клавиша %0:d цифровой клавиатуры отправл
 #, fuzzy
 msgid "CW: none"
 msgstr "CW: нет"
+
+# mt-seed: skip -- 2026-12-07, hand draft, not the engine: format specifiers, the line breaks, the .cfg literal and the accelerator checked by hand; fuzzy until a native reader checks it
+#: uappstrings.simportmessagesallfiles
+#, fuzzy
+msgid "All files"
+msgstr "Все файлы"
+
+# mt-seed: skip -- 2026-12-07, hand draft, not the engine: format specifiers, the line breaks, the .cfg literal and the accelerator checked by hand; fuzzy until a native reader checks it
+#: uappstrings.simportmessagesbutton
+#, fuzzy
+msgid "&Import messages from a .cfg file..."
+msgstr "&Импорт сообщений из файла .cfg..."
+
+# mt-seed: skip -- 2026-12-07, hand draft, not the engine: format specifiers, the line breaks, the .cfg literal and the accelerator checked by hand; fuzzy until a native reader checks it
+#: uappstrings.simportmessagesconfirm
+#, fuzzy
+msgid ""
+"Import %0:d messages from %1:s?\n"
+"\n"
+"This replaces the stored CQ and exchange messages the file defines. Messages it does not define are kept."
+msgstr ""
+"Импортировать сообщения (%0:d) из %1:s?\n"
+"\n"
+"Будут заменены сохранённые сообщения CQ и обмена, которые определены в файле. Сообщения, которых в файле нет, сохранятся."
+
+# mt-seed: skip -- 2026-12-07, hand draft, not the engine: format specifiers, the line breaks, the .cfg literal and the accelerator checked by hand; fuzzy until a native reader checks it
+#: uappstrings.simportmessagesdialogtitle
+#, fuzzy
+msgid "Import messages from a .cfg file"
+msgstr "Импорт сообщений из файла .cfg"
+
+# mt-seed: skip -- 2026-12-07, hand draft, not the engine: format specifiers, the line breaks, the .cfg literal and the accelerator checked by hand; fuzzy until a native reader checks it
+#: uappstrings.simportmessagesdone
+#, fuzzy
+msgid "Imported %0:d messages; %1:d skipped"
+msgstr "Импортировано сообщений: %0:d; пропущено: %1:d"
+
+# mt-seed: skip -- 2026-12-07, hand draft, not the engine: format specifiers, the line breaks, the .cfg literal and the accelerator checked by hand; fuzzy until a native reader checks it
+#: uappstrings.simportmessagessomeskipped
+#, fuzzy
+msgid "%0:d message lines in the file cannot be imported and will be skipped. The log names each one."
+msgstr "Строки сообщений в файле (%0:d) не могут быть импортированы и будут пропущены. Каждая из них указана в журнале."
+
+# mt-seed: skip -- 2026-12-07, hand draft, not the engine: format specifiers, the line breaks, the .cfg literal and the accelerator checked by hand; fuzzy until a native reader checks it
+#: uappstrings.simportmessagesunreadable
+#, fuzzy
+msgid "Could not read %0:s. No messages were imported."
+msgstr "Не удалось прочитать %0:s. Сообщения не импортированы."
