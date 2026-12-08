@@ -2684,7 +2684,7 @@ begin
    (* THE RULE THIS EXISTS TO KEEP: NO RADIO I/O ON THE MAIN THREAD.  The queue's
      thread calls this.  If the main thread ever does, say so loudly rather than
      freeze quietly on a dead link. *)
-   if GetCurrentThreadId = MainThreadID then
+   if PtrUInt(GetCurrentThreadId) = PtrUInt(MainThreadID) then
       begin
       logger.Error('[QueueWrite] radio write on the MAIN thread -- it must go through the send queue: %s', [aItem.Wire]);
       end;
