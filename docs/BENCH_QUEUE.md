@@ -408,6 +408,17 @@ at what they cover; this is the list of what they cannot see.
 
 ---
 
+## Added 2026-12-08 -- RTS KEYING ON A PORT SHARED WITH CAT; EVERY [Keyer] LINE NAMES THE KEYED LINE (issue 446; cw-keying, serial-port-io)
+
+Issue 427 was bench-confirmed for DTR on one radio. RTS on a shared port has only a unit test (`uTestKeyerPortApply.Test_ASharedPortKeysRTSOrDTRAndRTSWins`, a recording port that is never opened). Every `[Keyer]` open, shared-attach, failure and `CW will not key` line now ends with `DTR=<setting> RTS=<setting>, CW on <DTR|RTS|no line>`, the last part from `CWKeyingLine`.
+
+- [ ] **K2 (or any serial radio whose keying cable uses RTS), CAT and keyer on the same COM port, keyer RTS = CW, keyer DTR = OFF, polling on.** Start TR4W. EXPECT one `[Keyer] ... is ...'s CAT port: keying on the radio's port (open=True), no second handle: DTR=OFF RTS=CW, CW on RTS` and NO `Cannot open COMn`. F1 in CW: EXPECT the rig keys the CQ by RTS, the frequency display keeps updating, and the rig is not left keyed after the message.
+- [ ] **The same, keyer DTR = CW as well.** EXPECT the line ends `CW on RTS`, and the rig keys exactly as above (RTS wins; DTR stays where the keyer put it at attach).
+- [ ] **The same with the port held by another program at start.** EXPECT the attach line with `open=False` and `DTR=OFF RTS=CW, CW on RTS` (or, if the radio had not created its port object yet, `... will not key until it does: DTR=OFF RTS=CW, CW on RTS`). Record what F1 logs: `CPUKeyerCannotKeyReason` tests only for NO port object, so a borrowed port that is closed is NOT reported as `CW will not key` today (read from the code, not run).
+- [ ] **Reset Radio Ports, then F1.** EXPECT RTS still keys with no restart (the rebuilt radio lends its port again).
+
+---
+
 ## Added 2026-12-07 -- THE MAIN WINDOW'S "WK" CELL NAMES THE CW METHOD THAT WILL KEY (cw-keying, lcl-ui)
 
 The cell (`mweWinKey` / `pnlWinKey`) now shows what `ActiveCWKeyer` will key with -- each adapter's `MethodLabel` -- instead of only the WinKeyer. `tr4w.log` gets one `[CW] method is now <label>` line per change.
@@ -8393,7 +8404,7 @@ Unit tests pass; none of this has been seen in the running program.
 - [ ] **Score post words.** With a slow or silent score server: "Timeout" after 30 s, `Score post: timeout after N ms` in tr4w.log. A wrong host name still says "Failed to connect". Press Post Now while one is waiting: "A score post is already in progress"; the timer never raises that line.
 - [ ] **A refused logger send says why.** A real refusal from Club Log (or QRZ, Cloudlog, WRL): the `[ExternalDelivery]` line ends `; server said: ...`, with no key in it.
 - [ ] **Club Log 422.** After one contact is refused with 422, the next logged contact is still sent; the Connection column reads `Idle (... 1 failed: Club Log did not accept this contact ...)`.
-- [ ] **Message window titles (394).** Tools > Program message, each of C, E, O, in CW and SSB: both the list and the editor title name the set and the mode. Also from a function key button's right-click, in CQ and S&P. Nothing is cut off.
+- [ ] **Message window titles (394).** Settings > Program message, each of C, E, O, in CW and SSB: both the list and the editor title name the set and the mode. Also from a function key button's right-click, in CQ and S&P. Nothing is cut off.
 - [ ] **New Contest search (395).** Type `POTA`, `ARRL SS`, `WAG`, `QSO`: the expected contests are listed.
 - [ ] **The log stays whole while scrolling.** A log longer than the window: down arrow ten times from the top, drag the thumb slowly both ways, mouse wheel. EXPECT: every row whole; no strip under the last QSO at the end of the log. Linux (gtk2): still no grey band under the last row, with a short log and a long one.
 
@@ -8434,11 +8445,11 @@ Unit tests only; no window and no controller has been seen.
 
 ## Added 2026-12-07 -- import messages from an old .cfg (issue #429 item 3; cw-keying, lcl-ui)
 
-Tools > Program message has a fourth button, "Import messages from a TR4W (D7) CFG file..." (`uProgramMessageForm`, `uMessageImport`). Only the `CQ ... MEMORY` / `EX ... MEMORY` lines (and their `CAPTION` lines) and the O list's other messages (QSL CW MESSAGE, REPEAT S&P CW EXCHANGE and the rest, by the settings' own alias table) are taken; every other line in the file is ignored. Unit tests cover the reading and the apply (`uTestOperatorCQMemory.Test_429_Import*`); the dialog has not been seen.
+Settings > Program message has a fourth button, "Import messages from a TR4W (D7) CFG file..." (`uProgramMessageForm`, `uMessageImport`). Only the `CQ ... MEMORY` / `EX ... MEMORY` lines (and their `CAPTION` lines) and the O list's other messages (QSL CW MESSAGE, REPEAT S&P CW EXCHANGE and the rest, by the settings' own alias table) are taken; every other line in the file is ignored. Unit tests cover the reading and the apply (`uTestOperatorCQMemory.Test_429_Import*`); the dialog has not been seen.
 
 - [ ] **A D7-era .cfg that defines Ctrl-F1..F9.** Choose it: the PREVIEW opens (title names the file), one row per message with Status, Group, Key, New text, New caption and Stored now, all ticked, and "N of N selected" under it. Press Import selected: the status line says `Imported N messages; M skipped; K not selected`. EXPECT: the messages show in Alt-P (CQ and EX banks, CW and, if the file has them, SSB), the function-key window's captions with Ctrl held show them, and keypad 1-9 send them.
 - [ ] **Restart keeps them.** Close TR4W and open the same contest: the imported messages are still there (they are saved as edited memories in the contest's log at once). A message with a `<84>`-style byte of 128 and up should come back as that byte too since f8d714f97 (issue 432): note what the keyer sends for one after the restart.
-- [ ] **The other messages (O list) come in too (added later the same day).** NY4I's `C:\radio\tr4w\2025 ARRL-FD W4TA\ARRL-FD.CFG`: the preview lists 15 messages (12 function-key rows, 3 "Other message" rows). After Import selected, Tools > Program message > O shows QSL CW MESSAGE `>TU \ FD`, QUICK QSL CW MESSAGE `>TU` and REPEAT S&P CW EXCHANGE `3A 3A WCF WCF`; they key as expected in S&P; they are still there after a restart; and an O-list message the file does not define is unchanged. With the O list open behind the box, it redraws after the import.
+- [ ] **The other messages (O list) come in too (added later the same day).** NY4I's `C:\radio\tr4w\2025 ARRL-FD W4TA\ARRL-FD.CFG`: the preview lists 15 messages (12 function-key rows, 3 "Other message" rows). After Import selected, Settings > Program message > O shows QSL CW MESSAGE `>TU \ FD`, QUICK QSL CW MESSAGE `>TU` and REPEAT S&P CW EXCHANGE `3A 3A WCF WCF`; they key as expected in S&P; they are still there after a restart; and an O-list message the file does not define is unchanged. With the O list open behind the box, it redraws after the import.
 - [ ] **Cancel is the preview's default (NY4I's screenshot of the old OK/Cancel question showed OK as the default; that question is gone).** EXPECT Cancel outlined and focused when the preview opens; Enter and Esc both cancel (nothing imported, log `cancelled, nothing changed`). Untick some rows: "M of N selected" follows, Import selected imports only the ticked ones, and an unticked message is unchanged in Alt-P / the O list. Select none disables Import selected; Select all ticks every row but the greyed ones. Check on Windows, Linux and Mac.
 - [ ] **The box's new look.** A thin line and extra space now separate the three C/E/O buttons (unchanged) from the import button, captioned "Import messages from a TR4W (D7) CFG file...". Check the line spans the buttons' width on Windows, Mac and Linux, and in a language whose captions widen the box.
 - [ ] **A memory the file does not define is unchanged** -- edit, say, CQ F5 in Alt-P first; after the import it is still your text.
@@ -8447,3 +8458,13 @@ Tools > Program message has a fourth button, "Import messages from a TR4W (D7) C
 - [ ] **A line that cannot be taken** (a message longer than 255 bytes, or a mistyped key such as `CQ XX MEMORY F1`): the preview shows it greyed and unticked, with the reason in Status, and it cannot be ticked; tr4w.log has one `[MessageImport] skipped line N: NAME: reason` per line and a summary.
 - [ ] **Text is upper-cased, as D7's loader did**, captions included. Say if that is unwelcome.
 - [ ] **The button's caption fits** on Windows, Mac and Linux, and Alt-I (or I) chooses it like C, E and O.
+
+## Added 2026-12-08 -- keyer and radio log lines (issues #435, #438, #439; cw-keying)
+
+Log text only; no keying behaviour changed. Unit tests pin the text (`uTestKeyerPortApply`, `uTestYaesuBinary`); no log from a real station has been read.
+
+- [ ] **#438, DTR/RTS keying at TRACE.** DEBUG LOG LEVEL = TRACE, CPU keyer (DTR or RTS = CW), send F1. tr4w.log has, per message, `[Keyer] CPU keyer message for <radio> keys on port COMn, <radio>'s own CAT port (shared), open=True (...)` -- or `a separate keyer port` when the keyer has its own port -- and when the CW thread ends `[Keyer] CPU keyer run on <radio>: N key-down elements, first key-down to last key-up M ms; port COMn open=True (DTR=... RTS=..., CW on ...)`. EXPECT N = the number of dits and dahs in the text, M close to the message length at the displayed speed. **And listen: keying at 35-40 wpm sounds the same at TRACE as at INFO** (the element path only adds a boolean test, an increment and a tick read while tracing).
+- [ ] **#438, a keyer that keys nothing says so.** Same at TRACE with the keyer port unplugged or no line set to CW: the run line says `no keyer port object, nothing keyed` or `has no line set to CW, nothing keyed`.
+- [ ] **#435.** A Yaesu radio with a keyer port that will not open: no `***** Keyer stop bits not set to 0` line any more; the `[Keyer] ... did not open` / `is not available for keying` line is still there.
+- [ ] **#439, empty slot.** One radio configured, the other slot empty, DEBUG: after each radio setup the empty slot logs ONE line, `[Radio 2 config] radio=NONE: no radio is configured in this slot` (or `Radio 1`), not a `[ config]` block of three.
+- [ ] **#439, FT-857 speed.** FT-857 (or any binary Yaesu), CW SPEED SYNC off: `[SetCWSpeed] not supported by Yaesu FT-857 (... said once per connection)` once per link-up. NOTE: the only caller that reaches it is the poller's speed push at link-up, so this was ALREADY once per connection; if the tester's 27 lines were 27 link-ups, the count does not fall. Count the `Radio connected` lines beside them.

@@ -184,7 +184,9 @@ begin
       end
    else
       begin
-      logger.Warn('[Keyer] CPU keyer: CW will not key ' + aRadio^.RadioName + ' -- ' + reason);
+      logger.Warn('[Keyer] CPU keyer: CW will not key ' + aRadio^.RadioName + ' -- ' + reason +
+                  ' (' + KeyerLinesText(aRadio^.tr4w_keyer_DTR_state,
+                                        aRadio^.tr4w_keyer_rts_state) + ')');
       end;
 end;
 
@@ -209,6 +211,19 @@ begin
    if Msg <> '' then
       begin
       WarnIfCPUKeyerCannotKey(KeyedRadio);
+
+      (* WHICH PORT OBJECT KEYS THIS MESSAGE (issue #438): the radio's own CAT
+        port (#427) or a separate keyer port. Here, on the main thread, and not
+        on the CW thread: it asks each radio's factory object. The CW thread
+        writes its own run summary when the run ends. *)
+      if logger.IsTraceEnabled and (KeyedRadio <> nil) then
+         begin
+         logger.Trace('[Keyer] CPU keyer message for %s keys on %s (%s)',
+                      [string(KeyedRadio^.RadioName),
+                       KeyerPortObjectText(KeyedRadio),
+                       KeyerLinesText(KeyedRadio^.tr4w_keyer_DTR_state,
+                                      KeyedRadio^.tr4w_keyer_rts_state)]);
+         end;
       end;
 
    // Verbatim move of LogCW.AddStringToBuffer's CPU arm.

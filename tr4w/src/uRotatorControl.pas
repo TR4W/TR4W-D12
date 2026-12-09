@@ -83,6 +83,12 @@ function RotatorNamesFor(const aBandName: string): string;
   0..LiveRotatorCount - 1. *)
 function LiveRotatorName(const aIndex: integer): string;
 
+(* THE NAME OF THE LIVE ROTATOR HOLDING THIS SERIAL PORT OPEN, '' when none.
+  For uPortHolder (issue #434): a failed open elsewhere can then say the
+  rotator has it. Only an OPEN link counts -- a closed one holds nothing.
+  Main thread. *)
+function RotatorHoldingSerialPort(const aDeviceName: string): string;
+
 (* THE MAIN WINDOW'S NOTICE after a band-keyed turn on a band no antenna serves. *)
 function RotatorNoAntennaNotice(const aBandName: string): string;
 
@@ -667,6 +673,27 @@ begin
    if (GLive <> nil) and (aIndex >= 0) and (aIndex < GLive.Count) then
       begin
       Result := GLive[aIndex].Name;
+      end;
+end;
+
+function RotatorHoldingSerialPort(const aDeviceName: string): string;
+var
+   live: TLiveRotator;
+begin
+   Result := '';
+   if (GLive = nil) or (aDeviceName = '') then
+      begin
+      Exit;
+      end;
+   for live in GLive do
+      begin
+      if (live.Link <> nil) and
+         live.Link.IsOpen and
+         SameDeviceName(live.Link.PortName, aDeviceName) then
+         begin
+         Result := live.Name;
+         Exit;
+         end;
       end;
 end;
 

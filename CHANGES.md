@@ -41,6 +41,42 @@ rename this "## Unreleased" to "### X.X.X (YYYY-MM-DD) — HANDLE", move it unde
 appropriate month group below, and bump tr4w/src/Version.pas to match.
 -->
 
+### 5.1.16 (2026-12-09) - NY4I
+
+#### First-run conversion (`uLegacyIniLocations`, `uFirstRunConvert`, `uSetupWizardForm`, `uLegacyIniPrompt`, `uProgramMain`) - Issues #440, #442, #447
+
+- New `uLegacyIniLocations` (candidate 4.x folders, picker start folder); `LegacyConversionArguments`
+  reused for a picked file. Dialog answer is `integer` (`TModalResult` is not visible in that unit).
+- `TRadioConfigStore.SeedFromLegacyIni` now runs at start-up before the ini-removal prompt (#443),
+  not only when Preferences opens with no tr4w.json. `uLegacyIniPrompt` fails closed.
+- The wizard logs its report one line per entry (`StringReplace` on `sLineBreak`).
+
+#### Radio validation (`uRadioConnectionCheck`, `uRadioRegistry.RegisteredSerialFrame`, `uRadioEditForm`) - Issues #437, #440
+
+- `uRadioConnectionCheck` validates a library radio against the registry; start-up names a bad
+  radio and Preferences refuses to save while one is present.
+
+#### Serial ports (`uSerialPort`, `uSerialDiagnosis`, `uPortHolder`, `logk1ea`) - Issues #434, #435, #438, #439, #446
+
+- Windows open errors carry the Win32 number and text; `PortHolderDescription` (main thread only,
+  open ports only) names the holder; `RotatorHoldingSerialPort`. Stop-bits error removed.
+- `CWKeyingLine` / `KeyerLinesText` log the keying line (RTS wins if both); `SetDTR`/`SetRTS` are
+  virtual; TRACE logs line changes. `FCWSpeedUnsupportedReported` makes the unsupported-speed
+  warning once per link (`FirstCWSpeedUnsupportedThisLink`).
+
+#### `.cfg` load (`LogCfg`, `uMessageImport`, `uFunctionKeys`, `uAltP`, `uLogStore`) - Issues #444, #445
+
+- D7 function-key memory lines (`CQ/EX CW MEMORY Fn=`, CONTROLFn, ALTFn, CAPTION) are not settings;
+  they raise one summary notice (`TakeConfigLoadNotice`) instead of a modal per line.
+- Memory arrays are guarded by `FunctionKeyMemorySlot`; caption reads use guarded getters. The
+  access violation's root cause is unproven (guard plus one out-of-range caption read fixed).
+
+#### Catalogues and CI (`i18n/*.po`, `publish-latest.yml`)
+
+- 17 new strings drafted (fuzzy) in all catalogues; corrected ko/ja/it/el/mn/ro Settings, Tools and
+  Radio captions; `tr4w_languages.res` rebuilt.
+- `publish-latest.yml` triggers on `released`, so promoting a pre-release publishes `latest.json`.
+
 ### 5.1.15 (2026-12-08) - NY4I
 
 #### CW method cell (`uStateBridge`, `uCWKeyerBase`, `logradio`, `uKeyerState`) - Issue #429

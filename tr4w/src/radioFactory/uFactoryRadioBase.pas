@@ -583,6 +583,7 @@ Type TFactoryRadioBase = class(TObject)
       FCWSpeedSent: integer;        // what we last pushed; 0 = nothing outstanding
       FCWSpeedSyncRefused: boolean; // the radio answered with a different number
       FCWSpeedSyncReported: boolean;// the one log line has been written
+      FCWSpeedUnsupportedReported: boolean; // "no speed command" said on this link
 
       FRadioModel: string;   // backing field for the radioModel property
 
@@ -1260,6 +1261,12 @@ Type TFactoryRadioBase = class(TObject)
         that is fixed, restarted or swapped gets a fresh hearing rather than
         being remembered as broken for the life of the program. *)
       procedure ResetCWSpeedSync;
+
+      (* A RADIO WITH NO KEYER-SPEED COMMAND SAYS SO ONCE PER LINK (issue #439).
+        True the first time it is asked on this link, False after that, until
+        ResetCWSpeedSync (every link-up) re-arms it. The driver's SetCWSpeed
+        logs only when this is True. *)
+      function FirstCWSpeedUnsupportedThisLink: boolean;
 
       (* IS THIS RADIO INHIBITED FROM RADIATING, AND WHY -- one coherent read
         of the pair SetTXInhibited writes.  False, with aReason '', for every
@@ -3199,6 +3206,13 @@ begin
    (* The log line too: a new session that refuses again is worth saying once
      more, and a reader of tr4w.log needs it against THIS connection. *)
    Self.FCWSpeedSyncReported := False;
+   Self.FCWSpeedUnsupportedReported := False;
+end;
+
+function TFactoryRadioBase.FirstCWSpeedUnsupportedThisLink: boolean;
+begin
+   Result := not Self.FCWSpeedUnsupportedReported;
+   Self.FCWSpeedUnsupportedReported := True;
 end;
 
 procedure TFactoryRadioBase.ResetPerLinkState;

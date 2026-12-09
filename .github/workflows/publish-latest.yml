@@ -31,7 +31,10 @@ name: Publish latest.json
 
 on:
   release:
-    types: [published]
+    # "released", not "published": promoting a pre-release to a release fires
+    # "released" and never "published", so 5.1.10, 5.1.13 and 5.1.15 were skipped.
+    # The pre-release guard on the job below still applies.
+    types: [released]
   workflow_dispatch:
 
 permissions:

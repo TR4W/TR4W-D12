@@ -100,6 +100,48 @@ procedure tSetupExchangeNumbers;
 procedure EnmuCFGFile(var FileString: string);
 procedure SetUpGlobalsAndInitialize;
 
+(* WHAT ONE CONFIG FILE LOAD SET ASIDE (issue 444, 2026-12-08).
+
+  A FUNCTION-KEY MEMORY LINE ('CQ CW MEMORY F1=', 'EX SSB MEMORY ALTF3
+  CAPTION=') is not a setting: the memories live in the contest log, and Tools
+  > Program messages > Import messages reads them out of an old .cfg.
+  EnmuCFGFile counts such a line and skips it, quietly -- it used to raise
+  the modal "Invalid statement" box once per line, 54 boxes for one D7 file.
+  The recogniser is LogCW.IsMessageMemoryName, the import's own.
+
+  A LINE NOT UNDERSTOOD is collected, not shown: ReadInConfigFile shows ONE
+  box for the whole file after the read (through showwarning, which stays
+  silent under /EXPORT and in the unit tests).
+
+  BeginConfigLoadReport clears both; ReadInConfigFile calls it at its top.
+  The two counts are public for the tests. *)
+procedure BeginConfigLoadReport;
+function ConfigLoadMemoryLineCount: integer;
+function ConfigLoadUnknownLineCount: integer;
+function ConfigLoadUnknownLine(aIndex: integer): string;
+
+(* THE NOTICE FOR THE MEMORY LINES -- pure: '' for none, else
+  SCfgMemoryLinesNotLoaded with the count and the file's name (no folder). *)
+function ConfigMemoryLinesNoticeText(const aFileName: string; aCount: integer): string;
+
+(* THE ONE BOX FOR THE LINES NOT UNDERSTOOD -- pure: '' for none, else the
+  heading, the first CONFIG_UNKNOWN_LINES_SHOWN lines (each already spelt
+  'Line N: text') and, when there are more, how many more. *)
+function ConfigUnknownLinesReportText(const aFileName: string;
+                                      const aLines: array of string): string;
+
+(* THE MEMORY-LINE NOTICE, ONCE, FOR WHOEVER CAN SHOW IT. A .cfg is read
+  before the main window exists, so the notice cannot be shown there (a
+  notice written before the window is lost); startup must show it once the
+  window is up, beside LooseCatalogueNotice (NOT WIRED YET, 2026-12-08:
+  uProgramMain was being edited for issue 443), and this answers '' after
+  the first call. Two loads in one start (the contest .cfg and the common
+  messages file) each add their own sentence. *)
+function TakeConfigLoadNotice: string;
+
+const
+  CONFIG_UNKNOWN_LINES_SHOWN = 5;
+
 var
   LineNumberInConfigFile                : integer;
   CurrentConfigFile                     : TCFGType;
@@ -125,6 +167,7 @@ uses
    (* ContestIdentity(Contest).CQExchangeDefault and the station it is
       handed -- tSetupExchangeNumbers (M7a). *)
    uContestRegistry,
+   uAppStrings,       // the config-load notice and box (issue 444)
    {$IFNDEF WINDOWS}
    (* WinKeySettings -- the WinKeyer's port, for the issue 423 clash report.
      Gated with its only use so the Windows unit graph and name resolution
@@ -757,6 +800,127 @@ begin
    end;
 end;
 
+(* WHAT ONE LOAD SET ASIDE -- see BeginConfigLoadReport in the interface.
+  Main thread only: the config files are read at startup. *)
+var
+  GConfigMemoryLines: integer = 0;
+  GConfigUnknownLines: array of string;
+  GConfigLoadNotice: string = '';
+
+procedure BeginConfigLoadReport;
+begin
+   GConfigMemoryLines := 0;
+   SetLength(GConfigUnknownLines, 0);
+end;
+
+function ConfigLoadMemoryLineCount: integer;
+begin
+   Result := GConfigMemoryLines;
+end;
+
+function ConfigLoadUnknownLineCount: integer;
+begin
+   Result := Length(GConfigUnknownLines);
+end;
+
+function ConfigLoadUnknownLine(aIndex: integer): string;
+begin
+   Result := '';
+   if (aIndex >= 0) and (aIndex < Length(GConfigUnknownLines)) then
+      begin
+      Result := GConfigUnknownLines[aIndex];
+      end;
+end;
+
+procedure NoteConfigUnknownLine(aLineNumber: integer; const aText: string);
+var
+   n: integer;
+begin
+   n := Length(GConfigUnknownLines);
+   SetLength(GConfigUnknownLines, n + 1);
+   GConfigUnknownLines[n] := UnicodeFormat(SCfgInvalidStatementLine, [aLineNumber, aText]);
+end;
+
+function ConfigMemoryLinesNoticeText(const aFileName: string; aCount: integer): string;
+begin
+   Result := '';
+   if aCount <= 0 then
+      begin
+      Exit;
+      end;
+   Result := UnicodeFormat(SCfgMemoryLinesNotLoaded, [aCount, ExtractFileName(aFileName)]);
+end;
+
+function ConfigUnknownLinesReportText(const aFileName: string;
+                                      const aLines: array of string): string;
+var
+   i: integer;
+begin
+   Result := '';
+   if Length(aLines) = 0 then
+      begin
+      Exit;
+      end;
+   Result := UnicodeFormat(SCfgInvalidStatements, [aFileName, Length(aLines)]);
+   for i := 0 to High(aLines) do
+      begin
+      if i >= CONFIG_UNKNOWN_LINES_SHOWN then
+         begin
+         Break;
+         end;
+      Result := Result + #13 + aLines[i];
+      end;
+   if Length(aLines) > CONFIG_UNKNOWN_LINES_SHOWN then
+      begin
+      Result := Result + #13 + UnicodeFormat(SCfgInvalidStatementsMore,
+                                             [Length(aLines) - CONFIG_UNKNOWN_LINES_SHOWN]);
+      end;
+end;
+
+function TakeConfigLoadNotice: string;
+begin
+   Result := GConfigLoadNotice;
+   GConfigLoadNotice := '';
+end;
+
+(* AFTER ONE FILE IS READ: one Info line and the pending notice for the memory
+  lines, and ONE box -- every line in the log -- for the lines not understood. *)
+procedure FinishConfigLoadReport(const aFileName: string);
+var
+   i: integer;
+   notice: string;
+begin
+   if GConfigMemoryLines > 0 then
+      begin
+      logger.Info('[Config] %s: %d function-key memory lines skipped -- the ' +
+                  'memories live in the contest log; Program messages > Import ' +
+                  'messages reads them from this file',
+                  [aFileName, GConfigMemoryLines]);
+      notice := ConfigMemoryLinesNoticeText(aFileName, GConfigMemoryLines);
+      if GConfigLoadNotice = '' then
+         begin
+         GConfigLoadNotice := notice;
+         end
+      else
+         begin
+         GConfigLoadNotice := GConfigLoadNotice + ' ' + notice;
+         end;
+      end;
+
+   if Length(GConfigUnknownLines) > 0 then
+      begin
+      logger.Warn('[Config] %s: %d lines not understood and ignored',
+                  [aFileName, Length(GConfigUnknownLines)]);
+      for i := 0 to High(GConfigUnknownLines) do
+         begin
+         logger.Warn('[Config]   %s', [GConfigUnknownLines[i]]);
+         end;
+      (* ONE BOX FOR THE FILE. showwarning logs its text too, and shows
+        nothing under /EXPORT or with no operator (the unit tests). *)
+      showwarning(ConfigUnknownLinesReportText(aFileName, GConfigUnknownLines));
+      end;
+end;
+
 procedure ReadInConfigFile(ConfigFileName: TCFGType);
 
 { This procedure will read in the config file which contains the
@@ -798,6 +962,9 @@ begin
     separated by four early exits. *)
   LineNumberInConfigFile := 0;
   CurrentConfigFile := ConfigFileName;
+  (* Per load, before any early exit (issue 444): a file not read sets
+    nothing aside. *)
+  BeginConfigLoadReport;
   (* A CONTEST FILE THAT IS A DATABASE IS NOT PARSED AS TEXT.
 
     The operator can now choose a .db in the New Contest dialog -- it is the
@@ -858,6 +1025,7 @@ begin
   (* AS STRINGS (issue 302): EnumerateLinesInFile cut every line at 255
     bytes, so a long .cfg value was shortened before anything read it. *)
   EnumerateTextLinesInFile(CFGFileName(ConfigFileName), EnmuCFGFile, True);
+  FinishConfigLoadReport(CFGFileName(ConfigFileName));
 
   // CW-state desync fix: the 'CW ENABLE' config command writes only Config.CWEnable,
   // but the actual transmit gate (SendCrypticCWString) and the Alt-K toggle
@@ -1081,13 +1249,25 @@ var
 
   if CurrentConfigFile = cfgCFG then
      begin
-     if LineNumberInConfigFile = 1 then
-       if ID <> 'MY CALL' then
-          begin
-          showwarning(TC_THEFIRSTCOMMANDINCONFIGFILEMUSTBE);
-          halt;
-          end;
+     if (LineNumberInConfigFile = 1) and (ID <> 'MY CALL') then
+        begin
+        showwarning(TC_THEFIRSTCOMMANDINCONFIGFILEMUSTBE);
+        halt;
+        end;
+     end;
 
+  (* A FUNCTION-KEY MEMORY LINE IS COUNTED AND SKIPPED (issue 444). The
+    memories live in the contest log; Program messages > Import messages
+    reads them from this file. BEFORE NoteCommandFromContestCFG, so a memory
+    name is never recorded as the contest's command, and before CheckCommand,
+    which no longer knows these names (its memory arm went 2026-09-14) and
+    refused each one with a modal box. A name the settings object owns is
+    never taken for one: the parser is lenient (it reads only the bank, the
+    mode letter and the key), and a real setting must not vanish here. *)
+  if IsMessageMemoryName(ID) and not CommandIsJSONOwned(ID) then
+     begin
+     inc(GConfigMemoryLines);
+     Exit;
      end;
 
   if CMD = 'SPACE' then
@@ -1144,9 +1324,9 @@ var
     contest's, so recording the provenance would be a lie that
     ApplyStoredCommands then acts on.
 
-    ACCEPTED, NOT REFUSED. Falling through to CheckCommand's failure arm shows
-    the MODAL "Invalid statement in config file" below, once per stale line,
-    about a .cfg that is otherwise perfectly good. The same reasoning as
+    ACCEPTED, NOT REFUSED. Falling through to CheckCommand's failure arm puts
+    the line in the "not understood" box shown after the read (one box per
+    file since issue 444), about a .cfg that is otherwise perfectly good. The same reasoning as
     uCFG.RETIRED_COMMANDS, and the same answer: say it in the log.
 
     THE MEMBERSHIP IS A PROPERTY OF THE SETTING, not a list here -- see
@@ -1195,48 +1375,13 @@ var
         end
      else
         begin
-        (* THE THIRD ARGUMENT WAS A POINTER, AND %s CANNOT CONSUME ONE.
-
-          @FileString^[1] is a PAnsiChar into a ShortString -- the Win32
-          habit of making a C string of it -- and an array of const carries
-          it as vtPointer, so SysUtils.Format raised EConvertError
-          ("Invalid argument index") instead of showing the message. The
-          refusal path therefore CRASHED THE PROGRAM rather than telling
-          the operator which line it could not read.
-
-          Latent since the pointer form was written, because it only fires
-          when a config line is actually refused. Found 2026-09-12 by the
-          golden corpus: WINTER FIELD DAY's .cfg carries TAIL END CW
-          MESSAGE, whose CFGCA row is commented out, so that set alone took
-          this path and exited 217.
-
-          AND THE FIRST ARGUMENT IS A POINTER TOO: CFGFilesArray was an
-          array[TCFGType] of PAnsiChar, so %s could not consume that one
-          either. Two pointers on one line, the same habit twice, and the
-          first one kept the crash alive after the third was fixed.
-
-          An array of const takes the strings themselves. *)
-        (* BUILT BY CONCATENATION, NOT BY Format. Two of the three arguments
-          were POINTERS -- CFGFilesArray was an array of PAnsiChar and
-          @FileString^[1] is a PAnsiChar into a ShortString -- which %s
-          cannot consume, so this path raised EConvertError and CRASHED the
-          program instead of naming the line it could not read. Fixing the
-          arguments was not enough; a message with no format string cannot
-          fail this way at all, and there is nothing here a format string
-          was buying.
-
-          AND FileString IS THE routine's PARAMETER here, not the
-          ShortString of the same name declared further up this unit. It
-          was a PShortString then, so a first attempt that replaced
-          @FileString^[1] with FileString changed nothing -- that was still
-          a pointer. Since pointer audit P16 (2026-11-05) the parameter is a
-          `var ShortString` and there is no dereference to forget -- and a
-          `var string` since issue 302 (2026-11-12). *)
-        showwarning(AnsiString(CFGFileName(CurrentConfigFile)) + ':' + #13
-                    + 'Invalid statement in config file.' + #13 + #13
-                    + 'Line ' + AnsiString(IntToStr(LineNumberInConfigFile))
-                    + #13 + FileString);
- //    halt;
+        (* COLLECTED, NOT SHOWN (issue 444): one box per refused line meant
+          54 boxes for one D7 file. ReadInConfigFile shows ONE box for the
+          file after the read (FinishConfigLoadReport). The box text is
+          built from strings, never pointers: the old per-line box once
+          CRASHED here (EConvertError, a PAnsiChar handed to %s; found by
+          the golden corpus 2026-09-12). *)
+        NoteConfigUnknownLine(LineNumberInConfigFile, FileString);
         end;
      end;
 

@@ -114,9 +114,14 @@ type
       So Windows keeps the single call it has always used and CW timing does
       not change. Every other platform gets FPC's unix arm, which is already
       the right primitive: one fpioctl(TIOCMBIS/TIOCMBIC), not a termios
-      round-trip. *)
-    procedure SetDTR(aOn: Boolean);
-    procedure SetRTS(aOn: Boolean);
+      round-trip.
+
+      VIRTUAL FOR ONE REASON: a unit test records which line the keyer drives
+      on a port it never opens (uTestKeyerPortApply, issue #446). A closed
+      port ignores both calls, so without the seam no test can see RTS move.
+      One VMT dispatch beside a 75 us EscapeCommFunction is not measurable. *)
+    procedure SetDTR(aOn: Boolean); virtual;
+    procedure SetRTS(aOn: Boolean); virtual;
 
     function ReadString(MaxLen: Integer): string;
     procedure WriteString(const S: string);
@@ -293,17 +298,21 @@ begin
    FHandle := SerOpen(AnsiString(DeviceName));
    if OpenFailed(FHandle) then
       begin
-      (* FIRST, BEFORE ANYTHING ELSE: the diagnosis reads errno, and any
-        intervening system call would overwrite it. It answers '' on Windows,
-        whose serial failures are deliberately unchanged. *)
+      (* FIRST, BEFORE ANYTHING ELSE: the diagnosis reads errno (POSIX) or
+        GetLastError (Windows, issue #434: 'Cannot open COM7 (error 5:
+        Access is denied)'), and any intervening system call would overwrite
+        it. *)
       why := DiagnoseSerialOpenFailure(FPortName);
       FHandle := NO_PORT;
       if why <> '' then
          begin
          (* Explicit: Exception.Create takes an AnsiString and this unit is
-           UTF-16. The text is a device name and errno prose, ASCII on every
-           platform TR4W runs on, so there is nothing to lose -- but the
-           conversion is written down rather than left to the compiler. *)
+           UTF-16. The OS text can be in the machine's language (Windows'
+           FormatMessage, POSIX strerror), so it is not always ASCII; the
+           conversion goes through DefaultSystemCodePage, and whether that
+           is lossless for a non-English Windows' text is NOT VERIFIED (issue
+           #434); the error NUMBER survives either way. Written down rather
+           than left to the compiler. *)
          raise ESerialError.Create(AnsiString(why));
          end;
       raise ESerialError.CreateFmt('Cannot open %s', [FPortName]);

@@ -212,6 +212,11 @@ type
       chkDetails: TCheckBox;
 
       pnlButtons: TPanel;
+      (* "Find my old settings..." (issue 447): the start-up conversion
+        question's button, offered again here for an operator who declined it
+        or whose 4.x ini was never found.  Station page only; see
+        FindOldSettingsOffered. *)
+      btnFindOldSettings: TButton;
       btnBack: TButton;
       btnNext: TButton;
       btnCancel: TButton;
@@ -224,6 +229,7 @@ type
       procedure btnBackClick(Sender: TObject);
       procedure btnNextClick(Sender: TObject);
       procedure btnCancelClick(Sender: TObject);
+      procedure btnFindOldSettingsClick(Sender: TObject);
       procedure edtCallChange(Sender: TObject);
       procedure DerivedFieldChange(Sender: TObject);
       procedure ChecklistChange(Sender: TObject);
@@ -300,6 +306,10 @@ type
       (* The callsign the callbook was last asked about, so a settled call is
         asked once. *)
       FCallbookCall: string;
+      (* THE LOG (issue 436): the page last written to the log, so a page is
+        logged when it is reached and not on every redraw of it. *)
+      FLoggedPage: TSetupPage;
+      FPageLogged: boolean;
 
       procedure ShowCountryFileState;
       procedure ShowEditorPage(const aPage: TSetupPage);
@@ -347,6 +357,10 @@ type
       procedure RememberShownStation;
       function OperatorChanged: boolean;
       procedure SplitPickedServer(aData: PtrInt);
+      function FindOldSettingsOffered: boolean;
+      function PageName(const aPage: TSetupPage): string;
+      function CurrentPageName: string;
+      procedure LogFinish(const aTicked: TSetupItems; const aReport: string);
    public
       constructor Create(AOwner: TComponent); override;
       destructor Destroy; override;
@@ -390,9 +404,14 @@ procedure ShowSetupWizard;
 
   Nothing is put into use: the radio, keyer and cluster are SAVED, and the
   startup that follows applies the saved active profile and cluster as it does
-  on every start.  The callsign it saves is what New Contest then offers. *)
+  on every start.  The callsign it saves is what New Contest then offers.
+
+  aFirstRun is True when no callsign is stored (False for --wizard on a
+  station that has one).  It is logged as the reason the wizard opened, and a
+  first run closed without creating anything ends with one notice saying what
+  is not set up and where to finish it (issue 440). *)
 function AskSetupWizardAtStartup: boolean;
-procedure RunSetupWizardAtStartup;
+procedure RunSetupWizardAtStartup(const aFirstRun: boolean);
 
 implementation
 
@@ -419,6 +438,9 @@ uses
    uRadioConfigApply,   // ApplyAndStoreCommand, StationCommandValue, ApplyProfile ...
    uPrefsForm,          // PreferencesIsShowing, LoadClusterDirectory ...
    uLCLFormHelpers,     // OwnFormByMainWindow, FitCaptionColumn, WrappedTextHeight
+   TypInfo,             // GetEnumName -- a page's and an item's name in the log
+   uFirstRunConvert,    // PickAndConvertLegacyIni -- "Find my old settings..." (issue 447)
+   uTR4WStrings,        // RC_TOOLS, RC_SETTINGS, RC_CATANDCW -- the menu's captions (issue 440)
    uAppStrings,
    uAppPaths,           // DownloadedDataFilePath, HelpDir
    uEmbeddedTranslations, // ActiveUILanguage -- which help catalogue to load
@@ -504,6 +526,7 @@ begin
 
    if gSetupWizard = nil then
       begin
+      logger.Info('[SetupWizard] opened from the menu');
       gSetupWizard := TfrmSetupWizard.Create(nil);
       (* OWNED BY THE MAIN WINDOW, unlike a tool window (issue #1): a wizard
         is meant to stay in front of the window it is setting up, and at
@@ -525,17 +548,43 @@ begin
                          [mrYes, 'IsDefault', mrNo], 0) = mrYes;
 end;
 
-procedure RunSetupWizardAtStartup;
+procedure RunSetupWizardAtStartup(const aFirstRun: boolean);
 var
    wizard: TfrmSetupWizard;
+   finished: boolean;
 begin
+   if aFirstRun then
+      begin
+      logger.Info('[SetupWizard] opened at startup: no callsign stored');
+      end
+   else
+      begin
+      logger.Info('[SetupWizard] opened at startup: --wizard');
+      end;
+
    wizard := TfrmSetupWizard.Create(nil);
    try
       wizard.FStartupMode := True;
       wizard.ShowModal;
+      (* Created, or the settings were converted from an earlier version
+        (btnFindOldSettingsClick sets FCommitted for that too). *)
+      finished := wizard.FCommitted;
    finally
       wizard.Free;
    end;
+
+   (* A FIRST RUN LEFT UNFINISHED SAYS SO, ONCE (issue 440): nothing was saved,
+     and the operator is about to meet New Contest with no radio.  The menu
+     paths are the menu's own captions, so the notice and the menu cannot
+     name different things.  Asked after the wizard is gone, never from
+     inside its modal loop. *)
+   if aFirstRun and (not finished) then
+      begin
+      logger.Info('[SetupWizard] first run closed without creating anything -- ' +
+                  'telling the operator where to finish');
+      ShowMessage(Format(SWizNotFinished,
+                         [RC_TOOLS, SWizMenu, RC_SETTINGS, RC_CATANDCW]));
+      end;
 end;
 
 { TfrmSetupWizard }
@@ -755,6 +804,7 @@ begin
 
    btnBack.Caption        := SWizBack;
    btnCancel.Caption      := SWizCancel;
+   btnFindOldSettings.Caption := SFirstRunConvertFind;
 end;
 
 (* WHAT THE STATION HOLDS NOW -- the same values the Preferences Station page
@@ -1293,6 +1343,17 @@ begin
 
    lblHeading.Caption := heading;
    lblIntro.Caption   := intro;
+
+   (* EACH PAGE REACHED, ONCE (issue 436) -- this routine also redraws the
+     page it is on (a ticked box, a resize), and that is not a step. *)
+   if (not FPageLogged) or (FLoggedPage <> page) then
+      begin
+      logger.Info('[SetupWizard] page %d of %d: %s',
+                  [FIndex + 1, Length(FPlan), PageName(page)]);
+      FLoggedPage := page;
+      FPageLogged := True;
+      end;
+
    ShowEditorPage(page);
    pgPages.ActivePage := SheetFor(page);
    (* THE LOGGER EDITOR AGAIN, NOW ITS SHEET IS THE ONE SHOWING: a word-wrapped
@@ -1321,6 +1382,9 @@ begin
    page := FPlan[FIndex];
 
    lblStep.Caption := Format(SWizStepOf, [FIndex + 1, Length(FPlan)]);
+
+   btnFindOldSettings.Visible := (page = spStation) and FindOldSettingsOffered;
+   btnFindOldSettings.Enabled := not FDownloading;
 
    if page = spResult then
       begin
@@ -2293,11 +2357,13 @@ begin
          begin
          Exit;
          end;
+      logger.Info('[SetupWizard] Create pressed on page %s', [CurrentPageName]);
       Commit;
       FIndex := IndexOfSetupPage(FPlan, spResult);
       end
    else
       begin
+      logger.Info('[SetupWizard] Next pressed on page %s', [CurrentPageName]);
       Inc(FIndex);
       end;
    ShowCurrentPage;
@@ -2307,6 +2373,7 @@ procedure TfrmSetupWizard.btnBackClick(Sender: TObject);
 begin
    if (FIndex > 0) and (not FDownloading) then
       begin
+      logger.Info('[SetupWizard] Back pressed on page %s', [CurrentPageName]);
       Dec(FIndex);
       ShowCurrentPage;
       end;
@@ -2314,11 +2381,116 @@ end;
 
 procedure TfrmSetupWizard.btnCancelClick(Sender: TObject);
 begin
+   (* The same button is Close on the result page. *)
+   if FPlan[FIndex] = spResult then
+      begin
+      logger.Info('[SetupWizard] Close pressed on the result page');
+      end
+   else
+      begin
+      logger.Info('[SetupWizard] Cancel pressed on page %s', [CurrentPageName]);
+      end;
    Close;
+end;
+
+(* "FIND MY OLD SETTINGS..." IS OFFERED where the wizard is setting up a
+  station that has not been configured by TR4W yet: a start-up run (no
+  callsign stored, or --wizard), or a settings file that does not exist.
+  Windows only (uFirstRunConvert.LegacyIniPickerAvailable).  Not after Create:
+  the converter would then overwrite what this run has just saved. *)
+function TfrmSetupWizard.FindOldSettingsOffered: boolean;
+begin
+   Result := LegacyIniPickerAvailable and
+             (not FCommitted) and
+             (FStartupMode or (not FileExists(TR4WConfigFileName)));
+end;
+
+(* THE PICKER AND THE CONVERTER, through the ONE routine the start-up question
+  also uses.  A conversion that wrote the settings file ends the wizard: what
+  is on screen was loaded before the conversion, and a Create now would write
+  it over the converted file.  At startup the program then loads the
+  converted file, as it does every start; from the menu, the running program
+  holds the old values, so the operator is told to restart. *)
+procedure TfrmSetupWizard.btnFindOldSettingsClick(Sender: TObject);
+begin
+   if FDownloading or (not FindOldSettingsOffered) then
+      begin
+      Exit;
+      end;
+   logger.Info('[SetupWizard] Find my old settings pressed on page %s', [CurrentPageName]);
+   if not PickAndConvertLegacyIni(TR4WConfigFileName) then
+      begin
+      logger.Info('[SetupWizard] nothing was converted; the wizard stays open');
+      Exit;
+      end;
+
+   logger.Info('[SetupWizard] settings converted from an earlier version -- closing the wizard');
+   (* Nothing on screen is the operator's to lose now, and the cancel notice
+     of a first run must not follow a conversion. *)
+   FCommitted := True;
+   if not FStartupMode then
+      begin
+      ShowMessage(SWizConvertedRestart);
+      end;
+   Close;
+end;
+
+function TfrmSetupWizard.PageName(const aPage: TSetupPage): string;
+begin
+   Result := GetEnumName(TypeInfo(TSetupPage), Ord(aPage));
+end;
+
+function TfrmSetupWizard.CurrentPageName: string;
+begin
+   if (FIndex >= 0) and (FIndex <= High(FPlan)) then
+      begin
+      Result := PageName(FPlan[FIndex]);
+      end
+   else
+      begin
+      Result := '?';
+      end;
+end;
+
+(* WHAT THE WIZARD CHOSE, IN THE LOG (issue 436), from the same report the
+  result page shows: the station call, the radio's name, type and port, the
+  keyer, the cluster server and login, the rotator and the logger's name.
+  Nothing secret is in it -- a password or key is never put into the report
+  (SetupDetailLines says only "set"), and the detail lines, which carry
+  operator-typed commands, are not logged at all. *)
+procedure TfrmSetupWizard.LogFinish(const aTicked: TSetupItems; const aReport: string);
+var
+   item: TSetupItem;
+   items: string;
+begin
+   items := '';
+   for item := Low(TSetupItem) to High(TSetupItem) do
+      begin
+      if item in aTicked then
+         begin
+         if items <> '' then
+            begin
+            items := items + ', ';
+            end;
+         items := items + GetEnumName(TypeInfo(TSetupItem), Ord(item));
+         end;
+      end;
+   if items = '' then
+      begin
+      items := 'none';
+      end;
+   logger.Info('[SetupWizard] finished: call %s, grid %s, items [%s]',
+               [Trim(edtCall.Text), Trim(edtGrid.Text), items]);
+   logger.Info('[SetupWizard] result: %s',
+               [StringReplace(AnsiString(Trim(aReport)), AnsiString(sLineBreak), ' | ', [rfReplaceAll])]);
 end;
 
 procedure TfrmSetupWizard.HandleShow(Sender: TObject);
 begin
+   (* AGAIN HERE, because a start-up run sets FStartupMode after the
+     constructor has drawn the buttons, and "Find my old settings..." depends
+     on it (FindOldSettingsOffered). *)
+   UpdateButtons;
    if (pgPages.ActivePage = tsStation) and edtCall.CanSetFocus then
       begin
       edtCall.SetFocus;
@@ -2328,6 +2500,16 @@ end;
 procedure TfrmSetupWizard.HandleClose(Sender: TObject; var Action: Forms.TCloseAction);
 begin
    FRotatorFinder.Cancel;
+   (* Every way out -- Cancel, Escape, the X -- reaches here once it is
+     allowed (issue 436). *)
+   if FCommitted then
+      begin
+      logger.Info('[SetupWizard] closed');
+      end
+   else
+      begin
+      logger.Info('[SetupWizard] closed on page %s; nothing was created', [CurrentPageName]);
+      end;
    (* Freed, not hidden: the next opening starts from what is on disk.
      Cancel before "Create configuration" has written nothing.
 
@@ -2759,6 +2941,7 @@ begin
       (* A hidden Preferences holds the libraries as they were; it re-reads
         them now, or its next save would undo this. *)
       PreferencesReloadAfterExternalSave;
+      LogFinish(ticked, report);
       FReportBrief := report;
       FReportDetails := report;
       if details <> '' then

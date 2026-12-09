@@ -6132,11 +6132,6 @@ msgstr "라디오 \"%s\" 제거?"
 msgid "(none)"
 msgstr "(없음)"
 
-#: ulclformhelpers.tc_prefs_noprofile
-#, fuzzy
-msgid "Select or create a station profile first."
-msgstr "역 프로필을 먼저 선택하거나 만듭니다."
-
 #: ulclformhelpers.tc_prefs_portconflict
 #, fuzzy
 msgid ""
@@ -6407,7 +6402,7 @@ msgstr "Windows 제어"
 #, fuzzy
 msgctxt "RC_TOOLS"
 msgid "Tools"
-msgstr "제품정보"
+msgstr "도구"
 
 #. Section: UEDITMESSAGE
 #: utr4wstrings:rc_beaconsm
@@ -6659,7 +6654,7 @@ msgstr "제품정보"
 #, fuzzy
 msgctxt "RC_SETTINGS"
 msgid "Settings"
-msgstr "지원하다"
+msgstr "설정"
 
 #. Section: UEDITMESSAGE
 #: utr4wstrings:rc_options
@@ -15030,3 +15025,117 @@ msgstr "선택 항목 가져오기(&I)"
 #, fuzzy, object-pascal-format
 msgid "%0:d of %1:d selected"
 msgstr "%1:d개 중 %0:d개 선택됨"
+
+# mt-seed: skip -- 2026-12-08, hand draft, not the engine: format specifiers, the literals (TR4W, D7, CFG) and the menu path (taken from this catalogue's own menu and button captions) checked by hand; fuzzy until a native reader checks it
+#: uappstrings.scfgmemorylinesnotloaded
+#, fuzzy, object-pascal-format
+msgid "Function-key message lines in %1:s not loaded: %0:d. To use them: Settings > Program messages > Import messages from a TR4W (D7) CFG file."
+msgstr "%1:s의 기능 키 메시지 줄이 로드되지 않았습니다: %0:d. 사용하려면: 설정 > 프로그램 메시지 > TR4W (D7) CFG 파일에서 메시지 가져오기."
+
+# mt-seed: skip -- 2026-12-08, hand draft, not the engine: format specifiers, the literals (TR4W, D7, CFG) and the menu path (taken from this catalogue's own menu and button captions) checked by hand; fuzzy until a native reader checks it
+#: uappstrings.scfginvalidstatements
+#, fuzzy, object-pascal-format
+msgid "%0:s: lines in this config file that were not understood and were ignored: %1:d"
+msgstr "%0:s: 이 설정 파일에서 인식되지 않아 무시된 줄: %1:d"
+
+# mt-seed: skip -- 2026-12-08, hand draft, not the engine: format specifiers, the literals (TR4W, D7, CFG) and the menu path (taken from this catalogue's own menu and button captions) checked by hand; fuzzy until a native reader checks it
+#: uappstrings.scfginvalidstatementline
+#, fuzzy, object-pascal-format
+msgid "Line %0:d: %1:s"
+msgstr "줄 %0:d: %1:s"
+
+# mt-seed: skip -- 2026-12-08, hand draft, not the engine: format specifiers, the literals (TR4W, D7, CFG) and the menu path (taken from this catalogue's own menu and button captions) checked by hand; fuzzy until a native reader checks it
+#: uappstrings.scfginvalidstatementsmore
+#, fuzzy, object-pascal-format
+msgid "Not shown here: %0:d more (the log lists them all)."
+msgstr "여기에 표시되지 않음: %0:d개 더 (프로그램 로그에 모두 기록됨)."
+
+# mt-seed: skip -- 2026-12-08, hand draft, not the engine: format specifiers, line breaks, the file-dialog filter (every | and pattern) and the literals (TR4W, tr4w.ini, IP) checked by hand; menu and window words taken from this catalogue; fuzzy until a native reader checks it
+#: uappstrings.sfirstrunconvertfind
+#, fuzzy
+msgid "Find my old settings..."
+msgstr "이전 설정 찾기..."
+
+# mt-seed: skip -- 2026-12-08, hand draft, not the engine: format specifiers, line breaks, the file-dialog filter (every | and pattern) and the literals (TR4W, tr4w.ini, IP) checked by hand; menu and window words taken from this catalogue; fuzzy until a native reader checks it
+#: uappstrings.sfirstrunconvertpicktitle
+#, fuzzy
+msgid "Choose the tr4w.ini of your earlier TR4W"
+msgstr "이전 TR4W의 tr4w.ini를 선택하세요"
+
+# mt-seed: skip -- 2026-12-08, hand draft, not the engine: format specifiers, line breaks, the file-dialog filter (every | and pattern) and the literals (TR4W, tr4w.ini, IP) checked by hand; menu and window words taken from this catalogue; fuzzy until a native reader checks it
+#: uappstrings.sfirstrunconvertpickfilter
+#, fuzzy
+msgid "TR4W settings (tr4w.ini)|tr4w.ini|Settings files (*.ini)|*.ini|All files|*"
+msgstr "TR4W 설정 (tr4w.ini)|tr4w.ini|설정 파일 (*.ini)|*.ini|모든 파일|*"
+
+# mt-seed: skip -- 2026-12-08, hand draft, not the engine: format specifiers, line breaks, the file-dialog filter (every | and pattern) and the literals (TR4W, tr4w.ini, IP) checked by hand; menu and window words taken from this catalogue; fuzzy until a native reader checks it
+#: uappstrings.swizconvertedrestart
+#, fuzzy
+msgid "Your earlier settings were converted. Restart TR4W to use them."
+msgstr "이전 설정을 변환했습니다. 사용하려면 TR4W를 다시 시작하세요."
+
+# mt-seed: skip -- 2026-12-08, hand draft, not the engine: format specifiers, line breaks, the file-dialog filter (every | and pattern) and the literals (TR4W, tr4w.ini, IP) checked by hand; menu and window words taken from this catalogue; fuzzy until a native reader checks it
+#: uappstrings.swiznotfinished
+#, fuzzy, object-pascal-format
+msgid ""
+"The setup was not finished, so nothing was saved: TR4W has no callsign and no radio set up yet.\n"
+"\n"
+"To finish it later, use %0:s > %1:s. A radio can also be set up in %2:s > %3:s."
+msgstr ""
+"설정이 완료되지 않아 아무것도 저장되지 않았습니다: TR4W에 아직 호출 부호와 무전기가 설정되지 않았습니다.\n"
+"\n"
+"나중에 완료하려면 %0:s > %1:s를 사용하세요. 무전기는 %2:s > %3:s에서도 설정할 수 있습니다."
+
+# mt-seed: skip -- 2026-12-08, hand draft, not the engine: format specifiers, line breaks, the file-dialog filter (every | and pattern) and the literals (TR4W, tr4w.ini, IP) checked by hand; menu and window words taken from this catalogue; fuzzy until a native reader checks it
+#: uappstrings.sprefsnoprofilehow
+#, fuzzy
+msgid ""
+"No station profile is selected.\n"
+"\n"
+"A station profile says which radio from the list above is Radio 1 (and Radio 2). Choose one in the Station profile box, or create one now. If the radio list is empty, add your radio to it first."
+msgstr ""
+"스테이션 프로필이 선택되지 않았습니다.\n"
+"\n"
+"스테이션 프로필은 위 목록의 어느 무전기가 라디오 1(및 라디오 2)인지 정합니다. 스테이션 프로필 상자에서 하나를 선택하거나 지금 새로 만드세요. 무전기 목록이 비어 있으면 먼저 무전기를 추가하세요."
+
+# mt-seed: skip -- 2026-12-08, hand draft, not the engine: format specifiers, line breaks, the file-dialog filter (every | and pattern) and the literals (TR4W, tr4w.ini, IP) checked by hand; menu and window words taken from this catalogue; fuzzy until a native reader checks it
+#: uappstrings.sprefsnoprofilecreate
+#, fuzzy
+msgid "Create a profile..."
+msgstr "프로필 만들기..."
+
+# mt-seed: skip -- 2026-12-08, hand draft, not the engine: format specifiers, line breaks, the file-dialog filter (every | and pattern) and the literals (TR4W, tr4w.ini, IP) checked by hand; menu and window words taken from this catalogue; fuzzy until a native reader checks it
+#: uappstrings.sradioconnectionserial
+#, fuzzy
+msgid "serial"
+msgstr "직렬"
+
+# mt-seed: skip -- 2026-12-08, hand draft, not the engine: format specifiers, line breaks, the file-dialog filter (every | and pattern) and the literals (TR4W, tr4w.ini, IP) checked by hand; menu and window words taken from this catalogue; fuzzy until a native reader checks it
+#: uappstrings.sradioconnectionnetwork
+#, fuzzy
+msgid "network"
+msgstr "네트워크"
+
+# mt-seed: skip -- 2026-12-08, hand draft, not the engine: format specifiers, line breaks, the file-dialog filter (every | and pattern) and the literals (TR4W, tr4w.ini, IP) checked by hand; menu and window words taken from this catalogue; fuzzy until a native reader checks it
+#: uappstrings.sradioconnnoaddress
+#, fuzzy, object-pascal-format
+msgid "Radio \"%s\" is set to a network connection with no IP address. Enter the radio's address, or choose the serial connection if it is connected by cable."
+msgstr "무전기 \"%s\"이(가) IP 주소 없이 네트워크 연결로 설정되어 있습니다. 무전기 주소를 입력하거나, 케이블로 연결된 경우 직렬 연결을 선택하세요."
+
+# mt-seed: skip -- 2026-12-08, hand draft, not the engine: format specifiers, line breaks, the file-dialog filter (every | and pattern) and the literals (TR4W, tr4w.ini, IP) checked by hand; menu and window words taken from this catalogue; fuzzy until a native reader checks it
+#: uappstrings.sradioconnnoport
+#, fuzzy, object-pascal-format
+msgid "Radio \"%s\" is set to a network connection with no port, and the %s has no default port. Enter the port number."
+msgstr "무전기 \"%s\"이(가) 포트 없이 네트워크 연결로 설정되어 있으며, %s에는 기본 포트가 없습니다. 포트 번호를 입력하세요."
+
+# mt-seed: skip -- 2026-12-08, hand draft, not the engine: format specifiers, line breaks, the file-dialog filter (every | and pattern) and the literals (TR4W, tr4w.ini, IP) checked by hand; menu and window words taken from this catalogue; fuzzy until a native reader checks it
+#: uappstrings.sradioconnlinknotoffered
+#, fuzzy, object-pascal-format
+msgid "Radio \"%s\" is set to a %s connection, which the %s does not offer. Choose the %s connection."
+msgstr "무전기 \"%s\"이(가) %s 연결로 설정되어 있지만 %s은(는) 이 연결을 지원하지 않습니다. %s 연결을 선택하세요."
+
+# mt-seed: skip -- 2026-12-08, hand draft, not the engine: format specifiers, line breaks, the file-dialog filter (every | and pattern) and the literals (TR4W, tr4w.ini, IP) checked by hand; menu and window words taken from this catalogue; fuzzy until a native reader checks it
+#: uappstrings.sradioconnnodriver
+#, fuzzy, object-pascal-format
+msgid "Radio \"%s\" is not connected: no driver could be built for type \"%s\" on a %s connection. Open Preferences, Radios, and choose its type again."
+msgstr "무전기 \"%s\"이(가) 연결되지 않았습니다: 종류 \"%s\"에 대해 %s 연결용 드라이버를 만들 수 없습니다. 설정의 라디오를 열고 종류를 다시 선택하세요."

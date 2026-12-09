@@ -2877,6 +2877,26 @@ msgctxt "uappstrings.salreadyrunningtitle"
 msgid "TR4W"
 msgstr ""
 
+#: uappstrings.scfginvalidstatementline
+#, object-pascal-format
+msgid "Line %0:d: %1:s"
+msgstr ""
+
+#: uappstrings.scfginvalidstatements
+#, object-pascal-format
+msgid "%0:s: lines in this config file that were not understood and were ignored: %1:d"
+msgstr ""
+
+#: uappstrings.scfginvalidstatementsmore
+#, object-pascal-format
+msgid "Not shown here: %0:d more (the log lists them all)."
+msgstr ""
+
+#: uappstrings.scfgmemorylinesnotloaded
+#, object-pascal-format
+msgid "Function-key message lines in %1:s not loaded: %0:d. To use them: Settings > Program messages > Import messages from a TR4W (D7) CFG file."
+msgstr ""
+
 #: uappstrings.sctydownloadfailed
 #, object-pascal-format
 msgid ""
@@ -2914,6 +2934,18 @@ msgstr ""
 
 #: uappstrings.seditqsomypowerclass
 msgid "Power class"
+msgstr ""
+
+#: uappstrings.sfirstrunconvertfind
+msgid "Find my old settings..."
+msgstr ""
+
+#: uappstrings.sfirstrunconvertpickfilter
+msgid "TR4W settings (tr4w.ini)|tr4w.ini|Settings files (*.ini)|*.ini|All files|*"
+msgstr ""
+
+#: uappstrings.sfirstrunconvertpicktitle
+msgid "Choose the tr4w.ini of your earlier TR4W"
 msgstr ""
 
 #: uappstrings.simportcancel
@@ -3103,12 +3135,63 @@ msgstr ""
 msgid "The value of %s is not one this contest accepts."
 msgstr ""
 
+#: uappstrings.sprefsnoprofilecreate
+msgid "Create a profile..."
+msgstr ""
+
+#: uappstrings.sprefsnoprofilehow
+msgid ""
+"No station profile is selected.\n"
+"\n"
+"A station profile says which radio from the list above is Radio 1 (and Radio 2). Choose one in the Station profile box, or create one now. If the radio list is empty, add your radio to it first."
+msgstr ""
+
+#: uappstrings.sradioconnectionnetwork
+msgid "network"
+msgstr ""
+
+#: uappstrings.sradioconnectionserial
+msgid "serial"
+msgstr ""
+
+#: uappstrings.sradioconnlinknotoffered
+#, object-pascal-format
+msgid "Radio \"%s\" is set to a %s connection, which the %s does not offer. Choose the %s connection."
+msgstr ""
+
+#: uappstrings.sradioconnnoaddress
+#, object-pascal-format
+msgid "Radio \"%s\" is set to a network connection with no IP address. Enter the radio's address, or choose the serial connection if it is connected by cable."
+msgstr ""
+
+#: uappstrings.sradioconnnodriver
+#, object-pascal-format
+msgid "Radio \"%s\" is not connected: no driver could be built for type \"%s\" on a %s connection. Open Preferences, Radios, and choose its type again."
+msgstr ""
+
+#: uappstrings.sradioconnnoport
+#, object-pascal-format
+msgid "Radio \"%s\" is set to a network connection with no port, and the %s has no default port. Enter the port number."
+msgstr ""
+
 #: uappstrings.sstationfieldpowerclass
 msgid "The power class is one letter: H, M, L or P."
 msgstr ""
 
 #: uappstrings.sstationfieldprefecture
 msgid "A prefecture is a JARL number of up to three digits, or a two-letter code."
+msgstr ""
+
+#: uappstrings.swizconvertedrestart
+msgid "Your earlier settings were converted. Restart TR4W to use them."
+msgstr ""
+
+#: uappstrings.swiznotfinished
+#, object-pascal-format
+msgid ""
+"The setup was not finished, so nothing was saved: TR4W has no callsign and no radio set up yet.\n"
+"\n"
+"To finish it later, use %0:s > %1:s. A radio can also be set up in %2:s > %3:s."
 msgstr ""
 
 #: ulclformhelpers.tc_prefs_activelabel
@@ -3138,10 +3221,6 @@ msgstr ""
 
 #: ulclformhelpers.tc_prefs_none
 msgid "(none)"
-msgstr ""
-
-#: ulclformhelpers.tc_prefs_noprofile
-msgid "Select or create a station profile first."
 msgstr ""
 
 #: ulclformhelpers.tc_prefs_portconflict

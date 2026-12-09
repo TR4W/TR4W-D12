@@ -165,6 +165,8 @@ uses
    uTestCWByCATTimer    in 'uTestCWByCATTimer.pas',
    uRadioConfigStore    in '..\..\src\uRadioConfigStore.pas',
    uTestRadioConfigStore in 'uTestRadioConfigStore.pas',
+   uRadioConnectionCheck in '..\..\src\uRadioConnectionCheck.pas',
+   uTestRadioConnectionCheck in 'uTestRadioConnectionCheck.pas',
    uRotatorBase in '..\..\src\rotatorFactory\uRotatorBase.pas',
    uRotatorControl in '..\..\src\uRotatorControl.pas',
    uRotatorRegistry in '..\..\src\rotatorFactory\uRotatorRegistry.pas',
@@ -696,6 +698,7 @@ uses
    uTestPortAddress in 'uTestPortAddress.pas',
    uTestSerialLinkKind in 'uTestSerialLinkKind.pas',
    uTestSerialDiagnosis in 'uTestSerialDiagnosis.pas',
+   uTestPortHolder in 'uTestPortHolder.pas',
    uTestSettingsModel in 'uTestSettingsModel.pas',
    uTestSettingsConvert in 'uTestSettingsConvert.pas',
    uSettingsConvert in '..\..\src\uSettingsConvert.pas',
@@ -1200,6 +1203,9 @@ uTestContestFileKind       in 'uTestContestFileKind.pas',
    (* Issue 302: a setting's value arrives whole -- longer than 255
       characters, and outside ASCII -- on every route to the settings object. *)
    uTestSettingValueWidth in 'uTestSettingValueWidth.pas',
+   (* Issue 444: a .cfg's function-key memory lines are counted and skipped,
+      and the lines not understood are reported once for the file. *)
+   uTestCfgMemoryLines in 'uTestCfgMemoryLines.pas',
    (* Shipped .dom files against their sponsor's list: LABRE's 28 codes and
       HQ, EUDX's regions only (UDC cross-walk leads, 2026-10-19). *)
    uTestShippedDomLists in 'uTestShippedDomLists.pas',
@@ -1211,6 +1217,9 @@ uTestContestFileKind       in 'uTestContestFileKind.pas',
    uTestInboundADIFRecord in 'uTestInboundADIFRecord.pas',
    uTestLegacyConversionCheck in 'uTestLegacyConversionCheck.pas',
    uLegacyConversionCheck in '..\..\src\uLegacyConversionCheck.pas',
+   (* Where a 4.x tr4w.ini is looked for (issue 447). *)
+   uTestLegacyIniLocations in 'uTestLegacyIniLocations.pas',
+   uLegacyIniLocations in '..\..\src\uLegacyIniLocations.pas',
    uTestClusterTokens   in 'uTestClusterTokens.pas',
    uClusterHostList     in '..\..\src\uClusterHostList.pas',
    uTestClusterHostList in 'uTestClusterHostList.pas',
@@ -1433,6 +1442,7 @@ begin
    RegisterSuite(TDomQTHTableReloadTests.Create('DomQTHTableReload'));
    RegisterSuite(TEnumerateLinesTests.Create('EnumerateLines'));
    RegisterSuite(TSettingValueWidthTests.Create('SettingValueWidth'));
+   RegisterSuite(TCfgMemoryLinesTests.Create('CfgMemoryLines'));
    RegisterSuite(TShippedDomListsTests.Create('ShippedDomLists'));
    RegisterSuite(TDomesticCountryListTests.Create('DomesticCountryList'));
    RegisterSuite(TCRC32Tests.Create('CRC32'));
@@ -1503,6 +1513,7 @@ begin
    RegisterSuite(TComPortEnumeratorTests.Create('ComPortEnumerator'));
    RegisterSuite(TPortAddressTests.Create('PortAddress'));
    RegisterSuite(TSerialLinkKindTests.Create('SerialLinkKind'));
+   RegisterSuite(TPortHolderTests.Create('PortHolder'));
    RegisterSuite(TSerialDiagnosisTests.Create('SerialDiagnosis'));
    RegisterSuite(TSettingsModelTests.Create('SettingsModel'));
    RegisterSuite(TSettingsConvertTests.Create('SettingsConvert'));
@@ -1636,6 +1647,7 @@ begin
    RegisterSuite(TSettingsFreshInstallTests.Create('SettingsFreshInstall'));
    RegisterSuite(TInboundADIFRecordTests.Create('InboundADIFRecord'));
    RegisterSuite(TLegacyConversionCheckTests.Create('LegacyConversionCheck'));
+   RegisterSuite(TLegacyIniLocationsTests.Create('LegacyIniLocations'));
    RegisterSuite(TUILanguageTests.Create('UILanguage'));
    RegisterSuite(TLogRepositoryTests.Create('LogRepository'));
    RegisterSuite(TLogContestStatementsTests.Create('LogContestStatements'));
@@ -1680,6 +1692,7 @@ begin
    RegisterSuite(TK4SpectrumCropTests.Create('K4SpectrumCrop'));
    RegisterSuite(TCWByCATTimerTests.Create('CWByCATTimer'));
    RegisterSuite(TRadioConfigStoreTests.Create('RadioConfigStore'));
+   RegisterSuite(TRadioConnectionCheckTests.Create('RadioConnectionCheck'));
    RegisterSuite(TRadioConfigLegacyMapTests.Create('RadioConfigLegacyMap'));
    RegisterSuite(TKeyerPortApplyTests.Create('KeyerPortApply'));
    RegisterSuite(TKeyerConfigStoreTests.Create('KeyerConfigStore'));

@@ -6893,11 +6893,6 @@ msgstr "删除收音机“%s ” ?"
 msgid "(none)"
 msgstr "(无)"
 
-#: ulclformhelpers.tc_prefs_noprofile
-#, fuzzy
-msgid "Select or create a station profile first."
-msgstr "先选择或创建站名简介 ."
-
 #: ulclformhelpers.tc_prefs_portconflict
 #, fuzzy
 msgid ""
@@ -13862,3 +13857,117 @@ msgstr "导入所选(&I)"
 #, fuzzy, object-pascal-format
 msgid "%0:d of %1:d selected"
 msgstr "已选择 %0:d / %1:d"
+
+# mt-seed: skip -- 2026-12-08, hand draft, not the engine: format specifiers, the literals (TR4W, D7, CFG) and the menu path (taken from this catalogue's own menu and button captions) checked by hand; fuzzy until a native reader checks it
+#: uappstrings.scfgmemorylinesnotloaded
+#, fuzzy, object-pascal-format
+msgid "Function-key message lines in %1:s not loaded: %0:d. To use them: Settings > Program messages > Import messages from a TR4W (D7) CFG file."
+msgstr "%1:s 中未加载的功能键消息行：%0:d。如需使用：设置 > 程序信息 > 从 TR4W (D7) CFG 文件导入消息。"
+
+# mt-seed: skip -- 2026-12-08, hand draft, not the engine: format specifiers, the literals (TR4W, D7, CFG) and the menu path (taken from this catalogue's own menu and button captions) checked by hand; fuzzy until a native reader checks it
+#: uappstrings.scfginvalidstatements
+#, fuzzy, object-pascal-format
+msgid "%0:s: lines in this config file that were not understood and were ignored: %1:d"
+msgstr "%0:s：此配置文件中无法识别并已忽略的行：%1:d"
+
+# mt-seed: skip -- 2026-12-08, hand draft, not the engine: format specifiers, the literals (TR4W, D7, CFG) and the menu path (taken from this catalogue's own menu and button captions) checked by hand; fuzzy until a native reader checks it
+#: uappstrings.scfginvalidstatementline
+#, fuzzy, object-pascal-format
+msgid "Line %0:d: %1:s"
+msgstr "第 %0:d 行：%1:s"
+
+# mt-seed: skip -- 2026-12-08, hand draft, not the engine: format specifiers, the literals (TR4W, D7, CFG) and the menu path (taken from this catalogue's own menu and button captions) checked by hand; fuzzy until a native reader checks it
+#: uappstrings.scfginvalidstatementsmore
+#, fuzzy, object-pascal-format
+msgid "Not shown here: %0:d more (the log lists them all)."
+msgstr "此处未显示：另有 %0:d 行（程序日志列出了全部）。"
+
+# mt-seed: skip -- 2026-12-08, hand draft, not the engine: format specifiers, line breaks, the file-dialog filter (every | and pattern) and the literals (TR4W, tr4w.ini, IP) checked by hand; menu and window words taken from this catalogue; fuzzy until a native reader checks it
+#: uappstrings.sfirstrunconvertfind
+#, fuzzy
+msgid "Find my old settings..."
+msgstr "查找我的旧设置..."
+
+# mt-seed: skip -- 2026-12-08, hand draft, not the engine: format specifiers, line breaks, the file-dialog filter (every | and pattern) and the literals (TR4W, tr4w.ini, IP) checked by hand; menu and window words taken from this catalogue; fuzzy until a native reader checks it
+#: uappstrings.sfirstrunconvertpicktitle
+#, fuzzy
+msgid "Choose the tr4w.ini of your earlier TR4W"
+msgstr "选择早期 TR4W 的 tr4w.ini"
+
+# mt-seed: skip -- 2026-12-08, hand draft, not the engine: format specifiers, line breaks, the file-dialog filter (every | and pattern) and the literals (TR4W, tr4w.ini, IP) checked by hand; menu and window words taken from this catalogue; fuzzy until a native reader checks it
+#: uappstrings.sfirstrunconvertpickfilter
+#, fuzzy
+msgid "TR4W settings (tr4w.ini)|tr4w.ini|Settings files (*.ini)|*.ini|All files|*"
+msgstr "TR4W 设置 (tr4w.ini)|tr4w.ini|设置文件 (*.ini)|*.ini|所有文件|*"
+
+# mt-seed: skip -- 2026-12-08, hand draft, not the engine: format specifiers, line breaks, the file-dialog filter (every | and pattern) and the literals (TR4W, tr4w.ini, IP) checked by hand; menu and window words taken from this catalogue; fuzzy until a native reader checks it
+#: uappstrings.swizconvertedrestart
+#, fuzzy
+msgid "Your earlier settings were converted. Restart TR4W to use them."
+msgstr "已转换您早期的设置。请重新启动 TR4W 以使用这些设置。"
+
+# mt-seed: skip -- 2026-12-08, hand draft, not the engine: format specifiers, line breaks, the file-dialog filter (every | and pattern) and the literals (TR4W, tr4w.ini, IP) checked by hand; menu and window words taken from this catalogue; fuzzy until a native reader checks it
+#: uappstrings.swiznotfinished
+#, fuzzy, object-pascal-format
+msgid ""
+"The setup was not finished, so nothing was saved: TR4W has no callsign and no radio set up yet.\n"
+"\n"
+"To finish it later, use %0:s > %1:s. A radio can also be set up in %2:s > %3:s."
+msgstr ""
+"设置未完成，因此没有保存任何内容：TR4W 尚无呼号，也未设置电台。\n"
+"\n"
+"以后要完成设置，请使用 %0:s > %1:s。也可以在 %2:s > %3:s 中设置电台。"
+
+# mt-seed: skip -- 2026-12-08, hand draft, not the engine: format specifiers, line breaks, the file-dialog filter (every | and pattern) and the literals (TR4W, tr4w.ini, IP) checked by hand; menu and window words taken from this catalogue; fuzzy until a native reader checks it
+#: uappstrings.sprefsnoprofilehow
+#, fuzzy
+msgid ""
+"No station profile is selected.\n"
+"\n"
+"A station profile says which radio from the list above is Radio 1 (and Radio 2). Choose one in the Station profile box, or create one now. If the radio list is empty, add your radio to it first."
+msgstr ""
+"未选择电台配置文件。\n"
+"\n"
+"电台配置文件指定上面列表中的哪台电台是电台1（以及电台2）。请在“车站简介”框中选择一个，或立即创建一个。如果电台列表为空，请先添加您的电台。"
+
+# mt-seed: skip -- 2026-12-08, hand draft, not the engine: format specifiers, line breaks, the file-dialog filter (every | and pattern) and the literals (TR4W, tr4w.ini, IP) checked by hand; menu and window words taken from this catalogue; fuzzy until a native reader checks it
+#: uappstrings.sprefsnoprofilecreate
+#, fuzzy
+msgid "Create a profile..."
+msgstr "创建配置文件..."
+
+# mt-seed: skip -- 2026-12-08, hand draft, not the engine: format specifiers, line breaks, the file-dialog filter (every | and pattern) and the literals (TR4W, tr4w.ini, IP) checked by hand; menu and window words taken from this catalogue; fuzzy until a native reader checks it
+#: uappstrings.sradioconnectionserial
+#, fuzzy
+msgid "serial"
+msgstr "串口"
+
+# mt-seed: skip -- 2026-12-08, hand draft, not the engine: format specifiers, line breaks, the file-dialog filter (every | and pattern) and the literals (TR4W, tr4w.ini, IP) checked by hand; menu and window words taken from this catalogue; fuzzy until a native reader checks it
+#: uappstrings.sradioconnectionnetwork
+#, fuzzy
+msgid "network"
+msgstr "网络"
+
+# mt-seed: skip -- 2026-12-08, hand draft, not the engine: format specifiers, line breaks, the file-dialog filter (every | and pattern) and the literals (TR4W, tr4w.ini, IP) checked by hand; menu and window words taken from this catalogue; fuzzy until a native reader checks it
+#: uappstrings.sradioconnnoaddress
+#, fuzzy, object-pascal-format
+msgid "Radio \"%s\" is set to a network connection with no IP address. Enter the radio's address, or choose the serial connection if it is connected by cable."
+msgstr "电台“%s”设置为网络连接，但没有 IP 地址。请输入电台的地址；如果用电缆连接，请选择串口连接。"
+
+# mt-seed: skip -- 2026-12-08, hand draft, not the engine: format specifiers, line breaks, the file-dialog filter (every | and pattern) and the literals (TR4W, tr4w.ini, IP) checked by hand; menu and window words taken from this catalogue; fuzzy until a native reader checks it
+#: uappstrings.sradioconnnoport
+#, fuzzy, object-pascal-format
+msgid "Radio \"%s\" is set to a network connection with no port, and the %s has no default port. Enter the port number."
+msgstr "电台“%s”设置为网络连接，但没有端口，且 %s 没有默认端口。请输入端口号。"
+
+# mt-seed: skip -- 2026-12-08, hand draft, not the engine: format specifiers, line breaks, the file-dialog filter (every | and pattern) and the literals (TR4W, tr4w.ini, IP) checked by hand; menu and window words taken from this catalogue; fuzzy until a native reader checks it
+#: uappstrings.sradioconnlinknotoffered
+#, fuzzy, object-pascal-format
+msgid "Radio \"%s\" is set to a %s connection, which the %s does not offer. Choose the %s connection."
+msgstr "电台“%s”设置为 %s 连接，但 %s 不提供该连接。请选择 %s 连接。"
+
+# mt-seed: skip -- 2026-12-08, hand draft, not the engine: format specifiers, line breaks, the file-dialog filter (every | and pattern) and the literals (TR4W, tr4w.ini, IP) checked by hand; menu and window words taken from this catalogue; fuzzy until a native reader checks it
+#: uappstrings.sradioconnnodriver
+#, fuzzy, object-pascal-format
+msgid "Radio \"%s\" is not connected: no driver could be built for type \"%s\" on a %s connection. Open Preferences, Radios, and choose its type again."
+msgstr "电台“%s”未连接：无法为类型“%s”在 %s 连接上创建驱动程序。请打开 首选项 > 无线电，重新选择其类型。"

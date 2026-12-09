@@ -198,6 +198,34 @@ Log only -- no notice, no new user-visible string. PTT on the keyer port still
 loses to `wkTurnPTT` in `PTTOn`, and to `tPTTVIACAT` outside CW only (issue
 #427, below). Bench: `docs/BENCH_QUEUE.md`.
 
+**Every `[Keyer]` line states the lines through `LogRadio.KeyerLinesText`**
+(issue #446, 2026-12-08): `DTR=<setting> RTS=<setting>, CW on <DTR|RTS|no
+line>`, the last part from `CWKeyingLine`, so the log cannot disagree with
+the keying (both CW says `CW on RTS`). Open, shared attach, not-opened, the
+two DTR/RTS-disagree Warns, the two open failures and `CW will not key` (with
+a radio) all use it; a new keyer line does too. Known gap:
+`CPUKeyerCannotKeyReason` tests only for no port OBJECT, so a borrowed CAT
+port that is closed is not reported as "will not key".
+The line choice and write are `LogRadio.DriveCWLineLevel` (beside
+`DrivePTTLine`); `LOGK1EA.DriveCWLine` only applies `SerialInvert`.
+
+**At TRACE the CPU keyer logs ONE line per CW thread run, never one per
+element** (issue #438, 2026-12-08): `SetDTR`/`SetRTS` sit between
+`TurnOnActivePort` and `tCWSleep`, so a log call per element would be on the
+timing path. `CWThreadProc` reads `logger.IsTraceEnabled` once into
+`CWTraceRun`; `SendCWBufferStart` then only counts key-downs and reads
+`GetTickCount64` at the first key-down and each key-up; `LogCWTraceRun`
+writes `LOGK1EA.CWTraceRunText` after `PTTOff`. WHICH port object keys (the
+radio's own CAT port or a separate one, by OBJECT identity --
+`LogRadio.KeyerPortRoleText` / `KeyerPortObjectText`) is logged by
+`TCWKeyerCPU.SendString` on the MAIN thread, because it asks each radio's
+factory object. Do not move either onto the element path.
+The Yaesu `Keyer stop bits not set to 0` Error is gone (#435): 0 and 1 have
+both meant one stop bit since D7.
+`TSerialPort.SetDTR`/`SetRTS` are **virtual** so `uTestKeyerPortApply`'s
+recording port can see RTS move on a shared port -- the only test seam; do not
+make them static again.
+
 ## A keyer on the CAT port BORROWS the radio's port; no CAT PTT in CW (issue #427, 2026-12-07)
 
 K4 with CAT and keyer both on COM5 (DTR = CW, RTS = PTT): the keyer opened a
@@ -271,7 +299,7 @@ bank and the captions, where Q9 covered only CQ.
   `AnsiChar(Ord(aChar))`, never by an implicit `Char` -> `AnsiChar`
   conversion: that one goes through the code page and loses #128 and up.
 - **Importing an old .cfg's messages is the editor's OK, once per memory**
-  (issue #429 item 3, 2026-12-07; Tools > Program message > Import).
+  (issue #429 item 3, 2026-12-07; Settings > Program message > Import).
   `uMessageImport.CollectMessageImport` reads the file's bytes the way the
   loader did (column-1 comments, first `=`, spaces/tabs trimmed, a..z
   upper-cased), takes ONLY names `ParseMessageMemoryCommand` accepts, applies
@@ -303,6 +331,14 @@ bank and the captions, where Q9 covered only CQ.
   followed mrCancel (a literal in that array IS a vtAnsiString, measured);
   the cause inside the win32 task dialog was not measured -- do not rely on
   `QuestionDlg`'s default for a destructive question without a bench check.
+- **Only `LogCW` indexes `CQMemory` / `EXMemory` / the caption arrays**
+  (issue #445, 2026-12-08). Every read and write goes through a getter or
+  setter guarded by `FunctionKeyMemorySlot` -- the captions too, by
+  `GetCQCaptionMemoryString` / `GetEXCaptionMemoryString`. The Alt-P list read
+  them raw with `ActiveMode`, folding Digital only, so FM indexed row 5 of a
+  three-row array; an AnsiString read through a stray slot is a refcount
+  WRITE. `uTestOperatorCQMemory.Test_445_NoProbeOutsideTheTableTouchesASlot`
+  pins every setter and getter against stray keys and modes.
 - **A memory byte of #128 and up survives the log since f8d714f97**
   (`MessageBytesAsText` / `MessageTextAsBytes` in `uLogRepository`; it was
   stored as U+FFFD before). Rows written before that cannot be recovered.

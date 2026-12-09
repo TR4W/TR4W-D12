@@ -277,24 +277,18 @@ begin
      b := CHR(i + plus);
      if OpMode2 {OpMode} = CQOpMode then
         begin
-        (* One test, not two: the nil check went with the pointers. *)
-        if CQCaptionMemory[TempMode, b] <> '' then
-           begin
-           s := CQCaptionMemory[TempMode, b]
-           end
-        else
+        (* The caption, else the text -- both through the guarded getters
+          (issue #445). *)
+        s := GetCQCaptionMemoryString(TempMode, b);
+        if s = '' then
            begin
            s := GetCQMemoryString(TempMode, b);
            end;
         end
      else
         begin
-        (* One test, not two: the nil check went with the pointers. *)
-        if EXCaptionMemory[TempMode, b] <> '' then
-           begin
-           s := EXCaptionMemory[TempMode, b]
-           end
-        else
+        s := GetEXCaptionMemoryString(TempMode, b);
+        if s = '' then
            begin
            s := GetEXMemoryString(TempMode, b);
            end;

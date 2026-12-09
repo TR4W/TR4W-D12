@@ -139,6 +139,20 @@ function LegacyRadioStoreFileName: string;
 // unit exists to prevent.
 function SettingsDirectory: string;
 
+(* THE RADIO LIBRARY FROM tr4w.ini's [Radio] SECTION -- ONE ROUTINE, two
+  callers (issue 443): start-up, so it happens before the removal prompt can
+  delete the file, and Preferences' first-run branch. Opens the ini READ-ONLY
+  and only when it exists, seeds only an EMPTY library
+  (TRadioConfigStore.SeedFromLegacyIniIfEmpty), and logs one Info line when it
+  seeds. Answers the number of radios seeded, 0 when nothing happened. SAVES
+  NOTHING: the caller decides whether and when the store is written. *)
+function SeedRadioLibraryFromLegacyIni(const aStore: TRadioConfigStore): integer;
+
+(* True while settings\tr4w.ini still holds radios the given library lacks, so
+  removing the ini would lose them. FAILS CLOSED: an ini that cannot be read
+  answers True. *)
+function LegacyIniHoldsUnmigratedRadios(const aStore: TRadioConfigStore): boolean;
+
 // STARTUP ONLY.  Writes the active profile's keys into the configuration and
 // CheckCommands them -- and does NOTHING to the radios, because at startup they
 // do not exist yet and the normal CheckAndInitializePorts path is about to
@@ -2804,6 +2818,83 @@ begin
    Result := SettingsDirectory + 'tr4wradios.ini';
 end;
 
+function SeedRadioLibraryFromLegacyIni(const aStore: TRadioConfigStore): integer;
+var
+   iniName: string;
+   ini: TIniFile;
+begin
+   Result := 0;
+   iniName := SettingsDirectory + 'tr4w.ini';
+   if (aStore = nil) or (not FileExists(iniName)) then
+      begin
+      Exit;
+      end;
+
+   (* Read only: nothing here writes or calls UpdateFile, so the operator's
+     configuration cannot be damaged by seeding from it. *)
+   try
+      ini := TIniFile.Create(AnsiString(iniName));
+      try
+         Result := aStore.SeedFromLegacyIniIfEmpty(ini);
+      finally
+         ini.Free;
+      end;
+   except
+      on E: Exception do
+         begin
+         (* Reported, not raised: start-up carries on with the library it has,
+           and the removal prompt still refuses while the ini holds radios. *)
+         logger.Warn('[Radios] could not seed the radio library from %s -- %s',
+                     [iniName, E.Message]);
+         Result := 0;
+         Exit;
+         end;
+   end;
+
+   if Result > 0 then
+      begin
+      logger.Info('[Radios] migrated %d radio(s) from the [Radio] section of %s ' +
+                  'into the radio library (active profile "%s")',
+                  [Result, iniName, aStore.ActiveProfileName]);
+      end;
+end;
+
+function LegacyIniHoldsUnmigratedRadios(const aStore: TRadioConfigStore): boolean;
+var
+   iniName: string;
+   ini: TIniFile;
+begin
+   iniName := SettingsDirectory + 'tr4w.ini';
+   if not FileExists(iniName) then
+      begin
+      Result := False;
+      Exit;
+      end;
+   if aStore = nil then
+      begin
+      Result := True;
+      Exit;
+      end;
+
+   (* IF IN DOUBT, SAY YES: the answer gates the deletion of the only copy. *)
+   Result := True;
+   try
+      ini := TIniFile.Create(AnsiString(iniName));
+      try
+         Result := aStore.LegacyIniHoldsUnmigratedRadios(ini);
+      finally
+         ini.Free;
+      end;
+   except
+      on E: Exception do
+         begin
+         logger.Warn('[Radios] could not read %s to check its [Radio] section -- %s',
+                     [iniName, E.Message]);
+         Result := True;
+         end;
+   end;
+end;
+
 // The value the library WOULD render for one key -- read-only.  '' when the
 // slot is empty or the key is not in the rendered set.
 function RenderedValueFor(const aStore: TRadioConfigStore;
@@ -3001,6 +3092,26 @@ begin
       ApplyBandPlan(store);
       ApplyElementColors(store);
       ApplyActiveCluster(store);
+
+      (* THE RADIO LIBRARY FROM tr4w.ini's [Radio] SECTION (issue 443). Here,
+        at start-up, because the only other seeding was Preferences' first-run
+        branch -- reached only when tr4w.json is absent -- and the removal
+        prompt (uLegacyIniPrompt) could delete the ini first: a station
+        converted with tr4wconvert then started with radio=NONE and lost its
+        radio and keyer settings. Before the profile check below, so the seeded
+        Default profile is applied on this very run. Written back at once, like
+        the keyer seed, because the prompt asks the FILE whether the radios
+        arrived; a refused save leaves the ini's radios unmigrated on disk, and
+        the prompt then does not offer. *)
+      if SeedRadioLibraryFromLegacyIni(store) > 0 then
+         begin
+         if not SaveConfig(RadioStoreFileName, store, keyers, nil) then
+            begin
+            logger.Warn('[Radios] the migrated radio library could not be saved ' +
+                        'to %s -- it is used for this run and seeded again next start',
+                        [RadioStoreFileName]);
+            end;
+         end;
 
       (* THE STATION'S OLD FREQUENCY POLL RATE ONTO EVERY RADIO THAT HAS NONE
         (issue 235 step 3). After the ini seed, so a rate still only in

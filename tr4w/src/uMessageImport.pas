@@ -236,7 +236,7 @@ uses
   utils_text,        (* AnsiStringFromBytes *)
   CfgCmd,            (* SniffOutControlCharacters -- what the setters do *)
   uMessageText,      (* UpgradeMessageBookends -- likewise *)
-  LogCW,             (* ParseMessageMemoryCommand / MessageMemoryCommand, the memories *)
+  LogCW,             (* TryParseMessageMemoryName / MessageMemoryCommand, the memories *)
   uEditMessageForm,  (* MessageEditFits / ApplyAcceptedMessageEdit -- what OK runs *)
   uFunctionKeys,     (* FunctionKeyDisplayName -- 'Ctrl-F5' *)
   MainUnit,          (* logger *)
@@ -611,12 +611,12 @@ begin
    if aMemory.CQBank then
       begin
       aMemory.CurrentText := GetCQMemoryString(aMemory.Mode, aMemory.Key);
-      aMemory.CurrentCaption := CQCaptionMemory[aMemory.Mode, aMemory.Key];
+      aMemory.CurrentCaption := GetCQCaptionMemoryString(aMemory.Mode, aMemory.Key);
       end
    else
       begin
       aMemory.CurrentText := GetEXMemoryString(aMemory.Mode, aMemory.Key);
-      aMemory.CurrentCaption := EXCaptionMemory[aMemory.Mode, aMemory.Key];
+      aMemory.CurrentCaption := GetEXCaptionMemoryString(aMemory.Mode, aMemory.Key);
       end;
 end;
 
@@ -720,11 +720,10 @@ begin
          Continue;
          end;
 
-      (* THE PARSER TAKES A ShortString, so the length is asked first: a name
-        longer than 255 bytes is no memory name, and a cast would cut it into
-        one that might be. *)
-      if (Length(name) > 255) or
-         (not ParseMessageMemoryCommand(ShortString(name), cqBank, mode, key, isCaption)) then
+      (* THE ONE RECOGNISER (LogCW), which the .cfg loader asks too (issue
+        444): it refuses a name longer than 255 bytes before the parser's
+        ShortString could cut it into one that is a memory. *)
+      if not TryParseMessageMemoryName(name, cqBank, mode, key, isCaption) then
          begin
          NoteSkipped(Result, lineNo, name, srNotAMemory, 0);
          Continue;

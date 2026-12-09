@@ -85,10 +85,10 @@ repainted the band map and a menu toggle did not.
 **The `crS` statuses are over.** NY4I: *"csOwned, csjson, csnew were all migratory
 steps. Those concepts have no meaning any longer."* **`csRem` is gone entirely**
 — a withdrawn command is a NAME in `uCFG.RETIRED_COMMANDS`: accepted, logged once,
-ignored. That list exists because `LogCfg.pas:1262` shows a **modal** *"invalid
-statement in config file"* for a refused line, so an old ini naming a withdrawn
-feature would otherwise tell an operator their working configuration is invalid,
-once per stale line.
+ignored. That list exists because `LogCfg` shows a **modal** box for refused
+lines (one per file since issue 444, listing the first few), so an old file
+naming a withdrawn feature would otherwise tell an operator their working
+configuration is invalid.
 
 **A commented-out row and a `csRem` row were never the same set** — a test pins
 that in both directions.
@@ -306,6 +306,20 @@ which no property carries) is converted after de-streaming by
 `TR4WSettings.CarryFormerBackupFileName`, only when `BackupDestination` is
 absent; the next save drops it. Pinned by `uTestBackupCopier`'s setting suite.
 Use the same pair for the next rename that changes a value's meaning.
+
+## A .cfg's function-key memory lines are skipped, and refusals are ONE box (issue 444, 2026-12-08)
+
+`logcfg.EnmuCFGFile` asks `LogCW.IsMessageMemoryName` (the ONE recogniser;
+`uMessageImport.CollectMessageImport` asks `TryParseMessageMemoryName`, the same
+code) and counts and skips a memory line before `NoteCommandFromContestCFG`.
+A line `CheckCommand` refuses is collected (`NoteConfigUnknownLine`), and
+`ReadInConfigFile` shows ONE `showwarning` for the file
+(`ConfigUnknownLinesReportText`: count, first `CONFIG_UNKNOWN_LINES_SHOWN`,
+"and N more"). The memory count becomes one Info line and a pending notice,
+`TakeConfigLoadNotice`, which startup must show once the main window exists
+(a notice written before `CreateMainWindow` is lost) -- **not wired in
+`uProgramMain` as of this date**. Pinned by
+`uTestCfgMemoryLines`.
 
 ## Nothing touches `Settings` before `LoadSettingsForStartup`
 

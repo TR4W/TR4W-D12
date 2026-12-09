@@ -453,6 +453,16 @@ function NextRingSlot(Index: integer): integer;
 function PreviousRingSlot(Index: integer): integer;
 
 procedure SendCWBufferStart;
+
+(* THE TRACE LINE FOR ONE CW THREAD RUN (issue #438), pure so a test can read
+  it. aKeyDowns is the key-down elements the run asked for; whether a line
+  actually moved is aPortText's business (no port object, closed, no CW
+  line). aFirstDownTick/aLastUpTick are GetTickCount64 readings; a last
+  key-up that is missing or earlier than the first key-down gives no span. *)
+function CWTraceRunText(const aRadioName, aPortText, aLinesText: string;
+                        aKeyDowns: integer;
+                        aFirstDownTick, aLastUpTick: QWord): string;
+
 function CWThreadProc(aParameter: Pointer): DWORD; stdcall;
 function tDoABeep(aParameter: Pointer): DWORD; stdcall;
 procedure AutoCQTick;
@@ -545,6 +555,7 @@ uses
   LOGSUBS2,
   uRadioRegistry,
   uRadioPolling,
+  uPortHolder,   (* PortHolderDescription -- who in TR4W holds a port (issue 434) *)
   LogCW,
   MainUnit,
   LogWind,
@@ -567,6 +578,24 @@ type
 var
 
   CWElementLength                       : integer;
+
+  (* THE CW THREAD RUN'S TRACE SUMMARY (issue #438). At TRACE the log showed
+    every CAT byte and nothing of DTR/RTS keying, so "the keyer was open but
+    the radio never keyed" could not be told from "nothing was sent".
+
+    ONE LINE PER CW THREAD RUN, NOT ONE PER ELEMENT: SetDTR/SetRTS sit
+    between TurnOnActivePort and tCWSleep, so a log call per element would be
+    on the element's own timing path. What the thread does per element is a
+    boolean test and, only while CWTraceRun, an increment and a tick read.
+    The line is built after PTTOff, when nothing is being timed.
+
+    Written by the CW thread: CWThreadProc, and SendCWBufferStart, whose only
+    caller is CWThreadProc. CWTraceRun is decided once, at the start of the
+    run. *)
+  CWTraceRun                            : boolean;
+  CWTraceKeyDowns                       : integer;
+  CWTraceFirstDownTick                  : QWord;
+  CWTraceLastUpTick                     : QWord;
 
   CWLPT1Image                           : Byte = $08;
   CWLPT2Image                           : Byte = $08;
@@ -701,32 +730,12 @@ end;
   left in.
 
   WHICH LINE is LogRadio.CWKeyingLine -- the one rule, also what the main
-  window's CW method cell names (RTS wins if both are CW). *)
+  window's CW method cell names (RTS wins if both are CW). The line choice
+  and the write are LogRadio.DriveCWLineLevel (issue #446, so a test can see
+  them); the inversion stays here, with SerialInvert. *)
 procedure DriveCWLine(const aRadio: RadioPtr; const aKeyDown: boolean);
-var
-  line: TCWKeyingLine;
-  assert: boolean;
 begin
-  if (aRadio = nil) or (aRadio^.tKeyerSerialPort = nil) then
-     begin
-     Exit;
-     end;
-
-  line := CWKeyingLine(aRadio^.tr4w_keyer_DTR_state, aRadio^.tr4w_keyer_rts_state);
-  if line = cklNone then
-     begin
-     Exit;
-     end;
-
-  assert := aKeyDown xor SerialInvert;
-  if line = cklDTR then
-     begin
-     aRadio^.tKeyerSerialPort.SetDTR(assert);
-     end
-  else
-     begin
-     aRadio^.tKeyerSerialPort.SetRTS(assert);
-     end;
+  DriveCWLineLevel(aRadio, aKeyDown xor SerialInvert);
 end;
 
 procedure TurnOffActivePort;
@@ -1713,7 +1722,7 @@ end;
   ONE ROUTINE, TWO CALLERS. Radio1's and Radio2's arms of InitializeKeyer were
   the same forty lines written out twice, differing only in which radio record
   they read -- so a fix to one reached the other only if somebody noticed. The
-  Yaesu stop-bits warning, the open, the idle line states: all of it, twice.
+  open and the idle line states: all of it, twice.
 
   THE PORT OBJECT IS SHARED, keyed by port, and that is deliberate here: both
   radios may nominate the same keyer port and it can only be opened once. (That
@@ -1721,8 +1730,8 @@ end;
   share a line, and uRotatorControl says so.)
 
   THE SETTINGS ARE THE ONES Tree.InitializeSerialPort USED, exactly: 8 data
-  bits, no parity, two stop bits only when the radio asks for 2 (0 meant one,
-  and the Yaesu check below is why 0 is a value anyone passes), and DTR/RTS
+  bits, no parity, two stop bits only when the radio asks for 2 (0, the
+  store's default, and 1 both mean one), and DTR/RTS
   control enabled in the DCB followed immediately by a release of both lines.
   That last pair is what OpenRaw(..., True, True) then SetDTR/SetRTS(False)
   reproduces: enabled, but idle. *)
@@ -1732,6 +1741,7 @@ var
   stopBits: Byte;
   baud: integer;
   portName: string;
+  holder: string;
 begin
   (* NO KEYER PORT IS THE COMMON CASE (CAT, a WinKeyer, no CW at all), so it
     is not reported here. A station that sends CW through the CPU keyer with
@@ -1757,15 +1767,14 @@ begin
 
   if (port = nil) or (not port.IsOpen) then
      begin
-     if logger.IsErrorEnabled then
-        begin
-        if (uRadioRegistry.ManufacturerOf(aRadio^.RadioModel) = 'Yaesu') and
-           (aRadio^.RadioKeyerStopBits <> 0) then
-           begin
-           logger.Error('***** Keyer stop bits not set to 0 for a Yaesu radio');
-           end;
-        end;
-
+     (* THE YAESU STOP-BITS ERROR THAT STOOD HERE IS GONE (issue #435). It
+       logged '***** Keyer stop bits not set to 0 for a Yaesu radio' at Error
+       on every open of a Yaesu radio's keyer port with KEYER STOP BITS <> 0,
+       and it named no problem: 0 and 1 have both meant ONE stop bit since D7
+       (Tree.InitializeSerialPort: 2 gives TWOSTOPBITS, anything else
+       ONESTOPBIT), exactly as the test below still does. A tester's log
+       carried it 52 times beside the real cause -- an unopenable keyer port,
+       which has its own [Keyer] line below. *)
      if port = nil then
         begin
         (* One rule, one place -- uPortAddress.  This was a copy of it, and
@@ -1802,8 +1811,25 @@ begin
      except
         on E: Exception do
            begin
-           logger.Warn('[Keyer] %s keyer port %s is not available for keying: %s',
-                       [aRadio^.RadioName, portName, E.Message]);
+           (* WHO HOLDS IT, IF THAT IS TR4W ITSELF (issue 434): an access-denied
+             error looks the same whether the port belongs to another program or
+             to this one's own CAT connection. Main thread only; this routine
+             runs from the radio set-up, which is. *)
+           holder := PortHolderDescription(portName);
+           if holder <> '' then
+              begin
+              logger.Warn('[Keyer] %s keyer port %s is not available for keying: %s; %s is already open in TR4W as %s (%s)',
+                          [aRadio^.RadioName, portName, E.Message, portName, holder,
+                           KeyerLinesText(aRadio^.tr4w_keyer_DTR_state,
+                                          aRadio^.tr4w_keyer_rts_state)]);
+              end
+           else
+              begin
+              logger.Warn('[Keyer] %s keyer port %s is not available for keying: %s (%s)',
+                          [aRadio^.RadioName, portName, E.Message,
+                           KeyerLinesText(aRadio^.tr4w_keyer_DTR_state,
+                                          aRadio^.tr4w_keyer_rts_state)]);
+              end;
            Exit;
            end;
      end;
@@ -1811,8 +1837,10 @@ begin
 
   if not port.IsOpen then
      begin
-     logger.Warn('[Keyer] %s keyer port %s did not open; CW and PTT on it will not key',
-                 [aRadio^.RadioName, portName]);
+     logger.Warn('[Keyer] %s keyer port %s did not open; CW and PTT on it will not key (%s)',
+                 [aRadio^.RadioName, portName,
+                  KeyerLinesText(aRadio^.tr4w_keyer_DTR_state,
+                                 aRadio^.tr4w_keyer_rts_state)]);
      Exit;
      end;
 
@@ -1820,10 +1848,10 @@ begin
   (* SAID ON EVERY OPEN, including the second radio adopting a port the first
     already opened -- the line that was missing when a network K4 keyed
     nothing on COM6 (2026-11-26). *)
-  logger.Info('[Keyer] %s keyer port %s open: DTR=%s RTS=%s',
+  logger.Info('[Keyer] %s keyer port %s open: %s',
               [aRadio^.RadioName, portName,
-               tr4w_RTSDTRTypeSA[aRadio^.tr4w_keyer_DTR_state],
-               tr4w_RTSDTRTypeSA[aRadio^.tr4w_keyer_rts_state]]);
+               KeyerLinesText(aRadio^.tr4w_keyer_DTR_state,
+                              aRadio^.tr4w_keyer_rts_state)]);
 
   if aRadio^.tr4w_keyer_DTR_state = RtsDtr_ON then
      begin
@@ -1976,6 +2004,14 @@ begin
        if CPUKeyer.CWBuffer[CWBufferStart].Key then
           begin
           TurnOnActivePort;
+          if CWTraceRun then
+             begin
+             if CWTraceKeyDowns = 0 then
+                begin
+                CWTraceFirstDownTick := GetTickCount64;
+                end;
+             inc(CWTraceKeyDowns);
+             end;
           CWElementLength := round(Config.Weight * (CPUKeyer.CWBuffer[CWBufferStart].length * ElementLength) / 10.0);
 
           (* NO SIDETONE IS GENERATED HERE ANY MORE.  NY4I, 2026-09-08:
@@ -2003,6 +2039,10 @@ begin
           begin
           SendingADah := False;
           TurnOffActivePort;
+          if CWTraceRun and (CWTraceKeyDowns > 0) then
+             begin
+             CWTraceLastUpTick := GetTickCount64;
+             end;
           if Config.FarnsworthEnable and (CPUKeyer.CWBuffer[CWBufferStart].length >= 15) and (CodeSpeed < Config.FarnsworthSpeed) then
              begin
              if CPUKeyer.CWBuffer[CWBufferStart].length = 15 then
@@ -2021,6 +2061,78 @@ begin
 {$IF tDebugMode}
 //  Windows.SetWindowTextA(InsertWindowHandle, inttopchar({CWBufferEnd - }CWBufferStart));
 {$IFEND}
+end;
+
+function CWTraceRunText(const aRadioName, aPortText, aLinesText: string;
+                        aKeyDowns: integer;
+                        aFirstDownTick, aLastUpTick: QWord): string;
+var
+   span: string;
+begin
+   if (aKeyDowns > 0) and (aLastUpTick >= aFirstDownTick) and (aLastUpTick <> 0) then
+      begin
+      span := SysUtils.Format('first key-down to last key-up %d ms',
+                     [Int64(aLastUpTick - aFirstDownTick)]);
+      end
+   else
+      begin
+      span := 'no key-down/key-up span';
+      end;
+   Result := SysUtils.Format('[Keyer] CPU keyer run on %s: %d key-down elements, %s; %s (%s)',
+                    [aRadioName, aKeyDowns, span, aPortText, aLinesText]);
+end;
+
+(* THE PORT THE RUN KEYED, AS THE CW THREAD SEES IT: the object it wrote to.
+  Whether that object is the radio's own CAT port or a separate keyer port is
+  said by TCWKeyerCPU.SendString on the main thread -- asking the radio's
+  factory object from here would read a radio the main thread may be
+  rebuilding. *)
+function CWTracePortText(const aRadio: RadioPtr): string;
+var
+   port: TSerialPort;
+begin
+   if aRadio = nil then
+      begin
+      Result := 'no radio, nothing keyed';
+      Exit;
+      end;
+
+   (* READ ONCE: the main thread may clear the field (a radio rebuild,
+     ForgetKeyerPortsLentBy) between two reads of it. *)
+   port := aRadio^.tKeyerSerialPort;
+   if port = nil then
+      begin
+      Result := 'no keyer port object, nothing keyed';
+      end
+   else if CWKeyingLine(aRadio^.tr4w_keyer_DTR_state, aRadio^.tr4w_keyer_rts_state) = cklNone then
+      begin
+      Result := 'port ' + port.PortName + ' has no line set to CW, nothing keyed';
+      end
+   else
+      begin
+      Result := 'port ' + port.PortName + ' open=' + SysUtils.BoolToStr(port.IsOpen, True);
+      end;
+end;
+
+procedure LogCWTraceRun;
+var
+   radio: RadioPtr;
+   radioName: string;
+   linesText: string;
+begin
+   radio := ActiveRadioPtr;
+   if radio = nil then
+      begin
+      radioName := '(no radio)';
+      linesText := 'no lines';
+      end
+   else
+      begin
+      radioName := string(radio^.RadioName);
+      linesText := KeyerLinesText(radio^.tr4w_keyer_DTR_state, radio^.tr4w_keyer_rts_state);
+      end;
+   logger.Trace(CWTraceRunText(radioName, CWTracePortText(radio), linesText,
+                               CWTraceKeyDowns, CWTraceFirstDownTick, CWTraceLastUpTick));
 end;
 
 (* Below, with the flag it sets -- see "THE CW THREAD'S AUTO CALL TERMINATE". *)
@@ -2043,6 +2155,12 @@ begin
   timeBeginPeriod(1);
 {$ENDIF}
   Sleep(20);
+
+  (* Issue #438: decided ONCE per run, so the element path tests a boolean. *)
+  CWTraceRun := logger.IsTraceEnabled;
+  CWTraceKeyDowns := 0;
+  CWTraceFirstDownTick := 0;
+  CWTraceLastUpTick := 0;
 
 //  tSetPriorityClass(REALTIME_PRIORITY_CLASS);
 
@@ -2095,6 +2213,12 @@ begin
   if not PaddlePTTOn then
      begin
      PTTOff;
+     end;
+
+  (* Issue #438: after the last element and PTT -- nothing is timed now. *)
+  if CWTraceRun then
+     begin
+     LogCWTraceRun;
      end;
 
 //  ExitFromCWThread := False;

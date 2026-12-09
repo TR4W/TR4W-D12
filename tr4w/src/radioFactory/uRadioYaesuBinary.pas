@@ -408,9 +408,17 @@ procedure TYaesuBinary.StopCW;
 begin
 end;
 
+(* NO KEYER-SPEED COMMAND IN THIS PROTOCOL. Said once per link (issue #439),
+  not per call. The one caller that reaches it is the poller's push of the
+  program speed at link-up (uRadioPolling), which does not ask rcCWSpeedSync;
+  RadioObject.SetRadioCWSpeed does ask, and no binary Yaesu declares it. *)
 procedure TYaesuBinary.SetCWSpeed(speed: integer);
 begin
-   logger.Warn('[SetCWSpeed] not supported by %s (%d wpm ignored)', [Self.radioModel, speed]);
+   if Self.FirstCWSpeedUnsupportedThisLink then
+      begin
+      logger.Warn('[SetCWSpeed] not supported by %s (%d wpm ignored; said once per connection)',
+                  [Self.radioModel, speed]);
+      end;
 end;
 
 function TYaesuBinary.ToggleMode(vfo: TVFO = nrVFOA): TRadioMode;

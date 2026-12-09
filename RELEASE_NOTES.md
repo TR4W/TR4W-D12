@@ -48,6 +48,39 @@ user-facing — no file paths or source-level jargon.
 
 ## 5.1.x — December 2026
 
+### 5.1.16 (2026-12-09) - NY4I
+
+#### First run and the Setup Wizard
+
+- **Find my old settings...** is a new button on the "Convert now" offer and on the first page of
+  the Setup Wizard. It opens a file picker, starts in the usual 4.x folders, and converts the
+  tr4w.ini you pick, so an old installation in a different folder is no longer a dead end. At
+  start-up TR4W also looks in the usual 4.x folders for an ini to offer.
+- Radios in an old tr4w.ini are now added to the radio library at start-up, even if you skip the
+  conversion.
+- The wizard no longer ends in a dead end when there is no profile, and its log now says what it did.
+- A radio TR4W cannot connect with, such as a serial radio saved as a network radio, is now named
+  at start-up, and Preferences will not save it until it is corrected.
+
+#### Old CFG files
+
+- Opening an old .cfg no longer shows a warning for each of the dozens of function-key memory
+  lines. They are not settings; use **Settings > Program messages > Import** to bring them in.
+
+#### CW and serial ports
+
+- The log now says which line keys CW (DTR or RTS), and RTS keying on the same port as CAT is
+  logged clearly. At TRACE level each keying line change is logged.
+- A serial port that cannot be opened now reports the Windows error number and text, and names the
+  program in TR4W that already holds it.
+- Removed a false stop-bits error, and an unsupported CW speed is reported once per connection
+  instead of on every change.
+
+#### Translations
+
+- Corrected wrong Settings, Tools and Radio captions in Korean, Japanese, Italian, Greek, Mongolian
+  and Romanian.
+
 ### 5.1.15 (2026-12-08) - NY4I
 
 #### CW

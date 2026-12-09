@@ -214,6 +214,22 @@ function ParseMessageMemoryCommand(const aCommand: ShortString;
                                    out aKey: AnsiChar;
                                    out aIsCaption: boolean): boolean;
 
+(* THE SAME QUESTION, ASKED OF A NAME OF ANY LENGTH (issue 444, 2026-12-08).
+  The parser takes a ShortString, so a name longer than 255 bytes is refused
+  here before any cast -- a cut could turn it into a name that is a memory.
+  This is the ONE recogniser of a function-key memory line: the message
+  import (uMessageImport.CollectMessageImport) and the .cfg loader
+  (logcfg.EnmuCFGFile, which skips such a line) both ask it. *)
+function TryParseMessageMemoryName(const aName: AnsiString;
+                                   out aCQBank: boolean;
+                                   out aMode: ModeType;
+                                   out aKey: AnsiChar;
+                                   out aIsCaption: boolean): boolean;
+
+(* TryParseMessageMemoryName with the outs thrown away. A name that is not
+  ASCII is no memory name. *)
+function IsMessageMemoryName(const aName: string): boolean;
+
 (* THE NAME OF A MEMORY -- 'CQ CW MEMORY F3', 'EX SSB MEMORY AltF4' -- the
   inverse of ParseMessageMemoryCommand, which reads it back as the same
   bank, row and key. '' for a key that is not a function key or a mode that
@@ -253,6 +269,14 @@ procedure SetContestDefaultEXCaptionMemoryString(Mode: ModeType; Key: AnsiChar;
 
 procedure SetCQCaptionMemoryString(Mode: ModeType; Key: AnsiChar; const MemoryString: AnsiString);
 procedure SetEXCaptionMemoryString(Mode: ModeType; Key: AnsiChar; const MemoryString: AnsiString);
+
+(* A FUNCTION KEY'S BUTTON CAPTION, through the same guard as the text
+  getters: '' (and an Error) for a key outside F1..AltF12 or a mode with no
+  row; Digital reads CW's, FM Phone's. Read the caption arrays through these,
+  never by index (issue #445): the Alt-P list read them raw with ActiveMode,
+  and FM is row 5 of a three-row array. *)
+function GetCQCaptionMemoryString(Mode: ModeType; Key: AnsiChar): AnsiString;
+function GetEXCaptionMemoryString(Mode: ModeType; Key: AnsiChar): AnsiString;
 
 procedure SetNewCodeSpeed;
 procedure SetUpToSendOnActiveRadio;
@@ -1900,6 +1924,26 @@ begin
   Result := EXMemory[Mode, Key];
 end;
 
+function GetCQCaptionMemoryString(Mode: ModeType; Key: AnsiChar): AnsiString;
+begin
+  Result := '';
+  if not FunctionKeyMemorySlot('GetCQCaptionMemoryString', Mode, Key) then
+     begin
+     Exit;
+     end;
+  Result := CQCaptionMemory[Mode, Key];
+end;
+
+function GetEXCaptionMemoryString(Mode: ModeType; Key: AnsiChar): AnsiString;
+begin
+  Result := '';
+  if not FunctionKeyMemorySlot('GetEXCaptionMemoryString', Mode, Key) then
+     begin
+     Exit;
+     end;
+  Result := EXCaptionMemory[Mode, Key];
+end;
+
 (* THE CAPTION SETTERS USE THE SAME GUARD. Each held its own copy of the key
   and mode checks until 2026-12-07; the copies said the same thing, and the
   reasoning is with FunctionKeyMemorySlot. *)
@@ -2594,6 +2638,44 @@ begin
    aKey := key;
    aIsCaption := ID[length(ID)] = 'N';
    Result := True;
+end;
+
+function TryParseMessageMemoryName(const aName: AnsiString;
+                                   out aCQBank: boolean;
+                                   out aMode: ModeType;
+                                   out aKey: AnsiChar;
+                                   out aIsCaption: boolean): boolean;
+begin
+   aCQBank := False;
+   aMode := NoMode;
+   aKey := F1;
+   aIsCaption := False;
+   Result := False;
+   if Length(aName) > 255 then
+      begin
+      Exit;
+      end;
+   Result := ParseMessageMemoryCommand(ShortString(aName), aCQBank, aMode, aKey, aIsCaption);
+end;
+
+function IsMessageMemoryName(const aName: string): boolean;
+var
+   i: integer;
+   cqBank: boolean;
+   mode: ModeType;
+   key: AnsiChar;
+   isCaption: boolean;
+begin
+   Result := False;
+   for i := 1 to Length(aName) do
+      begin
+      if Ord(aName[i]) > 127 then
+         begin
+         Exit;
+         end;
+      end;
+   (* ASCII, checked above: the conversion cannot change a byte. *)
+   Result := TryParseMessageMemoryName(AnsiString(aName), cqBank, mode, key, isCaption);
 end;
 
 function TryApplyMessageCommand(const aCommand: ShortString; const aValue: AnsiString): boolean;

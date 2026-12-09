@@ -816,6 +816,19 @@ type
       class function LegacyIniHasRadios(const aIni: TCustomIniFile): boolean;
       procedure SeedFromLegacyIni(const aIni: TCustomIniFile);
 
+      (* THE ONE SEEDING DECISION (issue 443). Seeds only when the ini holds
+        radios AND this library holds none, so a second call -- or a call on a
+        station that already has a library -- adds nothing. Answers the number
+        of radios the library holds afterwards when it seeded, else 0; not the
+        ini's slot count, because AddRadio may refuse a slot. *)
+      function SeedFromLegacyIniIfEmpty(const aIni: TCustomIniFile): integer;
+
+      (* True while the ini still holds radios this library lacks -- the
+        removal prompt must not be offered then (issue 443). "Lacks" is "holds
+        no radio at all": once the library has one, the operator's library is
+        the authority and the ini is history. *)
+      function LegacyIniHoldsUnmigratedRadios(const aIni: TCustomIniFile): boolean;
+
       property ActiveProfileName: string read FActiveProfileName write FActiveProfileName;
 
       { The operator was offered the removal of a now-unused tr4w.ini and said
@@ -1124,10 +1137,61 @@ function TCIRadioUsingServerPort(const aStore: TRadioConfigStore;
                                  const aServerPort: integer;
                                  const aRadioDefaultPort: integer): string;
 
+(* WHY A RADIO DEFINITION CANNOT CONNECT AS SAVED (issue 437).
+
+  A serial-only FT-857 was saved with the connection type network, a blank
+  address and port 0, and start-up then blamed the radio. These are the three
+  ways a definition's CONNECTION is wrong whatever the radio does:
+
+    rcpNoAddress       network, and no address to connect to;
+    rcpNoPort          network, port 0, and the model has no default port
+                       (port 0 means "the model's default", so it is legal
+                       when the model has one);
+    rcpLinkNotOffered  the model does not offer this connection type.
+
+  THE STORE STAYS REGISTRY-FREE (tr4wconvert links it with no radio units),
+  so the MODEL's facts are parameters: which links it offers, its default
+  port, and whether it is driven through HamLib (HamLib reaches any rig on
+  either link, so the "offers" rule does not apply to it). aModelKnown is
+  False for a blank or unregistered type: then only the address rule, which
+  needs no model, is applied. uRadioConnectionCheck supplies the facts from
+  the registry. *)
+type
+   TRadioConnectionProblem = (rcpNone, rcpNoAddress, rcpNoPort, rcpLinkNotOffered);
+
+function RadioConnectionProblemOf(const aTransport: TRadioTransport;
+                                  const aAddress: string;
+                                  const aPort: integer;
+                                  const aModelKnown: boolean;
+                                  const aOffersSerial: boolean;
+                                  const aOffersNetwork: boolean;
+                                  const aModelDefaultPort: integer;
+                                  const aDrivenThroughHamLib: boolean): TRadioConnectionProblem;
+
+(* The one sentence that says what is wrong and what to do; '' for rcpNone.
+  aRadioName is the operator's name for the radio, aModelName the model's
+  display name. Shown in the editor and Preferences, and logged at start-up. *)
+function RadioConnectionProblemText(const aProblem: TRadioConnectionProblem;
+                                    const aRadioName: string;
+                                    const aModelName: string;
+                                    const aTransport: TRadioTransport): string;
+
+type
+   (* Answers RadioConnectionProblemText for one definition, or ''. *)
+   TRadioDefinitionConnectionCheck = function(const aRadio: TRadioDefinition): string;
+
+var
+   (* INSTALLED BY uRadioConnectionCheck's initialization, the unit that has
+     the registry. Nil in a program with no radio units (tr4wconvert), where
+     Validate then applies no connection rule. uTestRadioConnectionCheck pins
+     that the program's copy is installed, so the check cannot fail open. *)
+   RadioDefinitionConnectionCheck: TRadioDefinitionConnectionCheck = nil;
+
 implementation
 
 uses
    utils_text,
+   uAppStrings,         (* the connection-problem sentences (issue 437) *)
    uSettingsRegistry,   { AllSettings -- the dotted key that names a command
                           section is already registered there }
    uKeychain;           (* the OS vault the network password lives in -- see
@@ -2884,6 +2948,19 @@ begin
          if SameName(FRadios[i].Name, FRadios[j].Name) then
             begin
             aError := Format('Two radios are named "%s"', [FRadios[i].Name]);
+            Exit;
+            end;
+         end;
+
+      (* A CONNECTION THAT CANNOT WORK is refused here as well as in the
+        editor (issue 437), because a definition can reach the library
+        without the editor: the wizard, a legacy import, a hand-edited file.
+        The message names the radio, since this covers the whole library. *)
+      if Assigned(RadioDefinitionConnectionCheck) then
+         begin
+         aError := RadioDefinitionConnectionCheck(FRadios[i]);
+         if aError <> '' then
+            begin
             Exit;
             end;
          end;
@@ -4834,6 +4911,22 @@ begin
       end;
 end;
 
+function TRadioConfigStore.LegacyIniHoldsUnmigratedRadios(const aIni: TCustomIniFile): boolean;
+begin
+   Result := (RadioCount = 0) and LegacyIniHasRadios(aIni);
+end;
+
+function TRadioConfigStore.SeedFromLegacyIniIfEmpty(const aIni: TCustomIniFile): integer;
+begin
+   Result := 0;
+   if not LegacyIniHoldsUnmigratedRadios(aIni) then
+      begin
+      Exit;
+      end;
+   SeedFromLegacyIni(aIni);
+   Result := RadioCount;
+end;
+
 function IsThisMachineAddress(const aAddress: string): boolean;
 var
    addr: string;
@@ -4876,6 +4969,99 @@ begin
             end;
          end;
       end;
+end;
+
+function RadioConnectionProblemOf(const aTransport: TRadioTransport;
+                                  const aAddress: string;
+                                  const aPort: integer;
+                                  const aModelKnown: boolean;
+                                  const aOffersSerial: boolean;
+                                  const aOffersNetwork: boolean;
+                                  const aModelDefaultPort: integer;
+                                  const aDrivenThroughHamLib: boolean): TRadioConnectionProblem;
+begin
+   Result := rcpNone;
+
+   (* THE CONNECTION TYPE FIRST: on the wrong one, an address or port would
+     not help, and the FT-857 of issue 437 should be told to choose serial,
+     not to type an address it does not have. *)
+   if aModelKnown and (not aDrivenThroughHamLib) then
+      begin
+      if ((aTransport = rtSerial)  and (not aOffersSerial)) or
+         ((aTransport = rtNetwork) and (not aOffersNetwork)) then
+         begin
+         Result := rcpLinkNotOffered;
+         Exit;
+         end;
+      end;
+
+   if aTransport <> rtNetwork then
+      begin
+      Exit;
+      end;
+
+   (* A blank address is no default: the native drivers refuse it at connect
+     ("[TCI] no address configured") and HamLib is handed it as written. *)
+   if Trim(aAddress) = '' then
+      begin
+      Result := rcpNoAddress;
+      Exit;
+      end;
+
+   if aModelKnown and (aPort <= 0) and (aModelDefaultPort <= 0) then
+      begin
+      Result := rcpNoPort;
+      end;
+end;
+
+function RadioConnectionName(const aTransport: TRadioTransport): string;
+begin
+   if aTransport = rtNetwork then
+      begin
+      Result := SRadioConnectionNetwork;
+      end
+   else
+      begin
+      Result := SRadioConnectionSerial;
+      end;
+end;
+
+function RadioConnectionProblemText(const aProblem: TRadioConnectionProblem;
+                                    const aRadioName: string;
+                                    const aModelName: string;
+                                    const aTransport: TRadioTransport): string;
+var
+   other: TRadioTransport;
+begin
+   if aTransport = rtNetwork then
+      begin
+      other := rtSerial;
+      end
+   else
+      begin
+      other := rtNetwork;
+      end;
+
+   case aProblem of
+      rcpNoAddress:
+         begin
+         Result := UnicodeFormat(SRadioConnNoAddress, [aRadioName]);
+         end;
+      rcpNoPort:
+         begin
+         Result := UnicodeFormat(SRadioConnNoPort, [aRadioName, aModelName]);
+         end;
+      rcpLinkNotOffered:
+         begin
+         Result := UnicodeFormat(SRadioConnLinkNotOffered,
+                                 [aRadioName, RadioConnectionName(aTransport),
+                                  aModelName, RadioConnectionName(other)]);
+         end;
+   else
+      begin
+      Result := '';
+      end;
+   end;
 end;
 
 end.

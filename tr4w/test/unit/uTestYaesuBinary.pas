@@ -47,11 +47,17 @@ type
       procedure Test_TraitDrivenSetMode_PerModelModeBytes;
       procedure Test_TraitDrivenSetMode_RefusesUndefinedMode;
       procedure Test_FT1000MP_CWAndReverseCWAreDistinctBytes;
+      procedure Test_FT857_UnsupportedCWSpeedSaidOncePerLink;
    public
       procedure RunAllTests; override;
    end;
 
 implementation
+
+uses
+   Log4D,           (* TLogLevel, ILogAppender *)
+   MainUnit,        (* logger *)
+   uTestLogCapture; (* TCaptureAppender *)
 
 type
    // Capture the wire instead of opening a port.
@@ -411,6 +417,51 @@ begin
    end;
 end;
 
+(* ISSUE #439: '[SetCWSpeed] not supported by Yaesu FT-857' was logged on every
+  call. A binary Yaesu has no keyer-speed command; it says so ONCE per link,
+  and ResetCWSpeedSync -- run at every link-up by ResetPerLinkState -- lets
+  the next link say it once more. Nothing goes on the wire either way. *)
+function CountLinesWith(const aCapture: TCaptureAppender; const aText: string): integer;
+var
+   i: integer;
+begin
+   Result := 0;
+   for i := 0 to aCapture.Lines.Count - 1 do
+      begin
+      if Pos(aText, string(aCapture.Lines[i])) > 0 then
+         begin
+         inc(Result);
+         end;
+      end;
+end;
+
+procedure TYaesuBinaryTests.Test_FT857_UnsupportedCWSpeedSaidOncePerLink;
+var
+   r: TFT857Probe;
+begin
+   BeginTest('FT-857: an unsupported CW speed is logged once per link, not per call');
+   (* THE DECISION, NOT THE LOG LINE. SetCWSpeed warns exactly when
+     FirstCWSpeedUnsupportedThisLink answers True, so asserting the answer pins
+     the once-per-link behaviour without depending on which logger category
+     the probe radio happens to carry. *)
+   r := TFT857Probe.Create;
+   try
+      r.sent := '';
+      CheckTrue(r.FirstCWSpeedUnsupportedThisLink, 'the first call on a link says it');
+      CheckFalse(r.FirstCWSpeedUnsupportedThisLink, 'the second call stays quiet');
+      CheckFalse(r.FirstCWSpeedUnsupportedThisLink, 'and the third');
+
+      r.ResetCWSpeedSync;   (* what every link-up does *)
+      CheckTrue(r.FirstCWSpeedUnsupportedThisLink, 'a new link says it once more');
+      CheckFalse(r.FirstCWSpeedUnsupportedThisLink, 'and only once');
+
+      r.SetCWSpeed(35);     (* must not send anything, whatever it logs *)
+      CheckEquals('', r.sent, 'nothing is sent to the radio');
+   finally
+      r.Free;
+   end;
+end;
+
 procedure TYaesuBinaryTests.RunAllTests;
 begin
    Test_FT847_DoesNotSendSplit;
@@ -423,6 +474,7 @@ begin
    Test_TraitDrivenSetMode_PerModelModeBytes;
    Test_TraitDrivenSetMode_RefusesUndefinedMode;
    Test_FT1000MP_CWAndReverseCWAreDistinctBytes;
+   Test_FT857_UnsupportedCWSpeedSaidOncePerLink;
 end;
 
 end.

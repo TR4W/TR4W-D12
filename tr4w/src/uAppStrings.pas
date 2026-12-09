@@ -2226,7 +2226,7 @@ resourcestring
       the keypad digit, %1:s the key it sends, as on the key cap: F3,
       Ctrl-F1, Alt-F10. Not shown for a real function-key press. *)
    SKeypadMemoryEmpty = 'Keypad %0:d sends %1:s: that memory is empty';
-   (* IMPORTING MESSAGES FROM AN OLD .cfg FILE (issue #429, Tools > Program
+   (* IMPORTING MESSAGES FROM AN OLD .cfg FILE (issue #429, Settings > Program
       message). Only the messages are read from the file -- the CQ and
       exchange function-key messages and the other messages (QSL message,
       S&P exchange and the like); nothing else in it is used. The button
@@ -2272,6 +2272,23 @@ resourcestring
    SImportReasonTooLong    = '%0:d bytes, and a message holds %1:d';
    SImportReasonHighByte   = 'holds a character this message cannot keep';
    SImportReasonNoRow      = 'no such message';
+   (* OPENING A CONTEST WHOSE OLD .cfg FILE HOLDS FUNCTION-KEY MESSAGES (issue
+      #444). Those messages are kept in the contest's log now, so the file's
+      copies are not loaded when it is opened; the import above reads them.
+      Shown once, on the status line, after the file is read. %0:d is how many
+      such lines the file holds (a message and its caption are two lines),
+      %1:s the file's name. The menu path names the button above. *)
+   SCfgMemoryLinesNotLoaded = 'Function-key message lines in %1:s not loaded: %0:d. To use them: Settings > Program messages > Import messages from a TR4W (D7) CFG file.';
+   (* ONE BOX FOR THE WHOLE CONFIG FILE when lines in it were not understood
+      (issue #444): it used to be one box per line. %0:s is the file's name,
+      %1:d how many lines were not understood. The first few follow, one per
+      line, each as SCfgInvalidStatementLine: %0:d is the line's number in the
+      file, %1:s the line as read. SCfgInvalidStatementsMore ends the box when
+      there were more than are shown: %0:d is how many more; the log lists
+      them all. *)
+   SCfgInvalidStatements = '%0:s: lines in this config file that were not understood and were ignored: %1:d';
+   SCfgInvalidStatementLine = 'Line %0:d: %1:s';
+   SCfgInvalidStatementsMore = 'Not shown here: %0:d more (the log lists them all).';
    (* The buttons. Cancel is the default: Enter and Esc both cancel. *)
    SImportSelectAll   = 'Select &all';
    SImportSelectNone  = 'Select &none';
@@ -2736,6 +2753,35 @@ resourcestring
    SHowDoIHint                = 'Shows which key runs a menu command and where it is on the menu. Nothing here runs a command. To find a setting, use the search box in Preferences.';
    SHowDoINoMatch             = 'No menu command matches. Keys with no menu entry (Enter, the function-key messages, the editing keys) are not listed here.';
    SHowDoIClose               = 'Close';
+
+   (* AN OLD tr4w.ini IN ANOTHER FOLDER, AND A FIRST RUN LEFT UNFINISHED
+     (issues 447 and 440).  SFirstRunConvertFind is the button on the start-up
+     conversion question AND on the setup wizard's first page -- one string,
+     because it is one action.  SFirstRunConvertPickFilter is an open-dialog
+     filter: translate the descriptions, keep every '|' and the patterns.
+     SWizNotFinished's %0:s..%3:s are menu captions (Tools, Setup Wizard...,
+     Settings, CAT and CW Keying), filled in from the menu's own strings. *)
+   SFirstRunConvertFind       = 'Find my old settings...';
+   SFirstRunConvertPickTitle  = 'Choose the tr4w.ini of your earlier TR4W';
+   SFirstRunConvertPickFilter = 'TR4W settings (tr4w.ini)|tr4w.ini|Settings files (*.ini)|*.ini|All files|*';
+   SWizConvertedRestart       = 'Your earlier settings were converted. Restart TR4W to use them.';
+   SWizNotFinished            = 'The setup was not finished, so nothing was saved: TR4W has no callsign and no radio set up yet.' + sLineBreak + sLineBreak +
+                                'To finish it later, use %0:s > %1:s. A radio can also be set up in %2:s > %3:s.';
+   SPrefsNoProfileHow         = 'No station profile is selected.' + sLineBreak + sLineBreak +
+                                'A station profile says which radio from the list above is Radio 1 (and Radio 2). ' +
+                                'Choose one in the Station profile box, or create one now. ' +
+                                'If the radio list is empty, add your radio to it first.';
+   SPrefsNoProfileCreate      = 'Create a profile...';
+
+   (* A RADIO WHOSE CONNECTION CANNOT WORK (issue 437): refused by the radio
+     editor and by the library's Validate, and logged at start-up. The two
+     connection names fill the %s of SRadioConnLinkNotOffered. *)
+   SRadioConnectionSerial     = 'serial';
+   SRadioConnectionNetwork    = 'network';
+   SRadioConnNoAddress        = 'Radio "%s" is set to a network connection with no IP address. Enter the radio''s address, or choose the serial connection if it is connected by cable.';
+   SRadioConnNoPort           = 'Radio "%s" is set to a network connection with no port, and the %s has no default port. Enter the port number.';
+   SRadioConnLinkNotOffered   = 'Radio "%s" is set to a %s connection, which the %s does not offer. Choose the %s connection.';
+   SRadioConnNoDriver         = 'Radio "%s" is not connected: no driver could be built for type "%s" on a %s connection. Open Preferences, Radios, and choose its type again.';
 
 implementation
 

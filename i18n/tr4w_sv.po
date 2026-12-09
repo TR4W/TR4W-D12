@@ -5454,11 +5454,6 @@ msgstr "Ta bort radio \"%s\"?"
 msgid "(none)"
 msgstr "(ingen)"
 
-#: ulclformhelpers.tc_prefs_noprofile
-#, fuzzy
-msgid "Select or create a station profile first."
-msgstr "Välj eller skapa en stationsprofil först."
-
 #: ulclformhelpers.tc_prefs_portconflict
 #, fuzzy
 msgid ""
@@ -14326,3 +14321,117 @@ msgstr "Importera &markerade"
 #, fuzzy, object-pascal-format
 msgid "%0:d of %1:d selected"
 msgstr "%0:d av %1:d markerade"
+
+# mt-seed: skip -- 2026-12-08, hand draft, not the engine: format specifiers, the literals (TR4W, D7, CFG) and the menu path (taken from this catalogue's own menu and button captions) checked by hand; fuzzy until a native reader checks it
+#: uappstrings.scfgmemorylinesnotloaded
+#, fuzzy, object-pascal-format
+msgid "Function-key message lines in %1:s not loaded: %0:d. To use them: Settings > Program messages > Import messages from a TR4W (D7) CFG file."
+msgstr "Rader med funktionstangentmeddelanden i %1:s lästes inte in: %0:d. Så använder du dem: Inställningar > Programmeddelanden > Importera meddelanden från en TR4W (D7) CFG-fil."
+
+# mt-seed: skip -- 2026-12-08, hand draft, not the engine: format specifiers, the literals (TR4W, D7, CFG) and the menu path (taken from this catalogue's own menu and button captions) checked by hand; fuzzy until a native reader checks it
+#: uappstrings.scfginvalidstatements
+#, fuzzy, object-pascal-format
+msgid "%0:s: lines in this config file that were not understood and were ignored: %1:d"
+msgstr "%0:s: rader i den här konfigurationsfilen som inte förstods och ignorerades: %1:d"
+
+# mt-seed: skip -- 2026-12-08, hand draft, not the engine: format specifiers, the literals (TR4W, D7, CFG) and the menu path (taken from this catalogue's own menu and button captions) checked by hand; fuzzy until a native reader checks it
+#: uappstrings.scfginvalidstatementline
+#, fuzzy, object-pascal-format
+msgid "Line %0:d: %1:s"
+msgstr "Rad %0:d: %1:s"
+
+# mt-seed: skip -- 2026-12-08, hand draft, not the engine: format specifiers, the literals (TR4W, D7, CFG) and the menu path (taken from this catalogue's own menu and button captions) checked by hand; fuzzy until a native reader checks it
+#: uappstrings.scfginvalidstatementsmore
+#, fuzzy, object-pascal-format
+msgid "Not shown here: %0:d more (the log lists them all)."
+msgstr "Visas inte här: %0:d till (programloggen listar alla)."
+
+# mt-seed: skip -- 2026-12-08, hand draft, not the engine: format specifiers, line breaks, the file-dialog filter (every | and pattern) and the literals (TR4W, tr4w.ini, IP) checked by hand; menu and window words taken from this catalogue; fuzzy until a native reader checks it
+#: uappstrings.sfirstrunconvertfind
+#, fuzzy
+msgid "Find my old settings..."
+msgstr "Hitta mina gamla inställningar..."
+
+# mt-seed: skip -- 2026-12-08, hand draft, not the engine: format specifiers, line breaks, the file-dialog filter (every | and pattern) and the literals (TR4W, tr4w.ini, IP) checked by hand; menu and window words taken from this catalogue; fuzzy until a native reader checks it
+#: uappstrings.sfirstrunconvertpicktitle
+#, fuzzy
+msgid "Choose the tr4w.ini of your earlier TR4W"
+msgstr "Välj tr4w.ini från din tidigare TR4W"
+
+# mt-seed: skip -- 2026-12-08, hand draft, not the engine: format specifiers, line breaks, the file-dialog filter (every | and pattern) and the literals (TR4W, tr4w.ini, IP) checked by hand; menu and window words taken from this catalogue; fuzzy until a native reader checks it
+#: uappstrings.sfirstrunconvertpickfilter
+#, fuzzy
+msgid "TR4W settings (tr4w.ini)|tr4w.ini|Settings files (*.ini)|*.ini|All files|*"
+msgstr "TR4W-inställningar (tr4w.ini)|tr4w.ini|Inställningsfiler (*.ini)|*.ini|Alla filer|*"
+
+# mt-seed: skip -- 2026-12-08, hand draft, not the engine: format specifiers, line breaks, the file-dialog filter (every | and pattern) and the literals (TR4W, tr4w.ini, IP) checked by hand; menu and window words taken from this catalogue; fuzzy until a native reader checks it
+#: uappstrings.swizconvertedrestart
+#, fuzzy
+msgid "Your earlier settings were converted. Restart TR4W to use them."
+msgstr "Dina tidigare inställningar har konverterats. Starta om TR4W för att använda dem."
+
+# mt-seed: skip -- 2026-12-08, hand draft, not the engine: format specifiers, line breaks, the file-dialog filter (every | and pattern) and the literals (TR4W, tr4w.ini, IP) checked by hand; menu and window words taken from this catalogue; fuzzy until a native reader checks it
+#: uappstrings.swiznotfinished
+#, fuzzy, object-pascal-format
+msgid ""
+"The setup was not finished, so nothing was saved: TR4W has no callsign and no radio set up yet.\n"
+"\n"
+"To finish it later, use %0:s > %1:s. A radio can also be set up in %2:s > %3:s."
+msgstr ""
+"Installationen slutfördes inte, så inget sparades: TR4W har ännu ingen anropssignal och ingen radio inställd.\n"
+"\n"
+"Slutför den senare med %0:s > %1:s. En radio kan också ställas in under %2:s > %3:s."
+
+# mt-seed: skip -- 2026-12-08, hand draft, not the engine: format specifiers, line breaks, the file-dialog filter (every | and pattern) and the literals (TR4W, tr4w.ini, IP) checked by hand; menu and window words taken from this catalogue; fuzzy until a native reader checks it
+#: uappstrings.sprefsnoprofilehow
+#, fuzzy
+msgid ""
+"No station profile is selected.\n"
+"\n"
+"A station profile says which radio from the list above is Radio 1 (and Radio 2). Choose one in the Station profile box, or create one now. If the radio list is empty, add your radio to it first."
+msgstr ""
+"Ingen stationsprofil är vald.\n"
+"\n"
+"En stationsprofil anger vilken radio i listan ovan som är Radio 1 (och Radio 2). Välj en i rutan Stationsprofil, eller skapa en nu. Om radiolistan är tom, lägg först till din radio i den."
+
+# mt-seed: skip -- 2026-12-08, hand draft, not the engine: format specifiers, line breaks, the file-dialog filter (every | and pattern) and the literals (TR4W, tr4w.ini, IP) checked by hand; menu and window words taken from this catalogue; fuzzy until a native reader checks it
+#: uappstrings.sprefsnoprofilecreate
+#, fuzzy
+msgid "Create a profile..."
+msgstr "Skapa en profil..."
+
+# mt-seed: skip -- 2026-12-08, hand draft, not the engine: format specifiers, line breaks, the file-dialog filter (every | and pattern) and the literals (TR4W, tr4w.ini, IP) checked by hand; menu and window words taken from this catalogue; fuzzy until a native reader checks it
+#: uappstrings.sradioconnectionserial
+#, fuzzy
+msgid "serial"
+msgstr "seriell"
+
+# mt-seed: skip -- 2026-12-08, hand draft, not the engine: format specifiers, line breaks, the file-dialog filter (every | and pattern) and the literals (TR4W, tr4w.ini, IP) checked by hand; menu and window words taken from this catalogue; fuzzy until a native reader checks it
+#: uappstrings.sradioconnectionnetwork
+#, fuzzy
+msgid "network"
+msgstr "nätverk"
+
+# mt-seed: skip -- 2026-12-08, hand draft, not the engine: format specifiers, line breaks, the file-dialog filter (every | and pattern) and the literals (TR4W, tr4w.ini, IP) checked by hand; menu and window words taken from this catalogue; fuzzy until a native reader checks it
+#: uappstrings.sradioconnnoaddress
+#, fuzzy, object-pascal-format
+msgid "Radio \"%s\" is set to a network connection with no IP address. Enter the radio's address, or choose the serial connection if it is connected by cable."
+msgstr "Radio \"%s\" är inställd på en nätverksanslutning utan IP-adress. Ange radions adress, eller välj den seriella anslutningen om den är ansluten med kabel."
+
+# mt-seed: skip -- 2026-12-08, hand draft, not the engine: format specifiers, line breaks, the file-dialog filter (every | and pattern) and the literals (TR4W, tr4w.ini, IP) checked by hand; menu and window words taken from this catalogue; fuzzy until a native reader checks it
+#: uappstrings.sradioconnnoport
+#, fuzzy, object-pascal-format
+msgid "Radio \"%s\" is set to a network connection with no port, and the %s has no default port. Enter the port number."
+msgstr "Radio \"%s\" är inställd på en nätverksanslutning utan port, och %s har ingen standardport. Ange portnumret."
+
+# mt-seed: skip -- 2026-12-08, hand draft, not the engine: format specifiers, line breaks, the file-dialog filter (every | and pattern) and the literals (TR4W, tr4w.ini, IP) checked by hand; menu and window words taken from this catalogue; fuzzy until a native reader checks it
+#: uappstrings.sradioconnlinknotoffered
+#, fuzzy, object-pascal-format
+msgid "Radio \"%s\" is set to a %s connection, which the %s does not offer. Choose the %s connection."
+msgstr "Radio \"%s\" är inställd på anslutningstypen %s, som %s inte erbjuder. Välj anslutningstypen %s."
+
+# mt-seed: skip -- 2026-12-08, hand draft, not the engine: format specifiers, line breaks, the file-dialog filter (every | and pattern) and the literals (TR4W, tr4w.ini, IP) checked by hand; menu and window words taken from this catalogue; fuzzy until a native reader checks it
+#: uappstrings.sradioconnnodriver
+#, fuzzy, object-pascal-format
+msgid "Radio \"%s\" is not connected: no driver could be built for type \"%s\" on a %s connection. Open Preferences, Radios, and choose its type again."
+msgstr "Radio \"%s\" är inte ansluten: ingen drivrutin kunde skapas för typen \"%s\" med anslutningstypen %s. Öppna Preferenser, Radios, och välj dess typ igen."

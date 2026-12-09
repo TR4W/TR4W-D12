@@ -42,7 +42,7 @@
         <PackageName Value="LCL"/>
       </Item1>
     </RequiredPackages>
-    <Units Count="431">
+    <Units Count="432">
       <Unit0>
         <Filename Value="tr4w.lpr"/>
         <IsPartOfProject Value="True"/>
@@ -1898,6 +1898,10 @@
         <HasResources Value="True"/>
         <ResourceBaseClass Value="Form"/>
       </Unit430>
+      <Unit431>
+        <Filename Value="src/uLegacyIniLocations.pas"/>
+        <IsPartOfProject Value="True"/>
+      </Unit431>
     </Units>
   </ProjectOptions>
   <CompilerOptions>

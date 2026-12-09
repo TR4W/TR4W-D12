@@ -343,6 +343,7 @@ uses
    uLCLTranslate,
    uRadioConfigApply,
    uRadioRegistry,
+   uRadioConnectionCheck,  // RadioConnectionProblemMessage -- issue 437
    uCAT,
    ComPortEnumerator,
    VC,
@@ -946,7 +947,20 @@ begin
       begin
       edtBaud.Text := '';
       end;
-   SetSerialFrame(FRadio.SerialFormat);
+   (* A BLANK FRAME IS THE MODEL'S OWN, NOT 8N1 (issue 440). A definition
+     from the wizard or a legacy import holds '' ("the registry default", and
+     that is what start-up applies), but its type is selected above without
+     OnChange, so HandleTypeChange never ran and SetSerialFrame fell back to
+     8N1 -- which the next Save wrote out. An FT-857 (registered 8N2) was
+     saved that way and would not talk. *)
+   if (Trim(FRadio.SerialFormat) = '') and (Trim(FRadio.RegistryId) <> '') then
+      begin
+      SetSerialFrame(RegisteredSerialFrame(FRadio.RegistryId));
+      end
+   else
+      begin
+      SetSerialFrame(FRadio.SerialFormat);
+      end;
 
    edtIP.Text       := FRadio.IPAddress;
    if FRadio.TCPPort > 0 then
@@ -1076,6 +1090,22 @@ begin
    if SelectedRegistryId = '' then
       begin
       aError := TC_RADIOEDIT_TYPEREQUIRED;
+      Exit;
+      end;
+
+   (* A CONNECTION THAT CANNOT WORK IS REFUSED HERE, before anything is
+     written to the radio (issue 437): a serial-only FT-857 saved as network
+     with no address started every session blaming the radio. The rule and
+     its sentence are uRadioConnectionCheck's, the same ones the library's
+     Validate and the start-up log use. *)
+   aError := RadioConnectionProblemMessage(Trim(edtName.Text),
+                                           SelectedRegistryId,
+                                           chkUseHamLib.Checked,
+                                           FTransport,
+                                           Trim(edtIP.Text),
+                                           StrToIntDef(Trim(edtTCPPort.Text), 0));
+   if aError <> '' then
+      begin
       Exit;
       end;
 
@@ -1468,7 +1498,7 @@ begin
    // which is what picking a radio type should do.
    if Trim(FRadio.SerialFormat) = '' then
       begin
-      SetSerialFrame(SerialFormatToString(params.dataBits, params.parity, params.stopBits));
+      SetSerialFrame(RegisteredSerialFrame(id));
       end;
    if (Trim(edtTCPPort.Text) = '') and (RegisteredNetworkPortId(id) > 0) then
       begin

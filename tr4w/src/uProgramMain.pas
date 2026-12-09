@@ -199,6 +199,7 @@ uses
   uSettingsLegacy,
   uSettingsDeclarations,
   uRadioConfigStore,
+  uRadioConnectionCheck,
   uKeyerConfigStore,
   uKeyerConfigApply,
   uUDPBroadcastConfig,
@@ -256,6 +257,7 @@ uses
   uStations,
   uAltD,
   uWinKey,
+  uPortHolder,
   uPrefsSearch,
   uConfigValues,
   uKeychain,      // SetKeychainNotice -- where a vault failure is reported
@@ -1424,6 +1426,8 @@ var
   TempString                          : ShortString;
   // The radio library's complaint, if it has one -- see the call site.
   tRadioLibraryError                    : string;
+  // What the .cfg load had to say about memory lines it did not load (issue 444).
+  configNotice                          : string;
   // How many settings still had a second home in the legacy commands bucket.
   convertedHomes                        : integer;
   // The one command a headless /EXPORT still takes from that bucket.
@@ -2238,7 +2242,9 @@ begin
                     [wizardCtyPath, wizardCtyTier]);
         LoadCountryFileFrom(wizardCtyPath);
         RefreshStaleGtkStyles('before the setup wizard');
-        RunSetupWizardAtStartup;
+        (* A first run is "no callsign stored"; --wizard on a configured
+          station is not one (issues 436 and 440). *)
+        RunSetupWizardAtStartup(StartupMainCallsign(TR4WConfigFileName) = '');
         if StartupMainCallsign(TR4WConfigFileName) <> '' then
            begin
            MarkGridPromptShown;
@@ -3065,6 +3071,10 @@ begin
   // After the seeding too -- every station setting has been carried into the
   // JSON store by this point, so the question can honestly say the old file is
   // no longer read.
+  (* The radio library's seed (ApplyActiveProfileToConfigAtStartup, above) is
+    not only assumed here: OfferToRetireLegacyIni asks the saved file whether
+    the ini's radios arrived, and does not offer while they have not (issue
+    443). *)
   //
   (* AND NOT AT ALL WHEN THE OPERATOR HAS JUST DECLINED TO CONVERT.
     OfferToRetireLegacyIni asks on the strength of a settings file EXISTING,
@@ -3391,6 +3401,14 @@ begin
    if LooseCatalogueNotice <> '' then
       begin
       QuickDisplay(LooseCatalogueNotice);
+      end;
+
+   (* THE .cfg LOAD RAN BEFORE THERE WAS A WINDOW, so what it had to say about
+     function-key memory lines it did not load waits here (issue 444). *)
+   configNotice := TakeConfigLoadNotice;
+   if configNotice <> '' then
+      begin
+      QuickDisplay(configNotice);
       end;
 
 {$IF not tDebugMode}

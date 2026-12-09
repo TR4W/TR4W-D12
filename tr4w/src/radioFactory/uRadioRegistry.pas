@@ -264,6 +264,9 @@ function SupportsForId(const id: string; cap: TRadioCapability): Boolean;
 
 function SerialParamsFor(model: InterfacedRadioType): TSerialParams;
 function SerialParamsForId(const id: string): TSerialParams;
+(* The model's registered frame as the editor and the config spell it, '8N2'.
+  What a definition's blank SerialFormat means (issue 440). *)
+function RegisteredSerialFrame(const id: string): string;
 
 // ---- TAXONOMY, DERIVED FROM THE REGISTRY -----------------------------------
 // These replace the InitRadios taxonomy sets (HamLibONLYRadios, YaesuRadios).
@@ -1130,6 +1133,14 @@ begin
       begin
       Result := reg.serial;
       end;
+end;
+
+function RegisteredSerialFrame(const id: string): string;
+var
+   params: TSerialParams;
+begin
+   params := SerialParamsForId(id);
+   Result := SerialFormatToString(params.dataBits, params.parity, params.stopBits);
 end;
 
 function SerialParamsFor(model: InterfacedRadioType): TSerialParams;

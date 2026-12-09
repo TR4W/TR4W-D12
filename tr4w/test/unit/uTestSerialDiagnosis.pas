@@ -34,6 +34,8 @@ type
       procedure Test_ANonPermissionFailurePassesTheErrnoText;
       procedure Test_AnUnresolvedGidStillGivesAUsableCommand;
       procedure Test_AnUnresolvedOwnerUidFallsBackToOurOwnName;
+      procedure Test_AWindowsFailureNamesItsErrorNumberAndText;
+      procedure Test_AnUncapturedWindowsErrorClaimsNothing;
    public
       procedure RunAllTests; override;
    end;
@@ -271,8 +273,41 @@ begin
    end;
 end;
 
+(* ISSUE #434: A WINDOWS FAILURE NAMES ITS ERROR. The OS text is passed in
+  (synthetic here), so this runs the same on every platform and on a Windows
+  in any language. *)
+procedure TSerialDiagnosisTests.Test_AWindowsFailureNamesItsErrorNumberAndText;
+begin
+   BeginTest('a Windows open failure carries the error number and its text');
+   CheckEquals('Cannot open COM7 (error 5: Access is denied)',
+               DescribeWindowsSerialOpenFailure('COM7', 5, 'Access is denied.'#13#10),
+               'access denied: the full stop and line ending are trimmed');
+   CheckEquals('Cannot open COM3 (error 2: The system cannot find the file specified)',
+               DescribeWindowsSerialOpenFailure('COM3', 2,
+                                                'The system cannot find the file specified.'),
+               'no such device');
+   CheckEquals('Cannot open COM12 (error 32: Sharing violation)',
+               DescribeWindowsSerialOpenFailure('COM12', 32, 'Sharing violation'),
+               'text with no full stop is passed as it is');
+   CheckEquals('Cannot open COM4 (error 31)',
+               DescribeWindowsSerialOpenFailure('COM4', 31, ' . '),
+               'an empty text keeps the number');
+end;
+
+procedure TSerialDiagnosisTests.Test_AnUncapturedWindowsErrorClaimsNothing;
+begin
+   (* Error 0 is ERROR_SUCCESS: an open that failed with it was not captured,
+     and "(error 0: The operation completed successfully)" would be a lie. *)
+   BeginTest('a Windows error of 0 gives the plain message');
+   CheckEquals('Cannot open COM7',
+               DescribeWindowsSerialOpenFailure('COM7', 0, 'The operation completed successfully.'),
+               'no error number, no OS text');
+end;
+
 procedure TSerialDiagnosisTests.RunAllTests;
 begin
+   Test_AWindowsFailureNamesItsErrorNumberAndText;
+   Test_AnUncapturedWindowsErrorClaimsNothing;
    Test_AMissingNodeSaysSoAndNamesNoGroup;
    Test_TheGroupAdviceNamesTheRealGroupAndTheLogout;
    Test_AMemberIsNotToldToJoinTheGroupAgain;

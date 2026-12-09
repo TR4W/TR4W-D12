@@ -929,6 +929,18 @@ object frmSetupWizard: TfrmSetupWizard
     ClientHeight = 48
     ClientWidth = 620
     TabOrder = 2
+    object btnFindOldSettings: TButton
+      Left = 14
+      Height = 28
+      Top = 10
+      Width = 160
+      AutoSize = True
+      Caption = 'btnFindOldSettings'
+      Constraints.MinWidth = 90
+      TabOrder = 0
+      Visible = False
+      OnClick = btnFindOldSettingsClick
+    end
     object btnBack: TButton
       AnchorSideRight.Control = btnNext
       AnchorSideRight.Side = asrTop
@@ -941,7 +953,7 @@ object frmSetupWizard: TfrmSetupWizard
       BorderSpacing.Right = 8
       Caption = 'btnBack'
       Constraints.MinWidth = 90
-      TabOrder = 0
+      TabOrder = 1
       OnClick = btnBackClick
     end
     object btnNext: TButton
@@ -957,7 +969,7 @@ object frmSetupWizard: TfrmSetupWizard
       Caption = 'btnNext'
       Constraints.MinWidth = 156
       Default = True
-      TabOrder = 1
+      TabOrder = 2
       OnClick = btnNextClick
     end
     object btnCancel: TButton
@@ -973,7 +985,7 @@ object frmSetupWizard: TfrmSetupWizard
       Cancel = True
       Caption = 'btnCancel'
       Constraints.MinWidth = 80
-      TabOrder = 2
+      TabOrder = 3
       OnClick = btnCancelClick
     end
   end

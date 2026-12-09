@@ -112,7 +112,6 @@ resourcestring
    TC_PREFS_PORTCONFLICT     = 'Port conflicts:' + sLineBreak + sLineBreak + '%s' +
                                sLineBreak + sLineBreak + 'Apply anyway?';
    TC_PREFS_APPLIED          = 'Profile "%s" is active.';
-   TC_PREFS_NOPROFILE        = 'Select or create a station profile first.';
    // Said in the LIST ROW, at the moment of choosing -- not in a dialog
    // afterwards.  '%s' is the radio name, then which slot already has it.
    // The slot names it interpolates are TC_PREFS_RADIO1 / TC_PREFS_RADIO2,

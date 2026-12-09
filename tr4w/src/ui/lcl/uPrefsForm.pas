@@ -2691,7 +2691,6 @@ end;
 procedure TPrefsForm.LoadStore;
 var
    ini: TIniFile;
-   legacy: TIniFile;
    udp: TUDPBroadcastConfig;
    err: string;
 begin
@@ -2748,15 +2747,9 @@ begin
    //    already has, rather than presenting an empty list to someone with two
    //    working radios.  The legacy file is opened READ-ONLY -- seeding must
    //    not be able to damage a configuration still in use.
-   legacy := TIniFile.Create(CharBufferBytes(TR4W_INI_FILENAME));
-   try
-      if TRadioConfigStore.LegacyIniHasRadios(legacy) then
-         begin
-         FStore.SeedFromLegacyIni(legacy);
-         end;
-   finally
-      legacy.Free;
-   end;
+   (* The same routine start-up calls (issue 443), so the two cannot disagree
+     about what is seeded. Saved when the operator presses OK, as before. *)
+   SeedRadioLibraryFromLegacyIni(FStore);
 end;
 
 function TPrefsForm.SaveStore(out aError: string): boolean;
@@ -11213,7 +11206,18 @@ begin
    prof := CurrentProfile;
    if prof = nil then
       begin
-      ShowMessage(TC_PREFS_NOPROFILE);
+      (* NOT A DEAD END (issue 440): the message says what a profile is and
+        where it is chosen, and offers to create one -- the New... button's
+        own routine, so there is one way a profile is made.  The new profile
+        is selected and its Radio 1 box is empty; Activate is pressed again
+        once a radio is chosen there.  Escape and Cancel do nothing. *)
+      logger.Info('[Prefs] Activate with no station profile selected');
+      if QuestionDlg(TC_PREFS_PROFILES, SPrefsNoProfileHow, mtInformation,
+                     [mrYes, SPrefsNoProfileCreate, 'IsDefault',
+                      mrCancel, 'IsCancel'], 0) = mrYes then
+         begin
+         btnNewProfileClick(btnNewProfile);
+         end;
       Exit;
       end;
 

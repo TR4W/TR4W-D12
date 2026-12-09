@@ -383,13 +383,15 @@ begin
      RowMessage := TempString;
      (* No pointer and no nil test: an unset caption is an empty string,
        which is what the nil meant. *)
+     (* THROUGH THE GUARDED GETTERS (issue #445): TempMode folds Digital only,
+       so in FM this indexed row 5 of a three-row array. *)
      if mt = CQMsgWin then
         begin
-        RowCaption := CQCaptionMemory[TempMode, Key];
+        RowCaption := GetCQCaptionMemoryString(TempMode, Key);
         end;
      if mt = ExMsgWin then
         begin
-        RowCaption := EXCaptionMemory[TempMode, Key];
+        RowCaption := GetEXCaptionMemoryString(TempMode, Key);
         end;
 
      AltPAddRow(RowCommand, RowMessage, RowCaption, Ord(Key) - Ord(F1));

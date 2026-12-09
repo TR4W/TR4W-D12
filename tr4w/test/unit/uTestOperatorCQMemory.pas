@@ -57,6 +57,12 @@ unit uTestOperatorCQMemory;
 interface
 
 uses
+   (* FIRST OF ALL, so every unit after them -- here and in the implementation
+     clause -- shadows them; named qualified only (MainUnit.logger,
+     Log4D.Fatal, Log4D.TLogLevel), to quiet the refused-probe Errors of
+     issue #445's test. *)
+   Log4D,
+   MainUnit,
    uTR4WTestFramework,
    VC,      (* ContestType *)
    LogCW;   (* FunctionKeyMemoryArray *)
@@ -78,6 +84,7 @@ type
       FTrw: string;
       FDb: string;
       procedure Test_EveryMemorySlotReadsAndAStrayKeyReadsEmpty;
+      procedure Test_445_NoProbeOutsideTheTableTouchesASlot;
       procedure Test_AMemoryLongerThan255BytesRoundTrips;
       (* Ctrl-F5.. and every Alt-F key sent nothing (codes #128 up). *)
       procedure Test_EveryFunctionKeyCodeReachesItsMemory;
@@ -150,7 +157,7 @@ implementation
 uses
    SysUtils,
    (* Listed first, so they shadow nothing the units below declare. *)
-   LogStuff,             (* KeyStamp -- the function-key chain's signatures *)
+   LogStuff,            (* KeyStamp -- the function-key chain's signatures *)
    LOGSUBS1,             (* SendFunctionKeyMessage / FunctionKeyMemoryText *)
    LOGSUBS2,             (* ProcessExchangeFunctionKey *)
    Contnrs,              (* TObjectList -- LoadEditedMessages *)
@@ -1361,6 +1368,164 @@ begin
    end;
 end;
 
+(* ISSUE #445: NOTHING OUTSIDE THE TABLE REACHES A SLOT. An access violation
+  in GetCQMemoryString was seen in a field log; one explanation is a write
+  with a key or mode outside [CW..Phone, F1..AltF12], which with range
+  checking off lands in a neighbouring global. This fills EVERY slot of all
+  four arrays (the Digital row too, which no setter writes) with its own
+  sentinel, then sends every public setter and latch a key outside the table
+  in every mode, and a legal plain, Ctrl or Alt key in a mode with no row
+  (Both, NoMode). Every getter must answer '' / False, and afterwards every
+  slot and every latch must be exactly what it was. Then the two folds:
+  Digital writes the CW row and FM the Phone row, and nothing else. *)
+procedure TOperatorCQMemoryTests.Test_445_NoProbeOutsideTheTableTouchesASlot;
+const
+   STRAY_KEYS: array[0..9] of integer = (0, 1, 12, 63, 100, 111, 148, 160, 200, 255);
+   BANK_KEYS: array[0..5] of integer =
+      (Ord(F1), Ord(F12), Ord(ControlF1), Ord(ControlF12), Ord(AltF1), Ord(AltF12));
+   NO_ROW_MODES: array[0..1] of ModeType = (Both, NoMode);
+var
+   m: ModeType;
+   key: AnsiChar;
+   i, j: integer;
+   probes: integer;
+   savedLevel: Log4D.TLogLevel;
+   cqStated: array[CW..Phone, F1..AltF12] of boolean;
+   exStated: array[CW..Phone, F1..AltF12] of boolean;
+
+   function Sentinel(const aBank: string; aMode: ModeType; aKey: AnsiChar): AnsiString;
+   begin
+      Result := AnsiString(aBank + ' ' + IntToStr(Ord(aMode)) + ' ' + IntToStr(Ord(aKey)));
+   end;
+
+   function Where(aMode: ModeType; aKey: AnsiChar): string;
+   begin
+      Result := 'mode ' + IntToStr(Ord(aMode)) + ' key #' + IntToStr(Ord(aKey));
+   end;
+
+   procedure Probe(aMode: ModeType; aKey: AnsiChar);
+   begin
+      SetCQMemoryString(aMode, aKey, 'PLANTED');
+      SetEXMemoryString(aMode, aKey, 'PLANTED');
+      SetCQCaptionMemoryString(aMode, aKey, 'PLANTED');
+      SetEXCaptionMemoryString(aMode, aKey, 'PLANTED');
+      SetContestDefaultCQMemoryString(aMode, aKey, 'PLANTED');
+      SetContestDefaultEXMemoryString(aMode, aKey, 'PLANTED');
+      SetContestDefaultEXCaptionMemoryString(aMode, aKey, 'PLANTED');
+      NoteCQMemoryStatedByOperator(aMode, aKey);
+      NoteEXMemoryStatedByOperator(aMode, aKey);
+
+      CheckTrue(GetCQMemoryString(aMode, aKey) = '', 'CQ text reads empty: ' + Where(aMode, aKey));
+      CheckTrue(GetEXMemoryString(aMode, aKey) = '', 'EX text reads empty: ' + Where(aMode, aKey));
+      CheckTrue(GetCQCaptionMemoryString(aMode, aKey) = '',
+                'CQ caption reads empty: ' + Where(aMode, aKey));
+      CheckTrue(GetEXCaptionMemoryString(aMode, aKey) = '',
+                'EX caption reads empty: ' + Where(aMode, aKey));
+      CheckFalse(CQMemoryIsOperatorStated(aMode, aKey), 'CQ latch reads False: ' + Where(aMode, aKey));
+      CheckFalse(EXMemoryIsOperatorStated(aMode, aKey), 'EX latch reads False: ' + Where(aMode, aKey));
+      Inc(probes);
+   end;
+
+begin
+   BeginTest('Test_445_NoProbeOutsideTheTableTouchesASlot');
+   SaveProgramMemories;
+   savedLevel := MainUnit.logger.Level;
+   (* Each refused probe logs an Error by design; hundreds of them say nothing
+     the checks below do not. *)
+   MainUnit.logger.Level := Log4D.Fatal;
+   try
+      (* CW and Phone through the four public setters; the Digital row, which
+        no setter writes (Digital folds into CW), raw. *)
+      for m := CW to Phone do
+         begin
+         for key := F1 to AltF12 do
+            begin
+            if m = Digital then
+               begin
+               CQMemory[m, key] := Sentinel('CQ', m, key);
+               EXMemory[m, key] := Sentinel('EX', m, key);
+               CQCaptionMemory[m, key] := Sentinel('CQCAP', m, key);
+               EXCaptionMemory[m, key] := Sentinel('EXCAP', m, key);
+               end
+            else
+               begin
+               SetCQMemoryString(m, key, Sentinel('CQ', m, key));
+               SetEXMemoryString(m, key, Sentinel('EX', m, key));
+               SetCQCaptionMemoryString(m, key, Sentinel('CQCAP', m, key));
+               SetEXCaptionMemoryString(m, key, Sentinel('EXCAP', m, key));
+               end;
+            cqStated[m, key] := CQMemoryIsOperatorStated(m, key);
+            exStated[m, key] := EXMemoryIsOperatorStated(m, key);
+            end;
+         end;
+
+      probes := 0;
+      for m := Low(ModeType) to High(ModeType) do
+         begin
+         for i := Low(STRAY_KEYS) to High(STRAY_KEYS) do
+            begin
+            Probe(m, AnsiChar(STRAY_KEYS[i]));
+            end;
+         end;
+      for j := Low(NO_ROW_MODES) to High(NO_ROW_MODES) do
+         begin
+         for i := Low(BANK_KEYS) to High(BANK_KEYS) do
+            begin
+            Probe(NO_ROW_MODES[j], AnsiChar(BANK_KEYS[i]));
+            end;
+         end;
+      CheckEquals(72, probes, 'ten stray keys in six modes, six bank keys in two');
+
+      for m := CW to Phone do
+         begin
+         for key := F1 to AltF12 do
+            begin
+            CheckTrue(CQMemory[m, key] = Sentinel('CQ', m, key), 'CQ slot unchanged: ' + Where(m, key));
+            CheckTrue(EXMemory[m, key] = Sentinel('EX', m, key), 'EX slot unchanged: ' + Where(m, key));
+            CheckTrue(CQCaptionMemory[m, key] = Sentinel('CQCAP', m, key),
+                      'CQ caption slot unchanged: ' + Where(m, key));
+            CheckTrue(EXCaptionMemory[m, key] = Sentinel('EXCAP', m, key),
+                      'EX caption slot unchanged: ' + Where(m, key));
+            CheckTrue(CQMemoryIsOperatorStated(m, key) = cqStated[m, key],
+                      'CQ latch unchanged: ' + Where(m, key));
+            CheckTrue(EXMemoryIsOperatorStated(m, key) = exStated[m, key],
+                      'EX latch unchanged: ' + Where(m, key));
+            end;
+         end;
+
+      (* Every legal slot reads back through the public getters, captions
+        included. Digital is not a row of its own to them: it reads CW. *)
+      for key := F1 to AltF12 do
+         begin
+         CheckTrue(GetCQMemoryString(CW, key) = Sentinel('CQ', CW, key), 'CQ CW ' + Where(CW, key));
+         CheckTrue(GetEXMemoryString(Phone, key) = Sentinel('EX', Phone, key),
+                   'EX Phone ' + Where(Phone, key));
+         CheckTrue(GetCQCaptionMemoryString(Phone, key) = Sentinel('CQCAP', Phone, key),
+                   'CQ caption Phone ' + Where(Phone, key));
+         CheckTrue(GetEXCaptionMemoryString(CW, key) = Sentinel('EXCAP', CW, key),
+                   'EX caption CW ' + Where(CW, key));
+         CheckTrue(GetCQCaptionMemoryString(Digital, key) = Sentinel('CQCAP', CW, key),
+                   'Digital reads the CW caption ' + Where(Digital, key));
+         CheckTrue(GetEXCaptionMemoryString(FM, key) = Sentinel('EXCAP', Phone, key),
+                   'FM reads the Phone caption ' + Where(FM, key));
+         end;
+
+      (* THE FOLDS WRITE ONE SLOT: Digital the CW row, FM the Phone row. *)
+      SetCQMemoryString(Digital, F5, 'FOLD DIGITAL');
+      CheckTrue(CQMemory[CW, F5] = 'FOLD DIGITAL', 'Digital writes the CW row');
+      CheckTrue(CQMemory[Digital, F5] = Sentinel('CQ', Digital, F5), 'and never the Digital row');
+      CheckTrue(CQMemory[Phone, F5] = Sentinel('CQ', Phone, F5), 'nor the Phone row');
+      SetEXCaptionMemoryString(FM, AltF2, 'FOLD FM');
+      CheckTrue(EXCaptionMemory[Phone, AltF2] = 'FOLD FM', 'FM writes the Phone row');
+      CheckTrue(EXCaptionMemory[CW, AltF2] = Sentinel('EXCAP', CW, AltF2), 'and not the CW row');
+      CheckTrue(EXCaptionMemory[Phone, AltF1] = Sentinel('EXCAP', Phone, AltF1), 'nor its neighbour');
+      CheckTrue(EXCaptionMemory[Phone, AltF3] = Sentinel('EXCAP', Phone, AltF3), 'on either side');
+   finally
+      MainUnit.logger.Level := savedLevel;
+      RestoreProgramMemories;
+   end;
+end;
+
 (* EVERY FUNCTION-KEY CODE REACHES ITS OWN MEMORY (2026-12-07, NY4I's bench).
   Ctrl-F5..Ctrl-F12 (#128..#135), every Alt-F key (#136..#147) and the keypad
   memories mapped to them sent NOTHING: MainUnit.ProcessFuntionKeys passed the
@@ -2480,6 +2645,7 @@ end;
 procedure TOperatorCQMemoryTests.RunAllTests;
 begin
    Test_EveryMemorySlotReadsAndAStrayKeyReadsEmpty;
+   Test_445_NoProbeOutsideTheTableTouchesASlot;
    Test_AMemoryLongerThan255BytesRoundTrips;
    Test_EveryFunctionKeyCodeReachesItsMemory;
    Test_429_AnEmptyKeypadMemorySaysSo;

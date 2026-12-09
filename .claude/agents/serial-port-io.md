@@ -112,6 +112,18 @@ is usable. And it uses **no `grp`/`users` package**: that FPC package is NOT
 installed on `mac-ci` (measured), so a gid is resolved by reading `/etc/group`,
 and degrades to the number rather than to a wrong name.
 
+**On Windows (issue #434) it names the Win32 error**: `Cannot open COM7 (error 5:
+Access is denied)`, read with `GetLastOSError` as the diagnosis's first act.
+Error 0 (not captured) keeps the plain `Cannot open COM7`. The wording is the
+pure `DescribeWindowsSerialOpenFailure`, so it is pinned on every platform.
+
+**Who inside TR4W holds a port** is `src/uPortHolder.pas`
+`PortHolderDescription(name)`: it asks the radios' CAT links, `WinKeyPort`, the
+live rotators and `KeyerPortTable`, in that order, and counts **only an OPEN
+port** -- a failed keyer open leaves its own closed object in the table, and
+counting it would blame itself. It cannot see another program, or a HamLib
+radio (HamLib opens the port inside the DLL). Main thread only.
+
 ## Coordinate with
 
 `radio-factory` (every serial radio) · `cw-keying` (WinKeyer and CPU keyer ports)

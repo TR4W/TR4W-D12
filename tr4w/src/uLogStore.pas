@@ -2277,14 +2277,14 @@ begin
       begin
       kind := 'CQ';
       text := GetCQMemoryString(aMode, aKey);
-      caption := CQCaptionMemory[aMode, aKey];
+      caption := GetCQCaptionMemoryString(aMode, aKey);
       edited := CQMemoryIsOperatorStated(aMode, aKey);
       end
    else
       begin
       kind := 'EX';
       text := GetEXMemoryString(aMode, aKey);
-      caption := EXCaptionMemory[aMode, aKey];
+      caption := GetEXCaptionMemoryString(aMode, aKey);
       edited := EXMemoryIsOperatorStated(aMode, aKey);
       end;
 

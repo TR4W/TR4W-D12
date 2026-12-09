@@ -49,6 +49,11 @@ type
       procedure Test_CATPTTIsNeverSentInCW;
       procedure Test_KeyerLineIdleLevels;
       procedure Test_AKeyerOnTheCATPortBorrowsTheRadiosPort;
+      procedure Test_KeyerLinesTextNamesTheKeyedLine;
+      procedure Test_ASharedPortKeysRTSOrDTRAndRTSWins;
+      procedure Test_KeyerPortRoleIsDecidedByObject;
+      procedure Test_CWTraceRunTextStatesTheRun;
+      procedure Test_RadioConfigBlockNamesAnEmptySlot;
    public
       procedure RunAllTests; override;
    end;
@@ -82,6 +87,42 @@ end;
 procedure TLendingRadioProbe.HoldPort(const aPort: TSerialPort);
 begin
    serialPortObj := aPort;
+end;
+
+type
+   (* A PORT THAT IS NEVER OPENED AND WRITES DOWN EVERY LINE CHANGE ASKED OF IT
+     -- 'DTR+' / 'DTR-' / 'RTS+' / 'RTS-', in order. TSerialPort.SetDTR/SetRTS
+     are virtual for this (issue #446); the real ones do nothing on a closed
+     port, so nothing else could show which line moved. *)
+   TRecordingSerialPort = class(TSerialPort)
+   public
+      Edges: string;
+      procedure SetDTR(aOn: Boolean); override;
+      procedure SetRTS(aOn: Boolean); override;
+   end;
+
+procedure TRecordingSerialPort.SetDTR(aOn: Boolean);
+begin
+   if aOn then
+      begin
+      Edges := Edges + 'DTR+';
+      end
+   else
+      begin
+      Edges := Edges + 'DTR-';
+      end;
+end;
+
+procedure TRecordingSerialPort.SetRTS(aOn: Boolean);
+begin
+   if aOn then
+      begin
+      Edges := Edges + 'RTS+';
+      end
+   else
+      begin
+      Edges := Edges + 'RTS-';
+      end;
 end;
 
 function TKeyerPortApplyTests.MakeNetworkRadio: TRadioDefinition;
@@ -491,6 +532,205 @@ begin
    end;
 end;
 
+(* ISSUE #446: every [Keyer] line states the lines, and the line it says CW is
+  on is CWKeyingLine's answer -- with both set to CW the text must say RTS,
+  because RTS is what keys. *)
+procedure TKeyerPortApplyTests.Test_KeyerLinesTextNamesTheKeyedLine;
+begin
+   BeginTest('Test_KeyerLinesTextNamesTheKeyedLine');
+   CheckEquals('DTR=CW RTS=OFF, CW on DTR', KeyerLinesText(RtsDtr_CW, RtsDtr_OFF),
+               'DTR keying');
+   CheckEquals('DTR=OFF RTS=CW, CW on RTS', KeyerLinesText(RtsDtr_OFF, RtsDtr_CW),
+               'RTS keying -- the #446 station');
+   CheckEquals('DTR=CW RTS=CW, CW on RTS', KeyerLinesText(RtsDtr_CW, RtsDtr_CW),
+               'both CW: RTS wins, and the text says so');
+   CheckEquals('DTR=PTT RTS=NONE, CW on no line', KeyerLinesText(RtsDtr_PTT, RtsDtr_Nothing),
+               'neither CW: no line keys');
+end;
+
+function CapturedLineWith(const aCapture: TCaptureAppender; const aText: string): string;
+var
+   i: integer;
+begin
+   Result := '';
+   for i := 0 to aCapture.Lines.Count - 1 do
+      begin
+      if Pos(aText, string(aCapture.Lines[i])) > 0 then
+         begin
+         Result := string(aCapture.Lines[i]);
+         Exit;
+         end;
+      end;
+end;
+
+(* ISSUE #446: a keyer on the radio's CAT port keys RTS on the RADIO's port
+  object as well as DTR, and RTS wins when both are CW. Issue #427 was bench-
+  confirmed for DTR only. The port is a recording one and is never opened. *)
+procedure TKeyerPortApplyTests.Test_ASharedPortKeysRTSOrDTRAndRTSWins;
+var
+   probe: TLendingRadioProbe;
+   rec: TRecordingSerialPort;
+   savedFactory1, savedFactory2: TFactoryRadioBase;
+   savedName: string;
+   savedPort: PortType;
+   savedSerial: TSerialPort;
+   savedDTR, savedRTS: tr4w_RTSDTRType;
+   savedInvert: boolean;
+   savedLevel: TLogLevel;
+   capture: TCaptureAppender;
+   keep: ILogAppender;
+begin
+   BeginTest('Test_ASharedPortKeysRTSOrDTRAndRTSWins');
+   savedFactory1 := Radio1.tFactoryObject;
+   savedFactory2 := Radio2.tFactoryObject;
+   savedName     := Radio1.tKeyerPortName;
+   savedPort     := Radio1.tKeyerPort;
+   savedSerial   := Radio1.tKeyerSerialPort;
+   savedDTR      := Radio1.tr4w_keyer_DTR_state;
+   savedRTS      := Radio1.tr4w_keyer_rts_state;
+   savedInvert   := Radio1SerialInvert;
+
+   capture := TCaptureAppender.Create('shared-port-rts');
+   keep := capture;
+   savedLevel := logger.Level;
+   logger.Level := Log4D.Info;
+   logger.AddAppender(keep);
+
+   probe := TLendingRadioProbe.Create(nil);
+   try
+      probe.serialPort     := NoPort;
+      probe.serialPortName := 'COM5';
+      probe.serialDtr      := True;    (* CAT asked for DTR high: the keyer overrides *)
+      probe.serialRts      := True;
+      rec := TRecordingSerialPort.Create('COM5');
+      probe.HoldPort(rec);             (* the probe owns it from here *)
+
+      Radio1.tFactoryObject       := probe;
+      Radio2.tFactoryObject       := nil;
+      Radio1.tKeyerPortName       := 'COM5';
+      Radio1.tKeyerPort           := PortValueFromDeviceName('COM5');
+      Radio1.tKeyerSerialPort     := nil;
+      Radio1SerialInvert          := False;
+
+      (* THE #446 STATION: KEYER RTS = CW, KEYER DTR = OFF. *)
+      Radio1.tr4w_keyer_DTR_state := RtsDtr_OFF;
+      Radio1.tr4w_keyer_rts_state := RtsDtr_CW;
+      CheckTrue(AttachKeyerToCATPort(@Radio1), 'the keyer port is the CAT port: shared');
+      CheckTrue(Radio1.tKeyerSerialPort = rec, 'the keyer holds the RADIO''s port object');
+      CheckEquals('DTR-RTS-', rec.Edges, 'attach rests DTR = OFF low and RTS = CW at key-up');
+      CheckFalse(probe.serialRts, 'and every reopen opens RTS at key-up');
+      CheckTrue(Pos('CW on RTS', CapturedLineWith(capture, 'no second handle')) > 0,
+                'the attach line names the keyed line: ' +
+                CapturedLineWith(capture, 'no second handle'));
+
+      rec.Edges := '';
+      CheckTrue(DriveCWLineLevel(@Radio1, True), 'RTS = CW keys');
+      CheckTrue(DriveCWLineLevel(@Radio1, False), 'and releases');
+      CheckEquals('RTS+RTS-', rec.Edges, 'key-down and key-up on RTS, DTR untouched');
+
+      (* DTR = CW, RTS = OFF: the bench-confirmed #427 case, same object. *)
+      Radio1.tr4w_keyer_DTR_state := RtsDtr_CW;
+      Radio1.tr4w_keyer_rts_state := RtsDtr_OFF;
+      rec.Edges := '';
+      DriveCWLineLevel(@Radio1, True);
+      DriveCWLineLevel(@Radio1, False);
+      CheckEquals('DTR+DTR-', rec.Edges, 'DTR = CW keys DTR, RTS untouched');
+
+      (* BOTH CW: RTS WINS (CWKeyingLine), and DTR is never touched. *)
+      Radio1.tr4w_keyer_rts_state := RtsDtr_CW;
+      rec.Edges := '';
+      DriveCWLineLevel(@Radio1, True);
+      DriveCWLineLevel(@Radio1, False);
+      CheckEquals('RTS+RTS-', rec.Edges, 'both CW: RTS keys, DTR does not move');
+
+      (* NEITHER CW: nothing moves, and the answer says so. *)
+      Radio1.tr4w_keyer_DTR_state := RtsDtr_PTT;
+      Radio1.tr4w_keyer_rts_state := RtsDtr_OFF;
+      rec.Edges := '';
+      CheckFalse(DriveCWLineLevel(@Radio1, True), 'no CW line: nothing keyed');
+      CheckEquals('', rec.Edges, 'and no line moved');
+
+      ForgetKeyerPortsLentBy(probe);
+   finally
+      logger.RemoveAppender(keep);
+      logger.Level := savedLevel;
+      keep := nil;
+      Radio1.tFactoryObject       := savedFactory1;
+      Radio2.tFactoryObject       := savedFactory2;
+      Radio1.tKeyerPortName       := savedName;
+      Radio1.tKeyerPort           := savedPort;
+      Radio1.tKeyerSerialPort     := savedSerial;
+      Radio1.tr4w_keyer_DTR_state := savedDTR;
+      Radio1.tr4w_keyer_rts_state := savedRTS;
+      Radio1SerialInvert          := savedInvert;
+      probe.Free;   (* frees the recording port too: the radio owns it *)
+   end;
+end;
+
+(* ISSUE #438: which port object keys -- the radio's own CAT port (#427) or a
+  separate keyer port -- is decided by OBJECT, the one DriveCWLineLevel
+  writes to, never by name. Both ports are created and never opened. *)
+procedure TKeyerPortApplyTests.Test_KeyerPortRoleIsDecidedByObject;
+var
+   cat1, keyer: TSerialPort;
+begin
+   BeginTest('Test_KeyerPortRoleIsDecidedByObject');
+   cat1  := TSerialPort.Create('COM5');
+   keyer := TSerialPort.Create('COM5');   (* same NAME, a different object *)
+   try
+      CheckEquals('no keyer port object',
+                  KeyerPortRoleText(nil, cat1, 'K4', nil, 'K3'),
+                  'no object: nothing to key on');
+      CheckEquals('port COM5, K4''s own CAT port (shared)',
+                  KeyerPortRoleText(cat1, cat1, 'K4', nil, 'K3'),
+                  'Radio1 lends its CAT port');
+      CheckEquals('port COM5, K3''s own CAT port (shared)',
+                  KeyerPortRoleText(cat1, nil, 'K4', cat1, 'K3'),
+                  'a keyer on the OTHER radio''s CAT port');
+      CheckEquals('port COM5, a separate keyer port',
+                  KeyerPortRoleText(keyer, cat1, 'K4', nil, 'K3'),
+                  'a second object of the same name is NOT the CAT port');
+   finally
+      keyer.Free;
+      cat1.Free;
+   end;
+end;
+
+(* ISSUE #438: the CW thread's one line per run. Built from counters and two
+  tick readings only, so nothing is logged on an element's timing path. *)
+procedure TKeyerPortApplyTests.Test_CWTraceRunTextStatesTheRun;
+begin
+   BeginTest('Test_CWTraceRunTextStatesTheRun');
+   CheckEquals('[Keyer] CPU keyer run on K4: 12 key-down elements, ' +
+               'first key-down to last key-up 1500 ms; port COM5 open=True ' +
+               '(DTR=CW RTS=OFF, CW on DTR)',
+               CWTraceRunText('K4', 'port COM5 open=True',
+                              KeyerLinesText(RtsDtr_CW, RtsDtr_OFF),
+                              12, 10000, 11500),
+               'a keyed run states count, span, port and lines');
+   CheckEquals('[Keyer] CPU keyer run on K4: 0 key-down elements, ' +
+               'no key-down/key-up span; no keyer port object, nothing keyed ' +
+               '(DTR=PTT RTS=NONE, CW on no line)',
+               CWTraceRunText('K4', 'no keyer port object, nothing keyed',
+                              KeyerLinesText(RtsDtr_PTT, RtsDtr_Nothing),
+                              0, 0, 0),
+               'a run that keyed nothing says so');
+   CheckTrue(Pos('no key-down/key-up span',
+                 CWTraceRunText('K4', 'p', 'l', 3, 20000, 0)) > 0,
+             'a run whose last key-up was never seen gives no span');
+end;
+
+(* ISSUE #439: an empty slot is applied with NAME = '' (RenderEmptySlot), and
+  its config block read '[ config] radio=NONE' -- a second radio that is not
+  there. The block is named for the slot instead. *)
+procedure TKeyerPortApplyTests.Test_RadioConfigBlockNamesAnEmptySlot;
+begin
+   BeginTest('Test_RadioConfigBlockNamesAnEmptySlot');
+   CheckEquals('K4', RadioConfigLogLabel('K4', 1), 'a named radio keeps its name');
+   CheckEquals('Radio 2', RadioConfigLogLabel('', 2), 'an unnamed slot 2 is Radio 2');
+   CheckEquals('Radio 1', RadioConfigLogLabel('', 1), 'an unnamed slot 1 is Radio 1');
+end;
+
 procedure TKeyerPortApplyTests.RunAllTests;
 begin
    Test_NetworkRadioGetsItsKeyerPort;
@@ -503,6 +743,11 @@ begin
    Test_CATPTTIsNeverSentInCW;
    Test_KeyerLineIdleLevels;
    Test_AKeyerOnTheCATPortBorrowsTheRadiosPort;
+   Test_KeyerLinesTextNamesTheKeyedLine;
+   Test_ASharedPortKeysRTSOrDTRAndRTSWins;
+   Test_KeyerPortRoleIsDecidedByObject;
+   Test_CWTraceRunTextStatesTheRun;
+   Test_RadioConfigBlockNamesAnEmptySlot;
 end;
 
 end.

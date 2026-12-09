@@ -31,6 +31,13 @@ unit uFirstRunConvert;
   note there for why it can fire at most once in a station's life and needs no
   remembered answer.
 
+  A 5.x IN A NEW FOLDER (issue 447).  When no ini is beside the program and
+  TR4W has no settings file yet, the usual 4.x folders are looked in
+  (uLegacyIniLocations) -- still at most once, for the same reason.  And
+  "Find my old settings..." lets the operator pick the ini with an open
+  dialog, here and on the setup wizard's first page, through ONE routine
+  (PickAndConvertLegacyIni).  Windows only.
+
   IT OFFERS TO RUN THE PROGRAM, IT DOES NOT DICTATE A COMMAND.  An operator who
   is told to open a command prompt and type something has been handed a chore
   at the worst possible moment.  tr4wconvert already reports what it would
@@ -82,15 +89,34 @@ procedure OfferFirstRunConversion(const aLegacyIniPath: string;
   suppressed for the rest of the session. *)
 function FirstRunConversionDeclined: boolean;
 
+(* WHETHER "Find my old settings..." IS OFFERED AT ALL (issue 447): Windows
+  only.  4.x ran only there, and off Windows the converter has no terminal to
+  ask its question in.  Callers hide the button when this is False. *)
+function LegacyIniPickerAvailable: boolean;
+
+(* "FIND MY OLD SETTINGS..." (issue 447): an open dialog starting in the usual
+  4.x folder, then the converter on the PICKED file into aSettingsFilePath,
+  then the result checked on disk.  True only when the settings file was
+  written.  The ONE routine behind the button on the start-up question and on
+  the setup wizard's first page.  Says why when nothing was converted; says
+  nothing when the operator cancels the dialog. *)
+function PickAndConvertLegacyIni(const aSettingsFilePath: string): boolean;
+
 implementation
 
 uses
    SysUtils,
-   Dialogs,         (* QuestionDlg, ShowMessage -- the LCL's own, no HWND *)
-   Controls,        (* mrYes / mrNo *)
+   Dialogs,         (* QuestionDlg, ShowMessage, TOpenDialog -- the LCL's own, no HWND *)
+   Controls,        (* mrYes / mrNo / mrRetry *)
+{$IFDEF WINDOWS}
+   (* The RTL's known-folder wrapper, for the Documents folder: uAppPaths'
+     reason, and no DLL declaration in this tree. *)
+   WinDirs,
+{$ENDIF}
    uAppPaths,       (* SiblingProgramPath -- where tr4wconvert is, per platform *)
    uAppStrings,
    uLegacyConversionCheck,
+   uLegacyIniLocations,   (* where a 4.x ini usually is; did the converter write *)
    uPlatformProcess,   (* RunConsoleProgramAndWait -- the ONE process launcher *)
    MainUnit;           (* logger *)
 
@@ -116,51 +142,73 @@ begin
 end;
 
 
-procedure OfferFirstRunConversion(const aLegacyIniPath: string;
-                                  const aSettingsFilePath: string);
+function LegacyIniPickerAvailable: boolean;
+begin
+{$IFDEF WINDOWS}
+   Result := True;
+{$ELSE}
+   Result := False;
+{$ENDIF}
+end;
+
+
+(* The operator's Documents folder, from the shell; '' when it does not
+  answer, and always '' off Windows (no 4.x folder exists there). *)
+function DocumentsDir: string;
+begin
+   Result := '';
+{$IFDEF WINDOWS}
+   try
+      Result := string(GetWindowsSpecialDirUnicode(FOLDERID_Documents, False));
+   except
+      on E: Exception do
+         begin
+         Result := '';
+         end;
+   end;
+{$ENDIF}
+end;
+
+
+(* The disk, for uLegacyIniLocations' predicates. *)
+function FolderIsThere(const aPath: string): boolean;
+begin
+   Result := DirectoryExists(aPath);
+end;
+
+function FileIsThere(const aPath: string): boolean;
+begin
+   Result := FileExists(aPath);
+end;
+
+
+(* RUN tr4wconvert ON aIniPath INTO aSettingsFilePath, AND JUDGE IT BY THE DISK.
+  The one launch, for the start-up offer and the picker alike.  True only when
+  the settings file was written (ConversionWroteSettings: it appeared, or its
+  time stamp moved).  Every way it can end with nothing converted is said to
+  the operator here, once. *)
+function RunConverterOn(const aIniPath: string;
+                        const aSettingsFilePath: string): boolean;
 var
    converter: string;
    exitStatus: integer;
    started: boolean;
+   existedBefore: boolean;
+   ageBefore, ageAfter: Int64;
 begin
-   if not LegacyConversionOffered(aLegacyIniPath, aSettingsFilePath) then
-      begin
-      Exit;
-      end;
-
-   logger.Info('[FirstRun] %s is present and %s is not -- offering to convert',
-               [aLegacyIniPath, aSettingsFilePath]);
-
-   (* THE ANSWER IS READ AS A RESULT, NEVER BY POSITION.  Windows draws the
-     affirmative button first and GTK draws it last; the decision to follow
-     the desktop rather than force one order is NY4I's (2026-09-09) and is
-     written up at MainUnit.YesOrNo.  Comparing mrYes is what makes that
-     difference harmless.
-
-     'IsDefault' binds to the button BEFORE it, so Convert now is the
-     default.  That is the recommended action, and pressing it by accident
-     costs nothing: tr4wconvert asks its own question and defaults to No. *)
-   if QuestionDlg(SFirstRunConvertTitle,
-                  Format(SFirstRunConvertPrompt,
-                         [aLegacyIniPath, aSettingsFilePath]),
-                  mtConfirmation,
-                  [mrYes, SFirstRunConvertNow, 'IsDefault',
-                   mrNo,  SFirstRunConvertSkip], 0) <> mrYes then
-      begin
-      GDeclined := True;
-      logger.Info('[FirstRun] operator chose to continue without converting');
-      Exit;
-      end;
+   Result := False;
 
    converter := ConverterPath;
    if not FileExists(converter) then
       begin
-      GDeclined := True;
       logger.Warn('[FirstRun] the conversion program is not there: %s',
                   [converter]);
       ShowMessage(Format(SFirstRunConvertMissing, [converter]));
       Exit;
       end;
+
+   existedBefore := FileExists(aSettingsFilePath);
+   ageBefore := FileAge(aSettingsFilePath);
 
    (* BOTH FILES, EXPLICITLY, AND NEITHER RE-DERIVED.  Left to itself
      tr4wconvert resolves both the same way the program does, which is the
@@ -174,14 +222,13 @@ begin
      -- it is a pure function of the same two paths, and that is what makes it
      assertable from the test binary, which cannot load this unit. *)
    started := RunConsoleProgramAndWait(converter,
-                                       LegacyConversionArguments(aLegacyIniPath,
+                                       LegacyConversionArguments(aIniPath,
                                                                  aSettingsFilePath),
                                        exitStatus);
 
    if not started then
       begin
       (* The launch itself failed; uPlatformProcess has already logged why. *)
-      GDeclined := True;
       ShowMessage(Format(SFirstRunConvertMissing, [converter]));
       Exit;
       end;
@@ -189,20 +236,155 @@ begin
    logger.Info('[FirstRun] tr4wconvert finished, exit status %d', [exitStatus]);
 
    (* THE FILE IS THE EVIDENCE -- see the unit header for why the exit code is
-     not.  If it is there, the conversion wrote it and TR4W is about to load
-     it; nothing more needs saying to the operator, who has just watched the
-     converter say it. *)
-   if FileExists(aSettingsFilePath) then
+     not.  If it was written, TR4W is about to load it; nothing more needs
+     saying to the operator, who has just watched the converter say it. *)
+   ageAfter := FileAge(aSettingsFilePath);
+   if ConversionWroteSettings(existedBefore, ageBefore,
+                              FileExists(aSettingsFilePath), ageAfter) then
       begin
-      logger.Info('[FirstRun] %s now exists -- the settings were converted',
-                  [aSettingsFilePath]);
+      logger.Info('[FirstRun] %s was written -- the settings were converted from %s',
+                  [aSettingsFilePath, aIniPath]);
+      Result := True;
       Exit;
       end;
 
-   GDeclined := True;
-   logger.Info('[FirstRun] nothing was converted -- %s still does not exist',
+   logger.Info('[FirstRun] nothing was converted -- %s was not written',
                [aSettingsFilePath]);
    ShowMessage(Format(SFirstRunConvertNothingDone, [converter]));
+end;
+
+
+(* The open dialog: the LCL's own.  Starts in the first usual 4.x folder that
+  exists (uLegacyIniLocations), filtered to tr4w.ini.  False when cancelled. *)
+function PickLegacyIni(out aIniPath: string): boolean;
+var
+   dlg: TOpenDialog;
+begin
+   aIniPath := '';
+   dlg := TOpenDialog.Create(nil);
+   try
+      dlg.Title       := SFirstRunConvertPickTitle;
+      dlg.Filter      := SFirstRunConvertPickFilter;
+      dlg.FilterIndex := 1;
+      dlg.InitialDir  := AnsiString(LegacyIniStartFolder(LegacyIniPickerAvailable,
+                                                      DocumentsDir, @FolderIsThere));
+      dlg.Options     := dlg.Options + [ofFileMustExist, ofPathMustExist];
+      Result := dlg.Execute;
+      if Result then
+         begin
+         aIniPath := dlg.FileName;
+         end;
+   finally
+      dlg.Free;
+   end;
+end;
+
+
+function PickAndConvertLegacyIni(const aSettingsFilePath: string): boolean;
+var
+   ini: string;
+begin
+   Result := False;
+   if not LegacyIniPickerAvailable then
+      begin
+      Exit;
+      end;
+
+   logger.Info('[FirstRun] "Find my old settings" -- opening the file picker');
+   if not PickLegacyIni(ini) then
+      begin
+      logger.Info('[FirstRun] the file picker was cancelled');
+      Exit;
+      end;
+
+   logger.Info('[FirstRun] operator picked %s -- converting into %s',
+               [ini, aSettingsFilePath]);
+   Result := RunConverterOn(ini, aSettingsFilePath);
+end;
+
+
+procedure OfferFirstRunConversion(const aLegacyIniPath: string;
+                                  const aSettingsFilePath: string);
+var
+   ini: string;
+   answer: integer;
+   converted: boolean;
+begin
+   ini := aLegacyIniPath;
+   if LegacyConversionOffered(ini, aSettingsFilePath) then
+      begin
+      logger.Info('[FirstRun] %s is present and %s is not -- offering to convert',
+                  [ini, aSettingsFilePath]);
+      end
+   else
+      begin
+      (* NOT BESIDE THE PROGRAM (issue 447): a 5.x in a new folder, 4.x left
+        where it was.  Looked for in the usual 4.x folders -- and ONLY while
+        TR4W has no settings file of its own, so this stays what
+        uLegacyConversionCheck requires: it can fire at most once in a
+        station's life.  Nothing found asks nothing; the setup wizard's first
+        page offers the picker for that operator. *)
+      if (Trim(aSettingsFilePath) = '') or FileExists(aSettingsFilePath) then
+         begin
+         Exit;
+         end;
+      ini := LegacyIniFoundIn(LegacyIniPickerAvailable, DocumentsDir, @FileIsThere);
+      if ini = '' then
+         begin
+         Exit;
+         end;
+      logger.Info('[FirstRun] no old ini beside the program; found %s and %s ' +
+                  'is not there -- offering to convert', [ini, aSettingsFilePath]);
+      end;
+
+   (* THE ANSWER IS READ AS A RESULT, NEVER BY POSITION.  Windows draws the
+     affirmative button first and GTK draws it last; the decision to follow
+     the desktop rather than force one order is NY4I's (2026-09-09) and is
+     written up at MainUnit.YesOrNo.  Comparing mrYes is what makes that
+     difference harmless.
+
+     'IsDefault' binds to the button BEFORE it, so Convert now is the
+     default.  That is the recommended action, and pressing it by accident
+     costs nothing: tr4wconvert asks its own question and defaults to No.
+
+     "Find my old settings..." (mrRetry, Windows only) is for the operator
+     whose real 4.x ini is not the one found. *)
+   if LegacyIniPickerAvailable then
+      begin
+      answer := QuestionDlg(SFirstRunConvertTitle,
+                            Format(SFirstRunConvertPrompt, [ini, aSettingsFilePath]),
+                            mtConfirmation,
+                            [mrYes,   SFirstRunConvertNow, 'IsDefault',
+                             mrRetry, SFirstRunConvertFind,
+                             mrNo,    SFirstRunConvertSkip], 0);
+      end
+   else
+      begin
+      answer := QuestionDlg(SFirstRunConvertTitle,
+                            Format(SFirstRunConvertPrompt, [ini, aSettingsFilePath]),
+                            mtConfirmation,
+                            [mrYes, SFirstRunConvertNow, 'IsDefault',
+                             mrNo,  SFirstRunConvertSkip], 0);
+      end;
+
+   if answer = mrYes then
+      begin
+      converted := RunConverterOn(ini, aSettingsFilePath);
+      end
+   else if answer = mrRetry then
+      begin
+      converted := PickAndConvertLegacyIni(aSettingsFilePath);
+      end
+   else
+      begin
+      logger.Info('[FirstRun] operator chose to continue without converting');
+      converted := False;
+      end;
+
+   if not converted then
+      begin
+      GDeclined := True;
+      end;
 end;
 
 end.

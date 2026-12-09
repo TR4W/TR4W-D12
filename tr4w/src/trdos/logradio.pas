@@ -835,6 +835,14 @@ procedure VFOBumpUp;
   MainUnit is the only caller. *)
 function DrivePTTLine(const aRadio: RadioPtr; const aOn: boolean): boolean;
 
+(* PUT aRadio's CW LINE AT aLevel -- the line CWKeyingLine names, on whatever
+  port object the radio's keyer holds: its own, or the CAT port it borrowed
+  (AttachKeyerToCATPort). False, touching nothing, with no port or no CW
+  line. The ELECTRICAL level: LOGK1EA.DriveCWLine applies SerialInvert before
+  calling. Here, beside DrivePTTLine, so a unit test can drive a recording
+  port (issue #446); LOGK1EA's implementation is not reachable from one. *)
+function DriveCWLineLevel(const aRadio: RadioPtr; const aLevel: boolean): boolean;
+
 (* THE LEVEL A KEYER LINE RESTS AT, for a line the keyer configures. Pure.
   False for RtsDtr_Nothing (the keyer leaves that line alone, so aLevel is not
   set). ON is high, OFF and PTT are low, and a CW line rests at key-up, which
@@ -847,6 +855,31 @@ function KeyerLineIdleLevel(const aState: tr4w_RTSDTRType; const aInvert: boolea
   main window's CW method cell (TCWKeyerCPU.MethodLabel) names the same line.
   RTS WINS IF BOTH ARE CW -- the original tested DTR and let RTS overwrite it. *)
 function CWKeyingLine(const aDtrState, aRtsState: tr4w_RTSDTRType): TCWKeyingLine;
+
+(* THE KEYER LINES AS EVERY [Keyer] LOG LINE STATES THEM (issue #446). Pure.
+  'DTR=CW RTS=OFF, CW on DTR' -- the two settings as configured, then the line
+  CW actually keys, which is CWKeyingLine's answer and nothing else, so the
+  text cannot disagree with DriveCWLine: with both set to CW it says
+  'CW on RTS', and with neither 'CW on no line'. *)
+function KeyerLinesText(const aDtrState, aRtsState: tr4w_RTSDTRType): string;
+
+(* WHICH PORT OBJECT A KEYER KEYS ON (issue #438), since #427 made it either
+  a radio's own CAT port or a separate keyer port. Pure: aCAT1/aCAT2 are the
+  ports Radio1/Radio2 lend (nil when they lend none). The answer is decided
+  by OBJECT identity -- the object DriveCWLineLevel writes to -- not by name.
+  KeyerPortObjectText is the same for aRadio, asked of Radio1 and Radio2;
+  main thread only (it asks each radio's factory object). *)
+function KeyerPortRoleText(const aKeyerPort: TSerialPort;
+                           const aCAT1: TSerialPort; const aName1: string;
+                           const aCAT2: TSerialPort; const aName2: string): string;
+function KeyerPortObjectText(const aRadio: RadioPtr): string;
+
+(* THE NAME A RADIO'S [<name> config] LOG BLOCK GOES UNDER (issue #439). Pure.
+  An empty slot is rendered with NAME = '' (uRadioConfigLegacyMap.
+  RenderEmptySlot), so the block used to read '[ config] radio=NONE ...' and
+  looked like a second, unconfigured radio. aRadioName when it has one,
+  else 'Radio <aSlot>'. *)
+function RadioConfigLogLabel(const aRadioName: string; const aSlot: integer): string;
 
 (* A KEYER WHOSE PORT IS A RADIO'S CAT PORT KEYS ON THE RADIO'S OPEN PORT
   (issue #427). True when aRadio's keyer port is the serial CAT link of
@@ -944,6 +977,7 @@ uses
    uRadioIcomBase,
    uRadioKenwoodLAN,  // Issue #436 -- TKenwoodLAN base (TS-890S / TS-990S)
    uCWFraming,        // per-model CW length/padding rules (shared with the factory)
+   uRadioConnectionCheck,  // RadioStartupConnectionMessage -- issue 437; called qualified
    uCWKeyerBase,      // KeyerCAT -- owns the cross-radio CW-by-CAT interlock
    uKeyerState,       // KeyingMayHaveChanged -- the CW method cell re-asks
    uPanadapterForm,   // PanadapterRadioGoingAway -- a window may hold this radio
@@ -1435,6 +1469,8 @@ var
    what:   string;
    how:    string;
    parity: string;
+   blockName: string;
+   slotNumber: integer;
 
    function OrElse(const s, fallback: string): string;
    begin
@@ -1453,16 +1489,34 @@ begin
    // runs twice at startup (and on Reset Radio Ports), so the string building
    // is not worth a level test that could go stale.
 
+   (* UNDER WHICH NAME (issue #439): an empty slot has NAME = '', and the
+     block read '[ config] radio=NONE ...' -- a second radio that is not
+     there. Name the slot instead, and say an empty slot in ONE line: it is
+     still worth saying (it is how a configured IC-7100 that came up as NONE
+     was seen, uCFG.pas), but its polling and credential lines are noise. *)
+   if @Self = @Radio2 then
+      begin
+      slotNumber := 2;
+      end
+   else
+      begin
+      slotNumber := 1;
+      end;
+   blockName := RadioConfigLogLabel(string(Self.RadioName), slotNumber);
+
+   if (Self.RadioId = '') and (Self.FactoryId = '') then
+      begin
+      logger.Debug('[%s config] radio=NONE: no radio is configured in this slot',
+                   [blockName]);
+      Exit;
+      end;
+
    // WHICH radio.  A string-id radio has NO enum member, so report whichever
    // actually identifies it -- that distinction is what hid the TCI bug.
    if Self.FactoryId <> '' then
       begin
       what := 'factory-id ' + string(Self.FactoryId) + ' (' +
               uRadioRegistry.DisplayNameId(string(Self.FactoryId)) + ')';
-      end
-   else if Self.RadioId = '' then
-      begin
-      what := 'NONE (no RADIO n TYPE and no RADIO n FACTORY ID configured)';
       end
    else
       begin
@@ -1496,16 +1550,16 @@ begin
       end;
 
    logger.Debug('[%s config] radio=%s  connection=%s',
-                [string(Self.RadioName), what, how]);
+                [blockName, what, how]);
    logger.Debug('[%s config] polling=%s  CW-speed-sync=%s  serial-format=%s  startup-command=%s',
-                [string(Self.RadioName),
+                [blockName,
                  BoolToStr(Self.PollingEnable, True),
                  BoolToStr(Self.CWSpeedSync, True),
                  OrElse(string(Self.SerialFormat), '(radio default)'),
                  OrElse(string(Self.StartupCommand), '(none)')]);
    // Credentials: report only WHETHER one is set, never the value.
    logger.Debug('[%s config] network-username=%s  Icom-data-mode=D%d',
-                [string(Self.RadioName),
+                [blockName,
                  OrElse(string(Self.NetworkUsername), '(none)'),
                  Self.IcomDataModeID]);
 end;
@@ -2443,8 +2497,18 @@ begin
          end
       else
          begin
-         logger.warn('[%s] Unknown network radio "%s", cannot create factory instance',
-                    [Self.RadioName, Self.RadioId]);
+         (* NAME THE CONNECTION, NOT THE RADIO (issue 437): a serial-only
+           FT-857 saved as network logged "Unknown network radio" here, and
+           the operator went looking at the radio. *)
+         logger.Error('[%s] %s',
+                      [Self.RadioName,
+                       uRadioConnectionCheck.RadioStartupConnectionMessage(
+                          string(Self.RadioName),
+                          Self.RadioId,
+                          Self.UseHamLib,
+                          True,
+                          string(Self.IPAddress),
+                          Self.RadioTCPPort)]);
          end;
 
       if Self.tFactoryObject <> nil then
@@ -2537,24 +2601,21 @@ begin
    // no clue in the log.  Legacy was acting as the error handler.  Say so
    // instead: this is the diagnostic that has to exist BEFORE those tails can
    // be deleted, or removing them would replace a silent fallback with silence.
+   //
+   // ISSUE 437: there is no legacy path to fall back to any more, and every
+   // branch above (HamLib, serial, network) now logs its own ERROR naming
+   // what failed. This line said "falling back to the legacy radio path" and
+   // printed the port's ORDINAL as "port 65", so it is said only for a radio
+   // that reached none of those branches, and says what is true.
    if (Self.tFactoryObject = nil) and
-      (Self.RadioId <> '') then
+      (Self.RadioId <> '')        and
+      (not Self.UseHamLib)        and
+      (Self.CATPortKind <> pkSerial) and
+      (Self.CATPortKind <> pkNetwork) then
       begin
-      if Self.FactoryId <> '' then
-         begin
-         logger.Error('[%s] NO FACTORY DRIVER built for factory id "%s" on port %d ' +
-                      '- falling back to the legacy radio path. The radio may not ' +
-                      'support this connection type.',
-                      [Self.RadioName, string(Self.FactoryId), Ord(Self.tCATPortType)]);
-         end
-      else
-         begin
-         logger.Error('[%s] NO FACTORY DRIVER built for %s on port %d ' +
-                      '- falling back to the legacy radio path. The radio may not ' +
-                      'support this connection type.',
-                      [Self.RadioName, uRadioRegistry.DisplayNameId(Self.RadioId),
-                       Ord(Self.tCATPortType)]);
-         end;
+      logger.Error('[%s] %s is not connected: it has no serial port or network address. ' +
+                   'Open Preferences, Radios, and choose its connection.',
+                   [Self.RadioName, uRadioRegistry.DisplayNameId(Self.RadioId)]);
       end;
 
    { Enable polling }
@@ -3316,6 +3377,33 @@ begin
   Result := True;
 end;
 
+function DriveCWLineLevel(const aRadio: RadioPtr; const aLevel: boolean): boolean;
+var
+  line: TCWKeyingLine;
+begin
+  Result := False;
+  if (aRadio = nil) or (aRadio^.tKeyerSerialPort = nil) then
+     begin
+     Exit;
+     end;
+
+  line := CWKeyingLine(aRadio^.tr4w_keyer_DTR_state, aRadio^.tr4w_keyer_rts_state);
+  if line = cklNone then
+     begin
+     Exit;
+     end;
+
+  if line = cklDTR then
+     begin
+     aRadio^.tKeyerSerialPort.SetDTR(aLevel);
+     end
+  else
+     begin
+     aRadio^.tKeyerSerialPort.SetRTS(aLevel);
+     end;
+  Result := True;
+end;
+
 function KeyerLineIdleLevel(const aState: tr4w_RTSDTRType; const aInvert: boolean;
                             out aLevel: boolean): boolean;
 begin
@@ -3353,6 +3441,91 @@ begin
    else
       begin
       Result := cklNone;
+      end;
+end;
+
+function KeyerLinesText(const aDtrState, aRtsState: tr4w_RTSDTRType): string;
+var
+   keyed: string;
+begin
+   case CWKeyingLine(aDtrState, aRtsState) of
+      cklDTR:
+         begin
+         keyed := 'DTR';
+         end;
+      cklRTS:
+         begin
+         keyed := 'RTS';
+         end;
+   else
+      begin
+      keyed := 'no line';
+      end;
+   end;
+   Result := 'DTR=' + tr4w_RTSDTRTypeSA[aDtrState] +
+             ' RTS=' + tr4w_RTSDTRTypeSA[aRtsState] +
+             ', CW on ' + keyed;
+end;
+
+function KeyerPortRoleText(const aKeyerPort: TSerialPort;
+                           const aCAT1: TSerialPort; const aName1: string;
+                           const aCAT2: TSerialPort; const aName2: string): string;
+begin
+   if aKeyerPort = nil then
+      begin
+      Result := 'no keyer port object';
+      end
+   else if aKeyerPort = aCAT1 then
+      begin
+      Result := 'port ' + aKeyerPort.PortName + ', ' + aName1 + '''s own CAT port (shared)';
+      end
+   else if aKeyerPort = aCAT2 then
+      begin
+      Result := 'port ' + aKeyerPort.PortName + ', ' + aName2 + '''s own CAT port (shared)';
+      end
+   else
+      begin
+      Result := 'port ' + aKeyerPort.PortName + ', a separate keyer port';
+      end;
+end;
+
+function RadioConfigLogLabel(const aRadioName: string; const aSlot: integer): string;
+begin
+   if aRadioName <> '' then
+      begin
+      Result := aRadioName;
+      end
+   else
+      begin
+      Result := 'Radio ' + IntToStr(aSlot);
+      end;
+end;
+
+function KeyerPortObjectText(const aRadio: RadioPtr): string;
+var
+   cat1, cat2: TSerialPort;
+begin
+   if aRadio = nil then
+      begin
+      Result := 'no radio';
+      Exit;
+      end;
+   cat1 := nil;
+   cat2 := nil;
+   if Radio1.tFactoryObject <> nil then
+      begin
+      cat1 := Radio1.tFactoryObject.LentSerialLinkPort;
+      end;
+   if Radio2.tFactoryObject <> nil then
+      begin
+      cat2 := Radio2.tFactoryObject.LentSerialLinkPort;
+      end;
+   Result := KeyerPortRoleText(aRadio^.tKeyerSerialPort,
+                               cat1, string(Radio1.RadioName),
+                               cat2, string(Radio2.RadioName));
+   if aRadio^.tKeyerSerialPort <> nil then
+      begin
+      Result := Result + ', open=' + BoolToStr(aRadio^.tKeyerSerialPort.IsOpen, True);
       end;
 end;
 
@@ -3420,9 +3593,11 @@ begin
       if level <> ro.serialDtr then
          begin
          logger.Warn('[Keyer] %s: CAT DTR and keyer DTR disagree on shared port %s; ' +
-                     'the keyer setting (%s) is used',
+                     'the keyer setting (%s) is used: %s',
                      [string(aRadio^.RadioName), portName,
-                      tr4w_RTSDTRTypeSA[aRadio^.tr4w_keyer_DTR_state]]);
+                      tr4w_RTSDTRTypeSA[aRadio^.tr4w_keyer_DTR_state],
+                      KeyerLinesText(aRadio^.tr4w_keyer_DTR_state,
+                                     aRadio^.tr4w_keyer_rts_state)]);
          end;
       ro.serialDtr := level;
       end;
@@ -3431,9 +3606,11 @@ begin
       if level <> ro.serialRts then
          begin
          logger.Warn('[Keyer] %s: CAT RTS and keyer RTS disagree on shared port %s; ' +
-                     'the keyer setting (%s) is used',
+                     'the keyer setting (%s) is used: %s',
                      [string(aRadio^.RadioName), portName,
-                      tr4w_RTSDTRTypeSA[aRadio^.tr4w_keyer_rts_state]]);
+                      tr4w_RTSDTRTypeSA[aRadio^.tr4w_keyer_rts_state],
+                      KeyerLinesText(aRadio^.tr4w_keyer_DTR_state,
+                                     aRadio^.tr4w_keyer_rts_state)]);
          end;
       ro.serialRts := level;
       end;
@@ -3443,8 +3620,10 @@ begin
    if port = nil then
       begin
       logger.Warn('[Keyer] %s keyer port %s is %s''s CAT port, which that radio has ' +
-                  'not opened; CW and PTT on it will not key until it does',
-                  [string(aRadio^.RadioName), portName, string(owner^.RadioName)]);
+                  'not opened; CW and PTT on it will not key until it does: %s',
+                  [string(aRadio^.RadioName), portName, string(owner^.RadioName),
+                   KeyerLinesText(aRadio^.tr4w_keyer_DTR_state,
+                                  aRadio^.tr4w_keyer_rts_state)]);
       Exit;
       end;
 
@@ -3460,11 +3639,11 @@ begin
       end;
 
    logger.Info('[Keyer] %s keyer port %s is %s''s CAT port: keying on the radio''s ' +
-               'port (open=%s), no second handle: DTR=%s RTS=%s',
+               'port (open=%s), no second handle: %s',
                [string(aRadio^.RadioName), portName, string(owner^.RadioName),
                 BoolToStr(port.IsOpen, True),
-                tr4w_RTSDTRTypeSA[aRadio^.tr4w_keyer_DTR_state],
-                tr4w_RTSDTRTypeSA[aRadio^.tr4w_keyer_rts_state]]);
+                KeyerLinesText(aRadio^.tr4w_keyer_DTR_state,
+                               aRadio^.tr4w_keyer_rts_state)]);
 end;
 
 procedure ForgetKeyerPortsLentBy(const aRadio: TFactoryRadioBase);

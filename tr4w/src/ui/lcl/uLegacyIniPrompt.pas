@@ -30,7 +30,9 @@ unit uLegacyIniPrompt;
   extension.
 
   ORDER MATTERS.  This must run AFTER the seeding, or it would offer to delete a
-  file whose contents have not been carried across yet; and after the /EXPORT
+  file whose contents have not been carried across yet -- and for the radio
+  library that is now CHECKED below, against the saved file, rather than
+  trusted (issue 443); and after the /EXPORT
   early exit in tr4w.lpr, or a headless golden-corpus run would block on a
   modal dialog.
 }
@@ -54,6 +56,7 @@ uses
    Controls,
    uAppStrings,
    uRadioConfigStore,
+   uRadioConfigApply, // LegacyIniHoldsUnmigratedRadios -- issue 443
    uIniRetireForm,    // the Yes/No + do-not-ask-again dialog
    uTR4WConfigFile,   // SaveConfig -- the ONE writer of tr4w.json
    VC,          // TR4W_INI_FILENAME
@@ -97,6 +100,21 @@ begin
 
       if store.KeepLegacyIni then
          begin
+         Exit;
+         end;
+
+      (* THE ORDER IS ENFORCED HERE, NOT ONLY STATED (issue 443). Start-up
+        seeds the radio library from the ini's [Radio] section and saves it
+        (uRadioConfigApply.ApplyActiveProfileToConfigAtStartup); this asks the
+        FILE whether that arrived. While the ini still holds radios the saved
+        library lacks -- the seed did not run, or its save was refused -- the
+        removal is not offered: deleting the ini then would lose the radio and
+        keyer settings. Fails closed on an unreadable ini. *)
+      if LegacyIniHoldsUnmigratedRadios(store) then
+         begin
+         logger.Info('[LegacyIni] not offering: %s still holds radios that %s does not -- ' +
+                     'the radio library has not been built from it',
+                     [ini, aStoreFileName]);
          Exit;
          end;
 

@@ -117,9 +117,23 @@ function DescribeSerialOpenFailure(const APortName: string;
   POSIX system its first act is to read errno, and any intervening system call
   would overwrite it.
 
-  Answers '' when it has nothing to add -- which is every Windows build, where
-  a serial failure keeps the message it has always had. *)
+  On POSIX its first act is to read errno; on Windows it is GetLastOSError
+  (GetLastError), which any intervening system call can overwrite the same
+  way. Answers '' when it has nothing to add. *)
 function DiagnoseSerialOpenFailure(const APortName: string): string;
+
+(* THE WINDOWS SENTENCE, issue #434. Platform-free so the tests pin it on
+  every platform: 'Cannot open COM7 (error 5: Access is denied)'.
+
+  AErrorCode is the Win32 error the open left behind; AErrorText is the
+  system's own text for it (SysErrorMessage), passed in rather than looked up
+  here so that a test does not depend on the language of the machine running
+  it. A trailing full stop and line ending are trimmed from it. An error of 0
+  means the cause was not captured, and the message is then the plain
+  'Cannot open COM7' rather than a claim of "success". *)
+function DescribeWindowsSerialOpenFailure(const APortName: string;
+                                          AErrorCode: Integer;
+                                          const AErrorText: string): string;
 
 (* Gathering, exposed for the tests and for anything that wants the facts
   without the prose. Answers a fully-populated object on POSIX, and one that
@@ -342,6 +356,38 @@ begin
                      PermissionBitsToOctal(AFacts.PermissionBits), userPhrase]);
 end;
 
+function DescribeWindowsSerialOpenFailure(const APortName: string;
+                                          AErrorCode: Integer;
+                                          const AErrorText: string): string;
+var
+   text: string;
+begin
+   (* UnicodeFormat, not Format: FPC 3.2.2's Format is AnsiString, and the
+     OS text may be in any language. *)
+   if AErrorCode = 0 then
+      begin
+      Result := UnicodeFormat('Cannot open %s', [APortName]);
+      Exit;
+      end;
+
+   (* FormatMessage ends its text with a full stop and, sometimes, a line
+     ending; inside the parentheses neither belongs. *)
+   text := Trim(AErrorText);
+   while (text <> '') and (text[Length(text)] = '.') do
+      begin
+      text := Trim(Copy(text, 1, Length(text) - 1));
+      end;
+
+   if text = '' then
+      begin
+      Result := UnicodeFormat('Cannot open %s (error %d)', [APortName, AErrorCode]);
+      end
+   else
+      begin
+      Result := UnicodeFormat('Cannot open %s (error %d: %s)', [APortName, AErrorCode, text]);
+      end;
+end;
+
 {$IFDEF UNIX}
 
 (* One colon-delimited field of one /etc/passwd or /etc/group line. The two
@@ -533,10 +579,12 @@ end;
 
 {$ELSE}
 
-(* WINDOWS HAS ITS OWN PERMISSION STORY AND IS DELIBERATELY UNCHANGED. There
-  is no owning group on a COM port, the failure an operator actually meets is
-  "already in use", and the message it has always produced is the one the
-  bench notes and the help file describe. *)
+(* WINDOWS HAS ITS OWN PERMISSION STORY. There is no owning group on a COM
+  port and nothing to examine, so the diagnosis is the Win32 error and its
+  text -- which is what separates "access denied" (5: something already holds
+  the port, quite possibly TR4W itself) from "no such device" (2) and a
+  driver failure (31). Until issue #434 this answered '' and every failure
+  read 'Cannot open COMn'. *)
 
 function GatherSerialNodeFacts(const APortName: string): TSerialNodeFacts;
 begin
@@ -546,8 +594,19 @@ begin
 end;
 
 function DiagnoseSerialOpenFailure(const APortName: string): string;
+var
+   err: Integer;
 begin
-   Result := '';
+   (* FIRST, BEFORE ANY OTHER CALL. SerOpen's CreateFile failure path makes no
+     API call after CreateFile, so this is CreateFile's own error. Its other
+     failure path (the port opened but SerSetParams could not configure it)
+     calls CloseHandle first, and what GetLastError holds then is the
+     configure failure's error or a stale one -- not verified on hardware. *)
+   err := Integer(GetLastOSError);
+   (* Explicit: SysErrorMessage answers the RTL's AnsiString. On Windows it
+     builds that from FormatMessageW, so the text is the OS language's. *)
+   Result := DescribeWindowsSerialOpenFailure(APortName, err,
+                                              string(SysUtils.SysErrorMessage(err)));
 end;
 
 {$ENDIF}

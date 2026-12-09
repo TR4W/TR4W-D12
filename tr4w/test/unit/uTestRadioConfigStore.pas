@@ -112,6 +112,10 @@ type
       procedure Test_SeedUsesFactoryIdAndLegacyNetworkNames;
       procedure Test_SeedDedupesIdenticalSlotNames;
       procedure Test_LegacyIniHasRadiosDetectsFactoryOnlySlot;
+      // Issue 443: the start-up seed and the removal prompt's predicate.
+      procedure Test_SeedIfEmptyBuildsBothSlotsWithKeyerLines;
+      procedure Test_SeedIfEmptyLeavesAnExistingLibraryAlone;
+      procedure Test_RemovalRefusedUntilTheRadiosAreSeeded;
 
       (* THE STALE-CREDENTIAL REGRESSION.  See the block comment above the
         implementations. *)
@@ -2070,6 +2074,127 @@ begin
    end;
 end;
 
+(* ISSUE 443: a [Radio] section with a CAT port, a keyer port and the keyer
+  line on RTS -- the shape of the station whose settings were lost when the ini
+  was removed before the library was built from it. Synthetic values only. *)
+function MakeKeyerLineIni(const aIni: TMemIniFile): TMemIniFile;
+begin
+   Result := aIni;
+   Result.WriteString('Radio', 'RADIO ONE TYPE',              'TS590');
+   Result.WriteString('Radio', 'RADIO ONE CONTROL PORT',      'SERIAL 4');
+   Result.WriteString('Radio', 'RADIO ONE BAUD RATE',         '9600');
+   Result.WriteString('Radio', 'KEYER RADIO ONE OUTPUT PORT', 'SERIAL 7');
+   Result.WriteString('Radio', 'RADIO ONE KEYER RTS',         'CW');
+   Result.WriteString('Radio', 'RADIO ONE KEYER DTR',         'OFF');
+
+   Result.WriteString('Radio', 'RADIO TWO TYPE',              'K3');
+   Result.WriteString('Radio', 'RADIO TWO CONTROL PORT',      'SERIAL 5');
+   Result.WriteString('Radio', 'KEYER RADIO TWO OUTPUT PORT', 'SERIAL 8');
+   Result.WriteString('Radio', 'RADIO TWO KEYER RTS',         'CW');
+end;
+
+procedure TRadioConfigStoreTests.Test_SeedIfEmptyBuildsBothSlotsWithKeyerLines;
+var
+   store: TRadioConfigStore;
+   ini: TMemIniFile;
+   radio: TRadioDefinition;
+   prof: TStationProfile;
+begin
+   BeginTest('Test_SeedIfEmptyBuildsBothSlotsWithKeyerLines');
+   ini := MakeKeyerLineIni(NewTempIni);
+   store := TRadioConfigStore.Create;
+   try
+      CheckEquals(2, store.SeedFromLegacyIniIfEmpty(ini), 'both slots seeded and counted');
+      CheckEquals(2, store.RadioCount, 'two radios in the library');
+
+      radio := store.FindRadio('TS590');
+      CheckTrue(radio <> nil, 'slot one seeded');
+      if radio <> nil then
+         begin
+         CheckEquals('SERIAL 4', radio.ControlPort,     'CAT port');
+         CheckEquals('SERIAL 7', radio.KeyerOutputPort, 'keyer port');
+         CheckEquals('CW',       radio.KeyerRTS,        'keyer RTS carried as CW -- not DTR');
+         CheckEquals('OFF',      radio.KeyerDTR,        'keyer DTR');
+         end;
+
+      radio := store.FindRadio('K3');
+      CheckTrue(radio <> nil, 'slot two seeded');
+      if radio <> nil then
+         begin
+         CheckEquals('SERIAL 5', radio.ControlPort,     'CAT port');
+         CheckEquals('SERIAL 8', radio.KeyerOutputPort, 'keyer port');
+         CheckEquals('CW',       radio.KeyerRTS,        'keyer RTS carried as CW');
+         end;
+
+      prof := store.ActiveProfile;
+      CheckTrue(prof <> nil, 'the seeded profile is active, so start-up applies it');
+      if prof <> nil then
+         begin
+         CheckEquals('TS590', prof.Radio1Name, 'slot one');
+         CheckEquals('K3',    prof.Radio2Name, 'slot two');
+         end;
+
+      // A second call -- the next start, or Preferences -- adds nothing.
+      CheckEquals(0, store.SeedFromLegacyIniIfEmpty(ini), 'second seed is a no-op');
+      CheckEquals(2, store.RadioCount, 'no duplicates');
+   finally
+      store.Free;
+      ini.Free;
+   end;
+end;
+
+procedure TRadioConfigStoreTests.Test_SeedIfEmptyLeavesAnExistingLibraryAlone;
+var
+   store: TRadioConfigStore;
+   ini: TMemIniFile;
+   radio: TRadioDefinition;
+   err: string;
+begin
+   BeginTest('Test_SeedIfEmptyLeavesAnExistingLibraryAlone');
+   ini := MakeKeyerLineIni(NewTempIni);
+   store := TRadioConfigStore.Create;
+   try
+      // The operator's own library is the authority once it holds a radio.
+      radio := TRadioDefinition.Create;
+      radio.Name := 'Operator radio';
+      CheckTrue(store.AddRadio(radio, err), 'added: ' + err);
+
+      CheckEquals(0, store.SeedFromLegacyIniIfEmpty(ini), 'nothing seeded');
+      CheckEquals(1, store.RadioCount, 'library unchanged');
+   finally
+      store.Free;
+      ini.Free;
+   end;
+end;
+
+procedure TRadioConfigStoreTests.Test_RemovalRefusedUntilTheRadiosAreSeeded;
+var
+   store: TRadioConfigStore;
+   ini, emptyIni: TMemIniFile;
+begin
+   BeginTest('Test_RemovalRefusedUntilTheRadiosAreSeeded');
+   ini := MakeKeyerLineIni(NewTempIni);
+   emptyIni := NewTempIni;
+   store := TRadioConfigStore.Create;
+   try
+      // An unseeded library: removing the ini would lose the radios.
+      CheckTrue(store.LegacyIniHoldsUnmigratedRadios(ini),
+                'removal refused while the library lacks the ini''s radios');
+
+      store.SeedFromLegacyIniIfEmpty(ini);
+      CheckFalse(store.LegacyIniHoldsUnmigratedRadios(ini),
+                 'removal allowed once the radios are in the library');
+
+      // An ini with no radios never blocks the offer, seeded or not.
+      CheckFalse(store.LegacyIniHoldsUnmigratedRadios(emptyIni),
+                 'an ini with no [Radio] radios does not block');
+   finally
+      store.Free;
+      emptyIni.Free;
+      ini.Free;
+   end;
+end;
+
 { ------------------------------------------- what is actually on the air - }
 
 (* THE BUG THESE PIN, WHICH HAD BEEN MET SEVERAL TIMES AND NEVER CAUGHT.
@@ -3937,6 +4062,9 @@ begin
    Test_OldFileWithoutTheKeyConnectsAndDropsGeneralAutoConnect;
    Test_StartupRuleConnectsUnlessAProfileSaysNo;
    Test_LegacyIniHasRadiosDetectsFactoryOnlySlot;
+   Test_SeedIfEmptyBuildsBothSlotsWithKeyerLines;
+   Test_SeedIfEmptyLeavesAnExistingLibraryAlone;
+   Test_RemovalRefusedUntilTheRadiosAreSeeded;
 
    Test_AppliedSnapshotSeesAChangedPassword;
    Test_AppliedSnapshotIgnoresAnUnappliedSlot;
