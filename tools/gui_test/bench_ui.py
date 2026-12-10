@@ -22,6 +22,16 @@ def run(root, run_name, phase):
    if phase == "bench-locked-regression":
       from bench_locked import run as check_locked
       return check_locked(root, run_name, output, journal)
+   if phase.startswith("bench-upgrade-"):
+      # Option (c) upgrade captures (2026-12-09): C:\TR4W laid out by the host,
+      # NOT an installer upgrade; launches C:\TR4W\tr4w.exe itself.
+      from bench_upgrade_slides import run as capture_upgrade
+      return capture_upgrade(root, run_name, output, journal, phase)
+   if phase.startswith("bench-wfd-slides-"):
+      # Slide captures (NY4I, 2026-12-09); launches itself, the setup phase as
+      # a brand-new install.
+      from bench_wfd_slides import run as capture_wfd
+      return capture_wfd(root, run_name, output, journal, phase)
    if phase.startswith(("bench-wizard-", "bench-install-")):
       # Launches itself: three of its phases start with NO settings file.
       from bench_setup_wizard import run as check_wizard

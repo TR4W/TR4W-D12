@@ -48,7 +48,9 @@ def main():
        str(source / "window_capture.py"),
        str(source / "guide_capture.py"),
        str(source / "bench_ui.py"),
-       str(source / "bench_release_ui.py"),
+       # bench_release_ui.py is NOT TRACKED (it exists on one clone only), so
+       # it is sent where present; release-ui then fails to import elsewhere.
+       *([str(source / "bench_release_ui.py")] if (source / "bench_release_ui.py").is_file() else []),
        str(source / "bench_preferences.py"),
        str(source / "contest_forms.py"),
        str(source / "prepare_fixture.py"),
@@ -75,6 +77,8 @@ def main():
        str(source / "bench_county_host.py"),
        str(source / "bench_pending.py"),
        str(source / "bench_setup_wizard.py"),
+       # Capture-only modules (slide screenshots), not regression cases.
+       str(source / "bench_wfd_slides.py"), str(source / "bench_upgrade_slides.py"),
        str(source / "fixture_data.py"), str(source / "adif_fixtures.py"), str(source / "bench_import.py"),
        str(source / "bench_locked.py"),
        str(source / "bench_search.py"), str(source / "visual_assert.py"),
