@@ -41,6 +41,37 @@ rename this "## Unreleased" to "### X.X.X (YYYY-MM-DD) — HANDLE", move it unde
 appropriate month group below, and bump tr4w/src/Version.pas to match.
 -->
 
+### 5.1.17 (2026-12-11) - NY4I
+
+#### Marconi Day and club member numbers (`uContestMarconiClubQP`, `uQsoMyFacts`, `uLogSchema`, `uLogRepository`, `uContestBase`)
+
+- New `TContestMarconiClubQP` (MCD-QSO-PARTY): `[RST] MCnnn`, the member number carried in
+  `QTHString`, member list as the call history source, `GetPrefixColumnHeading` ('Mem #').
+- Log schema **15**: `qso.my_member_no` (not on the wire; network protocol stays 7). 5.1.16 refuses
+  an upgraded log. `SaveWireRow` stamps this station's number on received rows.
+- `sfMemberNo` / `MY MEMBER NO`; sent and stored only when stated for the contest
+  (`SessionMemberNoSent`). PCC and Arktika Spring use it; ADIF `MY_SIG` for PCC/ARKTIKA/MARCONICLUB.
+
+#### ARRL 10 (`uContestARRL10`, `logedit`)
+
+- `ParseReceivedExchange` override refuses a number for a domestic (W/VE/XE) station, except /MM, /AM
+  and VE0 (`TC_IMPROPERDOMESITCQTH`). 21 parse lines for W1AW in the frozen matrix record change.
+- `SetDXQTHAndPrefix` clears `RData.DXQTH` / `Prefix` first, so a refused entry leaves no phantom mult.
+
+#### Enter and CW (`MainUnit`, `LogSend`, `logstuff`, `uCallsigns`)
+
+- `ExchangePrefilledFor`, `ReplacedStalePrefill`, `ExchangePrefillIsStale` (blank prefill counts as
+  stale): a corrected call refills in CQ and S&P (issue 451 groundwork).
+- `~` gated like `%`; new shared `NameOnAirFor`: no name, no greeting.
+- `TCallsignsList.ExchangeOf`: an own-stated entry whose text is empty falls back to the call
+  history exchange. Reverses the pinned "empty logged exchange wins" rule in `uTestLiveDataSwap`.
+
+#### Settings and tests
+
+- `uFileText.WriteAllTextUTF8` refuses a read-only target; `uProgramMain.OfferToMakeSettingsWritable`.
+- GUI test: simulated K4 (`k4_sim.py`), Enter-behaviour and ARRL 10 cases, `docs/ENTER_BEHAVIOUR_MAP.md`.
+- Matrix: `MCD-QSO-PARTY.matrix` frozen; `ARRL-10.matrix` re-frozen.
+
 ### 5.1.16 (2026-12-09) - NY4I
 
 #### First-run conversion (`uLegacyIniLocations`, `uFirstRunConvert`, `uSetupWizardForm`, `uLegacyIniPrompt`, `uProgramMain`) - Issues #440, #442, #447

@@ -48,6 +48,46 @@ user-facing — no file paths or source-level jargon.
 
 ## 5.1.x — December 2026
 
+### 5.1.17 (2026-12-11) - NY4I
+
+#### New contest
+
+- **Marconi Club A.R.I. Loano QSO Party Day** (MCD-QSO-PARTY): the exchange is RST and a serial
+  number, and a club member sends an MCnnn number. The log column is headed **Mem #**, and each
+  member counts once per band. Download the member list with the Help-menu call history download;
+  TR4W then turns on USE CALL HISTORY FILE for you.
+
+#### Club member number
+
+- New station value **MY MEMBER NO**, kept with each QSO and editable in Edit QSO. It is sent only
+  in a contest that asks for it.
+- PCC and Arktika Spring now send your club number only when it is stated for that contest, not
+  your everyday MY STATE.
+
+#### ARRL 10 Meter
+
+- A number typed for a W, VE or XE station is refused ("Improper domestic QTH!!"), because they
+  send a state or province. A refused entry no longer leaves a bogus DX multiplier on the next
+  contact.
+
+#### Keying and entry
+
+- A greeting (the ~ in a message) is sent only when the name is known, so "GA" alone is no longer
+  sent.
+- Correcting a call in the callsign window and pressing Enter now refills the exchange for the
+  corrected call, in CQ and in S&P, even when the first call was unknown. A station you have worked
+  before still gets its call history lookup.
+
+#### Settings
+
+- A read-only tr4w.json is now reported at start-up, and TR4W offers to make it writable, instead
+  of failing on the first save.
+
+#### Upgrading
+
+- **This release changes the log format (version 15). A log opened here can no longer be opened by
+  5.1.16 or earlier.** Back up any log you may want to open in the older version.
+
 ### 5.1.16 (2026-12-09) - NY4I
 
 #### First run and the Setup Wizard
