@@ -997,5 +997,24 @@ object frmEditQSO: TfrmEditQSO
       TabOrder = 16
       OnChange = FieldChanged
     end
+    object lblMyMemberNo: TLabel
+      Left = 146
+      Height = 17
+      Top = 114
+      Width = 52
+      AutoSize = False
+      Caption = 'lblMyMemberNo'
+      Layout = tlCenter
+    end
+    object edtMyMemberNo: TEdit
+      Left = 200
+      Height = 21
+      Top = 112
+      Width = 76
+      CharCase = ecUppercase
+      MaxLength = 12
+      TabOrder = 17
+      OnChange = FieldChanged
+    end
   end
 end

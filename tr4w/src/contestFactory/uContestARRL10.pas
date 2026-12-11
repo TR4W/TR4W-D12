@@ -61,6 +61,13 @@ type
       (* PROTECTED, MATCHING THE BASE -- callers use the properties,
          descendants override the getters. Every getter below states
          the ContestsArray row quoted above. *)
+      (* W/VE (Alaska and Hawaii included) and XE send a state or province;
+         a number typed for one is refused (ARRL 10 rules, 4.2 to 4.4). A
+         maritime or aeronautical mobile (VE0 included) keeps its number. *)
+      function ParseReceivedExchange(const aText: string;
+                                     const aSession: TReceivedExchangeSession;
+                                     var aExch: ContestExchange;
+                                     out aErrorMessage: string): boolean; override;
       function GetDisplayName: string; override;
       function GetSchedule: string; override;
       function GetCabrilloName: string; override;
@@ -142,6 +149,7 @@ type
 implementation
 
 uses
+   SysUtils,        (* CharInSet, UpperCase *)
    uExchangeFields,
    uCabrilloExchange,
    uADIFExchange,
@@ -152,6 +160,42 @@ uses
    (* SNewContestBox* -- the box names what is sent (issue 167). *)
    uAppStrings,
    uTR4WStrings;
+
+function TContestARRL10.ParseReceivedExchange(const aText: string;
+                                              const aSession: TReceivedExchangeSession;
+                                              var aExch: ContestExchange;
+                                              out aErrorMessage: string): boolean;
+var
+   call: string;
+   i: integer;
+begin
+   Result := inherited ParseReceivedExchange(aText, aSession, aExch, aErrorMessage);
+   if (not Result) or (not Assigned(Station.IsDomesticCountryCall)) then
+      begin
+      Exit;
+      end;
+   (* Letters mean a state or province was typed; the parse judged it. *)
+   for i := 1 to Length(aText) do
+      begin
+      if CharInSet(aText[i], ['A'..'Z', 'a'..'z']) then
+         begin
+         Exit;
+         end;
+      end;
+   call := UpperCase(string(aExch.Callsign));
+   (* VE0 is a Canadian maritime mobile. *)
+   if (Copy(call, Length(call) - 2, 3) = '/MM') or
+      (Copy(call, Length(call) - 2, 3) = '/AM') or
+      (Copy(call, 1, 3) = 'VE0')                then
+      begin
+      Exit;
+      end;
+   if Station.IsDomesticCountryCall(string(aExch.Callsign)) then
+      begin
+      Result := False;
+      aErrorMessage := TC_IMPROPERDOMESITCQTH;
+      end;
+end;
 
 procedure TContestARRL10.CalculateQSOPoints(var aQso: ContestExchange);
 begin

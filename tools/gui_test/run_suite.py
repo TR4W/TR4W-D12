@@ -37,6 +37,50 @@ CASES = {
    # and refuses what its patterns refuse; Edit QSO shows both; the Cabrillo
    # sent columns (bench_allja.py). Starts with no contest log.
    "allja": "bench-allja",
+   # NY4I 2026-12-10: New Contest OK with the club box left unticked
+   # (bench_mcd_ok.py); Marconi Club, PRO CW Contest as the control.
+   "mcdok-a": "bench-mcdok-a",
+   "mcdok-b": "bench-mcdok-b",
+   "mcdok-c": "bench-mcdok-c",
+   "mcdok-d": "bench-mcdok-d",
+   "mcdok-pcc-a": "bench-mcdok-pcc-a",
+   "mcdok-pcc-c": "bench-mcdok-pcc-c",
+   # Issue #451: what Enter does between the call and exchange fields
+   # (bench_enter.py). OBSERVATION ONLY, on a clone of the IARU HF corpus log.
+   "enter-cq": "bench-enter-cq",
+   "enter-sp": "bench-enter-sp",
+   "enter-autosend": "bench-enter-autosend",
+   "enter-commands": "bench-enter-commands",
+   "enter-dupe": "bench-enter-dupe",
+   "enter-phone": "bench-enter-phone",
+   "enter-leave": "bench-enter-leave",
+   "enter-single": "bench-enter-single",
+   # The serial-number contest is the seed's CW Open log, not the IARU clone.
+   "enter-serial": "bench-enter-serial",
+   "enter-recheck": "bench-enter-recheck",
+   # Escape in the same state machine (NY4I 2026-12-10).
+   "enter-escape-cq": "bench-enter-escape-cq",
+   "enter-escape-sp": "bench-enter-escape-sp",
+   "enter-escape-autosend": "bench-enter-escape-autosend",
+   # LIVE K4, REAL KEYING (CW by CAT; the K4 must be in TX TEST). Opt-in, and
+   # they need --k4-settings (k4_fixture.py). bench_enter.K4Gate aborts otherwise.
+   "enter-k4-cq": "bench-enter-k4-cq",
+   "enter-k4-sp": "bench-enter-k4-sp",
+   "enter-k4-escape": "bench-enter-k4-escape",
+   "enter-k4-autosend": "bench-enter-k4-autosend",
+   "enter-k4-txon": "bench-enter-k4-txon",
+   # NY4I 2026-12-10: no call-history prefill for the first call (MCD).
+   "mcd-prefill": "bench-mcd-prefill",
+   # ARRL 10-Meter Contest, created by New Contest (bench_arrl10.py).
+   "arrl10-a": "bench-arrl10-a",
+   "arrl10-b": "bench-arrl10-b",
+   "arrl10-c": "bench-arrl10-c",
+   "arrl10-d": "bench-arrl10-d",
+   # The same contest on a SIMULATED K4 at 127.0.0.1 (k4_sim.py): the KY frames sent.
+   "arrl10-k4cq": "bench-arrl10-k4cq",
+   "arrl10-k4sp": "bench-arrl10-k4sp",
+   "arrl10-k4b": "bench-arrl10-k4b",
+   "arrl10-k4c": "bench-arrl10-k4c",
    # Edit QSO's our-station group observed by geometry on the seed's CW Open
    # log (qso_entry.my_station_fields; Year sent empty and disabled there).
    "edit-qso": "bench-yearsent-check-cwopen",
@@ -89,7 +133,11 @@ EMPTY_FOLDER_CASES = {"wizard-empty", "wizard-download"}
 INSTALL_DATA_CASES = {"wizard-switch", "wizard-preserve", "wizard-partial", "install-dom", "release-ui"}
 # Cases with no contest log: a contest on the command line skips the startup
 # offer and install check, so these start with no argument.
-NO_DATABASE_CASES = {"wizard-switch", "wizard-preserve", "wizard-partial", "release-ui", "allja"}
+NO_DATABASE_CASES = {"wizard-switch", "wizard-preserve", "wizard-partial", "release-ui", "allja",
+   "mcdok-a", "mcdok-b", "mcdok-c", "mcdok-d", "mcdok-pcc-a", "mcdok-pcc-c", "mcd-prefill",
+   "arrl10-a", "arrl10-b", "arrl10-c", "arrl10-d"}
+# No contest log, settings from --k4-settings (a K4 at 127.0.0.1, the simulator).
+SIM_K4_CASES = {"arrl10-k4cq", "arrl10-k4sp", "arrl10-k4b", "arrl10-k4c"}
 # Installed parts deliberately left out, so the startup install check
 # (uProgramMain.WarnIfInstallIncomplete) meets each branch of its rule: a lone
 # missing CTY.DAT and a lone missing TRMASTER.DTA must NOT warn, dom alone must.
@@ -100,9 +148,16 @@ SCP_MASTER = "TRMASTER.DTA"
 # would miss). The corpus file itself is only read.
 DOM_CONTEST_LOG = Path(__file__).resolve().parents[2] / "tr4w/test/corpus/michigan_qp_2026_ny4i/log.db"
 DOM_CONTEST_DB = "MIQP-dom.db"
+# Issue #451's Enter map: an ITU-zone contest with CW and phone, whose exchange
+# prefill comes from CTY.DAT alone. Same backup-API snapshot as above.
+ENTER_CONTEST_LOG = Path(__file__).resolve().parents[2] / "tr4w/test/corpus/iaru_hf_2026_ny4i/log.db"
+ENTER_CONTEST_DB = "IARU-enter.db"
+# The live K4 groups' settings template (k4_fixture.py), staged under this name.
+K4_SETTINGS = "tr4w-k4.json"
 # Cases that leave the guest for the internet or open real hardware: never part
 # of the default run.
-OPT_IN_CASES = {"wizard-download", "wizard-callbook", "wizard-keyer", "wizard-extras-secret"}
+OPT_IN_CASES = {"wizard-download", "wizard-callbook", "wizard-keyer", "wizard-extras-secret",
+   "enter-k4-cq", "enter-k4-sp", "enter-k4-escape", "enter-k4-autosend", "enter-k4-txon"}
 # The public cluster list the DX cluster pickers read. On Windows it is found
 # in the WORKING folder (DataFilePath), the shipped tier CTY.DAT and dom come
 # from, so it is staged into each run folder with them (prepare_fixture).
@@ -139,6 +194,7 @@ def install(args, metadata, output):
    if master is None:
       raise RuntimeError("--data-root lacks " + SCP_MASTER)
    dom_contest_db = snapshot_corpus_log(DOM_CONTEST_LOG, output / DOM_CONTEST_DB)
+   enter_contest_db = snapshot_corpus_log(ENTER_CONTEST_LOG, output / ENTER_CONTEST_DB)
    archive = output / "fixtures.zip"
    with zipfile.ZipFile(archive, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=1) as bundle:
       fixture_source = Path(__file__).parent / "fixtures"
@@ -149,6 +205,9 @@ def install(args, metadata, output):
       bundle.write(cluster_list, CLUSTER_LIST)
       bundle.write(master, SCP_MASTER)
       bundle.write(dom_contest_db, DOM_CONTEST_DB)
+      bundle.write(enter_contest_db, ENTER_CONTEST_DB)
+      if args.k4_settings:
+         bundle.write(args.k4_settings, K4_SETTINGS)
       for path in (data_root / "dom").rglob("*"):
          if path.is_file():
             bundle.write(path, path.relative_to(data_root))
@@ -164,14 +223,14 @@ def install(args, metadata, output):
 
 
 def prepare(args, root, fixture_root, run_name, database=None, fresh_install=False, no_data=False,
-      install_data=False, omit=()):
+      install_data=False, omit=(), settings_name="tr4w.json"):
    arguments = ["--root", root, "--run", run_name, "--assets-template", fixture_root]
    if fresh_install:
       arguments += ["--fresh-install"]
       if no_data:
          arguments += ["--no-data"]
    else:
-      arguments += ["--settings-template", fixture_root + r"\tr4w.json"]
+      arguments += ["--settings-template", fixture_root + "\\" + settings_name]
       if install_data:
          arguments += ["--install-data"]
    for part in omit:
@@ -221,6 +280,7 @@ def main():
    parser.add_argument("--output", type=Path, default=Path("build-out/gui-regression"))
    parser.add_argument("--case", action="append", choices=CASES)
    parser.add_argument("--list", action="store_true")
+   parser.add_argument("--k4-settings", type=Path, help="settings template for the enter-k4-* cases (k4_fixture.py)")
    args = parser.parse_args()
    if args.list:
       print("\n".join(CASES))
@@ -261,12 +321,24 @@ def main():
             if case in FRESH_INSTALL_CASES:
                prepare(args, root, fixture_root, run_name, fresh_install=True,
                   no_data=case in EMPTY_FOLDER_CASES, omit=omit)
+            elif case in SIM_K4_CASES:
+               # The simulated K4 on 127.0.0.1 (bench_arrl10.check_sim_settings refuses anything else).
+               if not args.k4_settings:
+                  raise RuntimeError(case + " needs --k4-settings pointing at a 127.0.0.1 K4")
+               prepare(args, root, fixture_root, run_name, settings_name=K4_SETTINGS)
             elif case in NO_DATABASE_CASES:
                prepare(args, root, fixture_root, run_name, install_data=case in INSTALL_DATA_CASES, omit=omit)
             elif case == "install-dom":
                # The dom-using contest log instead of the seed's CW Open.
                prepare(args, root, fixture_root, run_name, fixture_root + "\\" + DOM_CONTEST_DB,
                   install_data=case in INSTALL_DATA_CASES, omit=omit)
+            elif case.startswith("enter-k4-"):
+               if not args.k4_settings:
+                  raise RuntimeError(case + " needs --k4-settings (k4_fixture.py)")
+               prepare(args, root, fixture_root, run_name, fixture_root + "\\" + ENTER_CONTEST_DB,
+                  settings_name=K4_SETTINGS)
+            elif case.startswith("enter-") and case != "enter-serial":
+               prepare(args, root, fixture_root, run_name, fixture_root + "\\" + ENTER_CONTEST_DB)
             else:
                prepare(args, root, fixture_root, run_name, databases[0])
             result = run_case(args, root, run_name, case, output)

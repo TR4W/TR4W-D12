@@ -408,6 +408,33 @@ at what they cover; this is the list of what they cannot see.
 
 ---
 
+## Added 2026-12-10 -- ENTER AFTER CORRECTING THE CALL; NEW CONTEST BOX UNTICKED; CALL HISTORY SWITCHED ON (lcl-ui, contest-factory)
+
+- [ ] **Enter after a correction.** CQ mode, type a wrong call, Enter, arrow up, correct it, Enter. The cursor goes to the exchange window, prefilled when the call is known, with no "Not enough info" message and nothing sent. Enter in an empty exchange window still gives the message.
+- [ ] **Backspaced call.** CQ mode, Enter on a call, then backspace the call out (no Escape). Type another call and Enter: the call and exchange are sent again.
+- [ ] **Stale prefill.** With a call history file, Enter on a known call, change it to another known call before logging, Enter. The exchange changes to the new call's and nothing is logged until the next Enter. An exchange you typed yourself is never replaced.
+- [ ] **S&P stale prefill; TXON/TXOFF.** S&P: Enter on a known call, correct it to another known call, Enter. The exchange changes and nothing is sent or logged until the next Enter. TXON then TXOFF in the call field switch PTT, clear the field, key nothing and log nothing.
+- [ ] **Read-only settings file.** Mark settings\tr4w.json read-only and start TR4W. A warning names the file. "Make it writable" clears the flag and changes save. "Continue without saving" leaves the file alone and no second warning appears.
+- [ ] **Unknown call, then corrected.** CQ and S&P: Enter on a call that is in no list, correct it to a known one, Enter. The known call's exchange appears; nothing is sent or logged until the next Enter.
+- [ ] **A worked station is still looked up.** Marconi Day: work a member, change band, type the same call: the MC number is prefilled.
+- [ ] **ARRL 10 and the greeting.** A W5 with a number is refused with a message; a DL with a number logs. After a refused DL exchange, the next W5 earns no DL multiplier. With no name known, a message with ~ sends no greeting.
+- [ ] **Box ticked and cleared.** New Contest, a contest with an "I am in" box: tick it, leave the row empty, clear it. OK is enabled again.
+- [ ] **Download switches it on.** MCD, USE CALL HISTORY FILE off, Help > Download call history for this contest. The setting is on afterwards, still on after a restart, and a member's call prefills MCnnn.
+
+## Added 2026-12-10 -- MARCONI CLUB A.R.I. LOANO QSO PARTY DAY, A NEW CONTEST (issue #450; contest-factory, file-formats)
+
+Unit tests cover the class and the real engine's parse and multiplier sheet. No contest-matrix record has been frozen yet. Nothing has been checked on screen, against a real export, or against the sponsor's real member list.
+
+- [ ] **Non-member.** New contest, Marconi Club QSO Party Day, "I am in club" UNTICKED. Log 20 m CW `599 001`, then 40 m `MC260` from another call. F2 sends `5NN <serial>`, never your everyday state. The first QSO scores 1 and the second 5. The second is a multiplier.
+- [ ] **Member.** New contest, box ticked, `MC123` in MY MEMBER NO. F2 sends `5NN MC123`. Typing `FL` in that row keeps OK disabled.
+- [ ] **Cabrillo.** `CONTEST: MCD-QSO-PARTY`. Each QSO line reads freq, mode, date, time, my call, sent RST, `MC123` or the serial, call, received RST, `MC260` or the serial.
+- [ ] **ADIF.** Run adifmt on the export. For a member there is no `MY_STATE` at all, and STX_STRING is `599 MC123`. For a non-member, SRX holds the received serial and SRX_STRING is what was typed. No `APP_TR4W_NONCOMPLIANT_*` tag appears.
+- [ ] **Multipliers and score.** The same member counts once on 20 m and again on 40 m, never twice on one band. The score is points x members.
+- [ ] **Member list download.** Help > Download call history for this contest fetches https://www.marconiclub.it/List_Members_MC.csv into the writable `CallHistoryFiles\MCD-QSO-PARTY.txt`. The file reads `!!Order!!,Call,Exch1`, then `CALL,MCnnn` rows, and holds NO names. tr4w.log says how many rows were kept and how many refused.
+  - A second download straight after answers "current" (304), or reports it.
+  - With USE CALL HISTORY FILE on, typing a member's call pre-fills `MCnnn`; a non-member's call pre-fills nothing.
+  - With the network off, the download fails and the old file is unchanged.
+
 ## Added 2026-12-08 -- RTS KEYING ON A PORT SHARED WITH CAT; EVERY [Keyer] LINE NAMES THE KEYED LINE (issue 446; cw-keying, serial-port-io)
 
 Issue 427 was bench-confirmed for DTR on one radio. RTS on a shared port has only a unit test (`uTestKeyerPortApply.Test_ASharedPortKeysRTSOrDTRAndRTSWins`, a recording port that is never opened). Every `[Keyer]` open, shared-attach, failure and `CW will not key` line now ends with `DTR=<setting> RTS=<setting>, CW on <DTR|RTS|no line>`, the last part from `CWKeyingLine`.
@@ -8468,3 +8495,4 @@ Log text only; no keying behaviour changed. Unit tests pin the text (`uTestKeyer
 - [ ] **#435.** A Yaesu radio with a keyer port that will not open: no `***** Keyer stop bits not set to 0` line any more; the `[Keyer] ... did not open` / `is not available for keying` line is still there.
 - [ ] **#439, empty slot.** One radio configured, the other slot empty, DEBUG: after each radio setup the empty slot logs ONE line, `[Radio 2 config] radio=NONE: no radio is configured in this slot` (or `Radio 1`), not a `[ config]` block of three.
 - [ ] **#439, FT-857 speed.** FT-857 (or any binary Yaesu), CW SPEED SYNC off: `[SetCWSpeed] not supported by Yaesu FT-857 (... said once per connection)` once per link-up. NOTE: the only caller that reaches it is the poller's speed push at link-up, so this was ALREADY once per connection; if the tester's 27 lines were 27 link-ups, the count does not fall. Count the `Radio connected` lines beside them.
+- [ ] **Club member number out of MY STATE (PCC, Arktika Spring, Marconi Club QSO Party).** New Contest for each: tick the club box and the row reads the member number and queues MY MEMBER NO (not MY STATE); Marconi refuses a value that is not MC and digits. Edit QSO: the MY MEMBER NO box is editable in all three. With a member number set and MY STATE FL, the sent-exchange display, the F2 CQ/exchange messages and the Cabrillo/ADIF sent column carry the number (PCC: the serial with /M), never FL; with no number, the serial. Open an OLD PCC or Arktika database (number in MY STATE): it still sends the number. ADIF export of a member QSO writes MY_SIG PCC / ARKTIKA / MARCONICLUB with MY_SIG_INFO the number, and no MY_STATE for an old row's number.

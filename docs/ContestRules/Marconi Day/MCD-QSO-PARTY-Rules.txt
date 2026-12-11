@@ -1,0 +1,69 @@
+MARCONI CLUB A.R.I. LOANO QSO PARTY DAY -- 2027 edition
+Source: 77Hk9N-Regolamento_MCD_2027-ENG-NoIntro.pdf (this folder), the
+sponsor's English rules; https://www.marconiclub.it/contest1/qso-party-day/rules-qso-party-day
+Transcribed: 2026-12-10, for TR4W issue #450.
+Cabrillo CONTEST: MCD-QSO-PARTY -- the rules state none; DXLog.net's
+  MCDQP.txt (updated 2026-07-31) CABRILLO_CONTEST_NAME, as issue #450 records.
+ADIF CONTEST_ID: MCD-QSO-PARTY -- ADIF's Contest_ID list has no entry; the
+  contest's own id, as URC.
+WA7BNM: not looked up (the calendar's terms bar automated access).
+TR4W class: tr4w/src/contestFactory/uContestMarconiClubQP.pas
+
+The PDF lays its labels and text in two columns; the text below is the
+sponsor's, re-paired with its labels.
+
+Date:        January 2, 2027
+Time:        07:00 UTC - 21:00 UTC
+Bands:       20m - 40m - 80m
+Mode:        CW
+
+Contacts:    All participants may contact both Non-Members (Independent
+             Stations) and Members of the MARCONI CLUB A.R.I. LOANO.
+
+Exchanges:   All stations shall call "CQ MCD" and respond as follows:
+               - MARCONI CLUB A.R.I. Loano Members: RS(T) + "MC" + membership
+                 number (e.g., 599 MC123)
+               - Non-Members (Independent): RS(T) + Serial Number starting
+                 from 001 (e.g., 599 001)
+
+Scoring:       - 5 points for each valid QSO with Marconi Club (MC) members.
+               - 1 point for each valid QSO with Non-Member (Independent)
+                 stations.
+             Each station may be worked only once per band.
+             The final score is calculated by multiplying the Total QSO Points
+             by the Total Multipliers worked.
+             MC Members and Independent stations are allowed to work all
+             participating stations.
+
+Multipliers: Each MARCONI CLUB A.R.I. LOANO member station worked counts as
+             a MULTIPLIER on each band.
+
+Log:         The Log must contain for each QSO: Date and UTC Time, Band,
+             Station Worked, Exchange Sent, and Exchange Received. In the
+             absence of one or more required fields, the log will be
+             reclassified as a CHECKLOG. Log format must be EXCLUSIVELY
+             CABRILLO; no other formats will be accepted. The deadline for
+             log submission is set for January 7, 2027. Logs must be uploaded
+             via the Marconi Club ARI Loano portal at https://www.marconiclub.it.
+
+Software:    The use of the following logging software is strongly
+             recommended: QARTest, DXLOG, N1MM (with updated contest
+             configuration file), SD, and UcxLog.
+
+Rankings:    Two separate overall point rankings will be established: one for
+             MC Members and one for Independent stations. In the event of a
+             tie in score, the station with the higher number of QSOs will be
+             ranked first. An excessive number of unverifiable QSOs will lead
+             to log disqualification.
+
+Example Contact:
+  Calling station:    CQ CQ MCD de IK1QBT
+  Responding station: de IU1XXX
+  Calling station:    IU1XXX de IK1QBT 599 001
+  Responding station: IK1QBT de IU1XXX 599 MC260
+
+  (The PDF's two columns interleave this example; the reading above is the
+  only one in which the calling station, IK1QBT, is the independent sending
+  a serial and IU1XXX the member. A reviewer may check it against the PDF.)
+
+(Prizes and certificates omitted: they do not affect logging or scoring.)

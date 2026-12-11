@@ -677,13 +677,15 @@ begin
       CheckEquals('72 LAX', CallsignsList.GetIniitialExchange('N6TV'), 'N6TV too');
       CheckEquals('08 VA', CallsignsList.GetIniitialExchange('AA1RB'), 'AA1RB is the sample''s again');
 
-      (* THE OLD RULE, KEPT: a QSO logged with an EMPTY exchange replaced the
-        file's text with nothing, and still does. *)
+      (* A QSO THAT LEFT NOTHING TO REMEMBER does not hide the file (NY4I,
+        2026-12-10, reversing the earlier rule): a station already worked must
+        still be looked up. *)
       CallsignsList.AddIniitialExchange('AA1RB', '');
-      CheckEquals('', CallsignsList.GetIniitialExchange('AA1RB'), 'an empty logged exchange outranks the file');
+      CheckEquals('08 VA', CallsignsList.GetIniitialExchange('AA1RB'), 'an empty logged exchange leaves the file''s');
+      CheckTrue(CallsignsList.InitialExchangeIsFromCallHistory('AA1RB'), 'and it is the file''s');
       Settings.Contest.CallHistoryFilename := HistoryRowsA;
       CheckTrue(LoadCallHistoryFile > 0, 'and a swap');
-      CheckEquals('', CallsignsList.GetIniitialExchange('AA1RB'), 'it still does after a swap');
+      CheckEquals('09 NC', CallsignsList.GetIniitialExchange('AA1RB'), 'the new file''s after a swap');
    finally
       CloseHistory;
    end;

@@ -383,6 +383,8 @@ begin
       begin
       tail := tail + '|' + string(LOG_V14_QSO_COLUMNS[i].Name);
       end;
+   (* And schema 15's member number, last of all. *)
+   tail := tail + '|' + string(LOG_V15_QSO_MEMBER_NO_COLUMN.Name);
    (* LAST, IN THIS ORDER -- the order ALTER TABLE ADD COLUMN gives a
      migrated log, so the two cannot differ. *)
    CheckEquals(tail, Copy(names, Length(names) - Length(tail) + 1, MaxInt),

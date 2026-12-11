@@ -174,7 +174,9 @@ uses
   LOGK1EA,
   LOGRADIO,           // RITBumpUp/Down, VFOBumpUp/Down
   LogCW,              // RepeatLastCWMessage
-  uSettingsModel;     // Settings.Message.QuickQslKey*, Settings.Cw.StartSendingNowKey
+  uSettingsModel,     // Settings.Message.QuickQslKey*, Settings.Cw.StartSendingNowKey
+  PostUnit,           // Contest -- the open contest, for the call history download
+  uContestRegistry;   // ContestIdentity -- whether that download switches the file on
                       //
                       // uMenu IS GONE FROM HERE (2026-09-26) with the PgUp and
                       // PgDn arms of EntryKeyDown -- see the note at the arms'
@@ -676,6 +678,25 @@ begin
          begin
          text := text + '. ' + UnicodeFormat(SCallHistoryOtherFile, [named]);
          reload := False;
+         end;
+      end
+   else
+      begin
+      same := True;
+      end;
+
+   (* SWITCH IT ON, when the contest asks for that and the file just fetched is
+     the one the setting would read. TrySetByCommand marks the value STATED,
+     which is what gets it saved with the contest. *)
+   if (aResult.Outcome in [chdUpdated, chdCurrent])     and
+      same                                              and
+      (not Settings.Contest.UseCallHistoryFile)         and
+      ContestIdentity(Contest).CallHistoryDownloadTurnsItOn then
+      begin
+      if Settings.TrySetByCommand('USE CALL HISTORY FILE', 'TRUE') then
+         begin
+         logger.Info('[CallHistory] USE CALL HISTORY FILE switched on after the download');
+         reload := True;
          end;
       end;
    if reload then

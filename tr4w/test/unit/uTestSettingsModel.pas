@@ -486,7 +486,7 @@ begin
            moment two settings were added, which is exactly what it is for --
            a derived name that invents a command TR4W never had would start
            claiming a multi-op peer message. *)
-         CheckEquals(326, names.Count,
+         CheckEquals(327, names.Count,
                      'one name per migrated setting, plus the eleven that'
                      + ' answer to more than one -- MY STATE/MY QTH, the'
                      + ' eight mode-less message spellings, and QUICK QSL'
@@ -576,7 +576,9 @@ begin
                      + ' contest-scoped, issue 391, 2026-12-02; 326 with'
                      + ' SHOW CONTEST TIME LEFT, the main window''s'
                      + ' countdown panel (new, no CFGCA row, issue 243),'
-                     + ' 2026-12-04');
+                     + ' 2026-12-04; 327 with MY MEMBER NO, a club member'
+                     + ' number, a station fact (new, no CFGCA row, log'
+                     + ' schema 15), 2026-12-10');
       finally
          names.Free;
       end;
@@ -2029,6 +2031,7 @@ const
       + '"MY IOTA",'
       + '"MY ITU ZONE",'
       + '"MY LICENSE YEAR",'
+      + '"MY MEMBER NO",'
       + '"MY NAME",'
       + '"MY PARK",'
       + '"MY POSTAL CODE",'

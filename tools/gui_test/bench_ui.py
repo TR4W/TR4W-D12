@@ -27,6 +27,14 @@ def run(root, run_name, phase):
       # NOT an installer upgrade; launches C:\TR4W\tr4w.exe itself.
       from bench_upgrade_slides import run as capture_upgrade
       return capture_upgrade(root, run_name, output, journal, phase)
+   if phase == "bench-mcd-prefill":
+      # Creates its own MCD log and reopens it (bench_mcd_prefill.py).
+      from bench_mcd_prefill import run as run_mcd_prefill
+      return run_mcd_prefill(root, run_name, output, journal, phase)
+   if phase.startswith("bench-arrl10-"):
+      # Creates its own ARRL 10 log and reopens it (bench_arrl10.py).
+      from bench_arrl10 import run as run_arrl10
+      return run_arrl10(root, run_name, output, journal, phase)
    if phase.startswith("bench-wfd-slides-"):
       # Slide captures (NY4I, 2026-12-09); launches itself, the setup phase as
       # a brand-new install.
@@ -37,23 +45,29 @@ def run(root, run_name, phase):
       from bench_setup_wizard import run as check_wizard
       return check_wizard(root, run_name, output, journal, phase)
    database = ""
-   any_log = ("bench-export-year", "bench-export-zone", "bench-yearsent-check")
-   if phase.startswith(("bench-prefs", "bench-switch", "bench-export", "bench-messages", "bench-tools", "bench-import", "bench-search", "bench-k4", "bench-tailcat", "bench-yearsent-check", "bench-pending")):
+   any_log = ("bench-export-year", "bench-export-zone", "bench-yearsent-check", "bench-enter")
+   if phase.startswith(("bench-prefs", "bench-switch", "bench-export", "bench-messages", "bench-tools", "bench-import", "bench-search", "bench-k4", "bench-tailcat", "bench-yearsent-check", "bench-pending", "bench-enter")):
       databases = list((root / "runs" / run_name).glob("*.db" if phase.startswith(any_log) else "CWOPEN*.db"))
       if len(databases) != 1:
          raise RuntimeError("Preferences batch requires exactly one CW Open fixture")
       database = databases[0].name
+   if phase.startswith("bench-enter-"):
+      from bench_enter import prepare_settings
+      prepare_settings(root / "runs" / run_name, phase)
    app = journal.perform("launch isolated current-main build", lambda: launch(root, run_name, database))
    state = root / "runs" / run_name / "bench-workflow.json"
    state.write_text(json.dumps({"pid": app.process}), encoding="utf-8")
    try:
-      if phase.startswith(("bench-prefs", "bench-switch", "bench-export", "bench-messages", "bench-tools", "bench-import", "bench-search", "bench-k4", "bench-tailcat", "bench-yearsent-check", "bench-pending")):
+      if phase.startswith(("bench-prefs", "bench-switch", "bench-export", "bench-messages", "bench-tools", "bench-import", "bench-search", "bench-k4", "bench-tailcat", "bench-yearsent-check", "bench-pending", "bench-enter")):
          from bench_preferences import check, verify_storage
          main = app.window(title_re=r"TR4W v.*" if phase.startswith(any_log) else r"TR4W v.*CWOPEN.*")
          main.wait("visible enabled", timeout=30)
          if phase.startswith("bench-yearsent-check"):
             from bench_year_sent import check as check_year_sent
             result = check_year_sent(app, main, root, run_name, output, journal, phase)
+         elif phase.startswith("bench-enter-"):
+            from bench_enter import check as check_enter
+            result = check_enter(app, main, root, run_name, output, journal, phase)
          elif phase.startswith("bench-pending"):
             from bench_pending import check as check_pending
             result = check_pending(app, main, root, run_name, output, journal, phase)
@@ -110,6 +124,9 @@ def run(root, run_name, phase):
       if phase == "bench-allja":
          from bench_allja import check as check_allja
          return check_allja(app, startup, root, run_name, output, journal)
+      if phase.startswith("bench-mcdok-"):
+         from bench_mcd_ok import check as check_mcd_ok
+         return check_mcd_ok(app, startup, root, run_name, output, journal, phase)
       if phase.startswith("bench-yearsent-create-"):
          from bench_year_sent import create
          return create(app, startup, root, run_name, output, journal, phase.rsplit("-", 1)[1])

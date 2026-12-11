@@ -2295,6 +2295,10 @@ msgstr ""
 msgid "Power class:"
 msgstr ""
 
+#: tprefsform.lblmymemberno.caption
+msgid "Member number:"
+msgstr ""
+
 #: tprefsform.lblmyprec.caption
 msgid "Precedence:"
 msgstr ""
@@ -2934,6 +2938,10 @@ msgstr ""
 
 #: uappstrings.seditqsomypowerclass
 msgid "Power class"
+msgstr ""
+
+#: uappstrings.seditqsomymemberno
+msgid "Member number"
 msgstr ""
 
 #: uappstrings.sfirstrunconvertfind

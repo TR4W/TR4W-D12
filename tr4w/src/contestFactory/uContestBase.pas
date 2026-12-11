@@ -398,6 +398,12 @@ type
          and KCJ's sent exchange (schema 14). '' when unset. *)
       MyPrefecture: string;
       MyPowerClass: string;
+      (* MY MEMBER NO, resolved -- a club member number (schema 15). '' when
+         unset. And whether it was STATED FOR THIS CONTEST (New Contest, its
+         .cfg or its log) rather than being the station's everyday number --
+         the MyStateStatedForContest question, for the same reason. *)
+      MyMemberNo: string;
+      MyMemberNoStatedForContest: boolean;
 
       (* MY ZONE AS THE SETTING HOLDS IT -- the text, not MyZone's integer.
 
@@ -507,6 +513,8 @@ type
          exchange (log schema 14). *)
       MyPrefecture: string;
       MyPowerClass: string;
+      (* MY MEMBER NO -- a club member number (log schema 15). *)
+      MyMemberNo: string;
    end;
 
    (* WHICH ZONE ONE LOGGED QSO SENDS IN ITS MY ZONE SLOT -- 2026-11-12, the
@@ -1406,7 +1414,11 @@ type
                        ncfMyPrefecture, ncfMyPowerClass,
                        (* MY POWER, the value ARRL DX sends. The same station
                          fact as MY POWER CLASS, asked under its other name. *)
-                       ncfMyPower);
+                       ncfMyPower,
+                       (* MY MEMBER NO, a club member number (schema 15,
+                         2026-12-10). The PCC, Arktika Spring and the
+                         Marconi Club QSO Party ask it. *)
+                       ncfMyMemberNo);
 
    (* WHAT ONE STEP OF A PROMPT DOES, in the dialog's own terms:
         npkField             offer the field's row (the next free one);
@@ -2071,6 +2083,7 @@ type
       function GetCabrilloOverlayCategories: TArray<string>; virtual;
       function GetCabrilloStationCategories: TArray<string>; virtual;
       function GetZoneColumnHeading: string; virtual;
+      function GetPrefixColumnHeading: string; virtual;
       function GetMyZoneIsAStationZone: boolean; virtual;
       function GetReceivedYearKind: TReceivedYearKind; virtual;
 
@@ -3509,6 +3522,50 @@ type
          it also states CallHistoryFields: a file it cannot read is no use. *)
       function CallHistorySiteName: string; virtual;
 
+      (* THE CONTEST'S OWN DOWNLOAD SOURCE, when it is not supercheckhistory.com
+         (#450: the Marconi Club publishes its member list). '' (the base) is
+         the site file of CallHistorySiteName; otherwise the whole https URL,
+         fetched by the same Help-menu download under the same rules (manual,
+         conditional, the old file kept on any failure) and saved under
+         CallHistoryFileName. A contest that states one also states
+         CallHistorySiteName (the local file's stem) and, when the body is not
+         in the call history layout, CallHistorySourceConverter. Every URL is
+         listed in build/referenced-urls.txt. *)
+      function CallHistorySourceURL: string; virtual;
+
+      (* WHAT TURNS THAT SOURCE INTO A CALL HISTORY FILE -- nil (the base): the
+         body is one already. See uCallHistory.TCallHistorySourceConverter. *)
+      function CallHistorySourceConverter: TCallHistorySourceConverter; virtual;
+
+      (* DOES A SUCCESSFUL DOWNLOAD SWITCH USE CALL HISTORY FILE ON? (#450,
+         NY4I 2026-12-10). The base answers False. A contest whose exchange the
+         file is there to fill answers True, so the operator who asked for the
+         file does not also have to find the setting. *)
+      function CallHistoryDownloadTurnsItOn: boolean; virtual;
+
+      (* IS THIS CONTEST'S MY STATE A PLACE? -- the ADIF export's question
+         before it writes MY_STATE (#450). The base answers True: MY STATE is
+         the primary subdivision the station is in, and the export judges it
+         as such. A contest whose entrant states something else there for the
+         contest (the Marconi Club's MCnnn member number) answers False for
+         that value, and MY_STATE is left out: the value is already in
+         STX_STRING, and TR4W never exports a MY_STATE that is no
+         subdivision. *)
+      function MyStateIsASubdivision(const aMyState: string): boolean; virtual;
+
+      (* THE ADIF MY_SIG / MY_SIG_INFO A LOGGED QSO OF THIS CONTEST CARRIES
+         (2026-12-10): True with a short club token in aSig and the club
+         member number in aSigInfo when the QSO sent one -- the PCC, Arktika
+         Spring and the Marconi Club. The base answers False and writes
+         nothing. A PURE FUNCTION OF THE ROW (aFacts), because the export asks
+         ContestIdentity, which has no station: my_member_no, else -- a row or
+         a database from before MY MEMBER NO -- my_state where the class's own
+         MyStateIsASubdivision says it is no place. uADIF asks it only when
+         the QSO recorded no park: a park (POTA) always wins MY_SIG. The import
+         never reads a MY_SIG_INFO as a park unless MY_SIG is POTA. *)
+      function ADIFMySpecialInterest(const aFacts: TQsoMyFacts;
+                                     out aSig, aSigInfo: string): boolean; virtual;
+
       (* THE NAME THIS CONTEST'S FILE HAD BEFORE THE DOWNLOAD (N1MM's library
          name: SSCW.txt), '' for none. Read only when CALL HISTORY FILENAME is
          blank and CallHistoryFileName's file is not there, so an operator's
@@ -4022,6 +4079,11 @@ type
          labelled with it too. ColumnsArray's text itself never changes: it is
          also the COLUMN WIDTH token uCFG matches. *)
       property ZoneColumnHeading: string read GetZoneColumnHeading;
+
+      (* THE LOG GRID'S HEADING OVER THE PREFIX MULTIPLIER COLUMN -- 'Px'
+         unless the contest keeps another multiplier in that slot. As with the
+         zone heading, ColumnsArray's text itself never changes. *)
+      property PrefixColumnHeading: string read GetPrefixColumnHeading;
 
       (* DOES THE ZONE SLOT OF THE SENT EXCHANGE HOLD A STATION ZONE? --
          2026-11-12. True unless the contest sends a licence year there (it
@@ -5350,6 +5412,37 @@ function ContestMyZoneIsAStationZone(aContest: TContestBase): boolean;
 function MyStationExchangeWithRoverPlace(const aMy: TMyStationExchange;
                                          const aRoverQTH: string): TMyStationExchange;
 
+(* THE CLUB MEMBER NUMBER A SESSION SENDS -- the PCC, Arktika Spring and the
+   Marconi Club QSO Party (2026-12-10, MY MEMBER NO out of MY STATE). MY
+   MEMBER NO when it was stated for THIS contest; else MY STATE when it was
+   stated for this contest -- a contest database made before MY MEMBER NO
+   held the number there; else ''. The station's everyday MY STATE and MY
+   MEMBER NO are never the answer: an everyday state is no member number, and
+   a number belongs to one club. The caller applies its own contest's rule to
+   the answer (IsMemberNumber, all digits, non-empty). *)
+function StationClubMemberNumber(const aStation: TStationContext): string;
+
+(* THE CLUB MEMBER NUMBER ONE EXCHANGE SENDS -- a session's
+   (PostUnit.CurrentMyStationExchange) or a logged row's
+   (MyStationExchangeOfQSO): MyMemberNo, else MyState. A row before schema 15,
+   and any row of a contest database made before MY MEMBER NO, holds the
+   number in my_state; the session's MyState is its SentState, which the
+   three contests' DescribeSession set to the number or ''. The caller applies
+   its own contest's rule to the answer. *)
+function SentClubMemberNumber(const aMy: TMyStationExchange): string;
+
+(* THE CLUB MEMBER NUMBER ONE LOGGED ROW SENT, from the row alone -- the
+   shared half of TContestBase.ADIFMySpecialInterest: my_member_no, else
+   my_state where aContest.MyStateIsASubdivision says it is no place. *)
+function ClubMemberNumberOfFacts(aContest: TContestBase;
+                                 const aFacts: TQsoMyFacts): string;
+
+(* aMy WITH aState IN THE STATE SLOT -- so a contest hands its member number
+   (or '' for the serial) to the shared state-or-serial export helpers, which
+   read MyState. *)
+function MyStationExchangeWithState(const aMy: TMyStationExchange;
+                                    const aState: string): TMyStationExchange;
+
 (* aQso EARNS NO MULTIPLIER: its four flags -- domestic, DX, prefix, zone --
    cleared. The one statement of "no multiplier on this record", for the
    three engine sites that said it in four assignments: LOGDUPE.SetMultFlags
@@ -6485,7 +6578,8 @@ const
       sfLicenseYear,  (* ncfMyLicenseYear *)
       sfPrefecture,   (* ncfMyPrefecture *)
       sfPowerClass,   (* ncfMyPowerClass *)
-      sfPowerClass);  (* ncfMyPower *)
+      sfPowerClass,   (* ncfMyPower *)
+      sfMemberNo);    (* ncfMyMemberNo *)
 
 function StartUpFieldValueAccepted(const aPattern, aValue: string): boolean;
 begin
@@ -7434,6 +7528,8 @@ begin
       JIDX, KCJ). The same rule: the row's, empty is unknown. *)
    Result.MyPrefecture := UTF8Decode(aFacts.Prefecture);
    Result.MyPowerClass := UTF8Decode(aFacts.PowerClass);
+   (* SCHEMA 15 -- the club member number this QSO sent. The same rule. *)
+   Result.MyMemberNo := UTF8Decode(aFacts.MemberNo);
 
    (* A LICENCE YEAR IS NOT A STATION ZONE: the record captured none of it,
       so the session's MY ZONE is sent as stated. *)
@@ -7503,6 +7599,37 @@ begin
       begin
       Result.MyState := Trim(aRoverQTH);
       end;
+end;
+
+function StationClubMemberNumber(const aStation: TStationContext): string;
+begin
+   (* See the declaration. *)
+   Result := '';
+   if aStation.MyMemberNoStatedForContest and (Trim(aStation.MyMemberNo) <> '') then
+      begin
+      Result := Trim(aStation.MyMemberNo);
+      end
+   else if aStation.MyStateStatedForContest then
+      begin
+      Result := aStation.MyState;
+      end;
+end;
+
+function SentClubMemberNumber(const aMy: TMyStationExchange): string;
+begin
+   (* See the declaration. *)
+   Result := Trim(aMy.MyMemberNo);
+   if Result = '' then
+      begin
+      Result := aMy.MyState;
+      end;
+end;
+
+function MyStationExchangeWithState(const aMy: TMyStationExchange;
+                                    const aState: string): TMyStationExchange;
+begin
+   Result := aMy;
+   Result.MyState := aState;
 end;
 
 function QSORecordCanCount(const aQso: ContestExchange): boolean;
@@ -8614,6 +8741,52 @@ begin
    Result := '';
 end;
 
+function TContestBase.CallHistorySourceURL: string;
+begin
+   (* The site file -- see the declaration. *)
+   Result := '';
+end;
+
+function TContestBase.CallHistoryDownloadTurnsItOn: boolean;
+begin
+   Result := False;
+end;
+
+function TContestBase.CallHistorySourceConverter: TCallHistorySourceConverter;
+begin
+   (* The body is a call history file already -- see the declaration. *)
+   Result := nil;
+end;
+
+function TContestBase.MyStateIsASubdivision(const aMyState: string): boolean;
+begin
+   (* MY STATE is a place -- see the declaration. *)
+   Result := True;
+end;
+
+function TContestBase.ADIFMySpecialInterest(const aFacts: TQsoMyFacts;
+                                            out aSig, aSigInfo: string): boolean;
+begin
+   (* No club, no MY_SIG -- see the declaration. *)
+   aSig := '';
+   aSigInfo := '';
+   Result := False;
+end;
+
+(* THE SHARED HALF OF ADIFMySpecialInterest for a club contest: the row's
+   member number, else its my_state when the contest says that is no place
+   (a number held in MY STATE before schema 15). '' when the row sent none. *)
+function ClubMemberNumberOfFacts(aContest: TContestBase;
+                                 const aFacts: TQsoMyFacts): string;
+begin
+   Result := Trim(UTF8Decode(aFacts.MemberNo));
+   if (Result = '') and (Trim(string(aFacts.State)) <> '') and
+      (not aContest.MyStateIsASubdivision(string(aFacts.State))) then
+      begin
+      Result := Trim(string(aFacts.State));
+      end;
+end;
+
 function TContestBase.CallHistoryLegacyFileName: string;
 begin
    (* No legacy name -- see the declaration. *)
@@ -8961,6 +9134,11 @@ begin
       Result.ZoneMultsCaptionCW := 'CW Zone';
       Result.ZoneMultsCaptionPhone := 'Ph Zone';
       end;
+end;
+
+function TContestBase.GetPrefixColumnHeading: string;
+begin
+   Result := string(ColumnsArray[logColPrefixMult].Text);
 end;
 
 (* See the property ZoneColumnHeading. The kind decides (issue 298 stage 3).

@@ -37,7 +37,9 @@ unit uContestArktikaSpring;
 interface
 
 uses
-   VC, uContestBase;
+   VC, uContestBase,
+   (* TQsoMyFacts -- ADIFMySpecialInterest's parameter. *)
+   uQsoMyFacts;
 
 type
    TContestArktikaSpring = class(TContestBase)
@@ -139,11 +141,28 @@ type
       (* WHAT THE EXCHANGE CARRIES -- see TContestBase.ExchangeCarriesDomesticQTH
          and its neighbours (M11 S9d). *)
       function ExchangeCarriesDomesticQTH: boolean; override;
+   public
+      (* THE MEMBER NUMBER (2026-12-10, MY MEMBER NO out of MY STATE): a
+         member sends it, anyone else the serial -- the rule the export has
+         always applied to MY STATE (any text), now applied to
+         uContestBase.StationClubMemberNumber (the session) and
+         SentClubMemberNumber (an exchange, a logged row's included). *)
+      procedure DescribeSession(const aStation: TStationContext;
+                                aSession: TSessionDefaults); override;
+      (* AN OLD ROW'S my_state OF DIGITS IS THE CLUB NUMBER, NO PLACE -- no
+         ADIF MY_STATE (it is MY_SIG_INFO). Digits, not "any text": the
+         club's numbers are numbers, and a non-member's real state (FL) must
+         stay a MY_STATE. *)
+      function MyStateIsASubdivision(const aMyState: string): boolean; override;
+      (* MY_SIG ARKTIKA, MY_SIG_INFO the member number the QSO sent. *)
+      function ADIFMySpecialInterest(const aFacts: TQsoMyFacts;
+                                     out aSig, aSigInfo: string): boolean; override;
    end;
 
 implementation
 
 uses
+   SysUtils,
    uExchangeFields,
    uCabrilloExchange,
    uADIFExchange,
@@ -291,14 +310,42 @@ end;
 function TContestArktikaSpring.GetADIFSentExchange(const aMy: TMyStationExchange;
                                                    const aQso: ContestExchange): string;
 begin
-   Result := ADIFSentRSTStateOrQSONumber(aMy, aQso);
+   Result := ADIFSentRSTStateOrQSONumber(
+                MyStationExchangeWithState(aMy, SentClubMemberNumber(aMy)), aQso);
 end;
 
 function TContestArktikaSpring.GetCabrilloSentExchange(const aMy: TMyStationExchange;
                                                        const aQso: ContestExchange;
                                                        const aCtx: TCabrilloQSOContext): string;
 begin
-   Result := CabrilloSentRSTStateOrQSONumber(aMy, aQso, aCtx);
+   Result := CabrilloSentRSTStateOrQSONumber(
+                MyStationExchangeWithState(aMy, SentClubMemberNumber(aMy)), aQso, aCtx);
+end;
+
+procedure TContestArktikaSpring.DescribeSession(const aStation: TStationContext;
+                                                aSession: TSessionDefaults);
+begin
+   inherited DescribeSession(aStation, aSession);
+   (* ALWAYS STATED: the number, or '' -- so the everyday MY STATE never goes
+      out in the serial's place. *)
+   aSession.SentState := StationClubMemberNumber(aStation);
+end;
+
+function TContestArktikaSpring.MyStateIsASubdivision(const aMyState: string): boolean;
+begin
+   Result := not StringIsAllNumbers(Trim(aMyState));
+end;
+
+function TContestArktikaSpring.ADIFMySpecialInterest(const aFacts: TQsoMyFacts;
+                                                     out aSig, aSigInfo: string): boolean;
+begin
+   aSig := '';
+   aSigInfo := ClubMemberNumberOfFacts(Self, aFacts);
+   Result := aSigInfo <> '';
+   if Result then
+      begin
+      aSig := 'ARKTIKA';
+      end;
 end;
 
 function TContestArktikaSpring.GetCabrilloReceivedExchange(const aMy: TMyStationExchange;
@@ -348,10 +395,10 @@ end;
 procedure TContestArktikaSpring.DescribeNewContestPrompts(aPrompts: TNewContestPrompts);
 begin
    aPrompts.OfferIAmIn(TC_ARKTIKACLUB);
-   (* The row names what it holds (issue 51); the command queued is still
-      MY STATE. *)
+   (* The row names what it holds (issue 51); the command queued is MY
+      MEMBER NO since 2026-12-10 (it was MY STATE). *)
    aPrompts.AskFieldWithCommentAndLabelWhenInside(TC_ENTERYOURMEMBERSHIPNUMBER,
-                                                  ncfMyState,
+                                                  ncfMyMemberNo,
                                                   SNewContestMemberNumberLabel);
 end;
 

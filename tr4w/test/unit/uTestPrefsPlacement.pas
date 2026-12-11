@@ -1134,6 +1134,7 @@ begin
    AddRow(aForm.lblMyLicenseYear, aForm.edtMyLicenseYear, 'License year:');
    AddRow(aForm.lblMyPrefecture,  aForm.edtMyPrefecture,  'Prefecture:');
    AddRow(aForm.lblMyPowerClass,  aForm.edtMyPowerClass,  'Power class:');
+   AddRow(aForm.lblMyMemberNo,    aForm.edtMyMemberNo,    'Member number:');
 
    for i := 0 to High(rows) do
       begin

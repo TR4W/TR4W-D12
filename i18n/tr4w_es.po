@@ -14249,3 +14249,42 @@ msgstr "La radio \"%s\" está configurada con una conexión de tipo %s, que %s n
 #, fuzzy, object-pascal-format
 msgid "Radio \"%s\" is not connected: no driver could be built for type \"%s\" on a %s connection. Open Preferences, Radios, and choose its type again."
 msgstr "La radio \"%s\" no está conectada: no se pudo crear un controlador para el tipo \"%s\" con una conexión de tipo %s. Abra Preferencias, Radios, y vuelva a elegir su tipo."
+
+#: tprefsform.lblmymemberno.caption
+#, fuzzy
+msgid "Member number:"
+msgstr ""
+
+#: uappstrings.seditqsomymemberno
+#, fuzzy
+msgid "Member number"
+msgstr ""
+
+#: uappstrings.stotalsmembermults
+#, fuzzy
+msgid "Members"
+msgstr ""
+
+#: uappstrings.slogcolumnmembernumber
+#, fuzzy
+msgid "Mem #"
+msgstr ""
+
+#: uappstrings.ssettingsreadonly
+#, fuzzy, object-pascal-format
+msgid ""
+"Your settings file is read-only:\n"
+"    %0:s\n"
+"\n"
+"TR4W cannot save any change to it. Make it writable, or continue and your changes will be lost when TR4W closes."
+msgstr ""
+
+#: uappstrings.ssettingsmakewritable
+#, fuzzy
+msgid "Make it writable"
+msgstr ""
+
+#: uappstrings.ssettingscontinuewithoutsaving
+#, fuzzy
+msgid "Continue without saving"
+msgstr ""

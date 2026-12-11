@@ -1,0 +1,75 @@
+{
+   "version": 1,
+   "settings": {
+      "My": {
+         "MainCallsign": "W1AW",
+         "Grid": "FN31"
+      },
+      "Log": {
+         "DebugLevel": "llDebug",
+         "ConfirmEditChanges": true
+      },
+      "ExternalLogger": {
+         "LoggerType": "NONE",
+         "Enabled": false
+      }
+   },
+   "general": {
+      "autoConnect": true,
+      "gridPromptShown": true,
+      "activeProfile": "K4 SO1R"
+   },
+   "externalLoggers": [],
+   "activeExternalLoggerIds": [],
+   "radios": [
+      {
+         "id": "70772795-BAC1-4E6C-B0BE-D8B861E79430",
+         "name": "K4-SIM",
+         "registryId": "K4",
+         "transport": "NETWORK",
+         "controlPort": "NONE",
+         "baudRate": 38400,
+         "serialFormat": "8N1",
+         "catRTS": "NONE",
+         "catDTR": "NONE",
+         "ipAddress": "127.0.0.1",
+         "tcpPort": 19200,
+         "networkUsername": "",
+         "networkPassword": "",
+         "keyerOutputPort": "NONE",
+         "keyerRTS": "NONE",
+         "keyerDTR": "NONE",
+         "keyerStopBits": 0,
+         "cwByCAT": false,
+         "cwSpeedSync": false,
+         "useHamLib": false,
+         "hamLibID": 0,
+         "receiverAddress": 0,
+         "icomDataModeID": 0,
+         "icomFilterByte": 0,
+         "wideCWFilter": false,
+         "ft1000mpCWReverse": false,
+         "frequencyAdder": 0,
+         "startupCommand": "KY <;",
+         "pollingEnable": true,
+         "autoInfoLevel": -1
+      }
+   ],
+   "profiles": [
+      {
+         "name": "K4 SO1R",
+         "radio1Id": "70772795-BAC1-4E6C-B0BE-D8B861E79430",
+         "radio2Id": "",
+         "cwOutput1Id": "",
+         "cwOutput2Id": "",
+         "radio1": "K4-SIM",
+         "radio2": "",
+         "defaultActiveSlot": 1,
+         "cwOutput1": "CAT",
+         "cwOutput2": "NONE"
+      }
+   ],
+   "keyers": [],
+   "clusters": [],
+   "rotators": []
+}

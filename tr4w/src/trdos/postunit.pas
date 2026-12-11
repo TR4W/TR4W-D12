@@ -2586,6 +2586,8 @@ begin
    Result.MyPark       := Settings.My.ResolvedPark;
    Result.MyPrefecture := Settings.My.ResolvedPrefecture;
    Result.MyPowerClass := Settings.My.ResolvedPowerClass;
+   (* Only a number stated for THIS contest -- see SessionMemberNoSent. *)
+   Result.MyMemberNo   := SessionMemberNoSent;
 end;
 
 (* THE EXCHANGE THE OPERATOR IS ABOUT TO SEND, as the main window shows it

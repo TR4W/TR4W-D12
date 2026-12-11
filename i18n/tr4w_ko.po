@@ -15139,3 +15139,42 @@ msgstr "무전기 \"%s\"이(가) %s 연결로 설정되어 있지만 %s은(는) 
 #, fuzzy, object-pascal-format
 msgid "Radio \"%s\" is not connected: no driver could be built for type \"%s\" on a %s connection. Open Preferences, Radios, and choose its type again."
 msgstr "무전기 \"%s\"이(가) 연결되지 않았습니다: 종류 \"%s\"에 대해 %s 연결용 드라이버를 만들 수 없습니다. 설정의 라디오를 열고 종류를 다시 선택하세요."
+
+#: tprefsform.lblmymemberno.caption
+#, fuzzy
+msgid "Member number:"
+msgstr ""
+
+#: uappstrings.seditqsomymemberno
+#, fuzzy
+msgid "Member number"
+msgstr ""
+
+#: uappstrings.stotalsmembermults
+#, fuzzy
+msgid "Members"
+msgstr ""
+
+#: uappstrings.slogcolumnmembernumber
+#, fuzzy
+msgid "Mem #"
+msgstr ""
+
+#: uappstrings.ssettingsreadonly
+#, fuzzy, object-pascal-format
+msgid ""
+"Your settings file is read-only:\n"
+"    %0:s\n"
+"\n"
+"TR4W cannot save any change to it. Make it writable, or continue and your changes will be lost when TR4W closes."
+msgstr ""
+
+#: uappstrings.ssettingsmakewritable
+#, fuzzy
+msgid "Make it writable"
+msgstr ""
+
+#: uappstrings.ssettingscontinuewithoutsaving
+#, fuzzy
+msgid "Continue without saving"
+msgstr ""

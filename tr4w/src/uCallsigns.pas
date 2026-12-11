@@ -120,7 +120,10 @@ type
     procedure InsertCallsign(Index: integer; const s: CallString);
     function GetCount: integer;
     (* THE LOOKUP ORDER, in one place: what the log or INITIAL.EX stated for
-      the call, else the call history file's text. *)
+      the call, else the call history file's text. A BLANK text states nothing
+      (NY4I, 2026-12-10): a worked station whose QSO left nothing to remember
+      still gets the file's. *)
+    function StatesExchange(aEntry: TCallsignEntry): boolean;
     function ExchangeOf(aEntry: TCallsignEntry): string;
     function IsFromCallHistory(aEntry: TCallsignEntry): boolean;
   public
@@ -296,9 +299,14 @@ begin
   Result := FItems.Count;
 end;
 
+function TCallsignsList.StatesExchange(aEntry: TCallsignEntry): boolean;
+begin
+  Result := aEntry.OwnStated and (Trim(string(aEntry.InExchange)) <> '');
+end;
+
 function TCallsignsList.ExchangeOf(aEntry: TCallsignEntry): string;
 begin
-  if aEntry.OwnStated then
+  if StatesExchange(aEntry) then
      begin
      Result := string(aEntry.InExchange);
      end
@@ -310,7 +318,7 @@ end;
 
 function TCallsignsList.IsFromCallHistory(aEntry: TCallsignEntry): boolean;
 begin
-  Result := (not aEntry.OwnStated) and (Length(aEntry.HistoryExchange) > 0);
+  Result := (not StatesExchange(aEntry)) and (Length(aEntry.HistoryExchange) > 0);
 end;
 
 function TCallsignsList.GetIniitialExchangeByIndex(Index: integer): string;
@@ -356,7 +364,7 @@ begin
      Exit;
      end;
 
-  if entry.OwnStated then
+  if StatesExchange(entry) then
      begin
      if entry.QSOs > 0 then
         begin
@@ -420,7 +428,7 @@ var
 begin
   if FindCallsign(Call, Index) then
      begin
-     if (Length(FItems[Index].InExchange) > 0) or
+     if StatesExchange(FItems[Index]) or
         (Length(FItems[Index].HistoryExchange) > 0) then
         begin
         Result := charAlreadyKnown;

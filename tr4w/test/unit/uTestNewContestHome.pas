@@ -215,16 +215,26 @@ end;
                           any EU country;
      IOTA                 "Island station" (a caption): an island, which DXCC
                           cannot decide;
-     POTA                 "Activator" (a caption): a role, not a place. *)
+     POTA                 "Activator" (a caption): a role, not a place.
+   AND THE BY-ID CONTESTS, which have no ContestType member to list, by id:
+     MCD-QSO-PARTY        "club" -- a Marconi Club member, PCC's box (#450). *)
 function OffersABoxWithNoRegionOnPurpose(aContest: TContestBase): boolean;
 const
    EXEMPT: array[0..12] of ContestType = (IARU, BSCI, ARKTIKA_SPRING, PCC, GAGARINCUP,
                                           WWPMC, REFCW, REFSSB, RSGB18, IRTS, EUDX,
                                           IOTA, POTA);
+   EXEMPT_BY_ID: array[0..0] of string = ('MCD-QSO-PARTY');
 var
    i: integer;
 begin
    Result := False;
+   for i := Low(EXEMPT_BY_ID) to High(EXEMPT_BY_ID) do
+      begin
+      if ContestId(HandleOf(aContest)) = EXEMPT_BY_ID[i] then
+         begin
+         Result := True;
+         end;
+      end;
    for i := Low(EXEMPT) to High(EXEMPT) do
       begin
       if IsLegacyContest(aContest, EXEMPT[i]) then

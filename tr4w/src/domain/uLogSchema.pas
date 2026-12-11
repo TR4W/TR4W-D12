@@ -328,7 +328,17 @@ const
      NULL is UNKNOWN on every older row, and no row is backfilled. Station
      facts (QSO_MY_COLUMNS) like the rest: written at insert and by an edit
      of our station. *)
-   LOG_SCHEMA_VERSION = 14;
+   (* 15 SINCE 2026-12-10 (NY4I approved): one my_* column,
+     LOG_V15_QSO_MEMBER_NO_COLUMN, last in the CREATE TABLE after
+     my_power_class.
+       my_member_no     MY MEMBER NO as this QSO sent it -- a club member
+                        number (MC123, 343), TEXT. No ADIF tag.
+     NULL is UNKNOWN on every older row, and no row is backfilled. A station
+     fact (QSO_MY_COLUMNS) like the rest, BUT NOT A WIRE COLUMN
+     (uQsoColumns): a row that arrives from a peer or the server is stamped
+     with this station's own number as it is stored
+     (TLogRepository.SaveWireRow). *)
+   LOG_SCHEMA_VERSION = 15;
 
 type
    (* A COLUMN A MIGRATION ADDS to an existing table. *)
@@ -451,6 +461,12 @@ const
    LOG_V14_QSO_COLUMNS: array[0..1] of TLogAddedColumn = (
       (Name: 'my_prefecture';  Declaration: 'TEXT'),
       (Name: 'my_power_class'; Declaration: 'TEXT'));
+
+   (* THE qso COLUMN SCHEMA 15 ADDED -- see LOG_SCHEMA_VERSION. Last in the
+     CREATE TABLE, so ADD COLUMN gives a migrated log the same shape as a new
+     one. *)
+   LOG_V15_QSO_MEMBER_NO_COLUMN: TLogAddedColumn = (
+      Name: 'my_member_no'; Declaration: 'TEXT');
 
    (* THE qso COLUMNS SCHEMA 11 REMOVED (issue 94). Verified before removal:
      no SQL, no Pascal, no tool and no script in the tree wrote or read any of
@@ -770,7 +786,12 @@ const
       '    my_sent_unit      TEXT,'#10 +
       '    my_rover_places   TEXT,'#10 +
       '    my_prefecture     TEXT,'#10 +
-      '    my_power_class    TEXT'#10 +
+      '    my_power_class    TEXT,'#10 +
+      '    my_member_no      TEXT'#10 +
+      '    -- SCHEMA 15: my_member_no, THE CLUB MEMBER NUMBER THIS QSO SENT'#10 +
+      '    -- (MC123, 343). NULL is unknown. Not on the multi-op wire: a'#10 +
+      '    -- received row takes this station''s own. See'#10 +
+      '    -- LOG_V15_QSO_MEMBER_NO_COLUMN.'#10 +
       '    -- SCHEMA 14: my_prefecture and my_power_class, THE ALL JA PREFECTURE'#10 +
       '    -- NUMBER AND POWER CLASS LETTER THIS QSO SENT. NULL is unknown. See'#10 +
       '    -- LOG_V14_QSO_COLUMNS.'#10 +

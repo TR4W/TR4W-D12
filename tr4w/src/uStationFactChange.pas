@@ -181,8 +181,8 @@ function StationFactCorrectionOf(aFact: TStationFact;
   IOTA, the zones); False for the six schema 9 added -- name, FD class,
   check, precedence, postal code and FOC number are read only by the sent-
   exchange formatters and the CW messages (grep, 2026-11-17; the schema plan
-  12n) -- for schema 14's prefecture and power class, which no scoring rule
-  reads either -- and for the sent license year. A correction of a True one is
+  12n) -- for schema 14's prefecture and power class and schema 15's member
+  number, which no scoring rule reads either -- and for the sent license year. A correction of a True one is
   followed by a rescore. *)
 function StationFactFeedsScoring(aFact: TStationFact): boolean;
 
@@ -407,7 +407,7 @@ begin
    (* See the declaration. *)
    Result := not (aFact in [sfName, sfFdClass, sfCheck, sfPrec, sfPostalCode,
                             sfFocNumber, sfLicenseYear, sfPrefecture,
-                            sfPowerClass]);
+                            sfPowerClass, sfMemberNo]);
 end;
 
 function StationCorrectionAsks(aScope: TStationFactScope; aOffered: boolean;

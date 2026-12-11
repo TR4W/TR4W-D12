@@ -159,6 +159,10 @@ begin
          begin
          Result := '1234';
          end;
+      sfMemberNo:
+         begin
+         Result := 'MC123';
+         end;
    end;
 end;
 
@@ -176,6 +180,8 @@ begin
    (* And schema 13's two, so the same round trip holds them. *)
    Result.SentUnit := 'KIN';
    Result.RoverPlaces := 'KIN/QUE';
+   (* And schema 15's member number. *)
+   Result.MemberNo := 'MC123';
 end;
 
 procedure SaveRow(aRepo: TLogRepository; aSeed: integer; const aFacts: TQsoMyFacts;
@@ -324,6 +330,7 @@ begin
          CheckEquals('A', string(got.Prec), 'the precedence');
          CheckEquals('K1A 0B1', string(got.PostalCode), 'the postal code');
          CheckEquals('1234', string(got.FocNumber), 'the FOC number');
+         CheckEquals('MC123', string(got.MemberNo), 'the member number (schema 15)');
          CheckFalse(MyFactsValuesDiffer(got, SchemaNineFacts(mfsLogged, 'A', '07')),
                     'every value as written');
 
@@ -351,6 +358,9 @@ begin
          never := got;
          never.Name := 'TOM';
          CheckTrue(MyFactsValuesDiffer(got, never), 'a name changed');
+         never := got;
+         never.MemberNo := '343';
+         CheckTrue(MyFactsValuesDiffer(got, never), 'a member number changed');
       finally
          repo.Free;
       end;

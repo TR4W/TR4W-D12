@@ -409,6 +409,10 @@ type
       edtMyPrefecture: TEdit;
       lblMyPowerClass: TInputCaption;
       edtMyPowerClass: TEdit;
+      (* MY MEMBER NO (schema 15, 2026-12-10): a club member number, the same
+        column, below the power class. *)
+      lblMyMemberNo: TInputCaption;
+      edtMyMemberNo: TEdit;
       (* MAIN CALLSIGN, DESIGNED HERE (issue 278). It was the one generated row
         on this page, and a generated row's caption is a TLabel -- no window,
         so UI Automation named the box nothing. Designed, it gets the same
@@ -5653,6 +5657,7 @@ begin
    AddHandWiredToSearchIndex(aN, 'MY IOTA',                           edtMyIOTA);
    AddHandWiredToSearchIndex(aN, 'MY ITU ZONE',                       edtMyITUZone);
    AddHandWiredToSearchIndex(aN, 'MY LICENSE YEAR',                   edtMyLicenseYear);
+   AddHandWiredToSearchIndex(aN, 'MY MEMBER NO',                      edtMyMemberNo);
    AddHandWiredToSearchIndex(aN, 'MY NAME',                           edtMyName);
    AddHandWiredToSearchIndex(aN, 'MY PARK',                           edtMyPark);
    AddHandWiredToSearchIndex(aN, 'MY POSTAL CODE',                    edtMyPostalCode);
@@ -7241,7 +7246,8 @@ begin
       MakeStationField('MY PARK',         edtMyPark),
       MakeStationField('MY LICENSE YEAR', edtMyLicenseYear),
       MakeStationField('MY PREFECTURE',   edtMyPrefecture),
-      MakeStationField('MY POWER CLASS',  edtMyPowerClass)
+      MakeStationField('MY POWER CLASS',  edtMyPowerClass),
+      MakeStationField('MY MEMBER NO',    edtMyMemberNo)
    ];
 end;
 

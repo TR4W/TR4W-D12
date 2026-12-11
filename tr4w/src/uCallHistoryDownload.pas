@@ -70,6 +70,14 @@ type
       Fields:     TCallHistoryFields;   (* a COPY of what the contest prefills *)
       BaseUrl:    string;               (* CALL_HISTORY_SITE_URL; a test points it elsewhere *)
       UserAgent:  string;               (* TR4W/<version> *)
+      (* THE CONTEST'S OWN SOURCE (#450) -- TContestBase.CallHistorySourceURL;
+        '' for the site file. When set it is the whole URL, and it must be
+        https. *)
+      SourceUrl:  string;
+      (* What turns that body into a call history file before it is
+        validated -- TContestBase.CallHistorySourceConverter; nil when the
+        body is one already. A plain function: safe on the worker thread. *)
+      Converter:  TCallHistorySourceConverter;
       constructor Create;
    end;
 
@@ -222,6 +230,8 @@ begin
    Result := TCallHistoryDownloadJob.Create;
    Result.SiteName   := aContest.CallHistorySiteName;
    Result.Fields     := Copy(aContest.CallHistoryFields);
+   Result.SourceUrl  := aContest.CallHistorySourceURL;
+   Result.Converter  := aContest.CallHistorySourceConverter;
    Result.TargetFile := DownloadedDataFilePath(CALL_HISTORY_FOLDER + PathDelim + fileName);
 end;
 
@@ -506,6 +516,49 @@ begin
    Result := True;
 end;
 
+(* THE CONTEST'S CONVERTER, WHEN IT NAMES ONE (#450): the body in aTmp is
+  turned into a call history file IN aTmp, so the acceptance test that follows
+  judges what would replace the old file. A web page is refused first, as the
+  acceptance test would (the converter would only find no rows in it). True
+  with nothing done when the job has no converter. False with aReason, aTmp
+  then left as it was (the caller deletes it). *)
+function ConvertDownloadedBody(aJob: TCallHistoryDownloadJob; const aTmp, aContentType: string;
+                               out aReason: string): boolean;
+var
+   converted: string;
+   rows, skipped: integer;
+begin
+   aReason := '';
+   Result := True;
+   if not Assigned(aJob.Converter) then
+      begin
+      Exit;
+      end;
+   Result := False;
+   if (Pos('html', LowerCase(aContentType)) > 0) or (FirstSignificantByte(aTmp) = '<') then
+      begin
+      aReason := SCallHistoryReasonHtml;
+      Exit;
+      end;
+   converted := aTmp + '.conv';
+   try
+      if not aJob.Converter(aTmp, converted, rows, skipped, aReason) then
+         begin
+         Exit;
+         end;
+      logger.Info('[CallHistory] the source was converted: %d rows kept, %d refused',
+                  [rows, skipped]);
+      if not ReplaceFileAtomic(converted, aTmp) then
+         begin
+         aReason := SCallHistoryReasonWrite;
+         Exit;
+         end;
+      Result := True;
+   finally
+      DeleteQuietly(converted);
+   end;
+end;
+
 procedure RunCallHistoryDownload(aJob: TCallHistoryDownloadJob;
                                  aResult: TCallHistoryDownloadResult);
 var
@@ -521,7 +574,19 @@ begin
    aResult.Reason     := '';
    aResult.TargetFile := aJob.TargetFile;
 
-   url := CallHistoryDownloadURL(aJob.BaseUrl, aJob.SiteName);
+   if aJob.SourceUrl <> '' then
+      begin
+      (* THE CONTEST'S OWN SOURCE, https only. *)
+      url := '';
+      if LowerCase(Copy(aJob.SourceUrl, 1, 8)) = 'https://' then
+         begin
+         url := aJob.SourceUrl;
+         end;
+      end
+   else
+      begin
+      url := CallHistoryDownloadURL(aJob.BaseUrl, aJob.SiteName);
+      end;
    if (url = '') or (aJob.TargetFile = '') then
       begin
       aResult.Reason := SCallHistoryNoSource;
@@ -578,8 +643,14 @@ begin
                begin
                oldRows := CountCallHistoryRows(aJob.TargetFile);
                end;
-            if not ValidateCallHistoryFile(tmp, ctype, aJob.Fields, oldRows,
-                                           rows, good, reason) then
+            if not ConvertDownloadedBody(aJob, tmp, ctype, reason) then
+               begin
+               aResult.Outcome := chdFailed;
+               aResult.Reason  := reason;
+               logger.Warn('[CallHistory] the download was not kept: %s', [reason]);
+               end
+            else if not ValidateCallHistoryFile(tmp, ctype, aJob.Fields, oldRows,
+                                                rows, good, reason) then
                begin
                aResult.Outcome := chdFailed;
                aResult.Reason  := reason;

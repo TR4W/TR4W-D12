@@ -179,6 +179,13 @@ begin
    db := TLogDatabase.Create;
    try
       db.Open(aFileName);
+      if aToVersion < 15 then
+         begin
+         (* Schema 15: the member number, the table's last column now, so it
+           goes before schema 14's. *)
+         db.Connection.ExecuteDirect(UTF8Encode('ALTER TABLE qso DROP COLUMN ' +
+                                                string(LOG_V15_QSO_MEMBER_NO_COLUMN.Name)));
+         end;
       if aToVersion < 14 then
          begin
          (* Schema 14: the prefecture and power class, the table's last two

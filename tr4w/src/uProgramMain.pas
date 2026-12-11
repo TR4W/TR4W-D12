@@ -962,6 +962,45 @@ begin
    Result := True;
 end;
 
+(* A READ-ONLY settings\tr4w.json IS SAID AT THE START (NY4I, 2026-12-10), while
+  there is still something to do about it, not at the first save. Headless and
+  unattended runs only log it: nobody is there to answer. *)
+procedure OfferToMakeSettingsWritable;
+var
+   fileName: string;
+begin
+   fileName := TR4WConfigFileName;
+   if not FileIsReadOnly(fileName) then
+      begin
+      Exit;
+      end;
+   logger.Warn('[Config] ' + fileName + ' is read-only');
+   if tSilentExport or ArgumentsRequestUnattended(CommandLineStartupArgs) then
+      begin
+      Exit;
+      end;
+   (* 'IsDefault' marks the button before it. *)
+   if QuestionDlg('TR4W', LclText(UnicodeFormat(SSettingsReadOnly, [fileName])),
+                  mtWarning,
+                  [mrYes, LclText(SSettingsMakeWritable), 'IsDefault',
+                   mrNo, LclText(SSettingsContinueWithoutSaving)], 0) <> mrYes then
+      begin
+      SilenceConfigWriteNotice;
+      logger.Warn('[Config] the operator chose to continue without saving');
+      Exit;
+      end;
+   if MakeFileWritable(fileName) then
+      begin
+      logger.Info('[Config] the read-only flag was cleared');
+      end
+   else
+      begin
+      ReportStartupWarning(UnicodeFormat(SSettingsNotSaved,
+                           [fileName, SysErrorMessage(GetLastOSError)]));
+      SilenceConfigWriteNotice;
+      end;
+end;
+
 (* True when aDir holds a contest log -- the .db files a redirected TR4W no
   longer lists. Only asked on the run that tells the operator. *)
 function FolderHoldsContestLogs(const aDir: string): boolean;
@@ -2056,6 +2095,9 @@ begin
   uMenu.InitializeMenuText;
 
   SetCharBuffer(TR4W_INI_FILENAME, SettingsFilePath('tr4w.ini'));
+
+  (* Before anything saves the settings. *)
+  OfferToMakeSettingsWritable;
 
   (* THE FIRST START AFTER AN UPGRADE: OFFER TO RUN tr4wconvert (NY4I,
     2026-09-20).  The condition is two file tests -- an old tr4w.ini exists

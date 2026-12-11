@@ -135,6 +135,9 @@ type
 
 procedure SetConfigWriteNotice(aNotice: TConfigWriteNotice);
 function LastConfigWriteFailure: string;
+(* THE OPERATOR HAS ALREADY BEEN TOLD this run's saves will not happen and
+  chose to go on: no further notice. Failures are still logged. *)
+procedure SilenceConfigWriteNotice;
 (* For the tests: the once-per-run latch, re-armed. *)
 procedure ForgetConfigWriteNotice;
 
@@ -503,6 +506,11 @@ end;
 function LastConfigWriteFailure: string;
 begin
    Result := gLastConfigWriteFailure;
+end;
+
+procedure SilenceConfigWriteNotice;
+begin
+   gConfigWriteNoticeShown := True;
 end;
 
 procedure ForgetConfigWriteNotice;

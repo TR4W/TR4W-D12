@@ -214,8 +214,11 @@ end;
 
 procedure TWireColumnsTests.Test_TheLocalColumnsAreTheBookkeeping;
 const
-   LOCAL: array[0..6] of string = ('id', 'session_id', 'session_seq',
-      'sent_to_server', 'server_dirty', 'sent_udp', 'udp_dirty');
+   (* The bookkeeping, and ONE station fact kept off the wire so the protocol
+     did not change: my_member_no (log schema 15, 2026-12-10). A received row
+     takes the receiving station's own (TLogRepository.SaveWireRow). *)
+   LOCAL: array[0..7] of string = ('id', 'session_id', 'session_seq',
+      'sent_to_server', 'server_dirty', 'sent_udp', 'udp_dirty', 'my_member_no');
 var
    table, wire: TWireColumns;
    i, locals, lastTag: integer;
@@ -250,7 +253,8 @@ begin
          CheckEquals(table.Default[i], wire.Default[lastTag], table.Name[i] + ' default');
          end;
       end;
-   CheckEquals(Length(LOCAL), locals, 'the local columns are exactly the bookkeeping');
+   CheckEquals(Length(LOCAL), locals,
+               'the local columns are exactly the bookkeeping and my_member_no');
    CheckEquals(table.Count - Length(LOCAL), wire.Count, 'every other column is on the wire');
    CheckTrue(ordered, 'the wire''s tags follow the table''s order');
    (* Pending a ruling (design note 13.5), and on the wire until then. *)

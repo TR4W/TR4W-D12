@@ -114,6 +114,7 @@ type
       procedure Test_AnEmptyServerLogChangesNothing;
       procedure Test_AServerOnAnotherContestIsRefusedWhole;
       procedure Test_ThePushOnlyEverSendsRowsLoggedHere;
+      procedure Test_AReceivedRowTakesThisStationsMemberNumber;
 
       (* The wiring, by source. *)
       procedure Test_TheWiringIsWhatTheDesignSays;
@@ -1357,6 +1358,98 @@ begin
                'and no longer asks the server for a CRC');
 end;
 
+(* MY MEMBER NO IS NOT ON THE WIRE (log schema 15, 2026-12-10), so the
+  protocol did not change. A row that ARRIVES -- the live arm and the
+  server-log catch-up alike, both through TLogRepository.SaveWireRow -- is
+  stored with THIS station's member number as stated for the contest, not
+  NULL (an export of it would read "unknown"); none stated -- the station's
+  everyday number included, another club's -- stores NULL. An EDIT that arrives
+  (UpdateWireRow) leaves the stored number alone. *)
+procedure TNetCatchUpTests.Test_AReceivedRowTakesThisStationsMemberNumber;
+var
+   image: TServerLogImage;
+   added: integer;
+   why: string;
+   rowId: Int64;
+   save: TWireSave;
+   found: boolean;
+   edited: TWireValues;
+   savedMemberNo: string;
+
+   function MemberNoIs(aN: integer; const aValue: string): boolean;
+   begin
+      Result := ScalarOfLogFile(FDb,
+                   'SELECT COUNT(*) FROM qso WHERE guid = ''' + Guid(aN) +
+                   ''' AND my_member_no = ''' + aValue + '''') = 1;
+   end;
+
+   function MemberNoIsNull(aN: integer): boolean;
+   begin
+      Result := ScalarOfLogFile(FDb,
+                   'SELECT COUNT(*) FROM qso WHERE guid = ''' + Guid(aN) +
+                   ''' AND my_member_no IS NULL') = 1;
+   end;
+
+begin
+   BeginTest('a received row takes this station''s member number; an edit keeps it');
+   CheckEquals(-1, QsoWireColumns.IndexOfName('my_member_no'),
+               'my_member_no is NOT a wire column');
+   CheckTrue(QsoColumnIsLocal('my_member_no'), 'it is one of this database''s own');
+   CheckTrue(QsoTableColumns.IndexOfName('my_member_no') >= 0, 'and the qso table has it');
+   CheckEquals('', string(QsoWireTableProblem), 'the wire reader''s table agrees');
+
+   savedMemberNo := Settings.My.MemberNo;
+   OpenScratchStore;
+   ForceDirectories(BackupFolder);
+   NetBeginLinkSession;
+   try
+      FeedHello(PEER, ContestId(Contest));
+      (* STATED FOR THIS CONTEST: only such a number is stored (a number
+         belongs to one club -- uContestFactory.SessionMemberNoSent). *)
+      Settings.My.SetContestOverride(sfMemberNo, 'MC123');
+      CheckEquals('MC123', Settings.My.ResolvedMemberNo,
+                  'precondition: the contest states it');
+
+      (* THE LIVE ARM. *)
+      CheckTrue(LogStoreSaveWireRow(Row(1), 661, 1, rowId, save), 'the live arm stored it');
+      CheckTrue(save = wsInserted, 'as a new row');
+      CheckTrue(MemberNoIs(1, 'MC123'), 'the live row holds this station''s number');
+
+      (* THE CATCH-UP. *)
+      image := NewImage([Row(2)], ContestId(Contest));
+      try
+         CheckTrue(MergeServerLog(image, BackupFolder, added, why), 'merged: ' + why);
+         CheckEquals(1, added, 'the server''s row is added');
+      finally
+         image.Free;
+      end;
+      CheckTrue(MemberNoIs(2, 'MC123'), 'the caught-up row holds this station''s number');
+
+      (* NONE STATED FOR THE CONTEST: NULL, unknown -- never '', and never the
+        station's everyday number (another club's). *)
+      Settings.My.ClearContestOverride(sfMemberNo);
+      Settings.My.MemberNo := 'MC77';
+      CheckTrue(LogStoreSaveWireRow(Row(3), 661, 3, rowId, save), 'stored');
+      CheckTrue(MemberNoIsNull(3), 'an everyday member number stores NULL');
+
+      (* AN EDIT THAT ARRIVES leaves the number alone, whatever the setting
+        says now. *)
+      Settings.My.SetContestOverride(sfMemberNo, '343');
+      edited := Row(1);
+      SetWireValue(edited, 'callsign', 'K1EDIT');
+      CheckTrue(LogStoreUpdateWireRow(edited, rowId, found), 'the edit is applied');
+      CheckTrue(found, 'to the row holding that guid');
+      CheckEquals(1, integer(ScalarOfLogFile(FDb,
+                  'SELECT COUNT(*) FROM qso WHERE callsign = ''K1EDIT''')),
+                  'the edit changed the row');
+      CheckTrue(MemberNoIs(1, 'MC123'), 'and kept the number it was stored with');
+   finally
+      Settings.My.ClearContestOverride(sfMemberNo);
+      Settings.My.MemberNo := savedMemberNo;
+      CloseScratchStore;
+   end;
+end;
+
 procedure TNetCatchUpTests.RunAllTests;
 begin
    Test_AnImageHoldsTheRowsTheHeaderPromised;
@@ -1386,6 +1479,7 @@ begin
    Test_AnEmptyServerLogChangesNothing;
    Test_AServerOnAnotherContestIsRefusedWhole;
    Test_ThePushOnlyEverSendsRowsLoggedHere;
+   Test_AReceivedRowTakesThisStationsMemberNumber;
 
    Test_TheWiringIsWhatTheDesignSays;
 end;

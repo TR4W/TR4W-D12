@@ -25,6 +25,7 @@ https://tr4w.net/version.json | endpoint | get | uCheckLatestVersion
 https://tr4w.github.io | endpoint | skip | Version | data host for the FCC/VE license database (Version.FCC_LICENSE_DOWNLOAD_URL); file not published yet, so no probe
 https://pota.app/all_parks_ext.csv | endpoint | head | uPOTAParks
 https://supercheckhistory.com/downloads/N1MM/ | endpoint | skip | uCallHistoryDownload | never contacted by a check (call-history download rules)
+https://www.marconiclub.it/List_Members_MC.csv | endpoint | skip | uContestMarconiClubQP | Marconi Club member list, the contest's call-history source (#450); downloaded by hand only, never by a check (call-history download rules)
 https://hamscore.com/postxml/ | endpoint | root | uHamScore | POST only
 http://scoredistributor.net/ | endpoint | head | uHamScore | HamScore default address, plain http by design (issue 920); POST target is the same URL
 https://contestonlinescore.com/post/ | endpoint | root | uSettingsModel | RTC score post, POST only (default since issue 253)

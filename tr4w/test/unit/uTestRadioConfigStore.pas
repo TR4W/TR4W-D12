@@ -99,6 +99,7 @@ type
       procedure Test_TCIServerPortClashWithLocalTCIRadio;
       procedure Test_TCIServerPortNoClash;
       procedure Test_TCISaveStopsWritingTheOldKey;
+      procedure Test_AReadOnlyFileIsRefusedNotWedged;
       procedure Test_LoggingRoundTrips;
       procedure Test_LoggingLevelIsAName;
       procedure Test_LoggingAbsentSectionIsReported;
@@ -3560,6 +3561,44 @@ begin
    end;
 end;
 
+(* NY4I, 2026-12-10: a copy of tr4w.json marked read-only and renamed back
+  made every save after the first fail. *)
+procedure TRadioConfigStoreTests.Test_AReadOnlyFileIsRefusedNotWedged;
+var
+   fileName: string;
+   reason: string;
+
+   procedure MarkReadOnly(const aName: string);
+   begin
+{$IFDEF WINDOWS}
+      SysUtils.FileSetAttr(aName, faReadOnly);
+{$ENDIF}
+   end;
+
+begin
+   BeginTest('Test_AReadOnlyFileIsRefusedNotWedged');
+   fileName := CombinePath(TempDirectory, 'tr4w-readonly-save.json');
+
+   CheckTrue(TryWriteAllTextUTF8(fileName, 'one', reason), 'the file is made: ' + reason);
+{$IFDEF WINDOWS}
+   MarkReadOnly(fileName);
+   CheckTrue(FileIsReadOnly(fileName), 'it reads as read-only');
+   CheckFalse(TryWriteAllTextUTF8(fileName, 'two', reason), 'a read-only file is refused');
+   CheckEquals('one', ReadAllTextUTF8(fileName), 'and left as it was');
+   CheckFalse(FileTextExists(fileName + '.bak'), 'with no .bak behind');
+   CheckTrue(MakeFileWritable(fileName), 'the operator makes it writable');
+{$ENDIF}
+   CheckTrue(TryWriteAllTextUTF8(fileName, 'three', reason), 'and it saves: ' + reason);
+
+   (* The state NY4I was left in: a read-only .bak already there. *)
+   CheckTrue(TryWriteAllTextUTF8(fileName + '.bak', 'stale', reason), reason);
+   MarkReadOnly(fileName + '.bak');
+   CheckTrue(TryWriteAllTextUTF8(fileName, 'four', reason), 'past a read-only .bak: ' + reason);
+   CheckEquals('four', ReadAllTextUTF8(fileName), 'the new content is in place');
+
+   DeleteFileIfExists(fileName);
+end;
+
 procedure TRadioConfigStoreTests.Test_TCISaveStopsWritingTheOldKey;
 var
    store: TRadioConfigStore;
@@ -4006,6 +4045,7 @@ begin
    Test_TCIServerPortClashWithLocalTCIRadio;
    Test_TCIServerPortNoClash;
    Test_TCISaveStopsWritingTheOldKey;
+   Test_AReadOnlyFileIsRefusedNotWedged;
    Test_LoggingRoundTrips;
    Test_LoggingLevelIsAName;
    Test_LoggingAbsentSectionIsReported;

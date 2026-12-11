@@ -3292,6 +3292,8 @@ var
    dxcc: integer;
    myState: string;
    operatorCall: AnsiString;
+   sig: string;
+   sigInfo: string;
 begin
    Result := '';
    if aFacts.Source = mfsNotCaptured then
@@ -3343,6 +3345,14 @@ begin
       begin
       myState := string(aFacts.State);
       end;
+   (* A MY STATE THE RECORD'S CONTEST SAYS IS NO PLACE -- a club member
+     number an old row holds there (the Marconi Club's MCnnn, #450; a PCC or
+     Arktika number of digits) -- is not a MY_STATE at all: left out, never
+     written for any DXCC. It is in STX_STRING and MY_SIG_INFO. *)
+   if not ContestIdentity(rec.ceContest).MyStateIsASubdivision(string(aFacts.State)) then
+      begin
+      myState := '';
+      end;
    Add('MY_STATE', myState);
    Add('MY_CNTY', string(aFacts.County));
    if IsADIFARRLSection(string(aFacts.Section)) then
@@ -3377,6 +3387,14 @@ begin
          begin
          Add('MY_POTA_REF', NormalizedPOTAParkList(string(aFacts.Park)));
          end;
+      end
+   (* ELSE A CLUB MEMBER NUMBER THE QSO SENT (2026-12-10) -- the record's
+     contest says which club and which number, from the row alone
+     (TContestBase.ADIFMySpecialInterest). Only with no park: a park wins. *)
+   else if ContestIdentity(rec.ceContest).ADIFMySpecialInterest(aFacts, sig, sigInfo) then
+      begin
+      Add('MY_SIG', sig);
+      Add('MY_SIG_INFO', sigInfo);
       end;
 end;
 

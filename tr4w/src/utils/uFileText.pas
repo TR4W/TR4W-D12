@@ -76,6 +76,13 @@ function DeleteFileIfExists(const aFileName: string): Boolean;
   replace an existing target on Windows: the caller checks first. *)
 function RenameFileTo(const aOldName, aNewName: string): Boolean;
 
+(* THE WINDOWS READ-ONLY FLAG. WriteAllTextUTF8 REFUSES to replace a file that
+  has it: the flag is somebody's statement, and the program asks rather than
+  overriding it. Off Windows both answer False / True and the write behaves as
+  it always has. *)
+function FileIsReadOnly(const aFileName: string): Boolean;
+function MakeFileWritable(const aFileName: string): Boolean;
+
 // Always ends with a path delimiter, so CombinePath is a plain concatenation.
 function TempDirectory: string;
 function CombinePath(const aDir, aName: string): string;
@@ -160,6 +167,46 @@ end;
   argument for the contest log. It removes the window in which a save destroys
   what it is replacing, which is the part that costs an operator their
   station. *)
+function FileIsReadOnly(const aFileName: string): Boolean;
+{$IFDEF WINDOWS}
+var
+   attributes: LongInt;
+begin
+   attributes := SysUtils.FileGetAttr(aFileName);
+   Result := (attributes <> -1) and ((attributes and faReadOnly) <> 0);
+end;
+{$ELSE}
+begin
+   Result := False;
+end;
+{$ENDIF}
+
+function MakeFileWritable(const aFileName: string): Boolean;
+{$IFDEF WINDOWS}
+var
+   attributes: LongInt;
+begin
+   attributes := SysUtils.FileGetAttr(aFileName);
+   Result := (attributes <> -1) and
+             (SysUtils.FileSetAttr(aFileName, attributes and (not faReadOnly)) = 0);
+end;
+{$ELSE}
+begin
+   Result := True;
+end;
+{$ENDIF}
+
+(* REMOVE ONE OF THIS WRITER'S OWN FILES (.new, .bak), read-only or not. A
+  .bak left read-only could not be deleted and blocked every later save. *)
+procedure RemoveOwnFile(const aFileName: string);
+begin
+   if FileIsReadOnly(aFileName) then
+      begin
+      MakeFileWritable(aFileName);
+      end;
+   DeleteFileIfExists(aFileName);
+end;
+
 procedure WriteAllTextUTF8(const aFileName: string; const aText: string);
 var
    stream  : TFileStream;
@@ -173,7 +220,12 @@ begin
 
    (* A .new left by an earlier failure is not evidence of anything -- the
      content it holds was superseded by whatever is in the target now. *)
-   DeleteFileIfExists(newName);
+   RemoveOwnFile(newName);
+
+   if FileIsReadOnly(aFileName) then
+      begin
+      raise EInOutError.CreateFmt('"%s" is read-only.', [aFileName]);
+      end;
 
    stream := TFileStream.Create(newName, fmCreate);
    try
@@ -190,7 +242,7 @@ begin
 
    if FileExists(aFileName) then
       begin
-      DeleteFileIfExists(bakName);
+      RemoveOwnFile(bakName);
       if not RenameFile(aFileName, bakName) then
          begin
          raise EInOutError.CreateFmt(
@@ -206,7 +258,7 @@ begin
          + 'the new content is in "%s".', [aFileName, bakName, newName]);
       end;
 
-   DeleteFileIfExists(bakName);
+   RemoveOwnFile(bakName);
 end;
 
 function TryWriteAllTextUTF8(const aFileName: string; const aText: string;

@@ -43,6 +43,7 @@ type
       procedure Test_NoSiteNameMakesNoRequest;
       procedure Test_JobForTheContest;
       procedure Test_LegacyFileStillLoads;
+      procedure Test_AContestsOwnSourceIsConvertedAndABadOneKeepsTheFile;
    end;
 
 implementation
@@ -67,7 +68,9 @@ uses
    (* Contest -- the session's contest handle. *)
    PostUnit,
    LogDupe,
-   MainUnit;
+   MainUnit,
+   (* The contest that names its own source and converter (#450). *)
+   uContestMarconiClubQP;
 
 const
    SITE   = 'ARRL-SS-CW';
@@ -681,6 +684,129 @@ begin
    end;
 end;
 
+(* A CONTEST'S OWN SOURCE (#450, the Marconi Club's member list): the job
+  carries the contest's URL and converter; a good list is converted and
+  replaces nothing until it passes; a web page, another layout or a list far
+  smaller than the one held leaves the good local copy byte-identical. MADE-UP
+  ROWS ONLY -- the real list holds personal names. The source URL is pointed at
+  an .invalid host, as BASE is. *)
+procedure TCallHistoryDownloadTests.Test_AContestsOwnSourceIsConvertedAndABadOneKeepsTheFile;
+const
+   SOURCE = 'https://members.invalid/List_Members_MC.csv';
+var
+   h: TContestHandle;
+   fake: TFakeHttpTransport;
+   res: TCallHistoryDownloadResult;
+   job: TCallHistoryDownloadJob;
+   folder, target, good, kept: string;
+   i: integer;
+
+   function MemberList(aRows: integer): string;
+   var
+      n: integer;
+   begin
+      Result := 'MC number;Call;Name'#13#10;
+      for n := 1 to aRows do
+         begin
+         Result := Result + 'MC' + IntToStr(n) + ';K' + IntToStr(n) + 'ZZ;Madeup'#13#10;
+         end;
+      (* two rows a converter must refuse *)
+      Result := Result + 'XX1;K9YY;Madeup'#13#10 + 'MC99;NOCALL;Madeup'#13#10;
+   end;
+
+   function RunWith(const aBody, aContentType: string): TCallHistoryDownloadOutcome;
+   begin
+      fake.ScriptFailure := hfNone;
+      fake.ScriptStatus := 200;
+      fake.ScriptETag := '"m"';
+      fake.ScriptContentType := aContentType;
+      fake.ScriptBody := ToWire(aBody);
+      job := NewCallHistoryJob(ContestIdentity(h));
+      try
+         job.TargetFile := target;
+         job.SourceUrl := SOURCE;
+         RunCallHistoryDownload(job, res);
+      finally
+         job.Free;
+      end;
+      Result := res.Outcome;
+   end;
+
+begin
+   BeginTest('Test_AContestsOwnSourceIsConvertedAndABadOneKeepsTheFile');
+   DeclareVerifyOn;
+   CheckTrue(FindContestById(MCD_QSO_PARTY_CONTEST_ID, h), 'the contest is registered');
+
+   job := NewCallHistoryJob(ContestIdentity(h));
+   CheckTrue(job <> nil, 'it has a download');
+   if job <> nil then
+      begin
+      try
+         CheckEquals(MARCONI_CLUB_MEMBER_LIST_URL, job.SourceUrl, 'from the sponsor');
+         CheckTrue(Assigned(job.Converter), 'with the contest''s converter');
+         CheckEquals('MCD-QSO-PARTY.txt', ExtractFileName(job.TargetFile), 'under the contest''s name');
+         CheckEquals(CALL_HISTORY_FOLDER, ExtractFileName(ExcludeTrailingPathDelimiter(ExtractFilePath(job.TargetFile))),
+                     'in the writable CallHistoryFiles folder');
+      finally
+         job.Free;
+      end;
+      end;
+
+   folder := NewFolder;
+   target := folder + 'MCD-QSO-PARTY.txt';
+   fake := TFakeHttpTransport.Create;
+   res := TCallHistoryDownloadResult.Create;
+   SetHttpTransportForTest(fake);
+   try
+      CheckTrue(RunWith(MemberList(60), 'text/csv') = chdUpdated, 'a good list is taken: ' + res.Reason);
+      CheckEquals(60, res.Entries, 'sixty members prefill');
+      good := string(ReadFileBytes(target));
+      CheckTrue(Pos('!!Order!!,Call,Exch1', good) = 1, 'converted to the call history layout');
+      CheckTrue(Pos('K7ZZ,MC7', good) > 0, 'a member row');
+      CheckTrue(Pos('Madeup', good) = 0, 'no name kept');
+      CheckTrue(Pos('K9YY', good) = 0, 'a refused row is not written');
+      CheckEquals(SOURCE, string(fake.Urls[fake.Urls.Count - 1]), 'the contest''s own URL was asked');
+
+      (* EVERY BAD ANSWER KEEPS THE GOOD COPY, byte for byte. *)
+      for i := 1 to 4 do
+         begin
+         case i of
+            1:
+               begin
+               CheckTrue(RunWith('<html><body>maintenance ' + StringOfChar('x', 400) + '</body></html>',
+                                 'text/csv') = chdFailed, 'a web page fails');
+               end;
+            2:
+               begin
+               CheckTrue(RunWith(MemberList(60), 'text/html') = chdFailed,
+                         'an HTML Content-Type fails');
+               end;
+            3:
+               begin
+               CheckTrue(RunWith('Call;Number;Name'#13#10 + StringOfChar('x', 400), 'text/csv') = chdFailed,
+                         'another layout fails');
+               end;
+            4:
+               begin
+               CheckTrue(RunWith(MemberList(25), 'text/csv') = chdFailed,
+                         'a list far smaller than the one held fails');
+               end;
+         end;
+         kept := string(ReadFileBytes(target));
+         CheckEquals(good, kept, 'bad answer ' + IntToStr(i) + ': the good copy is byte-identical');
+         CheckFalse(FileExists(target + '.tmp'), 'bad answer ' + IntToStr(i) + ': no .tmp');
+         CheckFalse(FileExists(target + '.tmp.conv'), 'bad answer ' + IntToStr(i) + ': no converted temp');
+         end;
+   finally
+      SetHttpTransportForTest(nil);
+      fake.Free;
+      res.Free;
+      SysUtils.DeleteFile(target);
+      SysUtils.DeleteFile(target + '.meta');
+      RemoveFolder(folder);
+   end;
+end;
+
 procedure TCallHistoryDownloadTests.RunAllTests;
 begin
    Test_UrlBuilder;
@@ -692,6 +818,7 @@ begin
    Test_NoSiteNameMakesNoRequest;
    Test_JobForTheContest;
    Test_LegacyFileStillLoads;
+   Test_AContestsOwnSourceIsConvertedAndABadOneKeepsTheFile;
 end;
 
 end.

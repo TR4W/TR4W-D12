@@ -810,6 +810,21 @@ function EmptyExchangeEnterNeedsNotice(aCallSentBefore: boolean;
                                        const aExchange: string;
                                        aContestAcceptsBlank: boolean): boolean;
 
+(* THAT SAME ENTER, PRESSED IN THE CALL WINDOW, IS NOT A REQUEST TO LOG: the
+  operator came back to correct the call. True means take the cursor to the
+  exchange window instead of complaining (NY4I, 2026-12-10). Never when the
+  operator has asked to leave the cursor in the call window. *)
+function EmptyExchangeEnterGoesBackToExchange(aNeedsNotice: boolean;
+                                              aInCallWindow: boolean;
+                                              aLeaveCursor: boolean): boolean;
+
+(* IS THE EXCHANGE STILL THE PREFILL OF THE CALL THAT WAS SENT? The call has
+  since been corrected, the exchange reads exactly what was prefilled for the
+  old call (nothing at all included), and the new call would prefill something
+  else. An exchange the operator typed or edited is never stale. *)
+function ExchangePrefillIsStale(const aCallNow, aCallSent, aExchange,
+                                aPrefillForSent, aPrefillForNow: string): boolean;
+
 //procedure PossibleCallsProc(PCDRAWITEMSTRUCT: PDrawItemStruct);
 
 procedure EditableLogWindowDblClick;
@@ -2410,6 +2425,43 @@ begin
   SendStationStatus(sstOpMode);
 end;
 
+(* THE CALL THE EXCHANGE FIELD WAS LAST PREFILLED FOR -- set by
+  tSetExchWindInitExchangeEntry, emptied with the field. *)
+var
+   ExchangePrefilledFor: CallString;
+
+(* THE CALL WAS CORRECTED AND THE EXCHANGE IS STILL THE OLD CALL'S PREFILL: put
+  up the new one and say so, True. The caller then stops, so the wrong
+  station's data is neither sent nor logged; the next Enter takes what is on
+  screen. One rule for CQ and S&P (issue 451). *)
+function ReplacedStalePrefill: boolean;
+begin
+   Result := False;
+   if (not Settings.Contest.ExchangeMemoryEnable) or
+      (ExchangePrefilledFor = '')                 or
+      (ExchangePrefilledFor = CallWindowString)   then
+      begin
+      Exit;
+      end;
+   if not ExchangePrefillIsStale(string(CallWindowString),
+                                 string(ExchangePrefilledFor),
+                                 string(ExchangeWindowString),
+                                 InitialExchangeEntry(ExchangePrefilledFor),
+                                 InitialExchangeEntry(CallWindowString)) then
+      begin
+      Exit;
+      end;
+   logger.Info('[Enter] the exchange was prefilled for %s and the call is now %s; prefilled again',
+               [string(ExchangePrefilledFor), string(CallWindowString)]);
+   if not Settings.CallWindow.LeaveCursor then
+      begin
+      tExchangeWindowSetFocus;
+      end;
+   tSetExchWindInitExchangeEntry;
+   CheckAndSetInitialExchangeCursorPos;
+   Result := True;
+end;
+
 procedure ReturnInCQOpMode;
 var
   (* THIS ENTER IS A SECOND ONE (issue 292): an earlier Enter for this QSO
@@ -2417,6 +2469,7 @@ var
      can change either flag. *)
   callSentOnEntry: boolean;
   exchangeSentOnEntry: boolean;
+  needsNotice: boolean;
 begin
   callSentOnEntry     := CallAlreadySent;
   exchangeSentOnEntry := ExchangeHasBeenSent;
@@ -2557,6 +2610,14 @@ begin
          AddOnCQExchange;
          end;
 
+  (* A second Enter on a corrected call: see ReplacedStalePrefill. *)
+  if callSentOnEntry       and
+     exchangeSentOnEntry   and
+     ReplacedStalePrefill  then
+     begin
+     Exit;
+     end;
+
   if ParametersOkay(CallWindowString, ExchangeWindowString, ActiveBand,
     ActiveMode, ActiveRadioPtr.LastDisplayedFreq, ReceivedData) then
      begin
@@ -2632,11 +2693,29 @@ begin
         that is still empty is the operator asking to log, so it gets the
         partial exchange's message and beep.  A message ParametersOkay has
         already shown (no log, a refused call) is left standing. *)
-     if EmptyExchangeEnterNeedsNotice(callSentOnEntry, exchangeSentOnEntry,
-                                      string(ExchangeWindowString),
-                                      ContestAcceptsBlankExchange(ActiveContest(Contest))) and
-        (ExchangeErrorMessage = '') and
-        (not Settings.Log.Disabled) then
+     logger.Debug('[Enter] CQ, nothing to log: callSent=%d exchangeSent=%d window=%d leaveCursor=%d',
+                  [Ord(callSentOnEntry), Ord(exchangeSentOnEntry),
+                   Ord(ActiveMainWindow), Ord(Settings.CallWindow.LeaveCursor)]);
+     needsNotice := EmptyExchangeEnterNeedsNotice(callSentOnEntry, exchangeSentOnEntry,
+                       string(ExchangeWindowString),
+                       ContestAcceptsBlankExchange(ActiveContest(Contest))) and
+                    (ExchangeErrorMessage = '');
+     if EmptyExchangeEnterGoesBackToExchange(needsNotice,
+                                             ActiveMainWindow = awCallWindow,
+                                             Settings.CallWindow.LeaveCursor) then
+        begin
+        (* BACK TO THE EXCHANGE, prefilled for the call as it NOW reads.
+           Nothing is sent: CallsignICameBackTo still holds the old call, so the
+           closing message sends the correction as before. *)
+        tExchangeWindowSetFocus;
+        if Settings.Contest.ExchangeMemoryEnable then
+           begin
+           tSetExchWindInitExchangeEntry;
+           CheckAndSetInitialExchangeCursorPos;
+           end;
+        end
+     else if needsNotice and
+             (not Settings.Log.Disabled) then
         begin
         QuickDisplayError(TC_NOTENOUGHINFOINEXCHANGE);
         end;
@@ -2733,6 +2812,11 @@ begin
         tSetExchWindInitExchangeEntry;
         end;
      CheckAndSetInitialExchangeCursorPos;
+     Exit;
+     end;
+
+  if ReplacedStalePrefill then
+     begin
      Exit;
      end;
 
@@ -5065,6 +5149,11 @@ begin
 
   if CallWindowString = '' then
      begin
+     (* NO CALL, SO NOTHING HAS BEEN SENT TO ANYONE. Backspacing a call out
+       (rather than Escape) left both flags set, and the next caller's Enter
+       transmitted nothing. *)
+     CallAlreadySent := False;
+     ExchangeHasBeenSent := False;
      ShowElement(mweNewMultStatus, False);
      if OpMode = CQOpMode then
         begin
@@ -7371,14 +7460,20 @@ begin
      begin
      Exit;
      end;
+  (* TXON and TXOFF ARE COMMANDS: they stop here. Falling through keyed the
+    word as a callsign, and a second Enter logged it. *)
   if CallWindowString = 'TXON' then
      begin
      logger.debug('Calling tPTTVIACAT with true');
      tPTTVIACAT(true);
+     tCleareCallWindow('TXON command');
+     Exit;
      end
   else if CallWindowString = 'TXOFF' then
      begin
      tPTTVIACAT(false);
+     tCleareCallWindow('TXOFF command');
+     Exit;
      end;
   (* A SPLIT OF THE EXCHANGE INTO s1..s4 STOOD HERE, for the
     RSTDomesticQTH shape, and was DELETED at M11 S7 (2026-10-14) as having
@@ -8586,6 +8681,26 @@ begin
      end;
 end;
 
+function ExchangePrefillIsStale(const aCallNow, aCallSent, aExchange,
+                                aPrefillForSent, aPrefillForNow: string): boolean;
+begin
+   (* A BLANK prefill counts: a call nothing is known about leaves the field
+     blank, and the corrected call's number must still appear. *)
+   Result := (Trim(aCallSent) <> '')                                  and
+             (not UnicodeSameText(Trim(aCallNow), Trim(aCallSent)))   and
+             UnicodeSameText(Trim(aExchange), Trim(aPrefillForSent))  and
+             (not UnicodeSameText(Trim(aExchange), Trim(aPrefillForNow)));
+end;
+
+function EmptyExchangeEnterGoesBackToExchange(aNeedsNotice: boolean;
+                                              aInCallWindow: boolean;
+                                              aLeaveCursor: boolean): boolean;
+begin
+   Result := aNeedsNotice  and
+             aInCallWindow and
+             (not aLeaveCursor);
+end;
+
 function EmptyExchangeEnterNeedsNotice(aCallSentBefore: boolean;
                                        aExchangeSentBefore: boolean;
                                        const aExchange: string;
@@ -9202,6 +9317,7 @@ begin
      QueueClearExchangeField;
      Exit;
      end;
+  ExchangePrefilledFor := '';
   SetEntryText(TR4WExchangeEdit, '');
   (* A DISCARD ends a refusal that is still showing (uEntryStatus). *)
   RefreshEntryStatus;
@@ -9213,6 +9329,7 @@ begin
   // D12: InitialExchangeEntry + SetMainWindowText are native string now, so the
   // Str80 local, its ZeroMemory, and the @ie[1] ASCIIZ view are all gone.
   SetEntryText(TR4WExchangeEdit, InitialExchangeEntry(CallWindowString));
+  ExchangePrefilledFor := CallWindowString;
   if Settings.CallWindow.LeaveCursor then
      begin
      tCallWindowSetFocus;

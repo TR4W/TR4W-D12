@@ -137,6 +137,9 @@ type
     // schema-9 six. The grid redesign of this group is a later change.
     lblMyPrefecture, lblMyPowerClass: TLabel;
     edtMyPrefecture, edtMyPowerClass: TEdit;
+    // SCHEMA 15 (2026-12-10): the club member number, the same rule.
+    lblMyMemberNo: TLabel;
+    edtMyMemberNo: TEdit;
 
     // WHERE EACH EXTERNAL LOGGER STANDS WITH THIS QSO -- a button, shown only
     // when the QSO has a delivery row (EditQSOShowDeliveries), that opens the
@@ -760,6 +763,7 @@ begin
    ShowStationBox(edtMyFocNumber,  aContest, sfFocNumber,  aFacts.FocNumber);
    ShowStationBox(edtMyPrefecture, aContest, sfPrefecture, aFacts.Prefecture);
    ShowStationBox(edtMyPowerClass, aContest, sfPowerClass, aFacts.PowerClass);
+   ShowStationBox(edtMyMemberNo,   aContest, sfMemberNo,   aFacts.MemberNo);
 end;
 
 function TfrmEditQSO.ReadMyFacts(const aShown: TQsoMyFacts): TQsoMyFacts;
@@ -783,6 +787,7 @@ begin
    Result.FocNumber := ReadStationBox(edtMyFocNumber, aShown.FocNumber);
    Result.Prefecture := ReadStationBox(edtMyPrefecture, aShown.Prefecture);
    Result.PowerClass := ReadStationBox(edtMyPowerClass, aShown.PowerClass);
+   Result.MemberNo := ReadStationBox(edtMyMemberNo, aShown.MemberNo);
 end;
 
 procedure EditQSOShowMyFacts(aContest: TContestBase; const aFacts: TQsoMyFacts);
@@ -1170,8 +1175,9 @@ begin
                    lblMyPrec,     edtMyPrec,     lblMyFdClass, edtMyFdClass]);
       mine.AddRow([lblMyName,     edtMyName,     lblMyPostalCode, edtMyPostalCode,
                    lblMyFocNumber, edtMyFocNumber, lblMyPrefecture, edtMyPrefecture]);
-      (* Schema 14: the power class opens a fifth row. *)
-      mine.AddRow([lblMyPowerClass, edtMyPowerClass, nil, nil,
+      (* Schema 14: the power class opens a fifth row; schema 15's member
+         number joins it. *)
+      mine.AddRow([lblMyPowerClass, edtMyPowerClass, lblMyMemberNo, edtMyMemberNo,
                    nil, nil, nil, nil]);
       mine.Measure(Px(6), [Px(52), Px(76), Px(52), Px(76), Px(52), Px(76), Px(52), Px(76)],
                    [0, Px(2), Px(10), Px(2), Px(10), Px(2), Px(10), Px(2)],
@@ -1243,6 +1249,7 @@ begin
    aForm.lblMyFocNumber.Caption := LclText(StationFactCaption(sfFocNumber));
    aForm.lblMyPrefecture.Caption := LclText(StationFactCaption(sfPrefecture));
    aForm.lblMyPowerClass.Caption := LclText(StationFactCaption(sfPowerClass));
+   aForm.lblMyMemberNo.Caption := LclText(StationFactCaption(sfMemberNo));
 end;
 
 procedure TfrmEditQSO.HandleShow(Sender: TObject);

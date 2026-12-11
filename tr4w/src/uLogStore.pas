@@ -3633,6 +3633,11 @@ begin
          RecordStationFactAsTyped(Result, fact, Settings.My.Resolved(fact));
          end;
       end;
+   (* THE CLUB MEMBER NUMBER, EXCEPT AS TYPED: only a number stated for THIS
+     contest is recorded -- a number belongs to one club, and the station's
+     everyday MY MEMBER NO must not be stored on another club's QSO. See
+     uContestFactory.SessionMemberNoSent. *)
+   Result.MemberNo := UTF8Encode(uContestFactory.SessionMemberNoSent);
    Result.Country := AnsiString(station.MyCountry);
    (* The stable two-letter token cty_continent stores, and only for a real
      continent -- see the guard on cty_continent in uLogRepository. *)
@@ -4924,6 +4929,19 @@ begin
    end;
 end;
 
+(* THE MEMBER NUMBER A ROW THAT ARRIVED ON THE WIRE IS STORED WITH (schema 15):
+  THIS station's resolved MY MEMBER NO. my_member_no is not a wire column
+  (uQsoColumns), so the sender's never arrives; stamping ours is the same rule
+  a peer's QSO had before protocol 5 ("assumed": this station's values), and
+  it keeps an export of the row from reading "unknown". The repository reads
+  no settings, so the store hands it in. *)
+function ReceivedRowMemberNo: string;
+begin
+   (* As the capture of a QSO logged here stores it (LogStoreCurrentMyFacts),
+     so the two agree: only a number stated for THIS contest. *)
+   Result := uContestFactory.SessionMemberNoSent;
+end;
+
 function LogStoreSaveWireRow(const aValues: TWireValues; aSessionId, aSessionSeq: Int64;
                              out aRowId: Int64; out aSave: TWireSave): boolean;
 var
@@ -4947,7 +4965,8 @@ begin
          Exit;
          end;
       BeginMainWrite;
-      aSave := GRepository.SaveWireRow(aValues, aSessionId, aSessionSeq, aRowId);
+      aSave := GRepository.SaveWireRow(aValues, aSessionId, aSessionSeq,
+                                       ReceivedRowMemberNo, aRowId);
       if aSave = wsInserted then
          begin
          GRepository.Commit;
@@ -5064,7 +5083,8 @@ begin
       for i := 0 to High(aRows) do
          begin
          save := GRepository.SaveWireRow(aRows[i], aKeys[i].SessionId,
-                                         aKeys[i].SessionSeq, rowId);
+                                         aKeys[i].SessionSeq, ReceivedRowMemberNo,
+                                         rowId);
          if save = wsInserted then
             begin
             Inc(aAdded);

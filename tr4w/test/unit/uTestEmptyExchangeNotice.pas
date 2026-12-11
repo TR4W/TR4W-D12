@@ -35,6 +35,8 @@ type
       procedure Test_OnlyAnEmptyExchangeSpeaks;
       procedure Test_AContestThatAcceptsBlankNeverSpeaks;
       procedure Test_TheContestAnswersThroughItsClass;
+      procedure Test_FromTheCallWindowItGoesBackToTheExchange;
+      procedure Test_OnlyTheOldCallsUntouchedPrefillIsStale;
    public
       procedure RunAllTests; override;
    end;
@@ -104,8 +106,51 @@ begin
               'General QSO accepts a blank exchange: nothing is reported');
 end;
 
+(* The operator arrowed back to correct the call and pressed Enter
+   (NY4I, 2026-12-10): move on to the exchange, do not complain. *)
+procedure TEmptyExchangeNoticeTests.Test_FromTheCallWindowItGoesBackToTheExchange;
+begin
+   BeginTest('Test_FromTheCallWindowItGoesBackToTheExchange');
+   CheckTrue(EmptyExchangeEnterGoesBackToExchange(True, True, False),
+             'in the call window the cursor goes to the exchange');
+   CheckFalse(EmptyExchangeEnterGoesBackToExchange(True, False, False),
+              'in the exchange window the notice stands');
+   CheckFalse(EmptyExchangeEnterGoesBackToExchange(True, True, True),
+              'leave-cursor-in-call-window keeps the cursor where it is');
+   CheckFalse(EmptyExchangeEnterGoesBackToExchange(False, True, False),
+              'a first Enter is not this rule''s business');
+end;
+
+(* Calls and numbers here are made up. *)
+procedure TEmptyExchangeNoticeTests.Test_OnlyTheOldCallsUntouchedPrefillIsStale;
+begin
+   BeginTest('Test_OnlyTheOldCallsUntouchedPrefillIsStale');
+   CheckTrue(ExchangePrefillIsStale('I2XYZ', 'I2XXZ', 'MC12', 'MC12', 'MC34'),
+             'corrected call, old prefill still there');
+   CheckTrue(ExchangePrefillIsStale('I2XYZ', 'I2XXZ', 'MC12 ', 'MC12', ' '),
+             'the new call knows nothing: the old number still goes');
+   CheckFalse(ExchangePrefillIsStale('I2XXZ', 'I2XXZ', 'MC12', 'MC12', 'MC12'),
+              'the call was not changed');
+   CheckFalse(ExchangePrefillIsStale('I2XYZ', 'I2XXZ', 'MC99', 'MC12', 'MC34'),
+              'the operator typed or edited the exchange');
+   CheckFalse(ExchangePrefillIsStale('I2XYZ', 'I2XXZ', '15', '15', '15'),
+              'both calls prefill the same zone');
+   (* NY4I, 2026-12-10: the first call was unknown, so its prefill was one
+      space; the corrected call's number must appear. *)
+   CheckTrue(ExchangePrefillIsStale('I2XYZ', 'I2XXZ', ' ', ' ', 'MC34'),
+             'blank because the old call was unknown');
+   CheckFalse(ExchangePrefillIsStale('I2XYZ', 'I2XXZ', ' ', ' ', ' '),
+              'neither call is known');
+   CheckFalse(ExchangePrefillIsStale('I2XYZ', 'I2XXZ', '', 'MC12', 'MC34'),
+              'the operator emptied the prefill');
+   CheckFalse(ExchangePrefillIsStale('I2XYZ', '', 'MC12', 'MC12', 'MC34'),
+              'nothing was sent');
+end;
+
 procedure TEmptyExchangeNoticeTests.RunAllTests;
 begin
+   Test_OnlyTheOldCallsUntouchedPrefillIsStale;
+   Test_FromTheCallWindowItGoesBackToTheExchange;
    Test_OnlyASecondEnterSpeaks;
    Test_OnlyAnEmptyExchangeSpeaks;
    Test_AContestThatAcceptsBlankNeverSpeaks;

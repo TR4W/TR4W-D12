@@ -159,6 +159,14 @@ type
                      ADIF APP_TR4W_POWER_CLASS *)
       Prefecture: AnsiString;
       PowerClass: AnsiString;
+
+      (* SCHEMA 15 (NY4I, 2026-12-10). FOLLOWS Source like the schema-9
+         fields; NULL is unknown and no row is backfilled.
+         MemberNo  MY MEMBER NO -- the club member number this QSO sent
+                   (MC123, 343), as text. NOT a wire column: a peer's row is
+                   stamped with THIS station's number on arrival
+                   (TLogRepository.SaveWireRow). *)
+      MemberNo: AnsiString;
    end;
 
    (* WHERE A NEW ROW'S year_sent COMES FROM -- issue 300 (NY4I, 2026-11-13: a
@@ -393,7 +401,8 @@ begin
              (a.SentUnit <> b.SentUnit)   or
              (a.RoverPlaces <> b.RoverPlaces) or
              (a.Prefecture <> b.Prefecture) or
-             (a.PowerClass <> b.PowerClass);
+             (a.PowerClass <> b.PowerClass) or
+             (a.MemberNo <> b.MemberNo);
 end;
 
 function MyFactsYearSentDiffers(const a, b: TQsoMyFacts): boolean;
@@ -434,6 +443,7 @@ begin
    Take(Result.RoverPlaces, aShown.RoverPlaces, aTyped.RoverPlaces);
    Take(Result.Prefecture, aShown.Prefecture, aTyped.Prefecture);
    Take(Result.PowerClass, aShown.PowerClass, aTyped.PowerClass);
+   Take(Result.MemberNo, aShown.MemberNo, aTyped.MemberNo);
    if aTyped.CQZone <> aShown.CQZone then
       begin
       Result.CQZone := aTyped.CQZone;
@@ -640,6 +650,9 @@ begin
          The power class has its own tag (APP_TR4W_POWER_CLASS) and stays the
          file's, as named. *)
       Result.Prefecture := aContest.Prefecture;
+      (* SCHEMA 15: THE MEMBER NUMBER TOO. ADIF has no MY_ tag for a club
+         member number, so the file names none and it is the contest's. *)
+      Result.MemberNo := aContest.MemberNo;
       end
    else
       begin

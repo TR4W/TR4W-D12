@@ -260,6 +260,14 @@ begin
      refusal := ContestIdentity(EditableQSORXData.ceContest).StationFactProblem(
         sfPowerClass, UTF8Decode(typed.PowerClass));
      end;
+  (* And of a member number the operator changed (schema 15): the contest
+    that sends one judges its shape; the base class takes any. *)
+  if (refusal = '') and
+     (typed.MemberNo <> EditableMyFacts.MemberNo) then
+     begin
+     refusal := ContestIdentity(EditableQSORXData.ceContest).StationFactProblem(
+        sfMemberNo, UTF8Decode(typed.MemberNo));
+     end;
   Result := refusal = '';
   if not Result then
      begin

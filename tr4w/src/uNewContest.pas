@@ -240,7 +240,8 @@ const
     'MY LICENSE YEAR',
     'MY PREFECTURE',
     'MY POWER CLASS',
-    'MY POWER'
+    'MY POWER',
+    'MY MEMBER NO'
     );
 
 var
@@ -639,14 +640,11 @@ begin
    frmNewContest.SetComment('');
    NewContestPromptComment := '';
 
-   (* Unticked: the prompts are what ticking it ASKS FOR, so there is nothing
-     to put up. Was an Exit out of the dialog procedure. *)
-   if not frmNewContest.IAmIn then
-      begin
-      Exit;
-      end;
-
-   ShowContestPrompts(True);
+   (* Unticked: back to what the contest asks on being chosen. OK MUST BE
+     DECIDED AGAIN either way: this used to leave without asking, so ticking
+     and unticking (with the row still empty, which raises no change event)
+     left OK disabled for good. *)
+   ShowContestPrompts(frmNewContest.IAmIn);
 
    BeginNewContest;
 end;

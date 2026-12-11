@@ -940,11 +940,18 @@ type
         number is NULL, except for the NOT NULL ones (qso_at, freq_tx_hz,
         freq_rx_hz), which store 0. Does NOT commit; the caller decides.
 
+        AND ONE STATION FACT THE WIRE DOES NOT CARRY: my_member_no (schema 15,
+        off the wire so the protocol did not change) is aMyMemberNo -- THIS
+        station's resolved MY MEMBER NO, which the caller (uLogStore) reads
+        from the settings; this unit reads none. '' stores NULL. Without it a
+        received row's number would be NULL, and its export "unknown".
+
         UpdateWireRow replaces every on-wire column of the row holding that
-        guid (an EDIT is a complete snapshot) and leaves the local columns
-        alone. False when no row holds it. RowIdByGuid is 0 when none does. *)
+        guid (an EDIT is a complete snapshot) and leaves the local columns --
+        my_member_no included -- alone. False when no row holds it.
+        RowIdByGuid is 0 when none does. *)
       function SaveWireRow(const aValues: TWireValues; aSessionId, aSessionSeq: Int64;
-                           out aRowId: Int64): TWireSave;
+                           const aMyMemberNo: string; out aRowId: Int64): TWireSave;
       function UpdateWireRow(const aValues: TWireValues; out aRowId: Int64): boolean;
       function RowIdByGuid(const aGuid: string): Int64;
 
@@ -1749,7 +1756,9 @@ const
       (* Schema 13 -- uLogSchema.LOG_V13_QSO_COLUMNS, in its order. *)
       'my_sent_unit, my_rover_places, ' +
       (* Schema 14 -- uLogSchema.LOG_V14_QSO_COLUMNS, in its order. *)
-      'my_prefecture, my_power_class';
+      'my_prefecture, my_power_class, ' +
+      (* Schema 15 -- uLogSchema.LOG_V15_QSO_MEMBER_NO_COLUMN. *)
+      'my_member_no';
 
    (* Named once. Adding a column means adding it here, in BindRecord and in
      ReadRecord, and the round-trip test fails if the three disagree. *)
@@ -1830,7 +1839,8 @@ const
       ':my_country, :my_continent, :my_cq_zone, :my_itu_zone, :my_source, :year_sent, ' +
       ':my_name, :my_fd_class, :my_check, :my_prec, :my_postal_code, :my_foc_number, ' +
       ':my_sent_unit, :my_rover_places, ' +
-      ':my_prefecture, :my_power_class';
+      ':my_prefecture, :my_power_class, ' +
+      ':my_member_no';
 
 (* 'a, b, c' -> 'a = :a, b = :b, c = :c'.
 
@@ -1979,7 +1989,9 @@ type
       (* Schema 13. *)
       qc_my_sent_unit, qc_my_rover_places,
       (* Schema 14. *)
-      qc_my_prefecture, qc_my_power_class);
+      qc_my_prefecture, qc_my_power_class,
+      (* Schema 15. *)
+      qc_my_member_no);
 
 const
    QC_PREFIX: AnsiString = 'qc_';
@@ -2736,6 +2748,8 @@ begin
    (* Schema 14: '' is NULL, unknown. *)
    BindText(P('my_prefecture'), aFacts.Prefecture);
    BindText(P('my_power_class'), aFacts.PowerClass);
+   (* Schema 15: '' is NULL, unknown. *)
+   BindText(P('my_member_no'), aFacts.MemberNo);
    (* '' for mfsNotCaptured, which BindText stores as NULL. *)
    BindText(P('my_source'), MyFactsSourceToken(aFacts.Source));
    (* THE SENT YEAR (schema 8): NULL when none was sent; 0 is the year 00. *)
@@ -2818,6 +2832,7 @@ begin
    aFacts.RoverPlaces := S(qc_my_rover_places);
    aFacts.Prefecture := S(qc_my_prefecture);
    aFacts.PowerClass := S(qc_my_power_class);
+   aFacts.MemberNo := S(qc_my_member_no);
 end;
 
 (* PRECONDITION: aQuery was opened by OpenQsoReader, so its fields are
@@ -5431,6 +5446,7 @@ end;
 
 function TLogRepository.SaveWireRow(const aValues: TWireValues;
                                     aSessionId, aSessionSeq: Int64;
+                                    const aMyMemberNo: string;
                                     out aRowId: Int64): TWireSave;
 var
    cols: TWireColumns;
@@ -5475,14 +5491,24 @@ begin
       q.DataBase := FDatabase.Connection;
       q.UsePrimaryKeyAsKey := False;
       q.SQL.Text := AnsiString('INSERT INTO qso (' + string(names) +
-                    'session_id, session_seq, sent_to_server, server_dirty) VALUES (' +
-                    string(marks) + ':sid, :sseq, 1, 0)');
+                    'session_id, session_seq, sent_to_server, server_dirty, ' +
+                    'my_member_no) VALUES (' +
+                    string(marks) + ':sid, :sseq, 1, 0, :my_member_no)');
       for i := 0 to cols.Count - 1 do
          begin
          BindWireValue(q.ParamByName(AnsiString('w' + IntToStr(i))), cols, i, aValues[i]);
          end;
       q.ParamByName('sid').AsLargeInt := aSessionId;
       q.ParamByName('sseq').AsLargeInt := aSessionSeq;
+      (* THIS station's member number (see the declaration); '' is NULL. *)
+      if aMyMemberNo = '' then
+         begin
+         q.ParamByName('my_member_no').Clear;
+         end
+      else
+         begin
+         q.ParamByName('my_member_no').AsString := RawUtf8Of(aMyMemberNo);
+         end;
       q.ExecSQL;
    finally
       q.Free;

@@ -1,6 +1,6 @@
 # The contest log: schema definition
 
-This document defines the TR4W contest log as it stands at **schema 13**. A
+This document defines the TR4W contest log as it stands at **schema 15**. A
 contest log is one SQLite file per contest.
 
 **The code is the source.** The DDL lives in
@@ -25,7 +25,7 @@ disagree, see "Where the plan document disagrees" at the end of this file.
 | what | value | where |
 | --- | --- | --- |
 | `PRAGMA application_id` | `0x54523457` ('TR4W'). 0 is accepted as "never stamped". Any other value is refused. | `LOG_APPLICATION_ID`, `VerifyIdentity` |
-| `PRAGMA user_version` | `LOG_SCHEMA_VERSION`, currently **12** | `uLogSchema` |
+| `PRAGMA user_version` | `LOG_SCHEMA_VERSION`, currently **15** | `uLogSchema` |
 | `PRAGMA journal_mode` | `WAL`, requested and read back. A network share may refuse WAL and fall back to the rollback journal; the open records which one took effect. | `ApplyWritePragmas` |
 | `PRAGMA synchronous` | `FULL`. This differs from SQLite's WAL default (`NORMAL`) on purpose: the log must survive a power cut. | `ApplyWritePragmas` |
 | `PRAGMA foreign_keys` | `ON`, read back. A connection that cannot enable it is refused. | `ApplyPragmas` |
@@ -256,6 +256,9 @@ A record is not always a QSO. `record_kind` is `QSO`, `QTCR`, `QTCS` or
 | `my_rover_qth` | TEXT | null | | CAPTURED | **schema 12** (issues 133 and 87): the contest's own place (a county code, a Hawaii district) a ROVER sent this QSO from; NULL when not roving. On the record (`ContestExchange.ceRoverQTH`, offset 331) and UPDATABLE like it. The export sends it in place of MY STATE (`uContestBase.MyStationExchangeWithRoverPlace`); `my_county` of such a row is the ADIF county it lies in (`PostUnit.RoverPlaceADIFCounty`). `my_state` is never the district. |
 | `my_sent_unit` | TEXT | null | | CAPTURED | **schema 13** (issues 133 and 87, NY4I 2026-11-20): the contest's own UNIT this QSO was sent from (KIN, ALB, KOH) -- a rover's place, or an in-state party station's MY STATE as sent. The export's sent slot reads it (`uContestBase.MyStationExchangeOfQSO`), so `my_state` holds the host's primary subdivision (NY, HI) and `my_county` the unit's ADIF county (`NY,KINGS`). Set by `PostUnit.ApplyPartyUnitToMyFacts` (the class's `ADIFCountyState`); the county NAME is the party's own county file's (`TContestBase.CountyFileCountyName`), so an in-state station's `my_county` is filled even where its session's multiplier list files every county under the host state. NULL: the slot sends `my_state`, exactly as every older row. A `QSO_MY_COLUMNS` member. |
 | `my_rover_places` | TEXT | null | | CAPTURED | **schema 13** (NY4I 2026-11-20, ruling 6): every place of the rover's operation when the QSO was logged, `/`-joined (KIN/QUE). The Cabrillo and on-air call is `uQsoMyFacts.AssembledCall(my_call, my_rover_places)` (`uLogSource.CabrilloCallFor`); ADIF writes `my_call` alone, which since 13 is the call SETTING as set (VE3FRV/W2), never the places. NULL: `my_call` is signed as stored -- a schema-12 rover row's `my_call` already holds NY4I/KIN/QUE, so it exports unchanged. |
+| `my_prefecture` | TEXT | null | | CAPTURED | **schema 14** (the ALL JA, NY4I 2026-11-23): MY PREFECTURE as this QSO sent it (the JARL number). NULL: unknown. A `QSO_MY_COLUMNS` member. |
+| `my_power_class` | TEXT | null | | CAPTURED | **schema 14**: MY POWER CLASS as this QSO sent it (H, M, L, P). NULL: unknown. A `QSO_MY_COLUMNS` member. |
+| `my_member_no` | TEXT | null | | CAPTURED | **schema 15** (NY4I approved, 2026-12-10): MY MEMBER NO as this QSO sent it -- a club member number (MC123, 343), text. NULL: unknown; no row is backfilled. A `QSO_MY_COLUMNS` member. **NOT ON THE MULTI-OP WIRE** (`uQsoColumns`, `OnWire: False`), so the protocol did not change: a row that arrives (live or by the server-log catch-up, both `TLogRepository.SaveWireRow`) is stored with THIS station's resolved MY MEMBER NO, handed in by `uLogStore`; an edit that arrives (`UpdateWireRow`) leaves it alone. |
 | `is_xqso` | INTEGER | null | 0 | OPERATOR-STATED | the operator's X-QSO, or the file's. Never written by a rule. |
 | `is_run` | INTEGER | null | 0 | CAPTURED | `NOT ceSearchAndPounce`. The inversion is deliberate. |
 | `is_skipped` | INTEGER | null | 0 | (legacy) | written 0, never read back. A historical 1 is folded into `deleted` on read. |
@@ -380,6 +383,8 @@ deliberate; see `multi-op-network.md`.
 | **11** | **REMOVED** sixteen `qso` columns no build ever wrote or read (`LOG_V11_DROPPED_QSO_COLUMNS`): `snr_sent`, `snr_received`, `rcvd_state`, `rcvd_county`, `rcvd_section`, `rcvd_grid`, `rcvd_continent`, `rcvd_postal_code`, `rcvd_society`, `rcvd_department`, `rcvd_rda`, `rcvd_park`, `rcvd_summit`, `rcvd_iota`, `rcvd_coords`, `cty_itu_zone` (issue 94) | the table is **rebuilt** (section 1); every kept value is copied unchanged. A received QTH of any kind is `rcvd_qth`; `my_*` is our station, `rcvd_*` the worked one. |
 | **12** | `qso.my_rover_qth` (`LOG_V12_QSO_ROVER_QTH_COLUMN`, TEXT, last column) | NULL in every existing row, which is the truth (no earlier build roved). ALTER on a schema-11 table; from below 11 the rebuild's new table already has it. No backfill, no mark. |
 | **13** | `qso.my_sent_unit`, `qso.my_rover_places` (`LOG_V13_QSO_COLUMNS`, TEXT, last two columns) | NULL in every existing row, meaning "as before": no row is rewritten, and a row's export is unchanged. ALTER on a schema-12 table; from below 11 the rebuild's new table already has them. No backfill, no mark. |
+| **14** | `qso.my_prefecture`, `qso.my_power_class` (`LOG_V14_QSO_COLUMNS`, TEXT, last two columns) | NULL (unknown) in every existing row. ALTER on a table the v11 rebuild does not rebuild. No backfill, no mark. |
+| **15** | `qso.my_member_no` (`LOG_V15_QSO_MEMBER_NO_COLUMN`, TEXT, last column) | NULL (unknown) in every existing row. ALTER on a table the v11 rebuild does not rebuild. No backfill, no mark. Not a wire column. |
 
 ### The stamp-once backfill (schemas 8, 9, 10)
 

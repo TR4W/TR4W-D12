@@ -853,8 +853,9 @@ begin
          end;
       ARKTIKA_SPRING:
          begin
-         (* The membership row names what it holds (issue 51). *)
-         Result := StepCommentLabelled(TC_ENTERYOURMEMBERSHIPNUMBER, ncfMyState,
+         (* The membership row names what it holds (issue 51), and is MY
+            MEMBER NO since 2026-12-10. *)
+         Result := StepCommentLabelled(TC_ENTERYOURMEMBERSHIPNUMBER, ncfMyMemberNo,
                                        SNewContestMemberNumberLabel);
          end;
       ARRL10:
@@ -982,8 +983,9 @@ begin
          end;
       PCC:
          begin
-         (* The membership row names what it holds (issue 51). *)
-         Result := StepCommentLabelled(TC_ENTERYOURMEMBERSHIPNUMBER, ncfMyState,
+         (* The membership row names what it holds (issue 51), and is MY
+            MEMBER NO since 2026-12-10. *)
+         Result := StepCommentLabelled(TC_ENTERYOURMEMBERSHIPNUMBER, ncfMyMemberNo,
                                        SNewContestMemberNumberLabel);
          end;
       POTA:
@@ -1173,13 +1175,16 @@ begin
 end;
 
 (* THE ROW LABEL A CONTEST GIVES WHEN ITS "I AM IN" BOX IS TICKED (issue 51):
-  PCC and Arktika Spring ask a club member for its number, kept in MY STATE,
-  and label that row SNewContestMemberNumberLabel. ARRL 160's reads MY
+  PCC and Arktika Spring ask a club member for its number, kept in MY MEMBER
+  NO since 2026-12-10 (MY STATE before), and label that row SNewContestMemberNumberLabel. ARRL 160's reads MY
   SECTION, and the state-or-province rows read MY STATE/PROV. Every other
   contest's ticked rows give no label. *)
 function ExpectedInsideRowLabel(aContest: TContestBase): string;
 begin
-   if IsLegacyContest(aContest, PCC) or IsLegacyContest(aContest, ARKTIKA_SPRING) then
+   (* The club-member boxes -- PCC's, Arktika Spring's and, by its id (a by-id
+      contest has no member to name), the Marconi Club QSO Party Day's (#450). *)
+   if IsLegacyContest(aContest, PCC) or IsLegacyContest(aContest, ARKTIKA_SPRING) or
+      (ContestId(HandleOf(aContest)) = 'MCD-QSO-PARTY') then
       begin
       Result := SNewContestMemberNumberLabel;
       end
@@ -1565,6 +1570,14 @@ begin
          CheckEquals(STotalsCallsignMults, d.PrefixMultsCaption, who + ': callsign multipliers');
          CheckEquals('CW Calls', d.PrefixMultsCaptionCW, who + ' on CW');
          CheckEquals('Ph Calls', d.PrefixMultsCaptionPhone, who + ' on phone');
+         end
+      (* THE MARCONI CLUB's multiplier is each member worked, on the prefix
+        sheet: its row says MEMBERS. *)
+      else if ContestId(HandleOf(identities[k])) = 'MCD-QSO-PARTY' then
+         begin
+         CheckEquals('Members', d.PrefixMultsCaption, who + ': members');
+         CheckEquals('CW Mems', d.PrefixMultsCaptionCW, who + ' on CW');
+         CheckEquals('Ph Mems', d.PrefixMultsCaptionPhone, who + ' on phone');
          end
       else if c <> CWOPEN then
          begin

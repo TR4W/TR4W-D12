@@ -1787,10 +1787,28 @@ object PrefsForm: TPrefsForm
         FocusControl = edtMyPowerClass
         TabOrder = 38
       end
+      object edtMyMemberNo: TEdit
+        Left = 496
+        Height = 22
+        Top = 304
+        Width = 150
+        AutoSize = False
+        TabOrder = 41
+      end
+      object lblMyMemberNo: TInputCaption
+        Left = 380
+        Height = 17
+        Top = 308
+        Width = 110
+        AutoSize = False
+        Caption = 'Member number:'
+        FocusControl = edtMyMemberNo
+        TabOrder = 40
+      end
       object lblStationContestNote: TLabel
         Left = 380
         Height = 54
-        Top = 306
+        Top = 336
         Width = 280
         AutoSize = False
         Caption = 'Shown as this contest uses them'
@@ -1801,18 +1819,18 @@ object PrefsForm: TPrefsForm
       object btnContestValues: TButton
         Left = 380
         Height = 26
-        Top = 362
+        Top = 392
         Width = 200
         AutoSize = True
         Constraints.MinWidth = 92
         Caption = '(assigned at run time)'
-        TabOrder = 40
+        TabOrder = 42
         OnClick = btnContestValuesClick
       end
       object lblStationProblem: TLabel
         Left = 12
         Height = 34
-        Top = 392
+        Top = 422
         Width = 640
         AutoSize = False
         Caption = ''
@@ -1823,7 +1841,7 @@ object PrefsForm: TPrefsForm
       object lblStationHint: TLabel
         Left = 12
         Height = 68
-        Top = 430
+        Top = 460
         Width = 640
         AutoSize = False
         Caption = 'These are sent to the other stations in a multi-operator network when you change them, so all positions agree on the exchange.'#13#10'Call, Country, Continent and Zone are read once when the contest is set up, so a change to them takes effect when TR4W next starts. Leave Country empty and TR4W works it out from your callsign.'
@@ -1834,7 +1852,7 @@ object PrefsForm: TPrefsForm
       object lblMainCallHeading: TLabel
         Left = 12
         Height = 18
-        Top = 510
+        Top = 540
         Width = 640
         AutoSize = False
         Caption = '(set at run time)'
@@ -1844,7 +1862,7 @@ object PrefsForm: TPrefsForm
       object edtMainCallsign: TEdit
         Left = 140
         Height = 22
-        Top = 536
+        Top = 566
         Width = 200
         AutoSize = False
         TabOrder = 21
@@ -1852,7 +1870,7 @@ object PrefsForm: TPrefsForm
       object lblMainCallsign: TInputCaption
         Left = 12
         Height = 17
-        Top = 540
+        Top = 570
         Width = 120
         AutoSize = False
         Caption = '(set at run time)'

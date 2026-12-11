@@ -52,7 +52,12 @@ http://www.gnu.org/licenses/gpl-3.0.txt
   PCC)` sent the state for everyone else; the PCC always sends its serial,
   with '/M' after it when MY STATE is all digits. That branch is this class's
   now, in both exporters, and the shared helper keeps only the
-  state-or-serial answer. The received column is that helper's. *)
+  state-or-serial answer. The received column is that helper's.
+
+  THE MEMBER NUMBER IS MY MEMBER NO since 2026-12-10, not MY STATE: "MY
+  STATE is all digits" above now reads the member number stated for this
+  contest (IsMemberNumber), with MY STATE only as the fallback for a database
+  or a row made before then. *)
 unit uContestPCC;
 
 {$I tr4w.inc}
@@ -60,7 +65,9 @@ unit uContestPCC;
 interface
 
 uses
-   VC, uContestBase;
+   VC, uContestBase,
+   (* TQsoMyFacts -- ADIFMySpecialInterest's parameter. *)
+   uQsoMyFacts;
 
 type
    TContestPCC = class(TContestBase)
@@ -145,6 +152,19 @@ type
       (* WHAT THE EXCHANGE CARRIES -- see TContestBase.ExchangeCarriesDomesticQTH
          and its neighbours (M11 S9d). *)
       function ExchangeCarriesDomesticQTH: boolean; override;
+   public
+      (* THE MEMBER NUMBER (2026-12-10, MY MEMBER NO out of MY STATE). A
+         member is a station whose number is all digits -- the rule the /M
+         and the mobile bonus have always applied to MY STATE, now applied to
+         uContestBase.StationClubMemberNumber (the session) and
+         SentClubMemberNumber (an exchange, a logged row's included). *)
+      class function IsMemberNumber(const aNumber: string): boolean;
+      (* A NUMBER IN MY STATE IS NO PLACE: an old row's my_state of digits
+         writes no ADIF MY_STATE (it is MY_SIG_INFO). *)
+      function MyStateIsASubdivision(const aMyState: string): boolean; override;
+      (* MY_SIG PCC, MY_SIG_INFO the member number the QSO's station had. *)
+      function ADIFMySpecialInterest(const aFacts: TQsoMyFacts;
+                                     out aSig, aSigInfo: string): boolean; override;
    end;
 
 implementation
@@ -188,7 +208,9 @@ begin
    lastIndex := Length(aQso.QTHString);
    if (lastIndex > 0) and (aQso.QTHString[lastIndex] = 'M') then
       begin
-      if StringIsAllNumbers(Station.MyState) then
+      (* Station.MyState is the session's SENT state -- the member number
+         DescribeSession states, or ''. *)
+      if IsMemberNumber(Station.MyState) then
          begin
          inc(aQso.QSOPoints, 6);
          end
@@ -199,11 +221,39 @@ begin
       end;
 end;
 
+class function TContestPCC.IsMemberNumber(const aNumber: string): boolean;
+begin
+   Result := StringIsAllNumbers(Trim(aNumber));
+end;
+
+function TContestPCC.MyStateIsASubdivision(const aMyState: string): boolean;
+begin
+   Result := not IsMemberNumber(aMyState);
+end;
+
+function TContestPCC.ADIFMySpecialInterest(const aFacts: TQsoMyFacts;
+                                           out aSig, aSigInfo: string): boolean;
+begin
+   aSig := '';
+   aSigInfo := ClubMemberNumberOfFacts(Self, aFacts);
+   Result := IsMemberNumber(aSigInfo);
+   if Result then
+      begin
+      aSig := 'PCC';
+      end
+   else
+      begin
+      aSigInfo := '';
+      end;
+end;
+
 function TContestPCC.GetCabrilloSentExchange(const aMy: TMyStationExchange;
                                              const aQso: ContestExchange;
                                              const aCtx: TCabrilloQSOContext): string;
 begin
-   if StringIsAllNumbers(aMy.MyState) then
+   (* The serial, '/M' for a member -- the member number itself is not sent
+      in the log. *)
+   if IsMemberNumber(SentClubMemberNumber(aMy)) then
       begin
       Result := Format('%-4s %3.4u/M   ', [aCtx.RSTSent, aQso.NumberSent]);  (* n4af 4.43.12 *)
       end
@@ -216,7 +266,7 @@ end;
 function TContestPCC.GetADIFSentExchange(const aMy: TMyStationExchange;
                                          const aQso: ContestExchange): string;
 begin
-   if StringIsAllNumbers(aMy.MyState) then
+   if IsMemberNumber(SentClubMemberNumber(aMy)) then
       begin
       Result := Format('%-4d %03u/M   ', [aQso.RSTSent, aQso.NumberSent]);
       end
@@ -351,6 +401,11 @@ procedure TContestPCC.DescribeSession(const aStation: TStationContext;
 begin
    aSession.ExchangeMemoryEnable := False;
    aSession.InitialExchangeOverwrite := True;
+   (* WHAT GOES IN MY STATE'S PLACE (2026-12-10): the member number stated for
+      this contest -- MY MEMBER NO, or MY STATE in a database made before it
+      -- else '', so the everyday MY STATE is never sent in the serial's place
+      (the CW messages, the CQ exchange, the mobile bonus all read it). *)
+   aSession.SentState := StationClubMemberNumber(aStation);
 end;
 
 (* THE CQ EXCHANGE THIS CONTEST OFFERS WHEN THE OPERATOR HAS NONE --
@@ -380,10 +435,10 @@ end;
 procedure TContestPCC.DescribeNewContestPrompts(aPrompts: TNewContestPrompts);
 begin
    aPrompts.OfferIAmIn(TC_ARKTIKACLUB);
-   (* The row names what it holds (issue 51); the command queued is still
-      MY STATE. *)
+   (* The row names what it holds (issue 51); the command queued is MY
+      MEMBER NO since 2026-12-10 (it was MY STATE). *)
    aPrompts.AskFieldWithCommentAndLabelWhenInside(TC_ENTERYOURMEMBERSHIPNUMBER,
-                                                  ncfMyState,
+                                                  ncfMyMemberNo,
                                                   SNewContestMemberNumberLabel);
 end;
 

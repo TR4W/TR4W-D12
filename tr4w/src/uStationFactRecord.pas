@@ -89,7 +89,8 @@ const
       (* sfFocNumber *)  (Keeping: sfkAsTyped;   Column: 'my_foc_number';  Reason: ''),
       (* sfLicenseYear *)(Keeping: sfkAsSent;    Column: 'year_sent';      Reason: ''),
       (* sfPrefecture *) (Keeping: sfkAsTyped;   Column: 'my_prefecture';  Reason: ''),
-      (* sfPowerClass *) (Keeping: sfkAsTyped;   Column: 'my_power_class'; Reason: ''));
+      (* sfPowerClass *) (Keeping: sfkAsTyped;   Column: 'my_power_class'; Reason: ''),
+      (* sfMemberNo *)   (Keeping: sfkAsTyped;   Column: 'my_member_no';   Reason: ''));
 
 type
    (* ONE CORRECTION OF LOGGED QSOs -- schema 9 phase 2: the rows that sent
@@ -208,7 +209,8 @@ const
       (* sfFocNumber *)   True,
       (* sfLicenseYear *) False,
       (* sfPrefecture *)  True,
-      (* sfPowerClass *)  True);
+      (* sfPowerClass *)  True,
+      (* sfMemberNo *)    True);
 
 (* IS aFact's COLUMN AN INTEGER ZONE (my_cq_zone, my_itu_zone)? Every other
   bulk-correctable fact is TEXT. *)
@@ -254,6 +256,7 @@ begin
       sfLicenseYear: Result := SStationFactLicenseYear;
       sfPrefecture:  Result := SEditQSOMyPrefecture;
       sfPowerClass:  Result := SEditQSOMyPowerClass;
+      sfMemberNo:    Result := SEditQSOMyMemberNo;
    end;
 end;
 
@@ -463,6 +466,10 @@ begin
          begin
          aFacts.PowerClass := text;
          end;
+      sfMemberNo:
+         begin
+         aFacts.MemberNo := text;
+         end;
    else
       begin
       (* sfkAsSent or sfkNotPerQso: not this routine's. *)
@@ -525,6 +532,10 @@ begin
       sfPowerClass:
          begin
          Result := UTF8Decode(aFacts.PowerClass);
+         end;
+      sfMemberNo:
+         begin
+         Result := UTF8Decode(aFacts.MemberNo);
          end;
    else
       begin

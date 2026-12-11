@@ -85,3 +85,19 @@ a proxy: the real pinned-icon click is on BENCH_QUEUE.
 
 Hand back: which cases ran, exe SHA256, exit codes, per case pass/fail with the assertion that failed,
 evidence paths, issues filed or updated, and what you could not verify.
+
+## Periodic test: what Enter sends and logs (CW, CQ and S&P)
+
+Not a per-build gate. NY4I (2026-12-10): "a good periodic test especially when we
+change CW or the qso sequencing" -- so run or offer it after any change to CW
+keying or messages, Enter/Escape/Space/Tab handling, or exchange prefill.
+
+No radio: `tools/gui_test/k4_sim.py` is a K4 on 127.0.0.1 that records every KY.
+
+```
+python tools/gui_test/run_suite.py --exe build-out/app-x86_64-win64/tr4w_fpc.exe --data-root tr4w/target --k4-settings tools/gui_test/fixtures/tr4w-k4sim.json --case arrl10-k4cq --case arrl10-k4sp --case arrl10-k4b --case arrl10-k4c
+```
+
+The cases only OBSERVE. Judge each send and each logged row against what the
+mode and the contest require, written down before reading the run. Results and
+method: `docs/ENTER_BEHAVIOUR_MAP.md`; open design: issue #451.

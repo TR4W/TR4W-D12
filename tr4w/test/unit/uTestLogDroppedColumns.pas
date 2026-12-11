@@ -371,12 +371,15 @@ begin
       contentColumns := StringReplace(contentColumns, '|' + string(LOG_V13_QSO_COLUMNS[i].Name),
                                       '', []);
       end;
-   (* And schema 14's two (my_prefecture, my_power_class), last of all. *)
+   (* And schema 14's two (my_prefecture, my_power_class). *)
    for i := Low(LOG_V14_QSO_COLUMNS) to High(LOG_V14_QSO_COLUMNS) do
       begin
       contentColumns := StringReplace(contentColumns, '|' + string(LOG_V14_QSO_COLUMNS[i].Name),
                                       '', []);
       end;
+   (* And schema 15's my_member_no, last of all. *)
+   contentColumns := StringReplace(contentColumns, '|' + string(LOG_V15_QSO_MEMBER_NO_COLUMN.Name),
+                                   '', []);
    db := TLogDatabase.Create;
    try
       db.OpenReadOnly(freshFn);

@@ -268,6 +268,16 @@ resourcestring
    (* A SETTINGS SAVE THE DISK REFUSED -- shown once per run; every failure
      is logged. %0:s is the file, %1:s the system's reason. It replaced the
      LCL's raw "risk data corruption / kill the program" dialog. *)
+   (* THE SETTINGS FILE IS READ-ONLY AT STARTUP, and the two answers. %0:s is
+     the file. *)
+   SSettingsReadOnly =
+      'Your settings file is read-only:' + sLineBreak +
+      '    %0:s' + sLineBreak + sLineBreak +
+      'TR4W cannot save any change to it. Make it writable, or continue and ' +
+      'your changes will be lost when TR4W closes.';
+   SSettingsMakeWritable = 'Make it writable';
+   SSettingsContinueWithoutSaving = 'Continue without saving';
+
    SSettingsNotSaved =
       'TR4W could not save your settings to:' + sLineBreak +
       '    %0:s' + sLineBreak + sLineBreak +
@@ -1226,6 +1236,11 @@ resourcestring
      left column with 'Prefixes' and 'Dom Mults'. *)
    STotalsCallsignMults = 'Calls';
 
+   (* A CLUB CONTEST'S MULTIPLIER IS EACH MEMBER WORKED: the totals row, and
+     the log column that holds the member number. Short, for both. *)
+   STotalsMemberMults = 'Members';
+   SLogColumnMemberNumber = 'Mem #';
+
    (* THE TOTALS GRID'S MULTIPLIER ROW WHEN THE MULTIPLIER IS EACH GRID
      SQUARE WORKED -- the South Dakota QSO Party's digital grids (issue 129,
      2026-11-18), kept on the prefix sheet, where the row read 'Prefixes'.
@@ -1838,6 +1853,7 @@ resourcestring
    SEditQSOMyFocNumber          = 'FOC number';
    SEditQSOMyPrefecture         = 'Prefecture';
    SEditQSOMyPowerClass         = 'Power class';
+   SEditQSOMyMemberNo           = 'Member number';
    SEditQSOMyIota             = 'IOTA';
    SStationFactLicenseYear      = 'License year';
    (* A changed value of our station that its field's rule refuses

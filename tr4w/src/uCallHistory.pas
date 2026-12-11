@@ -70,6 +70,18 @@ type
    (* What a contest prefills from a row, in the order it is written. *)
    TCallHistoryFields = array of TCallHistoryField;
 
+   (* A SPONSOR'S OWN LIST, TURNED INTO A CALL HISTORY FILE (#450, the Marconi
+      Club's member list): read aSourcePath -- the body as downloaded,
+      UNTRUSTED -- and write aTargetPath in this unit's layout (an !!Order!!
+      line, then one row a call). aRows is the rows written, aSkipped the rows
+      refused. False, with aReason (a sentence fragment), when the source is
+      not the list at all; nothing is then written. A PLAIN FUNCTION, reading
+      nothing but its arguments: it runs on the download's worker thread. A
+      contest names one with TContestBase.CallHistorySourceConverter. *)
+   TCallHistorySourceConverter = function(const aSourcePath, aTargetPath: string;
+                                          out aRows, aSkipped: integer;
+                                          out aReason: string): boolean;
+
    (* The words of one line. *)
    TCallHistoryWords = array of string;
 

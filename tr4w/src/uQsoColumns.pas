@@ -57,14 +57,16 @@ const
    (* LOCAL (OnWire False): id, session_id, session_seq, sent_to_server,
      server_dirty, sent_udp, udp_dirty -- this database's row number, which
      session wrote it, and what has been handed to the server or the UDP
-     broadcast. A receiver's database has its own.
+     broadcast. A receiver's database has its own. And one station fact,
+     my_member_no (schema 15), kept off the wire so the protocol did not
+     change: a received row takes the receiving station's own.
 
      ON THE WIRE PENDING A RULING (design note 13.5): notes, rcvd_extra and
      qso_set_id. Taking one off is flipping its OnWire here.
 
      rcvd_extra IS NOT IN uLogRepository's QSO_COLUMNS (no build writes or reads
      it), so the wire reader there SELECTs it after the row id. *)
-   QSO_TABLE_COLUMNS: array[0..97] of TQsoTableColumn = (
+   QSO_TABLE_COLUMNS: array[0..98] of TQsoTableColumn = (
       (Name: 'id';                Numeric: True;  Default: '';    OnWire: False),
       (Name: 'guid';              Numeric: False; Default: '';    OnWire: True),
       (Name: 'exchange_id';       Numeric: False; Default: '';    OnWire: True),
@@ -163,7 +165,12 @@ const
       (Name: 'my_rover_places';   Numeric: False; Default: '';    OnWire: True),
       (* Schema 14 (the ALL JA), protocol 6. *)
       (Name: 'my_prefecture';     Numeric: False; Default: '';    OnWire: True),
-      (Name: 'my_power_class';    Numeric: False; Default: '';    OnWire: True));
+      (Name: 'my_power_class';    Numeric: False; Default: '';    OnWire: True),
+      (* Schema 15 (2026-12-10): OFF THE WIRE, so the protocol does not
+        change. A row that arrives is stamped with THIS station's own member
+        number by TLogRepository.SaveWireRow, and an edit that arrives leaves
+        it alone (UpdateWireRow writes on-wire columns only). *)
+      (Name: 'my_member_no';      Numeric: False; Default: '';    OnWire: False));
 
 var
    GQsoWireColumns: TWireColumns = nil;

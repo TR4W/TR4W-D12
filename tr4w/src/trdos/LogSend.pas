@@ -403,7 +403,17 @@ begin
             RITEnable := True;
           end;
   
-        '~': SendSalutation(CallWindowString);
+        (* The greeting goes with the name or not at all (NY4I, 2026-12-10),
+          so it is gated as '%' is. *)
+        '~':
+          if Settings.SayHi.Enable and (Rate < Settings.SayHi.RateCutoff) then
+             begin
+             SendSalutation(CallWindowString);
+             end
+          else
+             begin
+             NoteNameSkippedSayHiOff(NameSkippedNoticeShown);
+             end;
         (* MY CALL, THE PLAIN SETTING -- ALWAYS (NY4I, 2026-11-20). It never
           carries the rover's places; a message that should sign NY4I/KOH while
           roving says {ROVERCALL} (the '{' arm below). Issues 133 and 87 had

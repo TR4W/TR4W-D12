@@ -1600,10 +1600,26 @@ begin
   EnumerateLinesInFile('HELLO.DAT', EnumHelloDAT, True);
 end;
 
-procedure SendSalutation(Call: CallString);
+(* THE NAME THAT WOULD BE KEYED FOR Call, '' when none is known -- the one
+  answer behind '~', '$' and '%'. aCall comes back as its root call, which is
+  what '$' and '%' go on to use. *)
+function NameOnAirFor(var aCall: CallString): Str80;
+begin
+  aCall := RootCall(aCall);
+  Result := NameToSend(ExchangeWindowName, CD.GetName(aCall));
+end;
 
+procedure SendSalutation(Call: CallString);
+var
+  rootOfCall: CallString;
 begin
   if Call = '' then
+     begin
+     Exit;
+     end;
+  (* No name, no greeting: "GA" alone is not sent. *)
+  rootOfCall := Call;   (* the greeting itself reads the full call *)
+  if NameOnAirFor(rootOfCall) = '' then
      begin
      Exit;
      end;
@@ -1644,8 +1660,7 @@ var
   RandomNumber: integer;
 
 begin
-  Call := RootCall(Call);
-  Name := NameToSend(ExchangeWindowName, CD.GetName(Call));
+  Name := NameOnAirFor(Call);
 
   if Name <> '' then
      begin
@@ -1688,8 +1703,7 @@ var
   Name: Str80;
 
 begin
-  Call := RootCall(Call);
-  Name := NameToSend(ExchangeWindowName, CD.GetName(Call));
+  Name := NameOnAirFor(Call);
 
   if Name <> '' then
      begin

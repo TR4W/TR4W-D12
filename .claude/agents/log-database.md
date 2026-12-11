@@ -529,8 +529,8 @@ program. Detail: `docs/SQLITE_LOG_SCHEMA_PLAN.md` §12g.
 NY4I: *"The QSO record should have all the MY_ values (such as MY_GRID)."*
 Detail, rulings A to E, and measurements: `docs/SQLITE_LOG_SCHEMA_PLAN.md` §12h.
 
-- **`LOG_SCHEMA_VERSION` WAS 3 HERE (11 since 2026-11-19; each later schema
-  has its section below). ONCE A
+- **`LOG_SCHEMA_VERSION` WAS 3 HERE (15 since 2026-12-10; the later schemas
+  have their sections below, and `docs/LOG_SCHEMA.md` lists every one). ONCE A
   SCHEMA-3 BUILD HAS OPENED A LOG, NO EARLIER 5.0.x BUILD CAN OPEN IT**
   (accepted by NY4I). `Open` migrates;
   `OpenReadOnly` does not. The corpus is safe because every script works on a
@@ -1153,6 +1153,27 @@ call is ASSEMBLED from its parts, never stripped (ruling 6).
 - **Not the row's yet**: HamScore's one-QSO line rebuilds the SENT exchange
   from today's CQ template (`uExchangeBuilder.BuildSentExchangeTextOf`), not
   from `my_sent_unit`; only its call is the row's (`CabrilloCallFor`).
+
+## SCHEMA 15: MY MEMBER NO, A STATION FACT OFF THE WIRE (2026-12-10)
+
+(Schema 14, 2026-11-23: `my_prefecture`, `my_power_class`, `LOG_V14_QSO_COLUMNS`,
+on the wire as protocol 6.)
+
+- **`qso.my_member_no`** (`LOG_V15_QSO_MEMBER_NO_COLUMN`, TEXT, last column),
+  `sfMemberNo` / `Settings.My.MemberNo` (MY MEMBER NO), `TQsoMyFacts.MemberNo`,
+  a `QSO_MY_COLUMNS` member. NULL = unknown; no backfill, no mark.
+  `DowngradeTestLog` below 15 drops it first.
+- **NOT A WIRE COLUMN** (`uQsoColumns`, `OnWire: False`): protocol, wire list,
+  golden vectors and `tr4wserver` unchanged. So a row that ARRIVES would hold
+  NULL; **`TLogRepository.SaveWireRow` takes `aMyMemberNo` and stores it**
+  beside the other local columns ('' = NULL). The store hands in
+  `Settings.My.ResolvedMemberNo` (`uLogStore.ReceivedRowMemberNo`) on both
+  callers, the live arm and the catch-up batch. `UpdateWireRow` writes
+  on-wire columns only, so an arriving edit keeps the stored number.
+  `uTestWireColumns` lists it among the local columns. Pinned:
+  `uTestNetCatchUp.Test_AReceivedRowTakesThisStationsMemberNumber`.
+- An import takes the CONTEST's (no ADIF tag; `MyFactsForImport`). No contest
+  asks for it yet (`ncfMyMemberNo` exists); ADIF export does not write it yet.
 
 ## AN OLDER LOG IS BACKED UP BEFORE IT IS UPGRADED (NY4I, 2026-11-19)
 

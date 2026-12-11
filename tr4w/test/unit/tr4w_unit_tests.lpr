@@ -532,6 +532,7 @@ uses
    uContestYUDX in '..\..\src\contestFactory\uContestYUDX.pas',
    uContestWRT in '..\..\src\contestFactory\uContestWRT.pas',
    uContestURCDXRTTY in '..\..\src\contestFactory\uContestURCDXRTTY.pas',
+   uContestMarconiClubQP in '..\..\src\contestFactory\uContestMarconiClubQP.pas',
    uContestRusWWDigi in '..\..\src\contestFactory\uContestRusWWDigi.pas',
    uContestGeorgiaQP in '..\..\src\contestFactory\uContestGeorgiaQP.pas',
    uContestHelvetia in '..\..\src\contestFactory\uContestHelvetia.pas',
@@ -1039,6 +1040,8 @@ uTestContestFileKind       in 'uTestContestFileKind.pas',
    (* The URC DX RTTY Contest, the first real contest registered by its id
       (Q138, 2026-10-22). *)
    uTestContestURCDXRTTY in 'uTestContestURCDXRTTY.pas',
+   uTestContestMarconiClubQP in 'uTestContestMarconiClubQP.pas',
+   uTestClubMemberNumber in 'uTestClubMemberNumber.pas',
    uTestContestRusWWDigi in 'uTestContestRusWWDigi.pas',
    (* The Georgia QSO Party, a new contest registered by its id
       (2026-10-23). *)
@@ -1373,6 +1376,8 @@ begin
    RegisterSuite(TContestNebraskaQPTests.Create('ContestNebraskaQP'));
    RegisterSuite(TContestWRTTests.Create('ContestWRT'));
    RegisterSuite(TContestURCDXRTTYTests.Create('ContestURCDXRTTY'));
+   RegisterSuite(TContestMarconiClubQPTests.Create('ContestMarconiClubQP'));
+   RegisterSuite(TClubMemberNumberTests.Create('ClubMemberNumber'));
    RegisterSuite(TContestRusWWDigiTests.Create('ContestRusWWDigi'));
    RegisterSuite(TContestGeorgiaQPTests.Create('ContestGeorgiaQP'));
    RegisterSuite(TContestNorthDakotaQPTests.Create('ContestNorthDakotaQP'));

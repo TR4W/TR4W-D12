@@ -1391,6 +1391,10 @@ begin
       begin
       Result := LclText(ContestIdentity(Contest).ZoneColumnHeading);
       end
+   else if aColumn = logColPrefixMult then
+      begin
+      Result := LclText(ContestIdentity(Contest).PrefixColumnHeading);
+      end
    else
       begin
       Result := LclText(ColumnsArray[aColumn].Text);

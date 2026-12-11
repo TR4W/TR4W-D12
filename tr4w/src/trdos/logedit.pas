@@ -3596,13 +3596,18 @@ var
 begin
   contestRules := ActiveContest(Contest);
 
+  (* CLEARED FIRST: GetDXQTH and SetPrefix write only when there IS a key, and
+    the entry record still holds the last one parsed. A refused DL exchange
+    gave the next W5 a DL multiplier. *)
   if ContestHasDXMultiplier(contestRules) then
      begin
+     RData.DXQTH := '';
      GetDXQTH(contestRules, RData);
      end;
 
   if ContestHasPrefixMultiplier(contestRules) then
      begin
+     RData.Prefix := '';
      SetPrefix(contestRules, RData);
      end;
 end;

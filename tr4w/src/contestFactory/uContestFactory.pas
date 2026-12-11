@@ -120,6 +120,17 @@ function SessionMyITUZone: integer;
   captured row. uLogStore.LogStoreCurrentMyFacts is the caller. *)
 function SessionMyCQZone(aContest: TContestBase): integer;
 
+(* THE CLUB MEMBER NUMBER THIS SESSION SENDS AND A QSO RECORDS (my_member_no,
+  schema 15): MY MEMBER NO when it was STATED FOR THIS CONTEST (New Contest,
+  its .cfg or its log), else ''. A number belongs to ONE club, so the
+  station's everyday MY MEMBER NO (Preferences) is never sent, stored or
+  exported in a contest that did not state it -- a PCC QSO must not carry a
+  Marconi Club number. The ONE answer behind the session's sent exchange
+  (PostUnit.CurrentMyStationExchange), the capture
+  (uLogStore.LogStoreCurrentMyFacts) and a peer's row
+  (uLogStore.ReceivedRowMemberNo). *)
+function SessionMemberNoSent: string;
+
 (* THE ZONE aContest SENDS IN THIS SESSION, AS TEXT -- issue 225.
   uContestBase.ZoneTextSent over aContest's zone list (nil: neither),
   SessionMyITUZone and the resolved MY ZONE text. The ONE answer behind
@@ -241,6 +252,16 @@ begin
    if Result <= 0 then
       begin
       Result := ctyGetITUZone(Settings.My.Call);
+      end;
+end;
+
+function SessionMemberNoSent: string;
+begin
+   (* See the declaration. *)
+   Result := '';
+   if Settings.My.HasContestOverride(sfMemberNo) then
+      begin
+      Result := Settings.My.ResolvedMemberNo;
       end;
 end;
 
@@ -406,6 +427,8 @@ begin
    Result.MyCheck := Settings.My.ResolvedCheck;
    Result.MyPrefecture := Settings.My.ResolvedPrefecture;
    Result.MyPowerClass := Settings.My.ResolvedPowerClass;
+   Result.MyMemberNo := Settings.My.ResolvedMemberNo;
+   Result.MyMemberNoStatedForContest := Settings.My.HasContestOverride(sfMemberNo);
    Result.MyZoneText := Settings.My.ResolvedZone;
    (* MY LICENSE YEAR, as stated, and this year to read it against -- see
       TStationContext. *)
