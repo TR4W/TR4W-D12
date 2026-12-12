@@ -2081,8 +2081,9 @@ type
       function GetCabrilloDefaultTransmitter: string; virtual;
 
       (* DOES THE SPONSOR REPLY BY E-MAIL TO THE EMAIL HEADER TAG? False in the
-         base. True makes the Cabrillo export say, once, that the tag is blank
-         -- the file is still written. *)
+         base. True makes an export from the open summary window REFUSE while
+         the tag is blank (the window stays, so the operator can add it); a
+         headless export logs a warning and writes the file. *)
       function GetCabrilloUsesEmailTag: boolean; virtual;
 
       (* THE CONTEST'S BONUS STATIONS -- declared data, M6. The base has none.

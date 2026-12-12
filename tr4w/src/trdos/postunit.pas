@@ -3493,6 +3493,28 @@ function tGenerateSummaryPortionOfCabrilloFile( const aCallsign: string;
             end;
          end;
 
+      (* A SPONSOR WHOSE ROBOT REPLIES BY E-MAIL (Marconi Day's confirmation)
+        NEEDS THE EMAIL TAG BEFORE THE FILE EXISTS (NY4I, 2026-12-12: the note
+        came after the file was shown and the SCP question, with no chance to
+        add it). With the summary window open the export is REFUSED here, as an
+        empty LOCATION is: the window stays, the operator types the address and
+        presses OK again, or cancels. A headless run has nobody to ask, so it
+        logs the warning and writes the file without it. *)
+      if ContestIdentity( Contest ).CabrilloUsesEmailTag and
+         ( Trim( CabrilloTagText( ctEmail ) ) = '' ) then
+         begin
+         logger.Warn( 'Cabrillo export: the EMAIL tag is blank, and this ' +
+            'contest''s robot sends its confirmation by e-mail' );
+         if CabrilloSummaryIsOpen then
+            begin
+            showwarning( 'This contest''s robot sends its confirmation by ' +
+               'e-mail. Enter your e-mail address in the Cabrillo summary ' +
+               'window and press OK again, or Cancel.' );
+            CabrilloExportRefused := True;
+            Exit;
+            end;
+         end;
+
       if not OpenExportFile then
          begin
          Exit;
@@ -3514,19 +3536,6 @@ function tGenerateSummaryPortionOfCabrilloFile( const aCallsign: string;
          TR4W_CURRENTVERSION + '-D12' + CabrilloLanguageTag +
          #13#10'CALLSIGN: %s'#13#10'CONTEST: %s'#13#10'CLAIMED-SCORE: %d'#13#10,
          [ T2, T3, aClaimedScore ] ) );
-
-      (* A SPONSOR WHOSE ROBOT REPLIES BY E-MAIL (Marconi Day's confirmation)
-        gets one note when the EMAIL tag is blank; the file is written all the
-        same. Silent on screen in a headless run (MainUnit.ShowMessage). *)
-      if ContestIdentity( Contest ).CabrilloUsesEmailTag and
-         ( Trim( CabrilloTagText( ctEmail ) ) = '' ) then
-         begin
-         logger.Warn( 'Cabrillo export: the EMAIL tag is blank, and this ' +
-            'contest''s robot sends its confirmation by e-mail' );
-         ShowMessage( 'The EMAIL header tag is blank. This contest''s robot ' +
-            'sends its confirmation by e-mail, so add yours in the Cabrillo ' +
-            'summary window. The file is written without it.' );
-         end;
 
       for TempTag := Low( CabrilloTags ) to High( CabrilloTags ) do
          begin
