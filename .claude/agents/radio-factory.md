@@ -66,6 +66,28 @@ here was wrong within a day, twice.
   radio holding its startup values** — that is the IC-9700 stale-credential
   defect of 2026-09-24, where a corrected LAN password sat in the library while
   every reconnection logged `network credentials set` and sent the old one.
+- **There is no way to hand new settings to a live radio**, so every configuration
+  change is a teardown and rebuild. **A SAVED SETTING THAT NEVER REACHES THE RADIO is
+  the defect to watch for.** The only route from the radio library into the running
+  program is `uRadioConfigApply.ApplyRadioToSlot`; until 2026-09-24 it ran at startup
+  and from the Activate button only, so saving an edit changed the library and
+  nothing else (the IC-9700 password case above; restarting fixed it, which made it
+  look intermittent for months). Saving now re-applies the profile when a radio in an
+  **active slot** changed (`ActiveRadioSettingsChanged`, pinned by
+  `TAppliedRadioSnapshot` tests), and the credential log lines report the password's
+  **length** so a stale or blank value names itself.
+- **Credential and data-mode casts are virtuals on the base**: the old
+  `is TIcomRadio` / `is TKenwoodLAN` casts became `ApplyNetworkCredentials` and
+  `ApplyDataModeID`, named for the concept, not the vendor.
+- **String-id radios.** `RegisterRadio` is enum-keyed and covers every selectable
+  `InterfacedRadioType` except `NoInterfacedRadio`; `RegisterRadioById` is for a
+  radio with no enum member (more than one exists; do not write the number -- run
+  `grep -rn "RegisterRadioById(" tr4w/src/radioFactory/*.pas`). That is the case that
+  silently breaks model-keyed code: the old model-keyed CW capability gate could not
+  see TCI at all.
+- **Adding a radio touches only its own unit(s), `tr4w.lpr` and the unit-test
+  `.lpr`** (verified 2026-08-02 by adding TCI, a WebSocket radio, with no change to
+  any shared file). Read `docs/ADDING_A_RADIO.md`.
 - **FREQUENCY POLL RATE IS PER RADIO** (issue 235 step 3, 2026-11-06):
   `TRadioDefinition.FrequencyPollRate` (10..1000 ms, default 10) →
   `ApplyRadioToSlot` → `RadioObject.FrequencyPollRate` → `pFactoryRadio`, which

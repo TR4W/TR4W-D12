@@ -409,19 +409,12 @@ comparisons).
   references stay **D7-produced and are NEVER regenerated**; that is the independent half of the
   oracle, and regenerating one would make it a tautology.
 
-- **THE D7 INPUT FORMATS WERE DROPPED BY DECISION ON 2026-09-24, NOT BY DISCOVERY.** Every set used
-  to track a `log.trw` that the run imported. NY4I: *"I don't dispute its value to validating our
-  processing today is functionally the same as D7. My point was we are so far past validating that
-  fact, that we do not need that step anymore. Instead, the corpus can adopt the testing
-  methodology of comparing a given `.db` file produces an expected ADIF and Cabrillo file."* This
-  file argued the opposite until that day (*"that independence is the whole value of the oracle"*),
-  so the next reader will otherwise re-derive the old argument and try to put the `.trw` files back.
-  **Don't.**
-
-- **BINARY-LOG IMPORT IS COVERED BY A UNIT TEST NOW, AND ONLY THERE.** NY4I, same day: *"Yes I
-  agree it's remnant allow us to validate .Trw conversion but that becomes a unit test and not the
-corpus."* `uTestLogBinaryFile`, `uTestLogImport` and `uTestLogRepository` read the D7 logs in
-  `tr4w/test/unit/fixtures/binarylog/`, each of which carries an assertion no other log can.
+- **THE D7 INPUT FORMATS (`log.trw`) WERE DROPPED BY DECISION ON 2026-09-24, NOT BY DISCOVERY.** NY4I:
+  *"the corpus can adopt the testing methodology of comparing a given `.db` file produces an expected
+  ADIF and Cabrillo file."* This file argued the opposite until that day, so the next reader will
+  otherwise re-derive the old argument and try to put the `.trw` files back. **Don't.** Binary-log import
+  is covered by unit tests ONLY (`uTestLogBinaryFile`, `uTestLogImport`, `uTestLogRepository`; fixtures in
+  `tr4w/test/unit/fixtures/binarylog/`) -- NY4I: *"that becomes a unit test and not the corpus."*
 
 - **GREEN = `0 failed` and every known-divergence is a recorded pin** (`known-divergences.txt`,
   or a per-artifact `<set>/known.<kind>.diff` that excuses EXACTLY its lines -- a stale pin
@@ -437,32 +430,12 @@ corpus."* `uTestLogBinaryFile`, `uTestLogImport` and `uTestLogRepository` read t
 - Run the corpus, **read the result, then commit**. Never chain the corpus run and `git commit` in
   one shell block.
 
-**2b. ADIF validator** (2026-10-23) — `tr4w/test/adif-validate/validate-adif-outputs.sh` runs
-K1MU's independent ADIF validator (`tools/adifvalidator/`, **vendored** -- see its `VENDORED.md` for
-origin, commit and the local patches) over the ADIF the corpus, the ADIF round trip and the contest
-matrix write, and each of those three scripts calls it as its last step. A byte-diff against a frozen
-reference proves "same as before"; it cannot prove "valid ADIF" -- the D7 refs themselves carry
-`<MODE:4>DATA`, which the standard does not have. **Any `Compliance error` fails the run;
-`Consistency error` findings (zones, state-versus-DXCC) are counted and reported, never a verdict.**
-A finding is excused only by an exact line in `tr4w/test/adif-validate/known-findings-<source>.txt`
-(synthetic matrix input only), and a pin that matches nothing fails -- the corpus's `known.*.diff` rule.
-It fails closed: no python, no validator, zero files, or a validator crash each exit 1. It is
-vendored because the gate must run on a clean clone with no network; it is Python with tabs, so
-leave its indentation alone and record any patch in `VENDORED.md`. `uTestADIF` also pins every tag
-TR4W writes against ADIF 3.1.6's field list (`ADIF_SPEC_VERSION` in `uADIF`).
-
-**adifmt DECIDES, K1MU's validator is a second opinion (NY4I, 2026-12-01), and TR4W NEVER EXPORTS
-NON-COMPLIANT ADIF.** `uADIF.EmitADIFContact` is the one place every record passes, and it moves a
-`STATE`/`MY_STATE` that ADIF does not allow for its DXCC (291, 6, 110, 1 only) out of the record into
-`APP_TR4W_NONCOMPLIANT_<TAG>` with the original value, and logs a Warn. The contact is kept.
-`CNTY`/`MY_CNTY` pass the same place: `uADIF.ADIFSecondarySubdivision` writes `ST,County` for 291, 6
-and 110, and moves what it cannot spell the same way. The script
-therefore fails the run on (1) any adifmt error not listed in `expected-adifmt-<source>.txt`, (2) any
-`APP_TR4W_NONCOMPLIANT_*` not pinned in `expected-noncompliant-<source>.txt`, and a pinned one that is
-not written, and (3) adifmt no longer rejecting a synthetic `STATE ON` / DXCC 291 record. The Winter Field
-Day `ON` record and ARKTIKA's `MY_STATE 343` (its sent exchange; ARKTIKA is not an ADIF contest) are the
-two pinned ones. An unknown `CONTEST_ID` is an adifmt WARNING and decides nothing. adifmt is not in
-`release.yml` yet.
+**2b. ADIF validator and adifmt** -- `tr4w/test/adif-validate/validate-adif-outputs.sh` runs over the ADIF
+the corpus, the ADIF round trip and the contest matrix write, and each of those calls it last. **Any
+`Compliance error` fails the run; a `Consistency error` is reported, never a verdict. adifmt DECIDES, and
+TR4W NEVER EXPORTS NON-COMPLIANT ADIF** (`uADIF.EmitADIFContact` moves a disallowed `STATE`/`CNTY` into
+`APP_TR4W_NONCOMPLIANT_<TAG>`). A finding is excused only by an exact pinned line, and a pin that matches
+nothing fails. The full rules, pin files and the vendoring note are in `.claude/agents/build-release.md`.
 
 ### MANDATORY: a headless run of the app goes through the launcher, or does what it does
 
@@ -642,27 +615,12 @@ Both are archived.
 
 ### 5. Radio control — the factory
 
-**All radios go through the factory.** `src/radioFactory/` holds one unit per family base and one per
-model. Registrations are `RegisterRadio` (enum-keyed), covering every selectable
-`InterfacedRadioType` except `NoInterfacedRadio`, plus `RegisterRadioById` for a **string-id**
-radio that has no enum member (there is more than one; do not write the number). Ask instead:
+**All radios go through the factory** (`src/radioFactory/`: one unit per family base, one per model;
+registry `uRadioRegistry.pas`, base `uFactoryRadioBase.pas`). The count is not written here;
+`.\build\Run-Lints.ps1` prints the true one.
 
-```bash
-grep -rn "RegisterRadioById(" tr4w/src/radioFactory/*.pas    # the call sites, not the declaration
-```
-
-A string-id radio is the case that silently breaks model-keyed code — see the CW-by-CAT repoint
-below, where the old model-keyed capability gate could not see TCI at all.
-
-**The count is not written here**; `.\build\Run-Lints.ps1` prints the true one on every build.
-
-- **Base class:** `src/radioFactory/uFactoryRadioBase.pas` (`TFactoryRadioBase`).
-- **Registry:** `uRadioRegistry.pas` is the single source of truth; each unit self-registers from its
-  `initialization` section. It owns the per-model data that used to live in parallel arrays — CI-V
-  address, HamLib `rig_model`, startup command, network metadata.
-- **Capabilities are owned by the radio object** — a `TRadioCapabilities` set plus a
-  `DefineCapabilities` virtual (an Icom-family virtual; **every other** driver sets
-  `FCapabilities.Flags` in its constructor). Not a global table.
+**The design and its traps live in `.claude/agents/radio-factory.md` -- involve that agent and read it
+before touching a radio.** Adding one: [`docs/ADDING_A_RADIO.md`](docs/ADDING_A_RADIO.md).
 
 **Two hard rules:**
 
@@ -673,68 +631,18 @@ below, where the old model-keyed capability gate could not see TCI at all.
    operator can buy gets its own entry and display name even when models share a class (FT-817/818,
    IC-7850/7851). A duplicate display name makes a model invisible in the radio list.
 
-**Adding a radio** should touch only its own unit(s), `tr4w.lpr`, and the unit-test `.lpr` — verified
-2026-08-02 by adding TCI (a WebSocket radio) with no change to any shared file. Read
-[`docs/ADDING_A_RADIO.md`](docs/ADDING_A_RADIO.md).
+Rules that hold whatever you are fixing:
 
-**Legacy radio code: DELETED, not deprecated** (Track E, 2026-08-02, `1c820091`). The
-`case rig^.RadioModel of` dispatch and every per-model poller in `uRadioPolling.pas`, and every
-model dispatch and Icom quirk typeset in `logradio.pas`, are gone -- reachability was *computed* by
-a call-graph walk, not assumed. **LOGRADIO now holds no per-model radio knowledge.**
-
-Both enum-indexed radio tables, `RadioParametersArray` and `InterfacedRadioTypeSA`, were deleted
-2026-08-28. "Unreferenced" was true of the running program and missed the point: they were
-`array[InterfacedRadioType]`, so the *compiler* demanded a row for every radio anyone added, and the
-unit tests then compared the new radio against a row someone had just invented for it. That is a
-second definition of what a radio is, and it had already drifted -- the name table was missing
-`TS140` and carried a `TS530` the enum never had, so **a config saying `TS440` selected the TS-140
-driver** and `TS140` could not be selected at all. Four Kenwoods, silently, for years.
-
-The factory owns per-model data now; `uRadioRegistry.RadioTypeToken` derives the config-file
-spelling from the enum itself, so that drift is unrepresentable rather than merely fixed.
-**`Lint-NoRadioTables` fails the build if a hand-typed table indexed by a radio enum comes back.**
-- The `is TIcomRadio` / `is TKenwoodLAN` credential casts became virtuals on `TFactoryRadioBase`
-  (`ApplyNetworkCredentials`, `ApplyDataModeID` — named for the *concept*, not the vendor).
-
-Read the D7 tree as the authority on what the old program did — never mirror a fix back into it.
-
-**`src/uCAT.pas`** is not a dialog (`CATDlgProc` has no caller). It is the machinery the Preferences
-form uses: port enumeration, the filtered/greyed COM drop-down (item data, never index arithmetic),
-string-id factory radios in the type combo, and `CloseCATAndKeyerForThisRadio`. Do not delete the
-unit, and do not change radio configuration in `CATDlgProc`.
-
-**There is no `RestartPollingThread`** (checked 2026-09-24; no such identifier, or
-`RestartPolling`/`StartPollingThread`, anywhere in `tr4w/src`).
-**The polling thread is not restarted; the RADIO IS REBUILT, and the thread comes with it.**
-`RadioObject.CheckAndInitializePorts_ForThisRadio` (`src/trdos/logradio.pas`) calls
-`SetUpRadioInterface`, which calls `ShutDownRadioInterface` first — stop the poller, wait for it,
-free the factory object — then constructs a new radio and starts a new thread. Its two drivers are
-`uRadioConfigApply.ApplyProfile` and `MainUnit.ResetRadioPorts`. `uCAT` contributes the teardown
-half, `CloseCATAndKeyerForThisRadio`.
-
-That matters beyond the name: **there is no way to hand new settings to a live radio**, so every
-configuration change is a teardown and rebuild, and anything that does not go through one leaves the
-running radio holding what it was given at startup. See the stale-credential defect recorded under
-[Radio control](#5-radio-control--the-factory).
-
-**A SAVED SETTING THAT NEVER REACHES THE RADIO IS THE DEFECT TO WATCH FOR HERE.** The only route
-from the radio library into the running program is `uRadioConfigApply.ApplyRadioToSlot`, and until
-2026-09-24 it ran at startup and from the **Activate** button only. Saving an edit therefore changed
-the library and nothing else: NY4I corrected an IC-9700's LAN password, saved, and every
-reconnection for the rest of the session sent the blank one — while `ApplyNetworkCredentials`
-faithfully logged `network credentials set` a second before each attempt, and Reset Radio Ports did
-the same. Restarting TR4W fixed it, which is what had made it look intermittent for months. Saving
-now re-applies the profile when a radio in an **active slot** has changed
-(`ActiveRadioSettingsChanged`, pinned by `TAppliedRadioSnapshot` tests), and the credential log lines
-report the password's **length** so a stale or blank value names itself.
-
-**SO2R:** `src/uRadio12.pas` manages Radio 1 / Radio 2, automatic switching on focus, independent VFO
-control.
-
-**Threading:** each radio instance runs its own reading thread with exponential-backoff reconnection
-(1s → 30s). An open COM port is *not* a working link — serial radios need a real close/reopen
-(`MaintainSerialLink`, on the radio, not in the poller). And a radio can answer CAT before it is
-ready: gate post-connect sends on link *stability*, not presence.
+- **The legacy radio path is DELETED, not deprecated** (2026-08-02). `logradio.pas` and `uRadioPolling.pas`
+  hold no per-model knowledge; fix the factory. Hand-typed tables indexed by a radio enum are gone and
+  `Lint-NoRadioTables` fails the build if one returns.
+- **A radio is never reconfigured in place; it is REBUILT** (`SetUpRadioInterface`, driven by
+  `uRadioConfigApply.ApplyProfile` and `MainUnit.ResetRadioPorts`). A setting that does not go through
+  one of those leaves the live radio holding its startup values. There is no `RestartPollingThread`.
+- `src/uCAT.pas` is machinery, not a dialog (`CATDlgProc` has no caller); do not delete the unit.
+- SO2R is `src/uRadio12.pas`. Each radio has its own reading thread with exponential-backoff
+  reconnection; an open COM port is not a working link, and a radio can answer CAT before it is ready.
+- Read the D7 tree as the authority on old behaviour — never mirror a fix back into it.
 
 ### 6. Multi-user networking
 
@@ -847,65 +755,23 @@ started until restart: the row says so and Save shows a message.
 
 ### 10. CW keying — the keyer factory
 
-**The CW keyer factory is BUILT.** Phases A and B and the CAT repoint are complete; see
-[`docs/CW_Keyer_Factory_Plan.md`](docs/CW_Keyer_Factory_Plan.md) (its status header is current and
-records the commits).
+**The CW keyer factory is BUILT** (status and commits: [`docs/CW_Keyer_Factory_Plan.md`](docs/CW_Keyer_Factory_Plan.md)).
+TR4W has four mutually exclusive ways to key CW (CAT, WinKeyer, YCCC, CPU/DTR-RTS), each a `TCWKeyer`
+strategy adapter in `src/uCWKeyerBase.pas`; `src/trdos/LogCW.pas` is the facade, `logdvp.pas` is voice.
+**The design and its traps live in `.claude/agents/cw-keying.md` -- involve that agent and read it
+before touching CW.** The rules worth knowing from here:
 
-TR4W has four mutually exclusive ways to key CW. Each is now a `TCWKeyer` strategy adapter, and
-**no consumer outside the factory branches on keyer type any more**:
-
-Base and selection live in `src/uCWKeyerBase.pas`; `src/trdos/LogCW.pas` is the facade. Per-keyer
-capabilities (`ckTune`, `ckDeleteLastChar`, `ckMessageChaining`) let the UI grey what the chosen
-interface cannot do. `logdvp.pas` handles voice.
-
-**The CAT repoint (done 2026-08-03) in three steps:** the send moved out of
-`RadioObject.SendCW` (deleted) into `uCWKeyerCAT.CWByCATSend`, which takes the radio *explicitly*
-rather than assuming `ActiveRadioPtr`, because SO2R (`KeyersSwapped`) and the interlock nominate a
-radio; the capability gates repointed to `RadioObject.HasCapability` (the old model-keyed form
-could not see a string-id radio, so TCI silently got no CW at all); and the *data* moved onto the
-radio -- the frame rule and prosign dialect are `TRadioCapabilities.CWFrame` / `.CWProsignDialect`,
-and the `KY <text>;` command lives on a real base class:
-
-```
-TFactoryRadioBase
-├── TKYRadio                    'KY <text>;' -- the command, once
-│   ├── TElecraftRadio          + * =, no SN
-│   │   ├── TElecraftSerial (K2/K3/KX3)
-│   │   └── TK4Radio
-│   └── TKenwoodProtocolRadio   % _ > [
-│       ├── TKenwoodSerial
-│       ├── TKenwoodLAN
-│       └── TFlexCAT            speaks the Kenwood CAT set by design
-├── TIcomRadio                  ^SN ^AR ^SK ^BT
-├── TTenTecOrionRadio           NOT a KY radio -- keys '/<char><CR>' one char at a time
-└── TFlexAPI                    NOT a KY radio -- SmartSDR cwx, #127 for a word space
-```
-
-Orion and FlexAPI are **deliberately not** under the Kenwood base: their Kenwood-looking spellings
-came from LOGRADIO copying its Kenwood arm, not from the protocol. Inheriting to save five lines
-would silently apply every future Kenwood-base behaviour to a radio that is not a Kenwood.
-
-`src/radioFactory/uCWFraming.pas` is now **chunking and padding and nothing else** — it cannot name a
-vendor, a command or a protocol. Prosigns are declared via `DeclareCWProsigns`, a **virtual** called
-from the base constructor (not a constructor per family base — `TFactoryRadioBase.Create` is
-overloaded, and a `constructor Create; reintroduce` in between hides both overloads and breaks every
-`inherited Create(ProcessMessage)` below it).
-
-**Two traps this work surfaced, neither visible to the compiler:** the TS-850 declared `rcCWByCAT`
-but was missing from the frame table (uninitialised `maxLen`), and Icom values written into
-`DefineCapabilities` were wiped by every Icom subclass that replaces it wholesale — leaving all
-fourteen keying Icoms with "no limit". `test/unit/uTestCWFraming.pas` now **fails if any radio
-declares `rcCWByCAT` without stating its frame rule.** Write the exhaustive pin test *with* the move.
-
-**Decided, not open:** Yaesu CW-by-CAT is out of scope (NY4I). Yaesu's `KY <n>;` plays a preset
-memory slot, not free text, so it cannot serve contest CW.
-
-**Genuinely open (NY4I, design not refactor):** `ActiveCWKeyer`'s precedence chain
-(CAT → WinKeyer → YCCC → CPU) is an *artifact* of the original if/else ordering, not a decision. An
-explicit "CW INTERFACE" config command would make it a lookup, delete `WarnIfKeyerConfigsConflict`,
-and turn today's WinKeyer-failed-to-open downgrade into a refusal (it is REPORTED since 2026-11-16 --
-a log Error with the reason and one notice -- but CW still falls through). TR4QT is the likely
-reference.
+- **No consumer outside the factory branches on keyer type.**
+- **CW-by-CAT gates on `RadioObject.HasCapability(rcCWByCAT)`, never on a model**, and a radio that
+  declares it MUST state its frame rule (`uTestCWFraming` fails otherwise). Write the exhaustive pin test
+  *with* any move of data onto a type: a silently defaulted field reads as a legal zero.
+- `src/radioFactory/uCWFraming.pas` is chunking and padding and nothing else; prosigns come from the
+  `DeclareCWProsigns` virtual, called from the base constructor.
+- **Decided, not open:** Yaesu CW-by-CAT is out of scope (NY4I); Yaesu's `KY <n>;` plays a preset slot.
+- **Genuinely open (NY4I, design not refactor):** `ActiveCWKeyer`'s precedence chain (CAT -> WinKeyer ->
+  YCCC -> CPU) is an artifact of the original if/else ordering. An explicit "CW INTERFACE" config command
+  would make it a lookup and turn the WinKeyer-failed-to-open downgrade into a refusal. TR4QT is the
+  likely reference.
 
 ### 11. Logging framework
 

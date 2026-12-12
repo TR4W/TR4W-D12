@@ -494,3 +494,32 @@ Every agent — you are the gate they all pass through.
   stage row is `PASS`.
 - **The test binary is `test/unit/tr4w_unit_tests_<os>`.** Require a `PASSED:` line from any hand run:
   `perl -e 'alarm N; exec @ARGV'` exits 0 when the program does not exist.
+
+## ADIF validator and adifmt (moved here verbatim from CLAUDE.md, 2026-12-11)
+
+**2b. ADIF validator** (2026-10-23) — `tr4w/test/adif-validate/validate-adif-outputs.sh` runs
+K1MU's independent ADIF validator (`tools/adifvalidator/`, **vendored** -- see its `VENDORED.md` for
+origin, commit and the local patches) over the ADIF the corpus, the ADIF round trip and the contest
+matrix write, and each of those three scripts calls it as its last step. A byte-diff against a frozen
+reference proves "same as before"; it cannot prove "valid ADIF" -- the D7 refs themselves carry
+`<MODE:4>DATA`, which the standard does not have. **Any `Compliance error` fails the run;
+`Consistency error` findings (zones, state-versus-DXCC) are counted and reported, never a verdict.**
+A finding is excused only by an exact line in `tr4w/test/adif-validate/known-findings-<source>.txt`
+(synthetic matrix input only), and a pin that matches nothing fails -- the corpus's `known.*.diff` rule.
+It fails closed: no python, no validator, zero files, or a validator crash each exit 1. It is
+vendored because the gate must run on a clean clone with no network; it is Python with tabs, so
+leave its indentation alone and record any patch in `VENDORED.md`. `uTestADIF` also pins every tag
+TR4W writes against ADIF 3.1.6's field list (`ADIF_SPEC_VERSION` in `uADIF`).
+
+**adifmt DECIDES, K1MU's validator is a second opinion (NY4I, 2026-12-01), and TR4W NEVER EXPORTS
+NON-COMPLIANT ADIF.** `uADIF.EmitADIFContact` is the one place every record passes, and it moves a
+`STATE`/`MY_STATE` that ADIF does not allow for its DXCC (291, 6, 110, 1 only) out of the record into
+`APP_TR4W_NONCOMPLIANT_<TAG>` with the original value, and logs a Warn. The contact is kept.
+`CNTY`/`MY_CNTY` pass the same place: `uADIF.ADIFSecondarySubdivision` writes `ST,County` for 291, 6
+and 110, and moves what it cannot spell the same way. The script
+therefore fails the run on (1) any adifmt error not listed in `expected-adifmt-<source>.txt`, (2) any
+`APP_TR4W_NONCOMPLIANT_*` not pinned in `expected-noncompliant-<source>.txt`, and a pinned one that is
+not written, and (3) adifmt no longer rejecting a synthetic `STATE ON` / DXCC 291 record. The Winter Field
+Day `ON` record and ARKTIKA's `MY_STATE 343` (its sent exchange; ARKTIKA is not an ADIF contest) are the
+two pinned ones. An unknown `CONTEST_ID` is an adifmt WARNING and decides nothing. adifmt is not in
+`release.yml` yet.

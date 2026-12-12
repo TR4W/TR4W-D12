@@ -40,6 +40,27 @@ You own how TR4W turns text into keyed CW.
   (uninitialised `maxLen`) and all fourteen keying Icoms (a `DefineCapabilities`
   override replacing its parent wholesale). Write the exhaustive pin test in the
   **same commit** as any data move onto a type.
+- **The `KY <text>;` hierarchy, and why two radios are NOT in it.**
+
+  ```
+  TFactoryRadioBase
+  |- TKYRadio                    'KY <text>;' -- the command, once
+  |  |- TElecraftRadio           + * =, no SN
+  |  |  |- TElecraftSerial (K2/K3/KX3)
+  |  |  '- TK4Radio
+  |  '- TKenwoodProtocolRadio    % _ > [
+  |     |- TKenwoodSerial
+  |     |- TKenwoodLAN
+  |     '- TFlexCAT              speaks the Kenwood CAT set by design
+  |- TIcomRadio                  ^SN ^AR ^SK ^BT
+  |- TTenTecOrionRadio           NOT a KY radio -- keys '/<char><CR>' one char at a time
+  '- TFlexAPI                    NOT a KY radio -- SmartSDR cwx, #127 for a word space
+  ```
+
+  Orion and FlexAPI are **deliberately not** under the Kenwood base: their
+  Kenwood-looking spellings came from LOGRADIO copying its Kenwood arm, not from the
+  protocol. Inheriting to save five lines would silently apply every future
+  Kenwood-base behaviour to a radio that is not a Kenwood.
 - **A CAT keyer may have no abort and no speed.** DXLab Commander (`cwchars`,
   2026-11-17) is the case: Escape withdraws only text still in its queue, the
   rig keys at Commander's own speed, and the busy window is TR4W's speed
