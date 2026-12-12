@@ -1,5 +1,19 @@
 # Bench queue — what is waiting for a real run
 
+- [ ] **K4 panadapter survives a pulled cable (#456, 2026-12-12; radio-factory, NOT RUN).** Network
+  K4, panadapter open. Pull the Ethernet cable: within about 5 s tr4w.log reads `[... spectrum] link
+  lost: no data for more than 5000 ms`, and the CAT link drops for silence too (#455), after which the
+  log reads `CAT link down; holding the panadapter link`. Plug it back: the CAT link reconnects and the
+  pan resumes WITHOUT reopening the window and without a 30 s wait. Also: key the radio (CW and SSB)
+  and turn its display off with the pan open -- if the K4 stops sending frames then, the 5 s limit
+  (`K4_SPECTRUM_SILENCE_LIMIT_MS`, a GUESS from `#FPS` 1..30) trips falsely and must be raised.
+
+- [ ] **Kenwood TS-890/TS-990 over LAN drop a silent link (#457, 2026-12-12; radio-factory, NOT
+  RUN).** Connected over LAN, pull the cable: within about 15 s tr4w.log WARNs the silence limit and
+  the reconnect back-off starts; plug it back and the link (login included) returns, and the main
+  window follows a VFO turned on the radio (AI2 is re-sent on every new link now). Also confirm a
+  TS-990 answers `PS;` over LAN every 5 s (the limit is reasoned from it; only the TS-890 docs say so).
+
 - [ ] **Open Log comes back in front (2026-12-04; lcl-ui, NOT RUN, Windows only).** With another
   program's window behind TR4W: File > Open Log, then New Contest. The restarted window is in front with
   the caret in the call field, and tr4w.log reads `[Startup] main window in the foreground: True`. If it

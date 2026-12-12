@@ -58,6 +58,13 @@ Type TK4Radio = class(TElecraftRadio)
       // stopped, which is also how StartSpectrum/StopSpectrum stay idempotent.
       FSpectrumThread: TK4SpectrumThread;
 
+      (* GUARDS THE FSpectrumThread POINTER, not the thread (issue #456).
+        StartSpectrum/StopSpectrum run on the main thread; Connect/Disconnect
+        run on the polling thread and hold or resume the pan through it.  Held
+        only to read or swap the pointer and to set a flag -- the thread is
+        freed OUTSIDE it, so no join ever happens under the lock. *)
+      FSpectrumLock: TCriticalSection;
+
       // When TS; (TX test mode) was last asked -- see AskTXTestIfDue.
       FTXTestAskedTick: QWord;
 
@@ -77,6 +84,10 @@ Type TK4Radio = class(TElecraftRadio)
       procedure AskTXTest;
 
       procedure RecordDisplayReport(const sMessage: string);
+
+      // Hold (CAT down) or resume (CAT up) a running panadapter link, under
+      // FSpectrumLock; nothing when no panadapter is open.  Issue #456.
+      procedure SetSpectrumLinkHeld(aHeld: boolean);
    protected
       procedure SelectOperatingVFO(rxVFOIsB: boolean); override;
       function  BandChangeQueries: string; override;
@@ -142,6 +153,10 @@ Type TK4Radio = class(TElecraftRadio)
    public
       function SpectrumStreaming: Boolean; override;
       function SpectrumLinkUp: Boolean; override;
+
+      // The network silence limit (issue #455), stated through the base's
+      // virtual so a registry walk can see it without connecting (#457).
+      procedure DeclareLinkLiveness(aNetwork: boolean); override;
 
       // Stops the spectrum thread, so it cannot outlive the radio whose
       // method it calls back into.
@@ -218,6 +233,7 @@ begin
    // Before any link exists, so before any reading thread could write it.
    FDisplayStateLock := TCriticalSection.Create;
    FDisplayState := K4DisplayStateUnknown;
+   FSpectrumLock := TCriticalSection.Create;
 
    // Generic logger until rigLabel is set by LOGRADIO after creation
 
@@ -313,6 +329,8 @@ begin
 end;
 
 procedure TK4Radio.StartSpectrum;
+var
+   thread: TK4SpectrumThread;
 begin
    if Assigned(FSpectrumThread) then
       begin
@@ -334,12 +352,22 @@ begin
 
    // CAT port + 1.  Derived from the live radioPort rather than a constant, so
    // an operator who moved the K4's CAT port keeps a working panadapter.
-   FSpectrumThread := TK4SpectrumThread.Create(
+   thread := TK4SpectrumThread.Create(
       Self.radioAddress,
       Self.radioPort + K4_SPECTRUM_PORT_OFFSET,
       HandleSpectrumFrame,
       logger,
       Self.radioModel);
+
+   (* Published under the lock: Connect/Disconnect read the pointer from the
+     polling thread.  The thread starts unheld, so a pan opened before CAT
+     connects (startup) still connects on its own, as it always has. *)
+   FSpectrumLock.Enter;
+   try
+      FSpectrumThread := thread;
+   finally
+      FSpectrumLock.Leave;
+   end;
 
    (* THE SPAN IS NOT ASKED FOR HERE ANY MORE (issue #99).  It was, and the
      panadapter reopens at startup BEFORE the CAT link is up -- the spectrum
@@ -485,15 +513,48 @@ begin
 end;
 
 procedure TK4Radio.StopSpectrum;
+var
+   thread: TK4SpectrumThread;
 begin
-   if not Assigned(FSpectrumThread) then
+   (* Take the pointer under the lock, free OUTSIDE it: the free joins the
+     thread, and the polling thread must never wait on that join for the lock
+     (issue #456). *)
+   FSpectrumLock.Enter;
+   try
+      thread := FSpectrumThread;
+      FSpectrumThread := nil;
+   finally
+      FSpectrumLock.Leave;
+   end;
+
+   if not Assigned(thread) then
       begin
       Exit;
       end;
 
    // The destructor terminates, breaks the blocking read and waits, so once
    // this returns no further callback into this object can be in flight.
-   FreeAndNil(FSpectrumThread);
+   thread.Free;
+end;
+
+procedure TK4Radio.SetSpectrumLinkHeld(aHeld: boolean);
+begin
+   FSpectrumLock.Enter;
+   try
+      if Assigned(FSpectrumThread) then
+         begin
+         if aHeld then
+            begin
+            FSpectrumThread.HoldLink;
+            end
+         else
+            begin
+            FSpectrumThread.ResumeLink;
+            end;
+         end;
+   finally
+      FSpectrumLock.Leave;
+   end;
 end;
 
 function TK4Radio.SpectrumStreaming: Boolean;
@@ -518,6 +579,9 @@ begin
      uses only once everything that could run it has gone is the rule
      (radio-factory notes, issue #105), and it costs nothing here. *)
    FreeAndNil(FDisplayStateLock);
+   // After inherited too: a Disconnect reached from the base's teardown still
+   // takes it (it finds FSpectrumThread nil and does nothing).
+   FreeAndNil(FSpectrumLock);
 end;
 
 (* ON THE READING THREAD.  The parser is pure and cheap, so it runs under the
@@ -596,6 +660,11 @@ begin
       end;
 end;
 
+procedure TK4Radio.DeclareLinkLiveness(aNetwork: boolean);
+begin
+   Self.DeclareLinkSilenceLimit(aNetwork);
+end;
+
 function TK4Radio.Connect: integer;
 begin
    Self.readTerminator := ';';
@@ -610,7 +679,15 @@ begin
    Result := Inherited Connect;
    if Self.IsConnected then
       begin
-      Self.DeclareLinkSilenceLimit(not Self.UsesSerialLink);
+      Self.DeclareLinkLiveness(not Self.UsesSerialLink);
+
+      (* THE PAN FOLLOWS THE CAT LINK (issue #456): a held panadapter link
+        reconnects now rather than sitting out its back-off.  Nothing when no
+        panadapter is open, and nothing on serial (no spectrum there). *)
+      if not Self.UsesSerialLink then
+         begin
+         Self.SetSpectrumLinkHeld(False);
+         end;
       if Self.UsesSerialLink then
          begin
          // Serial: auto-info at the operator's level (default 2), with the
@@ -1448,6 +1525,15 @@ begin
       except
          // The port may already be closed.  Nothing to do and nothing to say.
       end;
+      end;
+
+   (* THE PAN FOLLOWS THE CAT LINK (issue #456).  A CAT link dropped for
+     silence (MaintainKeepAlive, polling thread) means the cable is probably
+     gone, so the panadapter socket is held closed until Connect resumes it.
+     Sets a flag only: no join, nothing freed, safe from any thread. *)
+   if not Self.UsesSerialLink then
+      begin
+      Self.SetSpectrumLinkHeld(True);
       end;
    inherited Disconnect;
 end;

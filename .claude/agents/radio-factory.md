@@ -297,16 +297,58 @@ ONE of: the base trait above; a driver's own watchdog (the Icom LAN transport:
 `ICOM_PING_DEAD_TIMEOUT_MS` 3000, checked on the 500 ms ping timer --
 measured 3328 ms, 08:40:24 -- plus `CivDataFresh` 3 s gating
 `IsOperational`); a request/reply driver failing its own query (FLRig 1 s,
-Commander 0.5 s reply timeouts); or NOTHING (Kenwood LAN, TCI, HamLib -- OS
-reset only, or never). The base's 5 s `SERIAL_RESPONSE_TIMEOUT` is the
-SERIAL arm of `GetIsConnected` only. **The K4's limit (5 s, declared from
+Commander 0.5 s reply timeouts); or NOTHING (FlexCAT on TCP 5002, the HamLib
+bridges -- OS reset only, or never). The base's 5 s `SERIAL_RESPONSE_TIMEOUT`
+is the SERIAL arm of `GetIsConnected` only. **The K4's limit (5 s, declared from
 `Connect` by `DeclareLinkSilenceLimit`, network only, which also restarts the
 silence clock so a slow connect is not dropped at once) is in, commit
-`a64a188c9` and the margin fix after it, 2026-12-12; not yet run on the radio.** The K4
-spectrum socket (`uK4SpectrumThread`) never writes and has no silence check,
-so a pull leaves it half-open. A trait declared in `Connect` is invisible to a
-registry walk that never connects: the "only Flex declares it" pin cannot see
-the K4's.
+`a64a188c9` and the margin fix after it, 2026-12-12; not yet run on the radio.**
+**THE CLASSIFICATION IS PINNED, AND A TRAIT DECLARED AT CONNECT IS VISIBLE TO
+IT** (#457, 2026-12-12, NOT bench-tested). `DeclareLinkLiveness(aNetwork)` is
+a public virtual on the base (does nothing); a radio that declares the trait
+per link overrides it and `Connect` calls it -- K4 (`DeclareLinkSilenceLimit`),
+TCI, Kenwood LAN. `uTestRadioKeepAlive.Test_EveryNetworkRadioHasAClassifiedLiveness`
+builds every network registry entry, calls `DeclareLinkLiveness(True)`, and
+requires it in EXACTLY ONE of four lists by display name (base trait / own
+watchdog / request-reply / knowingly none), failing by name on an unclassified
+radio, a stale entry, a base-trait radio with no limit, and a radio elsewhere
+that declares one. A new network driver must be classified on purpose.
+`Test_NoSerialLinkDeclaresALiveness` pins the serial side at 0.
+- **Kenwood LAN (TS-890/990): 15 s** (`KENWOOD_LAN_LINK_SILENCE_LIMIT_MS`),
+  reasoned from the 5 s `PS;` heartbeat (three missed replies), declared from
+  `InitializeAfterAuth` (every authenticated link, above its once-only guard),
+  cleared at the top of `Connect` so a stalled LOGIN never loops the radio's
+  login. `ProcessMessage` stamps every frame. Network only. `Connect` now also
+  clears `FInitialized`: it was set once per object, so before #457 a
+  reconnected TS-890/990 was never re-sent `AI2;` or the state queries.
+- **HamLib Direct: knowingly none.** No reading thread, no
+  `UpdateLastValidResponse`, and HamLib picks the transport itself, so the
+  trait would fire on serial rigs too. HamLib's own `rig_*` errors are the
+  signal it has.
+- **The K4 panadapter socket checks its own silence** (#456,
+  `K4_SPECTRUM_SILENCE_LIMIT_MS` 5 s, a GUESS from `#FPS` 1..30 -- whether
+  frames stop during TX or display-off is unmeasured, BENCH_QUEUE). It is a
+  plain `TThread` with no radio reference, so it reuses the pure
+  `LinkSilenceExceeded` and raises into its own failure path (WARN, close,
+  back off). **The pan follows the CAT link through FLAGS, never a join**:
+  `TK4Radio.Disconnect` (polling thread, e.g. a silence drop) calls
+  `HoldLink` -- the thread closes its socket and stops trying; `Connect` calls
+  `ResumeLink` -- the back-off is cut short and it reconnects at once. The
+  THREAD OBJECT lives until `StopSpectrum`; only its link ends. The
+  `FSpectrumThread` pointer is guarded by `FSpectrumLock`; `StopSpectrum`
+  swaps it to nil under the lock and frees OUTSIDE it, because `Disconnect`
+  runs on the polling thread and must never wait on that join.
+
+**OTHER NETWORK LINKS, AUDITED FOR A PULLED CABLE (#457 item 3, 2026-12-12,
+read from code, not run).** RT-21 rotator over TCP (`uRT21TCP`): request/reply,
+700 ms reply limit, three heading attempts, then the connection is given up --
+detects. PSTRotator (`uPstRotatorUdp`): UDP, send-only, no link to die (and no
+readback, so a dead PSTRotator is invisible -- not a liveness defect). DX
+cluster (`uDXClusterClient`): Indy with a 200 ms read poll and no keep-alive;
+nothing found that notices a silent node, so OS reset only, and only when TR4W
+writes -- a candidate, out of this agent's area (`dx-cluster`). Multi-op
+(`uNetClient`): `ReadTimeout` infinite after the handshake; whether `uNet`
+pings was NOT determined (`multi-op-network`).
 
 **PTT BY CAT IS THREE-STATE KNOWLEDGE, BECAUSE "NOT LISTED" IS NOT "LACKS"**
 (issue 36, 2026-11-22, NOT bench-tested). `TRadioCapabilities.PTTByCAT:

@@ -130,6 +130,11 @@ type
       constructor Create; reintroduce;
       destructor  Destroy; override;
 
+      // The silence limit, stated through the base's virtual so a registry
+      // walk can see it without connecting (issue #457).  TCI is network only,
+      // so the argument is not consulted.
+      procedure DeclareLinkLiveness(aNetwork: boolean); override;
+
       function  Connect: integer; override;
       procedure Disconnect; override;
       procedure ProcessMsg(msg: string); override;
@@ -376,7 +381,7 @@ begin
       Exit;
       end;
 
-   Self.DeclareLinkSilenceLimit;
+   Self.DeclareLinkLiveness(True);
 
    // Nothing to request: the server sends its whole init burst unprompted and
    // terminates it with `ready;`.  Until then IsOperational stays False.
@@ -479,6 +484,11 @@ procedure TTCIRadio.WSFrameHeard;
 begin
    FLastRx := Now;
    UpdateLastValidResponse;
+end;
+
+procedure TTCIRadio.DeclareLinkLiveness(aNetwork: boolean);
+begin
+   Self.DeclareLinkSilenceLimit;
 end;
 
 procedure TTCIRadio.DeclareLinkSilenceLimit;

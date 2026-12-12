@@ -69,6 +69,17 @@ uses
    uRadioKenwoodBase, uFactoryRadioBase, uRadioSendQueue, uRadioBand, StrUtils, SysUtils, Math, TF, Log4D, VC, uRadioRegistry,
      uCWFraming;
 
+const
+   (* HOW LONG A NETWORK TS-890/TS-990 MAY SAY NOTHING BEFORE THE LINK IS
+     DROPPED (issue #457).  Reasoned from the poll, not measured: TR4W sends
+     PS; every 5 s (PollRadioState, pollingInterval 5000) and the radio
+     answers PS1;, and AI2 pushes come on top.  So a live radio is never
+     silent much past 5 s; 15 s is three unanswered heartbeats, enough margin
+     for one late reply without dropping a working link, and about half the
+     ~30 s the OS takes to reset a socket after a pulled cable (#455).  A
+     TS-990 answering PS; over LAN is UNVERIFIED (docs/BENCH_QUEUE.md). *)
+   KENWOOD_LAN_LINK_SILENCE_LIMIT_MS = 15000;
+
 type
    TTS890AuthState = (
       ksNone,
@@ -126,6 +137,11 @@ type TKenwoodLAN = class(TKenwoodProtocolRadio)
       Destructor  Destroy; override;
 
       function  Connect: integer; override;
+
+      (* THE NETWORK SILENCE LIMIT (issue #457), declared once the LAN login is
+        through (InitializeAfterAuth); none on serial.  Public through the
+        base's virtual so the registry walk sees it without a socket. *)
+      procedure DeclareLinkLiveness(aNetwork: boolean); override;
       procedure ProcessMessage(sMessage: string);
       procedure ProcessMsg(msg: string); override;
 
@@ -248,9 +264,37 @@ end;
 // Connect / Auth
 // ============================================================================
 
+procedure TKenwoodLAN.DeclareLinkLiveness(aNetwork: boolean);
+begin
+   if aNetwork then
+      begin
+      // Clock first, then the limit: the polling thread may read the limit
+      // the moment it is set, and must not see it against a stale clock.
+      Self.UpdateLastValidResponse;
+      FCapabilities.LinkSilenceLimitMs := KENWOOD_LAN_LINK_SILENCE_LIMIT_MS;
+      end
+   else
+      begin
+      FCapabilities.LinkSilenceLimitMs := 0;
+      end;
+end;
+
 function TKenwoodLAN.Connect: integer;
 begin
    Self.readTerminator := ';';
+
+   (* NO SILENCE LIMIT UNTIL THE LOGIN IS THROUGH (issue #457).  Before it,
+     PollRadioState sends nothing, so nothing is owed an answer; a stalled or
+     refused login must not turn into a reconnect loop against the radio's
+     login.  InitializeAfterAuth declares it. *)
+   FCapabilities.LinkSilenceLimitMs := 0;
+
+   (* A NEW LINK IS INITIALISED AGAIN (issue #457).  FInitialized was set once
+     per object and never cleared, so after any reconnect the radio was never
+     re-sent AI2; or the state queries: a link brought back by the silence
+     limit would have answered PS; and shown a frozen display.  Clearing it
+     here makes InitializeAfterAuth run on every Connect. *)
+   FInitialized := False;
 
    // Set initial auth state BEFORE connecting: once bytes start arriving we must
    // already know whether we are in the auth phase.
@@ -388,6 +432,10 @@ end;
 
 procedure TKenwoodLAN.InitializeAfterAuth;
 begin
+   (* EVERY AUTHENTICATED LINK, so above the once-only guard below: Connect
+     cleared the limit, and a reconnect reaches here too. *)
+   Self.DeclareLinkLiveness(not Self.UsesSerialLink);
+
    if FInitialized then
       begin
       Exit;

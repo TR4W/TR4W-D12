@@ -536,9 +536,9 @@ begin
                handshakeStuckSinceTick := 0;  // operational, or this radio doesn't recycle on stuck
                end;
 
-            (* KEEP-ALIVE AND SILENCE (issue 6).  Every radio is asked; only one
-              that declares a keep-alive interval or a silence limit does
-              anything, and the policy is the radio's (MaintainKeepAlive).
+            (* KEEP-ALIVE AND SILENCE (issue 6).  Every radio is asked; only a
+              radio that declares a keep-alive interval or a silence limit does
+              anything (uTestRadioKeepAlive lists which), and the policy is the radio's (MaintainKeepAlive).
               True means the radio found its link silent and dropped it: loop,
               exactly as the stuck-handshake drop above does, so the
               disconnected branch reconnects through the existing back-off. *)

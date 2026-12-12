@@ -65,9 +65,12 @@ and the unit-test `.lpr` (verified 2026-08-02, no shared-file change).
   after ~30-45 s, and TR4W showed the radio connected throughout.
 - **Now:** `TWebSocketClient.OnFrame` fires for EVERY inbound frame including
   PONG (top of `HandleFrame`, reader thread). `TTCIRadio.WSFrameHeard` stamps
-  `FLastRx` and calls `UpdateLastValidResponse`. `Connect` calls
+  `FLastRx` and calls `UpdateLastValidResponse`. `Connect` calls the base
+  virtual `DeclareLinkLiveness` (#457), whose TCI override calls
   `DeclareLinkSilenceLimit`, which sets `FCapabilities.LinkSilenceLimitMs` and
   restarts the clock; the base's `MaintainKeepAliveAt` then drops the link.
+  The registry walk in `uTestRadioKeepAlive` calls the same virtual, so TCI's
+  limit is pinned without a socket (TCI is in its "base trait" list).
 - **Numbers:** `TCI_IDLE_PING_MS` 15000 -> 4000; `TCI_LINK_SILENCE_LIMIT_MS`
   10000 (ping + 1 s poll + margin; about two pings answered before it trips).
   The old 15000 was a guess ("EMPIRICAL [VERIFY on bench]", commit 9318ae953),

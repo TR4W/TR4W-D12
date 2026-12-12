@@ -15,9 +15,11 @@ unit uTestRadioKeepAlive;
   These tests pin:
     - the pure arithmetic, including the cross-thread race where the reading
       thread stamps "heard" after the polling thread read the clock;
-    - over the WHOLE REGISTRY, every link: the Flex API is the one radio that
-      declares either number -- a radio that gains one with no driver behind
-      it fails here by name;
+    - over the WHOLE REGISTRY (issue #457): every network radio is in exactly
+      one liveness classification, the base-trait list is exactly the radios
+      that declare a silence limit (asked through DeclareLinkLiveness, so a
+      limit declared in Connect is seen without a socket), and no serial link
+      declares one -- an unclassified radio or a stale entry fails by name;
     - the Flex pings once a second, and not before its handshake;
     - silence past the limit drops the link, and no ping goes with it;
     - the base guards on the trait, never on the model: a Flex with the two
@@ -39,7 +41,8 @@ type
    protected
       procedure Test_KeepAliveDue_Arithmetic;
       procedure Test_LinkSilence_Arithmetic;
-      procedure Test_OnlyTheFlexAPIDeclaresAKeepAlive;
+      procedure Test_EveryNetworkRadioHasAClassifiedLiveness;
+      procedure Test_NoSerialLinkDeclaresALiveness;
       procedure Test_FlexPingsEverySecondAfterTheHandshake;
       procedure Test_FlexSilencePastTheLimitDropsTheLink;
       procedure Test_RadioWithoutTheTrait_NeitherPingsNorDrops;
@@ -126,57 +129,242 @@ end;
 
 (* THE REGISTRY WALK, every id on every link it claims -- FLEX has two
   constructors, so CreateInstanceId alone would build only one of them. *)
-procedure TRadioKeepAliveTests.Test_OnlyTheFlexAPIDeclaresAKeepAlive;
+(* HOW EACH NETWORK RADIO FINDS OUT ITS LINK IS DEAD (issue #457).  A pulled
+  cable does not break a TCP socket (#455, measured), so a network radio needs
+  one of these or it never notices.  Every network radio is in EXACTLY ONE
+  list, by display name; the walk fails on a radio in none (a new driver must
+  be classified on purpose), in two, or a name no network radio answers to (a
+  stale entry).  Shape of uTestRadioPTTByCAT.
+
+  Only the first list is checked against the object (a silence limit after
+  DeclareLinkLiveness(True), the virtual Connect calls).  The other three are
+  driver-internal mechanisms this walk cannot see, so it pins only that they
+  do NOT declare the base trait -- a driver that starts declaring one must
+  move lists, which is the point.  See .claude/agents/radio-factory.md. *)
+const
+   // The base trait: TRadioCapabilities.LinkSilenceLimitMs, acted on by
+   // MaintainKeepAlive on the polling thread.
+   LIVENESS_BASE_TRAIT: array[0..4] of string = (
+      'Elecraft K4',                            // 5 s, from Connect (#455)
+      'Flex 6000+',                             // the SmartSDR API: ping 1 s, limit 10 s (issue 6)
+      'Kenwood TS-890S',                        // 15 s after the LAN login (#457)
+      'Kenwood TS-990S',                        // the same LAN base
+      'TCI (ExpertSDR / Thetis / AetherSDR)');  // above the 15 s ping (#457 item 1)
+
+   // The driver's own watchdog: the Icom LAN transport's ping timer
+   // (ICOM_PING_DEAD_TIMEOUT_MS) plus CivDataFresh gating IsOperational.
+   LIVENESS_OWN_WATCHDOG: array[0..10] of string = (
+      'Icom IC-705', 'Icom IC-7110', 'Icom IC-7300MK2', 'Icom IC-7600',
+      'Icom IC-7610', 'Icom IC-7700', 'Icom IC-7760', 'Icom IC-7850',
+      'Icom IC-7851', 'Icom IC-905', 'Icom IC-9700');
+
+   // Request/reply: every poll is a query with its own reply timeout, so a
+   // dead peer fails the next poll.
+   LIVENESS_REQUEST_REPLY: array[0..1] of string = (
+      'DXLab Commander',                        // 0.5 s reply timeout
+      'FLRig (XML-RPC)');                       // 1 s reply timeout
+
+   (* KNOWINGLY NONE: only the OS resetting a socket TR4W wrote to, about 30 s
+     on Windows, or never.  Each is a reasoned choice, not an omission:
+     - (The Flex CAT class, TFlexCAT, has no live registration: its
+       RegisterRadio is commented out in uRadioFlexCAT.pas, so it cannot be
+       listed here; list it when it is registered.)
+     - The HamLib bridges: THamLibDirect has no reading thread and never stamps
+       UpdateLastValidResponse, and HamLib picks the transport itself, so a
+       limit would also fire on serial rigs.  HamLib reports its own I/O
+       errors through rig_* return codes. *)
+   LIVENESS_KNOWINGLY_NONE: array[0..5] of string = (
+      'TRX-Manager (HamLib bridge)',
+      'Expert TCI (HamLib bridge)',
+      'N3FJP ACLog (HamLib bridge)',
+      'HamLib (any supported rig)',
+      'Yaesu FT-736R (via HamLib)',
+      'Yaesu FT-757GXII (via HamLib)');
+
+function NameInList(const name: string; const list: array of string): Boolean;
+var
+   i: integer;
+begin
+   Result := False;
+   for i := Low(list) to High(list) do
+      begin
+      if list[i] = name then
+         begin
+         Result := True;
+         Exit;
+         end;
+      end;
+end;
+
+function NameInStringList(const name: string; const seen: TArray<string>): Boolean;
+var
+   s: string;
+begin
+   Result := False;
+   for s in seen do
+      begin
+      if s = name then
+         begin
+         Result := True;
+         Exit;
+         end;
+      end;
+end;
+
+procedure TRadioKeepAliveTests.Test_EveryNetworkRadioHasAClassifiedLiveness;
+var
+   ids: TArray<string>;
+   seen: TArray<string>;
+   id: string;
+   name: string;
+   r: TFactoryRadioBase;
+   lists: integer;
+   problems: string;
+   i: integer;
+
+   procedure CheckStale(const list: array of string; const listName: string);
+   var
+      j: integer;
+   begin
+      for j := Low(list) to High(list) do
+         begin
+         if not NameInStringList(list[j], seen) then
+            begin
+            problems := problems + 'STALE in ' + listName + ': ' + list[j] + '; ';
+            end;
+         end;
+   end;
+
+begin
+   BeginTest('Registry: every network radio is in exactly one link-liveness list (#457)');
+   problems := '';
+   SetLength(seen, 0);
+   ids := uRadioRegistry.RegisteredIds;
+   for id in ids do
+      begin
+      if not uRadioRegistry.SupportsNetworkId(id) then
+         begin
+         Continue;
+         end;
+      r := uRadioRegistry.CreateInstanceForLinkId(id, rlNetwork);
+      if r = nil then
+         begin
+         Continue;
+         end;
+      try
+         name := uRadioRegistry.DisplayNameId(id);
+         SetLength(seen, Length(seen) + 1);
+         seen[High(seen)] := name;
+
+         lists := 0;
+         if NameInList(name, LIVENESS_BASE_TRAIT) then
+            begin
+            Inc(lists);
+            end;
+         if NameInList(name, LIVENESS_OWN_WATCHDOG) then
+            begin
+            Inc(lists);
+            end;
+         if NameInList(name, LIVENESS_REQUEST_REPLY) then
+            begin
+            Inc(lists);
+            end;
+         if NameInList(name, LIVENESS_KNOWINGLY_NONE) then
+            begin
+            Inc(lists);
+            end;
+
+         if lists = 0 then
+            begin
+            problems := problems + 'UNCLASSIFIED: ' + name + '; ';
+            end
+         else if lists > 1 then
+            begin
+            problems := problems + 'IN ' + IntToStr(lists) + ' LISTS: ' + name + '; ';
+            end;
+
+         // What Connect would declare, stated without a socket.
+         r.DeclareLinkLiveness(True);
+         if NameInList(name, LIVENESS_BASE_TRAIT) then
+            begin
+            if r.Capabilities.LinkSilenceLimitMs = 0 then
+               begin
+               problems := problems + 'BASE TRAIT BUT NO LIMIT: ' + name + '; ';
+               end;
+            end
+         else
+            begin
+            if (r.Capabilities.LinkSilenceLimitMs <> 0) or
+               (r.Capabilities.KeepAliveIntervalMs <> 0) then
+               begin
+               problems := problems + 'DECLARES THE BASE TRAIT, LISTED ELSEWHERE: ' + name + '; ';
+               end;
+            end;
+      finally
+         r.Free;
+      end;
+      end;
+
+   CheckTrue(Length(seen) > 0, 'the registry produced no network radios to check');
+
+   CheckStale(LIVENESS_BASE_TRAIT, 'base trait');
+   CheckStale(LIVENESS_OWN_WATCHDOG, 'own watchdog');
+   CheckStale(LIVENESS_REQUEST_REPLY, 'request/reply');
+   CheckStale(LIVENESS_KNOWINGLY_NONE, 'knowingly none');
+
+   // A name repeated within one list would hide a missing classification.
+   for i := 0 to High(seen) - 1 do
+      begin
+      if NameInStringList(seen[i], Copy(seen, i + 1, Length(seen))) then
+         begin
+         problems := problems + 'DUPLICATE DISPLAY NAME: ' + seen[i] + '; ';
+         end;
+      end;
+
+   CheckEquals('', problems, 'every network radio says how its dead link is noticed');
+end;
+
+(* THE OTHER HALF: a serial link declares no silence limit and no keep-alive
+  -- a serial radio's dead link is GetIsConnected's SERIAL_RESPONSE_TIMEOUT
+  and MaintainSerialLink, never this trait. *)
+procedure TRadioKeepAliveTests.Test_NoSerialLinkDeclaresALiveness;
 var
    ids: TArray<string>;
    id: string;
-   link: TRadioLink;
    r: TFactoryRadioBase;
    declared: string;
    checked: integer;
 begin
-   BeginTest('Registry: the Flex API (network) is the one radio that declares a keep-alive or silence limit');
+   BeginTest('Registry: no radio declares a keep-alive or silence limit on a serial link');
    declared := '';
    checked := 0;
    ids := uRadioRegistry.RegisteredIds;
    for id in ids do
       begin
-      for link := Low(TRadioLink) to High(TRadioLink) do
+      if not uRadioRegistry.SupportsSerialId(id) then
          begin
-         if ((link = rlSerial) and not uRadioRegistry.SupportsSerialId(id)) or
-            ((link = rlNetwork) and not uRadioRegistry.SupportsNetworkId(id)) then
-            begin
-            Continue;
-            end;
-         r := uRadioRegistry.CreateInstanceForLinkId(id, link);
-         if r = nil then
-            begin
-            Continue;
-            end;
-         try
-            Inc(checked);
-            if (r.Capabilities.KeepAliveIntervalMs <> 0) or
-               (r.Capabilities.LinkSilenceLimitMs <> 0) then
-               begin
-               if link = rlSerial then
-                  begin
-                  declared := declared + uRadioRegistry.DisplayNameId(id) + '/serial ';
-                  end
-               else
-                  begin
-                  declared := declared + uRadioRegistry.DisplayNameId(id) + '/network ';
-                  end;
-               end;
-         finally
-            r.Free;
+         Continue;
          end;
+      r := uRadioRegistry.CreateInstanceForLinkId(id, rlSerial);
+      if r = nil then
+         begin
+         Continue;
          end;
+      try
+         Inc(checked);
+         r.DeclareLinkLiveness(False);
+         if (r.Capabilities.KeepAliveIntervalMs <> 0) or
+            (r.Capabilities.LinkSilenceLimitMs <> 0) then
+            begin
+            declared := declared + uRadioRegistry.DisplayNameId(id) + ' ';
+            end;
+      finally
+         r.Free;
+      end;
       end;
 
-   CheckTrue(checked > 0, 'the registry produced no radios to check');
-   CheckEquals('Flex 6000+/network ', declared,
-               'exactly one radio declares a keep-alive, and it is the SmartSDR API driver -- ' +
-               'the only one with a SendKeepAlive behind it');
+   CheckTrue(checked > 0, 'the registry produced no serial radios to check');
+   CheckEquals('', declared, 'a serial link declares no liveness trait');
 end;
 
 procedure TRadioKeepAliveTests.Test_FlexPingsEverySecondAfterTheHandshake;
@@ -307,7 +495,8 @@ procedure TRadioKeepAliveTests.RunAllTests;
 begin
    Test_KeepAliveDue_Arithmetic;
    Test_LinkSilence_Arithmetic;
-   Test_OnlyTheFlexAPIDeclaresAKeepAlive;
+   Test_EveryNetworkRadioHasAClassifiedLiveness;
+   Test_NoSerialLinkDeclaresALiveness;
    Test_FlexPingsEverySecondAfterTheHandshake;
    Test_FlexSilencePastTheLimitDropsTheLink;
    Test_RadioWithoutTheTrait_NeitherPingsNorDrops;

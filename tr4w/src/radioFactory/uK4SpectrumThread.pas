@@ -48,6 +48,17 @@ const
    // The stream is served on the CAT port plus one.  9200 -> 9201 by default.
    K4_SPECTRUM_PORT_OFFSET = 1;
 
+   (* HOW LONG THE PANADAPTER SOCKET MAY BE SILENT BEFORE THIS THREAD DROPS IT
+     (issue #456).  The socket never writes, so a pulled cable left it
+     half-open: no reset arrives, because the OS only gives up on data WE sent
+     (the #455 measurement).  Frames arrive continuously -- #FPS is 1..30, so
+     at the slowest setting a frame a second -- and five seconds is at least
+     five missed frames, the same figure as the CAT link's
+     K4_NETWORK_LINK_SILENCE_LIMIT_MS.  A GUESS NOT YET MEASURED: whether the
+     K4 keeps sending frames while transmitting or with its display off
+     (docs/BENCH_QUEUE.md).  A false trip costs a reconnect, not the radio. *)
+   K4_SPECTRUM_SILENCE_LIMIT_MS = 5000;
+
 type
    TK4SpectrumThread = class(TThread)
    private
@@ -63,6 +74,14 @@ type
       FLinkUp: Boolean;
       FReconnectDelay: Integer;
       FResolveReported: Boolean;   // the name was logged; cleared when it resolves
+      FLastHeardTick: QWord;       // last bytes read, or the link opening; this thread only
+
+      (* SET FROM ANOTHER THREAD (TK4Radio's Connect/Disconnect, on the polling
+        thread), read here.  Plain Booleans: each is a single aligned byte
+        written by one side and only polled by this loop, which rereads it
+        every pass, so a late read costs at most one WAIT_SLICE_MS. *)
+      FHeld: Boolean;              // the CAT link is down: hold the pan closed
+      FRetryNow: Boolean;          // the CAT link is back: end the back-off now
 
       procedure OpenLink;
       procedure CloseLink;
@@ -78,10 +97,22 @@ type
                          ALogger: TLogLogger; const ARadioName: string);
       destructor Destroy; override;
 
+      (* THE PAN FOLLOWS THE CAT LINK (issue #456).  TK4Radio.Disconnect holds
+        it: this thread closes its socket and stops trying.  TK4Radio.Connect
+        resumes it: the back-off is cut short and it reconnects at once, so a
+        replugged cable brings the pan back without reopening the window and
+        without sitting out a 30-second back-off.  Neither call blocks or
+        frees anything; the thread object lives until StopSpectrum. *)
+      procedure HoldLink;
+      procedure ResumeLink;
+
       property LinkUp: Boolean read FLinkUp;
    end;
 
 implementation
+
+uses
+   uFactoryRadioBase;   // LinkSilenceExceeded -- the one silence arithmetic
 
 const
    CONNECT_TIMEOUT_MS = 5000;
@@ -145,14 +176,32 @@ begin
    FreeAndNil(FClient);
 end;
 
+procedure TK4SpectrumThread.HoldLink;
+begin
+   FHeld := True;
+end;
+
+procedure TK4SpectrumThread.ResumeLink;
+begin
+   (* Cut a back-off short only when there is one to cut: a pan that was never
+     held (a CAT Connect with the pan already streaming) keeps its state, so
+     a later failure still backs off normally. *)
+   if FHeld or (not FLinkUp) then
+      begin
+      FRetryNow := True;
+      end;
+   FHeld := False;
+end;
+
 procedure TK4SpectrumThread.WaitInterruptibly(AMilliseconds: Integer);
 var
    waited: Integer;
 begin
    waited := 0;
 
-   // Sliced, so a 30-second backoff does not make shutdown take 30 seconds.
-   while (waited < AMilliseconds) and (not Terminated) do
+   // Sliced, so a 30-second backoff does not make shutdown take 30 seconds --
+   // and so a ResumeLink (the CAT link is back) ends it at once.
+   while (waited < AMilliseconds) and (not Terminated) and (not FRetryNow) do
       begin
       Sleep(WAIT_SLICE_MS);
       Inc(waited, WAIT_SLICE_MS);
@@ -201,6 +250,11 @@ begin
 
    FLinkUp := True;
    FReconnectDelay := RECONNECT_INITIAL_MS;
+   FRetryNow := False;
+
+   // The silence clock starts when the link opens, not when the attempt
+   // began: a connect may take up to CONNECT_TIMEOUT_MS.
+   FLastHeardTick := GetTickCount64;
 
    if Assigned(FLogger) then
       begin
@@ -236,6 +290,13 @@ begin
 
    if available <= 0 then
       begin
+      (* NOTHING THIS PASS: is the link silent past the limit?  The arithmetic
+        is the radio base's own (LinkSilenceExceeded), not a copy.  Raising
+        takes Execute's one failure path: WARN once, close, back off. *)
+      if LinkSilenceExceeded(GetTickCount64, FLastHeardTick, K4_SPECTRUM_SILENCE_LIMIT_MS) then
+         begin
+         raise Exception.CreateFmt('no data for more than %d ms', [K4_SPECTRUM_SILENCE_LIMIT_MS]);
+         end;
       Exit;
       end;
 
@@ -246,6 +307,8 @@ begin
       begin
       Exit;
       end;
+
+   FLastHeardTick := GetTickCount64;
 
    // TIdBytes and TBytes are both `array of Byte` but they are DISTINCT named
    // types, so this is a copy rather than a cast.  One memcpy per socket read
@@ -281,6 +344,25 @@ procedure TK4SpectrumThread.Execute;
 begin
    while not Terminated do
       begin
+      (* HELD: the CAT link is down (TK4Radio.Disconnect).  Close the pan's
+        socket and do not try to reopen it until ResumeLink. *)
+      if FHeld then
+         begin
+         if FLinkUp then
+            begin
+            if Assigned(FLogger) then
+               begin
+               FLogger.Info('[%s spectrum] CAT link down; holding the panadapter link',
+                            [FRadioName]);
+               end;
+            CloseLink;
+            end;
+         // A plain Sleep, not WaitInterruptibly: that returns at once while
+         // FRetryNow is set, and a hold and a resume racing would spin here.
+         Sleep(WAIT_SLICE_MS);
+         Continue;
+         end;
+
       try
          if FLinkUp then
             begin
@@ -306,7 +388,17 @@ begin
 
             CloseLink;
             WaitInterruptibly(FReconnectDelay);
-            GrowBackoff;
+            if FRetryNow then
+               begin
+               // ResumeLink ended the wait: the CAT link is back, so the pan
+               // tries at once and from the start of the back-off.
+               FRetryNow := False;
+               FReconnectDelay := RECONNECT_INITIAL_MS;
+               end
+            else
+               begin
+               GrowBackoff;
+               end;
             end;
       end;
       end;

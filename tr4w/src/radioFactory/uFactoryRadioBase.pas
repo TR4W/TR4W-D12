@@ -1380,6 +1380,22 @@ Type TFactoryRadioBase = class(TObject)
         Flex still sends `keepalive disable`, so a stalled poller can never
         make the RADIO drop TR4W mid-contest.  See uRadioFlexAPI. *)
       function MaintainKeepAlive: boolean;
+
+      (* DECLARE THIS LINK'S LIVENESS NUMBERS (issue #457).  A radio whose
+        KeepAliveIntervalMs / LinkSilenceLimitMs depend on WHICH link it is on,
+        or that only means them once a login is through, declares them when
+        the link is known -- from its own Connect (K4, TCI) or once
+        authenticated (Kenwood LAN) -- by calling this.  A radio that declares
+        in its constructor (the Flex API) does not override it.
+
+        THE BASE DOES NOTHING.  It is public and virtual so a registry walk
+        (uTestRadioKeepAlive) can ask every radio, without a socket, what it
+        would declare on a network link: a trait set inside Connect is
+        otherwise invisible to anything that never connects.  An override
+        that sets a limit restarts the silence clock (UpdateLastValidResponse)
+        BEFORE the limit becomes visible, so a slow connect is not dropped at
+        once. *)
+      procedure DeclareLinkLiveness(aNetwork: boolean); virtual;
       property IsTransmitting: boolean read GetIsTransmitting;
       property IsReceiving: boolean read GetIsReceiving;
       property IsConnected: boolean read GetIsConnected;
@@ -3242,6 +3258,12 @@ begin
      The keep-alive is due at once on the new link (0 = never sent). *)
    Self.FLastHeardTick := GetTickCount64;
    Self.FKeepAliveSentTick := 0;
+end;
+
+procedure TFactoryRadioBase.DeclareLinkLiveness(aNetwork: boolean);
+begin
+   (* Nothing: see the declaration.  The two numbers stay whatever the
+     constructor declared (0 = off for every radio but the Flex API). *)
 end;
 
 procedure TFactoryRadioBase.SendKeepAlive;
