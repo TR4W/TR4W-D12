@@ -347,6 +347,25 @@ var
          end;
    end;
 
+   (* Parse and ask the log, WITHOUT adding: the question is whether this
+      QSO would be a dupe of what is already logged. *)
+   function WouldBeADupe(const aCall: string; const aExch: string;
+                         aBand: BandType; var aRX: ContestExchange): boolean;
+   begin
+      aRX := Default(ContestExchange);
+      ActiveMode := CW;
+      CallWindowString := CallString(aCall);
+      ExchangeErrorMessage := '';
+      Result := ParametersOkay(CallString(aCall), Str40(aExch), aBand, CW,
+                               14030000, aRX);
+      aRX.ceRecordKind := rkQSO;
+      aRX.ceContest := Contest;
+      if Result then
+         begin
+         Result := VisibleLog.QSOIsADupe(aRX);
+         end;
+   end;
+
 begin
    BeginTest('Test_MCDRealEngineParsesAndCountsPerBand');
    ctyPath := ExtractFilePath(ParamStr(0)) + '..' + PathDelim + '..' +
@@ -402,6 +421,18 @@ begin
       accepted := Enter('IK1QBT', '12', Band40, rx);
       CheckTrue(accepted, 'a serial alone is taken');
       CheckEquals(12, Integer(rx.NumberReceived), 'the serial alone');
+
+      (* "Each station may be worked only once per band" (cfQSOByBand): the
+         same call is a dupe on a band it was worked on and NOT on another,
+         member or not. *)
+      CheckTrue(WouldBeADupe('IU1XXX', '599 MC260', Band20, rx),
+                'IU1XXX again on 20 m is a dupe');
+      CheckFalse(WouldBeADupe('IU1XXX', '599 MC260', Band15, rx),
+                 'IU1XXX on 15 m is not a dupe');
+      CheckTrue(WouldBeADupe('IK1QBT', '599 001', Band20, rx),
+                'a non-member again on 20 m is a dupe');
+      CheckFalse(WouldBeADupe('IK1QBT', '599 001', Band15, rx),
+                 'the non-member on 15 m is not a dupe');
    finally
       mo.ClearAllMults;
       QualifiedDupes.Free;

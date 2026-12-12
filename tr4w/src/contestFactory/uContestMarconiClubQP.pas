@@ -68,7 +68,9 @@ http://www.gnu.org/licenses/gpl-3.0.txt
       "Members" (NY4I, 2026-12-10).
     * dupes -- "Each station may be worked only once per band": cfQSOByBand.
     * score -- "Total QSO Points by the Total Multipliers": the base.
-    * logs -- Cabrillo only, uploaded at the sponsor's portal: no e-mail.
+    * logs -- Cabrillo only, uploaded at the sponsor's portal, not e-mailed as an
+      attachment. The Cabrillo header DOES carry an EMAIL tag: the sponsor's
+      robot confirms the log to that address (review of 2026-12).
       CONTEST: MCD-QSO-PARTY (issue #450, DXLog's CABRILLO_CONTEST_NAME; the
       rules name none). QSO line: freq mode date time mycall sentRST
       sentExch call rcvdRST rcvdExch (DXLog's CABRILLO_LINE).
