@@ -8496,3 +8496,20 @@ Log text only; no keying behaviour changed. Unit tests pin the text (`uTestKeyer
 - [ ] **#439, empty slot.** One radio configured, the other slot empty, DEBUG: after each radio setup the empty slot logs ONE line, `[Radio 2 config] radio=NONE: no radio is configured in this slot` (or `Radio 1`), not a `[ config]` block of three.
 - [ ] **#439, FT-857 speed.** FT-857 (or any binary Yaesu), CW SPEED SYNC off: `[SetCWSpeed] not supported by Yaesu FT-857 (... said once per connection)` once per link-up. NOTE: the only caller that reaches it is the poller's speed push at link-up, so this was ALREADY once per connection; if the tester's 27 lines were 27 link-ups, the count does not fall. Count the `Radio connected` lines beside them.
 - [ ] **Club member number out of MY STATE (PCC, Arktika Spring, Marconi Club QSO Party).** New Contest for each: tick the club box and the row reads the member number and queues MY MEMBER NO (not MY STATE); Marconi refuses a value that is not MC and digits. Edit QSO: the MY MEMBER NO box is editable in all three. With a member number set and MY STATE FL, the sent-exchange display, the F2 CQ/exchange messages and the Cabrillo/ADIF sent column carry the number (PCC: the serial with /M), never FL; with no number, the serial. Open an OLD PCC or Arktika database (number in MY STATE): it still sends the number. ADIF export of a member QSO writes MY_SIG PCC / ARKTIKA / MARCONICLUB with MY_SIG_INFO the number, and no MY_STATE for an old row's number.
+
+## Added 2026-12-12 -- radio writes off the UI thread (issue 425, stages 1-3; radio-factory)
+
+Unit tests pin the queue (uTestRadioSendQueue, 22 tests, incl. Test_EnqueueNeverWaitsOnABlockedWrite); no radio has been run with it. The original fault was a Raspberry Pi with a switched-off network K4.
+
+- [ ] **A dead network radio no longer freezes the entry window (issue 425, radio send queue).** K4 (or Flex / IC-7760) over the network, CW by CAT. Switch the radio off or pull its network cable, press Enter on a call. The window keeps answering keystrokes at once; tr4w.log shows the send queued and the write failing on the send thread, not on the main thread (no "radio write on the MAIN thread" error line).
+- [ ] **CW by CAT still keys in order on each bench radio.** K4 serial and network, Flex, IC-7760 serial and network, TS-590, IC-718: send F1 then F2 back to back; both go out in order with the usual gap. ESC mid-message stops it and the text queued behind it does not go out after the stop.
+- [ ] **Unkey is never lost.** Send a long CW message, press ESC, then close TR4W at once: the rig is not left keyed.
+- [ ] **A reconnect after the radio returns.** With the radio switched off for a minute, switch it on: the link comes back and the first command after it goes out (no stale queued CW is sent late; if one is, say so on issue 425, point 3).
+
+## Added 2026-12-12 -- a pulled cable on a network K4 is noticed in about 5 s (issue 455; radio-factory)
+
+Unit tests pin the declaration (`uTestRadioKeepAlive`): a network K4 declares a 5 s silence limit from `Connect`, a serial one none. The log of the 2026-12-12 test showed 30 s before the change. Nothing has run on the radio since.
+
+- [ ] **#455, K4 on the network.** TRACE on. Pull the K4's network cable with TR4W connected. The frequency turns red within about 5 s of the last PONG, and tr4w.log has a silence/link-lost line at about that time, not a `Socket Error # 10054` 30 s later. Plug it back in: it reconnects without a restart.
+- [ ] **#455, a slow link must not drop.** K4 over Wi-Fi or a loaded network for ten minutes: no link-lost line while the radio is answering. If it drops with the radio healthy, the 5 s limit (`K4_NETWORK_LINK_SILENCE_LIMIT_MS`) is too short for that network.
+- [ ] **#455, serial K4 unchanged.** A K4 on USB serial: pull the USB cable; the existing serial liveness (3 s) still turns the frequency red, nothing new is logged.
