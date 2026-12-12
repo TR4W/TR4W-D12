@@ -1229,12 +1229,15 @@ function TIcomRadio.GetIsOperational: boolean;
 begin
   if IsNetworkConnection then
     // Operational requires BOTH a completed handshake (state = icsConnected)
-    // AND fresh inbound CI-V data.  Icom's UDP transport is connectionless and
-    // has no socket-close signal, so a powered-off radio leaves the session in
-    // icsConnected indefinitely (unlike the K4's TCP socket, which simply
-    // breaks).  The CI-V-freshness gate is what surfaces "radio lost" -- it
-    // drives the red freq display and the UDP RadioInfo IsConnected=False via
-    // the polling thread's SetRadioAlertState.  Issue #1062.
+    // AND fresh inbound CI-V data.  Neither transport reports a pulled cable
+    // by itself.  Icom's UDP session is ended by the transport's own ping
+    // watchdog (ICOM_PING_DEAD_TIMEOUT_MS, about 3 s).  This CI-V freshness
+    // gate also catches a radio whose pings continue after its CI-V has
+    // stopped, and it is what drives the red freq display and the UDP
+    // RadioInfo IsConnected=False via the polling thread's SetRadioAlertState.
+    // Issue #1062.  A TCP radio's socket stays 'connected' until the OS gives
+    // up retransmitting (about 30 s measured on a K4, issue #455), unless the
+    // driver declares LinkSilenceLimitMs.
      begin
      Result := (FNetworkTransport <> nil) and
                (FNetworkTransport.State = icsConnected) and

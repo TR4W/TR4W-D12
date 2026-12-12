@@ -583,6 +583,12 @@ begin
    if aNetwork then
       begin
       FCapabilities.LinkSilenceLimitMs := K4_NETWORK_LINK_SILENCE_LIMIT_MS;
+      (* THE SILENCE CLOCK STARTS NOW, NOT AT THE TOP OF Connect (radio-factory
+        review, 2026-12-12).  ResetPerLinkState stamped it before a socket
+        connect that may take up to INDY_LINK_CONNECT_TIMEOUT_MS (5 s), so a
+        slow but successful connect (a VPN, a remote K4) was already as old as
+        the limit and the first tick dropped the new link. *)
+      Self.UpdateLastValidResponse;
       end
    else
       begin

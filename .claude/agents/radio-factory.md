@@ -280,13 +280,33 @@ only on the two numbers: silence (nothing received, stamped in
 WARN + `Disconnect` + the normal reconnect back-off; else the virtual
 `SendKeepAlive` when due. Arithmetic is the pure `KeepAliveDue` /
 `LinkSilenceExceeded` (a "heard" stamp later than the clock read is NOT
-silence -- cross-thread race). **Only `TFlexAPI` declares it** (`ping` every
-1 s after the H line, 10 s limit), pinned over the whole registry by
-`uTestRadioKeepAlive`. A radio that declares a silence limit MUST call
-`UpdateLastValidResponse` on every frame. `keepalive disable` is still sent
-(NY4I: switch to `enable` only after a bench); `ping` is spelled from
-AetherSDR, not Flex docs. `TFlexAPI.NextSeq` is `InterlockedIncrement` now
-(three threads send).
+silence -- cross-thread race). `TFlexAPI` declares it in its constructor
+(`ping` every 1 s after the H line, 10 s limit). A radio that declares a
+silence limit MUST call `UpdateLastValidResponse` on every frame. `keepalive
+disable` is still sent (NY4I: switch to `enable` only after a bench); `ping`
+is spelled from AetherSDR, not Flex docs. `TFlexAPI.NextSeq` is
+`InterlockedIncrement` now (three threads send).
+
+**A PULLED CABLE DOES NOT BREAK A TCP SOCKET** (issue #455, 2026-12-12,
+measured). `SocketIsConnected` stays True and a blocked `ReadLn` waits; the
+link only dies when the OS gives up retransmitting something WE wrote and
+resets it (`EIdSocketError 10054`) -- about 30 s on Windows for a K4 writing
+`PING;` every second (tr4w.log 08:14:31 last PONG -> 08:15:01). A TCP radio
+that writes nothing never hears it at all. So liveness on a network link is
+ONE of: the base trait above; a driver's own watchdog (the Icom LAN transport:
+`ICOM_PING_DEAD_TIMEOUT_MS` 3000, checked on the 500 ms ping timer --
+measured 3328 ms, 08:40:24 -- plus `CivDataFresh` 3 s gating
+`IsOperational`); a request/reply driver failing its own query (FLRig 1 s,
+Commander 0.5 s reply timeouts); or NOTHING (Kenwood LAN, TCI, HamLib -- OS
+reset only, or never). The base's 5 s `SERIAL_RESPONSE_TIMEOUT` is the
+SERIAL arm of `GetIsConnected` only. **The K4's limit (5 s, declared from
+`Connect` by `DeclareLinkSilenceLimit`, network only, which also restarts the
+silence clock so a slow connect is not dropped at once) is in, commit
+`a64a188c9` and the margin fix after it, 2026-12-12; not yet run on the radio.** The K4
+spectrum socket (`uK4SpectrumThread`) never writes and has no silence check,
+so a pull leaves it half-open. A trait declared in `Connect` is invisible to a
+registry walk that never connects: the "only Flex declares it" pin cannot see
+the K4's.
 
 **PTT BY CAT IS THREE-STATE KNOWLEDGE, BECAUSE "NOT LISTED" IS NOT "LACKS"**
 (issue 36, 2026-11-22, NOT bench-tested). `TRadioCapabilities.PTTByCAT:

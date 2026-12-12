@@ -284,9 +284,15 @@ begin
                   'and still no base keep-alive');
       CheckTrue(K4_NETWORK_LINK_SILENCE_LIMIT_MS < 10000,
                 'under the K4 server''s own 10 s');
+      t0 := GetTickCount64;   (* declaring restarts the silence clock: the margin at connect *)
       CheckFalse(r.Tick(t0 + K4_NETWORK_LINK_SILENCE_LIMIT_MS div 2), 'half the limit: still up');
-      CheckTrue(r.Tick(t0 + K4_NETWORK_LINK_SILENCE_LIMIT_MS + 1),
+      CheckTrue(r.Tick(t0 + K4_NETWORK_LINK_SILENCE_LIMIT_MS + 50),
                 'nothing heard for more than the limit: the link is dropped');
+
+      r.ProcessMsg('PONG');   (* every frame, a PONG included, is the radio being heard *)
+      t0 := GetTickCount64;
+      CheckFalse(r.Tick(t0 + K4_NETWORK_LINK_SILENCE_LIMIT_MS - 100),
+                 'a PONG restarts the clock: a tick just inside the limit is not silence');
 
       r.DeclareFor(False);
       CheckEquals(0, integer(r.Capabilities.LinkSilenceLimitMs),
