@@ -46,6 +46,7 @@ type
       procedure Test_TheScoreIsRebuiltOnAChangeAtMostEveryMinInterval;
       procedure Test_TheScoreIsRebuiltOnTheHeartbeatWithNoChange;
       procedure Test_TheQthGridIsTheStationsSixCharactersWhenItIsTheSameSquare;
+      procedure Test_Grid6IsAllCapitals;
       procedure Test_AFailedLogReadKeepsTheLastScore;
       procedure Test_AnEmptyLogReadSuccessfullyPublishesZeros;
    end;
@@ -227,6 +228,20 @@ begin
    CheckTrue(ScoreRebuildDue(False, High(Int64)), 'never built is long ago');
 end;
 
+(* THE SCOREBOARD DOCUMENT'S EXAMPLE IS <grid6>FN36QA</grid6> (NY4I, 2026-12-12).
+   The sub-square used to be lower-cased; whatever the operator typed, the
+   field is all capitals. *)
+procedure TScoreBreakdownTests.Test_Grid6IsAllCapitals;
+begin
+   BeginTest('Test_Grid6IsAllCapitals');
+   CheckEquals('FN36QA', ScoreboardGrid6('FN36qa'), 'a lower-case sub-square');
+   CheckEquals('FN36QA', ScoreboardGrid6('fn36qa'), 'all lower case');
+   CheckEquals('FN36QA', ScoreboardGrid6('FN36QA'), 'already capitals');
+   CheckEquals('FN36QA', ScoreboardGrid6('FN36qa76'), 'an eight-character locator is cut to six');
+   CheckEquals('EL88', ScoreboardGrid6('el88'), 'four characters stay four');
+   CheckEquals('', ScoreboardGrid6(''), 'none');
+end;
+
 (* RTC 2026-11-01: MY GRID EL88pa saved, the contest's four-character EL88
    resolved, grid4 posted. The station's six characters win when they are the
    contest's square. *)
@@ -330,6 +345,7 @@ begin
    Test_TheScoreIsRebuiltOnAChangeAtMostEveryMinInterval;
    Test_TheScoreIsRebuiltOnTheHeartbeatWithNoChange;
    Test_TheQthGridIsTheStationsSixCharactersWhenItIsTheSameSquare;
+   Test_Grid6IsAllCapitals;
 end;
 
 end.

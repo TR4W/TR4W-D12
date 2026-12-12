@@ -107,6 +107,14 @@ function RebuildScoreXml(aReader: TScoreTotalsReader; aBuilder: TScoreXmlBuilder
    is stale or mistyped and does not override. *)
 function QthGrid(const aStation, aContest: string): string;
 
+(* THE SIX CHARACTERS OF <grid6>, ALL UPPER CASE (NY4I, 2026-12-12). The
+   scoreboard document's own example is <grid6>FN36QA</grid6>, and the RSGB VHF
+   Handbook and ADIF both write a locator in capitals. Until then the sub-square
+   was lower-cased ("FN36qa") on the strength of a comment that said it was the
+   Maidenhead convention, and no spec backed it. A grid shorter than six
+   characters is returned as it is, upper-cased. *)
+function ScoreboardGrid6(const aGrid: string): string;
+
 implementation
 
 uses
@@ -242,6 +250,11 @@ begin
          end;
       end;
    Result := station;
+end;
+
+function ScoreboardGrid6(const aGrid: string): string;
+begin
+   Result := UpperCase(Copy(aGrid, 1, 6));
 end;
 
 end.

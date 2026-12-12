@@ -432,8 +432,9 @@ begin
   //                  [REPORT]/_LOCATION (where users typically enter it).
   //   <stprvoth>:    MY STATE CFG, falling back to Cabrillo summary
   //                  [REPORT]/_ADDRESS-STATE-PROVINCE.
-  //   <grid4>/<grid6>: <grid6> when the operator's grid is 6+ chars (use
-  //                    subsquare lowercased per Maidenhead convention);
+  //   <grid4>/<grid6>: <grid6> when the operator's grid is 6+ chars (all
+  //                    capitals, as the scoreboard document's example
+  //                    FN36QA; see ScoreboardGrid6);
   //                    <grid4> when 4 chars; nothing when empty.
   sDXCC    := '';
   if Settings.My.Call <> '' then
@@ -496,7 +497,7 @@ begin
   if Length(sGrid4) >= 6 then
      begin
      qth := qth + '<grid6>' +
-       XmlEscape(UpperCase(Copy(sGrid4, 1, 4)) + LowerCase(Copy(sGrid4, 5, 2))) +
+       XmlEscape(ScoreboardGrid6(sGrid4)) +
        '</grid6>'
      end
   else if Length(sGrid4) >= 4 then
