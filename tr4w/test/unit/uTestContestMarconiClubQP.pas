@@ -57,6 +57,7 @@ type
       procedure Test_MCDNewContestRefusesANonMemberNumber;
       procedure Test_MCDRealEngineParsesAndCountsPerBand;
       procedure Test_MCDCabrilloAndADIFColumns;
+      procedure Test_MCDCabrilloFixedColumnsAndSponsorDefaults;
       procedure Test_MCDSchedule;
       procedure Test_MCDMemberListIsConvertedAndValidated;
       procedure Test_MCDMemberNumberIsNeverAnADIFMyState;
@@ -481,6 +482,69 @@ begin
    end;
 end;
 
+(* THE SPONSOR'S REVIEW OF OUR TEST LOG (NY4I, 2026-12-12): Cabrillo 3.0
+   template columns -- calls 13, RST 3, exchange 6 -- so the fields start at
+   31 / 45 / 49 / 56 / 70 / 74; CATEGORY-TRANSMITTER ONE for a single-op log;
+   and a note when the EMAIL tag is blank. The line is built the way PostUnit
+   builds it, from the contest's own format, and every column is measured. *)
+procedure TContestMarconiClubQPTests.Test_MCDCabrilloFixedColumnsAndSponsorDefaults;
+var
+   contestObject: TContestBase;
+   member: TMyStationExchange;
+   qso: ContestExchange;
+   ctx: TCabrilloQSOContext;
+   firstPart: string;
+   line: string;
+   other: TContestBase;
+begin
+   BeginTest('Test_MCDCabrilloFixedColumnsAndSponsorDefaults');
+   contestObject := MakeMCD(NoStation);
+   try
+      member := Default(TMyStationExchange);
+      member.MyState := 'MC260';
+      ctx := Default(TCabrilloQSOContext);
+      ctx.RSTSent := '599';
+      ctx.RSTReceived := '599';
+      qso := MCDQso(Band40, CW, '');
+      qso.RSTSent := 599;
+      qso.RSTReceived := 599;
+      qso.NumberSent := 7;
+      qso.NumberReceived := 1;
+
+      CheckEquals(13, contestObject.CabrilloCallWidth, 'the template gives a call 13 columns');
+      CheckEquals('ONE', contestObject.CabrilloDefaultTransmitter, 'a single-op log states ONE');
+      CheckTrue(contestObject.CabrilloUsesEmailTag, 'the robot replies by e-mail');
+
+      (* 'QSO: ' + freq + mode + date + time + sent call, as PostUnit writes it. *)
+      firstPart := Format('QSO: %5s %s %s %-*s ',
+                          ['7000', 'CW', '2026-12-10 0922',
+                           contestObject.CabrilloCallWidth, 'IU1XXX']);
+      line := Format(contestObject.CabrilloQSOLineFormat,
+                     [firstPart,
+                      contestObject.FormatCabrilloSentExchange(member, qso, ctx),
+                      'IK1QBT',
+                      contestObject.FormatCabrilloReceivedExchange(member, qso, ctx),
+                      '']);
+      CheckEquals('QSO:  7000 CW 2026-12-10 0922 IU1XXX        599 MC260  IK1QBT        599 001   '
+                  + #13#10, line, 'the whole line');
+      CheckEquals(31, Pos('IU1XXX', line), 'sent call starts at column 31');
+      CheckEquals(45, Pos('599 MC260', line), 'sent RST starts at column 45');
+      CheckEquals(49, Pos('MC260', line), 'sent exchange starts at column 49');
+      CheckEquals(56, Pos('IK1QBT', line), 'received call starts at column 56');
+      CheckEquals(70, Pos('599 001', line), 'received RST starts at column 70');
+      CheckEquals(74, Pos('001', Copy(line, 70, MaxInt)) + 69, 'received exchange starts at column 74');
+
+      (* ANOTHER CONTEST IS UNTOUCHED: the call stays 7, no default transmitter,
+         no e-mail note. *)
+      other := ContestIdentity(CQWWCW);
+      CheckEquals(7, other.CabrilloCallWidth, 'CQ WW keeps its seven-column call');
+      CheckEquals('', other.CabrilloDefaultTransmitter, 'CQ WW states no transmitter');
+      CheckFalse(other.CabrilloUsesEmailTag, 'CQ WW has no e-mail note');
+   finally
+      contestObject.Free;
+   end;
+end;
+
 (* "Date: January 2, 2027 Time: 07:00 UTC - 21:00 UTC". *)
 procedure TContestMarconiClubQPTests.Test_MCDSchedule;
 var
@@ -647,6 +711,7 @@ begin
    Test_MCDNewContestRefusesANonMemberNumber;
    Test_MCDRealEngineParsesAndCountsPerBand;
    Test_MCDCabrilloAndADIFColumns;
+   Test_MCDCabrilloFixedColumnsAndSponsorDefaults;
    Test_MCDSchedule;
    Test_MCDMemberListIsConvertedAndValidated;
    Test_MCDMemberNumberIsNeverAnADIFMyState;

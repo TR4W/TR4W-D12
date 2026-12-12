@@ -152,6 +152,10 @@ type
       function GetCabrilloReceivedExchange(const aMy: TMyStationExchange;
                                            const aQso: ContestExchange;
                                            const aCtx: TCabrilloQSOContext): string; override;
+      function GetCabrilloCallWidth: integer; override;
+      function GetCabrilloQSOLineFormat: string; override;
+      function GetCabrilloDefaultTransmitter: string; override;
+      function GetCabrilloUsesEmailTag: boolean; override;
       function GetFlags: TContestFlags; override;
       function GetIsUSQSOParty: boolean; override;
       (* 5 for a member, 1 otherwise -- see the header. *)
@@ -569,6 +573,16 @@ begin
       end;
 end;
 
+(* THE CABRILLO 3.0 TEMPLATE'S FIXED COLUMNS -- the sponsor's review of our
+   test log (NY4I, 2026-12-12): calls 13, RST 3, exchange 6, so the fields
+   start at columns 31 / 45 / 49 / 56 / 70 / 74. The existing helpers give
+   'RST exchange'; this re-seats the two halves in a 3 and a 6 column field. *)
+function MarconiRSTAndExchangeColumns(const aHelperText: string): string;
+begin
+   Result := Format('%-3s %-6s', [Copy(aHelperText, 1, 3),
+                                  Trim(Copy(aHelperText, 5, MaxInt))]);
+end;
+
 function TContestMarconiClubQP.GetCabrilloSentExchange(const aMy: TMyStationExchange;
                                                        const aQso: ContestExchange;
                                                        const aCtx: TCabrilloQSOContext): string;
@@ -578,11 +592,11 @@ begin
    number := ExchangeMemberNumber(aMy);
    if number <> '' then
       begin
-      Result := CabrilloSentRSTState(MyStationExchangeWithState(aMy, number), aQso, aCtx);
+      Result := MarconiRSTAndExchangeColumns(CabrilloSentRSTState(MyStationExchangeWithState(aMy, number), aQso, aCtx));
       end
    else
       begin
-      Result := CabrilloSentRSTQSONumber(aMy, aQso, aCtx);
+      Result := MarconiRSTAndExchangeColumns(CabrilloSentRSTQSONumber(aMy, aQso, aCtx));
       end;
 end;
 
@@ -598,12 +612,34 @@ begin
       begin
       ctx := aCtx;
       ctx.HisQTH := UpperCase(Trim(string(aQso.QTHString)));
-      Result := CabrilloReceivedRSTQTH(aMy, aQso, ctx);
+      Result := MarconiRSTAndExchangeColumns(CabrilloReceivedRSTQTH(aMy, aQso, ctx));
       end
    else
       begin
-      Result := CabrilloReceivedRSTQSONumber(aMy, aQso, aCtx);
+      Result := MarconiRSTAndExchangeColumns(CabrilloReceivedRSTQSONumber(aMy, aQso, aCtx));
       end;
+end;
+
+function TContestMarconiClubQP.GetCabrilloCallWidth: integer;
+begin
+   Result := 13;
+end;
+
+(* sFirstPart already ends with the sent call (13) and its space; then his
+   RST and exchange (10), a space, his call (13), a space, hers (10). *)
+function TContestMarconiClubQP.GetCabrilloQSOLineFormat: string;
+begin
+   Result := '%s%s %-13s %s%s' + #13#10;
+end;
+
+function TContestMarconiClubQP.GetCabrilloDefaultTransmitter: string;
+begin
+   Result := 'ONE';
+end;
+
+function TContestMarconiClubQP.GetCabrilloUsesEmailTag: boolean;
+begin
+   Result := True;
 end;
 
 function TContestMarconiClubQP.GetFlags: TContestFlags;

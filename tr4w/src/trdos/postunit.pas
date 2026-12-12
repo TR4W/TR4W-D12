@@ -3515,6 +3515,19 @@ function tGenerateSummaryPortionOfCabrilloFile( const aCallsign: string;
          #13#10'CALLSIGN: %s'#13#10'CONTEST: %s'#13#10'CLAIMED-SCORE: %d'#13#10,
          [ T2, T3, aClaimedScore ] ) );
 
+      (* A SPONSOR WHOSE ROBOT REPLIES BY E-MAIL (Marconi Day's confirmation)
+        gets one note when the EMAIL tag is blank; the file is written all the
+        same. Silent on screen in a headless run (MainUnit.ShowMessage). *)
+      if ContestIdentity( Contest ).CabrilloUsesEmailTag and
+         ( Trim( CabrilloTagText( ctEmail ) ) = '' ) then
+         begin
+         logger.Warn( 'Cabrillo export: the EMAIL tag is blank, and this ' +
+            'contest''s robot sends its confirmation by e-mail' );
+         ShowMessage( 'The EMAIL header tag is blank. This contest''s robot ' +
+            'sends its confirmation by e-mail, so add yours in the Cabrillo ' +
+            'summary window. The file is written without it.' );
+         end;
+
       for TempTag := Low( CabrilloTags ) to High( CabrilloTags ) do
          begin
          (* OPERATORS IS WRITTEN FOR EVERY CONTEST, ERMAK ONES INCLUDED (issue
@@ -3524,6 +3537,18 @@ function tGenerateSummaryPortionOfCabrilloFile( const aCallsign: string;
            ERMAK switch that remained, were deleted with issue 74
            (2026-11-22). *)
          GetCabrilloTagText( TempTag );
+         (* A SINGLE-OP LOG'S BLANK CATEGORY-TRANSMITTER takes the contest's own
+           default -- Marconi Day's sponsor asks for ONE (the review, 2026-12-12).
+           The base's is '', so no other contest changes. The operator's value
+           always wins, and a multi-op log never gets it. *)
+         if ( TempTag = ctCategoryTransmitter ) and
+            ( TempBuffer2[ 0 ] = #0 ) and
+            ( Settings.Contest.CategoryOperator <> coMULTIOP ) and
+            ( ContestIdentity( Contest ).CabrilloDefaultTransmitter <> '' ) then
+            begin
+            SetCharBuffer( TempBuffer2,
+               ContestIdentity( Contest ).CabrilloDefaultTransmitter );
+            end;
          (* A BLANK TAG IS LEFT OUT, categories included (NY4I, 2026-12-11; it
            was "except a category" from 2026-10-29). OPERATORS is the one
            exception. See uCbrSum.CabrilloHeaderTagLine. *)
@@ -3885,11 +3910,13 @@ procedure CollectCabrilloActivations( aActivations: TCabrilloActivations;
                    end;
                 sFirstPart :=
                    sysutils.Format
-                   ( sPrefix + '%5s %s %d-%.2d-%.2d %.2d%.2d %-7s ',
+                   ( sPrefix + '%5s %s %d-%.2d-%.2d %.2d%.2d %-*s ',
                    [ string( Freq ), string( ModeString ),
                    TempRXData.tSysTime.qtYear + 2000, TempRXData.tSysTime.qtMonth,
                    TempRXData.tSysTime.qtDay, TempRXData.tSysTime.qtHour,
                    TempRXData.tSysTime.qtMinute,
+                   (* 7 unless the contest's sponsor reads fixed columns. *)
+                   exportContest.CabrilloCallWidth,
                    (* THE QSO'S OWN CALL, or its activation's -- lineCall. *)
                    lineCall ] );
                 {

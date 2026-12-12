@@ -96,6 +96,8 @@ const
       classless one with a plain TContestBase -- so no second copy of the
       layout exists anywhere to drift. *)
    CabrilloQSOLineFormatDefault = '%s%s%-15s%-10s %-5s' + #13#10;
+   (* The width every contest has padded its own call to. *)
+   CabrilloCallWidthDefault = 7;
 
    (* THE DOMESTIC-COUNTRY GROUPS SEVERAL CONTESTS NAME -- M7a, 2026-10-02.
 
@@ -2064,6 +2066,25 @@ type
          until it overrides. *)
       function GetCabrilloQSOLineFormat: string; virtual;
 
+      (* THE WIDTH OF THE CALL COLUMNS A QSO: LINE PADS TO -- the Marconi Day
+         review (NY4I, 2026-12-12). The Cabrillo 3.0 template gives each call 13
+         columns; every contest wrote 7 for its own call, and 7 is the base's
+         answer so no other line moves. A contest whose sponsor's robot reads
+         fixed columns states 13 here and lays its exchange columns out to
+         match. *)
+      function GetCabrilloCallWidth: integer; virtual;
+
+      (* A CATEGORY-TRANSMITTER THE HEADER STATES WHEN THE OPERATOR LEFT IT
+         BLANK, for a single-op log: '' (none) in the base. Marconi Day's
+         sponsor asks for ONE. An operator's own value always wins, and a
+         multi-op log never gets the default. *)
+      function GetCabrilloDefaultTransmitter: string; virtual;
+
+      (* DOES THE SPONSOR REPLY BY E-MAIL TO THE EMAIL HEADER TAG? False in the
+         base. True makes the Cabrillo export say, once, that the tag is blank
+         -- the file is still written. *)
+      function GetCabrilloUsesEmailTag: boolean; virtual;
+
       (* THE CONTEST'S BONUS STATIONS -- declared data, M6. The base has none.
          See TBonusStation and BonusPoints. *)
       function GetBonusStations: TBonusStationList; virtual;
@@ -2201,6 +2222,9 @@ type
       property HostState: string read GetHostState;
 
       property CabrilloQSOLineFormat: string read GetCabrilloQSOLineFormat;
+      property CabrilloCallWidth: integer read GetCabrilloCallWidth;
+      property CabrilloDefaultTransmitter: string read GetCabrilloDefaultTransmitter;
+      property CabrilloUsesEmailTag: boolean read GetCabrilloUsesEmailTag;
 
       (* THE CONTEST'S NAME, for logging and for the "which class am I" question
          a bench session asks. Defaults to the enum's own spelling. *)
@@ -5667,6 +5691,21 @@ end;
 function TContestBase.GetCabrilloQSOLineFormat: string;
 begin
    Result := CabrilloQSOLineFormatDefault;
+end;
+
+function TContestBase.GetCabrilloCallWidth: integer;
+begin
+   Result := CabrilloCallWidthDefault;
+end;
+
+function TContestBase.GetCabrilloDefaultTransmitter: string;
+begin
+   Result := '';
+end;
+
+function TContestBase.GetCabrilloUsesEmailTag: boolean;
+begin
+   Result := False;
 end;
 
 function TContestBase.GetFlags: TContestFlags;
