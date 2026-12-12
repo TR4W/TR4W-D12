@@ -31,7 +31,8 @@ unit uTestRadioKeepAlive;
 interface
 
 uses
-   SysUtils, uTR4WTestFramework, uFactoryRadioBase, uRadioFlexAPI, uRadioRegistry;
+   SysUtils, uTR4WTestFramework, uFactoryRadioBase, uRadioFlexAPI, uRadioRegistry,
+   uRadioElecraftK4;
 
 type
    TRadioKeepAliveTests = class(TTestCase)
@@ -42,6 +43,7 @@ type
       procedure Test_FlexPingsEverySecondAfterTheHandshake;
       procedure Test_FlexSilencePastTheLimitDropsTheLink;
       procedure Test_RadioWithoutTheTrait_NeitherPingsNorDrops;
+      procedure Test_K4NetworkSilenceDropsTheLink_SerialNeverDoes;
    public
       procedure RunAllTests; override;
    end;
@@ -53,6 +55,14 @@ type
    public
       sent: string;
       procedure SendToRadio(s: string); overload; override;
+      function Tick(nowTick: QWord): boolean;
+   end;
+
+   (* THE K4, WITH THE LINK STATED WITHOUT A SOCKET (issue #455). Connect makes
+     this call; the test makes it directly. *)
+   TK4SilenceProbe = class(TK4Radio)
+   public
+      procedure DeclareFor(aNetwork: boolean);
       function Tick(nowTick: QWord): boolean;
    end;
 
@@ -69,6 +79,16 @@ begin
 end;
 
 function TFlexKeepAliveProbe.Tick(nowTick: QWord): boolean;
+begin
+   Result := MaintainKeepAliveAt(nowTick);
+end;
+
+procedure TK4SilenceProbe.DeclareFor(aNetwork: boolean);
+begin
+   DeclareLinkSilenceLimit(aNetwork);
+end;
+
+function TK4SilenceProbe.Tick(nowTick: QWord): boolean;
 begin
    Result := MaintainKeepAliveAt(nowTick);
 end;
@@ -236,6 +256,47 @@ begin
    end;
 end;
 
+(* THE PULLED CABLE (NY4I, 2026-12-12, issue #455): the K4 answered PING with
+   PONG every second until the cable came out and TR4W noticed 30 s later,
+   when the OS reset the connection. A network K4 now drops its own link after
+   K4_NETWORK_LINK_SILENCE_LIMIT_MS of nothing; a serial one never does, and it
+   adds no second PING (the driver sends its own). *)
+procedure TRadioKeepAliveTests.Test_K4NetworkSilenceDropsTheLink_SerialNeverDoes;
+var
+   r: TK4SilenceProbe;
+   t0: QWord;
+begin
+   BeginTest('K4: a network link silent past the limit is dropped; serial and undeclared never are');
+   r := TK4SilenceProbe.Create;
+   try
+      CheckEquals(0, integer(r.Capabilities.LinkSilenceLimitMs),
+                  'before Connect states the link, nothing is declared');
+      CheckEquals(0, integer(r.Capabilities.KeepAliveIntervalMs),
+                  'the K4 sends its own PING; the base is never asked to send another');
+      t0 := GetTickCount64;
+
+      CheckFalse(r.Tick(t0 + 3600000), 'undeclared: an hour of silence drops nothing');
+
+      r.DeclareFor(True);
+      CheckEquals(K4_NETWORK_LINK_SILENCE_LIMIT_MS, integer(r.Capabilities.LinkSilenceLimitMs),
+                  'a network link declares the limit');
+      CheckEquals(0, integer(r.Capabilities.KeepAliveIntervalMs),
+                  'and still no base keep-alive');
+      CheckTrue(K4_NETWORK_LINK_SILENCE_LIMIT_MS < 10000,
+                'under the K4 server''s own 10 s');
+      CheckFalse(r.Tick(t0 + K4_NETWORK_LINK_SILENCE_LIMIT_MS div 2), 'half the limit: still up');
+      CheckTrue(r.Tick(t0 + K4_NETWORK_LINK_SILENCE_LIMIT_MS + 1),
+                'nothing heard for more than the limit: the link is dropped');
+
+      r.DeclareFor(False);
+      CheckEquals(0, integer(r.Capabilities.LinkSilenceLimitMs),
+                  'a serial link declares none, and clears a previous network one');
+      CheckFalse(r.Tick(t0 + 3600000), 'serial: silence drops nothing');
+   finally
+      r.Free;
+   end;
+end;
+
 procedure TRadioKeepAliveTests.RunAllTests;
 begin
    Test_KeepAliveDue_Arithmetic;
@@ -244,6 +305,7 @@ begin
    Test_FlexPingsEverySecondAfterTheHandshake;
    Test_FlexSilencePastTheLimitDropsTheLink;
    Test_RadioWithoutTheTrait_NeitherPingsNorDrops;
+   Test_K4NetworkSilenceDropsTheLink_SerialNeverDoes;
 end;
 
 end.

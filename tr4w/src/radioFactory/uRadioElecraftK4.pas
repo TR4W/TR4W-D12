@@ -37,6 +37,14 @@ const
      radio's number, not the window's -- see TK4Radio.HandleSpectrumFrame. *)
    K4_EDGE_GUARD_BINS = 49;
 
+   (* HOW LONG A NETWORK K4 MAY SAY NOTHING BEFORE THE LINK IS DROPPED (issue
+     #455).  TR4W sends PING; every second and the radio answers PONG, and it
+     also pushes state at AI5, so five silent seconds is five missed answers
+     and half the K4 server's own 10 s timeout.  Without it nothing noticed a
+     pulled cable until the operating system reset the TCP connection, about
+     30 s (tr4w.log, 2026-12-12). *)
+   K4_NETWORK_LINK_SILENCE_LIMIT_MS = 5000;
+
 Type TK4Radio = class(TElecraftRadio)
    private
       firstProcessMessage: boolean;
@@ -78,6 +86,14 @@ Type TK4Radio = class(TElecraftRadio)
         forgets TX inhibit here, and without this a serial reopen waited up
         to K4_TX_TEST_POLL_MS to ask again (Connect asks at once). *)
       procedure ResetPerLinkState; override;
+
+      (* THE SILENCE LIMIT IS A NETWORK-LINK TRAIT (issue #455).  Connect says
+        which link this is, so Connect declares it: the limit on a network
+        link, none on a serial one (a serial K4 is polled and is not
+        silent-by-design).  KeepAliveIntervalMs stays 0 on both: the K4 sends
+        its own PING; from PollRadioState and a second one is not wanted.
+        Protected so a test can state the link without a socket. *)
+      procedure DeclareLinkSilenceLimit(aNetwork: boolean);
 
       // Handed to the thread as its callback so the Assigned check on
       // OnSpectrumFrame happens per frame -- a window that unsubscribes stops
@@ -562,6 +578,18 @@ begin
    Result := K4LiveDisplay(SpectrumRadioState(ASourceId));
 end;
 
+procedure TK4Radio.DeclareLinkSilenceLimit(aNetwork: boolean);
+begin
+   if aNetwork then
+      begin
+      FCapabilities.LinkSilenceLimitMs := K4_NETWORK_LINK_SILENCE_LIMIT_MS;
+      end
+   else
+      begin
+      FCapabilities.LinkSilenceLimitMs := 0;
+      end;
+end;
+
 function TK4Radio.Connect: integer;
 begin
    Self.readTerminator := ';';
@@ -576,6 +604,7 @@ begin
    Result := Inherited Connect;
    if Self.IsConnected then
       begin
+      Self.DeclareLinkSilenceLimit(not Self.UsesSerialLink);
       if Self.UsesSerialLink then
          begin
          // Serial: auto-info at the operator's level (default 2), with the
