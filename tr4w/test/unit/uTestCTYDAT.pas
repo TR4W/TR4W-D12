@@ -85,6 +85,7 @@ type
         build needs. *)
       procedure Test_Rule_USCallAreasShareOneCountry;
       procedure Test_Rule_CanadianDistrictsChangeZone;
+      procedure Test_FranzJosefLand_MainPrefixAndAlias;
       procedure Test_Rule_RussianDistrictsChangeCountry;
       procedure Test_Rule_KG4TwoCharacterSuffixIsGuantanamo;
       procedure Test_Rule_PortableSuffixRetargets;
@@ -344,6 +345,43 @@ begin
    CheckEquals(ve, ctyGetCountry('VE7ABC'), 'VE7');
    Check(ctyGetCQZone('VE1ABC') <> ctyGetCQZone('VE7ABC'),
          'VE1 and VE7 are in different CQ zones');
+end;
+
+(* FRANZ JOSEF LAND AND ANTARCTICA (2026-12-11, NY4I): ctyLocateCall folds R<B..Z>
+   to RA so the Russian R block resolves through one set of prefixes. That turned
+   RI1FJ into RA1FJ, European Russia, zone 16, when cty.dat lists RI1F as Franz Josef
+   Land (zone 40) and RI1AN as Antarctica. The fold is now skipped for a call that
+   matches a non-Russian prefix of three or more characters; every Russian call must
+   come out exactly as before. NOT COVERED: a call starting R1FJ -- the entity's main
+   prefix is R1FJ but cty.dat's alias list holds only RI1F, so those calls are Russia
+   until the data says otherwise. *)
+procedure TCTYDATTests.Test_FranzJosefLand_MainPrefixAndAlias;
+var
+   i: integer;
+   call: string;
+   got: string;
+const
+   FJL: array[0..2] of string = ('RI1FJ', 'RI1FA', 'RI1F/P');
+   RUSSIA: array[0..5] of string = ('RA1AAA', 'RK3ABC', 'RW6XYZ', 'RU1A', 'RZ3DJ', 'RN1ZZ');
+begin
+   BeginTest('Franz Josef Land and Antarctica are not folded into Russia');
+   EnsureCtyLoaded;
+   for i := Low(FJL) to High(FJL) do
+      begin
+      call := FJL[i];
+      got := ctyGetCountryName(ctyGetCountry(call));
+      CheckEquals('Franz Josef Land', got, call + ' country (got ' + got + ')');
+      CheckEquals(40, ctyGetCQZone(call), call + ' CQ zone');
+      end;
+   got := ctyGetCountryName(ctyGetCountry('RI1ANC'));
+   CheckEquals('Antarctica', got, 'RI1ANC country (got ' + got + ')');
+   for i := Low(RUSSIA) to High(RUSSIA) do
+      begin
+      call := RUSSIA[i];
+      got := ctyGetCountryName(ctyGetCountry(call));
+      CheckEquals('European Russia', got, call + ' is still European Russia (got ' + got + ')');
+      CheckEquals(16, ctyGetCQZone(call), call + ' CQ zone 16');
+      end;
 end;
 
 procedure TCTYDATTests.Test_Rule_RussianDistrictsChangeCountry;
@@ -1117,6 +1155,7 @@ begin
 
    Test_Rule_USCallAreasShareOneCountry;
    Test_Rule_CanadianDistrictsChangeZone;
+   Test_FranzJosefLand_MainPrefixAndAlias;
    Test_Rule_RussianDistrictsChangeCountry;
    Test_Rule_KG4TwoCharacterSuffixIsGuantanamo;
    Test_Rule_PortableSuffixRetargets;

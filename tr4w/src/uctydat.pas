@@ -1210,6 +1210,43 @@ end;
 {
 }
 
+(* AN R-CALL THAT CTY.DAT GIVES TO ANOTHER COUNTRY (2026-12-11, NY4I's Franz Josef
+   Land question).  ctyLocateCall folds R<B..Z> to RA so the whole Russian R block
+   resolves through one set of prefixes -- but that also turned RI1FJ into RA1FJ,
+   European Russia, CQ zone 16, when cty.dat lists RI1F as Franz Josef Land (zone 40)
+   and RI1AN as Antarctica.  This asks the UNREWRITTEN call: does it match a prefix of
+   three or more characters whose country is not Russian (its ID is not UA, UA2 or
+   UA9)?  If so the fold must not happen.  A Russian prefix, a one- or two-character
+   one, and every call that matches nothing are all answered False, so a Russian call
+   resolves exactly as it did.  Inherited from D7, which has the same fold. *)
+function ctyRCallBelongsToAnotherCountry(const aStandardCall: string): boolean;
+var
+   Probe: PrefixName;
+   Index: integer;
+   Len: integer;
+   MaxLen: integer;
+begin
+   Result := False;
+   MaxLen := Length(aStandardCall);
+   if CTY.ctyMaxLengthIndexArray['R'] < MaxLen then
+      begin
+      MaxLen := CTY.ctyMaxLengthIndexArray['R'];
+      end;
+   for Len := MaxLen downto 3 do
+      begin
+      SetCharBuffer(Probe, Copy(aStandardCall, 1, Len));
+      if ctyFindCallsign(Probe, Index, False) then
+         begin
+         if (not CTY.ctyPrefixesTable[Index].FullCallsigns) and
+            (Copy(ctyGetCountryIdByIndex(CTY.ctyPrefixesTable[Index].Country), 1, 2) <> 'UA') then
+            begin
+            Result := True;
+            Exit;
+            end;
+         end;
+      end;
+end;
+
 function ctyLocateCall(Call: CallString; var QTH: QTHRecord): boolean;
 label
   FillRecord;
@@ -1291,9 +1328,10 @@ begin
 //    if TempPrefix[1] in ['B'..'H','J'..'Z'] then
     if TempPrefix[1] in ['B'..'Z'] then
       if TempPrefix[2] <> '2' then
-         begin
-         TempPrefix[1] := 'A';
-         end;
+         if not ctyRCallBelongsToAnotherCountry(string(QTH.StandardCall)) then
+            begin
+            TempPrefix[1] := 'A';
+            end;
 
   if TempPrefix[0] = 'U' then
     if TempPrefix[1] in ['B'..'E', 'G'..'I'] then

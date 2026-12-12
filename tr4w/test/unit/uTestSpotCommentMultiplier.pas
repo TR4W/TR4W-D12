@@ -83,6 +83,8 @@ type
       procedure Test_Count_DupeAndXQSODoNotCount;
       procedure Test_Count_DeleteRebuildsTheCount;
       procedure Test_Count_PerBandAndTheLeastWorkedKind;
+      procedure Test_Count_NewCountryInAWorkedZoneIsStillRed;
+      procedure Test_Count_CountryDoneButZoneThin;
       procedure Test_Count_SpotStoreClearsAtTheLimit;
       procedure Test_Count_MultsOnlyKeepsTheOrangeM;
       procedure Test_Count_FilterOutDigital;
@@ -1202,6 +1204,103 @@ begin
 end;
 
 (* THE SPOT STORE OVER THE WHOLE SEQUENCE, limit 2: red, orange, none. *)
+(* THE DOUBLE MULTIPLIER, BOTH WAYS ROUND (NY4I's question, 2026-12-11).
+   OX, JW and TF are three DXCC countries in ONE CQ zone, 40.
+   1. A new COUNTRY in a zone already worked is still a plain RED M: the
+      country bit is not set, so the spot is needed whatever the zone's count.
+   2. Once every kind a call earns is worked, the ORANGE M stays while the
+      LEAST-worked kind is under the limit, whichever kind that is, and goes
+      only when ALL of them reach it. *)
+procedure TSpotCommentMultiplierTests.Test_Count_NewCountryInAWorkedZoneIsStillRed;
+var
+   needed: boolean;
+   worked: boolean;
+begin
+   BeginTest('Test_Count_NewCountryInAWorkedZoneIsStillRed');
+   CheckTrue(LoadCountryFile, 'cty.dat loads');
+   SetUpSession(CQWWCW, [], 'arrlsect.dom');
+   try
+      SetScopeFromTheClass;
+      Settings.BandMap.WorkedMultLimit := 2;
+      CheckEquals(40, ctyGetCQZone('OX1TST'), 'Greenland is CQ zone 40');
+      CheckEquals(40, ctyGetCQZone('JW1ABC'), 'Svalbard (JW) is CQ zone 40');
+      CheckEquals(40, ctyGetCQZone('TF1ABC'), 'Iceland is CQ zone 40');
+
+      LogWorkedDX('OX1TST', Band20);
+      VisibleLog.DetermineMultStatus('JW1ABC', Band20, CW, '', needed, worked);
+      CheckTrue(needed, 'new country, zone 40 worked once: the RED M');
+      CheckFalse(worked, 'and not the orange one');
+      VisibleLog.DetermineMultStatus('TF1ABC', Band20, CW, '', needed, worked);
+      CheckTrue(needed, 'Iceland is a new country too: red');
+
+      (* Svalbard worked: zone 40 is now at 2, OX at 1, JW at 1. *)
+      LogWorkedDX('JW1ABC', Band20);
+      VisibleLog.DetermineMultStatus('OX1TST', Band20, CW, '', needed, worked);
+      CheckFalse(needed, 'Greenland worked');
+      CheckTrue(worked, 'country once, zone twice: orange (the country is thin)');
+      VisibleLog.DetermineMultStatus('TF1ABC', Band20, CW, '', needed, worked);
+      CheckTrue(needed, 'Iceland is still unworked: red, with the zone already at 2');
+
+      (* Iceland worked: zone 40 at 3. Every country at 1. *)
+      LogWorkedDX('TF1ABC', Band20);
+      VisibleLog.DetermineMultStatus('OX1TST', Band20, CW, '', needed, worked);
+      CheckTrue(worked, 'zone at 3 does not retire a country worked once');
+
+      (* A second Greenland station: OX at 2. Only OX is retired. *)
+      LogWorkedDX('OX2ABC', Band20);
+      VisibleLog.DetermineMultStatus('OX1TST', Band20, CW, '', needed, worked);
+      CheckFalse(needed, 'not needed');
+      CheckFalse(worked, 'Greenland twice, zone 40 four times: no M');
+      VisibleLog.DetermineMultStatus('TF1ABC', Band20, CW, '', needed, worked);
+      CheckTrue(worked, 'Iceland still once: its spot keeps the orange M');
+      VisibleLog.DetermineMultStatus('JW1ABC', Band20, CW, '', needed, worked);
+      CheckTrue(worked, 'and so does Svalbard');
+      VisibleLog.DetermineMultStatus('OX1TST', Band40, CW, '', needed, worked);
+      CheckTrue(needed, 'per band: 40 m has nothing, red');
+   finally
+      RestoreSession;
+   end;
+end;
+
+(* THE OTHER WAY: ONE country, MORE THAN ONE zone. Canada is CQ zones 5 and 3
+   here. The country can be satisfied while a zone is not, and the zone is
+   then the least-worked kind. *)
+procedure TSpotCommentMultiplierTests.Test_Count_CountryDoneButZoneThin;
+var
+   needed: boolean;
+   worked: boolean;
+begin
+   BeginTest('Test_Count_CountryDoneButZoneThin');
+   CheckTrue(LoadCountryFile, 'cty.dat loads');
+   SetUpSession(CQWWCW, [], 'arrlsect.dom');
+   try
+      SetScopeFromTheClass;
+      Settings.BandMap.WorkedMultLimit := 2;
+      CheckEquals(5, ctyGetCQZone('VE1AAA'), 'VE1 is CQ zone 5');
+      CheckEquals(3, ctyGetCQZone('VE7XYZ'), 'VE7 is CQ zone 3');
+
+      LogWorkedDX('VE1AAA', Band20);
+      LogWorkedDX('VE1BBB', Band20);
+      VisibleLog.DetermineMultStatus('VE1CCC', Band20, CW, '', needed, worked);
+      CheckFalse(worked, 'Canada twice, zone 5 twice: no M for a VE1');
+      VisibleLog.DetermineMultStatus('VE7XYZ', Band20, CW, '', needed, worked);
+      CheckTrue(needed, 'zone 3 never worked: red, though Canada is done');
+
+      LogWorkedDX('VE7AAA', Band20);
+      VisibleLog.DetermineMultStatus('VE7XYZ', Band20, CW, '', needed, worked);
+      CheckFalse(needed, 'zone 3 worked');
+      CheckTrue(worked, 'Canada three times, zone 3 once: orange (the zone is thin)');
+      VisibleLog.DetermineMultStatus('VE1CCC', Band20, CW, '', needed, worked);
+      CheckFalse(worked, 'a VE1 is still retired: its zone 5 is at 2');
+
+      LogWorkedDX('VE7BBB', Band20);
+      VisibleLog.DetermineMultStatus('VE7XYZ', Band20, CW, '', needed, worked);
+      CheckFalse(worked, 'zone 3 twice: no M');
+   finally
+      RestoreSession;
+   end;
+end;
+
 procedure TSpotCommentMultiplierTests.Test_Count_SpotStoreClearsAtTheLimit;
 var
    spot: TSpotRecord;
@@ -1742,6 +1841,8 @@ begin
    Test_Count_DupeAndXQSODoNotCount;
    Test_Count_DeleteRebuildsTheCount;
    Test_Count_PerBandAndTheLeastWorkedKind;
+   Test_Count_NewCountryInAWorkedZoneIsStillRed;
+   Test_Count_CountryDoneButZoneThin;
    Test_Count_SpotStoreClearsAtTheLimit;
    Test_Count_MultsOnlyKeepsTheOrangeM;
    Test_Count_LoaderPathFromStoredRows;
