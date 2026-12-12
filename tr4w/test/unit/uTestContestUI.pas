@@ -770,14 +770,14 @@ end;
 (* ------------------------------------------------------------------------ *)
 
 (* "NONE of the CATEGORY-* fields is strictly required", and a blank one still
-  writes its header line, bare: 'CATEGORY-OVERLAY:'.
+  writes NO header line (since 2026-12-11; from 2026-10-29 it wrote the bare
+  'CATEGORY-OVERLAY:').
 
   FOUR HALVES, ALL WITHOUT A FORM:
     * the six enum settings take '' by name and give '' back (the *UNSET
       member), and a fresh settings object still holds every old default --
       so no contest's export moves;
-    * the header line: the bare tag for a blank category, 'TAG: value'
-      otherwise, nothing for any other blank tag;
+    * the header line: 'TAG: value', and nothing for any blank tag;
     * every category list the two windows are filled from ends in exactly
       one '', after the values it always offered;
     * a closed summary window answers '' for a blank enum category. *)
@@ -846,9 +846,9 @@ begin
       begin
       CheckTrue(CabrilloTagIsCategory(CATEGORY_TAGS[i]),
                 CATEGORY_NAMES[i] + ' is a category');
-      CheckEquals(CATEGORY_NAMES[i] + ':' + #13#10,
+      CheckEquals('',
                   CabrilloHeaderTagLine(CATEGORY_TAGS[i], ''),
-                  CATEGORY_NAMES[i] + ' blank: the bare tag, no trailing space');
+                  CATEGORY_NAMES[i] + ' blank: no line at all (2026-12-11)');
       end;
    CheckEquals('CATEGORY-OVERLAY: CLASSIC' + #13#10,
                CabrilloHeaderTagLine(ctCategoryOverlay, 'CLASSIC'),
@@ -898,9 +898,9 @@ begin
       Settings.Contest.CategoryBand := cbUNSET;
       CheckEquals('', CabrilloTagText(ctCategoryPower), 'blank POWER answers ''''');
       CheckEquals('', CabrilloTagText(ctCategoryBand), 'blank BAND answers ''''');
-      CheckEquals('CATEGORY-POWER:' + #13#10,
+      CheckEquals('',
                   CabrilloHeaderTagLine(ctCategoryPower, CabrilloTagText(ctCategoryPower)),
-                  'and the export writes the bare tag for it');
+                  'and the export writes no line for it');
    finally
       Settings.Contest.CategoryPower := savedPower;
       Settings.Contest.CategoryBand := savedBand;
@@ -1236,10 +1236,10 @@ begin
       Settings.Contest.CategoryOverlay := 'POTA';
       CheckEquals('POTA', CabrilloTagText(ctCategoryOverlay), 'the header reads the setting');
       Settings.Contest.CategoryOverlay := '';
-      CheckEquals('', CabrilloTagText(ctCategoryOverlay), 'none stated: the bare tag');
-      CheckEquals('CATEGORY-OVERLAY:' + #13#10,
+      CheckEquals('', CabrilloTagText(ctCategoryOverlay), 'none stated: blank');
+      CheckEquals('',
                   CabrilloHeaderTagLine(ctCategoryOverlay, CabrilloTagText(ctCategoryOverlay)),
-                  'and the line is the bare tag');
+                  'and no line is written');
    finally
       Settings.Contest.CategoryOverlay := saved;
    end;

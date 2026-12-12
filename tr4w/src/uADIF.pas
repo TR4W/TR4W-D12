@@ -3317,7 +3317,9 @@ begin
      outside 1..40 / 1..90 are left out rather than written invalid. *)
    if IsADIFGridSquare(string(aFacts.Grid)) then
       begin
-      Add('MY_GRIDSQUARE', string(aFacts.Grid));
+      (* CAPITALS (NY4I, 2026-12-12): ADIF and the RSGB VHF Handbook write a
+        locator in capitals; the operator may have typed FN31pr. *)
+      Add('MY_GRIDSQUARE', UpperCase(string(aFacts.Grid)));
       end;
    (* A SECTION IS NOT A STATE. In a contest that sends a section, MY STATE
      holds the section (WCF), and it is stored as such. MY_STATE is written

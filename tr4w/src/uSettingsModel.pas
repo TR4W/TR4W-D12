@@ -326,8 +326,9 @@ type
      which word any file, log row or datagram carries. *)
    (* EVERY CATEGORY MAY BE LEFT UNSET -- NY4I, 2026-10-29: "NONE of the
      CATEGORY-* fields is strictly required". The *UNSET member is that
-     choice. Its spelling is '' and the Cabrillo header then writes the bare
-     tag (CATEGORY-POWER:), see uCbrSum.CabrilloHeaderTagLine.
+     choice. Its spelling is '' and the Cabrillo header then leaves the line
+     out (since 2026-12-11; it wrote the bare CATEGORY-POWER: before), see
+     uCbrSum.CabrilloHeaderTagLine.
 
      LAST, NEVER FIRST, and that is load-bearing. The constructor leaves each
      category at ordinal 0, which is the default every contest exports (HIGH,

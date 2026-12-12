@@ -1338,6 +1338,10 @@ begin
      live QSO stores. *)
    CheckEquals('LAN', string(facts.County), 'the bare form imports as written');
    facts.County := 'NE,LAN';
+   (* AND THE SECOND, 2026-12-12: the input's EN01ab is written EN01AB -- ADIF
+     and the RSGB VHF Handbook write a locator in capitals. *)
+   CheckEquals('EN01ab', string(facts.Grid), 'the lower-case grid imports as written');
+   facts.Grid := 'EN01AB';
    CheckFactsEqual(facts, back, 'the station after the round trip');
    CheckEquals('W1AW', string(again.Callsign), 'and the QSO is the same QSO');
 end;

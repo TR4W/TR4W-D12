@@ -1291,7 +1291,9 @@ begin
    facts.ITUZone := 8;
    facts.Park := 'US-1234';
    text := EmitADIFMyStationFields(qso, facts, '');
-   CheckTrue(Pos('<MY_GRIDSQUARE:6>FN31pr', text) > 0, 'a good grid: ' + text);
+   CheckTrue(Pos('<MY_GRIDSQUARE:6>FN31PR', text) > 0,
+             'a good grid, in capitals whatever was typed (2026-12-12): ' + text);
+   CheckTrue(Pos('FN31pr', text) = 0, 'and not as typed: ' + text);
    CheckTrue(Pos('<MY_ARRL_SECT:3>ENY', text) > 0, 'a good section: ' + text);
    CheckTrue(Pos('<MY_IOTA:6>NA-001', text) > 0, 'a good IOTA: ' + text);
    CheckTrue(Pos('<MY_CQ_ZONE:1>5', text) > 0, 'a good CQ zone: ' + text);

@@ -1154,7 +1154,7 @@ procedure WriteTitleBlockToSummarySheet;
      ContestFriendlyParens + #13#10 + '            START DATE: ' +
      tGetDateFormat( ContestDates[ 0 ] ) + #13#10 +
      '         CALLSIGN USED: ' + string( Settings.My.Call ) + #13#10 +
-     '               LOCATOR: ' + Settings.My.ResolvedGrid + #13#10#13#10 );
+     '               LOCATOR: ' + UpperCase( Settings.My.ResolvedGrid ) + #13#10#13#10 );
 
   // for i := 147 to 167 - 2 + 2 do
   for TempTag := Low( CabrilloTags ) to High( CabrilloTags ) do
@@ -3025,8 +3025,9 @@ function EmitContestSpecificTailForExport( const rec: ContestExchange;
           the entry window's test and passes shapes ADIF does not. *)
         if IsADIFGridSquare( string( rec.DomesticQTH ) ) then
            begin
+           (* CAPITALS (NY4I, 2026-12-12), whatever was typed. *)
            Result := Result + EmitADIFField( 'GRIDSQUARE',
-              string( rec.DomesticQTH ) );
+              UpperCase( string( rec.DomesticQTH ) ) );
            end;
         end
      else
@@ -3523,13 +3524,11 @@ function tGenerateSummaryPortionOfCabrilloFile( const aCallsign: string;
            ERMAK switch that remained, were deleted with issue 74
            (2026-11-22). *)
          GetCabrilloTagText( TempTag );
-         (* A BLANK TAG IS LEFT OUT -- EXCEPT A CATEGORY, whose bare line is
-           written: no CATEGORY-* field is required, and "none" is a choice
-           the header still states (NY4I, 2026-10-29). See
-           uCbrSum.CabrilloHeaderTagLine. *)
+         (* A BLANK TAG IS LEFT OUT, categories included (NY4I, 2026-12-11; it
+           was "except a category" from 2026-10-29). OPERATORS is the one
+           exception. See uCbrSum.CabrilloHeaderTagLine. *)
          if ( TempTag <> ctOperators ) and
-            ( TempBuffer2[ 0 ] = #0 ) and
-            ( not CabrilloTagIsCategory( TempTag ) ) then
+            ( TempBuffer2[ 0 ] = #0 ) then
             begin
             Continue;
             end;
@@ -3562,7 +3561,7 @@ function tGenerateSummaryPortionOfCabrilloFile( const aCallsign: string;
             end
          else
             begin
-            (* 'TAG: value', or the bare 'CATEGORY-X:' for a blank category --
+            (* 'TAG: value' (a blank tag never gets here) --
               the one rule, unit tested (uTestContestUI). Was
               Format('%s: %s'#13#10), Issue #998. *)
             sWriteFileFromString( tReportFileWrite,
@@ -3574,7 +3573,7 @@ function tGenerateSummaryPortionOfCabrilloFile( const aCallsign: string;
       if Settings.My.ResolvedGrid <> '' then
          begin
          sWriteFileFromString( tReportFileWrite,
-            UTF8Encode( 'GRID-LOCATOR: ' + Settings.My.ResolvedGrid + #13#10 ) );
+            UTF8Encode( 'GRID-LOCATOR: ' + UpperCase( Settings.My.ResolvedGrid ) + #13#10 ) );
          end;
 
       Result := true;

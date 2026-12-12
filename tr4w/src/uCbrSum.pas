@@ -426,12 +426,12 @@ begin
       begin
       Result := tagName + ': ' + aValue + #13#10;
       end
-   else if CabrilloTagIsCategory(aTag) then
-      begin
-      Result := tagName + ':' + #13#10;
-      end
    else
       begin
+      (* A BLANK TAG IS LEFT OUT, categories included (NY4I, 2026-12-11): no
+        CATEGORY-* field is required, so a bare "CATEGORY-POWER:" line says
+        nothing a missing line does not. This overrides the 2026-10-29 ruling
+        that wrote the bare category line. *)
       Result := '';
       end;
 end;
