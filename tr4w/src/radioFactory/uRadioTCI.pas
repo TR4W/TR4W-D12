@@ -53,6 +53,28 @@ uses
    uCWFraming,
   uTR4WStrings;
 
+const
+   (* HOW LONG THE LINK MAY BE QUIET BEFORE WE PROBE WITH A WebSocket PING.
+     Was 15000, commented "EMPIRICAL [VERIFY on bench]": git history (9318ae953,
+     the commit that added it) shows it was a guess made before any server had
+     been observed, not a measured server limit. Nothing in the repo records a
+     server that dislikes pings; RFC 6455 requires every peer to answer one. *)
+   TCI_IDLE_PING_MS = 4000;
+
+   (* HOW LONG NOTHING AT ALL MAY ARRIVE BEFORE THE LINK IS DECLARED DEAD
+     (issue #457). A pulled cable or a powered-off server sends no FIN, so the
+     socket stays open until the OS gives up (~30-45 s); TR4W showed the radio
+     connected for all of it. Any frame counts as hearing the server -- text,
+     binary, PONG -- so a quiet but healthy server, which answers our PING, is
+     never dropped.
+
+     10000 = the idle ping (4000) plus the 1 s poll tick plus a 5 s margin: a
+     healthy server has had about two pings answered before this trips, so one
+     late PONG on a busy server is survived. A dead link is noticed in about
+     10 s, against ~30-45 s for the OS. Same value as the Flex API's limit.
+     NOT BENCH-VERIFIED against a real server. *)
+   TCI_LINK_SILENCE_LIMIT_MS = 10000;
+
 type
    TTCIRadio = class(TFactoryRadioBase)
    protected
@@ -93,6 +115,11 @@ type
       // WebSocket callbacks (raised on the WS reader thread).
       procedure WSText(const Text: string);
       procedure WSDisconnected;
+      // Any frame at all, a PONG included (reader thread): the server is alive.
+      procedure WSFrameHeard;
+      // Declares the silence limit and restarts the silence clock.  Connect
+      // calls it once the socket is up; a test calls it without a socket.
+      procedure DeclareLinkSilenceLimit;
 
       procedure DispatchCommand(const Cmd: string);
       procedure RecomputeSplitFromTx;
@@ -165,10 +192,6 @@ const
    // TR4W drives receiver 0 only.  TCI supports several ("trx"), but a contest
    // logger has one operating receiver per radio slot; SO2R is two TR4W radios.
    TCI_TRX = '0';
-
-   // How long the link may be silent before we probe with a WS ping.
-   // EMPIRICAL -- no server has been observed yet.  [VERIFY on bench]
-   TCI_IDLE_PING_MS = 15000;
 
 { ------------------------------------------------------------- lifecycle -- }
 
@@ -316,6 +339,7 @@ begin
    FWS := TWebSocketClient.Create;
    FWS.OnTextMessage  := WSText;
    FWS.OnDisconnected := WSDisconnected;
+   FWS.OnFrame        := WSFrameHeard;
 end;
 
 destructor TTCIRadio.Destroy;
@@ -324,6 +348,7 @@ begin
       begin
       FWS.OnTextMessage  := nil;
       FWS.OnDisconnected := nil;
+      FWS.OnFrame        := nil;
       FreeAndNil(FWS);
       end;
    FreeAndNil(FModulations);
@@ -350,6 +375,8 @@ begin
       Result := 1;
       Exit;
       end;
+
+   Self.DeclareLinkSilenceLimit;
 
    // Nothing to request: the server sends its whole init burst unprompted and
    // terminates it with `ready;`.  Until then IsOperational stays False.
@@ -446,6 +473,22 @@ begin
    FReady := False;
    FWeEnabledSplit := False;   // link gone -- any split we owned is not ours now
    logger.Info('[TCI] WebSocket link dropped');
+end;
+
+procedure TTCIRadio.WSFrameHeard;
+begin
+   FLastRx := Now;
+   UpdateLastValidResponse;
+end;
+
+procedure TTCIRadio.DeclareLinkSilenceLimit;
+begin
+   FCapabilities.LinkSilenceLimitMs := TCI_LINK_SILENCE_LIMIT_MS;
+   (* THE SILENCE CLOCK STARTS NOW, not at the top of Connect: a slow but
+     successful connect would otherwise hand the new link an already-old clock.
+     Same reasoning as TK4Radio.DeclareLinkSilenceLimit. *)
+   FLastRx := Now;
+   UpdateLastValidResponse;
 end;
 
 procedure TTCIRadio.WSText(const Text: string);

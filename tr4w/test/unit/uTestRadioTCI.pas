@@ -57,6 +57,12 @@ type
       procedure Test_CWSpeedIgnoredLatchesRefusal;
       procedure Test_CWSpeedUnsolicitedReportNeverLatches;
       procedure Test_CWSpeedRefusalClearsOnReconnect;
+      (* THE DEAD LINK (issue #457): a pulled cable is noticed by silence, and
+        any frame -- a PONG included -- is the server speaking. *)
+      procedure Test_LinkSilenceIsDeclaredOnConnect;
+      procedure Test_AnyFrameRestartsTheSilenceClock;
+      procedure Test_SilencePastTheLimitDropsTheLink;
+      procedure Test_UndeclaredLimitNeverDrops;
    public
       procedure RunAllTests; override;
    end;
@@ -69,6 +75,10 @@ type
       sent: string;
       procedure SendToRadio(s: string); overload; override;
       procedure Clear;
+      (* What Connect and the WebSocket reader do, stated without a socket. *)
+      procedure DeclareLimit;
+      procedure FrameHeard;
+      function  Tick(nowTick: QWord): boolean;
    end;
 
 procedure TTCIProbe.SendToRadio(s: string);
@@ -81,6 +91,21 @@ end;
 procedure TTCIProbe.Clear;
 begin
    sent := '';
+end;
+
+procedure TTCIProbe.DeclareLimit;
+begin
+   DeclareLinkSilenceLimit;
+end;
+
+procedure TTCIProbe.FrameHeard;
+begin
+   WSFrameHeard;
+end;
+
+function TTCIProbe.Tick(nowTick: QWord): boolean;
+begin
+   Result := MaintainKeepAliveAt(nowTick);
 end;
 
 { ------------------------------------------------------------------------- }
@@ -466,6 +491,83 @@ begin
    end;
 end;
 
+procedure TRadioTCITests.Test_LinkSilenceIsDeclaredOnConnect;
+var
+   r: TTCIProbe;
+begin
+   BeginTest('TCI: no silence limit before Connect states the link; the limit is declared on connect');
+   r := TTCIProbe.Create;
+   try
+      CheckEquals(0, integer(r.Capabilities.LinkSilenceLimitMs),
+                  'before connect nothing is declared');
+      r.DeclareLimit;
+      CheckEquals(TCI_LINK_SILENCE_LIMIT_MS, integer(r.Capabilities.LinkSilenceLimitMs),
+                  'connect declares the limit');
+      CheckEquals(0, integer(r.Capabilities.KeepAliveIntervalMs),
+                  'the driver pings from its own tick; the base is never asked to');
+      CheckTrue(TCI_LINK_SILENCE_LIMIT_MS > TCI_IDLE_PING_MS + 1000,
+                'the limit exceeds the idle ping interval plus a poll tick');
+      CheckTrue(TCI_LINK_SILENCE_LIMIT_MS < 30000,
+                'a dead cable is noticed before the OS gives up');
+   finally
+      r.Free;
+   end;
+end;
+
+procedure TRadioTCITests.Test_AnyFrameRestartsTheSilenceClock;
+var
+   r: TTCIProbe;
+   t0: QWord;
+begin
+   BeginTest('TCI: any frame, a PONG included, restarts the silence clock');
+   r := TTCIProbe.Create;
+   try
+      r.DeclareLimit;
+      t0 := GetTickCount64;
+      CheckTrue(r.Tick(t0 + TCI_LINK_SILENCE_LIMIT_MS + 50),
+                'silent past the limit: dropped');
+
+      r.FrameHeard;   (* the WebSocket layer raises this for PONG, text, binary *)
+      t0 := GetTickCount64;
+      CheckFalse(r.Tick(t0 + TCI_LINK_SILENCE_LIMIT_MS - 100),
+                 'a frame restarts the clock: a tick just inside the limit is not silence');
+   finally
+      r.Free;
+   end;
+end;
+
+procedure TRadioTCITests.Test_SilencePastTheLimitDropsTheLink;
+var
+   r: TTCIProbe;
+   t0: QWord;
+begin
+   BeginTest('TCI: half the limit is still up, past the limit drops the link');
+   r := TTCIProbe.Create;
+   try
+      r.DeclareLimit;
+      t0 := GetTickCount64;
+      CheckFalse(r.Tick(t0 + TCI_LINK_SILENCE_LIMIT_MS div 2), 'half the limit: still up');
+      CheckTrue(r.Tick(t0 + TCI_LINK_SILENCE_LIMIT_MS + 50),
+                'nothing heard for more than the limit: the link is dropped');
+   finally
+      r.Free;
+   end;
+end;
+
+procedure TRadioTCITests.Test_UndeclaredLimitNeverDrops;
+var
+   r: TTCIProbe;
+begin
+   BeginTest('TCI: a limit of 0 (before connect) never trips');
+   r := TTCIProbe.Create;
+   try
+      CheckFalse(r.Tick(GetTickCount64 + 3600000),
+                 'an hour of silence drops nothing while no limit is declared');
+   finally
+      r.Free;
+   end;
+end;
+
 procedure TRadioTCITests.RunAllTests;
 begin
    Test_NoneOfTheNineFault;
@@ -484,6 +586,11 @@ begin
    Test_CWSpeedIgnoredLatchesRefusal;
    Test_CWSpeedUnsolicitedReportNeverLatches;
    Test_CWSpeedRefusalClearsOnReconnect;
+
+   Test_LinkSilenceIsDeclaredOnConnect;
+   Test_AnyFrameRestartsTheSilenceClock;
+   Test_SilencePastTheLimitDropsTheLink;
+   Test_UndeclaredLimitNeverDrops;
 end;
 
 end.

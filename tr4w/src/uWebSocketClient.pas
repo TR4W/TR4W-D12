@@ -93,6 +93,7 @@ type
       FOnText:         TWSTextEvent;
       FOnConnected:    TWSNotifyEvent;
       FOnDisconnected: TWSNotifyEvent;
+      FOnFrame:        TWSNotifyEvent;
 
       function  DoHandshake: boolean;
       procedure SendFrame(Opcode: Byte; const Payload: TBytes);
@@ -120,6 +121,12 @@ type
       property OnTextMessage:  TWSTextEvent   read FOnText         write FOnText;
       property OnConnected:    TWSNotifyEvent read FOnConnected    write FOnConnected;
       property OnDisconnected: TWSNotifyEvent read FOnDisconnected write FOnDisconnected;
+      (* RAISED FOR EVERY FRAME THE PEER SENDS -- text, binary, PING, PONG, CLOSE --
+        on the reader thread, before the frame is acted on.  A caller that wants
+        "the peer is alive" must use this, not OnTextMessage: a quiet but healthy
+        server answers our PING with a PONG and says nothing else, and a PONG
+        reaches no other event. *)
+      property OnFrame:        TWSNotifyEvent read FOnFrame        write FOnFrame;
    end;
 
 implementation
@@ -441,6 +448,11 @@ var
    text:    string;
    errText: string;
 begin
+   if Assigned(FOnFrame) then
+      begin
+      FOnFrame;
+      end;
+
    case Frame.Opcode of
       WS_OP_PING:
          begin

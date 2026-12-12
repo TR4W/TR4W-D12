@@ -8513,3 +8513,10 @@ Unit tests pin the declaration (`uTestRadioKeepAlive`): a network K4 declares a 
 - [ ] **#455, K4 on the network.** TRACE on. Pull the K4's network cable with TR4W connected. The frequency turns red within about 5 s of the last PONG, and tr4w.log has a silence/link-lost line at about that time, not a `Socket Error # 10054` 30 s later. Plug it back in: it reconnects without a restart.
 - [ ] **#455, a slow link must not drop.** K4 over Wi-Fi or a loaded network for ten minutes: no link-lost line while the radio is answering. If it drops with the radio healthy, the 5 s limit (`K4_NETWORK_LINK_SILENCE_LIMIT_MS`) is too short for that network.
 - [ ] **#455, serial K4 unchanged.** A K4 on USB serial: pull the USB cable; the existing serial liveness (3 s) still turns the frequency red, nothing new is logged.
+
+## Added 2026-12-12 -- a pulled cable on a TCI radio is noticed in about 10 s (issue 457 item 1; tci-interface)
+
+Unit tests pin the declaration and the clock (`uTestRadioTCI`): the silence limit is 10 s once connected, any frame (a PONG included) restarts the clock, and the idle ping is now 4 s (it was 15 s, a guess made before any server was observed). No real TCI server has been tried: ExpertSDR, Thetis, AetherSDR and QK4 are all unchecked for how they answer a WebSocket ping.
+
+- [ ] **#457, TCI pulled cable.** TRACE on, TCI radio connected. Pull the network cable. The frequency turns red and tr4w.log shows a link-lost line within about 10 s, not about 45 s. Plug it back in: it reconnects without a restart.
+- [ ] **#457, a quiet server must not drop.** Leave TR4W idle with the radio healthy for ten minutes on each TCI server you use: no link-lost line. A drop with a healthy server means it does not answer the 4 s ping with a PONG; say which server, and the interval or limit moves.
