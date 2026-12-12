@@ -1,6 +1,7 @@
 """Program and capture Marv's message examples through the visible editors."""
 
 import json
+import re
 
 from pywinauto.controls.win32_controls import ListBoxWrapper
 
@@ -14,7 +15,9 @@ def insert_rover_macro(app, editor, field, journal):
    picker = app.window(title="List of commands")
    picker.wait("visible enabled", timeout=10)
    commands = ListBoxWrapper(picker.child_window(class_name="LCLListBox").handle)
-   index, = [index for index, text in enumerate(commands.item_texts()) if text.lstrip().startswith("{ROVERQTH} =")]
+   # The list shows the rover words bare since issue 390 (31f33b195,
+   # 2026-11-27); the picker still inserts them braced.
+   index, = [index for index, text in enumerate(commands.item_texts()) if text.lstrip().startswith("ROVERQTH =")]
    journal.perform("select the rover exchange command", lambda: commands.select(index))
    journal.perform("insert the selected command", picker.child_window(title="OK").click_input)
    picker.wait_not("visible", timeout=5)
@@ -27,7 +30,8 @@ def program_messages(app, main, output, journal, event="CWO", exchange="# TOM", 
       raise ValueError("Expected CWO or CWT")
    # An inspection phase may have left the editor/list open. Dismiss without sending.
    for title in ("Program message", "List of messages", "Memory program function"):
-      window = app.window(title=title)
+      # The list and editor captions carry the bank, "Program message: CQ (CW)".
+      window = app.window(title_re=re.escape(title) + r"(: .*)?$")
       if window.exists(timeout=0) and window.is_visible():
          journal.perform("dismiss existing " + title, lambda: window.type_keys("{ESC}"))
    cq = {
@@ -60,7 +64,7 @@ def program_messages(app, main, output, journal, event="CWO", exchange="# TOM", 
       if key == "c":
          journal.perform("capture message chooser", lambda: capture(chooser, output / "message-chooser.png"))
       journal.perform("choose message bank " + key, lambda: chooser.type_keys(key))
-      messages = app.window(title="List of messages")
+      messages = app.window(title_re=r"List of messages(: .*)?$")
       journal.perform("wait for message list", lambda: messages.wait("visible", timeout=10))
       if key != "o":
          journal.perform("select " + bank + " message bank", lambda: messages.child_window(title=bank, class_name="Button").click_input())
@@ -91,7 +95,7 @@ def program_messages(app, main, output, journal, event="CWO", exchange="# TOM", 
          journal.perform("select " + command, lambda: listing.select(index))
          journal.perform("focus selected memory", listing.set_focus)
          journal.perform("edit " + command, lambda: listing.type_keys("{ENTER}"))
-         editor = app.window(title="Program message")
+         editor = app.window(title_re=r"Program message(: .*)?$")
          journal.perform("wait for message editor", lambda: editor.wait("visible", timeout=10))
          fields = sorted(editor.descendants(class_name="Edit"), key=lambda c: c.rectangle().top)
          if len(fields) != 2:

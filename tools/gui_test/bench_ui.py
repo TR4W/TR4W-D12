@@ -40,6 +40,10 @@ def run(root, run_name, phase):
       # a brand-new install.
       from bench_wfd_slides import run as capture_wfd
       return capture_wfd(root, run_name, output, journal, phase)
+   if phase == "bench-backup-mult-slides":
+      # Backup multiplier slide captures (issue 12); launches itself.
+      from bench_backup_mult_slides import run as capture_backup_mult
+      return capture_backup_mult(root, run_name, output, journal, phase)
    if phase.startswith(("bench-wizard-", "bench-install-")):
       # Launches itself: three of its phases start with NO settings file.
       from bench_setup_wizard import run as check_wizard

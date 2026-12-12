@@ -71,6 +71,9 @@ CASES = {
    "enter-k4-txon": "bench-enter-k4-txon",
    # NY4I 2026-12-10: no call-history prefill for the first call (MCD).
    "mcd-prefill": "bench-mcd-prefill",
+   # Backup multiplier slide captures (bench_backup_mult_slides.py); a capture
+   # job with a 127.0.0.1 mock cluster, opt-in, not a regression case.
+   "backup-mult-slides": "bench-backup-mult-slides",
    # ARRL 10-Meter Contest, created by New Contest (bench_arrl10.py).
    "arrl10-a": "bench-arrl10-a",
    "arrl10-b": "bench-arrl10-b",
@@ -135,7 +138,7 @@ INSTALL_DATA_CASES = {"wizard-switch", "wizard-preserve", "wizard-partial", "ins
 # offer and install check, so these start with no argument.
 NO_DATABASE_CASES = {"wizard-switch", "wizard-preserve", "wizard-partial", "release-ui", "allja",
    "mcdok-a", "mcdok-b", "mcdok-c", "mcdok-d", "mcdok-pcc-a", "mcdok-pcc-c", "mcd-prefill",
-   "arrl10-a", "arrl10-b", "arrl10-c", "arrl10-d"}
+   "arrl10-a", "arrl10-b", "arrl10-c", "arrl10-d", "backup-mult-slides"}
 # No contest log, settings from --k4-settings (a K4 at 127.0.0.1, the simulator).
 SIM_K4_CASES = {"arrl10-k4cq", "arrl10-k4sp", "arrl10-k4b", "arrl10-k4c"}
 # Installed parts deliberately left out, so the startup install check
@@ -157,7 +160,8 @@ K4_SETTINGS = "tr4w-k4.json"
 # Cases that leave the guest for the internet or open real hardware: never part
 # of the default run.
 OPT_IN_CASES = {"wizard-download", "wizard-callbook", "wizard-keyer", "wizard-extras-secret",
-   "enter-k4-cq", "enter-k4-sp", "enter-k4-escape", "enter-k4-autosend", "enter-k4-txon"}
+   "enter-k4-cq", "enter-k4-sp", "enter-k4-escape", "enter-k4-autosend", "enter-k4-txon",
+   "backup-mult-slides"}
 # The public cluster list the DX cluster pickers read. On Windows it is found
 # in the WORKING folder (DataFilePath), the shipped tier CTY.DAT and dom come
 # from, so it is staged into each run folder with them (prepare_fixture).

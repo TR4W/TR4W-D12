@@ -78,6 +78,8 @@ SCENARIOS = (
    "bench-wizard-switch", "bench-wizard-preserve", "bench-wizard-partial", "bench-install-dom",
    # Winter Field Day slide captures (bench_wfd_slides.py); not regression cases.
    "bench-wfd-slides-setup", "bench-wfd-slides-log",
+   # Backup multiplier slide captures (bench_backup_mult_slides.py); not a regression case.
+   "bench-backup-mult-slides",
    # 4.x -> 5.1.16 option-(c) captures (bench_upgrade_slides.py); not an installer upgrade.
    "bench-upgrade-enter", "bench-upgrade-yes", "bench-upgrade-import", "bench-upgrade-import-ww", "bench-upgrade-copy", "bench-upgrade-wizard",
    "bench-upgrade-regclear",

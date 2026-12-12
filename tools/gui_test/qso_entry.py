@@ -31,17 +31,18 @@ def open_contact_editor(app, main, journal):
 
 # uEditQSOForm's grpMyStation rows, as TfrmEditQSO's layout places them
 # (mine.AddRow): schema 3's two rows, schema 9's two, schema 14's power class
-# alone on a fifth. Every box is always shown; a contest that does not use a
-# fact gets it disabled (ShowStationBox), so the shape does not vary.
+# on a fifth with the member number (edtMyMemberNo, 88544caf3, 2026-12-11)
+# beside it. Every box is always shown; a contest that does not use a fact
+# gets it disabled (ShowStationBox), so the shape does not vary.
 MY_STATION_ROWS = (("call", "grid", "state", "county"), ("section", "park", "cq_zone", "itu_zone"),
    ("year_sent", "check", "prec", "fd_class"), ("name", "postal_code", "foc_number", "prefecture"),
-   ("power_class",))
+   ("power_class", "member_number"))
 
 
 def my_station_fields(editor):
    """Edit QSO's "Our station for this QSO" inputs by their designed rows
    (uEditQSOForm grpMyStation): the one container whose direct Edit children
-   form rows of 4, 4, 4, 4 and 1. Rows and columns are observed geometry;
+   form rows of 4, 4, 4, 4 and 2. Rows and columns are observed geometry;
    a different shape fails rather than guessing which box is which."""
    matches = []
    expected = sum(len(names) for names in MY_STATION_ROWS)

@@ -110,7 +110,7 @@ def message_long(app, main, root, run_name, output, journal):
    chooser = app.window(title="Memory program function")
    chooser.wait("visible", timeout=10)
    journal.perform("choose CQ bank", lambda: chooser.type_keys("c"))
-   messages = app.window(title="List of messages")
+   messages = app.window(title_re=r"List of messages(: .*)?$")
    messages.wait("visible", timeout=10)
    messages.child_window(title="Standard", class_name="Button").click_input()
    listing = messages.child_window(class_name="SysListView32")
@@ -120,7 +120,7 @@ def message_long(app, main, root, run_name, output, journal):
    listing.select(index)
    listing.set_focus()
    journal.perform("edit " + command, lambda: listing.type_keys("{ENTER}"))
-   editor = app.window(title="Program message")
+   editor = app.window(title_re=r"Program message(: .*)?$")
    editor.wait("visible", timeout=10)
    fields = sorted(editor.descendants(class_name="Edit"), key=lambda c: c.rectangle().top)
    # The box takes at most 255 characters, so the operator's way past 255
