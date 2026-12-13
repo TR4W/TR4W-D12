@@ -80,13 +80,16 @@ type
    TFldigiPostProc   = procedure(aEngine: TObject);
    TFldigiForgetProc = procedure(aEngine: TObject);
 
-   TFldigiNoteKind = (fnkStatus, fnkWarn, fnkInfo, fnkDone);
+   (* fnkText: received (Flag False) or sent (Flag True) text; its bytes are in
+     RawText, never in Text (a Unicode string could mangle bytes 128+). *)
+   TFldigiNoteKind = (fnkStatus, fnkWarn, fnkInfo, fnkDone, fnkText);
 
    TFldigiNote = class
    public
       Kind: TFldigiNoteKind;
       Text: string;
       Flag: boolean;
+      RawText: AnsiString;
    end;
 
    TFldigiEngine = class(TDigitalEngine)
@@ -109,6 +112,9 @@ type
       FRefusing:  boolean;
 
       procedure PostNote(aKind: TFldigiNoteKind; const aText: string; aFlag: boolean);
+      procedure Enqueue(aNote: TFldigiNote);
+      procedure PostTextNote(const aBytes: RawByteString; aIsTx: boolean);
+      procedure PollText(aClient: TFldigiXmlRpcClient; aResult: TFldigiResult);
       function  LinkIsDown: boolean;
       procedure Refuse;
       function  TakeNext(out aMessage: string; out aSeq: integer): boolean;
@@ -152,7 +158,10 @@ var
    FldigiForgetHook: TFldigiForgetProc = nil;
 
 const
-   FLDIGI_POLL_INTERVAL_MS = 250;
+   (* Both the idle loop and the wait between get_trx_state calls in a send;
+     rx.get_data and tx.get_data are asked once per turn of either.  While the
+     link is Down nothing is polled: only the 2 s version probe runs. *)
+   FLDIGI_POLL_INTERVAL_MS = 200;
 
 implementation
 
@@ -268,9 +277,26 @@ begin
    note.Kind := aKind;
    note.Text := aText;
    note.Flag := aFlag;
+   Enqueue(note);
+end;
+
+procedure TFldigiEngine.PostTextNote(const aBytes: RawByteString; aIsTx: boolean);
+var
+   note: TFldigiNote;
+begin
+   note := TFldigiNote.Create;
+   note.Kind := fnkText;
+   note.Flag := aIsTx;
+   (* Byte for byte: RawByteString to AnsiString converts nothing. *)
+   note.RawText := aBytes;
+   Enqueue(note);
+end;
+
+procedure TFldigiEngine.Enqueue(aNote: TFldigiNote);
+begin
    EnterCriticalSection(FLock);
    try
-      FNotes.Add(note);
+      FNotes.Add(aNote);
    finally
       LeaveCriticalSection(FLock);
    end;
@@ -320,6 +346,13 @@ begin
                   if Assigned(OnMessageDone) then
                      begin
                      OnMessageDone(note.Flag);
+                     end;
+                  end;
+               fnkText:
+                  begin
+                  if Assigned(OnTextReceived) then
+                     begin
+                     OnTextReceived(note.RawText, note.Flag);
                      end;
                   end;
             else
@@ -521,6 +554,41 @@ begin
    end;
 end;
 
+(* ONE TURN OF THE TEXT POLL: rx.get_data, then tx.get_data.  Two calls, not
+  rxtx.get_data, because rxtx is the same bytes interleaved with NO marker of
+  which came from where (fl_digi.cxx add_rxtx_char), so the TX echo could not be
+  told from received text.  The three buffers are fldigi's own and global: a
+  query empties its buffer for every client, so another program polling fldigi
+  takes text from us.  A failed poll counts toward the link (CallResult) and
+  logs NOTHING: a down link is announced once, by CallResult.  An empty reply
+  posts nothing.  Worker thread only. *)
+procedure TFldigiEngine.PollText(aClient: TFldigiXmlRpcClient; aResult: TFldigiResult);
+var
+   status: TFldigiCallStatus;
+begin
+   if LinkIsDown then
+      begin
+      Exit;
+      end;
+   status := aClient.GetRxData(aResult);
+   CallResult(status = fcOk);
+   if status <> fcOk then
+      begin
+      Exit;
+      end;
+   if Length(aResult.Bytes) > 0 then
+      begin
+      PostTextNote(aResult.Bytes, False);
+      end;
+
+   status := aClient.GetTxData(aResult);
+   CallResult(status = fcOk);
+   if (status = fcOk) and (Length(aResult.Bytes) > 0) then
+      begin
+      PostTextNote(aResult.Bytes, True);
+      end;
+end;
+
 procedure TFldigiEngine.DoAbort(aClient: TFldigiXmlRpcClient; aResult: TFldigiResult);
 begin
    CallResult(aClient.Abort(aResult) = fcOk);
@@ -616,6 +684,8 @@ begin
          begin
          Exit;
          end;
+      (* Text first, so what was sent reaches the window before "done". *)
+      PollText(aClient, aResult);
       status := aClient.GetTrxState(state, aResult);
       CallResult(status = fcOk);
       if status = fcOk then
@@ -711,8 +781,16 @@ begin
                end;
             end;
             end
+         else if not LinkIsDown then
+            begin
+            (* Idle and Up: the text poll IS the liveness check (a failed one
+              counts as a miss), so no version probe is needed. *)
+            PollText(client, res);
+            RTLEventWaitFor(FWake, FLDIGI_POLL_INTERVAL_MS);
+            end
          else
             begin
+            (* Down: no text poll, only the 2 s version probe below. *)
             EnterCriticalSection(FLock);
             try
                probeDue := FLink.ProbeDue;

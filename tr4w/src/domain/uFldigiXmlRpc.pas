@@ -1526,6 +1526,16 @@ begin
       begin
       aResult.Kind := fvNil;
       end;
+   (* The same tolerance for an EMPTY bytestring (rx.get_data with nothing
+     received): xmlrpc.cxx:3742 builds an empty vector, which should arrive as
+     <base64></base64>, but an untyped empty value is read as nothing too
+     rather than as a failed call (UNVERIFIED on the wire). *)
+   if (aStatus = fcOk) and (aKind = fvBytes) and (aResult.Kind = fvString) and
+      (aResult.Text = '') then
+      begin
+      aResult.Kind := fvBytes;
+      aResult.Bytes := '';
+      end;
    if (aStatus = fcOk) and (aResult.Kind <> aKind) then
       begin
       FLastError := 'the answer is not of the type the method promises';

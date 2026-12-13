@@ -60,6 +60,13 @@ type
       procedure Test_ADownLinkRefusesAMessage;
       procedure Test_DestroyJoinsTheWorkerIdleAndMidTransmission;
       procedure Test_TheSelectorFreesTheFldigiEngineItMade;
+      procedure Test_ReceivedChunksArriveInOrderWithBytesIntact;
+      procedure Test_TheTxEchoIsTagged;
+      procedure Test_EmptyRepliesRaiseNothingAndLogNothing;
+      procedure Test_APollIsNotLoggedAndADownLinkBacksOff;
+      procedure Test_NoTextEventsAfterTheEngineIsFreed;
+      procedure Test_TheSlotBindsTheTextHandlerToTheActiveEngineOnly;
+      procedure Test_TextIsPolledWhileAMessageIsSent;
    public
       procedure RunAllTests; override;
    end;
@@ -214,11 +221,18 @@ type
       FBodies: TStringList;
       FInTx: boolean;
       FPollsLeft: integer;
+      (* Canned rx.get_data / tx.get_data answers, one per call, as the base64
+        TEXT of the bytes; an empty list answers an empty bytestring. *)
+      FRxReplies: TStringList;
+      FTxReplies: TStringList;
+      function NextData(aReplies: TStringList): string;
    public
       TxPolls: integer;
       Fail: boolean;
       constructor Create;
       destructor Destroy; override;
+      procedure AddRx(const aBytes: RawByteString);
+      procedure AddTx(const aBytes: RawByteString);
       function Handle(const aRequest: RawByteString;
                       out aResponse: RawByteString; out aError: string): boolean;
       function CountOf(const aMethod: string): integer;
@@ -244,11 +258,48 @@ begin
    InitCriticalSection(FLock);
    FMethods := TStringList.Create;
    FBodies := TStringList.Create;
+   FRxReplies := TStringList.Create;
+   FTxReplies := TStringList.Create;
    TxPolls := 2;
+end;
+
+procedure TFakeFldigi.AddRx(const aBytes: RawByteString);
+begin
+   EnterCriticalSection(FLock);
+   try
+      FRxReplies.Add(AnsiString(FldigiBase64Encode(aBytes)));
+   finally
+      LeaveCriticalSection(FLock);
+   end;
+end;
+
+procedure TFakeFldigi.AddTx(const aBytes: RawByteString);
+begin
+   EnterCriticalSection(FLock);
+   try
+      FTxReplies.Add(AnsiString(FldigiBase64Encode(aBytes)));
+   finally
+      LeaveCriticalSection(FLock);
+   end;
+end;
+
+(* Under FLock.  The first canned answer, consumed; the empty bytestring when
+  none is left. *)
+function TFakeFldigi.NextData(aReplies: TStringList): string;
+begin
+   Result := '';
+   if aReplies.Count > 0 then
+      begin
+      Result := string(aReplies[0]);
+      aReplies.Delete(0);
+      end;
+   Result := '<value><base64>' + Result + '</base64></value>';
 end;
 
 destructor TFakeFldigi.Destroy;
 begin
+   FTxReplies.Free;
+   FRxReplies.Free;
    FBodies.Free;
    FMethods.Free;
    DoneCriticalSection(FLock);
@@ -309,6 +360,14 @@ begin
       else if method = FLDIGI_METHOD_VERSION then
          begin
          aResponse := Reply('<value><string>4.2.0</string></value>');
+         end
+      else if method = FLDIGI_METHOD_RX_GET_DATA then
+         begin
+         aResponse := Reply(NextData(FRxReplies));
+         end
+      else if method = FLDIGI_METHOD_TX_GET_DATA then
+         begin
+         aResponse := Reply(NextData(FTxReplies));
          end
       else
          begin
@@ -405,6 +464,7 @@ var
    SeenInfos: integer = 0;
    SeenDone: integer = 0;
    SeenDoneOk: boolean = False;
+   SeenLogLines: integer = 0;
    HooksRanOffThread: boolean = False;
    TestThreadId: TThreadID;
 
@@ -422,6 +482,13 @@ begin
    if GetCurrentThreadId <> TestThreadId then
       begin
       HooksRanOffThread := True;
+      end;
+   (* The one-off "engine started" line (added after the first bench, so the log
+     shows the engine was made) is not a POLL line: the "polling writes no log
+     line" test counts what polling writes, not what construction writes. *)
+   if Pos('engine started', aText) = 0 then
+      begin
+      Inc(SeenLogLines);
       end;
    if aWarn then
       begin
@@ -487,6 +554,7 @@ begin
    SeenInfos := 0;
    SeenDone := 0;
    SeenDoneOk := False;
+   SeenLogLines := 0;
    HooksRanOffThread := False;
    TestThreadId := GetCurrentThreadId;
    Counter := TDoneCounter.Create;
@@ -827,8 +895,283 @@ begin
    end;
 end;
 
+(* ---- received text (issue 460, DIGITAL window stage 2) ------------------ *)
+
+type
+   TTextCounter = class
+   public
+      Texts: TStringList;
+      IsTx: TStringList;
+      constructor Create;
+      destructor Destroy; override;
+      procedure Got(const aText: AnsiString; aIsTx: boolean);
+   end;
+
+constructor TTextCounter.Create;
+begin
+   inherited Create;
+   Texts := TStringList.Create;
+   IsTx := TStringList.Create;
+end;
+
+destructor TTextCounter.Destroy;
+begin
+   IsTx.Free;
+   Texts.Free;
+   inherited Destroy;
+end;
+
+procedure TTextCounter.Got(const aText: AnsiString; aIsTx: boolean);
+begin
+   if GetCurrentThreadId <> TestThreadId then
+      begin
+      HooksRanOffThread := True;
+      end;
+   (* A TStringList would split on CR LF: keep each chunk whole as base64. *)
+   Texts.Add(AnsiString(FldigiBase64Encode(aText)));
+   if aIsTx then
+      begin
+      IsTx.Add('T');
+      end
+   else
+      begin
+      IsTx.Add('R');
+      end;
+end;
+
+(* Drain by hand until the counter holds aCount chunks, 5 s at most. *)
+function DrainUntilChunks(aEngine: TFldigiEngine; aCounter: TTextCounter;
+                          aCount: integer): boolean;
+var
+   waited: integer;
+begin
+   waited := 0;
+   while (aCounter.Texts.Count < aCount) and (waited < 5000) do
+      begin
+      Sleep(10);
+      Inc(waited, 10);
+      aEngine.DrainNotes(0);
+      end;
+   Result := aCounter.Texts.Count >= aCount;
+end;
+
+(* The chunk text as the bytes the engine received. *)
+function ChunkBytes(aCounter: TTextCounter; aIndex: integer): RawByteString;
+begin
+   FldigiBase64Decode(string(aCounter.Texts[aIndex]), Result);
+end;
+
+procedure TFldigiEngineTests.Test_ReceivedChunksArriveInOrderWithBytesIntact;
+var
+   fake: TFakeFldigi;
+   engine: TFldigiEngine;
+   counter: TTextCounter;
+   first: RawByteString;
+begin
+   BeginTest('ENGINE: rx chunks reach OnTextReceived in order, bytes 128+ and CR LF intact');
+   InstallRecorders;
+   fake := TFakeFldigi.Create;
+   counter := TTextCounter.Create;
+   first := 'CQ DE W4AFC' + #13#10 + 'K ' + #233;
+   fake.AddRx(first);
+   fake.AddRx('SECOND');
+   engine := NewEngine(fake);
+   engine.OnTextReceived := counter.Got;
+   try
+      CheckTrue(DrainUntilChunks(engine, counter, 2), 'two chunks arrived');
+      CheckEquals(first, ChunkBytes(counter, 0), 'chunk 1: every byte, the CR LF and the high byte');
+      CheckEquals('SECOND', ChunkBytes(counter, 1), 'chunk 2 follows chunk 1');
+      CheckEquals('R', counter.IsTx[0], 'received, not sent');
+      CheckEquals('R', counter.IsTx[1], 'received, not sent');
+      CheckFalse(HooksRanOffThread, 'the handler ran on the draining thread');
+   finally
+      engine.Free;
+      counter.Free;
+      fake.Free;
+      RestoreHooks;
+   end;
+end;
+
+procedure TFldigiEngineTests.Test_TheTxEchoIsTagged;
+var
+   fake: TFakeFldigi;
+   engine: TFldigiEngine;
+   counter: TTextCounter;
+begin
+   BeginTest('ENGINE: tx.get_data text is raised with aIsTx True');
+   InstallRecorders;
+   fake := TFakeFldigi.Create;
+   counter := TTextCounter.Create;
+   fake.AddTx('CQ CQ');
+   engine := NewEngine(fake);
+   engine.OnTextReceived := counter.Got;
+   try
+      CheckTrue(DrainUntilChunks(engine, counter, 1), 'the echo arrived');
+      CheckEquals('CQ CQ', ChunkBytes(counter, 0), 'its text');
+      CheckEquals('T', counter.IsTx[0], 'tagged as sent');
+   finally
+      engine.Free;
+      counter.Free;
+      fake.Free;
+      RestoreHooks;
+   end;
+end;
+
+procedure TFldigiEngineTests.Test_EmptyRepliesRaiseNothingAndLogNothing;
+var
+   fake: TFakeFldigi;
+   engine: TFldigiEngine;
+   counter: TTextCounter;
+begin
+   BeginTest('ENGINE: empty replies raise no event; polling writes no log line');
+   InstallRecorders;
+   fake := TFakeFldigi.Create;
+   counter := TTextCounter.Create;
+   engine := NewEngine(fake);
+   engine.OnTextReceived := counter.Got;
+   try
+      CheckTrue(WaitForCount(fake, FLDIGI_METHOD_RX_GET_DATA, 5), 'it polled rx at least 5 times');
+      CheckTrue(WaitForCount(fake, FLDIGI_METHOD_TX_GET_DATA, 5), 'and tx');
+      engine.DrainNotes(0);
+      CheckEquals(0, counter.Texts.Count, 'nothing raised');
+      CheckEquals(0, SeenLogLines, 'a poll logs nothing, answered or not');
+   finally
+      engine.Free;
+      counter.Free;
+      fake.Free;
+      RestoreHooks;
+   end;
+end;
+
+procedure TFldigiEngineTests.Test_APollIsNotLoggedAndADownLinkBacksOff;
+var
+   fake: TFakeFldigi;
+   engine: TFldigiEngine;
+   before, i: integer;
+begin
+   BeginTest('ENGINE: a failed poll takes the link down with ONE warning; Down polls no text');
+   InstallRecorders;
+   fake := TFakeFldigi.Create;
+   fake.Fail := True;
+   engine := NewEngine(fake);
+   try
+      CheckTrue(DrainUntilWarn(engine, 1), 'the failed polls took the link down');
+      Sleep(100);
+      before := fake.CountOf(FLDIGI_METHOD_RX_GET_DATA);
+      (* The test clock does not move, so no probe is due: a Down link must make
+        no call of any kind, least of all a poll storm. *)
+      for i := 1 to 10 do
+         begin
+         Sleep(30);
+         end;
+      CheckEquals(before, fake.CountOf(FLDIGI_METHOD_RX_GET_DATA), 'no rx poll while Down');
+      CheckEquals(0, fake.CountOf(FLDIGI_METHOD_TX_GET_DATA), 'the failed rx poll never reached tx');
+      engine.DrainNotes(0);
+      CheckEquals(1, SeenWarns, 'one warning, however many polls failed');
+   finally
+      engine.Free;
+      fake.Free;
+      RestoreHooks;
+   end;
+end;
+
+procedure TFldigiEngineTests.Test_NoTextEventsAfterTheEngineIsFreed;
+var
+   fake: TFakeFldigi;
+   engine: TFldigiEngine;
+   counter: TTextCounter;
+begin
+   BeginTest('ENGINE: text queued but not yet drained is dropped when the engine is freed');
+   InstallRecorders;
+   fake := TFakeFldigi.Create;
+   counter := TTextCounter.Create;
+   fake.AddRx('LATE');
+   engine := NewEngine(fake);
+   engine.OnTextReceived := counter.Got;
+   try
+      CheckTrue(WaitForCount(fake, FLDIGI_METHOD_RX_GET_DATA, 2), 'the worker took the text');
+      engine.Free;          // never drained
+      engine := nil;
+      CheckEquals(0, counter.Texts.Count, 'Free raised nothing');
+   finally
+      engine.Free;
+      counter.Free;
+      fake.Free;
+      RestoreHooks;
+   end;
+end;
+
+procedure TFldigiEngineTests.Test_TheSlotBindsTheTextHandlerToTheActiveEngineOnly;
+var
+   fake: TFakeFldigi;
+   first, second: TFldigiEngine;
+   counter: TTextCounter;
+   saved: TDigitalEngine;
+begin
+   BeginTest('SLOT: the text handler follows the installed engine and leaves the replaced one');
+   InstallRecorders;
+   fake := TFakeFldigi.Create;
+   counter := TTextCounter.Create;
+   first := NewEngine(fake);
+   second := NewEngine(fake);
+   saved := InstallDigitalEngine(first);
+   try
+      SetDigitalTextHandler(counter.Got);
+      CheckTrue(Assigned(first.OnTextReceived), 'the installed engine is bound');
+      InstallDigitalEngine(second);
+      CheckFalse(Assigned(first.OnTextReceived), 'the replaced engine is unbound');
+      CheckTrue(Assigned(second.OnTextReceived), 'the new engine is bound');
+   finally
+      SetDigitalTextHandler(nil);
+      InstallDigitalEngine(saved);
+      first.Free;
+      second.Free;
+      counter.Free;
+      fake.Free;
+      RestoreHooks;
+   end;
+end;
+
+procedure TFldigiEngineTests.Test_TextIsPolledWhileAMessageIsSent;
+var
+   fake: TFakeFldigi;
+   engine: TFldigiEngine;
+   counter: TTextCounter;
+begin
+   BeginTest('ENGINE: text is polled between the state calls of a send; the send still completes');
+   InstallRecorders;
+   fake := TFakeFldigi.Create;
+   counter := TTextCounter.Create;
+   fake.TxPolls := 4;
+   fake.AddTx('CQ TEST');
+   engine := NewEngine(fake);
+   engine.OnTextReceived := counter.Got;
+   try
+      engine.SendText('CQ TEST');
+      engine.EndMessage;
+      CheckTrue(WaitForCount(fake, FLDIGI_METHOD_MAIN_TX, 1), 'main.tx was called');
+      CheckTrue(WaitForIdle(engine), 'the message ended');
+      CheckTrue(DrainUntilChunks(engine, counter, 1), 'the echo arrived');
+      CheckEquals('T', counter.IsTx[0], 'tagged as sent');
+      CheckEquals(1, SeenDone, 'the completion fired once');
+      CheckTrue(SeenDoneOk, 'and it was a completion');
+   finally
+      engine.Free;
+      counter.Free;
+      fake.Free;
+      RestoreHooks;
+   end;
+end;
+
 procedure TFldigiEngineTests.RunAllTests;
 begin
+   Test_ReceivedChunksArriveInOrderWithBytesIntact;
+   Test_TheTxEchoIsTagged;
+   Test_EmptyRepliesRaiseNothingAndLogNothing;
+   Test_APollIsNotLoggedAndADownLinkBacksOff;
+   Test_NoTextEventsAfterTheEngineIsFreed;
+   Test_TheSlotBindsTheTextHandlerToTheActiveEngineOnly;
+   Test_TextIsPolledWhileAMessageIsSent;
    Test_TheMessageTextIsEscapedAndEndsWithCaretR;
    Test_EndMessageCommitsOneMessageAndItCompletesOnce;
    Test_AbortSendsAbortDropsTheQueueAndFiresNoCompletion;

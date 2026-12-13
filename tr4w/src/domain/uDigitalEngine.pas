@@ -52,9 +52,17 @@ type
      a send.  NOBODY ASSIGNS IT BUT THE SLOT: see SetDigitalMessageDoneHandler. *)
    TDigitalMessageDoneEvent = procedure(aCompleted: boolean) of object;
 
+   (* Fired ON THE MAIN THREAD with text an engine received (aIsTx False) or
+     sent (aIsTx True, the echo of what went on the air).  aText is the engine's
+     raw bytes in order, chunk by chunk: it may split a line, hold CR LF and
+     bytes above 127, and is never empty.  NOBODY ASSIGNS IT BUT THE SLOT: see
+     SetDigitalTextHandler. *)
+   TDigitalTextEvent = procedure(const aText: AnsiString; aIsTx: boolean) of object;
+
    TDigitalEngine = class
    private
       FOnMessageDone: TDigitalMessageDoneEvent;
+      FOnTextReceived: TDigitalTextEvent;
    public
       (* Send the text.  An engine may queue it; the call does not wait for
         the transmission to end. *)
@@ -66,6 +74,9 @@ type
       procedure EndMessage; virtual;
       property OnMessageDone: TDigitalMessageDoneEvent
          read FOnMessageDone write FOnMessageDone;
+      (* Nil (the default) ignores received text. *)
+      property OnTextReceived: TDigitalTextEvent
+         read FOnTextReceived write FOnTextReceived;
       (* Withdraw what is still queued and return to receive. *)
       procedure Abort; virtual; abstract;
       (* True while the engine is transmitting what it was given.  An engine
@@ -93,11 +104,17 @@ function InstallDigitalEngine(aEngine: TDigitalEngine): TDigitalEngine;
   binds the engine already in the slot. *)
 procedure SetDigitalMessageDoneHandler(aHandler: TDigitalMessageDoneEvent);
 
+(* THE ONE "DIGITAL TEXT RECEIVED" HANDLER (the Digital window sets it once).
+  Bound and unbound exactly like the message-done handler above, so only the
+  active engine speaks. *)
+procedure SetDigitalTextHandler(aHandler: TDigitalTextEvent);
+
 implementation
 
 var
    DigitalEngineSlot: TDigitalEngine = nil;
    DigitalMessageDoneHandler: TDigitalMessageDoneEvent = nil;
+   DigitalTextHandler: TDigitalTextEvent = nil;
 
 procedure TDigitalEngine.EndMessage;
 begin
@@ -115,11 +132,13 @@ begin
    if (Result <> nil) and (Result <> aEngine) then
       begin
       Result.OnMessageDone := nil;
+      Result.OnTextReceived := nil;
       end;
    DigitalEngineSlot := aEngine;
    if aEngine <> nil then
       begin
       aEngine.OnMessageDone := DigitalMessageDoneHandler;
+      aEngine.OnTextReceived := DigitalTextHandler;
       end;
 end;
 
@@ -129,6 +148,15 @@ begin
    if DigitalEngineSlot <> nil then
       begin
       DigitalEngineSlot.OnMessageDone := aHandler;
+      end;
+end;
+
+procedure SetDigitalTextHandler(aHandler: TDigitalTextEvent);
+begin
+   DigitalTextHandler := aHandler;
+   if DigitalEngineSlot <> nil then
+      begin
+      DigitalEngineSlot.OnTextReceived := aHandler;
       end;
 end;
 
