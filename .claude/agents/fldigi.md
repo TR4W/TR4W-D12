@@ -171,3 +171,29 @@ text appears with fldigi.
 window message to `uMMTTY.mmttyProcessMessage` (D7 did it in its `.dpr` WndProc), so
 `mmttyTXIsOn` is never true and MMTTY's TX-end and Escape paths cannot fire at run time.
 Update this section, and the research file, as facts are verified.
+
+## Stand-in fldigi for tests (2026-12-13)
+
+`tools/fake_fldigi/fake_fldigi.py` (stdlib Python, README beside it, self-test
+`python -I -m unittest discover -s tools/fake_fldigi -p "test_*.py"`) serves the methods
+TR4W's client calls, with fldigi's wire forms copied from the cited source lines
+(xmlrpcpp header, bare `<value>` strings, `<value></value>` for a no-value method,
+base64 with a `\n` after every 18 quads, fault code -1). `--rx-script` feeds a file into
+`rx.get_data`; `GET /feed?text=` adds text; `--stall-after`, `--reject-main-tx` and
+`--upstream`/`--record` (pass-through capture of a real fldigi) exist. **It proves TR4W's
+side only, nothing about fldigi.** TX timing is fake-defined (counted in state polls),
+`main.rx`/`main.abort` are UNVERIFIED in what they do to unsent text, and the methods it
+does not model fault with a "not modelled" text. **A failure seen only against the fake
+is reproduced against a real fldigi before TR4W code changes** (NY4I: do not debug the
+mock). Never start it on 7362 while a real fldigi runs. GUI case: `fldigi-rx`
+(`tools/gui_test/bench_fldigi.py`).
+
+**`fldigi-rx` FAILS today on a TR4W defect, not on the fake** (2026-12-13, suite
+20261213T191317-7f2503): a saved `FldigiPort` (and by the same mechanism `FldigiHost`) is
+ignored at startup. `Engine` is published before them; its setter fires the DIGITAL ENGINE
+effect during the load (`uSettingsEffects`, above the gate), `DigitalEngineFor` builds the
+engine from the still-default 127.0.0.1:7362, and the plain field writers on host/port never
+rebuild it (`tr4w.log`: one `engine started for 127.0.0.1:7362` with 17362 in the file).
+Read from code, not traced in a debugger. A guest-only diagnostic on 7362 (suite
+20261213T191155-c88fe6) showed the RX path works: TR4W polled `rx.get_data`, took all 36
+scripted bytes, and OCR of the pane read `... 1 GA W4AFC`.

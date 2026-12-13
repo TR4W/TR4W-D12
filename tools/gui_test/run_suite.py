@@ -30,6 +30,9 @@ CASES = {
    # A taskbar button while New Contest is up, and only the main window's once
    # it shows (bench_taskbar.py; NY4I 2026-11-16).
    "taskbar": "bench-taskbar",
+   # The Digital window fed by the stand-in fldigi on 127.0.0.1:17362
+   # (bench_fldigi.py, tools/fake_fldigi; issue 460). Uses the seed's CW Open.
+   "fldigi-rx": "bench-fldigi-rx",
    # Preferences > Station checks each field inline: red mark, the line under
    # the fields, focus held, no window, refused and good saves (be4dc5a6).
    "station-check": "bench-prefs-station-check",

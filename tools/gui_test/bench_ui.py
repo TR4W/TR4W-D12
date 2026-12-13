@@ -35,6 +35,10 @@ def run(root, run_name, phase):
       # Creates its own ARRL 10 log and reopens it (bench_arrl10.py).
       from bench_arrl10 import run as run_arrl10
       return run_arrl10(root, run_name, output, journal, phase)
+   if phase == "bench-fldigi-rx":
+      # Starts the stand-in fldigi, then launches itself (bench_fldigi.py).
+      from bench_fldigi import run as run_fldigi
+      return run_fldigi(root, run_name, output, journal)
    if phase.startswith("bench-wfd-slides-"):
       # Slide captures (NY4I, 2026-12-09); launches itself, the setup phase as
       # a brand-new install.

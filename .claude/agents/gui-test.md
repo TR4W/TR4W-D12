@@ -101,3 +101,10 @@ python tools/gui_test/run_suite.py --exe build-out/app-x86_64-win64/tr4w_fpc.exe
 The cases only OBSERVE. Judge each send and each logged row against what the
 mode and the contest require, written down before reading the run. Results and
 method: `docs/ENTER_BEHAVIOUR_MAP.md`; open design: issue #451.
+
+`fldigi-rx` (2026-12-13, issue 460): the Digital window fed by the stand-in fldigi
+(`tools/fake_fldigi`, in-process on the guest's 127.0.0.1:17362, never 7362). Asserts the
+window opens, `rx.get_data` polling and the whole script taken (NOT the version probe: the
+engine sends it only while the link is Down); the pane is a TPaintBox, so its text is
+screenshot + OCR, REPORT ONLY (OCR does read it). FAILS on exe 2c68485b: the saved fldigi
+port is ignored at startup (see `fldigi.md`); on 7362 the RX path passed (20261213T191155-c88fe6).

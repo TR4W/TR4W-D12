@@ -18,6 +18,7 @@ SCENARIOS = (
    "bench-arrl10-a", "bench-arrl10-b", "bench-arrl10-c", "bench-arrl10-d",
    "bench-arrl10-k4cq", "bench-arrl10-k4sp", "bench-arrl10-k4b", "bench-arrl10-k4c",
    "bench-taskbar",
+   "bench-fldigi-rx",
    "bench-search-regression", "bench-locked-regression",
    "bench-switch-regression",
    "bench-import-regression",

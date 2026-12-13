@@ -68,6 +68,9 @@ def main():
        str(source / "bench_k4.py"),
        str(source / "bench_tailcat.py"),
        str(source / "bench_taskbar.py"),
+       # The stand-in fldigi and its RX script, staged flat beside the drivers.
+       str(source / "bench_fldigi.py"), str(source.parent / "fake_fldigi" / "fake_fldigi.py"),
+       str(source.parent / "fake_fldigi" / "scripts" / "wfd-exchange.txt"),
        str(source / "bench_station_names.py"),
        str(source / "bench_station_check.py"), str(source / "bench_invalid_sweep.py"),
        str(source / "input_checks.py"), str(source / "input_ui.py"), str(source / "ocr_text.ps1"),
