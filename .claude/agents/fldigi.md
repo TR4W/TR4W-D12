@@ -33,6 +33,21 @@ Route to the other agents where the work touches them: `integrations` (the seam)
 want it), `cw-keying` (macro text), `settings-config` (a new setting),
 `lcl-ui` (a window), `i18n` (every caption).
 
+## Scope, from NY4I (2026-12-12)
+
+**Keyboard modes (PSK31 and the like): TR4W's program messages carry the text, and
+fldigi sends it.** The operator's F-key messages, with their macro tokens, are the
+source; fldigi is the modem.
+
+**FT8 and FT4 are out of scope for this agent: WSJT-X drives, and TR4W only accepts
+its ADIF and decodes** (`uWSJTX.pas`, the `integrations` agent). Do not design send
+paths for those modes.
+
+Open design question, not decided: how a message reaches fldigi. The program
+messages today go through the CW and voice paths (`cw-keying` agent, `LogCW`); whether
+a keyboard-mode message is a new strategy there or a separate path beside it needs a
+proposal for NY4I. Involve `cw-keying` before writing one.
+
 ## Rules that hold from the start
 
 - **Out of process.** fldigi is its own program; TR4W talks to it over a socket.
