@@ -11,7 +11,7 @@ unit uTestDigitalClick;
 interface
 
 uses
-   SysUtils, uTR4WTestFramework, VC, uDigitalText, uDigitalClick;
+   SysUtils, Classes, uTR4WTestFramework, VC, uDigitalText, uDigitalClick;
 
 type
    TDigitalClickTests = class(TTestCase)
@@ -22,6 +22,8 @@ type
       procedure Test_TheOfferedSpaceIsReplaced;
       procedure Test_TheWindowSlot;
       procedure Test_AClickOnARunTakesTheRun;
+      procedure Test_ARunReplacesAndAWordAppends;
+      procedure Test_ARightClickSendsEnterOnlyWhenAsked;
    public
       procedure RunAllTests; override;
    end;
@@ -94,14 +96,43 @@ begin
       CheckFalse(DigitalClickTakesRun(wrd, '2I GA', True), 'Ctrl takes the one word');
       CheckFalse(DigitalClickTakesRun(call, '2I GA', False), 'a call is never a run');
       CheckFalse(DigitalClickTakesRun(nil, '2I GA', False), 'no token');
-      CheckEquals('2I GA', DigitalExchangeWithWord(' ', '2I GA'),
+      CheckEquals('2I GA', DigitalExchangeAfterClick(' ', '2I GA', True),
                   'the run into the offered-space field, whole');
-      CheckEquals('W4AFC 2I GA', DigitalExchangeWithWord('W4AFC', '2I GA'),
-                  'appended by the word rule');
    finally
       wrd.Free;
       call.Free;
    end;
+end;
+
+(* 2026-12-13, NY4I's bench: a station sent its exchange twice, both boxes
+  were clicked, and the field read `2I GA 2I GA`.  A run is a complete
+  exchange and REPLACES the field; a single word still appends, so an
+  exchange can be built from poorly copied pieces. *)
+procedure TDigitalClickTests.Test_ARunReplacesAndAWordAppends;
+begin
+   BeginTest('Test_ARunReplacesAndAWordAppends');
+   CheckEquals('2I GA', DigitalExchangeAfterClick('2I GA', '2I GA', True),
+               'the same run clicked twice is not doubled');
+   CheckEquals('2I GA', DigitalExchangeAfterClick('W4AFC 3A NFL', '2I GA', True),
+               'a run replaces whatever the field held');
+   CheckEquals('2I', DigitalExchangeAfterClick('', '2I', False),
+               'a word into an empty field');
+   CheckEquals('2I xbfbdb GA', DigitalExchangeAfterClick('2I xbfbdb', 'GA', False),
+               'a word (no run, or Ctrl+click) appends');
+   CheckEquals('2I GA GA', DigitalExchangeAfterClick('2I GA', 'GA', False),
+               'a word appends even when it repeats: the operator chose it');
+end;
+
+(* DIGITAL RIGHT CLICK SENDS ENTER: only with the option on and neither Shift
+  nor Ctrl held; either modifier always opens the menu. *)
+procedure TDigitalClickTests.Test_ARightClickSendsEnterOnlyWhenAsked;
+begin
+   BeginTest('Test_ARightClickSendsEnterOnlyWhenAsked');
+   CheckTrue(DigitalRightClickSendsEnter(True, []), 'option on, plain right-click');
+   CheckFalse(DigitalRightClickSendsEnter(False, []), 'option off: the menu');
+   CheckFalse(DigitalRightClickSendsEnter(True, [ssShift]), 'Shift opens the menu');
+   CheckFalse(DigitalRightClickSendsEnter(True, [ssCtrl]), 'Ctrl opens the menu');
+   CheckTrue(DigitalRightClickSendsEnter(True, [ssRight]), 'the button itself is no modifier');
 end;
 
 procedure TDigitalClickTests.RunAllTests;
@@ -112,6 +143,8 @@ begin
    Test_TheOfferedSpaceIsReplaced;
    Test_TheWindowSlot;
    Test_AClickOnARunTakesTheRun;
+   Test_ARunReplacesAndAWordAppends;
+   Test_ARightClickSendsEnterOnlyWhenAsked;
 end;
 
 end.

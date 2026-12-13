@@ -14538,5 +14538,15 @@ msgstr ""
 
 #: uappstrings.sdigitalclickhint
 #, fuzzy
-msgid "Click a call: call window.  Click a word, or Ctrl+click a call: exchange.  Escape: stop sending."
+msgid "Click a call: call window.  Click a word, or Ctrl+click a call: exchange.  Escape: stop sending.  Shift+right-click: menu."
+msgstr ""
+
+#: uappstrings.sdigitalrightclickenter
+#, fuzzy
+msgid "Right-click sends Enter to the main window"
+msgstr ""
+
+#: usettingscaptions.rs_digital_rightclicksendsenter
+#, fuzzy
+msgid "Right-click in the Digital window sends Enter"
 msgstr ""

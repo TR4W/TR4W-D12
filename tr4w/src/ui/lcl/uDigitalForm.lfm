@@ -47,7 +47,16 @@ object frmDigital: TfrmDigital
       Align = alClient
       Color = clWindow
       ParentColor = False
+      PopupMenu = pmDigital
+      OnContextPopup = HandleTextContextPopup
       OnMouseDown = HandleTextMouseDown
       OnPaint = HandleTextPaint
+   end
+   object pmDigital: TPopupMenu
+      OnPopup = HandleMenuPopup
+      object miRightClickEnter: TMenuItem
+         Caption = '(assigned at run time)'
+         OnClick = HandleRightClickEnterClick
+      end
    end
 end

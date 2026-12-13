@@ -118,6 +118,7 @@ resourcestring
    RS_DIGITAL_LEADINGZEROCHARACTER            = 'Leading zero character in digital modes';
    RS_DIGITAL_FLDIGIHOST                      = 'fldigi address';
    RS_DIGITAL_FLDIGIPORT                      = 'fldigi XML-RPC port';
+   RS_DIGITAL_RIGHTCLICKSENDSENTER            = 'Right-click in the Digital window sends Enter';
    RS_SCP_POSSIBLECALLS                       = 'Offer possible calls';
    RS_SCP_PARTIALCALL                         = 'Match on a partial callsign';
    RS_SCP_WILDCARDPARTIALS                    = 'Allow wildcards in a partial';

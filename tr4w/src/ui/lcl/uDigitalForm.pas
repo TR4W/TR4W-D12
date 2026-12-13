@@ -34,7 +34,9 @@ unit uDigitalForm;
   other contest highlights nothing) is drawn in clBtnText on clBtnFace inside a
   clHighlight frame -- never bold, because the click is hit-tested by fixed
   columns.  A plain click on any word of a run takes the whole run
-  (uDigitalClick.DigitalClickTakesRun).  The runs are found again at each
+  (uDigitalClick.DigitalClickTakesRun) and REPLACES the exchange field with
+  it, so an exchange sent twice is never taken twice; a single word still
+  appends.  A right-click may be Enter (HandleTextContextPopup).  The runs are found again at each
   paint and each click, from the same routine, so the highlight and the click
   cannot disagree and nothing is cached.  The shape is read on every show; the
   contest only changes by a restart (File > Open Log), which makes a new
@@ -55,7 +57,7 @@ unit uDigitalForm;
 interface
 
 uses
-   Classes, Controls, Forms, Graphics, StdCtrls, ExtCtrls,
+   Classes, Controls, Forms, Graphics, StdCtrls, ExtCtrls, Menus,
    uDigitalText,
    uExchangeShape;   (* TExchangeShape *)
 
@@ -64,7 +66,13 @@ type
       lblStatus: TLabel;
       sbLines: TScrollBar;
       pbText: TPaintBox;
+      pmDigital: TPopupMenu;
+      miRightClickEnter: TMenuItem;
       procedure HandleCreate(Sender: TObject);
+      procedure HandleMenuPopup(Sender: TObject);
+      procedure HandleRightClickEnterClick(Sender: TObject);
+      procedure HandleTextContextPopup(Sender: TObject; MousePos: TPoint;
+                                       var Handled: boolean);
       procedure HandleShow(Sender: TObject);
       procedure HandleClose(Sender: TObject; var CloseAction: TCloseAction);
       procedure HandleKeyDown(Sender: TObject; var Key: word; Shift: TShiftState);
@@ -130,11 +138,16 @@ uses
    uContestFactory,    (* ActiveContest *)
    uContestBase,       (* ContestDescribeReceivedExchangeShape *)
    LOGDUPE,            (* DomesticTableKnowsQTH *)
+   uMainThread,        (* RunOnMainThread *)
+   uMainWindowProc,    (* DispatchCommandId -- the one command dispatch *)
+   uRadioConfigApply,  (* ToggleAndStoreCommand -- a toggle here is SAVED *)
    uLCLFormHelpers;    (* LeaveFormUnowned, TextHeightInFont, TextWidthInFont *)
 
 const
    TEXT_LEFT_PAD = 2;
    WHEEL_LINES   = 3;
+   (* The setting's command name: the menu item toggles it by name. *)
+   DIGITAL_RIGHT_CLICK_SENDS_ENTER = 'DIGITAL RIGHT CLICK SENDS ENTER';
 
 (* The bytes as the canvas may draw them: printable ASCII kept, anything else
   '?'.  One byte in, one byte out, so the column arithmetic holds. *)
@@ -170,6 +183,7 @@ procedure TfrmDigital.HandleCreate(Sender: TObject);
 begin
    Caption := SDigitalWindowTitle;
    lblStatus.Caption := SDigitalClickHint;
+   miRightClickEnter.Caption := SDigitalRightClickEnter;
    pbText.Font.Name := MonospaceFontName;
    pbText.Hint := SDigitalClickHint;
    pbText.ShowHint := True;
@@ -297,6 +311,52 @@ begin
       (* The operator's next key belongs to the entry fields. *)
       FrmSetFocus;
       end;
+end;
+
+(* THE RIGHT-CLICK (issue 460, 2026-12-13).  pbText.PopupMenu is the window's
+  menu, and the LCL raises OnContextPopup before it shows it.  With DIGITAL
+  RIGHT CLICK SENDS ENTER on and neither Shift nor Ctrl held, the click is
+  Enter instead: Handled stops the menu.  Shift or Ctrl always lets the menu
+  open, because the menu is where the option is turned off again.  A
+  keyboard-raised context menu (MousePos.X < 0) is never Enter.
+
+  ENTER IS THE MAIN WINDOW'S OWN ENTER, NOT A COPY.  The keyboard path is
+  uAppInputHooks.KeyDownBefore -> RunOnMainThread(DispatchCommandId,
+  tr4w_accelerator_vkreturn) -> MainUnit.ProcessMenu -> ProcessReturn.  This
+  hands the same id to the same dispatch, deferred the same way (a modal
+  dialog that logging opens must not run inside the mouse event), after
+  giving the main window the focus so the entry field the operator was in is
+  the active control again.  ProcessReturn reads ActiveMainWindow, which the
+  entry fields' OnEnter, the log grid's OnEnter and Ctrl+cursor-in-telnet set
+  and which nothing resets when another window is activated, so the Digital
+  window taking the click leaves it as it was; ProcessReturn also asks
+  Screen.ActiveControl for the band map and the console. *)
+procedure TfrmDigital.HandleTextContextPopup(Sender: TObject; MousePos: TPoint;
+                                             var Handled: boolean);
+begin
+   if MousePos.X < 0 then
+      begin
+      Exit;
+      end;
+   if DigitalRightClickSendsEnter(Settings.Digital.RightClickSendsEnter,
+                                  GetKeyShiftState) then
+      begin
+      Handled := True;
+      FrmSetFocus;
+      RunOnMainThread(DispatchCommandId, tr4w_accelerator_vkreturn);
+      end;
+end;
+
+(* The tick shows the setting itself, read each time the menu opens. *)
+procedure TfrmDigital.HandleMenuPopup(Sender: TObject);
+begin
+   miRightClickEnter.Checked := Settings.Digital.RightClickSendsEnter;
+end;
+
+(* Toggled through the settings door, so it is saved (tr4w.json). *)
+procedure TfrmDigital.HandleRightClickEnterClick(Sender: TObject);
+begin
+   ToggleAndStoreCommand(DIGITAL_RIGHT_CLICK_SENDS_ENTER);
 end;
 
 procedure TfrmDigital.HandleTextPaint(Sender: TObject);

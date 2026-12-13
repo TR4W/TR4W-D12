@@ -46,9 +46,17 @@ If not, see <http://www.gnu.org/licenses/>.
 
   A PLAIN CLICK ON A WORD OF THE CONTEST'S RECEIVED EXCHANGE (a run the
   Digital window highlights, issue 460) takes the whole run, joined by single
-  spaces, in one SetEntryText: DigitalClickTakesRun decides.
+  spaces, in one SetEntryText: DigitalClickTakesRun decides.  A RUN IS A
+  COMPLETE EXCHANGE, SO IT REPLACES the field's text (2026-12-13, NY4I's
+  bench: a station that sent its exchange twice, both boxes clicked, left
+  `2I GA 2I GA`).  A single word still APPENDS, which is how an exchange is
+  built from poorly copied pieces.  DigitalExchangeAfterClick decides.
 
-  The three pure functions are unit tested (uTestDigitalClick);
+  A RIGHT-CLICK IN THE WINDOW MAY BE ENTER (DIGITAL RIGHT CLICK SENDS ENTER):
+  DigitalRightClickSendsEnter is the rule, Shift or Ctrl always opens the
+  window's menu instead, so the option can be turned off from there.
+
+  The pure functions are unit tested (uTestDigitalClick);
   ApplyDigitalClick is the thin glue and is main thread only (the Digital
   window calls it from a mouse event). *)
 unit uDigitalClick;
@@ -58,6 +66,7 @@ unit uDigitalClick;
 interface
 
 uses
+   Classes,     (* TShiftState *)
    uDigitalText;
 
 (* The text a call token puts in the call window: aTokenText upper-cased and
@@ -81,10 +90,24 @@ function DigitalClickTakesRun(const aToken: TDigitalToken;
                               const aRunText: AnsiString;
                               aExtend: boolean): boolean;
 
+(* The exchange field's text after a click puts aTaken there.  A whole run
+  (aIsRun) REPLACES aCurrent: it is a complete exchange, so a second click on
+  a repeated exchange, or the same box clicked again, never doubles it.  A
+  single word is appended by DigitalExchangeWithWord. *)
+function DigitalExchangeAfterClick(const aCurrent, aTaken: string;
+                                   aIsRun: boolean): string;
+
+(* DOES A RIGHT-CLICK IN THE DIGITAL WINDOW SEND ENTER?  Only when the option
+  (DIGITAL RIGHT CLICK SENDS ENTER) is on and neither Shift nor Ctrl is held:
+  either one always opens the window's menu, which is where the option is
+  turned off. *)
+function DigitalRightClickSendsEnter(aOptionOn: boolean;
+                                     aShift: TShiftState): boolean;
+
 (* Carry out a click on aToken.  aExtend is the operator's extend modifier
   (Ctrl).  aRunText is the exchange run aToken lies in, '' for none; when
-  DigitalClickTakesRun, the run goes into the exchange field in one write,
-  by the same append rule as a word.  Returns what was decided; dcaNone when
+  DigitalClickTakesRun, the run REPLACES the exchange field's text in one
+  write (DigitalExchangeAfterClick).  Returns what was decided; dcaNone when
   nothing was written (a space, a nil token, a call refused by
   DigitalCallForCallWindow). *)
 function ApplyDigitalClick(const aToken: TDigitalToken;
@@ -142,6 +165,26 @@ begin
              (not aExtend);
 end;
 
+function DigitalExchangeAfterClick(const aCurrent, aTaken: string;
+                                   aIsRun: boolean): string;
+begin
+   if aIsRun then
+      begin
+      Result := aTaken;
+      end
+   else
+      begin
+      Result := DigitalExchangeWithWord(aCurrent, aTaken);
+      end;
+end;
+
+function DigitalRightClickSendsEnter(aOptionOn: boolean;
+                                     aShift: TShiftState): boolean;
+begin
+   Result := aOptionOn and
+             ((aShift * [ssShift, ssCtrl]) = []);
+end;
+
 function ApplyDigitalClick(const aToken: TDigitalToken;
                            aExtend: boolean;
                            const aRunText: AnsiString): TDigitalClickAction;
@@ -149,6 +192,7 @@ var
    call: AnsiString;
    callWindowEmpty: boolean;
    taken: AnsiString;
+   isRun: boolean;
 begin
    Result := dcaNone;
    if aToken = nil then
@@ -173,13 +217,15 @@ begin
       dcaAppendExchange:
          begin
          taken := aToken.Text;
-         if DigitalClickTakesRun(aToken, aRunText, aExtend) then
+         isRun := DigitalClickTakesRun(aToken, aRunText, aExtend);
+         if isRun then
             begin
             taken := aRunText;
             end;
          SetEntryText(TR4WExchangeEdit,
-                      DigitalExchangeWithWord(EntryText(TR4WExchangeEdit),
-                                              string(taken)));
+                      DigitalExchangeAfterClick(EntryText(TR4WExchangeEdit),
+                                                string(taken),
+                                                isRun));
          SetEntrySel(TR4WExchangeEdit, Length(EntryText(TR4WExchangeEdit)), 0);
          end;
       dcaNone:

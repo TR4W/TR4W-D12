@@ -1412,6 +1412,7 @@ type
       FFldigiHost: string;
       FFldigiPort: TFldigiPort;
       FProgramPath: string;
+      FRightClickSendsEnter: boolean;
       procedure SetEngine(const aValue: string);
    public
       constructor Create;
@@ -1428,6 +1429,12 @@ type
         stage 5).  Started by uDigitalProgramLaunch when the MMTTY window
         opens, with the selected engine's arguments (uDigitalProgram). *)
       property ProgramPath: string read FProgramPath write FProgramPath;
+      (* DIGITAL RIGHT CLICK SENDS ENTER (issue 460, 2026-12-13): a plain
+        right-click in the Digital window runs the main window's Enter
+        (uDigitalForm); Shift or Ctrl with it opens the window's menu, where
+        the option is ticked.  Default off: a right-click opens the menu. *)
+      property RightClickSendsEnter: boolean
+         read FRightClickSendsEnter write FRightClickSendsEnter;
    end;
 
    (*
@@ -5729,6 +5736,7 @@ begin
    FLeadingZeroCharacter := '0';
    FFldigiHost           := '127.0.0.1';
    FFldigiPort           := 7362;
+   FRightClickSendsEnter := False;
 end;
 
 procedure TDigitalSettings.SetEngine(const aValue: string);

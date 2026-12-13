@@ -2812,7 +2812,8 @@ resourcestring
      says what a click does. *)
    SDigitalWindowTitle        = 'Digital';
    SDigitalNotFldigi          = 'Received text is shown when the digital engine is fldigi (Preferences, DIGITAL ENGINE).';
-   SDigitalClickHint          = 'Click a call: call window.  Click a word, or Ctrl+click a call: exchange.  Escape: stop sending.';
+   SDigitalRightClickEnter    = 'Right-click sends Enter to the main window';
+   SDigitalClickHint          = 'Click a call: call window.  Click a word, or Ctrl+click a call: exchange.  Escape: stop sending.  Shift+right-click: menu.';
 
    SRadioConnNoDriver         ='Radio "%s" is not connected: no driver could be built for type "%s" on a %s connection. Open Preferences, Radios, and choose its type again.';
 

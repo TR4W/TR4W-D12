@@ -487,7 +487,7 @@ begin
            moment two settings were added, which is exactly what it is for --
            a derived name that invents a command TR4W never had would start
            claiming a multi-op peer message. *)
-         CheckEquals(333, names.Count,
+         CheckEquals(334, names.Count,
                      'one name per migrated setting, plus the eleven that'
                      + ' answer to more than one -- MY STATE/MY QTH, the'
                      + ' eight mode-less message spellings, and QUICK QSL'
@@ -588,7 +588,10 @@ begin
                      + ' program of the selected digital engine, whose'
                      + ' former name MMTTY ENGINE (Mmtty.Engine, the'
                      + ' MMTTY path) still answers as a second name'
-                     + ' (issue 460 stage 5), 2026-12-13');
+                     + ' (issue 460 stage 5), 2026-12-13; 334 with DIGITAL'
+                     + ' RIGHT CLICK SENDS ENTER, a right-click in the'
+                     + ' Digital window runs the main window''s Enter (new,'
+                     + ' no CFGCA row, never shared, issue 460), 2026-12-13');
       finally
          names.Free;
       end;
@@ -1656,6 +1659,12 @@ begin
         once Mmtty.Engine / MMTTY ENGINE -- issue 460 stage 5, 2026-12-13). *)
       CheckEquals('', s.Digital.ProgramPath, 'the program path is a separate setting, empty by default');
 
+      (* DIGITAL RIGHT CLICK SENDS ENTER (2026-12-13): off, so a right-click
+        in the Digital window opens its menu until the operator asks. *)
+      CheckFalse(s.Digital.RightClickSendsEnter, 'right-click sends Enter defaults OFF');
+      CheckTrue(s.TrySetByCommand('DIGITAL RIGHT CLICK SENDS ENTER', 'TRUE'), 'set by name');
+      CheckTrue(s.Digital.RightClickSendsEnter, 'and is on');
+
       CheckTrue(s.TrySetByCommand('DIGITAL ENGINE', 'FLDIGI'), 'FLDIGI is in the vocabulary');
       CheckEquals('FLDIGI', s.Digital.Engine, 'and is set');
       CheckFalse(s.TrySetByCommand('DIGITAL ENGINE', 'PSKMAIL'), 'an unknown engine is refused');
@@ -2009,6 +2018,7 @@ const
       + '"DIGITAL LEADING ZERO CHARACTER",'
       + '"DIGITAL MODE ENABLE",'
       + '"DIGITAL PROGRAM PATH",'
+      + '"DIGITAL RIGHT CLICK SENDS ENTER",'
       + '"DISPLAY LANGUAGE",'
       + '"DISTANCE MODE",'
       + '"DIT DAH RATIO",'

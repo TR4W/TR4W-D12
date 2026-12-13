@@ -377,6 +377,8 @@ begin
                          RS_DIGITAL_FLDIGIHOST);
    RegisterModelSetting( 'digital.fldigiPort',                'DIGITAL FLDIGI PORT',
                          RS_DIGITAL_FLDIGIPORT);
+   RegisterModelSetting( 'digital.rightClickSendsEnter',      'DIGITAL RIGHT CLICK SENDS ENTER',
+                         RS_DIGITAL_RIGHTCLICKSENDSENTER);
 
    { Super Check Partial, band map and log files, 2026-08-15. }
    RegisterModelSetting( 'scp.possibleCalls',                 'POSSIBLE CALLS',

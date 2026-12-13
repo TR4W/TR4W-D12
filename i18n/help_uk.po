@@ -2827,3 +2827,8 @@ msgctxt "TC_HELP_DIGITAL_PROGRAM_PATH"
 msgid "The full path to the program of the selected DIGITAL ENGINE: MMTTY.EXE for MMTTY, fldigi.exe for FLDIGI. TR4W starts it when the MMTTY window opens: MMTTY every time, fldigi only when it is not already answering on DIGITAL FLDIGI PORT. Empty starts nothing. Formerly MMTTY ENGINE, which still works in a config file."
 msgstr ""
 
+#. Config command: DIGITAL RIGHT CLICK SENDS ENTER   (default: FALSE)
+msgctxt "TC_HELP_DIGITAL_RIGHT_CLICK_SENDS_ENTER"
+msgid "When TRUE, a right-click in the Digital window does what Enter does in the main window: it sends the next message and logs the QSO as Enter would. Shift or Ctrl with the right-click always opens the window's menu, where this option is ticked or cleared. Default FALSE: a right-click opens the menu."
+msgstr ""
+

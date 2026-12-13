@@ -1,5 +1,13 @@
 # Bench queue — what is waiting for a real run
 
+## Added 2026-12-13 -- DIGITAL WINDOW: A BOX REPLACES THE EXCHANGE; RIGHT-CLICK CAN BE ENTER (issue 460; lcl-ui, settings-config)
+
+Never run on screen; the two rules are unit tested (`uTestDigitalClick`), the app builds.
+- [ ] **A box replaces, a word appends.** Winter Field Day, the `2I GA 2I GA` audio: click the first box, then the second -- the exchange field reads `2I GA`, not `2I GA 2I GA`. Clear it; plain-click `2I` outside a box (or Ctrl+click), then `GA`: `2I GA`, appended word by word.
+- [ ] **Right-click sends Enter.** Right-click the Digital pane: the menu opens with "Right-click sends Enter to the main window" unticked. Tick it (check `settings\tr4w.json` holds `RightClickSendsEnter: true`). With a call and exchange entered, a plain right-click in the pane does exactly what Enter in the main window does (sends the message / logs the QSO, focus back in the entry field the operator was in). Shift+right-click and Ctrl+right-click open the menu instead; untick it there; a plain right-click opens the menu again. Also try it from S&P with the exchange field empty: the same as Enter there.
+- [ ] **The hint fits.** The label now ends `Shift+right-click: menu.` -- read it at the default window width and in German; say if it wraps badly or clips.
+- [ ] **Preferences.** The MMTTY page's digital group shows "Right-click in the Digital window sends Enter", and ticking it there agrees with the menu's tick.
+
 ## Added 2026-12-13 -- DIGITAL WINDOW: THE CONTEST'S RECEIVED EXCHANGE HIGHLIGHTED (issue 460; lcl-ui, contest-factory)
 
 Never drawn on screen; the run finder is unit tested (`uTestDigitalText`), the app builds.
