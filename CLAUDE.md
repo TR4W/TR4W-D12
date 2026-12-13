@@ -84,7 +84,7 @@ NY4I, 2026-09-18:
 > *"I also want to ensure you know that if an issue or feature touches one of the
 > sub agent areas, to involve that agent."*
 
-**This is a routing rule, not a suggestion.** `.claude/agents/` holds sixteen
+**This is a routing rule, not a suggestion.** `.claude/agents/` holds the
 subsystem specialists, each scoped to a real seam in this tree. Before working an
 issue or a feature, identify which areas it touches and involve those agents —
 **plural is the normal case**, because almost nothing here lives in one subsystem.
@@ -101,7 +101,8 @@ issue or a feature, identify which areas it touches and involve those agents —
 | `log-database`     | the SQLite contest log, schema, repository, integrity                 |
 | `dx-cluster`       | Telnet, spot parsing, the spot store, ageing, the band map            |
 | `multi-op-network` | `tr4wserver` , the client link, the packet protocol                   |
-| `integrations`     | WSJT-X, MMTTY, the external logger factory                            |
+| `integrations`     | the digital interfaces (WSJT-X, MMTTY), the external logger factory   |
+| `fldigi`           | fldigi control (PSK31 and keyboard modes): research stage, not built  |
 | `settings-config`  | `uSettingsModel` , the JSON stores, the command vocabulary            |
 | `lcl-ui`           | `src/ui/lcl/` , `MainUnit` , display, colours, Win32-artifact removal |
 | `i18n`             | resourcestrings, the `.po` catalogues, caption visibility             |

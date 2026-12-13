@@ -1,6 +1,6 @@
 ---
 name: integrations
-description: Third-party program integration — WSJT-X (UDP), MMTTY (RTTY), and the external logger factory (DXKeeper, ACLog, HRD). Use for digital-mode interop, decode handling, colorization hints, QSO hand-off to another logger, or anything about an out-of-process companion program.
+description: Third-party program integration — the DIGITAL INTERFACES (WSJT-X over UDP, MMTTY for RTTY, and fldigi, research stage, see the fldigi agent) and the external logger factory (DXKeeper, ACLog, HRD). Use for digital-mode interop, decode handling, colorization hints, QSO hand-off to another logger, or anything about an out-of-process companion program.
 tools: Read, Grep, Glob, Bash, Edit, Write
 model: sonnet
 ---
@@ -13,6 +13,13 @@ You own TR4W's links to other programs on the operator's desk.
 |---|---|
 | WSJT-X — UDP | `tr4w/src/uWSJTX.pas` |
 | MMTTY — RTTY | `tr4w/src/uMMTTY.pas`, `src/ui/lcl/uMMTTYForm.pas` |
+| fldigi — PSK31 and other keyboard modes | NOT BUILT; research in `docs/FLDIGI_CONTROL_RESEARCH.md`, owned by the `fldigi` agent until a design is approved |
+
+**The digital interfaces are one family (NY4I, 2026-12-12).** MMTTY drives a Windows program with
+`SendMessage`; WSJT-X and fldigi are socket clients. They share no base class or registry today. Do
+not add one speculatively: compare the three on the same checklist (transport, send, receive, mode,
+link state, who owns the radio) in the fldigi research file, and propose a shared seam only if the
+needs line up.
 | external logger factory | `uExternalLoggerFactory.pas` |
 | abstract base | `uExternalLoggerBase.pas` (`TExternalLoggerBase`) |
 | implementation | `uExternalLogger.pas` (~~`uExternalLoggerManager.pas`~~ was never linked; deleted 2026-10-16) |
