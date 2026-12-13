@@ -59,6 +59,10 @@ the listener parses and copies; `PostCQDecode` queues a job of VALUES through
 `Application.QueueAsyncCall` (FIFO, not `TThread.Queue`, which purges a thread's
 entries when it is destroyed), and `EvaluateCQDecode` -- which refuses off the
 main thread -- does the dupe/mult test and sends the `HighlightCall` reply.
+The test is `LOGEDIT.ClassifyWorkingCall` (issue 460, 2026-12-13), SHARED with the
+Digital window: dupe wins, a dupe only where the contest's `MarksDupes` (so Internet
+Sprint and Youth Championship RF no longer highlight dupes), mults only where
+`DoingAnyMults`, the grid as a domestic mult last.
 `Stop` detaches queued jobs from the server; a detached job is popped and dropped.
 `HighlightCall`'s `SendBuffer` is thread-neutral (the binding is fixed when the
 server goes Active), so the reply was never the problem.

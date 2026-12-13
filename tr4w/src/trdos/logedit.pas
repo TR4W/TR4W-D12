@@ -331,6 +331,22 @@ function DoingZoneMults: boolean;
 function DoingDomesticMults: boolean;
 (* Does aContest count any multiplier at all at this station? M11 S4. *)
 function DoingAnyMults(aContest: TContestHandle): boolean;
+
+type
+   (* What a received call would be if worked now: see ClassifyWorkingCall. *)
+   TCallWorkClass = (cwcNone, cwcDupe, cwcNewMult, cwcNewDomesticMult);
+
+(* THE ONE "DUPE OR NEW MULTIPLIER?" HINT for a call seen on the air (issue
+  460): the WSJT-X decode colouring (uWSJTX.EvaluateCQDecode) and the Digital
+  window (uDigitalForm) both ask it, so the two cannot disagree.  A dupe wins
+  over a multiplier.  A dupe is marked only where the contest marks dupes
+  (TContestBase.MarksDupes; otherwise the call goes on to the multiplier
+  test).  Multipliers are asked only where the contest counts any
+  (DoingAnyMults): first the call's own (DetermineIfNewMult), then, given a
+  grid, the grid as a domestic multiplier.  MAIN THREAD ONLY: it reads the
+  dupe sheet, the multiplier structures and the active contest. *)
+function ClassifyWorkingCall(const aCall: CallString; aBand: BandType;
+                             aMode: ModeType; const aGrid: string): TCallWorkClass;
 //procedure UpdateTotals_old;
 
 implementation
@@ -3704,6 +3720,53 @@ begin
              ContestHasDXMultiplier(contestRules)       or
              ContestHasPrefixMultiplier(contestRules)   or
              ContestHasZoneMultiplier(contestRules);
+end;
+
+function ClassifyWorkingCall(const aCall: CallString; aBand: BandType;
+                             aMode: ModeType; const aGrid: string): TCallWorkClass;
+var
+   call:     CallString;   (* CallIsADupe takes a var parameter *)
+   domestic: integer;
+begin
+   Result := cwcNone;
+   if VisibleLog = nil then
+      begin
+      Exit;
+      end;
+   call := aCall;
+
+   if ContestIdentity(Contest).MarksDupes and
+      VisibleLog.CallIsADupe(call, aBand, aMode) then
+      begin
+      Result := cwcDupe;
+      Exit;
+      end;
+
+   (* A contest that counts no multiplier (ARRL-DIGI, CQ-WPX-DIGI score on QSO
+     count) would answer False below anyway; skipping is cheaper and keeps
+     the log free of multiplier lookups that cannot matter. *)
+   if not DoingAnyMults(Contest) then
+      begin
+      Exit;
+      end;
+
+   if VisibleLog.DetermineIfNewMult(call, aBand, aMode) then
+      begin
+      Result := cwcNewMult;
+      Exit;
+      end;
+
+   (* The grid's first two characters are the domestic key (the routine reads
+     only those). *)
+   if aGrid <> '' then
+      begin
+      domestic := 0;
+      VisibleLog.DetermineIfNewDomesticMult(aGrid, aBand, aMode, domestic);
+      if domestic = 1 then
+         begin
+         Result := cwcNewDomesticMult;
+         end;
+      end;
 end;
 
 (* EditableLog WAS AN OLD-STYLE object HELD BY VALUE; it is a class now

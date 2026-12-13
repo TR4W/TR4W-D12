@@ -25,8 +25,10 @@ unit uDigitalForm;
   click is hit-tested by arithmetic.  A byte outside printable ASCII is drawn
   as '?' (the canvas reads UTF-8; a raw high byte is not); the token keeps its
   text.  Received lines draw clWindowText on clWindow, sent lines clInfoText on
-  clInfoBk; a call is clHighlight and underlined; a dupe call clGrayText and
-  struck out.  All system colours: no palette role is used for this yet.
+  clInfoBk; a call is clHighlight and underlined.  A dupe call is drawn in the
+  main window's dupe pair (mweQSOB4Status, back and fore) and a call that is
+  a new multiplier in its new-multiplier pair (mweNewMultStatus) -- the pairs
+  WSJT-X's decodes are coloured with -- still underlined, still clickable.
 
   THE CONTEST'S RECEIVED EXCHANGE (issue 460, NY4I).  A run of words that is
   the active contest's received exchange (uDigitalText.FindDigitalExchangeRuns
@@ -47,9 +49,12 @@ unit uDigitalForm;
   the ring trims lines off the top while the operator is reading, the top line
   moves up by the number trimmed so the text under his eye stays put.
 
-  DUPES.  OnClassifyCall asks VisibleLog.CallIsADupe on the active band and
-  mode, ONCE, when the word becomes a call: a call logged later is not
-  re-marked in lines already drawn.
+  DUPES AND NEW MULTIPLIERS.  OnClassifyCall asks LOGEDIT.ClassifyWorkingCall
+  (shared with uWSJTX: a dupe wins, a dupe only where the contest marks dupes,
+  a multiplier only where it counts any; no grid, so a grid multiplier is
+  never found) on the active band and mode, ONCE, when the word becomes a
+  call: a QSO logged later or a band change does not re-mark lines already
+  drawn.
 
   Escape stops the engine's transmission (TDigitalEngine.Abort); it does not
   close this window. *)
@@ -98,7 +103,8 @@ type
       procedure LineRuns(aLine: TDigitalLine; out aFirst, aLast: TDigitalRunBounds);
       procedure UnbindEngine;
       procedure HandleText(const aText: AnsiString; aIsTx: boolean);
-      function  ClassifyCall(const aCall: AnsiString): boolean;
+      function  ClassifyCall(const aCall: AnsiString): TDigitalCallClass;
+      procedure CallClassColors(aClass: TDigitalCallClass; out aBack, aFore: TColor);
       function  RowHeight: integer;
       function  CharWidth: integer;
       function  VisibleRows: integer;
@@ -380,6 +386,8 @@ var
    inRun:     boolean;
    runChars:  integer;
    k:         integer;
+   callBack:  Graphics.TColor;   (* VC has its own tcolor *)
+   callFore:  Graphics.TColor;
 begin
    cnv := pbText.Canvas;
    cnv.Font := pbText.Font;
@@ -442,16 +450,23 @@ begin
                end;
             if token.Kind = dtkCall then
                begin
-               if token.Dupe then
+               if token.CallClass = dccNone then
                   begin
-                  cnv.Font.Color := clGrayText;
-                  cnv.Font.Style := [fsStrikeOut];
+                  cnv.Font.Color := clHighlight;
                   end
                else
                   begin
-                  cnv.Font.Color := clHighlight;
-                  cnv.Font.Style := [fsUnderline];
+                  (* The main window's own pair, back and fore together, so
+                    the call reads on an RX, TX or run background alike. *)
+                  CallClassColors(token.CallClass, callBack, callFore);
+                  cnv.Brush.Style := bsSolid;
+                  cnv.Brush.Color := callBack;
+                  cnv.FillRect(Rect(x, y, x + Length(text) * charW, y + rowH));
+                  cnv.Brush.Style := bsClear;
+                  cnv.Font.Color := callFore;
                   end;
+               (* Every call stays clickable, a dupe included (NY4I). *)
+               cnv.Font.Style := [fsUnderline];
                end
             else
                begin
@@ -506,12 +521,16 @@ begin
    SyncView;
 end;
 
-function TfrmDigital.ClassifyCall(const aCall: AnsiString): boolean;
+(* LOGEDIT.ClassifyWorkingCall, the WSJT-X decode colouring's own rule: a
+  dupe wins, only where the contest marks dupes; else a new multiplier where
+  the contest counts any.  No grid here, so a grid multiplier is never
+  found.  Main thread: the engine fires its text handler there. *)
+function TfrmDigital.ClassifyCall(const aCall: AnsiString): TDigitalCallClass;
 var
    upper: AnsiString;
    call:  CallString;
 begin
-   Result := False;
+   Result := dccNone;
    if VisibleLog = nil then
       begin
       Exit;
@@ -520,8 +539,48 @@ begin
       begin
       Exit;
       end;
+   (* Your own call is never a dupe or a multiplier (it also appears in every
+     'W4TA de X' and on every sent line); WSJT-X only ever classifies the
+     station calling CQ. *)
+   if string(upper) = string(Settings.My.Call) then
+      begin
+      Exit;
+      end;
    call := CallString(upper);
-   Result := VisibleLog.CallIsADupe(call, ActiveBand, ActiveMode);
+   case ClassifyWorkingCall(call, ActiveBand, ActiveMode, '') of
+      cwcDupe:
+         begin
+         Result := dccDupe;
+         end;
+      cwcNewMult, cwcNewDomesticMult:
+         begin
+         Result := dccNewMult;
+         end;
+      else
+         begin
+         Result := dccNone;
+         end;
+   end;
+end;
+
+(* The main window's dupe and new-multiplier status pairs (mweQSOB4Status,
+  mweNewMultStatus) -- the pairs uProgramMain hands WSJT-X for its decode
+  colouring, read at each paint so a Preferences change shows at once. *)
+procedure TfrmDigital.CallClassColors(aClass: TDigitalCallClass;
+                                      out aBack, aFore: Graphics.TColor);
+var
+   element: TMainWindowElement;
+begin
+   if aClass = dccDupe then
+      begin
+      element := mweQSOB4Status;
+      end
+   else
+      begin
+      element := mweNewMultStatus;
+      end;
+   aBack := tr4wColorsArray[TWindows[element].mweBackG];
+   aFore := tr4wColorsArray[TWindows[element].mweColor];
 end;
 
 function TfrmDigital.RowHeight: integer;

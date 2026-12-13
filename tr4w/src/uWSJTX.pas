@@ -1728,8 +1728,7 @@ procedure TWSJTXServer.EvaluateCQDecode(const aCall, aGrid, aId: string;
 var
    TempMode: ModeType;
    TempBand: BandType;
-   nResult: integer;
-   call: CallString;   (* CallIsADupe takes a var parameter *)
+   call: CallString;
 begin
    if OffMainThread('EvaluateCQDecode') then
       begin
@@ -1752,68 +1751,35 @@ begin
    GetBandMapBandModeFromFrequency(aFrequency, TempBand, TempMode);
    TempMode := Digital;
     // override TempMode since we know it is digital. Until a contest differentiates between FT8 and FT4 that is ok
-   if VisibleLog.CallIsADupe(call, TempBand, TempMode) then
-      begin
-      logger.debug('[uWSJTX] %s is a DUPE', [aCall]);
-      HighLightCall(aCall, 1, aId);
-      end
-   // Issue #750-adjacent cleanup: gate the multiplier
-   // checks on at least one multiplier dimension being
-   // active for the current contest.  Contests like
-   // ARRL-DIGI / CQ-WPX-DIGI score on QSO count only --
-   // every Doing*Mults global is False -- so the
-   // DetermineIfNewMult and DetermineIfNewDomesticMult
-   // calls below always return False but still log
-   // confusing "Checking if grid FN is a multiplier"
-   // lines that suggest TR4W is doing mult work it
-   // is not.  Cheap to skip cleanly.
-   // (LOGEDIT.DoingAnyMults, M11 S4 part 2: the same
-   // four answers, the contest fetched at most once.)
-   else if DoingAnyMults(Contest) then
-      begin
-      if VisibleLog.DetermineIfNewMult(call, TempBand, TempMode) then
+   (* THE CLASSIFICATION IS LOGEDIT.ClassifyWorkingCall, shared with the
+     Digital window (issue 460) so the two cannot disagree: a dupe wins, a
+     dupe is marked only where the contest marks dupes, and multipliers are
+     asked only where the contest counts any (ARRL-DIGI / CQ-WPX-DIGI count
+     none).  WSJT-X message 13 matches on the CALLSIGN, so a multiplier
+     found from the GRID still colours the call (NY4I spotted "Highlighting
+     call GK03 as a MULT" when the grid was passed). *)
+   case ClassifyWorkingCall(call, TempBand, TempMode, aGrid) of
+      cwcDupe:
          begin
-         logger.debug('[uWSJTX] %s is a MULT (from callsign', [aCall]);
-
-         (* THE CALLSIGN, NOT THE GRID.  WSJT-X message 13 is
-           HighlightCallsign and matches on the CALLSIGN
-           field, so a grid matches no decode and colours
-           nothing -- silently.  NY4I spotted it in the log:
-           "Highlighting call GK03 as a MULT", GK03 being a
-           grid square.
-
-           The line above already says "%s is a MULT (from
-           callsign" and prints the call, so the routine
-           disagreed with its own log.  The dupe branch
-           above passes the call and works. *)
-         HighlightCall(aCall, 2, aId);
-         // Pass back id as given to us but without ? or a1..a7, etc.
-         end
-      else if aGrid <> '' then
-         // Even if gridFields (2 digit) grid, the DeterimeIfNewDomesticMult only checks left 2 bytes
-         begin
-         logger.debug('[uWSJTX] Checking if grid %s is a multiplier (call=%s)', [AnsiLeftStr(aGrid, 2), aCall]);
-         VisibleLog.DetermineIfNewDomesticMult(aGrid, TempBand, TempMode,
-                                               nResult);
-         if nResult = 1 then
-            begin
-            logger.debug('[uWSJTX] %s is a domestic MULT', [AnsiLeftStr(aGrid, 2)]);
-            (* The MULTIPLIER is the grid; the thing WSJT-X
-              can colour is the STATION.  Same message-13
-              callsign match as above. *)
-            HighLightCall(aCall, 2, aId);
-            // Pass back id as given to us
-            end
-         else
-            begin
-            logger.debug('[uWSJTX] %s is NOT a domestic MULT', [AnsiLeftStr(aGrid, 2)]);
-            end;
+         logger.debug('[uWSJTX] %s is a DUPE', [aCall]);
+         HighLightCall(aCall, 1, aId);
          end;
-      end;
-   // else: no multiplier dimensions in this contest;
-   // not a dupe -> no highlight (operator works
-   // everyone by default; only the exceptions need a
-   // color hint).
+      cwcNewMult:
+         begin
+         logger.debug('[uWSJTX] %s is a MULT (from callsign)', [aCall]);
+         HighlightCall(aCall, 2, aId);
+         end;
+      cwcNewDomesticMult:
+         begin
+         logger.debug('[uWSJTX] %s is a domestic MULT', [AnsiLeftStr(aGrid, 2)]);
+         HighLightCall(aCall, 2, aId);
+         end;
+      else
+         begin
+         (* Neither: no highlight.  The operator works everyone by default;
+           only the exceptions need a colour hint. *)
+         end;
+   end;
 end;
 
 {

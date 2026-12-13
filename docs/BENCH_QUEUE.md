@@ -1,5 +1,15 @@
 # Bench queue — what is waiting for a real run
 
+## Added 2026-12-13 -- DIGITAL WINDOW: DUPES AND NEW MULTIPLIERS IN THE PROGRAM'S COLOURS (issue 460; lcl-ui, integrations)
+
+Never drawn on screen; the token classes are unit tested (`uTestDigitalText`), the app builds. The rule is `LOGEDIT.ClassifyWorkingCall`, now shared with the WSJT-X decode colouring.
+- [ ] **A worked call is in the dupe colour.** Log a call on this band and mode, then receive it again in the Digital window: it is drawn in the main window's dupe pair (the QSO-B4 status box's background behind it, its text colour on top), underlined, NOT struck out -- and a click still puts it in the call window.
+- [ ] **A new multiplier is in the mult colour.** In a contest with call-derived multipliers (CQ WW: a new country or zone; WPX: a new prefix), receive a call that would be a new one: it is drawn in the new-multiplier status box's pair. A call that is both a dupe and a mult shows as a dupe. Section and grid multipliers are NOT marked here (no exchange or grid is known when the call arrives).
+- [ ] **Readable on every background.** The coloured call reads on an RX line, a TX (sent, tinted) line and inside an exchange box.
+- [ ] **A contest that ignores dupes marks none** (Internet Sprint, Youth Championship RF): a worked call is not in the dupe colour. **WSJT-X changed with it**: in those two contests its decodes are no longer highlighted as dupes either (the gate is in the shared rule); check that is wanted.
+- [ ] **OPEN: your own call.** Nothing excludes MY CALL, so it may show in the mult colour on TX lines and in replies (WSJT-X only ever classifies the CQ caller). Say whether it should be excluded.
+- [ ] **Marked once.** A call drawn before it was logged is NOT re-coloured after the QSO; only calls received afterwards are (known limit).
+
 ## Added 2026-12-13 -- DIGITAL WINDOW: A BOX REPLACES THE EXCHANGE; RIGHT-CLICK CAN BE ENTER (issue 460; lcl-ui, settings-config)
 
 Never run on screen; the two rules are unit tested (`uTestDigitalClick`), the app builds.
@@ -18,7 +28,7 @@ Never drawn on screen; the run finder is unit tested (`uTestDigitalText`), the a
 
 Never opened on screen; the form streams (Lint-LFMLoad) and the app builds.
 With DIGITAL ENGINE = FLDIGI and fldigi running, open Windows > Digital and check:
-- received text appears as lines; sent text in a differently tinted band; calls underlined in the highlight colour, a dupe call (this band and mode) grey and struck out;
+- received text appears as lines; sent text in a differently tinted band; calls underlined in the highlight colour, a dupe call (this band and mode) in the dupe colours (see the entry above; no longer grey and struck out);
 - the view follows new text; scrolled up (bar or wheel) it stays put while text arrives and the ring trims; scrolled back to the bottom it follows again;
 - click a call with the call window empty: the call, UPPER-CASED, goes in the call window; with a call there, a plain click replaces it, Ctrl+click appends it to the exchange; a plain word goes to the exchange (one space between words, the exchange field's lone ' ' treated as empty); focus returns to the entry fields;
 - Escape in the window stops fldigi transmitting (main.abort) and does not close it;

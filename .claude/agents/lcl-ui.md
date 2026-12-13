@@ -1188,3 +1188,14 @@ Every other agent — each owns a window. `i18n` on any caption.
   (`uDigitalClick.DigitalClickTakesRun`); Ctrl+click still takes one word. Never bold: the
   hit-test is fixed columns. A 3-character class (`12A`) passes `DigitalWordIsCall`, so such a
   run never boxes.
+- **A run click REPLACES the exchange field** (an exchange sent twice is never taken
+  twice); a single word still appends. A right-click can be Enter to the main window
+  (`DIGITAL RIGHT CLICK SENDS ENTER`, toggled and saved from the pane's menu;
+  Shift/Ctrl+right-click always opens the menu).
+- **Dupes and new multipliers are coloured with the main window's pairs**, back AND fore
+  (`mweQSOB4Status`, `mweNewMultStatus` -- what `uProgramMain` hands WSJT-X), read at
+  paint. The rule is `LOGEDIT.ClassifyWorkingCall`, SHARED with `uWSJTX.EvaluateCQDecode`
+  (dupe wins; a dupe only where `MarksDupes`; mults only where `DoingAnyMults`; no grid
+  here, so no grid mult). Asked once when the word becomes a call
+  (`TDigitalToken.CallClass`); a later QSO does not re-mark. A dupe stays clickable and
+  underlined, never struck out.

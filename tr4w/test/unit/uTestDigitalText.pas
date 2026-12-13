@@ -15,7 +15,7 @@ type
    TDigitalTextTests = class(TTestCase)
    private
       FAsked:     string;     // the calls OnClassifyCall was asked about
-      function Dupes(const aCall: AnsiString): boolean;
+      function Dupes(const aCall: AnsiString): TDigitalCallClass;
    protected
       procedure Test_CQStream;
       procedure Test_ACallSplitAcrossChunks;
@@ -74,10 +74,22 @@ begin
       end;
 end;
 
-function TDigitalTextTests.Dupes(const aCall: AnsiString): boolean;
+(* K1ABC is a dupe, W4AFC a new multiplier, every other call neither. *)
+function TDigitalTextTests.Dupes(const aCall: AnsiString): TDigitalCallClass;
 begin
    FAsked := FAsked + string(aCall) + ';';
-   Result := aCall = 'K1ABC';
+   if aCall = 'K1ABC' then
+      begin
+      Result := dccDupe;
+      end
+   else if aCall = 'W4AFC' then
+      begin
+      Result := dccNewMult;
+      end
+   else
+      begin
+      Result := dccNone;
+      end;
 end;
 
 procedure TDigitalTextTests.Test_CQStream;
@@ -383,15 +395,21 @@ begin
    try
       t.Feed('K1ABC ', False);
       CheckFalse(t.Line[0].Tokens[0].Dupe, 'no callback, no flag');
+      CheckFalse(t.Line[0].Tokens[0].NewMult, 'no callback, no mult flag');
+      CheckTrue(t.Line[0].Tokens[0].CallClass = dccNone, 'no callback, no class');
       t.OnClassifyCall := Dupes;
       FAsked := '';
       t.Feed('K1ABC W4AFC CQ K1AB', False);
       CheckEquals('K1ABC;W4AFC;', FAsked, 'asked for each complete call only');
       CheckTrue(t.Line[0].Tokens[2].Dupe, 'K1ABC is a dupe');
-      CheckFalse(t.Line[0].Tokens[4].Dupe, 'W4AFC is not');
+      CheckFalse(t.Line[0].Tokens[2].NewMult, 'a dupe is not also a mult');
+      CheckFalse(t.Line[0].Tokens[4].Dupe, 'W4AFC is not a dupe');
+      CheckTrue(t.Line[0].Tokens[4].NewMult, 'W4AFC is a new multiplier');
       CheckFalse(t.Line[0].Tokens[6].Dupe, 'CQ is not asked');
+      CheckFalse(t.Line[0].Tokens[6].NewMult, 'CQ is not a mult');
       t.Feed(' ', False);
       CheckEquals('K1ABC;W4AFC;K1AB;', FAsked, 'the open word is asked at its terminator');
+      CheckTrue(t.Line[0].Tokens[8].CallClass = dccNone, 'K1AB is neither');
    finally
       t.Free;
    end;

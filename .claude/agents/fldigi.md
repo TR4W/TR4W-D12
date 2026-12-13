@@ -161,8 +161,9 @@ whole-box `Invalidate` when `Version` moved (the per-line `Revision` is not used
 click goes through `src/uDigitalClick.ApplyDigitalClick` (unit tested in
 `uTestDigitalClick`): the call upper-cased and refused past `CallstringLength` into
 `MainUnit.PutCallToCallWindow`, a word appended to `TR4WExchangeEdit` by `SetEntryText`
-(its OnChange runs `ExchangeWindowChange`). Dupes: `VisibleLog.CallIsADupe` on the active
-band and mode, asked once per word, so not re-marked after a later QSO or band change.
+(its OnChange runs `ExchangeWindowChange`). Dupes and new multipliers:
+`LOGEDIT.ClassifyWorkingCall` (shared with WSJT-X) on the active band and mode, drawn in the
+main window's QSO-B4 and MULT colour pairs, asked once per word, so not re-marked after a later QSO or band change.
 Escape calls `ActiveDigitalEngine.Abort`. With any other engine it shows one line saying
 text appears with fldigi.
 

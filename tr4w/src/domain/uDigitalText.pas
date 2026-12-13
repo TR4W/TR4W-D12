@@ -47,8 +47,9 @@ http://www.gnu.org/licenses/gpl-3.0.txt
   last repaints the lines whose Revision is greater.  TrimmedCount is the
   total of lines dropped from the front, for a view that keeps its own index.
 
-  DUPES.  Not decided here.  OnClassifyCall, when set, is asked once, at the
-  moment a word becomes a call; True sets the token's Dupe flag.
+  DUPES AND NEW MULTIPLIERS.  Not decided here.  OnClassifyCall, when set, is
+  asked once, at the moment a word becomes a call; its answer is the token's
+  CallClass (Dupe and NewMult read it).  A later QSO does not re-ask.
 
   NOT THREAD-SAFE.  The caller serialises Feed and the readers.
 
@@ -82,6 +83,9 @@ type
 
    TDigitalClickAction = (dcaNone, dcaSetCall, dcaAppendExchange, dcaReplaceCall);
 
+   (* What a call would be if worked now, as the caller's classifier says. *)
+   TDigitalCallClass = (dccNone, dccDupe, dccNewMult);
+
    (* Per token of a line: a token index, or -1.  See FindDigitalExchangeRuns. *)
    TDigitalRunBounds = array of integer;
 
@@ -90,14 +94,18 @@ type
       FText:  AnsiString;
       FKind:  TDigitalTokenKind;
       FIsTx:  boolean;
-      FDupe:  boolean;
+      FClass: TDigitalCallClass;
+      function GetDupe: boolean;
+      function GetNewMult: boolean;
    public
       constructor Create(const aText: AnsiString; aKind: TDigitalTokenKind;
                          aIsTx: boolean);
       property Text: AnsiString        read FText;
       property Kind: TDigitalTokenKind read FKind;
       property IsTx: boolean           read FIsTx;
-      property Dupe: boolean           read FDupe;
+      property CallClass: TDigitalCallClass read FClass;
+      property Dupe: boolean           read GetDupe;
+      property NewMult: boolean        read GetNewMult;
    end;
 
    TDigitalLine = class
@@ -119,8 +127,8 @@ type
       property ByteCount: integer  read FBytes;
    end;
 
-   (* True = the call is a dupe. *)
-   TDigitalClassifyCall = function(const aCall: AnsiString): boolean of object;
+   (* Asked once per call token, when the word becomes a call. *)
+   TDigitalClassifyCall = function(const aCall: AnsiString): TDigitalCallClass of object;
 
    TDigitalTokenizer = class
    private
@@ -408,7 +416,17 @@ begin
    FText := aText;
    FKind := aKind;
    FIsTx := aIsTx;
-   FDupe := False;
+   FClass := dccNone;
+end;
+
+function TDigitalToken.GetDupe: boolean;
+begin
+   Result := FClass = dccDupe;
+end;
+
+function TDigitalToken.GetNewMult: boolean;
+begin
+   Result := FClass = dccNewMult;
 end;
 
 (* TDigitalLine *)
@@ -540,7 +558,7 @@ begin
       FOpenWord.FKind := dtkCall;
       if Assigned(FOnClassify) then
          begin
-         FOpenWord.FDupe := FOnClassify(FOpenWord.FText);
+         FOpenWord.FClass := FOnClassify(FOpenWord.FText);
          end;
       end;
    FOpenWord := nil;
