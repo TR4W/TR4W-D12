@@ -194,7 +194,7 @@ const
    (* Issue 391: FCONTEST applies it over the contest's choice. *)
    INITIAL_EXCHANGE_SOURCE = 'Contest.InitialExchangeSource';
    (* Issue 460: uDigitalEngineSelect installs the engine it names. *)
-   DIGITAL_ENGINE          = 'Digital.Engine';
+   DIGITAL_ENGINE          = 'Digital.SelectedEngine';
    (* The fldigi engine reads these when it is BUILT, so a change after the
      engine exists (the file loads Engine first) rebuilds it. *)
    DIGITAL_FLDIGI_HOST     = 'Digital.FldigiHost';

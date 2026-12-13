@@ -766,7 +766,7 @@ var
    engine, host, port: TControl;
    useFldigi: boolean;
 begin
-   engine := FindDescendantNamed(aForm.layMMTTY, 'gen_digital_engine');
+   engine := FindDescendantNamed(aForm.layMMTTY, 'gen_digital_selectedEngine');
    host   := FindDescendantNamed(aForm.layMMTTY, 'gen_digital_fldigiHost');
    port   := FindDescendantNamed(aForm.layMMTTY, 'gen_digital_fldigiPort');
    CheckTrue(engine <> nil, 'the DIGITAL ENGINE row is on the MMTTY page');

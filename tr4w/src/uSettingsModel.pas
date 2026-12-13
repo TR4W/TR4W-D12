@@ -1421,15 +1421,22 @@ type
    published
       (* A SETTER, so uSettingsEffects' token arm re-selects the engine
         whenever the value changes -- a load, Preferences, a .cfg line. *)
-      property Engine: string read FEngine write SetEngine;
+      (* THE NAME IS LOAD-BEARING (2026-12-13, NY4I: "rename"). The file
+        restores published properties in ALPHABETICAL order (fpjsonrtti builds
+        its list with rttiutils.TPropInfoList, Sorted = True), and selecting
+        the engine builds it from FldigiHost and FldigiPort. 'Engine' sorted
+        BEFORE both, so the engine was built from the defaults and rebuilt.
+        'SelectedEngine' sorts after them. Keep it after 'FldigiPort'. *)
+      property SelectedEngine: string read FEngine write SetEngine;
       property CutNumbers: boolean read FCutNumbers write FCutNumbers;
       property LeadingZeroCharacter: AnsiChar
          read FLeadingZeroCharacter write FLeadingZeroCharacter;
       (* SETTERS TOO (found 2026-12-13 by the stand-in fldigi on the GUI VM:
-        a saved port was ignored at every start).  The file loads Engine
-        BEFORE these two, so the engine was built from the defaults and
-        nothing rebuilt it.  A change now re-selects the engine as Engine
-        does; the engine reads host and port only when it is built. *)
+        a saved port was ignored at every start).  The file used to load the
+        engine BEFORE these two, so it was built from the defaults and nothing
+        rebuilt it.  A change after the engine exists (Preferences) re-selects
+        it as SelectedEngine does; the engine reads host and port only when it
+        is built. *)
       property FldigiHost: string read FFldigiHost write SetFldigiHost;
       property FldigiPort: TFldigiPort read FFldigiPort write SetFldigiPort;
       (* The digital program's executable, '' = start nothing (issue 460
@@ -5748,7 +5755,7 @@ end;
 
 procedure TDigitalSettings.SetEngine(const aValue: string);
 begin
-   SetStr(FEngine, aValue, 'Engine');
+   SetStr(FEngine, aValue, 'SelectedEngine');
 end;
 
 procedure TDigitalSettings.SetFldigiHost(const aValue: string);
@@ -7164,6 +7171,11 @@ begin
      conversion is needed.  The primary name stays the derived DIGITAL
      PROGRAM PATH. *)
    AlsoKnownAs('MMTTY ENGINE',         'Digital.ProgramPath');
+   (* THE ENGINE CHOICE keeps its command name though the property is
+     SelectedEngine (renamed 2026-12-13 so the file restores it after
+     FldigiHost and FldigiPort; see TDigitalSettings).  Alias removes the
+     derived DIGITAL SELECTED ENGINE. *)
+   Alias('DIGITAL ENGINE',           'Digital.SelectedEngine');
    Alias('EXCHANGE MEMORY ENABLE',   'Contest.ExchangeMemoryEnable');
    Alias('MULTIPLE BANDS',           'Contest.MultipleBands');
    Alias('MULTIPLE MODES',           'Contest.MultipleModes');
@@ -9103,7 +9115,7 @@ initialization
                                 DUPE_CHECK_SOUND_SPELLINGS);
    RegisterSettingAllowedValues('Log.DebugLevel', LOG_LEVEL_SPELLINGS);
    RegisterSettingAllowedValues('Network.HttpTransport', HTTP_TRANSPORT_SPELLINGS);
-   RegisterSettingAllowedValues('Digital.Engine', DIGITAL_ENGINE_SPELLINGS);
+   RegisterSettingAllowedValues('Digital.SelectedEngine', DIGITAL_ENGINE_SPELLINGS);
    RegisterSettingAllowedValues('Scp.PossibleCallMode',
                                 POSSIBLE_CALL_MODE_SPELLINGS);
    RegisterSettingAllowedValues('MainWindow.UserInfoShown',

@@ -135,7 +135,7 @@ uses
    LogWind,            (* ActiveBand, ActiveMode *)
    LogEdit,            (* VisibleLog *)
    uAppStrings,
-   uSettingsModel,     (* Settings.Digital.Engine *)
+   uSettingsModel,     (* Settings.Digital.SelectedEngine *)
    uDigitalEngine,     (* SetDigitalTextHandler, ActiveDigitalEngine *)
    uDigitalProgram,    (* DigitalEngineIsFldigi *)
    uDigitalClick,      (* ApplyDigitalClick, DigitalCallForCallWindow *)
@@ -204,7 +204,7 @@ end;
 
 procedure TfrmDigital.HandleShow(Sender: TObject);
 begin
-   if DigitalEngineIsFldigi(Settings.Digital.Engine) then
+   if DigitalEngineIsFldigi(Settings.Digital.SelectedEngine) then
       begin
       lblStatus.Caption := SDigitalClickHint;
       end

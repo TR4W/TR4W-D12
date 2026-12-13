@@ -2059,7 +2059,7 @@ begin
      DIGITAL ENGINE picks MMTTY or fldigi, so the choice sits beside the MMTTY
      path rather than on a page of its own for five rows.  The fldigi rows are
      grey unless FLDIGI is chosen (TPrefsForm.ShowDigitalEngineEnables). *)
-   aTable.Place('digital.engine',                         NAV_MMTTY, SPrefsGroupDigitalMessages);
+   aTable.Place('digital.selectedEngine',                         NAV_MMTTY, SPrefsGroupDigitalMessages);
    aTable.Place('digital.cutNumbers',                     NAV_MMTTY, SPrefsGroupDigitalMessages);
    aTable.Place('digital.leadingZeroCharacter',           NAV_MMTTY, SPrefsGroupDigitalMessages);
    aTable.Place('digital.fldigiHost',                     NAV_MMTTY, SPrefsGroupDigitalMessages);
@@ -11182,7 +11182,7 @@ procedure TPrefsForm.WireDigitalEngineRow;
 var
    ctl: TWinControl;
 begin
-   ctl := BoundControl('digital.engine');
+   ctl := BoundControl('digital.selectedEngine');
    if ctl is TComboBox then
       begin
       TComboBox(ctl).OnChange := GeneratedDigitalEngineChange;
@@ -11203,7 +11203,7 @@ var
    engine, host, port: TWinControl;
    useFldigi: boolean;
 begin
-   engine := BoundControl('digital.engine');
+   engine := BoundControl('digital.selectedEngine');
    if not (engine is TComboBox) then
       begin
       Exit;

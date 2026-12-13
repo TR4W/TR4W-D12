@@ -16,12 +16,12 @@ http://www.gnu.org/licenses/gpl-3.0.txt
  *)
 (* WHICH DIGITAL ENGINE A MESSAGE GOES TO (issue #460, stages 3 and 5).
 
-  DIGITAL ENGINE (Settings.Digital.Engine, MMTTY | FLDIGI, default MMTTY) is
+  DIGITAL ENGINE (Settings.Digital.SelectedEngine, MMTTY | FLDIGI, default MMTTY) is
   the operator's choice.  This unit turns that choice into the engine in
   uDigitalEngine's slot; LogCW asks the slot and never the setting.
 
   WHERE IT RUNS: uSettingsEffects' token arm calls ApplyDigitalEngineSetting
-  whenever Digital.Engine changes -- the startup load included, because the
+  whenever Digital.SelectedEngine changes -- the startup load included, because the
   token effects are installed before LoadSettingsForStartup.  A file that
   never names the setting leaves the slot as uMmttyEngine's initialization
   set it: MMTTY, which is the default anyway.
@@ -65,7 +65,7 @@ var
 function DigitalEngineFor(const aEngineName: string;
                           aMmtty: TDigitalEngine): TDigitalEngine;
 
-(* Install the engine Settings.Digital.Engine names. *)
+(* Install the engine Settings.Digital.SelectedEngine names. *)
 procedure ApplyDigitalEngineSetting;
 
 (* Take the fldigi engine out of the slot (if it is there) and free it.  For
@@ -140,7 +140,7 @@ begin
      joins the worker. *)
    InstallDigitalEngine(mmtty);
    RetireFldigiEngine;
-   InstallDigitalEngine(DigitalEngineFor(Settings.Digital.Engine, mmtty));
+   InstallDigitalEngine(DigitalEngineFor(Settings.Digital.SelectedEngine, mmtty));
 end;
 
 initialization

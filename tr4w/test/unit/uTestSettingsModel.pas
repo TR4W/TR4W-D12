@@ -1649,7 +1649,7 @@ begin
    try
       (* NY4I: MMTTY until the operator picks fldigi; cut numbers OFF and a
         plain '0' in digital; fldigi's own XML-RPC default. *)
-      CheckEquals('MMTTY',     s.Digital.Engine,                 'engine defaults to MMTTY');
+      CheckEquals('MMTTY',     s.Digital.SelectedEngine,                 'engine defaults to MMTTY');
       CheckFalse(s.Digital.CutNumbers,                           'cut numbers default OFF');
       CheckEquals('0',         string(s.Digital.LeadingZeroCharacter), 'leading zero character');
       CheckEquals('127.0.0.1', s.Digital.FldigiHost,             'fldigi host');
@@ -1666,9 +1666,9 @@ begin
       CheckTrue(s.Digital.RightClickSendsEnter, 'and is on');
 
       CheckTrue(s.TrySetByCommand('DIGITAL ENGINE', 'FLDIGI'), 'FLDIGI is in the vocabulary');
-      CheckEquals('FLDIGI', s.Digital.Engine, 'and is set');
+      CheckEquals('FLDIGI', s.Digital.SelectedEngine, 'and is set');
       CheckFalse(s.TrySetByCommand('DIGITAL ENGINE', 'PSKMAIL'), 'an unknown engine is refused');
-      CheckEquals('FLDIGI', s.Digital.Engine, 'and leaves the value alone');
+      CheckEquals('FLDIGI', s.Digital.SelectedEngine, 'and leaves the value alone');
 
       CheckTrue(s.TrySetByCommand('DIGITAL CUT NUMBERS', 'TRUE'), 'cut numbers by name');
       CheckTrue(s.Digital.CutNumbers, 'on');

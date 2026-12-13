@@ -112,7 +112,7 @@ end;
 function LaunchDigitalProgram: TDigitalLaunch;
 begin
    Result := LaunchDigitalProgramFor(Settings.Digital.ProgramPath,
-                                     Settings.Digital.Engine,
+                                     Settings.Digital.SelectedEngine,
                                      Settings.Digital.FldigiHost,
                                      Settings.Digital.FldigiPort);
 end;
