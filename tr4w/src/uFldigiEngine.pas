@@ -140,8 +140,9 @@ type
       property Port: integer read FPort;
    end;
 
-(* PURE.  What fldigi is given for a message: every '^' doubled (a single one
-  starts one of fldigi's TX tokens) and the ^r that ends the transmission. *)
+(* PURE.  What fldigi is given for a message: every '^' DROPPED (a single one
+  starts one of fldigi's TX tokens, and TR4W's '^' is the CW half-space, which
+  means nothing in a keyboard mode) and the ^r that ends the transmission. *)
 function FldigiMessageText(const aText: AnsiString): string;
 
 var
@@ -191,7 +192,9 @@ begin
       begin
       if aText[i] = '^' then
          begin
-         Result := Result + '^^';
+         (* DROPPED (NY4I, 2026-12-13).  '^' in a TR4W message is the CW
+           half-space; in a keyboard mode it means nothing, and sent as '^^'
+           it showed as a literal '^' in the text on the air. *)
          end
       else
          begin

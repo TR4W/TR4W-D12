@@ -546,10 +546,13 @@ end;
 
 procedure TFldigiEngineTests.Test_TheMessageTextIsEscapedAndEndsWithCaretR;
 begin
-   BeginTest('ENGINE: ^ is doubled and every message ends with ^r');
+   BeginTest('ENGINE: ^ is dropped and every message ends with ^r');
    CheckEquals('CQ TEST^r', FldigiMessageText('CQ TEST'), 'plain');
-   CheckEquals('A^^B^r', FldigiMessageText('A^B'), 'a literal ^ is ^^');
-   CheckEquals('^^^^^r', FldigiMessageText('^^'), 'two literals');
+   (* CHANGED DELIBERATELY (NY4I, 2026-12-13): a '^' in a TR4W message is the CW
+     half-space and means nothing in a keyboard mode; it was sent as '^^' and
+     showed on the air as a literal '^'.  Now it is dropped. *)
+   CheckEquals('AB^r', FldigiMessageText('A^B'), 'a ^ is dropped');
+   CheckEquals('^r', FldigiMessageText('^^'), 'two of them are both dropped');
    CheckEquals('^r', FldigiMessageText(''), 'empty still ends the transmission');
 end;
 
@@ -573,8 +576,8 @@ begin
       CheckTrue(WaitForIdle(engine), 'the engine returns to idle');
       CheckEquals(1, fake.CountOf(FLDIGI_METHOD_ADD_TX), 'one text.add_tx');
       CheckEquals(1, fake.CountOf(FLDIGI_METHOD_MAIN_TX), 'one main.tx');
-      addTxAt := fake.IndexOfBodyHolding('CQ TEST ^^^r');
-      CheckTrue(addTxAt >= 0, 'the text is escaped and ends with ^r');
+      addTxAt := fake.IndexOfBodyHolding('CQ TEST ^r');
+      CheckTrue(addTxAt >= 0, 'the ^ is dropped and the text ends with ^r');
       txAt := fake.FirstIndexOf(FLDIGI_METHOD_MAIN_TX);
       CheckTrue((addTxAt >= 0) and (addTxAt < txAt), 'add_tx comes before main.tx');
       CheckTrue(fake.CountOf(FLDIGI_METHOD_GET_TRX_STATE) >= 3, 'it polled the state');
