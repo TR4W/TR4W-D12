@@ -394,7 +394,12 @@ begin
       begin
       CWBurstAccum := CWBurstAccum + Msg;
       end;
-   if ( (Msg = CWByCATBufferTerminator) or
+   (* A DIGITAL message is not CW and must never reach a CW keyer: the CAT arm
+     below has no mode test of its own, so without this a Digital message on a
+     CW-by-CAT radio went out as a KY command (2026-12-12).  The Digital arm
+     further down takes it. *)
+   if (ActiveMode <> Digital) and
+      ( (Msg = CWByCATBufferTerminator) or
         ((Config.CWEnable and CWEnabled and IsCWByCATActive )) ) then   // ny4i 4.44.5    + Issue 111
       begin
       NoteCWKeyUp(Msg);    (* issue #97 -- see NoteCWKeyUp *)
@@ -419,6 +424,13 @@ begin
       end;
   if ActiveMode = Digital then
      begin
+         (* The CW-by-CAT terminator is a control sentinel, not text: posted to
+           the digital engine it would be sent as a character. *)
+         if Msg = CWByCATBufferTerminator then
+            begin
+            Exit;
+            end;
+
          if ActiveRadioPtr.tPTTStatus = PTT_OFF then
            if Settings.Ptt.Enable then
               begin

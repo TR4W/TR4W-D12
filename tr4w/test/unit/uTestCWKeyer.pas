@@ -33,6 +33,7 @@ type
       procedure Test_CATNeedsCapabilityAndConfig;
       procedure Test_CapabilityPins;
       procedure Test_FacadeSendRouting;
+      procedure Test_DigitalMessageNeverKeysCWByCAT;
       procedure Test_FacadeBusyAndDeleteRouting;
       procedure Test_FlushOrderAndBroadcast;
       procedure Test_SetSpeedBroadcast;
@@ -366,6 +367,65 @@ begin
       AddStringToBuffer('TEST', 700);
       CheckEquals('', SpyLog, 'CW disabled -> no keyer is called');
    finally
+      wkActive := savedWk;
+      ycccActive := savedYccc;
+      Radio1.CWByCAT := savedCWByCAT;
+      Radio1.RadioModel := savedModel;
+      Config.CWEnable := savedEnable;
+      CWEnabled := savedEnabled;
+      ActiveMode := savedMode;
+      RestoreKeyers(saved, spyCAT, spyWK, spyYCCC, spyCPU);
+   end;
+end;
+
+procedure TCWKeyerTests.Test_DigitalMessageNeverKeysCWByCAT;
+var
+   saved: TSavedKeyers;
+   spyCAT, spyWK, spyYCCC, spyCPU: TSpyKeyer;
+   savedWk: LongBool;
+   savedYccc, savedCWByCAT, savedEnable, savedEnabled, savedPtt: boolean;
+   savedModel: InterfacedRadioType;
+   savedMode: ModeType;
+begin
+   (* A message sent while ActiveMode is Digital goes to the digital engine
+     (MMTTY today), NEVER to the CW keyer -- not even on a radio with CW by CAT
+     on, and not for the CW-by-CAT terminator that LogSend appends to every
+     message.  The CAT arm was tested BEFORE the Digital arm and has no mode
+     test of its own, so a Digital message on such a radio went out as a CW KY
+     command (found 2026-12-12 in the fldigi design review). *)
+   BeginTest('a digital message never reaches a CW keyer, CW by CAT included');
+   saved := InstallSpies(spyCAT, spyWK, spyYCCC, spyCPU);
+   savedWk := wkActive;
+   savedYccc := ycccActive;
+   savedCWByCAT := Radio1.CWByCAT;
+   savedModel := Radio1.RadioModel;
+   savedEnable := Config.CWEnable;
+   savedEnabled := CWEnabled;
+   savedMode := ActiveMode;
+   savedPtt := Settings.Ptt.Enable;
+   try
+      Settings.Ptt.Enable := False;     (* no PTT work in this test *)
+      Config.CWEnable := True;
+      CWEnabled := True;
+      wkActive := False;
+      ycccActive := False;
+      Radio1.CWByCAT := True;
+      Radio1.RadioModel := K3;          (* has rcCWByCAT, as in the precedence test *)
+      CheckTrue(ActiveCWKeyer = KeyerCAT, 'precondition: CW by CAT is the selected keyer');
+
+      ActiveMode := CW;
+      SpyLog := '';
+      AddStringToBuffer('TEST', 700);
+      CheckTrue(Pos('CAT.SendString', SpyLog) = 1, 'in CW the message reaches the CAT keyer');
+
+      ActiveMode := Digital;
+      SpyLog := '';
+      AddStringToBuffer('TEST', 700);
+      CheckEquals('', SpyLog, 'in Digital the text reaches no CW keyer: ' + SpyLog);
+      AddStringToBuffer(CWByCATBufferTerminator, 700);
+      CheckEquals('', SpyLog, 'in Digital the terminator reaches no CW keyer: ' + SpyLog);
+   finally
+      Settings.Ptt.Enable := savedPtt;
       wkActive := savedWk;
       ycccActive := savedYccc;
       Radio1.CWByCAT := savedCWByCAT;
@@ -1289,6 +1349,7 @@ begin
    Test_CATNeedsCapabilityAndConfig;
    Test_CapabilityPins;
    Test_FacadeSendRouting;
+   Test_DigitalMessageNeverKeysCWByCAT;
    Test_FacadeBusyAndDeleteRouting;
    Test_FlushOrderAndBroadcast;
    Test_SetSpeedBroadcast;
