@@ -4631,18 +4631,6 @@ than sent.
 guarded on `NetIsConnected` -- but it is worth one start with no server to
 confirm nothing new appears in the log.
 
-### 2. LINUX: THE PORT DROP-DOWN LISTS THE ADAPTER
-
-`c67f582a`. `/dev/ttyUSB0` and its vendor string should appear in the radio,
-keyer and rotator port lists on the Mint box, marked `(not selectable yet)` --
-that caption is CORRECT for now and goes when the port work reaches step 5.
-
-**Verified already**: the enumerator itself, run natively against the FTDI
-adapter. What is NOT verified is that the LCL drop-downs show it.
-
-**And add yourself to `dialout` first** (`sudo usermod -aG dialout toms`, then
-log out and in), or the port will list and refuse to open.
-
 ### 3. LINUX: A NEW CONTEST LANDS IN `~/tr4w`
 
 `969d8a2d`. The AppImage mounted itself read-only and the contest log was being
