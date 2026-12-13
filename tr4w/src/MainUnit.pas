@@ -1872,12 +1872,14 @@ begin
 
   TryKillAutoCQ;
 
-  if ActiveMode = Digital then
-    if MMTTY.mmttyTXIsOn then
-       begin
-       PostMmttyMessage(RXM_PTT, RXM_PTT_SWITCH_TO_RX_IMMEDIATELY);
-       Exit;
-       end;
+  (* Issue #460 stage 6: in Digital, Escape aborts the ACTIVE digital engine's
+    message at once (fldigi or MMTTY) and is spent, as the MMTTY-only test that
+    stood here was.  The decision is LogCW's, where a unit test reaches it; it
+    never flushes the CW keyer, so the CW/Phone busy test below is unchanged. *)
+  if StopDigitalMessageOnEscape then
+     begin
+     Exit;
+     end;
 
   // B1: the busy test is now the facade's -- CWStillBeingSent asks exactly the
   // ACTIVE keyer, instead of OR-ing three backends' latches together.  The

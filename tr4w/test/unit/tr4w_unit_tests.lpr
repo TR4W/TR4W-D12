@@ -644,8 +644,13 @@ uses
    uTestCWKeyer in 'uTestCWKeyer.pas',
    uDigitalEngine in '..\..\src\domain\uDigitalEngine.pas',
    uMmttyEngine in '..\..\src\uMmttyEngine.pas',
+   uFldigiLink in '..\..\src\domain\uFldigiLink.pas',
+   uFldigiXmlRpc in '..\..\src\domain\uFldigiXmlRpc.pas',
+   uFldigiEngine in '..\..\src\uFldigiEngine.pas',
    uDigitalEngineSelect in '..\..\src\uDigitalEngineSelect.pas',
+   uTestFldigiEngine in 'uTestFldigiEngine.pas',
    uTestDigitalEngine in 'uTestDigitalEngine.pas',
+   uTestDigitalWiring in 'uTestDigitalWiring.pas',
    uTestDigitalSettings in 'uTestDigitalSettings.pas',
    uTestCPUKeyerRing in 'uTestCPUKeyerRing.pas',
    uTestKeyerPortApply in 'uTestKeyerPortApply.pas',
@@ -1248,7 +1253,6 @@ uTestContestFileKind       in 'uTestContestFileKind.pas',
    uDXLabCommanderProtocol in '..\..\src\radioFactory\uDXLabCommanderProtocol.pas',
    uRadioDXLabCommander in '..\..\src\radioFactory\uRadioDXLabCommander.pas',
    uFLRigXmlRpc in '..\..\src\radioFactory\uFLRigXmlRpc.pas',
-   uFldigiXmlRpc in '..\..\src\domain\uFldigiXmlRpc.pas',
    uRadioFLRig in '..\..\src\radioFactory\uRadioFLRig.pas',
    uRadioKenwoodTS890   in '..\..\src\radioFactory\uRadioKenwoodTS890.pas',
    uRadioKenwoodTS990   in '..\..\src\radioFactory\uRadioKenwoodTS990.pas',
@@ -1559,7 +1563,10 @@ begin
    RegisterSuite(THamLibIDTests.Create('HamLibIDs'));
    RegisterSuite(TCWKeyerTests.Create('CWKeyer'));
    RegisterSuite(TDigitalEngineTests.Create('DigitalEngine'));
+   RegisterSuite(TDigitalWiringTests.Create('DigitalWiring'));
    RegisterSuite(TDigitalSettingsTests.Create('DigitalSettings'));
+   RegisterSuite(TFldigiLinkTests.Create('FldigiLink'));
+   RegisterSuite(TFldigiEngineTests.Create('FldigiEngine'));
    RegisterSuite(TCPUKeyerRingTests.Create('CPUKeyerRing'));
    RegisterSuite(TSHA256Tests.Create('SHA256'));
    RegisterSuite(TSCPUploadTests.Create('SCPUpload'));

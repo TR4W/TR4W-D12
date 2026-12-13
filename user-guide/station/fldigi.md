@@ -1,0 +1,42 @@
+# Connect fldigi for PSK31 and other keyboard modes
+
+TR4W can send your function-key messages through fldigi, so you can work PSK31 and the other keyboard modes from the logging window. **This first version has not yet been tried against a real fldigi, so treat it as a preview and report what you see.**
+
+FT8 and FT4 are different: WSJT-X runs those modes, and TR4W accepts its logged contacts. See [Connect WSJT-X](wsjtx.md).
+
+## What TR4W does, and what fldigi does
+
+- TR4W holds your messages. In a digital mode, the F-keys use their own **DIGITAL** message bank, separate from CW and voice.
+- fldigi is the modem. TR4W hands each message to fldigi and fldigi transmits it.
+- **TR4W owns the radio.** fldigi runs without rig control, and TR4W tunes and reads the radio as it always does.
+- **fldigi keys PTT itself**, with its own PTT setting (for example RTS or DTR on a serial port), the same way MMTTY does. TR4W does not key PTT for fldigi. Use a port that is not the radio's CAT port.
+
+## Set it up
+
+1. Start fldigi on the same computer, choose your keyboard mode in fldigi, and set fldigi's PTT method in its own settings. Leave fldigi's rig control off.
+2. In TR4W, press **Ctrl+J** and open the **MMTTY** page. Under **Digital messages (MMTTY or fldigi)**, set the engine to **FLDIGI**.
+3. Leave the address at `127.0.0.1` and the port at `7362` unless you changed fldigi's control port. These two boxes are grey until FLDIGI is chosen.
+4. Save Preferences.
+
+## Program and send the messages
+
+1. Press **Alt+P** with the mode set to digital. The editor opens the DIGITAL bank. The first time a log is opened, TR4W copies your CW messages into it so you have a starting set; after that the two banks are independent.
+2. Send with the F-keys as you do for CW. TR4W ends each message so fldigi returns to receive by itself.
+3. Press **Esc** to stop at once. fldigi stops transmitting and drops anything waiting.
+
+In digital modes the speed setting does not apply. Two options are on the same page: **Send cut numbers in digital modes** (off by default) and **Leading zero character in digital modes** (`0` by default).
+
+## If fldigi is not running
+
+When fldigi stops answering, TR4W shows a status message and does not send. It checks again every couple of seconds and tells you when fldigi answers again. A message you sent while it was down is not queued.
+
+| If you see this | Check this |
+| --- | --- |
+| "fldigi is not answering" | fldigi is running on the same computer, and the address and port match fldigi's control port. |
+| The message sits and fldigi does not transmit | fldigi's PTT method and the mode selected in fldigi. |
+| The radio does not key | fldigi's own PTT setting. TR4W does not key it. |
+| Transmit never ends | Report it with the `tr4w.log` at TRACE level; every message should end by itself. |
+
+## What is not here yet
+
+This version sends your messages. It does not show received text, and it does not read fldigi's own log entries. Choose the engine **MMTTY** to keep using MMTTY as before.

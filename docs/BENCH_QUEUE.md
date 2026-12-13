@@ -1,5 +1,28 @@
 # Bench queue — what is waiting for a real run
 
+## Added 2026-12-12 -- FLDIGI AS THE DIGITAL ENGINE (issue 460, stage 5; integrations, cw-keying)
+
+Needs a real fldigi (PSK31, output to a dummy load or the radio off the air), with fldigi's rig control set to NONE (norig) and Settings.Digital.Engine = FLDIGI. **fldigi's own PTT setting keys the radio; TR4W does not** (NY4I, 2026-12-12), so set fldigi's PTT (serial RTS/DTR, or the radio's own VOX) inside fldigi.
+
+- [ ] **A digital message goes out and fldigi returns to receive by itself.** In Digital mode press an F-key: fldigi shows the text in its TX pane, transmits it, and goes back to RX with no further action (the message ends with the `^r` token). Try a message holding a `^` (it must appear once on the air) and one with `&` and `<`.
+- [ ] **Escape stops at once.** Press F-key with a long message, then Escape (stage 6 wires it): fldigi stops transmitting immediately, drops the rest, and the next F-key sends normally.
+- [ ] **Kill fldigi mid-use.** Close fldigi: within a few seconds the notice line reads "fldigi is not answering..." and tr4w.log has ONE Warn; an F-key shows "Message not sent: fldigi is not answering" and queues nothing. Start fldigi again: "fldigi is answering again" and ONE Info line, and the next message goes out.
+- [ ] **PTT is fldigi's.** During a send TR4W's PTT indicator stays off and no PTT line appears in tr4w.log; the radio keys only through fldigi's own setting.
+- [ ] **No second program holds the radio.** TR4W owns the CAT port and fldigi has none (norig): confirm both run with the port open.
+- [ ] **Each stage-4 method, against a real fldigi.** Capture the real reply of each and attach it to #460: `fldigi.version`, `fldigi.name_version`, `modem.get_name`, `modem.set_by_name`, `modem.get_carrier`, `modem.set_carrier`, `main.tx`, `main.rx`, `main.tune`, `main.abort`, `main.get_trx_state` (RX, TX, and TX during main.tune), `text.add_tx` (also with a control character, which goes as `text.add_tx_bytes`), `text.clear_tx`, `rx.get_data`, `tx.get_data`, `rxtx.get_data`. Check the parser accepts each.
+- [ ] **The 5 s start guess.** `FLDIGI_TX_START_TIMEOUT_MS` (how long main.tx may take to show TX) is a guess: on a slow PC a good message must not be reported as never started.
+
+## Added 2026-12-12 -- the digital engine in Escape, chaining, auto-CQ and the end-of-message job (issue 460, stage 6; cw-keying, integrations)
+
+Run with fldigi as the engine, in Digital mode. NOT RUN. **MMTTY cannot pass any of these yet:** nothing in this tree dispatches MMTTY's registered window message to `uMMTTY.mmttyProcessMessage` (D7 did it in the .dpr's WndProc), so `mmttyTXIsOn` never becomes True and MMTTY's done, busy and Escape paths never fire. Run the MMTTY half once that dispatch exists.
+
+- [ ] **Auto-CQ repeats after each COMPLETED send.** Start auto-CQ: the next CQ starts AUTO CQ DELAY after fldigi returns to receive, not after a CW-timing estimate. tr4w.log shows `[Digital] message done; end-of-message job` once per CQ.
+- [ ] **Escape stops at once and does not re-arm.** During an auto-CQ or a long F-key message, Escape: transmission stops immediately, and no further CQ starts (an aborted message runs no end job). Escape with nothing sending does its ordinary call/exchange clearing.
+- [ ] **A failed fldigi message does not loop.** Close fldigi during auto-CQ: no repeating "not sent" every AUTO CQ DELAY.
+- [ ] **SO2R: the swap at the end of a digital message.** With the SO2R swap-after-QSO setting on, the swap to the inactive radio happens when the digital message ENDS (the engine's done), in the same order as CW (auto-CQ arm, then the swap).
+- [ ] **Chaining.** ALL MESSAGES CHAINABLE on: a second F-key during a send follows the first with a space. Off: the second message stops the first and goes out alone. (The rule is a GUESS mirroring CW; NY4I to confirm.)
+
+
 - [ ] **K4 panadapter survives a pulled cable (#456, 2026-12-12; radio-factory, NOT RUN).** Network
   K4, panadapter open. Pull the Ethernet cable: within about 5 s tr4w.log reads `[... spectrum] link
   lost: no data for more than 5000 ms`, and the CAT link drops for silence too (#455), after which the

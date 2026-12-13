@@ -70,6 +70,7 @@ nav:
   - Station setup:
       - Connect a radio: station/radio.md
       - WSJT-X: station/wsjtx.md
+      - fldigi (PSK31 and keyboard modes): station/fldigi.md
       - TCI connections: station/tci.md
       - External loggers: station/external-loggers.md
       - CW sending options: station/cw.md

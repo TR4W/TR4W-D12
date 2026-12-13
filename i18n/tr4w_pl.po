@@ -18069,3 +18069,53 @@ msgstr ""
 #, fuzzy
 msgid "Continue without saving"
 msgstr ""
+
+#: usettingscaptions.rs_digital_engine
+#, fuzzy
+msgid "Program that sends digital messages (MMTTY or FLDIGI)"
+msgstr ""
+
+#: usettingscaptions.rs_digital_cutnumbers
+#, fuzzy
+msgid "Send cut numbers in digital modes"
+msgstr ""
+
+#: usettingscaptions.rs_digital_leadingzerocharacter
+#, fuzzy
+msgid "Leading zero character in digital modes"
+msgstr ""
+
+#: usettingscaptions.rs_digital_fldigihost
+#, fuzzy
+msgid "fldigi address"
+msgstr ""
+
+#: usettingscaptions.rs_digital_fldigiport
+#, fuzzy
+msgid "fldigi XML-RPC port"
+msgstr ""
+
+#: uappstrings.sprefsgroupdigitalmessages
+#, fuzzy
+msgid "Digital messages (MMTTY or fldigi)"
+msgstr ""
+
+#: uappstrings.sfldigilinkdown
+#, fuzzy
+msgid "fldigi is not answering: digital messages are not sent"
+msgstr ""
+
+#: uappstrings.sfldigilinkup
+#, fuzzy
+msgid "fldigi is answering again"
+msgstr ""
+
+#: uappstrings.sfldigirefused
+#, fuzzy
+msgid "Message not sent: fldigi is not answering"
+msgstr ""
+
+#: uappstrings.sfldigisendfailed
+#, fuzzy
+msgid "The message did not go to fldigi"
+msgstr ""

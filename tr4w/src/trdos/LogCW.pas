@@ -150,6 +150,37 @@ function CalculateElements(sMsg: string): integer;
 procedure CWInit;
 function CWStillBeingSent: boolean;
 
+(* THE DIGITAL ENGINE IN THE MESSAGE PATHS (issue #460 stage 6).  ActiveMode =
+  Digital only; every other mode is untouched by these.  MAIN THREAD ONLY: the
+  engines' Abort and IsBusy are main-thread calls.
+
+  DigitalMessageBusy -- the busy test ("is a message still going out") in
+  Digital: the active engine's IsBusy; False with no engine.
+
+  StopDigitalMessageOnEscape -- what Escape does in Digital: when the engine
+  is busy, Abort it (immediate; an aborted message runs no end job) and answer
+  True, which tells the caller Escape is spent.  False in any other mode, or
+  when nothing is being sent, and then Escape goes on as before.  It never
+  touches the CW keyer. *)
+function DigitalMessageBusy: boolean;
+function StopDigitalMessageOnEscape: boolean;
+
+type
+   TDigitalMessageEndedJob = procedure;
+
+var
+   (* THE DIGITAL END-OF-MESSAGE JOB: tStartAutoCQ first and
+     BackToInactiveRadioAfterQSO second -- the order the CW thread's own end job
+     (mtCWMessageEnded) runs them in.  Run by the slot's done handler on the
+     main thread, once per COMPLETED message, never for an aborted or refused
+     one, and not while the engine still holds another message.  Its own job,
+     not mtCWMessageEnded: the #132 jobs belong to their threads.  A variable
+     only so a unit test can count the runs; assign it bare. *)
+   DigitalMessageEndedJob: TDigitalMessageEndedJob = nil;
+
+(* The handler the digital slot binds to every engine (exposed for tests). *)
+procedure DigitalMessageDone(aCompleted: boolean);
+
 function DeleteLastCharacter: boolean;
 procedure DVKRecordMessage(MemoryString: Str20);
 function ElementLength(dots: integer; dashes: integer): integer;
@@ -441,15 +472,23 @@ begin
   if ActiveMode = Digital then
      begin
          (* The CW-by-CAT terminator is a control sentinel, not text: posted to
-           the digital engine it would be sent as a character. *)
+           the digital engine as text it would be sent as a character.  It IS
+           the end-of-message marker, though (SendCrypticCWString appends it to
+           every message), so it goes to the engine as EndMessage -- the
+           fldigi engine commits the message it has gathered; MMTTY ignores
+           it. *)
+         engine := ActiveDigitalEngine;
          if Msg = CWByCATBufferTerminator then
             begin
+            if engine <> nil then
+               begin
+               engine.EndMessage;
+               end;
             Exit;
             end;
 
          (* The text goes to the digital engine (issue #460): MMTTY today,
            uMmttyEngine.TMmttyEngine.SendText holds what stood here. *)
-         engine := ActiveDigitalEngine;
          if engine = nil then
             begin
             logger.Warn('[AddStringToBuffer] no digital engine is installed; (%s) not sent', [Msg]);
@@ -542,6 +581,84 @@ begin
   // ny4i Issue 149: with CWBC it was possible to miss that we were still sending.
   Result := ActiveCWKeyer.StillBeingSent;
 end;
+
+function DigitalMessageBusy: boolean;
+var
+   engine: TDigitalEngine;
+begin
+   Result := False;
+   engine := ActiveDigitalEngine;
+   if engine <> nil then
+      begin
+      Result := engine.IsBusy;
+      end;
+end;
+
+function StopDigitalMessageOnEscape: boolean;
+var
+   engine: TDigitalEngine;
+begin
+   Result := False;
+   if ActiveMode <> Digital then
+      begin
+      Exit;
+      end;
+   engine := ActiveDigitalEngine;
+   if engine = nil then
+      begin
+      Exit;
+      end;
+   if not engine.IsBusy then
+      begin
+      Exit;
+      end;
+   logger.Info('[Digital] Escape: %s aborts the message', [engine.Name]);
+   engine.Abort;
+   Result := True;
+end;
+
+procedure RunDigitalMessageEnded;
+begin
+   tStartAutoCQ;
+   BackToInactiveRadioAfterQSO;
+end;
+
+procedure DigitalMessageDone(aCompleted: boolean);
+begin
+   (* A refused or failed message (fldigi's link down, a call that failed)
+     re-arms nothing: re-arming on a dead link would loop a CQ that never
+     goes out. *)
+   if not aCompleted then
+      begin
+      Exit;
+      end;
+   (* Another message is already queued behind this one (a chained message):
+     the end is that one's, not this one's. *)
+   if DigitalMessageBusy then
+      begin
+      Exit;
+      end;
+   logger.Info('[Digital] message done; end-of-message job');
+   if Assigned(DigitalMessageEndedJob) then
+      begin
+      DigitalMessageEndedJob;
+      end;
+end;
+
+type
+   (* TDigitalMessageDoneEvent is a method pointer; this holds the method. *)
+   TDigitalMessageDoneBinding = class
+   public
+      procedure Done(aCompleted: boolean);
+   end;
+
+procedure TDigitalMessageDoneBinding.Done(aCompleted: boolean);
+begin
+   DigitalMessageDone(aCompleted);
+end;
+
+var
+   DigitalMessageDoneBinding: TDigitalMessageDoneBinding = nil;
 
 function DeleteLastCharacter: boolean;
 begin
@@ -2795,9 +2912,20 @@ begin
       end;
 end;
 
-begin
+initialization
   CWInit;
   DebugMsg('foo');
+
+  (* Issue #460 stage 6: one done handler for whichever digital engine is
+    installed, now or later (uDigitalEngine binds it). *)
+  DigitalMessageEndedJob := RunDigitalMessageEnded;
+  DigitalMessageDoneBinding := TDigitalMessageDoneBinding.Create;
+  SetDigitalMessageDoneHandler(DigitalMessageDoneBinding.Done);
+
+finalization
+  SetDigitalMessageDoneHandler(nil);
+  DigitalMessageDoneBinding.Free;
+  DigitalMessageDoneBinding := nil;
 
 end.
 

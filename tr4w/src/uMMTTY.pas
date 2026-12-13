@@ -188,6 +188,13 @@ var
 }
   OldMMTTYRichEditProc                  : Pointer;
 
+  (* MMTTY's PTT DROPPED (issue #460 stage 6).  Called from the TXM_PTTEVENT
+    lp = 0 arm, after mmttyTXIsOn is False; uMmttyEngine binds it and decides
+    whether the drop ends a message TR4W sent.  It replaces the bare
+    tStartAutoCQ that arm made, which re-armed auto-CQ on EVERY drop --
+    aborted, or a transmission TR4W never started. *)
+  MmttyTXEndedHook                      : procedure = nil;
+
 implementation
 
 (* THE WHOLE IMPLEMENTATION IS WINDOWS-ONLY, AND THAT IS THE FEATURE, NOT A
@@ -364,7 +371,12 @@ begin
            MMTTY.mmttyCF.dwMask := CFM_COLOR;
            MMTTY.mmttyCF.crTextColor := clblack;
            mmttyUpdateCharFormat;
-           tStartAutoCQ;
+           (* Was tStartAutoCQ: the end-of-message job (auto-CQ re-arm and the
+             SO2R swap) now runs from the engine's OnMessageDone. *)
+           if Assigned(MmttyTXEndedHook) then
+              begin
+              MmttyTXEndedHook;
+              end;
            end;
         if lp = 1 then
            begin

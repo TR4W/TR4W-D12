@@ -1,0 +1,752 @@
+(*
+ Copyright Thomas M. Schaefer, NY4I (c) 2026.
+ This file is part of TR4W  (SRC)
+ TR4W is free software: you can redistribute it and/or
+ modify it under the terms of the GNU General Public License as
+ published by the Free Software Foundation, either version 3 of the
+ License, or (at your option) any later version.
+ TR4W is distributed in the hope that it will be useful,
+ but WITHOUT ANY WARRANTY; without even the implied warranty of
+ MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ GNU General Public License for more details.
+ You should have received a copy of the GNU General
+     Public License along with TR4W in  GPL_License.TXT.
+If not, ref:
+http://www.gnu.org/licenses/gpl-3.0.txt
+ *)
+(* FLDIGI AS A DIGITAL ENGINE (issue 460, stage 5).
+
+  TR4W's program messages carry the text and fldigi is the modem.  LogCW's
+  Digital arm calls SendText for each piece of an expanded message and
+  EndMessage for the end-of-message marker; this engine gathers the pieces and
+  EndMessage commits ONE message to the worker thread's queue.
+
+  WHAT THE WORKER DOES PER MESSAGE (calls and sources: uFldigiXmlRpc's header)
+    1. text.add_tx with the message, '^' doubled and '^r' appended.  fldigi does
+       NOT return to receive when its TX text runs out (the PSK modem sends
+       idle bits); the ^r token is what ends the transmission.
+    2. main.tx -- text.add_tx only queues, main.tx starts the transmission.
+    3. main.get_trx_state about every 250 ms until fldigi says RX again.
+    4. The completion event, on the MAIN thread.
+
+  THREADS.  One worker, created with the engine and joined in Destroy; it owns
+  its TFldigiXmlRpcClient (the client is not thread-safe).  EVERYTHING the
+  worker wants shown -- a status, a log line, the completion event -- is put on
+  a note list and handed to the main thread through Application.QueueAsyncCall
+  (the WSJT-X rule: never TThread.Queue, which purges a thread's calls when it
+  ends).  The worker never touches a control, the logger or an event handler.
+  SendText, EndMessage and Abort are for the CALLER's thread, the main thread.
+
+  PTT IS NOT TR4W'S (NY4I, 2026-12-12): fldigi keys the radio through its own
+  PTT setting, as MMTTY does.  This unit does not call PTTOn or PTTOff and
+  holds no hook for them.  TR4W also serves no rig control to fldigi (norig).
+
+  ABORT is immediate in practice: it drops the queue under the lock and bumps
+  an abort counter; the worker looks at the counter before every call and at
+  every poll, then sends main.abort (which acts only in TX or TUNE and drops
+  fldigi's queue) and text.clear_tx (so text add_tx queued but main.tx had not
+  started cannot go out with the next message).  The one thing it cannot do is
+  interrupt a call already in flight: up to the client's timeouts against a
+  fldigi that has hung; a localhost call is milliseconds.  An aborted message
+  fires no completion event.
+
+  THE LINK.  uFldigiLink counts failed calls; FLDIGI_LINK_MISS_LIMIT in a row
+  is Down.  Idle, the worker probes fldigi.version every
+  FLDIGI_PROBE_INTERVAL_MS.  Down logs one Warn and shows a status; recovery
+  logs one Info.  While Down, SendText and EndMessage REFUSE with a visible
+  status rather than queue for ever.
+
+  THE ENGINE OWNS ITS WORKER; whoever created the engine frees it
+  (uDigitalEngineSelect owns the fldigi engine it makes). *)
+unit uFldigiEngine;
+
+{$I tr4w.inc}
+
+interface
+
+uses
+   Classes, SysUtils,
+   uDigitalEngine, uFldigiXmlRpc, uFldigiLink;
+
+type
+   (* What the engine shows and logs.  Bound to the program in the
+     initialization below; a test assigns recorders.  Called ONLY on the
+     thread that calls DrainNotes (the main thread), or directly from
+     SendText / EndMessage on their caller's thread. *)
+   TFldigiStatusProc = procedure(const aText: string);
+   TFldigiLogProc    = procedure(aWarn: boolean; const aText: string);
+   (* Arrange for TFldigiEngine(aEngine).DrainNotes to run on the main thread
+     and for nothing to run after the engine is gone. *)
+   TFldigiPostProc   = procedure(aEngine: TObject);
+   TFldigiForgetProc = procedure(aEngine: TObject);
+
+   TFldigiNoteKind = (fnkStatus, fnkWarn, fnkInfo, fnkDone);
+
+   TFldigiNote = class
+   public
+      Kind: TFldigiNoteKind;
+      Text: string;
+      Flag: boolean;
+   end;
+
+   TFldigiEngine = class(TDigitalEngine)
+   private
+      FHost:      string;
+      FPort:      integer;
+      FTransport: TFldigiTransport;
+      FLock:      TRTLCriticalSection;
+      FWake:      PRTLEvent;
+      FWorker:    TThread;
+      (* Guarded by FLock: *)
+      FLink:      TFldigiLink;
+      FQueue:     TStringList;
+      FNotes:     TList;
+      FAbortSeq:  integer;
+      FInFlight:  boolean;
+      FStopping:  boolean;
+      (* The caller's thread only: *)
+      FAccum:     AnsiString;
+      FRefusing:  boolean;
+
+      procedure PostNote(aKind: TFldigiNoteKind; const aText: string; aFlag: boolean);
+      function  LinkIsDown: boolean;
+      procedure Refuse;
+      function  TakeNext(out aMessage: string; out aSeq: integer): boolean;
+      function  Aborted(aSeq: integer): boolean;
+      function  AbortPending(var aSeen: integer): boolean;
+      procedure CallResult(aOk: boolean);
+      procedure DoAbort(aClient: TFldigiXmlRpcClient; aResult: TFldigiResult);
+      procedure SendOne(aClient: TFldigiXmlRpcClient; aResult: TFldigiResult;
+                        const aMessage: string; aSeq: integer);
+      procedure FinishMessage(aCompleted: boolean);
+   public
+      (* aTransport nil: the Indy one.  aClock nil: the system clock. *)
+      constructor Create(const aHost: string; aPort: integer;
+                         aTransport: TFldigiTransport; aClock: TFldigiClock);
+      destructor Destroy; override;
+
+      procedure SendText(const aText: AnsiString); override;
+      procedure EndMessage; override;
+      procedure Abort; override;
+      function IsBusy: boolean; override;
+      function Name: string; override;
+
+      (* The worker's loop.  Public only for the thread class. *)
+      procedure RunWorker;
+      (* Run the notes the worker left.  QueueAsyncCall's signature. *)
+      procedure DrainNotes(aData: PtrInt);
+
+      property Host: string read FHost;
+      property Port: integer read FPort;
+   end;
+
+(* PURE.  What fldigi is given for a message: every '^' doubled (a single one
+  starts one of fldigi's TX tokens) and the ^r that ends the transmission. *)
+function FldigiMessageText(const aText: AnsiString): string;
+
+var
+   FldigiStatusHook: TFldigiStatusProc = nil;
+   FldigiLogHook:    TFldigiLogProc = nil;
+   FldigiPostHook:   TFldigiPostProc = nil;
+   FldigiForgetHook: TFldigiForgetProc = nil;
+
+const
+   FLDIGI_POLL_INTERVAL_MS = 250;
+
+implementation
+
+uses
+   Forms,           (* Application.QueueAsyncCall *)
+   uAppStrings,     (* the status captions *)
+   MainUnit,        (* logger *)
+   logwind;         (* QuickDisplay *)
+
+type
+   TFldigiWorker = class(TThread)
+   private
+      FOwner: TFldigiEngine;
+   protected
+      procedure Execute; override;
+   public
+      constructor Create(aOwner: TFldigiEngine);
+   end;
+
+constructor TFldigiWorker.Create(aOwner: TFldigiEngine);
+begin
+   FOwner := aOwner;
+   inherited Create(False);
+end;
+
+procedure TFldigiWorker.Execute;
+begin
+   FOwner.RunWorker;
+end;
+
+function FldigiMessageText(const aText: AnsiString): string;
+var
+   i: integer;
+begin
+   Result := '';
+   for i := 1 to Length(aText) do
+      begin
+      if aText[i] = '^' then
+         begin
+         Result := Result + '^^';
+         end
+      else
+         begin
+         Result := Result + string(aText[i]);
+         end;
+      end;
+   Result := Result + '^r';
+end;
+
+constructor TFldigiEngine.Create(const aHost: string; aPort: integer;
+                                 aTransport: TFldigiTransport; aClock: TFldigiClock);
+begin
+   inherited Create;
+   FHost := aHost;
+   FPort := aPort;
+   FTransport := aTransport;
+   InitCriticalSection(FLock);
+   FWake := RTLEventCreate;
+   FLink := TFldigiLink.Create(aClock, FLDIGI_LINK_MISS_LIMIT);
+   FQueue := TStringList.Create;
+   FNotes := TList.Create;
+   FWorker := TFldigiWorker.Create(Self);
+end;
+
+destructor TFldigiEngine.Destroy;
+var
+   i: integer;
+begin
+   EnterCriticalSection(FLock);
+   try
+      FStopping := True;
+   finally
+      LeaveCriticalSection(FLock);
+   end;
+   RTLEventSetEvent(FWake);
+   (* The worker looks at FStopping between every call, so this waits for at
+     most the call in flight. *)
+   FWorker.WaitFor;
+   FWorker.Free;
+   FWorker := nil;
+   if Assigned(FldigiForgetHook) then
+      begin
+      FldigiForgetHook(Self);
+      end;
+   for i := 0 to FNotes.Count - 1 do
+      begin
+      TFldigiNote(FNotes[i]).Free;
+      end;
+   FNotes.Free;
+   FQueue.Free;
+   FLink.Free;
+   RTLEventDestroy(FWake);
+   DoneCriticalSection(FLock);
+   inherited Destroy;
+end;
+
+function TFldigiEngine.Name: string;
+begin
+   Result := 'FLDIGI';
+end;
+
+procedure TFldigiEngine.PostNote(aKind: TFldigiNoteKind; const aText: string; aFlag: boolean);
+var
+   note: TFldigiNote;
+begin
+   note := TFldigiNote.Create;
+   note.Kind := aKind;
+   note.Text := aText;
+   note.Flag := aFlag;
+   EnterCriticalSection(FLock);
+   try
+      FNotes.Add(note);
+   finally
+      LeaveCriticalSection(FLock);
+   end;
+   if Assigned(FldigiPostHook) then
+      begin
+      FldigiPostHook(Self);
+      end;
+end;
+
+procedure TFldigiEngine.DrainNotes(aData: PtrInt);
+var
+   note: TFldigiNote;
+begin
+   repeat
+      note := nil;
+      EnterCriticalSection(FLock);
+      try
+         if FNotes.Count > 0 then
+            begin
+            note := TFldigiNote(FNotes[0]);
+            FNotes.Delete(0);
+            end;
+      finally
+         LeaveCriticalSection(FLock);
+      end;
+      if note <> nil then
+         begin
+         try
+            case note.Kind of
+               fnkStatus:
+                  begin
+                  if Assigned(FldigiStatusHook) then
+                     begin
+                     FldigiStatusHook(note.Text);
+                     end;
+                  end;
+               fnkWarn,
+               fnkInfo:
+                  begin
+                  if Assigned(FldigiLogHook) then
+                     begin
+                     FldigiLogHook(note.Kind = fnkWarn, note.Text);
+                     end;
+                  end;
+               fnkDone:
+                  begin
+                  if Assigned(OnMessageDone) then
+                     begin
+                     OnMessageDone(note.Flag);
+                     end;
+                  end;
+            else
+               begin
+               end;
+            end;
+         finally
+            note.Free;
+         end;
+         end;
+   until note = nil;
+end;
+
+function TFldigiEngine.LinkIsDown: boolean;
+begin
+   EnterCriticalSection(FLock);
+   try
+      Result := FLink.State = flsDown;
+   finally
+      LeaveCriticalSection(FLock);
+   end;
+end;
+
+procedure TFldigiEngine.Refuse;
+begin
+   if Assigned(FldigiStatusHook) then
+      begin
+      FldigiStatusHook(SFldigiRefused);
+      end;
+   if Assigned(FldigiLogHook) then
+      begin
+      FldigiLogHook(True, '[Fldigi] message refused: the fldigi link is down');
+      end;
+end;
+
+procedure TFldigiEngine.SendText(const aText: AnsiString);
+begin
+   if FRefusing then
+      begin
+      Exit;
+      end;
+   if LinkIsDown then
+      begin
+      FRefusing := True;
+      FAccum := '';
+      Refuse;
+      Exit;
+      end;
+   FAccum := FAccum + aText;
+end;
+
+procedure TFldigiEngine.EndMessage;
+var
+   committed: string;
+begin
+   if FRefusing then
+      begin
+      FRefusing := False;
+      FAccum := '';
+      Exit;
+      end;
+   if FAccum = '' then
+      begin
+      Exit;
+      end;
+   committed := FldigiMessageText(FAccum);
+   FAccum := '';
+   if LinkIsDown then
+      begin
+      Refuse;
+      Exit;
+      end;
+   EnterCriticalSection(FLock);
+   try
+      FQueue.Add(AnsiString(committed));
+   finally
+      LeaveCriticalSection(FLock);
+   end;
+   RTLEventSetEvent(FWake);
+end;
+
+procedure TFldigiEngine.Abort;
+begin
+   FAccum := '';
+   FRefusing := False;
+   EnterCriticalSection(FLock);
+   try
+      Inc(FAbortSeq);
+      FQueue.Clear;
+   finally
+      LeaveCriticalSection(FLock);
+   end;
+   RTLEventSetEvent(FWake);
+end;
+
+function TFldigiEngine.IsBusy: boolean;
+begin
+   EnterCriticalSection(FLock);
+   try
+      Result := (FQueue.Count > 0) or FInFlight or (FLink.TxPhase <> ftpIdle);
+   finally
+      LeaveCriticalSection(FLock);
+   end;
+end;
+
+(* ---- the worker's side ------------------------------------------------- *)
+
+function TFldigiEngine.TakeNext(out aMessage: string; out aSeq: integer): boolean;
+begin
+   aMessage := '';
+   EnterCriticalSection(FLock);
+   try
+      aSeq := FAbortSeq;
+      Result := (not FStopping) and (FQueue.Count > 0);
+      if Result then
+         begin
+         aMessage := FQueue[0];
+         FQueue.Delete(0);
+         FInFlight := True;
+         end;
+   finally
+      LeaveCriticalSection(FLock);
+   end;
+end;
+
+function TFldigiEngine.Aborted(aSeq: integer): boolean;
+begin
+   EnterCriticalSection(FLock);
+   try
+      Result := FStopping or (FAbortSeq <> aSeq);
+   finally
+      LeaveCriticalSection(FLock);
+   end;
+end;
+
+function TFldigiEngine.AbortPending(var aSeen: integer): boolean;
+begin
+   EnterCriticalSection(FLock);
+   try
+      Result := FAbortSeq <> aSeen;
+      aSeen := FAbortSeq;
+   finally
+      LeaveCriticalSection(FLock);
+   end;
+end;
+
+procedure TFldigiEngine.CallResult(aOk: boolean);
+var
+   change: TFldigiLinkChange;
+begin
+   EnterCriticalSection(FLock);
+   try
+      change := FLink.NoteCall(aOk);
+   finally
+      LeaveCriticalSection(FLock);
+   end;
+   case change of
+      flcWentDown:
+         begin
+         PostNote(fnkWarn, Format('[Fldigi] no answer from fldigi at %s:%d after %d calls; '
+                  + 'digital messages are refused until it answers', [FHost, FPort,
+                  FLDIGI_LINK_MISS_LIMIT]), False);
+         PostNote(fnkStatus, SFldigiLinkDown, False);
+         end;
+      flcRecovered:
+         begin
+         PostNote(fnkInfo, Format('[Fldigi] fldigi at %s:%d is answering again', [FHost, FPort]), False);
+         PostNote(fnkStatus, SFldigiLinkUp, False);
+         end;
+   else
+      begin
+      (* flcNone: nothing changed *)
+      end;
+   end;
+end;
+
+procedure TFldigiEngine.DoAbort(aClient: TFldigiXmlRpcClient; aResult: TFldigiResult);
+begin
+   CallResult(aClient.Abort(aResult) = fcOk);
+   if not LinkIsDown then
+      begin
+      CallResult(aClient.ClearTx(aResult) = fcOk);
+      end;
+   EnterCriticalSection(FLock);
+   try
+      FLink.EndTx;
+   finally
+      LeaveCriticalSection(FLock);
+   end;
+end;
+
+procedure TFldigiEngine.FinishMessage(aCompleted: boolean);
+begin
+   EnterCriticalSection(FLock);
+   try
+      FLink.EndTx;
+      (* Not in flight BEFORE the done note is posted (issue #460 stage 6):
+        the main thread may drain the note before the worker's finally in
+        the run loop clears it, and LogCW.DigitalMessageDone asks IsBusy to
+        tell "another message is queued" from "this was the last one".
+        SendOne returns straight after this call, so nothing later in it
+        reads the flag. *)
+      FInFlight := False;
+   finally
+      LeaveCriticalSection(FLock);
+   end;
+   if not aCompleted then
+      begin
+      PostNote(fnkStatus, SFldigiSendFailed, False);
+      end;
+   PostNote(fnkDone, '', aCompleted);
+end;
+
+procedure TFldigiEngine.SendOne(aClient: TFldigiXmlRpcClient; aResult: TFldigiResult;
+                                const aMessage: string; aSeq: integer);
+var
+   status: TFldigiCallStatus;
+   state: TFldigiTrxState;
+   event: TFldigiTxEvent;
+begin
+   if Aborted(aSeq) then
+      begin
+      Exit;
+      end;
+
+   status := aClient.AddTxText(aMessage, aResult);
+   CallResult(status = fcOk);
+   if status <> fcOk then
+      begin
+      FinishMessage(False);
+      Exit;
+      end;
+   if Aborted(aSeq) then
+      begin
+      Exit;
+      end;
+
+   status := aClient.Tx(aResult);
+   CallResult(status = fcOk);
+   if status <> fcOk then
+      begin
+      if not LinkIsDown then
+         begin
+         aClient.ClearTx(aResult);
+         end;
+      FinishMessage(False);
+      Exit;
+      end;
+   EnterCriticalSection(FLock);
+   try
+      FLink.BeginTx;
+   finally
+      LeaveCriticalSection(FLock);
+   end;
+
+   while True do
+      begin
+      RTLEventWaitFor(FWake, FLDIGI_POLL_INTERVAL_MS);
+      if Aborted(aSeq) then
+         begin
+         Exit;
+         end;
+      status := aClient.GetTrxState(state, aResult);
+      CallResult(status = fcOk);
+      if status = fcOk then
+         begin
+         EnterCriticalSection(FLock);
+         try
+            event := FLink.NoteTrxState(state);
+         finally
+            LeaveCriticalSection(FLock);
+         end;
+         case event of
+            fteEnded:
+               begin
+               FinishMessage(True);
+               Exit;
+               end;
+            fteNeverStarted:
+               begin
+               CallResult(aClient.Abort(aResult) = fcOk);
+               aClient.ClearTx(aResult);
+               FinishMessage(False);
+               Exit;
+               end;
+         else
+            begin
+            (* still starting or still transmitting: poll again *)
+            end;
+         end;
+         end
+      else
+         begin
+         if LinkIsDown then
+            begin
+            FinishMessage(False);
+            Exit;
+            end;
+         end;
+      end;
+end;
+
+procedure TFldigiEngine.RunWorker;
+var
+   client: TFldigiXmlRpcClient;
+   res: TFldigiResult;
+   msg: string;
+   seq, seen: integer;
+   probeDue: boolean;
+begin
+   client := TFldigiXmlRpcClient.Create(FHost, FPort);
+   res := TFldigiResult.Create;
+   try
+      if Assigned(FTransport) then
+         begin
+         client.Transport := FTransport;
+         end;
+      EnterCriticalSection(FLock);
+      try
+         seen := FAbortSeq;
+      finally
+         LeaveCriticalSection(FLock);
+      end;
+
+      while True do
+         begin
+         EnterCriticalSection(FLock);
+         try
+            if FStopping then
+               begin
+               Break;
+               end;
+         finally
+            LeaveCriticalSection(FLock);
+         end;
+
+         if AbortPending(seen) then
+            begin
+            DoAbort(client, res);
+            end;
+
+         if TakeNext(msg, seq) then
+            begin
+            try
+               SendOne(client, res, msg, seq);
+            finally
+               EnterCriticalSection(FLock);
+               try
+                  FInFlight := False;
+               finally
+                  LeaveCriticalSection(FLock);
+               end;
+            end;
+            end
+         else
+            begin
+            EnterCriticalSection(FLock);
+            try
+               probeDue := FLink.ProbeDue;
+               if probeDue then
+                  begin
+                  FLink.NoteProbe;
+                  end;
+            finally
+               LeaveCriticalSection(FLock);
+            end;
+            if probeDue then
+               begin
+               CallResult(client.GetVersion(res) = fcOk);
+               end
+            else
+               begin
+               RTLEventWaitFor(FWake, FLDIGI_POLL_INTERVAL_MS);
+               end;
+            end;
+         end;
+   finally
+      res.Free;
+      client.Free;
+   end;
+end;
+
+(* ---- binding to the program ------------------------------------------- *)
+
+procedure ProgramStatus(const aText: string);
+begin
+   QuickDisplay(aText);
+end;
+
+procedure ProgramLog(aWarn: boolean; const aText: string);
+begin
+   if logger = nil then
+      begin
+      Exit;
+      end;
+   if aWarn then
+      begin
+      logger.Warn(aText);
+      end
+   else
+      begin
+      logger.Info(aText);
+      end;
+end;
+
+(* QueueAsyncCall RAISES on a shut-down queue rather than returning False. *)
+procedure ProgramPost(aEngine: TObject);
+begin
+   if (Application = nil) or Application.Terminated then
+      begin
+      Exit;
+      end;
+   try
+      Application.QueueAsyncCall(TFldigiEngine(aEngine).DrainNotes, 0);
+   except
+      on E: Exception do
+         begin
+         ProgramLog(True, '[Fldigi] could not queue a note for the main thread: ' + E.Message);
+         end;
+   end;
+end;
+
+procedure ProgramForget(aEngine: TObject);
+begin
+   if Application <> nil then
+      begin
+      Application.RemoveAsyncCalls(aEngine);
+      end;
+end;
+
+initialization
+   FldigiStatusHook := ProgramStatus;
+   FldigiLogHook := ProgramLog;
+   FldigiPostHook := ProgramPost;
+   FldigiForgetHook := ProgramForget;
+
+end.

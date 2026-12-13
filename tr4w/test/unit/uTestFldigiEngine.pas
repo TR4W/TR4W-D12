@@ -1,0 +1,832 @@
+(*
+ Copyright Thomas M. Schaefer, NY4I (c) 2026.
+ This file is part of TR4W  (SRC)
+ TR4W is free software: you can redistribute it and/or
+ modify it under the terms of the GNU General Public License as
+ published by the Free Software Foundation, either version 3 of the
+ License, or (at your option) any later version.
+ TR4W is distributed in the hope that it will be useful,
+ but WITHOUT ANY WARRANTY; without even the implied warranty of
+ MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ GNU General Public License for more details.
+ You should have received a copy of the GNU General
+     Public License along with TR4W in  GPL_License.TXT.
+If not, ref:
+http://www.gnu.org/licenses/gpl-3.0.txt
+ *)
+(* ISSUE 460, STAGE 5: the fldigi engine and its link state, with no fldigi.
+
+  uFldigiLink is pure and is tested directly.  TFldigiEngine is tested with a
+  FAKE TRANSPORT (a TFldigiTransport that answers canned XML-RPC replies and
+  records the method of each request) and a CLOCK the test advances, so no
+  socket opens and no 2-second probe is waited for.
+
+  THE ENGINE'S NOTES (status, log, completion) reach the main thread through
+  FldigiPostHook.  Here the hook does NOTHING, so a note stays queued until the
+  test thread -- standing in for the main thread -- calls DrainNotes.  That is
+  how "the engine never touches the UI thread" is pinned: the status, log and
+  completion hooks run only inside the test thread's own DrainNotes, and the
+  test records the thread id each one ran on.
+
+  The test thread waits for the worker with a bounded loop (5 s, 5 ms steps);
+  a hang is a failure, not a stuck run. *)
+unit uTestFldigiEngine;
+{$I ..\..\src\tr4w.inc}
+
+interface
+
+uses
+   uTR4WTestFramework;
+
+type
+   TFldigiLinkTests = class(TTestCase)
+   protected
+      procedure Test_ThreeMissesTakeTheLinkDown;
+      procedure Test_AGoodCallRecovers;
+      procedure Test_TheTransmissionFollowsTheTrxState;
+      procedure Test_AnRxBeforeTheStartIsNotTheEnd;
+      procedure Test_ProbeIsDueEveryTwoSeconds;
+   public
+      procedure RunAllTests; override;
+   end;
+
+   TFldigiEngineTests = class(TTestCase)
+   protected
+      procedure Test_TheMessageTextIsEscapedAndEndsWithCaretR;
+      procedure Test_EndMessageCommitsOneMessageAndItCompletesOnce;
+      procedure Test_AbortSendsAbortDropsTheQueueAndFiresNoCompletion;
+      procedure Test_TheEngineNeverTouchesPTT;
+      procedure Test_ThreeFailedProbesTakeTheLinkDownAndItRecovers;
+      procedure Test_ADownLinkRefusesAMessage;
+      procedure Test_DestroyJoinsTheWorkerIdleAndMidTransmission;
+      procedure Test_TheSelectorFreesTheFldigiEngineItMade;
+   public
+      procedure RunAllTests; override;
+   end;
+
+implementation
+
+uses
+   Classes, SysUtils,
+   uFldigiXmlRpc,
+   uFldigiLink,
+   uFldigiEngine,
+   uDigitalEngine,
+   uAppStrings,
+   LogRadio,       (* ActiveRadioPtr *)
+   VC;             (* PTT_ON / PTT_OFF *)
+
+(* ---- the pure link ------------------------------------------------------- *)
+
+var
+   TestClockMs: Int64 = 0;
+
+function TestClock: Int64;
+begin
+   Result := TestClockMs;
+end;
+
+procedure TFldigiLinkTests.Test_ThreeMissesTakeTheLinkDown;
+var
+   link: TFldigiLink;
+begin
+   BeginTest('LINK: 3 failed calls in a row take it Down, once');
+   TestClockMs := 0;
+   link := TFldigiLink.Create(TestClock, FLDIGI_LINK_MISS_LIMIT);
+   try
+      CheckTrue(link.State = flsUp, 'up at the start');
+      CheckTrue(link.NoteCall(False) = flcNone, 'miss 1');
+      CheckTrue(link.NoteCall(False) = flcNone, 'miss 2');
+      CheckTrue(link.State = flsUp, 'still up after 2');
+      CheckTrue(link.NoteCall(False) = flcWentDown, 'miss 3 is the change');
+      CheckTrue(link.State = flsDown, 'down');
+      CheckTrue(link.NoteCall(False) = flcNone, 'miss 4 is not a second change');
+      CheckEquals(4, link.Misses, 'the misses are counted');
+   finally
+      link.Free;
+   end;
+end;
+
+procedure TFldigiLinkTests.Test_AGoodCallRecovers;
+var
+   link: TFldigiLink;
+begin
+   BeginTest('LINK: a good call resets the count and recovers a Down link');
+   link := TFldigiLink.Create(TestClock, FLDIGI_LINK_MISS_LIMIT);
+   try
+      link.NoteCall(False);
+      link.NoteCall(False);
+      CheckTrue(link.NoteCall(True) = flcNone, 'a good call while up is no change');
+      CheckEquals(0, link.Misses, 'and resets the count');
+      link.NoteCall(False);
+      link.NoteCall(False);
+      link.NoteCall(False);
+      CheckTrue(link.State = flsDown, 'down again');
+      CheckTrue(link.NoteCall(True) = flcRecovered, 'recovered');
+      CheckTrue(link.State = flsUp, 'up');
+   finally
+      link.Free;
+   end;
+end;
+
+procedure TFldigiLinkTests.Test_TheTransmissionFollowsTheTrxState;
+var
+   link: TFldigiLink;
+begin
+   BeginTest('LINK: Starting -> TX began -> RX ended');
+   TestClockMs := 0;
+   link := TFldigiLink.Create(TestClock, FLDIGI_LINK_MISS_LIMIT);
+   try
+      CheckTrue(link.TxPhase = ftpIdle, 'idle');
+      link.BeginTx;
+      CheckTrue(link.TxPhase = ftpStarting, 'starting');
+      CheckTrue(link.NoteTrxState(ftsTX) = fteBegan, 'TX began');
+      CheckTrue(link.NoteTrxState(ftsOther) = fteNone, 'OTHER changes nothing');
+      CheckTrue(link.NoteTrxState(ftsTX) = fteNone, 'TX again changes nothing');
+      CheckTrue(link.NoteTrxState(ftsRX) = fteEnded, 'RX ended it');
+      CheckTrue(link.TxPhase = ftpFinishing, 'finishing');
+      link.EndTx;
+      CheckTrue(link.TxPhase = ftpIdle, 'idle again');
+   finally
+      link.Free;
+   end;
+end;
+
+procedure TFldigiLinkTests.Test_AnRxBeforeTheStartIsNotTheEnd;
+var
+   link: TFldigiLink;
+begin
+   BeginTest('LINK: RX while Starting waits; only the timeout says it never began');
+   TestClockMs := 1000;
+   link := TFldigiLink.Create(TestClock, FLDIGI_LINK_MISS_LIMIT);
+   try
+      link.BeginTx;
+      TestClockMs := TestClockMs + 100;
+      CheckTrue(link.NoteTrxState(ftsRX) = fteNone, 'an early RX is not an end');
+      CheckTrue(link.TxPhase = ftpStarting, 'still starting');
+      TestClockMs := TestClockMs + FLDIGI_TX_START_TIMEOUT_MS;
+      CheckTrue(link.NoteTrxState(ftsRX) = fteNeverStarted, 'after the timeout it never began');
+      CheckTrue(link.TxPhase = ftpIdle, 'idle');
+   finally
+      link.Free;
+   end;
+end;
+
+procedure TFldigiLinkTests.Test_ProbeIsDueEveryTwoSeconds;
+var
+   link: TFldigiLink;
+begin
+   BeginTest('LINK: a probe is due at once, then every 2 s');
+   TestClockMs := 5000;
+   link := TFldigiLink.Create(TestClock, FLDIGI_LINK_MISS_LIMIT);
+   try
+      CheckTrue(link.ProbeDue, 'due at the start');
+      link.NoteProbe;
+      CheckFalse(link.ProbeDue, 'not due right after');
+      TestClockMs := TestClockMs + FLDIGI_PROBE_INTERVAL_MS - 1;
+      CheckFalse(link.ProbeDue, 'not due at 1999 ms');
+      TestClockMs := TestClockMs + 1;
+      CheckTrue(link.ProbeDue, 'due at 2000 ms');
+   finally
+      link.Free;
+   end;
+end;
+
+procedure TFldigiLinkTests.RunAllTests;
+begin
+   Test_ThreeMissesTakeTheLinkDown;
+   Test_AGoodCallRecovers;
+   Test_TheTransmissionFollowsTheTrxState;
+   Test_AnRxBeforeTheStartIsNotTheEnd;
+   Test_ProbeIsDueEveryTwoSeconds;
+end;
+
+(* ---- the engine, over a fake transport ----------------------------------- *)
+
+type
+   (* Answers like fldigi.  main.tx starts a transmission that reports TX for
+     TxPolls get_trx_state calls and then RX.  All state is under FLock: the
+     worker calls Handle, the test thread reads. *)
+   TFakeFldigi = class
+   private
+      FLock: TRTLCriticalSection;
+      FMethods: TStringList;
+      FBodies: TStringList;
+      FInTx: boolean;
+      FPollsLeft: integer;
+   public
+      TxPolls: integer;
+      Fail: boolean;
+      constructor Create;
+      destructor Destroy; override;
+      function Handle(const aRequest: RawByteString;
+                      out aResponse: RawByteString; out aError: string): boolean;
+      function CountOf(const aMethod: string): integer;
+      function Total: integer;
+      function IndexOfBodyHolding(const aText: string): integer;
+      function MethodAt(aIndex: integer): string;
+      function FirstIndexOf(const aMethod: string): integer;
+   end;
+
+function Reply(const aValueXml: string): RawByteString;
+var
+   body: RawByteString;
+begin
+   body := UTF8Encode('<?xml version="1.0"?><methodResponse><params><param>' +
+                      aValueXml + '</param></params></methodResponse>');
+   Result := UTF8Encode('HTTP/1.1 200 OK' + #13#10 + 'Content-Type: text/xml' + #13#10 +
+                        'Content-length: ' + IntToStr(Length(body)) + #13#10 + #13#10) + body;
+end;
+
+constructor TFakeFldigi.Create;
+begin
+   inherited Create;
+   InitCriticalSection(FLock);
+   FMethods := TStringList.Create;
+   FBodies := TStringList.Create;
+   TxPolls := 2;
+end;
+
+destructor TFakeFldigi.Destroy;
+begin
+   FBodies.Free;
+   FMethods.Free;
+   DoneCriticalSection(FLock);
+   inherited Destroy;
+end;
+
+function TFakeFldigi.Handle(const aRequest: RawByteString;
+                            out aResponse: RawByteString; out aError: string): boolean;
+var
+   text, method: string;
+   startAt, endAt: integer;
+begin
+   text := string(aRequest);
+   startAt := Pos('<methodName>', text);
+   endAt := Pos('</methodName>', text);
+   method := '';
+   if (startAt > 0) and (endAt > startAt) then
+      begin
+      method := Copy(text, startAt + Length('<methodName>'), endAt - startAt - Length('<methodName>'));
+      end;
+   aError := '';
+   EnterCriticalSection(FLock);
+   try
+      FMethods.Add(AnsiString(method));
+      FBodies.Add(AnsiString(text));
+      if Fail then
+         begin
+         aResponse := '';
+         aError := 'fake: fldigi is not there';
+         Result := False;
+         Exit;
+         end;
+      Result := True;
+      if method = FLDIGI_METHOD_MAIN_TX then
+         begin
+         FInTx := True;
+         FPollsLeft := TxPolls;
+         aResponse := Reply('<value><nil/></value>');
+         end
+      else if method = FLDIGI_METHOD_MAIN_ABORT then
+         begin
+         FInTx := False;
+         aResponse := Reply('<value><nil/></value>');
+         end
+      else if method = FLDIGI_METHOD_GET_TRX_STATE then
+         begin
+         if FInTx and (FPollsLeft > 0) then
+            begin
+            Dec(FPollsLeft);
+            aResponse := Reply('<value><string>TX</string></value>');
+            end
+         else
+            begin
+            FInTx := False;
+            aResponse := Reply('<value><string>RX</string></value>');
+            end;
+         end
+      else if method = FLDIGI_METHOD_VERSION then
+         begin
+         aResponse := Reply('<value><string>4.2.0</string></value>');
+         end
+      else
+         begin
+         aResponse := Reply('<value><nil/></value>');
+         end;
+   finally
+      LeaveCriticalSection(FLock);
+   end;
+end;
+
+function TFakeFldigi.CountOf(const aMethod: string): integer;
+var
+   i: integer;
+begin
+   Result := 0;
+   EnterCriticalSection(FLock);
+   try
+      for i := 0 to FMethods.Count - 1 do
+         begin
+         if string(FMethods[i]) = aMethod then
+            begin
+            Inc(Result);
+            end;
+         end;
+   finally
+      LeaveCriticalSection(FLock);
+   end;
+end;
+
+function TFakeFldigi.Total: integer;
+begin
+   EnterCriticalSection(FLock);
+   try
+      Result := FMethods.Count;
+   finally
+      LeaveCriticalSection(FLock);
+   end;
+end;
+
+function TFakeFldigi.IndexOfBodyHolding(const aText: string): integer;
+var
+   i: integer;
+begin
+   Result := -1;
+   EnterCriticalSection(FLock);
+   try
+      for i := 0 to FBodies.Count - 1 do
+         begin
+         if Pos(aText, string(FBodies[i])) > 0 then
+            begin
+            Result := i;
+            Break;
+            end;
+         end;
+   finally
+      LeaveCriticalSection(FLock);
+   end;
+end;
+
+function TFakeFldigi.MethodAt(aIndex: integer): string;
+begin
+   EnterCriticalSection(FLock);
+   try
+      Result := string(FMethods[aIndex]);
+   finally
+      LeaveCriticalSection(FLock);
+   end;
+end;
+
+function TFakeFldigi.FirstIndexOf(const aMethod: string): integer;
+var
+   i: integer;
+begin
+   Result := -1;
+   EnterCriticalSection(FLock);
+   try
+      for i := 0 to FMethods.Count - 1 do
+         begin
+         if string(FMethods[i]) = aMethod then
+            begin
+            Result := i;
+            Break;
+            end;
+         end;
+   finally
+      LeaveCriticalSection(FLock);
+   end;
+end;
+
+var
+   (* What the hooks saw.  Written ONLY by the test thread's DrainNotes. *)
+   SeenStatus: TStringList = nil;
+   SeenWarns: integer = 0;
+   SeenInfos: integer = 0;
+   SeenDone: integer = 0;
+   SeenDoneOk: boolean = False;
+   HooksRanOffThread: boolean = False;
+   TestThreadId: TThreadID;
+
+procedure RecordStatus(const aText: string);
+begin
+   if GetCurrentThreadId <> TestThreadId then
+      begin
+      HooksRanOffThread := True;
+      end;
+   SeenStatus.Add(AnsiString(aText));
+end;
+
+procedure RecordLog(aWarn: boolean; const aText: string);
+begin
+   if GetCurrentThreadId <> TestThreadId then
+      begin
+      HooksRanOffThread := True;
+      end;
+   if aWarn then
+      begin
+      Inc(SeenWarns);
+      end
+   else
+      begin
+      Inc(SeenInfos);
+      end;
+end;
+
+(* The test thread drains by hand: this hook only has to exist. *)
+procedure NoPost(aEngine: TObject);
+begin
+end;
+
+procedure NoForget(aEngine: TObject);
+begin
+end;
+
+type
+   TDoneCounter = class
+   public
+      procedure Done(aCompleted: boolean);
+   end;
+
+procedure TDoneCounter.Done(aCompleted: boolean);
+begin
+   if GetCurrentThreadId <> TestThreadId then
+      begin
+      HooksRanOffThread := True;
+      end;
+   Inc(SeenDone);
+   SeenDoneOk := aCompleted;
+end;
+
+var
+   SavedStatusHook: TFldigiStatusProc;
+   SavedLogHook: TFldigiLogProc;
+   SavedPostHook: TFldigiPostProc;
+   SavedForgetHook: TFldigiForgetProc;
+   Counter: TDoneCounter = nil;
+
+procedure InstallRecorders;
+begin
+   SavedStatusHook := FldigiStatusHook;
+   SavedLogHook := FldigiLogHook;
+   SavedPostHook := FldigiPostHook;
+   SavedForgetHook := FldigiForgetHook;
+   FldigiStatusHook := RecordStatus;
+   FldigiLogHook := RecordLog;
+   FldigiPostHook := NoPost;
+   FldigiForgetHook := NoForget;
+   SeenStatus := TStringList.Create;
+   SeenWarns := 0;
+   SeenInfos := 0;
+   SeenDone := 0;
+   SeenDoneOk := False;
+   HooksRanOffThread := False;
+   TestThreadId := GetCurrentThreadId;
+   Counter := TDoneCounter.Create;
+   TestClockMs := 100000;
+end;
+
+procedure RestoreHooks;
+begin
+   FldigiStatusHook := SavedStatusHook;
+   FldigiLogHook := SavedLogHook;
+   FldigiPostHook := SavedPostHook;
+   FldigiForgetHook := SavedForgetHook;
+   SeenStatus.Free;
+   SeenStatus := nil;
+   Counter.Free;
+   Counter := nil;
+end;
+
+function NewEngine(aFake: TFakeFldigi): TFldigiEngine;
+begin
+   Result := TFldigiEngine.Create('127.0.0.1', 7362, aFake.Handle, TestClock);
+   Result.OnMessageDone := Counter.Done;
+end;
+
+(* Wait up to 5 s for the fake to have seen aCount calls of aMethod. *)
+function WaitForCount(aFake: TFakeFldigi; const aMethod: string; aCount: integer): boolean;
+var
+   waited: integer;
+begin
+   waited := 0;
+   while (aFake.CountOf(aMethod) < aCount) and (waited < 5000) do
+      begin
+      Sleep(5);
+      Inc(waited, 5);
+      end;
+   Result := aFake.CountOf(aMethod) >= aCount;
+end;
+
+(* Wait up to 5 s for the engine to be idle. *)
+function WaitForIdle(aEngine: TFldigiEngine): boolean;
+var
+   waited: integer;
+begin
+   waited := 0;
+   while aEngine.IsBusy and (waited < 5000) do
+      begin
+      Sleep(5);
+      Inc(waited, 5);
+      end;
+   Result := not aEngine.IsBusy;
+end;
+
+function StatusSeen(const aText: string): boolean;
+begin
+   Result := SeenStatus.IndexOf(AnsiString(aText)) >= 0;
+end;
+
+procedure TFldigiEngineTests.Test_TheMessageTextIsEscapedAndEndsWithCaretR;
+begin
+   BeginTest('ENGINE: ^ is doubled and every message ends with ^r');
+   CheckEquals('CQ TEST^r', FldigiMessageText('CQ TEST'), 'plain');
+   CheckEquals('A^^B^r', FldigiMessageText('A^B'), 'a literal ^ is ^^');
+   CheckEquals('^^^^^r', FldigiMessageText('^^'), 'two literals');
+   CheckEquals('^r', FldigiMessageText(''), 'empty still ends the transmission');
+end;
+
+procedure TFldigiEngineTests.Test_EndMessageCommitsOneMessageAndItCompletesOnce;
+var
+   fake: TFakeFldigi;
+   engine: TFldigiEngine;
+   addTxAt, txAt, i: integer;
+begin
+   BeginTest('ENGINE: pieces accumulate, EndMessage commits ONE message, completion fires once');
+   InstallRecorders;
+   fake := TFakeFldigi.Create;
+   engine := NewEngine(fake);
+   try
+      engine.SendText('CQ ');
+      engine.SendText('TEST ^');
+      CheckEquals(0, fake.CountOf(FLDIGI_METHOD_ADD_TX), 'SendText alone sends nothing');
+      engine.EndMessage;
+      engine.EndMessage;   // nothing accumulated: no second message
+      CheckTrue(WaitForCount(fake, FLDIGI_METHOD_MAIN_TX, 1), 'main.tx was called');
+      CheckTrue(WaitForIdle(engine), 'the engine returns to idle');
+      CheckEquals(1, fake.CountOf(FLDIGI_METHOD_ADD_TX), 'one text.add_tx');
+      CheckEquals(1, fake.CountOf(FLDIGI_METHOD_MAIN_TX), 'one main.tx');
+      addTxAt := fake.IndexOfBodyHolding('CQ TEST ^^^r');
+      CheckTrue(addTxAt >= 0, 'the text is escaped and ends with ^r');
+      txAt := fake.FirstIndexOf(FLDIGI_METHOD_MAIN_TX);
+      CheckTrue((addTxAt >= 0) and (addTxAt < txAt), 'add_tx comes before main.tx');
+      CheckTrue(fake.CountOf(FLDIGI_METHOD_GET_TRX_STATE) >= 3, 'it polled the state');
+
+      (* Nothing ran on any hook yet: the worker only posted notes. *)
+      CheckEquals(0, SeenDone, 'the completion has not run before the main thread drains');
+      engine.DrainNotes(0);
+      CheckEquals(1, SeenDone, 'the completion fires once, on draining');
+      CheckTrue(SeenDoneOk, 'and says the message completed');
+      for i := 1 to 20 do
+         begin
+         Sleep(10);
+         end;
+      engine.DrainNotes(0);
+      CheckEquals(1, SeenDone, 'and only once');
+      CheckFalse(HooksRanOffThread, 'every hook ran on the draining thread');
+   finally
+      engine.Free;
+      fake.Free;
+      RestoreHooks;
+   end;
+end;
+
+procedure TFldigiEngineTests.Test_AbortSendsAbortDropsTheQueueAndFiresNoCompletion;
+var
+   fake: TFakeFldigi;
+   engine: TFldigiEngine;
+   i: integer;
+begin
+   BeginTest('ENGINE: Abort sends main.abort, drops the queued message, fires no completion');
+   InstallRecorders;
+   fake := TFakeFldigi.Create;
+   fake.TxPolls := 100000;     // a transmission that never ends by itself
+   engine := NewEngine(fake);
+   try
+      engine.SendText('FIRST');
+      engine.EndMessage;
+      CheckTrue(WaitForCount(fake, FLDIGI_METHOD_MAIN_TX, 1), 'the first is on the air');
+      engine.SendText('SECOND');
+      engine.EndMessage;
+      CheckTrue(engine.IsBusy, 'busy');
+      engine.Abort;
+      CheckTrue(WaitForCount(fake, FLDIGI_METHOD_MAIN_ABORT, 1), 'main.abort was sent');
+      CheckTrue(WaitForIdle(engine), 'idle after the abort');
+      for i := 1 to 40 do
+         begin
+         Sleep(10);
+         end;
+      CheckEquals(1, fake.CountOf(FLDIGI_METHOD_ADD_TX), 'the queued message never went out');
+      CheckEquals(1, fake.CountOf(FLDIGI_METHOD_MAIN_TX), 'main.tx once only');
+      CheckTrue(fake.IndexOfBodyHolding('SECOND') < 0, 'its text was never sent');
+      engine.DrainNotes(0);
+      CheckEquals(0, SeenDone, 'an aborted message fires no completion');
+      CheckFalse(HooksRanOffThread, 'no hook ran off the draining thread');
+   finally
+      engine.Free;
+      fake.Free;
+      RestoreHooks;
+   end;
+end;
+
+(* NY4I, 2026-12-12: fldigi keys the radio through its OWN PTT setting.  TR4W
+  asserts and releases nothing, on a send, an abort or a down link. *)
+procedure TFldigiEngineTests.Test_TheEngineNeverTouchesPTT;
+var
+   fake: TFakeFldigi;
+   engine: TFldigiEngine;
+   saved: PTTStatusType;
+   haveRadio: boolean;
+begin
+   BeginTest('ENGINE: the fldigi engine never touches PTT (fldigi keys its own)');
+   InstallRecorders;
+   haveRadio := ActiveRadioPtr <> nil;
+   saved := PTT_OFF;
+   if haveRadio then
+      begin
+      saved := ActiveRadioPtr.tPTTStatus;
+      ActiveRadioPtr.tPTTStatus := PTT_OFF;
+      end;
+   fake := TFakeFldigi.Create;
+   fake.TxPolls := 100000;
+   engine := NewEngine(fake);
+   try
+      engine.SendText('CQ');
+      engine.EndMessage;
+      CheckTrue(WaitForCount(fake, FLDIGI_METHOD_MAIN_TX, 1), 'transmitting');
+      if haveRadio then
+         begin
+         CheckTrue(ActiveRadioPtr.tPTTStatus = PTT_OFF, 'PTT not asserted during the send');
+         end;
+      engine.Abort;
+      CheckTrue(WaitForCount(fake, FLDIGI_METHOD_MAIN_ABORT, 1), 'aborted');
+      CheckTrue(WaitForIdle(engine), 'idle');
+      if haveRadio then
+         begin
+         CheckTrue(ActiveRadioPtr.tPTTStatus = PTT_OFF, 'PTT not asserted or released by the abort');
+         end;
+   finally
+      engine.Free;
+      fake.Free;
+      if haveRadio then
+         begin
+         ActiveRadioPtr.tPTTStatus := saved;
+         end;
+      RestoreHooks;
+   end;
+end;
+
+(* Advance the test clock and drain until aDone says so, 5 s at most. *)
+function DrainUntilWarn(aEngine: TFldigiEngine; aWarns: integer): boolean;
+var
+   waited: integer;
+begin
+   waited := 0;
+   while (SeenWarns < aWarns) and (waited < 5000) do
+      begin
+      TestClockMs := TestClockMs + FLDIGI_PROBE_INTERVAL_MS + 100;
+      Sleep(30);
+      Inc(waited, 30);
+      aEngine.DrainNotes(0);
+      end;
+   Result := SeenWarns >= aWarns;
+end;
+
+function DrainUntilInfo(aEngine: TFldigiEngine; aInfos: integer): boolean;
+var
+   waited: integer;
+begin
+   waited := 0;
+   while (SeenInfos < aInfos) and (waited < 5000) do
+      begin
+      TestClockMs := TestClockMs + FLDIGI_PROBE_INTERVAL_MS + 100;
+      Sleep(30);
+      Inc(waited, 30);
+      aEngine.DrainNotes(0);
+      end;
+   Result := SeenInfos >= aInfos;
+end;
+
+procedure TFldigiEngineTests.Test_ThreeFailedProbesTakeTheLinkDownAndItRecovers;
+var
+   fake: TFakeFldigi;
+   engine: TFldigiEngine;
+   i: integer;
+begin
+   BeginTest('ENGINE: 3 failed probes = Down (one Warn, one status); recovery logs one Info');
+   InstallRecorders;
+   fake := TFakeFldigi.Create;
+   fake.Fail := True;
+   engine := NewEngine(fake);
+   try
+      CheckTrue(DrainUntilWarn(engine, 1), 'the link went down');
+      for i := 1 to 10 do
+         begin
+         TestClockMs := TestClockMs + FLDIGI_PROBE_INTERVAL_MS + 100;
+         Sleep(30);
+         end;
+      engine.DrainNotes(0);
+      CheckEquals(1, SeenWarns, 'ONE warning, however long it stays down');
+      CheckTrue(StatusSeen(SFldigiLinkDown), 'the link-down status was shown');
+      CheckEquals(0, SeenInfos, 'no recovery yet');
+
+      fake.Fail := False;
+      CheckTrue(DrainUntilInfo(engine, 1), 'the link recovered');
+      CheckEquals(1, SeenInfos, 'ONE recovery line');
+      CheckTrue(StatusSeen(SFldigiLinkUp), 'the recovery status was shown');
+      CheckFalse(HooksRanOffThread, 'every hook ran on the draining thread');
+   finally
+      engine.Free;
+      fake.Free;
+      RestoreHooks;
+   end;
+end;
+
+procedure TFldigiEngineTests.Test_ADownLinkRefusesAMessage;
+var
+   fake: TFakeFldigi;
+   engine: TFldigiEngine;
+begin
+   BeginTest('ENGINE: with the link Down a message is refused with a status, never queued');
+   InstallRecorders;
+   fake := TFakeFldigi.Create;
+   fake.Fail := True;
+   engine := NewEngine(fake);
+   try
+      CheckTrue(DrainUntilWarn(engine, 1), 'the link went down');
+      engine.SendText('CQ TEST');
+      engine.EndMessage;
+      engine.DrainNotes(0);
+      CheckFalse(engine.IsBusy, 'nothing was queued');
+      CheckTrue(StatusSeen(SFldigiRefused), 'the refusal is visible');
+      fake.Fail := False;
+      Sleep(100);
+      CheckEquals(0, fake.CountOf(FLDIGI_METHOD_ADD_TX), 'the refused message was never sent');
+   finally
+      engine.Free;
+      fake.Free;
+      RestoreHooks;
+   end;
+end;
+
+procedure TFldigiEngineTests.Test_DestroyJoinsTheWorkerIdleAndMidTransmission;
+var
+   fake: TFakeFldigi;
+   engine: TFldigiEngine;
+begin
+   BeginTest('ENGINE: Destroy joins the worker, idle or mid-transmission, without deadlock');
+   InstallRecorders;
+   fake := TFakeFldigi.Create;
+   try
+      engine := NewEngine(fake);
+      engine.Free;          // freed at once, the worker barely started
+
+      fake.TxPolls := 100000;
+      engine := NewEngine(fake);
+      engine.SendText('LONG MESSAGE');
+      engine.EndMessage;
+      CheckTrue(WaitForCount(fake, FLDIGI_METHOD_MAIN_TX, 1), 'on the air');
+      engine.Free;          // freed mid-transmission
+      CheckTrue(True, 'both frees returned');
+   finally
+      fake.Free;
+      RestoreHooks;
+   end;
+end;
+
+function CountingMaker(const aHost: string; aPort: integer): TDigitalEngine;
+begin
+   (* A real engine on a fake that answers nothing: no socket opens. *)
+   Result := TFldigiEngine.Create(aHost, aPort, nil, nil);
+end;
+
+(* The selector's ownership rule, with the real engine class: RetireFldigiEngine
+  is covered with a stub in uTestDigitalSettings; this checks the real class
+  frees (joins) without deadlock when constructed on an unreachable port. *)
+procedure TFldigiEngineTests.Test_TheSelectorFreesTheFldigiEngineItMade;
+var
+   engine: TDigitalEngine;
+begin
+   BeginTest('ENGINE: the real engine, on a closed port, frees cleanly');
+   engine := CountingMaker('127.0.0.1', 1);
+   try
+      CheckEquals('FLDIGI', engine.Name, 'its name');
+      CheckFalse(engine.IsBusy, 'idle');
+   finally
+      engine.Free;
+   end;
+end;
+
+procedure TFldigiEngineTests.RunAllTests;
+begin
+   Test_TheMessageTextIsEscapedAndEndsWithCaretR;
+   Test_EndMessageCommitsOneMessageAndItCompletesOnce;
+   Test_AbortSendsAbortDropsTheQueueAndFiresNoCompletion;
+   Test_TheEngineNeverTouchesPTT;
+   Test_ThreeFailedProbesTakeTheLinkDownAndItRecovers;
+   Test_ADownLinkRefusesAMessage;
+   Test_DestroyJoinsTheWorkerIdleAndMidTransmission;
+   Test_TheSelectorFreesTheFldigiEngineItMade;
+end;
+
+end.

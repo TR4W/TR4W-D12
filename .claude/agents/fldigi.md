@@ -48,6 +48,12 @@ messages today go through the CW and voice paths (`cw-keying` agent, `LogCW`); w
 a keyboard-mode message is a new strategy there or a separate path beside it needs a
 proposal for NY4I. Involve `cw-keying` before writing one.
 
+## PTT (NY4I, 2026-12-12)
+
+**fldigi keys PTT itself**, through its own setting (serial RTS/DTR and the like), the
+same as MMTTY. The fldigi engine NEVER asserts or releases PTT through TR4W's radio.
+The operator configures PTT inside fldigi; use a port that is not the radio's CAT port.
+
 ## Radio ownership (NY4I, 2026-12-12)
 
 **TR4W owns the radio. First release: fldigi runs with NO rig control** (its `norig`
@@ -81,16 +87,31 @@ invalid there and was skipped, the code is complete).
   to design out.
 - **No new direct DLL calls**, and no new `PChar` (see CLAUDE.md); a socket client
   uses the Indy or LCL classes already in the tree.
-- **Do not build before the plan is approved.** NY4I approves the design; research
-  and a written proposal come first.
+- **A change beyond the built scope needs NY4I's approval of the design first**
+  (the stage 1 to 7 plan was approved 2026-12-12); research and a written proposal
+  come first.
 - **Hardware-only checks go in `docs/BENCH_QUEUE.md`.**
 
 ## Current status
 
-First research pass done 2026-12-12 (`docs/FLDIGI_CONTROL_RESEARCH.md`): the lead
-interface is XML-RPC on 127.0.0.1:7362, polled (no event push); TR4W should own CAT
-and feed fldigi the frequency, or fldigi runs with no rig control; a fldigi driver is
-its own unit beside `uWSJTX`, with a shared digital seam only once a second consumer
-exists. **No method behaviour was verified from fldigi's source** (the fetch tool
-stubbed method bodies), and the serial-port ownership and logbook questions need a
-bench test. Update this section, and the research file, as facts are verified.
+**BUILT, 2026-12-12 (issue 460, stages 1 to 7), NEVER RUN AGAINST A REAL fldigi.** The
+first research pass in `docs/FLDIGI_CONTROL_RESEARCH.md` was written before fldigi's
+source was read; **the methods used were since verified from `xmlrpc.cxx`** (cited in
+the `uFldigiXmlRpc` header), the rest of that file is still unverified.
+
+What exists: the engine seam `uDigitalEngine` (MMTTY and fldigi are its two engines,
+chosen by the `Digital.Engine` setting; the slot never owns an engine, the selector
+owns the fldigi one); `uFldigiXmlRpc` (pure XML-RPC/HTTP layer and a thin client);
+`uFldigiLink` (pure link and TX state); `uFldigiEngine` (one worker thread; message =
+`text.add_tx` + `^r` + `main.tx`, then polls `main.get_trx_state`; Escape = `main.abort`;
+link Down after 3 failed calls); the DIGITAL message bank; the Digital settings and
+their Preferences rows (on the MMTTY page); the user guide page `station/fldigi.md`.
+
+What is NOT built: received text (`rx.get_data`), fldigi's logbook, a TR4W rig server for
+fldigi (option 2, approved as sound, unscheduled), the other modems' TX-end behaviour
+(only PSK read), and any capture from a real fldigi (BENCH_QUEUE.md lists them).
+
+**A GAP FOUND IN STAGE 6, NOT OURS:** nothing in the tree dispatches MMTTY's registered
+window message to `uMMTTY.mmttyProcessMessage` (D7 did it in its `.dpr` WndProc), so
+`mmttyTXIsOn` is never true and MMTTY's TX-end and Escape paths cannot fire at run time.
+Update this section, and the research file, as facts are verified.

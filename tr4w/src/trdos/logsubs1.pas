@@ -97,6 +97,7 @@ uses
   LOGSUBS2,
   uSettingsModel,   // Settings.Cw -- the CW settings that are not session state
   uMessageText,     // MessageChainsOrCommands -- the brace words (2026-11-20)
+  uDigitalEngine,   // ActiveDigitalEngine.Abort -- Digital chaining (issue #460)
   MainUnit;
 
 procedure PutUpExchangeMenu;
@@ -258,6 +259,11 @@ begin // 1
       end;
     Digital:
       begin
+        (* NO BeginCWCapture/EndCWCapture here, deliberately (issue #460 stage
+          6): LastCWMessage is the CW repeat's text, and a Digital capture
+          would overwrite it.  The repeat (MainUnit.RepeatLastCWMessage)
+          appends the end-of-message terminator only under CW-by-CAT, so a
+          Digital replay would never reach EndMessage anyway. *)
         SendCrypticCWString(Message);
         //        ProcessMMTTYMessage(TXM_CHAR, 10);
 
@@ -372,6 +378,28 @@ begin
           // Icom 7100 sounded 100% accurate".  rcCWFlushDisruptsTiming was
           // retired on that evidence.
           FlushCWBuffer;
+          end;
+       end
+    else if ActiveMode = Digital then
+       begin
+       (* Issue #460 stage 6: the same chaining rule against the DIGITAL
+         engine, never the CW keyer.  Chainable: a space between the message
+         still going out and this one, as CW does.  Not chainable (and not a
+         command message): the new message first stops the old one --
+         engine.Abort, which runs no end-of-message job. *)
+       if Settings.Cw.AllMessagesChainable then
+          begin
+          if DigitalMessageBusy then
+             begin
+             AddStringToBuffer(' ', Config.CWTone);
+             end;
+          end
+       else if not MessageChainsOrCommands(AnsiString(Message)) then
+          begin
+          if DigitalMessageBusy then
+             begin
+             ActiveDigitalEngine.Abort;
+             end;
           end;
        end;
 

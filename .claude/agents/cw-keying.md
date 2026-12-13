@@ -449,6 +449,7 @@ them into `mtCWByCATMessageEnded`.
 | `CWThreadProc`, auto call terminate | `mtCWAutoCallTerminate` (LOGK1EA) | `ReturnInCQOpMode` |
 | `wkReadThreadProc`, busy bit drops | `mtWinKeyerSendEnded` (uWinKey) | `AutoCallTerminateIsDue` ? `ReturnInCQOpMode` : `tStartAutoCQ`; then `BackToInactiveRadioAfterQSO` |
 | `tDVPPlayThreadproc` end | `mtDVPMessageEnded` (LOGDVP) | `tStartAutoCQ`, `DisplayCodeSpeed`, `BackToInactiveRadioAfterQSO` |
+| digital engine `OnMessageDone(True)` (already main thread) | `LogCW.DigitalMessageEndedJob` (issue #460 stage 6) | `tStartAutoCQ`, `BackToInactiveRadioAfterQSO`; nothing for a failed/aborted message or while `IsBusy` (a chained one queued). The ONE handler is bound by the slot (`uDigitalEngine.SetDigitalMessageDoneHandler`) to every installed engine. Escape in Digital is `LogCW.StopDigitalMessageOnEscape` (busy engine -> `Abort`). MMTTY's done is its PTT drop (`uMMTTY.MmttyTXEndedHook`), but nothing dispatches MMTTY's window message today, so it never fires |
 
 - **Each end job is requested as the thread's LAST statement**, after
   `ClearThread` (and LOGDVP's `FillChar`). A CQ that the swap sends must find

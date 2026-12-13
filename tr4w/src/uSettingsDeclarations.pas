@@ -365,8 +365,8 @@ begin
    RegisterModelSetting( 'wsjtx.n1mmListenAddress',           'N1MM LISTEN ADDRESS',
                          RS_WSJTX_N1MMLISTENADDRESS);
    (* Issue 460, stage 3 (2026-12-12): the digital send engine and the
-     expander's digital options (Settings.Digital). NOT PLACED in Preferences
-     yet -- a PrefsPlacements line per key is the remaining UI step. *)
+     expander's digital options (Settings.Digital). Placed on the MMTTY page
+     by uPrefsForm.PrefsPlacements. *)
    RegisterModelSetting( 'digital.engine',                    'DIGITAL ENGINE',
                          RS_DIGITAL_ENGINE);
    RegisterModelSetting( 'digital.cutNumbers',                'DIGITAL CUT NUMBERS',

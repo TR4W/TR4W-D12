@@ -14,7 +14,7 @@
 If not, ref:
 http://www.gnu.org/licenses/gpl-3.0.txt
  *)
-(* WHICH DIGITAL ENGINE A MESSAGE GOES TO (issue #460, stage 3).
+(* WHICH DIGITAL ENGINE A MESSAGE GOES TO (issue #460, stages 3 and 5).
 
   DIGITAL ENGINE (Settings.Digital.Engine, MMTTY | FLDIGI, default MMTTY) is
   the operator's choice.  This unit turns that choice into the engine in
@@ -30,11 +30,14 @@ http://www.gnu.org/licenses/gpl-3.0.txt
   reach into uMmttyEngine for its instance: it remembers the engine it finds
   in the slot the first time it displaces it, and puts that one back.
 
-  FLDIGI IS NOT BUILT YET (stage 4 writes the XML-RPC client).  Until it is,
-  FLDIGI selects TFldigiPlaceholderEngine: it says so ONCE in the log at Warn
-  and hands every call to the MMTTY engine, so choosing FLDIGI today costs the
-  operator nothing and crashes nothing.  When the real engine lands, it
-  replaces the placeholder in DigitalEngineFor and the placeholder goes.
+  WHO FREES WHAT.  THE SLOT NEVER OWNS AN ENGINE (uDigitalEngine says so).
+  uMmttyEngine owns the MMTTY engine.  THIS UNIT OWNS THE FLDIGI ENGINE it
+  makes (it has a worker thread, so it must be freed): it is built from
+  Settings.Digital.FldigiHost / FldigiPort when FLDIGI is chosen, and
+  ApplyDigitalEngineSetting takes it OUT of the slot before it frees it, on
+  every apply -- so choosing FLDIGI again rebuilds it with the current host
+  and port.  Freeing joins the worker; a message still in flight is dropped.
+  The finalization retires it the same way.
 
   AN UNKNOWN VALUE IS MMTTY.  The registered vocabulary refuses one by name,
   but a hand-edited tr4w.json bypasses that check. *)
@@ -48,88 +51,56 @@ uses
    uDigitalEngine;
 
 type
-   TFldigiPlaceholderEngine = class(TDigitalEngine)
-   private
-      FFallback: TDigitalEngine;
-      procedure WarnOnce;
-   public
-      procedure SendText(const aText: AnsiString); override;
-      procedure Abort; override;
-      function IsBusy: boolean; override;
-      function Name: string; override;
-      (* The engine every call is handed to: MMTTY's.  Not owned. *)
-      property Fallback: TDigitalEngine read FFallback write FFallback;
-   end;
+   (* Builds the fldigi engine.  The default builds a TFldigiEngine on the
+     Indy transport; a test assigns one that builds a stub, so no worker
+     thread dials a port. *)
+   TFldigiEngineMaker = function(const aHost: string; aPort: integer): TDigitalEngine;
 
-(* PURE: the engine for aEngineName, given the MMTTY engine.  FLDIGI (any
-  case, surrounding blanks ignored) answers the placeholder, with aMmtty as
-  its fallback; anything else answers aMmtty. *)
+var
+   FldigiEngineMaker: TFldigiEngineMaker = nil;
+
+(* The engine for aEngineName, given the MMTTY engine.  FLDIGI (any case,
+  surrounding blanks ignored) answers the fldigi engine this unit owns, made
+  on first use; anything else answers aMmtty. *)
 function DigitalEngineFor(const aEngineName: string;
                           aMmtty: TDigitalEngine): TDigitalEngine;
 
 (* Install the engine Settings.Digital.Engine names. *)
 procedure ApplyDigitalEngineSetting;
 
-(* For tests: the placeholder warns again. *)
-procedure ForgetFldigiPlaceholderWarning;
+(* Take the fldigi engine out of the slot (if it is there) and free it.  For
+  the finalization and for tests. *)
+procedure RetireFldigiEngine;
 
 implementation
 
 uses
    SysUtils,
-   uSettingsModel,  (* Settings.Digital.Engine, DIGITAL_ENGINE_FLDIGI *)
-   MainUnit;        (* logger *)
+   uSettingsModel,  (* Settings.Digital, DIGITAL_ENGINE_FLDIGI *)
+   uFldigiEngine;
 
 var
-   FldigiPlaceholder: TFldigiPlaceholderEngine = nil;
-   FldigiPlaceholderWarned: boolean = False;
-   (* The engine the placeholder displaced: uMmttyEngine's.  Not owned. *)
+   FldigiEngine: TDigitalEngine = nil;
+   (* The engine the fldigi engine displaced: uMmttyEngine's.  Not owned. *)
    DisplacedEngine: TDigitalEngine = nil;
 
-procedure TFldigiPlaceholderEngine.WarnOnce;
+function DefaultFldigiEngineMaker(const aHost: string; aPort: integer): TDigitalEngine;
 begin
-   if FldigiPlaceholderWarned then
+   Result := TFldigiEngine.Create(aHost, aPort, nil, nil);
+end;
+
+procedure RetireFldigiEngine;
+begin
+   if FldigiEngine = nil then
       begin
       Exit;
       end;
-   FldigiPlaceholderWarned := True;
-   if logger <> nil then
+   if ActiveDigitalEngine = FldigiEngine then
       begin
-      logger.Warn('[DigitalEngine] fldigi engine not built yet; DIGITAL ENGINE = FLDIGI '
-                  + 'sends through MMTTY until it is (issue 460)');
+      InstallDigitalEngine(nil);
       end;
-end;
-
-procedure TFldigiPlaceholderEngine.SendText(const aText: AnsiString);
-begin
-   WarnOnce;
-   if FFallback <> nil then
-      begin
-      FFallback.SendText(aText);
-      end;
-end;
-
-procedure TFldigiPlaceholderEngine.Abort;
-begin
-   WarnOnce;
-   if FFallback <> nil then
-      begin
-      FFallback.Abort;
-      end;
-end;
-
-function TFldigiPlaceholderEngine.IsBusy: boolean;
-begin
-   Result := False;
-   if FFallback <> nil then
-      begin
-      Result := FFallback.IsBusy;
-      end;
-end;
-
-function TFldigiPlaceholderEngine.Name: string;
-begin
-   Result := 'FLDIGI (placeholder, sending through MMTTY)';
+   FldigiEngine.Free;
+   FldigiEngine := nil;
 end;
 
 function DigitalEngineFor(const aEngineName: string;
@@ -137,12 +108,12 @@ function DigitalEngineFor(const aEngineName: string;
 begin
    if UnicodeSameText(Trim(aEngineName), DIGITAL_ENGINE_FLDIGI) then
       begin
-      if FldigiPlaceholder = nil then
+      if FldigiEngine = nil then
          begin
-         FldigiPlaceholder := TFldigiPlaceholderEngine.Create;
+         FldigiEngine := FldigiEngineMaker(Settings.Digital.FldigiHost,
+                                           Settings.Digital.FldigiPort);
          end;
-      FldigiPlaceholder.Fallback := aMmtty;
-      Result := FldigiPlaceholder;
+      Result := FldigiEngine;
       end
    else
       begin
@@ -156,7 +127,7 @@ var
    mmtty: TDigitalEngine;
 begin
    current := ActiveDigitalEngine;
-   if (current <> nil) and (current = FldigiPlaceholder) then
+   if (current <> nil) and (current = FldigiEngine) then
       begin
       mmtty := DisplacedEngine;
       end
@@ -165,26 +136,21 @@ begin
       mmtty := current;
       DisplacedEngine := current;
       end;
+   (* Out of the slot BEFORE the free: LogCW can be called while Destroy
+     joins the worker. *)
+   InstallDigitalEngine(mmtty);
+   RetireFldigiEngine;
    InstallDigitalEngine(DigitalEngineFor(Settings.Digital.Engine, mmtty));
 end;
 
-procedure ForgetFldigiPlaceholderWarning;
-begin
-   FldigiPlaceholderWarned := False;
-end;
-
 initialization
+   FldigiEngineMaker := DefaultFldigiEngineMaker;
 
 finalization
-   (* Take the placeholder out of the slot before it is freed.  The slot is
-     left EMPTY, not given back to DisplacedEngine: unit finalization order
-     is not stated, so uMmttyEngine may already have freed that one. *)
-   if (FldigiPlaceholder <> nil) and (ActiveDigitalEngine = FldigiPlaceholder) then
-      begin
-      InstallDigitalEngine(nil);
-      end;
-   FldigiPlaceholder.Free;
-   FldigiPlaceholder := nil;
+   (* The slot is left EMPTY, not given back to DisplacedEngine: unit
+     finalization order is not stated, so uMmttyEngine may already have freed
+     that one. *)
+   RetireFldigiEngine;
    DisplacedEngine := nil;
 
 end.

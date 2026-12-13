@@ -49,11 +49,28 @@ type
    TMmttyPTTOnProc = procedure;
 
    TMmttyEngine = class(TDigitalEngine)
+   private
+      (* A message TR4W sent is on the air and its end has not been seen. *)
+      FAwaitingDone: boolean;
+      (* PTT drops still owed to an Abort, which must end nothing. *)
+      FDropsToSwallow: integer;
    public
       procedure SendText(const aText: AnsiString); override;
       procedure Abort; override;
       function IsBusy: boolean; override;
       function Name: string; override;
+      (* MMTTY HAS NO COMPLETION CALLBACK; ITS PTT DROP IS THE END (issue
+        #460 stage 6).  uMMTTY calls this (through MmttyTXEndedHook) when
+        TXM_PTTEVENT reports receive.  It fires OnMessageDone(True) once when
+        the drop ends a message SendText started, and nothing for a drop an
+        Abort caused or a transmission TR4W did not start.
+
+        THE ABORT RACE: Abort asks MMTTY to drop at once, but the drop arrives
+        later, possibly after the NEXT message's SendText.  So an Abort while
+        MMTTY is transmitting owes one drop to swallow, and SendText never
+        clears that debt -- otherwise the abort's late drop would end the new
+        message before it went out. *)
+      procedure TransmitEnded;
    end;
 
 var
@@ -95,17 +112,47 @@ begin
       begin
       MmttyPostHook(RXM_PTT, RXM_PTT_SWITCH_TO_RX_AFTER_THE_TRANSMISSION_IS_COMPLETED);
       end;
+
+   FAwaitingDone := True;
 end;
 
-(* Not called by anything yet (stage 1).  The same request the call window's
-  Escape posts to MMTTY today (MainUnit). *)
+(* Escape in Digital (LogCW.StopDigitalMessageOnEscape) -- the same request
+  the call window's Escape posted to MMTTY before stage 6.  An aborted message
+  ends nothing: see TransmitEnded. *)
 procedure TMmttyEngine.Abort;
 begin
    MmttyPostHook(RXM_PTT, RXM_PTT_SWITCH_TO_RX_IMMEDIATELY);
+   if FAwaitingDone and MMTTY.mmttyTXIsOn then
+      begin
+      Inc(FDropsToSwallow);
+      end;
+   FAwaitingDone := False;
 end;
 
-(* Not called by anything yet (stage 1).  MMTTY reports its own PTT state
-  (TXM_PTTEVENT), which uMMTTY keeps in mmttyTXIsOn. *)
+procedure TMmttyEngine.TransmitEnded;
+begin
+   if FDropsToSwallow > 0 then
+      begin
+      Dec(FDropsToSwallow);
+      Exit;
+      end;
+   if not FAwaitingDone then
+      begin
+      Exit;
+      end;
+   FAwaitingDone := False;
+   if Assigned(OnMessageDone) then
+      begin
+      OnMessageDone(True);
+      end;
+end;
+
+(* MMTTY reports its own PTT state (TXM_PTTEVENT), which uMMTTY keeps in
+  mmttyTXIsOn.  Asked by Escape (LogCW.StopDigitalMessageOnEscape), the
+  chaining test and the end-of-message job's "anything still queued" test in
+  Digital (issue #460 stage 6).  NOTE: nothing in this tree dispatches MMTTY's
+  window message to uMMTTY.mmttyProcessMessage today, so mmttyTXIsOn never
+  becomes True and TransmitEnded is never called at run time. *)
 function TMmttyEngine.IsBusy: boolean;
 begin
    Result := MMTTY.mmttyTXIsOn;
@@ -116,13 +163,24 @@ begin
    Result := 'MMTTY';
 end;
 
+(* The hook uMMTTY calls on a PTT drop: whichever MMTTY engine exists. *)
+procedure MmttyTransmitEnded;
+begin
+   if MmttyEngineInstance <> nil then
+      begin
+      MmttyEngineInstance.TransmitEnded;
+      end;
+end;
+
 initialization
+   MmttyTXEndedHook := MmttyTransmitEnded;
    MmttyPostHook := PostMmttyMessage;
    MmttyPTTOnHook := PTTOn;
    MmttyEngineInstance := TMmttyEngine.Create;
    InstallDigitalEngine(MmttyEngineInstance);
 
 finalization
+   MmttyTXEndedHook := nil;
    if ActiveDigitalEngine = MmttyEngineInstance then
       begin
       InstallDigitalEngine(nil);

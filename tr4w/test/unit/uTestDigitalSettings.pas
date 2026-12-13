@@ -23,8 +23,8 @@ http://www.gnu.org/licenses/gpl-3.0.txt
   defaults would pass whether or not the mode is consulted.  Each case below
   therefore sets the two groups DIFFERENTLY and asks both modes.
 
-  THE SELECTOR: DigitalEngineFor is pure -- FLDIGI answers the placeholder
-  with the MMTTY engine as its fallback, anything else the MMTTY engine. *)
+  THE SELECTOR: FLDIGI answers the engine the selector makes and owns (here a
+  stub, through FldigiEngineMaker), anything else the MMTTY engine. *)
 unit uTestDigitalSettings;
 {$I ..\..\src\tr4w.inc}
 
@@ -80,6 +80,11 @@ end;
 function TStubEngine.Name: string;
 begin
    Result := 'stub';
+end;
+
+function StubMaker(const aHost: string; aPort: integer): TDigitalEngine;
+begin
+   Result := TStubEngine.Create;
 end;
 
 (* CW: cut numbers ON with 'T' for 0, 'N' for 9, pad 'T'.  Digital: left at
@@ -152,31 +157,35 @@ end;
 procedure TDigitalSettingsTests.Test_TheSelectorPicksTheEngineByName;
 var
    mmtty: TStubEngine;
-   chosen: TDigitalEngine;
+   chosen, previous: TDigitalEngine;
+   savedMaker: TFldigiEngineMaker;
 begin
-   BeginTest('DIGITAL ENGINE: MMTTY is the MMTTY engine, FLDIGI the placeholder over it');
+   BeginTest('DIGITAL ENGINE: MMTTY is the MMTTY engine, FLDIGI the engine the selector owns');
    mmtty := TStubEngine.Create;
+   savedMaker := FldigiEngineMaker;
+   FldigiEngineMaker := StubMaker;
    try
       CheckTrue(DigitalEngineFor('MMTTY', mmtty) = mmtty, 'MMTTY');
       CheckTrue(DigitalEngineFor('', mmtty) = mmtty, 'empty is MMTTY');
       CheckTrue(DigitalEngineFor('NONSENSE', mmtty) = mmtty,
                 'an unknown value (hand-edited file) is MMTTY');
 
+      (* The maker is replaced, so no worker thread dials a port. *)
       chosen := DigitalEngineFor(' fldigi ', mmtty);
       CheckTrue(chosen <> mmtty, 'FLDIGI is not the MMTTY engine');
-      CheckTrue(chosen is TFldigiPlaceholderEngine, 'FLDIGI is the placeholder today');
+      CheckTrue(chosen is TStubEngine, 'FLDIGI is what the maker built');
+      CheckTrue(DigitalEngineFor('FLDIGI', mmtty) = chosen, 'made once, then reused');
 
-      (* The placeholder does not crash and does not drop the text: it sends
-        through MMTTY.  Its Warn goes to the log once. *)
-      ForgetFldigiPlaceholderWarning;
-      chosen.SendText('CQ TEST');
-      chosen.SendText(' NY4I');
-      CheckEquals('CQ TEST NY4I', mmtty.Sent, 'the placeholder sends through MMTTY');
-      CheckFalse(chosen.IsBusy, 'busy is the fallback''s answer');
+      (* WHO FREES: the selector owns the engine it made.  Retire takes it
+        out of the slot, then frees it; the slot never frees. *)
+      previous := InstallDigitalEngine(chosen);
+      RetireFldigiEngine;
+      CheckTrue(ActiveDigitalEngine = nil, 'retired: out of the slot');
+      InstallDigitalEngine(previous);
+      CheckTrue(DigitalEngineFor('FLDIGI', mmtty) <> nil, 'asked again, a new one is made');
    finally
-      (* The placeholder is a unit singleton: do not leave it pointing at
-        the stub this test frees. *)
-      DigitalEngineFor('FLDIGI', nil);
+      RetireFldigiEngine;
+      FldigiEngineMaker := savedMaker;
       mmtty.Free;
    end;
 end;

@@ -1550,6 +1550,9 @@ resourcestring
    SPrefsGroupSpotTuning = 'Tuning to a spot';
    (* The WSJT-X / JTDX page's block for the N1MM log listener (issue 45). *)
    SPrefsGroupN1MMListener = 'N1MM log listener (JTDX, JTAlert)';
+   (* The MMTTY page's block for the digital message settings (issue 460):
+     which program sends them, the number options, and fldigi's address. *)
+   SPrefsGroupDigitalMessages = 'Digital messages (MMTTY or fldigi)';
    (* ~~SPrefsGroupRadioPolling~~ -- gone with its one row: FREQUENCY POLL
      RATE is a field of each radio definition now (issue 235 step 3). *)
    (* MAIN CALLSIGN: the station's own call, remembered for New Contest; not
@@ -2797,7 +2800,15 @@ resourcestring
    SRadioConnNoAddress        = 'Radio "%s" is set to a network connection with no IP address. Enter the radio''s address, or choose the serial connection if it is connected by cable.';
    SRadioConnNoPort           = 'Radio "%s" is set to a network connection with no port, and the %s has no default port. Enter the port number.';
    SRadioConnLinkNotOffered   = 'Radio "%s" is set to a %s connection, which the %s does not offer. Choose the %s connection.';
-   SRadioConnNoDriver         = 'Radio "%s" is not connected: no driver could be built for type "%s" on a %s connection. Open Preferences, Radios, and choose its type again.';
+   (* THE FLDIGI LINK (issue 460): shown on the notice line when fldigi stops
+     answering, when it answers again, when a message was refused for want of
+     it, and when one could not be sent. *)
+   SFldigiLinkDown            = 'fldigi is not answering: digital messages are not sent';
+   SFldigiLinkUp              = 'fldigi is answering again';
+   SFldigiRefused             = 'Message not sent: fldigi is not answering';
+   SFldigiSendFailed          = 'The message did not go to fldigi';
+
+   SRadioConnNoDriver         ='Radio "%s" is not connected: no driver could be built for type "%s" on a %s connection. Open Preferences, Radios, and choose its type again.';
 
 implementation
 

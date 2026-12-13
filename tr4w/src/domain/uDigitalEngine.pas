@@ -44,11 +44,28 @@ unit uDigitalEngine;
 interface
 
 type
+   (* Fired ON THE MAIN THREAD, once, when an engine has finished with a
+     message it accepted: aCompleted is True when the message went out and
+     the engine is back in receive, False when it could not be sent.  An
+     aborted message fires nothing.  Both engines fire it (issue #460 stage
+     6): fldigi from its worker's done note, MMTTY when its PTT drops after
+     a send.  NOBODY ASSIGNS IT BUT THE SLOT: see SetDigitalMessageDoneHandler. *)
+   TDigitalMessageDoneEvent = procedure(aCompleted: boolean) of object;
+
    TDigitalEngine = class
+   private
+      FOnMessageDone: TDigitalMessageDoneEvent;
    public
       (* Send the text.  An engine may queue it; the call does not wait for
         the transmission to end. *)
       procedure SendText(const aText: AnsiString); virtual; abstract;
+      (* The message the SendText calls have been building is complete (LogCW
+        calls it for the end-of-message marker SendCrypticCWString appends to
+        every message).  An engine that gathers text before sending commits it
+        here.  The default does nothing: MMTTY sends each SendText at once. *)
+      procedure EndMessage; virtual;
+      property OnMessageDone: TDigitalMessageDoneEvent
+         read FOnMessageDone write FOnMessageDone;
       (* Withdraw what is still queued and return to receive. *)
       procedure Abort; virtual; abstract;
       (* True while the engine is transmitting what it was given.  An engine
@@ -66,10 +83,26 @@ function ActiveDigitalEngine: TDigitalEngine;
   installs a recording engine and puts the returned one back in a finally. *)
 function InstallDigitalEngine(aEngine: TDigitalEngine): TDigitalEngine;
 
+(* THE ONE "DIGITAL MESSAGE DONE" HANDLER (issue #460 stage 6).  The slot
+  binds it to whichever engine is installed -- now, and on every later
+  InstallDigitalEngine -- and unbinds the engine it replaces, so only the
+  active engine can end a message.  It is bound HERE and not in the selector
+  because a settings file that never names the engine leaves the engine that
+  MMTTY's initialization installed in place; the selector never runs for it.
+  Unit initialization order is not relied on either way: setting the handler
+  binds the engine already in the slot. *)
+procedure SetDigitalMessageDoneHandler(aHandler: TDigitalMessageDoneEvent);
+
 implementation
 
 var
    DigitalEngineSlot: TDigitalEngine = nil;
+   DigitalMessageDoneHandler: TDigitalMessageDoneEvent = nil;
+
+procedure TDigitalEngine.EndMessage;
+begin
+   (* nothing to commit: see the declaration *)
+end;
 
 function ActiveDigitalEngine: TDigitalEngine;
 begin
@@ -79,7 +112,24 @@ end;
 function InstallDigitalEngine(aEngine: TDigitalEngine): TDigitalEngine;
 begin
    Result := DigitalEngineSlot;
+   if (Result <> nil) and (Result <> aEngine) then
+      begin
+      Result.OnMessageDone := nil;
+      end;
    DigitalEngineSlot := aEngine;
+   if aEngine <> nil then
+      begin
+      aEngine.OnMessageDone := DigitalMessageDoneHandler;
+      end;
+end;
+
+procedure SetDigitalMessageDoneHandler(aHandler: TDigitalMessageDoneEvent);
+begin
+   DigitalMessageDoneHandler := aHandler;
+   if DigitalEngineSlot <> nil then
+      begin
+      DigitalEngineSlot.OnMessageDone := aHandler;
+      end;
 end;
 
 end.
