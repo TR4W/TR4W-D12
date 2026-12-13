@@ -4636,8 +4636,9 @@ confirm nothing new appears in the log.
 `969d8a2d`. The AppImage mounted itself read-only and the contest log was being
 created beside the binary, so QSOs were NOT BEING SAVED.
 
-- [ ] Create a contest on the Debian box. Its `.db` should be in `~/tr4w`, not
-  under `/tmp/.mount_...` (a new contest writes no `.cfg`).
+- [x] Create a contest on the Debian box. Its `.db` should be in `~/tr4w`, not
+  under `/tmp/.mount_...` (a new contest writes no `.cfg`). CONFIRMED 2026-12-12 on
+  Linux Mint, TR4W 5.1.16 (Jack, N4KIN): `/home/jack/tr4w/WINTER FIELD DAY 2026-12-12 N4KIN.db`.
 - [ ] Log a QSO, restart, and confirm it is still there.
 - [ ] "Download latest cty.dat" should succeed rather than failing with
   *"Read-only file system"*.
