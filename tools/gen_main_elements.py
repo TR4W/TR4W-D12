@@ -146,7 +146,12 @@ HAND_BLOCKS = {
    'pnlSentExchange': (17 * WS, 0, 6 * WS, WS, []),
    'lstPossibleCall': (0, BOTTOM_BAND_HEIGHT - BOTTOM_BAND_MARGIN - WS, LAYOUT_WIDTH, WS,
                        [('Align', 'alBottom'),
-                        ('BorderSpacing.Bottom', str(BOTTOM_BAND_MARGIN))]),
+                        ('BorderSpacing.Bottom', str(BOTTOM_BAND_MARGIN)),
+                        # NO FRAME: a TStringGrid defaults to bsSingle, which on
+                        # win32 is a 2 px client edge on each side, so a ws-tall
+                        # strip kept ws - 4 px for a ws-tall row and clipped the
+                        # bottom of every callsign. D7's list had no border.
+                        ('BorderStyle', 'bsNone')]),
 }
 
 

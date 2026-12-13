@@ -71,6 +71,7 @@ type
                             const aLeft, aTop, aWidth, aHeight: integer;
                             const aWhere: string);
       procedure CheckStatusStripAtTheBottom(const aWhere: string);
+      procedure CheckPossibleCallRowFits(const aWhere: string);
       procedure CheckEveryControlInsideItsParent(const aWhere: string);
       procedure CheckLaidOutAt(const aWS: integer; const aWhere: string);
    protected
@@ -95,7 +96,7 @@ implementation
 
 uses
    Classes, SysUtils, Generics.Collections, Forms, Controls, StdCtrls, ComCtrls,
-   ExtCtrls,
+   ExtCtrls, Grids, Graphics,
    VC, uSettingsModel, uMainLayout, uElementPanel, uMainForm, uMainGrids,
    MainUnit,
    LogWind,          (* DispalayLogGridLines -- the SHOW GRIDLINES arm *)
@@ -122,6 +123,37 @@ begin
              Format('%s: %s is %s, expected %s',
                     [aWhere, aName, BoundsText(aActual),
                      BoundsText(Bounds(aLeft, aTop, aWidth, aHeight))]));
+end;
+
+(* THE STRIP'S ROW FITS IN ITS CLIENT AREA. A framed grid (bsSingle, the
+  TStringGrid default) keeps a 2 px client edge on each side on win32, so a
+  ws-tall strip had ws - 4 px for a ws-tall row and the bottom of every
+  callsign was cut off (NY4I, 10 Meter contest, 2026-12-13). Asked of the
+  SHOWN form: the client edge exists only once the window does.
+
+  AND THE BASELINE OF A CENTRED LINE IS INSIDE IT, from the font's own
+  metrics: the strip's text is drawn tlCenter (lstPossibleCallPrepareCanvas)
+  in a font whose CHARACTER height is about ws, so the text cell is taller
+  than the row and overhangs it top and bottom. A callsign has no descenders;
+  what must not be cut is the bottom of the capitals and digits. *)
+procedure TMainLayoutTests.CheckPossibleCallRowFits(const aWhere: string);
+var
+   strip: TStringGrid;
+   tm: TLCLTextMetric;
+   baseline: integer;
+begin
+   strip := TR4WMainForm.lstPossibleCall;
+   CheckTrue(strip.ClientHeight >= strip.DefaultRowHeight,
+             Format('%s: the possible-call strip''s client height %d is less than its row height %d',
+                    [aWhere, strip.ClientHeight, strip.DefaultRowHeight]));
+
+   strip.Canvas.Font.Assign(strip.Font);
+   CheckTrue(strip.Canvas.GetTextMetrics(tm),
+             aWhere + ': the possible-call strip''s font metrics could not be read');
+   baseline := (strip.DefaultRowHeight - tm.Height) div 2 + tm.Ascender;
+   CheckTrue(baseline <= strip.ClientHeight,
+             Format('%s: the possible-call strip''s baseline is at %d, below its %d px client area (font height %d, ascender %d)',
+                    [aWhere, baseline, strip.ClientHeight, tm.Height, tm.Ascender]));
 end;
 
 (* THE e2 FORMULA, FROM THE TABLE: where an element's panel sat in the window
@@ -833,6 +865,7 @@ begin
       CheckBounds('exchange field', FormRect(TR4WExchangeEdit), 255, 286, 221, 24, 'ws 17');
       CheckBounds('possible-call strip', FormRect(TR4WMainForm.lstPossibleCall),
                   0, 346, 782, 17, 'ws 17');
+      CheckPossibleCallRowFits('ws 17');
       CheckBounds('pnlQSONeedR1Label', FormRectOf('pnlQSONeedR1Label'),
                   544, 17, 34, 17, 'ws 17');
       CheckEquals(782, MainWindowChildsWidth, 'ws 17: the layout width');
@@ -898,6 +931,7 @@ begin
                   'ws 13: the possible-call strip''s font');
       CheckEquals(13, TR4WMainForm.lstPossibleCall.DefaultRowHeight,
                   'ws 13: the possible-call strip''s row height');
+      CheckPossibleCallRowFits('ws 13');
       CheckEquals(MainFontCellHeight,
                   TElementPanel(ControlNamed('pnlTotalCell_0_0')).BaseFontHeight,
                   'ws 13: a totals cell''s font');

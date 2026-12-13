@@ -1653,6 +1653,7 @@ object TR4WMainForm: TTR4WMainForm
       Width = 782
       Align = alBottom
       BorderSpacing.Bottom = 6
+      BorderStyle = bsNone
       ColCount = 1
       DefaultColWidth = 100
       DefaultRowHeight = 18
