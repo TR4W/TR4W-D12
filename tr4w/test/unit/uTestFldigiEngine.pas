@@ -429,7 +429,14 @@ begin
       end
    else
       begin
-      Inc(SeenInfos);
+      (* SeenInfos counts the RECOVERY line only: the engine now also logs
+        diagnostics at Info (engine started, a failed probe, a committed
+        message, each call), added after the first bench found no trace of
+        what the engine did. *)
+      if Pos('answering again', aText) > 0 then
+         begin
+         Inc(SeenInfos);
+         end;
       end;
 end;
 

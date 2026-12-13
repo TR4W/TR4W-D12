@@ -482,7 +482,12 @@ begin
             begin
             if engine <> nil then
                begin
+               logger.Trace('[Digital] end of message -> engine %s', [engine.Name]);
                engine.EndMessage;
+               end
+            else
+               begin
+               logger.Warn('[Digital] end of message but no digital engine is installed');
                end;
             Exit;
             end;

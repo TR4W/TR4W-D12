@@ -214,6 +214,10 @@ begin
    FQueue := TStringList.Create;
    FNotes := TList.Create;
    FWorker := TFldigiWorker.Create(Self);
+   if Assigned(FldigiLogHook) then
+      begin
+      FldigiLogHook(False, Format('[Fldigi] engine started for %s:%d', [aHost, aPort]));
+      end;
 end;
 
 destructor TFldigiEngine.Destroy;
@@ -380,6 +384,11 @@ begin
       end;
    committed := FldigiMessageText(FAccum);
    FAccum := '';
+   if Assigned(FldigiLogHook) then
+      begin
+      FldigiLogHook(False, '[Fldigi] message committed (' + IntToStr(Length(committed)) +
+                    ' characters): ' + committed);
+      end;
    if LinkIsDown then
       begin
       Refuse;
@@ -457,6 +466,21 @@ begin
    finally
       LeaveCriticalSection(FLock);
    end;
+end;
+
+(* Why a call failed, for the log: the status, then the client's own error or
+  the fault fldigi answered with. *)
+function CallFailureText(aStatus: TFldigiCallStatus; aResult: TFldigiResult): string;
+begin
+   Result := 'status ' + IntToStr(Ord(aStatus));
+   if aResult.Error <> '' then
+      begin
+      Result := Result + ', ' + aResult.Error;
+      end;
+   if aResult.FaultText <> '' then
+      begin
+      Result := Result + ', fault ' + IntToStr(aResult.FaultCode) + ': ' + aResult.FaultText;
+      end;
 end;
 
 procedure TFldigiEngine.CallResult(aOk: boolean);
@@ -542,6 +566,7 @@ begin
    CallResult(status = fcOk);
    if status <> fcOk then
       begin
+      PostNote(fnkInfo, '[Fldigi] text.add_tx failed: ' + CallFailureText(status, aResult), False);
       FinishMessage(False);
       Exit;
       end;
@@ -552,6 +577,14 @@ begin
 
    status := aClient.Tx(aResult);
    CallResult(status = fcOk);
+   if status = fcOk then
+      begin
+      PostNote(fnkInfo, '[Fldigi] text queued and main.tx sent; waiting for fldigi to transmit', False);
+      end
+   else
+      begin
+      PostNote(fnkInfo, '[Fldigi] main.tx failed: ' + CallFailureText(status, aResult), False);
+      end;
    if status <> fcOk then
       begin
       if not LinkIsDown then
@@ -588,11 +621,13 @@ begin
          case event of
             fteEnded:
                begin
+               PostNote(fnkInfo, '[Fldigi] fldigi is back in receive: message complete', False);
                FinishMessage(True);
                Exit;
                end;
             fteNeverStarted:
                begin
+               PostNote(fnkInfo, '[Fldigi] fldigi never reported TX after main.tx; message abandoned', False);
                CallResult(aClient.Abort(aResult) = fcOk);
                aClient.ClearTx(aResult);
                FinishMessage(False);
@@ -622,6 +657,7 @@ var
    msg: string;
    seq, seen: integer;
    probeDue: boolean;
+   probeStatus: TFldigiCallStatus;
 begin
    client := TFldigiXmlRpcClient.Create(FHost, FPort);
    res := TFldigiResult.Create;
@@ -681,7 +717,13 @@ begin
             end;
             if probeDue then
                begin
-               CallResult(client.GetVersion(res) = fcOk);
+               probeStatus := client.GetVersion(res);
+               if (probeStatus <> fcOk) and (not LinkIsDown) then
+                  begin
+                  PostNote(fnkInfo, '[Fldigi] probe (fldigi.version) failed: ' +
+                           CallFailureText(probeStatus, res), False);
+                  end;
+               CallResult(probeStatus = fcOk);
                end
             else
                begin
