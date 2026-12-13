@@ -81,7 +81,10 @@ uses
       it declares nothing VC or the settings model does. *)
    uQsoMyFacts,
    (* TCallHistoryFields -- CallHistoryFields' answer. A leaf. *)
-   uCallHistory;
+   uCallHistory,
+   (* TExchangeShape -- DescribeReceivedExchangeShape's answer (issue 460). A
+      pure leaf in src/domain. *)
+   uExchangeShape;
 
 const
    (* THE SHAPE OF ONE QSO: LINE IN A CABRILLO FILE, for every contest that has
@@ -3895,6 +3898,22 @@ type
          not (British Columbia, which the dialog named out of it). *)
       procedure DescribeNewContestPrompts(aPrompts: TNewContestPrompts); virtual;
 
+      (* THE SHAPE OF THE RECEIVED EXCHANGE, AS WORDS -- issue 460 (NY4I's
+         option B, 2026-12-13). The Digital window highlights the run of
+         received words that is this contest's exchange, and a click takes
+         the run into the exchange field; uExchangeShape matches the words
+         against what this fills, with no side effect (a dry run of
+         ProcessExchange beeped, logged and accepted "5NN GA").
+
+         THE BASE DECLARES NOTHING, so a contest that states no shape never
+         highlights. An override adds its words in order, from the SAME
+         constants its own parse uses (the Field Days pass the class letters
+         their ValidateClass passes). Data only: it reads no global and asks
+         no table -- the matcher takes the domestic-table test as a callback.
+         Asked of ActiveContest (a later shape may depend on Station). The
+         caller owns aShape; it arrives empty. *)
+      procedure DescribeReceivedExchangeShape(aShape: TExchangeShape); virtual;
+
       (* DOES THIS CONTEST REFUSE THIS VALUE FOR ONE OF ITS NEW CONTEST ROWS?
          -- Q104 (NY4I, 2026-10-16). '' accepts it; any other answer is the
          message the dialog shows, and OK stays disabled while it stands.
@@ -4727,6 +4746,12 @@ function DigitalSubmodeAllowed(aExtMode: ExtendedModeType;
    TContestBase.ContestOpenNotice (issue 270). nil (no contest) says
    nothing. *)
 function ContestOpenNoticeOf(aContest: TContestBase; aCurrentYear: integer): string;
+
+(* THE RECEIVED EXCHANGE'S SHAPE aContest DECLARES -- see
+   TContestBase.DescribeReceivedExchangeShape (issue 460). aShape is cleared
+   first; nil (no contest) leaves it empty, which matches nothing. *)
+procedure ContestDescribeReceivedExchangeShape(aContest: TContestBase;
+                                               aShape: TExchangeShape);
 
 (* THE PREFIX MULTIPLIER KEY aQso EARNS IN aContest -- see
    TContestBase.PrefixMultiplierKey. nil answers False, leaving the prefix as
@@ -5956,6 +5981,16 @@ begin
    else
       begin
       Result := aContest.ContestOpenNotice(aCurrentYear);
+      end;
+end;
+
+procedure ContestDescribeReceivedExchangeShape(aContest: TContestBase;
+                                               aShape: TExchangeShape);
+begin
+   aShape.Clear;
+   if aContest <> nil then
+      begin
+      aContest.DescribeReceivedExchangeShape(aShape);
       end;
 end;
 
@@ -9002,6 +9037,11 @@ function TContestBase.NewContestValueRefusal(aField: TNewContestField;
 begin
    (* Every value accepted -- see the declaration. *)
    Result := '';
+end;
+
+(* NO SHAPE DECLARED: a contest that states none never highlights (issue 460). *)
+procedure TContestBase.DescribeReceivedExchangeShape(aShape: TExchangeShape);
+begin
 end;
 
 procedure TContestBase.DescribeNewContestPrompts(aPrompts: TNewContestPrompts);

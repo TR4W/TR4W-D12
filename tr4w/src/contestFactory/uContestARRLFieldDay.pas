@@ -61,7 +61,9 @@ interface
 uses
    VC, uContestBase,
    (* TCallHistoryFields, chf... -- CallHistoryFields. *)
-   uCallHistory;
+   uCallHistory,
+   (* TExchangeShape -- DescribeReceivedExchangeShape (issue 460). *)
+   uExchangeShape;
 
 type
    TContestARRLFieldDay = class(TContestBase)
@@ -168,6 +170,9 @@ type
       (* THE NEW CONTEST DIALOG'S PROMPTS -- uNewContest's, moved here at
          M9a. See TContestBase.DescribeNewContestPrompts. *)
       procedure DescribeNewContestPrompts(aPrompts: TNewContestPrompts); override;
+      (* CLASS THEN SECTION ("3A WCF"; a DX station "1D DX") -- issue 460.
+         See TContestBase.DescribeReceivedExchangeShape. *)
+      procedure DescribeReceivedExchangeShape(aShape: TExchangeShape); override;
    protected
       (* THE SUMMARY SHEET -- M9a. *)
       function GetSummarySheet: TSummarySheetLayout; override;
@@ -246,6 +251,15 @@ function TContestARRLFieldDay.ValidateDXQTH(const aQTH: string;
                           out aErrorMessage: string): boolean;
 begin
    Result := ValidateDXQTHAllowing(aQTH, '', aResolved, aErrorMessage);
+end;
+
+(* THE SAME TWO WORDS THE PARSE TAKES: the class from the letters
+   ValidateClass passes, then a section the session's table knows, or DX
+   (ValidateDXQTH allows nothing else). *)
+procedure TContestARRLFieldDay.DescribeReceivedExchangeShape(aShape: TExchangeShape);
+begin
+   aShape.AddCountAndLetterClass(FIELD_DAY_CLASS_LETTERS);
+   aShape.AddDomesticQTH(['DX']);
 end;
 
 (* THE EXCHANGE IS CLASS AND SECTION, both ways round.

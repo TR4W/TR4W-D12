@@ -197,6 +197,7 @@ uses
   uWSJTXState in 'src\domain\uWSJTXState.pas',
   uDigitalEngine in 'src\domain\uDigitalEngine.pas',
   uDigitalText in 'src\domain\uDigitalText.pas',
+  uExchangeShape in 'src\domain\uExchangeShape.pas',
   uRadioState in 'src\domain\uRadioState.pas',
   uTXInhibitAlert in 'src\domain\uTXInhibitAlert.pas',
   uKeyerState in 'src\domain\uKeyerState.pas',

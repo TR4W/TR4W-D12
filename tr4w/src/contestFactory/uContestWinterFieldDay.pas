@@ -76,7 +76,9 @@ interface
 uses
    VC, uContestBase,
    (* TCallHistoryFields, chf... -- CallHistoryFields. *)
-   uCallHistory;
+   uCallHistory,
+   (* TExchangeShape -- DescribeReceivedExchangeShape (issue 460). *)
+   uExchangeShape;
 
 type
    TContestWinterFieldDay = class(TContestBase)
@@ -152,6 +154,9 @@ type
       (* THE NEW CONTEST DIALOG'S PROMPTS -- uNewContest's, moved here at
          M9a. See TContestBase.DescribeNewContestPrompts. *)
       procedure DescribeNewContestPrompts(aPrompts: TNewContestPrompts); override;
+      (* CLASS THEN SECTION ("2I GA"; a DX station "1H DX" or "1H MX") --
+         issue 460. See TContestBase.DescribeReceivedExchangeShape. *)
+      procedure DescribeReceivedExchangeShape(aShape: TExchangeShape); override;
    protected
       (* THE CABRILLO HEADER -- M9a. The summary sheet's one-multiplier-per-
          band-and-mode row went with that multiplier (2027 rules, 2026-11-19):
@@ -210,6 +215,11 @@ uses
    uCanonicalExchange,
    (* WINTER_FIELD_DAY_CLASS_LETTERS -- named once, the Station page reads it too. *)
    uStationFieldCheck;
+
+const
+   (* The QTH a DX station may send beside DX -- named once for ValidateDXQTH
+      and the received-exchange shape. *)
+   WFD_ALSO_ALLOWED_DX_QTH = 'MX';
 
 (* ONE POINT FOR PHONE (FM INCLUDED), TWO OTHERWISE.
 
@@ -309,7 +319,16 @@ function TContestWinterFieldDay.ValidateDXQTH(const aQTH: string;
                           out aResolved: string;
                           out aErrorMessage: string): boolean;
 begin
-   Result := ValidateDXQTHAllowing(aQTH, 'MX', aResolved, aErrorMessage);
+   Result := ValidateDXQTHAllowing(aQTH, WFD_ALSO_ALLOWED_DX_QTH, aResolved, aErrorMessage);
+end;
+
+(* THE SAME TWO WORDS THE PARSE TAKES: the class from the letters
+   ValidateClass passes, then a section the session's table knows -- or DX,
+   or the MX ValidateDXQTH allows. *)
+procedure TContestWinterFieldDay.DescribeReceivedExchangeShape(aShape: TExchangeShape);
+begin
+   aShape.AddCountAndLetterClass(WINTER_FIELD_DAY_CLASS_LETTERS);
+   aShape.AddDomesticQTH(['DX', WFD_ALSO_ALLOWED_DX_QTH]);
 end;
 
 (* THE EXCHANGE IS CLASS AND SECTION, both ways round.

@@ -167,6 +167,7 @@ uses
   uWSJTXState,
   uDigitalEngine,
   uDigitalText,
+  uExchangeShape,
   uRadioState,
   uKeyerState,
   uStateBridge,

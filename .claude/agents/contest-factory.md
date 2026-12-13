@@ -1411,6 +1411,27 @@ the target shape, the M-step migration order and the open questions.
   was deleted with RSGB 1.8's and UA4W's classes (2026-10-14). `uTestContestDisplay`
   pins every seam and compares every contest's prompts with a table
   generated from the dialog's own arms.
+- **THE RECEIVED EXCHANGE'S SHAPE AS WORDS IS THE CONTEST'S (issue 460,
+  2026-12-13, NY4I's option B -- a dry run of `ProcessExchange` was
+  rejected: beeps, log noise, and it takes junk like `5NN GA`).**
+  `TContestBase.DescribeReceivedExchangeShape(aShape: TExchangeShape)` (base:
+  states nothing = EMPTY = the Digital window never highlights; nil-safe
+  `ContestDescribeReceivedExchangeShape`, which clears first). The shape and
+  its pure matcher are the leaf `src/domain/uExchangeShape.pas`: ordered,
+  every word required, `MatchingRunLength(words, knowsQTH)` = the shape's
+  length or 0, `CouldStartRun` = fewer words than the shape and each valid so
+  far (highlight while the rest arrives). The QTH word asks a
+  `TExchangeQTHTest` (same signature as `TDomesticQTHTest`, so
+  `LOGDUPE.DomesticTableKnowsQTH` or `Station.IsDomesticQTH` is passed --
+  never `uARRLSections.IsADIFARRLSection`, which lacks the `.dom` aliases
+  such as `GE`); nil = only its literals. A class states it FROM THE SAME
+  CONSTANTS its parse rule uses (the Field Days: their `*_CLASS_LETTERS`,
+  WFD's `MX`), so the two cannot drift. Only ARRL Field Day and Winter Field
+  Day state one; `uTestExchangeShape.Test_OnlyTheFieldDaysDeclareAShape` is
+  the exact set -- a contest that gains a shape joins it with its own pins.
+  Kinds built: count-and-letter class, domestic QTH with literals. A
+  name/free-word kind would match anything: none until a contest needs one.
+  A caller asks `ActiveContest` (a later shape may depend on `Station`).
 - **A CALL HISTORY FILE'S PREFILL IS THE CONTEST'S (2026-11-07, NY4I, for
   Sweepstakes).** `TContestBase.CallHistoryFields: TCallHistoryFields`
   (base `nil` = reads no file) names the N1MM call-history fields a row
