@@ -37,6 +37,7 @@ type
       procedure Test_EveryInventoriedSettingHasExactlyOneHome;
       procedure Test_TheApprovedMovesArePinned;
       procedure Test_CWHasOneHome;
+      procedure Test_DigitalHasOneHome;
       procedure Test_TheSpecialCasesAreWhereTheyWereSent;
       procedure Test_TheContestLeavesHoldTheirRows;
       procedure Test_PlaceRefusesASecondHome;
@@ -46,6 +47,7 @@ type
       procedure CheckEmptyLeavesSaySo(const aForm: TPrefsForm);
       procedure CheckKeyersUnderHardware(const aForm: TPrefsForm);
       procedure CheckLicenseYearHasItsOwnBox(const aForm: TPrefsForm);
+      procedure CheckDigitalRowsOnTheMMTTYPage(const aForm: TPrefsForm);
       procedure CheckStationRowsAreSnapshotted(const aForm: TPrefsForm);
       procedure CheckBoundControlsAreNamed(const aForm: TPrefsForm);
       procedure CheckStationCaptionsAreWindowsBeforeTheirInputs(const aForm: TPrefsForm);
@@ -200,6 +202,7 @@ begin
                 (page = NAV_AUDIO)         or
                 (page = NAV_TWORADIO)      or
                 (page = NAV_WSJTX)         or
+                (page = NAV_MMTTY)         or
                 (page = NAV_BANDS)         or
                 (page = NAV_COLORS)        or
                 (page = NAV_CONTEST)       or
@@ -298,6 +301,30 @@ begin
      only with the two auto-send settings above. *)
    CheckEquals(NAV_CWCHARACTERS, PlacedPage('operating.autoCallTerminate'),
                'AUTO CALL TERMINATE is CW-only and must live under CW Settings');
+end;
+
+procedure TPrefsPlacementTests.Test_DigitalHasOneHome;
+var
+   s: TSettingBase;
+   seen: integer;
+begin
+   BeginTest('every digital message setting is on the MMTTY page (issue 460)');
+   Declared;
+
+   (* The digital send engine and its options sit beside MMTTY's own path, the
+     page an operator already opens for digital sending. *)
+   seen := 0;
+   for s in AllSettings do
+      begin
+      if not UnicodeSameText(Copy(s.Key, 1, Length('digital.')), 'digital.') then
+         begin
+         Continue;
+         end;
+      Inc(seen);
+      CheckEquals(NAV_MMTTY, PlacedPage(s.Key),
+                  '"' + s.Key + '" is a digital message setting and must live on the MMTTY page');
+      end;
+   CheckTrue(seen > 0, 'the DIGITAL settings of issue 460 are registered');
 end;
 
 procedure TPrefsPlacementTests.Test_TheSpecialCasesAreWhereTheyWereSent;
@@ -429,6 +456,30 @@ begin
          begin
          Result := True;
          Exit;
+         end;
+      end;
+end;
+
+(* The control named aName anywhere inside aRoot, or nil. *)
+function FindDescendantNamed(const aRoot: TWinControl; const aName: string): TControl;
+var
+   i: integer;
+begin
+   Result := nil;
+   for i := 0 to aRoot.ControlCount - 1 do
+      begin
+      if UnicodeSameText(aRoot.Controls[i].Name, aName) then
+         begin
+         Result := aRoot.Controls[i];
+         Exit;
+         end;
+      if aRoot.Controls[i] is TWinControl then
+         begin
+         Result := FindDescendantNamed(TWinControl(aRoot.Controls[i]), aName);
+         if Result <> nil then
+            begin
+            Exit;
+            end;
          end;
       end;
 end;
@@ -706,6 +757,56 @@ end;
   with the rest of the page) whose command has English help in the catalogue
   the installer ships as help\help_en.po -- read from the repository's i18n
   directory, as TestEveryRegisteredSettingHasHelp reads it. *)
+(* ISSUE 460: the digital message rows are built on the MMTTY page, the engine
+  is a choice of exactly MMTTY and FLDIGI (an allow-list that did not reach
+  the row would silently make it a free-text box), and fldigi's address and
+  port are enabled exactly when FLDIGI is the engine. *)
+procedure TPrefsPlacementTests.CheckDigitalRowsOnTheMMTTYPage(const aForm: TPrefsForm);
+var
+   engine, host, port: TControl;
+   useFldigi: boolean;
+begin
+   engine := FindDescendantNamed(aForm.layMMTTY, 'gen_digital_engine');
+   host   := FindDescendantNamed(aForm.layMMTTY, 'gen_digital_fldigiHost');
+   port   := FindDescendantNamed(aForm.layMMTTY, 'gen_digital_fldigiPort');
+   CheckTrue(engine <> nil, 'the DIGITAL ENGINE row is on the MMTTY page');
+   CheckTrue(host <> nil,   'the DIGITAL FLDIGI HOST row is on the MMTTY page');
+   CheckTrue(port <> nil,   'the DIGITAL FLDIGI PORT row is on the MMTTY page');
+   CheckTrue(HasDescendantNamed(aForm.layMMTTY, 'gen_digital_cutNumbers'),
+             'the DIGITAL CUT NUMBERS row is on the MMTTY page');
+   CheckTrue(HasDescendantNamed(aForm.layMMTTY, 'gen_digital_leadingZeroCharacter'),
+             'the DIGITAL LEADING ZERO CHARACTER row is on the MMTTY page');
+   if (engine = nil) or (host = nil) or (port = nil) then
+      begin
+      Exit;
+      end;
+
+   CheckTrue(engine is TComboBox, 'DIGITAL ENGINE is a drop-down, not a text box');
+   if not (engine is TComboBox) then
+      begin
+      Exit;
+      end;
+   CheckEquals(2, TComboBox(engine).Items.Count, 'DIGITAL ENGINE offers MMTTY and FLDIGI');
+
+   useFldigi := UnicodeSameText(Trim(TComboBox(engine).Text), DIGITAL_ENGINE_FLDIGI);
+   CheckTrue(host.Enabled = useFldigi,
+             'the fldigi host is enabled exactly when FLDIGI is the engine');
+   CheckTrue(port.Enabled = useFldigi,
+             'the fldigi port is enabled exactly when FLDIGI is the engine');
+
+   (* AND A CHOICE MADE IN THE ROW FOLLOWS: the rebuilt combo was given its
+     handler (WireDigitalEngineRow).  Choosing FLDIGI enables both. *)
+   CheckTrue(Assigned(TComboBox(engine).OnChange), 'the engine row has its change handler');
+   TComboBox(engine).ItemIndex := TComboBox(engine).Items.IndexOf(LclText(DIGITAL_ENGINE_FLDIGI));
+   CheckTrue(TComboBox(engine).ItemIndex >= 0, 'FLDIGI is one of the engine choices');
+   if Assigned(TComboBox(engine).OnChange) then
+      begin
+      TComboBox(engine).OnChange(engine);
+      end;
+   CheckTrue(host.Enabled, 'choosing FLDIGI enables the fldigi host');
+   CheckTrue(port.Enabled, 'choosing FLDIGI enables the fldigi port');
+end;
+
 procedure TPrefsPlacementTests.CheckLicenseYearHasItsOwnBox(const aForm: TPrefsForm);
 var
    path: string;
@@ -846,6 +947,7 @@ begin
       CheckKeyersUnderHardware(form);
 
       CheckLicenseYearHasItsOwnBox(form);
+      CheckDigitalRowsOnTheMMTTYPage(form);
       CheckStationRowsAreSnapshotted(form);
 
       CheckTrue(CheckGeneratedLabelsFit(form) > 0,
@@ -1399,6 +1501,7 @@ begin
    Test_EveryInventoriedSettingHasExactlyOneHome;
    Test_TheApprovedMovesArePinned;
    Test_CWHasOneHome;
+   Test_DigitalHasOneHome;
    Test_TheSpecialCasesAreWhereTheyWereSent;
    Test_TheContestLeavesHoldTheirRows;
    Test_PlaceRefusesASecondHome;

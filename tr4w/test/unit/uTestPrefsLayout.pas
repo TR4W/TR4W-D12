@@ -161,7 +161,7 @@ begin
       ShowOffScreen(form);
 
       (* THE PAGES BuildGeneratedSections gives a placed block. *)
-      SetLength(pages, 9);
+      SetLength(pages, 10);
       pages[0] := form.layBandMap;
       pages[1] := form.layHardware;
       pages[2] := form.layStation;
@@ -171,6 +171,7 @@ begin
       pages[6] := form.layTwoRadio;
       pages[7] := form.layWSJTX;
       pages[8] := form.layBands;
+      pages[9] := form.layMMTTY;   (* the digital message rows, issue 460 *)
       for i := 0 to High(pages) do
          begin
          page := pages[i];

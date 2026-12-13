@@ -1305,6 +1305,18 @@ type
         one flat alphabetical list. }
       procedure BuildGeneratedSections;
 
+      (* THE DIGITAL ENGINE ROW (issue 460).  A generated row's control is
+        rebuilt on every reload, so it is found through its binding each time
+        (BoundControl), never kept.  WireDigitalEngineRow gives the rebuilt
+        engine combo GeneratedDigitalEngineChange, which marks the form dirty itself
+        (it replaces the MarkDirty HookDirtyMarker gave it) and greys the
+        fldigi address and port unless FLDIGI is chosen
+        (ShowDigitalEngineEnables, also asked after the bindings load). *)
+      function BoundControl(const aKey: string): TWinControl;
+      procedure WireDigitalEngineRow;
+      procedure GeneratedDigitalEngineChange(Sender: TObject);
+      procedure ShowDigitalEngineEnables;
+
       { THE COLORS PAGE.  Not a BuildGeneratedSection: those are driven by
         setting-key prefixes, and the main-window colors are not settings at
         all -- CheckCommand matches them by PREFIX against TWindows[..].mweName,
@@ -2040,6 +2052,17 @@ begin
    (* Issue 224, S2: which transport carries the program's HTTP requests. A
      generated row on the Network page, so no designed-form change. *)
    aTable.Place('network.httpTransport',                  NAV_NETWORK, SPrefsGroupInternet);
+
+   (* Issue 460: the digital message settings, under the MMTTY page's designed
+     MMTTY ENGINE path.  That page already answers "which program does RTTY";
+     DIGITAL ENGINE picks MMTTY or fldigi, so the choice sits beside the MMTTY
+     path rather than on a page of its own for five rows.  The fldigi rows are
+     grey unless FLDIGI is chosen (TPrefsForm.ShowDigitalEngineEnables). *)
+   aTable.Place('digital.engine',                         NAV_MMTTY, SPrefsGroupDigitalMessages);
+   aTable.Place('digital.cutNumbers',                     NAV_MMTTY, SPrefsGroupDigitalMessages);
+   aTable.Place('digital.leadingZeroCharacter',           NAV_MMTTY, SPrefsGroupDigitalMessages);
+   aTable.Place('digital.fldigiHost',                     NAV_MMTTY, SPrefsGroupDigitalMessages);
+   aTable.Place('digital.fldigiPort',                     NAV_MMTTY, SPrefsGroupDigitalMessages);
 
    (* -------------------------------------------------------- Appearance *)
 
@@ -3584,6 +3607,7 @@ begin
       FBindings.LoadAll;
       (* An unchanged box raises no OnChange, so asked for here too. *)
       ShowTwoRadioEnables;
+      ShowDigitalEngineEnables;
       ShowHamScorePlainHttpNote;
       ShowScoreVerifyNote;
       LogPhase(FTiming, '  Bindings');
@@ -4090,6 +4114,9 @@ begin
    total := total + BuildPlacedBlock(layAudio,    cardDVK,                 NAV_AUDIO,    host);
    total := total + BuildPlacedBlock(layTwoRadio, lblTwoRadioHint,         NAV_TWORADIO, host);
    total := total + BuildPlacedBlock(layWSJTX,    lblWSJTXTCIHint,         NAV_WSJTX,    host);
+   total := total + BuildPlacedBlock(layMMTTY,    lblMMTTYHint,            NAV_MMTTY,    host);
+   (* The rebuilt engine row needs its own OnChange (it greys the fldigi rows). *)
+   WireDigitalEngineRow;
 
    (* THE BAND PLAN'S EDIT... BUTTON, under the band and mode rows on the
      Bands page -- the page the proposal gave it.  It is the only route into
@@ -11119,6 +11146,71 @@ begin
    for i := Low(boxes) to High(boxes) do
       begin
       boxes[i].Enabled := chkTwoRadioMode.Checked;
+      end;
+end;
+
+(* The control bound to aKey, or nil when no binding names it.  Asked of the
+  bindings rather than kept, because a generated row is freed and rebuilt on
+  every reload. *)
+function TPrefsForm.BoundControl(const aKey: string): TWinControl;
+var
+   i: integer;
+begin
+   Result := nil;
+   if FBindings = nil then
+      begin
+      Exit;
+      end;
+   for i := 0 to FBindings.Count - 1 do
+      begin
+      if UnicodeSameText(FBindings.Item(i).Key, aKey) then
+         begin
+         Result := FBindings.Item(i).Control;
+         Exit;
+         end;
+      end;
+end;
+
+procedure TPrefsForm.WireDigitalEngineRow;
+var
+   ctl: TWinControl;
+begin
+   ctl := BoundControl('digital.engine');
+   if ctl is TComboBox then
+      begin
+      TComboBox(ctl).OnChange := GeneratedDigitalEngineChange;
+      end;
+end;
+
+(* Replaces the MarkDirty HookDirtyMarker gave the row: hence the MarkDirty. *)
+procedure TPrefsForm.GeneratedDigitalEngineChange(Sender: TObject);
+begin
+   ShowDigitalEngineEnables;
+   MarkDirty(Sender);
+end;
+
+(* fldigi's address and port mean nothing while MMTTY sends: grey them then.
+  An engine row that is not a combo (no allow-list) leaves them enabled. *)
+procedure TPrefsForm.ShowDigitalEngineEnables;
+var
+   engine, host, port: TWinControl;
+   useFldigi: boolean;
+begin
+   engine := BoundControl('digital.engine');
+   if not (engine is TComboBox) then
+      begin
+      Exit;
+      end;
+   useFldigi := UnicodeSameText(Trim(TComboBox(engine).Text), DIGITAL_ENGINE_FLDIGI);
+   host := BoundControl('digital.fldigiHost');
+   port := BoundControl('digital.fldigiPort');
+   if host <> nil then
+      begin
+      host.Enabled := useFldigi;
+      end;
+   if port <> nil then
+      begin
+      port.Enabled := useFldigi;
       end;
 end;
 
