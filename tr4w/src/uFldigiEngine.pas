@@ -632,7 +632,11 @@ var
    status: TFldigiCallStatus;
    state: TFldigiTrxState;
    event: TFldigiTxEvent;
+   retried: boolean;
+const
+   TRX_STATE_NAMES: array[TFldigiTrxState] of string = ('unknown', 'RX', 'TX', 'other');
 begin
+   retried := False;
    if Aborted(aSeq) then
       begin
       Exit;
@@ -704,13 +708,37 @@ begin
                Exit;
                end;
             fteNeverStarted:
-               begin
-               PostNote(fnkInfo, '[Fldigi] fldigi never reported TX after main.tx; message abandoned', False);
-               CallResult(aClient.Abort(aResult) = fcOk);
-               aClient.ClearTx(aResult);
-               FinishMessage(False);
-               Exit;
-               end;
+               if not retried then
+                  begin
+                  (* Found on the bench 2026-12-13: a second message sent 4 ms
+                    after the first one's receive switch was queued but never
+                    transmitted.  The text is already in fldigi's TX buffer, so
+                    ask once more before giving up.  The cause is a guess (main.tx
+                    arrived while fldigi was still switching); the state fldigi
+                    reported is logged so the next failure shows it. *)
+                  retried := True;
+                  PostNote(fnkInfo, '[Fldigi] fldigi did not start TX within ' +
+                           IntToStr(FLDIGI_TX_START_TIMEOUT_MS) +
+                           ' ms (last state ' +
+                           TRX_STATE_NAMES[state] +
+                           '); sending main.tx once more', False);
+                  status := aClient.Tx(aResult);
+                  CallResult(status = fcOk);
+                  EnterCriticalSection(FLock);
+                  try
+                     FLink.BeginTx;
+                  finally
+                     LeaveCriticalSection(FLock);
+                  end;
+                  end
+               else
+                  begin
+                  PostNote(fnkInfo, '[Fldigi] fldigi never reported TX after main.tx twice; message abandoned', False);
+                  CallResult(aClient.Abort(aResult) = fcOk);
+                  aClient.ClearTx(aResult);
+                  FinishMessage(False);
+                  Exit;
+                  end;
          else
             begin
             (* still starting or still transmitting: poll again *)
