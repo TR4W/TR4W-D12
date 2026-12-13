@@ -195,6 +195,10 @@ const
    INITIAL_EXCHANGE_SOURCE = 'Contest.InitialExchangeSource';
    (* Issue 460: uDigitalEngineSelect installs the engine it names. *)
    DIGITAL_ENGINE          = 'Digital.Engine';
+   (* The fldigi engine reads these when it is BUILT, so a change after the
+     engine exists (the file loads Engine first) rebuilds it. *)
+   DIGITAL_FLDIGI_HOST     = 'Digital.FldigiHost';
+   DIGITAL_FLDIGI_PORT     = 'Digital.FldigiPort';
    MODE                = 'Contest.Mode';
    MY_CONTINENT            = 'Contest.MyContinent';
    QSL_MODE                = 'Contest.QslMode';
@@ -448,7 +452,9 @@ begin
 
    (* DIGITAL ENGINE -- issue 460. ABOVE THE GATE: it touches no window, and
      the startup load must select the engine the file names. *)
-   if UnicodeSameText(aPath, DIGITAL_ENGINE) then
+   if UnicodeSameText(aPath, DIGITAL_ENGINE)      or
+      UnicodeSameText(aPath, DIGITAL_FLDIGI_HOST) or
+      UnicodeSameText(aPath, DIGITAL_FLDIGI_PORT) then
       begin
       ApplyDigitalEngineSetting;
       end;

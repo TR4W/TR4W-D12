@@ -39,6 +39,7 @@ type
       procedure Test_DigitalUsesTheDigitalOptions;
       procedure Test_CWIsUnchangedByTheDigitalOptions;
       procedure Test_TheSelectorPicksTheEngineByName;
+      procedure Test_AChangedHostOrPortIsAnnounced;
    public
       procedure RunAllTests; override;
    end;
@@ -190,8 +191,42 @@ begin
    end;
 end;
 
+var
+   SeenPaths: string;
+
+procedure RecordPath(const aPath: string);
+begin
+   SeenPaths := SeenPaths + '[' + aPath + ']';
+end;
+
+procedure TDigitalSettingsTests.Test_AChangedHostOrPortIsAnnounced;
+var
+   s: TR4WSettings;
+begin
+   BeginTest('DIGITAL FLDIGI HOST/PORT announce a change, so the engine is rebuilt (found by the stand-in)');
+   s := TR4WSettings.Create;
+   try
+      SeenPaths := '';
+      s.OnChanged := RecordPath;
+      s.Digital.FldigiPort := 17362;
+      CheckEquals('[Digital.FldigiPort]', SeenPaths, 'a new port is announced');
+      SeenPaths := '';
+      s.Digital.FldigiPort := 17362;
+      CheckEquals('', SeenPaths, 'the same port is not');
+      s.Digital.FldigiHost := '10.0.0.5';
+      CheckEquals('[Digital.FldigiHost]', SeenPaths, 'a new host is announced');
+      SeenPaths := '';
+      s.Digital.FldigiHost := '10.0.0.5';
+      CheckEquals('', SeenPaths, 'the same host is not');
+      CheckEquals(17362, s.Digital.FldigiPort, 'the value is kept');
+   finally
+      s.Free;
+   end;
+end;
+
 procedure TDigitalSettingsTests.RunAllTests;
 begin
+   Test_AChangedHostOrPortIsAnnounced;
    Test_DigitalUsesTheDigitalOptions;
    Test_CWIsUnchangedByTheDigitalOptions;
    Test_TheSelectorPicksTheEngineByName;

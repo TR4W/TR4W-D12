@@ -1414,6 +1414,8 @@ type
       FProgramPath: string;
       FRightClickSendsEnter: boolean;
       procedure SetEngine(const aValue: string);
+      procedure SetFldigiHost(const aValue: string);
+      procedure SetFldigiPort(aValue: TFldigiPort);
    public
       constructor Create;
    published
@@ -1423,8 +1425,13 @@ type
       property CutNumbers: boolean read FCutNumbers write FCutNumbers;
       property LeadingZeroCharacter: AnsiChar
          read FLeadingZeroCharacter write FLeadingZeroCharacter;
-      property FldigiHost: string read FFldigiHost write FFldigiHost;
-      property FldigiPort: TFldigiPort read FFldigiPort write FFldigiPort;
+      (* SETTERS TOO (found 2026-12-13 by the stand-in fldigi on the GUI VM:
+        a saved port was ignored at every start).  The file loads Engine
+        BEFORE these two, so the engine was built from the defaults and
+        nothing rebuilt it.  A change now re-selects the engine as Engine
+        does; the engine reads host and port only when it is built. *)
+      property FldigiHost: string read FFldigiHost write SetFldigiHost;
+      property FldigiPort: TFldigiPort read FFldigiPort write SetFldigiPort;
       (* The digital program's executable, '' = start nothing (issue 460
         stage 5).  Started by uDigitalProgramLaunch when the MMTTY window
         opens, with the selected engine's arguments (uDigitalProgram). *)
@@ -5742,6 +5749,21 @@ end;
 procedure TDigitalSettings.SetEngine(const aValue: string);
 begin
    SetStr(FEngine, aValue, 'Engine');
+end;
+
+procedure TDigitalSettings.SetFldigiHost(const aValue: string);
+begin
+   SetStr(FFldigiHost, aValue, 'FldigiHost');
+end;
+
+procedure TDigitalSettings.SetFldigiPort(aValue: TFldigiPort);
+begin
+   if FFldigiPort = aValue then
+      begin
+      Exit;
+      end;
+   FFldigiPort := aValue;
+   Changed('FldigiPort');
 end;
 
 constructor TWsjtxSettings.Create;
