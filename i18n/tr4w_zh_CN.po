@@ -6121,13 +6121,15 @@ msgstr "字体 :"
 
 #: tprefsform.lblmmttyengine.caption
 #, fuzzy
-msgid "Engine:"
-msgstr "发动机 :"
+#| msgid "Engine:"
+msgid "Digital program:"
+msgstr ""
 
 #: tprefsform.lblmmttyhint.caption
 #, fuzzy
-msgid "The full path to MMTTY.EXE.  TR4W starts it for RTTY and talks to it directly."
-msgstr "MMTTY.EXE的完整路径. TR4W开始为RTTY,并直接与之交谈."
+#| msgid "The full path to MMTTY.EXE.  TR4W starts it for RTTY and talks to it directly."
+msgid "The full path to the program of the selected digital engine: MMTTY.EXE or fldigi.  TR4W starts it when the MMTTY window opens."
+msgstr ""
 
 #: tprefsform.lblmp3heading.caption
 #, fuzzy

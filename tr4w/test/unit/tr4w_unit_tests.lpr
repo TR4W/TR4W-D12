@@ -645,13 +645,18 @@ uses
    uDigitalEngine in '..\..\src\domain\uDigitalEngine.pas',
    uMmttyEngine in '..\..\src\uMmttyEngine.pas',
    uFldigiLink in '..\..\src\domain\uFldigiLink.pas',
+   uDigitalText in '..\..\src\domain\uDigitalText.pas',
    uFldigiXmlRpc in '..\..\src\domain\uFldigiXmlRpc.pas',
    uFldigiEngine in '..\..\src\uFldigiEngine.pas',
    uDigitalEngineSelect in '..\..\src\uDigitalEngineSelect.pas',
+   uDigitalProgram in '..\..\src\domain\uDigitalProgram.pas',
+   uDigitalProgramLaunch in '..\..\src\uDigitalProgramLaunch.pas',
+   uTestDigitalProgram in 'uTestDigitalProgram.pas',
    uTestFldigiEngine in 'uTestFldigiEngine.pas',
    uTestDigitalEngine in 'uTestDigitalEngine.pas',
    uTestDigitalWiring in 'uTestDigitalWiring.pas',
    uTestDigitalSettings in 'uTestDigitalSettings.pas',
+   uTestDigitalText in 'uTestDigitalText.pas',
    uTestCPUKeyerRing in 'uTestCPUKeyerRing.pas',
    uTestKeyerPortApply in 'uTestKeyerPortApply.pas',
    uRadioIcom78 in '..\..\src\radioFactory\uRadioIcom78.pas',
@@ -1565,6 +1570,8 @@ begin
    RegisterSuite(TDigitalEngineTests.Create('DigitalEngine'));
    RegisterSuite(TDigitalWiringTests.Create('DigitalWiring'));
    RegisterSuite(TDigitalSettingsTests.Create('DigitalSettings'));
+   RegisterSuite(TDigitalProgramTests.Create('DigitalProgram'));
+   RegisterSuite(TDigitalTextTests.Create('DigitalText'));
    RegisterSuite(TFldigiLinkTests.Create('FldigiLink'));
    RegisterSuite(TFldigiEngineTests.Create('FldigiEngine'));
    RegisterSuite(TCPUKeyerRingTests.Create('CPUKeyerRing'));

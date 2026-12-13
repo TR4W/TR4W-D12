@@ -3151,7 +3151,9 @@ var
 
   (* TR4W_MMTTYPATH MOVED, 2026-09-10 -- Settings.Mmtty.Engine, and it is a
     STRING now.  Its two readers indexed a fixed AnsiChar array and cast one to
-    PAnsiChar; both are ordinary string code now. *)
+    PAnsiChar; both are ordinary string code now.  Since 2026-12-13 (issue 460
+    stage 5) it is Settings.Digital.ProgramPath, the program of the selected
+    digital engine; MMTTY ENGINE is its second name. *)
 
   TR4W_HAMLIB_DEBUG                     : boolean;
   TR4W_HAMLIB_ASYNC_ONLY                : boolean;  // Disable heartbeat — async callbacks only (testing)

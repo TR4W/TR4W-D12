@@ -5318,13 +5318,15 @@ msgstr "이름:"
 
 #: tprefsform.lblmmttyengine.caption
 #, fuzzy
-msgid "Engine:"
-msgstr "엔진:"
+#| msgid "Engine:"
+msgid "Digital program:"
+msgstr ""
 
 #: tprefsform.lblmmttyhint.caption
 #, fuzzy
-msgid "The full path to MMTTY.EXE.  TR4W starts it for RTTY and talks to it directly."
-msgstr "MMTTY.EXE의 전체 경로. TR4W는 RTTY를 시작하고 직접 이야기합니다."
+#| msgid "The full path to MMTTY.EXE.  TR4W starts it for RTTY and talks to it directly."
+msgid "The full path to the program of the selected digital engine: MMTTY.EXE or fldigi.  TR4W starts it when the MMTTY window opens."
+msgstr ""
 
 #: tprefsform.lblmp3heading.caption
 #, fuzzy

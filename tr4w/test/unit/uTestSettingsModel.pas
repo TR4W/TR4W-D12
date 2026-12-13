@@ -487,7 +487,7 @@ begin
            moment two settings were added, which is exactly what it is for --
            a derived name that invents a command TR4W never had would start
            claiming a multi-op peer message. *)
-         CheckEquals(332, names.Count,
+         CheckEquals(333, names.Count,
                      'one name per migrated setting, plus the eleven that'
                      + ' answer to more than one -- MY STATE/MY QTH, the'
                      + ' eight mode-less message spellings, and QUICK QSL'
@@ -584,7 +584,11 @@ begin
                      + ' DIGITAL FLDIGI HOST and DIGITAL FLDIGI PORT, the'
                      + ' digital send engine and the expander''s digital'
                      + ' options (new, no CFGCA row, never shared, issue 460),'
-                     + ' 2026-12-12');
+                     + ' 2026-12-12; 333 with DIGITAL PROGRAM PATH, the'
+                     + ' program of the selected digital engine, whose'
+                     + ' former name MMTTY ENGINE (Mmtty.Engine, the'
+                     + ' MMTTY path) still answers as a second name'
+                     + ' (issue 460 stage 5), 2026-12-13');
       finally
          names.Free;
       end;
@@ -1648,8 +1652,9 @@ begin
       CheckEquals('127.0.0.1', s.Digital.FldigiHost,             'fldigi host');
       CheckEquals(7362,        integer(s.Digital.FldigiPort),    'fldigi port');
 
-      (* NOT Mmtty.Engine: that is the MMTTY executable's path. *)
-      CheckEquals('', s.Mmtty.Engine, 'MMTTY ENGINE is a path and stays separate');
+      (* NOT the program's path: that is ProgramPath (DIGITAL PROGRAM PATH,
+        once Mmtty.Engine / MMTTY ENGINE -- issue 460 stage 5, 2026-12-13). *)
+      CheckEquals('', s.Digital.ProgramPath, 'the program path is a separate setting, empty by default');
 
       CheckTrue(s.TrySetByCommand('DIGITAL ENGINE', 'FLDIGI'), 'FLDIGI is in the vocabulary');
       CheckEquals('FLDIGI', s.Digital.Engine, 'and is set');
@@ -2003,6 +2008,7 @@ const
       + '"DIGITAL FLDIGI PORT",'
       + '"DIGITAL LEADING ZERO CHARACTER",'
       + '"DIGITAL MODE ENABLE",'
+      + '"DIGITAL PROGRAM PATH",'
       + '"DISPLAY LANGUAGE",'
       + '"DISTANCE MODE",'
       + '"DIT DAH RATIO",'

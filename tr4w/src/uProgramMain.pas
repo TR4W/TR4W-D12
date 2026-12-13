@@ -294,6 +294,8 @@ uses
   uMMTTY,
   uMmttyEngine,
   uDigitalEngineSelect,
+  uDigitalProgram,
+  uDigitalProgramLaunch,
   uProfiler,
   uMessagesList,
   uRussiaOblasts,

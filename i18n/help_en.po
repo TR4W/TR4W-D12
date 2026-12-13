@@ -430,6 +430,11 @@ msgctxt "TC_HELP_DIGITAL_LEADING_ZERO_CHARACTER"
 msgid "The character that pads a serial number to LEADING ZEROS places in a digital message. Default 0. LEADING ZERO CHARACTER is the CW setting and is not used in a digital message."
 msgstr "The character that pads a serial number to LEADING ZEROS places in a digital message. Default 0. LEADING ZERO CHARACTER is the CW setting and is not used in a digital message."
 
+#. Config command: DIGITAL PROGRAM PATH   (default: empty)
+msgctxt "TC_HELP_DIGITAL_PROGRAM_PATH"
+msgid "The full path to the program of the selected DIGITAL ENGINE: MMTTY.EXE for MMTTY, fldigi.exe for FLDIGI. TR4W starts it when the MMTTY window opens: MMTTY every time, fldigi only when it is not already answering on DIGITAL FLDIGI PORT. Empty starts nothing. Formerly MMTTY ENGINE, which still works in a config file."
+msgstr "The full path to the program of the selected DIGITAL ENGINE: MMTTY.EXE for MMTTY, fldigi.exe for FLDIGI. TR4W starts it when the MMTTY window opens: MMTTY every time, fldigi only when it is not already answering on DIGITAL FLDIGI PORT. Empty starts nothing. Formerly MMTTY ENGINE, which still works in a config file."
+
 #. Config command: DIGITAL MODE ENABLE   (default: FALSE)
 msgctxt "TC_HELP_DIGITAL_MODE_ENABLE"
 msgid "When this parameter is TRUE, you can select DIG as a mode when using the alt-M command. DIG is treated as a distinct mode, separate from CW and SSB. This feature is intended to allow you to log digital QSOs made during the ARRL Field Day."
@@ -737,8 +742,8 @@ msgstr "Works with USE RECORDED SIGNS. When this parameter is TRUE and the voice
 
 #. Config command: MMTTY ENGINE   (default: NONE)
 msgctxt "TC_HELP_MMTTY_ENGINE"
-msgid "The path to the MMTTY program for working RTTY contests (experimental)."
-msgstr "The path to the MMTTY program for working RTTY contests (experimental)."
+msgid "The former name of [DIGITAL PROGRAM PATH]: the path to the program of the selected digital engine."
+msgstr "The former name of [DIGITAL PROGRAM PATH]: the path to the program of the selected digital engine."
 
 #. Config command: MODE   (default: CW)
 msgctxt "TC_HELP_MODE"

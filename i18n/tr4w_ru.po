@@ -5012,13 +5012,15 @@ msgstr "Шрифт:"
 
 #: tprefsform.lblmmttyengine.caption
 #, fuzzy
-msgid "Engine:"
-msgstr "Двигатель:"
+#| msgid "Engine:"
+msgid "Digital program:"
+msgstr ""
 
 #: tprefsform.lblmmttyhint.caption
 #, fuzzy
-msgid "The full path to MMTTY.EXE.  TR4W starts it for RTTY and talks to it directly."
-msgstr "Полный путь к MMTTY.EXE. TR4W запускает его для RTTY и разговаривает с ним напрямую."
+#| msgid "The full path to MMTTY.EXE.  TR4W starts it for RTTY and talks to it directly."
+msgid "The full path to the program of the selected digital engine: MMTTY.EXE or fldigi.  TR4W starts it when the MMTTY window opens."
+msgstr ""
 
 #: tprefsform.lblmp3heading.caption
 #, fuzzy

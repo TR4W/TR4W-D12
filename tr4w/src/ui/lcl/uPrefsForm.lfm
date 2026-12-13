@@ -2713,7 +2713,7 @@ object PrefsForm: TPrefsForm
         Top = 42
         Width = 140
         AutoSize = False
-        Caption = 'Engine:'
+        Caption = 'Digital program:'
       end
       object edtMMTTYEngine: TEdit
         Left = 160
@@ -2740,7 +2740,7 @@ object PrefsForm: TPrefsForm
         Top = 74
         Width = 620
         AutoSize = False
-        Caption = 'The full path to MMTTY.EXE.  TR4W starts it for RTTY and talks to it directly.'
+        Caption = 'The full path to the program of the selected digital engine: MMTTY.EXE or fldigi.  TR4W starts it when the MMTTY window opens.'
         Font.Color = clGrayText
         ParentFont = False
         WordWrap = True

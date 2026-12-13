@@ -1372,27 +1372,22 @@ type
       property So2rEnable: boolean read FSo2rEnable write FSo2rEnable;
    end;
 
-   (* THE MMTTY RTTY ENGINE.
-
-     A STRING, WHERE THE GLOBAL WAS A FileNameType -- a fixed AnsiChar array.
-     That is the point of moving it rather than a side effect: its two readers
-     were `TR4W_MMTTYPATH[0] = #0` and `string(PAnsiChar(TR4W_MMTTYPATH))`,
-     which is exactly the Win32 string handling CLAUDE.md says the program is
-     getting rid of.  Both are now an ordinary comparison and an ordinary
-     assignment, and two PChars leave the tree with them. *)
-   TMmttySettings = class(TSettingsGroup)
-   private
-      FEngine: string;
-   published
-      property Engine: string read FEngine write FEngine;
-   end;
+   (* THE MMTTY GROUP IS GONE (issue 460 stage 5, 2026-12-13).  Its one
+     property, Mmtty.Engine (MMTTY ENGINE), was the PATH of the MMTTY
+     executable, and it became Digital.ProgramPath: the program of WHICHEVER
+     digital engine is selected.  NY4I typed fldigi.exe into it on the bench
+     and TR4W ran it with MMTTY's '-t -s -u -r'.  The old name MMTTY ENGINE is
+     a second name (AlsoKnownAs) and the old JSON member Mmtty.Engine is read
+     by CarryFormerMmttyEngine when the new one is empty; the next save drops
+     it, because no property carries it. *)
 
    (* THE DIGITAL SEND ENGINE AND ITS OPTIONS -- NEW 2026-12-12 (issue 460,
      stage 3).
 
-     A NEW GROUP, NOT Mmtty.Engine: that property is MMTTY ENGINE, the PATH of
-     the MMTTY executable (MainUnit prompts for it when it is empty), so it
-     cannot also say WHICH engine sends. Engine here is the choice, MMTTY or
+     Engine is NOT the program's path: that is ProgramPath (DIGITAL PROGRAM
+     PATH, formerly MMTTY ENGINE -- MainUnit prompts for it when it is empty,
+     uDigitalProgramLaunch starts it with the engine's own arguments).
+     Engine here is the choice, MMTTY or
      FLDIGI (DIGITAL_ENGINE_SPELLINGS), default MMTTY (NY4I). An unknown
      spelling -- a hand-edited file bypasses the vocabulary -- is read as MMTTY
      by uDigitalEngineSelect.
@@ -1416,6 +1411,7 @@ type
       FLeadingZeroCharacter: AnsiChar;
       FFldigiHost: string;
       FFldigiPort: TFldigiPort;
+      FProgramPath: string;
       procedure SetEngine(const aValue: string);
    public
       constructor Create;
@@ -1428,6 +1424,10 @@ type
          read FLeadingZeroCharacter write FLeadingZeroCharacter;
       property FldigiHost: string read FFldigiHost write FFldigiHost;
       property FldigiPort: TFldigiPort read FFldigiPort write FFldigiPort;
+      (* The digital program's executable, '' = start nothing (issue 460
+        stage 5).  Started by uDigitalProgramLaunch when the MMTTY window
+        opens, with the selected engine's arguments (uDigitalProgram). *)
+      property ProgramPath: string read FProgramPath write FProgramPath;
    end;
 
    (*
@@ -4037,7 +4037,6 @@ type
       FExternalLogger: TExternalLoggerSettings;
       FSpotCollector: TSpotCollectorSettings;
       FYccc: TYcccSettings;
-      FMmtty: TMmttySettings;
       FDigital: TDigitalSettings;
       FBandMap: TBandMapSettings;
       FBands: TBandSettings;
@@ -4132,6 +4131,8 @@ type
       procedure UnprotectSecretsAfterLoad(const aObj: TJSONObject);
       (* A settings file written before BACKUP DESTINATION: see FromJSON. *)
       procedure CarryFormerBackupFileName(const aObj: TJSONObject);
+      (* A settings file written before DIGITAL PROGRAM PATH: see FromJSON. *)
+      procedure CarryFormerMmttyEngine(const aObj: TJSONObject);
       (* A settings file written before FREQUENCY POLL RATE moved to the
         radio definition: see FormerFrequencyPollRate. *)
       procedure CarryFormerFrequencyPollRate(const aObj: TJSONObject);
@@ -4478,7 +4479,6 @@ type
       property ExternalLogger: TExternalLoggerSettings read FExternalLogger;
       property SpotCollector: TSpotCollectorSettings read FSpotCollector;
       property Yccc: TYcccSettings read FYccc;
-      property Mmtty: TMmttySettings read FMmtty;
       property Digital: TDigitalSettings read FDigital;
       property BandMap: TBandMapSettings read FBandMap;
       property Bands: TBandSettings read FBands;
@@ -6454,7 +6454,6 @@ begin
    FExternalLogger := TExternalLoggerSettings.Create;
    FSpotCollector  := TSpotCollectorSettings.Create;
    FYccc           := TYcccSettings.Create;
-   FMmtty          := TMmttySettings.Create;
    FDigital        := TDigitalSettings.Create;
    FBandMap        := TBandMapSettings.Create;
    FBands          := TBandSettings.Create;
@@ -6587,7 +6586,6 @@ begin
    FBands.Free;
    FBandMap.Free;
    FDigital.Free;
-   FMmtty.Free;
    FYccc.Free;
    FSpotCollector.Free;
    FExternalLogger.Free;
@@ -7128,6 +7126,14 @@ begin
      Alias first: it removes the derived LOG BACKUP DESTINATION. *)
    Alias('BACKUP DESTINATION',        'Log.BackupDestination');
    AlsoKnownAs('BACKUP LOG FILE NAME', 'Log.BackupDestination');
+   (* THE DIGITAL PROGRAM, and its former name (issue 460 stage 5,
+     2026-12-13).  MMTTY ENGINE was the MMTTY executable's path; it is now
+     the program of whichever engine DIGITAL ENGINE selects, and a .cfg, the
+     legacy bucket, tr4wconvert and an older peer naming MMTTY ENGINE still
+     land on it.  The VALUE means the same thing (a path), so no spelling
+     conversion is needed.  The primary name stays the derived DIGITAL
+     PROGRAM PATH. *)
+   AlsoKnownAs('MMTTY ENGINE',         'Digital.ProgramPath');
    Alias('EXCHANGE MEMORY ENABLE',   'Contest.ExchangeMemoryEnable');
    Alias('MULTIPLE BANDS',           'Contest.MultipleBands');
    Alias('MULTIPLE MODES',           'Contest.MultipleModes');
@@ -8650,6 +8656,7 @@ begin
      for a secret the file carries nothing. *)
    UnprotectSecretsAfterLoad(aObj);
    CarryFormerBackupFileName(aObj);
+   CarryFormerMmttyEngine(aObj);
    CarryFormerFrequencyPollRate(aObj);
    (* THE ONE-SHOT FIXUP FOR THE HAMSCORE URL (issue 250): after the load, so
      it sees what the file carried, including UrlDefaultMigrated. *)
@@ -8711,6 +8718,38 @@ begin
       Exit;
       end;
    AssignByCommand('BACKUP LOG FILE NAME', UTF8Decode(logNode.Items[oldIndex].AsString));
+end;
+
+(* Mmtty.Engine, A MEMBER NO PROPERTY CARRIES ANY MORE (issue 460 stage 5),
+  becomes Digital.ProgramPath -- the same value, a path.  Only when the
+  de-streamed ProgramPath is EMPTY, so a file carrying both keeps its new
+  value, and only a string.  Nothing writes the old member back: the section
+  is saved from the object, which has no Mmtty group. *)
+procedure TR4WSettings.CarryFormerMmttyEngine(const aObj: TJSONObject);
+var
+   groupIndex, oldIndex: integer;
+   groupNode: TJSONObject;
+begin
+   if FDigital.ProgramPath <> '' then
+      begin
+      Exit;
+      end;
+   groupIndex := aObj.IndexOfName(UTF8Encode('Mmtty'));
+   if (groupIndex < 0) or (not (aObj.Items[groupIndex] is TJSONObject)) then
+      begin
+      Exit;
+      end;
+   groupNode := TJSONObject(aObj.Items[groupIndex]);
+   oldIndex := groupNode.IndexOfName(UTF8Encode('Engine'));
+   if oldIndex < 0 then
+      begin
+      Exit;
+      end;
+   if groupNode.Items[oldIndex].JSONType <> jtString then
+      begin
+      Exit;
+      end;
+   FDigital.ProgramPath := UTF8Decode(groupNode.Items[oldIndex].AsString);
 end;
 
 procedure TR4WSettings.UnprotectSecretsAfterLoad(const aObj: TJSONObject);

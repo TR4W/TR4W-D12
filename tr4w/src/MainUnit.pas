@@ -8046,9 +8046,11 @@ begin
 
   if ID = tw_MMTTYWINDOW_INDEX then
      begin
-     if Settings.Mmtty.Engine = '' then
+     (* The digital program of the selected engine (issue 460 stage 5;
+       formerly MMTTY ENGINE).  The primary name, as Preferences indexes it. *)
+     if Settings.Digital.ProgramPath = '' then
         begin
-        SetCommand('MMTTY ENGINE');
+        SetCommand('DIGITAL PROGRAM PATH');
         Exit;
         end;
      (* uMMTTYForm owns this now -- both callers are MMTTY window lifecycle,

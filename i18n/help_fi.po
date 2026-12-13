@@ -811,7 +811,7 @@ msgstr "Toimii USE RECORDED SIGNS. Kun tämä parametri on TRUE ja ääninäppä
 #. Config command: MMTTY ENGINE   (default: NONE)
 #, fuzzy
 msgctxt "TC_HELP_MMTTY_ENGINE"
-msgid "The path to the MMTTY program for working RTTY contests (experimental)."
+msgid "The former name of [DIGITAL PROGRAM PATH]: the path to the program of the selected digital engine."
 msgstr "Polku MMTTY-ohjelmaan työskennellä RTTY-kilpailuja (kokeilu)."
 
 #. Config command: MODE   (default: CW)
@@ -2990,5 +2990,35 @@ msgstr ""
 #. Config command: PREFERENCES ANTENNA ROTATOR
 msgctxt "TC_HELP_PREFERENCES_ANTENNA_ROTATOR"
 msgid "The rotator that turns this antenna. (none) means it is not turned."
+msgstr ""
+
+#. Config command: DIGITAL CUT NUMBERS   (default: FALSE)
+msgctxt "TC_HELP_DIGITAL_CUT_NUMBERS"
+msgid "TRUE sends cut numbers in a digital message, using the same SHORT 0, SHORT 1, SHORT 2 and SHORT 9 characters as CW. Default FALSE: a digital message sends plain digits, whatever SHORT INTEGERS says for CW."
+msgstr ""
+
+#. Config command: DIGITAL ENGINE   (default: MMTTY)
+msgctxt "TC_HELP_DIGITAL_ENGINE"
+msgid "The program a digital message is sent through: MMTTY or FLDIGI. Default MMTTY. The FLDIGI choice is not built yet; until it is, messages still go to MMTTY and the log says so once."
+msgstr ""
+
+#. Config command: DIGITAL FLDIGI HOST   (default: 127.0.0.1)
+msgctxt "TC_HELP_DIGITAL_FLDIGI_HOST"
+msgid "The address of the computer running fldigi, for DIGITAL ENGINE = FLDIGI. Default 127.0.0.1, this computer."
+msgstr ""
+
+#. Config command: DIGITAL FLDIGI PORT   (default: 7362)
+msgctxt "TC_HELP_DIGITAL_FLDIGI_PORT"
+msgid "The port fldigi's XML-RPC server listens on, for DIGITAL ENGINE = FLDIGI. Default 7362, fldigi's own default."
+msgstr ""
+
+#. Config command: DIGITAL LEADING ZERO CHARACTER   (default: 0)
+msgctxt "TC_HELP_DIGITAL_LEADING_ZERO_CHARACTER"
+msgid "The character that pads a serial number to LEADING ZEROS places in a digital message. Default 0. LEADING ZERO CHARACTER is the CW setting and is not used in a digital message."
+msgstr ""
+
+#. Config command: DIGITAL PROGRAM PATH   (default: empty)
+msgctxt "TC_HELP_DIGITAL_PROGRAM_PATH"
+msgid "The full path to the program of the selected DIGITAL ENGINE: MMTTY.EXE for MMTTY, fldigi.exe for FLDIGI. TR4W starts it when the MMTTY window opens: MMTTY every time, fldigi only when it is not already answering on DIGITAL FLDIGI PORT. Empty starts nothing. Formerly MMTTY ENGINE, which still works in a config file."
 msgstr ""
 

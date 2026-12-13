@@ -307,6 +307,16 @@ which no property carries) is converted after de-streaming by
 absent; the next save drops it. Pinned by `uTestBackupCopier`'s setting suite.
 Use the same pair for the next rename that changes a value's meaning.
 
+**`MMTTY ENGINE` -> `DIGITAL PROGRAM PATH` (issue 460 stage 5, 2026-12-13)** is
+the plain rename (same meaning, a path): `Mmtty.Engine` and the whole
+`TMmttySettings` group went; `Digital.ProgramPath` is the property,
+`AlsoKnownAs('MMTTY ENGINE', ...)` keeps the old name, and
+`TR4WSettings.CarryFormerMmttyEngine` reads the old JSON member after
+de-streaming only when `ProgramPath` is empty (never written back). Still
+hand-wired on Preferences > MMTTY (`edtMMTTYEngine`, caption "Digital
+program:"), under the PRIMARY name. The launch is `uDigitalProgramLaunch`
+(one launcher) over the pure `uDigitalProgram` (arguments per engine).
+
 ## A .cfg's function-key memory lines are skipped, and refusals are ONE box (issue 444, 2026-12-08)
 
 `logcfg.EnmuCFGFile` asks `LogCW.IsMessageMemoryName` (the ONE recogniser;

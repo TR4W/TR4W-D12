@@ -8546,3 +8546,19 @@ Unit tests pin the declaration and the clock (`uTestRadioTCI`): the silence limi
 
 - [ ] **#457, TCI pulled cable.** TRACE on, TCI radio connected. Pull the network cable. The frequency turns red and tr4w.log shows a link-lost line within about 10 s, not about 45 s. Plug it back in: it reconnects without a restart.
 - [ ] **#457, a quiet server must not drop.** Leave TR4W idle with the radio healthy for ten minutes on each TCI server you use: no link-lost line. A drop with a healthy server means it does not answer the 4 s ping with a PONG; say which server, and the interval or limit moves.
+
+## Added 2026-12-13 -- fldigi received text (issue 460, DIGITAL window stage 2; integrations)
+
+- [ ] **fldigi receive, PSK31.** fldigi running, PSK31 modem on, TR4W Digital engine set to fldigi. Play `C:\projects\psk31wav\cq-w4afc-psk31.wav` (BPSK31 at 1000 Hz, text `CQ CQ de W4AFC W4AFC K`) into fldigi. TR4W's log (or the Digital window once stage 3 lands) shows the text as received chunks, in order, with no duplicated or missing characters. Send an F-key message: the echo arrives tagged as sent.
+- [ ] **fldigi poll cost.** With fldigi idle and the link Up, TR4W idle CPU stays near 0 and tr4w.log gains no line per poll (about 5 polls a second, two calls each). Stop fldigi: one link-down warning, then no poll storm (only the 2 s probe); start it again: one recovery line and text flows again.
+- [ ] **fldigi receive, a second client.** Note: fldigi keeps ONE buffer per method for all clients (no per-client cursor). With another program polling `rx.get_data` as well, each loses text to the other; confirm nothing else on the bench polls fldigi.
+
+## Added 2026-12-13 -- the Digital program starts per engine (issue 460, DIGITAL window stage 5; settings-config)
+
+Preferences > MMTTY: the row is now "Digital program" (DIGITAL PROGRAM PATH; MMTTY ENGINE still works in a config file, and an old settings file's path is read into it). Unit tests pin the arguments and the decision (`uTestDigitalProgram`); nothing has been started for real.
+
+- [ ] **fldigi starts once, with its XML-RPC port.** Digital engine FLDIGI, Digital program `C:\radio\Fldigi-4.2.03\fldigi.exe`, fldigi NOT running. Open the MMTTY window: fldigi starts with no "error while parsing command line", and tr4w.log shows `[Digital] starting fldigi: "..." --xmlrpc-server-address 127.0.0.1 --xmlrpc-server-port 7362`. In fldigi, Configure > Misc > TCP-IP sessions shows that port.
+- [ ] **Opening again does not start a second fldigi.** Close and reopen the MMTTY window with fldigi still running: no second fldigi; the log says `fldigi already answers at ... -- not started again`. Opening the window must not freeze TR4W visibly (the probe waits at most about 0.5 s). Closing the window leaves fldigi running.
+- [ ] **A refused port is quick.** fldigi not running: time how long the window takes to open (the probe of a closed loopback port on Windows); say so on issue 460 if it is over half a second.
+- [ ] **MMTTY unchanged.** Digital engine MMTTY, Digital program = MMTTY.EXE: opening the window starts MMTTY as before (`-t -s -u -r`), and RTTY works as before.
+- [ ] **Empty path.** Clear the Digital program row: opening the MMTTY window goes to Preferences at that row, as before.

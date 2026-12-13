@@ -83,7 +83,6 @@ implementation
 {$R *.lfm}
 
 uses
-   uSettingsModel,   // Settings -- where retired CFGCA rows live
 {$IFDEF WINDOWS}
    Windows,           { MoveWindow / SendMessage -- the hosted RichEdit.
                         MMTTY is a separate WINDOWS program and RICHED32 is a
@@ -93,7 +92,7 @@ uses
    VC,                { tw_MMTTYWINDOW_INDEX }
    TF,                { CreateRichEdit }
    MainUnit,          { CloseTR4WWindow -- RichEditOperation is ours now }
-   uPlatformProcess,  { RunWindowsUtility -- the only launcher, see MainUnit:49 }
+   uDigitalProgramLaunch,  (* LaunchDigitalProgram -- the digital program's one launcher *)
    uMMTTY,            { the MMTTY record and its protocol }
    uLCLFormHelpers;   // LeaveFormUnowned
 
@@ -183,16 +182,12 @@ end;
   symmetric, exactly as the dialog had it. }
 procedure TfrmMMTTY.HandleShow(Sender: TObject);
 begin
-   // MMTTY is a Windows program and out-of-process, so it stays on the
-   // Windows-utility route rather than pretending to be portable.  The path is
-   // quoted because this IS a command line -- the one shape RunProgram's
-   // argument list cannot express.
-   //   -t  FFT spectrum, waterfall and XY scope
-   //   -s  control menus as well
-   //   -u  control buttons
-   //   -r  control menus in addition to the above
-   RunWindowsUtility(SysUtils.Format('"%s" -t -s -u -r',
-                                     [Settings.Mmtty.Engine]));
+   (* THE DIGITAL PROGRAM OF THE SELECTED ENGINE (issue 460 stage 5): MMTTY
+     with its '-t -s -u -r' exactly as before, or fldigi with its XML-RPC
+     address and port -- and fldigi only when it is not already answering.
+     uDigitalProgramLaunch is the one launcher; uDigitalProgram says what each
+     engine is handed. *)
+   LaunchDigitalProgram;
 
 {$IFDEF WINDOWS}
    (* THE OUTPUT PANE IS A RICHED32 CONTROL, AND THAT IS OUR CHOICE, NOT

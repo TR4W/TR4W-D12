@@ -2054,7 +2054,8 @@ begin
    aTable.Place('network.httpTransport',                  NAV_NETWORK, SPrefsGroupInternet);
 
    (* Issue 460: the digital message settings, under the MMTTY page's designed
-     MMTTY ENGINE path.  That page already answers "which program does RTTY";
+     DIGITAL PROGRAM PATH row (formerly MMTTY ENGINE, stage 5).  That page
+     already answers "which program does RTTY";
      DIGITAL ENGINE picks MMTTY or fldigi, so the choice sits beside the MMTTY
      path rather than on a page of its own for five rows.  The fldigi rows are
      grey unless FLDIGI is chosen (TPrefsForm.ShowDigitalEngineEnables). *)
@@ -5596,7 +5597,7 @@ begin
    AddHandWiredToSearchIndex(aN, 'EXTERNAL LOGGER PORT',    edtLoggerPort);
 
    // --- MMTTY (page tag NAV_MMTTY) ---
-   AddHandWiredToSearchIndex(aN, 'MMTTY ENGINE',           edtMMTTYEngine);
+   AddHandWiredToSearchIndex(aN, 'DIGITAL PROGRAM PATH',   edtMMTTYEngine);
 
    { EVERYTHING BELOW WAS INVISIBLE TO THE SEARCH BOX until 2026-08-31.
 
@@ -9735,8 +9736,11 @@ begin
       ShowExternalLoggerGrid;
       end;
 
-   edtMMTTYEngine.Text   := FStore.CommandValue('MMTTY ENGINE',
-                               CFGCommandValueAsString('MMTTY ENGINE'));
+   (* DIGITAL PROGRAM PATH, once MMTTY ENGINE (issue 460 stage 5).  The
+     control keeps its designed name; the primary command name is what the
+     tooltip help and the search index look up (no alias resolution). *)
+   edtMMTTYEngine.Text   := FStore.CommandValue('DIGITAL PROGRAM PATH',
+                               CFGCommandValueAsString('DIGITAL PROGRAM PATH'));
 end;
 
 { HARDWARE ROOT -- station-wide hardware.
@@ -9789,7 +9793,7 @@ begin
       ApplyIfChanged('EXTERNAL LOGGER PORT', Trim(edtLoggerPort.Text));
       end;
 
-   ApplyIfChanged('MMTTY ENGINE', Trim(edtMMTTYEngine.Text));
+   ApplyIfChanged('DIGITAL PROGRAM PATH', Trim(edtMMTTYEngine.Text));
 end;
 
 procedure TPrefsForm.AddExternalLoggerClick(Sender: TObject);
@@ -9827,8 +9831,10 @@ procedure TPrefsForm.btnBrowseMMTTYClick(Sender: TObject);
 var
    picked: string;
 begin
-   if BrowseForFile('Locate MMTTY.EXE',
-                    'MMTTY|MMTTY.exe|Programs (*.exe)|*.exe|All files (*.*)|*.*',
+   (* DIGITAL PROGRAM PATH (issue 460 stage 5): MMTTY or fldigi, whichever
+     DIGITAL ENGINE selects -- so the filter names neither first. *)
+   if BrowseForFile('Locate the digital program (MMTTY.EXE or fldigi.exe)',
+                    'Programs (*.exe)|*.exe|All files (*.*)|*.*',
                     '', Trim(edtMMTTYEngine.Text), picked) then
       begin
       edtMMTTYEngine.Text := LclText(picked);

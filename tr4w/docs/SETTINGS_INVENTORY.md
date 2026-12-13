@@ -199,7 +199,7 @@ comes last, a word run together.
 | `MESSAGE ENABLE` |  | global | `Settings.Message.Enable` | boolean |  |
 | `MINITOUR DURATION` |  | **CONTEST** | `Settings.Contest.MinitourDuration` | TTourDuration |  |
 | `MISSINGCALLSIGNS FILE ENABLE` |  | global | `Settings.Dvk.MissingCallsignsFileEnable` | boolean |  |
-| `MMTTY ENGINE` |  | global | `Settings.Mmtty.Engine` | string |  |
+| `MMTTY ENGINE` |  | global | `Settings.Digital.ProgramPath` | string | Second name of DIGITAL PROGRAM PATH since 2026-12-13 (issue 460 stage 5); hand-edited, regenerate. |
 | `MODE` |  | **CONTEST** | `Settings.Contest.Mode` | string |  |
 | `MULT BY BAND` |  | **CONTEST** | `Settings.Mult.ByBand` | boolean |  |
 | `MULT BY MODE` |  | **CONTEST** | `Settings.Mult.ByMode` | boolean |  |

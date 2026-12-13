@@ -77,6 +77,18 @@ invalid there and was skipped, the code is complete).
 - The client unit is `tr4w/src/domain/uFldigiXmlRpc.pas` (pure builders and parsers, a
   thin `TFldigiXmlRpcClient`); its header carries the method table with source lines.
 
+## Test audio (2026-12-13)
+
+PSK31 test WAVs live OUTSIDE the repo, in `C:\projects\psk31wav\` (mono, 16-bit, 44.1
+kHz, carrier 1000 Hz): `cq-w4afc-psk31`, `cq-lowercase-psk31`, `wfd-exchange-psk31`
+(`W4TA de W4AFC UR 2I GA 2I GA W4AFC`, the Winter Field Day exchange is class and
+section), `qso-two-calls-psk31`, `cq-w4afc-psk63`, `cq-w4afc-qpsk31`. **NY4I confirmed
+they play back correctly in fldigi.** They come from joshua-jerred/PSK31-Modulation-WAV-
+Generator (C:\projects\PSK31-Modulation-WAV-Generator), PATCHED in a scratch copy
+(31.25 and 62.5 baud added, carrier 1500 to 1000 Hz, `<cstdint>` and `_USE_MATH_DEFINES`
+to compile); the built tool is `C:\projects\psk31wav\psk31.exe -m bpsk|qpsk -s 31|63
+-f out.wav -t "text"`. Check a contest's real exchange before writing a test file.
+
 ## Rules that hold from the start
 
 - **Out of process.** fldigi is its own program; TR4W talks to it over a socket.
@@ -107,7 +119,36 @@ owns the fldigi one); `uFldigiXmlRpc` (pure XML-RPC/HTTP layer and a thin client
 link Down after 3 failed calls); the DIGITAL message bank; the Digital settings and
 their Preferences rows (on the MMTTY page); the user guide page `station/fldigi.md`.
 
-What is NOT built: received text (`rx.get_data`), fldigi's logbook, a TR4W rig server for
+**Starting fldigi (stage 5, 2026-12-13):** `DIGITAL PROGRAM PATH`
+(`Digital.ProgramPath`, once `MMTTY ENGINE`) is the program of the SELECTED
+engine. `uDigitalProgram` (pure) gives the arguments: MMTTY `-t -s -u -r`,
+fldigi `--xmlrpc-server-address <host> --xmlrpc-server-port <port>` (separate
+argv, as fldigi's `--help` documents; getopt_long also takes `--opt=value`,
+main.cxx parse_args). `uDigitalProgramLaunch.LaunchDigitalProgram` starts fldigi
+only when `main.get_version` fails to link within 250 ms connect + 250 ms reply,
+on the main thread; a running fldigi is never started twice and closing the
+window leaves it running. The bench steps are in `docs/BENCH_QUEUE.md`.
+
+**RECEIVE SIDE, BUILT 2026-12-13 (DIGITAL window stage 2; not yet run on a real fldigi).**
+`TDigitalEngine.OnTextReceived` (`TDigitalTextEvent = procedure(const aText: AnsiString;
+aIsTx: boolean) of object`), bound by `InstallDigitalEngine` and `SetDigitalTextHandler`
+exactly like the message-done handler. `TFldigiEngine` polls `rx.get_data` then
+`tx.get_data` every `FLDIGI_POLL_INTERVAL_MS` (200) while idle and Up, and once per turn of
+the send loop; Down polls nothing (only the 2 s version probe). A failed poll feeds
+`CallResult` and logs nothing; an empty reply posts nothing; a non-empty reply is one
+`fnkText` note carrying the raw bytes (`RawText`), raised on the main thread by `DrainNotes`.
+**Cursor facts, from source** (`src/network/xmlrpc.cxx:3686-3790`, `src/dialogs/fl_digi.cxx:9284-9372`):
+the three methods are 6:n and each reads a SEPARATE process-global buffer (`rx_raw_buff`,
+`tx_raw_buff`, `rxtx_raw_buff`, 4096 bytes). A read COPIES the buffer out and CLEARS that
+buffer only, for every client: **no per-client cursor**, so a second program polling
+`rx.get_data` steals our text, and our poll steals theirs. Reading rx and tx does not touch
+rxtx. A full buffer is silently wiped (`add_*_char` at 4096), so a stalled poll loses text
+rather than blocking. The reply is built with `strlen`/`strcpy`, so a NUL byte truncates the
+chunk. `rxtx.get_data` is the two interleaved with NO markers, so TX cannot be told from RX
+in it: the engine uses rx plus tx. An empty buffer is `value_bytestring` of an empty vector
+(wire form UNVERIFIED; `Expect` accepts an empty untyped value as empty bytes).
+
+What is NOT built: fldigi's logbook, a TR4W rig server for
 fldigi (option 2, approved as sound, unscheduled), the other modems' TX-end behaviour
 (only PSK read), and any capture from a real fldigi (BENCH_QUEUE.md lists them).
 
