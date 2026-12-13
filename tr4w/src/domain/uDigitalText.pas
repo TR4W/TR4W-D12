@@ -50,7 +50,17 @@ http://www.gnu.org/licenses/gpl-3.0.txt
   DUPES.  Not decided here.  OnClassifyCall, when set, is asked once, at the
   moment a word becomes a call; True sets the token's Dupe flag.
 
-  NOT THREAD-SAFE.  The caller serialises Feed and the readers. *)
+  NOT THREAD-SAFE.  The caller serialises Feed and the readers.
+
+  EXCHANGE RUNS (issue 460, NY4I).  FindDigitalExchangeRuns marks the words of
+  a received line that form the contest's received exchange, as the contest
+  states it (uExchangeShape; only the Field Days state one).  A run is the
+  shape's word count of consecutive words in ONE line (a dtkSpace token
+  between them is skipped; separators are merged, so there is one), in an RX
+  line only, never starting at a call token, never including the word still
+  being received (OpenWord), and runs never overlap.  A view draws the marks
+  and a click takes DigitalRunText.  CouldStartRun (a run still arriving) is
+  deliberately not used: a run is shown once its words are whole. *)
 unit uDigitalText;
 
 {$I ..\tr4w.inc}
@@ -58,7 +68,8 @@ unit uDigitalText;
 interface
 
 uses
-   Classes, Contnrs;
+   Classes, Contnrs,
+   uExchangeShape;   (* TExchangeShape, TExchangeQTHTest *)
 
 const
    DIGITAL_DEFAULT_MAX_LINES = 200;
@@ -70,6 +81,9 @@ type
    TDigitalTokenKind  = (dtkWord, dtkCall, dtkSpace);
 
    TDigitalClickAction = (dcaNone, dcaSetCall, dcaAppendExchange, dcaReplaceCall);
+
+   (* Per token of a line: a token index, or -1.  See FindDigitalExchangeRuns. *)
+   TDigitalRunBounds = array of integer;
 
    TDigitalToken = class
    private
@@ -145,6 +159,9 @@ type
       property MaxLines: integer read FMaxLines write SetMaxLines;
       property MaxBytes: integer read FMaxBytes write SetMaxBytes;
       property OnClassifyCall: TDigitalClassifyCall read FOnClassify write FOnClassify;
+      (* The word still being received (the newest line's last token), or nil.
+         Not yet classified: a run never includes it. *)
+      property OpenWord: TDigitalToken read FOpenWord;
    end;
 
 (* The call rule, on a complete word. *)
@@ -157,6 +174,23 @@ function DigitalWordIsCall(const aWord: AnsiString): boolean;
 function DigitalClickAction(const aToken: TDigitalToken;
                             aCallWindowEmpty: boolean;
                             aExtend: boolean): TDigitalClickAction;
+
+(* THE CONTEST'S RECEIVED EXCHANGE IN ONE LINE.  For each token i of aLine,
+  aFirst[i] and aLast[i] are the token indexes of the first and last word of
+  the run token i lies in (the space between two run words included), or -1
+  for both.  No runs at all for a TX line, a nil or empty shape.  aKnowsQTH is
+  handed to the shape (the domestic table's answer; nil = literals only).
+  aOpenWord, when it is in aLine, ends the words looked at. *)
+procedure FindDigitalExchangeRuns(aLine: TDigitalLine;
+                                  aShape: TExchangeShape;
+                                  aKnowsQTH: TExchangeQTHTest;
+                                  aOpenWord: TDigitalToken;
+                                  out aFirst: TDigitalRunBounds;
+                                  out aLast: TDigitalRunBounds);
+
+(* The words of aLine from token aFirst to token aLast, space tokens left out,
+  joined by single spaces, as received.  '' for a bad range. *)
+function DigitalRunText(aLine: TDigitalLine; aFirst, aLast: integer): AnsiString;
 
 implementation
 
@@ -251,6 +285,118 @@ begin
          Result := dcaNone;
          end;
    end;
+end;
+
+procedure FindDigitalExchangeRuns(aLine: TDigitalLine;
+                                  aShape: TExchangeShape;
+                                  aKnowsQTH: TExchangeQTHTest;
+                                  aOpenWord: TDigitalToken;
+                                  out aFirst: TDigitalRunBounds;
+                                  out aLast: TDigitalRunBounds);
+var
+   tokenCount: integer;
+   wordIndex:  array of integer;    (* token index of each whole word *)
+   wordCount:  integer;
+   need:       integer;
+   words:      array of AnsiString;
+   token:      TDigitalToken;
+   w:          integer;
+   k:          integer;
+   i:          integer;
+   first:      integer;
+   last:       integer;
+begin
+   aFirst := nil;
+   aLast := nil;
+   if aLine = nil then
+      begin
+      Exit;
+      end;
+   tokenCount := aLine.TokenCount;
+   SetLength(aFirst, tokenCount);
+   SetLength(aLast, tokenCount);
+   for i := 0 to tokenCount - 1 do
+      begin
+      aFirst[i] := -1;
+      aLast[i] := -1;
+      end;
+
+   if aLine.IsTx or (aShape = nil) or aShape.IsEmpty then
+      begin
+      Exit;
+      end;
+   need := aShape.WordCount;
+
+   SetLength(wordIndex, tokenCount);
+   wordCount := 0;
+   for i := 0 to tokenCount - 1 do
+      begin
+      token := aLine.Tokens[i];
+      if token = aOpenWord then
+         begin
+         Break;
+         end;
+      if token.Kind <> dtkSpace then
+         begin
+         wordIndex[wordCount] := i;
+         Inc(wordCount);
+         end;
+      end;
+
+   SetLength(words, need);
+   w := 0;
+   while w + need <= wordCount do
+      begin
+      if aLine.Tokens[wordIndex[w]].Kind = dtkCall then
+         begin
+         Inc(w);
+         Continue;
+         end;
+      for k := 0 to need - 1 do
+         begin
+         words[k] := aLine.Tokens[wordIndex[w + k]].Text;
+         end;
+      if aShape.MatchingRunLength(words, aKnowsQTH) = need then
+         begin
+         first := wordIndex[w];
+         last := wordIndex[w + need - 1];
+         for i := first to last do
+            begin
+            aFirst[i] := first;
+            aLast[i] := last;
+            end;
+         Inc(w, need);
+         end
+      else
+         begin
+         Inc(w);
+         end;
+      end;
+end;
+
+function DigitalRunText(aLine: TDigitalLine; aFirst, aLast: integer): AnsiString;
+var
+   i:     integer;
+   token: TDigitalToken;
+begin
+   Result := '';
+   if (aLine = nil) or (aFirst < 0) or (aLast < aFirst) or (aLast >= aLine.TokenCount) then
+      begin
+      Exit;
+      end;
+   for i := aFirst to aLast do
+      begin
+      token := aLine.Tokens[i];
+      if token.Kind = dtkSpace then
+         begin
+         Continue;
+         end;
+      if Length(Result) > 0 then
+         begin
+         Result := Result + ' ';
+         end;
+      Result := Result + token.Text;
+      end;
 end;
 
 (* TDigitalToken *)

@@ -44,7 +44,11 @@ If not, see <http://www.gnu.org/licenses/>.
   and otherwise joins with one space.  Writing the word therefore ends that
   state, exactly as typing into the field would.
 
-  The two functions above are pure and unit tested (uTestDigitalClick);
+  A PLAIN CLICK ON A WORD OF THE CONTEST'S RECEIVED EXCHANGE (a run the
+  Digital window highlights, issue 460) takes the whole run, joined by single
+  spaces, in one SetEntryText: DigitalClickTakesRun decides.
+
+  The three pure functions are unit tested (uTestDigitalClick);
   ApplyDigitalClick is the thin glue and is main thread only (the Digital
   window calls it from a mouse event). *)
 unit uDigitalClick;
@@ -68,11 +72,24 @@ function DigitalCallForCallWindow(const aTokenText: AnsiString;
   An empty aWord leaves aCurrent as it is. *)
 function DigitalExchangeWithWord(const aCurrent, aWord: string): string;
 
+(* DOES A CLICK ON aToken TAKE THE WHOLE EXCHANGE RUN aRunText (issue 460)?
+  Only a plain click on a plain word that lies in a run (aRunText is the
+  run's words, uDigitalText.DigitalRunText; '' when it lies in none).  A call
+  click is unchanged, and the extend modifier keeps its meaning: it takes the
+  one word, so the operator can still pick a single word out of a run. *)
+function DigitalClickTakesRun(const aToken: TDigitalToken;
+                              const aRunText: AnsiString;
+                              aExtend: boolean): boolean;
+
 (* Carry out a click on aToken.  aExtend is the operator's extend modifier
-  (Ctrl).  Returns what was decided; dcaNone when nothing was written (a
-  space, a nil token, a call refused by DigitalCallForCallWindow). *)
+  (Ctrl).  aRunText is the exchange run aToken lies in, '' for none; when
+  DigitalClickTakesRun, the run goes into the exchange field in one write,
+  by the same append rule as a word.  Returns what was decided; dcaNone when
+  nothing was written (a space, a nil token, a call refused by
+  DigitalCallForCallWindow). *)
 function ApplyDigitalClick(const aToken: TDigitalToken;
-                           aExtend: boolean): TDigitalClickAction;
+                           aExtend: boolean;
+                           const aRunText: AnsiString): TDigitalClickAction;
 
 implementation
 
@@ -115,11 +132,23 @@ begin
       end;
 end;
 
+function DigitalClickTakesRun(const aToken: TDigitalToken;
+                              const aRunText: AnsiString;
+                              aExtend: boolean): boolean;
+begin
+   Result := (aToken <> nil)          and
+             (aToken.Kind = dtkWord)  and
+             (aRunText <> '')         and
+             (not aExtend);
+end;
+
 function ApplyDigitalClick(const aToken: TDigitalToken;
-                           aExtend: boolean): TDigitalClickAction;
+                           aExtend: boolean;
+                           const aRunText: AnsiString): TDigitalClickAction;
 var
    call: AnsiString;
    callWindowEmpty: boolean;
+   taken: AnsiString;
 begin
    Result := dcaNone;
    if aToken = nil then
@@ -143,9 +172,14 @@ begin
          end;
       dcaAppendExchange:
          begin
+         taken := aToken.Text;
+         if DigitalClickTakesRun(aToken, aRunText, aExtend) then
+            begin
+            taken := aRunText;
+            end;
          SetEntryText(TR4WExchangeEdit,
                       DigitalExchangeWithWord(EntryText(TR4WExchangeEdit),
-                                              string(aToken.Text)));
+                                              string(taken)));
          SetEntrySel(TR4WExchangeEdit, Length(EntryText(TR4WExchangeEdit)), 0);
          end;
       dcaNone:

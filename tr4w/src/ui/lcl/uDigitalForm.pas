@@ -28,6 +28,18 @@ unit uDigitalForm;
   clInfoBk; a call is clHighlight and underlined; a dupe call clGrayText and
   struck out.  All system colours: no palette role is used for this yet.
 
+  THE CONTEST'S RECEIVED EXCHANGE (issue 460, NY4I).  A run of words that is
+  the active contest's received exchange (uDigitalText.FindDigitalExchangeRuns
+  over the contest's TExchangeShape; only the Field Days state one, so every
+  other contest highlights nothing) is drawn in clBtnText on clBtnFace inside a
+  clHighlight frame -- never bold, because the click is hit-tested by fixed
+  columns.  A plain click on any word of a run takes the whole run
+  (uDigitalClick.DigitalClickTakesRun).  The runs are found again at each
+  paint and each click, from the same routine, so the highlight and the click
+  cannot disagree and nothing is cached.  The shape is read on every show; the
+  contest only changes by a restart (File > Open Log), which makes a new
+  window.  The QTH test is LOGDUPE.DomesticTableKnowsQTH, main thread only.
+
   SCROLLING.  The view follows the newest line until the operator scrolls up
   (scroll bar or wheel); scrolled to the bottom again, it follows again.  When
   the ring trims lines off the top while the operator is reading, the top line
@@ -44,7 +56,8 @@ interface
 
 uses
    Classes, Controls, Forms, Graphics, StdCtrls, ExtCtrls,
-   uDigitalText;
+   uDigitalText,
+   uExchangeShape;   (* TExchangeShape *)
 
 type
    TfrmDigital = class(TForm)
@@ -71,7 +84,10 @@ type
       FSeenTrimmed:  integer;    (* TrimmedCount at the last SyncView *)
       FDrawnVersion: integer;    (* the tokenizer Version the box last drew *)
       FSettingBar:   boolean;    (* sbLines is being set by code, not dragged *)
+      FShape:        TExchangeShape;   (* the active contest's received exchange *)
       procedure BindEngine;
+      procedure ReadExchangeShape;
+      procedure LineRuns(aLine: TDigitalLine; out aFirst, aLast: TDigitalRunBounds);
       procedure UnbindEngine;
       procedure HandleText(const aText: AnsiString; aIsTx: boolean);
       function  ClassifyCall(const aCall: AnsiString): boolean;
@@ -81,7 +97,8 @@ type
       function  MaxTopLine: integer;
       procedure SyncView;
       procedure UpdateScrollBar;
-      function  TokenAt(aX, aY: integer): TDigitalToken;
+      function  TokenAt(aX, aY: integer; out aLine: TDigitalLine;
+                        out aIndex: integer): TDigitalToken;
    public
       destructor Destroy; override;
       (* The tokenizer the window draws.  For tests. *)
@@ -109,6 +126,10 @@ uses
    uDigitalProgram,    (* DigitalEngineIsFldigi *)
    uDigitalClick,      (* ApplyDigitalClick, DigitalCallForCallWindow *)
    uPlatformFonts,     (* MonospaceFontName *)
+   PostUnit,           (* Contest -- the active contest's handle *)
+   uContestFactory,    (* ActiveContest *)
+   uContestBase,       (* ContestDescribeReceivedExchangeShape *)
+   LOGDUPE,            (* DomesticTableKnowsQTH *)
    uLCLFormHelpers;    (* LeaveFormUnowned, TextHeightInFont, TextWidthInFont *)
 
 const
@@ -140,6 +161,8 @@ begin
       end;
    FTokens.Free;
    FTokens := nil;
+   FShape.Free;
+   FShape := nil;
    inherited Destroy;
 end;
 
@@ -152,6 +175,7 @@ begin
    pbText.ShowHint := True;
    FTokens := TDigitalTokenizer.Create;
    FTokens.OnClassifyCall := ClassifyCall;
+   FShape := TExchangeShape.Create;
    FFollow := True;
    FTopLine := 0;
    FSeenTrimmed := 0;
@@ -168,8 +192,20 @@ begin
       begin
       lblStatus.Caption := SDigitalNotFldigi;
       end;
+   ReadExchangeShape;
    BindEngine;
    SyncView;
+end;
+
+procedure TfrmDigital.ReadExchangeShape;
+begin
+   ContestDescribeReceivedExchangeShape(ActiveContest(Contest), FShape);
+end;
+
+procedure TfrmDigital.LineRuns(aLine: TDigitalLine; out aFirst, aLast: TDigitalRunBounds);
+begin
+   FindDigitalExchangeRuns(aLine, FShape, @DomesticTableKnowsQTH, FTokens.OpenWord,
+                           aFirst, aLast);
 end;
 
 procedure TfrmDigital.HandleClose(Sender: TObject; var CloseAction: TCloseAction);
@@ -235,14 +271,28 @@ end;
 procedure TfrmDigital.HandleTextMouseDown(Sender: TObject; Button: TMouseButton;
                                           Shift: TShiftState; X, Y: integer);
 var
-   token: TDigitalToken;
+   token:   TDigitalToken;
+   line:    TDigitalLine;
+   index:   integer;
+   first:   TDigitalRunBounds;
+   last:    TDigitalRunBounds;
+   runText: AnsiString;
 begin
    if Button <> mbLeft then
       begin
       Exit;
       end;
-   token := TokenAt(X, Y);
-   if ApplyDigitalClick(token, ssCtrl in Shift) <> dcaNone then
+   token := TokenAt(X, Y, line, index);
+   runText := '';
+   if token <> nil then
+      begin
+      LineRuns(line, first, last);
+      if (index < Length(first)) and (first[index] >= 0) then
+         begin
+         runText := DigitalRunText(line, first[index], last[index]);
+         end;
+      end;
+   if ApplyDigitalClick(token, ssCtrl in Shift, runText) <> dcaNone then
       begin
       (* The operator's next key belongs to the entry fields. *)
       FrmSetFocus;
@@ -265,6 +315,11 @@ var
    back:      TColor;
    fore:      TColor;
    clip:      TRect;
+   first:     TDigitalRunBounds;
+   last:      TDigitalRunBounds;
+   inRun:     boolean;
+   runChars:  integer;
+   k:         integer;
 begin
    cnv := pbText.Canvas;
    cnv.Font := pbText.Font;
@@ -300,12 +355,31 @@ begin
             begin
             fore := clWindowText;
             end;
+         LineRuns(line, first, last);
          cnv.Brush.Style := bsClear;
          x := TEXT_LEFT_PAD;
          for i := 0 to line.TokenCount - 1 do
             begin
             token := line.Tokens[i];
             text := PrintableText(token.Text);
+            inRun := first[i] >= 0;
+            if inRun and (first[i] = i) then
+               begin
+               (* The run's box, behind its words: drawn at its first token,
+                  as wide as its tokens (the spaces between included). *)
+               runChars := 0;
+               for k := i to last[i] do
+                  begin
+                  runChars := runChars + Length(line.Tokens[k].Text);
+                  end;
+               cnv.Brush.Style := bsSolid;
+               cnv.Brush.Color := clBtnFace;
+               cnv.Pen.Style := psSolid;
+               cnv.Pen.Width := 1;
+               cnv.Pen.Color := clHighlight;
+               cnv.Rectangle(x - 1, y, x + runChars * charW + 1, y + rowH);
+               cnv.Brush.Style := bsClear;
+               end;
             if token.Kind = dtkCall then
                begin
                if token.Dupe then
@@ -321,7 +395,14 @@ begin
                end
             else
                begin
-               cnv.Font.Color := fore;
+               if inRun then
+                  begin
+                  cnv.Font.Color := clBtnText;
+                  end
+               else
+                  begin
+                  cnv.Font.Color := fore;
+                  end;
                cnv.Font.Style := [];
                end;
             if token.Kind <> dtkSpace then
@@ -444,7 +525,10 @@ begin
    end;
 end;
 
-function TfrmDigital.TokenAt(aX, aY: integer): TDigitalToken;
+(* The token under (aX, aY), its line and its index in that line; nil, nil
+  and -1 for none. *)
+function TfrmDigital.TokenAt(aX, aY: integer; out aLine: TDigitalLine;
+                             out aIndex: integer): TDigitalToken;
 var
    lineIndex: integer;
    column:    integer;
@@ -454,6 +538,8 @@ var
    token:     TDigitalToken;
 begin
    Result := nil;
+   aLine := nil;
+   aIndex := -1;
    if (aX < TEXT_LEFT_PAD) or (aY < 0) then
       begin
       Exit;
@@ -472,6 +558,8 @@ begin
       if column < start + Length(token.Text) then
          begin
          Result := token;
+         aLine := line;
+         aIndex := i;
          Exit;
          end;
       start := start + Length(token.Text);

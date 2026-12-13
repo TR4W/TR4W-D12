@@ -1,5 +1,11 @@
 # Bench queue — what is waiting for a real run
 
+## Added 2026-12-13 -- DIGITAL WINDOW: THE CONTEST'S RECEIVED EXCHANGE HIGHLIGHTED (issue 460; lcl-ui, contest-factory)
+
+Never drawn on screen; the run finder is unit tested (`uTestDigitalText`), the app builds.
+- [ ] **Winter Field Day.** A WFD contest open, DIGITAL ENGINE = FLDIGI, PSK31. Play `C:\projects\psk31wav\wfd-exchange-psk31.wav` into fldigi (text `W4TA de W4AFC UR 2I GA 2I GA W4AFC`): `2I GA` is boxed (highlight-colour frame on the button face) TWICE, and the box reads clearly beside the underlined calls in the light AND a dark Windows theme. A plain click on `2I` or on `GA` of either box puts `2I GA` in the exchange field (one write, one space between); Ctrl+click on `GA` takes `GA` alone; a click on a call is unchanged.
+- [ ] **No other contest highlights.** The same audio with a non-Field-Day contest open (e.g. CQ WW): nothing is boxed, and a click on `GA` takes `GA` alone.
+
 ## Added 2026-12-13 -- WINDOWS > DIGITAL: FLDIGI'S TEXT, CLICKABLE (issue 460; lcl-ui, integrations)
 
 Never opened on screen; the form streams (Lint-LFMLoad) and the app builds.

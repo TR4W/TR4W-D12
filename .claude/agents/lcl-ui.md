@@ -1180,3 +1180,11 @@ Every other agent — each owns a window. `i18n` on any caption.
   hide (`OnHide` fires on a minimise and the engine's text would be lost).
 - A click goes through `uDigitalClick` (call window via `PutCallToCallWindow`, exchange via
   `SetEntryText`), then `FrmSetFocus`. Detail in `.claude/agents/fldigi.md`.
+- **The contest's received exchange is boxed** (NY4I): `uDigitalText.FindDigitalExchangeRuns`
+  over the contest's `TExchangeShape` (read on show; only the Field Days state one) and
+  `LOGDUPE.DomesticTableKnowsQTH`, asked again at each paint AND each click, so the box and the
+  hit-test cannot disagree and nothing is cached. RX lines, whole words, never a call first,
+  never the word still arriving. A plain click on any word of a box takes the whole run
+  (`uDigitalClick.DigitalClickTakesRun`); Ctrl+click still takes one word. Never bold: the
+  hit-test is fixed columns. A 3-character class (`12A`) passes `DigitalWordIsCall`, so such a
+  run never boxes.

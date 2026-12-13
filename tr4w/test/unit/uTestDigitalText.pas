@@ -9,7 +9,7 @@ unit uTestDigitalText;
 interface
 
 uses
-   SysUtils, Classes, uTR4WTestFramework, uDigitalText;
+   SysUtils, Classes, uTR4WTestFramework, uDigitalText, uExchangeShape;
 
 type
    TDigitalTextTests = class(TTestCase)
@@ -31,6 +31,9 @@ type
       procedure Test_VersionAndRevision;
       procedure Test_ClickActionTable;
       procedure Test_DupeCallback;
+      procedure Test_TheWinterFieldDayExchangeRuns;
+      procedure Test_NoRunsWithoutAShapeOrOnATXLine;
+      procedure Test_TwoRunsInOneLineAndTheOpenWord;
    public
       procedure RunAllTests; override;
    end;
@@ -394,6 +397,130 @@ begin
    end;
 end;
 
+(* A stand-in for the domestic table: GA and SC are sections, nothing else. *)
+function StubKnowsQTH(const aQTH: string): boolean;
+begin
+   Result := (aQTH = 'GA') or (aQTH = 'SC');
+end;
+
+(* Winter Field Day's received exchange as its class states it: a count and
+  one of I O H M, then a section (or DX / MX). *)
+function NewWFDShape: TExchangeShape;
+begin
+   Result := TExchangeShape.Create;
+   Result.AddCountAndLetterClass('IOHM');
+   Result.AddDomesticQTH(['DX', 'MX']);
+end;
+
+(* The runs of a line as "first-last" per run, joined by ';'. *)
+function RunsOf(aLine: TDigitalLine; aShape: TExchangeShape;
+                aOpenWord: TDigitalToken): string;
+var
+   first: TDigitalRunBounds;
+   last:  TDigitalRunBounds;
+   i:     integer;
+begin
+   Result := '';
+   FindDigitalExchangeRuns(aLine, aShape, @StubKnowsQTH, aOpenWord, first, last);
+   for i := 0 to Length(first) - 1 do
+      begin
+      if first[i] = i then
+         begin
+         Result := Result + IntToStr(first[i]) + '-' + IntToStr(last[i]) + ';';
+         end;
+      end;
+end;
+
+procedure TDigitalTextTests.Test_TheWinterFieldDayExchangeRuns;
+var
+   t:     TDigitalTokenizer;
+   shape: TExchangeShape;
+   first: TDigitalRunBounds;
+   last:  TDigitalRunBounds;
+begin
+   BeginTest('Test_TheWinterFieldDayExchangeRuns');
+   t := TDigitalTokenizer.Create;
+   shape := NewWFDShape;
+   try
+      (* NY4I's example: tokens 0 W4TA 2 de 4 W4AFC 6 UR 8 2I 10 GA 12 2I 14 GA 16 W4AFC *)
+      t.Feed('W4TA de W4AFC UR 2I GA 2I GA W4AFC'#13, False);
+      CheckEquals('8-10;12-14;', RunsOf(t.Line[0], shape, t.OpenWord), 'the class and section, twice');
+      FindDigitalExchangeRuns(t.Line[0], shape, @StubKnowsQTH, t.OpenWord, first, last);
+      CheckEquals(8, first[10], 'the second word of a run knows its first');
+      CheckEquals(8, first[9], 'so does the space between');
+      CheckEquals(-1, first[16], 'the call after it is in none');
+      CheckEquals('2I GA', string(DigitalRunText(t.Line[0], first[10], last[10])), 'the run, as text');
+      CheckEquals('', string(DigitalRunText(t.Line[0], -1, -1)), 'no run, no text');
+
+      (* a report and a section are not an exchange *)
+      t.Feed('5NN GA'#13, False);
+      CheckEquals('', RunsOf(t.Line[1], shape, t.OpenWord), '5NN GA');
+
+      (* lower case, as PSK31 operators type it *)
+      t.Feed('ur 1h sc'#13, False);
+      CheckEquals('2-4;', RunsOf(t.Line[2], shape, t.OpenWord), 'lower case matches');
+      CheckEquals('1h sc', string(DigitalRunText(t.Line[2], 2, 4)), 'and keeps its case');
+
+      (* not a known section, and a class letter not stated *)
+      t.Feed('2I ZZ 2A GA'#13, False);
+      CheckEquals('', RunsOf(t.Line[3], shape, t.OpenWord), 'neither fits');
+   finally
+      shape.Free;
+      t.Free;
+   end;
+end;
+
+procedure TDigitalTextTests.Test_NoRunsWithoutAShapeOrOnATXLine;
+var
+   t:     TDigitalTokenizer;
+   shape: TExchangeShape;
+   empty: TExchangeShape;
+begin
+   BeginTest('Test_NoRunsWithoutAShapeOrOnATXLine');
+   t := TDigitalTokenizer.Create;
+   shape := NewWFDShape;
+   empty := TExchangeShape.Create;
+   try
+      t.Feed('UR 2I GA'#13, False);
+      CheckEquals('', RunsOf(t.Line[0], nil, t.OpenWord), 'no shape: a contest that states none');
+      CheckEquals('', RunsOf(t.Line[0], empty, t.OpenWord), 'an empty shape');
+      t.Feed('UR 2I GA'#13, True);
+      CheckEquals('', RunsOf(t.Line[1], shape, t.OpenWord), 'what WE sent is never highlighted');
+   finally
+      empty.Free;
+      shape.Free;
+      t.Free;
+   end;
+end;
+
+procedure TDigitalTextTests.Test_TwoRunsInOneLineAndTheOpenWord;
+var
+   t:     TDigitalTokenizer;
+   shape: TExchangeShape;
+begin
+   BeginTest('Test_TwoRunsInOneLineAndTheOpenWord');
+   t := TDigitalTokenizer.Create;
+   shape := NewWFDShape;
+   try
+      (* tokens 0 3O 2 SC 4 TU 6 1M 8 DX *)
+      t.Feed('3O SC TU 1M DX'#13, False);
+      CheckEquals('0-2;6-8;', RunsOf(t.Line[0], shape, t.OpenWord), 'two runs, a word between');
+      (* a run never crosses a line *)
+      t.Feed('2I'#13'GA'#13, False);
+      CheckEquals(3, t.LineCount, 'three lines');
+      CheckEquals('', RunsOf(t.Line[1], shape, t.OpenWord), 'class alone');
+      CheckEquals('', RunsOf(t.Line[2], shape, t.OpenWord), 'section alone');
+      (* the word still being received is not looked at *)
+      t.Feed('2I G', False);
+      CheckEquals('', RunsOf(t.Line[3], shape, t.OpenWord), 'G is still arriving');
+      t.Feed('A ', False);
+      CheckEquals('0-2;', RunsOf(t.Line[3], shape, t.OpenWord), 'whole now');
+   finally
+      shape.Free;
+      t.Free;
+   end;
+end;
+
 procedure TDigitalTextTests.RunAllTests;
 begin
    Test_CQStream;
@@ -410,6 +537,9 @@ begin
    Test_VersionAndRevision;
    Test_ClickActionTable;
    Test_DupeCallback;
+   Test_TheWinterFieldDayExchangeRuns;
+   Test_NoRunsWithoutAShapeOrOnATXLine;
+   Test_TwoRunsInOneLineAndTheOpenWord;
 end;
 
 end.

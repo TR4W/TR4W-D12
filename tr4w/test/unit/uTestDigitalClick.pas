@@ -11,7 +11,7 @@ unit uTestDigitalClick;
 interface
 
 uses
-   SysUtils, uTR4WTestFramework, VC, uDigitalClick;
+   SysUtils, uTR4WTestFramework, VC, uDigitalText, uDigitalClick;
 
 type
    TDigitalClickTests = class(TTestCase)
@@ -21,6 +21,7 @@ type
       procedure Test_AWordIsAppendedToTheExchange;
       procedure Test_TheOfferedSpaceIsReplaced;
       procedure Test_TheWindowSlot;
+      procedure Test_AClickOnARunTakesTheRun;
    public
       procedure RunAllTests; override;
    end;
@@ -77,6 +78,32 @@ begin
    CheckTrue(tw_DIGITALWINDOW_INDEX <= LastManagedWindow, 'restored and saved');
 end;
 
+(* Issue 460: a plain click on a word of a highlighted run takes the run; a
+  call click and the extend modifier are unchanged. *)
+procedure TDigitalClickTests.Test_AClickOnARunTakesTheRun;
+var
+   wrd:  TDigitalToken;
+   call: TDigitalToken;
+begin
+   BeginTest('Test_AClickOnARunTakesTheRun');
+   wrd  := TDigitalToken.Create('GA', dtkWord, False);
+   call := TDigitalToken.Create('W4AFC', dtkCall, False);
+   try
+      CheckTrue(DigitalClickTakesRun(wrd, '2I GA', False), 'a word in a run');
+      CheckFalse(DigitalClickTakesRun(wrd, '', False), 'a word in no run');
+      CheckFalse(DigitalClickTakesRun(wrd, '2I GA', True), 'Ctrl takes the one word');
+      CheckFalse(DigitalClickTakesRun(call, '2I GA', False), 'a call is never a run');
+      CheckFalse(DigitalClickTakesRun(nil, '2I GA', False), 'no token');
+      CheckEquals('2I GA', DigitalExchangeWithWord(' ', '2I GA'),
+                  'the run into the offered-space field, whole');
+      CheckEquals('W4AFC 2I GA', DigitalExchangeWithWord('W4AFC', '2I GA'),
+                  'appended by the word rule');
+   finally
+      wrd.Free;
+      call.Free;
+   end;
+end;
+
 procedure TDigitalClickTests.RunAllTests;
 begin
    Test_ACallIsUpperCasedForTheCallWindow;
@@ -84,6 +111,7 @@ begin
    Test_AWordIsAppendedToTheExchange;
    Test_TheOfferedSpaceIsReplaced;
    Test_TheWindowSlot;
+   Test_AClickOnARunTakesTheRun;
 end;
 
 end.
