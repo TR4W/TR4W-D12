@@ -2485,7 +2485,10 @@ type
      10199 + 21 = 10220 (menu_windows_externalloggers). *)
    {21}tw_EXTLOGGERSWINDOW_INDEX,
    {22}tw_ROTATORWINDOW_INDEX,
-   {23}tw_Dummy11
+   (* {23} The Digital window (issue 460): what the digital engine received
+     and sent, the calls clickable. Menu id 10199 + 23 = 10222. *)
+   {23}tw_DIGITALWINDOW_INDEX,
+   {24}tw_Dummy11
     );
 
 const
@@ -2514,7 +2517,7 @@ const
     'RemMults', 'Radio1', 'Radio2', 'Telnet', 'Network',
     'MMTTY', 'Intercom', 'PostScores', 'Stations', 'StationsRMDX',
     'StationsRMDOM', 'StationsRMZone', 'Unused17', 'StationsRMPrefix',
-    'DupeSheet2', 'HamScore', 'ExternalLoggers', 'Rotator', 'Dummy11');
+    'DupeSheet2', 'HamScore', 'ExternalLoggers', 'Rotator', 'Digital', 'Dummy11');
 
 type
   LogColumnsType =
@@ -2920,6 +2923,7 @@ const
   // the same derivation, so the menu check mark and the open/close routing follow.
   menu_windows_externalloggers         = 10220;  // 2026-11-24 -- External loggers window toggle
   menu_windows_rotator                 = 10221;
+  menu_windows_digital                 = 10222;  // issue 460 -- the Digital window
   menu_check_latest_version             = 10611;  // 2026-08-22 -- Help menu
   menu_home_page                        = 10606;
 //  menu_send_bug                         = 10605;

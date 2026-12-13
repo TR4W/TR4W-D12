@@ -956,7 +956,8 @@ uses
   uHamScoreForm,           // CreateTR4WHamScoreWindow
   uExternalLoggersStatusForm, // CreateTR4WExternalLoggersWindow
   uRotatorForm,               // CreateTR4WRotatorWindow
-  uRotatorControl,            // RotatorPathHeading
+  uDigitalForm,               // CreateTR4WDigitalWindow (issue 460)
+  uRotatorControl,           // RotatorPathHeading
   uVerificationForm,       // ShowVerificationChecks -- Tools menu
   uHowDoIForm,             // ShowHowDoI -- Help menu, issue 396
   uSetupWizardForm,        // ShowSetupWizard -- Tools menu
@@ -3823,6 +3824,20 @@ begin
      tr4w_WindowsArray[tw_EXTLOGGERSWINDOW_INDEX].WndRect.Bottom :=
        tr4w_WindowsArray[tw_EXTLOGGERSWINDOW_INDEX].WndRect.Top + 240;
      end;
+  // Issue 460: the Digital window shows lines of received text, so the
+  // 220 x 200 default is too small. Floor: 400 x 200, the form's own Constraints.
+  if tr4w_WindowsArray[tw_DIGITALWINDOW_INDEX].WndRect.Right -
+     tr4w_WindowsArray[tw_DIGITALWINDOW_INDEX].WndRect.Left < 400 then
+     begin
+     tr4w_WindowsArray[tw_DIGITALWINDOW_INDEX].WndRect.Right :=
+       tr4w_WindowsArray[tw_DIGITALWINDOW_INDEX].WndRect.Left + 400;
+     end;
+  if tr4w_WindowsArray[tw_DIGITALWINDOW_INDEX].WndRect.Bottom -
+     tr4w_WindowsArray[tw_DIGITALWINDOW_INDEX].WndRect.Top < 200 then
+     begin
+     tr4w_WindowsArray[tw_DIGITALWINDOW_INDEX].WndRect.Bottom :=
+       tr4w_WindowsArray[tw_DIGITALWINDOW_INDEX].WndRect.Top + 200;
+     end;
 
   if tr4w_WindowsArray[tw_MAINWINDOW_INDEX].WndRect.Right = 0 then
      begin
@@ -6323,7 +6338,7 @@ begin
   LowordWparam := LoWord(menuID);
 
   if LowordWparam >= menu_windows_bandmap then
-    if LowordWparam <= menu_windows_rotator then
+    if LowordWparam <= menu_windows_digital then
        begin
        ID := WindowsType(LowordWparam - menu_windows_bandmap + 1);
 
@@ -8012,6 +8027,7 @@ const
     tw_HAMSCOREWINDOW_INDEX,   // Issue #783 Phase 4 -- HamScore status window
     tw_EXTLOGGERSWINDOW_INDEX, // 2026-11-24 -- External loggers window
     tw_ROTATORWINDOW_INDEX,
+    tw_DIGITALWINDOW_INDEX,
     tw_Dummy11
     );
 var
@@ -8158,6 +8174,11 @@ begin
      begin
      CreateTR4WRotatorWindow;
      lclForm := TR4WRotatorForm;
+     end
+  else if ID = tw_DIGITALWINDOW_INDEX then
+     begin
+     CreateTR4WDigitalWindow;
+     lclForm := TR4WDigitalForm;
      end
   else if ID = tw_POSTSCORESWINDOW_INDEX then
      begin

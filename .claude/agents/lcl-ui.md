@@ -1169,3 +1169,14 @@ Every other agent — each owns a window. `i18n` on any caption.
 - The warning colour is a rule in `RefreshMainWindowElementColors`' sweep, reading
   `GContestTimeLeftWarning`. Writing it only from the tick would be undone by the next sweep.
 - `ShowHint` is set in code: the panel's `.lfm` block belongs to `gen_main_elements.py`.
+
+## The Digital window (issue 460, 2026-12-13)
+
+- `uDigitalForm` (slot `tw_DIGITALWINDOW_INDEX`, Windows > Digital) draws a `TDigitalTokenizer`
+  in a stock `TPaintBox`. The tokenizer IS the data (words, calls, dupe flags), so its
+  `Invalidate` after a feed is the control asking for its own repaint, not the forbidden
+  shadow-data kind. No custom class is in the `.lfm`.
+- Bind the engine's text handler on show; unbind on close and in the destructor, never on
+  hide (`OnHide` fires on a minimise and the engine's text would be lost).
+- A click goes through `uDigitalClick` (call window via `PutCallToCallWindow`, exchange via
+  `SetEntryText`), then `FrmSetFocus`. Detail in `.claude/agents/fldigi.md`.

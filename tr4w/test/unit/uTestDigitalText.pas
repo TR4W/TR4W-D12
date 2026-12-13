@@ -145,7 +145,7 @@ begin
    words[3] := '5NN';
    words[4] := '73';
    words[5] := 'TEST';
-   words[6] := 'w4afc';
+   words[6] := '5nn';
    words[7] := 'W4AFCWXYZ';
    words[8] := '123';
    for i := 0 to 8 do
@@ -167,15 +167,17 @@ end;
 procedure TDigitalTextTests.Test_TheCalls;
 var
    i: integer;
-   calls: array[0..4] of AnsiString;
+   calls: array[0..6] of AnsiString;
 begin
    BeginTest('Test_TheCalls');
+   calls[5] := 'w4afc';
+   calls[6] := 've3xyz/p';
    calls[0] := 'W4AFC';
    calls[1] := 'K1ABC';
    calls[2] := 'VE3XYZ/P';
    calls[3] := 'N4KIN';
    calls[4] := 'W1AW';
-   for i := 0 to 4 do
+   for i := 0 to 6 do
       begin
       CheckTrue(DigitalWordIsCall(calls[i]), 'a call: ' + string(calls[i]));
       end;

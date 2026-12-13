@@ -15291,3 +15291,18 @@ msgstr ""
 #, fuzzy
 msgid "The message did not go to fldigi"
 msgstr ""
+
+#: uappstrings.sdigitalwindowtitle
+#, fuzzy
+msgid "Digital"
+msgstr ""
+
+#: uappstrings.sdigitalnotfldigi
+#, fuzzy
+msgid "Received text is shown when the digital engine is fldigi (Preferences, DIGITAL ENGINE)."
+msgstr ""
+
+#: uappstrings.sdigitalclickhint
+#, fuzzy
+msgid "Click a call: call window.  Click a word, or Ctrl+click a call: exchange.  Escape: stop sending."
+msgstr ""

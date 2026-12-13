@@ -1,0 +1,53 @@
+object frmDigital: TfrmDigital
+   Left = 0
+   Height = 260
+   Top = 0
+   Width = 560
+   BorderStyle = bsSizeToolWin
+   Caption = '(assigned at run time)'
+   ClientHeight = 260
+   ClientWidth = 560
+   Constraints.MinHeight = 200
+   Constraints.MinWidth = 400
+   KeyPreview = True
+   LCLVersion = '4.8.0.0'
+   OnClose = HandleClose
+   OnCreate = HandleCreate
+   OnKeyDown = HandleKeyDown
+   OnMouseWheel = HandleMouseWheel
+   OnResize = HandleResize
+   OnShow = HandleShow
+   object lblStatus: TLabel
+      Left = 0
+      Height = 18
+      Top = 0
+      Width = 560
+      Align = alTop
+      BorderSpacing.Left = 4
+      BorderSpacing.Right = 4
+      Caption = '(assigned at run time)'
+      WordWrap = True
+   end
+   object sbLines: TScrollBar
+      Left = 543
+      Height = 242
+      Top = 18
+      Width = 17
+      Align = alRight
+      Kind = sbVertical
+      PageSize = 1
+      TabStop = False
+      OnChange = HandleScroll
+   end
+   object pbText: TPaintBox
+      Left = 0
+      Height = 242
+      Top = 18
+      Width = 543
+      Align = alClient
+      Color = clWindow
+      ParentColor = False
+      OnMouseDown = HandleTextMouseDown
+      OnPaint = HandleTextPaint
+   end
+end

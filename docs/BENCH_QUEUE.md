@@ -1,5 +1,17 @@
 # Bench queue — what is waiting for a real run
 
+## Added 2026-12-13 -- WINDOWS > DIGITAL: FLDIGI'S TEXT, CLICKABLE (issue 460; lcl-ui, integrations)
+
+Never opened on screen; the form streams (Lint-LFMLoad) and the app builds.
+With DIGITAL ENGINE = FLDIGI and fldigi running, open Windows > Digital and check:
+- received text appears as lines; sent text in a differently tinted band; calls underlined in the highlight colour, a dupe call (this band and mode) grey and struck out;
+- the view follows new text; scrolled up (bar or wheel) it stays put while text arrives and the ring trims; scrolled back to the bottom it follows again;
+- click a call with the call window empty: the call, UPPER-CASED, goes in the call window; with a call there, a plain click replaces it, Ctrl+click appends it to the exchange; a plain word goes to the exchange (one space between words, the exchange field's lone ' ' treated as empty); focus returns to the entry fields;
+- Escape in the window stops fldigi transmitting (main.abort) and does not close it;
+- with DIGITAL ENGINE = MMTTY the window shows only its "is shown when the engine is fldigi" line;
+- the window's position and open state come back after a restart;
+- on Linux/macOS: the monospace font's hit-test (column = x div char width) lands on the word clicked.
+
 ## Added 2026-12-12 -- FLDIGI AS THE DIGITAL ENGINE (issue 460, stage 5; integrations, cw-keying)
 
 Needs a real fldigi (PSK31, output to a dummy load or the radio off the air), with fldigi's rig control set to NONE (norig) and Settings.Digital.Engine = FLDIGI. **fldigi's own PTT setting keys the radio; TR4W does not** (NY4I, 2026-12-12), so set fldigi's PTT (serial RTS/DTR, or the radio's own VOX) inside fldigi.
@@ -4653,21 +4665,6 @@ than sent.
 **Single-operator stations cannot be affected either way** -- the send is
 guarded on `NetIsConnected` -- but it is worth one start with no server to
 confirm nothing new appears in the log.
-
-### 3. LINUX: A NEW CONTEST LANDS IN `~/tr4w`
-
-`969d8a2d`. The AppImage mounted itself read-only and the contest log was being
-created beside the binary, so QSOs were NOT BEING SAVED.
-
-- [x] Create a contest on the Debian box. Its `.db` should be in `~/tr4w`, not
-  under `/tmp/.mount_...` (a new contest writes no `.cfg`). CONFIRMED 2026-12-12 on
-  Linux Mint, TR4W 5.1.16 (Jack, N4KIN): `/home/jack/tr4w/WINTER FIELD DAY 2026-12-12 N4KIN.db`.
-- [ ] Log a QSO, restart, and confirm it is still there.
-- [ ] "Download latest cty.dat" should succeed rather than failing with
-  *"Read-only file system"*.
-
-**Existing contests are unaffected** -- they keep pointing wherever their `.cfg`
-already lives. This changes where NEW ones are created.
 
 ### 4. WINDOWS: A SERIAL RADIO STILL OPENS
 

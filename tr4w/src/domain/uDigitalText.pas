@@ -26,9 +26,11 @@ http://www.gnu.org/licenses/gpl-3.0.txt
   TOKENS.  A word still being received is a dtkWord; when its terminator
   arrives it is classified and becomes a dtkCall if it is one.  So a view can
   show the half word at once and sees it change kind later.  A call is 3 to 8
-  characters of 0-9, A-Z and '/' with at least one digit and one letter A-Z,
-  and not a report word such as 5NN.  A lower case letter or any other byte
-  makes the word a plain word (the old rule's cpEnable went False on it).
+  characters of 0-9, A-Z, a-z and '/' with at least one digit and one letter,
+  and not a report word such as 5NN.  Lower case counts (NY4I, 2026-12-13:
+  PSK31 operators often type lower case); the token keeps its text as
+  received and the click glue upper-cases the call.  Any other byte makes the
+  word a plain word.
 
   LINES.  A line is one direction (RX or TX): a change of direction, CR or LF
   starts a new line, and so does a separator once a line is
@@ -158,10 +160,16 @@ function DigitalClickAction(const aToken: TDigitalToken;
 
 implementation
 
-(* Report words that pass the call shape.  Upper case, as received. *)
+uses
+   SysUtils;
+
+(* Report words that pass the call shape.  Compared in upper case. *)
 function DigitalWordIsAReportWord(const aWord: AnsiString): boolean;
+var
+   upperWord: AnsiString;
 begin
-   Result := (aWord = '5NN') or (aWord = '5NN/');
+   upperWord := AnsiString(UpperCase(string(aWord)));
+   Result := (upperWord = '5NN') or (upperWord = '5NN/');
 end;
 
 function DigitalWordIsCall(const aWord: AnsiString): boolean;
@@ -188,7 +196,7 @@ begin
          end
       else
          begin
-         if c in ['A'..'Z'] then
+         if c in ['A'..'Z', 'a'..'z'] then
             begin
             hasAlpha := True;
             end

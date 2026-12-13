@@ -1,0 +1,490 @@
+unit uDigitalForm;
+
+{$I ..\..\tr4w.inc}
+
+(* THE DIGITAL WINDOW (issue 460, stage 4): what the digital engine received
+  and sent, as lines of words, with the calls marked and clickable.
+
+  THE DATA IS IN A TDigitalTokenizer THE FORM OWNS, not in a control.  No LCL
+  control holds a line of individually coloured, individually clickable words
+  (a TListBox row is one string, a TMemo has one colour), so the pane is a
+  plain TPaintBox that draws the tokenizer's lines.  The pbText.Invalidate in
+  SyncView is therefore the control being told its source changed -- the one
+  case the "no forced Invalidate" rule leaves -- and it is asked only when the
+  tokenizer's Version moved.  The whole box is repainted (a TGraphicControl
+  has no rectangle invalidate without its parent's handle); OnPaint draws only
+  the rows inside the clip rectangle, so a repaint costs the visible rows.
+
+  BINDING.  The engine has ONE text handler (uDigitalEngine.SetDigitalTextHandler,
+  kept across an engine change).  It is bound on show and unbound on CLOSE and in
+  the destructor -- never on hide, because OnHide fires on a minimise and the
+  engine's text read while unbound is gone.  The tokenizer is not cleared on
+  show (a show follows every restore).
+
+  DRAWING.  A monospace font, so a token's column is its byte offset and a
+  click is hit-tested by arithmetic.  A byte outside printable ASCII is drawn
+  as '?' (the canvas reads UTF-8; a raw high byte is not); the token keeps its
+  text.  Received lines draw clWindowText on clWindow, sent lines clInfoText on
+  clInfoBk; a call is clHighlight and underlined; a dupe call clGrayText and
+  struck out.  All system colours: no palette role is used for this yet.
+
+  SCROLLING.  The view follows the newest line until the operator scrolls up
+  (scroll bar or wheel); scrolled to the bottom again, it follows again.  When
+  the ring trims lines off the top while the operator is reading, the top line
+  moves up by the number trimmed so the text under his eye stays put.
+
+  DUPES.  OnClassifyCall asks VisibleLog.CallIsADupe on the active band and
+  mode, ONCE, when the word becomes a call: a call logged later is not
+  re-marked in lines already drawn.
+
+  Escape stops the engine's transmission (TDigitalEngine.Abort); it does not
+  close this window. *)
+
+interface
+
+uses
+   Classes, Controls, Forms, Graphics, StdCtrls, ExtCtrls,
+   uDigitalText;
+
+type
+   TfrmDigital = class(TForm)
+      lblStatus: TLabel;
+      sbLines: TScrollBar;
+      pbText: TPaintBox;
+      procedure HandleCreate(Sender: TObject);
+      procedure HandleShow(Sender: TObject);
+      procedure HandleClose(Sender: TObject; var CloseAction: TCloseAction);
+      procedure HandleKeyDown(Sender: TObject; var Key: word; Shift: TShiftState);
+      procedure HandleMouseWheel(Sender: TObject; Shift: TShiftState;
+                                 WheelDelta: integer; MousePos: TPoint;
+                                 var Handled: boolean);
+      procedure HandleResize(Sender: TObject);
+      procedure HandleScroll(Sender: TObject);
+      procedure HandleTextMouseDown(Sender: TObject; Button: TMouseButton;
+                                    Shift: TShiftState; X, Y: integer);
+      procedure HandleTextPaint(Sender: TObject);
+   private
+      FTokens:       TDigitalTokenizer;
+      FBound:        boolean;    (* our handler is the engine's text handler *)
+      FTopLine:      integer;    (* the tokenizer line drawn in the first row *)
+      FFollow:       boolean;    (* the view follows the newest line *)
+      FSeenTrimmed:  integer;    (* TrimmedCount at the last SyncView *)
+      FDrawnVersion: integer;    (* the tokenizer Version the box last drew *)
+      FSettingBar:   boolean;    (* sbLines is being set by code, not dragged *)
+      procedure BindEngine;
+      procedure UnbindEngine;
+      procedure HandleText(const aText: AnsiString; aIsTx: boolean);
+      function  ClassifyCall(const aCall: AnsiString): boolean;
+      function  RowHeight: integer;
+      function  CharWidth: integer;
+      function  VisibleRows: integer;
+      function  MaxTopLine: integer;
+      procedure SyncView;
+      procedure UpdateScrollBar;
+      function  TokenAt(aX, aY: integer): TDigitalToken;
+   public
+      destructor Destroy; override;
+      (* The tokenizer the window draws.  For tests. *)
+      property Tokens: TDigitalTokenizer read FTokens;
+   end;
+
+var
+   TR4WDigitalForm: TfrmDigital = nil;
+
+procedure CreateTR4WDigitalWindow;
+
+implementation
+
+{$R *.lfm}
+
+uses
+   SysUtils, Math, LCLType,
+   VC,                 (* tw_DIGITALWINDOW_INDEX, CallString *)
+   MainUnit,           (* CloseTR4WWindow, FrmSetFocus *)
+   LogWind,            (* ActiveBand, ActiveMode *)
+   LogEdit,            (* VisibleLog *)
+   uAppStrings,
+   uSettingsModel,     (* Settings.Digital.Engine *)
+   uDigitalEngine,     (* SetDigitalTextHandler, ActiveDigitalEngine *)
+   uDigitalProgram,    (* DigitalEngineIsFldigi *)
+   uDigitalClick,      (* ApplyDigitalClick, DigitalCallForCallWindow *)
+   uPlatformFonts,     (* MonospaceFontName *)
+   uLCLFormHelpers;    (* LeaveFormUnowned, TextHeightInFont, TextWidthInFont *)
+
+const
+   TEXT_LEFT_PAD = 2;
+   WHEEL_LINES   = 3;
+
+(* The bytes as the canvas may draw them: printable ASCII kept, anything else
+  '?'.  One byte in, one byte out, so the column arithmetic holds. *)
+function PrintableText(const aText: AnsiString): AnsiString;
+var
+   i: integer;
+begin
+   Result := aText;
+   for i := 1 to Length(Result) do
+      begin
+      if (Result[i] < #32) or (Result[i] > #126) then
+         begin
+         Result[i] := '?';
+         end;
+      end;
+end;
+
+destructor TfrmDigital.Destroy;
+begin
+   UnbindEngine;
+   if TR4WDigitalForm = Self then
+      begin
+      TR4WDigitalForm := nil;
+      end;
+   FTokens.Free;
+   FTokens := nil;
+   inherited Destroy;
+end;
+
+procedure TfrmDigital.HandleCreate(Sender: TObject);
+begin
+   Caption := SDigitalWindowTitle;
+   lblStatus.Caption := SDigitalClickHint;
+   pbText.Font.Name := MonospaceFontName;
+   pbText.Hint := SDigitalClickHint;
+   pbText.ShowHint := True;
+   FTokens := TDigitalTokenizer.Create;
+   FTokens.OnClassifyCall := ClassifyCall;
+   FFollow := True;
+   FTopLine := 0;
+   FSeenTrimmed := 0;
+   FDrawnVersion := -1;
+end;
+
+procedure TfrmDigital.HandleShow(Sender: TObject);
+begin
+   if DigitalEngineIsFldigi(Settings.Digital.Engine) then
+      begin
+      lblStatus.Caption := SDigitalClickHint;
+      end
+   else
+      begin
+      lblStatus.Caption := SDigitalNotFldigi;
+      end;
+   BindEngine;
+   SyncView;
+end;
+
+procedure TfrmDigital.HandleClose(Sender: TObject; var CloseAction: TCloseAction);
+begin
+   CloseAction := caHide;
+   UnbindEngine;
+   CloseTR4WWindow(tw_DIGITALWINDOW_INDEX);
+end;
+
+procedure TfrmDigital.HandleKeyDown(Sender: TObject; var Key: word; Shift: TShiftState);
+var
+   engine: TDigitalEngine;
+begin
+   if Key = VK_ESCAPE then
+      begin
+      Key := 0;
+      engine := ActiveDigitalEngine;
+      if engine <> nil then
+         begin
+         engine.Abort;
+         end;
+      end;
+end;
+
+procedure TfrmDigital.HandleMouseWheel(Sender: TObject; Shift: TShiftState;
+                                       WheelDelta: integer; MousePos: TPoint;
+                                       var Handled: boolean);
+var
+   steps: integer;
+begin
+   Handled := True;
+   steps := WheelDelta div 120;
+   if steps = 0 then
+      begin
+      steps := Sign(WheelDelta);
+      end;
+   FTopLine := EnsureRange(FTopLine - steps * WHEEL_LINES, 0, MaxTopLine);
+   FFollow := FTopLine >= MaxTopLine;
+   UpdateScrollBar;
+   pbText.Invalidate;
+end;
+
+procedure TfrmDigital.HandleResize(Sender: TObject);
+begin
+   if FTokens = nil then
+      begin
+      Exit;
+      end;
+   SyncView;
+end;
+
+procedure TfrmDigital.HandleScroll(Sender: TObject);
+begin
+   if FSettingBar then
+      begin
+      Exit;
+      end;
+   FTopLine := EnsureRange(sbLines.Position, 0, MaxTopLine);
+   FFollow := FTopLine >= MaxTopLine;
+   pbText.Invalidate;
+end;
+
+procedure TfrmDigital.HandleTextMouseDown(Sender: TObject; Button: TMouseButton;
+                                          Shift: TShiftState; X, Y: integer);
+var
+   token: TDigitalToken;
+begin
+   if Button <> mbLeft then
+      begin
+      Exit;
+      end;
+   token := TokenAt(X, Y);
+   if ApplyDigitalClick(token, ssCtrl in Shift) <> dcaNone then
+      begin
+      (* The operator's next key belongs to the entry fields. *)
+      FrmSetFocus;
+      end;
+end;
+
+procedure TfrmDigital.HandleTextPaint(Sender: TObject);
+var
+   cnv:       TCanvas;
+   rowH:      integer;
+   charW:     integer;
+   row:       integer;
+   lineIndex: integer;
+   line:      TDigitalLine;
+   token:     TDigitalToken;
+   i:         integer;
+   x:         integer;
+   y:         integer;
+   text:      AnsiString;
+   back:      TColor;
+   fore:      TColor;
+   clip:      TRect;
+begin
+   cnv := pbText.Canvas;
+   cnv.Font := pbText.Font;
+   rowH := RowHeight;
+   charW := CharWidth;
+   clip := cnv.ClipRect;
+
+   cnv.Brush.Style := bsSolid;
+   cnv.Brush.Color := clWindow;
+   cnv.FillRect(clip);
+
+   row := 0;
+   lineIndex := FTopLine;
+   while lineIndex < FTokens.LineCount do
+      begin
+      y := row * rowH;
+      if y >= pbText.ClientHeight then
+         begin
+         Break;
+         end;
+      if (y + rowH > clip.Top) and (y < clip.Bottom) then
+         begin
+         line := FTokens.Line[lineIndex];
+         if line.IsTx then
+            begin
+            back := clInfoBk;
+            fore := clInfoText;
+            cnv.Brush.Style := bsSolid;
+            cnv.Brush.Color := back;
+            cnv.FillRect(Rect(0, y, pbText.ClientWidth, y + rowH));
+            end
+         else
+            begin
+            fore := clWindowText;
+            end;
+         cnv.Brush.Style := bsClear;
+         x := TEXT_LEFT_PAD;
+         for i := 0 to line.TokenCount - 1 do
+            begin
+            token := line.Tokens[i];
+            text := PrintableText(token.Text);
+            if token.Kind = dtkCall then
+               begin
+               if token.Dupe then
+                  begin
+                  cnv.Font.Color := clGrayText;
+                  cnv.Font.Style := [fsStrikeOut];
+                  end
+               else
+                  begin
+                  cnv.Font.Color := clHighlight;
+                  cnv.Font.Style := [fsUnderline];
+                  end;
+               end
+            else
+               begin
+               cnv.Font.Color := fore;
+               cnv.Font.Style := [];
+               end;
+            if token.Kind <> dtkSpace then
+               begin
+               cnv.TextOut(x, y + 1, text);
+               end;
+            x := x + Length(text) * charW;
+            end;
+         end;
+      Inc(row);
+      Inc(lineIndex);
+      end;
+   FDrawnVersion := FTokens.Version;
+end;
+
+procedure TfrmDigital.BindEngine;
+begin
+   if not FBound then
+      begin
+      SetDigitalTextHandler(HandleText);
+      FBound := True;
+      end;
+end;
+
+procedure TfrmDigital.UnbindEngine;
+begin
+   if FBound then
+      begin
+      SetDigitalTextHandler(nil);
+      FBound := False;
+      end;
+end;
+
+procedure TfrmDigital.HandleText(const aText: AnsiString; aIsTx: boolean);
+begin
+   if FTokens = nil then
+      begin
+      Exit;
+      end;
+   FTokens.Feed(aText, aIsTx);
+   SyncView;
+end;
+
+function TfrmDigital.ClassifyCall(const aCall: AnsiString): boolean;
+var
+   upper: AnsiString;
+   call:  CallString;
+begin
+   Result := False;
+   if VisibleLog = nil then
+      begin
+      Exit;
+      end;
+   if not DigitalCallForCallWindow(aCall, upper) then
+      begin
+      Exit;
+      end;
+   call := CallString(upper);
+   Result := VisibleLog.CallIsADupe(call, ActiveBand, ActiveMode);
+end;
+
+function TfrmDigital.RowHeight: integer;
+begin
+   Result := Max(1, TextHeightInFont(pbText.Font, 'Wg') + 2);
+end;
+
+function TfrmDigital.CharWidth: integer;
+begin
+   Result := Max(1, TextWidthInFont(pbText.Font, 'W'));
+end;
+
+function TfrmDigital.VisibleRows: integer;
+begin
+   Result := Max(1, pbText.ClientHeight div RowHeight);
+end;
+
+function TfrmDigital.MaxTopLine: integer;
+begin
+   Result := Max(0, FTokens.LineCount - VisibleRows);
+end;
+
+(* Bring the view in line with the tokenizer: keep the reader's place across
+  a trim, follow the newest line when following, and repaint when the text
+  changed. *)
+procedure TfrmDigital.SyncView;
+var
+   trimmed: integer;
+begin
+   trimmed := FTokens.TrimmedCount - FSeenTrimmed;
+   FSeenTrimmed := FTokens.TrimmedCount;
+   if FFollow then
+      begin
+      FTopLine := MaxTopLine;
+      end
+   else
+      begin
+      FTopLine := EnsureRange(FTopLine - trimmed, 0, MaxTopLine);
+      end;
+   UpdateScrollBar;
+   if FTokens.Version <> FDrawnVersion then
+      begin
+      pbText.Invalidate;
+      end;
+end;
+
+procedure TfrmDigital.UpdateScrollBar;
+var
+   rows: integer;
+begin
+   rows := VisibleRows;
+   FSettingBar := True;
+   try
+      sbLines.Min := 0;
+      sbLines.Max := Max(0, FTokens.LineCount - 1);
+      sbLines.PageSize := Min(rows, sbLines.Max + 1);
+      sbLines.LargeChange := Max(1, rows);
+      sbLines.Position := FTopLine;
+   finally
+      FSettingBar := False;
+   end;
+end;
+
+function TfrmDigital.TokenAt(aX, aY: integer): TDigitalToken;
+var
+   lineIndex: integer;
+   column:    integer;
+   start:     integer;
+   i:         integer;
+   line:      TDigitalLine;
+   token:     TDigitalToken;
+begin
+   Result := nil;
+   if (aX < TEXT_LEFT_PAD) or (aY < 0) then
+      begin
+      Exit;
+      end;
+   lineIndex := FTopLine + aY div RowHeight;
+   if lineIndex >= FTokens.LineCount then
+      begin
+      Exit;
+      end;
+   column := (aX - TEXT_LEFT_PAD) div CharWidth;
+   line := FTokens.Line[lineIndex];
+   start := 0;
+   for i := 0 to line.TokenCount - 1 do
+      begin
+      token := line.Tokens[i];
+      if column < start + Length(token.Text) then
+         begin
+         Result := token;
+         Exit;
+         end;
+      start := start + Length(token.Text);
+      end;
+end;
+
+procedure CreateTR4WDigitalWindow;
+begin
+   if TR4WDigitalForm = nil then
+      begin
+      TR4WDigitalForm := TfrmDigital.Create(Application);
+      LeaveFormUnowned(TR4WDigitalForm);
+      end;
+end;
+
+end.

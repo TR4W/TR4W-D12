@@ -152,6 +152,20 @@ What is NOT built: fldigi's logbook, a TR4W rig server for
 fldigi (option 2, approved as sound, unscheduled), the other modems' TX-end behaviour
 (only PSK read), and any capture from a real fldigi (BENCH_QUEUE.md lists them).
 
+**THE DIGITAL WINDOW, BUILT 2026-12-13 (not yet run on a real fldigi).**
+`tw_DIGITALWINDOW_INDEX` (slot 23, menu id 10222, Windows > Digital), the designed form
+`src/ui/lcl/uDigitalForm`. It owns a `TDigitalTokenizer`, binds `SetDigitalTextHandler` on
+show and unbinds on CLOSE and in its destructor (never on hide: a minimise). A `TPaintBox`
+draws the lines in a monospace font, so a click is hit-tested by byte column; repaint is a
+whole-box `Invalidate` when `Version` moved (the per-line `Revision` is not used yet). A
+click goes through `src/uDigitalClick.ApplyDigitalClick` (unit tested in
+`uTestDigitalClick`): the call upper-cased and refused past `CallstringLength` into
+`MainUnit.PutCallToCallWindow`, a word appended to `TR4WExchangeEdit` by `SetEntryText`
+(its OnChange runs `ExchangeWindowChange`). Dupes: `VisibleLog.CallIsADupe` on the active
+band and mode, asked once per word, so not re-marked after a later QSO or band change.
+Escape calls `ActiveDigitalEngine.Abort`. With any other engine it shows one line saying
+text appears with fldigi.
+
 **A GAP FOUND IN STAGE 6, NOT OURS:** nothing in the tree dispatches MMTTY's registered
 window message to `uMMTTY.mmttyProcessMessage` (D7 did it in its `.dpr` WndProc), so
 `mmttyTXIsOn` is never true and MMTTY's TX-end and Escape paths cannot fire at run time.

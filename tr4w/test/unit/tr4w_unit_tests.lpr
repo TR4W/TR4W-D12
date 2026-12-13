@@ -657,6 +657,8 @@ uses
    uTestDigitalWiring in 'uTestDigitalWiring.pas',
    uTestDigitalSettings in 'uTestDigitalSettings.pas',
    uTestDigitalText in 'uTestDigitalText.pas',
+   uDigitalClick in '..\..\src\uDigitalClick.pas',
+   uTestDigitalClick in 'uTestDigitalClick.pas',
    uTestCPUKeyerRing in 'uTestCPUKeyerRing.pas',
    uTestKeyerPortApply in 'uTestKeyerPortApply.pas',
    uRadioIcom78 in '..\..\src\radioFactory\uRadioIcom78.pas',
@@ -1572,6 +1574,7 @@ begin
    RegisterSuite(TDigitalSettingsTests.Create('DigitalSettings'));
    RegisterSuite(TDigitalProgramTests.Create('DigitalProgram'));
    RegisterSuite(TDigitalTextTests.Create('DigitalText'));
+   RegisterSuite(TDigitalClickTests.Create('DigitalClick'));
    RegisterSuite(TFldigiLinkTests.Create('FldigiLink'));
    RegisterSuite(TFldigiEngineTests.Create('FldigiEngine'));
    RegisterSuite(TCPUKeyerRingTests.Create('CPUKeyerRing'));

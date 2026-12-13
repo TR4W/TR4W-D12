@@ -2807,6 +2807,12 @@ resourcestring
    SFldigiLinkUp              = 'fldigi is answering again';
    SFldigiRefused             = 'Message not sent: fldigi is not answering';
    SFldigiSendFailed          = 'The message did not go to fldigi';
+   (* THE DIGITAL WINDOW (issue 460): its title (also its Windows menu row),
+     the line shown when the selected engine is not fldigi, and the line that
+     says what a click does. *)
+   SDigitalWindowTitle        = 'Digital';
+   SDigitalNotFldigi          = 'Received text is shown when the digital engine is fldigi (Preferences, DIGITAL ENGINE).';
+   SDigitalClickHint          = 'Click a call: call window.  Click a word, or Ctrl+click a call: exchange.  Escape: stop sending.';
 
    SRadioConnNoDriver         ='Radio "%s" is not connected: no driver could be built for type "%s" on a %s connection. Open Preferences, Radios, and choose its type again.';
 
