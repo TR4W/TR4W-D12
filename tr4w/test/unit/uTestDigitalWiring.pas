@@ -30,6 +30,7 @@ uses
 type
    TDigitalWiringTests = class(TTestCase)
    protected
+      procedure Test_ADigitalMessageEndsWithoutCWByCAT;
       procedure Test_EscapeInDigitalAbortsABusyEngine;
       procedure Test_EscapeInDigitalWithNothingSentDoesNothing;
       procedure Test_EscapeOutsideDigitalNeverAsksTheEngine;
@@ -52,6 +53,8 @@ uses
    uMMTTY,          (* MMTTY.mmttyTXIsOn *)
    LogCW,           (* StopDigitalMessageOnEscape, DigitalMessageBusy, DigitalMessageEndedJob *)
    LogWind,         (* ActiveMode *)
+   LogSend,         (* SendCrypticCWString *)
+   uSettingsModel,  (* Settings.Contest.DigitalModeEnable *)
    VC;              (* ModeType *)
 
 type
@@ -60,7 +63,10 @@ type
    public
       Log: string;
       Busy: boolean;
+      Sent: string;
+      Ends: integer;
       procedure SendText(const aText: AnsiString); override;
+      procedure EndMessage; override;
       procedure Abort; override;
       function IsBusy: boolean; override;
       function Name: string; override;
@@ -73,6 +79,12 @@ var
 procedure TWiringEngine.SendText(const aText: AnsiString);
 begin
    Log := Log + 'Send;';
+   Sent := Sent + string(aText);
+end;
+
+procedure TWiringEngine.EndMessage;
+begin
+   Inc(Ends);
 end;
 
 procedure TWiringEngine.Abort;
@@ -111,6 +123,37 @@ end;
 
 procedure IgnorePTTOn;
 begin
+end;
+
+(* THE BENCH FAILURE, 2026-12-13: F1 in Digital sent nothing to fldigi.  The
+  end-of-message marker SendCrypticCWString appends was CW-by-CAT only, so with
+  CW by CAT off EndMessage never ran and the engine held the text for ever.
+  Every other test here sent the marker by hand; this one drives the REAL
+  sender, with no CW-by-CAT radio, and wants the text and exactly one end. *)
+procedure TDigitalWiringTests.Test_ADigitalMessageEndsWithoutCWByCAT;
+var
+   fake: TWiringEngine;
+   saved: TDigitalEngine;
+   savedMode: ModeType;
+   savedEnable: boolean;
+begin
+   BeginTest('a digital message through SendCrypticCWString ends the message with CW by CAT off');
+   fake := TWiringEngine.Create;
+   saved := InstallDigitalEngine(fake);
+   savedMode := ActiveMode;
+   savedEnable := Settings.Contest.DigitalModeEnable;
+   try
+      ActiveMode := Digital;
+      Settings.Contest.DigitalModeEnable := True;
+      SendCrypticCWString('CQ TEST');
+      CheckEquals('CQ TEST', fake.Sent, 'the message text reached the engine');
+      CheckEquals(1, fake.Ends, 'EndMessage ran exactly once, with no CW-by-CAT radio');
+   finally
+      Settings.Contest.DigitalModeEnable := savedEnable;
+      ActiveMode := savedMode;
+      InstallDigitalEngine(saved);
+      fake.Free;
+   end;
 end;
 
 procedure TDigitalWiringTests.Test_EscapeInDigitalAbortsABusyEngine;
@@ -396,6 +439,7 @@ end;
 
 procedure TDigitalWiringTests.RunAllTests;
 begin
+   Test_ADigitalMessageEndsWithoutCWByCAT;
    Test_EscapeInDigitalAbortsABusyEngine;
    Test_EscapeInDigitalWithNothingSentDoesNothing;
    Test_EscapeOutsideDigitalNeverAsksTheEngine;
