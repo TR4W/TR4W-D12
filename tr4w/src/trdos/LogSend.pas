@@ -47,21 +47,83 @@ utils_text,
   uWinKey,
   SysUtils
   ,
-  uTR4WStrings;
+  uTR4WStrings,
+  uSettingsModel;   // Settings.Cw.SendCompleteFourLetterCall; TR4WSettings for SerialNumberText
 
 procedure SendCrypticDVPString(SendString: ShortString);
 procedure SendCrypticCWString(SendString: Str160);
 procedure SendDVKMessage(Message: Str20);
+
+(* THE SERIAL NUMBER AS A MESSAGE SENDS IT -- the '#' arm's padding and cut
+  numbers, lifted out of SendCrypticCWString (issue 460, stage 3) so a test
+  can ask it without a keyer.
+
+  In Digital mode the DIGITAL options decide (Settings.Digital.CutNumbers and
+  LeadingZeroCharacter, NY4I: defaults off and '0'); in every other mode the
+  CW ones do, exactly as before. The pad WIDTH (Cw.LeadingZeros) and the digit
+  map of a cut number (Cw.Short0/1/2/9) are shared: there are no digital
+  copies of those. *)
+function SerialNumberText(aQSONumber: integer; aMode: ModeType;
+                          aSettings: TR4WSettings): Str80;
+
 implementation
 
 uses uTelnet,
-  uSettingsModel,   // Settings.Cw.SendCompleteFourLetterCall
   MainUnit,
   FCONTEST,         // SentMyState -- the state sent, design 7.11 (M9a)
   uRoverState,      // RovingCall -- {ROVERCALL}, issues 133 and 87
   uMessageText,     // MessageWordAt -- the brace words (2026-11-20)
   uAppStrings,      // SMessageNameNotSentSayHiOff
   uNet;             // ExpandNetPassWords -- {PASS B} and friends (issue 71)
+
+function SerialNumberText(aQSONumber: integer; aMode: ModeType;
+                          aSettings: TR4WSettings): Str80;
+var
+   padCharacter: AnsiChar;
+   cutNumbers: boolean;
+   CharPointer: integer;
+begin
+   if aMode = Digital then
+      begin
+      padCharacter := aSettings.Digital.LeadingZeroCharacter;
+      cutNumbers   := aSettings.Digital.CutNumbers;
+      end
+   else
+      begin
+      padCharacter := aSettings.Cw.LeadingZeroCharacter;
+      cutNumbers   := aSettings.Cw.ShortIntegers;
+      end;
+
+   Result := QSONumberString(aQSONumber);
+
+   while aSettings.Cw.LeadingZeros > length(Result) do
+      begin
+      Result := padCharacter + Result;
+      end;
+
+   if cutNumbers then
+      begin
+      for CharPointer := 1 to length(Result) do
+         begin
+         if Result[CharPointer] = '0' then
+            begin
+            Result[CharPointer] := aSettings.Cw.Short0;
+            end;
+         if Result[CharPointer] = '1' then
+            begin
+            Result[CharPointer] := aSettings.Cw.Short1;
+            end;
+         if Result[CharPointer] = '2' then
+            begin
+            Result[CharPointer] := aSettings.Cw.Short2;
+            end;
+         if Result[CharPointer] = '9' then
+            begin
+            Result[CharPointer] := aSettings.Cw.Short9;
+            end;
+         end;
+      end;
+end;
 
 procedure SendCrypticDVPString(SendString: ShortString);
 
@@ -141,7 +203,7 @@ procedure SendCrypticCWString(SendString: Str160);
   be sent on the new inactive radio (which is probably what you want).   }
 
 var
-  CharPointer, NumberCharsBeingSent, CharacterCount, QSONumber: integer;
+  NumberCharsBeingSent, CharacterCount, QSONumber: integer;
   Result, Offset                 : integer;
   Key                                   : Char;
   SendChar, TempChar                    : AnsiChar;
@@ -272,35 +334,7 @@ begin
                   end;
                end;
 
-            TempString := QSONumberString(QSONumber);
-
-            while Settings.Cw.LeadingZeros > length(TempString) do
-               begin
-               TempString := Settings.Cw.LeadingZeroCharacter + TempString;
-               end;
-              if Settings.Cw.ShortIntegers then
-                 begin
-                 for CharPointer := 1 to length(TempString) do
-                    begin
-                    if TempString[CharPointer] = '0' then
-                       begin
-                       TempString[CharPointer] := Settings.Cw.Short0;
-                       end;
-                    if TempString[CharPointer] = '1' then
-                       begin
-                       TempString[CharPointer] := Settings.Cw.Short1;
-                       end;
-                    if TempString[CharPointer] = '2' then
-                       begin
-                       TempString[CharPointer] := Settings.Cw.Short2;
-                       end;
-                    if TempString[CharPointer] = '9' then
-                       begin
-                       TempString[CharPointer] := Settings.Cw.Short9;
-                       end;
-                    end;
-                 end;
-
+            TempString := SerialNumberText(QSONumber, ActiveMode, Settings);
 
             AddStringToBuffer(TempString, Config.CWTone);
           end;

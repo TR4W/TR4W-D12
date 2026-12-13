@@ -48,6 +48,29 @@ messages today go through the CW and voice paths (`cw-keying` agent, `LogCW`); w
 a keyboard-mode message is a new strategy there or a separate path beside it needs a
 proposal for NY4I. Involve `cw-keying` before writing one.
 
+## Radio ownership (NY4I, 2026-12-12)
+
+**TR4W owns the radio. First release: fldigi runs with NO rig control** (its `norig`
+back end); TR4W serves nothing to it. A later option, approved as sound but not
+scheduled: TR4W answers the flrig XML-RPC `rig.*` calls fldigi makes
+(`fldigi/src/rigcontrol/xmlrpc_rig.cxx`), so fldigi follows TR4W. fldigi's source is
+cloned at `C:\Users\toms\projects\fldigi` (a Windows checkout; one PDF path is
+invalid there and was skipped, the code is complete).
+
+## Verified from fldigi's source (2026-12-12; checkout at C:\Users\toms\projects\fldigi)
+
+- **fldigi does NOT return to receive when its TX text runs out** (the PSK modem sends
+  idle bits). TX ends on the `^r` token (`get_tx_char`, `src/dialogs/fl_digi.cxx:9770`)
+  or on `main.rx` / `main.abort`. **Every message the fldigi engine sends must end with
+  `^r`; a literal `^` is `^^`.** Other modems are unverified.
+- `main.tx`, `main.rx`, `main.tune`, `main.abort` are n:n (`src/network/xmlrpc.cxx`
+  1703-1766); `main.abort` acts only in TX or TUNE and drops the queue; `text.add_tx` is
+  n:s and does not start TX; `main.get_trx_state` is s:n (TX, RX or OTHER).
+- fldigi decodes only the five named XML entities; control characters need
+  `text.add_tx_bytes` (base64), where a NUL truncates.
+- The client unit is `tr4w/src/domain/uFldigiXmlRpc.pas` (pure builders and parsers, a
+  thin `TFldigiXmlRpcClient`); its header carries the method table with source lines.
+
 ## Rules that hold from the start
 
 - **Out of process.** fldigi is its own program; TR4W talks to it over a socket.

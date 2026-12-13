@@ -405,6 +405,31 @@ msgctxt "TC_HELP_DEBUG_LOG_LEVEL"
 msgid "Normally set to NONE. Support may request the following options: NONE, FATAL, ERROR, WARN, INFO, DEBUG, and TRACE. Check TR4W directory for file named tr4w.log"
 msgstr "Normally set to NONE. Support may request the following options: NONE, FATAL, ERROR, WARN, INFO, DEBUG, and TRACE. Check TR4W directory for file named tr4w.log"
 
+#. Config command: DIGITAL CUT NUMBERS   (default: FALSE)
+msgctxt "TC_HELP_DIGITAL_CUT_NUMBERS"
+msgid "TRUE sends cut numbers in a digital message, using the same SHORT 0, SHORT 1, SHORT 2 and SHORT 9 characters as CW. Default FALSE: a digital message sends plain digits, whatever SHORT INTEGERS says for CW."
+msgstr "TRUE sends cut numbers in a digital message, using the same SHORT 0, SHORT 1, SHORT 2 and SHORT 9 characters as CW. Default FALSE: a digital message sends plain digits, whatever SHORT INTEGERS says for CW."
+
+#. Config command: DIGITAL ENGINE   (default: MMTTY)
+msgctxt "TC_HELP_DIGITAL_ENGINE"
+msgid "The program a digital message is sent through: MMTTY or FLDIGI. Default MMTTY. The FLDIGI choice is not built yet; until it is, messages still go to MMTTY and the log says so once."
+msgstr "The program a digital message is sent through: MMTTY or FLDIGI. Default MMTTY. The FLDIGI choice is not built yet; until it is, messages still go to MMTTY and the log says so once."
+
+#. Config command: DIGITAL FLDIGI HOST   (default: 127.0.0.1)
+msgctxt "TC_HELP_DIGITAL_FLDIGI_HOST"
+msgid "The address of the computer running fldigi, for DIGITAL ENGINE = FLDIGI. Default 127.0.0.1, this computer."
+msgstr "The address of the computer running fldigi, for DIGITAL ENGINE = FLDIGI. Default 127.0.0.1, this computer."
+
+#. Config command: DIGITAL FLDIGI PORT   (default: 7362)
+msgctxt "TC_HELP_DIGITAL_FLDIGI_PORT"
+msgid "The port fldigi's XML-RPC server listens on, for DIGITAL ENGINE = FLDIGI. Default 7362, fldigi's own default."
+msgstr "The port fldigi's XML-RPC server listens on, for DIGITAL ENGINE = FLDIGI. Default 7362, fldigi's own default."
+
+#. Config command: DIGITAL LEADING ZERO CHARACTER   (default: 0)
+msgctxt "TC_HELP_DIGITAL_LEADING_ZERO_CHARACTER"
+msgid "The character that pads a serial number to LEADING ZEROS places in a digital message. Default 0. LEADING ZERO CHARACTER is the CW setting and is not used in a digital message."
+msgstr "The character that pads a serial number to LEADING ZEROS places in a digital message. Default 0. LEADING ZERO CHARACTER is the CW setting and is not used in a digital message."
+
 #. Config command: DIGITAL MODE ENABLE   (default: FALSE)
 msgctxt "TC_HELP_DIGITAL_MODE_ENABLE"
 msgid "When this parameter is TRUE, you can select DIG as a mode when using the alt-M command. DIG is treated as a distinct mode, separate from CW and SSB. This feature is intended to allow you to log digital QSOs made during the ARRL Field Day."

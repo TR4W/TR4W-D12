@@ -347,9 +347,15 @@ begin
    BeginTest('Alt-P: the title says which messages and which mode (issue 394)');
    CheckEquals('List: CQ (CW)',
                string(MessageWindowTitle('List', CQMsgWin, CW)));
-   CheckEquals('List: Search and pounce / Exchange (CW)',
+   (* CHANGED DELIBERATELY, issue #460: digital has its own CQ/EX banks
+     (it showed the CW memories, and the title said CW). Its OTHER messages
+     are still the CW ones. *)
+   CheckEquals('List: Search and pounce / Exchange (DIG)',
                string(MessageWindowTitle('List', ExMsgWin, Digital)),
-               'digital shows the CW memories');
+               'digital shows its own memories');
+   CheckEquals('List: Other messages (CW)',
+               string(MessageWindowTitle('List', OtherMsgWin, Digital)),
+               'digital''s other messages are the CW ones');
    CheckEquals('List: Other messages (SSB)',
                string(MessageWindowTitle('List', OtherMsgWin, Phone)));
 end;

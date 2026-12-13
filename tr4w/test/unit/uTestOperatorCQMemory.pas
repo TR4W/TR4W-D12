@@ -125,6 +125,12 @@ type
       procedure Test_R3_AKeyNoLongerEditedLeavesNoEditedRow;
       procedure Test_R3_AnUnknownRowIsSkippedAndTheRestRestore;
       procedure Test_R3_ARestoredEditIsCapturedAsAnEditAgain;
+      (* Issue #460: the DIGITAL bank. *)
+      procedure Test_460_ADigitalRowRoundTripsThroughTheLog;
+      procedure Test_460_CWAndDigitalEditsDoNotLeak;
+      procedure Test_460_TheDigitalBankIsSeededOnceAndNeverOverwritten;
+      procedure Test_460_ACfgDKeyNamesTheDigitalRow;
+      procedure Test_460_TheCWAndPhoneWalkSkipsADigitalRow;
       (* The program's memories, captions and messages, kept and put back. *)
       procedure SaveProgramMemories;
       procedure RestoreProgramMemories;
@@ -895,15 +901,18 @@ end;
 (* ------------------------------------------------- R3: focused cases *)
 
 (* CW AND PHONE ARE TWO ROWS. Distinct text on one key comes back distinct; a
-   CW-only edit does not reach the Phone key; and a DIG edit is the CW
-   memory (the accessors fold Digital into CW), recorded under CW only. *)
+   CW-only edit does not reach the Phone key; and a DIG edit is the DIGITAL
+   row, recorded under DIGITAL only.
+   CHANGED DELIBERATELY, issue #460 (NY4I, 2026-12-12): until then the
+   accessors folded Digital into CW and this test pinned the DIG edit as the
+   CW row. Digital is its own bank now. *)
 procedure TOperatorCQMemoryTests.Test_R3_CWAndPhoneAreSeparateMemories;
 var
    fn: string;
    text, caption: string;
    edited: integer;
 begin
-   BeginTest('R3: CW and Phone memories of one key are separate rows; DIG is CW');
+   BeginTest('R3: CW, Digital and Phone memories of one key are separate rows');
    fn := TempLog('cwphone.db');
    SaveProgramMemories;
    try
@@ -921,9 +930,14 @@ begin
                  'no Phone row for a key edited only in CW');
       CheckFalse(ReadMessageRow(fn, 'CQ', 'PHONE', 'F5', text, caption, edited),
                  'nor for a DIG edit');
-      CheckTrue(ReadMessageRow(fn, 'CQ', 'CW', 'F5', text, caption, edited),
-                'the DIG edit is the CW row');
+      CheckTrue(ReadMessageRow(fn, 'CQ', 'DIGITAL', 'F5', text, caption, edited),
+                'the DIG edit is the DIGITAL row');
       CheckEquals('DIG FIVE', text, 'holding its text');
+      CheckEquals(1, edited, 'flagged edited');
+      if ReadMessageRow(fn, 'CQ', 'CW', 'F5', text, caption, edited) then
+         begin
+         CheckTrue(text <> 'DIG FIVE', 'the CW row does not hold the DIG edit');
+         end;
 
       ForgetMemoryStatementsOfOtherContests(NoContest);
       SetCQMemoryString(CW, F2, 'X');
@@ -931,6 +945,7 @@ begin
       SetCQMemoryString(CW, F4, 'X');
       SetCQMemoryString(Phone, F4, 'LEFT');
       SetCQMemoryString(CW, F5, 'X');
+      SetCQMemoryString(Digital, F5, 'X');
       SetUpContest(CQWPXCW);
       CheckEquals(4, RestoreFrom(fn), 'four edits restored');
       CheckEquals('CW TWO', string(GetCQMemoryString(CW, F2)), 'CW F2');
@@ -1175,6 +1190,229 @@ begin
    end;
 end;
 
+(* ------------------------------------- issue #460: the DIGITAL bank *)
+
+(* A DIGITAL ROW THROUGH THE LOG: an edited Digital memory (text and caption)
+   is captured under mode DIGITAL, flagged edited, and comes back -- latched --
+   into the Digital row at the next open, after the row was emptied. An
+   unedited Digital memory is captured too (edited = 0) and comes back
+   unlatched: the Digital bank is restored whole, defaults included. *)
+procedure TOperatorCQMemoryTests.Test_460_ADigitalRowRoundTripsThroughTheLog;
+var
+   fn: string;
+   text, caption: string;
+   edited: integer;
+begin
+   BeginTest('#460: a DIGITAL row round-trips through the log');
+   fn := TempLog('digital.db');
+   SaveProgramMemories;
+   try
+      MakeTestContestLog(fn, ContestHandleOf(CQWPXCW), '');
+      SetUpContest(CQWPXCW);
+      ClearMemoryRow(Digital);
+      CheckTrue(TryApplyMessageCommand('CQ DIG MEMORY F3', 'DIG CQ'), 'DIG F3 text');
+      CheckTrue(TryApplyMessageCommand('CQ DIG MEMORY F3 CAPTION', 'DCAP'), 'DIG F3 caption');
+      SetEXMemoryString(Digital, AltF2, 'DIG DEFAULT');
+      CaptureTo(fn);
+
+      CheckTrue(ReadMessageRow(fn, 'CQ', 'DIGITAL', 'F3', text, caption, edited),
+                'the edit is a DIGITAL row');
+      CheckEquals('DIG CQ', text, 'its text');
+      CheckEquals('DCAP', caption, 'its caption');
+      CheckEquals(1, edited, 'flagged edited');
+      CheckTrue(ReadMessageRow(fn, 'EX', 'DIGITAL', string(MemoryKeyId(AltF2)),
+                               text, caption, edited),
+                'the unedited Digital memory is a row too');
+      CheckEquals('DIG DEFAULT', text, 'holding its text');
+      CheckEquals(0, edited, 'not flagged edited');
+
+      ForgetMemoryStatementsOfOtherContests(NoContest);
+      SetCQMemoryString(Digital, F3, 'X');
+      SetEXMemoryString(Digital, AltF2, 'X');
+      SetUpContest(CQWPXCW);
+      RestoreFrom(fn);
+      CheckEquals('DIG CQ', string(GetCQMemoryString(Digital, F3)), 'Digital F3 restored');
+      CheckEquals('DCAP', string(GetCQCaptionMemoryString(Digital, F3)), 'with its caption');
+      CheckTrue(CQMemoryIsOperatorStated(Digital, F3), 'and latched');
+      CheckEquals('DIG DEFAULT', string(GetEXMemoryString(Digital, AltF2)),
+                  'the unedited Digital memory is restored');
+      CheckFalse(EXMemoryIsOperatorStated(Digital, AltF2), 'unlatched');
+   finally
+      RestoreProgramMemories;
+      ScrubTestLog(fn);
+   end;
+end;
+
+(* CW AND DIGITAL ARE TWO BANKS: an edit of one key in each comes back to its
+   own row, and neither row holds the other's text. *)
+procedure TOperatorCQMemoryTests.Test_460_CWAndDigitalEditsDoNotLeak;
+var
+   fn: string;
+   text, caption: string;
+   edited: integer;
+begin
+   BeginTest('#460: CW and Digital edits of one key do not leak');
+   fn := TempLog('cwdig.db');
+   SaveProgramMemories;
+   try
+      MakeTestContestLog(fn, ContestHandleOf(CQWPXCW), '');
+      SetUpContest(CQWPXCW);
+      CheckTrue(TryApplyMessageCommand('CQ CW MEMORY F2', 'CW ONLY'), 'CW F2');
+      CheckTrue(TryApplyMessageCommand('CQ DIG MEMORY F2', 'DIG ONLY'), 'DIG F2');
+      CheckEquals('CW ONLY', string(GetCQMemoryString(CW, F2)), 'CW holds its own');
+      CheckEquals('DIG ONLY', string(GetCQMemoryString(Digital, F2)), 'Digital holds its own');
+      CaptureTo(fn);
+
+      CheckTrue(ReadMessageRow(fn, 'CQ', 'CW', 'F2', text, caption, edited), 'a CW row');
+      CheckEquals('CW ONLY', text, 'with the CW text');
+      CheckTrue(ReadMessageRow(fn, 'CQ', 'DIGITAL', 'F2', text, caption, edited), 'a DIGITAL row');
+      CheckEquals('DIG ONLY', text, 'with the Digital text');
+
+      ForgetMemoryStatementsOfOtherContests(NoContest);
+      SetCQMemoryString(CW, F2, 'X');
+      SetCQMemoryString(Digital, F2, 'X');
+      SetUpContest(CQWPXCW);
+      RestoreFrom(fn);
+      CheckEquals('CW ONLY', string(GetCQMemoryString(CW, F2)), 'CW restored to CW');
+      CheckEquals('DIG ONLY', string(GetCQMemoryString(Digital, F2)), 'Digital restored to Digital');
+   finally
+      RestoreProgramMemories;
+      ScrubTestLog(fn);
+   end;
+end;
+
+(* THE SEEDING RULE: a log with no DIGITAL row seeds the Digital bank from
+   the CW bank, unlatched; once captured, the log HAS Digital rows and the
+   next open restores them as they stand -- a later CW change is not copied,
+   and a key with no DIGITAL row is empty, not left over from before. *)
+procedure TOperatorCQMemoryTests.Test_460_TheDigitalBankIsSeededOnceAndNeverOverwritten;
+var
+   fn: string;
+   text, caption: string;
+   edited: integer;
+begin
+   BeginTest('#460: the Digital bank is seeded from CW once, and never overwritten');
+   fn := TempLog('seed.db');
+   SaveProgramMemories;
+   try
+      MakeTestContestLog(fn, ContestHandleOf(CQWPXCW), '');
+      ForgetMemoryStatementsOfOtherContests(NoContest);
+      ClearMemoryRow(CW);
+      ClearMemoryRow(Digital);
+      SetCQMemoryString(CW, F1, 'SEED CQ');
+      SetCQCaptionMemoryString(CW, F1, 'SCAP');
+      SetEXMemoryString(CW, F2, 'SEED EX');
+      SetCQMemoryString(Digital, F1, 'STALE');
+
+      CheckEquals(0, RestoreFrom(fn), 'nothing edited to restore');
+      CheckEquals('SEED CQ', string(GetCQMemoryString(Digital, F1)), 'seeded from CW');
+      CheckEquals('SCAP', string(GetCQCaptionMemoryString(Digital, F1)), 'caption too');
+      CheckEquals('SEED EX', string(GetEXMemoryString(Digital, F2)), 'the EX bank too');
+      CheckFalse(CQMemoryIsOperatorStated(Digital, F1), 'a seed is not an operator statement');
+
+      CaptureTo(fn);
+      CheckTrue(ReadMessageRow(fn, 'CQ', 'DIGITAL', 'F1', text, caption, edited),
+                'the seed is captured');
+      CheckEquals(0, edited, 'not flagged edited');
+
+      (* NEXT OPEN: CW has moved on; Digital must not follow it. *)
+      SetCQMemoryString(CW, F1, 'LATER CW');
+      SetCQMemoryString(Digital, F1, 'X');
+      SetCQMemoryString(Digital, F3, 'STALE');
+      RestoreFrom(fn);
+      CheckEquals('SEED CQ', string(GetCQMemoryString(Digital, F1)),
+                  'restored from its own row, not reseeded from CW');
+      CheckEquals('', string(GetCQMemoryString(Digital, F3)),
+                  'a key with no DIGITAL row is empty, not left over');
+   finally
+      RestoreProgramMemories;
+      ScrubTestLog(fn);
+   end;
+end;
+
+(* A .cfg / import NAME WITH THE MODE LETTER 'D' -- 'CQ DIG MEMORY ..' -- is
+   the Digital row since #460 (it was the CW row). MessageMemoryCommand names
+   a Digital memory 'DIG' and the name parses back to itself. *)
+procedure TOperatorCQMemoryTests.Test_460_ACfgDKeyNamesTheDigitalRow;
+var
+   cqBank: boolean;
+   mode: ModeType;
+   key: AnsiChar;
+   isCaption: boolean;
+begin
+   BeginTest('#460: a cfg D key names the Digital row');
+   SaveProgramMemories;
+   try
+      CheckTrue(ParseMessageMemoryCommand('CQ DIG MEMORY ALTF3', cqBank, mode, key, isCaption),
+                'parses');
+      CheckTrue(cqBank, 'the CQ bank');
+      CheckTrue(mode = Digital, 'the Digital row');
+      CheckTrue(key = AltF3, 'Alt-F3');
+      CheckFalse(isCaption, 'the text');
+
+      CheckEquals('CQ DIG MEMORY ALTF3',
+                  UpperCase(string(MessageMemoryCommand(True, Digital, AltF3))),
+                  'the name of a Digital memory');
+      CheckTrue(ParseMessageMemoryCommand(MessageMemoryCommand(False, Digital, ControlF4),
+                                          cqBank, mode, key, isCaption),
+                'and it parses back');
+      CheckTrue((not cqBank) and (mode = Digital) and (key = ControlF4), 'to itself');
+
+      SetEXCaptionMemoryString(CW, F4, 'CW CAP');
+      CheckTrue(TryApplyMessageCommand('EX DIG MEMORY F4 CAPTION', 'DIG CAP'), 'applied');
+      CheckEquals('DIG CAP', string(GetEXCaptionMemoryString(Digital, F4)), 'into Digital');
+      CheckEquals('CW CAP', string(GetEXCaptionMemoryString(CW, F4)), 'CW untouched');
+   finally
+      RestoreProgramMemories;
+   end;
+end;
+
+(* WHAT AN OLDER BUILD DOES WITH A DIGITAL ROW: its restore walks the edited
+   rows and keeps one only when the mode string is one of its own names
+   ('CW', 'PHONE'); anything else is warned about and skipped. That walk is
+   still this build's CW/Phone walk, so this pins that a DIGITAL row never
+   lands in the CW or Phone row through it. An older binary cannot be run
+   here; the unknown-mode skip itself is pinned by
+   Test_R3_AnUnknownRowIsSkippedAndTheRestRestore ('BOGUS'). NOTE: an older
+   build's close capture rewrites the table with CW and Phone only, so it
+   DELETES the DIGITAL rows; the next open under this build reseeds. *)
+procedure TOperatorCQMemoryTests.Test_460_TheCWAndPhoneWalkSkipsADigitalRow;
+var
+   fn: string;
+   db: TLogDatabase;
+begin
+   BeginTest('#460: the CW/Phone walk never applies a DIGITAL row');
+   fn := TempLog('oldreader.db');
+   SaveProgramMemories;
+   try
+      MakeTestContestLog(fn, ContestHandleOf(CQWPXCW), '');
+      db := TLogDatabase.Create;
+      try
+         db.Open(fn);
+         db.Connection.ExecuteDirect(
+            'INSERT INTO message (kind, mode, key_id, text, caption, edited) VALUES ' +
+            '(''CQ'', ''DIGITAL'', ''F6'', ''DIGITAL ROW'', '''', 1), ' +
+            '(''CQ'', ''CW'', ''F7'', ''GOOD'', '''', 1)');
+         db.Transaction.Commit;
+      finally
+         db.Free;
+      end;
+
+      ForgetMemoryStatementsOfOtherContests(NoContest);
+      SetCQMemoryString(CW, F6, 'CW LEFT');
+      SetCQMemoryString(Phone, F6, 'PHONE LEFT');
+      SetUpContest(CQWPXCW);
+      CheckEquals(2, RestoreFrom(fn), 'the CW row and the Digital row');
+      CheckEquals('CW LEFT', string(GetCQMemoryString(CW, F6)), 'never into CW');
+      CheckEquals('PHONE LEFT', string(GetCQMemoryString(Phone, F6)), 'never into Phone');
+      CheckEquals('DIGITAL ROW', string(GetCQMemoryString(Digital, F6)), 'only into Digital');
+      CheckEquals('GOOD', string(GetCQMemoryString(CW, F7)), 'the CW row restores');
+   finally
+      RestoreProgramMemories;
+      ScrubTestLog(fn);
+   end;
+end;
+
 (* RESTORE, CAPTURE, REOPEN: a restored edit is latched, so the next capture
    flags it edited again and the next open restores it again. *)
 procedure TOperatorCQMemoryTests.Test_R3_ARestoredEditIsCapturedAsAnEditAgain;
@@ -1324,13 +1562,11 @@ begin
             end;
          end;
 
+      (* CHANGED DELIBERATELY, issue #460: Digital is a row of its own, so it
+        is walked like CW and Phone (it was skipped as a fold of CW). *)
       slots := 0;
       for m := CW to Phone do
          begin
-         if m = Digital then
-            begin
-            Continue;
-            end;
          for key := F1 to AltF12 do
             begin
             CheckEquals('', string(GetCQMemoryString(m, key)),
@@ -1348,10 +1584,13 @@ begin
             Inc(slots);
             end;
          end;
-      CheckEquals(72, slots, 'two rows of 36 keys, each in both banks');
+      CheckEquals(108, slots, 'three rows of 36 keys, each in both banks');
 
-      (* Digital reads the CW row and FM the Phone row, as they always did. *)
-      CheckTrue(GetCQMemoryString(Digital, F3) = GetCQMemoryString(CW, F3), 'Digital is CW');
+      (* Digital reads its OWN row (issue #460; it read CW's), FM the Phone
+        row, as it always did. *)
+      CheckTrue(GetCQMemoryString(Digital, F3) <> GetCQMemoryString(CW, F3), 'Digital is not CW');
+      CheckTrue(GetCQMemoryString(Digital, F3) = 'CQM' + AnsiString(IntToStr(Ord(Digital))) + 'K' +
+                AnsiString(IntToStr(Ord(F3))), 'Digital reads its own row');
       CheckTrue(GetEXMemoryString(FM, AltF4) = GetEXMemoryString(Phone, AltF4), 'FM is Phone');
 
       for i := Low(STRAY_KEYS) to High(STRAY_KEYS) do
@@ -1372,12 +1611,12 @@ end;
   in GetCQMemoryString was seen in a field log; one explanation is a write
   with a key or mode outside [CW..Phone, F1..AltF12], which with range
   checking off lands in a neighbouring global. This fills EVERY slot of all
-  four arrays (the Digital row too, which no setter writes) with its own
+  four arrays (all three rows) with its own
   sentinel, then sends every public setter and latch a key outside the table
   in every mode, and a legal plain, Ctrl or Alt key in a mode with no row
   (Both, NoMode). Every getter must answer '' / False, and afterwards every
-  slot and every latch must be exactly what it was. Then the two folds:
-  Digital writes the CW row and FM the Phone row, and nothing else. *)
+  slot and every latch must be exactly what it was. Then: Digital writes its
+  own row (issue #460) and FM the Phone row, and nothing else. *)
 procedure TOperatorCQMemoryTests.Test_445_NoProbeOutsideTheTableTouchesASlot;
 const
    STRAY_KEYS: array[0..9] of integer = (0, 1, 12, 63, 100, 111, 148, 160, 200, 255);
@@ -1434,26 +1673,17 @@ begin
      the checks below do not. *)
    MainUnit.logger.Level := Log4D.Fatal;
    try
-      (* CW and Phone through the four public setters; the Digital row, which
-        no setter writes (Digital folds into CW), raw. *)
+      (* Every row through the four public setters. CHANGED DELIBERATELY,
+        issue #460: the Digital row was written raw here because no setter
+        reached it (Digital folded into CW); it is a row of its own now. *)
       for m := CW to Phone do
          begin
          for key := F1 to AltF12 do
             begin
-            if m = Digital then
-               begin
-               CQMemory[m, key] := Sentinel('CQ', m, key);
-               EXMemory[m, key] := Sentinel('EX', m, key);
-               CQCaptionMemory[m, key] := Sentinel('CQCAP', m, key);
-               EXCaptionMemory[m, key] := Sentinel('EXCAP', m, key);
-               end
-            else
-               begin
-               SetCQMemoryString(m, key, Sentinel('CQ', m, key));
-               SetEXMemoryString(m, key, Sentinel('EX', m, key));
-               SetCQCaptionMemoryString(m, key, Sentinel('CQCAP', m, key));
-               SetEXCaptionMemoryString(m, key, Sentinel('EXCAP', m, key));
-               end;
+            SetCQMemoryString(m, key, Sentinel('CQ', m, key));
+            SetEXMemoryString(m, key, Sentinel('EX', m, key));
+            SetCQCaptionMemoryString(m, key, Sentinel('CQCAP', m, key));
+            SetEXCaptionMemoryString(m, key, Sentinel('EXCAP', m, key));
             cqStated[m, key] := CQMemoryIsOperatorStated(m, key);
             exStated[m, key] := EXMemoryIsOperatorStated(m, key);
             end;
@@ -1494,7 +1724,7 @@ begin
          end;
 
       (* Every legal slot reads back through the public getters, captions
-        included. Digital is not a row of its own to them: it reads CW. *)
+        included. Digital reads its own row (issue #460; it read CW's). *)
       for key := F1 to AltF12 do
          begin
          CheckTrue(GetCQMemoryString(CW, key) = Sentinel('CQ', CW, key), 'CQ CW ' + Where(CW, key));
@@ -1504,16 +1734,17 @@ begin
                    'CQ caption Phone ' + Where(Phone, key));
          CheckTrue(GetEXCaptionMemoryString(CW, key) = Sentinel('EXCAP', CW, key),
                    'EX caption CW ' + Where(CW, key));
-         CheckTrue(GetCQCaptionMemoryString(Digital, key) = Sentinel('CQCAP', CW, key),
-                   'Digital reads the CW caption ' + Where(Digital, key));
+         CheckTrue(GetCQCaptionMemoryString(Digital, key) = Sentinel('CQCAP', Digital, key),
+                   'Digital reads its own caption ' + Where(Digital, key));
          CheckTrue(GetEXCaptionMemoryString(FM, key) = Sentinel('EXCAP', Phone, key),
                    'FM reads the Phone caption ' + Where(FM, key));
          end;
 
-      (* THE FOLDS WRITE ONE SLOT: Digital the CW row, FM the Phone row. *)
-      SetCQMemoryString(Digital, F5, 'FOLD DIGITAL');
-      CheckTrue(CQMemory[CW, F5] = 'FOLD DIGITAL', 'Digital writes the CW row');
-      CheckTrue(CQMemory[Digital, F5] = Sentinel('CQ', Digital, F5), 'and never the Digital row');
+      (* EACH WRITE TOUCHES ONE SLOT: Digital its own row (issue #460 -- it
+        wrote the CW row until then, and this pinned that), FM the Phone row. *)
+      SetCQMemoryString(Digital, F5, 'OWN DIGITAL');
+      CheckTrue(CQMemory[Digital, F5] = 'OWN DIGITAL', 'Digital writes the Digital row');
+      CheckTrue(CQMemory[CW, F5] = Sentinel('CQ', CW, F5), 'and never the CW row');
       CheckTrue(CQMemory[Phone, F5] = Sentinel('CQ', Phone, F5), 'nor the Phone row');
       SetEXCaptionMemoryString(FM, AltF2, 'FOLD FM');
       CheckTrue(EXCaptionMemory[Phone, AltF2] = 'FOLD FM', 'FM writes the Phone row');
@@ -1734,9 +1965,13 @@ begin
       CheckEquals('', KeypadEmptyMemoryNotice(1, AnsiChar(Ord(ControlF1) + 24), CW, False),
                   'Alt held: no such memory, no notice');
 
-      (* Digital reads the CW row and FM the Phone row; Both has none. *)
-      CheckEquals('', KeypadEmptyMemoryNotice(5, AnsiChar(KeypadFunctionKey(VK_NUMPAD5)), Digital, True),
-                  'Digital is the CW row');
+      (* Digital reads its OWN row -- CHANGED DELIBERATELY, issue #460: it
+        read the CW row, and this pinned that -- FM the Phone row; Both has
+        none. *)
+      SetCQMemoryString(Digital, AnsiChar(KeypadFunctionKey(VK_NUMPAD5)), '');
+      CheckEquals(UnicodeFormat(SKeypadMemoryEmpty, [5, 'Ctrl-F5']),
+                  KeypadEmptyMemoryNotice(5, AnsiChar(KeypadFunctionKey(VK_NUMPAD5)), Digital, True),
+                  'Digital is its own row: empty although CW F5 has text');
       SetEXMemoryString(Phone, ControlF2, '');
       CheckEquals(UnicodeFormat(SKeypadMemoryEmpty, [2, 'Ctrl-F2']),
                   KeypadEmptyMemoryNotice(2, ControlF2, FM, False), 'FM is the Phone row');
@@ -1825,7 +2060,7 @@ end;
 
 (* A D7-ERA CONTEST .cfg: settings, a comment, a section header, the message
   lines -- both banks, both rows, a caption, a caption with no text, a key
-  given twice (DIG and CW name the same row; the later line wins), a template
+  given twice (DIG and CW are separate rows since #460), a template
   that is not a memory, and three message lines that cannot be taken. *)
 function OldCfgWithMessages: TBytes;
 begin
@@ -1865,7 +2100,9 @@ begin
       before := GetCQMemoryString(CW, ControlF1);
       plan := CollectMessageImport(OldCfgWithMessages);
 
-      CheckEquals(7, plan.MemoryCount, 'seven memories: a key given twice is one');
+      (* CHANGED DELIBERATELY, issue #460: DIG is its own row now, so the two
+        ControlF4 lines are two memories (7 became 8). *)
+      CheckEquals(8, plan.MemoryCount, 'eight memories: DIG and CW are separate rows');
       CheckEquals('CQ CW MEMORY ControlF1', string(plan.Memory(0).Name), 'named as its row');
       CheckEquals('CQ TEST \ \ TEST', string(plan.Memory(0).Text), 'upper-cased, as the loader did');
       CheckTrue(plan.Memory(0).HasCaption, 'its caption line');
@@ -1880,9 +2117,12 @@ begin
       CheckEquals('RPT', string(plan.Memory(4).Caption), 'its caption');
       CheckEquals('EX CW MEMORY F7', string(plan.Memory(5).Name), '255 bytes fit');
       CheckEquals(255, Length(plan.Memory(5).Text), 'all of them');
-      CheckEquals('CQ CW MEMORY ControlF4', string(plan.Memory(6).Name),
-                  'DIG names the CW row');
-      CheckEquals('SECOND', string(plan.Memory(6).Text), 'the later line wins');
+      CheckEquals('CQ DIG MEMORY ControlF4', string(plan.Memory(6).Name),
+                  'DIG names the DIGITAL row (#460)');
+      CheckEquals('FIRST', string(plan.Memory(6).Text), 'the DIG line');
+      CheckEquals('CQ CW MEMORY ControlF4', string(plan.Memory(7).Name),
+                  'CW is its own row');
+      CheckEquals('SECOND', string(plan.Memory(7).Text), 'the CW line');
 
       CheckEquals(3, plan.SkippedCount,
                   'skipped: no such mode, no =, and 256 bytes');
@@ -1937,7 +2177,7 @@ begin
                  'CW TONE differs from the file''s');
 
       plan := CollectMessageImport(OldCfgWithMessages);
-      CheckEquals(7, ApplyMessageImport(plan), 'every memory the file defines');
+      CheckEquals(8, ApplyMessageImport(plan), 'every memory the file defines (#460: DIG is a row of its own)');
 
       (* Applied, as the bytes the loader made. *)
       CheckEquals('CQ TEST \ \ TEST', string(GetCQMemoryString(CW, ControlF1)), 'CQ Ctrl-F1');
@@ -2027,7 +2267,7 @@ begin
 
       plan := CollectMessageImport(OldCfgWithMessages);
       try
-         CheckEquals(7, plan.MemoryCount, 'the file was read');
+         CheckEquals(8, plan.MemoryCount, 'the file was read (#460: DIG is a row of its own)');
       finally
          plan.Free;
       end;
@@ -2669,6 +2909,11 @@ begin
    Test_R3_ACaptionOnlyEditRoundTrips;
    Test_R3_AKeyNoLongerEditedLeavesNoEditedRow;
    Test_R3_AnUnknownRowIsSkippedAndTheRestRestore;
+   Test_460_ADigitalRowRoundTripsThroughTheLog;
+   Test_460_CWAndDigitalEditsDoNotLeak;
+   Test_460_TheDigitalBankIsSeededOnceAndNeverOverwritten;
+   Test_460_ACfgDKeyNamesTheDigitalRow;
+   Test_460_TheCWAndPhoneWalkSkipsADigitalRow;
    Test_R3_ARestoredEditIsCapturedAsAnEditAgain;
    (* LAST: the reopen sets the log's contest up, as R3's does. *)
    Test_429_ImportCoversEveryOtherMessage;

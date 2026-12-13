@@ -345,7 +345,12 @@ begin
         CWMessageCommand := CWCommandQSY;
         end;
 
-     if Copy(CommandString, 1, 5) = 'SPEED' then
+     (* SPEED IS A CW WORD (issue 460, NY4I: "speed is irrelevant in
+       digital"). In Digital mode the word is still consumed -- the caller
+       has taken it out of the message -- but CodeSpeed is left alone, so a
+       digital message never moves the CW speed. *)
+     if (Copy(CommandString, 1, 5) = 'SPEED') and
+        (ActiveMode <> Digital)                then
         begin
         Delete(CommandString, 1, 5);
 

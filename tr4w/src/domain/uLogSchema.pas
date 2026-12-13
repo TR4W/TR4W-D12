@@ -337,7 +337,10 @@ const
      fact (QSO_MY_COLUMNS) like the rest, BUT NOT A WIRE COLUMN
      (uQsoColumns): a row that arrives from a peer or the server is stamped
      with this station's own number as it is stored
-     (TLogRepository.SaveWireRow). *)
+     (TLogRepository.SaveWireRow).
+     STILL 15 AFTER ISSUE #460 (2026-12-12): message.mode gained the VALUE
+     'DIGITAL', which is not a schema change -- the column is TEXT with no
+     CHECK, and an older build skips the row it cannot name. *)
    LOG_SCHEMA_VERSION = 15;
 
 type
@@ -988,7 +991,13 @@ const
       (* THE PROGRAM MESSAGES -- Alt-P.  A real table and not config rows,
         because they are structured and the editor wants them by (mode, key):
         FunctionKeyMemoryArray is array[CW..Phone, F1..AltF12] (LogCW.pas:56),
-        two of them, CQMemory and EXMemory. *)
+        two of them, CQMemory and EXMemory.
+        mode ALSO HOLDS 'DIGITAL' SINCE ISSUE #460 (2026-12-12): the Digital
+        row became a bank of its own. A VALUE, not a column, so the schema
+        version did not move and the DDL text below (whose comment still says
+        'CW' | 'PHONE') was left byte-identical. An older TR4W skips a DIGITAL
+        row at open (uLogStore.RestoreEditedMessageMemories warns "names
+        nothing this build knows"). *)
       'CREATE TABLE message ('#10 +
       '    -- CQMemory or EXMemory: which of the two arrays this is.'#10 +
       '    kind      TEXT NOT NULL,           -- ''CQ'' | ''EX'''#10 +

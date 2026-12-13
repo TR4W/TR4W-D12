@@ -368,6 +368,20 @@ bank and the captions, where Q9 covered only CQ.
   `cfgdef.UpdateSAndPF1Caption` runs after that restore, which is why it now
   uses the guarded caption writer.
 
+## Digital has its OWN message bank (issue #460 stage 2, 2026-12-12)
+
+NY4I: program messages follow ActiveMode. `FunctionKeyMemorySlot` no longer
+folds Digital into CW (FM still folds into Phone); the log's `message.mode`
+holds `'DIGITAL'` (a value, schema stays 15) and the .cfg/import name is
+`CQ DIG MEMORY ..` (letter `D`). **Seeding rule** (`uLogStore.RestoreDigitalMessageBank`,
+run last by `RestoreEditedMessageMemories`): the Digital row is emptied, then a
+log with NO DIGITAL row is seeded from the CW row, unlatched; a log with any
+DIGITAL row is restored whole (defaults and edits) and never reseeded. An
+accepted Digital edit writes the whole Digital row (`CaptureDigitalMessageBank`)
+so a crash never leaves a one-key bank. Alt-P shows `DIG` for the CQ/EX banks;
+digital's OTHER messages are still the CW ones. An older build skips DIGITAL
+rows on read but its close capture deletes them (next open reseeds).
+
 ## Where TR4W starts a transmission (issue #97, 2026-10-26)
 
 The TX-inhibited warning hooks the ONE place each kind of key-up begins, and

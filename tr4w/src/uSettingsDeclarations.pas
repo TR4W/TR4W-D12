@@ -364,6 +364,19 @@ begin
                          RS_WSJTX_N1MMLISTENERENABLED);
    RegisterModelSetting( 'wsjtx.n1mmListenAddress',           'N1MM LISTEN ADDRESS',
                          RS_WSJTX_N1MMLISTENADDRESS);
+   (* Issue 460, stage 3 (2026-12-12): the digital send engine and the
+     expander's digital options (Settings.Digital). NOT PLACED in Preferences
+     yet -- a PrefsPlacements line per key is the remaining UI step. *)
+   RegisterModelSetting( 'digital.engine',                    'DIGITAL ENGINE',
+                         RS_DIGITAL_ENGINE);
+   RegisterModelSetting( 'digital.cutNumbers',                'DIGITAL CUT NUMBERS',
+                         RS_DIGITAL_CUTNUMBERS);
+   RegisterModelSetting( 'digital.leadingZeroCharacter',      'DIGITAL LEADING ZERO CHARACTER',
+                         RS_DIGITAL_LEADINGZEROCHARACTER);
+   RegisterModelSetting( 'digital.fldigiHost',                'DIGITAL FLDIGI HOST',
+                         RS_DIGITAL_FLDIGIHOST);
+   RegisterModelSetting( 'digital.fldigiPort',                'DIGITAL FLDIGI PORT',
+                         RS_DIGITAL_FLDIGIPORT);
 
    { Super Check Partial, band map and log files, 2026-08-15. }
    RegisterModelSetting( 'scp.possibleCalls',                 'POSSIBLE CALLS',

@@ -137,8 +137,9 @@ uses
    MainUnit,       // wsjtx -- the server object these three act on
    uStateBridge,   // RefreshWSJTXIndicator -- the main window's box
    uN1MMLogListener,   // N1MMLogListenerApply -- the N1MM log listener (issue 45)
-   uBackupCopyService; (* BackupCopyDestinationChanged -- the new folder is
+   uBackupCopyService, (* BackupCopyDestinationChanged -- the new folder is
                          probed *)
+   uDigitalEngineSelect; (* ApplyDigitalEngineSetting -- DIGITAL ENGINE *)
 
 const
    (* The property path prefix that names a group.  Spelled once, here, and
@@ -192,7 +193,9 @@ const
    INITIAL_EXCHANGE_CURSOR_POS = 'Contest.InitialExchangeCursorPos';
    (* Issue 391: FCONTEST applies it over the contest's choice. *)
    INITIAL_EXCHANGE_SOURCE = 'Contest.InitialExchangeSource';
-   MODE                  = 'Contest.Mode';
+   (* Issue 460: uDigitalEngineSelect installs the engine it names. *)
+   DIGITAL_ENGINE          = 'Digital.Engine';
+   MODE                = 'Contest.Mode';
    MY_CONTINENT            = 'Contest.MyContinent';
    QSL_MODE                = 'Contest.QslMode';
    SINGLE_BAND_SCORE       = 'Contest.SingleBandScore';
@@ -441,6 +444,13 @@ begin
    if UnicodeSameText(aPath, INITIAL_EXCHANGE_SOURCE) then
       begin
       ApplyInitialExchangeSource;
+      end;
+
+   (* DIGITAL ENGINE -- issue 460. ABOVE THE GATE: it touches no window, and
+     the startup load must select the engine the file names. *)
+   if UnicodeSameText(aPath, DIGITAL_ENGINE) then
+      begin
+      ApplyDigitalEngineSetting;
       end;
 
    if UnicodeSameText(aPath, MODE) then

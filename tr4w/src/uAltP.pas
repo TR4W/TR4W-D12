@@ -65,7 +65,8 @@ procedure EditMessage;
 (* THE TITLE OF THE MESSAGE LIST AND OF THE MESSAGE EDITOR (issue 394):
   aBase, then which set of messages and which mode, as
   'List of messages: CQ (CW)'. The mode is the one whose memories
-  DisplaymessagesList shows: digital uses the CW ones, anything else SSB. *)
+  DisplaymessagesList shows: CW, DIG for digital's own CQ/EX banks (issue
+  #460; its OTHER messages are still the CW ones), anything else SSB. *)
 function MessageWindowTitle(const aBase: string; aWindow: MesWindowType;
                             aMode: ModeType): string;
 
@@ -135,7 +136,14 @@ begin
       setName := TC_MESSAGESETOTHER;
       end;
    end;
-   if aMode in [CW, Digital] then
+   (* DIGITAL HAS ITS OWN CQ AND EX BANKS SINCE ISSUE #460, named by the
+     .cfg spelling 'DIG' (not translated, like 'CW' and 'SSB'). The OTHER
+     messages have no digital set: digital still shows the CW ones. *)
+   if (aMode = Digital) and (aWindow <> OtherMsgWin) then
+      begin
+      modeName := 'DIG';
+      end
+   else if aMode in [CW, Digital] then
       begin
       modeName := 'CW';
       end
@@ -260,15 +268,20 @@ begin
   AltPSetTitle(UTF8Encode(MessageWindowTitle(RC_LISTOFMESS, mt, MessageMode)));
 //  if Mode in [CW, Digital] then ModeString := 'CW' else ModeString := 'SSB';
 
+  (* DIGITAL IS ITS OWN CQ/EX BANK SINCE ISSUE #460: the rows read the
+    Digital memories and are named 'CQ DIG MEMORY ..', which the editor's OK
+    hands to TryApplyMessageCommand, so an edit lands in the Digital bank.
+    The OTHER messages have no digital set, so that window keeps the CW ones
+    (OtherMessageText's mode and the 'CQ CW EXCHANGE' names). *)
   TempMode := MessageMode;
-  if TempMode = Digital then
+  if (TempMode = Digital) and (mt = OtherMsgWin) then
      begin
      TempMode := CW;
      end;
 
   case TempMode of
-    Digital, CW: ModeString := 'CW';
-//    Digital: ModeString := 'DIG'
+    CW: ModeString := 'CW';
+    Digital: ModeString := 'DIG';
   else
     ModeString := 'SSB';
   end;
@@ -383,8 +396,8 @@ begin
      RowMessage := TempString;
      (* No pointer and no nil test: an unset caption is an empty string,
        which is what the nil meant. *)
-     (* THROUGH THE GUARDED GETTERS (issue #445): TempMode folds Digital only,
-       so in FM this indexed row 5 of a three-row array. *)
+     (* THROUGH THE GUARDED GETTERS (issue #445): TempMode does not fold FM,
+       so in FM a raw index read row 5 of a three-row array. *)
      if mt = CQMsgWin then
         begin
         RowCaption := GetCQCaptionMemoryString(TempMode, Key);

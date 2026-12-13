@@ -115,7 +115,8 @@ function KeypadFunctionKey(const aVirtualKey: word): integer;
   rule MainUnit.ProcessFuntionKeys sends by. '' when the memory holds text,
   for a key outside F1..AltF12 (a keypad key with Alt held) and for a mode
   with no memory row. Reads through GetCQMemoryString / GetEXMemoryString,
-  so the mode folding (Digital to CW, FM to Phone) is theirs. A real
+  so the mode folding (FM to Phone; Digital is its own row since #460) is
+  theirs. A real
   function-key press never asks: an F-key that sends nothing stays quiet. *)
 function KeypadEmptyMemoryNotice(const aKeypadDigit: integer;
                                  const aKey: AnsiChar;
@@ -265,12 +266,8 @@ begin
      begin
      TempMode := Phone;
      end;
-  if TempMode = Digital then
-     begin
-     TempMode := CW;
-     end;
-
-  if not (TempMode in [CW, Phone {, FM, Digital}]) then Exit;
+  (* Digital shows its OWN bank since issue #460 (it showed CW's). *)
+  if not (TempMode in [CW, Digital, Phone]) then Exit;
   plus := VirtualKey;
   for i := 112 to 123 do
      begin

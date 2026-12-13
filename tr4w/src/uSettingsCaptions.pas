@@ -113,6 +113,11 @@ resourcestring
    RS_NETWORK_HTTPTRANSPORT                   = 'How downloads and uploads connect (generic, auto or platform)';
    RS_WSJTX_N1MMLISTENERENABLED               = 'Accept QSOs from JTDX and JTAlert (N1MM log listener)';
    RS_WSJTX_N1MMLISTENADDRESS                 = 'Address the N1MM log listener binds to';
+   RS_DIGITAL_ENGINE                          = 'Program that sends digital messages (MMTTY or FLDIGI)';
+   RS_DIGITAL_CUTNUMBERS                      = 'Send cut numbers in digital modes';
+   RS_DIGITAL_LEADINGZEROCHARACTER            = 'Leading zero character in digital modes';
+   RS_DIGITAL_FLDIGIHOST                      = 'fldigi address';
+   RS_DIGITAL_FLDIGIPORT                      = 'fldigi XML-RPC port';
    RS_SCP_POSSIBLECALLS                       = 'Offer possible calls';
    RS_SCP_PARTIALCALL                         = 'Match on a partial callsign';
    RS_SCP_WILDCARDPARTIALS                    = 'Allow wildcards in a partial';

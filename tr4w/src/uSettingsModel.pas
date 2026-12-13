@@ -410,6 +410,7 @@ type
    TLogRstSent          = 111..599;   // was crMin:111, crMax:599
    TBackupLogFrequency  = 0..65535;   // was crMin:0, crMax:MAXWORD -- QSOs
    TRotatorUdpPort      = 1..65535;   // was crMin:1, crMax:65535
+   TFldigiPort          = 1..65535;   // DIGITAL FLDIGI PORT, issue 460
 
    (*
      THE BASE OF EVERY SETTINGS GROUP.
@@ -1384,6 +1385,49 @@ type
       FEngine: string;
    published
       property Engine: string read FEngine write FEngine;
+   end;
+
+   (* THE DIGITAL SEND ENGINE AND ITS OPTIONS -- NEW 2026-12-12 (issue 460,
+     stage 3).
+
+     A NEW GROUP, NOT Mmtty.Engine: that property is MMTTY ENGINE, the PATH of
+     the MMTTY executable (MainUnit prompts for it when it is empty), so it
+     cannot also say WHICH engine sends. Engine here is the choice, MMTTY or
+     FLDIGI (DIGITAL_ENGINE_SPELLINGS), default MMTTY (NY4I). An unknown
+     spelling -- a hand-edited file bypasses the vocabulary -- is read as MMTTY
+     by uDigitalEngineSelect.
+
+     CutNumbers and LeadingZeroCharacter are the DIGITAL counterparts of the CW
+     expander's SHORT INTEGERS and LEADING ZERO CHARACTER (NY4I: options in
+     digital, defaults cut numbers OFF and '0'). The digit map a cut number
+     uses is still Cw.Short0/1/2/9, and the pad width is still Cw.LeadingZeros
+     -- see LogSend.SerialNumberText. Speed has no digital counterpart: a
+     {SPEED..} word changes nothing in Digital mode.
+
+     FldigiHost / FldigiPort: where fldigi's XML-RPC server listens (fldigi's
+     own default, 127.0.0.1:7362). Read by the fldigi engine when it is built.
+
+     Station settings, NOT in SHARED_WITH_PEERS: which program one station
+     sends through is that station's business. *)
+   TDigitalSettings = class(TSettingsGroup)
+   private
+      FEngine: string;
+      FCutNumbers: boolean;
+      FLeadingZeroCharacter: AnsiChar;
+      FFldigiHost: string;
+      FFldigiPort: TFldigiPort;
+      procedure SetEngine(const aValue: string);
+   public
+      constructor Create;
+   published
+      (* A SETTER, so uSettingsEffects' token arm re-selects the engine
+        whenever the value changes -- a load, Preferences, a .cfg line. *)
+      property Engine: string read FEngine write SetEngine;
+      property CutNumbers: boolean read FCutNumbers write FCutNumbers;
+      property LeadingZeroCharacter: AnsiChar
+         read FLeadingZeroCharacter write FLeadingZeroCharacter;
+      property FldigiHost: string read FFldigiHost write FFldigiHost;
+      property FldigiPort: TFldigiPort read FFldigiPort write FFldigiPort;
    end;
 
    (*
@@ -3994,6 +4038,7 @@ type
       FSpotCollector: TSpotCollectorSettings;
       FYccc: TYcccSettings;
       FMmtty: TMmttySettings;
+      FDigital: TDigitalSettings;
       FBandMap: TBandMapSettings;
       FBands: TBandSettings;
       FPtt: TPttSettings;
@@ -4434,6 +4479,7 @@ type
       property SpotCollector: TSpotCollectorSettings read FSpotCollector;
       property Yccc: TYcccSettings read FYccc;
       property Mmtty: TMmttySettings read FMmtty;
+      property Digital: TDigitalSettings read FDigital;
       property BandMap: TBandMapSettings read FBandMap;
       property Bands: TBandSettings read FBands;
       property Ptt: TPttSettings read FPtt;
@@ -4653,6 +4699,13 @@ const
       ('HIGH', 'LOW', 'QRP', '');
    tCategoryTransmitterSA: array[tCategoryTransmitter] of string =
       ('ONE', 'TWO', 'LIMITED', 'UNLIMITED', 'SWL', '');
+
+   (* DIGITAL ENGINE's vocabulary (issue 460). MMTTY FIRST: it is the
+     default. uDigitalEngineSelect reads the same two constants. *)
+   DIGITAL_ENGINE_MMTTY  = 'MMTTY';
+   DIGITAL_ENGINE_FLDIGI = 'FLDIGI';
+   DIGITAL_ENGINE_SPELLINGS: array[0..1] of string =
+      (DIGITAL_ENGINE_MMTTY, DIGITAL_ENGINE_FLDIGI);
 
 function Settings: TR4WSettings;
 procedure FreeSettings;
@@ -5666,6 +5719,23 @@ begin
    FHttpTransport        := 'generic';
 end;
 
+constructor TDigitalSettings.Create;
+begin
+   inherited Create;
+   (* NY4I, issue 460: MMTTY until the operator picks fldigi; cut numbers OFF
+     and a plain '0' pad in digital; fldigi's own XML-RPC default. *)
+   FEngine               := DIGITAL_ENGINE_MMTTY;
+   FCutNumbers           := False;
+   FLeadingZeroCharacter := '0';
+   FFldigiHost           := '127.0.0.1';
+   FFldigiPort           := 7362;
+end;
+
+procedure TDigitalSettings.SetEngine(const aValue: string);
+begin
+   SetStr(FEngine, aValue, 'Engine');
+end;
+
 constructor TWsjtxSettings.Create;
 begin
    inherited Create;
@@ -6385,6 +6455,7 @@ begin
    FSpotCollector  := TSpotCollectorSettings.Create;
    FYccc           := TYcccSettings.Create;
    FMmtty          := TMmttySettings.Create;
+   FDigital        := TDigitalSettings.Create;
    FBandMap        := TBandMapSettings.Create;
    FBands          := TBandSettings.Create;
    FPtt            := TPttSettings.Create;
@@ -6515,6 +6586,7 @@ begin
    FPtt.Free;
    FBands.Free;
    FBandMap.Free;
+   FDigital.Free;
    FMmtty.Free;
    FYccc.Free;
    FSpotCollector.Free;
@@ -8962,6 +9034,7 @@ initialization
                                 DUPE_CHECK_SOUND_SPELLINGS);
    RegisterSettingAllowedValues('Log.DebugLevel', LOG_LEVEL_SPELLINGS);
    RegisterSettingAllowedValues('Network.HttpTransport', HTTP_TRANSPORT_SPELLINGS);
+   RegisterSettingAllowedValues('Digital.Engine', DIGITAL_ENGINE_SPELLINGS);
    RegisterSettingAllowedValues('Scp.PossibleCallMode',
                                 POSSIBLE_CALL_MODE_SPELLINGS);
    RegisterSettingAllowedValues('MainWindow.UserInfoShown',

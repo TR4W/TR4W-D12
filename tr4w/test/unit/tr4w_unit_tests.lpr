@@ -642,6 +642,11 @@ uses
    uCWKeyerYCCC in '..\..\src\uCWKeyerYCCC.pas',
    uCWKeyerCPU in '..\..\src\uCWKeyerCPU.pas',
    uTestCWKeyer in 'uTestCWKeyer.pas',
+   uDigitalEngine in '..\..\src\domain\uDigitalEngine.pas',
+   uMmttyEngine in '..\..\src\uMmttyEngine.pas',
+   uDigitalEngineSelect in '..\..\src\uDigitalEngineSelect.pas',
+   uTestDigitalEngine in 'uTestDigitalEngine.pas',
+   uTestDigitalSettings in 'uTestDigitalSettings.pas',
    uTestCPUKeyerRing in 'uTestCPUKeyerRing.pas',
    uTestKeyerPortApply in 'uTestKeyerPortApply.pas',
    uRadioIcom78 in '..\..\src\radioFactory\uRadioIcom78.pas',
@@ -694,6 +699,7 @@ uses
    uTestDXLabCommanderProtocol in 'uTestDXLabCommanderProtocol.pas',
    uTestRadioDXLabCommander in 'uTestRadioDXLabCommander.pas',
    uTestFLRigXmlRpc in 'uTestFLRigXmlRpc.pas',
+   uTestFldigiXmlRpc in 'uTestFldigiXmlRpc.pas',
    uTestSerialParams    in 'uTestSerialParams.pas',
    uTestComPortEnumerator in 'uTestComPortEnumerator.pas',
    uTestPortAddress in 'uTestPortAddress.pas',
@@ -1242,6 +1248,7 @@ uTestContestFileKind       in 'uTestContestFileKind.pas',
    uDXLabCommanderProtocol in '..\..\src\radioFactory\uDXLabCommanderProtocol.pas',
    uRadioDXLabCommander in '..\..\src\radioFactory\uRadioDXLabCommander.pas',
    uFLRigXmlRpc in '..\..\src\radioFactory\uFLRigXmlRpc.pas',
+   uFldigiXmlRpc in '..\..\src\domain\uFldigiXmlRpc.pas',
    uRadioFLRig in '..\..\src\radioFactory\uRadioFLRig.pas',
    uRadioKenwoodTS890   in '..\..\src\radioFactory\uRadioKenwoodTS890.pas',
    uRadioKenwoodTS990   in '..\..\src\radioFactory\uRadioKenwoodTS990.pas',
@@ -1511,6 +1518,7 @@ begin
    RegisterSuite(TDXLabCommanderProtocolTests.Create('DXLabCommanderProtocol'));
    RegisterSuite(TRadioDXLabCommanderTests.Create('RadioDXLabCommander'));
    RegisterSuite(TFLRigXmlRpcTests.Create('FLRigXmlRpc'));
+   RegisterSuite(TFldigiXmlRpcTests.Create('FldigiXmlRpc'));
    RegisterSuite(TSerialParamsTests.Create('SerialParams'));
    RegisterSuite(TRadioSupportsCapsTests.Create('RadioSupportsCaps'));
    RegisterSuite(TRadioSocketProbeTests.Create('RadioSocketProbe'));
@@ -1550,6 +1558,8 @@ begin
    RegisterSuite(TConfigDefaultsTests.Create('ConfigDefaults'));
    RegisterSuite(THamLibIDTests.Create('HamLibIDs'));
    RegisterSuite(TCWKeyerTests.Create('CWKeyer'));
+   RegisterSuite(TDigitalEngineTests.Create('DigitalEngine'));
+   RegisterSuite(TDigitalSettingsTests.Create('DigitalSettings'));
    RegisterSuite(TCPUKeyerRingTests.Create('CPUKeyerRing'));
    RegisterSuite(TSHA256Tests.Create('SHA256'));
    RegisterSuite(TSCPUploadTests.Create('SCPUpload'));

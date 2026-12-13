@@ -838,8 +838,19 @@ procedure CaptureContestColumnWidths(aRepository: TLogRepository);
   CALL IT AFTER THE CONTEST IS SET UP. The set-up forgets statements made
   under any other contest, and one made before the first set-up is under
   none. Returns how many memories it restored. A row naming a kind, a mode or
-  a key this build does not know is reported and skipped. *)
+  a key this build does not know is reported and skipped. The Digital bank
+  (issue #460) is restored last, whole, by RestoreDigitalMessageBank; the
+  count includes its edited rows. *)
 function RestoreEditedMessageMemories(aRepository: TLogRepository): integer;
+
+(* THE DIGITAL MESSAGE BANK FROM THE LOG -- issue #460. Empties the Digital
+  row, then puts back every DIGITAL row (edited or not; edited ones latched).
+  A log with no DIGITAL row is SEEDED from the CW row instead, unlatched:
+  once, because the close capture then writes the rows and the log has a
+  Digital bank from then on. Called by RestoreEditedMessageMemories, after
+  the CW row is restored; public for the tests. Returns the edited rows
+  restored. *)
+function RestoreDigitalMessageBank(aRepository: TLogRepository): integer;
 
 (* RECORD ONE CONTEST-SCOPED STATEMENT IN THE LOG NOW, AND COMMIT IT -- Q61.
 
@@ -2217,29 +2228,43 @@ end;
   ONE TRANSACTION for four hundred-odd upserts. Left to itself sqldb would
   commit each one, and under WAL that is a flush apiece on a path that runs at
   every log open. *)
-(* 'CW' or 'PHONE' -- the two values the message table's mode column is
-  specified to hold.  ADIFModeString is the wrong source for this: it answers
-  'SSB' for Phone, which is the ADIF spelling and not this schema's. *)
+(* 'CW', 'DIGITAL' or 'PHONE' -- the values the message table's mode column
+  holds ('DIGITAL' since issue #460). ADIFModeString is the wrong source for
+  this: it answers 'SSB' for Phone, which is the ADIF spelling and not this
+  schema's. EXPLICIT PER ROW, never "else PHONE": that else is what once wrote
+  the folded Digital row under the PHONE key (see MESSAGE_MODES). Any other
+  mode has no row and answers ''. *)
 function MessageModeName(aMode: ModeType): AnsiString;
 begin
    if aMode = CW then
       begin
       Result := 'CW';
       end
-   else
+   else if aMode = Digital then
+      begin
+      Result := 'DIGITAL';
+      end
+   else if aMode = Phone then
       begin
       Result := 'PHONE';
+      end
+   else
+      begin
+      Result := '';
       end;
 end;
 
 const
-   (* THE TWO MODES THE message TABLE HOLDS, and NOT `CW to Phone`. ModeType
-     runs CW, Digital, Phone, and the memory accessors fold Digital into CW --
-     so walking the range wrote each CW memory a second time under the PHONE
-     key (MessageModeName(Digital) is 'PHONE'), where it stood whenever the
-     Phone memory was empty. With an edited flag on the row that would have
-     restored CW text into a Phone key. *)
-   MESSAGE_MODES: array[0..1] of ModeType = (CW, Phone);
+   (* THE THREE MODES THE message TABLE HOLDS. Until issue #460 it was two,
+     (CW, Phone): the accessors folded Digital into CW, so walking CW..Phone
+     wrote each CW memory a second time under the PHONE key (MessageModeName
+     then answered 'PHONE' for Digital). Digital is its own row now and
+     MessageModeName names it 'DIGITAL', so it is listed here deliberately. *)
+   MESSAGE_MODES: array[0..2] of ModeType = (CW, Digital, Phone);
+
+   (* THE TABLE'S SPELLING OF THE DIGITAL ROW -- RestoreDigitalMessageBank
+     asks for its rows by it. *)
+   DIGITAL_MESSAGE_MODE = 'DIGITAL';
 
 (* ONE MEMORY, AS THE LOG RECORDS IT -- the single-row rule, which
   CaptureMessageMemories loops over and LogStoreRecordContestStatement
@@ -2254,8 +2279,8 @@ const
   always writes; a row that should no longer exist is the close capture's
   to clear, and it rewrites the table whole.
 
-  aMode is the memory ROW, CW or Phone; ParseMessageMemoryCommand and
-  MESSAGE_MODES both hand it one. KeyId's '' (not a function key) records
+  aMode is the memory ROW, CW, Digital or Phone; ParseMessageMemoryCommand
+  and MESSAGE_MODES both hand it one. KeyId's '' (not a function key) records
   nothing -- the message table is keyed (kind, mode, key_id), so every
   unnamed code would collapse onto one row. Does not commit. *)
 procedure CaptureMessageMemory(aRepository: TLogRepository; aCQBank: boolean;
@@ -2268,7 +2293,7 @@ var
    edited: boolean;
 begin
    keyName := MemoryKeyId(aKey);
-   if (keyName = '') or ((aMode <> CW) and (aMode <> Phone)) then
+   if (keyName = '') or (MessageModeName(aMode) = '') then
       begin
       Exit;
       end;
@@ -2294,6 +2319,22 @@ begin
       end;
    aRepository.SaveMessage(kind, MessageModeName(aMode), keyName, text,
                            caption, edited);
+end;
+
+(* EVERY DIGITAL MEMORY, both banks, by the single-row rule -- issue #460.
+  Written beside an accepted Digital edit so the log never holds a partial
+  Digital bank (see LogStoreRecordContestStatement). SaveMessage replaces a
+  row by its key, so this adds and updates; it deletes nothing. Does not
+  commit. *)
+procedure CaptureDigitalMessageBank(aRepository: TLogRepository);
+var
+   key: AnsiChar;
+begin
+   for key := F1 to AltF12 do
+      begin
+      CaptureMessageMemory(aRepository, True, Digital, key);
+      CaptureMessageMemory(aRepository, False, Digital, key);
+      end;
 end;
 
 procedure CaptureMessageMemories(aRepository: TLogRepository);
@@ -2323,6 +2364,101 @@ begin
       end;
 end;
 
+function RestoreDigitalMessageBank(aRepository: TLogRepository): integer;
+var
+   rows: TObjectList;
+   row: TLogStoredMessage;
+   i: integer;
+   key: AnsiChar;
+   k: AnsiChar;
+   known: boolean;
+begin
+   Result := 0;
+
+   (* EMPTY FIRST: no contest default writes the Digital row, so whatever
+     the last log opened in this session left there would otherwise stand. *)
+   ClearMemoryRow(Digital);
+
+   rows := TObjectList.Create(True);
+   try
+      aRepository.LoadMessagesOfMode(DIGITAL_MESSAGE_MODE, rows);
+
+      (* THE SEEDING RULE (issue #460, NY4I 2026-12-12). A log with NO
+        DIGITAL row has never had a Digital bank: digital sends read the CW
+        bank until then, so the bank starts as a copy of it -- unlatched,
+        because a copy is not an operator statement. The close capture
+        writes those rows, and after that the log HAS Digital rows and is
+        never seeded again, so a later CW edit does not leak into Digital.
+        A log that already has one is restored as it stands. *)
+      if rows.Count = 0 then
+         begin
+         SeedDigitalMemoriesFromCW;
+         if logger <> nil then
+            begin
+            logger.Info('[LogStore] the log has no digital message bank -- ' +
+                        'seeded from the CW bank (issue #460)');
+            end;
+         Exit;
+         end;
+
+      for i := 0 to rows.Count - 1 do
+         begin
+         row := TLogStoredMessage(rows[i]);
+         key := F1;
+         known := False;
+         for k := F1 to AltF12 do
+            begin
+            if (MemoryKeyId(k) <> '') and
+               (MemoryKeyId(k) = row.KeyId) then
+               begin
+               key := k;
+               known := True;
+               end;
+            end;
+         if known then
+            begin
+            known := (row.Kind = 'CQ') or (row.Kind = 'EX');
+            end;
+         if not known then
+            begin
+            if logger <> nil then
+               begin
+               logger.Warn('[LogStore] a digital memory %s/%s/%s names nothing ' +
+                           'this build knows -- not restored',
+                           [row.Kind, row.Mode, row.KeyId]);
+               end;
+            Continue;
+            end;
+
+         (* AS THE LOG HOLDS IT; the latch only where the operator edited
+           it, so an edited row is flagged edited again at the next close
+           and a seeded default is not. *)
+         if row.Kind = 'CQ' then
+            begin
+            SetCQMemoryString(Digital, key, row.Text);
+            SetCQCaptionMemoryString(Digital, key, row.Caption);
+            if row.Edited then
+               begin
+               NoteCQMemoryStatedByOperator(Digital, key);
+               Inc(Result);
+               end;
+            end
+         else
+            begin
+            SetEXMemoryString(Digital, key, row.Text);
+            SetEXCaptionMemoryString(Digital, key, row.Caption);
+            if row.Edited then
+               begin
+               NoteEXMemoryStatedByOperator(Digital, key);
+               Inc(Result);
+               end;
+            end;
+         end;
+   finally
+      rows.Free;
+   end;
+end;
+
 function RestoreEditedMessageMemories(aRepository: TLogRepository): integer;
 var
    rows: TObjectList;
@@ -2341,6 +2477,13 @@ begin
       for i := 0 to rows.Count - 1 do
          begin
          row := TLogStoredMessage(rows[i]);
+
+         (* THE DIGITAL ROWS ARE RestoreDigitalMessageBank'S, below: that
+           bank is restored whole, edited rows and defaults alike. *)
+         if row.Mode = DIGITAL_MESSAGE_MODE then
+            begin
+            Continue;
+            end;
 
          (* THE ROW'S NAMES BACK TO THE PROGRAM'S -- the inverse of the
            capture's MessageModeName and KeyId, asked of the same two. *)
@@ -2403,6 +2546,9 @@ begin
    finally
       rows.Free;
    end;
+
+   (* LAST, so a seed copies the CW bank as the operator left it. *)
+   Result := Result + RestoreDigitalMessageBank(aRepository);
 end;
 
 procedure CaptureContestColumnWidths(aRepository: TLogRepository);
@@ -5959,7 +6105,19 @@ begin
       if ParseMessageMemoryCommand(ShortString(AnsiString(aCommand)), cqBank,
                                    mode, key, isCaption) then
          begin
-         CaptureMessageMemory(GRepository, cqBank, mode, key);
+         (* A DIGITAL EDIT WRITES THE WHOLE DIGITAL ROW (issue #460): one
+           DIGITAL row alone would make the log "have a Digital bank" holding
+           one key, and the next open -- after a crash, before the close
+           capture -- would restore that one key and leave the seeded rest
+           empty. The CW and Phone rows have no seed to lose. *)
+         if mode = Digital then
+            begin
+            CaptureDigitalMessageBank(GRepository);
+            end
+         else
+            begin
+            CaptureMessageMemory(GRepository, cqBank, mode, key);
+            end;
          written := True;
          end
       else if Settings.CommandIsContestOverridable(aCommand) then

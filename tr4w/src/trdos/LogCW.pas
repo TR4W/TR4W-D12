@@ -204,8 +204,8 @@ function TryApplyMessageCommand(const aCommand: ShortString;
   of TryApplyMessageCommand, lifted 2026-10-23 when the log became its
   second reader (uLogStore.LogStoreRecordContestStatement records the
   memory an accepted edit named, R2). aMode comes back as the memory ROW,
-  CW or Phone: Digital is folded into CW and FM into Phone, as every
-  accessor folds them. aIsCaption says the name ends in CAPTION. False, with
+  CW, Digital or Phone: FM is folded into Phone, as every accessor folds
+  it (Digital is its own row since issue #460). aIsCaption says the name ends in CAPTION. False, with
   nothing usable in the outs, for a name that is not a function-key memory:
   a message template ('CQ EXCHANGE'), a contest setting, anything else. *)
 function ParseMessageMemoryCommand(const aCommand: ShortString;
@@ -230,7 +230,8 @@ function TryParseMessageMemoryName(const aName: AnsiString;
   ASCII is no memory name. *)
 function IsMessageMemoryName(const aName: string): boolean;
 
-(* THE NAME OF A MEMORY -- 'CQ CW MEMORY F3', 'EX SSB MEMORY AltF4' -- the
+(* THE NAME OF A MEMORY -- 'CQ CW MEMORY F3', 'CQ DIG MEMORY F1',
+  'EX SSB MEMORY AltF4' -- the
   inverse of ParseMessageMemoryCommand, which reads it back as the same
   bank, row and key. '' for a key that is not a function key or a mode that
   has no memory row. *)
@@ -260,6 +261,17 @@ function CQMemoryIsOperatorStated(Mode: ModeType; Key: AnsiChar): boolean;
 procedure NoteEXMemoryStatedByOperator(Mode: ModeType; Key: AnsiChar);
 function EXMemoryIsOperatorStated(Mode: ModeType; Key: AnsiChar): boolean;
 procedure ForgetMemoryStatementsOfOtherContests(aContest: TContestHandle);
+
+(* EMPTY ONE MODE'S ROW -- both banks' text and captions, and both latches --
+  before a log's own copy of it is put in (issue #460: the Digital row, which
+  no contest default writes, so a second log opened in the session would
+  otherwise inherit the first one's). *)
+procedure ClearMemoryRow(Mode: ModeType);
+
+(* COPY THE CW ROW INTO THE DIGITAL ROW -- text and captions of both banks,
+  UNLATCHED: a copy is a default, not an operator statement (issue #460,
+  uLogStore.RestoreDigitalMessageBank). *)
+procedure SeedDigitalMemoriesFromCW;
 procedure SetContestDefaultCQMemoryString(Mode: ModeType; Key: AnsiChar;
                                           const MemoryString: AnsiString);
 procedure SetContestDefaultEXMemoryString(Mode: ModeType; Key: AnsiChar;
@@ -272,7 +284,7 @@ procedure SetEXCaptionMemoryString(Mode: ModeType; Key: AnsiChar; const MemorySt
 
 (* A FUNCTION KEY'S BUTTON CAPTION, through the same guard as the text
   getters: '' (and an Error) for a key outside F1..AltF12 or a mode with no
-  row; Digital reads CW's, FM Phone's. Read the caption arrays through these,
+  row; Digital reads its own row (issue #460), FM Phone's. Read the caption arrays through these,
   never by index (issue #445): the Alt-P list read them raw with ActiveMode,
   and FM is row 5 of a three-row array. *)
 function GetCQCaptionMemoryString(Mode: ModeType; Key: AnsiChar): AnsiString;
@@ -318,7 +330,11 @@ uses
   uCWKeyerWinKey,
   uCWKeyerYCCC,
   uCWKeyerCPU,
-  uKeyerState,      (* KeyingMayHaveChanged -- the CW method cell re-asks *)
+  (* The digital engine seam (issue #460): uMmttyEngine is listed so its
+     initialization runs and installs MMTTY as the active engine. *)
+  uDigitalEngine,
+  uMmttyEngine,
+  uKeyerState,     (* KeyingMayHaveChanged -- the CW method cell re-asks *)
   (* LogStoreRecordContestStatement -- a line-input memory edit is committed
      to the log as it is made (R2, 2026-10-23). *)
   uLogStore,
@@ -381,8 +397,8 @@ end;
 
 procedure AddStringToBuffer(Msg: Str160; Tone: integer);
 var
-  i                                     : integer;
-  //localMsg                              : string;
+  engine                                : TDigitalEngine;
+  //localMsg                             : string;
 begin
 
    //localMsg                                               := Format('Adding %s to CW Buffer', [Msg]);
@@ -431,24 +447,16 @@ begin
             Exit;
             end;
 
-         if ActiveRadioPtr.tPTTStatus = PTT_OFF then
-           if Settings.Ptt.Enable then
-              begin
-              logger.debug('Calling PTTOn from AddStringToBuffer');
-              PTTOn;
-              PostMmttyMessage(RXM_PTT, RXM_PTT_SWITCH_TO_TX);
-              end;
-
-     //    if MMTTY_FIRST_TX_CHAR then ProcessMMTTYMessage(TXM_CHAR, 13);
-     //    MMTTY_FIRST_TX_CHAR                                   := False;
-         for i                                                   := 1 to length(Msg) do
+         (* The text goes to the digital engine (issue #460): MMTTY today,
+           uMmttyEngine.TMmttyEngine.SendText holds what stood here. *)
+         engine := ActiveDigitalEngine;
+         if engine = nil then
             begin
-            PostMmttyMessage(RXM_CHAR, integer(Msg[i]));
-            end;
-
-         if not ControlAMode then
+            logger.Warn('[AddStringToBuffer] no digital engine is installed; (%s) not sent', [Msg]);
+            end
+         else
             begin
-            PostMmttyMessage(RXM_PTT, RXM_PTT_SWITCH_TO_RX_AFTER_THE_TRANSMISSION_IS_COMPLETED);
+            engine.SendText(Msg);
             end;
 
          Exit;
@@ -2025,10 +2033,11 @@ begin
      Exit;
      end;
 
-  if aMode = Digital then
-     begin
-     aMode := CW;
-     end;
+  (* DIGITAL IS A ROW OF ITS OWN SINCE ISSUE #460 (NY4I, 2026-12-12: program
+    messages follow ActiveMode). It folded into CW until then, so a digital
+    send keyed the CW bank's text. The Digital row is seeded from the CW row
+    when a log first opens under this rule -- uLogStore.RestoreDigitalMessageBank.
+    FM still folds into Phone. *)
   if aMode = FM then
      begin
      aMode := Phone;
@@ -2189,6 +2198,50 @@ begin
         end;
      end;
   MemoryStatementsContest := aContest;
+end;
+
+procedure ClearMemoryRow(Mode: ModeType);
+var
+  k: AnsiChar;
+begin
+  for k := F1 to AltF12 do
+     begin
+     if MemoryKeyId(k) = '' then
+        begin
+        Continue;
+        end;
+     if not FunctionKeyMemorySlot('ClearMemoryRow', Mode, k) then
+        begin
+        Exit;
+        end;
+     CQMemory[Mode, k] := '';
+     EXMemory[Mode, k] := '';
+     CQCaptionMemory[Mode, k] := '';
+     EXCaptionMemory[Mode, k] := '';
+     CQMemoryStated[Mode, k] := False;
+     EXMemoryStated[Mode, k] := False;
+     end;
+end;
+
+procedure SeedDigitalMemoriesFromCW;
+var
+  k: AnsiChar;
+begin
+  for k := F1 to AltF12 do
+     begin
+     if MemoryKeyId(k) = '' then
+        begin
+        Continue;
+        end;
+     (* The CW text is already in its upgraded form; a plain copy, through
+       no setter, so it is byte for byte what CW holds. *)
+     CQMemory[Digital, k] := CQMemory[CW, k];
+     EXMemory[Digital, k] := EXMemory[CW, k];
+     CQCaptionMemory[Digital, k] := CQCaptionMemory[CW, k];
+     EXCaptionMemory[Digital, k] := EXCaptionMemory[CW, k];
+     CQMemoryStated[Digital, k] := False;
+     EXMemoryStated[Digital, k] := False;
+     end;
 end;
 
 procedure SetContestDefaultCQMemoryString(Mode: ModeType; Key: AnsiChar;
@@ -2495,11 +2548,16 @@ begin
       begin
       bank := 'EX';
       end;
-   (* THE .cfg SPELLINGS ParseMessageMemoryCommand READS: CW, and SSB for the
-     Phone row (the slot has already folded Digital and FM). *)
+   (* THE .cfg SPELLINGS ParseMessageMemoryCommand READS: CW, DIG for the
+     Digital row (its letter 'D', issue #460), and SSB for the Phone row
+     (the slot has already folded FM). *)
    if aMode = CW then
       begin
       modeName := 'CW';
+      end
+   else if aMode = Digital then
+      begin
+      modeName := 'DIG';
       end
    else
       begin
@@ -2637,8 +2695,9 @@ begin
       end;
 
    (* BY ORDINAL -- AnsiChar(n), not CHR(n), so nothing between the number
-     and the key can be a conversion. The slot folds Digital into CW and FM
-     into Phone, which is the memory row the name means. *)
+     and the key can be a conversion. The slot folds FM into Phone, which is
+     the memory row the name means; 'D' names the Digital row itself since
+     issue #460 (it named the CW row until then). *)
    key := AnsiChar(TempValue + FuncKey);
    if not FunctionKeyMemorySlot('ParseMessageMemoryCommand', TempMode, key) then
       begin

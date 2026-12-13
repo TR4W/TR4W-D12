@@ -187,9 +187,11 @@ type
       procedure StampEach(aStamp: TQsoStamp);
    end;
 
-   (* ONE FUNCTION-KEY MEMORY THE OPERATOR EDITED, as the log's message table
-     holds it -- a row with edited = 1 (schema 4, Q113). The spellings are
-     the table's: kind 'CQ' | 'EX', mode 'CW' | 'PHONE', key_id KeyId's. *)
+   (* ONE FUNCTION-KEY MEMORY as the log's message table holds it --
+     LoadEditedMessages hands back the rows with edited = 1 (schema 4, Q113),
+     LoadMessagesOfMode every row of one mode. The spellings are the table's:
+     kind 'CQ' | 'EX', mode 'CW' | 'DIGITAL' | 'PHONE' (DIGITAL since issue
+     #460), key_id KeyId's. Edited is the row's flag. *)
    TLogStoredMessage = class(TObject)
    public
       Kind: AnsiString;
@@ -197,6 +199,7 @@ type
       KeyId: AnsiString;
       Text: AnsiString;
       Caption: AnsiString;
+      Edited: boolean;
    end;
 
    TLogRowUpdates = class(TLogQsoList)
@@ -849,6 +852,13 @@ type
          TLogStoredMessage objects aInto owns, ordered by kind, mode, key.
          aInto is cleared first. A log written before schema 4 has none. *)
       procedure LoadEditedMessages(aInto: TObjectList);
+
+      (* EVERY ROW OF ONE MODE, edited or not, as TLogStoredMessage objects
+         aInto owns (cleared first), ordered by kind, key. aMode is the
+         table's spelling ('DIGITAL'). The Digital bank needs the unedited
+         rows too: nothing else writes its defaults (issue #460,
+         uLogStore.RestoreDigitalMessageBank). READS ONLY. *)
+      procedure LoadMessagesOfMode(const aMode: AnsiString; aInto: TObjectList);
 
       (* How many rows each holds -- for verifying a capture actually captured
          something, which is the failure a silent upsert loop would otherwise
@@ -4024,10 +4034,35 @@ begin
    end;
 end;
 
+(* THE ONE READER OF A message ROW, for both loads: q is open on
+  'SELECT kind, mode, key_id, text, caption, edited FROM message ...'.
+  caption is nullable, and a NULL reads as the empty caption the program
+  holds for "none". It is the COLUMN, not IFNULL(caption, ''): an expression
+  is read as a string of a fixed width and a longer value is cut, silently;
+  the declared TEXT column is a memo field. *)
+procedure ReadMessageRows(q: TSQLQuery; aInto: TObjectList);
+var
+   row: TLogStoredMessage;
+begin
+   while not q.EOF do
+      begin
+      row := TLogStoredMessage.Create;
+      aInto.Add(row);
+      row.Kind    := q.Fields[0].AsAnsiString;
+      row.Mode    := q.Fields[1].AsAnsiString;
+      row.KeyId   := q.Fields[2].AsAnsiString;
+      (* The stored UTF-8 bytes, then each one the memory held (issue
+        #432): see MessageTextAsBytes. *)
+      row.Text    := MessageTextAsBytes(q.Fields[3].AsUTF8String);
+      row.Caption := MessageTextAsBytes(q.Fields[4].AsUTF8String);
+      row.Edited  := q.Fields[5].AsInteger <> 0;
+      q.Next;
+      end;
+end;
+
 procedure TLogRepository.LoadEditedMessages(aInto: TObjectList);
 var
    q: TSQLQuery;
-   row: TLogStoredMessage;
 begin
    if aInto = nil then
       begin
@@ -4037,27 +4072,35 @@ begin
 
    q := NewReadQuery;
    try
-      (* caption is nullable, and a NULL reads as the empty caption the
-         program holds for "none". It is the COLUMN, not IFNULL(caption, ''):
-         an expression is read as a string of a fixed width and a longer
-         value is cut, silently; the declared TEXT column is a memo field. *)
-      q.SQL.Text := 'SELECT kind, mode, key_id, text, caption ' +
+      q.SQL.Text := 'SELECT kind, mode, key_id, text, caption, edited ' +
                     'FROM message WHERE edited = 1 ' +
                     'ORDER BY kind, mode, key_id';
       q.Open;
-      while not q.EOF do
-         begin
-         row := TLogStoredMessage.Create;
-         aInto.Add(row);
-         row.Kind    := q.Fields[0].AsAnsiString;
-         row.Mode    := q.Fields[1].AsAnsiString;
-         row.KeyId   := q.Fields[2].AsAnsiString;
-         (* The stored UTF-8 bytes, then each one the memory held (issue
-           #432): see MessageTextAsBytes. *)
-         row.Text    := MessageTextAsBytes(q.Fields[3].AsUTF8String);
-         row.Caption := MessageTextAsBytes(q.Fields[4].AsUTF8String);
-         q.Next;
-         end;
+      ReadMessageRows(q, aInto);
+      q.Close;
+   finally
+      q.Free;
+   end;
+end;
+
+procedure TLogRepository.LoadMessagesOfMode(const aMode: AnsiString; aInto: TObjectList);
+var
+   q: TSQLQuery;
+begin
+   if aInto = nil then
+      begin
+      Exit;
+      end;
+   aInto.Clear;
+
+   q := NewReadQuery;
+   try
+      q.SQL.Text := 'SELECT kind, mode, key_id, text, caption, edited ' +
+                    'FROM message WHERE mode = :mode ' +
+                    'ORDER BY kind, key_id';
+      q.ParamByName('mode').AsString := aMode;
+      q.Open;
+      ReadMessageRows(q, aInto);
       q.Close;
    finally
       q.Free;

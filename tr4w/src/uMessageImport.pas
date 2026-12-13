@@ -115,8 +115,8 @@ type
 
   (* ONE MEMORY THE FILE DEFINES: its text, its caption, or both. Name is
     LogCW.MessageMemoryCommand's spelling of it ('CQ CW MEMORY F1',
-    'EX SSB MEMORY AltF4'), so a CW line and a DIG line naming the same key
-    are the same memory, as they are the same row. CurrentText and
+    'EX SSB MEMORY AltF4'). A DIG line is the Digital row's own memory since
+    issue #460 (it was the CW row's until then). CurrentText and
     CurrentCaption are what the memory holds now, as bytes. *)
   TImportedMemory = class(TImportItem)
   public

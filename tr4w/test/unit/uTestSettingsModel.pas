@@ -75,6 +75,7 @@ type
       procedure Test_ARegisteredVocabularyIsAlsoTheRefusal;
       procedure Test_AnEnumSettingSpeaksTheFilesSpellings;
       procedure Test_TheTailcatAddressIsASecretTrimmedAndBounded;
+      procedure Test_TheDigitalSettingsDefaultAndResolve;
    public
       procedure RunAllTests; override;
    end;
@@ -486,7 +487,7 @@ begin
            moment two settings were added, which is exactly what it is for --
            a derived name that invents a command TR4W never had would start
            claiming a multi-op peer message. *)
-         CheckEquals(327, names.Count,
+         CheckEquals(332, names.Count,
                      'one name per migrated setting, plus the eleven that'
                      + ' answer to more than one -- MY STATE/MY QTH, the'
                      + ' eight mode-less message spellings, and QUICK QSL'
@@ -578,7 +579,12 @@ begin
                      + ' countdown panel (new, no CFGCA row, issue 243),'
                      + ' 2026-12-04; 327 with MY MEMBER NO, a club member'
                      + ' number, a station fact (new, no CFGCA row, log'
-                     + ' schema 15), 2026-12-10');
+                     + ' schema 15), 2026-12-10; 332 with DIGITAL ENGINE,'
+                     + ' DIGITAL CUT NUMBERS, DIGITAL LEADING ZERO CHARACTER,'
+                     + ' DIGITAL FLDIGI HOST and DIGITAL FLDIGI PORT, the'
+                     + ' digital send engine and the expander''s digital'
+                     + ' options (new, no CFGCA row, never shared, issue 460),'
+                     + ' 2026-12-12');
       finally
          names.Free;
       end;
@@ -1625,6 +1631,48 @@ end;
   password, be trimmed (it is pasted), and take up to 1024 characters through
   the path Preferences saves by -- which used to cut every owned value at 255
   in silence, because CheckCommand takes ShortStrings. *)
+procedure TSettingsModelTests.Test_TheDigitalSettingsDefaultAndResolve;
+var
+   s: TR4WSettings;
+   value: string;
+begin
+   BeginTest('the digital settings: NY4I''s defaults, their names, never shared (issue 460)');
+
+   s := TR4WSettings.Create;
+   try
+      (* NY4I: MMTTY until the operator picks fldigi; cut numbers OFF and a
+        plain '0' in digital; fldigi's own XML-RPC default. *)
+      CheckEquals('MMTTY',     s.Digital.Engine,                 'engine defaults to MMTTY');
+      CheckFalse(s.Digital.CutNumbers,                           'cut numbers default OFF');
+      CheckEquals('0',         string(s.Digital.LeadingZeroCharacter), 'leading zero character');
+      CheckEquals('127.0.0.1', s.Digital.FldigiHost,             'fldigi host');
+      CheckEquals(7362,        integer(s.Digital.FldigiPort),    'fldigi port');
+
+      (* NOT Mmtty.Engine: that is the MMTTY executable's path. *)
+      CheckEquals('', s.Mmtty.Engine, 'MMTTY ENGINE is a path and stays separate');
+
+      CheckTrue(s.TrySetByCommand('DIGITAL ENGINE', 'FLDIGI'), 'FLDIGI is in the vocabulary');
+      CheckEquals('FLDIGI', s.Digital.Engine, 'and is set');
+      CheckFalse(s.TrySetByCommand('DIGITAL ENGINE', 'PSKMAIL'), 'an unknown engine is refused');
+      CheckEquals('FLDIGI', s.Digital.Engine, 'and leaves the value alone');
+
+      CheckTrue(s.TrySetByCommand('DIGITAL CUT NUMBERS', 'TRUE'), 'cut numbers by name');
+      CheckTrue(s.Digital.CutNumbers, 'on');
+      CheckTrue(s.TrySetByCommand('DIGITAL LEADING ZERO CHARACTER', 'T'), 'the pad by name');
+      CheckEquals('T', string(s.Digital.LeadingZeroCharacter), 'T');
+      CheckTrue(s.TrySetByCommand('DIGITAL FLDIGI PORT', '7363'), 'the port by name');
+      CheckEquals(7363, integer(s.Digital.FldigiPort), '7363');
+      CheckTrue(s.TryGetByCommand('DIGITAL FLDIGI HOST', value), 'the host by name');
+      CheckEquals('127.0.0.1', value, 'reads back');
+   finally
+      s.Free;
+   end;
+
+   CheckFalse(CommandIsSharedWithPeers('DIGITAL ENGINE'),
+              'which program one station sends through is that station''s business');
+   CheckFalse(CommandIsSharedWithPeers('DIGITAL FLDIGI PORT'), 'nor where its fldigi listens');
+end;
+
 procedure TSettingsModelTests.Test_TheTailcatAddressIsASecretTrimmedAndBounded;
 const
    CMD = 'SERVER TAILCAT ADDRESS';
@@ -1949,6 +1997,11 @@ const
       + '"CW TONE",'
       + '"DE ENABLE",'
       + '"DEBUG LOG LEVEL",'
+      + '"DIGITAL CUT NUMBERS",'
+      + '"DIGITAL ENGINE",'
+      + '"DIGITAL FLDIGI HOST",'
+      + '"DIGITAL FLDIGI PORT",'
+      + '"DIGITAL LEADING ZERO CHARACTER",'
       + '"DIGITAL MODE ENABLE",'
       + '"DISPLAY LANGUAGE",'
       + '"DISTANCE MODE",'
@@ -2679,6 +2732,7 @@ begin
    Test_ARegisteredVocabularyIsAlsoTheRefusal;
    Test_AnEnumSettingSpeaksTheFilesSpellings;
    Test_TheTailcatAddressIsASecretTrimmedAndBounded;
+   Test_TheDigitalSettingsDefaultAndResolve;
 end;
 
 end.
