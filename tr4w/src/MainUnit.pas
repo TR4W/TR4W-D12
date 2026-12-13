@@ -11888,7 +11888,14 @@ begin
        scWk_Reset;
        SwapRadios;
        SwitchNext := False; // 4.52.8
-       if (not AutoSendEnable) or (not Settings.Cw.AutoSendCharacterCount > 0) then
+       (* The D7 line was `(not AutoSendEnable) or (not AutoSendCharacterCount > 0)`.
+         `not N > 0` reads as `(not N) > 0`, so on D7's integer count that second
+         clause was always FALSE and the test was just `not AutoSendEnable`. When
+         the count became the subrange 0..6, `not` gave a large positive number
+         for every value and the clause turned always TRUE, so the redrive ran
+         with auto-send on, which D7 never did (static analysis, 2026-12-12).
+         This restores D7's behaviour. *)
+       if not AutoSendEnable then
          //n4af 4.42.10 Redrive dupe check
           begin
           ReturninCQopmode;
