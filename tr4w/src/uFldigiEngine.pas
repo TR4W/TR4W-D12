@@ -540,12 +540,15 @@ begin
          PostNote(fnkWarn, Format('[Fldigi] no answer from fldigi at %s:%d after %d calls; '
                   + 'digital messages are refused until it answers', [FHost, FPort,
                   FLDIGI_LINK_MISS_LIMIT]), False);
-         PostNote(fnkStatus, SFldigiLinkDown, False);
+         (* NY4I, 2026-12-13: a link change is the LOG's news, not the operator's.
+           fldigi stalled for 10 s after a transmission while the message had
+           gone fine, and the status line said "not answering" then "answering
+           again" with nothing sent.  The operator hears about a down link
+           when a send is refused (SFldigiRefused). *)
          end;
       flcRecovered:
          begin
          PostNote(fnkInfo, Format('[Fldigi] fldigi at %s:%d is answering again', [FHost, FPort]), False);
-         PostNote(fnkStatus, SFldigiLinkUp, False);
          end;
    else
       begin

@@ -805,13 +805,13 @@ begin
          end;
       engine.DrainNotes(0);
       CheckEquals(1, SeenWarns, 'ONE warning, however long it stays down');
-      CheckTrue(StatusSeen(SFldigiLinkDown), 'the link-down status was shown');
+      CheckFalse(StatusSeen(SFldigiLinkDown), 'a link change is logged, not shown on the status line');
       CheckEquals(0, SeenInfos, 'no recovery yet');
 
       fake.Fail := False;
       CheckTrue(DrainUntilInfo(engine, 1), 'the link recovered');
       CheckEquals(1, SeenInfos, 'ONE recovery line');
-      CheckTrue(StatusSeen(SFldigiLinkUp), 'the recovery status was shown');
+      CheckFalse(StatusSeen(SFldigiLinkUp), 'a recovery is logged, not shown on the status line');
       CheckFalse(HooksRanOffThread, 'every hook ran on the draining thread');
    finally
       engine.Free;
