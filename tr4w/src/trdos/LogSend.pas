@@ -237,6 +237,10 @@ begin
         begin
         logger.warn('Attempting SendCrypticCWString with CWEnabled = false');
         end;
+     if ActiveMode = Digital then
+        begin
+        logger.Warn('[Digital] message not sent: DIGITAL MODE ENABLE is off for this contest');
+        end;
      Exit;
      end;
   if length(SendString) = 0 then

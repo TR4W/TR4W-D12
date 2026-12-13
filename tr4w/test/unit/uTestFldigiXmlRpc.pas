@@ -239,6 +239,12 @@ begin
 
       CheckTrue(Parse(Response('<value><nil/></value>'), r) = foValue, 'nil');
       CheckTrue(r.Kind = fvNil, 'nil kind');
+      (* fldigi's real "no value", read off the wire: <value></value>.  The parser
+        reads it as an empty string; the CLIENT turns that into nil when a nil
+        is expected (see the n:n call test below). *)
+      CheckTrue(Parse(Response('<value></value>'), r) = foValue, 'fldigi empty value is a value');
+      CheckTrue(r.Kind = fvString, 'fldigi empty value parses as an empty string');
+      CheckEquals('', r.Text, 'and it is empty');
       CheckTrue(Parse(Response('<value><string/></value>'), r) = foValue, 'empty string element');
       CheckEquals('', r.Text, 'empty text');
    finally
@@ -377,6 +383,14 @@ begin
       CheckTrue(client.Tx(r) = fcOk, 'main.tx answered nil');
       CheckTrue(Pos('<methodName>main.tx</methodName>', UTF8Decode(FSeen)) > 0, 'the request named main.tx');
       CheckTrue(Pos('POST /RPC2 HTTP/1.1', UTF8Decode(FSeen)) = 1, 'and is an HTTP POST');
+
+      (* THE REAL REPLY of a fldigi to an n:n or n:s method, captured from the
+        wire on the first bench (text.clear_tx, 2026-12-13): an EMPTY value. *)
+      FReply := HttpReply(Response('<value></value>'));
+      CheckTrue(client.Tx(r) = fcOk, 'main.tx answered the empty value a real fldigi sends');
+      CheckTrue(r.Kind = fvNil, 'and it is read as nil');
+      CheckTrue(client.AddTxText('CQ TEST', r) = fcOk, 'text.add_tx answered the empty value');
+      CheckTrue(client.Abort(r) = fcOk, 'main.abort answered the empty value');
 
       FReply := HttpReply(Response('<value><string>TX</string></value>'));
       CheckTrue(client.GetTrxState(state, r) = fcOk, 'get_trx_state');

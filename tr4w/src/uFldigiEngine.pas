@@ -470,9 +470,14 @@ end;
 
 (* Why a call failed, for the log: the status, then the client's own error or
   the fault fldigi answered with. *)
-function CallFailureText(aStatus: TFldigiCallStatus; aResult: TFldigiResult): string;
+function CallFailureText(aClient: TFldigiXmlRpcClient; aStatus: TFldigiCallStatus;
+                         aResult: TFldigiResult): string;
 begin
    Result := 'status ' + IntToStr(Ord(aStatus));
+   if aClient.LastError <> '' then
+      begin
+      Result := Result + ', ' + aClient.LastError;
+      end;
    if aResult.Error <> '' then
       begin
       Result := Result + ', ' + aResult.Error;
@@ -566,7 +571,7 @@ begin
    CallResult(status = fcOk);
    if status <> fcOk then
       begin
-      PostNote(fnkInfo, '[Fldigi] text.add_tx failed: ' + CallFailureText(status, aResult), False);
+      PostNote(fnkInfo, '[Fldigi] text.add_tx failed: ' + CallFailureText(aClient, status, aResult), False);
       FinishMessage(False);
       Exit;
       end;
@@ -583,7 +588,7 @@ begin
       end
    else
       begin
-      PostNote(fnkInfo, '[Fldigi] main.tx failed: ' + CallFailureText(status, aResult), False);
+      PostNote(fnkInfo, '[Fldigi] main.tx failed: ' + CallFailureText(aClient, status, aResult), False);
       end;
    if status <> fcOk then
       begin
@@ -721,7 +726,7 @@ begin
                if (probeStatus <> fcOk) and (not LinkIsDown) then
                   begin
                   PostNote(fnkInfo, '[Fldigi] probe (fldigi.version) failed: ' +
-                           CallFailureText(probeStatus, res), False);
+                           CallFailureText(client, probeStatus, res), False);
                   end;
                CallResult(probeStatus = fcOk);
                end

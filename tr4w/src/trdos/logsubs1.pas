@@ -318,6 +318,12 @@ begin
 
     //{WLI}           FoundCommand (Message);
 
+    if ActiveMode = Digital then
+       begin
+       logger.Trace('[Digital] function key #%d, op mode %d: message (%s)',
+                    [Ord(MessageKey), Ord(OpMode), string(Message)]);
+       end;
+
     if Message = '' then
        begin
        Exit; { Nothing left }

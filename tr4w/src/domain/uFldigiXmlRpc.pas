@@ -1514,6 +1514,18 @@ function TFldigiXmlRpcClient.Expect(aStatus: TFldigiCallStatus; aResult: TFldigi
                                     aKind: TFldigiValueKind): TFldigiCallStatus;
 begin
    Result := aStatus;
+   (* fldigi's "no value" is NOT the spec's <nil/>: every n:n and n:s method
+     (main.tx, text.add_tx, main.abort ...) answers <value></value>, an
+     untyped EMPTY value, which this parser reads as an empty string.  Read
+     off the wire from a real fldigi on the first bench (2026-12-13), after
+     the source reading that said otherwise: the reply to text.clear_tx is
+     exactly  <param>\r\n\t<value></value>\r\n</param>.  When a nil is expected,
+     that empty string IS the nil. *)
+   if (aStatus = fcOk) and (aKind = fvNil) and (aResult.Kind = fvString) and
+      (aResult.Text = '') then
+      begin
+      aResult.Kind := fvNil;
+      end;
    if (aStatus = fcOk) and (aResult.Kind <> aKind) then
       begin
       FLastError := 'the answer is not of the type the method promises';

@@ -8565,6 +8565,11 @@ begin
     getter went through the code page, which under UTF-8 turned every key
     from #128 up (Ctrl-F5 .. Ctrl-F12, every Alt-F key) into '?', so those
     keys sent nothing. *)
+  if ActiveMode = Digital then
+     begin
+     logger.Trace('[Digital] ProcessFuntionKeys key #%d: S&P=%s, op mode %d',
+                  [Key, BoolToStr(OpMode2 = SearchAndPounceOpMode, True), Ord(OpMode)]);
+     end;
   if (OpMode2 = SearchAndPounceOpMode) then
      begin
      ProcessExchangeFunctionKey(AnsiChar(Key))
