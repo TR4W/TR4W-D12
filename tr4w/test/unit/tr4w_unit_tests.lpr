@@ -1249,6 +1249,7 @@ uTestContestFileKind       in 'uTestContestFileKind.pas',
    uTestSettingsFreshInstall in 'uTestSettingsFreshInstall.pas',
    (* An inbound ADIF record keeps its fields (2026-11-25). *)
    uTestInboundADIFRecord in 'uTestInboundADIFRecord.pas',
+   uTestContestWWDigi in 'uTestContestWWDigi.pas',
    uTestLegacyConversionCheck in 'uTestLegacyConversionCheck.pas',
    uLegacyConversionCheck in '..\..\src\uLegacyConversionCheck.pas',
    (* Where a 4.x tr4w.ini is looked for (issue 447). *)
@@ -1697,6 +1698,7 @@ begin
    RegisterSuite(TStationValueKeptTests.Create('StationValueKept'));
    RegisterSuite(TSettingsFreshInstallTests.Create('SettingsFreshInstall'));
    RegisterSuite(TInboundADIFRecordTests.Create('InboundADIFRecord'));
+   RegisterSuite(TContestWWDigiTests.Create('ContestWWDigi'));
    RegisterSuite(TLegacyConversionCheckTests.Create('LegacyConversionCheck'));
    RegisterSuite(TLegacyIniLocationsTests.Create('LegacyIniLocations'));
    RegisterSuite(TUILanguageTests.Create('UILanguage'));

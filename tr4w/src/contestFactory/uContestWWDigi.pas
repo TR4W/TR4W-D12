@@ -56,7 +56,22 @@ http://www.gnu.org/licenses/gpl-3.0.txt
   whichever his-QTH the exporter would otherwise choose -- postunit tested
   `Settings.Contest.Name = 'WWDIGI'` for it. ADIF: the grid goes to
   GRIDSQUARE (postunit's `ARRLDIGI, WWDIGI, BATAVIA_FT8` arm; each of the
-  three owns a copy). *)
+  three owns a copy).
+
+  A WSJT-X QSO WITH NO GRID (NY4I, 2026-12-14, from the WW Digi FAQ: "I work
+  a station and they do not give me their grid ... log the grid as ZZ00").
+  WSJT-X's Logged ADIF message (PROGRAMID WSJT-X, aTemps.FromWSJTX) with no
+  GRIDSQUARE is stored with the received grid WWDIGI_NO_GRID, ZZ00, where an
+  imported grid is stored: DomesticQTH (ApplyADIFImport). Every reader asks
+  WWDigiReceivedGrid (QTHString, else DomesticQTH). Such a QSO scores the
+  base 1 point and no distance is measured (CalculateQSOPoints asks
+  IsGoodLookingGrid first; ZZ is no Maidenhead field), earns no grid-field
+  multiplier (CountsAsMultiplier -- the sheet would otherwise key it 'ZZ'),
+  exports ZZ00 in its Cabrillo received column, and writes no ZZ00 to ADIF
+  (GRIDSQUARE needs an A..R field; QTH and SRX_STRING come from QTHString
+  and ExchString, both left empty). Typed entry is unchanged: Grid2's parser
+  and GridFieldKey refuse ZZ00. Another program's record (JTDX, MSHV) and an
+  ADIF file import are NOT given ZZ00 -- only WSJT-X's PROGRAMID. *)
 unit uContestWWDigi;
 
 {$I tr4w.inc}
@@ -65,6 +80,11 @@ interface
 
 uses
    VC, uContestBase;
+
+const
+   (* THE SPONSOR'S "NO GRID" -- see the header. Written only by
+      ApplyADIFImport for a WSJT-X record with no GRIDSQUARE. *)
+   WWDIGI_NO_GRID = 'ZZ00';
 
 type
    TContestWWDigi = class(TContestBase)
@@ -108,6 +128,10 @@ type
       procedure ApplyADIFImport(const aTemps: TADIFRecordTemps;
                                 const aSession: TADIFImportSession;
                                 var aExch: ContestExchange); override;
+      (* A RECEIVED GRID THAT IS NO GRID (ZZ00) IS NO GRID-FIELD MULTIPLIER --
+         see the header and TContestBase.CountsAsMultiplier. *)
+      function CountsAsMultiplier(const aQso: ContestExchange;
+                                  aKind: RemainingMultiplierType): boolean; override;
    public
       (* SET-UP -- see TContestBase.DescribeSession. *)
       procedure DescribeSession(const aStation: TStationContext;
@@ -151,17 +175,45 @@ uses
    SysUtils, uContestRegistry,
    (* GetDistanceBetweenGrids -- the arm's own geodesic; see the header. *)
    LogGrid,
+   (* IsGoodLookingGrid -- may the received grid be measured at all. *)
+   uGridShape,
    (* EmitADIFField -- the tag spellings are ADIF's. *)
    uADIF,
    uTR4WStrings;
 
+(* THE RECEIVED GRID, WHEREVER THE RECORD HOLDS IT (2026-12-14). Typed entry
+   writes QTHString and DomesticQTH; an ADIF import -- WSJT-X's Logged ADIF
+   included -- writes DomesticQTH ONLY (ApplyADIFImport), and logs already
+   hold such rows. Every reader of the received grid asks this: it was
+   QTHString alone, so an imported QSO was measured from an empty grid (1
+   point) and exported a blank Cabrillo grid. *)
+function WWDigiReceivedGrid(const aQso: ContestExchange): string;
+begin
+   Result := Trim(string(aQso.QTHString));
+   if Result = '' then
+      begin
+      Result := Trim(string(aQso.DomesticQTH));
+      end;
+end;
+
 procedure TContestWWDigi.CalculateQSOPoints(var aQso: ContestExchange);
 var
    distanceKm: integer;
+   grid: string;
 begin
-   if (Station.MyGrid <> '') and (aQso.DomesticQTH <> '') then
+   (* NO GRID, NO DISTANCE (2026-12-14): the sponsor's ZZ00, or any received
+      text that is no grid, scores the base 1 point and is never measured --
+      stated here, not left to LOGGRID's distance 0. *)
+   grid := WWDigiReceivedGrid(aQso);
+   if not IsGoodLookingGrid(grid) then
       begin
-      distanceKm := GetDistanceBetweenGrids(Station.MyGrid, string(aQso.QTHString));
+      aQso.QSOPoints := 1;
+      Exit;
+      end;
+
+   if Station.MyGrid <> '' then
+      begin
+      distanceKm := GetDistanceBetweenGrids(Station.MyGrid, grid);
       aQso.QSOPoints := (distanceKm div 3000) + 1;
       end;
 end;
@@ -173,16 +225,20 @@ var
    ctx: TCabrilloQSOContext;
 begin
    ctx := aCtx;
-   ctx.HisQTH := string(aQso.QTHString);
+   ctx.HisQTH := WWDigiReceivedGrid(aQso);
    Result := CabrilloReceivedGrid(aMy, aQso, ctx);
 end;
 
 function TContestWWDigi.EmitADIFContestFields(const aQso: ContestExchange): string;
+var
+   grid: string;
 begin
+   (* ZZ00 is no ADIF grid (A..R), so the sponsor's "no grid" is omitted. *)
    Result := '';
-   if IsADIFGridSquare(string(aQso.QTHString)) then
+   grid := WWDigiReceivedGrid(aQso);
+   if IsADIFGridSquare(grid) then
       begin
-      Result := EmitADIFField('GRIDSQUARE', string(aQso.QTHString));
+      Result := EmitADIFField('GRIDSQUARE', grid);
       end;
 end;
 
@@ -303,8 +359,34 @@ procedure TContestWWDigi.ApplyADIFImport(const aTemps: TADIFRecordTemps;
                                     const aSession: TADIFImportSession;
                                     var aExch: ContestExchange);
 begin
+   (* A WSJT-X QSO WITH NO GRID is logged with the sponsor's ZZ00 -- see the
+      header. Stored where an imported grid is (DomesticQTH; QTHString is
+      left as the record had it), and ExchString stays empty, so neither the
+      ADIF QTH tag nor SRX_STRING carries ZZ00. *)
+   if aTemps.FromWSJTX and (Trim(aTemps.GridSquare) = '') then
+      begin
+      aExch.ExchString  := '';
+      aExch.DomesticQTH := WWDIGI_NO_GRID;
+      Exit;
+      end;
+
    aExch.ExchString  := ShortString(aTemps.GridSquare);
    aExch.DomesticQTH := ShortString(aTemps.GridSquare);
+end;
+
+function TContestWWDigi.CountsAsMultiplier(const aQso: ContestExchange;
+                                           aKind: RemainingMultiplierType): boolean;
+begin
+   (* THE GRID FIELD IS A MULTIPLIER ONLY FROM A GRID: the sheet keys the
+      domestic multiplier on the QTH's first two characters
+      (uMults.IsDmMult), so ZZ00 would be a free multiplier 'ZZ'. The same
+      predicate CalculateQSOPoints asks. *)
+   Result := True;
+   if (aKind = rmDomestic) and
+      (not IsGoodLookingGrid(WWDigiReceivedGrid(aQso))) then
+      begin
+      Result := False;
+      end;
 end;
 
 (* SET-UP -- FCONTEST.FoundContest's arm for this contest, moved here as

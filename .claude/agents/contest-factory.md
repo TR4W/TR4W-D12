@@ -1091,7 +1091,25 @@ the target shape, the M-step migration order and the open questions.
   header): Digital + grid shape (two letters A-Z, two digits, ZZ00 a fake)
   parsed before `inherited`, points but no multiplier, WSJT-X's GRIDSQUARE
   through `ApplyADIFImport`; uWSJTX copies the QTH into `DomesticQTH`, so
-  test the QTH's SHAPE. **A GRID THAT IS A MULTIPLIER is South Dakota's**
+  test the QTH's SHAPE. **WW DIGI LOGS A GRID-LESS WSJT-X QSO AS ZZ00**
+  (NY4I, 2026-12-14, the sponsor's FAQ): its own `ApplyADIFImport`, gated on
+  `aTemps.FromWSJTX` (PROGRAMID exactly `WSJT-X` -- JTDX/MSHV and file
+  imports are not given it); 1 point, never measured
+  (`IsGoodLookingGrid` first in `CalculateQSOPoints`); no multiplier
+  (`CountsAsMultiplier` -- THE TRAP: `SetMultFlags` copies `DomesticQTH`
+  into `DomMultQTH` and `TMultsObject.IsDmMult` keys a grid-field contest on
+  `Copy(Dom,1,2)` UNVALIDATED, so any non-grid text there is a free
+  multiplier `ZZ`); Cabrillo writes ZZ00, ADIF writes no ZZ00 (GRIDSQUARE
+  needs `IsADIFGridSquare`; QTH and SRX_STRING read the empty `QTHString` /
+  `ExchString`). WW Digi only; `uTestContestWWDigi`. **AN IMPORTED DIGI
+  GRID IS IN `DomesticQTH` ONLY** -- `ApplyADIFImport` (WSJT-X's Logged ADIF
+  included) never writes `QTHString`, and the pre-parsed `ParametersOkay`
+  runs no parser to fill it. WW Digi read `QTHString` alone, so every
+  imported QSO was measured from '' (1 point) and exported a blank grid;
+  since 2026-12-14 every reader asks `WWDigiReceivedGrid` (QTHString, else
+  DomesticQTH). ARRL Digi's copy has the same fault, pinned as found and
+  NOT fixed.
+  **A GRID THAT IS A MULTIPLIER is South Dakota's**
   (`uContestSouthDakotaQP`, #129, 2026-11-18): a Digital QSO's four-character
   Maidenhead square on the PREFIX sheet (`PrefixMultiplierKey`, True with
   `''` otherwise), the key set by the class in `ParseReceivedExchange`

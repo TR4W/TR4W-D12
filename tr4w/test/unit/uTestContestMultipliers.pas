@@ -228,10 +228,13 @@ const
       (2026-10-26): the host state is no multiplier for an in-state entrant
       in Michigan, Ohio, Tennessee, Texas, Virginia and the Salmon Run, and a
       DE-to-DE QSO earns none -- each party's own test unit pins it
-      (uTestQSOPartyRules). *)
-   STATED: array[0..12] of ContestType = (BCQP, NYQP, INQSOPARTY, PCC, NZFIELDDAY, IN7QPNE,
+      (uTestQSOPartyRules). WW Digi (2026-12-14): a received grid that is no
+      grid (the sponsor's ZZ00) is no grid-field multiplier --
+      uTestContestWWDigi pins it. *)
+   STATED: array[0..13] of ContestType = (BCQP, NYQP, INQSOPARTY, PCC, NZFIELDDAY, IN7QPNE,
                                           MICHQSOPARTY, OHIOQSOPARTY, TENNESSEEQSOPARTY,
-                                          TEXASQSOPARTY, VAQP, SALMONRUN, DELAWAREQSOPARTY);
+                                          TEXASQSOPARTY, VAQP, SALMONRUN, DELAWAREQSOPARTY,
+                                          WWDIGI);
 var
    identities: TContestIdentityList;
    k: integer;

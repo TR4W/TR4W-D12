@@ -1,5 +1,10 @@
 # Bench queue — what is waiting for a real run
 
+## Added 2026-12-14 -- WW DIGI: A WSJT-X QSO WITH NO GRID IS LOGGED ZZ00 (contest-factory, integrations)
+
+Unit tested (`uTestContestWWDigi`) through the inbound ADIF path, not through a real WSJT-X UDP message.
+- [ ] **A real FT8 QSO with a station that sent no grid.** Open a WW Digi log with WSJT-X connected and work a station that answers with a report (no grid), so WSJT-X's Log QSO has an empty grid. The QSO is logged with grid ZZ00, scores 1 point, and the grid-field multiplier count does not move. The Cabrillo QSO line's received grid is ZZ00; the ADIF export has no GRIDSQUARE (and no ZZ00) for it. A QSO with a grid is unchanged. JTDX / MSHV records (another PROGRAMID) are NOT given ZZ00 -- say if they should be.
+
 ## Added 2026-12-14 -- GRID-DISTANCE CONTESTS ON ONE SPHERE (contest-scoring)
 
 - [ ] **Stew Perry: points and the power factor.** Log a few 160 m QSOs with MY GRID set (e.g. FN42 working CM48: 10 points, not 11). Set CATEGORY-POWER LOW: each QSO's points are unchanged and the score is the total x 1.5, rounded down; QRP is x 3. The Cabrillo CLAIMED-SCORE agrees with the window.
