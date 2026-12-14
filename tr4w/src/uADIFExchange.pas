@@ -142,6 +142,11 @@ function ADIFSentRSTQSONumberGrid(const aMy: TMyStationExchange;
 function ADIFSentRSTQSONumber(const aMy: TMyStationExchange;
                               const aQso: ContestExchange): string;
 
+(* The serial alone, no report, zero-padded to three digits: '007'
+  (2026-12-14, the first exchange of a serial only). *)
+function ADIFSentQSONumber(const aMy: TMyStationExchange;
+                           const aQso: ContestExchange): string;
+
 (* The RST and the serial and the state: '%-3d %d%-6s' with the serial run
    into a state of TRC, '%-3d %-4d %-6s ' otherwise. *)
 function ADIFSentRSTQSONumberState(const aMy: TMyStationExchange;
@@ -357,6 +362,14 @@ function ADIFSentRSTQSONumber(const aMy: TMyStationExchange;
                               const aQso: ContestExchange): string;
 begin
   Result := Format('%-3d %03d ', [aQso.RSTSent, aQso.NumberSent]);
+end;
+
+(* '%.3d' -- in Pascal's Format the PRECISION zero-pads an integer, which
+   '%03d' above does not. *)
+function ADIFSentQSONumber(const aMy: TMyStationExchange;
+                           const aQso: ContestExchange): string;
+begin
+  Result := Format('%.3d', [aQso.NumberSent]);
 end;
 
 function ADIFSentRSTQSONumberState(const aMy: TMyStationExchange;

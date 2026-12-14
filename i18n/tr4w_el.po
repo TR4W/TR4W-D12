@@ -14615,3 +14615,8 @@ msgstr ""
 #, fuzzy
 msgid "%0:s holds no messages you changed in that contest. Choose another log."
 msgstr ""
+
+#: uappstrings.sexchangenoutctime
+#, fuzzy
+msgid "The exchange ends with the four-figure UTC time (e.g. 599 156 1749)"
+msgstr ""

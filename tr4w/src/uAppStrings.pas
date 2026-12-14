@@ -857,6 +857,11 @@ resourcestring
      2026-11-27).  %s is the prefix expected of the call. *)
    SExchangeDXSendsPrefix = 'A DX station sends its country prefix: %s';
 
+   (* AN EXCHANGE WITH NO UTC TIME AT ITS END -- the BARTG HF RTTY Contest
+     (2026-12-14): "A full four figure UTC (GMT) time must be sent as part
+     of the exchange", after the RST and the serial. *)
+   SExchangeNoUTCTime = 'The exchange ends with the four-figure UTC time (e.g. 599 156 1749)';
+
    (* A COUNTY LINE OF THE IN7QPNE COMPOSITE WHOSE COUNTIES ARE NOT ALL OF ONE
      PARTY -- issue 85. NY4I, 2026-11-22: "a rover cannot operate from across
      a state line for two counties" (of two parties). %s and %s are the first

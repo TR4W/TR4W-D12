@@ -234,6 +234,12 @@ function CabrilloSentRSTQSONumber(const aMy: TMyStationExchange;
                                   const aQso: ContestExchange;
                                   const aCtx: TCabrilloQSOContext): string;
 
+(* The serial alone, no report: '%.*d ' (2026-12-14, the first exchange of
+  a serial only). *)
+function CabrilloSentQSONumber(const aMy: TMyStationExchange;
+                               const aQso: ContestExchange;
+                               const aCtx: TCabrilloQSOContext): string;
+
 (* Zone, serial (the zone-and-serial shape): '  %s    %3.4d '. *)
 function CabrilloSentStateZoneQSONumber(const aMy: TMyStationExchange;
                                         const aQso: ContestExchange;
@@ -389,6 +395,11 @@ function CabrilloReceivedQSONumberGeoQTH(const aMy: TMyStationExchange;
 function CabrilloReceivedRSTQSONumber(const aMy: TMyStationExchange;
                                       const aQso: ContestExchange;
                                       const aCtx: TCabrilloQSOContext): string;
+
+(* The serial alone, no report: '%.*u', three digits at least. *)
+function CabrilloReceivedQSONumber(const aMy: TMyStationExchange;
+                                   const aQso: ContestExchange;
+                                   const aCtx: TCabrilloQSOContext): string;
 
 (* RST and the QSO's own QTH (the continent): '%-3s %-7s'. *)
 function CabrilloReceivedRSTContinent(const aMy: TMyStationExchange;
@@ -761,6 +772,14 @@ begin
                                            aQso.NumberSent]);   // issue 177
 end;
 
+function CabrilloSentQSONumber(const aMy: TMyStationExchange;
+                               const aQso: ContestExchange;
+                               const aCtx: TCabrilloQSOContext): string;
+begin
+  Result := SysUtils.Format('%.*d ', [SentSerialWidth(aQso.NumberSent, 3, aCtx),
+                                      aQso.NumberSent]);
+end;
+
 function CabrilloSentStateZoneQSONumber(const aMy: TMyStationExchange;
                                         const aQso: ContestExchange;
                                         const aCtx: TCabrilloQSOContext): string;
@@ -1027,6 +1046,14 @@ function CabrilloReceivedRSTQSONumber(const aMy: TMyStationExchange;
 begin
   Result := SysUtils.Format('%-3s %.*u', [aCtx.RSTReceived, Max(3, aCtx.SerialWidthReceived),
                                            aQso.NumberReceived]);   // issue 177, 91
+end;
+
+function CabrilloReceivedQSONumber(const aMy: TMyStationExchange;
+                                   const aQso: ContestExchange;
+                                   const aCtx: TCabrilloQSOContext): string;
+begin
+  Result := SysUtils.Format('%.*u', [Max(3, aCtx.SerialWidthReceived),
+                                     aQso.NumberReceived]);
 end;
 
 function CabrilloReceivedRSTContinent(const aMy: TMyStationExchange;

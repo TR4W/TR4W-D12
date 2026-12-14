@@ -533,6 +533,9 @@ uses
    uContestHADX in '..\..\src\contestFactory\uContestHADX.pas',
    uContestYUDX in '..\..\src\contestFactory\uContestYUDX.pas',
    uContestWRT in '..\..\src\contestFactory\uContestWRT.pas',
+   uBARTGRules in '..\..\src\contestFactory\uBARTGRules.pas',
+   uContestBARTGRTTY in '..\..\src\contestFactory\uContestBARTGRTTY.pas',
+   uContestBARTGSprint in '..\..\src\contestFactory\uContestBARTGSprint.pas',
    uContestURCDXRTTY in '..\..\src\contestFactory\uContestURCDXRTTY.pas',
    uContestMarconiClubQP in '..\..\src\contestFactory\uContestMarconiClubQP.pas',
    uContestRusWWDigi in '..\..\src\contestFactory\uContestRusWWDigi.pas',
@@ -1063,6 +1066,7 @@ uTestContestFileKind       in 'uTestContestFileKind.pas',
    (* WRT, the Weekly RTTY Test, a new contest registered by its id
       (issue 25, 2026-11-22). *)
    uTestContestWRT in 'uTestContestWRT.pas',
+   uTestContestBARTG in 'uTestContestBARTG.pas',
    (* The URC DX RTTY Contest, the first real contest registered by its id
       (Q138, 2026-10-22). *)
    uTestContestURCDXRTTY in 'uTestContestURCDXRTTY.pas',
@@ -1401,6 +1405,7 @@ begin
    RegisterSuite(TContestDelawareQPTests.Create('ContestDelawareQP'));
    RegisterSuite(TContestNebraskaQPTests.Create('ContestNebraskaQP'));
    RegisterSuite(TContestWRTTests.Create('ContestWRT'));
+   RegisterSuite(TContestBARTGTests.Create('ContestBARTG'));
    RegisterSuite(TContestURCDXRTTYTests.Create('ContestURCDXRTTY'));
    RegisterSuite(TContestMarconiClubQPTests.Create('ContestMarconiClubQP'));
    RegisterSuite(TClubMemberNumberTests.Create('ClubMemberNumber'));

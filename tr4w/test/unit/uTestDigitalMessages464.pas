@@ -75,6 +75,8 @@ uses
    uTestRegisteredContests,
    uTestContestObjects,  (* NoStation *)
    uContestWRT,
+   uContestBARTGRTTY,
+   uContestBARTGSprint,
    uContestURCDXRTTY,
    uContestRusWWDigi,
    VC;
@@ -557,6 +559,8 @@ begin
       expected.Add(URC_DX_RTTY_CONTEST_ID);
       expected.Add(WRT_CONTEST_ID);
       expected.Add(RUS_WW_DIGI_CONTEST_ID);
+      expected.Add(BARTG_RTTY_CONTEST_ID);
+      expected.Add(BARTG_SPRINT_CONTEST_ID);
       contests := ContestsToWalk;
       for k := 0 to High(contests) do
          begin

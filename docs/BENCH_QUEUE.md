@@ -1,5 +1,14 @@
 # Bench queue — what is waiting for a real run
 
+## Added 2026-12-14 -- BARTG HF RTTY AND THE BARTG JANUARY SPRINT, TWO NEW CONTESTS (contest-factory, cw-keying, file-formats)
+
+Two contests registered by id (`BARTG-RTTY`, `BARTG-SPRINT`; rules in `docs/ContestRules/BARTG/`). The unit tests (`uTestContestBARTG`) hold identity, schedule, bands, call areas, parse routing, export columns, score and the stated Digital messages; nothing has been seen live.
+
+- [ ] **The HF time is keyed live.** Open a BARTG HF RTTY contest with an RTTY engine (MMTTY or fldigi). Run: Enter on a call sends `599 NNN NNN HHMM HHMM` -- the serial twice and the current UTC time twice, the SAME minute both times (the exchange holds LogSend's `,` then `.`). F6 (repeat) sends the serial and the time already sent. Check `,` and `.` are expanded in a Digital send (they are LogSend's CW cryptic characters; only the code was read).
+- [ ] **The received time is required and kept.** Type `599 156 1749` in the exchange window: logged, serial 156; the Cabrillo QSO line's received column ends `1749`. Type `599 156`: refused with "The exchange ends with the four-figure UTC time". The sent column's time is the QSO's LOGGED time, not the one keyed -- check a QSO logged across a minute change.
+- [ ] **The Sprint sends no RST.** Enter sends `NNN NNN` only; `156` alone is logged.
+- [ ] **Multipliers.** W1AW then W0XXX/5 on 20 m: two call areas (K1, K5) and one country (K); HF counts them again on 40 m, the Sprint does not. The score shown = points x (countries + call areas) x continents (max 6).
+
 ## Added 2026-12-13 -- IMPORT PROGRAM MESSAGES FROM AN EARLIER CONTEST LOG (issue #461 part 1; lcl-ui, log-database, i18n)
 
 Settings > Program message has a fifth button, "Import messages from an earlier contest log..." (`&L`). It opens a list of the other `.db` logs in the contest folder (`uPriorLogChooserForm`): file, contest, call, last QSO, QSO count; this contest under your call first, newest first. Next (or a double-click) reads the chosen log; Browse... picks any `.db`. Only the messages you CHANGED in that contest (`edited = 1`) and its stated "other" messages are offered, in the same preview as the `.cfg` import. Unit tests cover the reading, the order, the cells and the preview's group words (`uTestMessageImportDatabase`); no window has been seen.

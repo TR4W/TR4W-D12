@@ -1686,8 +1686,9 @@ end;
   BE ADDED TO THIS LIST AS WELL AS STATING IT ON ITS CLASS. *)
 procedure TOperatorCQMemoryTests.Test_OnlyTheRTTYContestsReport599;
 const
-   RTTY_CONTESTS: array[0..4] of string =
-      ('ARRL-RTTY', 'CQ-WPX-RTTY', 'CQ-WW-RTTY', 'RUS-WW-DIGI', 'URC-DX-RTTY');
+   RTTY_CONTESTS: array[0..5] of string =
+      ('ARRL-RTTY', 'CQ-WPX-RTTY', 'CQ-WW-RTTY', 'RUS-WW-DIGI', 'URC-DX-RTTY',
+       'BARTG-RTTY');
 var
    handles: TContestHandleList;
    i, j: integer;

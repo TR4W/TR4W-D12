@@ -77,9 +77,21 @@ procedure StateDigitalMessages(aSession: TSessionDefaults;
                                const aTag, aReport: string;
                                const aPieces, aLabels: array of string);
 
+const
+   (* THE UTC TIME AS AN EXCHANGE PIECE (LogSend): ',' sends the clock's HHMM
+     and saves it, '.' sends the saved one. A contest hands in ','; the
+     builder writes '.' wherever the time is sent again. *)
+   SENT_UTC_TIME_TOKEN = ',';
+   SAVED_UTC_TIME_TOKEN = '.';
+
 (* The exchange elements, each twice, separated by single spaces:
-  ['TOM', '&'] -> 'TOM TOM & &'. Empty elements are left out. *)
+  ['TOM', '&'] -> 'TOM TOM & &'. Empty elements are left out. The time
+  token is the exception: [','] -> ', .' (see AgainCopyOf). *)
 function DoubledExchange(const aPieces: array of string): string;
+
+(* The same for a REPEAT: the time is the saved one both times, ['#', ',']
+  -> '# # . .'. Every other piece as in DoubledExchange. *)
+function RepeatedExchange(const aPieces: array of string): string;
 
 implementation
 
@@ -89,9 +101,29 @@ uses
 const
    FRESH_LINE = #13#10;
 
-function DoubledExchange(const aPieces: array of string): string;
+(* A piece as sent the FIRST time, and as sent again. Every piece is itself
+  both times but the UTC time (the BARTG HF RTTY Contest, 2026-12-14): its
+  token ',' READS THE CLOCK and saves what it sent (LogSend: STString), so
+  its second copy is '.', the saved time -- two ',' could straddle a minute
+  and send two different times. A repeat (F6, the single-field key) sends
+  the saved time too: it answers for the exchange already sent (and sends
+  nothing when no time has been sent yet). *)
+function AgainCopyOf(const aPiece: string): string;
+begin
+   if aPiece = SENT_UTC_TIME_TOKEN then
+      begin
+      Result := SAVED_UTC_TIME_TOKEN;
+      end
+   else
+      begin
+      Result := aPiece;
+      end;
+end;
+
+function JoinedPieces(const aPieces: array of string; aFirstIsAgain: boolean): string;
 var
    i: integer;
+   first: string;
 begin
    Result := '';
    for i := 0 to High(aPieces) do
@@ -102,9 +134,27 @@ begin
             begin
             Result := Result + ' ';
             end;
-         Result := Result + aPieces[i] + ' ' + aPieces[i];
+         if aFirstIsAgain then
+            begin
+            first := AgainCopyOf(aPieces[i]);
+            end
+         else
+            begin
+            first := aPieces[i];
+            end;
+         Result := Result + first + ' ' + AgainCopyOf(aPieces[i]);
          end;
       end;
+end;
+
+function DoubledExchange(const aPieces: array of string): string;
+begin
+   Result := JoinedPieces(aPieces, False);
+end;
+
+function RepeatedExchange(const aPieces: array of string): string;
+begin
+   Result := JoinedPieces(aPieces, True);
 end;
 
 procedure StateDigitalMessages(aSession: TSessionDefaults;
@@ -131,7 +181,7 @@ begin
    cqLine := FRESH_LINE + 'CQ ' + aTag + ' \ \ CQ ';
    cqLine2 := FRESH_LINE + 'CQ ' + aTag + ' CQ ' + aTag + ' \ \ CQ ';
    qsl := FRESH_LINE + '@ TU \ CQ ';
-   repeatExch := FRESH_LINE + exch + ' ';
+   repeatExch := FRESH_LINE + RepeatedExchange(aPieces) + ' ';
 
    (* THE EIGHT OTHER MESSAGES -- what Enter sends. *)
    aSession.DigitalCQExchange := ' ' + body + ' @ ';
@@ -181,7 +231,7 @@ begin
          n := Length(singles);
          SetLength(singles, n + 1);
          SetLength(labels, n + 1);
-         singles[n] := aPieces[i];
+         singles[n] := AgainCopyOf(aPieces[i]);
          if i <= High(aLabels) then
             begin
             labels[n] := aLabels[i];
