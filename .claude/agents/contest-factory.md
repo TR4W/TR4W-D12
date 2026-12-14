@@ -1536,7 +1536,9 @@ the target shape, the M-step migration order and the open questions.
   Vermont tests both spellings (`StatesNoLocation`); North Dakota,
   Oklahoma, New Mexico and Ontario do not -- suspected, not changed. (2) The first x1.5 power
   multiplier on a final score: `VermontScoreWithPower`, `Round` -- half to
-  EVEN, the Stew Perry/Makrothen convention -- pinned at 13.5 and 22.5.
+  EVEN, the Stew Perry convention -- pinned at 13.5 and 22.5. (Makrothen
+  no longer rounds: since 2026-12-14 it floors, as its sponsor states --
+  contest-scoring.md.)
   (3) "A WSJT-X QSO earns no county multiplier" IS representable: the
   class's `CountsAsMultiplier` on `aQso.ExtMode` (stored as `submode`, set by
   ADIF import). Grid multipliers and "WARC for FT8 only" are not

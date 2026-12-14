@@ -41,21 +41,21 @@ http://www.gnu.org/licenses/gpl-3.0.txt
   contest matrix is the proof: every line of its record but `contest.class`
   is unchanged.
 
-  SCORING: MakrothenQSOPointMethod -- with MY GRID: 100 for a station in
-  our own four-character square; otherwise the distance to its grid,
-  times 1.5 (rounded) on 40 m and 2 on 80 m. With no MY GRID, 0.
+  SCORING: THE SPONSOR'S RULE since 2026-12-14 (NY4I; rules.txt) -- see
+  CalculateQSOPoints. 100 for a station in our own four-character square on
+  every band; otherwise the distance between the squares' centres on a
+  6378.16 km sphere, floored, times 1.5 on 40 m and 2 on 80 m, floored.
+  No MY GRID, or no grid received, 0. (The legacy arm transcribed at M7b
+  measured LOGGRID's ellipsoid and rounded; on the sponsor's own worked
+  example, CM87 -> EL49, it gave 3087 / 4630 / 6174 where the rules give
+  3084 / 4626 / 6168, and a six-character grid moved it further.)
 
   SET-UP: nothing in FoundContest. LogCfg's CQ exchange: the first four
   characters of MY GRID, twice.
 
-  DESIGN Q37 REACHES THIS CONTEST. LOGGRID.GetDistanceBetweenGrids pads a
-  grid that is not six characters with 'LL', and ConvertGridToLatLon reads
-  four characters of it: a grid shorter than four is read past its end, and
-  such a QSO's points followed the heap. Q37 (NY4I, 2026-10-15) is BUILT
-  (2026-10-17): the distance refuses a text that is not a grid and
-  answers 0, so this contest scores such a QSO by its own rule at no
-  distance -- and the grid exchange parsers refuse one when typed. An empty received grid
-  reaches it whenever MY GRID is set. *)
+  DESIGN Q37 STILL HOLDS: a text that is not a grid (uGridShape's
+  FourCharacterGridSquareOf, the IsGoodLookingGrid rule) is never measured
+  and scores 0, and the grid exchange parsers refuse one when typed. *)
 unit uContestMakrothen;
 
 {$I tr4w.inc}
@@ -64,6 +64,11 @@ interface
 
 uses
    VC, uContestBase;
+
+const
+   (* The sponsor's sphere: "radius 6378.16 km" (rules.txt, "Distance
+      Calculation"). *)
+   MAKROTHEN_EARTH_RADIUS_KM = 6378.16;
 
 type
    TContestMakrothen = class(TContestBase)
@@ -129,37 +134,58 @@ uses
    uCabrilloExchange,
    uADIFExchange,
    uContestRegistry,
-   LOGGRID,
+   uGridDistance,   (* GridSphericalCosineKm -- the sponsor's distance *)
+   uGridShape,      (* FourCharacterGridSquareOf *)
    uDigitalContestMessages,
    SysUtils,
    uTR4WStrings;
 
-(* MakrothenQSOPointMethod -- the legacy LOGSTUFF arm for this
-   contest's point method, moved here as it stood (M7b batch 2). The arm
-   was deleted at M10 S3; see git history or the D7 tree. *)
-procedure TContestMakrothen.CalculateQSOPoints(var aQso: ContestExchange);
-begin
-   if Station.MyGrid <> '' then
-      begin
-      if Copy(Station.MyGrid, 1, 4) = Copy(aQso.DomesticQTH, 1, 4) then
-         begin
-         aQso.QSOPoints := 100;
-         end
-      else
-         begin
-         aQso.QSOPoints := GetDistanceBetweenGrids(Station.MyGrid,
-                                                   aQso.DomesticQTH);
-         if aQso.Band = Band40 then
-            begin
-            aQso.QSOPoints := Round(aQso.QSOPoints * 1.5);
-            end;
+(* THE SPONSOR'S RULE (rules.txt, "QSO Points" and "Distance Calculation";
+   NY4I 2026-12-14), replacing the legacy arm transcribed at M7b, which
+   measured LOGGRID.GetDistanceBetweenGrids (an ellipsoid, from a
+   sub-square padded 'LL') and ROUNDED: the sponsor's CM87 -> EL49 example
+   is 3084 / 4626 / 6168, and the legacy arm did not give it.
 
-         if aQso.Band = Band80 then
-            begin
-            aQso.QSOPoints := aQso.QSOPoints * 2;
-            end;
-         end;
+   Step 1: the distance between the squares' centres on the sponsor's
+   sphere (uGridDistance.GridSphericalCosineKm), rounded DOWN. Step 2: 40 m
+   times 1.5, 80 m times 2.0, rounded DOWN -- in integers, so no floating
+   error reaches the second floor. The same square is 100 on every band,
+   with no band factor. No MY GRID, or a received text that is no grid
+   (Q37), scores 0 -- and two missing grids are never "the same square". *)
+procedure TContestMakrothen.CalculateQSOPoints(var aQso: ContestExchange);
+var
+   mySquare, theirSquare: string;
+   kilometres: integer;
+begin
+   aQso.QSOPoints := 0;
+
+   mySquare := FourCharacterGridSquareOf(Station.MyGrid);
+   theirSquare := FourCharacterGridSquareOf(aQso.DomesticQTH);
+   if (mySquare = '') or (theirSquare = '') then
+      begin
+      Exit;
       end;
+
+   if mySquare = theirSquare then
+      begin
+      aQso.QSOPoints := 100;
+      Exit;
+      end;
+
+   (* Trunc is the floor here: a distance is never negative. *)
+   kilometres := Trunc(GridSphericalCosineKm(mySquare, theirSquare,
+                                             MAKROTHEN_EARTH_RADIUS_KM));
+   case aQso.Band of
+      Band80:
+         begin
+         kilometres := kilometres * 2;
+         end;
+      Band40:
+         begin
+         kilometres := (kilometres * 3) div 2;
+         end;
+   end;
+   aQso.QSOPoints := kilometres;
 end;
 
 function TContestMakrothen.GetDisplayName: string;
@@ -295,12 +321,12 @@ end;
 
 (* MAKROTHEN RTTY (issue 464, 2026-12-14): the four-character grid, twice, and
   no report -- the exchange its Cabrillo sent column (CabrilloSentGrid) and
-  its CW CQ exchange above state. No sponsor text is on file; the CQ word is
-  TEST, as no source names one. *)
+  its CW CQ exchange above state. The CQ word is MAK (NY4I, 2026-12-14);
+  the sponsor's rules are docs/ContestRules/Makrothen/rules.txt. *)
 procedure TContestMakrothen.DescribeDigitalMessages(const aStation: TStationContext;
                                                     aSession: TSessionDefaults);
 begin
-   StateDigitalMessages(aSession, 'TEST', '', [UpperCase(Copy(aStation.MyGrid, 1, 4))],
+   StateDigitalMessages(aSession, 'MAK', '', [UpperCase(Copy(aStation.MyGrid, 1, 4))],
                         ['GRID']);
 end;
 

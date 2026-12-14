@@ -581,6 +581,16 @@ the end of a short grid and followed the heap. ALRS's log of 0 is guarded in
 its class. Not built: the ADIF import refusal (no per-contest "which field is
 my grid" answer, and ARRL Digi imports into `DomesticQTH` while it scores
 `QTHString`), and RTC's `GridHaversineKm`, which was already bounded.
+**MAKROTHEN SCORES BY ITS SPONSOR'S SPHERE, NOT LOGGRID (NY4I, 2026-12-14):**
+`uGridDistance.GridSphericalCosineKm(g1, g2, radius)` -- the sponsor's
+three-term law of cosines between square CENTRES, radius 6378.16
+(`MAKROTHEN_EARTH_RADIUS_KM`), a non-grid answers 0 through
+`uGridShape.FourCharacterGridSquareOf`; points floored, then 40 m x1.5 /
+80 m x2 in integers, floored; same square 100 on every band. Pinned by the
+sponsor's CM87 -> EL49 example (3084.2234824787 km; 3084/4626/6168) in
+`uTestMakrothenScoring`. A contest whose rules state a distance formula gets
+its own pure function here, never `LOGGRID.GetDistanceBetweenGrids` (an
+ellipsoid from an `LL`-padded sub-square) -- and never a change to RTC's.
 
 **`ProcessExchange` ASKS THE CONTEST (M5b).** It keeps the contest-blind
 tokenising gate (`ParseArray`), then calls

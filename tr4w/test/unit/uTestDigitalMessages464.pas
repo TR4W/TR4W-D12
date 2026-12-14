@@ -504,7 +504,7 @@ begin
    CheckStated(ContestIdentity(CQWWRTTY), st, 'CQ WW RTTY', 'WW', '599 5 5 & &', '5 5 & &');
    CheckTrue(FindContestById(URC_DX_RTTY_CONTEST_ID, h), 'URC is registered');
    CheckStated(ContestIdentity(h), st, 'URC', 'TEST', '599 & &', '& &');
-   CheckStated(ContestIdentity(MAKROTHEN), st, 'Makrothen', 'TEST', 'EL87 EL87', 'EL87 EL87');
+   CheckStated(ContestIdentity(MAKROTHEN), st, 'Makrothen', 'MAK', 'EL87 EL87', 'EL87 EL87');
    CheckStated(ContestIdentity(WINTERFIELDDAY), st, 'WFD', 'WFD', '2O 2O NFL NFL', '2O 2O NFL NFL');
    CheckTrue(FindContestById(RUS_WW_DIGI_CONTEST_ID, h), 'Russian WW Digital is registered');
    (* A non-Russian entrant with MY STATE set sends the serial, not the state. *)
