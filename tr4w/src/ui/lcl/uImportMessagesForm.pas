@@ -98,7 +98,8 @@ const
 procedure TfrmImportMessages.HandleShow(Sender: TObject);
 begin
    Caption := LclText(UnicodeFormat(SImportPreviewTitle, [ExtractFileName(FFileName)]));
-   lblIntro.Caption := LclText(SImportPreviewIntro);
+   (* A .cfg "defines" messages, a prior log "holds" them (issue #461). *)
+   lblIntro.Caption := LclText(ImportPreviewIntroText(FPlan.Source));
    grdItems.Columns[COL_IMPORT].Title.Caption := LclText(SImportColImport);
    grdItems.Columns[COL_STATUS].Title.Caption := LclText(SImportColStatus);
    grdItems.Columns[COL_GROUP].Title.Caption := LclText(SImportColGroup);

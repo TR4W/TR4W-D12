@@ -2261,6 +2261,10 @@ resourcestring
       title is the file's name. *)
    SImportPreviewTitle = 'Import messages from %0:s';
    SImportPreviewIntro = 'Tick the messages to import. A message you leave unticked, and every message the file does not define, is kept as it is.';
+   (* The same, when the messages come from an earlier contest log (issue
+      #461) rather than a .cfg file: only the messages the operator changed in
+      that contest are offered. *)
+   SImportPreviewIntroLog = 'Tick the messages to import. These are the messages you changed in that contest. A message you leave unticked, and every message that log does not hold, is kept as it is.';
    (* The columns. "Stored now" is what the message holds today, which the
       import would replace. *)
    SImportColImport   = 'Import';
@@ -2277,6 +2281,10 @@ resourcestring
    SImportGroupCQPhone = 'CQ phone';
    SImportGroupEXCW    = 'EX CW';
    SImportGroupEXPhone = 'EX phone';
+   (* The digital-mode row of each bank (issue #460): a .cfg's DIG line or a
+      log's DIGITAL row. *)
+   SImportGroupCQDigital = 'CQ digital';
+   SImportGroupEXDigital = 'EX digital';
    SImportGroupOther   = 'Other message';
    (* The Status column: the message is new (nothing stored now), replaces
       what is stored, is the same as what is stored, or cannot be imported
@@ -2320,6 +2328,30 @@ resourcestring
    SImportMessagesDone = 'Imported %0:d messages; %1:d skipped; %2:d not selected';
    (* When the chosen file cannot be read, or holds nothing. %0:s is its name. *)
    SImportMessagesUnreadable = 'Could not read %0:s. No messages were imported.';
+   (* IMPORTING MESSAGES FROM AN EARLIER CONTEST LOG (issue #461), the second
+      import button under the one above. "&L" is its keyboard shortcut, beside
+      C, E, O and I. It opens a list of the earlier contest logs (.db files)
+      in the contest folder; logs of the same contest under the same call come
+      first. *)
+   SImportFromLogButton = 'Import messages from an earlier contest &log...';
+   SImportFromLogTitle  = 'Import messages from an earlier contest log';
+   SImportFromLogIntro  = 'Choose the contest log to take your messages from. Logs of this contest under your call are listed first.';
+   (* Under the list when the contest folder holds no other log. *)
+   SImportFromLogNone   = 'No other contest log was found in the contest folder. Use Browse to choose one.';
+   (* The buttons: Browse opens a file chooser for a log anywhere; Next reads
+      the chosen log and shows what it would import. *)
+   SImportFromLogBrowse = '&Browse...';
+   SImportFromLogNext   = '&Next';
+   (* The file chooser's filter: TR4W contest logs are .db files. *)
+   SImportFromLogFilter = 'TR4W contest log (*.db)';
+   (* When the chosen log cannot be read. %0:s is its file name, %1:s the
+      reason, as the program found it (in English). *)
+   SImportFromLogUnreadable = 'Could not read the messages of %0:s: %1:s';
+   (* When the chosen log was read but holds no message the operator changed
+      in that contest (and no stated other message). %0:s is its file name. *)
+   SImportFromLogNothing = '%0:s holds no messages you changed in that contest. Choose another log.';
+   (* When the log chosen with Browse is the contest that is open now. *)
+   SImportFromLogIsOpen = '%0:s is the contest that is open now. Choose an earlier log.';
    (* The network pass words ({PASS B}, {PASS 14000}, {LASTPASSEDFREQ}): a
       message that cannot be filled in is NOT SENT, and these say why.
       %0:s is the word's argument as written (the station or band) and, for

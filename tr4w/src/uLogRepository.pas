@@ -191,7 +191,10 @@ type
      LoadEditedMessages hands back the rows with edited = 1 (schema 4, Q113),
      LoadMessagesOfMode every row of one mode. The spellings are the table's:
      kind 'CQ' | 'EX', mode 'CW' | 'DIGITAL' | 'PHONE' (DIGITAL since issue
-     #460), key_id KeyId's. Edited is the row's flag. *)
+     #460), key_id KeyId's. Edited is the row's flag. WrittenAsBytes is True
+     when the stored text and caption are exactly what MessageBytesAsText
+     writes (issue #461: a row TR4W did not write -- a character above U+00FF,
+     or a byte that is not UTF-8 -- reads as False). *)
    TLogStoredMessage = class(TObject)
    public
       Kind: AnsiString;
@@ -200,6 +203,7 @@ type
       Text: AnsiString;
       Caption: AnsiString;
       Edited: boolean;
+      WrittenAsBytes: boolean;
    end;
 
    TLogRowUpdates = class(TLogQsoList)
@@ -1335,6 +1339,11 @@ function TokenToRecordKind(const aToken: AnsiString): LogRecordKind;
   NOT readable by a build before this one: it sees C2 84, not #132. *)
 function MessageBytesAsText(const aBytes: AnsiString): UnicodeString;
 function MessageTextAsBytes(const aStored: RawByteString): AnsiString;
+
+(* THE ONE READER OF A message ROW: q is open on
+  'SELECT kind, mode, key_id, text, caption, edited FROM message ...', on any
+  connection -- the log's own, or a prior log peeked read-only (issue #461). *)
+procedure ReadMessageRows(q: TSQLQuery; aInto: TObjectList);
 
 implementation
 
@@ -4043,6 +4052,8 @@ end;
 procedure ReadMessageRows(q: TSQLQuery; aInto: TObjectList);
 var
    row: TLogStoredMessage;
+   storedText: UTF8String;
+   storedCaption: UTF8String;
 begin
    while not q.EOF do
       begin
@@ -4053,8 +4064,15 @@ begin
       row.KeyId   := q.Fields[2].AsAnsiString;
       (* The stored UTF-8 bytes, then each one the memory held (issue
         #432): see MessageTextAsBytes. *)
-      row.Text    := MessageTextAsBytes(q.Fields[3].AsUTF8String);
-      row.Caption := MessageTextAsBytes(q.Fields[4].AsUTF8String);
+      storedText    := q.Fields[3].AsUTF8String;
+      storedCaption := q.Fields[4].AsUTF8String;
+      row.Text    := MessageTextAsBytes(storedText);
+      row.Caption := MessageTextAsBytes(storedCaption);
+      (* WRITTEN BY THIS PROGRAM'S RULE: the bytes back to text give exactly
+        what is stored. Anything else is text TR4W did not write. *)
+      row.WrittenAsBytes :=
+         (UTF8Encode(MessageBytesAsText(row.Text)) = storedText) and
+         (UTF8Encode(MessageBytesAsText(row.Caption)) = storedCaption);
       row.Edited  := q.Fields[5].AsInteger <> 0;
       q.Next;
       end;

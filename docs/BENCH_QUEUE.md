@@ -1,5 +1,15 @@
 # Bench queue — what is waiting for a real run
 
+## Added 2026-12-13 -- IMPORT PROGRAM MESSAGES FROM AN EARLIER CONTEST LOG (issue #461 part 1; lcl-ui, log-database, i18n)
+
+Settings > Program message has a fifth button, "Import messages from an earlier contest log..." (`&L`). It opens a list of the other `.db` logs in the contest folder (`uPriorLogChooserForm`): file, contest, call, last QSO, QSO count; this contest under your call first, newest first. Next (or a double-click) reads the chosen log; Browse... picks any `.db`. Only the messages you CHANGED in that contest (`edited = 1`) and its stated "other" messages are offered, in the same preview as the `.cfg` import. Unit tests cover the reading, the order, the cells and the preview's group words (`uTestMessageImportDatabase`); no window has been seen.
+
+- [ ] **The happy path.** Open a contest that has an earlier log of the same contest under your call in the contest folder (change a CQ, an EX and a DIGITAL message in the earlier one first, and the QSL message). Settings > Program message > Import messages from an earlier contest log. That log is listed FIRST; the open contest is not listed. Next: the preview shows only the messages you changed there, with Group "CQ CW", "EX phone", "CQ digital" (not "phone") and "Other message". Tick some, untick one, Import selected. Reopen Alt-P / the function-key window: the ticked ones are in force, the unticked one is as it was. Close and reopen the contest: the imported ones are still there.
+- [ ] **Cancel changes nothing.** Cancel (and Escape) in the list, and Cancel in the preview: no message changes and nothing is shown (`tr4w.log` says "cancelled, nothing changed").
+- [ ] **A log that cannot be read stays in the list.** Browse to a `.db` that is not a TR4W log (or an old log from before schema 4): a message box says why (the reason is English in every language for now), and the list is still open to choose another. Choose a log in which no message was changed: a message box says so and the list stays. Browse to the contest that is open now: refused, saying so.
+- [ ] **Browse starts where the file dialog last was** -- that is the dialog's normal behaviour, not a defect.
+- [ ] **The look.** The Memory program box's new button below the import one (box 30 px taller), the list's column widths (fitted to the text), "No other contest log was found..." under an empty list, on Windows, Mac and Linux, and in a language whose captions are wider (the new captions are untranslated in every catalogue).
+
 ## Added 2026-12-13 -- DIGITAL WINDOW: DUPES AND NEW MULTIPLIERS IN THE PROGRAM'S COLOURS (issue 460; lcl-ui, integrations)
 
 Never drawn on screen; the token classes are unit tested (`uTestDigitalText`), the app builds. The rule is `LOGEDIT.ClassifyWorkingCall`, now shared with the WSJT-X decode colouring.

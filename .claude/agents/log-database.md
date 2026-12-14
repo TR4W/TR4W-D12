@@ -665,6 +665,39 @@ every edit was lost. Detail: `docs/SQLITE_LOG_SCHEMA_PLAN.md` §12i.
   Tests list, run from `tr4w/test/unit`. Then copy the runtime DLLs from
   `tr4w/redist/x86_64-win64`.
 
+## PROGRAM MESSAGES FROM A PRIOR LOG, READ-ONLY (issue 461 part 1, 2026-12-13)
+
+`uMessageImport.ReadMessageImportDatabase(db, out plan, out error)` builds the
+SAME `TMessageImportPlan` as the `.cfg` import, so the preview and
+`ApplyMessageImport` are unchanged. `ListPriorMessageLogs(dir, currentLog,
+contest, myCall)` gives the candidates (same contest + call, same contest,
+same call, the rest; newest last QSO, then file time, then name) through
+`ReadLogFileFacts`.
+- **Read-only, nothing written**: `ClassifyContestFile`, then
+  `TLogDatabase.OpenToPeek` (immutable with no sidecar: no `-wal`, no lock,
+  MD5 unchanged -- pinned), plain `TSQLQuery` with `UsePrimaryKeyAsKey :=
+  False`, declared columns only (no `group_concat`/expression: cut at 255).
+  Everything is read into lists and the file closed before the plan is built.
+  NO `TLogRepository` (its constructor prepares writes and reads the contest).
+- **Memories**: `message` rows with `edited = 1`, through
+  `uLogRepository.ReadMessageRows` (now in the interface: ONE row reader) and
+  `uLogStore.TryMessageRowSlot` (the restores' kind/mode/key_id inverse,
+  lifted out of both). A row TR4W did not write (`TLogStoredMessage.
+  WrittenAsBytes` False: a character above U+00FF, or not UTF-8) is skipped
+  as high-byte, never decoded into something else.
+- **Other messages are `config` rows**, not `message` rows: `command` as
+  spelt, `source = 'contest'`, written by `CaptureContestStatement` only while
+  stated (`TMessageTemplateSettings.IsContestScoped`). Read `ORDER BY command`
+  like `LoadContestConfig`, filtered by `KeepOnlyStatements` with the log's
+  own statements-only mark, then `OtherMessagePath`'s whitelist. **Residue**:
+  an UNMARKED log's template that differs from the constructor default (a
+  contest set-up's default) passes as a statement -- the reopen's own rule.
+- **Refused, reported, never raised**: missing/text/foreign/damaged file, a
+  newer schema (`VerifyIdentity`), below schema 4 (no `edited` column), a
+  missing `message`/`config`/`session_state` table. Tests:
+  `uTestMessageImportDatabase`, and the apply round trip
+  `uTestOperatorCQMemory.Test_461_APriorLogsMessagesApplyByteForByte`.
+
 ## RESTORE FROM A BACKUP: THE ENGINE, NO UI (issue 242 stage 1, 2026-11-22)
 
 NY4I: restore and SET THE DAMAGED FILE ASIDE, never delete it; the chooser

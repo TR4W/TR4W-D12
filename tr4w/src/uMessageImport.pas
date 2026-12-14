@@ -83,7 +83,16 @@ unit uMessageImport;
   would put there, and its status (new / replaces / same / not imported).
   uImportMessagesForm shows them with a check box each, all checked but the
   ones that cannot be taken; ApplyMessageImport applies the CHECKED items
-  only. An unchecked item is not touched and not marked edited. *)
+  only. An unchecked item is not touched and not marked edited.
+
+  A SECOND SOURCE: A PRIOR CONTEST LOG (issue #461, part 1). The same plan,
+  built by ReadMessageImportDatabase from a .db peeked read-only -- the
+  operator's edited message rows and the config statements for the O list.
+  Both sources feed AddMemoryValue / AddOtherValue, so the limits, the
+  "current" reading and the status are one rule. The .cfg-only steps
+  (comment lines, upper-casing, trimming, '=' splitting) stay in
+  CollectMessageImport; a database value is taken as stored.
+  ListPriorMessageLogs gives the candidates for the dialog. *)
 
 {$I tr4w.inc}
 
@@ -162,6 +171,11 @@ type
     imported, 'line N: NAME: reason', for the log; it names no value. Item(i)
     walks every row the preview shows: the memories, then the other
     messages, then the lines that cannot be taken. *)
+  (* WHERE A PLAN WAS READ FROM: an old .cfg (its items are LINES) or a prior
+    contest log (its items are message table ROWS). Set before any item is
+    added, because NoteSkipped words its log line at once. *)
+  TMessageImportSource = (misCfgFile, misContestLog);
+
   TMessageImportPlan = class
   private
     FMemories: TObjectList;
@@ -188,6 +202,9 @@ type
     (* Check (or clear) every importable item. *)
     procedure SelectAll(aSelected: boolean);
     property Skipped: TStringList read FSkipped;
+  public
+    (* misCfgFile unless the reader says otherwise. *)
+    Source: TMessageImportSource;
   end;
 
 (* IS THIS COMMAND NAME AN "OTHER" MESSAGE -- one of the O list's settings,
@@ -205,6 +222,75 @@ function CollectMessageImport(const aRaw: TBytes): TMessageImportPlan;
   read or is empty. *)
 function ReadMessageImportFile(const aFileName: string;
                                out aPlan: TMessageImportPlan): boolean;
+
+(* THE FIRST PASS OVER A PRIOR CONTEST LOG -- issue #461, part 1. The same
+  plan as a .cfg gives, so the preview and ApplyMessageImport are unchanged.
+
+  WHAT IS TAKEN: the operator's own statements only.
+    - every `message` row with edited = 1 -- CQ and EX banks, CW, PHONE and
+      DIGITAL rows (a log from before issue #460 has no DIGITAL row and
+      gives none). The text always; the caption only when the row holds
+      one, so a blank stored caption never blanks today's.
+    - every `config` row (source 'contest') that names an other message
+      (OtherMessagePath), filtered by uLogContestStatements.KeepOnlyStatements
+      -- the rule the log's own reopen uses: in a log marked statements-only
+      every row is a statement; in an older log a row equal to the built-in
+      default is not.
+
+  THE FILE IS NEVER WRITTEN: it is classified first (ClassifyContestFile),
+  then opened by TLogDatabase.OpenToPeek -- immutable when nothing is beside
+  it, so nothing is created beside it; read-only through its sidecar when
+  one is there. No pragma is written and nothing is migrated. Everything is
+  read and the file closed BEFORE the plan is built.
+
+  REFUSED, with aPlan nil and aError saying why (English, for the log and
+  the dialog): a missing file, a .cfg, a foreign database, a damaged one, a
+  log newer than this build (VerifyIdentity), a log older than schema 4 (it
+  does not record which memories the operator edited), a missing table.
+  A ROW that cannot be taken -- too long, a character TR4W never wrote, a
+  kind, mode or key this build does not know -- is a skipped item in the
+  plan, as a bad .cfg line is; it never stops the rest. *)
+function ReadMessageImportDatabase(const aDbFile: string;
+                                   out aPlan: TMessageImportPlan;
+                                   out aError: string): boolean;
+
+type
+   (* ONE PRIOR LOG THE IMPORT COULD READ -- issue #461's list. *)
+   TPriorMessageLog = class
+   public
+      FileName: string;
+      ContestToken: string;   (* contest.contest_type as stored *)
+      MyCall: string;         (* contest.my_call; often '' in an older log *)
+      (* contest.contest_name: the friendly name the log was written with,
+        which PriorMessageLogCell falls back to when the registry no longer
+        knows ContestToken. *)
+      ContestName: string;
+      QSOCount: integer;      (* the log's QSOs, uLogFileFacts' rule *)
+      SameContest: boolean;   (* the contest the caller named *)
+      SameCall: boolean;      (* the call the caller named, case-blind *)
+      LastQSOTime: TDateTime; (* UTC; 0 for a log with no QSO *)
+      FileTime: TDateTime;    (* the file's modification time *)
+   end;
+
+(* THE ORDER THE LIST IS GIVEN IN, four tiers: same contest and same call;
+  same contest; same call; the rest. Within a tier: the newest last QSO
+  first, the newest file next, the file name last. Negative when aLeft
+  comes first. Pure. *)
+function ComparePriorMessageLogs(aLeft, aRight: TPriorMessageLog): integer;
+
+(* A list of TPriorMessageLog, in ComparePriorMessageLogs' order. *)
+procedure SortPriorMessageLogs(aList: TObjectList);
+
+(* EVERY TR4W LOG IN aDir BUT aCurrentLog, in ComparePriorMessageLogs' order.
+  aDir is the contest log folder (the program's ContestDir; a test hands in
+  its own). Each file is peeked read-only through uLogFileFacts
+  (ReadLogFileFacts), so nothing is written; a file that is not a TR4W log,
+  or cannot be read, is left out. aContest is compared through
+  uContestNames.ContestFromName, so a renamed contest's old spelling still
+  matches. The caller owns the list, which owns its TPriorMessageLog items. *)
+function ListPriorMessageLogs(const aDir, aCurrentLog: string;
+                              aContest: TContestHandle;
+                              const aMyCall: string): TObjectList;
 
 (* THE SECOND PASS -- after the operator has pressed Import selected. Applies
   every CHECKED item through ApplyAcceptedMessageEdit (the Alt-P editor's
@@ -227,6 +313,25 @@ function ImportItemCurrentText(aItem: TImportItem): AnsiString;
 function ImportItemStatusText(aItem: TImportItem): string;
 (* The reason an item cannot be imported, for the LOG (English). *)
 function ImportSkipReasonForLog(aItem: TImportSkippedLine): string;
+(* ARE THESE THE SAME LOG FILE: both paths expanded, compared as this
+  platform compares file names. The list and the chooser's Browse both ask
+  it, so the open log is left out the same way. *)
+function IsSameLogFile(const aLeft, aRight: string): boolean;
+(* WHAT ONE SOURCE ITEM IS CALLED in a skip's log line (English): a .cfg is
+  read in LINES, a prior log in message table ROWS. *)
+function ImportSourcePlaceWord(aSource: TMessageImportSource): string;
+(* THE PREVIEW'S INTRODUCTION for a plan read from aSource: "the file does not
+  define" for a .cfg, "the log does not hold" for a prior log. *)
+function ImportPreviewIntroText(aSource: TMessageImportSource): string;
+
+(* ONE CELL OF THE PRIOR-LOG CHOOSER (issue #461) -- pure, so the test program
+  reads the words the operator does. The contest is the registry's display
+  name for the stored token, else the name the log was written with
+  (uLatestContest.LatestContestDisplayName); the date is the newest QSO,
+  as the New Contest dialog shows it, '' for none. *)
+type
+  TPriorLogColumn = (plcFile, plcContest, plcCall, plcLastQSO, plcQSOs);
+function PriorMessageLogCell(aLog: TPriorMessageLog; aColumn: TPriorLogColumn): string;
 
 implementation
 
@@ -242,6 +347,15 @@ uses
   MainUnit,          (* logger *)
   uSettingsModel,    (* Settings.PathForCommand -- the other messages' whitelist *)
   uAppStrings,       (* the preview's words *)
+  sqldb,             (* TSQLQuery -- a prior log's rows (issue #461) *)
+  uLogDatabase,      (* TLogDatabase.OpenToPeek -- read-only, nothing written *)
+  uContestFileKind,  (* ClassifyContestFile -- refuse what is not ours first *)
+  uLogFileFacts,     (* ReadLogFileFacts -- the prior logs' list *)
+  uLogRepository,    (* ReadMessageRows / TLogStoredMessage -- the one row reader *)
+  uLogStore,         (* TryMessageRowSlot -- a row's memory, the restore's answer *)
+  uLogContestStatements, (* KeepOnlyStatements, STATEMENTS_ONLY_KEY *)
+  uContestNames,     (* ContestFromName -- a renamed contest still matches *)
+  uLatestContest,    (* LatestContestDisplayName / LastQSOText -- the chooser's cells *)
   Log4D;
 
 const
@@ -586,6 +700,65 @@ begin
       end;
 end;
 
+function IsSameLogFile(const aLeft, aRight: string): boolean;
+var
+   left: string;
+   right: string;
+begin
+   left := ExpandFileName(aLeft);
+   right := ExpandFileName(aRight);
+   (* SysUtils.SameFileName takes an AnsiString here and would narrow a
+     UTF-16 path; this asks the same platform rule (FileNameCaseSensitive)
+     of the UTF-16 text. *)
+   if FileNameCaseSensitive then
+      begin
+      Result := left = right;
+      end
+   else
+      begin
+      Result := UnicodeSameText(left, right);
+      end;
+end;
+
+function ImportSourcePlaceWord(aSource: TMessageImportSource): string;
+begin
+   if aSource = misContestLog then
+      begin
+      Result := 'row';
+      end
+   else
+      begin
+      Result := 'line';
+      end;
+end;
+
+function ImportPreviewIntroText(aSource: TMessageImportSource): string;
+begin
+   if aSource = misContestLog then
+      begin
+      Result := SImportPreviewIntroLog;
+      end
+   else
+      begin
+      Result := SImportPreviewIntro;
+      end;
+end;
+
+function PriorMessageLogCell(aLog: TPriorMessageLog; aColumn: TPriorLogColumn): string;
+begin
+   case aColumn of
+      plcFile:    Result := ExtractFileName(aLog.FileName);
+      plcContest: Result := LatestContestDisplayName(aLog.ContestToken, aLog.ContestName);
+      plcCall:    Result := aLog.MyCall;
+      plcLastQSO: Result := LatestContestLastQSOText(aLog.LastQSOTime);
+      plcQSOs:    Result := IntToStr(aLog.QSOCount);
+   else
+      begin
+      Result := '';
+      end;
+   end;
+end;
+
 procedure NoteSkipped(aPlan: TMessageImportPlan; aLine: integer;
                       const aName: AnsiString; aReason: TImportSkipReason;
                       aLength: integer);
@@ -601,8 +774,9 @@ begin
    aPlan.FSkippedLines.Add(s);
    (* TStringList holds AnsiStrings in this tree; the cast is the stated
      boundary (UTF-8 under the process code page), for the log line. *)
-   aPlan.Skipped.Add(AnsiString(UnicodeFormat('line %d: %s: %s',
-                                     [aLine, string(s.Name), ImportSkipReasonForLog(s)])));
+   aPlan.Skipped.Add(AnsiString(UnicodeFormat('%s %d: %s: %s',
+                                     [ImportSourcePlaceWord(aPlan.Source), aLine,
+                                      string(s.Name), ImportSkipReasonForLog(s)])));
 end;
 
 (* WHAT A MEMORY HOLDS NOW, text and caption, as bytes. *)
@@ -630,6 +804,96 @@ begin
                         AnsiString(Copy(aPath, Length(OTHER_MESSAGES_GROUP) + 1, MaxInt)));
 end;
 
+(* --------------------------------------------- one value, from any source *)
+
+(* ONE MEMORY VALUE INTO THE PLAN -- the text, or the caption when
+  aIsCaption -- for the memory (aCQBank, aMode, aKey). The ONE rule both
+  sources use (a .cfg line, a prior log's row, issue #461): the editor's
+  limit, the memory's row, one item per memory, THE LATER VALUE WINS. aLine
+  and aSourceName say where it came from, for a skip. aValue is what
+  ApplyAcceptedMessageEdit will be handed. *)
+procedure AddMemoryValue(aPlan: TMessageImportPlan; aLine: integer;
+                         const aSourceName: AnsiString; aCQBank: boolean;
+                         aMode: ModeType; aKey: AnsiChar; aIsCaption: boolean;
+                         const aValue: AnsiString);
+var
+   memoryName: AnsiString;
+   memory: TImportedMemory;
+begin
+   if not MessageEditFits(aValue) then
+      begin
+      NoteSkipped(aPlan, aLine, aSourceName, srTooLong, Length(aValue));
+      Exit;
+      end;
+
+   memoryName := AnsiString(MessageMemoryCommand(aCQBank, aMode, aKey));
+   if memoryName = '' then
+      begin
+      NoteSkipped(aPlan, aLine, aSourceName, srNoRow, 0);
+      Exit;
+      end;
+
+   memory := aPlan.FindMemory(memoryName);
+   if memory = nil then
+      begin
+      memory := TImportedMemory.Create;
+      memory.Name := memoryName;
+      memory.LineNo := aLine;
+      memory.Selected := True;
+      memory.CQBank := aCQBank;
+      memory.Mode := aMode;
+      memory.Key := aKey;
+      ReadCurrentMemory(memory);
+      aPlan.FMemories.Add(memory);
+      end;
+
+   (* THE LATER VALUE WINS, as it did when the loader applied each in turn. *)
+   if aIsCaption then
+      begin
+      memory.HasCaption := True;
+      memory.Caption := aValue;
+      end
+   else
+      begin
+      memory.HasText := True;
+      memory.Text := aValue;
+      end;
+end;
+
+(* ONE OTHER MESSAGE INTO THE PLAN -- aName as the source spells it, aPath
+  its OtherMessagePath. The editor's limit, ASCII only (a template is text,
+  not keyer bytes), one item per path, THE LATER VALUE WINS under whichever
+  spelling it uses. Both sources use it (issue #461). *)
+procedure AddOtherValue(aPlan: TMessageImportPlan; aLine: integer;
+                        const aName: AnsiString; const aPath: string;
+                        const aValue: AnsiString);
+var
+   other: TImportedOtherMessage;
+begin
+   if not MessageEditFits(aValue) then
+      begin
+      NoteSkipped(aPlan, aLine, aName, srTooLong, Length(aValue));
+      Exit;
+      end;
+   if not IsAsciiBytes(aValue) then
+      begin
+      NoteSkipped(aPlan, aLine, aName, srHighByte, Length(aValue));
+      Exit;
+      end;
+   other := aPlan.FindOther(aPath);
+   if other = nil then
+      begin
+      other := TImportedOtherMessage.Create;
+      other.Path := aPath;
+      other.LineNo := aLine;
+      other.Selected := True;
+      other.Current := CurrentOtherValue(aPath);
+      aPlan.FOthers.Add(other);
+      end;
+   other.Name := aName;
+   other.Value := aValue;
+end;
+
 (* ------------------------------------------------------------ first pass *)
 
 function CollectMessageImport(const aRaw: TBytes): TMessageImportPlan;
@@ -644,10 +908,7 @@ var
    mode: ModeType;
    key: AnsiChar;
    isCaption: boolean;
-   memoryName: AnsiString;
-   memory: TImportedMemory;
    otherPath: string;
-   other: TImportedOtherMessage;
 begin
    Result := TMessageImportPlan.Create;
    at := 0;
@@ -688,29 +949,7 @@ begin
       if otherPath <> '' then
          begin
          (* AN "OTHER" MESSAGE (the O list), by the settings' own alias table. *)
-         if not MessageEditFits(value) then
-            begin
-            NoteSkipped(Result, lineNo, name, srTooLong, Length(value));
-            Continue;
-            end;
-         if not IsAsciiBytes(value) then
-            begin
-            NoteSkipped(Result, lineNo, name, srHighByte, Length(value));
-            Continue;
-            end;
-         other := Result.FindOther(otherPath);
-         if other = nil then
-            begin
-            other := TImportedOtherMessage.Create;
-            other.Path := otherPath;
-            other.LineNo := lineNo;
-            other.Selected := True;
-            other.Current := CurrentOtherValue(otherPath);
-            Result.FOthers.Add(other);
-            end;
-         (* THE LATER LINE WINS, under whichever spelling it uses. *)
-         other.Name := name;
-         other.Value := value;
+         AddOtherValue(Result, lineNo, name, otherPath, value);
          Continue;
          end;
 
@@ -729,44 +968,7 @@ begin
          Continue;
          end;
 
-      if not MessageEditFits(value) then
-         begin
-         NoteSkipped(Result, lineNo, name, srTooLong, Length(value));
-         Continue;
-         end;
-
-      memoryName := AnsiString(MessageMemoryCommand(cqBank, mode, key));
-      if memoryName = '' then
-         begin
-         NoteSkipped(Result, lineNo, name, srNoRow, 0);
-         Continue;
-         end;
-
-      memory := Result.FindMemory(memoryName);
-      if memory = nil then
-         begin
-         memory := TImportedMemory.Create;
-         memory.Name := memoryName;
-         memory.LineNo := lineNo;
-         memory.Selected := True;
-         memory.CQBank := cqBank;
-         memory.Mode := mode;
-         memory.Key := key;
-         ReadCurrentMemory(memory);
-         Result.FMemories.Add(memory);
-         end;
-
-      (* THE LATER LINE WINS, as it did when the loader applied each in turn. *)
-      if isCaption then
-         begin
-         memory.HasCaption := True;
-         memory.Caption := value;
-         end
-      else
-         begin
-         memory.HasText := True;
-         memory.Text := value;
-         end;
+      AddMemoryValue(Result, lineNo, name, cqBank, mode, key, isCaption, value);
       end;
 end;
 
@@ -784,6 +986,446 @@ begin
    aPlan := CollectMessageImport(raw);
 end;
 
+(* ------------------------------------------------- a prior log (issue #461) *)
+
+const
+   (* THE FIRST SCHEMA WHOSE message ROWS SAY WHICH THE OPERATOR EDITED
+     (message.edited, Q113 -- uLogSchema's version 4). Below it there is no
+     way to tell an operator's memory from the contest's default. *)
+   PRIOR_LOG_FIRST_EDITED_SCHEMA = 4;
+
+   (* The three tables the import reads. *)
+   PRIOR_LOG_TABLES: array[0..2] of AnsiString = ('message', 'config', 'session_state');
+
+(* A COLUMN'S STORED UTF-8 BYTES, EACH KEPT AS IT IS -- filled by index, so
+  no code-page conversion can turn a character it cannot map into an ASCII
+  '?' that IsAsciiBytes would then pass. *)
+function StoredUTF8Bytes(const aStored: UTF8String): AnsiString;
+var
+   i: integer;
+begin
+   SetLength(Result, Length(aStored));
+   for i := 1 to Length(aStored) do
+      begin
+      Result[i] := AnsiChar(Ord(aStored[i]));
+      end;
+end;
+
+function NewPriorLogQuery(aLog: TLogDatabase): TSQLQuery;
+begin
+   Result := TSQLQuery.Create(nil);
+   Result.DataBase := aLog.Connection;
+   Result.Transaction := aLog.Transaction;
+   (* As TLogRepository.NewReadQuery does: sqldb's default runs three
+     PRAGMAs per Open for key metadata nothing here uses. *)
+   Result.UsePrimaryKeyAsKey := False;
+end;
+
+(* EVERYTHING THE IMPORT TAKES FROM AN OPEN PRIOR LOG, read into lists:
+  aRows the edited message rows, aConfig the contest-scoped config rows
+  (name=value, ORDER BY command as LoadContestConfig reads them), and
+  aStatementsOnly the log's mark. False with aError for a log this import
+  cannot read. Raises on a SQLite failure; the caller catches. *)
+function ReadPriorLog(aLog: TLogDatabase; aRows: TObjectList; aConfig: TStrings;
+                      out aStatementsOnly: boolean; out aError: string): boolean;
+var
+   q: TSQLQuery;
+   version: integer;
+   tables: TStringList;
+   i: integer;
+begin
+   Result := False;
+   aStatementsOnly := False;
+   aError := '';
+
+   version := aLog.SchemaVersion;
+   if version < PRIOR_LOG_FIRST_EDITED_SCHEMA then
+      begin
+      aError := UnicodeFormat('the log is schema %d, older than %d: it does not ' +
+                              'record which messages the operator edited',
+                              [version, PRIOR_LOG_FIRST_EDITED_SCHEMA]);
+      Exit;
+      end;
+
+   q := NewPriorLogQuery(aLog);
+   tables := TStringList.Create;
+   try
+      (* THE TABLES FIRST, one row each: a file stamped as ours but missing
+        one is refused by name rather than by a SQL error. sqlite_master's
+        name is a declared TEXT column, so it is read whole. *)
+      q.SQL.Text := 'SELECT name FROM sqlite_master WHERE type = ''table''';
+      q.Open;
+      while not q.EOF do
+         begin
+         tables.Add(q.Fields[0].AsAnsiString);
+         q.Next;
+         end;
+      q.Close;
+      for i := Low(PRIOR_LOG_TABLES) to High(PRIOR_LOG_TABLES) do
+         begin
+         if tables.IndexOf(PRIOR_LOG_TABLES[i]) < 0 then
+            begin
+            aError := UnicodeFormat('the log has no %s table', [string(PRIOR_LOG_TABLES[i])]);
+            Exit;
+            end;
+         end;
+
+      (* THE OPERATOR'S MEMORIES ONLY: edited = 1. Declared columns, never an
+        expression, so no text is cut at 255 on the way in (see
+        uLogRepository.ReadMessageRows, the one row reader). *)
+      q.SQL.Text := 'SELECT kind, mode, key_id, text, caption, edited FROM message ' +
+                    'WHERE edited = 1 ORDER BY kind, mode, key_id';
+      q.Open;
+      ReadMessageRows(q, aRows);
+      q.Close;
+
+      q.SQL.Text := 'SELECT value FROM session_state WHERE key = ''' +
+                    STATEMENTS_ONLY_KEY + '''';
+      q.Open;
+      if not q.EOF then
+         begin
+         aStatementsOnly := q.Fields[0].AsString = '1';
+         end;
+      q.Close;
+
+      (* THE ROWS THE LOG'S OWN REOPEN READS (LoadContestConfig's source),
+        in its order, so the later of two spellings wins here as it does
+        there. UTF-8 as stored; IsAsciiBytes refuses anything else. *)
+      q.SQL.Text := 'SELECT command, value FROM config ' +
+                    'WHERE source = ''contest'' ORDER BY command';
+      q.Open;
+      while not q.EOF do
+         begin
+         aConfig.Add(StoredUTF8Bytes(q.Fields[0].AsUTF8String) + '=' +
+                     StoredUTF8Bytes(q.Fields[1].AsUTF8String));
+         q.Next;
+         end;
+      q.Close;
+   finally
+      tables.Free;
+      q.Free;
+   end;
+
+   Result := True;
+end;
+
+(* THE PRIOR LOG'S ROWS INTO THE PLAN, each through the same one-value rules
+  as a .cfg line. aLine is the row's place in what was read, 1-based. *)
+procedure AddPriorLogRows(aPlan: TMessageImportPlan; aRows: TObjectList;
+                          aConfig: TStrings);
+var
+   i: integer;
+   line: integer;
+   row: TLogStoredMessage;
+   cqBank: boolean;
+   mode: ModeType;
+   key: AnsiChar;
+   sourceName: AnsiString;
+   name: AnsiString;
+   otherPath: string;
+begin
+   line := 0;
+   for i := 0 to aRows.Count - 1 do
+      begin
+      Inc(line);
+      row := TLogStoredMessage(aRows[i]);
+      (* Named as the table holds it, cut to what a skip shows. *)
+      sourceName := Copy(row.Kind + ' ' + row.Mode + ' ' + row.KeyId, 1, 40);
+
+      if not TryMessageRowSlot(row.Kind, row.Mode, row.KeyId, cqBank, mode, key) then
+         begin
+         NoteSkipped(aPlan, line, sourceName, srNotAMemory, 0);
+         Continue;
+         end;
+
+      (* BYTES TR4W WROTE, OR NOTHING: a character above U+00FF, a lost
+        byte from before issue #432 (U+FFFD), or bytes that are not UTF-8
+        are not a memory this program stored. *)
+      if not row.WrittenAsBytes then
+         begin
+         NoteSkipped(aPlan, line, sourceName, srHighByte, Length(row.Text));
+         Continue;
+         end;
+
+      (* THE WHOLE ROW OR NONE OF IT: the text and caption are one memory. *)
+      if not MessageEditFits(row.Text) then
+         begin
+         NoteSkipped(aPlan, line, sourceName, srTooLong, Length(row.Text));
+         Continue;
+         end;
+      if not MessageEditFits(row.Caption) then
+         begin
+         NoteSkipped(aPlan, line, sourceName, srTooLong, Length(row.Caption));
+         Continue;
+         end;
+
+      (* THE STORED BYTES ARE WHAT THE SETTER STORED, and they go back as
+        they are: StoredSpelling of them is themselves (no '<hh>' survives
+        SniffOutControlCharacters), so the preview's "same" and the apply
+        compare and write the very bytes the prior contest held. *)
+      AddMemoryValue(aPlan, line, sourceName, cqBank, mode, key, False, row.Text);
+      if row.Caption <> '' then
+         begin
+         AddMemoryValue(aPlan, line, sourceName, cqBank, mode, key, True, row.Caption);
+         end;
+      end;
+
+   for i := 0 to aConfig.Count - 1 do
+      begin
+      Inc(line);
+      name := UpperAsciiBytes(AnsiString(aConfig.Names[i]));
+      otherPath := OtherMessagePath(name);
+      if otherPath = '' then
+         begin
+         (* ANY OTHER SETTING: not this import's business. *)
+         Continue;
+         end;
+      AddOtherValue(aPlan, line, name, otherPath, AnsiString(aConfig.ValueFromIndex[i]));
+      end;
+end;
+
+function ReadMessageImportDatabase(const aDbFile: string;
+                                   out aPlan: TMessageImportPlan;
+                                   out aError: string): boolean;
+var
+   log: TLogDatabase;
+   rows: TObjectList;
+   config: TStringList;
+   statementsOnly: boolean;
+   readOk: boolean;
+   plan: TMessageImportPlan;
+begin
+   Result := False;
+   aPlan := nil;
+   aError := '';
+
+   case ClassifyContestFile(aDbFile) of
+      cfkTR4WDatabase:
+         begin
+         (* the only kind worth opening *)
+         end;
+      cfkMissing:
+         begin
+         aError := 'no such file, or it cannot be read';
+         Exit;
+         end;
+      cfkForeignDatabase:
+         begin
+         aError := 'a database that is not a TR4W log';
+         Exit;
+         end;
+      cfkTextConfig:
+         begin
+         aError := 'a text configuration file, not a log';
+         Exit;
+         end;
+      else
+         begin
+         aError := 'not a contest log';
+         Exit;
+         end;
+   end;
+
+   rows := TObjectList.Create(True);
+   config := TStringList.Create;
+   try
+      readOk := False;
+      log := TLogDatabase.Create;
+      try
+         try
+            (* IMMUTABLE when nothing is beside the file, else read-only
+              through its sidecar -- TLogDatabase.OpenToPeek's choice. It
+              runs VerifyIdentity: a foreign or newer log raises here. *)
+            log.OpenToPeek(aDbFile);
+            readOk := ReadPriorLog(log, rows, config, statementsOnly, aError);
+         except
+            on E: Exception do
+               begin
+               aError := 'the log cannot be read: ' + E.ClassName + ': ' + E.Message;
+               readOk := False;
+               end;
+         end;
+      finally
+         (* CLOSED BEFORE ANYTHING IS BUILT: no connection and no lock
+           outlive the read. *)
+         log.Free;
+      end;
+      if not readOk then
+         begin
+         Exit;
+         end;
+
+      (* NOT AN OPERATOR STATEMENT -> NOT IMPORTED: the reopen's own filter
+        (a default in an older log, and every secret, removed). *)
+      KeepOnlyStatements(config, statementsOnly, nil);
+
+      plan := TMessageImportPlan.Create;
+      plan.Source := misContestLog;
+      try
+         AddPriorLogRows(plan, rows, config);
+      except
+         on E: Exception do
+            begin
+            plan.Free;
+            aError := 'the log''s messages cannot be read: ' + E.ClassName + ': ' + E.Message;
+            Exit;
+            end;
+      end;
+      aPlan := plan;
+      Result := True;
+   finally
+      config.Free;
+      rows.Free;
+   end;
+
+   if (logger <> nil) and (aPlan <> nil) then
+      begin
+      logger.Info('[MessageImport] %s: %d memories, %d other messages, %d not ' +
+                  'importable (statements-only log: %s)',
+                  [aDbFile, aPlan.MemoryCount, aPlan.OtherCount, aPlan.SkippedCount,
+                   BoolToStr(statementsOnly, True)]);
+      end;
+end;
+
+(* -------------------------------------------- the prior logs (issue #461) *)
+
+function TierOfPriorLog(aLog: TPriorMessageLog): integer;
+begin
+   if aLog.SameContest and aLog.SameCall then
+      begin
+      Result := 0;
+      end
+   else if aLog.SameContest then
+      begin
+      Result := 1;
+      end
+   else if aLog.SameCall then
+      begin
+      Result := 2;
+      end
+   else
+      begin
+      Result := 3;
+      end;
+end;
+
+function ComparePriorMessageLogs(aLeft, aRight: TPriorMessageLog): integer;
+begin
+   Result := TierOfPriorLog(aLeft) - TierOfPriorLog(aRight);
+   if Result <> 0 then
+      begin
+      Exit;
+      end;
+   if aLeft.LastQSOTime > aRight.LastQSOTime then
+      begin
+      Result := -1;
+      Exit;
+      end;
+   if aLeft.LastQSOTime < aRight.LastQSOTime then
+      begin
+      Result := 1;
+      Exit;
+      end;
+   if aLeft.FileTime > aRight.FileTime then
+      begin
+      Result := -1;
+      Exit;
+      end;
+   if aLeft.FileTime < aRight.FileTime then
+      begin
+      Result := 1;
+      Exit;
+      end;
+   Result := UnicodeCompareText(ExtractFileName(aLeft.FileName),
+                                ExtractFileName(aRight.FileName));
+end;
+
+function ComparePriorMessageLogItems(aLeft, aRight: Pointer): integer;
+begin
+   Result := ComparePriorMessageLogs(TPriorMessageLog(aLeft), TPriorMessageLog(aRight));
+end;
+
+procedure SortPriorMessageLogs(aList: TObjectList);
+begin
+   aList.Sort(@ComparePriorMessageLogItems);
+end;
+
+function ListPriorMessageLogs(const aDir, aCurrentLog: string;
+                              aContest: TContestHandle;
+                              const aMyCall: string): TObjectList;
+var
+   found: TSearchRec;
+   base: string;
+   pat: string;
+   path: string;
+   current: string;
+   facts: TLogFileFacts;
+   why: string;
+   entry: TPriorMessageLog;
+   age: TDateTime;
+begin
+   Result := TObjectList.Create(True);
+   base := IncludeTrailingPathDelimiter(aDir);
+   current := '';
+   if aCurrentLog <> '' then
+      begin
+      current := ExpandFileName(aCurrentLog);
+      end;
+
+   (* EVERY FILE, THE EXTENSION JUDGED HERE (issue #141, as the New Contest
+     dialog's PopulateFiles): FindFirst's mask is case-sensitive off
+     Windows. A directory path is filesystem bytes; the conversion is
+     stated at the call. *)
+   pat := base + '*';
+   if FindFirst(RawByteString(pat), faAnyFile, found) = 0 then
+      begin
+      try
+         repeat
+            if ((found.Attr and faDirectory) = 0) and
+               (LowerCase(ExtractFileExt(found.Name)) = '.db') then
+               begin
+               path := base + string(found.Name);
+               if (current = '') or (not IsSameLogFile(path, current)) then
+                  begin
+                  facts := ReadLogFileFacts(path, why);
+                  if facts <> nil then
+                     begin
+                     try
+                        entry := TPriorMessageLog.Create;
+                        entry.FileName := path;
+                        entry.ContestToken := facts.ContestToken;
+                        entry.MyCall := facts.MyCall;
+                        entry.ContestName := facts.ContestName;
+                        entry.QSOCount := facts.QSOCount;
+                        entry.SameContest := (not (aContest = NoContest)) and
+                                             (ContestFromName(facts.ContestToken) = aContest);
+                        entry.SameCall := (Trim(aMyCall) <> '') and
+                                          UnicodeSameText(Trim(facts.MyCall), Trim(aMyCall));
+                        entry.LastQSOTime := facts.LastQSOTime;
+                        if FileAge(path, age) then
+                           begin
+                           entry.FileTime := age;
+                           end;
+                        Result.Add(entry);
+                     finally
+                        facts.Free;
+                     end;
+                     end
+                  else if logger <> nil then
+                     begin
+                     logger.Debug('[MessageImport] not a prior log: %s (%s)', [path, why]);
+                     end;
+                  end;
+               end;
+         until FindNext(found) <> 0;
+      finally
+         FindClose(found);
+      end;
+      end;
+
+   SortPriorMessageLogs(Result);
+end;
+
 (* ------------------------------------------------------- what is shown *)
 
 function ImportItemGroupText(aItem: TImportItem): string;
@@ -794,22 +1436,50 @@ begin
    if aItem is TImportedMemory then
       begin
       m := TImportedMemory(aItem);
-      if m.CQBank and (m.Mode = CW) then
-         begin
-         Result := SImportGroupCQCW;
-         end
-      else if m.CQBank then
-         begin
-         Result := SImportGroupCQPhone;
-         end
-      else if m.Mode = CW then
-         begin
-         Result := SImportGroupEXCW;
-         end
+      (* THREE ROWS PER BANK, as LogCW keeps them: CW, Phone and (since issue
+        #460) Digital. A DIG line of a .cfg and a DIGITAL row of a prior log
+        both land in the Digital row, so both read "digital" here; until
+        2026-12-13 they fell through to "phone". A mode no memory row holds
+        has no group, so a new row cannot hide behind another's name. *)
+      case m.Mode of
+         CW:
+            begin
+            if m.CQBank then
+               begin
+               Result := SImportGroupCQCW;
+               end
+            else
+               begin
+               Result := SImportGroupEXCW;
+               end;
+            end;
+         Phone:
+            begin
+            if m.CQBank then
+               begin
+               Result := SImportGroupCQPhone;
+               end
+            else
+               begin
+               Result := SImportGroupEXPhone;
+               end;
+            end;
+         Digital:
+            begin
+            if m.CQBank then
+               begin
+               Result := SImportGroupCQDigital;
+               end
+            else
+               begin
+               Result := SImportGroupEXDigital;
+               end;
+            end;
       else
          begin
-         Result := SImportGroupEXPhone;
+         Result := '';
          end;
+      end;
       end
    else if aItem is TImportedOtherMessage then
       begin

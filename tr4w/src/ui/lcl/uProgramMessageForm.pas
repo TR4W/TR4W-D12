@@ -53,6 +53,7 @@ uses
   ExtCtrls,  // TBevel -- the line above the import button
   LCLType,   // VK_ESCAPE
   VC,   // MesWindowType -- named in the class declaration below, so it belongs
+  uMessageImport,    // TMessageImportSource -- which import was chosen
   uTR4WStrings;
         // in the INTERFACE uses, not the implementation one
 
@@ -65,6 +66,8 @@ type
       import: it reads as a separate, newer thing (NY4I, 2026-12-07). *)
     bvlImportSeparator: TBevel;
     btnImport: TButton;
+    (* The second source (issue #461): an earlier contest log. *)
+    btnImportFromLog: TButton;
     procedure HandleShow(Sender: TObject);
     procedure HandleClose(Sender: TObject; var Action: TCloseAction);
     procedure HandleKeyDown(Sender: TObject; var Key: word; Shift: TShiftState);
@@ -72,11 +75,13 @@ type
     procedure btnExchangeClick(Sender: TObject);
     procedure btnOtherClick(Sender: TObject);
     procedure btnImportClick(Sender: TObject);
+    procedure btnImportFromLogClick(Sender: TObject);
   private
     FChosen: boolean;
-    (* The import was chosen: ShowProgramMessage runs it once this box has
-      gone, as it opens the list for a bank. *)
-    FImportChosen: boolean;
+    (* Which import was chosen, if any: ShowProgramMessage runs it once this
+      box has gone, as it opens the list for a bank. *)
+    FImportChosen: TMessageImportSource;
+    FAnyImportChosen: boolean;
     procedure ChooseBank(const aWindow: MesWindowType);
     procedure FitWidthToButtons;
   end;
@@ -97,8 +102,8 @@ uses
   uLCLFormHelpers,   // ShowModalOverWin32Parent, ControlPreferredSize
   MainUnit,    // MesWindow, OpenListOfMessages, logger
   uDialogs,          // OpenFileDlg -- the LCL TOpenDialog, one place
-  uMessageImport,    // the .cfg message import (issue #429)
   uImportMessagesForm, // ShowImportMessagesPreview -- the operator chooses
+  uPriorLogChooserForm, // ChoosePriorMessageLog -- the earlier log (issue #461)
   uAppStrings,       // SImportMessages*
   uFunctionKeys,     // ShowFMessages -- redraw after an import
   uAltP,             // DisplaymessagesList -- likewise
@@ -113,7 +118,8 @@ procedure TfrmProgramMessage.HandleShow(Sender: TObject);
 begin
 
    FChosen := False;
-   FImportChosen := False;
+   FAnyImportChosen := False;
+   FImportChosen := misCfgFile;
 
    // Captions come from the language constants rather than the designer, so the
    // existing translation mechanism still reaches them.  The ampersands are
@@ -124,6 +130,7 @@ begin
    btnExchange.Caption := RC_PRESS_E;
    btnOther.Caption    := RC_PRESS_O;
    btnImport.Caption   := SImportMessagesButton;
+   btnImportFromLog.Caption := SImportFromLogButton;
 
    FitWidthToButtons;
 end;
@@ -136,7 +143,7 @@ end;
   fits the designed 410 px, so nothing moves there. Never narrower than designed. *)
 procedure TfrmProgramMessage.FitWidthToButtons;
 var
-   buttons: array[0..3] of TButton;
+   buttons: array[0..4] of TButton;
    need:    integer;
    pw, ph:  integer;
    i:       integer;
@@ -145,6 +152,7 @@ begin
    buttons[1] := btnExchange;
    buttons[2] := btnOther;
    buttons[3] := btnImport;
+   buttons[4] := btnImportFromLog;
    need := ClientWidth;
    for i := Low(buttons) to High(buttons) do
       begin
@@ -206,21 +214,81 @@ end;
 
 procedure TfrmProgramMessage.btnImportClick(Sender: TObject);
 begin
-   FImportChosen := True;
+   FAnyImportChosen := True;
+   FImportChosen := misCfgFile;
    Close;
+end;
+
+procedure TfrmProgramMessage.btnImportFromLogClick(Sender: TObject);
+begin
+   FAnyImportChosen := True;
+   FImportChosen := misContestLog;
+   Close;
+end;
+
+(* THE OPERATOR'S HALF OF EITHER IMPORT, once a plan is read (issues #429 and
+  #461): log what could not be taken, show the preview -- Cancel the default,
+  and Cancel changes nothing -- and apply only the ticked messages. The status
+  line says how many of each. Frees aPlan. *)
+procedure PreviewAndApplyMessageImport(aPlan: TMessageImportPlan;
+                                       const aFileName: string);
+var
+   applied: integer;
+   i: integer;
+begin
+   try
+      for i := 0 to aPlan.SkippedCount - 1 do
+         begin
+         logger.Info('[MessageImport] skipped %s', [aPlan.Skipped[i]]);
+         end;
+
+      if aPlan.ItemCount = 0 then
+         begin
+         logger.Info('[MessageImport] %s defines no messages', [aFileName]);
+         QuickDisplay(UnicodeFormat(SImportMessagesDone, [0, 0, 0]));
+         Exit;
+         end;
+
+      (* THE PREVIEW, AND THE OPERATOR'S CHOICE (NY4I, 2026-12-07). It
+        replaces the OK/Cancel QuestionDlg, whose 'IsDefault' on Cancel was
+        read (a literal in that array is a vtAnsiString -- measured with a
+        probe program) and handed to the win32 task dialog as nDefaultButton
+        = IDCANCEL, yet NY4I's screenshot showed OK as the default; why was
+        not measured. The preview is a designed form: Cancel is its Default
+        and Cancel button and holds the focus, so Enter and Esc cancel. *)
+      if not ShowImportMessagesPreview(aPlan, aFileName) then
+         begin
+         logger.Info('[MessageImport] %s: cancelled, nothing changed', [aFileName]);
+         Exit;
+         end;
+
+      applied := ApplyMessageImport(aPlan);
+      logger.Info('[MessageImport] %s: %d message(s) imported (%d function-key, %d other ' +
+                  'in the source), %d %s(s) skipped, %d not selected',
+                  [aFileName, applied, aPlan.MemoryCount, aPlan.OtherCount,
+                   aPlan.SkippedCount, ImportSourcePlaceWord(aPlan.Source),
+                   aPlan.NotSelectedCount]);
+      QuickDisplay(UnicodeFormat(SImportMessagesDone,
+                                 [applied, aPlan.SkippedCount, aPlan.NotSelectedCount]));
+
+      (* WHAT SHOWS THE MEMORIES, redrawn as the Alt-P editor's OK redraws
+        them: the list of messages (its bank, MesWindow, in the active mode)
+        and the function-key window's captions. Each does nothing when its
+        window is not open. *)
+      DisplaymessagesList(MesWindow, ActiveMode);
+      ShowFMessages(0);
+   finally
+      aPlan.Free;
+   end;
 end;
 
 (* IMPORT THE MESSAGES OF AN OLD .cfg (issue #429) -- uMessageImport does the
   work; this is the operator's half. Choose the file, read it whole (nothing
-  applied), show the preview -- Cancel the default, and Cancel changes
-  nothing -- and apply only the ticked messages. Each line that could not be taken goes to the log with its
-  reason, and the status line says how many of each. *)
+  applied), then the shared preview and apply. *)
 procedure ImportMessagesFromCfgFile;
 var
    fileName: string;
    plan: TMessageImportPlan;
-   applied: integer;
-   i: integer;
 begin
    if not OpenFileDlg(SImportMessagesDialogTitle,
                       TC_CONFIGURATION_FILE + ' (*.cfg)|*.cfg|' +
@@ -238,49 +306,24 @@ begin
       Exit;
       end;
 
-   try
-      for i := 0 to plan.SkippedCount - 1 do
-         begin
-         logger.Info('[MessageImport] skipped %s', [plan.Skipped[i]]);
-         end;
+   PreviewAndApplyMessageImport(plan, fileName);
+end;
 
-      if plan.ItemCount = 0 then
-         begin
-         logger.Info('[MessageImport] %s defines no messages', [fileName]);
-         QuickDisplay(UnicodeFormat(SImportMessagesDone, [0, 0, 0]));
-         Exit;
-         end;
-
-      (* THE PREVIEW, AND THE OPERATOR'S CHOICE (NY4I, 2026-12-07). It
-        replaces the OK/Cancel QuestionDlg, whose 'IsDefault' on Cancel was
-        read (a literal in that array is a vtAnsiString -- measured with a
-        probe program) and handed to the win32 task dialog as nDefaultButton
-        = IDCANCEL, yet NY4I's screenshot showed OK as the default; why was
-        not measured. The preview is a designed form: Cancel is its Default
-        and Cancel button and holds the focus, so Enter and Esc cancel. *)
-      if not ShowImportMessagesPreview(plan, fileName) then
-         begin
-         logger.Info('[MessageImport] %s: cancelled, nothing changed', [fileName]);
-         Exit;
-         end;
-
-      applied := ApplyMessageImport(plan);
-      logger.Info('[MessageImport] %s: %d message(s) imported (%d function-key, %d other ' +
-                  'in the file), %d message line(s) skipped, %d not selected',
-                  [fileName, applied, plan.MemoryCount, plan.OtherCount,
-                   plan.SkippedCount, plan.NotSelectedCount]);
-      QuickDisplay(UnicodeFormat(SImportMessagesDone,
-                                 [applied, plan.SkippedCount, plan.NotSelectedCount]));
-
-      (* WHAT SHOWS THE MEMORIES, redrawn as the Alt-P editor's OK redraws
-        them: the list of messages (its bank, MesWindow, in the active mode)
-        and the function-key window's captions. Each does nothing when its
-        window is not open. *)
-      DisplaymessagesList(MesWindow, ActiveMode);
-      ShowFMessages(0);
-   finally
-      plan.Free;
-   end;
+(* IMPORT THE MESSAGES AN EARLIER CONTEST LOG RECORDS AS CHANGED (issue #461).
+  The chooser lists the logs and reads the chosen one (a read that fails is
+  shown there, and the operator chooses again); then the same preview and
+  apply as a .cfg. Cancel in the chooser changes nothing. *)
+procedure ImportMessagesFromContestLog;
+var
+   fileName: string;
+   plan: TMessageImportPlan;
+begin
+   if not ChoosePriorMessageLog(plan, fileName) then
+      begin
+      logger.Info('[MessageImport] earlier log: cancelled, nothing changed');
+      Exit;
+      end;
+   PreviewAndApplyMessageImport(plan, fileName);
 end;
 
 procedure ShowProgramMessage;
@@ -307,9 +350,16 @@ begin
          begin
          OpenListOfMessages;
          end;
-      if frmProgramMessage.FImportChosen then
+      if frmProgramMessage.FAnyImportChosen then
          begin
-         ImportMessagesFromCfgFile;
+         if frmProgramMessage.FImportChosen = misContestLog then
+            begin
+            ImportMessagesFromContestLog;
+            end
+         else
+            begin
+            ImportMessagesFromCfgFile;
+            end;
          end;
    except
       on E: Exception do

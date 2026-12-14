@@ -1,12 +1,12 @@
 object frmProgramMessage: TfrmProgramMessage
   Left = 0
-  Height = 172
+  Height = 202
   Top = 0
   Width = 410
   BorderIcons = [biSystemMenu]
   BorderStyle = bsDialog
   Caption = 'Memory program function'
-  ClientHeight = 172
+  ClientHeight = 202
   ClientWidth = 410
   KeyPreview = True
   Position = poMainFormCenter
@@ -72,5 +72,18 @@ object frmProgramMessage: TfrmProgramMessage
     Caption = '(assigned at run time)'
     TabOrder = 3
     OnClick = btnImportClick
+  end
+  object btnImportFromLog: TButton
+    AutoSize = True
+    Constraints.MaxHeight = 26
+    Constraints.MinHeight = 26
+    Constraints.MinWidth = 350
+    Left = 30
+    Height = 26
+    Top = 166
+    Width = 350
+    Caption = '(assigned at run time)'
+    TabOrder = 4
+    OnClick = btnImportFromLogClick
   end
 end

@@ -98,6 +98,7 @@ type
       procedure Test_429_ImportCoversEveryOtherMessage;
       procedure Test_429_ImportTakesTheOtherMessagesByWhitelist;
       procedure Test_429_ImportedOtherMessagesSurviveTheReopen;
+      procedure Test_461_APriorLogsMessagesApplyByteForByte;
       (* The preview: the plan's current values, and applying what is ticked. *)
       procedure Test_429_ThePlanCarriesWhatIsStoredNow;
       procedure Test_429_ApplyingASubsetLeavesTheRestAlone;
@@ -2505,6 +2506,90 @@ begin
    end;
 end;
 
+(* ISSUE #461: A PRIOR LOG'S MESSAGES THROUGH THE SAME APPLY, BYTE FOR BYTE.
+  A .cfg value arrives upper-cased and trimmed; a database row does not, so
+  this is the first import that hands the apply lower case, a trailing
+  blank and raw control and prosign bytes. They must arrive unchanged, and
+  come back from this log on the next open. *)
+procedure TOperatorCQMemoryTests.Test_461_APriorLogsMessagesApplyByteForByte;
+const
+   PRIOR_TEXT: AnsiString = 'cq Test '#3#132' ';
+   PRIOR_CAPTION: AnsiString = 'Cq';
+   PRIOR_REPEAT: AnsiString = 'tu 3a';
+var
+   prior: string;
+   db: TLogDatabase;
+   repo: TLogRepository;
+   plan: TMessageImportPlan;
+   why: string;
+   repeatSp: string;
+begin
+   BeginTest('Test_461_APriorLogsMessagesApplyByteForByte');
+   SaveProgramMemories;
+   repeatSp := Settings.Messages.RepeatSpExchangeCw;
+   prior := TempLog('prior461.db');
+   MakeTestContestLog(prior, ContestHandleOf(CQWPXCW), 'NY4I');
+   db := TLogDatabase.Create;
+   try
+      db.Open(prior);
+      repo := TLogRepository.Create(db);
+      try
+         repo.SaveMessage('CQ', 'CW', MemoryKeyId(AltF11), PRIOR_TEXT, PRIOR_CAPTION, True);
+         repo.SaveConfigValue('REPEAT S&P CW EXCHANGE', PRIOR_REPEAT, 'contest');
+         repo.SaveSessionValue('configHoldsStatementsOnly', '1');
+         repo.Commit;
+      finally
+         repo.Free;
+      end;
+   finally
+      db.Free;
+   end;
+
+   StartStore('import461');
+   plan := nil;
+   try
+      ForgetMemoryStatementsOfOtherContests(NoContest);
+      LogStoreApplyContestConfigWith(@SetUpTheLogsContest);
+      if not LogStoreIsUsable then
+         begin
+         CheckTrue(False, 'the store is open');
+         Exit;
+         end;
+
+      CheckTrue(ReadMessageImportDatabase(prior, plan, why), 'the prior log is read: ' + why);
+      if plan = nil then
+         begin
+         Exit;
+         end;
+      CheckEquals(2, ApplyMessageImport(plan), 'the memory and the other message');
+      CheckTrue(GetCQMemoryString(CW, AltF11) = PRIOR_TEXT,
+                'the text arrives byte for byte (got "' +
+                string(GetCQMemoryString(CW, AltF11)) + '")');
+      CheckTrue(GetCQCaptionMemoryString(CW, AltF11) = PRIOR_CAPTION, 'and its caption');
+      CheckEquals(string(PRIOR_REPEAT), Settings.Messages.RepeatSpExchangeCw,
+                  'the other message, as stored');
+      LogStoreClose;
+
+      (* THE NEXT RUN, before the log is read. *)
+      SetCQMemoryString(CW, AltF11, 'LEFT BY START-UP');
+      Settings.SetCommandStated('REPEAT S&P CW EXCHANGE', False);
+      Settings.Messages.RepeatSpExchangeCw := 'LEFT BY START-UP';
+      LogStoreApplyContestConfigWith(@SetUpTheLogsContest);
+      CheckTrue(GetCQMemoryString(CW, AltF11) = PRIOR_TEXT,
+                'the memory came back from this log unchanged (got "' +
+                string(GetCQMemoryString(CW, AltF11)) + '")');
+      CheckEquals(string(PRIOR_REPEAT), Settings.Messages.RepeatSpExchangeCw,
+                  'and the other message');
+   finally
+      plan.Free;
+      StopStore;
+      ScrubTestLog(prior);
+      Settings.SetCommandStated('REPEAT S&P CW EXCHANGE', False);
+      Settings.Messages.RepeatSpExchangeCw := repeatSp;
+      RestoreProgramMemories;
+   end;
+end;
+
 (* ------------------------------ issue #429: the preview and the choice *)
 
 (* Two memories, two other messages, and one line that cannot be taken. *)
@@ -2919,6 +3004,7 @@ begin
    Test_429_ImportCoversEveryOtherMessage;
    Test_429_ImportTakesTheOtherMessagesByWhitelist;
    Test_429_ImportedOtherMessagesSurviveTheReopen;
+   Test_461_APriorLogsMessagesApplyByteForByte;
    Test_429_ThePlanCarriesWhatIsStoredNow;
    Test_429_ApplyingASubsetLeavesTheRestAlone;
    Test_429_ApplyingNoneWritesNothing;

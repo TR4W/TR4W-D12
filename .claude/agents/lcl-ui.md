@@ -1110,6 +1110,18 @@ placeholders in the `.lfm`). The grid keeps its data in cells (two hidden column
 and the state's ordinal) with the state colour from `OnPrepareCanvas`, as the Preferences grid does.
 Bench: how it looks, refreshes and resyncs on a real run (BENCH_QUEUE).
 
+## Program messages from an earlier contest log (issue 461 part 1, 2026-12-13)
+
+The Memory program box's fifth button (`&L`) opens `uPriorLogChooserForm`, a modal
+`TStringGrid` of `uMessageImport.ListPriorMessageLogs(ContestDir, ...)`; the row's
+path is the form's typed `FFiles`, the cell text `PriorMessageLogCell` (pure, unit
+tested). OK reads the log in the form (`ReadMessageImportDatabase`) and a failure is a
+`MessageDlg` that keeps the list open. Both imports then share ONE tail,
+`uProgramMessageForm.PreviewAndApplyMessageImport` -- the `.cfg` path's old body; do
+not copy it back. The plan says where it came from (`TMessageImportPlan.Source`), and
+the preview's intro and the skip log's "line"/"row" follow it. A DIGITAL memory is its
+own group ("CQ digital", "EX digital"); never let a mode fall through to phone.
+
 ## The program message titles (issue 394, 2026-11-28)
 
 The Alt-P list and the message editor say which set and mode they show

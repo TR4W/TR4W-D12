@@ -14507,3 +14507,68 @@ msgstr ""
 #, fuzzy
 msgid "Right-click in the Digital window sends Enter"
 msgstr ""
+
+#: uappstrings.simportpreviewintrolog
+#, fuzzy
+msgid "Tick the messages to import. These are the messages you changed in that contest. A message you leave unticked, and every message that log does not hold, is kept as it is."
+msgstr ""
+
+#: uappstrings.simportgroupcqdigital
+#, fuzzy
+msgid "CQ digital"
+msgstr ""
+
+#: uappstrings.simportgroupexdigital
+#, fuzzy
+msgid "EX digital"
+msgstr ""
+
+#: uappstrings.simportfromlogbutton
+#, fuzzy
+msgid "Import messages from an earlier contest &log..."
+msgstr ""
+
+#: uappstrings.simportfromlogtitle
+#, fuzzy
+msgid "Import messages from an earlier contest log"
+msgstr ""
+
+#: uappstrings.simportfromlogintro
+#, fuzzy
+msgid "Choose the contest log to take your messages from. Logs of this contest under your call are listed first."
+msgstr ""
+
+#: uappstrings.simportfromlognone
+#, fuzzy
+msgid "No other contest log was found in the contest folder. Use Browse to choose one."
+msgstr ""
+
+#: uappstrings.simportfromlogbrowse
+#, fuzzy
+msgid "&Browse..."
+msgstr ""
+
+#: uappstrings.simportfromlognext
+#, fuzzy
+msgid "&Next"
+msgstr ""
+
+#: uappstrings.simportfromlogfilter
+#, fuzzy
+msgid "TR4W contest log (*.db)"
+msgstr ""
+
+#: uappstrings.simportfromlogunreadable
+#, fuzzy
+msgid "Could not read the messages of %0:s: %1:s"
+msgstr ""
+
+#: uappstrings.simportfromlogisopen
+#, fuzzy
+msgid "%0:s is the contest that is open now. Choose an earlier log."
+msgstr ""
+
+#: uappstrings.simportfromlognothing
+#, fuzzy
+msgid "%0:s holds no messages you changed in that contest. Choose another log."
+msgstr ""

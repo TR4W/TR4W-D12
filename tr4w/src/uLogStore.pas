@@ -852,6 +852,15 @@ function RestoreEditedMessageMemories(aRepository: TLogRepository): integer;
   restored. *)
 function RestoreDigitalMessageBank(aRepository: TLogRepository): integer;
 
+(* THE MEMORY A message ROW NAMES -- the inverse of the capture's
+  MessageModeName and MemoryKeyId: kind 'CQ' | 'EX', mode 'CW' | 'DIGITAL' |
+  'PHONE', key_id MemoryKeyId's spelling. False for a row naming anything
+  this build does not know. One answer for both restores and for the import
+  from a prior log (issue #461). *)
+function TryMessageRowSlot(const aKind, aMode, aKeyId: AnsiString;
+                           out aCQBank: boolean; out aSlotMode: ModeType;
+                           out aKey: AnsiChar): boolean;
+
 (* RECORD ONE CONTEST-SCOPED STATEMENT IN THE LOG NOW, AND COMMIT IT -- Q61.
 
   The contest database is the one home of a contest-scoped setting, and a
@@ -2364,13 +2373,51 @@ begin
       end;
 end;
 
+function TryMessageRowSlot(const aKind, aMode, aKeyId: AnsiString;
+                           out aCQBank: boolean; out aSlotMode: ModeType;
+                           out aKey: AnsiChar): boolean;
+var
+   m: integer;
+   k: AnsiChar;
+   modeKnown: boolean;
+   keyKnown: boolean;
+begin
+   aCQBank := aKind = 'CQ';
+   aSlotMode := CW;
+   aKey := F1;
+
+   modeKnown := False;
+   for m := Low(MESSAGE_MODES) to High(MESSAGE_MODES) do
+      begin
+      if MessageModeName(MESSAGE_MODES[m]) = aMode then
+         begin
+         aSlotMode := MESSAGE_MODES[m];
+         modeKnown := True;
+         end;
+      end;
+
+   keyKnown := False;
+   for k := F1 to AltF12 do
+      begin
+      if (MemoryKeyId(k) <> '') and
+         (MemoryKeyId(k) = aKeyId) then
+         begin
+         aKey := k;
+         keyKnown := True;
+         end;
+      end;
+
+   Result := modeKnown and keyKnown and ((aKind = 'CQ') or (aKind = 'EX'));
+end;
+
 function RestoreDigitalMessageBank(aRepository: TLogRepository): integer;
 var
    rows: TObjectList;
    row: TLogStoredMessage;
    i: integer;
    key: AnsiChar;
-   k: AnsiChar;
+   cqBank: boolean;
+   mode: ModeType;
    known: boolean;
 begin
    Result := 0;
@@ -2404,21 +2451,9 @@ begin
       for i := 0 to rows.Count - 1 do
          begin
          row := TLogStoredMessage(rows[i]);
-         key := F1;
-         known := False;
-         for k := F1 to AltF12 do
-            begin
-            if (MemoryKeyId(k) <> '') and
-               (MemoryKeyId(k) = row.KeyId) then
-               begin
-               key := k;
-               known := True;
-               end;
-            end;
-         if known then
-            begin
-            known := (row.Kind = 'CQ') or (row.Kind = 'EX');
-            end;
+         known := TryMessageRowSlot(row.Kind, row.Mode, row.KeyId, cqBank,
+                                    mode, key) and
+                  (mode = Digital);
          if not known then
             begin
             if logger <> nil then
@@ -2464,10 +2499,9 @@ var
    rows: TObjectList;
    row: TLogStoredMessage;
    i: integer;
-   m: integer;
    mode: ModeType;
    key: AnsiChar;
-   k: AnsiChar;
+   cqBank: boolean;
    known: boolean;
 begin
    Result := 0;
@@ -2487,34 +2521,8 @@ begin
 
          (* THE ROW'S NAMES BACK TO THE PROGRAM'S -- the inverse of the
            capture's MessageModeName and KeyId, asked of the same two. *)
-         known := False;
-         mode := CW;
-         for m := Low(MESSAGE_MODES) to High(MESSAGE_MODES) do
-            begin
-            if MessageModeName(MESSAGE_MODES[m]) = row.Mode then
-               begin
-               mode := MESSAGE_MODES[m];
-               known := True;
-               end;
-            end;
-         key := F1;
-         if known then
-            begin
-            known := False;
-            for k := F1 to AltF12 do
-               begin
-               if (MemoryKeyId(k) <> '') and
-                  (MemoryKeyId(k) = row.KeyId) then
-                  begin
-                  key := k;
-                  known := True;
-                  end;
-               end;
-            end;
-         if known then
-            begin
-            known := (row.Kind = 'CQ') or (row.Kind = 'EX');
-            end;
+         known := TryMessageRowSlot(row.Kind, row.Mode, row.KeyId, cqBank,
+                                    mode, key);
          if not known then
             begin
             if logger <> nil then

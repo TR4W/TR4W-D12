@@ -955,6 +955,8 @@ uTestContestFileKind       in 'uTestContestFileKind.pas',
    uLogFileFacts        in '..\..\src\domain\uLogFileFacts.pas',
    uLatestContest       in '..\..\src\uLatestContest.pas',
    uTestLatestContest   in 'uTestLatestContest.pas',
+   (* Issue #461: program messages from a prior contest log, read-only. *)
+   uTestMessageImportDatabase in 'uTestMessageImportDatabase.pas',
    uCategoryPowerChange in '..\..\src\uCategoryPowerChange.pas',
    (* Issue 201: the band map or the dupe sheet, by CATEGORY-ASSISTED. *)
    uCategoryWindow      in '..\..\src\uCategoryWindow.pas',
@@ -1605,6 +1607,7 @@ begin
    RegisterSuite(TStatusAndNoticeTests.Create('StatusAndNotice'));
    RegisterSuite(TNewContestFormTests.Create('NewContestForm'));
    RegisterSuite(TLatestContestTests.Create('LatestContest'));
+   RegisterSuite(TMessageImportDatabaseTests.Create('MessageImportDatabase'));
    RegisterSuite(TWSJTXThreadingTests.Create('WSJTXThreading'));
    RegisterSuite(TAcceleratorTests.Create('Accelerators'));
    RegisterSuite(TMenuShortcutTests.Create('MenuShortcuts'));
