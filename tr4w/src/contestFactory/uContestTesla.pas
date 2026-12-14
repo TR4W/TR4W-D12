@@ -52,9 +52,10 @@ http://www.gnu.org/licenses/gpl-3.0.txt
   (uGridDistance.GridSphericalCosineKm, DEFAULT_GRID_SPHERE_RADIUS_KM -- the
   rules name no radius; NY4I 2026-12-14), rounded to the nearest km, and the
   tiers read whole km. NOT STATED BY THE SPONSOR, AND SO A READING: the
-  rounding (to the nearest km, as this contest always rounded), and 3600 km
-  itself, which the text puts in
-  two tiers -- it stays 24, as it always scored here. Until 2026-12-14 the
+  rounding (to the nearest km, as this contest always rounded). The text
+  lists 3600 km in two tiers ("2401 - 3600" and "3600 - 4800"); NY4I
+  (2026-12-14) rules the second is a typo for "3601 - 4800", as the rest of
+  the table implies, so 3600 km is 24 and 3601 km is 28. Until 2026-12-14 the
   distance was LOGGRID's ellipsoid from an 'LL'-padded sub-square, rounded
   to the nearest km, on the operator's RADIUS OF EARTH.
 

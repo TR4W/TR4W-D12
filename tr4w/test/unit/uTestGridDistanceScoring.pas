@@ -198,7 +198,7 @@ begin
    CheckEquals(16, TeslaPointsForDistance(1201), '1201 km');
    CheckEquals(20, TeslaPointsForDistance(2400), '2400 km');
    CheckEquals(24, TeslaPointsForDistance(2401), '2401 km');
-   CheckEquals(24, TeslaPointsForDistance(3600), '3600 km: the text puts it in two tiers; 24');
+   CheckEquals(24, TeslaPointsForDistance(3600), '3600 km: the sponsor''s "3600 - 4800" is a typo for 3601 (NY4I); 24');
    CheckEquals(28, TeslaPointsForDistance(3601), '3601 km');
    CheckEquals(32, TeslaPointsForDistance(6000), '6000 km');
    CheckEquals(36, TeslaPointsForDistance(7200), '7200 km');
