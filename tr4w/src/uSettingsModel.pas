@@ -3292,8 +3292,11 @@ type
    published
       // Was the global GridMapCenter in logstuff.pas, a GridString.
       property Center: string read FCenter write FCenter;
-      (* Was RadiusOfEarth in loggrid.pas -- the radius the distance
-        calculation uses, in kilometres. ZERO MEANS "THE DEFAULT RADIUS", not
+      (* Was RadiusOfEarth in loggrid.pas -- the radius the DISPLAYED distance
+        and heading use (LOGGRID.GetDisplayDistanceBetweenGrids,
+        GetBeamHeading), in kilometres. IT NEVER MOVES A CONTEST'S POINTS
+        (NY4I, 2026-12-14): scoring measures on the built-in radius or the
+        sphere its sponsor names. ZERO MEANS "THE DEFAULT RADIUS", not
         "no distance": loggrid multiplies a positive value by 1000 and
         otherwise uses DefaultRadiusOfEarth, 6378137 metres. Whether a
         distance is SHOWN is Log.DistanceMode's question.

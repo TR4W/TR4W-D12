@@ -1,5 +1,11 @@
 # Bench queue — what is waiting for a real run
 
+## Added 2026-12-14 -- GRID-DISTANCE CONTESTS ON ONE SPHERE (contest-scoring)
+
+- [ ] **Stew Perry: points and the power factor.** Log a few 160 m QSOs with MY GRID set (e.g. FN42 working CM48: 10 points, not 11). Set CATEGORY-POWER LOW: each QSO's points are unchanged and the score is the total x 1.5, rounded down; QRP is x 3. The Cabrillo CLAIMED-SCORE agrees with the window.
+- [ ] **Tesla, RTC, RU3AX, ARRL Digital rescore.** /RESCORE an existing log of each: points move only at the edges (Tesla KN04->MN20 is now 24, was 28). Expected; existing logs keep their stored points until rescored.
+- [ ] **RADIUS OF EARTH changes no points.** Set RADIUS OF EARTH to a different value and /RESCORE a WWL or European VHF log: the score is the same. The distance shown beside a call still follows the setting.
+
 ## Added 2026-12-14 -- BARTG HF RTTY AND THE BARTG JANUARY SPRINT, TWO NEW CONTESTS (contest-factory, cw-keying, file-formats)
 
 Two contests registered by id (`BARTG-RTTY`, `BARTG-SPRINT`; rules in `docs/ContestRules/BARTG/`). The unit tests (`uTestContestBARTG`) hold identity, schedule, bands, call areas, parse routing, export columns, score and the stated Digital messages; nothing has been seen live.

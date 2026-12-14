@@ -718,7 +718,7 @@ the target shape, the M-step migration order and the open questions.
   contest's message; only Sweepstakes overrides it, for `A99CT`) and
   `SendsStateAfterZone` (FCONTEST's zone
   messages; CQ WW RTTY). The park lookup asks the existing
-  `OffersParkTools`; FISTS overrides `CombineWithMultipliers`. STATED PER
+  `OffersParkTools`; FISTS overrides `CombineWithMultipliers`. A session with NO multiplier is scored by the protected virtual `CombineWithoutMultipliers` (base: `ContestPoints`; 2026-12-14) -- the Stew Perry overrides it for its power factor on the final score (QRP x3, LOW x1.5 rounded down), since `FinalScore`/`CombineScore` are not virtual. STATED PER
   CLASS, and where the entrant decides the shape, through the station test
   its `DescribeSession` uses (NEQP, 7QP, Arizona, the Salmon Run, Texas for
   the several-QTH rule). S9d (2026-10-15) added four more on the same

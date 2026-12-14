@@ -1,17 +1,17 @@
 unit uTestGridDistance;
 {$I ..\..\src\tr4w.inc}
 
-{
-  Unit tests for uGridDistance.GridHaversineKm -- the RTC contest Haversine
-  distance between the centers of two 4-character Maidenhead grid squares
-  (Issue #902, v4.147.07).
+(*
+  Unit tests for uGridDistance.GridSphericalCosineKm -- THE ONE SPHERE
+  between the centres of two 4-character Maidenhead grid squares
+  (2026-12-14). Until then the RTC had its own haversine here (Issue #902);
+  the two are the same great-circle distance, and the RTC's own example is
+  kept as the fixture, on the RTC's 6371 km.
 
   The headline fixture FN36 -> DM18 = 3664.72 km comes straight from the RTC
-  rules and was the value the original LOGGRID.RTCGridDistance was verified
-  against.  Freezing it here guards both the extraction (LOGGRID now delegates
-  to this unit) and the Phase 3 64-bit rewrite of the asm ArcTan2 it depends on
-  (see uTestUtilsMath for that rationale).
-}
+  rules. The same pair on the default sphere (DEFAULT_GRID_SPHERE_RADIUS_KM)
+  is 3664.95 km.
+*)
 
 interface
 
@@ -55,50 +55,50 @@ end;
 procedure TGridDistanceTests.Test_FN36_to_DM18_RulesFixture;
 begin
    BeginTest('Test_FN36_to_DM18_RulesFixture');
-   // The RTC rules' reference value.  Tolerance is generous (1 km) because the
-   // published figure is rounded to 2 decimals.
-   CheckNear(3664.72, GridHaversineKm('FN36', 'DM18'), 1.0, 'FN36->DM18');
+   (* The RTC rules' reference value, to its two published decimals. *)
+   CheckNear(3664.72, GridSphericalCosineKm('FN36', 'DM18', 6371.0), 0.005, 'FN36->DM18');
+   CheckNear(3664.95, GridSphericalCosineKm('FN36', 'DM18', DEFAULT_GRID_SPHERE_RADIUS_KM),
+             0.005, 'FN36->DM18 on the default sphere');
 end;
 
 procedure TGridDistanceTests.Test_Symmetry;
 begin
    BeginTest('Test_Symmetry');
-   // Distance is symmetric: d(A,B) = d(B,A).
-   CheckNear(GridHaversineKm('FN36', 'DM18'),
-             GridHaversineKm('DM18', 'FN36'), 1.0e-9, 'symmetry');
+   (* Distance is symmetric: d(A,B) = d(B,A). *)
+   CheckNear(GridSphericalCosineKm('FN36', 'DM18', 6371.0),
+             GridSphericalCosineKm('DM18', 'FN36', 6371.0), 1.0e-9, 'symmetry');
 end;
 
 procedure TGridDistanceTests.Test_SameGrid_IsZero;
 begin
    BeginTest('Test_SameGrid_IsZero');
-   // Center-to-center distance of a grid with itself is exactly 0.
-   CheckNear(0.0, GridHaversineKm('EL88', 'EL88'), 1.0e-9, 'EL88->EL88');
+   (* Center-to-center distance of a grid with itself is exactly 0. *)
+   CheckNear(0.0, GridSphericalCosineKm('EL88', 'EL88', 6371.0), 1.0e-9, 'EL88->EL88');
 end;
 
 procedure TGridDistanceTests.Test_ShortGrid_ReturnsZero;
 begin
    BeginTest('Test_ShortGrid_ReturnsZero');
-   // Guard: fewer than 4 chars on either side returns 0 (no parse).
-   CheckNear(0.0, GridHaversineKm('FN3', 'DM18'), 0.0, 'short grid1');
-   CheckNear(0.0, GridHaversineKm('FN36', 'DM'),  0.0, 'short grid2');
-   CheckNear(0.0, GridHaversineKm('', ''),        0.0, 'both empty');
+   (* Guard: a text that is not a grid on either side returns 0. *)
+   CheckNear(0.0, GridSphericalCosineKm('FN3', 'DM18', 6371.0), 0.0, 'short grid1');
+   CheckNear(0.0, GridSphericalCosineKm('FN36', 'DM', 6371.0),  0.0, 'short grid2');
+   CheckNear(0.0, GridSphericalCosineKm('', '', 6371.0),        0.0, 'both empty');
 end;
 
 procedure TGridDistanceTests.Test_CaseInsensitive;
 begin
    BeginTest('Test_CaseInsensitive');
-   // GridCenterDeg UpperCases its input, so lowercase grids match.
-   CheckNear(GridHaversineKm('FN36', 'DM18'),
-             GridHaversineKm('fn36', 'dm18'), 1.0e-9, 'case-insensitive');
+   (* FourCharacterGridSquareOf is case-blind, so lowercase grids match. *)
+   CheckNear(GridSphericalCosineKm('FN36', 'DM18', 6371.0),
+             GridSphericalCosineKm('fn36', 'dm18', 6371.0), 1.0e-9, 'case-insensitive');
 end;
 
 procedure TGridDistanceTests.Test_LongGrid_UsesFirstFour;
 begin
    BeginTest('Test_LongGrid_UsesFirstFour');
-   // Only the first four characters drive the 4-char calculation; a 6-char
-   // grid with the same first four yields the same distance.
-   CheckNear(GridHaversineKm('FN36', 'DM18'),
-             GridHaversineKm('FN36ux', 'DM18qr'), 1.0e-9, '6-char uses first 4');
+   (* A 6-char grid is measured by its 4-char square's centre. *)
+   CheckNear(GridSphericalCosineKm('FN36', 'DM18', 6371.0),
+             GridSphericalCosineKm('FN36ux', 'DM18qr', 6371.0), 1.0e-9, '6-char uses first 4');
 end;
 
 procedure TGridDistanceTests.RunAllTests;

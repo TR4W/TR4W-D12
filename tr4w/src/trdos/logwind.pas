@@ -1170,7 +1170,7 @@ begin
 
         if Settings.Log.DistanceMode <> NoDistanceDisplay then
            begin
-           Distance := GetDistanceBetweenGrids(Settings.My.ResolvedGrid, HisGrid);
+           Distance := GetDisplayDistanceBetweenGrids(Settings.My.ResolvedGrid, HisGrid);
 
            if Settings.Log.DistanceMode = DistanceMiles then
               begin

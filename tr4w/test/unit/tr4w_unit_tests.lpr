@@ -662,6 +662,7 @@ uses
    uTestDigitalWiring in 'uTestDigitalWiring.pas',
    uTestDigitalMessages464 in 'uTestDigitalMessages464.pas',
    uTestMakrothenScoring in 'uTestMakrothenScoring.pas',
+   uTestGridDistanceScoring in 'uTestGridDistanceScoring.pas',
    uTestDigitalSettings in 'uTestDigitalSettings.pas',
    uTestDigitalText in 'uTestDigitalText.pas',
    uExchangeShape in '..\..\src\domain\uExchangeShape.pas',
@@ -1586,6 +1587,7 @@ begin
    RegisterSuite(TDigitalWiringTests.Create('DigitalWiring'));
    RegisterSuite(TDigitalMessages464Tests.Create('DigitalMessages464'));
    RegisterSuite(TMakrothenScoringTests.Create('MakrothenScoring'));
+   RegisterSuite(TGridDistanceScoringTests.Create('GridDistanceScoring'));
    RegisterSuite(TDigitalSettingsTests.Create('DigitalSettings'));
    RegisterSuite(TDigitalProgramTests.Create('DigitalProgram'));
    RegisterSuite(TDigitalTextTests.Create('DigitalText'));

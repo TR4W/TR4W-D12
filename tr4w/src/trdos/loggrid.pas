@@ -32,8 +32,6 @@ uses
   VC,
   utils_text,
   utils_math,
-  uGridDistance
-  ,
   uTR4WStrings;
 
 (* DistanceDisplayType MOVED to uSettingsModel, 2026-09-13 -- it described a
@@ -54,9 +52,21 @@ function ConvertLatLonToGrid(Lat, Lon: REAL): GridString;
   is assigned to GridString fields in CTY.DAT records, and widening a
   return type moves the narrowing rather than removing it. *)
 function GetBeamHeading(MyGrid, HisGrid: string): integer;
+(* THE TWO ELLIPSOID DISTANCES, km, rounded (2026-12-14).
+
+  GetDistanceBetweenGrids is the SCORING one: it measures on the built-in
+  equatorial radius (6378137 m) whatever the operator's RADIUS OF EARTH
+  says, so that setting never moves a contest's points. The contests that
+  still score by it are those whose sponsor text is not in the tree; a
+  contest whose sponsor measures between square centres on a sphere asks
+  uGridDistance.GridSphericalCosineKm instead.
+
+  GetDisplayDistanceBetweenGrids is the SAME measurement on the operator's
+  RADIUS OF EARTH (0 = the built-in radius): the distance SHOWN beside a
+  call. Nothing scores by it. *)
 function GetDistanceBetweenGrids(Grid1, Grid2: string): integer;
+function GetDisplayDistanceBetweenGrids(Grid1, Grid2: string): integer;
 function GetEuropeanDistanceBetweenGrids(Grid1, Grid2: string): integer;
-function RTCGridDistance(Grid1, Grid2: string): Double; // Issue #902 -- RTC contest Haversine
 procedure GetLatLon(Grid: string; var Lat, Lon: REAL);
 function GetSunriseSunsetString(Lat: REAL; Lon: REAL): string;
 function LooksLikeAGeoCoordinates(Coordinates: Str40; var LatValue, LongValue: integer): boolean;
@@ -72,6 +82,26 @@ implementation
 uses
    uSettingsModel,   (* Settings.GridMap.RadiusOfEarth *)
    uGridShape;       (* IsGoodLookingGrid -- Q37 *)
+
+const
+  (* The built-in equatorial radius, metres (K6SE, Dec '98): the scoring
+    distance's radius, and the display's when RADIUS OF EARTH is 0. *)
+  DefaultRadiusOfEarth                  = 6378137.0;
+
+(* THE OPERATOR'S RADIUS OF EARTH, in metres -- the DISPLAY's radius only
+  (the distance and heading shown beside a call). A positive setting is km;
+  anything else is the built-in radius. *)
+function DisplayRadiusOfEarthM: REAL;
+begin
+  if Settings.GridMap.RadiusOfEarth > 0 then
+     begin
+     Result := Settings.GridMap.RadiusOfEarth * 1000;
+     end
+  else
+     begin
+     Result := DefaultRadiusOfEarth;
+     end;
+end;
 
 (* CONVERTS A GRID TO THE LAT/LON OF ITS CENTRE -- AND REFUSES ONE THAT IS NOT
   A GRID. Q37 (NY4I, 2026-10-15): this read characters 1 to 6 of whatever it
@@ -185,7 +215,7 @@ begin
 end;
 
 procedure Calc_GeoDist(MyLat, MyLon, HisLat, HisLon: REAL;
-  var Az, Baz, Dist: REAL);
+  aEquatorialRadiusM: REAL; var Az, Baz, Dist: REAL);
 
 {Taken directly from:       }
 {Thomas, P.D., 1970, Spheroidal geodesics, reference systems,}
@@ -203,7 +233,6 @@ const
   {     AL = 6378206.4;   { Clarke 1866 ellipsoid - Equatorial radius in km }
   {     BL = 6356583.8;   { Polar radius in km }
 
-  DefaultRadiusOfEarth                  = 6378137.0; { From K6SE - Dec '98 }
   BL                                    = 6356752.3; { Calculated from K6SE data - Dec '98 - no longer used }
 
   f                                     = 1.0 / 298.257223563; { Flattening constant based on actual Earth size }
@@ -232,14 +261,9 @@ var
     al, A1M2, A2M1                      : REAL;
 
 begin
-  if Settings.GridMap.RadiusOfEarth > 0 then
-     begin
-     al := Settings.GridMap.RadiusOfEarth * 1000
-     end
-  else
-     begin
-     al := DefaultRadiusOfEarth;
-     end;
+  (* THE RADIUS IS THE CALLER'S (2026-12-14): the scoring distance passes
+    DefaultRadiusOfEarth, the display distance the operator's setting. *)
+  al := aEquatorialRadiusM;
 
   P1R := MyLat * D2R;
   P2R := HisLat * D2R;
@@ -356,10 +380,10 @@ begin
 
 end; {Calc_GeoDist}
 
-function GetDistanceBetweenGrids(Grid1, Grid2: string): integer;
+function GridEllipsoidDistance(Grid1, Grid2: string; aEquatorialRadiusM: REAL): integer;
 
 (* This function returns the distance between the two grids specified in
-  kilometers. *)
+  kilometers, on an ellipsoid of the given equatorial radius in metres. *)
 
 var
   Lat1, Lat2, Lon1, Lon2                : REAL;
@@ -373,7 +397,7 @@ begin
     callers already give two identical grids. *)
   if (not IsGoodLookingGrid(Grid1)) or (not IsGoodLookingGrid(Grid2)) then
      begin
-     GetDistanceBetweenGrids := 0;
+     GridEllipsoidDistance := 0;
      Exit;
      end;
 
@@ -391,24 +415,27 @@ begin
 
   if Grid1 = Grid2 then
      begin
-     GetDistanceBetweenGrids := 0;
+     GridEllipsoidDistance := 0;
      Exit;
      end;
 
   ConvertGridToLatLon(Grid1, Lat1, Lon1);
   ConvertGridToLatLon(Grid2, Lat2, Lon2);
 
-  Calc_GeoDist(Lat1, Lon1, Lat2, Lon2, ShortHeading, LongHeading, Distance);
-  GetDistanceBetweenGrids := round(Distance);
+  Calc_GeoDist(Lat1, Lon1, Lat2, Lon2, aEquatorialRadiusM,
+     ShortHeading, LongHeading, Distance);
+  GridEllipsoidDistance := round(Distance);
 end;
 
-function RTCGridDistance(Grid1, Grid2: string): Double;
-(* Issue #902 -- Haversine distance in km between the CENTERS of two 4-character
-  Maidenhead grid squares (RTC scoring).  The math now lives in uGridDistance so
-  it can be unit-tested without linking this unit; this is a thin delegate.
-  Reference fixture from the rules: FN36 to DM18 = 3664.72 km. *)
+function GetDistanceBetweenGrids(Grid1, Grid2: string): integer;
 begin
-   Result := uGridDistance.GridHaversineKm(Grid1, Grid2);
+   (* SCORING: the built-in radius, never the setting -- see the interface. *)
+   Result := GridEllipsoidDistance(Grid1, Grid2, DefaultRadiusOfEarth);
+end;
+
+function GetDisplayDistanceBetweenGrids(Grid1, Grid2: string): integer;
+begin
+   Result := GridEllipsoidDistance(Grid1, Grid2, DisplayRadiusOfEarthM);
 end;
 
 function GetEuropeanDistanceBetweenGrids(Grid1, Grid2: string): integer;
@@ -504,7 +531,8 @@ begin
   ConvertGridToLatLon(MyGrid, Lat1, Lon1);
   ConvertGridToLatLon(HisGrid, Lat2, Lon2);
 
-  Calc_GeoDist(Lat1, Lon1, Lat2, Lon2, ShortHeading, LongHeading, Distance);
+  Calc_GeoDist(Lat1, Lon1, Lat2, Lon2, DisplayRadiusOfEarthM,
+     ShortHeading, LongHeading, Distance);
   GetBeamHeading := round(ShortHeading);
 end;
 

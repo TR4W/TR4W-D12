@@ -110,9 +110,10 @@ The difference is who decides.
 between the worked station's grid and ours. `uContestARRLDigi` calls
 `LOGGRID.GetDistanceBetweenGrids` and then computes its own score from the
 result. Its header records why it calls that helper rather than
-`uGridDistance.GridHaversineKm`: the two differ numerically, and the contest
-has to reproduce the arm it replaced. Choosing between two helpers is part of
-the contest's rule.
+the haversine then in uGridDistance. (2026-12-14: SUPERSEDED -- ARRL Digital,
+the Stew Perry, Tesla, RTC and RU3AX all measure between square centres on
+the ONE sphere function, `uGridDistance.GridSphericalCosineKm`; the haversine
+and `LOGGRID.RTCGridDistance` are deleted.)
 
 **A helper is created only once real duplication appears**, which NY4I does not
 expect per contest. This is `ADDING_A_CONTEST.md` step 2's *"lift first,
@@ -2515,7 +2516,7 @@ and Tree's copy is deleted -- the legacy arm has one caller of the one
 function (`Test_PortableStationIsTheLiftedHelper`). No other batch-2 rule
 needed an engine fact: every station fact the arms read (`Settings.My.Country`,
 `MyContinent`, MY STATE / GRID / NAME, CATEGORY-POWER) was already on
-`TStationContext`, and LOGGRID (`GetDistanceBetweenGrids`, `RTCGridDistance`,
+`TStationContext`, and LOGGRID (`GetDistanceBetweenGrids`, `RTCGridDistance` -- deleted 2026-12-14,
 `LooksLikeAGeoCoordinates`) is the helper the grid classes already call.
 
 **DECIDED: THE RSGB RoPoCo RUNNINGS ARE TOLD APART ON IMPORT BY THE RECORD'S

@@ -56,14 +56,25 @@ http://www.gnu.org/licenses/gpl-3.0.txt
                not a new multiplier on 20 m SSB.
 
   SCORING: RTCQSOPointMethod (Issue #902) -- with MY GRID and the received
-  grid: the haversine distance between the two four-character squares'
-  centres (LOGGRID.RTCGridDistance) scores 1 under 2000 km, 2 under 4000, 3
+  grid: the great-circle distance between the two four-character squares'
+  centres (RTCDistanceKm) scores 1 under 2000 km, 2 under 4000, 3
   under 8000 and 4 beyond -- the sponsor's table ("1 point up to 1,999.99
   km", ..., "4 points from 8,000.00 km and over"). The band and mode rule
   is NOT here any more: an off-band or off-mode QSO is an X-QSO (Q98 S1)
   and never reaches CalculateQSOPoints, and SetMultFlags gives an X-QSO no
   multiplier -- which is what the arm's InhibitMults did (Q44). Not reached
-  by design Q37: the haversine bounds a short grid.
+  by design Q37: a text that is not a grid measures 0.
+
+  THE ONE SPHERE (NY4I, 2026-12-14). The sponsor says "Distance is calculated
+  between centers of 4-character Maidenhead locator ( major square ) by
+  using the Haversine formula. For example: The distance between FN36 and
+  DM18 is: 3664.72 km" -- a 6371 km sphere. The haversine and the
+  spherical law of cosines are the same great-circle distance, so it is
+  measured by uGridDistance.GridSphericalCosineKm with the sponsor's radius,
+  RTC_EARTH_RADIUS_KM, not the default sphere. Measured before the move,
+  over every pair of square-centre latitudes and every 2-degree longitude
+  difference: no pair changes tier (the nearest any distance comes to a
+  tier edge is 0.0004 km, and the two formulas agree far closer than that).
 
   SERIAL 0 (built 2026-10-23): "A QSO is not valid for scoring (0 points and
   no multiplier) if: ... The QSO is logged with sent or reseived QSO serial
@@ -93,6 +104,15 @@ interface
 
 uses
    VC, uContestBase;
+
+const
+   (* The sponsor's sphere: the haversine on 6371 km (FN36 -> DM18 =
+      3664.72 km, its own example) -- see the header. *)
+   RTC_EARTH_RADIUS_KM = 6371.0;
+
+(* THE SPONSOR'S DISTANCE, km, between the centres of two grid squares -- see
+   the header. A text that is not a grid measures 0. *)
+function RTCDistanceKm(const aGrid1, aGrid2: string): Double;
 
 type
    TContestRTC = class(TContestBase)
@@ -192,7 +212,7 @@ uses
       domestic-QTH shapes (M11 S6). *)
    uDomesticKey,
    uContestRegistry,
-   LOGGRID,
+   uGridDistance,   (* GridSphericalCosineKm -- the one sphere function *)
    uTR4WStrings,
    SysUtils,
    uCanonicalExchange;
@@ -202,13 +222,18 @@ uses
    M10 S3; see git history or the D7 tree. Its band and mode arms are gone
    (2026-10-23): UsesBand and UsesMode state them, so an off-band or
    off-mode QSO is an X-QSO and never reaches this. *)
+function RTCDistanceKm(const aGrid1, aGrid2: string): Double;
+begin
+   Result := GridSphericalCosineKm(aGrid1, aGrid2, RTC_EARTH_RADIUS_KM);
+end;
+
 procedure TContestRTC.CalculateQSOPoints(var aQso: ContestExchange);
 var
    distanceKm: Double;
 begin
    if (Station.MyGrid <> '') and (aQso.QTHString <> '') then
       begin
-      distanceKm := RTCGridDistance(Station.MyGrid, aQso.QTHString);
+      distanceKm := RTCDistanceKm(Station.MyGrid, aQso.QTHString);
       if distanceKm < 2000.0 then
          begin
          aQso.QSOPoints := 1;

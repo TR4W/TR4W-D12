@@ -2,31 +2,38 @@ unit uGridDistance;
 {$I tr4w.inc}
 
 (*
-  Pure distances, in kilometres, between the CENTERS of two 4-character
-  Maidenhead grid squares: GridHaversineKm (the RTC's, R = 6371 km) and
-  GridSphericalCosineKm (the Makrothen RTTY Contest's, radius a parameter).
+  THE ONE DISTANCE A CONTEST SCORES BY (NY4I, 2026-12-14): kilometres between
+  the CENTRES of two four-character Maidenhead grid squares, on a sphere.
 
-  Extracted from LOGGRID.RTCGridDistance (Issue #902, RTC contest scoring) so
-  the math can be unit-tested without linking the heavy trdos LOGGRID unit.
-  LOGGRID.RTCGridDistance is now a thin delegate to GridHaversineKm.
+  Every contest whose points are a grid distance and whose sponsor measures
+  between square centres asks GridSphericalCosineKm, with the radius its
+  sponsor names or, where the sponsor names none,
+  DEFAULT_GRID_SPHERE_RADIUS_KM -- the radius settled after consultation
+  with other contest loggers. The operator's RADIUS OF EARTH setting is NOT
+  read here: it is a display setting (LOGGRID's distance and heading), and
+  it must never move a contest's points.
 
-  Reference fixture from the RTC rules: FN36 -> DM18 = 3664.72 km.
+  Users and their radii: Stew Perry, Tesla Memorial, ARRL Digital and the
+  RU3AX Memorial take the default; the RTC states 6371 km (its rules'
+  FN36 -> DM18 = 3664.72 km example); the Makrothen RTTY Contest states
+  6378.16 km.
 
-  NOTE: distinct from LOGGRID.GetDistanceBetweenGrids, which pads 4-char grids
-  with 'LL' (half-sub-square offset) and uses a Vincenty-style geodesic.  RTC
-  rules require the geometric center of the 4-char square AND Haversine, so the
-  two are numerically different by design.
+  NOTE: distinct from LOGGRID.GetDistanceBetweenGrids, which pads a 4-char
+  grid with 'LL' (not the square's centre) and runs an ellipsoidal geodesic.
+  Contests whose sponsor rule text is not in the tree still call that one.
 
-  Uses utils_math.ArcTan2 (the x86 FPATAN inline-asm helper) deliberately, to
-  keep bit-for-bit numeric parity with the original LOGGRID implementation. See
-  uTestUtilsMath for the asm-freeze rationale ahead of the Phase 3 64-bit port.
+  The haversine this unit held for the RTC (GridHaversineKm) was deleted on
+  2026-12-14: on a sphere it is the same distance as the law of cosines
+  below, and a measurement over every pair of square centres found no RTC
+  tier boundary (2000, 4000, 8000 km) that the two place differently.
 *)
 
 interface
 
-// Haversine km between the centers of two 4-char Maidenhead grids.
-// Returns 0.0 if either grid is shorter than 4 characters.
-function GridHaversineKm(const Grid1, Grid2: string): Double;
+const
+   (* THE RADIUS A GRID-DISTANCE CONTEST USES WHEN ITS SPONSOR NAMES NONE,
+      in kilometres -- defined here and nowhere else. *)
+   DEFAULT_GRID_SPHERE_RADIUS_KM = 6371.4;
 
 (* THE SPHERICAL LAW OF COSINES between the CENTRES of two grid squares, on a
   sphere of radius aRadiusKm -- the Makrothen RTTY Contest's distance
@@ -47,9 +54,8 @@ function GridHaversineKm(const Grid1, Grid2: string): Double;
   cosine sum is clamped to [-1, 1] so the same square is 0.0, not a NaN
   from rounding past 1.
 
-  A SEPARATE FUNCTION FROM GridHaversineKm ON PURPOSE: the RTC's rules name
-  the haversine and 6371 km, and its results must not move. The two share
-  the square's centre (GridCenterDeg). *)
+  The one sphere function: every grid-distance contest that measures
+  between square centres calls it (see the unit header). *)
 function GridSphericalCosineKm(const Grid1, Grid2: string; aRadiusKm: Double): Double;
 
 implementation
@@ -57,11 +63,9 @@ implementation
 uses
    SysUtils,    // UpperCase
    Math,        (* ArcCos *)
-   uGridShape,  (* FourCharacterGridSquareOf -- the one grid validity rule *)
-   utils_math;  // ArcTan2
+   uGridShape;  (* FourCharacterGridSquareOf -- the one grid validity rule *)
 
 const
-   R_EARTH_KM = 6371.0;
    DEG2RAD    = Pi / 180.0;
 
 procedure GridCenterDeg(const G: string; var Lat, Lon: Double);
@@ -80,32 +84,6 @@ begin
         + (Ord(g4[2]) - Ord('A')) * 10.0
         + (Ord(g4[4]) - Ord('0')) *  1.0
         + 0.5;
-end;
-
-function GridHaversineKm(const Grid1, Grid2: string): Double;
-var
-   Lat1, Lon1, Lat2, Lon2 : Double;
-   dLat, dLon, A, C       : Double;
-begin
-   Result := 0.0;
-   if (Length(Grid1) < 4) or (Length(Grid2) < 4) then
-      begin
-      Exit;
-      end;
-
-   GridCenterDeg(Grid1, Lat1, Lon1);
-   GridCenterDeg(Grid2, Lat2, Lon2);
-
-   Lat1 := Lat1 * DEG2RAD;
-   Lat2 := Lat2 * DEG2RAD;
-   dLat := Lat2 - Lat1;
-   dLon := (Lon2 - Lon1) * DEG2RAD;
-
-   A := Sin(dLat / 2.0) * Sin(dLat / 2.0)
-      + Cos(Lat1) * Cos(Lat2) * Sin(dLon / 2.0) * Sin(dLon / 2.0);
-   C := 2.0 * ArcTan2(Sqrt(A), Sqrt(1.0 - A));
-
-   Result := R_EARTH_KM * C;
 end;
 
 function GridSphericalCosineKm(const Grid1, Grid2: string; aRadiusKm: Double): Double;

@@ -580,7 +580,7 @@ grid by) gates LOGGRID's distance (0), heading (-1) and lat/lon; it read past
 the end of a short grid and followed the heap. ALRS's log of 0 is guarded in
 its class. Not built: the ADIF import refusal (no per-contest "which field is
 my grid" answer, and ARRL Digi imports into `DomesticQTH` while it scores
-`QTHString`), and RTC's `GridHaversineKm`, which was already bounded.
+`QTHString`), and RTC's distance, which was already bounded.
 **MAKROTHEN SCORES BY ITS SPONSOR'S SPHERE, NOT LOGGRID (NY4I, 2026-12-14):**
 `uGridDistance.GridSphericalCosineKm(g1, g2, radius)` -- the sponsor's
 three-term law of cosines between square CENTRES, radius 6378.16
@@ -588,9 +588,29 @@ three-term law of cosines between square CENTRES, radius 6378.16
 `uGridShape.FourCharacterGridSquareOf`; points floored, then 40 m x1.5 /
 80 m x2 in integers, floored; same square 100 on every band. Pinned by the
 sponsor's CM87 -> EL49 example (3084.2234824787 km; 3084/4626/6168) in
-`uTestMakrothenScoring`. A contest whose rules state a distance formula gets
-its own pure function here, never `LOGGRID.GetDistanceBetweenGrids` (an
-ellipsoid from an `LL`-padded sub-square) -- and never a change to RTC's.
+`uTestMakrothenScoring`.
+**ONE SPHERE FOR EVERY CENTRE-OF-SQUARE CONTEST (NY4I, 2026-12-14).** There
+is ONE grid-sphere function, `GridSphericalCosineKm`; the haversine copy
+(`GridHaversineKm`, `LOGGRID.RTCGridDistance`) is DELETED. Radius:
+`uGridDistance.DEFAULT_GRID_SPHERE_RADIUS_KM` = 6371.4 (defined once) unless
+the sponsor names one (Makrothen 6378.16, RTC 6371 = `RTC_EARTH_RADIUS_KM`).
+On it: Stew Perry (1 + km div 500, km floored; the power factor is on the
+FINAL score via the base's new virtual `CombineWithoutMultipliers` --
+`CombineScore`'s no-multiplier branch, base = `ContestPoints` -- LOW x1.5
+`(t*3) div 2`, QRP x3, never per QSO; the 2X/4X for working LOW/QRP is the
+log checker's, not computable), Tesla (tiers on km rounded to nearest, as before -- the sponsor is silent; 3600 stays 24),
+RTC (no tier moved: measured over every centre pair), RU3AX (default
+sphere), ARRL Digital (1 + Max(1, Ceil(km/500)), unrounded km). Pinned in
+`uTestGridDistanceScoring` (sponsor examples, FN42->CM48 10 pts, KN04->MN20
+24 pts). **Still on `LOGGRID.GetDistanceBetweenGrids` (no sponsor text in
+the tree):** Cup RF x3, European VHF, OZ HCR VHF, WWL, ALRS UA1DZ Cup,
+WW Digi, Radio VHF FD -- unchanged until their rules are read. **RADIUS OF
+EARTH NO LONGER MOVES ANY POINTS:** `GetDistanceBetweenGrids` (scoring)
+measures on the built-in 6378137 m; only `GetDisplayDistanceBetweenGrids`
+(logedit/logwind's shown distance) and `GetBeamHeading` read the setting.
+Existing logs keep their stored points until `/RESCORE`; the frozen matrix
+records of the moved contests were not re-run. A new grid-distance contest
+calls the one sphere with its sponsor's radius, never a second formula.
 
 **`ProcessExchange` ASKS THE CONTEST (M5b).** It keeps the contest-blind
 tokenising gate (`ParseArray`), then calls

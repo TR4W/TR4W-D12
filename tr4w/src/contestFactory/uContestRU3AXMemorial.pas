@@ -54,9 +54,13 @@ http://www.gnu.org/licenses/gpl-3.0.txt
      added for each 500 km. For example: QSO at distance up to 500 km is 10
      points, from 500 to 1000 km - 11 points, from 1000 to 1500 km - 12
      points" -- RU3AXPointsForDistance: 10 + Trunc(km / 500). The distance is
-     uGridDistance.GridHaversineKm, which measures between the geometric
+     uGridDistance.GridSphericalCosineKm on the default sphere
+     (DEFAULT_GRID_SPHERE_RADIUS_KM; the rules name no radius -- NY4I,
+     2026-12-14, the one sphere), which measures between the geometric
      CENTRES of the two four-character squares -- the rule's words; NOT
      LOGGRID.GetDistanceBetweenGrids, which pads with 'LL' (not the centre).
+     Until 2026-12-14 it was the haversine on 6371 km: a distance within
+     about 0.007% of a 500 km step may score one point more now.
      A grid that is not one on either end scores 0 (Q37: a malformed grid is
      never measured; the ARRL Digi's guard).
   5.2 "SSB points are multiplied by factor 2."
@@ -224,7 +228,7 @@ uses
    (* RDXCOblastFromCall -- a station's oblast from its call, FJ and AN by
       call (rule 7.1). *)
    uRussianTerritories,
-   (* GridHaversineKm -- rule 5.1's centre-to-centre distance. *)
+   (* GridSphericalCosineKm -- rule 5.1's centre-to-centre distance. *)
    uGridDistance,
    (* IsGoodLookingGrid -- the Q37 rule: what may be measured. *)
    uGridShape,
@@ -267,8 +271,9 @@ begin
       Exit;
       end;
 
-   Result := RU3AXPointsForDistance(GridHaversineKm(GridSquareOf(aMyGrid),
-                                                    GridSquareOf(aHisGrid)));
+   Result := RU3AXPointsForDistance(GridSphericalCosineKm(GridSquareOf(aMyGrid),
+                                                          GridSquareOf(aHisGrid),
+                                                          DEFAULT_GRID_SPHERE_RADIUS_KM));
 
    if aMode = Phone then
       begin

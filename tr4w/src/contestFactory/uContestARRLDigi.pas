@@ -21,8 +21,9 @@ http://www.gnu.org/licenses/gpl-3.0.txt
 
 (* ARRL INTERNATIONAL DIGITAL CONTEST.
 
-  POINTS ARE A FUNCTION OF DISTANCE: one per 500 km begun, plus one, and a flat
-  two for a station in your own grid. The whole of ARRLDIGIQSOPointMethod
+  POINTS ARE A FUNCTION OF DISTANCE: one, plus one per 500 km begun between
+  the square centres (at least one), and a flat two for a station in your own
+  grid -- ARRLDigiDistancePoints, the sponsor's rule. The whole of ARRLDIGIQSOPointMethod
   (Issue 577), which was one arm of LOGSTUFF's 88-way case.
 
   THE GUARD SCORES ZERO AND THAT IS A REAL ANSWER, not a missing else. The
@@ -46,6 +47,13 @@ uses
    VC, uContestBase,
    (* TCallHistoryFields, chf... -- CallHistoryFields. *)
    uCallHistory;
+
+(* THE SPONSOR'S QSO POINTS between two grids (rule 5.1) -- see the
+   implementation. *)
+function ARRLDigiDistancePoints(const aMyGrid, aTheirGrid: string): integer;
+
+(* THE SAME RULE for a distance in km: 1 + Max(1, Ceil(km / 500)). *)
+function ARRLDigiPointsForDistance(aKm: Double): integer;
 
 type
    TContestARRLDigi = class(TContestBase)
@@ -150,34 +158,48 @@ uses
    uExchangeFields,
    uCabrilloExchange,
    uADIFExchange,
-   Math,       (* Ceil -- the rule is "per 500 km BEGUN" *)
-   (* THE GEODESIC, AND WHY IT IS THIS ONE.
-
-      LOGGRID.GetDistanceBetweenGrids pads a four-character grid with 'LL' and
-      runs a Thomas spheroidal geodesic. uGridDistance.GridHaversineKm -- the
-      obvious leaf-unit candidate, and the one a contest class would rather
-      depend on -- takes the geometric CENTRE of the square and uses Haversine,
-      and uGridDistance's own header says the two are numerically different BY
-      DESIGN. Calling it here would move points for this contest while every
-      gate stayed green on the arithmetic being plausible.
-
-      SO THE DEPENDENCY IS THE TRDOS UNIT, DELIBERATELY. It is grid arithmetic
-      and touches no display; what makes it heavier than a contest class wants
-      is that Calc_GeoDist reads Settings.GridMap.RadiusOfEarth and is shared
-      with the bearing display. Extracting it into uGridDistance beside
-      GridHaversineKm is the right end state and is its own change with its own
-      gate -- the other contests whose scoring was transcribed from the
-      legacy LOGSTUFF arms (deleted at M10 S3) call the same function, so it
-      is not this contest's to do alone. *)
-   LogGrid,
+   Math,       (* Ceil, Max -- the rule is "rounded up", minimum one *)
+   (* THE ONE SPHERE (NY4I, 2026-12-14): the sponsor measures "between the
+      centers of the 4-digit grid squares" (Digital-Rules.md 5.1) and names
+      no radius, so it is GridSphericalCosineKm on the default sphere. Until
+      then it was LOGGRID's ellipsoid from an 'LL'-padded sub-square on the
+      operator's RADIUS OF EARTH. *)
+   uGridDistance,
+   uGridShape,  (* FourCharacterGridSquareOf -- the square each end is *)
    uContestRegistry,
    (* EmitADIFField -- the tag spellings are ADIF's. *)
    uADIF,
    uTR4WStrings;
 
-procedure TContestARRLDigi.CalculateQSOPoints(var aQso: ContestExchange);
+(* THE SPONSOR'S RULE (docs/ContestRules/ARRL/Digital-Rules.md, 5.1 and 5.2):
+   "Each contact counts for one (1) point, plus an additional point for each
+   500 km of distance between the centers of the 4-digit grid squares of the
+   two stations, rounded up to the next highest value ... If the distance is
+   less than 500 km, the minimum distance point value is one (1)." Its
+   example: 1,565 km -> 1 + 4 = 5. The distance is not rounded before the
+   division (the rule rounds the quotient). A text that is not a grid on
+   either end scores 1 -- the zero distance it always measured, kept as it
+   was (a malformed grid is never measured, Q37). *)
+function ARRLDigiPointsForDistance(aKm: Double): integer;
+begin
+   Result := 1 + Max(1, Ceil(aKm / 500));
+end;
+
+function ARRLDigiDistancePoints(const aMyGrid, aTheirGrid: string): integer;
 var
-   distanceKm: integer;
+   distanceKm: Double;
+begin
+   if (FourCharacterGridSquareOf(aMyGrid) = '') or
+      (FourCharacterGridSquareOf(aTheirGrid) = '') then
+      begin
+      Result := 1;
+      Exit;
+      end;
+   distanceKm := GridSphericalCosineKm(aMyGrid, aTheirGrid, DEFAULT_GRID_SPHERE_RADIUS_KM);
+   Result := ARRLDigiPointsForDistance(distanceKm);
+end;
+
+procedure TContestARRLDigi.CalculateQSOPoints(var aQso: ContestExchange);
 begin
    aQso.QSOPoints := 0;
 
@@ -192,8 +214,7 @@ begin
       Exit;
       end;
 
-   distanceKm := GetDistanceBetweenGrids(Station.MyGrid, string(aQso.QTHString));
-   aQso.QSOPoints := Ceil(distanceKm / 500) + 1;
+   aQso.QSOPoints := ARRLDigiDistancePoints(Station.MyGrid, string(aQso.QTHString));
 end;
 
 function TContestARRLDigi.GetDisplayName: string;

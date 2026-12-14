@@ -1425,10 +1425,11 @@ existing legacy contest differs from adding one in three ways:
   and `NoMode` are not modes a contact is made in -- score them 0.
 - **`BandType` is not in frequency order**: the WARC bands (`Band30`, `Band17`,
   `Band12`) come after `Band10`. Test a band list with `in [...]`, never a range.
-- **`LOGGRID.GetDistanceBetweenGrids` is not Haversine** and does not take a
-  4-character square's centre. A contest whose rules define the distance
-  writes its own helper (`LOGGRID.RTCGridDistance`) and pins the rules'
-  published example.
+- **`LOGGRID.GetDistanceBetweenGrids` is not a sphere** and does not take a
+  4-character square's centre. A contest whose rules measure between square
+  centres calls the ONE sphere function, `uGridDistance.GridSphericalCosineKm`,
+  with `DEFAULT_GRID_SPHERE_RADIUS_KM` (6371.4) or the radius its sponsor names,
+  and pins the rules' published example (2026-12-14; never a second formula).
 - **A DX key only switches the DX multiplier on; the sheet counts it per DXCC
   country.** `DXMultiplierKey` / `HasDXMultiplier` give one multiplier per
   country worked. A rule of "one multiplier for working any DX station"

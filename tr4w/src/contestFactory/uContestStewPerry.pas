@@ -41,23 +41,39 @@ http://www.gnu.org/licenses/gpl-3.0.txt
   contest matrix is the proof: every line of its record but `contest.class`
   is unchanged.
 
-  SCORING: StewPerryQSOPointMethod -- with MY GRID and the received grid:
-  one point per 500 km begun (distance div 500, plus 1), times 3 for a QRP
-  entrant and 1.5 (rounded) for a low-power one -- the entrant's
-  CATEGORY-POWER, Station.MyPower, the setting the arm read. Without both
-  grids, 1.
+  SCORING -- THE SPONSOR'S RULES (Boring Amateur Radio Club, "Stew Perry
+  TBDC Rules", kkn.net/stew/stew_rules.html, revision 2025-05-31; NY4I
+  ruling 2026-12-14):
+
+    "QSO Points: ... computed by taking the distance between the centers of
+    the two grid squares. Count a minimum of one point per QSO and an
+    additional point for every 500 kilometers distance. For example, a QSO
+    with a station 1750 kilometers away will count for 4 QSO points."
+
+    "Score: Final score equals the total number of QSO points. ... Stations
+    running more than five watts, but no more than 100 watts multiply their
+    score by 1.5. Stations running ... five watts or less multiply their
+    score by three."
+
+  So a QSO is 1 + (km div 500), the km the great-circle distance between the
+  two SQUARE CENTRES (uGridDistance.GridSphericalCosineKm on the default
+  sphere, DEFAULT_GRID_SPHERE_RADIUS_KM -- the rules name no radius), floored
+  to whole km. Without both grids, or with a text that is not a grid
+  (Q37), the distance is 0 and the QSO is 1.
+
+  THE POWER FACTOR IS ON THE FINAL SCORE, NOT ON EACH QSO (until 2026-12-14
+  each QSO was multiplied, a LOW QSO rounded on its own): CombineWithout-
+  Multipliers multiplies the total, Station.MyPower (CATEGORY-POWER) -- QRP
+  x3, LOW x1.5. The rules are silent on a LOW total that comes to .5: it is
+  rounded DOWN ((total * 3) div 2).
+
+  NOT COMPUTED: "QSO Points are multiplied by 2X if you work a low power
+  station and 4X for working a QRP station. This is done based upon received
+  logs" -- the exchange (a grid) does not carry the other station's power,
+  so the log checker alone can apply it.
 
   SET-UP: the contest name 'STEW-PERRY', the CQ and S&P exchanges as MY
-  GRID, 160 m.
-
-  DESIGN Q37 REACHES THIS CONTEST. LOGGRID.GetDistanceBetweenGrids pads a
-  grid that is not six characters with 'LL', and ConvertGridToLatLon reads
-  four characters of it: a grid shorter than four is read past its end, and
-  such a QSO's points followed the heap. Q37 (NY4I, 2026-10-15) is BUILT
-  (2026-10-17): the distance refuses a text that is not a grid and
-  answers 0, so this contest scores such a QSO by its own rule at no
-  distance -- and the grid exchange parsers refuse one when typed. Only a received grid
-  that is non-empty and shorter than four characters reaches it. *)
+  GRID, 160 m. *)
 unit uContestStewPerry;
 
 {$I tr4w.inc}
@@ -65,7 +81,19 @@ unit uContestStewPerry;
 interface
 
 uses
-   VC, uContestBase;
+   VC, uContestBase, uSettingsModel;
+
+(* THE SPONSOR'S QSO POINTS for a distance in whole km: 1 + km div 500
+   (1750 km is 4). *)
+function StewPerryPointsForDistance(aKm: longint): integer;
+
+(* THE QSO POINTS between two grids -- the square centres on the default
+   sphere, floored to whole km. *)
+function StewPerryQSOPoints(const aMyGrid, aTheirGrid: string): integer;
+
+(* THE FINAL SCORE: the QSO-point total times the entrant's power factor --
+   QRP x3, LOW x1.5 rounded down, otherwise x1. *)
+function StewPerryPowerScaledScore(aTotal: longint; aPower: tCategoryPower): longint;
 
 type
    TContestStewPerry = class(TContestBase)
@@ -104,6 +132,8 @@ type
       (* THE CONTEST'S OWN RULE -- see the header. Protected, as on
          TContestBase: ScoreQSO is the one public scoring entry. *)
       procedure CalculateQSOPoints(var aQso: ContestExchange); override;
+      (* THE POWER FACTOR ON THE FINAL SCORE -- see the header. *)
+      function CombineWithoutMultipliers(const aTotals: TScoreTotals): longint; override;
    public
       (* SET-UP -- see TContestBase.DescribeSession. *)
       procedure DescribeSession(const aStation: TStationContext;
@@ -137,37 +167,57 @@ uses
    uExchangeFields,
    uCabrilloExchange,
    uADIFExchange,
-   uSettingsModel,
    uContestRegistry,
-   LOGGRID,
+   uGridDistance,   (* GridSphericalCosineKm -- the sponsor's centre-to-centre distance *)
    (* IsGoodLookingGrid -- a grid word is not a call (Q115). *)
    uGridShape,
    uTR4WStrings;
 
-(* StewPerryQSOPointMethod -- the legacy LOGSTUFF arm for this
-   contest's point method, moved here as it stood (M7b batch 2). The arm
-   was deleted at M10 S3; see git history or the D7 tree. *)
-procedure TContestStewPerry.CalculateQSOPoints(var aQso: ContestExchange);
-var
-   distance: longint;
+function StewPerryPointsForDistance(aKm: longint): integer;
 begin
-   if (Station.MyGrid <> '') and (aQso.DomesticQTH <> '') then
-      begin
-      distance := GetDistanceBetweenGrids(Station.MyGrid, aQso.DomesticQTH);
-      aQso.QSOPoints := (distance div 500) + 1;
-      if Station.MyPower = cpQRP then
+   Result := 1 + (aKm div 500);
+end;
+
+function StewPerryQSOPoints(const aMyGrid, aTheirGrid: string): integer;
+var
+   km: longint;
+begin
+   (* A text that is not a grid measures 0 (GridSphericalCosineKm), so a QSO
+      without both grids is the rule's minimum, 1. *)
+   km := Trunc(GridSphericalCosineKm(aMyGrid, aTheirGrid,
+                                     DEFAULT_GRID_SPHERE_RADIUS_KM));
+   Result := StewPerryPointsForDistance(km);
+end;
+
+function StewPerryPowerScaledScore(aTotal: longint; aPower: tCategoryPower): longint;
+begin
+   case aPower of
+      cpQRP:
          begin
-         aQso.QSOPoints := aQso.QSOPoints * 3;
+         Result := aTotal * 3;
          end;
-      if Station.MyPower = cpLOW then
+      cpLOW:
          begin
-         aQso.QSOPoints := Round(aQso.QSOPoints * 1.5);
+         (* x1.5 -- the rules are silent on a .5; rounded DOWN. *)
+         Result := (aTotal * 3) div 2;
          end;
-      end
-   else
-      begin
-      aQso.QSOPoints := 1;
-      end;
+      else
+         begin
+         Result := aTotal;
+         end;
+   end;
+end;
+
+(* THE SPONSOR'S QSO POINTS -- see the header. No power factor here: the
+   power multiplies the final score (CombineWithoutMultipliers). *)
+procedure TContestStewPerry.CalculateQSOPoints(var aQso: ContestExchange);
+begin
+   aQso.QSOPoints := StewPerryQSOPoints(Station.MyGrid, string(aQso.DomesticQTH));
+end;
+
+function TContestStewPerry.CombineWithoutMultipliers(const aTotals: TScoreTotals): longint;
+begin
+   Result := StewPerryPowerScaledScore(ContestPoints(aTotals), Station.MyPower);
 end;
 
 function TContestStewPerry.GetDisplayName: string;

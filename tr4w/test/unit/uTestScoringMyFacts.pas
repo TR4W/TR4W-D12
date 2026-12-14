@@ -17,8 +17,8 @@ unit uTestScoringMyFacts;
 
   ARRL Digi is the contest used: its rule is the plainest distance rule in
   the factory -- Ceil(km / 500) + 1, 2 for the same grid, 0 with no grid --
-  and the expected values are computed by the same LOGGRID function it
-  calls, so nothing here restates its arithmetic by hand. *)
+  and the expected values are the class's own ARRLDigiDistancePoints, so
+  nothing here restates its arithmetic by hand. *)
 
 {$I ..\..\src\tr4w.inc}
 
@@ -48,7 +48,7 @@ type
 implementation
 
 uses
-   SysUtils, Math, LOGGRID, uContestRegistry, uTestContestObjects;
+   SysUtils, uContestARRLDigi, uContestRegistry, uTestContestObjects;
 
 const
    SESSION_GRID = 'FN31';
@@ -107,7 +107,7 @@ begin
       end
    else
       begin
-      Result := Ceil(GetDistanceBetweenGrids(aMyGrid, aWorkedGrid) / 500) + 1;
+      Result := ARRLDigiDistancePoints(aMyGrid, aWorkedGrid);
       end;
 end;
 

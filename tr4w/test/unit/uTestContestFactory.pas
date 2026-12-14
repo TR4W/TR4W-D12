@@ -30,10 +30,6 @@ uses
       class (M10 S6; per QSO since Q76/Q89). FIRST, so every later unit wins
       a shared name. *)
    uADIF,
-   (* Ceil and GetDistanceBetweenGrids -- the ARRL Digital distance rule is
-      checked against the same geodesic the class uses, so the assertion pins
-      the RULE rather than the geodesic's constants. *)
-   Math, LogGrid,
    (* cpHIGH / cpLOW / cpQRP -- the entrant's CATEGORY-POWER. Before VC, so
       VC's names win wherever the two overlap. *)
    uSettingsModel,
@@ -770,16 +766,13 @@ end;
 
 (* ONE POINT PER 500 KM BEGUN, PLUS ONE; TWO FOR THE SAME GRID.
 
-   THE KNOWN DISTANCE IS COMPUTED, NOT TYPED. Hardcoding "EL88 to CM87 is N
-   points" would pin this test to LOGGRID.GetDistanceBetweenGrids's exact
-   geodesic, and the point of the assertion is the RULE -- Ceil(km/500)+1 --
-   not the geodesic's constants. So the expected value is derived from the same
-   function the class calls, and what is really being pinned is that the class
-   applies the rule to the distance rather than, say, dividing by 1000 or
-   truncating instead of rounding up.
+   THE KNOWN DISTANCE IS TYPED SINCE 2026-12-14: the sponsor states the
+   geometry (square centres) and the sphere is the one default sphere, so the
+   points are pinned outright (the sponsor's own example is pinned in
+   uTestGridDistanceScoring).
 
    THE SAME-GRID CASE IS THE ONE THE LEGACY ARM SPECIAL-CASES:
-   GetDistanceBetweenGrids returns 0 for two equal grids, so the general rule
+   the distance is 0 for two equal grids, so the general rule
    would give Ceil(0)+1 = 1, and the contest says 2. A class that dropped the
    special case would be wrong by exactly one point on every in-grid QSO and
    would still look arithmetically sane. *)
@@ -788,7 +781,6 @@ var
    obj: TContestBase;
    station: TStationContext;
    qso: ContestExchange;
-   km : integer;
 begin
    BeginTest('Test_ARRLDigiScoresByGridDistance');
    obj := MakeContest(ARRLDIGI);
@@ -810,10 +802,9 @@ begin
       qso.QTHString := 'CM87';
       qso.DomesticQTH := 'CM87';
       obj.ScoreQSO(qso);
-      km := GetDistanceBetweenGrids('EL88', 'CM87');
-      CheckTrue(km > 3000, 'EL88 to CM87 should be a transcontinental hop');
-      CheckEquals(Ceil(km / 500) + 1, qso.QSOPoints,
-                  'one point per 500 km begun, plus one');
+      (* EL88 to CM87 is 3831.45 km between the square centres on the
+         default sphere (2026-12-14): 1 + Ceil(7.66) = 9. *)
+      CheckEquals(9, qso.QSOPoints, 'one point per 500 km begun, plus one');
 
       (* A SHORT HOP IS THE OTHER END OF THE SAME RULE: under 500 km scores the
          plus-one alone, which is 2 -- the same number as the same-grid case
@@ -823,9 +814,7 @@ begin
       qso.QTHString := 'EL98';
       qso.DomesticQTH := 'EL98';
       obj.ScoreQSO(qso);
-      km := GetDistanceBetweenGrids('EL88', 'EL98');
-      CheckTrue(km > 0, 'EL88 and EL98 are different grids');
-      CheckTrue(km < 500, 'EL88 to EL98 is one grid square east');
+      (* EL88 to EL98 is 195.45 km between the centres. *)
       CheckEquals(2, qso.QSOPoints, 'under 500 km is the plus-one alone');
    finally
       obj.Free;
@@ -4011,7 +4000,9 @@ begin
       qso.QTHString := 'SAM';
       CheckEquals(10, Scored, 'CQMM a QTH ending M: 10');
 
-      (* STEW PERRY: the entrant's power. Two equal grids are 0 km, 1 point. *)
+      (* STEW PERRY: two equal grids are 0 km, 1 point, AT EVERY POWER -- the
+         sponsor's power factor is on the final score, never on a QSO
+         (2026-12-14; uTestGridDistanceScoring pins the final score). *)
       Use(STEWPERRY);
       Fresh(Band160, CW, 'K', NorthAmerica);
       qso.DomesticQTH := 'FN36';
@@ -4020,12 +4011,12 @@ begin
       Use(STEWPERRY);
       Fresh(Band160, CW, 'K', NorthAmerica);
       qso.DomesticQTH := 'FN36';
-      CheckEquals(3, Scored, 'Stew Perry QRP: 3');
+      CheckEquals(1, Scored, 'Stew Perry QRP: 1, no factor on the QSO');
       station.MyPower := cpLOW;
       Use(STEWPERRY);
       Fresh(Band160, CW, 'K', NorthAmerica);
       qso.DomesticQTH := 'FN36';
-      CheckEquals(2, Scored, 'Stew Perry low power: Round(1.5), 2');
+      CheckEquals(1, Scored, 'Stew Perry low power: 1, no factor on the QSO');
       Fresh(Band160, CW, 'K', NorthAmerica);
       CheckEquals(1, Scored, 'Stew Perry with no received grid: 1');
       station.MyPower := cpHIGH;

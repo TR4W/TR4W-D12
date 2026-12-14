@@ -143,13 +143,13 @@ begin
    CheckEquals(10, RU3AXPointsForDistance(-1.0), 'no negative distance is below the minimum');
 end;
 
-(* RULE 5.1's DISTANCE IS GridHaversineKm, CENTRE TO CENTRE. *)
+(* RULE 5.1's DISTANCE IS THE ONE SPHERE, CENTRE TO CENTRE: KO85 to FN31 is
+   7379.33 km on DEFAULT_GRID_SPHERE_RADIUS_KM, 10 + 14 = 24 points. *)
 procedure TContestRU3AXMemorialTests.Test_PointsBetweenGrids;
 begin
    BeginTest('Test_PointsBetweenGrids');
    CheckEquals(10, RU3AXQSOPoints('KO85', 'KO85', CW), 'the same square: 0 km, 10 points');
-   CheckEquals(RU3AXPointsForDistance(GridHaversineKm('KO85', 'FN31')),
-               RU3AXQSOPoints('KO85', 'FN31', CW),
+   CheckEquals(24, RU3AXQSOPoints('KO85', 'FN31', CW),
                'KO85 to FN31: the centre-to-centre distance');
    CheckEquals(RU3AXQSOPoints('KO85', 'FN31', CW),
                RU3AXQSOPoints('KO85UR', 'FN31PR', CW),

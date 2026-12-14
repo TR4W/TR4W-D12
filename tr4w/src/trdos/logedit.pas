@@ -3452,7 +3452,7 @@ begin
        TestString := TestString + ' ' + IntToStr(Heading) + '*';
        {               if Settings.Log.DistanceMode <> NoDistanceDisplay then
                         begin
-                           Distance := GetDistanceBetweenGrids(Settings.My.ResolvedGrid, TestString);
+                           Distance := GetDisplayDistanceBetweenGrids(Settings.My.ResolvedGrid, TestString);
 
                            if Settings.Log.DistanceMode = DistanceMiles then
                               begin

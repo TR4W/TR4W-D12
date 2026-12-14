@@ -40,9 +40,23 @@ http://www.gnu.org/licenses/gpl-3.0.txt
   The contest matrix is the proof: every line of its record but
   `contest.class` is unchanged.
 
-  SCORING: TeslaQSOPointMethod (2019 rules) -- by the distance from our
-  grid to the QSO's domestic QTH: to 600 km 10, 1200 13, 1800 16, 2400 20,
-  3600 24, 4800 28, 6000 32, 7200 36, 8400 40, beyond 45.
+  SCORING -- THE SPONSOR'S RULES (radiosport.yu1srs.org.rs, HF Tesla
+  Memorial, "VII. Points", read 2026-12-14): "Points are calculated based on
+  the distance between the centers of the middle of QTH grids: UP to 600 km
+  = 10 points, 601 - 1200 km = 13, 1201 - 1800 km = 16, 1801 - 2400 km = 20,
+  2401 - 3600 km = 24, 3600 - 4800 km = 28, 4801 - 6000 km = 32, 6001 - 7200
+  km = 36, 7201 - 8400 km = 40, above 8401 km = 45". Total score: sum of
+  points.
+
+  The distance is between the two SQUARE CENTRES on the default sphere
+  (uGridDistance.GridSphericalCosineKm, DEFAULT_GRID_SPHERE_RADIUS_KM -- the
+  rules name no radius; NY4I 2026-12-14), rounded to the nearest km, and the
+  tiers read whole km. NOT STATED BY THE SPONSOR, AND SO A READING: the
+  rounding (to the nearest km, as this contest always rounded), and 3600 km
+  itself, which the text puts in
+  two tiers -- it stays 24, as it always scored here. Until 2026-12-14 the
+  distance was LOGGRID's ellipsoid from an 'LL'-padded sub-square, rounded
+  to the nearest km, on the operator's RADIUS OF EARTH.
 
   ONE LINE OF THE ARM IS NOT HERE, ON PURPOSE: it ended in
   LOGWIND.DisplayTotalScore, a repaint of the main window's score panel
@@ -50,8 +64,8 @@ http://www.gnu.org/licenses/gpl-3.0.txt
   may not reach the display layer, and every path that logs a QSO repaints
   the score after it is scored. Nothing the program records depends on it.
 
-  A grid shorter than four characters is read past its end -- design Q37,
-  as for the European VHF contest. *)
+  A text that is not a grid (design Q37) measures 0 km: 10 points, the
+  zero distance it always scored. *)
 unit uContestTesla;
 
 {$I tr4w.inc}
@@ -60,6 +74,14 @@ interface
 
 uses
    VC, uContestBase;
+
+(* THE SPONSOR'S TIER for a distance in whole km -- see the header. *)
+function TeslaPointsForDistance(aKm: longint): integer;
+
+(* THE QSO POINTS between two grids: the square centres on the default
+   sphere, rounded to the nearest km, through TeslaPointsForDistance. A text that
+   is not a grid measures 0 (10 points), as it always scored. *)
+function TeslaQSOPoints(const aMyGrid, aTheirGrid: string): integer;
 
 type
    TContestTesla = class(TContestBase)
@@ -118,58 +140,62 @@ uses
    uCabrilloExchange,
    uADIFExchange,
    uContestRegistry,
-   (* GetDistanceBetweenGrids -- the arm's own geodesic; see
-      uContestARRLDigi for why it is the TRDOS unit. *)
-   LOGGRID,
+   uGridDistance,   (* GridSphericalCosineKm -- the sponsor's centre-to-centre distance *)
    uTR4WStrings;
 
-procedure TContestTesla.CalculateQSOPoints(var aQso: ContestExchange);
-var
-   distance: integer;
+function TeslaPointsForDistance(aKm: longint): integer;
 begin
-   distance := GetDistanceBetweenGrids(Station.MyGrid, string(aQso.DomesticQTH));
-   case distance of
-      0..600:
-         begin
-         aQso.QSOPoints := 10;
-         end;
-      601..1200:
-         begin
-         aQso.QSOPoints := 13;
-         end;
-      1201..1800:
-         begin
-         aQso.QSOPoints := 16;
-         end;
-      1801..2400:
-         begin
-         aQso.QSOPoints := 20;
-         end;
-      2401..3600:
-         begin
-         aQso.QSOPoints := 24;
-         end;
-      3601..4800:
-         begin
-         aQso.QSOPoints := 28;
-         end;
-      4801..6000:
-         begin
-         aQso.QSOPoints := 32;
-         end;
-      6001..7200:
-         begin
-         aQso.QSOPoints := 36;
-         end;
-      7201..8400:
-         begin
-         aQso.QSOPoints := 40;
-         end;
-      else
-         begin
-         aQso.QSOPoints := 45;
-         end;
+   if aKm <= 600 then
+      begin
+      Result := 10;
+      end
+   else if aKm <= 1200 then
+      begin
+      Result := 13;
+      end
+   else if aKm <= 1800 then
+      begin
+      Result := 16;
+      end
+   else if aKm <= 2400 then
+      begin
+      Result := 20;
+      end
+   else if aKm <= 3600 then
+      begin
+      Result := 24;
+      end
+   else if aKm <= 4800 then
+      begin
+      Result := 28;
+      end
+   else if aKm <= 6000 then
+      begin
+      Result := 32;
+      end
+   else if aKm <= 7200 then
+      begin
+      Result := 36;
+      end
+   else if aKm <= 8400 then
+      begin
+      Result := 40;
+      end
+   else
+      begin
+      Result := 45;
       end;
+end;
+
+function TeslaQSOPoints(const aMyGrid, aTheirGrid: string): integer;
+begin
+   Result := TeslaPointsForDistance(Round(GridSphericalCosineKm(aMyGrid, aTheirGrid,
+                                                                DEFAULT_GRID_SPHERE_RADIUS_KM)));
+end;
+
+procedure TContestTesla.CalculateQSOPoints(var aQso: ContestExchange);
+begin
+   aQso.QSOPoints := TeslaQSOPoints(Station.MyGrid, string(aQso.DomesticQTH));
 end;
 
 function TContestTesla.GetDisplayName: string;

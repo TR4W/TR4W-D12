@@ -4364,8 +4364,10 @@ type
          A SESSION THAT COUNTS NO MULTIPLIER SCORES ITS POINTS. That was the
          first test of LogEdit.TotalScore, ahead of every contest's own rule,
          and it names no contest -- it is the session's answer -- so it is
-         stated here, once, and no override can skip it. Otherwise the
-         contest's CombineWithMultipliers.
+         stated here, once, and no override can skip it -- the points as the
+         contest's CombineWithoutMultipliers states them (the base: the
+         points unchanged; the Stew Perry: times its power factor).
+         Otherwise the contest's CombineWithMultipliers.
 
          THE SECOND TEST IS FISTS's OWN SINCE M11 S7 (2026-10-14): "a session
          whose exchange is the FISTS one scores its points" (a D7 note: "Ugly
@@ -4430,6 +4432,13 @@ type
          multipliers, the Russian cups' points-plus-N-per-multiplier, the Ural
          Cup. Protected, as CalculateQSOPoints is. *)
       function CombineWithMultipliers(const aTotals: TScoreTotals): longint; virtual;
+
+      (* THE SCORE OF A SESSION THAT COUNTS NO MULTIPLIER -- CombineScore's
+         first branch. The base is the points (ContestPoints), as it always
+         was. A sponsor that scales a multiplier-free total overrides it: the
+         Stew Perry's power factor on the final score (2026-12-14). Protected,
+         as CombineWithMultipliers is. *)
+      function CombineWithoutMultipliers(const aTotals: TScoreTotals): longint; virtual;
 
       (* MECHANISM FOR THE FORMULAS, not rules: the QSO points plus the QTC
          points, and the general case's multiplier sum. *)
@@ -7868,11 +7877,16 @@ begin
       is FISTS's own CombineWithMultipliers since M11 S7. *)
    if not aTotals.SessionCountsMultipliers then
       begin
-      Result := ContestPoints(aTotals);
+      Result := CombineWithoutMultipliers(aTotals);
       Exit;
       end;
 
    Result := CombineWithMultipliers(aTotals);
+end;
+
+function TContestBase.CombineWithoutMultipliers(const aTotals: TScoreTotals): longint;
+begin
+   Result := ContestPoints(aTotals);
 end;
 
 function TContestBase.ContestPoints(const aTotals: TScoreTotals): longint;
