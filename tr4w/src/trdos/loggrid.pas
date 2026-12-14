@@ -66,7 +66,6 @@ function GetBeamHeading(MyGrid, HisGrid: string): integer;
   call. Nothing scores by it. *)
 function GetDistanceBetweenGrids(Grid1, Grid2: string): integer;
 function GetDisplayDistanceBetweenGrids(Grid1, Grid2: string): integer;
-function GetEuropeanDistanceBetweenGrids(Grid1, Grid2: string): integer;
 procedure GetLatLon(Grid: string; var Lat, Lon: REAL);
 function GetSunriseSunsetString(Lat: REAL; Lon: REAL): string;
 function LooksLikeAGeoCoordinates(Coordinates: Str40; var LatValue, LongValue: integer): boolean;
@@ -436,60 +435,6 @@ end;
 function GetDisplayDistanceBetweenGrids(Grid1, Grid2: string): integer;
 begin
    Result := GridEllipsoidDistance(Grid1, Grid2, DisplayRadiusOfEarthM);
-end;
-
-function GetEuropeanDistanceBetweenGrids(Grid1, Grid2: string): integer;
-
-const
-  r                                     = PI / 180; {to Radian}
-  {     RZ=(180 * 111.2)/PI;}
-  RZ                                    = 6369; {produces same results as DL2NBU, LOCATOR 9.97b and others }
-var
-  c1, c2, N1, N2, C3, C4, CC1, CC2, NN1, NN2, CC3, CC4: integer;
-  X, KM, a, b, FX, FY                   : REAL;
-begin
-  Result := 0;
-  (* NO DISTANCE TO OR FROM A TEXT THAT IS NOT A GRID -- Q37. Only an EMPTY
-    grid was refused here, and characters 5 and 6 were read whatever the
-    length, so a four-character grid was read past its end. A grid that is
-    not one is refused, and a four-character one is centred ('LL') as
-    GetDistanceBetweenGrids centres it. *)
-  if (not IsGoodLookingGrid(Grid1)) or (not IsGoodLookingGrid(Grid2)) then
-     begin
-     Exit;
-     end;
-  if length(Grid1) = 4 then
-     begin
-     Grid1 := Grid1 + 'LL';
-     end;
-  if length(Grid2) = 4 then
-     begin
-     Grid2 := Grid2 + 'LL';
-     end;
-
-  Grid1 := UpperCase(Grid1);
-  Grid2 := UpperCase(Grid2);
-
-  c1 := Ord(Grid1[1]) - 74;
-  c2 := Ord(Grid1[2]) - 74;
-  N1 := Ord(Grid1[3]) - 48;
-  N2 := Ord(Grid1[4]) - 48;
-  C3 := Ord(Grid1[5]) - 65;
-  C4 := Ord(Grid1[6]) - 65;
-  CC1 := Ord(Grid2[1]) - 74;
-  CC2 := Ord(Grid2[2]) - 74;
-  NN1 := Ord(Grid2[3]) - 48;
-  NN2 := Ord(Grid2[4]) - 48;
-  CC3 := Ord(Grid2[5]) - 65;
-  CC4 := Ord(Grid2[6]) - 65;
-  a := r * (c1 * 20 + N1 * 2 + C3 / 12);
-  b := r * (c2 * 10 + N2 + C4 / 24);
-  FX := r * (CC1 * 20 + NN1 * 2 + CC3 / 12);
-  FY := r * (CC2 * 10 + NN2 + CC4 / 24);
-  X := SIN(b) * SIN(FY) + cos(b) * cos(FY) * cos(FX - a);
-  KM := RZ * ArcTan(Sqrt(1 - SQR(X)) / X) + 0.5;
-  GetEuropeanDistanceBetweenGrids := round(KM);
-
 end;
 
 function GetBeamHeading(MyGrid, HisGrid: string): integer;

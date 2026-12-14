@@ -19,8 +19,11 @@ unit uTestGridDistanceScoring;
       before, 3590.8 km and 24 between the centres);
     - the RTC's example, FN36 -> DM18 = 3664.72 km;
     - the ARRL Digital's example, 1,565 km -> 5 points;
-    - RADIUS OF EARTH changes none of their points, nor those of the
-      contests still on LOGGRID's ellipsoid (WWL, European VHF). *)
+    - the IARU Region 1 VHF+ rule the European VHF follows: truncate the km
+      and add 1, between six-character locator centres (a four-character
+      one at its MM subsquare), on the default sphere;
+    - RADIUS OF EARTH changes none of their points, nor those of a
+      contest still on LOGGRID's ellipsoid (WWL). *)
 
 interface
 
@@ -41,6 +44,9 @@ type
       procedure Test_TeslaMeasuresBetweenTheCentres;
       procedure Test_RTCSponsorExample;
       procedure Test_ARRLDigiSponsorExample;
+      procedure Test_IARUKilometrePointsTruncateAndAddOne;
+      procedure Test_IARULocatorCentres;
+      procedure Test_EuropeanVHFScoresTheIARURule;
       procedure Test_RadiusOfEarthMovesNoContestsPoints;
    public
       procedure RunAllTests; override;
@@ -273,6 +279,87 @@ begin
    end;
 end;
 
+(* THE IARU REGION 1 VHF+ RULE (docs/ContestRules/IARU/
+   Rules-IARU-R1-VHF-up-Contests.txt, "Scoring"): "the calculated distance
+   in kilometres will be truncated to an integer value and 1 km will be
+   added". *)
+procedure TGridDistanceScoringTests.Test_IARUKilometrePointsTruncateAndAddOne;
+begin
+   BeginTest('IARU points: truncate the km, add one');
+   CheckEquals(101, KilometrePointsOf(100.9), '100.9 km');
+   CheckEquals(101, KilometrePointsOf(100.0), 'exactly 100 km');
+   CheckEquals(100, KilometrePointsOf(99.999), '99.999 km');
+   CheckEquals(1, KilometrePointsOf(0.0), 'the same locator, 0 km');
+   CheckEquals(1, KilometrePointsOf(0.999), '0.999 km');
+end;
+
+(* The centre of a SIX-character locator, and a four-character one measured
+   at its MM subsquare ("MM will be added"). Expected kilometres computed
+   independently (Python, the same law of cosines, 6371.4 km). *)
+procedure TGridDistanceScoringTests.Test_IARULocatorCentres;
+var
+   km: Double;
+begin
+   BeginTest('IARU locator centres');
+   CheckTrue(TryLocatorSphericalCosineKm('JN45LL', 'JO62QM', DEFAULT_GRID_SPHERE_RADIUS_KM, km),
+             'JN45LL -> JO62QM measured');
+   CheckNear(846.349371, km, 0.001, 'JN45LL -> JO62QM');
+
+   CheckTrue(TryLocatorSphericalCosineKm('JO20DB', 'IN55CC', DEFAULT_GRID_SPHERE_RADIUS_KM, km),
+             'the sponsor''s two example locators measured');
+   CheckNear(1188.966133, km, 0.001, 'JO20DB -> IN55CC');
+
+   CheckTrue(TryLocatorSphericalCosineKm('JO22', 'JN18', DEFAULT_GRID_SPHERE_RADIUS_KM, km),
+             'four characters measured');
+   CheckNear(466.694350, km, 0.001, 'JO22 -> JN18 (at JO22MM -> JN18MM)');
+
+   (* Not the whole square's centre: JO22XX is a corner subsquare. *)
+   CheckTrue(TryLocatorSphericalCosineKm('JO22XX', 'JN18AA', DEFAULT_GRID_SPHERE_RADIUS_KM, km),
+             'corner subsquares measured');
+   CheckNear(616.837439, km, 0.001, 'JO22XX -> JN18AA');
+
+   CheckTrue(TryLocatorSphericalCosineKm('jn45ll', 'JN45LL', DEFAULT_GRID_SPHERE_RADIUS_KM, km),
+             'the same locator, case-blind, is measured');
+   CheckNear(0.0, km, 0.000001, 'the same locator is 0 km');
+
+   CheckFalse(TryLocatorSphericalCosineKm('JN45LL', '', DEFAULT_GRID_SPHERE_RADIUS_KM, km),
+              'a blank locator is never measured');
+   CheckNear(0.0, km, 0.0, 'blank: 0 km');
+   CheckFalse(TryLocatorSphericalCosineKm('', 'JN45LL', DEFAULT_GRID_SPHERE_RADIUS_KM, km),
+              'no MY GRID is never measured');
+   CheckFalse(TryLocatorSphericalCosineKm('JN45LL', 'ZZ99', DEFAULT_GRID_SPHERE_RADIUS_KM, km),
+              'ZZ99 is no locator');
+   CheckFalse(TryLocatorSphericalCosineKm('JN45LL', 'JO6', DEFAULT_GRID_SPHERE_RADIUS_KM, km),
+              'three characters is no locator');
+
+   (* The four-character entry is untouched: the whole square's centre. *)
+   CheckNear(4986.422, GridSphericalCosineKm('FN42', 'CM48', DEFAULT_GRID_SPHERE_RADIUS_KM),
+             0.01, 'GridSphericalCosineKm unchanged');
+end;
+
+(* EUROPEAN VHF through its real scoring entry. The 9A band factors are not
+   exercised here (NoStation has no country). *)
+procedure TGridDistanceScoringTests.Test_EuropeanVHFScoresTheIARURule;
+begin
+   BeginTest('European VHF scores the IARU R1 rule');
+   CheckEquals(847, PointsOf(EUROPEANVHF, 'JN45LL', 'JO62QM', Band2, CW, cpHIGH),
+               'JN45LL -> JO62QM: 846.35 km is 847');
+   CheckEquals(1189, PointsOf(EUROPEANVHF, 'JO20DB', 'IN55CC', Band2, CW, cpHIGH),
+               'JO20DB -> IN55CC: 1188.97 km is 1189');
+   CheckEquals(467, PointsOf(EUROPEANVHF, 'JO22', 'JN18', Band2, CW, cpHIGH),
+               'four characters: 466.69 km is 467');
+   CheckEquals(5, PointsOf(EUROPEANVHF, 'JN45LL', 'JN45LM', Band2, CW, cpHIGH),
+               'neighbouring subsquares: 4.63 km is 5');
+   CheckEquals(1, PointsOf(EUROPEANVHF, 'JN45LL', 'JN45LL', Band2, CW, cpHIGH),
+               'the same locator: 0 km is 1');
+   CheckEquals(0, PointsOf(EUROPEANVHF, 'JN45LL', '', Band2, CW, cpHIGH),
+               'a blank locator scores nothing');
+   CheckEquals(0, PointsOf(EUROPEANVHF, '', 'JN45LL', Band2, CW, cpHIGH),
+               'no MY GRID scores nothing');
+   CheckEquals(0, PointsOf(EUROPEANVHF, 'JN45LL', 'ZZ99', Band2, CW, cpHIGH),
+               'a text that is no locator scores nothing');
+end;
+
 procedure TGridDistanceScoringTests.RunAllTests;
 begin
    Test_StewPerrySponsorExample;
@@ -284,6 +371,9 @@ begin
    Test_TeslaMeasuresBetweenTheCentres;
    Test_RTCSponsorExample;
    Test_ARRLDigiSponsorExample;
+   Test_IARUKilometrePointsTruncateAndAddOne;
+   Test_IARULocatorCentres;
+   Test_EuropeanVHFScoresTheIARURule;
    Test_RadiusOfEarthMovesNoContestsPoints;
 end;
 

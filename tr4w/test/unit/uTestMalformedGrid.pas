@@ -51,7 +51,6 @@ type
       procedure Test_OnePredicateDecidesWhatAGridIs;
       procedure Test_AGridThatIsNotOneHasNoDistance;
       procedure Test_AGridThatIsNotOneHasNoHeading;
-      procedure Test_TheEuropeanDistanceReadsNothingPastTheEnd;
       procedure Test_ContestsScoreNoDistanceByTheirOwnRule;
    end;
 
@@ -125,17 +124,6 @@ begin
    CheckEquals(-1, GetBeamHeading('', 'FN31'), 'nor has an empty grid of ours');
 end;
 
-procedure TMalformedGridTests.Test_TheEuropeanDistanceReadsNothingPastTheEnd;
-begin
-   BeginTest('Test_TheEuropeanDistanceReadsNothingPastTheEnd');
-   CheckTrue(GetEuropeanDistanceBetweenGrids('JN45LL', 'JO62LL') > 0, 'six characters measure');
-   CheckEquals(GetEuropeanDistanceBetweenGrids('JN45LL', 'JO62LL'),
-               GetEuropeanDistanceBetweenGrids('JN45', 'JO62'),
-               'a four-character grid is its centre, not read past its end');
-   CheckEquals(0, GetEuropeanDistanceBetweenGrids('JN45', 'JO6'), 'three characters: no distance');
-   CheckEquals(0, GetEuropeanDistanceBetweenGrids('', 'JO62'), 'empty: no distance');
-end;
-
 (* THE CONTESTS. Each scores a QSO whose grid is not a grid by its OWN rule
    at no distance: WWL's one point per 500 km begun plus one is 1, and the
    ALRS UA1DZ Cup's ten times the logarithm of the distance is not taken of
@@ -196,7 +184,6 @@ begin
    Test_OnePredicateDecidesWhatAGridIs;
    Test_AGridThatIsNotOneHasNoDistance;
    Test_AGridThatIsNotOneHasNoHeading;
-   Test_TheEuropeanDistanceReadsNothingPastTheEnd;
    Test_ContestsScoreNoDistanceByTheirOwnRule;
 end;
 

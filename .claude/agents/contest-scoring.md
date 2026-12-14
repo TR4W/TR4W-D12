@@ -602,9 +602,29 @@ log checker's, not computable), Tesla (tiers on km rounded to nearest, as before
 RTC (no tier moved: measured over every centre pair), RU3AX (default
 sphere), ARRL Digital (1 + Max(1, Ceil(km/500)), unrounded km). Pinned in
 `uTestGridDistanceScoring` (sponsor examples, FN42->CM48 10 pts, KN04->MN20
-24 pts). **Still on `LOGGRID.GetDistanceBetweenGrids` (no sponsor text in
-the tree):** Cup RF x3, European VHF, OZ HCR VHF, WWL, ALRS UA1DZ Cup,
-WW Digi, Radio VHF FD -- unchanged until their rules are read. **RADIUS OF
+24 pts). **EUROPEAN VHF FOLLOWS THE IARU REGION 1 VHF+ RULES (2026-12-14,
+`docs/ContestRules/IARU/Rules-IARU-R1-VHF-up-Contests.txt`, "Scoring"):**
+the inference is D7's (its "European" distance carried `RZ=(180*111.2)/PI`,
+the exchange is RST + serial + 6-character locator, the prompt asks a six-digit
+grid); nothing in the tree names the event. Points = `KilometrePointsOf(km)`
+(truncate, + 1: 100.9 and 100.0 are both 101, the same locator 1) of
+`uGridDistance.TryLocatorSphericalCosineKm` -- the SAME law of cosines through
+one private core, but between SIX-character locator centres (a four-character
+one at its `MM` subsquare, the rules' 50 MHz padding), on the ruled default
+radius 6371.4 -- NOT exactly the rules' 111.2 km/deg (= 6371.29 km; ~15 m at
+850 km; open for NY4I). Typed entry keeps all six characters in `DomesticQTH`
+(`GetDomQTH`'s no-domestic exit stores the whole text; by reading). Not a grid on either side (blank MY GRID included) -> 0, never
+measured. The 9A band factors are unchanged. The EURASIA branch (no sponsor
+text) stays on LOGGRID, reading `QTHString`. NOT built: the MGM rules (50 pts
+same large square, km x large squares; no class has that exchange) and the
+mm-wave band factors. `LOGGRID.GetEuropeanDistanceBetweenGrids` (RZ 6369, no
+caller) is DELETED. Known gap, not fixed: European VHF answers
+`ReceivesGridSquareExchange` False, so the base ADIF import puts GRIDSQUARE
+nowhere and an imported QSO scores 0 (by reading `ApplyADIFImport`'s
+branches, not run; pre-existing).
+**Still on `LOGGRID.GetDistanceBetweenGrids` (no sponsor text in
+the tree):** Cup RF x3, OZ HCR VHF, WWL, ALRS UA1DZ Cup, WW Digi, Radio VHF
+FD, European VHF's EURASIA branch -- unchanged until their rules are read. **RADIUS OF
 EARTH NO LONGER MOVES ANY POINTS:** `GetDistanceBetweenGrids` (scoring)
 measures on the built-in 6378137 m; only `GetDisplayDistanceBetweenGrids`
 (logedit/logwind's shown distance) and `GetBeamHeading` read the setting.

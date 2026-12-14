@@ -45,7 +45,20 @@ http://www.gnu.org/licenses/gpl-3.0.txt
   'EURASIA', an event with no ContestType of its own -- inventory D7, design
   Q8; the name arrives as TStationContext.ContestName, M7b). A 9A station's
   points are then multiplied by band: 5 on 432, 10 on 1296, 20 on 2304, 30
-  on 3456/5760/10G, 100 on 24G.
+  on 3456/5760/10G, 100 on 24G (no sponsor text for these; unchanged).
+
+  THE DISTANCE IS THE IARU REGION 1 VHF+ RULE (2026-12-14): the contest's
+  exchange is the IARU one (RST, serial, six-character locator) and D7
+  carried the IARU "111.2 km a degree" in its unused European distance, so
+  the IARU R1 rules (docs/ContestRules/IARU/Rules-IARU-R1-VHF-up-Contests.txt)
+  are read as its sponsor text -- an inference: nothing in the tree names
+  the event. One point per kilometre, the distance truncated and 1 added,
+  between the CENTRES of the two six-character locators (a four-character
+  one is its MM subsquare), on uGridDistance's default sphere (6371.4 km =
+  111.2 x 180 / pi). A locator that is no grid, either side, scores 0 and is
+  never measured; the same locator scores 1. The same Large Locator Square
+  is NOT 50 points: that is the MGM contests' rule, and this class has no
+  MGM scoring. EURASIA keeps LOGGRID's distance: no text for it.
 
   A GRID SHORTER THAN FOUR CHARACTERS is read past its end by
   LOGGRID.ConvertGridToLatLon (design Q37), so such a QSO's points followed
@@ -123,20 +136,38 @@ uses
    uCabrilloExchange,
    uADIFExchange,
    uContestRegistry,
-   (* GetDistanceBetweenGrids -- the arm's own geodesic; see
+   (* GetDistanceBetweenGrids -- EURASIA's distance only; see
       uContestARRLDigi for why it is the TRDOS unit. *)
    LOGGRID,
+   uGridDistance,   (* TryLocatorSphericalCosineKm, KilometrePointsOf *)
    uTR4WStrings;
+
+function EuropeanVHFLocatorPoints(const aMyLocator, aReceivedLocator: string): integer;
+var
+   km: Double;
+begin
+   if TryLocatorSphericalCosineKm(aMyLocator, aReceivedLocator,
+                                  DEFAULT_GRID_SPHERE_RADIUS_KM, km) then
+      begin
+      Result := KilometrePointsOf(km);
+      end
+   else
+      begin
+      Result := 0;
+      end;
+end;
 
 procedure TContestEuropeanVHF.CalculateQSOPoints(var aQso: ContestExchange);
 begin
    if Station.ContestName = 'EURASIA' then
       begin
+      (* EURASIA has no sponsor text in the tree: LOGGRID's distance, as it
+         stood. *)
       aQso.QSOPoints := GetDistanceBetweenGrids(Station.MyGrid, string(aQso.QTHString));
       end
    else
       begin
-      aQso.QSOPoints := GetDistanceBetweenGrids(Station.MyGrid, string(aQso.DomesticQTH));
+      aQso.QSOPoints := EuropeanVHFLocatorPoints(Station.MyGrid, string(aQso.DomesticQTH));
       end;
 
    if Station.MyCountry = '9A' then

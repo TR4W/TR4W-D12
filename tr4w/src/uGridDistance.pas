@@ -16,7 +16,13 @@ unit uGridDistance;
   Users and their radii: Stew Perry, Tesla Memorial, ARRL Digital and the
   RU3AX Memorial take the default; the RTC states 6371 km (its rules'
   FN36 -> DM18 = 3664.72 km example); the Makrothen RTTY Contest states
-  6378.16 km.
+  6378.16 km. The European VHF (the IARU Region 1 VHF+ rules) takes the
+  default through TryLocatorSphericalCosineKm, between six-character LOCATOR
+  centres. The rules' "factor of 111.2" km a degree is a radius of
+  111.2 x 180 / Pi = 6371.29 km, NOT exactly the default (6371.4, the ruled
+  radius): about 15 m at 850 km, which can move a truncation only for a
+  distance within that of a whole kilometre. Kept on the one ruled radius
+  (NY4I, 2026-12-14); open for NY4I.
 
   NOTE: distinct from LOGGRID.GetDistanceBetweenGrids, which pads a 4-char
   grid with 'LL' (not the square's centre) and runs an ellipsoidal geodesic.
@@ -58,12 +64,36 @@ const
   between square centres calls it (see the unit header). *)
 function GridSphericalCosineKm(const Grid1, Grid2: string; aRadiusKm: Double): Double;
 
+(* THE SAME SPHERE BETWEEN THE CENTRES OF TWO SIX-CHARACTER LOCATORS -- the
+  IARU Region 1 VHF+ rules (docs/ContestRules/IARU/
+  Rules-IARU-R1-VHF-up-Contests.txt, "Scoring"): "The centre of each locator
+  square is used", and the exchange is a "QTH locator (6 digit)". Where a
+  four-character locator is received the rules add "MM" (50 MHz outside
+  Region 1), so a four-character locator -- received or MY GRID -- is
+  measured at the centre of its MM subsquare, not of the whole square.
+
+  NOT A SECOND FORMULA: the same law of cosines as GridSphericalCosineKm,
+  through one private core; only the centre differs, because the sponsor's
+  locator differs. False, with aKm 0.0, when either text is not a grid
+  (uGridShape.IsGoodLookingGrid, blanks trimmed): never measured. The same
+  locator twice is True and 0.0. *)
+function TryLocatorSphericalCosineKm(const Locator1, Locator2: string;
+                                     aRadiusKm: Double;
+                                     var aKm: Double): boolean;
+
+(* ONE POINT PER KILOMETRE, IARU STYLE: "the calculated distance in
+  kilometres will be truncated to an integer value and 1 km will be added"
+  (the IARU Region 1 VHF+ rules). 100.9 km is 101; exactly 100.0 is 101;
+  0 km (the same locator) is 1. A negative distance cannot arise and is
+  read as 0. *)
+function KilometrePointsOf(aKm: Double): integer;
+
 implementation
 
 uses
    SysUtils,    // UpperCase
    Math,        (* ArcCos *)
-   uGridShape;  (* FourCharacterGridSquareOf -- the one grid validity rule *)
+   uGridShape;  (* FourCharacterGridSquareOf, IsGoodLookingGrid -- the one grid validity rule *)
 
 const
    DEG2RAD    = Pi / 180.0;
@@ -86,24 +116,33 @@ begin
         + 0.5;
 end;
 
-function GridSphericalCosineKm(const Grid1, Grid2: string; aRadiusKm: Double): Double;
+(* The centre of a six-character locator's subsquare (2.5' of latitude by 5'
+  of longitude cells: 1/24 and 1/12 of a degree), the caller having checked
+  it is a grid and padded a four-character one with 'MM'. *)
+procedure LocatorCentreDeg(const L: string; var Lat, Lon: Double);
 var
-   square1, square2       : string;
-   Lat1, Lon1, Lat2, Lon2 : Double;
-   cosineSum              : Double;
+   l6: string;
 begin
-   Result := 0.0;
+   l6 := UpperCase(L);
+   Lon := -180.0
+        + (Ord(l6[1]) - Ord('A')) * 20.0
+        + (Ord(l6[3]) - Ord('0')) *  2.0
+        + (Ord(l6[5]) - Ord('A')) * (2.0 / 24.0)
+        + (1.0 / 24.0);
+   Lat :=  -90.0
+        + (Ord(l6[2]) - Ord('A')) * 10.0
+        + (Ord(l6[4]) - Ord('0')) *  1.0
+        + (Ord(l6[6]) - Ord('A')) * (1.0 / 24.0)
+        + (1.0 / 48.0);
+end;
 
-   square1 := FourCharacterGridSquareOf(Grid1);
-   square2 := FourCharacterGridSquareOf(Grid2);
-   if (square1 = '') or (square2 = '') then
-      begin
-      Exit;
-      end;
-
-   GridCenterDeg(square1, Lat1, Lon1);
-   GridCenterDeg(square2, Lat2, Lon2);
-
+(* THE ONE LAW OF COSINES -- both entries above measure through it, from
+  two centres in degrees. *)
+function SphericalCosineKmBetweenDeg(Lat1, Lon1, Lat2, Lon2: Double;
+                                     aRadiusKm: Double): Double;
+var
+   cosineSum : Double;
+begin
    Lat1 := Lat1 * DEG2RAD;
    Lon1 := Lon1 * DEG2RAD;
    Lat2 := Lat2 * DEG2RAD;
@@ -123,6 +162,78 @@ begin
       end;
 
    Result := ArcCos(cosineSum) * aRadiusKm;
+end;
+
+function GridSphericalCosineKm(const Grid1, Grid2: string; aRadiusKm: Double): Double;
+var
+   square1, square2       : string;
+   Lat1, Lon1, Lat2, Lon2 : Double;
+begin
+   Result := 0.0;
+
+   square1 := FourCharacterGridSquareOf(Grid1);
+   square2 := FourCharacterGridSquareOf(Grid2);
+   if (square1 = '') or (square2 = '') then
+      begin
+      Exit;
+      end;
+
+   GridCenterDeg(square1, Lat1, Lon1);
+   GridCenterDeg(square2, Lat2, Lon2);
+
+   Result := SphericalCosineKmBetweenDeg(Lat1, Lon1, Lat2, Lon2, aRadiusKm);
+end;
+
+(* A locator as the IARU rules measure it: six characters, a four-character
+  one with 'MM' added; '' when the text is not a grid. *)
+function SixCharacterLocatorOf(const aText: string): string;
+begin
+   Result := Trim(aText);
+   if not IsGoodLookingGrid(Result) then
+      begin
+      Result := '';
+      Exit;
+      end;
+
+   if Length(Result) = 4 then
+      begin
+      Result := Result + 'MM';
+      end;
+end;
+
+function TryLocatorSphericalCosineKm(const Locator1, Locator2: string;
+                                     aRadiusKm: Double;
+                                     var aKm: Double): boolean;
+var
+   locator6a, locator6b   : string;
+   Lat1, Lon1, Lat2, Lon2 : Double;
+begin
+   aKm := 0.0;
+   Result := False;
+
+   locator6a := SixCharacterLocatorOf(Locator1);
+   locator6b := SixCharacterLocatorOf(Locator2);
+   if (locator6a = '') or (locator6b = '') then
+      begin
+      Exit;
+      end;
+
+   LocatorCentreDeg(locator6a, Lat1, Lon1);
+   LocatorCentreDeg(locator6b, Lat2, Lon2);
+
+   aKm := SphericalCosineKmBetweenDeg(Lat1, Lon1, Lat2, Lon2, aRadiusKm);
+   Result := True;
+end;
+
+function KilometrePointsOf(aKm: Double): integer;
+begin
+   if aKm < 0.0 then
+      begin
+      aKm := 0.0;
+      end;
+
+   (* Trunc is Int64; a distance on the Earth is far inside integer. *)
+   Result := integer(Trunc(aKm)) + 1;
 end;
 
 end.
