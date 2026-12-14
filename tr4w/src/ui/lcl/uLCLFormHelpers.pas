@@ -994,8 +994,17 @@ begin
 end;
 
 procedure CentreOverMainWindow(const aForm: TCustomForm);
+const
+   (* What a window's title bar, frame and the taskbar take from the work area
+     beyond the form's own Height. A margin, not a measurement: it only has to
+     be enough that a form capped to (work area - margin) shows its title bar
+     AND its bottom buttons. *)
+   FRAME_MARGIN = 100;
 var
    owner: TRect;
+   work: TRect;
+   mon: TMonitor;
+   h: integer;
 begin
    if (aForm = nil) or (TR4WMainForm = nil) then
       begin
@@ -1003,13 +1012,31 @@ begin
       end;
 
    owner := TR4WMainForm.BoundsRect;
+   h := aForm.Height;
+
+   (* A FORM TALLER THAN THE SCREEN, or one centred on a main window that sits
+     partly off the top, put its title bar above the work area, where it cannot
+     be grabbed and OK/Cancel may be below it (NY4I, ARRL 10 Meter 2026-12-13:
+     the Cabrillo header form at the very top, no way to move it). Cap the
+     height to the work area, then let the LCL slide the window fully inside
+     the monitor -- its own MakeFullyVisible knows the real frame. *)
+   mon := TR4WMainForm.Monitor;
+   if mon <> nil then
+      begin
+      work := mon.WorkareaRect;
+      if h > (work.Bottom - work.Top) - FRAME_MARGIN then
+         begin
+         h := (work.Bottom - work.Top) - FRAME_MARGIN;
+         end;
+      end;
 
    // poDesigned FIRST, or the LCL re-applies its own rule when the form is
    // shown and throws this away.
    aForm.Position := poDesigned;
-   aForm.SetBounds(owner.Left + ((owner.Right  - owner.Left) - aForm.Width)  div 2,
-                   owner.Top  + ((owner.Bottom - owner.Top)  - aForm.Height) div 2,
-                   aForm.Width, aForm.Height);
+   aForm.SetBounds(owner.Left + ((owner.Right  - owner.Left) - aForm.Width) div 2,
+                   owner.Top  + ((owner.Bottom - owner.Top)  - h) div 2,
+                   aForm.Width, h);
+   aForm.MakeFullyVisible(mon, True);
 end;
 function ShowModalOverWin32Parent(const aForm: TCustomForm): integer;
 begin
