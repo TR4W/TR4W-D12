@@ -746,7 +746,14 @@ the target shape, the M-step migration order and the open questions.
   from `UsesMode` (most classes state no modes), and never convert at send
   time: what a function key shows is what is sent. Pinned for every contest by
   `Test_OnlyTheRTTYContestsReport599`. RTTY sends the CW memories, so a
-  CW+RTTY contest has one report for both. **AN EXPECTED CABRILLO LINE COMES
+  CW+RTTY contest has one report for both. **THE DIGITAL MESSAGES ARE
+  `DescribeDigitalMessages` (issue 464), stated ONLY by a contest that can be
+  worked in a digital mode (NY4I, 2026-12-14)**, always through
+  `uDigitalContestMessages.StateDigitalMessages(session, tag, report, pieces,
+  labels)` -- the builder doubles the exchange and composes every shape (no DE
+  anywhere); a class never writes a Digital text itself. The exact set is
+  `uTestDigitalMessages464.Test_OnlyDigitalContestsStateDigitalMessages`; a new
+  digital contest joins it. **AN EXPECTED CABRILLO LINE COMES
   FROM THE SPONSOR, NOT FROM THE PROGRAM (issue 361): ALL JA shipped with no
   report in either column while its pins, GUI case and matrix record, all taken
   from the output, agreed. Cite the sponsor's sample or spec in the test.**

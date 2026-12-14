@@ -135,9 +135,7 @@ var
    name: string;
 begin
    name := UpperCase(aStation.MyName);
-   StateDigitalMessages(aSession, 'NA',
-      '# ' + name + ' &', '\ # ' + name + ' &', '# # ' + name + ' ' + name + ' & &',
-      ['#', name, '&'], ['NR', 'NAME', 'QTH']);
+   StateDigitalMessages(aSession, 'NA', '', ['#', name, '&'], ['NR', 'NAME', 'QTH']);
 end;
 
 procedure TContestNASprintRTTY.CalculateQSOPoints(var aQso: ContestExchange);

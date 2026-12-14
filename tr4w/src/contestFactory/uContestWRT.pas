@@ -70,7 +70,8 @@ http://www.gnu.org/licenses/gpl-3.0.txt
 
   NO ADIF CONTEST_ID EXISTS for it (ADIF 3.1.6's Contest_ID enumeration has
   no WRT entry, checked 2026-11-22), so export writes the contest's own id,
-  as a by-id contest does, and import matches it.
+  as a by-id contest does, and import matches it. NY4I confirmed ADIF id WRT
+  (2026-12-14, from radiosport.world/wrt.html), and the WA7BNM id 753.
 
   KNOWN LIMIT -- A CALL LONGER THAN SIX CHARACTERS (OPEN, owner's decision).
   The prefix multiplier key is a PrefixMultiplierString, string[6], carried in
@@ -142,6 +143,9 @@ type
       (* SET-UP -- see TContestBase.DescribeSession. *)
       procedure DescribeSession(const aStation: TStationContext;
                                 aSession: TSessionDefaults); override;
+      (* THE DIGITAL (RTTY) MESSAGES -- issue 464; see uDigitalContestMessages. *)
+      procedure DescribeDigitalMessages(const aStation: TStationContext;
+                                        aSession: TSessionDefaults); override;
       (* THE NEW CONTEST DIALOG'S PROMPTS -- my name, and my state, province
          or DX country prefix. *)
       procedure DescribeNewContestPrompts(aPrompts: TNewContestPrompts); override;
@@ -165,6 +169,7 @@ type
 implementation
 
 uses
+   uDigitalContestMessages,
    SysUtils,
    uExchangeFields,
    uCabrilloExchange,
@@ -227,8 +232,8 @@ end;
 
 function TContestWRT.GetWA7BNMId: integer;
 begin
-   (* Not looked up: no WA7BNM reference was available on 2026-11-22. *)
-   Result := 0;
+   (* NY4I, WA7BNM id 753, 2026-12-14. *)
+   Result := 753;
 end;
 
 function TContestWRT.GetQRZRUId: integer;
@@ -373,6 +378,17 @@ end;
 function TContestWRT.HasZoneMultiplier: boolean;
 begin
    Result := False;
+end;
+
+(* WRT (issue 464, 2026-12-14; NY4I from radiosport.world/wrt.html): the
+  name and the state (W/VE) or country prefix (DX), each twice, and NO report
+  and NO serial. The place is the '&' token, read when sent, as the CW
+  messages' WriteNameAndState sends SentMyState. The CQ word is WRT. *)
+procedure TContestWRT.DescribeDigitalMessages(const aStation: TStationContext;
+                                              aSession: TSessionDefaults);
+begin
+   StateDigitalMessages(aSession, 'WRT', '', [UpperCase(aStation.MyName), '&'],
+                        ['NAME', 'QTH']);
 end;
 
 initialization

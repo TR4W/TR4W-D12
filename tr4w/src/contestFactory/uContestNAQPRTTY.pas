@@ -156,16 +156,14 @@ uses
 (* NAQP's exchange is the NAME and the place, and no report. The place is the
   '&' token (the state SENT, read when the message goes out, so a change to
   MY STATE or a rover's place follows). The name is the station's, upper
-  case, from the set-up (uTestContestDigitalMessages pins the text). *)
+  case, from the set-up (uTestDigitalMessages464 pins the text). *)
 procedure TContestNAQPRTTY.DescribeDigitalMessages(const aStation: TStationContext;
                                                    aSession: TSessionDefaults);
 var
    name: string;
 begin
    name := UpperCase(aStation.MyName);
-   StateDigitalMessages(aSession, 'NAQP',
-      name + ' &', '\ ' + name + ' &', name + ' ' + name + ' & &',
-      [name, '&'], ['NAME', 'QTH']);
+   StateDigitalMessages(aSession, 'NAQP', '', [name, '&'], ['NAME', 'QTH']);
 end;
 
 procedure TContestNAQPRTTY.CalculateQSOPoints(var aQso: ContestExchange);

@@ -13,7 +13,13 @@ unit uTestDigitalMessages464;
   - the text each RTTY contest states, rendered through the REAL expansion
     (LogSend.SendCrypticCWString into a capturing engine): upper case,
     literal spaces, a fresh line where the design says so, no end marker, no
-    RST for NAQP and NA Sprint, the report once for WPX and the Roundup;
+    RST for NAQP, NA Sprint and WRT, the report once for WPX and the Roundup,
+    the exchange elements TWICE and no DE anywhere (the 2026-12-14 shapes,
+    NY4I; uDigitalContestMessages' header) -- WRT pinned byte for byte;
+  - the text CQ WW RTTY, URC, Russian WW Digital, Makrothen and Winter Field
+    Day state, tokens unexpanded, for the entrants that change it;
+  - THE GATE: exactly the contests that can be worked in a digital mode state
+    Digital messages (a registry walk), and each credits RTTY;
   - stating the Digital set never changes a CW setting.
 
   What no unit test reaches: the Enter keys themselves (MainUnit's
@@ -24,7 +30,8 @@ unit uTestDigitalMessages464;
 interface
 
 uses
-   uTR4WTestFramework;
+   uTR4WTestFramework,
+   uContestBase;     (* TContestBase, TStationContext *)
 
 type
    TDigitalMessages464Tests = class(TTestCase)
@@ -35,8 +42,15 @@ type
       procedure Test_NAQPRendersNameAndPlaceAndNoReport;
       procedure Test_NASprintRendersSerialNamePlaceAndNoReport;
       procedure Test_WPXAndTheRoundupSendTheReportOnce;
+      procedure Test_WRTRendersNameAndStateTwiceAndNoReport;
+      procedure Test_TheOtherDigitalContestsStateTheirExchange;
+      procedure Test_OnlyDigitalContestsStateDigitalMessages;
       procedure Test_StatingTheDigitalSetLeavesTheCWMessagesAlone;
       procedure CheckDigitalShape(const aWhich: string);
+      procedure CheckEnterShapes(aEngine: TObject;
+                                 const aWhich, aTag, aBody, aRepeat: string);
+      procedure CheckStated(aContest: TContestBase; const aStation: TStationContext;
+                            const aWhich, aTag, aBody, aRepeat: string);
    public
       procedure RunAllTests; override;
    end;
@@ -56,6 +70,13 @@ uses
    PostUnit,         (* Contest *)
    uContestRegistry,
    uSettingsModel,
+   Classes,
+   LOGSTUFF,         (* CallWindowString, ExchangeWindowString *)
+   uTestRegisteredContests,
+   uTestContestObjects,  (* NoStation *)
+   uContestWRT,
+   uContestURCDXRTTY,
+   uContestRusWWDigi,
    VC;
 
 type
@@ -222,9 +243,10 @@ type
       savedEnable: boolean;
       savedContest: TContestHandle;
       savedCall, savedName, savedState: string;
+      savedCallWindow, savedExchangeWindow: string;
    end;
 
-procedure BeginRTTY(var s: TSetUp; aContest: ContestType);
+procedure BeginRTTYOn(var s: TSetUp; aContest: TContestHandle);
 begin
    s.engine := TCaptureEngine.Create;
    s.saved := InstallDigitalEngine(s.engine);
@@ -234,15 +256,25 @@ begin
    s.savedCall := Settings.My.Call;
    s.savedName := Settings.My.Name;
    s.savedState := Settings.My.State;
+   s.savedCallWindow := string(CallWindowString);
+   s.savedExchangeWindow := string(ExchangeWindowString);
    ActiveMode := Digital;
    Settings.Contest.DigitalModeEnable := True;
    Settings.My.Call := 'NY4I';
    Settings.My.Name := 'Tom';
    Settings.My.State := 'FL';
-   Contest := ContestHandleOf(aContest);
+   (* '@' renders the call window: a station being worked. *)
+   CallWindowString := 'K1ABC';
+   ExchangeWindowString := '';
+   Contest := aContest;
    ClearDigitalSet;
    ClearMemoryRow(Digital);
    ApplyContestDigitalMessages;
+end;
+
+procedure BeginRTTY(var s: TSetUp; aContest: ContestType);
+begin
+   BeginRTTYOn(s, ContestHandleOf(aContest));
 end;
 
 procedure FinishRTTY(var s: TSetUp);
@@ -251,6 +283,8 @@ begin
    Settings.My.Call := s.savedCall;
    Settings.My.Name := s.savedName;
    Settings.My.State := s.savedState;
+   CallWindowString := ShortString(s.savedCallWindow);
+   ExchangeWindowString := ShortString(s.savedExchangeWindow);
    Settings.Contest.DigitalModeEnable := s.savedEnable;
    ActiveMode := s.savedMode;
    ClearDigitalSet;
@@ -269,8 +303,39 @@ begin
    CheckTrue(Pos('>', all) = 0, aWhich + ': no >');
    CheckTrue(Pos('_', all) = 0, aWhich + ': no _');
    CheckTrue(Pos('<', all) = 0, aWhich + ': no <MACRO> tag');
-   CheckTrue(Pos(' DE ', all) = 0, aWhich + ': no DE');
+   CheckTrue(Pos('DE ', all) = 0, aWhich + ': no DE (NY4I, 2026-12-14)');
+   CheckTrue(Pos('5NN', all) = 0, aWhich + ': 599, never 5NN');
    CheckEquals(UpperCase(all), all, aWhich + ': upper case');
+end;
+
+(* The Enter-driven shapes, rendered, for a contest whose exchange body (the
+  report once, then each element twice) is aBody and whose repeat (the
+  elements twice, no report) is aRepeat. *)
+procedure TDigitalMessages464Tests.CheckEnterShapes(aEngine: TObject;
+                                                    const aWhich, aTag, aBody, aRepeat: string);
+begin
+   CheckEquals(' ' + aBody + ' K1ABC ',
+               RenderDigital(TCaptureEngine(aEngine), Settings.Messages.CqExchangeDigital), aWhich + ' run exchange');
+   CheckEquals(#13#10 + 'K1ABC ' + aBody + ' NY4I ',
+               RenderDigital(TCaptureEngine(aEngine), Settings.Messages.SpExchangeDigital), aWhich + ' S&P exchange');
+   CheckEquals(#13#10 + aRepeat + ' ',
+               RenderDigital(TCaptureEngine(aEngine), Settings.Messages.RepeatSpExchangeDigital), aWhich + ' repeat');
+   CheckEquals(#13#10 + 'K1ABC TU NY4I CQ ',
+               RenderDigital(TCaptureEngine(aEngine), Settings.Messages.QslDigital), aWhich + ' QSL');
+   CheckEquals(#13#10 + 'TU NY4I CQ ',
+               RenderDigital(TCaptureEngine(aEngine), Settings.Messages.QuickQslDigital), aWhich + ' quick QSL');
+   CheckEquals(#13#10 + 'CQ ' + aTag + ' NY4I NY4I CQ ',
+               RenderDigital(TCaptureEngine(aEngine), string(GetCQMemoryString(Digital, F1))), aWhich + ' CQ');
+   CheckEquals(#13#10 + 'CQ ' + aTag + ' CQ ' + aTag + ' NY4I NY4I CQ ',
+               RenderDigital(TCaptureEngine(aEngine), string(GetCQMemoryString(Digital, F2))), aWhich + ' CQ twice');
+   CheckEquals(#13#10 + 'K1ABC ' + aBody + ' K1ABC ',
+               RenderDigital(TCaptureEngine(aEngine), string(GetCQMemoryString(Digital, F3))), aWhich + ' CQ F3');
+   CheckEquals(#13#10 + 'NY4I NY4I ',
+               RenderDigital(TCaptureEngine(aEngine), string(GetEXMemoryString(Digital, F1))), aWhich + ' S&P call');
+   CheckEquals(' AGN AGN ',
+               RenderDigital(TCaptureEngine(aEngine), string(GetEXMemoryString(Digital, AltF2))), aWhich + ' AGN');
+   CheckEquals(' CALL? CALL? ',
+               RenderDigital(TCaptureEngine(aEngine), string(GetEXMemoryString(Digital, AltF1))), aWhich + ' CALL?');
 end;
 
 procedure TDigitalMessages464Tests.Test_NAQPRendersNameAndPlaceAndNoReport;
@@ -283,18 +348,12 @@ begin
    try
       CheckDigitalShape('NAQP');
       place := Trim(RenderDigital(s.engine, '&'));
-      CheckEquals(' TOM ' + place + ' ',
-                  RenderDigital(s.engine, Settings.Messages.CqExchangeDigital), 'run exchange');
-      CheckEquals(#13#10 + 'NY4I TOM ' + place + ' ',
-                  RenderDigital(s.engine, Settings.Messages.SpExchangeDigital), 'S&P exchange');
-      CheckEquals(#13#10 + 'TOM TOM ' + place + ' ' + place + ' ',
-                  RenderDigital(s.engine, Settings.Messages.RepeatSpExchangeDigital), 'repeat');
-      CheckEquals(#13#10 + 'TU NY4I NAQP ',
-                  RenderDigital(s.engine, Settings.Messages.QslDigital), 'confirmation');
-      CheckEquals(#13#10 + 'CQ NAQP NY4I NY4I NAQP ',
-                  RenderDigital(s.engine, string(GetCQMemoryString(Digital, F1))), 'CQ');
-      CheckEquals(#13#10 + 'NY4I NY4I ',
-                  RenderDigital(s.engine, string(GetEXMemoryString(Digital, F1))), 'S&P call');
+      CheckEnterShapes(s.engine, 'NAQP', 'NAQP', 'TOM TOM ' + place + ' ' + place,
+                       'TOM TOM ' + place + ' ' + place);
+      CheckEquals(' NAME? NAME? ',
+                  RenderDigital(s.engine, string(GetEXMemoryString(Digital, AltF3))), 'NAME?');
+      CheckEquals(' QTH? QTH? ',
+                  RenderDigital(s.engine, string(GetEXMemoryString(Digital, AltF4))), 'QTH?');
       CheckTrue(Pos('599', DigitalSetText) = 0, 'no RST in NAQP');
       CheckTrue(Pos('#', DigitalSetText) = 0, 'no serial in NAQP');
    finally
@@ -305,7 +364,7 @@ end;
 procedure TDigitalMessages464Tests.Test_NASprintRendersSerialNamePlaceAndNoReport;
 var
    s: TSetUp;
-   place, serial: string;
+   place, serial, body: string;
 begin
    BeginTest('#464: NA Sprint RTTY, rendered');
    BeginRTTY(s, NASPRINTRTTY);
@@ -313,12 +372,10 @@ begin
       CheckDigitalShape('NA Sprint');
       place := Trim(RenderDigital(s.engine, '&'));
       serial := string(SerialNumberText(NextSerialToSend, Digital, Settings));
-      CheckEquals(' ' + serial + ' TOM ' + place + ' ',
-                  RenderDigital(s.engine, Settings.Messages.CqExchangeDigital), 'run exchange');
-      CheckEquals(#13#10 + 'NY4I ' + serial + ' TOM ' + place + ' ',
-                  RenderDigital(s.engine, Settings.Messages.SpExchangeDigital), 'S&P exchange');
-      CheckEquals(#13#10 + serial + ' ' + serial + ' TOM TOM ' + place + ' ' + place + ' ',
-                  RenderDigital(s.engine, Settings.Messages.RepeatSpExchangeDigital), 'repeat');
+      body := serial + ' ' + serial + ' TOM TOM ' + place + ' ' + place;
+      CheckEnterShapes(s.engine, 'NA Sprint', 'NA', body, body);
+      CheckEquals(' NR? NR? ',
+                  RenderDigital(s.engine, string(GetEXMemoryString(Digital, AltF3))), 'NR?');
       CheckTrue(Pos('599', DigitalSetText) = 0, 'no RST in NA Sprint');
    finally
       FinishRTTY(s);
@@ -328,20 +385,15 @@ end;
 procedure TDigitalMessages464Tests.Test_WPXAndTheRoundupSendTheReportOnce;
 var
    s: TSetUp;
-   serial, place, run: string;
+   serial, place: string;
 begin
    BeginTest('#464: CQ WPX RTTY and the Roundup, rendered');
    BeginRTTY(s, CQWPXRTTY);
    try
       CheckDigitalShape('WPX');
       serial := string(SerialNumberText(NextSerialToSend, Digital, Settings));
-      run := RenderDigital(s.engine, Settings.Messages.CqExchangeDigital);
-      CheckEquals(' 599 ' + serial + ' ' + serial + ' ', run, 'WPX run exchange');
-      CheckEquals(#13#10 + 'NY4I 599 ' + serial + ' ' + serial + ' ',
-                  RenderDigital(s.engine, Settings.Messages.SpExchangeDigital), 'WPX S&P exchange');
-      CheckEquals(#13#10 + serial + ' ' + serial + ' ',
-                  RenderDigital(s.engine, Settings.Messages.RepeatSpExchangeDigital),
-                  'WPX repeat: the serial again, no second report');
+      CheckEnterShapes(s.engine, 'WPX', 'WPX', '599 ' + serial + ' ' + serial,
+                       serial + ' ' + serial);
    finally
       FinishRTTY(s);
    end;
@@ -349,14 +401,177 @@ begin
    try
       CheckDigitalShape('Roundup');
       place := Trim(RenderDigital(s.engine, '&'));
-      CheckEquals(' 599 ' + place + ' ' + place + ' ',
-                  RenderDigital(s.engine, Settings.Messages.CqExchangeDigital), 'RU run exchange');
-      CheckEquals(#13#10 + 'NY4I 599 ' + place + ' ' + place + ' ',
-                  RenderDigital(s.engine, Settings.Messages.SpExchangeDigital), 'RU S&P exchange');
-      CheckEquals(#13#10 + place + ' ' + place + ' ',
-                  RenderDigital(s.engine, Settings.Messages.RepeatSpExchangeDigital), 'RU repeat');
+      CheckEnterShapes(s.engine, 'Roundup', 'RU', '599 ' + place + ' ' + place,
+                       place + ' ' + place);
    finally
       FinishRTTY(s);
+   end;
+end;
+
+(* WRT, the Weekly RTTY Test (NY4I, 2026-12-14, radiosport.world/wrt.html):
+  name and state, each twice, no report and no serial -- every byte pinned. *)
+procedure TDigitalMessages464Tests.Test_WRTRendersNameAndStateTwiceAndNoReport;
+var
+   s: TSetUp;
+   h: TContestHandle;
+   place: string;
+begin
+   BeginTest('#464: WRT, rendered');
+   CheckTrue(FindContestById(WRT_CONTEST_ID, h), 'WRT is registered');
+   BeginRTTYOn(s, h);
+   try
+      CheckDigitalShape('WRT');
+      place := Trim(RenderDigital(s.engine, '&'));
+      CheckEquals('FL', place, 'the place sent is MY STATE');
+      CheckEquals(' TOM TOM FL FL K1ABC ',
+                  RenderDigital(s.engine, Settings.Messages.CqExchangeDigital), 'run exchange');
+      CheckEquals(#13#10 + 'K1ABC TOM TOM FL FL NY4I ',
+                  RenderDigital(s.engine, Settings.Messages.SpExchangeDigital), 'S&P exchange');
+      CheckEquals(#13#10 + 'TOM TOM FL FL ',
+                  RenderDigital(s.engine, Settings.Messages.RepeatSpExchangeDigital), 'repeat');
+      CheckEquals(#13#10 + 'K1ABC TU NY4I CQ ',
+                  RenderDigital(s.engine, Settings.Messages.QslDigital), 'QSL');
+      CheckEquals(#13#10 + 'TU NY4I CQ ',
+                  RenderDigital(s.engine, Settings.Messages.QuickQslDigital), 'quick QSL');
+      CheckEquals('QSO B4 ', Settings.Messages.QsoBeforeDigital, 'QSO before');
+      CheckEquals('@ ', Settings.Messages.CallOkNowDigital, 'call ok now');
+      CheckEquals(#13#10 + 'CQ WRT NY4I NY4I CQ ',
+                  RenderDigital(s.engine, string(GetCQMemoryString(Digital, F1))), 'CQ');
+      CheckEquals(#13#10 + 'CQ WRT CQ WRT NY4I NY4I CQ ',
+                  RenderDigital(s.engine, string(GetCQMemoryString(Digital, F2))), 'CQ twice');
+      CheckEquals(#13#10 + 'K1ABC TOM TOM FL FL K1ABC ',
+                  RenderDigital(s.engine, string(GetCQMemoryString(Digital, F3))), 'CQ F3');
+      CheckEquals(#13#10 + 'NY4I NY4I ',
+                  RenderDigital(s.engine, string(GetEXMemoryString(Digital, F1))), 'S&P call');
+      CheckEquals(' TOM ',
+                  RenderDigital(s.engine, string(GetEXMemoryString(Digital, F3))), 'name alone');
+      CheckEquals(' FL ',
+                  RenderDigital(s.engine, string(GetEXMemoryString(Digital, F4))), 'state alone');
+      CheckEquals('', string(GetEXMemoryString(Digital, F5)), 'no third field');
+      CheckEquals(' NAME? NAME? ',
+                  RenderDigital(s.engine, string(GetEXMemoryString(Digital, AltF3))), 'NAME?');
+      CheckEquals(' QTH? QTH? ',
+                  RenderDigital(s.engine, string(GetEXMemoryString(Digital, AltF4))), 'QTH?');
+      CheckTrue(Pos('599', DigitalSetText) = 0, 'no RST in WRT');
+      CheckTrue(Pos('#', DigitalSetText) = 0, 'no serial in WRT');
+   finally
+      FinishRTTY(s);
+   end;
+end;
+
+(* THE CONTESTS ADDED 2026-12-14, as stated (tokens unexpanded), from a
+  station handed in -- the entrant decides two of them. *)
+function StatedFor(aContest: TContestBase; const aStation: TStationContext): TSessionDefaults;
+begin
+   Result := TSessionDefaults.Create;
+   aContest.DescribeDigitalMessages(aStation, Result);
+end;
+
+procedure TDigitalMessages464Tests.CheckStated(aContest: TContestBase;
+                                               const aStation: TStationContext;
+                                               const aWhich, aTag, aBody, aRepeat: string);
+var
+   session: TSessionDefaults;
+begin
+   session := StatedFor(aContest, aStation);
+   try
+      CheckEquals(' ' + aBody + ' @ ', session.DigitalCQExchange, aWhich + ' run exchange');
+      CheckEquals(#13#10 + '@ ' + aBody + ' \ ', session.DigitalSPExchange, aWhich + ' S&P exchange');
+      CheckEquals(#13#10 + aRepeat + ' ', session.DigitalRepeatSPExchange, aWhich + ' repeat');
+      CheckEquals(#13#10 + '@ TU \ CQ ', session.DigitalQSL, aWhich + ' QSL');
+      CheckEquals(#13#10 + 'TU \ CQ ', session.DigitalQuickQSL, aWhich + ' quick QSL');
+      CheckEquals(#13#10 + 'CQ ' + aTag + ' \ \ CQ ', session.Memory(0).Text, aWhich + ' CQ');
+   finally
+      session.Free;
+   end;
+end;
+
+procedure TDigitalMessages464Tests.Test_TheOtherDigitalContestsStateTheirExchange;
+var
+   st: TStationContext;
+   h: TContestHandle;
+begin
+   BeginTest('#464: CQ WW RTTY, URC, Russian WW Digital, Makrothen, WFD, stated');
+   st := NoStation;
+   st.MyState := 'FL';
+   st.MyZone := 5;
+   st.MyZoneValid := True;
+   st.MyZoneText := '5';
+   st.MyGrid := 'el87pt';
+   st.MyFDClass := '2O';
+   st.MySection := 'NFL';
+   st.MyCountry := 'K';
+   CheckStated(ContestIdentity(CQWWRTTY), st, 'CQ WW RTTY', 'WW', '599 5 5 & &', '5 5 & &');
+   CheckTrue(FindContestById(URC_DX_RTTY_CONTEST_ID, h), 'URC is registered');
+   CheckStated(ContestIdentity(h), st, 'URC', 'TEST', '599 & &', '& &');
+   CheckStated(ContestIdentity(MAKROTHEN), st, 'Makrothen', 'TEST', 'EL87 EL87', 'EL87 EL87');
+   CheckStated(ContestIdentity(WINTERFIELDDAY), st, 'WFD', 'WFD', '2O 2O NFL NFL', '2O 2O NFL NFL');
+   CheckTrue(FindContestById(RUS_WW_DIGI_CONTEST_ID, h), 'Russian WW Digital is registered');
+   (* A non-Russian entrant with MY STATE set sends the serial, not the state. *)
+   CheckStated(ContestIdentity(h), st, 'RusWW, DX', 'TEST', '599 # #', '# #');
+   st.MyCountry := 'UA';
+   st.MyState := 'MA';
+   CheckStated(ContestIdentity(h), st, 'RusWW, Russian', 'TEST', '599 & &', '& &');
+   (* A DX entrant in the CQ WW RTTY sends its zone only. *)
+   st.MyCountry := 'DL';
+   st.MyState := '';
+   st.MyZone := 14;
+   st.MyZoneText := '14';
+   CheckStated(ContestIdentity(CQWWRTTY), st, 'CQ WW RTTY, DX', 'WW', '599 14 14', '14 14');
+end;
+
+(* THE GATE (NY4I, 2026-12-14): only a contest that can be worked in a
+  digital mode states Digital messages. The exact set, walked over the
+  registry, and each one credits a digital QSO. *)
+type
+   TDigitalCracker = class(TContestBase);
+   TDigitalDescriber = procedure(const aStation: TStationContext;
+                                 aSession: TSessionDefaults) of object;
+
+function DigitalMessagesCode(aObj: TContestBase): CodePointer;
+var
+   m: TDigitalDescriber;
+begin
+   m := TDigitalCracker(aObj).DescribeDigitalMessages;
+   Result := TMethod(m).Code;
+end;
+
+procedure TDigitalMessages464Tests.Test_OnlyDigitalContestsStateDigitalMessages;
+var
+   contests: TContestIdentityList;
+   expected: TStringList;
+   k: integer;
+   id: string;
+   states: boolean;
+begin
+   BeginTest('#464: only a digital contest states Digital messages');
+   expected := TStringList.Create;
+   try
+      expected.Add(ContestId(ContestHandleOf(ARRL_RTTY_ROUNDUP)));
+      expected.Add(ContestId(ContestHandleOf(CQWPXRTTY)));
+      expected.Add(ContestId(ContestHandleOf(NAQSORTTY)));
+      expected.Add(ContestId(ContestHandleOf(NASPRINTRTTY)));
+      expected.Add(ContestId(ContestHandleOf(CQWWRTTY)));
+      expected.Add(ContestId(ContestHandleOf(MAKROTHEN)));
+      expected.Add(ContestId(ContestHandleOf(WINTERFIELDDAY)));
+      expected.Add(URC_DX_RTTY_CONTEST_ID);
+      expected.Add(WRT_CONTEST_ID);
+      expected.Add(RUS_WW_DIGI_CONTEST_ID);
+      contests := ContestsToWalk;
+      for k := 0 to High(contests) do
+         begin
+         id := ContestId(HandleOf(contests[k]));
+         states := ClassOverridesTheBase(contests[k], DigitalMessagesCode);
+         CheckTrue((expected.IndexOf(id) >= 0) = states,
+                     ContestWho(contests[k]) + ' states Digital messages exactly when listed');
+         if states then
+            begin
+            CheckTrue(contests[k].UsesMode(Digital, eRTTY),
+                      ContestWho(contests[k]) + ' states Digital messages, so it credits RTTY');
+            end;
+         end;
+   finally
+      expected.Free;
    end;
 end;
 
@@ -416,6 +631,9 @@ begin
    Test_NAQPRendersNameAndPlaceAndNoReport;
    Test_NASprintRendersSerialNamePlaceAndNoReport;
    Test_WPXAndTheRoundupSendTheReportOnce;
+   Test_WRTRendersNameAndStateTwiceAndNoReport;
+   Test_TheOtherDigitalContestsStateTheirExchange;
+   Test_OnlyDigitalContestsStateDigitalMessages;
    Test_StatingTheDigitalSetLeavesTheCWMessagesAlone;
 end;
 

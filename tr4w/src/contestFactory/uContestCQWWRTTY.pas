@@ -110,6 +110,9 @@ type
       (* THE NEW CONTEST DIALOG'S PROMPTS -- uNewContest's, moved here at
          M9a. See TContestBase.DescribeNewContestPrompts. *)
       procedure DescribeNewContestPrompts(aPrompts: TNewContestPrompts); override;
+      (* THE DIGITAL (RTTY) MESSAGES -- issue 464; see uDigitalContestMessages. *)
+      procedure DescribeDigitalMessages(const aStation: TStationContext;
+                                        aSession: TSessionDefaults); override;
       function DescribeNewContestHome(out aHome: TNewContestHome): boolean; override;
    public
       (* DOES IT HAVE A DX MULTIPLIER AT THIS STATION? -- see
@@ -157,6 +160,7 @@ type
 implementation
 
 uses
+   uDigitalContestMessages,
    uExchangeFields,
    uCabrilloExchange,
    uADIFExchange,
@@ -435,6 +439,24 @@ function TContestCQWWRTTY.UsesMode(aMode: ModeType; aExtMode: ExtendedModeType):
 begin
    Result := (aMode = Digital) and
              (aExtMode in [eNoMode, eData, eData_R, eRTTY, eRTTY_R]);
+end;
+
+(* CQ WW RTTY (issue 464, 2026-12-14): the report once, then the zone twice
+  and -- for a station that sends one, the rule SendsStateAfterZone states for
+  the CW messages (FCONTEST.SetUpRSTMyZoneExchange) -- the state twice ('&',
+  read when sent). The zone is SentZoneText, the CW messages' own. *)
+procedure TContestCQWWRTTY.DescribeDigitalMessages(const aStation: TStationContext;
+                                                   aSession: TSessionDefaults);
+var
+   place: string;
+begin
+   place := '';
+   if SendsStateAfterZone and (aStation.MyState <> '') then
+      begin
+      place := '&';
+      end;
+   StateDigitalMessages(aSession, 'WW', '599', [SentZoneText(aStation), place],
+                        ['ZONE', 'QTH']);
 end;
 
 initialization

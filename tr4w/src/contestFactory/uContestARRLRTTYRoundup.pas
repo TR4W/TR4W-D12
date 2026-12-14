@@ -182,9 +182,7 @@ begin
       begin
       place := '#';
       end;
-   StateDigitalMessages(aSession, 'RU',
-      '599 ' + place + ' ' + place, '\ 599 ' + place + ' ' + place,
-      place + ' ' + place, ['599', place], ['RST', 'QTH']);
+   StateDigitalMessages(aSession, 'RU', '599', [place], ['QTH']);
 end;
 
 procedure TContestARRLRTTYRoundup.CalculateQSOPoints(var aQso: ContestExchange);

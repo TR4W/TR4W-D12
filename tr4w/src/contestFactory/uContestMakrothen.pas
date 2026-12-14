@@ -105,6 +105,9 @@ type
    public
       (* LogCfg's default CQ exchange -- see TContestBase.CQExchangeDefault. *)
       function CQExchangeDefault(const aStation: TStationContext): string; override;
+      (* THE DIGITAL (RTTY) MESSAGES -- issue 464; see uDigitalContestMessages. *)
+      procedure DescribeDigitalMessages(const aStation: TStationContext;
+                                        aSession: TSessionDefaults); override;
    public
       (* THE NEW CONTEST DIALOG'S PROMPTS -- uNewContest's, moved here at
          M9a. See TContestBase.DescribeNewContestPrompts. *)
@@ -127,6 +130,8 @@ uses
    uADIFExchange,
    uContestRegistry,
    LOGGRID,
+   uDigitalContestMessages,
+   SysUtils,
    uTR4WStrings;
 
 (* MakrothenQSOPointMethod -- the legacy LOGSTUFF arm for this
@@ -286,6 +291,17 @@ end;
 function TContestMakrothen.CQExchangeDefault(const aStation: TStationContext): string;
 begin
    Result := ' ' + Copy(aStation.MyGrid, 1, 4) + ' ' + Copy(aStation.MyGrid, 1, 4);
+end;
+
+(* MAKROTHEN RTTY (issue 464, 2026-12-14): the four-character grid, twice, and
+  no report -- the exchange its Cabrillo sent column (CabrilloSentGrid) and
+  its CW CQ exchange above state. No sponsor text is on file; the CQ word is
+  TEST, as no source names one. *)
+procedure TContestMakrothen.DescribeDigitalMessages(const aStation: TStationContext;
+                                                    aSession: TSessionDefaults);
+begin
+   StateDigitalMessages(aSession, 'TEST', '', [UpperCase(Copy(aStation.MyGrid, 1, 4))],
+                        ['GRID']);
 end;
 
 (* THE NEW CONTEST DIALOG'S PROMPTS -- uNewContest's two

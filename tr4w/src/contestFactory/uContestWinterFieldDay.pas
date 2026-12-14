@@ -150,6 +150,9 @@ type
       (* SET-UP -- see TContestBase.DescribeSession. *)
       procedure DescribeSession(const aStation: TStationContext;
                                 aSession: TSessionDefaults); override;
+      (* THE DIGITAL (RTTY) MESSAGES -- issue 464; see uDigitalContestMessages. *)
+      procedure DescribeDigitalMessages(const aStation: TStationContext;
+                                        aSession: TSessionDefaults); override;
    public
       (* THE NEW CONTEST DIALOG'S PROMPTS -- uNewContest's, moved here at
          M9a. See TContestBase.DescribeNewContestPrompts. *)
@@ -206,6 +209,7 @@ type
 implementation
 
 uses
+   uDigitalContestMessages,
    uCabrilloExchange,
    uExchangeFields,
    SysUtils, uTR4WStrings, uContestRegistry,
@@ -656,6 +660,18 @@ end;
 function TContestWinterFieldDay.CallHistorySiteName: string;
 begin
    Result := 'WFD';
+end;
+
+(* WINTER FIELD DAY (issue 464, 2026-12-14): it credits digital submodes
+  (UsesMode), so it states Digital messages. The exchange is the CW one this
+  class states in DescribeSession -- MY FD CLASS and MY SECTION -- each twice,
+  no report. The CQ word is WFD, as its CW CQ. *)
+procedure TContestWinterFieldDay.DescribeDigitalMessages(const aStation: TStationContext;
+                                                         aSession: TSessionDefaults);
+begin
+   StateDigitalMessages(aSession, 'WFD', '',
+                        [UpperCase(aStation.MyFDClass), UpperCase(aStation.MySection)],
+                        ['CLASS', 'SECT']);
 end;
 
 initialization

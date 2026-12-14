@@ -133,8 +133,7 @@ uses
 procedure TContestCQWPXRTTY.DescribeDigitalMessages(const aStation: TStationContext;
                                                     aSession: TSessionDefaults);
 begin
-   StateDigitalMessages(aSession, 'WPX',
-      '599 # #', '\ 599 # #', '# #', ['599', '#'], ['RST', 'NR']);
+   StateDigitalMessages(aSession, 'WPX', '599', ['#'], ['NR']);
 end;
 
 procedure TContestCQWPXRTTY.CalculateQSOPoints(var aQso: ContestExchange);

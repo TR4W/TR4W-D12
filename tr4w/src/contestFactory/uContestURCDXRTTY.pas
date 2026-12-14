@@ -148,6 +148,9 @@ type
       (* SET-UP -- see TContestBase.DescribeSession. *)
       procedure DescribeSession(const aStation: TStationContext;
                                 aSession: TSessionDefaults); override;
+      (* THE DIGITAL (RTTY) MESSAGES -- issue 464; see uDigitalContestMessages. *)
+      procedure DescribeDigitalMessages(const aStation: TStationContext;
+                                        aSession: TSessionDefaults); override;
       (* THE NEW CONTEST DIALOG'S PROMPTS -- MY STATE is my territory code. *)
       procedure DescribeNewContestPrompts(aPrompts: TNewContestPrompts); override;
    public
@@ -169,6 +172,7 @@ type
 implementation
 
 uses
+   uDigitalContestMessages,
    SysUtils,
    uExchangeFields,
    uCabrilloExchange,
@@ -534,6 +538,18 @@ end;
 function TContestURCDXRTTY.ExchangeCarriesDomesticQTH: boolean;
 begin
    Result := True;
+end;
+
+(* URC DX RTTY (issue 464, 2026-12-14): the report once and the territory
+  twice -- the rules' "RST followed by a 3-letter territory code" -- as the
+  '&' token (read when sent, MY STATE holding my territory code). Every
+  station sends a territory, so there is no serial branch here, although the
+  CW messages' writer (WriteRSTStateOrQSONumber) falls back to one when MY
+  STATE is empty. The CQ word is TEST: the rules name none. *)
+procedure TContestURCDXRTTY.DescribeDigitalMessages(const aStation: TStationContext;
+                                                    aSession: TSessionDefaults);
+begin
+   StateDigitalMessages(aSession, 'TEST', '599', ['&'], ['QTH']);
 end;
 
 initialization

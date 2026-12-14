@@ -170,8 +170,13 @@ name-known variant, QSL, QSO before, quick QSL, repeat S&P exchange, S&P exchang
 `CQ DIG EXCHANGE` ... aliases, default empty, contest-scoped like the CW/SSB ones) and an EMPTY one falls back to the
 CW text (never for the name-known variant); every other mode gets the CW text exactly as before. Phone has its own
 arms that still read Ssb directly. Contest defaults come from `TContestBase.DescribeDigitalMessages` (separate from
-DescribeSession, so CW set-up is untouched), helper `uDigitalContestMessages.StateDigitalMessages`; four classes
-override it (ARRL RTTY Roundup, CQ WPX RTTY, NAQP RTTY, NA Sprint RTTY). They are APPLIED by
+DescribeSession, so CW set-up is untouched), helper `uDigitalContestMessages.StateDigitalMessages(session, tag,
+report, pieces, labels)`, which composes and DOUBLES every shape itself (NY4I 2026-12-14, the AA4LR/N1MM model:
+CQ `CQ tag \ \ CQ`, S&P exchange `@ 599 EXCH EXCH \`, run exchange `599 EXCH EXCH @` (the call goes first as
+its own message), QSL `@ TU \ CQ`, repeat requests doubled, **NO `DE` in any text**, 599 once). ONLY a contest
+that can be worked in a digital mode states it (NY4I): the Roundup, CQ WPX RTTY, NAQP RTTY, NA Sprint RTTY, CQ WW
+RTTY, URC, WRT, Russian WW Digital, Makrothen, Winter Field Day -- the exact set is
+`uTestDigitalMessages464.Test_OnlyDigitalContestsStateDigitalMessages`. They are APPLIED by
 `FCONTEST.ApplyContestDigitalMessages` at the foot of FoundContest AND at the end of both branches of
 `uLogStore.RestoreDigitalMessageBank` (the restore wipes the Digital row, so set-up alone is lost). The writers skip a
 latched key, so edited=1 rows survive and an unedited row follows a changed class default. `SendDigitalSPCall`

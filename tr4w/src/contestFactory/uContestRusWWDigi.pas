@@ -175,6 +175,9 @@ type
       (* SET-UP -- see TContestBase.DescribeSession. *)
       procedure DescribeSession(const aStation: TStationContext;
                                 aSession: TSessionDefaults); override;
+      (* THE DIGITAL (RTTY) MESSAGES -- issue 464; see uDigitalContestMessages. *)
+      procedure DescribeDigitalMessages(const aStation: TStationContext;
+                                        aSession: TSessionDefaults); override;
       (* THE NEW CONTEST DIALOG'S PROMPTS -- a Russian station's oblast. *)
       procedure DescribeNewContestPrompts(aPrompts: TNewContestPrompts); override;
       function DescribeNewContestHome(out aHome: TNewContestHome): boolean; override;
@@ -199,6 +202,7 @@ type
 implementation
 
 uses
+   uDigitalContestMessages,
    SysUtils,
    uExchangeFields,
    uCabrilloExchange,
@@ -499,6 +503,24 @@ end;
 function TContestRusWWDigi.ExchangeCarriesDomesticQTH: boolean;
 begin
    Result := True;
+end;
+
+(* RUSSIAN WW DIGITAL (issue 464, 2026-12-14; docs/ContestRules/
+  RussianDigital): a Russian station sends RST and its oblast, every other
+  RST and the QSO number -- the report once, the oblast ('&') or the serial
+  ('#') twice. Russian is the same test DescribeSession asks. The CQ word is
+  TEST: the rules name none. *)
+procedure TContestRusWWDigi.DescribeDigitalMessages(const aStation: TStationContext;
+                                                    aSession: TSessionDefaults);
+begin
+   if RussianID(string(aStation.MyCountry)) then
+      begin
+      StateDigitalMessages(aSession, 'TEST', '599', ['&'], ['QTH']);
+      end
+   else
+      begin
+      StateDigitalMessages(aSession, 'TEST', '599', ['#'], ['NR']);
+      end;
 end;
 
 initialization
