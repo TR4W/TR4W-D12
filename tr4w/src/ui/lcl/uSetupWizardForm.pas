@@ -86,6 +86,7 @@ uses
    uExternalLoggerConfig,   // TExternalLoggerDefinition -- the logger draft
    uExternalLoggersForm,    // TExternalLoggersForm -- hosted on the logger page
    uCallbookBase,       // TCallbookRecord
+   uListOrder,          // SplitClusterServer
    uSetupWizard;
 
 type

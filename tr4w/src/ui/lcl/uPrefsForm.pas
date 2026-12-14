@@ -1017,6 +1017,10 @@ type
       FEditTarget: TRadioDefinition;
       FEditClone: TRadioDefinition;
       FEditIsNew: boolean;
+      (* The radio the next RefreshRadioList selects, by NAME: the one just
+        added or renamed, whose new row the sorted list puts anywhere. '' keeps
+        the row that was selected. Read once and cleared. *)
+      FSelectRadioName: string;
 
       // The UDP broadcast settings, edited as a WORKING COPY like every other
       // library here: Cancel throws it away and reloads, Apply writes it and
@@ -1789,6 +1793,7 @@ uses
    uContestFactory,     (* SessionZoneTextSent -- the year the open contest sends;
                            CurrentStation -- the calendar year it is read against *)
    PostUnit,            (* Contest -- the open contest's handle *)
+   uListOrder,          (* the order the radios, profiles and cluster servers are shown in *)
    VC;        // TR4W_TCI_DEBUG (the log-level names moved to uSettingsModel)
 
 var
@@ -2984,7 +2989,9 @@ end;
 
 procedure TPrefsForm.RefreshRadioList;
 var
-   i, keep: integer;
+   i: integer;
+   keep: string;
+   texts, names: array of string;
 begin
    { A REFILL, NOT AN EDIT. Clearing and repopulating a control raises its
      change events, and this form answers those by writing the model FROM the
@@ -2993,21 +3000,26 @@ begin
      it wrong. }
    BeginLoading;
    try
-   keep := lstRadios.ItemIndex;
-   ClearListItems(lstRadios);
+   (* SORTED BY NAME FOR THE OPERATOR (NY4I, 2026-12-14); the store's order is
+     not changed and means nothing -- profiles name their radios, and a row
+     carries its radio's name as its tag. So the selection is kept BY NAME:
+     a row index would land on another radio once the order moves. *)
+   keep := FSelectRadioName;
+   FSelectRadioName := '';
+   if keep = '' then
+      begin
+      keep := SelectedListTag(lstRadios);
+      end;
+   SetLength(texts, FStore.RadioCount);
+   SetLength(names, FStore.RadioCount);
    for i := 0 to FStore.RadioCount - 1 do
       begin
-      AddListItem(lstRadios, FStore.Radio(i).DisplaySummary,
-                  FStore.Radio(i).Name);
+      texts[i] := FStore.Radio(i).DisplaySummary;
+      names[i] := FStore.Radio(i).Name;
       end;
-   if (keep >= 0) and (keep < lstRadios.Items.Count) then
-      begin
-      lstRadios.ItemIndex := keep;
-      end
-   else if lstRadios.Items.Count > 0 then
-      begin
-      lstRadios.ItemIndex := 0;
-      end;
+   FillTaggedListInOrder(lstRadios, texts, names,
+                         SortedOrder(names, @CompareNamesNoCase),
+                         keep, lstRadios.ItemIndex);
    finally
       EndLoading;
    end;
@@ -3461,6 +3473,7 @@ procedure TPrefsForm.RefreshProfileCombo;
 var
    i: integer;
    keep: string;
+   names: array of string;
 begin
    { A REFILL, NOT AN EDIT -- and it has to say so itself, because every caller
      would otherwise have to remember.
@@ -3480,12 +3493,16 @@ begin
       keep := FStore.ActiveProfileName;
       end;
 
-   ClearComboItems(cbxProfile);
+   (* SORTED BY NAME FOR THE OPERATOR (NY4I, 2026-12-14). The store's order is
+     not changed and means nothing: the active profile is kept by NAME
+     (ActiveProfileName) and so is this combo's selection. *)
+   SetLength(names, FStore.ProfileCount);
    for i := 0 to FStore.ProfileCount - 1 do
       begin
-      AddComboItem(cbxProfile, FStore.Profile(i).Name, FStore.Profile(i).Name);
+      names[i] := FStore.Profile(i).Name;
       end;
-   SelectByTag(cbxProfile, keep);
+   FillTaggedComboInOrder(cbxProfile, names, names,
+                          SortedOrder(names, @CompareNamesNoCase), keep);
    if logger.IsDebugEnabled then
       begin
       logger.Debug('[Prefs] profile combo rebuilt: %d profile(s), keep="%s" ' +
@@ -6699,6 +6716,8 @@ begin
       begin
       if FStore.AddRadio(FEditClone, err) then
          begin
+         (* The new radio's row is wherever its name sorts; select it there. *)
+         FSelectRadioName := FEditClone.Name;
          FEditClone := nil;   // the store owns it now
          end
       else
@@ -6720,6 +6739,8 @@ begin
             end;
          end;
       FEditTarget.Assign(FEditClone);
+      (* A rename moves the row; the old name is no longer a tag. *)
+      FSelectRadioName := FEditTarget.Name;
       FreeAndNil(FEditClone);
       end;
 
@@ -8073,7 +8094,7 @@ end;
 function LoadClusterDirectory(const aInto: TStrings): boolean;
 var
    fileName: string;
-   lines: TStringList;
+   lines, kept: TStringList;
    i: integer;
    line: string;
 begin
@@ -8104,6 +8125,7 @@ begin
       end;
 
    lines := TStringList.Create;
+   kept  := TStringList.Create;
    try
       lines.LoadFromFile(fileName);
       for i := 0 to lines.Count - 1 do
@@ -8113,10 +8135,18 @@ begin
          // is hand-maintained and has picked up both over the years.
          if (line <> '') and (line[1] <> ';') and (line[1] <> '#') then
             begin
-            aInto.Add(line);
+            kept.Add(line);
             end;
          end;
+      (* SHOWN SORTED, FILE UNTOUCHED (NY4I, 2026-12-14): host names first and
+        IPv4 addresses after them, by their numbers -- see
+        uListOrder.CompareClusterServers.
+        The file's order means nothing: no caller picks a row by position, and
+        the chosen server is kept as its text (TDXClusterDefinition.Server). *)
+      SortClusterServerLines(kept);
+      aInto.AddStrings(kept);
    finally
+      kept.Free;
       lines.Free;
    end;
    Result := True;

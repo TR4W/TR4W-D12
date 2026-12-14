@@ -490,6 +490,23 @@ procedure SelectByTag(const aCombo: TComboBox; const aTag: string);
 // dropping the operator's setting.
 function HasTag(const aCombo: TComboBox; const aTag: string): boolean;
 function SelectedTag(const aCombo: TComboBox): string;
+
+(* REFILL A TAGGED CONTROL IN A GIVEN ORDER AND KEEP THE CHOSEN ITEM (NY4I,
+  2026-12-14: Preferences' radios and profiles are shown sorted). aOrder holds
+  positions into aTexts/aTags, in display order (uListOrder.SortedOrder makes
+  one). The selection FOLLOWS THE TAG, never the row: aKeepTag is selected
+  wherever the order put it. When it is gone (a removed radio) the list keeps
+  aFallbackRow, clamped to the list, or the first row; the combo falls back to
+  its first row as SelectByTag does. *)
+procedure FillTaggedListInOrder(const aList: TListBox;
+                                const aTexts, aTags: array of string;
+                                const aOrder: array of integer;
+                                const aKeepTag: string;
+                                const aFallbackRow: integer);
+procedure FillTaggedComboInOrder(const aCombo: TComboBox;
+                                 const aTexts, aTags: array of string;
+                                 const aOrder: array of integer;
+                                 const aKeepTag: string);
 // OWNER AND PARENT ARE SEPARATE ARGUMENTS, and they are not the same thing.
 // These helpers used to take one object and use it for both, which is fine
 // while a form is built in code and fatal the moment it is streamed: a .fmx
@@ -1515,6 +1532,68 @@ end;
 function HasTag(const aCombo: TComboBox; const aTag: string): boolean;
 begin
    Result := RowOfTag(aCombo.Items, aTag) >= 0;
+end;
+
+procedure FillTaggedListInOrder(const aList: TListBox;
+                                const aTexts, aTags: array of string;
+                                const aOrder: array of integer;
+                                const aKeepTag: string;
+                                const aFallbackRow: integer);
+var
+   i, row: integer;
+begin
+   aList.Items.BeginUpdate;
+   try
+      ClearListItems(aList);
+      for i := 0 to High(aOrder) do
+         begin
+         AddListItem(aList, aTexts[aOrder[i]], aTags[aOrder[i]]);
+         end;
+   finally
+      aList.Items.EndUpdate;
+   end;
+
+   row := -1;
+   if aKeepTag <> '' then
+      begin
+      row := RowOfTag(aList.Items, aKeepTag);
+      end;
+   if row < 0 then
+      begin
+      row := aFallbackRow;
+      if row >= aList.Items.Count then
+         begin
+         row := aList.Items.Count - 1;
+         end;
+      if row < 0 then
+         begin
+         row := 0;
+         end;
+      end;
+   if aList.Items.Count > 0 then
+      begin
+      aList.ItemIndex := row;
+      end;
+end;
+
+procedure FillTaggedComboInOrder(const aCombo: TComboBox;
+                                 const aTexts, aTags: array of string;
+                                 const aOrder: array of integer;
+                                 const aKeepTag: string);
+var
+   i: integer;
+begin
+   aCombo.Items.BeginUpdate;
+   try
+      ClearComboItems(aCombo);
+      for i := 0 to High(aOrder) do
+         begin
+         AddComboItem(aCombo, aTexts[aOrder[i]], aTags[aOrder[i]]);
+         end;
+   finally
+      aCombo.Items.EndUpdate;
+   end;
+   SelectByTag(aCombo, aKeepTag);
 end;
 
 function SelectedTag(const aCombo: TComboBox): string;

@@ -814,6 +814,8 @@ uses
    uCallbookHamDB       in '..\..\src\uCallbookHamDB.pas',
    uCallbookFactory     in '..\..\src\uCallbookFactory.pas',
    uTestCallbook        in 'uTestCallbook.pas',
+   uListOrder           in '..\..\src\uListOrder.pas',
+   uTestListOrder       in 'uTestListOrder.pas',
    uSetupWizard         in '..\..\src\uSetupWizard.pas',
    uTestSetupWizard     in 'uTestSetupWizard.pas',
    uSetupWizardForm     in '..\..\src\ui\lcl\uSetupWizardForm.pas',
@@ -1350,6 +1352,7 @@ begin
    RegisterSuite(TIcomCIVTests.Create('IcomCIV'));
    RegisterSuite(TRadioBandTests.Create('RadioBand'));
    RegisterSuite(TComboTagTests.Create('ComboTags'));
+   RegisterSuite(TListOrderTests.Create('ListOrder'));
    RegisterSuite(TUnsavedChangesTests.Create('UnsavedChanges'));
    RegisterSuite(TAltPRowTests.Create('AltPRows'));
    RegisterSuite(TListViewSelectionTests.Create('ListViewSelection'));

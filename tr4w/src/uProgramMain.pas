@@ -342,6 +342,7 @@ uses
   uProgramMessageForm,
   uKeyerEditForm,
   uRadioEditForm,
+  uListOrder,         (* the order Preferences shows its lists in *)
   uSetupWizard,       (* SetupWizardDueAtStartup -- the first-run rule *)
   uSetupWizardForm,   (* ShowSetupWizard *)
   uMainForm,

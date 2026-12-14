@@ -161,12 +161,9 @@ function SetupClusterBaseName(const aCluster: TClusterDefinition): string;
   to what the operator typed, never to what the program derived. *)
 function NormalizeGridSquare(const aGrid: string): string;
 
-(* A CLUSTER SERVER AS THE OPERATOR MAY WRITE IT -- 'host', 'host:port', an IP
-  address with or without a port, or a TRCLUSTER.DAT line with a description
-  after the address -- split into the host and the port text.  aPort is ''
-  when none was given.  JoinClusterServer is the spelling the cluster store
-  keeps. *)
-procedure SplitClusterServer(const aText: string; out aHost, aPort: string);
+(* The spelling the cluster store keeps. Its inverse, SplitClusterServer, is
+  uListOrder's (moved there 2026-12-14 so the directory sort reads a line by
+  the same rule). *)
 function JoinClusterServer(const aHost, aPort: string): string;
 
 (* '' (the standard port) or a whole number from 1 to 65535. *)
@@ -753,33 +750,6 @@ begin
                end;
             end;
       end;
-      end;
-end;
-
-procedure SplitClusterServer(const aText: string; out aHost, aPort: string);
-var
-   text: string;
-   i, colon: integer;
-begin
-   text := Trim(aText);
-   (* A TRCLUSTER.DAT line carries a description after the address. *)
-   i := 1;
-   while (i <= Length(text)) and (text[i] > ' ') do
-      begin
-      Inc(i);
-      end;
-   text := Copy(text, 1, i - 1);
-
-   colon := Pos(':', text);
-   if colon > 0 then
-      begin
-      aHost := Copy(text, 1, colon - 1);
-      aPort := Copy(text, colon + 1, MaxInt);
-      end
-   else
-      begin
-      aHost := text;
-      aPort := '';
       end;
 end;
 

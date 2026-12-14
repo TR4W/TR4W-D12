@@ -61,6 +61,7 @@ uses
    uKeyerConfigStore,
    uExternalLoggerConfig,
    uAppStrings,    (* SDefaultClusterName -- the default is translatable *)
+   uListOrder,     (* SplitClusterServer *)
    uSetupWizard;
 
 function PlanText(const aPlan: TSetupPagePlan): string;
