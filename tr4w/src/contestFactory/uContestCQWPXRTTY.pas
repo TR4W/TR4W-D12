@@ -102,6 +102,9 @@ type
       (* SET-UP -- see TContestBase.DescribeSession. *)
       procedure DescribeSession(const aStation: TStationContext;
                                 aSession: TSessionDefaults); override;
+      (* THE DIGITAL (RTTY) MESSAGES -- issue 464. *)
+      procedure DescribeDigitalMessages(const aStation: TStationContext;
+                                        aSession: TSessionDefaults); override;
    public
       (* DOES IT HAVE A PREFIX MULTIPLIER AT THIS STATION? -- see
          TContestBase.HasPrefixMultiplier (M11 S3 part 2). *)
@@ -122,7 +125,17 @@ uses
    uExchangeFields,
    uCabrilloExchange,
    uADIFExchange,
-   uContestRegistry;
+   uContestRegistry,
+   uDigitalContestMessages;
+
+(* CQ WPX RTTY: the report once, the serial twice ('#' is typed by the
+  program). *)
+procedure TContestCQWPXRTTY.DescribeDigitalMessages(const aStation: TStationContext;
+                                                    aSession: TSessionDefaults);
+begin
+   StateDigitalMessages(aSession, 'WPX',
+      '599 # #', '\ 599 # #', '# #', ['599', '#'], ['RST', 'NR']);
+end;
 
 procedure TContestCQWPXRTTY.CalculateQSOPoints(var aQso: ContestExchange);
 var

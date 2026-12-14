@@ -1173,6 +1173,11 @@ type
       svAutoDupeEnableCQ, svAutoDupeEnableSAndP,
       svCQExchangeCW, svSPExchangeCW, svRepeatSPExchangeCW, svQSLCW,
       svQuickQSLCW1, svQSOBeforeCW, svCallOkNowCW,
+      (* THE DIGITAL SET (issue 464): stated by DescribeDigitalMessages,
+         never by DescribeSession, and applied by
+         FCONTEST.ApplyContestDigitalMessages. *)
+      svDigitalCQExchange, svDigitalSPExchange, svDigitalRepeatSPExchange,
+      svDigitalQSL, svDigitalQuickQSL, svDigitalQSOBefore, svDigitalCallOkNow,
       svRSTQSONumberExchangeMemories, svOperatorNameSet);
    TSessionValues = set of TSessionValue;
 
@@ -1362,6 +1367,22 @@ type
       property QuickQSLCW1: string index Ord(svQuickQSLCW1) read GetText write SetText;
       property QSOBeforeCW: string index Ord(svQSOBeforeCW) read GetText write SetText;
       property CallOkNowCW: string index Ord(svCallOkNowCW) read GetText write SetText;
+
+      (* THE DIGITAL EXCHANGE MESSAGES (issue 464), the same seven as above
+         for a Digital (RTTY, PSK) send; see TContestBase.DescribeDigitalMessages. *)
+      property DigitalCQExchange: string index Ord(svDigitalCQExchange)
+         read GetText write SetText;
+      property DigitalSPExchange: string index Ord(svDigitalSPExchange)
+         read GetText write SetText;
+      property DigitalRepeatSPExchange: string index Ord(svDigitalRepeatSPExchange)
+         read GetText write SetText;
+      property DigitalQSL: string index Ord(svDigitalQSL) read GetText write SetText;
+      property DigitalQuickQSL: string index Ord(svDigitalQuickQSL)
+         read GetText write SetText;
+      property DigitalQSOBefore: string index Ord(svDigitalQSOBefore)
+         read GetText write SetText;
+      property DigitalCallOkNow: string index Ord(svDigitalCallOkNow)
+         read GetText write SetText;
 
       (* THE RST-AND-SERIAL EXCHANGE MEMORIES, as FCONTEST's shared set-up
          for that exchange writes them (UK/EI's non-UK station). A shared
@@ -3815,6 +3836,21 @@ type
          contest's FoundContest arm, moved line for line at M7a. *)
       procedure DescribeSession(const aStation: TStationContext;
                                 aSession: TSessionDefaults); virtual;
+
+      (* THE DIGITAL MESSAGE DEFAULTS (issue 464, NY4I 2026-12-13): what an
+         RTTY or other keyboard-mode operator sends on Enter and F-keys,
+         stated apart from DescribeSession because the two have different
+         lifecycles. The session is applied when the contest is set up; the
+         Digital bank is emptied and restored from the log AFTER that
+         (uLogStore.RestoreDigitalMessageBank), so a Digital memory stated in
+         DescribeSession would be wiped. FCONTEST.ApplyContestDigitalMessages
+         applies THIS one, from that restore (the memories) and from set-up
+         (the exchange messages), and never over a key the operator edited.
+         Mode is Digital in every memory stated here. THE BASE STATES
+         NOTHING: such a contest's Digital bank stays the CW copy it was and
+         its Enter paths send the CW messages (uOtherMessages). *)
+      procedure DescribeDigitalMessages(const aStation: TStationContext;
+                                        aSession: TSessionDefaults); virtual;
 
       (* SENDS IN MY STATE'S PLACE ONLY WHAT WAS ENTERED FOR THIS CONTEST: with
          nothing entered, nothing -- so the writers and the function keys send
@@ -9006,6 +9042,12 @@ end;
 
 procedure TContestBase.DescribeSession(const aStation: TStationContext;
                                        aSession: TSessionDefaults);
+begin
+   (* Nothing: see the declaration. *)
+end;
+
+procedure TContestBase.DescribeDigitalMessages(const aStation: TStationContext;
+                                               aSession: TSessionDefaults);
 begin
    (* Nothing: see the declaration. *)
 end;

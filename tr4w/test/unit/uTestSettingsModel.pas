@@ -487,7 +487,7 @@ begin
            moment two settings were added, which is exactly what it is for --
            a derived name that invents a command TR4W never had would start
            claiming a multi-op peer message. *)
-         CheckEquals(334, names.Count,
+         CheckEquals(342, names.Count,
                      'one name per migrated setting, plus the eleven that'
                      + ' answer to more than one -- MY STATE/MY QTH, the'
                      + ' eight mode-less message spellings, and QUICK QSL'
@@ -591,7 +591,10 @@ begin
                      + ' (issue 460 stage 5), 2026-12-13; 334 with DIGITAL'
                      + ' RIGHT CLICK SENDS ENTER, a right-click in the'
                      + ' Digital window runs the main window''s Enter (new,'
-                     + ' no CFGCA row, never shared, issue 460), 2026-12-13');
+                     + ' no CFGCA row, never shared, issue 460), 2026-12-13; 342 with the eight'
+                     + ' DIG message commands (CQ DIG EXCHANGE and the like),'
+                     + ' the Digital set of the Enter messages, issue 464,'
+                     + ' 2026-12-13');
       finally
          names.Free;
       end;
@@ -1968,6 +1971,7 @@ const
       + '"BROADCAST ALL PACKET DATA",'
       + '"CALL HISTORY FILENAME",'
       + '"CALL OK NOW CW MESSAGE",'
+      + '"CALL OK NOW DIG MESSAGE",'
       + '"CALL OK NOW MESSAGE",'
       + '"CALL OK NOW SSB MESSAGE",'
       + '"CALL WINDOW SHOW ALL SPOTS",'
@@ -1998,6 +2002,8 @@ const
       + '"COUNT DOMESTIC COUNTRIES",'
       + '"CQ CW EXCHANGE",'
       + '"CQ CW EXCHANGE NAME KNOWN",'
+      + '"CQ DIG EXCHANGE",'
+      + '"CQ DIG EXCHANGE NAME KNOWN",'
       + '"CQ EXCHANGE",'
       + '"CQ EXCHANGE NAME KNOWN",'
       + '"CQ SSB EXCHANGE",'
@@ -2141,10 +2147,12 @@ const
       + '"PTT TX INHIBIT BEEP",'
       + '"PTT VIA COMMANDS",'
       + '"QSL CW MESSAGE",'
+      + '"QSL DIG MESSAGE",'
       + '"QSL MESSAGE",'
       + '"QSL MODE",'
       + '"QSL SSB MESSAGE",'
       + '"QSO BEFORE CW MESSAGE",'
+      + '"QSO BEFORE DIG MESSAGE",'
       + '"QSO BEFORE MESSAGE",'
       + '"QSO BEFORE SSB MESSAGE",'
       + '"QSO BY BAND",'
@@ -2163,6 +2171,7 @@ const
       + '"QUESTION MARK CHAR",'
       + '"QUICK QSL CW MESSAGE",'
       + '"QUICK QSL CW MESSAGE1",'
+      + '"QUICK QSL DIG MESSAGE",'
       + '"QUICK QSL KEY 1",'
       + '"QUICK QSL KEY 2",'
       + '"QUICK QSL MESSAGE 1",'
@@ -2175,6 +2184,7 @@ const
       + '"RATE DISPLAY",'
       + '"REMAINING MULT DISPLAY MODE",'
       + '"REPEAT S&P CW EXCHANGE",'
+      + '"REPEAT S&P DIG EXCHANGE",'
       + '"REPEAT S&P EXCHANGE",'
       + '"REPEAT S&P SSB EXCHANGE",'
       + '"REVERSE INITIAL EX",'
@@ -2182,6 +2192,7 @@ const
       + '"ROTATOR PORT",'
       + '"ROTATOR TYPE",'
       + '"S&P CW EXCHANGE",'
+      + '"S&P DIG EXCHANGE",'
       + '"S&P EXCHANGE",'
       + '"S&P SSB EXCHANGE",'
       + '"SAY HI ENABLE",'

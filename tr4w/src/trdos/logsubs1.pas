@@ -81,6 +81,10 @@ procedure CheckTwoRadioState(Action: TwoRadioAction);
 function SendCrypticMessage(Message: Str160): boolean;
 procedure SendCorrectCallIfNeeded;
 function Send73Message: boolean;
+(* THE DIGITAL S&P CALL, for Enter (MainUnit.Send_DE) and F1 alike (issue 464):
+  the Digital exchange bank's F1 when it holds text, else the old hard-coded
+  line. See uOtherMessages.DigitalSPCallMessage. *)
+function SendDigitalSPCall: boolean;
 procedure AddOnCQExchange;
 procedure SwapRadios;
 
@@ -96,7 +100,9 @@ uses
   uRadioRegistry,   // the rc* capability members (re-exported for using units)
   LOGSUBS2,
   uSettingsModel,   // Settings.Cw -- the CW settings that are not session state
-  uMessageText,     // MessageChainsOrCommands -- the brace words (2026-11-20)
+  uOtherMessages,   // OtherMessageToSend -- the eight templates by mode (issue 464)
+  uRoverState,      // RovingCall -- the call on the air (issues 133, 87)
+  uMessageText,   // MessageChainsOrCommands -- the brace words (2026-11-20)
   uDigitalEngine,   // ActiveDigitalEngine.Abort -- Digital chaining (issue #460)
   MainUnit;
 
@@ -510,23 +516,26 @@ begin
            end;
         end;
 
-     if (Settings.Messages.CqExchangeCwNameKnown <> '') and Settings.SayHi.Enable then
+     (* THE CW ARM IS ALSO DIGITAL'S (issue 464): OtherMessageToSend answers
+       the Cw text in every mode but Digital, and the Digital text (the Cw
+       one when that is empty) in Digital. *)
+     if (OtherMessageToSend(omkCqExchangeNameKnown, ActiveMode) <> '') and Settings.SayHi.Enable then
         begin
         Name := UpperCase(CD.GetName(RootCall(CallsignICameBackTo)));
         if (Name = '') or (Name = 'CLUB') then
            begin
-           SendCrypticMessage(UTF8Encode(Settings.Messages.CqExchangeCw))
+           SendCrypticMessage(UTF8Encode(OtherMessageToSend(omkCqExchange, ActiveMode)))
            end
             //Additional_CW_Message.ADD_Message:=Settings.Messages.CqExchangeCw
         else
            begin
-           SendCrypticMessage(UTF8Encode(Settings.Messages.CqExchangeCwNameKnown));
+           SendCrypticMessage(UTF8Encode(OtherMessageToSend(omkCqExchangeNameKnown, ActiveMode)));
            end;
         //Additional_CW_Message.ADD_Message:=Settings.Messages.CqExchangeCwNameKnown;
         end
      else
         begin
-        SendCrypticMessage(UTF8Encode(Settings.Messages.CqExchangeCw));
+        SendCrypticMessage(UTF8Encode(OtherMessageToSend(omkCqExchange, ActiveMode)));
         //Additional_CW_Message.ADD_Message:=Settings.Messages.CqExchangeCw;
         end;
 
@@ -553,7 +562,7 @@ begin
         end
      else
         begin
-        s := UTF8Encode(Settings.Messages.CallOkNowCw);
+        s := UTF8Encode(OtherMessageToSend(omkCallOkNow, ActiveMode));
         end;
      //    CallsignICameBackTo := ReceivedData.Callsign;
      end;
@@ -578,7 +587,7 @@ begin
            end
         else
            begin
-           Result := SendCrypticMessage(UTF8Encode(s + Settings.Messages.QslCw));
+           Result := SendCrypticMessage(UTF8Encode(s + OtherMessageToSend(omkQsl, ActiveMode)));
            end;
         AutoQSLCount := Settings.Message.AutoQslInterval;
         end
@@ -590,7 +599,7 @@ begin
            end
         else
            begin
-           Result := SendCrypticMessage(UTF8Encode(s + Settings.Messages.QuickQslCw1));
+           Result := SendCrypticMessage(UTF8Encode(s + OtherMessageToSend(omkQuickQsl, ActiveMode)));
            end;
 
         end
@@ -605,16 +614,25 @@ begin
      else
        if OnDeckCall <> '' then
           begin
-          Result := SendCrypticMessage(UTF8Encode(s + Settings.Messages.QuickQslCw1))
+          Result := SendCrypticMessage(UTF8Encode(s + OtherMessageToSend(omkQuickQsl, ActiveMode)))
           end
          else
             begin
-            Result := SendCrypticMessage(UTF8Encode(s + Settings.Messages.QslCw));
+            Result := SendCrypticMessage(UTF8Encode(s + OtherMessageToSend(omkQsl, ActiveMode)));
             end;
      end;
 
 
   SeventyThreeMessageSent := Result;
+end;
+
+function SendDigitalSPCall: boolean;
+begin
+   Result := SendCrypticMessage(UTF8Encode(
+      DigitalSPCallMessage(string(GetEXMemoryString(Digital, F1)),
+                           Settings.Message.DeEnable,
+                           string(CallWindowString),
+                           RovingCall(Settings.My.Call))));
 end;
 
 procedure SendCorrectCallIfNeeded;
@@ -624,7 +642,7 @@ begin
      begin
      if Settings.Message.Enable then
         begin
-        SendCrypticMessage(UTF8Encode(Settings.Messages.CallOkNowCw));
+        SendCrypticMessage(UTF8Encode(OtherMessageToSend(omkCallOkNow, ActiveMode)));
         end;
 
      CallsignICameBackTo := ReceivedData.Callsign;
@@ -970,16 +988,19 @@ begin
 
         F2Pressed:
           begin
-            if ActiveMode = CW then
-              if ExchangeHasBeenSent and (Settings.Messages.RepeatSpExchangeCw <> '')
-                then
-                 begin
-                 SendCrypticMessage(UTF8Encode(Settings.Messages.RepeatSpExchangeCw))
-                 end
-              else
-                 begin
-                 SendCrypticMessage(UTF8Encode(Settings.Messages.SpExchangeCw))
-                 end
+            (* DIGITAL IS A CW-STYLE KEYBOARD SEND (issue 464): it sent the
+              Ssb text -- a .WAV name -- from this arm before. *)
+            if ActiveMode in [CW, Digital] then
+               begin
+               if ExchangeHasBeenSent and (OtherMessageToSend(omkRepeatSpExchange, ActiveMode) <> '') then
+                  begin
+                  SendCrypticMessage(UTF8Encode(OtherMessageToSend(omkRepeatSpExchange, ActiveMode)))
+                  end
+               else
+                  begin
+                  SendCrypticMessage(UTF8Encode(OtherMessageToSend(omkSpExchange, ActiveMode)))
+                  end;
+               end
             else if ExchangeHasBeenSent and (Settings.Messages.RepeatSpExchangeSsb
               <> '') then
                begin
@@ -1000,9 +1021,9 @@ begin
                begin
                SetUpToSendOnInactiveRadio;
 
-               if ActiveMode = CW then
+               if ActiveMode in [CW, Digital] then
                   begin
-                  SendCrypticMessage(UTF8Encode(Settings.Messages.SpExchangeCw))
+                  SendCrypticMessage(UTF8Encode(OtherMessageToSend(omkSpExchange, ActiveMode)))
                   end
                else
                   begin

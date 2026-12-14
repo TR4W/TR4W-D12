@@ -2440,10 +2440,16 @@ begin
       if rows.Count = 0 then
          begin
          SeedDigitalMemoriesFromCW;
+         (* THE CONTEST'S OWN DIGITAL DEFAULTS OVER THE COPY (issue 464): the
+           keys its DescribeDigitalMessages states, unlatched like the copy
+           (a default is not an operator statement), so a later class change
+           reaches an unedited row. *)
+         ApplyContestDigitalMessages;
          if logger <> nil then
             begin
             logger.Info('[LogStore] the log has no digital message bank -- ' +
-                        'seeded from the CW bank (issue #460)');
+                        'seeded from the CW bank, then the contest''s digital ' +
+                        'defaults (issues 460, 464)');
             end;
          Exit;
          end;
@@ -2489,6 +2495,11 @@ begin
                end;
             end;
          end;
+      (* THE CONTEST'S DIGITAL DEFAULTS, AFTER THE ROWS (issue 464): the
+        writers skip every key just latched (edited=1), so an operator's text
+        stands, and an unedited row -- a CW copy from before this, or an
+        older default -- takes the class's current one. *)
+      ApplyContestDigitalMessages;
    finally
       rows.Free;
    end;

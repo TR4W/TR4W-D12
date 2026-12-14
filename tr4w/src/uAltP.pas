@@ -114,7 +114,8 @@ implementation
 
 uses MainUnit,
   uSettingsModel,   { Settings.Messages, Settings.Cw -- the message templates }
-  uAltPForm;   { the view -- see ShowAltP }
+  uOtherMessages,   { the eight templates by kind and mode (issue 464) }
+  uAltPForm;  { the view -- see ShowAltP }
 
 function MessageWindowTitle(const aBase: string; aWindow: MesWindowType;
                             aMode: ModeType): string;
@@ -136,10 +137,10 @@ begin
       setName := TC_MESSAGESETOTHER;
       end;
    end;
-   (* DIGITAL HAS ITS OWN CQ AND EX BANKS SINCE ISSUE #460, named by the
-     .cfg spelling 'DIG' (not translated, like 'CW' and 'SSB'). The OTHER
-     messages have no digital set: digital still shows the CW ones. *)
-   if (aMode = Digital) and (aWindow <> OtherMsgWin) then
+   (* DIGITAL HAS ITS OWN CQ AND EX BANKS SINCE ISSUE #460, and ITS OWN
+     OTHER MESSAGES SINCE ISSUE 464, named by the .cfg spelling 'DIG' (not
+     translated, like 'CW' and 'SSB'). *)
+   if aMode = Digital then
       begin
       modeName := 'DIG';
       end
@@ -173,31 +174,14 @@ end;
 function OtherMessageText(aIndex: integer; aMode: ModeType): AnsiString;
 begin
    Result := '';
-   if aMode = Phone then
+   if (aIndex >= Ord(Low(TOtherMessageKind))) and
+      (aIndex <= Ord(High(TOtherMessageKind))) then
       begin
-      case aIndex of
-         0: Result := UTF8Encode(Settings.Messages.CallOkNowSsb);
-         1: Result := UTF8Encode(Settings.Messages.CqExchangeSsb);
-         2: Result := UTF8Encode(Settings.Messages.CqExchangeSsbNameKnown);
-         3: Result := UTF8Encode(Settings.Messages.QslSsb);
-         4: Result := UTF8Encode(Settings.Messages.QsoBeforeSsb);
-         5: Result := UTF8Encode(Settings.Messages.QuickQslSsb);
-         6: Result := UTF8Encode(Settings.Messages.RepeatSpExchangeSsb);
-         7: Result := UTF8Encode(Settings.Messages.SpExchangeSsb);
-         end;
-      end
-   else
-      begin
-      case aIndex of
-         0: Result := UTF8Encode(Settings.Messages.CallOkNowCw);
-         1: Result := UTF8Encode(Settings.Messages.CqExchangeCw);
-         2: Result := UTF8Encode(Settings.Messages.CqExchangeCwNameKnown);
-         3: Result := UTF8Encode(Settings.Messages.QslCw);
-         4: Result := UTF8Encode(Settings.Messages.QsoBeforeCw);
-         5: Result := UTF8Encode(Settings.Messages.QuickQslCw1);
-         6: Result := UTF8Encode(Settings.Messages.RepeatSpExchangeCw);
-         7: Result := UTF8Encode(Settings.Messages.SpExchangeCw);
-         end;
+      (* The window lists what is STORED (an empty Digital row shows empty so
+        it can be edited), which is OtherMessageRaw; the row order is the
+        kind's order. *)
+      Result := UTF8Encode(OtherMessageRaw(Settings, TOtherMessageKind(aIndex),
+                                           aMode));
       end;
 end;
 
@@ -271,13 +255,9 @@ begin
   (* DIGITAL IS ITS OWN CQ/EX BANK SINCE ISSUE #460: the rows read the
     Digital memories and are named 'CQ DIG MEMORY ..', which the editor's OK
     hands to TryApplyMessageCommand, so an edit lands in the Digital bank.
-    The OTHER messages have no digital set, so that window keeps the CW ones
-    (OtherMessageText's mode and the 'CQ CW EXCHANGE' names). *)
+    The OTHER messages have a digital set too since issue 464 ('CQ DIG
+    EXCHANGE' ...), so no window folds Digital into CW any more. *)
   TempMode := MessageMode;
-  if (TempMode = Digital) and (mt = OtherMsgWin) then
-     begin
-     TempMode := CW;
-     end;
 
   case TempMode of
     CW: ModeString := 'CW';
@@ -315,7 +295,7 @@ begin
           AltPAddRow(RowCommand, RowMessage, '', -1);
           end;
 
-       if TempMode = CW then
+       if TempMode in [CW, Digital] then
           begin
           for TempInt := 0 to NumberOfOtherShortMessages - 1 do
              begin

@@ -80,6 +80,9 @@ type
       (* SET-UP -- see TContestBase.DescribeSession. *)
       procedure DescribeSession(const aStation: TStationContext;
                                 aSession: TSessionDefaults); override;
+      (* THE DIGITAL (RTTY) MESSAGES -- issue 464. *)
+      procedure DescribeDigitalMessages(const aStation: TStationContext;
+                                        aSession: TSessionDefaults); override;
    public
       (* THE NEW CONTEST DIALOG'S PROMPTS -- uNewContest's, moved here at
          M9a. See TContestBase.DescribeNewContestPrompts. *)
@@ -120,7 +123,22 @@ uses
    uADIFExchange,
    uDXMultiplierKey,
    uContestRegistry, uContestFixedPoints,
-   uTR4WStrings;
+   uTR4WStrings,
+   SysUtils,
+   uDigitalContestMessages;
+
+(* NA Sprint: serial, name, place, no report -- and the serial is typed by the
+  program ('#'). See uContestNAQPRTTY.DescribeDigitalMessages. *)
+procedure TContestNASprintRTTY.DescribeDigitalMessages(const aStation: TStationContext;
+                                                       aSession: TSessionDefaults);
+var
+   name: string;
+begin
+   name := UpperCase(aStation.MyName);
+   StateDigitalMessages(aSession, 'NA',
+      '# ' + name + ' &', '\ # ' + name + ' &', '# # ' + name + ' ' + name + ' & &',
+      ['#', name, '&'], ['NR', 'NAME', 'QTH']);
+end;
 
 procedure TContestNASprintRTTY.CalculateQSOPoints(var aQso: ContestExchange);
 begin

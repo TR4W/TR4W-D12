@@ -2839,3 +2839,43 @@ msgctxt "TC_HELP_DIGITAL_RIGHT_CLICK_SENDS_ENTER"
 msgid "When TRUE, a right-click in the Digital window does what Enter does in the main window: it sends the next message and logs the QSO as Enter would. Shift or Ctrl with the right-click always opens the window's menu, where this option is ticked or cleared. Default FALSE: a right-click opens the menu."
 msgstr ""
 
+#. Config command: CALL OK NOW DIG MESSAGE
+msgctxt "TC_HELP_CALL_OK_NOW_DIG_MESSAGE"
+msgid "The message sent in Digital mode (RTTY, PSK31) when the call you sent is corrected. Empty means the CW message is used. Programmed via Alt+P. The Digital set starts empty, a contest may fill it, and a value you set stays."
+msgstr ""
+
+#. Config command: CQ DIG EXCHANGE
+msgctxt "TC_HELP_CQ_DIG_EXCHANGE"
+msgid "The Digital message (RTTY, PSK31) sent as your CQ exchange when you press Enter on a call you answered. Empty means the CW CQ exchange is used. Programmed via Alt+P. A contest may fill it with a text meant for RTTY; a value you set stays."
+msgstr ""
+
+#. Config command: CQ DIG EXCHANGE NAME KNOWN
+msgctxt "TC_HELP_CQ_DIG_EXCHANGE_NAME_KNOWN"
+msgid "Alternate Digital CQ exchange message sent when the name of the calling station is known. Empty means the plain Digital CQ exchange is sent. Programmed via Alt+P."
+msgstr ""
+
+#. Config command: QSL DIG MESSAGE
+msgctxt "TC_HELP_QSL_DIG_MESSAGE"
+msgid "The Digital message (RTTY, PSK31) sent to confirm a QSO. Empty means the CW QSL message is used. Programmed via Alt+P."
+msgstr ""
+
+#. Config command: QSO BEFORE DIG MESSAGE
+msgctxt "TC_HELP_QSO_BEFORE_DIG_MESSAGE"
+msgid "The Digital message (RTTY, PSK31) sent after the call of a station already worked. Empty means the CW message is used. Programmed via Alt+P."
+msgstr ""
+
+#. Config command: QUICK QSL DIG MESSAGE
+msgctxt "TC_HELP_QUICK_QSL_DIG_MESSAGE"
+msgid "The Digital message (RTTY, PSK31) sent by the quick QSL key. Empty means the CW quick QSL message is used. Programmed via Alt+P."
+msgstr ""
+
+#. Config command: REPEAT S&P DIG EXCHANGE
+msgctxt "TC_HELP_REPEAT_S_P_DIG_EXCHANGE"
+msgid "The Digital message (RTTY, PSK31) sent as the search and pounce exchange when the exchange has already been sent to this station. Empty means the CW message is used. Programmed via Alt+P."
+msgstr ""
+
+#. Config command: S&P DIG EXCHANGE
+msgctxt "TC_HELP_S_P_DIG_EXCHANGE"
+msgid "The Digital message (RTTY, PSK31) sent as your search and pounce exchange. Empty means the CW message is used. Programmed via Alt+P. A contest may fill it with a text meant for RTTY; a value you set stays."
+msgstr ""
+

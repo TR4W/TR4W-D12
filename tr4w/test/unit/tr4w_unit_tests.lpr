@@ -324,6 +324,7 @@ uses
    ComPortEnumerator in '..\..\src\ComPortEnumerator.pas',
    uPortAddress in '..\..\src\uPortAddress.pas',
    uSettingsModel in '..\..\src\uSettingsModel.pas',
+   uOtherMessages in '..\..\src\uOtherMessages.pas',
    uPrefsSearch in '..\..\src\uPrefsSearch.pas',
    uCWFraming in '..\..\src\radioFactory\uCWFraming.pas',
    uRadioLinkRetry in '..\..\src\uRadioLinkRetry.pas',
@@ -478,6 +479,7 @@ uses
    uContestCWOps in '..\..\src\contestFactory\uContestCWOps.pas',
    uContestNAQPCW in '..\..\src\contestFactory\uContestNAQPCW.pas',
    uContestNAQPSSB in '..\..\src\contestFactory\uContestNAQPSSB.pas',
+   uDigitalContestMessages in '..\..\src\contestFactory\uDigitalContestMessages.pas',
    uContestNAQPRTTY in '..\..\src\contestFactory\uContestNAQPRTTY.pas',
    uContestNCCCSprint in '..\..\src\contestFactory\uContestNCCCSprint.pas',
    uContestUkrainianDX in '..\..\src\contestFactory\uContestUkrainianDX.pas',
@@ -655,6 +657,7 @@ uses
    uTestFldigiEngine in 'uTestFldigiEngine.pas',
    uTestDigitalEngine in 'uTestDigitalEngine.pas',
    uTestDigitalWiring in 'uTestDigitalWiring.pas',
+   uTestDigitalMessages464 in 'uTestDigitalMessages464.pas',
    uTestDigitalSettings in 'uTestDigitalSettings.pas',
    uTestDigitalText in 'uTestDigitalText.pas',
    uExchangeShape in '..\..\src\domain\uExchangeShape.pas',
@@ -1575,6 +1578,7 @@ begin
    RegisterSuite(TCWKeyerTests.Create('CWKeyer'));
    RegisterSuite(TDigitalEngineTests.Create('DigitalEngine'));
    RegisterSuite(TDigitalWiringTests.Create('DigitalWiring'));
+   RegisterSuite(TDigitalMessages464Tests.Create('DigitalMessages464'));
    RegisterSuite(TDigitalSettingsTests.Create('DigitalSettings'));
    RegisterSuite(TDigitalProgramTests.Create('DigitalProgram'));
    RegisterSuite(TDigitalTextTests.Create('DigitalText'));

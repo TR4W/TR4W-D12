@@ -8593,3 +8593,12 @@ Preferences > MMTTY: the row is now "Digital program" (DIGITAL PROGRAM PATH; MMT
 - [ ] **A refused port is quick.** fldigi not running: time how long the window takes to open (the probe of a closed loopback port on Windows); say so on issue 460 if it is over half a second.
 - [ ] **MMTTY unchanged.** Digital engine MMTTY, Digital program = MMTTY.EXE: opening the window starts MMTTY as before (`-t -s -u -r`), and RTTY works as before.
 - [ ] **Empty path.** Clear the Digital program row: opening the MMTTY window goes to Preferences at that row, as before.
+
+## Added 2026-12-13 -- Digital Enter messages and RTTY contest defaults (issue 464; integrations, contest-factory)
+
+Unit tests pin the text each RTTY contest states and what the send path renders, through a stand-in engine. What only a running fldigi or MMTTY can say:
+
+- [ ] **#464, a fresh line.** Digital messages begin with CR LF (the FRESH_LINE in uDigitalContestMessages) and end with a space. Send an F-key and an Enter-driven message on RTTY through MMTTY and through fldigi: does each start on a new line, with no blank line doubled and no stray character from the end marker? fldigi adds ^r once at the end of a message; MMTTY adds nothing. If a doubled blank line shows, say so on #464 and the CR LF moves.
+- [ ] **#464, Enter in CQ mode on RTTY.** ARRL RTTY Roundup, run: Enter after the exchange sends the call (as before) then the exchange text with no RST repeated; confirm what goes out is the Digital CQ exchange, not the CW one, in both engines.
+- [ ] **#464, Enter in S&P on RTTY.** Enter sends the S&P call line from the Digital exchange F1 (and the hard-coded `CR LF call DE mycall mycall` only when that is empty and DE ENABLE is on); the second Enter sends the S&P exchange. Check both engines.
+- [ ] **#464, the 73 / QSL and QSO-before messages in Digital.** Log a QSO on RTTY with the QSL message on: the Digital QSL goes out, not the CW one.

@@ -349,13 +349,13 @@ begin
                string(MessageWindowTitle('List', CQMsgWin, CW)));
    (* CHANGED DELIBERATELY, issue #460: digital has its own CQ/EX banks
      (it showed the CW memories, and the title said CW). Its OTHER messages
-     are still the CW ones. *)
+     have a digital set too since issue 464. *)
    CheckEquals('List: Search and pounce / Exchange (DIG)',
                string(MessageWindowTitle('List', ExMsgWin, Digital)),
                'digital shows its own memories');
-   CheckEquals('List: Other messages (CW)',
+   CheckEquals('List: Other messages (DIG)',
                string(MessageWindowTitle('List', OtherMsgWin, Digital)),
-               'digital''s other messages are the CW ones');
+               'digital''s other messages are its own (issue 464)');
    CheckEquals('List: Other messages (SSB)',
                string(MessageWindowTitle('List', OtherMsgWin, Phone)));
 end;

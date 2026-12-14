@@ -162,6 +162,22 @@ RST+Name+QTH shape (read from the declared fields) the text is the report AS WSJ
 alone as before. The typed side is `logstuff.ReadWSJTXTypedExchange` (see contest-scoring.md). Every other class shape
 is unchanged. A WSJT-X dB report is `uWSJTXReport.WSJTXReadDBReport` (-30..+50).
 
+## Enter-driven messages in Digital use the DIGITAL set (issue 464, 2026-12-13; UNBENCHED)
+
+`uOtherMessages` is the ONE selection of the eight "other" templates (call-ok-now, CQ exchange and its
+name-known variant, QSL, QSO before, quick QSL, repeat S&P exchange, S&P exchange) by kind and mode.
+`OtherMessageToSend(kind, ActiveMode)`: Digital reads `Settings.Messages.*Digital` (8 new properties,
+`CQ DIG EXCHANGE` ... aliases, default empty, contest-scoped like the CW/SSB ones) and an EMPTY one falls back to the
+CW text (never for the name-known variant); every other mode gets the CW text exactly as before. Phone has its own
+arms that still read Ssb directly. Contest defaults come from `TContestBase.DescribeDigitalMessages` (separate from
+DescribeSession, so CW set-up is untouched), helper `uDigitalContestMessages.StateDigitalMessages`; four classes
+override it (ARRL RTTY Roundup, CQ WPX RTTY, NAQP RTTY, NA Sprint RTTY). They are APPLIED by
+`FCONTEST.ApplyContestDigitalMessages` at the foot of FoundContest AND at the end of both branches of
+`uLogStore.RestoreDigitalMessageBank` (the restore wipes the Digital row, so set-up alone is lost). The writers skip a
+latched key, so edited=1 rows survive and an unedited row follows a changed class default. `SendDigitalSPCall`
+(logsubs1) is Enter's and F1's S&P call, the Digital exchange F1 or the old hard-coded line when empty, DE ENABLE
+honoured. Framing: no `^`, no `>`, literal spaces, a leading CR LF on primary messages (bench item: fldigi and MMTTY).
+
 ## One path turns another program's ADIF into a logged QSO: `uInboundQso` (issue 45, 2026-11-22)
 
 `ParseInboundADIF` (clear, `MainUnit.ParseSessionADIFRecord`, locate the call, DX QTH / prefix) and

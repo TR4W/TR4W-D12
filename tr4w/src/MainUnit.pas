@@ -889,7 +889,8 @@ uses
    jwawinuser,       // AllowSetForegroundWindow -- FPC's Windows unit lacks it
 {$ENDIF}
    uSettingsModel,   // Settings -- where retired CFGCA rows live
-   uQTCSeries,       (* QTCRecordCounts, QTCSeriesHighWater -- LoadinLog *)
+   uOtherMessages,   // OtherMessageToSend -- the eight templates by mode (issue 464)
+   uQTCSeries,      (* QTCRecordCounts, QTCSeriesHighWater -- LoadinLog *)
    Version,          (* TR4W_WEBSITE -- Help > Home Page *)
    uCategoryWindow,  (* CategoryOpeningWindow -- issue 201 *)
    uFreqTimeFormat,  (* FormatHourMinute, FormatFullTime -- ShowUTCClock *)
@@ -2839,7 +2840,7 @@ begin
 
      if ActiveMode in [CW, Digital] then
 
-       if not SendCrypticMessage(UTF8Encode(Settings.Messages.SpExchangeCw)) then
+       if not SendCrypticMessage(UTF8Encode(OtherMessageToSend(omkSpExchange, ActiveMode))) then
           begin
           Exit;
           end;
@@ -2932,10 +2933,9 @@ begin
 
   if ActiveMode = Digital then
      begin
-     (* UTF8Encode STATED, as the other sends of MY CALL here: the text is
-       UnicodeString and the sender's parameter a ShortString. *)
-     SendCrypticMessage(UTF8Encode(#13#10 + CallWindowString + ' DE ' +
-       RovingCall(Settings.My.Call) + ' ' + RovingCall(Settings.My.Call)))
+     (* ONE FUNCTION FOR ENTER AND F1 (issue 464): the Digital S&P call
+       message, DE ENABLE honoured, the old text only when it is empty. *)
+     SendDigitalSPCall;
      end
 
   else
@@ -2986,7 +2986,7 @@ begin
               end
            else if Settings.Message.Enable and not BeSilent then
               begin
-              SendCrypticMessage(UTF8Encode(CallWindowString + ' ' + Settings.Messages.QsoBeforeCw));
+              SendCrypticMessage(UTF8Encode(CallWindowString + ' ' + OtherMessageToSend(omkQsoBefore, ActiveMode)));
               end;
            end;
         // else
@@ -11049,7 +11049,7 @@ begin
                 end
              else
                 begin
-                SendCrypticMessage(UTF8Encode(Settings.Messages.QuickQslCw1));
+                SendCrypticMessage(UTF8Encode(OtherMessageToSend(omkQuickQsl, ActiveMode)));
                 end;
              end;
           if Key = Settings.Message.QuickQslKey2 then

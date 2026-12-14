@@ -116,6 +116,11 @@ procedure ClearContestSentState;
 
 function FoundContest(CMD: ShortString): boolean;
 
+(* THE ACTIVE CONTEST'S DIGITAL MESSAGES (issue 464): the Digital function-key
+  defaults and the eight Digital OTHER messages. uLogStore calls it at the end
+  of RestoreDigitalMessageBank. See the body. *)
+procedure ApplyContestDigitalMessages;
+
 (* THE INITIAL EXCHANGE THE SESSION RUNS -- issue 391 (INITIAL EXCHANGE
   SOURCE). THE ONE PLACE the operator's override is applied.
 
@@ -746,12 +751,104 @@ end;
   its order), the messages, then the operator name set when asked for. No
   value here reads another, and no arm wrote one value twice except a
   memory, whose order the list keeps. *)
+procedure ApplySessionMemories(aSession: TSessionDefaults);
+var
+  i: integer;
+  memory: TSessionMemory;
+begin
+  (* A key the operator edited is skipped by the SetContestDefault* writers;
+    the list keeps its order, so a later entry for a key wins. *)
+  for i := 0 to aSession.MemoryCount - 1 do
+     begin
+     memory := aSession.Memory(i);
+     case memory.Bank of
+       smbCQ:
+         begin
+         SetContestDefaultCQMemoryString(memory.Mode, EngineMemoryKey(memory.Key), UTF8Encode(memory.Text));
+         end;
+       smbExchange:
+         begin
+         SetContestDefaultEXMemoryString(memory.Mode, EngineMemoryKey(memory.Key), UTF8Encode(memory.Text));
+         end;
+       smbExchangeCaption:
+         begin
+         SetContestDefaultEXCaptionMemoryString(memory.Mode, EngineMemoryKey(memory.Key), UTF8Encode(memory.Text));
+         end;
+     end;
+     end;
+end;
+
+(* THE CONTEST'S DIGITAL MESSAGES (issue 464, NY4I 2026-12-13): what
+  TContestBase.DescribeDigitalMessages states, applied -- the Digital
+  function-key memories through the same writers a contest's CW ones use
+  (so a key the operator edited, edited=1 in the log, is never overwritten),
+  and the eight Digital OTHER messages into Settings.Messages unless the
+  operator stated that command. Called at the foot of FoundContest AND at the
+  end of uLogStore.RestoreDigitalMessageBank: the restore clears the Digital
+  row (ClearMemoryRow) and seeds it from CW, so a default written only by
+  set-up would be wiped. Idempotent. *)
+procedure ApplyDigitalMessagesOf(contest: TContestBase);
+var
+  session: TSessionDefaults;
+begin
+  if contest = nil then
+     begin
+     Exit;
+     end;
+  session := TSessionDefaults.Create;
+  try
+     contest.DescribeDigitalMessages(CurrentStation, session);
+     ApplySessionMemories(session);
+     (* SEVEN OF THE EIGHT ARE WRITTEN, EMPTY INCLUDED, so leaving a contest
+       that stated them for one that does not leaves nothing of the first
+       behind (an empty one sends the CW text: uOtherMessages). The
+       name-known one is never stated by a contest and is left alone. *)
+     if not Settings.CommandIsStated('CQ DIG EXCHANGE') then
+        begin
+        Settings.Messages.CqExchangeDigital := session.DigitalCQExchange;
+        end;
+     if not Settings.CommandIsStated('S&P DIG EXCHANGE') then
+        begin
+        Settings.Messages.SpExchangeDigital := session.DigitalSPExchange;
+        end;
+     if not Settings.CommandIsStated('REPEAT S&P DIG EXCHANGE') then
+        begin
+        Settings.Messages.RepeatSpExchangeDigital := session.DigitalRepeatSPExchange;
+        end;
+     if not Settings.CommandIsStated('QSL DIG MESSAGE') then
+        begin
+        Settings.Messages.QslDigital := session.DigitalQSL;
+        end;
+     if not Settings.CommandIsStated('QUICK QSL DIG MESSAGE') then
+        begin
+        Settings.Messages.QuickQslDigital := session.DigitalQuickQSL;
+        end;
+     if not Settings.CommandIsStated('QSO BEFORE DIG MESSAGE') then
+        begin
+        Settings.Messages.QsoBeforeDigital := session.DigitalQSOBefore;
+        end;
+     if not Settings.CommandIsStated('CALL OK NOW DIG MESSAGE') then
+        begin
+        Settings.Messages.CallOkNowDigital := session.DigitalCallOkNow;
+        end;
+  finally
+     session.Free;
+  end;
+end;
+
+(* ActiveContest can free and rebuild the contest object on every call, so
+  FoundContest -- which holds its definition -- calls ApplyDigitalMessagesOf
+  with it, and the log restore asks the active contest here. *)
+procedure ApplyContestDigitalMessages;
+begin
+  ApplyDigitalMessagesOf(ActiveContest(Contest));
+end;
+
 procedure ApplySessionDefaults(aContest: TContestBase;
                                aSession: TSessionDefaults;
                                var aDomesticFileName: string);
 var
   i: integer;
-  memory: TSessionMemory;
 begin
   if aSession.IsStated(svExchange) then
      begin
@@ -897,24 +994,7 @@ begin
      SetUpRSTQSONumberExchange(ContestDefaultSignalReport(aContest));
      end;
 
-  for i := 0 to aSession.MemoryCount - 1 do
-     begin
-     memory := aSession.Memory(i);
-     case memory.Bank of
-       smbCQ:
-         begin
-         SetContestDefaultCQMemoryString(memory.Mode, EngineMemoryKey(memory.Key), UTF8Encode(memory.Text));
-         end;
-       smbExchange:
-         begin
-         SetContestDefaultEXMemoryString(memory.Mode, EngineMemoryKey(memory.Key), UTF8Encode(memory.Text));
-         end;
-       smbExchangeCaption:
-         begin
-         SetContestDefaultEXCaptionMemoryString(memory.Mode, EngineMemoryKey(memory.Key), UTF8Encode(memory.Text));
-         end;
-     end;
-     end;
+  ApplySessionMemories(aSession);
 
   if aSession.IsStated(svCQExchangeCW) then
      begin
@@ -1143,6 +1223,9 @@ begin
      try
         definition.DescribeSession(CurrentStation, session);
         ApplySessionDefaults(definition, session, TempDomesticQTHDataFileName);
+        (* THE DIGITAL SET (issue 464) rides here too, so a contest set up
+          without a log restore has it; the restore applies it again. *)
+        ApplyDigitalMessagesOf(definition);
         (* SO AN EMPTY LIST IS REPORTED ONLY WHERE IT IS WRONG -- a contest
           that states none (CQ WW) runs on an empty one by design. *)
         DomesticCountries.RecordContestSetUp(

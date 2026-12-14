@@ -288,7 +288,8 @@ uses
    uPortAddress,   // TPortKind -- see the radio port kind accessors
    uPlatformFonts, // UninstallPrivateFont -- the gate lives there, not here
   uSettingsModel,     // Settings.ExternalLogger -- see the note in logstuff
-  uTR4WConfigFile,    (* SaveSettingsAtExit, TR4WConfigFileName -- ExitProgram *)
+  uOtherMessages,     // OtherMessageToSend -- the eight templates by mode (issue 464)
+  uTR4WConfigFile,   (* SaveSettingsAtExit, TR4WConfigFileName -- ExitProgram *)
   uMainForm,         // the editable log is an LCL virtual list
   uLogSearchForm,     // LogSearchRefreshIfOpen -- Search is non-modal
   uProcessCommand,
@@ -1627,16 +1628,9 @@ begin
              else
                if ActiveMode = Digital then
                   begin
-                  if Settings.Message.DeEnable then     // wli issue 277
-                     begin
-                     SendCrypticMessage(UTF8Encode(CallWindowString + ' DE ' +
-                       RovingCall(Settings.My.Call) + ' ' + RovingCall(Settings.My.Call)))
-                     end
-                  else
-                     begin
-                     SendCrypticMessage(UTF8Encode(CallWindowString + ' ' +
-                       RovingCall(Settings.My.Call) + ' ' + RovingCall(Settings.My.Call)));
-                     end;
+                  (* The same function Enter uses (issue 464); wli issue 277
+                    is its DE ENABLE fallback. *)
+                  SendDigitalSPCall;
                   end
                else
                   begin
@@ -1671,29 +1665,30 @@ begin
                    begin
                    FlushCWBuffer;
                    end;
-              if ExchangeHasBeenSent and (Settings.Messages.RepeatSpExchangeCw <> '') then
+              (* THE CW MESSAGES, OR DIGITAL'S OWN (issue 464): see uOtherMessages. *)
+              if ExchangeHasBeenSent and (OtherMessageToSend(omkRepeatSpExchange, ActiveMode) <> '') then
                  begin
-                 SendCrypticMessage(UTF8Encode(Settings.Messages.RepeatSpExchangeCw))
+                 SendCrypticMessage(UTF8Encode(OtherMessageToSend(omkRepeatSpExchange, ActiveMode)))
                  end
               else
                  begin
                  if (ActiveWindow = CallWindow) and
                    (CallWindowString = '') and (ExchangeWindowString = '') then
                     begin
-                    if Settings.Messages.RepeatSpExchangeCw <> '' then
+                    if OtherMessageToSend(omkRepeatSpExchange, ActiveMode) <> '' then
                        begin
-                       SendCrypticMessage(UTF8Encode(Settings.Messages.RepeatSpExchangeCw))
+                       SendCrypticMessage(UTF8Encode(OtherMessageToSend(omkRepeatSpExchange, ActiveMode)))
                        end
                     else
                        begin
-                       SendCrypticMessage(UTF8Encode(Settings.Messages.SpExchangeCw));
+                       SendCrypticMessage(UTF8Encode(OtherMessageToSend(omkSpExchange, ActiveMode)));
                        end;
                     KeyStamp(ExtendedKey);
                     Exit;
                     end
                  else
                     begin
-                    SendCrypticMessage(UTF8Encode(Settings.Messages.SpExchangeCw));
+                    SendCrypticMessage(UTF8Encode(OtherMessageToSend(omkSpExchange, ActiveMode)));
                     end;
                  end;
               end

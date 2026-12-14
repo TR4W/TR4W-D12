@@ -3991,6 +3991,14 @@ type
       FRepeatSpExchangeSsb: string;
       FSpExchangeCw: string;
       FSpExchangeSsb: string;
+      FCallOkNowDigital: string;
+      FCqExchangeDigital: string;
+      FCqExchangeDigitalNameKnown: string;
+      FQslDigital: string;
+      FQsoBeforeDigital: string;
+      FQuickQslDigital: string;
+      FRepeatSpExchangeDigital: string;
+      FSpExchangeDigital: string;
    public
       constructor Create;
       class function IsContestScoped: boolean; override;
@@ -4045,6 +4053,28 @@ type
       property SpExchangeCw: string read FSpExchangeCw write FSpExchangeCw;
       // Was SearchAndPouncePhoneExchange. S&P SSB EXCHANGE.
       property SpExchangeSsb: string read FSpExchangeSsb write FSpExchangeSsb;
+      (* THE DIGITAL SET (issue 464, NY4I 2026-12-13): what Enter sends in
+        Digital mode, beside the CW and SSB sets. Every one is EMPTY unless a
+        contest class stated a default (TSessionDefaults) or the operator
+        edited it in Alt-P ('CQ DIG EXCHANGE' ...), and an empty one means
+        "send the CW text", so a contest with no digital wording keeps
+        sending what it always sent (uOtherMessages.OtherMessageForSend). The
+        command names say DIG, the Alt-P and CQ DIG MEMORY spelling. *)
+      property CallOkNowDigital: string
+         read FCallOkNowDigital write FCallOkNowDigital;
+      property CqExchangeDigital: string
+         read FCqExchangeDigital write FCqExchangeDigital;
+      property CqExchangeDigitalNameKnown: string
+         read FCqExchangeDigitalNameKnown write FCqExchangeDigitalNameKnown;
+      property QslDigital: string read FQslDigital write FQslDigital;
+      property QsoBeforeDigital: string
+         read FQsoBeforeDigital write FQsoBeforeDigital;
+      property QuickQslDigital: string
+         read FQuickQslDigital write FQuickQslDigital;
+      property RepeatSpExchangeDigital: string
+         read FRepeatSpExchangeDigital write FRepeatSpExchangeDigital;
+      property SpExchangeDigital: string
+         read FSpExchangeDigital write FSpExchangeDigital;
    end;
 
    TR4WSettings = class(TPersistent)
@@ -6478,6 +6508,15 @@ begin
    FRepeatSpExchangeSsb    := 'RPTSPEX.WAV';
    FSpExchangeCw           := '';
    FSpExchangeSsb          := 'SAPEXCHG.WAV';
+   (* The Digital set starts empty: see the note on the properties. *)
+   FCallOkNowDigital           := '';
+   FCqExchangeDigital          := '';
+   FCqExchangeDigitalNameKnown := '';
+   FQslDigital                 := '';
+   FQsoBeforeDigital           := '';
+   FQuickQslDigital            := '';
+   FRepeatSpExchangeDigital    := '';
+   FSpExchangeDigital          := '';
 end;
 
 class function TMessageTemplateSettings.IsContestScoped: boolean;
@@ -7270,6 +7309,17 @@ begin
    Alias('S&P CW EXCHANGE',             'Messages.SpExchangeCw');
    AlsoKnownAs('S&P EXCHANGE',          'Messages.SpExchangeCw');
    Alias('S&P SSB EXCHANGE',            'Messages.SpExchangeSsb');
+
+   (* THE DIGITAL SET (issue 464): the mode word is DIG, as in CQ DIG MEMORY
+     F1 and the Alt-P window's rows (uAltP builds these names with 'DIG'). *)
+   Alias('CALL OK NOW DIG MESSAGE',     'Messages.CallOkNowDigital');
+   Alias('CQ DIG EXCHANGE',             'Messages.CqExchangeDigital');
+   Alias('CQ DIG EXCHANGE NAME KNOWN',  'Messages.CqExchangeDigitalNameKnown');
+   Alias('QSL DIG MESSAGE',             'Messages.QslDigital');
+   Alias('QSO BEFORE DIG MESSAGE',      'Messages.QsoBeforeDigital');
+   Alias('QUICK QSL DIG MESSAGE',       'Messages.QuickQslDigital');
+   Alias('REPEAT S&P DIG EXCHANGE',     'Messages.RepeatSpExchangeDigital');
+   Alias('S&P DIG EXCHANGE',            'Messages.SpExchangeDigital');
 end;
 
 function TR4WSettings.PathForCommand(const aCommand: string): string;

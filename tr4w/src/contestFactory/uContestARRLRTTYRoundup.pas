@@ -108,6 +108,9 @@ type
       (* SET-UP -- see TContestBase.DescribeSession. *)
       procedure DescribeSession(const aStation: TStationContext;
                                 aSession: TSessionDefaults); override;
+      (* THE DIGITAL (RTTY) MESSAGES -- issue 464. *)
+      procedure DescribeDigitalMessages(const aStation: TStationContext;
+                                        aSession: TSessionDefaults); override;
    public
       (* THE NEW CONTEST DIALOG'S PROMPTS -- uNewContest's, moved here at
          M9a. See TContestBase.DescribeNewContestPrompts. *)
@@ -158,7 +161,31 @@ uses
    SysUtils, uContestRegistry, uContestFixedPoints,
    (* SNewContestBox* -- the box names what is sent (issue 167). *)
    uAppStrings,
-   uTR4WStrings;
+   uTR4WStrings,
+   uDigitalContestMessages;
+
+(* ARRL RTTY Roundup: the report once and the place twice -- the state ('&',
+  read when sent) for a W/VE station, the serial ('#') for everyone else, the
+  rule the shared writer (WriteRSTStateOrQSONumber) applies: a station that
+  has a sent state sends it. Decided here from the set-up's state; an entrant
+  who sets MY STATE afterwards is followed at the next log open. *)
+procedure TContestARRLRTTYRoundup.DescribeDigitalMessages(const aStation: TStationContext;
+                                                          aSession: TSessionDefaults);
+var
+   place: string;
+begin
+   if aStation.MyState <> '' then
+      begin
+      place := '&';
+      end
+   else
+      begin
+      place := '#';
+      end;
+   StateDigitalMessages(aSession, 'RU',
+      '599 ' + place + ' ' + place, '\ 599 ' + place + ' ' + place,
+      place + ' ' + place, ['599', place], ['RST', 'QTH']);
+end;
 
 procedure TContestARRLRTTYRoundup.CalculateQSOPoints(var aQso: ContestExchange);
 begin

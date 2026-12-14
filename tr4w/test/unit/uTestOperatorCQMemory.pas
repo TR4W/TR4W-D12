@@ -132,6 +132,11 @@ type
       procedure Test_460_TheDigitalBankIsSeededOnceAndNeverOverwritten;
       procedure Test_460_ACfgDKeyNamesTheDigitalRow;
       procedure Test_460_TheCWAndPhoneWalkSkipsADigitalRow;
+      (* Issue 464: a contest's own Digital defaults, through the log. *)
+      procedure Test_464_AFreshLogSeedsEachRTTYContestsDigitalBank;
+      procedure Test_464_AnEditedDigitalRowSurvivesAndAnUneditedOneFollowsTheClass;
+      procedure Test_464_ACWContestsDigitalBankStaysTheCWCopy;
+      procedure Test_464_AStatedDigitalOtherMessageSurvivesTheRestore;
       (* The program's memories, captions and messages, kept and put back. *)
       procedure SaveProgramMemories;
       procedure RestoreProgramMemories;
@@ -171,7 +176,8 @@ uses
    Tree,
    uSettingsModel,
    FCONTEST,
-   cfgdef,               (* UpdateSAndPF1Caption -- startup's last default writer *)
+   PostUnit,             (* Contest -- the active contest's handle *)
+   cfgdef,             (* UpdateSAndPF1Caption -- startup's last default writer *)
    uCFG,                 (* CFGCommandValueAsString *)
    uContestRegistry,
    uContestBase,         (* the default signal reports *)
@@ -1409,6 +1415,221 @@ begin
       CheckEquals('DIGITAL ROW', string(GetCQMemoryString(Digital, F6)), 'only into Digital');
       CheckEquals('GOOD', string(GetCQMemoryString(CW, F7)), 'the CW row restores');
    finally
+      RestoreProgramMemories;
+      ScrubTestLog(fn);
+   end;
+end;
+
+(* ISSUE 464 -- THE DIGITAL MESSAGES THE FOUR RTTY CONTESTS STATE, through
+   the log's own open: a log with no DIGITAL row is seeded from CW and then
+   the contest's Digital defaults go over the copy. Pinned for each contest:
+   the CQ line is a fresh line, no key holds the CW-style '^' or '>' (the
+   engines key a '^' literally), NAQP and NA Sprint say no report anywhere
+   and the other two say 599 once, and nothing is latched (a default is not an
+   operator statement). *)
+procedure TOperatorCQMemoryTests.Test_464_AFreshLogSeedsEachRTTYContestsDigitalBank;
+const
+   CONTESTS: array[0..3] of ContestType =
+      (NAQSORTTY, NASPRINTRTTY, CQWPXRTTY, ARRL_RTTY_ROUNDUP);
+var
+   fn: string;
+   i: integer;
+   k: AnsiChar;
+   txt, all: string;
+   savedContest: TContestHandle;
+   savedName, savedState: string;
+begin
+   BeginTest('#464: a fresh log seeds each RTTY contest''s Digital bank');
+   SaveProgramMemories;
+   savedContest := Contest;
+   savedName := Settings.My.Name;
+   savedState := Settings.My.State;
+   try
+      Settings.My.Name := 'TOM';
+      Settings.My.State := 'FL';
+      for i := Low(CONTESTS) to High(CONTESTS) do
+         begin
+         Contest := ContestHandleOf(CONTESTS[i]);
+         fn := TempLog('rtty464_' + IntToStr(i) + '.db');
+         try
+            MakeTestContestLog(fn, ContestHandleOf(CONTESTS[i]), '');
+            ForgetMemoryStatementsOfOtherContests(ContestHandleOf(CONTESTS[i]));
+            ClearMemoryRow(CW);
+            ClearMemoryRow(Digital);
+            SetCQMemoryString(CW, F1, 'CQ^NA \ \ NA>');
+            SetEXMemoryString(CW, F5, '@ DE \ 599 5');
+            RestoreFrom(fn);
+
+            CheckTrue(Pos(#13#10 + 'CQ ', string(GetCQMemoryString(Digital, F1))) = 1,
+                      ContestId(ContestHandleOf(CONTESTS[i])) + ': CQ F1 is a fresh line then CQ');
+            all := '';
+            for k := F1 to AltF12 do
+               begin
+               txt := string(GetCQMemoryString(Digital, k)) + string(GetEXMemoryString(Digital, k));
+               all := all + txt;
+               CheckFalse(CQMemoryIsOperatorStated(Digital, k),
+                          'a contest default is not an operator statement');
+               CheckTrue(Pos('DE', txt) = 0, 'no DE in key ' + IntToStr(Ord(k)));
+               end;
+            all := all + string(Settings.Messages.CqExchangeDigital) +
+                   string(Settings.Messages.SpExchangeDigital) +
+                   string(Settings.Messages.RepeatSpExchangeDigital) +
+                   string(Settings.Messages.QslDigital) +
+                   string(Settings.Messages.QuickQslDigital) +
+                   string(Settings.Messages.QsoBeforeDigital) +
+                   string(Settings.Messages.CallOkNowDigital);
+            CheckTrue(Pos('^', all) = 0, 'no ^ anywhere in the Digital set');
+            CheckTrue(Pos('>', all) = 0, 'no > anywhere in the Digital set');
+            CheckTrue(Pos('_', all) = 0, 'no _ anywhere in the Digital set');
+            CheckTrue(string(Settings.Messages.CqExchangeDigital) <> '', 'a run exchange');
+            CheckTrue(string(Settings.Messages.SpExchangeDigital) <> '', 'an S&P exchange');
+            CheckTrue(string(Settings.Messages.RepeatSpExchangeDigital) <> '', 'a repeat');
+            if CONTESTS[i] in [NAQSORTTY, NASPRINTRTTY] then
+               begin
+               CheckTrue(Pos('599', all) = 0, 'no RST where the contest sends none');
+               end
+            else
+               begin
+               CheckTrue(Pos('599', string(Settings.Messages.CqExchangeDigital)) > 0,
+                         'the run exchange carries the report');
+               CheckEquals(1, Length(string(Settings.Messages.CqExchangeDigital)) -
+                  Length(StringReplace(string(Settings.Messages.CqExchangeDigital),
+                                       '599', '', [rfReplaceAll])) - 2,
+                  'the report is sent once');
+               end;
+            (* CW's own keys are not touched by the Digital set. *)
+            CheckEquals('CQ^NA \ \ NA>', string(GetCQMemoryString(CW, F1)), 'CW F1 untouched');
+            CheckEquals('@ DE \ 599 5', string(GetEXMemoryString(CW, F5)), 'CW EX F5 untouched');
+         finally
+            ScrubTestLog(fn);
+         end;
+         end;
+   finally
+      Contest := savedContest;
+      Settings.My.Name := savedName;
+      Settings.My.State := savedState;
+      Settings.Messages.CqExchangeDigital := '';
+      Settings.Messages.SpExchangeDigital := '';
+      Settings.Messages.RepeatSpExchangeDigital := '';
+      Settings.Messages.QslDigital := '';
+      Settings.Messages.QuickQslDigital := '';
+      Settings.Messages.QsoBeforeDigital := '';
+      Settings.Messages.CallOkNowDigital := '';
+      RestoreProgramMemories;
+   end;
+end;
+
+(* A REOPENED LOG: an operator-edited Digital key (edited = 1) is exactly
+   what he left; an UNEDITED key stored from an older default is the class's
+   CURRENT default (a later change of a default reaches a log already seeded). *)
+procedure TOperatorCQMemoryTests.Test_464_AnEditedDigitalRowSurvivesAndAnUneditedOneFollowsTheClass;
+var
+   fn: string;
+   text, caption: string;
+   edited: integer;
+   savedContest: TContestHandle;
+   fresh: string;
+begin
+   BeginTest('#464: an edited Digital row survives, an unedited one follows the class');
+   SaveProgramMemories;
+   savedContest := Contest;
+   fn := TempLog('rtty464b.db');
+   try
+      Contest := ContestHandleOf(NAQSORTTY);
+      MakeTestContestLog(fn, ContestHandleOf(NAQSORTTY), '');
+      ForgetMemoryStatementsOfOtherContests(ContestHandleOf(NAQSORTTY));
+      ClearMemoryRow(Digital);
+      RestoreFrom(fn);
+      fresh := string(GetCQMemoryString(Digital, F2));
+      CheckTrue(fresh <> '', 'a seeded F2');
+
+      CheckTrue(TryApplyMessageCommand('CQ DIG MEMORY F1', 'MY OWN CQ'), 'the edit');
+      SetCQMemoryString(Digital, F2, 'AN OLDER DEFAULT');
+      CaptureTo(fn);
+      CheckTrue(ReadMessageRow(fn, 'CQ', 'DIGITAL', 'F1', text, caption, edited), 'F1 row');
+      CheckEquals(1, edited, 'F1 stored edited');
+      CheckTrue(ReadMessageRow(fn, 'CQ', 'DIGITAL', 'F2', text, caption, edited), 'F2 row');
+      CheckEquals(0, edited, 'F2 stored unedited');
+      CheckEquals('AN OLDER DEFAULT', text, 'with the older text');
+
+      (* THE NEXT RUN OF THE PROGRAM. *)
+      ForgetMemoryStatementsOfOtherContests(NoContest);
+      SetCQMemoryString(Digital, F1, 'X');
+      SetCQMemoryString(Digital, F2, 'X');
+      ForgetMemoryStatementsOfOtherContests(ContestHandleOf(NAQSORTTY));
+      RestoreFrom(fn);
+      CheckEquals('MY OWN CQ', string(GetCQMemoryString(Digital, F1)),
+                  'the operator''s CQ is what he left');
+      CheckTrue(CQMemoryIsOperatorStated(Digital, F1), 'and latched');
+      CheckEquals(fresh, string(GetCQMemoryString(Digital, F2)),
+                  'an unedited key follows the class''s current default');
+      CheckFalse(CQMemoryIsOperatorStated(Digital, F2), 'unlatched');
+   finally
+      Contest := savedContest;
+      RestoreProgramMemories;
+      ScrubTestLog(fn);
+   end;
+end;
+
+(* A CONTEST THAT STATES NO DIGITAL MESSAGES (a CW contest) keeps issue 460's
+   plain copy of the CW bank, and its Digital OTHER messages stay empty, so
+   every Enter path falls back to the CW text as it always did. *)
+procedure TOperatorCQMemoryTests.Test_464_ACWContestsDigitalBankStaysTheCWCopy;
+var
+   fn: string;
+   savedContest: TContestHandle;
+begin
+   BeginTest('#464: a CW contest''s Digital bank stays the CW copy');
+   SaveProgramMemories;
+   savedContest := Contest;
+   fn := TempLog('rtty464c.db');
+   try
+      Contest := ContestHandleOf(CQWPXCW);
+      MakeTestContestLog(fn, ContestHandleOf(CQWPXCW), '');
+      ForgetMemoryStatementsOfOtherContests(ContestHandleOf(CQWPXCW));
+      ClearMemoryRow(CW);
+      ClearMemoryRow(Digital);
+      SetCQMemoryString(CW, F1, 'SEED CQ');
+      Settings.Messages.CqExchangeDigital := 'LEFT BY A PRIOR CONTEST';
+      RestoreFrom(fn);
+      CheckEquals('SEED CQ', string(GetCQMemoryString(Digital, F1)), 'the CW copy');
+      CheckEquals('', string(Settings.Messages.CqExchangeDigital),
+                  'a contest with none leaves nothing of another''s');
+   finally
+      Contest := savedContest;
+      RestoreProgramMemories;
+      ScrubTestLog(fn);
+   end;
+end;
+
+(* AN OPERATOR-STATED DIGITAL OTHER MESSAGE is not rewritten by the contest's
+   default when the log reopens. *)
+procedure TOperatorCQMemoryTests.Test_464_AStatedDigitalOtherMessageSurvivesTheRestore;
+var
+   fn: string;
+   savedContest: TContestHandle;
+begin
+   BeginTest('#464: a stated Digital other message survives the restore');
+   SaveProgramMemories;
+   savedContest := Contest;
+   fn := TempLog('rtty464d.db');
+   try
+      Contest := ContestHandleOf(NAQSORTTY);
+      MakeTestContestLog(fn, ContestHandleOf(NAQSORTTY), '');
+      ForgetMemoryStatementsOfOtherContests(ContestHandleOf(NAQSORTTY));
+      Settings.Messages.CqExchangeDigital := 'MY EXCHANGE';
+      Settings.SetCommandStated('CQ DIG EXCHANGE', True);
+      ClearMemoryRow(Digital);
+      RestoreFrom(fn);
+      CheckEquals('MY EXCHANGE', string(Settings.Messages.CqExchangeDigital),
+                  'the stated message stands');
+      CheckTrue(string(Settings.Messages.SpExchangeDigital) <> '',
+                'an unstated one takes the contest''s default');
+   finally
+      Settings.SetCommandStated('CQ DIG EXCHANGE', False);
+      Settings.Messages.CqExchangeDigital := '';
+      Settings.Messages.SpExchangeDigital := '';
+      Contest := savedContest;
       RestoreProgramMemories;
       ScrubTestLog(fn);
    end;
@@ -2999,6 +3220,10 @@ begin
    Test_460_TheDigitalBankIsSeededOnceAndNeverOverwritten;
    Test_460_ACfgDKeyNamesTheDigitalRow;
    Test_460_TheCWAndPhoneWalkSkipsADigitalRow;
+   Test_464_AFreshLogSeedsEachRTTYContestsDigitalBank;
+   Test_464_AnEditedDigitalRowSurvivesAndAnUneditedOneFollowsTheClass;
+   Test_464_ACWContestsDigitalBankStaysTheCWCopy;
+   Test_464_AStatedDigitalOtherMessageSurvivesTheRestore;
    Test_R3_ARestoredEditIsCapturedAsAnEditAgain;
    (* LAST: the reopen sets the log's contest up, as R3's does. *)
    Test_429_ImportCoversEveryOtherMessage;

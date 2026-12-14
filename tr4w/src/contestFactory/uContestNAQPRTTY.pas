@@ -102,6 +102,9 @@ type
       (* SET-UP -- see TContestBase.DescribeSession. *)
       procedure DescribeSession(const aStation: TStationContext;
                                 aSession: TSessionDefaults); override;
+      (* THE DIGITAL (RTTY) MESSAGES -- issue 464. Name and place, no RST. *)
+      procedure DescribeDigitalMessages(const aStation: TStationContext;
+                                        aSession: TSessionDefaults); override;
    public
       (* THE NEW CONTEST DIALOG'S PROMPTS -- uNewContest's, moved here at
          M9a. See TContestBase.DescribeNewContestPrompts. *)
@@ -147,7 +150,23 @@ uses
    uDXMultiplierKey,
    SysUtils, uContestRegistry, uContestFixedPoints,
    uTR4WStrings,
-   uCanonicalExchange;
+   uCanonicalExchange,
+   uDigitalContestMessages;
+
+(* NAQP's exchange is the NAME and the place, and no report. The place is the
+  '&' token (the state SENT, read when the message goes out, so a change to
+  MY STATE or a rover's place follows). The name is the station's, upper
+  case, from the set-up (uTestContestDigitalMessages pins the text). *)
+procedure TContestNAQPRTTY.DescribeDigitalMessages(const aStation: TStationContext;
+                                                   aSession: TSessionDefaults);
+var
+   name: string;
+begin
+   name := UpperCase(aStation.MyName);
+   StateDigitalMessages(aSession, 'NAQP',
+      name + ' &', '\ ' + name + ' &', name + ' ' + name + ' & &',
+      [name, '&'], ['NAME', 'QTH']);
+end;
 
 procedure TContestNAQPRTTY.CalculateQSOPoints(var aQso: ContestExchange);
 begin
