@@ -28,9 +28,15 @@
   which is what sets TADIFRecordTemps.FromWSJTX. The multiplier is pinned
   through the real sheet (Sheet.SetMultFlags), and the rescore through
   RecomputeQSOScoring, the loop body of the Rescore menu. "No distance is
-  measured" cannot be proven by the points alone -- LOGGRID gives a non-grid
-  distance 0, which also scores 1 -- so it is also pinned by reading the
-  class's source: the grid test comes before GetDistanceBetweenGrids. *)
+  measured" cannot be proven by the points alone -- the sphere gives a
+  non-grid distance 0, which also scores 1 -- so it is also pinned by reading
+  the class's source: the grid test comes before WWDigiQSOPoints.
+
+  THE DISTANCE RULE (docs/ContestRules/wwdigi26_eng.md, section IV, 2026-12-14):
+  1 + (km div 3000) between the four-character square centres on the default
+  sphere. The sponsor's "5541 km = 2 points" names no grids, so the
+  boundaries are pinned with real squares whose sphere distance falls just
+  either side of 3000 and 6000 km, the km asserted beside the points. *)
 unit uTestContestWWDigi;
 
 {$I ..\..\src\tr4w.inc}
@@ -42,6 +48,9 @@ uses
 
 type
    TContestWWDigiTests = class(TTestCase)
+   private
+      procedure CheckPair(const aMyGrid, aTheirGrid: string;
+                          aExpectedKm: double; aExpectedPoints: integer);
    protected
       procedure Test_AWSJTXRecordWithNoGridIsLoggedZZ00;
       procedure Test_AWSJTXRecordWithAGridIsUnchanged;
@@ -52,6 +61,9 @@ type
       procedure Test_TypedZZ00IsStillRefused;
       procedure Test_TheRescoreGivesZZ00OnePoint;
       procedure Test_ARRLDigiKeepsABlankGridBlank;
+      procedure Test_PointsChangeAtEach3000KmOnTheSphere;
+      procedure Test_TheSameSquareIsOnePointHoweverWritten;
+      procedure Test_RadiusOfEarthMovesNoPoints;
    public
       procedure RunAllTests; override;
    end;
@@ -67,7 +79,8 @@ uses
    uContestWWDigi,
    uInboundQso,
    uADIF,
-   LogGrid,
+   uGridDistance,        (* GridSphericalCosineKm, DEFAULT_GRID_SPHERE_RADIUS_KM *)
+   uSettingsModel,       (* Settings.GridMap.RadiusOfEarth *)
    LogDupe,
    LogStuff,             (* Sheet *)
    uMults,
@@ -208,7 +221,7 @@ begin
    (* The routine's own closing end is the first one at the line's start. *)
    body := Copy(body, 1, Pos(#10 + 'end;', body));
    gridTest := Pos('IsGoodLookingGrid', body);
-   distance := Pos('GetDistanceBetweenGrids', body);
+   distance := Pos('WWDigiQSOPoints', body);
    CheckTrue(gridTest > 0, 'CalculateQSOPoints asks whether the grid is one');
    CheckTrue(distance > gridTest, 'and asks it before any distance is measured');
 end;
@@ -222,8 +235,9 @@ begin
    BeginTest('WW Digi: a real grid scores 1 + km div 3000, typed or imported');
    c := Make(WWDIGI, StationAt('EL98'));
    try
-      expected := (GetDistanceBetweenGrids('EL98', 'JO40') div 3000) + 1;
-      CheckTrue(expected > 1, 'EL98 to JO40 is more than 3000 km');
+      (* EL98 -> JO40 is 7605.8 km on the sphere: 1 + 2. *)
+      expected := 3;
+      CheckEquals(expected, WWDigiQSOPoints('EL98', 'JO40'), 'EL98 to JO40: 1 + 7605 div 3000');
 
       qso := TypedDigiQso('JO40');
       c.ScoreQSO(qso);
@@ -389,6 +403,91 @@ begin
    end;
 end;
 
+(* THE QSO POINTS THE CLASS GIVES a typed QSO received from aTheirGrid by a
+   station at aMyGrid -- the whole path, ScoreQSO to CalculateQSOPoints. *)
+function ClassPoints(const aMyGrid, aTheirGrid: string): integer;
+var
+   c: TContestBase;
+   qso: ContestExchange;
+begin
+   c := Make(WWDIGI, StationAt(aMyGrid));
+   try
+      qso := TypedDigiQso(aTheirGrid);
+      c.ScoreQSO(qso);
+      Result := qso.QSOPoints;
+   finally
+      c.Free;
+      end;
+end;
+
+(* ONE BOUNDARY PAIR: the sphere's km (to a hundredth) and the points, both
+   through WWDigiQSOPoints and through the class. *)
+procedure TContestWWDigiTests.CheckPair(const aMyGrid, aTheirGrid: string;
+                                        aExpectedKm: double; aExpectedPoints: integer);
+var
+   km: double;
+   name: string;
+begin
+   name := aMyGrid + ' -> ' + aTheirGrid;
+   km := GridSphericalCosineKm(aMyGrid, aTheirGrid, DEFAULT_GRID_SPHERE_RADIUS_KM);
+   Check(Abs(km - aExpectedKm) < 0.01,
+         name + ': ' + FloatToStr(km) + ' km on the sphere, expected ' +
+         FloatToStr(aExpectedKm));
+   CheckEquals(aExpectedPoints, WWDigiQSOPoints(aMyGrid, aTheirGrid),
+               name + ': WWDigiQSOPoints');
+   CheckEquals(aExpectedPoints, ClassPoints(aMyGrid, aTheirGrid),
+               name + ': the class');
+end;
+
+(* THE SPONSOR'S STEP, at real squares just either side of 3000 and 6000 km
+   on the default sphere. FN31 -> DO54 is 2998.2 km here and was 3006 km
+   (2 points) on LOGGRID's ellipsoid from the 'LL' sub-square: the pair the
+   move changes. *)
+procedure TContestWWDigiTests.Test_PointsChangeAtEach3000KmOnTheSphere;
+begin
+   BeginTest('WW Digi: 1 + km div 3000 between square centres on the sphere');
+   CheckPair('FN31', 'EL30', 2998.7063, 1);
+   CheckPair('FN31', 'DO54', 2998.2236, 1);
+   CheckPair('FN31', 'HN10', 3001.4077, 2);
+   CheckPair('FN31', 'LQ08', 5998.6043, 2);
+   CheckPair('FN31', 'DI58', 6000.3368, 3);
+end;
+
+(* THE SAME SQUARE IS 0 km, 1 point -- and a six-character grid is measured
+   at its FOUR-character square's centre, so EL98 and EL98ab are one square,
+   on either side. *)
+procedure TContestWWDigiTests.Test_TheSameSquareIsOnePointHoweverWritten;
+begin
+   BeginTest('WW Digi: the same square is 1 point, four or six characters');
+   CheckEquals(1, ClassPoints('EL98', 'EL98'), 'EL98 to EL98');
+   CheckEquals(1, ClassPoints('EL98', 'EL98ab'), 'a six-character grid in our square');
+   CheckEquals(1, ClassPoints('EL98xx', 'EL98'), 'a six-character MY GRID in his square');
+   CheckEquals(ClassPoints('FN31', 'DI58'), ClassPoints('FN31pr', 'DI58aa'),
+               'six characters are measured at the four-character centre');
+end;
+
+(* THE OPERATOR'S RADIUS OF EARTH IS A DISPLAY SETTING: the same QSO at 0
+   (the built-in radius) and at an absurd 1000 km scores the same. *)
+procedure TContestWWDigiTests.Test_RadiusOfEarthMovesNoPoints;
+var
+   savedRadius: double;
+   atDefault: integer;
+   atSmall: integer;
+begin
+   BeginTest('WW Digi: RADIUS OF EARTH moves no points');
+   savedRadius := Settings.GridMap.RadiusOfEarth;
+   try
+      Settings.GridMap.RadiusOfEarth := 0;
+      atDefault := ClassPoints('FN31', 'DI58');
+      Settings.GridMap.RadiusOfEarth := 1000;
+      atSmall := ClassPoints('FN31', 'DI58');
+      CheckEquals(3, atDefault, 'FN31 -> DI58 at the built-in radius');
+      CheckEquals(atDefault, atSmall, 'RADIUS OF EARTH moved the points');
+   finally
+      Settings.GridMap.RadiusOfEarth := savedRadius;
+   end;
+end;
+
 procedure TContestWWDigiTests.RunAllTests;
 begin
    Test_AWSJTXRecordWithNoGridIsLoggedZZ00;
@@ -400,6 +499,9 @@ begin
    Test_TypedZZ00IsStillRefused;
    Test_TheRescoreGivesZZ00OnePoint;
    Test_ARRLDigiKeepsABlankGridBlank;
+   Test_PointsChangeAtEach3000KmOnTheSphere;
+   Test_TheSameSquareIsOnePointHoweverWritten;
+   Test_RadiusOfEarthMovesNoPoints;
 end;
 
 end.

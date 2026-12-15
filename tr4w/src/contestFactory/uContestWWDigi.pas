@@ -42,15 +42,23 @@ http://www.gnu.org/licenses/gpl-3.0.txt
   but `contest.class` is unchanged, which is the proof. EXCHANGE PARSING
   (M5b) and set-up (M7a) have moved since.
 
-  SCORING IS WWDIGIQP, transcribed exactly: with both grids known, one point
-  per 3000 km begun --
-
-      Distance := GetDistanceBetweenGrids(MyGrid, RXData.QTHString);
-      RXData.QSOPoints := (Distance div 3000) + 1;
-
-  -- gated on our grid and the QSO's DomesticQTH, and measured to its
-  QTHString, as the arm does. The geodesic is LOGGRID's, deliberately: see
-  uContestARRLDigi for why it is that one and not uGridDistance's.
+  SCORING IS THE SPONSOR'S RULE (docs/ContestRules/wwdigi26_eng.md, section
+  IV, "QSO Points"; NY4I 2026-12-14): "QSOs are one (1) point plus one (1)
+  point for each 3000 km between Grid Square centers of the QSO partners.
+  (e.g., 5541 km = 2 points). Short-path distances are used." So a QSO is
+  1 + (km div 3000) (WWDigiQSOPoints), the km the great-circle distance
+  between the two FOUR-CHARACTER square centres on the one sphere
+  (uGridDistance.GridSphericalCosineKm, DEFAULT_GRID_SPHERE_RADIUS_KM -- the
+  rules name no radius). A six-character grid, received or MY GRID, is
+  measured at its four-character square's centre: the rules measure Grid
+  Squares. The km is TRUNCATED to whole km before the division -- the rules
+  are silent; this is Stew Perry's and the IARU's reading, and only a
+  distance within a metre of a 3000 km multiple could tell the two apart.
+  Until 2026-12-14 this was D7's WWDIGIQP arm, LOGGRID.GetDistanceBetweenGrids
+  -- an ellipsoid from the 'LL' sub-square, not the square centre -- which
+  scored some pairs near a boundary a point apart from the rule (FN31 ->
+  DO54: 3006 km there, 2998.2 on the sphere). No MY GRID still scores 0, as
+  the arm did.
 
   TWO EXPORT RULES. Cabrillo: the received grid is the QSO's QTHString,
   whichever his-QTH the exporter would otherwise choose -- postunit tested
@@ -85,6 +93,12 @@ const
    (* THE SPONSOR'S "NO GRID" -- see the header. Written only by
       ApplyADIFImport for a WSJT-X record with no GRIDSQUARE. *)
    WWDIGI_NO_GRID = 'ZZ00';
+
+(* THE SPONSOR'S QSO POINTS between two grids -- see the header: 1 + (km div
+   3000), km truncated, between the four-character square centres on the
+   default sphere. A text that is not a grid measures 0 km, so 1 point; the
+   class asks IsGoodLookingGrid of the received grid before it gets here. *)
+function WWDigiQSOPoints(const aMyGrid, aTheirGrid: string): integer;
 
 type
    TContestWWDigi = class(TContestBase)
@@ -173,8 +187,9 @@ uses
       domestic-QTH shapes (M11 S6). *)
    uDomesticKey,
    SysUtils, uContestRegistry,
-   (* GetDistanceBetweenGrids -- the arm's own geodesic; see the header. *)
-   LogGrid,
+   (* GridSphericalCosineKm -- the sponsor's centre-to-centre distance; see
+      the header. *)
+   uGridDistance,
    (* IsGoodLookingGrid -- may the received grid be measured at all. *)
    uGridShape,
    (* EmitADIFField -- the tag spellings are ADIF's. *)
@@ -196,14 +211,23 @@ begin
       end;
 end;
 
+function WWDigiQSOPoints(const aMyGrid, aTheirGrid: string): integer;
+var
+   km: longint;
+begin
+   (* Trunc is the floor here: a distance is never negative. *)
+   km := Trunc(GridSphericalCosineKm(aMyGrid, aTheirGrid,
+                                     DEFAULT_GRID_SPHERE_RADIUS_KM));
+   Result := (km div 3000) + 1;
+end;
+
 procedure TContestWWDigi.CalculateQSOPoints(var aQso: ContestExchange);
 var
-   distanceKm: integer;
    grid: string;
 begin
    (* NO GRID, NO DISTANCE (2026-12-14): the sponsor's ZZ00, or any received
       text that is no grid, scores the base 1 point and is never measured --
-      stated here, not left to LOGGRID's distance 0. *)
+      stated here, not left to the sphere's distance 0. *)
    grid := WWDigiReceivedGrid(aQso);
    if not IsGoodLookingGrid(grid) then
       begin
@@ -213,8 +237,7 @@ begin
 
    if Station.MyGrid <> '' then
       begin
-      distanceKm := GetDistanceBetweenGrids(Station.MyGrid, grid);
-      aQso.QSOPoints := (distanceKm div 3000) + 1;
+      aQso.QSOPoints := WWDigiQSOPoints(Station.MyGrid, grid);
       end;
 end;
 

@@ -600,7 +600,15 @@ FINAL score via the base's new virtual `CombineWithoutMultipliers` --
 `(t*3) div 2`, QRP x3, never per QSO; the 2X/4X for working LOW/QRP is the
 log checker's, not computable), Tesla (tiers on km rounded to nearest, as before -- the sponsor is silent; 3600 stays 24),
 RTC (no tier moved: measured over every centre pair), RU3AX (default
-sphere), ARRL Digital (1 + Max(1, Ceil(km/500)), unrounded km). Pinned in
+sphere), ARRL Digital (1 + Max(1, Ceil(km/500)), unrounded km), WW Digi
+(`docs/ContestRules/wwdigi26_eng.md` IV: 1 + km div 3000 between FOUR-char
+square centres, default sphere, km TRUNCATED first -- rules silent, Stew
+Perry's reading; a 6-char grid at its 4-char centre; `WWDigiQSOPoints`; the
+ZZ00/non-grid exit stays first; no MY GRID measures 0 km, so 1 point
+(unpinned). Was LOGGRID's ellipsoid from the `LL` sub-square: FN31->DO54
+~3006 km/2 pts (a Python transcription, not run) became 2998.2/1. Pinned
+at real pairs either side of 3000/6000 in `uTestContestWWDigi`; WWDIGI's
+matrix record not re-run). Pinned in
 `uTestGridDistanceScoring` (sponsor examples, FN42->CM48 10 pts, KN04->MN20
 24 pts). **EUROPEAN VHF FOLLOWS THE IARU REGION 1 VHF+ RULES (2026-12-14,
 `docs/ContestRules/IARU/Rules-IARU-R1-VHF-up-Contests.txt`, "Scoring"):**
@@ -623,7 +631,7 @@ caller) is DELETED. Known gap, not fixed: European VHF answers
 nowhere and an imported QSO scores 0 (by reading `ApplyADIFImport`'s
 branches, not run; pre-existing).
 **Still on `LOGGRID.GetDistanceBetweenGrids` (no sponsor text in
-the tree):** Cup RF x3, OZ HCR VHF, WWL, ALRS UA1DZ Cup, WW Digi, Radio VHF
+the tree):** Cup RF x3, OZ HCR VHF, WWL, ALRS UA1DZ Cup, Radio VHF
 FD, European VHF's EURASIA branch -- unchanged until their rules are read. **RADIUS OF
 EARTH NO LONGER MOVES ANY POINTS:** `GetDistanceBetweenGrids` (scoring)
 measures on the built-in 6378137 m; only `GetDisplayDistanceBetweenGrids`

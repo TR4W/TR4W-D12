@@ -1108,7 +1108,12 @@ the target shape, the M-step migration order and the open questions.
   imported QSO was measured from '' (1 point) and exported a blank grid;
   since 2026-12-14 every reader asks `WWDigiReceivedGrid` (QTHString, else
   DomesticQTH). ARRL Digi's copy has the same fault, pinned as found and
-  NOT fixed.
+  NOT fixed. **WW DIGI'S DISTANCE IS THE SPONSOR'S (2026-12-14,
+  `docs/ContestRules/wwdigi26_eng.md` IV):** `WWDigiQSOPoints` = 1 + (km div
+  3000), km = `GridSphericalCosineKm` between the four-character square
+  centres on `DEFAULT_GRID_SPHERE_RADIUS_KM`, truncated to whole km (rules
+  silent); LOGGRID is no longer used. Stored points move only on `/RESCORE`;
+  the WWDIGI matrix record was not re-run.
   **A GRID THAT IS A MULTIPLIER is South Dakota's**
   (`uContestSouthDakotaQP`, #129, 2026-11-18): a Digital QSO's four-character
   Maidenhead square on the PREFIX sheet (`PrefixMultiplierKey`, True with
