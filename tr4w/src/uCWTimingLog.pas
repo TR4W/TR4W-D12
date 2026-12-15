@@ -177,9 +177,12 @@ procedure NoteCWTimingFileWritten(const aPath: string);
 begin
    WrittenFilesLock.Enter;
    try
-      if (aPath <> '') and (WrittenFiles.IndexOf(aPath) < 0) then
+      (* AnsiString(...) is the tree's explicit conversion at the TStringList
+        boundary (uAppPaths, uCommandHelp and the others do the same for a
+        file name); the implicit one is a counted narrowing warning. *)
+      if (aPath <> '') and (WrittenFiles.IndexOf(AnsiString(aPath)) < 0) then
          begin
-         WrittenFiles.Add(aPath);
+         WrittenFiles.Add(AnsiString(aPath));
          end;
    finally
       WrittenFilesLock.Leave;
