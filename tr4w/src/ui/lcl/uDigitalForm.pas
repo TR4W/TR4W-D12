@@ -329,6 +329,11 @@ begin
       begin
       pbText.Font.Size := size;
       end;
+   (* No sideways scrolling: new text wraps at what the pane holds. *)
+   if FTokens <> nil then
+      begin
+      FTokens.LineWrap := avail div CharWidth;
+      end;
 end;
 
 (* The RX / TX button shows what the window last asked for, corrected by the

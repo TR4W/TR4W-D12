@@ -45,6 +45,7 @@ type
       procedure Test_AGoodCallRecovers;
       procedure Test_TheTransmissionFollowsTheTrxState;
       procedure Test_AnRxBeforeTheStartIsNotTheEnd;
+      procedure Test_TheFirstTryWaitsLessThanTheRetry;
       procedure Test_ProbeIsDueEveryTwoSeconds;
    public
       procedure RunAllTests; override;
@@ -179,6 +180,29 @@ begin
    end;
 end;
 
+procedure TFldigiLinkTests.Test_TheFirstTryWaitsLessThanTheRetry;
+var
+   link: TFldigiLink;
+begin
+   BeginTest('LINK: the first main.tx waits FIRST_TRY ms, the retry the full timeout');
+   TestClockMs := 1000;
+   link := TFldigiLink.Create(TestClock, FLDIGI_LINK_MISS_LIMIT);
+   try
+      link.BeginTx(FLDIGI_TX_FIRST_TRY_MS);
+      TestClockMs := TestClockMs + FLDIGI_TX_FIRST_TRY_MS - 1;
+      CheckTrue(link.NoteTrxState(ftsRX) = fteNone, 'just under the first wait');
+      TestClockMs := TestClockMs + 1;
+      CheckTrue(link.NoteTrxState(ftsRX) = fteNeverStarted, 'at the first wait');
+      link.BeginTx;
+      TestClockMs := TestClockMs + FLDIGI_TX_FIRST_TRY_MS + 1;
+      CheckTrue(link.NoteTrxState(ftsRX) = fteNone, 'the retry is still waiting');
+      TestClockMs := TestClockMs + FLDIGI_TX_START_TIMEOUT_MS;
+      CheckTrue(link.NoteTrxState(ftsRX) = fteNeverStarted, 'the retry gives up at the full timeout');
+   finally
+      link.Free;
+   end;
+end;
+
 procedure TFldigiLinkTests.Test_ProbeIsDueEveryTwoSeconds;
 var
    link: TFldigiLink;
@@ -205,6 +229,7 @@ begin
    Test_AGoodCallRecovers;
    Test_TheTransmissionFollowsTheTrxState;
    Test_AnRxBeforeTheStartIsNotTheEnd;
+   Test_TheFirstTryWaitsLessThanTheRetry;
    Test_ProbeIsDueEveryTwoSeconds;
 end;
 

@@ -28,6 +28,7 @@ type
       procedure Test_DirectionStartsALine;
       procedure Test_ControlAndHighBytes;
       procedure Test_NoBlankLines;
+      procedure Test_LinesWrapAtTheSetColumn;
       procedure Test_VersionAndRevision;
       procedure Test_ClickActionTable;
       procedure Test_DupeCallback;
@@ -336,6 +337,30 @@ begin
    end;
 end;
 
+procedure TDigitalTextTests.Test_LinesWrapAtTheSetColumn;
+var
+   t: TDigitalTokenizer;
+   i: integer;
+begin
+   BeginTest('Test_LinesWrapAtTheSetColumn');
+   t := TDigitalTokenizer.Create;
+   try
+      t.LineWrap := 40;
+      for i := 1 to 10 do
+         begin
+         t.Feed('THE QUICK BROWN FOX JUMPED ', False);
+         end;
+      t.Feed(StringOfChar('Z', 100), False);
+      Check(t.LineCount > 5, 'several lines');
+      for i := 0 to t.LineCount - 1 do
+         begin
+         Check(Length(t.Line[i].Text) <= 40, 'line ' + IntToStr(i) + ' fits 40 columns');
+         end;
+   finally
+      t.Free;
+   end;
+end;
+
 procedure TDigitalTextTests.Test_VersionAndRevision;
 var
    t: TDigitalTokenizer;
@@ -552,6 +577,7 @@ begin
    Test_DirectionStartsALine;
    Test_ControlAndHighBytes;
    Test_NoBlankLines;
+   Test_LinesWrapAtTheSetColumn;
    Test_VersionAndRevision;
    Test_ClickActionTable;
    Test_DupeCallback;

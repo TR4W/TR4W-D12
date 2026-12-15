@@ -750,7 +750,7 @@ begin
       end;
    EnterCriticalSection(FLock);
    try
-      FLink.BeginTx;
+      FLink.BeginTx(FLDIGI_TX_FIRST_TRY_MS);
    finally
       LeaveCriticalSection(FLock);
    end;
@@ -792,7 +792,7 @@ begin
                     reported is logged so the next failure shows it. *)
                   retried := True;
                   PostNote(fnkInfo, '[Fldigi] fldigi did not start TX within ' +
-                           IntToStr(FLDIGI_TX_START_TIMEOUT_MS) +
+                           IntToStr(FLDIGI_TX_FIRST_TRY_MS) +
                            ' ms (last state ' +
                            TRX_STATE_NAMES[state] +
                            '); sending main.tx once more', False);

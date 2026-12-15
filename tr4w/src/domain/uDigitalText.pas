@@ -77,6 +77,9 @@ const
    DIGITAL_DEFAULT_MAX_BYTES = 32768;
    DIGITAL_LINE_WRAP         = 240;
    DIGITAL_WORD_MAX          = 64;
+   (* A line is ended at a space this many columns before the wrap column, so
+      the next ordinary word still fits; a longer word is broken at the wrap. *)
+   DIGITAL_WRAP_SLACK        = 6;
 
 type
    TDigitalTokenKind  = (dtkWord, dtkCall, dtkSpace);
@@ -142,11 +145,13 @@ type
       FBytes:        integer;
       FMaxLines:     integer;
       FMaxBytes:     integer;
+      FLineWrap:     integer;
       FOnClassify:   TDigitalClassifyCall;
       function  GetLineCount: integer;
       function  GetLine(aIndex: integer): TDigitalLine;
       procedure SetMaxLines(aValue: integer);
       procedure SetMaxBytes(aValue: integer);
+      procedure SetLineWrap(aValue: integer);
       function  CurrentLine: TDigitalLine;
       procedure Touch(aLine: TDigitalLine);
       procedure Trim;
@@ -166,6 +171,9 @@ type
       property ByteCount: integer read FBytes;
       property MaxLines: integer read FMaxLines write SetMaxLines;
       property MaxBytes: integer read FMaxBytes write SetMaxBytes;
+      (* The column a new line starts at: the form sets what its pane holds, so
+         text wraps instead of running off the right edge.  Never below 8. *)
+      property LineWrap: integer read FLineWrap write SetLineWrap;
       property OnClassifyCall: TDigitalClassifyCall read FOnClassify write FOnClassify;
       (* The word still being received (the newest line's last token), or nil.
          Not yet classified: a run never includes it. *)
@@ -473,6 +481,7 @@ begin
    FLines := TObjectList.Create(True);
    FMaxLines := DIGITAL_DEFAULT_MAX_LINES;
    FMaxBytes := DIGITAL_DEFAULT_MAX_BYTES;
+   FLineWrap := DIGITAL_LINE_WRAP;
 end;
 
 destructor TDigitalTokenizer.Destroy;
@@ -509,6 +518,19 @@ begin
       end;
    FMaxBytes := aValue;
    Trim;
+end;
+
+procedure TDigitalTokenizer.SetLineWrap(aValue: integer);
+begin
+   if aValue < 8 then
+      begin
+      aValue := 8;
+      end;
+   if aValue > DIGITAL_LINE_WRAP then
+      begin
+      aValue := DIGITAL_LINE_WRAP;
+      end;
+   FLineWrap := aValue;
 end;
 
 procedure TDigitalTokenizer.Touch(aLine: TDigitalLine);
@@ -572,6 +594,12 @@ procedure TDigitalTokenizer.PutWordChar(aChar: AnsiChar);
 var
    line: TDigitalLine;
 begin
+   if (FLines.Count > 0) and
+      (TDigitalLine(FLines[FLines.Count - 1]).FBytes >= FLineWrap) then
+      begin
+      CloseWord;
+      FNeedNewLine := True;
+      end;
    line := CurrentLine;
    if FOpenWord = nil then
       begin
@@ -598,7 +626,7 @@ begin
    CloseWord;
 
    if (FLines.Count > 0) and
-      (TDigitalLine(FLines[FLines.Count - 1]).FBytes >= DIGITAL_LINE_WRAP) then
+      (TDigitalLine(FLines[FLines.Count - 1]).FBytes >= FLineWrap - DIGITAL_WRAP_SLACK) then
       begin
       FNeedNewLine := True;
       end;

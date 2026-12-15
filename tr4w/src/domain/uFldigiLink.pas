@@ -53,6 +53,13 @@ const
      failed message is reported, and the cost of too little is a good message
      reported as failed. *)
    FLDIGI_TX_START_TIMEOUT_MS = 5000;
+   (* The FIRST main.tx of a message gets this long to show TX.  Found on the
+     bench 2026-12-15 (tr4w.log, every call-then-exchange pair): a main.tx sent
+     3 ms after the previous message ended is ignored, fldigi stays in RX, and
+     the retry always works, so waiting the full 5 s before the retry was a
+     5 s dead gap before every exchange.  The retry keeps the long wait: it
+     decides whether the message is abandoned. *)
+   FLDIGI_TX_FIRST_TRY_MS     = 1000;
 
 type
    TFldigiLinkState  = (flsUp, flsDown);
@@ -72,6 +79,7 @@ type
       FMisses:      integer;
       FPhase:       TFldigiTxPhase;
       FStartedAt:   Int64;
+      FStartWaitMs: integer;
       FLastProbeAt: Int64;
    public
       (* aClock nil: the system tick count. *)
@@ -82,8 +90,8 @@ type
       (* The answer to main.get_trx_state.  Answers what it meant for the
         transmission in hand. *)
       function NoteTrxState(aState: TFldigiTrxState): TFldigiTxEvent;
-      (* main.tx was accepted. *)
-      procedure BeginTx;
+      (* main.tx was accepted; aStartWaitMs is how long fldigi has to show TX. *)
+      procedure BeginTx(aStartWaitMs: integer = FLDIGI_TX_START_TIMEOUT_MS);
       (* The transmission is over, or was abandoned (abort, failure). *)
       procedure EndTx;
       (* True when an idle probe is due; NoteProbe says one was made. *)
@@ -163,7 +171,7 @@ begin
             end
          else
             begin
-            if FClock() - FStartedAt >= FLDIGI_TX_START_TIMEOUT_MS then
+            if FClock() - FStartedAt >= FStartWaitMs then
                begin
                FPhase := ftpIdle;
                Result := fteNeverStarted;
@@ -181,8 +189,9 @@ begin
    end;
 end;
 
-procedure TFldigiLink.BeginTx;
+procedure TFldigiLink.BeginTx(aStartWaitMs: integer);
 begin
+   FStartWaitMs := aStartWaitMs;
    FPhase := ftpStarting;
    FStartedAt := FClock();
 end;
