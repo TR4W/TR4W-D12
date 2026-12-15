@@ -17,6 +17,7 @@ type
    protected
       procedure Test_TheZipNameCarriesTheMomentItWasMade;
       procedure Test_TheMailtoNamesTheAddressAndTheZip;
+      procedure Test_TheMailtoBodyCarriesTheCompletePath;
       procedure Test_TheMailtoBodyIsPercentEncoded;
       procedure Test_AMissingFileIsNotAdded;
       procedure Test_TheZipHoldsEveryFileUnderItsArchiveName;
@@ -101,6 +102,20 @@ begin
              'starts with the address and a subject');
    CheckTrue(Pos('&body=', url) > 0, 'has a body');
    CheckTrue(Pos('tr4w-support-x.zip', url) > 0, 'the body names the zip to attach');
+end;
+
+(* THE BODY CARRIES THE ZIP'S COMPLETE PATH on a line of its own (NY4I,
+  2026-12-15): the drive, the folders and the name, percent-encoded. *)
+procedure TSupportBundleTests.Test_TheMailtoBodyCarriesTheCompletePath;
+var
+   url: string;
+begin
+   url := SupportMailtoUrl('TR4W v.5.0.99', 'win64',
+                           'C:\Users\Op One\Desktop\tr4w-support-2026-12-15_163137.zip');
+   CheckTrue(Pos('PLEASE%20ATTACH%20THE%20ZIP%20FILE%3A%0D%0AC%3A%5CUsers%5COp%20One%5C' +
+                 'Desktop%5Ctr4w-support-2026-12-15%5F163137.zip%0D%0A', url) > 0,
+             'the heading, then the whole path on its own line: ' + url);
+   CheckTrue(Pos('Version%3A%20TR4W%20v.5.0.99', url) > 0, 'the version follows the path');
 end;
 
 procedure TSupportBundleTests.Test_TheMailtoBodyIsPercentEncoded;
@@ -242,6 +257,7 @@ procedure TSupportBundleTests.RunAllTests;
 begin
    Test_TheZipNameCarriesTheMomentItWasMade;
    Test_TheMailtoNamesTheAddressAndTheZip;
+   Test_TheMailtoBodyCarriesTheCompletePath;
    Test_TheMailtoBodyIsPercentEncoded;
    Test_AMissingFileIsNotAdded;
    Test_TheZipHoldsEveryFileUnderItsArchiveName;

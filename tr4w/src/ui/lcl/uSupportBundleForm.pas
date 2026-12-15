@@ -292,7 +292,7 @@ begin
       end;
 
    if not OpenURL(LclText(SupportMailtoUrl(TR4W_CURRENTVERSION, PLATFORM_NAME,
-                                           ExtractFileName(zipPath)))) then
+                                           zipPath))) then
       begin
       Logger.Warn('Support zip: no email program answered the mailto: request');
       summary := summary + LineEnding + LineEnding + Format(SSupportNoMailClient, [SUPPORT_EMAIL]);

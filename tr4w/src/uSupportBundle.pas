@@ -86,9 +86,11 @@ const
   overwrite one another and the support person can tell them apart. *)
 function SupportBundleFileName(aNow: TDateTime): string;
 
-(* THE mailto: URI -- address, subject and body percent-encoded. aAttachedName
-  is the zip's file name, which the body asks the operator to attach. *)
-function SupportMailtoUrl(const aVersion, aPlatform, aAttachedName: string): string;
+(* THE mailto: URI -- address, subject and body percent-encoded. aAttachedPath
+  is the zip's COMPLETE path (NY4I, 2026-12-15), on its own line in the body,
+  which asks the operator to attach it: the path is where the file is, so it
+  can be found and attached even if the file manager did not open. *)
+function SupportMailtoUrl(const aVersion, aPlatform, aAttachedPath: string): string;
 
 (* ADD ONE FILE TO THE LIST IF IT EXISTS. A missing file is not an error here
   (an operator who never crashed has no tr4w-early.log); the caller decides
@@ -133,7 +135,8 @@ const
    MAIL_BODY_FORMAT =
       'Please describe the problem:' + #13#10 + #13#10 + #13#10 + #13#10 +
       '---' + #13#10 +
-      'PLEASE ATTACH THE ZIP FILE: %s' + #13#10 +
+      'PLEASE ATTACH THE ZIP FILE:' + #13#10 +
+      '%s' + #13#10 +
       'Version: %s' + #13#10 +
       'Platform: %s';
 
@@ -142,13 +145,13 @@ begin
    Result := 'tr4w-support-' + FormatDateTime(ZIP_STAMP_FORMAT, aNow) + '.zip';
 end;
 
-function SupportMailtoUrl(const aVersion, aPlatform, aAttachedName: string): string;
+function SupportMailtoUrl(const aVersion, aPlatform, aAttachedPath: string): string;
 var
    subject: string;
    body:    string;
 begin
    subject := Format(MAIL_SUBJECT_FORMAT, [aVersion, aPlatform]);
-   body    := Format(MAIL_BODY_FORMAT, [aAttachedName, aVersion, aPlatform]);
+   body    := Format(MAIL_BODY_FORMAT, [aAttachedPath, aVersion, aPlatform]);
    Result  := 'mailto:' + SUPPORT_EMAIL +
               '?subject=' + EncodeUrlSegment(subject) +
               '&body='    + EncodeUrlSegment(body);
