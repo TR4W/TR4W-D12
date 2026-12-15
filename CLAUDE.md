@@ -1266,6 +1266,26 @@ DTR/RTS keying).
 ### Conditional compilation
 `tDebugMode` and the `LANG_xxx` block live in `VC.pas`. Use `{$IF cond}...{$IFEND}`.
 
+## Code smells (named, so they are looked for)
+
+**A SILENT DEFAULT IN WHAT A CONTEST SHOULD STATE.** NY4I, 2026-12-15: *"default
+conditions like this are the copy/paste error or coding. If it is not a defined code
+smell, it should be."* A base-class virtual that answers for a contest which never
+said anything -- and the derived behaviour that follows from some flag instead of a
+declaration -- is how a contest gets something it never asked for. Measured the same
+day: WRT showed a `Px` column holding the callsign (its call-as-multiplier counted as a
+prefix multiplier), and WRT accepted `IA TED` as a state (no domestic file, so
+nothing was ever checked). Neither is a wrong value; each is an absent statement.
+
+- **Where a contest owns the fact, the contest states it.** No base default; a contest
+  that states nothing must fail a registry-walk test, not inherit an answer
+  (bands and modes already work this way; log columns are being moved to it).
+- **A flag that decides something else is a smell**: ask *what is this a proxy
+  for*, and state that instead.
+- A default that is a deliberate, documented, pinned answer for every contest that
+  leaves it alone is allowed -- it carries a comment saying so and an exhaustive
+  registry-walk pin that names each contest relying on it.
+
 ## Critical Notes for AI Assistants
 
 1. **Respect the TRDOS boundary — but it no longer excludes the LCL** (rescinded 2026-08-23, NY4I).
