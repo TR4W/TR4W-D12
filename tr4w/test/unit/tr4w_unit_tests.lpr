@@ -1082,6 +1082,8 @@ uTestContestFileKind       in 'uTestContestFileKind.pas',
    uTestContestRusWWDigi in 'uTestContestRusWWDigi.pas',
    (* The Georgia QSO Party, a new contest registered by its id
       (2026-10-23). *)
+   (* Every contest carrying a QTH refuses an invalid one (issue #467). *)
+   uTestInvalidQTHRefused in 'uTestInvalidQTHRefused.pas',
    uTestContestGeorgiaQP in 'uTestContestGeorgiaQP.pas',
    (* The North Dakota QSO Party, a new contest registered by its id
       (2026-10-26) -- NY4I's acceptance test of ADDING_A_CONTEST.md. *)
@@ -1425,6 +1427,7 @@ begin
    RegisterSuite(TContestMinnesotaQPTests.Create('ContestMinnesotaQP'));
    RegisterSuite(TContestNewMexicoQPTests.Create('ContestNewMexicoQP'));
    RegisterSuite(TContestOntarioQPTests.Create('ContestOntarioQP'));
+   RegisterSuite(TInvalidQTHRefusedTests.Create('InvalidQTHRefused'));
    RegisterSuite(TContestQuebecQPTests.Create('ContestQuebecQP'));
    RegisterSuite(TContestNewJerseyQPTests.Create('ContestNewJerseyQP'));
    RegisterSuite(TContestAlabamaQPTests.Create('ContestAlabamaQP'));
