@@ -1858,6 +1858,7 @@ type
       FWeight: double;
       FCodeSpeed: TCwCodeSpeed;
       FStereoPinHigh: boolean;
+      FTimingLog: boolean;
       FAllMessagesChainable: boolean;
       FSpeedFromDatabase: boolean;
       FKeypadMemories: boolean;
@@ -1955,6 +1956,14 @@ type
         STEREO PIN HIGH, aliased -- the derived name would say CW first. *)
       property StereoPinHigh: boolean
          read FStereoPinHigh write FStereoPinHigh;
+      (* CW TIMING LOG (2026-12-15). When True, every CPU-keyer (DTR/RTS)
+        CW thread run records each element's line-call and sleep times and,
+        after PTT drops, writes cwtiming-<UTC>.csv beside tr4w.log plus one
+        INFO summary line. A measuring instrument for "the CW is uneven"
+        reports: off by default, no effect on a WinKeyer, YCCC or CW-by-CAT.
+        Read once at the start of each run (LOGK1EA.StartCWTimingRun); the
+        file format and its caveats are in uCWTimingLog. *)
+      property TimingLog: boolean read FTimingLog write FTimingLog;
       property AllMessagesChainable: boolean
          read FAllMessagesChainable write FAllMessagesChainable;
       (* Was Config.CWSpeedFromDataBase, and the ONE name in this group that
@@ -5510,6 +5519,7 @@ begin
    FFarnsworthEnable := False;
    FFarnsworthSpeed  := 25;
    FWeight           := 1.0;
+   FTimingLog        := False;   (* CW TIMING LOG -- a bench instrument, off *)
    (* D7's value: tree.pas declared `CodeSpeed : integer = InitialCodeSpeed`
      with InitialCodeSpeed = 35. *)
    FCodeSpeed        := 35;

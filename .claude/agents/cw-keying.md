@@ -241,6 +241,19 @@ radio's own CAT port or a separate one, by OBJECT identity --
 `LogRadio.KeyerPortRoleText` / `KeyerPortObjectText`) is logged by
 `TCWKeyerCPU.SendString` on the MAIN thread, because it asks each radio's
 factory object. Do not move either onto the element path.
+
+**CW TIMING LOG (`Settings.Cw.TimingLog`, off; 2026-12-15) is the per-element
+instrument** for "the CW is uneven". `StartCWTimingRun` decides it once per
+run (like `CWTraceRun`); per element the path reads `uHPTimer.HPTicks` before
+and after the line call and after `tCWSleep`, and stores into
+`TCWTimingRun`'s PREALLOCATED arrays only after the sleep returns
+(`uCWTimingLog`, capacity `CW_TIMING_CAPACITY`, overflow flagged, never
+allocates). After `PTTOff`, `WriteCWTimingRun` writes
+`cwtiming-<UTC>.csv` beside tr4w.log (`uAppPaths.LogFilePath`) and one INFO
+`[Keyer] CW timing` line with min/mean/max/sd of error and call time per
+kind. The builders are pure (`uTestCWTimingLog`). It times when the CALL
+returned, not the pin; a USB adapter's latency is invisible. The paddle path
+is not recorded.
 The Yaesu `Keyer stop bits not set to 0` Error is gone (#435): 0 and 1 have
 both meant one stop bit since D7.
 `TSerialPort.SetDTR`/`SetRTS` are **virtual** so `uTestKeyerPortApply`'s

@@ -14450,3 +14450,8 @@ msgstr ""
 #, fuzzy
 msgid "No digital program is set (Preferences, DIGITAL PROGRAM PATH), so none was started."
 msgstr ""
+
+#: usettingscaptions.rs_cw_timinglog
+#, fuzzy
+msgid "Record CW element timing (DTR/RTS keying) to a file beside tr4w.log"
+msgstr ""

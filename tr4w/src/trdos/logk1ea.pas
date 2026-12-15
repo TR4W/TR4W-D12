@@ -173,7 +173,11 @@ type
     NumberInterruptConstant: integer;
 
 //    CurtisModeA: boolean;
-    CodeSpeed: integer;
+    (* NO CodeSpeed FIELD (2026-12-15). The keyer kept its own copy of the
+      speed, set only by SetSpeed, so a speed the radio reported (CW SPEED
+      SYNC writes Tree.CodeSpeed from the poll thread and calls no SetSpeed)
+      keyed one message late. The keyer now reads Tree.CodeSpeed itself --
+      see CWRunElementLength. *)
 
     KeyerInitialized: boolean;
 
@@ -230,7 +234,8 @@ type
 
 //    procedure PTTForceOn;
 //    procedure PTTUnForce;
-    procedure SetSpeed(Speed: integer {byte});
+    (* SetSpeed IS GONE with the CodeSpeed field (2026-12-15): there is no
+      copy to set. TCWKeyerCPU.SetSpeed is the base class's no-op. *)
 
     (* SetUpSerialPort IS GONE (2026-09-07) -- it had no live caller. Its three
       references, two in LOGNET and one in LOGPACK, are all commented out and
@@ -354,7 +359,6 @@ var
   CPUKeyer                              : K1EAKeyer =
     (
 //    CurtisModeA: False;
-    CodeSpeed: 35;
     KeyerInitialized: False;
     (* Created on first use -- see KeyerPortTable. *)
     SerialPortObject: nil
@@ -365,7 +369,8 @@ var
   DVPOn                                 : boolean;
   DVKClearAllBits                       : Byte = $80;
   DVKClearMessageBits                   : Byte = $81;
-  ElementLength                         : integer;
+  (* ElementLength IS GONE (2026-12-15) -- CWRunElementLength answers it from
+    Tree.CodeSpeed each element. *)
 
   EnableSixDVKMessages                  : boolean = True;
 
@@ -453,6 +458,30 @@ function NextRingSlot(Index: integer): integer;
 function PreviousRingSlot(Index: integer): integer;
 
 procedure SendCWBufferStart;
+
+(* THE CPU KEYER'S SPEED IS Tree.CodeSpeed, AND THE KEYER KEEPS NO COPY OF IT
+  (2026-12-15).
+
+  It kept one -- CPUKeyer.CodeSpeed and a unit ElementLength, set only by
+  K1EAKeyer.SetSpeed -- and CW SPEED SYNC writes CodeSpeed from the poll
+  thread without calling SetSpeed. The copy caught up only when the CW thread
+  ended (its SetSpeed(DisplayedCodeSpeed)), so every send after a radio speed
+  change keyed at the speed before it: measured 35 wpm on the first F1 with
+  the radio at 26, 26 on the first after the radio went to 60.
+
+  CWRunElementLength is the dit unit in ms for the next element: 1200 / the
+  run's speed. The run's speed is CodeSpeed, read on each call, plus the
+  Ctrl-F / Ctrl-S bumps the message carries (SendCWBufferStart). A bump lasts
+  until the run ends or CodeSpeed changes, whichever is first -- what the
+  copy did, since SetSpeed overwrote it and the run's end reset it.
+  CWRunStarts forgets the bumps; CWThreadProc calls it once per run.
+
+  THREADS: written by the CW thread only (and the unit tests). CodeSpeed is a
+  plain aligned integer written by the main thread or the poll thread; it is
+  read ONCE per call into a local, so a change lands between elements, never
+  inside one. *)
+procedure CWRunStarts;
+function CWRunElementLength: integer;
 
 (* THE TRACE LINE FOR ONE CW THREAD RUN (issue #438), pure so a test can read
   it. aKeyDowns is the key-down elements the run asked for; whether a line
@@ -562,6 +591,11 @@ uses
   LogStuff,
   LOGSUBS1,
   LogRadio,
+  uHPTimer,        (* HPTicks -- the CW TIMING LOG's clock *)
+  uCWTimingLog,    (* TCWTimingRun and its CSV / summary builders *)
+  uLogTime,        (* LogUtcNow -- the CW TIMING LOG file's name *)
+  uAppPaths,       (* LogFilePath -- the CSV goes beside tr4w.log *)
+  uFileText,       (* WriteAllTextUTF8 -- the CSV itself *)
   Classes;   // MainThreadID -- Delphi puts it in System, FPC in Classes
 
 const
@@ -578,6 +612,12 @@ type
 var
 
   CWElementLength                       : integer;
+
+  (* THE CW THREAD RUN'S SPEED -- see CWRunElementLength. CWRunProgramSpeed
+    is the CodeSpeed the run last took; CWRunSpeed is that plus the run's
+    bumps. 0 means "take CodeSpeed now". CW thread only. *)
+  CWRunProgramSpeed                     : integer;
+  CWRunSpeed                            : integer;
 
   (* THE CW THREAD RUN'S TRACE SUMMARY (issue #438). At TRACE the log showed
     every CAT byte and nothing of DTR/RTS keying, so "the keyer was open but
@@ -596,6 +636,17 @@ var
   CWTraceKeyDowns                       : integer;
   CWTraceFirstDownTick                  : QWord;
   CWTraceLastUpTick                     : QWord;
+
+  (* THE CW TIMING LOG (setting CW TIMING LOG, Settings.Cw.TimingLog; see
+    uCWTimingLog for what it measures and what it cannot). Decided ONCE per
+    run, like CWTraceRun, so the element path tests one boolean; while it is
+    True each element reads HPTicks three times -- before the line call, after
+    it, after the sleep -- and stores into CWTimingRecorder's preallocated
+    arrays once the sleep has returned. The recorder is created on the first
+    run that wants it and kept (freed at finalization): never allocated on the
+    element path. CW thread only. *)
+  CWTimingRun                           : boolean;
+  CWTimingRecorder                      : TCWTimingRun = nil;
 
   CWLPT1Image                           : Byte = $08;
   CWLPT2Image                           : Byte = $08;
@@ -1662,15 +1713,35 @@ begin
   // with the device, in TCWKeyerWinKey.Flush, guarded by wkHasPendingOutput.
 end;
 
-procedure K1EAKeyer.SetSpeed(Speed: integer {byte});
-
+procedure CWRunStarts;
 begin
-  if Speed > 0 then
-     begin
-     CodeSpeed := Speed;
-     ElementLength := round(ElementLengthConstant / Speed);
- //    PaddlePTTOffTimerCount := ElementLength * Config.PaddlePTTHoldCount;
-     end;
+   CWRunProgramSpeed := 0;
+   CWRunSpeed := 0;
+end;
+
+(* Take CodeSpeed when it has changed since the run last took it, dropping the
+  run's bumps -- as K1EAKeyer.SetSpeed did when it was the only way in. *)
+procedure CWRunFollowProgramSpeed;
+var
+   programSpeed: integer;
+begin
+   programSpeed := CodeSpeed;   (* ONE read -- see the interface note *)
+   if (programSpeed > 0) and (programSpeed <> CWRunProgramSpeed) then
+      begin
+      CWRunProgramSpeed := programSpeed;
+      CWRunSpeed := programSpeed;
+      end;
+   if CWRunSpeed <= 0 then
+      begin
+      (* CodeSpeed has never been a speed: no division by zero. *)
+      CWRunSpeed := InitialCodeSpeed;
+      end;
+end;
+
+function CWRunElementLength: integer;
+begin
+   CWRunFollowProgramSpeed;
+   Result := round(ElementLengthConstant / CWRunSpeed);
 end;
 
 procedure DoABeep(TypeOfBeep: BeepType);
@@ -1731,10 +1802,9 @@ end;
 
   THE SETTINGS ARE THE ONES Tree.InitializeSerialPort USED, exactly: 8 data
   bits, no parity, two stop bits only when the radio asks for 2 (0, the
-  store's default, and 1 both mean one), and DTR/RTS
-  control enabled in the DCB followed immediately by a release of both lines.
-  That last pair is what OpenRaw(..., True, True) then SetDTR/SetRTS(False)
-  reproduces: enabled, but idle. *)
+  store's default, and 1 both mean one). BOTH LINES ARE OPENED LOW
+  (OpenRaw(..., False, False), 2026-12-15); the old raise-then-release made
+  a second pulse of its own -- see the note at the call. *)
 procedure OpenKeyerPortFor(const aRadio: RadioPtr);
 var
   port: TSerialPort;
@@ -1742,6 +1812,8 @@ var
   baud: integer;
   portName: string;
   holder: string;
+  openStartTicks: Int64;
+  openMicroseconds: Int64;
 begin
   (* NO KEYER PORT IS THE COMMON CASE (CAT, a WinKeyer, no CW at all), so it
     is not reported here. A station that sends CW through the CPU keyer with
@@ -1803,11 +1875,22 @@ begin
         end;
 
      try
-        port.OpenRaw(baud, 8, stopBits, 0, True, True);
-        (* Both lines released, as InitializeSerialPort did on every open.
-          Whatever the operator nominated below then asserts what it wants. *)
-        port.SetDTR(False);
-        port.SetRTS(False);
+        (* OPENED WITH BOTH LINES LOW, NOT RAISED THEN RELEASED (2026-12-15).
+          This was OpenRaw(..., True, True) followed by SetDTR/SetRTS(False),
+          which D7's InitializeSerialPort did. Here it made a SECOND pulse of
+          our own: SerSetParams builds a fresh DCB with both controls DISABLE,
+          which lowers the lines the driver raised at CreateFile. OpenRaw
+          raised them AGAIN (two GetCommState/SetCommState round trips), flushed
+          both buffers, and only after it returned were they lowered. With DTR
+          on CW and RTS on PTT that was a short transmission each time the
+          program started or the profile was applied (reported by NY4I).
+          What remains is the driver's own raise at CreateFile, which no
+          user-mode call can prevent; it ends at SerSetParams' SetCommState. *)
+        openStartTicks := HPTicks;
+        port.OpenRaw(baud, 8, stopBits, 0, False, False);
+        openMicroseconds := HPTicksToMicroseconds(HPTicks - openStartTicks);
+        logger.Info('[Keyer] %s keyer port %s opened with DTR and RTS low in %d us',
+                    [aRadio^.RadioName, portName, openMicroseconds]);
      except
         on E: Exception do
            begin
@@ -1904,7 +1987,9 @@ begin
   OpenKeyerPortFor(@Radio1);
   OpenKeyerPortFor(@Radio2);
 
-  ElementLength := round(ElementLengthConstant / CodeSpeed);
+  (* The element length is no longer set here: the CW thread takes it from
+    Tree.CodeSpeed (CWRunElementLength). This line read the keyer's own copy,
+    35 until the first SetSpeed. *)
 
 end;
 
@@ -1931,49 +2016,58 @@ begin
 end;
 
 procedure SendCWBufferStart;
+var
+   ElementLength: integer;   (* this element's dit unit, ms -- CWRunElementLength *)
+   timingBefore: Int64;      (* CW TIMING LOG -- HPTicks before the line call *)
+   timingAfter: Int64;       (* CW TIMING LOG -- HPTicks after it returned *)
 begin
   CallWinKeyDown := False;  //4.52.4
+  timingBefore := 0;
+  timingAfter := 0;
   if CPUKeyer.CWBuffer[CWBufferStart].length = 0 then // Bump speed command
      begin
+     (* The bump is on the RUN's speed, never on CodeSpeed: it is a
+       message-local change, and the program's speed (and the radio's, under
+       CW SPEED SYNC) stays what the operator set. *)
+     CWRunFollowProgramSpeed;
      if CPUKeyer.CWBuffer[CWBufferStart].Key then
         begin
-        if CPUKeyer.CodeSpeed < 98 then
+        if CWRunSpeed < 98 then
            begin
-           inc(CPUKeyer.CodeSpeed);
+           inc(CWRunSpeed);
            end;
-        if (CPUKeyer.CodeSpeed > 25) and (CPUKeyer.CodeSpeed < 98) then
+        if (CWRunSpeed > 25) and (CWRunSpeed < 98) then
            begin
-           inc(CPUKeyer.CodeSpeed);
+           inc(CWRunSpeed);
            end;
-        if (CPUKeyer.CodeSpeed > 35) and (CPUKeyer.CodeSpeed < 98) then
+        if (CWRunSpeed > 35) and (CWRunSpeed < 98) then
            begin
-           inc(CPUKeyer.CodeSpeed);
+           inc(CWRunSpeed);
            end;
-        if (CPUKeyer.CodeSpeed > 45) and (CPUKeyer.CodeSpeed < 98) then
+        if (CWRunSpeed > 45) and (CWRunSpeed < 98) then
            begin
-           inc(CPUKeyer.CodeSpeed);
+           inc(CWRunSpeed);
            end;
         end
      else
         begin
-        if CPUKeyer.CodeSpeed > 49 then
+        if CWRunSpeed > 49 then
            begin
-           dec(CPUKeyer.CodeSpeed);
+           dec(CWRunSpeed);
            end;
-        if CPUKeyer.CodeSpeed > 38 then
+        if CWRunSpeed > 38 then
            begin
-           dec(CPUKeyer.CodeSpeed);
+           dec(CWRunSpeed);
            end;
-        if CPUKeyer.CodeSpeed > 27 then
+        if CWRunSpeed > 27 then
            begin
-           dec(CPUKeyer.CodeSpeed);
+           dec(CWRunSpeed);
            end;
-        if CPUKeyer.CodeSpeed > 2 then
+        if CWRunSpeed > 2 then
            begin
-           dec(CPUKeyer.CodeSpeed);
+           dec(CWRunSpeed);
            end;
         end;
-     ElementLength := round(ElementLengthConstant / CPUKeyer.CodeSpeed);
      end
 
   else
@@ -2001,9 +2095,22 @@ begin
        end
     else
        begin
+       (* Taken BEFORE the line moves, so nothing new sits between the
+         key-down and its sleep. *)
+       ElementLength := CWRunElementLength;
        if CPUKeyer.CWBuffer[CWBufferStart].Key then
           begin
+          (* CW TIMING LOG: a counter read either side of the line call and
+            one after the sleep; the store waits until the sleep returns. *)
+          if CWTimingRun then
+             begin
+             timingBefore := HPTicks;
+             end;
           TurnOnActivePort;
+          if CWTimingRun then
+             begin
+             timingAfter := HPTicks;
+             end;
           if CWTraceRun then
              begin
              if CWTraceKeyDowns = 0 then
@@ -2034,11 +2141,24 @@ begin
             (logddx and MainUnit test it against 0), which is a separate
             tangle -- see BENCH_QUEUE.md. *)
           tCWSleep(CWElementLength, tCW_Event);
+          if CWTimingRun then
+             begin
+             CWTimingRecorder.Add(True, CWRunSpeed, CWElementLength,
+                                  timingBefore, timingAfter, HPTicks);
+             end;
           end
        else
           begin
           SendingADah := False;
+          if CWTimingRun then
+             begin
+             timingBefore := HPTicks;
+             end;
           TurnOffActivePort;
+          if CWTimingRun then
+             begin
+             timingAfter := HPTicks;
+             end;
           if CWTraceRun and (CWTraceKeyDowns > 0) then
              begin
              CWTraceLastUpTick := GetTickCount64;
@@ -2056,6 +2176,11 @@ begin
              end;
           CWElementLength := round(((CPUKeyer.CWBuffer[CWBufferStart].length * ElementLength) / 10.0) - ((Config.Weight - 1.0) * 2 * ElementLength));
           tCWSleep(CWElementLength, tCW_Event);
+          if CWTimingRun then
+             begin
+             CWTimingRecorder.Add(False, CWRunSpeed, CWElementLength,
+                                  timingBefore, timingAfter, HPTicks);
+             end;
           end;
        end;
 {$IF tDebugMode}
@@ -2135,6 +2260,87 @@ begin
                                CWTraceKeyDowns, CWTraceFirstDownTick, CWTraceLastUpTick));
 end;
 
+(* CW TIMING LOG: decide, once, whether this run records -- the setting, and
+  a clock that answers (HPTicksToMicroseconds raises if the platform clock
+  could not be set up; better to know before the first element than on it). *)
+procedure StartCWTimingRun;
+begin
+   CWTimingRun := False;
+   if not Settings.Cw.TimingLog then
+      begin
+      Exit;
+      end;
+   try
+      HPTicksToMicroseconds(HPTicks);
+      if CWTimingRecorder = nil then
+         begin
+         CWTimingRecorder := TCWTimingRun.Create;
+         end;
+      CWTimingRecorder.Clear;
+      CWTimingRun := True;
+   except
+      on e: Exception do
+         begin
+         logger.Error('[CW timing] CW TIMING LOG is on but cannot record this run: %s', [e.Message]);
+         end;
+   end;
+end;
+
+(* CW TIMING LOG: after PTT has dropped -- nothing is timed now -- one CSV
+  beside tr4w.log and one INFO summary. An empty run writes neither. A
+  failure is logged and the thread carries on to its end job.
+
+  This runs while the CW thread is still alive, so it lengthens (by one
+  string build and one file write) the window in which a newly queued message
+  finds the thread running. Only with the setting on. *)
+procedure WriteCWTimingRun;
+var
+   csv: string;
+   path: string;
+   utc: TDateTime;
+   suffix: integer;
+   radio: RadioPtr;
+   radioName: string;
+   linesText: string;
+begin
+   try
+      csv := CWTimingCsv(CWTimingRecorder, HPTicksToMicroseconds);
+      if csv = '' then
+         begin
+         Exit;
+         end;
+
+      utc := LogUtcNow;
+      suffix := 1;
+      path := LogFilePath(CWTimingFileName(utc, suffix));
+      while SysUtils.FileExists(path) and (suffix < 100) do
+         begin
+         inc(suffix);
+         path := LogFilePath(CWTimingFileName(utc, suffix));
+         end;
+      WriteAllTextUTF8(path, csv);
+
+      radio := ActiveRadioPtr;
+      if radio = nil then
+         begin
+         radioName := '(no radio)';
+         linesText := 'no lines';
+         end
+      else
+         begin
+         radioName := string(radio^.RadioName);
+         linesText := KeyerLinesText(radio^.tr4w_keyer_DTR_state, radio^.tr4w_keyer_rts_state);
+         end;
+      logger.Info(CWTimingSummaryText(CWTimingRecorder, HPTicksToMicroseconds,
+                                      radioName, linesText, 'file ' + path));
+   except
+      on e: Exception do
+         begin
+         logger.Error('[CW timing] CW TIMING LOG could not write this run: %s', [e.Message]);
+         end;
+   end;
+end;
+
 (* Below, with the flag it sets -- see "THE CW THREAD'S AUTO CALL TERMINATE". *)
 procedure RequestCWAutoCallTerminate; forward;
 
@@ -2161,6 +2367,13 @@ begin
   CWTraceKeyDowns := 0;
   CWTraceFirstDownTick := 0;
   CWTraceLastUpTick := 0;
+
+  (* CW TIMING LOG: decided once per run, like CWTraceRun. *)
+  StartCWTimingRun;
+
+  (* The run's speed is CodeSpeed from the first element; no bump carries
+    over from the last run. *)
+  CWRunStarts;
 
 //  tSetPriorityClass(REALTIME_PRIORITY_CLASS);
 
@@ -2200,6 +2413,12 @@ begin
 
   if tAutoSendMode or tWaitForNextChar or CWAutoCallTerminatePending then
      begin
+     (* CW TIMING LOG: the next element follows a wait for text, so its gap
+       is the operator's -- see uCWTimingLog's actual_ms. *)
+     if CWTimingRun then
+        begin
+        CWTimingRecorder.NoteIdle;
+        end;
      Sleep(10);
      goto SendNext;
      end;
@@ -2219,6 +2438,13 @@ begin
   if CWTraceRun then
      begin
      LogCWTraceRun;
+     end;
+
+  (* CW TIMING LOG: after PTT, beside the trace summary. *)
+  if CWTimingRun then
+     begin
+     CWTimingRun := False;
+     WriteCWTimingRun;
      end;
 
 //  ExitFromCWThread := False;
@@ -2901,5 +3127,6 @@ finalization
   (* Frees whatever ports are still in the table -- UnInitializeKeyer has
     normally emptied it already. *)
   FreeAndNil(CPUKeyer.SerialPortObject);
+  FreeAndNil(CWTimingRecorder);
 
 end.

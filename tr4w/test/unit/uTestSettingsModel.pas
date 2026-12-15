@@ -487,7 +487,7 @@ begin
            moment two settings were added, which is exactly what it is for --
            a derived name that invents a command TR4W never had would start
            claiming a multi-op peer message. *)
-         CheckEquals(342, names.Count,
+         CheckEquals(343, names.Count,
                      'one name per migrated setting, plus the eleven that'
                      + ' answer to more than one -- MY STATE/MY QTH, the'
                      + ' eight mode-less message spellings, and QUICK QSL'
@@ -594,7 +594,9 @@ begin
                      + ' no CFGCA row, never shared, issue 460), 2026-12-13; 342 with the eight'
                      + ' DIG message commands (CQ DIG EXCHANGE and the like),'
                      + ' the Digital set of the Enter messages, issue 464,'
-                     + ' 2026-12-13');
+                     + ' 2026-12-13; 343 with CW TIMING LOG, the CPU keyer''s'
+                     + ' element timing file (new, no CFGCA row, never shared),'
+                     + ' 2026-12-15');
       finally
          names.Free;
       end;
@@ -2014,6 +2016,7 @@ const
       + '"CW ENABLE",'
       + '"CW SPEED FROM DATABASE",'
       + '"CW SPEED INCREMENT",'
+      + '"CW TIMING LOG",'
       + '"CW TONE",'
       + '"DE ENABLE",'
       + '"DEBUG LOG LEVEL",'

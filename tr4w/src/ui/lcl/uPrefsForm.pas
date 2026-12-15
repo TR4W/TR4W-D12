@@ -1993,6 +1993,9 @@ begin
      only on CW, and only with the two settings above, so the rule "CW in one
      place" brought it here; its box on Operating is gone. *)
    aTable.Place('operating.autoCallTerminate',            NAV_CWCHARACTERS);
+   (* CW TIMING LOG, 2026-12-15: a measuring instrument for the CPU keyer,
+     beside the other settings of the CW TR4W generates itself. *)
+   aTable.Place('cw.timingLog',                           NAV_CWCHARACTERS);
    aTable.Place('cw.ctrlj.shortIntegers',                 NAV_CWCHARACTERS);
    aTable.Place('cw.ctrlj.short0',                        NAV_CWCHARACTERS);
    aTable.Place('cw.ctrlj.short1',                        NAV_CWCHARACTERS);

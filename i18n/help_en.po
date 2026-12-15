@@ -390,6 +390,11 @@ msgctxt "TC_HELP_CW_SPEED_INCREMENT"
 msgid "When pressing page up or page down, this is the increment the CW increases or decreases respectively."
 msgstr "When pressing page up or page down, this is the increment the CW increases or decreases respectively."
 
+#. Config command: CW TIMING LOG   (default: FALSE)
+msgctxt "TC_HELP_CW_TIMING_LOG"
+msgid "If this parameter is TRUE, every CW message TR4W keys itself on a DTR or RTS line records the timing of each element, and when the message ends a file named cwtiming-<UTC date and time>.csv is written beside tr4w.log, with one summary line in tr4w.log. It is a measuring instrument for uneven CW and is not needed for normal operation. It times when the line command returned, not when the pin changed, so delay added by a USB serial adapter is not seen. A WinKeyer, a YCCC box and CW by CAT are not affected."
+msgstr "If this parameter is TRUE, every CW message TR4W keys itself on a DTR or RTS line records the timing of each element, and when the message ends a file named cwtiming-<UTC date and time>.csv is written beside tr4w.log, with one summary line in tr4w.log. It is a measuring instrument for uneven CW and is not needed for normal operation. It times when the line command returned, not when the pin changed, so delay added by a USB serial adapter is not seen. A WinKeyer, a YCCC box and CW by CAT are not affected."
+
 #. Config command: CW TONE   (default: 700)
 msgctxt "TC_HELP_CW_TONE"
 msgid "The computer can send the CW over its speaker for the purpose of monitoring the transmission. This command allows you to select the pitch of that CW. Setting the value to zero disables sending the CW to the speaker (but the rig will still be keyed). The PADDLE MONITOR TONE command separately controls the tone frequency of CW sent with the paddle."

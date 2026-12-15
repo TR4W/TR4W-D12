@@ -808,6 +808,8 @@ uses
    Version              in '..\..\src\Version.pas',
    uHPTimer             in '..\..\src\utils\uHPTimer.pas',
    uTestHPTimer         in 'uTestHPTimer.pas',
+   uCWTimingLog         in '..\..\src\uCWTimingLog.pas',
+   uTestCWTimingLog     in 'uTestCWTimingLog.pas',
    uKeychain         in '..\..\src\uKeychain.pas',
    uWindowSnap          in '..\..\src\uWindowSnap.pas',
    uClusterTokens       in '..\..\src\uClusterTokens.pas',
@@ -1694,6 +1696,7 @@ begin
    RegisterSuite(TTelnetConsoleKindTests.Create('TelnetConsoleKinds'));
    RegisterSuite(TCrashContextTests.Create('CrashContext'));
    RegisterSuite(THPTimerTests.Create('HPTimer'));
+   RegisterSuite(TCWTimingLogTests.Create('CWTimingLog'));
    RegisterSuite(TLogNoteTests.Create('LogNote'));
    RegisterSuite(TKeychainTests.Create('Keychain'));
    RegisterSuite(TSecretDefaultsTests.Create('SecretDefaults'));

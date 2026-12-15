@@ -1,5 +1,12 @@
 # Bench queue — what is waiting for a real run
 
+## Added 2026-12-15 -- CW TIMING LOG FOR THE CPU (DTR/RTS) KEYER (cw-keying, settings-config)
+
+Unit tested for the CSV/summary builders and the setting (`uTestCWTimingLog`); the element path and the file write are not.
+- [ ] **Preferences > CW Settings > Speed and characters: tick "Record CW element timing".** Send a CQ on DTR (or RTS) keying. A `cwtiming-<UTC date>-<time>.csv` appears beside tr4w.log with one row per key-down and key-up, and tr4w.log has one INFO `[Keyer] CW timing on <radio> (...)` line. At 25 WPM a dit's requested_ms is 48; actual_ms should sit near it, call_ms is the SetDTR/SetRTS call. Untick it: no file, no line. Confirm the CW sounds no different with it on.
+- [ ] **Auto-send.** With it on, type a call slowly under auto-send: rows after a typing pause are timed by their own sleep, not by the pause (no huge actual_ms).
+- [ ] **WinKeyer / CW by CAT** with it on: no file (only the CPU keyer records).
+
 ## Added 2026-12-14 -- NEW CONTEST: CATEGORY-MODE STARTS FROM THE CONTEST (contest-factory, lcl-ui)
 
 - [ ] **The CATEGORY-MODE row follows the contest chosen.** File > New Contest: with no contest chosen the CATEGORY-MODE row is blank. Choose the Weekly RTTY Test: RTTY. ARRL RTTY Roundup, CQ WW RTTY: RTTY. WW Digi: DIGI. CQ WW CW (or ARRL SS CW): CW. CQ WW SSB: SSB. A contest of several modes (Salmon Run, Winter Field Day) and a contest that does not yet state its modes (CQ WPX CW, ARRL DX CW, IARU HF ...): blank -- pick one. Pick a value, then choose another contest: the row resets to that contest's value. Pick a value and press OK: the new log's Cabrillo header says CATEGORY-MODE: that value; leave it blank: `CATEGORY-MODE:` with no value. The other five CATEGORY rows still start at their first item.

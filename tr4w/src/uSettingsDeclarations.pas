@@ -195,6 +195,9 @@ begin
                          RS_CW_TUNEWITHDITS);
    RegisterModelSetting( 'cw.sendFourLetterCall', 'SEND COMPLETE FOUR LETTER CALL',
                          RS_CW_SENDFOURLETTERCALL);
+   (* The CPU keyer's timing instrument, 2026-12-15 -- see uCWTimingLog. *)
+   RegisterModelSetting( 'cw.timingLog',          'CW TIMING LOG',
+                         RS_CW_TIMINGLOG);
 
    { The F-key button captions, 2026-08-15. }
    RegisterModelSetting( 'cw.includeFKeyNumber',              'INCLUDE F-KEY NUMBER',

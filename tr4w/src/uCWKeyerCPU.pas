@@ -42,7 +42,10 @@ type
       function StillBeingSent: boolean; override;
       function DeleteLastChar: boolean; override;
       procedure Flush; override;
-      procedure SetSpeed(wpm: integer); override;
+      (* SetSpeed: inherited no-op (2026-12-15). The CPU keyer reads
+        Tree.CodeSpeed itself, each element (LOGK1EA.CWRunElementLength), so
+        there is no copy to set -- and a speed set by CW SPEED SYNC, which
+        calls no SetSpeed, is keyed on the next element, not the next message. *)
       // No tune: Settings.Cw.TuneWithDits is functionally dead -- out of scope.
       (* ActiveRadioPtr, swapped or not: the CPU keyer drives the ACTIVE radio's
         keying line (LOGK1EA DriveCWLine(ActiveRadioPtr, ...)), and the port
@@ -285,11 +288,6 @@ end;
 procedure TCWKeyerCPU.Flush;
 begin
    CPUKeyer.FlushCWBuffer;
-end;
-
-procedure TCWKeyerCPU.SetSpeed(wpm: integer);
-begin
-   CPUKeyer.SetSpeed(wpm);
 end;
 
 initialization

@@ -108,6 +108,7 @@ begin
      persisting a mid-contest adjustment. See TCwSettings. *)
    CheckFalse(Settings.Cw.AllMessagesChainable,      'AllMessagesChainable was False');
    CheckFalse(Settings.Cw.TuneWithDits,              'TuneWithDits was False');
+   CheckFalse(Settings.Cw.TimingLog,                 'CW TIMING LOG is off (a bench instrument)');
    CheckFalse(Settings.Cw.SendCompleteFourLetterCall, 'SendCompleteFourLetterCall was False');
    CheckFalse(Settings.Cw.SpeedFromDatabase,         'SpeedFromDatabase was False');
    CheckFalse(Settings.Cw.KeypadMemories,            'KeypadMemories was False');

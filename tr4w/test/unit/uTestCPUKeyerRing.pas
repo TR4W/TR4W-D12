@@ -33,6 +33,7 @@ uses
    SysUtils,
    uTR4WTestFramework,
    LogK1EA,          (* CPUKeyer, CWBufferStart/End, CWBufferSize, MonitorTone *)
+   Tree,             (* CodeSpeed -- the program's speed, which the keyer reads *)
    uSettingsModel,   (* Settings.Cw.DitDahRatio, .StartSendingNowKey *)
    MainUnit,         (* logger -- AddCharacterToCWBuffer logs every character *)
    VC;               (* ControlE .. ControlY, ControlLeftBracket *)
@@ -56,6 +57,8 @@ type
       procedure Test_FlushedStartStopsInOneStep;
       procedure Test_RingIsOwnedByTheKeyer;
       procedure Test_FeedingTheRingAllocatesNothing;
+      procedure Test_ElementLengthFollowsCodeSpeed;
+      procedure Test_SpeedBumpIsTheRunsAlone;
    public
       procedure RunAllTests; override;
    end;
@@ -545,6 +548,70 @@ begin
    end;
 end;
 
+procedure TCPUKeyerRingTests.Test_ElementLengthFollowsCodeSpeed;
+var
+   savedSpeed: integer;
+begin
+   (* THE STALE-SPEED DEFECT (2026-12-15). CW SPEED SYNC sets CodeSpeed from
+     the poll thread and calls no SetSpeed; the keyer's own copy then keyed
+     the next message at the speed before the change (35 wpm on the first F1
+     with the radio at 26). Here CodeSpeed is written exactly as the poller
+     writes it, and the dit unit must be 1200 / that speed at once. *)
+   BeginTest('the CPU keyer keys at CodeSpeed with no SetSpeed (CW SPEED SYNC)');
+   savedSpeed := CodeSpeed;
+   try
+      CodeSpeed := 26;
+      CWRunStarts;
+      CheckEquals(46, CWRunElementLength, 'a run at 26 wpm: 1200 / 26');
+      CodeSpeed := 60;
+      CheckEquals(20, CWRunElementLength, 'the radio went to 60 during the run');
+      CodeSpeed := 30;
+      CWRunStarts;
+      CheckEquals(40, CWRunElementLength, 'the next run, at 30');
+      CodeSpeed := 0;
+      CWRunStarts;
+      CheckEquals(Round(1200 / InitialCodeSpeed), CWRunElementLength,
+                  'a CodeSpeed of 0 divides by nothing');
+   finally
+      CodeSpeed := savedSpeed;
+   end;
+end;
+
+procedure TCPUKeyerRingTests.Test_SpeedBumpIsTheRunsAlone;
+var
+   saved: TRingState;
+   savedSpeed: integer;
+begin
+   (* Ctrl-F / Ctrl-S in a message bump the RUN's speed and nothing else: the
+     program's CodeSpeed is untouched, a new run drops the bump, and a change
+     of CodeSpeed overrides it (as SetSpeed overwrote the old copy). The bump
+     element is driven through SendCWBufferStart, which keys nothing for it. *)
+   BeginTest('a Ctrl-F bump lasts the run and leaves CodeSpeed alone');
+   saved := SaveRing;
+   savedSpeed := CodeSpeed;
+   try
+      CodeSpeed := 26;
+      CWRunStarts;
+      CPUKeyer.AddCharacterToCWBuffer(ControlF);
+      SendCWBufferStart;
+      CheckEquals(43, CWRunElementLength, 'Ctrl-F at 26 keys 28 wpm');
+      CheckEquals(26, CodeSpeed, 'the program speed is not bumped');
+
+      CWRunStarts;
+      CheckEquals(46, CWRunElementLength, 'a new run starts at CodeSpeed again');
+
+      CWBufferStart := CWBufferEnd;
+      CPUKeyer.AddCharacterToCWBuffer(ControlS);
+      SendCWBufferStart;
+      CheckEquals(48, CWRunElementLength, 'Ctrl-S at 26 keys 25 wpm');
+      CodeSpeed := 40;
+      CheckEquals(30, CWRunElementLength, 'a new CodeSpeed overrides the bump');
+   finally
+      CodeSpeed := savedSpeed;
+      RestoreRing(saved);
+   end;
+end;
+
 procedure TCPUKeyerRingTests.RunAllTests;
 begin
    (* FIRST, deliberately -- see the unit header. *)
@@ -563,6 +630,8 @@ begin
    Test_FlushedStartStopsInOneStep;
    Test_RingIsOwnedByTheKeyer;
    Test_FeedingTheRingAllocatesNothing;
+   Test_ElementLengthFollowsCodeSpeed;
+   Test_SpeedBumpIsTheRunsAlone;
 end;
 
 end.

@@ -63,6 +63,7 @@ resourcestring
    RS_CW_MESSAGESCHAINABLE                    = 'Any message may chain into the next';
    RS_CW_TUNEWITHDITS                         = 'Tune with dits rather than a solid carrier';
    RS_CW_SENDFOURLETTERCALL                   = 'Always send all four letters of a four-letter call';
+   RS_CW_TIMINGLOG                            = 'Record CW element timing (DTR/RTS keying) to a file beside tr4w.log';
    RS_CW_INCLUDEFKEYNUMBER                    = 'Show the key number on the function-key buttons';
    RS_APPEARANCE_NOBORDER                     = 'Main window has no border';
    RS_APPEARANCE_NOCAPTION                    = 'Tool windows have no title bar';
