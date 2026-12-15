@@ -34,12 +34,26 @@ http://www.gnu.org/licenses/gpl-3.0.txt
     1. a call the engine calls DOMESTIC for the contest (ZoneCont.
        DomesticCountryCall over the countries the contest states);
     2. a band and mode the contest uses;
-    3. THE SHAPE: the first template below that the engine ACCEPTS with a
-       VALID value (an alias of the contest's own top .dom file that the loaded
-       table knows; FL/CT/ON for a contest with no file) AND where that value
-       landed in the record -- so the shape is the engine's, not a guess;
-    4. the same template with an INVALID value, one the loaded table does not
+    3. THE SHAPE, FROM THE CONTEST'S OWN DECLARED FIELDS
+       (ContestReceivedExchangeFields): one token per declared field (the
+       table at DeclaredFieldTokens), the value under test last, and the
+       ORDERS of those tokens tried in turn (at most MOST_ORDERS). The first
+       order the engine ACCEPTS with a VALID value (an alias of the
+       contest's own top .dom file that the loaded table knows; FL/CT/ON for
+       a contest with no file) AND where that value landed in the record is
+       the shape -- the engine's, built from what the contest says it
+       receives;
+    4. the same order with an INVALID value, one the loaded table does not
        hold -- and the outcome is ACCEPTED or REFUSED.
+
+  WHY THE DECLARED FIELDS (2026-12-15): the first version tried generic
+  templates ('TOM %Q', '%R %Q', ...) and kept the first the engine accepted.
+  For ARRL 160 that was 'TOM XQZ' -- a name and a word -- although the
+  sponsor's exchange is RST + ARRL/RAC section, so the row proved little. A
+  contest that declares NO field still falls back to those templates, and
+  its printed line says so, so no contest silently loses coverage. A
+  declared field with no token here is UNBUILT ("declared field <name> has
+  no test token"), never guessed.
 
   No shape found is UNBUILT (reported, never guessed either way).
 
@@ -84,6 +98,7 @@ uses
    Classes,
    SysUtils,
    VC,
+   uExchangeFields,
    uSettingsModel,
    uMults,
    uAppPaths,
@@ -232,10 +247,11 @@ const
       'TContestYUDX|S|not determined by reading'
       );
 
-   (* THE SHAPES TRIED, in order. %R is the mode's report (599, or 59 on
-      Phone) and %Q the value. The serial in the Sweepstakes shape is three
-      digits on purpose: two bare two-digit numbers beside a lone precedence
-      are refused as an ambiguous serial. *)
+   (* THE FALLBACK SHAPES, for a contest that declares NO received field, in
+      order. %R is the mode's report (599, or 59 on Phone) and %Q the value.
+      The serial in the Sweepstakes shape is three digits on purpose: two
+      bare two-digit numbers beside a lone precedence are refused as an
+      ambiguous serial. *)
    EXCHANGE_TEMPLATES: array[0..10] of string = (
       'TOM %Q',
       '%R %Q',
@@ -260,6 +276,20 @@ const
 
    (* How many aliases of the top .dom file are offered as the valid value. *)
    MOST_CONTROL_QTHS = 25;
+
+   (* A DECLARED SHAPE'S BUDGET: at most MOST_ORDERS token orders, each tried
+      with the first MOST_CONTROLS_PER_ORDER valid values -- so one contest
+      costs at most 600 ParametersOkay calls per class token (a contest
+      declaring ClassEI tries each of CLASS_TOKENS). Five tokens (four fields and
+      the value) is 120 orders, every one tried. The fallback templates keep
+      the full MOST_CONTROL_QTHS. *)
+   MOST_ORDERS = 120;
+   MOST_CONTROLS_PER_ORDER = 5;
+
+   (* THE CLASS TOKENS, for a contest that declares ClassEI: ARRL Field Day's
+      2A, then Winter Field Day's 2O (uTestFieldDaySectionRefusal). Each adds
+      its own set of orders. *)
+   CLASS_TOKENS: array[0..1] of string = ('2A', '2O');
 
 (* ---------------------------------------------------------------------------
    THE PIN
@@ -518,6 +548,175 @@ begin
    Result := StringReplace(Result, '%Q', aQTH, [rfReplaceAll]);
 end;
 
+(* THE DECLARED FIELDS AS TEXT, '+'-joined in the record's order ('RST+QTH');
+   'none' when nothing is declared. *)
+function DeclaredFieldsText(const aFields: ExchangeInformationRecord): string;
+begin
+   Result := StringReplace(ExchangeFieldsText(aFields), ' ', '+', [rfReplaceAll]);
+   if Result = '' then
+      begin
+      Result := 'none';
+      end;
+end;
+
+(* ONE TOKEN PER DECLARED FIELD, in a typical on-air order, the value under
+   test (%Q) last; %R is the mode's report (FillTemplate). Adds to aTokens and
+   answers '' -- or the name of the first declared field with no token, and
+   then the caller reports the contest UNBUILT rather than guess.
+
+     RST 599 (59 on Phone)   QSONumber 123   Name TOM      Chapter 42
+     ClassEI aClassToken     Precedence A    Check 72      Power 100
+     Age 25                  Zone 05         TenTenNum 12345
+
+   The class is the caller's: CLASS_TOKENS, one set of orders per class,
+   because each Field Day takes its own letters (ARRL A-F, Winter I/O/H/M --
+   their ValidateClass).
+
+   The serial is three digits on purpose: a lone two-digit pair beside a
+   precedence is refused as an ambiguous serial. The chapter is a number of
+   two or three digits, or AL (LOGSTUFF.
+   ProcessQSONumberNameChapterAndQTHExchange). FOCNumber, Kids, RandomChars
+   and ZoneOrSociety have no token: none is in a domestic-value exchange
+   today, by reading. The value is appended whether or not QTH is declared:
+   the contest was selected because its exchange carries a domestic value. *)
+function DeclaredFieldTokens(const aFields: ExchangeInformationRecord;
+                             const aClassToken: string; aTokens: TStrings): string;
+begin
+   Result := '';
+   if aFields.FOCNumber then
+      begin
+      Result := 'FOCNumber';
+      Exit;
+      end;
+   if aFields.Kids then
+      begin
+      Result := 'Kids';
+      Exit;
+      end;
+   if aFields.RandomChars then
+      begin
+      Result := 'RandomChars';
+      Exit;
+      end;
+   if aFields.ZoneOrSociety then
+      begin
+      Result := 'ZoneOrSociety';
+      Exit;
+      end;
+   if aFields.RST then
+      begin
+      aTokens.Add('%R');
+      end;
+   if aFields.QSONumber then
+      begin
+      aTokens.Add('123');
+      end;
+   if aFields.Name then
+      begin
+      aTokens.Add('TOM');
+      end;
+   if aFields.Chapter then
+      begin
+      aTokens.Add('42');
+      end;
+   if aFields.ClassEI then
+      begin
+      aTokens.Add(aClassToken);
+      end;
+   if aFields.Precedence then
+      begin
+      aTokens.Add('A');
+      end;
+   if aFields.Check then
+      begin
+      aTokens.Add('72');
+      end;
+   if aFields.Power then
+      begin
+      aTokens.Add('100');
+      end;
+   if aFields.Age then
+      begin
+      aTokens.Add('25');
+      end;
+   if aFields.Zone then
+      begin
+      aTokens.Add('05');
+      end;
+   if aFields.TenTenNum then
+      begin
+      aTokens.Add('12345');
+      end;
+   aTokens.Add('%Q');
+end;
+
+(* The next order in lexicographic sequence; False after the last. *)
+function NextPermutation(var aOrder: array of integer): boolean;
+var
+   i: integer;
+   j: integer;
+   swap: integer;
+begin
+   Result := False;
+   i := High(aOrder) - 1;
+   while (i >= 0) and (aOrder[i] >= aOrder[i + 1]) do
+      begin
+      Dec(i);
+      end;
+   if i < 0 then
+      begin
+      Exit;
+      end;
+   j := High(aOrder);
+   while aOrder[j] <= aOrder[i] do
+      begin
+      Dec(j);
+      end;
+   swap := aOrder[i];
+   aOrder[i] := aOrder[j];
+   aOrder[j] := swap;
+   (* Reverse the tail after i. *)
+   i := i + 1;
+   j := High(aOrder);
+   while i < j do
+      begin
+      swap := aOrder[i];
+      aOrder[i] := aOrder[j];
+      aOrder[j] := swap;
+      Inc(i);
+      Dec(j);
+      end;
+   Result := True;
+end;
+
+(* THE ORDERS OF aTokens as templates, the tokens' own order first, at most
+   aMost. *)
+function TokenOrders(aTokens: TStrings; aMost: integer): TStringList;
+var
+   order: array of integer;
+   i: integer;
+   line: string;
+begin
+   Result := TStringList.Create;
+   SetLength(order, aTokens.Count);
+   for i := 0 to High(order) do
+      begin
+      order[i] := i;
+      end;
+   repeat
+      line := '';
+      for i := 0 to High(order) do
+         begin
+         if line <> '' then
+            begin
+            line := line + ' ';
+            end;
+         line := line + aTokens[order[i]];
+         end;
+      Result.Add(line);
+   until (Result.Count >= aMost) or not NextPermutation(order);
+end;
+
 (* ONE EXCHANGE, AS AN OPERATOR ENTERS IT, on aBand in aMode --
    ParametersOkay alone; no QSO is logged. *)
 function EnterOn(const aCall: string; const aExch: string; aBand: BandType;
@@ -548,9 +747,18 @@ var
    band: BandType;
    mode: ModeType;
    controls: TStringList;
+   candidates: TStringList;
+   classOrders: TStringList;
+   tokens: TStringList;
+   fields: ExchangeInformationRecord;
+   fieldsText: string;
+   unmapped: string;
+   mostControls: integer;
    invalid: string;
    template: string;
    control: string;
+   validExch: string;
+   invalidExch: string;
    t: integer;
    q: integer;
    i: integer;
@@ -558,11 +766,61 @@ var
 begin
    Result := qoUnbuilt;
    aDetail := '';
+   candidates := nil;
    if not PickBandAndMode(aContest, band, mode) then
       begin
       aDetail := 'no band and mode of 160-10 m CW/Phone/Digital is used';
       Exit;
       end;
+
+   (* THE SHAPE FROM THE CONTEST'S DECLARED FIELDS -- see the header. Asked
+      of the same object ExchangeCarriesDomesticQTH selected it on. *)
+   fields := ContestReceivedExchangeFields(aContest);
+   fieldsText := DeclaredFieldsText(fields);
+   tokens := TStringList.Create;
+   try
+      unmapped := DeclaredFieldTokens(fields, CLASS_TOKENS[0], tokens);
+      if unmapped <> '' then
+         begin
+         aDetail := 'fields ' + fieldsText + '; declared field ' + unmapped + ' has no test token';
+         Exit;
+         end;
+      if fieldsText = 'none' then
+         begin
+         (* NOTHING DECLARED: the generic templates, so no contest silently
+            loses coverage; the line says so. *)
+         candidates := TStringList.Create;
+         for t := Low(EXCHANGE_TEMPLATES) to High(EXCHANGE_TEMPLATES) do
+            begin
+            candidates.Add(EXCHANGE_TEMPLATES[t]);
+            end;
+         mostControls := MOST_CONTROL_QTHS;
+         fieldsText := 'none declared, generic templates';
+         end
+      else
+         begin
+         candidates := TokenOrders(tokens, MOST_ORDERS);
+         mostControls := MOST_CONTROLS_PER_ORDER;
+         if fields.ClassEI then
+            begin
+            (* EACH FURTHER CLASS TOKEN adds its own orders. *)
+            for t := Low(CLASS_TOKENS) + 1 to High(CLASS_TOKENS) do
+               begin
+               tokens.Clear;
+               DeclaredFieldTokens(fields, CLASS_TOKENS[t], tokens);
+               classOrders := TokenOrders(tokens, MOST_ORDERS);
+               try
+                  candidates.AddStrings(classOrders);
+               finally
+                  classOrders.Free;
+               end;
+               end;
+            end;
+         end;
+   finally
+      tokens.Free;
+   end;
+
    countries := StatedDomesticCountries(aContest);
    domFile := aContest.DomesticFileName;
    if domFile <> '' then
@@ -574,7 +832,8 @@ begin
    except
       on e: Exception do
          begin
-         aDetail := 'the session could not be set up: ' + e.Message;
+         aDetail := 'fields ' + fieldsText + '; the session could not be set up: ' + e.Message;
+         candidates.Free;
          RestoreSession;
          Exit;
          end;
@@ -582,13 +841,14 @@ begin
    controls := nil;
    try
    try
+      aDetail := 'fields ' + fieldsText + '; ';
       call := DomesticCall(countries);
       if call = '' then
          begin
          (* NO DOMESTIC CALL: every call is DX -- exactly WRT's gap. Drive a
             US call anyway and say so. *)
          call := 'K1ABC';
-         aDetail := '[no domestic call: ' + IntToStr(Length(countries)) + ' countries stated] ';
+         aDetail := aDetail + '[no domestic call: ' + IntToStr(Length(countries)) + ' countries stated] ';
          end;
 
       invalid := '';
@@ -601,34 +861,42 @@ begin
          end;
       if invalid = '' then
          begin
-         aDetail := 'every invalid value tried is in the table';
+         aDetail := aDetail + 'every invalid value tried is in the table';
          Exit;
          end;
 
       controls := ControlQTHs(domFile);
       template := '';
       control := '';
-      for t := Low(EXCHANGE_TEMPLATES) to High(EXCHANGE_TEMPLATES) do
+      for t := 0 to candidates.Count - 1 do
          begin
-         for q := 0 to controls.Count - 1 do
+         q := 0;
+         while (template = '')          and
+               (q < controls.Count)     and
+               (q < mostControls)       do
             begin
-            if (template = '')                                                                  and
-               EnterOn(call, FillTemplate(EXCHANGE_TEMPLATES[t], mode, controls[q]), band, mode, rx) and
-               QTHLanded(rx, controls[q])                                                       then
+            if EnterOn(call, FillTemplate(candidates[t], mode, controls[q]), band, mode, rx) and
+               QTHLanded(rx, controls[q])                                                    then
                begin
-               template := EXCHANGE_TEMPLATES[t];
+               template := candidates[t];
                control := controls[q];
                end;
+            Inc(q);
             end;
          end;
       if template = '' then
          begin
-         aDetail := aDetail + 'no shape accepted a valid value (call ' + call + ', ' +
-                    IntToStr(controls.Count) + ' valid values offered, file ''' + domFile + ''')';
+         aDetail := aDetail + 'no order accepted a valid value (call ' + call + ', ' +
+                    IntToStr(candidates.Count) + ' orders, ' +
+                    IntToStr(controls.Count) + ' valid values offered, at most ' +
+                    IntToStr(mostControls) + ' each, file ''' + domFile + ''')';
          Exit;
          end;
 
-      if EnterOn(call, FillTemplate(template, mode, invalid), band, mode, rx) then
+      validExch := FillTemplate(template, mode, control);
+      invalidExch := FillTemplate(template, mode, invalid);
+      aDetail := aDetail + call + ' valid ''' + validExch + ''' accepted; invalid ''' + invalidExch + ''' ';
+      if EnterOn(call, invalidExch, band, mode, rx) then
          begin
          (* ACCEPTED COUNTS ONLY WHEN THE INVALID WORD IS THE VALUE: taken as
             something else (a name), the entry says nothing about the value. *)
@@ -636,16 +904,13 @@ begin
             begin
             Result := qoAccepted;
             end;
-         aDetail := aDetail + call + ' ''' + FillTemplate(template, mode, invalid) + ''' accepted, value ''' +
-                    string(rx.QTHString) + ''' (control ''' + FillTemplate(template, mode, control) +
-                    ''', checks=' + BoolToStr(ContestChecksQTHAgainstDomesticFile(aContest), True) + ')';
+         aDetail := aDetail + 'accepted, value ''' + string(rx.QTHString) +
+                    ''' (checks=' + BoolToStr(ContestChecksQTHAgainstDomesticFile(aContest), True) + ')';
          end
       else
          begin
          Result := qoRefused;
-         aDetail := aDetail + call + ' ''' + FillTemplate(template, mode, invalid) + ''' refused: ' +
-                    string(ExchangeErrorMessage) + ' (control ''' +
-                    FillTemplate(template, mode, control) + ''')';
+         aDetail := aDetail + 'refused: ' + string(ExchangeErrorMessage);
          end;
    except
       (* ONE RAISE MUST NOT ABORT THE WHOLE RUN: it is UNBUILT, and named. *)
@@ -657,6 +922,7 @@ begin
    end;
    finally
       controls.Free;
+      candidates.Free;
       mo.ClearAllMults;
       RestoreSession;
    end;
