@@ -127,9 +127,9 @@ A **refused** row means the contest rejected `XQZ`; it says nothing yet about wh
 
 | outcome | count | meaning |
 | --- | --- | --- |
-| REFUSED | 97 | the contest rejected the invalid value |
+| REFUSED | 99 | the contest rejected the invalid value |
 | ACCEPTED | 9 | the contest took `XQZ` as the value: a candidate gap, or accepts by design (CWOps) |
-| UNBUILT | 9 | no entry the engine accepts with a valid value was found, so nothing was learned |
+| UNBUILT | 7 | no entry the engine accepts with a valid value was found, so nothing was learned |
 
 ### Accepted (9) -- these need a ruling
 
@@ -143,21 +143,19 @@ A **refused** row means the contest rejected `XQZ`; it says nothing yet about wh
 - **PCC** (pinned S), declared QSONumber+QTH+RST: `599 123 XQZ` accepted. D7 list: NoDomesticMults / file nil.
 - **WAG** (pinned S), declared QSONumber+QTH+RST: `599 123 XQZ` accepted. D7 list: NoDomesticMults / file nil.
 
-### Unbuilt (9) -- no conclusion
+### Unbuilt (7) -- no conclusion
 
-- **ARRL-10**, declared QSONumber+QTH+RST: no order of the declared fields was accepted with a valid value (call K1ABC, 6 orders, 0 valid values offered, at most 5 each, file 'arrl10.dom')
-- **ARRL-DX-CW**, declared QSONumber+QTH+RST: no order of the declared fields was accepted with a valid value (call K1ABC, 6 orders, 3 valid values offered, at most 5 each, file '')
-- **ARRL-DX-SSB**, declared QSONumber+QTH+RST: no order of the declared fields was accepted with a valid value (call K1ABC, 6 orders, 3 valid values offered, at most 5 each, file '')
-- **INTERNET SPRINT**, declared Name+QSONumber+QTH: no order of the declared fields was accepted with a valid value (call K1ABC, 6 orders, 0 valid values offered, at most 5 each, file 's49p13.dom')
-- **NEWEQP**, declared QSONumber+QTH+RST: no order of the declared fields was accepted with a valid value (call K1ABC, 6 orders, 3 valid values offered, at most 5 each, file '')
-- **RDAC**, declared QSONumber+QTH+RST: no order of the declared fields was accepted with a valid value (call UA1ABC, 6 orders, 3 valid values offered, at most 5 each, file '')
-- **RSGB-IOTA**, declared QSONumber+QTH+RST: [no domestic call: 0 countries stated] no order of the declared fields was accepted with a valid value (call K1ABC, 6 orders, 3 valid values offered, at most 5 each, file '')
-- **TOEC**, declared QSONumber+QTH+RST: [no domestic call: 0 countries stated] no order of the declared fields was accepted with a valid value (call K1ABC, 6 orders, 3 valid values offered, at most 5 each, file '')
-- **VAQP**, declared QSONumber+QTH: [no domestic call: 0 countries stated] no order of the declared fields was accepted with a valid value (call K1ABC, 2 orders, 25 valid values offered, at most 5 each, file 'va_cty.dom')
+- **ARRL-DX-CW**, declared QSONumber+QTH+RST: at the session's US station the contest receives Power+RST; station K1ABC (domestic, stated country K) no order of the declared fields was accepted with a valid value (call K1ABC, 6 orders + 4 with one field left out, 3 valid values offered, at most 5 each, file '') -- the contest names no domestic file, so the only values offered for the value token were the fallback FL, CT, ON; this suite has no sample of any other kind of value
+- **ARRL-DX-SSB**, declared QSONumber+QTH+RST: at the session's US station the contest receives Power+RST; station K1ABC (domestic, stated country K) no order of the declared fields was accepted with a valid value (call K1ABC, 6 orders + 4 with one field left out, 3 valid values offered, at most 5 each, file '') -- the contest names no domestic file, so the only values offered for the value token were the fallback FL, CT, ON; this suite has no sample of any other kind of value
+- **NEWEQP**, declared QSONumber+QTH+RST: station K1ABC (domestic, stated country K) no order of the declared fields was accepted with a valid value (call K1ABC, 6 orders + 4 with one field left out, 3 valid values offered, at most 5 each, file '') -- the contest names no domestic file, so the only values offered for the value token were the fallback FL, CT, ON; this suite has no sample of any other kind of value
+- **RDAC**, declared QSONumber+QTH+RST: station UA1ABC (domestic, stated country UA) no order of the declared fields was accepted with a valid value (call UA1ABC, 6 orders + 4 with one field left out, 3 valid values offered, at most 5 each, file '') -- the contest names no domestic file, so the only values offered for the value token were the fallback FL, CT, ON; this suite has no sample of any other kind of value
+- **RSGB-IOTA**, declared QSONumber+QTH+RST: station K1ABC [no domestic call: 0 countries stated] no order of the declared fields was accepted with a valid value (call K1ABC, 6 orders + 4 with one field left out, 3 valid values offered, at most 5 each, file '') -- the contest names no domestic file, so the only values offered for the value token were the fallback FL, CT, ON; this suite has no sample of any other kind of value
+- **TOEC**, declared QSONumber+QTH+RST: station K1ABC [no domestic call: 0 countries stated] no order of the declared fields was accepted with a valid value (call K1ABC, 6 orders + 4 with one field left out, 3 valid values offered, at most 5 each, file '') -- the contest names no domestic file, so the only values offered for the value token were the fallback FL, CT, ON; this suite has no sample of any other kind of value
+- **VAQP**, declared QSONumber+QTH: station K1ABC [no domestic call: 0 countries stated] no order of the declared fields was accepted with a valid value (call K1ABC, 2 orders + 0 with one field left out, 25 valid values offered, at most 5 each, file 'va_cty.dom')
 
-### Refused (97)
+### Refused (99)
 
-7QP, AC-QSO-PARTY, AL-QSO-PARTY, AR-QSO-PARTY, ARI-DX, ARIZONA QSO PARTY, ARRL-160, ARRL-FD, ARRL-RTTY, ARRL-SS-CW, ARRL-SS-SSB, BCQP, CALIFORNIA QSO PARTY, CANADA DAY, CANADA WINTER, CIS, COLORADO QSO PARTY, CP-QSO-PARTY, CQ-160-CW, CQ-160-SSB, CQ-WW-RTTY, CQIR, CROATIAN, DELAWARE QSO PARTY, EUDX, FLORIDA QSO PARTY, GA-QSO-PARTY, HA DX, HELVETIA, HI-QSO-PARTY, IA-QSO-PARTY, IDAHO QSO PARTY, IL-QSO-PARTY, IN QSO PARTY, IN7QPNE, IRTS, KCJ, KING-OF-SPAIN-CW, KING-OF-SPAIN-SSB, KS-QSO-PARTY, KY-QSO-PARTY, LA-QSO-PARTY, LOCUST QSO PARTY, LZ DX, MICHIGAN QSO PARTY, MINNESOTA QSO PARTY, MISSOURI QSO PARTY, MS-QSO-PARTY, NA-SPRINT-CW, NA-SPRINT-RTTY, NAQP-CW, NAQP-RTTY, NAQP-SSB, NC QSO PARTY, NCCC-SPRINT, ND-QSO-PARTY, NE-QSO-PARTY, NH-QSO-PARTY, NJ-QSO-PARTY, NM-QSO-PARTY, NRAU-BALTIC-CW, NRAU-BALTIC-SSB, NY-QSO-PARTY, OHIO QSO PARTY, OK-OM DX CW, OK-OM DX SSB, OK-QSO-PARTY, ON-QSO-PARTY, PA QSO PARTY, PACC, QC-QSO-PARTY, RDXC, RSGB-160, RUS-WW-DIGI, SALMON RUN, SC-QSO-PARTY, SD-QSO-PARTY, SP DX, SSB-SPRINT, SST, TENNESSEE QSO PARTY, TEXAS QSO PARTY, UBA-DX-CW, UBA-DX-SSB, UKEI, UKRAINE CHAMPIONSHIP, UKRAINIAN, UN DX, URAL-CUP, URC-DX-RTTY, VT-QSO-PARTY, WINTER FIELD DAY, WISCONSIN QSO PARTY, WRT, WV-QSO-PARTY, YO-DX-HF, YUDX.
+7QP, AC-QSO-PARTY, AL-QSO-PARTY, AR-QSO-PARTY, ARI-DX, ARIZONA QSO PARTY, ARRL-10, ARRL-160, ARRL-FD, ARRL-RTTY, ARRL-SS-CW, ARRL-SS-SSB, BCQP, CALIFORNIA QSO PARTY, CANADA DAY, CANADA WINTER, CIS, COLORADO QSO PARTY, CP-QSO-PARTY, CQ-160-CW, CQ-160-SSB, CQ-WW-RTTY, CQIR, CROATIAN, DELAWARE QSO PARTY, EUDX, FLORIDA QSO PARTY, GA-QSO-PARTY, HA DX, HELVETIA, HI-QSO-PARTY, IA-QSO-PARTY, IDAHO QSO PARTY, IL-QSO-PARTY, IN QSO PARTY, IN7QPNE, INTERNET SPRINT, IRTS, KCJ, KING-OF-SPAIN-CW, KING-OF-SPAIN-SSB, KS-QSO-PARTY, KY-QSO-PARTY, LA-QSO-PARTY, LOCUST QSO PARTY, LZ DX, MICHIGAN QSO PARTY, MINNESOTA QSO PARTY, MISSOURI QSO PARTY, MS-QSO-PARTY, NA-SPRINT-CW, NA-SPRINT-RTTY, NAQP-CW, NAQP-RTTY, NAQP-SSB, NC QSO PARTY, NCCC-SPRINT, ND-QSO-PARTY, NE-QSO-PARTY, NH-QSO-PARTY, NJ-QSO-PARTY, NM-QSO-PARTY, NRAU-BALTIC-CW, NRAU-BALTIC-SSB, NY-QSO-PARTY, OHIO QSO PARTY, OK-OM DX CW, OK-OM DX SSB, OK-QSO-PARTY, ON-QSO-PARTY, PA QSO PARTY, PACC, QC-QSO-PARTY, RDXC, RSGB-160, RUS-WW-DIGI, SALMON RUN, SC-QSO-PARTY, SD-QSO-PARTY, SP DX, SSB-SPRINT, SST, TENNESSEE QSO PARTY, TEXAS QSO PARTY, UBA-DX-CW, UBA-DX-SSB, UKEI, UKRAINE CHAMPIONSHIP, UKRAINIAN, UN DX, URAL-CUP, URC-DX-RTTY, VT-QSO-PARTY, WINTER FIELD DAY, WISCONSIN QSO PARTY, WRT, WV-QSO-PARTY, YO-DX-HF, YUDX.
 
 25 of the refusals are the QSO parties' HOST-AREA rule, not a check of the value itself: the
 engine says "Out of state: work FL stations only" (or the party's own state). `XQZ` is not a
