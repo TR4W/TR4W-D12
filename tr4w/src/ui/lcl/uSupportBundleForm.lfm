@@ -58,7 +58,7 @@ object frmSupportBundle: TfrmSupportBundle
     Caption = '(assigned at run time)'
     Checked = True
     State = cbChecked
-    TabOrder = 5
+    TabOrder = 3
   end
   object btnCreate: TButton
     AnchorSideRight.Control = btnCancel
@@ -73,7 +73,7 @@ object frmSupportBundle: TfrmSupportBundle
     Caption = '(assigned at run time)'
     Default = True
     OnClick = btnCreateClick
-    TabOrder = 3
+    TabOrder = 4
   end
   object btnCancel: TButton
     AnchorSideRight.Control = Owner
@@ -89,6 +89,6 @@ object frmSupportBundle: TfrmSupportBundle
     Cancel = True
     Caption = '(assigned at run time)'
     ModalResult = 2
-    TabOrder = 4
+    TabOrder = 5
   end
 end
