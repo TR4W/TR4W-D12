@@ -57,6 +57,18 @@ http://www.gnu.org/licenses/gpl-3.0.txt
 
   No shape found is UNBUILT (reported, never guessed either way).
 
+  INCLUDES AND STATION KINDS (2026-12-15, second pass). The valid values
+  follow the .dom file's INCLUDE FILE lines (arrl10.dom and s49p13.dom are
+  nothing else; the first pass offered them no value). Where the declared
+  set is not accepted from the measured station, every order with ONE
+  declared field left out is tried next, and the line names the field left
+  out: a contest declares the union of what it receives, and ARRL 10 reads
+  RST + state from a W/VE/XE call but RST + serial from a DX one. The
+  verdict is the first domestic call's (the stated country it came from is
+  printed); each further stated domestic country's call is entered with
+  the same valid and invalid exchange, and a DX call with every declared
+  field but the value -- both REPORTED in the line, never asserted.
+
   THE PIN, PINNED_CONTESTS, is keyed by CLASS NAME (exactly what the class
   declares; a by-id contest has no ContestType member to key on), one entry
   per selected contest, each with a verdict and a one-line reason:
@@ -102,6 +114,8 @@ uses
    uSettingsModel,
    uMults,
    uAppPaths,
+   (* ResolveDomInclude, MAX_DOM_INCLUDE_DEPTH -- the engine's include rule. *)
+   uDomInclude,
    uContestBase,
    uContestFactory,
    uContestRegistry,
@@ -382,20 +396,22 @@ begin
       end;
 end;
 
-(* The first stated country whose call the engine calls domestic; '' when
-   none is. *)
-function DomesticCall(const aCountries: TCountryIds): string;
+(* ONE CALL PER STATED COUNTRY the engine calls domestic, in the stated
+   order, each as 'call=country' (Names/ValueFromIndex); empty when none is.
+   The first is the call the verdict is measured with; the rest are the
+   other domestic station kinds, reported alongside (#467). *)
+function DomesticCalls(const aCountries: TCountryIds): TStringList;
 var
    i: integer;
    call: string;
 begin
-   Result := '';
+   Result := TStringList.Create;
    for i := 0 to High(aCountries) do
       begin
       call := CallInCountry(aCountries[i]);
-      if (Result = '') and DomesticCountryCall(CallString(call)) then
+      if (Result.IndexOfName(call) < 0) and DomesticCountryCall(CallString(call)) then
          begin
-         Result := call;
+         Result.Add(call + '=' + aCountries[i]);
          end;
       end;
 end;
@@ -469,43 +485,55 @@ begin
       end;
 end;
 
-(* The valid values offered: aliases of the contest's TOP .dom file (the text
-   after '=' of each entry line, comma-separated, no blank inside) that the
-   loaded table knows, in file order, at most MOST_CONTROL_QTHS; the
-   fallback list when the contest names no file. *)
-function ControlQTHs(const aDomFile: string): TStringList;
+(* THE ALIASES OF ONE .dom FILE, aPath, into aResult -- its INCLUDE FILE
+   lines followed IN PLACE, in file order, as the loader reads them (#467,
+   2026-12-15: arrl10.dom and s49p13.dom are nothing BUT includes, and the
+   first version skipped include lines, so it offered no value at all). The
+   include line is recognised by uTestShippedDom.DomIncludeName (EnumDOMFILE's
+   reading, the one SetUpSession's load uses) and resolved by the engine's own
+   uDomInclude.ResolveDomInclude (beside the including file, then the shipped
+   dom folder; any case). Nesting stops at the engine's MAX_DOM_INCLUDE_DEPTH,
+   a file already read (aVisited, by upper-cased path) is not read again, and
+   an include that resolves to nothing is skipped -- SetUpSession's load has
+   already raised for a missing shipped file. *)
+procedure AddControlQTHsOfFile(const aPath: string; aDepth: integer;
+                               aVisited: TStringList; aResult: TStringList);
 var
    lines: TStringList;
    aliases: TStringList;
-   path: string;
    equals: integer;
    i: integer;
    k: integer;
    alias: string;
+   included: string;
+   includedPath: string;
+   tried: string;
 begin
-   Result := TStringList.Create;
-   if aDomFile = '' then
-      begin
-      for i := Low(FALLBACK_QTHS) to High(FALLBACK_QTHS) do
-         begin
-         Result.Add(FALLBACK_QTHS[i]);
-         end;
-      Exit;
-      end;
-   path := ExistingDataFile(ShippedDomDir + aDomFile);
-   if not FileExists(path) then
+   if (aDepth > MAX_DOM_INCLUDE_DEPTH)                 or
+      (not FileExists(aPath))                          or
+      (aVisited.IndexOf(UpperCase(aPath)) >= 0)        then
       begin
       Exit;
       end;
+   aVisited.Add(UpperCase(aPath));
    lines := TStringList.Create;
    aliases := TStringList.Create;
    try
-      lines.LoadFromFile(AnsiString(path));
+      lines.LoadFromFile(AnsiString(aPath));
       i := 0;
-      while (i < lines.Count) and (Result.Count < MOST_CONTROL_QTHS) do
+      while (i < lines.Count) and (aResult.Count < MOST_CONTROL_QTHS) do
          begin
+         included := DomIncludeName(lines[i]);
          equals := Pos('=', lines[i]);
-         if (equals > 0) and (DomIncludeName(lines[i]) = '') then
+         if included <> '' then
+            begin
+            includedPath := ResolveDomInclude(aPath, included, tried);
+            if includedPath <> '' then
+               begin
+               AddControlQTHsOfFile(includedPath, aDepth + 1, aVisited, aResult);
+               end;
+            end
+         else if equals > 0 then
             begin
             aliases.CommaText := '';
             aliases.StrictDelimiter := True;
@@ -516,11 +544,11 @@ begin
                alias := UpperCase(Trim(aliases[k]));
                if (alias <> '')                       and
                   (Pos(' ', alias) = 0)               and
-                  (Result.IndexOf(alias) < 0)         and
-                  (Result.Count < MOST_CONTROL_QTHS)  and
+                  (aResult.IndexOf(alias) < 0)        and
+                  (aResult.Count < MOST_CONTROL_QTHS) and
                   DomQTHTable.HasPrefix(alias)        then
                   begin
-                  Result.Add(alias);
+                  aResult.Add(alias);
                   end;
                end;
             end;
@@ -529,6 +557,33 @@ begin
    finally
       aliases.Free;
       lines.Free;
+   end;
+end;
+
+(* The valid values offered: aliases of the contest's .dom file, its INCLUDE
+   FILEs followed (AddControlQTHsOfFile; the text after '=' of each entry
+   line, comma-separated, no blank inside) that the loaded table knows, in
+   file order, at most MOST_CONTROL_QTHS; the fallback list when the contest
+   names no file. *)
+function ControlQTHs(const aDomFile: string): TStringList;
+var
+   visited: TStringList;
+   i: integer;
+begin
+   Result := TStringList.Create;
+   if aDomFile = '' then
+      begin
+      for i := Low(FALLBACK_QTHS) to High(FALLBACK_QTHS) do
+         begin
+         Result.Add(FALLBACK_QTHS[i]);
+         end;
+      Exit;
+      end;
+   visited := TStringList.Create;
+   try
+      AddControlQTHsOfFile(ExistingDataFile(ShippedDomDir + aDomFile), 0, visited, Result);
+   finally
+      visited.Free;
    end;
 end;
 
@@ -717,6 +772,66 @@ begin
    until (Result.Count >= aMost) or not NextPermutation(order);
 end;
 
+(* THE ORDERS OF aTokens WITH ONE DECLARED FIELD LEFT OUT, the value (%Q,
+   always last) kept -- tried only when no order of the full set is accepted.
+   A contest declares the UNION of what it receives, and the engine may want
+   fewer for a given station: ARRL 10 declares RST + serial + QTH, and its
+   parser (ParseRSTDomesticQTHOrQSONumber) reads RST + state from a domestic
+   call and RST + serial from a DX one. aNotes gets, per order, the token that
+   was left out. Empty with fewer than three tokens. *)
+function OrdersWithoutOneToken(aTokens: TStrings; aNotes: TStringList): TStringList;
+var
+   reduced: TStringList;
+   orders: TStringList;
+   j: integer;
+   o: integer;
+begin
+   Result := TStringList.Create;
+   if aTokens.Count < 3 then
+      begin
+      Exit;
+      end;
+   for j := 0 to aTokens.Count - 2 do
+      begin
+      reduced := TStringList.Create;
+      try
+         reduced.Assign(aTokens);
+         reduced.Delete(j);
+         orders := TokenOrders(reduced, MOST_ORDERS);
+         try
+            for o := 0 to orders.Count - 1 do
+               begin
+               Result.Add(orders[o]);
+               aNotes.Add(aTokens[j]);
+               end;
+         finally
+            orders.Free;
+         end;
+      finally
+         reduced.Free;
+      end;
+      end;
+end;
+
+(* A call the engine calls DX for the session: the first of a few countries'
+   calls DomesticCountryCall answers False for; '' when every one is
+   domestic. *)
+function DXCall: string;
+const
+   DX_CALLS: array[0..3] of string = ('DL1ABC', 'JA1ABC', 'ZS1ABC', 'G4ABC');
+var
+   i: integer;
+begin
+   Result := '';
+   for i := Low(DX_CALLS) to High(DX_CALLS) do
+      begin
+      if (Result = '') and not DomesticCountryCall(CallString(DX_CALLS[i])) then
+         begin
+         Result := DX_CALLS[i];
+         end;
+      end;
+end;
+
 (* ONE EXCHANGE, AS AN OPERATOR ENTERS IT, on aBand in aMode --
    ParametersOkay alone; no QSO is logged. *)
 function EnterOn(const aCall: string; const aExch: string; aBand: BandType;
@@ -735,6 +850,102 @@ function QTHLanded(const aRX: ContestExchange; const aQTH: string): boolean;
 begin
    Result := (UpperCase(Trim(string(aRX.QTHString))) = aQTH) or
              (Trim(string(aRX.DomesticQTH)) <> '');
+end;
+
+(* THE FIRST ORDER OF aCandidates the engine accepts from aCall with a valid
+   value that lands in the record, trying each order with the first
+   aMostControls values. aIndex is the order's index, -1 when none. *)
+function FindShape(const aCall: string; aCandidates: TStrings; aControls: TStrings;
+                   aMostControls: integer; aBand: BandType; aMode: ModeType;
+                   out aIndex: integer; out aControl: string): boolean;
+var
+   t: integer;
+   q: integer;
+   rx: ContestExchange;
+begin
+   aIndex := -1;
+   aControl := '';
+   for t := 0 to aCandidates.Count - 1 do
+      begin
+      q := 0;
+      while (aIndex < 0)                and
+            (q < aControls.Count)       and
+            (q < aMostControls)         do
+         begin
+         if EnterOn(aCall, FillTemplate(aCandidates[t], aMode, aControls[q]), aBand, aMode, rx) and
+            QTHLanded(rx, aControls[q])                                                        then
+            begin
+            aIndex := t;
+            aControl := aControls[q];
+            end;
+         Inc(q);
+         end;
+      end;
+   Result := aIndex >= 0;
+end;
+
+(* ONE ENTRY, said briefly: 'accepted (QTH 'x')' or 'refused: <message>'. *)
+function EntryText(const aCall: string; const aExch: string; aBand: BandType;
+                   aMode: ModeType): string;
+var
+   rx: ContestExchange;
+begin
+   if EnterOn(aCall, aExch, aBand, aMode, rx) then
+      begin
+      Result := 'accepted (QTH ''' + string(rx.QTHString) + ''', serial ' +
+                IntToStr(rx.NumberReceived) + ')';
+      end
+   else
+      begin
+      Result := 'refused: ' + string(ExchangeErrorMessage);
+      end;
+end;
+
+(* THE OTHER STATION KINDS the contest distinguishes, reported and NEVER
+   asserted (#467): each further domestic call (one per stated country the
+   engine calls domestic) entered with the measured valid and invalid
+   exchange, and -- where the contest states domestic countries at all -- a
+   DX call entered with every declared field but the value (ARRL 10: a DX
+   station sends RST + serial, no value from a list, so there is nothing to
+   refuse). *)
+function OtherKindsText(aDomesticCalls: TStringList; const aMeasuredCall: string;
+                        aCountriesStated: integer; const aDXTemplate: string;
+                        const aValidExch: string; const aInvalidExch: string;
+                        aBand: BandType; aMode: ModeType): string;
+var
+   i: integer;
+   call: string;
+   dx: string;
+begin
+   Result := '';
+   for i := 0 to aDomesticCalls.Count - 1 do
+      begin
+      call := aDomesticCalls.Names[i];
+      if call <> aMeasuredCall then
+         begin
+         Result := Result + '; also domestic ' + call + ' (' + aDomesticCalls.ValueFromIndex[i] +
+                   '): valid ' + EntryText(call, aValidExch, aBand, aMode) +
+                   ', invalid ' + EntryText(call, aInvalidExch, aBand, aMode);
+         end;
+      end;
+   if aCountriesStated > 0 then
+      begin
+      dx := DXCall;
+      if dx = '' then
+         begin
+         Result := Result + '; DX: no DX call found';
+         end
+      else if aDXTemplate = '' then
+         begin
+         Result := Result + '; DX ' + dx + ': not driven (no declared field but the value)';
+         end
+      else
+         begin
+         Result := Result + '; DX ' + dx + ' ''' + FillTemplate(aDXTemplate, aMode, '') + ''' ' +
+                   EntryText(dx, FillTemplate(aDXTemplate, aMode, ''), aBand, aMode) +
+                   ' -- no location value from a list, so no refusal is tested for DX';
+         end;
+      end;
 end;
 
 (* THE MEASUREMENT for one contest -- see the header. aDetail says what was
@@ -760,16 +971,27 @@ var
    validExch: string;
    invalidExch: string;
    t: integer;
-   q: integer;
    i: integer;
    rx: ContestExchange;
+   reduced: TStringList;
+   reducedNotes: TStringList;
+   domesticCallList: TStringList;
+   dxTemplate: string;
+   leftOut: string;
+   sessionFields: string;
 begin
    Result := qoUnbuilt;
    aDetail := '';
    candidates := nil;
+   reduced := nil;
+   reducedNotes := TStringList.Create;
+   domesticCallList := nil;
+   dxTemplate := '';
+   leftOut := '';
    if not PickBandAndMode(aContest, band, mode) then
       begin
       aDetail := 'no band and mode of 160-10 m CW/Phone/Digital is used';
+      reducedNotes.Free;
       Exit;
       end;
 
@@ -783,6 +1005,7 @@ begin
       if unmapped <> '' then
          begin
          aDetail := 'fields ' + fieldsText + '; declared field ' + unmapped + ' has no test token';
+         reducedNotes.Free;
          Exit;
          end;
       if fieldsText = 'none' then
@@ -801,6 +1024,18 @@ begin
          begin
          candidates := TokenOrders(tokens, MOST_ORDERS);
          mostControls := MOST_CONTROLS_PER_ORDER;
+         (* THE FALLBACK FOR A STATION THAT WANTS FEWER FIELDS, and the DX
+            station's exchange: every declared token but the value, in the
+            declared order (ARRL 10: '%R 123'). *)
+         reduced := OrdersWithoutOneToken(tokens, reducedNotes);
+         for t := 0 to tokens.Count - 2 do
+            begin
+            if dxTemplate <> '' then
+               begin
+               dxTemplate := dxTemplate + ' ';
+               end;
+            dxTemplate := dxTemplate + tokens[t];
+            end;
          if fields.ClassEI then
             begin
             (* EACH FURTHER CLASS TOKEN adds its own orders. *)
@@ -834,6 +1069,8 @@ begin
          begin
          aDetail := 'fields ' + fieldsText + '; the session could not be set up: ' + e.Message;
          candidates.Free;
+         reduced.Free;
+         reducedNotes.Free;
          RestoreSession;
          Exit;
          end;
@@ -841,14 +1078,29 @@ begin
    controls := nil;
    try
    try
+      (* THE FIELDS THE CONTEST RECEIVES AT THE SESSION'S STATION (a US one,
+         SetUpSession) -- where the station decides the exchange (ARRL DX)
+         this is what the engine parses, not the identity's answer. *)
+      sessionFields := DeclaredFieldsText(ContestReceivedExchangeFields(ActiveContest(Contest)));
       aDetail := 'fields ' + fieldsText + '; ';
-      call := DomesticCall(countries);
-      if call = '' then
+      if (sessionFields <> DeclaredFieldsText(fields)) then
+         begin
+         aDetail := aDetail + 'at the session''s US station the contest receives ' + sessionFields + '; ';
+         end;
+      domesticCallList := DomesticCalls(countries);
+      if domesticCallList.Count > 0 then
+         begin
+         call := domesticCallList.Names[0];
+         aDetail := aDetail + 'station ' + call + ' (domestic, stated country ' +
+                    domesticCallList.ValueFromIndex[0] + ') ';
+         end
+      else
          begin
          (* NO DOMESTIC CALL: every call is DX -- exactly WRT's gap. Drive a
             US call anyway and say so. *)
          call := 'K1ABC';
-         aDetail := aDetail + '[no domestic call: ' + IntToStr(Length(countries)) + ' countries stated] ';
+         aDetail := aDetail + 'station ' + call + ' [no domestic call: ' +
+                    IntToStr(Length(countries)) + ' countries stated] ';
          end;
 
       invalid := '';
@@ -868,33 +1120,45 @@ begin
       controls := ControlQTHs(domFile);
       template := '';
       control := '';
-      for t := 0 to candidates.Count - 1 do
+      if FindShape(call, candidates, controls, mostControls, band, mode, t, control) then
          begin
-         q := 0;
-         while (template = '')          and
-               (q < controls.Count)     and
-               (q < mostControls)       do
-            begin
-            if EnterOn(call, FillTemplate(candidates[t], mode, controls[q]), band, mode, rx) and
-               QTHLanded(rx, controls[q])                                                    then
-               begin
-               template := candidates[t];
-               control := controls[q];
-               end;
-            Inc(q);
-            end;
+         template := candidates[t];
+         end
+      else if (reduced <> nil)                                                     and
+              FindShape(call, reduced, controls, mostControls, band, mode, t, control) then
+         begin
+         (* THE STATION WANTS FEWER FIELDS THAN THE CONTEST DECLARES. *)
+         template := reduced[t];
+         leftOut := reducedNotes[t];
          end;
       if template = '' then
          begin
          aDetail := aDetail + 'no order accepted a valid value (call ' + call + ', ' +
-                    IntToStr(candidates.Count) + ' orders, ' +
-                    IntToStr(controls.Count) + ' valid values offered, at most ' +
+                    IntToStr(candidates.Count) + ' orders';
+         if reduced <> nil then
+            begin
+            aDetail := aDetail + ' + ' + IntToStr(reduced.Count) + ' with one field left out';
+            end;
+         aDetail := aDetail + ', ' + IntToStr(controls.Count) + ' valid values offered, at most ' +
                     IntToStr(mostControls) + ' each, file ''' + domFile + ''')';
+         if domFile = '' then
+            begin
+            (* NOT A GUESS ABOUT WHY: the values offered are named, and they
+               are the only sample this suite has for the %Q token. *)
+            aDetail := aDetail + ' -- the contest names no domestic file, so the only values ' +
+                       'offered for the value token were the fallback FL, CT, ON; this suite ' +
+                       'has no sample of any other kind of value';
+            end;
          Exit;
          end;
 
       validExch := FillTemplate(template, mode, control);
       invalidExch := FillTemplate(template, mode, invalid);
+      if leftOut <> '' then
+         begin
+         aDetail := aDetail + '[declared field token ''' + FillTemplate(leftOut, mode, '') +
+                    ''' left out: no full order was accepted from this station] ';
+         end;
       aDetail := aDetail + call + ' valid ''' + validExch + ''' accepted; invalid ''' + invalidExch + ''' ';
       if EnterOn(call, invalidExch, band, mode, rx) then
          begin
@@ -912,6 +1176,10 @@ begin
          Result := qoRefused;
          aDetail := aDetail + 'refused: ' + string(ExchangeErrorMessage);
          end;
+      (* THE VERDICT ABOVE IS THE FIRST DOMESTIC KIND'S -- the one a pin is
+         about. The other kinds are described, never asserted. *)
+      aDetail := aDetail + OtherKindsText(domesticCallList, call, Length(countries), dxTemplate,
+                                          validExch, invalidExch, band, mode);
    except
       (* ONE RAISE MUST NOT ABORT THE WHOLE RUN: it is UNBUILT, and named. *)
       on e: Exception do
@@ -923,6 +1191,9 @@ begin
    finally
       controls.Free;
       candidates.Free;
+      reduced.Free;
+      reducedNotes.Free;
+      domesticCallList.Free;
       mo.ClearAllMults;
       RestoreSession;
    end;
