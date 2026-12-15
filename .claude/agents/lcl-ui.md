@@ -1174,6 +1174,17 @@ Every other agent — each owns a window. `i18n` on any caption.
   window as closed. A close handler that records "closed" also calls `ForgetHiddenWindow`.
 - `OnHide`/`OnShow` fire on every minimise and restore, not only on an operator's open and close.
 
+## The WPM and CW method cells follow the mode (2026-12-14)
+
+- The WPM cell (`pnlCodeSpeed`) is greyed, text kept, outside CW/Phone/FM
+  (`LogWind.ShowCodeSpeedLive`, through the PROPERTY: `EnableElement` drops a
+  write made before the handle, and `DisplayCodeSpeed` runs at startup). The CW
+  method cell is greyed outside CW in `uStateBridge.ApplyKeyer`.
+- **The mode-change trigger is `LogWind.DisplayBandMode`**, the one funnel every
+  mode change passes (key, poller job, band change, SO2R swap); it re-greys the
+  WPM cell and rings `NoteKeyingMayHaveChanged`. Display only: the only
+  `KeyerState` subscriber is the bridge.
+
 ## Contest time left (#243)
 
 - The decision is `uContestTimeLeft` (one timed period only, UTC); `MainUnit` only paints it.
@@ -1211,3 +1222,9 @@ Every other agent — each owns a window. `i18n` on any caption.
   here, so no grid mult). Asked once when the word becomes a call
   (`TDigitalToken.CallClass`); a later QSO does not re-mark. A dupe stays clickable and
   underlined, never struck out.
+
+## The Digital window, the 2026-12-14 additions (issue 460; UNBENCHED, NOTHING COMPILED)
+
+- **Font scaling is the telnet window's rule, shared:** `uFontScale.ScaledFontSize` (pure, clamped) replaced the copies in `uTelnetForm` and `uStationsForm`; the Digital window sizes DIGITAL_COLUMNS (64) characters to the pane width, 8 to 28 points. `RowHeight` and `CharWidth` already measure the font, so the scroll bar and clicks follow.
+- **The bottom strip** (`pnlSend`): RX/TX toggle button, Clear RX, the send line, Send. Pure decisions live in `uDigitalWindowRules` (enable prompt, free-form refusal and frame, launch ownership, RX/TX toggle). The enable question is asked once per operator open (`TfrmDigital.AskToEnable`, set by `OpenTR4WWindow` from `aTakeFocusBack`, so a layout restore at start-up does not ask) from a queued call, not from OnShow.
+- **The MMTTY window is gone** (unit, .lfm, .lrj, .lpi entry, .lpr line, menu row and its count). Do not restore it.

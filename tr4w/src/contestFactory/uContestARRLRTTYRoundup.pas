@@ -60,6 +60,9 @@ unit uContestARRLRTTYRoundup;
 interface
 
 uses
+   (* tCategoryMode -- DefaultCategoryMode. FIRST, so VC's names win, as in
+      uContestBase. *)
+   uSettingsModel,
    VC, uContestBase,
    (* TCallHistoryFields, chf... -- CallHistoryFields. *)
    uCallHistory;
@@ -70,6 +73,9 @@ type
       (* PROTECTED, MATCHING THE BASE -- callers use the properties,
          descendants override the getters. Every getter below states
          the ContestsArray row quoted above. *)
+   public
+      function DefaultCategoryMode: tCategoryMode; override;
+   protected
       function GetDisplayName: string; override;
       function GetSchedule: string; override;
       function GetCabrilloName: string; override;
@@ -205,6 +211,15 @@ begin
                          IntToStr(aExch.NumberReceived);
       end;
    aExch.ExchString := aExch.QTHString;
+end;
+
+(* THE NEW CONTEST DIALOG'S CATEGORY-MODE -- see
+   TContestBase.DefaultCategoryMode. RTTY: NY4I's request of 2026-12-14
+   names the RTTY Roundup as a RTTY contest. The class states no UsesMode,
+   so the base would answer blank. *)
+function TContestARRLRTTYRoundup.DefaultCategoryMode: tCategoryMode;
+begin
+   Result := cmRTTY;
 end;
 
 function TContestARRLRTTYRoundup.GetDisplayName: string;

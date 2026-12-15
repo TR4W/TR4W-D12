@@ -128,6 +128,7 @@ uses
    uSettingsModel,   (* Settings.Operating.StandardEditKeys *)
    uMainForm,        (* TR4WMainForm -- the one window the rule exempts *)
    uRotatorForm,     (* the rotator window and its native preset editor *)
+   uDigitalForm,     (* the Digital window's send line keeps Enter *)
    VC,               (* tw_TELNETWINDOW_INDEX *)
    MainUnit;         (* logger *)
 
@@ -259,6 +260,16 @@ begin
       end;
 
    owner := GetParentForm(aFocused);
+
+   (* THE DIGITAL WINDOW'S SEND LINE (2026-12-14): Enter sends what was typed
+      there.  Without this Enter is the main window's logging command (10651)
+      and the line could never be sent.  Only Enter; the editing keys follow
+      the rules below. *)
+   if (aKey = VK_RETURN) and (TR4WDigitalForm <> nil) and (owner <> nil) and
+      (owner = TR4WDigitalForm) and (aFocused = TR4WDigitalForm.SendEdit) then
+      begin
+      Exit(True);
+      end;
 
    (* Heading entry uses the keypad for digits. Enter and Ctrl+Enter must not
       send their logging commands here. The native preset dialog is a separate

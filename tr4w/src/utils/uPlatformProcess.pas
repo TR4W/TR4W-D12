@@ -68,6 +68,9 @@ unit uPlatformProcess;
 
 interface
 
+uses
+   Process;     (* TProcess -- the owned-program calls below hand one back *)
+
 type
    // How the launched window should appear. Named for the INTENTION rather than
    // in Win32 terms: SW_SHOWNORMAL / SW_SHOWMINIMIZED do not exist off Windows,
@@ -209,6 +212,30 @@ function RevealInFileManager(const aPath: string): boolean;
   items there and this returns False with a log line if it is reached anyway. *)
 function OpenSoundSettings: boolean;
 
+(* A PROGRAM TR4W STARTED AND MAY HAVE TO STOP (2026-12-14, the Digital window:
+  fldigi / MMTTY that TR4W launched is closed with the window; one the
+  operator started is never touched).
+
+  StartOwnedProgram is RunProgramIndependent (a list of arguments, no
+  inherited handle) that KEEPS the TProcess instead of freeing it, which is the
+  only way to know later whether the child is alive or to end it.  nil when it
+  could not be started (logged).  The caller owns the result and releases it
+  with FreeOwnedProgram.
+
+  OwnedProgramRunning: TProcess.Running -- the process is asked, nothing blocks
+  (WaitForSingleObject with 0 on Windows, waitpid with WNOHANG elsewhere).
+  TerminateOwnedProgram: TProcess.Terminate, which is TerminateProcess on
+  Windows and SIGTERM on Linux and macOS.  It is the HARD end; the polite one
+  is the program's own (fldigi.terminate over XML-RPC) and is the caller's to try
+  first.  Neither call waits: a caller that wants a grace period polls
+  OwnedProgramRunning from a timer.  FreeOwnedProgram does NOT kill the child
+  (freeing a TProcess leaves it running). *)
+function StartOwnedProgram(const aExecutable: string;
+                           const aArgs: array of string): TProcess;
+function OwnedProgramRunning(aProgram: TProcess): boolean;
+procedure TerminateOwnedProgram(aProgram: TProcess);
+procedure FreeOwnedProgram(var aProgram: TProcess);
+
 implementation
 
 uses
@@ -227,8 +254,8 @@ uses
    Windows,
    shlwapi,
 {$ENDIF}
-   Process,     (* TProcess, TShowWindowOptions, CommandToList *)
-   LCLIntf,     (* OpenDocument -- the LCL's own cross-platform launcher *)
+   (* Process (TProcess, TShowWindowOptions, CommandToList) is in the interface uses. *)
+   LCLIntf,    (* OpenDocument -- the LCL's own cross-platform launcher *)
    utils_text,    (* LclText, CharBufferText *)
    Log4D;
 
@@ -581,6 +608,64 @@ begin
    finally
       args.Free;
    end;
+end;
+
+function StartOwnedProgram(const aExecutable: string;
+                           const aArgs: array of string): TProcess;
+var
+   i: integer;
+begin
+   Result := nil;
+   if Trim(aExecutable) = '' then
+      begin
+      Log.Warn('[Launch] refused: no executable given');
+      Exit;
+      end;
+
+   Result := TProcess.Create(nil);
+   try
+      Result.Executable := AnsiString(aExecutable);
+      for i := Low(aArgs) to High(aArgs) do
+         begin
+         Result.Parameters.Add(AnsiString(aArgs[i]));
+         end;
+      Result.Options := [];
+      Result.ShowWindow := swoShowNormal;
+      Result.InheritHandles := False;   (* as RunProgramIndependent: see its note *)
+      Result.Execute;
+   except
+      on E: Exception do
+         begin
+         Log.Error(Format('[Launch] %s failed: %s: %s',
+                          [aExecutable, string(E.ClassName), E.Message]));
+         FreeAndNil(Result);
+         end;
+   end;
+end;
+
+function OwnedProgramRunning(aProgram: TProcess): boolean;
+begin
+   Result := (aProgram <> nil) and aProgram.Running;
+end;
+
+procedure TerminateOwnedProgram(aProgram: TProcess);
+begin
+   if (aProgram <> nil) and aProgram.Running then
+      begin
+      try
+         aProgram.Terminate(0);
+      except
+         on E: Exception do
+            begin
+            Log.Error(Format('[Process] terminate failed: %s: %s', [string(E.ClassName), E.Message]));
+            end;
+      end;
+      end;
+end;
+
+procedure FreeOwnedProgram(var aProgram: TProcess);
+begin
+   FreeAndNil(aProgram);
 end;
 
 function RunConsoleProgramAndWait(const aExecutable: string;

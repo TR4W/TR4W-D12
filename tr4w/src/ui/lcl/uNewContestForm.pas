@@ -272,6 +272,9 @@ type
        runs. Nothing for a row showing its list, or a CATEGORY row. *)
     procedure SetRowText(aRow: integer; const aText: string);
     function  RowText(aRow: integer): string;
+    (* THE CATEGORY-MODE ROW SHOWS aSpelling (a tCategoryModeSA value) --
+       set from the chosen contest, NY4I 2026-12-14. *)
+    procedure ChooseCategoryMode(const aSpelling: string);
     property  Rows: integer read GetRowCount;
   end;
 
@@ -367,6 +370,7 @@ const
   ROW_FIELD_LEFT  = 176;
   ROW_FIELD_WIDTH = 180;
   FIRST_CHOICE_ROW = 4;   // rows 1..3 are free text, 4..9 are CATEGORY-* lists
+  CATEGORY_MODE_ROW = 6;  // FillCategories fills it from tCategoryModeSA
 
   (* grdFiles' columns, in the order the .lfm's ColCount and the headers
      (SetFileGridHeaders) give them. *)
@@ -1072,7 +1076,9 @@ begin
    (* CB_SETCURSEL 0 on each: the first value is the default. This said a
      CATEGORY- header with no value is not legal; it is (NY4I, 2026-10-29),
      and the blank item at the END of each list offers it. The default is
-     unchanged. *)
+     unchanged -- BUT FOR CATEGORY-MODE, which starts blank: no contest is
+     chosen yet, and choosing one sets it from the contest
+     (ChooseCategoryMode; NY4I, 2026-12-14). *)
    for i := FIRST_CHOICE_ROW to High(FRows) do
       begin
       if FRows[i].Choice.Items.Count > 0 then
@@ -1080,6 +1086,18 @@ begin
          FRows[i].Choice.ItemIndex := 0;
          end;
       end;
+   ChooseCategoryMode(tCategoryModeSA[cmUNSET]);
+end;
+
+(* THE CATEGORY-MODE ROW SHOWS aSpelling -- one of tCategoryModeSA, the
+  list's own items. Called when a contest is chosen, with what the contest
+  answers (TContestBase.DefaultCategoryMode); the operator may still pick
+  any value. A spelling the list does not hold leaves nothing chosen, which
+  reads as the blank item. Setting ItemIndex raises no OnChange. *)
+procedure TfrmNewContest.ChooseCategoryMode(const aSpelling: string);
+begin
+   FRows[CATEGORY_MODE_ROW].Choice.ItemIndex :=
+      FRows[CATEGORY_MODE_ROW].Choice.Items.IndexOf(aSpelling);
 end;
 
 { HOW TALL THIS TEXT IS once wrapped into aWidth, in the button's own font.

@@ -58,6 +58,11 @@ type
       procedure SendText(const aText: AnsiString); override;
       procedure Abort; override;
       function IsBusy: boolean; override;
+      (* The RX / TX button: RXM_PTT.  False when MMTTY has not told TR4W its
+        window handle (MMTTY.mmttyEngine = 0, which is every case off Windows and
+        today every case on it: see IsBusy's note). *)
+      function RequestTransmit(aTransmit: boolean): boolean; override;
+      function IsLinked: boolean; override;
       function Name: string; override;
       (* MMTTY HAS NO COMPLETION CALLBACK; ITS PTT DROP IS THE END (issue
         #460 stage 6).  uMMTTY calls this (through MmttyTXEndedHook) when
@@ -158,6 +163,28 @@ begin
    Result := MMTTY.mmttyTXIsOn;
 end;
 
+function TMmttyEngine.IsLinked: boolean;
+begin
+   Result := MMTTY.mmttyEngine <> 0;
+end;
+
+function TMmttyEngine.RequestTransmit(aTransmit: boolean): boolean;
+begin
+   Result := (MMTTY.mmttyEngine <> 0) and Assigned(MmttyPostHook);
+   if not Result then
+      begin
+      Exit;
+      end;
+   if aTransmit then
+      begin
+      MmttyPostHook(RXM_PTT, RXM_PTT_SWITCH_TO_TX);
+      end
+   else
+      begin
+      MmttyPostHook(RXM_PTT, RXM_PTT_SWITCH_TO_RX_IMMEDIATELY);
+      end;
+end;
+
 function TMmttyEngine.Name: string;
 begin
    Result := 'MMTTY';
@@ -172,7 +199,19 @@ begin
       end;
 end;
 
+(* The hook uMMTTY calls for each character MMTTY decoded or sent: hand it to
+  the engine's text handler (the Digital window), which replaced the MMTTY
+  window's RichEdit pane. *)
+procedure MmttyTextReceived(aChar: AnsiChar; aIsTx: boolean);
+begin
+   if (MmttyEngineInstance <> nil) and Assigned(MmttyEngineInstance.OnTextReceived) then
+      begin
+      MmttyEngineInstance.OnTextReceived(AnsiString(aChar), aIsTx);
+      end;
+end;
+
 initialization
+   MmttyTextHook := MmttyTextReceived;
    MmttyTXEndedHook := MmttyTransmitEnded;
    MmttyPostHook := PostMmttyMessage;
    MmttyPTTOnHook := PTTOn;
@@ -180,6 +219,7 @@ initialization
    InstallDigitalEngine(MmttyEngineInstance);
 
 finalization
+   MmttyTextHook := nil;
    MmttyTXEndedHook := nil;
    if ActiveDigitalEngine = MmttyEngineInstance then
       begin

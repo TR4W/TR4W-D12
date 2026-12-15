@@ -53,6 +53,9 @@ unit uContestNAQPRTTY;
 interface
 
 uses
+   (* tCategoryMode -- DefaultCategoryMode. FIRST, so VC's names win, as in
+      uContestBase. *)
+   uSettingsModel,
    VC, uContestBase,
    (* TCallHistoryFields, chf... -- CallHistoryFields. *)
    uCallHistory;
@@ -63,6 +66,9 @@ type
       (* PROTECTED, MATCHING THE BASE -- callers use the properties,
          descendants override the getters. Every getter below states
          the ContestsArray row quoted above. *)
+   public
+      function DefaultCategoryMode: tCategoryMode; override;
+   protected
       function GetDisplayName: string; override;
       function GetSchedule: string; override;
       function GetCabrilloName: string; override;
@@ -178,6 +184,14 @@ begin
    aExch.QTHString   := ShortString(aTemps.State);
    aExch.DomesticQTH := ShortString(aTemps.State);
    aExch.ExchString  := ShortString(aTemps.State);
+end;
+
+(* THE NEW CONTEST DIALOG'S CATEGORY-MODE -- see
+   TContestBase.DefaultCategoryMode. RTTY, the mode the contest is named for.
+   The class states no UsesMode, so the base would answer blank. *)
+function TContestNAQPRTTY.DefaultCategoryMode: tCategoryMode;
+begin
+   Result := cmRTTY;
 end;
 
 function TContestNAQPRTTY.GetDisplayName: string;

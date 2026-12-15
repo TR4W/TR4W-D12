@@ -91,7 +91,8 @@ uses
    VC,                { tw_STATIONS_INDEX }
    MainUnit,          { CloseTR4WWindow }
    uColumnHeaders,    (* ApplyColumnHeaders -- NO COLUMN HEADER, issue 352 *)
-   uLCLFormHelpers;   // LeaveFormUnowned -- a tool window has no owner form
+   uFontScale,        (* ScaledFontSize -- shared with Telnet and Digital *)
+   uLCLFormHelpers;  // LeaveFormUnowned -- a tool window has no owner form
 
 { One guard for every routine below, and it has to be BOTH tests.  The form is
   nil on the headless export path, and a TListView exists from the moment it is
@@ -196,15 +197,7 @@ begin
       Exit;      // mid-layout, or minimised
       end;
 
-   fontSize := (DESIGN_FONT * avail) div designed;
-   if fontSize < MIN_FONT then
-      begin
-      fontSize := MIN_FONT;
-      end;
-   if fontSize > MAX_FONT then
-      begin
-      fontSize := MAX_FONT;
-      end;
+   fontSize := ScaledFontSize(DESIGN_FONT, avail, designed, MIN_FONT, MAX_FONT);
 
    if lvStations.Font.Size <> fontSize then
       begin

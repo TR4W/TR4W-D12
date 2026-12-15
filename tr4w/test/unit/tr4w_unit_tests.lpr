@@ -655,12 +655,16 @@ uses
    uFldigiEngine in '..\..\src\uFldigiEngine.pas',
    uDigitalEngineSelect in '..\..\src\uDigitalEngineSelect.pas',
    uDigitalProgram in '..\..\src\domain\uDigitalProgram.pas',
+   uFontScale in '..\..\src\utils\uFontScale.pas',
+   uDigitalWindowRules in '..\..\src\domain\uDigitalWindowRules.pas',
    uDigitalProgramLaunch in '..\..\src\uDigitalProgramLaunch.pas',
    uTestDigitalProgram in 'uTestDigitalProgram.pas',
+   uTestDigitalWindowRules in 'uTestDigitalWindowRules.pas',
    uTestFldigiEngine in 'uTestFldigiEngine.pas',
    uTestDigitalEngine in 'uTestDigitalEngine.pas',
    uTestDigitalWiring in 'uTestDigitalWiring.pas',
    uTestDigitalMessages464 in 'uTestDigitalMessages464.pas',
+   uTestDefaultCategoryMode in 'uTestDefaultCategoryMode.pas',
    uTestMakrothenScoring in 'uTestMakrothenScoring.pas',
    uTestGridDistanceScoring in 'uTestGridDistanceScoring.pas',
    uTestDigitalSettings in 'uTestDigitalSettings.pas',
@@ -1590,10 +1594,12 @@ begin
    RegisterSuite(TDigitalEngineTests.Create('DigitalEngine'));
    RegisterSuite(TDigitalWiringTests.Create('DigitalWiring'));
    RegisterSuite(TDigitalMessages464Tests.Create('DigitalMessages464'));
+   RegisterSuite(TDefaultCategoryModeTests.Create('DefaultCategoryMode'));
    RegisterSuite(TMakrothenScoringTests.Create('MakrothenScoring'));
    RegisterSuite(TGridDistanceScoringTests.Create('GridDistanceScoring'));
    RegisterSuite(TDigitalSettingsTests.Create('DigitalSettings'));
    RegisterSuite(TDigitalProgramTests.Create('DigitalProgram'));
+   RegisterSuite(TDigitalWindowRulesTests.Create('DigitalWindowRules'));
    RegisterSuite(TDigitalTextTests.Create('DigitalText'));
    RegisterSuite(TExchangeShapeTests.Create('ExchangeShape'));
    RegisterSuite(TDigitalClickTests.Create('DigitalClick'));

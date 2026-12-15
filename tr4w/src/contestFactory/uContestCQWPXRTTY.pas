@@ -59,6 +59,9 @@ unit uContestCQWPXRTTY;
 interface
 
 uses
+   (* tCategoryMode -- DefaultCategoryMode. FIRST, so VC's names win, as in
+      uContestBase. *)
+   uSettingsModel,
    VC, uContestBase;
 
 type
@@ -67,6 +70,9 @@ type
       (* PROTECTED, MATCHING THE BASE -- callers use the properties,
          descendants override the getters. Every getter below states
          the ContestsArray row quoted above. *)
+   public
+      function DefaultCategoryMode: tCategoryMode; override;
+   protected
       function GetDisplayName: string; override;
       function GetSchedule: string; override;
       function GetCabrilloName: string; override;
@@ -163,6 +169,14 @@ begin
       begin
       aQso.QSOPoints := aQso.QSOPoints + aQso.QSOPoints;
       end;
+end;
+
+(* THE NEW CONTEST DIALOG'S CATEGORY-MODE -- see
+   TContestBase.DefaultCategoryMode. RTTY, the mode the contest is named for.
+   The class states no UsesMode, so the base would answer blank. *)
+function TContestCQWPXRTTY.DefaultCategoryMode: tCategoryMode;
+begin
+   Result := cmRTTY;
 end;
 
 function TContestCQWPXRTTY.GetDisplayName: string;

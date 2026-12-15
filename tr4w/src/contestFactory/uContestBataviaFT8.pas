@@ -58,6 +58,9 @@ unit uContestBataviaFT8;
 interface
 
 uses
+   (* tCategoryMode -- DefaultCategoryMode. FIRST, so VC's names win, as in
+      uContestBase. *)
+   uSettingsModel,
    VC, uContestBase;
 
 type
@@ -66,6 +69,9 @@ type
       (* PROTECTED, MATCHING THE BASE -- callers use the properties,
          descendants override the getters. Every getter below states
          the ContestsArray row quoted above. *)
+   public
+      function DefaultCategoryMode: tCategoryMode; override;
+   protected
       function GetDisplayName: string; override;
       function GetCabrilloName: string; override;
       function GetADIFContestId: string; override;
@@ -186,6 +192,14 @@ begin
       begin
       Result := EmitADIFField('GRIDSQUARE', string(aQso.QTHString));
       end;
+end;
+
+(* THE NEW CONTEST DIALOG'S CATEGORY-MODE -- see
+   TContestBase.DefaultCategoryMode. DIGI: an FT8 contest, by its name. The
+   class states no UsesMode, so the base would answer blank. *)
+function TContestBataviaFT8.DefaultCategoryMode: tCategoryMode;
+begin
+   Result := cmDIGITAL;
 end;
 
 function TContestBataviaFT8.GetDisplayName: string;

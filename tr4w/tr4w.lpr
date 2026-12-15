@@ -371,6 +371,7 @@ uContestFileKind in 'src\domain\uContestFileKind.pas',
   uMmttyEngine in 'src\uMmttyEngine.pas',
   uDigitalEngineSelect in 'src\uDigitalEngineSelect.pas',
   uDigitalProgram in 'src\domain\uDigitalProgram.pas',
+  uDigitalWindowRules in 'src\domain\uDigitalWindowRules.pas',
   uDigitalProgramLaunch in 'src\uDigitalProgramLaunch.pas',
   uProfiler in 'src\uProfiler.pas',
   uMessagesList in 'src\uMessagesList.pas',
@@ -387,6 +388,7 @@ uContestFileKind in 'src\domain\uContestFileKind.pas',
   uTailcatForwarder in 'src\utils\uTailcatForwarder.pas',
   uNetTunnel in 'src\uNetTunnel.pas',
   uPlatformFonts in 'src\utils\uPlatformFonts.pas',
+  uFontScale in 'src\utils\uFontScale.pas',
   uPlatformProcess in 'src\utils\uPlatformProcess.pas',
   uRegex in 'src\utils\uRegex.pas',
   uWin32Compat in 'src\utils\uWin32Compat.pas',
@@ -915,7 +917,6 @@ uLogEditForm in 'src\ui\lcl\uLogEditForm.pas',
   // THE PROGRAM BODY.  Everything this file used to run lives in here, where
   // a search of src\ can find it.  See the unit header for why.
   uTelnetForm in 'src\ui\lcl\uTelnetForm.pas',
-  uMMTTYForm in 'src\ui\lcl\uMMTTYForm.pas',
   // The contest matrix -- /MATRIX and /MATRIXLIST, milestone M0.
   uContestMatrix in 'src\uContestMatrix.pas',
   uProgramMain in 'src\uProgramMain.pas';

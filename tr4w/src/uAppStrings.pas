@@ -2851,6 +2851,17 @@ resourcestring
    SDigitalNotFldigi          = 'Received text is shown when the digital engine is fldigi (Preferences, DIGITAL ENGINE).';
    SDigitalRightClickEnter    = 'Right-click sends Enter to the main window';
    SDigitalClickHint          = 'Click a call: call window.  Click a word, or Ctrl+click a call: exchange.  Escape: stop sending.  Shift+right-click: menu.';
+   (* The Digital window's send line, RX / TX button and program start
+     (NY4I, 2026-12-14). *)
+   SDigitalEnableNowQuestion  = 'Digital mode is not enabled (DIGITAL MODE ENABLE), so the Digital window cannot send. Enable it now?';
+   SDigitalSendCaption        = 'Send';
+   SDigitalClearRxCaption     = 'Clear RX';
+   SDigitalRxCaption          = 'RX';
+   SDigitalTxCaption          = 'TX';
+   SDigitalSendRefusedModeOff = 'Not sent: DIGITAL MODE ENABLE is off.';
+   SDigitalSendRefusedNoEngine = 'Not sent: no digital program is linked.';
+   SDigitalTrxRefused         = 'The digital program did not take the RX/TX request.';
+   SDigitalNoProgramPath      = 'No digital program is set (Preferences, DIGITAL PROGRAM PATH), so none was started.';
 
    SRadioConnNoDriver         ='Radio "%s" is not connected: no driver could be built for type "%s" on a %s connection. Open Preferences, Radios, and choose its type again.';
 

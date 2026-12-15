@@ -44,6 +44,9 @@ unit uContestARRLDigi;
 interface
 
 uses
+   (* tCategoryMode -- DefaultCategoryMode. FIRST, so VC's names win, as in
+      uContestBase. *)
+   uSettingsModel,
    VC, uContestBase,
    (* TCallHistoryFields, chf... -- CallHistoryFields. *)
    uCallHistory;
@@ -64,6 +67,9 @@ type
          defaults to public, which would make both X.DisplayName and
          X.GetDisplayName callable -- two ways to ask one question is exactly
          the ambiguity a property removes. *)
+   public
+      function DefaultCategoryMode: tCategoryMode; override;
+   protected
       function GetDisplayName: string; override;
       function GetSchedule: string; override;
       function GetCabrilloName: string; override;
@@ -215,6 +221,15 @@ begin
       end;
 
    aQso.QSOPoints := ARRLDigiDistancePoints(Station.MyGrid, string(aQso.QTHString));
+end;
+
+(* THE NEW CONTEST DIALOG'S CATEGORY-MODE -- see
+   TContestBase.DefaultCategoryMode. DIGI: a digital-only contest, and DIGI
+   is the Cabrillo category for any digital mode. The class states no
+   UsesMode, so the base would answer blank. *)
+function TContestARRLDigi.DefaultCategoryMode: tCategoryMode;
+begin
+   Result := cmDIGITAL;
 end;
 
 function TContestARRLDigi.GetDisplayName: string;

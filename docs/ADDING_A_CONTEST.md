@@ -587,6 +587,14 @@ band rule or the host-area rule in `CalculateQSOPoints` or
 
 ### State your bands AND your modes -- `UsesBand` and `UsesMode`
 
+**Your modes also choose the New Contest dialog's CATEGORY-MODE**
+(`TContestBase.DefaultCategoryMode`, NY4I 2026-12-14): one family credited
+gives CW, SSB or FM; digital only gives RTTY when only RTTY submodes are
+credited and DIGI when none is; several families -- or no `UsesMode` at all --
+give the blank, so the operator picks. Override it only for a single-mode
+contest that does not state `UsesMode` (the RTTY Roundup, WW Digi);
+`uTestDefaultCategoryMode` pins it.
+
 There is no inherited default (Q98 S1, 2026-10-22; NY4I: *"I would feel
 better if contest classes just explicitly listed the bands they allow"*), and
 `uTestContestStatesItsRules.Test_EveryContestStatesItsBandsAndModes` fails a

@@ -1,5 +1,5 @@
 {
-  "type.HWND": 14,
+  "type.HWND": 11,
   "array.wh": 0,
   "CreateModalDialog": 0,
   "tDialogBox": 0,
@@ -14,7 +14,7 @@
   "TF.CreateListBox": 0,
   "TF.CreateListView2": 0,
   "TF.CreateOwnerDrawListBox": 0,
-  "TF.CreateRichEdit": 3,
+  "TF.CreateRichEdit": 2,
   "CreateOKCancelButtons": 0,
   "SetMainWindowText": 0,
   "tCreateStaticWindow": 0,

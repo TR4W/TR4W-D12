@@ -82,6 +82,15 @@ type
       (* True while the engine is transmitting what it was given.  An engine
         that cannot tell answers False. *)
       function IsBusy: boolean; virtual; abstract;
+      (* Key the program's transmitter on (aTransmit True) or return it to
+        receive, the Digital window's RX / TX button (issue 460, NY4I
+        2026-12-14: a TOGGLE).  Returns False when the engine cannot do it or
+        has no link to its program; the default is False.  fldigi sends
+        main.tx / main.rx from its worker; MMTTY posts RXM_PTT. *)
+      function RequestTransmit(aTransmit: boolean): boolean; virtual;
+      (* Is the engine's program reachable now?  The Digital window's send line
+        refuses when it is not (a typed line would be lost).  Default True. *)
+      function IsLinked: boolean; virtual;
       (* A protocol name for the log -- not translated. *)
       function Name: string; virtual; abstract;
    end;
@@ -119,6 +128,16 @@ var
 procedure TDigitalEngine.EndMessage;
 begin
    (* nothing to commit: see the declaration *)
+end;
+
+function TDigitalEngine.RequestTransmit(aTransmit: boolean): boolean;
+begin
+   Result := False;
+end;
+
+function TDigitalEngine.IsLinked: boolean;
+begin
+   Result := True;
 end;
 
 function ActiveDigitalEngine: TDigitalEngine;

@@ -12,7 +12,7 @@ You own TR4W's links to other programs on the operator's desk.
 | | |
 |---|---|
 | WSJT-X — UDP | `tr4w/src/uWSJTX.pas` |
-| MMTTY — RTTY | `tr4w/src/uMMTTY.pas`, `src/ui/lcl/uMMTTYForm.pas` |
+| MMTTY — RTTY | `tr4w/src/uMMTTY.pas`, `uMmttyEngine.pas` (the MMTTY window `uMMTTYForm` was deleted 2026-12-14; text shows in the Digital window) |
 | fldigi — PSK31 and other keyboard modes | NOT BUILT; research in `docs/FLDIGI_CONTROL_RESEARCH.md`, owned by the `fldigi` agent until a design is approved |
 
 **The digital interfaces are one family (NY4I, 2026-12-12).** MMTTY drives a Windows program with
@@ -985,6 +985,15 @@ fails to start, or an incomplete logger type selected by an operator, should
 ## Coordinate with
 
 `contest-scoring` (a decode becomes a QSO) · `log-database` (hand-off writes) ·
-`multi-op-network` (the other UDP/TCP consumers) · `lcl-ui` (`uMMTTYForm`).
+`multi-op-network` (the other UDP/TCP consumers) · `lcl-ui` (the Digital window; `uMMTTYForm` was deleted 2026-12-14).
 
 **THE DXKEEPER `externallog` RECORD IS THE ADIF EXPORT'S (2026-11-24, NY4I: "the contest class hook should be building the adif record ... The same contest class adif generator should be what is used to export the adif").** `TExternalLogger.BuildDXKeeperLogMessage` no longer builds a field: it calls `PostUnit.ADIFContactForExternal(ce, aFacts, aRecordedSent)` (the call Club Log, WRL, Cloudlog, QRZ and ACLog already use), trims the record's closing CR LF, and adds only the envelope (`<command:11>externallog<parameters:n>`, `<ExternalLogADIF:n>`, the option flags). **Do not add a field there**: a missing tag belongs in the contest class's emitter. `PrepareMessage`/`PrepareOp` carry `aFacts` and `aRecordedSent` (from `BuildQsoEvent`; `BuildLoggedQso` passes `uLogStore.CaptureMyFactsNow` when an external logger is wired, `''` for the sent exchange). The deleteqso command and the xoReplace sequence are unchanged. Not bench-checked: DXKeeper accepting the export's record (APP_TR4W_* tags, longer records); see BENCH_QUEUE. `ExternalLoggerARRLSection` (#266: `ADIFSectionOf` where `ContestQTHIsAnARRLSection`) now serves the N1MM UDP `<section>` only; never `ADIFSectionOf` contest-blind (a Wisconsin county `Mar` would be sent as a section).
+
+## The Digital window sends, toggles and owns the program it started (issue 460, 2026-12-14; UNBENCHED, NOTHING COMPILED)
+
+NY4I: RX/TX is a TOGGLE; close the program only if TR4W started it; the MMTTY window is removed.
+- **The engine seam gained one non-abstract virtual:** `TDigitalEngine.RequestTransmit(aTransmit): boolean` (default False). fldigi: the main thread stores a request under `FLock` and wakes the worker, which makes `main.tx` / `main.rx` on its own client (never the main thread). MMTTY: `RXM_PTT` through `MmttyPostHook`, False while `mmttyEngine = 0`.
+- **Free-form send** is `engine.SendText(DigitalFreeFormFrame(text))` and nothing else: no CR/LF added (fldigi appends its `^r` once itself, MMTTY sends the text), `uDigitalWindowRules` holds the pure rules. It does NOT use `SendCrypticCWString` (that expands macro characters and routes by ActiveMode).
+- **The program started by TR4W is kept** (`uPlatformProcess.StartOwnedProgram` returns the live `TProcess`; `OwnedProgramRunning`, `TerminateOwnedProgram`, `FreeOwnedProgram` are the cross-OS calls; `TProcess.Terminate` is TerminateProcess on Windows and SIGTERM elsewhere). `uDigitalProgramLaunch` holds who started it (`DigitalProgramOwner`) and `StopDigitalProgramIfOwned`: fldigi `fldigi.terminate` (the documented method; there is no `main.terminate`) on a short thread, MMTTY `RXM_EXIT`, then an LCL timer (3 s) terminates a survivor. At TR4W exit (`tr4w_ShutDown`) there is a bounded 2 s wait, the only blocking wait here. A program found already running is never closed.
+- **MMTTY text:** the MMTTY window and its RichEdit pane are deleted; `uMMTTY` calls `MmttyTextHook` for each TXM_CHAR and `uMmttyEngine` hands it to `OnTextReceived`. `mmttyInitialize` (window message, call capture) replaces the window's OnShow and runs when the launcher starts MMTTY. `tw_MMTTYWINDOW_INDEX` stays as an unused slot (menu ids are 10199 + ordinal; the layout store names it); OpenTR4WWindow ignores it.
+- **uEditingKeys keeps Enter for the Digital send line** (otherwise Enter is the main window's logging command).

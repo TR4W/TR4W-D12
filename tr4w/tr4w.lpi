@@ -42,7 +42,7 @@
         <PackageName Value="LCL"/>
       </Item1>
     </RequiredPackages>
-    <Units Count="432">
+    <Units Count="431">
       <Unit0>
         <Filename Value="tr4w.lpr"/>
         <IsPartOfProject Value="True"/>
@@ -1512,396 +1512,389 @@
         <ResourceBaseClass Value="Form"/>
       </Unit341>
       <Unit342>
-        <Filename Value="src/ui/lcl/uMMTTYForm.pas"/>
-        <IsPartOfProject Value="True"/>
-        <ComponentName Value="frmMMTTY"/>
-        <HasResources Value="True"/>
-        <ResourceBaseClass Value="Form"/>
-      </Unit342>
-      <Unit343>
         <Filename Value="src/uProgramMain.pas"/>
         <IsPartOfProject Value="True"/>
-      </Unit343>
-      <Unit344>
+      </Unit342>
+      <Unit343>
         <Filename Value="src/ui/lcl/uNewContestForm.pas"/>
         <IsPartOfProject Value="True"/>
         <ComponentName Value="frmNewContest"/>
         <HasResources Value="True"/>
         <ResourceBaseClass Value="Form"/>
+      </Unit343>
+      <Unit344>
+        <Filename Value="src/ui/lcl/uTextFitAudit.pas"/>
+        <IsPartOfProject Value="True"/>
       </Unit344>
       <Unit345>
-        <Filename Value="src/ui/lcl/uTextFitAudit.pas"/>
+        <Filename Value="src/uTR4WStrings.pas"/>
         <IsPartOfProject Value="True"/>
       </Unit345>
       <Unit346>
-        <Filename Value="src/uTR4WStrings.pas"/>
+        <Filename Value="src/radioFactory/uIcomScope.pas"/>
         <IsPartOfProject Value="True"/>
       </Unit346>
       <Unit347>
-        <Filename Value="src/radioFactory/uIcomScope.pas"/>
+        <Filename Value="src/ui/lcl/uCrashLogLCL.pas"/>
         <IsPartOfProject Value="True"/>
       </Unit347>
       <Unit348>
-        <Filename Value="src/ui/lcl/uCrashLogLCL.pas"/>
+        <Filename Value="src/ui/lcl/uEmbeddedTranslations.pas"/>
         <IsPartOfProject Value="True"/>
       </Unit348>
       <Unit349>
-        <Filename Value="src/ui/lcl/uEmbeddedTranslations.pas"/>
-        <IsPartOfProject Value="True"/>
-      </Unit349>
-      <Unit350>
         <Filename Value="src/ui/lcl/uServerLogForm.pas"/>
         <IsPartOfProject Value="True"/>
         <ComponentName Value="frmServerLog"/>
         <HasResources Value="True"/>
         <ResourceBaseClass Value="Form"/>
+      </Unit349>
+      <Unit350>
+        <Filename Value="src/radioFactory/uRadioIcom7110.pas"/>
+        <IsPartOfProject Value="True"/>
       </Unit350>
       <Unit351>
-        <Filename Value="src/radioFactory/uRadioIcom7110.pas"/>
+        <Filename Value="src/uSettingsCaptions.pas"/>
         <IsPartOfProject Value="True"/>
       </Unit351>
       <Unit352>
-        <Filename Value="src/uSettingsCaptions.pas"/>
+        <Filename Value="src/uAppPaths.pas"/>
         <IsPartOfProject Value="True"/>
       </Unit352>
       <Unit353>
-        <Filename Value="src/uAppPaths.pas"/>
+        <Filename Value="src/domain/uRadioState.pas"/>
         <IsPartOfProject Value="True"/>
       </Unit353>
       <Unit354>
-        <Filename Value="src/domain/uRadioState.pas"/>
+        <Filename Value="src/domain/uKeyerState.pas"/>
         <IsPartOfProject Value="True"/>
       </Unit354>
       <Unit355>
-        <Filename Value="src/domain/uKeyerState.pas"/>
+        <Filename Value="src/uLogBinaryFile.pas"/>
         <IsPartOfProject Value="True"/>
       </Unit355>
       <Unit356>
-        <Filename Value="src/uLogBinaryFile.pas"/>
+        <Filename Value="src/domain/uLogSchema.pas"/>
         <IsPartOfProject Value="True"/>
       </Unit356>
       <Unit357>
-        <Filename Value="src/domain/uLogSchema.pas"/>
+        <Filename Value="src/domain/uContestFileKind.pas"/>
         <IsPartOfProject Value="True"/>
       </Unit357>
       <Unit358>
-        <Filename Value="src/domain/uContestFileKind.pas"/>
+        <Filename Value="src/uLogRepository.pas"/>
         <IsPartOfProject Value="True"/>
       </Unit358>
       <Unit359>
-        <Filename Value="src/uLogRepository.pas"/>
+        <Filename Value="src/uLogImport.pas"/>
         <IsPartOfProject Value="True"/>
       </Unit359>
       <Unit360>
-        <Filename Value="src/uLogImport.pas"/>
+        <Filename Value="src/domain/uLogDatabase.pas"/>
         <IsPartOfProject Value="True"/>
       </Unit360>
       <Unit361>
-        <Filename Value="src/domain/uLogDatabase.pas"/>
+        <Filename Value="src/ui/lcl/uAltPForm.pas"/>
         <IsPartOfProject Value="True"/>
+        <HasResources Value="True"/>
       </Unit361>
       <Unit362>
-        <Filename Value="src/ui/lcl/uAltPForm.pas"/>
+        <Filename Value="src/ui/lcl/uCabrilloSummaryForm.pas"/>
         <IsPartOfProject Value="True"/>
         <HasResources Value="True"/>
       </Unit362>
       <Unit363>
-        <Filename Value="src/ui/lcl/uCabrilloSummaryForm.pas"/>
+        <Filename Value="src/ui/lcl/uFileViewForm.pas"/>
         <IsPartOfProject Value="True"/>
         <HasResources Value="True"/>
       </Unit363>
       <Unit364>
-        <Filename Value="src/ui/lcl/uFileViewForm.pas"/>
+        <Filename Value="src/ui/lcl/uQTCSendForm.pas"/>
         <IsPartOfProject Value="True"/>
         <HasResources Value="True"/>
       </Unit364>
       <Unit365>
-        <Filename Value="src/ui/lcl/uQTCSendForm.pas"/>
+        <Filename Value="src/ui/lcl/uQTCReceiveForm.pas"/>
         <IsPartOfProject Value="True"/>
         <HasResources Value="True"/>
       </Unit365>
       <Unit366>
-        <Filename Value="src/ui/lcl/uQTCReceiveForm.pas"/>
+        <Filename Value="src/contestFactory/uContestBase.pas"/>
         <IsPartOfProject Value="True"/>
-        <HasResources Value="True"/>
       </Unit366>
       <Unit367>
-        <Filename Value="src/contestFactory/uContestBase.pas"/>
+        <Filename Value="src/contestFactory/uContestRegistry.pas"/>
         <IsPartOfProject Value="True"/>
       </Unit367>
       <Unit368>
-        <Filename Value="src/contestFactory/uContestRegistry.pas"/>
+        <Filename Value="src/contestFactory/uContestFactory.pas"/>
         <IsPartOfProject Value="True"/>
       </Unit368>
       <Unit369>
-        <Filename Value="src/contestFactory/uContestFactory.pas"/>
+        <Filename Value="src/contestFactory/uContestARRLDXBase.pas"/>
         <IsPartOfProject Value="True"/>
       </Unit369>
       <Unit370>
-        <Filename Value="src/contestFactory/uContestARRLDXBase.pas"/>
+        <Filename Value="src/contestFactory/uContestARRLDXCW.pas"/>
         <IsPartOfProject Value="True"/>
       </Unit370>
       <Unit371>
-        <Filename Value="src/contestFactory/uContestARRLDXCW.pas"/>
+        <Filename Value="src/contestFactory/uContestARRLDXPhone.pas"/>
         <IsPartOfProject Value="True"/>
       </Unit371>
       <Unit372>
-        <Filename Value="src/contestFactory/uContestARRLDXPhone.pas"/>
+        <Filename Value="src/contestFactory/uContestFixedPoints.pas"/>
         <IsPartOfProject Value="True"/>
       </Unit372>
       <Unit373>
-        <Filename Value="src/contestFactory/uContestFixedPoints.pas"/>
+        <Filename Value="src/contestFactory/uContestARRLSSCW.pas"/>
         <IsPartOfProject Value="True"/>
       </Unit373>
       <Unit374>
-        <Filename Value="src/contestFactory/uContestARRLSSCW.pas"/>
+        <Filename Value="src/contestFactory/uContestARRLSSSSB.pas"/>
         <IsPartOfProject Value="True"/>
       </Unit374>
       <Unit375>
-        <Filename Value="src/contestFactory/uContestARRLSSSSB.pas"/>
+        <Filename Value="src/contestFactory/uContestGeneralQSO.pas"/>
         <IsPartOfProject Value="True"/>
       </Unit375>
       <Unit376>
-        <Filename Value="src/contestFactory/uContestGeneralQSO.pas"/>
+        <Filename Value="src/contestFactory/uContestNASprintCW.pas"/>
         <IsPartOfProject Value="True"/>
       </Unit376>
       <Unit377>
-        <Filename Value="src/contestFactory/uContestNASprintCW.pas"/>
+        <Filename Value="src/contestFactory/uContestNASprintRTTY.pas"/>
         <IsPartOfProject Value="True"/>
       </Unit377>
       <Unit378>
-        <Filename Value="src/contestFactory/uContestNASprintRTTY.pas"/>
+        <Filename Value="src/contestFactory/uContestFloridaQP.pas"/>
         <IsPartOfProject Value="True"/>
       </Unit378>
       <Unit379>
-        <Filename Value="src/contestFactory/uContestFloridaQP.pas"/>
+        <Filename Value="src/contestFactory/uContestARRLFieldDay.pas"/>
         <IsPartOfProject Value="True"/>
       </Unit379>
       <Unit380>
-        <Filename Value="src/contestFactory/uContestARRLFieldDay.pas"/>
+        <Filename Value="src/contestFactory/uContestARRLSSBase.pas"/>
         <IsPartOfProject Value="True"/>
       </Unit380>
       <Unit381>
-        <Filename Value="src/contestFactory/uContestARRLSSBase.pas"/>
+        <Filename Value="src/contestFactory/uContestCQWPXBase.pas"/>
         <IsPartOfProject Value="True"/>
       </Unit381>
       <Unit382>
-        <Filename Value="src/contestFactory/uContestCQWPXBase.pas"/>
+        <Filename Value="src/contestFactory/uContestCQWPXCW.pas"/>
         <IsPartOfProject Value="True"/>
       </Unit382>
       <Unit383>
-        <Filename Value="src/contestFactory/uContestCQWPXCW.pas"/>
+        <Filename Value="src/contestFactory/uContestCQWPXSSB.pas"/>
         <IsPartOfProject Value="True"/>
       </Unit383>
       <Unit384>
-        <Filename Value="src/contestFactory/uContestCQWPXSSB.pas"/>
+        <Filename Value="src/contestFactory/uContestCQWWBase.pas"/>
         <IsPartOfProject Value="True"/>
       </Unit384>
       <Unit385>
-        <Filename Value="src/contestFactory/uContestCQWWBase.pas"/>
+        <Filename Value="src/contestFactory/uContestCQWWCW.pas"/>
         <IsPartOfProject Value="True"/>
       </Unit385>
       <Unit386>
-        <Filename Value="src/contestFactory/uContestCQWWCW.pas"/>
+        <Filename Value="src/contestFactory/uContestCQWWSSB.pas"/>
         <IsPartOfProject Value="True"/>
       </Unit386>
       <Unit387>
-        <Filename Value="src/contestFactory/uContestCQWWSSB.pas"/>
+        <Filename Value="src/contestFactory/uContestIARU.pas"/>
         <IsPartOfProject Value="True"/>
       </Unit387>
       <Unit388>
-        <Filename Value="src/contestFactory/uContestIARU.pas"/>
+        <Filename Value="src/contestFactory/uContestWinterFieldDay.pas"/>
         <IsPartOfProject Value="True"/>
       </Unit388>
       <Unit389>
-        <Filename Value="src/contestFactory/uContestWinterFieldDay.pas"/>
-        <IsPartOfProject Value="True"/>
-      </Unit389>
-      <Unit390>
         <Filename Value="src/ui/lcl/uLogEditForm.pas"/>
         <IsPartOfProject Value="True"/>
         <HasResources Value="True"/>
+      </Unit389>
+      <Unit390>
+        <Filename Value="src/ui/lcl/uWindowTable.pas"/>
+        <IsPartOfProject Value="True"/>
       </Unit390>
       <Unit391>
-        <Filename Value="src/ui/lcl/uWindowTable.pas"/>
+        <Filename Value="src/uWindowSnap.pas"/>
         <IsPartOfProject Value="True"/>
       </Unit391>
       <Unit392>
-        <Filename Value="src/uWindowSnap.pas"/>
+        <Filename Value="src/uMainThread.pas"/>
         <IsPartOfProject Value="True"/>
       </Unit392>
       <Unit393>
-        <Filename Value="src/uMainThread.pas"/>
+        <Filename Value="src/ui/lcl/uElementPanel.pas"/>
         <IsPartOfProject Value="True"/>
       </Unit393>
       <Unit394>
-        <Filename Value="src/ui/lcl/uElementPanel.pas"/>
+        <Filename Value="src/ui/lcl/uLogGrid.pas"/>
         <IsPartOfProject Value="True"/>
       </Unit394>
       <Unit395>
-        <Filename Value="src/ui/lcl/uLogGrid.pas"/>
-        <IsPartOfProject Value="True"/>
-      </Unit395>
-      <Unit396>
         <Filename Value="src/ui/lcl/uLogSearchForm.pas"/>
         <IsPartOfProject Value="True"/>
         <HasResources Value="True"/>
+      </Unit395>
+      <Unit396>
+        <Filename Value="src/ui/lcl/uSystemWatch.pas"/>
+        <IsPartOfProject Value="True"/>
       </Unit396>
       <Unit397>
-        <Filename Value="src/ui/lcl/uSystemWatch.pas"/>
+        <Filename Value="src/ui/lcl/uAppTimers.pas"/>
         <IsPartOfProject Value="True"/>
       </Unit397>
       <Unit398>
-        <Filename Value="src/ui/lcl/uAppTimers.pas"/>
+        <Filename Value="src/ui/lcl/uMainGrids.pas"/>
         <IsPartOfProject Value="True"/>
       </Unit398>
       <Unit399>
-        <Filename Value="src/ui/lcl/uMainGrids.pas"/>
+        <Filename Value="src/uPortAddress.pas"/>
         <IsPartOfProject Value="True"/>
       </Unit399>
       <Unit400>
-        <Filename Value="src/uPortAddress.pas"/>
+        <Filename Value="src/uVerificationChecks.pas"/>
         <IsPartOfProject Value="True"/>
       </Unit400>
       <Unit401>
-        <Filename Value="src/uVerificationChecks.pas"/>
-        <IsPartOfProject Value="True"/>
-      </Unit401>
-      <Unit402>
         <Filename Value="src/ui/lcl/uVerificationForm.pas"/>
         <IsPartOfProject Value="True"/>
         <ComponentName Value="frmVerification"/>
         <HasResources Value="True"/>
         <ResourceBaseClass Value="Form"/>
+      </Unit401>
+      <Unit402>
+        <Filename Value="src/domain/uLogNote.pas"/>
+        <IsPartOfProject Value="True"/>
       </Unit402>
       <Unit403>
-        <Filename Value="src/domain/uLogNote.pas"/>
+        <Filename Value="src/domain/uLogBackup.pas"/>
         <IsPartOfProject Value="True"/>
       </Unit403>
       <Unit404>
-        <Filename Value="src/domain/uLogBackup.pas"/>
+        <Filename Value="src/uNewContestCommands.pas"/>
         <IsPartOfProject Value="True"/>
       </Unit404>
       <Unit405>
-        <Filename Value="src/uNewContestCommands.pas"/>
+        <Filename Value="src/uLegacyConversionCheck.pas"/>
         <IsPartOfProject Value="True"/>
       </Unit405>
       <Unit406>
-        <Filename Value="src/uLegacyConversionCheck.pas"/>
+        <Filename Value="src/ui/lcl/uFirstRunConvert.pas"/>
         <IsPartOfProject Value="True"/>
       </Unit406>
       <Unit407>
-        <Filename Value="src/ui/lcl/uFirstRunConvert.pas"/>
+        <Filename Value="src/uTelnetTrace.pas"/>
         <IsPartOfProject Value="True"/>
       </Unit407>
       <Unit408>
-        <Filename Value="src/uTelnetTrace.pas"/>
+        <Filename Value="src/uCallHistory.pas"/>
         <IsPartOfProject Value="True"/>
       </Unit408>
       <Unit409>
-        <Filename Value="src/uCallHistory.pas"/>
+        <Filename Value="src/uCallHistoryDownload.pas"/>
         <IsPartOfProject Value="True"/>
       </Unit409>
       <Unit410>
-        <Filename Value="src/uCallHistoryDownload.pas"/>
+        <Filename Value="src/ui/lcl/uInputCaption.pas"/>
         <IsPartOfProject Value="True"/>
       </Unit410>
       <Unit411>
-        <Filename Value="src/ui/lcl/uInputCaption.pas"/>
+        <Filename Value="src/ui/lcl/uInputCaptionWin32.pas"/>
         <IsPartOfProject Value="True"/>
       </Unit411>
       <Unit412>
-        <Filename Value="src/ui/lcl/uInputCaptionWin32.pas"/>
+        <Filename Value="src/uStaticDialogCodeWindows.pas"/>
         <IsPartOfProject Value="True"/>
       </Unit412>
       <Unit413>
-        <Filename Value="src/uStaticDialogCodeWindows.pas"/>
+        <Filename Value="src/uBandMapOrder.pas"/>
         <IsPartOfProject Value="True"/>
       </Unit413>
       <Unit414>
-        <Filename Value="src/uBandMapOrder.pas"/>
-        <IsPartOfProject Value="True"/>
-      </Unit414>
-      <Unit415>
         <Filename Value="src/ui/lcl/uDeliveryStatusForm.pas"/>
         <IsPartOfProject Value="True"/>
         <ComponentName Value="frmDeliveryStatus"/>
         <HasResources Value="True"/>
         <ResourceBaseClass Value="Form"/>
+      </Unit414>
+      <Unit415>
+        <Filename Value="src/rotatorFactory/uRotatorGS232AB.pas"/>
+        <IsPartOfProject Value="True"/>
       </Unit415>
       <Unit416>
-        <Filename Value="src/rotatorFactory/uRotatorGS232AB.pas"/>
+        <Filename Value="src/rotatorFactory/uRotatorRC2800.pas"/>
         <IsPartOfProject Value="True"/>
       </Unit416>
       <Unit417>
-        <Filename Value="src/rotatorFactory/uRotatorRC2800.pas"/>
+        <Filename Value="src/rotatorFactory/uRotatorBG030.pas"/>
         <IsPartOfProject Value="True"/>
       </Unit417>
       <Unit418>
-        <Filename Value="src/rotatorFactory/uRotatorBG030.pas"/>
+        <Filename Value="src/rotatorFactory/uRotatorRT21.pas"/>
         <IsPartOfProject Value="True"/>
       </Unit418>
       <Unit419>
-        <Filename Value="src/rotatorFactory/uRotatorRT21.pas"/>
+        <Filename Value="src/rotatorFactory/uRT21Protocol.pas"/>
         <IsPartOfProject Value="True"/>
       </Unit419>
       <Unit420>
-        <Filename Value="src/rotatorFactory/uRT21Protocol.pas"/>
+        <Filename Value="src/rotatorFactory/uRT21TCP.pas"/>
         <IsPartOfProject Value="True"/>
       </Unit420>
       <Unit421>
-        <Filename Value="src/rotatorFactory/uRT21TCP.pas"/>
+        <Filename Value="src/rotatorFactory/uRT21Discovery.pas"/>
         <IsPartOfProject Value="True"/>
       </Unit421>
       <Unit422>
-        <Filename Value="src/rotatorFactory/uRT21Discovery.pas"/>
+        <Filename Value="src/ui/lcl/uRT21FindDialog.pas"/>
         <IsPartOfProject Value="True"/>
       </Unit422>
       <Unit423>
-        <Filename Value="src/ui/lcl/uRT21FindDialog.pas"/>
+        <Filename Value="src/uClusterHostList.pas"/>
         <IsPartOfProject Value="True"/>
       </Unit423>
       <Unit424>
-        <Filename Value="src/uClusterHostList.pas"/>
+        <Filename Value="src/uClusterCommandsFile.pas"/>
         <IsPartOfProject Value="True"/>
       </Unit424>
       <Unit425>
-        <Filename Value="src/uClusterCommandsFile.pas"/>
+        <Filename Value="src/uHowDoI.pas"/>
         <IsPartOfProject Value="True"/>
       </Unit425>
       <Unit426>
-        <Filename Value="src/uHowDoI.pas"/>
-        <IsPartOfProject Value="True"/>
-      </Unit426>
-      <Unit427>
         <Filename Value="src/ui/lcl/uHowDoIForm.pas"/>
         <IsPartOfProject Value="True"/>
         <ComponentName Value="frmHowDoI"/>
         <HasResources Value="True"/>
         <ResourceBaseClass Value="Form"/>
-      </Unit427>
-      <Unit428>
+      </Unit426>
+      <Unit427>
         <Filename Value="src/uContestValues.pas"/>
         <IsPartOfProject Value="True"/>
-      </Unit428>
-      <Unit429>
+      </Unit427>
+      <Unit428>
         <Filename Value="src/ui/lcl/uContestValuesForm.pas"/>
         <IsPartOfProject Value="True"/>
         <ComponentName Value="frmContestValues"/>
         <HasResources Value="True"/>
         <ResourceBaseClass Value="Form"/>
-      </Unit429>
-      <Unit430>
+      </Unit428>
+      <Unit429>
         <Filename Value="src/ui/lcl/uCommonValuesForm.pas"/>
         <IsPartOfProject Value="True"/>
         <ComponentName Value="frmCommonValues"/>
         <HasResources Value="True"/>
         <ResourceBaseClass Value="Form"/>
-      </Unit430>
-      <Unit431>
+      </Unit429>
+      <Unit430>
         <Filename Value="src/uLegacyIniLocations.pas"/>
         <IsPartOfProject Value="True"/>
-      </Unit431>
+      </Unit430>
     </Units>
   </ProjectOptions>
   <CompilerOptions>

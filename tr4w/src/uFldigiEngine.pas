@@ -105,6 +105,7 @@ type
       FQueue:     TStringList;
       FNotes:     TList;
       FAbortSeq:  integer;
+      FTrxRequest: integer;      (* 0 none, 1 main.tx, 2 main.rx -- the RX/TX button *)
       FInFlight:  boolean;
       FStopping:  boolean;
       (* The caller's thread only: *)
@@ -122,6 +123,9 @@ type
       function  AbortPending(var aSeen: integer): boolean;
       procedure CallResult(aOk: boolean);
       procedure DoAbort(aClient: TFldigiXmlRpcClient; aResult: TFldigiResult);
+      function  TakeTrxRequest: integer;
+      procedure DoTrxRequest(aClient: TFldigiXmlRpcClient; aResult: TFldigiResult;
+                             aRequest: integer);
       procedure SendOne(aClient: TFldigiXmlRpcClient; aResult: TFldigiResult;
                         const aMessage: string; aSeq: integer);
       procedure FinishMessage(aCompleted: boolean);
@@ -135,6 +139,8 @@ type
       procedure EndMessage; override;
       procedure Abort; override;
       function IsBusy: boolean; override;
+      function RequestTransmit(aTransmit: boolean): boolean; override;
+      function IsLinked: boolean; override;
       function Name: string; override;
 
       (* The worker's loop.  Public only for the thread class. *)
@@ -453,6 +459,49 @@ begin
    RTLEventSetEvent(FWake);
 end;
 
+(* THE RX / TX BUTTON.  Main thread: the request is only recorded under the
+  lock and the worker is woken -- the XML-RPC client belongs to the worker and
+  is never used from here.  False while the link is down (nothing would be
+  heard by fldigi). *)
+function TFldigiEngine.RequestTransmit(aTransmit: boolean): boolean;
+begin
+   Result := not LinkIsDown;
+   if not Result then
+      begin
+      Exit;
+      end;
+   EnterCriticalSection(FLock);
+   try
+      if aTransmit then
+         begin
+         FTrxRequest := 1;
+         end
+      else
+         begin
+         FTrxRequest := 2;
+         end;
+   finally
+      LeaveCriticalSection(FLock);
+   end;
+   RTLEventSetEvent(FWake);
+end;
+
+function TFldigiEngine.TakeTrxRequest: integer;
+begin
+   EnterCriticalSection(FLock);
+   try
+      Result := FTrxRequest;
+      FTrxRequest := 0;
+   finally
+      LeaveCriticalSection(FLock);
+   end;
+end;
+
+function TFldigiEngine.IsLinked: boolean;
+begin
+   Result := not LinkIsDown;
+end;
+
 function TFldigiEngine.IsBusy: boolean;
 begin
    EnterCriticalSection(FLock);
@@ -589,6 +638,28 @@ begin
    if (status = fcOk) and (Length(aResult.Bytes) > 0) then
       begin
       PostTextNote(aResult.Bytes, True);
+      end;
+end;
+
+(* The worker's side of the RX / TX button: aRequest 1 is main.tx, 2 main.rx. *)
+procedure TFldigiEngine.DoTrxRequest(aClient: TFldigiXmlRpcClient; aResult: TFldigiResult;
+                                     aRequest: integer);
+var
+   status: TFldigiCallStatus;
+begin
+   if aRequest = 1 then
+      begin
+      status := aClient.Tx(aResult);
+      end
+   else
+      begin
+      status := aClient.Rx(aResult);
+      end;
+   CallResult(status = fcOk);
+   if status <> fcOk then
+      begin
+      PostNote(fnkInfo, '[Fldigi] main.tx / main.rx failed: ' +
+               CallFailureText(aClient, status, aResult), False);
       end;
 end;
 
@@ -764,7 +835,7 @@ var
    client: TFldigiXmlRpcClient;
    res: TFldigiResult;
    msg: string;
-   seq, seen: integer;
+   seq, seen, trxRequest: integer;
    probeDue: boolean;
    probeStatus: TFldigiCallStatus;
 begin
@@ -797,6 +868,12 @@ begin
          if AbortPending(seen) then
             begin
             DoAbort(client, res);
+            end;
+
+         trxRequest := TakeTrxRequest;
+         if trxRequest <> 0 then
+            begin
+            DoTrxRequest(client, res, trxRequest);
             end;
 
          if TakeNext(msg, seq) then

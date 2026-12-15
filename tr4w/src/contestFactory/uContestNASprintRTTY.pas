@@ -31,6 +31,9 @@ unit uContestNASprintRTTY;
 interface
 
 uses
+   (* tCategoryMode -- DefaultCategoryMode. FIRST, so VC's names win, as in
+      uContestBase. *)
+   uSettingsModel,
    VC, uContestBase,
    (* TCallHistoryFields, chf... -- CallHistoryFields. *)
    uCallHistory;
@@ -46,6 +49,9 @@ type
          this object. Two ways to ask the same question is exactly the
          ambiguity a property removes, so the getter is not part of the
          surface: callers use the property, descendants override the getter. *)
+   public
+      function DefaultCategoryMode: tCategoryMode; override;
+   protected
       function GetDisplayName: string; override;
       function GetSchedule: string; override;
       function GetCabrilloName: string; override;
@@ -141,6 +147,14 @@ end;
 procedure TContestNASprintRTTY.CalculateQSOPoints(var aQso: ContestExchange);
 begin
    aQso.QSOPoints := FixedModePoints(aQso.Mode, 1, 1, 1);
+end;
+
+(* THE NEW CONTEST DIALOG'S CATEGORY-MODE -- see
+   TContestBase.DefaultCategoryMode. RTTY, the mode the contest is named for.
+   The class states no UsesMode, so the base would answer blank. *)
+function TContestNASprintRTTY.DefaultCategoryMode: tCategoryMode;
+begin
+   Result := cmRTTY;
 end;
 
 function TContestNASprintRTTY.GetDisplayName: string;

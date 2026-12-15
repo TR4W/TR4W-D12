@@ -1462,6 +1462,20 @@ the target shape, the M-step migration order and the open questions.
   Kinds built: count-and-letter class, domestic QTH with literals. A
   name/free-word kind would match anything: none until a contest needs one.
   A caller asks `ActiveContest` (a later shape may depend on `Station`).
+- **THE NEW CONTEST DIALOG'S CATEGORY-MODE IS THE CONTEST'S HINT
+  (2026-12-14, NY4I: "If we cannot tell, then we should leave it blank").**
+  `TContestBase.DefaultCategoryMode: tCategoryMode` (public virtual; nil-safe
+  `ContestDefaultCategoryMode`), asked by `uNewContest.ApplyContestChoice` on
+  every contest change through `frmNewContest.ChooseCategoryMode`; the row
+  starts blank. The base derives it from the class's OWN `UsesMode`, probed
+  with real submodes (never eNoMode/eData): one family -> CW / SSB / FM;
+  digital only -> RTTY (only RTTY submodes) or DIGI (no RTTY submode); else
+  `cmUNSET`. MIXED is never derived. A contest in `MODES_NOT_YET_STATED`
+  answers blank unless it overrides -- eight do (ARRL RTTY Roundup, CQ WPX
+  RTTY, NAQP RTTY, NA Sprint RTTY, Makrothen RTTY: RTTY; WW Digi, ARRL
+  Digi, Batavia FT8: DIGI). Never state `UsesMode` just to get a default -- it makes the other
+  modes X-QSOs. A blank saved CATEGORY-MODE is `cmUNSET`, which the Salmon
+  Run's W7DX single-mode bonus reads as "no bonus". `uTestDefaultCategoryMode`.
 - **A CALL HISTORY FILE'S PREFILL IS THE CONTEST'S (2026-11-07, NY4I, for
   Sweepstakes).** `TContestBase.CallHistoryFields: TCallHistoryFields`
   (base `nil` = reads no file) names the N1MM call-history fields a row

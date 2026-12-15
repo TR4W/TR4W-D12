@@ -18216,3 +18216,48 @@ msgstr ""
 #, fuzzy
 msgid "The exchange ends with the four-figure UTC time (e.g. 599 156 1749)"
 msgstr ""
+
+#: uappstrings.sdigitalenablenowquestion
+#, fuzzy
+msgid "Digital mode is not enabled (DIGITAL MODE ENABLE), so the Digital window cannot send. Enable it now?"
+msgstr ""
+
+#: uappstrings.sdigitalsendcaption
+#, fuzzy
+msgid "Send"
+msgstr ""
+
+#: uappstrings.sdigitalclearrxcaption
+#, fuzzy
+msgid "Clear RX"
+msgstr ""
+
+#: uappstrings.sdigitalrxcaption
+#, fuzzy
+msgid "RX"
+msgstr ""
+
+#: uappstrings.sdigitaltxcaption
+#, fuzzy
+msgid "TX"
+msgstr ""
+
+#: uappstrings.sdigitalsendrefusedmodeoff
+#, fuzzy
+msgid "Not sent: DIGITAL MODE ENABLE is off."
+msgstr ""
+
+#: uappstrings.sdigitalsendrefusednoengine
+#, fuzzy
+msgid "Not sent: no digital program is linked."
+msgstr ""
+
+#: uappstrings.sdigitaltrxrefused
+#, fuzzy
+msgid "The digital program did not take the RX/TX request."
+msgstr ""
+
+#: uappstrings.sdigitalnoprogrampath
+#, fuzzy
+msgid "No digital program is set (Preferences, DIGITAL PROGRAM PATH), so none was started."
+msgstr ""

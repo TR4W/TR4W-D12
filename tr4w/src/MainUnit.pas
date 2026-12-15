@@ -950,7 +950,6 @@ uses
   uMainThreadWork,     // mtMainWindowElementColors
   uStationsForm,       // CreateTR4WStationsWindow -- the stations tool window
   uTelnetForm,         // CreateTR4WTelnetWindow -- the DX cluster tool window
-  uMMTTYForm,          // CreateTR4WMMTTYWindow -- the LAST Win32 tool window
   uDupeSheetForm,      // CreateTR4WDupeSheetWindow -- both dupe sheets
   uMasterForm,             // CreateTR4WMasterWindow -- the SCP window
   uPostScoresForm,         // CreateTR4WPostScoresWindow
@@ -958,6 +957,7 @@ uses
   uExternalLoggersStatusForm, // CreateTR4WExternalLoggersWindow
   uRotatorForm,               // CreateTR4WRotatorWindow
   uDigitalForm,               // CreateTR4WDigitalWindow (issue 460)
+  uDigitalProgramLaunch,      // StopDigitalProgramIfOwned -- the program TR4W started comes down at exit
   uRotatorControl,           // RotatorPathHeading
   uVerificationForm,       // ShowVerificationChecks -- Tools menu
   uHowDoIForm,             // ShowHowDoI -- Help menu, issue 396
@@ -4852,6 +4852,10 @@ begin
   // honestly when there is nothing left to talk to.
   PutAllRadiosIntoReceive;
 
+  (* The digital program (fldigi / MMTTY) comes down only if TR4W started it
+    (NY4I, 2026-12-14); one already running when TR4W met it is left alone. *)
+  StopDigitalProgramIfOwned(True);
+
   if IsDXLabPathfinderRunning then
      begin
      StopDXLabPathfinder;
@@ -8060,18 +8064,14 @@ begin
        Exit;
        end;
 
+  (* THE MMTTY WINDOW IS GONE (NY4I, 2026-12-14): the Digital window launches
+    and hosts the digital program of either engine.  The enum slot stays (the
+    window menu ids are 10199 + the ordinal, and the saved layout names it), so
+    a layout that still lists it opens nothing. *)
   if ID = tw_MMTTYWINDOW_INDEX then
      begin
-     (* The digital program of the selected engine (issue 460 stage 5;
-       formerly MMTTY ENGINE).  The primary name, as Preferences indexes it. *)
-     if Settings.Digital.ProgramPath = '' then
-        begin
-        SetCommand('DIGITAL PROGRAM PATH');
-        Exit;
-        end;
-     (* uMMTTYForm owns this now -- both callers are MMTTY window lifecycle,
-       and the pane the DLL backs is that form's. *)
-     uMMTTYForm.RichEditOperation(True);
+     logger.Info('[Window] the MMTTY window no longer exists; use the Digital window');
+     Exit;
      end;
 
   if tWindowsExist(ID) then
@@ -8119,11 +8119,6 @@ begin
      begin
      CreateTR4WTelnetWindow;
      lclForm := TR4WTelnetForm;
-     end
-  else if ID = tw_MMTTYWINDOW_INDEX then
-     begin
-     CreateTR4WMMTTYWindow;
-     lclForm := TR4WMMTTYForm;
      end
   else if (ID = tw_REMMULTSWINDOW_INDEX)  or
           (ID = tw_STATIONS_RM_DX)        or
@@ -8179,6 +8174,9 @@ begin
      begin
      CreateTR4WDigitalWindow;
      lclForm := TR4WDigitalForm;
+     (* The enable-Digital-mode question is for an operator's open, not a
+       layout restore at start-up (which passes aTakeFocusBack = False). *)
+     TR4WDigitalForm.AskToEnable := aTakeFocusBack;
      end
   else if ID = tw_POSTSCORESWINDOW_INDEX then
      begin

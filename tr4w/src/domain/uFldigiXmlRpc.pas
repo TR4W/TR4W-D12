@@ -106,6 +106,10 @@ const
    FLDIGI_METHOD_MAIN_RX    = 'main.rx';
    FLDIGI_METHOD_MAIN_ABORT = 'main.abort';
    FLDIGI_METHOD_GET_TRX_STATE = 'main.get_trx_state';
+   (* fldigi.terminate n:i -- the int is a bitmask of what to save (0 options,
+     1 log, 2 macros); docs/FLDIGI_CONTROL_RESEARCH.md.  There is no
+     main.terminate. *)
+   FLDIGI_METHOD_TERMINATE    = 'fldigi.terminate';
    FLDIGI_METHOD_ADD_TX       = 'text.add_tx';
    FLDIGI_METHOD_ADD_TX_BYTES = 'text.add_tx_bytes';
    FLDIGI_METHOD_CLEAR_TX     = 'text.clear_tx';
@@ -256,6 +260,10 @@ type
       function Rx(aResult: TFldigiResult): TFldigiCallStatus;
       function Tune(aResult: TFldigiResult): TFldigiCallStatus;
       function Abort(aResult: TFldigiResult): TFldigiCallStatus;
+      (* Ask fldigi to quit, saving the options, log and macros (mask 7).  fldigi
+        may close the connection before it answers, so a link failure here is
+        not an error the caller can tell from success. *)
+      function Terminate(aResult: TFldigiResult): TFldigiCallStatus;
       function ClearTx(aResult: TFldigiResult): TFldigiCallStatus;
       function AddTxText(const aText: string; aResult: TFldigiResult): TFldigiCallStatus;
       function GetTrxState(out aState: TFldigiTrxState; aResult: TFldigiResult): TFldigiCallStatus;
@@ -1568,6 +1576,11 @@ end;
 function TFldigiXmlRpcClient.Abort(aResult: TFldigiResult): TFldigiCallStatus;
 begin
    Result := CallExpect(FLDIGI_METHOD_MAIN_ABORT, [], fvNil, aResult);    // n:n, xmlrpc.cxx:1766
+end;
+
+function TFldigiXmlRpcClient.Terminate(aResult: TFldigiResult): TFldigiCallStatus;
+begin
+   Result := CallExpect(FLDIGI_METHOD_TERMINATE, [FldigiIntParam(7)], fvNil, aResult);   // n:i
 end;
 
 function TFldigiXmlRpcClient.ClearTx(aResult: TFldigiResult): TFldigiCallStatus;

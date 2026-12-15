@@ -373,7 +373,11 @@ type
 
          THE ZERO VALUE IS cmCW, NOT "UNSTATED" -- the setting has no unstated
          state, and an operator who never chooses one exports CATEGORY-MODE:
-         CW. A rule that reads this must say what it does with cmCW. *)
+         CW. A rule that reads this must say what it does with cmCW.
+         SINCE 2026-12-14 the New Contest dialog offers the contest's
+         DefaultCategoryMode, which is cmUNSET (blank) for a contest of
+         several modes, so a new log may now hold cmUNSET too -- a rule that
+         reads this must say what it does with that as well. *)
       MyCategoryMode: tCategoryMode;
 
       (* WAS MY STATE STATED FOR THIS CONTEST -- New Contest, its .cfg or its
@@ -2508,6 +2512,31 @@ type
          before this existed. *)
       function UsesBandInMode(aBand: BandType; aMode: ModeType;
                               aExtMode: ExtendedModeType): boolean; virtual;
+
+      (* THE CATEGORY-MODE THE NEW CONTEST DIALOG OFFERS FIRST (NY4I,
+         2026-12-14: "In a contest that is a specific mode, we default to CW
+         in the CATEGORY-MODE field ... If we cannot tell, then we should
+         leave it blank to hint the user select one").
+
+         A HINT, NOT A RULE: the operator may pick any value, and nothing
+         scores, refuses or exports by it. AN IDENTITY FACT, asked of
+         ContestIdentity, never of Station.
+
+         THE BASE DERIVES IT FROM THE CONTEST'S OWN UsesMode, probed with
+         real submodes only (never eNoMode or eData, which mean "some
+         submode" and always pass): CW credited alone -> cmCW; phone alone
+         -> cmSSB (cmFM when SSB is refused and FM credited); digital alone
+         -> cmRTTY when only RTTY submodes are credited, cmDIGITAL when no
+         RTTY submode is; ANYTHING ELSE IS cmUNSET (the blank item) -- several
+         mode families, RTTY beside other digital modes, or the base's
+         every-mode answer, which is "cannot tell".
+
+         A contest that states no modes (MODES_NOT_YET_STATED) therefore
+         answers blank unless it overrides this. An override states the
+         sponsor's single mode and changes nothing else -- stating UsesMode
+         instead would make its other modes automatic X-QSOs. Pinned by
+         uTestDefaultCategoryMode. *)
+      function DefaultCategoryMode: tCategoryMode; virtual;
 
       (* DOES THIS QSO EARN A MULTIPLIER OF THIS KIND AT ALL? -- M8,
          2026-10-02: stage 2 of design 7.7, "the contest DECLARES the rules;
@@ -4792,6 +4821,10 @@ function DigitalSubmodeAllowed(aExtMode: ExtendedModeType;
    nothing. *)
 function ContestOpenNoticeOf(aContest: TContestBase; aCurrentYear: integer): string;
 
+(* THE CATEGORY-MODE aContest OFFERS FIRST -- see
+   TContestBase.DefaultCategoryMode. nil (no contest) is cmUNSET. *)
+function ContestDefaultCategoryMode(aContest: TContestBase): tCategoryMode;
+
 (* THE RECEIVED EXCHANGE'S SHAPE aContest DECLARES -- see
    TContestBase.DescribeReceivedExchangeShape (issue 460). aShape is cleared
    first; nil (no contest) leaves it empty, which matches nothing. *)
@@ -6026,6 +6059,18 @@ begin
    else
       begin
       Result := aContest.ContestOpenNotice(aCurrentYear);
+      end;
+end;
+
+function ContestDefaultCategoryMode(aContest: TContestBase): tCategoryMode;
+begin
+   if aContest = nil then
+      begin
+      Result := cmUNSET;
+      end
+   else
+      begin
+      Result := aContest.DefaultCategoryMode;
       end;
 end;
 
@@ -8071,6 +8116,88 @@ function TContestBase.UsesBandInMode(aBand: BandType; aMode: ModeType;
 begin
    (* No band rule that depends on the mode -- see the declaration. *)
    Result := True;
+end;
+
+function TContestBase.DefaultCategoryMode: tCategoryMode;
+const
+   (* Every real digital submode -- not eNoMode, eData, eData_R or eData_FM,
+      which DigitalSubmodeAllowed passes for every contest. *)
+   DIGITAL_PROBES: TExtendedModeSet = [eRTTY, eRTTY_R, eFT8, eFT4, eFT2,
+                                       eJT65, ePSK31, ePSK63, ePSK_R, eMFSK,
+                                       eJS8, eFST4, eFST4W, eJTTY];
+var
+   creditsCW:           boolean;
+   creditsSSB:          boolean;
+   creditsFM:           boolean;
+   creditsRTTY:         boolean;
+   creditsOtherDigital: boolean;
+   families:            integer;
+   e:                   ExtendedModeType;
+begin
+   (* See the declaration. *)
+   Result := cmUNSET;
+
+   creditsCW  := UsesMode(CW, eCW);
+   creditsSSB := UsesMode(Phone, eSSB);
+   creditsFM  := UsesMode(FM, eFM) or UsesMode(Phone, eFM);
+
+   creditsRTTY         := False;
+   creditsOtherDigital := False;
+   for e := Low(ExtendedModeType) to High(ExtendedModeType) do
+      begin
+      if (e in DIGITAL_PROBES) and UsesMode(Digital, e) then
+         begin
+         if e in RTTY_SUBMODES then
+            begin
+            creditsRTTY := True;
+            end
+         else
+            begin
+            creditsOtherDigital := True;
+            end;
+         end;
+      end;
+
+   families := 0;
+   if creditsCW then
+      begin
+      Inc(families);
+      end;
+   if creditsSSB or creditsFM then
+      begin
+      Inc(families);
+      end;
+   if creditsRTTY or creditsOtherDigital then
+      begin
+      Inc(families);
+      end;
+
+   (* Several families, or none: the operator chooses. *)
+   if families <> 1 then
+      begin
+      Exit;
+      end;
+
+   if creditsCW then
+      begin
+      Result := cmCW;
+      end
+   else if creditsSSB then
+      begin
+      Result := cmSSB;
+      end
+   else if creditsFM then
+      begin
+      Result := cmFM;
+      end
+   else if creditsRTTY and (not creditsOtherDigital) then
+      begin
+      Result := cmRTTY;
+      end
+   else if creditsOtherDigital and (not creditsRTTY) then
+      begin
+      Result := cmDIGITAL;
+      end;
 end;
 
 function TContestBase.CountsAsMultiplier(const aQso: ContestExchange;

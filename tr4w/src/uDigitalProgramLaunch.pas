@@ -38,7 +38,8 @@ unit uDigitalProgramLaunch;
 interface
 
 uses
-   uDigitalProgram;
+   uDigitalProgram,
+   uDigitalWindowRules;   (* TDigitalProgramOwner *)
 
 type
    (* Does fldigi's XML-RPC server answer at aHost:aPort?  Replaceable so a
@@ -64,6 +65,25 @@ function LaunchDigitalProgramFor(const aPath, aEngine, aHost: string;
   answering -- whatever holds the port, a second fldigi could not bind it. *)
 function FldigiIsAnswering(const aHost: string; aPort: integer): boolean;
 
+(* WHO STARTED THE PROGRAM (NY4I, 2026-12-14: only close the program if TR4W
+  started it).  dpoStartedByUs after a start that produced a process;
+  dpoFoundRunning when fldigi already answered; dpoNotStarted otherwise.  The
+  rule that turns it into a close is uDigitalWindowRules.DigitalShouldCloseProgram. *)
+function DigitalProgramOwner: TDigitalProgramOwner;
+
+(* Bring the program down IF TR4W started it; a program found running is left
+  alone and the call only logs that.  Politely first (fldigi: fldigi.terminate
+  over XML-RPC on a short-lived thread; MMTTY: RXM_EXIT), then, if the process
+  is still there DIGITAL_STOP_GRACE_MS later, terminated through
+  uPlatformProcess.  The wait is an LCL timer, never a sleep.  aAtExit is
+  TR4W's own shutdown: no timer will fire, so the grace is a bounded wait
+  there (the one blocking wait in this unit, at process exit only). *)
+procedure StopDigitalProgramIfOwned(aAtExit: boolean);
+
+const
+   DIGITAL_STOP_GRACE_MS = 3000;
+   DIGITAL_STOP_EXIT_WAIT_MS = 2000;
+
 const
    (* ON THE MAIN THREAD, ON PURPOSE AND BOUNDED.  TFldigiXmlRpcClient says
      "never for the main thread" because an ordinary call may wait for
@@ -74,14 +94,37 @@ const
 implementation
 
 uses
-   SysUtils,
+   SysUtils, Classes, Process, ExtCtrls,
    Log4D,
    uSettingsModel,    (* Settings.Digital *)
    uFldigiXmlRpc,     (* TFldigiXmlRpcClient *)
-   uPlatformProcess;  (* RunWindowsUtility, RunProgramIndependent *)
+   uMMTTY,            (* PostMmttyMessage, RXM_EXIT *)
+   uPlatformProcess;  (* StartOwnedProgram and the owned-program calls *)
+
+type
+   (* fldigi.terminate on its own thread: the XML-RPC client must never run on
+     the main thread, and fldigi may drop the connection before it answers. *)
+   TFldigiQuitThread = class(TThread)
+   private
+      FHost: string;
+      FPort: integer;
+   protected
+      procedure Execute; override;
+   public
+      constructor Create(const aHost: string; aPort: integer);
+   end;
+
+   (* The handler object of the stop timer (an LCL timer wants a method). *)
+   TStopWatcher = class
+      procedure StopTimerTick(Sender: TObject);
+   end;
 
 var
    GLog: TLogLogger = nil;
+   GOwned: TProcess = nil;
+   GOwner: TDigitalProgramOwner = dpoNotStarted;
+   GStopTimer: TTimer = nil;
+   GWatcher: TStopWatcher = nil;
 
 function Log: TLogLogger;
 begin
@@ -143,6 +186,14 @@ begin
       end;
 
    Result := DigitalLaunchDecision(path, engine, answering);
+   if (Result in [dlStartMmtty, dlStartFldigi]) and OwnedProgramRunning(GOwned) then
+      begin
+      (* We started it and it is still up (the window was closed and opened
+        again before the stop ran, or MMTTY, which cannot be probed): no
+        second copy. *)
+      Log.Info('[Digital] the program TR4W started is still running -- not started again');
+      Result := dlAlreadyRunning;
+      end;
    case Result of
       dlNothing:
          begin
@@ -150,22 +201,149 @@ begin
          end;
       dlAlreadyRunning:
          begin
-         Log.Info('[Digital] fldigi already answers at ' + host + ':' + IntToStr(port)
-                  + ' -- not started again');
+         if not OwnedProgramRunning(GOwned) then
+            begin
+            GOwner := dpoFoundRunning;
+            Log.Info('[Digital] fldigi already answers at ' + host + ':' + IntToStr(port)
+                     + ' -- not started again; it will be left running when TR4W is done with it');
+            end;
          end;
-      dlStartMmtty:
-         begin
-         Log.Info('[Digital] starting MMTTY: '
-                  + DigitalProgramCommandLine(path, engine, host, port));
-         RunWindowsUtility(DigitalProgramCommandLine(path, engine, host, port));
-         end;
+      dlStartMmtty,
       dlStartFldigi:
          begin
-         Log.Info('[Digital] starting fldigi: "' + path + '" '
+         Log.Info('[Digital] starting the digital program: "' + path + '" '
                   + DigitalProgramArguments(engine, host, port));
-         RunProgramIndependent(path, DigitalProgramArgumentList(engine, host, port));
+         if not DigitalEngineIsFldigi(engine) then
+            begin
+            (* MMTTY: register its window message and switch the callsign
+              capture on -- what the MMTTY window's OnShow did. *)
+            mmttyInitialize;
+            end;
+         FreeOwnedProgram(GOwned);
+         GOwned := StartOwnedProgram(path, DigitalProgramArgumentList(engine, host, port));
+         if GOwned <> nil then
+            begin
+            GOwner := dpoStartedByUs;
+            end
+         else
+            begin
+            GOwner := dpoNotStarted;
+            end;
          end;
    end;
+end;
+
+function DigitalProgramOwner: TDigitalProgramOwner;
+begin
+   Result := GOwner;
+end;
+
+constructor TFldigiQuitThread.Create(const aHost: string; aPort: integer);
+begin
+   FHost := aHost;
+   FPort := aPort;
+   FreeOnTerminate := True;
+   inherited Create(False);
+end;
+
+procedure TFldigiQuitThread.Execute;
+var
+   client: TFldigiXmlRpcClient;
+   answer: TFldigiResult;
+begin
+   client := TFldigiXmlRpcClient.Create(FHost, FPort);
+   answer := TFldigiResult.Create;
+   try
+      client.ConnectTimeoutMs := 1000;
+      client.ReplyTimeoutMs := 1000;
+      (* The status is not looked at: fldigi may close the socket as it quits. *)
+      client.Terminate(answer);
+   finally
+      answer.Free;
+      client.Free;
+   end;
+end;
+
+procedure ForgetOwnedProgram;
+begin
+   FreeOwnedProgram(GOwned);
+   GOwner := dpoNotStarted;
+end;
+
+procedure TStopWatcher.StopTimerTick(Sender: TObject);
+begin
+   GStopTimer.Enabled := False;
+   if OwnedProgramRunning(GOwned) then
+      begin
+      Log.Info('[Digital] the program did not quit when asked; terminating it');
+      TerminateOwnedProgram(GOwned);
+      end
+   else
+      begin
+      Log.Info('[Digital] the program TR4W started has quit');
+      end;
+   ForgetOwnedProgram;
+end;
+
+procedure StopDigitalProgramIfOwned(aAtExit: boolean);
+var
+   waited: integer;
+begin
+   if not DigitalShouldCloseProgram(GOwner) then
+      begin
+      if GOwner = dpoFoundRunning then
+         begin
+         Log.Info('[Digital] the program was already running when TR4W met it -- left running');
+         end;
+      Exit;
+      end;
+
+   if not OwnedProgramRunning(GOwned) then
+      begin
+      Log.Info('[Digital] the program TR4W started is no longer running');
+      ForgetOwnedProgram;
+      Exit;
+      end;
+
+   (* Politely first. *)
+   if DigitalEngineIsFldigi(Settings.Digital.SelectedEngine) then
+      begin
+      Log.Info('[Digital] asking fldigi to quit (fldigi.terminate)');
+      TFldigiQuitThread.Create(Trim(Settings.Digital.FldigiHost), Settings.Digital.FldigiPort);
+      end
+   else
+      begin
+      Log.Info('[Digital] asking MMTTY to quit (RXM_EXIT)');
+      PostMmttyMessage(RXM_EXIT, 0);
+      end;
+
+   if aAtExit then
+      begin
+      waited := 0;
+      while OwnedProgramRunning(GOwned) and (waited < DIGITAL_STOP_EXIT_WAIT_MS) do
+         begin
+         Sleep(100);
+         Inc(waited, 100);
+         end;
+      if OwnedProgramRunning(GOwned) then
+         begin
+         Log.Info('[Digital] the program did not quit within the exit wait; terminating it');
+         TerminateOwnedProgram(GOwned);
+         end;
+      ForgetOwnedProgram;
+      Exit;
+      end;
+
+   if GStopTimer = nil then
+      begin
+      GWatcher := TStopWatcher.Create;
+      GStopTimer := TTimer.Create(nil);
+      GStopTimer.Enabled := False;
+      GStopTimer.OnTimer := GWatcher.StopTimerTick;
+      end;
+   GStopTimer.Interval := DIGITAL_STOP_GRACE_MS;
+   GStopTimer.Enabled := False;
+   GStopTimer.Enabled := True;
 end;
 
 end.

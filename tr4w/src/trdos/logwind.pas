@@ -951,7 +951,9 @@ uses
   (* RefreshToggleKeyerMenuCaption -- Alt-K says what it toggles (issue 23). *)
   uMenu,
   (* ClockMinuteKey, ClockChangesSince -- the tick's minute and hour work (issue 413). *)
-  uClockChange;
+  uClockChange,
+  (* NoteKeyingMayHaveChanged -- a mode change re-asks the CW method cell. *)
+  uKeyerState;
 
 var
   (* The minute the last UpdateTimeAndRateDisplays call saw; NO_CLOCK_MINUTE
@@ -1227,7 +1229,36 @@ begin
      end;
 end;
 
+(* THE CODE SPEED CELL IS LIVE ONLY WHERE IT MEANS SOMETHING (NY4I,
+  2026-12-14). In CW it shows the speed, in Phone and FM the voice keyer;
+  in any other mode (Digital) nothing writes it, so the last CW speed stayed
+  and looked live. It keeps that text and is greyed: the speed is parked,
+  not gone. Enabled is the control's own disabled look.
+
+  THE PROPERTY, NOT EnableElement: that accessor drops a write made before
+  the form has a handle (ElementUsable), and DisplayCodeSpeed runs at
+  startup, which would leave a Digital contest opening with a live-looking
+  speed. The caption beside it is written the same way. Compared first, so
+  a repeat costs a read. Main thread only, as DisplayCodeSpeed. *)
+procedure ShowCodeSpeedLive(aMode: ModeType);
+var
+  live: boolean;
+begin
+  if TR4WMainForm = nil then
+     begin
+     Exit;
+     end;
+
+  live := aMode in [CW, Phone, FM];
+  if TR4WMainForm.pnlCodeSpeed.Enabled <> live then
+     begin
+     TR4WMainForm.pnlCodeSpeed.Enabled := live;
+     end;
+end;
+
 procedure DisplayBandMode(Band: BandType; Mode: ModeType; UpdateRadio: boolean);
+var
+  modeChanged: boolean;
 begin
 
   if (Band = LastDisplayedBand) and
@@ -1238,8 +1269,23 @@ begin
      Exit;
      end;
 
+  modeChanged := Mode <> LastDisplayedMode;
   LastDisplayedBand := Band;
-  LastDisplayedMode := Mode;  
+  LastDisplayedMode := Mode;
+
+  (* A MODE CHANGE REACHES BOTH KEYING CELLS (NY4I, 2026-12-14). Every
+    path that changes the mode -- the mode key, the radio poller's
+    RunBandModeDisplay job, a band change, the SO2R swap -- comes through
+    here, and not all of them call DisplayCodeSpeed (which would also
+    write SpeedMemory). The code speed cell greys outside CW/Phone/FM, and
+    the CW method cell (uStateBridge.ApplyKeyer) greys outside CW; its
+    doorbell is KeyerState, which only notifies -- display, not keying.
+    Every caller passes ActiveMode, so ApplyKeyer reads the same mode. *)
+  if modeChanged then
+     begin
+     ShowCodeSpeedLive(Mode);
+     NoteKeyingMayHaveChanged;
+     end;
   //  LastDisplayedFMMode := FMMode;
 
   UpdateTotals2;
@@ -1344,6 +1390,7 @@ begin
      end;
 
   DisplayedCodeSpeed := CodeSpeed;
+  ShowCodeSpeedLive(ActiveMode);
   if ActiveMode = CW then
      begin
      // CW-state desync fix: show the ACTUAL transmit gate (CWEnabled), not

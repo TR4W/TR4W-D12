@@ -29,45 +29,14 @@ uses
   TF,
   VC,
 {$IFDEF WINDOWS}
-  Windows,      // TCharFormatA and the window-proc signature -- both gated below
+  Windows,      // HWND, PostMessage, RegisterWindowMessage
   Messages,
 {$ENDIF}
   LogK1EA,
   LogWind,
   Tree;
 
-{$IFDEF WINDOWS}
-type
-  (* A RICHED32 STRUCT, GATED WITH THE ONLY THING THAT CAN USE IT.
-
-    This is the layout SendMessage(EM_SETCHARFORMAT) expects, so it means
-    nothing where there is no RICHED32 -- and its single field of interest,
-    mmttyCF, is already inside {$IFDEF WINDOWS} below. Declaring it
-    unconditionally was the last thing stopping this unit compiling for
-    Linux; nothing off Windows could have used it.
-
-    NOT ALIASED TO LCLType INSTEAD, deliberately, even though LCLType does
-    declare UINT, TColorRef and LF_FACESIZE (checked: lcltype.pp lines 65,
-    1676 and 1437). Making a Win32 API struct compile on a platform that has
-    no Win32 API buys a green compile and no capability, and it would leave a
-    reader thinking the pane might work there. *)
-  TCharFormatA = record
-    cbSize: UINT;
-    dwMask: LONGINT;
-    dwEffects: LONGINT;
-    yHeight: LONGINT;
-    yOffset: LONGINT;
-    crTextColor: TColorRef;
-    bCharSet: Byte;
-    bPitchAndFamily: Byte;
-    szFaceName: array[0..LF_FACESIZE - 1] of AnsiChar;
-  end;
-{$ENDIF}
-
 const
-  EM_SETCHARFORMAT                      = WM_USER + 68;
-  SCF_SELECTION                         = $0001;
-
   RXM_HANDLE                            = $0000;
   RXM_REQHANDLE                         = $0001;
   RXM_EXIT                              = $0002;
@@ -154,12 +123,7 @@ type
       unit the rest of this interface no longer needs.  Zero means "no engine",
       which is the state every caller already tests. *)
     mmttyEngine: THandle;
-    mmttyRichEdit: THandle;
     mmttyTXIsOn: boolean;
-    mmttyTwoBytes: array[0..1] of AnsiChar;
-{$IFDEF WINDOWS}
-    mmttyCF: TCharFormatA;   // a RICHED32 struct; there is no off-Windows form of it
-{$ENDIF}
     mmttyCallProcess: TCallSignProcessObject;
     mmttyLastCallsign: CallString;
     mmttyCurrentPos: integer;
@@ -167,16 +131,23 @@ type
 
 procedure mmttyProcessMessage(wp: integer; lp: integer);
 procedure PostMmttyMessage(Command: integer; lParam: integer);
-{$IFDEF WINDOWS}
-(* A Win32 window procedure -- it is installed by SetWindowLong as the rich
-  edit's subclass, so it has no meaning where there is no window to subclass.
-  Declared inside the gate for that reason, rather than stubbed. *)
-function NewMMTTYRichEditProc(hwnddlg: HWND; Msg: UINT; wParam: wParam; lParam: lParam): integer; stdcall;
-{$ENDIF}
+
+(* What the Digital window's start of MMTTY used to do in the MMTTY window's
+  OnShow (the window is gone, NY4I 2026-12-14): register MMTTY's window message
+  and enable the callsign capture.  The launcher calls it when it starts MMTTY.
+  Off Windows it does nothing, as every routine here. *)
+procedure mmttyInitialize;
+
+(* One character MMTTY decoded (TXM_CHAR) or sent; aIsTx is its PTT state.
+  uMmttyEngine binds it and fires the engine's OnTextReceived, which the
+  Digital window shows.  Replaced the RichEdit pane of the MMTTY window. *)
+type
+   TMmttyTextProc = procedure(aChar: AnsiChar; aIsTx: boolean);
 
 var
 
   MMTTY                                 : MMTTYObject;
+  MmttyTextHook                         : TMmttyTextProc = nil;
 {
   mmttyMSG                             : Cardinal;
   mmttyEngine                           : HWND;
@@ -186,8 +157,6 @@ var
   mmttyTwoBytes                       : array[0..1] of Byte = (73, 0);
   mmttyCF                               : TCharFormatA;
 }
-  OldMMTTYRichEditProc                  : Pointer;
-
   (* MMTTY's PTT DROPPED (issue #460 stage 6).  Called from the TXM_PTTEVENT
     lp = 0 arm, after mmttyTXIsOn is False; uMmttyEngine binds it and decides
     whether the drop ends a message TR4W sent.  It replaces the bare
@@ -250,24 +219,19 @@ uses
   SysUtils,           // Format -- the RTL one, not TF's buffer shim
   LogEdit,
   uFileView,
-  uMMTTYForm,         // the window is a form -- set its Caption, not its HWND
   MainUnit,
   utils_text;         // CharBufferBytes -- the captured callsign
 
 
-(* LPARAM, NOT integer (pointer audit P2 / D3, 2026-10-16). The address of
-  MMTTY's char-format record went through integer(), which on x86_64 cuts a
-  pointer to 32 bits -- the record is a unit global in the image, so RichEdit
-  would have been handed a truncated address. LPARAM is pointer-sized on
-  every target. Lint-PointerTruncation keeps the integer form out. *)
-procedure mmttyUpdateCharFormat();
+(* mmttyInitialize: what the MMTTY window's OnShow did besides the launch.
+  MMTTY's registered window message, and the callsign capture switched on. *)
+procedure mmttyInitialize;
 begin
-  SendMessage(MMTTY.MMTTYRichEdit, EM_SETCHARFORMAT, SCF_SELECTION, LPARAM(@MMTTY.mmttyCF));
+  MMTTY.mmttyMSG := RegisterWindowMessage('MMTTY');
+  MMTTY.mmttyCallProcess.cpEnable := True;
 end;
 
 procedure mmttyProcessChar(c: AnsiChar);
-var
-  isDupe                                : boolean;
 begin
   if MMTTY.mmttyTXIsOn then Exit;
 
@@ -279,50 +243,12 @@ begin
          if MMTTY.mmttyCallProcess.cpContainN then
            if MMTTY.mmttyCallProcess.cpContainA then
               begin
-              { THE DECODED CALLSIGN GOES IN THE TITLE BAR.
-
-                WAS SetWindowTextA against the window's raw HWND.  That is the
-                hand-rolled route now the window is a form: the LCL CACHES
-                Caption and repaints from its own copy, so a title set behind
-                its back survives only until the next repaint -- and this fires
-                on every decoded callsign, so it would have looked intermittent
-                rather than broken. }
-              if TR4WMMTTYForm <> nil then
-                 begin
-                 TR4WMMTTYForm.Caption := string(CharBufferBytes(MMTTY.mmttyCallProcess.cpBuffer));
-                 end;
-
+              (* The decoded callsign is kept in mmttyLastCallsign (the Enter key
+                reads it).  It used to go to the MMTTY window's title bar and to a
+                RichEdit selection; both are gone with that window. *)
               FillChar(MMTTY.mmttyLastCallsign, SizeOf(MMTTY.mmttyLastCallsign), 0);
               Move(MMTTY.mmttyCallProcess.cpBuffer, MMTTY.mmttyLastCallsign[1], MMTTY.mmttyCallProcess.cpPos);
               MMTTY.mmttyLastCallsign[0] := AnsiChar(MMTTY.mmttyCallProcess.cpPos);
-              isDupe := VisibleLog.CallIsADupe(MMTTY.mmttyLastCallsign, ActiveBand, ActiveMode);
-  //            PutCallToCallWindow(MMTTY.mmttyLastCallsign);
-
-              SendMessage(MMTTY.mmttyRichEdit,
-                EM_SETSEL,
-                MMTTY.mmttyCallProcess.cpStartPos,
-                MMTTY.mmttyCallProcess.cpStartPos + MMTTY.mmttyCallProcess.cpPos + 1 - 1);
-
-              MMTTY.mmttyCF.dwMask := CFM_COLOR + CFM_BOLD + CFM_STRIKEOUT;
-  //            MMTTY.mmttyCF.crTextColor := $00FF0000;
-              //MMTTY.mmttyCF.crTextColor := $000000FF;
-
-              MMTTY.mmttyCF.dwEffects := CFE_BOLD;
-              if isDupe then
-                 begin
-                 MMTTY.mmttyCF.dwEffects := {CFE_STRIKEOUT + }CFE_BOLD;
-                 MMTTY.mmttyCF.crTextColor := $000000FF;
-                 end;
-
-              mmttyUpdateCharFormat;
-
-              SendMessage(MMTTY.mmttyRichEdit, EM_SETSEL, -1, -1);
-
-  //            MMTTY.mmttyCF.dwMask := CFM_COLOR + CFM_BOLD + CFM_STRIKEOUT;
-              MMTTY.mmttyCF.crTextColor := $00000000;
-              MMTTY.mmttyCF.dwEffects := 0;
-              mmttyUpdateCharFormat;
-
               end;
 
      FillChar(MMTTY.mmttyCallProcess, SizeOf(MMTTY.mmttyCallProcess), 0);
@@ -356,8 +282,6 @@ begin
 end;
 
 procedure mmttyProcessMessage(wp: integer; lp: integer);
-var
-  h                                     : HWND;
 begin
   case wp of
 
@@ -368,9 +292,6 @@ begin
            PTTOff;
            MMTTY.mmttyTXIsOn := False;
 
-           MMTTY.mmttyCF.dwMask := CFM_COLOR;
-           MMTTY.mmttyCF.crTextColor := clblack;
-           mmttyUpdateCharFormat;
            (* Was tStartAutoCQ: the end-of-message job (auto-CQ re-arm and the
              SO2R swap) now runs from the engine's OnMessageDone. *)
            if Assigned(MmttyTXEndedHook) then
@@ -381,9 +302,6 @@ begin
         if lp = 1 then
            begin
            MMTTY.mmttyTXIsOn := True;
-           MMTTY.mmttyCF.dwMask := CFM_COLOR;
-           MMTTY.mmttyCF.crTextColor := $00AAAAAA;
-           mmttyUpdateCharFormat;
            end;
       end;
 
@@ -395,10 +313,10 @@ begin
 
     TXM_CHAR:
       begin
-        MMTTY.mmttyTwoBytes[0] := AnsiChar(lp);
-        h := MMTTY.MMTTYRichEdit;
-        SendMessage(h, EM_SETSEL, -1, -1);
-        SendMessageA(h, EM_REPLACESEL, WPARAM(False), LPARAM(@MMTTY.mmttyTwoBytes));
+        if Assigned(MmttyTextHook) then
+           begin
+           MmttyTextHook(AnsiChar(lp), MMTTY.mmttyTXIsOn);
+           end;
         mmttyProcessChar(AnsiChar(lp));
         inc(MMTTY.mmttyCurrentPos);
       end;
@@ -410,22 +328,6 @@ procedure PostMmttyMessage(Command: integer; lParam: integer);
 begin
   if MMTTY.MMTTYEngine = 0 then Exit;
   PostMessage(MMTTY.MMTTYEngine, MMTTY.mmttyMSG, Command, lParam);
-end;
-
-function NewMMTTYRichEditProc(hwnddlg: HWND; Msg: UINT; wParam: wParam; lParam: lParam): integer; stdcall;
-begin
-  Result := 0;
-  if Msg = WM_LBUTTONDBLCLK then
-     begin
-     tCleareCallWindow;
-     PostMessage(MMTTY.MMTTYRichEdit, WM_COPY, 0, 0);
-     QueuePasteIntoCallField;
-
-       //      Windows.SetFocus(CallWindowHandle);
-       //      Exit;
-     end;
-  Result := CallWindowProc(OldMMTTYRichEditProc, hwnddlg, Msg, wParam, lParam);
-
 end;
 
 {$ELSE}
@@ -442,6 +344,10 @@ begin
 end;
 
 procedure PostMmttyMessage(Command: integer; lParam: integer);
+begin
+end;
+
+procedure mmttyInitialize;
 begin
 end;
 

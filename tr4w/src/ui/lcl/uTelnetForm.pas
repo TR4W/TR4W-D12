@@ -294,6 +294,7 @@ uses
    uSpots,            { WorkedMultColor -- the band map's colour for a backup }
    MainUnit,         { CloseTR4WWindow }
    uPlatformFonts,    { MonospaceFontName -- see HandleShow }
+   uFontScale,        { ScaledFontSize -- shared with Stations and Digital }
    uLCLFormHelpers;   (* LeaveFormUnowned -- a tool window has no owner
                         form, issue #1; ApplyContentMinimumSize -- see
                         ApplyMinimumSize *)
@@ -749,15 +750,7 @@ begin
       Exit;
       end;
 
-   fontSize := (DESIGN_FONT * avail) div designed;
-   if fontSize < MIN_FONT then
-      begin
-      fontSize := MIN_FONT;
-      end;
-   if fontSize > MAX_FONT then
-      begin
-      fontSize := MAX_FONT;
-      end;
+   fontSize := ScaledFontSize(DESIGN_FONT, avail, designed, MIN_FONT, MAX_FONT);
 
    // NOTHING TO DO is the common case once the drag settles at a size the
    // clamp already covers, and repainting the console anyway is the flicker

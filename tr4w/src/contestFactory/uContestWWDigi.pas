@@ -87,6 +87,9 @@ unit uContestWWDigi;
 interface
 
 uses
+   (* tCategoryMode -- DefaultCategoryMode. FIRST, so VC's names win, as in
+      uContestBase. *)
+   uSettingsModel,
    VC, uContestBase;
 
 const
@@ -106,6 +109,9 @@ type
       (* PROTECTED, MATCHING THE BASE -- callers use the properties,
          descendants override the getters. Every getter below states
          the ContestsArray row quoted above. *)
+   public
+      function DefaultCategoryMode: tCategoryMode; override;
+   protected
       function GetDisplayName: string; override;
       function GetSchedule: string; override;
       function GetCabrilloName: string; override;
@@ -263,6 +269,15 @@ begin
       begin
       Result := EmitADIFField('GRIDSQUARE', grid);
       end;
+end;
+
+(* THE NEW CONTEST DIALOG'S CATEGORY-MODE -- see
+   TContestBase.DefaultCategoryMode. DIGI: the sponsor's rule 11, "Only FT4
+   and FT8 modes are permitted" (docs/ContestRules/wwdigi26_eng.md). The
+   class states no UsesMode, so the base would answer blank. *)
+function TContestWWDigi.DefaultCategoryMode: tCategoryMode;
+begin
+   Result := cmDIGITAL;
 end;
 
 function TContestWWDigi.GetDisplayName: string;

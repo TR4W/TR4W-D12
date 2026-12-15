@@ -99,7 +99,8 @@ uses
                      KeyingMayHaveChanged *)
    uCWKeyerBase,   // ActiveCWKeyer -- which method will actually key
    uAppStrings,    // STXInhibitedIndicator -- issue #97
-   Tree;           // PTTStatusString -- the ONE rendering of PTT_ON/PTT_OFF
+   Tree,           // PTTStatusString -- the ONE rendering of PTT_ON/PTT_OFF
+   LogWind;        (* ActiveMode -- the CW method cell is grey outside CW *)
 
 type
    { QueueAsyncCall wants a method, so one object owns the hop. }
@@ -310,12 +311,18 @@ end;
   handle is a silent no-op (see InstallStateBridge), and a remembered "last
   applied" value would record the dropped write and never retry it. The log
   line alone keeps a remembered value -- it reports a change of method, not
-  of paint. *)
+  of paint.
+
+  GREY OUTSIDE CW (NY4I, 2026-12-14): in Phone or Digital no CW is sent, so
+  the method is shown greyed, its caption kept. Display only -- nothing that
+  decides whether CW keys reads this cell. The mode change rings the
+  doorbell from LogWind.DisplayBandMode. *)
 procedure TStateBridge.ApplyKeyer(Data: PtrInt);
 var
    keyer: TCWKeyer;
    caption: string;
    canKey: boolean;
+   live: boolean;
 begin
    if TR4WMainForm = nil then    (* see ApplyPTT *)
       begin
@@ -340,9 +347,10 @@ begin
       begin
       TR4WMainForm.pnlWinKey.Caption := caption;
       end;
-   if TR4WMainForm.pnlWinKey.Enabled <> canKey then
+   live := canKey and (LogWind.ActiveMode = VC.CW);
+   if TR4WMainForm.pnlWinKey.Enabled <> live then
       begin
-      EnableElement(mweWinKey, canKey);
+      EnableElement(mweWinKey, live);
       end;
 end;
 
@@ -350,7 +358,7 @@ procedure TStateBridge.KeyerChanged;
 begin
    (* Called from wkOpen and the WinKey read thread, and through
      KeyerState.KeyingMayHaveChanged from the keyer ports, a radio rebuild, the
-     SO2R swap and the YCCC box. *)
+     SO2R swap, the YCCC box and a mode change (LogWind.DisplayBandMode). *)
    if OnMainThread then
       begin
       ApplyKeyer(0);

@@ -94,6 +94,7 @@ type
       procedure Test_TypingACallNeverChangesASpotsM;
       procedure Test_AnInhibitedKeyUpTurnsThePTTIndicator;
       procedure Test_ARadioSpeedChangeIsDrawnOnTheMainThread;
+      procedure Test_TheCodeSpeedCellIsGreyInDigital;
       procedure Test_ANoticeFromAWorkerThreadIsHandedOverWhole;
       procedure Test_TheCWThreadLeavesTheAutoCQRepeatToTheMainThread;
       procedure Test_TheDVKPlaybackEndIsDrawnOnTheMainThread;
@@ -3336,6 +3337,67 @@ begin
    end;
 end;
 
+(* THE CODE SPEED CELL IS GREY WHERE IT MEANS NOTHING (NY4I, 2026-12-14).
+
+  In Digital nothing writes the cell, so the last CW speed stayed and looked
+  live. It keeps its text and is disabled; CW and Phone enable it again, and
+  Phone keeps its voice keyer text. ActiveRadioPtr is nil for the test so the
+  CW arm does not write a real radio's SpeedMemory. *)
+procedure TStatusAndNoticeTests.Test_TheCodeSpeedCellIsGreyInDigital;
+var
+   savedActive: RadioPtr;
+   savedSpeed: integer;
+   savedMode: ModeType;
+   savedCWEnabled: boolean;
+   savedEnabled: boolean;
+   cell: TPanel;
+begin
+   BeginTest('Test_TheCodeSpeedCellIsGreyInDigital');
+   EnsureMainForm;
+   cell := MainElement(mweCodeSpeed);
+   cell.HandleNeeded;
+
+   savedActive := ActiveRadioPtr;
+   savedSpeed := CodeSpeed;
+   savedMode := ActiveMode;
+   savedCWEnabled := CWEnabled;
+   savedEnabled := cell.Enabled;
+   try
+      ActiveRadioPtr := nil;
+      CWEnabled := True;
+      CodeSpeed := 23;
+
+      ActiveMode := CW;
+      DisplayCodeSpeed;
+      CheckTrue(cell.Enabled, 'in CW the speed cell is live');
+      CheckEquals('23 WPM', string(cell.Caption), 'in CW it shows the speed');
+
+      ActiveMode := Digital;
+      DisplayCodeSpeed;
+      CheckFalse(cell.Enabled, 'in Digital the speed cell is greyed');
+      CheckEquals('23 WPM', string(cell.Caption),
+                  'and keeps the parked speed rather than blanking');
+
+      ActiveMode := Phone;
+      DisplayCodeSpeed;
+      CheckTrue(cell.Enabled, 'in Phone the cell is live again (the voice keyer)');
+      CheckTrue(Pos('DVK', string(cell.Caption)) = 1,
+                'and shows the voice keyer state');
+
+      ActiveMode := CW;
+      DisplayCodeSpeed;
+      CheckTrue(cell.Enabled, 'back in CW the speed cell is live again');
+   finally
+      ActiveRadioPtr := savedActive;
+      CodeSpeed := savedSpeed;
+      ActiveMode := savedMode;
+      CWEnabled := savedCWEnabled;
+      cell.Enabled := savedEnabled;
+      SetElementText(mweCodeSpeed, '');
+      Drain;
+   end;
+end;
+
 (* ISSUE #108: A NOTICE FROM A WORKER THREAD IS HANDED OVER, NOT REPORTED.
 
   ShowQuickCommandNotice is the marshalling seam for a notice -- the radio
@@ -3712,6 +3774,7 @@ begin
    Test_TypingACallNeverChangesASpotsM;
    Test_AnInhibitedKeyUpTurnsThePTTIndicator;
    Test_ARadioSpeedChangeIsDrawnOnTheMainThread;
+   Test_TheCodeSpeedCellIsGreyInDigital;
    Test_ANoticeFromAWorkerThreadIsHandedOverWhole;
    Test_TheCWThreadLeavesTheAutoCQRepeatToTheMainThread;
    Test_TheDVKPlaybackEndIsDrawnOnTheMainThread;

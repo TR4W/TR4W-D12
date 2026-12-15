@@ -28,6 +28,59 @@ object frmDigital: TfrmDigital
       Caption = '(assigned at run time)'
       WordWrap = True
    end
+   object pnlSend: TPanel
+      Left = 0
+      Height = 30
+      Top = 230
+      Width = 560
+      Align = alBottom
+      BevelOuter = bvNone
+      ClientHeight = 30
+      ClientWidth = 560
+      TabOrder = 0
+      object btnTrx: TButton
+         Left = 0
+         Height = 30
+         Top = 0
+         Width = 48
+         Align = alLeft
+         AutoSize = True
+         Caption = '(assigned at run time)'
+         OnClick = HandleTrxClick
+         TabOrder = 0
+      end
+      object btnClearRx: TButton
+         Left = 48
+         Height = 30
+         Top = 0
+         Width = 72
+         Align = alLeft
+         AutoSize = True
+         Caption = '(assigned at run time)'
+         OnClick = HandleClearRxClick
+         TabOrder = 1
+      end
+      object btnSend: TButton
+         Left = 500
+         Height = 30
+         Top = 0
+         Width = 60
+         Align = alRight
+         AutoSize = True
+         Caption = '(assigned at run time)'
+         OnClick = HandleSendClick
+         TabOrder = 3
+      end
+      object edSend: TEdit
+         Left = 120
+         Height = 30
+         Top = 0
+         Width = 380
+         Align = alClient
+         OnKeyDown = HandleSendKeyDown
+         TabOrder = 2
+      end
+   end
    object sbLines: TScrollBar
       Left = 543
       Height = 242

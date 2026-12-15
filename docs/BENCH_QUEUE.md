@@ -1,5 +1,14 @@
 # Bench queue — what is waiting for a real run
 
+## Added 2026-12-14 -- NEW CONTEST: CATEGORY-MODE STARTS FROM THE CONTEST (contest-factory, lcl-ui)
+
+- [ ] **The CATEGORY-MODE row follows the contest chosen.** File > New Contest: with no contest chosen the CATEGORY-MODE row is blank. Choose the Weekly RTTY Test: RTTY. ARRL RTTY Roundup, CQ WW RTTY: RTTY. WW Digi: DIGI. CQ WW CW (or ARRL SS CW): CW. CQ WW SSB: SSB. A contest of several modes (Salmon Run, Winter Field Day) and a contest that does not yet state its modes (CQ WPX CW, ARRL DX CW, IARU HF ...): blank -- pick one. Pick a value, then choose another contest: the row resets to that contest's value. Pick a value and press OK: the new log's Cabrillo header says CATEGORY-MODE: that value; leave it blank: `CATEGORY-MODE:` with no value. The other five CATEGORY rows still start at their first item.
+
+## Added 2026-12-14 -- THE WPM AND CW METHOD CELLS GREY OUTSIDE THEIR MODE (lcl-ui, cw-keying)
+
+Unit tested for the WPM cell only (`uTestStatusAndNotice.Test_TheCodeSpeedCellIsGreyInDigital`); the CW method cell and the mode-change trigger (`LogWind.DisplayBandMode`) are not.
+- [ ] **Switch the main window between CW, Phone and Digital** (the mode key, and by turning the radio's mode with CAT polling on). In Digital the WPM cell keeps its last speed but is greyed; in Phone/FM it shows the DVK text, live; back in CW it is live. The CW method cell (CAT / WK / CPU ...) keeps its caption, is grey outside CW, and live again in CW (unless it cannot key, as before). Keying itself must not change. Also open a contest that starts in Digital: both cells grey from the first paint.
+
 ## Added 2026-12-14 -- WW DIGI: A WSJT-X QSO WITH NO GRID IS LOGGED ZZ00 (contest-factory, integrations)
 
 Unit tested (`uTestContestWWDigi`) through the inbound ADIF path, not through a real WSJT-X UDP message.
@@ -8628,3 +8637,15 @@ Unit tests pin the text each RTTY contest states and what the send path renders,
 
 - [ ] **Radios, profiles and the cluster Server drop-down are sorted.** Open Preferences > Hardware > Radios: "My radios" is alphabetical by radio name, case ignored. The Station profile drop-down is alphabetical and still shows the ACTIVE profile selected, with "Active profile:" unchanged. DX cluster > Server drop-down: host names first, alphabetical, then IP addresses in numeric order (9.x before 10.x before 104.x; 192.168.73.9 before 192.168.73.108). TRCLUSTER.DAT itself is not rewritten. The setup wizard's cluster page shows the same order.
 - [ ] **Selection follows the item.** Select a radio, edit it (no rename) and OK: the same radio stays selected. Rename it so it sorts elsewhere: the renamed row is selected in its new place. Add a radio: it lands in its sorted place and is selected. Remove the selected radio: a neighbouring row is selected. New profile: it is selected in its sorted place.
+
+## Added 2026-12-14 -- the Digital window: enable prompt, font scaling, send line, RX/TX, program start and stop (issue 460; integrations, lcl-ui). NOTHING COMPILED OR RUN
+
+Run on Windows, Linux and macOS, with fldigi and (Windows) MMTTY.
+
+- [ ] **Enable prompt.** With DIGITAL MODE ENABLE off, open Windows > Digital: "Enable it now?" appears once. Yes: the setting is on (Preferences shows it, tr4w.json keeps it) and the window stays. No: the window opens as before. A layout restore at start-up must NOT ask.
+- [ ] **Font follows the window.** Drag the window edge wider and narrower: the text grows and shrinks (8 to 28 points), the scroll bar and the click targets (call, exchange boxes) still land on the right words.
+- [ ] **Free-form send.** Type text in the line at the bottom and press Enter, and again with the Send button: the text goes out as typed (fldigi gets its `^r` once; MMTTY gets exactly the text). Enter must NOT log a QSO while the line has focus. With Digital mode off, or no program linked, the status line says why and nothing is sent.
+- [ ] **RX / TX toggle.** fldigi: the button goes TX and fldigi transmits (main.tx), again and it returns to receive (main.rx). MMTTY: RXM_PTT. NOTE MMTTY's link (`mmttyEngine`) is only set when its window message is dispatched, which nothing does yet (see the 2026-12-12 note above), so MMTTY is expected to refuse and say so.
+- [ ] **Clear RX.** The received text and the scroll position are emptied.
+- [ ] **The program starts and stops with the window.** DIGITAL PROGRAM PATH set, fldigi not running: opening the Digital window starts it; closing the window quits it (fldigi.terminate, then killed after 3 s if it stays). Start fldigi yourself first: opening and closing the window leaves it running. Quit TR4W with the window open and a TR4W-started program: it comes down too. No path set: the status line says so and nothing starts.
+- [ ] **The MMTTY window is gone.** Windows menu has no MMTTY row, and the Digital window shows MMTTY's decoded text (Windows; needs the dispatch above before anything arrives).

@@ -64,6 +64,7 @@ interface
 uses
    Classes, Controls, Forms, Graphics, StdCtrls, ExtCtrls, Menus,
    uDigitalText,
+   uDigitalWindowRules,   (* TDigitalTrxState *)
    uExchangeShape;   (* TExchangeShape *)
 
 type
@@ -73,7 +74,16 @@ type
       pbText: TPaintBox;
       pmDigital: TPopupMenu;
       miRightClickEnter: TMenuItem;
+      pnlSend: TPanel;
+      btnTrx: TButton;
+      btnClearRx: TButton;
+      btnSend: TButton;
+      edSend: TEdit;
       procedure HandleCreate(Sender: TObject);
+      procedure HandleTrxClick(Sender: TObject);
+      procedure HandleClearRxClick(Sender: TObject);
+      procedure HandleSendClick(Sender: TObject);
+      procedure HandleSendKeyDown(Sender: TObject; var Key: word; Shift: TShiftState);
       procedure HandleMenuPopup(Sender: TObject);
       procedure HandleRightClickEnterClick(Sender: TObject);
       procedure HandleTextContextPopup(Sender: TObject; MousePos: TPoint;
@@ -98,6 +108,12 @@ type
       FDrawnVersion: integer;    (* the tokenizer Version the box last drew *)
       FSettingBar:   boolean;    (* sbLines is being set by code, not dragged *)
       FShape:        TExchangeShape;   (* the active contest's received exchange *)
+      FTrxState:     TDigitalTrxState; (* what the RX / TX button shows *)
+      FAskToEnable:  boolean;          (* an operator open, not a layout restore *)
+      procedure ApplyFontScale;
+      procedure ShowTrx;
+      procedure SendTyped;
+      procedure OfferToEnableDigitalMode(aData: PtrInt);
       procedure BindEngine;
       procedure ReadExchangeShape;
       procedure LineRuns(aLine: TDigitalLine; out aFirst, aLast: TDigitalRunBounds);
@@ -117,6 +133,11 @@ type
       destructor Destroy; override;
       (* The tokenizer the window draws.  For tests. *)
       property Tokens: TDigitalTokenizer read FTokens;
+      (* The send line.  uEditingKeys keeps Enter for it. *)
+      property SendEdit: TEdit read edSend;
+      (* True when an operator opened the window (OpenTR4WWindow), so the
+        enable-Digital-mode question may be asked; False for a restore at start-up. *)
+      property AskToEnable: boolean read FAskToEnable write FAskToEnable;
    end;
 
 var
@@ -147,10 +168,22 @@ uses
    uMainThread,        (* RunOnMainThread *)
    uMainWindowProc,    (* DispatchCommandId -- the one command dispatch *)
    uRadioConfigApply,  (* ToggleAndStoreCommand -- a toggle here is SAVED *)
+   Dialogs,            (* QuestionDlg *)
+   utils_text,         (* LclText *)
+   uFontScale,         (* ScaledFontSize -- the telnet window's rule *)
+   uDigitalProgramLaunch, (* LaunchDigitalProgram, StopDigitalProgramIfOwned *)
    uLCLFormHelpers;    (* LeaveFormUnowned, TextHeightInFont, TextWidthInFont *)
 
 const
    TEXT_LEFT_PAD = 2;
+   (* THE FONT FOLLOWS THE WINDOW WIDTH, as the telnet window's does: the text is
+     sized so DIGITAL_COLUMNS characters fill the pane, between the two limits. *)
+   DIGITAL_DESIGN_FONT = 10;
+   DIGITAL_COLUMNS     = 64;
+   DIGITAL_MIN_FONT    = 8;
+   DIGITAL_MAX_FONT    = 28;
+   (* The setting the question turns on, by command name. *)
+   DIGITAL_MODE_ENABLE = 'DIGITAL MODE ENABLE';
    WHEEL_LINES   = 3;
    (* The setting's command name: the menu item toggles it by name. *)
    DIGITAL_RIGHT_CLICK_SENDS_ENTER = 'DIGITAL RIGHT CLICK SENDS ENTER';
@@ -173,6 +206,7 @@ end;
 
 destructor TfrmDigital.Destroy;
 begin
+   Application.RemoveAsyncCalls(Self);
    UnbindEngine;
    if TR4WDigitalForm = Self then
       begin
@@ -190,6 +224,10 @@ begin
    Caption := SDigitalWindowTitle;
    lblStatus.Caption := SDigitalClickHint;
    miRightClickEnter.Caption := SDigitalRightClickEnter;
+   btnSend.Caption := SDigitalSendCaption;
+   btnClearRx.Caption := SDigitalClearRxCaption;
+   FTrxState := dtsRx;
+   ShowTrx;
    pbText.Font.Name := MonospaceFontName;
    pbText.Hint := SDigitalClickHint;
    pbText.ShowHint := True;
@@ -204,6 +242,10 @@ end;
 
 procedure TfrmDigital.HandleShow(Sender: TObject);
 begin
+   (* MMTTY's text reaches this window too now (uMmttyEngine's text hook), so
+     the status line no longer says "fldigi only". *)
+   (* Received text arrives only from fldigi today: nothing dispatches MMTTY's
+     window message (docs/BENCH_QUEUE.md, 2026-12-12), so say so for MMTTY. *)
    if DigitalEngineIsFldigi(Settings.Digital.SelectedEngine) then
       begin
       lblStatus.Caption := SDigitalClickHint;
@@ -214,7 +256,172 @@ begin
       end;
    ReadExchangeShape;
    BindEngine;
+   ApplyFontScale;
    SyncView;
+
+   (* THE DIGITAL PROGRAM, WHEN THE WINDOW OPENS (NY4I, 2026-12-14): started if
+     it is not already running; stopped at close or exit only if TR4W started
+     it (uDigitalProgramLaunch decides and logs).  No path set: say so here. *)
+   LaunchDigitalProgram;
+   if Trim(Settings.Digital.ProgramPath) = '' then
+      begin
+      lblStatus.Caption := SDigitalNoProgramPath;
+      end;
+
+   (* ASKED FROM A QUEUED CALL, not inside OnShow: a modal question while the
+     window is being shown would run inside the form's own show.  Only for an
+     operator's open (AskToEnable), never a layout restore at start-up. *)
+   if FAskToEnable then
+      begin
+      FAskToEnable := False;
+      if DigitalEnablePromptNeeded(Settings.Contest.DigitalModeEnable) then
+         begin
+         Application.QueueAsyncCall(OfferToEnableDigitalMode, 0);
+         end;
+      end;
+end;
+
+procedure TfrmDigital.OfferToEnableDigitalMode(aData: PtrInt);
+begin
+   if not DigitalEnablePromptNeeded(Settings.Contest.DigitalModeEnable) then
+      begin
+      Exit;
+      end;
+   if QuestionDlg('TR4W', LclText(SDigitalEnableNowQuestion), mtConfirmation,
+                  [mrYes, 'IsDefault', mrNo], 0) = mrYes then
+      begin
+      (* The settings door runs the setter and saves, as Preferences does. *)
+      if ToggleAndStoreCommand(DIGITAL_MODE_ENABLE) then
+         begin
+         logger.Info('[Digital] DIGITAL MODE ENABLE turned on from the Digital window');
+         end
+      else
+         begin
+         logger.Warn('[Digital] DIGITAL MODE ENABLE could not be turned on from the Digital window');
+         end;
+      end
+   else
+      begin
+      logger.Info('[Digital] the operator kept DIGITAL MODE ENABLE off');
+      end;
+end;
+
+(* The text size that fills the pane with DIGITAL_COLUMNS characters, clamped
+  (the telnet window's arithmetic: uFontScale.ScaledFontSize).  The row height,
+  the character width and so the scroll bar follow because they all read
+  pbText.Font. *)
+procedure TfrmDigital.ApplyFontScale;
+var
+   avail:    integer;
+   designed: integer;
+   size:     integer;
+begin
+   avail := pbText.ClientWidth - 2 * TEXT_LEFT_PAD;
+   if avail < 1 then
+      begin
+      Exit;
+      end;
+   pbText.Font.Size := DIGITAL_DESIGN_FONT;
+   designed := TextWidthInFont(pbText.Font, StringOfChar('0', DIGITAL_COLUMNS));
+   size := ScaledFontSize(DIGITAL_DESIGN_FONT, avail, designed,
+                          DIGITAL_MIN_FONT, DIGITAL_MAX_FONT);
+   if pbText.Font.Size <> size then
+      begin
+      pbText.Font.Size := size;
+      end;
+end;
+
+(* The RX / TX button shows what the window last asked for, corrected by the
+  direction of the text the engine delivers (HandleText) and reset by Escape. *)
+procedure TfrmDigital.ShowTrx;
+begin
+   if FTrxState = dtsTx then
+      begin
+      btnTrx.Caption := SDigitalTxCaption;
+      end
+   else
+      begin
+      btnTrx.Caption := SDigitalRxCaption;
+      end;
+end;
+
+procedure TfrmDigital.HandleTrxClick(Sender: TObject);
+var
+   engine: TDigitalEngine;
+   wanted: TDigitalTrxState;
+begin
+   engine := ActiveDigitalEngine;
+   wanted := DigitalTrxToggled(FTrxState);
+   if (engine <> nil) and engine.RequestTransmit(wanted = dtsTx) then
+      begin
+      FTrxState := wanted;
+      ShowTrx;
+      lblStatus.Caption := SDigitalClickHint;
+      end
+   else
+      begin
+      lblStatus.Caption := SDigitalTrxRefused;
+      end;
+end;
+
+procedure TfrmDigital.HandleClearRxClick(Sender: TObject);
+begin
+   FTokens.Clear;
+   FTopLine := 0;
+   FFollow := True;
+   FSeenTrimmed := FTokens.TrimmedCount;   (* Clear leaves the trim counter alone *)
+   FDrawnVersion := -1;
+   SyncView;
+   pbText.Invalidate;
+end;
+
+(* Enter in the send line sends it (uEditingKeys keeps Enter from the main
+  window's logging command while this edit has the focus). *)
+procedure TfrmDigital.HandleSendKeyDown(Sender: TObject; var Key: word; Shift: TShiftState);
+begin
+   if Key = VK_RETURN then
+      begin
+      Key := 0;
+      SendTyped;
+      end;
+end;
+
+procedure TfrmDigital.HandleSendClick(Sender: TObject);
+begin
+   SendTyped;
+end;
+
+(* A FREE-FORM LINE goes through the engine's own SendText / EndMessage -- the
+  path the F-key digital messages use (LogCW) -- as typed (uDigitalWindowRules.
+  DigitalFreeFormFrame).  Refused, with the reason on the status line, when
+  Digital mode is not enabled or no engine is linked. *)
+procedure TfrmDigital.SendTyped;
+var
+   engine: TDigitalEngine;
+begin
+   engine := ActiveDigitalEngine;
+   case DigitalFreeFormRefusal(Settings.Contest.DigitalModeEnable,
+                               (engine <> nil) and engine.IsLinked,
+                               string(edSend.Text)) of
+      dfrModeOff:
+         begin
+         lblStatus.Caption := SDigitalSendRefusedModeOff;
+         Exit;
+         end;
+      dfrNoEngine:
+         begin
+         lblStatus.Caption := SDigitalSendRefusedNoEngine;
+         Exit;
+         end;
+      dfrEmpty:
+         begin
+         Exit;
+         end;
+   end;
+   engine.SendText(DigitalFreeFormFrame(string(edSend.Text)));
+   engine.EndMessage;
+   edSend.Clear;
+   lblStatus.Caption := SDigitalClickHint;
 end;
 
 procedure TfrmDigital.ReadExchangeShape;
@@ -233,6 +440,9 @@ begin
    CloseAction := caHide;
    UnbindEngine;
    CloseTR4WWindow(tw_DIGITALWINDOW_INDEX);
+   (* The digital program comes down only if TR4W started it (politely first,
+     then terminated after a short wait on an LCL timer -- never a sleep). *)
+   StopDigitalProgramIfOwned(False);
 end;
 
 procedure TfrmDigital.HandleKeyDown(Sender: TObject; var Key: word; Shift: TShiftState);
@@ -247,6 +457,8 @@ begin
          begin
          engine.Abort;
          end;
+      FTrxState := dtsRx;
+      ShowTrx;
       end;
 end;
 
@@ -274,6 +486,7 @@ begin
       begin
       Exit;
       end;
+   ApplyFontScale;
    SyncView;
 end;
 
@@ -518,6 +731,10 @@ begin
       Exit;
       end;
    FTokens.Feed(aText, aIsTx);
+   (* Text tagged as transmitted or received tells what the program is doing,
+     so the RX / TX button follows it (the engine reports, DigitalTrxShown). *)
+   FTrxState := DigitalTrxShown(True, aIsTx, FTrxState);
+   ShowTrx;
    SyncView;
 end;
 

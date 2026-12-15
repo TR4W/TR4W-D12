@@ -663,6 +663,13 @@ begin
    NewContestPromptComment := '';
    frmNewContest.ResetIAmIn;
 
+   (* CATEGORY-MODE IS THE CONTEST'S HINT (NY4I, 2026-12-14: "If we cannot
+     tell, then we should leave it blank to hint the user select one") --
+     on every change, so a mode picked for the previous contest does not
+     survive into this one. NoContest's identity answers cmUNSET. *)
+   frmNewContest.ChooseCategoryMode(
+      tCategoryModeSA[ContestIdentity(SelectedContest).DefaultCategoryMode]);
+
    (* NO CONTEST IS CHOSEN ANY MORE -- the search box hid the one that was
      (Q103). The previous contest's prompts are cleared above and there is no
      contest to ask for new ones; BeginNewContest disables OK. *)
