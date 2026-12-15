@@ -14671,3 +14671,79 @@ msgstr ""
 #, fuzzy
 msgid "Record CW element timing (DTR/RTS keying) to a file beside tr4w.log"
 msgstr ""
+
+#: uappstrings.smenusupportfiles
+#, fuzzy
+msgid "Send support files..."
+msgstr ""
+
+#: uappstrings.ssupportcancel
+#, fuzzy
+msgctxt "uappstrings.ssupportcancel"
+msgid "Cancel"
+msgstr ""
+
+#: uappstrings.ssupportcreate
+#, fuzzy
+msgid "Create zip and open email"
+msgstr ""
+
+#: uappstrings.ssupportdone
+#, fuzzy
+msgid "The support zip is ready:%s%s%sIt is selected in your file manager. In the new email, attach it and press Send."
+msgstr ""
+
+#: uappstrings.ssupportfailed
+#, fuzzy
+msgid "The zip file could not be made: %s"
+msgstr ""
+
+#: uappstrings.ssupportintro
+#, fuzzy
+msgid "This gathers the files you tick into one zip file on your Desktop, shows you where it is, and opens a new email addressed to support. TR4W sends nothing itself: you attach the zip and press Send."
+msgstr ""
+
+#: uappstrings.ssupportnodatabase
+#, fuzzy
+msgid "The contest log was not included: %s"
+msgstr ""
+
+#: uappstrings.ssupportnomailclient
+#, fuzzy
+msgid "TR4W could not open an email program. Please email the zip file to %s yourself."
+msgstr ""
+
+#: uappstrings.ssupportnothingchosen
+#, fuzzy
+msgid "Tick at least one file to include."
+msgstr ""
+
+#: uappstrings.ssupportpartdatabase
+#, fuzzy
+msgid "Contest log database (a safe copy of the open log)"
+msgstr ""
+
+#: uappstrings.ssupportpartlog
+#, fuzzy
+msgid "Debug log (tr4w.log)"
+msgstr ""
+
+#: uappstrings.ssupportpartsettings
+#, fuzzy
+msgid "Settings (tr4w.json)"
+msgstr ""
+
+#: uappstrings.ssupportparttiming
+#, fuzzy
+msgid "CW timing files from this session (%d)"
+msgstr ""
+
+#: uappstrings.ssupportskipped
+#, fuzzy
+msgid "These files could not be read and were not included:"
+msgstr ""
+
+#: uappstrings.ssupporttitle
+#, fuzzy
+msgid "Send support files"
+msgstr ""

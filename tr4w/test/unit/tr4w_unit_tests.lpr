@@ -335,6 +335,8 @@ uses
    uHowDoI in '..\..\src\uHowDoI.pas',
    uHowDoIForm in '..\..\src\ui\lcl\uHowDoIForm.pas',
    uTestHowDoI in 'uTestHowDoI.pas',
+   uSupportBundle in '..\..\src\uSupportBundle.pas',
+   uTestSupportBundle in 'uTestSupportBundle.pas',
    uTestPrefsPlacement in 'uTestPrefsPlacement.pas',
    uTestPrefsLayout in 'uTestPrefsLayout.pas',
    uAccelerators in '..\..\src\uAccelerators.pas',
@@ -1660,6 +1662,7 @@ begin
    RegisterSuite(TPrefsSearchTests.Create('PrefsSearch'));
    (* After MenuShortcuts as well: the path check reuses the menu it built. *)
    RegisterSuite(THowDoITests.Create('HowDoI'));
+   RegisterSuite(TSupportBundleTests.Create('SupportBundle'));
    RegisterSuite(TPrefsPlacementTests.Create('PrefsPlacement'));
    RegisterSuite(TPrefsLayoutTests.Create('PrefsLayout'));
    RegisterSuite(TRadioStatusTests.Create('RadioStatus'));

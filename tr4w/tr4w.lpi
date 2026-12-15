@@ -42,7 +42,7 @@
         <PackageName Value="LCL"/>
       </Item1>
     </RequiredPackages>
-    <Units Count="431">
+    <Units Count="433">
       <Unit0>
         <Filename Value="tr4w.lpr"/>
         <IsPartOfProject Value="True"/>
@@ -1895,6 +1895,17 @@
         <Filename Value="src/uLegacyIniLocations.pas"/>
         <IsPartOfProject Value="True"/>
       </Unit430>
+      <Unit431>
+        <Filename Value="src/uSupportBundle.pas"/>
+        <IsPartOfProject Value="True"/>
+      </Unit431>
+      <Unit432>
+        <Filename Value="src/ui/lcl/uSupportBundleForm.pas"/>
+        <IsPartOfProject Value="True"/>
+        <ComponentName Value="frmSupportBundle"/>
+        <HasResources Value="True"/>
+        <ResourceBaseClass Value="Form"/>
+      </Unit432>
     </Units>
   </ProjectOptions>
   <CompilerOptions>
@@ -1904,7 +1915,7 @@
     </Target>
     <SearchPaths>
       <IncludeFiles Value="src;src/trdos;Include;include/Core;include/System;include/Protocols;$(ProjOutDir)"/>
-      <OtherUnitFiles Value="src;src/trdos;src/utils;src/lang;src/domain;src/radioFactory;src/contestFactory;src/rotatorFactory;src/ui/lcl;Include;include/Core;include/System;include/Protocols;$(LazarusDir)/fpc/3.2.2/units/$(TargetCPU)-$(TargetOS)/regexpr/;$(LazarusDir)/fpc/3.2.2/units/$(TargetCPU)-$(TargetOS)/fcl-json/;$(LazarusDir)/components/datetimectrls"/>
+      <OtherUnitFiles Value="src;src/trdos;src/utils;src/lang;src/domain;src/radioFactory;src/contestFactory;src/rotatorFactory;src/ui/lcl;Include;include/Core;include/System;include/Protocols;$(LazarusDir)/fpc/3.2.2/units/$(TargetCPU)-$(TargetOS)/regexpr/;$(LazarusDir)/fpc/3.2.2/units/$(TargetCPU)-$(TargetOS)/fcl-json/;$(LazarusDir)/fpc/3.2.2/units/$(TargetCPU)-$(TargetOS)/paszlib/;$(LazarusDir)/fpc/3.2.2/units/$(TargetCPU)-$(TargetOS)/zlib/;$(LazarusDir)/components/datetimectrls"/>
       <UnitOutputDirectory Value="../build-out/laz-$(TargetCPU)-$(TargetOS)"/>
     </SearchPaths>
     <Parsing>

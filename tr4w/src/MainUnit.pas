@@ -961,6 +961,7 @@ uses
   uRotatorControl,           // RotatorPathHeading
   uVerificationForm,       // ShowVerificationChecks -- Tools menu
   uHowDoIForm,             // ShowHowDoI -- Help menu, issue 396
+  uSupportBundleForm,      // ShowSupportBundle -- Help menu, 2026-12-15
   uSetupWizardForm,        // ShowSetupWizard -- Tools menu
   uContestValuesForm,  // ShowContestValues -- Tools menu, plan 2.4 (issues 223, 241, 401, 418)
   uContestValues,      // OperatorCallProblem -- ApplyOperatorLogin's check
@@ -7051,6 +7052,14 @@ begin
     menu_how_do_i:
       begin
       ShowHowDoI;
+      end;
+
+    (* Zip the debug log, settings and a safe copy of the contest database,
+      save it on the Desktop and open a new email to support. See
+      uSupportBundle for why the zip is not attached by TR4W itself. *)
+    menu_support_files:
+      begin
+      ShowSupportBundle;
       end;
 
     // menu_send_bug: SendMail('tr4w@qrz.ru', True);
