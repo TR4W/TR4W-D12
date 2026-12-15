@@ -273,6 +273,8 @@ public seams in `public`. Copy the declaration layout of your template.
 | `CalculateQSOPoints` (protected) | the sponsor's points per QSO | `uTestContestStatesItsRules` -- the base scores 0 |
 | `UsesBand` | `Result := aBand in [...]`, the rules' band list | **policy (NY4I), not yet gated**: the base still credits every band (Q98). Never omit it |
 | `GetSchedule` | the schedule string, on the LEAF class ([below](#state-when-it-runs----getschedule)); `'unscheduled'` for a log with no calendar | `uTestContestSchedule.Test_EveryContestStatesItsSchedule` -- the base answers `''` (not yet stated) |
+| `LogColumns` (public) | `Result := LOG_COLUMNS_ALWAYS_SHOWN + [...];` -- every log grid column the contest shows, at the entrant's station ([below](#state-your-log-columns-and-your-category-mode----logcolumns-and-defaultcategorymode)) | `uTestLogColumnsStated` -- the base RAISES `EContestNotStated`; the walk names every contest that states none, and `fixtures/log-columns-stated.txt` pins every set |
+| `DefaultCategoryMode` (public) | the New Contest dialog's CATEGORY-MODE hint: `cmCW`, `cmSSB`, `cmFM`, `cmRTTY`, `cmDIGITAL` for a one-mode contest; `cmUNSET` (blank) or `cmMIXED` for several modes -- both deliberate statements | `uTestLogColumnsStated` (the base RAISES; the fixture's `MODE` lines pin it); `uTestDefaultCategoryMode` (a stated single mode is one `UsesMode` credits) |
 | `HasDXMultiplier`, `HasZoneMultiplier`, `HasPrefixMultiplier` | `False` unless the contest has one; if True, also the key/count virtuals ([B2](#b2-the-base-class-reference)). **A DX multiplier only some entrants have** (a party's in-state entrants): one private predicate (`CountsDXMultiplier`, reading `Station.InHostState`) answers `HasDXMultiplier`, `DXMultiplierKey` AND `CountryMode`, so they cannot disagree -- `uContestNebraskaQP`, `uContestOklahomaQP`. State `CountryMode` too: the base answers the CQ list, and a sponsor's "DXCC countries" is the ARRL list | the multiplier pin tests' registry walks |
 | `ExchangeCarriesDomesticQTH` / `ExchangeCarriesZone` / `ExchangeCarriesGridSquare` | `True` for what the exchange carries | none; omitted, the readiness check does not ask for MY STATE / MY ZONE / MY GRID |
 | `UsesDomesticFile` | `True` if the received QTH is looked up in your `.dom` (a state party inherits it) | `uTestDomesticMultiplier` (a domestic multiplier exactly where a QTH is read) |
@@ -587,13 +589,10 @@ band rule or the host-area rule in `CalculateQSOPoints` or
 
 ### State your bands AND your modes -- `UsesBand` and `UsesMode`
 
-**Your modes also choose the New Contest dialog's CATEGORY-MODE**
-(`TContestBase.DefaultCategoryMode`, NY4I 2026-12-14): one family credited
-gives CW, SSB or FM; digital only gives RTTY when only RTTY submodes are
-credited and DIGI when none is; several families -- or no `UsesMode` at all --
-give the blank, so the operator picks. Override it only for a single-mode
-contest that does not state `UsesMode` (the RTTY Roundup, WW Digi);
-`uTestDefaultCategoryMode` pins it.
+**Your modes no longer choose the New Contest dialog's CATEGORY-MODE** -- that
+was a derivation from `UsesMode` until 2026-12-15, and it gave a one-mode
+contest that states no modes the blank. Every contest now states
+`DefaultCategoryMode` itself ([below](#state-your-log-columns-and-your-category-mode----logcolumns-and-defaultcategorymode)).
 
 There is no inherited default (Q98 S1, 2026-10-22; NY4I: *"I would feel
 better if contest classes just explicitly listed the bands they allow"*), and
@@ -624,6 +623,76 @@ say it the same way. Such a list credits a submode appended later. Both answers 
 (`Test_BandsAndModesAreAnIdentityFact`). A family base may state the bands its
 whole family shares (CQ WW does); `TContestStateQSOPartyBase` never does.
 `RunsInMode` is NOT this rule. Design doc 8.2v.
+
+### State your log columns and your category mode -- `LogColumns` and `DefaultCategoryMode`
+
+NY4I, 2026-12-15: *"there are no defaults in the log grid except callsign and
+whatever the domestic multiplier is. That should be explicitly stated or we get
+default cases"* -- and of CATEGORY-MODE: *"fix the cause ... if not a dedicated
+mode, then blank is ok (or mixed)"*. **Neither has a base answer**: the base
+raises `uContestNotStated.EContestNotStated` ("TContestXYZ states no log
+columns -- see docs/ADDING_A_CONTEST.md"), and
+`uTestLogColumnsStated.Test_EveryContestStatesItsLogColumnsAndCategoryMode`
+fails naming every contest that states nothing. Both are `public virtual`;
+declare your overrides `public`. A unit that states `DefaultCategoryMode` lists
+`uSettingsModel` BEFORE `VC` in its interface uses (`tCategoryMode` lives
+there; VC's names must win).
+
+**`LogColumns` is the FULL set the grid shows**, written as
+`LOG_COLUMNS_ALWAYS_SHOWN` (VC) plus your own columns. The constant names the
+twelve every contest shows (band, date, time, sent serial, CALLSIGN, points,
+mults, computer id, S&P, dupe, frequency, operator) once, rather than twelve
+names in every contest; a statement that unions it has stated them. Every set
+MUST hold all of it (MainUnit never writes those twelve, so a set that left
+one out would be silently overruled) and must NEVER hold `logColQTC` (the
+operator's QTC ENABLE decides that column) -- both pinned. The columns
+(`LogColumnsType`, VC): `logColNumberReceive` (QSR), `logColDXMult` (DX),
+`logColZoneMult` (ZN), `logColPrefixMult` (PX), `logColPrecedence` (PRE),
+`logColCheck` (CK), `logColName`, `logColClass` (CL.), `logColQTH` -- which
+also carries the domestic multiplier, there is no separate column --
+`logColAge`, `logColChapter` (CH.), `logColPower` (PWR), `logColFOC` (FOC#),
+`logColKids`. Show what the contest NEEDS: a multiplier that is the worked
+call (WRT, CWT, CW Open) is not a prefix, so those show no PX.
+
+```pascal
+(* a contest whose columns never change *)
+function TContest<Name>.LogColumns: TLogColumnSet;
+begin
+   Result := LOG_COLUMNS_ALWAYS_SHOWN + [logColNumberReceive, logColQTH];
+end;
+
+(* a contest whose columns depend on the entrant: ask the SAME private
+   predicate the contest's other answers ask (here the one HasDXMultiplier
+   returns), so the column and the rule cannot disagree *)
+function TContest<Name>.LogColumns: TLogColumnSet;
+begin
+   Result := LOG_COLUMNS_ALWAYS_SHOWN + [logColQTH];
+   if CountsDXMultiplier then
+      begin
+      Result := Result + [logColDXMult];
+      end
+   else
+      begin
+      Result := Result + [logColNumberReceive];
+      end;
+end;
+
+function TContest<Name>.DefaultCategoryMode: tCategoryMode;
+begin
+   Result := cmCW;
+end;
+```
+
+`LogColumns` is asked of `ActiveContest` (a stationed object); a family base
+may state it for a family whose columns agree, the state-party base never
+does. `DefaultCategoryMode` is an identity fact, asked of `ContestIdentity`,
+never of `Station`. It is a HINT: nothing scores, refuses or exports by it.
+Your new contest adds its lines to `tr4w/test/unit/fixtures/log-columns-stated.txt`
+by hand -- `<ID>: <columns>` (or one `<ID> @<calls>: <columns>` line per
+distinct set at the roster stations) and `MODE <ID>: cm<X>` -- the exhaustive
+pin compares every contest with it; `log-columns-stated-actual.txt` beside the
+test exe shows what you state. Never copy that file over the fixture to clear a
+failure. Design: `docs/LOG_COLUMNS_DESIGN.md`.
 
 ### State when it runs -- `GetSchedule`
 
@@ -1192,6 +1261,7 @@ comment; read it there.
 | `DupeModeOf(aMode)` | the mode itself | groups modes for the DUPE sheet only (New England: Digital is CW). **FM needs no answer**: the dupe sheet already files FM under Phone (`uSortedStringList.DupeSlot`), so "SSB and FM are one phone contact" is true for every contest without a line in yours |
 | `MultiplierModeOf(aMode)` | the mode itself | groups modes for the MULTIPLIER sheet (issue 122, the Louisiana QSO Party: "CW/Digital and Phone contacts count as separate multipliers" -- Digital is CW). Separate from `DupeModeOf` on purpose (Illinois groups for dupes only). Matters only where multipliers count by mode (`cfMultByMode`). Asked only through `LOGDUPE.MultiplierSlotMode`, which every sheet write and `MultiplierSheetMode` (every "new in this mode" read, the remaining-multipliers and totals windows) use; per-mode breakdowns (summary sheet, score posting, matrix) show digital under CW; FM is already Phone's slot. A contest that states it joins `uTestMultiplierMode.GROUPS_MULTIPLIER_MODES` |
 | `UsesDomesticFile`; `DomesticMultiplierFromQTH`, `DomesticMultiplierHint`, `HasGridSquareMultiplier`, `HasGridFieldMultiplier`, `DomesticQTHReplacesDXMultiplier`, `DomesticQTHIsNeverAGrid` | False; look the text up in the file | a `.dom` contest states the first; a grid/DOK/RDA/IOTA contest states its shape (helpers in `uDomesticKey`). `HasDomesticMultiplier` is composed from them; only a shape with no flag of its own (IOTA, WAG, DARC 10 m) overrides it. Pinned in `uTestDomesticMultiplier` |
+| `ChecksQTHAgainstDomesticFile` | `HasDomesticMultiplier` | whether a typed received QTH must be one the session's `.dom` knows (`LOGDOM.TDomQTHTable.GetDomQTH`; a contest that answers False takes ANY text). Split from the multiplier on 2026-12-15 for WRT, whose W/VE state is checked against `naqp.dom` but is no multiplier: override it True, name the file in `GetDomesticFileName`, state the domestic countries in `DescribeSession`, and leave `UsesDomesticFile` False -- then nothing flags, counts or shows a domestic multiplier and Cabrillo writes the QTH as typed. A contest that checks without counting MUST name a file. WRT is the only one; `uTestContestWRT.Test_OnlyWRTChecksAQTHItDoesNotCount` holds that set |
 | `UnmappedHintIsTheMultiplier` | False | a domestic-file contest whose remembered field IS its multiplier though the file does not list it (YOTA's age). Otherwise a remembered text the file maps nothing in heads "Mult needs for" with the call (issue 209). Pinned in `uTestStatusAndNotice` |
 | `IsValidDomesticMultiplier(aMultiplier)` | non-empty; two characters or more where a grid is the multiplier | whether the "Mult needs for" header and strip may show a text (issue 209). **No absolute length**: a one-character key (MWC's `W`) is a multiplier. Override only for a rule of your own; no class does today. Pinned in `uTestStatusAndNotice` |
 | `HasDXMultiplier`, `DXMultiplierKey`, `CountryMode`, `ListsRemainingDXCountry` | False, none, CQ list, every country | a DX contest states the first two (`uDXMultiplierKey` lists). Where the entrant decides, one private predicate answers both. `uTestDXMultiplierKey` |
@@ -1261,7 +1331,6 @@ Answered as data the UI renders; a class never touches a form.
 `DescribeNewContestHome` (issue 167: the region of an `OfferIAmIn` box in CTY
 terms -- country IDs, `HomeIsDomesticCountries` to read your own
 `DescribeSession` list, or a continent -- so the dialog asks once when MY CALL
-| `ChecksQTHAgainstDomesticFile` | `HasDomesticMultiplier` | whether a typed received QTH must be one the session's `.dom` knows (`LOGDOM.TDomQTHTable.GetDomQTH`; a contest that answers False takes ANY text). Split from the multiplier on 2026-12-15 for WRT, whose W/VE state is checked against `naqp.dom` but is no multiplier: override it True, name the file in `GetDomesticFileName`, state the domestic countries in `DescribeSession`, and leave `UsesDomesticFile` False -- then nothing flags, counts or shows a domestic multiplier and Cabrillo writes the QTH as typed. A contest that checks without counting MUST name a file. WRT is the only one; `uTestContestWRT.Test_OnlyWRTChecksAQTHItDoesNotCount` holds that set |
 contradicts the box; the base states nothing, which is right for a box DXCC
 cannot decide; `uTestNewContestHome` walks the registry. Where the box is
 really "the stations that send a state" -- a country list, not a place --
@@ -1286,6 +1355,15 @@ for a stated year kind) and
 `GetMyZoneLabel` / `GetMyZoneHelp` for the Preferences label beside MY ZONE and its
 tooltip (base `CQ zone:` and '', the command's own help). Pinned in `uTestContestDisplay` / `uTestContestUI`; no oracle
 sees the screen, so a change here also gets a `docs/BENCH_QUEUE.md` item.
+
+**Two display answers have NO base** (NY4I, 2026-12-15): `LogColumns` (the
+log grid's columns, `LOG_COLUMNS_ALWAYS_SHOWN + [...]`, at the station;
+`MainUnit.SetColumnsWidth` reads it through the nil-safe `ContestLogColumns`)
+and `DefaultCategoryMode` (the New Contest dialog's CATEGORY-MODE hint; nil-safe
+`ContestDefaultCategoryMode`, nil = `cmUNSET`). The base raises
+`EContestNotStated`; `uTestLogColumnsStated` walks the registry and pins every
+answer against `fixtures/log-columns-stated.txt`. Required for every contest:
+[A3](#state-your-log-columns-and-your-category-mode----logcolumns-and-defaultcategorymode).
 
 **The 3830scores report** (`Get3830Summary`, `Make3830Column`, design 8.2x):
 the rows are your `UsesBand` bands, and the multiplier columns are what

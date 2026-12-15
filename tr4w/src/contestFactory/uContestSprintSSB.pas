@@ -76,12 +76,19 @@ unit uContestSprintSSB;
 interface
 
 uses
+   (* tCategoryMode -- DefaultCategoryMode. FIRST, so VC's names win, as in
+      uContestBase. *)
+   uSettingsModel,
    VC, uContestBase,
    (* TCallHistoryFields, chf... -- CallHistoryFields. *)
    uCallHistory;
 
 type
    TContestSprintSSB = class(TContestBase)
+   public
+      (* LOG COLUMNS AND CATEGORY-MODE -- see TContestBase. *)
+      function LogColumns: TLogColumnSet; override;
+      function DefaultCategoryMode: tCategoryMode; override;
    protected
       (* PROTECTED, MATCHING THE BASE -- callers use the properties,
          descendants override the getters. Every getter below states
@@ -374,6 +381,21 @@ end;
 function TContestSprintSSB.CallHistorySiteName: string;
 begin
    Result := 'NA-SPRINT-SSB';
+end;
+
+(* THE LOG GRID'S COLUMNS -- see TContestBase.LogColumns:
+   the received serial, name and QTH, and the DX multiplier. *)
+function TContestSprintSSB.LogColumns: TLogColumnSet;
+begin
+   Result := LOG_COLUMNS_ALWAYS_SHOWN + [logColNumberReceive, logColDXMult, logColName, logColQTH];
+end;
+
+(* THE NEW CONTEST DIALOG'S CATEGORY-MODE -- see
+   TContestBase.DefaultCategoryMode.
+   SSB: the SSB Sprint is a phone contest, by its id. *)
+function TContestSprintSSB.DefaultCategoryMode: tCategoryMode;
+begin
+   Result := cmSSB;
 end;
 
 initialization

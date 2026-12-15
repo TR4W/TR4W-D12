@@ -11593,45 +11593,52 @@ begin
 end;
 
 procedure SetColumnsWidth;
+const
+  (* THE COLUMNS THIS ROUTINE HAS ALWAYS WRITTEN -- every column but
+    LOG_COLUMNS_ALWAYS_SHOWN (never written: VC's initialiser enables them,
+    and every contest's LogColumns holds all of them -- pinned by
+    uTestLogColumnsStated) and QTC (the operator's preference, below). PWR
+    and FOC# are both here: a contest states the one it shows, and the other
+    is left out of its set -- the False VC starts it with. *)
+  CONTEST_DECIDED_COLUMNS = [logColNumberReceive,
+                             logColDXMult,
+                             logColZoneMult,
+                             logColPrefixMult,
+                             logColPrecedence,
+                             logColCheck,
+                             logColName,
+                             logColClass,
+                             logColQTH,
+                             logColAge,
+                             logColChapter,
+                             logColPower,
+                             logColFOC,
+                             logColKids];
 var
   i: integer;
   TempColumn: LogColumnsType;
+  contestColumns: TLogColumnSet;
 begin
-  (* THE SWEEPSTAKES COLUMNS ASK THE CONTEST'S FIELD LIST, like every column
-    below -- M11 S9e part 1 (plan F15/F15a). They were a test of the
-    session's exchange shape; see uExchangeFields for why the precedence
-    column is not the precedence field alone (ALL JA). *)
-  ColumnsArray[logColPrecedence].Enable := ExchangeFieldsShowPrecedenceColumn(ExchangeInformation);
-  ColumnsArray[logColCheck].Enable := ExchangeFieldsShowCheckColumn(ExchangeInformation);
-  ColumnsArray[logColQTC].Enable := Settings.Qtc.Enable;
-  ColumnsArray[logColAge].Enable := ExchangeInformation.Age;
-
-  ColumnsArray[logColQTH].Enable := ExchangeInformation.QTH;
-  ColumnsArray[logColClass].Enable := ExchangeInformation.ClassEI;
-
-  // ColumnsArray[logColDomMult].Enable := ExchangeInformation.QTH and (ActiveDomesticMult <> NoDomesticMults);
-  // if ColumnsArray[logColDomMult].Enable then ColumnsArray[logColQTH].Enable := False;
-
-  ColumnsArray[logColName].Enable := ExchangeInformation.Name;
-  ColumnsArray[logColZoneMult].Enable := ExchangeInformation.Zone;
-  (* PWR or FOC#: the FOC Marathon's power field is its member number (n4af
-    4.32.5), and the contest says so since M9b. PWR is left as it was when
-    the field is the number, exactly as the two tests here left it. *)
-  if ContestIdentity(Contest).PowerFieldIsFOCNumber then
+  (* THE CONTEST STATES WHICH COLUMNS IT SHOWS -- TContestBase.LogColumns,
+    docs/LOG_COLUMNS_DESIGN.md (NY4I, 2026-12-15: "there are no defaults in
+    the log grid except callsign and whatever the domestic multiplier is").
+    Asked of ActiveContest, which carries the station: a set may depend on
+    it. nil (no contest) is LOG_COLUMNS_ALWAYS_SHOWN. A contest that states
+    nothing RAISES EContestNotStated here, on purpose: there is no default
+    to fall back to. *)
+  contestColumns := ContestLogColumns(ActiveContest(Contest));
+  for TempColumn := Low(LogColumnsType) to High(LogColumnsType) do
      begin
-     ColumnsArray[logColFOC].Enable := ExchangeInformation.Power;
-     end
-  else
-     begin
-     ColumnsArray[logColPower].Enable := ExchangeInformation.Power;
+     if TempColumn in CONTEST_DECIDED_COLUMNS then
+        begin
+        ColumnsArray[TempColumn].Enable := TempColumn in contestColumns;
+        end;
      end;
-  ColumnsArray[logColChapter].Enable := ExchangeInformation.Chapter;
 
-  ColumnsArray[logColNumberReceive].Enable := ExchangeInformation.QSONumber;
-  ColumnsArray[logColPrefixMult].Enable := DoingPrefixMults;
-  ColumnsArray[logColDXMult].Enable := DoingDXMults;
-  // ColumnsArray[logColPostCode].Enable := ExchangeInformation.PostalCode;
-  ColumnsArray[logColKids].Enable := ExchangeInformation.Kids;
+  (* QTC follows the operator's QTC ENABLE, not the contest -- see
+    TContestBase.LogColumns. *)
+  ColumnsArray[logColQTC].Enable := Settings.Qtc.Enable;
+
   i := -1;
   for TempColumn := logColBand to High(LogColumnsType) {Pred(logColDummy)} do
     if ColumnsArray[TempColumn].Enable then

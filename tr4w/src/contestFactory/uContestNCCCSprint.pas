@@ -53,6 +53,9 @@ unit uContestNCCCSprint;
 interface
 
 uses
+   (* tCategoryMode -- DefaultCategoryMode. FIRST, so VC's names win, as in
+      uContestBase. *)
+   uSettingsModel,
    VC, uContestBase;
 
 type
@@ -112,6 +115,13 @@ type
       (* WHAT THE EXCHANGE CARRIES -- see TContestBase.ExchangeCarriesDomesticQTH
          and its neighbours (M11 S9d). *)
       function ExchangeCarriesDomesticQTH: boolean; override;
+   public
+      (* THE LOG GRID'S COLUMNS -- see TContestBase.LogColumns
+         (2026-12-15). *)
+      function LogColumns: TLogColumnSet; override;
+      (* THE NEW CONTEST DIALOG'S CATEGORY-MODE -- see
+         TContestBase.DefaultCategoryMode (2026-12-15). *)
+      function DefaultCategoryMode: tCategoryMode; override;
    end;
 
 implementation
@@ -305,6 +315,22 @@ end;
 function TContestNCCCSprint.UsesDomesticFile: boolean;
 begin
    Result := True;
+end;
+
+(* THE LOG GRID'S COLUMNS -- NY4I, 2026-12-15: every contest states them; the
+   base has no answer. The set is what its received exchange carries and the
+   multipliers it counts. *)
+function TContestNCCCSprint.LogColumns: TLogColumnSet;
+begin
+   Result := LOG_COLUMNS_ALWAYS_SHOWN + [logColNumberReceive, logColName, logColQTH];
+end;
+
+(* THE NEW CONTEST DIALOG'S CATEGORY-MODE -- NY4I, 2026-12-15: every contest
+   states it; the base has no answer. CW: the sponsor's rules are "NS - CW
+   Rules" (docs/ContestRules/NCCCSprint). *)
+function TContestNCCCSprint.DefaultCategoryMode: tCategoryMode;
+begin
+   Result := cmCW;
 end;
 
 initialization

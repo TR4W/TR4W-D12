@@ -115,6 +115,10 @@ type
       (* WHAT THE EXCHANGE CARRIES -- see TContestBase.ExchangeCarriesDomesticQTH
          and its neighbours (M11 S9d). *)
       function ExchangeCarriesDomesticQTH: boolean; override;
+   public
+      (* THE LOG GRID'S COLUMNS -- see TContestBase.LogColumns
+         (2026-12-15). *)
+      function LogColumns: TLogColumnSet; override;
    end;
 
 implementation
@@ -255,6 +259,14 @@ end;
 function TContestNRAUBalticBase.UsesDomesticFile: boolean;
 begin
    Result := True;
+end;
+
+(* THE LOG GRID'S COLUMNS -- NY4I, 2026-12-15: every contest states them; the
+   base has no answer. The set is what its received exchange carries and the
+   multipliers it counts. *)
+function TContestNRAUBalticBase.LogColumns: TLogColumnSet;
+begin
+   Result := LOG_COLUMNS_ALWAYS_SHOWN + [logColNumberReceive, logColQTH];
 end;
 
 end.

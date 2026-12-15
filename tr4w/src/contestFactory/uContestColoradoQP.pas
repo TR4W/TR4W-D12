@@ -64,6 +64,9 @@ unit uContestColoradoQP;
 interface
 
 uses
+   (* tCategoryMode -- DefaultCategoryMode. FIRST, so VC's names win, as in
+      uContestBase. *)
+   uSettingsModel,
    VC, uContestBase, uContestStateQSOPartyBase,
    (* TCallHistoryFields, chf... -- CallHistoryFields. *)
    uCallHistory;
@@ -148,6 +151,12 @@ type
 
       (* THE SITE'S FILE STEM. See TContestBase.CallHistorySiteName. *)
       function CallHistorySiteName: string; override;
+   public
+      (* THE LOG GRID'S COLUMNS -- see TContestBase.LogColumns. *)
+      function LogColumns: TLogColumnSet; override;
+      (* THE NEW CONTEST DIALOG'S CATEGORY-MODE -- see
+         TContestBase.DefaultCategoryMode. *)
+      function DefaultCategoryMode: tCategoryMode; override;
    end;
 
 implementation
@@ -305,6 +314,20 @@ end;
 function TContestColoradoQP.CallHistorySiteName: string;
 begin
    Result := 'QSOP_CO';
+end;
+
+(* THE LOG GRID'S COLUMNS -- see TContestBase.LogColumns (NY4I,
+   2026-12-15: stated, never a default): the name and the county, state or country. *)
+function TContestColoradoQP.LogColumns: TLogColumnSet;
+begin
+   Result := LOG_COLUMNS_ALWAYS_SHOWN + [logColName, logColQTH];
+end;
+
+(* THE NEW CONTEST DIALOG'S CATEGORY-MODE -- see
+   TContestBase.DefaultCategoryMode. Blank: no rules text in the tree names its mode categories. *)
+function TContestColoradoQP.DefaultCategoryMode: tCategoryMode;
+begin
+   Result := cmUNSET;
 end;
 
 initialization

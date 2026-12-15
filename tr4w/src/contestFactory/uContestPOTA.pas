@@ -72,6 +72,9 @@ unit uContestPOTA;
 interface
 
 uses
+   (* tCategoryMode -- DefaultCategoryMode. FIRST, so VC's names win, as in
+      uContestBase. *)
+   uSettingsModel,
    VC, uContestBase;
 
 type
@@ -142,6 +145,13 @@ type
       (* MAY AN EXCHANGE WORD BE A GRID? -- see
          TContestBase.ExchangeTextMayHoldGridSquare (M11 S9e part 1). *)
       function ExchangeTextMayHoldGridSquare: boolean; override;
+   public
+      (* THE LOG GRID'S COLUMNS -- see TContestBase.LogColumns
+         (2026-12-15). *)
+      function LogColumns: TLogColumnSet; override;
+      (* THE NEW CONTEST DIALOG'S CATEGORY-MODE -- see
+         TContestBase.DefaultCategoryMode (2026-12-15). *)
+      function DefaultCategoryMode: tCategoryMode; override;
    end;
 
 implementation
@@ -619,6 +629,22 @@ end;
 function TContestPOTA.AcceptsBlankExchange: boolean;
 begin
    Result := True;
+end;
+
+(* THE LOG GRID'S COLUMNS -- NY4I, 2026-12-15: every contest states them; the
+   base has no answer. The set is what its received exchange carries and the
+   multipliers it counts. *)
+function TContestPOTA.LogColumns: TLogColumnSet;
+begin
+   Result := LOG_COLUMNS_ALWAYS_SHOWN + [logColQTH];
+end;
+
+(* THE NEW CONTEST DIALOG'S CATEGORY-MODE -- NY4I, 2026-12-15: every contest
+   states it; the base has no answer. Blank: a park activation log, in
+   whatever mode the operator works. *)
+function TContestPOTA.DefaultCategoryMode: tCategoryMode;
+begin
+   Result := cmUNSET;
 end;
 
 initialization

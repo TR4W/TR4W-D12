@@ -86,12 +86,19 @@ unit uContestWisconsinQP;
 interface
 
 uses
+   (* tCategoryMode -- DefaultCategoryMode; cpLOW, cpQRP --
+      CombineWithMultipliers. FIRST, so VC's names win, as in uContestBase. *)
+   uSettingsModel,
    VC, uContestBase, uContestStateQSOPartyBase,
    (* TCallHistoryFields, chf... -- CallHistoryFields. *)
    uCallHistory;
 
 type
    TContestWisconsinQP = class(TContestStateQSOPartyBase)
+   public
+      (* LOG COLUMNS AND CATEGORY-MODE -- see TContestBase. *)
+      function LogColumns: TLogColumnSet; override;
+      function DefaultCategoryMode: tCategoryMode; override;
    protected
       (* PROTECTED, MATCHING THE BASE -- a class body with no visibility
          section defaults to public, which would make both X.HostState and
@@ -202,7 +209,6 @@ type
 implementation
 
 uses
-   uSettingsModel,
    uExchangeFields,
    uCabrilloExchange,
    uADIFExchange,
@@ -503,6 +509,28 @@ end;
 function TContestWisconsinQP.CallHistorySiteName: string;
 begin
    Result := 'QSOP_WI';
+end;
+
+(* THE LOG GRID'S COLUMNS -- see TContestBase.LogColumns:
+   the received QTH, and the received serial for an entrant
+   outside Wisconsin (Station.InHostState, the test the field list asks). *)
+function TContestWisconsinQP.LogColumns: TLogColumnSet;
+begin
+   Result := LOG_COLUMNS_ALWAYS_SHOWN + [logColQTH];
+   if not Station.InHostState then
+      begin
+      Include(Result, logColNumberReceive);
+      end;
+end;
+
+(* THE NEW CONTEST DIALOG'S CATEGORY-MODE -- see
+   TContestBase.DefaultCategoryMode.
+   Blank: the contest runs more than one mode and no rule on file
+   makes it a one-mode contest, so the entrant picks (NY4I,
+   2026-12-15: "if not a dedicated mode, then blank is ok"). *)
+function TContestWisconsinQP.DefaultCategoryMode: tCategoryMode;
+begin
+   Result := cmUNSET;
 end;
 
 initialization

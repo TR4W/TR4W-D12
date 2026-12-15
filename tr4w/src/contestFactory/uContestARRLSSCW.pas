@@ -29,6 +29,9 @@ unit uContestARRLSSCW;
 interface
 
 uses
+   (* tCategoryMode -- DefaultCategoryMode. FIRST, so VC's names win, as in
+      uContestBase. *)
+   uSettingsModel,
    (* VC: the kind enums the transcribed row getters return (M10 S5). *)
    VC,
    (* uContestBase: TExchangeParsers, which the format's signature
@@ -83,6 +86,10 @@ type
          A CW record with no submode is credited (eNoMode is "some submode").
          The bands are not stated yet (BANDS_NOT_YET_STATED). *)
       function UsesMode(aMode: ModeType; aExtMode: ExtendedModeType): boolean; override;
+   public
+      (* THE NEW CONTEST DIALOG'S CATEGORY-MODE -- see
+         TContestBase.DefaultCategoryMode. *)
+      function DefaultCategoryMode: tCategoryMode; override;
    end;
 
 implementation
@@ -178,6 +185,13 @@ end;
 function TContestARRLSSCW.UsesMode(aMode: ModeType; aExtMode: ExtendedModeType): boolean;
 begin
    Result := aMode = CW;
+end;
+
+(* THE NEW CONTEST DIALOG'S CATEGORY-MODE -- see
+   TContestBase.DefaultCategoryMode. CW: the CW running, which UsesMode credits alone. *)
+function TContestARRLSSCW.DefaultCategoryMode: tCategoryMode;
+begin
+   Result := cmCW;
 end;
 
 initialization

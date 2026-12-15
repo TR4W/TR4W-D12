@@ -49,6 +49,9 @@ unit uContestTestFixture;
 interface
 
 uses
+   (* tCategoryMode -- DefaultCategoryMode. FIRST, so VC's names win, as in
+      uContestBase. *)
+   uSettingsModel,
    VC, uContestBase;
 
 const
@@ -91,6 +94,11 @@ type
          160-10 m without WARC, CW and phone. *)
       function UsesBand(aBand: BandType): boolean; override;
       function UsesMode(aMode: ModeType; aExtMode: ExtendedModeType): boolean; override;
+      (* ITS LOG COLUMNS AND ITS CATEGORY-MODE -- stated by every contest
+         (NY4I, 2026-12-15; uTestLogColumnsStated): the fixed columns and the
+         received serial; CW and phone, so the operator chooses. *)
+      function LogColumns: TLogColumnSet; override;
+      function DefaultCategoryMode: tCategoryMode; override;
    end;
 
 implementation
@@ -218,6 +226,18 @@ end;
 function TContestTestFixture.UsesMode(aMode: ModeType; aExtMode: ExtendedModeType): boolean;
 begin
    Result := aMode in [CW, Phone];
+end;
+
+(* The fixed columns, and QSR: the exchange is RST and a serial. *)
+function TContestTestFixture.LogColumns: TLogColumnSet;
+begin
+   Result := LOG_COLUMNS_ALWAYS_SHOWN + [logColNumberReceive];
+end;
+
+(* CW and phone: two modes, so the blank -- the operator chooses. *)
+function TContestTestFixture.DefaultCategoryMode: tCategoryMode;
+begin
+   Result := cmUNSET;
 end;
 
 initialization

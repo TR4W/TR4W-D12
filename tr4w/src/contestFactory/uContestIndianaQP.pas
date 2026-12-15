@@ -61,12 +61,20 @@ unit uContestIndianaQP;
 interface
 
 uses
+   (* tCategoryMode -- DefaultCategoryMode. FIRST, so VC's names win, as in
+      uContestBase. *)
+   uSettingsModel,
    VC,
    uContestBase,   (* TContestFlags (M10 S5) *)
    uContestStateQSOPartyBase;
 
 type
    TContestIndianaQP = class(TContestStateQSOPartyBase)
+   public
+      (* The log grid's columns and the New Contest dialog's
+         CATEGORY-MODE -- stated by the contest (NY4I, 2026-12-15). *)
+      function LogColumns: TLogColumnSet; override;
+      function DefaultCategoryMode: tCategoryMode; override;
    protected
       (* PROTECTED, MATCHING THE BASE -- a class body with no visibility
          section defaults to public, which would make both X.HostState and
@@ -324,6 +332,22 @@ end;
 function TContestIndianaQP.LogsSeveralQTHsFromOneEntry: boolean;
 begin
    Result := True;
+end;
+
+(* THE LOG GRID'S COLUMNS -- see TContestBase.LogColumns (NY4I,
+   2026-12-15: stated, never derived). *)
+function TContestIndianaQP.LogColumns: TLogColumnSet;
+begin
+   Result := LOG_COLUMNS_ALWAYS_SHOWN + [logColNumberReceive,
+                                         logColQTH];
+end;
+
+(* THE NEW CONTEST DIALOG'S CATEGORY-MODE -- see
+   TContestBase.DefaultCategoryMode; the contest states it.
+   blank: CW, phone and FM (UsesMode); the operator picks. *)
+function TContestIndianaQP.DefaultCategoryMode: tCategoryMode;
+begin
+   Result := cmUNSET;
 end;
 
 initialization

@@ -138,6 +138,11 @@ uses
 
 type
    TContestFloridaQP = class(TContestStateQSOPartyBase)
+   public
+      (* The log grid's columns and the New Contest dialog's
+         CATEGORY-MODE -- stated by the contest (NY4I, 2026-12-15). *)
+      function LogColumns: TLogColumnSet; override;
+      function DefaultCategoryMode: tCategoryMode; override;
    protected
 
       (* THE STATE WHOSE COUNTIES THIS CONTEST'S EXCHANGE NAMES.
@@ -564,6 +569,22 @@ end;
 function TContestFloridaQP.CallHistorySiteName: string;
 begin
    Result := 'QSOP_FL';
+end;
+
+(* THE LOG GRID'S COLUMNS -- see TContestBase.LogColumns (NY4I,
+   2026-12-15: stated, never derived). *)
+function TContestFloridaQP.LogColumns: TLogColumnSet;
+begin
+   Result := LOG_COLUMNS_ALWAYS_SHOWN + [logColDXMult,
+                                         logColQTH];
+end;
+
+(* THE NEW CONTEST DIALOG'S CATEGORY-MODE -- see
+   TContestBase.DefaultCategoryMode; the contest states it.
+   blank: CW and SSB (UsesMode); the operator picks. *)
+function TContestFloridaQP.DefaultCategoryMode: tCategoryMode;
+begin
+   Result := cmUNSET;
 end;
 
 initialization

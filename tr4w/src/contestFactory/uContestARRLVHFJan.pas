@@ -63,6 +63,9 @@ unit uContestARRLVHFJan;
 interface
 
 uses
+   (* tCategoryMode -- DefaultCategoryMode. FIRST, so VC's names win, as in
+      uContestBase. *)
+   uSettingsModel,
    VC, uContestBase;
 
 type
@@ -143,6 +146,12 @@ type
    protected
       (* THE SPONSOR'S LOG PORTAL -- see TContestBase.SubmitsLogToARRL. *)
       function GetSubmitsLogToARRL: boolean; override;
+   public
+      (* THE LOG GRID'S COLUMNS -- see TContestBase.LogColumns. *)
+      function LogColumns: TLogColumnSet; override;
+      (* THE NEW CONTEST DIALOG'S CATEGORY-MODE -- see
+         TContestBase.DefaultCategoryMode. *)
+      function DefaultCategoryMode: tCategoryMode; override;
    end;
 
 implementation
@@ -439,6 +448,21 @@ end;
 function TContestARRLVHFJan.GetSubmitsLogToARRL: boolean;
 begin
    Result := True;
+end;
+
+(* THE LOG GRID'S COLUMNS -- see TContestBase.LogColumns (NY4I,
+   2026-12-15: stated, never a default): the received grid. *)
+function TContestARRLVHFJan.LogColumns: TLogColumnSet;
+begin
+   Result := LOG_COLUMNS_ALWAYS_SHOWN + [logColQTH];
+end;
+
+(* THE NEW CONTEST DIALOG'S CATEGORY-MODE -- see
+   TContestBase.DefaultCategoryMode. Blank: several modes, and no rules text in the tree says whether
+   the sponsor has a mode category (an FM-only entry is recalled, not read). *)
+function TContestARRLVHFJan.DefaultCategoryMode: tCategoryMode;
+begin
+   Result := cmUNSET;
 end;
 
 initialization

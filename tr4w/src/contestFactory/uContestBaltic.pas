@@ -52,6 +52,9 @@ unit uContestBaltic;
 interface
 
 uses
+   (* tCategoryMode -- DefaultCategoryMode. FIRST, so VC's names win, as in
+      uContestBase. *)
+   uSettingsModel,
    VC, uContestBase;
 
 type
@@ -95,6 +98,12 @@ type
       (* SET-UP -- see TContestBase.DescribeSession. *)
       procedure DescribeSession(const aStation: TStationContext;
                                 aSession: TSessionDefaults); override;
+   public
+      (* THE LOG GRID'S COLUMNS -- see TContestBase.LogColumns. *)
+      function LogColumns: TLogColumnSet; override;
+      (* THE NEW CONTEST DIALOG'S CATEGORY-MODE -- see
+         TContestBase.DefaultCategoryMode. *)
+      function DefaultCategoryMode: tCategoryMode; override;
    end;
 
 implementation
@@ -262,6 +271,20 @@ procedure TContestBaltic.DescribeSession(const aStation: TStationContext;
                                          aSession: TSessionDefaults);
 begin
    aSession.Band := Band80;
+end;
+
+(* THE LOG GRID'S COLUMNS -- see TContestBase.LogColumns (NY4I,
+   2026-12-15: stated, never a default): the serial. *)
+function TContestBaltic.LogColumns: TLogColumnSet;
+begin
+   Result := LOG_COLUMNS_ALWAYS_SHOWN + [logColNumberReceive];
+end;
+
+(* THE NEW CONTEST DIALOG'S CATEGORY-MODE -- see
+   TContestBase.DefaultCategoryMode. Blank: no rules text in the tree names its mode categories. *)
+function TContestBaltic.DefaultCategoryMode: tCategoryMode;
+begin
+   Result := cmUNSET;
 end;
 
 initialization

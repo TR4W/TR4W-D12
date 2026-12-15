@@ -64,6 +64,9 @@ unit uContestMarconiMemorial;
 interface
 
 uses
+   (* tCategoryMode -- DefaultCategoryMode. FIRST, so VC's names win, as in
+      uContestBase. *)
+   uSettingsModel,
    VC, uContestBase;
 
 type
@@ -110,6 +113,13 @@ type
       (* THE DX MULTIPLIER -- see TContestBase.DXMultiplierKey (M11 S4). *)
       function DXMultiplierKey(const aQso: ContestExchange;
                                out aKey: DXMultiplierString): boolean; override;
+   public
+      (* THE LOG GRID'S COLUMNS -- see TContestBase.LogColumns
+         (2026-12-15). *)
+      function LogColumns: TLogColumnSet; override;
+      (* THE NEW CONTEST DIALOG'S CATEGORY-MODE -- see
+         TContestBase.DefaultCategoryMode (2026-12-15). *)
+      function DefaultCategoryMode: tCategoryMode; override;
    end;
 
 implementation
@@ -261,6 +271,22 @@ function TContestMarconiMemorial.DXMultiplierKey(const aQso: ContestExchange;
 begin
    aKey := aQso.QTH.CountryID;
    Result := True;
+end;
+
+(* THE LOG GRID'S COLUMNS -- NY4I, 2026-12-15: every contest states them; the
+   base has no answer. The set is what its received exchange carries and the
+   multipliers it counts. *)
+function TContestMarconiMemorial.LogColumns: TLogColumnSet;
+begin
+   Result := LOG_COLUMNS_ALWAYS_SHOWN + [logColNumberReceive, logColDXMult];
+end;
+
+(* THE NEW CONTEST DIALOG'S CATEGORY-MODE -- NY4I, 2026-12-15: every contest
+   states it; the base has no answer. CW: the sponsor's Cabrillo name is
+   MMC-HF-CW (WA7BNM). *)
+function TContestMarconiMemorial.DefaultCategoryMode: tCategoryMode;
+begin
+   Result := cmCW;
 end;
 
 initialization

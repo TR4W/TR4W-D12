@@ -100,6 +100,9 @@ unit uContestPennsylvaniaQP;
 interface
 
 uses
+   (* tCategoryMode -- DefaultCategoryMode; cpQRP. FIRST, so VC's names
+      win, as in uContestBase. *)
+   uSettingsModel,
    VC,
    uContestBase,   (* TContestFlags (M10 S5) *)
    uContestStateQSOPartyBase,
@@ -194,6 +197,13 @@ type
 
       (* THE SITE'S FILE STEM. See TContestBase.CallHistorySiteName. *)
       function CallHistorySiteName: string; override;
+   public
+      (* THE LOG GRID'S COLUMNS -- see TContestBase.LogColumns
+         (2026-12-15). *)
+      function LogColumns: TLogColumnSet; override;
+      (* THE NEW CONTEST DIALOG'S CATEGORY-MODE -- see
+         TContestBase.DefaultCategoryMode (2026-12-15). *)
+      function DefaultCategoryMode: tCategoryMode; override;
    end;
 
 (* THE ARRL SECTION OF A PA COUNTY KEY of pa_cty.dom -- 'EPA' or 'WPA', in
@@ -204,7 +214,6 @@ function PennsylvaniaSectionOfCounty(const aCountyKey: string): string;
 implementation
 
 uses
-   uSettingsModel,        (* cpQRP *)
    uExchangeFields,
    uCabrilloExchange,
    uADIFExchange,
@@ -606,6 +615,23 @@ end;
 function TContestPennsylvaniaQP.CallHistorySiteName: string;
 begin
    Result := 'QSOP_PA';
+end;
+
+(* THE LOG GRID'S COLUMNS -- NY4I, 2026-12-15: every contest states them; the
+   base has no answer. The set is what its received exchange carries and the
+   multipliers it counts. *)
+function TContestPennsylvaniaQP.LogColumns: TLogColumnSet;
+begin
+   Result := LOG_COLUMNS_ALWAYS_SHOWN + [logColNumberReceive, logColQTH];
+end;
+
+(* THE NEW CONTEST DIALOG'S CATEGORY-MODE -- NY4I, 2026-12-15: every contest
+   states it; the base has no answer. Blank: the sponsor has CW, Phone and
+   mixed categories (docs/ContestRules/QSOParties/Pennslyvania, rule 7); the
+   entrant chooses. *)
+function TContestPennsylvaniaQP.DefaultCategoryMode: tCategoryMode;
+begin
+   Result := cmUNSET;
 end;
 
 initialization

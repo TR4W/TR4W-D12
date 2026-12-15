@@ -229,6 +229,9 @@ unit uContestHawaiiQP;
 interface
 
 uses
+   (* tCategoryMode -- DefaultCategoryMode. FIRST, so VC's names win, as in
+      uContestBase. *)
+   uSettingsModel,
    VC, uContestBase, uContestStateQSOPartyBase,
    (* TCallHistoryFields, chf... -- CallHistoryFields. *)
    uCallHistory;
@@ -243,6 +246,11 @@ function IsHawaiiQPGridText(const aText: string): boolean;
 
 type
    TContestHawaiiQP = class(TContestStateQSOPartyBase)
+   public
+      (* The log grid's columns and the New Contest dialog's
+         CATEGORY-MODE -- stated by the contest (NY4I, 2026-12-15). *)
+      function LogColumns: TLogColumnSet; override;
+      function DefaultCategoryMode: tCategoryMode; override;
    private
       (* THE ONE PREDICATE for the DX multiplier -- a Hawaii entrant counts
          DXCC entities; nobody else does. HasDXMultiplier, the key and the
@@ -969,6 +977,27 @@ end;
 function TContestHawaiiQP.CallHistorySiteName: string;
 begin
    Result := 'QSOP_HI';
+end;
+
+(* THE LOG GRID'S COLUMNS -- see TContestBase.LogColumns (NY4I,
+   2026-12-15: stated, never derived).
+   The DX column only where the entrant counts a DX multiplier
+   (CountsDXMultiplier, as HasDXMultiplier asks). *)
+function TContestHawaiiQP.LogColumns: TLogColumnSet;
+begin
+   Result := LOG_COLUMNS_ALWAYS_SHOWN + [logColQTH];
+   if CountsDXMultiplier then
+      begin
+      Include(Result, logColDXMult);
+      end;
+end;
+
+(* THE NEW CONTEST DIALOG'S CATEGORY-MODE -- see
+   TContestBase.DefaultCategoryMode; the contest states it.
+   blank: CW, phone and digital (UsesMode); the operator picks. *)
+function TContestHawaiiQP.DefaultCategoryMode: tCategoryMode;
+begin
+   Result := cmUNSET;
 end;
 
 initialization

@@ -112,10 +112,18 @@ unit uContestEuropeanHFC;
 interface
 
 uses
+   (* tCategoryMode -- DefaultCategoryMode. FIRST, so VC's names win, as in
+      uContestBase. *)
+   uSettingsModel,
    VC, uContestBase;
 
 type
    TContestEuropeanHFC = class(TContestBase)
+   public
+      (* The log grid's columns and the New Contest dialog's
+         CATEGORY-MODE -- stated by the contest (NY4I, 2026-12-15). *)
+      function LogColumns: TLogColumnSet; override;
+      function DefaultCategoryMode: tCategoryMode; override;
    protected
       (* PROTECTED, MATCHING THE BASE -- callers use the properties,
          descendants override the getters. Every getter below states
@@ -410,6 +418,22 @@ begin
       end;
    aZone := year;
    Result := True;
+end;
+
+(* THE LOG GRID'S COLUMNS -- see TContestBase.LogColumns (NY4I,
+   2026-12-15: stated, never derived). *)
+function TContestEuropeanHFC.LogColumns: TLogColumnSet;
+begin
+   Result := LOG_COLUMNS_ALWAYS_SHOWN + [logColZoneMult];
+end;
+
+(* THE NEW CONTEST DIALOG'S CATEGORY-MODE -- see
+   TContestBase.DefaultCategoryMode; the contest states it.
+   blank: The sponsor has mixed, CW-only and SSB-only categories
+   (docs/ContestRules/euhfc_rules_latest.md), so the entrant picks. *)
+function TContestEuropeanHFC.DefaultCategoryMode: tCategoryMode;
+begin
+   Result := cmUNSET;
 end;
 
 initialization

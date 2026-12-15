@@ -150,6 +150,9 @@ type
    protected
       (* THE SPONSOR'S LOG PORTAL -- see TContestBase.SubmitsLogToARRL. *)
       function GetSubmitsLogToARRL: boolean; override;
+   public
+      (* THE LOG GRID'S COLUMNS -- see TContestBase.LogColumns. *)
+      function LogColumns: TLogColumnSet; override;
    end;
 
 implementation
@@ -474,6 +477,22 @@ end;
 function TContestARRLDXBase.GetSubmitsLogToARRL: boolean;
 begin
    Result := True;
+end;
+
+(* THE LOG GRID'S COLUMNS -- see TContestBase.LogColumns (NY4I,
+   2026-12-15: stated, never a default): by CountsDXMultiplier, the station test the
+   received fields and the DX multiplier ask. Stated once for the family:
+   both runnings show the same columns. The mode is each leaf's. *)
+function TContestARRLDXBase.LogColumns: TLogColumnSet;
+begin
+   if CountsDXMultiplier then
+      begin
+      Result := LOG_COLUMNS_ALWAYS_SHOWN + [logColDXMult, logColPower];
+      end
+   else
+      begin
+      Result := LOG_COLUMNS_ALWAYS_SHOWN + [logColNumberReceive, logColQTH];
+      end;
 end;
 
 end.

@@ -72,6 +72,9 @@ unit uContestARRL160;
 interface
 
 uses
+   (* tCategoryMode -- DefaultCategoryMode. FIRST, so VC's names win, as in
+      uContestBase. *)
+   uSettingsModel,
    VC, uContestBase,
    (* TCallHistoryFields, chf... -- CallHistoryFields. *)
    uCallHistory;
@@ -173,6 +176,12 @@ type
       (* THE SITE'S FILE STEM, typed here: it is not the Cabrillo name
          for every contest. See TContestBase.CallHistorySiteName. *)
       function CallHistorySiteName: string; override;
+   public
+      (* THE LOG GRID'S COLUMNS -- see TContestBase.LogColumns. *)
+      function LogColumns: TLogColumnSet; override;
+      (* THE NEW CONTEST DIALOG'S CATEGORY-MODE -- see
+         TContestBase.DefaultCategoryMode. *)
+      function DefaultCategoryMode: tCategoryMode; override;
    end;
 
 implementation
@@ -611,6 +620,28 @@ end;
 function TContestARRL160.CallHistorySiteName: string;
 begin
    Result := 'ARRL-160M';
+end;
+
+(* THE LOG GRID'S COLUMNS -- see TContestBase.LogColumns (NY4I,
+   2026-12-15: stated, never a default): by CountsDXMultiplier, the station test the
+   received fields and the DX multiplier ask. *)
+function TContestARRL160.LogColumns: TLogColumnSet;
+begin
+   if CountsDXMultiplier then
+      begin
+      Result := LOG_COLUMNS_ALWAYS_SHOWN + [logColDXMult, logColQTH];
+      end
+   else
+      begin
+      Result := LOG_COLUMNS_ALWAYS_SHOWN + [logColNumberReceive, logColQTH];
+      end;
+end;
+
+(* THE NEW CONTEST DIALOG'S CATEGORY-MODE -- see
+   TContestBase.DefaultCategoryMode. CW: the ARRL 160-Meter Contest is CW only. *)
+function TContestARRL160.DefaultCategoryMode: tCategoryMode;
+begin
+   Result := cmCW;
 end;
 
 initialization

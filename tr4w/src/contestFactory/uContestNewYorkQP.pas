@@ -119,6 +119,9 @@ unit uContestNewYorkQP;
 interface
 
 uses
+   (* tCategoryMode -- DefaultCategoryMode. FIRST, so VC's names win, as in
+      uContestBase. *)
+   uSettingsModel,
    VC, uContestBase, uContestStateQSOPartyBase,
    (* TCallHistoryFields, chf... -- CallHistoryFields. *)
    uCallHistory;
@@ -223,6 +226,13 @@ type
       (* THE SITE'S FILE STEM, typed here: it is not the Cabrillo name
          for every contest. See TContestBase.CallHistorySiteName. *)
       function CallHistorySiteName: string; override;
+   public
+      (* THE LOG GRID'S COLUMNS -- see TContestBase.LogColumns
+         (2026-12-15). *)
+      function LogColumns: TLogColumnSet; override;
+      (* THE NEW CONTEST DIALOG'S CATEGORY-MODE -- see
+         TContestBase.DefaultCategoryMode (2026-12-15). *)
+      function DefaultCategoryMode: tCategoryMode; override;
    end;
 
 implementation
@@ -482,6 +492,23 @@ end;
 function TContestNewYorkQP.CallHistorySiteName: string;
 begin
    Result := 'QSOP_NY';
+end;
+
+(* THE LOG GRID'S COLUMNS -- NY4I, 2026-12-15: every contest states them; the
+   base has no answer. The set is what its received exchange carries and the
+   multipliers it counts. *)
+function TContestNewYorkQP.LogColumns: TLogColumnSet;
+begin
+   Result := LOG_COLUMNS_ALWAYS_SHOWN + [logColNumberReceive, logColQTH];
+end;
+
+(* THE NEW CONTEST DIALOG'S CATEGORY-MODE -- NY4I, 2026-12-15: every contest
+   states it; the base has no answer. Blank: the sponsor has CW, Phone and
+   Mixed categories (docs/ContestRules/QSOParties/NewYork); the entrant
+   chooses. *)
+function TContestNewYorkQP.DefaultCategoryMode: tCategoryMode;
+begin
+   Result := cmUNSET;
 end;
 
 initialization

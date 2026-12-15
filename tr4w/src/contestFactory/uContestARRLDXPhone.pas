@@ -39,6 +39,9 @@ unit uContestARRLDXPhone;
 interface
 
 uses
+   (* tCategoryMode -- DefaultCategoryMode. FIRST, so VC's names win, as in
+      uContestBase. *)
+   uSettingsModel,
    (* TNewContestPrompts -- the New Contest dialog's prompts (M9a). *)
    uContestBase,
    uContestARRLDXBase,
@@ -85,6 +88,10 @@ type
 
       (* THE SITE'S FILE STEM. See TContestBase.CallHistorySiteName. *)
       function CallHistorySiteName: string; override;
+   public
+      (* THE NEW CONTEST DIALOG'S CATEGORY-MODE -- see
+         TContestBase.DefaultCategoryMode. *)
+      function DefaultCategoryMode: tCategoryMode; override;
    end;
 
 implementation
@@ -156,6 +163,13 @@ end;
 function TContestARRLDXPhone.CallHistorySiteName: string;
 begin
    Result := 'ARRL-DX-SSB';
+end;
+
+(* THE NEW CONTEST DIALOG'S CATEGORY-MODE -- see
+   TContestBase.DefaultCategoryMode. SSB: the phone running. *)
+function TContestARRLDXPhone.DefaultCategoryMode: tCategoryMode;
+begin
+   Result := cmSSB;
 end;
 
 initialization

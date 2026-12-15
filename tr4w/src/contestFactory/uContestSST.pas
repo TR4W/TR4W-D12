@@ -55,12 +55,19 @@ unit uContestSST;
 interface
 
 uses
+   (* tCategoryMode -- DefaultCategoryMode. FIRST, so VC's names win, as in
+      uContestBase. *)
+   uSettingsModel,
    VC, uContestBase,
    (* TCallHistoryFields, chf... -- CallHistoryFields. *)
    uCallHistory;
 
 type
    TContestSST = class(TContestBase)
+   public
+      (* LOG COLUMNS AND CATEGORY-MODE -- see TContestBase. *)
+      function LogColumns: TLogColumnSet; override;
+      function DefaultCategoryMode: tCategoryMode; override;
    protected
       (* PROTECTED, MATCHING THE BASE -- callers use the properties,
          descendants override the getters. Every getter below states
@@ -349,6 +356,22 @@ end;
 function TContestSST.CallHistorySiteName: string;
 begin
    Result := 'K1USNSST';
+end;
+
+(* THE LOG GRID'S COLUMNS -- see TContestBase.LogColumns:
+   the DX multiplier, the received name and QTH. *)
+function TContestSST.LogColumns: TLogColumnSet;
+begin
+   Result := LOG_COLUMNS_ALWAYS_SHOWN + [logColDXMult, logColName, logColQTH];
+end;
+
+(* THE NEW CONTEST DIALOG'S CATEGORY-MODE -- see
+   TContestBase.DefaultCategoryMode.
+   CW: the K1USN Slow Speed Test is a CW event, by its name (no rules on
+   file; NY4I may veto). *)
+function TContestSST.DefaultCategoryMode: tCategoryMode;
+begin
+   Result := cmCW;
 end;
 
 initialization

@@ -666,9 +666,20 @@ begin
    (* CATEGORY-MODE IS THE CONTEST'S HINT (NY4I, 2026-12-14: "If we cannot
      tell, then we should leave it blank to hint the user select one") --
      on every change, so a mode picked for the previous contest does not
-     survive into this one. NoContest's identity answers cmUNSET. *)
-   frmNewContest.ChooseCategoryMode(
-      tCategoryModeSA[ContestIdentity(SelectedContest).DefaultCategoryMode]);
+     survive into this one. Every contest STATES it (NY4I, 2026-12-15); with
+     no contest chosen there is no contest to ask, so the row is blank. A
+     contest that states nothing raises EContestNotStated here, unswallowed:
+     uTestLogColumnsStated's registry walk is the gate that keeps it from
+     shipping. *)
+   if SelectedContest = NoContest then
+      begin
+      frmNewContest.ChooseCategoryMode(tCategoryModeSA[cmUNSET]);
+      end
+   else
+      begin
+      frmNewContest.ChooseCategoryMode(
+         tCategoryModeSA[ContestIdentity(SelectedContest).DefaultCategoryMode]);
+      end;
 
    (* NO CONTEST IS CHOSEN ANY MORE -- the search box hid the one that was
      (Q103). The previous contest's prompts are cleared above and there is no

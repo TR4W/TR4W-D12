@@ -37,6 +37,9 @@ unit uContestArktikaSpring;
 interface
 
 uses
+   (* tCategoryMode -- DefaultCategoryMode. FIRST, so VC's names win, as in
+      uContestBase. *)
+   uSettingsModel,
    VC, uContestBase,
    (* TQsoMyFacts -- ADIFMySpecialInterest's parameter. *)
    uQsoMyFacts;
@@ -157,6 +160,12 @@ type
       (* MY_SIG ARKTIKA, MY_SIG_INFO the member number the QSO sent. *)
       function ADIFMySpecialInterest(const aFacts: TQsoMyFacts;
                                      out aSig, aSigInfo: string): boolean; override;
+   public
+      (* THE LOG GRID'S COLUMNS -- see TContestBase.LogColumns. *)
+      function LogColumns: TLogColumnSet; override;
+      (* THE NEW CONTEST DIALOG'S CATEGORY-MODE -- see
+         TContestBase.DefaultCategoryMode. *)
+      function DefaultCategoryMode: tCategoryMode; override;
    end;
 
 implementation
@@ -423,6 +432,20 @@ end;
 function TContestArktikaSpring.DomesticQTHReplacesDXMultiplier: boolean;
 begin
    Result := True;
+end;
+
+(* THE LOG GRID'S COLUMNS -- see TContestBase.LogColumns (NY4I,
+   2026-12-15: stated, never a default): the serial and the club or region. *)
+function TContestArktikaSpring.LogColumns: TLogColumnSet;
+begin
+   Result := LOG_COLUMNS_ALWAYS_SHOWN + [logColNumberReceive, logColQTH];
+end;
+
+(* THE NEW CONTEST DIALOG'S CATEGORY-MODE -- see
+   TContestBase.DefaultCategoryMode. Blank: no rules text in the tree names its mode categories. *)
+function TContestArktikaSpring.DefaultCategoryMode: tCategoryMode;
+begin
+   Result := cmUNSET;
 end;
 
 initialization

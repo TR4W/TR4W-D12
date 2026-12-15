@@ -82,10 +82,17 @@ unit uContestYouthChampionshipRF;
 interface
 
 uses
+   (* tCategoryMode -- DefaultCategoryMode. FIRST, so VC's names win, as in
+      uContestBase. *)
+   uSettingsModel,
    VC, uContestBase;
 
 type
    TContestYouthChampionshipRF = class(TContestBase)
+   public
+      (* LOG COLUMNS AND CATEGORY-MODE -- see TContestBase. *)
+      function LogColumns: TLogColumnSet; override;
+      function DefaultCategoryMode: tCategoryMode; override;
    protected
       (* PROTECTED, MATCHING THE BASE -- callers use the properties,
          descendants override the getters. Every getter below states
@@ -329,6 +336,22 @@ end;
 function TContestYouthChampionshipRF.UsesDomesticFile: boolean;
 begin
    Result := True;
+end;
+
+(* THE LOG GRID'S COLUMNS -- see TContestBase.LogColumns:
+   the received serial and age, and the DX multiplier. *)
+function TContestYouthChampionshipRF.LogColumns: TLogColumnSet;
+begin
+   Result := LOG_COLUMNS_ALWAYS_SHOWN + [logColNumberReceive, logColDXMult, logColAge];
+end;
+
+(* THE NEW CONTEST DIALOG'S CATEGORY-MODE -- see
+   TContestBase.DefaultCategoryMode.
+   Blank: the set-up starts in phone, but no rule on file makes
+   this a one-mode contest, so the entrant picks. *)
+function TContestYouthChampionshipRF.DefaultCategoryMode: tCategoryMode;
+begin
+   Result := cmUNSET;
 end;
 
 initialization

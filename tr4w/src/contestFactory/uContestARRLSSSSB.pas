@@ -29,6 +29,9 @@ unit uContestARRLSSSSB;
 interface
 
 uses
+   (* tCategoryMode -- DefaultCategoryMode. FIRST, so VC's names win, as in
+      uContestBase. *)
+   uSettingsModel,
    (* VC: the kind enums the transcribed row getters return (M10 S5). *)
    VC,
    (* uContestBase: TExchangeParsers, which the format's signature
@@ -86,6 +89,10 @@ type
          automatic X-QSOs: logged, 0 points, no multiplier. The bands are not
          stated yet (BANDS_NOT_YET_STATED). *)
       function UsesMode(aMode: ModeType; aExtMode: ExtendedModeType): boolean; override;
+   public
+      (* THE NEW CONTEST DIALOG'S CATEGORY-MODE -- see
+         TContestBase.DefaultCategoryMode. *)
+      function DefaultCategoryMode: tCategoryMode; override;
    end;
 
 implementation
@@ -181,6 +188,13 @@ end;
 function TContestARRLSSSSB.UsesMode(aMode: ModeType; aExtMode: ExtendedModeType): boolean;
 begin
    Result := aMode = Phone;
+end;
+
+(* THE NEW CONTEST DIALOG'S CATEGORY-MODE -- see
+   TContestBase.DefaultCategoryMode. SSB: the phone running, which UsesMode credits alone. *)
+function TContestARRLSSSSB.DefaultCategoryMode: tCategoryMode;
+begin
+   Result := cmSSB;
 end;
 
 initialization

@@ -29,6 +29,9 @@ unit uContestCQWPXSSB;
 interface
 
 uses
+   (* tCategoryMode -- DefaultCategoryMode. FIRST, so VC's names win, as in
+      uContestBase. *)
+   uSettingsModel,
    (* VC: the kind enums the transcribed row getters return (M10 S5). *)
    VC,
    (* uContestBase: TExchangeParsers, which the format's signature
@@ -65,6 +68,10 @@ type
                                            var aExch: ContestExchange): boolean; override;
       procedure WriteDefaultExchangeMessages(aMessages: TExchangeMessageWriters); override;
    public
+   public
+      (* THE NEW CONTEST DIALOG'S CATEGORY-MODE -- see
+         TContestBase.DefaultCategoryMode. *)
+      function DefaultCategoryMode: tCategoryMode; override;
    end;
 
 implementation
@@ -142,6 +149,13 @@ end;
 procedure TContestCQWPXSSB.WriteDefaultExchangeMessages(aMessages: TExchangeMessageWriters);
 begin
    aMessages.WriteRSTQSONumber;
+end;
+
+(* THE NEW CONTEST DIALOG'S CATEGORY-MODE -- see
+   TContestBase.DefaultCategoryMode. SSB: the phone running. *)
+function TContestCQWPXSSB.DefaultCategoryMode: tCategoryMode;
+begin
+   Result := cmSSB;
 end;
 
 initialization

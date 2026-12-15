@@ -110,6 +110,8 @@ type
          descendants override the getters. Every getter below states
          the ContestsArray row quoted above. *)
    public
+      (* LOG COLUMNS AND CATEGORY-MODE -- see TContestBase. *)
+      function LogColumns: TLogColumnSet; override;
       function DefaultCategoryMode: tCategoryMode; override;
    protected
       function GetDisplayName: string; override;
@@ -271,10 +273,17 @@ begin
       end;
 end;
 
+(* THE LOG GRID'S COLUMNS -- see TContestBase.LogColumns:
+   the received grid. *)
+function TContestWWDigi.LogColumns: TLogColumnSet;
+begin
+   Result := LOG_COLUMNS_ALWAYS_SHOWN + [logColQTH];
+end;
+
 (* THE NEW CONTEST DIALOG'S CATEGORY-MODE -- see
    TContestBase.DefaultCategoryMode. DIGI: the sponsor's rule 11, "Only FT4
    and FT8 modes are permitted" (docs/ContestRules/wwdigi26_eng.md). The
-   class states no UsesMode, so the base would answer blank. *)
+   contest states it; the base has no answer (NY4I, 2026-12-15). *)
 function TContestWWDigi.DefaultCategoryMode: tCategoryMode;
 begin
    Result := cmDIGITAL;

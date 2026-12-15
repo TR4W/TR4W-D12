@@ -53,6 +53,9 @@ unit uContestNAQPSSB;
 interface
 
 uses
+   (* tCategoryMode -- DefaultCategoryMode. FIRST, so VC's names win, as in
+      uContestBase. *)
+   uSettingsModel,
    VC, uContestBase,
    (* TCallHistoryFields, chf... -- CallHistoryFields. *)
    uCallHistory;
@@ -136,6 +139,13 @@ type
       (* THE SITE'S FILE STEM, typed here: it is not the Cabrillo name
          for every contest. See TContestBase.CallHistorySiteName. *)
       function CallHistorySiteName: string; override;
+   public
+      (* THE LOG GRID'S COLUMNS -- see TContestBase.LogColumns
+         (2026-12-15). *)
+      function LogColumns: TLogColumnSet; override;
+      (* THE NEW CONTEST DIALOG'S CATEGORY-MODE -- see
+         TContestBase.DefaultCategoryMode (2026-12-15). *)
+      function DefaultCategoryMode: tCategoryMode; override;
    end;
 
 implementation
@@ -381,6 +391,22 @@ end;
 function TContestNAQPSSB.CallHistorySiteName: string;
 begin
    Result := 'NAQP-SSB';
+end;
+
+(* THE LOG GRID'S COLUMNS -- NY4I, 2026-12-15: every contest states them; the
+   base has no answer. The set is what its received exchange carries and the
+   multipliers it counts. *)
+function TContestNAQPSSB.LogColumns: TLogColumnSet;
+begin
+   Result := LOG_COLUMNS_ALWAYS_SHOWN + [logColDXMult, logColName, logColQTH];
+end;
+
+(* THE NEW CONTEST DIALOG'S CATEGORY-MODE -- NY4I, 2026-12-15: every contest
+   states it; the base has no answer. SSB, the mode the contest is named for.
+   *)
+function TContestNAQPSSB.DefaultCategoryMode: tCategoryMode;
+begin
+   Result := cmSSB;
 end;
 
 initialization

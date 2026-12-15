@@ -61,12 +61,20 @@ unit uContestIARU;
 interface
 
 uses
+   (* tCategoryMode -- DefaultCategoryMode. FIRST, so VC's names win, as in
+      uContestBase. *)
+   uSettingsModel,
    VC, uContestBase,
    (* TCallHistoryFields, chf... -- CallHistoryFields. *)
    uCallHistory;
 
 type
    TContestIARU = class(TContestBase)
+   public
+      (* The log grid's columns and the New Contest dialog's
+         CATEGORY-MODE -- stated by the contest (NY4I, 2026-12-15). *)
+      function LogColumns: TLogColumnSet; override;
+      function DefaultCategoryMode: tCategoryMode; override;
    protected
       (* THE GETTERS BEHIND TContestBase's PROPERTIES.
 
@@ -560,6 +568,22 @@ end;
 function TContestIARU.CallHistorySiteName: string;
 begin
    Result := 'IARU-HF';
+end;
+
+(* THE LOG GRID'S COLUMNS -- see TContestBase.LogColumns (NY4I,
+   2026-12-15: stated, never derived). *)
+function TContestIARU.LogColumns: TLogColumnSet;
+begin
+   Result := LOG_COLUMNS_ALWAYS_SHOWN + [logColZoneMult,
+                                         logColQTH];
+end;
+
+(* THE NEW CONTEST DIALOG'S CATEGORY-MODE -- see
+   TContestBase.DefaultCategoryMode; the contest states it.
+   blank: Several modes (no IARU HF rules on file); the operator picks. *)
+function TContestIARU.DefaultCategoryMode: tCategoryMode;
+begin
+   Result := cmUNSET;
 end;
 
 initialization

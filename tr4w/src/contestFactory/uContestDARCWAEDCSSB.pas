@@ -65,10 +65,18 @@ unit uContestDARCWAEDCSSB;
 interface
 
 uses
+   (* tCategoryMode -- DefaultCategoryMode. FIRST, so VC's names win, as in
+      uContestBase. *)
+   uSettingsModel,
    VC, uContestBase;
 
 type
    TContestDARCWAEDCSSB = class(TContestBase)
+   public
+      (* The log grid's columns and the New Contest dialog's
+         CATEGORY-MODE -- stated by the contest (NY4I, 2026-12-15). *)
+      function LogColumns: TLogColumnSet; override;
+      function DefaultCategoryMode: tCategoryMode; override;
    protected
       (* PROTECTED, MATCHING THE BASE -- callers use the properties,
          descendants override the getters. Every getter below states
@@ -410,6 +418,32 @@ begin
       aKey := aQso.QTH.CountryID;
       Result := True;
       end;
+end;
+
+(* THE LOG GRID'S COLUMNS -- see TContestBase.LogColumns (NY4I,
+   2026-12-15: stated, never derived).
+   A European entrant counts WAE call areas (the prefix column); every
+   other entrant counts European countries (the DX column) -- the predicates
+   HasPrefixMultiplier and HasDXMultiplier ask. *)
+function TContestDARCWAEDCSSB.LogColumns: TLogColumnSet;
+begin
+   Result := LOG_COLUMNS_ALWAYS_SHOWN + [logColNumberReceive];
+   if HasPrefixMultiplier then
+      begin
+      Include(Result, logColPrefixMult);
+      end;
+   if CountsEuropeanCountries then
+      begin
+      Include(Result, logColDXMult);
+      end;
+end;
+
+(* THE NEW CONTEST DIALOG'S CATEGORY-MODE -- see
+   TContestBase.DefaultCategoryMode; the contest states it.
+   SSB: The SSB weekend of the WAEDC, by its name. *)
+function TContestDARCWAEDCSSB.DefaultCategoryMode: tCategoryMode;
+begin
+   Result := cmSSB;
 end;
 
 initialization

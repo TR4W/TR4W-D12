@@ -554,6 +554,7 @@ uLogEditForm in 'src\ui\lcl\uLogEditForm.pas',
   (* THE CONTEST FACTORY -- phase F.  A contest unit self-registers from its
      own initialization section, so adding a contest touches its own unit and
      this list, exactly as adding a radio does. *)
+  uContestNotStated in 'src\contestFactory\uContestNotStated.pas',
   uContestBase in 'src\contestFactory\uContestBase.pas',
   uContestRegistry in 'src\contestFactory\uContestRegistry.pas',
   uContestFactory in 'src\contestFactory\uContestFactory.pas',

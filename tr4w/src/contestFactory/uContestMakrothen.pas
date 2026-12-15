@@ -80,6 +80,7 @@ type
          descendants override the getters. Every getter below states
          the ContestsArray row quoted above. *)
    public
+      function LogColumns: TLogColumnSet; override;
       function DefaultCategoryMode: tCategoryMode; override;
    protected
       function GetDisplayName: string; override;
@@ -195,8 +196,8 @@ begin
 end;
 
 (* THE NEW CONTEST DIALOG'S CATEGORY-MODE -- see
-   TContestBase.DefaultCategoryMode. RTTY, the mode the contest is named for.
-   The class states no UsesMode, so the base would answer blank. *)
+   TContestBase.DefaultCategoryMode; the contest states it. RTTY, the
+   mode the contest is named for. *)
 function TContestMakrothen.DefaultCategoryMode: tCategoryMode;
 begin
    Result := cmRTTY;
@@ -357,6 +358,13 @@ end;
 procedure TContestMakrothen.DescribeNewContestPrompts(aPrompts: TNewContestPrompts);
 begin
    aPrompts.AskFieldWithComment(TC_ENTERYOURFOURDIGITGRIDSQUARE, ncfMyGrid);
+end;
+
+(* THE LOG GRID'S COLUMNS -- see TContestBase.LogColumns (NY4I,
+   2026-12-15: stated, never derived). *)
+function TContestMakrothen.LogColumns: TLogColumnSet;
+begin
+   Result := LOG_COLUMNS_ALWAYS_SHOWN + [logColQTH];
 end;
 
 initialization

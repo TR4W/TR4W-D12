@@ -208,6 +208,9 @@ unit uContestLouisianaQP;
 interface
 
 uses
+   (* tCategoryMode -- DefaultCategoryMode. FIRST, so VC's names win, as in
+      uContestBase. *)
+   uSettingsModel,
    VC, uContestBase, uContestStateQSOPartyBase,
    (* TCallHistoryFields, chf... -- CallHistoryFields. *)
    uCallHistory;
@@ -218,6 +221,11 @@ const
 
 type
    TContestLouisianaQP = class(TContestStateQSOPartyBase)
+   public
+      (* The log grid's columns and the New Contest dialog's
+         CATEGORY-MODE -- stated by the contest (NY4I, 2026-12-15). *)
+      function LogColumns: TLogColumnSet; override;
+      function DefaultCategoryMode: tCategoryMode; override;
    private
       (* THE ONE PREDICATE for the DX multiplier -- a Louisiana entrant
          counts DXCC countries; nobody else does. HasDXMultiplier, the key and
@@ -626,6 +634,27 @@ end;
 function TContestLouisianaQP.CallHistorySiteName: string;
 begin
    Result := 'QSOP_LA';
+end;
+
+(* THE LOG GRID'S COLUMNS -- see TContestBase.LogColumns (NY4I,
+   2026-12-15: stated, never derived).
+   The DX column only where the entrant counts a DX multiplier
+   (CountsDXMultiplier, as HasDXMultiplier asks). *)
+function TContestLouisianaQP.LogColumns: TLogColumnSet;
+begin
+   Result := LOG_COLUMNS_ALWAYS_SHOWN + [logColQTH];
+   if CountsDXMultiplier then
+      begin
+      Include(Result, logColDXMult);
+      end;
+end;
+
+(* THE NEW CONTEST DIALOG'S CATEGORY-MODE -- see
+   TContestBase.DefaultCategoryMode; the contest states it.
+   blank: CW, phone, FM and digital (UsesMode); the operator picks. *)
+function TContestLouisianaQP.DefaultCategoryMode: tCategoryMode;
+begin
+   Result := cmUNSET;
 end;
 
 initialization

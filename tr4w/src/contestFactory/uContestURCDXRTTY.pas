@@ -80,6 +80,9 @@ unit uContestURCDXRTTY;
 interface
 
 uses
+   (* tCategoryMode -- DefaultCategoryMode. FIRST, so VC's names win, as in
+      uContestBase. *)
+   uSettingsModel,
    VC, uContestBase;
 
 const
@@ -90,6 +93,10 @@ const
 
 type
    TContestURCDXRTTY = class(TContestBase)
+   public
+      (* LOG COLUMNS AND CATEGORY-MODE -- see TContestBase. *)
+      function LogColumns: TLogColumnSet; override;
+      function DefaultCategoryMode: tCategoryMode; override;
    protected
       function GetDisplayName: string; override;
       function GetSchedule: string; override;
@@ -550,6 +557,21 @@ procedure TContestURCDXRTTY.DescribeDigitalMessages(const aStation: TStationCont
                                                     aSession: TSessionDefaults);
 begin
    StateDigitalMessages(aSession, 'TEST', '599', ['&'], ['QTH']);
+end;
+
+(* THE LOG GRID'S COLUMNS -- see TContestBase.LogColumns:
+   the received QTH. *)
+function TContestURCDXRTTY.LogColumns: TLogColumnSet;
+begin
+   Result := LOG_COLUMNS_ALWAYS_SHOWN + [logColQTH];
+end;
+
+(* THE NEW CONTEST DIALOG'S CATEGORY-MODE -- see
+   TContestBase.DefaultCategoryMode.
+   RTTY: an RTTY contest, as UsesMode credits. *)
+function TContestURCDXRTTY.DefaultCategoryMode: tCategoryMode;
+begin
+   Result := cmRTTY;
 end;
 
 initialization

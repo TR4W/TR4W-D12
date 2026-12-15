@@ -63,10 +63,17 @@ unit uContestRegion1FieldDayRCCCW;
 interface
 
 uses
+   (* tCategoryMode -- DefaultCategoryMode. FIRST, so VC's names win, as in
+      uContestBase. *)
+   uSettingsModel,
    VC, uContestBase;
 
 type
    TContestRegion1FieldDayRCCCW = class(TContestBase)
+   public
+      (* LOG COLUMNS AND CATEGORY-MODE -- see TContestBase. *)
+      function LogColumns: TLogColumnSet; override;
+      function DefaultCategoryMode: tCategoryMode; override;
    protected
       (* PROTECTED, MATCHING THE BASE -- callers use the properties,
          descendants override the getters. Every getter below states
@@ -279,6 +286,21 @@ function TContestRegion1FieldDayRCCCW.DXMultiplierKey(const aQso: ContestExchang
 begin
    aKey := aQso.QTH.CountryID;
    Result := True;
+end;
+
+(* THE LOG GRID'S COLUMNS -- see TContestBase.LogColumns:
+   the received serial and the DX multiplier. *)
+function TContestRegion1FieldDayRCCCW.LogColumns: TLogColumnSet;
+begin
+   Result := LOG_COLUMNS_ALWAYS_SHOWN + [logColNumberReceive, logColDXMult];
+end;
+
+(* THE NEW CONTEST DIALOG'S CATEGORY-MODE -- see
+   TContestBase.DefaultCategoryMode.
+   CW: the RCC rules' CW running, by its id. *)
+function TContestRegion1FieldDayRCCCW.DefaultCategoryMode: tCategoryMode;
+begin
+   Result := cmCW;
 end;
 
 initialization

@@ -135,6 +135,9 @@ type
       (* MAY AN EXCHANGE WORD BE A GRID? -- see
          TContestBase.ExchangeTextMayHoldGridSquare (M11 S9e part 1). *)
       function ExchangeTextMayHoldGridSquare: boolean; override;
+   public
+      (* THE LOG GRID'S COLUMNS -- see TContestBase.LogColumns. *)
+      function LogColumns: TLogColumnSet; override;
    end;
 
 implementation
@@ -195,8 +198,9 @@ begin
 end;
 
 (* THE NEW CONTEST DIALOG'S CATEGORY-MODE -- see
-   TContestBase.DefaultCategoryMode. DIGI: an FT8 contest, by its name. The
-   class states no UsesMode, so the base would answer blank. *)
+   TContestBase.DefaultCategoryMode. DIGI: an FT8 contest, by its name.
+   Every contest states its own mode (NY4I, 2026-12-15): the base has no
+   answer. *)
 function TContestBataviaFT8.DefaultCategoryMode: tCategoryMode;
 begin
    Result := cmDIGITAL;
@@ -370,6 +374,13 @@ function TContestBataviaFT8.DXMultiplierKey(const aQso: ContestExchange;
 begin
    aKey := aQso.QTH.CountryID;
    Result := True;
+end;
+
+(* THE LOG GRID'S COLUMNS -- see TContestBase.LogColumns (NY4I,
+   2026-12-15: stated, never a default): the grid, the country and the prefix. *)
+function TContestBataviaFT8.LogColumns: TLogColumnSet;
+begin
+   Result := LOG_COLUMNS_ALWAYS_SHOWN + [logColDXMult, logColPrefixMult, logColQTH];
 end;
 
 initialization

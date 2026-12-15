@@ -170,6 +170,9 @@ unit uContestCanadianPrairiesQP;
 interface
 
 uses
+   (* tCategoryMode -- DefaultCategoryMode. FIRST, so VC's names win, as in
+      uContestBase. *)
+   uSettingsModel,
    VC, uContestBase, uContestStateQSOPartyBase;
 
 const
@@ -232,6 +235,12 @@ type
       (* ITS OWN NEW CONTEST PROMPT, AND THE DISTRICT TEXTS IN THE BOX. *)
       procedure DescribeNewContestPrompts(aPrompts: TNewContestPrompts); override;
       function DescribeNewContestHostArea(out aArea: TNewContestHostArea): boolean; override;
+   public
+      (* THE LOG GRID'S COLUMNS -- see TContestBase.LogColumns. *)
+      function LogColumns: TLogColumnSet; override;
+      (* THE NEW CONTEST DIALOG'S CATEGORY-MODE -- see
+         TContestBase.DefaultCategoryMode. *)
+      function DefaultCategoryMode: tCategoryMode; override;
    end;
 
 implementation
@@ -477,6 +486,20 @@ begin
    Result := inherited DescribeNewContestHostArea(aArea);
    aArea.PlaceLabel := SNewContestHostAreaDistrictLabel;
    aArea.InsideNotice := SNewContestHostAreaInsideDistrictNotice;
+end;
+
+(* THE LOG GRID'S COLUMNS -- see TContestBase.LogColumns (NY4I,
+   2026-12-15: stated, never a default): the county, province, state or country. *)
+function TContestCanadianPrairiesQP.LogColumns: TLogColumnSet;
+begin
+   Result := LOG_COLUMNS_ALWAYS_SHOWN + [logColQTH];
+end;
+
+(* THE NEW CONTEST DIALOG'S CATEGORY-MODE -- see
+   TContestBase.DefaultCategoryMode. Blank: CW and phone (FM) are credited; the entrant picks the category. *)
+function TContestCanadianPrairiesQP.DefaultCategoryMode: tCategoryMode;
+begin
+   Result := cmUNSET;
 end;
 
 initialization

@@ -2556,6 +2556,33 @@ type
     logColOperator
     );
 
+  (* A SET OF LOG GRID COLUMNS -- what a contest shows (docs/LOG_COLUMNS_DESIGN.md).
+    every contest states one (uContestBase.TContestBase.LogColumns);
+    MainUnit.SetColumnsWidth turns it into ColumnsArray[].Enable. *)
+  TLogColumnSet = set of LogColumnsType;
+
+const
+  (* THE COLUMNS EVERY CONTEST SHOWS: the ones ColumnsArray below initialises
+    Enable True and MainUnit.SetColumnsWidth never writes. Stated here,
+    beside that initialiser, so the two are read together. A contest's
+    LogColumns states its whole set as `LOG_COLUMNS_ALWAYS_SHOWN + [...]` --
+    one name for twelve, so every contest's statement is not another copy
+    of the same twelve -- and every set must hold all of it (pinned by
+    uTestLogColumnsStated), because nothing hides one of these.
+    docs/LOG_COLUMNS_DESIGN.md. *)
+  LOG_COLUMNS_ALWAYS_SHOWN: TLogColumnSet = [logColBand,
+                                             logColDate,
+                                             logColTime,
+                                             logColNumberSent,
+                                             logColCallsign,
+                                             logColPoints,
+                                             logColTotalMults,
+                                             logColComputerID,
+                                             logColSearchAndPounce,
+                                             logColDupe,
+                                             logColFreq,
+                                             logColOperator];
+
 type
   (* THE TEXT OF ONE LOG ROW, COLUMN BY COLUMN.
 

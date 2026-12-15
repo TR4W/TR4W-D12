@@ -123,6 +123,9 @@ type
       (* AN RTTY CONTEST SENDS 599 -- see
          TContestBase.DefaultSignalReport. *)
       function DefaultSignalReport: string; override;
+   public
+      (* THE LOG GRID'S COLUMNS -- see TContestBase.LogColumns. *)
+      function LogColumns: TLogColumnSet; override;
    end;
 
 implementation
@@ -173,7 +176,8 @@ end;
 
 (* THE NEW CONTEST DIALOG'S CATEGORY-MODE -- see
    TContestBase.DefaultCategoryMode. RTTY, the mode the contest is named for.
-   The class states no UsesMode, so the base would answer blank. *)
+   Every contest states its own mode (NY4I, 2026-12-15): the base has no
+   answer. *)
 function TContestCQWPXRTTY.DefaultCategoryMode: tCategoryMode;
 begin
    Result := cmRTTY;
@@ -319,6 +323,13 @@ function TContestCQWPXRTTY.PrefixMultiplierKey(const aQso: ContestExchange;
 begin
    aKey := aQso.QTH.Prefix;
    Result := True;
+end;
+
+(* THE LOG GRID'S COLUMNS -- see TContestBase.LogColumns (NY4I,
+   2026-12-15: stated, never a default): the serial and the prefix. *)
+function TContestCQWPXRTTY.LogColumns: TLogColumnSet;
+begin
+   Result := LOG_COLUMNS_ALWAYS_SHOWN + [logColNumberReceive, logColPrefixMult];
 end;
 
 initialization

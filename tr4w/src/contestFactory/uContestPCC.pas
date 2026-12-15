@@ -65,6 +65,9 @@ unit uContestPCC;
 interface
 
 uses
+   (* tCategoryMode -- DefaultCategoryMode. FIRST, so VC's names win, as in
+      uContestBase. *)
+   uSettingsModel,
    VC, uContestBase,
    (* TQsoMyFacts -- ADIFMySpecialInterest's parameter. *)
    uQsoMyFacts;
@@ -165,6 +168,13 @@ type
       (* MY_SIG PCC, MY_SIG_INFO the member number the QSO's station had. *)
       function ADIFMySpecialInterest(const aFacts: TQsoMyFacts;
                                      out aSig, aSigInfo: string): boolean; override;
+   public
+      (* THE LOG GRID'S COLUMNS -- see TContestBase.LogColumns
+         (2026-12-15). *)
+      function LogColumns: TLogColumnSet; override;
+      (* THE NEW CONTEST DIALOG'S CATEGORY-MODE -- see
+         TContestBase.DefaultCategoryMode (2026-12-15). *)
+      function DefaultCategoryMode: tCategoryMode; override;
    end;
 
 implementation
@@ -457,6 +467,21 @@ function TContestPCC.PrefixMultiplierKey(const aQso: ContestExchange;
 begin
    aKey := aQso.QTH.Prefix;
    Result := True;
+end;
+
+(* THE LOG GRID'S COLUMNS -- NY4I, 2026-12-15: every contest states them; the
+   base has no answer. The set is what its received exchange carries and the
+   multipliers it counts. *)
+function TContestPCC.LogColumns: TLogColumnSet;
+begin
+   Result := LOG_COLUMNS_ALWAYS_SHOWN + [logColNumberReceive, logColPrefixMult, logColQTH];
+end;
+
+(* THE NEW CONTEST DIALOG'S CATEGORY-MODE -- NY4I, 2026-12-15: every contest
+   states it; the base has no answer. CW: the PRO CW Contest. *)
+function TContestPCC.DefaultCategoryMode: tCategoryMode;
+begin
+   Result := cmCW;
 end;
 
 initialization

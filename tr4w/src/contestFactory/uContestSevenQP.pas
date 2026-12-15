@@ -98,10 +98,17 @@ unit uContestSevenQP;
 interface
 
 uses
+   (* tCategoryMode -- DefaultCategoryMode. FIRST, so VC's names win, as in
+      uContestBase. *)
+   uSettingsModel,
    VC, uContestBase;
 
 type
    TContestSevenQP = class(TContestBase)
+   public
+      (* LOG COLUMNS AND CATEGORY-MODE -- see TContestBase. *)
+      function LogColumns: TLogColumnSet; override;
+      function DefaultCategoryMode: tCategoryMode; override;
    protected
       (* PROTECTED, MATCHING THE BASE -- callers use the properties,
          descendants override the getters. Every getter below states
@@ -664,6 +671,33 @@ function TContestSevenQP.DescribeNewContestHostArea(out aArea: TNewContestHostAr
 begin
    Result := inherited DescribeNewContestHostArea(aArea);
    aArea.HostStates := Trim(SEVENQP_COUNTY_STATES);
+end;
+
+(* THE LOG GRID'S COLUMNS -- see TContestBase.LogColumns:
+   the received QTH; inside the 7th area the DX multiplier, outside
+   it the received serial (CountsDXMultiplier, the predicate the field
+   list and HasDXMultiplier answer from). *)
+function TContestSevenQP.LogColumns: TLogColumnSet;
+begin
+   Result := LOG_COLUMNS_ALWAYS_SHOWN + [logColQTH];
+   if CountsDXMultiplier then
+      begin
+      Include(Result, logColDXMult);
+      end
+   else
+      begin
+      Include(Result, logColNumberReceive);
+      end;
+end;
+
+(* THE NEW CONTEST DIALOG'S CATEGORY-MODE -- see
+   TContestBase.DefaultCategoryMode.
+   Blank: the contest runs more than one mode and no rule on file
+   makes it a one-mode contest, so the entrant picks (NY4I,
+   2026-12-15: "if not a dedicated mode, then blank is ok"). *)
+function TContestSevenQP.DefaultCategoryMode: tCategoryMode;
+begin
+   Result := cmUNSET;
 end;
 
 initialization

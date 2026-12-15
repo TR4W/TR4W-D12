@@ -227,6 +227,9 @@ unit uContestMississippiQP;
 interface
 
 uses
+   (* tCategoryMode -- DefaultCategoryMode. FIRST, so VC's names win, as in
+      uContestBase. *)
+   uSettingsModel,
    VC, uContestBase, uContestStateQSOPartyBase,
    (* TCallHistoryFields, chf... -- CallHistoryFields. *)
    uCallHistory;
@@ -340,6 +343,13 @@ type
 
       (* THE SITE'S FILE STEM. See TContestBase.CallHistorySiteName. *)
       function CallHistorySiteName: string; override;
+   public
+      (* THE LOG GRID'S COLUMNS -- see TContestBase.LogColumns
+         (2026-12-15). *)
+      function LogColumns: TLogColumnSet; override;
+      (* THE NEW CONTEST DIALOG'S CATEGORY-MODE -- see
+         TContestBase.DefaultCategoryMode (2026-12-15). *)
+      function DefaultCategoryMode: tCategoryMode; override;
    end;
 
 implementation
@@ -874,6 +884,27 @@ end;
 function TContestMississippiQP.CallHistorySiteName: string;
 begin
    Result := 'QSOP_MS';
+end;
+
+(* THE LOG GRID'S COLUMNS -- NY4I, 2026-12-15: every contest states them; the
+   base has no answer. The set is what its received exchange carries and the
+   multipliers it counts. A Mississippi entrant also counts DX entities -- the
+   predicate HasDXMultiplier returns. *)
+function TContestMississippiQP.LogColumns: TLogColumnSet;
+begin
+   Result := LOG_COLUMNS_ALWAYS_SHOWN + [logColPrefixMult, logColQTH];
+   if CountsDXMultiplier then
+      begin
+      Result := Result + [logColDXMult];
+      end;
+end;
+
+(* THE NEW CONTEST DIALOG'S CATEGORY-MODE -- NY4I, 2026-12-15: every contest
+   states it; the base has no answer. MIXED: "Entry Categories: (No separate
+   mode or power categories)" (docs/ContestRules/QSOParties/Mississippi). *)
+function TContestMississippiQP.DefaultCategoryMode: tCategoryMode;
+begin
+   Result := cmMIXED;
 end;
 
 initialization

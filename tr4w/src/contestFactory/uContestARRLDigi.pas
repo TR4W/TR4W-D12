@@ -156,6 +156,9 @@ type
       (* THE SITE'S FILE STEM, typed here: it is not the Cabrillo name
          for every contest. See TContestBase.CallHistorySiteName. *)
       function CallHistorySiteName: string; override;
+   public
+      (* THE LOG GRID'S COLUMNS -- see TContestBase.LogColumns. *)
+      function LogColumns: TLogColumnSet; override;
    end;
 
 implementation
@@ -225,8 +228,8 @@ end;
 
 (* THE NEW CONTEST DIALOG'S CATEGORY-MODE -- see
    TContestBase.DefaultCategoryMode. DIGI: a digital-only contest, and DIGI
-   is the Cabrillo category for any digital mode. The class states no
-   UsesMode, so the base would answer blank. *)
+   is the Cabrillo category for any digital mode. Every contest states its
+   own mode (NY4I, 2026-12-15): the base has no answer. *)
 function TContestARRLDigi.DefaultCategoryMode: tCategoryMode;
 begin
    Result := cmDIGITAL;
@@ -466,6 +469,13 @@ end;
 function TContestARRLDigi.CallHistorySiteName: string;
 begin
    Result := 'ARRL-DIGI';
+end;
+
+(* THE LOG GRID'S COLUMNS -- see TContestBase.LogColumns (NY4I,
+   2026-12-15: stated, never a default): the received grid. *)
+function TContestARRLDigi.LogColumns: TLogColumnSet;
+begin
+   Result := LOG_COLUMNS_ALWAYS_SHOWN + [logColQTH];
 end;
 
 initialization

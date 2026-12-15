@@ -119,6 +119,10 @@ type
       (* THE SITE'S FILE STEM, typed here: it is not the Cabrillo name
          for every contest. See TContestBase.CallHistorySiteName. *)
       function CallHistorySiteName: string; override;
+   public
+      (* THE LOG GRID'S COLUMNS -- see TContestBase.LogColumns
+         (2026-12-15). *)
+      function LogColumns: TLogColumnSet; override;
    end;
 
 implementation
@@ -151,7 +155,7 @@ end;
 
 (* THE NEW CONTEST DIALOG'S CATEGORY-MODE -- see
    TContestBase.DefaultCategoryMode. RTTY, the mode the contest is named for.
-   The class states no UsesMode, so the base would answer blank. *)
+   The contest states it: the base has no answer (NY4I, 2026-12-15). *)
 function TContestNASprintRTTY.DefaultCategoryMode: tCategoryMode;
 begin
    Result := cmRTTY;
@@ -358,6 +362,14 @@ end;
 function TContestNASprintRTTY.CallHistorySiteName: string;
 begin
    Result := 'NA-SPRINT-RTTY';
+end;
+
+(* THE LOG GRID'S COLUMNS -- NY4I, 2026-12-15: every contest states them; the
+   base has no answer. The set is what its received exchange carries and the
+   multipliers it counts. *)
+function TContestNASprintRTTY.LogColumns: TLogColumnSet;
+begin
+   Result := LOG_COLUMNS_ALWAYS_SHOWN + [logColNumberReceive, logColDXMult, logColName, logColQTH];
 end;
 
 initialization

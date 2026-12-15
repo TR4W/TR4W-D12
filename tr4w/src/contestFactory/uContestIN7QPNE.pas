@@ -116,6 +116,9 @@ unit uContestIN7QPNE;
 interface
 
 uses
+   (* tCategoryMode -- DefaultCategoryMode. FIRST, so VC's names win, as in
+      uContestBase. *)
+   uSettingsModel,
    VC, uContestBase;
 
 type
@@ -165,6 +168,11 @@ function IN7QPNEPartyOfEntrantState(const aMyState: string;
 
 type
    TContestIN7QPNE = class(TContestBase)
+   public
+      (* The log grid's columns and the New Contest dialog's
+         CATEGORY-MODE -- stated by the contest (NY4I, 2026-12-15). *)
+      function LogColumns: TLogColumnSet; override;
+      function DefaultCategoryMode: tCategoryMode; override;
    private
       FParties: array[TIN7QPNEParty] of TContestBase;
 
@@ -1136,6 +1144,22 @@ end;
 function TContestIN7QPNE.ADIFWorkedStationState(const aQso: ContestExchange): string;
 begin
    Result := ADIFStateOfPartyQSO(ADIFCountyState(aQso), aQso);
+end;
+
+(* THE LOG GRID'S COLUMNS -- see TContestBase.LogColumns (NY4I,
+   2026-12-15: stated, never derived). *)
+function TContestIN7QPNE.LogColumns: TLogColumnSet;
+begin
+   Result := LOG_COLUMNS_ALWAYS_SHOWN + [logColNumberReceive,
+                                         logColQTH];
+end;
+
+(* THE NEW CONTEST DIALOG'S CATEGORY-MODE -- see
+   TContestBase.DefaultCategoryMode; the contest states it.
+   blank: Four QSO parties of several modes; the operator picks. *)
+function TContestIN7QPNE.DefaultCategoryMode: tCategoryMode;
+begin
+   Result := cmUNSET;
 end;
 
 initialization

@@ -74,6 +74,9 @@ unit uContestWinterFieldDay;
 interface
 
 uses
+   (* tCategoryMode -- DefaultCategoryMode. FIRST, so VC's names win, as in
+      uContestBase. *)
+   uSettingsModel,
    VC, uContestBase,
    (* TCallHistoryFields, chf... -- CallHistoryFields. *)
    uCallHistory,
@@ -82,6 +85,10 @@ uses
 
 type
    TContestWinterFieldDay = class(TContestBase)
+   public
+      (* LOG COLUMNS AND CATEGORY-MODE -- see TContestBase. *)
+      function LogColumns: TLogColumnSet; override;
+      function DefaultCategoryMode: tCategoryMode; override;
    protected
       (* THE GETTERS BEHIND TContestBase's PROPERTIES.
 
@@ -672,6 +679,23 @@ begin
    StateDigitalMessages(aSession, 'WFD', '',
                         [UpperCase(aStation.MyFDClass), UpperCase(aStation.MySection)],
                         ['CLASS', 'SECT']);
+end;
+
+(* THE LOG GRID'S COLUMNS -- see TContestBase.LogColumns:
+   the received class and section. *)
+function TContestWinterFieldDay.LogColumns: TLogColumnSet;
+begin
+   Result := LOG_COLUMNS_ALWAYS_SHOWN + [logColClass, logColQTH];
+end;
+
+(* THE NEW CONTEST DIALOG'S CATEGORY-MODE -- see
+   TContestBase.DefaultCategoryMode.
+   MIXED: the sponsor's categories are by site (home, indoor,
+   outdoor, mobile), never by mode, and one log holds CW, phone and
+   digital (docs/ContestRules/WinterFieldDay/2027-rules-v3.md). *)
+function TContestWinterFieldDay.DefaultCategoryMode: tCategoryMode;
+begin
+   Result := cmMIXED;
 end;
 
 initialization

@@ -96,12 +96,19 @@ unit uContestVirginiaQP;
 interface
 
 uses
+   (* tCategoryMode -- DefaultCategoryMode. FIRST, so VC's names win, as in
+      uContestBase. *)
+   uSettingsModel,
    VC, uContestBase, uContestStateQSOPartyBase,
    (* TCallHistoryFields, chf... -- CallHistoryFields. *)
    uCallHistory;
 
 type
    TContestVirginiaQP = class(TContestStateQSOPartyBase)
+   public
+      (* LOG COLUMNS AND CATEGORY-MODE -- see TContestBase. *)
+      function LogColumns: TLogColumnSet; override;
+      function DefaultCategoryMode: tCategoryMode; override;
    protected
       (* PROTECTED, MATCHING THE BASE -- a class body with no visibility
          section defaults to public, which would make both X.HostState and
@@ -450,6 +457,28 @@ end;
 function TContestVirginiaQP.CallHistorySiteName: string;
 begin
    Result := 'QSOP_VA';
+end;
+
+(* THE LOG GRID'S COLUMNS -- see TContestBase.LogColumns:
+   the received serial and QTH, and the DX multiplier for an
+   entrant in Virginia (HasDXMultiplier). *)
+function TContestVirginiaQP.LogColumns: TLogColumnSet;
+begin
+   Result := LOG_COLUMNS_ALWAYS_SHOWN + [logColNumberReceive, logColQTH];
+   if HasDXMultiplier then
+      begin
+      Include(Result, logColDXMult);
+      end;
+end;
+
+(* THE NEW CONTEST DIALOG'S CATEGORY-MODE -- see
+   TContestBase.DefaultCategoryMode.
+   Blank: the contest runs more than one mode and no rule on file
+   makes it a one-mode contest, so the entrant picks (NY4I,
+   2026-12-15: "if not a dedicated mode, then blank is ok"). *)
+function TContestVirginiaQP.DefaultCategoryMode: tCategoryMode;
+begin
+   Result := cmUNSET;
 end;
 
 initialization

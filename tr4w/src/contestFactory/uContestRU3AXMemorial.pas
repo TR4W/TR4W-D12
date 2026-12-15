@@ -96,6 +96,9 @@ unit uContestRU3AXMemorial;
 interface
 
 uses
+   (* tCategoryMode -- DefaultCategoryMode. FIRST, so VC's names win, as in
+      uContestBase. *)
+   uSettingsModel,
    VC, uContestBase;
 
 const
@@ -123,6 +126,10 @@ function RU3AXRoundOf(aHour: integer; aMinute: integer): integer;
 
 type
    TContestRU3AXMemorial = class(TContestBase)
+   public
+      (* LOG COLUMNS AND CATEGORY-MODE -- see TContestBase. *)
+      function LogColumns: TLogColumnSet; override;
+      function DefaultCategoryMode: tCategoryMode; override;
    protected
       (* PROTECTED, MATCHING THE BASE -- callers use the properties,
          descendants override the getters. *)
@@ -654,6 +661,22 @@ end;
 function TContestRU3AXMemorial.UsesDomesticFile: boolean;
 begin
    Result := True;
+end;
+
+(* THE LOG GRID'S COLUMNS -- see TContestBase.LogColumns:
+   the DX multiplier and the received QTH. *)
+function TContestRU3AXMemorial.LogColumns: TLogColumnSet;
+begin
+   Result := LOG_COLUMNS_ALWAYS_SHOWN + [logColDXMult, logColQTH];
+end;
+
+(* THE NEW CONTEST DIALOG'S CATEGORY-MODE -- see
+   TContestBase.DefaultCategoryMode.
+   CW and SSB in one running ("Modes: CW and SSB"); the rules on
+   file name no mode category, so the entrant picks. *)
+function TContestRU3AXMemorial.DefaultCategoryMode: tCategoryMode;
+begin
+   Result := cmUNSET;
 end;
 
 initialization

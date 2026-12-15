@@ -63,10 +63,17 @@ unit uContestUkrainianDX;
 interface
 
 uses
+   (* tCategoryMode -- DefaultCategoryMode. FIRST, so VC's names win, as in
+      uContestBase. *)
+   uSettingsModel,
    VC, uContestBase;
 
 type
    TContestUkrainianDX = class(TContestBase)
+   public
+      (* LOG COLUMNS AND CATEGORY-MODE -- see TContestBase. *)
+      function LogColumns: TLogColumnSet; override;
+      function DefaultCategoryMode: tCategoryMode; override;
    protected
       (* PROTECTED, MATCHING THE BASE -- callers use the properties,
          descendants override the getters. Every getter below states
@@ -369,6 +376,23 @@ end;
 function TContestUkrainianDX.UsesDomesticFile: boolean;
 begin
    Result := Station.MyCountry <> 'UR';
+end;
+
+(* THE LOG GRID'S COLUMNS -- see TContestBase.LogColumns:
+   the received serial or oblast, and the DX multiplier. *)
+function TContestUkrainianDX.LogColumns: TLogColumnSet;
+begin
+   Result := LOG_COLUMNS_ALWAYS_SHOWN + [logColNumberReceive, logColDXMult, logColQTH];
+end;
+
+(* THE NEW CONTEST DIALOG'S CATEGORY-MODE -- see
+   TContestBase.DefaultCategoryMode.
+   Blank: the contest runs more than one mode and no rule on file
+   makes it a one-mode contest, so the entrant picks (NY4I,
+   2026-12-15: "if not a dedicated mode, then blank is ok"). *)
+function TContestUkrainianDX.DefaultCategoryMode: tCategoryMode;
+begin
+   Result := cmUNSET;
 end;
 
 initialization

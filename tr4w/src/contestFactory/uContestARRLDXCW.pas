@@ -39,6 +39,9 @@ unit uContestARRLDXCW;
 interface
 
 uses
+   (* tCategoryMode -- DefaultCategoryMode. FIRST, so VC's names win, as in
+      uContestBase. *)
+   uSettingsModel,
    (* TStationContext -- CQExchangeDefault's parameter (M7a). *)
    uContestBase,
    uContestARRLDXBase,
@@ -87,6 +90,10 @@ type
 
       (* THE SITE'S FILE STEM. See TContestBase.CallHistorySiteName. *)
       function CallHistorySiteName: string; override;
+   public
+      (* THE NEW CONTEST DIALOG'S CATEGORY-MODE -- see
+         TContestBase.DefaultCategoryMode. *)
+      function DefaultCategoryMode: tCategoryMode; override;
    end;
 
 implementation
@@ -167,6 +174,13 @@ end;
 function TContestARRLDXCW.CallHistorySiteName: string;
 begin
    Result := 'ARRL-DX-CW';
+end;
+
+(* THE NEW CONTEST DIALOG'S CATEGORY-MODE -- see
+   TContestBase.DefaultCategoryMode. CW: the CW running. *)
+function TContestARRLDXCW.DefaultCategoryMode: tCategoryMode;
+begin
+   Result := cmCW;
 end;
 
 initialization

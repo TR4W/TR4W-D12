@@ -254,6 +254,10 @@ const
 
 type
    TContestVermontQP = class(TContestStateQSOPartyBase)
+   public
+      (* LOG COLUMNS AND CATEGORY-MODE -- see TContestBase. *)
+      function LogColumns: TLogColumnSet; override;
+      function DefaultCategoryMode: tCategoryMode; override;
    private
       (* THE ONE PREDICATE for the DX multiplier -- a Vermont entrant counts
          DXCC countries; nobody else does. HasDXMultiplier, the key and the
@@ -990,6 +994,29 @@ end;
 function TContestVermontQP.CallHistorySiteName: string;
 begin
    Result := 'QSOP_VT';
+end;
+
+(* THE LOG GRID'S COLUMNS -- see TContestBase.LogColumns:
+   the received QTH and the club-station (prefix) multiplier,
+   and the DX multiplier for an entrant in Vermont (CountsDXMultiplier,
+   the predicate HasDXMultiplier answers from). *)
+function TContestVermontQP.LogColumns: TLogColumnSet;
+begin
+   Result := LOG_COLUMNS_ALWAYS_SHOWN + [logColPrefixMult, logColQTH];
+   if CountsDXMultiplier then
+      begin
+      Include(Result, logColDXMult);
+      end;
+end;
+
+(* THE NEW CONTEST DIALOG'S CATEGORY-MODE -- see
+   TContestBase.DefaultCategoryMode.
+   Blank: the contest runs more than one mode and no rule on file
+   makes it a one-mode contest, so the entrant picks (NY4I,
+   2026-12-15: "if not a dedicated mode, then blank is ok"). *)
+function TContestVermontQP.DefaultCategoryMode: tCategoryMode;
+begin
+   Result := cmUNSET;
 end;
 
 initialization

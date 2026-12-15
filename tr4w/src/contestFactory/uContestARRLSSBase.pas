@@ -146,6 +146,9 @@ type
    protected
       (* THE SPONSOR'S LOG PORTAL -- see TContestBase.SubmitsLogToARRL. *)
       function GetSubmitsLogToARRL: boolean; override;
+   public
+      (* THE LOG GRID'S COLUMNS -- see TContestBase.LogColumns. *)
+      function LogColumns: TLogColumnSet; override;
    end;
 
 implementation
@@ -552,6 +555,15 @@ end;
 function TContestARRLSSBase.GetSubmitsLogToARRL: boolean;
 begin
    Result := True;
+end;
+
+(* THE LOG GRID'S COLUMNS -- see TContestBase.LogColumns (NY4I,
+   2026-12-15: stated, never a default): the serial, the precedence, the check and the
+   section. Stated once for the family: both runnings show the same
+   columns. The mode is each leaf's. *)
+function TContestARRLSSBase.LogColumns: TLogColumnSet;
+begin
+   Result := LOG_COLUMNS_ALWAYS_SHOWN + [logColNumberReceive, logColPrecedence, logColCheck, logColQTH];
 end;
 
 end.

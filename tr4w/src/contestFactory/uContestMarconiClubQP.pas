@@ -129,6 +129,11 @@ function MemberListCallIsPlausible(const aCall: string): boolean;
 
 type
    TContestMarconiClubQP = class(TContestBase)
+   public
+      (* The log grid's columns and the New Contest dialog's
+         CATEGORY-MODE -- stated by the contest (NY4I, 2026-12-15). *)
+      function LogColumns: TLogColumnSet; override;
+      function DefaultCategoryMode: tCategoryMode; override;
    protected
       function GetDisplayName: string; override;
       function GetSchedule: string; override;
@@ -835,6 +840,22 @@ begin
       target.Free;
       source.Free;
    end;
+end;
+
+(* THE LOG GRID'S COLUMNS -- see TContestBase.LogColumns (NY4I,
+   2026-12-15: stated, never derived). *)
+function TContestMarconiClubQP.LogColumns: TLogColumnSet;
+begin
+   Result := LOG_COLUMNS_ALWAYS_SHOWN + [logColNumberReceive,
+                                         logColPrefixMult];
+end;
+
+(* THE NEW CONTEST DIALOG'S CATEGORY-MODE -- see
+   TContestBase.DefaultCategoryMode; the contest states it.
+   CW: CW, the one mode UsesMode credits. *)
+function TContestMarconiClubQP.DefaultCategoryMode: tCategoryMode;
+begin
+   Result := cmCW;
 end;
 
 initialization

@@ -40,6 +40,9 @@ unit uContestNRAUBalticSSB;
 interface
 
 uses
+   (* tCategoryMode -- DefaultCategoryMode. FIRST, so VC's names win, as in
+      uContestBase. *)
+   uSettingsModel,
    uContestNRAUBalticBase;
 
 type
@@ -51,6 +54,10 @@ type
       function GetADIFContestId: string; override;
       function GetWA7BNMId: integer; override;
       function GetFriendlyName: string; override;
+   public
+      (* THE NEW CONTEST DIALOG'S CATEGORY-MODE -- see
+         TContestBase.DefaultCategoryMode (2026-12-15). *)
+      function DefaultCategoryMode: tCategoryMode; override;
    end;
 
 implementation
@@ -94,6 +101,14 @@ end;
 function TContestNRAUBalticSSB.GetFriendlyName: string;
 begin
    Result := 'NRAU-Baltic Contest, SSB';
+end;
+
+(* THE NEW CONTEST DIALOG'S CATEGORY-MODE -- NY4I, 2026-12-15: every contest
+   states it; the base has no answer. SSB, the mode this running is named for.
+   *)
+function TContestNRAUBalticSSB.DefaultCategoryMode: tCategoryMode;
+begin
+   Result := cmSSB;
 end;
 
 initialization

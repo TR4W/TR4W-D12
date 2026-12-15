@@ -360,6 +360,7 @@ uses
       that a contest class needs neither. The classes are listed so their
       initialization sections register them. *)
    uCanonicalExchange in '..\..\src\uCanonicalExchange.pas',
+   uContestNotStated in '..\..\src\contestFactory\uContestNotStated.pas',
    uContestBase in '..\..\src\contestFactory\uContestBase.pas',
    uContestRegistry in '..\..\src\contestFactory\uContestRegistry.pas',
    uContestSession in '..\..\src\uContestSession.pas',
@@ -1061,6 +1062,14 @@ uTestContestFileKind       in 'uTestContestFileKind.pas',
       a grid square -- frozen against the old kind tests before they moved
       into the classes. *)
    uTestExchangeKindReaders in 'uTestExchangeKindReaders.pas',
+   (* Every contest's log grid columns and CATEGORY-MODE by the old
+      DERIVATION, dumped to log-columns-today.txt -- the seed of the stated
+      pin; and the roster and line format it shares (docs/LOG_COLUMNS_DESIGN.md). *)
+   uTestLogColumnsDump  in 'uTestLogColumnsDump.pas',
+   (* Every contest STATES its log columns and its CATEGORY-MODE (NY4I,
+      2026-12-15): the worklist, the invariants and the exhaustive pin
+      against fixtures/log-columns-stated.txt. *)
+   uTestLogColumnsStated in 'uTestLogColumnsStated.pas',
    (* POTA as a contest class (design Q6, 2026-10-13). *)
    uTestContestPOTA     in 'uTestContestPOTA.pas',
    (* Q62: the CTY entity -> ADIF DXCC table, held to the shipped cty.dat. *)
@@ -1073,6 +1082,8 @@ uTestContestFileKind       in 'uTestContestFileKind.pas',
    (* WRT, the Weekly RTTY Test, a new contest registered by its id
       (issue 25, 2026-11-22). *)
    uTestContestWRT in 'uTestContestWRT.pas',
+   (* Every contest carrying a QTH refuses an invalid one (issue #467). *)
+   uTestInvalidQTHRefused in 'uTestInvalidQTHRefused.pas',
    uTestContestBARTG in 'uTestContestBARTG.pas',
    (* The URC DX RTTY Contest, the first real contest registered by its id
       (Q138, 2026-10-22). *)
@@ -1082,8 +1093,6 @@ uTestContestFileKind       in 'uTestContestFileKind.pas',
    uTestContestRusWWDigi in 'uTestContestRusWWDigi.pas',
    (* The Georgia QSO Party, a new contest registered by its id
       (2026-10-23). *)
-   (* Every contest carrying a QTH refuses an invalid one (issue #467). *)
-   uTestInvalidQTHRefused in 'uTestInvalidQTHRefused.pas',
    uTestContestGeorgiaQP in 'uTestContestGeorgiaQP.pas',
    (* The North Dakota QSO Party, a new contest registered by its id
       (2026-10-26) -- NY4I's acceptance test of ADDING_A_CONTEST.md. *)
@@ -1411,11 +1420,14 @@ begin
    RegisterSuite(TTR4WWebsiteTests.Create('TR4WWebsite'));
    RegisterSuite(TExchangeParseTests.Create('ExchangeParse'));
    RegisterSuite(TExchangeKindReadersTests.Create('ExchangeKindReaders'));
+   RegisterSuite(TLogColumnsDumpTests.Create('LogColumnsDump'));
+   RegisterSuite(TLogColumnsStatedTests.Create('LogColumnsStated'));
    RegisterSuite(TContestPOTATests.Create('ContestPOTA'));
    RegisterSuite(TDXCCEntitiesTests.Create('DXCCEntities'));
    RegisterSuite(TContestDelawareQPTests.Create('ContestDelawareQP'));
    RegisterSuite(TContestNebraskaQPTests.Create('ContestNebraskaQP'));
    RegisterSuite(TContestWRTTests.Create('ContestWRT'));
+   RegisterSuite(TInvalidQTHRefusedTests.Create('InvalidQTHRefused'));
    RegisterSuite(TContestBARTGTests.Create('ContestBARTG'));
    RegisterSuite(TContestURCDXRTTYTests.Create('ContestURCDXRTTY'));
    RegisterSuite(TContestMarconiClubQPTests.Create('ContestMarconiClubQP'));
@@ -1427,7 +1439,6 @@ begin
    RegisterSuite(TContestMinnesotaQPTests.Create('ContestMinnesotaQP'));
    RegisterSuite(TContestNewMexicoQPTests.Create('ContestNewMexicoQP'));
    RegisterSuite(TContestOntarioQPTests.Create('ContestOntarioQP'));
-   RegisterSuite(TInvalidQTHRefusedTests.Create('InvalidQTHRefused'));
    RegisterSuite(TContestQuebecQPTests.Create('ContestQuebecQP'));
    RegisterSuite(TContestNewJerseyQPTests.Create('ContestNewJerseyQP'));
    RegisterSuite(TContestAlabamaQPTests.Create('ContestAlabamaQP'));

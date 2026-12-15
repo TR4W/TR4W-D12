@@ -110,6 +110,9 @@ type
          ZoneMultiplierZones (M11 S5). *)
       function ZoneMultiplierCount: integer; override;
       function ZoneMultiplierZones: TZoneMultiplierZones; override;
+   public
+      (* THE LOG GRID'S COLUMNS -- see TContestBase.LogColumns. *)
+      function LogColumns: TLogColumnSet; override;
    end;
 
 implementation
@@ -281,6 +284,14 @@ end;
 function TContestCQWWBase.ZoneMultiplierZones: TZoneMultiplierZones;
 begin
    Result := zmzCQZones;
+end;
+
+(* THE LOG GRID'S COLUMNS -- see TContestBase.LogColumns (NY4I,
+   2026-12-15: stated, never a default): the zone and the country. Stated once for the
+   family: both runnings show the same columns. The mode is each leaf's. *)
+function TContestCQWWBase.LogColumns: TLogColumnSet;
+begin
+   Result := LOG_COLUMNS_ALWAYS_SHOWN + [logColDXMult, logColZoneMult];
 end;
 
 end.

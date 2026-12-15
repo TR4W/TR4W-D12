@@ -156,6 +156,9 @@ type
       (* AN RTTY CONTEST SENDS 599 -- see
          TContestBase.DefaultSignalReport. *)
       function DefaultSignalReport: string; override;
+   public
+      (* THE LOG GRID'S COLUMNS -- see TContestBase.LogColumns. *)
+      function LogColumns: TLogColumnSet; override;
    end;
 
 implementation
@@ -215,8 +218,8 @@ end;
 
 (* THE NEW CONTEST DIALOG'S CATEGORY-MODE -- see
    TContestBase.DefaultCategoryMode. RTTY: NY4I's request of 2026-12-14
-   names the RTTY Roundup as a RTTY contest. The class states no UsesMode,
-   so the base would answer blank. *)
+   names the RTTY Roundup as a RTTY contest. Every contest states its own
+   mode (NY4I, 2026-12-15): the base has no answer. *)
 function TContestARRLRTTYRoundup.DefaultCategoryMode: tCategoryMode;
 begin
    Result := cmRTTY;
@@ -422,6 +425,13 @@ end;
 function TContestARRLRTTYRoundup.CallHistorySiteName: string;
 begin
    Result := 'ARRL-RTTY';
+end;
+
+(* THE LOG GRID'S COLUMNS -- see TContestBase.LogColumns (NY4I,
+   2026-12-15: stated, never a default): the serial or state and the DX multiplier. *)
+function TContestARRLRTTYRoundup.LogColumns: TLogColumnSet;
+begin
+   Result := LOG_COLUMNS_ALWAYS_SHOWN + [logColNumberReceive, logColDXMult, logColQTH];
 end;
 
 initialization

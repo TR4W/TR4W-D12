@@ -64,6 +64,9 @@ unit uContestBARTGSprint;
 interface
 
 uses
+   (* tCategoryMode -- DefaultCategoryMode. FIRST, so VC's names win, as in
+      uContestBase. *)
+   uSettingsModel,
    VC, uContestBase;
 
 const
@@ -126,6 +129,12 @@ type
       (* THE CONTINENTS FACTOR -- see the header. *)
       function BonusPoints(const aTotals: TScoreTotals;
                            aView: TLoggedQSOView): longint; override;
+   public
+      (* THE LOG GRID'S COLUMNS -- see TContestBase.LogColumns. *)
+      function LogColumns: TLogColumnSet; override;
+      (* THE NEW CONTEST DIALOG'S CATEGORY-MODE -- see
+         TContestBase.DefaultCategoryMode. *)
+      function DefaultCategoryMode: tCategoryMode; override;
    end;
 
 implementation
@@ -319,6 +328,20 @@ begin
    Result := inherited BonusPoints(aTotals, aView) +
              BARTGContinentBonus(CombineScore(aTotals),
                                  BARTGContinentsWorked(aView, IsCreditedContact));
+end;
+
+(* THE LOG GRID'S COLUMNS -- see TContestBase.LogColumns (NY4I,
+   2026-12-15: stated, never a default): the serial, the country and the call area. *)
+function TContestBARTGSprint.LogColumns: TLogColumnSet;
+begin
+   Result := LOG_COLUMNS_ALWAYS_SHOWN + [logColNumberReceive, logColDXMult, logColPrefixMult];
+end;
+
+(* THE NEW CONTEST DIALOG'S CATEGORY-MODE -- see
+   TContestBase.DefaultCategoryMode. RTTY: the sponsor's rules say RTTY only, and UsesMode credits RTTY alone. *)
+function TContestBARTGSprint.DefaultCategoryMode: tCategoryMode;
+begin
+   Result := cmRTTY;
 end;
 
 initialization

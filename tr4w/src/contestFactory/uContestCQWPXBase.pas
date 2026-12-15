@@ -82,6 +82,9 @@ type
          (M11 S3). *)
       function PrefixMultiplierKey(const aQso: ContestExchange;
                                    out aKey: PrefixMultiplierString): boolean; override;
+   public
+      (* THE LOG GRID'S COLUMNS -- see TContestBase.LogColumns. *)
+      function LogColumns: TLogColumnSet; override;
    end;
 
 implementation
@@ -196,6 +199,14 @@ function TContestCQWPXBase.PrefixMultiplierKey(const aQso: ContestExchange;
 begin
    aKey := aQso.QTH.Prefix;
    Result := True;
+end;
+
+(* THE LOG GRID'S COLUMNS -- see TContestBase.LogColumns (NY4I,
+   2026-12-15: stated, never a default): the serial and the prefix. Stated once for the
+   family: both runnings show the same columns. The mode is each leaf's. *)
+function TContestCQWPXBase.LogColumns: TLogColumnSet;
+begin
+   Result := LOG_COLUMNS_ALWAYS_SHOWN + [logColNumberReceive, logColPrefixMult];
 end;
 
 end.

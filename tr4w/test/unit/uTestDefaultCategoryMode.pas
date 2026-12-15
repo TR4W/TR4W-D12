@@ -4,21 +4,27 @@ unit uTestDefaultCategoryMode;
 (* THE CATEGORY-MODE THE NEW CONTEST DIALOG OFFERS FIRST (NY4I, 2026-12-14:
   "In a contest that is a specific mode, we default to CW in the CATEGORY-MODE
   field. That seems silly ... If we cannot tell, then we should leave it blank
-  to hint the user select one").
+  to hint the user select one"; 2026-12-15: "fix the cause ... if not a
+  dedicated mode, then blank is ok (or mixed)").
 
-  What these pin -- TContestBase.DefaultCategoryMode, asked of the identity:
-  - a contest that credits one mode family answers it: CW (CQ WW CW, ARRL SS
-    CW), SSB (CQ WW SSB, ARRL SS SSB -- phone credits FM too and is still
-    SSB);
-  - a RTTY contest answers RTTY: the Weekly RTTY Test (WRT) pinned, the ARRL
-    RTTY Roundup, CQ WW RTTY;
-  - an FT contest answers DIGI: WW Digi, ARRL Digi, Batavia FT8;
-  - a contest of several mode families answers BLANK (cmUNSET), because the
-    Cabrillo mode of such an entry is the entrant's choice: the Salmon Run
-    (CW, phone, FM), Winter Field Day (every family);
-  - "no contest" and nil answer blank;
-  - EVERY registered contest answers without raising, never MIXED (nothing
-    derives it), and only a value the contest itself credits.
+  SINCE 2026-12-15 EVERY CONTEST STATES IT (TContestBase.DefaultCategoryMode;
+  the base raises EContestNotStated). What used to be pinned here and is now
+  pinned elsewhere:
+  - EACH CONTEST'S VALUE (CQ WW CW -> CW, the Salmon Run -> blank, ...) is
+    the MODE line of tr4w/test/unit/fixtures/log-columns-stated.txt,
+    compared for every contest by uTestLogColumnsStated -- the per-contest
+    CheckOffers pins of the derivation were deleted with it;
+  - "a contest that states nothing" is uTestLogColumnsStated's worklist;
+  - "no contest's identity answers blank" is gone: that identity is a plain
+    TContestBase and RAISES now (uTestLogColumnsStated pins it); the New
+    Contest dialog asks no contest when none is chosen (uNewContest).
+
+  What still holds and is pinned here:
+  - the Weekly RTTY Test offers RTTY (NY4I's screenshot showed CW);
+  - nil offers the blank;
+  - every contest that states a SINGLE mode (CW, SSB, FM, RTTY, DIGI) states
+    one it credits. cmUNSET and cmMIXED are deliberate statements of a
+    contest of several modes and need no check.
 
   What no unit test reaches: the dialog's combo box showing it. That is a
   bench item (docs/BENCH_QUEUE.md). *)
@@ -31,13 +37,9 @@ uses
 type
    TDefaultCategoryModeTests = class(TTestCase)
    protected
-      procedure Test_ASingleModeContestOffersItsMode;
       procedure Test_TheWeeklyRTTYTestOffersRTTY;
-      procedure Test_RTTYContestsOfferRTTYAndFTContestsDIGI;
-      procedure Test_AContestOfSeveralModesOffersTheBlank;
-      procedure Test_NoContestOffersTheBlank;
-      procedure Test_EveryContestOffersAModeItCredits;
-      procedure CheckOffers(const aId: string; aExpected: integer);
+      procedure Test_NilOffersTheBlank;
+      procedure Test_EveryStatedSingleModeIsOneTheContestCredits;
    public
       procedure RunAllTests; override;
    end;
@@ -51,103 +53,79 @@ uses
    uSettingsModel,
    VC,
    uContestBase,        (* TContestBase, ContestDefaultCategoryMode *)
+   uContestNotStated,   (* EContestNotStated *)
    uContestRegistry,    (* FindContestById, ContestIdentity, TContestIdentityList *)
    uTestRegisteredContests;  (* ContestsToWalk, ContestWho *)
 
-(* aExpected is Ord(tCategoryMode): the framework compares integers and
-  strings, and the message spells both values. *)
-procedure TDefaultCategoryModeTests.CheckOffers(const aId: string; aExpected: integer);
+(* NY4I's screenshot: the Weekly RTTY Test showed CW. *)
+procedure TDefaultCategoryModeTests.Test_TheWeeklyRTTYTestOffersRTTY;
 var
    h: TContestHandle;
    got: tCategoryMode;
 begin
-   if not FindContestById(aId, h) then
+   BeginTest('CATEGORY-MODE: the Weekly RTTY Test offers RTTY');
+   if not FindContestById('WRT', h) then
       begin
-      CheckTrue(False, aId + ' is a registered contest');
+      CheckTrue(False, 'WRT is a registered contest');
       Exit;
       end;
-   got := ContestIdentity(h).DefaultCategoryMode;
-   CheckEquals('[' + tCategoryModeSA[tCategoryMode(aExpected)] + ']',
+   try
+      got := ContestIdentity(h).DefaultCategoryMode;
+   except
+      on EContestNotStated do
+         begin
+         CheckTrue(False, 'WRT states its CATEGORY-MODE');
+         Exit;
+         end;
+   end;
+   CheckEquals('[' + tCategoryModeSA[cmRTTY] + ']',
                '[' + tCategoryModeSA[got] + ']',
-               aId + ' offers its CATEGORY-MODE');
+               'WRT offers RTTY');
 end;
 
-procedure TDefaultCategoryModeTests.Test_ASingleModeContestOffersItsMode;
+procedure TDefaultCategoryModeTests.Test_NilOffersTheBlank;
 begin
-   BeginTest('CATEGORY-MODE: a single-mode contest offers its mode');
-   CheckOffers('CQ-WW-CW', Ord(cmCW));
-   CheckOffers('ARRL-SS-CW', Ord(cmCW));
-   CheckOffers('CQ-WW-SSB', Ord(cmSSB));
-   CheckOffers('ARRL-SS-SSB', Ord(cmSSB));
-end;
-
-(* NY4I's screenshot: the Weekly RTTY Test showed CW. *)
-procedure TDefaultCategoryModeTests.Test_TheWeeklyRTTYTestOffersRTTY;
-begin
-   BeginTest('CATEGORY-MODE: the Weekly RTTY Test offers RTTY');
-   CheckOffers('WRT', Ord(cmRTTY));
-end;
-
-procedure TDefaultCategoryModeTests.Test_RTTYContestsOfferRTTYAndFTContestsDIGI;
-begin
-   BeginTest('CATEGORY-MODE: RTTY contests offer RTTY, FT contests DIGI');
-   CheckOffers('ARRL-RTTY', Ord(cmRTTY));
-   CheckOffers('CQ-WW-RTTY', Ord(cmRTTY));
-   CheckOffers('CQ-WPX-RTTY', Ord(cmRTTY));
-   CheckOffers('MAKROTHEN-RTTY', Ord(cmRTTY));
-   CheckOffers('URC-DX-RTTY', Ord(cmRTTY));
-   (* RTTY and PSK63 (its own UsesMode): two digital modes, so blank. *)
-   CheckOffers('RUS-WW-DIGI', Ord(cmUNSET));
-   CheckOffers('WWDIGI', Ord(cmDIGITAL));
-   CheckOffers('ARRL-DIGI', Ord(cmDIGITAL));
-   CheckOffers('BATAVIA-FT8', Ord(cmDIGITAL));
-end;
-
-(* THE RULE: several mode families is the entrant's choice, so the blank item
-  -- MIXED is never derived. *)
-procedure TDefaultCategoryModeTests.Test_AContestOfSeveralModesOffersTheBlank;
-begin
-   BeginTest('CATEGORY-MODE: a contest of several modes offers the blank');
-   CheckOffers('SALMON RUN', Ord(cmUNSET));
-   CheckOffers('WINTER FIELD DAY', Ord(cmUNSET));
-end;
-
-procedure TDefaultCategoryModeTests.Test_NoContestOffersTheBlank;
-begin
-   BeginTest('CATEGORY-MODE: no contest offers the blank');
-   CheckEquals(Ord(cmUNSET), Ord(ContestIdentity(NoContest).DefaultCategoryMode),
-               'NoContest''s identity offers the blank');
+   BeginTest('CATEGORY-MODE: nil (no contest) offers the blank');
    CheckEquals(Ord(cmUNSET), Ord(ContestDefaultCategoryMode(nil)),
                'nil offers the blank');
 end;
 
-(* A REGISTRY WALK: every contest answers, never MIXED, and an answer other
-  than the blank is a mode the contest credits. *)
-procedure TDefaultCategoryModeTests.Test_EveryContestOffersAModeItCredits;
+(* A REGISTRY WALK: a single mode a contest states is one it credits. A
+  contest that states nothing yet is uTestLogColumnsStated's worklist, not
+  this test's. *)
+procedure TDefaultCategoryModeTests.Test_EveryStatedSingleModeIsOneTheContestCredits;
 var
    contests: TContestIdentityList;
    k: integer;
    got: tCategoryMode;
+   stated: boolean;
    who: string;
 begin
-   BeginTest('CATEGORY-MODE: every contest offers a mode it credits');
+   BeginTest('CATEGORY-MODE: every stated single mode is one the contest credits');
    contests := ContestsToWalk;
    for k := 0 to High(contests) do
       begin
       who := ContestWho(contests[k]);
-      (* A raise is reported and that contest is checked no further: cmUNSET
-        matches no arm below. *)
       got := cmUNSET;
+      stated := True;
       try
          got := contests[k].DefaultCategoryMode;
       except
+         on EContestNotStated do
+            begin
+            stated := False;
+            end;
          on e: Exception do
             begin
+            stated := False;
             CheckTrue(False, who + ' raised ' + e.ClassName + ': ' + e.Message);
             end;
       end;
+      if not stated then
+         begin
+         Continue;
+         end;
 
-      CheckTrue(got <> cmMIXED, who + ' never offers MIXED');
       case got of
          cmCW:
             begin
@@ -178,12 +156,9 @@ end;
 
 procedure TDefaultCategoryModeTests.RunAllTests;
 begin
-   Test_ASingleModeContestOffersItsMode;
    Test_TheWeeklyRTTYTestOffersRTTY;
-   Test_RTTYContestsOfferRTTYAndFTContestsDIGI;
-   Test_AContestOfSeveralModesOffersTheBlank;
-   Test_NoContestOffersTheBlank;
-   Test_EveryContestOffersAModeItCredits;
+   Test_NilOffersTheBlank;
+   Test_EveryStatedSingleModeIsOneTheContestCredits;
 end;
 
 end.

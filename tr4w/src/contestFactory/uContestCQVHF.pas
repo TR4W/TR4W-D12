@@ -55,6 +55,9 @@ unit uContestCQVHF;
 interface
 
 uses
+   (* tCategoryMode -- DefaultCategoryMode. FIRST, so VC's names win, as in
+      uContestBase. *)
+   uSettingsModel,
    VC, uContestBase;
 
 type
@@ -132,6 +135,12 @@ type
                                      out aErrorMessage: string): boolean; override;
       (* A GRID WORD IS NEVER A CALL -- see TContestBase.MayBeACallsign. *)
       function MayBeACallsign(const aWord: string): boolean; override;
+   public
+      (* THE LOG GRID'S COLUMNS -- see TContestBase.LogColumns. *)
+      function LogColumns: TLogColumnSet; override;
+      (* THE NEW CONTEST DIALOG'S CATEGORY-MODE -- see
+         TContestBase.DefaultCategoryMode. *)
+      function DefaultCategoryMode: tCategoryMode; override;
    end;
 
 implementation
@@ -379,6 +388,21 @@ end;
 function TContestCQVHF.HasGridSquareMultiplier: boolean;
 begin
    Result := True;
+end;
+
+(* THE LOG GRID'S COLUMNS -- see TContestBase.LogColumns (NY4I,
+   2026-12-15: stated, never a default): the received grid. *)
+function TContestCQVHF.LogColumns: TLogColumnSet;
+begin
+   Result := LOG_COLUMNS_ALWAYS_SHOWN + [logColQTH];
+end;
+
+(* THE NEW CONTEST DIALOG'S CATEGORY-MODE -- see
+   TContestBase.DefaultCategoryMode. Blank: several modes, and no rules text in the tree says whether
+   the sponsor has a mode category (an FM-only entry is recalled, not read). *)
+function TContestCQVHF.DefaultCategoryMode: tCategoryMode;
+begin
+   Result := cmUNSET;
 end;
 
 initialization

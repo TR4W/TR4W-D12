@@ -375,8 +375,8 @@ type
          state, and an operator who never chooses one exports CATEGORY-MODE:
          CW. A rule that reads this must say what it does with cmCW.
          SINCE 2026-12-14 the New Contest dialog offers the contest's
-         DefaultCategoryMode, which is cmUNSET (blank) for a contest of
-         several modes, so a new log may now hold cmUNSET too -- a rule that
+         DefaultCategoryMode, which a contest of several modes may state as
+         cmUNSET (blank), so a new log may now hold cmUNSET too -- a rule that
          reads this must say what it does with that as well. *)
       MyCategoryMode: tCategoryMode;
 
@@ -2522,20 +2522,23 @@ type
          scores, refuses or exports by it. AN IDENTITY FACT, asked of
          ContestIdentity, never of Station.
 
-         THE BASE DERIVES IT FROM THE CONTEST'S OWN UsesMode, probed with
-         real submodes only (never eNoMode or eData, which mean "some
-         submode" and always pass): CW credited alone -> cmCW; phone alone
-         -> cmSSB (cmFM when SSB is refused and FM credited); digital alone
-         -> cmRTTY when only RTTY submodes are credited, cmDIGITAL when no
-         RTTY submode is; ANYTHING ELSE IS cmUNSET (the blank item) -- several
-         mode families, RTTY beside other digital modes, or the base's
-         every-mode answer, which is "cannot tell".
+         STATED BY EVERY CONTEST (NY4I, 2026-12-15: "fix the cause ... if not
+         a dedicated mode, then blank is ok (or mixed)"). THE BASE HAS NO
+         ANSWER: it raises uContestNotStated.EContestNotStated naming the
+         class, and uTestLogColumnsStated's registry walk names every contest
+         that states nothing. Until then the base DERIVED it from UsesMode,
+         which gave a contest that states no modes the blank whether or not
+         it was a one-mode contest -- the cause being fixed.
 
-         A contest that states no modes (MODES_NOT_YET_STATED) therefore
-         answers blank unless it overrides this. An override states the
-         sponsor's single mode and changes nothing else -- stating UsesMode
-         instead would make its other modes automatic X-QSOs. Pinned by
-         uTestDefaultCategoryMode. *)
+         A contest of one sponsor mode states it: cmCW, cmSSB, cmFM, cmRTTY,
+         cmDIGITAL. A contest of several modes states cmUNSET (the blank
+         item, "the operator chooses") or cmMIXED; both are deliberate
+         statements, never a fallback. Stating UsesMode instead of this would
+         make a contest's other modes automatic X-QSOs, so this states the
+         hint and nothing else. Pinned per contest by the MODE lines of
+         test/unit/fixtures/log-columns-stated.txt, and by
+         uTestDefaultCategoryMode (a stated single mode is one the contest
+         credits). *)
       function DefaultCategoryMode: tCategoryMode; virtual;
 
       (* DOES THIS QSO EARN A MULTIPLIER OF THIS KIND AT ALL? -- M8,
@@ -3051,9 +3054,6 @@ type
          ChecksQTHAgainstDomesticFile, below, which defaults to this answer. *)
       function HasDomesticMultiplier: boolean; virtual;
 
-      (* THE EXCHANGE RULES THE ENGINE DECIDED BY THE SESSION'S SHAPE -- M11
-         S7, 2026-10-14 (docs/CONTEST_FACTORY_M11_PLAN.md S7).
-
       (* IS A RECEIVED QTH CHECKED AGAINST THE SESSION'S DOMESTIC TABLE? --
          2026-12-15 (WRT; NY4I's option B).
 
@@ -3077,6 +3077,9 @@ type
          every typed QTH is refused. Pinned over the registry by
          uTestContestWRT, with the closed set of such contests (WRT). *)
       function ChecksQTHAgainstDomesticFile: boolean; virtual;
+
+      (* THE EXCHANGE RULES THE ENGINE DECIDED BY THE SESSION'S SHAPE -- M11
+         S7, 2026-10-14 (docs/CONTEST_FACTORY_M11_PLAN.md S7).
 
          Each was a test of ContestSession.Exchange outside the four shape
          machines: a sponsor's decision written as "the exchange is spelled
@@ -4221,6 +4224,39 @@ type
          zone heading, ColumnsArray's text itself never changes. *)
       property PrefixColumnHeading: string read GetPrefixColumnHeading;
 
+      (* THE LOG GRID COLUMNS THIS CONTEST SHOWS, AT ITS STATION -- STATED BY
+         EVERY CONTEST (NY4I, 2026-12-15: "there are no defaults in the log
+         grid except callsign and whatever the domestic multiplier is. That
+         should be explicitly stated or we get default cases";
+         docs/LOG_COLUMNS_DESIGN.md).
+
+         THE BASE HAS NO ANSWER: it raises uContestNotStated.EContestNotStated
+         naming the class. A contest that states nothing fails
+         uTestLogColumnsStated's registry walk; it never inherits a set.
+
+         THE SET IS EVERYTHING THE CONTEST SHOWS, the fixed columns included.
+         The convention is LOG_COLUMNS_ALWAYS_SHOWN (VC) plus the contest's
+         own: `Result := LOG_COLUMNS_ALWAYS_SHOWN + [logColName, logColQTH];`.
+         The constant names the twelve every contest shows today (band, date,
+         time, sent serial, CALLSIGN, points, mults, computer id, S&P, dupe,
+         frequency, operator) once, instead of a copy of twelve names in
+         every contest; a contest that unions it has still stated them.
+         MainUnit writes
+         only the columns outside that constant, so every statement must hold
+         all of it -- pinned.
+
+         logColQTC IS NEVER IN IT: the QTC column follows the operator's QTC
+         ENABLE, a preference and not a contest fact, and SetColumnsWidth
+         applies it itself. Pinned.
+
+         A STATION-DEPENDENT SET decides from this object's Station with the
+         SAME private predicate the contest's other answers use (for example
+         its HasDXMultiplier's), so the column and the rule cannot disagree.
+         Ask an object ActiveContest handed out, never ContestIdentity, which
+         has no station. The exact sets every contest states at every roster
+         station are pinned by test/unit/fixtures/log-columns-stated.txt. *)
+      function LogColumns: TLogColumnSet; virtual;
+
       (* DOES THE ZONE SLOT OF THE SENT EXCHANGE HOLD A STATION ZONE? --
          2026-11-12. True unless the contest sends a licence year there (it
          states a ReceivedYearKind): then the slot holds the year from MY
@@ -4849,7 +4885,8 @@ function DigitalSubmodeAllowed(aExtMode: ExtendedModeType;
 function ContestOpenNoticeOf(aContest: TContestBase; aCurrentYear: integer): string;
 
 (* THE CATEGORY-MODE aContest OFFERS FIRST -- see
-   TContestBase.DefaultCategoryMode. nil (no contest) is cmUNSET. *)
+   TContestBase.DefaultCategoryMode. nil (no contest) is cmUNSET; a contest
+   that states nothing RAISES, as the method does -- this never swallows it. *)
 function ContestDefaultCategoryMode(aContest: TContestBase): tCategoryMode;
 
 (* THE RECEIVED EXCHANGE'S SHAPE aContest DECLARES -- see
@@ -5263,6 +5300,12 @@ function ContestSelfSpotMinimumMinutes(aContest: TContestBase): integer;
    the active contest; a caller already holding the object asks it here. *)
 function ContestHasDomesticMultiplier(aContest: TContestBase): boolean;
 
+(* IS aContest's RECEIVED QTH CHECKED AGAINST THE DOMESTIC TABLE? -- see
+   TContestBase.ChecksQTHAgainstDomesticFile (2026-12-15, WRT). nil answers
+   False, as ContestHasDomesticMultiplier does: the classless DUMMYCONTEST
+   takes any text. LOGDOM's TDomQTHTable.GetDomQTH is its reader. *)
+function ContestChecksQTHAgainstDomesticFile(aContest: TContestBase): boolean;
+
 (* IS aContest's RECEIVED QTH AN ARRL SECTION? -- issue 266, 2026-11-10.
    True exactly where the contest looks its QTH up in arrlsect.dom (the ARRL
    and RAC section list): then the QSO's DomesticQTH is a section key and
@@ -5300,12 +5343,6 @@ procedure ImportDomesticQTH(const aSession: TADIFImportSession;
    NO DomesticQTH -- it stored the text itself until M5, so a serial, a zone,
    'DARC' or 'FN31' became a QTH (and, in a QSO party, part of the dupe key).
    The received text stays in ExchString. A session with no lookup keeps
-(* IS aContest's RECEIVED QTH CHECKED AGAINST THE DOMESTIC TABLE? -- see
-   TContestBase.ChecksQTHAgainstDomesticFile (2026-12-15, WRT). nil answers
-   False, as ContestHasDomesticMultiplier does: the classless DUMMYCONTEST
-   takes any text. LOGDOM's TDomQTHTable.GetDomQTH is its reader. *)
-function ContestChecksQTHAgainstDomesticFile(aContest: TContestBase): boolean;
-
    aText as written, as ImportDomesticQTH does. Called where no QTH tag or
    ARRL_SECT names the QTH: ImportDomesticQTHWords and ARRL 160's import. *)
 procedure ImportDerivedDomesticQTH(const aSession: TADIFImportSession;
@@ -5402,6 +5439,14 @@ function ContestPerQSOExchangeLeadsWithSerial(aContest: TContestBase): boolean;
    classless DUMMYCONTEST ran UnknownExchange, which had no arm. Start-up
    (uProgramMain) asks it of the open contest. *)
 function ContestReceivedExchangeFields(aContest: TContestBase): ExchangeInformationRecord;
+
+(* THE LOG GRID COLUMNS aContest SHOWS -- see TContestBase.LogColumns.
+   nil (no contest: ActiveContest has no object for it) is
+   LOG_COLUMNS_ALWAYS_SHOWN alone, which is what SetColumnsWidth enabled for
+   it before contests stated their columns: no field, no prefix or DX
+   multiplier. That is the answer for NO contest, not a default for a
+   contest; a contest that states nothing RAISES, as the method does. *)
+function ContestLogColumns(aContest: TContestBase): TLogColumnSet;
 
 (* THE RECEIVED FIELDS aQso HOLDS A VALUE FOR -- the one statement of "this
    field is unset" (2026-11-25). Its readers: the ADIF export
@@ -5653,6 +5698,9 @@ uses
    SysUtils,
    (* RegexMatches -- StartUpFieldValueAccepted. *)
    uRegex,
+   (* RaiseContestNotStated -- the base's answer to a fact every contest must
+      state itself (LogColumns, DefaultCategoryMode). A leaf: SysUtils only. *)
+   uContestNotStated,
    (* ContestId -- the contest's stored name, which the name fallbacks
       answer (Q108 S2). *)
    uContestRegistry,
@@ -6992,6 +7040,18 @@ begin
       end;
 end;
 
+function ContestChecksQTHAgainstDomesticFile(aContest: TContestBase): boolean;
+begin
+   if aContest = nil then
+      begin
+      Result := False;
+      end
+   else
+      begin
+      Result := aContest.ChecksQTHAgainstDomesticFile;
+      end;
+end;
+
 function ContestQTHIsAnARRLSection(aContest: TContestBase): boolean;
 begin
    if aContest = nil then
@@ -7040,18 +7100,6 @@ begin
              (domesticQTH <> '');
    if Result then
       begin
-function ContestChecksQTHAgainstDomesticFile(aContest: TContestBase): boolean;
-begin
-   if aContest = nil then
-      begin
-      Result := False;
-      end
-   else
-      begin
-      Result := aContest.ChecksQTHAgainstDomesticFile;
-      end;
-end;
-
       aExch.DomesticQTH := ShortString(domesticQTH);
       aExch.DomMultQTH := ShortString(multiplier);
       end;
@@ -7356,6 +7404,25 @@ begin
       begin
       Result := aContest.ReceivedExchangeFields;
       end;
+end;
+
+function ContestLogColumns(aContest: TContestBase): TLogColumnSet;
+begin
+   if aContest = nil then
+      begin
+      Result := LOG_COLUMNS_ALWAYS_SHOWN;
+      end
+   else
+      begin
+      Result := aContest.LogColumns;
+      end;
+end;
+
+(* See the declaration: every contest states its own, so the base raises. *)
+function TContestBase.LogColumns: TLogColumnSet;
+begin
+   RaiseContestNotStated(ClassName, 'log columns');
+   Result := [];
 end;
 
 function ContestReceivesGridSquareExchange(aContest: TContestBase): boolean;
@@ -8164,85 +8231,13 @@ begin
 end;
 
 function TContestBase.DefaultCategoryMode: tCategoryMode;
-const
-   (* Every real digital submode -- not eNoMode, eData, eData_R or eData_FM,
-      which DigitalSubmodeAllowed passes for every contest. *)
-   DIGITAL_PROBES: TExtendedModeSet = [eRTTY, eRTTY_R, eFT8, eFT4, eFT2,
-                                       eJT65, ePSK31, ePSK63, ePSK_R, eMFSK,
-                                       eJS8, eFST4, eFST4W, eJTTY];
-var
-   creditsCW:           boolean;
-   creditsSSB:          boolean;
-   creditsFM:           boolean;
-   creditsRTTY:         boolean;
-   creditsOtherDigital: boolean;
-   families:            integer;
-   e:                   ExtendedModeType;
 begin
-   (* See the declaration. *)
+   (* See the declaration: every contest states its own, so the base raises.
+      The derivation from UsesMode that stood here until 2026-12-15 survives
+      only as the test reference uTestLogColumnsDump.DerivedCategoryMode,
+      which seeded the fixture. *)
+   RaiseContestNotStated(ClassName, 'category mode');
    Result := cmUNSET;
-
-   creditsCW  := UsesMode(CW, eCW);
-   creditsSSB := UsesMode(Phone, eSSB);
-   creditsFM  := UsesMode(FM, eFM) or UsesMode(Phone, eFM);
-
-   creditsRTTY         := False;
-   creditsOtherDigital := False;
-   for e := Low(ExtendedModeType) to High(ExtendedModeType) do
-      begin
-      if (e in DIGITAL_PROBES) and UsesMode(Digital, e) then
-         begin
-         if e in RTTY_SUBMODES then
-            begin
-            creditsRTTY := True;
-            end
-         else
-            begin
-            creditsOtherDigital := True;
-            end;
-         end;
-      end;
-
-   families := 0;
-   if creditsCW then
-      begin
-      Inc(families);
-      end;
-   if creditsSSB or creditsFM then
-      begin
-      Inc(families);
-      end;
-   if creditsRTTY or creditsOtherDigital then
-      begin
-      Inc(families);
-      end;
-
-   (* Several families, or none: the operator chooses. *)
-   if families <> 1 then
-      begin
-      Exit;
-      end;
-
-   if creditsCW then
-      begin
-      Result := cmCW;
-      end
-   else if creditsSSB then
-      begin
-      Result := cmSSB;
-      end
-   else if creditsFM then
-      begin
-      Result := cmFM;
-      end
-   else if creditsRTTY and (not creditsOtherDigital) then
-      begin
-      Result := cmRTTY;
-      end
-   else if creditsOtherDigital and (not creditsRTTY) then
-      begin
-      Result := cmDIGITAL;
-      end;
 end;
 
 function TContestBase.CountsAsMultiplier(const aQso: ContestExchange;
@@ -8445,16 +8440,16 @@ begin
    (* The contest's own statements, composed -- see the declaration. *)
    Result := UsesDomesticFile                or
              HasGridSquareMultiplier         or
+             HasGridFieldMultiplier          or
+             DomesticQTHReplacesDXMultiplier or
+             DomesticQTHIsNeverAGrid;
+end;
+
 function TContestBase.ChecksQTHAgainstDomesticFile: boolean;
 begin
    (* Where a domestic multiplier is counted, and nowhere else -- see the
       declaration. *)
    Result := HasDomesticMultiplier;
-end;
-
-             HasGridFieldMultiplier          or
-             DomesticQTHReplacesDXMultiplier or
-             DomesticQTHIsNeverAGrid;
 end;
 
 function TContestBase.StripsRoverCountyFromCall: boolean;

@@ -1476,20 +1476,36 @@ the target shape, the M-step migration order and the open questions.
   Kinds built: count-and-letter class, domestic QTH with literals. A
   name/free-word kind would match anything: none until a contest needs one.
   A caller asks `ActiveContest` (a later shape may depend on `Station`).
-- **THE NEW CONTEST DIALOG'S CATEGORY-MODE IS THE CONTEST'S HINT
-  (2026-12-14, NY4I: "If we cannot tell, then we should leave it blank").**
-  `TContestBase.DefaultCategoryMode: tCategoryMode` (public virtual; nil-safe
-  `ContestDefaultCategoryMode`), asked by `uNewContest.ApplyContestChoice` on
-  every contest change through `frmNewContest.ChooseCategoryMode`; the row
-  starts blank. The base derives it from the class's OWN `UsesMode`, probed
-  with real submodes (never eNoMode/eData): one family -> CW / SSB / FM;
-  digital only -> RTTY (only RTTY submodes) or DIGI (no RTTY submode); else
-  `cmUNSET`. MIXED is never derived. A contest in `MODES_NOT_YET_STATED`
-  answers blank unless it overrides -- eight do (ARRL RTTY Roundup, CQ WPX
-  RTTY, NAQP RTTY, NA Sprint RTTY, Makrothen RTTY: RTTY; WW Digi, ARRL
-  Digi, Batavia FT8: DIGI). Never state `UsesMode` just to get a default -- it makes the other
-  modes X-QSOs. A blank saved CATEGORY-MODE is `cmUNSET`, which the Salmon
-  Run's W7DX single-mode bonus reads as "no bonus". `uTestDefaultCategoryMode`.
+- **EVERY CONTEST STATES ITS LOG COLUMNS AND ITS CATEGORY-MODE, AND THE BASE
+  HAS NO ANSWER (NY4I, 2026-12-15: "there are no defaults in the log grid
+  except callsign and whatever the domestic multiplier is. That should be
+  explicitly stated or we get default cases"; of CATEGORY-MODE "fix the cause
+  ... if not a dedicated mode, then blank is ok (or mixed)").** Two public
+  virtuals, `LogColumns: TLogColumnSet` and `DefaultCategoryMode:
+  tCategoryMode`; the base RAISES `uContestNotStated.EContestNotStated`
+  (a leaf unit: uContestBase's interface has no SysUtils). `LogColumns` is
+  the FULL set, written `LOG_COLUMNS_ALWAYS_SHOWN + [...]` (VC; the twelve
+  fixed columns named once), never `logColQTC` (the operator's QTC ENABLE);
+  station-dependent sets ask the same private predicate as the contest's
+  other answers. `MainUnit.SetColumnsWidth` asks the nil-safe
+  `ContestLogColumns(ActiveContest(Contest))` (nil = the fixed twelve) and
+  still writes only the columns outside the constant. `DefaultCategoryMode`
+  is the New Contest dialog's hint (an identity fact; `cmUNSET` and
+  `cmMIXED` are deliberate statements of a several-mode contest);
+  `uNewContest` gives `cmUNSET` when NO contest is chosen and lets a real
+  contest's raise through. The UsesMode derivation and phase A's
+  `ComputedLogColumns` and the stopgap `ShowsPrefixColumn` are DELETED; the
+  derivations survive only as test references in `uTestLogColumnsDump`, which
+  writes `log-columns-today.txt`, the fixture's one-time seed.
+  `uTestLogColumnsStated` is the gate: the worklist (one line per fact naming
+  every contest that states nothing), the invariants, and the exhaustive pin
+  against `test/unit/fixtures/log-columns-stated.txt` (never regenerate it to
+  clear a failure; a deviation is edited in under a `#` reason line).
+  `SetColumnsWidth` runs at start-up BEFORE the `/EXPORT` and `/MATRIX` halts,
+  so a contest that states no columns stops every headless run too. Never
+  state `UsesMode` just to get a mode -- it makes the other modes X-QSOs. A
+  blank saved CATEGORY-MODE is `cmUNSET`, which the Salmon Run's W7DX
+  single-mode bonus reads as "no bonus". `docs/LOG_COLUMNS_DESIGN.md`.
 - **A CALL HISTORY FILE'S PREFILL IS THE CONTEST'S (2026-11-07, NY4I, for
   Sweepstakes).** `TContestBase.CallHistoryFields: TCallHistoryFields`
   (base `nil` = reads no file) names the N1MM call-history fields a row

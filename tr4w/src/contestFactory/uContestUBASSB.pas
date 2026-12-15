@@ -58,10 +58,17 @@ unit uContestUBASSB;
 interface
 
 uses
+   (* tCategoryMode -- DefaultCategoryMode. FIRST, so VC's names win, as in
+      uContestBase. *)
+   uSettingsModel,
    VC, uContestBase;
 
 type
    TContestUBASSB = class(TContestBase)
+   public
+      (* LOG COLUMNS AND CATEGORY-MODE -- see TContestBase. *)
+      function LogColumns: TLogColumnSet; override;
+      function DefaultCategoryMode: tCategoryMode; override;
    protected
       (* PROTECTED, MATCHING THE BASE -- callers use the properties,
          descendants override the getters. Every getter below states
@@ -449,6 +456,26 @@ end;
 function TContestUBASSB.UsesDomesticFile: boolean;
 begin
    Result := Station.MyCountry <> 'ON';
+end;
+
+(* THE LOG GRID'S COLUMNS -- see TContestBase.LogColumns:
+   the received serial and QTH and the DX multiplier, and the
+   prefix multiplier for an entrant outside Belgium (HasPrefixMultiplier). *)
+function TContestUBASSB.LogColumns: TLogColumnSet;
+begin
+   Result := LOG_COLUMNS_ALWAYS_SHOWN + [logColNumberReceive, logColDXMult, logColQTH];
+   if HasPrefixMultiplier then
+      begin
+      Include(Result, logColPrefixMult);
+      end;
+end;
+
+(* THE NEW CONTEST DIALOG'S CATEGORY-MODE -- see
+   TContestBase.DefaultCategoryMode.
+   SSB: the UBA DX SSB weekend, by its id. *)
+function TContestUBASSB.DefaultCategoryMode: tCategoryMode;
+begin
+   Result := cmSSB;
 end;
 
 initialization

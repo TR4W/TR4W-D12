@@ -113,6 +113,9 @@ unit uContestRusWWDigi;
 interface
 
 uses
+   (* tCategoryMode -- DefaultCategoryMode. FIRST, so VC's names win, as in
+      uContestBase. *)
+   uSettingsModel,
    VC, uContestBase;
 
 const
@@ -121,6 +124,10 @@ const
 
 type
    TContestRusWWDigi = class(TContestBase)
+   public
+      (* LOG COLUMNS AND CATEGORY-MODE -- see TContestBase. *)
+      function LogColumns: TLogColumnSet; override;
+      function DefaultCategoryMode: tCategoryMode; override;
    protected
       function GetDisplayName: string; override;
       function GetSchedule: string; override;
@@ -521,6 +528,22 @@ begin
       begin
       StateDigitalMessages(aSession, 'TEST', '599', ['#'], ['NR']);
       end;
+end;
+
+(* THE LOG GRID'S COLUMNS -- see TContestBase.LogColumns:
+   the received serial or oblast, and the DX multiplier. *)
+function TContestRusWWDigi.LogColumns: TLogColumnSet;
+begin
+   Result := LOG_COLUMNS_ALWAYS_SHOWN + [logColNumberReceive, logColDXMult, logColQTH];
+end;
+
+(* THE NEW CONTEST DIALOG'S CATEGORY-MODE -- see
+   TContestBase.DefaultCategoryMode.
+   Blank: the sponsor has MIXED, RTTY and BPSK categories
+   (docs/ContestRules/RUS-WW-DIGI), so the entrant picks. *)
+function TContestRusWWDigi.DefaultCategoryMode: tCategoryMode;
+begin
+   Result := cmUNSET;
 end;
 
 initialization

@@ -58,10 +58,17 @@ unit uContestSACSSB;
 interface
 
 uses
+   (* tCategoryMode -- DefaultCategoryMode. FIRST, so VC's names win, as in
+      uContestBase. *)
+   uSettingsModel,
    VC, uContestBase;
 
 type
    TContestSACSSB = class(TContestBase)
+   public
+      (* LOG COLUMNS AND CATEGORY-MODE -- see TContestBase. *)
+      function LogColumns: TLogColumnSet; override;
+      function DefaultCategoryMode: tCategoryMode; override;
    protected
       (* PROTECTED, MATCHING THE BASE -- callers use the properties,
          descendants override the getters. Every getter below states
@@ -381,6 +388,32 @@ begin
       begin
       Result := CQCountryMode;
       end;
+end;
+
+(* THE LOG GRID'S COLUMNS -- see TContestBase.LogColumns:
+   the received serial, and the multiplier the entrant counts:
+   the DX country for a Scandinavian, else the Scandinavian district
+   (CountsDXMultiplier, the predicate HasDXMultiplier and
+   HasPrefixMultiplier answer from). *)
+function TContestSACSSB.LogColumns: TLogColumnSet;
+begin
+   Result := LOG_COLUMNS_ALWAYS_SHOWN + [logColNumberReceive];
+   if CountsDXMultiplier then
+      begin
+      Include(Result, logColDXMult);
+      end
+   else
+      begin
+      Include(Result, logColPrefixMult);
+      end;
+end;
+
+(* THE NEW CONTEST DIALOG'S CATEGORY-MODE -- see
+   TContestBase.DefaultCategoryMode.
+   SSB: the SAC SSB weekend, by its id. *)
+function TContestSACSSB.DefaultCategoryMode: tCategoryMode;
+begin
+   Result := cmSSB;
 end;
 
 initialization

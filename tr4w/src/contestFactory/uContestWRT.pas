@@ -100,6 +100,9 @@ unit uContestWRT;
 interface
 
 uses
+   (* tCategoryMode -- DefaultCategoryMode. FIRST, so VC's names win, as in
+      uContestBase. *)
+   uSettingsModel,
    VC, uContestBase;
 
 const
@@ -108,6 +111,10 @@ const
 
 type
    TContestWRT = class(TContestBase)
+   public
+      (* LOG COLUMNS AND CATEGORY-MODE -- see TContestBase. *)
+      function LogColumns: TLogColumnSet; override;
+      function DefaultCategoryMode: tCategoryMode; override;
    protected
       function GetDisplayName: string; override;
       function GetSchedule: string; override;
@@ -174,6 +181,9 @@ type
       (* THE EXCHANGE CARRIES A STATE (or a DX prefix); the readiness check
          then asks for MY STATE. *)
       function ExchangeCarriesDomesticQTH: boolean; override;
+      (* THE STATE IS CHECKED AGAINST naqp.dom, AND COUNTS NOTHING -- see the
+         header and TContestBase.ChecksQTHAgainstDomesticFile. *)
+      function ChecksQTHAgainstDomesticFile: boolean; override;
    end;
 
 implementation
@@ -181,9 +191,6 @@ implementation
 uses
    uDigitalContestMessages,
    SysUtils,
-      (* THE STATE IS CHECKED AGAINST naqp.dom, AND COUNTS NOTHING -- see the
-         header and TContestBase.ChecksQTHAgainstDomesticFile. *)
-      function ChecksQTHAgainstDomesticFile: boolean; override;
    uExchangeFields,
    uCabrilloExchange,
    uADIFExchange,
@@ -306,6 +313,11 @@ begin
    Result := True;
 end;
 
+function TContestWRT.ChecksQTHAgainstDomesticFile: boolean;
+begin
+   Result := True;
+end;
+
 function TContestWRT.GetADIFSentExchange(const aMy: TMyStationExchange;
                                          const aQso: ContestExchange): string;
 begin
@@ -313,11 +325,6 @@ begin
 end;
 
 function TContestWRT.GetCabrilloSentExchange(const aMy: TMyStationExchange;
-function TContestWRT.ChecksQTHAgainstDomesticFile: boolean;
-begin
-   Result := True;
-end;
-
                                              const aQso: ContestExchange;
                                              const aCtx: TCabrilloQSOContext): string;
 begin
@@ -358,6 +365,10 @@ procedure TContestWRT.DescribeSession(const aStation: TStationContext;
                                       aSession: TSessionDefaults);
 begin
    aSession.Mode := Digital;
+   (* "W/VE - Name and State; DX - Name and Country Prefix": the countries
+      whose stations send a state or province, so their QTH is checked
+      against naqp.dom and every other call's is taken as typed. *)
+   aSession.AddDomesticCountries(DomesticCountriesKVEKH6KL);
 end;
 
 (* MY NAME, THEN MY STATE -- which holds a W/VE entrant's state or province,
@@ -365,10 +376,6 @@ end;
    Country Prefix". *)
 procedure TContestWRT.DescribeNewContestPrompts(aPrompts: TNewContestPrompts);
 begin
-   (* "W/VE - Name and State; DX - Name and Country Prefix": the countries
-      whose stations send a state or province, so their QTH is checked
-      against naqp.dom and every other call's is taken as typed. *)
-   aSession.AddDomesticCountries(DomesticCountriesKVEKH6KL);
    aPrompts.AskField(ncfMyName);
    aPrompts.AskFieldWithComment(SNewContestEnterNameAndQTH, ncfMyState);
 end;
@@ -414,6 +421,22 @@ procedure TContestWRT.DescribeDigitalMessages(const aStation: TStationContext;
 begin
    StateDigitalMessages(aSession, 'WRT', '', [UpperCase(aStation.MyName), '&'],
                         ['NAME', 'QTH']);
+end;
+
+(* THE LOG GRID'S COLUMNS -- see TContestBase.LogColumns:
+   the received name and QTH -- no prefix column, NY4I's ruling
+   of 2026-12-15. *)
+function TContestWRT.LogColumns: TLogColumnSet;
+begin
+   Result := LOG_COLUMNS_ALWAYS_SHOWN + [logColName, logColQTH];
+end;
+
+(* THE NEW CONTEST DIALOG'S CATEGORY-MODE -- see
+   TContestBase.DefaultCategoryMode.
+   RTTY: an RTTY contest, as UsesMode credits. *)
+function TContestWRT.DefaultCategoryMode: tCategoryMode;
+begin
+   Result := cmRTTY;
 end;
 
 initialization
