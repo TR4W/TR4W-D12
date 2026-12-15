@@ -57,3 +57,14 @@ each band)". DXLog.net's definition (`Contest\WRT.txt`, updated 2026-07-31) agre
 - ADIF `CONTEST_ID`: none exists in the ADIF 3.1.6 Contest_ID enumeration (checked
   2026-11-22), so TR4W writes and matches its own id, `WRT`.
 - WA7BNM reference: not looked up (0).
+- Domestic file: `naqp` (`naqp.dom`, which INCLUDEs `S50.DOM`) -- NY4I,
+  2026-12-15, after `IA TED` typed for W8UI logged name IA, QTH TED. It only
+  VALIDATES a W/VE station's state or province: the state is still NO
+  multiplier (the worked call is). TR4W splits the two questions for this:
+  `ChecksQTHAgainstDomesticFile` is True for WRT while `UsesDomesticFile` and
+  `HasDomesticMultiplier` stay False, so nothing flags, counts or shows a
+  domestic multiplier and Cabrillo and ADIF write the state as typed. The
+  domestic countries are K, VE, KH6 and KL; any other call's country prefix
+  is taken as typed. `FL TOM` reads as `TOM FL`; `TED XX` is refused. D7
+  never had this contest. The CWT (`uContestCWOps`) is not changed: its
+  exchange may carry a member number.

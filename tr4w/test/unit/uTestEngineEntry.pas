@@ -53,7 +53,13 @@ function Enter(const aCall: string; const aExch: string; var aRX: ContestExchang
    contest, its domestic countries, its domestic file in the table and named
    in the setting ('' for a contest with none), and a station in the USA. *)
 procedure SetUpSession(aContest: ContestType; const aCountries: array of string;
-                       const aDomFile: string);
+                       const aDomFile: string); overload;
+
+(* THE SAME, FOR A CONTEST BY ITS HANDLE -- a contest registered by its id
+   has no ContestType member (WRT, 2026-12-15). The ContestType form
+   delegates here. *)
+procedure SetUpSession(aContest: TContestHandle; const aCountries: array of string;
+                       const aDomFile: string); overload;
 
 (* Everything SetUpSession saved, put back. *)
 procedure RestoreSession;
@@ -109,6 +115,12 @@ end;
 
 procedure SetUpSession(aContest: ContestType; const aCountries: array of string;
                        const aDomFile: string);
+begin
+   SetUpSession(ContestHandleOf(aContest), aCountries, aDomFile);
+end;
+
+procedure SetUpSession(aContest: TContestHandle; const aCountries: array of string;
+                       const aDomFile: string);
 var
    i: integer;
 begin
@@ -144,7 +156,7 @@ begin
    Settings.Contest.DomesticFilename := aDomFile;
    Settings.My.DeriveCountry('K');
 
-   Contest := ContestHandleOf(aContest);
+   Contest := aContest;
    ReleaseActiveContest;
 end;
 

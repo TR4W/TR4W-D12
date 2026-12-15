@@ -302,17 +302,24 @@ begin
   strU(InputString);
 
   (* ONE ActiveContest FOR THE WHOLE LOOKUP -- M11 S6 part 2. The
-    no-domestic exit asks the contest (HasDomesticMultiplier; it was the
-    session's DoingDomesticMults, a field read) and so does the rule below,
-    on the same object. A domestic contest makes the one fetch it made
-    since part 1, moved up to here; a contest with no domestic multiplier
-    now makes one where the field read cost nothing -- per domestic-QTH
-    lookup in live entry, not per rescored QSO (the rescore reaches this
-    only for a slash call under a QSO-party exchange). The callers
-    (FoundDomesticQTH's, live entry and the parse shapes) hold no contest
-    object to hand down. *)
+    take-it-as-typed exit asks the contest and so does the rule below, on
+    the same object. A domestic contest makes the one fetch it made since
+    part 1, moved up to here; a contest that checks no QTH makes one where
+    the old field read cost nothing -- per domestic-QTH lookup in live
+    entry, not per rescored QSO (the rescore reaches this only for a slash
+    call under a QSO-party exchange). The callers (FoundDomesticQTH's, live
+    entry and the parse shapes) hold no contest object to hand down.
+
+    THE EXIT ASKS ChecksQTHAgainstDomesticFile, NOT HasDomesticMultiplier
+    (2026-12-15, WRT): the two are the same answer for every contest but
+    WRT, whose state is checked against naqp.dom and counts nothing. Below
+    the exit nothing assumes a domestic multiplier: the base rule answers
+    dqaLookUpDomesticFile and writes nothing, and the file lookup fills
+    Multiplier with the entry's key, which only a contest that counts a
+    domestic multiplier ever reads (SetMultFlags asks HasDomesticMultiplier
+    before it). *)
   contestRules := ActiveContest(Contest);
-  if not ContestHasDomesticMultiplier(contestRules) then
+  if not ContestChecksQTHAgainstDomesticFile(contestRules) then
      begin
      QTH := InputString;
      GetDomQTH := True;

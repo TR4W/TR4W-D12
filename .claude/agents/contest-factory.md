@@ -690,6 +690,20 @@ the target shape, the M-step migration order and the open questions.
   `PinnedUsesFile` (no count, since Q108 S1). A
   contest that answers True must state NO shape -- pinned. It CANNOT be
   derived from the domestic file name (plan 2.6).
+- **"IS A TYPED QTH CHECKED" IS NOT "IS A DOMESTIC MULTIPLIER COUNTED"
+  (2026-12-15, WRT, NY4I's option B).** `ChecksQTHAgainstDomesticFile`
+  (base: `HasDomesticMultiplier`; nil-safe `ContestChecksQTHAgainstDomesticFile`)
+  is the ONLY answer `LOGDOM.TDomQTHTable.GetDomQTH`'s take-any-text exit
+  asks; every other reader stays on `HasDomesticMultiplier` /
+  `DoingDomesticMults`. WRT alone overrides it True, with `naqp` as its file,
+  K/VE/KH6/KL as its domestic countries and `UsesDomesticFile` False -- so its
+  W/VE state is validated, counts nothing, and exports as typed. A contest
+  that checks without counting must name a file;
+  `uTestContestWRT.Test_OnlyWRTChecksAQTHItDoesNotCount` holds the set.
+  CWOps is NOT on it (its exchange may be a member number). WRT's W/VE QSOs
+  now carry a `DomesticQTH` (stored as `domestic_qth`); `ApplyQSOPointOverride`
+  keys DOMESTIC/DX on it, but its four overrides are CW and Phone only and
+  WRT is RTTY, so no score moves.
 - **"DOES IT COUNT A DOMESTIC MULTIPLIER" IS THE CLASS'S (M11 S6 part 2,
   2026-10-14), and `DomesticMultType` IS DELETED** -- the enum, the
   `DomesticMultiplierType` trait and its 178 overrides, `TSessionDefaults`'

@@ -24,8 +24,14 @@ http://www.gnu.org/licenses/gpl-3.0.txt
   each test below quotes the rule it holds.
 
   WHAT IS PINNED
-    * its identity: the id, no legacy number, the names, no domestic file,
-      the flags;
+    * its identity: the id, no legacy number, the names, the domestic file
+      (naqp, to VALIDATE a W/VE state -- 2026-12-15), the flags;
+    * the split (2026-12-15, NY4I's option B): WRT checks its received QTH
+      against that file and counts no domestic multiplier -- and it is the
+      ONLY contest whose two answers differ, over the registry;
+    * through the REAL engine with naqp.dom loaded: a W/VE state in either
+      order, an unknown state refused, a DX country prefix taken as typed,
+      and no domestic multiplier flagged; the Cabrillo column as typed;
     * its bands (80/40/20/15/10 m) and its mode (RTTY);
     * one point per credited QSO, none off the bands or the mode;
     * the multiplier: the worked call, on the prefix sheet, and no other
@@ -58,6 +64,9 @@ type
       procedure Test_WRTParseRoute;
       procedure Test_WRTExportColumns;
       procedure Test_WRTRealEngineCallsOncePerSessionDupesPerBand;
+      procedure Test_WRTDescribesItsDomesticCountries;
+      procedure Test_WRTRealEngineStateIsCheckedNotCounted;
+      procedure Test_OnlyWRTChecksAQTHItDoesNotCount;
    end;
 
 implementation
@@ -85,7 +94,11 @@ uses
    LogWind,
    LogStuff,
    PostUnit,
-   MainUnit;
+   MainUnit,
+   (* SetUpSession, RestoreSession, LoadCountryFile -- the engine entry
+      harness. LAST, so its names win. Its Enter is CW; the tests here enter
+      in Digital through their own. *)
+   uTestEngineEntry;
 
 (* ---------------------------------------------------------------------------
    HELPERS
@@ -164,7 +177,9 @@ begin
    (* The organizers' UDC: CabrilloName = WRT; DXLog: CABRILLO_CONTEST_NAME=WRT. *)
    CheckEquals('WRT', identity.CabrilloName, 'Cabrillo CONTEST:');
    CheckEquals('WRT', identity.ADIFContestId, 'ADIF CONTEST_ID -- ADIF lists none');
-   CheckEquals('', identity.DomesticFileName, 'no domestic file');
+   (* NY4I, 2026-12-15: naqp.dom VALIDATES a W/VE state; it is no
+      multiplier (Test_WRTCallIsTheMultiplier). It was '' until then. *)
+   CheckEquals('naqp', identity.DomesticFileName, 'the file that validates a W/VE state');
    CheckEquals('', identity.SubmissionEmail, 'results go to 3830scores.com');
    (* QSOs once per band (NY4I, issue 25: DupeType = 2); the call
       multiplier once per session; "Hamscore real-time scoring is
@@ -249,8 +264,12 @@ begin
    CheckTrue(ContestHasPrefixMultiplier(identity), 'the call is on the prefix sheet');
    CheckFalse(identity.HasDXMultiplier, 'no DX multiplier');
    CheckFalse(identity.HasZoneMultiplier, 'no zone multiplier');
-   CheckFalse(ContestUsesDomesticFile(identity), 'no domestic file');
+   (* THE SPLIT (2026-12-15): the file CHECKS the state and counts nothing. *)
+   CheckFalse(ContestUsesDomesticFile(identity), 'no domestic-file multiplier');
    CheckFalse(ContestHasDomesticMultiplier(identity), 'the state is no multiplier');
+   CheckTrue(ContestChecksQTHAgainstDomesticFile(identity), 'but the state is checked');
+   (* Whether the grid shows a Px column is WRT's LogColumns statement,
+      pinned with every contest's by uTestLogColumnsStated. *)
 
    CheckTrue(ContestPrefixMultiplierKey(identity, WRTQso('N3QE', Band20, Digital, eRTTY), key),
              'every QSO gives a key');
@@ -402,6 +421,46 @@ end;
    THE REAL ENGINE -- ParametersOkay, the multiplier sheet and the dupe sheet
    --------------------------------------------------------------------------- *)
 
+type
+   TWRTCountryList = array of string;
+
+(* THE DOMESTIC COUNTRIES WRT'S OWN DescribeSession STATES -- what the engine
+   is fed below, so a class that forgets them fails here instead of the
+   tests hand-typing a list the class does not state. *)
+function WRTDomesticCountries: TWRTCountryList;
+var
+   session: TSessionDefaults;
+   i: integer;
+begin
+   session := TSessionDefaults.Create;
+   try
+      ContestIdentity(WRTHandle).DescribeSession(WRTStation('TIM', 'PA'), session);
+      SetLength(Result, session.DomesticCountryCount);
+      for i := 0 to session.DomesticCountryCount - 1 do
+         begin
+         Result[i] := session.DomesticCountry(i);
+         end;
+   finally
+      session.Free;
+   end;
+end;
+
+(* ONE EXCHANGE AS AN OPERATOR ENTERS IT, IN RTTY -- ParametersOkay alone,
+   20 m unless told; no QSO is logged. uTestEngineEntry's Enter is CW, and a
+   CW QSO is off-mode here. *)
+function EnterRTTY(const aCall: string; const aExch: string; aBand: BandType;
+                   var aRX: ContestExchange): boolean;
+begin
+   aRX := Default(ContestExchange);
+   ActiveMode := Digital;
+   CallWindowString := CallString(aCall);
+   ExchangeErrorMessage := '';
+   Result := ParametersOkay(CallString(aCall), Str40(aExch), aBand, Digital,
+                            14083000, aRX);
+   aRX.ceRecordKind := rkQSO;
+   aRX.ceContest := Contest;
+end;
+
 (* "Each unique call (once per session) is a multiplier" and DupeType = 2,
    "Each band (stations may be worked once on each band)" (NY4I, issue 25).
    Through MainUnit.ParametersOkay -- the routine live entry's Enter calls --
@@ -409,18 +468,11 @@ end;
    CLASS, as FCONTEST.ApplyContestTraits sets them. *)
 procedure TContestWRTTests.Test_WRTRealEngineCallsOncePerSessionDupesPerBand;
 var
-   savedContest: TContestHandle;
    savedQsoByBand: boolean;
    savedQsoByMode: boolean;
    savedMultByBand: boolean;
    savedMultByMode: boolean;
-   savedActiveMode: ModeType;
-   savedCallWindow: CallString;
-   savedTable: TDomQTHTable;
-   savedList: TCallsignsList;
-   savedQualified: TQualifiedDupeSheet;
    identity: TContestBase;
-   ctyPath: string;
    rx: ContestExchange;
    accepted: boolean;
    index: integer;
@@ -428,14 +480,7 @@ var
    function Enter(const aCall: string; const aExch: string; aBand: BandType;
                   var aRX: ContestExchange): boolean;
    begin
-      aRX := Default(ContestExchange);
-      ActiveMode := Digital;
-      CallWindowString := CallString(aCall);
-      ExchangeErrorMessage := '';
-      Result := ParametersOkay(CallString(aCall), Str40(aExch), aBand, Digital,
-                               14083000, aRX);
-      aRX.ceRecordKind := rkQSO;
-      aRX.ceContest := Contest;
+      Result := EnterRTTY(aCall, aExch, aBand, aRX);
       if Result then
          begin
          Sheet.SetMultFlags(aRX);
@@ -446,30 +491,18 @@ var
 
 begin
    BeginTest('Test_WRTRealEngineCallsOncePerSessionDupesPerBand');
-   ctyPath := ExtractFilePath(ParamStr(0)) + '..' + PathDelim + '..' +
-              PathDelim + 'target' + PathDelim + 'cty.dat';
-   CheckTrue(ctyLoadInCountryFile(ctyPath, False, False, True), 'cty.dat loads');
+   CheckTrue(LoadCountryFile, 'cty.dat loads');
 
-   savedContest := Contest;
    savedQsoByBand := Settings.Qso.ByBand;
    savedQsoByMode := Settings.Qso.ByMode;
    savedMultByBand := Settings.Mult.ByBand;
    savedMultByMode := Settings.Mult.ByMode;
-   savedActiveMode := ActiveMode;
-   savedCallWindow := CallWindowString;
-   savedList := CallsignsList;
-   savedQualified := QualifiedDupes;
-   savedTable := DomQTHTable;
-   (* AN EMPTY DOMESTIC TABLE: the contest loads no file, and a W/VE call's
-      state is taken as typed (GetDomQTH answers True for a contest with no
-      domestic multiplier) -- the table is never consulted, but it is never
-      nil either. *)
-   DomQTHTable := TDomQTHTable.Create;
-   CallsignsList := TCallsignsList.Create;
-   QualifiedDupes := TQualifiedDupeSheet.Create;
+   (* THE SESSION AS FoundContest SETS IT UP: the countries WRT's
+      DescribeSession states and naqp.dom in the table (2026-12-15). Until
+      then this ran on an empty table and no countries, so every call was
+      DX and nothing was checked. *)
+   SetUpSession(WRTHandle, WRTDomesticCountries, 'naqp.dom');
    try
-      Contest := WRTHandle;
-      ReleaseActiveContest;
       identity := ContestIdentity(WRTHandle);
       Settings.Qso.ByBand := identity.QSOByBand;
       Settings.Qso.ByMode := identity.QSOByMode;
@@ -484,6 +517,15 @@ begin
       CheckEquals('N3QE', string(rx.Prefix), 'the multiplier key is the call');
       CheckTrue(rx.PrefixMult, 'N3QE is a new multiplier');
       CheckEquals(1, Integer(rx.QSOPoints), 'one point');
+      (* THE STATE WAS LOOKED UP -- and is still no multiplier. *)
+      CheckEquals('PA', UpperCase(string(rx.DomesticQTH)), 'PA was found in naqp.dom');
+      CheckFalse(rx.DomesticMult, 'but PA is no domestic multiplier');
+      (* THE SHEET'S WORKED BITS, NOT ITS ITEM LIST: ClearAllMults clears the
+        bits and keeps the items, so an earlier suite's PA can still be listed. *)
+      CheckTrue(mo.IsDmMult(string(rx.DomMultQTH),
+                            MultiplierSheetBand(rmDomestic, Band20),
+                            MultiplierSheetMode(Digital), False),
+                'and PA is not marked worked on the domestic sheet after AddQSOToSheets');
 
       CheckTrue(CallsignsList.CallsignIsDupe('N3QE', Band20, Digital, index),
                 'N3QE again on 20 m is a dupe');
@@ -504,22 +546,143 @@ begin
       CheckFalse(rx.DXMult, 'no DX multiplier');
    finally
       mo.ClearAllMults;
-      QualifiedDupes.Free;
-      QualifiedDupes := savedQualified;
-      CallsignsList.Free;
-      CallsignsList := savedList;
-      DomQTHTable.Free;
-      DomQTHTable := savedTable;
-      CallWindowString := savedCallWindow;
-      ActiveMode := savedActiveMode;
       Settings.Mult.ByMode := savedMultByMode;
       Settings.Mult.ByBand := savedMultByBand;
       Settings.Qso.ByMode := savedQsoByMode;
       Settings.Qso.ByBand := savedQsoByBand;
-      ExchangeErrorMessage := '';
-      Contest := savedContest;
-      ReleaseActiveContest;
+      RestoreSession;
    end;
+end;
+
+(* "W/VE - Name and State; DX - Name and Country Prefix": the countries
+   whose stations send a state or province are the USA (with Alaska and
+   Hawaii) and Canada. *)
+procedure TContestWRTTests.Test_WRTDescribesItsDomesticCountries;
+var
+   countries: TWRTCountryList;
+begin
+   BeginTest('Test_WRTDescribesItsDomesticCountries');
+   countries := WRTDomesticCountries;
+   CheckEquals(4, Length(countries), 'four domestic countries');
+   if Length(countries) = 4 then
+      begin
+      CheckEquals('K', countries[0], 'the USA');
+      CheckEquals('VE', countries[1], 'Canada');
+      CheckEquals('KH6', countries[2], 'Hawaii');
+      CheckEquals('KL', countries[3], 'Alaska');
+      end;
+end;
+
+(* THE STATE IS CHECKED, NOT COUNTED -- NY4I, 2026-12-15. He typed 'IA TED'
+   for W8UI and it logged name IA, QTH TED: no domestic countries, so W8UI
+   was "DX", and a contest with no domestic multiplier took any text. Through
+   MainUnit.ParametersOkay with naqp.dom loaded, as FoundContest loads it. *)
+procedure TContestWRTTests.Test_WRTRealEngineStateIsCheckedNotCounted;
+var
+   rx: ContestExchange;
+   accepted: boolean;
+   ctx: TCabrilloQSOContext;
+   my: TMyStationExchange;
+
+   procedure CheckTaken(const aCall: string; const aExch: string;
+                        const aName: string; const aQTH: string);
+   begin
+      accepted := EnterRTTY(aCall, aExch, Band20, rx);
+      CheckTrue(accepted, aCall + ' ' + aExch + ' is taken: ' + string(ExchangeErrorMessage));
+      CheckEquals(aName, string(rx.Name), aCall + ' ' + aExch + ': the name');
+      CheckEquals(aQTH, string(rx.QTHString), aCall + ' ' + aExch + ': the QTH');
+   end;
+
+begin
+   BeginTest('Test_WRTRealEngineStateIsCheckedNotCounted');
+   CheckTrue(LoadCountryFile, 'cty.dat loads');
+   SetUpSession(WRTHandle, WRTDomesticCountries, 'naqp.dom');
+   try
+      (* THE NAME FIRST, as always. *)
+      CheckTaken('W8UI', 'TOM FL', 'TOM', 'FL');
+      CheckEquals('FL', UpperCase(string(rx.DomesticQTH)), 'TOM FL: FL is a known state');
+
+      (* NO DOMESTIC MULTIPLIER IS FLAGGED, on an empty sheet as LogContact
+         would ask; the call is still the multiplier. *)
+      mo.ClearAllMults;
+      Sheet.SetMultFlags(rx);
+      CheckFalse(rx.DomesticMult, 'TOM FL: no domestic multiplier');
+      CheckTrue(rx.PrefixMult, 'TOM FL: the call is the multiplier');
+      mo.ClearAllMults;
+
+      (* THE CABRILLO COLUMN IS THE STATE AS TYPED, not the file's key: the
+         contest counts no domestic multiplier, so PostUnit writes QTHString. *)
+      CheckEquals('FL', CabrilloReceivedQTH(ContestHasDomesticMultiplier(ActiveContest(Contest)), rx),
+                  'TOM FL: the Cabrillo QTH');
+      my := Default(TMyStationExchange);
+      my.MyName := 'TIM';
+      my.MyState := 'PA';
+      ctx := Default(TCabrilloQSOContext);
+      ctx.HisQTH := CabrilloReceivedQTH(ContestHasDomesticMultiplier(ActiveContest(Contest)), rx);
+      CheckEquals('  TOM        FL  ',
+                  ContestIdentity(WRTHandle).FormatCabrilloReceivedExchange(my, rx, ctx),
+                  'TOM FL: the Cabrillo received columns');
+
+      (* THE STATE FIRST -- the #169 swap, now reached for WRT. *)
+      CheckTaken('W8UI', 'FL TOM', 'TOM', 'FL');
+      (* NY4I'S ENTRY. *)
+      CheckTaken('W8UI', 'IA TED', 'TED', 'IA');
+      (* A PROVINCE. *)
+      CheckTaken('VE3XYZ', 'TOM ON', 'TOM', 'ON');
+
+      (* A DX STATION'S COUNTRY PREFIX IS TAKEN AS TYPED, not looked up. *)
+      CheckTaken('DL1AAA', 'TOM DL', 'TOM', 'DL');
+
+      (* NO STATE EITHER WAY: refused. *)
+      accepted := EnterRTTY('W8UI', 'TED XX', Band20, rx);
+      CheckFalse(accepted, 'TED XX: neither word is a state or province');
+   finally
+      mo.ClearAllMults;
+      RestoreSession;
+   end;
+end;
+
+(* THE SPLIT CHANGES NO OTHER CONTEST -- every registered contest answers
+   ChecksQTHAgainstDomesticFile exactly as HasDomesticMultiplier, but WRT,
+   which checks and does not count; and a contest that checks without
+   counting names the file it checks against. *)
+procedure TContestWRTTests.Test_OnlyWRTChecksAQTHItDoesNotCount;
+var
+   contests: TContestIdentityList;
+   k: integer;
+   obj: TContestBase;
+   checks: boolean;
+   counts: boolean;
+begin
+   BeginTest('Test_OnlyWRTChecksAQTHItDoesNotCount');
+   contests := ContestsToWalk;
+   for k := 0 to High(contests) do
+      begin
+      obj := contests[k];
+      checks := ContestChecksQTHAgainstDomesticFile(obj);
+      counts := ContestHasDomesticMultiplier(obj);
+      if obj is TContestWRT then
+         begin
+         CheckTrue(checks and not counts, ContestWho(obj) + ' checks its QTH and counts none');
+         end
+      else
+         begin
+         CheckEquals(BoolToStr(counts, True), BoolToStr(checks, True),
+                     ContestWho(obj) + ' checks its QTH exactly where it counts a domestic multiplier');
+         end;
+      if checks and not counts then
+         begin
+         CheckTrue(obj.DomesticFileName <> '',
+                   ContestWho(obj) + ' checks without counting, so it names a domestic file');
+         end;
+      end;
+
+   (* TWO NAMED, so the walk's equality is seen holding both ways. *)
+   CheckTrue(ContestChecksQTHAgainstDomesticFile(ContestIdentity(NAQSORTTY)), 'NAQP RTTY checks its QTH');
+   CheckTrue(ContestHasDomesticMultiplier(ContestIdentity(NAQSORTTY)), 'NAQP RTTY counts the state');
+   CheckFalse(ContestChecksQTHAgainstDomesticFile(ContestIdentity(CQWWCW)), 'CQ WW CW checks no QTH');
+   CheckFalse(ContestHasDomesticMultiplier(ContestIdentity(CQWWCW)), 'CQ WW CW counts no domestic multiplier');
+   CheckFalse(ContestChecksQTHAgainstDomesticFile(nil), 'no contest checks nothing');
 end;
 
 procedure TContestWRTTests.RunAllTests;
@@ -532,6 +695,9 @@ begin
    Test_WRTParseRoute;
    Test_WRTExportColumns;
    Test_WRTRealEngineCallsOncePerSessionDupesPerBand;
+   Test_WRTDescribesItsDomesticCountries;
+   Test_WRTRealEngineStateIsCheckedNotCounted;
+   Test_OnlyWRTChecksAQTHItDoesNotCount;
 end;
 
 end.

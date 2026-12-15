@@ -42,10 +42,20 @@ http://www.gnu.org/licenses/gpl-3.0.txt
     * bands -- "10, 15, 20, 40, and 80 Meter bands": UsesBand. No 160 m, no
       WARC, no VHF.
     * exchange -- "W/VE - Name and State; DX - Name and Country Prefix": the
-      engine's name-and-domestic-or-DX-QTH format, as the CWT's. There is no
-      domestic file and no domestic multiplier, so a W/VE station's state is
-      taken as typed (TDomQTHTable.GetDomQTH answers True for a contest with
-      no domestic multiplier) -- exactly as in the CWT.
+      engine's name-and-domestic-or-DX-QTH format, as the CWT's. THE STATE IS
+      CHECKED, NOT COUNTED (2026-12-15, NY4I's option B): a W/VE station --
+      the domestic countries K, VE, KH6, KL, stated in DescribeSession --
+      must send a state or province naqp.dom (with S50.DOM) knows, and
+      'FL TOM' reads as 'TOM FL' (the #169 state-first swap). The table only
+      VALIDATES: ChecksQTHAgainstDomesticFile is True while UsesDomesticFile
+      and HasDomesticMultiplier stay False, so nothing flags, counts or
+      shows a domestic multiplier, and Cabrillo and ADIF write the state as
+      typed. Before that split a contest with no domestic multiplier took
+      ANY text (TDomQTHTable.GetDomQTH), and with no domestic countries
+      every call was DX, so 'IA TED' for W8UI logged name IA, QTH TED. D7
+      never had this contest and checked nothing. A DX station's country
+      prefix is taken as typed. The CWT (uContestCWOps) is NOT changed: its
+      exchange may carry a member number.
     * what I send -- MY NAME and MY STATE. A DX entrant states its country
       prefix as MY STATE (the New Contest prompt asks for "US state, Canadian
       Province or DX country"); nothing derives it. OPEN: see below.
@@ -171,6 +181,9 @@ implementation
 uses
    uDigitalContestMessages,
    SysUtils,
+      (* THE STATE IS CHECKED AGAINST naqp.dom, AND COUNTS NOTHING -- see the
+         header and TContestBase.ChecksQTHAgainstDomesticFile. *)
+      function ChecksQTHAgainstDomesticFile: boolean; override;
    uExchangeFields,
    uCabrilloExchange,
    uADIFExchange,
@@ -249,8 +262,11 @@ end;
 
 function TContestWRT.GetDomesticFileName: string;
 begin
-   (* No domestic file: the state is no multiplier -- see the header. *)
-   Result := '';
+   (* naqp.dom (it INCLUDEs S50.DOM): the 50 states, DC and the provinces.
+      It only VALIDATES a W/VE station's state -- the state is still no
+      multiplier (UsesDomesticFile is False). NY4I, 2026-12-15. The name has
+      no extension: FCONTEST adds it. *)
+   Result := 'naqp';
 end;
 
 function TContestWRT.GetFriendlyName: string;
@@ -297,6 +313,11 @@ begin
 end;
 
 function TContestWRT.GetCabrilloSentExchange(const aMy: TMyStationExchange;
+function TContestWRT.ChecksQTHAgainstDomesticFile: boolean;
+begin
+   Result := True;
+end;
+
                                              const aQso: ContestExchange;
                                              const aCtx: TCabrilloQSOContext): string;
 begin
@@ -344,6 +365,10 @@ end;
    Country Prefix". *)
 procedure TContestWRT.DescribeNewContestPrompts(aPrompts: TNewContestPrompts);
 begin
+   (* "W/VE - Name and State; DX - Name and Country Prefix": the countries
+      whose stations send a state or province, so their QTH is checked
+      against naqp.dom and every other call's is taken as typed. *)
+   aSession.AddDomesticCountries(DomesticCountriesKVEKH6KL);
    aPrompts.AskField(ncfMyName);
    aPrompts.AskFieldWithComment(SNewContestEnterNameAndQTH, ncfMyState);
 end;

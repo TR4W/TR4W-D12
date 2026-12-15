@@ -3045,11 +3045,38 @@ type
          looks it up in its file, or decides at least one text itself --
          pinned for every contest at every roster station by
          uTestDomesticMultiplier. THE BASE'S COMPOSITION IS FALSE FOR A
-         CONTEST THAT STATES NONE OF THEM. *)
+         CONTEST THAT STATES NONE OF THEM.
+
+         IT NO LONGER ANSWERS "IS A TYPED QTH CHECKED?" ON ITS OWN -- that is
+         ChecksQTHAgainstDomesticFile, below, which defaults to this answer. *)
       function HasDomesticMultiplier: boolean; virtual;
 
       (* THE EXCHANGE RULES THE ENGINE DECIDED BY THE SESSION'S SHAPE -- M11
          S7, 2026-10-14 (docs/CONTEST_FACTORY_M11_PLAN.md S7).
+
+      (* IS A RECEIVED QTH CHECKED AGAINST THE SESSION'S DOMESTIC TABLE? --
+         2026-12-15 (WRT; NY4I's option B).
+
+         WHY IT IS ITS OWN QUESTION. LOGDOM's TDomQTHTable.GetDomQTH took
+         ANY text as a QTH for a contest with no domestic multiplier, so
+         "check the QTH" and "count a domestic multiplier" were one switch.
+         WRT's state is NO multiplier (the worked call is), yet a W/VE
+         station's state must be a real one: NY4I typed 'IA TED' for W8UI
+         and it logged name IA, QTH TED. This answer is the lookup's alone;
+         every other reader -- flagging, counting, showing, the hint, the
+         import's domestic arm, the Cabrillo column -- stays on
+         HasDomesticMultiplier.
+
+         THE BASE ANSWERS HasDomesticMultiplier (the virtual, so the three
+         shape contests that override it follow), so every contest that does
+         not override this behaves exactly as before. WRT alone overrides it.
+
+         INVARIANT: a contest that answers True WITHOUT counting a domestic
+         multiplier names a domestic file (DomesticFileName) -- it has no
+         shape rule to decide a text, so with no file its table is empty and
+         every typed QTH is refused. Pinned over the registry by
+         uTestContestWRT, with the closed set of such contests (WRT). *)
+      function ChecksQTHAgainstDomesticFile: boolean; virtual;
 
          Each was a test of ContestSession.Exchange outside the four shape
          machines: a sponsor's decision written as "the exchange is spelled
@@ -5273,6 +5300,12 @@ procedure ImportDomesticQTH(const aSession: TADIFImportSession;
    NO DomesticQTH -- it stored the text itself until M5, so a serial, a zone,
    'DARC' or 'FN31' became a QTH (and, in a QSO party, part of the dupe key).
    The received text stays in ExchString. A session with no lookup keeps
+(* IS aContest's RECEIVED QTH CHECKED AGAINST THE DOMESTIC TABLE? -- see
+   TContestBase.ChecksQTHAgainstDomesticFile (2026-12-15, WRT). nil answers
+   False, as ContestHasDomesticMultiplier does: the classless DUMMYCONTEST
+   takes any text. LOGDOM's TDomQTHTable.GetDomQTH is its reader. *)
+function ContestChecksQTHAgainstDomesticFile(aContest: TContestBase): boolean;
+
    aText as written, as ImportDomesticQTH does. Called where no QTH tag or
    ARRL_SECT names the QTH: ImportDomesticQTHWords and ARRL 160's import. *)
 procedure ImportDerivedDomesticQTH(const aSession: TADIFImportSession;
@@ -7007,6 +7040,18 @@ begin
              (domesticQTH <> '');
    if Result then
       begin
+function ContestChecksQTHAgainstDomesticFile(aContest: TContestBase): boolean;
+begin
+   if aContest = nil then
+      begin
+      Result := False;
+      end
+   else
+      begin
+      Result := aContest.ChecksQTHAgainstDomesticFile;
+      end;
+end;
+
       aExch.DomesticQTH := ShortString(domesticQTH);
       aExch.DomMultQTH := ShortString(multiplier);
       end;
@@ -8400,6 +8445,13 @@ begin
    (* The contest's own statements, composed -- see the declaration. *)
    Result := UsesDomesticFile                or
              HasGridSquareMultiplier         or
+function TContestBase.ChecksQTHAgainstDomesticFile: boolean;
+begin
+   (* Where a domestic multiplier is counted, and nowhere else -- see the
+      declaration. *)
+   Result := HasDomesticMultiplier;
+end;
+
              HasGridFieldMultiplier          or
              DomesticQTHReplacesDXMultiplier or
              DomesticQTHIsNeverAGrid;

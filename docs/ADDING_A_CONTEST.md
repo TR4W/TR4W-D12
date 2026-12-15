@@ -1261,6 +1261,7 @@ Answered as data the UI renders; a class never touches a form.
 `DescribeNewContestHome` (issue 167: the region of an `OfferIAmIn` box in CTY
 terms -- country IDs, `HomeIsDomesticCountries` to read your own
 `DescribeSession` list, or a continent -- so the dialog asks once when MY CALL
+| `ChecksQTHAgainstDomesticFile` | `HasDomesticMultiplier` | whether a typed received QTH must be one the session's `.dom` knows (`LOGDOM.TDomQTHTable.GetDomQTH`; a contest that answers False takes ANY text). Split from the multiplier on 2026-12-15 for WRT, whose W/VE state is checked against `naqp.dom` but is no multiplier: override it True, name the file in `GetDomesticFileName`, state the domestic countries in `DescribeSession`, and leave `UsesDomesticFile` False -- then nothing flags, counts or shows a domestic multiplier and Cabrillo writes the QTH as typed. A contest that checks without counting MUST name a file. WRT is the only one; `uTestContestWRT.Test_OnlyWRTChecksAQTHItDoesNotCount` holds that set |
 contradicts the box; the base states nothing, which is right for a box DXCC
 cannot decide; `uTestNewContestHome` walks the registry. Where the box is
 really "the stations that send a state" -- a country list, not a place --
