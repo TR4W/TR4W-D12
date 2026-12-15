@@ -230,11 +230,13 @@ const
       DE-to-DE QSO earns none -- each party's own test unit pins it
       (uTestQSOPartyRules). WW Digi (2026-12-14): a received grid that is no
       grid (the sponsor's ZZ00) is no grid-field multiplier --
-      uTestContestWWDigi pins it. *)
-   STATED: array[0..13] of ContestType = (BCQP, NYQP, INQSOPARTY, PCC, NZFIELDDAY, IN7QPNE,
+      uTestContestWWDigi pins it. Croatian DX (2026-12-15): a QSO with a
+      9A station, or with no zone, earns no zone multiplier (a 9A station
+      sends a county, never a zone) -- uTestContestCroatian pins it. *)
+   STATED: array[0..14] of ContestType = (BCQP, NYQP, INQSOPARTY, PCC, NZFIELDDAY, IN7QPNE,
                                           MICHQSOPARTY, OHIOQSOPARTY, TENNESSEEQSOPARTY,
                                           TEXASQSOPARTY, VAQP, SALMONRUN, DELAWAREQSOPARTY,
-                                          WWDIGI);
+                                          WWDIGI, CROATIAN);
 var
    identities: TContestIdentityList;
    k: integer;

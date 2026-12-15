@@ -1091,6 +1091,7 @@ uTestContestFileKind       in 'uTestContestFileKind.pas',
       (Q138, 2026-10-22). *)
    uTestContestURCDXRTTY in 'uTestContestURCDXRTTY.pas',
    uTestContestMarconiClubQP in 'uTestContestMarconiClubQP.pas',
+   uTestContestCroatian in 'uTestContestCroatian.pas',
    uTestClubMemberNumber in 'uTestClubMemberNumber.pas',
    uTestContestRusWWDigi in 'uTestContestRusWWDigi.pas',
    (* The Georgia QSO Party, a new contest registered by its id
@@ -1433,6 +1434,7 @@ begin
    RegisterSuite(TContestBARTGTests.Create('ContestBARTG'));
    RegisterSuite(TContestURCDXRTTYTests.Create('ContestURCDXRTTY'));
    RegisterSuite(TContestMarconiClubQPTests.Create('ContestMarconiClubQP'));
+   RegisterSuite(TContestCroatianTests.Create('ContestCroatian'));
    RegisterSuite(TClubMemberNumberTests.Create('ClubMemberNumber'));
    RegisterSuite(TContestRusWWDigiTests.Create('ContestRusWWDigi'));
    RegisterSuite(TContestGeorgiaQPTests.Create('ContestGeorgiaQP'));

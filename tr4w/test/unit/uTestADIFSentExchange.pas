@@ -429,7 +429,17 @@ begin
                      'ABCDEFGHIJKLMNOPQRST 4567  ',
                      'TRC  7     ');
          end;
-      CQ160CW, CQ160SSB, CROATIAN, GAGARINCUP, KCJ, LZDX, OZCR_O, OZCR_Z, WWPMC, WRTC, BSCI,
+      CROATIAN:
+         begin
+         (* THE ITU ZONE, WHATEVER MY STATE SAYS, at every roster station
+            (none is Croatian) -- NY4I, 2026-12-15; the 9A side is pinned by
+            uTestCabrilloColumns.Test_CroatianSendsCountyOrITUZone. *)
+         Result := Pick(aVariant, '599 5      ',
+                     '59  0      ',
+                     '599 12     ',
+                     '599 5      ');
+         end;
+      CQ160CW, CQ160SSB, GAGARINCUP, KCJ, LZDX, OZCR_O, OZCR_Z, WWPMC, WRTC, BSCI,
       IRTS, EUDX:
          begin
          Result := Pick(aVariant, '599 FL     ',

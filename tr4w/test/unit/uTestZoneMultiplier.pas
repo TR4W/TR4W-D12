@@ -60,13 +60,13 @@ http://www.gnu.org/licenses/gpl-3.0.txt
   DescribeSession test -- and the INVARIANT that it is True exactly where
   the zone count is above 0 is asserted for every contest at every station.
 
-  THE CROATIAN IS PINNED ON PURPOSE (plan F5, open question Q95). The zone
-  MULTIPLIER's list and the CTY lookup's ZONE MODE are two facts, and for
-  the Croatian they disagree today: it counts ITU zones over a CQ zone mode
-  (so a W1AW contact, CQ zone 5, exports <ITUZ:2>05). S5 transcribes that
-  exactly; Test_CroatianKeepsItsTwoZoneSystemsApart pins both facts, so
-  whatever Q95 decides is a deliberate, visible change to this file and not
-  a side effect of folding one fact into the other. CW Open was the inverse
+  THE CROATIAN IS PINNED ON PURPOSE (plan F5, Q95). The zone MULTIPLIER's
+  list and the CTY lookup's ZONE MODE are two facts. For the Croatian they
+  disagreed until 2026-12-15 -- ITU zones counted over a CQ zone mode, so a
+  W1AW contact, CQ zone 5, exported <ITUZ:2>05 -- and NY4I ruled it fixed
+  that day: the class dropped cfCQZoneMode, so both facts are ITU.
+  Test_CroatianCountsAndLooksUpITUZones pins both, still side by side, so a
+  later change to either is a visible change to this file. CW Open was the inverse
   (CQ zones over an ITU zone mode) until 2026-11-11, when its sponsor's rules
   -- one multiplier, each different callsign -- took its zone multiplier
   away (issue 277); the same test pins its list as none and its zone mode
@@ -96,7 +96,7 @@ type
    private
       procedure Test_EveryZoneContestGivesItsPinnedAnswers;
       procedure Test_EveryContestHasItsPinnedZoneMultiplier;
-      procedure Test_CroatianKeepsItsTwoZoneSystemsApart;
+      procedure Test_CroatianCountsAndLooksUpITUZones;
       procedure Test_CallHistoryOffersTheZoneOfTheContestsList;
       procedure Test_TheITUQuestionDependsOnNoStation;
    end;
@@ -230,8 +230,9 @@ const
       Offers False means "CTY.DAT decides" -- the arm goes on to ctyGetZone in
       the CTY zone mode. *)
    HISTORY_PINS: array[0..11] of THistoryPin = (
-      (* ITU-zone contests offer the ITU zone -- the Croatian whatever its CQ
-         CTY zone mode (F5). *)
+      (* ITU-zone contests offer the ITU zone. The Croatian did so over a CQ
+         CTY zone mode until F5/Q95 was ruled (2026-12-15); its zone mode is
+         ITU now and the answer is unchanged. *)
       (Contest: CROATIAN; CQZone: '25'; ITUZone: '45'; Offers: True;  Offered: '45'),
       (Contest: IARU;     CQZone: '25'; ITUZone: '45'; Offers: True;  Offered: '45'),
       (* ... and NOTHING when the entry has no ITU zone: no CQ fall-back. *)
@@ -363,7 +364,7 @@ procedure TZoneMultiplierTests.RunAllTests;
 begin
    Test_EveryZoneContestGivesItsPinnedAnswers;
    Test_EveryContestHasItsPinnedZoneMultiplier;
-   Test_CroatianKeepsItsTwoZoneSystemsApart;
+   Test_CroatianCountsAndLooksUpITUZones;
    Test_CallHistoryOffersTheZoneOfTheContestsList;
    Test_TheITUQuestionDependsOnNoStation;
 end;
@@ -499,21 +500,49 @@ end;
    answer, which the sheet, the hint, the initial zone, the zone sent and the
    ADIF CQZ/ITUZ tag ask) and the CTY lookup's ZONE MODE (ZoneMode, from
    cfCQZoneMode, which decides which zone CTY.DAT gives a logged call). They
-   disagree for the Croatian and NOTHING here may reconcile them: a change to
-   either line is the Q95 decision, made deliberately.
+   disagreed for the Croatian until NY4I ruled Q95 on 2026-12-15: it counts
+   ITU zones and now looks them up in ITU zone mode too, so a W1AW contact
+   is ITU zone 8 and its ITUZ tag carries 8, not the CQ zone 5.
    THE CW OPEN COUNTS NO ZONES (issue 277, 2026-11-11, its sponsor's rule):
    it was the inverse case, and its zone mode is still ITU. *)
-procedure TZoneMultiplierTests.Test_CroatianKeepsItsTwoZoneSystemsApart;
+procedure TZoneMultiplierTests.Test_CroatianCountsAndLooksUpITUZones;
 var
    station: TStationContext;
+   qso: ContestExchange;
 begin
-   BeginTest('Test_CroatianKeepsItsTwoZoneSystemsApart');
+   BeginTest('Test_CroatianCountsAndLooksUpITUZones');
 
    station := PinStation(psUS, CROATIAN);
    CheckEquals('ITU', ProgramZones(CROATIAN, station),
-               'CROATIAN counts ITU zones (exports a CQ zone as ITUZ)');
-   CheckEquals(Ord(CQZoneMode), Ord(ContestIdentity(CROATIAN).ZoneMode),
-               'CROATIAN looks zones up in CQ zone mode');
+               'CROATIAN counts ITU zones');
+   CheckEquals(Ord(ITUZoneMode), Ord(ContestIdentity(CROATIAN).ZoneMode),
+               'CROATIAN looks zones up in ITU zone mode (Q95, 2026-12-15)');
+
+   (* A 9A STATION SENDS NO ZONE, SO ITS QSO EARNS NO ZONE MULTIPLIER, and a
+      zone outside 1..75 is no zone (NY4I, 2026-12-15). A non-9A station's
+      ITU zone still counts; the 9A QSO's county is the domestic kind's. *)
+   qso.Clear;
+   qso.QTH.CountryID := '9A';
+   qso.DomesticQTH := 'ZG';
+   qso.Zone := DUMMYZONE;
+   CheckFalse(ContestCountsMultiplier(ContestIdentity(CROATIAN), qso, rmZone),
+              'CROATIAN: 9A1AA ZG (no zone) earns no zone multiplier');
+   CheckTrue(ContestCountsMultiplier(ContestIdentity(CROATIAN), qso, rmDomestic),
+             'CROATIAN: 9A1AA ZG may earn the county multiplier');
+   qso.Zone := 28;
+   CheckFalse(ContestCountsMultiplier(ContestIdentity(CROATIAN), qso, rmZone),
+              'CROATIAN: a 9A record holding a CTY zone (an import) earns none');
+   qso.QTH.CountryID := 'K';
+   qso.DomesticQTH := '';
+   qso.Zone := 8;
+   CheckTrue(ContestCountsMultiplier(ContestIdentity(CROATIAN), qso, rmZone),
+             'CROATIAN: N4AF zone 8 earns the zone multiplier');
+   qso.Zone := 0;
+   CheckFalse(ContestCountsMultiplier(ContestIdentity(CROATIAN), qso, rmZone),
+              'CROATIAN: zone 0 is no zone');
+   qso.Zone := DUMMYZONE;
+   CheckFalse(ContestCountsMultiplier(ContestIdentity(CROATIAN), qso, rmZone),
+              'CROATIAN: a blank zone is no zone');
 
    station := PinStation(psUS, CWOPEN);
    CheckEquals('none', ProgramZones(CWOPEN, station),

@@ -876,8 +876,10 @@ type
 
       THIS IS NOT THE CTY ZONE MODE. ZoneModeType (TContestBase.ZoneMode, from
       cfCQZoneMode) says which zone CTY.DAT gives a logged call; this says
-      which list the multiplier counts. They disagree for the Croatian and
-      CW Open today (plan F5, open question Q95), and S5 transcribes that. *)
+      which list the multiplier counts. They disagreed for the Croatian (ITU
+      counted over a CQ lookup) until NY4I ruled Q95 on 2026-12-15 and its
+      lookup became ITU; CW Open no longer counts zones (issue 277). Keep the
+      two facts apart all the same: they are different questions. *)
    TZoneMultiplierZones = (zmzNotCQOrITU, zmzCQZones, zmzITUZones);
 
    (* WHAT A CONTEST SAYS ABOUT A RECEIVED DOMESTIC QTH -- M11 S6 part 1,

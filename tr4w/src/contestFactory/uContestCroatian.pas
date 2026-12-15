@@ -66,7 +66,14 @@ http://www.gnu.org/licenses/gpl-3.0.txt
   was logged (tGetQSOSystemTime, UTC) or the time ADIF import read from
   TIME_ON, so rescore, edit, import and a multi-op merge all score the hour
   the QSO happened in. Hours 23 and 00-04 UTC double: 23:00 does, 22:59 does
-  not, 04:59 does, 05:00 does not. *)
+  not, 04:59 does, 05:00 does not.
+
+  ZONES ARE ITU, AND A 9A STATION SENDS NONE (NY4I, 2026-12-15; sponsor:
+  docs/ContestRules/9ADX-rules.txt). International stations send RS(T) and
+  their ITU zone; Croatian stations send RS(T) and a county abbreviation
+  (croat.dom). The CTY lookup is ITU (GetFlags), a 9A QSO's zone stays
+  blank (ParseReceivedExchange), and only a QSO carrying a zone 1..75 from a
+  non-9A station earns the zone multiplier (CountsAsMultiplier). *)
 unit uContestCroatian;
 
 {$I tr4w.inc}
@@ -131,6 +138,16 @@ type
       (* DOES IT HAVE A ZONE MULTIPLIER? -- see
          TContestBase.HasZoneMultiplier (M11 S5 part 2). *)
       function HasZoneMultiplier: boolean; override;
+      (* ONLY A QSO THAT CARRIES A ZONE EARNS ONE -- see the header and
+         TContestBase.CountsAsMultiplier. *)
+      function CountsAsMultiplier(const aQso: ContestExchange;
+                                  aKind: RemainingMultiplierType): boolean; override;
+      (* A CROATIAN STATION SENDS NO ZONE -- see the header. Public, as on
+         TContestBase. *)
+      function ParseReceivedExchange(const aText: string;
+                                     const aSession: TReceivedExchangeSession;
+                                     var aExch: ContestExchange;
+                                     out aErrorMessage: string): boolean; override;
       (* THE ZONE MULTIPLIER -- see TContestBase.ZoneMultiplierCount and
          ZoneMultiplierZones (M11 S5). *)
       function ZoneMultiplierCount: integer; override;
@@ -331,17 +348,37 @@ begin
    Result := True;
 end;
 
+(* WHAT THIS QSO SENT, AS THE SHARED "STATE, ELSE ZONE" HELPERS SHOULD SEE IT
+   -- NY4I, 2026-12-15 (sponsor, docs/ContestRules/9ADX-rules.txt; DXLog's
+   9ADX.txt agrees: *9A>EXCHANGE/MYITUZONE). A Croatian entrant sends its
+   county, which is its MY STATE; every other entrant sends its ITU zone,
+   even when MY STATE is set (a US or VE operator's always is). So outside
+   9A the state is withheld and the helpers print the zone. The zone they
+   print is aMy.MyZone: SessionZoneTextSent and the QSO's my_itu_zone
+   (MyStationExchangeOfQSO, szkITUZone), the ITU zone in this ITU contest. *)
+function SentExchangeAsCroatianRules(const aMy: TMyStationExchange;
+                                     aEntrantIsCroatian: boolean): TMyStationExchange;
+begin
+   Result := aMy;
+   if not aEntrantIsCroatian then
+      begin
+      Result.MyState := '';
+      end;
+end;
+
 function TContestCroatian.GetADIFSentExchange(const aMy: TMyStationExchange;
                                               const aQso: ContestExchange): string;
 begin
-   Result := ADIFSentRSTZoneOrState(aMy, aQso);
+   Result := ADIFSentRSTZoneOrState(
+                SentExchangeAsCroatianRules(aMy, Station.MyCountry = '9A'), aQso);
 end;
 
 function TContestCroatian.GetCabrilloSentExchange(const aMy: TMyStationExchange;
                                                   const aQso: ContestExchange;
                                                   const aCtx: TCabrilloQSOContext): string;
 begin
-   Result := CabrilloSentRSTStateOrZone(aMy, aQso, aCtx);
+   Result := CabrilloSentRSTStateOrZone(
+                SentExchangeAsCroatianRules(aMy, Station.MyCountry = '9A'), aQso, aCtx);
 end;
 
 function TContestCroatian.GetCabrilloReceivedExchange(const aMy: TMyStationExchange;
@@ -356,8 +393,11 @@ begin
    Result := [cfQSOByBand,
               cfQSOByMode,
               cfMultByBand,
-              cfMultByMode,
-              cfCQZoneMode];
+              cfMultByMode];
+   (* NO cfCQZoneMode SINCE 2026-12-15 (plan F5 / Q95, NY4I's ruling): the
+      sponsor's exchange and multiplier are the ITU zone, so CTY.DAT must
+      give a logged call its ITU zone. It gave the CQ zone, and ADIF wrote
+      that as ITUZ. *)
 end;
 
 function TContestCroatian.GetIsUSQSOParty: boolean;
@@ -397,11 +437,12 @@ end;
    zone-list readers (LOGEDIT, POSTUNIT) through the session kind until
    S5.
 
-   PLAN F5 / OPEN QUESTION Q95, TRANSCRIBED, NOT FIXED: this contest counts
-   ITU zones while its CTY zone mode (GetFlags, cfCQZoneMode) is CQ, so a
-   logged zone is a CQ zone and ADIF export writes it as ITUZ -- W1AW, CQ
-   zone 5, exports <ITUZ:2>05. The two facts are kept apart here and pinned
-   side by side in uTestZoneMultiplier; reconciling them is NY4I's call. *)
+   PLAN F5 / Q95, FIXED 2026-12-15 (NY4I's ruling). This contest counted
+   ITU zones while its CTY zone mode was CQ (cfCQZoneMode in GetFlags), so a
+   logged zone was a CQ zone and ADIF wrote it as ITUZ -- W1AW, CQ zone 5,
+   exported as ITU 5. GetFlags no longer states cfCQZoneMode, so the lookup
+   is ITU too (W1AW is 8). Both facts are still pinned side by side in
+   uTestZoneMultiplier. *)
 function TContestCroatian.ZoneMultiplierCount: integer;
 begin
    Result := ITU_ZONE_MULTIPLIERS;
@@ -418,6 +459,51 @@ end;
 function TContestCroatian.ZoneMultiplierZones: TZoneMultiplierZones;
 begin
    Result := zmzITUZones;
+end;
+
+(* A CROATIAN WORKED STATION -- the test scoring (CalculateQSOPoints) and
+   the two zone rules below share: the QSO's CTY country is 9A. *)
+function WorkedStationIsCroatian(const aQso: ContestExchange): boolean;
+begin
+   Result := string(aQso.QTH.CountryID) = '9A';
+end;
+
+(* ONLY A QSO THAT CARRIES A ZONE EARNS THE ZONE MULTIPLIER -- 2026-12-15,
+   NY4I. A Croatian station sends its county, never a zone (sponsor rules,
+   docs/ContestRules/9ADX-rules.txt), so a 9A QSO earns no zone multiplier
+   whatever zone the record holds -- an ADIF import or a peer's record can
+   carry the zone another logger filled from CTY.DAT. And a zone outside
+   1..75 (0, DUMMYZONE) is no zone: ContestZoneMultiplierKey would take 0
+   as a key. Every other kind is the sheet's question, as in the base. *)
+function TContestCroatian.CountsAsMultiplier(const aQso: ContestExchange;
+                                             aKind: RemainingMultiplierType): boolean;
+begin
+   Result := True;
+   if aKind = rmZone then
+      begin
+      Result := (not WorkedStationIsCroatian(aQso)) and
+                (aQso.Zone >= 1)                     and
+                (aQso.Zone <= ITU_ZONE_MULTIPLIERS);
+      end;
+end;
+
+(* A CROATIAN STATION SENDS NO ZONE -- 2026-12-15, NY4I. Its exchange is a
+   county abbreviation (croat.dom), and where in Croatia it is cannot be
+   known, so the record's zone stays blank (DUMMYZONE, which the log grid
+   shows as empty -- 0 would print as a zone). Only an accepted entry is
+   touched; the format parses as before. The worked station's country is
+   the one ParametersOkay located before the parse (not in QSL AND LOG
+   mode, where CountsAsMultiplier above still withholds the multiplier). *)
+function TContestCroatian.ParseReceivedExchange(const aText: string;
+                                                const aSession: TReceivedExchangeSession;
+                                                var aExch: ContestExchange;
+                                                out aErrorMessage: string): boolean;
+begin
+   Result := inherited ParseReceivedExchange(aText, aSession, aExch, aErrorMessage);
+   if Result and WorkedStationIsCroatian(aExch) then
+      begin
+      aExch.Zone := DUMMYZONE;
+      end;
 end;
 
 

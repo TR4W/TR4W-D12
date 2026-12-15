@@ -78,6 +78,7 @@ type
       procedure Test_TheBaseWritesTheMarker;
       procedure Test_SerialWidthIsTheLogs;
       procedure Test_TheALLJALineIsJARLsSample;
+      procedure Test_CroatianSendsCountyOrITUZone;
    end;
 
 implementation
@@ -772,7 +773,33 @@ begin
                '0012 DX    '],
               aSent, aRec);
          end;
-      CQ160CW, CQ160SSB, CROATIAN, GAGARINCUP, IARU, KCJ, LZDX, OZCR_O, OZCR_Z,
+      CROATIAN:
+         begin
+         (* SENT: THE ITU ZONE, WHATEVER MY STATE SAYS -- NY4I, 2026-12-15
+            (sponsor; DXLog 9ADX.txt *9A>EXCHANGE/MYITUZONE). None of the
+            roster stations is Croatian, so MY STATE is never sent here;
+            Test_CroatianSendsCountyOrITUZone pins the 9A side. Received:
+            the shared arm's literals, unchanged. *)
+         Take(aVariant,
+              ['599 5      ',
+               '59  0      ',
+               '599 12     ',
+               '599 5      ',
+               '599 5      ',
+               '599 5      ',
+               '599 9      ',
+               '599 5      '],
+              ['579 GA     ',
+               '58  0      ',
+               '579 ABCDEFGHIJ',
+               '579 TRC    ',
+               '579 GA     ',
+               '579 GA     ',
+               '579        ',
+               '579 14     '],
+              aSent, aRec);
+         end;
+      CQ160CW, CQ160SSB, GAGARINCUP, IARU, KCJ, LZDX, OZCR_O, OZCR_Z,
       WWPMC, WRTC, BSCI, IRTS, EUDX:
          begin
          Take(aVariant,
@@ -2003,10 +2030,61 @@ begin
       end;
 end;
 
+(* THE CROATIAN DX CONTEST'S SENT EXCHANGE -- NY4I, 2026-12-15 (sponsor,
+   docs/ContestRules/9ADX-rules.txt; DXLog 9ADX.txt agrees,
+   *9A>EXCHANGE/MYITUZONE). A Croatian entrant sends its county, its MY
+   STATE; every other entrant its ITU zone (MY ZONE as the export fills it:
+   SessionZoneTextSent, the ITU zone in this ITU contest), even with MY STATE
+   set. Both the Cabrillo column and ADIF's STX_STRING. *)
+procedure TCabrilloColumnsTests.Test_CroatianSendsCountyOrITUZone;
+var
+   obj: TContestBase;
+   station: TStationContext;
+   my: TMyStationExchange;
+   qso: ContestExchange;
+   ctx: TCabrilloQSOContext;
+begin
+   BeginTest('Test_CroatianSendsCountyOrITUZone');
+   qso := PinQso(0);
+   ctx := PinCtx(0);
+   my := Default(TMyStationExchange);
+
+   (* A 9A operator in Zagreb: ZG. *)
+   station := PinStation(psDX, CROATIAN);
+   station.MyCountry := '9A';
+   station.MyContinent := Europe;
+   my.MyState := 'ZG';
+   my.MyZone := '28';
+   obj := Make(CROATIAN, station);
+   try
+      CheckEquals('599 ZG     ', obj.FormatCabrilloSentExchange(my, qso, ctx),
+                  'CROATIAN 9A operator, Cabrillo sent: the county');
+      CheckEquals('599 ZG     ', obj.FormatADIFSentExchange(my, qso),
+                  'CROATIAN 9A operator, ADIF sent: the county');
+   finally
+      obj.Free;
+      end;
+
+   (* A W operator with MY STATE FL, ITU zone 8: 8, never FL. *)
+   station := PinStation(psUS, CROATIAN);
+   my.MyState := 'FL';
+   my.MyZone := '8';
+   obj := Make(CROATIAN, station);
+   try
+      CheckEquals('599 8      ', obj.FormatCabrilloSentExchange(my, qso, ctx),
+                  'CROATIAN W operator, Cabrillo sent: the ITU zone');
+      CheckEquals('599 8      ', obj.FormatADIFSentExchange(my, qso),
+                  'CROATIAN W operator, ADIF sent: the ITU zone');
+   finally
+      obj.Free;
+      end;
+end;
+
 procedure TCabrilloColumnsTests.RunAllTests;
 begin
    Test_SerialWidthIsTheLogs;
    Test_TheALLJALineIsJARLsSample;
+   Test_CroatianSendsCountyOrITUZone;
    Test_EveryContestWritesItsPinnedColumns;
    Test_EachHelperWritesItsColumn;
    Test_TheBaseWritesTheMarker;

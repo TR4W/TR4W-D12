@@ -3039,9 +3039,10 @@ function EmitContestSpecificTailForExport( const rec: ContestExchange;
 
   // ----- CQZ / ITUZ (zone) -----
   (* The contest's zone list, not the CTY zone mode -- M11 S5; it was
-    ContestSession.ZoneMult. The Croatian counts ITU zones over a CQ zone
-    mode and so writes a CQ zone as ITUZ (plan F5, open question Q95).
-    Transcribed, not fixed. CW Open was the inverse until it lost its zone
+    ContestSession.ZoneMult. The Croatian counted ITU zones over a CQ zone
+    mode (plan F5, Q95) until NY4I's ruling of 2026-12-15 made its zone
+    mode ITU too; a 9A station's QSO holds no zone (DUMMYZONE) and so writes
+    no ITUZ. CW Open was the inverse until it lost its zone
     multiplier on its sponsor's rule (issue 277, 2026-11-11); it writes no
     zone tag now. *)
   zoneList := ContestZoneMultiplierZones( contestRules );

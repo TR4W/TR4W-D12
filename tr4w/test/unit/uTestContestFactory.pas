@@ -2567,12 +2567,17 @@ end;
    CQ_ZONE_CONTESTS is every ContestType whose word had CQ_ZONE_MODE_BIT set,
    printed from the table by a program linking VC before it was deleted (25;
    a text count of ciCQZoneMode1 in VC.pas at 9dc93f67 gave 26, the
-   constant's own declaration included). *)
+   constant's own declaration included).
+
+   THE CROATIAN LEFT THE SET ON 2026-12-15 (plan F5 / Q95, NY4I's ruling):
+   its multiplier counts ITU zones and its sponsor (docs/ContestRules/
+   9ADX-rules.txt) has international stations send their ITU zone, so its
+   CTY lookup is ITU now. *)
 procedure TContestFactoryTests.Test_ZoneModeIsCQOrITUForEveryContest;
 const
    CQ_ZONE_CONTESTS: set of ContestType = [
       CQ160CW, CQ160SSB, CQWPXCW, CQWPXSSB, CQWPXRTTY, CQWWCW, CQWWSSB,
-      CROATIAN, GACWWWSACW, JIDXCW, JIDXSSB, JTDX, KCJ, OKDX, UCG,
+      GACWWWSACW, JIDXCW, JIDXSSB, JTDX, KCJ, OKDX, UCG,
       DARCWAEDCCW, DARCWAEDCSSB, DARCXMAS, WAG, WWPMC, CQWWRTTY,
       ARRL_RTTY_ROUNDUP, WWIH, OKOMSSB, MWC];
 var
@@ -2608,6 +2613,8 @@ begin
    CheckTrue(ContestIdentity(CQWWSSB).ZoneMode = CQZoneMode, 'CQ WW SSB uses CQ zones');
    CheckTrue(ContestIdentity(CQWPXCW).ZoneMode = CQZoneMode, 'CQ WPX CW uses CQ zones');
    CheckTrue(ContestIdentity(IARU).ZoneMode = ITUZoneMode, 'IARU uses ITU zones');
+   CheckTrue(ContestIdentity(CROATIAN).ZoneMode = ITUZoneMode,
+             'CROATIAN uses ITU zones (F5/Q95, ruled 2026-12-15)');
 end;
 
 (* M2 -- Q1, RULED BY NY4I 2026-10-01: ARRL FIELD DAY HAS NO MULTIPLIERS.
