@@ -198,6 +198,12 @@ function Get-Tr4wSearchPaths
    $paths.Add((Join-Path $Toolchain.FpcRoot "units\$cpu-$os\fcl-db"))
    $paths.Add((Join-Path $Toolchain.FpcRoot "units\$cpu-$os\fcl-base"))
 
+   # paszlib + zlib supply Zipper and zstream, which uSupportBundle uses to
+   # write the support zip (Help -> Send support files) with no child process.
+   # build-unix.sh already has both: tools\fpc-unix-paths.sh lists them.
+   $paths.Add((Join-Path $Toolchain.FpcRoot "units\$cpu-$os\paszlib"))
+   $paths.Add((Join-Path $Toolchain.FpcRoot "units\$cpu-$os\zlib"))
+
    # Vendored Indy 10.6.3.3 -- kept deliberately; D12 ships Indy as DCUs only.
    $paths.Add((Join-Path $Tr4wDir 'Include'))
    $paths.Add((Join-Path $Tr4wDir 'include\Core'))

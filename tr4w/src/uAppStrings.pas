@@ -2802,6 +2802,25 @@ resourcestring
      is the Help menu row AND the window's title. The window shows where a
      command is; it never runs one. *)
    SMenuHowDoI                = 'How do I...?';
+
+   (* HELP -> SEND SUPPORT FILES (2026-12-15): the row, the window and its
+     messages. The three part names say what each file IS, because the
+     operator is deciding what leaves their machine. *)
+   SMenuSupportFiles          = 'Send support files...';
+   SSupportTitle              = 'Send support files';
+   SSupportIntro              = 'This gathers the files you tick into one zip file on your Desktop, shows you where it is, and opens a new email addressed to support. TR4W sends nothing itself: you attach the zip and press Send.';
+   SSupportPartLog            = 'Debug log (tr4w.log)';
+   SSupportPartSettings       = 'Settings (tr4w.json)';
+   SSupportPartTiming         = 'CW timing files from this session (%d)';
+   SSupportPartDatabase       = 'Contest log database (a safe copy of the open log)';
+   SSupportCreate             = 'Create zip and open email';
+   SSupportCancel             = 'Cancel';
+   SSupportNothingChosen      = 'Tick at least one file to include.';
+   SSupportNoDatabase         = 'The contest log was not included: %s';
+   SSupportSkipped            = 'These files could not be read and were not included:';
+   SSupportFailed             = 'The zip file could not be made: %s';
+   SSupportDone               = 'The support zip is ready:%s%s%sIt is selected in your file manager. In the new email, attach it and press Send.';
+   SSupportNoMailClient       = 'TR4W could not open an email program. Please email the zip file to %s yourself.';
    SHowDoIQuestion            = 'Type a question or a few words, such as "change my CW speed":';
    SHowDoIColumnCommand       = 'Command';
    SHowDoIColumnKey           = 'Key';
