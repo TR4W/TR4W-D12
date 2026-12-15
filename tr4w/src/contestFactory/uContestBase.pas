@@ -3420,6 +3420,23 @@ type
       function ExchangeCarriesZone: boolean; virtual;
       function ExchangeCarriesGridSquare: boolean; virtual;
 
+      (* DOES A STATION OF THIS COUNTRY SEND US A ZONE? -- NY4I, 2026-12-15
+         (bench: the Croatian DX contest offered CTY.DAT's ITU zone 28 as
+         9A4DS's initial exchange, where a Croatian station sends a county).
+         aCountryID is the worked call's CTY country ID (QTHRecord.CountryID).
+         Asked by LOGEDIT.InitialExchangeEntry's zone arm, through
+         ContestReceivedExchangeCarriesZoneFrom: False offers no zone at all
+         -- neither the call history's nor CTY.DAT's.
+
+         THE BASE ANSWERS TRUE, DELIBERATELY: the zone arm offered a zone
+         for every call before this was asked, and a contest whose exchange
+         carries no zone never reaches the question. Every contest but the
+         Croatian relies on it, pinned by the registry walk in
+         uTestContestCroatian.Test_OnlyTheCroatianWithholdsAZoneFromACountry.
+         Only a contest whose sponsor says some country sends no zone
+         overrides it. *)
+      function ReceivedExchangeCarriesZoneFrom(const aCountryID: string): boolean; virtual;
+
       (* MAY A WORD OF THIS CONTEST'S EXCHANGE BE READ AS A GRID SQUARE? --
          M11 S9e part 1 (S9f), 2026-10-15. TREE.LooksLikeAGrid asks it FIRST,
          before any string work, and answers False without looking at the
@@ -5436,6 +5453,12 @@ function ContestExchangeCarriesZone(aContest: TContestBase): boolean;
 function ContestExchangeCarriesGridSquare(aContest: TContestBase): boolean;
 function ContestPerQSOExchangeLeadsWithSerial(aContest: TContestBase): boolean;
 
+(* DOES A STATION OF aCountryID SEND aContest A ZONE? -- see
+   TContestBase.ReceivedExchangeCarriesZoneFrom. nil answers True: the
+   classless contest offered a zone for every call, as before. *)
+function ContestReceivedExchangeCarriesZoneFrom(aContest: TContestBase;
+                                                const aCountryID: string): boolean;
+
 (* THE FIELDS aContest's RECEIVED EXCHANGE CARRIES -- see
    TContestBase.ReceivedExchangeFields (M11 S9a). nil marks nothing: the
    classless DUMMYCONTEST ran UnknownExchange, which had no arm. Start-up
@@ -7347,6 +7370,19 @@ begin
       end;
 end;
 
+function ContestReceivedExchangeCarriesZoneFrom(aContest: TContestBase;
+                                                const aCountryID: string): boolean;
+begin
+   if aContest = nil then
+      begin
+      Result := True;
+      end
+   else
+      begin
+      Result := aContest.ReceivedExchangeCarriesZoneFrom(aCountryID);
+      end;
+end;
+
 function ContestExchangeCarriesGridSquare(aContest: TContestBase): boolean;
 begin
    if aContest = nil then
@@ -8651,6 +8687,12 @@ function TContestBase.ExchangeCarriesGridSquare: boolean;
 begin
    (* None -- see the declaration. *)
    Result := False;
+end;
+
+function TContestBase.ReceivedExchangeCarriesZoneFrom(const aCountryID: string): boolean;
+begin
+   (* Every country -- see the declaration: deliberate, pinned. *)
+   Result := True;
 end;
 
 function TContestBase.ExchangeTextMayHoldGridSquare: boolean;

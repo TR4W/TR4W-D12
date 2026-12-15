@@ -160,6 +160,9 @@ type
          and its neighbours (M11 S9d). *)
       function ExchangeCarriesDomesticQTH: boolean; override;
       function ExchangeCarriesZone: boolean; override;
+      (* A CROATIAN STATION SENDS NO ZONE -- see the header and
+         TContestBase.ReceivedExchangeCarriesZoneFrom. *)
+      function ReceivedExchangeCarriesZoneFrom(const aCountryID: string): boolean; override;
    end;
 
 implementation
@@ -461,11 +464,23 @@ begin
    Result := zmzITUZones;
 end;
 
-(* A CROATIAN WORKED STATION -- the test scoring (CalculateQSOPoints) and
-   the two zone rules below share: the QSO's CTY country is 9A. *)
+(* A CROATIAN WORKED STATION -- the CTY country is 9A, the test
+   CalculateQSOPoints makes; the three zone rules below share it. *)
+function CountryIsCroatia(const aCountryID: string): boolean;
+begin
+   Result := aCountryID = '9A';
+end;
+
 function WorkedStationIsCroatian(const aQso: ContestExchange): boolean;
 begin
-   Result := string(aQso.QTH.CountryID) = '9A';
+   Result := CountryIsCroatia(string(aQso.QTH.CountryID));
+end;
+
+(* A CROATIAN STATION SENDS NO ZONE, SO NONE IS OFFERED FOR ITS CALL --
+   NY4I, 2026-12-15 (bench: 9A4DS pre-filled '28', CTY.DAT's ITU zone). *)
+function TContestCroatian.ReceivedExchangeCarriesZoneFrom(const aCountryID: string): boolean;
+begin
+   Result := not CountryIsCroatia(aCountryID);
 end;
 
 (* ONLY A QSO THAT CARRIES A ZONE EARNS THE ZONE MULTIPLIER -- 2026-12-15,

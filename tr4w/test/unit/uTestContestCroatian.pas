@@ -49,6 +49,8 @@ type
       procedure RunAllTests; override;
    private
       procedure Test_RealEngineZonesAreITUAndA9AStationSendsNone;
+      procedure Test_OnlyTheCroatianWithholdsAZoneFromACountry;
+      procedure Test_InitialExchangeOffersNoZoneForA9ACall;
    end;
 
 implementation
@@ -64,6 +66,11 @@ uses
    uContestFactory,
    uContestRegistry,
    uTestContestObjects,
+   (* ContestsToWalk -- the registry walk. *)
+   uTestRegisteredContests,
+   uContestCroatian,
+   uInitialExchangeSource,
+   FCONTEST,
    LogDupe,
    LogDom,
    LogEdit,
@@ -185,9 +192,91 @@ begin
    end;
 end;
 
+(* THE BASE'S "EVERY COUNTRY SENDS A ZONE" IS DELIBERATE, AND ONLY THE
+   CROATIAN OVERRIDES IT -- the CLAUDE.md code-smell rule for a default:
+   every registered contest is walked, and a contest that starts answering
+   otherwise fails here by name. *)
+procedure TContestCroatianTests.Test_OnlyTheCroatianWithholdsAZoneFromACountry;
+var
+   contests: TContestIdentityList;
+   k: integer;
+   isCroatian: boolean;
+begin
+   BeginTest('Test_OnlyTheCroatianWithholdsAZoneFromACountry');
+   contests := ContestsToWalk;
+   for k := 0 to High(contests) do
+      begin
+      isCroatian := contests[k] is TContestCroatian;
+      CheckEquals(BoolToStr(not isCroatian, True),
+                  BoolToStr(ContestReceivedExchangeCarriesZoneFrom(contests[k], '9A'), True),
+                  ContestWho(contests[k]) + ': a 9A station sends a zone');
+      CheckTrue(ContestReceivedExchangeCarriesZoneFrom(contests[k], 'K'),
+                ContestWho(contests[k]) + ': a K station sends a zone');
+      end;
+   CheckTrue(ContestReceivedExchangeCarriesZoneFrom(nil, '9A'),
+             'no contest: every station sends a zone');
+end;
+
+(* THE INITIAL EXCHANGE -- NY4I's bench, 2026-12-15: 9A4DS pre-filled '28'.
+   Through LOGEDIT.InitialExchangeEntry, the session running the contest's
+   zone initial exchange as FoundContest leaves it. The Croatian offers
+   nothing for 9A4DS and N4AF's ITU zone; CQ WW CW still offers 9A4DS its CQ
+   zone. The call history (TRMASTER) may or may not be loaded in the test
+   binary; either source gives the same zone for these calls. *)
+procedure TContestCroatianTests.Test_InitialExchangeOffersNoZoneForA9ACall;
+var
+   savedContest: TContestHandle;
+   savedZoneMode: ZoneModeType;
+   savedSource: string;
+   savedList: TCallsignsList;
+begin
+   BeginTest('Test_InitialExchangeOffersNoZoneForA9ACall');
+   CheckTrue(ctyLoadInCountryFile(ExtractFilePath(ParamStr(0)) + '..' + PathDelim + '..' +
+                                  PathDelim + 'target' + PathDelim + 'cty.dat',
+                                  False, False, True),
+             'cty.dat loads');
+   savedContest := Contest;
+   savedZoneMode := CTY.ctyZoneMode;
+   savedSource := Settings.Contest.InitialExchangeSource;
+   savedList := CallsignsList;
+   CallsignsList := TCallsignsList.Create;
+   try
+      Settings.Contest.InitialExchangeSource := INITIAL_EXCHANGE_SOURCE_CONTEST_DEFAULT;
+
+      Contest := ContestHandleOf(CROATIAN);
+      ReleaseActiveContest;
+      CTY.ctyZoneMode := ContestIdentity(CROATIAN).ZoneMode;
+      WriteContestInitialExchange(ContestIdentity(CROATIAN).InitialExchangeKind);
+      ApplyInitialExchangeSource;
+      CheckEquals('', Trim(InitialExchangeEntry('9A4DS')),
+                  'CROATIAN: 9A4DS sends a county, so no zone is offered');
+      CheckEquals('8', Trim(InitialExchangeEntry('N4AF')),
+                  'CROATIAN: N4AF is offered its ITU zone');
+
+      Contest := ContestHandleOf(CQWWCW);
+      ReleaseActiveContest;
+      CTY.ctyZoneMode := ContestIdentity(CQWWCW).ZoneMode;
+      WriteContestInitialExchange(ContestIdentity(CQWWCW).InitialExchangeKind);
+      ApplyInitialExchangeSource;
+      CheckEquals('15', Trim(InitialExchangeEntry('9A4DS')),
+                  'CQWWCW: 9A4DS is still offered its CQ zone');
+   finally
+      CallsignsList.Free;
+      CallsignsList := savedList;
+      Settings.Contest.InitialExchangeSource := savedSource;
+      CTY.ctyZoneMode := savedZoneMode;
+      Contest := savedContest;
+      ReleaseActiveContest;
+      WriteContestInitialExchange(ContestIdentity(Contest).InitialExchangeKind);
+      ApplyInitialExchangeSource;
+   end;
+end;
+
 procedure TContestCroatianTests.RunAllTests;
 begin
    Test_RealEngineZonesAreITUAndA9AStationSendsNone;
+   Test_OnlyTheCroatianWithholdsAZoneFromACountry;
+   Test_InitialExchangeOffersNoZoneForA9ACall;
 end;
 
 end.

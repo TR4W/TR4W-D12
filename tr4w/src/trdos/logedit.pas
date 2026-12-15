@@ -1357,7 +1357,13 @@ begin
         end;
      end;
 
-  if countsZones then
+  (* A STATION THAT SENDS NO ZONE NEEDS NO ZONE -- NY4I, 2026-12-15: the
+    Croatian's 9A calls send a county, so CTY.DAT's zone is no multiplier of
+    theirs (TContestBase.ReceivedExchangeCarriesZoneFrom; every other contest
+    answers True). TempRXData.QTH was located above, as countsZones is set. *)
+  if countsZones and
+     ContestReceivedExchangeCarriesZoneFrom(contestRules,
+                                            string(TempRXData.QTH.CountryID)) then
      begin
      (* WHICH ZONE LIST, ASKED OF THE CONTEST ALREADY IN HAND -- M11 S5. It
        was `ContestSession.ZoneMult in [CQZones, ITUZones]`; a contest that
@@ -3110,6 +3116,21 @@ begin
                 Result := '';
                 Exit;
                 end;
+
+           (* A STATION THAT SENDS NO ZONE IS OFFERED NONE -- NY4I,
+             2026-12-15 (bench: the Croatian DX contest pre-filled 9A4DS with
+             '28', CTY.DAT's ITU zone; a Croatian station sends a county).
+             The contest's answer for the call's CTY country, before the call
+             history and CTY.DAT are asked. Every other contest answers True
+             (pinned), so for them this arm is unchanged. Not the domestic
+             country list: 9A on it would cost a DX entrant the 9A country
+             multiplier (GetDXQTH). *)
+           if not ContestReceivedExchangeCarriesZoneFrom(ActiveContest(Contest),
+                                                         ctyGetCountryID(string(Call))) then
+              begin
+              Result := '';
+              Exit;
+              end;
 
            if LegacyContestOf(Contest) in [RFCHAMPIONSHIPCW, RFCHAMPIONSHIPSSB] then
               begin
