@@ -19,14 +19,14 @@ If not, ref:
 http://www.gnu.org/licenses/gpl-3.0.txt
  *)
 
-(* AN INVALID QTH IS REFUSED -- issue #467, 2026-12-15.
+(* AN INVALID EXCHANGE VALUE IS REFUSED -- issue #467, 2026-12-15.
 
-  WRT accepted `IA TED` (QTH TED) for months: it stated no domestic country
+  WRT accepted `IA TED` (state TED) for months: it stated no domestic country
   and no domestic file, so nothing was ever checked, and its test entered
   only VALID exchanges. D7 had the same gap. NY4I: "entering an exchange
   should have revealed this issue." This suite enters an INVALID one.
 
-  FOR EVERY REGISTERED CONTEST WHOSE EXCHANGE CARRIES A DOMESTIC QTH
+  FOR EVERY REGISTERED CONTEST WHOSE EXCHANGE CARRIES A DOMESTIC LOCATION VALUE (SECTION, STATE, COUNTY, GRID, PARK)
   (ExchangeCarriesDomesticQTH), through the REAL engine (MainUnit.
   ParametersOkay, the contest's domestic countries from its own
   DescribeSession and its own domestic file loaded, as FoundContest does):
@@ -35,10 +35,10 @@ http://www.gnu.org/licenses/gpl-3.0.txt
        DomesticCountryCall over the countries the contest states);
     2. a band and mode the contest uses;
     3. THE SHAPE: the first template below that the engine ACCEPTS with a
-       VALID QTH (an alias of the contest's own top .dom file that the loaded
-       table knows; FL/CT/ON for a contest with no file) AND where that QTH
+       VALID value (an alias of the contest's own top .dom file that the loaded
+       table knows; FL/CT/ON for a contest with no file) AND where that value
        landed in the record -- so the shape is the engine's, not a guess;
-    4. the same template with an INVALID QTH, one the loaded table does not
+    4. the same template with an INVALID value, one the loaded table does not
        hold -- and the outcome is ACCEPTED or REFUSED.
 
   No shape found is UNBUILT (reported, never guessed either way).
@@ -47,9 +47,9 @@ http://www.gnu.org/licenses/gpl-3.0.txt
   declares; a by-id contest has no ContestType member to key on), one entry
   per selected contest, each with a verdict and a one-line reason:
 
-    R  -- must REFUSE (a built shape, the invalid QTH refused);
+    R  -- must REFUSE (a built shape, the invalid value refused);
     A  -- ACCEPTS BY DESIGN (the exchange may carry something that is no
-          QTH);
+          location value);
     G  -- a GAP: accepts, and NY4I has to rule (#467). Kept so the suite is
           green; a fix that makes it refuse FAILS here until the entry moves;
     S  -- SKIPPED: not determined by reading. Driven anyway, the outcome
@@ -233,7 +233,7 @@ const
       );
 
    (* THE SHAPES TRIED, in order. %R is the mode's report (599, or 59 on
-      Phone) and %Q the QTH. The serial in the Sweepstakes shape is three
+      Phone) and %Q the value. The serial in the Sweepstakes shape is three
       digits on purpose: two bare two-digit numbers beside a lone precedence
       are refused as an ambiguous serial. *)
    EXCHANGE_TEMPLATES: array[0..10] of string = (
@@ -248,17 +248,17 @@ const
       '2O %Q',
       '%R 5 %Q',
       '%R TOM %Q',
-      (* LAST: a lone word may be read as a name, not a QTH. *)
+      (* LAST: a lone word may be read as a name, not a location value. *)
       '%Q'
       );
 
-   (* The invalid QTHs, the first one the loaded table does not hold. *)
+   (* The invalid values, the first one the loaded table does not hold. *)
    INVALID_QTHS: array[0..2] of string = ('XQZ', 'QZXQ', 'ZQXZ');
 
-   (* The valid QTHs a contest with no domestic file is offered. *)
+   (* The valid values a contest with no domestic file is offered. *)
    FALLBACK_QTHS: array[0..2] of string = ('FL', 'CT', 'ON');
 
-   (* How many aliases of the top .dom file are offered as the valid QTH. *)
+   (* How many aliases of the top .dom file are offered as the valid value. *)
    MOST_CONTROL_QTHS = 25;
 
 (* ---------------------------------------------------------------------------
@@ -439,7 +439,7 @@ begin
       end;
 end;
 
-(* The valid QTHs offered: aliases of the contest's TOP .dom file (the text
+(* The valid values offered: aliases of the contest's TOP .dom file (the text
    after '=' of each entry line, comma-separated, no blank inside) that the
    loaded table knows, in file order, at most MOST_CONTROL_QTHS; the
    fallback list when the contest names no file. *)
@@ -531,7 +531,7 @@ begin
                             FrequencyOf(aBand, aMode), aRX);
 end;
 
-(* Did the valid QTH land in the record? *)
+(* Did the valid value land in the record? *)
 function QTHLanded(const aRX: ContestExchange; const aQTH: string): boolean;
 begin
    Result := (UpperCase(Trim(string(aRX.QTHString))) = aQTH) or
@@ -601,7 +601,7 @@ begin
          end;
       if invalid = '' then
          begin
-         aDetail := 'every invalid QTH tried is in the table';
+         aDetail := 'every invalid value tried is in the table';
          Exit;
          end;
 
@@ -623,20 +623,20 @@ begin
          end;
       if template = '' then
          begin
-         aDetail := aDetail + 'no shape accepted a valid QTH (call ' + call + ', ' +
-                    IntToStr(controls.Count) + ' valid QTHs offered, file ''' + domFile + ''')';
+         aDetail := aDetail + 'no shape accepted a valid value (call ' + call + ', ' +
+                    IntToStr(controls.Count) + ' valid values offered, file ''' + domFile + ''')';
          Exit;
          end;
 
       if EnterOn(call, FillTemplate(template, mode, invalid), band, mode, rx) then
          begin
-         (* ACCEPTED COUNTS ONLY WHEN THE INVALID WORD IS THE QTH: taken as
-            something else (a name), the entry says nothing about the QTH. *)
+         (* ACCEPTED COUNTS ONLY WHEN THE INVALID WORD IS THE VALUE: taken as
+            something else (a name), the entry says nothing about the value. *)
          if UpperCase(Trim(string(rx.QTHString))) = invalid then
             begin
             Result := qoAccepted;
             end;
-         aDetail := aDetail + call + ' ''' + FillTemplate(template, mode, invalid) + ''' accepted, QTH ''' +
+         aDetail := aDetail + call + ' ''' + FillTemplate(template, mode, invalid) + ''' accepted, value ''' +
                     string(rx.QTHString) + ''' (control ''' + FillTemplate(template, mode, control) +
                     ''', checks=' + BoolToStr(ContestChecksQTHAgainstDomesticFile(aContest), True) + ')';
          end
@@ -720,7 +720,7 @@ begin
          end;
       if (pin >= 0) and not ContestExchangeCarriesDomesticQTH(obj) then
          begin
-         WriteLn('[#467] ', ContestWho(obj), ' is pinned but its identity carries no QTH -- not driven');
+         WriteLn('[#467] ', ContestWho(obj), ' is pinned but its identity carries no location value -- not driven');
          end;
       if ContestExchangeCarriesDomesticQTH(obj) then
          begin
@@ -728,7 +728,7 @@ begin
          who := ContestWho(obj);
          if pin < 0 then
             begin
-            CheckTrue(False, who + ' carries a QTH and is not classified in PINNED_CONTESTS (#467)');
+            CheckTrue(False, who + ' carries a location value and is not classified in PINNED_CONTESTS (#467)');
             end
          else
             begin
@@ -738,7 +738,7 @@ begin
             if verdict = 'R' then
                begin
                CheckTrue(outcome = qoRefused,
-                         who + ' must refuse an invalid QTH: ' + OutcomeText(outcome) + ' -- ' + detail);
+                         who + ' must refuse an invalid value: ' + OutcomeText(outcome) + ' -- ' + detail);
                end
             else if (verdict = 'A') or (verdict = 'G') then
                begin
@@ -757,7 +757,7 @@ begin
       end;
 
    (* THE WALK REACHED THE CONTESTS IT EXISTS FOR. *)
-   CheckTrue(selected > 0, 'some registered contest carries a domestic QTH');
+   CheckTrue(selected > 0, 'some registered contest carries a domestic location value');
    (* NO ENTRY IS STALE. *)
    for k := 0 to High(seen) do
       begin
