@@ -15,6 +15,7 @@ unit uTestCWTimingLog;
 interface
 
 uses
+   Classes,
    SysUtils,
    uTR4WTestFramework,
    uJSON,
@@ -32,6 +33,7 @@ type
       procedure Test_OverflowStopsRecordingAndIsFlagged;
       procedure Test_FileName;
       procedure Test_SettingIsOffByDefaultAndRoundTrips;
+      procedure Test_FilesThisRunAreTheOnesNoted;
    public
       procedure RunAllTests; override;
    end;
@@ -232,6 +234,49 @@ begin
    end;
 end;
 
+(* THE SUPPORT ZIP BUNDLES THE FILES THIS RUN WROTE, so the list holds exactly
+  the paths noted, once each, in the order written, and what a caller gets is
+  a copy it may free or change. Another file in the directory is never in it
+  because nothing ever noted it. *)
+procedure TCWTimingLogTests.Test_FilesThisRunAreTheOnesNoted;
+var
+   first: TStringList;
+   second: TStringList;
+begin
+   ForgetCWTimingFiles;
+   first := CWTimingFilesThisRun;
+   try
+      CheckEquals(0, first.Count, 'nothing noted: nothing to bundle');
+   finally
+      first.Free;
+   end;
+
+   NoteCWTimingFileWritten('C:\logs\cwtiming-20261215-201745.csv');
+   NoteCWTimingFileWritten('C:\logs\cwtiming-20261215-201758.csv');
+   NoteCWTimingFileWritten('C:\logs\cwtiming-20261215-201745.csv');
+   NoteCWTimingFileWritten('');
+
+   first := CWTimingFilesThisRun;
+   try
+      CheckEquals(2, first.Count, 'a path is held once and a blank one not at all');
+      CheckEquals('C:\logs\cwtiming-20261215-201745.csv', first[0], 'in the order written');
+      CheckEquals('C:\logs\cwtiming-20261215-201758.csv', first[1], 'second written, second held');
+
+      first.Add('C:\elsewhere\not-ours.csv');
+      first.Delete(0);
+      second := CWTimingFilesThisRun;
+      try
+         CheckEquals(2, second.Count, 'the caller changed its copy, not the list');
+         CheckEquals('C:\logs\cwtiming-20261215-201745.csv', second[0], 'the list still has the first');
+      finally
+         second.Free;
+      end;
+   finally
+      first.Free;
+   end;
+   ForgetCWTimingFiles;
+end;
+
 procedure TCWTimingLogTests.RunAllTests;
 begin
    Test_MsTextIsLocaleFreeAndSigned;
@@ -242,6 +287,7 @@ begin
    Test_OverflowStopsRecordingAndIsFlagged;
    Test_FileName;
    Test_SettingIsOffByDefaultAndRoundTrips;
+   Test_FilesThisRunAreTheOnesNoted;
 end;
 
 end.

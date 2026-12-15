@@ -59,6 +59,7 @@ unit uCWTimingLog;
 interface
 
 uses
+   Classes,
    SysUtils;
 
 const
@@ -146,7 +147,65 @@ function CWTimingFileName(const aUtc: TDateTime; aSuffix: integer): string;
 (* The file itself is written by uFileText.WriteAllTextUTF8 (the program's one
   text-file writer; the CSV is ASCII, so UTF-8 with no BOM is plain ASCII). *)
 
+(* THE FILES THIS RUN OF THE PROGRAM WROTE (NY4I, 2026-12-15).
+
+  The support zip bundles these and only these. It does not glob the log
+  directory by name or by time: something else can be put in that directory
+  (another program's file, an older run's, a file a person renamed), and a
+  zip an operator emails away should hold what TR4W itself made, no more.
+
+  NoteCWTimingFileWritten is called by the CW thread right after it wrote a
+  file; CWTimingFilesThisRun is read by the main thread (the zip dialog), so
+  both go through one critical section. It returns a COPY, in the order the
+  files were written, and the CALLER FREES IT. A path is held once. *)
+procedure NoteCWTimingFileWritten(const aPath: string);
+function CWTimingFilesThisRun: TStringList;
+
+(* For the unit tests: forget the list. The program never calls it. *)
+procedure ForgetCWTimingFiles;
+
 implementation
+
+uses
+   SyncObjs;
+
+var
+   WrittenFiles: TStringList;
+   WrittenFilesLock: TCriticalSection;
+
+procedure NoteCWTimingFileWritten(const aPath: string);
+begin
+   WrittenFilesLock.Enter;
+   try
+      if (aPath <> '') and (WrittenFiles.IndexOf(aPath) < 0) then
+         begin
+         WrittenFiles.Add(aPath);
+         end;
+   finally
+      WrittenFilesLock.Leave;
+   end;
+end;
+
+function CWTimingFilesThisRun: TStringList;
+begin
+   Result := TStringList.Create;
+   WrittenFilesLock.Enter;
+   try
+      Result.AddStrings(WrittenFiles);
+   finally
+      WrittenFilesLock.Leave;
+   end;
+end;
+
+procedure ForgetCWTimingFiles;
+begin
+   WrittenFilesLock.Enter;
+   try
+      WrittenFiles.Clear;
+   finally
+      WrittenFilesLock.Leave;
+   end;
+end;
 
 procedure TCWTimingRun.Clear;
 begin
@@ -432,5 +491,13 @@ begin
       end;
    Result := Result + '.csv';
 end;
+
+initialization
+   WrittenFiles := TStringList.Create;
+   WrittenFilesLock := TCriticalSection.Create;
+
+finalization
+   WrittenFilesLock.Free;
+   WrittenFiles.Free;
 
 end.

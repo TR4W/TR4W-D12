@@ -647,6 +647,7 @@ var
     element path. CW thread only. *)
   CWTimingRun                           : boolean;
   CWTimingRecorder                      : TCWTimingRun = nil;
+  CWTimingAnnounced                     : boolean = False;   (* see StartCWTimingRun *)
 
   CWLPT1Image                           : Byte = $08;
   CWLPT2Image                           : Byte = $08;
@@ -2278,6 +2279,15 @@ begin
          end;
       CWTimingRecorder.Clear;
       CWTimingRun := True;
+      if not CWTimingAnnounced then
+         begin
+         (* SAID ONCE PER PROGRAM RUN, so a log read later shows the option was
+           on and where its files are, before any file exists. Each file is
+           then named in its own summary line (WriteCWTimingRun). *)
+         CWTimingAnnounced := True;
+         logger.Info('[CW timing] CW TIMING LOG is ON: each CPU-keyer message writes a cwtiming-<UTC>.csv in %s',
+                     [ExtractFilePath(LogFilePath(CWTimingFileName(LogUtcNow, 1)))]);
+         end;
    except
       on e: Exception do
          begin
@@ -2319,6 +2329,9 @@ begin
          path := LogFilePath(CWTimingFileName(utc, suffix));
          end;
       WriteAllTextUTF8(path, csv);
+      (* Remembered for the support zip: it bundles the files this run wrote,
+        not whatever else is in the directory. *)
+      NoteCWTimingFileWritten(path);
 
       radio := ActiveRadioPtr;
       if radio = nil then
