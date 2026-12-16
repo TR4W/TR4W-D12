@@ -66,7 +66,12 @@ type
          the ContestsArray row quoted above. *)
       (* W/VE (Alaska and Hawaii included) and XE send a state or province;
          a number typed for one is refused (ARRL 10 rules, 4.2 to 4.4). A
-         maritime or aeronautical mobile (VE0 included) keeps its number. *)
+         MARITIME MOBILE (/MM) sends its ITU REGION, 1, 2 or 3 (the sponsor:
+         "MARITIME MOBILE stations send their ITU REGION (1, 2 or 3)"): the
+         number is stored as RcvdITURegion, never as a serial, and any other
+         number is refused. An aeronautical mobile (/AM) and a VE0 call that
+         is not /MM keep their number as a serial, exactly as before -- the
+         rule names maritime mobiles only (2026-12-15). *)
       function ParseReceivedExchange(const aText: string;
                                      const aSession: TReceivedExchangeSession;
                                      var aExch: ContestExchange;
@@ -127,6 +132,20 @@ type
       (* THE CTY COUNTRY LIST -- see TContestBase.CountryMode (M11 S4). *)
       function CountryMode: CountryModeType; override;
    public
+      (* THE ITU REGION MULTIPLIER (rule 5.2.4) -- see the body of
+         PrefixMultiplierKey. *)
+      function HasPrefixMultiplier: boolean; override;
+      function PrefixMultiplierKey(const aQso: ContestExchange;
+                                   out aKey: PrefixMultiplierString): boolean; override;
+      (* A /MM STATION EARNS ITS REGION ONLY -- no country, no state. See
+         TContestBase.CountsAsMultiplier (M8). *)
+      function CountsAsMultiplier(const aQso: ContestExchange;
+                                  aKind: RemainingMultiplierType): boolean; override;
+      (* THE SRX_STRING: a /MM QSO's region, not a serial. See
+         TContestBase.FormatADIFReceivedExchange. *)
+      function FormatADIFReceivedExchange(const aQso: ContestExchange;
+                                          aExchangeCarriesRST: boolean): string; override;
+   public
       (* THE DOMESTIC FILE -- see TContestBase.UsesDomesticFile (M11 S6). *)
       function UsesDomesticFile: boolean; override;
    public
@@ -164,6 +183,8 @@ uses
    uADIFExchange,
    uDXMultiplierKey,
    uContestRegistry,
+   (* MaritimeMobileStation -- the ITU region rule. *)
+   uCallSignRoutines,
    (* FixedModePoints -- the helper for a number per mode. *)
    uContestFixedPoints,
    (* SNewContestBox* -- the box names what is sent (issue 167). *)
@@ -177,9 +198,10 @@ function TContestARRL10.ParseReceivedExchange(const aText: string;
 var
    call: string;
    i: integer;
+   key: PrefixMultiplierString;
 begin
    Result := inherited ParseReceivedExchange(aText, aSession, aExch, aErrorMessage);
-   if (not Result) or (not Assigned(Station.IsDomesticCountryCall)) then
+   if not Result then
       begin
       Exit;
       end;
@@ -192,9 +214,41 @@ begin
          end;
       end;
    call := UpperCase(string(aExch.Callsign));
-   (* VE0 is a Canadian maritime mobile. *)
-   if (Copy(call, Length(call) - 2, 3) = '/MM') or
-      (Copy(call, Length(call) - 2, 3) = '/AM') or
+   (* A MARITIME MOBILE'S NUMBER IS ITS ITU REGION (2026-12-15). Asked
+      before the domestic-call guard below, because it needs no service.
+      The region goes in its own field and the serial is cleared (0, which
+      writes no SRX and no serial column); the prefix key is set here
+      because the engine asks PrefixMultiplierKey before this parse runs
+      (SetDXQTHAndPrefix) -- South Dakota's pattern. *)
+   if MaritimeMobileStation(call) then
+      begin
+      if (aExch.NumberReceived >= 1) and
+         (aExch.NumberReceived <= 3) then
+         begin
+         aExch.RcvdITURegion := byte(aExch.NumberReceived);
+         aExch.NumberReceived := 0;
+         if PrefixMultiplierKey(aExch, key) then
+            begin
+            aExch.Prefix := key;
+            end;
+         end
+      else
+         begin
+         aExch.RcvdITURegion := 0;
+         Result := False;
+         aErrorMessage := SExchangeImproperITURegion;
+         end;
+      Exit;
+      end;
+   if not Assigned(Station.IsDomesticCountryCall) then
+      begin
+      Exit;
+      end;
+   (* /AM and VE0 keep their number as a serial, as before the region rule:
+      the sponsor's region rule names maritime mobiles only. (VE0 was kept
+      here as a Canadian maritime mobile; a VE0 call that is not /MM still
+      is.) *)
+   if (Copy(call, Length(call) - 2, 3) = '/AM') or
       (Copy(call, 1, 3) = 'VE0')                then
       begin
       Exit;
@@ -326,7 +380,16 @@ function TContestARRL10.GetCabrilloReceivedExchange(const aMy: TMyStationExchang
                                                     const aQso: ContestExchange;
                                                     const aCtx: TCabrilloQSOContext): string;
 begin
-   Result := CabrilloReceivedRSTQTHOrQSONumber(aMy, aQso, aCtx);
+   (* A /MM QSO's received column is its ITU REGION (2026-12-15), written
+      as the QTH branch of the helper writes a state: '599 3  '. *)
+   if aQso.RcvdITURegion in [1..3] then
+      begin
+      Result := SysUtils.Format('%-3s %-3s', [aCtx.RSTReceived, IntToStr(aQso.RcvdITURegion)]);
+      end
+   else
+      begin
+      Result := CabrilloReceivedRSTQTHOrQSONumber(aMy, aQso, aCtx);
+      end;
 end;
 
 function TContestARRL10.GetFlags: TContestFlags;
@@ -404,6 +467,16 @@ function TContestARRL10.DXMultiplierKey(const aQso: ContestExchange;
 begin
    aKey := '';
    Result := False;
+   (* A MARITIME MOBILE IS NO DXCC ENTITY (rule 5.2.4 counts its region
+      instead). CTY.DAT already gives a MM/ call no country (uctydat's
+      lookup exits for a StandardCall beginning 'MM/'), so the key was ''
+      and SetMultFlags counted nothing; this states it rather than leaning
+      on the lookup. True with '': the key is empty. *)
+   if MaritimeMobileStation(string(aQso.Callsign)) then
+      begin
+      Result := True;
+      Exit;
+      end;
    if not IsARRLSectionCountry(aQso.QTH.CountryID) then
       begin
       aKey := aQso.QTH.CountryID;
@@ -416,6 +489,74 @@ end;
 function TContestARRL10.CountryMode: CountryModeType;
 begin
    Result := ARRLCountryMode;
+end;
+
+(* THE ITU REGION MULTIPLIER -- rule 5.2.4 ("ITU REGIONS"), with 5.2.1
+   ("Multipliers count once on phone and once on CW"), 2026-12-15.
+
+   WHY THE PREFIX SHEET. The DX sheet is keyed on the worked call's CTY
+   country index (LOGDUPE.SetMultFlags asks mo.IsDXMult on it), so a region
+   cannot ride DXMultiplierKey: a /MM call has no country. The prefix sheet
+   is the string-keyed one, as South Dakota's grid and Atlantic Canada's
+   province are. The key is 'R' and the region (R1, R2, R3), never a bare
+   digit, so it cannot be mistaken for a call prefix. The mode split is the
+   sheet's own: cfMultByMode (GetFlags). At most three per mode.
+
+   True with '' for every other QSO -- "the key is empty", NOT "leave it as
+   it was", so a rescore of a QSO whose region was edited away clears it. *)
+function TContestARRL10.HasPrefixMultiplier: boolean;
+begin
+   Result := True;
+end;
+
+function TContestARRL10.PrefixMultiplierKey(const aQso: ContestExchange;
+                                            out aKey: PrefixMultiplierString): boolean;
+begin
+   aKey := '';
+   Result := True;
+   if MaritimeMobileStation(string(aQso.Callsign)) and
+      (aQso.RcvdITURegion >= 1)                   and
+      (aQso.RcvdITURegion <= 3)                   then
+      begin
+      aKey := PrefixMultiplierString('R' + IntToStr(aQso.RcvdITURegion));
+      end;
+end;
+
+(* A MARITIME MOBILE EARNS ITS REGION AND NOTHING ELSE: not a country (5.2.3)
+   and not a state (5.2.2). Its exchange is a number, so it carries no state,
+   and DXMultiplierKey gives it no country -- this refuses both kinds anyway,
+   so a /MM QSO typed with letters cannot earn one. Every other QSO counts
+   every kind, as before. *)
+function TContestARRL10.CountsAsMultiplier(const aQso: ContestExchange;
+                                           aKind: RemainingMultiplierType): boolean;
+begin
+   Result := True;
+   if MaritimeMobileStation(string(aQso.Callsign)) then
+      begin
+      Result := aKind = rmPrefix;
+      end;
+end;
+
+(* THE SRX_STRING OF A /MM QSO: the report and the region, from the field --
+   not ResolveSRXString's text. Every other QSO is the base's, unchanged. *)
+function TContestARRL10.FormatADIFReceivedExchange(const aQso: ContestExchange;
+                                                   aExchangeCarriesRST: boolean): string;
+begin
+   if aQso.RcvdITURegion in [1..3] then
+      begin
+      if aExchangeCarriesRST then
+         begin
+         Result := IntToStr(aQso.RSTReceived) + ' ' + IntToStr(aQso.RcvdITURegion);
+         end
+      else
+         begin
+         Result := IntToStr(aQso.RcvdITURegion);
+         end;
+      end
+   else
+      begin
+      Result := inherited FormatADIFReceivedExchange(aQso, aExchangeCarriesRST);
+      end;
 end;
 
 

@@ -341,7 +341,19 @@ const
      STILL 15 AFTER ISSUE #460 (2026-12-12): message.mode gained the VALUE
      'DIGITAL', which is not a schema change -- the column is TEXT with no
      CHECK, and an older build skips the row it cannot name. *)
-   LOG_SCHEMA_VERSION = 15;
+   (* 16 SINCE 2026-12-15 (NY4I approved a region column that day): one
+     received column, LOG_V16_QSO_ITU_REGION_COLUMN, last in the CREATE TABLE
+     after my_member_no.
+       rcvd_itu_region  THE ITU REGION THE WORKED STATION SENT -- 1, 2 or 3.
+                        The ARRL 10-Meter Contest's maritime mobile sends it
+                        in place of a serial, and each region is a
+                        multiplier. INTEGER; NULL is none
+                        (ContestExchange.RcvdITURegion 0). NOT the ITU zone.
+     NULL on every older row, and no row is backfilled: a /MM QSO logged
+     before 16 holds its region as a serial (rcvd_serial) and stays so until
+     it is edited or re-entered. A received fact like rcvd_year: written at
+     insert and update, and a wire column (uQsoColumns). *)
+   LOG_SCHEMA_VERSION = 16;
 
 type
    (* A COLUMN A MIGRATION ADDS to an existing table. *)
@@ -470,6 +482,12 @@ const
      one. *)
    LOG_V15_QSO_MEMBER_NO_COLUMN: TLogAddedColumn = (
       Name: 'my_member_no'; Declaration: 'TEXT');
+
+   (* THE qso COLUMN SCHEMA 16 ADDED -- see LOG_SCHEMA_VERSION. Last in the
+     CREATE TABLE, so ADD COLUMN gives a migrated log the same shape as a new
+     one. *)
+   LOG_V16_QSO_ITU_REGION_COLUMN: TLogAddedColumn = (
+      Name: 'rcvd_itu_region'; Declaration: 'INTEGER');
 
    (* THE qso COLUMNS SCHEMA 11 REMOVED (issue 94). Verified before removal:
      no SQL, no Pascal, no tool and no script in the tree wrote or read any of
@@ -790,7 +808,11 @@ const
       '    my_rover_places   TEXT,'#10 +
       '    my_prefecture     TEXT,'#10 +
       '    my_power_class    TEXT,'#10 +
-      '    my_member_no      TEXT'#10 +
+      '    my_member_no      TEXT,'#10 +
+      '    rcvd_itu_region   INTEGER'#10 +
+      '    -- SCHEMA 16: rcvd_itu_region, THE ITU REGION (1, 2 OR 3) THE WORKED'#10 +
+      '    -- STATION SENT -- a maritime mobile in the ARRL 10-Meter Contest.'#10 +
+      '    -- NULL is none. NOT the ITU zone. See LOG_V16_QSO_ITU_REGION_COLUMN.'#10 +
       '    -- SCHEMA 15: my_member_no, THE CLUB MEMBER NUMBER THIS QSO SENT'#10 +
       '    -- (MC123, 343). NULL is unknown. Not on the multi-op wire: a'#10 +
       '    -- received row takes this station''s own. See'#10 +

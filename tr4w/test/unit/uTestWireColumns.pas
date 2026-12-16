@@ -215,10 +215,13 @@ end;
 procedure TWireColumnsTests.Test_TheLocalColumnsAreTheBookkeeping;
 const
    (* The bookkeeping, and ONE station fact kept off the wire so the protocol
-     did not change: my_member_no (log schema 15, 2026-12-10). A received row
+     did not change: my_member_no (log schema 15, 2026-12-10) and rcvd_itu_region
+     (log schema 16, 2026-12-15; a /MM region, pending a ruling on a protocol
+     bump: a peer receives such a QSO without its region). A received row
      takes the receiving station's own (TLogRepository.SaveWireRow). *)
-   LOCAL: array[0..7] of string = ('id', 'session_id', 'session_seq',
-      'sent_to_server', 'server_dirty', 'sent_udp', 'udp_dirty', 'my_member_no');
+   LOCAL: array[0..8] of string = ('id', 'session_id', 'session_seq',
+      'sent_to_server', 'server_dirty', 'sent_udp', 'udp_dirty', 'my_member_no',
+      'rcvd_itu_region');
 var
    table, wire: TWireColumns;
    i, locals, lastTag: integer;
@@ -254,7 +257,7 @@ begin
          end;
       end;
    CheckEquals(Length(LOCAL), locals,
-               'the local columns are exactly the bookkeeping and my_member_no');
+               'the local columns are exactly the bookkeeping, my_member_no and rcvd_itu_region');
    CheckEquals(table.Count - Length(LOCAL), wire.Count, 'every other column is on the wire');
    CheckTrue(ordered, 'the wire''s tags follow the table''s order');
    (* Pending a ruling (design note 13.5), and on the wire until then. *)

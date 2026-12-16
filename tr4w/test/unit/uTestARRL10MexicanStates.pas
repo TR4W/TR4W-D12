@@ -56,6 +56,13 @@ type
    private
       procedure Test_EveryMexicanStateOfTheSponsorsListIsTaken;
       procedure Test_MexicoCityIsCMXHoweverItIsTyped;
+      procedure Test_AMaritimeMobileSendsItsITURegion;
+      procedure Test_AnITURegionIsOneTwoOrThree;
+      procedure Test_AirMobileAndVE0KeepTheirSerial;
+      procedure Test_AnOrdinaryDXNumberIsStillASerial;
+      procedure Test_AStateIsUnchangedByTheRegionRule;
+      procedure Test_TheRegionIsAMultiplierPerRegion;
+      procedure Test_TheRegionIsExportedNotASerial;
    end;
 
 implementation
@@ -66,6 +73,12 @@ uses
    VC,
    (* ExchangeErrorMessage *)
    LogStuff,
+   (* TContestBase -- the class's own answers, asked of its identity. *)
+   uContestBase,
+   (* ContestIdentity *)
+   uContestRegistry,
+   (* SExchangeImproperITURegion *)
+   uAppStrings,
    (* Enter, SetUpSession, RestoreSession, LoadCountryFile -- last, so its
       names win. *)
    uTestEngineEntry;
@@ -136,10 +149,179 @@ begin
    end;
 end;
 
+(* THE ITU REGION OF A MARITIME MOBILE (2026-12-15). The sponsor: "MARITIME
+  MOBILE stations send their ITU REGION (1, 2 or 3)", and 5.2.4 counts ITU
+  REGIONS as multipliers. NY4I typed W1AW/MM 3 and the log stored
+  serial_received = 3. Through the real engine (ParametersOkay). *)
+procedure TARRL10MexicanStatesTests.Test_AMaritimeMobileSendsItsITURegion;
+var
+   rx: ContestExchange;
+begin
+   BeginTest('Test_AMaritimeMobileSendsItsITURegion');
+   CheckTrue(LoadCountryFile, 'cty.dat loads');
+   SetUpARRL10;
+   try
+      CheckTrue(Enter('W1AW/MM', '599 3', rx),
+                'W1AW/MM 599 3 is taken: ' + string(ExchangeErrorMessage));
+      CheckEquals(3, rx.RcvdITURegion, 'the region is stored');
+      CheckEquals(0, rx.NumberReceived, 'and is not a serial');
+      CheckEquals('R3', string(rx.Prefix), 'the region multiplier key');
+      CheckEquals('', string(rx.DXQTH), 'no DXCC country for a /MM call');
+      CheckEquals('', string(rx.DomesticQTH), 'no state for a /MM call');
+   finally
+      RestoreSession;
+   end;
+end;
+
+procedure TARRL10MexicanStatesTests.Test_AnITURegionIsOneTwoOrThree;
+var
+   rx: ContestExchange;
+begin
+   BeginTest('Test_AnITURegionIsOneTwoOrThree');
+   CheckTrue(LoadCountryFile, 'cty.dat loads');
+   SetUpARRL10;
+   try
+      CheckFalse(Enter('W1AW/MM', '599 4', rx), 'region 4 is refused');
+      CheckEquals(SExchangeImproperITURegion, string(ExchangeErrorMessage),
+                  'region 4: the region message');
+      CheckFalse(Enter('W1AW/MM', '599 0', rx), 'region 0 is refused');
+      CheckEquals(SExchangeImproperITURegion, string(ExchangeErrorMessage),
+                  'region 0: the region message');
+      CheckTrue(Enter('W1AW/MM', '599 1', rx),
+                'region 1 is taken: ' + string(ExchangeErrorMessage));
+      CheckEquals(1, rx.RcvdITURegion, 'region 1');
+   finally
+      RestoreSession;
+   end;
+end;
+
+(* /AM AND VE0 ARE UNCHANGED: the region rule names maritime mobiles only. *)
+procedure TARRL10MexicanStatesTests.Test_AirMobileAndVE0KeepTheirSerial;
+var
+   rx: ContestExchange;
+begin
+   BeginTest('Test_AirMobileAndVE0KeepTheirSerial');
+   CheckTrue(LoadCountryFile, 'cty.dat loads');
+   SetUpARRL10;
+   try
+      CheckTrue(Enter('W1AW/AM', '599 3', rx),
+                'W1AW/AM 599 3 is taken: ' + string(ExchangeErrorMessage));
+      CheckEquals(3, rx.NumberReceived, '/AM: a serial, as before');
+      CheckEquals(0, rx.RcvdITURegion, '/AM: no region');
+      CheckTrue(Enter('VE0ABC', '599 7', rx),
+                'VE0ABC 599 7 is taken: ' + string(ExchangeErrorMessage));
+      CheckEquals(7, rx.NumberReceived, 'VE0: a serial, as before');
+      CheckEquals(0, rx.RcvdITURegion, 'VE0: no region');
+   finally
+      RestoreSession;
+   end;
+end;
+
+procedure TARRL10MexicanStatesTests.Test_AnOrdinaryDXNumberIsStillASerial;
+var
+   rx: ContestExchange;
+begin
+   BeginTest('Test_AnOrdinaryDXNumberIsStillASerial');
+   CheckTrue(LoadCountryFile, 'cty.dat loads');
+   SetUpARRL10;
+   try
+      CheckTrue(Enter('DL1ABC', '599 3', rx),
+                'DL1ABC 599 3 is taken: ' + string(ExchangeErrorMessage));
+      CheckEquals(3, rx.NumberReceived, 'a DX serial');
+      CheckEquals(0, rx.RcvdITURegion, 'no region');
+      CheckEquals('', string(rx.Prefix), 'no region multiplier key');
+   finally
+      RestoreSession;
+   end;
+end;
+
+procedure TARRL10MexicanStatesTests.Test_AStateIsUnchangedByTheRegionRule;
+var
+   rx: ContestExchange;
+begin
+   BeginTest('Test_AStateIsUnchangedByTheRegionRule');
+   CheckTrue(LoadCountryFile, 'cty.dat loads');
+   SetUpARRL10;
+   try
+      CheckTrue(Enter('K1ABC', '599 CT', rx),
+                'K1ABC 599 CT is taken: ' + string(ExchangeErrorMessage));
+      CheckEquals('CT', UpperCase(string(rx.DomesticQTH)), 'the state (the list spells it Ct)');
+      CheckEquals(0, rx.RcvdITURegion, 'no region');
+      CheckEquals('', string(rx.Prefix), 'no region multiplier key');
+      CheckFalse(Enter('K1ABC', '599 3', rx), 'a K call still may not send a number');
+   finally
+      RestoreSession;
+   end;
+end;
+
+(* THE MULTIPLIER, AS THE CLASS STATES IT: one key per region, the sheet split
+   by mode (cfMultByMode, rule 5.2.1), and a /MM QSO earns no other kind. The
+   per-mode count itself is the sheet's, which this does not drive: two
+   region-3 QSOs on CW share the key R3 (one multiplier), SSB is a separate
+   sheet slot, region 1 is another key. *)
+procedure TARRL10MexicanStatesTests.Test_TheRegionIsAMultiplierPerRegion;
+var
+   c: TContestBase;
+   q1, q2, q3: ContestExchange;
+   k1, k2, k3: PrefixMultiplierString;
+begin
+   BeginTest('Test_TheRegionIsAMultiplierPerRegion');
+   c := ContestIdentity(ARRL10);
+   CheckTrue(c.HasPrefixMultiplier, 'the region rides the prefix sheet');
+   CheckTrue(cfMultByMode in c.Flags, 'multipliers count once per mode (5.2.1)');
+
+   q1 := Default(ContestExchange);
+   q1.Callsign := 'W1AW/MM';
+   q1.RcvdITURegion := 3;
+   q2 := Default(ContestExchange);
+   q2.Callsign := 'K2XX/MM';
+   q2.RcvdITURegion := 3;
+   q3 := Default(ContestExchange);
+   q3.Callsign := 'K3YY/MM';
+   q3.RcvdITURegion := 1;
+   CheckTrue(c.PrefixMultiplierKey(q1, k1), 'a key for region 3');
+   CheckTrue(c.PrefixMultiplierKey(q2, k2), 'a key for region 3 again');
+   CheckTrue(c.PrefixMultiplierKey(q3, k3), 'a key for region 1');
+   CheckEquals('R3', string(k1), 'region 3');
+   CheckEquals(string(k1), string(k2), 'the same region is the same multiplier');
+   CheckEquals('R1', string(k3), 'region 1 is another');
+
+   CheckTrue(c.CountsAsMultiplier(q1, rmPrefix), '/MM: the region counts');
+   CheckFalse(c.CountsAsMultiplier(q1, rmDX), '/MM: no DXCC multiplier');
+   CheckFalse(c.CountsAsMultiplier(q1, rmDomestic), '/MM: no state multiplier');
+
+   q1.Callsign := 'DL1ABC';
+   CheckTrue(c.PrefixMultiplierKey(q1, k1), 'a DX call: the key is answered');
+   CheckEquals('', string(k1), 'a DX call has no region key');
+   CheckTrue(c.CountsAsMultiplier(q1, rmDX), 'a DX call counts its country');
+end;
+
+procedure TARRL10MexicanStatesTests.Test_TheRegionIsExportedNotASerial;
+var
+   c: TContestBase;
+   q: ContestExchange;
+begin
+   BeginTest('Test_TheRegionIsExportedNotASerial');
+   c := ContestIdentity(ARRL10);
+   q := Default(ContestExchange);
+   q.Callsign := 'W1AW/MM';
+   q.RSTReceived := 599;
+   q.RcvdITURegion := 2;
+   CheckEquals('599 2', c.FormatADIFReceivedExchange(q, True), 'SRX_STRING: report and region');
+   CheckEquals('2', c.FormatADIFReceivedExchange(q, False), 'SRX_STRING: the region');
+end;
+
 procedure TARRL10MexicanStatesTests.RunAllTests;
 begin
    Test_EveryMexicanStateOfTheSponsorsListIsTaken;
    Test_MexicoCityIsCMXHoweverItIsTyped;
+   Test_AMaritimeMobileSendsItsITURegion;
+   Test_AnITURegionIsOneTwoOrThree;
+   Test_AirMobileAndVE0KeepTheirSerial;
+   Test_AnOrdinaryDXNumberIsStillASerial;
+   Test_AStateIsUnchangedByTheRegionRule;
+   Test_TheRegionIsAMultiplierPerRegion;
+   Test_TheRegionIsExportedNotASerial;
 end;
 
 end.

@@ -241,6 +241,8 @@ begin
    (* the received year, schema 6 (issue 298) *)
    SameBool('RcvdYearKnown', a.RcvdYearKnown, b.RcvdYearKnown);
    SameInt('RcvdYear', a.RcvdYear, b.RcvdYear);
+   (* the received ITU region, schema 16 *)
+   SameInt('RcvdITURegion', a.RcvdITURegion, b.RcvdITURegion);
    (* ceQSO_Skiped IS DELIBERATELY NOT ROUND-TRIPPED. It is a legacy slot kept
       so the 376-byte binary record still reads; the database never stores it
       and the reader always returns False. Asserting equality here would pin
@@ -1473,6 +1475,8 @@ begin
       begin
       aQso.RcvdYear := 0;
       end;
+   (* The received ITU region (schema 16): 0 (none, NULL) and 1..3 in turn. *)
+   aQso.RcvdITURegion := byte(aSeed mod 4);
    aQso.ceWasSendInQTC := Odd(aSeed);
    aQso.NameSent := not Odd(aSeed);
    aQso.MP3Record := Odd(aSeed);

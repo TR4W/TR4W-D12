@@ -2472,6 +2472,7 @@ var
    v13Missing: array of integer;
    v14Missing: array of integer;
    memberNoMissing: boolean;
+   ituRegionMissing: boolean;
    oldQsoColumns: AnsiString;
    blockers: string;
    added: TStringList;
@@ -2724,6 +2725,19 @@ begin
                         '''')) = '';
       end;
 
+   (* v15 -> v16: IS qso.rcvd_itu_region MISSING -- the same question, asked
+     before anything changes. A rebuilt table already has it (LOG_QSO_TABLE
+     ends with it). NULL in every existing row: no region, nothing
+     backfilled. *)
+   ituRegionMissing := False;
+   if version < 16 then
+      begin
+      ituRegionMissing :=
+         PragmaAsString(UTF8Encode('SELECT name FROM pragma_table_info(''qso'') ' +
+                        'WHERE name = ''' + string(LOG_V16_QSO_ITU_REGION_COLUMN.Name) +
+                        '''')) = '';
+      end;
+
    (* v3 -> v4: IS message.edited MISSING, asked here with the v3 question and
      for the same reason -- before anything changes, so the migration stays
      one transaction. *)
@@ -2958,6 +2972,15 @@ begin
       FConnection.ExecuteDirect(UTF8Encode(
          'ALTER TABLE qso ADD COLUMN ' + string(LOG_V15_QSO_MEMBER_NO_COLUMN.Name) +
          ' ' + string(LOG_V15_QSO_MEMBER_NO_COLUMN.Declaration)));
+      end;
+
+   (* v15 -> v16: rcvd_itu_region, NULL in every existing row -- after the
+     rebuild, whose new table already ends with it. *)
+   if ituRegionMissing and (not rebuildQso) then
+      begin
+      FConnection.ExecuteDirect(UTF8Encode(
+         'ALTER TABLE qso ADD COLUMN ' + string(LOG_V16_QSO_ITU_REGION_COLUMN.Name) +
+         ' ' + string(LOG_V16_QSO_ITU_REGION_COLUMN.Declaration)));
       end;
 
    (* AND THE VERSION, IN THE SAME TRANSACTION, THEN ONE COMMIT (R5,

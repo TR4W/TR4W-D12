@@ -42,6 +42,7 @@ type
       procedure Test_ASchema12LogGainsTheSentUnitColumnsInOneCommit;
       procedure Test_ASchema13LogGainsThePrefectureColumnsInOneCommit;
       procedure Test_ASchema14LogGainsTheMemberNumberColumnInOneCommit;
+      procedure Test_ASchema15LogGainsTheITURegionColumnInOneCommit;
       procedure Test_AnInStatePartyQSOKeepsTheHostStateAndSendsItsUnit;
       procedure Test_TheCallIsAssembledFromTheSettingAndThePlaces;
       procedure CheckEveryCountyNamed(const aContestId, aFile, aState: string;
@@ -1136,6 +1137,64 @@ begin
    ScrubTestLog(fn);
 end;
 
+(* LOG SCHEMA 16 ON A SCHEMA-15 LOG (2026-12-15, the ARRL 10-Meter Contest's
+  maritime mobile): rcvd_itu_region added by ALTER, NULL in every row (no
+  region -- nothing is backfilled), the version stamped, ONE commit; a second
+  open changes nothing. A new log has it, last. *)
+procedure TRoverStateTests.Test_ASchema15LogGainsTheITURegionColumnInOneCommit;
+var
+   fn, dir: string;
+   db: TLogDatabase;
+begin
+   BeginTest('Test_ASchema15LogGainsTheITURegionColumnInOneCommit');
+   dir := IncludeTrailingPathDelimiter(GetTempDir) + 'tr4w_rover_' + IntToStr(GetProcessID);
+   ForceDirectories(dir);
+   fn := IncludeTrailingPathDelimiter(dir) + 'region15.db';
+   ScrubTestLog(fn);
+
+   db := TLogDatabase.Create;
+   try
+      db.CreateNew(fn);
+      CheckTrue(TestLogHasColumn(db, 'qso', string(LOG_V16_QSO_ITU_REGION_COLUMN.Name)),
+                'a new log has rcvd_itu_region');
+   finally
+      db.Free;
+   end;
+   DowngradeTestLog(fn, 15, Low(LOG_V3_QSO_COLUMNS));
+   CheckFalse(FileExists(fn + '-wal'), 'precondition: no WAL is left by the fixture');
+   db := TLogDatabase.Create;
+   try
+      db.OpenToPeek(fn);
+      CheckFalse(TestLogHasColumn(db, 'qso', string(LOG_V16_QSO_ITU_REGION_COLUMN.Name)),
+                 'precondition: the schema-15 fixture has no rcvd_itu_region');
+   finally
+      db.Free;
+   end;
+   CheckFalse(FileExists(fn + '-wal'), 'precondition: the peek left no WAL');
+
+   db := TLogDatabase.Create;
+   try
+      db.Open(fn);
+      CheckEquals(1, CommitFramesInWal(fn + '-wal'), 'the column and the stamp: ONE commit');
+      CheckEquals(LOG_SCHEMA_VERSION, db.SchemaVersion, 'stamped current');
+      CheckTrue(TestLogHasColumn(db, 'qso', string(LOG_V16_QSO_ITU_REGION_COLUMN.Name)),
+                'rcvd_itu_region is there');
+      CheckTrue(TestLogHasColumn(db, 'qso', string(LOG_V15_QSO_MEMBER_NO_COLUMN.Name)),
+                'my_member_no is untouched');
+   finally
+      db.Free;
+   end;
+
+   db := TLogDatabase.Create;
+   try
+      db.Open(fn);
+      CheckEquals(0, CommitFramesInWal(fn + '-wal'), 'a second open commits nothing');
+   finally
+      db.Free;
+   end;
+   ScrubTestLog(fn);
+end;
+
 (* NY4I, 2026-11-20 ("since I said I was in state"): an in-state party QSO
   records the HOST state in my_state, the unit it sent in my_sent_unit and
   the unit's ADIF county in my_county -- through the REAL county file (NY,
@@ -1304,6 +1363,7 @@ begin
    Test_ASchema12LogGainsTheSentUnitColumnsInOneCommit;
    Test_ASchema13LogGainsThePrefectureColumnsInOneCommit;
    Test_ASchema14LogGainsTheMemberNumberColumnInOneCommit;
+   Test_ASchema15LogGainsTheITURegionColumnInOneCommit;
    Test_AnInStatePartyQSOKeepsTheHostStateAndSendsItsUnit;
    Test_TheCallIsAssembledFromTheSettingAndThePlaces;
 end;

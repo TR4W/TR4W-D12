@@ -159,7 +159,7 @@ const
    (* WRITTEN BY HAND FROM THE OLD CASE AND RUN GREEN AGAINST IT -- see the
       unit header. Every one of the 32 prefix contests appears, and every
       station branch its rule has. *)
-   KEY_PINS: array[0..78] of TKeyPin = (
+   KEY_PINS: array[0..79] of TKeyPin = (
       (* THE CTY PREFIX, AT EVERY STATION -- the old `Prefix` arm. *)
       (Contest: APSPRINT;       Station: psUS; Qso: pqW1AW; Assigns: True; Key: 'W1'),
       (Contest: APSPRINT;       Station: psJA; Qso: pqON4;  Assigns: True; Key: 'ON4'),
@@ -173,6 +173,9 @@ const
       (Contest: OCEANIADXSSB;   Station: psYB; Qso: pqW1AW; Assigns: True; Key: 'W1'),
       (Contest: PCC;            Station: psUS; Qso: pqJT1;  Assigns: True; Key: 'JT1'),
       (Contest: UCG;            Station: psDX; Qso: pqSM5;  Assigns: True; Key: 'SM5'),
+      (* ARRL 10 Meter: an EMPTY key for an ordinary QSO; the region key is pinned
+         in uTestARRL10MexicanStates (a /MM call is not on this roster). *)
+      (Contest: ARRL10;         Station: psUS; Qso: pqW1AW; Assigns: True; Key: ''),
 
       (* THE CALLSIGN, AT EVERY STATION -- the old `CallSignPrefix` arm, cut
          to the six characters the field holds. *)
@@ -276,12 +279,14 @@ type
    TContestSet = set of ContestType;
 
 const
-   (* A PREFIX MULTIPLIER AT EVERY STATION: the 23 contests whose session ran
-      a prefix kind wherever it ran. *)
+   (* A PREFIX MULTIPLIER AT EVERY STATION: the 24 contests whose session ran
+      a prefix kind wherever it ran. ARRL10 joined on 2026-12-15: its prefix
+      sheet counts the ITU REGION a maritime mobile station sends (R1..R3),
+      and every other QSO answers an EMPTY key. *)
    PREFIX_EVERYWHERE = [APSPRINT, BATAVIA_FT8, CQWPXCW, CQWPXSSB, CQWPXRTTY,
                         DARCXMAS, OCEANIADXCW, OCEANIADXSSB, PCC, UCG,
                         CWOPEN, CWOPS, MINI40, MINI80, MINITEST, MST, CUPURAL,
-                        JTDX, GAGARINCUP, SASPRINT, YBDX, CQMM, SOUTHAMERICANWW];
+                        JTDX, GAGARINCUP, SASPRINT, YBDX, CQMM, SOUTHAMERICANWW, ARRL10];
 
    (* WHO HAS A PREFIX MULTIPLIER AT EACH ROSTER STATION -- see the unit
       header for where each set comes from. The other nine prefix contests

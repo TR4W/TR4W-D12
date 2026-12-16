@@ -2224,7 +2224,18 @@ type
    peer's packet carries ITS rover place, which is that QSO's own fact, so a
    receiver keeps it; the .TRW reader clears it. *)
 {11}  ceRoverQTH:          string[10];
-{32} sReserved:               string[31];
+(* THE ITU REGION THE OTHER STATION SENT -- log schema 16 (ARRL 10-Meter
+   Contest, 2026-12-15: a MARITIME MOBILE station sends its ITU REGION, 1, 2
+   or 3, and each region is a multiplier). 0 is NONE: 0 is not a region, so
+   no "known" flag is needed. NOT the ITU zone (Zone): a region is one of
+   three, a zone one of 90. SQLite column rcvd_itu_region, NULL for 0.
+
+   TAKEN FROM sReserved LIKE EVERY FIELD BEFORE IT (string[31] -> [30]): THE
+   RECORD STAYS 376 BYTES and nothing before 342 moved. Byte 342 was
+   sReserved's length byte, always zero, so every older record reads 0
+   (no region) here. *)
+{01}  RcvdITURegion:       Byte;
+{31} sReserved:               string[30];
 
 (* METHODS (issue 386). A record's methods add no storage. Only STATIC methods
    -- a virtual method or a management operator would give the record hidden

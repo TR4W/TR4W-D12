@@ -14747,3 +14747,8 @@ msgstr ""
 #, fuzzy
 msgid "Send support files"
 msgstr ""
+
+#: uappstrings.sexchangeimproperituregion
+#, fuzzy
+msgid "Improper ITU region -- a maritime mobile sends 1, 2 or 3!!"
+msgstr ""

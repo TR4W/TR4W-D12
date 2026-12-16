@@ -846,6 +846,10 @@ resourcestring
    SExchangeNoLicenseYear = 'No license year found!!';
    SExchangeImproperLicenseYear = 'Improper license year!!';
 
+   (* THE ARRL 10-METER CONTEST'S MARITIME MOBILE (2026-12-15): a /MM station
+     sends its ITU REGION, which is 1, 2 or 3 -- anything else is refused. *)
+   SExchangeImproperITURegion = 'Improper ITU region -- a maritime mobile sends 1, 2 or 3!!';
+
    (* A QSO PARTY'S OUT-OF-STATE STATION WORKING ANOTHER OUT-OF-STATE ONE.
      NY4I, 2026-10-02: "It's not valid for a fl station to work an Idaho or
      VE station in the NC QSO party", "we should refuse to log it and show an

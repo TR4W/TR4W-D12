@@ -66,7 +66,7 @@ const
 
      rcvd_extra IS NOT IN uLogRepository's QSO_COLUMNS (no build writes or reads
      it), so the wire reader there SELECTs it after the row id. *)
-   QSO_TABLE_COLUMNS: array[0..98] of TQsoTableColumn = (
+   QSO_TABLE_COLUMNS: array[0..99] of TQsoTableColumn = (
       (Name: 'id';                Numeric: True;  Default: '';    OnWire: False),
       (Name: 'guid';              Numeric: False; Default: '';    OnWire: True),
       (Name: 'exchange_id';       Numeric: False; Default: '';    OnWire: True),
@@ -170,7 +170,12 @@ const
         change. A row that arrives is stamped with THIS station's own member
         number by TLogRepository.SaveWireRow, and an edit that arrives leaves
         it alone (UpdateWireRow writes on-wire columns only). *)
-      (Name: 'my_member_no';      Numeric: False; Default: '';    OnWire: False));
+      (Name: 'my_member_no';      Numeric: False; Default: '';    OnWire: False),
+      (* Schema 16 (2026-12-15, the ARRL 10-Meter Contest's maritime mobile):
+        OFF THE WIRE FOR NOW, so the protocol does not change -- a wire column
+        is a protocol bump and a TR4WServerPy change (columns.json), which
+        waits for NY4I. Until then a peer's /MM QSO arrives with no region. *)
+      (Name: 'rcvd_itu_region';   Numeric: True;  Default: '';    OnWire: False));
 
 var
    GQsoWireColumns: TWireColumns = nil;
