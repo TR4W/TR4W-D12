@@ -6,7 +6,7 @@ contest.class = TContestARRL10
 == setup
 active.exchange = RSTDomesticQTHOrQSONumberExchange
 active.initialexchange = NoInitialExchange
-doing.domestic/dx/prefix/zone = TRUE TRUE FALSE FALSE
+doing.domestic/dx/prefix/zone = TRUE TRUE TRUE FALSE
 cty.countrymode = ARRLCountryMode
 cty.zonemode = ITUZoneMode
 my.continent = NorthAmerica
@@ -323,7 +323,7 @@ contest.class = TContestARRL10
 == setup
 active.exchange = RSTDomesticQTHOrQSONumberExchange
 active.initialexchange = NoInitialExchange
-doing.domestic/dx/prefix/zone = TRUE TRUE FALSE FALSE
+doing.domestic/dx/prefix/zone = TRUE TRUE TRUE FALSE
 cty.countrymode = ARRLCountryMode
 cty.zonemode = ITUZoneMode
 my.continent = NorthAmerica
@@ -640,7 +640,7 @@ contest.class = TContestARRL10
 == setup
 active.exchange = RSTDomesticQTHOrQSONumberExchange
 active.initialexchange = NoInitialExchange
-doing.domestic/dx/prefix/zone = TRUE TRUE FALSE FALSE
+doing.domestic/dx/prefix/zone = TRUE TRUE TRUE FALSE
 cty.countrymode = ARRLCountryMode
 cty.zonemode = ITUZoneMode
 my.continent = Europe

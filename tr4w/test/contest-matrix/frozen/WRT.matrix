@@ -17,7 +17,7 @@ literaldomesticqth = FALSE
 allowdupeqsos = FALSE
 activeband = Band160
 activemode = Digital
-domestic.countries = 
+domestic.countries = K VE KH6 KL
 countyline.import.allowed = FALSE
 countyline.class.max = (no state-party class)
 memory.cw.cq.F1 = CQ CQ \  \ TEST
@@ -28,11 +28,14 @@ memory.cw.ex.F4 =
 memory.cw.ex.F5 = 
 memory.cw.ex.AltF3 = 
 memory.cw.ex.AltF4 = 
+setting.CALL OK NOW DIG MESSAGE = @ 
 setting.CONTEST NAME = WRT
 setting.CONTEST = WRT
 setting.CQ CW EXCHANGE =  TOM KS
+setting.CQ DIG EXCHANGE =  TOM TOM & & @ 
 setting.CQ EXCHANGE =  TOM KS
 setting.DEBUG LOG LEVEL = WARN
+setting.DOMESTIC FILENAME = naqp.dom
 setting.HAMSCORE URL DEFAULT MIGRATED = TRUE
 setting.MY CALL = K0AAA
 setting.MY CHECK = 99
@@ -45,10 +48,15 @@ setting.MY QTH = KS
 setting.MY SECTION = KS
 setting.MY STATE = KS
 setting.MY ZONE = 7
+setting.QSL DIG MESSAGE = <#0D><#0A>@ TU \ CQ 
+setting.QSO BEFORE DIG MESSAGE = QSO B4 
 setting.QSO BY BAND = TRUE
+setting.QUICK QSL DIG MESSAGE = <#0D><#0A>TU \ CQ 
 setting.REPEAT S&P CW EXCHANGE =  TOM KS
+setting.REPEAT S&P DIG EXCHANGE = <#0D><#0A>TOM TOM & & 
 setting.REPEAT S&P EXCHANGE =  TOM KS
 setting.S&P CW EXCHANGE =  TOM KS
+setting.S&P DIG EXCHANGE = <#0D><#0A>@ TOM TOM & & \ 
 setting.S&P EXCHANGE =  TOM KS
 setting.SCORE POSTING URL DEFAULT MIGRATED = TRUE
 == scoring
@@ -162,61 +170,61 @@ imp xqso+id | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 r
 imp wsjtx | parsed=TRUE call=DL1ABC band=Band20 mode=Digital/eFT8 time=260115 121800 rst.sent=5 rst.rcvd=-5 operator=K0AAA cty=DL/28/Europe/DL1
 imp rover | parsed=TRUE call=KG1S/MON band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 qth=MON exch=59 MON operator=K0AAA cty=G/27/Europe/MON0
 == parse
-parse.keys = CT MA
+parse.keys = DC VE7
 parse empty W1AW Band20/CW "" | ok=FALSE err="" token="" pending="" call=W1AW
-parse rst W1AW Band20/CW "599" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 exch=599 name=599 cty=K/8/NorthAmerica/W1 prefix=W1AW
-parse serial W1AW Band20/CW "123" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 exch=123 name=123 cty=K/8/NorthAmerica/W1 prefix=W1AW
-parse rst.serial W1AW Band20/CW "599 123" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=123 exch=599 123 name=599 cty=K/8/NorthAmerica/W1 prefix=W1AW
-parse cut.serial W1AW Band20/CW "5NN TT7" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=TT7 exch=5NN TT7 name=5NN cty=K/8/NorthAmerica/W1 prefix=W1AW
-parse serial.letters W1AW Band20/CW "599 12A" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=12A exch=599 12A name=599 cty=K/8/NorthAmerica/W1 prefix=W1AW
-parse state W1AW Band20/CW "CT" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 exch=CT name=CT cty=K/8/NorthAmerica/W1 prefix=W1AW
-parse rst.state W1AW Band20/CW "599 CT" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=CT exch=599 CT name=599 cty=K/8/NorthAmerica/W1 prefix=W1AW
-parse serial.state W1AW Band20/CW "123 CT" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=CT exch=123 CT name=123 cty=K/8/NorthAmerica/W1 prefix=W1AW
-parse rst.serial.state W1AW Band20/CW "599 123 CT" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=123 exch=599 123 CT name=CT cty=K/8/NorthAmerica/W1 prefix=W1AW
-parse state.serial W1AW Band20/CW "CT 123" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=123 exch=CT 123 name=CT cty=K/8/NorthAmerica/W1 prefix=W1AW
-parse phone.rs.state W1AW Band20/Phone "59 CT" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=Phone/eNoMode freq=14250000 rst.sent=59 rst.rcvd=59 nr.sent=1 qth=CT exch=59 CT name=59 cty=K/8/NorthAmerica/W1 prefix=W1AW
-parse extra.fields W1AW Band20/CW "599 123 CT XYZ 45" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=123 exch=599 123 CT XYZ 45 name=599 cty=K/8/NorthAmerica/W1 prefix=W1AW
-parse call.in.exchange W1AW Band20/CW "599 CT K1ABC" | ok=TRUE err="" token="" pending="" call=K1ABC band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=CT exch=599 CT name=599 cty=K/8/NorthAmerica/K1 prefix=K1ABC
-parse zone W1AW Band20/CW "5" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 exch=5 name=5 cty=K/8/NorthAmerica/W1 prefix=W1AW
-parse rst.zone W1AW Band20/CW "599 5" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=5 exch=599 5 name=599 cty=K/8/NorthAmerica/W1 prefix=W1AW
-parse zone.state W1AW Band20/CW "599 5 CT" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=5 exch=599 5 CT name=CT cty=K/8/NorthAmerica/W1 prefix=W1AW
-parse society W1AW Band20/CW "ARRL" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 exch=ARRL name=ARRL cty=K/8/NorthAmerica/W1 prefix=W1AW
-parse rst.society W1AW Band20/CW "599 ARRL" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=ARRL exch=599 ARRL name=599 cty=K/8/NorthAmerica/W1 prefix=W1AW
-parse name.state W1AW Band20/CW "JOE CT" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=CT exch=JOE CT name=JOE cty=K/8/NorthAmerica/W1 prefix=W1AW
-parse serial.name.state W1AW Band20/CW "123 JOE CT" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=JOE exch=123 JOE CT name=CT cty=K/8/NorthAmerica/W1 prefix=W1AW
-parse name.serial W1AW Band20/CW "JOE 123" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=123 exch=JOE 123 name=JOE cty=K/8/NorthAmerica/W1 prefix=W1AW
-parse name.state.tenten W1AW Band20/CW "JOE CT 1234" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=1234 exch=JOE CT 1234 name=JOE cty=K/8/NorthAmerica/W1 prefix=W1AW
-parse name.age.state W1AW Band20/CW "JOE 10 CT" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=10 exch=JOE 10 CT name=CT cty=K/8/NorthAmerica/W1 prefix=W1AW
-parse power.letters W1AW Band20/CW "599 KW" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=KW exch=599 KW name=599 cty=K/8/NorthAmerica/W1 prefix=W1AW
-parse power.number W1AW Band20/CW "599 100" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=100 exch=599 100 name=599 cty=K/8/NorthAmerica/W1 prefix=W1AW
-parse age W1AW Band20/CW "599 45" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=45 exch=599 45 name=599 cty=K/8/NorthAmerica/W1 prefix=W1AW
-parse grid W1AW Band20/CW "FN31" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 exch=FN31 name=FN31 cty=K/8/NorthAmerica/W1 prefix=W1AW
-parse rst.grid W1AW Band20/CW "599 FN31" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=FN31 exch=599 FN31 name=599 cty=K/8/NorthAmerica/W1 prefix=W1AW
-parse serial.grid W1AW Band20/CW "599 123 FN31" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=123 exch=599 123 FN31 name=599 cty=K/8/NorthAmerica/W1 prefix=W1AW
-parse continent W1AW Band20/CW "599 NA" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=NA exch=599 NA name=599 cty=K/8/NorthAmerica/W1 prefix=W1AW
-parse fd.class.section W1AW Band20/CW "2A CT" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=CT exch=2A CT name=2A cty=K/8/NorthAmerica/W1 prefix=W1AW
-parse fd.section.class W1AW Band20/CW "CT 2A" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=2A exch=CT 2A name=CT cty=K/8/NorthAmerica/W1 prefix=W1AW
-parse fd.bad.class W1AW Band20/CW "2Z CT" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=CT exch=2Z CT name=2Z cty=K/8/NorthAmerica/W1 prefix=W1AW
-parse fd.bad.section W1AW Band20/CW "2A XYZ" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=XYZ exch=2A XYZ name=2A cty=K/8/NorthAmerica/W1 prefix=W1AW
-parse fd.class.only W1AW Band20/CW "2A" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 exch=2A name=2A cty=K/8/NorthAmerica/W1 prefix=W1AW
+parse rst W1AW Band20/CW "599" | ok=FALSE err="Improper domestic QTH or missing name!! (no QTH)" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 name=599 cty=K/8/NorthAmerica/W1 prefix=W1AW
+parse serial W1AW Band20/CW "123" | ok=FALSE err="Improper domestic QTH or missing name!! (no QTH)" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 name=123 cty=K/8/NorthAmerica/W1 prefix=W1AW
+parse rst.serial W1AW Band20/CW "599 123" | ok=FALSE err="Improper domestic QTH or missing name!! (123 not known)" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 qth=123 name=599 cty=K/8/NorthAmerica/W1 prefix=W1AW
+parse cut.serial W1AW Band20/CW "5NN TT7" | ok=FALSE err="Improper domestic QTH or missing name!! (TT7 not known)" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 qth=TT7 name=5NN cty=K/8/NorthAmerica/W1 prefix=W1AW
+parse serial.letters W1AW Band20/CW "599 12A" | ok=FALSE err="Improper domestic QTH or missing name!! (12A not known)" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 qth=12A name=599 cty=K/8/NorthAmerica/W1 prefix=W1AW
+parse state W1AW Band20/CW "CT" | ok=FALSE err="Improper domestic QTH or missing name!! (no QTH)" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 name=CT cty=K/8/NorthAmerica/W1 prefix=W1AW
+parse rst.state W1AW Band20/CW "599 CT" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=CT domqth=Ct dommultqth=Ct exch=599 CT name=599 cty=K/8/NorthAmerica/W1 prefix=W1AW
+parse serial.state W1AW Band20/CW "123 CT" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=CT domqth=Ct dommultqth=Ct exch=123 CT name=123 cty=K/8/NorthAmerica/W1 prefix=W1AW
+parse rst.serial.state W1AW Band20/CW "599 123 CT" | ok=FALSE err="Improper domestic QTH or missing name!! (123 not known)" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 qth=123 name=CT cty=K/8/NorthAmerica/W1 prefix=W1AW
+parse state.serial W1AW Band20/CW "CT 123" | ok=FALSE err="Improper domestic QTH or missing name!! (123 not known)" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 qth=123 name=CT cty=K/8/NorthAmerica/W1 prefix=W1AW
+parse phone.rs.state W1AW Band20/Phone "59 CT" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=Phone/eNoMode freq=14250000 rst.sent=59 rst.rcvd=59 nr.sent=1 qth=CT domqth=Ct dommultqth=Ct exch=59 CT name=59 cty=K/8/NorthAmerica/W1 prefix=W1AW
+parse extra.fields W1AW Band20/CW "599 123 CT XYZ 45" | ok=FALSE err="Improper domestic QTH or missing name!! (123 not known)" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 qth=123 name=599 cty=K/8/NorthAmerica/W1 prefix=W1AW
+parse call.in.exchange W1AW Band20/CW "599 CT K1ABC" | ok=TRUE err="" token="" pending="" call=K1ABC band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=CT domqth=Ct dommultqth=Ct exch=599 CT name=599 cty=K/8/NorthAmerica/K1 prefix=K1ABC
+parse zone W1AW Band20/CW "5" | ok=FALSE err="Improper domestic QTH or missing name!! (no QTH)" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 name=5 cty=K/8/NorthAmerica/W1 prefix=W1AW
+parse rst.zone W1AW Band20/CW "599 5" | ok=FALSE err="Improper domestic QTH or missing name!! (5 not known)" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 qth=5 name=599 cty=K/8/NorthAmerica/W1 prefix=W1AW
+parse zone.state W1AW Band20/CW "599 5 CT" | ok=FALSE err="Improper domestic QTH or missing name!! (5 not known)" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 qth=5 name=CT cty=K/8/NorthAmerica/W1 prefix=W1AW
+parse society W1AW Band20/CW "ARRL" | ok=FALSE err="Improper domestic QTH or missing name!! (no QTH)" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 name=ARRL cty=K/8/NorthAmerica/W1 prefix=W1AW
+parse rst.society W1AW Band20/CW "599 ARRL" | ok=FALSE err="Improper domestic QTH or missing name!! (ARRL not known)" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 qth=ARRL name=599 cty=K/8/NorthAmerica/W1 prefix=W1AW
+parse name.state W1AW Band20/CW "JOE CT" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=CT domqth=Ct dommultqth=Ct exch=JOE CT name=JOE cty=K/8/NorthAmerica/W1 prefix=W1AW
+parse serial.name.state W1AW Band20/CW "123 JOE CT" | ok=FALSE err="Improper domestic QTH or missing name!! (JOE not known)" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 qth=JOE name=CT cty=K/8/NorthAmerica/W1 prefix=W1AW
+parse name.serial W1AW Band20/CW "JOE 123" | ok=FALSE err="Improper domestic QTH or missing name!! (123 not known)" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 qth=123 name=JOE cty=K/8/NorthAmerica/W1 prefix=W1AW
+parse name.state.tenten W1AW Band20/CW "JOE CT 1234" | ok=FALSE err="Improper domestic QTH or missing name!! (1234 not known)" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 qth=1234 name=JOE cty=K/8/NorthAmerica/W1 prefix=W1AW
+parse name.age.state W1AW Band20/CW "JOE 10 CT" | ok=FALSE err="Improper domestic QTH or missing name!! (10 not known)" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 qth=10 name=CT cty=K/8/NorthAmerica/W1 prefix=W1AW
+parse power.letters W1AW Band20/CW "599 KW" | ok=FALSE err="Improper domestic QTH or missing name!! (KW not known)" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 qth=KW name=599 cty=K/8/NorthAmerica/W1 prefix=W1AW
+parse power.number W1AW Band20/CW "599 100" | ok=FALSE err="Improper domestic QTH or missing name!! (100 not known)" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 qth=100 name=599 cty=K/8/NorthAmerica/W1 prefix=W1AW
+parse age W1AW Band20/CW "599 45" | ok=FALSE err="Improper domestic QTH or missing name!! (45 not known)" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 qth=45 name=599 cty=K/8/NorthAmerica/W1 prefix=W1AW
+parse grid W1AW Band20/CW "FN31" | ok=FALSE err="Improper domestic QTH or missing name!! (no QTH)" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 name=FN31 cty=K/8/NorthAmerica/W1 prefix=W1AW
+parse rst.grid W1AW Band20/CW "599 FN31" | ok=FALSE err="Improper domestic QTH or missing name!! (FN31 not known)" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 qth=FN31 name=599 cty=K/8/NorthAmerica/W1 prefix=W1AW
+parse serial.grid W1AW Band20/CW "599 123 FN31" | ok=FALSE err="Improper domestic QTH or missing name!! (123 not known)" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 qth=123 name=599 cty=K/8/NorthAmerica/W1 prefix=W1AW
+parse continent W1AW Band20/CW "599 NA" | ok=FALSE err="Improper domestic QTH or missing name!! (NA not known)" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 qth=NA name=599 cty=K/8/NorthAmerica/W1 prefix=W1AW
+parse fd.class.section W1AW Band20/CW "2A CT" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=CT domqth=Ct dommultqth=Ct exch=2A CT name=2A cty=K/8/NorthAmerica/W1 prefix=W1AW
+parse fd.section.class W1AW Band20/CW "CT 2A" | ok=FALSE err="Improper domestic QTH or missing name!! (2A not known)" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 qth=2A name=CT cty=K/8/NorthAmerica/W1 prefix=W1AW
+parse fd.bad.class W1AW Band20/CW "2Z CT" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=CT domqth=Ct dommultqth=Ct exch=2Z CT name=2Z cty=K/8/NorthAmerica/W1 prefix=W1AW
+parse fd.bad.section W1AW Band20/CW "2A XYZ" | ok=FALSE err="Improper domestic QTH or missing name!! (XYZ not known)" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 qth=XYZ name=2A cty=K/8/NorthAmerica/W1 prefix=W1AW
+parse fd.class.only W1AW Band20/CW "2A" | ok=FALSE err="Improper domestic QTH or missing name!! (no QTH)" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 name=2A cty=K/8/NorthAmerica/W1 prefix=W1AW
 parse fd.dx DL1ABC Band40/CW "1D DX" | ok=TRUE err="" token="" pending="" call=DL1ABC band=Band40 mode=CW/eNoMode freq=7025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=DX exch=1D DX name=1D cty=DL/28/Europe/DL1 prefix=DL1ABC
 parse fd.dx.class.only DL1ABC Band40/CW "1D" | ok=TRUE err="" token="" pending="" call=DL1ABC band=Band40 mode=CW/eNoMode freq=7025000 rst.sent=599 rst.rcvd=599 nr.sent=1 exch=1D name=1D cty=DL/28/Europe/DL1 prefix=DL1ABC
 parse fd.dx.mx DL1ABC Band40/CW "1D MX" | ok=TRUE err="" token="" pending="" call=DL1ABC band=Band40 mode=CW/eNoMode freq=7025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=MX exch=1D MX name=1D cty=DL/28/Europe/DL1 prefix=DL1ABC
-parse ss.full W1AW Band20/CW "123 A 99 CT" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=A exch=123 A 99 CT name=123 cty=K/8/NorthAmerica/W1 prefix=W1AW
-parse ss.packed W1AW Band20/CW "123A 99CT" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=99CT exch=123A 99CT name=123A cty=K/8/NorthAmerica/W1 prefix=W1AW
-parse ss.no.precedence W1AW Band20/CW "123 99 CT" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=99 exch=123 99 CT name=CT cty=K/8/NorthAmerica/W1 prefix=W1AW
-parse ss.wrong.order W1AW Band20/CW "CT 99 A 123" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=99 exch=CT 99 A 123 name=CT cty=K/8/NorthAmerica/W1 prefix=W1AW
-parse ss.no.check W1AW Band20/CW "123 A CT" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=A exch=123 A CT name=CT cty=K/8/NorthAmerica/W1 prefix=W1AW
-parse ss.bad.section W1AW Band20/CW "123 A 99 XYZ" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=A exch=123 A 99 XYZ name=123 cty=K/8/NorthAmerica/W1 prefix=W1AW
-parse county W1AW Band20/CW "CT" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 exch=CT name=CT cty=K/8/NorthAmerica/W1 prefix=W1AW
-parse rst.county W1AW Band20/CW "599 CT" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=CT exch=599 CT name=599 cty=K/8/NorthAmerica/W1 prefix=W1AW
-parse serial.county W1AW Band20/CW "123 CT" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=CT exch=123 CT name=123 cty=K/8/NorthAmerica/W1 prefix=W1AW
-parse county.line W1AW Band20/CW "599 CT/MA" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=CT/MA exch=599 CT/MA name=599 cty=K/8/NorthAmerica/W1 prefix=W1AW
-parse county.bad W1AW Band20/CW "599 ZZZ" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=ZZZ exch=599 ZZZ name=599 cty=K/8/NorthAmerica/W1 prefix=W1AW
-parse oos.state K4ABC Band40/CW "599 GA" | ok=TRUE err="" token="" pending="" call=K4ABC band=Band40 mode=CW/eNoMode freq=7025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=GA exch=599 GA name=599 cty=K/8/NorthAmerica/K4 prefix=K4ABC
-parse oos.serial.state K4ABC Band40/CW "123 GA" | ok=TRUE err="" token="" pending="" call=K4ABC band=Band40 mode=CW/eNoMode freq=7025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=GA exch=123 GA name=123 cty=K/8/NorthAmerica/K4 prefix=K4ABC
-parse ve.province VE3ABC Band15/Phone "59 ON" | ok=TRUE err="" token="" pending="" call=VE3ABC band=Band15 mode=Phone/eNoMode freq=21300000 rst.sent=59 rst.rcvd=59 nr.sent=1 qth=ON exch=59 ON name=59 cty=VE/9/NorthAmerica/VE3 prefix=VE3ABC
-parse ve0.serial VE0ABC Band20/CW "599 123" | ok=TRUE err="" token="" pending="" call=VE0ABC band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=123 exch=599 123 name=599 cty=VE/9/NorthAmerica/VE0 prefix=VE0ABC
+parse ss.full W1AW Band20/CW "123 A 99 CT" | ok=FALSE err="Improper domestic QTH or missing name!! (A not known)" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 qth=A name=123 cty=K/8/NorthAmerica/W1 prefix=W1AW
+parse ss.packed W1AW Band20/CW "123A 99CT" | ok=FALSE err="Improper domestic QTH or missing name!! (99CT not known)" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 qth=99CT name=123A cty=K/8/NorthAmerica/W1 prefix=W1AW
+parse ss.no.precedence W1AW Band20/CW "123 99 CT" | ok=FALSE err="Improper domestic QTH or missing name!! (99 not known)" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 qth=99 name=CT cty=K/8/NorthAmerica/W1 prefix=W1AW
+parse ss.wrong.order W1AW Band20/CW "CT 99 A 123" | ok=FALSE err="Improper domestic QTH or missing name!! (99 not known)" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 qth=99 name=CT cty=K/8/NorthAmerica/W1 prefix=W1AW
+parse ss.no.check W1AW Band20/CW "123 A CT" | ok=FALSE err="Improper domestic QTH or missing name!! (A not known)" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 qth=A name=CT cty=K/8/NorthAmerica/W1 prefix=W1AW
+parse ss.bad.section W1AW Band20/CW "123 A 99 XYZ" | ok=FALSE err="Improper domestic QTH or missing name!! (A not known)" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 qth=A name=123 cty=K/8/NorthAmerica/W1 prefix=W1AW
+parse county W1AW Band20/CW "DC" | ok=FALSE err="Improper domestic QTH or missing name!! (no QTH)" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 name=DC cty=K/8/NorthAmerica/W1 prefix=W1AW
+parse rst.county W1AW Band20/CW "599 DC" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=DC domqth=dc dommultqth=dc exch=599 DC name=599 cty=K/8/NorthAmerica/W1 prefix=W1AW
+parse serial.county W1AW Band20/CW "123 DC" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=DC domqth=dc dommultqth=dc exch=123 DC name=123 cty=K/8/NorthAmerica/W1 prefix=W1AW
+parse county.line W1AW Band20/CW "599 DC/VE7" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=DC/VE7 domqth=dc dommultqth=dc exch=599 DC/VE7 name=599 cty=K/8/NorthAmerica/W1 prefix=W1AW
+parse county.bad W1AW Band20/CW "599 ZZZ" | ok=FALSE err="Improper domestic QTH or missing name!! (ZZZ not known)" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 qth=ZZZ name=599 cty=K/8/NorthAmerica/W1 prefix=W1AW
+parse oos.state K4ABC Band40/CW "599 GA" | ok=TRUE err="" token="" pending="" call=K4ABC band=Band40 mode=CW/eNoMode freq=7025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=GA domqth=Ga dommultqth=Ga exch=599 GA name=599 cty=K/8/NorthAmerica/K4 prefix=K4ABC
+parse oos.serial.state K4ABC Band40/CW "123 GA" | ok=TRUE err="" token="" pending="" call=K4ABC band=Band40 mode=CW/eNoMode freq=7025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=GA domqth=Ga dommultqth=Ga exch=123 GA name=123 cty=K/8/NorthAmerica/K4 prefix=K4ABC
+parse ve.province VE3ABC Band15/Phone "59 ON" | ok=TRUE err="" token="" pending="" call=VE3ABC band=Band15 mode=Phone/eNoMode freq=21300000 rst.sent=59 rst.rcvd=59 nr.sent=1 qth=ON domqth=vE3 dommultqth=vE3 exch=59 ON name=59 cty=VE/9/NorthAmerica/VE3 prefix=VE3ABC
+parse ve0.serial VE0ABC Band20/CW "599 123" | ok=FALSE err="Improper domestic QTH or missing name!! (123 not known)" token="" pending="" call=VE0ABC band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 qth=123 name=599 cty=VE/9/NorthAmerica/VE0 prefix=VE0ABC
 parse dx.dx DL1ABC Band40/CW "599 DX" | ok=TRUE err="" token="" pending="" call=DL1ABC band=Band40 mode=CW/eNoMode freq=7025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=DX exch=599 DX name=599 cty=DL/28/Europe/DL1 prefix=DL1ABC
 parse dx.serial DL1ABC Band40/CW "599 001" | ok=TRUE err="" token="" pending="" call=DL1ABC band=Band40 mode=CW/eNoMode freq=7025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=001 exch=599 001 name=599 cty=DL/28/Europe/DL1 prefix=DL1ABC
 parse dx.zone DL1ABC Band40/CW "599 14" | ok=TRUE err="" token="" pending="" call=DL1ABC band=Band40 mode=CW/eNoMode freq=7025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=14 exch=599 14 name=599 cty=DL/28/Europe/DL1 prefix=DL1ABC
@@ -257,7 +265,7 @@ parse iota.short G3ABC Band20/CW "599 EU5" | ok=TRUE err="" token="" pending="" 
 parse dok DL1ABC Band40/CW "599 A01" | ok=TRUE err="" token="" pending="" call=DL1ABC band=Band40 mode=CW/eNoMode freq=7025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=A01 exch=599 A01 name=599 cty=DL/28/Europe/DL1 prefix=DL1ABC
 parse serial.dok DL1ABC Band40/CW "599 123 A01" | ok=TRUE err="" token="" pending="" call=DL1ABC band=Band40 mode=CW/eNoMode freq=7025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=123 exch=599 123 A01 name=599 cty=DL/28/Europe/DL1 prefix=DL1ABC
 parse grid6 W1AW Band20/CW "599 FN31PR" | ok=TRUE err="" token="" pending="" call=FN31PR band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 exch=599 name=599 cty=F/27/Europe/FN31 prefix=FN31PR
-parse grid.field W1AW Band20/CW "599 FN" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=FN exch=599 FN name=599 cty=K/8/NorthAmerica/W1 prefix=W1AW
+parse grid.field W1AW Band20/CW "599 FN" | ok=FALSE err="Improper domestic QTH or missing name!! (FN not known)" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 qth=FN name=599 cty=K/8/NorthAmerica/W1 prefix=W1AW
 parse rda.short UA3ABC Band20/CW "599 MO1" | ok=TRUE err="" token="" pending="" call=UA3ABC band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=MO1 exch=599 MO1 name=599 cty=UA/29/Europe/UA3 prefix=UA3ABC
 == totals
 totals.qsopoints = 1
@@ -329,7 +337,7 @@ literaldomesticqth = FALSE
 allowdupeqsos = FALSE
 activeband = Band160
 activemode = Digital
-domestic.countries = 
+domestic.countries = K VE KH6 KL
 countyline.import.allowed = FALSE
 countyline.class.max = (no state-party class)
 memory.cw.cq.F1 = CQ CQ \  \ TEST
@@ -340,11 +348,14 @@ memory.cw.ex.F4 =
 memory.cw.ex.F5 = 
 memory.cw.ex.AltF3 = 
 memory.cw.ex.AltF4 = 
+setting.CALL OK NOW DIG MESSAGE = @ 
 setting.CONTEST NAME = WRT
 setting.CONTEST = WRT
 setting.CQ CW EXCHANGE =  TOM ON
+setting.CQ DIG EXCHANGE =  TOM TOM & & @ 
 setting.CQ EXCHANGE =  TOM ON
 setting.DEBUG LOG LEVEL = WARN
+setting.DOMESTIC FILENAME = naqp.dom
 setting.HAMSCORE URL DEFAULT MIGRATED = TRUE
 setting.MY CALL = VE3AAA
 setting.MY CHECK = 99
@@ -357,10 +368,15 @@ setting.MY QTH = ON
 setting.MY SECTION = ON
 setting.MY STATE = ON
 setting.MY ZONE = 4
+setting.QSL DIG MESSAGE = <#0D><#0A>@ TU \ CQ 
+setting.QSO BEFORE DIG MESSAGE = QSO B4 
 setting.QSO BY BAND = TRUE
+setting.QUICK QSL DIG MESSAGE = <#0D><#0A>TU \ CQ 
 setting.REPEAT S&P CW EXCHANGE =  TOM ON
+setting.REPEAT S&P DIG EXCHANGE = <#0D><#0A>TOM TOM & & 
 setting.REPEAT S&P EXCHANGE =  TOM ON
 setting.S&P CW EXCHANGE =  TOM ON
+setting.S&P DIG EXCHANGE = <#0D><#0A>@ TOM TOM & & \ 
 setting.S&P EXCHANGE =  TOM ON
 setting.SCORE POSTING URL DEFAULT MIGRATED = TRUE
 == scoring
@@ -474,61 +490,61 @@ imp xqso+id | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 r
 imp wsjtx | parsed=TRUE call=DL1ABC band=Band20 mode=Digital/eFT8 time=260115 121800 rst.sent=5 rst.rcvd=-5 operator=VE3AAA cty=DL/28/Europe/DL1
 imp rover | parsed=TRUE call=KG1S/MON band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 qth=MON exch=59 MON operator=VE3AAA cty=G/27/Europe/MON0
 == parse
-parse.keys = CT MA
+parse.keys = DC VE7
 parse empty W1AW Band20/CW "" | ok=FALSE err="" token="" pending="" call=W1AW
-parse rst W1AW Band20/CW "599" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 exch=599 name=599 cty=K/8/NorthAmerica/W1 prefix=W1AW
-parse serial W1AW Band20/CW "123" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 exch=123 name=123 cty=K/8/NorthAmerica/W1 prefix=W1AW
-parse rst.serial W1AW Band20/CW "599 123" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=123 exch=599 123 name=599 cty=K/8/NorthAmerica/W1 prefix=W1AW
-parse cut.serial W1AW Band20/CW "5NN TT7" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=TT7 exch=5NN TT7 name=5NN cty=K/8/NorthAmerica/W1 prefix=W1AW
-parse serial.letters W1AW Band20/CW "599 12A" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=12A exch=599 12A name=599 cty=K/8/NorthAmerica/W1 prefix=W1AW
-parse state W1AW Band20/CW "CT" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 exch=CT name=CT cty=K/8/NorthAmerica/W1 prefix=W1AW
-parse rst.state W1AW Band20/CW "599 CT" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=CT exch=599 CT name=599 cty=K/8/NorthAmerica/W1 prefix=W1AW
-parse serial.state W1AW Band20/CW "123 CT" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=CT exch=123 CT name=123 cty=K/8/NorthAmerica/W1 prefix=W1AW
-parse rst.serial.state W1AW Band20/CW "599 123 CT" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=123 exch=599 123 CT name=CT cty=K/8/NorthAmerica/W1 prefix=W1AW
-parse state.serial W1AW Band20/CW "CT 123" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=123 exch=CT 123 name=CT cty=K/8/NorthAmerica/W1 prefix=W1AW
-parse phone.rs.state W1AW Band20/Phone "59 CT" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=Phone/eNoMode freq=14250000 rst.sent=59 rst.rcvd=59 nr.sent=1 qth=CT exch=59 CT name=59 cty=K/8/NorthAmerica/W1 prefix=W1AW
-parse extra.fields W1AW Band20/CW "599 123 CT XYZ 45" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=123 exch=599 123 CT XYZ 45 name=599 cty=K/8/NorthAmerica/W1 prefix=W1AW
-parse call.in.exchange W1AW Band20/CW "599 CT K1ABC" | ok=TRUE err="" token="" pending="" call=K1ABC band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=CT exch=599 CT name=599 cty=K/8/NorthAmerica/K1 prefix=K1ABC
-parse zone W1AW Band20/CW "5" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 exch=5 name=5 cty=K/8/NorthAmerica/W1 prefix=W1AW
-parse rst.zone W1AW Band20/CW "599 5" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=5 exch=599 5 name=599 cty=K/8/NorthAmerica/W1 prefix=W1AW
-parse zone.state W1AW Band20/CW "599 5 CT" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=5 exch=599 5 CT name=CT cty=K/8/NorthAmerica/W1 prefix=W1AW
-parse society W1AW Band20/CW "ARRL" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 exch=ARRL name=ARRL cty=K/8/NorthAmerica/W1 prefix=W1AW
-parse rst.society W1AW Band20/CW "599 ARRL" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=ARRL exch=599 ARRL name=599 cty=K/8/NorthAmerica/W1 prefix=W1AW
-parse name.state W1AW Band20/CW "JOE CT" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=CT exch=JOE CT name=JOE cty=K/8/NorthAmerica/W1 prefix=W1AW
-parse serial.name.state W1AW Band20/CW "123 JOE CT" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=JOE exch=123 JOE CT name=CT cty=K/8/NorthAmerica/W1 prefix=W1AW
-parse name.serial W1AW Band20/CW "JOE 123" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=123 exch=JOE 123 name=JOE cty=K/8/NorthAmerica/W1 prefix=W1AW
-parse name.state.tenten W1AW Band20/CW "JOE CT 1234" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=1234 exch=JOE CT 1234 name=JOE cty=K/8/NorthAmerica/W1 prefix=W1AW
-parse name.age.state W1AW Band20/CW "JOE 10 CT" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=10 exch=JOE 10 CT name=CT cty=K/8/NorthAmerica/W1 prefix=W1AW
-parse power.letters W1AW Band20/CW "599 KW" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=KW exch=599 KW name=599 cty=K/8/NorthAmerica/W1 prefix=W1AW
-parse power.number W1AW Band20/CW "599 100" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=100 exch=599 100 name=599 cty=K/8/NorthAmerica/W1 prefix=W1AW
-parse age W1AW Band20/CW "599 45" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=45 exch=599 45 name=599 cty=K/8/NorthAmerica/W1 prefix=W1AW
-parse grid W1AW Band20/CW "FN31" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 exch=FN31 name=FN31 cty=K/8/NorthAmerica/W1 prefix=W1AW
-parse rst.grid W1AW Band20/CW "599 FN31" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=FN31 exch=599 FN31 name=599 cty=K/8/NorthAmerica/W1 prefix=W1AW
-parse serial.grid W1AW Band20/CW "599 123 FN31" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=123 exch=599 123 FN31 name=599 cty=K/8/NorthAmerica/W1 prefix=W1AW
-parse continent W1AW Band20/CW "599 NA" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=NA exch=599 NA name=599 cty=K/8/NorthAmerica/W1 prefix=W1AW
-parse fd.class.section W1AW Band20/CW "2A CT" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=CT exch=2A CT name=2A cty=K/8/NorthAmerica/W1 prefix=W1AW
-parse fd.section.class W1AW Band20/CW "CT 2A" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=2A exch=CT 2A name=CT cty=K/8/NorthAmerica/W1 prefix=W1AW
-parse fd.bad.class W1AW Band20/CW "2Z CT" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=CT exch=2Z CT name=2Z cty=K/8/NorthAmerica/W1 prefix=W1AW
-parse fd.bad.section W1AW Band20/CW "2A XYZ" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=XYZ exch=2A XYZ name=2A cty=K/8/NorthAmerica/W1 prefix=W1AW
-parse fd.class.only W1AW Band20/CW "2A" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 exch=2A name=2A cty=K/8/NorthAmerica/W1 prefix=W1AW
+parse rst W1AW Band20/CW "599" | ok=FALSE err="Improper domestic QTH or missing name!! (no QTH)" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 name=599 cty=K/8/NorthAmerica/W1 prefix=W1AW
+parse serial W1AW Band20/CW "123" | ok=FALSE err="Improper domestic QTH or missing name!! (no QTH)" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 name=123 cty=K/8/NorthAmerica/W1 prefix=W1AW
+parse rst.serial W1AW Band20/CW "599 123" | ok=FALSE err="Improper domestic QTH or missing name!! (123 not known)" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 qth=123 name=599 cty=K/8/NorthAmerica/W1 prefix=W1AW
+parse cut.serial W1AW Band20/CW "5NN TT7" | ok=FALSE err="Improper domestic QTH or missing name!! (TT7 not known)" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 qth=TT7 name=5NN cty=K/8/NorthAmerica/W1 prefix=W1AW
+parse serial.letters W1AW Band20/CW "599 12A" | ok=FALSE err="Improper domestic QTH or missing name!! (12A not known)" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 qth=12A name=599 cty=K/8/NorthAmerica/W1 prefix=W1AW
+parse state W1AW Band20/CW "CT" | ok=FALSE err="Improper domestic QTH or missing name!! (no QTH)" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 name=CT cty=K/8/NorthAmerica/W1 prefix=W1AW
+parse rst.state W1AW Band20/CW "599 CT" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=CT domqth=Ct dommultqth=Ct exch=599 CT name=599 cty=K/8/NorthAmerica/W1 prefix=W1AW
+parse serial.state W1AW Band20/CW "123 CT" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=CT domqth=Ct dommultqth=Ct exch=123 CT name=123 cty=K/8/NorthAmerica/W1 prefix=W1AW
+parse rst.serial.state W1AW Band20/CW "599 123 CT" | ok=FALSE err="Improper domestic QTH or missing name!! (123 not known)" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 qth=123 name=CT cty=K/8/NorthAmerica/W1 prefix=W1AW
+parse state.serial W1AW Band20/CW "CT 123" | ok=FALSE err="Improper domestic QTH or missing name!! (123 not known)" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 qth=123 name=CT cty=K/8/NorthAmerica/W1 prefix=W1AW
+parse phone.rs.state W1AW Band20/Phone "59 CT" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=Phone/eNoMode freq=14250000 rst.sent=59 rst.rcvd=59 nr.sent=1 qth=CT domqth=Ct dommultqth=Ct exch=59 CT name=59 cty=K/8/NorthAmerica/W1 prefix=W1AW
+parse extra.fields W1AW Band20/CW "599 123 CT XYZ 45" | ok=FALSE err="Improper domestic QTH or missing name!! (123 not known)" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 qth=123 name=599 cty=K/8/NorthAmerica/W1 prefix=W1AW
+parse call.in.exchange W1AW Band20/CW "599 CT K1ABC" | ok=TRUE err="" token="" pending="" call=K1ABC band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=CT domqth=Ct dommultqth=Ct exch=599 CT name=599 cty=K/8/NorthAmerica/K1 prefix=K1ABC
+parse zone W1AW Band20/CW "5" | ok=FALSE err="Improper domestic QTH or missing name!! (no QTH)" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 name=5 cty=K/8/NorthAmerica/W1 prefix=W1AW
+parse rst.zone W1AW Band20/CW "599 5" | ok=FALSE err="Improper domestic QTH or missing name!! (5 not known)" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 qth=5 name=599 cty=K/8/NorthAmerica/W1 prefix=W1AW
+parse zone.state W1AW Band20/CW "599 5 CT" | ok=FALSE err="Improper domestic QTH or missing name!! (5 not known)" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 qth=5 name=CT cty=K/8/NorthAmerica/W1 prefix=W1AW
+parse society W1AW Band20/CW "ARRL" | ok=FALSE err="Improper domestic QTH or missing name!! (no QTH)" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 name=ARRL cty=K/8/NorthAmerica/W1 prefix=W1AW
+parse rst.society W1AW Band20/CW "599 ARRL" | ok=FALSE err="Improper domestic QTH or missing name!! (ARRL not known)" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 qth=ARRL name=599 cty=K/8/NorthAmerica/W1 prefix=W1AW
+parse name.state W1AW Band20/CW "JOE CT" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=CT domqth=Ct dommultqth=Ct exch=JOE CT name=JOE cty=K/8/NorthAmerica/W1 prefix=W1AW
+parse serial.name.state W1AW Band20/CW "123 JOE CT" | ok=FALSE err="Improper domestic QTH or missing name!! (JOE not known)" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 qth=JOE name=CT cty=K/8/NorthAmerica/W1 prefix=W1AW
+parse name.serial W1AW Band20/CW "JOE 123" | ok=FALSE err="Improper domestic QTH or missing name!! (123 not known)" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 qth=123 name=JOE cty=K/8/NorthAmerica/W1 prefix=W1AW
+parse name.state.tenten W1AW Band20/CW "JOE CT 1234" | ok=FALSE err="Improper domestic QTH or missing name!! (1234 not known)" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 qth=1234 name=JOE cty=K/8/NorthAmerica/W1 prefix=W1AW
+parse name.age.state W1AW Band20/CW "JOE 10 CT" | ok=FALSE err="Improper domestic QTH or missing name!! (10 not known)" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 qth=10 name=CT cty=K/8/NorthAmerica/W1 prefix=W1AW
+parse power.letters W1AW Band20/CW "599 KW" | ok=FALSE err="Improper domestic QTH or missing name!! (KW not known)" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 qth=KW name=599 cty=K/8/NorthAmerica/W1 prefix=W1AW
+parse power.number W1AW Band20/CW "599 100" | ok=FALSE err="Improper domestic QTH or missing name!! (100 not known)" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 qth=100 name=599 cty=K/8/NorthAmerica/W1 prefix=W1AW
+parse age W1AW Band20/CW "599 45" | ok=FALSE err="Improper domestic QTH or missing name!! (45 not known)" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 qth=45 name=599 cty=K/8/NorthAmerica/W1 prefix=W1AW
+parse grid W1AW Band20/CW "FN31" | ok=FALSE err="Improper domestic QTH or missing name!! (no QTH)" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 name=FN31 cty=K/8/NorthAmerica/W1 prefix=W1AW
+parse rst.grid W1AW Band20/CW "599 FN31" | ok=FALSE err="Improper domestic QTH or missing name!! (FN31 not known)" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 qth=FN31 name=599 cty=K/8/NorthAmerica/W1 prefix=W1AW
+parse serial.grid W1AW Band20/CW "599 123 FN31" | ok=FALSE err="Improper domestic QTH or missing name!! (123 not known)" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 qth=123 name=599 cty=K/8/NorthAmerica/W1 prefix=W1AW
+parse continent W1AW Band20/CW "599 NA" | ok=FALSE err="Improper domestic QTH or missing name!! (NA not known)" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 qth=NA name=599 cty=K/8/NorthAmerica/W1 prefix=W1AW
+parse fd.class.section W1AW Band20/CW "2A CT" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=CT domqth=Ct dommultqth=Ct exch=2A CT name=2A cty=K/8/NorthAmerica/W1 prefix=W1AW
+parse fd.section.class W1AW Band20/CW "CT 2A" | ok=FALSE err="Improper domestic QTH or missing name!! (2A not known)" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 qth=2A name=CT cty=K/8/NorthAmerica/W1 prefix=W1AW
+parse fd.bad.class W1AW Band20/CW "2Z CT" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=CT domqth=Ct dommultqth=Ct exch=2Z CT name=2Z cty=K/8/NorthAmerica/W1 prefix=W1AW
+parse fd.bad.section W1AW Band20/CW "2A XYZ" | ok=FALSE err="Improper domestic QTH or missing name!! (XYZ not known)" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 qth=XYZ name=2A cty=K/8/NorthAmerica/W1 prefix=W1AW
+parse fd.class.only W1AW Band20/CW "2A" | ok=FALSE err="Improper domestic QTH or missing name!! (no QTH)" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 name=2A cty=K/8/NorthAmerica/W1 prefix=W1AW
 parse fd.dx DL1ABC Band40/CW "1D DX" | ok=TRUE err="" token="" pending="" call=DL1ABC band=Band40 mode=CW/eNoMode freq=7025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=DX exch=1D DX name=1D cty=DL/28/Europe/DL1 prefix=DL1ABC
 parse fd.dx.class.only DL1ABC Band40/CW "1D" | ok=TRUE err="" token="" pending="" call=DL1ABC band=Band40 mode=CW/eNoMode freq=7025000 rst.sent=599 rst.rcvd=599 nr.sent=1 exch=1D name=1D cty=DL/28/Europe/DL1 prefix=DL1ABC
 parse fd.dx.mx DL1ABC Band40/CW "1D MX" | ok=TRUE err="" token="" pending="" call=DL1ABC band=Band40 mode=CW/eNoMode freq=7025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=MX exch=1D MX name=1D cty=DL/28/Europe/DL1 prefix=DL1ABC
-parse ss.full W1AW Band20/CW "123 A 99 CT" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=A exch=123 A 99 CT name=123 cty=K/8/NorthAmerica/W1 prefix=W1AW
-parse ss.packed W1AW Band20/CW "123A 99CT" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=99CT exch=123A 99CT name=123A cty=K/8/NorthAmerica/W1 prefix=W1AW
-parse ss.no.precedence W1AW Band20/CW "123 99 CT" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=99 exch=123 99 CT name=CT cty=K/8/NorthAmerica/W1 prefix=W1AW
-parse ss.wrong.order W1AW Band20/CW "CT 99 A 123" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=99 exch=CT 99 A 123 name=CT cty=K/8/NorthAmerica/W1 prefix=W1AW
-parse ss.no.check W1AW Band20/CW "123 A CT" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=A exch=123 A CT name=CT cty=K/8/NorthAmerica/W1 prefix=W1AW
-parse ss.bad.section W1AW Band20/CW "123 A 99 XYZ" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=A exch=123 A 99 XYZ name=123 cty=K/8/NorthAmerica/W1 prefix=W1AW
-parse county W1AW Band20/CW "CT" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 exch=CT name=CT cty=K/8/NorthAmerica/W1 prefix=W1AW
-parse rst.county W1AW Band20/CW "599 CT" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=CT exch=599 CT name=599 cty=K/8/NorthAmerica/W1 prefix=W1AW
-parse serial.county W1AW Band20/CW "123 CT" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=CT exch=123 CT name=123 cty=K/8/NorthAmerica/W1 prefix=W1AW
-parse county.line W1AW Band20/CW "599 CT/MA" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=CT/MA exch=599 CT/MA name=599 cty=K/8/NorthAmerica/W1 prefix=W1AW
-parse county.bad W1AW Band20/CW "599 ZZZ" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=ZZZ exch=599 ZZZ name=599 cty=K/8/NorthAmerica/W1 prefix=W1AW
-parse oos.state K4ABC Band40/CW "599 GA" | ok=TRUE err="" token="" pending="" call=K4ABC band=Band40 mode=CW/eNoMode freq=7025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=GA exch=599 GA name=599 cty=K/8/NorthAmerica/K4 prefix=K4ABC
-parse oos.serial.state K4ABC Band40/CW "123 GA" | ok=TRUE err="" token="" pending="" call=K4ABC band=Band40 mode=CW/eNoMode freq=7025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=GA exch=123 GA name=123 cty=K/8/NorthAmerica/K4 prefix=K4ABC
-parse ve.province VE3ABC Band15/Phone "59 ON" | ok=TRUE err="" token="" pending="" call=VE3ABC band=Band15 mode=Phone/eNoMode freq=21300000 rst.sent=59 rst.rcvd=59 nr.sent=1 qth=ON exch=59 ON name=59 cty=VE/9/NorthAmerica/VE3 prefix=VE3ABC
-parse ve0.serial VE0ABC Band20/CW "599 123" | ok=TRUE err="" token="" pending="" call=VE0ABC band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=123 exch=599 123 name=599 cty=VE/9/NorthAmerica/VE0 prefix=VE0ABC
+parse ss.full W1AW Band20/CW "123 A 99 CT" | ok=FALSE err="Improper domestic QTH or missing name!! (A not known)" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 qth=A name=123 cty=K/8/NorthAmerica/W1 prefix=W1AW
+parse ss.packed W1AW Band20/CW "123A 99CT" | ok=FALSE err="Improper domestic QTH or missing name!! (99CT not known)" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 qth=99CT name=123A cty=K/8/NorthAmerica/W1 prefix=W1AW
+parse ss.no.precedence W1AW Band20/CW "123 99 CT" | ok=FALSE err="Improper domestic QTH or missing name!! (99 not known)" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 qth=99 name=CT cty=K/8/NorthAmerica/W1 prefix=W1AW
+parse ss.wrong.order W1AW Band20/CW "CT 99 A 123" | ok=FALSE err="Improper domestic QTH or missing name!! (99 not known)" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 qth=99 name=CT cty=K/8/NorthAmerica/W1 prefix=W1AW
+parse ss.no.check W1AW Band20/CW "123 A CT" | ok=FALSE err="Improper domestic QTH or missing name!! (A not known)" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 qth=A name=CT cty=K/8/NorthAmerica/W1 prefix=W1AW
+parse ss.bad.section W1AW Band20/CW "123 A 99 XYZ" | ok=FALSE err="Improper domestic QTH or missing name!! (A not known)" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 qth=A name=123 cty=K/8/NorthAmerica/W1 prefix=W1AW
+parse county W1AW Band20/CW "DC" | ok=FALSE err="Improper domestic QTH or missing name!! (no QTH)" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 name=DC cty=K/8/NorthAmerica/W1 prefix=W1AW
+parse rst.county W1AW Band20/CW "599 DC" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=DC domqth=dc dommultqth=dc exch=599 DC name=599 cty=K/8/NorthAmerica/W1 prefix=W1AW
+parse serial.county W1AW Band20/CW "123 DC" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=DC domqth=dc dommultqth=dc exch=123 DC name=123 cty=K/8/NorthAmerica/W1 prefix=W1AW
+parse county.line W1AW Band20/CW "599 DC/VE7" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=DC/VE7 domqth=dc dommultqth=dc exch=599 DC/VE7 name=599 cty=K/8/NorthAmerica/W1 prefix=W1AW
+parse county.bad W1AW Band20/CW "599 ZZZ" | ok=FALSE err="Improper domestic QTH or missing name!! (ZZZ not known)" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 qth=ZZZ name=599 cty=K/8/NorthAmerica/W1 prefix=W1AW
+parse oos.state K4ABC Band40/CW "599 GA" | ok=TRUE err="" token="" pending="" call=K4ABC band=Band40 mode=CW/eNoMode freq=7025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=GA domqth=Ga dommultqth=Ga exch=599 GA name=599 cty=K/8/NorthAmerica/K4 prefix=K4ABC
+parse oos.serial.state K4ABC Band40/CW "123 GA" | ok=TRUE err="" token="" pending="" call=K4ABC band=Band40 mode=CW/eNoMode freq=7025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=GA domqth=Ga dommultqth=Ga exch=123 GA name=123 cty=K/8/NorthAmerica/K4 prefix=K4ABC
+parse ve.province VE3ABC Band15/Phone "59 ON" | ok=TRUE err="" token="" pending="" call=VE3ABC band=Band15 mode=Phone/eNoMode freq=21300000 rst.sent=59 rst.rcvd=59 nr.sent=1 qth=ON domqth=vE3 dommultqth=vE3 exch=59 ON name=59 cty=VE/9/NorthAmerica/VE3 prefix=VE3ABC
+parse ve0.serial VE0ABC Band20/CW "599 123" | ok=FALSE err="Improper domestic QTH or missing name!! (123 not known)" token="" pending="" call=VE0ABC band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 qth=123 name=599 cty=VE/9/NorthAmerica/VE0 prefix=VE0ABC
 parse dx.dx DL1ABC Band40/CW "599 DX" | ok=TRUE err="" token="" pending="" call=DL1ABC band=Band40 mode=CW/eNoMode freq=7025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=DX exch=599 DX name=599 cty=DL/28/Europe/DL1 prefix=DL1ABC
 parse dx.serial DL1ABC Band40/CW "599 001" | ok=TRUE err="" token="" pending="" call=DL1ABC band=Band40 mode=CW/eNoMode freq=7025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=001 exch=599 001 name=599 cty=DL/28/Europe/DL1 prefix=DL1ABC
 parse dx.zone DL1ABC Band40/CW "599 14" | ok=TRUE err="" token="" pending="" call=DL1ABC band=Band40 mode=CW/eNoMode freq=7025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=14 exch=599 14 name=599 cty=DL/28/Europe/DL1 prefix=DL1ABC
@@ -569,7 +585,7 @@ parse iota.short G3ABC Band20/CW "599 EU5" | ok=TRUE err="" token="" pending="" 
 parse dok DL1ABC Band40/CW "599 A01" | ok=TRUE err="" token="" pending="" call=DL1ABC band=Band40 mode=CW/eNoMode freq=7025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=A01 exch=599 A01 name=599 cty=DL/28/Europe/DL1 prefix=DL1ABC
 parse serial.dok DL1ABC Band40/CW "599 123 A01" | ok=TRUE err="" token="" pending="" call=DL1ABC band=Band40 mode=CW/eNoMode freq=7025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=123 exch=599 123 A01 name=599 cty=DL/28/Europe/DL1 prefix=DL1ABC
 parse grid6 W1AW Band20/CW "599 FN31PR" | ok=TRUE err="" token="" pending="" call=FN31PR band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 exch=599 name=599 cty=F/27/Europe/FN31 prefix=FN31PR
-parse grid.field W1AW Band20/CW "599 FN" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=FN exch=599 FN name=599 cty=K/8/NorthAmerica/W1 prefix=W1AW
+parse grid.field W1AW Band20/CW "599 FN" | ok=FALSE err="Improper domestic QTH or missing name!! (FN not known)" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 qth=FN name=599 cty=K/8/NorthAmerica/W1 prefix=W1AW
 parse rda.short UA3ABC Band20/CW "599 MO1" | ok=TRUE err="" token="" pending="" call=UA3ABC band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=MO1 exch=599 MO1 name=599 cty=UA/29/Europe/UA3 prefix=UA3ABC
 == totals
 totals.qsopoints = 1
@@ -641,7 +657,7 @@ literaldomesticqth = FALSE
 allowdupeqsos = FALSE
 activeband = Band160
 activemode = Digital
-domestic.countries = 
+domestic.countries = K VE KH6 KL
 countyline.import.allowed = FALSE
 countyline.class.max = (no state-party class)
 memory.cw.cq.F1 = CQ CQ \  \ TEST
@@ -652,11 +668,14 @@ memory.cw.ex.F4 =
 memory.cw.ex.F5 = 
 memory.cw.ex.AltF3 = 
 memory.cw.ex.AltF4 = 
+setting.CALL OK NOW DIG MESSAGE = @ 
 setting.CONTEST NAME = WRT
 setting.CONTEST = WRT
 setting.CQ CW EXCHANGE =  TOM 
+setting.CQ DIG EXCHANGE =  TOM TOM & & @ 
 setting.CQ EXCHANGE =  TOM 
 setting.DEBUG LOG LEVEL = WARN
+setting.DOMESTIC FILENAME = naqp.dom
 setting.HAMSCORE URL DEFAULT MIGRATED = TRUE
 setting.MY CALL = DL1AAA
 setting.MY CHECK = 99
@@ -667,10 +686,15 @@ setting.MY NAME = TOM
 setting.MY PREC = A
 setting.MY SECTION = DX
 setting.MY ZONE = 28
+setting.QSL DIG MESSAGE = <#0D><#0A>@ TU \ CQ 
+setting.QSO BEFORE DIG MESSAGE = QSO B4 
 setting.QSO BY BAND = TRUE
+setting.QUICK QSL DIG MESSAGE = <#0D><#0A>TU \ CQ 
 setting.REPEAT S&P CW EXCHANGE =  TOM 
+setting.REPEAT S&P DIG EXCHANGE = <#0D><#0A>TOM TOM & & 
 setting.REPEAT S&P EXCHANGE =  TOM 
 setting.S&P CW EXCHANGE =  TOM 
+setting.S&P DIG EXCHANGE = <#0D><#0A>@ TOM TOM & & \ 
 setting.S&P EXCHANGE =  TOM 
 setting.SCORE POSTING URL DEFAULT MIGRATED = TRUE
 == scoring
@@ -784,61 +808,61 @@ imp xqso+id | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 r
 imp wsjtx | parsed=TRUE call=DL1ABC band=Band20 mode=Digital/eFT8 time=260115 121800 rst.sent=5 rst.rcvd=-5 operator=DL1AAA cty=DL/28/Europe/DL1
 imp rover | parsed=TRUE call=KG1S/MON band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 qth=MON exch=59 MON operator=DL1AAA cty=G/27/Europe/MON0
 == parse
-parse.keys = CT MA
+parse.keys = DC VE7
 parse empty W1AW Band20/CW "" | ok=FALSE err="" token="" pending="" call=W1AW
-parse rst W1AW Band20/CW "599" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 exch=599 name=599 cty=K/8/NorthAmerica/W1 prefix=W1AW
-parse serial W1AW Band20/CW "123" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 exch=123 name=123 cty=K/8/NorthAmerica/W1 prefix=W1AW
-parse rst.serial W1AW Band20/CW "599 123" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=123 exch=599 123 name=599 cty=K/8/NorthAmerica/W1 prefix=W1AW
-parse cut.serial W1AW Band20/CW "5NN TT7" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=TT7 exch=5NN TT7 name=5NN cty=K/8/NorthAmerica/W1 prefix=W1AW
-parse serial.letters W1AW Band20/CW "599 12A" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=12A exch=599 12A name=599 cty=K/8/NorthAmerica/W1 prefix=W1AW
-parse state W1AW Band20/CW "CT" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 exch=CT name=CT cty=K/8/NorthAmerica/W1 prefix=W1AW
-parse rst.state W1AW Band20/CW "599 CT" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=CT exch=599 CT name=599 cty=K/8/NorthAmerica/W1 prefix=W1AW
-parse serial.state W1AW Band20/CW "123 CT" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=CT exch=123 CT name=123 cty=K/8/NorthAmerica/W1 prefix=W1AW
-parse rst.serial.state W1AW Band20/CW "599 123 CT" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=123 exch=599 123 CT name=CT cty=K/8/NorthAmerica/W1 prefix=W1AW
-parse state.serial W1AW Band20/CW "CT 123" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=123 exch=CT 123 name=CT cty=K/8/NorthAmerica/W1 prefix=W1AW
-parse phone.rs.state W1AW Band20/Phone "59 CT" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=Phone/eNoMode freq=14250000 rst.sent=59 rst.rcvd=59 nr.sent=1 qth=CT exch=59 CT name=59 cty=K/8/NorthAmerica/W1 prefix=W1AW
-parse extra.fields W1AW Band20/CW "599 123 CT XYZ 45" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=123 exch=599 123 CT XYZ 45 name=599 cty=K/8/NorthAmerica/W1 prefix=W1AW
-parse call.in.exchange W1AW Band20/CW "599 CT K1ABC" | ok=TRUE err="" token="" pending="" call=K1ABC band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=CT exch=599 CT name=599 cty=K/8/NorthAmerica/K1 prefix=K1ABC
-parse zone W1AW Band20/CW "5" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 exch=5 name=5 cty=K/8/NorthAmerica/W1 prefix=W1AW
-parse rst.zone W1AW Band20/CW "599 5" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=5 exch=599 5 name=599 cty=K/8/NorthAmerica/W1 prefix=W1AW
-parse zone.state W1AW Band20/CW "599 5 CT" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=5 exch=599 5 CT name=CT cty=K/8/NorthAmerica/W1 prefix=W1AW
-parse society W1AW Band20/CW "ARRL" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 exch=ARRL name=ARRL cty=K/8/NorthAmerica/W1 prefix=W1AW
-parse rst.society W1AW Band20/CW "599 ARRL" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=ARRL exch=599 ARRL name=599 cty=K/8/NorthAmerica/W1 prefix=W1AW
-parse name.state W1AW Band20/CW "JOE CT" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=CT exch=JOE CT name=JOE cty=K/8/NorthAmerica/W1 prefix=W1AW
-parse serial.name.state W1AW Band20/CW "123 JOE CT" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=JOE exch=123 JOE CT name=CT cty=K/8/NorthAmerica/W1 prefix=W1AW
-parse name.serial W1AW Band20/CW "JOE 123" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=123 exch=JOE 123 name=JOE cty=K/8/NorthAmerica/W1 prefix=W1AW
-parse name.state.tenten W1AW Band20/CW "JOE CT 1234" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=1234 exch=JOE CT 1234 name=JOE cty=K/8/NorthAmerica/W1 prefix=W1AW
-parse name.age.state W1AW Band20/CW "JOE 10 CT" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=10 exch=JOE 10 CT name=CT cty=K/8/NorthAmerica/W1 prefix=W1AW
-parse power.letters W1AW Band20/CW "599 KW" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=KW exch=599 KW name=599 cty=K/8/NorthAmerica/W1 prefix=W1AW
-parse power.number W1AW Band20/CW "599 100" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=100 exch=599 100 name=599 cty=K/8/NorthAmerica/W1 prefix=W1AW
-parse age W1AW Band20/CW "599 45" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=45 exch=599 45 name=599 cty=K/8/NorthAmerica/W1 prefix=W1AW
-parse grid W1AW Band20/CW "FN31" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 exch=FN31 name=FN31 cty=K/8/NorthAmerica/W1 prefix=W1AW
-parse rst.grid W1AW Band20/CW "599 FN31" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=FN31 exch=599 FN31 name=599 cty=K/8/NorthAmerica/W1 prefix=W1AW
-parse serial.grid W1AW Band20/CW "599 123 FN31" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=123 exch=599 123 FN31 name=599 cty=K/8/NorthAmerica/W1 prefix=W1AW
-parse continent W1AW Band20/CW "599 NA" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=NA exch=599 NA name=599 cty=K/8/NorthAmerica/W1 prefix=W1AW
-parse fd.class.section W1AW Band20/CW "2A CT" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=CT exch=2A CT name=2A cty=K/8/NorthAmerica/W1 prefix=W1AW
-parse fd.section.class W1AW Band20/CW "CT 2A" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=2A exch=CT 2A name=CT cty=K/8/NorthAmerica/W1 prefix=W1AW
-parse fd.bad.class W1AW Band20/CW "2Z CT" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=CT exch=2Z CT name=2Z cty=K/8/NorthAmerica/W1 prefix=W1AW
-parse fd.bad.section W1AW Band20/CW "2A XYZ" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=XYZ exch=2A XYZ name=2A cty=K/8/NorthAmerica/W1 prefix=W1AW
-parse fd.class.only W1AW Band20/CW "2A" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 exch=2A name=2A cty=K/8/NorthAmerica/W1 prefix=W1AW
+parse rst W1AW Band20/CW "599" | ok=FALSE err="Improper domestic QTH or missing name!! (no QTH)" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 name=599 cty=K/8/NorthAmerica/W1 prefix=W1AW
+parse serial W1AW Band20/CW "123" | ok=FALSE err="Improper domestic QTH or missing name!! (no QTH)" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 name=123 cty=K/8/NorthAmerica/W1 prefix=W1AW
+parse rst.serial W1AW Band20/CW "599 123" | ok=FALSE err="Improper domestic QTH or missing name!! (123 not known)" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 qth=123 name=599 cty=K/8/NorthAmerica/W1 prefix=W1AW
+parse cut.serial W1AW Band20/CW "5NN TT7" | ok=FALSE err="Improper domestic QTH or missing name!! (TT7 not known)" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 qth=TT7 name=5NN cty=K/8/NorthAmerica/W1 prefix=W1AW
+parse serial.letters W1AW Band20/CW "599 12A" | ok=FALSE err="Improper domestic QTH or missing name!! (12A not known)" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 qth=12A name=599 cty=K/8/NorthAmerica/W1 prefix=W1AW
+parse state W1AW Band20/CW "CT" | ok=FALSE err="Improper domestic QTH or missing name!! (no QTH)" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 name=CT cty=K/8/NorthAmerica/W1 prefix=W1AW
+parse rst.state W1AW Band20/CW "599 CT" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=CT domqth=Ct dommultqth=Ct exch=599 CT name=599 cty=K/8/NorthAmerica/W1 prefix=W1AW
+parse serial.state W1AW Band20/CW "123 CT" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=CT domqth=Ct dommultqth=Ct exch=123 CT name=123 cty=K/8/NorthAmerica/W1 prefix=W1AW
+parse rst.serial.state W1AW Band20/CW "599 123 CT" | ok=FALSE err="Improper domestic QTH or missing name!! (123 not known)" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 qth=123 name=CT cty=K/8/NorthAmerica/W1 prefix=W1AW
+parse state.serial W1AW Band20/CW "CT 123" | ok=FALSE err="Improper domestic QTH or missing name!! (123 not known)" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 qth=123 name=CT cty=K/8/NorthAmerica/W1 prefix=W1AW
+parse phone.rs.state W1AW Band20/Phone "59 CT" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=Phone/eNoMode freq=14250000 rst.sent=59 rst.rcvd=59 nr.sent=1 qth=CT domqth=Ct dommultqth=Ct exch=59 CT name=59 cty=K/8/NorthAmerica/W1 prefix=W1AW
+parse extra.fields W1AW Band20/CW "599 123 CT XYZ 45" | ok=FALSE err="Improper domestic QTH or missing name!! (123 not known)" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 qth=123 name=599 cty=K/8/NorthAmerica/W1 prefix=W1AW
+parse call.in.exchange W1AW Band20/CW "599 CT K1ABC" | ok=TRUE err="" token="" pending="" call=K1ABC band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=CT domqth=Ct dommultqth=Ct exch=599 CT name=599 cty=K/8/NorthAmerica/K1 prefix=K1ABC
+parse zone W1AW Band20/CW "5" | ok=FALSE err="Improper domestic QTH or missing name!! (no QTH)" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 name=5 cty=K/8/NorthAmerica/W1 prefix=W1AW
+parse rst.zone W1AW Band20/CW "599 5" | ok=FALSE err="Improper domestic QTH or missing name!! (5 not known)" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 qth=5 name=599 cty=K/8/NorthAmerica/W1 prefix=W1AW
+parse zone.state W1AW Band20/CW "599 5 CT" | ok=FALSE err="Improper domestic QTH or missing name!! (5 not known)" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 qth=5 name=CT cty=K/8/NorthAmerica/W1 prefix=W1AW
+parse society W1AW Band20/CW "ARRL" | ok=FALSE err="Improper domestic QTH or missing name!! (no QTH)" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 name=ARRL cty=K/8/NorthAmerica/W1 prefix=W1AW
+parse rst.society W1AW Band20/CW "599 ARRL" | ok=FALSE err="Improper domestic QTH or missing name!! (ARRL not known)" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 qth=ARRL name=599 cty=K/8/NorthAmerica/W1 prefix=W1AW
+parse name.state W1AW Band20/CW "JOE CT" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=CT domqth=Ct dommultqth=Ct exch=JOE CT name=JOE cty=K/8/NorthAmerica/W1 prefix=W1AW
+parse serial.name.state W1AW Band20/CW "123 JOE CT" | ok=FALSE err="Improper domestic QTH or missing name!! (JOE not known)" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 qth=JOE name=CT cty=K/8/NorthAmerica/W1 prefix=W1AW
+parse name.serial W1AW Band20/CW "JOE 123" | ok=FALSE err="Improper domestic QTH or missing name!! (123 not known)" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 qth=123 name=JOE cty=K/8/NorthAmerica/W1 prefix=W1AW
+parse name.state.tenten W1AW Band20/CW "JOE CT 1234" | ok=FALSE err="Improper domestic QTH or missing name!! (1234 not known)" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 qth=1234 name=JOE cty=K/8/NorthAmerica/W1 prefix=W1AW
+parse name.age.state W1AW Band20/CW "JOE 10 CT" | ok=FALSE err="Improper domestic QTH or missing name!! (10 not known)" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 qth=10 name=CT cty=K/8/NorthAmerica/W1 prefix=W1AW
+parse power.letters W1AW Band20/CW "599 KW" | ok=FALSE err="Improper domestic QTH or missing name!! (KW not known)" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 qth=KW name=599 cty=K/8/NorthAmerica/W1 prefix=W1AW
+parse power.number W1AW Band20/CW "599 100" | ok=FALSE err="Improper domestic QTH or missing name!! (100 not known)" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 qth=100 name=599 cty=K/8/NorthAmerica/W1 prefix=W1AW
+parse age W1AW Band20/CW "599 45" | ok=FALSE err="Improper domestic QTH or missing name!! (45 not known)" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 qth=45 name=599 cty=K/8/NorthAmerica/W1 prefix=W1AW
+parse grid W1AW Band20/CW "FN31" | ok=FALSE err="Improper domestic QTH or missing name!! (no QTH)" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 name=FN31 cty=K/8/NorthAmerica/W1 prefix=W1AW
+parse rst.grid W1AW Band20/CW "599 FN31" | ok=FALSE err="Improper domestic QTH or missing name!! (FN31 not known)" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 qth=FN31 name=599 cty=K/8/NorthAmerica/W1 prefix=W1AW
+parse serial.grid W1AW Band20/CW "599 123 FN31" | ok=FALSE err="Improper domestic QTH or missing name!! (123 not known)" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 qth=123 name=599 cty=K/8/NorthAmerica/W1 prefix=W1AW
+parse continent W1AW Band20/CW "599 NA" | ok=FALSE err="Improper domestic QTH or missing name!! (NA not known)" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 qth=NA name=599 cty=K/8/NorthAmerica/W1 prefix=W1AW
+parse fd.class.section W1AW Band20/CW "2A CT" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=CT domqth=Ct dommultqth=Ct exch=2A CT name=2A cty=K/8/NorthAmerica/W1 prefix=W1AW
+parse fd.section.class W1AW Band20/CW "CT 2A" | ok=FALSE err="Improper domestic QTH or missing name!! (2A not known)" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 qth=2A name=CT cty=K/8/NorthAmerica/W1 prefix=W1AW
+parse fd.bad.class W1AW Band20/CW "2Z CT" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=CT domqth=Ct dommultqth=Ct exch=2Z CT name=2Z cty=K/8/NorthAmerica/W1 prefix=W1AW
+parse fd.bad.section W1AW Band20/CW "2A XYZ" | ok=FALSE err="Improper domestic QTH or missing name!! (XYZ not known)" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 qth=XYZ name=2A cty=K/8/NorthAmerica/W1 prefix=W1AW
+parse fd.class.only W1AW Band20/CW "2A" | ok=FALSE err="Improper domestic QTH or missing name!! (no QTH)" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 name=2A cty=K/8/NorthAmerica/W1 prefix=W1AW
 parse fd.dx DL1ABC Band40/CW "1D DX" | ok=TRUE err="" token="" pending="" call=DL1ABC band=Band40 mode=CW/eNoMode freq=7025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=DX exch=1D DX name=1D cty=DL/28/Europe/DL1 prefix=DL1ABC
 parse fd.dx.class.only DL1ABC Band40/CW "1D" | ok=TRUE err="" token="" pending="" call=DL1ABC band=Band40 mode=CW/eNoMode freq=7025000 rst.sent=599 rst.rcvd=599 nr.sent=1 exch=1D name=1D cty=DL/28/Europe/DL1 prefix=DL1ABC
 parse fd.dx.mx DL1ABC Band40/CW "1D MX" | ok=TRUE err="" token="" pending="" call=DL1ABC band=Band40 mode=CW/eNoMode freq=7025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=MX exch=1D MX name=1D cty=DL/28/Europe/DL1 prefix=DL1ABC
-parse ss.full W1AW Band20/CW "123 A 99 CT" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=A exch=123 A 99 CT name=123 cty=K/8/NorthAmerica/W1 prefix=W1AW
-parse ss.packed W1AW Band20/CW "123A 99CT" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=99CT exch=123A 99CT name=123A cty=K/8/NorthAmerica/W1 prefix=W1AW
-parse ss.no.precedence W1AW Band20/CW "123 99 CT" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=99 exch=123 99 CT name=CT cty=K/8/NorthAmerica/W1 prefix=W1AW
-parse ss.wrong.order W1AW Band20/CW "CT 99 A 123" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=99 exch=CT 99 A 123 name=CT cty=K/8/NorthAmerica/W1 prefix=W1AW
-parse ss.no.check W1AW Band20/CW "123 A CT" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=A exch=123 A CT name=CT cty=K/8/NorthAmerica/W1 prefix=W1AW
-parse ss.bad.section W1AW Band20/CW "123 A 99 XYZ" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=A exch=123 A 99 XYZ name=123 cty=K/8/NorthAmerica/W1 prefix=W1AW
-parse county W1AW Band20/CW "CT" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 exch=CT name=CT cty=K/8/NorthAmerica/W1 prefix=W1AW
-parse rst.county W1AW Band20/CW "599 CT" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=CT exch=599 CT name=599 cty=K/8/NorthAmerica/W1 prefix=W1AW
-parse serial.county W1AW Band20/CW "123 CT" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=CT exch=123 CT name=123 cty=K/8/NorthAmerica/W1 prefix=W1AW
-parse county.line W1AW Band20/CW "599 CT/MA" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=CT/MA exch=599 CT/MA name=599 cty=K/8/NorthAmerica/W1 prefix=W1AW
-parse county.bad W1AW Band20/CW "599 ZZZ" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=ZZZ exch=599 ZZZ name=599 cty=K/8/NorthAmerica/W1 prefix=W1AW
-parse oos.state K4ABC Band40/CW "599 GA" | ok=TRUE err="" token="" pending="" call=K4ABC band=Band40 mode=CW/eNoMode freq=7025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=GA exch=599 GA name=599 cty=K/8/NorthAmerica/K4 prefix=K4ABC
-parse oos.serial.state K4ABC Band40/CW "123 GA" | ok=TRUE err="" token="" pending="" call=K4ABC band=Band40 mode=CW/eNoMode freq=7025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=GA exch=123 GA name=123 cty=K/8/NorthAmerica/K4 prefix=K4ABC
-parse ve.province VE3ABC Band15/Phone "59 ON" | ok=TRUE err="" token="" pending="" call=VE3ABC band=Band15 mode=Phone/eNoMode freq=21300000 rst.sent=59 rst.rcvd=59 nr.sent=1 qth=ON exch=59 ON name=59 cty=VE/9/NorthAmerica/VE3 prefix=VE3ABC
-parse ve0.serial VE0ABC Band20/CW "599 123" | ok=TRUE err="" token="" pending="" call=VE0ABC band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=123 exch=599 123 name=599 cty=VE/9/NorthAmerica/VE0 prefix=VE0ABC
+parse ss.full W1AW Band20/CW "123 A 99 CT" | ok=FALSE err="Improper domestic QTH or missing name!! (A not known)" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 qth=A name=123 cty=K/8/NorthAmerica/W1 prefix=W1AW
+parse ss.packed W1AW Band20/CW "123A 99CT" | ok=FALSE err="Improper domestic QTH or missing name!! (99CT not known)" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 qth=99CT name=123A cty=K/8/NorthAmerica/W1 prefix=W1AW
+parse ss.no.precedence W1AW Band20/CW "123 99 CT" | ok=FALSE err="Improper domestic QTH or missing name!! (99 not known)" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 qth=99 name=CT cty=K/8/NorthAmerica/W1 prefix=W1AW
+parse ss.wrong.order W1AW Band20/CW "CT 99 A 123" | ok=FALSE err="Improper domestic QTH or missing name!! (99 not known)" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 qth=99 name=CT cty=K/8/NorthAmerica/W1 prefix=W1AW
+parse ss.no.check W1AW Band20/CW "123 A CT" | ok=FALSE err="Improper domestic QTH or missing name!! (A not known)" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 qth=A name=CT cty=K/8/NorthAmerica/W1 prefix=W1AW
+parse ss.bad.section W1AW Band20/CW "123 A 99 XYZ" | ok=FALSE err="Improper domestic QTH or missing name!! (A not known)" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 qth=A name=123 cty=K/8/NorthAmerica/W1 prefix=W1AW
+parse county W1AW Band20/CW "DC" | ok=FALSE err="Improper domestic QTH or missing name!! (no QTH)" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 name=DC cty=K/8/NorthAmerica/W1 prefix=W1AW
+parse rst.county W1AW Band20/CW "599 DC" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=DC domqth=dc dommultqth=dc exch=599 DC name=599 cty=K/8/NorthAmerica/W1 prefix=W1AW
+parse serial.county W1AW Band20/CW "123 DC" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=DC domqth=dc dommultqth=dc exch=123 DC name=123 cty=K/8/NorthAmerica/W1 prefix=W1AW
+parse county.line W1AW Band20/CW "599 DC/VE7" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=DC/VE7 domqth=dc dommultqth=dc exch=599 DC/VE7 name=599 cty=K/8/NorthAmerica/W1 prefix=W1AW
+parse county.bad W1AW Band20/CW "599 ZZZ" | ok=FALSE err="Improper domestic QTH or missing name!! (ZZZ not known)" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 qth=ZZZ name=599 cty=K/8/NorthAmerica/W1 prefix=W1AW
+parse oos.state K4ABC Band40/CW "599 GA" | ok=TRUE err="" token="" pending="" call=K4ABC band=Band40 mode=CW/eNoMode freq=7025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=GA domqth=Ga dommultqth=Ga exch=599 GA name=599 cty=K/8/NorthAmerica/K4 prefix=K4ABC
+parse oos.serial.state K4ABC Band40/CW "123 GA" | ok=TRUE err="" token="" pending="" call=K4ABC band=Band40 mode=CW/eNoMode freq=7025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=GA domqth=Ga dommultqth=Ga exch=123 GA name=123 cty=K/8/NorthAmerica/K4 prefix=K4ABC
+parse ve.province VE3ABC Band15/Phone "59 ON" | ok=TRUE err="" token="" pending="" call=VE3ABC band=Band15 mode=Phone/eNoMode freq=21300000 rst.sent=59 rst.rcvd=59 nr.sent=1 qth=ON domqth=vE3 dommultqth=vE3 exch=59 ON name=59 cty=VE/9/NorthAmerica/VE3 prefix=VE3ABC
+parse ve0.serial VE0ABC Band20/CW "599 123" | ok=FALSE err="Improper domestic QTH or missing name!! (123 not known)" token="" pending="" call=VE0ABC band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 qth=123 name=599 cty=VE/9/NorthAmerica/VE0 prefix=VE0ABC
 parse dx.dx DL1ABC Band40/CW "599 DX" | ok=TRUE err="" token="" pending="" call=DL1ABC band=Band40 mode=CW/eNoMode freq=7025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=DX exch=599 DX name=599 cty=DL/28/Europe/DL1 prefix=DL1ABC
 parse dx.serial DL1ABC Band40/CW "599 001" | ok=TRUE err="" token="" pending="" call=DL1ABC band=Band40 mode=CW/eNoMode freq=7025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=001 exch=599 001 name=599 cty=DL/28/Europe/DL1 prefix=DL1ABC
 parse dx.zone DL1ABC Band40/CW "599 14" | ok=TRUE err="" token="" pending="" call=DL1ABC band=Band40 mode=CW/eNoMode freq=7025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=14 exch=599 14 name=599 cty=DL/28/Europe/DL1 prefix=DL1ABC
@@ -879,7 +903,7 @@ parse iota.short G3ABC Band20/CW "599 EU5" | ok=TRUE err="" token="" pending="" 
 parse dok DL1ABC Band40/CW "599 A01" | ok=TRUE err="" token="" pending="" call=DL1ABC band=Band40 mode=CW/eNoMode freq=7025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=A01 exch=599 A01 name=599 cty=DL/28/Europe/DL1 prefix=DL1ABC
 parse serial.dok DL1ABC Band40/CW "599 123 A01" | ok=TRUE err="" token="" pending="" call=DL1ABC band=Band40 mode=CW/eNoMode freq=7025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=123 exch=599 123 A01 name=599 cty=DL/28/Europe/DL1 prefix=DL1ABC
 parse grid6 W1AW Band20/CW "599 FN31PR" | ok=TRUE err="" token="" pending="" call=FN31PR band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 exch=599 name=599 cty=F/27/Europe/FN31 prefix=FN31PR
-parse grid.field W1AW Band20/CW "599 FN" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=FN exch=599 FN name=599 cty=K/8/NorthAmerica/W1 prefix=W1AW
+parse grid.field W1AW Band20/CW "599 FN" | ok=FALSE err="Improper domestic QTH or missing name!! (FN not known)" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 qth=FN name=599 cty=K/8/NorthAmerica/W1 prefix=W1AW
 parse rda.short UA3ABC Band20/CW "599 MO1" | ok=TRUE err="" token="" pending="" call=UA3ABC band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=MO1 exch=599 MO1 name=599 cty=UA/29/Europe/UA3 prefix=UA3ABC
 == totals
 totals.qsopoints = 1
