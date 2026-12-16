@@ -172,10 +172,11 @@ const
         it alone (UpdateWireRow writes on-wire columns only). *)
       (Name: 'my_member_no';      Numeric: False; Default: '';    OnWire: False),
       (* Schema 16 (2026-12-15, the ARRL 10-Meter Contest's maritime mobile):
-        OFF THE WIRE FOR NOW, so the protocol does not change -- a wire column
-        is a protocol bump and a TR4WServerPy change (columns.json), which
-        waits for NY4I. Until then a peer's /MM QSO arrives with no region. *)
-      (Name: 'rcvd_itu_region';   Numeric: True;  Default: '';    OnWire: False));
+        the ITU region (1..3) a /MM station sent, 0/NULL = none. ON THE WIRE
+        since protocol 8 (2026-12-16, NY4I: "Yes to the protocol bump for /MM
+        on the multi-op network"), last, so no earlier tag moved. A peer's /MM
+        QSO now arrives WITH its region. *)
+      (Name: 'rcvd_itu_region';   Numeric: True;  Default: '';    OnWire: True));
 
 var
    GQsoWireColumns: TWireColumns = nil;

@@ -95,7 +95,7 @@ VARIABLE_IDS = (NET_WIRE_QSO_ID, NET_WIRE_EDIT_ID, NET_WIRE_OFFLINE_ID,
 WIRE_HEADER = struct.Struct('<HI')
 MAX_WIRE_PAYLOAD = 60000
 
-NET_PROTOCOL_VERSION = 7
+NET_PROTOCOL_VERSION = 8
 HELLO_VERSION_CHARS = 16
 HELLO_CONTEST_CHARS = 48
 HELLO_SIZE = 2 + 2 + 1 + 1 + HELLO_VERSION_CHARS + HELLO_CONTEST_CHARS     # 70
@@ -1979,7 +1979,7 @@ def run_case(name, args, report, codec):
 
 
 def parse_args(argv):
-   p = argparse.ArgumentParser(description='Speak TR4W multi-op protocol 7 at a server.')
+   p = argparse.ArgumentParser(description='Speak TR4W multi-op protocol 8 at a server.')
    p.add_argument('--case', default='all',
                   help='one of %s, or all (default)' % ', '.join(CASES))
    p.add_argument('--host', default='127.0.0.1')

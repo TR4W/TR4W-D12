@@ -13,6 +13,12 @@
     - EDIT QSO has a Contest Specific group holding the region box, and the
       box's rule is uEditQSOForm.EditedITURegion: '' and '0' are none, 1..3
       a region, anything else refused.
+    - THE NUMBER IS BLANK IN BOTH PLACES BY ONE RULE (NY4I, 2026-12-16):
+      uContestBase.ReceivedNumberTextOf, asked by the grid's cell and by Edit
+      QSO's 'Number Rcvd' box. Edit QSO's save reads an empty box as "not
+      typed" and keeps the loaded 0, which ARRL 10's LoggedQSORefusal takes.
+    - THE TOTALS ROW SAYS 'Regions' for ARRL 10 (TotalsDisplay), the region
+      being counted on the prefix sheet. Both INTERIM until issue 468.
 
   WHICH CONTEST SHOWS THE COLUMN is its LogColumns statement, pinned by
   uTestLogColumnsStated against fixtures/log-columns-stated.txt, not here. *)
@@ -32,6 +38,9 @@ type
       procedure Test_TheGridShowsTheRegionAndBlanksTheNumber;
       procedure Test_TheRegionBoxRule;
       procedure Test_EditQSOHasAContestSpecificRegionBox;
+      procedure Test_TheReceivedNumberTextRule;
+      procedure Test_ABlankNumberWithARegionIsNotRefused;
+      procedure Test_ARRL10TotalsRowSaysRegions;
    public
       procedure RunAllTests; override;
    end;
@@ -43,6 +52,8 @@ uses
    SysUtils,
    StdCtrls,            (* TEdit, TLabel *)
    VC,
+   uContestBase,        (* ReceivedNumberTextOf, ContestLoggedQSORefusal, TTotalsDisplay *)
+   uContestRegistry,    (* ContestIdentity *)
    MainUnit,            (* LogRowTextFor -- the log grid's row text *)
    uEditQSOForm;        (* TfrmEditQSO, EditedITURegion *)
 
@@ -195,12 +206,65 @@ begin
    end;
 end;
 
+(* THE ONE RULE the grid's number cell and Edit QSO's 'Number Rcvd' box ask:
+   a QSO with a region shows no number; every other QSO shows its number, 0
+   included, and no number at all (-1) is blank as before. *)
+procedure TITURegionDisplayTests.Test_TheReceivedNumberTextRule;
+begin
+   BeginTest('Test_TheReceivedNumberTextRule');
+   CheckEquals('', ReceivedNumberTextOf(RegionQSO(0, 3)), 'region 3: no number, not 0');
+   CheckEquals('', ReceivedNumberTextOf(RegionQSO(0, 1)), 'region 1: no number');
+   CheckEquals('0', ReceivedNumberTextOf(RegionQSO(0, 0)), 'no region: 0 still reads 0');
+   CheckEquals('12', ReceivedNumberTextOf(RegionQSO(12, 0)), 'no region: the serial');
+   CheckEquals('', ReceivedNumberTextOf(RegionQSO(-1, 0)), 'no number at all: blank');
+end;
+
+(* THE SAVE OF A BLANK BOX: Edit QSO's save leaves NumberReceived as loaded
+   when the box is empty (EditQSOGetInt answers "not translated"), so the
+   record goes back with its 0 and its region -- and the contest must not
+   refuse that. A /MM record with no region and a number that is no region
+   is still refused, so the refusal is not vacuous here. *)
+procedure TITURegionDisplayTests.Test_ABlankNumberWithARegionIsNotRefused;
+var
+   q: ContestExchange;
+begin
+   BeginTest('Test_ABlankNumberWithARegionIsNotRefused');
+   q := RegionQSO(0, 3);
+   q.ceContest := ContestHandleOf(ARRL10);
+   CheckEquals('', ContestLoggedQSORefusal(ContestIdentity(ARRL10), q),
+               'region 3 with the loaded 0 is saved');
+   q := RegionQSO(7, 0);
+   q.ceContest := ContestHandleOf(ARRL10);
+   CheckEquals(SExchangeImproperITURegion,
+               ContestLoggedQSORefusal(ContestIdentity(ARRL10), q),
+               'control: /MM, no region, number 7 is refused');
+end;
+
+(* THE TOTALS ROW: the prefix sheet holds ARRL 10's regions, so the row says
+   Regions (interim, issue 468). The walk over every contest is
+   uTestContestDisplay.Test_TotalsDisplay, which holds every other contest
+   to its own caption. *)
+procedure TITURegionDisplayTests.Test_ARRL10TotalsRowSaysRegions;
+var
+   d: TTotalsDisplay;
+begin
+   BeginTest('Test_ARRL10TotalsRowSaysRegions');
+   d := ContestIdentity(ARRL10).TotalsDisplay;
+   CheckEquals(STotalsRegionMults, d.PrefixMultsCaption, 'the catalogue''s caption');
+   CheckEquals('Regions', d.PrefixMultsCaption, 'the English caption');
+   CheckEquals('CW Regs', d.PrefixMultsCaptionCW, 'on CW');
+   CheckEquals('Ph Regs', d.PrefixMultsCaptionPhone, 'on phone');
+end;
+
 procedure TITURegionDisplayTests.RunAllTests;
 begin
    Test_TheRegionColumnFollowsQTH;
    Test_TheGridShowsTheRegionAndBlanksTheNumber;
    Test_TheRegionBoxRule;
    Test_EditQSOHasAContestSpecificRegionBox;
+   Test_TheReceivedNumberTextRule;
+   Test_ABlankNumberWithARegionIsNotRefused;
+   Test_ARRL10TotalsRowSaysRegions;
 end;
 
 end.

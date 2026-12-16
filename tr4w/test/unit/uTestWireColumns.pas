@@ -37,6 +37,7 @@ type
       procedure Test_TheLocalColumnsAreTheBookkeeping;
       procedure Test_TheColumnsFileIsTheWireTable;
       procedure Test_ACommittedRowReadsAsTheWireCarriesIt;
+      procedure Test_TheITURegionSurvivesTheWire;
    public
       procedure RunAllTests; override;
    end;
@@ -51,7 +52,7 @@ implementation
 
 uses
    SysUtils, Classes, db, sqldb, fpjson, jsonparser,
-   VC, uLogDatabase, uLogRepository, uQsoColumns, uWireQso;
+   VC, uLogDatabase, uLogRepository, uQsoColumns, uWireQso, uNetFraming;
 
 const
    NONE_DEFAULT = '<none>';
@@ -215,13 +216,12 @@ end;
 procedure TWireColumnsTests.Test_TheLocalColumnsAreTheBookkeeping;
 const
    (* The bookkeeping, and ONE station fact kept off the wire so the protocol
-     did not change: my_member_no (log schema 15, 2026-12-10) and rcvd_itu_region
-     (log schema 16, 2026-12-15; a /MM region, pending a ruling on a protocol
-     bump: a peer receives such a QSO without its region). A received row
-     takes the receiving station's own (TLogRepository.SaveWireRow). *)
-   LOCAL: array[0..8] of string = ('id', 'session_id', 'session_seq',
-      'sent_to_server', 'server_dirty', 'sent_udp', 'udp_dirty', 'my_member_no',
-      'rcvd_itu_region');
+     did not change: my_member_no (log schema 15, 2026-12-10). A received row
+     takes the receiving station's own (TLogRepository.SaveWireRow).
+     rcvd_itu_region (log schema 16) LEFT this list on 2026-12-16: it is on
+     the wire since protocol 8 and is pinned there below. *)
+   LOCAL: array[0..7] of string = ('id', 'session_id', 'session_seq',
+      'sent_to_server', 'server_dirty', 'sent_udp', 'udp_dirty', 'my_member_no');
 var
    table, wire: TWireColumns;
    i, locals, lastTag: integer;
@@ -257,13 +257,19 @@ begin
          end;
       end;
    CheckEquals(Length(LOCAL), locals,
-               'the local columns are exactly the bookkeeping, my_member_no and rcvd_itu_region');
+               'the local columns are exactly the bookkeeping and my_member_no');
    CheckEquals(table.Count - Length(LOCAL), wire.Count, 'every other column is on the wire');
    CheckTrue(ordered, 'the wire''s tags follow the table''s order');
    (* Pending a ruling (design note 13.5), and on the wire until then. *)
    CheckTrue(wire.IndexOfName('notes') >= 0, 'notes is on the wire');
    CheckTrue(wire.IndexOfName('rcvd_extra') >= 0, 'rcvd_extra is on the wire');
    CheckTrue(wire.IndexOfName('qso_set_id') >= 0, 'qso_set_id is on the wire');
+   (* Protocol 8 (2026-12-16): the /MM region is on the wire, and LAST, so no
+     earlier tag moved. *)
+   CheckEquals(wire.Count - 1, wire.IndexOfName('rcvd_itu_region'),
+               'rcvd_itu_region is the last wire column');
+   CheckEquals(91, wire.IndexOfName('rcvd_itu_region'), 'its tag is 92 (index 91)');
+   CheckEquals(Ord(True), Ord(wire.Numeric[91]), 'rcvd_itu_region is numeric');
 end;
 
 (* [{"name":..,"num":..,"def":..}, ...], one entry per line, in tag order --
@@ -491,12 +497,122 @@ begin
    end;
 end;
 
+(* A /MM QSO'S REGION CROSSES THE WIRE (protocol 8, 2026-12-16). The sender's
+  row is read as wire values, framed and taken apart as a QSO message (the
+  checksum covers the column), then stored in ANOTHER log as a peer's row, and
+  read back as a record: RcvdITURegion is 3 at every step. A row with no region
+  keeps none. *)
+procedure TWireColumnsTests.Test_TheITURegionSurvivesTheWire;
+var
+   sender, receiver: TLogDatabase;
+   senderRepo, receiverRepo: TLogRepository;
+   rec, got: ContestExchange;
+   fnA, fnB, why: string;
+   rowId, newRowId: Int64;
+   values, taken: TWireValues;
+   msg, payload: TBytes;
+   nul, tag: integer;
+   who: Byte;
+   save: TWireSave;
+   wire: TWireColumns;
+begin
+   BeginTest('Test_TheITURegionSurvivesTheWire');
+   wire := QsoWireColumns;
+   tag := wire.IndexOfName('rcvd_itu_region');
+   CheckTrue(tag >= 0, 'the column is on the wire');
+   fnA := TempLogName('region_sender.db');
+   fnB := TempLogName('region_receiver.db');
+   Scrub(fnA);
+   Scrub(fnB);
+
+   rec := Default(ContestExchange);
+   rec.ceRecordKind := rkQSO;
+   rec.ceContest := NoContest;
+   rec.id := 'exchange-region';
+   rec.ceQSOID1 := 1101;
+   rec.ceQSOID2 := 2202;
+   rec.ceComputerID := 'B';
+   rec.tSysTime.qtYear := 26;
+   rec.tSysTime.qtMonth := 12;
+   rec.tSysTime.qtDay := 12;
+   rec.tSysTime.qtHour := 12;
+   rec.tSysTime.qtMinute := 30;
+   rec.tSysTime.qtSecond := 15;
+   rec.Callsign := 'K1MM/MM';
+   rec.QTH.StandardCall := 'K1MM';
+   rec.Frequency := 28400000;
+   rec.Band := Band10;
+   rec.Mode := CW;
+   rec.ExtMode := eCW;
+   rec.RSTSent := 599;
+   rec.RSTReceived := 599;
+   rec.RcvdITURegion := 3;
+
+   sender := TLogDatabase.Create;
+   receiver := TLogDatabase.Create;
+   try
+      sender.CreateNew(fnA);
+      receiver.CreateNew(fnB);
+      senderRepo := TLogRepository.Create(sender);
+      receiverRepo := TLogRepository.Create(receiver);
+      try
+         rowId := senderRepo.SaveQSO(rec);
+         senderRepo.Commit;
+         CheckTrue(senderRepo.ReadWireValues(rowId, values, nul), 'the sender''s row reads');
+         CheckEquals('3', values[tag], 'the wire value holds region 3');
+
+         msg := BuildWireMessage(NET_WIRE_QSO_ID, 2, wire, values);
+         payload := Copy(msg, 6, Length(msg) - 6);
+         CheckTrue(TakeWireMessage(wire, payload, who, taken, why) = wtOk,
+                   'the message is taken apart, checksum included: ' + why);
+         CheckEquals('3', taken[tag], 'region 3 arrives');
+
+         save := receiverRepo.SaveWireRow(taken, 77, 1, '', newRowId);
+         receiverRepo.Commit;
+         CheckTrue(save = wsInserted, 'the receiver stores the peer''s row');
+         got := Default(ContestExchange);
+         CheckTrue(receiverRepo.LoadQSO(newRowId, got), 'the receiver reads it back');
+         CheckEquals(3, got.RcvdITURegion, 'a peer''s /MM QSO arrives WITH its region');
+
+         (* No region stays none: NULL on the wire is the empty value. *)
+         rec.ceQSOID1 := 1102;
+         rec.ceQSOID2 := 2203;
+         rec.id := 'exchange-noregion';
+         rec.Callsign := 'K1AB';
+         rec.RcvdITURegion := 0;
+         rowId := senderRepo.SaveQSO(rec);
+         senderRepo.Commit;
+         CheckTrue(senderRepo.ReadWireValues(rowId, values, nul), 'the second row reads');
+         CheckEquals('', values[tag], 'no region is the empty value');
+         msg := BuildWireMessage(NET_WIRE_QSO_ID, 2, wire, values);
+         payload := Copy(msg, 6, Length(msg) - 6);
+         CheckTrue(TakeWireMessage(wire, payload, who, taken, why) = wtOk,
+                   'taken apart: ' + why);
+         CheckTrue(receiverRepo.SaveWireRow(taken, 77, 2, '', newRowId) = wsInserted,
+                   'stored');
+         receiverRepo.Commit;
+         got := Default(ContestExchange);
+         CheckTrue(receiverRepo.LoadQSO(newRowId, got), 'read back');
+         CheckEquals(0, got.RcvdITURegion, 'a QSO with no region keeps none');
+      finally
+         receiverRepo.Free;
+         senderRepo.Free;
+      end;
+   finally
+      receiver.Free;
+      sender.Free;
+      Scrub(fnA);
+      Scrub(fnB);
+   end;
+end;
+
 procedure TWireColumnsTests.RunAllTests;
 begin
    Test_TheTableIsTheCreateTable;
    Test_TheLocalColumnsAreTheBookkeeping;
    Test_TheColumnsFileIsTheWireTable;
    Test_ACommittedRowReadsAsTheWireCarriesIt;
+   Test_TheITURegionSurvivesTheWire;
 end;
 
 end.

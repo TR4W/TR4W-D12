@@ -10067,16 +10067,18 @@ begin
   (* A QSO THAT CARRIES AN ITU REGION SENT NO NUMBER (ARRL 10 Meter's
     maritime mobile, 2026-12-16): its NumberReceived is the parser's 0, and
     the number cell is left blank rather than showing it. The region has its
-    own cell, below. Every other QSO is unchanged. *)
+    own cell, below. Every other QSO is unchanged. The rule is
+    uContestBase.ReceivedNumberTextOf, which Edit QSO's box asks too (interim
+    until issue 468). '' emits nothing, as before. *)
   if ColumnsArray[logColNumberReceive].Enable then
-    if (RXData.NumberReceived <> -1) and
-       (RXData.RcvdITURegion = 0) then
-       begin
-       elviCol := ColumnsArray[logColNumberReceive].pos;
-       //Ord(logColNumberReceive);
-       elviText := AnsiString(IntToStr(RXData.NumberReceived));
-       EmitCol(elviCol, elviText, aCollect);   // Issue #997: was asm call setitem
-       end;
+     begin
+     elviText := AnsiString(ReceivedNumberTextOf(RXData));
+     if elviText <> '' then
+        begin
+        elviCol := ColumnsArray[logColNumberReceive].pos;
+        EmitCol(elviCol, elviText, aCollect);   // Issue #997: was asm call setitem
+        end;
+     end;
 
   if RXData.ceRecordKind in [rkQTCR, rkQTCS] then
      begin

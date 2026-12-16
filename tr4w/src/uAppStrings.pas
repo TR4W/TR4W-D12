@@ -1266,6 +1266,12 @@ resourcestring
      2026-11-19), keyed on the club's call, where the row read 'Prefixes'. *)
    STotalsClubStationMults = 'Clubs';
 
+   (* THE TOTALS GRID'S MULTIPLIER ROW WHEN THE PREFIX SHEET HOLDS ITU
+     REGIONS -- the ARRL 10-Meter Contest's maritime mobile regions
+     (2026-12-16), where the row read 'Prefixes'. INTERIM: issue 468 gives
+     the region its own multiplier kind. *)
+   STotalsRegionMults = 'Regions';
+
    (* ONE LINE OF THE SCORE'S HINT, PER PART OF A SCORE -- issue 86 (NY4I,
      2026-11-15): IN7QPNE's four parties, each as its own class scores it.
      %0:s the part (a contest's name), %1:d QSOs, %2:d QSO points, %3:d

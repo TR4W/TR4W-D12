@@ -465,7 +465,18 @@ begin
 
    EditQSOSetInt(FLD_NUMBERSEND, EditableQSORXData.NumberSent);
 
-   if EditableQSORXData.NumberReceived <> -1 then
+   (* A QSO THAT CARRIES AN ITU REGION SENT NO NUMBER (ARRL 10 Meter's
+     maritime mobile, 2026-12-16; interim until issue 468): the box is
+     EMPTIED, as the log grid's cell is, where it showed the parser's 0.
+     Written '' explicitly because the form is reused. The save reads an
+     empty box as "not typed" and keeps the loaded number (0), which the
+     contest's LoggedQSORefusal accepts. The rule is ReceivedNumberTextOf;
+     every QSO without a region is loaded exactly as before. *)
+   if EditableQSORXData.RcvdITURegion <> 0 then
+      begin
+      EditQSOSetText(FLD_NUMBERRECEIVED, ReceivedNumberTextOf(EditableQSORXData));
+      end
+   else if EditableQSORXData.NumberReceived <> -1 then
       begin
       EditQSOSetInt(FLD_NUMBERRECEIVED, EditableQSORXData.NumberReceived);
       end;

@@ -163,6 +163,9 @@ type
    protected
       (* THE SPONSOR'S LOG PORTAL -- see TContestBase.SubmitsLogToARRL. *)
       function GetSubmitsLogToARRL: boolean; override;
+      (* THE TOTALS GRID'S PREFIX ROW SAYS REGIONS -- a label only; interim
+         until issue 468. See the body. *)
+      function GetTotalsDisplay: TTotalsDisplay; override;
    public
       (* WHAT THE CALL HISTORY FILE PREFILLS --
          THE STATE OR PROVINCE -- the site file ARRL-10M carries Call, Exch1,
@@ -687,6 +690,20 @@ end;
 function TContestARRL10.GetSubmitsLogToARRL: boolean;
 begin
    Result := True;
+end;
+
+(* THE TOTALS GRID'S PREFIX ROW SAYS REGIONS (NY4I, 2026-12-16). The ITU
+   region multiplier (rule 5.2.4) is counted on the prefix sheet
+   (PrefixSheetKey), so the row read 'Prefixes' for a contest that has no
+   prefix multiplier. A label only, as South Dakota's 'Grids' is. INTERIM:
+   issue 468 gives the region its own multiplier kind, and this goes with
+   it. *)
+function TContestARRL10.GetTotalsDisplay: TTotalsDisplay;
+begin
+   Result := inherited GetTotalsDisplay;
+   Result.PrefixMultsCaption := STotalsRegionMults;
+   Result.PrefixMultsCaptionCW := 'CW Regs';
+   Result.PrefixMultsCaptionPhone := 'Ph Regs';
 end;
 
 function TContestARRL10.CallHistoryFields: TCallHistoryFields;

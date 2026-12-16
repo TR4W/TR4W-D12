@@ -5192,6 +5192,15 @@ function LicenceYearOf(const aQso: ContestExchange): integer;
    count for years licensed. '' for rykNone or a QSO with no year. *)
 function ReceivedYearTextOf(aKind: TReceivedYearKind; const aQso: ContestExchange): string;
 
+(* THE RECEIVED NUMBER OF aQso AS THE OPERATOR READS IT -- the ONE rule the
+   log grid's number cell and Edit QSO's 'Number Rcvd' box ask (2026-12-16).
+   '' for no number (-1) and for a QSO that carries an ITU region
+   (RcvdITURegion <> 0: ARRL 10 Meter's maritime mobile sent its region, not
+   a serial, and NumberReceived holds the parser's 0). Every other QSO: the
+   number, 0 included. INTERIM with the region's place on the prefix sheet;
+   issue 468 gives the region its own multiplier kind. *)
+function ReceivedNumberTextOf(const aQso: ContestExchange): string;
+
 (* THE ZONE COLUMN OF A LOGGED QSO AS A NUMBER, for a contest of aKind --
    issue 298, stage 3: the received year (TryLicenceYearOf) in a contest that
    receives one, else the zone slot when it holds a zone (not DUMMYZONE). False:
@@ -6682,6 +6691,20 @@ begin
    else
       begin
       Result := ReceivedYearText(aKind, LicenceYearOf(aQso));
+      end;
+end;
+
+function ReceivedNumberTextOf(const aQso: ContestExchange): string;
+begin
+   (* See the declaration. *)
+   if (aQso.NumberReceived = -1) or
+      (aQso.RcvdITURegion <> 0)  then
+      begin
+      Result := '';
+      end
+   else
+      begin
+      Result := IntToStr(aQso.NumberReceived);
       end;
 end;
 

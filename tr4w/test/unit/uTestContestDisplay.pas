@@ -1579,6 +1579,16 @@ begin
          CheckEquals('CW Mems', d.PrefixMultsCaptionCW, who + ' on CW');
          CheckEquals('Ph Mems', d.PrefixMultsCaptionPhone, who + ' on phone');
          end
+      (* THE ARRL 10-METER CONTEST counts its maritime mobiles' ITU REGIONS on
+        the prefix sheet (2026-12-16): its row says REGIONS. Interim until
+        issue 468 gives the region its own multiplier kind. *)
+      else if c = ARRL10 then
+         begin
+         CheckEquals(STotalsRegionMults, d.PrefixMultsCaption, who + ': regions');
+         CheckEquals('Regions', d.PrefixMultsCaption, who + ': the English caption');
+         CheckEquals('CW Regs', d.PrefixMultsCaptionCW, who + ' on CW');
+         CheckEquals('Ph Regs', d.PrefixMultsCaptionPhone, who + ' on phone');
+         end
       else if c <> CWOPEN then
          begin
          CheckEquals(TC_PREFIX, d.PrefixMultsCaption, who + ' prefix label');

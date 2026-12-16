@@ -100,8 +100,10 @@ const
      independent of NET_PROTOCOL_VERSION; W3 may decide to tie them.
      2 SINCE 2026-11-23: the wire gained my_prefecture and my_power_class
      (protocol 6), so a schema-1 file's qso table is another shape. It was
-     refused already by the column check below; the number says why. *)
-   WIRE_STORE_SCHEMA_VERSION = 2;
+     refused already by the column check below; the number says why.
+     3 SINCE 2026-12-16: the wire gained rcvd_itu_region (protocol 8), so a
+     schema-2 file's qso table is another shape. *)
+   WIRE_STORE_SCHEMA_VERSION = 3;
    (* 'TR4S': not the station's 'TR4W' ($54523457). *)
    WIRE_STORE_APPLICATION_ID = $54523453;
    (* NOT .db, which the station's Open dialog scans for contests. *)

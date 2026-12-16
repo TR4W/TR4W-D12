@@ -14996,3 +14996,8 @@ msgstr ""
 #, fuzzy
 msgid "Improper ITU region: 1, 2 or 3, or empty for none!!"
 msgstr ""
+
+#: uappstrings.stotalsregionmults
+#, fuzzy
+msgid "Regions"
+msgstr ""

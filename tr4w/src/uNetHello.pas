@@ -99,7 +99,12 @@ const
      message is gone. A protocol-6 server sends no reply a station could use and
      a protocol-6 station cannot frame the new id, so both ends must be 7.
      TR4WServerPy and tools/netprobe move with this build. *)
-   NET_PROTOCOL_VERSION = 7;
+   (* 8 SINCE 2026-12-16 (log schema 16, the ARRL 10 Meter /MM region): the QSO
+     row carries one more column, rcvd_itu_region (uQsoColumns), last. The
+     column list IS the record checksum's order, so a protocol-7 peer's rows
+     would not verify; it is refused at the HELLO instead (8330, both ways).
+     TR4WServerPy and tools/netprobe move to 8 with this build. *)
+   NET_PROTOCOL_VERSION = 8;
 
    HELLO_VERSION_CHARS  = 16;
    HELLO_CONTEST_CHARS  = 48;
