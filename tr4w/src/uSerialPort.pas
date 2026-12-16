@@ -41,11 +41,27 @@ interface
 
 uses
   SysUtils,
-  (* THE ONLY WIN32 LEFT IN THIS UNIT, and it is confined to SetDTR/SetRTS:
-    EscapeCommFunction, because FPC's own SerSetDTR costs 6.2x as much there
-    and this is the CW keying path. The reasoning is beside those two methods.
-    Every other Windows call -- CreateFileW, GetCommState, SetCommState,
-    SetCommTimeouts, ReadFile, WriteFile, PurgeComm -- is gone. *)
+  SyncObjs,
+  (* WIN32 IN THIS UNIT, in two places and for two reasons.
+
+    1. SetDTR/SetRTS: EscapeCommFunction, because FPC's own SerSetDTR costs
+    6.2x as much there and this is the CW keying path. The reasoning is beside
+    those two methods.
+
+    2. THE PORT IS OPENED OVERLAPPED, and read and written through
+    OVERLAPPED calls (issue #427). A synchronous handle runs ONE operation at
+    a time, so the radio thread's pending 10 ms read made the keyer's
+    EscapeCommFunction on the same handle wait for it to time out: measured
+    on a K4 on COM5 with CAT and DTR keying on one port, DTR calls took 4 to 6
+    ms on average and up to 20 ms (one or two read timeouts), where a keyer
+    alone on the port takes 0.15 ms. At 28 WPM a dot is 43 ms. An overlapped
+    handle lets the control call run beside the read. FPC's SerOpen,
+    SerReadTimeout and SerWrite are synchronous, so the Windows arm of
+    OpenRaw, ReadBytes and WriteBytes does not use them; tr4wserial stays a
+    verbatim copy of FPC's.
+
+    The comm-state calls (GetCommState, SetCommState, PurgeComm) still go
+    through tr4wserial. *)
   {$IFDEF WINDOWS}
 {$IFDEF WINDOWS}
   (* GATED WITH ITS CALLS (2026-09-08). SetDTR and SetRTS already carry an
@@ -71,6 +87,23 @@ type
     FHandle: TSerialHandle;
     FPortName: string;
     FReadTimeoutMs: integer;
+    {$IFDEF WINDOWS}
+    (* The overlapped-I/O state (issue #427). One event and one lock per
+      direction: a reader and a writer run on different threads and must
+      not share an OVERLAPPED. The locks also let Close wait for an
+      operation in flight (at most one read timeout) before it closes the
+      handle and the events under it. *)
+    FReadEvent: THandle;
+    FWriteEvent: THandle;
+    FReadLock: SyncObjs.TCriticalSection;
+    FWriteLock: SyncObjs.TCriticalSection;
+    (* The read timeout last given to the driver, so a read asks for it only
+      when it changed. -1 = not set since open. *)
+    FAppliedReadTimeoutMs: integer;
+    class function OpenOverlapped(const aDeviceName: string): TSerialHandle; static;
+    function WinReadTimeout(var aBuffer; aCount: integer): integer;
+    function WinWrite(const aBuffer; aCount: integer): integer;
+    {$ENDIF}
     function GetIsOpen: Boolean;
     procedure CheckHandle;
     function DeviceName: string;
@@ -197,13 +230,156 @@ begin
    FHandle := NO_PORT;
    FPortName := APortName;          (* 'COM1', 'COM10', '/dev/ttyUSB0' *)
    FReadTimeoutMs := READ_TIMEOUT_MS_DEFAULT;
+   {$IFDEF WINDOWS}
+   FReadLock := SyncObjs.TCriticalSection.Create;
+   FWriteLock := SyncObjs.TCriticalSection.Create;
+   FAppliedReadTimeoutMs := -1;
+   {$ENDIF}
 end;
 
 destructor TSerialPort.Destroy;
 begin
    Close;
+   {$IFDEF WINDOWS}
+   FReadLock.Free;
+   FWriteLock.Free;
+   {$ENDIF}
    inherited Destroy;
 end;
+
+{$IFDEF WINDOWS}
+(* A WINDOWS EVENT FOR ONE OVERLAPPED OPERATION, manual-reset and unsignalled.
+  NOT SyncObjs.TEvent: its Handle is a pointer to the RTL's own record, not
+  the Windows handle, and an OVERLAPPED needs the real one (measured: with it
+  every write failed, "Short write on COM7"). ReadFile and WriteFile reset the
+  event themselves when the operation starts, so no ResetEvent is needed. *)
+function NewOverlappedEvent: THandle;
+begin
+   Result := Windows.CreateEvent(nil, True, False, nil);
+end;
+
+(* OPEN THE DEVICE OVERLAPPED. FILE_FLAG_OVERLAPPED is the whole point (see the
+  note on the uses clause): it is what lets EscapeCommFunction run while a read
+  is pending. The rest is what FPC's SerOpen passed -- read and write, no
+  sharing, an inheritable handle -- and, like SerOpen, a failure answers 0 so
+  OpenFailed's one test works. NOTHING may run between this call and the
+  DiagnoseSerialOpenFailure that reads GetLastError after a failure. *)
+class function TSerialPort.OpenOverlapped(const aDeviceName: string): TSerialHandle;
+var
+   security: TSecurityAttributes;
+   h:        THandle;
+begin
+   security.nLength := SizeOf(TSecurityAttributes);
+   security.lpSecurityDescriptor := nil;
+   security.bInheritHandle := True;
+   h := Windows.CreateFileW(PWideChar(UnicodeString(aDeviceName)),
+                            GENERIC_READ or GENERIC_WRITE,
+                            0,
+                            @security,
+                            OPEN_EXISTING,
+                            FILE_FLAG_OVERLAPPED,
+                            0);
+   if h = INVALID_HANDLE_VALUE then
+      begin
+      Result := NO_PORT;
+      end
+   else
+      begin
+      Result := TSerialHandle(h);
+      end;
+end;
+
+(* A READ THAT WAITS UP TO FReadTimeoutMs, WITHOUT HOLDING THE HANDLE.
+
+  The same driver timeouts SerReadTimeout sets (no interval timeout, a total
+  timeout of the wait), so what comes back is what always came back. The
+  difference is the OVERLAPPED call: ReadFile answers ERROR_IO_PENDING at
+  once, and GetOverlappedResult waits on OUR event, not on the file object,
+  so the keyer's EscapeCommFunction is not queued behind it. *)
+function TSerialPort.WinReadTimeout(var aBuffer; aCount: integer): integer;
+var
+   timeouts: TCommTimeouts;
+   ov:       TOverlapped;
+   got:      DWORD;
+begin
+   Result := 0;
+   FReadLock.Enter;
+   try
+      if not IsOpen then
+         begin
+         Exit;
+         end;
+      if FAppliedReadTimeoutMs <> FReadTimeoutMs then
+         begin
+         (* GetCommTimeouts / SetCommTimeouts: the two new Win32 comm calls
+           here, and why. tr4wserial's only way to set a read timeout is
+           SerReadTimeout, which sets it and then reads SYNCHRONOUSLY -- the
+           very call that blocks the handle. The driver timeouts have to be
+           set from here so the overlapped read can use them. *)
+         if GetCommTimeouts(FHandle, timeouts) then
+            begin
+            timeouts.ReadIntervalTimeout := 0;
+            timeouts.ReadTotalTimeoutConstant := FReadTimeoutMs;
+            if SetCommTimeouts(FHandle, timeouts) then
+               begin
+               FAppliedReadTimeoutMs := FReadTimeoutMs;
+               end;
+            end;
+         end;
+      ov := Default(TOverlapped);
+      ov.hEvent := FReadEvent;   (* ReadFile resets it as the operation starts *)
+      got := 0;
+      if Windows.ReadFile(FHandle, aBuffer, aCount, got, @ov) then
+         begin
+         Result := got;
+         end
+      else
+         begin
+         if (GetLastError = ERROR_IO_PENDING) and
+            GetOverlappedResult(FHandle, ov, got, True) then
+            begin
+            Result := got;
+            end;
+         end;
+   finally
+      FReadLock.Leave;
+   end;
+end;
+
+(* THE SAME FOR A WRITE: returns when the bytes are accepted (the driver's own
+  write timeout, 30 s, set by SerSetParams, still applies). *)
+function TSerialPort.WinWrite(const aBuffer; aCount: integer): integer;
+var
+   ov:      TOverlapped;
+   written: DWORD;
+begin
+   Result := 0;
+   FWriteLock.Enter;
+   try
+      if not IsOpen then
+         begin
+         Exit;
+         end;
+      ov := Default(TOverlapped);
+      ov.hEvent := FWriteEvent;  (* WriteFile resets it as the operation starts *)
+      written := 0;
+      if Windows.WriteFile(FHandle, aBuffer, aCount, written, @ov) then
+         begin
+         Result := written;
+         end
+      else
+         begin
+         if (GetLastError = ERROR_IO_PENDING) and
+            GetOverlappedResult(FHandle, ov, written, True) then
+            begin
+            Result := written;
+            end;
+         end;
+   finally
+      FWriteLock.Leave;
+   end;
+end;
+{$ENDIF}
 
 function TSerialPort.GetIsOpen: Boolean;
 begin
@@ -295,7 +471,11 @@ begin
      assignment would narrow silently. A device name is ASCII on every
      platform TR4W runs on -- COMn, /dev/ttyUSB0, /dev/cu.usbserial-A50285BI
      -- so there is nothing to lose, but the conversion is written down. *)
+   {$IFDEF WINDOWS}
+   FHandle := OpenOverlapped(DeviceName);
+   {$ELSE}
    FHandle := SerOpen(AnsiString(DeviceName));
+   {$ENDIF}
    if OpenFailed(FHandle) then
       begin
       (* FIRST, BEFORE ANYTHING ELSE: the diagnosis reads errno (POSIX) or
@@ -331,6 +511,15 @@ begin
 
    SerFlushInput(FHandle);
    SerFlushOutput(FHandle);
+
+   {$IFDEF WINDOWS}
+   (* Manual-reset, unsignalled: each operation resets its own before it
+     starts. SerSetParams just replaced the driver's timeouts, so the next
+     read must set its own again. *)
+   FReadEvent := NewOverlappedEvent;
+   FWriteEvent := NewOverlappedEvent;
+   FAppliedReadTimeoutMs := -1;
+   {$ENDIF}
 end;
 
 procedure TSerialPort.SetDTR(aOn: Boolean);
@@ -375,11 +564,34 @@ end;
 
 procedure TSerialPort.Close;
 begin
+   {$IFDEF WINDOWS}
+   (* Both locks, so a read or write in flight (a read lasts at most
+     ReadTimeoutMs) finishes before the handle and the events go. A thread
+     that closes the port from inside its own read already holds the lock,
+     and a critical section is re-entrant. *)
+   FReadLock.Enter;
+   FWriteLock.Enter;
+   try
+      if IsOpen then
+         begin
+         SerClose(FHandle);
+         FHandle := NO_PORT;
+         CloseHandle(FReadEvent);
+         CloseHandle(FWriteEvent);
+         FReadEvent := 0;
+         FWriteEvent := 0;
+         end;
+   finally
+      FWriteLock.Leave;
+      FReadLock.Leave;
+   end;
+   {$ELSE}
    if IsOpen then
       begin
       SerClose(FHandle);
       FHandle := NO_PORT;
       end;
+   {$ENDIF}
 end;
 
 function TSerialPort.ReadString(MaxLen: Integer): string;
@@ -397,13 +609,20 @@ begin
 end;
 
 procedure TSerialPort.WriteBytes(const Data: TBytes);
+var
+   written: Integer;
 begin
    if Length(Data) = 0 then
       begin
       Exit;
       end;
    CheckHandle;
-   if SerWrite(FHandle, Data[0], Length(Data)) <> Length(Data) then
+   {$IFDEF WINDOWS}
+   written := WinWrite(Data[0], Length(Data));
+   {$ELSE}
+   written := SerWrite(FHandle, Data[0], Length(Data));
+   {$ENDIF}
+   if written <> Length(Data) then
       begin
       raise ESerialError.CreateFmt('Short write on %s (%d byte(s))',
                                    [FPortName, Length(Data)]);
@@ -431,7 +650,11 @@ begin
 
    (* SerReadTimeout, not SerRead: SerRead returns whatever happens to be
      buffered, immediately, which turns a reading thread into a spin loop. *)
+   {$IFDEF WINDOWS}
+   got := WinReadTimeout(buffer, want);
+   {$ELSE}
    got := SerReadTimeout(FHandle, buffer, want, FReadTimeoutMs);
+   {$ENDIF}
    if got <= 0 then
       begin
       Exit;

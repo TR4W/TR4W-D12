@@ -1,5 +1,12 @@
 # Bench queue — what is waiting for a real run
 
+## Added 2026-12-16 -- SERIAL PORTS ARE OPENED OVERLAPPED, SO DTR/RTS KEYING ON A POLLED CAT PORT IS EVEN (serial-port-io, cw-keying)
+
+Measured on a K4 (COM5) and an IC-9700 (COM7), CAT and `Keyer DTR = CW` on one port, polling on at 10 ms, CW TIMING LOG on: DTR call time dropped from 4-6 ms mean (up to 20 ms) to 0.1-0.25 ms, key-down and key-up error from 4-5 ms mean to about 0.5 ms. Not unit tested (an overlapped serial port needs hardware).
+- [ ] **FT-857D (OK1OA's radio): CAT and keyer on one port, DTR = CW, polling on.** The CW timing log shows `call ms max` under about 1 ms and the CW sounds even. Frequency and mode still update.
+- [ ] **A WinKeyer, a Kenwood, a Yaesu and a HamLib radio on a serial port:** connects, polls, and a CAT command (band change, mode change) still goes through. Every serial radio now reads and writes through the overlapped calls.
+- [ ] **Unplug the USB-serial adapter while connected, then plug it back:** the radio reports the loss and reconnects as before; no hang on exit.
+
 ## Added 2026-12-15 -- CW TIMING LOG FOR THE CPU (DTR/RTS) KEYER (cw-keying, settings-config)
 
 Unit tested for the CSV/summary builders and the setting (`uTestCWTimingLog`); the element path and the file write are not.
