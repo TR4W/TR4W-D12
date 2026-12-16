@@ -118,7 +118,7 @@ Notes for the reader who promotes them:
 ## Run results, 2026-12-15 (115 contests driven)
 
 The wide per-contest table is **`CONTEST_QTH_REFUSAL_AUDIT.csv`** (import it into a spreadsheet; the
-last two columns, *Your field name* and *Ruling*, are empty for NY4I). This section is the summary.
+columns *Your field name* and *Ruling* are for NY4I, and only the 16 rows marked YES in the last column, *Needs your ruling*, (9 accepted, 7 unbuilt) need one; the 99 refused rows are complete). This section is the summary.
 
 Each exchange was BUILT FROM THE FIELDS THE CONTEST DECLARES it receives
 (`GetReceivedExchangeFields`), with one value changed to `XQZ`, then entered through the real engine.
