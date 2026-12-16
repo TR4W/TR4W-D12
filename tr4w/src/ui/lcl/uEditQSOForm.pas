@@ -141,6 +141,19 @@ type
     lblMyMemberNo: TLabel;
     edtMyMemberNo: TEdit;
 
+    // THE CONTEST-SPECIFIC VALUES OF THE QSO (2026-12-16, NY4I: "a frame of
+    // the edit QSO dialog titled Contest Specific"). Each is a value that
+    // belongs to one contest's exchange and has no box above; a new one is a
+    // label and a box in this group and a row in FitLayout's grid for it.
+    // Read and written BY NAME, as the our-station group is.
+    //   Region: the ITU region a maritime mobile sends in ARRL 10 Meter
+    //   (ContestExchange.RcvdITURegion; '' is 0, none). Shown and editable
+    //   for every QSO, as Chapter and Ten Ten Number are: no contest fact
+    //   says which contests take one.
+    grpContestSpecific: TGroupBox;
+    lblITURegion: TLabel;
+    edtITURegion: TEdit;
+
     // WHERE EACH EXTERNAL LOGGER STANDS WITH THIS QSO -- a button, shown only
     // when the QSO has a delivery row (EditQSOShowDeliveries), that opens the
     // read-only uDeliveryStatusForm. A button raises no OnChange, so it can
@@ -328,6 +341,19 @@ function  EditQSOReadMyFacts(const aShown: TQsoMyFacts): TQsoMyFacts;
 // no-ops ('' back) when the form is not up.
 procedure EditQSOShowSentYear(aContest: TContestBase; const aFacts: TQsoMyFacts);
 function  EditQSOSentYearText: string;
+
+// THE ITU REGION THE QSO RECEIVED (ContestExchange.RcvdITURegion), in the
+// Contest Specific group. Show: 1..3 as the digit, anything else (0, none)
+// as an empty box -- set on every load, because the form is reused. Read:
+// aShown (the record's value) when the form is not up, else the box parsed
+// by EditedITURegion. Both by name, never through EDITQSO_FIELDS.
+procedure EditQSOShowITURegion(const aRegion: byte);
+function  EditQSOReadITURegion(const aShown: byte; out aRegion: byte): boolean;
+
+// THE REGION BOX'S RULE, pure: '' and '0' are no region (0), '1'..'3' are
+// that region, anything else is refused (False, aRegion 0). Surrounding
+// blanks are ignored.
+function EditedITURegion(const aText: string; out aRegion: byte): boolean;
 
 // THE ZONE BOX FOR THE QSO'S CONTEST -- TfrmEditQSO.ShowZoneBoxFor on the open
 // form (issue 298). A no-op when the form is not up.
@@ -876,6 +902,56 @@ begin
       end;
 end;
 
+// ------------------------------------------------- the contest-specific values
+function EditedITURegion(const aText: string; out aRegion: byte): boolean;
+var
+   s: string;
+begin
+   aRegion := 0;
+   s := Trim(aText);
+   if (s = '') or (s = '0') then
+      begin
+      Result := True;
+      end
+   else if (s = '1') or (s = '2') or (s = '3') then
+      begin
+      aRegion := Ord(s[1]) - Ord('0');
+      Result := True;
+      end
+   else
+      begin
+      Result := False;
+      end;
+end;
+
+procedure EditQSOShowITURegion(const aRegion: byte);
+begin
+   if frmEditQSO = nil then
+      begin
+      Exit;
+      end;
+
+   if aRegion in [1..3] then
+      begin
+      frmEditQSO.edtITURegion.Text := IntToStr(aRegion);
+      end
+   else
+      begin
+      frmEditQSO.edtITURegion.Text := '';
+      end;
+end;
+
+function EditQSOReadITURegion(const aShown: byte; out aRegion: byte): boolean;
+begin
+   (* No form: the record's own value, never a 0 that would erase it. *)
+   aRegion := aShown;
+   Result := True;
+   if frmEditQSO <> nil then
+      begin
+      Result := EditedITURegion(frmEditQSO.edtITURegion.Text, aRegion);
+      end;
+end;
+
 // --------------------------------------------- the external-logger delivery
 procedure EditQSOShowDeliveries(const aStatuses: TDeliveryStatusList;
                                 aAnyLoggerConfigured: boolean);
@@ -1107,7 +1183,8 @@ end;
 
 procedure TfrmEditQSO.FitHeightToContent;
 begin
-   // The designed margin below the group (498 - 490).
+   // The designed margin below the group (498 - 490). The our-station group
+   // is still the last control: Contest Specific sits above it.
    ClientHeight := grpMyStation.Top + grpMyStation.Height + Scale96ToForm(8);
 end;
 
@@ -1119,8 +1196,9 @@ procedure TfrmEditQSO.FitLayout;
    end;
 
 var
-  fields, mine: TFieldGrid;
+  fields, mine, specific: TFieldGrid;
   oldW, oldH, centreX, centreY, groupNeed, frameW, frameH: integer;
+  specificNeed, specificFrameW, specificFrameH: integer;
   widths: string;
 begin
    oldW := Width;
@@ -1130,6 +1208,7 @@ begin
 
    fields := TFieldGrid.Create(5);
    mine := TFieldGrid.Create(8);
+   specific := TFieldGrid.Create(8);
    try
       (* label, field, label, field, indicator -- the designed rows, in order.
          The first row's middle is the country name, which spans both. *)
@@ -1184,6 +1263,15 @@ begin
                    Px(2), Px(DROPDOWN_CHROME_96));
       mine.Place(Px(4), Px(28), Px(4), Px(17));
 
+      (* CONTEST SPECIFIC: the our-station group's columns, floors and gaps,
+         so a value added later takes the next cell of the same grid. One
+         row today, the region. *)
+      specific.AddRow([lblITURegion, edtITURegion, nil, nil, nil, nil, nil, nil]);
+      specific.Measure(Px(6), [Px(52), Px(76), Px(52), Px(76), Px(52), Px(76), Px(52), Px(76)],
+                       [0, Px(2), Px(10), Px(2), Px(10), Px(2), Px(10), Px(2)],
+                       Px(2), Px(DROPDOWN_CHROME_96));
+      specific.Place(Px(4), Px(28), Px(4), Px(17));
+
       (* The group's frame, read from the group as it is now: the caption band
          and borders differ by widget set. *)
       frameW := grpMyStation.Width - grpMyStation.ClientWidth;
@@ -1192,16 +1280,26 @@ begin
                        TextWidthInFont(grpMyStation.Font, grpMyStation.Caption) + Px(16)) +
                    frameW;
 
-      ClientWidth := Max(fields.Right + Px(11), Px(8) + groupNeed + Px(8));
+      specificFrameW := grpContestSpecific.Width - grpContestSpecific.ClientWidth;
+      specificFrameH := grpContestSpecific.Height - grpContestSpecific.ClientHeight;
+      specificNeed := Max(specific.Right + Px(6),
+                          TextWidthInFont(grpContestSpecific.Font, grpContestSpecific.Caption) + Px(16)) +
+                      specificFrameW;
 
-      grpMyStation.SetBounds(Px(8), fields.Bottom + Px(8), ClientWidth - Px(16),
-                             mine.Bottom + Px(9) + frameH);
+      ClientWidth := Max(fields.Right + Px(11),
+                         Px(8) + Max(groupNeed, specificNeed) + Px(8));
+
+      grpContestSpecific.SetBounds(Px(8), fields.Bottom + Px(8), ClientWidth - Px(16),
+                                   specific.Bottom + Px(9) + specificFrameH);
+      grpMyStation.SetBounds(Px(8), grpContestSpecific.Top + grpContestSpecific.Height + Px(8),
+                             ClientWidth - Px(16), mine.Bottom + Px(9) + frameH);
       FitHeightToContent;
 
       widths := UnicodeFormat('%d/%d/%d/%d/%d', [fields.ColWidth[0], fields.ColWidth[1],
                                           fields.ColWidth[2], fields.ColWidth[3],
                                           fields.ColWidth[4]]);
    finally
+      specific.Free;
       mine.Free;
       fields.Free;
    end;
@@ -1259,6 +1357,8 @@ begin
       FitLayout, which measures it. *)
    btnDeliveries.Caption := SEditQSODeliveriesButton;
    miChangeOperatorAll.Caption := SEditQSOChangeOperatorAll;
+   grpContestSpecific.Caption := SEditQSOContestSpecific;
+   lblITURegion.Caption := SEditQSOITURegion;
 
    // LoadQSOIntoEditForm answers False for the records this dialog refuses to
    // edit -- a note, a skipped QSO, anything that is not rkQSO, or a log that

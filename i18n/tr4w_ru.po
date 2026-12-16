@@ -15090,3 +15090,23 @@ msgstr ""
 #, fuzzy
 msgid "Improper ITU region -- a maritime mobile sends 1, 2 or 3!!"
 msgstr ""
+
+#: uappstrings.slogcolumnituregion
+#, fuzzy
+msgid "REG"
+msgstr ""
+
+#: uappstrings.seditqsocontestspecific
+#, fuzzy
+msgid "Contest Specific"
+msgstr ""
+
+#: uappstrings.seditqsoituregion
+#, fuzzy
+msgid "Region"
+msgstr ""
+
+#: uappstrings.seditqsoimproperituregion
+#, fuzzy
+msgid "Improper ITU region: 1, 2 or 3, or empty for none!!"
+msgstr ""

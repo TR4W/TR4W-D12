@@ -1294,6 +1294,12 @@ resourcestring
    STotalsLicenseYearMults = 'Years';
    SLogColumnLicenseYear = 'Year';
 
+   (* THE LOG'S ITU REGION COLUMN -- ARRL 10 Meter's maritime mobile
+     (2026-12-16). Its ColumnsArray text 'REG' is also the COLUMN WIDTH
+     token and is not translated; this is the heading the operator reads
+     (uLogGrid.HeaderText). *)
+   SLogColumnITURegion = 'REG';
+
    (* THE NEW CONTEST DIALOG'S CONTEST LIST -- Q103 / Q52, 2026-10-19. The
      label over the search box and the list, in the same capitals as the
      MY CALL and CATEGORY-* labels beside it. *)
@@ -1852,6 +1858,14 @@ resourcestring
      refusal of one the contest's kind cannot send. *)
    SEditQSOMyYearSent           = 'Year sent';
    SEditQSOImproperSentYear     = 'Improper license year sent!!';
+   (* EDIT QSO -- THE CONTEST-SPECIFIC VALUES OF THE QSO (2026-12-16, NY4I:
+     "a frame of the edit QSO dialog titled Contest Specific"). Values that
+     belong to one contest's exchange and have no box of their own above;
+     the first is the ITU region a maritime mobile sends in ARRL 10 Meter
+     (ContestExchange.RcvdITURegion), and its refusal. *)
+   SEditQSOContestSpecific      = 'Contest Specific';
+   SEditQSOITURegion            = 'Region';
+   SEditQSOImproperITURegion    = 'Improper ITU region: 1, 2 or 3, or empty for none!!';
    (* THE REST OF WHAT THE QSO SENT OF OUR STATION -- log schema 9 (phase 2,
      2026-11-17). Also the names uStationFactRecord.StationFactCaption gives
      every station fact, which Preferences lists in its two questions below,

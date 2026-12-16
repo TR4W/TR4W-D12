@@ -10064,8 +10064,13 @@ begin
      end;
   EmitCol(elviCol, elviText, aCollect);   // Issue #997: was asm call setitem
 
+  (* A QSO THAT CARRIES AN ITU REGION SENT NO NUMBER (ARRL 10 Meter's
+    maritime mobile, 2026-12-16): its NumberReceived is the parser's 0, and
+    the number cell is left blank rather than showing it. The region has its
+    own cell, below. Every other QSO is unchanged. *)
   if ColumnsArray[logColNumberReceive].Enable then
-    if RXData.NumberReceived <> -1 then
+    if (RXData.NumberReceived <> -1) and
+       (RXData.RcvdITURegion = 0) then
        begin
        elviCol := ColumnsArray[logColNumberReceive].pos;
        //Ord(logColNumberReceive);
@@ -10240,6 +10245,19 @@ begin
         elviText := RXData.QTHString;
         end;
      EmitCol(elviCol, elviText, aCollect);   // Issue #997: was asm call setitem
+     end;
+
+  (* THE ITU REGION, from its own field (ContestExchange.RcvdITURegion): 1, 2
+    or 3, and a blank cell for 0, "none". Shown only where the contest states
+    the column (TContestBase.LogColumns). *)
+  if ColumnsArray[logColITURegion].Enable then
+     begin
+     if RXData.RcvdITURegion in [1..3] then
+        begin
+        elviCol := ColumnsArray[logColITURegion].pos;
+        elviText := AnsiString(IntToStr(RXData.RcvdITURegion));
+        EmitCol(elviCol, elviText, aCollect);
+        end;
      end;
 
   elviCol := ColumnsArray[logColPoints].pos; //Ord(logColPoints);
@@ -11618,6 +11636,7 @@ const
                              logColName,
                              logColClass,
                              logColQTH,
+                             logColITURegion,
                              logColAge,
                              logColChapter,
                              logColPower,

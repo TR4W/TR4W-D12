@@ -507,6 +507,11 @@ begin
       EditQSOSetInt(FLD_TENTENNUM, EditableQSORXData.TenTenNum);
       end;
 
+   (* THE ITU REGION, in the Contest Specific group (2026-12-16): its own
+     field, never the Prefix or the number. Set both ways: the form is
+     reused, and 0 (none) must empty a box the last QSO filled. *)
+   EditQSOShowITURegion(EditableQSORXData.RcvdITURegion);
+
    EditQSOSetInt(FLD_RSTSEND,     EditableQSORXData.RSTSent);
    EditQSOSetInt(FLD_RSTRECEIVED, EditableQSORXData.RSTReceived);
 
@@ -705,6 +710,20 @@ begin
      Result := False;
      Exit;
      end;
+
+  (* THE ITU REGION (Contest Specific, 2026-12-16), refused as a bad call is:
+    '' or 0 is none, 1..3 a region, anything else is not saved. Read HERE,
+    before the points below and the contest's LoggedQSORefusal, because both
+    judge the record and ARRL 10's read RcvdITURegion: they must see the
+    region as edited. Its own field; the store writes it as rcvd_itu_region,
+    an updatable column. *)
+  if not EditQSOReadITURegion(EditableQSORXData.RcvdITURegion, TempByte) then
+     begin
+     showwarning(SEditQSOImproperITURegion);
+     Result := False;
+     Exit;
+     end;
+  EditableQSORXData.RcvdITURegion := TempByte;
 
   //  LocateCall(EditableQSORXData.Callsign, EditableQSORXData.QTH, true);
   if DoingDXMults then

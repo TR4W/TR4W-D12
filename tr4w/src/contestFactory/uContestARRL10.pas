@@ -137,6 +137,14 @@ type
       function HasPrefixMultiplier: boolean; override;
       function PrefixMultiplierKey(const aQso: ContestExchange;
                                    out aKey: PrefixMultiplierString): boolean; override;
+      function PrefixSheetKey(const aQso: ContestExchange): PrefixMultiplierString; override;
+      (* AN IMPORTED /MM RECORD'S REGION -- the parse's rule, read back from
+         what our export writes. See the body. *)
+      procedure ApplyADIFImport(const aTemps: TADIFRecordTemps;
+                                const aSession: TADIFImportSession;
+                                var aExch: ContestExchange); override;
+      (* A /MM RECORD CARRYING A NUMBER THAT IS NO REGION -- see the body. *)
+      function LoggedQSORefusal(const aQso: ContestExchange): string; override;
       (* A /MM STATION EARNS ITS REGION ONLY -- no country, no state. See
          TContestBase.CountsAsMultiplier (M8). *)
       function CountsAsMultiplier(const aQso: ContestExchange;
@@ -177,6 +185,9 @@ type
 implementation
 
 uses
+   (* ValChecked -- an imported region's digits. FIRST, so SysUtils'
+      UpperCase still wins over its own. *)
+   utils_text,
    SysUtils,        (* CharInSet, UpperCase *)
    uExchangeFields,
    uCabrilloExchange,
@@ -191,6 +202,15 @@ uses
    uAppStrings,
    uTR4WStrings;
 
+(* AN ITU REGION IS 1, 2 OR 3 -- rule 4.4 ("Maritime mobile stations also
+   send their ITU region (1-3)"). The ONE statement of the range, asked by
+   the typed parse, the ADIF import and the refusal. *)
+function IsITURegion(aValue: integer): boolean;
+begin
+   Result := (aValue >= 1) and
+             (aValue <= 3);
+end;
+
 function TContestARRL10.ParseReceivedExchange(const aText: string;
                                               const aSession: TReceivedExchangeSession;
                                               var aExch: ContestExchange;
@@ -198,7 +218,6 @@ function TContestARRL10.ParseReceivedExchange(const aText: string;
 var
    call: string;
    i: integer;
-   key: PrefixMultiplierString;
 begin
    Result := inherited ParseReceivedExchange(aText, aSession, aExch, aErrorMessage);
    if not Result then
@@ -217,20 +236,15 @@ begin
    (* A MARITIME MOBILE'S NUMBER IS ITS ITU REGION (2026-12-15). Asked
       before the domestic-call guard below, because it needs no service.
       The region goes in its own field and the serial is cleared (0, which
-      writes no SRX and no serial column); the prefix key is set here
-      because the engine asks PrefixMultiplierKey before this parse runs
-      (SetDXQTHAndPrefix) -- South Dakota's pattern. *)
+      writes no SRX and no serial column). NOTHING IS WRITTEN TO Prefix
+      (2026-12-16, NY4I: "That is reusing a field"): the sheet derives the
+      region key from RcvdITURegion through PrefixSheetKey. *)
    if MaritimeMobileStation(call) then
       begin
-      if (aExch.NumberReceived >= 1) and
-         (aExch.NumberReceived <= 3) then
+      if IsITURegion(aExch.NumberReceived) then
          begin
          aExch.RcvdITURegion := byte(aExch.NumberReceived);
          aExch.NumberReceived := 0;
-         if PrefixMultiplierKey(aExch, key) then
-            begin
-            aExch.Prefix := key;
-            end;
          end
       else
          begin
@@ -512,13 +526,113 @@ end;
 function TContestARRL10.PrefixMultiplierKey(const aQso: ContestExchange;
                                             out aKey: PrefixMultiplierString): boolean;
 begin
+   (* WHAT THE RECORD'S Prefix FIELD HOLDS: nothing, for every QSO of this
+      contest (2026-12-16) -- as before the region rule, when this contest
+      had no prefix multiplier and nothing wrote the field. The region is not
+      a prefix; its key is PrefixSheetKey's, from RcvdITURegion. *)
    aKey := '';
    Result := True;
+end;
+
+(* THE SHEET'S KEY: R1, R2 or R3 for a /MM QSO with a region, else ''. *)
+function TContestARRL10.PrefixSheetKey(const aQso: ContestExchange): PrefixMultiplierString;
+begin
+   Result := '';
    if MaritimeMobileStation(string(aQso.Callsign)) and
-      (aQso.RcvdITURegion >= 1)                   and
-      (aQso.RcvdITURegion <= 3)                   then
+      IsITURegion(aQso.RcvdITURegion)             then
       begin
-      aKey := PrefixMultiplierString('R' + IntToStr(aQso.RcvdITURegion));
+      Result := PrefixMultiplierString('R' + IntToStr(aQso.RcvdITURegion));
+      end;
+end;
+
+(* AN IMPORTED /MM RECORD -- 2026-12-16. Our export writes a /MM QSO's
+   SRX_STRING as '599 3' (FormatADIFReceivedExchange) and no SRX (the serial
+   is 0). The received text is ImportedReceivedText (the QTH tag, else
+   SRX_STRING less the RST), taken BEFORE the base runs.
+
+   THE PARSE'S RULE, for a maritime mobile call only:
+     - text with a letter: a state was sent; the base's answer stands, no
+       region (the parse exits on letters the same way);
+     - one word of digits: the value. 1..3 is the region and the serial is
+       0; any other number is left in NumberReceived with no region, and
+       LoggedQSORefusal refuses the record -- the import stops with the
+       reason (Q112), as RTC's serial 0 does;
+     - no text: an SRX tag alone (another logger's file) is the value, by the
+       same rule; no SRX either is no region -- none is invented.
+   Text of several numeric words (an RST the strip did not match) is not
+   guessed at: no region, the base's answer stands.
+   Every other call is the base's answer, unchanged: a DX call's '599 3'
+   stays its serial. *)
+procedure TContestARRL10.ApplyADIFImport(const aTemps: TADIFRecordTemps;
+                                         const aSession: TADIFImportSession;
+                                         var aExch: ContestExchange);
+const
+   (* uADIF.InitContestExchangeForParse's "no SRX tag" sentinel. *)
+   NO_SRX_TAG = $FFFF;
+var
+   received: string;
+   value: Longint;
+   code: integer;
+   i: integer;
+begin
+   received := Trim(ImportedReceivedText(aTemps, aExch));
+   inherited ApplyADIFImport(aTemps, aSession, aExch);
+   if not MaritimeMobileStation(UpperCase(string(aExch.Callsign))) then
+      begin
+      Exit;
+      end;
+   aExch.RcvdITURegion := 0;
+   if received = '' then
+      begin
+      if (aExch.NumberReceived < 0) or
+         (aExch.NumberReceived = NO_SRX_TAG) then
+         begin
+         Exit;
+         end;
+      value := aExch.NumberReceived;
+      end
+   else
+      begin
+      for i := 1 to Length(received) do
+         begin
+         if not CharInSet(received[i], ['0'..'9']) then
+            begin
+            Exit;
+            end;
+         end;
+      ValChecked(received, value, code);
+      if code <> 0 then
+         begin
+         Exit;
+         end;
+      end;
+   if IsITURegion(value) then
+      begin
+      aExch.RcvdITURegion := byte(value);
+      aExch.NumberReceived := 0;
+      end
+   else
+      begin
+      aExch.NumberReceived := value;
+      end;
+end;
+
+(* A /MM RECORD WITH NO REGION AND A RECEIVED NUMBER THAT IS NO REGION IS
+   REFUSED -- 2026-12-16, the import's report of a bad value (NY4I: never
+   trust an input file). Asked by ImportFromADIF (the whole import stops,
+   Q112) and Edit QSO's save. 0, -1 and the import's no-SRX sentinel are "no
+   number" and are taken; so is a number 1..3 with no region (a row logged
+   before schema 16 stored the region as a serial; it is not refused). *)
+function TContestARRL10.LoggedQSORefusal(const aQso: ContestExchange): string;
+begin
+   Result := '';
+   if MaritimeMobileStation(UpperCase(string(aQso.Callsign))) and
+      (aQso.RcvdITURegion = 0)                                and
+      (aQso.NumberReceived > 0)                               and
+      (aQso.NumberReceived <> $FFFF)                          and
+      (not IsITURegion(aQso.NumberReceived))                  then
+      begin
+      Result := SExchangeImproperITURegion;
       end;
 end;
 
@@ -589,7 +703,8 @@ end;
    2026-12-15: stated, never a default): the serial or state and the DX multiplier. *)
 function TContestARRL10.LogColumns: TLogColumnSet;
 begin
-   Result := LOG_COLUMNS_ALWAYS_SHOWN + [logColNumberReceive, logColDXMult, logColQTH];
+   Result := LOG_COLUMNS_ALWAYS_SHOWN + [logColNumberReceive, logColDXMult, logColQTH,
+                                           logColITURegion];
 end;
 
 (* THE NEW CONTEST DIALOG'S CATEGORY-MODE -- see

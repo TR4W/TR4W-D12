@@ -63,6 +63,10 @@ type
       procedure Test_AStateIsUnchangedByTheRegionRule;
       procedure Test_TheRegionIsAMultiplierPerRegion;
       procedure Test_TheRegionIsExportedNotASerial;
+      procedure Test_AnImportedRegionRoundTrips;
+      procedure Test_AnImportedRegionFourIsRefused;
+      procedure Test_AnImportedDXNumberIsStillASerial;
+      procedure Test_AnImportWithNoRegionInventsNone;
    end;
 
 implementation
@@ -79,6 +83,10 @@ uses
    uContestRegistry,
    (* SExchangeImproperITURegion *)
    uAppStrings,
+   (* MultiplierKindsCredited -- the credit chain the sheet asks. *)
+   LogDupe,
+   (* ParseADIFRecord, ClearContestExchange -- the operator's import. *)
+   MainUnit,
    (* Enter, SetUpSession, RestoreSession, LoadCountryFile -- last, so its
       names win. *)
    uTestEngineEntry;
@@ -165,9 +173,21 @@ begin
                 'W1AW/MM 599 3 is taken: ' + string(ExchangeErrorMessage));
       CheckEquals(3, rx.RcvdITURegion, 'the region is stored');
       CheckEquals(0, rx.NumberReceived, 'and is not a serial');
-      CheckEquals('R3', string(rx.Prefix), 'the region multiplier key');
+      (* NOT REUSED (2026-12-16, NY4I on Edit QSO's Prefix box: "That is
+         reusing a field"): the Prefix field holds nothing for an ARRL 10
+         QSO; the sheet's key comes from the region field. *)
+      CheckEquals('', string(rx.Prefix), 'the Prefix field is not the region');
+      CheckEquals('R3', string(ContestPrefixSheetKey(ContestIdentity(ARRL10), rx)),
+                  'the sheet''s key is the region''s');
       CheckEquals('', string(rx.DXQTH), 'no DXCC country for a /MM call');
       CheckEquals('', string(rx.DomesticQTH), 'no state for a /MM call');
+      (* AND THE QSO IS STILL A MULTIPLIER QSO, with Prefix empty: the
+         credit chain SetMultFlags, AddQSOToSheets and the worked counts ask.
+         On 10 m (Enter logs on 20 m, a band this contest does not credit). *)
+      rx.Band := Band10;
+      rx.Mode := CW;
+      CheckTrue(rmPrefix in MultiplierKindsCredited(ContestIdentity(ARRL10), rx),
+                'the region is credited on the prefix sheet');
    finally
       RestoreSession;
    end;
@@ -279,9 +299,13 @@ begin
    q3 := Default(ContestExchange);
    q3.Callsign := 'K3YY/MM';
    q3.RcvdITURegion := 1;
-   CheckTrue(c.PrefixMultiplierKey(q1, k1), 'a key for region 3');
-   CheckTrue(c.PrefixMultiplierKey(q2, k2), 'a key for region 3 again');
-   CheckTrue(c.PrefixMultiplierKey(q3, k3), 'a key for region 1');
+   (* The Prefix FIELD is written empty for every QSO (2026-12-16) ... *)
+   CheckTrue(c.PrefixMultiplierKey(q1, k1), 'the Prefix field is answered');
+   CheckEquals('', string(k1), 'and is empty for a /MM QSO');
+   (* ... and the sheet's key is the region's. *)
+   k1 := c.PrefixSheetKey(q1);
+   k2 := c.PrefixSheetKey(q2);
+   k3 := c.PrefixSheetKey(q3);
    CheckEquals('R3', string(k1), 'region 3');
    CheckEquals(string(k1), string(k2), 'the same region is the same multiplier');
    CheckEquals('R1', string(k3), 'region 1 is another');
@@ -292,7 +316,8 @@ begin
 
    q1.Callsign := 'DL1ABC';
    CheckTrue(c.PrefixMultiplierKey(q1, k1), 'a DX call: the key is answered');
-   CheckEquals('', string(k1), 'a DX call has no region key');
+   CheckEquals('', string(k1), 'a DX call: the Prefix field is empty');
+   CheckEquals('', string(c.PrefixSheetKey(q1)), 'a DX call has no region key');
    CheckTrue(c.CountsAsMultiplier(q1, rmDX), 'a DX call counts its country');
 end;
 
@@ -311,6 +336,144 @@ begin
    CheckEquals('2', c.FormatADIFReceivedExchange(q, False), 'SRX_STRING: the region');
 end;
 
+(* AN ADIF RECORD OF THIS CONTEST: the call, 10 m CW, and aExchangeTags --
+   for the round trip, the class's own EmitADIFExchangeFields, the block the
+   Cabrillo/ADIF export tail (PostUnit) writes. *)
+function ARRL10Record(const aCall: string; const aExchangeTags: string): string;
+begin
+   Result := '<CALL:' + IntToStr(Length(aCall)) + '>' + aCall +
+             '<BAND:3>10m<MODE:2>CW<QSO_DATE:8>20261212<TIME_ON:4>1200' +
+             '<RST_SENT:3>599<RST_RCVD:3>599' +
+             aExchangeTags +
+             '<CONTEST_ID:7>ARRL-10<EOR>';
+end;
+
+function ADIFTag(const aName: string; const aValue: string): string;
+begin
+   Result := '<' + aName + ':' + IntToStr(Length(aValue)) + '>' + aValue;
+end;
+
+(* THE ROUND TRIP (2026-12-16): a /MM QSO exported by the class and read back
+   through the operator's import (MainUnit.ParseADIFRecord, CONTEST_ID
+   ARRL-10) has its region again, serial 0, no state, Prefix empty. *)
+procedure TARRL10MexicanStatesTests.Test_AnImportedRegionRoundTrips;
+var
+   c: TContestBase;
+   q: ContestExchange;
+   rx: ContestExchange;
+   exported: string;
+begin
+   BeginTest('Test_AnImportedRegionRoundTrips');
+   CheckTrue(LoadCountryFile, 'cty.dat loads');
+   SetUpARRL10;
+   try
+      c := ContestIdentity(ARRL10);
+      q := Default(ContestExchange);
+      q.Callsign := 'W1AW/MM';
+      q.RSTReceived := 599;
+      q.RcvdITURegion := 2;
+      exported := c.EmitADIFExchangeFields(Default(TMyStationExchange), q, True);
+      CheckEquals('<SRX_STRING:5>599 2 ', exported, 'the export writes the region');
+
+      ClearContestExchange(rx);
+      CheckTrue(ParseADIFRecord(ARRL10Record('W1AW/MM', exported), rx), 'the record parses');
+      CheckEquals(2, rx.RcvdITURegion, 'the region is back');
+      CheckEquals(0, rx.NumberReceived, 'and is not a serial');
+      CheckEquals('', string(rx.DomesticQTH), 'no state');
+      CheckEquals('', string(rx.Prefix), 'the Prefix field is not the region');
+      CheckEquals('', ContestLoggedQSORefusal(ContestIdentity(rx.ceContest), rx),
+                  'the record is not refused');
+
+      (* ANOTHER LOGGER'S FILE: an SRX tag alone carries the value too. *)
+      ClearContestExchange(rx);
+      CheckTrue(ParseADIFRecord(ARRL10Record('W1AW/MM', ADIFTag('SRX', '3')), rx), 'an SRX record parses');
+      CheckEquals(3, rx.RcvdITURegion, 'SRX 3 is region 3');
+      CheckEquals(0, rx.NumberReceived, 'and is not a serial');
+   finally
+      RestoreSession;
+   end;
+end;
+
+(* REGION 4 IS A BAD VALUE: the import refuses the record with the region
+   message -- what ImportFromADIF asks of every record (all or nothing,
+   Q112). The same for an SRX tag of 4. *)
+procedure TARRL10MexicanStatesTests.Test_AnImportedRegionFourIsRefused;
+var
+   rx: ContestExchange;
+begin
+   BeginTest('Test_AnImportedRegionFourIsRefused');
+   CheckTrue(LoadCountryFile, 'cty.dat loads');
+   SetUpARRL10;
+   try
+      ClearContestExchange(rx);
+      CheckTrue(ParseADIFRecord(ARRL10Record('W1AW/MM', ADIFTag('SRX_STRING', '599 4')), rx),
+                'the record parses');
+      CheckEquals(0, rx.RcvdITURegion, 'no region');
+      CheckEquals(SExchangeImproperITURegion,
+                  ContestLoggedQSORefusal(ContestIdentity(rx.ceContest), rx),
+                  'region 4 is refused');
+
+      ClearContestExchange(rx);
+      CheckTrue(ParseADIFRecord(ARRL10Record('W1AW/MM', ADIFTag('SRX', '4')), rx), 'an SRX record parses');
+      CheckEquals(0, rx.RcvdITURegion, 'SRX 4: no region');
+      CheckEquals(SExchangeImproperITURegion,
+                  ContestLoggedQSORefusal(ContestIdentity(rx.ceContest), rx),
+                  'SRX 4 is refused');
+   finally
+      RestoreSession;
+   end;
+end;
+
+(* AN ORDINARY DX CALL'S '599 3' STAYS ITS SERIAL -- with the tags the export
+   writes for a DX serial (SRX and SRX_STRING). *)
+procedure TARRL10MexicanStatesTests.Test_AnImportedDXNumberIsStillASerial;
+var
+   c: TContestBase;
+   q: ContestExchange;
+   rx: ContestExchange;
+   exported: string;
+begin
+   BeginTest('Test_AnImportedDXNumberIsStillASerial');
+   CheckTrue(LoadCountryFile, 'cty.dat loads');
+   SetUpARRL10;
+   try
+      c := ContestIdentity(ARRL10);
+      q := Default(ContestExchange);
+      q.Callsign := 'DL1ABC';
+      q.RSTReceived := 599;
+      q.NumberReceived := 3;
+      exported := c.EmitADIFReceivedFields(q) +
+                  c.EmitADIFExchangeFields(Default(TMyStationExchange), q, True);
+      ClearContestExchange(rx);
+      CheckTrue(ParseADIFRecord(ARRL10Record('DL1ABC', exported), rx), 'the record parses: ' + exported);
+      CheckEquals(3, rx.NumberReceived, 'a DX serial');
+      CheckEquals(0, rx.RcvdITURegion, 'no region');
+      CheckEquals('', ContestLoggedQSORefusal(ContestIdentity(rx.ceContest), rx),
+                  'not refused');
+   finally
+      RestoreSession;
+   end;
+end;
+
+(* A /MM RECORD WITH NO VALUE INVENTS NO REGION and is not refused. *)
+procedure TARRL10MexicanStatesTests.Test_AnImportWithNoRegionInventsNone;
+var
+   rx: ContestExchange;
+begin
+   BeginTest('Test_AnImportWithNoRegionInventsNone');
+   CheckTrue(LoadCountryFile, 'cty.dat loads');
+   SetUpARRL10;
+   try
+      ClearContestExchange(rx);
+      CheckTrue(ParseADIFRecord(ARRL10Record('W1AW/MM', ''), rx), 'the record parses');
+      CheckEquals(0, rx.RcvdITURegion, 'no region');
+      CheckEquals('', ContestLoggedQSORefusal(ContestIdentity(rx.ceContest), rx),
+                  'not refused');
+   finally
+      RestoreSession;
+   end;
+end;
+
 procedure TARRL10MexicanStatesTests.RunAllTests;
 begin
    Test_EveryMexicanStateOfTheSponsorsListIsTaken;
@@ -322,6 +485,10 @@ begin
    Test_AStateIsUnchangedByTheRegionRule;
    Test_TheRegionIsAMultiplierPerRegion;
    Test_TheRegionIsExportedNotASerial;
+   Test_AnImportedRegionRoundTrips;
+   Test_AnImportedRegionFourIsRefused;
+   Test_AnImportedDXNumberIsStillASerial;
+   Test_AnImportWithNoRegionInventsNone;
 end;
 
 end.

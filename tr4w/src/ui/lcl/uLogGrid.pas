@@ -357,6 +357,9 @@ procedure LogRowColors(const aDeleted, aXQSO, aSelected: boolean;
 implementation
 
 uses
+   (* FIRST, so every unit below still wins any name it shares (this tree
+      resolves a name to the LAST unit declaring it). *)
+   uAppStrings,      (* SLogColumnITURegion -- the ITU region column's heading *)
    uSettingsModel,   (* Settings.Log.ColumnAutoSize -- was the global ColumnAutoSize *)
    uColumnHeaders,   (* ApplyColumnHeaders -- NO COLUMN HEADER, issue 352 *)
    uColumnWidthStore, (* TColumnWidthStore, ClampRestoredWidth -- issue 234 *)
@@ -1394,6 +1397,13 @@ begin
    else if aColumn = logColPrefixMult then
       begin
       Result := LclText(ContestIdentity(Contest).PrefixColumnHeading);
+      end
+   else if aColumn = logColITURegion then
+      begin
+      (* The translatable heading; ColumnsArray's 'REG' is the COLUMN WIDTH
+         token (2026-12-16). A resourcestring is already the LCL's 8-bit
+         text, so it needs no LclText. *)
+      Result := SLogColumnITURegion;
       end
    else
       begin

@@ -2690,6 +2690,23 @@ type
          uTestPrefixMultiplierKey. THE BASE ANSWERS FALSE. *)
       function HasPrefixMultiplier: boolean; virtual;
 
+      (* THE KEY THE PREFIX MULTIPLIER SHEET COUNTS FOR THIS QSO -- 2026-12-16
+         (ARRL 10 Meter; NY4I, on Edit QSO showing 'R3' in the Prefix box:
+         "That is reusing a field").
+
+         The sheet (LOGDUPE.MultiplierKindsCredited, SetMultFlags,
+         AddQSOToSheets, CountWorkedMultipliers) asks THIS, never the record's
+         Prefix field directly -- the zone kind's pattern
+         (ContestZoneMultiplierKey, issue 298 stage 4). A contest whose
+         multiplier is not a prefix keeps that value in its own field and
+         derives the key here, so Prefix holds what it holds for every other
+         QSO.
+
+         THE BASE ANSWERS THE RECORD'S Prefix -- what the sheet read before,
+         so every contest that does not override this is unchanged. ARRL 10
+         answers R1..R3 from RcvdITURegion. *)
+      function PrefixSheetKey(const aQso: ContestExchange): PrefixMultiplierString; virtual;
+
       (* A SECOND DOMESTIC MULTIPLIER KEY THE SAME QSO EARNS -- issue #317
          (NY4I approved the work 2026-11-13).
 
@@ -4926,6 +4943,12 @@ function ContestPrefixMultiplierKey(aContest: TContestBase; const aQso: ContestE
    active contest. *)
 function ContestHasPrefixMultiplier(aContest: TContestBase): boolean;
 
+(* THE KEY THE PREFIX SHEET COUNTS FOR aQso IN aContest -- see
+   TContestBase.PrefixSheetKey. nil answers the record's Prefix, as the
+   sheet read it before. *)
+function ContestPrefixSheetKey(aContest: TContestBase;
+                               const aQso: ContestExchange): PrefixMultiplierString;
+
 (* THE SECOND DOMESTIC MULTIPLIER KEY aQso EARNS IN aContest -- see
    TContestBase.AdditionalDomesticMultiplierKey (#317). nil answers False:
    the classless DUMMYCONTEST earns one domestic key a QSO. *)
@@ -6201,6 +6224,19 @@ begin
    else
       begin
       Result := aContest.PrefixMultiplierKey(aQso, aKey);
+      end;
+end;
+
+function ContestPrefixSheetKey(aContest: TContestBase;
+                               const aQso: ContestExchange): PrefixMultiplierString;
+begin
+   if aContest = nil then
+      begin
+      Result := aQso.Prefix;
+      end
+   else
+      begin
+      Result := aContest.PrefixSheetKey(aQso);
       end;
 end;
 
@@ -8333,6 +8369,12 @@ begin
    (* No prefix multiplier -- see the declaration. *)
    aKey := '';
    Result := False;
+end;
+
+function TContestBase.PrefixSheetKey(const aQso: ContestExchange): PrefixMultiplierString;
+begin
+   (* The record's Prefix -- see the declaration. *)
+   Result := aQso.Prefix;
 end;
 
 function TContestBase.HasPrefixMultiplier: boolean;

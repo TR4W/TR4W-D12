@@ -889,6 +889,9 @@ uTestContestFileKind       in 'uTestContestFileKind.pas',
    (* Issue 298 stage 3: the year on screen and in every export, the zone
       box of Edit QSO, and the my_cq_zone a year contest records. *)
    uTestReceivedYearDisplay in 'uTestReceivedYearDisplay.pas',
+   (* ARRL 10 Meter's ITU region on screen: the log grid's REG column and
+      blank number cell, and Edit QSO's Contest Specific region box. *)
+   uTestITURegionDisplay in 'uTestITURegionDisplay.pas',
    (* Issue 298: the SENT year is MY LICENSE YEAR, a setting of its own -- its
       reading, the three kinds, the station fact, the readers, the legacy move. *)
    uTestLicenseYearSetting in 'uTestLicenseYearSetting.pas',
@@ -1741,6 +1744,7 @@ begin
    RegisterSuite(TLogReceivedYearTests.Create('LogReceivedYear'));
    RegisterSuite(TNetReceivedYearTests.Create('NetReceivedYear'));
    RegisterSuite(TReceivedYearDisplayTests.Create('ReceivedYearDisplay'));
+   RegisterSuite(TITURegionDisplayTests.Create('ITURegionDisplay'));
    RegisterSuite(TLicenseYearSettingTests.Create('LicenseYearSetting'));
    RegisterSuite(TLicenseYearScopeTests.Create('LicenseYearScope'));
    RegisterSuite(TLogYearSentTests.Create('LogYearSent'));

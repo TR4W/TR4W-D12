@@ -231,6 +231,7 @@ begin
 
       CheckChildren(form, aWhere + ' form');
       CheckChildren(form.grpMyStation, aWhere + ' our-station group');
+      CheckChildren(form.grpContestSpecific, aWhere + ' contest-specific group');
       CheckFits(form, aWhere);
 
       (* The dialog is the problem's subject, so its buttons must be there. *)

@@ -2549,6 +2549,10 @@ type
     logColName,
     logColClass,
     logColQTH,
+    (* THE ITU REGION (1, 2 or 3) A MARITIME MOBILE SENDS -- ARRL 10 Meter
+      (2026-12-16), ContestExchange.RcvdITURegion. Here, right after QTH,
+      because the grid shows its columns in this order. *)
+    logColITURegion,
     logColAge,
     logColChapter,
     logColPower,
@@ -2641,6 +2645,7 @@ var
     ( Text: 'Cl.';        Width: 2; Align: LVCFMT_CENTER; Enable: False; Pos: 0),
 
     ( Text: 'QTH';        Width: 4; Align: LVCFMT_CENTER; Enable: False; Pos: 0),
+    ( Text: 'REG';        Width: 3; Align: LVCFMT_CENTER; Enable: False; Pos: 0),
     ( Text: 'Age';        Width: 3; Align: LVCFMT_CENTER; Enable: False; Pos: 0),
     ( Text: 'Ch.';        Width: 2; Align: LVCFMT_CENTER; Enable: False; Pos: 0),
     ( Text: 'PWR';        Width: 3; Align: LVCFMT_CENTER; Enable: False; Pos: 0),
@@ -2674,7 +2679,8 @@ var
   ColumnCanonicalName: array[LogColumnsType] of string = (
     'BAND',     'DATE',     'UTC',      'QSS',      'CALLSIGN', 'QTC',
     'QSR',      'DX',       'ZN',       'PX',       'PRE',      'CK',
-    'NAME',     'CL.',      'QTH',      'AGE',      'CH.',      'PWR',
+    'NAME',     'CL.',      'QTH',      'REG',      'AGE',      'CH.',
+    'PWR',
     'FOC#',     'KIDS',     'PTS',      'M',        'ID',       '$',
     'D',        'FREQ',     'OP'
     );

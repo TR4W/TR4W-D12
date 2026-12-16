@@ -1,12 +1,12 @@
 object frmEditQSO: TfrmEditQSO
   Left = 0
-  Height = 582
+  Height = 646
   Top = 0
   Width = 584
   BorderIcons = [biSystemMenu]
   BorderStyle = bsDialog
   Caption = 'Edit QSO'
-  ClientHeight = 582
+  ClientHeight = 646
   ClientWidth = 584
   Position = poMainFormCenter
   LCLVersion = '4.8.0.0'
@@ -95,7 +95,7 @@ object frmEditQSO: TfrmEditQSO
     Width = 90
     Caption = 'DX Mult'
     Enabled = False
-    TabOrder = 28
+    TabOrder = 29
   end
   object lblMode: TLabel
     Left = 8
@@ -142,7 +142,7 @@ object frmEditQSO: TfrmEditQSO
     Width = 90
     Caption = 'Domestic Mult'
     Enabled = False
-    TabOrder = 29
+    TabOrder = 30
   end
   object lblFrequency: TLabel
     Left = 8
@@ -187,7 +187,7 @@ object frmEditQSO: TfrmEditQSO
     Width = 90
     Caption = 'Prefix Mult'
     Enabled = False
-    TabOrder = 30
+    TabOrder = 31
   end
   object lblDate: TLabel
     Left = 8
@@ -247,7 +247,7 @@ object frmEditQSO: TfrmEditQSO
     Width = 90
     Caption = 'Zone Mult'
     Enabled = False
-    TabOrder = 31
+    TabOrder = 32
   end
   object lblName: TLabel
     Left = 240
@@ -273,7 +273,7 @@ object frmEditQSO: TfrmEditQSO
     Width = 90
     Caption = 'Name Sent'
     Enabled = False
-    TabOrder = 32
+    TabOrder = 33
   end
   object lblComputerID: TLabel
     Left = 8
@@ -319,7 +319,7 @@ object frmEditQSO: TfrmEditQSO
     Width = 90
     Caption = 'Inhibit Mults'
     Enabled = False
-    TabOrder = 33
+    TabOrder = 34
   end
   object lblQSOPoints: TLabel
     Left = 8
@@ -364,7 +364,7 @@ object frmEditQSO: TfrmEditQSO
     Width = 90
     Caption = 'Dupe'
     Enabled = False
-    TabOrder = 34
+    TabOrder = 35
   end
   object lblAge: TLabel
     Left = 8
@@ -408,7 +408,7 @@ object frmEditQSO: TfrmEditQSO
     Top = 211
     Width = 90
     Caption = '&Deleted'
-    TabOrder = 35
+    TabOrder = 36
     OnChange = FieldChanged
   end
   object lblChapter: TLabel
@@ -453,7 +453,7 @@ object frmEditQSO: TfrmEditQSO
     Top = 236
     Width = 90
     Caption = 'S&P'
-    TabOrder = 36
+    TabOrder = 37
     OnChange = FieldChanged
   end
   object chkXQSO: TCheckBox
@@ -462,7 +462,7 @@ object frmEditQSO: TfrmEditQSO
     Top = 258
     Width = 56
     Caption = 'X-QSO'
-    TabOrder = 37
+    TabOrder = 38
     OnChange = FieldChanged
   end
   object lblCheck: TLabel
@@ -621,7 +621,7 @@ object frmEditQSO: TfrmEditQSO
     Top = 330
     Width = 90
     Caption = '(assigned at run time)'
-    TabOrder = 38
+    TabOrder = 39
     Visible = False
     OnClick = btnDeliveriesClick
   end
@@ -635,7 +635,7 @@ object frmEditQSO: TfrmEditQSO
     Caption = '&Save'
     Default = True
     Enabled = False
-    TabOrder = 39
+    TabOrder = 40
     OnClick = btnSaveClick
   end
   object lblOperator: TLabel
@@ -671,18 +671,47 @@ object frmEditQSO: TfrmEditQSO
     Width = 90
     Cancel = True
     Caption = 'Cancel'
-    TabOrder = 40
+    TabOrder = 41
     OnClick = btnCancelClick
+  end
+  object grpContestSpecific: TGroupBox
+    Left = 8
+    Height = 56
+    Top = 410
+    Width = 568
+    Caption = '(assigned at run time)'
+    ClientHeight = 38
+    ClientWidth = 564
+    TabOrder = 27
+    object lblITURegion: TLabel
+      Left = 6
+      Height = 17
+      Top = 6
+      Width = 52
+      AutoSize = False
+      Caption = '(assigned at run time)'
+      Layout = tlCenter
+    end
+    object edtITURegion: TEdit
+      Left = 60
+      Height = 21
+      Top = 4
+      Width = 76
+      MaxLength = 1
+      NumbersOnly = True
+      TabOrder = 0
+      OnChange = FieldChanged
+    end
   end
   object grpMyStation: TGroupBox
     Left = 8
     Height = 164
-    Top = 410
+    Top = 474
     Width = 568
     Caption = 'Our station for this QSO'
     ClientHeight = 146
     ClientWidth = 564
-    TabOrder = 27
+    TabOrder = 28
     object lblMyCall: TLabel
       Left = 6
       Height = 17

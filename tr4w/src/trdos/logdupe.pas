@@ -1197,7 +1197,9 @@ begin
 
      if RXData.PrefixMult then
         begin
-        mo.SetPxMult(RXData.Prefix, RXData.Band, slotMode);
+        (* The contest's sheet key (TContestBase.PrefixSheetKey): the
+           record's Prefix, or ARRL 10's region key. *)
+        mo.SetPxMult(ContestPrefixSheetKey(contestRules, RXData^), RXData.Band, slotMode);
         end;
 
      (* THE STORED FLAG IS TRUSTED, AS EVERY FLAG HERE IS (#137); WHICH CELL
@@ -1618,7 +1620,8 @@ begin
 
   if rmPrefix in kinds then
      begin
-     RXData.PrefixMult := mo.IsPxMult(RXData.Prefix, MultiplierSheetBand(rmPrefix, RXData.Band), MultMode);
+     RXData.PrefixMult := mo.IsPxMult(ContestPrefixSheetKey(contestRules, RXData),
+                                      MultiplierSheetBand(rmPrefix, RXData.Band), MultMode);
      end;
 
   if rmZone in kinds then
@@ -1677,7 +1680,9 @@ begin
      Include(Result, rmDX);
      end;
 
-  if (aRX.Prefix <> '') and ContestHasPrefixMultiplier(aContest) and
+  (* The contest's sheet key, not the Prefix field -- TContestBase.PrefixSheetKey
+     (ARRL 10's ITU region, 2026-12-16). *)
+  if (ContestPrefixSheetKey(aContest, aRX) <> '') and ContestHasPrefixMultiplier(aContest) and
      ContestCountsMultiplier(aContest, aRX, rmPrefix) then
      begin
      Include(Result, rmPrefix);
@@ -1980,7 +1985,7 @@ begin
      end;
   if rmPrefix in aKinds then
      begin
-     mo.CountWorked(rmPrefix, string(aRX.Prefix), aRX.Band, slotMode);
+     mo.CountWorked(rmPrefix, string(ContestPrefixSheetKey(aContest, aRX)), aRX.Band, slotMode);
      end;
   if rmZone in aKinds then
      begin

@@ -581,6 +581,15 @@ measurement (issue 232, next section).
   disabled box (it would erase a value the operator could not edit). Their
   labels come from `uStationFactRecord.StationFactCaption`, which Preferences
   shares.
+- **A received value that belongs to one contest goes in the Contest Specific
+  group** (`grpContestSpecific`, 2026-12-16, NY4I), between the fields and the
+  our-station group, laid out by its own `TFieldGrid` in `FitLayout` with the
+  our-station columns. Never put such a value in an existing box (the 'R3'
+  region in Prefix was that). The first is ARRL 10's ITU region
+  (`edtITURegion`, `RcvdITURegion`): shown and editable for every QSO,
+  `EditQSOShowITURegion` / `EditQSOReadITURegion`, the rule
+  `EditedITURegion` (pinned in `uTestITURegionDisplay`). A new value is a
+  label and a box there, a cell in that grid, and a load and a save by name.
 - **A caption or limit that depends on the QSO is set by the LOAD, both ways, before
   `FitLayout`.** The form is created once and hidden, so a value set for one QSO stays
   for the next. `TfrmEditQSO.ShowZoneBoxFor(contest)` (issue 298 stage 3) captures the
