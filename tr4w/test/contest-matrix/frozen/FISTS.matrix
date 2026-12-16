@@ -303,11 +303,11 @@ totals.cabrillo = CLAIMED-SCORE: 69
 initialexchange.trmaster.program = FALSE
 initialexchange.trmaster.indexopen = FALSE
 initialexchange.trmaster.fixture = TRUE
-iex W1AW | none=" " trmaster=" " logged="  " custom="  "
+iex W1AW | none=" " trmaster=" " logged=" " custom=" "
 iex K4ABC | none=" " trmaster=" " logged=" FL JOE 100 " custom=" FL JOE 100 "
 iex VE3ABC | none=" " trmaster=" " logged=" ON JOE 100 " custom=" ON JOE 100 "
 iex XE1ABC | none=" " trmaster=" " logged=" JOE 100 " custom=" JOE 100 "
-iex G3ABC | none=" " trmaster=" " logged="  " custom="  "
+iex G3ABC | none=" " trmaster=" " logged=" " custom=" "
 iex DL1ABC | none=" " trmaster=" " logged=" JOE 100 " custom=" JOE 100 "
 iex JA1ABC | none=" " trmaster=" " logged=" JOE 100 " custom=" JOE 100 "
 iex PY2ABC | none=" " trmaster=" " logged=" JOE 100 " custom=" JOE 100 "
@@ -641,11 +641,11 @@ totals.cabrillo = CLAIMED-SCORE: 69
 initialexchange.trmaster.program = FALSE
 initialexchange.trmaster.indexopen = FALSE
 initialexchange.trmaster.fixture = TRUE
-iex W1AW | none=" " trmaster=" " logged="  " custom="  "
+iex W1AW | none=" " trmaster=" " logged=" " custom=" "
 iex K4ABC | none=" " trmaster=" " logged=" FL JOE 100 " custom=" FL JOE 100 "
 iex VE3ABC | none=" " trmaster=" " logged=" ON JOE 100 " custom=" ON JOE 100 "
 iex XE1ABC | none=" " trmaster=" " logged=" JOE 100 " custom=" JOE 100 "
-iex G3ABC | none=" " trmaster=" " logged="  " custom="  "
+iex G3ABC | none=" " trmaster=" " logged=" " custom=" "
 iex DL1ABC | none=" " trmaster=" " logged=" JOE 100 " custom=" JOE 100 "
 iex JA1ABC | none=" " trmaster=" " logged=" JOE 100 " custom=" JOE 100 "
 iex PY2ABC | none=" " trmaster=" " logged=" JOE 100 " custom=" JOE 100 "
@@ -977,11 +977,11 @@ totals.cabrillo = CLAIMED-SCORE: 69
 initialexchange.trmaster.program = FALSE
 initialexchange.trmaster.indexopen = FALSE
 initialexchange.trmaster.fixture = TRUE
-iex W1AW | none=" " trmaster=" " logged="  " custom="  "
+iex W1AW | none=" " trmaster=" " logged=" " custom=" "
 iex K4ABC | none=" " trmaster=" " logged=" FL JOE 100 " custom=" FL JOE 100 "
 iex VE3ABC | none=" " trmaster=" " logged=" ON JOE 100 " custom=" ON JOE 100 "
 iex XE1ABC | none=" " trmaster=" " logged=" JOE 100 " custom=" JOE 100 "
-iex G3ABC | none=" " trmaster=" " logged="  " custom="  "
+iex G3ABC | none=" " trmaster=" " logged=" " custom=" "
 iex DL1ABC | none=" " trmaster=" " logged=" JOE 100 " custom=" JOE 100 "
 iex JA1ABC | none=" " trmaster=" " logged=" JOE 100 " custom=" JOE 100 "
 iex PY2ABC | none=" " trmaster=" " logged=" JOE 100 " custom=" JOE 100 "
