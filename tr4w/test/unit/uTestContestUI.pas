@@ -102,10 +102,10 @@ uses
    uTestRegisteredContests;
 
 const
-   (* NY4I, 2026-10-01/02, and Arktika Spring 2026-11-26: inactive, kept for
-      old logs. Add one only on his word, and in the same commit as its
-      class's GetIsActive. *)
-   INACTIVE_CONTESTS: array[0..2] of ContestType = (SASPRINT, LQP, ARKTIKA_SPRING);
+   (* NY4I, 2026-10-01/02, Arktika Spring 2026-11-26 and TOEC 2026-12-16
+      ("it may be retired"): inactive, kept for old logs. Add one only on
+      his word, and in the same commit as its class's GetIsActive. *)
+   INACTIVE_CONTESTS: array[0..3] of ContestType = (SASPRINT, LQP, ARKTIKA_SPRING, TOEC);
 
 (* Asked of the walked object (issue #96): a contest registered by its id is
   no legacy member, so it is never on the list -- it must be active. *)
@@ -582,24 +582,93 @@ end;
 
 procedure TContestUITests.Test_WAGFrequencyWarning;
 const
-   (* MainUnit.WagCheck's windows, every bound exclusive, as it stood. Each
-      row: kHz, does WAG warn. *)
-   EDGES: array[0..23] of record
+   (* THE 2026 RULES' CONTEST-FREE SEGMENTS, BY MODE
+      (docs/ContestRules/DARC/WAG-Rules.txt section 2), BOTH ENDS INCLUDED --
+      the assumption NY4I accepted. Every segment is pinned just below, at
+      its first and last kHz and just above, in BOTH columns; then the gaps
+      between the two columns (CW 3600 and 14200 warn, SSB there does not;
+      no CW segment on 15 or 10 m), 0 kHz (no radio), and the modes that are
+      not CW, which take the SSB column. Each row: mode, kHz, does WAG
+      warn. *)
+   EDGES: array[0..62] of record
+      mode: ModeType;
       kHz: integer;
       warns: boolean;
    end = (
-      (kHz: 3650;  warns: False), (kHz: 3651;  warns: True),
-      (kHz: 3699;  warns: True),  (kHz: 3700;  warns: False),
-      (kHz: 7043;  warns: False), (kHz: 7044;  warns: True),
-      (kHz: 7079;  warns: True),  (kHz: 7080;  warns: False),
-      (kHz: 7081;  warns: True),  (kHz: 7142;  warns: True),
-      (kHz: 7143;  warns: False), (kHz: 14060; warns: False),
-      (kHz: 14061; warns: True),  (kHz: 14124; warns: True),
-      (kHz: 14125; warns: False), (kHz: 14281; warns: True),
-      (kHz: 14350; warns: False), (kHz: 21348; warns: True),
-      (kHz: 21449; warns: True),  (kHz: 21450; warns: False),
-      (kHz: 28226; warns: True),  (kHz: 28399; warns: True),
-      (kHz: 28400; warns: False), (kHz: 0;     warns: False));
+      (* CW, 80 m: 3560-3800 *)
+      (mode: VC.CW; kHz: 3559;  warns: False),
+      (mode: VC.CW; kHz: 3560;  warns: True),
+      (mode: VC.CW; kHz: 3600;  warns: True),
+      (mode: VC.CW; kHz: 3650;  warns: True),
+      (mode: VC.CW; kHz: 3700;  warns: True),
+      (mode: VC.CW; kHz: 3800;  warns: True),
+      (mode: VC.CW; kHz: 3801;  warns: False),
+      (* CW, 40 m: 7040-7200 *)
+      (mode: VC.CW; kHz: 7039;  warns: False),
+      (mode: VC.CW; kHz: 7040;  warns: True),
+      (mode: VC.CW; kHz: 7200;  warns: True),
+      (mode: VC.CW; kHz: 7201;  warns: False),
+      (* CW, 20 m: 14060-14350 *)
+      (mode: VC.CW; kHz: 14059; warns: False),
+      (mode: VC.CW; kHz: 14060; warns: True),
+      (mode: VC.CW; kHz: 14200; warns: True),
+      (mode: VC.CW; kHz: 14350; warns: True),
+      (mode: VC.CW; kHz: 14351; warns: False),
+      (* CW, 15 m and 10 m: no segment, so the SSB segments do not warn *)
+      (mode: VC.CW; kHz: 21349; warns: False),
+      (mode: VC.CW; kHz: 21350; warns: False),
+      (mode: VC.CW; kHz: 21400; warns: False),
+      (mode: VC.CW; kHz: 21450; warns: False),
+      (mode: VC.CW; kHz: 21451; warns: False),
+      (mode: VC.CW; kHz: 28224; warns: False),
+      (mode: VC.CW; kHz: 28225; warns: False),
+      (mode: VC.CW; kHz: 28400; warns: False),
+      (mode: VC.CW; kHz: 28401; warns: False),
+      (mode: VC.CW; kHz: 0;     warns: False),
+      (* SSB, 80 m: 3650-3700; the CW segment around it does not warn *)
+      (mode: VC.Phone; kHz: 3649;  warns: False),
+      (mode: VC.Phone; kHz: 3650;  warns: True),
+      (mode: VC.Phone; kHz: 3700;  warns: True),
+      (mode: VC.Phone; kHz: 3701;  warns: False),
+      (mode: VC.Phone; kHz: 3560;  warns: False),
+      (mode: VC.Phone; kHz: 3600;  warns: False),
+      (mode: VC.Phone; kHz: 3800;  warns: False),
+      (* SSB, 40 m: 7080-7130 *)
+      (mode: VC.Phone; kHz: 7079;  warns: False),
+      (mode: VC.Phone; kHz: 7080;  warns: True),
+      (mode: VC.Phone; kHz: 7130;  warns: True),
+      (mode: VC.Phone; kHz: 7131;  warns: False),
+      (mode: VC.Phone; kHz: 7040;  warns: False),
+      (mode: VC.Phone; kHz: 7200;  warns: False),
+      (* SSB, 20 m: 14100-14125 and 14280-14350; 14060-14099 and 14200 do
+         not warn *)
+      (mode: VC.Phone; kHz: 14060; warns: False),
+      (mode: VC.Phone; kHz: 14099; warns: False),
+      (mode: VC.Phone; kHz: 14100; warns: True),
+      (mode: VC.Phone; kHz: 14125; warns: True),
+      (mode: VC.Phone; kHz: 14126; warns: False),
+      (mode: VC.Phone; kHz: 14200; warns: False),
+      (mode: VC.Phone; kHz: 14279; warns: False),
+      (mode: VC.Phone; kHz: 14280; warns: True),
+      (mode: VC.Phone; kHz: 14350; warns: True),
+      (mode: VC.Phone; kHz: 14351; warns: False),
+      (* SSB, 15 m: 21350-21450 *)
+      (mode: VC.Phone; kHz: 21349; warns: False),
+      (mode: VC.Phone; kHz: 21350; warns: True),
+      (mode: VC.Phone; kHz: 21450; warns: True),
+      (mode: VC.Phone; kHz: 21451; warns: False),
+      (* SSB, 10 m: 28225-28400 *)
+      (mode: VC.Phone; kHz: 28224; warns: False),
+      (mode: VC.Phone; kHz: 28225; warns: True),
+      (mode: VC.Phone; kHz: 28400; warns: True),
+      (mode: VC.Phone; kHz: 28401; warns: False),
+      (mode: VC.Phone; kHz: 0;     warns: False),
+      (* EVERY MODE BUT CW TAKES THE SSB COLUMN -- the class's statement. *)
+      (mode: VC.FM;      kHz: 14110; warns: True),
+      (mode: VC.FM;      kHz: 14200; warns: False),
+      (mode: VC.NoMode;  kHz: 14110; warns: True),
+      (mode: VC.Digital; kHz: 3600;  warns: False),
+      (mode: VC.Digital; kHz: 3660;  warns: True));
 var
    contests: TContestIdentityList;
    k: integer;
@@ -622,8 +691,10 @@ begin
                begin
                expected := TC_WAGWarn;
                end;
-            CheckEquals(expected, obj.CallEntryFrequencyWarning(EDGES[i].kHz),
-                        ContestWho(obj) + ' at ' + IntToStr(EDGES[i].kHz) + ' kHz');
+            CheckEquals(expected,
+                        obj.CallEntryFrequencyWarning(EDGES[i].kHz, EDGES[i].mode),
+                        ContestWho(obj) + ' at ' + IntToStr(EDGES[i].kHz) +
+                        ' kHz in ' + ModeStringArray[EDGES[i].mode]);
             end;
       finally
          obj.Free;

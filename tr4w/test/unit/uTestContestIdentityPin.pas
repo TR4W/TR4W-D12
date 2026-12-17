@@ -443,7 +443,7 @@ const
       (* NEWENGLANDQSO *)
       (Token: 'NEWEQP'; WA7BNM: 10; QRZRUID: 0; Email: '';
        Friendly: 'New England QSO Party';
-       Display: 'New England QSO Party'; DomesticFile: ''),
+       Display: 'New England QSO Party'; DomesticFile: 'neqso'),
       (* NCQSOPARTY *)
       (Token: 'NC QSO PARTY'; WA7BNM: 265; QRZRUID: 0; Email: '';
        Friendly: 'North Carolina QSO Party';
@@ -516,10 +516,11 @@ const
       (Token: 'RAEM'; WA7BNM: 209; QRZRUID: 88; Email: '';
        Friendly: 'RAEM Contest';
        Display: 'RAEM Contest'; DomesticFile: ''),
-      (* RDA *)
+      (* RDA -- DomesticFile moved by hand, 2026-12-16 (NY4I): rda.dom, the
+         award's district list, is the RDAC's domestic file. *)
       (Token: 'RDAC'; WA7BNM: 94; QRZRUID: 386; Email: '';
        Friendly: 'Russian District Award Contest';
-       Display: 'Russian District Award Contest'; DomesticFile: ''),
+       Display: 'Russian District Award Contest'; DomesticFile: 'rda'),
       (* REGION1FIELDDAY *)
       (Token: 'REGION 1 FIELD DAY'; WA7BNM: 0; QRZRUID: 0; Email: '';
        Friendly: 'REGION 1 FIELD DAY';

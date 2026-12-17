@@ -412,6 +412,16 @@ type
                                      const aTable: string;
                                      const aRule: string;
                                      const aSource: string);
+
+      (* WHAT AN OUT-OF-STATE ENTRANT IS TOLD when a typed QTH is no host
+         county (ParseReceivedExchange's host-area refusal). Base: the shared
+         SExchangeOutOfStateWorksHostOnly over HostState -- unless the
+         contest states its own words in TContestBase.HostAreaRefusalText
+         (Virginia, 2026-12-16: counties and independent cities), which the
+         engine's parser refusal asks too. A party states those words THERE,
+         never by overriding this. The rule itself is not changed -- only its
+         words. *)
+      function OutOfStateRefusalText: string; virtual;
    public
       (* Frees the multi-province map (FCountyHostStates). *)
       destructor Destroy; override;
@@ -655,6 +665,17 @@ begin
              Station.IsDomesticQTH(county);
 end;
 
+function TContestStateQSOPartyBase.OutOfStateRefusalText: string;
+begin
+   (* THE CONTEST'S OWN WORDS FIRST -- TContestBase.HostAreaRefusalText, the
+      one statement the engine's parser refusal asks too (2026-12-16). *)
+   Result := HostAreaRefusalText;
+   if Result = '' then
+      begin
+      Result := Format(SExchangeOutOfStateWorksHostOnly, [HostState]);
+      end;
+end;
+
 function TContestStateQSOPartyBase.ParseReceivedExchange(const aText: string;
                                                          const aSession: TReceivedExchangeSession;
                                                          var aExch: ContestExchange;
@@ -674,7 +695,7 @@ begin
                               aSession.IsDomesticQTH) then
       begin
       Result := False;
-      aErrorMessage := Format(SExchangeOutOfStateWorksHostOnly, [HostState]);
+      aErrorMessage := OutOfStateRefusalText;
       Exit;
       end;
 

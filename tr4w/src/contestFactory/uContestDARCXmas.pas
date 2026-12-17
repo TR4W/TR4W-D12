@@ -107,6 +107,14 @@ type
       function ParseReceivedExchangeFormat(const aText: string;
                                            aParsers: TExchangeParsers;
                                            var aExch: ContestExchange): boolean; override;
+      (* EVERY WORD RECEIVED IS RS(T), A SERIAL, NM OR A DOK (NY4I,
+         2026-12-16; DARC-XMAS-RULES.txt 4) -- uDomesticKey.IsDARCExchangeWord;
+         any other is refused before the format's parse. A DL station's
+         exchange must carry its DOK or NM (see the body). *)
+      function ParseReceivedExchange(const aText: string;
+                                     const aSession: TReceivedExchangeSession;
+                                     var aExch: ContestExchange;
+                                     out aErrorMessage: string): boolean; override;
       procedure WriteDefaultExchangeMessages(aMessages: TExchangeMessageWriters); override;
       function GetADIFSentExchange(const aMy: TMyStationExchange;
                                    const aQso: ContestExchange): string; override;
@@ -149,6 +157,10 @@ type
                                          var aFound: boolean): TDomesticQTHAnswer; override;
       (* see TContestBase.DomesticQTHReplacesDXMultiplier (M11 S6). *)
       function DomesticQTHReplacesDXMultiplier: boolean; override;
+      (* NM COUNTS AS NO DOMESTIC MULTIPLIER -- see the body and
+         TContestBase.CountsAsMultiplier. *)
+      function CountsAsMultiplier(const aQso: ContestExchange;
+                                  aKind: RemainingMultiplierType): boolean; override;
    public
       (* WHAT THE EXCHANGE CARRIES -- see TContestBase.ExchangeCarriesDomesticQTH
          and its neighbours (M11 S9d). *)
@@ -162,6 +174,10 @@ uses
    uCabrilloExchange,
    uADIFExchange,
    uContestRegistry, uContestFixedPoints,
+   (* DARCExchangeHasImproperWord -- the DARC contests' received word. *)
+   uDomesticKey,
+   (* SExchangeImproperDOKOrSerial, SExchangeGermanStationSendsDOKOrNM *)
+   uAppStrings,
    uTR4WStrings;
 
 procedure TContestDARCXmas.CalculateQSOPoints(var aQso: ContestExchange);
@@ -254,6 +270,52 @@ function TContestDARCXmas.ParseReceivedExchangeFormat(const aText: string;
                                                       var aExch: ContestExchange): boolean;
 begin
    Result := aParsers.ParseRSTAndQSONumberOrDomesticQTH(aText, aExch);
+end;
+
+(* A GERMAN STATION SENDS ITS DOK OR NM -- DARC-XMAS-RULES.txt 4: "German
+   stations send RS(T) and their DOK", a non-member "NM" instead; 2026-12-16.
+   At EVERY entrant: the rules name the sender, not the receiver. The worked
+   station's country is the one live entry located before the parse (CTY's
+   DL). '599 123' from a DL call is refused with
+   SExchangeGermanStationSendsDOKOrNM; a serial alone from any other station
+   stays accepted ("All stations outside of Germany, send only: RS(T) +
+   serial number"). The format parses onto a COPY, so a refusal writes
+   nothing to the record -- the DARC 10 m's shape, the rule
+   uDomesticKey.DARCGermanStationLacksDOKOrNM. *)
+function TContestDARCXmas.ParseReceivedExchange(const aText: string;
+                                                const aSession: TReceivedExchangeSession;
+                                                var aExch: ContestExchange;
+                                                out aErrorMessage: string): boolean;
+var
+   refused: string;
+   parsed: ContestExchange;
+begin
+   if DARCExchangeHasImproperWord(aText, refused) then
+      begin
+      Result := False;
+      aErrorMessage := SExchangeImproperDOKOrSerial;
+      if Assigned(aSession.MarkRefusedWord) then
+         begin
+         aSession.MarkRefusedWord(refused);
+         end;
+      Exit;
+      end;
+
+   parsed := aExch;
+   Result := inherited ParseReceivedExchange(aText, aSession, parsed, aErrorMessage);
+   if not Result then
+      begin
+      Exit;
+      end;
+
+   if DARCGermanStationLacksDOKOrNM(string(parsed.QTH.CountryID), aText) then
+      begin
+      Result := False;
+      aErrorMessage := SExchangeGermanStationSendsDOKOrNM;
+      Exit;
+      end;
+
+   aExch := parsed;
 end;
 
 procedure TContestDARCXmas.WriteDefaultExchangeMessages(aMessages: TExchangeMessageWriters);
@@ -374,6 +436,23 @@ end;
 function TContestDARCXmas.DomesticQTHReplacesDXMultiplier: boolean;
 begin
    Result := True;
+end;
+
+(* NM IS NO MULTIPLIER -- DARC-XMAS-RULES.txt 4 ("NM does not count as a
+   multiplier"); 2026-12-16. The text as received is this contest's key
+   (WYSIWYG, so NM was always ACCEPTED), and NM was counted as one until now.
+   Asked of the domestic kind only: the prefix ("per DOK and per prefix",
+   rule 5) is still the sheet's. *)
+function TContestDARCXmas.CountsAsMultiplier(const aQso: ContestExchange;
+                                             aKind: RemainingMultiplierType): boolean;
+begin
+   Result := True;
+   if aKind = rmDomestic then
+      begin
+      Result := not QSOQTHIsDARCNoMember(string(aQso.DomMultQTH),
+                                         string(aQso.DomesticQTH),
+                                         string(aQso.QTHString));
+      end;
 end;
 
 (* THE LOG GRID'S COLUMNS -- see TContestBase.LogColumns (NY4I,

@@ -906,6 +906,8 @@ uses uNet,
   (* SExchangeNotAGridOrReport -- the RST-and/or-grid parser's refusal of a
     word that is neither (Q115). *)
   uAppStrings,
+  (* CWCutNumberDigits -- LookForCutNumbers' one table of cut numbers. *)
+  uDomesticKey,
   (* BackupCopySubmit -- the periodic backup's copy to BACKUP DESTINATION,
     off this thread (issue #98 step 2). *)
   uBackupCopyService,
@@ -1050,6 +1052,16 @@ begin
      begin
      ExchangeErrorMessage := aStem +
         ExchangeModeAttribution(carriesDomesticQTH, country, True);
+     end
+  else if (refusal = dqrHostAreaOnly) and
+          (ContestHostAreaRefusalText(contestRules) <> '') then
+     begin
+     (* THE CONTEST'S OWN WORDS FOR THE HOST-AREA RULE -- 2026-12-16,
+       TContestBase.HostAreaRefusalText (Virginia: "work Virginia counties
+       and cities only"). The same text the party base's own refusal gives,
+       so an out-of-state entrant is told one thing whichever refuses. The
+       log line above keeps the shared sentence. *)
+     ExchangeErrorMessage := ContestHostAreaRefusalText(contestRules);
      end
   else
      begin
@@ -4955,7 +4967,6 @@ procedure LookForCutNumbers(var Exchange: ShortString {Str80});
 
 var
   TempString, NewExchange: ShortString {Str80};
-  Address: integer;
 
 begin
   NewExchange := '';
@@ -4966,17 +4977,11 @@ begin
 
      if not StringIsAllNumbers(TempString) then
         begin
-        for Address := 1 to length(TempString) do
-           begin
-           case TempString[Address] of
-
-             'T', 'O': TempString[Address] := '0';
-             'A': TempString[Address] := '1';
-             'U': TempString[Address] := '2';
-             'E': TempString[Address] := '5';
-             'N': TempString[Address] := '9';
-           end;
-           end;
+        (* THE ONE TABLE OF CUT NUMBERS (2026-12-16): T O A U E N, upper case
+          only, as the case statement that stood here -- so a contest's word
+          rule (uDomesticKey.IsCWCutNumberWord: the PCC's, Arktika Spring's)
+          accepts exactly the words this reads as a number. *)
+        TempString := ShortString(uDomesticKey.CWCutNumberDigits(string(TempString)));
         end;
 
      NewExchange := NewExchange + TempString + ' '

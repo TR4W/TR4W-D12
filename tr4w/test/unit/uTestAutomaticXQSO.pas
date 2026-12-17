@@ -97,6 +97,9 @@ type
       (* 2026-11-18: ARRL Sweepstakes CW and Phone each credit only their own
          mode (sponsor rule 2.4); NY4I saw CW QSOs scored in SS Phone. *)
       procedure Test_SweepstakesCreditsOnlyItsOwnMode;
+      (* 2026-12-16: the ARRL RTTY Roundup credits 80-10 m (no 160 m, no
+         WARC) and RTTY only -- sponsor rules 2.1 and 2.2. *)
+      procedure Test_RTTYRoundupCreditsRTTYOn80To10;
       (* LOG SCHEMA 10 (2026-11-19): the readers read the STORED rule, a
          rescore re-stamps it, and the operator's flag stands on its own. *)
       procedure Test_TheExportsReadTheStoredRuleNotTheContest;
@@ -360,6 +363,85 @@ begin
       qso := SSQSO(ARRLSSCW, Phone, eLSB);
       obj.ScoreQSO(qso);
       CheckEquals(0, qso.QSOPoints, 'a phone QSO in SS CW scores 0');
+   finally
+      obj.Free;
+      end;
+end;
+
+(* THE ARRL RTTY ROUNDUP'S BANDS AND MODE, EXHAUSTIVELY -- every BandType and
+   every ModeType x ExtendedModeType against the sponsor's lists (rules 2.1,
+   2.2: "Use only the 3.5, 7, 14, 21, and 28 MHz bands", "Use only the
+   Radioteletype (RTTY) mode"). The Digital submodes credited are what
+   uContestBase.DigitalSubmodeIsRTTY credits: RTTY, reversed RTTY and --
+   eNoMode (historically RTTY, NY4I 2026-12-16). Never the generic data modes (NY4I,
+   2026-12-16: "RTTY will NEVER be FM"; "eData is for items like FT8"). *)
+procedure TAutomaticXQSOTests.Test_RTTYRoundupCreditsRTTYOn80To10;
+var
+   rules: TContestBase;
+   band: BandType;
+   mode: ModeType;
+   ext: ExtendedModeType;
+   expected: boolean;
+   obj: TContestBase;
+   qso: ContestExchange;
+begin
+   BeginTest('Test_RTTYRoundupCreditsRTTYOn80To10');
+   rules := ContestIdentity(ContestHandleOf(ARRL_RTTY_ROUNDUP));
+
+   for band := Low(BandType) to High(BandType) do
+      begin
+      expected := band in [Band80, Band40, Band20, Band15, Band10];
+      CheckTrue(rules.UsesBand(band) = expected,
+                'the Roundup credits 80-10 m only (band ' + IntToStr(Ord(band)) + ')');
+      end;
+   CheckFalse(rules.UsesBand(Band160), 'no 160 m');
+   CheckFalse(rules.UsesBand(Band30), 'no 30 m (WARC)');
+   CheckFalse(rules.UsesBand(Band17), 'no 17 m (WARC)');
+   CheckFalse(rules.UsesBand(Band12), 'no 12 m (WARC)');
+
+   for mode := Low(ModeType) to High(ModeType) do
+      begin
+      for ext := Low(ExtendedModeType) to High(ExtendedModeType) do
+         begin
+         expected := (mode = Digital) and
+                     (ext in [eNoMode, eRTTY, eRTTY_R]);
+         CheckTrue(rules.UsesMode(mode, ext) = expected,
+                   'the Roundup credits RTTY only (mode ' + IntToStr(Ord(mode)) +
+                   ', submode ' + IntToStr(Ord(ext)) + ')');
+         end;
+      end;
+   CheckTrue(rules.UsesMode(Digital, eRTTY), 'RTTY');
+   CheckTrue(rules.UsesMode(Digital, eRTTY_R), 'reversed RTTY');
+   CheckTrue(rules.UsesMode(Digital, eNoMode),
+             'a digital record with no submode is credited (historically RTTY, NY4I 2026-12-16)');
+   CheckFalse(rules.UsesMode(Digital, eData_FM), 'RTTY will NEVER be FM');
+   CheckFalse(rules.UsesMode(Digital, eData), 'not DATA (FT8 and the like)');
+   CheckFalse(rules.UsesMode(Digital, eData_R), 'not DATA-R');
+   CheckTrue(QSOIsXQSO(rules, SSBQSO(Band20, Digital, eData_FM)), 'a DATA-FM QSO is an X-QSO');
+   CheckFalse(rules.UsesMode(Digital, eFT8), 'not FT8');
+   CheckFalse(rules.UsesMode(Digital, eFT4), 'not FT4');
+   CheckFalse(rules.UsesMode(Digital, ePSK31), 'not PSK31');
+   CheckFalse(rules.UsesMode(CW, eCW), 'not CW');
+   CheckFalse(rules.UsesMode(Phone, eUSB), 'not SSB');
+   CheckFalse(rules.UsesMode(FM, eFM), 'not FM');
+
+   (* THE AUTOMATIC X-QSO and the score: 1 point on 20 m RTTY, 0 off it. *)
+   CheckFalse(QSOIsXQSO(rules, SSBQSO(Band20, Digital, eRTTY)), '20 m RTTY is a Roundup QSO');
+   CheckTrue(QSOIsXQSO(rules, SSBQSO(Band20, Digital, eFT8)), 'FT8 is an X-QSO');
+   CheckTrue(QSOIsXQSO(rules, SSBQSO(Band20, CW, eCW)), 'CW is an X-QSO');
+   CheckTrue(QSOIsXQSO(rules, SSBQSO(Band160, Digital, eRTTY)), '160 m RTTY is an X-QSO');
+   CheckTrue(QSOIsXQSO(rules, SSBQSO(Band30, Digital, eRTTY)), '30 m RTTY is an X-QSO');
+   obj := NewContestLike(rules, USStation);
+   try
+      qso := SSBQSO(Band20, Digital, eRTTY);
+      obj.ScoreQSO(qso);
+      CheckEquals(1, qso.QSOPoints, 'the control: a 20 m RTTY QSO is 1');
+      qso := SSBQSO(Band20, CW, eCW);
+      obj.ScoreQSO(qso);
+      CheckEquals(0, qso.QSOPoints, 'a CW QSO scores 0');
+      qso := SSBQSO(Band17, Digital, eRTTY);
+      obj.ScoreQSO(qso);
+      CheckEquals(0, qso.QSOPoints, 'a 17 m RTTY QSO scores 0');
    finally
       obj.Free;
       end;
@@ -1429,6 +1511,7 @@ begin
    Test_TheContestsRuleMakesAnXQSO;
    Test_AnXQSOScoresNothing;
    Test_SweepstakesCreditsOnlyItsOwnMode;
+   Test_RTTYRoundupCreditsRTTYOn80To10;
    Test_AnEditedBandReclassifiesTheQSO;
    Test_TheRecordsOwnContestDecides;
    Test_ADIFMarksAnAutomaticXQSO;

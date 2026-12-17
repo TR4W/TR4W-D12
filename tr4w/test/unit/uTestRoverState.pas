@@ -43,6 +43,7 @@ type
       procedure Test_ASchema13LogGainsThePrefectureColumnsInOneCommit;
       procedure Test_ASchema14LogGainsTheMemberNumberColumnInOneCommit;
       procedure Test_ASchema15LogGainsTheITURegionColumnInOneCommit;
+      procedure Test_ASchema16LogGainsTheClubMemberColumnInOneCommit;
       procedure Test_AnInStatePartyQSOKeepsTheHostStateAndSendsItsUnit;
       procedure Test_TheCallIsAssembledFromTheSettingAndThePlaces;
       procedure CheckEveryCountyNamed(const aContestId, aFile, aState: string;
@@ -1195,6 +1196,66 @@ begin
    ScrubTestLog(fn);
 end;
 
+(* LOG SCHEMA 17 ON A SCHEMA-16 LOG (2026-12-16, the club member's mark):
+  rcvd_is_club_member added by ALTER, NULL in every row (not a member --
+  nothing is backfilled), the version stamped, ONE commit; a second open
+  changes nothing. A new log has it, last. *)
+procedure TRoverStateTests.Test_ASchema16LogGainsTheClubMemberColumnInOneCommit;
+var
+   fn, dir: string;
+   db: TLogDatabase;
+begin
+   BeginTest('Test_ASchema16LogGainsTheClubMemberColumnInOneCommit');
+   dir := IncludeTrailingPathDelimiter(GetTempDir) + 'tr4w_rover_' + IntToStr(GetProcessID);
+   ForceDirectories(dir);
+   fn := IncludeTrailingPathDelimiter(dir) + 'member16.db';
+   ScrubTestLog(fn);
+
+   db := TLogDatabase.Create;
+   try
+      db.CreateNew(fn);
+      CheckTrue(TestLogHasColumn(db, 'qso', string(LOG_V17_QSO_IS_CLUB_MEMBER_COLUMN.Name)),
+                'a new log has rcvd_is_club_member');
+   finally
+      db.Free;
+   end;
+   DowngradeTestLog(fn, 16, Low(LOG_V3_QSO_COLUMNS));
+   CheckFalse(FileExists(fn + '-wal'), 'precondition: no WAL is left by the fixture');
+   db := TLogDatabase.Create;
+   try
+      db.OpenToPeek(fn);
+      CheckFalse(TestLogHasColumn(db, 'qso', string(LOG_V17_QSO_IS_CLUB_MEMBER_COLUMN.Name)),
+                 'precondition: the schema-16 fixture has no rcvd_is_club_member');
+      CheckTrue(TestLogHasColumn(db, 'qso', string(LOG_V16_QSO_ITU_REGION_COLUMN.Name)),
+                'precondition: the schema-16 fixture keeps rcvd_itu_region');
+   finally
+      db.Free;
+   end;
+   CheckFalse(FileExists(fn + '-wal'), 'precondition: the peek left no WAL');
+
+   db := TLogDatabase.Create;
+   try
+      db.Open(fn);
+      CheckEquals(1, CommitFramesInWal(fn + '-wal'), 'the column and the stamp: ONE commit');
+      CheckEquals(LOG_SCHEMA_VERSION, db.SchemaVersion, 'stamped current');
+      CheckTrue(TestLogHasColumn(db, 'qso', string(LOG_V17_QSO_IS_CLUB_MEMBER_COLUMN.Name)),
+                'rcvd_is_club_member is there');
+      CheckTrue(TestLogHasColumn(db, 'qso', string(LOG_V16_QSO_ITU_REGION_COLUMN.Name)),
+                'rcvd_itu_region is untouched');
+   finally
+      db.Free;
+   end;
+
+   db := TLogDatabase.Create;
+   try
+      db.Open(fn);
+      CheckEquals(0, CommitFramesInWal(fn + '-wal'), 'a second open commits nothing');
+   finally
+      db.Free;
+   end;
+   ScrubTestLog(fn);
+end;
+
 (* NY4I, 2026-11-20 ("since I said I was in state"): an in-state party QSO
   records the HOST state in my_state, the unit it sent in my_sent_unit and
   the unit's ADIF county in my_county -- through the REAL county file (NY,
@@ -1364,6 +1425,7 @@ begin
    Test_ASchema13LogGainsThePrefectureColumnsInOneCommit;
    Test_ASchema14LogGainsTheMemberNumberColumnInOneCommit;
    Test_ASchema15LogGainsTheITURegionColumnInOneCommit;
+   Test_ASchema16LogGainsTheClubMemberColumnInOneCommit;
    Test_AnInStatePartyQSOKeepsTheHostStateAndSendsItsUnit;
    Test_TheCallIsAssembledFromTheSettingAndThePlaces;
 end;

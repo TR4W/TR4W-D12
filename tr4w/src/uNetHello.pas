@@ -104,7 +104,11 @@ const
      column list IS the record checksum's order, so a protocol-7 peer's rows
      would not verify; it is refused at the HELLO instead (8330, both ways).
      TR4WServerPy and tools/netprobe move to 8 with this build. *)
-   NET_PROTOCOL_VERSION = 8;
+   (* 9 SINCE 2026-12-16 (log schema 17, the club member's mark): the QSO row
+     carries one more column, rcvd_is_club_member (uQsoColumns), last. As at
+     8: the column list is the checksum's order, so a protocol-8 peer is
+     refused at the HELLO. TR4WServerPy and tools/netprobe move to 9. *)
+   NET_PROTOCOL_VERSION = 9;
 
    HELLO_VERSION_CHARS  = 16;
    HELLO_CONTEST_CHARS  = 48;

@@ -1208,6 +1208,25 @@ on the wire as protocol 6.)
 - An import takes the CONTEST's (no ADIF tag; `MyFactsForImport`). No contest
   asks for it yet (`ncfMyMemberNo` exists); ADIF export does not write it yet.
 
+## SCHEMAS 16 AND 17: TWO RECEIVED FACTS ON THE WIRE (2026-12-15/16)
+
+- **16, `qso.rcvd_itu_region`** (INTEGER, last column): the ITU region (1..3)
+  an ARRL 10-Meter maritime mobile sends; NULL = none
+  (`ContestExchange.RcvdITURegion`, byte 342). A wire column: protocol 8.
+- **17, `qso.rcvd_is_club_member`** (`LOG_V17_QSO_IS_CLUB_MEMBER_COLUMN`,
+  INTEGER, last column): 1 when the worked station identified itself as a club
+  member BY A MARK ALONE (the PCC's M or /M); NULL = not one
+  (`ContestExchange.RcvdIsClubMember`, byte 343, carved from `sReserved`, now
+  `string[29]`). **GENERIC and NOT A NUMBER**: a sent number stays in
+  `rcvd_member_no`. Bound in `BindRecord`, read in `ReadRecord`
+  (`qc_rcvd_is_club_member`), written at insert AND update, a wire column
+  (`uQsoColumns`, protocol 9; `uServerWireStore` schema 4), ADIF
+  `APP_TR4W_RCVD_IS_CLUB_MEMBER` Y. No backfill: an older PCC row keeps its
+  mark in `rcvd_qth`, read by `uContestPCC.PCCReceivedMember`.
+- No test pins either `ContestExchange` offset; `uTestLogBinaryFile`'s
+  offset pins are the frozen D7 record's (`TTrwRecordV17`). Measured
+  2026-12-16.
+
 ## AN OLDER LOG IS BACKED UP BEFORE IT IS UPGRADED (NY4I, 2026-11-19)
 
 Every migration, not one schema's. Definition and the case-by-case list:

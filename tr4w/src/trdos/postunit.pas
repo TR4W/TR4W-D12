@@ -1573,6 +1573,10 @@ function GenerateAllTotalsPerHour: boolean;
     (* The sheet as it stood when each QSO was logged -- issue #318. *)
     replay: TAdditionalDomesticMultiplierReplay;
     additionalDomesticMults: integer;
+    (* The session's contest, fetched ONCE (ActiveContest rebuilds the
+       station on every call): each stored flag counts its multiplier
+       weight (TContestBase.MultiplierWeight, 2026-12-16). *)
+    sessionContest: TContestBase;
   begin
   Result := False;
   LogHourTotals := Default( LogHourTotalArray );
@@ -1605,6 +1609,7 @@ function GenerateAllTotalsPerHour: boolean;
 
   (* THE goto LOOP THAT STOOD HERE is a while loop now, so the replay
      (issue #318) is freed by one finally on every way out. *)
+  sessionContest := ActiveContest( Contest );
   replay := TAdditionalDomesticMultiplierReplay.Create;
   try
      LogSourceRewind;
@@ -1653,7 +1658,8 @@ function GenerateAllTotalsPerHour: boolean;
 
            (* THE STORED FLAGS AND THE SECOND DOMESTIC KEY THAT HAS NONE
               (issue #318). *)
-           TempMults := StoredMultiplierFlagCount( TempRXData ) + additionalDomesticMults;
+           TempMults := StoredMultiplierFlagCount( sessionContest, TempRXData ) +
+                        additionalDomesticMults;
 
            if TempMults <> 0 then
               begin

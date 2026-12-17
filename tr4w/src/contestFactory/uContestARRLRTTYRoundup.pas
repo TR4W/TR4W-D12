@@ -42,7 +42,9 @@ http://www.gnu.org/licenses/gpl-3.0.txt
   exactly; Test_MovedRowValuesStillMatchTheArray holds the row, and the
   contest matrix the scoring and the export -- every line of its record but
   `contest.class` is unchanged, which is the proof. EXCHANGE PARSING (M5b) and
-  set-up (M7a) have moved since.
+  set-up (M7a) have moved since, and since 2026-12-16 it states its bands
+  (80-10 m, no WARC) and its mode (RTTY) from the sponsor's rules 2.1 and
+  2.2 -- see UsesBand.
 
   SCORING IS OnePointPerQSO, stated through the FixedModePoints helper:
 
@@ -159,6 +161,25 @@ type
    public
       (* THE LOG GRID'S COLUMNS -- see TContestBase.LogColumns. *)
       function LogColumns: TLogColumnSet; override;
+   public
+      (* ITS BANDS AND ITS MODE -- Q98 (design 8.2v). The sponsor's rules
+         (docs/ContestRules/ARRL/RTTY-RU-Rules.pdf, version 3.0b), 2.1: "Use
+         only the 3.5, 7, 14, 21, and 28 MHz bands" -- 80, 40, 20, 15 and
+         10 m; no 160 m and no WARC band. 2.2: "Use only the Radioteletype
+         (RTTY) mode". (2.4's RY is CabrilloModeString, below.) RTTY only:
+         a Digital record the shared uContestBase.DigitalSubmodeIsRTTY
+         credits as RTTY, as every RTTY contest asks it. FT8, FT4, PSK, the
+         generic data modes (eData, eData_R, eData_FM) and every non-digital
+         mode are automatic X-QSOs. *)
+      function UsesBand(aBand: BandType): boolean; override;
+      function UsesMode(aMode: ModeType; aExtMode: ExtendedModeType): boolean; override;
+   public
+      (* THE CABRILLO MODE COLUMN -- rule 2.4: "In the Cabrillo formatted log,
+         contacts must be coded as RY (RTTY)." Every QSO UsesMode credits
+         (DigitalSubmodeIsRTTY) is RY; the base wrote DG for eRTTY_R. An
+         FT8, PSK or generic data X-QSO keeps the base's DG (uContestBase.CabrilloModeCreditedRTTYAsRY). *)
+      function CabrilloModeString(aMode: ModeType;
+                                  aExtMode: ExtendedModeType): string; override;
    end;
 
 implementation
@@ -370,8 +391,13 @@ end;
 (* THE "I SEND A STATE OR PROVINCE" BOX IS THIS CONTEST'S DOMESTIC LIST -- issue
    167; the continent until review M16 (2026-11-16). Ticking it asks for the
    QTH to send, which the stations of DescribeSession's list (K, VE) send;
-   an XE or KP4 entrant sends a serial. Whether KH6/KL7 send a state is not
-   settled here: the list says no, and no sponsor text is in the tree. *)
+   an XE or KP4 entrant sends a serial. KH6 and KL7 send a serial too, as
+   the list says: the sponsor's rules (docs/ContestRules/ARRL/RTTY-RU-Rules.pdf,
+   version 3.0b) define "W/VE stations" as the United States "with the
+   exception of Alaska and Hawaii" and "DX Stations" as "any non-W/VE
+   station", 4.2.2 has DX stations send "a signal report and serial
+   number", and 5.2.2 says "Hawaii (KH6) and Alaska (KL7) count as DXCC
+   entities". *)
 function TContestARRLRTTYRoundup.DescribeNewContestHome(out aHome: TNewContestHome): boolean;
 begin
    Result := HomeIsDomesticCountries(aHome);
@@ -432,6 +458,23 @@ end;
 function TContestARRLRTTYRoundup.LogColumns: TLogColumnSet;
 begin
    Result := LOG_COLUMNS_ALWAYS_SHOWN + [logColNumberReceive, logColDXMult, logColQTH];
+end;
+
+function TContestARRLRTTYRoundup.UsesBand(aBand: BandType): boolean;
+begin
+   Result := aBand in [Band80, Band40, Band20, Band15, Band10];
+end;
+
+function TContestARRLRTTYRoundup.UsesMode(aMode: ModeType; aExtMode: ExtendedModeType): boolean;
+begin
+   Result := (aMode = Digital) and
+             DigitalSubmodeIsRTTY(aExtMode);
+end;
+
+function TContestARRLRTTYRoundup.CabrilloModeString(aMode: ModeType;
+                                                    aExtMode: ExtendedModeType): string;
+begin
+   Result := CabrilloModeCreditedRTTYAsRY(aMode, aExtMode);
 end;
 
 initialization

@@ -514,8 +514,14 @@ function AdditionalDomesticMultiplierNewOnSheet(aSheet: TMultsObject; aContest: 
   <ismultiplierN> fields and the hourly report's Mults column (issue #318;
   they and uHamScore.CountMultipliers were three copies). It cannot see the
   second domestic key (#317), which has no flag: add what the engine
-  answers for it. *)
-function StoredMultiplierFlagCount(const aRX: ContestExchange): integer;
+  answers for it.
+  EACH FLAG COUNTS aContest's WEIGHT FOR ITS KEY (TContestBase.
+  MultiplierWeight, 2026-12-16), the points the same mark added to the
+  totals in AddQSOToSheets -- a Gagarin Cup cosmonaut's prefix flag counts 2.
+  aContest is the caller's ActiveContest(Contest), the object AddQSOToSheets
+  judges by; nil counts every flag 1. *)
+function StoredMultiplierFlagCount(aContest: TContestBase;
+  const aRX: ContestExchange): integer;
 
 (* THE SECOND DOMESTIC KEY OF A QSO ABOUT TO REACH THE SHEET -- issue #318:
   1 when the QSO earns it and it is new on `mo` AS IT STANDS NOW, else 0.
@@ -1182,24 +1188,33 @@ begin
         zone kind's key is the contest's since issue 298 stage 4. *)
      contestRules := ActiveContest(Contest);
 
+     (* EACH MARK ADDS THE CONTEST'S WEIGHT FOR ITS KEY to the totals --
+        TContestBase.MultiplierWeight (2026-12-16; the Gagarin Cup's
+        cosmonauts count 2, every other multiplier 1). A function of the key
+        alone, so live, the load and the rescore add the same. The #317
+        second domestic key below marks at weight 1: no contest names a
+        weight for it. *)
      if RXData.DomesticMult then
         begin
         //        TempDOMBand := RXData.Band;
         //        if Contest in [RDA, RFCHAMPIONSHIPCW, RFCHAMPIONSHIPSSB] then TempDOMBand := All;
         //        mo.SetDmMult(RXData.DomMultQTH, TempDOMBand, RXData.Mode);
-              mo.SetDmMult(RXData.DomMultQTH, RXData.Band, slotMode);
+              mo.SetDmMult(RXData.DomMultQTH, RXData.Band, slotMode,
+                           ContestMultiplierWeight(contestRules, RXData^, rmDomestic));
         end;
 
      if RXData.DXMult then
         begin
-        mo.SetDXMult(RXData.QTH.Country, RXData.Band, slotMode);
+        mo.SetDXMult(RXData.QTH.Country, RXData.Band, slotMode,
+                     ContestMultiplierWeight(contestRules, RXData^, rmDX));
         end;
 
      if RXData.PrefixMult then
         begin
         (* The contest's sheet key (TContestBase.PrefixSheetKey): the
            record's Prefix, or ARRL 10's region key. *)
-        mo.SetPxMult(ContestPrefixSheetKey(contestRules, RXData^), RXData.Band, slotMode);
+        mo.SetPxMult(ContestPrefixSheetKey(contestRules, RXData^), RXData.Band, slotMode,
+                     ContestMultiplierWeight(contestRules, RXData^, rmPrefix));
         end;
 
      (* THE STORED FLAG IS TRUSTED, AS EVERY FLAG HERE IS (#137); WHICH CELL
@@ -1207,7 +1222,8 @@ begin
         Championship and KVP (issue 298 stage 4), the zone slot elsewhere. *)
      if RXData.ZoneMult and ContestZoneMultiplierKey(contestRules, RXData^, zoneKey) then
         begin
-        mo.SetZnMult(Word(zoneKey), RXData.Band, slotMode);
+        mo.SetZnMult(Word(zoneKey), RXData.Band, slotMode,
+                     ContestMultiplierWeight(contestRules, RXData^, rmZone));
         end;
 
      (* THE SECOND DOMESTIC KEY (#317), which has no stored flag and is
@@ -1788,24 +1804,25 @@ begin
                             ContestHasGridFieldMultiplier(aContest));
 end;
 
-function StoredMultiplierFlagCount(const aRX: ContestExchange): integer;
+function StoredMultiplierFlagCount(aContest: TContestBase;
+  const aRX: ContestExchange): integer;
 begin
   Result := 0;
   if aRX.DXMult then
      begin
-     Inc(Result);
+     Inc(Result, ContestMultiplierWeight(aContest, aRX, rmDX));
      end;
   if aRX.DomesticMult then
      begin
-     Inc(Result);
+     Inc(Result, ContestMultiplierWeight(aContest, aRX, rmDomestic));
      end;
   if aRX.PrefixMult then
      begin
-     Inc(Result);
+     Inc(Result, ContestMultiplierWeight(aContest, aRX, rmPrefix));
      end;
   if aRX.ZoneMult then
      begin
-     Inc(Result);
+     Inc(Result, ContestMultiplierWeight(aContest, aRX, rmZone));
      end;
 end;
 

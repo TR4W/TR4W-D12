@@ -32,8 +32,8 @@ class TestCodecCopy(unittest.TestCase):
          with self.subTest(label):
             self.assertTrue(ok, detail)
 
-   def test_there_are_92_columns(self):
-      self.assertEqual(len(self.codec.names), 92)
+   def test_there_are_93_columns(self):
+      self.assertEqual(len(self.codec.names), 93)
 
    def test_a_bad_checksum_is_refused(self):
       values = self.codec.default_values()

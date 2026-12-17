@@ -42,8 +42,9 @@ http://www.gnu.org/licenses/gpl-3.0.txt
       October: GetSchedule. The 2027 line's end, "11:59 UTC 02.10.2027", is
       the sponsor's typo for 03.10 (reported).
     * modes -- "Types of modulation: RTTY45, BPSK63": UsesMode credits RTTY
-      (and reverse RTTY) and PSK63, plus the "some submode" values; any other
-      digital submode, CW or phone is an automatic X-QSO. RunsInMode Digital;
+      as every RTTY contest does (uContestBase.DigitalSubmodeIsRTTY) and
+      PSK63; any other digital submode (the generic data modes included),
+      CW or phone is an automatic X-QSO. RunsInMode Digital;
       DescribeSession starts the session in Digital.
     * bands -- "Bands: 160 m, 80 m, 40 m, 20 m, 15 m, 10 m": UsesBand.
     * exchange -- "Participants from Russia, and also the foreign
@@ -280,12 +281,13 @@ begin
    Result := aBand in [Band160, Band80, Band40, Band20, Band15, Band10];
 end;
 
-(* "Types of modulation: RTTY45, BPSK63." A digital QSO with no submode, or a
-   generic data one, is "some submode" and credited (DigitalSubmodeAllowed). *)
+(* "Types of modulation: RTTY45, BPSK63." RTTY is what every RTTY contest
+   credits (uContestBase.DigitalSubmodeIsRTTY), plus PSK63; the generic data
+   modes are neither (NY4I, 2026-12-16). *)
 function TContestRusWWDigi.UsesMode(aMode: ModeType; aExtMode: ExtendedModeType): boolean;
 begin
    Result := (aMode = Digital) and
-             DigitalSubmodeAllowed(aExtMode, RTTY_SUBMODES + [ePSK63]);
+             (DigitalSubmodeIsRTTY(aExtMode) or (aExtMode = ePSK63));
 end;
 
 function TContestRusWWDigi.RunsInMode(aMode: ModeType): boolean;
@@ -295,7 +297,9 @@ end;
 
 (* The superseded rules: "Modes in Cabrillo file must be identified as
    follows: RTTY - RY, BPSK63 - PM" (DXLog: CABRILLO_MODES=RY;PM). The base
-   writes DG for PSK63 and for reverse RTTY. Anything else is the base's. *)
+   writes DG for PSK63 and for reverse RTTY. RY is what UsesMode credits as
+   RTTY (DigitalSubmodeIsRTTY; the base already wrote RY for eNoMode). Anything
+   else is the base's. *)
 function TContestRusWWDigi.CabrilloModeString(aMode: ModeType;
                                               aExtMode: ExtendedModeType): string;
 begin
@@ -303,7 +307,7 @@ begin
       begin
       Result := 'PM';
       end
-   else if (aMode = Digital) and (aExtMode in RTTY_SUBMODES) then
+   else if (aMode = Digital) and DigitalSubmodeIsRTTY(aExtMode) then
       begin
       Result := 'RY';
       end

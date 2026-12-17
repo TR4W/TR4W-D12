@@ -90,5 +90,6 @@
   { "name" : "my_rover_places", "num" : false, "def" : "" },
   { "name" : "my_prefecture", "num" : false, "def" : "" },
   { "name" : "my_power_class", "num" : false, "def" : "" },
-  { "name" : "rcvd_itu_region", "num" : true, "def" : "" }
+  { "name" : "rcvd_itu_region", "num" : true, "def" : "" },
+  { "name" : "rcvd_is_club_member", "num" : true, "def" : "" }
 ]

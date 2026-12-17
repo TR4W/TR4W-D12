@@ -89,6 +89,14 @@ type
       function ParseReceivedExchangeFormat(const aText: string;
                                            aParsers: TExchangeParsers;
                                            var aExch: ContestExchange): boolean; override;
+      (* EVERY WORD RECEIVED IS RS(T), A SERIAL, NM OR A DOK (NY4I,
+         2026-12-16) -- uDomesticKey.IsDARCExchangeWord; any other is refused
+         before the format's parse, which still requires the serial. A DL
+         station's exchange must carry its DOK or NM (see the body). *)
+      function ParseReceivedExchange(const aText: string;
+                                     const aSession: TReceivedExchangeSession;
+                                     var aExch: ContestExchange;
+                                     out aErrorMessage: string): boolean; override;
       function GetADIFSentExchange(const aMy: TMyStationExchange;
                                    const aQso: ContestExchange): string; override;
       function GetCabrilloSentExchange(const aMy: TMyStationExchange;
@@ -131,8 +139,10 @@ type
       (* THE NEED-MULTIPLIER HINT -- see
          TContestBase.DomesticMultiplierHint (M11 S6). *)
       function DomesticMultiplierHint(const aText: Str14): string; override;
-      (* see TContestBase.DomesticQTHReplacesDXMultiplier (M11 S6). *)
-      function DomesticQTHReplacesDXMultiplier: boolean; override;
+      (* NM COUNTS AS NO DOMESTIC MULTIPLIER -- see the body and
+         TContestBase.CountsAsMultiplier. *)
+      function CountsAsMultiplier(const aQso: ContestExchange;
+                                  aKind: RemainingMultiplierType): boolean; override;
    public
       (* DOES IT HAVE A DOMESTIC MULTIPLIER AT THIS STATION? -- see
          TContestBase.HasDomesticMultiplier (M11 S6 part 2). *)
@@ -153,6 +163,8 @@ uses
       domestic-QTH shapes (M11 S6). *)
    uDomesticKey,
    SysUtils, uContestRegistry, uContestFixedPoints,
+   (* SExchangeImproperDOKOrSerial, SExchangeGermanStationSendsDOKOrNM *)
+   uAppStrings,
    uTR4WStrings;
 
 procedure TContestDARC10M.CalculateQSOPoints(var aQso: ContestExchange);
@@ -243,6 +255,49 @@ begin
    Result := aParsers.ParseRSTQSONumberAndPossibleDomesticQTH(aText, aExch);
 end;
 
+(* A GERMAN STATION SENDS ITS DOK OR NM -- 10mContestRules.txt line 24
+   ("additionally for DL stations: DOK of the callsign used or 'NM'") and line
+   90; 2026-12-16. The worked station's country is the one live entry located
+   before the parse (CTY's DL). An exchange from a DL station that carries
+   neither -- '599 123' -- is refused; a serial alone from anyone else stays
+   accepted (line 91). The format parses onto a COPY, so a refusal writes
+   nothing to the record. *)
+function TContestDARC10M.ParseReceivedExchange(const aText: string;
+                                               const aSession: TReceivedExchangeSession;
+                                               var aExch: ContestExchange;
+                                               out aErrorMessage: string): boolean;
+var
+   refused: string;
+   parsed: ContestExchange;
+begin
+   if DARCExchangeHasImproperWord(aText, refused) then
+      begin
+      Result := False;
+      aErrorMessage := SExchangeImproperDOKOrSerial;
+      if Assigned(aSession.MarkRefusedWord) then
+         begin
+         aSession.MarkRefusedWord(refused);
+         end;
+      Exit;
+      end;
+
+   parsed := aExch;
+   Result := inherited ParseReceivedExchange(aText, aSession, parsed, aErrorMessage);
+   if not Result then
+      begin
+      Exit;
+      end;
+
+   if DARCGermanStationLacksDOKOrNM(string(parsed.QTH.CountryID), aText) then
+      begin
+      Result := False;
+      aErrorMessage := SExchangeGermanStationSendsDOKOrNM;
+      Exit;
+      end;
+
+   aExch := parsed;
+end;
+
 function TContestDARC10M.ExchangeCarriesDomesticQTH: boolean;
 begin
    Result := True;
@@ -261,9 +316,20 @@ begin
    Result := CabrilloSentRSTQSONumberState(aMy, aQso, aCtx);
 end;
 
+(* A COUNTRY AND A DOK, EACH ONCE PER MODE (2026-12-16): 10mContestRules.txt
+   line 26, "Each WAE country/DXCC area reached per mode and each DOK reached
+   per mode results in one multiplier point", and line 96. Germany is a
+   domestic country (DescribeSession, so a DL station's word parses as its
+   DOK), so cfCountsDomesticCountries is what lets LOGDUPE.GetDXQTH give a DL
+   station its country too -- at every entrant, because the rule is every
+   entrant's. Pinned to NY4I's N1MM measurement at DL1ABC
+   (uTestDARCExchange.Test_DARC10MGermanEntrantMatchesN1MM: 7 points x (2
+   countries + 3 DOKs) = 35). Until then a German entrant's DOK took the DX
+   multiplier's place (DomesticQTHReplacesDXMultiplier, D7's WYSIWYG guard)
+   and an entrant anywhere counted no DL country. *)
 function TContestDARC10M.GetFlags: TContestFlags;
 begin
-   Result := [cfQSOByMode, cfMultByMode];
+   Result := [cfQSOByMode, cfMultByMode, cfCountsDomesticCountries];
 end;
 
 function TContestDARC10M.GetIsUSQSOParty: boolean;
@@ -335,10 +401,21 @@ end;
 
 (* THE DOMESTIC QTH -- M11 S6 part 1, 2026-10-14, moved from LOGDOM.GetDomQTH.
    An entrant outside Germany counts DOKs (the DOKCodes arm, which
-   DescribeSession states for anyone but DL); the multiplier is the text's
-   first letter, found only if it has one, and the QTH is the text either
+   DescribeSession states for anyone but DL), and the QTH is the text either
    way. A German entrant takes the text as received (the WYSIWYGDomestic arm,
-   the trait). *)
+   the trait).
+
+   THE MULTIPLIER IS THE WHOLE DOK (2026-12-16): 10mContestRules.txt line 26
+   "each DOK reached per mode", line 96 "each different DOK" -- a definitive
+   sponsor rule. Until then it was the DOK's first letter (D7's DOKCodes arm,
+   which is WAG's rule, WAG-Rules.txt 5), so P03 and P41 counted once.
+
+   NM IS ACCEPTED AND FOUND (2026-12-16): a German non-member sends it
+   (lines 24, 90), so it is the QTH and it is found -- DOKKey alone answered
+   "not found" for it, which refused '599 123 NM'. It is the multiplier key
+   here, and CountsAsMultiplier credits it as none (line 26: "'NM' does not
+   count as a multiplier point"). An empty key would not do: SetMultFlags
+   fills an empty DomMultQTH from the DomesticQTH. *)
 function TContestDARC10M.DomesticMultiplierFromQTH(const aText: Str20;
                                                    var aMultiplier: Str10;
                                                    var aQTH: Str10;
@@ -348,10 +425,18 @@ var
 begin
    if Station.MyCountry <> 'DL' then
       begin
-      aFound := DOKKey(aText, key);
-      if aFound then
+      if IsDARCNoMember(string(aText)) then
          begin
-         aMultiplier := key;
+         aFound := True;
+         aMultiplier := aText;
+         end
+      else
+         begin
+         aFound := WholeDOKKey(aText, key);
+         if aFound then
+            begin
+            aMultiplier := key;
+            end;
          end;
       (* THE QTH IS THE TEXT EVEN WHEN NO DOK WAS FOUND -- the arm's order. *)
       aQTH := aText;
@@ -367,15 +452,21 @@ begin
 end;
 
 (* THE NEED-MULTIPLIER HINT -- M11 S6 part 1, moved from LOGSTUFF.
-   DomStringParse's DOKCodes arm, for an entrant outside Germany: the DOK's
-   letter. A German entrant's session had no arm there: the text itself. *)
+   DomStringParse's DOKCodes arm, for an entrant outside Germany: the whole
+   DOK since 2026-12-16 (see DomesticMultiplierFromQTH; it was the DOK's
+   letter). A German entrant's session had no arm there: the text itself.
+   NM is no multiplier at either, so it hints nothing. *)
 function TContestDARC10M.DomesticMultiplierHint(const aText: Str14): string;
 var
    key: ShortString;
 begin
-   if Station.MyCountry <> 'DL' then
+   if IsDARCNoMember(string(aText)) then
       begin
-      if DOKKey(aText, key) then
+      Result := '';
+      end
+   else if Station.MyCountry <> 'DL' then
+      begin
+      if WholeDOKKey(aText, key) then
          begin
          Result := string(key);
          end
@@ -396,12 +487,27 @@ begin
       end;
 end;
 
-(* A DOMESTIC QTH TAKES THE PLACE OF THE DX MULTIPLIER -- M11 S6 part 1,
-   moved from LOGDUPE.GetDXQTH's `= WYSIWYGDomestic` guard, for a German entrant -- the WYSIWYG session. See
-   TContestBase.DomesticQTHReplacesDXMultiplier. *)
-function TContestDARC10M.DomesticQTHReplacesDXMultiplier: boolean;
+(* NO DomesticQTHReplacesDXMultiplier (2026-12-16): it answered True for a
+   German entrant (LOGDUPE.GetDXQTH's `= WYSIWYGDomestic` guard, moved here at
+   M11 S6 part 1), so the DOK took the country's place. The sponsor counts
+   both (see GetFlags), so the base's False is the answer at every entrant. *)
+
+(* NM IS NO MULTIPLIER, AT EVERY ENTRANT -- 10mContestRules.txt line 26
+   ("'NM' does not count as a multiplier point") and line 90; 2026-12-16.
+   Asked of the domestic kind only: the worked station's WAE/DXCC country is
+   still the sheet's. The key SetMultFlags filled (DomMultQTH) and the QSO's
+   QTH are both asked, so a record whose key was written another way still
+   earns nothing for NM. *)
+function TContestDARC10M.CountsAsMultiplier(const aQso: ContestExchange;
+                                            aKind: RemainingMultiplierType): boolean;
 begin
-   Result := Station.MyCountry = 'DL';
+   Result := True;
+   if aKind = rmDomestic then
+      begin
+      Result := not QSOQTHIsDARCNoMember(string(aQso.DomMultQTH),
+                                         string(aQso.DomesticQTH),
+                                         string(aQso.QTHString));
+      end;
 end;
 
 

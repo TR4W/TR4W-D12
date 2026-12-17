@@ -2235,7 +2235,21 @@ type
    sReserved's length byte, always zero, so every older record reads 0
    (no region) here. *)
 {01}  RcvdITURegion:       Byte;
-{31} sReserved:               string[30];
+(* THE OTHER STATION IDENTIFIED ITSELF AS A CLUB MEMBER BY A MARK ALONE -- log
+   schema 17 (2026-12-16, NY4I). The PCC's member sends its serial with M or /M
+   after it (599 001/M); the mark carries no number. GENERIC, not the PCC's:
+   any contest whose member sends a mark sets it. NOT A MEMBER NUMBER: a
+   contest whose station sends a number (Ten-Ten, a club number) keeps it in
+   its own field (TenTenNum, rcvd_member_no); a mark is never stored as a
+   number and a number never as this flag. SQLite column rcvd_is_club_member,
+   NULL for False.
+
+   TAKEN FROM sReserved LIKE EVERY FIELD BEFORE IT (string[30] -> [29]): THE
+   RECORD STAYS 376 BYTES and nothing before 343 moved. Byte 343 was
+   sReserved's length byte, always zero, so every older record reads False
+   here. *)
+{01}  RcvdIsClubMember:    Boolean;
+{30} sReserved:               string[29];
 
 (* METHODS (issue 386). A record's methods add no storage. Only STATIC methods
    -- a virtual method or a management operator would give the record hidden

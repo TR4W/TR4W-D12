@@ -192,9 +192,12 @@ const
       (Contest: JTDX;           Station: psUS; Qso: pqJT1;  Assigns: True;  Key: 'JT1ABC'),
       (Contest: JTDX;           Station: psUS; Qso: pqW1AW; Assigns: False; Key: ''),
 
-      (* THE GAGARIN CUP: the six memorial stations' callsigns. *)
-      (Contest: GAGARINCUP;     Station: psDX; Qso: pqRK1G; Assigns: True;  Key: 'RK1G'),
-      (Contest: GAGARINCUP;     Station: psDX; Qso: pqUA9;  Assigns: False; Key: ''),
+      (* THE GAGARIN CUP: the record's Prefix holds nothing -- CHANGED ON
+         PURPOSE 2026-12-16. It was six stale memorial callsigns (RK1G gave
+         'RK1G', anything else left the prefix); the special station's key
+         is PrefixSheetKey's now, its code and the mode (uTestGagarinCup). *)
+      (Contest: GAGARINCUP;     Station: psDX; Qso: pqRK1G; Assigns: True;  Key: ''),
+      (Contest: GAGARINCUP;     Station: psDX; Qso: pqUA9;  Assigns: True;  Key: ''),
 
       (* SOUTH AMERICA ONLY. *)
       (Contest: SASPRINT;       Station: psUS; Qso: pqPY2;  Assigns: True;  Key: 'PY2'),

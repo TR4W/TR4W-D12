@@ -119,6 +119,11 @@ type
       function UsesBand(aBand: BandType): boolean; override;
       function UsesMode(aMode: ModeType; aExtMode: ExtendedModeType): boolean; override;
       function RunsInMode(aMode: ModeType): boolean; override;
+      (* THE CABRILLO MODE COLUMN -- "use Cabrillo mode code RY in your log":
+         every QSO UsesMode credits is RY
+         (uContestBase.CabrilloModeCreditedRTTYAsRY). *)
+      function CabrilloModeString(aMode: ModeType;
+                                  aExtMode: ExtendedModeType): string; override;
       (* AN RTTY CONTEST SENDS 599 -- see TContestBase.DefaultSignalReport. *)
       function DefaultSignalReport: string; override;
    public
@@ -180,7 +185,13 @@ end;
 function TContestBARTGRTTY.UsesMode(aMode: ModeType; aExtMode: ExtendedModeType): boolean;
 begin
    Result := (aMode = Digital) and
-             DigitalSubmodeAllowed(aExtMode, RTTY_SUBMODES);
+             DigitalSubmodeIsRTTY(aExtMode);
+end;
+
+function TContestBARTGRTTY.CabrilloModeString(aMode: ModeType;
+                                              aExtMode: ExtendedModeType): string;
+begin
+   Result := CabrilloModeCreditedRTTYAsRY(aMode, aExtMode);
 end;
 
 function TContestBARTGRTTY.RunsInMode(aMode: ModeType): boolean;

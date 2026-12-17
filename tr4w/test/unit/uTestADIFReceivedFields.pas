@@ -84,8 +84,9 @@ uses
 const
    (* The tags the generic block used to write unconditionally. *)
    (* The contests' own power tags are here too, so the walks see them. *)
-   EXCHANGE_TAGS: array[0..12] of string = (
-      'AGE', 'CHECK', 'APP_TR4W_FOC_NUM', 'APP_TR4W_RCVD_POWER_CLASS', 'NAME',
+   EXCHANGE_TAGS: array[0..13] of string = (
+      'AGE', 'CHECK', 'APP_TR4W_FOC_NUM', 'APP_TR4W_RCVD_POWER_CLASS',
+      'APP_TR4W_RCVD_IS_CLUB_MEMBER', 'NAME',
       'PRECEDENCE', 'QTH', 'RST_RCVD', 'RST_SENT', 'RX_PWR', 'SRX', 'STX',
       'TEN_TEN');
 

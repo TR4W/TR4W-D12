@@ -618,6 +618,7 @@ uses
    uContestTestFixture in 'uContestTestFixture.pas',
    uTestContestById in 'uTestContestById.pas',
    uTestContestMultipliers in 'uTestContestMultipliers.pas',
+   uTestPCCClubMember in 'uTestPCCClubMember.pas',
    uTestContestSession in 'uTestContestSession.pas',
    uTestInitialExchangeSource in 'uTestInitialExchangeSource.pas',
    uTestContestDisplay in 'uTestContestDisplay.pas',
@@ -1089,6 +1090,7 @@ uTestContestFileKind       in 'uTestContestFileKind.pas',
    (* WRT, the Weekly RTTY Test, a new contest registered by its id
       (issue 25, 2026-11-22). *)
    uTestContestWRT in 'uTestContestWRT.pas',
+   uTestContestCWOps in 'uTestContestCWOps.pas',
    (* Every contest carrying a QTH refuses an invalid one (issue #467). *)
    uTestInvalidQTHRefused in 'uTestInvalidQTHRefused.pas',
    uTestContestBARTG in 'uTestContestBARTG.pas',
@@ -1227,6 +1229,18 @@ uTestContestFileKind       in 'uTestContestFileKind.pas',
    (* ARRL 10's Mexican states, CMX for Mexico City (issue 167,
       2026-11-19). *)
    uTestARRL10MexicanStates in 'uTestARRL10MexicanStates.pas',
+   (* The DARC contests' received word: RS(T), serial, NM or DOK (NY4I,
+      2026-12-16). *)
+   uTestDARCExchange in 'uTestDARCExchange.pas',
+   (* The Yuri Gagarin contest's "Zone / Code": an ITU zone 1-90 or one of
+      gc.dom's 36 codes (NY4I, 2026-12-16). *)
+   uTestGagarinCup in 'uTestGagarinCup.pas',
+   (* The RDAC's received word: a serial or a listed RDA district (NY4I,
+      2026-12-16). *)
+   uTestRDAExchange in 'uTestRDAExchange.pas',
+   (* NY4I's received-exchange rulings: Arktika Spring, the PCC, ARRL DX's
+      power, LABRE (2026-12-16). *)
+   uTestReceivedWordRulings in 'uTestReceivedWordRulings.pas',
    (* A spot's section from its comment (issue 83, 2026-11-05). *)
    uTestSpotCommentMultiplier in 'uTestSpotCommentMultiplier.pas',
    (* Clear Mult Sheet and the score already earned (issue 164, 2026-11-11). *)
@@ -1401,6 +1415,7 @@ begin
    RegisterSuite(TContestParseTests.Create('ContestParse'));
    RegisterSuite(TContestTotalsTests.Create('ContestTotals'));
    RegisterSuite(TContestMultipliersTests.Create('ContestMultipliers'));
+   RegisterSuite(TPCCClubMemberTests.Create('PCCClubMember'));
    RegisterSuite(TContestSessionTests.Create('ContestSession'));
    RegisterSuite(TInitialExchangeSourceTests.Create('InitialExchangeSource'));
    RegisterSuite(TContestDisplayTests.Create('ContestDisplay'));
@@ -1435,6 +1450,7 @@ begin
    RegisterSuite(TContestDelawareQPTests.Create('ContestDelawareQP'));
    RegisterSuite(TContestNebraskaQPTests.Create('ContestNebraskaQP'));
    RegisterSuite(TContestWRTTests.Create('ContestWRT'));
+   RegisterSuite(TContestCWOpsTests.Create('ContestCWOps'));
    RegisterSuite(TInvalidQTHRefusedTests.Create('InvalidQTHRefused'));
    RegisterSuite(TContestBARTGTests.Create('ContestBARTG'));
    RegisterSuite(TContestURCDXRTTYTests.Create('ContestURCDXRTTY'));
@@ -1542,6 +1558,10 @@ begin
    RegisterSuite(TZoneEntryRefusalTests.Create('ZoneEntryRefusal'));
    RegisterSuite(TQSLAndLogEntryTests.Create('QSLAndLogEntry'));
    RegisterSuite(TARRL10MexicanStatesTests.Create('ARRL10MexicanStates'));
+   RegisterSuite(TDARCExchangeTests.Create('DARCExchange'));
+   RegisterSuite(TGagarinCupTests.Create('GagarinCup'));
+   RegisterSuite(TRDAExchangeTests.Create('RDAExchange'));
+   RegisterSuite(TReceivedWordRulingsTests.Create('ReceivedWordRulings'));
    RegisterSuite(TPossibleDomesticQTHEntryTests.Create('PossibleDomesticQTHEntry'));
    RegisterSuite(TLicenceYearEntryTests.Create('LicenceYearEntry'));
    RegisterSuite(TQSONumberAndNameEntryTests.Create('QSONumberAndNameEntry'));

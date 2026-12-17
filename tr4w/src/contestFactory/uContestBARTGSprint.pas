@@ -107,6 +107,11 @@ type
       function UsesBand(aBand: BandType): boolean; override;
       function UsesMode(aMode: ModeType; aExtMode: ExtendedModeType): boolean; override;
       function RunsInMode(aMode: ModeType): boolean; override;
+      (* THE CABRILLO MODE COLUMN -- "use Cabrillo mode code RY in your log":
+         every QSO UsesMode credits is RY
+         (uContestBase.CabrilloModeCreditedRTTYAsRY). *)
+      function CabrilloModeString(aMode: ModeType;
+                                  aExtMode: ExtendedModeType): string; override;
       (* NO DefaultSignalReport: "No RST to be sent", so, as WRT and the NAQP
          RTTY, it states none (uTestOperatorCQMemory.
          Test_OnlyTheRTTYContestsReport599 is the exact set). *)
@@ -160,7 +165,13 @@ end;
 function TContestBARTGSprint.UsesMode(aMode: ModeType; aExtMode: ExtendedModeType): boolean;
 begin
    Result := (aMode = Digital) and
-             DigitalSubmodeAllowed(aExtMode, RTTY_SUBMODES);
+             DigitalSubmodeIsRTTY(aExtMode);
+end;
+
+function TContestBARTGSprint.CabrilloModeString(aMode: ModeType;
+                                                aExtMode: ExtendedModeType): string;
+begin
+   Result := CabrilloModeCreditedRTTYAsRY(aMode, aExtMode);
 end;
 
 function TContestBARTGSprint.RunsInMode(aMode: ModeType): boolean;

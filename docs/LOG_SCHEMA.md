@@ -1,6 +1,6 @@
 # The contest log: schema definition
 
-This document defines the TR4W contest log as it stands at **schema 15**. A
+This document defines the TR4W contest log as it stands at **schema 17**. A
 contest log is one SQLite file per contest.
 
 **The code is the source.** The DDL lives in
@@ -259,6 +259,8 @@ A record is not always a QSO. `record_kind` is `QSO`, `QTCR`, `QTCS` or
 | `my_prefecture` | TEXT | null | | CAPTURED | **schema 14** (the ALL JA, NY4I 2026-11-23): MY PREFECTURE as this QSO sent it (the JARL number). NULL: unknown. A `QSO_MY_COLUMNS` member. |
 | `my_power_class` | TEXT | null | | CAPTURED | **schema 14**: MY POWER CLASS as this QSO sent it (H, M, L, P). NULL: unknown. A `QSO_MY_COLUMNS` member. |
 | `my_member_no` | TEXT | null | | CAPTURED | **schema 15** (NY4I approved, 2026-12-10): MY MEMBER NO as this QSO sent it -- a club member number (MC123, 343), text. NULL: unknown; no row is backfilled. A `QSO_MY_COLUMNS` member. **NOT ON THE MULTI-OP WIRE** (`uQsoColumns`, `OnWire: False`), so the protocol did not change: a row that arrives (live or by the server-log catch-up, both `TLogRepository.SaveWireRow`) is stored with THIS station's resolved MY MEMBER NO, handed in by `uLogStore`; an edit that arrives (`UpdateWireRow`) leaves it alone. |
+| `rcvd_itu_region` | INTEGER | null | | OPERATOR-STATED | **schema 16** (the ARRL 10-Meter Contest, 2026-12-15): the ITU REGION (1, 2 or 3) a maritime mobile sent, each region a multiplier. NULL is none (`ContestExchange.RcvdITURegion` 0). NOT the ITU zone. No row is backfilled: a /MM QSO logged before 16 holds its region as `serial_received`. Written at insert and update; a wire column (`uQsoColumns`, protocol 8). |
+| `rcvd_is_club_member` | INTEGER | null | | OPERATOR-STATED | **schema 17** (NY4I, 2026-12-16): 1 when the worked station identified itself as a club member BY A MARK ALONE (the PCC's M or /M after its serial). NULL is not one (`ContestExchange.RcvdIsClubMember` False). **Generic, not the PCC's, and NOT a member number**: a contest whose station sends a number keeps it in `rcvd_member_no`. No row is backfilled: a PCC member QSO logged before 17 holds its mark in `rcvd_qth` (`001M`, or `M` alone), which the PCC class reads as the flag (`uContestPCC.PCCReceivedMember`). Written at insert and update; a wire column (`uQsoColumns`, protocol 9); ADIF `APP_TR4W_RCVD_IS_CLUB_MEMBER` (`Y`). |
 | `is_xqso` | INTEGER | null | 0 | OPERATOR-STATED | the operator's X-QSO, or the file's. Never written by a rule. |
 | `is_run` | INTEGER | null | 0 | CAPTURED | `NOT ceSearchAndPounce`. The inversion is deliberate. |
 | `is_skipped` | INTEGER | null | 0 | (legacy) | written 0, never read back. A historical 1 is folded into `deleted` on read. |
@@ -385,6 +387,8 @@ deliberate; see `multi-op-network.md`.
 | **13** | `qso.my_sent_unit`, `qso.my_rover_places` (`LOG_V13_QSO_COLUMNS`, TEXT, last two columns) | NULL in every existing row, meaning "as before": no row is rewritten, and a row's export is unchanged. ALTER on a schema-12 table; from below 11 the rebuild's new table already has them. No backfill, no mark. |
 | **14** | `qso.my_prefecture`, `qso.my_power_class` (`LOG_V14_QSO_COLUMNS`, TEXT, last two columns) | NULL (unknown) in every existing row. ALTER on a table the v11 rebuild does not rebuild. No backfill, no mark. |
 | **15** | `qso.my_member_no` (`LOG_V15_QSO_MEMBER_NO_COLUMN`, TEXT, last column) | NULL (unknown) in every existing row. ALTER on a table the v11 rebuild does not rebuild. No backfill, no mark. Not a wire column. |
+| **16** | `qso.rcvd_itu_region` (INTEGER, last column) | NULL (no region) in every existing row. No backfill, no mark. A wire column: network protocol 8. |
+| **17** | `qso.rcvd_is_club_member` (`LOG_V17_QSO_IS_CLUB_MEMBER_COLUMN`, INTEGER, last column, after `rcvd_itu_region`) | NULL (not a member) in every existing row. No backfill, no mark: an older PCC row keeps its mark in `rcvd_qth`, read by the class. A wire column: network protocol 9. |
 
 ### The stamp-once backfill (schemas 8, 9, 10)
 
@@ -443,9 +447,16 @@ string, so **no earlier offset ever moves**:
 | `YearSentKnown` / `YearSent` | 327 / 328 | protocol 4 |
 | **`ceOffContest`** | **330** | **schema 10** |
 | **`ceRoverQTH`** (`string[10]`) | **331** | **schema 12** |
+| **`RcvdITURegion`** (Byte) | **342** | **schema 16** |
+| **`RcvdIsClubMember`** (Boolean) | **343** | **schema 17** |
 
-`sReserved` is now `string[31]` at 342..373 (it was `string[42]` at 331 until schema 12). Bytes 374..375 are padding. The
-offsets are pinned by `uTestLogBinaryFile`.
+`sReserved` is now `string[29]` at 344..373 (it was `string[42]` at 331 until
+schema 12, `string[31]` at 342 until 16, `string[30]` at 343 until 17). Bytes
+374..375 are padding. Bytes 342 and 343 were `sReserved`'s length byte in
+turn, always zero, so every older record reads region 0 and not a member.
+`uTestLogBinaryFile` pins the FROZEN D7 record (`TTrwRecordV17`, whose
+`sReserved` is still 50 bytes at 324); no test pins these two
+`ContestExchange` offsets (measured 2026-12-16).
 
 Byte 330 was `sReserved`'s length byte, which is always zero, so every older
 record reads `ceOffContest = False`. **No receiver trusts it:**

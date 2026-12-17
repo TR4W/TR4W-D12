@@ -69,6 +69,20 @@ http://www.gnu.org/licenses/gpl-3.0.txt
   the same valid and invalid exchange, and a DX call with every declared
   field but the value -- both REPORTED in the line, never asserted.
 
+  PER-CONTEST SAMPLES (2026-12-16, CONTEST_SAMPLES). Seven contests came out
+  UNBUILT on 2026-12-15 because the generic set-up offered them nothing they
+  could accept: the value is a district, an island or a grid with no file to
+  draw aliases from (RSGB IOTA, TOEC), the file is named in
+  DescribeSession rather than DomesticFileName (NEQP), the location value is
+  received only by a DX entrant (ARRL DX), or the domestic countries come
+  from FoundContest's QSO-party head (Virginia). The RDAC was the seventh
+  until 2026-12-16, when rda.dom became its domestic file (NY4I): the generic
+  set-up draws its values from that file now, so it has no sample. Each
+  sample states the
+  entrant country, the domestic countries, the file, the call and the valid
+  values its rule gives, with the rule; the line prints it. It changes the
+  session only, never the contest, and no pin moves without a run.
+
   THE PIN, PINNED_CONTESTS, is keyed by CLASS NAME (exactly what the class
   declares; a by-id contest has no ContestType member to key on), one entry
   per selected contest, each with a verdict and a one-line reason:
@@ -140,7 +154,7 @@ const
    (* ClassName|verdict|reason -- see the header. Derived BY READING the
       code on 2026-12-15, never by a run; the first run of this suite is what
       confirms it, and an S moves to R, A or G on that run's evidence. *)
-   PINNED_CONTESTS: array[0..114] of string = (
+   PINNED_CONTESTS: array[0..113] of string = (
       (* R: an existing real-engine test already shows the refusal. *)
       'TContestWRT|R|checks naqp.dom since 2026-12-15 (uTestContestWRT: TED XX refused)',
       'TContestNAQPCW|R|same parser as WRT, counts the state from its domestic file',
@@ -150,8 +164,11 @@ const
       'TContestARRLSSSSB|R|an unknown section is refused (uTestExchangeWordOrder)',
       'TContestARRLFieldDay|R|Invalid ARRL Section (uTestFieldDaySectionRefusal)',
       'TContestWinterFieldDay|R|Invalid ARRL Section (uTestFieldDaySectionRefusal)',
-      (* A: no domestic file, the exchange may be a member number. *)
-      'TContestCWOps|A|name + member number OR state/country; no domestic file, so nothing to check against',
+      (* CWOPS MOVED FROM A TO R (NY4I's rulings, 2026-12-16): still no
+         domestic file, but its own ParseReceivedExchange now refuses a word
+         that is no state, province, DX prefix or member number
+         (uTestContestCWOps). Unverified by a run when moved. *)
+      'TContestCWOps|R|name + member number, or name + state, province or DX prefix; any other word refused (uTestContestCWOps)',
       (* S: not determined by reading. *)
       'TContestALRSUA1DZCup|S|not determined by reading',
       'TContestARIDX|S|not determined by reading',
@@ -226,7 +243,9 @@ const
       'TContestOklahomaQP|S|not determined by reading',
       'TContestOntarioQP|S|not determined by reading',
       'TContestPACC|S|not determined by reading',
-      'TContestPCC|S|not determined by reading',
+      (* TContestPCC LEFT this list on 2026-12-16 (log schema 17): its
+         exchange carries no location value any more -- the member's mark is
+         ContestExchange.RcvdIsClubMember. *)
       'TContestPennsylvaniaQP|S|not determined by reading',
       'TContestQuebecQP|S|not determined by reading',
       'TContestRDA|S|not determined by reading',
@@ -305,6 +324,56 @@ const
       its own set of orders. *)
    CLASS_TOKENS: array[0..1] of string = ('2A', '2O');
 
+   (* THE PER-CONTEST SAMPLES (#467, 2026-12-16) -- for the six contests (the RDAC was the seventh: see the header) the
+      generic set-up could not measure (UNBUILT in the 2026-12-15 run: every
+      value offered was refused, so nothing was learned). Each entry is
+
+        ClassName|MY COUNTRY|domestic countries|dom file|call|valid values|why
+
+      and an empty field keeps the generic answer: the session's K, the
+      countries the contest's DescribeSession states, its DomesticFileName,
+      the first domestic call, the file's aliases (FALLBACK_QTHS without one).
+      The invalid value is still the first of INVALID_QTHS. A sample changes
+      only the SESSION the contest is measured in, never the contest; the
+      verdicts in PINNED_CONTESTS stay as they are until a run moves them.
+      The 'why' is the rule the sample is built from, and is printed. *)
+   SAMPLE_MY_COUNTRY = 1;
+   SAMPLE_COUNTRIES = 2;
+   SAMPLE_DOM_FILE = 3;
+   SAMPLE_CALL = 4;
+   SAMPLE_VALUES = 5;
+   SAMPLE_WHY = 6;
+   CONTEST_SAMPLES: array[0..5] of string = (
+      (* ARRL DX: a W/VE entrant receives RST + POWER, which is no location
+         value (TContestARRLDXBase.ExchangeCarriesDomesticQTH is False there).
+         The location value is what a DX entrant receives, and that entrant
+         loads S48P14DC (DescribeSession, UsesDomesticFile). *)
+      'TContestARRLDXCW|DL||s48p14dc.dom|K1ABC|CT,ON|' +
+         'ARRL DX rules 4.2.1: W/VE stations send a signal report and their state or province; ' +
+         'measured at a DX entrant (MY COUNTRY DL), whose session loads S48P14DC',
+      'TContestARRLDXPhone|DL||s48p14dc.dom|K1ABC|CT,ON|' +
+         'ARRL DX rules 4.2.1: W/VE stations send a signal report and their state or province; ' +
+         'measured at a DX entrant (MY COUNTRY DL), whose session loads S48P14DC',
+      (* NEQP names its file in DescribeSession, not DomesticFileName. *)
+      'TContestNewEnglandQP|||neqso.dom|K1ABC||' +
+         'an entrant outside New England (no MY STATE) loads NEQSO (DescribeSession) and receives ' +
+         'RST + a New England county, state first (CTCAP)',
+      (* No list: ReadIOTAReference checks the shape only. *)
+      'TContestRSGBIOTA||||G4ABC|EU005,EU115|' +
+         'an island station sends RST + serial + its IOTA reference, continent and number ' +
+         '(ReadIOTAReference: EU005 or EU-005); no island list is loaded',
+      (* No list: GridFieldKey checks the shape only. *)
+      'TContestTOEC||||K1ABC|FN42,JO65|' +
+         'RST + a four-character grid square, the multiplier its two-letter field ' +
+         '(GridFieldKey); no grid list',
+      (* FoundContest's QSO-party head adds K, VE, KH6 and KL (Add_KVEKH6KL);
+         this party's DescribeSession states none, so without them K1ABC is DX
+         and the parser stores its country, never the county. *)
+      'TContestVirginiaQP||K,VE,KH6,KL||K1ABC||' +
+         '2026 VAQP rules: QSO number + Virginia County or Independent City from VA stations; ' +
+         'out of state, a va_cty county; countries as the QSO-party head adds them'
+      );
+
 (* ---------------------------------------------------------------------------
    THE PIN
    --------------------------------------------------------------------------- *)
@@ -352,6 +421,40 @@ begin
          Result := i;
          end;
       end;
+end;
+
+(* The index of aClassName's CONTEST_SAMPLES entry, or -1. *)
+function SampleIndexOf(const aClassName: string): integer;
+var
+   i: integer;
+begin
+   Result := -1;
+   for i := Low(CONTEST_SAMPLES) to High(CONTEST_SAMPLES) do
+      begin
+      if PinField(CONTEST_SAMPLES[i], 0) = aClassName then
+         begin
+         Result := i;
+         end;
+      end;
+end;
+
+(* One field of aClassName's sample, '' when it has none (or no entry). *)
+function SampleField(aSample: integer; aIndex: integer): string;
+begin
+   Result := '';
+   if aSample >= 0 then
+      begin
+      Result := PinField(CONTEST_SAMPLES[aSample], aIndex);
+      end;
+end;
+
+(* A comma-separated sample field as a list, the caller's to free. *)
+function CommaList(const aText: string): TStringList;
+begin
+   Result := TStringList.Create;
+   Result.StrictDelimiter := True;
+   Result.Delimiter := ',';
+   Result.DelimitedText := AnsiString(aText);
 end;
 
 (* ---------------------------------------------------------------------------
@@ -979,6 +1082,10 @@ var
    dxTemplate: string;
    leftOut: string;
    sessionFields: string;
+   (* THE CONTEST'S CONTEST_SAMPLES entry, -1 for none. *)
+   sample: integer;
+   sampleCountries: TStringList;
+   c: integer;
 begin
    Result := qoUnbuilt;
    aDetail := '';
@@ -1062,6 +1169,26 @@ begin
       begin
       domFile := domFile + '.dom';
       end;
+   (* A PER-CONTEST SAMPLE replaces the domestic countries and the file it
+      names; every other contest keeps the generic set-up. *)
+   sample := SampleIndexOf(aContest.ClassName);
+   if SampleField(sample, SAMPLE_COUNTRIES) <> '' then
+      begin
+      sampleCountries := CommaList(SampleField(sample, SAMPLE_COUNTRIES));
+      try
+         SetLength(countries, sampleCountries.Count);
+         for c := 0 to sampleCountries.Count - 1 do
+            begin
+            countries[c] := sampleCountries[c];
+            end;
+      finally
+         sampleCountries.Free;
+      end;
+      end;
+   if SampleField(sample, SAMPLE_DOM_FILE) <> '' then
+      begin
+      domFile := SampleField(sample, SAMPLE_DOM_FILE);
+      end;
    try
       SetUpSession(HandleOf(aContest), countries, domFile);
    except
@@ -1078,14 +1205,36 @@ begin
    controls := nil;
    try
    try
+      (* A SAMPLE'S ENTRANT COUNTRY replaces SetUpSession's K; RestoreSession
+         puts the saved country back. The active contest is rebuilt so its
+         Station is this entrant. *)
+      if SampleField(sample, SAMPLE_MY_COUNTRY) <> '' then
+         begin
+         Settings.My.DeriveCountry(SampleField(sample, SAMPLE_MY_COUNTRY));
+         ReleaseActiveContest;
+         end;
       (* THE FIELDS THE CONTEST RECEIVES AT THE SESSION'S STATION (a US one,
-         SetUpSession) -- where the station decides the exchange (ARRL DX)
-         this is what the engine parses, not the identity's answer. *)
+         SetUpSession, unless a sample states another) -- where the station
+         decides the exchange (ARRL DX) this is what the engine parses, not
+         the identity's answer. *)
       sessionFields := DeclaredFieldsText(ContestReceivedExchangeFields(ActiveContest(Contest)));
       aDetail := 'fields ' + fieldsText + '; ';
+      if sample >= 0 then
+         begin
+         aDetail := aDetail + 'per-contest sample: ' + SampleField(sample, SAMPLE_WHY) + '; ';
+         end;
       if (sessionFields <> DeclaredFieldsText(fields)) then
          begin
-         aDetail := aDetail + 'at the session''s US station the contest receives ' + sessionFields + '; ';
+         if SampleField(sample, SAMPLE_MY_COUNTRY) <> '' then
+            begin
+            aDetail := aDetail + 'at the session''s station (MY COUNTRY ' +
+                       SampleField(sample, SAMPLE_MY_COUNTRY) + ') the contest receives ' +
+                       sessionFields + '; ';
+            end
+         else
+            begin
+            aDetail := aDetail + 'at the session''s US station the contest receives ' + sessionFields + '; ';
+            end;
          end;
       domesticCallList := DomesticCalls(countries);
       if domesticCallList.Count > 0 then
@@ -1102,6 +1251,13 @@ begin
          aDetail := aDetail + 'station ' + call + ' [no domestic call: ' +
                     IntToStr(Length(countries)) + ' countries stated] ';
          end;
+      (* A SAMPLE'S CALL is the worked station its rule names. *)
+      if (SampleField(sample, SAMPLE_CALL) <> '')     and
+         (SampleField(sample, SAMPLE_CALL) <> call)   then
+         begin
+         call := SampleField(sample, SAMPLE_CALL);
+         aDetail := aDetail + '[sample call ' + call + '] ';
+         end;
 
       invalid := '';
       for i := Low(INVALID_QTHS) to High(INVALID_QTHS) do
@@ -1117,7 +1273,15 @@ begin
          Exit;
          end;
 
-      controls := ControlQTHs(domFile);
+      (* A SAMPLE'S VALID VALUES, where it states them; else the file's. *)
+      if SampleField(sample, SAMPLE_VALUES) <> '' then
+         begin
+         controls := CommaList(SampleField(sample, SAMPLE_VALUES));
+         end
+      else
+         begin
+         controls := ControlQTHs(domFile);
+         end;
       template := '';
       control := '';
       if FindShape(call, candidates, controls, mostControls, band, mode, t, control) then
@@ -1141,7 +1305,8 @@ begin
             end;
          aDetail := aDetail + ', ' + IntToStr(controls.Count) + ' valid values offered, at most ' +
                     IntToStr(mostControls) + ' each, file ''' + domFile + ''')';
-         if domFile = '' then
+         if (domFile = '')                                and
+            (SampleField(sample, SAMPLE_VALUES) = '')     then
             begin
             (* NOT A GUESS ABOUT WHY: the values offered are named, and they
                are the only sample this suite has for the %Q token. *)

@@ -100,14 +100,20 @@ type
     constructor Create;
     destructor Destroy; override;
 
-    procedure IncrementTotals(Band: BandType; Mode: ModeType; m: RemainingMultiplierType);
+    (* aWeight: the multiplier points the ONE mark is worth in the totals --
+      TContestBase.MultiplierWeight, passed by LOGDUPE.AddQSOToSheets (the
+      Gagarin Cup's cosmonauts count 2, 2026-12-16). 1 everywhere else. The
+      bits, the lists and the worked counts take no weight: a key is worked or
+      not. *)
+    procedure IncrementTotals(Band: BandType; Mode: ModeType; m: RemainingMultiplierType;
+                              aWeight: integer = 1);
     procedure ClearAllMults;
     procedure FillRemMultsBytes(rm: RemainingMultiplierType);
 
-    procedure SetZnMult(Zone: Word; Band: BandType; Mode: ModeType);
-    procedure SetDXMult(Cntr: Word; Band: BandType; Mode: ModeType);
-    procedure SetPxMult(const Prfx: string; Band: BandType; Mode: ModeType);
-    procedure SetDmMult(const Dom: string; Band: BandType; Mode: ModeType);
+    procedure SetZnMult(Zone: Word; Band: BandType; Mode: ModeType; aWeight: integer = 1);
+    procedure SetDXMult(Cntr: Word; Band: BandType; Mode: ModeType; aWeight: integer = 1);
+    procedure SetPxMult(const Prfx: string; Band: BandType; Mode: ModeType; aWeight: integer = 1);
+    procedure SetDmMult(const Dom: string; Band: BandType; Mode: ModeType; aWeight: integer = 1);
 
     function IsZnMult(Zone: Word; Band: BandType; Mode: ModeType): boolean;
     (* THE ZONES THE REMAINING-MULTS WINDOW LISTS, in order -- issue 267.
@@ -169,26 +175,27 @@ begin
   inherited Destroy;
 end;
 
-procedure TMultsObject.IncrementTotals(Band: BandType; Mode: ModeType; m: RemainingMultiplierType);
+procedure TMultsObject.IncrementTotals(Band: BandType; Mode: ModeType; m: RemainingMultiplierType;
+  aWeight: integer);
 begin
   // MTotals mode dim is CW..Both; FM (ordinal 5) is outside it -> remap to
   // Phone (FM counts as Phone) so MTotals[Band, FM, m] is not out of bounds.
   Mode := DupeSlot(Mode);
-  inc(MTotals[Band, Mode, m]);
+  inc(MTotals[Band, Mode, m], aWeight);
 
   if Mode <> Both then
      begin
-     inc(MTotals[Band, Both, m]);
+     inc(MTotals[Band, Both, m], aWeight);
      end;
 
   if Band <> AllBands then
      begin
-     inc(MTotals[AllBands, Mode, m]);
+     inc(MTotals[AllBands, Mode, m], aWeight);
      end;
 
    if ((Mode <> Both) and (Band <> AllBands)) then
       begin
-      inc(MTotals[AllBands, Both, m]);
+      inc(MTotals[AllBands, Both, m], aWeight);
       end;
 end;
 
@@ -268,7 +275,7 @@ begin
      end;
 end;
 
-procedure TMultsObject.SetZnMult(Zone: Word; Band: BandType; Mode: ModeType);
+procedure TMultsObject.SetZnMult(Zone: Word; Band: BandType; Mode: ModeType; aWeight: integer);
 begin
   Mode := DupeSlot(Mode);   // FM shares the Phone slot (TDupesArray is CW..NoMode)
   if not (Zone in [0..ZoneMultArraySize]) then
@@ -279,10 +286,10 @@ begin
   ZoneMultsArray[Zone][Both] := ZoneMultsArray[Zone][Both] or (1 shl Ord(Band));
   ZoneMultsArray[Zone][Mode] := ZoneMultsArray[Zone][Mode] or (1 shl Ord(AllBands));
   ZoneMultsArray[Zone][Both] := ZoneMultsArray[Zone][Both] or (1 shl Ord(AllBands));
-  IncrementTotals(Band, Mode, rmZone);
+  IncrementTotals(Band, Mode, rmZone, aWeight);
 end;
 
-procedure TMultsObject.SetDXMult(Cntr: Word; Band: BandType; Mode: ModeType);
+procedure TMultsObject.SetDXMult(Cntr: Word; Band: BandType; Mode: ModeType; aWeight: integer);
 begin
   Mode := DupeSlot(Mode);   // FM shares the Phone slot (TDupesArray is CW..NoMode)
   if Cntr >= CTY.ctyNumberCountries then
@@ -294,22 +301,22 @@ begin
   DXMultsArray[Cntr][Both] := DXMultsArray[Cntr][Both] or (1 shl Ord(Band));
   DXMultsArray[Cntr][Mode] := DXMultsArray[Cntr][Mode] or (1 shl Ord(AllBands));
   DXMultsArray[Cntr][Both] := DXMultsArray[Cntr][Both] or (1 shl Ord(AllBands));
-  IncrementTotals(Band, Mode, rmDX);
+  IncrementTotals(Band, Mode, rmDX, aWeight);
 end;
 
-procedure TMultsObject.SetPxMult(const Prfx: string; Band: BandType; Mode: ModeType);
+procedure TMultsObject.SetPxMult(const Prfx: string; Band: BandType; Mode: ModeType; aWeight: integer);
 begin
   // (dropped the ShortString null-terminator Prfx[Ord(Prfx[0])+1]:=#0 -- a native
   //  string carries its own length, and uSortedStringList.AddString now takes a string.)
   PrfList.AddString(Prfx, Band, Mode, False);
-  IncrementTotals(Band, Mode, rmPrefix);
+  IncrementTotals(Band, Mode, rmPrefix, aWeight);
 end;
 
-procedure TMultsObject.SetDmMult(const Dom: string; Band: BandType; Mode: ModeType);
+procedure TMultsObject.SetDmMult(const Dom: string; Band: BandType; Mode: ModeType; aWeight: integer);
 begin
   // (dropped the ShortString null-terminator; native string + uSortedStringList.AddString(string).)
   DomList.AddString(Dom, Band, Mode, False);
-  IncrementTotals(Band, Mode, rmDomestic);
+  IncrementTotals(Band, Mode, rmDomestic, aWeight);
 end;
 
 function TMultsObject.IsZnMult(Zone: Word; Band: BandType; Mode: ModeType): boolean;

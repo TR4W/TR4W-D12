@@ -194,8 +194,11 @@ begin
    CheckTrue(ContestCreditsMode(identity, Digital, eRTTY), 'RTTY is credited');
    CheckTrue(ContestCreditsMode(identity, Digital, eRTTY_R), 'reverse RTTY is credited');
    CheckTrue(ContestCreditsMode(identity, Digital, ePSK63), 'BPSK63 is credited');
-   CheckTrue(ContestCreditsMode(identity, Digital, eNoMode), 'digital with no submode is credited');
-   CheckTrue(ContestCreditsMode(identity, Digital, eData), 'generic data is credited');
+   CheckTrue(ContestCreditsMode(identity, Digital, eNoMode),
+             'digital with no submode is credited (historically RTTY, NY4I 2026-12-16)');
+   CheckFalse(ContestCreditsMode(identity, Digital, eData), 'generic data is not (FT8 and the like)');
+   CheckFalse(ContestCreditsMode(identity, Digital, eData_R), 'DATA-R is not');
+   CheckFalse(ContestCreditsMode(identity, Digital, eData_FM), 'DATA-FM is not: RTTY is never FM');
    CheckFalse(ContestCreditsMode(identity, Digital, ePSK31), 'PSK31 is not');
    CheckFalse(ContestCreditsMode(identity, Digital, eFT8), 'FT8 is not');
    CheckFalse(ContestCreditsMode(identity, Digital, eFT4), 'FT4 is not');

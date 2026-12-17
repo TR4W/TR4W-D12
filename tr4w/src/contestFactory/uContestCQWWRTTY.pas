@@ -148,10 +148,11 @@ type
          3.5, 7, 14, 21 and 28 MHz), DXLog's CQWWRTTY and WA7BNM 130 agree:
          80, 40, 20, 15 and 10 m -- no 160 m, unlike the CW and SSB
          runnings, which is one more reason it is not on their family base.
-         RTTY only: a Digital record whose submode is RTTY, or unknown
-         (eNoMode, the generic eData -- an old import is never proven
-         off-mode, design 8.2v and Q120(b)). FT8, FT4, PSK and every non-
-         digital mode are automatic X-QSOs. *)
+         RTTY only: a Digital record the shared
+         uContestBase.DigitalSubmodeIsRTTY credits as RTTY (NY4I,
+         2026-12-16: the generic data modes are not RTTY). FT8, FT4, PSK,
+         eData, eData_R, eData_FM and every non-digital mode are automatic
+         X-QSOs. *)
       function UsesBand(aBand: BandType): boolean; override;
       function UsesMode(aMode: ModeType; aExtMode: ExtendedModeType): boolean; override;
    public
@@ -447,7 +448,7 @@ end;
 function TContestCQWWRTTY.UsesMode(aMode: ModeType; aExtMode: ExtendedModeType): boolean;
 begin
    Result := (aMode = Digital) and
-             (aExtMode in [eNoMode, eData, eData_R, eRTTY, eRTTY_R]);
+             DigitalSubmodeIsRTTY(aExtMode);
 end;
 
 (* CQ WW RTTY (issue 464, 2026-12-14): the report once, then the zone twice

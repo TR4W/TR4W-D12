@@ -5123,17 +5123,23 @@ end;
 
 (* THE CONTEST'S WARNING FOR THE RADIO'S FREQUENCY, AS A NOTICE -- M9b.
 
-  Was WagCheck: `if Contest = WAG` at the call site and WAG's seven kHz
-  windows here (n4af, 4.31.4 / 4.90.3). Where a sponsor wants no QSO is the
+  Was WagCheck: `if Contest = WAG` at the call site and WAG's kHz windows
+  here (n4af, 4.31.4 / 4.90.3). Where a sponsor wants no QSO is the
   contest's, so the windows and the words are
   TContestBase.CallEntryFrequencyWarning; what stays here is the UI's half --
-  which radio, and how a warning is shown. *)
+  which radio, which mode, and how a warning is shown.
+
+  THE MODE IS ActiveMode (2026-12-16, WAG's segments differ by mode): the
+  mode the rest of the main window reads. uRadioPolling sets it from the
+  active radio's filtered status and never to NoMode (the radio's own
+  CurrentStatus.Mode can be NoMode before it reports). It can lag the
+  frequency read here by one poll. *)
 procedure ShowCallEntryFrequencyWarning;
 var
   warning: string;
 begin
   warning := ContestIdentity(Contest).CallEntryFrequencyWarning(
-                ActiveRadioPtr.CurrentStatus.Freq div 1000);
+                ActiveRadioPtr.CurrentStatus.Freq div 1000, ActiveMode);
   if warning <> '' then
      begin
      QuickDisplay(warning);
@@ -10073,6 +10079,12 @@ begin
   if ColumnsArray[logColNumberReceive].Enable then
      begin
      elviText := AnsiString(ReceivedNumberTextOf(RXData));
+     (* THE CLUB MEMBER'S MARK (log schema 17, RcvdIsClubMember) follows the
+       number it was sent after, as the sponsor writes it (the PCC's 001M). *)
+     if (elviText <> '') and RXData.RcvdIsClubMember then
+        begin
+        elviText := elviText + 'M';
+        end;
      if elviText <> '' then
         begin
         elviCol := ColumnsArray[logColNumberReceive].pos;

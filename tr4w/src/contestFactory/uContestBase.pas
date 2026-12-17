@@ -2751,6 +2751,37 @@ type
       function AdditionalDomesticMultiplierKey(const aQso: ContestExchange;
                                                out aKey: string): boolean; virtual;
 
+      (* HOW MANY MULTIPLIER POINTS THE KEY aQso CREDITS IN aKind IS WORTH --
+         2026-12-16, the Yuri Gagarin contest (rules.txt lines 214-217: a QSO
+         with a cosmonaut "on each band and each mode scores 2 multiplier
+         points"; every other multiplier counts 1).
+
+         THE SHEET STILL MARKS A KEY ONCE: the weight is what that one mark
+         adds to the totals (uMults.IncrementTotals through the Set*Mult
+         routines, from LOGDUPE.AddQSOToSheets -- the one routine live entry,
+         the log's load, the rescore and a peer's QSO all reach), and what
+         the per-QSO readers count for a stored flag
+         (LOGDUPE.StoredMultiplierFlagCount: the UDP <ismultiplierN> fields,
+         the hourly report's Mults column). Nothing is stored. The bits, the
+         lists, the worked counts and the remaining-multipliers window are
+         untouched: a key is worked or not.
+
+         IT MUST BE A FUNCTION OF THE KEY THE QSO CREDITS IN aKind, AND OF
+         NOTHING ELSE. Only the first QSO of a key adds to the totals; if two
+         QSOs with the same key could weigh differently, the total would
+         depend on log order. A weight that needs another fact puts that fact
+         into the key first.
+
+         A zero weight is not this answer's to give: a QSO that earns nothing
+         is CountsAsMultiplier's. ContestMultiplierWeight treats anything
+         below 1 as 1.
+
+         THE BASE ANSWERS 1 for every kind, and so does every contest but the
+         Gagarin Cup (rmPrefix, the cosmonauts' codes CG and CV) -- pinned
+         over the registry by uTestGagarinCup. *)
+      function MultiplierWeight(const aQso: ContestExchange;
+                                aKind: RemainingMultiplierType): integer; virtual;
+
       (* THE DX MULTIPLIER KEY A QSO EARNS IN THIS CONTEST -- M11 S4,
          2026-10-14 (docs/CONTEST_FACTORY_M11_PLAN.md S4).
 
@@ -4367,13 +4398,16 @@ type
          does not. (MainUnit's log columns render it.) *)
       property PowerFieldIsFOCNumber: boolean read GetPowerFieldIsFOCNumber;
 
-      (* THE WARNING CALL ENTRY SHOWS FOR THE RADIO'S FREQUENCY, IN kHz, or ''
-         for none -- M9b. A sponsor that confines its contest to part of a
-         band says where; WAG's manager asked for the warning (n4af). The base
-         has none. MainUnit asks it as a call is typed and shows the answer as
-         a notice; the words are the contest's, read when asked so a loaded
+      (* THE WARNING CALL ENTRY SHOWS FOR THE RADIO'S FREQUENCY, IN kHz, AND
+         THE MAIN WINDOW'S MODE, or '' for none -- M9b; the mode since
+         2026-12-16, because a sponsor's no-contest segment can differ by mode
+         (WAG 2026). A sponsor that confines its contest to part of a band
+         says where; WAG's manager asked for the warning (n4af). The base has
+         none. MainUnit asks it as a call is typed and shows the answer as a
+         notice; the words are the contest's, read when asked so a loaded
          translation reaches the screen. *)
-      function CallEntryFrequencyWarning(aFreqKHz: integer): string; virtual;
+      function CallEntryFrequencyWarning(aFreqKHz: integer;
+                                         aMode: ModeType): string; virtual;
 
       (* WHAT THE OPERATOR SHOULD BE TOLD WHEN THE CONTEST IS OPENED, or ''
          for nothing -- issue 270 (NY4I, 2026-11-19: a stale operator-supplied
@@ -4385,6 +4419,20 @@ type
          now, from the engine: a class reads no clock, and this answer is
          display only -- no rule is decided by it. THE BASE SAYS NOTHING. *)
       function ContestOpenNotice(aCurrentYear: integer): string; virtual;
+
+      (* WHAT AN ENTRANT OUTSIDE THE HOST AREA IS TOLD when a typed QTH is a
+         place the contest knows but may not be worked from there -- 2026-12-16
+         (the Virginia QSO Party: "work Virginia counties and cities only").
+         Asked by the engine's parser refusal (LOGSTUFF.RefuseDomesticQTH,
+         reason dqrHostAreaOnly, of the active contest) and by the party
+         base's own host-area refusal (TContestStateQSOPartyBase.
+         OutOfStateRefusalText), so the two say the same thing. '' -- THE
+         BASE, and every contest but Virginia -- keeps the shared words: the
+         engine's 'Improper domestic QTH!! (NC: work VA stations only)' and
+         the party base's SExchangeOutOfStateWorksHostOnly. The rule is not
+         changed by an answer, only its words. Pinned over the registry by
+         uTestContestVirginiaQP. *)
+      function HostAreaRefusalText: string; virtual;
 
       (* Hands the contest the station it is operating as.
 
@@ -4844,6 +4892,16 @@ function DomesticMultiplierIsDX(const aMultiplier: string): boolean;
 function DomesticMultiplierIsHostState(const aMultiplier: string;
                                        const aHostState: string): boolean;
 
+(* A RECEIVED WORD REFUSED BY A CONTEST'S WORD RULE (NY4I's received-exchange
+   rulings, 2026-12-16): aMessage goes in aErrorMessage and aWord is marked
+   through the session's MarkRefusedWord when it has one. The one statement
+   of the refusal a class's ParseReceivedExchange makes before its format's
+   parse -- the class answers False itself. *)
+procedure RefuseReceivedWord(const aSession: TReceivedExchangeSession;
+                             const aWord: string;
+                             const aMessage: string;
+                             out aErrorMessage: string);
+
 type
    (* A SET OF SUBMODES -- what a contest's DigitalSubmodeAllowed list is. *)
    TExtendedModeSet = set of ExtendedModeType;
@@ -4855,6 +4913,15 @@ const
 
    (* RTTY, normal or reversed: one mode to every sponsor that names RTTY. *)
    RTTY_SUBMODES: TExtendedModeSet = [eRTTY, eRTTY_R];
+
+   (* A DIGITAL QSO WITH NO SUBMODE RECORDED IS RTTY -- NY4I, 2026-12-16: a
+      Digital QSO with no extended mode was historically RTTY (and an ADIF
+      import resolves MODE RTTY to eRTTY anyway), so DigitalSubmodeIsRTTY
+      credits eNoMode. Its own line because it is a separate ruling from
+      RTTY_SUBMODES, not a submode. ContestCreditsModeKey (the dupe sheet,
+      the totals, the need-multiplier hint) also asks UsesMode with eNoMode,
+      so an RTTY contest relies on it there. *)
+   RTTY_UNRECORDED_SUBMODE: TExtendedModeSet = [eNoMode];
 
    (* THE FT MODES -- FT8, FT4 and FT2: the call-and-grid modes that cannot
       carry a QSO party's exchange. NY4I, issues 88 and 122 (2026-11-19):
@@ -4915,10 +4982,43 @@ function ModeIsCWOrSSB(aMode: ModeType; aExtMode: ExtendedModeType): boolean;
 function DigitalSubmodeAllowed(aExtMode: ExtendedModeType;
                                const aAllowed: TExtendedModeSet): boolean;
 
+(* IS THIS DIGITAL SUBMODE CREDITED AS RTTY? -- the ONE answer every RTTY
+   contest's UsesMode and the RY Cabrillo column ask (NY4I, 2026-12-16: "RTTY
+   will NEVER be FM", and "eData is for items like FT8, etc. We use the
+   extended mode of RTTY for RTTY."). RTTY_SUBMODES (eRTTY, eRTTY_R) plus
+   RTTY_UNRECORDED_SUBMODE (eNoMode: historically RTTY, NY4I 2026-12-16).
+
+   NOT DigitalSubmodeAllowed(aExtMode, RTTY_SUBMODES): that helper always
+   passes the generic data modes eData, eData_R and eData_FM, which suits a
+   contest that takes any digital mode but credited an FT8 (eData) or a
+   packet (eData_FM) QSO as RTTY. A live RTTY QSO made with the radio in
+   DATA-R (eData_R) is therefore NOT credited as RTTY here: the operator's
+   submode must say RTTY. The caller tests aMode = Digital itself. *)
+function DigitalSubmodeIsRTTY(aExtMode: ExtendedModeType): boolean;
+
+(* THE CABRILLO MODE COLUMN OF A CONTEST WHOSE SPONSOR SAYS EVERY RTTY QSO IS
+   'RY' -- the ARRL RTTY Roundup (rule 2.4, "In the Cabrillo formatted log,
+   contacts must be coded as RY (RTTY)") and the BARTG RTTY and Sprint ("use
+   Cabrillo mode code RY in your log"), and the URC DX RTTY (the sponsor's
+   sample QSO lines). RY for a Digital QSO whose submode the contest credits
+   as RTTY -- DigitalSubmodeIsRTTY, the same test such a class's UsesMode
+   asks. Every other QSO is the base's column (FormatCabrilloMode, no phone
+   override), so an FT8, PSK31 or generic data (eData, eData_R, eData_FM)
+   QSO -- an X-QSO in such a contest -- still writes DG, and CW and phone are
+   unchanged. The shared formatter alone writes DG for eRTTY_R.
+   A class calls it from its own CabrilloModeString. *)
+function CabrilloModeCreditedRTTYAsRY(aMode: ModeType;
+                                      aExtMode: ExtendedModeType): string;
+
 (* THE NOTICE aContest GIVES WHEN IT IS OPENED -- see
    TContestBase.ContestOpenNotice (issue 270). nil (no contest) says
    nothing. *)
 function ContestOpenNoticeOf(aContest: TContestBase; aCurrentYear: integer): string;
+
+(* THE CONTEST'S OWN WORDS FOR A HOST-AREA REFUSAL -- see
+   TContestBase.HostAreaRefusalText. nil (no contest) says '' -- the shared
+   words. *)
+function ContestHostAreaRefusalText(aContest: TContestBase): string;
 
 (* THE CATEGORY-MODE aContest OFFERS FIRST -- see
    TContestBase.DefaultCategoryMode. nil (no contest) is cmUNSET; a contest
@@ -4955,6 +5055,14 @@ function ContestPrefixSheetKey(aContest: TContestBase;
 function ContestAdditionalDomesticMultiplierKey(aContest: TContestBase;
                                                 const aQso: ContestExchange;
                                                 out aKey: string): boolean;
+
+(* THE MULTIPLIER POINTS aQso'S KEY IN aKind IS WORTH IN aContest -- see
+   TContestBase.MultiplierWeight. nil (the classless DUMMYCONTEST) answers 1,
+   and so does any answer below 1: a QSO that earns nothing is
+   CountsAsMultiplier's, never a zero weight. *)
+function ContestMultiplierWeight(aContest: TContestBase;
+                                 const aQso: ContestExchange;
+                                 aKind: RemainingMultiplierType): integer;
 
 (* THE DX MULTIPLIER KEY aQso EARNS IN aContest -- see
    TContestBase.DXMultiplierKey. nil answers False, leaving the DX QTH as it
@@ -6163,11 +6271,43 @@ begin
              UnicodeSameText(Trim(aMultiplier), Trim(aHostState));
 end;
 
+procedure RefuseReceivedWord(const aSession: TReceivedExchangeSession;
+                             const aWord: string;
+                             const aMessage: string;
+                             out aErrorMessage: string);
+begin
+   aErrorMessage := aMessage;
+   if Assigned(aSession.MarkRefusedWord) then
+      begin
+      aSession.MarkRefusedWord(aWord);
+      end;
+end;
+
 function DigitalSubmodeAllowed(aExtMode: ExtendedModeType;
                                const aAllowed: TExtendedModeSet): boolean;
 begin
    Result := (aExtMode in [eNoMode, eData, eData_R, eData_FM]) or
              (aExtMode in aAllowed);
+end;
+
+function DigitalSubmodeIsRTTY(aExtMode: ExtendedModeType): boolean;
+begin
+   Result := (aExtMode in RTTY_SUBMODES) or
+             (aExtMode in RTTY_UNRECORDED_SUBMODE);
+end;
+
+function CabrilloModeCreditedRTTYAsRY(aMode: ModeType;
+                                      aExtMode: ExtendedModeType): string;
+begin
+   if (aMode = Digital) and
+      DigitalSubmodeIsRTTY(aExtMode) then
+      begin
+      Result := 'RY';
+      end
+   else
+      begin
+      Result := FormatCabrilloMode(aMode, aExtMode, False);
+      end;
 end;
 
 function ModeIsCWOrSSB(aMode: ModeType; aExtMode: ExtendedModeType): boolean;
@@ -6197,6 +6337,18 @@ begin
    else
       begin
       Result := aContest.ContestOpenNotice(aCurrentYear);
+      end;
+end;
+
+function ContestHostAreaRefusalText(aContest: TContestBase): string;
+begin
+   if aContest = nil then
+      begin
+      Result := '';
+      end
+   else
+      begin
+      Result := aContest.HostAreaRefusalText;
       end;
 end;
 
@@ -6261,6 +6413,21 @@ begin
    else
       begin
       Result := aContest.AdditionalDomesticMultiplierKey(aQso, aKey);
+      end;
+end;
+
+function ContestMultiplierWeight(aContest: TContestBase;
+                                 const aQso: ContestExchange;
+                                 aKind: RemainingMultiplierType): integer;
+begin
+   Result := 1;
+   if aContest <> nil then
+      begin
+      Result := aContest.MultiplierWeight(aQso, aKind);
+      end;
+   if Result < 1 then
+      begin
+      Result := 1;
       end;
 end;
 
@@ -8414,6 +8581,13 @@ begin
    Result := False;
 end;
 
+function TContestBase.MultiplierWeight(const aQso: ContestExchange;
+                                       aKind: RemainingMultiplierType): integer;
+begin
+   (* Every multiplier counts one -- see the declaration. *)
+   Result := 1;
+end;
+
 function TContestBase.DXMultiplierKey(const aQso: ContestExchange;
                                       out aKey: DXMultiplierString): boolean;
 begin
@@ -9679,13 +9853,20 @@ begin
    Result := False;
 end;
 
-function TContestBase.CallEntryFrequencyWarning(aFreqKHz: integer): string;
+function TContestBase.CallEntryFrequencyWarning(aFreqKHz: integer;
+                                                aMode: ModeType): string;
 begin
    Result := '';
 end;
 
 function TContestBase.ContestOpenNotice(aCurrentYear: integer): string;
 begin
+   Result := '';
+end;
+
+function TContestBase.HostAreaRefusalText: string;
+begin
+   (* The shared words -- see the declaration. *)
    Result := '';
 end;
 

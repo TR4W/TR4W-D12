@@ -356,7 +356,7 @@ end;
 
 const
    (* Every code, in the order a row is matched against them. *)
-   ALL_CODES = '.-qdnouazc2riegk';
+   ALL_CODES = '.-qdnouazc2riegkvbjlmxZNPSBI';
 
 (* What code aCode says the program did with row aRow, given the parser a
    plain exchange reaches (aHelper) and the contest's host state.
@@ -388,7 +388,94 @@ const
         issue 57: 2025 rule 4, "RS(T) + Four character grid square"). No
         battery row holds a grid, so every row is a refusal; an accepted grid
         row (the QTH cut to four, the oblast from the call) is not encoded
-        here and names itself if one is ever added *)
+        here and names itself if one is ever added
+     v  nothing parsed: a word that is no RS(T), serial, NM or DOK is
+        refused with SExchangeImproperDOKOrSerial (WAG, DARC Christmas,
+        DARC 10 m; NY4I, 2026-12-16)
+     b  nothing parsed: a word that is no power (digits, T A U N, ending K
+        or KW) is refused with SExchangeImproperARRLDXPower (ARRL DX at a
+        W/VE entrant; NY4I, 2026-12-16)
+     j  nothing parsed: a word that is no serial or AC member number is
+        refused with SExchangeImproperArktikaMember (Arktika Spring)
+     l  nothing parsed: a word that is no serial, 123M or 123/M is refused
+        with SExchangeImproperPCCSerial (the PCC)
+     m  nothing parsed: a word that is no RS(T), domestic key or continent
+        is refused with SExchangeImproperLABREStateOrContinent (LABRE)
+     x  the plain parse, then refused unless the QTH it left is DX or a key
+        the domestic table knows other than VA, with
+        SExchangeImproperVAQPLocation (the Virginia QSO Party in state)
+     y  as 'o', with SExchangeOutOfStateWorksVirginiaCountiesOnly (the
+        Virginia QSO Party out of state)
+     Z  the plain parse ON A COPY; a text of digits and blanks (the format's
+        zone arm) is then refused with TC_IMPROPERZONENUMBER unless the zone
+        it left is an ITU zone 1 to 90 -- the stub fills no zone, so it never
+        is; a refusal or a failed parse writes nothing into the QSO (the
+        Gagarin Cup, NY4I 2026-12-16: "an ITU zone 1-90 or a gc.dom code")
+     THE CWT'S RULE (NY4I, 2026-12-16; uTestContestCWOps holds it through
+     the real engine) -- the words read by kind before the format's parse:
+     N  nothing parsed: SExchangeCWTNeedsLocationOrMember (no name, or a name
+        alone from a W/VE call, or numbers alone)
+     P  the plain parse of the text with the worked call's country appended
+        (a DX station's name alone: its prefix is implied from the call)
+     S  the plain parse of the two words swapped (a member number and one
+        letter word: the word is the name, read first)
+     B  nothing parsed: SExchangeCWTMemberOrLocation (a member number beside
+        two or more letter words, one of them a location)
+     I  nothing parsed: the second word named by SExchangeImproperCWTWord (no
+        member number and no word a location) *)
+(* THE TEXT IS DIGITS AND BLANKS -- the Gagarin Cup's zone arm, spelled out
+   here, not asked of the class. True for '' too, as the class's loop is. *)
+function StringIsDigitsAndBlanks(const aText: string): boolean;
+var
+   index: integer;
+begin
+   Result := True;
+   for index := 1 to Length(aText) do
+      begin
+      if (aText[index] <> ' ') and
+         ((aText[index] < '0') or (aText[index] > '9')) then
+         begin
+         Result := False;
+         Exit;
+         end;
+      end;
+end;
+
+(* THE WORDS OF aText, blank-separated. The caller frees the list. *)
+function TextWords(const aText: string): TStringList;
+begin
+   Result := TStringList.Create;
+   Result.Delimiter := ' ';
+   Result.StrictDelimiter := True;
+   Result.DelimitedText := Trim(aText);
+end;
+
+(* A TWO-WORD TEXT READ THE OTHER WAY ROUND -- code S. *)
+function SwappedTwoWords(const aText: string): string;
+var
+   words: TStringList;
+begin
+   words := TextWords(aText);
+   try
+      Result := words[1] + ' ' + words[0];
+   finally
+      words.Free;
+   end;
+end;
+
+(* THE SECOND WORD OF aText -- code I. *)
+function SecondWord(const aText: string): string;
+var
+   words: TStringList;
+begin
+   words := TextWords(aText);
+   try
+      Result := words[1];
+   finally
+      words.Free;
+   end;
+end;
+
 function ExpectedOutcome(aCode: char; const aHelper: string;
                          const aHostState: string; aRow: integer): string;
 var
@@ -447,6 +534,13 @@ begin
          PinBehaviour(aHelper, RowText(aRow), exch);
          ok := False;
          msg := Format(SExchangeOutOfStateWorksHostOnly, [aHostState]);
+         end;
+      'y':
+         begin
+         (* 'o' in the Virginia QSO Party's words. *)
+         PinBehaviour(aHelper, RowText(aRow), exch);
+         ok := False;
+         msg := SExchangeOutOfStateWorksVirginiaCountiesOnly;
          end;
       'p', 'w':
          begin
@@ -532,6 +626,85 @@ begin
                end;
             end;
          end;
+      'v':
+         begin
+         (* Refused before any parse; exch stays the row's own. *)
+         ok := False;
+         msg := SExchangeImproperDOKOrSerial;
+         end;
+      'b', 'j', 'l', 'm':
+         begin
+         (* Refused before any parse; exch stays the row's own. *)
+         ok := False;
+         case aCode of
+            'b':
+               begin
+               msg := SExchangeImproperARRLDXPower;
+               end;
+            'j':
+               begin
+               msg := SExchangeImproperArktikaMember;
+               end;
+            'l':
+               begin
+               msg := SExchangeImproperPCCSerial;
+               end;
+            else
+               begin
+               msg := SExchangeImproperLABREStateOrContinent;
+               end;
+         end;
+         end;
+      'x':
+         begin
+         ok := PinBehaviour(aHelper, RowText(aRow), exch);
+         if ok and
+            (string(exch.QTHString) <> 'DX') and
+            ((string(exch.QTHString) = 'VA') or
+             (not PinIsDomesticQTH(string(exch.QTHString)))) then
+            begin
+            ok := False;
+            msg := SExchangeImproperVAQPLocation;
+            end;
+         end;
+      'Z':
+         begin
+         copied := exch;
+         ok := PinBehaviour(aHelper, RowText(aRow), copied);
+         if ok and
+            StringIsDigitsAndBlanks(RowText(aRow)) and
+            ((copied.Zone < 1) or (copied.Zone > 90)) then
+            begin
+            ok := False;
+            msg := string(TC_IMPROPERZONENUMBER);
+            end;
+         if ok then
+            begin
+            exch := copied;
+            end;
+         end;
+      'N':
+         begin
+         msg := SExchangeCWTNeedsLocationOrMember;
+         end;
+      'P':
+         begin
+         ok := PinBehaviour(aHelper,
+                            RowText(aRow) + ' ' + BATTERY_CALL[aRow mod CALLS].Country,
+                            exch);
+         end;
+      'S':
+         begin
+         ok := PinBehaviour(aHelper, SwappedTwoWords(RowText(aRow)), exch);
+         end;
+      'B':
+         begin
+         msg := SExchangeCWTMemberOrLocation;
+         end;
+      'I':
+         begin
+         msg := Format(SExchangeImproperCWTWord, [SecondWord(RowText(aRow))]);
+         end;
    else
       begin
       msg := '<unknown code ' + aCode + '>';
@@ -546,7 +719,8 @@ end;
 
 (* THE PARSER A PLAIN EXCHANGE REACHES, per contest and station. '' for a
    contest that names none: the classless DUMMYCONTEST, and the two that
-   choose by the text (Arktika Spring, the PCC). *)
+   choose by the text (Arktika Spring) or take a mark off first (the PCC,
+   whose plain parse is ParseRSTQSONumber since log schema 17 -- code q). *)
 function PinnedHelper(aContest: ContestType; aStation: TPinStation): string;
 
 begin
@@ -557,7 +731,8 @@ begin
 
       (* No parser of its own: the classless contest, and the two that
 
-         choose one by the text (Arktika Spring, the PCC). *)
+         choose one by the text (Arktika Spring), and the PCC, whose plain parse
+         follows taking the member's mark off (log schema 17). *)
 
       DUMMYCONTEST, ARKTIKA_SPRING, PCC:
 
@@ -1267,6 +1442,11 @@ const
       the host-state station, which works everyone. *)
    CODES_OUT_OF_STATE  = '......oooooooooooooooooo............oooooo..................oooooo';
 
+   (* THE SAME RULE IN THE VIRGINIA QSO PARTY'S WORDS (NY4I, 2026-12-16): the
+      rows 'o' refuses, refused with SExchangeOutOfStateWorksVirginiaCountiesOnly
+      ('y') -- TContestVirginiaQP.HostAreaRefusalText. *)
+   CODES_VAQP_OUT_OF_STATE = '......yyyyyyyyyyyyyyyyyy............yyyyyy..................yyyyyy';
+
    (* THE SAME RULE IN THE TWO MULTI-STATE PARTIES -- Q107 (NY4I,
       2026-10-16): outside the 7th area ('p') or New England ('w') an accepted
       exchange whose QTH the domestic table does not know is refused, through
@@ -1284,9 +1464,6 @@ const
    (* IARU: a member society's one word gets the zone from the call. *)
    CODES_IARU          = 'zzzzzz............zzzzzz..........................................';
 
-   (* LABRE: a PY station sends a state. *)
-   CODES_LABRE         = '..d.....d.....d.....d.....d.....d.....d.....d.....d.....d.....d...';
-
    (* RAC: a VE0 station sends a serial. *)
    CODES_RAC           = '.q.....q.....q.....q.....q.....q.....q.....q.....q.....q.....q....';
 
@@ -1296,16 +1473,39 @@ const
    (* The UA4W Championship: an accepted QTH is the domestic QTH. *)
    CODES_UA4W          = '......cccccccccccccccccccccccccccccccccccc............cccccccccccc';
 
-   (* Arktika Spring: digits and blanks are a serial, anything else a QTH. *)
-   CODES_ARKTIKA       = 'ddddddqqqqqqqqqqqqddddddddddddddddddddddddddddddddddddddddddqqqqqq';
-
-   (* The PCC: digits alone are a serial, anything else a QTH. *)
-   CODES_PCC           = 'ddddddddddddqqqqqqddddddddddddddddddddddddddddddddddddddddddqqqqqq';
-
    (* IN7QPNE: an accepted exchange is parsed again for the party its
       county names (the stub's INMAR, Indiana's), else refused -- no roster
       station is in a party. *)
    CODES_IN7QPNE       = '......rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr222222......rrrrrrrrrrrr';
+   (* THE DARC CONTESTS (NY4I, 2026-12-16): every word is RS(T), a serial, NM
+      or a DOK. 'ARRL' and 'INMAR' read as special DOKs (3 to 8 characters
+      with a letter); 'CT', 'A', '!!!' and the over-long word are refused. *)
+   CODES_DARC          = '........................vvvvvvvvvvvvvvvvvv......vvvvvvvvvvvv......';
+   (* NY4I'S RULINGS OF 2026-12-16 -- each a word rule ahead of the format's
+      parse, so a refused row parses nothing. HAND-COMPUTED from the rules,
+      row by row; not yet run. *)
+   (* ARRL DX at a W/VE entrant: every word a power. 'ARRL' through the
+      over-long word each hold a letter outside T A U N (K/KW at the end). *)
+   CODES_ARRLDX_POWER  = '..................bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb......';
+   (* Arktika Spring: every word a serial or AC + digits. *)
+   CODES_ARKTIKA_MEMBER = 'ddddddqqqqqqqqqqqqjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjqqqqqq';
+   (* The PCC: every word a serial, 123M or 123/M; since log schema 17 the mark
+      is taken off and the rest parsed as RST and serial, so every accepted row
+      is ParseRSTQSONumber (the empty row and 599 123 were the QTH parse). *)
+   CODES_PCC_SERIAL    = 'qqqqqqqqqqqqqqqqqqllllllllllllllllllllllllllllllllllllllllllqqqqqq';
+   (* LABRE: every word the RS(T), a domestic key (the stub's CT, INMAR) or a
+      continent; 'ARRL', the 'A' rows, '!!!' and the over-long word are
+      refused, and a PY station's accepted row is still its state parse. *)
+   CODES_LABRE_VALUE   = '..d.....d.....d...mmmmmm..d...mmmmmmmmmmmm..d...mmmmmmmmmmmm..d...';
+   (* THE CWT (NY4I, 2026-12-16): the words read by kind -- a member number,
+      the location (a state, a province or the call's DX prefix), the name.
+      Empty, '599 123', '123' and '599' hold no name: N. 'ARRL' is a name
+      alone: refused from W1AW and the VE0, the prefix implied for the DX
+      calls (P). '599 CT' and '599 INMAR' are a member number and a name: the
+      name read first (S). The 'A' rows and the over-long row put two letter
+      words, CT among them, beside a number (B). '!!! ###' has no number and
+      no location (I). Station-free. *)
+   CODES_CWOPS         = 'NNNNNNNNNNNNNNNNNNNNPPPPSSSSSSBBBBBBBBBBBBSSSSSSIIIIIIBBBBBBNNNNNN';
 
 (* WHAT THE CLASS DID WITH EACH ROW -- see ExpectedOutcome. Every row '.'
    unless listed. *)
@@ -1324,9 +1524,19 @@ begin
       MOQSOPARTY, NCQSOPARTY, NYQP, OHIOQSOPARTY, PAQSOPARTY, SALMONRUN,
       TENNESSEEQSOPARTY, TEXASQSOPARTY, VAQP, WISCONSINQSOPARTY:
          begin
-         if aStation <> psHost then
+         if (aStation <> psHost) and (aContest = VAQP) then
+            begin
+            Result := CODES_VAQP_OUT_OF_STATE;
+            end
+         else if aStation <> psHost then
             begin
             Result := CODES_OUT_OF_STATE;
+            end
+         else if aContest = VAQP then
+            begin
+            (* A VIRGINIA ENTRANT'S QTH (NY4I, 2026-12-16): DX, or a key the
+               table knows other than VA. HAND-COMPUTED; not yet run. *)
+            Result := StringOfChar('x', ROWS);
             end;
          end;
 
@@ -1367,7 +1577,16 @@ begin
 
       LABRE:
          begin
-         Result := CODES_LABRE;
+         Result := CODES_LABRE_VALUE;
+         end;
+
+      (* A W/VE ENTRANT RECEIVES A POWER (NY4I, 2026-12-16). *)
+      ARRLDXCW, ARRLDXSSB:
+         begin
+         if aStation in [psUS, psVE, psHost] then
+            begin
+            Result := CODES_ARRLDX_POWER;
+            end;
          end;
 
       CANADA_DAY, CANADA_WINTER:
@@ -1403,20 +1622,36 @@ begin
 
       ARKTIKA_SPRING:
          begin
-         Result := CODES_ARKTIKA;
+         Result := CODES_ARKTIKA_MEMBER;
          end;
 
       PCC:
          begin
-         Result := CODES_PCC;
+         Result := CODES_PCC_SERIAL;
          end;
 
       IN7QPNE:
          begin
          Result := CODES_IN7QPNE;
          end;
+      WAG, DARCXMAS, DARC10M:
+         begin
+         Result := CODES_DARC;
+         end;
    end;
 
+   if aContest = CWOPS then
+      begin
+      Result := CODES_CWOPS;
+      end;
+   (* THE GAGARIN CUP'S ZONE IS AN ITU ZONE 1 TO 90 -- code Z on every row
+      (NY4I, 2026-12-16): the zone-arm rows ('599 123', '123', '599') are
+      refused, the stub filling no zone; '!!! ###' fails on the copy and
+      writes nothing. *)
+   if aContest = GAGARINCUP then
+      begin
+      Result := StringReplace(Result, '.', 'Z', [rfReplaceAll]);
+      end;
    (* FLORIDA'S PLAIN PARSE CARRIES ITS DX RULE -- code f. Its other codes
       (out of state) stand: that refusal comes first. *)
    if aContest = FLORIDAQSOPARTY then
@@ -1586,7 +1821,7 @@ const
       TEXASQSOPARTY, TOEC, UBACW, UBASSB, UKRAINECHAMPIONSHIP, UKRAINIAN,
       DARCXMAS, WAG, WISCONSINQSOPARTY, YODX, LQP,
       ARKTIKA_SPRING, UNDX, NYQP, KINGOFSPAINCW, KINGOFSPAINSSB,
-      TENNESSEEQSOPARTY, COLORADOQSOPARTY, PCC, DARC10M, CWOPS, CANADA_DAY,
+      TENNESSEEQSOPARTY, COLORADOQSOPARTY, DARC10M, CWOPS, CANADA_DAY,
       CQWWRTTY, ARRL_RTTY_ROUNDUP, CQIR, ALRS_UA1DZ_CUP, WINTERFIELDDAY,
       PAQSOPARTY, INQSOPARTY, OKOMSSB, IRTS, EUDX, BCQP, VAQP, IN7QPNE, SST,
       IDAHOQSOPARTY, DELAWAREQSOPARTY, NEBRASKAQSO];
@@ -1774,6 +2009,18 @@ begin
          station := PinStation(s, c);
          for e := Low(TExchangeCarry) to High(TExchangeCarry) do
             begin
+            (* THE ONE PARTING, ON PURPOSE: the PCC's session shape is still
+               RSTAndQSONumberOrDomesticQTHExchange (its kind is pinned, and
+               the matrix's active.exchange line with it), but since log
+               schema 17 (2026-12-16) its exchange carries no QTH -- the
+               member's mark is RcvdIsClubMember. *)
+            if (c = PCC) and (e = ecDomesticQTH) then
+               begin
+               CheckFalse(ProgramCarries(e, c, station),
+                          'PCC at ' + PinStationCall(s) + ': no QTH since log schema 17');
+               Inc(checked);
+               Continue;
+               end;
             CheckEquals(BoolToStr(LegacyCarries(e, Kinds(c, station).Exchange), True),
                         BoolToStr(ProgramCarries(e, c, station), True),
                         string(ContestTypeSA[c]) + ' at ' + PinStationCall(s) + ' ' +

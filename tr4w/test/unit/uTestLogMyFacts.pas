@@ -387,6 +387,8 @@ begin
    tail := tail + '|' + string(LOG_V15_QSO_MEMBER_NO_COLUMN.Name);
    (* And schema 16's received ITU region, last of all. *)
    tail := tail + '|' + string(LOG_V16_QSO_ITU_REGION_COLUMN.Name);
+   (* And schema 17's club member's mark, last of all. *)
+   tail := tail + '|' + string(LOG_V17_QSO_IS_CLUB_MEMBER_COLUMN.Name);
    (* LAST, IN THIS ORDER -- the order ALTER TABLE ADD COLUMN gives a
      migrated log, so the two cannot differ. *)
    CheckEquals(tail, Copy(names, Length(names) - Length(tail) + 1, MaxInt),

@@ -1750,7 +1750,8 @@ end;
   FROM -- DOMESTIC FILENAME, as LogCfg.SetUpGlobalsAndInitialize resolves it
   through ShippedDomFilePath (the matrix's log directory holds no override
   .dom). NOT the identity's file: a contest whose set-up chooses its file by
-  the entrant names none there (New England: NEQSO or NEQSOW1), and the
+  the entrant may name only one of them there (New England names NEQSO, the
+  outside entrant's, while an entrant in New England loads NEQSOW1), and the
   host-area rule asks THIS table. No stand-in: '' where there is no key. *)
 procedure SessionDomesticFileKeys(out aFirst, aSecond: string);
 var

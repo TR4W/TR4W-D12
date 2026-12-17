@@ -182,32 +182,40 @@ const
    GRID_SQUARE_CONTESTS = [ARRLVHFJAN, ARRLVHFJUN, ARRLVHFSEP, CQVHF,
                            OZHCRVHF, RTC];
    GRID_FIELD_CONTESTS = [CUPRFCW, CUPRFSSB, TOEC, WWDIGI, WWL];
-   WYSIWYG_EVERYWHERE = [ARKTIKA_SPRING, BSCI, DARCXMAS, GAGARINCUP, GRIDLOC,
+   (* GAGARINCUP LEFT THIS SET ON PURPOSE, 2026-12-16 (NY4I, "Zone / Code"):
+      gc.dom, the sponsor's 36 special-station codes, is its domestic file,
+      and it is in DOMESTIC_FILE_EVERYWHERE now. *)
+   WYSIWYG_EVERYWHERE = [ARKTIKA_SPRING, BSCI, DARCXMAS, GRIDLOC,
                          IARU, OZCR_Z, UA4WCHAMPIONSHIP, WRTC];
 
    (* THE CONTESTS THAT STATE A SHAPE OF THEIR OWN AT SOME STATION -- the
-      three sets above and the four whose shape has no flag (the ALRS cup,
-      the DARC 10 m, the RSGB IOTA, RDA) and WAG; the same sets
-      PinnedHasDomestic reads, so never a second list. *)
+      three sets above and the three whose shape has no flag (the ALRS cup,
+      the DARC 10 m, the RSGB IOTA) and WAG; the same sets
+      PinnedHasDomestic reads, so never a second list. RDA LEFT THIS SET ON
+      PURPOSE, 2026-12-16 (NY4I): rda.dom is its domestic file, and it is in
+      DOMESTIC_FILE_EVERYWHERE now. *)
    SHAPE_SOMEWHERE = GRID_SQUARE_CONTESTS + GRID_FIELD_CONTESTS + WYSIWYG_EVERYWHERE +
-                     [ALRS_UA1DZ_CUP, DARC10M, IOTA, RDA, WAG];
+                     [ALRS_UA1DZ_CUP, DARC10M, IOTA, WAG];
 
    (* THE CONTESTS WHOSE DOMESTIC QTH IS LOOKED UP IN THEIR DOMESTIC FILE AT
       EVERY STATION -- M11 S6 part 1b. 85 of the 94 that do at some station;
       the other nine depend on the entrant (FILE_STATION_PINS). Written from
       each class's trait and DescribeSession and run green against the
-      session kind before the answer moved. *)
+      session kind before the answer moved. RDA JOINED ON PURPOSE, 2026-12-16
+      (NY4I): rda.dom, the award's district list, replaced its shape.
+      GAGARINCUP JOINED ON PURPOSE, 2026-12-16 (NY4I): gc.dom's codes
+      replaced the text-as-received shape. *)
    DOMESTIC_FILE_EVERYWHERE = [
       ALLJA, ARCI, ARI_DX, ARRL10, ARRL160, ARRLFIELDDAY, ARRLSSCW,
       ARRLSSSSB, ARRL_RTTY_ROUNDUP, ArizonaQsoParty, BCQP, CALQSOPARTY,
       CANADA_DAY, CANADA_WINTER, CIS, COLORADOQSOPARTY, CQ160CW, CQ160SSB,
       CQIR, CQWWRTTY, CROATIAN, CUPRFDIG, CUPURAL, DELAWAREQSOPARTY, NEBRASKAQSO, EUDX,
-      FISTS, FLORIDAQSOPARTY, FOCMARATHON, HADX, HELVETIA, IDAHOQSOPARTY,
+      FISTS, FLORIDAQSOPARTY, GAGARINCUP, FOCMARATHON, HADX, HELVETIA, IDAHOQSOPARTY,
       IN7QPNE, INQSOPARTY, INTERNETSPRINT, IRTS, JALONGPREFECT, KCJ,
       KINGOFSPAINCW, KINGOFSPAINSSB, LABRE, LQP, LZDX, MICHQSOPARTY,
       MINNQSOPARTY, MOQSOPARTY, MWC, NAQSOCW, NAQSORTTY, NAQSOSSB, NASPRINTCW,
       NASPRINTRTTY, NCCCSPRINT, NCQSOPARTY, NEWENGLANDQSO, NRAUBALTICCW,
-      NRAUBALTICSSB, NYQP, OHIOQSOPARTY, OKOMSSB, PACC, PAQSOPARTY, REFCW,
+      NRAUBALTICSSB, NYQP, OHIOQSOPARTY, OKOMSSB, PACC, PAQSOPARTY, RDA, REFCW,
       REFSSB, RFCHAMPIONSHIPCW, RFCHAMPIONSHIPSSB, RSGB18, RU3AXMEMORIAL,
       RUSSIANDX, SALMONRUN, SEVENQP, SPDX, SPRINTSSB, SST, TENNESSEEQSOPARTY,
       TEXASQSOPARTY, UKEI, UKRAINECHAMPIONSHIP, UNDX, VAQP, WINTERFIELDDAY,
@@ -226,9 +234,13 @@ const
       (Contest: DARCXMAS;          Station: psUS;  Text: ptState;    Answer: 'decided T [KS] [KS]'),
       (Contest: DARCXMAS;          Station: psUS;  Text: ptLong;     Answer: 'decided T [ABCDEFGHIJ] [ABCDEFGHIJ]'),
       (Contest: DARCXMAS;          Station: psUS;  Text: ptRDA;      Answer: 'decided T [MO12] [MO12]'),
-      (Contest: GAGARINCUP;        Station: psUS;  Text: ptState;    Answer: 'decided T [KS] [KS]'),
-      (Contest: GAGARINCUP;        Station: psUS;  Text: ptLong;     Answer: 'decided T [ABCDEFGHIJ] [ABCDEFGHIJ]'),
-      (Contest: GAGARINCUP;        Station: psUS;  Text: ptRDA;      Answer: 'decided T [MO12] [MO12]'),
+      (* GAGARINCUP -- MOVED ON PURPOSE, 2026-12-16 (NY4I): gc.dom is its
+         domestic file, so every text is handed to the file (the base's
+         answer) where the text-as-received shape decided it
+         ('decided T [KS] [KS]' and the like). *)
+      (Contest: GAGARINCUP;        Station: psUS;  Text: ptState;    Answer: 'file F [] []'),
+      (Contest: GAGARINCUP;        Station: psUS;  Text: ptLong;     Answer: 'file F [] []'),
+      (Contest: GAGARINCUP;        Station: psUS;  Text: ptRDA;      Answer: 'file F [] []'),
       (Contest: GRIDLOC;           Station: psUS;  Text: ptState;    Answer: 'decided T [KS] [KS]'),
       (Contest: GRIDLOC;           Station: psUS;  Text: ptLong;     Answer: 'decided T [ABCDEFGHIJ] [ABCDEFGHIJ]'),
       (Contest: GRIDLOC;           Station: psUS;  Text: ptRDA;      Answer: 'decided T [MO12] [MO12]'),
@@ -255,19 +267,28 @@ const
       (Contest: ALRS_UA1DZ_CUP;    Station: psUA;  Text: ptGrid6;    Answer: 'decided F [] []'),
       (Contest: ALRS_UA1DZ_CUP;    Station: psUA;  Text: ptNonNum;   Answer: 'decided F [] []'),
       (Contest: ALRS_UA1DZ_CUP;    Station: psUA;  Text: ptState;    Answer: 'decided F [] []'),
-      (Contest: RDA;               Station: psUS;  Text: ptRDA;      Answer: 'decided T [MO12] [MO12]'),
-      (Contest: RDA;               Station: psUS;  Text: ptZZ;       Answer: 'decided T [ZZ12] [ZZ12]'),
-      (Contest: RDA;               Station: psUS;  Text: ptGrid6;    Answer: 'decided F [] []'),
-      (Contest: RDA;               Station: psUS;  Text: ptNonNum;   Answer: 'decided F [] []'),
-      (Contest: RDA;               Station: psUS;  Text: ptState;    Answer: 'decided F [] []'),
-      (Contest: RDA;               Station: psUA;  Text: ptIOTA4;    Answer: 'decided T [EU12] [EU12]'),
+      (* RDA -- MOVED ON PURPOSE, 2026-12-16 (NY4I): rda.dom, the award's
+         district list, is the RDAC's domestic file, so every text is handed
+         to the file (the base's answer) where RDADistrictKey's shape decided
+         it ('decided T [MO12] [MO12]', 'decided F [] []' for a non-district).
+         The rows are kept, answered as a file contest answers them. *)
+      (Contest: RDA;               Station: psUS;  Text: ptRDA;      Answer: 'file F [] []'),
+      (Contest: RDA;               Station: psUS;  Text: ptZZ;       Answer: 'file F [] []'),
+      (Contest: RDA;               Station: psUS;  Text: ptGrid6;    Answer: 'file F [] []'),
+      (Contest: RDA;               Station: psUS;  Text: ptNonNum;   Answer: 'file F [] []'),
+      (Contest: RDA;               Station: psUS;  Text: ptState;    Answer: 'file F [] []'),
+      (Contest: RDA;               Station: psUA;  Text: ptIOTA4;    Answer: 'file F [] []'),
       (Contest: DARC10M;           Station: psDX;  Text: ptState;    Answer: 'decided T [KS] [KS]'),
       (Contest: DARC10M;           Station: psDX;  Text: ptLong;     Answer: 'decided T [ABCDEFGHIJ] [ABCDEFGHIJ]'),
       (Contest: DARC10M;           Station: psDX;  Text: ptRDA;      Answer: 'decided T [MO12] [MO12]'),
-      (Contest: DARC10M;           Station: psUS;  Text: ptDOK;      Answer: 'decided T [B] [B01]'),
+      (* DARC 10 M OUTSIDE DL -- MOVED ON PURPOSE, 2026-12-16: the key is the
+         WHOLE DOK (10mContestRules.txt lines 26 and 96, "each different
+         DOK"), where it was the first letter ('decided T [B] [B01]', [A],
+         [E]) -- WAG's rule, which WAG keeps below. *)
+      (Contest: DARC10M;           Station: psUS;  Text: ptDOK;      Answer: 'decided T [B01] [B01]'),
       (Contest: DARC10M;           Station: psUS;  Text: ptDigits;   Answer: 'decided F [] [123]'),
-      (Contest: DARC10M;           Station: psUS;  Text: ptLong;     Answer: 'decided T [A] [ABCDEFGHIJ]'),
-      (Contest: DARC10M;           Station: psUS;  Text: ptDash;     Answer: 'decided T [E] [EU-12]'),
+      (Contest: DARC10M;           Station: psUS;  Text: ptLong;     Answer: 'decided T [ABCDEFGHIJ] [ABCDEFGHIJ]'),
+      (Contest: DARC10M;           Station: psUS;  Text: ptDash;     Answer: 'decided T [EU-12] [EU-12]'),
       (Contest: WAG;               Station: psUS;  Text: ptDOK;      Answer: 'decided T [B] [B01]'),
       (Contest: WAG;               Station: psUS;  Text: ptDigits;   Answer: 'decided F [] [123]'),
       (Contest: WAG;               Station: psUS;  Text: ptLong;     Answer: 'decided T [A] [ABCDEFGHIJ]'),
@@ -399,18 +420,22 @@ const
       (Contest: ALRS_UA1DZ_CUP;    Station: psUA;  Text: ptGrid6;    Hint: ''),
       (Contest: ALRS_UA1DZ_CUP;    Station: psUA;  Text: ptNonNum;   Hint: ''),
       (Contest: ALRS_UA1DZ_CUP;    Station: psUA;  Text: ptState;    Hint: ''),
+      (* RDA -- MOVED ON PURPOSE, 2026-12-16 (NY4I): a domestic-file contest
+         hints the text itself (the base's answer); the shape gave '' for a
+         text that was no district (FN20AB, EUAB, KS). *)
       (Contest: RDA;               Station: psUS;  Text: ptRDA;      Hint: 'MO12'),
       (Contest: RDA;               Station: psUS;  Text: ptZZ;       Hint: 'ZZ12'),
-      (Contest: RDA;               Station: psUS;  Text: ptGrid6;    Hint: ''),
-      (Contest: RDA;               Station: psUS;  Text: ptNonNum;   Hint: ''),
-      (Contest: RDA;               Station: psUS;  Text: ptState;    Hint: ''),
+      (Contest: RDA;               Station: psUS;  Text: ptGrid6;    Hint: 'FN20AB'),
+      (Contest: RDA;               Station: psUS;  Text: ptNonNum;   Hint: 'EUAB'),
+      (Contest: RDA;               Station: psUS;  Text: ptState;    Hint: 'KS'),
       (Contest: RDA;               Station: psUA;  Text: ptIOTA4;    Hint: 'EU12'),
       (Contest: DARC10M;           Station: psDX;  Text: ptState;    Hint: 'KS'),
       (Contest: DARC10M;           Station: psDX;  Text: ptLong;     Hint: 'ABCDEFGHIJKLMN'),
       (Contest: DARC10M;           Station: psDX;  Text: ptRDA;      Hint: 'MO12'),
-      (Contest: DARC10M;           Station: psUS;  Text: ptDOK;      Hint: 'B'),
-      (Contest: DARC10M;           Station: psUS;  Text: ptLong;     Hint: 'A'),
-      (Contest: DARC10M;           Station: psUS;  Text: ptDash;     Hint: 'E'),
+      (* The whole DOK since 2026-12-16 -- see the answer rows. *)
+      (Contest: DARC10M;           Station: psUS;  Text: ptDOK;      Hint: 'B01'),
+      (Contest: DARC10M;           Station: psUS;  Text: ptLong;     Hint: 'ABCDEFGHIJKLMN'),
+      (Contest: DARC10M;           Station: psUS;  Text: ptDash;     Hint: 'EU-12'),
       (Contest: WAG;               Station: psUS;  Text: ptDOK;      Hint: 'B'),
       (Contest: WAG;               Station: psUS;  Text: ptLong;     Hint: 'A'),
       (Contest: WAG;               Station: psUS;  Text: ptDash;     Hint: 'E'),
@@ -656,14 +681,20 @@ begin
          end;
       pfReplacesDX:
          begin
+         (* THE DARC 10 M LEFT THIS ON PURPOSE, 2026-12-16: a German entrant
+            counts the worked station's country AND its DOK, each once per
+            mode (10mContestRules.txt lines 26 and 96; NY4I's N1MM measurement,
+            uTestDARCExchange.Test_DARC10MGermanEntrantMatchesN1MM) -- the DOK
+            no longer takes the DX multiplier's place at psDX (DL). *)
          Result := (aContest in WYSIWYG_EVERYWHERE)                        or
-                   ((aContest = ALRS_UA1DZ_CUP) and (aStation <> psUA))     or
-                   ((aContest = DARC10M) and (aStation = psDX));
+                   ((aContest = ALRS_UA1DZ_CUP) and (aStation <> psUA));
          end;
    else
       begin
-      Result := (aContest = RDA) or
-                ((aContest = ALRS_UA1DZ_CUP) and (aStation = psUA));
+      (* RDA LEFT THIS ARM ON PURPOSE, 2026-12-16 (NY4I): a domestic-file
+         contest states no shape flag (Test_ADomesticFileContestStatesNoShape),
+         and rda.dom is its domestic file now. *)
+      Result := (aContest = ALRS_UA1DZ_CUP) and (aStation = psUA);
       end;
    end;
 end;
@@ -807,7 +838,8 @@ begin
              (aContest in GRID_SQUARE_CONTESTS)                        or
              (aContest in GRID_FIELD_CONTESTS)                         or
              (aContest in WYSIWYG_EVERYWHERE)                          or
-             (aContest in [ALRS_UA1DZ_CUP, DARC10M, IOTA, RDA])        or
+             (* RDA left this set 2026-12-16: PinnedUsesFile answers it. *)
+             (aContest in [ALRS_UA1DZ_CUP, DARC10M, IOTA])             or
              ((aContest = WAG) and (aStation <> psDX));
 end;
 

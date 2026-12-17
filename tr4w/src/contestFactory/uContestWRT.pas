@@ -36,7 +36,7 @@ http://www.gnu.org/licenses/gpl-3.0.txt
       GetSchedule, every Friday 01:45 UTC for 30 minutes.
     * mode -- RTTY (the UDC's Mode = RTTY, DXLog's MODES=RTTY; the rules
       page names it only in the title): UsesMode credits the RTTY submodes
-      (DigitalSubmodeAllowed), RunsInMode is Digital and DescribeSession
+      (DigitalSubmodeIsRTTY), RunsInMode is Digital and DescribeSession
       starts the session in Digital. Any other QSO is logged and is an
       automatic X-QSO (Q98).
     * bands -- "10, 15, 20, 40, and 80 Meter bands": UsesBand. No 160 m, no
@@ -210,13 +210,13 @@ begin
    Result := aBand in [Band80, Band40, Band20, Band15, Band10];
 end;
 
-(* RTTY -- the UDC's Mode = RTTY and DXLog's MODES=RTTY. A Digital QSO with
-   no submode, or a generic data one, is "some submode" and credited by
-   DigitalSubmodeAllowed; every other digital submode, CW and phone are not. *)
+(* RTTY -- the UDC's Mode = RTTY and DXLog's MODES=RTTY: a Digital QSO the
+   shared uContestBase.DigitalSubmodeIsRTTY credits as RTTY. Every other
+   digital submode (the generic data modes included), CW and phone are not. *)
 function TContestWRT.UsesMode(aMode: ModeType; aExtMode: ExtendedModeType): boolean;
 begin
    Result := (aMode = Digital) and
-             DigitalSubmodeAllowed(aExtMode, RTTY_SUBMODES);
+             DigitalSubmodeIsRTTY(aExtMode);
 end;
 
 function TContestWRT.RunsInMode(aMode: ModeType): boolean;

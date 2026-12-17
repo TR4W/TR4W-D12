@@ -117,6 +117,17 @@ type
          (M11 S3). *)
       function PrefixMultiplierKey(const aQso: ContestExchange;
                                    out aKey: PrefixMultiplierString): boolean; override;
+      (* THE SPECIAL STATION'S KEY: its code and the mode -- see the body
+         and TContestBase.PrefixSheetKey. *)
+      function PrefixSheetKey(const aQso: ContestExchange): PrefixMultiplierString; override;
+      (* THE CODE IS NO DOMESTIC MULTIPLIER -- see the body and
+         TContestBase.CountsAsMultiplier. *)
+      function CountsAsMultiplier(const aQso: ContestExchange;
+                                  aKind: RemainingMultiplierType): boolean; override;
+      (* A COSMONAUT'S KEY IS WORTH TWO MULTIPLIER POINTS -- see the body and
+         TContestBase.MultiplierWeight. *)
+      function MultiplierWeight(const aQso: ContestExchange;
+                                aKind: RemainingMultiplierType): integer; override;
    public
       (* DOES IT HAVE A ZONE MULTIPLIER? -- see
          TContestBase.HasZoneMultiplier (M11 S5 part 2). *)
@@ -126,14 +137,17 @@ type
       function ZoneMultiplierCount: integer; override;
       function ZoneMultiplierZones: TZoneMultiplierZones; override;
    public
-      (* THE DOMESTIC QTH -- see TContestBase.DomesticMultiplierFromQTH
-         (M11 S6). *)
-      function DomesticMultiplierFromQTH(const aText: Str20;
-                                         var aMultiplier: Str10;
-                                         var aQTH: Str10;
-                                         var aFound: boolean): TDomesticQTHAnswer; override;
-      (* see TContestBase.DomesticQTHReplacesDXMultiplier (M11 S6). *)
-      function DomesticQTHReplacesDXMultiplier: boolean; override;
+      (* THE DOMESTIC FILE -- see TContestBase.UsesDomesticFile (M11 S6) and
+         the body: gc.dom, the sponsor's special-station codes, at every
+         station since 2026-12-16. *)
+      function UsesDomesticFile: boolean; override;
+   public
+      (* "ZONE / CODE" (NY4I, 2026-12-16): an ITU zone 1-90 or a gc.dom
+         code -- see the body. Public, as on TContestBase. *)
+      function ParseReceivedExchange(const aText: string;
+                                     const aSession: TReceivedExchangeSession;
+                                     var aExch: ContestExchange;
+                                     out aErrorMessage: string): boolean; override;
    public
       (* WHAT THE EXCHANGE CARRIES -- see TContestBase.ExchangeCarriesDomesticQTH
          and its neighbours (M11 S9d). *)
@@ -148,7 +162,48 @@ uses
    uCabrilloExchange,
    uADIFExchange,
    uContestRegistry,
-   uTR4WStrings;
+   (* UpperCase, Trim -- PrefixSheetKey. *)
+   SysUtils,
+   uTR4WStrings,
+   (* SExchangeCosmonautCodeFromOtherCall -- ParseReceivedExchange. *)
+   uAppStrings;
+
+const
+   (* THE HIGHEST ITU ZONE A RECEIVED EXCHANGE MAY CARRY -- NY4I, 2026-12-16:
+      "an ITU zone 1-90" (the 75 land zones and the ocean zones above them).
+      NOT ITU_ZONE_MULTIPLIERS (75), which is the size of the multiplier
+      list ZoneMultiplierCount states: a zone above 75 was refused by it. *)
+   GAGARIN_HIGHEST_ITU_ZONE = 90;
+
+(* THE COSMONAUTS' CODES AND THEIR CALLS -- rules.txt lines 214-217 (2026):
+   Alexander Grebionkin, R3HP, code CG; Alexander Volkov, U4MIR, code CV. The
+   ONE statement of the list: MultiplierWeight asks it for the weight, and
+   ParseReceivedExchange for the call a typed code must come from. '' for any
+   other code. *)
+function CosmonautCallOfCode(const aCode: string): string;
+begin
+   Result := '';
+   if aCode = 'CG' then
+      begin
+      Result := 'R3HP';
+      end
+   else if aCode = 'CV' then
+      begin
+      Result := 'U4MIR';
+      end;
+end;
+
+(* THE CODE A PARSED EXCHANGE CARRIES, upper case: the domestic file's answer
+   (DomesticQTH, the field PrefixSheetKey reads first), else the word as typed
+   (QTHString). '' for a zone exchange. *)
+function ReceivedCodeOfParse(const aExch: ContestExchange): string;
+begin
+   Result := UpperCase(Trim(string(aExch.DomesticQTH)));
+   if Result = '' then
+      begin
+      Result := UpperCase(Trim(string(aExch.QTHString)));
+      end;
+end;
 
 procedure TContestGagarinCup.CalculateQSOPoints(var aQso: ContestExchange);
 var
@@ -343,22 +398,130 @@ begin
    Result := True;
 end;
 
-(* THE PREFIX MULTIPLIER KEY -- M11 S3, 2026-10-14, moved from
-   LOGEDIT.SetPrefix.
-   The six memorial stations' callsigns, and no key for anyone else --
-   SetPrefix's `GCStation` arm, whose list is this contest's own (it was the
-   inventory's shape-3 row at logedit:2949). *)
+(* THE RECORD'S Prefix FIELD HOLDS NOTHING -- 2026-12-16. The special-station
+   multiplier is not a prefix: its key is PrefixSheetKey's (ARRL 10's
+   pattern), from the received code and the mode.
+
+   WHAT STOOD HERE: six callsigns -- RK1G, R3K, RS3A, RT3F, UP7Z, UN/RA3VM --
+   SetPrefix's `GCStation` arm, a list from an earlier year. Against the 2026
+   list (docs/ContestRules/Garagin/rules.txt lines 177-217) five of them are
+   no special station, and RT3F, which is, earned its multiplier TWICE: once
+   on this sheet by its call and once on the domestic sheet by its code CP
+   (gc.dom, UsesDomesticFile). Every other 2026 station earned it once, per
+   band only. *)
 function TContestGagarinCup.PrefixMultiplierKey(const aQso: ContestExchange;
                                                 out aKey: PrefixMultiplierString): boolean;
 begin
    aKey := '';
-   Result := False;
-   if (aQso.Callsign = 'RK1G') or (aQso.Callsign = 'R3K')  or
-      (aQso.Callsign = 'RS3A') or (aQso.Callsign = 'RT3F') or
-      (aQso.Callsign = 'UP7Z') or (aQso.Callsign = 'UN/RA3VM') then
+   Result := True;
+end;
+
+(* THE SPECIAL-STATION MULTIPLIER -- rules.txt lines 174-176: "QSO with special
+   stations according to the list below count as 1 point for multiplier on
+   each band and each mode", while "Each ITU zone worked on each band counts
+   as 1 point". The zone is per band only, and the sheet has ONE mode scope
+   (Settings.Mult.ByMode, cfMultByMode) for every kind, so the mode rides in
+   THIS key -- the Atlantic Canada QSO Party's pattern: the code the station
+   sent (gc.dom, refused when typed otherwise) and CW, PH (phone and FM, as
+   the dupe sheet files FM) or DG. The band is the sheet's (cfMultByBand).
+
+   A PURE FUNCTION OF THE RECORD -- DomesticQTH, else DomMultQTH, and Mode --
+   so live entry, the rescore and the log's reload give the same key. A code
+   the session's table does not know (an imported record keeps its QTH as
+   written) is no key; with no table (Station.IsDomesticQTH nil) the stored
+   code is taken.
+
+   THE COSMONAUTS' SECOND POINT (lines 214-217, R3HP CG and U4MIR CV "on each
+   band and each mode scores 2 multiplier points") is MultiplierWeight's, on
+   THIS key: the sheet marks CGCW once, as any key, and the mark is worth 2. *)
+function TContestGagarinCup.PrefixSheetKey(const aQso: ContestExchange): PrefixMultiplierString;
+var
+   code: string;
+   suffix: string;
+begin
+   Result := '';
+   code := UpperCase(Trim(string(aQso.DomesticQTH)));
+   if code = '' then
       begin
-      aKey := aQso.Callsign;
-      Result := True;
+      code := UpperCase(Trim(string(aQso.DomMultQTH)));
+      end;
+   if code = '' then
+      begin
+      Exit;
+      end;
+   if Assigned(Station.IsDomesticQTH) and
+      (not Station.IsDomesticQTH(code)) then
+      begin
+      Exit;
+      end;
+   case aQso.Mode of
+      CW:
+         begin
+         suffix := 'CW';
+         end;
+      Phone, FM:
+         begin
+         suffix := 'PH';
+         end;
+      Digital:
+         begin
+         suffix := 'DG';
+         end;
+      else
+         begin
+         Exit;
+         end;
+      end;
+   Result := PrefixMultiplierString(code + suffix);
+end;
+
+(* THE CODE COUNTS ON THE PREFIX SHEET, NOT THE DOMESTIC ONE -- 2026-12-16.
+   gc.dom is the contest's domestic file (it validates the typed code), so the
+   lookup fills DomMultQTH and the domestic sheet would count the code per
+   band in every mode -- a second multiplier beside PrefixSheetKey's. *)
+function TContestGagarinCup.CountsAsMultiplier(const aQso: ContestExchange;
+                                               aKind: RemainingMultiplierType): boolean;
+begin
+   Result := inherited CountsAsMultiplier(aQso, aKind);
+   if aKind = rmDomestic then
+      begin
+      Result := False;
+      end;
+end;
+
+(* THE COSMONAUTS SCORE 2 MULTIPLIER POINTS -- rules.txt lines 214-217 (the
+   2026 section): "QSOs made with Russian cosmonauts (Alexander Volkov, U4MIR
+   and Alexander Grebionkin, R3HP) on each band and each mode scores 2
+   multiplier points", their codes CG (35, R3HP) and CV (36, U4MIR). Every
+   other special station counts 1 "on each band and each mode" (lines
+   175-176) and an ITU zone 1 per band.
+
+   A FUNCTION OF THE KEY ALONE, as TContestBase.MultiplierWeight requires:
+   the first two characters of PrefixSheetKey's key are the code it was built
+   from, so CGCW, CGPH, CGDG, CVCW, CVPH and CVDG are each worth 2, and each
+   is marked once per band (cfMultByBand) -- a second QSO with the same
+   cosmonaut on the same band and mode adds nothing.
+
+   THE CALL IS NOT ASKED HERE. A weight that also tested the call would break
+   the rule above: a CG from a miscopied call would mark CGCW at 1 and the
+   real R3HP, later, would add nothing -- the total would depend on log order.
+   The call is judged where the code is TYPED (ParseReceivedExchange, NY4I
+   2026-12-16: a cosmonaut code must come from its call); a stored record is
+   weighed by its key as it stands. *)
+function TContestGagarinCup.MultiplierWeight(const aQso: ContestExchange;
+                                             aKind: RemainingMultiplierType): integer;
+var
+   code: string;
+begin
+   Result := 1;
+   if aKind <> rmPrefix then
+      begin
+      Exit;
+      end;
+   code := Copy(string(PrefixSheetKey(aQso)), 1, 2);
+   if CosmonautCallOfCode(code) <> '' then
+      begin
+      Result := 2;
       end;
 end;
 
@@ -385,26 +548,101 @@ begin
 end;
 
 
-(* THE DOMESTIC QTH -- M11 S6 part 1, 2026-10-14, moved from LOGDOM.GetDomQTH's
-   WYSIWYGDomestic arm (the trait): the text as received is both the multiplier and
-   the QTH, cut to the field's ten characters, and it is always found. *)
-function TContestGagarinCup.DomesticMultiplierFromQTH(const aText: Str20;
-                                                      var aMultiplier: Str10;
-                                                      var aQTH: Str10;
-                                                      var aFound: boolean): TDomesticQTHAnswer;
-begin
-   aMultiplier := aText;
-   aQTH := aText;
-   aFound := True;
-   Result := dqaDecided;
-end;
+(* THE SPECIAL-STATION CODE IS LOOKED UP IN gc.dom -- NY4I, 2026-12-16
+   (field "Zone / Code"). docs/ContestRules/Garagin/rules.txt, the 2026
+   section: "RS(T) plus ITU zone number. Special category stations use a
+   combination of two letters for exchange", and its list of 36 -- 14
+   stations, 20 Roscosmos enterprises, and the cosmonauts R3HP (CG) and U4MIR
+   (CV). gc.dom holds exactly those 36 codes, `CODE = CODE` (the left side is
+   the stored QTH and the multiplier key as written -- LOGDOM keeps its case --
+   so it is upper case; the file had 13 codes, `kp = KP`). The callsign is NOT
+   in the file: a code is taken from any call -- but the cosmonauts' two,
+   which ParseReceivedExchange takes from R3HP (CG) and U4MIR (CV) only.
 
-(* A DOMESTIC QTH TAKES THE PLACE OF THE DX MULTIPLIER -- M11 S6 part 1,
-   moved from LOGDUPE.GetDXQTH's `= WYSIWYGDomestic` guard (the trait). See
-   TContestBase.DomesticQTHReplacesDXMultiplier. *)
-function TContestGagarinCup.DomesticQTHReplacesDXMultiplier: boolean;
+   So this class states the domestic file and NO SHAPE (the RDA's pattern):
+   UsesDomesticFile, GetDomesticFileName 'GC', and the base's
+   DomesticMultiplierFromQTH (dqaLookUpDomesticFile). Until 2026-12-16 it
+   answered dqaDecided for ANY text (D7's WYSIWYGDomestic arm), so every word
+   was a multiplier and gc.dom was loaded but never asked. An unlisted code
+   is now refused with the standard improper-domestic-QTH message
+   (LOGSTUFF.ProcessRSTAndDomesticQTHExchange, the format's letter arm). Its
+   DomesticQTHReplacesDXMultiplier went with the shape: it has no DX
+   multiplier. *)
+function TContestGagarinCup.UsesDomesticFile: boolean;
 begin
    Result := True;
+end;
+
+(* AN ITU ZONE IS 1 TO 90 -- NY4I, 2026-12-16. The format's zone arm
+   (ProcessRSTAndZoneExchange, taken for a text of digits and blanks -- the
+   format's own routing) limits only CQ zones, and this contest counts ITU
+   zones, so 0 and 91..99 were taken. Such an entry is refused with the zone
+   parser's own message. The format parses onto a COPY, so a refusal writes
+   nothing to the record.
+
+   A COSMONAUT'S CODE COMES FROM ITS CALL -- NY4I, 2026-12-16. CG is R3HP's
+   and CV is U4MIR's (CosmonautCallOfCode); typed from any other call it is
+   refused with SExchangeCosmonautCodeFromOtherCall. The call is the parsed
+   record's (the entry's call, or the word the parse took as the call), and
+   it is compared WHOLE, as the dupe sheet keys it: R3HP/P is not R3HP. No
+   other code is judged by its call, and R3HP sending another code is not
+   refused. ONLY TYPED ENTRY parses (LOGSTUFF.ProcessExchange): a logged
+   record -- the load, the rescore, an ADIF import, Edit QSO -- is never
+   refused, and its weight and key read the record as it stands. *)
+function TContestGagarinCup.ParseReceivedExchange(const aText: string;
+                                                  const aSession: TReceivedExchangeSession;
+                                                  var aExch: ContestExchange;
+                                                  out aErrorMessage: string): boolean;
+var
+   parsed: ContestExchange;
+   index: integer;
+   zoneArm: boolean;
+   code: string;
+   cosmonautCall: string;
+begin
+   parsed := aExch;
+   Result := inherited ParseReceivedExchange(aText, aSession, parsed, aErrorMessage);
+   if not Result then
+      begin
+      Exit;
+      end;
+
+   zoneArm := True;
+   for index := 1 to Length(aText) do
+      begin
+      if (aText[index] <> ' ') and
+         ((aText[index] < '0') or (aText[index] > '9')) then
+         begin
+         zoneArm := False;
+         Break;
+         end;
+      end;
+
+   if zoneArm and
+      ((parsed.Zone < 1) or (parsed.Zone > GAGARIN_HIGHEST_ITU_ZONE)) then
+      begin
+      Result := False;
+      aErrorMessage := TC_IMPROPERZONENUMBER;
+      Exit;
+      end;
+
+   if not zoneArm then
+      begin
+      code := ReceivedCodeOfParse(parsed);
+      cosmonautCall := CosmonautCallOfCode(code);
+      if (cosmonautCall <> '') and
+         (UpperCase(Trim(string(parsed.Callsign))) <> cosmonautCall) then
+         begin
+         Result := False;
+         RefuseReceivedWord(aSession, code,
+                            UnicodeFormat(SExchangeCosmonautCodeFromOtherCall,
+                                          [code, cosmonautCall]),
+                            aErrorMessage);
+         Exit;
+         end;
+      end;
+
+   aExch := parsed;
 end;
 
 (* THE LOG GRID'S COLUMNS -- see TContestBase.LogColumns (NY4I,

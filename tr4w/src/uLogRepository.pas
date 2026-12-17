@@ -1788,7 +1788,7 @@ const
       'band, mode, submode, ' +
       'exchange_sent, exchange_received, ' +
       'rst_sent, rst_received, serial_sent, serial_received, ' +
-      'rcvd_zone, rcvd_year, rcvd_itu_region, rcvd_name, rcvd_age, rcvd_check, rcvd_precedence, rcvd_class, ' +
+      'rcvd_zone, rcvd_year, rcvd_itu_region, rcvd_is_club_member, rcvd_name, rcvd_age, rcvd_check, rcvd_precedence, rcvd_class, ' +
       'rcvd_power, rcvd_chapter, rcvd_prefecture, rcvd_member_no, rcvd_qth, ' +
       'rcvd_random, random_sent, rcvd_kids, qtc_call, domestic_qth, ' +
       'dxcc_prefix, dxcc_entity, dxcc_code, cty_cq_zone, cty_continent, ' +
@@ -1828,7 +1828,7 @@ const
       'band, mode, submode, ' +
       'exchange_received, ' +
       'rst_sent, rst_received, serial_sent, serial_received, ' +
-      'rcvd_zone, rcvd_year, rcvd_itu_region, rcvd_name, rcvd_age, rcvd_check, rcvd_precedence, rcvd_class, ' +
+      'rcvd_zone, rcvd_year, rcvd_itu_region, rcvd_is_club_member, rcvd_name, rcvd_age, rcvd_check, rcvd_precedence, rcvd_class, ' +
       'rcvd_power, rcvd_chapter, rcvd_prefecture, rcvd_member_no, rcvd_qth, ' +
       'rcvd_random, random_sent, rcvd_kids, qtc_call, domestic_qth, ' +
       'dxcc_prefix, dxcc_entity, dxcc_code, cty_cq_zone, cty_continent, ' +
@@ -1845,7 +1845,7 @@ const
       ':band, :mode, :submode, ' +
       ':exchange_sent, :exchange_received, ' +
       ':rst_sent, :rst_received, :serial_sent, :serial_received, ' +
-      ':rcvd_zone, :rcvd_year, :rcvd_itu_region, :rcvd_name, :rcvd_age, :rcvd_check, :rcvd_precedence, :rcvd_class, ' +
+      ':rcvd_zone, :rcvd_year, :rcvd_itu_region, :rcvd_is_club_member, :rcvd_name, :rcvd_age, :rcvd_check, :rcvd_precedence, :rcvd_class, ' +
       ':rcvd_power, :rcvd_chapter, :rcvd_prefecture, :rcvd_member_no, :rcvd_qth, ' +
       ':rcvd_random, :random_sent, :rcvd_kids, :qtc_call, :domestic_qth, ' +
       ':dxcc_prefix, :dxcc_entity, :dxcc_code, :cty_cq_zone, :cty_continent, ' +
@@ -1975,7 +1975,7 @@ type
       qc_band, qc_mode, qc_submode,
       qc_exchange_sent, qc_exchange_received,
       qc_rst_sent, qc_rst_received, qc_serial_sent, qc_serial_received,
-      qc_rcvd_zone, qc_rcvd_year, qc_rcvd_itu_region, qc_rcvd_name, qc_rcvd_age, qc_rcvd_check,
+      qc_rcvd_zone, qc_rcvd_year, qc_rcvd_itu_region, qc_rcvd_is_club_member, qc_rcvd_name, qc_rcvd_age, qc_rcvd_check,
       qc_rcvd_precedence, qc_rcvd_class,
       qc_rcvd_power, qc_rcvd_chapter, qc_rcvd_prefecture, qc_rcvd_member_no,
       qc_rcvd_qth,
@@ -2561,6 +2561,9 @@ begin
    (* THE RECEIVED ITU REGION (schema 16): NULL when the record has none (0
      is not a region) -- see ContestExchange.RcvdITURegion. *)
    BindByte(P('rcvd_itu_region'), rec.RcvdITURegion, 0);
+   (* THE CLUB MEMBER'S MARK (schema 17): 1 for a member, NULL for none --
+     see ContestExchange.RcvdIsClubMember. *)
+   BindByte(P('rcvd_is_club_member'), Ord(rec.RcvdIsClubMember), 0);
    BindText(P('rcvd_name'), AnsiString(rec.Name));
    P('rcvd_age').AsInteger := rec.Age;
    P('rcvd_check').AsInteger := rec.Check;
@@ -2954,6 +2957,9 @@ begin
       end;
    (* NULL is "no region" -- see ContestExchange.RcvdITURegion. *)
    aQso.RcvdITURegion := FieldByte(F(qc_rcvd_itu_region), 0);
+   (* NULL (or 0) is "not a member by mark" -- see
+     ContestExchange.RcvdIsClubMember. *)
+   aQso.RcvdIsClubMember := FieldByte(F(qc_rcvd_is_club_member), 0) <> 0;
    (* THE YEAR THE QSO SENT, for the packet (issue 300, protocol 4): the row's
      year_sent, whatever its my_source -- the same read TQsoMyFacts makes. A
      stored row that is resent, restocked or edited therefore carries the year

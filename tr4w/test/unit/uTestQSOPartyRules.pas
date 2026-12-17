@@ -108,6 +108,18 @@ function EnterPartyQSO(const aCall, aExch: string; aBand: BandType;
    aMode: ModeType; out aAccepted: boolean;
    var aRX: ContestExchange): boolean; overload;
 
+(* EnterPartyQSO FROM A GIVEN RECORD -- 2026-12-16, the Gagarin Cup. aStart is
+   what the record held before ParametersOkay wrote into it. EnterPartyQSO
+   starts from Default(ContestExchange), whose Zone is 0; the program's own
+   entry record is ClearContestExchange'd between QSOs (Zone DUMMYZONE), and a
+   contest whose exchange may carry no zone (a Gagarin special station sends
+   a code) needs that state, or the record's 0 is credited as a zone. The ONE
+   body both forms run. *)
+function EnterQSOFromRecord(const aStart: ContestExchange;
+   const aCall, aExch: string; aBand: BandType;
+   aMode: ModeType; aExtMode: ExtendedModeType;
+   out aAccepted: boolean; var aRX: ContestExchange): boolean;
+
 (* THE CABRILLO RECEIVED COLUMN OF aRX AS THE WRITER BUILDS IT -- review H4
    and M5 follow-up, 2026-11-16: HisQTH from PostUnit.CabrilloReceivedQTH
    (LITERAL DOMESTIC QTH off, restored after), RST 599, the column of
@@ -363,7 +375,16 @@ function EnterPartyQSO(const aCall, aExch: string; aBand: BandType;
    aMode: ModeType; aExtMode: ExtendedModeType;
    out aAccepted: boolean; var aRX: ContestExchange): boolean;
 begin
-   aRX := Default(ContestExchange);
+   Result := EnterQSOFromRecord(Default(ContestExchange), aCall, aExch, aBand,
+                                aMode, aExtMode, aAccepted, aRX);
+end;
+
+function EnterQSOFromRecord(const aStart: ContestExchange;
+   const aCall, aExch: string; aBand: BandType;
+   aMode: ModeType; aExtMode: ExtendedModeType;
+   out aAccepted: boolean; var aRX: ContestExchange): boolean;
+begin
+   aRX := aStart;
    aRX.ExtMode := aExtMode;
    ActiveMode := aMode;
    CallWindowString := CallString(aCall);

@@ -41,9 +41,42 @@ http://www.gnu.org/licenses/gpl-3.0.txt
   but `contest.class` is unchanged, which is the proof. EXCHANGE PARSING
   (M5b) and set-up (M7a) have moved since.
 
+  THE RECEIVED WORD (NY4I, 2026-12-16; precedent CQ WPX, no QTH): every word
+  is the RS(T), a serial, or a serial with M or /M after it -- the mark of a
+  CW-club MEMBER, not of a mobile (uDomesticKey.IsPCCExchangeWord). Any other
+  word is refused with SExchangeImproperPCCSerial before the format's parse.
+
+  THE MARK IS A FIELD OF ITS OWN SINCE LOG SCHEMA 17 (NY4I, 2026-12-16):
+  ContestExchange.RcvdIsClubMember (rcvd_is_club_member, ADIF
+  APP_TR4W_RCVD_IS_CLUB_MEMBER), generic and not a member number. The parse
+  takes the mark off (TakePCCMemberMark), sets the flag and parses what is
+  left as RST and serial, so 599 001M, 599 001/M, 599 001 M, 001M and 599 001
+  all give the serial in NumberReceived. The QSO carries no QTH any more: the
+  field list is RST and serial, the log shows no QTH column, and
+  ExchangeCarriesDomesticQTH is the base's False.
+
+  AN OLDER ROW HOLDS THE MARK IN QTHString (measured, the frozen PCC.matrix
+  and D7's ProcessRSTAndDomesticQTHExchange): 001M and 599 001M gave QTHString
+  001M with NumberReceived 0; 001/M and 001 M gave QTHString M, with the
+  serial read as the RST (the / became a blank). PCCReceivedMember is the ONE
+  reader of a received member and serial: the flag, else D7's own test (the
+  last character of QTHString is M), with the digits before the mark as the
+  serial when there are any. An M-only row's serial is NOT recovered from its
+  RST. So such a log rescores exactly as it did.
+
+  THE MEMBER CATEGORIES END WITH 2026 (docs/ContestRules/PCCRules.txt, last
+  paragraph): "Starting with the 2027 edition, no competition organized by
+  PRCC will include the 'M' (Members) categories." The member handling below
+  (the M or /M mark received, the /M sent, the member bonus points) stays, so
+  a 2026 or older log still parses, scores and exports as it did.
+
   SCORING IS PCCQSOPointMethod, transcribed exactly: 2 for a QSO with another
-  country, 1 within our own; and when the received exchange ENDS IN 'M' (a
-  mobile), 6 more if our MY STATE is all digits, 2 more otherwise. The arm
+  country, 1 within our own; and when the other station is a member
+  (PCCReceivedMember -- for an older row, its exchange ENDS IN 'M'), 6 more if
+  we are a member too (our member number, the session's SentState, is all
+  digits), 2 more otherwise -- sponsor rule 7: "2 points bonus ... to
+  Non-members for a QSO with a member", "6 bonus points ... received by
+  members ... for a QSO betwen them". The arm
   first sets 0 for 80 to 10 m and then overwrites it unconditionally -- that
   line has no effect and is not carried.
 
@@ -103,6 +136,15 @@ type
       function ParseReceivedExchangeFormat(const aText: string;
                                            aParsers: TExchangeParsers;
                                            var aExch: ContestExchange): boolean; override;
+   public
+      (* EVERY WORD RECEIVED IS THE RS(T), A SERIAL OR A MEMBER'S SERIAL (123M,
+         123/M) -- see the header; any other word is refused before the
+         format's parse. *)
+      function ParseReceivedExchange(const aText: string;
+                                     const aSession: TReceivedExchangeSession;
+                                     var aExch: ContestExchange;
+                                     out aErrorMessage: string): boolean; override;
+   protected
       procedure WriteDefaultExchangeMessages(aMessages: TExchangeMessageWriters); override;
 
       (* Its yes/no facts -- see TContestBase.GetFlags (M10 S5). *)
@@ -126,6 +168,19 @@ type
          as `if contest = PCC`, which kept such a word from replacing the
          call in the call window. *)
       function MayBeACallsign(const aWord: string): boolean; override;
+
+      (* A MEMBER'S CUT SERIAL WITH THE MARK GLUED ON MAY BE A CALL -- ask,
+         never choose (2026-12-16; Sweepstakes' A99CT precedent, NY4I
+         2026-11-04: "we can ask"). TT7M (007 and the mark) and A1M are letter,
+         digit, letter, so LOGSTUFF.LooksLikeACallSign takes them as the call
+         and the serial would be lost; so would a real call such as A61M. The
+         entry is refused and the operator told to write the mark as its own
+         word (TT7 M) or type the call in the call window. A serial in digits
+         (001M, 001/M, 12/M) and the mark alone (M, /M) are never taken as a
+         call, so they are never asked. *)
+      function RefusesCallFromExchangeWord(const aWord: string;
+                                           aIsDomesticQTH: TDomesticQTHTest;
+                                           out aMessage: string): boolean; override;
    public
       (* SET-UP -- see TContestBase.DescribeSession. *)
       procedure DescribeSession(const aStation: TStationContext;
@@ -152,9 +207,30 @@ type
       function PrefixMultiplierKey(const aQso: ContestExchange;
                                    out aKey: PrefixMultiplierString): boolean; override;
    public
-      (* WHAT THE EXCHANGE CARRIES -- see TContestBase.ExchangeCarriesDomesticQTH
-         and its neighbours (M11 S9d). *)
-      function ExchangeCarriesDomesticQTH: boolean; override;
+      (* THE ADIF IMPORT (see TContestBase.ApplyADIFImport): the base's, and
+         after it the member's mark from SRX_STRING when the record carried no
+         APP_TR4W_RCVD_IS_CLUB_MEMBER (an N1MM file writes 599 001M there). *)
+      procedure ApplyADIFImport(const aTemps: TADIFRecordTemps;
+                                const aSession: TADIFImportSession;
+                                var aExch: ContestExchange); override;
+      (* THE ONE READER OF A RECEIVED MEMBER AND SERIAL (log schema 17) -- see
+         the header. aIsMember is RcvdIsClubMember, else the older row's
+         QTHString ending in 'M'; aSerial is NumberReceived, or for such an
+         older row the digits before the mark when there are any. *)
+      class procedure PCCReceivedMember(const aQso: ContestExchange;
+                                        out aIsMember: boolean;
+                                        out aSerial: integer);
+      (* THE MEMBER'S MARK TAKEN OFF A RECEIVED TEXT: True when a word is M or
+         /M, or ends in one (001M, 001/M); aRest is the other words, and the
+         words the mark ended, without it, blank-separated. Used by the parse
+         and the ADIF import. *)
+      class function TakePCCMemberMark(const aText: string;
+                                       out aRest: string): boolean;
+      (* THE RECEIVED TAGS (see TContestBase.EmitADIFReceivedFields): the
+         base's, and APP_TR4W_RCVD_IS_CLUB_MEMBER Y for a member -- asked of
+         PCCReceivedMember, so an older row (its mark in QTHString, no QTH
+         tag written since log schema 17) keeps its member on export. *)
+      function EmitADIFReceivedFields(const aQso: ContestExchange): string; override;
    public
       (* THE MEMBER NUMBER (2026-12-10, MY MEMBER NO out of MY STATE). A
          member is a station whose number is all digits -- the rule the /M
@@ -186,7 +262,195 @@ uses
    (* StringIsAllNumbers -- the test the arm asks of MY STATE. *)
    utils_text,
    uTR4WStrings,
+   (* IsPCCExchangeWord, NextExchangeWord -- the received word. *)
+   uDomesticKey,
+   (* EmitADIFField -- the club member's tag. *)
+   uADIF,
    uAppStrings;      (* SNewContestMemberNumberLabel -- issue 51 *)
+
+function TContestPCC.ParseReceivedExchange(const aText: string;
+                                           const aSession: TReceivedExchangeSession;
+                                           var aExch: ContestExchange;
+                                           out aErrorMessage: string): boolean;
+var
+   index: integer;
+   word: string;
+   rest: string;
+   isMember: boolean;
+begin
+   index := 1;
+   while NextExchangeWord(aText, index, word) do
+      begin
+      if not IsPCCExchangeWord(word) then
+         begin
+         Result := False;
+         RefuseReceivedWord(aSession, word, SExchangeImproperPCCSerial, aErrorMessage);
+         Exit;
+         end;
+      end;
+   (* THE MARK OFF, THEN RST AND SERIAL (log schema 17). A mark with no
+      serial (M alone) is refused: the serial is what the member sends the
+      mark after. *)
+   isMember := TakePCCMemberMark(aText, rest);
+   if isMember and (rest = '') then
+      begin
+      Result := False;
+      RefuseReceivedWord(aSession, Trim(aText), SExchangeImproperPCCSerial, aErrorMessage);
+      Exit;
+      end;
+   (* Cut numbers as digits (2026-12-16): the word rule takes 5nn and tt7 in
+      either case, and the engine's own cut-number step is upper case only. *)
+   Result := inherited ParseReceivedExchange(CWNumbersAsDigits(rest), aSession, aExch,
+                                             aErrorMessage);
+   if Result then
+      begin
+      aExch.RcvdIsClubMember := isMember;
+      end;
+end;
+
+class function TContestPCC.TakePCCMemberMark(const aText: string;
+                                             out aRest: string): boolean;
+var
+   index: integer;
+   word: string;
+   upper: string;
+begin
+   Result := False;
+   aRest := '';
+   index := 1;
+   while NextExchangeWord(aText, index, word) do
+      begin
+      upper := UpperCase(word);
+      if (Length(upper) >= 2) and (Copy(upper, Length(upper) - 1, 2) = '/M') then
+         begin
+         Result := True;
+         word := Copy(word, 1, Length(word) - 2);
+         end
+      else if (Length(upper) >= 1) and (upper[Length(upper)] = 'M') then
+         begin
+         Result := True;
+         word := Copy(word, 1, Length(word) - 1);
+         end;
+      if word <> '' then
+         begin
+         if aRest <> '' then
+            begin
+            aRest := aRest + ' ';
+            end;
+         aRest := aRest + word;
+         end;
+      end;
+end;
+
+class procedure TContestPCC.PCCReceivedMember(const aQso: ContestExchange;
+                                              out aIsMember: boolean;
+                                              out aSerial: integer);
+var
+   qth: string;
+   lastIndex: integer;
+   digits: string;
+   value: integer;
+   code: integer;
+begin
+   aIsMember := aQso.RcvdIsClubMember;
+   aSerial := aQso.NumberReceived;
+   if aIsMember then
+      begin
+      Exit;
+      end;
+   (* THE OLDER ROW -- D7's test exactly: the last character of QTHString is
+      'M'. The arm indexed the length byte of an empty QTH, which is never
+      'M'; the guard says the same thing aloud. *)
+   qth := string(aQso.QTHString);
+   lastIndex := Length(qth);
+   if (lastIndex = 0) or (qth[lastIndex] <> 'M') then
+      begin
+      Exit;
+      end;
+   aIsMember := True;
+   (* 001M held its serial before the mark; M alone (from 001/M) held none
+      here -- its serial went to the RST and is not recovered. *)
+   digits := Copy(qth, 1, lastIndex - 1);
+   if (digits <> '') and (digits[Length(digits)] = '/') then
+      begin
+      digits := Copy(digits, 1, Length(digits) - 1);
+      end;
+   if (digits <> '') and StringIsAllNumbers(digits) then
+      begin
+      ValChecked(digits, value, code);
+      if code = 0 then
+         begin
+         aSerial := value;
+         end;
+      end;
+end;
+
+function TContestPCC.EmitADIFReceivedFields(const aQso: ContestExchange): string;
+var
+   isMember: boolean;
+   serial: integer;
+begin
+   Result := inherited EmitADIFReceivedFields(aQso);
+   PCCReceivedMember(aQso, isMember, serial);
+   if isMember then
+      begin
+      Result := Result + EmitADIFField('APP_TR4W_RCVD_IS_CLUB_MEMBER', 'Y');
+      end;
+end;
+
+procedure TContestPCC.ApplyADIFImport(const aTemps: TADIFRecordTemps;
+                                      const aSession: TADIFImportSession;
+                                      var aExch: ContestExchange);
+var
+   index: integer;
+   word: string;
+   lastWord: string;
+   rest: string;
+   value: integer;
+   code: integer;
+begin
+   inherited ApplyADIFImport(aTemps, aSession, aExch);
+   if aExch.RcvdIsClubMember then
+      begin
+      Exit;
+      end;
+   (* Only a text every word of which the PCC accepts -- an SRX_STRING of
+      anything else is no member's mark. *)
+   index := 1;
+   while NextExchangeWord(aTemps.SRX_String, index, word) do
+      begin
+      if not IsPCCExchangeWord(word) then
+         begin
+         Exit;
+         end;
+      end;
+   if not TakePCCMemberMark(aTemps.SRX_String, rest) then
+      begin
+      Exit;
+      end;
+   aExch.RcvdIsClubMember := True;
+   (* The serial is the LAST word left (the RST comes first), and only when
+      the record gave none (no SRX). *)
+   if aExch.NumberReceived <= 0 then
+      begin
+      (* The LAST word of what is left, read the way every word above was
+         (NextExchangeWord): LastDelimiter would narrow its string. *)
+      word := '';
+      index := 1;
+      while NextExchangeWord(rest, index, lastWord) do
+         begin
+         word := lastWord;
+         end;
+      if (word <> '') and StringIsAllNumbers(word) then
+         begin
+         ValChecked(word, value, code);
+         if code = 0 then
+            begin
+            aExch.NumberReceived := value;
+            end;
+         end;
+      end;
+end;
 
 function TContestPCC.CountsAsMultiplier(const aQso: ContestExchange;
                                         aKind: RemainingMultiplierType): boolean;
@@ -199,9 +463,29 @@ begin
    Result := not ((Length(aWord) = 3) and (aWord[2] = '/'));
 end;
 
+function TContestPCC.RefusesCallFromExchangeWord(const aWord: string;
+                                                 aIsDomesticQTH: TDomesticQTHTest;
+                                                 out aMessage: string): boolean;
+var
+   rest: string;
+begin
+   aMessage := '';
+   (* A word with the mark glued on whose part before it is a number in CW --
+      TakePCCMemberMark's own cut, so the two agree on what the mark is. *)
+   Result := (Pos(' ', Trim(aWord)) = 0) and
+             TakePCCMemberMark(aWord, rest) and
+             (rest <> '') and
+             IsCWCutNumberWord(rest);
+   if Result then
+      begin
+      aMessage := UnicodeFormat(SExchangeCallOrExchange, [aWord, rest + ' M']);
+      end;
+end;
+
 procedure TContestPCC.CalculateQSOPoints(var aQso: ContestExchange);
 var
-   lastIndex: integer;
+   isMember: boolean;
+   serial: integer;
 begin
    if aQso.QTH.CountryID <> Station.MyCountry then
       begin
@@ -212,11 +496,10 @@ begin
       aQso.QSOPoints := 1;
       end;
 
-   (* "found 'M' in recvd nr?" -- the exchange's last character. The arm
-      indexed the length byte of an empty QTH, which is never 'M'; the guard
-      says the same thing aloud. *)
-   lastIndex := Length(aQso.QTHString);
-   if (lastIndex > 0) and (aQso.QTHString[lastIndex] = 'M') then
+   (* "found 'M' in recvd nr?" -- the member's mark, from its field, or the
+      older row's QTHString (PCCReceivedMember holds D7's test). *)
+   PCCReceivedMember(aQso, isMember, serial);
+   if isMember then
       begin
       (* Station.MyState is the session's SENT state -- the member number
          DescribeSession states, or ''. *)
@@ -290,7 +573,15 @@ function TContestPCC.GetCabrilloReceivedExchange(const aMy: TMyStationExchange;
                                                  const aQso: ContestExchange;
                                                  const aCtx: TCabrilloQSOContext): string;
 begin
+   (* An older row (its mark in QTHString, see the header) writes exactly what
+      it wrote; a row since log schema 17 has no QTH, so the helper writes RST
+      and serial, and a member's mark follows the serial as the sponsor's
+      Cabrillo wants it ("599 001M", rule 7). *)
    Result := CabrilloReceivedRSTQTHOrQSONumber(aMy, aQso, aCtx);
+   if (aQso.QTHString = '') and aQso.RcvdIsClubMember then
+      begin
+      Result := Result + 'M';
+      end;
 end;
 
 function TContestPCC.GetDisplayName: string;
@@ -363,33 +654,26 @@ end;
 
 function TContestPCC.GetReceivedExchangeFields: ExchangeInformationRecord;
 begin
-   Result := ExchangeFieldsRSTQSONumberQTH;
+   (* RST AND SERIAL since log schema 17: the member's mark is its own field
+      (RcvdIsClubMember), so the QSO carries no QTH. *)
+   Result := ExchangeFieldsRSTQSONumber;
 end;
 
 function TContestPCC.ParseReceivedExchangeFormat(const aText: string;
                                                  aParsers: TExchangeParsers;
                                                  var aExch: ContestExchange): boolean;
 begin
-   (* LETTERS ARE A QTH, DIGITS ALONE A SERIAL -- the format itself, so it
-      is stated here; it stood in ParseReceivedExchange until M11 S9d. *)
-   if not StringIsAllNumbers(aText) then
-      begin
-      Result := aParsers.ParseRSTDomesticQTH(aText, aExch);
-      end
-   else
-      begin
-      Result := aParsers.ParseRSTQSONumber(aText, aExch);
-      end;
+   (* RST AND SERIAL, ALWAYS, since log schema 17 (2026-12-16). Before it,
+      letters were a QTH and digits alone a serial, so 599 001 (RST and
+      serial, the sponsor's non-member form) was refused and a member's 001M
+      was stored as a QTH. ParseReceivedExchange takes the mark off before
+      this is asked. *)
+   Result := aParsers.ParseRSTQSONumber(aText, aExch);
 end;
 
 procedure TContestPCC.WriteDefaultExchangeMessages(aMessages: TExchangeMessageWriters);
 begin
    aMessages.WriteRSTStateOrQSONumber;
-end;
-
-function TContestPCC.ExchangeCarriesDomesticQTH: boolean;
-begin
-   Result := True;
 end;
 
 function TContestPCC.GetFlags: TContestFlags;
@@ -471,10 +755,11 @@ end;
 
 (* THE LOG GRID'S COLUMNS -- NY4I, 2026-12-15: every contest states them; the
    base has no answer. The set is what its received exchange carries and the
-   multipliers it counts. *)
+   multipliers it counts. No QTH since log schema 17: the member's mark is
+   its own field, shown after the received number. *)
 function TContestPCC.LogColumns: TLogColumnSet;
 begin
-   Result := LOG_COLUMNS_ALWAYS_SHOWN + [logColNumberReceive, logColPrefixMult, logColQTH];
+   Result := LOG_COLUMNS_ALWAYS_SHOWN + [logColNumberReceive, logColPrefixMult];
 end;
 
 (* THE NEW CONTEST DIALOG'S CATEGORY-MODE -- NY4I, 2026-12-15: every contest

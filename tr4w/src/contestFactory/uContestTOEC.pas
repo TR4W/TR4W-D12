@@ -116,6 +116,8 @@ type
       (* WHAT THE EXCHANGE CARRIES -- see TContestBase.ExchangeCarriesDomesticQTH
          and its neighbours (M11 S9d). *)
       function ExchangeCarriesDomesticQTH: boolean; override;
+      (* Inactive -- see TContestBase.GetIsActive. *)
+      function GetIsActive: boolean; override;
    end;
 
 implementation
@@ -200,6 +202,14 @@ end;
 function TContestTOEC.GetInitialExchangeKind: InitialExchangeType;
 begin
    Result := NoInitialExchange;
+end;
+
+(* INACTIVE, ON NY4I'S WORD (2026-12-16: "it may be retired"). WA7BNM lists
+   the contest as inactive since 2007. The New Contest drop-down lists it after
+   every active contest, marked; an old log still opens. *)
+function TContestTOEC.GetIsActive: boolean;
+begin
+   Result := False;
 end;
 
 function TContestTOEC.GetExchangeKind: ExchangeType;

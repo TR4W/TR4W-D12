@@ -2473,6 +2473,7 @@ var
    v14Missing: array of integer;
    memberNoMissing: boolean;
    ituRegionMissing: boolean;
+   clubMemberMissing: boolean;
    oldQsoColumns: AnsiString;
    blockers: string;
    added: TStringList;
@@ -2738,6 +2739,20 @@ begin
                         '''')) = '';
       end;
 
+   (* v16 -> v17: IS qso.rcvd_is_club_member MISSING -- the same question,
+     asked before anything changes. A rebuilt table already has it
+     (LOG_QSO_TABLE ends with it). NULL in every existing row: nothing
+     backfilled (an old PCC member row keeps its mark in rcvd_qth, which the
+     PCC class reads). *)
+   clubMemberMissing := False;
+   if version < 17 then
+      begin
+      clubMemberMissing :=
+         PragmaAsString(UTF8Encode('SELECT name FROM pragma_table_info(''qso'') ' +
+                        'WHERE name = ''' + string(LOG_V17_QSO_IS_CLUB_MEMBER_COLUMN.Name) +
+                        '''')) = '';
+      end;
+
    (* v3 -> v4: IS message.edited MISSING, asked here with the v3 question and
      for the same reason -- before anything changes, so the migration stays
      one transaction. *)
@@ -2981,6 +2996,15 @@ begin
       FConnection.ExecuteDirect(UTF8Encode(
          'ALTER TABLE qso ADD COLUMN ' + string(LOG_V16_QSO_ITU_REGION_COLUMN.Name) +
          ' ' + string(LOG_V16_QSO_ITU_REGION_COLUMN.Declaration)));
+      end;
+
+   (* v16 -> v17: rcvd_is_club_member, NULL in every existing row -- after the
+     rebuild, whose new table already ends with it. *)
+   if clubMemberMissing and (not rebuildQso) then
+      begin
+      FConnection.ExecuteDirect(UTF8Encode(
+         'ALTER TABLE qso ADD COLUMN ' + string(LOG_V17_QSO_IS_CLUB_MEMBER_COLUMN.Name) +
+         ' ' + string(LOG_V17_QSO_IS_CLUB_MEMBER_COLUMN.Declaration)));
       end;
 
    (* AND THE VERSION, IN THE SAME TRANSACTION, THEN ONE COMMIT (R5,

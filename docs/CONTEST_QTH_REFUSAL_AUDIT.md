@@ -25,6 +25,25 @@ the registry identity's station), through the real engine
    (up to 25 the loaded table knows); `FL`/`CT`/`ON` without a file.
 5. The same template with an invalid value the table does not hold (`XQZ`).
 
+**Per-contest samples (2026-12-16, `CONTEST_SAMPLES` in the test).** Six of the seven contests that were UNBUILT
+on 2026-12-15 (the seventh, RDAC, has its domestic file since 2026-12-16) are measured with the session their rules give, not the generic one. The sample sets up the
+session only; it does not change the contest:
+
+| contest | entrant (MY COUNTRY) | domestic countries | file | call | valid values | rule |
+| --- | --- | --- | --- | --- | --- | --- |
+| ARRL-DX-CW, ARRL-DX-SSB | DL (a DX entrant) | stated (K, VE) | `s48p14dc.dom` | K1ABC | CT, ON | 4.2.1: W/VE send RST + state or province. A W/VE entrant receives RST + power, which is no location value |
+| NEWEQP | K (no MY STATE: outside New England) | stated | `neqso.dom` | K1ABC | the file's | DescribeSession loads NEQSO for an entrant outside New England; `DomesticFileName` is empty |
+| RSGB-IOTA | K | none | none | G4ABC | EU005, EU115 | RST + serial + IOTA reference (shape only) |
+| TOEC | K | none | none | K1ABC | FN42, JO65 | RST + four-character grid; the multiplier is the field (shape only) |
+| VAQP | K (out of state) | K, VE, KH6, KL | `va_cty.dom` | K1ABC | the file's | the QSO-party head of FoundContest adds these countries; DescribeSession states none, so K1ABC was DX and its country was stored instead of the county |
+
+Two of these check only the SHAPE of the value, not a list: RSGB-IOTA and TOEC. For TOEC the shape
+is enough, since every well-formed four-character grid (AA00 to RR99) exists. For RSGB-IOTA it is
+not. RDAC was the seventh sample and the third shape until 2026-12-16 (NY4I), when `rda.dom` -- the
+award's 2784 valid districts -- became its domestic file: its
+values are looked up there now, and the generic set-up draws them from the file. The `XQZ` row cannot show whether a well-formed value that does not exist (`ZZ99`, `EU999`) is accepted.
+Reading the code, it is.
+
 Outcome: REFUSED; ACCEPTED (only when the invalid word landed in
 `QTHString`); or UNBUILT (no shape accepted a valid value, no usable
 band/mode, the session could not be set up, the invalid word was taken as

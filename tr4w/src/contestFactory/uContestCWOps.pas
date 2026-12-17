@@ -102,6 +102,14 @@ type
          TContestBase: ScoreQSO is the one public scoring entry. *)
       procedure CalculateQSOPoints(var aQso: ContestExchange); override;
    public
+      (* THE RECEIVED EXCHANGE'S RULE -- the sponsor's words and NY4I's
+         rulings (2026-12-16) at the body. Live entry only: an import is
+         not refused by it. *)
+      function ParseReceivedExchange(const aText: string;
+                                     const aSession: TReceivedExchangeSession;
+                                     var aExch: ContestExchange;
+                                     out aErrorMessage: string): boolean; override;
+   public
       procedure ApplyADIFImport(const aTemps: TADIFRecordTemps;
                                 const aSession: TADIFImportSession;
                                 var aExch: ContestExchange); override;
@@ -150,10 +158,273 @@ uses
    uExchangeFields,
    uCabrilloExchange,
    uADIFExchange,
+   Classes,
    SysUtils, uContestRegistry, uContestFixedPoints,
    uTR4WStrings,
-   uAppStrings,      (* SNewContestQTHOrMemberLabel *)
-   uCanonicalExchange;
+   uAppStrings,      (* SNewContestQTHOrMemberLabel, SExchangeCWT... *)
+   uCanonicalExchange,
+   (* NextExchangeWord -- the exchange's words. *)
+   uDomesticKey,
+   (* IsStateOrProvinceOfCallsCountry -- the US and Canadian tables. *)
+   uADIF,
+   (* MaritimeMobileStation. *)
+   uCallSignRoutines;
+
+(* THE RECEIVED EXCHANGE -- the sponsor (quoted by NY4I, 2026-12-16): "Call
+   CQ CWT. Exchange: just send your First Name and CWops member number.
+   Non-members will send First Name, and State, Province, or DX Country
+   prefix." NY4I's rulings the same day:
+
+     * KIND-BASED, NOT POSITIONAL: a word of digits is a member number; a
+       state, a province or the DX prefix is the location; the other word is
+       the name, in any order.
+     * A NON-MEMBER'S LOCATION IS REQUIRED. A DX station that sends only its
+       name has its country prefix IMPLIED FROM THE CALL (G3EDG: G) and LOGGED
+       as the location. A W or VE station that sends only its name is
+       REFUSED: its state or province cannot be worked out from the call.
+     * A LOCATION THE OPERATOR ENTERS replaces the inferred one and must be
+       valid; bad data is refused, never taken.
+     * Refused when no word can be the location or member number.
+     * TWO WORDS THAT COULD BOTH BE THE LOCATION are read NAME FIRST, the
+       sponsor's order (NY4I, later the same day: "If you have an ambiguity
+       such as AL MA, then we revert back to the normal order ... AL MA is Al
+       in Mass."): AL MA is Al in MA, MA AL is a name MA in AL, AL DL from a
+       DL call is Al in DL. A third letter word is refused as improper.
+
+   DECIDED HERE, from the sponsor text ("just send your First Name and CWops
+   member number"; non-members send a location): a member sends ONE of the
+   two, so a member number AND a location is refused, as is no name. A
+   second member number replaces the first (the engine's correction
+   convention, as the format's own parse read a third number). *)
+
+(* THE DX PREFIX a DX station sends: its CTY country's id, as the party base's
+   DXStationPrefix reads it (a lowercase tail cut at the '/': 'E5/s' is sent
+   as E5), but with a CQ-list '*' taken off ('*IT9' is IT9) -- the CWT counts
+   no country, so the list the call was looked up on decides nothing. '' for
+   the USA, Canada, Hawaii and Alaska (they send a state or province), a
+   maritime mobile and a call CTY.DAT did not place: nothing can be implied
+   for those. Its own copy, because that rule differs from the party's. *)
+function CWTDXPrefix(const aQso: ContestExchange): string;
+var
+   slash: integer;
+   country: string;
+begin
+   Result := '';
+   country := Trim(string(aQso.QTH.CountryID));
+   if (country <> '') and (country[1] = '*') then
+      begin
+      Delete(country, 1, 1);
+      end;
+   if (country = '')    or
+      (country = 'K')   or
+      (country = 'VE')  or
+      (country = 'KH6') or
+      (country = 'KL')  or
+      MaritimeMobileStation(string(aQso.Callsign)) then
+      begin
+      Exit;
+      end;
+   slash := Pos('/', country);
+   if slash > 0 then
+      begin
+      country := Copy(country, 1, slash - 1);
+      end;
+   Result := UpperCase(country);
+end;
+
+(* CAN aWord (upper case) BE THE LOCATION? A US state (with DC, AK and HI) or
+   a Canadian province or territory FROM ANY CALL -- the country follows the
+   call, and a KP4 call living in Florida sends FL (the party base's
+   precedent) -- or the worked call's own DX prefix. *)
+function IsCWTLocation(const aWord: string; const aDXPrefix: string): boolean;
+begin
+   Result := IsStateOrProvinceOfCallsCountry('K', aWord)  or
+             IsStateOrProvinceOfCallsCountry('VE', aWord) or
+             ((aDXPrefix <> '') and (aWord = aDXPrefix));
+end;
+
+(* A MEMBER NUMBER: one or more digits and nothing else. *)
+function IsCWTMemberNumber(const aWord: string): boolean;
+var
+   i: integer;
+begin
+   Result := aWord <> '';
+   for i := 1 to Length(aWord) do
+      begin
+      if (aWord[i] < '0') or (aWord[i] > '9') then
+         begin
+         Result := False;
+         Break;
+         end;
+      end;
+end;
+
+function TContestCWOps.ParseReceivedExchange(const aText: string;
+                                             const aSession: TReceivedExchangeSession;
+                                             var aExch: ContestExchange;
+                                             out aErrorMessage: string): boolean;
+var
+   index: integer;
+   word: string;
+   dxPrefix: string;
+   member: string;
+   letterWords: TStringList;
+   locationCount: integer;
+   locationWord: string;
+   name: string;
+   value: string;
+   k: integer;
+begin
+   Result := False;
+   aErrorMessage := '';
+   dxPrefix := CWTDXPrefix(aExch);
+   member := '';
+   letterWords := TStringList.Create;
+   try
+      index := 1;
+      while NextExchangeWord(aText, index, word) do
+         begin
+         word := UpperCase(word);
+         if IsCWTMemberNumber(word) then
+            begin
+            (* A MEMBER NUMBER; a second one is a correction. *)
+            member := word;
+            end
+         else
+            begin
+            (* TStringList holds AnsiStrings here; a name, a state or a
+               prefix is plain ASCII, so the cast loses nothing. *)
+            letterWords.Add(AnsiString(word));
+            end;
+         end;
+
+      locationCount := 0;
+      locationWord := '';
+      for k := 0 to letterWords.Count - 1 do
+         begin
+         if IsCWTLocation(letterWords[k], dxPrefix) then
+            begin
+            Inc(locationCount);
+            if locationWord = '' then
+               begin
+               locationWord := letterWords[k];
+               end;
+            end;
+         end;
+
+      name := '';
+      value := '';
+      if member <> '' then
+         begin
+         (* A MEMBER: one word beside the number, and it is the name -- even
+            a word that could be a state (Al, member 1234). *)
+         if letterWords.Count = 0 then
+            begin
+            aErrorMessage := SExchangeCWTNeedsLocationOrMember;
+            Exit;
+            end;
+         if letterWords.Count > 1 then
+            begin
+            if locationCount > 0 then
+               begin
+               RefuseReceivedWord(aSession, locationWord, SExchangeCWTMemberOrLocation,
+                                  aErrorMessage);
+               end
+            else
+               begin
+               RefuseReceivedWord(aSession, letterWords[1],
+                                  UnicodeFormat(SExchangeImproperCWTWord, [letterWords[1]]),
+                                  aErrorMessage);
+               end;
+            Exit;
+            end;
+         name := letterWords[0];
+         value := member;
+         end
+      else if letterWords.Count = 0 then
+         begin
+         (* Nothing at all -- live entry's gate stops a blank exchange first,
+            but a caller handing the text straight in may not. *)
+         aErrorMessage := SExchangeCWTNeedsLocationOrMember;
+         Exit;
+         end
+      else if letterWords.Count = 1 then
+         begin
+         (* THE NAME ALONE: a DX station's prefix is implied from its call;
+            anyone else's location cannot be. *)
+         if dxPrefix = '' then
+            begin
+            aErrorMessage := SExchangeCWTNeedsLocationOrMember;
+            Exit;
+            end;
+         name := letterWords[0];
+         value := dxPrefix;
+         end
+      else
+         begin
+         (* A NON-MEMBER: one name and one location. *)
+         if locationCount > 1 then
+            begin
+            (* TWO WORDS THAT COULD BOTH BE THE LOCATION ARE READ IN THE
+               SPONSOR'S ORDER, NAME FIRST (NY4I, 2026-12-16: "If you have an
+               ambiguity such as AL MA, then we revert back to the normal
+               order ... AL MA is Al in Mass."): the first word is the name,
+               the second the location, and a third is neither. *)
+            if letterWords.Count > 2 then
+               begin
+               RefuseReceivedWord(aSession, letterWords[2],
+                                  UnicodeFormat(SExchangeImproperCWTWord, [letterWords[2]]),
+                                  aErrorMessage);
+               Exit;
+               end;
+            name := letterWords[0];
+            value := letterWords[1];
+            end
+         else
+            begin
+            if locationCount = 0 then
+               begin
+               (* Name first: the word after the name is the one that is not a
+                  location. *)
+               RefuseReceivedWord(aSession, letterWords[1],
+                                  UnicodeFormat(SExchangeImproperCWTWord, [letterWords[1]]),
+                                  aErrorMessage);
+               Exit;
+               end;
+            (* EXACTLY ONE WORD CAN BE THE LOCATION, so the order does not
+               matter: the first word that is not the location is the name; a
+               second such word is neither, and is refused. *)
+            for k := 0 to letterWords.Count - 1 do
+               begin
+               if letterWords[k] <> locationWord then
+                  begin
+                  if name = '' then
+                     begin
+                     name := letterWords[k];
+                     end
+                  else
+                     begin
+                     RefuseReceivedWord(aSession, letterWords[k],
+                                        UnicodeFormat(SExchangeImproperCWTWord, [letterWords[k]]),
+                                        aErrorMessage);
+                     Exit;
+                     end;
+                  end;
+               end;
+            value := locationWord;
+            end;
+         end;
+   finally
+      letterWords.Free;
+   end;
+
+   (* THE FORMAT'S OWN PARSE, of the exchange as the rule read it -- the name
+      first -- so Name, QTHString and anything else the format fills are
+      filled as they always were, and an inferred prefix is LOGGED and
+      exported as the location (the Cabrillo column and the ADIF QTH read
+      QTHString: the CWT counts no domestic multiplier). *)
+   Result := inherited ParseReceivedExchange(name + ' ' + value, aSession, aExch, aErrorMessage);
+end;
 
 procedure TContestCWOps.CalculateQSOPoints(var aQso: ContestExchange);
 begin

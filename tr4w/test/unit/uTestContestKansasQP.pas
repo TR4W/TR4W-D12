@@ -111,8 +111,11 @@ begin
                   begin
                   expected := 2;
                   end;
+               (* RTTY only: uContestBase.DigitalSubmodeIsRTTY -- eNoMode
+                  historically RTTY; never the generic data modes
+                  (NY4I, 2026-12-16). *)
                if (mode = Digital) and
-                  (ext in [eNoMode, eData, eData_R, eRTTY, eRTTY_R]) then
+                  (ext in [eNoMode, eRTTY, eRTTY_R]) then
                   begin
                   expected := 3;
                   end;

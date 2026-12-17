@@ -1979,7 +1979,7 @@ def run_case(name, args, report, codec):
 
 
 def parse_args(argv):
-   p = argparse.ArgumentParser(description='Speak TR4W multi-op protocol 8 at a server.')
+   p = argparse.ArgumentParser(description='Speak TR4W multi-op protocol 9 at a server.')
    p.add_argument('--case', default='all',
                   help='one of %s, or all (default)' % ', '.join(CASES))
    p.add_argument('--host', default='127.0.0.1')

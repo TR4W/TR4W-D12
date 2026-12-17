@@ -76,6 +76,15 @@ type
       function ParseReceivedExchangeFormat(const aText: string;
                                            aParsers: TExchangeParsers;
                                            var aExch: ContestExchange): boolean; override;
+   public
+      (* EVERY WORD RECEIVED IS A SERIAL OR A MEMBER'S AC NUMBER (field
+         Member; NY4I, 2026-12-16) -- uDomesticKey.IsArktikaExchangeWord; any
+         other word is refused before the format's parse. *)
+      function ParseReceivedExchange(const aText: string;
+                                     const aSession: TReceivedExchangeSession;
+                                     var aExch: ContestExchange;
+                                     out aErrorMessage: string): boolean; override;
+   protected
       procedure WriteDefaultExchangeMessages(aMessages: TExchangeMessageWriters); override;
       function GetADIFSentExchange(const aMy: TMyStationExchange;
                                    const aQso: ContestExchange): string; override;
@@ -179,7 +188,35 @@ uses
    (* StringIsAllNumbersOrSpaces -- the test the arm made. *)
    utils_text,
    uTR4WStrings,
+   (* IsArktikaExchangeWord, NextExchangeWord -- the received word. *)
+   uDomesticKey,
    uAppStrings;      (* SNewContestMemberNumberLabel -- issue 51 *)
+
+function TContestArktikaSpring.ParseReceivedExchange(const aText: string;
+                                                     const aSession: TReceivedExchangeSession;
+                                                     var aExch: ContestExchange;
+                                                     out aErrorMessage: string): boolean;
+var
+   index: integer;
+   word: string;
+begin
+   index := 1;
+   while NextExchangeWord(aText, index, word) do
+      begin
+      if not IsArktikaExchangeWord(word) then
+         begin
+         Result := False;
+         RefuseReceivedWord(aSession, word, SExchangeImproperArktikaMember, aErrorMessage);
+         Exit;
+         end;
+      end;
+   (* Each number in CW given as digits (2026-12-16): the format chooses by
+      "digits and blanks" (ParseReceivedExchangeFormat), so 5NN 123 would
+      otherwise take the QTH branch and log 5NN as the club, and 5NN AC123
+      would log two QTHs. An AC number is passed as typed. *)
+   Result := inherited ParseReceivedExchange(CWNumbersAsDigits(aText), aSession, aExch,
+                                             aErrorMessage);
+end;
 
 procedure TContestArktikaSpring.CalculateQSOPoints(var aQso: ContestExchange);
 begin

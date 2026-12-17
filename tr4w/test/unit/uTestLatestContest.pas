@@ -179,6 +179,13 @@ begin
    db := TLogDatabase.Create;
    try
       db.Open(aFileName);
+      if aToVersion < 17 then
+         begin
+         (* Schema 17: the club member's mark, the table's last column now,
+           so it goes before schema 16's. *)
+         db.Connection.ExecuteDirect(UTF8Encode('ALTER TABLE qso DROP COLUMN ' +
+                                                string(LOG_V17_QSO_IS_CLUB_MEMBER_COLUMN.Name)));
+         end;
       if aToVersion < 16 then
          begin
          (* Schema 16: the received ITU region, the table's last column now,

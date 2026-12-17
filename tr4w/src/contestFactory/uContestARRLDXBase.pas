@@ -93,6 +93,13 @@ type
       function ParseReceivedExchangeFormat(const aText: string;
                                            aParsers: TExchangeParsers;
                                            var aExch: ContestExchange): boolean; override;
+   public
+      (* A W/VE ENTRANT'S RECEIVED POWER IS CHECKED -- see the body. *)
+      function ParseReceivedExchange(const aText: string;
+                                     const aSession: TReceivedExchangeSession;
+                                     var aExch: ContestExchange;
+                                     out aErrorMessage: string): boolean; override;
+   protected
       procedure WriteDefaultExchangeMessages(aMessages: TExchangeMessageWriters); override;
    private
       (* THE STATION AS IT SENDS: for an entrant outside the USA and Canada
@@ -163,6 +170,7 @@ uses
    uExchangeFields,
    uAppStrings,     (* the two New Contest prompts *)
    uStationFieldCheck, (* PowerClassIsAcceptable -- the setting's rule *)
+   uDomesticKey,       (* IsARRLDXPowerWord, NextExchangeWord *)
    SysUtils,
    uCanonicalExchange;
 
@@ -322,6 +330,37 @@ begin
       begin
       Result := aParsers.ParseRSTDomesticQTH(aText, aExch);
       end;
+end;
+
+(* A W OR VE ENTRANT RECEIVES A POWER (NY4I, 2026-12-16): every word is
+   digits and the cut letters T A U N, optionally ending K or KW
+   (uDomesticKey.IsARRLDXPowerWord) -- 100, NN, ATT, 1K, K, KW; the RS(T) is
+   such a word too. Any other word is refused before the format's parse; the
+   power is stored as sent (ParseRSTPower). Asked by the same station test
+   the format chooses by (CountsDXMultiplier), so the DX entrant's state or
+   province is not asked. *)
+function TContestARRLDXBase.ParseReceivedExchange(const aText: string;
+                                                  const aSession: TReceivedExchangeSession;
+                                                  var aExch: ContestExchange;
+                                                  out aErrorMessage: string): boolean;
+var
+   index: integer;
+   word: string;
+begin
+   if CountsDXMultiplier then
+      begin
+      index := 1;
+      while NextExchangeWord(aText, index, word) do
+         begin
+         if not IsARRLDXPowerWord(word) then
+            begin
+            Result := False;
+            RefuseReceivedWord(aSession, word, SExchangeImproperARRLDXPower, aErrorMessage);
+            Exit;
+            end;
+         end;
+      end;
+   Result := inherited ParseReceivedExchange(aText, aSession, aExch, aErrorMessage);
 end;
 
 procedure TContestARRLDXBase.WriteDefaultExchangeMessages(aMessages: TExchangeMessageWriters);

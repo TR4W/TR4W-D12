@@ -52,7 +52,9 @@ contest) -- "same as before", never "right".
 (measured 2026-10-27, issue #137).** `AddQSOToSheets` -> `mo.SetDmMult` /
 `SetZnMult` -> `IncrementTotals` counts EVERY stored flag, never asking whether
 the key is already on the sheet, so `MTotals` is exactly as right as the flags
-in the log. `tUpdateLog(actRescore)` empties the sheet and walks the log in
+in the log. Each flag adds the contest's `MultiplierWeight` for its key
+(2026-12-16; 1 everywhere but the Gagarin Cup's cosmonauts, who add 2), and
+`StoredMultiplierFlagCount(aContest, aRX)` counts the same weight per QSO. `tUpdateLog(actRescore)` empties the sheet and walks the log in
 order (`SetMultFlags` against the sheet so far, then `AddQSOToSheets`):
 a log with W1AW/CT stored as a new multiplier on 20 m CW, SSB and DIGITAL in
 IARU-HF came out of one `/RESCORE` with only the CW flag. The matrix's

@@ -422,7 +422,7 @@ begin
       NRAUBALTICSSB, OHIOQSOPARTY, OKDX, PACC, CANADA_WINTER, RADIOVHFFD,
       RDA, RSGB18, RUSSIANDX, SPDX, TOEC, UBACW, UBASSB, UKRAINIAN, DARCXMAS,
       WAG, YODX, ARKTIKA_SPRING, UNDX,
-      NYQP, KINGOFSPAINCW, KINGOFSPAINSSB, PCC, DARC10M,
+      NYQP, KINGOFSPAINCW, KINGOFSPAINSSB, DARC10M,
       REFCW, REFSSB, OZHCRVHF, CANADA_DAY, ARRL_RTTY_ROUNDUP, CQIR,
       ALRS_UA1DZ_CUP, INQSOPARTY, OKOMSSB, IN7QPNE, RTC:
          begin
@@ -431,7 +431,10 @@ begin
       APSPRINT, BALTIC, CQM, CQWPXCW, CQWPXSSB, CQWPXRTTY, MARCONIMEMORIAL,
       MINITEST, MINI80, MINI40, OCEANIADXCW, OCEANIADXSSB, REGION1FIELDDAY,
       REGION1FIELDDAY_RCC_CW, REGION1FIELDDAY_RCC_SSB, SACCW, YBDX, SACSSB,
-      UCG, DARCWAEDCCW, DARCWAEDCSSB, SASPRINT, MWC:
+      UCG, DARCWAEDCCW, DARCWAEDCSSB, SASPRINT, MWC,
+      (* PCC: RST and serial since log schema 17 -- the member's mark is its
+        own field (RcvdIsClubMember), not a QTH. *)
+      PCC:
          begin
          Result := 'QSONumber RST';
          end;
@@ -622,7 +625,7 @@ begin
       for s := Low(TPinStation) to High(TPinStation) do
          begin
          station := PinStation(s, c);
-         if not (c in [BCQP, ArizonaQsoParty]) then
+         if not (c in [BCQP, ArizonaQsoParty, PCC]) then
             begin
             (* THE BC QSO PARTY IS A DELIBERATE EXCEPTION (2026-11-20
                audit): its session shape is the D7 RST-QTH-serial one, but
@@ -630,7 +633,15 @@ begin
                its class declares RST and QTH (pinned above and by
                uTestContestBritishColumbiaQP). THE ARIZONA QSO PARTY is the
                other, outside Arizona, for the same reason (the same audit:
-               an Arizona station sends RS(T) and its county). *)
+               an Arizona station sends RS(T) and its county).
+               THE PCC IS THE THIRD (log schema 17, NY4I 2026-12-16): its
+               session shape is D7's serial-or-QTH one, where the QTH held the
+               CW-club member's mark (M, /M); the mark is now the generic
+               flag RcvdIsClubMember, which is no exchange FIELD, so the class
+               declares RST and serial only (pinned by uTestPCCClubMember).
+               Its exchange kind is not changed with it: the kind is frozen
+               by uTestContestKindPin and the matrix, and a kind change is
+               its own decision. *)
             CheckEquals(ExchangeFieldsText(LegacyFields(Kinds(c, station).Exchange)),
                         ExchangeFieldsText(ProgramFields(c, station)),
                         Who(c, s) + ' fields as its session shape marked them');

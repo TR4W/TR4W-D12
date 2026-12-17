@@ -43,6 +43,8 @@ type
       procedure Test_VirginiaCountyLineIsOneQSO;
       procedure Test_VirginiaRealEngineDX;
       procedure Test_VirginiaMobileOrRoverScoresThree;
+      procedure Test_VirginiaOutOfStateWorksCountiesAndCitiesOnly;
+      procedure Test_OnlyVirginiaStatesItsHostAreaWords;
    end;
 
 implementation
@@ -55,7 +57,58 @@ uses
    uContestStateQSOPartyBase,
    uTestContestObjects,
    uTestQSOPartyEngine,
-   uTestQSOPartyRules;
+   uTestQSOPartyRules,
+   (* SExchangeOutOfStateWorksVirginiaCountiesOnly, SExchangeOutOfStateWorksHostOnly *)
+   uAppStrings,
+   (* TC_IMPROPERDOMESITCQTH -- the engine's shared stem *)
+   uTR4WStrings,
+   (* ContestsToWalk, ClassOverridesTheBase, ContestWho, IsLegacyContest *)
+   uTestRegisteredContests,
+   (* ExchangeErrorMessage -- the engine's refusal text *)
+   LogStuff;
+
+(* The code behind aObj's HostAreaRefusalText -- uTestRegisteredContests.
+   ClassOverridesTheBase. *)
+type
+   THostAreaRefusalTextMethod = function: string of object;
+
+function HostAreaRefusalTextCode(aObj: TContestBase): CodePointer;
+var
+   method: THostAreaRefusalTextMethod;
+begin
+   method := aObj.HostAreaRefusalText;
+   Result := TMethod(method).Code;
+end;
+
+(* ONLY VIRGINIA STATES ITS OWN HOST-AREA WORDS -- 2026-12-16. Every other
+   contest keeps the shared texts (the engine's '(NC: work VA stations only)'
+   shape and the party base's SExchangeOutOfStateWorksHostOnly); a contest
+   that starts stating its own fails here by name, and joins this test with
+   its own pin. *)
+procedure TContestVirginiaQPTests.Test_OnlyVirginiaStatesItsHostAreaWords;
+var
+   identities: TContestIdentityList;
+   k: integer;
+begin
+   BeginTest('Test_OnlyVirginiaStatesItsHostAreaWords');
+   CheckEquals(SExchangeOutOfStateWorksVirginiaCountiesOnly,
+               ContestHostAreaRefusalText(ContestIdentity(VAQP)), 'VAQP states its words');
+   CheckEquals('', ContestHostAreaRefusalText(nil), 'no contest: the shared words');
+   identities := ContestsToWalk;
+   for k := 0 to High(identities) do
+      begin
+      if IsLegacyContest(identities[k], VAQP) then
+         begin
+         CheckTrue(ClassOverridesTheBase(identities[k], @HostAreaRefusalTextCode),
+                   'VAQP overrides HostAreaRefusalText');
+         Continue;
+         end;
+      CheckFalse(ClassOverridesTheBase(identities[k], @HostAreaRefusalTextCode),
+                 ContestWho(identities[k]) + ' keeps the shared host-area words');
+      CheckEquals('', identities[k].HostAreaRefusalText,
+                  ContestWho(identities[k]) + ' answers the shared words');
+      end;
+end;
 
 (* "QSO's count 1 point per Phone, 2 points per CW, 2 points per digital
    mode (RTTY, PSK31,etc.)". FM is phone. Every mode is credited. *)
@@ -135,17 +188,89 @@ begin
    engine := TQSOPartyEngine.Create(ContestHandleOf(VAQP));
    try
       engine.Activate(True);
-      engine.Enter('DL1AAA', '12 DL', Band20, CW, eCW, accepted, rx);
-      CheckTrue(accepted, 'a Virginia entrant logs a DX country');
+      (* A DX STATION SENDS THE WORD DX (the 2026 rules: "State, Province or
+         "DX" for others"; NY4I, 2026-12-16) -- since that day a Virginia
+         entrant's typed prefix is refused (SExchangeImproperVAQPLocation),
+         so '12 DL' is no longer the entry; the entity still comes from the
+         call. *)
+      engine.Enter('DL1AAA', '12 DX', Band20, CW, eCW, accepted, rx);
+      CheckTrue(accepted, 'a Virginia entrant logs a DX country: ' + string(ExchangeErrorMessage));
       CheckTrue(rx.DXMult, 'its entity is a DXCC multiplier');
       CheckEquals('0012 DX', Trim(PartyReceivedCabrilloColumn(ContestHandleOf(VAQP), rx)),
                   'and the received column says DX');
+      (* THE ENGINE'S PARSER PUTS THE CALL'S COUNTRY ID IN QTHString FOR A DX
+         CALL, whatever was typed, so the class reads the word DX from the
+         typed text. A typed prefix or a state is still refused, in
+         Virginia's words (new calls: no dupe of the QSO above). *)
+      engine.Enter('DL2BBB', '16 DL', Band20, CW, eCW, accepted, rx);
+      CheckFalse(accepted, 'a DX station''s typed prefix is refused');
+      CheckEquals(SExchangeImproperVAQPLocation, string(ExchangeErrorMessage),
+                  'a typed prefix: Virginia''s location words');
+      engine.Enter('DL3CCC', '17 NC', Band20, CW, eCW, accepted, rx);
+      CheckFalse(accepted, 'a DX call typed with a state is refused');
+      CheckEquals(SExchangeImproperVAQPLocation, string(ExchangeErrorMessage),
+                  'a DX call with a state: Virginia''s location words');
       engine.Enter('KL7AA', '13 AK', Band20, CW, eCW, accepted, rx);
       CheckTrue(accepted, 'Alaska is a state');
       CheckFalse(rx.DXMult, 'and no DX entity');
       engine.Activate(False);
       engine.Enter('DL1AAA', '14 DL', Band20, CW, eCW, accepted, rx);
       CheckFalse(accepted, 'an entrant outside Virginia cannot work DX');
+   finally
+      engine.Free;
+   end;
+end;
+
+(* AN ENTRANT OUTSIDE VIRGINIA WORKS VIRGINIA COUNTIES AND CITIES ONLY, AND IS
+   TOLD SO IN THOSE WORDS (NY4I, 2026-12-16): "QSO number + Virginia County or
+   Independent City" from VA stations. Through the real engine: a county
+   (FFX) and an independent city (ALX, va_cty.dom's Alexandria City) are
+   taken; another state and an unknown word are refused (by the engine's
+   parser, in its own words -- an open seam); a DX station, which the parser
+   takes, is refused by the party's host-area rule with
+   SExchangeOutOfStateWorksVirginiaCountiesOnly, never the shared
+   "work VA stations only". *)
+procedure TContestVirginiaQPTests.Test_VirginiaOutOfStateWorksCountiesAndCitiesOnly;
+var
+   engine: TQSOPartyEngine;
+   rx: ContestExchange;
+   accepted: boolean;
+begin
+   BeginTest('Test_VirginiaOutOfStateWorksCountiesAndCitiesOnly');
+   engine := TQSOPartyEngine.Create(ContestHandleOf(VAQP));
+   try
+      engine.Activate(False);
+      engine.Enter('W4OAA', '21 FFX', Band20, CW, eCW, accepted, rx);
+      CheckTrue(accepted, 'a Virginia county is taken: ' + string(ExchangeErrorMessage));
+      engine.Enter('W4ODD', '24 ALX', Band20, CW, eCW, accepted, rx);
+      CheckTrue(accepted, 'an independent city (Alexandria) is taken: ' + string(ExchangeErrorMessage));
+      (* A W/VE CALL'S QTH IS JUDGED FIRST BY THE ENGINE'S PARSER
+         (LOGSTUFF.RefuseDomesticQTH). Another state is a place the contest
+         knows (va.dom) that this entrant may not work -- the host-area
+         reason -- and since 2026-12-16 the engine asks the contest's own
+         words for it (TContestBase.HostAreaRefusalText): Virginia's, not
+         the shared 'Improper domestic QTH!! (NC: work VA stations only)'. *)
+      engine.Enter('W4OBB', '22 NC', Band20, CW, eCW, accepted, rx);
+      CheckFalse(accepted, 'another state is refused');
+      CheckEquals(SExchangeOutOfStateWorksVirginiaCountiesOnly, string(ExchangeErrorMessage),
+                  'another state: the engine''s refusal is in Virginia''s words');
+      (* AN UNKNOWN WORD IS NO HOST-AREA CASE: the engine's shared "not in
+         the list" text stands. *)
+      engine.Enter('W4OCC', '23 XQZ', Band20, CW, eCW, accepted, rx);
+      CheckFalse(accepted, 'an unknown word is refused');
+      CheckTrue(Pos(TC_IMPROPERDOMESITCQTH, string(ExchangeErrorMessage)) = 1,
+                'an unknown word: the shared improper-QTH text (' + string(ExchangeErrorMessage) + ')');
+      CheckTrue(string(ExchangeErrorMessage) <> SExchangeOutOfStateWorksVirginiaCountiesOnly,
+                'an unknown word: not the host-area words');
+      (* A DX CALL passes the parser and meets the party's host-area rule,
+         which speaks in Virginia's words. *)
+      engine.Enter('DL1OEE', '25 DL', Band20, CW, eCW, accepted, rx);
+      CheckFalse(accepted, 'a DX station is refused');
+      CheckEquals(SExchangeOutOfStateWorksVirginiaCountiesOnly, string(ExchangeErrorMessage),
+                  'in Virginia''s words');
+      CheckTrue(Format(SExchangeOutOfStateWorksHostOnly, ['VA']) <>
+                SExchangeOutOfStateWorksVirginiaCountiesOnly,
+                'not the shared message');
    finally
       engine.Free;
    end;
@@ -232,6 +357,8 @@ begin
    Test_VirginiaBands;
    Test_VirginiaCountyLineIsOneQSO;
    Test_VirginiaRealEngineDX;
+   Test_VirginiaOutOfStateWorksCountiesAndCitiesOnly;
+   Test_OnlyVirginiaStatesItsHostAreaWords;
 end;
 
 end.

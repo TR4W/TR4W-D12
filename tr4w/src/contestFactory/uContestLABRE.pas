@@ -138,11 +138,18 @@ type
 implementation
 
 uses
+   (* UpperCase -- the continent test. FIRST, as in uContestRDA, so it can
+      shadow no TR4W name. *)
+   SysUtils,
    uExchangeFields,
    uCabrilloExchange,
    uADIFExchange,
    uContestRegistry,
-   uTR4WStrings;
+   uTR4WStrings,
+   (* NextExchangeWord -- the received word. *)
+   uDomesticKey,
+   (* SExchangeImproperLABREStateOrContinent *)
+   uAppStrings;
 
 procedure TContestLABRE.CalculateQSOPoints(var aQso: ContestExchange);
 var
@@ -240,16 +247,87 @@ begin
              (aExch.QTH.CountryID = 'PY0F');
 end;
 
+(* THE 2026 RULES' CONTINENTS (section V) -- what a station outside Brazil
+   sends. None is a brazil.dom key. *)
+const
+   LABRE_CONTINENTS: array[0..6] of string = (
+      'AF', 'AN', 'AS', 'EU', 'OC', 'NA', 'SA');
+
+function IsLABREContinent(const aWord: string): boolean;
+var
+   index: integer;
+begin
+   Result := False;
+   for index := Low(LABRE_CONTINENTS) to High(LABRE_CONTINENTS) do
+      begin
+      if UpperCase(aWord) = LABRE_CONTINENTS[index] then
+         begin
+         Result := True;
+         Exit;
+         end;
+      end;
+end;
+
+(* EVERY WORD RECEIVED IS THE RS(T), A brazil.dom CODE (HQ included) OR A
+   CONTINENT (field State / Continent; NY4I, 2026-12-16). A VALUE CHECK ONLY:
+   the rule is by location, so nothing here asks which call sent it. The
+   code is asked of the session's table (brazil.dom, this contest's file);
+   with no table only the continents and the RS(T) are taken. *)
+function IsLABREExchangeWord(const aWord: string;
+                             const aSession: TReceivedExchangeSession): boolean;
+var
+   index: integer;
+begin
+   Result := aWord <> '';
+   for index := 1 to Length(aWord) do
+      begin
+      if (aWord[index] < '0') or (aWord[index] > '9') then
+         begin
+         Result := False;
+         Break;
+         end;
+      end;
+   if Result then
+      begin
+      Exit;
+      end;
+   Result := IsLABREContinent(aWord) or
+             (Assigned(aSession.IsDomesticQTH) and aSession.IsDomesticQTH(aWord));
+end;
+
 function TContestLABRE.ParseReceivedExchange(const aText: string;
                                             const aSession: TReceivedExchangeSession;
                                             var aExch: ContestExchange;
                                             out aErrorMessage: string): boolean;
+var
+   index: integer;
+   word: string;
+   sentAContinent: boolean;
 begin
+   sentAContinent := False;
+   index := 1;
+   while NextExchangeWord(aText, index, word) do
+      begin
+      if not IsLABREExchangeWord(word, aSession) then
+         begin
+         Result := False;
+         RefuseReceivedWord(aSession, word, SExchangeImproperLABREStateOrContinent,
+                            aErrorMessage);
+         Exit;
+         end;
+      if IsLABREContinent(word) then
+         begin
+         sentAContinent := True;
+         end;
+      end;
+
    (* NO SHAPE TEST -- THIS CONTEST'S SESSION ALWAYS PARSES
       RSTDomesticOrDXQTHExchange, its trait, and no DescribeSession
       states another, so the test that stood here was always true.
-      Deleted at M11 S2 (plan F11). *)
-   if SendsBrazilianState(aExch) then
+      Deleted at M11 S2 (plan F11).
+      A CONTINENT FROM A BRAZILIAN CALL IS TAKEN AS SENT (NY4I, 2026-12-16:
+      no call cross-check), so it goes to the format, not the state parse. *)
+   if SendsBrazilianState(aExch) and (not sentAContinent) then
       begin
       aErrorMessage := '';
       Result := aSession.Parsers.ParseRSTDomesticQTH(aText, aExch);

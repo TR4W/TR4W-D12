@@ -125,6 +125,7 @@ type
          accident. *)
       function GetHostState: string; override;
 
+
       (* THE WHOLE ContestsArray ROW, STATED HERE.
 
          NY4I, 2026-09-29: "all the info in [the row] should go into the contest
@@ -195,6 +196,13 @@ type
       function CountsAsMultiplier(const aQso: ContestExchange;
                                   aKind: RemainingMultiplierType): boolean; override;
    public
+      (* A VIRGINIA ENTRANT'S RECEIVED QTH (NY4I, 2026-12-16, the 2026 rules)
+         -- see the body. *)
+      function ParseReceivedExchange(const aText: string;
+                                     const aSession: TReceivedExchangeSession;
+                                     var aExch: ContestExchange;
+                                     out aErrorMessage: string): boolean; override;
+   public
       (* WHAT THE CALL HISTORY FILE PREFILLS --
          THE COUNTY OR STATE -- the site file QSOP_VA carries Call, Exch1, UserText
          (read 2026-11-20): the QTH the station sent (a county code, a state
@@ -206,11 +214,24 @@ type
 
       (* THE SITE'S FILE STEM. See TContestBase.CallHistorySiteName. *)
       function CallHistorySiteName: string; override;
+   public
+      (* AN ENTRANT OUTSIDE VIRGINIA IS TOLD THE RULE IN VIRGINIA'S WORDS
+         (NY4I, 2026-12-16): such an entrant works Virginia stations only, and
+         a Virginia station sends a Virginia county or independent city
+         (va_cty.dom). The host-area rule decides; this is only its message,
+         in place of the shared "work VA stations only" -- the party base's
+         refusal (a DX station) AND the engine's parser refusal (another
+         state, LOGSTUFF.RefuseDomesticQTH) both ask it. See
+         TContestBase.HostAreaRefusalText. *)
+      function HostAreaRefusalText: string; override;
    end;
 
 implementation
 
 uses
+   (* UpperCase, Trim -- the received QTH. FIRST, so it can shadow no TR4W
+      name. *)
+   SysUtils,
    uExchangeFields,
    uCabrilloExchange,
    uADIFExchange,
@@ -221,7 +242,100 @@ uses
       score a QSO with no part of the program running. (Until 2026-11-20 it
       was MarineOrAirMobileStation, D7's /AM and /MM arm.) *)
    uCallSignRoutines,
-   uContestRegistry;
+   uContestRegistry,
+   (* SplitExchangeInThree -- the engine's own three-word split. *)
+   uExchangeTokens,
+   (* StringIsAllNumbers -- the serial word is not the location. *)
+   utils_text,
+   (* SExchangeImproperVAQPLocation, SExchangeOutOfStateWorksVirginiaCountiesOnly *)
+   uAppStrings;
+
+function TContestVirginiaQP.HostAreaRefusalText: string;
+begin
+   Result := SExchangeOutOfStateWorksVirginiaCountiesOnly;
+end;
+
+(* THE LOCATION WORD AS TYPED: the first of the exchange's words (the
+   engine's three-word split) that is not all digits, upper case; '' when
+   there is none. *)
+function TypedLocationWord(const aText: string): string;
+var
+   firstWord, secondWord, thirdWord: Str10;
+begin
+   Result := '';
+   (* The cast is a typed exchange returning to the width it was typed in. *)
+   SplitExchangeInThree(ShortString(aText), firstWord, secondWord, thirdWord);
+   if (firstWord <> '') and (not StringIsAllNumbers(string(firstWord))) then
+      begin
+      Result := string(firstWord);
+      end
+   else if (secondWord <> '') and (not StringIsAllNumbers(string(secondWord))) then
+      begin
+      Result := string(secondWord);
+      end
+   else if (thirdWord <> '') and (not StringIsAllNumbers(string(thirdWord))) then
+      begin
+      Result := string(thirdWord);
+      end;
+   Result := UpperCase(Trim(Result));
+end;
+
+(* A VIRGINIA ENTRANT'S RECEIVED QTH (NY4I, 2026-12-16; 2026_VAQP_Rules.md):
+   a Virginia county or city (va_cty.dom), a US state other than Virginia, a
+   Canadian province -- each a key of the in-state table va.dom, which
+   includes all three -- or the word DX. Anything else, Virginia itself and
+   an empty QTH included, is refused with SExchangeImproperVAQPLocation after
+   the party's own parse. AN ENTRANT ELSEWHERE is unchanged: the party base
+   already takes a Virginia county or city only (HostAreaRuleCredits against
+   the county file), in Virginia's words (HostAreaRefusalText).
+
+   THE WORD DX IS READ FROM THE TYPED TEXT, NOT FROM THE RECORD (2026-12-16).
+   For a call outside the domestic countries the engine's parser
+   (LOGSTUFF.ProcessQSONumberAndDomesticOrDXQTHExchange) keeps only the
+   number and sets QTHString to the call's CTY country id ('DL'), whatever
+   word was typed -- so QTHString never holds 'DX' and the rule refused every
+   DX station. The record is left as the parser made it: the country id is
+   what the DX multiplier and the received column (DX) are built from. Every
+   other location is still judged by the record's QTHString, so a DX call
+   typed with a prefix ('12 DL') or a state ('12 NC') is refused -- its
+   QTHString is the country id, which va.dom does not know -- and a rover
+   whose county came from its call is still judged by that county. *)
+function TContestVirginiaQP.ParseReceivedExchange(const aText: string;
+                                                  const aSession: TReceivedExchangeSession;
+                                                  var aExch: ContestExchange;
+                                                  out aErrorMessage: string): boolean;
+var
+   typed: string;
+   located: string;
+begin
+   Result := inherited ParseReceivedExchange(aText, aSession, aExch, aErrorMessage);
+   if (not Result) or (not Station.InHostState) then
+      begin
+      Exit;
+      end;
+
+   located := TypedLocationWord(aText);
+   if located = 'DX' then
+      begin
+      Exit;
+      end;
+   typed := UpperCase(Trim(string(aExch.QTHString)));
+   if (typed <> '')                        and
+      (typed <> UpperCase(HostState))      and
+      Assigned(aSession.IsDomesticQTH)     and
+      aSession.IsDomesticQTH(typed)        then
+      begin
+      Exit;
+      end;
+   Result := False;
+   (* Name the word the operator typed, not the country id the parser put in
+      its place. *)
+   if located = '' then
+      begin
+      located := typed;
+      end;
+   RefuseReceivedWord(aSession, located, SExchangeImproperVAQPLocation, aErrorMessage);
+end;
 
 function TContestVirginiaQP.GetDisplayName: string;
 begin

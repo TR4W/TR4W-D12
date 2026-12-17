@@ -32,6 +32,15 @@ http://www.gnu.org/licenses/gpl-3.0.txt
 
   Blank CABName and ADIFName resolved to the enum's spelling, 'NEQP'.
 
+  DF IS 'neqso' SINCE 2026-12-16 (NY4I approved), not the row's ''. It is
+  the file DescribeSession loads for an entrant OUTSIDE New England, the six
+  states' counties; such a station would normally enter the combined
+  IN7QPNE instead, but the class declares it anyway. The QTH-refusal audit
+  harness reads this name (it read '' and reported "accepts anything") and
+  the contest matrix takes its <K1>/<K2> keys from it. No live session
+  changes: DescribeSession's stated file (NEQSO / NEQSOW1) wins over it, and
+  this is no US state party, so FoundMyStateInDomFile never reads it.
+
   RENAMED 2026-10-16 (NY4I, design Q105). 'NEQP' is too close to
   NE-QSO-PARTY, the Nebraska QSO Party (uContestNebraskaQP), so:
 
@@ -401,9 +410,12 @@ begin
    Result := '';
 end;
 
+(* The out-of-New-England county file -- see the header ("DF IS 'neqso'").
+   Lower case, as the file on disk (Lint-DomFileCase); DescribeSession's
+   'NEQSO' is a pinned legacy spelling and is left alone. *)
 function TContestNewEnglandQP.GetDomesticFileName: string;
 begin
-   Result := '';
+   Result := 'neqso';
 end;
 
 function TContestNewEnglandQP.GetFriendlyName: string;

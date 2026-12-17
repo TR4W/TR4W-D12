@@ -392,8 +392,8 @@ begin
       CheckEquals(1, CommitFramesInWal(fn + '-wal'),
                   'the column, the copy and the stamp went in ONE commit');
       CheckEquals(LOG_SCHEMA_VERSION, db.SchemaVersion, 'stamped current');
-      CheckEquals(16, LOG_SCHEMA_VERSION,
-                  'which is 16 (the ITU region of a maritime mobile, 2026-12-15)');
+      CheckEquals(17, LOG_SCHEMA_VERSION,
+                  'which is 17 (the club member''s mark, 2026-12-16)');
       CheckEquals('85,0,N', QueryText(db, YEARS_SQL), 'each row''s year, from its zone');
       CheckEquals('85,0,N', QueryText(db,
                   'SELECT group_concat(IFNULL(rcvd_zone, ''N''), '','') ' +

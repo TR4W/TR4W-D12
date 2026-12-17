@@ -279,11 +279,11 @@ end;
 
 function TContestKansasQP.UsesMode(aMode: ModeType; aExtMode: ExtendedModeType): boolean;
 begin
-   (* Digital is RTTY only; eNoMode/eData mean "some submode", so an old
-      record is never proven off-mode (Q98 S1). *)
+   (* Digital is RTTY only: the shared uContestBase.DigitalSubmodeIsRTTY
+      (NY4I, 2026-12-16: the generic data modes are not RTTY). *)
    Result := (aMode in [CW, Phone, FM]) or
              ((aMode = Digital) and
-              (aExtMode in [eNoMode, eData, eData_R, eRTTY, eRTTY_R]));
+              DigitalSubmodeIsRTTY(aExtMode));
 end;
 
 function TContestKansasQP.CQExchangeDefault(const aStation: TStationContext): string;

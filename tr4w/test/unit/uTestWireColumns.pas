@@ -264,12 +264,16 @@ begin
    CheckTrue(wire.IndexOfName('notes') >= 0, 'notes is on the wire');
    CheckTrue(wire.IndexOfName('rcvd_extra') >= 0, 'rcvd_extra is on the wire');
    CheckTrue(wire.IndexOfName('qso_set_id') >= 0, 'qso_set_id is on the wire');
-   (* Protocol 8 (2026-12-16): the /MM region is on the wire, and LAST, so no
-     earlier tag moved. *)
-   CheckEquals(wire.Count - 1, wire.IndexOfName('rcvd_itu_region'),
-               'rcvd_itu_region is the last wire column');
+   (* Protocol 8 (2026-12-16): the /MM region is on the wire; it was LAST then,
+     and protocol 9 put the club member's mark after it, so no earlier tag
+     moved either time. *)
    CheckEquals(91, wire.IndexOfName('rcvd_itu_region'), 'its tag is 92 (index 91)');
    CheckEquals(Ord(True), Ord(wire.Numeric[91]), 'rcvd_itu_region is numeric');
+   (* Protocol 9 (2026-12-16): the club member's mark, LAST. *)
+   CheckEquals(wire.Count - 1, wire.IndexOfName('rcvd_is_club_member'),
+               'rcvd_is_club_member is the last wire column');
+   CheckEquals(92, wire.IndexOfName('rcvd_is_club_member'), 'its tag is 93 (index 92)');
+   CheckEquals(Ord(True), Ord(wire.Numeric[92]), 'rcvd_is_club_member is numeric');
 end;
 
 (* [{"name":..,"num":..,"def":..}, ...], one entry per line, in tag order --
@@ -547,6 +551,8 @@ begin
    rec.RSTSent := 599;
    rec.RSTReceived := 599;
    rec.RcvdITURegion := 3;
+   (* The club member's mark rides the same row (protocol 9). *)
+   rec.RcvdIsClubMember := True;
 
    sender := TLogDatabase.Create;
    receiver := TLogDatabase.Create;
@@ -573,6 +579,7 @@ begin
          got := Default(ContestExchange);
          CheckTrue(receiverRepo.LoadQSO(newRowId, got), 'the receiver reads it back');
          CheckEquals(3, got.RcvdITURegion, 'a peer''s /MM QSO arrives WITH its region');
+         CheckTrue(got.RcvdIsClubMember, 'a club member''s mark arrives with the row');
 
          (* No region stays none: NULL on the wire is the empty value. *)
          rec.ceQSOID1 := 1102;
@@ -580,6 +587,7 @@ begin
          rec.id := 'exchange-noregion';
          rec.Callsign := 'K1AB';
          rec.RcvdITURegion := 0;
+         rec.RcvdIsClubMember := False;
          rowId := senderRepo.SaveQSO(rec);
          senderRepo.Commit;
          CheckTrue(senderRepo.ReadWireValues(rowId, values, nul), 'the second row reads');
@@ -594,6 +602,7 @@ begin
          got := Default(ContestExchange);
          CheckTrue(receiverRepo.LoadQSO(newRowId, got), 'read back');
          CheckEquals(0, got.RcvdITURegion, 'a QSO with no region keeps none');
+         CheckFalse(got.RcvdIsClubMember, 'a QSO with no mark keeps none');
       finally
          receiverRepo.Free;
          senderRepo.Free;

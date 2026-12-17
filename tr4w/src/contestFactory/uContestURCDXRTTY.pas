@@ -143,6 +143,13 @@ type
       function UsesBand(aBand: BandType): boolean; override;
       function UsesMode(aMode: ModeType; aExtMode: ExtendedModeType): boolean; override;
       function RunsInMode(aMode: ModeType): boolean; override;
+      (* THE CABRILLO MODE COLUMN -- the sponsor's own sample QSO lines
+         (docs/ContestRules/URC/rules.md, "Cabrillo examples") code every
+         QSO RY: every QSO UsesMode credits is RY
+         (uContestBase.CabrilloModeCreditedRTTYAsRY); the base wrote DG for
+         reversed RTTY. *)
+      function CabrilloModeString(aMode: ModeType;
+                                  aExtMode: ExtendedModeType): string; override;
       (* MMS IS NO MULTIPLIER -- see TContestBase.CountsAsMultiplier. *)
       function CountsAsMultiplier(const aQso: ContestExchange;
                                   aKind: RemainingMultiplierType): boolean; override;
@@ -368,18 +375,24 @@ begin
    Result := aBand in [Band160, Band80, Band40, Band20, Band15, Band10];
 end;
 
-(* "Modes: RTTY". A Digital QSO with no submode, or a generic data one, is
-   "some submode of Digital" and credited (TContestBase.UsesMode); a named
-   digital submode other than RTTY is not. *)
+(* "Modes: RTTY": a Digital QSO the shared uContestBase.DigitalSubmodeIsRTTY
+   credits as RTTY. Any other digital submode (the generic data modes
+   included) is not. *)
 function TContestURCDXRTTY.UsesMode(aMode: ModeType; aExtMode: ExtendedModeType): boolean;
 begin
    Result := (aMode = Digital) and
-             (aExtMode in [eNoMode, eData, eData_R, eRTTY, eRTTY_R]);
+             DigitalSubmodeIsRTTY(aExtMode);
 end;
 
 function TContestURCDXRTTY.RunsInMode(aMode: ModeType): boolean;
 begin
    Result := aMode = Digital;
+end;
+
+function TContestURCDXRTTY.CabrilloModeString(aMode: ModeType;
+                                              aExtMode: ExtendedModeType): string;
+begin
+   Result := CabrilloModeCreditedRTTYAsRY(aMode, aExtMode);
 end;
 
 function TContestURCDXRTTY.GetDisplayName: string;

@@ -425,7 +425,11 @@ and the ARRL list it is counted on are
 issue #136 (2026-10-27) moved them to the leaf so the three on `TContestBase`
 could stop carrying copies. Pinned in `uTestDXMultiplierKey`. Others: `uCabrilloFormat.FormatCabrilloModeDigitalAsRY` (every digital
 submode RY, called from a class's own `CabrilloModeString` -- Delaware, New
-Mexico) and `uCabrilloExchange.CabrilloReceivedRSTDomesticQTHOrDX` (below).
+Mexico), its RTTY-only sibling `uContestBase.CabrilloModeCreditedRTTYAsRY`
+(RY for every QSO `uContestBase.DigitalSubmodeIsRTTY` credits, the base's
+column otherwise -- the ARRL RTTY Roundup, BARTG RTTY/Sprint and URC DX RTTY,
+whose sponsors say "RY"; pinned by `uTestContestDisplay`) and
+`uCabrilloExchange.CabrilloReceivedRSTDomesticQTHOrDX` (below).
 
 **A rule keyed on the worked CALL must strip a rover's county itself.** The
 engine strips a `/county` suffix only to look the call up; the LOGGED call
@@ -614,7 +618,10 @@ that contest, it is an X-QSO"*): the Digital arm calls
 also passes the "some submode" values (eNoMode and the generic data modes
 eData, eData_R, eData_FM), so a submode added to `ExtendedModeType` later is
 refused until a contest names it. Iowa is the worked example of a named
-list. **A QSO party whose rule is "any digital mode that can carry the
+list. **An RTTY-only contest does NOT use it**: its Digital arm is
+`uContestBase.DigitalSubmodeIsRTTY(aExtMode)` (NY4I, 2026-12-16: "RTTY will
+NEVER be FM"; "eData is for items like FT8") -- eRTTY, eRTTY_R and eNoMode
+(historically RTTY, NY4I 2026-12-16); never the generic data modes. **A QSO party whose rule is "any digital mode that can carry the
 exchange" writes `EVERY_SUBMODE - FT_SUBMODES`** (NY4I, issues 88 and 122,
 2026-11-19: *"Same as other QSO parties. This functionally means
 specifically NOT FT8, FT4 or FT2"*) -- Louisiana and New York; Illinois,

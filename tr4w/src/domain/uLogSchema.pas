@@ -353,7 +353,21 @@ const
      before 16 holds its region as a serial (rcvd_serial) and stays so until
      it is edited or re-entered. A received fact like rcvd_year: written at
      insert and update, and a wire column (uQsoColumns). *)
-   LOG_SCHEMA_VERSION = 16;
+   (* 17 SINCE 2026-12-16 (NY4I approved the name that day): one received
+     column, LOG_V17_QSO_IS_CLUB_MEMBER_COLUMN, last in the CREATE TABLE after
+     rcvd_itu_region.
+       rcvd_is_club_member  THE WORKED STATION IDENTIFIED ITSELF AS A CLUB
+                        MEMBER BY A MARK ALONE (the PCC's M or /M after its
+                        serial). INTEGER, 1 for a member; NULL is not one
+                        (ContestExchange.RcvdIsClubMember False). GENERIC, not
+                        the PCC's, and NOT a member number: a contest whose
+                        station sends a number keeps it in rcvd_member_no.
+     NULL on every older row, and no row is backfilled: a PCC member QSO
+     logged before 17 holds its mark in rcvd_qth (001M, or M alone), which the
+     PCC class reads as the flag (uContestPCC.PCCReceivedMember). A received
+     fact like rcvd_itu_region: written at insert and update, and a wire
+     column (uQsoColumns). *)
+   LOG_SCHEMA_VERSION = 17;
 
 type
    (* A COLUMN A MIGRATION ADDS to an existing table. *)
@@ -488,6 +502,12 @@ const
      one. *)
    LOG_V16_QSO_ITU_REGION_COLUMN: TLogAddedColumn = (
       Name: 'rcvd_itu_region'; Declaration: 'INTEGER');
+
+   (* THE qso COLUMN SCHEMA 17 ADDED -- see LOG_SCHEMA_VERSION. Last in the
+     CREATE TABLE, so ADD COLUMN gives a migrated log the same shape as a new
+     one. *)
+   LOG_V17_QSO_IS_CLUB_MEMBER_COLUMN: TLogAddedColumn = (
+      Name: 'rcvd_is_club_member'; Declaration: 'INTEGER');
 
    (* THE qso COLUMNS SCHEMA 11 REMOVED (issue 94). Verified before removal:
      no SQL, no Pascal, no tool and no script in the tree wrote or read any of
@@ -809,8 +829,13 @@ const
       '    my_prefecture     TEXT,'#10 +
       '    my_power_class    TEXT,'#10 +
       '    my_member_no      TEXT,'#10 +
-      '    rcvd_itu_region   INTEGER'#10 +
-      '    -- SCHEMA 16: rcvd_itu_region, THE ITU REGION (1, 2 OR 3) THE WORKED'#10 +
+      '    rcvd_itu_region   INTEGER,'#10 +
+      '    rcvd_is_club_member INTEGER'#10 +
+      '    -- SCHEMA 17: rcvd_is_club_member, 1 WHEN THE WORKED STATION'#10 +
+      '    -- IDENTIFIED ITSELF AS A CLUB MEMBER BY A MARK ALONE (the PCC''s M or'#10 +
+      '    -- /M). NULL is not one. Generic; NOT a member number, which is'#10 +
+      '    -- rcvd_member_no. See LOG_V17_QSO_IS_CLUB_MEMBER_COLUMN.'#10 +
+      '    -- SCHEMA 16:rcvd_itu_region, THE ITU REGION (1, 2 OR 3) THE WORKED'#10 +
       '    -- STATION SENT -- a maritime mobile in the ARRL 10-Meter Contest.'#10 +
       '    -- NULL is none. NOT the ITU zone. See LOG_V16_QSO_ITU_REGION_COLUMN.'#10 +
       '    -- SCHEMA 15: my_member_no, THE CLUB MEMBER NUMBER THIS QSO SENT'#10 +

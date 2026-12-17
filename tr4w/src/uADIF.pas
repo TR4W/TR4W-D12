@@ -131,7 +131,12 @@ type
       tAdifAPP_TR4W_RCVD_POWER_CLASS,
       (* A FREQUENCY THE EXPORT SUPPLIED from the band's default because the
         QSO had none (NY4I, 2026-11-24); the import undoes it. *)
-      tAdifAPP_TR4W_FREQ_ASSUMED);
+      tAdifAPP_TR4W_FREQ_ASSUMED,
+      (* THE OTHER STATION IDENTIFIED ITSELF AS A CLUB MEMBER BY A MARK ALONE
+        (log schema 17, ContestExchange.RcvdIsClubMember; the PCC's M or /M).
+        ADIF has no such field, so it is TR4W's own tag, 'Y' when set. Not a
+        member number. *)
+      tAdifAPP_TR4W_RCVD_IS_CLUB_MEMBER);
 
 // =========================================================================
 // Lexer
@@ -1653,7 +1658,7 @@ end;
 const
    // Order MUST match the TADIF_Fields enum declaration.  Adding a field
    // requires updating BOTH this array AND the enum.
-   ADIF_FIELD_NAMES : array[0..68] of string = (
+   ADIF_FIELD_NAMES : array[0..69] of string = (
       // ADIF spec field name is `CQZ` (no underscore).  The original
       // import lookup had `CQ_Z` which never matched real-world ADIF
       // exports -- the tAdifCQ_Z handler was effectively dead until
@@ -1688,7 +1693,9 @@ const
       // The other station's power class (the ALL JA) -- order must match
       'APP_TR4W_RCVD_POWER_CLASS',
       // A frequency the export took from the band's default -- order must match
-      'APP_TR4W_FREQ_ASSUMED');
+      'APP_TR4W_FREQ_ASSUMED',
+      // The club member's mark (schema 17) -- order must match the enum
+      'APP_TR4W_RCVD_IS_CLUB_MEMBER');
 
 // Index of aName in ADIF_FIELD_NAMES, or -1.  Case-insensitive, ASCII-only.
 //
@@ -2044,6 +2051,11 @@ begin
             (* Applied after the loop: the FREQ may follow it. *)
             tAdifAPP_TR4W_FREQ_ASSUMED:
                freqAssumed := UpperCase(Trim(fieldValue)) = 'Y';
+
+            (* THE CLUB MEMBER'S MARK (log schema 17): Y sets the flag; any
+              other value leaves it unset. *)
+            tAdifAPP_TR4W_RCVD_IS_CLUB_MEMBER:
+               exch.RcvdIsClubMember := UpperCase(Trim(fieldValue)) = 'Y';
 
             (* Applied after the loop, for the same reason. *)
             tAdifAPP_TR4W_SUBMODE:

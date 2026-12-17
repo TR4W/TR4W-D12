@@ -850,11 +850,61 @@ resourcestring
      sends its ITU REGION, which is 1, 2 or 3 -- anything else is refused. *)
    SExchangeImproperITURegion = 'Improper ITU region -- a maritime mobile sends 1, 2 or 3!!';
 
+   (* THE DARC CONTESTS' RECEIVED WORD (WAG, DARC Christmas, DARC 10 m;
+     NY4I, 2026-12-16): a German station sends its DOK or NM, anyone else a
+     serial -- uDomesticKey.IsDARCExchangeWord. *)
+   SExchangeImproperDOKOrSerial = 'Improper DOK or serial: send a serial number, NM, or a DOK such as P03!!';
+
+   (* THE DARC 10 M: A GERMAN STATION SENDS ITS DOK, OR NM WHEN IT HAS NONE
+     (10mContestRules.txt lines 24 and 90; 2026-12-16) -- an exchange from a
+     DL call that carries neither is refused. *)
+   SExchangeGermanStationSendsDOKOrNM = 'A German station sends its DOK, or NM when it has none!!';
+
+   (* ARKTIKA SPRING'S RECEIVED WORD (field Member; NY4I, 2026-12-16): a
+     serial, or a club member's AC number -- uDomesticKey.IsArktikaExchangeWord. *)
+   SExchangeImproperArktikaMember = 'Improper member or serial: send a serial number, or a member number such as AC123!!';
+
+   (* THE PCC'S RECEIVED WORD (NY4I, 2026-12-16): a serial, M or /M after it
+     for a CW-club member -- uDomesticKey.IsPCCExchangeWord. *)
+   SExchangeImproperPCCSerial = 'Improper serial: send a serial number, with M or /M after it for a member, such as 123M!!';
+
+   (* THE CWT'S RECEIVED EXCHANGE (the sponsor's rule; NY4I, 2026-12-16) --
+     uContestCWOps.ParseReceivedExchange: a name and a member number, or a
+     name and a state, province or DX prefix. A W/VE name alone is refused;
+     a DX name alone takes the call's prefix. *)
+   SExchangeCWTNeedsLocationOrMember = 'CWT: a name and a state, province or CWops member number are needed!!';
+   SExchangeImproperCWTWord = '%s is not a state, province, DX prefix or CWops member number!!';
+   SExchangeCWTMemberOrLocation = 'CWT: send one member number or one state, province or DX prefix, not both!!';
+
+   (* THE POWER AN ARRL DX W/VE ENTRANT RECEIVES (NY4I, 2026-12-16) --
+     uDomesticKey.IsARRLDXPowerWord. *)
+   SExchangeImproperARRLDXPower = 'Improper power: send digits or the cut letters T A U N, K or KW at the end, such as 100, NN or 1K!!';
+
+   (* LABRE'S RECEIVED WORD (field State / Continent; NY4I, 2026-12-16): a
+     brazil.dom code (HQ included) or a continent. *)
+   SExchangeImproperLABREStateOrContinent = 'Improper state or continent: send a Brazilian state such as SP, HQ, or a continent AF AN AS EU OC NA SA!!';
+
+   (* THE VIRGINIA QSO PARTY'S IN-STATE RECEIVED QTH (NY4I, 2026-12-16; 2026
+     rules): a Virginia county or city, a state other than VA, a province, or
+     DX. *)
+   SExchangeImproperVAQPLocation = 'Improper County/City, State, Province or DX: send a Virginia county or city, a state other than VA, a province, or DX!!';
+
+   (* THE GAGARIN CUP'S COSMONAUT CODES (NY4I, 2026-12-16; rules.txt lines
+     214-217): CG is the cosmonaut station R3HP's and CV is U4MIR's, refused
+     from any other call. The first %s is the code, the second its call. *)
+   SExchangeCosmonautCodeFromOtherCall = 'Code %s is the cosmonaut station %s only: another call cannot send it!!';
+
    (* A QSO PARTY'S OUT-OF-STATE STATION WORKING ANOTHER OUT-OF-STATE ONE.
      NY4I, 2026-10-02: "It's not valid for a fl station to work an Idaho or
      VE station in the NC QSO party", "we should refuse to log it and show an
      error like we would with an invalid county".  %s is the host state. *)
    SExchangeOutOfStateWorksHostOnly = 'Out of state: work %s stations only';
+
+   (* THE VIRGINIA QSO PARTY'S WORDS FOR THAT RULE (NY4I, 2026-12-16): an
+     entrant outside Virginia works Virginia stations only, and what such a
+     station sends is a Virginia county or independent city (va_cty.dom) --
+     TContestVirginiaQP.HostAreaRefusalText. *)
+   SExchangeOutOfStateWorksVirginiaCountiesOnly = 'Out of state: work Virginia counties and cities only!!';
 
    (* A DX STATION WHOSE LOCATION IS NOT ITS COUNTRY PREFIX, where the sponsor
      has DX stations send the prefix (the Florida QSO Party, NY4I,

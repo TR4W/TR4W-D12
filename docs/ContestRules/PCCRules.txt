@@ -1,0 +1,139 @@
+﻿                                                     Pro CW Contest (PCC) 2026                                                                         
+                                                                                      25th edition                                                                                             
+                                                 The contest is organised by the PRO RADIO CONTEST CLUB
+       
+   1.  Objectives:                                                       
+        Contact and exchange QSO information with as many stations as possible.       
+        Only one valid QSO with the same station is scored on each band.
+ 
+     2. Contest Period
+         The first full weekend of December
+         2026: December 5-6,  from 12:00 UTC Saturday to 11:59 UTC Sunday.           
+
+     3. Mode: CW          
+  
+     4. Bands: 80, 40, 20, 15 , 10m. Changing bands can only be changed after a break of at least 5 minutes.
+         For non-compliance with this provision of the competition regulations, the penalty applied each time will be 1% of the total score obtained.                                                      
+   
+      5. Contest call:  CQ PCC
+  
+      6. Categories: (one or more of the categories below must be specified at the top of the contest log) :
+        'M-HP', 'M-LP', 'M-80', 'M-40', 'M-20', 'M-15', 'M-10',
+        'SO-HP', 'SO-LP', 'SO-80', 'SO-40', 'SO-20', 'SO-15', 'SO-10', 'C&T', 'SWL', 'CL'.     
+                     
+        Competitors who wish to take part in the 'M' categories but are not belong to any club that organises CW contests should leave 'CLUB' field
+        in the Cabrillo log blak and will imediately become members of the PRO CW CONTEST CLUB. without any obligations.. 
+        Competitors in all 'M' categories may also opt for one or more of the 'M-SB' categories below if they have made a total of at least 200
+        valid QSOs, and in each category at least 100 valid QSOs, which will will be confirmed following verification of the contest logs.         
+        Members of the radiotelegraphy clubs are not required to participate in the 'M' categories, but in this case they will no longer transmit
+        the abbreviation 'M' and will respect the rules imposed on the category they have opted for as non-members.
+        Competitors from all "M" categories at the eginning of the QSO will transmit RST + serial number starting with 001/M
+        (ex. 599 001/M) and in the contest log, members will write 599  001M or 599 001 M. 
+        
+       'M-HP'  = a single operator, member of any CW club, multiband (at least two confirmed bands), a single TX, whit any authorized power  
+        
+       'M-LP'  = a single operator, member of any CW club, multiband (at least two confirmed bands), a single TX, up to 100 watts out
+        
+         M-SB = a single operator, member of any special CW club, a single band, a single TX, any authorized power   :
+       'M-80' = a single operator, member of any CW club, 80m,
+       'M-40' = a single operator, member of any CW club, 40m,
+       'M-20' = a single operator, member of any CW club, 20m,
+       'M-15' = a single operator, member of any CW club, 15m,
+       'M-10' = a single operator, member of any CW club, 10m,
+                 
+       Competitors in all 'SO' categories may also opt for one or more of the 'SO-SB' categories below if they have made a total of at least 250
+       valid QSOs, and in each category at least 125 valid QSOs, which will will be confirmed following verification of the contest logs
+       Competitors from all 'SO' categories at the eginning of the QSO will transmit RST + serial number starting with 001 .(E.g. 599 001)
+       'SO-HP' = a single operator, all bands (at least two confirmed bands), s single TX, whit any authorized power for this mode. 
+      
+        'SO-LP' = a single operator, all bands (at least two confirmed bands), a single TX,  up to 100 Watts           
+                 
+          SO-SB  = a single operator, a single band, single TX any authorized power for this mode:       
+        'SO-80' = a single operator, 80m,
+        'SO-40' = a single operator, 40m,
+        'SO-20' = a single operator, 20m,
+        'SO-15' = a single operator, 15m, 
+        'SO-10' = a single operator, 10m,  
+
+       'C&T' = All club stations regardless of the number of operators and bands, as well as teams operated from the same location
+        who will use a single callsign and TX on all bands, and the power is the authorized one.      
+        It is transmitted RST + serial number starting with 001 (E.g. 599 001).   
+           
+       'SWL'   = Short Wave Listeners, All bands
+        If the SWL log contains the same callsign on a band more than once, the SWL station will be penalized.
+       
+       "CL" = Check Log
+       
+     7.Contest Exchange:
+        Non members should send RST  + serial number, starting with 001 for the first contact. E.g. 599 001
+        Members of any CW club, send RST + 001/M    ( E.g 599  001/M ). In the Cabrillo log please use following syntax : 599 001M or 599 001 M        
+
+       8.Scoring:               
+        QSO Points: 
+        1 points for QSO with own DXCC country
+        2 points for QSO with another DXCC country
+        2 points bonus points will be given to Non-members for a QSO with a member ('M' categories)
+        6 bonus points will be received by members ('M' categories) for a QSO betwen them.               
+        Multiplier:
+        Each WPX prefix different worked will count one (1) multiplier on each band,  except all prefixes from own DXCC
+        country who do not count as a multiplier. 
+        The final score is the result of the total QSO points on all bands multiplied with the sum of multipliers on all bands.             
+        No need to calculate the score.This will done by the referee software.   
+
+    9. Prize
+        Shortly after the publication of the results, the certificates in PDF format will be found on the website of the contest at the
+        PCC RESULT ARCHIVE for downloading and printing.
+        For prizes, CLAIM and UBN file, please indicate in the Cabrillo log your complete MAIL and EMAIL address.)   
+             
+         Click here for information about all PRO RADIO CONTEST CLUB awards for PRO-CW-Contest.
+
+    10.Logs Instructions:             
+         The deadline for sending logs is Sunday, Dec 13, 2026 until 24:00 UTC at the address: pcc@proradiocontestclub.com
+         Regardless of the number of categories participated in, only one contest log will be sent attached to the email.
+         Only electronic logs, Cabrillo log format preferred. Times must be in UTC. All sent and received exchanges are to be logged. PCC
+         will be made with total computerized control followed by each QSO computerized analysis.
+         The email Subject line must include the contest name e.g. PRO CW Contest or PCC 
+         This is the only way you will receive automatic confirmation that your log has been received by the referee.
+         The filename of the attached contest log must contain only the call sign, for example: YP0AAA
+                  
+         Prizes will be sent to the mailing adress specified in the Cabrillo log.
+         If the header of the Cabrillo log not contain the EMAIL address, the competitor cannot receive the CLAIM and UBN files,
+         and if the postal address specified is incomplete or does not exist, he will not receive the prize obtained.
+         Contestans from the "M" category will indicate the CLUB (specific to the CW mode) with Nr. by Member. (e.g. PCCC # 222)
+         Don't forget to set your computer's clock before the Contest starts! Please also follow the RECEIVED LOGS page.
+         If after 72 hours (but not sooner) you have not received the CLAIM file and you are not listed in the Received Logs list,
+         please resend the contest log to the same address.Once the Final Results is published, no further changes can be made to
+         the result, except in the case of refereeing errors or non-compliance with the contest rules. Do not send even Check Log.
+                               
+         Free Contest software that the PRO CW Contest supports: 
+          N1MM Loger+ using the PRO-CW-Contest module in USER DEFINED CONTESTS for PSC, PCC and PDC (RTTY and BPSK only).
+         Any contest program for telegraphy can be used, but do not forget to enter the abbreviation 'M' in the log if you participate in the 'M' category
+         as well as in the control of QSO partners participating in the Member categories, in the form of e.g. 599 001M.
+
+     11.Arbitration:
+          Dupes are contacts made with the same station on the same band. If the first contact between stations is valid, dupes         
+          have zero points value. If the first contact is not valid, second  (dupe) contact is accepted. Dupe contacts are not penalized,
+          so DUPES should not be marked or deleted.
+          If a competitor opts for a category to which the rules do not allow, the referee has the right to change the category according to the regulation.
+          If the Band or Mode differ from the correspondent's log, the QSO will be canceled,
+        -the penalty for not respecting the 5 minutes break when changing bands will affect the final total score with 1% each time,
+         and you can find the list of penalties by clicking on the penalty score specified in the ranking.
+       -competitors who obtain 0 (zero) points are included in the Check Log (CL) list.               
+    12.Disqualification
+         For imaginary log and clear repetitive and intentional violation of the contest rules, especially for using two signals at the same time, the log will be included in the CL.
+         If a competitor's penalty represents more than 50% of the total score obtained, he will be disqualified and the log will be included in the CL.   
+    
+    13.The Result of the contest:
+         The Provisional result will be posted on the site: www.proradiocontestclub.com , by Tuesday, Dec.15, 2026, at 10:00 UTC.         
+         If the E-MAIL address was entered at the beginning of the contest log, all competitors will receive the CLAIM file after the log is verified and
+         UBN after the provisional results is declared.
+         Appeals will only concern possible refereeing errors and will be resolved by Tuesday, Dec. 15, 2026 at 24:00 UTC
+         The final ranking is definitive and will be posted by Thursday, Dec. 17, 2026 at 10:00 UTC.
+         PCC awards will be sent only once, along with PSC  (November this year) PRCC (December this year) and PDC (January the following year)
+         usually between  March and April the following year to the postal addresses specified in the log.             
+        
+         The prizes intended for radio amateurs from RUSSIA or BELARUS will be sent only if the winning competitor communicates to me by February 15th of the
+         next year the address of a friend who is residing in one of the European countries to which the prize can be sent.
+         Otherwise, these prizes will be sent to the two radio federations after the postal restrictions are lifted.
+         In the past editions, some of the prizes were returned, and others were lost.
+           Starting with the 2027 edition, no competition organized by PRCC will include the 'M' (Members) categories.

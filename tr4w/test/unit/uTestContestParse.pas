@@ -280,15 +280,60 @@ var
    exch: ContestExchange;
    msg: string;
 begin
+   (* THE NAME IS HISTORY: since log schema 17 (2026-12-16) the PCC has no
+      QTH. Every accepted exchange is RST and serial, the member's mark (M or
+      /M, glued or a word of its own) taken off into RcvdIsClubMember first;
+      a letter word is refused before any parse. *)
    BeginTest('Test_PCCLettersAreAQTH');
    ResetStub;
    exch := NewExch('PA3ABC', 'PA');
    Parse(PCC, True, '123', exch, msg);
    CheckEquals('ParseRSTQSONumber', GShapeAsked, 'digits: a serial');
+   CheckEquals('123', GShapeText, 'the text as typed');
+   CheckFalse(exch.RcvdIsClubMember, '123: no mark, no member');
 
    ResetStub;
-   Parse(PCC, True, '599 GR', exch, msg);
-   CheckEquals('ParseRSTDomesticQTH', GShapeAsked, 'letters: a QTH');
+   exch := NewExch('PA3ABC', 'PA');
+   CheckTrue(Parse(PCC, True, '599 001', exch, msg), '599 001: RST and serial is taken');
+   CheckEquals('ParseRSTQSONumber', GShapeAsked, '599 001: RST and serial, not a QTH');
+   CheckEquals('599 001', GShapeText, '599 001: as typed');
+
+   ResetStub;
+   exch := NewExch('PA3ABC', 'PA');
+   CheckTrue(Parse(PCC, True, '599 001M', exch, msg), '599 001M is taken');
+   CheckEquals('ParseRSTQSONumber', GShapeAsked, '599 001M: RST and serial');
+   CheckEquals('599 001', GShapeText, '599 001M: the mark off');
+   CheckTrue(exch.RcvdIsClubMember, '599 001M: a member');
+   CheckEquals('', string(exch.QTHString), '599 001M: no QTH');
+
+   ResetStub;
+   exch := NewExch('PA3ABC', 'PA');
+   CheckTrue(Parse(PCC, True, '599 001/M', exch, msg), '599 001/M is taken');
+   CheckEquals('599 001', GShapeText, '599 001/M: the mark off');
+   CheckTrue(exch.RcvdIsClubMember, '599 001/M: a member');
+
+   ResetStub;
+   exch := NewExch('PA3ABC', 'PA');
+   CheckTrue(Parse(PCC, True, '599 001 M', exch, msg), '599 001 M is taken');
+   CheckEquals('599 001', GShapeText, '599 001 M: the mark word dropped');
+   CheckTrue(exch.RcvdIsClubMember, '599 001 M: a member');
+
+   ResetStub;
+   exch := NewExch('PA3ABC', 'PA');
+   CheckTrue(Parse(PCC, True, '001 /M', exch, msg), '001 /M is taken');
+   CheckEquals('001', GShapeText, '001 /M: the mark word dropped');
+   CheckTrue(exch.RcvdIsClubMember, '001 /M: a member');
+
+   ResetStub;
+   exch := NewExch('PA3ABC', 'PA');
+   CheckFalse(Parse(PCC, True, 'M', exch, msg), 'a mark with no serial is refused');
+   CheckEquals(0, GShapeCalls, 'M alone: no parse');
+   CheckEquals(SExchangeImproperPCCSerial, msg, 'M alone: the PCC''s refusal');
+
+   ResetStub;
+   exch := NewExch('PA3ABC', 'PA');
+   CheckFalse(Parse(PCC, True, '599 GR', exch, msg), 'letters are refused');
+   CheckEquals(0, GShapeCalls, '599 GR: refused before any parse');
 
 
    CheckFalse(ContestIdentity(PCC).MayBeACallsign('N/X'), 'PCC: N/X is not a call');
@@ -308,9 +353,16 @@ begin
    Parse(ARKTIKA_SPRING, True, '599 123', exch, msg);
    CheckEquals('ParseRSTQSONumber', GShapeAsked, 'digits and blanks: a serial');
 
+   (* SINCE 2026-12-16 (NY4I) every word is a serial or a member's AC
+      number, so the QTH branch is reached by an AC number; a grid such as
+      KO85 is refused before any parse. *)
    ResetStub;
-   Parse(ARKTIKA_SPRING, True, '599 KO85', exch, msg);
-   CheckEquals('ParseRSTDomesticQTH', GShapeAsked, 'anything else: a QTH');
+   Parse(ARKTIKA_SPRING, True, '599 AC123', exch, msg);
+   CheckEquals('ParseRSTDomesticQTH', GShapeAsked, 'an AC number: the QTH branch');
+
+   ResetStub;
+   CheckFalse(Parse(ARKTIKA_SPRING, True, '599 KO85', exch, msg), '599 KO85 is refused');
+   CheckEquals(0, GShapeCalls, '599 KO85: refused before any parse');
 end;
 
 procedure TContestParseTests.Test_LABREPYSendsAState;
@@ -319,20 +371,34 @@ var
    msg: string;
 begin
    BeginTest('Test_LABREPYSendsAState');
+   (* SINCE 2026-12-16 (NY4I) every word is the RS(T), a brazil.dom code or
+      a continent, asked of the session's table before any parse -- so the
+      stub's table must know the states sent here (both in brazil.dom), and a
+      station outside Brazil sends its CONTINENT (2026 rules, section V), not
+      its prefix: '599 DL' is refused. *)
    ResetStub;
+   GDomesticKeys := 'SP,FN';
    exch := NewExch('PY2ABC', 'PY');
    Parse(LABRE, True, '599 SP', exch, msg);
    CheckEquals('ParseRSTDomesticQTH', GShapeAsked, 'a PY station: a domestic QTH');
 
    ResetStub;
+   GDomesticKeys := 'SP,FN';
    exch := NewExch('DL1ABC', 'DL');
-   Parse(LABRE, True, '599 DL', exch, msg);
+   Parse(LABRE, True, '599 EU', exch, msg);
    CheckEquals('ParseRSTDomesticOrDXQTH', GShapeAsked, 'anybody else: the contest''s format');
+
+   ResetStub;
+   GDomesticKeys := 'SP,FN';
+   exch := NewExch('DL1ABC', 'DL');
+   CheckFalse(Parse(LABRE, True, '599 DL', exch, msg), 'a prefix is no state or continent');
+   CheckEquals(0, GShapeCalls, '599 DL: refused before any parse');
 
    (* FERNANDO DE NORONHA IS A TABLE 1 CODE (FN) AND ITS OWN DXCC ENTITY,
       PY0F: a station there sends a state too (2026-10-19). It went to the
       contest's format, so FN was never a state multiplier. *)
    ResetStub;
+   GDomesticKeys := 'SP,FN';
    exch := NewExch('PY0FF', 'PY0F');
    Parse(LABRE, True, '599 FN', exch, msg);
    CheckEquals('ParseRSTDomesticQTH', GShapeAsked, 'a PY0F station: a domestic QTH');

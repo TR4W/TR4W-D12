@@ -380,8 +380,11 @@ begin
    (* And schema 15's my_member_no. *)
    contentColumns := StringReplace(contentColumns, '|' + string(LOG_V15_QSO_MEMBER_NO_COLUMN.Name),
                                    '', []);
-   (* And schema 16's rcvd_itu_region, last of all. *)
+   (* And schema 16's rcvd_itu_region. *)
    contentColumns := StringReplace(contentColumns, '|' + string(LOG_V16_QSO_ITU_REGION_COLUMN.Name),
+                                   '', []);
+   (* And schema 17's rcvd_is_club_member, last of all. *)
+   contentColumns := StringReplace(contentColumns, '|' + string(LOG_V17_QSO_IS_CLUB_MEMBER_COLUMN.Name),
                                    '', []);
    db := TLogDatabase.Create;
    try

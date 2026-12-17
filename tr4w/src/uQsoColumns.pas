@@ -66,7 +66,7 @@ const
 
      rcvd_extra IS NOT IN uLogRepository's QSO_COLUMNS (no build writes or reads
      it), so the wire reader there SELECTs it after the row id. *)
-   QSO_TABLE_COLUMNS: array[0..99] of TQsoTableColumn = (
+   QSO_TABLE_COLUMNS: array[0..100] of TQsoTableColumn = (
       (Name: 'id';                Numeric: True;  Default: '';    OnWire: False),
       (Name: 'guid';              Numeric: False; Default: '';    OnWire: True),
       (Name: 'exchange_id';       Numeric: False; Default: '';    OnWire: True),
@@ -176,7 +176,13 @@ const
         since protocol 8 (2026-12-16, NY4I: "Yes to the protocol bump for /MM
         on the multi-op network"), last, so no earlier tag moved. A peer's /MM
         QSO now arrives WITH its region. *)
-      (Name: 'rcvd_itu_region';   Numeric: True;  Default: '';    OnWire: True));
+      (Name: 'rcvd_itu_region';   Numeric: True;  Default: '';    OnWire: True),
+      (* Schema 17 (2026-12-16): 1 when the worked station identified itself
+        as a CLUB MEMBER BY A MARK ALONE (the PCC's M or /M after its serial),
+        NULL = not one (ContestExchange.RcvdIsClubMember). Generic, not the
+        PCC's, and NOT a member number -- a number goes in rcvd_member_no. ON
+        THE WIRE since protocol 9, last, so no earlier tag moved. *)
+      (Name: 'rcvd_is_club_member'; Numeric: True; Default: '';   OnWire: True));
 
 var
    GQsoWireColumns: TWireColumns = nil;

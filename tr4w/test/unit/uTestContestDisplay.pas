@@ -66,6 +66,7 @@ type
       procedure Test_OnlyAYearContestAsksForTheLicenseYear;
       procedure Test_SummarySheet;
       procedure Test_CabrilloHeaderAndMode;
+      procedure Test_RTTYOnlyContestsWriteEveryCreditedQSOAsRY;
       procedure Test_WinterFieldDayFMIsWrittenFMAndScoredAsPhone;
       procedure Test_HamScoreLineAsksTheContestForTheMode;
       procedure Test_HamScoreStoredQsoReadsItsRecord;
@@ -99,6 +100,13 @@ uses
    uExchangeBuilder,
    (* BuildSingleQsoCabrilloLine -- HamScore's one-QSO line (Q54). *)
    uCabrillo,
+   (* FormatCabrilloMode -- the base's column, what an uncredited QSO keeps. *)
+   uCabrilloFormat,
+   (* BARTG_RTTY_CONTEST_ID, BARTG_SPRINT_CONTEST_ID, URC_DX_RTTY_CONTEST_ID
+      -- by-id contests. *)
+   uContestBARTGRTTY,
+   uContestBARTGSprint,
+   uContestURCDXRTTY,
    uTestContestObjects,
    (* ALLJA_PREFECTURE_PATTERN, ALLJA_POWER_CLASS_PATTERN -- 2026-11-23. *)
    uContestAllJA,
@@ -1754,6 +1762,137 @@ end;
 (* THE CABRILLO HEADER AND MODE COLUMN                                       *)
 (* ------------------------------------------------------------------------ *)
 
+(* EVERY QSO AN RTTY-ONLY CONTEST CREDITS IS 'RY' IN ITS CABRILLO, AND ONLY
+   THOSE -- the sponsors' own words: the ARRL RTTY Roundup's rule 2.4 ("In the
+   Cabrillo formatted log, contacts must be coded as RY (RTTY)",
+   docs/ContestRules/ARRL/RTTY-RU-Rules.pdf), the BARTG RTTY and Sprint's
+   "use Cabrillo mode code RY in your log", and the URC DX RTTY's sample QSO
+   lines (docs/ContestRules/URC/rules.md). Every ModeType x ExtendedModeType:
+   RY exactly where the class's UsesMode credits the QSO (RTTY, reversed RTTY
+   and eNoMode, historically RTTY; the base wrote DG for eRTTY_R),
+   else the base's FormatCabrilloMode column, so an FT8, PSK31 or generic
+   data (eData, eData_R, eData_FM) X-QSO writes DG and CW and phone are
+   unchanged (NY4I, 2026-12-16: "RTTY will NEVER be FM"; "eData is for items
+   like FT8"). The shared helper, uContestBase.CabrilloModeCreditedRTTYAsRY,
+   is held to the same table. *)
+procedure TContestDisplayTests.Test_RTTYOnlyContestsWriteEveryCreditedQSOAsRY;
+var
+   handles: array[0..3] of TContestHandle;
+   otherRTTY: array[0..3] of TContestHandle;
+   k: integer;
+   rules: TContestBase;
+   who: string;
+   mode: ModeType;
+   ext: ExtendedModeType;
+   expected: string;
+begin
+   BeginTest('Test_RTTYOnlyContestsWriteEveryCreditedQSOAsRY');
+   handles[0] := ContestHandleOf(ARRL_RTTY_ROUNDUP);
+   CheckTrue(FindContestById(BARTG_RTTY_CONTEST_ID, handles[1]), 'BARTG RTTY is registered');
+   CheckTrue(FindContestById(BARTG_SPRINT_CONTEST_ID, handles[2]), 'the BARTG Sprint is registered');
+   CheckTrue(FindContestById(URC_DX_RTTY_CONTEST_ID, handles[3]), 'the URC DX RTTY is registered');
+
+   for k := 0 to High(handles) do
+      begin
+      rules := ContestIdentity(handles[k]);
+      who := ContestWho(rules);
+      for mode := Low(ModeType) to High(ModeType) do
+         begin
+         for ext := Low(ExtendedModeType) to High(ExtendedModeType) do
+            begin
+            if (mode = Digital) and rules.UsesMode(mode, ext) then
+               begin
+               expected := 'RY';
+               end
+            else
+               begin
+               expected := FormatCabrilloMode(mode, ext, False);
+               end;
+            CheckEquals(expected, rules.CabrilloModeString(mode, ext),
+                        who + ': mode ' + IntToStr(Ord(mode)) +
+                        ', submode ' + IntToStr(Ord(ext)));
+            (* AND IT CREDITS EXACTLY RTTY -- the shared predicate's set. *)
+            CheckTrue(rules.UsesMode(mode, ext) =
+                      ((mode = Digital) and (ext in [eNoMode, eRTTY, eRTTY_R])),
+                      who + ' credits RTTY only: mode ' + IntToStr(Ord(mode)) +
+                      ', submode ' + IntToStr(Ord(ext)));
+            end;
+         end;
+      CheckEquals('RY', rules.CabrilloModeString(Digital, eRTTY), who + ': RTTY');
+      CheckEquals('RY', rules.CabrilloModeString(Digital, eRTTY_R), who + ': reversed RTTY');
+      CheckEquals('RY', rules.CabrilloModeString(Digital, eNoMode),
+                  who + ': no submode (historically RTTY, NY4I 2026-12-16)');
+      CheckEquals('DG', rules.CabrilloModeString(Digital, eData), who + ': DATA is not RTTY');
+      CheckEquals('DG', rules.CabrilloModeString(Digital, eData_R), who + ': DATA-R is not RTTY');
+      CheckEquals('DG', rules.CabrilloModeString(Digital, eData_FM), who + ': DATA-FM is never RTTY');
+      CheckFalse(rules.UsesMode(Digital, eData), who + ': DATA is an X-QSO');
+      CheckFalse(rules.UsesMode(Digital, eData_R), who + ': DATA-R is an X-QSO');
+      CheckFalse(rules.UsesMode(Digital, eData_FM), who + ': DATA-FM is an X-QSO');
+      CheckEquals('DG', rules.CabrilloModeString(Digital, eFT8), who + ': FT8 is not RTTY');
+      CheckEquals('DG', rules.CabrilloModeString(Digital, eFT4), who + ': FT4 is not RTTY');
+      CheckEquals('DG', rules.CabrilloModeString(Digital, ePSK31), who + ': PSK31 is not RTTY');
+      CheckEquals('DG', rules.CabrilloModeString(Digital, eJTTY), who + ': JTTY is not RTTY');
+      CheckEquals('CW', rules.CabrilloModeString(CW, eCW), who + ': CW');
+      CheckEquals('PH', rules.CabrilloModeString(Phone, eUSB), who + ': phone');
+      CheckEquals('FM', rules.CabrilloModeString(FM, eFM), who + ': FM');
+      end;
+
+   (* The helper itself, over the same table. *)
+   for mode := Low(ModeType) to High(ModeType) do
+      begin
+      for ext := Low(ExtendedModeType) to High(ExtendedModeType) do
+         begin
+         if (mode = Digital) and
+            (ext in [eNoMode, eRTTY, eRTTY_R]) then
+            begin
+            expected := 'RY';
+            end
+         else
+            begin
+            expected := FormatCabrilloMode(mode, ext, False);
+            end;
+         CheckEquals(expected, CabrilloModeCreditedRTTYAsRY(mode, ext),
+                     'the helper: mode ' + IntToStr(Ord(mode)) +
+                     ', submode ' + IntToStr(Ord(ext)));
+         end;
+      end;
+
+   (* THE PREDICATE ITSELF, EXACTLY -- uContestBase.DigitalSubmodeIsRTTY:
+      eRTTY, eRTTY_R and eNoMode (historically RTTY, NY4I 2026-12-16). Never
+      eData, eData_R or eData_FM. This set, the two above and
+      RTTY_UNRECORDED_SUBMODE change together. *)
+   for ext := Low(ExtendedModeType) to High(ExtendedModeType) do
+      begin
+      CheckTrue(DigitalSubmodeIsRTTY(ext) = (ext in [eNoMode, eRTTY, eRTTY_R]),
+                'DigitalSubmodeIsRTTY: submode ' + IntToStr(Ord(ext)));
+      end;
+   CheckFalse(DigitalSubmodeIsRTTY(eData_FM), 'RTTY will NEVER be FM');
+   CheckFalse(DigitalSubmodeIsRTTY(eData), 'DATA is for FT8 and the like, not RTTY');
+   CheckFalse(DigitalSubmodeIsRTTY(eData_R), 'DATA-R is not RTTY');
+
+   (* THE OTHER RTTY CONTESTS, whose Cabrillo is not the RY helper's: CQ WW
+      RTTY, WRT, the Kansas QSO Party's digital arm and Rus WW Digi (which
+      also credits PSK63) refuse the generic data modes, and a DATA-FM QSO
+      keeps the shared formatter's column -- DG, never RY. *)
+   otherRTTY[0] := ContestHandleOf(CQWWRTTY);
+   CheckTrue(FindContestById('WRT', otherRTTY[1]), 'WRT is registered');
+   CheckTrue(FindContestById('KS-QSO-PARTY', otherRTTY[2]), 'Kansas is registered');
+   CheckTrue(FindContestById('RUS-WW-DIGI', otherRTTY[3]), 'Rus WW Digi is registered');
+   for k := 0 to High(otherRTTY) do
+      begin
+      rules := ContestIdentity(otherRTTY[k]);
+      who := ContestWho(rules);
+      CheckTrue(rules.UsesMode(Digital, eRTTY), who + ': RTTY is credited');
+      CheckFalse(rules.UsesMode(Digital, eData_FM), who + ': RTTY will NEVER be FM');
+      CheckFalse(rules.UsesMode(Digital, eData), who + ': DATA is not RTTY');
+      CheckFalse(rules.UsesMode(Digital, eData_R), who + ': DATA-R is not RTTY');
+      CheckEquals(FormatCabrilloMode(Digital, eData_FM, False),
+                  rules.CabrilloModeString(Digital, eData_FM),
+                  who + ': DATA-FM keeps the shared formatter''s column');
+      CheckEquals('DG', rules.CabrilloModeString(Digital, eData_FM), who + ': DATA-FM is DG');
+      end;
+end;
+
 procedure TContestDisplayTests.Test_CabrilloHeaderAndMode;
 var
    identities: TContestIdentityList;
@@ -2651,6 +2790,7 @@ begin
    Test_OnlyAYearContestAsksForTheLicenseYear;
    Test_SummarySheet;
    Test_CabrilloHeaderAndMode;
+   Test_RTTYOnlyContestsWriteEveryCreditedQSOAsRY;
    Test_WinterFieldDayFMIsWrittenFMAndScoredAsPhone;
    Test_HamScoreLineAsksTheContestForTheMode;
    Test_HamScoreStoredQsoReadsItsRecord;

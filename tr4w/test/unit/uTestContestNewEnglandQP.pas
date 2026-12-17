@@ -61,6 +61,7 @@ type
       procedure Test_NEQPRoverInANewCountyIsANewStation;
    private
       procedure CheckRoverRule(aInNewEngland: boolean);
+      procedure CheckQTHRule(aInNewEngland: boolean; const aWho: string);
    end;
 
 implementation
@@ -607,6 +608,11 @@ begin
          CheckEquals(2, Integer(rx.QSOPoints), who + 'and scores');
          ClearPendingCounties;
          end;
+
+      (* THE TYPED QTH, OVER THE SAME SESSION. *)
+      ClearPendingCounties;
+      CheckQTHRule(aInNewEngland, who);
+      ClearPendingCounties;
    finally
       DomesticCountries.Clear;
       for i := 0 to savedCountries.Count - 1 do
@@ -638,6 +644,86 @@ begin
       Contest := savedContest;
       ReleaseActiveContest;
    end;
+end;
+
+(* A TYPED QTH IS CHECKED AGAINST THE FILE THE ENTRANT'S SESSION LOADS
+   (2026-12-16) -- NEQSOW1 (with S50 and P14) in New England, NEQSO, the six
+   states' counties, outside. The QTH-refusal audit read the identity's
+   DomesticFileName, which was '', and reported "accepts anything"; a live
+   session never did, because DescribeSession states the file. This pins it
+   through the real engine (ParametersOkay), in CheckRoverRule's session.
+   Every call is fresh, so no answer is a dupe.
+
+   PINNED, from reading the engine (LOGSTUFF), not only from a run:
+     * In New England the parse is ProcessRSTAndDomesticOrDXQTHExchange. A
+       DOMESTIC call (K, VE, KH6, KL) goes to the domestic parser, which asks
+       the table -- so W1's '599 DX' is refused: no file it loads keys DX.
+     * In New England a DX call goes to ProcessRSTAndQTHExchange, which takes
+       ANY non-empty text as the QTH and asks no table -- so DL's '599 DX' is
+       taken with QTH DX. That is the one "accepts anything" path left: the
+       DX multiplier is keyed on the call's country, not on the text.
+     * Outside New England the parse is ProcessRSTAndDomesticQTHExchange for
+       every call, so '599 DX' is refused from a W1 call and a DL call alike.
+
+   LEFT OUT: 'MA MAMID 599' in New England. Both words are QTHs NEQSOW1 knows
+   (MA from S50, MAMID a county), so ApplyFirstQTHAndQueueRest makes MA this
+   QSO's QTH and queues MAMID as a second leg -- the county-line path. No
+   sponsor sentence says what an entrant in New England should get from two
+   QTHs in one entry, so that answer is not frozen here. *)
+procedure TContestNewEnglandQPTests.CheckQTHRule(aInNewEngland: boolean; const aWho: string);
+var
+   rx: ContestExchange;
+   accepted: boolean;
+begin
+   if aInNewEngland then
+      begin
+      (* TAKEN: a state, a province (from a VE call), a county and an alias. *)
+      EnterPartyQSO('K1QA', 'CT', Band20, CW, accepted, rx);
+      CheckTrue(accepted, aWho + 'CT is taken: ' + string(ExchangeErrorMessage));
+      EnterPartyQSO('VE3QA', 'ON', Band20, CW, accepted, rx);
+      CheckTrue(accepted, aWho + 'ON is taken: ' + string(ExchangeErrorMessage));
+      EnterPartyQSO('K4QA', 'FL', Band20, CW, accepted, rx);
+      CheckTrue(accepted, aWho + 'FL is taken: ' + string(ExchangeErrorMessage));
+      EnterPartyQSO('K1QB', 'MAMID', Band20, CW, accepted, rx);
+      CheckTrue(accepted, aWho + 'MAMID is taken: ' + string(ExchangeErrorMessage));
+      EnterPartyQSO('K1QC', 'CTCAP', Band20, CW, accepted, rx);
+      CheckTrue(accepted, aWho + 'CTCAP is taken: ' + string(ExchangeErrorMessage));
+      EnterPartyQSO('K1QD', 'MAMID 599', Band20, CW, accepted, rx);
+      CheckTrue(accepted, aWho + 'MAMID 599 is taken: ' + string(ExchangeErrorMessage));
+      CheckEquals('MAMID', UpperCase(string(rx.QTHString)), aWho + 'MAMID 599: the county is the QTH');
+      CheckEquals(599, Integer(rx.RSTReceived), aWho + 'MAMID 599: the report follows it');
+      CheckEquals(0, PendingCountiesCount, aWho + 'MAMID 599: one QTH, nothing queued');
+
+      (* REFUSED: a word no loaded file knows, and a county misspelled. *)
+      EnterPartyQSO('K1QE', 'XQZ', Band20, CW, accepted, rx);
+      CheckFalse(accepted, aWho + 'XQZ is refused');
+      EnterPartyQSO('K1QF', 'MAMIX', Band20, CW, accepted, rx);
+      CheckFalse(accepted, aWho + 'MAMIX is refused');
+
+      (* '599 DX': refused from a domestic call, taken from a DX call. *)
+      EnterPartyQSO('W1QG', '599 DX', Band20, CW, accepted, rx);
+      CheckFalse(accepted, aWho + '599 DX from a W1 call is refused -- no file keys DX');
+      EnterPartyQSO('DL1QA', '599 DX', Band20, CW, accepted, rx);
+      CheckTrue(accepted, aWho + '599 DX from a DL call is taken (any text): ' +
+                string(ExchangeErrorMessage));
+      CheckEquals('DX', UpperCase(string(rx.QTHString)), aWho + 'and DX is its QTH');
+      end
+   else
+      begin
+      (* TAKEN: a New England county. *)
+      EnterPartyQSO('K1QA', 'MAMID', Band20, CW, accepted, rx);
+      CheckTrue(accepted, aWho + 'MAMID is taken: ' + string(ExchangeErrorMessage));
+
+      (* REFUSED: a state outside New England, an unknown word, and DX. *)
+      EnterPartyQSO('K4QA', 'FL', Band20, CW, accepted, rx);
+      CheckFalse(accepted, aWho + 'FL is refused -- NEQSO holds only the six states'' counties');
+      EnterPartyQSO('K1QE', 'XQZ', Band20, CW, accepted, rx);
+      CheckFalse(accepted, aWho + 'XQZ is refused');
+      EnterPartyQSO('W1QG', '599 DX', Band20, CW, accepted, rx);
+      CheckFalse(accepted, aWho + '599 DX from a W1 call is refused');
+      EnterPartyQSO('DL1QA', '599 DX', Band20, CW, accepted, rx);
+      CheckFalse(accepted, aWho + '599 DX from a DL call is refused -- no DX path outside');
+      end;
 end;
 
 procedure TContestNewEnglandQPTests.Test_NEQPRoverInANewCountyIsANewStation;

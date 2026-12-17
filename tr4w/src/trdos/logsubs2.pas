@@ -3285,7 +3285,7 @@ begin
 
    (* THE STORED FLAGS, AND THE SECOND DOMESTIC KEY THAT HAS NONE (issue
      #318): an in-state county QSO that also earned the host state shows two. *)
-   nMultCount := StoredMultiplierFlagCount(RxData) + aAdditionalDomesticMults;
+   nMultCount := StoredMultiplierFlagCount(ActiveContest(Contest), RxData) + aAdditionalDomesticMults;
    case nMultCount of
       0:
          begin

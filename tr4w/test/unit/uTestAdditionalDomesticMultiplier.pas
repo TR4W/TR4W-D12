@@ -640,7 +640,7 @@ begin
    second := ReplayedSecondKeys(aLogged);
    for k := 0 to High(aLogged) do
       begin
-      CheckEquals(aExpected[k], StoredMultiplierFlagCount(aLogged[k]) + second[k],
+      CheckEquals(aExpected[k], StoredMultiplierFlagCount(ActiveContest(Contest), aLogged[k]) + second[k],
          Format('%s: QSO %d (%s) multiplier count', [aWhat, k + 1, string(aLogged[k].Callsign)]));
       end;
 end;
@@ -666,7 +666,7 @@ begin
          seconds := 0;
          for k := 0 to High(logged) do
             begin
-            sum := sum + StoredMultiplierFlagCount(logged[k]) + second[k];
+            sum := sum + StoredMultiplierFlagCount(ActiveContest(Contest), logged[k]) + second[k];
             seconds := seconds + second[k];
             end;
          CheckTrue(seconds > 0, party.Id + ': the in-state session earned the host state on some QSO');
@@ -821,7 +821,7 @@ begin
       for k := 0 to High(logged) do
          begin
          CheckEquals(0, second[k], Format('Arkansas QSO %d: no second key', [k + 1]));
-         sum := sum + StoredMultiplierFlagCount(logged[k]);
+         sum := sum + StoredMultiplierFlagCount(ActiveContest(Contest), logged[k]);
          end;
       CheckEquals(SheetMarkCount, sum, 'Arkansas: the stored flags alone add up to the sheet');
 

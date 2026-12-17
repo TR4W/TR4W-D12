@@ -100,11 +100,11 @@ const
       that already had them and the CQ WW three; the modes by the CQ WW three
       alone. Generated once from the frozen contest matrix's ids; edited by
       hand from then on, only ever DOWN. *)
-   BANDS_NOT_YET_STATED: array[0..151] of string = (
+   BANDS_NOT_YET_STATED: array[0..150] of string = (
       'ALL JA', 'ALL-ASIAN-DX-CW', 'ALL-ASIAN-DX-SSB', 'ALRS-UA1DZ-CUP',
       'AP-SPRINT', 'ARCI', 'ARI-DX',
       'ARKTIKA-SPRING', 'ARRL-DIGI', 'ARRL-DX-CW',
-      'ARRL-DX-SSB', 'ARRL-FD', 'ARRL-RTTY', 'ARRL-SS-CW',
+      'ARRL-DX-SSB', 'ARRL-FD', 'ARRL-SS-CW',
       'ARRL-SS-SSB', 'ARRL-VHF-JAN', 'ARRL-VHF-JUN', 'ARRL-VHF-SEP',
       'AS-CHAMP', 'BALTIC', 'BATAVIA-FT8',
       'BLACK SEA CUP', 'BWQP', 'CANADA DAY',
@@ -147,12 +147,12 @@ const
       'YUDX'
       );
 
-   MODES_NOT_YET_STATED: array[0..158] of string = (
+   MODES_NOT_YET_STATED: array[0..157] of string = (
       'ALL JA', 'ALL-ASIAN-DX-CW', 'ALL-ASIAN-DX-SSB',
       'ALRS-UA1DZ-CUP', 'AP-SPRINT', 'ARCI', 'ARI-DX',
       'ARKTIKA-SPRING', 'ARRL-10', 'ARRL-160',
       'ARRL-DIGI', 'ARRL-DX-CW', 'ARRL-DX-SSB', 'ARRL-FD',
-      'ARRL-RTTY', 'ARRL-VHF-JAN',
+      'ARRL-VHF-JAN',
       'ARRL-VHF-JUN', 'ARRL-VHF-SEP', 'AS-CHAMP', 'BALTIC',
       'BATAVIA-FT8', 'BLACK SEA CUP', 'BWQP',
       'CANADA DAY', 'CANADA WINTER', 'CIS',
