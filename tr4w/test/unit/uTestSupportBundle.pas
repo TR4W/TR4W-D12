@@ -26,6 +26,7 @@ type
       procedure Test_OnlyTheFilesThisRunWroteAreBundled;
       procedure Test_ADeletedTimingFileIsLeftOut;
       procedure Test_NoTimingFilesWrittenMeansNone;
+      procedure Test_AGrowingFileIsReadAsItWasWhenOpened;
    public
       procedure RunAllTests; override;
    end;
@@ -55,6 +56,19 @@ begin
    try
       s.Text := aText;
       s.SaveToFile(aPath);
+   finally
+      s.Free;
+   end;
+end;
+
+function ReadFileText(const aPath: string): string;
+var
+   s: TStringList;
+begin
+   s := TStringList.Create;
+   try
+      s.LoadFromFile(aPath);
+      Result := s.Text;
    finally
       s.Free;
    end;
@@ -253,8 +267,49 @@ begin
    CheckEquals(0, Length(TimingSupportFiles), 'an empty list gives no files');
 end;
 
+(* A FILE THAT GROWS AFTER IT IS OPENED IS READ AS IT WAS (NY4I, 2026-12-17).
+  The live tr4w.log went into a zip with a header size 129,894 bytes longer
+  than the data, and its CRC failed on extraction. The stream fixes its size at
+  Create: the writer appends, the size does not move and a read stops there. *)
+procedure TSupportBundleTests.Test_AGrowingFileIsReadAsItWasWhenOpened;
+var
+   path: string;
+   got: AnsiString;
+   reader: TFixedSizeFileStream;
+   writer: TFileStream;
+   n: integer;
+begin
+   path := ScratchFolder + 'growing.log';
+   WriteText(path, 'abcdef');
+   n := Length(Trim(ReadFileText(path)));
+   CheckEquals(6, n, 'precondition: six characters (WriteText adds a line end)');
+
+   reader := TFixedSizeFileStream.Create(AnsiString(path));
+   try
+      n := reader.Size;
+      writer := TFileStream.Create(AnsiString(path), fmOpenReadWrite or fmShareDenyNone);
+      try
+         writer.Seek(0, soEnd);
+         writer.WriteBuffer('XYZXYZXYZ', 9);
+      finally
+         writer.Free;
+      end;
+      CheckEquals(n, reader.Size, 'the size is the size at Create, not the grown size');
+      SetLength(got, 4096);
+      got[1] := #0;
+      n := reader.Read(got[1], 4096);
+      CheckEquals(reader.Size, n, 'a read stops at the size it reported');
+      CheckEquals(0, reader.Read(got[1], 4096), 'and a second read finds the end');
+      SetLength(got, n);
+      CheckTrue(Pos('XYZ', got) = 0, 'none of the appended bytes are read');
+   finally
+      reader.Free;
+   end;
+end;
+
 procedure TSupportBundleTests.RunAllTests;
 begin
+   Test_AGrowingFileIsReadAsItWasWhenOpened;
    Test_TheZipNameCarriesTheMomentItWasMade;
    Test_TheMailtoNamesTheAddressAndTheZip;
    Test_TheMailtoBodyCarriesTheCompletePath;

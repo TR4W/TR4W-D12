@@ -72,7 +72,7 @@ const
    CW_TIMING_CAPACITY = 16384;
 
    CW_TIMING_CSV_HEADER =
-      'index,kind,wpm,requested_ms,actual_ms,error_ms,call_ms,sleep_ms,weight,farnsworth_wpm,ct_spacing';
+      'index,kind,wpm,requested_ms,actual_ms,error_ms,call_ms,sleep_ms,weight,farnsworth_wpm,ct_spacing,dit_dah_ratio';
 
 type
    (* Ticks (a DIFFERENCE) to microseconds. *)
@@ -92,6 +92,7 @@ type
       FWeight: array[0..CW_TIMING_CAPACITY - 1] of double;
       FFarnsworth: array[0..CW_TIMING_CAPACITY - 1] of integer;
       FCtSpacing: array[0..CW_TIMING_CAPACITY - 1] of boolean;
+      FDitDahRatio: array[0..CW_TIMING_CAPACITY - 1] of integer;
       FBeforeTicks: array[0..CW_TIMING_CAPACITY - 1] of Int64;
       FAfterTicks: array[0..CW_TIMING_CAPACITY - 1] of Int64;
       FSleptTicks: array[0..CW_TIMING_CAPACITY - 1] of Int64;
@@ -104,6 +105,7 @@ type
         returned; aSlept: just after the element's sleep returned. *)
       procedure Add(aKeyDown: boolean; aWpm, aRequestedMs: integer;
                     aWeight: double; aFarnsworthWpm: integer; aCtSpacing: boolean;
+                    aDitDahRatio: integer;
                     const aBefore, aAfter, aSlept: Int64);
       (* aWeight is Settings.Cw.Weight when the element was keyed, and
         aFarnsworthWpm the Farnsworth speed, or 0 when Farnsworth is off: with
@@ -111,7 +113,9 @@ type
         a timing error (NY4I, 2026-12-17). aCtSpacing is CW CT SPACING as it
         stood when the element was keyed: a word space is 6 dits with it on and
         7 with it off. The keyer reads that setting when a space is BUFFERED,
-        so a change in the middle of one message can label a row wrongly. *)
+        so a change in the middle of one message can label a row wrongly.
+        aDitDahRatio is Settings.Cw.DitDahRatio (3..6): a dah is that many
+        dits, so a dah's requested_ms cannot be read without it. *)
       function Count: integer;
       function Overflowed: boolean;
       function KeyDown(aIndex: integer): boolean;
@@ -120,6 +124,7 @@ type
       function Weight(aIndex: integer): double;
       function FarnsworthWpm(aIndex: integer): integer;
       function CtSpacing(aIndex: integer): boolean;
+      function DitDahRatio(aIndex: integer): integer;
    end;
 
    (* One element's derived durations, in microseconds. *)
@@ -238,6 +243,7 @@ end;
 
 procedure TCWTimingRun.Add(aKeyDown: boolean; aWpm, aRequestedMs: integer;
                            aWeight: double; aFarnsworthWpm: integer; aCtSpacing: boolean;
+                           aDitDahRatio: integer;
                            const aBefore, aAfter, aSlept: Int64);
 begin
    if FCount >= CW_TIMING_CAPACITY then
@@ -252,6 +258,7 @@ begin
    FWeight[FCount] := aWeight;
    FFarnsworth[FCount] := aFarnsworthWpm;
    FCtSpacing[FCount] := aCtSpacing;
+   FDitDahRatio[FCount] := aDitDahRatio;
    FBeforeTicks[FCount] := aBefore;
    FAfterTicks[FCount] := aAfter;
    FSleptTicks[FCount] := aSlept;
@@ -297,6 +304,11 @@ end;
 function TCWTimingRun.CtSpacing(aIndex: integer): boolean;
 begin
    Result := FCtSpacing[aIndex];
+end;
+
+function TCWTimingRun.DitDahRatio(aIndex: integer): integer;
+begin
+   Result := FDitDahRatio[aIndex];
 end;
 
 procedure CWTimingElementMicros(const aRun: TCWTimingRun; aIndex: integer;
@@ -398,7 +410,8 @@ begin
                    CWTimingMsText(micros.SleepUs) + ',' +
                    CWTimingMsText(Round(aRun.Weight(i) * 1000)) + ',' +
                    IntToStr(aRun.FarnsworthWpm(i)) + ',' +
-                   CtSpacingText(aRun.CtSpacing(i)) + CSV_LINE_END;
+                   CtSpacingText(aRun.CtSpacing(i)) + ',' +
+                   IntToStr(aRun.DitDahRatio(i)) + CSV_LINE_END;
          end;
    finally
       micros.Free;

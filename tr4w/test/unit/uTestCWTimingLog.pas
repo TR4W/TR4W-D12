@@ -57,15 +57,15 @@ end;
 procedure FillThree(aRun: TCWTimingRun; aIdleBeforeLast: boolean);
 begin
    aRun.Clear;
-   (* Weight, Farnsworth and CT spacing differ per row too:
-     1.0 / off / off, 1.2 / off / on, 0.8 / 25 / off. *)
-   aRun.Add(True, 20, 60, 1.0, 0, False, 0, 100, 60150);
-   aRun.Add(False, 20, 60, 1.2, 0, True, 60150, 60200, 120250);
+   (* Weight, Farnsworth, CT spacing and dit/dah ratio differ per row too:
+     1.0 / off / off / 3, 1.2 / off / on / 4, 0.8 / 25 / off / 5. *)
+   aRun.Add(True, 20, 60, 1.0, 0, False, 3, 0, 100, 60150);
+   aRun.Add(False, 20, 60, 1.2, 0, True, 4, 60150, 60200, 120250);
    if aIdleBeforeLast then
       begin
       aRun.NoteIdle;
       end;
-   aRun.Add(True, 20, 180, 0.8, 25, False, 120250, 120400, 300500);
+   aRun.Add(True, 20, 180, 0.8, 25, False, 5, 120250, 120400, 300500);
 end;
 
 procedure TCWTimingLogTests.Test_MsTextIsLocaleFreeAndSigned;
@@ -87,12 +87,12 @@ begin
       (* actual = next after - this after; the last element: slept - after.
         error = actual - requested; call = after - before; sleep = slept - after. *)
       CheckEquals(CW_TIMING_CSV_HEADER + CRLF +
-                  '0,down,20,60,60.100,0.100,0.100,60.050,1.000,0,0' + CRLF +
-                  '1,up,20,60,60.200,0.200,0.050,60.050,1.200,0,1' + CRLF +
-                  '2,down,20,180,180.100,0.100,0.150,180.100,0.800,25,0' + CRLF,
+                  '0,down,20,60,60.100,0.100,0.100,60.050,1.000,0,0,3' + CRLF +
+                  '1,up,20,60,60.200,0.200,0.050,60.050,1.200,0,1,4' + CRLF +
+                  '2,down,20,180,180.100,0.100,0.150,180.100,0.800,25,0,5' + CRLF,
                   CWTimingCsv(run, IdentityMicros),
                   'every column of every row, CRLF after each');
-      CheckEquals('index,kind,wpm,requested_ms,actual_ms,error_ms,call_ms,sleep_ms,weight,farnsworth_wpm,ct_spacing',
+      CheckEquals('index,kind,wpm,requested_ms,actual_ms,error_ms,call_ms,sleep_ms,weight,farnsworth_wpm,ct_spacing,dit_dah_ratio',
                   CW_TIMING_CSV_HEADER, 'the header names the columns');
    finally
       run.Free;
@@ -110,9 +110,9 @@ begin
       csv := CWTimingCsv(run, IdentityMicros);
       (* Element 1 is followed by an idle wait: its actual is its own sleep
         (120250 - 60200), not the gap to element 2. *)
-      CheckTrue(Pos(CRLF + '1,up,20,60,60.050,0.050,0.050,60.050,1.200,0,1' + CRLF, csv) > 0,
+      CheckTrue(Pos(CRLF + '1,up,20,60,60.050,0.050,0.050,60.050,1.200,0,1,4' + CRLF, csv) > 0,
                 'the element before an idle wait is timed by its sleep: ' + csv);
-      CheckTrue(Pos(CRLF + '0,down,20,60,60.100,0.100,0.100,60.050,1.000,0,0' + CRLF, csv) > 0,
+      CheckTrue(Pos(CRLF + '0,down,20,60,60.100,0.100,0.100,60.050,1.000,0,0,3' + CRLF, csv) > 0,
                 'an element not before an idle wait is unchanged');
    finally
       run.Free;
@@ -179,10 +179,10 @@ begin
       run.Clear;
       for i := 0 to CW_TIMING_CAPACITY - 1 do
          begin
-         run.Add(Odd(i), 25, 48, 1.0, 0, False, i * 100000, i * 100000 + 10, i * 100000 + 48010);
+         run.Add(Odd(i), 25, 48, 1.0, 0, False, 3, i * 100000, i * 100000 + 10, i * 100000 + 48010);
          end;
       CheckFalse(run.Overflowed, 'exactly full is not an overflow');
-      run.Add(True, 25, 48, 1.0, 0, False, 0, 0, 0);
+      run.Add(True, 25, 48, 1.0, 0, False, 3, 0, 0, 0);
       CheckTrue(run.Overflowed, 'one more is');
       CheckEquals(CW_TIMING_CAPACITY, run.Count, 'and it was not stored');
       summary := CWTimingSummaryText(run, IdentityMicros, 'K4', 'lines', 'file');

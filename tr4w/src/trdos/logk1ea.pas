@@ -2191,7 +2191,7 @@ begin
              begin
              CWTimingRecorder.Add(True, CWRunSpeed, CWElementLength,
                                   Settings.Cw.Weight, CWTimingFarnsworthWpm,
-                                  Settings.Cw.CtSpacing,
+                                  Settings.Cw.CtSpacing, Settings.Cw.DitDahRatio,
                                   timingBefore, timingAfter, HPTicks);
              end;
           end
@@ -2228,7 +2228,7 @@ begin
              begin
              CWTimingRecorder.Add(False, CWRunSpeed, CWElementLength,
                                   Settings.Cw.Weight, CWTimingFarnsworthWpm,
-                                  Settings.Cw.CtSpacing,
+                                  Settings.Cw.CtSpacing, Settings.Cw.DitDahRatio,
                                   timingBefore, timingAfter, HPTicks);
              end;
           end;

@@ -44,8 +44,10 @@ unit uSupportBundle;
   in the RTL package this project already builds against.
 
   THE FILES ARE READ WITH fmShareDenyNone because tr4w.log is held open by
-  the running program. A file that still cannot be read is REPORTED and the
-  rest are zipped: a bundle without the log is worth sending, no bundle is not.
+  the running program, and through TFixedSizeFileStream so a file that grows
+  while it is zipped still gives an entry whose size and CRC agree. A file
+  that still cannot be read is REPORTED and the rest are zipped: a bundle
+  without the log is worth sending, no bundle is not.
 
   THE DATABASE IS NEVER COPIED WHILE OPEN. The contest log is SQLite in WAL
   mode, so the .db alone omits committed QSOs still in the -wal, and a plain
@@ -106,6 +108,25 @@ function TimingSupportFiles: TSupportFiles;
 
 (* ADD aMore TO THE END OF aFiles. *)
 procedure AppendSupportFiles(var aFiles: TSupportFiles; const aMore: TSupportFiles);
+
+(* A FILE READ AS IT WAS WHEN IT WAS OPENED (NY4I, 2026-12-17). tr4w.log is
+  held open and written by the running program, so a file that was 85,718,893
+  bytes when the zipper asked its size could be longer by the time it was
+  read: the archive then held a size and a CRC that disagreed with the data,
+  and a strict extractor (PowerShell's Expand-Archive) refused the log. This
+  stream reports the size the file had at Create and never reads past it, so
+  the entry is a consistent prefix of the log. Read only; shares the file
+  with the writer. *)
+type
+   TFixedSizeFileStream = class(TFileStream)
+   private
+      FFixedSize: Int64;
+   protected
+      function GetSize: Int64; override;
+   public
+      constructor Create(const aFileName: AnsiString);
+      function Read(var Buffer; Count: Longint): Longint; override;
+   end;
 
 (* WRITE THE ZIP. True when the archive was written and holds every file it was
   given; False with aReport naming what went wrong. aSkipped lists the files
@@ -202,12 +223,40 @@ begin
    end;
 end;
 
+constructor TFixedSizeFileStream.Create(const aFileName: AnsiString);
+begin
+   inherited Create(aFileName, fmOpenRead or fmShareDenyNone);
+   FFixedSize := inherited GetSize;
+end;
+
+function TFixedSizeFileStream.GetSize: Int64;
+begin
+   Result := FFixedSize;
+end;
+
+function TFixedSizeFileStream.Read(var Buffer; Count: Longint): Longint;
+var
+   remaining: Int64;
+begin
+   remaining := FFixedSize - Position;
+   if remaining <= 0 then
+      begin
+      Result := 0;
+      Exit;
+      end;
+   if Count > remaining then
+      begin
+      Count := remaining;
+      end;
+   Result := inherited Read(Buffer, Count);
+end;
+
 function WriteSupportZip(const aZipPath: string; const aFiles: TSupportFiles;
                          out aSkipped, aReport: string): boolean;
 var
    zip:     TZipper;
    streams: TObjectList;
-   stream:  TFileStream;
+   stream:  TFixedSizeFileStream;
    i:       integer;
    added:   integer;
 begin
@@ -226,8 +275,7 @@ begin
          for i := 0 to High(aFiles) do
             begin
             try
-               stream := TFileStream.Create(AnsiString(aFiles[i].DiskPath),
-                                            fmOpenRead or fmShareDenyNone);
+               stream := TFixedSizeFileStream.Create(AnsiString(aFiles[i].DiskPath));
             except
                on E: Exception do
                   begin
