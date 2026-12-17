@@ -133,6 +133,10 @@ type
       (* NO ZONE MULTIPLIER -- the base's HasZoneMultiplier (False),
          ZoneMultiplierCount (0) and ZoneMultiplierZones stand: see the
          header (issue 277, 2026-11-11). *)
+      (* THE LOG'S NAME CARRIES THE SESSION'S START -- see
+         TContestBase.LogNameSessionStart: three sessions on one date. *)
+      function LogNameSessionStart(const aNowUTC: TDateTime;
+                                   out aStartUTC: TDateTime): boolean; override;
    protected
       (* THE TOTALS GRID'S MULTIPLIER ROW SAYS CALLS -- see
          TContestBase.GetTotalsDisplay (issue 277). *)
@@ -158,6 +162,7 @@ type
 implementation
 
 uses
+   uContestTimeLeft,        (* TryNextSessionStart *)
    uExchangeFields,
    uCabrilloExchange,
    uADIFExchange,
@@ -335,6 +340,12 @@ end;
    worked callsign. A LABEL ONLY: no rule, count or score changes here. There
    is no Zones row: the contest has no zone multiplier (header, SCORING), and
    uTotal shows that row only where DoingZoneMults. *)
+function TContestCWOpen.LogNameSessionStart(const aNowUTC: TDateTime;
+                                            out aStartUTC: TDateTime): boolean;
+begin
+   Result := TryNextSessionStart(Schedule, aNowUTC, aStartUTC);
+end;
+
 function TContestCWOpen.GetTotalsDisplay: TTotalsDisplay;
 begin
    Result := inherited GetTotalsDisplay;

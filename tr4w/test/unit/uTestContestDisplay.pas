@@ -62,6 +62,7 @@ type
       procedure Test_TheAllJAAsksItsTwoStartUpFields;
       procedure Test_NoContestAsksTwoFieldsForOneSlot;
       procedure Test_TotalsDisplay;
+      procedure Test_OnlyMultiSessionContestsNameTheirLogBySession;
       procedure Test_ZoneColumnHeading;
       procedure Test_OnlyAYearContestAsksForTheLicenseYear;
       procedure Test_SummarySheet;
@@ -1481,6 +1482,48 @@ end;
 (* THE TOTALS WINDOW, THE SUMMARY SHEET, THE HOUR TOTALS                     *)
 (* ------------------------------------------------------------------------ *)
 
+(* WHICH CONTESTS NAME THEIR LOG BY SESSION (NY4I, 2026-12-17): the base says
+   False (one running per date); the CWT and the CW Open, several sessions a
+   day, say True and a start. A list that only a decision grows. The start
+   for the CWT at 06:16Z on Thursday 2026-12-17 is that day's 07:00. *)
+procedure TContestDisplayTests.Test_OnlyMultiSessionContestsNameTheirLogBySession;
+var
+   identities: TContestIdentityList;
+   k: integer;
+   obj: TContestBase;
+   start: TDateTime;
+   found: string;
+begin
+   BeginTest('Test_OnlyMultiSessionContestsNameTheirLogBySession');
+   identities := IdentitiesToWalk;
+   found := '';
+   for k := 0 to High(identities) do
+      begin
+      obj := Make(HandleOf(identities[k]), NoStation);
+      try
+         if obj.LogNameSessionStart((EncodeDate(2026, 12, 17) + EncodeTime(6, 16, 0, 0)), start) then
+            begin
+            found := found + ContestId(HandleOf(identities[k])) + ';';
+            if ContestId(HandleOf(identities[k])) = 'CWOPS' then
+               begin
+               CheckTrue(Abs(start - (EncodeDate(2026, 12, 17) + EncodeTime(7, 0, 0, 0))) < 1 / 86400,
+                         'the CWT at 06:16Z is for the 07:00Z session');
+               end;
+            end
+         else
+            begin
+            CheckTrue(start = 0, ContestWho(identities[k]) + ': no start when it names none');
+            end;
+      finally
+         obj.Free;
+      end;
+      end;
+   CheckTrue(Pos('CWOPS;', found) > 0, 'the CWT names its log by session');
+   CheckTrue(Pos('CWOPEN;', found) > 0, 'the CW Open names its log by session');
+   CheckEquals(2, Length(found) - Length(StringReplace(found, ';', '', [rfReplaceAll])),
+               'no other contest does, until one is decided: ' + found);
+end;
+
 procedure TContestDisplayTests.Test_TotalsDisplay;
 var
    identities: TContestIdentityList;
@@ -2793,6 +2836,7 @@ begin
    Test_TheAllJAAsksItsTwoStartUpFields;
    Test_NoContestAsksTwoFieldsForOneSlot;
    Test_TotalsDisplay;
+   Test_OnlyMultiSessionContestsNameTheirLogBySession;
    Test_ZoneColumnHeading;
    Test_OnlyAYearContestAsksForTheLicenseYear;
    Test_SummarySheet;

@@ -2184,6 +2184,19 @@ type
       property ADIFContestId: string read GetADIFContestId;
       property Schedule: string read GetSchedule;
 
+      (* DOES THIS CONTEST NAME ITS LOG BY SESSION, NOT ONLY BY DATE? (NY4I,
+         2026-12-17: "with multiple CWT's in one day, the date could be an
+         issue ... the contest [defines] the format of its database name").
+         The base answers False: one running of the contest per date, so the
+         name is contest, date, callsign. A contest with SEVERAL sessions in a
+         day (the CWT: Thursday 03:00 and 07:00 UTC; the CW Open: three) answers
+         True and the START of the session a log made at aNowUTC is for, which
+         the name then carries as date and time in Z ("CWOPS 2026-12-17 0700Z
+         NY4I.db"). A deliberate, documented answer; uTestLogNaming pins which
+         contests state True. *)
+      function LogNameSessionStart(const aNowUTC: TDateTime;
+                                   out aStartUTC: TDateTime): boolean; virtual;
+
       (* EVERY ADIF CONTEST_ID THIS CONTEST HAS BEEN EXPORTED UNDER BEFORE, AND
          IS NO LONGER. Import accepts them; export never writes them.
 
@@ -5940,6 +5953,14 @@ end;
 function TContestBase.GetSchedule: string;
 begin
    Result := '';
+end;
+
+(* ONE RUNNING PER DATE -- see the declaration. *)
+function TContestBase.LogNameSessionStart(const aNowUTC: TDateTime;
+                                          out aStartUTC: TDateTime): boolean;
+begin
+   aStartUTC := 0;
+   Result := False;
 end;
 
 (* THE NEUTRAL DEFAULTS -- M10 S6, 2026-10-14.

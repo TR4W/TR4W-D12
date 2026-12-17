@@ -134,6 +134,16 @@ type
 function TryTimedSchedule(const aScheduleText: string;
                           out aSchedule: TContestSchedule): boolean;
 
+(* THE START OF THE SESSION A LOG MADE AT aNowUTC IS FOR: the one running, or
+  one that began within the hour (a log is often made a little late), else the
+  next. aScheduleText must be TIMED and parse (TryTimedSchedule); False
+  otherwise, aStartUTC 0. Asked by contests that run several sessions in a day
+  (the CWT, the CW Open), whose log name carries the start so two sessions of
+  one date are not one name. *)
+function TryNextSessionStart(const aScheduleText: string;
+                             const aNowUTC: TDateTime;
+                             out aStartUTC: TDateTime): boolean;
+
 (* THE DECISION -- see the unit note. aSeconds is the time to show (0 for
   ctlNothing and ctlOver). aInstantUTC is the boundary the tooltip names: the
   start for ctlStartsIn, the end for ctlTimeLeft and ctlOver, 0 for
@@ -358,6 +368,22 @@ begin
             Result := True;
             end;
          end;
+      end;
+end;
+
+function TryNextSessionStart(const aScheduleText: string;
+                             const aNowUTC: TDateTime;
+                             out aStartUTC: TDateTime): boolean;
+var
+   schedule: TContestSchedule;
+   endUTC: TDateTime;
+begin
+   aStartUTC := 0;
+   Result := TryTimedSchedule(aScheduleText, schedule) and
+             TryEarliestPeriod(schedule, aNowUTC - 1 / 24, aStartUTC, endUTC);
+   if not Result then
+      begin
+      aStartUTC := 0;
       end;
 end;
 

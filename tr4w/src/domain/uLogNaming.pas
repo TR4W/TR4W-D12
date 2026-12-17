@@ -63,7 +63,17 @@ uses
   malformed one, because this is called from a dialog where a field can
   legitimately not be filled in yet. *)
 function ContestLogFileName(const aContest: string; aWhen: TDateTime;
-                            const aCall: string): string;
+                            const aCall: string): string; overload;
+
+(* THE SAME, WITH THE TIME IN Z WHEN aWithTime: "CWOPS 2026-12-17 0700Z
+  NY4I.db". For a contest that runs several sessions on one date (the CWT's
+  Thursday 03:00 and 07:00 UTC), whose name must say WHICH: aWhen is then the
+  session's START, UTC (TContestBase.LogNameSessionStart). The time sits
+  between the date and the callsign, so the names still sort by date and
+  after it by hour. *)
+function ContestLogFileName(const aContest: string; aWhen: TDateTime;
+                            const aCall: string;
+                            aWithTime: boolean): string; overload;
 
 (* THE DEFAULT NAME OF A LOG CREATED NOW: ContestLogFileName on TODAY'S UTC
   DATE (issue 284, 2026-11-12).
@@ -158,6 +168,13 @@ end;
 
 function ContestLogFileName(const aContest: string; aWhen: TDateTime;
                             const aCall: string): string;
+begin
+   Result := ContestLogFileName(aContest, aWhen, aCall, False);
+end;
+
+function ContestLogFileName(const aContest: string; aWhen: TDateTime;
+                            const aCall: string;
+                            aWithTime: boolean): string;
 var
    contest, call: string;
 begin
@@ -170,6 +187,11 @@ begin
       end;
 
    Result := contest + ' ' + FormatDateTime('yyyy-mm-dd', aWhen);
+
+   if aWithTime then
+      begin
+      Result := Result + ' ' + FormatDateTime('hhnn', aWhen) + 'Z';
+      end;
 
    if call <> '' then
       begin

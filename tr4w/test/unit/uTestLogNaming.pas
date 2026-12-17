@@ -55,6 +55,7 @@ type
       procedure TestASanitisedNameIsNumberedAsItIs;
       procedure TestTheDirectoryIsJoinedWithOneSeparator;
       procedure TestTheDiskIsAsked;
+      procedure TestASessionNameCarriesTheStartInZ;
    end;
 
 implementation
@@ -312,8 +313,36 @@ begin
    end;
 end;
 
+(* THE CWT'S TWO THURSDAY SESSIONS ARE TWO NAMES (NY4I, 2026-12-17): the start
+   in Z goes between the date and the call, and the three-argument form is
+   unchanged. *)
+procedure TLogNamingTests.TestASessionNameCarriesTheStartInZ;
+var
+   seven, three: TDateTime;
+begin
+   BeginTest('TestASessionNameCarriesTheStartInZ');
+   seven := EncodeDate(2026, 12, 17) + EncodeTime(7, 0, 0, 0);
+   three := EncodeDate(2026, 12, 17) + EncodeTime(3, 0, 0, 0);
+   CheckEquals('CWOPS 2026-12-17 0700Z NY4I.db',
+               ContestLogFileName('CWOPS', seven, 'NY4I', True),
+               'date, time in Z, call');
+   CheckEquals('CWOPS 2026-12-17 0300Z NY4I.db',
+               ContestLogFileName('CWOPS', three, 'NY4I', True),
+               'the earlier session of the same date is another name');
+   CheckEquals('CWOPS 2026-12-17 NY4I.db',
+               ContestLogFileName('CWOPS', seven, 'NY4I'),
+               'without the time, the name is as it was');
+   CheckEquals('CWOPS 2026-12-17 NY4I.db',
+               ContestLogFileName('CWOPS', seven, 'NY4I', False),
+               'False is the same as omitting it');
+   CheckEquals('CWOPS 2026-12-17 0700Z.db',
+               ContestLogFileName('CWOPS', seven, '', True),
+               'a missing call is omitted, the time stays');
+end;
+
 procedure TLogNamingTests.RunAllTests;
 begin
+   TestASessionNameCarriesTheStartInZ;
    TestTheOrdinaryCase;
    TestTheDateSortsCorrectly;
    TestAMissingCallsignIsOmitted;

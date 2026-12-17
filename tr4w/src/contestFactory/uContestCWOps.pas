@@ -129,6 +129,11 @@ type
          (M11 S3). *)
       function PrefixMultiplierKey(const aQso: ContestExchange;
                                    out aKey: PrefixMultiplierString): boolean; override;
+      (* THE LOG'S NAME CARRIES THE SESSION'S START -- see
+         TContestBase.LogNameSessionStart: four sessions a week, two of them
+         on one UTC date (Thursday 03:00 and 07:00). *)
+      function LogNameSessionStart(const aNowUTC: TDateTime;
+                                   out aStartUTC: TDateTime): boolean; override;
    protected
       (* THE TOTALS GRID'S MULTIPLIER ROW SAYS CALLS -- see
          TContestBase.GetTotalsDisplay. The CWT's rule (NY4I, 2026-12-17, from
@@ -163,6 +168,7 @@ type
 implementation
 
 uses
+   uContestTimeLeft,        (* TryNextSessionStart *)
    uExchangeFields,
    uCabrilloExchange,
    uADIFExchange,
@@ -612,6 +618,12 @@ function TContestCWOps.PrefixMultiplierKey(const aQso: ContestExchange;
 begin
    aKey := aQso.Callsign;
    Result := True;
+end;
+
+function TContestCWOps.LogNameSessionStart(const aNowUTC: TDateTime;
+                                           out aStartUTC: TDateTime): boolean;
+begin
+   Result := TryNextSessionStart(Schedule, aNowUTC, aStartUTC);
 end;
 
 function TContestCWOps.GetTotalsDisplay: TTotalsDisplay;

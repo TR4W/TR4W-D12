@@ -176,6 +176,7 @@ uses
      PAnsiChar(@buf[0]). *)
   uAppPaths,   // ContestDir -- where an operator's contest files live
   SysUtils,            // Format, Trim, FreeAndNil -- the RTL, not TF shims
+  DateUtils,           // LocalTimeToUniversal -- the UTC instant of a log's name
   Classes,             (* TStringList -- WriteNewContestPromptList *)
   StrUtils,            (* IfThen -- the same *)
   uCrashLog,           (* EarlyTrace -- /NEWCONTESTPROMPTS runs before tr4w.log *)
@@ -886,6 +887,7 @@ function SaveNewContest(out aFile: string;
                         const aOpenContest: array of string): TNewLogOutcome;
 var
    defaultName, freeName: string;
+   sessionStart: TDateTime;
 begin
   (* THE LOG FILE. Named by uLogNaming, where the rule and its tests live; this
     supplies the three facts and nothing else.
@@ -918,8 +920,20 @@ begin
     THE DATE IN THE NAME IS TODAY'S UTC DATE (issue 284), not the local one:
     see uLogNaming.NewContestLogFileName. *)
    Result := nloCreate;
-   defaultName := NewContestLogFileName(frmNewContest.ContestName,
-                                        frmNewContest.MyCall);
+   (* A CONTEST WITH SEVERAL SESSIONS IN A DAY NAMES ITS LOG BY THE SESSION'S
+     START, date and time in Z (TContestBase.LogNameSessionStart): the CWT's
+     two Thursday sessions are two logs, not "CWOPS <date> NY4I" and a "2". *)
+   if (SelectedContest <> NoContest) and
+      ContestIdentity(SelectedContest).LogNameSessionStart(LocalTimeToUniversal(Now), sessionStart) then
+      begin
+      defaultName := ContestLogFileName(frmNewContest.ContestName, sessionStart,
+                                        frmNewContest.MyCall, True);
+      end
+   else
+      begin
+      defaultName := NewContestLogFileName(frmNewContest.ContestName,
+                                           frmNewContest.MyCall);
+      end;
    freeName := FirstFreeLogFileName(ContestDir, defaultName);
    aFile := ContestDir + freeName;
 
