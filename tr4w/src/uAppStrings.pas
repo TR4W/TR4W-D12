@@ -1683,6 +1683,9 @@ resourcestring
    (* Appended when the downloaded file was not applied to the running contest:
      unreadable, or the contest or USE CALL HISTORY FILE wants no call history. *)
    SCallHistoryNotApplied = 'it was not applied to the running contest (see tr4w.log); any call history already loaded stays in use';
+   (* ASKED AFTER A DOWNLOAD WHEN USE CALL HISTORY FILE IS OFF: the file is
+     there, and nothing reads it until the operator says so. *)
+   SCallHistoryUseIt = 'The call history file is downloaded, but "Use Call History File" is off for this contest, so nothing reads it. Turn it on now?';
    SCallHistoryCurrent = 'Call history already current';
    SCallHistoryNotAvailable = 'No call history file for this contest on supercheckhistory.com';
    SCallHistoryFailed = 'Download failed (%s); the previous file was kept';

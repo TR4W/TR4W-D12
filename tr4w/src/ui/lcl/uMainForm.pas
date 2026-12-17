@@ -1030,7 +1030,14 @@ function MainClientWidth: integer;
   calls it once the window is sized and laid out. *)
 procedure ReportMainWindowLayout;
 
-(* THE THREE PROGRESS BARS, AND THE TOUR-DURATION READOUT BESIDE ONE OF THEM.
+(* WHAT THE DISPLAY IS, at Info, so a report of a clipped row or a window
+  opened off the screen (issues 482 and 483) can be answered from tr4w.log:
+  the screen size, how many monitors, each one's bounds and work area, and the
+  display scaling (PixelsPerInch / 96). Called at start-up and when the layout
+  changes. aWhy says which. *)
+procedure LogDisplayFacts(const aWhy: string);
+
+(* THE TWO PROGRESS BARS (last hour, rate), AND THE MINITOUR ROW.
 
   Designed TProgressBars now, where they were msctls_progress32 windows driven
   by PBM_* messages from LOGWIND. Every message had a property:
@@ -1038,29 +1045,56 @@ procedure ReportMainWindowLayout;
      PBM_SETPOS       -> Position          PBM_SETRANGE   -> Max
      PBM_SETSTEP      -> Step              PBM_SETMARQUEE -> Style pbstMarquee
 
-  THE TWO THAT DID NOT ARE PBM_SETBARCOLOR AND PBM_SETBKCOLOR, and they were
-  already doing nothing: tr4w.lpr ships a manifest asking for comctl32 version
-  6, and under visual styles the common control IGNORES both and draws in the
-  theme colour. The red and blue those calls asked for have not been on screen
-  for as long as the manifest has. Dropped rather than reimplemented, because
-  reimplementing them means owner-drawing the bar.
+  THE TWO THAT DID NOT ARE PBM_SETBARCOLOR AND PBM_SETBKCOLOR. This note used
+  to say they "were already doing nothing" and had not been on screen "for as
+  long as the manifest has". TRUE OF 5.x ONLY, and the reasoning hid what D7
+  looked like (issue 484): D7's W11.manifest declares NO Common-Controls
+  dependency, so D7 ran comctl32 version 5, which HONOURS both messages -- its
+  tour bar was yellow on black, in NY4I's 4.150 screenshot. This tree's
+  W11.manifest asks for version 6, under which the themed control ignores
+  both. And the LCL offers nothing to ask with: TCustomProgressBar has no bar
+  colour, and the win32 widget set never sends either message (Lazarus 4.8,
+  comctrls.pp and win32wscomctrls.pp, read 2026-12-16). Neither does gtk2 or
+  Cocoa paint a progress bar in a colour the program chooses.
+
+  SO THE TOUR BAR IS NOT A TProgressBar ANY MORE (issue 484): a black TPanel
+  holding a yellow TShape, two stock controls that draw themselves in the
+  colours they are given on every widget set, with the shape's width set from
+  uMinitour.MinitourFillWidth. Its marquee at a tour's start is the shape
+  sweeping across the panel on an app timer (atTourMarquee).
 
   ALSO GONE: a SetWindowLong(GWL_STYLE) pair that switched the tour bar in and
   out of marquee mode by rewriting its window style wholesale. That is the same
   move that blanked the log grid for three sessions -- see uLogGrid. *)
 type
-   TMainProgressBar = (mpbLastHour, mpbRate, mpbTourDuration);
+   TMainProgressBar = (mpbLastHour, mpbRate);
 
 procedure SetProgressBounds(const aBar: TMainProgressBar;
                             const aLeft, aTop, aWidth, aHeight: integer);
-procedure SetProgressMax(const aBar: TMainProgressBar; const aMax: integer);
+(* SetProgressMax, SetProgressMarquee and ShowProgressBar went with the tour
+  bar (issue 484): it was their only caller. *)
 procedure SetProgressPosition(const aBar: TMainProgressBar; const aValue: integer);
-procedure SetProgressMarquee(const aBar: TMainProgressBar; const aOn: boolean);
-procedure ShowProgressBar(const aBar: TMainProgressBar; const aVisible: boolean);
 
+(* THE MINITOUR ROW: the tour bar (pnlTourBar holding shpTourFill) and the
+  readout beside it (pnlTourDuration). MAIN THREAD.
+
+  NO HANDLE IS ASKED FOR, AND THAT IS ISSUE 484's DEFECT. Both controls are
+  hidden in the .lfm, the LCL makes a window only for a VISIBLE child
+  (TWinControl.CreateWnd), and these used ControlUsable -- which demands
+  HandleAllocated -- so every call, the show included, did nothing: the row
+  never appeared, while the quick-command panel beside it was still narrowed.
+  Visible, bounds, a caption and a width are properties the LCL stores without
+  a window, so these test only that the control exists.
+
+  ShowTourRow shows or hides both and stops the marquee when hiding.
+  ShowTourProgress fills the bar to aPosition of aDuration (D7's rule), or runs
+  the marquee instead while aMarquee. Re-filled on every SetTourBarBounds, so a
+  resize keeps the fraction. *)
+procedure SetTourBarBounds(const aLeft, aTop, aWidth, aHeight: integer);
 procedure SetTourDurationBounds(const aLeft, aTop, aWidth, aHeight: integer);
 procedure SetTourDurationText(const aText: TCaption);
-procedure ShowTourDurationText(const aVisible: boolean);
+procedure ShowTourRow(const aVisible: boolean);
+procedure ShowTourProgress(const aPosition, aDuration: integer; const aMarquee: boolean);
 
 { THREE THINGS THAT USED TO BE INJECTED KEYSTROKES.
 
@@ -1150,6 +1184,8 @@ uses
    uMainLayout,        // LogRowHeight -- the log grids' row height at a scale
    LazMethodList,      // TMethodList -- the main scale's observers
    uLCLFormHelpers,    // ShowWithoutTakingFocus -- restoring after a minimise
+   uMinitour,          // MinitourFillWidth -- the tour bar (issue 484)
+   uAppTimers,         // atTourMarquee -- the tour bar's marquee
    MainUnit;           // LogRowTextFor, Config -- see CreateTR4WEditableLog
 
 const
@@ -1284,6 +1320,17 @@ var
    { Bound by BindMainElements from uMainForm.lfm, alongside the elements. }
    GProgressBars: array[TMainProgressBar] of TProgressBar;
    GTourDurationText: TElementPanel;
+
+   (* THE TOUR BAR (issue 484): the black panel and the yellow shape in it.
+     The panel cannot hold "4 of 10" the way a progress bar holds Position, so
+     the last fraction shown is kept beside it -- GTourPosition of
+     GTourDuration -- and re-applied when the panel is resized. The marquee's
+     step count is the timer's. *)
+   GTourBar: TPanel;
+   GTourFill: TShape;
+   GTourPosition: integer = 0;
+   GTourDuration: integer = 0;
+   GTourMarqueeTick: integer = 0;
 
 
 function MainElement(const aElement: TMainWindowElement): TPanel;
@@ -1523,6 +1570,8 @@ begin
          GProgressBars[b] := nil;
          end;
       GTourDurationText := nil;
+      GTourBar := nil;
+      GTourFill := nil;
       Exit;
       end;
 
@@ -1548,10 +1597,34 @@ begin
 
    GProgressBars[mpbLastHour] := TProgressBar(TR4WMainForm.FindComponent('pbLastHour'));
    GProgressBars[mpbRate] := TProgressBar(TR4WMainForm.FindComponent('pbRate'));
-   GProgressBars[mpbTourDuration] :=
-      TProgressBar(TR4WMainForm.FindComponent('pbTourDuration'));
    GTourDurationText :=
       TElementPanel(TR4WMainForm.FindComponent('pnlTourDuration'));
+
+   (* CHECKED, NOT CAST: a renamed or re-typed component in the .lfm leaves
+     the row absent (and says so) rather than writing through a wrong type. *)
+   c := TR4WMainForm.FindComponent('pnlTourBar');
+   if c is TPanel then
+      begin
+      GTourBar := TPanel(c);
+      end
+   else
+      begin
+      GTourBar := nil;
+      end;
+   c := TR4WMainForm.FindComponent('shpTourFill');
+   if c is TShape then
+      begin
+      GTourFill := TShape(c);
+      end
+   else
+      begin
+      GTourFill := nil;
+      end;
+   if ((GTourBar = nil) or (GTourFill = nil)) and (logger <> nil) then
+      begin
+      logger.Error('[MainWindow] uMainForm.lfm has no pnlTourBar TPanel holding a ' +
+                   'shpTourFill TShape -- the minitour bar cannot be shown');
+      end;
 end;
 
 function ProgressBarOf(const aBar: TMainProgressBar): TProgressBar;
@@ -1572,17 +1645,6 @@ begin
    if p <> nil then
       begin
       p.SetBounds(aLeft, aTop, aWidth, aHeight);
-      end;
-end;
-
-procedure SetProgressMax(const aBar: TMainProgressBar; const aMax: integer);
-var
-   p: TProgressBar;
-begin
-   p := ProgressBarOf(aBar);
-   if p <> nil then
-      begin
-      p.Max := aMax;
       end;
 end;
 
@@ -1614,36 +1676,6 @@ begin
       end;
 end;
 
-procedure SetProgressMarquee(const aBar: TMainProgressBar; const aOn: boolean);
-var
-   p: TProgressBar;
-begin
-   p := ProgressBarOf(aBar);
-   if p = nil then
-      begin
-      Exit;
-      end;
-
-   if aOn then
-      begin
-      p.Style := pbstMarquee;
-      end
-   else
-      begin
-      p.Style := pbstNormal;
-      end;
-end;
-
-procedure ShowProgressBar(const aBar: TMainProgressBar; const aVisible: boolean);
-var
-   p: TProgressBar;
-begin
-   p := ProgressBarOf(aBar);
-   if p <> nil then
-      begin
-      p.Visible := aVisible;
-      end;
-end;
 
 procedure RestoreMainWindowBounds(const aSaved: TRect;
                                   const aUnsavedExtraHeight: integer);
@@ -2315,15 +2347,159 @@ begin
    Result := TR4WMainForm.ClientWidth;
 end;
 
+procedure LogDisplayFacts(const aWhy: string);
+var
+   i: integer;
+   mon: TMonitor;
+   primaryText: string;
+begin
+   if logger = nil then
+      begin
+      Exit;
+      end;
+   logger.Info('[Display] %s: screen %dx%d, %d monitor(s), %d%% scaling (%d PPI)',
+               [aWhy, Screen.Width, Screen.Height, Screen.MonitorCount,
+                (Screen.PixelsPerInch * 100) div 96, Screen.PixelsPerInch]);
+   for i := 0 to Screen.MonitorCount - 1 do
+      begin
+      mon := Screen.Monitors[i];
+      primaryText := '';
+      if mon.Primary then
+         begin
+         primaryText := ' (primary)';
+         end;
+      logger.Info('[Display]   monitor %d%s: bounds (%d,%d,%d,%d) work area ' +
+                  '(%d,%d,%d,%d), %d%% scaling',
+                  [i, primaryText,
+                   mon.BoundsRect.Left, mon.BoundsRect.Top,
+                   mon.BoundsRect.Right, mon.BoundsRect.Bottom,
+                   mon.WorkareaRect.Left, mon.WorkareaRect.Top,
+                   mon.WorkareaRect.Right, mon.WorkareaRect.Bottom,
+                   (mon.PixelsPerInch * 100) div 96]);
+      end;
+end;
+
+type
+   (* WHERE EVERY FORM LANDS WHEN IT IS SHOWN: one handler on the screen, so
+     no dialog has to remember to log itself. A form whose edges lie outside
+     its monitor's work area is logged at Warn -- the title bar above the top
+     is what issue 483 reports. The position read is the one at the moment
+     the form became visible. *)
+   TFramePlacementLog = class
+      procedure FormVisibleChanged(Sender: TObject; aForm: TCustomForm);
+   end;
+
+var
+   GFramePlacementLog: TFramePlacementLog = nil;
+
+procedure TFramePlacementLog.FormVisibleChanged(Sender: TObject; aForm: TCustomForm);
+var
+   work: TRect;
+   outside: boolean;
+begin
+   if (logger = nil) or (aForm = nil) or (not aForm.Visible) then
+      begin
+      Exit;
+      end;
+   work := aForm.Monitor.WorkareaRect;
+   outside := (aForm.Left < work.Left) or (aForm.Top < work.Top) or
+              (aForm.Left + aForm.Width > work.Right) or
+              (aForm.Top + aForm.Height > work.Bottom);
+   if outside then
+      begin
+      logger.Warn('[Display] %s "%s" shown at (%d,%d) %dx%d, OUTSIDE the work ' +
+                  '(%d,%d,%d,%d) of monitor %d',
+                  [aForm.ClassName, aForm.Caption, aForm.Left, aForm.Top,
+                   aForm.Width, aForm.Height, work.Left, work.Top, work.Right,
+                   work.Bottom, aForm.Monitor.MonitorNum]);
+      end
+   else
+      begin
+      logger.Info('[Display] %s "%s" shown at (%d,%d) %dx%d, inside the work ' +
+                  'area of monitor %d',
+                  [aForm.ClassName, aForm.Caption, aForm.Left, aForm.Top,
+                   aForm.Width, aForm.Height, aForm.Monitor.MonitorNum]);
+      end;
+end;
+
 procedure ReportMainWindowLayout;
 begin
    ReportMainWindowOverhang;
    DumpMainWindowChildren;
+   (* ONCE, at start-up: the display's facts, and the handler that records
+     where each form lands as it is shown. *)
+   LogDisplayFacts('start-up');
+   if GFramePlacementLog = nil then
+      begin
+      GFramePlacementLog := TFramePlacementLog.Create;
+      Screen.AddHandlerFormVisibleChanged(GFramePlacementLog.FormVisibleChanged, True);
+      end;
+end;
+
+(* THE TOUR BAR'S FILL, from what is kept: the marquee's block while it runs,
+  else the fraction. Called after every change of either and of the bar's
+  size. *)
+procedure ApplyTourFill;
+var
+   barWidth, barHeight: integer;
+begin
+   if (GTourBar = nil) or (GTourFill = nil) then
+      begin
+      Exit;
+      end;
+
+   barWidth := GTourBar.ClientWidth;
+   barHeight := GTourBar.ClientHeight;
+   if AppTimerRunning(atTourMarquee) then
+      begin
+      GTourFill.SetBounds(MinitourMarqueeLeft(GTourMarqueeTick, barWidth), 0,
+                          MinitourMarqueeBlockWidth(barWidth), barHeight);
+      GTourFill.Visible := True;
+      end
+   else
+      begin
+      GTourFill.SetBounds(0, 0,
+                          MinitourFillWidth(barWidth, GTourPosition, GTourDuration),
+                          barHeight);
+      GTourFill.Visible := GTourFill.Width > 0;
+      end;
+end;
+
+(* ONE MARQUEE STEP. A plain procedure, because uAppTimers calls plain
+  procedures; the timer runs only while the marquee is on. *)
+procedure TourMarqueeTick;
+begin
+   inc(GTourMarqueeTick);
+   ApplyTourFill;
+end;
+
+const
+   (* TEN STEPS A SECOND, and only for a tour's first minute. *)
+   TOUR_MARQUEE_INTERVAL_MS = 100;
+
+procedure SetTourBarBounds(const aLeft, aTop, aWidth, aHeight: integer);
+begin
+   if not OnMainThread then
+      begin
+      ReportOffMainThread('tour bar bounds', get_caller_addr(get_frame));
+      Exit;
+      end;
+   if GTourBar = nil then
+      begin
+      Exit;
+      end;
+   GTourBar.SetBounds(aLeft, aTop, aWidth, aHeight);
+   ApplyTourFill;
 end;
 
 procedure SetTourDurationBounds(const aLeft, aTop, aWidth, aHeight: integer);
 begin
-   if ControlUsable(GTourDurationText) then
+   if not OnMainThread then
+      begin
+      ReportOffMainThread('tour readout bounds', get_caller_addr(get_frame));
+      Exit;
+      end;
+   if GTourDurationText <> nil then
       begin
       GTourDurationText.SetBounds(aLeft, aTop, aWidth, aHeight);
       end;
@@ -2331,18 +2507,62 @@ end;
 
 procedure SetTourDurationText(const aText: TCaption);
 begin
-   if ControlUsable(GTourDurationText) and (GTourDurationText.Caption <> aText) then
+   if not OnMainThread then
+      begin
+      ReportOffMainThread('tour readout text', get_caller_addr(get_frame));
+      Exit;
+      end;
+   if (GTourDurationText <> nil) and (GTourDurationText.Caption <> aText) then
       begin
       GTourDurationText.Caption := aText;
       end;
 end;
 
-procedure ShowTourDurationText(const aVisible: boolean);
+procedure ShowTourRow(const aVisible: boolean);
 begin
-   if ControlUsable(GTourDurationText) then
+   if not OnMainThread then
+      begin
+      ReportOffMainThread('tour row', get_caller_addr(get_frame));
+      Exit;
+      end;
+   if not aVisible then
+      begin
+      StopAppTimer(atTourMarquee);
+      end;
+   if GTourBar <> nil then
+      begin
+      GTourBar.Visible := aVisible;
+      end;
+   if GTourDurationText <> nil then
       begin
       GTourDurationText.Visible := aVisible;
       end;
+end;
+
+procedure ShowTourProgress(const aPosition, aDuration: integer; const aMarquee: boolean);
+begin
+   if not OnMainThread then
+      begin
+      ReportOffMainThread('tour progress', get_caller_addr(get_frame));
+      Exit;
+      end;
+   GTourPosition := aPosition;
+   GTourDuration := aDuration;
+
+   if aMarquee and (aDuration > 0) then
+      begin
+      if not AppTimerRunning(atTourMarquee) then
+         begin
+         GTourMarqueeTick := 0;
+         StartAppTimer(atTourMarquee, TOUR_MARQUEE_INTERVAL_MS, @TourMarqueeTick);
+         end;
+      end
+   else
+      begin
+      StopAppTimer(atTourMarquee);
+      end;
+
+   ApplyTourFill;
 end;
 
 procedure SetElementText(const aElement: TMainWindowElement; const aText: string);
@@ -3695,6 +3915,7 @@ begin
         gates itself, so this call needs no conditional. *)
       RefreshColourDepth;
       RevalidateOpenWindowsOnScreen;
+      LogDisplayFacts('display layout changed');
       if logger <> nil then
          begin
          logger.Info('[SystemWatch] the display layout changed -- windows revalidated');
@@ -5690,6 +5911,9 @@ initialization
      26 failing in one step. Not "the bars are missing": the main window never
      finishes streaming, so the headless export dies before writing anything. *)
    RegisterClass(TProgressBar);
+   (* AND THE TOUR BAR'S FILL (issue 484), for the same reason: shpTourFill has
+     no field. Its panel is a TPanel, which the bands' fields already name. *)
+   RegisterClass(TShape);
 
    (* THE OFF-THREAD DETECTOR FOR EVERY TElementPanel, from the moment this unit
      is linked (issue #108).  Injected rather than referenced, so uElementPanel

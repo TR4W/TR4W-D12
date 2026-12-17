@@ -901,6 +901,11 @@ procedure tDispalyTimeFromLastQSO;
 function CQLabel(Callsign: CallString): boolean;
 procedure tSetStartStopBandMode;
 procedure DisplayCountryInformation(FileName: Str80; Call: CallString);
+(* THE MINITOUR ROW (issue 484). DisplayTourDuration draws the current minute
+  on the bar and readout and touches nothing else, so a setting change can call
+  it. ShowTourDuration is the minute tick's: the same drawing, and at a tour's
+  first minute the dupe (and mult) sheet clear, as D7 did. *)
+procedure DisplayTourDuration;
 procedure ShowTourDuration;
 procedure DisplayAutoQSLInterval;
 
@@ -953,7 +958,9 @@ uses
   (* ClockMinuteKey, ClockChangesSince -- the tick's minute and hour work (issue 413). *)
   uClockChange,
   (* NoteKeyingMayHaveChanged -- a mode change re-asks the CW method cell. *)
-  uKeyerState;
+  uKeyerState,
+  (* MinitourPosition, MinitourStarts -- the minitour row's rule (issue 484). *)
+  uMinitour;
 
 var
   (* The minute the last UpdateTimeAndRateDisplays call saw; NO_CLOCK_MINUTE
@@ -3539,34 +3546,42 @@ end;
   writes the files and halts before any GUI -- never constructs a timer it
   cannot run. }
 
-procedure ShowTourDuration;
+(* D7's rule, in uMinitour: the tour's minute is the UTC minute mod the
+  duration; the bar is that fraction full, and the first minute of a tour runs
+  the marquee instead. The readout's text is TC_NEWTOUR ("New tour 4/10"). *)
+procedure DisplayTourDuration;
 var
-  IntegerTime                           : integer;
+  position                              : integer;
 begin
-  if Settings.Contest.MinitourDuration = 0 then Exit;
-  IntegerTime := UTC.wMinute mod Settings.Contest.MinitourDuration;
-  SetProgressPosition(mpbTourDuration, IntegerTime);
-
-  SetCharBuffer(TempBuffer2,
-                SysUtils.Format(TC_NEWTOUR,
-                                [IntegerTime, Settings.Contest.MinitourDuration]));
-
-//  Windows.SetDlgItemTextA(ReminderDlgHandle, 102, TempBuffer2);
-  SetTourDurationText(TempBuffer2);
-
-  if IntegerTime = 1 then
+  if not MinitourRowShown(Settings.Contest.MinitourDuration) then
      begin
-     SetProgressMarquee(mpbTourDuration, False);
+     Exit;
      end;
+  position := MinitourPosition(UTC.wMinute, Settings.Contest.MinitourDuration);
+  ShowTourProgress(position, Settings.Contest.MinitourDuration,
+                   MinitourStarts(position));
+  SetTourDurationText(SysUtils.Format(AnsiString(LclText(TC_NEWTOUR)),
+                                      [position, Settings.Contest.MinitourDuration]));
+end;
 
-  if IntegerTime = 0 then
+procedure ShowTourDuration;
+begin
+  if not MinitourRowShown(Settings.Contest.MinitourDuration) then
+     begin
+     Exit;
+     end;
+  DisplayTourDuration;
+
+  if MinitourStarts(MinitourPosition(UTC.wMinute, Settings.Contest.MinitourDuration)) then
      begin
      if Settings.DupeSheet.AutoReset then
         begin
         tClearDupesheet;
         end;
-     if (Settings.DupeSheet.AutoReset and Settings.Mult.SheetAutoReset) then tClearMultsheet; // 4.52.11
-     SetProgressMarquee(mpbTourDuration, True);
+     if Settings.DupeSheet.AutoReset and Settings.Mult.SheetAutoReset then
+        begin
+        tClearMultsheet; // 4.52.11
+        end;
      end;
 end;
 

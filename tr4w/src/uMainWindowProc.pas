@@ -685,17 +685,20 @@ begin
       same := True;
       end;
 
-   (* SWITCH IT ON, when the contest asks for that and the file just fetched is
-     the one the setting would read. TrySetByCommand marks the value STATED,
-     which is what gets it saved with the contest. *)
+   (* ASK, WHEN THE SETTING IS OFF (NY4I, 2026-12-17): a file nobody reads is
+     no use, and a contest that stays quiet about it leaves the operator to
+     find the setting. Every contest, the same question; the answer is the
+     operator's. TrySetByCommand marks the value STATED, which is what gets it
+     saved with the contest, and the setting's own effect (uSettingsEffects)
+     reads the file, so no restart is needed. YesOrNo answers No by default. *)
    if (aResult.Outcome in [chdUpdated, chdCurrent])     and
       same                                              and
       (not Settings.Contest.UseCallHistoryFile)         and
-      ContestIdentity(Contest).CallHistoryDownloadTurnsItOn then
+      (YesOrNo(SCallHistoryUseIt) = IDYES) then
       begin
       if Settings.TrySetByCommand('USE CALL HISTORY FILE', 'TRUE') then
          begin
-         logger.Info('[CallHistory] USE CALL HISTORY FILE switched on after the download');
+         logger.Info('[CallHistory] USE CALL HISTORY FILE switched on after the download, at the operator''s word');
          reload := True;
          end;
       end;

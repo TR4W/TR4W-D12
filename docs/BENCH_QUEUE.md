@@ -1,5 +1,14 @@
 # Bench queue — what is waiting for a real run
 
+## Added 2026-12-16 -- THE MINITOUR ROW, YELLOW ON BLACK, AND MINITOUR DURATION EDITABLE (issue 484; lcl-ui, settings-config)
+
+Nothing here has been seen on screen. The earlier item "Minitour row ... do the tour progress bar and its readout appear at all?" was right: they could not (hidden controls have no window, and every accessor demanded one).
+
+- [ ] **A minitour contest (MINITEST or MINI80) at startup:** below the call/exchange fields, at the right of the quick-command line, a bar with a BLACK background filled YELLOW to minute/duration (minute 04 of 10 = 4/10 of its width), and "New tour 4/10" to its right. Compare with the 4.150 screenshot on the issue. Windows, then Linux and the Mac.
+- [ ] **A tour's first minute:** at :00, :10, ... a yellow block sweeps across the black bar for that minute, then the bar is empty and fills a step a minute. With DUPE SHEET AUTO RESET on, a station worked in the last tour is not a dupe after the rollover.
+- [ ] **Preferences > Contest > Contest rules > Minitour Duration is editable** on a contest with none (e.g. a QSO party): the drop-down offers 0 and 5..60 only. Pick 15 and Save: the row appears at once and the quick-command line narrows; pick 0 and Save: the row goes and the line is full width again. Close and reopen the log: 15 is still set (it is a contest statement, kept in the log).
+- [ ] **Startup in a tour's first minute no longer clears the dupe sheet** (5.x's startup called the tick's routine). Only the minute tick does now. NY4I to say if the old startup clear is wanted back.
+
 ## Added 2026-12-16 -- SERIAL PORTS ARE OPENED OVERLAPPED, SO DTR/RTS KEYING ON A POLLED CAT PORT IS EVEN (serial-port-io, cw-keying)
 
 Measured on a K4 (COM5) and an IC-9700 (COM7), CAT and `Keyer DTR = CW` on one port, polling on at 10 ms, CW TIMING LOG on: DTR call time dropped from 4-6 ms mean (up to 20 ms) to 0.1-0.25 ms, key-down and key-up error from 4-5 ms mean to about 0.5 ms. Not unit tested (an overlapped serial port needs hardware).

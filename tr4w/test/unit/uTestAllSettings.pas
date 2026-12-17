@@ -495,7 +495,9 @@ begin
 
      STILL A FLOOR, because zero would mean the walk broke -- and the named
      assertions below are what actually pin WHICH settings are read-only. *)
-   CheckTrue(readOnly > 10,
+   (* 10 AFTER MINITOUR DURATION BECAME SETTABLE (issue 484, 2026-12-17): the
+     floor was 10 when there were eleven. It stays a floor, not a count. *)
+   CheckTrue(readOnly > 5,
              'only ' + IntToStr(readOnly) + ' settings are marked read-only; '
              + 'the walk looks broken');
    CheckTrue(sideEffect > 10,

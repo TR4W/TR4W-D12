@@ -677,7 +677,7 @@ begin
      none. The auto-send arrow's left edge is DisplayAutoSendCharacterCount's,
      which depends on the CW settings. *)
    if (aControl.Name = 'pnlTourDuration') or
-      (aControl.Name = 'pbTourDuration') or
+      (aControl.Name = 'pnlTourBar') or
       (aControl.Name = 'pnlAutoSendCount') then
       begin
       Result := False;

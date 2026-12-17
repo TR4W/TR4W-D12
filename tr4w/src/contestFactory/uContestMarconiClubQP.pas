@@ -203,7 +203,6 @@ type
       function CallHistorySiteName: string; override;
       function CallHistorySourceURL: string; override;
       function CallHistorySourceConverter: TCallHistorySourceConverter; override;
-      function CallHistoryDownloadTurnsItOn: boolean; override;
       (* A MEMBER NUMBER IN MY STATE IS NO PLACE: no ADIF MY_STATE. *)
       function MyStateIsASubdivision(const aMyState: string): boolean; override;
       (* MY_SIG MARCONICLUB, MY_SIG_INFO the MCnnn the QSO sent. *)
@@ -676,13 +675,6 @@ end;
 function TContestMarconiClubQP.CallHistorySourceURL: string;
 begin
    Result := MARCONI_CLUB_MEMBER_LIST_URL;
-end;
-
-(* THE FILE IS WHAT FILLS THE MEMBER NUMBER, so asking for it is asking to use
-   it. *)
-function TContestMarconiClubQP.CallHistoryDownloadTurnsItOn: boolean;
-begin
-   Result := True;
 end;
 
 function TContestMarconiClubQP.CallHistorySourceConverter: TCallHistorySourceConverter;

@@ -608,6 +608,12 @@ procedure EnumInitialEx(var FileString: ShortString);
   history drops the layer. Answers 0 when nothing was applied. *)
 function LoadCallHistoryFile: integer;
 
+(* THE SETTINGS' EFFECT (USE CALL HISTORY FILE, CALL HISTORY FILENAME): re-read
+  the file when either changes while the contest is running, so turning the
+  setting on takes effect at once instead of at the next open. Does nothing
+  before the contest's own open has loaded the file, or off the main thread. *)
+procedure ReloadCallHistoryIfOpen;
+
 (* THE CALL HISTORY FILE IN SERVICE, for the lookup trace ('' when none is
   loaded): the full path the last successful LoadCallHistoryFile read. Set at
   the swap, cleared when the layer is dropped. *)
@@ -1387,6 +1393,11 @@ var
   GCallHistoryBuild: TCallHistorySnapshot = nil;
   (* The path of the file whose rows the call history layer holds now. *)
   GLoadedCallHistoryPath: string = '';
+  (* TRUE ONCE THE CONTEST'S OWN OPEN HAS READ THE FILE (or decided to read
+    none): from then on a change to USE CALL HISTORY FILE or CALL HISTORY
+    FILENAME is a change to a RUNNING contest, and re-reads. Before that the
+    setting is only being loaded, and the open reads the file itself. *)
+  GCallHistoryOpenDone: boolean = False;
 
 (* uCallHistory's store, here: the snapshot under construction. *)
 function AddCallHistoryToSnapshot(const aCall: string; const aExchange: string): TCallHistoryAddResult;
@@ -1404,6 +1415,14 @@ begin
   Result := GLoadedCallHistoryPath;
 end;
 
+procedure ReloadCallHistoryIfOpen;
+begin
+  if (GCallHistoryOpenDone) and (TThread.CurrentThread.ThreadID = MainThreadID) then
+     begin
+     LoadCallHistoryFile;
+     end;
+end;
+
 function LoadCallHistoryFile: integer;
 var
   fields: TCallHistoryFields;
@@ -1417,6 +1436,7 @@ var
   started: QWord;
 begin
   Result := 0;
+  GCallHistoryOpenDone := True;
   if not Settings.Contest.UseCallHistoryFile then
      begin
      CallsignsList.ReplaceCallHistory(nil);

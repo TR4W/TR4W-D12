@@ -38,8 +38,9 @@ THE BANDS (plan stage e5, 2026-11-21).
    down the band, a needs-block row starts (mweiX - 32) * ws in. The log is
    alClient at run time and is not in the .lfm.
 
-   THE FIVE HAND-WRITTEN CONTROLS of the bottom band -- the three progress
-   bars, the tour readout and the possible-call strip -- carry properties this
+   THE HAND-WRITTEN CONTROLS of the bottom band (HAND_BLOCKS) -- the two
+   progress bars, the minitour bar (a panel holding a shape), the tour readout,
+   the possible-call strip and the rest -- carry properties this
    script does not know (Max, Smooth, the grid's options and its
    OnPrepareCanvas). They are TAKEN from the file wherever they are, and put
    back inside the bottom band with their geometry and TabOrder set here and
@@ -138,7 +139,9 @@ BANDS = (TOP_BAND, NEEDS_BLOCK, BOTTOM_BAND)
 HAND_BLOCKS = {
    'pbLastHour': (28 * WS, 3 * WS, 5 * WS, WS, []),
    'pbRate': (33 * WS, 3 * WS, 5 * WS, WS, []),
-   'pbTourDuration': (33 * WS, 5 * WS, 5 * WS, WS, []),
+   # The minitour bar (issue 484): a black TPanel holding a yellow TShape,
+   # shpTourFill, which this script carries along untouched.
+   'pnlTourBar': (33 * WS, 5 * WS, 5 * WS, WS, []),
    'pnlTourDuration': (38 * WS, 5 * WS, 8 * WS, WS, []),
    # uMainLayout.EntryStatusRect: the entry area's log status (uEntryStatus).
    'pnlEntryStatus': (4 * WS, 3 * WS, 7 * WS, 2 * WS, []),

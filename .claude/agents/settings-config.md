@@ -1037,6 +1037,22 @@ setup wizard. A 64-bit process gets no VirtualStore, so every write was refused.
   with another account's credentials uses THAT account's Roaming folder (correct, but a third place).
   Bench steps: `docs/BENCH_QUEUE.md`.
 
+## MINITOUR DURATION is editable, and "0 or 5..60" is a VOCABULARY (issue 484, 2026-12-16)
+
+- No longer `ReadOnly`. A contest's class still states its duration
+  (`ApplySessionDefaults`); an operator's value is a contest statement, kept
+  in the log like any contest-scoped setting.
+- **A small integer subrange is offered as a drop-down of EVERY value**
+  (`AllowedValuesForCommand`, up to 64), so the type `0..60` alone would offer
+  1..4. `uMinitour.MinitourDurationValues` is registered as the setting's
+  vocabulary in `uSettingsModel`'s initialization: it is the offer AND the
+  refusal (`ValueIsAcceptable`), by TEXT, so `05` is refused as `5` is not.
+  This replaces the `TIntSetting.Sentinel` the old comments describe (the
+  model registration never had one).
+- `TContestSettings.SetMinitourDuration` raises the change;
+  `uSettingsEffects` calls `MainUnit.ApplyMinitourSetting`. Pinned in
+  `uTestMinitourDuration`.
+
 ## Coordinate with
 
 `radio-factory` (the radio library, define-many/activate-one) · `serial-port-io`

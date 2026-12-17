@@ -12925,6 +12925,11 @@ msgstr "il est en usage maintenant (%d appels)"
 msgid "it was not applied to the running contest (see tr4w.log); any call history already loaded stays in use"
 msgstr "il n'a pas été appliqué au concours de course (voir tr4w.log); tout historique d'appels déjà chargé reste en usage"
 
+#: uappstrings.scallhistoryuseit
+#, fuzzy
+msgid "The call history file is downloaded, but \"Use Call History File\" is off for this contest, so nothing reads it. Turn it on now?"
+msgstr ""
+
 #: utr4wstrings.tc_trmasterdtadownloadedinuse
 #, fuzzy
 msgid "TRMASTER.DTA downloaded -- Super Check Partial is using it now"

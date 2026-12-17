@@ -98,6 +98,8 @@ uses
    uTestTotalsModeText  in 'uTestTotalsModeText.pas',
    uEntryStatus        in '..\..\src\uEntryStatus.pas',
    uTestEntryStatus     in 'uTestEntryStatus.pas',
+   uMinitour            in '..\..\src\uMinitour.pas',
+   uTestMinitourDuration in 'uTestMinitourDuration.pas',
    uSentExchangeDisplay in '..\..\src\uSentExchangeDisplay.pas',
    uTestSentExchangeDisplay in 'uTestSentExchangeDisplay.pas',
    uRadioPanelState     in '..\..\src\uRadioPanelState.pas',
@@ -1703,6 +1705,7 @@ begin
    RegisterSuite(TScoreCellStyleTests.Create('ScoreCellStyle'));
    RegisterSuite(TTotalsModeTextTests.Create('TotalsModeText'));
    RegisterSuite(TEntryStatusTests.Create('EntryStatus'));
+   RegisterSuite(TMinitourDurationTests.Create('MinitourDuration'));
    RegisterSuite(TSentExchangeDisplayTests.Create('SentExchangeDisplay'));
    RegisterSuite(TRadioPanelStateTests.Create('RadioPanelState'));
    RegisterSuite(TClockChangeTests.Create('ClockChange'));

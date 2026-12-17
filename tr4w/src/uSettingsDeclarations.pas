@@ -570,7 +570,8 @@ begin
      slips through. That is the general shape -- "off, or a real value" -- and
      it is what a typed setting can say and a Word-bounded table row cannot.
 
-     Read-only from crJ:2, like the QSO-point rows: a contest sets it. *)
+     Read-only from crJ:2, like the QSO-point rows, until issue 484 made it
+     the operator's to set too -- see the registration below. *)
    (* CREATED HERE NOW, AND IT USED TO BE CREATED AFTER THIS LINE.
 
      The guard sat beside the four QSO-point registrations further down, so
@@ -623,9 +624,16 @@ begin
    (* THE SENTINEL IS IN THE TYPE NOW. This was a closure over TourDuration
      with an explicit range of 5..60 and 0 declared as the off value; the
      property's subrange is 0..60 and says the same thing, for the same
-     reason -- MainUnit tests `<> 0` to know there is no tour. *)
+     reason -- MainUnit tests `<> 0` to know there is no tour. 1..4 are
+     refused by the vocabulary uSettingsModel registers (uMinitour).
+
+     EDITABLE SINCE ISSUE 484 (2026-12-16). It was read-only ("a contest sets
+     it"), so an operator whose minitour contest has no class of its own --
+     OK1OA's local 15-minute contest -- could only get one by importing a .cfg.
+     A contest's class still states its own duration; the operator's value is a
+     statement for the open contest and is kept in its log. *)
    RegisterModelSetting( 'contest.minitourDuration',    'MINITOUR DURATION',
-                          RS_CONTEST_MINITOURDURATION).ReadOnly := True;
+                          RS_CONTEST_MINITOURDURATION);
 
    RegisterModelSetting( 'contest.multByBand',          'MULT BY BAND',
                           RS_CONTEST_MULTBYBAND).ReadOnly := True;

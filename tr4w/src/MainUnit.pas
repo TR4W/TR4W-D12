@@ -620,6 +620,15 @@ procedure SetUpContestTimeLeft;
 procedure RefreshContestTimeLeft;
 procedure ApplyContestTimeLeftSetting;
 
+(* THE MINITOUR ROW, FROM MINITOUR DURATION (issue 484): shown or hidden, the
+  quick-command panel narrowed or widened to make room (PlaceBottomBand), and
+  the bar drawn at the current minute (LOGWIND.DisplayTourDuration). The
+  startup's and the setting's effect (uSettingsEffects) -- one routine, so a
+  duration set at startup and one set while the program runs are drawn the
+  same. NEVER clears a sheet: that is the minute tick's. Safe before the window
+  exists; MAIN THREAD ONLY, from any other thread it returns. *)
+procedure ApplyMinitourSetting;
+
 (* THE BOTTOM BAND'S CONTROLS, STRETCHED ACROSS aBandWidth (uMainLayout.StretchX):
   the TWindows[] panels of that band, the entry fields, the progress bars, the
   minitour row and the auto-send arrow. BOUNDS ONLY -- no font is changed, so it
@@ -943,6 +952,7 @@ uses
   Dialogs,             // QuestionDlg -- the HWND-free YesOrNo, see below
   uMainForm,
   uMainGrids,          // PositionMainGrids -- LayOutMainWindow places the grids
+  uMinitour,           // MinitourRowShown -- the minitour row (issue 484)
   uAboutForm,   // ShowAboutBox -- the designed About box        // the main window IS
   uBandMapForm,        // CreateTR4WBandMapWindow -- the band map tool window
   uCrashLog,           // LogCaughtException, OnMainThread
@@ -1009,7 +1019,7 @@ uses
   uContestFactory,   // ActiveContest -- the rescore's one lookup per QSO, M11 S4
   uScoreTotals,      // AddLoggedQSO -- the bonus view, kept with the totals, M6
   uSpotAge,          (* UTCNow -- the clock the contest countdown reads, issue 243 *)
-  uContestSchedule,  (* TScheduleClause -- TrySingleTimedPeriod's answer *)
+  uContestSchedule,  (* TContestSchedule -- TryTimedSchedule's answer *)
   uContestTimeLeft,  (* DecideContestTimeLeft -- the CONTEST TIME LEFT panel, issue 243 *)
   uRemMultWorkState; (* ReadableTextOn -- the text colour on a time-left warning *)
 
@@ -1276,7 +1286,7 @@ end;
 
 procedure SetUpContestTimeLeft;
 var
-   clause: TScheduleClause;
+   schedule: TContestSchedule;
    counts: boolean;
 begin
    if not OnMainThread then
@@ -1284,7 +1294,7 @@ begin
       Exit;
       end;
 
-   counts := TrySingleTimedPeriod(OpenContestSchedule, clause);
+   counts := TryTimedSchedule(OpenContestSchedule, schedule);
    GContestTimeLeftCounts := counts;
 
    ClearContestTimeLeftView;
@@ -1310,6 +1320,30 @@ begin
                ContestTimeLeftPanelShown(Settings.MainWindow.ShowContestTimeLeft,
                                          GContestTimeLeftCounts));
    RefreshContestTimeLeft;
+end;
+
+procedure ApplyMinitourSetting;
+var
+   shown: boolean;
+begin
+   if not OnMainThread then
+      begin
+      Exit;
+      end;
+   if TR4WMainForm = nil then
+      begin
+      (* A config read before the window: CreateMainWindow calls this once the
+        controls exist. *)
+      Exit;
+      end;
+
+   shown := MinitourRowShown(Settings.Contest.MinitourDuration);
+   ShowTourRow(shown);
+   (* THE QUICK-COMMAND PANEL'S WIDTH AND THE ROW'S PLACE, at the current scale
+     and width: the routine every resize and layout ends with, so this cannot
+     place the row differently from them. *)
+   PlaceBottomBand(ws, MainClientWidth);
+   DisplayTourDuration;
 end;
 
 procedure RefreshContestTimeLeft;
@@ -5304,7 +5338,7 @@ begin
      (* THE MINITOUR ROW narrows the quick-command panel to make room for the
        tour's bar and readout (below). Chosen here rather than corrected
        afterwards, so a second layout does not move the panel twice. *)
-     if (e = mweQuickCommand) and (Settings.Contest.MinitourDuration <> 0) then
+     if (e = mweQuickCommand) and MinitourRowShown(Settings.Contest.MinitourDuration) then
         begin
         r := MinitourQuickCommandRect(aWS);
         end
@@ -5326,8 +5360,8 @@ begin
 
   (* DESIGNED IN uMainForm.lfm; positioned here, like every other element.
     The two colour arguments these calls used to carry are gone -- see the
-    note on the progress bars in uMainForm, they had not reached the screen
-    since the comctl32 v6 manifest was added. *)
+    note on the progress bars in uMainForm: 5.x's comctl32 v6 manifest made
+    the themed control ignore them (D7's manifest did not, issue 484). *)
   PlaceBar(mpbLastHour, LastHourBarRect(aWS));
   PlaceBar(mpbRate, RateBarRect(aWS));
 
@@ -5346,11 +5380,14 @@ begin
 
   (* THE MINITOUR ROW: the tour's bar and readout, beside the quick-command
     panel the loop above narrowed. *)
-  if Settings.Contest.MinitourDuration <> 0 then
+  if MinitourRowShown(Settings.Contest.MinitourDuration) then
      begin
      r := StretchRect(TourDurationTextRect(aWS), aBandWidth, aWS);
      SetTourDurationBounds(r.Left, r.Top, r.Right - r.Left, r.Bottom - r.Top);
-     PlaceBar(mpbTourDuration, TourDurationBarRect(aWS));
+     (* NOT A TProgressBar ANY MORE (issue 484) -- see uMainForm's note on the
+       progress bars -- so not PlaceBar; the same stretch. *)
+     r := StretchRect(TourDurationBarRect(aWS), aBandWidth, aWS);
+     SetTourBarBounds(r.Left, r.Top, r.Right - r.Left, r.Bottom - r.Top);
      end;
 end;
 
@@ -5588,18 +5625,11 @@ begin
   // them any more.
   RefreshEntryFieldColors;
 
-  (* THE MINITOUR ROW. Shown here; placed by LayOutMainWindow, which narrows
-    the quick-command panel to make room for it. *)
-  if Settings.Contest.MinitourDuration <> 0 then
-     begin
-     ShowElement(mweQuickCommand, True);
-     ShowTourDurationText(True);
-
-     SetProgressMax(mpbTourDuration, Settings.Contest.MinitourDuration);
-     ShowProgressBar(mpbTourDuration, True);
-
-     ShowTourDuration;
-     end;
+  (* THE MINITOUR ROW is shown at the end of this routine, after the layout
+    (ApplyMinitourSetting). The block that stood here showed it through
+    accessors that needed a window handle the hidden controls never had, so
+    it was never seen (issue 484); and it called ShowTourDuration, which at a
+    tour's first minute clears the dupe sheet -- at startup. *)
 
   // PHASE 3b: DESIGNED in uMainForm.lfm, positioned here.  It is addressed by
   // its Handle exactly as before, so the five LB_* messages uCallsigns and
@@ -5771,6 +5801,13 @@ begin
                            StartClientHeight(ws) + MainStatusBarHeight,
                            MinClientHeight(ws) + MainStatusBarHeight);
   LayOutMainWindow(ws);
+
+  (* THE MINITOUR ROW, from a duration the contest or its log stated before
+    the window existed (issue 484). After the layout, through the same
+    routine the setting's effect calls; its PlaceBottomBand repeats the
+    layout's last step and moves nothing that is already in place. *)
+  ApplyMinitourSetting;
+
   ReportMainWindowLayout;
 
 end;

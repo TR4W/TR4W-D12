@@ -3712,12 +3712,6 @@ type
          body is one already. See uCallHistory.TCallHistorySourceConverter. *)
       function CallHistorySourceConverter: TCallHistorySourceConverter; virtual;
 
-      (* DOES A SUCCESSFUL DOWNLOAD SWITCH USE CALL HISTORY FILE ON? (#450,
-         NY4I 2026-12-10). The base answers False. A contest whose exchange the
-         file is there to fill answers True, so the operator who asked for the
-         file does not also have to find the setting. *)
-      function CallHistoryDownloadTurnsItOn: boolean; virtual;
-
       (* IS THIS CONTEST'S MY STATE A PLACE? -- the ADIF export's question
          before it writes MY_STATE (#450). The base answers True: MY STATE is
          the primary subdivision the station is in, and the export judges it
@@ -9327,11 +9321,6 @@ function TContestBase.CallHistorySourceURL: string;
 begin
    (* The site file -- see the declaration. *)
    Result := '';
-end;
-
-function TContestBase.CallHistoryDownloadTurnsItOn: boolean;
-begin
-   Result := False;
 end;
 
 function TContestBase.CallHistorySourceConverter: TCallHistorySourceConverter;

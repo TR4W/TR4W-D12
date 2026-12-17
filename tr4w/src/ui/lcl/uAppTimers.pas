@@ -43,7 +43,8 @@ type
       atAutoCQ,            (* the auto-CQ repeat, one shot per CQ *)
       atNetCWStatus,       (* tell the multi-op network what CW is sending *)
       atNetReconnect,      (* retry the multi-op link while one is wanted and it is down *)
-      atOneSecond);        (* the clock and rate displays *)
+      atOneSecond,         (* the clock and rate displays *)
+      atTourMarquee);      (* the minitour bar's sweep in a tour's first minute (issue 484) *)
 
    TAppTimerProc = procedure;
 
@@ -68,7 +69,7 @@ uses
 
 type
    (* TTimer.OnTimer is a TNotifyEvent, so something has to own a method. One
-     host for all four: which timer fired is its Tag, and the plain procedure
+     host for all of them: which timer fired is its Tag, and the plain procedure
      to call is in GProcs. *)
    TAppTimerHost = class(TObject)
       procedure Tick(Sender: TObject);

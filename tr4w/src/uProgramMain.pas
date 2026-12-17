@@ -249,6 +249,7 @@ uses
   uScoreCellStyle,
   uTotalsModeText,
   uEntryStatus,
+  uMinitour,
   uSentExchangeDisplay,
   uRadioPanelState,
   uClockChange,

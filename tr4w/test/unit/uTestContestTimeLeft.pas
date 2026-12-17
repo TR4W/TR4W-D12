@@ -45,7 +45,7 @@ type
       procedure Test_TheLastTenMinutesCountInSeconds;
       procedure Test_ContestOverForOneHourFromTheEnd;
       procedure Test_StartsInOnlyInTheLast24Hours;
-      procedure Test_SeveralPeriodsShowNothing;
+      procedure Test_SeveralTimedPeriodsCountDown;
       procedure Test_NoTimedPeriodShowsNothing;
       procedure Test_AWeeklyClauseCountsDownEachOccurrence;
       (* THE WARNING COLOUR LEVEL AND THE TOOLTIP. *)
@@ -323,33 +323,71 @@ begin
          'weeks before: nothing');
 end;
 
-procedure TContestTimeLeftTests.Test_SeveralPeriodsShowNothing;
+procedure TContestTimeLeftTests.Test_SeveralTimedPeriodsCountDown;
 const
-   (* A QSO party's two sessions -- the shape NY4I ruled out (2026-11-22). *)
+   (* A QSO party's two sessions. NY4I ruled them OUT on 2026-11-22 and IN on
+     2026-12-16 (CWT showed no countdown in a session). *)
    TWO_SESSIONS = '4th Saturday of April at 16:00 UTC for 10h; ' +
                   '4th Saturday of April +1d at 12:00 UTC for 10h';
+   (* CWT's schedule, character for character (uContestCWOps.GetSchedule). *)
+   CWT_FOUR_HOURS = 'every Wednesday at 13:00 UTC for 1h; ' +
+                    'every Wednesday at 19:00 UTC for 1h; ' +
+                    'every Thursday at 03:00 UTC for 1h; ' +
+                    'every Thursday at 07:00 UTC for 1h';
+   (* One timed clause and one date-only clause: the date-only one spoils it. *)
+   MIXED = 'every Wednesday at 13:00 UTC for 1h; 4th Saturday of April';
 var
    seconds: integer;
    instant: TDateTime;
-   clause: TScheduleClause;
+   show: TContestTimeLeftShow;
+   schedule: TContestSchedule;
 begin
-   BeginTest('SeveralPeriodsShowNothing');
+   BeginTest('SeveralTimedPeriodsCountDown');
    (* 2026: the 4th Saturday of April is the 25th. Inside the first session. *)
-   Check(DecideContestTimeLeft(TWO_SESSIONS, At(2026, 4, 25, 18, 0), seconds,
-                               instant) = ctlNothing,
-         'inside a session of a two-session schedule');
-   Check(DecideContestTimeLeft(TWO_SESSIONS, At(2026, 4, 25, 10, 0), seconds,
-                               instant) = ctlNothing,
-         'six hours before it');
-   CheckFalse(TrySingleTimedPeriod(TWO_SESSIONS, clause), 'the panel is not shown for it');
-   CheckTrue(TrySingleTimedPeriod(CQWW_CW, clause), 'CQ WW CW is one timed period');
+   show := DecideContestTimeLeft(TWO_SESSIONS, At(2026, 4, 25, 18, 0), seconds, instant);
+   Check(show = ctlTimeLeft, 'inside the first session of a two-session schedule');
+   CheckEquals(8 * 3600, seconds, 'eight hours to its end');
+   show := DecideContestTimeLeft(TWO_SESSIONS, At(2026, 4, 25, 10, 0), seconds, instant);
+   Check(show = ctlStartsIn, 'six hours before it');
+   CheckEquals(6 * 3600, seconds, 'six hours to its start');
+
+   (* CWT. 2026-12-16 is a Wednesday. *)
+   show := DecideContestTimeLeft(CWT_FOUR_HOURS, At(2026, 12, 16, 13, 20), seconds, instant);
+   Check(show = ctlTimeLeft, 'CWT 1300z session running');
+   CheckEquals('40min left', ContestTimeLeftText(show, seconds), 'CWT 1300z text');
+   show := DecideContestTimeLeft(CWT_FOUR_HOURS, At(2026, 12, 16, 18, 0), seconds, instant);
+   Check(show = ctlStartsIn, 'between the sessions: the next one');
+   CheckEquals('Starts in 1h 00min', ContestTimeLeftText(show, seconds),
+               'the 1900z session starts in an hour');
+   show := DecideContestTimeLeft(CWT_FOUR_HOURS, At(2026, 12, 16, 19, 30), seconds, instant);
+   Check(show = ctlTimeLeft, 'CWT 1900z session running');
+   CheckEquals('30min left', ContestTimeLeftText(show, seconds), 'CWT 1900z text');
+   show := DecideContestTimeLeft(CWT_FOUR_HOURS, At(2026, 12, 16, 20, 30), seconds, instant);
+   Check(show = ctlOver, 'half an hour after the 1900z session: over');
+   show := DecideContestTimeLeft(CWT_FOUR_HOURS, At(2026, 12, 16, 22, 0), seconds, instant);
+   Check(show = ctlStartsIn, 'two hours after: Thursday 0300z is within 24 hours');
+   CheckEquals('Starts in 5h 00min', ContestTimeLeftText(show, seconds), 'Thursday 0300z');
+   show := DecideContestTimeLeft(CWT_FOUR_HOURS, At(2026, 12, 17, 3, 30), seconds, instant);
+   Check(show = ctlTimeLeft, 'CWT 0300z session running');
+   show := DecideContestTimeLeft(CWT_FOUR_HOURS, At(2026, 12, 17, 7, 59), seconds, instant);
+   Check(show = ctlTimeLeft, 'the last minute of the 0700z session');
+   CheckEquals(60, seconds, 'one minute left');
+
+   CheckTrue(TryTimedSchedule(TWO_SESSIONS, schedule), 'two timed clauses count down');
+   CheckEquals(2, Length(schedule.Clauses), 'both clauses are returned');
+   CheckTrue(TryTimedSchedule(CWT_FOUR_HOURS, schedule), 'CWT counts down');
+   CheckEquals(4, Length(schedule.Clauses), 'all four clauses');
+   CheckTrue(TryTimedSchedule(CQWW_CW, schedule), 'CQ WW CW is one timed period');
+   CheckFalse(TryTimedSchedule(MIXED, schedule), 'one date-only clause spoils it');
+   Check(DecideContestTimeLeft(MIXED, At(2026, 12, 16, 13, 20), seconds, instant) = ctlNothing,
+         'and shows nothing');
 end;
 
 procedure TContestTimeLeftTests.Test_NoTimedPeriodShowsNothing;
 var
    seconds: integer;
    instant: TDateTime;
-   clause: TScheduleClause;
+   schedule: TContestSchedule;
 begin
    BeginTest('NoTimedPeriodShowsNothing');
    Check(DecideContestTimeLeft('', At(2026, 11, 29, 12, 0), seconds, instant) = ctlNothing,
@@ -362,9 +400,9 @@ begin
      start time. 2026-04-25 is that Saturday. *)
    Check(DecideContestTimeLeft('4th Saturday of April', At(2026, 4, 25, 12, 0),
                                seconds, instant) = ctlNothing, 'a date-only clause');
-   CheckFalse(TrySingleTimedPeriod('', clause), 'not stated: no panel');
-   CheckFalse(TrySingleTimedPeriod('unscheduled', clause), 'unscheduled: no panel');
-   CheckFalse(TrySingleTimedPeriod('4th Saturday of April', clause), 'date-only: no panel');
+   CheckFalse(TryTimedSchedule('', schedule), 'not stated: no panel');
+   CheckFalse(TryTimedSchedule('unscheduled', schedule), 'unscheduled: no panel');
+   CheckFalse(TryTimedSchedule('4th Saturday of April', schedule), 'date-only: no panel');
 end;
 
 procedure TContestTimeLeftTests.Test_AWeeklyClauseCountsDownEachOccurrence;
@@ -492,7 +530,7 @@ begin
    Test_TheLastTenMinutesCountInSeconds;
    Test_ContestOverForOneHourFromTheEnd;
    Test_StartsInOnlyInTheLast24Hours;
-   Test_SeveralPeriodsShowNothing;
+   Test_SeveralTimedPeriodsCountDown;
    Test_NoTimedPeriodShowsNothing;
    Test_AWeeklyClauseCountsDownEachOccurrence;
    Test_TheWarningIsAmberUnderAnHourAndRedUnderTenMinutes;

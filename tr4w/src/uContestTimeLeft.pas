@@ -15,15 +15,19 @@ unit uContestTimeLeft;
       MainUnit.RefreshContestTimeLeft is the only caller and does nothing but
       hand the answers to the panel, writing only what changed.
 
-  NY4I'S RULINGS (issue 243, 2026-11-22 and 2026-12-04):
+  NY4I'S RULINGS (issue 243, 2026-11-22 and 2026-12-04, widened 2026-12-16):
 
-    - ONLY ONE FIXED PERIOD COUNTS DOWN. A schedule that states exactly one
-      clause, and states its time ('at HH:MM UTC for N h'), is the only case
-      that shows anything. '' (not stated), 'unscheduled', a schedule that
-      does not parse, several clauses (a QSO party's two sessions) and a
-      date-only clause (no stated start time -- its midnight is the parser's,
-      not the sponsor's) show nothing. "If a contest's times changed, leave
-      its start and stop blank": the class states '' and this shows nothing.
+    - EVERY CLAUSE MUST STATE ITS TIME, AND SEVERAL ARE ALLOWED. A schedule
+      whose clauses ALL state their time ('at HH:MM UTC for N h') counts
+      down; with several clauses the period shown is the one running, else
+      the next, of any clause (CWT's four weekly hours; a QSO party's two
+      sessions). '' (not stated), 'unscheduled', a schedule that does not
+      parse, and a schedule with ANY date-only clause (no stated start time
+      -- its midnight is the parser's, not the sponsor's) show nothing. "If a
+      contest's times changed, leave its start and stop blank": the class
+      states '' and this shows nothing. UNTIL 2026-12-16 SEVERAL CLAUSES
+      SHOWED NOTHING, which is why CWT had no countdown in a session (NY4I
+      asked why; "yes on the multi-clause").
     - WHILE IT RUNS: '<time> left'.
     - BEFORE IT: 'Starts in <time>', ONLY in the 24 hours before the start
       (start - 24 h inclusive, to the start exclusive).
@@ -124,11 +128,11 @@ type
       ctwAmber,       (* running, under an hour left *)
       ctwRed);        (* running, under ten minutes left *)
 
-(* WHETHER aScheduleText COUNTS DOWN AT ALL: it parses, is not 'unscheduled'
-  and states exactly one TIMED clause. The panel is shown for such a contest
-  only. aClause is that clause when True. *)
-function TrySingleTimedPeriod(const aScheduleText: string;
-                              out aClause: TScheduleClause): boolean;
+(* WHETHER aScheduleText COUNTS DOWN AT ALL: it parses, is not 'unscheduled',
+  and states one or more clauses, EVERY one of them TIMED. The panel is shown
+  for such a contest only. aSchedule is the parsed schedule when True. *)
+function TryTimedSchedule(const aScheduleText: string;
+                          out aSchedule: TContestSchedule): boolean;
 
 (* THE DECISION -- see the unit note. aSeconds is the time to show (0 for
   ctlNothing and ctlOver). aInstantUTC is the boundary the tooltip names: the
@@ -159,7 +163,7 @@ function ContestTimeLeftHint(const aShow: TContestTimeLeftShow;
 
 (* WHETHER THE PANEL IS SHOWN: the operator's SHOW CONTEST TIME LEFT
   (Settings.MainWindow.ShowContestTimeLeft) is on AND the open contest counts
-  down (TrySingleTimedPeriod). Off hides it whatever the contest. *)
+  down (TryTimedSchedule). Off hides it whatever the contest. *)
 function ContestTimeLeftPanelShown(const aSettingOn: boolean;
                                    const aContestCounts: boolean): boolean;
 
@@ -293,31 +297,68 @@ begin
       end;
 end;
 
-function TrySingleTimedPeriod(const aScheduleText: string;
-                              out aClause: TScheduleClause): boolean;
+function TryTimedSchedule(const aScheduleText: string;
+                          out aSchedule: TContestSchedule): boolean;
 var
-   schedule: TContestSchedule;
    parseError: string;
+   i: integer;
 begin
    Result := False;
-   aClause := Default(TScheduleClause);
+   aSchedule := Default(TContestSchedule);
    (* '' IS "NOT STATED" and is not a parse error worth anything here. *)
    if Trim(aScheduleText) = '' then
       begin
       Exit;
       end;
-   if not TryParseContestSchedule(aScheduleText, schedule, parseError) then
+   if not TryParseContestSchedule(aScheduleText, aSchedule, parseError) then
       begin
+      aSchedule := Default(TContestSchedule);
       Exit;
       end;
-   if schedule.Unscheduled or
-      (Length(schedule.Clauses) <> 1) or
-      (not schedule.Clauses[0].HasWindow) then
+   if aSchedule.Unscheduled or (Length(aSchedule.Clauses) = 0) then
       begin
+      aSchedule := Default(TContestSchedule);
       Exit;
       end;
-   aClause := schedule.Clauses[0];
+   (* ONE DATE-ONLY CLAUSE SPOILS IT: its midnight is the parser's, not the
+     sponsor's, so a countdown to it would state a time nobody published. *)
+   for i := 0 to High(aSchedule.Clauses) do
+      begin
+      if not aSchedule.Clauses[i].HasWindow then
+         begin
+         aSchedule := Default(TContestSchedule);
+         Exit;
+         end;
+      end;
    Result := True;
+end;
+
+(* THE PERIOD THAT MATTERS, OF EVERY CLAUSE: the one whose END comes first
+  among those ending after aFromUTC (a clause's own answer is already its
+  first such period). With one clause this is that clause's answer; with
+  several (CWT's four weekly hours) it is the session running, else the next. *)
+function TryEarliestPeriod(const aSchedule: TContestSchedule;
+                           const aFromUTC: TDateTime;
+                           out aStartUTC, aEndUTC: TDateTime): boolean;
+var
+   i: integer;
+   startUTC, endUTC: TDateTime;
+begin
+   Result := False;
+   aStartUTC := 0;
+   aEndUTC := 0;
+   for i := 0 to High(aSchedule.Clauses) do
+      begin
+      if TryNextSchedulePeriod(aSchedule.Clauses[i], aFromUTC, startUTC, endUTC) then
+         begin
+         if (not Result) or (endUTC < aEndUTC) then
+            begin
+            aStartUTC := startUTC;
+            aEndUTC := endUTC;
+            Result := True;
+            end;
+         end;
+      end;
 end;
 
 function DecideContestTimeLeft(const aScheduleText: string;
@@ -325,22 +366,22 @@ function DecideContestTimeLeft(const aScheduleText: string;
                                out aSeconds: integer;
                                out aInstantUTC: TDateTime): TContestTimeLeftShow;
 var
-   clause: TScheduleClause;
+   schedule: TContestSchedule;
    startUTC, endUTC: TDateTime;
    sinceEnd: Int64;
 begin
    Result := ctlNothing;
    aSeconds := 0;
    aInstantUTC := 0;
-   if not TrySingleTimedPeriod(aScheduleText, clause) then
+   if not TryTimedSchedule(aScheduleText, schedule) then
       begin
       Exit;
       end;
    (* THE PERIOD THAT ENDED WITHIN THE HOUR, ELSE THE ONE RUNNING NOW, ELSE
-     THE NEXT ONE: the resolver answers the first period ending after the
-     instant asked about. *)
-   if not TryNextSchedulePeriod(clause, aNowUTC - CONTEST_OVER_SECONDS / SecsPerDay,
-                                startUTC, endUTC) then
+     THE NEXT ONE, OF ANY CLAUSE: the earliest end after the instant asked
+     about. *)
+   if not TryEarliestPeriod(schedule, aNowUTC - CONTEST_OVER_SECONDS / SecsPerDay,
+                            startUTC, endUTC) then
       begin
       Exit;
       end;
@@ -355,7 +396,7 @@ begin
          Exit;
          end;
       (* AN HOUR OR MORE AGO by the whole seconds: ask again from now. *)
-      if not TryNextSchedulePeriod(clause, aNowUTC, startUTC, endUTC) then
+      if not TryEarliestPeriod(schedule, aNowUTC, startUTC, endUTC) then
          begin
          Exit;
          end;

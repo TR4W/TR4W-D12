@@ -1621,16 +1621,26 @@ object TR4WMainForm: TTR4WMainForm
       ParentFont = False
       TabOrder = 40
     end
-    object pbTourDuration: TProgressBar
+    object pnlTourBar: TPanel
       Left = 561
       Height = 17
       Top = 85
       Width = 85
-      Max = 200
-      Smooth = True
-      Step = 1
+      BevelOuter = bvNone
+      Color = clBlack
+      ParentBackground = False
+      ParentColor = False
       TabOrder = 41
       Visible = False
+      object shpTourFill: TShape
+        Left = 0
+        Height = 17
+        Top = 0
+        Width = 0
+        Brush.Color = clYellow
+        Pen.Style = psClear
+        Visible = False
+      end
     end
     object pnlTourDuration: TElementPanel
       Left = 646

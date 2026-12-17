@@ -1202,6 +1202,27 @@ Every other agent — each owns a window. `i18n` on any caption.
   `GContestTimeLeftWarning`. Writing it only from the tick would be undone by the next sweep.
 - `ShowHint` is set in code: the panel's `.lfm` block belongs to `gen_main_elements.py`.
 
+## The minitour row (issue 484, 2026-12-16; NOT SEEN ON SCREEN YET)
+
+- **A control designed `Visible = False` has NO WINDOW** until it is shown:
+  `TWinControl.CreateWnd` makes handles only for visible children. An accessor
+  guarded by `ControlUsable` (which demands `HandleAllocated`) therefore can
+  never SHOW such a control -- the show is dropped. That is why the tour row was
+  never seen in 5.x. `Visible`, bounds, `Caption` and a width need no window:
+  guard those on nil (and the main thread), as `ShowTourRow` does.
+- **A `TProgressBar` cannot be coloured**: no bar-colour property in the LCL, the
+  win32 widget set never sends `PBM_SETBARCOLOR`, and the comctl32 v6 manifest
+  themes it. D7 (no v6 dependency in its manifest) drew the tour bar yellow on
+  black. The tour bar is now `pnlTourBar` (black `TPanel`, `ParentBackground`
+  off) holding `shpTourFill` (yellow `TShape`, registered in `uMainForm`'s
+  initialization), width from `uMinitour.MinitourFillWidth`. The tour's first
+  minute sweeps the shape (`atTourMarquee`, 100 ms, only for that minute).
+- `MainUnit.ApplyMinitourSetting` is the ONE way the row is shown, hidden and
+  placed: called at the end of `CreateMainWindow` and by the setting's effect.
+  `LOGWIND.DisplayTourDuration` draws and never clears a sheet;
+  `ShowTourDuration` (the minute tick) also clears the dupe/mult sheet at a
+  tour's start. Do not call the tick's version from a display path.
+
 ## The Digital window (issue 460, 2026-12-13)
 
 - `uDigitalForm` (slot `tw_DIGITALWINDOW_INDEX`, Windows > Digital) draws a `TDigitalTokenizer`

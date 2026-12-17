@@ -633,8 +633,6 @@ var
 begin
    BeginTest('Test_MCDMemberListIsConvertedAndValidated');
    identity := ContestIdentity(MCDHandle);
-   CheckTrue(identity.CallHistoryDownloadTurnsItOn,
-             'downloading the member list switches the call history file on');
    CheckEquals('https://www.marconiclub.it/List_Members_MC.csv', identity.CallHistorySourceURL,
                'the sponsor''s list is the source');
    CheckTrue(Assigned(identity.CallHistorySourceConverter), 'with its converter');

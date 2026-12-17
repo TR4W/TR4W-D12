@@ -3457,6 +3457,9 @@ type
       procedure SetQslMode(const aValue: string);
       procedure SetSingleBandScore(const aValue: string);
       procedure SetName(const aValue: string);
+      procedure SetMinitourDuration(aValue: TTourDuration);
+      procedure SetUseCallHistoryFile(aValue: boolean);
+      procedure SetCallHistoryFilename(const aValue: string);
    public
       constructor Create;
       class function IsContestScoped: boolean; override;
@@ -3522,10 +3525,15 @@ type
         holds. FCONTEST sets 40 for one contest. *)
       property ContactsPerPage: TContactsPerPage
          read FContactsPerPage write FContactsPerPage;
-      (* Was TourDuration -- the minutes a minitour lasts, shown as a
-        progress bar. FCONTEST sets 15 and 20 for two contests. *)
+      (* Was TourDuration -- the minutes a minitour lasts, shown as the tour
+        bar on the main window. A contest's class states it (FCONTEST's
+        ApplySessionDefaults); an operator may state it too (issue 484), and
+        the vocabulary registered below refuses 1..4 (uMinitour).
+
+        A SETTER, so a change while the program runs shows or hides the tour
+        row: uSettingsEffects' arm calls MainUnit.ApplyMinitourSetting. *)
       property MinitourDuration: TTourDuration
-         read FMinitourDuration write FMinitourDuration;
+         read FMinitourDuration write SetMinitourDuration;
       (* Was LiteralDomesticQTH -- SHOW AND EXPORT the received domestic
         QTH as typed (QTHString) rather than the multiplier it resolved to
         in the .DOM file (DomesticQTH). It does not stop the lookup. Read by
@@ -3562,12 +3570,14 @@ type
          station that never sets it behaves as before. Contest-scoped like
          INITIAL EXCHANGE FILENAME beside it: each log states its own. Both
          aliased: the derived names would say CONTEST first. *)
+      (* BOTH REPORT A CHANGE: uSettingsEffects re-reads the file while the
+        contest runs, so turning the setting on needs no restart. *)
       property UseCallHistoryFile: boolean
          read FUseCallHistoryFile
-         write FUseCallHistoryFile;
+         write SetUseCallHistoryFile;
       property CallHistoryFilename: string
          read FCallHistoryFilename
-         write FCallHistoryFilename;
+         write SetCallHistoryFilename;
       (* THE CONTEST'S NAME, as it appears in the Cabrillo header and the
         title bar.  Was the global ContestName, a Str80 -- one of the two
         ShortStrings CFGCA still addressed.
@@ -4851,6 +4861,7 @@ uses
      duplicate identifier, not a harmless repetition. *)
    fpjsonrtti,   // the streamer; the property walk is TypInfo, see OwnsCommand
    uAppPaths,    // DataFileNameOnly -- see TContestSettings.DomesticFilename
+   uMinitour,    // MinitourDurationValues -- MINITOUR DURATION's vocabulary
    uKeychain;    // StoreSecret / FetchSecret -- see TSecretText
 
 const
@@ -5886,6 +5897,27 @@ begin
      the SetContestTitle call the row's crA hook used to make -- and now makes
      however the name was set, not only when a config line set it. *)
    SetStr(FName, aValue, 'Name');
+end;
+
+procedure TContestSettings.SetMinitourDuration(aValue: TTourDuration);
+begin
+   (* ONLY ON A CHANGE, as every setter here: a load writes every property. *)
+   if FMinitourDuration = aValue then
+      begin
+      Exit;
+      end;
+   FMinitourDuration := aValue;
+   Changed('MinitourDuration');
+end;
+
+procedure TContestSettings.SetUseCallHistoryFile(aValue: boolean);
+begin
+   SetBool(FUseCallHistoryFile, aValue, 'UseCallHistoryFile');
+end;
+
+procedure TContestSettings.SetCallHistoryFilename(const aValue: string);
+begin
+   SetStr(FCallHistoryFilename, aValue, 'CallHistoryFilename');
 end;
 
 procedure TDvkSettings.SetEnable(aValue: boolean);
@@ -9155,6 +9187,11 @@ initialization
      unit owns the property and the bound; a setter cannot refuse a value. *)
    RegisterSettingValueCheck('Server.TailcatAddress',
                              @TailcatAddressLengthIsAllowed);
+
+   (* MINITOUR DURATION: 0 or 5..60 (issue 484, uMinitour). The type is 0..60
+     and cannot say "not 1..4"; the list is the offer AND the refusal. *)
+   RegisterSettingAllowedValues('Contest.MinitourDuration',
+                                MinitourDurationValues);
 
    (* THE VOCABULARY OF EVERY ENUMERATED SETTING THIS UNIT OWNS.
 

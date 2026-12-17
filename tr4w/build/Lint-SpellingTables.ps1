@@ -305,7 +305,26 @@ foreach ($name in @($wanted | Sort-Object))
       if ($m.Success) { $body = $m.Groups['body'].Value; break }
       }
 
-   if ($null -eq $body) { $missing += $name; continue }
+   # A COMPUTED LIST IS NOT A SPELLING TABLE (issue 484, 2026-12-17):
+   # MinitourDurationValues is a FUNCTION returning '0', '5'..'60'. It has no
+   # enum behind it, so there is no value a duplicate could make unreachable,
+   # the same reason IntegerVocabulary is not followed. A name declared as a
+   # function is skipped; a name declared as neither is still reported.
+   if ($null -eq $body)
+      {
+      $isFunction = $false
+      foreach ($p in $text.Keys)
+         {
+         if ($text[$p] -match ('(?im)^\s*function\s+' + [regex]::Escape($name) + '\b'))
+            {
+            $isFunction = $true
+            break
+            }
+         }
+      if ($isFunction) { continue }
+      $missing += $name
+      continue
+      }
 
    $resolved++
    $lits = @(Get-PascalLiterals $body)

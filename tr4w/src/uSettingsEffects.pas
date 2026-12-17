@@ -266,6 +266,17 @@ const
      once at set-up and is not re-read here. *)
    SHOW_CONTEST_TIME_LEFT = 'MainWindow.ShowContestTimeLeft';
 
+   (* THE MINITOUR ROW (issue 484): shown or hidden, the quick-command panel
+     narrowed or widened, and the bar's scale set, as the duration changes --
+     from Preferences, a peer or the log's stored rows. *)
+   MINITOUR_DURATION = 'Contest.MinitourDuration';
+
+   (* THE CALL HISTORY FILE, read again when either setting changes while the
+     contest runs: turning USE CALL HISTORY FILE on takes effect at once, with
+     no restart. *)
+   USE_CALL_HISTORY_FILE = 'Contest.UseCallHistoryFile';
+   CALL_HISTORY_FILENAME = 'Contest.CallHistoryFilename';
+
    (* THE NEXT SERIAL NUMBER ON SCREEN, crP: 5. The panel shows what will
      be sent, and whether an abandoned QSO gives its number back changes
      that -- so the display has to follow the setting rather than wait
@@ -698,6 +709,21 @@ begin
       (* MainUnit's: a ShowElement and one refresh, no log read, and safe
         before the window or the contest exists. *)
       ApplyContestTimeLeftSetting;
+      end;
+
+   if UnicodeSameText(aPath, MINITOUR_DURATION) then
+      begin
+      (* MainUnit's: safe before the window exists, and it never clears a
+        sheet -- only the minute tick starts a tour. *)
+      ApplyMinitourSetting;
+      end;
+
+   if UnicodeSameText(aPath, USE_CALL_HISTORY_FILE) or
+      UnicodeSameText(aPath, CALL_HISTORY_FILENAME) then
+      begin
+      (* A no-op until the contest's own open has loaded the file, and off the
+        main thread. *)
+      ReloadCallHistoryIfOpen;
       end;
 
    if InGroup(aPath, BAND_MAP) or InGroup(aPath, BANDS)
