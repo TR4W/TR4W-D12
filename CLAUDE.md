@@ -292,9 +292,14 @@ settles it is a NATIVE one. **RUN THE WORKFLOW -- DO NOT SSH IN TO BUILD.**
 
 ```powershell
 gh workflow run release.yml          # all three platforms, no release created
+gh workflow run release.yml -f platforms=linux   # ONE platform: windows | linux | pi | macos | macos-arm | macos-intel
 gh run list --workflow release.yml --limit 1
 gh run watch <run-id>
 ```
+
+`platforms` (2026-12-17, NY4I: *"a way to independently request the macOS run and just the linux
+run"*) exists only on a dispatch; a **tag push ignores it and builds everything**. The `plan` job
+reads the version and decides, so a platform job no longer needs the Windows build to have run.
 
 NY4I, 2026-09-28: *"audit any info about building and ensure all agents are aware of ci GH
 process."* The workflow reaches the machines in parallel, in the environment a release actually

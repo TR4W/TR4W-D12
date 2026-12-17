@@ -249,6 +249,7 @@ reason: it inherited case-insensitive unit lookup from its host, so
 
 ```powershell
 gh workflow run release.yml                      # all three platforms, NO release created
+gh workflow run release.yml -f platforms=pi      # one platform: windows|linux|pi|macos|macos-arm|macos-intel
 gh run list --workflow release.yml --limit 1     # get the run id
 gh run watch <run-id>                            # follow it
 gh run view <run-id> --log-failed                # only what failed

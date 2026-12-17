@@ -118,6 +118,21 @@ on:
         description: 'Skip VirusTotal scan (emergency releases only).'
         type: boolean
         default: false
+      # WHICH PLATFORMS A DISPATCH BUILDS (NY4I, 2026-12-16: "we definitely
+      # need a way to independently request the macOS run and just the linux
+      # run"). A tag push IGNORES this and builds everything -- see `plan`.
+      platforms:
+        description: 'Which platforms to build (a dispatch creates no release either way).'
+        type: choice
+        default: all
+        options:
+          - all
+          - windows
+          - linux
+          - pi
+          - macos
+          - macos-arm
+          - macos-intel
 
 concurrency:
   group: tr4w-release-${{ github.ref }}
@@ -149,8 +164,83 @@ env:
   VT_MALICIOUS_THRESHOLD: '8'
 
 jobs:
+  # =================================================================
+  # PLAN: the version, and which platform jobs this run builds.
+  #
+  # A TAG PUSH BUILDS EVERYTHING, whatever `platforms` says -- the input does
+  # not exist on a push, and a release must never be assembled from a subset.
+  # A dispatch builds what it was asked for. The version is read HERE, from
+  # Version.pas, so a platform job no longer needs the Windows `build` job to
+  # have run (it is skipped when only another platform is asked for).
+  # =================================================================
+  plan:
+    name: Plan
+    runs-on: [self-hosted, win-ci]
+    timeout-minutes: 10
+    outputs:
+      version: ${{ steps.plan.outputs.version }}
+      windows: ${{ steps.plan.outputs.windows }}
+      linux: ${{ steps.plan.outputs.linux }}
+      pi: ${{ steps.plan.outputs.pi }}
+      macos: ${{ steps.plan.outputs.macos }}
+      macos_matrix: ${{ steps.plan.outputs.macos_matrix }}
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+
+      - name: Read the version and decide the platforms
+        id: plan
+        shell: powershell
+        env:
+          EVENT: ${{ github.event_name }}
+          REQUESTED: ${{ inputs.platforms }}
+        run: |
+          $line = Select-String -Path "$env:GITHUB_WORKSPACE\tr4w\src\Version.pas" `
+                                -Pattern "TR4W_CURRENTVERSION_NUMBER\s*=\s*'([^']+)'" `
+                                | Select-Object -First 1
+          if (-not $line) {
+            throw "Could not extract TR4W_CURRENTVERSION_NUMBER from tr4w/src/Version.pas"
+          }
+          $version = $line.Matches[0].Groups[1].Value
+
+          $want = $env:REQUESTED
+          if (($env:EVENT -ne 'workflow_dispatch') -or [string]::IsNullOrEmpty($want)) { $want = 'all' }
+          $valid = @('all','windows','linux','pi','macos','macos-arm','macos-intel')
+          if ($valid -notcontains $want) { throw "Unknown platforms value '$want'" }
+
+          $arm   = [ordered]@{ cpu = 'aarch64'; runner = 'mac-ci';
+                               fpc_home = '/Users/toms/fpcupdeluxe/fpc/bin/aarch64-darwin/fpc';
+                               lazarus_dir = '/Users/toms/fpcupdeluxe/lazarus' }
+          # tr4w/build/setup-mac-intel-toolchain.sh puts these here.
+          $intel = [ordered]@{ cpu = 'x86_64'; runner = 'mac-intel-ci';
+                               fpc_home = '/Users/toms/tr4w-toolchain/fpc/bin/fpc';
+                               lazarus_dir = '/Users/toms/tr4w-toolchain/lazarus' }
+          $macs = @()
+          if ($want -in 'all','macos','macos-arm')   { $macs += ,$arm }
+          if ($want -in 'all','macos','macos-intel') { $macs += ,$intel }
+          # An empty matrix is an error in Actions, so the job is skipped by
+          # its own `if:` when this is 'false', and the matrix then holds a
+          # placeholder row it never runs.
+          $matrixRows = $macs
+          if ($macs.Count -eq 0) { $matrixRows = @($arm) }
+          $matrix = ConvertTo-Json -Compress -InputObject @{ include = @($matrixRows) }
+
+          $out = @(
+             "version=$version",
+             "windows=$(if ($want -in 'all','windows') {'true'} else {'false'})",
+             "linux=$(if ($want -in 'all','linux') {'true'} else {'false'})",
+             "pi=$(if ($want -in 'all','pi') {'true'} else {'false'})",
+             "macos=$(if ($macs.Count -gt 0) {'true'} else {'false'})",
+             "macos_matrix=$matrix"
+          )
+          $out | ForEach-Object { Write-Host $_ }
+          $out | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+
   build:
     name: Build TR4W installer
+    needs: plan
+    if: needs.plan.outputs.windows == 'true'
     runs-on: [self-hosted, win-ci]
     # 30 minutes cancelled the first 64-bit run at the installer step, after
     # lints, both test suites and the app, server and converter had passed.
@@ -422,7 +512,13 @@ jobs:
     runs-on: [self-hosted, linux-ci]
     timeout-minutes: 60
     continue-on-error: true
-    needs: build
+    needs: [plan, build]
+    # build is SKIPPED when only another platform was asked for; a FAILED
+    # Windows build still stops the Unix builds, as it always did.
+    if: >-
+      !cancelled()
+      && needs.plan.outputs.linux == 'true'
+      && (needs.build.result == 'success' || needs.build.result == 'skipped')
 
     steps:
       - name: Checkout source
@@ -492,7 +588,7 @@ jobs:
           # THIS version explicitly. A wildcard would happily pick up a stale
           # tarball from an earlier version and ship it under the new tag --
           # the same reasoning as the Windows 'Locate installer' step.
-          f="build-out/dist/tr4w-${{ needs.build.outputs.version }}-x86_64-linux.tar.gz"
+          f="build-out/dist/tr4w-${{ needs.plan.outputs.version }}-x86_64-linux.tar.gz"
           if [ ! -f "$f" ]; then
             echo "::warning::no tarball at $f -- the Linux artifact will be absent from this release"
             ls -la build-out/dist 2>/dev/null || true
@@ -504,7 +600,7 @@ jobs:
       - name: Upload Linux artifact
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
-          name: tr4w-linux-${{ needs.build.outputs.version }}
+          name: tr4w-linux-${{ needs.plan.outputs.version }}
           path: ${{ steps.artifact.outputs.path }}
           retention-days: 90
           if-no-files-found: error
@@ -531,7 +627,7 @@ jobs:
         shell: bash
         run: |
           set -e
-          f="build-out/dist/TR4W-${{ needs.build.outputs.version }}-x86_64.AppImage"
+          f="build-out/dist/TR4W-${{ needs.plan.outputs.version }}-x86_64.AppImage"
           if [ ! -f "$f" ]; then
             echo "::error::no AppImage at $f -- the AppImage stage did not produce one. It is absent from this release; the tarball above is unaffected."
             ls -la build-out/dist 2>/dev/null || true
@@ -552,7 +648,7 @@ jobs:
       - name: Upload AppImage artifact
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
-          name: tr4w-linux-appimage-${{ needs.build.outputs.version }}
+          name: tr4w-linux-appimage-${{ needs.plan.outputs.version }}
           path: ${{ steps.appimage.outputs.path }}
           retention-days: 90
           if-no-files-found: error
@@ -638,7 +734,11 @@ jobs:
     runs-on: [self-hosted, raspi-ci]
     timeout-minutes: 90
     continue-on-error: true
-    needs: build
+    needs: [plan, build]
+    if: >-
+      !cancelled()
+      && needs.plan.outputs.pi == 'true'
+      && (needs.build.result == 'success' || needs.build.result == 'skipped')
 
     env:
       # The distribution's Lazarus is not on the search list build-unix.sh uses.
@@ -670,7 +770,7 @@ jobs:
         shell: bash
         run: |
           set -e
-          f="build-out/dist/tr4w-${{ needs.build.outputs.version }}-aarch64-linux.tar.gz"
+          f="build-out/dist/tr4w-${{ needs.plan.outputs.version }}-aarch64-linux.tar.gz"
           if [ ! -f "$f" ]; then
             echo "::warning::no tarball at $f -- the Raspberry Pi artifact will be absent from this release"
             ls -la build-out/dist 2>/dev/null || true
@@ -682,7 +782,7 @@ jobs:
       - name: Upload Raspberry Pi artifact
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
-          name: tr4w-pi-${{ needs.build.outputs.version }}
+          name: tr4w-pi-${{ needs.plan.outputs.version }}
           path: ${{ steps.artifact.outputs.path }}
           retention-days: 90
           if-no-files-found: error
@@ -721,22 +821,19 @@ jobs:
     runs-on: [self-hosted, "${{ matrix.runner }}"]
     timeout-minutes: 60
     continue-on-error: true
-    needs: build
+    needs: [plan, build]
+    if: >-
+      !cancelled()
+      && needs.plan.outputs.macos == 'true'
+      && (needs.build.result == 'success' || needs.build.result == 'skipped')
 
     strategy:
       # One processor's failure must not cancel the other's build.
       fail-fast: false
-      matrix:
-        include:
-          - cpu: aarch64
-            runner: mac-ci
-            fpc_home: /Users/toms/fpcupdeluxe/fpc/bin/aarch64-darwin/fpc
-            lazarus_dir: /Users/toms/fpcupdeluxe/lazarus
-          - cpu: x86_64
-            runner: mac-intel-ci
-            # tr4w/build/setup-mac-intel-toolchain.sh puts these here.
-            fpc_home: /Users/toms/tr4w-toolchain/fpc/bin/fpc
-            lazarus_dir: /Users/toms/tr4w-toolchain/lazarus
+      # THE ROWS COME FROM `plan` (cpu, runner, fpc_home, lazarus_dir), so a
+      # dispatch can ask for one processor. The rows themselves, including the
+      # Intel toolchain's location, are written there.
+      matrix: ${{ fromJSON(needs.plan.outputs.macos_matrix) }}
 
     env:
       # PIN BOTH, TO THE SAME INSTALL. Unpinned, build-unix.sh chooses FPC and
@@ -1002,7 +1099,7 @@ jobs:
         shell: bash
         run: |
           set -e
-          v="${{ needs.build.outputs.version }}"
+          v="${{ needs.plan.outputs.version }}"
           base="build-out/dist/tr4w-$v-${{ matrix.cpu }}-darwin"
 
           # BOTH, OR NEITHER -- AND THAT IS NOW A REAL INVARIANT rather than a
@@ -1047,7 +1144,7 @@ jobs:
       - name: Upload macOS artifacts
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
-          name: tr4w-macos-${{ matrix.cpu }}-${{ needs.build.outputs.version }}
+          name: tr4w-macos-${{ matrix.cpu }}-${{ needs.plan.outputs.version }}
           # Both, and if-no-files-found stays 'error': the step above has
           # already proved at least one exists, so an empty upload here would
           # mean the path glob is wrong rather than the build being empty.
@@ -1094,7 +1191,7 @@ jobs:
         if: steps.pkg.outcome == 'success'
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
-          name: tr4w-macos-pkg-${{ matrix.cpu }}-${{ needs.build.outputs.version }}
+          name: tr4w-macos-pkg-${{ matrix.cpu }}-${{ needs.plan.outputs.version }}
           path: ${{ steps.pkg.outputs.path }}
           retention-days: 90
           if-no-files-found: error
@@ -1124,7 +1221,7 @@ jobs:
       - name: Upload macOS symbols
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
-          name: tr4w-macos-symbols-${{ matrix.cpu }}-${{ needs.build.outputs.version }}
+          name: tr4w-macos-symbols-${{ matrix.cpu }}-${{ needs.plan.outputs.version }}
           # The whole staging directory: two .dSYM zips and the manifest that
           # maps each to its UUID. if-no-files-found stays 'error' because the
           # step above has already proved they exist -- an empty upload here
@@ -1239,7 +1336,7 @@ jobs:
   # =================================================================
   virustotal-scan:
     name: VirusTotal Scan
-    needs: build
+    needs: [plan, build]
     runs-on: [self-hosted, win-ci]
     if: >-
       always()
@@ -1253,7 +1350,7 @@ jobs:
       - name: Download installer artifact
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
-          name: tr4w-installer-${{ needs.build.outputs.version }}
+          name: tr4w-installer-${{ needs.plan.outputs.version }}
           path: installers
 
       - name: Scan installer with VirusTotal
@@ -1278,7 +1375,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: virustotal-report-${{ needs.build.outputs.version }}
+          name: virustotal-report-${{ needs.plan.outputs.version }}
           path: virustotal-report.md
           retention-days: 90
 
@@ -1319,7 +1416,7 @@ jobs:
     # failed Unix job as a success. That would be a second, invisible reason
     # the condition holds, and it would quietly stop working the day someone
     # removed continue-on-error. Those two results are simply never consulted.
-    needs: [build, virustotal-scan, build-linux, build-pi, build-macos]
+    needs: [plan, build, virustotal-scan, build-linux, build-pi, build-macos]
     runs-on: [self-hosted, win-ci]
     if: >-
       !cancelled()
@@ -1356,13 +1453,13 @@ jobs:
       - name: Download installer artifact
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
-          name: tr4w-installer-${{ needs.build.outputs.version }}
+          name: tr4w-installer-${{ needs.plan.outputs.version }}
           path: release-files
 
       - name: Download VT report artifact
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
-          name: virustotal-report-${{ needs.build.outputs.version }}
+          name: virustotal-report-${{ needs.plan.outputs.version }}
           path: release-files
 
       # DELIBERATELY NOT continue-on-error, unlike the three Unix downloads
@@ -1373,7 +1470,7 @@ jobs:
       - name: Download debug symbols artifact
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
-          name: tr4w-symbols-${{ needs.build.outputs.version }}
+          name: tr4w-symbols-${{ needs.plan.outputs.version }}
           path: release-files
 
       # THE UNIX ARTIFACTS ARE OPTIONAL BY DESIGN. Their jobs are
@@ -1391,21 +1488,21 @@ jobs:
         continue-on-error: true
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
-          name: tr4w-linux-${{ needs.build.outputs.version }}
+          name: tr4w-linux-${{ needs.plan.outputs.version }}
           path: release-files
 
       - name: Download Linux AppImage (optional)
         continue-on-error: true
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
-          name: tr4w-linux-appimage-${{ needs.build.outputs.version }}
+          name: tr4w-linux-appimage-${{ needs.plan.outputs.version }}
           path: release-files
 
       - name: Download Raspberry Pi tarball (optional)
         continue-on-error: true
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
-          name: tr4w-pi-${{ needs.build.outputs.version }}
+          name: tr4w-pi-${{ needs.plan.outputs.version }}
           path: release-files
 
       # EVERY macOS ARTIFACT OF THIS VERSION, BOTH PROCESSORS: the disk image
@@ -1418,7 +1515,7 @@ jobs:
         continue-on-error: true
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
-          pattern: tr4w-macos-*-${{ needs.build.outputs.version }}
+          pattern: tr4w-macos-*-${{ needs.plan.outputs.version }}
           merge-multiple: true
           path: release-files
 
@@ -1723,7 +1820,7 @@ jobs:
         uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2.6.2
         with:
           tag_name: ${{ github.ref_name }}
-          name: TR4W v${{ needs.build.outputs.version }}
+          name: TR4W v${{ needs.plan.outputs.version }}
           # Draft so the notes can be reviewed and manual context added (radio
           # support, breaking changes) before publishing. Promote via the UI.
           draft: true
