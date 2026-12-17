@@ -86,21 +86,14 @@ type
         Types copied verbatim from the declarations they replace -- CheckCommand
         writes through @Config.<field> and cannot see a mismatch. }
 
-      { CW KEYING, migrated 2026-08-14. These five differ from everything above:
-        THE SESSION MUTATES THEM. Weight, FarnsworthEnable and FarnsworthSpeed are
-        changed by CW-buffer control codes mid-message (LOGK1EA), and CWEnable and
-        CWTone by live keystrokes. So the stored value is what the session STARTS
-        with; a change made while operating is not written back. That was already
-        true and simply undocumented.
-
-        Weight is REAL, not integer, and its CFGCA bounds are stored x10 --
-        crMin:5/crMax:15 means 0.5..1.5 (uCFG.pas:1526 divides by ten), which is
-        why a default of 1.0 sits correctly in the middle of a 5..15 row. }
+      { CW KEYING. CWEnable and CWTone are mutated by live keystrokes, so the
+        stored value is what the session STARTS with. WEIGHT, FARNSWORTH ENABLE
+        and FARNSWORTH SPEED used to be copies here too; they are gone
+        (NY4I, 2026-12-17): a copy filled once at startup meant a change in
+        Preferences did not reach the keyer. LOGK1EA reads
+        Settings.Cw.Weight, .FarnsworthEnable and .FarnsworthSpeed directly. }
       CWEnable: boolean;
       CWTone: integer;
-      FarnsworthEnable: boolean;
-      FarnsworthSpeed: integer;
-      Weight: REAL;
 
       { TWO RADio MODE -- the sole mode knob. SINGLE RADIO MODE, its
         deprecated inverse, was withdrawn in the same commit. }
@@ -194,13 +187,11 @@ var
 
 
       CWEnable: True;
-      CWTone: 700;
-      FarnsworthEnable: False;
-      FarnsworthSpeed: 25;
-      (* True, 700 and 25 are NOT arbitrary -- they are the values the typed
+
+      (* True and 700 are NOT arbitrary -- they are the values the typed
         constants in LOGK1EA carried, kept so a station with no settings file
         behaves exactly as it did before. *)
-      Weight: 1.0
+      CWTone: 700
    );
 
 implementation

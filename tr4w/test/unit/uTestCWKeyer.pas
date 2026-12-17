@@ -1443,8 +1443,15 @@ begin
 
       Radio1.tKeyerPortName := 'COM5';
       Radio1.tKeyerPort     := PortValueFromDeviceName('COM5');
-      CheckEquals(SCWMethodNone, KeyerCPU.MethodLabel, 'configured but not open');
+      CheckEquals('DTR', KeyerCPU.MethodLabel, 'configured but not open: the line, dimmed');
       CheckFalse(KeyerCPU.CanKeyNow, 'configured but not open: dimmed');
+
+      Radio1.tr4w_keyer_DTR_state := RtsDtr_PTT;
+      Radio1.tr4w_keyer_rts_state := RtsDtr_CW;
+      CheckEquals('RTS', KeyerCPU.MethodLabel, 'RTS = CW, port not open: RTS, dimmed');
+      CheckFalse(KeyerCPU.CanKeyNow, 'RTS = CW, port not open: dimmed');
+      Radio1.tr4w_keyer_DTR_state := RtsDtr_CW;
+      Radio1.tr4w_keyer_rts_state := RtsDtr_PTT;
 
       Radio1.tKeyerSerialPort := port;
       CheckEquals('DTR', KeyerCPU.MethodLabel, 'the K4 on COM5: DTR = CW, RTS = PTT');

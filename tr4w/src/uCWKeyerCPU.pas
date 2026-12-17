@@ -53,8 +53,10 @@ type
       function KeyedRadio: RadioPtr; override;
       (* THE LINE THAT CARRIES CW for the active radio -- 'DTR' or 'RTS', by
         LogRadio.CWKeyingLine, the rule DriveCWLine keys by -- or
-        uAppStrings.SCWMethodNone when CPUKeyerCannotKeyReason says it can key
-        nothing. DTR/RTS are signal names, not translated. *)
+        uAppStrings.SCWMethodNone when nothing is configured (no radio, no
+        keyer port, no line set to CW). A port that will not open still names
+        its line; CanKeyNow is what greys it. DTR/RTS are signal names, not
+        translated. *)
       function MethodLabel: string; override;
       (* CPUKeyerCannotKeyReason(KeyedRadio) = ''. *)
       function CanKeyNow: boolean; override;
@@ -124,7 +126,11 @@ end;
 
 function CPUKeyerMethodLabel(const aRadio: RadioPtr): string;
 begin
-   if CPUKeyerCannotKeyReason(aRadio) <> '' then
+   (* THE CONFIGURED LINE IS NAMED EVEN WHEN THE PORT WILL NOT OPEN (NY4I,
+     2026-12-17): the cell then shows it greyed, because CanKeyNow is still
+     false. "none" is for nothing configured: no radio, no keyer port, or no
+     line set to CW. *)
+   if (aRadio = nil) or (aRadio^.KeyerPortKind <> pkSerial) then
       begin
       Result := SCWMethodNone;
       Exit;
@@ -140,7 +146,7 @@ begin
          end;
    else
       begin
-      (* Unreachable: CPUKeyerCannotKeyReason says cklNone in words. *)
+      (* No line is set to CW. *)
       Result := SCWMethodNone;
       end;
    end;

@@ -1037,13 +1037,15 @@ begin
   // and CWEnabled represent the same thing and SetCWState always sets both.)
   CWEnabled := Config.CWEnable;
 
-  (* AND THE SAME MIRROR FOR THE OTHER FIVE, 2026-09-14.
+  (* AND THE SAME MIRROR FOR THE OTHERS, 2026-09-14. Weight, Farnsworth enable
+    and Farnsworth speed were removed from it 2026-12-17: the keyer reads
+    Settings.Cw directly, because a copy made only here never saw a change
+    saved in Preferences (NY4I). The rest still have a live copy.
 
     Each of these is two things wearing one name: what the operator CONFIGURED
-    and what the session is doing right now. A CW control code changes the
-    weight mid-message, the speed keys nudge WPM, Alt-K toggles the gate --
-    all of which write the GLOBAL and must not write the setting back, or one
-    message's nudge becomes tomorrow's starting speed.
+    and what the session is doing right now. The speed keys nudge WPM and
+    Alt-K toggles the gate -- both write the GLOBAL and must not write the
+    setting back, or one message's nudge becomes tomorrow's starting speed.
 
     So the settings are copied into the live globals here, once per config
     read, exactly as CW ENABLE has been since the desync fix above. Their CFGCA
@@ -1052,9 +1054,6 @@ begin
   Config.CWEnable        := Settings.Cw.Enable;
   CWEnabled              := Settings.Cw.Enable;
   Config.CWTone          := Settings.Cw.Tone;
-  Config.FarnsworthEnable := Settings.Cw.FarnsworthEnable;
-  Config.FarnsworthSpeed := Settings.Cw.FarnsworthSpeed;
-  Config.Weight          := Settings.Cw.Weight;
   CodeSpeed              := Settings.Cw.CodeSpeed;
   StereoPinState         := Settings.Cw.StereoPinHigh;
 
@@ -1200,7 +1199,9 @@ begin
      end;
 
   if Settings.Messages.SpExchangeCw = '' then
-    Settings.Messages.SpExchangeCw := '_@_' + Settings.Messages.CqExchangeCw;
+     begin
+     Settings.Messages.SpExchangeCw := '_@_' + Settings.Messages.CqExchangeCw;
+     end;
 
   if Settings.Messages.RepeatSpExchangeCw = '' then
      begin

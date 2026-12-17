@@ -48,6 +48,7 @@ type
       procedure Test_LowerCaseIsUpperCase;
       procedure Test_SpacingAndUnkeyedCharacters;
       procedure Test_ControlCharacters;
+      procedure Test_WeightIsReadLive;
       procedure Test_WordSpaceFollowsCtSpacing;
       procedure Test_CtSpacingSettingIsOffByDefaultAndNamed;
       procedure Test_DahLengthFollowsTheSetting;
@@ -360,6 +361,36 @@ begin
          end;
       i := (i + 1) mod CWBufferSize;
       end;
+end;
+
+procedure TCPUKeyerRingTests.Test_WeightIsReadLive;
+var
+   saved: double;
+begin
+   (* NY4I, 2026-12-17: a tester said Weight changed nothing. The keyer read a
+     copy of the setting made once at startup, so a change in Preferences never
+     reached it. It now reads Settings.Cw.Weight at every element: set it, and
+     the very next element differs. One dit is 46 ms (26 wpm). *)
+   BeginTest('WEIGHT is read live from Settings.Cw.Weight at every element');
+   saved := Settings.Cw.Weight;
+   try
+      Settings.Cw.Weight := 1.0;
+      CheckEquals(46, CWKeyDownMillis(10, 46), 'weight 1.0: a dit keys one dit');
+      CheckEquals(46, CWKeyUpMillis(10, 46), 'weight 1.0: the gap is one dit');
+
+      Settings.Cw.Weight := 1.2;
+      CheckEquals(55, CWKeyDownMillis(10, 46), 'weight 1.2: the key-down grows');
+      CheckEquals(28, CWKeyUpMillis(10, 46), 'weight 1.2: the gap shrinks to match');
+
+      Settings.Cw.Weight := 0.8;
+      CheckEquals(37, CWKeyDownMillis(10, 46), 'weight 0.8: the key-down shrinks');
+      CheckEquals(64, CWKeyUpMillis(10, 46), 'weight 0.8: the gap grows to match');
+
+      Settings.Cw.Weight := 1.0;
+      CheckEquals(46, CWKeyDownMillis(10, 46), 'back to 1.0 at once');
+   finally
+      Settings.Cw.Weight := saved;
+   end;
 end;
 
 procedure TCPUKeyerRingTests.Test_WordSpaceFollowsCtSpacing;
@@ -726,6 +757,7 @@ begin
    Test_LowerCaseIsUpperCase;
    Test_SpacingAndUnkeyedCharacters;
    Test_ControlCharacters;
+   Test_WeightIsReadLive;
    Test_WordSpaceFollowsCtSpacing;
    Test_CtSpacingSettingIsOffByDefaultAndNamed;
    Test_DahLengthFollowsTheSetting;

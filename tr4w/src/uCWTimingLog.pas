@@ -66,13 +66,13 @@ const
    (* THE RECORDING CAPACITY, in elements (a key-down and a key-up are two).
      The CPU keyer's ring is CWBufferSize (2048) elements, so one full ring is
      2048 records; a run can go on longer than one ring under auto-send, so
-     this is eight rings. About 540 KB (two boolean, two integer and three
-     Int64 arrays), allocated once with the recorder, never on the element
+     this is eight rings. About 740 KB (two boolean, three integer, one
+     double and three Int64 arrays), allocated once with the recorder, never on the element
      path. *)
    CW_TIMING_CAPACITY = 16384;
 
    CW_TIMING_CSV_HEADER =
-      'index,kind,wpm,requested_ms,actual_ms,error_ms,call_ms,sleep_ms';
+      'index,kind,wpm,requested_ms,actual_ms,error_ms,call_ms,sleep_ms,weight,farnsworth_wpm,ct_spacing';
 
 type
    (* Ticks (a DIFFERENCE) to microseconds. *)
@@ -89,6 +89,9 @@ type
       FAfterIdle: array[0..CW_TIMING_CAPACITY - 1] of boolean;
       FWpm: array[0..CW_TIMING_CAPACITY - 1] of integer;
       FRequestedMs: array[0..CW_TIMING_CAPACITY - 1] of integer;
+      FWeight: array[0..CW_TIMING_CAPACITY - 1] of double;
+      FFarnsworth: array[0..CW_TIMING_CAPACITY - 1] of integer;
+      FCtSpacing: array[0..CW_TIMING_CAPACITY - 1] of boolean;
       FBeforeTicks: array[0..CW_TIMING_CAPACITY - 1] of Int64;
       FAfterTicks: array[0..CW_TIMING_CAPACITY - 1] of Int64;
       FSleptTicks: array[0..CW_TIMING_CAPACITY - 1] of Int64;
@@ -100,12 +103,23 @@ type
       (* One element. aBefore: just before the line call; aAfter: just after it
         returned; aSlept: just after the element's sleep returned. *)
       procedure Add(aKeyDown: boolean; aWpm, aRequestedMs: integer;
+                    aWeight: double; aFarnsworthWpm: integer; aCtSpacing: boolean;
                     const aBefore, aAfter, aSlept: Int64);
+      (* aWeight is Settings.Cw.Weight when the element was keyed, and
+        aFarnsworthWpm the Farnsworth speed, or 0 when Farnsworth is off: with
+        requested_ms they let a reader tell a weight or a Farnsworth gap from
+        a timing error (NY4I, 2026-12-17). aCtSpacing is CW CT SPACING as it
+        stood when the element was keyed: a word space is 6 dits with it on and
+        7 with it off. The keyer reads that setting when a space is BUFFERED,
+        so a change in the middle of one message can label a row wrongly. *)
       function Count: integer;
       function Overflowed: boolean;
       function KeyDown(aIndex: integer): boolean;
       function Wpm(aIndex: integer): integer;
       function RequestedMs(aIndex: integer): integer;
+      function Weight(aIndex: integer): double;
+      function FarnsworthWpm(aIndex: integer): integer;
+      function CtSpacing(aIndex: integer): boolean;
    end;
 
    (* One element's derived durations, in microseconds. *)
@@ -223,6 +237,7 @@ begin
 end;
 
 procedure TCWTimingRun.Add(aKeyDown: boolean; aWpm, aRequestedMs: integer;
+                           aWeight: double; aFarnsworthWpm: integer; aCtSpacing: boolean;
                            const aBefore, aAfter, aSlept: Int64);
 begin
    if FCount >= CW_TIMING_CAPACITY then
@@ -234,6 +249,9 @@ begin
    FAfterIdle[FCount] := FIdlePending;
    FWpm[FCount] := aWpm;
    FRequestedMs[FCount] := aRequestedMs;
+   FWeight[FCount] := aWeight;
+   FFarnsworth[FCount] := aFarnsworthWpm;
+   FCtSpacing[FCount] := aCtSpacing;
    FBeforeTicks[FCount] := aBefore;
    FAfterTicks[FCount] := aAfter;
    FSleptTicks[FCount] := aSlept;
@@ -264,6 +282,21 @@ end;
 function TCWTimingRun.RequestedMs(aIndex: integer): integer;
 begin
    Result := FRequestedMs[aIndex];
+end;
+
+function TCWTimingRun.Weight(aIndex: integer): double;
+begin
+   Result := FWeight[aIndex];
+end;
+
+function TCWTimingRun.FarnsworthWpm(aIndex: integer): integer;
+begin
+   Result := FFarnsworth[aIndex];
+end;
+
+function TCWTimingRun.CtSpacing(aIndex: integer): boolean;
+begin
+   Result := FCtSpacing[aIndex];
 end;
 
 procedure CWTimingElementMicros(const aRun: TCWTimingRun; aIndex: integer;
@@ -318,6 +351,18 @@ begin
       end;
 end;
 
+function CtSpacingText(aOn: boolean): string;
+begin
+   if aOn then
+      begin
+      Result := '1';
+      end
+   else
+      begin
+      Result := '0';
+      end;
+end;
+
 function CWTimingCsv(const aRun: TCWTimingRun;
                      aToMicro: TCWTimingTicksToMicroseconds): string;
 const
@@ -350,7 +395,10 @@ begin
                    CWTimingMsText(micros.ActualUs) + ',' +
                    CWTimingMsText(micros.ErrorUs) + ',' +
                    CWTimingMsText(micros.CallUs) + ',' +
-                   CWTimingMsText(micros.SleepUs) + CSV_LINE_END;
+                   CWTimingMsText(micros.SleepUs) + ',' +
+                   CWTimingMsText(Round(aRun.Weight(i) * 1000)) + ',' +
+                   IntToStr(aRun.FarnsworthWpm(i)) + ',' +
+                   CtSpacingText(aRun.CtSpacing(i)) + CSV_LINE_END;
          end;
    finally
       micros.Free;

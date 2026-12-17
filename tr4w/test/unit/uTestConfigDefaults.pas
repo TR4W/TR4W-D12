@@ -147,14 +147,14 @@ begin
    CheckEquals(3,   Settings.Cw.SpeedIncrement, 'a 0 step = the speed keys stop working');
    CheckEquals(700, Config.CWTone,             'CW sidetone 700 Hz');
    CheckTrue(Config.CWEnable,                  'CW on by default');
-   CheckEquals(25,  Config.FarnsworthSpeed,    'Farnsworth character speed 25');
+   CheckEquals(25,  Settings.Cw.FarnsworthSpeed, 'Farnsworth character speed 25');
    CheckEquals(3,   Settings.Cw.DitDahRatio,    'a 0 dit/dah ratio is not sendable');
    CheckEquals(3,   Settings.Cw.LeadingZeros,   'serial numbers pad to 3');
    CheckEquals(200, Settings.SayHi.RateCutoff, 'say-hi cutoff 200');
 
    // Weight is REAL and its CFGCA bounds are stored x10 (5..15 = 0.5..1.5), so
    // 1.0 sits in the middle rather than at an edge.
-   CheckTrue(Abs(Config.Weight - 1.0) < 0.0001, 'CW weight 1.0');
+   CheckTrue(Abs(Settings.Cw.Weight - 1.0) < 0.0001, 'CW weight 1.0');
 end;
 
 procedure TConfigDefaultsTests.Test_TwoRadioAndNetworkDefaults;
