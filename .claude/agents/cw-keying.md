@@ -254,6 +254,17 @@ allocates). After `PTTOff`, `WriteCWTimingRun` writes
 kind. The builders are pure (`uTestCWTimingLog`). It times when the CALL
 returned, not the pin; a USB adapter's latency is invisible. The paddle path
 is not recorded.
+
+**CW CT SPACING (`Settings.Cw.CtSpacing`, off; NY4I 2026-12-17) is the CPU
+keyer's word space.** Ring lengths are tenths of a dit: every element ends
+with an unkeyed 10 and every printable character adds an unkeyed 20 (letter
+gap 3 dits); the `' '` arm adds ONE unkeyed element, 40 when off (standard 7
+dits) and 30 when on (6 dits -- what the arm keyed unconditionally until this
+setting). Read when the space is BUFFERED, so a space already in the ring
+keeps its length. Keep it one element: `DeleteLastCharacter` finds a character
+boundary by an unkeyed 20. `'^'` (U15, half space) and Farnsworth (stretches
+every key-up >= 15) are unchanged. The WinKeyer's own WK CT SPACING is a
+separate setting on the keyer definition. Pinned in `uTestCPUKeyerRing`.
 The Yaesu `Keyer stop bits not set to 0` Error is gone (#435): 0 and 1 have
 both meant one stop bit since D7.
 `TSerialPort.SetDTR`/`SetRTS` are **virtual** so `uTestKeyerPortApply`'s

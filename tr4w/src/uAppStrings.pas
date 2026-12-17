@@ -1553,6 +1553,19 @@ resourcestring
      is translated, so an operator's search for it finds the list. *)
    SPrefsSearchWinKeyerSettings =
       'Keyer mode, Sidetone, Weight, Dit/dah ratio, Switchpoint, Lead-in, Tail, Compensation, First extension, Auto space, CT spacing, Ignore speed pot, Sidetone on, Paddle-only sidetone, Swap paddles';
+   (* The Preferences search result for the radio list (issue 485): settings
+     that belong to one radio are in the radio editor, a separate window, so
+     the search lands on the list and the operator opens the radio with
+     Edit....  Keep a space before each setting's name: the search ranks a
+     word by what starts it, and only a space or a hyphen starts one. *)
+   SPrefsSearchRadioEditor =
+      'Radio editor: Poll this radio, poll rate, keyer port, DTR, RTS';
+   (* NEVER SHOWN: words the Preferences search matches to find the radio list.
+     They are captions in the radio editor (Edit... on Hardware > Radios);
+     translate each one exactly as that window's caption is translated, so an
+     operator's search for it finds the list. *)
+   SPrefsSearchRadioEditorSettings =
+      'Poll this radio, Keyer output port, Keyer RTS line, Keyer DTR line, CAT RTS, CAT DTR';
    (* A Preferences page that holds nothing yet (issue 279: Web Server -- TR4W
      has no web server).  It replaced "Use the existing configuration screens
      for it", which pointed at no screen. *)

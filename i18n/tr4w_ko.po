@@ -10441,6 +10441,16 @@ msgstr "WinKeyer와 YCCC SO2R+ 열쇠"
 msgid "Keyer mode, Sidetone, Weight, Dit/dah ratio, Switchpoint, Lead-in, Tail, Compensation, First extension, Auto space, CT spacing, Ignore speed pot, Sidetone on, Paddle-only sidetone, Swap paddles"
 msgstr "중요한 형태, Sidetone, 무게, Dit/dah 비율, 스위치 포인트, 지도에서, 꼬리, 보상, 첫번째 연장, 자동 공간, CT 간격, Ignore 속도 남비, Sidetone에, Paddle-only sidetone, Swap 패들"
 
+#: uappstrings.sprefssearchradioeditor
+#, fuzzy
+msgid "Radio editor: Poll this radio, poll rate, keyer port, DTR, RTS"
+msgstr ""
+
+#: uappstrings.sprefssearchradioeditorsettings
+#, fuzzy
+msgid "Poll this radio, Keyer output port, Keyer RTS line, Keyer DTR line, CAT RTS, CAT DTR"
+msgstr ""
+
 #: tprefsform.chkbandmapfilterdigital.caption
 #, fuzzy
 msgid "Hide digital spots"
@@ -15545,4 +15555,9 @@ msgstr ""
 #: uappstrings.stotalsregionmults
 #, fuzzy
 msgid "Regions"
+msgstr ""
+
+#: usettingscaptions.rs_cw_ctspacing
+#, fuzzy
+msgid "CT spacing: a 6-dit word space instead of 7 (DTR/RTS keying)"
 msgstr ""

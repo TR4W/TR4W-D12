@@ -1,5 +1,12 @@
 # Bench queue — what is waiting for a real run
 
+## Added 2026-12-17 -- CW CT SPACING FOR THE CPU (DTR/RTS) KEYER (cw-keying, settings-config)
+
+The CPU keyer keyed a 6-dit word space always; it now keys the standard 7 unless CW CT SPACING is on. The buffered element lengths are unit tested (`uTestCPUKeyerRing.Test_WordSpaceFollowsCtSpacing`); what goes on the air is not.
+- [ ] **DTR (or RTS) keying, CW CT SPACING off (the default):** send `CQ TEST` with CW TIMING LOG on. The key-up between `Q` and `T` is 7 dits (7 x 1200/WPM ms; 336 ms at 25 WPM); between letters 3 dits. By ear, words sit slightly further apart than before.
+- [ ] **Preferences > CW Settings > Speed and characters: tick "CT spacing".** Same message: the word gap is 6 dits (288 ms at 25 WPM), as 5.x keyed it until now. Untick and send again without restarting: 7 dits again.
+- [ ] **WinKeyer / CW by CAT** are unchanged by the setting (the WinKeyer keeps its own WK CT SPACING).
+
 ## Added 2026-12-16 -- THE MINITOUR ROW, YELLOW ON BLACK, AND MINITOUR DURATION EDITABLE (issue 484; lcl-ui, settings-config)
 
 Nothing here has been seen on screen. The earlier item "Minitour row ... do the tour progress bar and its readout appear at all?" was right: they could not (hidden controls have no window, and every accessor demanded one).
@@ -12,7 +19,6 @@ Nothing here has been seen on screen. The earlier item "Minitour row ... do the 
 ## Added 2026-12-16 -- SERIAL PORTS ARE OPENED OVERLAPPED, SO DTR/RTS KEYING ON A POLLED CAT PORT IS EVEN (serial-port-io, cw-keying)
 
 Measured on a K4 (COM5) and an IC-9700 (COM7), CAT and `Keyer DTR = CW` on one port, polling on at 10 ms, CW TIMING LOG on: DTR call time dropped from 4-6 ms mean (up to 20 ms) to 0.1-0.25 ms, key-down and key-up error from 4-5 ms mean to about 0.5 ms. Not unit tested (an overlapped serial port needs hardware).
-- [ ] **FT-857D (OK1OA's radio): CAT and keyer on one port, DTR = CW, polling on.** The CW timing log shows `call ms max` under about 1 ms and the CW sounds even. Frequency and mode still update.
 - [ ] **A WinKeyer, a Kenwood, a Yaesu and a HamLib radio on a serial port:** connects, polls, and a CAT command (band change, mode change) still goes through. Every serial radio now reads and writes through the overlapped calls.
 - [ ] **Unplug the USB-serial adapter while connected, then plug it back:** the radio reports the loss and reconnects as before; no hang on exit.
 

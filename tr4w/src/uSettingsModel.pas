@@ -1859,6 +1859,7 @@ type
       FCodeSpeed: TCwCodeSpeed;
       FStereoPinHigh: boolean;
       FTimingLog: boolean;
+      FCtSpacing: boolean;
       FAllMessagesChainable: boolean;
       FSpeedFromDatabase: boolean;
       FKeypadMemories: boolean;
@@ -1964,6 +1965,16 @@ type
         Read once at the start of each run (LOGK1EA.StartCWTimingRun); the
         file format and its caveats are in uCWTimingLog. *)
       property TimingLog: boolean read FTimingLog write FTimingLog;
+      (* CW CT SPACING (NY4I, 2026-12-17). The word space the CPU keyer
+        (DTR/RTS) puts in for a space: 6 dits when True (contest spacing, as
+        CT keyed it and as a WinKeyer's own WK CT SPACING does), the standard
+        7 when False. The CPU keyer keyed 6 unconditionally until this
+        setting existed, so off is a change for every DTR/RTS station. Read
+        when each space is buffered (LOGK1EA.K1EAKeyer.AddCharacterToCWBuffer),
+        so a change takes effect from the next space queued; one already in
+        the ring keeps its length. No effect on a WinKeyer, a YCCC box or CW
+        by CAT. *)
+      property CtSpacing: boolean read FCtSpacing write FCtSpacing;
       property AllMessagesChainable: boolean
          read FAllMessagesChainable write FAllMessagesChainable;
       (* Was Config.CWSpeedFromDataBase, and the ONE name in this group that
@@ -5531,6 +5542,7 @@ begin
    FFarnsworthSpeed  := 25;
    FWeight           := 1.0;
    FTimingLog        := False;   (* CW TIMING LOG -- a bench instrument, off *)
+   FCtSpacing        := False;   (* CW CT SPACING -- standard 7-dit word space *)
    (* D7's value: tree.pas declared `CodeSpeed : integer = InitialCodeSpeed`
      with InitialCodeSpeed = 35. *)
    FCodeSpeed        := 35;

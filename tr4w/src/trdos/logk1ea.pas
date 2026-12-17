@@ -1569,10 +1569,25 @@ begin
 
     ' ':
       begin
-//        CheckPTT;
-        CWBuffer[CWBufferEnd].length := 30;
-        CWBuffer[CWBufferEnd].Key := False;
-        IncrementBufferEnd;
+      (* THE WORD SPACE (NY4I, 2026-12-17). A letter already ends with 30
+        tenths unkeyed (its last element's 10 and the 20 added below), so
+        this element is what a space adds on top: 40 makes the standard
+        7-dit word space, 30 the 6-dit contest ("CT") spacing that CW CT
+        SPACING asks for -- and that this arm keyed unconditionally until
+        then. Read here, as the space is buffered. ONE element either way:
+        DeleteLastCharacter looks for an unkeyed 20 to find a character
+        boundary, so splitting this into 20s would make a space retract like
+        a letter. *)
+      if Settings.Cw.CtSpacing then
+         begin
+         CWBuffer[CWBufferEnd].length := 30;
+         end
+      else
+         begin
+         CWBuffer[CWBufferEnd].length := 40;
+         end;
+      CWBuffer[CWBufferEnd].Key := False;
+      IncrementBufferEnd;
       end;
 
     '^':

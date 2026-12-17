@@ -720,6 +720,11 @@ placed, or it has no control at all.
   `Command`, never shown, never a command name. Product names
   (`KEYER_SEARCH_DEVICE_WORDS`) are a constant; the editor's setting words are a
   resourcestring. `TPrefsForm.SearchFinds` runs the real search for a test.
+  The radio list (`lstRadios`, Hardware > Radios) is indexed the same way
+  (issue 485) for the radio editor's Poll this radio, poll rate, keyer port and
+  DTR/RTS lines: `RADIO_EDITOR_SEARCH_WORDS` (English) plus
+  `SPrefsSearchRadioEditorSettings`. A hit lands on the list, never on an
+  editor field -- the editor is per radio and may have none or several to open.
 - `CheckEveryInventoriedSettingHasOneEditor` logs an Error for a setting with zero
   editors or with two. `uTestPrefsPlacement` builds the real form against a
   redirected empty settings folder and asserts no such fault.

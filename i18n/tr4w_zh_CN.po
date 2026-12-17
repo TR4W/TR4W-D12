@@ -9304,6 +9304,16 @@ msgstr "Winkeyer 和 YCCC SO2R+ 键器"
 msgid "Keyer mode, Sidetone, Weight, Dit/dah ratio, Switchpoint, Lead-in, Tail, Compensation, First extension, Auto space, CT spacing, Ignore speed pot, Sidetone on, Paddle-only sidetone, Swap paddles"
 msgstr "键器模式, Sidetone , Wight, Dit/dah 比率, 切换点, 铅接入, 尾接, 补偿, 第一扩展名, 自动空间, CT 间隔, 忽略速度壶, Sidetone 打开, 仅嵌侧通, 交换桨"
 
+#: uappstrings.sprefssearchradioeditor
+#, fuzzy
+msgid "Radio editor: Poll this radio, poll rate, keyer port, DTR, RTS"
+msgstr ""
+
+#: uappstrings.sprefssearchradioeditorsettings
+#, fuzzy
+msgid "Poll this radio, Keyer output port, Keyer RTS line, Keyer DTR line, CAT RTS, CAT DTR"
+msgstr ""
+
 #: tprefsform.chkbandmapfilterdigital.caption
 #, fuzzy
 msgid "Hide digital spots"
@@ -14377,4 +14387,9 @@ msgstr ""
 #: uappstrings.stotalsregionmults
 #, fuzzy
 msgid "Regions"
+msgstr ""
+
+#: usettingscaptions.rs_cw_ctspacing
+#, fuzzy
+msgid "CT spacing: a 6-dit word space instead of 7 (DTR/RTS keying)"
 msgstr ""

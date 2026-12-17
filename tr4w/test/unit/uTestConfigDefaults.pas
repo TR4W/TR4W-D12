@@ -109,6 +109,7 @@ begin
    CheckFalse(Settings.Cw.AllMessagesChainable,      'AllMessagesChainable was False');
    CheckFalse(Settings.Cw.TuneWithDits,              'TuneWithDits was False');
    CheckFalse(Settings.Cw.TimingLog,                 'CW TIMING LOG is off (a bench instrument)');
+   CheckFalse(Settings.Cw.CtSpacing,                 'CW CT SPACING is off (standard 7-dit word space)');
    CheckFalse(Settings.Cw.SendCompleteFourLetterCall, 'SendCompleteFourLetterCall was False');
    CheckFalse(Settings.Cw.SpeedFromDatabase,         'SpeedFromDatabase was False');
    CheckFalse(Settings.Cw.KeypadMemories,            'KeypadMemories was False');

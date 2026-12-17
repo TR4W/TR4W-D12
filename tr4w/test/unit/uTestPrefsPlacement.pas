@@ -46,6 +46,7 @@ type
       procedure CheckHeadingOverviews(const aForm: TPrefsForm);
       procedure CheckEmptyLeavesSaySo(const aForm: TPrefsForm);
       procedure CheckKeyersUnderHardware(const aForm: TPrefsForm);
+      procedure CheckRadioEditorSettingsAreFound(const aForm: TPrefsForm);
       procedure CheckLicenseYearHasItsOwnBox(const aForm: TPrefsForm);
       procedure CheckDigitalRowsOnTheMMTTYPage(const aForm: TPrefsForm);
       procedure CheckStationRowsAreSnapshotted(const aForm: TPrefsForm);
@@ -749,6 +750,32 @@ begin
               'a word nothing carries still empties the result');
 end;
 
+(* ISSUE 485: SEARCH FINDS THE RADIO EDITOR'S SETTINGS.  NY4I typed "poll" and
+  got only "Stop polling the radio while transmitting"; Poll this radio, the
+  poll rate, the keyer port and the keyer DTR and RTS lines are fields of a
+  radio definition, edited in the radio editor.  Each word lists the row that
+  lands on the radio list (Hardware > Radios), where Edit... opens a radio. *)
+procedure TPrefsPlacementTests.CheckRadioEditorSettingsAreFound(const aForm: TPrefsForm);
+const
+   NEEDLES: array[0..7] of string =
+      ('poll', 'poll this radio', 'poll rate', 'frequency poll rate',
+       'keyer port', 'DTR', 'RTS', 'keyer DTR line');
+var
+   i: integer;
+begin
+   CheckTrue(aForm.lstRadios.Parent = aForm.PageHost(aForm.layRadios),
+             'the radio list is on the Radios page');
+   CheckEquals(NAV_RADIOS, integer(aForm.layRadios.Tag), 'that page answers to NAV_RADIOS');
+
+   for i := Low(NEEDLES) to High(NEEDLES) do
+      begin
+      CheckTrue(aForm.SearchFinds(NEEDLES[i], aForm.lstRadios),
+                'searching "' + NEEDLES[i] + '" lists the radio list (the radio editor)');
+      end;
+   CheckFalse(aForm.SearchFinds('poll zzz', aForm.lstRadios),
+              'a word nothing carries still empties the result');
+end;
+
 (* THE LICENSE YEAR HAS A BOX OF ITS OWN (issue 298). It was the MY ZONE box
   relabelled by the open contest, with a tooltip swapped in beside it; the year
   is its own setting now, so MY ZONE is a CQ zone in every contest and nothing
@@ -945,6 +972,7 @@ begin
       CheckHeadingOverviews(form);
       CheckEmptyLeavesSaySo(form);
       CheckKeyersUnderHardware(form);
+      CheckRadioEditorSettingsAreFound(form);
 
       CheckLicenseYearHasItsOwnBox(form);
       CheckDigitalRowsOnTheMMTTYPage(form);

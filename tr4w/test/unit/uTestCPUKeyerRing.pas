@@ -48,6 +48,8 @@ type
       procedure Test_LowerCaseIsUpperCase;
       procedure Test_SpacingAndUnkeyedCharacters;
       procedure Test_ControlCharacters;
+      procedure Test_WordSpaceFollowsCtSpacing;
+      procedure Test_CtSpacingSettingIsOffByDefaultAndNamed;
       procedure Test_DahLengthFollowsTheSetting;
       procedure Test_AddStringToCWBuffer;
       procedure Test_RingWrapsAtBufferSize;
@@ -73,6 +75,7 @@ type
       Tone: integer;
       Ratio: TCwDitDahRatio;
       StartKey: Char;
+      CtSpacing: boolean;
    end;
 
 const
@@ -87,11 +90,14 @@ begin
    Result.Tone := MonitorTone;
    Result.Ratio := Settings.Cw.DitDahRatio;
    Result.StartKey := Settings.Cw.StartSendingNowKey;
-   (* The fixture every test starts from: an empty ring, a 3:1 dah, and a
-     start key that is not in any test string. *)
+   Result.CtSpacing := Settings.Cw.CtSpacing;
+   (* The fixture every test starts from: an empty ring, a 3:1 dah, a
+     start key that is not in any test string, and the standard 7-dit word
+     space (CW CT SPACING off, its default). *)
    CWBufferStart := CWBufferEnd;
    Settings.Cw.DitDahRatio := 3;
    Settings.Cw.StartSendingNowKey := TEST_START_KEY;
+   Settings.Cw.CtSpacing := False;
 end;
 
 procedure RestoreRing(const saved: TRingState);
@@ -101,6 +107,7 @@ begin
    MonitorTone := saved.Tone;
    Settings.Cw.DitDahRatio := saved.Ratio;
    Settings.Cw.StartSendingNowKey := saved.StartKey;
+   Settings.Cw.CtSpacing := saved.CtSpacing;
 end;
 
 (* The elements from index fromIndex up to (not including) CWBufferEnd, walked
@@ -177,7 +184,7 @@ var
 begin
    (* D4. Against the old code this was a write through a nil CWBuffer when
      nothing earlier in the process had keyed a Dit or a Dah. *)
-   BeginTest('D4: a space as the very first character writes one 30-tenth gap, not nil');
+   BeginTest('D4: a space as the very first character writes one 40-tenth gap, not nil');
    saved := SaveRing;
    try
       try
@@ -188,7 +195,7 @@ begin
             written := 'raised ' + string(E.ClassName) + ': ' + E.Message;
             end;
       end;
-      CheckEquals('U30', written, 'a word space is one unkeyed element of 30');
+      CheckEquals('U40', written, 'a word space is one unkeyed element of 40 (CT spacing off)');
    finally
       RestoreRing(saved);
    end;
@@ -281,7 +288,7 @@ begin
    BeginTest('space, half space, an unmapped character and the start-sending key');
    saved := SaveRing;
    try
-      CheckEquals('U30', KeyedBy(' '), 'space: one 30-tenth gap, no trailing gap');
+      CheckEquals('U40', KeyedBy(' '), 'space: one 40-tenth gap, no trailing gap (CT spacing off)');
       CheckEquals('U15', KeyedBy('^'), '^: one 15-tenth half space, no trailing gap');
       (* '@' has no arm, so it reaches only the trailing-gap rule. This was a
         nil write too, the same as the space. *)
@@ -319,6 +326,104 @@ begin
    end;
 end;
 
+(* The unkeyed tenths between the last key-down of the first word and the
+  first key-down of the second, summed over the ring from fromIndex. *)
+function UnkeyedTenthsBetweenWords(fromIndex: integer): integer;
+var
+   i: integer;
+   element: CWElementRecord;
+   keyedRuns: integer;
+   inKeyed: boolean;
+begin
+   Result := 0;
+   keyedRuns := 0;
+   inKeyed := False;
+   i := fromIndex;
+   while i <> CWBufferEnd do
+      begin
+      element := CPUKeyer.BufferedElement(i);
+      if element.Key then
+         begin
+         if not inKeyed then
+            begin
+            Inc(keyedRuns);
+            end;
+         inKeyed := True;
+         end
+      else
+         begin
+         inKeyed := False;
+         if keyedRuns = 1 then
+            begin
+            Result := Result + element.length;
+            end;
+         end;
+      i := (i + 1) mod CWBufferSize;
+      end;
+end;
+
+procedure TCPUKeyerRingTests.Test_WordSpaceFollowsCtSpacing;
+var
+   saved: TRingState;
+   mark: integer;
+begin
+   (* NY4I, 2026-12-17: CW CT SPACING. Off (the default) is the standard
+     7-dit word space, on is the 6-dit contest spacing the CPU keyer used to
+     key always. 'E E' is the plainest message with one word space in it:
+     the gap between the two dits is the E's own 10 + 20 and the space's
+     element, in tenths of a dit. *)
+   BeginTest('CW CT SPACING: a word space is 7 dits off, 6 dits on, read when buffered');
+   saved := SaveRing;
+   try
+      Settings.Cw.CtSpacing := False;
+      mark := CWBufferEnd;
+      CPUKeyer.AddStringToCWBuffer('E E', 0);
+      CheckEquals('K10 U10 U20 U40 K10 U10 U20', RingText(mark), 'off: E <space> E');
+      CheckEquals(70, UnkeyedTenthsBetweenWords(mark), 'off: 7 dits between the words');
+
+      Settings.Cw.CtSpacing := True;
+      mark := CWBufferEnd;
+      CPUKeyer.AddStringToCWBuffer('E E', 0);
+      CheckEquals('K10 U10 U20 U30 K10 U10 U20', RingText(mark), 'on: E <space> E');
+      CheckEquals(60, UnkeyedTenthsBetweenWords(mark), 'on: 6 dits between the words');
+
+      (* The letter gap is not the setting's: 3 dits either way. *)
+      mark := CWBufferEnd;
+      CPUKeyer.AddStringToCWBuffer('EE', 0);
+      CheckEquals('K10 U10 U20 K10 U10 U20', RingText(mark), 'on: the letter gap is unchanged');
+
+      (* Read as each space is buffered: a space already in the ring keeps
+        the length it was given. *)
+      Settings.Cw.CtSpacing := False;
+      mark := CWBufferEnd;
+      CPUKeyer.AddCharacterToCWBuffer(' ');
+      Settings.Cw.CtSpacing := True;
+      CPUKeyer.AddCharacterToCWBuffer(' ');
+      CheckEquals('U40 U30', RingText(mark), 'each space takes the setting in force when it was buffered');
+   finally
+      RestoreRing(saved);
+   end;
+end;
+
+procedure TCPUKeyerRingTests.Test_CtSpacingSettingIsOffByDefaultAndNamed;
+var
+   a: TR4WSettings;
+   value: string;
+begin
+   BeginTest('CW CT SPACING: off by default, named from Cw.CtSpacing, set and read by command');
+   a := TR4WSettings.Create;
+   try
+      CheckFalse(a.Cw.CtSpacing, 'CW CT SPACING is off by default (7-dit word space)');
+      CheckTrue(a.OwnsCommand('CW CT SPACING'), 'its name derives from Cw.CtSpacing');
+      CheckTrue(a.TrySetByCommand('CW CT SPACING', 'TRUE'), 'set by command');
+      CheckTrue(a.Cw.CtSpacing, 'the property took it');
+      CheckTrue(a.TryGetByCommand('CW CT SPACING', value), 'read by command');
+      CheckEquals('TRUE', value, 'and renders as TRUE');
+   finally
+      a.Free;
+   end;
+end;
+
 procedure TCPUKeyerRingTests.Test_DahLengthFollowsTheSetting;
 var
    saved: TRingState;
@@ -346,7 +451,7 @@ begin
       mark := CWBufferEnd;
       CPUKeyer.AddStringToCWBuffer('cq de', 650);
       CheckEquals(ExpectedFromMorse('-.-.', 30) + ' ' + ExpectedFromMorse('--.-', 30) +
-                  ' U30 ' +
+                  ' U40 ' +
                   ExpectedFromMorse('-..', 30) + ' ' + ExpectedFromMorse('.', 30),
                   RingText(mark), 'cq de');
       CheckEquals(650, MonitorTone, 'the tone argument becomes the monitor tone');
@@ -621,6 +726,8 @@ begin
    Test_LowerCaseIsUpperCase;
    Test_SpacingAndUnkeyedCharacters;
    Test_ControlCharacters;
+   Test_WordSpaceFollowsCtSpacing;
+   Test_CtSpacingSettingIsOffByDefaultAndNamed;
    Test_DahLengthFollowsTheSetting;
    Test_AddStringToCWBuffer;
    Test_RingWrapsAtBufferSize;

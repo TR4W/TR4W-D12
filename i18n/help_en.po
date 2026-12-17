@@ -375,6 +375,11 @@ msgctxt "TC_HELP_CUSTOM_USER_STRING"
 msgid "This string defines how your user info will be shown if you set USER INFO SHOWN to the value CUSTOM. You may select any number of the following fields, and put them in any order: CHECK, CQZONE, FOC, GRID, ITUZONE, NAME, OLDCALL, QTH, SECTION, TENTEN, USER1, USER2, USER3, USER4 and USER5."
 msgstr "This string defines how your user info will be shown if you set USER INFO SHOWN to the value CUSTOM. You may select any number of the following fields, and put them in any order: CHECK, CQZONE, FOC, GRID, ITUZONE, NAME, OLDCALL, QTH, SECTION, TENTEN, USER1, USER2, USER3, USER4 and USER5."
 
+#. Config command: CW CT SPACING   (default: FALSE)
+msgctxt "TC_HELP_CW_CT_SPACING"
+msgid "Contest spacing for CW that TR4W keys itself on a DTR or RTS line. When this parameter is TRUE, a space between words is 6 dits long instead of the standard 7. When it is FALSE, the word space is the standard 7 dits. The space between letters is 3 dits either way. A WinKeyer has its own setting, WK CT SPACING; a YCCC box and CW by CAT are not affected."
+msgstr "Contest spacing for CW that TR4W keys itself on a DTR or RTS line. When this parameter is TRUE, a space between words is 6 dits long instead of the standard 7. When it is FALSE, the word space is the standard 7 dits. The space between letters is 3 dits either way. A WinKeyer has its own setting, WK CT SPACING; a YCCC box and CW by CAT are not affected."
+
 #. Config command: CW ENABLE   (default: TRUE)
 msgctxt "TC_HELP_CW_ENABLE"
 msgid "When this parameter is FALSE, the computer is prevented from sending any CW, except CW sent from the paddle."

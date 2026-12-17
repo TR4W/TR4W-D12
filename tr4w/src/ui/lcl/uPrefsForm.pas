@@ -1781,6 +1781,8 @@ uses
    uExternalLoggerFactory, // ApplyExternalLoggerConfiguration (issue 233)
    uSettingsModel,      // Settings.AllowedValuesForCommand -- the level list
    uAppStrings,         (* SBackupDestinationDialogTitle -- the folder chooser *)
+   uSettingsCaptions,   (* RS_OPERATING_CTRLJ_FREQUENCYPOLLRATE -- the radio
+                           editor's poll rate label, a search word (issue 485) *)
    uHTTPDownload,      (* IsPlainHttpUrl -- the HamScore URL's plain-http note *)
    uUrlTestButton,      (* TUrlTester -- the Test buttons beside the scoring URLs *)
    uCallHistory,        (* CallHistoryNameToStore -- the call history file's Browse *)
@@ -1996,6 +1998,9 @@ begin
    (* CW TIMING LOG, 2026-12-15: a measuring instrument for the CPU keyer,
      beside the other settings of the CW TR4W generates itself. *)
    aTable.Place('cw.timingLog',                           NAV_CWCHARACTERS);
+   (* CW CT SPACING, 2026-12-17: the CPU keyer's word space, beside the
+     other settings of the CW TR4W generates itself. *)
+   aTable.Place('cw.ctSpacing',                           NAV_CWCHARACTERS);
    aTable.Place('cw.ctrlj.shortIntegers',                 NAV_CWCHARACTERS);
    aTable.Place('cw.ctrlj.short0',                        NAV_CWCHARACTERS);
    aTable.Place('cw.ctrlj.short1',                        NAV_CWCHARACTERS);
@@ -3971,6 +3976,12 @@ const
      abbreviation, and is not a substring of "WinKeyer". *)
    KEYER_SEARCH_DEVICE_WORDS = 'WinKeyer WinKey WK YCCC SO2R+ keyer CW keying device';
 
+   (* What the radio list answers to in English whatever the UI language
+     (issue 485), for the reason KEYER_SEARCH_DEVICE_WORDS is a constant: the
+     operator who learned these names in English still finds them under a
+     translation.  DTR and RTS are signal names and are never translated. *)
+   RADIO_EDITOR_SEARCH_WORDS = 'Poll this radio poll rate keyer port DTR RTS';
+
 function TPrefsForm.SelectPage(const aTag: NativeInt): boolean;
 var
    navItem: TTreeNode;
@@ -5674,6 +5685,19 @@ begin
      resourcestring, so an operator finds them in his own language. *)
    AddStoreBackedToSearchIndex(aN, lstKeyers, SPrefsSearchCWKeyers,
                                KEYER_SEARCH_DEVICE_WORDS + ' ' + SPrefsSearchWinKeyerSettings);
+
+   // --- layRadios ---
+   (* THE SAME FOR THE RADIO LIBRARY (issue 485): "poll" found only the
+     paddle page's "Stop polling the radio while transmitting", because Poll
+     this radio, the poll rate, the keyer port and the keyer DTR and RTS lines
+     are fields of a radio definition, edited in the radio editor.  That is a
+     separate form, built per radio, so a hit cannot open it on a field -- it
+     would first have to choose a radio, and there may be none or several.
+     One row lands on the list, where Edit... opens the chosen radio. *)
+   AddStoreBackedToSearchIndex(aN, lstRadios, SPrefsSearchRadioEditor,
+                               RADIO_EDITOR_SEARCH_WORDS + ' ' +
+                               RS_OPERATING_CTRLJ_FREQUENCYPOLLRATE + ' ' +
+                               SPrefsSearchRadioEditorSettings);
 
    // --- layLogging ---
    AddStoreBackedToSearchIndex(aN, cbxLogLevel);

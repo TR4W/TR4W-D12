@@ -3073,3 +3073,8 @@ msgctxt "TC_HELP_CW_TIMING_LOG"
 msgid "If this parameter is TRUE, every CW message TR4W keys itself on a DTR or RTS line records the timing of each element, and when the message ends a file named cwtiming-<UTC date and time>.csv is written beside tr4w.log, with one summary line in tr4w.log. It is a measuring instrument for uneven CW and is not needed for normal operation. It times when the line command returned, not when the pin changed, so delay added by a USB serial adapter is not seen. A WinKeyer, a YCCC box and CW by CAT are not affected."
 msgstr ""
 
+#. Config command: CW CT SPACING   (default: FALSE)
+msgctxt "TC_HELP_CW_CT_SPACING"
+msgid "Contest spacing for CW that TR4W keys itself on a DTR or RTS line. When this parameter is TRUE, a space between words is 6 dits long instead of the standard 7. When it is FALSE, the word space is the standard 7 dits. The space between letters is 3 dits either way. A WinKeyer has its own setting, WK CT SPACING; a YCCC box and CW by CAT are not affected."
+msgstr ""
+

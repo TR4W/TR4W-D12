@@ -198,6 +198,9 @@ begin
    (* The CPU keyer's timing instrument, 2026-12-15 -- see uCWTimingLog. *)
    RegisterModelSetting( 'cw.timingLog',          'CW TIMING LOG',
                          RS_CW_TIMINGLOG);
+   (* The CPU keyer's word space, 6 or 7 dits (NY4I, 2026-12-17). *)
+   RegisterModelSetting( 'cw.ctSpacing',          'CW CT SPACING',
+                         RS_CW_CTSPACING);
 
    { The F-key button captions, 2026-08-15. }
    RegisterModelSetting( 'cw.includeFKeyNumber',              'INCLUDE F-KEY NUMBER',
