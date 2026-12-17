@@ -14289,6 +14289,66 @@ msgstr ""
 msgid "Improper ITU region -- a maritime mobile sends 1, 2 or 3!!"
 msgstr ""
 
+#: uappstrings.sexchangeimproperdokorserial
+#, fuzzy
+msgid "Improper DOK or serial: send a serial number, NM, or a DOK such as P03!!"
+msgstr ""
+
+#: uappstrings.sexchangegermanstationsendsdokornm
+#, fuzzy
+msgid "A German station sends its DOK, or NM when it has none!!"
+msgstr ""
+
+#: uappstrings.sexchangeimproperarktikamember
+#, fuzzy
+msgid "Improper member or serial: send a serial number, or a member number such as AC123!!"
+msgstr ""
+
+#: uappstrings.sexchangeimproperpccserial
+#, fuzzy
+msgid "Improper serial: send a serial number, with M or /M after it for a member, such as 123M!!"
+msgstr ""
+
+#: uappstrings.sexchangecwtneedslocationormember
+#, fuzzy
+msgid "CWT: a name and a state, province or CWops member number are needed!!"
+msgstr ""
+
+#: uappstrings.sexchangeimpropercwtword
+#, fuzzy
+msgid "%s is not a state, province, DX prefix or CWops member number!!"
+msgstr ""
+
+#: uappstrings.sexchangecwtmemberorlocation
+#, fuzzy
+msgid "CWT: send one member number or one state, province or DX prefix, not both!!"
+msgstr ""
+
+#: uappstrings.sexchangeimproperarrldxpower
+#, fuzzy
+msgid "Improper power: send digits or the cut letters T A U N, K or KW at the end, such as 100, NN or 1K!!"
+msgstr ""
+
+#: uappstrings.sexchangeimproperlabrestateorcontinent
+#, fuzzy
+msgid "Improper state or continent: send a Brazilian state such as SP, HQ, or a continent AF AN AS EU OC NA SA!!"
+msgstr ""
+
+#: uappstrings.sexchangeimpropervaqplocation
+#, fuzzy
+msgid "Improper County/City, State, Province or DX: send a Virginia county or city, a state other than VA, a province, or DX!!"
+msgstr ""
+
+#: uappstrings.sexchangecosmonautcodefromothercall
+#, fuzzy
+msgid "Code %s is the cosmonaut station %s only: another call cannot send it!!"
+msgstr ""
+
+#: uappstrings.sexchangeoutofstateworksvirginiacountiesonly
+#, fuzzy
+msgid "Out of state: work Virginia counties and cities only!!"
+msgstr ""
+
 #: uappstrings.slogcolumnituregion
 #, fuzzy
 msgid "REG"
