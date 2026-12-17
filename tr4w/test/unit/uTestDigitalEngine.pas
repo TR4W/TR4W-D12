@@ -44,7 +44,8 @@ uses
    SysUtils,
    uDigitalEngine,
    uMmttyEngine,
-   uMMTTY,          (* RXM_* *)
+   uMMTTY,          (* MMTTY.mmttyTXIsOn *)
+   uMmttyProtocol,  (* RXM_* *)
    LogCW,           (* AddStringToBuffer *)
    LogWind,         (* ActiveMode, CWEnabled *)
    LogRadio,        (* ActiveRadioPtr *)

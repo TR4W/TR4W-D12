@@ -121,6 +121,7 @@ resourcestring
    RS_DIGITAL_FLDIGIHOST                      = 'fldigi address';
    RS_DIGITAL_FLDIGIPORT                      = 'fldigi XML-RPC port';
    RS_DIGITAL_RIGHTCLICKSENDSENTER            = 'Right-click in the Digital window sends Enter';
+   RS_DIGITAL_MMTTYOWNSPTTPORT                = 'MMTTY opens and keys its own PTT port';
    RS_SCP_POSSIBLECALLS                       = 'Offer possible calls';
    RS_SCP_PARTIALCALL                         = 'Match on a partial callsign';
    RS_SCP_WILDCARDPARTIALS                    = 'Allow wildcards in a partial';

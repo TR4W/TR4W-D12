@@ -654,7 +654,10 @@ uses
    uCWKeyerCPU in '..\..\src\uCWKeyerCPU.pas',
    uTestCWKeyer in 'uTestCWKeyer.pas',
    uDigitalEngine in '..\..\src\domain\uDigitalEngine.pas',
+   uMmttyProtocol in '..\..\src\uMmttyProtocol.pas',
+   uMmttyLink in '..\..\src\uMmttyLink.pas',
    uMmttyEngine in '..\..\src\uMmttyEngine.pas',
+   uTestMmttyProtocol in 'uTestMmttyProtocol.pas',
    uFldigiLink in '..\..\src\domain\uFldigiLink.pas',
    uDigitalText in '..\..\src\domain\uDigitalText.pas',
    uFldigiXmlRpc in '..\..\src\domain\uFldigiXmlRpc.pas',
@@ -1637,6 +1640,7 @@ begin
    RegisterSuite(THamLibIDTests.Create('HamLibIDs'));
    RegisterSuite(TCWKeyerTests.Create('CWKeyer'));
    RegisterSuite(TDigitalEngineTests.Create('DigitalEngine'));
+   RegisterSuite(TMmttyProtocolTests.Create('MmttyProtocol'));
    RegisterSuite(TDigitalWiringTests.Create('DigitalWiring'));
    RegisterSuite(TDigitalMessages464Tests.Create('DigitalMessages464'));
    RegisterSuite(TDefaultCategoryModeTests.Create('DefaultCategoryMode'));

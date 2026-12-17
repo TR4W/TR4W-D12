@@ -487,7 +487,7 @@ begin
            moment two settings were added, which is exactly what it is for --
            a derived name that invents a command TR4W never had would start
            claiming a multi-op peer message. *)
-         CheckEquals(344, names.Count,
+         CheckEquals(345, names.Count,
                      'one name per migrated setting, plus the eleven that'
                      + ' answer to more than one -- MY STATE/MY QTH, the'
                      + ' eight mode-less message spellings, and QUICK QSL'
@@ -598,7 +598,9 @@ begin
                      + ' element timing file (new, no CFGCA row, never shared),'
                      + ' 2026-12-15; 344 with CW CT SPACING, the CPU keyer''s'
                      + ' 6-dit word space (new, no CFGCA row, never shared),'
-                     + ' 2026-12-17');
+                     + ' 2026-12-17; 345 with DIGITAL MMTTY OWNS PTT PORT, who'
+                     + ' opens MMTTY''s PTT port (new, no CFGCA row, never'
+                     + ' shared), 2026-12-17');
       finally
          names.Free;
       end;
@@ -2028,6 +2030,7 @@ const
       + '"DIGITAL FLDIGI HOST",'
       + '"DIGITAL FLDIGI PORT",'
       + '"DIGITAL LEADING ZERO CHARACTER",'
+      + '"DIGITAL MMTTY OWNS PTT PORT",'
       + '"DIGITAL MODE ENABLE",'
       + '"DIGITAL PROGRAM PATH",'
       + '"DIGITAL RIGHT CLICK SENDS ENTER",'

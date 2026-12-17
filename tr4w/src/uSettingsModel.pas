@@ -1413,7 +1413,9 @@ type
       FFldigiPort: TFldigiPort;
       FProgramPath: string;
       FRightClickSendsEnter: boolean;
+      FMmttyOwnsPttPort: boolean;
       procedure SetEngine(const aValue: string);
+      procedure SetMmttyOwnsPttPort(aValue: boolean);
       procedure SetFldigiHost(const aValue: string);
       procedure SetFldigiPort(aValue: TFldigiPort);
    public
@@ -1449,6 +1451,16 @@ type
         the option is ticked.  Default off: a right-click opens the menu. *)
       property RightClickSendsEnter: boolean
          read FRightClickSendsEnter write FRightClickSendsEnter;
+      (* DIGITAL MMTTY OWNS PTT PORT (2026-12-17): WHO OPENS THE PTT PORT.
+        MMTTY opens the port named in ITS OWN setup and TR4W already holds its
+        keyer and CAT ports, so a second opener gets "Access is denied".  OFF
+        (the default): TR4W keys the radio's PTT itself, from MMTTY's PTT
+        events, and MMTTY is told to open no PTT port.  ON: MMTTY opens and
+        keys the port it was configured with, and TR4W keys nothing for it.
+        A SETTER, so a change while MMTTY runs rewrites the shared memory and
+        sends RXM_UPDATECOM (uSettingsEffects). *)
+      property MmttyOwnsPttPort: boolean
+         read FMmttyOwnsPttPort write SetMmttyOwnsPttPort;
    end;
 
    (*
@@ -5817,11 +5829,22 @@ begin
    FFldigiHost           := '127.0.0.1';
    FFldigiPort           := 7362;
    FRightClickSendsEnter := False;
+   FMmttyOwnsPttPort     := False;
 end;
 
 procedure TDigitalSettings.SetEngine(const aValue: string);
 begin
    SetStr(FEngine, aValue, 'SelectedEngine');
+end;
+
+procedure TDigitalSettings.SetMmttyOwnsPttPort(aValue: boolean);
+begin
+   if FMmttyOwnsPttPort = aValue then
+      begin
+      Exit;
+      end;
+   FMmttyOwnsPttPort := aValue;
+   Changed('MmttyOwnsPttPort');
 end;
 
 procedure TDigitalSettings.SetFldigiHost(const aValue: string);

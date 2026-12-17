@@ -59,6 +59,19 @@ type
      SetDigitalTextHandler. *)
    TDigitalTextEvent = procedure(const aText: AnsiString; aIsTx: boolean) of object;
 
+   (* What an engine can do beyond text (see TDigitalEngine.Capabilities). *)
+   TDigitalEngineCapability = (
+      decMarkShiftBaud,   // SetMarkShiftBaud
+      decSetup,           // ShowSetup
+      decProfiles,        // LoadProfile
+      decPanel,           // SetPanelBounds, SetPanelVisible
+      decSuspend,         // SetSuspended
+      decTxDelay,         // SetTxDelayMs
+      decPttTimer,        // SetPttTimerSeconds
+      decLinkStatus       // LinkStatusText
+      );
+   TDigitalEngineCapabilities = set of TDigitalEngineCapability;
+
    TDigitalEngine = class
    private
       FOnMessageDone: TDigitalMessageDoneEvent;
@@ -93,6 +106,34 @@ type
       function IsLinked: boolean; virtual;
       (* A protocol name for the log -- not translated. *)
       function Name: string; virtual; abstract;
+
+      (* ENGINE-ONLY EXTRAS (issue 460, MMTTY remote mode).  What an engine
+        can do beyond sending text is DECLARED, and a consumer asks
+        HasCapability -- it never asks which engine it is talking to.  An
+        engine that does not declare one answers False / '' to the call, so
+        asking anyway is harmless.  Every call returns True when the engine
+        took the request. *)
+      function Capabilities: TDigitalEngineCapabilities; virtual;
+      function HasCapability(aCapability: TDigitalEngineCapability): boolean;
+      (* Mark frequency and shift in Hz, baud rate as a number (45.45). *)
+      function SetMarkShiftBaud(aMarkHz, aShiftHz: integer; aBaud: double): boolean; virtual;
+      (* The program's own setup window. *)
+      function ShowSetup: boolean; virtual;
+      (* Load the stored parameter set in slot aSlot (0..15). *)
+      function LoadProfile(aSlot: integer): boolean; virtual;
+      (* The program's own panel: position and size in screen pixels, shown or hidden. *)
+      function SetPanelBounds(aLeft, aTop, aWidth, aHeight: integer): boolean; virtual;
+      function SetPanelVisible(aVisible: boolean): boolean; virtual;
+      (* The delay between the program asking for PTT and the first tone, in
+        milliseconds -- for a PTT that is slow to switch. *)
+      function SetTxDelayMs(aMs: integer): boolean; virtual;
+      (* Release (True) or take back (False) the sound card and serial port. *)
+      function SetSuspended(aSuspended: boolean): boolean; virtual;
+      (* Drop PTT after this many seconds of continuous transmission; 0 = off. *)
+      function SetPttTimerSeconds(aSeconds: integer): boolean; virtual;
+      (* A sentence worth showing about the link ('' = nothing to say): not
+        linked, sound lost, input too loud, bytes waiting to go out. *)
+      function LinkStatusText: string; virtual;
    end;
 
 (* The engine a Digital message goes to, or nil when none is installed. *)
@@ -138,6 +179,61 @@ end;
 function TDigitalEngine.IsLinked: boolean;
 begin
    Result := True;
+end;
+
+function TDigitalEngine.Capabilities: TDigitalEngineCapabilities;
+begin
+   Result := [];
+end;
+
+function TDigitalEngine.HasCapability(aCapability: TDigitalEngineCapability): boolean;
+begin
+   Result := aCapability in Capabilities;
+end;
+
+function TDigitalEngine.SetMarkShiftBaud(aMarkHz, aShiftHz: integer; aBaud: double): boolean;
+begin
+   Result := False;
+end;
+
+function TDigitalEngine.ShowSetup: boolean;
+begin
+   Result := False;
+end;
+
+function TDigitalEngine.LoadProfile(aSlot: integer): boolean;
+begin
+   Result := False;
+end;
+
+function TDigitalEngine.SetPanelBounds(aLeft, aTop, aWidth, aHeight: integer): boolean;
+begin
+   Result := False;
+end;
+
+function TDigitalEngine.SetPanelVisible(aVisible: boolean): boolean;
+begin
+   Result := False;
+end;
+
+function TDigitalEngine.SetTxDelayMs(aMs: integer): boolean;
+begin
+   Result := False;
+end;
+
+function TDigitalEngine.SetSuspended(aSuspended: boolean): boolean;
+begin
+   Result := False;
+end;
+
+function TDigitalEngine.SetPttTimerSeconds(aSeconds: integer): boolean;
+begin
+   Result := False;
+end;
+
+function TDigitalEngine.LinkStatusText: string;
+begin
+   Result := '';
 end;
 
 function ActiveDigitalEngine: TDigitalEngine;

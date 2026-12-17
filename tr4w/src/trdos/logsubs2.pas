@@ -23,6 +23,7 @@ uses
   uQsoDispatcher,  // TQsoMessageKind -- PostQsoEvent
   uConfigValues,   // Config -- migrated settings
   uMMTTY,
+  uMmttyProtocol,  // RXM_EXIT
   uCallSignRoutines,
   utils_text,
   utils_file,

@@ -85,6 +85,8 @@ type
       procedure HandleSendClick(Sender: TObject);
       procedure HandleSendKeyDown(Sender: TObject; var Key: word; Shift: TShiftState);
       procedure HandleMenuPopup(Sender: TObject);
+      procedure HandleSetupClick(Sender: TObject);
+      procedure HandleStatusTick(Sender: TObject);
       procedure HandleRightClickEnterClick(Sender: TObject);
       procedure HandleTextContextPopup(Sender: TObject; MousePos: TPoint;
                                        var Handled: boolean);
@@ -110,6 +112,9 @@ type
       FShape:        TExchangeShape;   (* the active contest's received exchange *)
       FTrxState:     TDigitalTrxState; (* what the RX / TX button shows *)
       FAskToEnable:  boolean;          (* an operator open, not a layout restore *)
+      FStatusTimer:  TTimer;           (* the engine's link status, once a second *)
+      FSetupItem:    TMenuItem;        (* the program's setup window; engine-gated *)
+      FLastLinkStatus: string;         (* what the status line last showed from the engine *)
       procedure ApplyFontScale;
       procedure ShowTrx;
       procedure SendTyped;
@@ -182,6 +187,7 @@ const
    DIGITAL_COLUMNS     = 64;
    DIGITAL_MIN_FONT    = 8;
    DIGITAL_MAX_FONT    = 28;
+   DIGITAL_STATUS_TICK_MS = 1000;
    (* The setting the question turns on, by command name. *)
    DIGITAL_MODE_ENABLE = 'DIGITAL MODE ENABLE';
    WHEEL_LINES   = 3;
@@ -231,6 +237,15 @@ begin
    pbText.Font.Name := MonospaceFontName;
    pbText.Hint := SDigitalClickHint;
    pbText.ShowHint := True;
+   (* Made in code: the .lfm is left alone. *)
+   FStatusTimer := TTimer.Create(Self);
+   FStatusTimer.Enabled := False;
+   FStatusTimer.Interval := DIGITAL_STATUS_TICK_MS;
+   FStatusTimer.OnTimer := HandleStatusTick;
+   FSetupItem := TMenuItem.Create(pmDigital);
+   FSetupItem.Caption := SDigitalSetupCaption;
+   FSetupItem.OnClick := HandleSetupClick;
+   pmDigital.Items.Add(FSetupItem);
    FTokens := TDigitalTokenizer.Create;
    FTokens.OnClassifyCall := ClassifyCall;
    FShape := TExchangeShape.Create;
@@ -242,18 +257,11 @@ end;
 
 procedure TfrmDigital.HandleShow(Sender: TObject);
 begin
-   (* MMTTY's text reaches this window too now (uMmttyEngine's text hook), so
-     the status line no longer says "fldigi only". *)
-   (* Received text arrives only from fldigi today: nothing dispatches MMTTY's
-     window message (docs/BENCH_QUEUE.md, 2026-12-12), so say so for MMTTY. *)
-   if DigitalEngineIsFldigi(Settings.Digital.SelectedEngine) then
-      begin
-      lblStatus.Caption := SDigitalClickHint;
-      end
-   else
-      begin
-      lblStatus.Caption := SDigitalNotFldigi;
-      end;
+   (* MMTTY's text reaches this window too (uMmttyLink receives its window
+     message, uMmttyEngine's text hook delivers it), so the status line no
+     longer says "fldigi only" (SDigitalNotFldigi is unused now). *)
+   lblStatus.Caption := SDigitalClickHint;
+   FLastLinkStatus := '';
    ReadExchangeShape;
    BindEngine;
    ApplyFontScale;
@@ -266,6 +274,13 @@ begin
    if Trim(Settings.Digital.ProgramPath) = '' then
       begin
       lblStatus.Caption := SDigitalNoProgramPath;
+      end
+   else
+      begin
+      (* The engine's own words about the link (not linked, sound lost, input
+        too loud, bytes waiting), once a second, only for an engine that
+        declares it. *)
+      FStatusTimer.Enabled := True;
       end;
 
    (* ASKED FROM A QUEUED CALL, not inside OnShow: a modal question while the
@@ -443,6 +458,7 @@ end;
 procedure TfrmDigital.HandleClose(Sender: TObject; var CloseAction: TCloseAction);
 begin
    CloseAction := caHide;
+   FStatusTimer.Enabled := False;
    UnbindEngine;
    CloseTR4WWindow(tw_DIGITALWINDOW_INDEX);
    (* The digital program comes down only if TR4W started it (politely first,
@@ -573,8 +589,56 @@ end;
 
 (* The tick shows the setting itself, read each time the menu opens. *)
 procedure TfrmDigital.HandleMenuPopup(Sender: TObject);
+var
+   engine: TDigitalEngine;
 begin
    miRightClickEnter.Checked := Settings.Digital.RightClickSendsEnter;
+   (* The program's own setup window, only for an engine that declares one. *)
+   engine := ActiveDigitalEngine;
+   FSetupItem.Visible := (engine <> nil) and engine.HasCapability(decSetup);
+end;
+
+procedure TfrmDigital.HandleSetupClick(Sender: TObject);
+var
+   engine: TDigitalEngine;
+begin
+   engine := ActiveDigitalEngine;
+   if (engine <> nil) and engine.HasCapability(decSetup) then
+      begin
+      if not engine.ShowSetup then
+         begin
+         lblStatus.Caption := SDigitalTrxRefused;
+         end;
+      end;
+end;
+
+(* What the engine says about its link, shown when it CHANGES -- a message the
+  window put on the status line (a refusal) is not overwritten by the same
+  words every second. *)
+procedure TfrmDigital.HandleStatusTick(Sender: TObject);
+var
+   engine: TDigitalEngine;
+   text: string;
+begin
+   engine := ActiveDigitalEngine;
+   if (engine = nil) or not engine.HasCapability(decLinkStatus) then
+      begin
+      Exit;
+      end;
+   text := engine.LinkStatusText;
+   if text = FLastLinkStatus then
+      begin
+      Exit;
+      end;
+   FLastLinkStatus := text;
+   if text <> '' then
+      begin
+      lblStatus.Caption := LclText(text);
+      end
+   else
+      begin
+      lblStatus.Caption := SDigitalClickHint;
+      end;
 end;
 
 (* Toggled through the settings door, so it is saved (tr4w.json). *)

@@ -2971,6 +2971,14 @@ resourcestring
    SDigitalSendRefusedNoEngine = 'Not sent: no digital program is linked.';
    SDigitalTrxRefused         = 'The digital program did not take the RX/TX request.';
    SDigitalNoProgramPath      = 'No digital program is set (Preferences, DIGITAL PROGRAM PATH), so none was started.';
+   (* THE MMTTY LINK (2026-12-17): what the Digital window says about it. *)
+   SDigitalSetupCaption       = 'Digital program setup...';
+   SMmttyLinkWaiting          = 'Waiting for MMTTY to answer...';
+   SMmttyLinkNoAnswer         = 'MMTTY did not answer: it is not linked, so nothing is sent to it.';
+   SMmttyNoSharedData         = 'MMTTY shared data is unavailable (another program owns it).';
+   SMmttySoundLost            = 'MMTTY lost the sound (CPU overload).';
+   SMmttyInputTooHigh         = 'MMTTY input level is too high.';
+   SMmttyTxBuffer             = 'MMTTY has %d characters waiting to send.';
 
    SRadioConnNoDriver         ='Radio "%s" is not connected: no driver could be built for type "%s" on a %s connection. Open Preferences, Radios, and choose its type again.';
 

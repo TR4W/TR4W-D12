@@ -139,6 +139,7 @@ uses
    uN1MMLogListener,   // N1MMLogListenerApply -- the N1MM log listener (issue 45)
    uBackupCopyService, (* BackupCopyDestinationChanged -- the new folder is
                          probed *)
+   uMmttyLink,     (* MmttyLinkUpdatePorts -- DIGITAL MMTTY OWNS PTT PORT *)
    uDigitalEngineSelect; (* ApplyDigitalEngineSetting -- DIGITAL ENGINE *)
 
 const
@@ -199,6 +200,9 @@ const
      engine exists (the file loads Engine first) rebuilds it. *)
    DIGITAL_FLDIGI_HOST     = 'Digital.FldigiHost';
    DIGITAL_FLDIGI_PORT     = 'Digital.FldigiPort';
+   (* 2026-12-17: MMTTY reads its port names from the shared memory; a change
+     while it runs is written there and announced with RXM_UPDATECOM. *)
+   DIGITAL_MMTTY_OWNS_PTT  = 'Digital.MmttyOwnsPttPort';
    MODE                = 'Contest.Mode';
    MY_CONTINENT            = 'Contest.MyContinent';
    QSL_MODE                = 'Contest.QslMode';
@@ -468,6 +472,14 @@ begin
       UnicodeSameText(aPath, DIGITAL_FLDIGI_PORT) then
       begin
       ApplyDigitalEngineSetting;
+      end;
+
+   (* DIGITAL MMTTY OWNS PTT PORT.  Nothing is linked yet at start-up (the
+     update then returns False and the launch writes the ports itself); with
+     MMTTY running it rewrites comName / RadioName and sends RXM_UPDATECOM. *)
+   if UnicodeSameText(aPath, DIGITAL_MMTTY_OWNS_PTT) then
+      begin
+      MmttyLinkUpdatePorts(Settings.Digital.MmttyOwnsPttPort);
       end;
 
    if UnicodeSameText(aPath, MODE) then

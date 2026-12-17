@@ -385,6 +385,10 @@ begin
                          RS_DIGITAL_FLDIGIPORT);
    RegisterModelSetting( 'digital.rightClickSendsEnter',      'DIGITAL RIGHT CLICK SENDS ENTER',
                          RS_DIGITAL_RIGHTCLICKSENDSENTER);
+   (* 2026-12-17: who opens MMTTY's PTT port (a second opener of a serial port
+     is refused).  Placed on the MMTTY page by uPrefsForm.PrefsPlacements. *)
+   RegisterModelSetting( 'digital.mmttyOwnsPttPort',          'DIGITAL MMTTY OWNS PTT PORT',
+                         RS_DIGITAL_MMTTYOWNSPTTPORT);
 
    { Super Check Partial, band map and log files, 2026-08-15. }
    RegisterModelSetting( 'scp.possibleCalls',                 'POSSIBLE CALLS',

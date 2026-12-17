@@ -5172,21 +5172,6 @@ begin
    SetLength(GHiddenWithMain, 0);
 end;
 
-{$IFDEF WINDOWS}
-function RaiseNativeDialogWindow(aWindow: HWND; aParam: LPARAM): WINBOOL; stdcall;
-var
-   cls: array[0..15] of AnsiChar;
-begin
-   Result := True;
-   if IsWindowVisible(aWindow) and
-      (GetClassNameA(aWindow, @cls[0], SizeOf(cls)) > 0) and
-      (StrComp(PAnsiChar(@cls[0]), '#32770') = 0) then
-      begin
-      Windows.SetForegroundWindow(aWindow);
-      end;
-end;
-{$ENDIF}
-
 (* A NATIVE MESSAGE BOX MUST NOT BE LEFT BEHIND THE MAIN WINDOW (NY4I,
   2026-12-17). ShowMessage and MessageDlg are the widget set's own message
   box, not a TForm, so Screen.GetCurrentModalForm does not see one and the
@@ -5196,13 +5181,31 @@ end;
   raise, every visible message box of this program is raised again.
 
   WHY A RAW CALL: the LCL gives no handle, list or event for these boxes, and
-  they are Win32 dialogs (class #32770) by construction. Windows only; the
+  they are owned Win32 popups of the form that was active. Windows only; the
   other widget sets own their dialogs' stacking. *)
 procedure RaiseNativeDialogs;
+{$IFDEF WINDOWS}
+var
+   i:     integer;
+   popup: THandle;
+{$ENDIF}
 begin
    {$IFDEF WINDOWS}
-   Windows.EnumThreadWindows(Windows.GetCurrentThreadId,
-                             @RaiseNativeDialogWindow, 0);
+   (* GetLastActivePopup is the window a form OWNS -- the box ShowMessage put
+     up over it -- and it answers with the form itself when there is none, so
+     no window class is asked for. *)
+   for i := 0 to Screen.CustomFormCount - 1 do
+      begin
+      if Screen.CustomForms[i].HandleAllocated then
+         begin
+         popup := Windows.GetLastActivePopup(Screen.CustomForms[i].Handle);
+         if (popup <> Screen.CustomForms[i].Handle) and
+            Windows.IsWindowVisible(popup) then
+            begin
+            Windows.SetForegroundWindow(popup);
+            end;
+         end;
+      end;
    {$ENDIF}
 end;
 

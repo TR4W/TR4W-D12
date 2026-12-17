@@ -14393,3 +14393,43 @@ msgstr ""
 #, fuzzy
 msgid "CT spacing: a 6-dit word space instead of 7 (DTR/RTS keying)"
 msgstr ""
+
+#: uappstrings.sdigitalsetupcaption
+#, fuzzy
+msgid "Digital program setup..."
+msgstr ""
+
+#: uappstrings.smmttyinputtoohigh
+#, fuzzy
+msgid "MMTTY input level is too high."
+msgstr ""
+
+#: uappstrings.smmttylinknoanswer
+#, fuzzy
+msgid "MMTTY did not answer: it is not linked, so nothing is sent to it."
+msgstr ""
+
+#: uappstrings.smmttylinkwaiting
+#, fuzzy
+msgid "Waiting for MMTTY to answer..."
+msgstr ""
+
+#: uappstrings.smmttynoshareddata
+#, fuzzy
+msgid "MMTTY shared data is unavailable (another program owns it)."
+msgstr ""
+
+#: uappstrings.smmttysoundlost
+#, fuzzy
+msgid "MMTTY lost the sound (CPU overload)."
+msgstr ""
+
+#: uappstrings.smmttytxbuffer
+#, fuzzy
+msgid "MMTTY has %d characters waiting to send."
+msgstr ""
+
+#: usettingscaptions.rs_digital_mmttyownspttport
+#, fuzzy
+msgid "MMTTY opens and keys its own PTT port"
+msgstr ""

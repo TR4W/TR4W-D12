@@ -12,7 +12,7 @@ You own TR4W's links to other programs on the operator's desk.
 | | |
 |---|---|
 | WSJT-X — UDP | `tr4w/src/uWSJTX.pas` |
-| MMTTY — RTTY | `tr4w/src/uMMTTY.pas`, `uMmttyEngine.pas` (the MMTTY window `uMMTTYForm` was deleted 2026-12-14; text shows in the Digital window) |
+| MMTTY — RTTY | `tr4w/src/uMMTTY.pas`, `uMmttyEngine.pas`, `uMmttyProtocol.pas` (pure), `uMmttyLink.pas` (window + shared memory) (the MMTTY window `uMMTTYForm` was deleted 2026-12-14; text shows in the Digital window) |
 | fldigi — PSK31 and other keyboard modes | NOT BUILT; research in `docs/FLDIGI_CONTROL_RESEARCH.md`, owned by the `fldigi` agent until a design is approved |
 
 **The digital interfaces are one family (NY4I, 2026-12-12).** MMTTY drives a Windows program with
@@ -280,8 +280,45 @@ variant the issue mentions. The text is an English literal, not a resourcestring
 
 ## MMTTY
 
-**MMTTY is out-of-process** — launched with `WinExec`, not loaded as a DLL. That
-matters for one reason worth stating: **it does not block the 64-bit work.**
+**MMTTY is out-of-process** — started through `uPlatformProcess.StartOwnedProgram`
+(`uDigitalProgramLaunch`), not loaded as a DLL. That matters for one reason worth
+stating: **it does not block the 64-bit work.**
+
+**MMTTY REMOTE MODE (2026-12-17; UNBENCHED, nothing compiled by the agent that wrote it).**
+Spec: `docs/Using the MMTTY Engine with your programs.md` (the original, wins) and
+`docs/DigitalEnginesInterfaces/MMTTY/MMTTY Remote Engine Spec.md`. Three units, one seam:
+`uMmttyProtocol` (PURE: both message enums, `TMMTTYShared`, the handshake as a state machine
+`TMmttyHandshake`, the snapshot copy `MmttyCaptureShared`, the lParam / pair packers, `-h`),
+`uMmttyLink` (the ONLY Windows part: the window, the registered message, the mapping, the
+10 s clock, RXM_EXIT) and `uMMTTY` (the dispatch into the engine hooks). The engine seam is
+still `TDigitalEngine`; **do NOT add the `uRttyEngine` / `CreateRttyEngine` the agent prompt in
+`docs/DigitalEnginesInterfaces/MMTTY/` orders -- it would be a second seam.** Facts that bite:
+- **The window is LCL `AllocateHWnd`** (a parentless hidden TOP-LEVEL window, so it receives
+  `HWND_BROADCAST`; never `HWND_MESSAGE`, which does not). No hand-rolled window class. The remaining
+  raw calls are `RegisterWindowMessage`, `PostMessage` / `PostThreadMessage` to a FOREIGN window,
+  `GetWindowThreadProcessId`, `SetTimer` and the mapping calls; each has its reason in the unit header.
+- **ORDER: window, then mapping, then launch with `-h<hex>`** (low 32 bits of the handle). The reply to
+  `TXM_HANDLE` is `RXM_HANDLE` with OUR window, sent EVERY time (the original's sample line says
+  TXM_HANDLE; its table and the D7 tree say RXM_HANDLE). An lParam is masked to 32 bits.
+- **Shared memory is untrusted:** `ERROR_ALREADY_EXISTS` means another program's block -- never zeroed or
+  read, the link runs without it; strings are bounded scans; `smpFreq` 0 never divides; the mapped pointer
+  is never handed out (a snapshot is taken under a critical section on `TXM_LEVEL`, flags read first, copy
+  once, clear a flag only for an array taken); unmap only after the process has exited.
+- **PTT ownership is the setting DIGITAL MMTTY OWNS PTT PORT** (default OFF: TR4W keys PTT from
+  `TXM_PTTEVENT` through `MmttyPttChangedHook` and tells MMTTY `comName = 'NONE'`; ON: comName empty, MMTTY
+  keys its own port, TR4W keys nothing). **`'NONE'` is a TODO(verify)**: the original defines only the empty
+  name; its one code sample (an older, smaller layout) uses `NONE`. A change while MMTTY runs is `MmttyLinkUpdatePorts`
+  (rewrite + `RXM_UPDATECOM`, wired in `uSettingsEffects`).
+- **`RXM_EXIT` cannot cover a hard kill of TR4W** (Task Manager, a crash that skips finalization): no code
+  runs, MMTTY stays up. Every orderly path sends it (`StopDigitalProgramIfOwned`, `ExitProgram`, the link's
+  finalization); `PostThreadMessage` is the fallback when MMTTY's window never reached us. A process TR4W did not
+  start is never terminated. `RXM_ENBSHARED` (29) is INFERRED, not in the original's enum.
+- **The engine extras** (profiles, panel, setup, suspend, TX delay, PTT timer, mark / shift / baud) are
+  `TDigitalEngine` virtuals behind `Capabilities`; ask `HasCapability`, never "is it MMTTY".
+- The RESO / LPF halves are REVERSED between the RXM and TXM directions in the original; kept as two
+  separate packers with a TODO(verify).
+- Tests: `uTestMmttyProtocol`. Bench: `tr4w/test/bench/bench_mmtty.lpr` (receive only; do not run it
+  without the radio safe -- MMTTY may open its PTT port). Open items: `docs/BENCH_QUEUE.md`, "MMTTY remote mode".
 
 The `MMTTYMODE` compile-time switch was **deleted 2026-08-18** (NY4I: *"the
 boolean controls it now"*). It had been `True` for the life of this tree, so all
@@ -994,6 +1031,6 @@ fails to start, or an incomplete logger type selected by an operator, should
 NY4I: RX/TX is a TOGGLE; close the program only if TR4W started it; the MMTTY window is removed.
 - **The engine seam gained one non-abstract virtual:** `TDigitalEngine.RequestTransmit(aTransmit): boolean` (default False). fldigi: the main thread stores a request under `FLock` and wakes the worker, which makes `main.tx` / `main.rx` on its own client (never the main thread). MMTTY: `RXM_PTT` through `MmttyPostHook`, False while `mmttyEngine = 0`.
 - **Free-form send** is `engine.SendText(DigitalFreeFormFrame(text))` and nothing else: no CR/LF added (fldigi appends its `^r` once itself, MMTTY sends the text), `uDigitalWindowRules` holds the pure rules. It does NOT use `SendCrypticCWString` (that expands macro characters and routes by ActiveMode).
-- **The program started by TR4W is kept** (`uPlatformProcess.StartOwnedProgram` returns the live `TProcess`; `OwnedProgramRunning`, `TerminateOwnedProgram`, `FreeOwnedProgram` are the cross-OS calls; `TProcess.Terminate` is TerminateProcess on Windows and SIGTERM elsewhere). `uDigitalProgramLaunch` holds who started it (`DigitalProgramOwner`) and `StopDigitalProgramIfOwned`: fldigi `fldigi.terminate` (the documented method; there is no `main.terminate`) on a short thread, MMTTY `RXM_EXIT`, then an LCL timer (3 s) terminates a survivor. At TR4W exit (`tr4w_ShutDown`) there is a bounded 2 s wait, the only blocking wait here. A program found already running is never closed.
+- **The program started by TR4W is kept** (`uPlatformProcess.StartOwnedProgram` returns the live `TProcess`; `OwnedProgramRunning`, `TerminateOwnedProgram`, `FreeOwnedProgram` are the cross-OS calls; `TProcess.Terminate` is TerminateProcess on Windows and SIGTERM elsewhere). `uDigitalProgramLaunch` holds who started it (`DigitalProgramOwner`) and `StopDigitalProgramIfOwned`: fldigi `fldigi.terminate` (the documented method; there is no `main.terminate`) on a short thread, MMTTY `RXM_EXIT`, then an LCL timer (3 s) terminates a survivor. At TR4W exit (`tr4w_ShutDown`) there is a bounded 3 s wait (`DIGITAL_STOP_EXIT_WAIT_MS`), the only blocking wait here. A program found already running is never closed.
 - **MMTTY text:** the MMTTY window and its RichEdit pane are deleted; `uMMTTY` calls `MmttyTextHook` for each TXM_CHAR and `uMmttyEngine` hands it to `OnTextReceived`. `mmttyInitialize` (window message, call capture) replaces the window's OnShow and runs when the launcher starts MMTTY. `tw_MMTTYWINDOW_INDEX` stays as an unused slot (menu ids are 10199 + ordinal; the layout store names it); OpenTR4WWindow ignores it.
 - **uEditingKeys keeps Enter for the Digital send line** (otherwise Enter is the main window's logging command).

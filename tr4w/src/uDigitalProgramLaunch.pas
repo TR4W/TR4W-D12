@@ -82,7 +82,7 @@ procedure StopDigitalProgramIfOwned(aAtExit: boolean);
 
 const
    DIGITAL_STOP_GRACE_MS = 3000;
-   DIGITAL_STOP_EXIT_WAIT_MS = 2000;
+   DIGITAL_STOP_EXIT_WAIT_MS = 3000;
 
 const
    (* ON THE MAIN THREAD, ON PURPOSE AND BOUNDED.  TFldigiXmlRpcClient says
@@ -98,7 +98,9 @@ uses
    Log4D,
    uSettingsModel,    (* Settings.Digital *)
    uFldigiXmlRpc,     (* TFldigiXmlRpcClient *)
-   uMMTTY,            (* PostMmttyMessage, RXM_EXIT *)
+   uMMTTY,            (* mmttyPrepareLaunch, mmttyProcessStarted, mmttyReleaseLink *)
+   uMmttyLink,        (* MmttyLinkRequestExit *)
+   uMmttyProtocol,    (* MmttyHandleArgument, MmttyArgumentsHaveHandle *)
    uPlatformProcess;  (* StartOwnedProgram and the owned-program calls *)
 
 type
@@ -152,6 +154,22 @@ begin
    end;
 end;
 
+(* The arguments as one line, for the log. *)
+function JoinArguments(const aArgs: TDigitalProgramArgs): string;
+var
+   i: integer;
+begin
+   Result := '';
+   for i := 0 to High(aArgs) do
+      begin
+      if i > 0 then
+         begin
+         Result := Result + ' ';
+         end;
+      Result := Result + aArgs[i];
+      end;
+end;
+
 function LaunchDigitalProgram: TDigitalLaunch;
 begin
    Result := LaunchDigitalProgramFor(Settings.Digital.ProgramPath,
@@ -166,6 +184,8 @@ var
    path, engine, host: string;
    port: integer;
    answering: boolean;
+   args: TDigitalProgramArgs;
+   linkWindow: PtrUInt;
 begin
    path := Trim(aPath);
    engine := aEngine;
@@ -211,23 +231,46 @@ begin
       dlStartMmtty,
       dlStartFldigi:
          begin
-         Log.Info('[Digital] starting the digital program: "' + path + '" '
-                  + DigitalProgramArguments(engine, host, port));
+         args := DigitalProgramArgumentList(engine, host, port);
+         linkWindow := 0;
          if not DigitalEngineIsFldigi(engine) then
             begin
-            (* MMTTY: register its window message and switch the callsign
-              capture on -- what the MMTTY window's OnShow did. *)
+            (* MMTTY, IN THE ORIGINAL'S ORDER: the callsign capture on (what the
+              MMTTY window's OnShow did), then OUR WINDOW and the shared memory,
+              then the launch with -h<hex window>, so MMTTY posts to the window
+              instead of broadcasting.  An argument list that already has a -h
+              is left alone. *)
             mmttyInitialize;
+            linkWindow := mmttyPrepareLaunch(Settings.Digital.MmttyOwnsPttPort);
+            if (linkWindow <> 0) and not MmttyArgumentsHaveHandle(args) then
+               begin
+               SetLength(args, Length(args) + 1);
+               args[High(args)] := MmttyHandleArgument(linkWindow);
+               end;
             end;
+         Log.Info('[Digital] starting the digital program: "' + path + '" '
+                  + JoinArguments(args));
          FreeOwnedProgram(GOwned);
-         GOwned := StartOwnedProgram(path, DigitalProgramArgumentList(engine, host, port));
+         GOwned := StartOwnedProgram(path, args);
          if GOwned <> nil then
             begin
             GOwner := dpoStartedByUs;
+            if linkWindow <> 0 then
+               begin
+               (* THE 10 SECOND CLOCK STARTS NOW: MMTTY quits itself if it
+                 gets no answer, and a TXM_HANDLE we do not answer is a link
+                 that failed. *)
+               mmttyProcessStarted(LongWord(GOwned.ProcessID));
+               end;
             end
          else
             begin
             GOwner := dpoNotStarted;
+            if linkWindow <> 0 then
+               begin
+               (* Nothing is running, so the window and the mapping go. *)
+               mmttyReleaseLink(True);
+               end;
             end;
          end;
    end;
@@ -266,6 +309,10 @@ end;
 
 procedure ForgetOwnedProgram;
 begin
+   (* The link's window and shared memory go with the program -- the mapping
+     only once the process HAS exited (a process just terminated may need a
+     moment: then the mapping is kept and the next launch reuses it). *)
+   mmttyReleaseLink(not OwnedProgramRunning(GOwned));
    FreeOwnedProgram(GOwned);
    GOwner := dpoNotStarted;
 end;
@@ -313,8 +360,11 @@ begin
       end
    else
       begin
+      (* RXM_EXIT through the link, which falls back to MMTTY's thread when
+        its window never reached us.  MMTTY in remote mode cannot close
+        itself. *)
       Log.Info('[Digital] asking MMTTY to quit (RXM_EXIT)');
-      PostMmttyMessage(RXM_EXIT, 0);
+      MmttyLinkRequestExit;
       end;
 
    if aAtExit then

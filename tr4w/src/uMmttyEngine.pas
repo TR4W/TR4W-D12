@@ -18,19 +18,34 @@
 If not, ref:
 http://www.gnu.org/licenses/gpl-3.0.txt
  *)
-(* MMTTY AS A DIGITAL ENGINE (issue #460, stage 1).
+(* MMTTY AS A DIGITAL ENGINE (issue #460, stage 1; remote mode 2026-12-17).
 
   SendText is the body that stood in LogCW.AddStringToBuffer's Digital arm,
-  MOVED here unchanged: raise PTT and switch MMTTY to TX when the active radio
-  is not transmitting and PTT is enabled, post the text one RXM_CHAR per byte,
-  then -- unless Ctrl-A mode holds the transmitter -- ask MMTTY to return to
-  receive when the transmission completes.
+  MOVED here: raise PTT and switch MMTTY to TX when the active radio is not
+  transmitting and PTT is enabled, post the text one RXM_CHAR per byte, then --
+  unless Ctrl-A mode holds the transmitter -- ask MMTTY to return to receive
+  when the transmission completes.
 
-  THE TWO CALLS OUT OF THIS UNIT ARE HOOKS (MmttyPostHook, MmttyPTTOnHook),
-  bound to uMMTTY.PostMmttyMessage and MainUnit.PTTOn in the initialization
-  below, so a unit test can record what the engine asks for without an MMTTY
-  window or a keyer port.  Assign a hook bare, never with an address-of
-  operator: Lint-TypedCodePointers fails the build on that shape.
+  WHO KEYS THE RADIO is the setting DIGITAL MMTTY OWNS PTT PORT
+  (Settings.Digital.MmttyOwnsPttPort).  OFF (the default): TR4W keys its own
+  PTT, before the switch to TX and again from MMTTY's TXM_PTTEVENT (so a TX
+  button pressed in MMTTY's own panel keys the radio too), and MMTTY is told
+  to open no PTT port (uMmttyProtocol.MmttyFillPorts).  ON: MMTTY opens the
+  port it was configured with and keys it; TR4W posts RXM_PTT but never calls
+  PTTOn or PTTOff for it.  Two programs opening one serial port would give the
+  second one "Access is denied", which is why this is one explicit choice.
+
+  THE CALLS OUT OF THIS UNIT ARE HOOKS (MmttyPostHook, MmttyPTTOnHook,
+  MmttyPTTOffHook), bound to uMMTTY.PostMmttyMessage and MainUnit.PTTOn /
+  PTTOff in the initialization below, so a unit test can record what the
+  engine asks for without an MMTTY window or a keyer port.  Assign a hook
+  bare, never with an address-of operator: Lint-TypedCodePointers fails the
+  build on that shape.
+
+  THE ENGINE-ONLY EXTRAS (profiles, the panel, setup, suspend, TX delay, the
+  PTT timer, mark / shift / baud) are DECLARED through
+  TDigitalEngine.Capabilities, and every one is a request posted through the
+  same hook.  TR4W never asks "is it MMTTY": it asks HasCapability.
 
   The engine installs itself into uDigitalEngine's slot from its
   initialization and is freed by its finalization.  LogCW lists this unit
@@ -42,11 +57,14 @@ unit uMmttyEngine;
 interface
 
 uses
-   uDigitalEngine;
+   uDigitalEngine,
+   uMmttyProtocol,
+   uMmttyLink;
 
 type
    TMmttyPostProc = procedure(Command: integer; lParam: integer);
    TMmttyPTTOnProc = procedure;
+   TMmttyPTTOffProc = procedure;
 
    TMmttyEngine = class(TDigitalEngine)
    private
@@ -54,13 +72,17 @@ type
       FAwaitingDone: boolean;
       (* PTT drops still owed to an Abort, which must end nothing. *)
       FDropsToSwallow: integer;
+      FSnapshot: TMmttySnapshot;
+      function CanPost: boolean;
+      procedure PostValue(aCommand: integer; aValue: LongWord);
    public
+      constructor Create;
+      destructor Destroy; override;
       procedure SendText(const aText: AnsiString); override;
       procedure Abort; override;
       function IsBusy: boolean; override;
       (* The RX / TX button: RXM_PTT.  False when MMTTY has not told TR4W its
-        window handle (MMTTY.mmttyEngine = 0, which is every case off Windows and
-        today every case on it: see IsBusy's note). *)
+        window handle (MMTTY.mmttyEngine = 0: the handshake has not finished). *)
       function RequestTransmit(aTransmit: boolean): boolean; override;
       function IsLinked: boolean; override;
       function Name: string; override;
@@ -76,23 +98,78 @@ type
         clears that debt -- otherwise the abort's late drop would end the new
         message before it went out. *)
       procedure TransmitEnded;
+      (* MMTTY'S PTT CHANGED (TXM_PTTEVENT, through MmttyPttChangedHook): key
+        or drop TR4W's radio PTT -- unless MMTTY owns the PTT port.  The
+        key-down is skipped when the radio is already keyed (SendText did it);
+        the drop is always sent, as the arm it replaces did. *)
+      procedure PttChanged(aTransmit: boolean);
+
+      function Capabilities: TDigitalEngineCapabilities; override;
+      (* RXM_SETMARK, RXM_SETSPACE (mark + shift: TODO(verify) which side MMTTY
+        calls space, against its default of 2125 / 2295) and RXM_SETBAUD. *)
+      function SetMarkShiftBaud(aMarkHz, aShiftHz: integer; aBaud: double): boolean; override;
+      (* RXM_SHOWSETUP with the 'disable the application' argument OFF: the
+        setup window is not modal to TR4W. *)
+      function ShowSetup: boolean; override;
+      function LoadProfile(aSlot: integer): boolean; override;
+      function SetPanelBounds(aLeft, aTop, aWidth, aHeight: integer): boolean; override;
+      function SetPanelVisible(aVisible: boolean): boolean; override;
+      function SetTxDelayMs(aMs: integer): boolean; override;
+      function SetSuspended(aSuspended: boolean): boolean; override;
+      function SetPttTimerSeconds(aSeconds: integer): boolean; override;
+      function LinkStatusText: string; override;
    end;
+
+(* The sentence the Digital window shows about the link, from the facts: ''
+  when there is nothing to say.  Pure, so it is tested without a window. *)
+function MmttyLinkStatusFor(aState: TMmttyHandshakeState;
+                            aShared: TMmttySharedState;
+                            aHaveSnapshot, aLostSound, aOverflow: boolean;
+                            aTxBuffer: integer): string;
 
 var
    MmttyPostHook: TMmttyPostProc = nil;
    MmttyPTTOnHook: TMmttyPTTOnProc = nil;
+   MmttyPTTOffHook: TMmttyPTTOffProc = nil;
 
 implementation
 
 uses
+   SysUtils,
    VC,              (* ControlAMode, PTT_OFF *)
    LogRadio,        (* ActiveRadioPtr *)
-   uSettingsModel,  (* Settings.Ptt.Enable *)
-   uMMTTY,          (* PostMmttyMessage, the RXM_* commands, MMTTY.mmttyTXIsOn *)
-   MainUnit;        (* PTTOn, logger *)
+   uSettingsModel,  (* Settings.Ptt.Enable, Settings.Digital *)
+   uAppStrings,     (* SMmtty* -- the link's words *)
+   uMMTTY,          (* PostMmttyMessage, MMTTY.mmttyTXIsOn *)
+   MainUnit;        (* PTTOn, PTTOff, logger *)
 
 var
    MmttyEngineInstance: TMmttyEngine = nil;
+
+const
+   (* The ranges a request is held to before it is posted: the original gives
+     none, so these are only "a plausible RTTY setting" and keep a bad value
+     from becoming a 16-bit wrap-around. *)
+   MMTTY_MARK_MIN = 100;
+   MMTTY_MARK_MAX = 4000;
+   MMTTY_SHIFT_MIN = 10;
+   MMTTY_SHIFT_MAX = 2000;
+   MMTTY_BAUD_MIN = 10.0;
+   MMTTY_BAUD_MAX = 300.0;
+   MMTTY_TX_DELAY_MAX = 10000;   (* the original: 0 - 10000 ms *)
+   MMTTY_PTT_TIMER_MAX = 3600;
+
+constructor TMmttyEngine.Create;
+begin
+   inherited Create;
+   FSnapshot := TMmttySnapshot.Create;
+end;
+
+destructor TMmttyEngine.Destroy;
+begin
+   FSnapshot.Free;
+   inherited Destroy;
+end;
 
 procedure TMmttyEngine.SendText(const aText: AnsiString);
 var
@@ -100,7 +177,12 @@ var
 begin
    if ActiveRadioPtr.tPTTStatus = PTT_OFF then
       begin
-      if Settings.Ptt.Enable then
+      if Settings.Digital.MmttyOwnsPttPort then
+         begin
+         (* MMTTY keys its own port: TR4W only switches it to TX. *)
+         MmttyPostHook(RXM_PTT, RXM_PTT_SWITCH_TO_TX);
+         end
+      else if Settings.Ptt.Enable then
          begin
          logger.debug('Calling PTTOn from AddStringToBuffer');
          MmttyPTTOnHook;
@@ -152,12 +234,33 @@ begin
       end;
 end;
 
+procedure TMmttyEngine.PttChanged(aTransmit: boolean);
+begin
+   if Settings.Digital.MmttyOwnsPttPort then
+      begin
+      Exit;
+      end;
+   if aTransmit then
+      begin
+      if (ActiveRadioPtr.tPTTStatus = PTT_OFF) and Assigned(MmttyPTTOnHook) then
+         begin
+         MmttyPTTOnHook;
+         end;
+      end
+   else
+      begin
+      if Assigned(MmttyPTTOffHook) then
+         begin
+         MmttyPTTOffHook;
+         end;
+      end;
+end;
+
 (* MMTTY reports its own PTT state (TXM_PTTEVENT), which uMMTTY keeps in
   mmttyTXIsOn.  Asked by Escape (LogCW.StopDigitalMessageOnEscape), the
   chaining test and the end-of-message job's "anything still queued" test in
-  Digital (issue #460 stage 6).  NOTE: nothing in this tree dispatches MMTTY's
-  window message to uMMTTY.mmttyProcessMessage today, so mmttyTXIsOn never
-  becomes True and TransmitEnded is never called at run time. *)
+  Digital (issue #460 stage 6).  True only once MMTTY's window has answered
+  the handshake (uMmttyLink): before that no PTT event can arrive. *)
 function TMmttyEngine.IsBusy: boolean;
 begin
    Result := MMTTY.mmttyTXIsOn;
@@ -190,12 +293,182 @@ begin
    Result := 'MMTTY';
 end;
 
+function TMmttyEngine.CanPost: boolean;
+begin
+   Result := (MMTTY.mmttyEngine <> 0) and Assigned(MmttyPostHook);
+end;
+
+(* A 32-bit value as the hook's integer: the same bits, so a pair whose upper
+  half has the top bit set is not refused by a range check. *)
+procedure TMmttyEngine.PostValue(aCommand: integer; aValue: LongWord);
+begin
+   MmttyPostHook(aCommand, LongInt(aValue));
+end;
+
+function TMmttyEngine.Capabilities: TDigitalEngineCapabilities;
+begin
+   Result := [decMarkShiftBaud, decSetup, decProfiles, decPanel, decSuspend,
+              decTxDelay, decPttTimer, decLinkStatus];
+end;
+
+function TMmttyEngine.SetMarkShiftBaud(aMarkHz, aShiftHz: integer; aBaud: double): boolean;
+begin
+   Result := CanPost and
+             (aMarkHz >= MMTTY_MARK_MIN) and (aMarkHz <= MMTTY_MARK_MAX) and
+             (aShiftHz >= MMTTY_SHIFT_MIN) and (aShiftHz <= MMTTY_SHIFT_MAX) and
+             (aBaud >= MMTTY_BAUD_MIN) and (aBaud <= MMTTY_BAUD_MAX);
+   if not Result then
+      begin
+      Exit;
+      end;
+   MmttyPostHook(RXM_SETMARK, aMarkHz);
+   MmttyPostHook(RXM_SETSPACE, aMarkHz + aShiftHz);
+   MmttyPostHook(RXM_SETBAUD, MmttyBaudToLParam(aBaud));
+end;
+
+function TMmttyEngine.ShowSetup: boolean;
+begin
+   Result := CanPost;
+   if Result then
+      begin
+      MmttyPostHook(RXM_SHOWSETUP, 0);
+      end;
+end;
+
+function TMmttyEngine.LoadProfile(aSlot: integer): boolean;
+begin
+   Result := CanPost and (aSlot >= 0) and (aSlot < MMTTY_PROFILE_SLOTS);
+   if Result then
+      begin
+      PostValue(RXM_PROFILE, MmttyPackProfile(aSlot, MMTTY_PROFILE_RETRIEVE));
+      end;
+end;
+
+function TMmttyEngine.SetPanelBounds(aLeft, aTop, aWidth, aHeight: integer): boolean;
+begin
+   Result := CanPost and (aLeft >= 0) and (aTop >= 0) and
+             (aWidth > 0) and (aHeight > 0) and
+             (aLeft <= $FFFF) and (aTop <= $FFFF) and
+             (aWidth <= $FFFF) and (aHeight <= $FFFF);
+   if not Result then
+      begin
+      Exit;
+      end;
+   PostValue(RXM_WINPOS, MmttyPackPair(aLeft, aTop));       (* lo = X, hi = Y *)
+   PostValue(RXM_WIDTH, MmttyPackPair(aWidth, aHeight));    (* lo = width, hi = height *)
+end;
+
+function TMmttyEngine.SetPanelVisible(aVisible: boolean): boolean;
+begin
+   Result := CanPost;
+   if Result then
+      begin
+      MmttyPostHook(RXM_SHOW, Ord(aVisible));
+      end;
+end;
+
+function TMmttyEngine.SetTxDelayMs(aMs: integer): boolean;
+begin
+   Result := CanPost and (aMs >= 0) and (aMs <= MMTTY_TX_DELAY_MAX);
+   if Result then
+      begin
+      MmttyPostHook(RXM_SETTXDELAY, aMs);
+      end;
+end;
+
+function TMmttyEngine.SetSuspended(aSuspended: boolean): boolean;
+begin
+   Result := CanPost;
+   if Result then
+      begin
+      MmttyPostHook(RXM_SUSPEND, Ord(aSuspended));
+      end;
+end;
+
+function TMmttyEngine.SetPttTimerSeconds(aSeconds: integer): boolean;
+begin
+   Result := CanPost and (aSeconds >= 0) and (aSeconds <= MMTTY_PTT_TIMER_MAX);
+   if Result then
+      begin
+      MmttyPostHook(RXM_TIMER, aSeconds);
+      end;
+end;
+
+function MmttyLinkStatusFor(aState: TMmttyHandshakeState;
+                            aShared: TMmttySharedState;
+                            aHaveSnapshot, aLostSound, aOverflow: boolean;
+                            aTxBuffer: integer): string;
+
+   procedure Add(const aPart: string);
+   begin
+      if Result <> '' then
+         begin
+         Result := Result + '  ';
+         end;
+      Result := Result + aPart;
+   end;
+
+begin
+   Result := '';
+   case aState of
+      mhsLaunching:
+         begin
+         Add(SMmttyLinkWaiting);
+         end;
+      mhsFailed:
+         begin
+         Add(SMmttyLinkNoAnswer);
+         end;
+      mhsConnected:
+         begin
+         if (aShared = mssForeign) or (aShared = mssFailed) then
+            begin
+            Add(SMmttyNoSharedData);
+            end;
+         if aHaveSnapshot then
+            begin
+            if aLostSound then
+               begin
+               Add(SMmttySoundLost);
+               end;
+            if aOverflow then
+               begin
+               Add(SMmttyInputTooHigh);
+               end;
+            if aTxBuffer > 0 then
+               begin
+               Add(Format(SMmttyTxBuffer, [aTxBuffer]));
+               end;
+            end;
+         end;
+   end;
+end;
+
+function TMmttyEngine.LinkStatusText: string;
+var
+   have: boolean;
+begin
+   have := MmttyLinkSnapshot(FSnapshot);
+   Result := MmttyLinkStatusFor(MmttyLinkState, MmttyLinkSharedState, have,
+                                FSnapshot.LostSound, FSnapshot.Overflow,
+                                FSnapshot.TxBufCount);
+end;
+
 (* The hook uMMTTY calls on a PTT drop: whichever MMTTY engine exists. *)
 procedure MmttyTransmitEnded;
 begin
    if MmttyEngineInstance <> nil then
       begin
       MmttyEngineInstance.TransmitEnded;
+      end;
+end;
+
+(* The hook uMMTTY calls whenever MMTTY's PTT changes. *)
+procedure MmttyPttChanged(aTransmit: boolean);
+begin
+   if MmttyEngineInstance <> nil then
+      begin
+      MmttyEngineInstance.PttChanged(aTransmit);
       end;
 end;
 
@@ -213,14 +486,17 @@ end;
 initialization
    MmttyTextHook := MmttyTextReceived;
    MmttyTXEndedHook := MmttyTransmitEnded;
+   MmttyPttChangedHook := MmttyPttChanged;
    MmttyPostHook := PostMmttyMessage;
    MmttyPTTOnHook := PTTOn;
+   MmttyPTTOffHook := PTTOff;
    MmttyEngineInstance := TMmttyEngine.Create;
    InstallDigitalEngine(MmttyEngineInstance);
 
 finalization
    MmttyTextHook := nil;
    MmttyTXEndedHook := nil;
+   MmttyPttChangedHook := nil;
    if ActiveDigitalEngine = MmttyEngineInstance then
       begin
       InstallDigitalEngine(nil);

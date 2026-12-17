@@ -95,7 +95,8 @@ uses
                   // CWByCATBufferTerminator, logger
   uLCLFormHelpers,
   Log4D,
-  uMMTTY;      // PostMmttyMessage on close
+  uMMTTY,      // PostMmttyMessage on close
+  uMmttyProtocol;   // RXM_PTT and its values
 
 var
   frmSendKeyboard: TfrmSendKeyboard = nil;

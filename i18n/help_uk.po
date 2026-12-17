@@ -2882,3 +2882,8 @@ msgctxt "TC_HELP_CW_CT_SPACING"
 msgid "Contest spacing for CW that TR4W keys itself on a DTR or RTS line. When this parameter is TRUE, a space between words is 6 dits long instead of the standard 7. When it is FALSE, the word space is the standard 7 dits. The space between letters is 3 dits either way. A WinKeyer has its own setting, WK CT SPACING; a YCCC box and CW by CAT are not affected."
 msgstr ""
 
+#. Config command: DIGITAL MMTTY OWNS PTT PORT   (default: FALSE)
+msgctxt "TC_HELP_DIGITAL_MMTTY_OWNS_PTT_PORT"
+msgid "Who opens the PTT serial port when the digital engine is MMTTY. FALSE (default): TR4W keys the radio's PTT itself, from MMTTY's transmit and receive events, and tells MMTTY to open no PTT port. TRUE: MMTTY opens and keys the PTT port set in MMTTY's own setup (use this when MMTTY, not TR4W, must key the radio) and TR4W keys nothing for it. Only one program can open a serial port: if TR4W already uses a port for its keyer or radio control, MMTTY cannot open it. A change while MMTTY is running is sent to it at once."
+msgstr ""
+

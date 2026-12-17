@@ -2078,6 +2078,7 @@ begin
    aTable.Place('digital.fldigiHost',                     NAV_MMTTY, SPrefsGroupDigitalMessages);
    aTable.Place('digital.fldigiPort',                     NAV_MMTTY, SPrefsGroupDigitalMessages);
    aTable.Place('digital.rightClickSendsEnter',           NAV_MMTTY, SPrefsGroupDigitalMessages);
+   aTable.Place('digital.mmttyOwnsPttPort',               NAV_MMTTY, SPrefsGroupDigitalMessages);
 
    (* -------------------------------------------------------- Appearance *)
 

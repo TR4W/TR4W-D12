@@ -450,6 +450,11 @@ msgctxt "TC_HELP_DIGITAL_RIGHT_CLICK_SENDS_ENTER"
 msgid "When TRUE, a right-click in the Digital window does what Enter does in the main window: it sends the next message and logs the QSO as Enter would. Shift or Ctrl with the right-click always opens the window's menu, where this option is ticked or cleared. Default FALSE: a right-click opens the menu."
 msgstr "When TRUE, a right-click in the Digital window does what Enter does in the main window: it sends the next message and logs the QSO as Enter would. Shift or Ctrl with the right-click always opens the window's menu, where this option is ticked or cleared. Default FALSE: a right-click opens the menu."
 
+#. Config command: DIGITAL MMTTY OWNS PTT PORT   (default: FALSE)
+msgctxt "TC_HELP_DIGITAL_MMTTY_OWNS_PTT_PORT"
+msgid "Who opens the PTT serial port when the digital engine is MMTTY. FALSE (default): TR4W keys the radio's PTT itself, from MMTTY's transmit and receive events, and tells MMTTY to open no PTT port. TRUE: MMTTY opens and keys the PTT port set in MMTTY's own setup (use this when MMTTY, not TR4W, must key the radio) and TR4W keys nothing for it. Only one program can open a serial port: if TR4W already uses a port for its keyer or radio control, MMTTY cannot open it. A change while MMTTY is running is sent to it at once."
+msgstr "Who opens the PTT serial port when the digital engine is MMTTY. FALSE (default): TR4W keys the radio's PTT itself, from MMTTY's transmit and receive events, and tells MMTTY to open no PTT port. TRUE: MMTTY opens and keys the PTT port set in MMTTY's own setup (use this when MMTTY, not TR4W, must key the radio) and TR4W keys nothing for it. Only one program can open a serial port: if TR4W already uses a port for its keyer or radio control, MMTTY cannot open it. A change while MMTTY is running is sent to it at once."
+
 #. Config command: DIGITAL MODE ENABLE   (default: FALSE)
 msgctxt "TC_HELP_DIGITAL_MODE_ENABLE"
 msgid "When this parameter is TRUE, you can select DIG as a mode when using the alt-M command. DIG is treated as a distinct mode, separate from CW and SSB. This feature is intended to allow you to log digital QSOs made during the ARRL Field Day."

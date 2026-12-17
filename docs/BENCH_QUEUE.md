@@ -1,5 +1,21 @@
 # Bench queue — what is waiting for a real run
 
+## Added 2026-12-17 -- MMTTY REMOTE MODE: the window, the handshake, the shared memory (integrations, settings-config)
+
+NOTHING OF THIS HAS RUN against a real MMTTY. Units pin the structure sizes, message numbering, the handshake state machine, the snapshot rules and the engine's posts (`uTestMmttyProtocol`). What only MMTTY on a Windows desk can say. `tr4w\test\bench\bench_mmtty.lpr` (receive only; it never sends RXM_PTT or RXM_CHAR) logs the sequence for items 1, 2, 5 and 6; **it starts MMTTY, which may open its configured PTT port, so run it with the radio safe.**
+
+- [ ] **1. The handshake.** Digital engine MMTTY, open the Digital window: tr4w.log shows the link window, then `TXM_THREAD`, `TXM_HANDLE` answered (RXM_HANDLE with TR4W's window, not the main window's), `TXM_START`, and MMTTY stays up. MMTTY must have been started with `-h<hex>` after `-t -s -u -r`. The window must be a top-level one: a message window (HWND_MESSAGE) would not get a broadcast; if MMTTY still broadcasts, check that it took the `-h`.
+- [ ] **2. Nothing answers within 10 s.** Start MMTTY by hand BEFORE TR4W starts its own: TR4W's `-h` never reaches the first copy. The log must say once that no TXM_HANDLE arrived and MMTTY was not killed.
+- [ ] **3. Receive.** Tune an RTTY signal: characters appear in the Digital window (TXM_CHAR) and `mmttyTXIsOn` stays False.
+- [ ] **4. A CQ macro transmits and returns to receive.** F1 in Digital mode: the radio keys, the text goes out, the radio returns to receive when MMTTY says so (TXM_PTTEVENT 0); auto-CQ repeats after that; Escape stops at once (RXM_PTT immediate) and the next message goes out normally.
+- [ ] **5. PTT ownership, both ways.** DIGITAL MMTTY OWNS PTT PORT off (default): TR4W keys the radio's PTT from MMTTY's TX / RX events, MMTTY opens no PTT port (**the original never defines "no port"; TR4W writes the text `NONE` -- confirm MMTTY accepts it and shows no error, and that pressing TX in MMTTY's own panel also keys the radio**). On: MMTTY opens and keys its own configured port, TR4W keys nothing. Toggle it while MMTTY runs: RXM_UPDATECOM takes effect (the original says MMTTY re-reads the port names then; whether it closes a port it has open is not stated).
+- [ ] **6. Shared memory.** `verMMTTY` is read; lost-sound and input-too-high show in the Digital window's status line when forced (unplug the sound input; overdrive it); the TX buffer count appears during a long message; `smpDemFreq` and `errorClock` are plausible. **RXM_ENBSHARED's number (29) is INFERRED** (the original's enum does not list it): confirm MMTTY's reply; if the number is wrong it may do something else.
+- [ ] **7. A second MMTTY already owns the mapping.** Start MMTTY by hand, then TR4W's: the log says the shared memory is foreign and unused; TR4W runs without spectrum or flags and does not touch the other's block.
+- [ ] **8. Quitting.** Close the Digital window (TR4W-started MMTTY): RXM_EXIT, MMTTY quits within 3 s, no orphan in Task Manager; MMTTY started by hand is left running. Quit TR4W with it open: the same. **Killing TR4W from Task Manager cannot be covered: no message is sent, and MMTTY is left running.**
+- [ ] **9. The RESO / LPF halves.** The original writes the upper and lower 16 bits in the opposite order for RXM_SETRESO and TXM_RESO (and for LPF); the code follows that. If MMTTY's panel shows the wrong values after a `SETRESO`, the original had a slip. Nothing in TR4W sends them yet; this matters only to the code that will.
+- [ ] **10. Older call sites.** `uMainForm` ShowWindow of MMTTY's window and `uSendKeyboardForm`'s RXM_PTT on close still use the stored MMTTY window (now the link's peer window). Open and close the send-keyboard window with MMTTY running.
+- [ ] **11. The Digital window's "Digital program setup..." item (right-click menu, only for MMTTY)** opens MMTTY's setup window without blocking TR4W.
+
 ## Added 2026-12-17 -- CW CT SPACING FOR THE CPU (DTR/RTS) KEYER (cw-keying, settings-config)
 
 The CPU keyer keyed a 6-dit word space always; it now keys the standard 7 unless CW CT SPACING is on. The buffered element lengths are unit tested (`uTestCPUKeyerRing.Test_WordSpaceFollowsCtSpacing`); what goes on the air is not.
@@ -100,7 +116,7 @@ With DIGITAL ENGINE = FLDIGI and fldigi running, open Windows > Digital and chec
 - the view follows new text; scrolled up (bar or wheel) it stays put while text arrives and the ring trims; scrolled back to the bottom it follows again;
 - click a call with the call window empty: the call, UPPER-CASED, goes in the call window; with a call there, a plain click replaces it, Ctrl+click appends it to the exchange; a plain word goes to the exchange (one space between words, the exchange field's lone ' ' treated as empty); focus returns to the entry fields;
 - Escape in the window stops fldigi transmitting (main.abort) and does not close it;
-- with DIGITAL ENGINE = MMTTY the window shows only its "is shown when the engine is fldigi" line;
+- with DIGITAL ENGINE = MMTTY the window shows the same hint line as for fldigi (the old "is shown when the engine is fldigi" line is no longer set) and, from 2026-12-17, MMTTY's decoded text;
 - the window's position and open state come back after a restart;
 - on Linux/macOS: the monospace font's hit-test (column = x div char width) lands on the word clicked.
 
@@ -118,7 +134,7 @@ Needs a real fldigi (PSK31, output to a dummy load or the radio off the air), wi
 
 ## Added 2026-12-12 -- the digital engine in Escape, chaining, auto-CQ and the end-of-message job (issue 460, stage 6; cw-keying, integrations)
 
-Run with fldigi as the engine, in Digital mode. NOT RUN. **MMTTY cannot pass any of these yet:** nothing in this tree dispatches MMTTY's registered window message to `uMMTTY.mmttyProcessMessage` (D7 did it in the .dpr's WndProc), so `mmttyTXIsOn` never becomes True and MMTTY's done, busy and Escape paths never fire. Run the MMTTY half once that dispatch exists.
+Run with fldigi as the engine, in Digital mode. NOT RUN. **The MMTTY half has its own list below** ("MMTTY remote mode", 2026-12-17): `uMmttyLink` now owns a window that receives MMTTY's registered message and hands it to `uMMTTY.mmttyProcessMessage`, so `mmttyTXIsOn` can become True. Nothing of it has run against a real MMTTY.
 
 - [ ] **Auto-CQ repeats after each COMPLETED send.** Start auto-CQ: the next CQ starts AUTO CQ DELAY after fldigi returns to receive, not after a CW-timing estimate. tr4w.log shows `[Digital] message done; end-of-message job` once per CQ.
 - [ ] **Escape stops at once and does not re-arm.** During an auto-CQ or a long F-key message, Escape: transmission stops immediately, and no further CQ starts (an aborted message runs no end job). Escape with nothing sending does its ordinary call/exchange clearing.
@@ -8648,7 +8664,7 @@ Preferences > MMTTY: the row is now "Digital program" (DIGITAL PROGRAM PATH; MMT
 - [ ] **fldigi starts once, with its XML-RPC port.** Digital engine FLDIGI, Digital program `C:\radio\Fldigi-4.2.03\fldigi.exe`, fldigi NOT running. Open the MMTTY window: fldigi starts with no "error while parsing command line", and tr4w.log shows `[Digital] starting fldigi: "..." --xmlrpc-server-address 127.0.0.1 --xmlrpc-server-port 7362`. In fldigi, Configure > Misc > TCP-IP sessions shows that port.
 - [ ] **Opening again does not start a second fldigi.** Close and reopen the MMTTY window with fldigi still running: no second fldigi; the log says `fldigi already answers at ... -- not started again`. Opening the window must not freeze TR4W visibly (the probe waits at most about 0.5 s). Closing the window leaves fldigi running.
 - [ ] **A refused port is quick.** fldigi not running: time how long the window takes to open (the probe of a closed loopback port on Windows); say so on issue 460 if it is over half a second.
-- [ ] **MMTTY unchanged.** Digital engine MMTTY, Digital program = MMTTY.EXE: opening the window starts MMTTY as before (`-t -s -u -r`), and RTTY works as before.
+- [ ] **MMTTY unchanged.** Digital engine MMTTY, Digital program = MMTTY.EXE: opening the window starts MMTTY as before (`-t -s -u -r`, and since 2026-12-17 a `-h<hex window>` after them), and RTTY works as before.
 - [ ] **Empty path.** Clear the Digital program row: opening the MMTTY window goes to Preferences at that row, as before.
 
 ## Added 2026-12-13 -- Digital Enter messages and RTTY contest defaults (issue 464; integrations, contest-factory)
@@ -8676,4 +8692,4 @@ Run on Windows, Linux and macOS, with fldigi and (Windows) MMTTY.
 - [ ] **RX / TX toggle.** fldigi: the button goes TX and fldigi transmits (main.tx), again and it returns to receive (main.rx). MMTTY: RXM_PTT. NOTE MMTTY's link (`mmttyEngine`) is only set when its window message is dispatched, which nothing does yet (see the 2026-12-12 note above), so MMTTY is expected to refuse and say so.
 - [ ] **Clear RX.** The received text and the scroll position are emptied.
 - [ ] **The program starts and stops with the window.** DIGITAL PROGRAM PATH set, fldigi not running: opening the Digital window starts it; closing the window quits it (fldigi.terminate, then killed after 3 s if it stays). Start fldigi yourself first: opening and closing the window leaves it running. Quit TR4W with the window open and a TR4W-started program: it comes down too. No path set: the status line says so and nothing starts.
-- [ ] **The MMTTY window is gone.** Windows menu has no MMTTY row, and the Digital window shows MMTTY's decoded text (Windows; needs the dispatch above before anything arrives).
+- [ ] **The MMTTY window is gone.** Windows menu has no MMTTY row, and the Digital window shows MMTTY's decoded text (Windows; the dispatch now exists, see the 2026-12-17 MMTTY remote mode list).

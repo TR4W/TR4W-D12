@@ -1,4 +1,4 @@
-{
+(*
  Copyright Dmitriy Gulyaev UA4WLI 2015.
 
  This file is part of TR4W  (SRC)
@@ -14,10 +14,22 @@
  GNU General Public License for more details.
 
  You should have received a copy of the GNU General
-     Public License along with TR4W in  GPL_License.TXT. 
-If not, ref: 
+     Public License along with TR4W in  GPL_License.TXT.
+If not, ref:
 http://www.gnu.org/licenses/gpl-3.0.txt
- }
+ *)
+(* TR4W'S SIDE OF MMTTY: WHAT THE PROGRAM DOES WHEN MMTTY SPEAKS.
+
+  THE PROTOCOL'S NUMBERS (RXM_x, TXM_x) are in uMmttyProtocol, with the
+  reasoning for each that the original left unclear.  THE WINDOW THAT RECEIVES
+  MMTTY'S MESSAGE, the shared memory and the handshake are uMmttyLink's; this
+  unit is what the link hands each message to (mmttyProcessMessage), the one
+  place TR4W posts to MMTTY (PostMmttyMessage), and the MMTTY global the rest
+  of the program reads.
+
+  MMTTY.mmttyEngine IS "THE LINK IS UP": MMTTY's window once its TXM_HANDLE
+  was answered, 0 before that and after the process is gone.  It was always 0
+  until 2026-12-17, because nothing received MMTTY's window message. *)
 unit uMMTTY;
 {$I tr4w.inc}
 {$IMPORTEDDATA OFF}
@@ -29,79 +41,12 @@ uses
   TF,
   VC,
 {$IFDEF WINDOWS}
-  Windows,      // HWND, PostMessage, RegisterWindowMessage
+  Windows,      // HWND
   Messages,
 {$ENDIF}
   LogK1EA,
   LogWind,
   Tree;
-
-const
-  RXM_HANDLE                            = $0000;
-  RXM_REQHANDLE                         = $0001;
-  RXM_EXIT                              = $0002;
-
-  RXM_PTT                               = $0003;
-
-  RXM_PTT_SWITCH_TO_RX_IMMEDIATELY      = $00000000;
-  RXM_PTT_SWITCH_TO_RX_AFTER_THE_TRANSMISSION_IS_COMPLETED = $00000001;
-  RXM_PTT_SWITCH_TO_TX                  = $00000002;
-  RXM_PTT_CLEAR_THE_TX_BUFFER           = $00000004;
-
-  RXM_CHAR                              = $0004;
-
-  RXM_WINPOS                            = $0005;
-  RXM_WIDTH                             = $0006;
-  RXM_REQPARA                           = $0007;
-  RXM_SETBAUD                           = $0008;
-  RXM_SETMARK                           = $0009;
-
-  RXM_SETSPACE                          = $000A;
-  RXM_SETSWITCH                         = $000B;
-  RXM_SETHAM                            = $000C;
-  RXM_SHOWSETUP                         = $000D;
-  RXM_SETVIEW                           = $000E;
-
-  RXM_SETSQLVL                          = 15;
-  RXM_SHOW                              = 16;
-  RXM_SETFIG                            = 17;
-  RXM_SETRESO                           = 18;
-  RXM_SETLPF                            = 19;
-
-  RXM_SETTXDELAY                        = 20;
-  RXM_UPDATECOM                         = 21;
-  RXM_SUSPEND                           = 22;
-  RXM_NOTCH                             = 23;
-  RXM_PROFILE                           = 24;
-
-  RXM_TIMER                             = 25;
-  //    RXM_ENBFOCUS =0;	// added on Ver1.63A
-  //    RXM_SETDEFFREQ =0;	// added on Ver1.63B
-  //    RXM_SETLENGTH =0;	// added on Ver1.63B
-  //--------------------------------------
-  TXM_HANDLE                            = $8000; // MMTTY -> APP
-  TXM_REQHANDLE                         = $8001;
-  TXM_START                             = $8002;
-  TXM_CHAR                              = $8003;
-  TXM_PTTEVENT                          = $8004;
-
-  TXM_HEIGHT                            = $8005;
-  TXM_BAUD                              = $8006;
-  TXM_MARK                              = $8007;
-  TXM_SPACE                             = $8008;
-  TXM_SWITCH                            = $8009;
-
-  TXM_VIEW                              = $800A;
-  TXM_LEVEL                             = $800B;
-  TXM_FIGEVENT                          = $800C;
-  TXM_RESO                              = $800D;
-  TXM_LPF                               = $800E;
-
-  TXM_THREAD                            = $800F;
-  TXM_PROFILE                           = $8010;
-  TXM_NOTCH                             = $8011;
-  TXM_DEFSHIFT                          = $8012;
-  //    TXM_RADIOFREQ = $8000;	// added on Ver1.63
 
 type
 
@@ -117,6 +62,7 @@ type
   end;
 
   MMTTYObject = record
+    (* The registered message id, as uMmttyLink got it from the system. *)
     mmttyMSG: Cardinal;
     (* THandle, not HWND: these ARE window handles and always will be -- MMTTY
       is a Windows program -- but THandle is the same type without naming a
@@ -129,14 +75,29 @@ type
     mmttyCurrentPos: integer;
   end;
 
-procedure mmttyProcessMessage(wp: integer; lp: integer);
+(* One message from MMTTY, after the link has handled the handshake: wp is a
+  TXM_x, lp its lParam masked to 32 bits (a 64-bit LPARAM carries 32 bits of
+  what MMTTY posted). *)
+procedure mmttyProcessMessage(wp: PtrUInt; lp: LongWord);
+(* The one post to MMTTY.  Does nothing while the link is down (mmttyEngine is
+  0); a post that fails because MMTTY's window is gone puts the link down. *)
 procedure PostMmttyMessage(Command: integer; lParam: integer);
 
 (* What the Digital window's start of MMTTY used to do in the MMTTY window's
-  OnShow (the window is gone, NY4I 2026-12-14): register MMTTY's window message
-  and enable the callsign capture.  The launcher calls it when it starts MMTTY.
+  OnShow (the window is gone, NY4I 2026-12-14): the callsign capture on.
   Off Windows it does nothing, as every routine here. *)
 procedure mmttyInitialize;
+
+(* THE FIRST TWO STEPS OF A LAUNCH, in the original's order: the link's window,
+  then the shared memory with the ports filled (aOwnsPttPort: MMTTY opens the
+  PTT port it was configured with; else TR4W keys PTT and MMTTY is told to
+  open none).  Returns the window to pass as -h, or 0 when there is none. *)
+function mmttyPrepareLaunch(aOwnsPttPort: boolean): PtrUInt;
+(* The process is up: the 10 s handshake clock starts. *)
+procedure mmttyProcessStarted(aProcessId: LongWord);
+(* The process is gone (or never started): the link is down.  The mapping is
+  released only if aProcessExited.  True when everything was released. *)
+function mmttyReleaseLink(aProcessExited: boolean): boolean;
 
 (* One character MMTTY decoded (TXM_CHAR) or sent; aIsTx is its PTT state.
   uMmttyEngine binds it and fires the engine's OnTextReceived, which the
@@ -148,15 +109,10 @@ var
 
   MMTTY                                 : MMTTYObject;
   MmttyTextHook                         : TMmttyTextProc = nil;
-{
-  mmttyMSG                             : Cardinal;
-  mmttyEngine                           : HWND;
-  mmttyRichEdit                         : HWND;
-  mmttyTXIsOn                           : boolean;
-//  MMTTY_FIRST_TX_CHAR                   : boolean = True;
-  mmttyTwoBytes                       : array[0..1] of Byte = (73, 0);
-  mmttyCF                               : TCharFormatA;
-}
+  (* MMTTY's PTT CHANGED (TXM_PTTEVENT).  uMmttyEngine binds it: it keys or
+    drops TR4W's radio PTT, unless MMTTY owns the PTT port (the setting
+    DIGITAL MMTTY OWNS PTT PORT).  It used to be a bare PTTOff here. *)
+  MmttyPttChangedHook                   : procedure(aTransmit: boolean) = nil;
   (* MMTTY's PTT DROPPED (issue #460 stage 6).  Called from the TXM_PTTEVENT
     lp = 0 arm, after mmttyTXIsOn is False; uMmttyEngine binds it and decides
     whether the drop ends a message TR4W sent.  It replaces the bare
@@ -169,12 +125,10 @@ implementation
 (* THE WHOLE IMPLEMENTATION IS WINDOWS-ONLY, AND THAT IS THE FEATURE, NOT A
   PORTING GAP.
 
-  MMTTY is a separate Windows EXE -- launched with WinExec, not loaded as a
-  library -- and every interaction with it is a Win32 window message:
-  PostMessage to its top-level window, SendMessage to a RichEdit control, and a
-  subclassed window procedure for the double-click that copies a decoded
-  callsign. None of that has a macOS or Linux counterpart to port it to; the
-  RTTY engine itself does not run there. So on another platform the three
+  MMTTY is a separate Windows EXE -- launched as a program of its own, not
+  loaded as a library -- and every interaction with it is a Win32 window
+  message (uMmttyLink).  None of that has a macOS or Linux counterpart to port
+  it to; the RTTY engine itself does not run there. So on another platform the
   exported routines do nothing, and MMTTY.mmttyEngine stays 0, which is what
   every caller already treats as "not running".
 
@@ -188,32 +142,15 @@ implementation
   unresolved identifier degrades to a string of its own name instead of
   erroring -- so it would evaluate quietly and wrongly.
 
-  NOTHING BLOCKS A NON-WINDOWS COMPILE OF THIS UNIT ANY MORE (2026-09-08).
-
-  The note that stood here listed what it thought was blocking and said it
-  could not be checked, because "THERE IS NO CROSS TARGET INSTALLED HERE (FPC
-  has i386-win32 and nothing else)". THAT PREMISE IS NO LONGER TRUE -- an
-  x86_64-linux cross compiler is installed and tools/Compile-Linux.ps1 drives
-  it -- so the guess has been replaced by a measurement, and the guess was
-  BIGGER THAN THE TRUTH.
-
-  It listed HWND, UINT, WPARAM/LPARAM, TColorRef, LF_FACESIZE and WM_USER,
-  plus "MMTTYObject's HWND fields, which about twenty other units read".
-  ONLY THREE OF THOSE ACTUALLY BLOCKED: UINT, TColorRef and LF_FACESIZE, all
-  three inside the TCharFormatA record below -- and that record is now gated,
-  which is the honest answer for a RICHED32 struct. HWND and the rest already
-  resolved.
-
-  WHY A "Windows." SCAN COULD NEVER HAVE FOUND THIS, and it is the general
-  lesson: "cbSize: UINT" names no unit. A text search for QUALIFIED Windows
-  references sees nothing in that record, because the dependency is a BARE
-  TYPE NAME that happens to exist only on Windows. "No ungated Windows. references" and
-  "compiles off Windows" are different claims, and only a compiler targeting
-  the other platform can settle the second. *)
+  "No ungated Windows. references" and "compiles off Windows" are different
+  claims, and only a compiler targeting the other platform can settle the
+  second (a bare type name such as UINT names no unit). *)
 
 {$IFDEF WINDOWS}
 
 uses
+  uMmttyProtocol,     // TXM_x, PTT event decode
+  uMmttyLink,         // the window, the handshake, the shared memory
   uMainForm,          // QueuePasteIntoCallField -- the call field is a control
   uPlatformProcess,   // RunWindowsUtility -- the only launcher
   SysUtils,           // Format -- the RTL one, not TF's buffer shim
@@ -222,12 +159,14 @@ uses
   MainUnit,
   utils_text;         // CharBufferBytes -- the captured callsign
 
+const
+   (* The title of MMTTY's panel and task bar entry.  Empty: MMTTY's own. *)
+   MMTTY_LINK_TITLE = '';
 
-(* mmttyInitialize: what the MMTTY window's OnShow did besides the launch.
-  MMTTY's registered window message, and the callsign capture switched on. *)
+(* mmttyInitialize: what the MMTTY window's OnShow did besides the launch --
+  the callsign capture switched on. *)
 procedure mmttyInitialize;
 begin
-  MMTTY.mmttyMSG := RegisterWindowMessage('MMTTY');
   MMTTY.mmttyCallProcess.cpEnable := True;
 end;
 
@@ -281,7 +220,7 @@ begin
 
 end;
 
-procedure mmttyProcessMessage(wp: integer; lp: integer);
+procedure mmttyProcessMessage(wp: PtrUInt; lp: LongWord);
 begin
   case wp of
 
@@ -289,8 +228,12 @@ begin
       begin
         if lp = 0 then
            begin
-           PTTOff;
            MMTTY.mmttyTXIsOn := False;
+           (* TR4W's radio PTT follows MMTTY's, unless MMTTY keys its own port. *)
+           if Assigned(MmttyPttChangedHook) then
+              begin
+              MmttyPttChangedHook(False);
+              end;
 
            (* Was tStartAutoCQ: the end-of-message job (auto-CQ re-arm and the
              SO2R swap) now runs from the engine's OnMessageDone. *)
@@ -299,36 +242,92 @@ begin
               MmttyTXEndedHook;
               end;
            end;
-        if lp = 1 then
+        if MmttyPttEventIsTransmit(lp) then
            begin
            MMTTY.mmttyTXIsOn := True;
+           if Assigned(MmttyPttChangedHook) then
+              begin
+              MmttyPttChangedHook(True);
+              end;
            end;
       end;
 
     TXM_HANDLE:
       begin
-        MMTTY.MMTTYEngine := lp;
-        PostMmttyMessage(RXM_HANDLE, MainWindowHandle);
+        (* The link has already answered it (RXM_HANDLE with ITS window) and
+          holds MMTTY's window; this only publishes it for the program. *)
+        MMTTY.mmttyEngine := THandle(MmttyLinkPeerWindow);
       end;
 
     TXM_CHAR:
       begin
         if Assigned(MmttyTextHook) then
            begin
-           MmttyTextHook(AnsiChar(lp), MMTTY.mmttyTXIsOn);
+           MmttyTextHook(AnsiChar(lp and $FF), MMTTY.mmttyTXIsOn);
            end;
-        mmttyProcessChar(AnsiChar(lp));
+        mmttyProcessChar(AnsiChar(lp and $FF));
         inc(MMTTY.mmttyCurrentPos);
       end;
   end;
 
 end;
 
+(* The link is gone: MMTTY's window no longer answers, or the process ended.
+  Nothing is "linked" or "transmitting" any more. *)
+procedure mmttyLinkLost;
+begin
+  MMTTY.mmttyEngine := 0;
+  MMTTY.mmttyTXIsOn := False;
+end;
+
 procedure PostMmttyMessage(Command: integer; lParam: integer);
 begin
   if MMTTY.MMTTYEngine = 0 then Exit;
-  PostMessage(MMTTY.MMTTYEngine, MMTTY.mmttyMSG, Command, lParam);
+  if not MmttyLinkPost(PtrUInt(Command), PtrInt(lParam)) then
+     begin
+     logger.Warn('[MMTTY] a message could not be posted: MMTTY''s window is gone; the link is down');
+     mmttyLinkLost;
+     end;
 end;
+
+function mmttyPrepareLaunch(aOwnsPttPort: boolean): PtrUInt;
+begin
+  mmttyLinkLost;
+  Result := MmttyLinkOpen(MMTTY_LINK_TITLE, aOwnsPttPort);
+  MMTTY.mmttyMSG := MmttyLinkMessageId;
+end;
+
+procedure mmttyProcessStarted(aProcessId: LongWord);
+begin
+  MmttyLinkProcessStarted(aProcessId);
+end;
+
+function mmttyReleaseLink(aProcessExited: boolean): boolean;
+begin
+  (* DOWN WHATEVER THE ANSWER: we are done with the program, so nothing is
+    "linked" or "transmitting" any more.  Only the UNMAPPING waits for the
+    process to have exited. *)
+  mmttyLinkLost;
+  Result := MmttyLinkClose(aProcessExited);
+end;
+
+(* The link's own words go to the program's log. *)
+procedure mmttyLinkWrites(aLevel: TMmttyLinkLogLevel; const aText: string);
+begin
+  if logger = nil then
+     begin
+     Exit;
+     end;
+  case aLevel of
+     mllError: logger.Error(aText);
+     mllWarn:  logger.Warn(aText);
+     else      logger.Info(aText);
+  end;
+end;
+
+initialization
+  MmttyLinkOnMessage := mmttyProcessMessage;
+  MmttyLinkLog := mmttyLinkWrites;
 
 {$ELSE}
 
@@ -336,10 +335,10 @@ end;
 
   Not stubs that pretend: MMTTY.mmttyEngine is left 0, which every caller
   already reads as "the engine is not running" -- the same state as a Windows
-  machine where the operator has not configured MMTTY ENGINE. So the callers
-  need no gate of their own to behave correctly here. *)
+  machine where the operator has not configured DIGITAL PROGRAM PATH.  So the
+  callers need no gate of their own to behave correctly here. *)
 
-procedure mmttyProcessMessage(wp: integer; lp: integer);
+procedure mmttyProcessMessage(wp: PtrUInt; lp: LongWord);
 begin
 end;
 
@@ -351,7 +350,20 @@ procedure mmttyInitialize;
 begin
 end;
 
+function mmttyPrepareLaunch(aOwnsPttPort: boolean): PtrUInt;
+begin
+  Result := 0;
+end;
+
+procedure mmttyProcessStarted(aProcessId: LongWord);
+begin
+end;
+
+function mmttyReleaseLink(aProcessExited: boolean): boolean;
+begin
+  Result := True;
+end;
+
 {$ENDIF}
 
 end.
-

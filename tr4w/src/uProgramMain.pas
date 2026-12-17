@@ -296,6 +296,8 @@ uses
   uCTYDAT,
   uCallSignRoutines,
   uSynTime,
+  uMmttyProtocol,
+  uMmttyLink,
   uMMTTY,
   uMmttyEngine,
   uDigitalEngineSelect,

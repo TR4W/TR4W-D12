@@ -28,6 +28,7 @@ interface
 uses
   uConfigValues,
   uMMTTY,
+  uMmttyProtocol,     // RXM_PTT and its values
 utils_text,
   VC,
   TF,
