@@ -932,7 +932,12 @@ begin
    b.ceRoverQTH := 'KIN';
    b.Callsign := 'W1AW';
    CheckTrue(a.SameBytes(b), 'the last field is compared too');
-   b.sReserved[31] := 'x';
+   (* THE LAST CHARACTER OF THE FIELD ITSELF: High(sReserved) is not available
+      on a ShortString, so this index follows its declared string[29]. It was
+      [31], which lay PAST the field in the record's tail padding; that
+      padding is placed differently on aarch64 (5.1.18's CI, 2026-12-16), so
+      the test passed on x86 and failed there. *)
+   b.sReserved[29] := 'x';
    CheckFalse(a.SameBytes(b), 'and the very last byte of sReserved');
 end;
 
