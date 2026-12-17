@@ -1233,6 +1233,15 @@ var
    spot: TSpotRecord;
 begin
    miCopySpot.Enabled    := SelectedSpot(spot);
+   (* THE CALL ABOUT TO BE DELETED IS IN THE CAPTION (NY4I, 2026-12-17, while
+     operating): "Delete selected spot (K0TG)". The spot is the one
+     MenuDeleteSpotClick will remove -- the same SelectedSpot. With none
+     selected the caption stays as it was. *)
+   miDeleteSpot.Caption  := RC_DELETESELSPOT;
+   if miCopySpot.Enabled then
+      begin
+      miDeleteSpot.Caption := TTranslateString(RC_DELETESELSPOT + ' (' + string(spot.FCall) + ')');
+      end;
    miAllBands.Checked    := Settings.BandMap.AllBands;
    miAllModes.Checked    := Settings.BandMap.AllModes;
    miDisplayCQ.Checked   := Settings.BandMap.DisplayCQ;
