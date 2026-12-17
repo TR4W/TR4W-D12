@@ -1579,6 +1579,13 @@ begin
          CheckEquals('CW Calls', d.PrefixMultsCaptionCW, who + ' on CW');
          CheckEquals('Ph Calls', d.PrefixMultsCaptionPhone, who + ' on phone');
          end
+      (* THE CWT (CWOPS): "multiply total points by the number of unique
+        callsigns worked" -- the worked call is the multiplier, so CALLS. It
+        said Prefixes until 2026-12-17. *)
+      else if ContestId(HandleOf(identities[k])) = 'CWOPS' then
+         begin
+         CheckEquals(STotalsCallsignMults, d.PrefixMultsCaption, who + ': callsign multipliers');
+         end
       (* THE MARCONI CLUB's multiplier is each member worked, on the prefix
         sheet: its row says MEMBERS. *)
       else if ContestId(HandleOf(identities[k])) = 'MCD-QSO-PARTY' then

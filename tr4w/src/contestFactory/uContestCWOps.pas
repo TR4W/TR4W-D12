@@ -129,6 +129,14 @@ type
          (M11 S3). *)
       function PrefixMultiplierKey(const aQso: ContestExchange;
                                    out aKey: PrefixMultiplierString): boolean; override;
+   protected
+      (* THE TOTALS GRID'S MULTIPLIER ROW SAYS CALLS -- see
+         TContestBase.GetTotalsDisplay. The CWT's rule (NY4I, 2026-12-17, from
+         the sponsor's scoring text): "1 point per QSO (work a station once per
+         band only) and multiply total points by the number of unique callsigns
+         worked". The multiplier is the worked callsign, so the row said
+         'Prefixes' for want of a statement. A LABEL ONLY. *)
+      function GetTotalsDisplay: TTotalsDisplay; override;
    public
       (* WHAT THE EXCHANGE CARRIES -- see TContestBase.ExchangeCarriesDomesticQTH
          and its neighbours (M11 S9d). *)
@@ -604,6 +612,14 @@ function TContestCWOps.PrefixMultiplierKey(const aQso: ContestExchange;
 begin
    aKey := aQso.Callsign;
    Result := True;
+end;
+
+function TContestCWOps.GetTotalsDisplay: TTotalsDisplay;
+begin
+   Result := inherited GetTotalsDisplay;
+   Result.PrefixMultsCaption := STotalsCallsignMults;
+   Result.PrefixMultsCaptionCW := 'CW Calls';
+   Result.PrefixMultsCaptionPhone := 'Ph Calls';
 end;
 
 function TContestCWOps.CallHistoryFields: TCallHistoryFields;
