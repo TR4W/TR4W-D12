@@ -41,6 +41,12 @@ rename this "## Unreleased" to "### X.X.X (YYYY-MM-DD) — HANDLE", move it unde
 appropriate month group below, and bump tr4w/src/Version.pas to match.
 -->
 
+### 5.1.19 (2026-12-16) - NY4I
+
+Includes everything under 5.1.18 below; the `v5.1.18` tag was built and left as a draft release, never published, and is not moved.
+
+- **Test fix (`uTestLogBinaryFile`):** `TestSameBytesComparesBytesNotText` wrote `sReserved[31]`, past the end of `string[29]` (the club-member flag took a byte in 5.1.18), into the record's tail padding. aarch64 places that padding differently, so the macOS (aarch64) and Raspberry Pi gates each failed 1 of about 721,000 tests in the 5.1.18 run, while Windows and x86 passed. It now writes `sReserved[29]`. No product code changed. Commit `66feb5850`.
+
 ### 5.1.18 (2026-12-16) - NY4I
 
 Covers everything since the 5.1.17 tag. The 5.1.17 section below is repeated in RELEASE_NOTES.md,

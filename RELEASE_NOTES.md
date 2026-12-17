@@ -48,6 +48,10 @@ user-facing — no file paths or source-level jargon.
 
 ## 5.1.x — December 2026
 
+### 5.1.19 (2026-12-16) - NY4I
+
+- Includes everything listed under 5.1.18 below. 5.1.18 was never published: its Apple silicon Mac and Raspberry Pi builds failed one internal check, which is fixed here. Nothing else changed.
+
 ### 5.1.18 (2026-12-16) - NY4I
 
 #### Upgrading
