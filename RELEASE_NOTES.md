@@ -48,6 +48,73 @@ user-facing — no file paths or source-level jargon.
 
 ## 5.1.x — December 2026
 
+### 5.1.18 (2026-12-16) - NY4I
+
+#### Upgrading
+
+- **This release changes the log format (version 17) and the multi-op protocol (version 9). A log
+  opened here can no longer be opened by 5.1.16 or earlier. On a multi-op network every station and
+  the server must run 5.1.18.** Back up any log you may want to open in an older version.
+
+#### New contests
+
+- **BARTG HF RTTY** and the **BARTG January Sprint**.
+
+#### CW
+
+- CW on DTR or RTS is now even when the radio is polled on the same serial port (K4, IC-9700 and
+  others). Before, dots and spaces could vary by up to 20 ms.
+- The CPU keyer follows the program's speed. A new CW TIMING LOG setting records each element's timing.
+
+#### Digital (RTTY)
+
+- Digital messages: new RTTY message shapes, and Enter sends them in Digital. A new Digital window
+  shows the received text, and a click puts a call or exchange into the entry window. fldigi can be
+  the digital engine.
+- The RTTY contests now log RTTY correctly, and Cabrillo writes RY. ARRL RTTY Roundup counts 80 to 10 m.
+
+#### Contests
+
+- **ARRL 10 Meter:** a /MM station sends its ITU region, and the region is a multiplier.
+- **CWT:** name and member number, or name and state, province or country, are checked; a name-only
+  entry from a DX station is accepted.
+- **PCC:** the club member's mark is its own field, and cut numbers (5NN) are accepted.
+- **Gagarin Cup:** only R3HP can send CG and only U4MIR can send CV; both count double.
+- **WW Digi, Stew Perry, Makrothen, European VHF, Tesla:** distances and points follow the sponsor's rules.
+- **Croatian DX, WAG, DARC 10 Meter, DARC Christmas, Arktika Spring, RDAC, LABRE, Virginia QSO Party,
+  ARRL DX:** exchange checks and multipliers follow the sponsor's rules.
+- **Marconi Club QSO Party Day:** Cabrillo follows the club's template; a blank EMAIL makes the export
+  wait and ask.
+- TOEC is listed as an inactive contest.
+
+#### Logs and files
+
+- A header tag with no value is no longer written to Cabrillo or ADIF. Grid squares are written in
+  capitals.
+- RI1F and RI1AN calls are no longer counted as Russia.
+
+#### Usability
+
+- Help > Send support files zips your log, settings and CW timing files and opens an email.
+- Dialogs are kept on the screen. Radio, profile and cluster lists are sorted.
+- A radio or TCI link that goes away is noticed in seconds.
+- Program messages can be imported from an earlier contest log.
+- Swedish: the translation was reviewed and corrected by Peter SM6FPC.
+
+#### Also new since 5.1.16
+
+5.1.17 was never the download-page release, so its changes are repeated here.
+
+- **Marconi Club A.R.I. Loano QSO Party Day** is a new contest. The log column is headed **Mem #**, and
+  each member counts once per band. Download the member list with the Help-menu call history download.
+- New station value **MY MEMBER NO**, kept with each QSO and editable in Edit QSO. PCC and Arktika
+  Spring send your club number only when it is stated for that contest.
+- **ARRL 10 Meter:** a number typed for a W, VE or XE station is refused, because they send a state or
+  province.
+- A greeting is sent only when the name is known. Correcting a call and pressing Enter refills the
+  exchange for the corrected call.
+- A read-only tr4w.json is reported at start-up, and TR4W offers to make it writable.
+
 ### 5.1.17 (2026-12-11) - NY4I
 
 #### New contest

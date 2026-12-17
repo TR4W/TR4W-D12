@@ -41,6 +41,142 @@ rename this "## Unreleased" to "### X.X.X (YYYY-MM-DD) — HANDLE", move it unde
 appropriate month group below, and bump tr4w/src/Version.pas to match.
 -->
 
+### 5.1.18 (2026-12-16) - NY4I
+
+Covers everything since the 5.1.17 tag. The 5.1.17 section below is repeated in RELEASE_NOTES.md,
+because 5.1.16 is the last release marked Latest.
+
+#### Upgrading: log schema 17 and multi-op protocol 9 (`uLogSchema`, `uLogDatabase`, `uLogRepository`, `uQsoColumns`, `uNetHello`, `uServerWireStore`, `uADIF`, `VC`)
+
+- Log schema **16** (ARRL 10 /MM region, `qso.region`) and **17** (`qso.rcvd_is_club_member`).
+  5.1.16 refuses a log upgraded here. `docs/LOG_SCHEMA.md` is current.
+- Multi-op protocol **8** (region on the wire) then **9** (`rcvd_is_club_member`): 93 wire columns;
+  `NET_PROTOCOL_VERSION` 9; `uServerWireStore` 4. `test/wire/columns.json` and `golden_vectors.json`
+  regenerated with `make_vectors.py`; `tools/netprobe` speaks 9. **TR4WServerPy (separate repo) is
+  still on protocol 7 and needs protocol 9 and two trailing numeric columns.**
+- `ContestExchange.RcvdIsClubMember: Boolean` takes a byte of `sReserved` (string[30] to [29]); the
+  record stays 376 bytes, field offset 343. ADIF tag `APP_TR4W_RCVD_IS_CLUB_MEMBER`.
+
+#### CW keying on a polled CAT port (`uSerialPort`, issue 427)
+
+- **Cause:** the port was a synchronous Windows handle, which runs one operation at a time. The
+  radio thread's pending 10 ms read made the keyer's `EscapeCommFunction` (DTR/RTS) on the same handle
+  wait for the read to time out. Measured on a K4 on COM5 (CAT and Keyer DTR = CW on one port, polling
+  at 10 ms, 28 WPM): DTR call 3.7 to 6.5 ms mean, up to 20 ms; key-down and key-up error 4 to 6 ms mean.
+- **Fix:** on Windows `TSerialPort.OpenRaw` opens the device `FILE_FLAG_OVERLAPPED`; `ReadBytes` and
+  `WriteBytes` go through `WinReadTimeout` / `WinWrite` (overlapped calls that wait on their own event),
+  one lock per direction so `Close` waits for an operation in flight. Other platforms keep `SerOpen`,
+  `SerReadTimeout` and `SerWrite`. `tr4wserial` stays a verbatim FPC copy.
+- **After:** DTR call 0.18 to 0.21 ms, error about 0.5 ms mean, equal to a keyer alone on the port.
+  IC-9700 on COM7: DTR call 0.2 ms, error 0.5 ms; CAT polls and parses on both.
+- **Not `SyncObjs.TEvent`:** its `Handle` is a pointer to the RTL's own record, not a Windows handle;
+  with it every write failed ("Short write"). The event is a plain `CreateEvent`.
+- The Win32 platform baseline rises: `serial.CommAPI` 4 to 6 (`GetCommTimeouts` / `SetCommTimeouts`,
+  which `tr4wserial` cannot set without its own synchronous read) and `thread.Event` 17 to 18.
+- No unit test (an overlapped serial port needs hardware); `docs/BENCH_QUEUE.md` lists the FT-857D, a
+  WinKeyer, Kenwood, Yaesu and HamLib radios and an unplug test.
+- Earlier in the cycle: the CPU keyer follows the program's speed and opens its port low
+  (`LogK1EA`); `CW TIMING LOG` writes one `cwtiming-<UTC>.csv` per run (`uCWTimingLog`).
+
+#### RTTY and the digital interface (`uContestBase`, `uContestARRLRTTYRoundup`, `uContestBARTG*`, `uContestURCDXRTTY`, `uContestWRT`, `uContestCQWWRTTY`, `uContestKansasQP`, `uContestRusWWDigi`; issue 460, 464)
+
+- New `DigitalSubmodeIsRTTY(aExtMode)`: RTTY, reversed RTTY and a data mode with no submode
+  (`RTTY_UNRECORDED_SUBMODE = [eNoMode]`, which was always RTTY here). `eData` is for FT8 and the like.
+  Used by Roundup, BARTG RTTY and Sprint, URC DX RTTY, WRT, CQ WW RTTY, Kansas QP and Rus WW Digi.
+  `DigitalSubmodeAllowed` is unchanged (QSO parties still accept `eData*`).
+- `CabrilloModeCreditedRTTYAsRY` and a `CabrilloModeString` override write **RY** in Roundup, both BARTG
+  contests and URC DX RTTY (sponsor samples at `docs/ContestRules/URC/rules.md:137-138`).
+- ARRL RTTY Roundup: `UsesBand` 80/40/20/15/10 m, `UsesMode` Digital plus the predicate; CW, phone and
+  FT8 QSOs are X-QSOs. 'ARRL-RTTY' left the two states-its-rules ratchet lists.
+- Digital messages: engine seam, DIGITAL bank and settings, fldigi client and engine, contest-aware
+  RTTY defaults (Enter in Digital uses them), N1MM-style shapes with the exchange doubled and no DE; the
+  Digital window (tokenizer, native window, click glue, boxed received exchange, program colours), and
+  `Digital.SelectedEngine`. A digital message no longer goes to the CW-by-CAT keyer.
+- Not done: **issue 479** (live RTTY via AFSK in DATA-U/USB logs as eData/Phone; on hold). The shared
+  engine's 30-minute off-time boundary and the 24-of-30-hour cap have no seam.
+
+#### New contests (`uContestBARTGRTTY`, `uContestBARTGSprint`)
+
+- BARTG HF RTTY and the BARTG January Sprint, added by string id (WA7BNM 309 and 230); HF time keyed
+  live and required on receive. Matrix records frozen.
+
+#### Contest rulings from the received-QTH audit (issue 467)
+
+- **CWT** (`uContestCWOps`): own `ParseReceivedExchange` with `CWTDXPrefix`, `IsCWTLocation`,
+  `IsCWTMemberNumber`. Member number or name plus location (US state, DC, AK, HI, Canadian province or
+  territory, or the call's own CTY id); a DX name-only entry logs the call's prefix; member number plus
+  location, a bad location, a third word and a W/VE/KH6/KL name-only entry are refused. Two possible
+  locations read name first (`AL MA` is AL in MA). Three new resourcestrings in 21 catalogues. The
+  general `ResolveExchangeAmbiguity` design is **issue 480** (log it anyway, X-QSO until resolved).
+- **PCC** (`uContestPCC`, `uDomesticKey`): the club member's mark is the new flag; cut numbers (`5NN`,
+  `TT7`) via `CWCutNumberDigits` / `CWNumbersAsDigits` (one copy of the T/O, A, U, E, N table, also used
+  by `LookForCutNumbers`); a cut serial with the mark glued on (`TT7M`) is refused. A separate `/M` word
+  is not supported: `LookForOnDeckCall` takes any word starting with `/` first, in every contest.
+  Not done: the Edit QSO checkbox and a grid column (the grid still appends M to the number cell).
+- **Gagarin Cup** (`uContestGagarinCup`, `uMults`, `logdupe`, `logsubs2`, `postunit`): new
+  `TContestBase.MultiplierWeight` / `ContestMultiplierWeight`; CG (R3HP) and CV (U4MIR) weigh 2;
+  `ParseReceivedExchange` refuses CG from another call and CV from another call; portable R3HP/P is
+  refused; the ITU zone check uses 90, not 75. Measured: R3HP CG, UK3EDE zone 23 and U4MIR CV on
+  10 m CW score 60. Not done: totals row still says "Prefixes"; the remaining-multipliers window has no
+  weighted count.
+- **DARC 10 M**: counts the domestic countries for every entrant (`cfCountsDomesticCountries`), as the
+  sponsor's line 26 says. **WAG, DARC Christmas, Arktika Spring** (same cut-number fix), **LABRE**,
+  **New England QP** (CTCAP/CTGBR counties), **Virginia QP** (`TypedLocationWord`: a prefix or state typed
+  for a DX call is refused; the engine replaces a DX call's typed word with its country id, so the old
+  `QTHString = 'DX'` test could never be true; the same blind spot in the state-party base is
+  **issue 481**), **ARRL DX** (power word), **RDAC** (`rda.dom`, the award's list), **TOEC** (inactive),
+  **Kansas QP** and **Rus WW Digi** follow their sponsors' texts. Tests: `uTestReceivedWordRulings`,
+  `uTestGagarinCup`, `uTestPCCClubMember`, `uTestContestCWOps`, `uTestDARCExchange`,
+  `uTestRDAExchange`.
+- Matrix: 14 records re-frozen (see the commit `e0a8e6334`).
+
+#### Other contest work since 5.1.17
+
+- ARRL 10 Meter: a /MM station sends its ITU region and the region is a multiplier; the region has its
+  own Edit QSO 'Contest Specific' frame and a REG grid column; ADIF import; Prefix no longer holds R3;
+  'Regions' on the totals row (`uContestARRL10`, schema 16).
+- Distance contests on one sphere with the centre of the square: WW Digi points by the sponsor's rule
+  (4-character squares), a WSJT-X QSO with no grid is ZZ00 and imported grids score; Stew Perry power
+  factor on the final score; Tesla (the sponsor's 3600-4800 km tier is a typo for 3601-4800); European
+  VHF by the IARU Region 1 rule (truncated km + 1, the dead European distance routine removed);
+  Makrothen by its rules (6378.16 km, rounded down, CQ word MAK).
+- Croatian DX: ITU zones, a 9A call starts with a blank exchange and offers no zone need.
+- Marconi Day Cabrillo 3.0 fixed columns, `CATEGORY-TRANSMITTER: ONE`, a blank EMAIL makes the export
+  wait; `docs` has the knowledge-transfer document for D7.
+- Every contest states its log grid columns and its category mode; the base has no answer
+  . A WRT state check uses `naqp.dom` and counts no multiplier.
+- A test that every contest with a QTH refuses an invalid one (`uTestInvalidQTHRefused`), and an audit
+  CSV and summary (`docs/CONTEST_QTH_REFUSAL_AUDIT.md`, regenerate rather than edit).
+
+#### Cabrillo, ADIF, callsigns (`uADIF`)
+
+- A header tag with no value is not written; every written grid is in capitals (Cabrillo
+  `GRID-LOCATOR`, ADIF `GRIDSQUARE` and `MY_GRIDSQUARE`, the scoreboard `<grid6>`).
+- RI1F and RI1AN calls are no longer folded into Russia. R1FJ still resolves to Russia (the cty.dat alias list lacks it).
+
+#### Usability, network and tooling
+
+- Help > Send support files: zips the log, settings, CW timing files and a safe copy of the database,
+  and opens an email that gives the zip's complete path.
+- A modal dialog is capped to the work area and slid fully on screen (issue 465). **Issue 483**: the
+  export dialogs still open off-screen on one laptop. **Issue 482**: header fonts and clipped rows.
+- Preferences: radios, station profiles and the cluster server list are sorted. **Issue 485**: the
+  Preferences search does not find the radio editor's settings (Poll this radio, poll rate, keyer port).
+- A K4 network link drops after 5 s of silence; a pulled TCI cable is noticed in about 10 s (issue 455).
+- Program messages: import from an earlier contest log (issue 461, part 1).
+- The SCP strip loses its default sunken frame; the Digital window wraps at the pane width.
+- Swedish catalogue merged from the translator's file (SM6FPC): 2,245 entries taken, 41 kept machine
+  text where he left English fuzzy, 20 not taken (lost accelerators, line breaks, two pasted-over
+  strings); `TC_TRANSLATION_AUTHOR` credits him. New contest messages are fuzzy in all 21 catalogues.
+- Matrix: BARTG-RTTY and BARTG-SPRINT frozen; 13 records re-frozen; FISTS, QCWA, QCWA_GOLDEN, WWDIGI
+  re-frozen with their causes; `docs/BENCH_QUEUE.md` gains the serial-port items.
+
+#### Known and open
+
+- A PrefsLayout unit check failed 55 assertions once in a full build and did not repeat; cause not found.
+- The Gagarin totals row and weighted remaining-multipliers window; the PCC Edit QSO checkbox and grid
+  column; issues 479, 480, 481, 482, 483, 484 (minitour), 485.
+
 ### 5.1.17 (2026-12-11) - NY4I
 
 #### Marconi Day and club member numbers (`uContestMarconiClubQP`, `uQsoMyFacts`, `uLogSchema`, `uLogRepository`, `uContestBase`)
