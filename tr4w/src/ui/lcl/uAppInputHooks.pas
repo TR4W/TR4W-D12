@@ -182,6 +182,17 @@ begin
                                           (ssAlt in Shift)  or (Key = VK_MENU)));
      end;
 
+  (* PREFERENCES AND THE RADIO EDITOR OWN THE KEYBOARD (NY4I, 2026-12-17).
+    Enter in the Preferences search box sent F1's CW message. The key goes to
+    the focused control and no accelerator is dispatched -- see
+    uEditingKeys.FormClassOwnsTheKeyboard. Placed after the function-key
+    labels so those still follow Ctrl and Alt, and before every dispatch. *)
+  if (Screen.ActiveCustomForm <> nil) and
+     FormClassOwnsTheKeyboard(Screen.ActiveCustomForm.ClassType) then
+     begin
+     Exit;
+     end;
+
   // F10 IS SWALLOWED, as the loop swallowed it.  Windows treats it as "activate
   // the menu bar", which steals the keyboard from a contest operator mid-QSO.
   if Key = VK_F10 then

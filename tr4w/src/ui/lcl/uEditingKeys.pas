@@ -112,10 +112,24 @@ function KeystrokeBelongsToTheFocusedControl(const aKey: word;
                                             const aShift: TShiftState): boolean; overload;
 function KeystrokeBelongsToTheFocusedControl(var aMessage: TLMKey): boolean; overload;
 
+(* A SETTINGS OR EDITOR DIALOG OWNS THE KEYBOARD (NY4I, 2026-12-17): Enter in
+  the Preferences search box sent F1's CW message, because the application
+  key hook offers every key to the accelerator table first. Preferences and
+  the radio editor are shown modeless (Show, not ShowModal), so the "a modal
+  form owns the keyboard" guard never covered them. While one has focus NO
+  accelerator reaches the main window -- Enter, F-keys, Alt-keys, all of it.
+  Operating windows (band map, dupe sheets, stations) are NOT here: they keep
+  the accelerators on purpose.
+
+  Asked of a CLASS so a test can answer it without building the form. *)
+function FormClassOwnsTheKeyboard(const aClass: TClass): boolean;
+
 implementation
 
 uses
    Forms,            (* Screen, GetParentForm, KeyDataToShiftState *)
+   uPrefsForm,       (* TPrefsForm *)
+   uRadioEditForm,   (* TRadioEditForm *)
    LCLType,          (* VK_PRIOR, VK_NEXT *)
    StdCtrls,         (* TCustomEdit, TCustomComboBox -- what "the operator is
                        typing in a field" means, asked of the control rather
@@ -423,6 +437,13 @@ begin
                    + 'STANDARD EDIT KEYS is on',
                    [Char(aKey), aFocused.ClassName, owner.Name]);
       end;
+end;
+
+function FormClassOwnsTheKeyboard(const aClass: TClass): boolean;
+begin
+   Result := (aClass <> nil) and
+             (aClass.InheritsFrom(TPrefsForm) or
+              aClass.InheritsFrom(TRadioEditForm));
 end;
 
 function KeystrokeBelongsToTheFocusedControl(const aKey: word;

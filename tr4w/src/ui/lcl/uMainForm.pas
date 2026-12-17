@@ -5172,6 +5172,40 @@ begin
    SetLength(GHiddenWithMain, 0);
 end;
 
+{$IFDEF WINDOWS}
+function RaiseNativeDialogWindow(aWindow: HWND; aParam: LPARAM): WINBOOL; stdcall;
+var
+   cls: array[0..15] of AnsiChar;
+begin
+   Result := True;
+   if IsWindowVisible(aWindow) and
+      (GetClassNameA(aWindow, @cls[0], SizeOf(cls)) > 0) and
+      (StrComp(PAnsiChar(@cls[0]), '#32770') = 0) then
+      begin
+      Windows.SetForegroundWindow(aWindow);
+      end;
+end;
+{$ENDIF}
+
+(* A NATIVE MESSAGE BOX MUST NOT BE LEFT BEHIND THE MAIN WINDOW (NY4I,
+  2026-12-17). ShowMessage and MessageDlg are the widget set's own message
+  box, not a TForm, so Screen.GetCurrentModalForm does not see one and the
+  activation raise above ran straight over it: the main window was raised
+  last and covered the box, which the operator then could not reach -- and
+  the program sits inside its modal loop until it is answered. After the
+  raise, every visible message box of this program is raised again.
+
+  WHY A RAW CALL: the LCL gives no handle, list or event for these boxes, and
+  they are Win32 dialogs (class #32770) by construction. Windows only; the
+  other widget sets own their dialogs' stacking. *)
+procedure RaiseNativeDialogs;
+begin
+   {$IFDEF WINDOWS}
+   Windows.EnumThreadWindows(Windows.GetCurrentThreadId,
+                             @RaiseNativeDialogWindow, 0);
+   {$ENDIF}
+end;
+
 procedure TActivationRaiser.ApplicationActivated(Sender: TObject);
 begin
    (* ONE QUEUED RAISE AT A TIME. QueueAsyncCall RAISES on a shut-down queue
@@ -5255,6 +5289,9 @@ begin
    (* LAST, so it is above all of them. Its activation runs MainFormActivate,
      which puts the caret in the call or exchange field. *)
    TR4WMainForm.BringToFront;
+
+   (* AND ANY MESSAGE BOX ABOVE THE LOT -- it would otherwise sit behind. *)
+   RaiseNativeDialogs;
 
    (* WHY IT FIRED AND HOW MUCH IT DID (issue 219). Every raise is one
      BringToFront -- one activation -- per window, so the count is the number

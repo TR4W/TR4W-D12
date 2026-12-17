@@ -38,7 +38,7 @@ interface
 
 uses
    SysUtils, Classes, Controls, Forms, StdCtrls, Grids, ComCtrls, LCLType,
-   uTR4WTestFramework, uEditingKeys;
+   uTR4WTestFramework, uEditingKeys, uPrefsForm, uRadioEditForm, uMainForm;
 
 type
    TEditingKeysTests = class(TTestCase)
@@ -52,6 +52,7 @@ type
       procedure Test_AScrollableControlKeepsThePageKeys;
       procedure Test_ThePageKeysAreNotGatedOnTheSetting;
       procedure Test_EnterOnAButtonOutsideTheMainWindowIsTheButtons;
+      procedure Test_SettingsAndEditorDialogsOwnTheKeyboard;
    public
       procedure RunAllTests; override;
    end;
@@ -374,8 +375,29 @@ begin
    end;
 end;
 
+(* NY4I, 2026-12-17: Enter in the Preferences search box sent the F1 CW
+  message. The hook skips every accelerator while Preferences or the radio
+  editor has focus; an operating window or the main window keeps them. The
+  hook's call is a one-line delegation to this predicate. *)
+procedure TEditingKeysTests.Test_SettingsAndEditorDialogsOwnTheKeyboard;
+begin
+   BeginTest('Test_SettingsAndEditorDialogsOwnTheKeyboard');
+
+   CheckTrue(FormClassOwnsTheKeyboard(TPrefsForm),
+             'Preferences owns the keyboard');
+   CheckTrue(FormClassOwnsTheKeyboard(TRadioEditForm),
+             'the radio editor owns the keyboard');
+   CheckFalse(FormClassOwnsTheKeyboard(TForm),
+              'an ordinary form does not');
+   CheckFalse(FormClassOwnsTheKeyboard(TTR4WMainForm),
+              'the main window never does -- it is where the accelerators go');
+   CheckFalse(FormClassOwnsTheKeyboard(nil),
+              'no form, no claim');
+end;
+
 procedure TEditingKeysTests.RunAllTests;
 begin
+   Test_SettingsAndEditorDialogsOwnTheKeyboard;
    Test_TheKeystrokeHalfIsCtrlAndFourLetters;
    Test_TheSettingGatesAFieldOnAnotherForm;
    Test_TheMainWindowIsNeverAffected;

@@ -112,6 +112,7 @@ type
    private
       FItems: TObjectList<TSettingBinding>;
       FHelp: TCommandHelp;
+      FFirstRefused: TWinControl;
 
       (* THE HOVER TEXT AND THE ACCESSIBLE NAME, set here because every bound
         control passes through Bind -- the designed panels' hand-written
@@ -137,6 +138,11 @@ type
         listing each -- reported together rather than one dialog per field,
         which is what makes a panel of thirty settings usable. }
       function SaveAll(out aErrors: string): boolean;
+
+      (* THE CONTROL OF THE FIRST BINDING THE LAST SaveAll REFUSED, or nil when
+        it refused none (NY4I, 2026-12-17: put the cursor in the field with the
+        error). Not owned; the form owns the control. *)
+      property FirstRefusedControl: TWinControl read FFirstRefused;
 
       function Count: integer;
 
@@ -586,6 +592,7 @@ var
 begin
    Result := True;
    aErrors := '';
+   FFirstRefused := nil;
 
    // EVERY binding is attempted, not stopped at the first refusal.  A panel of
    // thirty settings that reported one problem per visit would take thirty
@@ -597,6 +604,10 @@ begin
          begin
          Result := False;
          aErrors := aErrors + err + sLineBreak;
+         if FFirstRefused = nil then
+            begin
+            FFirstRefused := b.Control;
+            end;
          end;
       end;
 end;

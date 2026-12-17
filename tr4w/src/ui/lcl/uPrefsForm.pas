@@ -2820,6 +2820,22 @@ begin
          begin
          ShowMessage(TC_THESEENTRIESWEREACCEPTEDBEENSAVED
                      + sLineBreak + sLineBreak + bindErrors);
+         (* THE DIALOG STAYS OPEN (NY4I, 2026-12-17). It used to carry on, return
+           True and let OK close Preferences over the entry it had just
+           refused: a blank Weight was reported, the window vanished, and
+           there was no chance to correct it. The accepted values are live
+           already; the next OK or Apply saves everything, this entry with it.
+           aError stays '' because the box above has said it, and the callers
+           show a non-empty aError. *)
+         aError := '';
+         Result := False;
+         (* AND THE CURSOR GOES INTO THE FIELD THAT WAS REFUSED, on its own
+           page (NY4I, 2026-12-17), the first one when there are several. *)
+         if FBindings.FirstRefusedControl <> nil then
+            begin
+            FocusControlOnItsSection(FBindings.FirstRefusedControl);
+            end;
+         Exit;
          end;
       end;
 
@@ -11298,7 +11314,10 @@ begin
 
    if not SaveStore(err) then
       begin
-      ShowMessage(err);
+      if err <> '' then
+         begin
+         ShowMessage(err);
+         end;
       Exit;
       end;
 
@@ -11402,7 +11421,10 @@ begin
    // come up on the previously active profile.
    if not SaveStore(err) then
       begin
-      ShowMessage(err);
+      if err <> '' then
+         begin
+         ShowMessage(err);
+         end;
       Exit;
       end;
 
