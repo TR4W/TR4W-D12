@@ -53,6 +53,7 @@ type
       procedure Test_CWTBadLocationIsRefused;
       procedure Test_CWTTwoLocationsAreReadNameFirst;
       procedure Test_CWTMemberNumberAndLocationIsRefused;
+      procedure Test_CWTAdifWritesNoQTH;
       (* aExch from aCall is TAKEN, with this name and logged location. *)
       procedure CheckTaken(const aCall: string; const aExch: string;
                            const aName: string; const aQTH: string);
@@ -68,6 +69,7 @@ uses
    VC,
    uContestBase,
    uContestRegistry,
+   uADIF,               (* EmitADIFRecord, ImportADIFFromString *)
    (* ActiveContest. *)
    uContestFactory,
    uAppStrings,
@@ -264,8 +266,61 @@ begin
    end;
 end;
 
+(* THE ADIF NEVER CARRIES A QTH FOR THE CWT (NY4I, 2026-12-17, from his own
+   export: <QTH:4>2891, <QTH:1>I). A member number is the application field, a
+   US state or Canadian province is STATE, a DX prefix is nothing (DXCC says
+   the country, and PFX is the WPX prefix). The import reads the slot back
+   from SRX_STRING, so a re-import loses nothing. *)
+procedure TContestCWOpsTests.Test_CWTAdifWritesNoQTH;
+var
+   rx: ContestExchange;
+   adif: string;
+   records: TContestExchangeArray;
+begin
+   BeginTest('Test_CWTAdifWritesNoQTH');
+   CheckTrue(LoadCountryFile, 'cty.dat loads');
+   BeginSession;
+   try
+      CheckTrue(Enter('W1AW', 'TOM 1234', rx), 'member taken');
+      rx.ceContest := ContestHandleOf(CWOPS);
+      adif := EmitADIFRecord(rx);
+      CheckEquals(0, Pos('<QTH', adif), 'a member: no QTH');
+      CheckEquals(0, Pos('<STATE', adif), 'a member: no STATE');
+      CheckTrue(Pos('<APP_TR4W_CWOPS_MEMBER:4>1234', adif) > 0, 'a member: the number');
+      CheckTrue(Pos('<NAME:3>TOM', adif) > 0, 'a member: the name');
+
+      CheckTrue(Enter('W1AW', 'TOM FL', rx), 'US non-member taken');
+      rx.ceContest := ContestHandleOf(CWOPS);
+      adif := EmitADIFRecord(rx);
+      CheckEquals(0, Pos('<QTH', adif), 'a US state: no QTH');
+      CheckTrue(Pos('<STATE:2>FL', adif) > 0, 'a US state: STATE');
+      CheckEquals(0, Pos('APP_TR4W_CWOPS_MEMBER', adif), 'a US state: no member number');
+
+      CheckTrue(Enter('G3EDG', 'BOB G', rx), 'DX non-member taken');
+      rx.ceContest := ContestHandleOf(CWOPS);
+      adif := EmitADIFRecord(rx);
+      CheckEquals(0, Pos('<QTH', adif), 'a DX prefix: no QTH');
+      CheckEquals(0, Pos('<STATE', adif), 'a DX prefix: no STATE');
+      CheckEquals(0, Pos('<PFX', adif), 'a DX prefix: no PFX');
+      CheckEquals(0, Pos('APP_TR4W_CWOPS_MEMBER', adif), 'a DX prefix: no member number');
+
+      (* The re-import: the slot is the last word of SRX_STRING. *)
+      CheckEquals(1, ImportADIFFromString(
+         '<CALL:4>OK5O <CONTEST_ID:9>CWOPS-CWT <NAME:4>RUDA <SRX_STRING:9>RUDA 2891 <EOR>',
+         records), 'one record');
+      CheckEquals('2891', string(records[0].QTHString), 'import: member number back');
+      CheckEquals(1, ImportADIFFromString(
+         '<CALL:6>IK2CLB <CONTEST_ID:9>CWOPS-CWT <NAME:5>MARCO <SRX_STRING:7>MARCO I <EOR>',
+         records), 'one record');
+      CheckEquals('I', string(records[0].QTHString), 'import: DX prefix back');
+   finally
+      RestoreSession;
+   end;
+end;
+
 procedure TContestCWOpsTests.RunAllTests;
 begin
+   Test_CWTAdifWritesNoQTH;
    Test_CWTMemberSendsNameAndNumber;
    Test_CWTNonMemberSendsStateOrProvince;
    Test_CWTDXNonMemberSendsItsPrefix;

@@ -86,6 +86,7 @@ uses
    uContestStateQSOPartyBase,
    (* TContestGeneralQSO -- the one non-party that writes a STATE. *)
    uContestGeneralQSO,
+   uContestCWOps,
    (* ContestsToWalk -- the invariants walk the registry (Q108 S1). *)
    uTestRegisteredContests,
    (* HostStateCodes, ShippedCountyKeys, HostIsCanadian -- a party's host,
@@ -1082,6 +1083,15 @@ begin
             QSO's free-form exchange stores the state the station sent, and
             it is written when ADIF allows it for the call's DXCC --
             uTestRSTWordReading.Test_GeneralQSOTypedStateIsTheADIFState. *)
+         CheckEquals('CT', GetADIFStateForQSO(PartyQSO(HandleOf(identity), 'CT', 'Ct', 'K')),
+                     ContestWho(identity) + ': the typed state is the STATE');
+         end
+      else if identity is TContestCWOps then
+         begin
+         (* THE SECOND NON-PARTY THAT WRITES A STATE (NY4I, 2026-12-17): the
+            CWT's location slot holds a state or province for a non-member,
+            and it is the ADIF STATE rather than QTH -- ADIF's QTH is a
+            city. A member number or a DX prefix is no state. *)
          CheckEquals('CT', GetADIFStateForQSO(PartyQSO(HandleOf(identity), 'CT', 'Ct', 'K')),
                      ContestWho(identity) + ': the typed state is the STATE');
          end

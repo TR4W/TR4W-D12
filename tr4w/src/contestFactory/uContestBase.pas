@@ -3912,6 +3912,15 @@ type
       function EmitADIFReportFields(const aQso: ContestExchange): string; virtual;
       function EmitADIFReceivedFields(const aQso: ContestExchange): string; virtual;
 
+      (* WHERE THE QTH SLOT GOES IN THE ADIF (NY4I, 2026-12-17: ADIF's QTH is a
+         city, and the CWT's slot holds a member number, a state or a DX
+         prefix). Asked by EmitADIFReceivedFields only for a contest that
+         declares QTH and holds one. The base writes it as the ADIF QTH tag,
+         which is right for every contest whose QTH IS a place; a contest whose
+         slot holds something else overrides this and writes the right tag, or
+         nothing. *)
+      function ADIFReceivedQTHFields(const aQso: ContestExchange): string; virtual;
+
       (* THE CONTEST INTERPRETS AN IMPORTED ADIF RECORD -- M5a, 2026-10-01.
 
          The other half of EmitADIFContestFields: export turns the QSO into
@@ -9106,6 +9115,13 @@ begin
              EmitADIFField('RST_RCVD', IntToStr(aQso.RSTReceived));
 end;
 
+function TContestBase.ADIFReceivedQTHFields(const aQso: ContestExchange): string;
+begin
+   (* A deliberate, documented default: the slot is a place -- see the
+      declaration. *)
+   Result := EmitADIFField('QTH', string(aQso.QTHString));
+end;
+
 function TContestBase.EmitADIFReceivedFields(const aQso: ContestExchange): string;
 var
    declared: ExchangeInformationRecord;
@@ -9123,7 +9139,7 @@ begin
    if declared.QTH and
       held.QTH then
       begin
-      Result := Result + EmitADIFField('QTH', string(aQso.QTHString));
+      Result := Result + ADIFReceivedQTHFields(aQso);
       end;
 
    if declared.Precedence and

@@ -76,6 +76,7 @@ uses
    VC,
    uContestBase,
    uContestRegistry,
+   uContestCWOps,
    uADIF,
    uTestRegisteredContests,
    uTestContestObjects,
@@ -175,7 +176,10 @@ begin
          whatever the exchange declares. *)
       names.Add('RST_SENT');
       names.Add('RST_RCVD');
-      if declared.QTH then
+      (* THE CWT DECLARES A QTH SLOT BUT NEVER WRITES THE ADIF QTH TAG (NY4I,
+         2026-12-17): its slot is a member number, a state or a DX prefix, and
+         ADIF's QTH is a city. See TContestCWOps.ADIFReceivedQTHFields. *)
+      if declared.QTH and not (aContest is TContestCWOps) then
          begin
          names.Add('QTH');
          end;

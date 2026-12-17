@@ -88,6 +88,11 @@ type
       procedure WriteDefaultExchangeMessages(aMessages: TExchangeMessageWriters); override;
       function GetADIFSentExchange(const aMy: TMyStationExchange;
                                    const aQso: ContestExchange): string; override;
+      (* THE QTH SLOT HOLDS A MEMBER NUMBER, A STATE OR PROVINCE, OR A DX
+         PREFIX, NEVER A CITY (NY4I, 2026-12-17), so the ADIF QTH is never
+         written -- see ADIFReceivedQTHFields. *)
+      function ADIFReceivedQTHFields(const aQso: ContestExchange): string; override;
+      function ADIFWorkedStationState(const aQso: ContestExchange): string; override;
       function GetCabrilloSentExchange(const aMy: TMyStationExchange;
                                        const aQso: ContestExchange;
                                        const aCtx: TCabrilloQSOContext): string; override;
@@ -448,8 +453,78 @@ end;
 procedure TContestCWOps.ApplyADIFImport(const aTemps: TADIFRecordTemps;
                                         const aSession: TADIFImportSession;
                                         var aExch: ContestExchange);
+var
+   lastBlank: integer;
+   lastWord: string;
+   exchText: string;
 begin
+   (* OUR OWN EXPORT NO LONGER WRITES A QTH TAG (ADIFReceivedQTHFields), so
+      the slot comes back from the exchange: SRX_STRING is 'NAME SLOT', and
+      its last word is what was logged -- a member number, a state or
+      province, a DX prefix. A QTH tag from another logger wins. *)
+   if aExch.QTHString = '' then
+      begin
+      exchText := Trim(string(aExch.ExchString));
+      lastBlank := Length(exchText);
+      while (lastBlank > 0) and (exchText[lastBlank] <> ' ') do
+         begin
+         Dec(lastBlank);
+         end;
+      if lastBlank > 0 then
+         begin
+         lastWord := Copy(exchText, lastBlank + 1, MaxInt);
+         aExch.QTHString := ShortString(lastWord);
+         end;
+      end;
    aExch.Age := StrToIntDef(aExch.QTHString, 0);
+end;
+
+(* A MEMBER NUMBER IS ALL DIGITS; a state, province or prefix is not. *)
+function CWTSlotIsMemberNumber(const aSlot: string): boolean;
+var
+   i: integer;
+begin
+   Result := aSlot <> '';
+   for i := 1 to Length(aSlot) do
+      begin
+      if (aSlot[i] < '0') or (aSlot[i] > '9') then
+         begin
+         Result := False;
+         Exit;
+         end;
+      end;
+end;
+
+(* ADIF's QTH is a city and nothing here is one. A member number goes to the
+   application field (ADIF names it APP_PROGRAMID_FIELDNAME); a state or
+   province goes to STATE (ADIFWorkedStationState); a DX prefix is the
+   callsign's own country, which DXCC already says, and PFX is the WPX prefix
+   by the spec. *)
+function TContestCWOps.ADIFReceivedQTHFields(const aQso: ContestExchange): string;
+var
+   slot: string;
+begin
+   slot := Trim(string(aQso.QTHString));
+   if CWTSlotIsMemberNumber(slot) then
+      begin
+      Result := EmitADIFField('APP_TR4W_CWOPS_MEMBER', slot);
+      end
+   else
+      begin
+      Result := '';
+      end;
+end;
+
+function TContestCWOps.ADIFWorkedStationState(const aQso: ContestExchange): string;
+begin
+   if CWTSlotIsMemberNumber(Trim(string(aQso.QTHString))) then
+      begin
+      Result := '';
+      Exit;
+      end;
+   (* Only a code ADIF allows for the call's own country (ARRL sections and
+      the like are not states). *)
+   Result := ADIFStateOfPartyQSO('', aQso);
 end;
 
 function TContestCWOps.GetDisplayName: string;
