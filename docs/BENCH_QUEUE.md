@@ -554,7 +554,6 @@ at what they cover; this is the list of what they cannot see.
 - [ ] **A worked station is still looked up.** Marconi Day: work a member, change band, type the same call: the MC number is prefilled.
 - [ ] **ARRL 10 and the greeting.** A W5 with a number is refused with a message; a DL with a number logs. After a refused DL exchange, the next W5 earns no DL multiplier. With no name known, a message with ~ sends no greeting.
 - [ ] **Box ticked and cleared.** New Contest, a contest with an "I am in" box: tick it, leave the row empty, clear it. OK is enabled again.
-- [ ] **Download switches it on.** MCD, USE CALL HISTORY FILE off, Help > Download call history for this contest. The setting is on afterwards, still on after a restart, and a member's call prefills MCnnn.
 
 ## Added 2026-12-10 -- MARCONI CLUB A.R.I. LOANO QSO PARTY DAY, A NEW CONTEST (issue #450; contest-factory, file-formats)
 
