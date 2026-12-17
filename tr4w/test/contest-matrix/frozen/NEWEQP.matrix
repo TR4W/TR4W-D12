@@ -168,7 +168,7 @@ imp xqso+id | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 r
 imp wsjtx | parsed=TRUE call=DL1ABC band=Band20 mode=Digital/eFT8 time=260115 121800 rst.sent=5 rst.rcvd=-5 operator=K0AAA cty=DL/28/Europe/DL1
 imp rover | parsed=TRUE call=KG1S/MON band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 qth=MON domqth=MON exch=59 MON operator=K0AAA cty=G/27/Europe/MON0
 == parse
-parse.keys = CT MA
+parse.keys = CTCAP CTGBR
 parse empty W1AW Band20/CW "" | ok=FALSE err="" token="" pending="" call=W1AW
 parse rst W1AW Band20/CW "599" | ok=FALSE err="Improper domestic QTH!! (no QTH)" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 cty=K/8/NorthAmerica/W1
 parse serial W1AW Band20/CW "123" | ok=FALSE err="Improper domestic QTH!! (no QTH)" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=123 nr.sent=1 cty=K/8/NorthAmerica/W1
@@ -214,10 +214,10 @@ parse ss.no.precedence W1AW Band20/CW "123 99 CT" | ok=FALSE err="99 is not a si
 parse ss.wrong.order W1AW Band20/CW "CT 99 A 123" | ok=FALSE err="Improper domestic QTH!! (CT not in NEQSO.dom)" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=123 nr.sent=1 cty=K/8/NorthAmerica/W1
 parse ss.no.check W1AW Band20/CW "123 A CT" | ok=FALSE err="Improper domestic QTH!! (A not in NEQSO.dom)" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=123 nr.sent=1 cty=K/8/NorthAmerica/W1
 parse ss.bad.section W1AW Band20/CW "123 A 99 XYZ" | ok=FALSE err="99 is not a signal report" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1
-parse county W1AW Band20/CW "CT" | ok=FALSE err="Improper domestic QTH!! (CT not in NEQSO.dom)" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=CT cty=K/8/NorthAmerica/W1
-parse rst.county W1AW Band20/CW "599 CT" | ok=FALSE err="Improper domestic QTH!! (CT not in NEQSO.dom)" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 cty=K/8/NorthAmerica/W1
-parse serial.county W1AW Band20/CW "123 CT" | ok=FALSE err="Improper domestic QTH!! (CT not in NEQSO.dom)" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=123 nr.sent=1 cty=K/8/NorthAmerica/W1
-parse county.line W1AW Band20/CW "599 CT/MA" | ok=FALSE err="Improper domestic QTH!! (CT not in NEQSO.dom)" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 cty=K/8/NorthAmerica/W1
+parse county W1AW Band20/CW "CTCAP" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=CTCAP domqth=CTCap dommultqth=CTCap exch=CTCAP cty=K/8/NorthAmerica/W1
+parse rst.county W1AW Band20/CW "599 CTCAP" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=CTCAP domqth=CTCap dommultqth=CTCap exch=599 CTCAP cty=K/8/NorthAmerica/W1
+parse serial.county W1AW Band20/CW "123 CTCAP" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=123 nr.sent=1 qth=CTCAP domqth=CTCap dommultqth=CTCap exch=123 CTCAP cty=K/8/NorthAmerica/W1
+parse county.line W1AW Band20/CW "599 CTCAP/CTGBR" | ok=TRUE err="" token="" pending="CTGBR" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=CTCAP domqth=CTCap dommultqth=CTCap exch=599 CTCAP/CTGBR cty=K/8/NorthAmerica/W1
 parse county.bad W1AW Band20/CW "599 ZZZ" | ok=FALSE err="Improper domestic QTH!! (ZZZ not in NEQSO.dom)" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 cty=K/8/NorthAmerica/W1
 parse oos.state K4ABC Band40/CW "599 GA" | ok=FALSE err="Improper domestic QTH!! (GA not in NEQSO.dom)" token="" pending="" call=K4ABC band=Band40 mode=CW/eNoMode freq=7025000 rst.sent=599 rst.rcvd=599 nr.sent=1 cty=K/8/NorthAmerica/K4
 parse oos.serial.state K4ABC Band40/CW "123 GA" | ok=FALSE err="Improper domestic QTH!! (GA not in NEQSO.dom)" token="" pending="" call=K4ABC band=Band40 mode=CW/eNoMode freq=7025000 rst.sent=599 rst.rcvd=123 nr.sent=1 cty=K/8/NorthAmerica/K4
@@ -486,7 +486,7 @@ imp xqso+id | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 r
 imp wsjtx | parsed=TRUE call=DL1ABC band=Band20 mode=Digital/eFT8 time=260115 121800 rst.sent=5 rst.rcvd=-5 operator=VE3AAA cty=DL/28/Europe/DL1
 imp rover | parsed=TRUE call=KG1S/MON band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 qth=MON domqth=MON exch=59 MON operator=VE3AAA cty=G/27/Europe/MON0
 == parse
-parse.keys = CT MA
+parse.keys = CTCAP CTGBR
 parse empty W1AW Band20/CW "" | ok=FALSE err="" token="" pending="" call=W1AW
 parse rst W1AW Band20/CW "599" | ok=FALSE err="Improper domestic QTH!! (no QTH)" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 cty=K/8/NorthAmerica/W1
 parse serial W1AW Band20/CW "123" | ok=FALSE err="Improper domestic QTH!! (no QTH)" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=123 nr.sent=1 cty=K/8/NorthAmerica/W1
@@ -532,10 +532,10 @@ parse ss.no.precedence W1AW Band20/CW "123 99 CT" | ok=FALSE err="99 is not a si
 parse ss.wrong.order W1AW Band20/CW "CT 99 A 123" | ok=FALSE err="Improper domestic QTH!! (CT not in NEQSO.dom)" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=123 nr.sent=1 cty=K/8/NorthAmerica/W1
 parse ss.no.check W1AW Band20/CW "123 A CT" | ok=FALSE err="Improper domestic QTH!! (A not in NEQSO.dom)" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=123 nr.sent=1 cty=K/8/NorthAmerica/W1
 parse ss.bad.section W1AW Band20/CW "123 A 99 XYZ" | ok=FALSE err="99 is not a signal report" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1
-parse county W1AW Band20/CW "CT" | ok=FALSE err="Improper domestic QTH!! (CT not in NEQSO.dom)" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=CT cty=K/8/NorthAmerica/W1
-parse rst.county W1AW Band20/CW "599 CT" | ok=FALSE err="Improper domestic QTH!! (CT not in NEQSO.dom)" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 cty=K/8/NorthAmerica/W1
-parse serial.county W1AW Band20/CW "123 CT" | ok=FALSE err="Improper domestic QTH!! (CT not in NEQSO.dom)" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=123 nr.sent=1 cty=K/8/NorthAmerica/W1
-parse county.line W1AW Band20/CW "599 CT/MA" | ok=FALSE err="Improper domestic QTH!! (CT not in NEQSO.dom)" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 cty=K/8/NorthAmerica/W1
+parse county W1AW Band20/CW "CTCAP" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=CTCAP domqth=CTCap dommultqth=CTCap exch=CTCAP cty=K/8/NorthAmerica/W1
+parse rst.county W1AW Band20/CW "599 CTCAP" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=CTCAP domqth=CTCap dommultqth=CTCap exch=599 CTCAP cty=K/8/NorthAmerica/W1
+parse serial.county W1AW Band20/CW "123 CTCAP" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=123 nr.sent=1 qth=CTCAP domqth=CTCap dommultqth=CTCap exch=123 CTCAP cty=K/8/NorthAmerica/W1
+parse county.line W1AW Band20/CW "599 CTCAP/CTGBR" | ok=TRUE err="" token="" pending="CTGBR" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=CTCAP domqth=CTCap dommultqth=CTCap exch=599 CTCAP/CTGBR cty=K/8/NorthAmerica/W1
 parse county.bad W1AW Band20/CW "599 ZZZ" | ok=FALSE err="Improper domestic QTH!! (ZZZ not in NEQSO.dom)" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 cty=K/8/NorthAmerica/W1
 parse oos.state K4ABC Band40/CW "599 GA" | ok=FALSE err="Improper domestic QTH!! (GA not in NEQSO.dom)" token="" pending="" call=K4ABC band=Band40 mode=CW/eNoMode freq=7025000 rst.sent=599 rst.rcvd=599 nr.sent=1 cty=K/8/NorthAmerica/K4
 parse oos.serial.state K4ABC Band40/CW "123 GA" | ok=FALSE err="Improper domestic QTH!! (GA not in NEQSO.dom)" token="" pending="" call=K4ABC band=Band40 mode=CW/eNoMode freq=7025000 rst.sent=599 rst.rcvd=123 nr.sent=1 cty=K/8/NorthAmerica/K4
@@ -802,7 +802,7 @@ imp xqso+id | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 r
 imp wsjtx | parsed=TRUE call=DL1ABC band=Band20 mode=Digital/eFT8 time=260115 121800 rst.sent=5 rst.rcvd=-5 operator=DL1AAA cty=DL/28/Europe/DL1
 imp rover | parsed=TRUE call=KG1S/MON band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 qth=MON domqth=MON exch=59 MON operator=DL1AAA cty=G/27/Europe/MON0
 == parse
-parse.keys = CT MA
+parse.keys = CTCAP CTGBR
 parse empty W1AW Band20/CW "" | ok=FALSE err="" token="" pending="" call=W1AW
 parse rst W1AW Band20/CW "599" | ok=FALSE err="Improper domestic QTH!! (no QTH)" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 cty=K/8/NorthAmerica/W1
 parse serial W1AW Band20/CW "123" | ok=FALSE err="Improper domestic QTH!! (no QTH)" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=123 nr.sent=1 cty=K/8/NorthAmerica/W1
@@ -848,10 +848,10 @@ parse ss.no.precedence W1AW Band20/CW "123 99 CT" | ok=FALSE err="99 is not a si
 parse ss.wrong.order W1AW Band20/CW "CT 99 A 123" | ok=FALSE err="Improper domestic QTH!! (CT not in NEQSO.dom)" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=123 nr.sent=1 cty=K/8/NorthAmerica/W1
 parse ss.no.check W1AW Band20/CW "123 A CT" | ok=FALSE err="Improper domestic QTH!! (A not in NEQSO.dom)" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=123 nr.sent=1 cty=K/8/NorthAmerica/W1
 parse ss.bad.section W1AW Band20/CW "123 A 99 XYZ" | ok=FALSE err="99 is not a signal report" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1
-parse county W1AW Band20/CW "CT" | ok=FALSE err="Improper domestic QTH!! (CT not in NEQSO.dom)" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=CT cty=K/8/NorthAmerica/W1
-parse rst.county W1AW Band20/CW "599 CT" | ok=FALSE err="Improper domestic QTH!! (CT not in NEQSO.dom)" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 cty=K/8/NorthAmerica/W1
-parse serial.county W1AW Band20/CW "123 CT" | ok=FALSE err="Improper domestic QTH!! (CT not in NEQSO.dom)" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=123 nr.sent=1 cty=K/8/NorthAmerica/W1
-parse county.line W1AW Band20/CW "599 CT/MA" | ok=FALSE err="Improper domestic QTH!! (CT not in NEQSO.dom)" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 cty=K/8/NorthAmerica/W1
+parse county W1AW Band20/CW "CTCAP" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=CTCAP domqth=CTCap dommultqth=CTCap exch=CTCAP cty=K/8/NorthAmerica/W1
+parse rst.county W1AW Band20/CW "599 CTCAP" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=CTCAP domqth=CTCap dommultqth=CTCap exch=599 CTCAP cty=K/8/NorthAmerica/W1
+parse serial.county W1AW Band20/CW "123 CTCAP" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=123 nr.sent=1 qth=CTCAP domqth=CTCap dommultqth=CTCap exch=123 CTCAP cty=K/8/NorthAmerica/W1
+parse county.line W1AW Band20/CW "599 CTCAP/CTGBR" | ok=TRUE err="" token="" pending="CTGBR" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 qth=CTCAP domqth=CTCap dommultqth=CTCap exch=599 CTCAP/CTGBR cty=K/8/NorthAmerica/W1
 parse county.bad W1AW Band20/CW "599 ZZZ" | ok=FALSE err="Improper domestic QTH!! (ZZZ not in NEQSO.dom)" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 cty=K/8/NorthAmerica/W1
 parse oos.state K4ABC Band40/CW "599 GA" | ok=FALSE err="Improper domestic QTH!! (GA not in NEQSO.dom)" token="" pending="" call=K4ABC band=Band40 mode=CW/eNoMode freq=7025000 rst.sent=599 rst.rcvd=599 nr.sent=1 cty=K/8/NorthAmerica/K4
 parse oos.serial.state K4ABC Band40/CW "123 GA" | ok=FALSE err="Improper domestic QTH!! (GA not in NEQSO.dom)" token="" pending="" call=K4ABC band=Band40 mode=CW/eNoMode freq=7025000 rst.sent=599 rst.rcvd=123 nr.sent=1 cty=K/8/NorthAmerica/K4

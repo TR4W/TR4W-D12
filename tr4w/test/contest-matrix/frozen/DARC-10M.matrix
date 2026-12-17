@@ -30,6 +30,7 @@ memory.cw.ex.AltF3 =
 memory.cw.ex.AltF4 = 
 setting.CONTEST NAME = DARC-10M
 setting.CONTEST = DARC-10M
+setting.COUNT DOMESTIC COUNTRIES = TRUE
 setting.DEBUG LOG LEVEL = WARN
 setting.HAMSCORE URL DEFAULT MIGRATED = TRUE
 setting.LITERAL DOMESTIC QTH = TRUE
@@ -59,7 +60,7 @@ qso 06 K4ABC Band160 CW/eCW full | pts=1 inhibit=FALSE mult.dom/dx/pfx/zone=TRUE
 qso 07 VE3ABC Band15 Phone/eUSB full | pts=1 inhibit=FALSE mult.dom/dx/pfx/zone=TRUE/TRUE/FALSE/FALSE cty=VE qthzone=9 cont=NorthAmerica qthpfx=VE3 pfx= dxqth=VE dommultqth=ON domqth=ON zone=4
 qso 08 XE1ABC Band10 CW/eCW full | pts=1 inhibit=FALSE mult.dom/dx/pfx/zone=FALSE/TRUE/FALSE/FALSE cty=XE qthzone=10 cont=NorthAmerica qthpfx=XE1 pfx= dxqth=XE dommultqth= domqth= zone=6
 qso 09 G3ABC Band30 CW/eCW full | pts=1 inhibit=FALSE mult.dom/dx/pfx/zone=FALSE/TRUE/FALSE/FALSE cty=G qthzone=27 cont=Europe qthpfx=G3 pfx= dxqth=G dommultqth= domqth= zone=14
-qso 10 DL1ABC Band40 Phone/eLSB full | pts=1 inhibit=FALSE mult.dom/dx/pfx/zone=FALSE/FALSE/FALSE/FALSE cty=DL qthzone=28 cont=Europe qthpfx=DL1 pfx= dxqth= dommultqth= domqth= zone=14
+qso 10 DL1ABC Band40 Phone/eLSB full | pts=1 inhibit=FALSE mult.dom/dx/pfx/zone=FALSE/TRUE/FALSE/FALSE cty=DL qthzone=28 cont=Europe qthpfx=DL1 pfx= dxqth=DL dommultqth= domqth= zone=14
 qso 11 JA1ABC Band15 CW/eCW full | pts=1 inhibit=FALSE mult.dom/dx/pfx/zone=FALSE/TRUE/FALSE/FALSE cty=JA qthzone=45 cont=Asia qthpfx=JA1 pfx= dxqth=JA dommultqth= domqth= zone=25
 qso 12 PY2ABC Band6 Phone/eUSB full | pts=1 inhibit=FALSE mult.dom/dx/pfx/zone=FALSE/TRUE/FALSE/FALSE cty=PY qthzone=15 cont=SouthAmerica qthpfx=PY2 pfx= dxqth=PY dommultqth= domqth= zone=11
 qso 13 VK2ABC Band20 CW/eCW full | pts=1 inhibit=FALSE mult.dom/dx/pfx/zone=FALSE/TRUE/FALSE/FALSE cty=VK qthzone=59 cont=Oceania qthpfx=VK2 pfx= dxqth=VK dommultqth= domqth= zone=30
@@ -105,13 +106,13 @@ QSO: 14250 PH 2026-01-15 1215 K0AAA   59  0015     KS      KH6ABC         59  01
 QSO:  3530 CW 2026-01-15 1216 K0AAA   599 0016     KS      W1AW           599 0000          
 QSO: 14250 PH 2026-01-15 1217 K0AAA   59  0017     KS      G3ABC          59  0000          
 == import
-imp export.01 | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW freq=14025000 time=260115 120100 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=101 qth=CT domqth=CT dommultqth=C operator=K0AAA id=00000000000000000000000000000001 cty=K/8/NorthAmerica/W1
-imp export.02 | parsed=TRUE call=W1AW band=Band20 mode=Phone/eUSB freq=14250000 time=260115 120200 rst.sent=59 rst.rcvd=59 nr.sent=2 nr.rcvd=102 qth=CT domqth=CT dommultqth=C operator=K0AAA id=00000000000000000000000000000002 cty=K/8/NorthAmerica/W1
-imp export.03 | parsed=TRUE call=W1AW band=Band2 mode=Phone/eFM freq=146520000 time=260115 120300 rst.sent=599 rst.rcvd=599 nr.sent=3 nr.rcvd=103 qth=CT domqth=CT dommultqth=C operator=K0AAA id=00000000000000000000000000000003 cty=K/8/NorthAmerica/W1
-imp export.04 | parsed=TRUE call=W1AW band=Band40 mode=Digital/eRTTY freq=7080000 time=260115 120400 rst.sent=599 rst.rcvd=599 nr.sent=4 nr.rcvd=104 qth=CT domqth=CT dommultqth=C operator=K0AAA id=00000000000000000000000000000004 cty=K/8/NorthAmerica/W1
-imp export.05 | parsed=TRUE call=W1AW band=Band20 mode=Digital/eFT8 freq=14074000 time=260115 120500 rst.sent=599 rst.rcvd=599 nr.sent=5 nr.rcvd=105 qth=CT domqth=CT dommultqth=C operator=K0AAA id=00000000000000000000000000000005 cty=K/8/NorthAmerica/W1
-imp export.06 | parsed=TRUE call=K4ABC band=Band160 mode=CW/eCW freq=1830000 time=260115 120600 rst.sent=599 rst.rcvd=599 nr.sent=6 nr.rcvd=106 qth=FL domqth=FL dommultqth=F operator=K0AAA id=00000000000000000000000000000006 cty=K/8/NorthAmerica/K4
-imp export.07 | parsed=TRUE call=VE3ABC band=Band15 mode=Phone/eUSB freq=21300000 time=260115 120700 rst.sent=59 rst.rcvd=59 nr.sent=7 nr.rcvd=107 qth=ON domqth=ON dommultqth=O operator=K0AAA id=00000000000000000000000000000007 cty=VE/9/NorthAmerica/VE3
+imp export.01 | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW freq=14025000 time=260115 120100 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=101 qth=CT domqth=CT dommultqth=CT operator=K0AAA id=00000000000000000000000000000001 cty=K/8/NorthAmerica/W1
+imp export.02 | parsed=TRUE call=W1AW band=Band20 mode=Phone/eUSB freq=14250000 time=260115 120200 rst.sent=59 rst.rcvd=59 nr.sent=2 nr.rcvd=102 qth=CT domqth=CT dommultqth=CT operator=K0AAA id=00000000000000000000000000000002 cty=K/8/NorthAmerica/W1
+imp export.03 | parsed=TRUE call=W1AW band=Band2 mode=Phone/eFM freq=146520000 time=260115 120300 rst.sent=599 rst.rcvd=599 nr.sent=3 nr.rcvd=103 qth=CT domqth=CT dommultqth=CT operator=K0AAA id=00000000000000000000000000000003 cty=K/8/NorthAmerica/W1
+imp export.04 | parsed=TRUE call=W1AW band=Band40 mode=Digital/eRTTY freq=7080000 time=260115 120400 rst.sent=599 rst.rcvd=599 nr.sent=4 nr.rcvd=104 qth=CT domqth=CT dommultqth=CT operator=K0AAA id=00000000000000000000000000000004 cty=K/8/NorthAmerica/W1
+imp export.05 | parsed=TRUE call=W1AW band=Band20 mode=Digital/eFT8 freq=14074000 time=260115 120500 rst.sent=599 rst.rcvd=599 nr.sent=5 nr.rcvd=105 qth=CT domqth=CT dommultqth=CT operator=K0AAA id=00000000000000000000000000000005 cty=K/8/NorthAmerica/W1
+imp export.06 | parsed=TRUE call=K4ABC band=Band160 mode=CW/eCW freq=1830000 time=260115 120600 rst.sent=599 rst.rcvd=599 nr.sent=6 nr.rcvd=106 qth=FL domqth=FL dommultqth=FL operator=K0AAA id=00000000000000000000000000000006 cty=K/8/NorthAmerica/K4
+imp export.07 | parsed=TRUE call=VE3ABC band=Band15 mode=Phone/eUSB freq=21300000 time=260115 120700 rst.sent=59 rst.rcvd=59 nr.sent=7 nr.rcvd=107 qth=ON domqth=ON dommultqth=ON operator=K0AAA id=00000000000000000000000000000007 cty=VE/9/NorthAmerica/VE3
 imp export.08 | parsed=TRUE call=XE1ABC band=Band10 mode=CW/eCW freq=28025000 time=260115 120800 rst.sent=599 rst.rcvd=599 nr.sent=8 nr.rcvd=108 operator=K0AAA id=00000000000000000000000000000008 cty=XE/10/NorthAmerica/XE1
 imp export.09 | parsed=TRUE call=G3ABC band=Band30 mode=CW/eCW freq=10110000 time=260115 120900 rst.sent=599 rst.rcvd=599 nr.sent=9 nr.rcvd=109 operator=K0AAA id=00000000000000000000000000000009 cty=G/27/Europe/G3
 imp export.10 | parsed=TRUE call=DL1ABC band=Band40 mode=Phone/eLSB freq=7150000 time=260115 121000 rst.sent=59 rst.rcvd=59 nr.sent=10 nr.rcvd=110 operator=K0AAA id=00000000000000000000000000000010 cty=DL/28/Europe/DL1
@@ -119,20 +120,20 @@ imp export.11 | parsed=TRUE call=JA1ABC band=Band15 mode=CW/eCW freq=21025000 ti
 imp export.12 | parsed=TRUE call=PY2ABC band=Band6 mode=Phone/eUSB freq=50150000 time=260115 121200 rst.sent=59 rst.rcvd=59 nr.sent=12 nr.rcvd=112 operator=K0AAA id=00000000000000000000000000000012 cty=PY/15/SouthAmerica/PY2
 imp export.13 | parsed=TRUE call=VK2ABC band=Band20 mode=CW/eCW freq=14025000 time=260115 121300 rst.sent=599 rst.rcvd=599 nr.sent=13 nr.rcvd=113 operator=K0AAA id=00000000000000000000000000000013 cty=VK/59/Oceania/VK2
 imp export.14 | parsed=TRUE call=ZS6ABC band=Band10 mode=Phone/eUSB freq=28400000 time=260115 121400 rst.sent=59 rst.rcvd=59 nr.sent=14 nr.rcvd=114 operator=K0AAA id=00000000000000000000000000000014 cty=ZS/57/Africa/ZS6
-imp export.15 | parsed=TRUE call=KH6ABC band=Band20 mode=Phone/eUSB freq=14250000 time=260115 121500 rst.sent=59 rst.rcvd=59 nr.sent=15 nr.rcvd=115 qth=HI domqth=HI dommultqth=H operator=K0AAA id=00000000000000000000000000000015 cty=KH6/61/Oceania/KH6
+imp export.15 | parsed=TRUE call=KH6ABC band=Band20 mode=Phone/eUSB freq=14250000 time=260115 121500 rst.sent=59 rst.rcvd=59 nr.sent=15 nr.rcvd=115 qth=HI domqth=HI dommultqth=HI operator=K0AAA id=00000000000000000000000000000015 cty=KH6/61/Oceania/KH6
 imp export.16 | parsed=TRUE call=W1AW band=Band80 mode=CW/eCW freq=3530000 time=260115 121600 rst.sent=599 rst.rcvd=599 nr.sent=16 operator=K0AAA id=00000000000000000000000000000016 cty=K/8/NorthAmerica/W1
 imp export.17 | parsed=TRUE call=G3ABC band=Band20 mode=Phone/eUSB freq=14250000 time=260115 121700 rst.sent=59 rst.rcvd=59 nr.sent=17 operator=K0AAA id=00000000000000000000000000000017 cty=G/27/Europe/G3
-imp srx.rst+alpha | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 domqth=CT dommultqth=C exch=CT operator=K0AAA cty=K/8/NorthAmerica/W1
-imp srx.alpha | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 domqth=CT dommultqth=C exch=CT operator=K0AAA cty=K/8/NorthAmerica/W1
+imp srx.rst+alpha | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 domqth=CT dommultqth=CT exch=CT operator=K0AAA cty=K/8/NorthAmerica/W1
+imp srx.alpha | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 domqth=CT dommultqth=CT exch=CT operator=K0AAA cty=K/8/NorthAmerica/W1
 imp srx.rst+number | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 exch=8 operator=K0AAA cty=K/8/NorthAmerica/W1
 imp srx.number.phone | parsed=TRUE call=W1AW band=Band20 mode=Phone/eUSB freq=14250000 time=260115 121800 rst.sent=59 rst.rcvd=59 nr.rcvd=123 exch=123 operator=K0AAA cty=K/8/NorthAmerica/W1
-imp srx.none | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 qth=CT domqth=CT dommultqth=C operator=K0AAA cty=K/8/NorthAmerica/W1
-imp section.arrl_sect | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 qth=CT domqth=CT dommultqth=C exch=2A CT class=2A operator=K0AAA cty=K/8/NorthAmerica/W1
-imp section.qth-only | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 qth=EWA domqth=EWA dommultqth=E exch=1H EWA class=1H operator=K0AAA cty=K/8/NorthAmerica/W1
-imp section.dx | parsed=TRUE call=DL1ABC band=Band40 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 qth=DX domqth=DX dommultqth=D exch=1D DX class=1D operator=K0AAA cty=DL/28/Europe/DL1
-imp province | parsed=TRUE call=VE3ABC band=Band15 mode=Phone/eSSB time=260115 121800 rst.sent=59 rst.rcvd=59 domqth=ON dommultqth=O exch=ON operator=K0AAA cty=VE/9/NorthAmerica/VE3
-imp county | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 qth=MON domqth=MON dommultqth=M exch=59 MON operator=K0AAA cty=K/8/NorthAmerica/W1
-imp grid.srx | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 domqth=FN31 dommultqth=F exch=FN31 operator=K0AAA cty=K/8/NorthAmerica/W1
+imp srx.none | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 qth=CT domqth=CT dommultqth=CT operator=K0AAA cty=K/8/NorthAmerica/W1
+imp section.arrl_sect | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 qth=CT domqth=CT dommultqth=CT exch=2A CT class=2A operator=K0AAA cty=K/8/NorthAmerica/W1
+imp section.qth-only | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 qth=EWA domqth=EWA dommultqth=EWA exch=1H EWA class=1H operator=K0AAA cty=K/8/NorthAmerica/W1
+imp section.dx | parsed=TRUE call=DL1ABC band=Band40 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 qth=DX domqth=DX dommultqth=DX exch=1D DX class=1D operator=K0AAA cty=DL/28/Europe/DL1
+imp province | parsed=TRUE call=VE3ABC band=Band15 mode=Phone/eSSB time=260115 121800 rst.sent=59 rst.rcvd=59 domqth=ON dommultqth=ON exch=ON operator=K0AAA cty=VE/9/NorthAmerica/VE3
+imp county | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 qth=MON domqth=MON dommultqth=MON exch=59 MON operator=K0AAA cty=K/8/NorthAmerica/W1
+imp grid.srx | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 domqth=FN31 dommultqth=FN31 exch=FN31 operator=K0AAA cty=K/8/NorthAmerica/W1
 imp grid.only | parsed=TRUE call=DL1ABC band=Band20 mode=Digital/eFT8 time=260115 121800 rst.sent=-5 rst.rcvd=-5 operator=K0AAA cty=DL/28/Europe/DL1
 imp pota.ref | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 operator=K0AAA cty=K/8/NorthAmerica/W1
 imp pota.sig | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 operator=K0AAA cty=K/8/NorthAmerica/W1
@@ -147,85 +148,85 @@ imp n1mm.no-contest-id | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=2601
 imp foc | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 exch=1234 power=100 operator=K0AAA cty=K/8/NorthAmerica/W1
 imp zone.cqz | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 zone=5 exch=5 operator=K0AAA cty=K/8/NorthAmerica/W1
 imp zone.cqz+ituz | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 zone=28 exch=28 operator=K0AAA cty=K/8/NorthAmerica/W1
-imp society | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 domqth=DARC dommultqth=D exch=59 DARC operator=K0AAA cty=K/8/NorthAmerica/W1
-imp n1mm.hq | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 domqth=RSGB dommultqth=R exch=59 RSGB operator=K0AAA cty=K/8/NorthAmerica/W1
-imp fields | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 nr.sent=12 nr.rcvd=45 tenten=1234 qth=XYZ domqth=XYZ dommultqth=X exch=45 XYZ check=99 prec=A name=JOE power=100 operator=K0AAA cty=K/8/NorthAmerica/W1
+imp society | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 domqth=DARC dommultqth=DARC exch=59 DARC operator=K0AAA cty=K/8/NorthAmerica/W1
+imp n1mm.hq | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 domqth=RSGB dommultqth=RSGB exch=59 RSGB operator=K0AAA cty=K/8/NorthAmerica/W1
+imp fields | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 nr.sent=12 nr.rcvd=45 tenten=1234 qth=XYZ domqth=XYZ dommultqth=XYZ exch=45 XYZ check=99 prec=A name=JOE power=100 operator=K0AAA cty=K/8/NorthAmerica/W1
 imp name+age | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 qth=45 domqth=45 exch=JOE 45 name=JOE operator=K0AAA cty=K/8/NorthAmerica/W1
-imp name+state | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 domqth=JOE PA dommultqth=J exch=JOE PA name=JOE operator=K0AAA cty=K/8/NorthAmerica/W1
-imp rtty.us | parsed=TRUE call=K4ABC band=Band40 mode=Digital/eRTTY time=260115 121800 rst.sent=599 rst.rcvd=599 domqth=FL dommultqth=F exch=FL operator=K0AAA cty=K/8/NorthAmerica/K4
+imp name+state | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 domqth=JOE PA dommultqth=JOE PA exch=JOE PA name=JOE operator=K0AAA cty=K/8/NorthAmerica/W1
+imp rtty.us | parsed=TRUE call=K4ABC band=Band40 mode=Digital/eRTTY time=260115 121800 rst.sent=599 rst.rcvd=599 domqth=FL dommultqth=FL exch=FL operator=K0AAA cty=K/8/NorthAmerica/K4
 imp rtty.dx | parsed=TRUE call=DL1ABC band=Band40 mode=Digital/eRTTY time=260115 121800 rst.sent=599 rst.rcvd=599 nr.rcvd=45 exch=45 operator=K0AAA cty=DL/28/Europe/DL1
-imp no-contest-id | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 domqth=CT dommultqth=C exch=CT operator=K0AAA cty=K/8/NorthAmerica/W1
-imp operator | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 domqth=CT dommultqth=C exch=CT operator=K0XYZ cty=K/8/NorthAmerica/W1
+imp no-contest-id | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 domqth=CT dommultqth=CT exch=CT operator=K0AAA cty=K/8/NorthAmerica/W1
+imp operator | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 domqth=CT dommultqth=CT exch=CT operator=K0XYZ cty=K/8/NorthAmerica/W1
 imp xqso+id | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 operator=K0AAA id=0123456789ABCDEF0123456789ABCDEF xqso=TRUE cty=K/8/NorthAmerica/W1
 imp wsjtx | parsed=TRUE call=DL1ABC band=Band20 mode=Digital/eFT8 time=260115 121800 rst.sent=5 rst.rcvd=-5 operator=K0AAA cty=DL/28/Europe/DL1
-imp rover | parsed=TRUE call=KG1S/MON band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 qth=MON domqth=MON dommultqth=M exch=59 MON operator=K0AAA cty=G/27/Europe/MON0
+imp rover | parsed=TRUE call=KG1S/MON band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 qth=MON domqth=MON dommultqth=MON exch=59 MON operator=K0AAA cty=G/27/Europe/MON0
 == parse
 parse.keys = CT MA
 parse empty W1AW Band20/CW "" | ok=FALSE err="" token="" pending="" call=W1AW
 parse rst W1AW Band20/CW "599" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=599 exch=599 cty=K/8/NorthAmerica/W1 dxqth=K
 parse serial W1AW Band20/CW "123" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=123 exch=123 cty=K/8/NorthAmerica/W1 dxqth=K
 parse rst.serial W1AW Band20/CW "599 123" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=123 exch=599 123 cty=K/8/NorthAmerica/W1 dxqth=K
-parse cut.serial W1AW Band20/CW "5NN TT7" | ok=FALSE err="No QSO number found!!" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1 dxqth=K
-parse serial.letters W1AW Band20/CW "599 12A" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=599 qth=12A domqth=12A dommultqth=A exch=599 12A cty=K/8/NorthAmerica/W1 dxqth=K
-parse state W1AW Band20/CW "CT" | ok=FALSE err="No QSO number found!!" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1 dxqth=K
-parse rst.state W1AW Band20/CW "599 CT" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=599 qth=CT domqth=CT dommultqth=C exch=599 CT cty=K/8/NorthAmerica/W1 dxqth=K
-parse serial.state W1AW Band20/CW "123 CT" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=123 qth=CT domqth=CT dommultqth=C exch=123 CT cty=K/8/NorthAmerica/W1 dxqth=K
-parse rst.serial.state W1AW Band20/CW "599 123 CT" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=123 qth=CT domqth=CT dommultqth=C exch=599 123 CT cty=K/8/NorthAmerica/W1 dxqth=K
-parse state.serial W1AW Band20/CW "CT 123" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=123 qth=CT domqth=CT dommultqth=C exch=CT 123 cty=K/8/NorthAmerica/W1 dxqth=K
-parse phone.rs.state W1AW Band20/Phone "59 CT" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=Phone/eNoMode freq=14250000 rst.sent=59 rst.rcvd=59 nr.sent=1 nr.rcvd=59 qth=CT domqth=CT dommultqth=C exch=59 CT cty=K/8/NorthAmerica/W1 dxqth=K
-parse extra.fields W1AW Band20/CW "599 123 CT XYZ 45" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=123 qth=CT XYZ 45 domqth=CT XYZ 45 dommultqth=C exch=599 123 CT XYZ 45 cty=K/8/NorthAmerica/W1 dxqth=K
-parse call.in.exchange W1AW Band20/CW "599 CT K1ABC" | ok=TRUE err="" token="" pending="" call=K1ABC band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=599 qth=CT domqth=CT dommultqth=C exch=599 CT cty=K/8/NorthAmerica/K1 dxqth=K
+parse cut.serial W1AW Band20/CW "5NN TT7" | ok=FALSE err="Improper DOK or serial: send a serial number, NM, or a DOK such as P03!!" token="TT7" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1 dxqth=K
+parse serial.letters W1AW Band20/CW "599 12A" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=599 qth=12A domqth=12A dommultqth=12A exch=599 12A cty=K/8/NorthAmerica/W1 dxqth=K
+parse state W1AW Band20/CW "CT" | ok=FALSE err="Improper DOK or serial: send a serial number, NM, or a DOK such as P03!!" token="CT" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1 dxqth=K
+parse rst.state W1AW Band20/CW "599 CT" | ok=FALSE err="Improper DOK or serial: send a serial number, NM, or a DOK such as P03!!" token="CT" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1 dxqth=K
+parse serial.state W1AW Band20/CW "123 CT" | ok=FALSE err="Improper DOK or serial: send a serial number, NM, or a DOK such as P03!!" token="CT" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1 dxqth=K
+parse rst.serial.state W1AW Band20/CW "599 123 CT" | ok=FALSE err="Improper DOK or serial: send a serial number, NM, or a DOK such as P03!!" token="CT" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1 dxqth=K
+parse state.serial W1AW Band20/CW "CT 123" | ok=FALSE err="Improper DOK or serial: send a serial number, NM, or a DOK such as P03!!" token="CT" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1 dxqth=K
+parse phone.rs.state W1AW Band20/Phone "59 CT" | ok=FALSE err="Improper DOK or serial: send a serial number, NM, or a DOK such as P03!!" token="CT" pending="" call=W1AW band=Band20 mode=Phone/eNoMode freq=14250000 rst.sent=59 nr.sent=1 cty=K/8/NorthAmerica/W1 dxqth=K
+parse extra.fields W1AW Band20/CW "599 123 CT XYZ 45" | ok=FALSE err="Improper DOK or serial: send a serial number, NM, or a DOK such as P03!!" token="CT" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1 dxqth=K
+parse call.in.exchange W1AW Band20/CW "599 CT K1ABC" | ok=FALSE err="Improper DOK or serial: send a serial number, NM, or a DOK such as P03!!" token="CT" pending="" call=K1ABC band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/K1 dxqth=K
 parse zone W1AW Band20/CW "5" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=5 exch=5 cty=K/8/NorthAmerica/W1 dxqth=K
 parse rst.zone W1AW Band20/CW "599 5" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=5 exch=599 5 cty=K/8/NorthAmerica/W1 dxqth=K
-parse zone.state W1AW Band20/CW "599 5 CT" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=5 qth=CT domqth=CT dommultqth=C exch=599 5 CT cty=K/8/NorthAmerica/W1 dxqth=K
+parse zone.state W1AW Band20/CW "599 5 CT" | ok=FALSE err="Improper DOK or serial: send a serial number, NM, or a DOK such as P03!!" token="CT" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1 dxqth=K
 parse society W1AW Band20/CW "ARRL" | ok=FALSE err="No QSO number found!!" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1 dxqth=K
-parse rst.society W1AW Band20/CW "599 ARRL" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=599 qth=ARRL domqth=ARRL dommultqth=A exch=599 ARRL cty=K/8/NorthAmerica/W1 dxqth=K
-parse name.state W1AW Band20/CW "JOE CT" | ok=FALSE err="No QSO number found!!" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1 dxqth=K
-parse serial.name.state W1AW Band20/CW "123 JOE CT" | ok=FALSE err="No QSO number found!!" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1 dxqth=K
-parse name.serial W1AW Band20/CW "JOE 123" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=123 qth=JOE domqth=JOE dommultqth=J exch=JOE 123 cty=K/8/NorthAmerica/W1 dxqth=K
-parse name.state.tenten W1AW Band20/CW "JOE CT 1234" | ok=FALSE err="No QSO number found!!" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1 dxqth=K
-parse name.age.state W1AW Band20/CW "JOE 10 CT" | ok=FALSE err="No QSO number found!!" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1 dxqth=K
-parse power.letters W1AW Band20/CW "599 KW" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=599 qth=KW domqth=KW dommultqth=K exch=599 KW cty=K/8/NorthAmerica/W1 dxqth=K
+parse rst.society W1AW Band20/CW "599 ARRL" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=599 qth=ARRL domqth=ARRL dommultqth=ARRL exch=599 ARRL cty=K/8/NorthAmerica/W1 dxqth=K
+parse name.state W1AW Band20/CW "JOE CT" | ok=FALSE err="Improper DOK or serial: send a serial number, NM, or a DOK such as P03!!" token="JOE" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1 dxqth=K
+parse serial.name.state W1AW Band20/CW "123 JOE CT" | ok=FALSE err="Improper DOK or serial: send a serial number, NM, or a DOK such as P03!!" token="JOE" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1 dxqth=K
+parse name.serial W1AW Band20/CW "JOE 123" | ok=FALSE err="Improper DOK or serial: send a serial number, NM, or a DOK such as P03!!" token="JOE" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1 dxqth=K
+parse name.state.tenten W1AW Band20/CW "JOE CT 1234" | ok=FALSE err="Improper DOK or serial: send a serial number, NM, or a DOK such as P03!!" token="JOE" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1 dxqth=K
+parse name.age.state W1AW Band20/CW "JOE 10 CT" | ok=FALSE err="Improper DOK or serial: send a serial number, NM, or a DOK such as P03!!" token="JOE" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1 dxqth=K
+parse power.letters W1AW Band20/CW "599 KW" | ok=FALSE err="Improper DOK or serial: send a serial number, NM, or a DOK such as P03!!" token="KW" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1 dxqth=K
 parse power.number W1AW Band20/CW "599 100" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=100 exch=599 100 cty=K/8/NorthAmerica/W1 dxqth=K
 parse age W1AW Band20/CW "599 45" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=45 exch=599 45 cty=K/8/NorthAmerica/W1 dxqth=K
 parse grid W1AW Band20/CW "FN31" | ok=FALSE err="No QSO number found!!" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1 dxqth=K
-parse rst.grid W1AW Band20/CW "599 FN31" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=599 qth=FN31 domqth=FN31 dommultqth=F exch=599 FN31 cty=K/8/NorthAmerica/W1 dxqth=K
-parse serial.grid W1AW Band20/CW "599 123 FN31" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=123 qth=FN31 domqth=FN31 dommultqth=F exch=599 123 FN31 cty=K/8/NorthAmerica/W1 dxqth=K
-parse continent W1AW Band20/CW "599 NA" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=599 qth=NA domqth=NA dommultqth=N exch=599 NA cty=K/8/NorthAmerica/W1 dxqth=K
-parse fd.class.section W1AW Band20/CW "2A CT" | ok=FALSE err="No QSO number found!!" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1 dxqth=K
-parse fd.section.class W1AW Band20/CW "CT 2A" | ok=FALSE err="No QSO number found!!" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1 dxqth=K
-parse fd.bad.class W1AW Band20/CW "2Z CT" | ok=FALSE err="No QSO number found!!" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1 dxqth=K
-parse fd.bad.section W1AW Band20/CW "2A XYZ" | ok=FALSE err="No QSO number found!!" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1 dxqth=K
-parse fd.class.only W1AW Band20/CW "2A" | ok=FALSE err="No QSO number found!!" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1 dxqth=K
-parse fd.dx DL1ABC Band40/CW "1D DX" | ok=FALSE err="No QSO number found!!" token="" pending="" call=DL1ABC band=Band40 mode=CW/eNoMode freq=7025000 rst.sent=599 nr.sent=1 cty=DL/28/Europe/DL1
-parse fd.dx.class.only DL1ABC Band40/CW "1D" | ok=FALSE err="No QSO number found!!" token="" pending="" call=DL1ABC band=Band40 mode=CW/eNoMode freq=7025000 rst.sent=599 nr.sent=1 cty=DL/28/Europe/DL1
-parse fd.dx.mx DL1ABC Band40/CW "1D MX" | ok=FALSE err="No QSO number found!!" token="" pending="" call=DL1ABC band=Band40 mode=CW/eNoMode freq=7025000 rst.sent=599 nr.sent=1 cty=DL/28/Europe/DL1
-parse ss.full W1AW Band20/CW "123 A 99 CT" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=123 nr.sent=1 nr.rcvd=99 qth=A domqth=A dommultqth=A exch=123 A 99 CT cty=K/8/NorthAmerica/W1 dxqth=K
+parse rst.grid W1AW Band20/CW "599 FN31" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=599 qth=FN31 domqth=FN31 dommultqth=FN31 exch=599 FN31 cty=K/8/NorthAmerica/W1 dxqth=K
+parse serial.grid W1AW Band20/CW "599 123 FN31" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=123 qth=FN31 domqth=FN31 dommultqth=FN31 exch=599 123 FN31 cty=K/8/NorthAmerica/W1 dxqth=K
+parse continent W1AW Band20/CW "599 NA" | ok=FALSE err="Improper DOK or serial: send a serial number, NM, or a DOK such as P03!!" token="NA" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1 dxqth=K
+parse fd.class.section W1AW Band20/CW "2A CT" | ok=FALSE err="Improper DOK or serial: send a serial number, NM, or a DOK such as P03!!" token="2A" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1 dxqth=K
+parse fd.section.class W1AW Band20/CW "CT 2A" | ok=FALSE err="Improper DOK or serial: send a serial number, NM, or a DOK such as P03!!" token="CT" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1 dxqth=K
+parse fd.bad.class W1AW Band20/CW "2Z CT" | ok=FALSE err="Improper DOK or serial: send a serial number, NM, or a DOK such as P03!!" token="2Z" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1 dxqth=K
+parse fd.bad.section W1AW Band20/CW "2A XYZ" | ok=FALSE err="Improper DOK or serial: send a serial number, NM, or a DOK such as P03!!" token="2A" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1 dxqth=K
+parse fd.class.only W1AW Band20/CW "2A" | ok=FALSE err="Improper DOK or serial: send a serial number, NM, or a DOK such as P03!!" token="2A" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1 dxqth=K
+parse fd.dx DL1ABC Band40/CW "1D DX" | ok=FALSE err="Improper DOK or serial: send a serial number, NM, or a DOK such as P03!!" token="1D" pending="" call=DL1ABC band=Band40 mode=CW/eNoMode freq=7025000 rst.sent=599 nr.sent=1 cty=DL/28/Europe/DL1 dxqth=DL
+parse fd.dx.class.only DL1ABC Band40/CW "1D" | ok=FALSE err="Improper DOK or serial: send a serial number, NM, or a DOK such as P03!!" token="1D" pending="" call=DL1ABC band=Band40 mode=CW/eNoMode freq=7025000 rst.sent=599 nr.sent=1 cty=DL/28/Europe/DL1 dxqth=DL
+parse fd.dx.mx DL1ABC Band40/CW "1D MX" | ok=FALSE err="Improper DOK or serial: send a serial number, NM, or a DOK such as P03!!" token="1D" pending="" call=DL1ABC band=Band40 mode=CW/eNoMode freq=7025000 rst.sent=599 nr.sent=1 cty=DL/28/Europe/DL1 dxqth=DL
+parse ss.full W1AW Band20/CW "123 A 99 CT" | ok=FALSE err="Improper DOK or serial: send a serial number, NM, or a DOK such as P03!!" token="A" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1 dxqth=K
 parse ss.packed W1AW Band20/CW "123A 99CT" | ok=FALSE err="No QSO number found!!" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1 dxqth=K
-parse ss.no.precedence W1AW Band20/CW "123 99 CT" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=123 nr.sent=1 nr.rcvd=99 qth=CT domqth=CT dommultqth=C exch=123 99 CT cty=K/8/NorthAmerica/W1 dxqth=K
-parse ss.wrong.order W1AW Band20/CW "CT 99 A 123" | ok=FALSE err="No QSO number found!!" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1 dxqth=K
-parse ss.no.check W1AW Band20/CW "123 A CT" | ok=FALSE err="No QSO number found!!" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1 dxqth=K
-parse ss.bad.section W1AW Band20/CW "123 A 99 XYZ" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=123 nr.sent=1 nr.rcvd=99 qth=A domqth=A dommultqth=A exch=123 A 99 XYZ cty=K/8/NorthAmerica/W1 dxqth=K
-parse county W1AW Band20/CW "CT" | ok=FALSE err="No QSO number found!!" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1 dxqth=K
-parse rst.county W1AW Band20/CW "599 CT" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=599 qth=CT domqth=CT dommultqth=C exch=599 CT cty=K/8/NorthAmerica/W1 dxqth=K
-parse serial.county W1AW Band20/CW "123 CT" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=123 qth=CT domqth=CT dommultqth=C exch=123 CT cty=K/8/NorthAmerica/W1 dxqth=K
-parse county.line W1AW Band20/CW "599 CT/MA" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=599 qth=CT/MA domqth=CT dommultqth=C exch=599 CT/MA cty=K/8/NorthAmerica/W1 dxqth=K
-parse county.bad W1AW Band20/CW "599 ZZZ" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=599 qth=ZZZ domqth=ZZZ dommultqth=Z exch=599 ZZZ cty=K/8/NorthAmerica/W1 dxqth=K
-parse oos.state K4ABC Band40/CW "599 GA" | ok=TRUE err="" token="" pending="" call=K4ABC band=Band40 mode=CW/eNoMode freq=7025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=599 qth=GA domqth=GA dommultqth=G exch=599 GA cty=K/8/NorthAmerica/K4 dxqth=K
-parse oos.serial.state K4ABC Band40/CW "123 GA" | ok=TRUE err="" token="" pending="" call=K4ABC band=Band40 mode=CW/eNoMode freq=7025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=123 qth=GA domqth=GA dommultqth=G exch=123 GA cty=K/8/NorthAmerica/K4 dxqth=K
-parse ve.province VE3ABC Band15/Phone "59 ON" | ok=TRUE err="" token="" pending="" call=VE3ABC band=Band15 mode=Phone/eNoMode freq=21300000 rst.sent=59 rst.rcvd=59 nr.sent=1 nr.rcvd=59 qth=ON domqth=ON dommultqth=O exch=59 ON cty=VE/9/NorthAmerica/VE3 dxqth=VE
+parse ss.no.precedence W1AW Band20/CW "123 99 CT" | ok=FALSE err="Improper DOK or serial: send a serial number, NM, or a DOK such as P03!!" token="CT" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1 dxqth=K
+parse ss.wrong.order W1AW Band20/CW "CT 99 A 123" | ok=FALSE err="Improper DOK or serial: send a serial number, NM, or a DOK such as P03!!" token="CT" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1 dxqth=K
+parse ss.no.check W1AW Band20/CW "123 A CT" | ok=FALSE err="Improper DOK or serial: send a serial number, NM, or a DOK such as P03!!" token="A" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1 dxqth=K
+parse ss.bad.section W1AW Band20/CW "123 A 99 XYZ" | ok=FALSE err="Improper DOK or serial: send a serial number, NM, or a DOK such as P03!!" token="A" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1 dxqth=K
+parse county W1AW Band20/CW "CT" | ok=FALSE err="Improper DOK or serial: send a serial number, NM, or a DOK such as P03!!" token="CT" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1 dxqth=K
+parse rst.county W1AW Band20/CW "599 CT" | ok=FALSE err="Improper DOK or serial: send a serial number, NM, or a DOK such as P03!!" token="CT" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1 dxqth=K
+parse serial.county W1AW Band20/CW "123 CT" | ok=FALSE err="Improper DOK or serial: send a serial number, NM, or a DOK such as P03!!" token="CT" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1 dxqth=K
+parse county.line W1AW Band20/CW "599 CT/MA" | ok=FALSE err="Improper DOK or serial: send a serial number, NM, or a DOK such as P03!!" token="CT/MA" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1 dxqth=K
+parse county.bad W1AW Band20/CW "599 ZZZ" | ok=FALSE err="Improper DOK or serial: send a serial number, NM, or a DOK such as P03!!" token="ZZZ" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1 dxqth=K
+parse oos.state K4ABC Band40/CW "599 GA" | ok=FALSE err="Improper DOK or serial: send a serial number, NM, or a DOK such as P03!!" token="GA" pending="" call=K4ABC band=Band40 mode=CW/eNoMode freq=7025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/K4 dxqth=K
+parse oos.serial.state K4ABC Band40/CW "123 GA" | ok=FALSE err="Improper DOK or serial: send a serial number, NM, or a DOK such as P03!!" token="GA" pending="" call=K4ABC band=Band40 mode=CW/eNoMode freq=7025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/K4 dxqth=K
+parse ve.province VE3ABC Band15/Phone "59 ON" | ok=FALSE err="Improper DOK or serial: send a serial number, NM, or a DOK such as P03!!" token="ON" pending="" call=VE3ABC band=Band15 mode=Phone/eNoMode freq=21300000 rst.sent=59 nr.sent=1 cty=VE/9/NorthAmerica/VE3 dxqth=VE
 parse ve0.serial VE0ABC Band20/CW "599 123" | ok=TRUE err="" token="" pending="" call=VE0ABC band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=123 exch=599 123 cty=VE/9/NorthAmerica/VE0 dxqth=VE
-parse dx.dx DL1ABC Band40/CW "599 DX" | ok=TRUE err="" token="" pending="" call=DL1ABC band=Band40 mode=CW/eNoMode freq=7025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=599 qth=DX domqth=DX dommultqth=D exch=599 DX cty=DL/28/Europe/DL1
-parse dx.serial DL1ABC Band40/CW "599 001" | ok=TRUE err="" token="" pending="" call=DL1ABC band=Band40 mode=CW/eNoMode freq=7025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=1 exch=599 001 cty=DL/28/Europe/DL1
-parse dx.zone DL1ABC Band40/CW "599 14" | ok=TRUE err="" token="" pending="" call=DL1ABC band=Band40 mode=CW/eNoMode freq=7025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=14 exch=599 14 cty=DL/28/Europe/DL1
-parse dx.name.country DL1ABC Band40/CW "HANS DL" | ok=FALSE err="No QSO number found!!" token="" pending="" call=DL1ABC band=Band40 mode=CW/eNoMode freq=7025000 rst.sent=599 nr.sent=1 cty=DL/28/Europe/DL1
+parse dx.dx DL1ABC Band40/CW "599 DX" | ok=FALSE err="Improper DOK or serial: send a serial number, NM, or a DOK such as P03!!" token="DX" pending="" call=DL1ABC band=Band40 mode=CW/eNoMode freq=7025000 rst.sent=599 nr.sent=1 cty=DL/28/Europe/DL1 dxqth=DL
+parse dx.serial DL1ABC Band40/CW "599 001" | ok=FALSE err="A German station sends its DOK, or NM when it has none!!" token="" pending="" call=DL1ABC band=Band40 mode=CW/eNoMode freq=7025000 rst.sent=599 nr.sent=1 cty=DL/28/Europe/DL1 dxqth=DL
+parse dx.zone DL1ABC Band40/CW "599 14" | ok=FALSE err="A German station sends its DOK, or NM when it has none!!" token="" pending="" call=DL1ABC band=Band40 mode=CW/eNoMode freq=7025000 rst.sent=599 nr.sent=1 cty=DL/28/Europe/DL1 dxqth=DL
+parse dx.name.country DL1ABC Band40/CW "HANS DL" | ok=FALSE err="Improper DOK or serial: send a serial number, NM, or a DOK such as P03!!" token="DL" pending="" call=DL1ABC band=Band40 mode=CW/eNoMode freq=7025000 rst.sent=599 nr.sent=1 cty=DL/28/Europe/DL1 dxqth=DL
 parse uk.serial.only G3ABC Band20/CW "123" | ok=TRUE err="" token="" pending="" call=G3ABC band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=123 exch=123 cty=G/27/Europe/G3 dxqth=G
-parse uk.serial.district G3ABC Band20/CW "599 123 LN" | ok=TRUE err="" token="" pending="" call=G3ABC band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=123 qth=LN domqth=LN dommultqth=L exch=599 123 LN cty=G/27/Europe/G3 dxqth=G
+parse uk.serial.district G3ABC Band20/CW "599 123 LN" | ok=FALSE err="Improper DOK or serial: send a serial number, NM, or a DOK such as P03!!" token="LN" pending="" call=G3ABC band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=G/27/Europe/G3 dxqth=G
 parse ja.prefecture JA1ABC Band15/CW "599 13" | ok=TRUE err="" token="" pending="" call=JA1ABC band=Band15 mode=CW/eNoMode freq=21025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=13 exch=599 13 cty=JA/45/Asia/JA1 dxqth=JA
-parse ru.oblast UA3ABC Band20/CW "599 MO" | ok=TRUE err="" token="" pending="" call=UA3ABC band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=599 qth=MO domqth=MO dommultqth=M exch=599 MO cty=UA/29/Europe/UA3 dxqth=UA
+parse ru.oblast UA3ABC Band20/CW "599 MO" | ok=FALSE err="Improper DOK or serial: send a serial number, NM, or a DOK such as P03!!" token="MO" pending="" call=UA3ABC band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=UA/29/Europe/UA3 dxqth=UA
 parse ru.serial UA3ABC Band20/CW "599 123" | ok=TRUE err="" token="" pending="" call=UA3ABC band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=123 exch=599 123 cty=UA/29/Europe/UA3 dxqth=UA
-parse ru.rda UA3ABC Band20/CW "599 MO12" | ok=TRUE err="" token="" pending="" call=UA3ABC band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=599 qth=MO12 domqth=MO12 dommultqth=M exch=599 MO12 cty=UA/29/Europe/UA3 dxqth=UA
-parse py.state PY2ABC Band20/CW "599 SP" | ok=TRUE err="" token="" pending="" call=PY2ABC band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=599 qth=SP domqth=SP dommultqth=S exch=599 SP cty=PY/15/SouthAmerica/PY2 dxqth=PY
+parse ru.rda UA3ABC Band20/CW "599 MO12" | ok=TRUE err="" token="" pending="" call=UA3ABC band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=599 qth=MO12 domqth=MO12 dommultqth=MO12 exch=599 MO12 cty=UA/29/Europe/UA3 dxqth=UA
+parse py.state PY2ABC Band20/CW "599 SP" | ok=FALSE err="Improper DOK or serial: send a serial number, NM, or a DOK such as P03!!" token="SP" pending="" call=PY2ABC band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=PY/15/SouthAmerica/PY2 dxqth=PY
 parse f.department F5ABC Band20/CW "599 75" | ok=TRUE err="" token="" pending="" call=F5ABC band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=75 exch=599 75 cty=F/27/Europe/F5 dxqth=F
 == keys
 exchange.fields = QSONumber QTH RST
@@ -249,14 +250,14 @@ qso 33 9A2ABC Band20 CW/eCW full | pts=1 inhibit=FALSE mult.dom/dx/pfx/zone=FALS
 qso 34 KL7ABC Band20 CW/eCW full | pts=1 inhibit=FALSE mult.dom/dx/pfx/zone=FALSE/TRUE/FALSE/FALSE cty=KL qthzone=1 cont=NorthAmerica qthpfx=KL7 pfx= dxqth=KL dommultqth= domqth= zone=1
 qso 35 HB9ABC Band20 CW/eCW full | pts=1 inhibit=FALSE mult.dom/dx/pfx/zone=FALSE/TRUE/FALSE/FALSE cty=HB qthzone=28 cont=Europe qthpfx=HB9 pfx= dxqth=HB dommultqth= domqth= zone=14
 qso 36 OK1ABC Band20 CW/eCW full | pts=1 inhibit=FALSE mult.dom/dx/pfx/zone=FALSE/TRUE/FALSE/FALSE cty=OK qthzone=28 cont=Europe qthpfx=OK1 pfx= dxqth=OK dommultqth= domqth= zone=15
-parse iota G3ABC Band20/CW "599 123 EU005" | ok=TRUE err="" token="" pending="" call=G3ABC band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=123 qth=EU005 domqth=EU005 dommultqth=E exch=599 123 EU005 cty=G/27/Europe/G3 dxqth=G
-parse iota.dash G3ABC Band20/CW "599 123 EU-005" | ok=TRUE err="" token="" pending="" call=G3ABC band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=123 qth=EU-005 domqth=EU-005 dommultqth=E exch=599 123 EU-005 cty=G/27/Europe/G3 dxqth=G
-parse iota.short G3ABC Band20/CW "599 EU5" | ok=TRUE err="" token="" pending="" call=G3ABC band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=599 qth=EU5 domqth=EU5 dommultqth=E exch=599 EU5 cty=G/27/Europe/G3 dxqth=G
-parse dok DL1ABC Band40/CW "599 A01" | ok=TRUE err="" token="" pending="" call=DL1ABC band=Band40 mode=CW/eNoMode freq=7025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=599 qth=A01 domqth=A01 dommultqth=A exch=599 A01 cty=DL/28/Europe/DL1
-parse serial.dok DL1ABC Band40/CW "599 123 A01" | ok=TRUE err="" token="" pending="" call=DL1ABC band=Band40 mode=CW/eNoMode freq=7025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=123 qth=A01 domqth=A01 dommultqth=A exch=599 123 A01 cty=DL/28/Europe/DL1
+parse iota G3ABC Band20/CW "599 123 EU005" | ok=TRUE err="" token="" pending="" call=G3ABC band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=123 qth=EU005 domqth=EU005 dommultqth=EU005 exch=599 123 EU005 cty=G/27/Europe/G3 dxqth=G
+parse iota.dash G3ABC Band20/CW "599 123 EU-005" | ok=FALSE err="Improper DOK or serial: send a serial number, NM, or a DOK such as P03!!" token="EU-005" pending="" call=G3ABC band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=G/27/Europe/G3 dxqth=G
+parse iota.short G3ABC Band20/CW "599 EU5" | ok=FALSE err="Improper DOK or serial: send a serial number, NM, or a DOK such as P03!!" token="EU5" pending="" call=G3ABC band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=G/27/Europe/G3 dxqth=G
+parse dok DL1ABC Band40/CW "599 A01" | ok=TRUE err="" token="" pending="" call=DL1ABC band=Band40 mode=CW/eNoMode freq=7025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=599 qth=A01 domqth=A01 dommultqth=A01 exch=599 A01 cty=DL/28/Europe/DL1 dxqth=DL
+parse serial.dok DL1ABC Band40/CW "599 123 A01" | ok=TRUE err="" token="" pending="" call=DL1ABC band=Band40 mode=CW/eNoMode freq=7025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=123 qth=A01 domqth=A01 dommultqth=A01 exch=599 123 A01 cty=DL/28/Europe/DL1 dxqth=DL
 parse grid6 W1AW Band20/CW "599 FN31PR" | ok=TRUE err="" token="" pending="" call=FN31PR band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=599 exch=599 cty=F/27/Europe/FN31 dxqth=F
-parse grid.field W1AW Band20/CW "599 FN" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=599 qth=FN domqth=FN dommultqth=F exch=599 FN cty=K/8/NorthAmerica/W1 dxqth=K
-parse rda.short UA3ABC Band20/CW "599 MO1" | ok=TRUE err="" token="" pending="" call=UA3ABC band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=599 qth=MO1 domqth=MO1 dommultqth=M exch=599 MO1 cty=UA/29/Europe/UA3 dxqth=UA
+parse grid.field W1AW Band20/CW "599 FN" | ok=FALSE err="Improper DOK or serial: send a serial number, NM, or a DOK such as P03!!" token="FN" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1 dxqth=K
+parse rda.short UA3ABC Band20/CW "599 MO1" | ok=FALSE err="Improper DOK or serial: send a serial number, NM, or a DOK such as P03!!" token="MO1" pending="" call=UA3ABC band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=UA/29/Europe/UA3 dxqth=UA
 == totals
 totals.qsopoints = 14
 totals.qtcs = 0
@@ -291,7 +292,8 @@ totals.qsos AllBands Both = 17
 totals.mults Band160 CW = dom=1 dx=0 zone=0 pfx=0
 totals.mults Band160 Both = dom=1 dx=0 zone=0 pfx=0
 totals.mults Band40 Digital = dom=1 dx=1 zone=0 pfx=0
-totals.mults Band40 Both = dom=1 dx=1 zone=0 pfx=0
+totals.mults Band40 Phone = dom=0 dx=1 zone=0 pfx=0
+totals.mults Band40 Both = dom=1 dx=2 zone=0 pfx=0
 totals.mults Band20 CW = dom=1 dx=2 zone=0 pfx=0
 totals.mults Band20 Phone = dom=2 dx=3 zone=0 pfx=0
 totals.mults Band20 Both = dom=3 dx=5 zone=0 pfx=0
@@ -307,10 +309,10 @@ totals.mults Band6 Phone = dom=0 dx=1 zone=0 pfx=0
 totals.mults Band6 Both = dom=0 dx=1 zone=0 pfx=0
 totals.mults AllBands CW = dom=2 dx=5 zone=0 pfx=0
 totals.mults AllBands Digital = dom=1 dx=1 zone=0 pfx=0
-totals.mults AllBands Phone = dom=3 dx=6 zone=0 pfx=0
-totals.mults AllBands Both = dom=6 dx=12 zone=0 pfx=0
-totals.totalscore = 252
-totals.cabrillo = CLAIMED-SCORE: 252
+totals.mults AllBands Phone = dom=3 dx=7 zone=0 pfx=0
+totals.mults AllBands Both = dom=6 dx=13 zone=0 pfx=0
+totals.totalscore = 266
+totals.cabrillo = CLAIMED-SCORE: 266
 == initialexchange
 initialexchange.trmaster.program = FALSE
 initialexchange.trmaster.indexopen = FALSE
@@ -380,6 +382,7 @@ memory.cw.ex.AltF3 =
 memory.cw.ex.AltF4 = 
 setting.CONTEST NAME = DARC-10M
 setting.CONTEST = DARC-10M
+setting.COUNT DOMESTIC COUNTRIES = TRUE
 setting.DEBUG LOG LEVEL = WARN
 setting.HAMSCORE URL DEFAULT MIGRATED = TRUE
 setting.LITERAL DOMESTIC QTH = TRUE
@@ -409,7 +412,7 @@ qso 06 K4ABC Band160 CW/eCW full | pts=1 inhibit=FALSE mult.dom/dx/pfx/zone=TRUE
 qso 07 VE3ABC Band15 Phone/eUSB full | pts=1 inhibit=FALSE mult.dom/dx/pfx/zone=TRUE/TRUE/FALSE/FALSE cty=VE qthzone=9 cont=NorthAmerica qthpfx=VE3 pfx= dxqth=VE dommultqth=ON domqth=ON zone=4
 qso 08 XE1ABC Band10 CW/eCW full | pts=1 inhibit=FALSE mult.dom/dx/pfx/zone=FALSE/TRUE/FALSE/FALSE cty=XE qthzone=10 cont=NorthAmerica qthpfx=XE1 pfx= dxqth=XE dommultqth= domqth= zone=6
 qso 09 G3ABC Band30 CW/eCW full | pts=1 inhibit=FALSE mult.dom/dx/pfx/zone=FALSE/TRUE/FALSE/FALSE cty=G qthzone=27 cont=Europe qthpfx=G3 pfx= dxqth=G dommultqth= domqth= zone=14
-qso 10 DL1ABC Band40 Phone/eLSB full | pts=1 inhibit=FALSE mult.dom/dx/pfx/zone=FALSE/FALSE/FALSE/FALSE cty=DL qthzone=28 cont=Europe qthpfx=DL1 pfx= dxqth= dommultqth= domqth= zone=14
+qso 10 DL1ABC Band40 Phone/eLSB full | pts=1 inhibit=FALSE mult.dom/dx/pfx/zone=FALSE/TRUE/FALSE/FALSE cty=DL qthzone=28 cont=Europe qthpfx=DL1 pfx= dxqth=DL dommultqth= domqth= zone=14
 qso 11 JA1ABC Band15 CW/eCW full | pts=1 inhibit=FALSE mult.dom/dx/pfx/zone=FALSE/TRUE/FALSE/FALSE cty=JA qthzone=45 cont=Asia qthpfx=JA1 pfx= dxqth=JA dommultqth= domqth= zone=25
 qso 12 PY2ABC Band6 Phone/eUSB full | pts=1 inhibit=FALSE mult.dom/dx/pfx/zone=FALSE/TRUE/FALSE/FALSE cty=PY qthzone=15 cont=SouthAmerica qthpfx=PY2 pfx= dxqth=PY dommultqth= domqth= zone=11
 qso 13 VK2ABC Band20 CW/eCW full | pts=1 inhibit=FALSE mult.dom/dx/pfx/zone=FALSE/TRUE/FALSE/FALSE cty=VK qthzone=59 cont=Oceania qthpfx=VK2 pfx= dxqth=VK dommultqth= domqth= zone=30
@@ -455,13 +458,13 @@ QSO: 14250 PH 2026-01-15 1215 VE3AAA  59  0015     ON      KH6ABC         59  01
 QSO:  3530 CW 2026-01-15 1216 VE3AAA  599 0016     ON      W1AW           599 0000          
 QSO: 14250 PH 2026-01-15 1217 VE3AAA  59  0017     ON      G3ABC          59  0000          
 == import
-imp export.01 | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW freq=14025000 time=260115 120100 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=101 qth=CT domqth=CT dommultqth=C operator=VE3AAA id=00000000000000000000000000000001 cty=K/8/NorthAmerica/W1
-imp export.02 | parsed=TRUE call=W1AW band=Band20 mode=Phone/eUSB freq=14250000 time=260115 120200 rst.sent=59 rst.rcvd=59 nr.sent=2 nr.rcvd=102 qth=CT domqth=CT dommultqth=C operator=VE3AAA id=00000000000000000000000000000002 cty=K/8/NorthAmerica/W1
-imp export.03 | parsed=TRUE call=W1AW band=Band2 mode=Phone/eFM freq=146520000 time=260115 120300 rst.sent=599 rst.rcvd=599 nr.sent=3 nr.rcvd=103 qth=CT domqth=CT dommultqth=C operator=VE3AAA id=00000000000000000000000000000003 cty=K/8/NorthAmerica/W1
-imp export.04 | parsed=TRUE call=W1AW band=Band40 mode=Digital/eRTTY freq=7080000 time=260115 120400 rst.sent=599 rst.rcvd=599 nr.sent=4 nr.rcvd=104 qth=CT domqth=CT dommultqth=C operator=VE3AAA id=00000000000000000000000000000004 cty=K/8/NorthAmerica/W1
-imp export.05 | parsed=TRUE call=W1AW band=Band20 mode=Digital/eFT8 freq=14074000 time=260115 120500 rst.sent=599 rst.rcvd=599 nr.sent=5 nr.rcvd=105 qth=CT domqth=CT dommultqth=C operator=VE3AAA id=00000000000000000000000000000005 cty=K/8/NorthAmerica/W1
-imp export.06 | parsed=TRUE call=K4ABC band=Band160 mode=CW/eCW freq=1830000 time=260115 120600 rst.sent=599 rst.rcvd=599 nr.sent=6 nr.rcvd=106 qth=FL domqth=FL dommultqth=F operator=VE3AAA id=00000000000000000000000000000006 cty=K/8/NorthAmerica/K4
-imp export.07 | parsed=TRUE call=VE3ABC band=Band15 mode=Phone/eUSB freq=21300000 time=260115 120700 rst.sent=59 rst.rcvd=59 nr.sent=7 nr.rcvd=107 qth=ON domqth=ON dommultqth=O operator=VE3AAA id=00000000000000000000000000000007 cty=VE/9/NorthAmerica/VE3
+imp export.01 | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW freq=14025000 time=260115 120100 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=101 qth=CT domqth=CT dommultqth=CT operator=VE3AAA id=00000000000000000000000000000001 cty=K/8/NorthAmerica/W1
+imp export.02 | parsed=TRUE call=W1AW band=Band20 mode=Phone/eUSB freq=14250000 time=260115 120200 rst.sent=59 rst.rcvd=59 nr.sent=2 nr.rcvd=102 qth=CT domqth=CT dommultqth=CT operator=VE3AAA id=00000000000000000000000000000002 cty=K/8/NorthAmerica/W1
+imp export.03 | parsed=TRUE call=W1AW band=Band2 mode=Phone/eFM freq=146520000 time=260115 120300 rst.sent=599 rst.rcvd=599 nr.sent=3 nr.rcvd=103 qth=CT domqth=CT dommultqth=CT operator=VE3AAA id=00000000000000000000000000000003 cty=K/8/NorthAmerica/W1
+imp export.04 | parsed=TRUE call=W1AW band=Band40 mode=Digital/eRTTY freq=7080000 time=260115 120400 rst.sent=599 rst.rcvd=599 nr.sent=4 nr.rcvd=104 qth=CT domqth=CT dommultqth=CT operator=VE3AAA id=00000000000000000000000000000004 cty=K/8/NorthAmerica/W1
+imp export.05 | parsed=TRUE call=W1AW band=Band20 mode=Digital/eFT8 freq=14074000 time=260115 120500 rst.sent=599 rst.rcvd=599 nr.sent=5 nr.rcvd=105 qth=CT domqth=CT dommultqth=CT operator=VE3AAA id=00000000000000000000000000000005 cty=K/8/NorthAmerica/W1
+imp export.06 | parsed=TRUE call=K4ABC band=Band160 mode=CW/eCW freq=1830000 time=260115 120600 rst.sent=599 rst.rcvd=599 nr.sent=6 nr.rcvd=106 qth=FL domqth=FL dommultqth=FL operator=VE3AAA id=00000000000000000000000000000006 cty=K/8/NorthAmerica/K4
+imp export.07 | parsed=TRUE call=VE3ABC band=Band15 mode=Phone/eUSB freq=21300000 time=260115 120700 rst.sent=59 rst.rcvd=59 nr.sent=7 nr.rcvd=107 qth=ON domqth=ON dommultqth=ON operator=VE3AAA id=00000000000000000000000000000007 cty=VE/9/NorthAmerica/VE3
 imp export.08 | parsed=TRUE call=XE1ABC band=Band10 mode=CW/eCW freq=28025000 time=260115 120800 rst.sent=599 rst.rcvd=599 nr.sent=8 nr.rcvd=108 operator=VE3AAA id=00000000000000000000000000000008 cty=XE/10/NorthAmerica/XE1
 imp export.09 | parsed=TRUE call=G3ABC band=Band30 mode=CW/eCW freq=10110000 time=260115 120900 rst.sent=599 rst.rcvd=599 nr.sent=9 nr.rcvd=109 operator=VE3AAA id=00000000000000000000000000000009 cty=G/27/Europe/G3
 imp export.10 | parsed=TRUE call=DL1ABC band=Band40 mode=Phone/eLSB freq=7150000 time=260115 121000 rst.sent=59 rst.rcvd=59 nr.sent=10 nr.rcvd=110 operator=VE3AAA id=00000000000000000000000000000010 cty=DL/28/Europe/DL1
@@ -469,20 +472,20 @@ imp export.11 | parsed=TRUE call=JA1ABC band=Band15 mode=CW/eCW freq=21025000 ti
 imp export.12 | parsed=TRUE call=PY2ABC band=Band6 mode=Phone/eUSB freq=50150000 time=260115 121200 rst.sent=59 rst.rcvd=59 nr.sent=12 nr.rcvd=112 operator=VE3AAA id=00000000000000000000000000000012 cty=PY/15/SouthAmerica/PY2
 imp export.13 | parsed=TRUE call=VK2ABC band=Band20 mode=CW/eCW freq=14025000 time=260115 121300 rst.sent=599 rst.rcvd=599 nr.sent=13 nr.rcvd=113 operator=VE3AAA id=00000000000000000000000000000013 cty=VK/59/Oceania/VK2
 imp export.14 | parsed=TRUE call=ZS6ABC band=Band10 mode=Phone/eUSB freq=28400000 time=260115 121400 rst.sent=59 rst.rcvd=59 nr.sent=14 nr.rcvd=114 operator=VE3AAA id=00000000000000000000000000000014 cty=ZS/57/Africa/ZS6
-imp export.15 | parsed=TRUE call=KH6ABC band=Band20 mode=Phone/eUSB freq=14250000 time=260115 121500 rst.sent=59 rst.rcvd=59 nr.sent=15 nr.rcvd=115 qth=HI domqth=HI dommultqth=H operator=VE3AAA id=00000000000000000000000000000015 cty=KH6/61/Oceania/KH6
+imp export.15 | parsed=TRUE call=KH6ABC band=Band20 mode=Phone/eUSB freq=14250000 time=260115 121500 rst.sent=59 rst.rcvd=59 nr.sent=15 nr.rcvd=115 qth=HI domqth=HI dommultqth=HI operator=VE3AAA id=00000000000000000000000000000015 cty=KH6/61/Oceania/KH6
 imp export.16 | parsed=TRUE call=W1AW band=Band80 mode=CW/eCW freq=3530000 time=260115 121600 rst.sent=599 rst.rcvd=599 nr.sent=16 operator=VE3AAA id=00000000000000000000000000000016 cty=K/8/NorthAmerica/W1
 imp export.17 | parsed=TRUE call=G3ABC band=Band20 mode=Phone/eUSB freq=14250000 time=260115 121700 rst.sent=59 rst.rcvd=59 nr.sent=17 operator=VE3AAA id=00000000000000000000000000000017 cty=G/27/Europe/G3
-imp srx.rst+alpha | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 domqth=CT dommultqth=C exch=CT operator=VE3AAA cty=K/8/NorthAmerica/W1
-imp srx.alpha | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 domqth=CT dommultqth=C exch=CT operator=VE3AAA cty=K/8/NorthAmerica/W1
+imp srx.rst+alpha | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 domqth=CT dommultqth=CT exch=CT operator=VE3AAA cty=K/8/NorthAmerica/W1
+imp srx.alpha | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 domqth=CT dommultqth=CT exch=CT operator=VE3AAA cty=K/8/NorthAmerica/W1
 imp srx.rst+number | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 exch=8 operator=VE3AAA cty=K/8/NorthAmerica/W1
 imp srx.number.phone | parsed=TRUE call=W1AW band=Band20 mode=Phone/eUSB freq=14250000 time=260115 121800 rst.sent=59 rst.rcvd=59 nr.rcvd=123 exch=123 operator=VE3AAA cty=K/8/NorthAmerica/W1
-imp srx.none | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 qth=CT domqth=CT dommultqth=C operator=VE3AAA cty=K/8/NorthAmerica/W1
-imp section.arrl_sect | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 qth=CT domqth=CT dommultqth=C exch=2A CT class=2A operator=VE3AAA cty=K/8/NorthAmerica/W1
-imp section.qth-only | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 qth=EWA domqth=EWA dommultqth=E exch=1H EWA class=1H operator=VE3AAA cty=K/8/NorthAmerica/W1
-imp section.dx | parsed=TRUE call=DL1ABC band=Band40 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 qth=DX domqth=DX dommultqth=D exch=1D DX class=1D operator=VE3AAA cty=DL/28/Europe/DL1
-imp province | parsed=TRUE call=VE3ABC band=Band15 mode=Phone/eSSB time=260115 121800 rst.sent=59 rst.rcvd=59 domqth=ON dommultqth=O exch=ON operator=VE3AAA cty=VE/9/NorthAmerica/VE3
-imp county | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 qth=MON domqth=MON dommultqth=M exch=59 MON operator=VE3AAA cty=K/8/NorthAmerica/W1
-imp grid.srx | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 domqth=FN31 dommultqth=F exch=FN31 operator=VE3AAA cty=K/8/NorthAmerica/W1
+imp srx.none | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 qth=CT domqth=CT dommultqth=CT operator=VE3AAA cty=K/8/NorthAmerica/W1
+imp section.arrl_sect | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 qth=CT domqth=CT dommultqth=CT exch=2A CT class=2A operator=VE3AAA cty=K/8/NorthAmerica/W1
+imp section.qth-only | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 qth=EWA domqth=EWA dommultqth=EWA exch=1H EWA class=1H operator=VE3AAA cty=K/8/NorthAmerica/W1
+imp section.dx | parsed=TRUE call=DL1ABC band=Band40 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 qth=DX domqth=DX dommultqth=DX exch=1D DX class=1D operator=VE3AAA cty=DL/28/Europe/DL1
+imp province | parsed=TRUE call=VE3ABC band=Band15 mode=Phone/eSSB time=260115 121800 rst.sent=59 rst.rcvd=59 domqth=ON dommultqth=ON exch=ON operator=VE3AAA cty=VE/9/NorthAmerica/VE3
+imp county | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 qth=MON domqth=MON dommultqth=MON exch=59 MON operator=VE3AAA cty=K/8/NorthAmerica/W1
+imp grid.srx | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 domqth=FN31 dommultqth=FN31 exch=FN31 operator=VE3AAA cty=K/8/NorthAmerica/W1
 imp grid.only | parsed=TRUE call=DL1ABC band=Band20 mode=Digital/eFT8 time=260115 121800 rst.sent=-5 rst.rcvd=-5 operator=VE3AAA cty=DL/28/Europe/DL1
 imp pota.ref | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 operator=VE3AAA cty=K/8/NorthAmerica/W1
 imp pota.sig | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 operator=VE3AAA cty=K/8/NorthAmerica/W1
@@ -497,85 +500,85 @@ imp n1mm.no-contest-id | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=2601
 imp foc | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 exch=1234 power=100 operator=VE3AAA cty=K/8/NorthAmerica/W1
 imp zone.cqz | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 zone=5 exch=5 operator=VE3AAA cty=K/8/NorthAmerica/W1
 imp zone.cqz+ituz | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 zone=28 exch=28 operator=VE3AAA cty=K/8/NorthAmerica/W1
-imp society | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 domqth=DARC dommultqth=D exch=59 DARC operator=VE3AAA cty=K/8/NorthAmerica/W1
-imp n1mm.hq | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 domqth=RSGB dommultqth=R exch=59 RSGB operator=VE3AAA cty=K/8/NorthAmerica/W1
-imp fields | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 nr.sent=12 nr.rcvd=45 tenten=1234 qth=XYZ domqth=XYZ dommultqth=X exch=45 XYZ check=99 prec=A name=JOE power=100 operator=VE3AAA cty=K/8/NorthAmerica/W1
+imp society | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 domqth=DARC dommultqth=DARC exch=59 DARC operator=VE3AAA cty=K/8/NorthAmerica/W1
+imp n1mm.hq | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 domqth=RSGB dommultqth=RSGB exch=59 RSGB operator=VE3AAA cty=K/8/NorthAmerica/W1
+imp fields | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 nr.sent=12 nr.rcvd=45 tenten=1234 qth=XYZ domqth=XYZ dommultqth=XYZ exch=45 XYZ check=99 prec=A name=JOE power=100 operator=VE3AAA cty=K/8/NorthAmerica/W1
 imp name+age | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 qth=45 domqth=45 exch=JOE 45 name=JOE operator=VE3AAA cty=K/8/NorthAmerica/W1
-imp name+state | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 domqth=JOE PA dommultqth=J exch=JOE PA name=JOE operator=VE3AAA cty=K/8/NorthAmerica/W1
-imp rtty.us | parsed=TRUE call=K4ABC band=Band40 mode=Digital/eRTTY time=260115 121800 rst.sent=599 rst.rcvd=599 domqth=FL dommultqth=F exch=FL operator=VE3AAA cty=K/8/NorthAmerica/K4
+imp name+state | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 domqth=JOE PA dommultqth=JOE PA exch=JOE PA name=JOE operator=VE3AAA cty=K/8/NorthAmerica/W1
+imp rtty.us | parsed=TRUE call=K4ABC band=Band40 mode=Digital/eRTTY time=260115 121800 rst.sent=599 rst.rcvd=599 domqth=FL dommultqth=FL exch=FL operator=VE3AAA cty=K/8/NorthAmerica/K4
 imp rtty.dx | parsed=TRUE call=DL1ABC band=Band40 mode=Digital/eRTTY time=260115 121800 rst.sent=599 rst.rcvd=599 nr.rcvd=45 exch=45 operator=VE3AAA cty=DL/28/Europe/DL1
-imp no-contest-id | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 domqth=CT dommultqth=C exch=CT operator=VE3AAA cty=K/8/NorthAmerica/W1
-imp operator | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 domqth=CT dommultqth=C exch=CT operator=K0XYZ cty=K/8/NorthAmerica/W1
+imp no-contest-id | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 domqth=CT dommultqth=CT exch=CT operator=VE3AAA cty=K/8/NorthAmerica/W1
+imp operator | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 domqth=CT dommultqth=CT exch=CT operator=K0XYZ cty=K/8/NorthAmerica/W1
 imp xqso+id | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 operator=VE3AAA id=0123456789ABCDEF0123456789ABCDEF xqso=TRUE cty=K/8/NorthAmerica/W1
 imp wsjtx | parsed=TRUE call=DL1ABC band=Band20 mode=Digital/eFT8 time=260115 121800 rst.sent=5 rst.rcvd=-5 operator=VE3AAA cty=DL/28/Europe/DL1
-imp rover | parsed=TRUE call=KG1S/MON band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 qth=MON domqth=MON dommultqth=M exch=59 MON operator=VE3AAA cty=G/27/Europe/MON0
+imp rover | parsed=TRUE call=KG1S/MON band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 qth=MON domqth=MON dommultqth=MON exch=59 MON operator=VE3AAA cty=G/27/Europe/MON0
 == parse
 parse.keys = CT MA
 parse empty W1AW Band20/CW "" | ok=FALSE err="" token="" pending="" call=W1AW
 parse rst W1AW Band20/CW "599" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=599 exch=599 cty=K/8/NorthAmerica/W1 dxqth=K
 parse serial W1AW Band20/CW "123" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=123 exch=123 cty=K/8/NorthAmerica/W1 dxqth=K
 parse rst.serial W1AW Band20/CW "599 123" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=123 exch=599 123 cty=K/8/NorthAmerica/W1 dxqth=K
-parse cut.serial W1AW Band20/CW "5NN TT7" | ok=FALSE err="No QSO number found!!" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1 dxqth=K
-parse serial.letters W1AW Band20/CW "599 12A" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=599 qth=12A domqth=12A dommultqth=A exch=599 12A cty=K/8/NorthAmerica/W1 dxqth=K
-parse state W1AW Band20/CW "CT" | ok=FALSE err="No QSO number found!!" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1 dxqth=K
-parse rst.state W1AW Band20/CW "599 CT" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=599 qth=CT domqth=CT dommultqth=C exch=599 CT cty=K/8/NorthAmerica/W1 dxqth=K
-parse serial.state W1AW Band20/CW "123 CT" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=123 qth=CT domqth=CT dommultqth=C exch=123 CT cty=K/8/NorthAmerica/W1 dxqth=K
-parse rst.serial.state W1AW Band20/CW "599 123 CT" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=123 qth=CT domqth=CT dommultqth=C exch=599 123 CT cty=K/8/NorthAmerica/W1 dxqth=K
-parse state.serial W1AW Band20/CW "CT 123" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=123 qth=CT domqth=CT dommultqth=C exch=CT 123 cty=K/8/NorthAmerica/W1 dxqth=K
-parse phone.rs.state W1AW Band20/Phone "59 CT" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=Phone/eNoMode freq=14250000 rst.sent=59 rst.rcvd=59 nr.sent=1 nr.rcvd=59 qth=CT domqth=CT dommultqth=C exch=59 CT cty=K/8/NorthAmerica/W1 dxqth=K
-parse extra.fields W1AW Band20/CW "599 123 CT XYZ 45" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=123 qth=CT XYZ 45 domqth=CT XYZ 45 dommultqth=C exch=599 123 CT XYZ 45 cty=K/8/NorthAmerica/W1 dxqth=K
-parse call.in.exchange W1AW Band20/CW "599 CT K1ABC" | ok=TRUE err="" token="" pending="" call=K1ABC band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=599 qth=CT domqth=CT dommultqth=C exch=599 CT cty=K/8/NorthAmerica/K1 dxqth=K
+parse cut.serial W1AW Band20/CW "5NN TT7" | ok=FALSE err="Improper DOK or serial: send a serial number, NM, or a DOK such as P03!!" token="TT7" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1 dxqth=K
+parse serial.letters W1AW Band20/CW "599 12A" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=599 qth=12A domqth=12A dommultqth=12A exch=599 12A cty=K/8/NorthAmerica/W1 dxqth=K
+parse state W1AW Band20/CW "CT" | ok=FALSE err="Improper DOK or serial: send a serial number, NM, or a DOK such as P03!!" token="CT" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1 dxqth=K
+parse rst.state W1AW Band20/CW "599 CT" | ok=FALSE err="Improper DOK or serial: send a serial number, NM, or a DOK such as P03!!" token="CT" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1 dxqth=K
+parse serial.state W1AW Band20/CW "123 CT" | ok=FALSE err="Improper DOK or serial: send a serial number, NM, or a DOK such as P03!!" token="CT" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1 dxqth=K
+parse rst.serial.state W1AW Band20/CW "599 123 CT" | ok=FALSE err="Improper DOK or serial: send a serial number, NM, or a DOK such as P03!!" token="CT" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1 dxqth=K
+parse state.serial W1AW Band20/CW "CT 123" | ok=FALSE err="Improper DOK or serial: send a serial number, NM, or a DOK such as P03!!" token="CT" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1 dxqth=K
+parse phone.rs.state W1AW Band20/Phone "59 CT" | ok=FALSE err="Improper DOK or serial: send a serial number, NM, or a DOK such as P03!!" token="CT" pending="" call=W1AW band=Band20 mode=Phone/eNoMode freq=14250000 rst.sent=59 nr.sent=1 cty=K/8/NorthAmerica/W1 dxqth=K
+parse extra.fields W1AW Band20/CW "599 123 CT XYZ 45" | ok=FALSE err="Improper DOK or serial: send a serial number, NM, or a DOK such as P03!!" token="CT" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1 dxqth=K
+parse call.in.exchange W1AW Band20/CW "599 CT K1ABC" | ok=FALSE err="Improper DOK or serial: send a serial number, NM, or a DOK such as P03!!" token="CT" pending="" call=K1ABC band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/K1 dxqth=K
 parse zone W1AW Band20/CW "5" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=5 exch=5 cty=K/8/NorthAmerica/W1 dxqth=K
 parse rst.zone W1AW Band20/CW "599 5" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=5 exch=599 5 cty=K/8/NorthAmerica/W1 dxqth=K
-parse zone.state W1AW Band20/CW "599 5 CT" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=5 qth=CT domqth=CT dommultqth=C exch=599 5 CT cty=K/8/NorthAmerica/W1 dxqth=K
+parse zone.state W1AW Band20/CW "599 5 CT" | ok=FALSE err="Improper DOK or serial: send a serial number, NM, or a DOK such as P03!!" token="CT" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1 dxqth=K
 parse society W1AW Band20/CW "ARRL" | ok=FALSE err="No QSO number found!!" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1 dxqth=K
-parse rst.society W1AW Band20/CW "599 ARRL" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=599 qth=ARRL domqth=ARRL dommultqth=A exch=599 ARRL cty=K/8/NorthAmerica/W1 dxqth=K
-parse name.state W1AW Band20/CW "JOE CT" | ok=FALSE err="No QSO number found!!" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1 dxqth=K
-parse serial.name.state W1AW Band20/CW "123 JOE CT" | ok=FALSE err="No QSO number found!!" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1 dxqth=K
-parse name.serial W1AW Band20/CW "JOE 123" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=123 qth=JOE domqth=JOE dommultqth=J exch=JOE 123 cty=K/8/NorthAmerica/W1 dxqth=K
-parse name.state.tenten W1AW Band20/CW "JOE CT 1234" | ok=FALSE err="No QSO number found!!" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1 dxqth=K
-parse name.age.state W1AW Band20/CW "JOE 10 CT" | ok=FALSE err="No QSO number found!!" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1 dxqth=K
-parse power.letters W1AW Band20/CW "599 KW" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=599 qth=KW domqth=KW dommultqth=K exch=599 KW cty=K/8/NorthAmerica/W1 dxqth=K
+parse rst.society W1AW Band20/CW "599 ARRL" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=599 qth=ARRL domqth=ARRL dommultqth=ARRL exch=599 ARRL cty=K/8/NorthAmerica/W1 dxqth=K
+parse name.state W1AW Band20/CW "JOE CT" | ok=FALSE err="Improper DOK or serial: send a serial number, NM, or a DOK such as P03!!" token="JOE" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1 dxqth=K
+parse serial.name.state W1AW Band20/CW "123 JOE CT" | ok=FALSE err="Improper DOK or serial: send a serial number, NM, or a DOK such as P03!!" token="JOE" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1 dxqth=K
+parse name.serial W1AW Band20/CW "JOE 123" | ok=FALSE err="Improper DOK or serial: send a serial number, NM, or a DOK such as P03!!" token="JOE" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1 dxqth=K
+parse name.state.tenten W1AW Band20/CW "JOE CT 1234" | ok=FALSE err="Improper DOK or serial: send a serial number, NM, or a DOK such as P03!!" token="JOE" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1 dxqth=K
+parse name.age.state W1AW Band20/CW "JOE 10 CT" | ok=FALSE err="Improper DOK or serial: send a serial number, NM, or a DOK such as P03!!" token="JOE" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1 dxqth=K
+parse power.letters W1AW Band20/CW "599 KW" | ok=FALSE err="Improper DOK or serial: send a serial number, NM, or a DOK such as P03!!" token="KW" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1 dxqth=K
 parse power.number W1AW Band20/CW "599 100" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=100 exch=599 100 cty=K/8/NorthAmerica/W1 dxqth=K
 parse age W1AW Band20/CW "599 45" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=45 exch=599 45 cty=K/8/NorthAmerica/W1 dxqth=K
 parse grid W1AW Band20/CW "FN31" | ok=FALSE err="No QSO number found!!" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1 dxqth=K
-parse rst.grid W1AW Band20/CW "599 FN31" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=599 qth=FN31 domqth=FN31 dommultqth=F exch=599 FN31 cty=K/8/NorthAmerica/W1 dxqth=K
-parse serial.grid W1AW Band20/CW "599 123 FN31" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=123 qth=FN31 domqth=FN31 dommultqth=F exch=599 123 FN31 cty=K/8/NorthAmerica/W1 dxqth=K
-parse continent W1AW Band20/CW "599 NA" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=599 qth=NA domqth=NA dommultqth=N exch=599 NA cty=K/8/NorthAmerica/W1 dxqth=K
-parse fd.class.section W1AW Band20/CW "2A CT" | ok=FALSE err="No QSO number found!!" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1 dxqth=K
-parse fd.section.class W1AW Band20/CW "CT 2A" | ok=FALSE err="No QSO number found!!" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1 dxqth=K
-parse fd.bad.class W1AW Band20/CW "2Z CT" | ok=FALSE err="No QSO number found!!" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1 dxqth=K
-parse fd.bad.section W1AW Band20/CW "2A XYZ" | ok=FALSE err="No QSO number found!!" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1 dxqth=K
-parse fd.class.only W1AW Band20/CW "2A" | ok=FALSE err="No QSO number found!!" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1 dxqth=K
-parse fd.dx DL1ABC Band40/CW "1D DX" | ok=FALSE err="No QSO number found!!" token="" pending="" call=DL1ABC band=Band40 mode=CW/eNoMode freq=7025000 rst.sent=599 nr.sent=1 cty=DL/28/Europe/DL1
-parse fd.dx.class.only DL1ABC Band40/CW "1D" | ok=FALSE err="No QSO number found!!" token="" pending="" call=DL1ABC band=Band40 mode=CW/eNoMode freq=7025000 rst.sent=599 nr.sent=1 cty=DL/28/Europe/DL1
-parse fd.dx.mx DL1ABC Band40/CW "1D MX" | ok=FALSE err="No QSO number found!!" token="" pending="" call=DL1ABC band=Band40 mode=CW/eNoMode freq=7025000 rst.sent=599 nr.sent=1 cty=DL/28/Europe/DL1
-parse ss.full W1AW Band20/CW "123 A 99 CT" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=123 nr.sent=1 nr.rcvd=99 qth=A domqth=A dommultqth=A exch=123 A 99 CT cty=K/8/NorthAmerica/W1 dxqth=K
+parse rst.grid W1AW Band20/CW "599 FN31" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=599 qth=FN31 domqth=FN31 dommultqth=FN31 exch=599 FN31 cty=K/8/NorthAmerica/W1 dxqth=K
+parse serial.grid W1AW Band20/CW "599 123 FN31" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=123 qth=FN31 domqth=FN31 dommultqth=FN31 exch=599 123 FN31 cty=K/8/NorthAmerica/W1 dxqth=K
+parse continent W1AW Band20/CW "599 NA" | ok=FALSE err="Improper DOK or serial: send a serial number, NM, or a DOK such as P03!!" token="NA" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1 dxqth=K
+parse fd.class.section W1AW Band20/CW "2A CT" | ok=FALSE err="Improper DOK or serial: send a serial number, NM, or a DOK such as P03!!" token="2A" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1 dxqth=K
+parse fd.section.class W1AW Band20/CW "CT 2A" | ok=FALSE err="Improper DOK or serial: send a serial number, NM, or a DOK such as P03!!" token="CT" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1 dxqth=K
+parse fd.bad.class W1AW Band20/CW "2Z CT" | ok=FALSE err="Improper DOK or serial: send a serial number, NM, or a DOK such as P03!!" token="2Z" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1 dxqth=K
+parse fd.bad.section W1AW Band20/CW "2A XYZ" | ok=FALSE err="Improper DOK or serial: send a serial number, NM, or a DOK such as P03!!" token="2A" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1 dxqth=K
+parse fd.class.only W1AW Band20/CW "2A" | ok=FALSE err="Improper DOK or serial: send a serial number, NM, or a DOK such as P03!!" token="2A" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1 dxqth=K
+parse fd.dx DL1ABC Band40/CW "1D DX" | ok=FALSE err="Improper DOK or serial: send a serial number, NM, or a DOK such as P03!!" token="1D" pending="" call=DL1ABC band=Band40 mode=CW/eNoMode freq=7025000 rst.sent=599 nr.sent=1 cty=DL/28/Europe/DL1 dxqth=DL
+parse fd.dx.class.only DL1ABC Band40/CW "1D" | ok=FALSE err="Improper DOK or serial: send a serial number, NM, or a DOK such as P03!!" token="1D" pending="" call=DL1ABC band=Band40 mode=CW/eNoMode freq=7025000 rst.sent=599 nr.sent=1 cty=DL/28/Europe/DL1 dxqth=DL
+parse fd.dx.mx DL1ABC Band40/CW "1D MX" | ok=FALSE err="Improper DOK or serial: send a serial number, NM, or a DOK such as P03!!" token="1D" pending="" call=DL1ABC band=Band40 mode=CW/eNoMode freq=7025000 rst.sent=599 nr.sent=1 cty=DL/28/Europe/DL1 dxqth=DL
+parse ss.full W1AW Band20/CW "123 A 99 CT" | ok=FALSE err="Improper DOK or serial: send a serial number, NM, or a DOK such as P03!!" token="A" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1 dxqth=K
 parse ss.packed W1AW Band20/CW "123A 99CT" | ok=FALSE err="No QSO number found!!" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1 dxqth=K
-parse ss.no.precedence W1AW Band20/CW "123 99 CT" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=123 nr.sent=1 nr.rcvd=99 qth=CT domqth=CT dommultqth=C exch=123 99 CT cty=K/8/NorthAmerica/W1 dxqth=K
-parse ss.wrong.order W1AW Band20/CW "CT 99 A 123" | ok=FALSE err="No QSO number found!!" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1 dxqth=K
-parse ss.no.check W1AW Band20/CW "123 A CT" | ok=FALSE err="No QSO number found!!" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1 dxqth=K
-parse ss.bad.section W1AW Band20/CW "123 A 99 XYZ" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=123 nr.sent=1 nr.rcvd=99 qth=A domqth=A dommultqth=A exch=123 A 99 XYZ cty=K/8/NorthAmerica/W1 dxqth=K
-parse county W1AW Band20/CW "CT" | ok=FALSE err="No QSO number found!!" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1 dxqth=K
-parse rst.county W1AW Band20/CW "599 CT" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=599 qth=CT domqth=CT dommultqth=C exch=599 CT cty=K/8/NorthAmerica/W1 dxqth=K
-parse serial.county W1AW Band20/CW "123 CT" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=123 qth=CT domqth=CT dommultqth=C exch=123 CT cty=K/8/NorthAmerica/W1 dxqth=K
-parse county.line W1AW Band20/CW "599 CT/MA" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=599 qth=CT/MA domqth=CT dommultqth=C exch=599 CT/MA cty=K/8/NorthAmerica/W1 dxqth=K
-parse county.bad W1AW Band20/CW "599 ZZZ" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=599 qth=ZZZ domqth=ZZZ dommultqth=Z exch=599 ZZZ cty=K/8/NorthAmerica/W1 dxqth=K
-parse oos.state K4ABC Band40/CW "599 GA" | ok=TRUE err="" token="" pending="" call=K4ABC band=Band40 mode=CW/eNoMode freq=7025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=599 qth=GA domqth=GA dommultqth=G exch=599 GA cty=K/8/NorthAmerica/K4 dxqth=K
-parse oos.serial.state K4ABC Band40/CW "123 GA" | ok=TRUE err="" token="" pending="" call=K4ABC band=Band40 mode=CW/eNoMode freq=7025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=123 qth=GA domqth=GA dommultqth=G exch=123 GA cty=K/8/NorthAmerica/K4 dxqth=K
-parse ve.province VE3ABC Band15/Phone "59 ON" | ok=TRUE err="" token="" pending="" call=VE3ABC band=Band15 mode=Phone/eNoMode freq=21300000 rst.sent=59 rst.rcvd=59 nr.sent=1 nr.rcvd=59 qth=ON domqth=ON dommultqth=O exch=59 ON cty=VE/9/NorthAmerica/VE3 dxqth=VE
+parse ss.no.precedence W1AW Band20/CW "123 99 CT" | ok=FALSE err="Improper DOK or serial: send a serial number, NM, or a DOK such as P03!!" token="CT" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1 dxqth=K
+parse ss.wrong.order W1AW Band20/CW "CT 99 A 123" | ok=FALSE err="Improper DOK or serial: send a serial number, NM, or a DOK such as P03!!" token="CT" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1 dxqth=K
+parse ss.no.check W1AW Band20/CW "123 A CT" | ok=FALSE err="Improper DOK or serial: send a serial number, NM, or a DOK such as P03!!" token="A" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1 dxqth=K
+parse ss.bad.section W1AW Band20/CW "123 A 99 XYZ" | ok=FALSE err="Improper DOK or serial: send a serial number, NM, or a DOK such as P03!!" token="A" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1 dxqth=K
+parse county W1AW Band20/CW "CT" | ok=FALSE err="Improper DOK or serial: send a serial number, NM, or a DOK such as P03!!" token="CT" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1 dxqth=K
+parse rst.county W1AW Band20/CW "599 CT" | ok=FALSE err="Improper DOK or serial: send a serial number, NM, or a DOK such as P03!!" token="CT" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1 dxqth=K
+parse serial.county W1AW Band20/CW "123 CT" | ok=FALSE err="Improper DOK or serial: send a serial number, NM, or a DOK such as P03!!" token="CT" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1 dxqth=K
+parse county.line W1AW Band20/CW "599 CT/MA" | ok=FALSE err="Improper DOK or serial: send a serial number, NM, or a DOK such as P03!!" token="CT/MA" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1 dxqth=K
+parse county.bad W1AW Band20/CW "599 ZZZ" | ok=FALSE err="Improper DOK or serial: send a serial number, NM, or a DOK such as P03!!" token="ZZZ" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1 dxqth=K
+parse oos.state K4ABC Band40/CW "599 GA" | ok=FALSE err="Improper DOK or serial: send a serial number, NM, or a DOK such as P03!!" token="GA" pending="" call=K4ABC band=Band40 mode=CW/eNoMode freq=7025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/K4 dxqth=K
+parse oos.serial.state K4ABC Band40/CW "123 GA" | ok=FALSE err="Improper DOK or serial: send a serial number, NM, or a DOK such as P03!!" token="GA" pending="" call=K4ABC band=Band40 mode=CW/eNoMode freq=7025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/K4 dxqth=K
+parse ve.province VE3ABC Band15/Phone "59 ON" | ok=FALSE err="Improper DOK or serial: send a serial number, NM, or a DOK such as P03!!" token="ON" pending="" call=VE3ABC band=Band15 mode=Phone/eNoMode freq=21300000 rst.sent=59 nr.sent=1 cty=VE/9/NorthAmerica/VE3 dxqth=VE
 parse ve0.serial VE0ABC Band20/CW "599 123" | ok=TRUE err="" token="" pending="" call=VE0ABC band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=123 exch=599 123 cty=VE/9/NorthAmerica/VE0 dxqth=VE
-parse dx.dx DL1ABC Band40/CW "599 DX" | ok=TRUE err="" token="" pending="" call=DL1ABC band=Band40 mode=CW/eNoMode freq=7025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=599 qth=DX domqth=DX dommultqth=D exch=599 DX cty=DL/28/Europe/DL1
-parse dx.serial DL1ABC Band40/CW "599 001" | ok=TRUE err="" token="" pending="" call=DL1ABC band=Band40 mode=CW/eNoMode freq=7025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=1 exch=599 001 cty=DL/28/Europe/DL1
-parse dx.zone DL1ABC Band40/CW "599 14" | ok=TRUE err="" token="" pending="" call=DL1ABC band=Band40 mode=CW/eNoMode freq=7025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=14 exch=599 14 cty=DL/28/Europe/DL1
-parse dx.name.country DL1ABC Band40/CW "HANS DL" | ok=FALSE err="No QSO number found!!" token="" pending="" call=DL1ABC band=Band40 mode=CW/eNoMode freq=7025000 rst.sent=599 nr.sent=1 cty=DL/28/Europe/DL1
+parse dx.dx DL1ABC Band40/CW "599 DX" | ok=FALSE err="Improper DOK or serial: send a serial number, NM, or a DOK such as P03!!" token="DX" pending="" call=DL1ABC band=Band40 mode=CW/eNoMode freq=7025000 rst.sent=599 nr.sent=1 cty=DL/28/Europe/DL1 dxqth=DL
+parse dx.serial DL1ABC Band40/CW "599 001" | ok=FALSE err="A German station sends its DOK, or NM when it has none!!" token="" pending="" call=DL1ABC band=Band40 mode=CW/eNoMode freq=7025000 rst.sent=599 nr.sent=1 cty=DL/28/Europe/DL1 dxqth=DL
+parse dx.zone DL1ABC Band40/CW "599 14" | ok=FALSE err="A German station sends its DOK, or NM when it has none!!" token="" pending="" call=DL1ABC band=Band40 mode=CW/eNoMode freq=7025000 rst.sent=599 nr.sent=1 cty=DL/28/Europe/DL1 dxqth=DL
+parse dx.name.country DL1ABC Band40/CW "HANS DL" | ok=FALSE err="Improper DOK or serial: send a serial number, NM, or a DOK such as P03!!" token="DL" pending="" call=DL1ABC band=Band40 mode=CW/eNoMode freq=7025000 rst.sent=599 nr.sent=1 cty=DL/28/Europe/DL1 dxqth=DL
 parse uk.serial.only G3ABC Band20/CW "123" | ok=TRUE err="" token="" pending="" call=G3ABC band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=123 exch=123 cty=G/27/Europe/G3 dxqth=G
-parse uk.serial.district G3ABC Band20/CW "599 123 LN" | ok=TRUE err="" token="" pending="" call=G3ABC band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=123 qth=LN domqth=LN dommultqth=L exch=599 123 LN cty=G/27/Europe/G3 dxqth=G
+parse uk.serial.district G3ABC Band20/CW "599 123 LN" | ok=FALSE err="Improper DOK or serial: send a serial number, NM, or a DOK such as P03!!" token="LN" pending="" call=G3ABC band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=G/27/Europe/G3 dxqth=G
 parse ja.prefecture JA1ABC Band15/CW "599 13" | ok=TRUE err="" token="" pending="" call=JA1ABC band=Band15 mode=CW/eNoMode freq=21025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=13 exch=599 13 cty=JA/45/Asia/JA1 dxqth=JA
-parse ru.oblast UA3ABC Band20/CW "599 MO" | ok=TRUE err="" token="" pending="" call=UA3ABC band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=599 qth=MO domqth=MO dommultqth=M exch=599 MO cty=UA/29/Europe/UA3 dxqth=UA
+parse ru.oblast UA3ABC Band20/CW "599 MO" | ok=FALSE err="Improper DOK or serial: send a serial number, NM, or a DOK such as P03!!" token="MO" pending="" call=UA3ABC band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=UA/29/Europe/UA3 dxqth=UA
 parse ru.serial UA3ABC Band20/CW "599 123" | ok=TRUE err="" token="" pending="" call=UA3ABC band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=123 exch=599 123 cty=UA/29/Europe/UA3 dxqth=UA
-parse ru.rda UA3ABC Band20/CW "599 MO12" | ok=TRUE err="" token="" pending="" call=UA3ABC band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=599 qth=MO12 domqth=MO12 dommultqth=M exch=599 MO12 cty=UA/29/Europe/UA3 dxqth=UA
-parse py.state PY2ABC Band20/CW "599 SP" | ok=TRUE err="" token="" pending="" call=PY2ABC band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=599 qth=SP domqth=SP dommultqth=S exch=599 SP cty=PY/15/SouthAmerica/PY2 dxqth=PY
+parse ru.rda UA3ABC Band20/CW "599 MO12" | ok=TRUE err="" token="" pending="" call=UA3ABC band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=599 qth=MO12 domqth=MO12 dommultqth=MO12 exch=599 MO12 cty=UA/29/Europe/UA3 dxqth=UA
+parse py.state PY2ABC Band20/CW "599 SP" | ok=FALSE err="Improper DOK or serial: send a serial number, NM, or a DOK such as P03!!" token="SP" pending="" call=PY2ABC band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=PY/15/SouthAmerica/PY2 dxqth=PY
 parse f.department F5ABC Band20/CW "599 75" | ok=TRUE err="" token="" pending="" call=F5ABC band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=75 exch=599 75 cty=F/27/Europe/F5 dxqth=F
 == keys
 exchange.fields = QSONumber QTH RST
@@ -599,14 +602,14 @@ qso 33 9A2ABC Band20 CW/eCW full | pts=1 inhibit=FALSE mult.dom/dx/pfx/zone=FALS
 qso 34 KL7ABC Band20 CW/eCW full | pts=1 inhibit=FALSE mult.dom/dx/pfx/zone=FALSE/TRUE/FALSE/FALSE cty=KL qthzone=1 cont=NorthAmerica qthpfx=KL7 pfx= dxqth=KL dommultqth= domqth= zone=1
 qso 35 HB9ABC Band20 CW/eCW full | pts=1 inhibit=FALSE mult.dom/dx/pfx/zone=FALSE/TRUE/FALSE/FALSE cty=HB qthzone=28 cont=Europe qthpfx=HB9 pfx= dxqth=HB dommultqth= domqth= zone=14
 qso 36 OK1ABC Band20 CW/eCW full | pts=1 inhibit=FALSE mult.dom/dx/pfx/zone=FALSE/TRUE/FALSE/FALSE cty=OK qthzone=28 cont=Europe qthpfx=OK1 pfx= dxqth=OK dommultqth= domqth= zone=15
-parse iota G3ABC Band20/CW "599 123 EU005" | ok=TRUE err="" token="" pending="" call=G3ABC band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=123 qth=EU005 domqth=EU005 dommultqth=E exch=599 123 EU005 cty=G/27/Europe/G3 dxqth=G
-parse iota.dash G3ABC Band20/CW "599 123 EU-005" | ok=TRUE err="" token="" pending="" call=G3ABC band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=123 qth=EU-005 domqth=EU-005 dommultqth=E exch=599 123 EU-005 cty=G/27/Europe/G3 dxqth=G
-parse iota.short G3ABC Band20/CW "599 EU5" | ok=TRUE err="" token="" pending="" call=G3ABC band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=599 qth=EU5 domqth=EU5 dommultqth=E exch=599 EU5 cty=G/27/Europe/G3 dxqth=G
-parse dok DL1ABC Band40/CW "599 A01" | ok=TRUE err="" token="" pending="" call=DL1ABC band=Band40 mode=CW/eNoMode freq=7025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=599 qth=A01 domqth=A01 dommultqth=A exch=599 A01 cty=DL/28/Europe/DL1
-parse serial.dok DL1ABC Band40/CW "599 123 A01" | ok=TRUE err="" token="" pending="" call=DL1ABC band=Band40 mode=CW/eNoMode freq=7025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=123 qth=A01 domqth=A01 dommultqth=A exch=599 123 A01 cty=DL/28/Europe/DL1
+parse iota G3ABC Band20/CW "599 123 EU005" | ok=TRUE err="" token="" pending="" call=G3ABC band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=123 qth=EU005 domqth=EU005 dommultqth=EU005 exch=599 123 EU005 cty=G/27/Europe/G3 dxqth=G
+parse iota.dash G3ABC Band20/CW "599 123 EU-005" | ok=FALSE err="Improper DOK or serial: send a serial number, NM, or a DOK such as P03!!" token="EU-005" pending="" call=G3ABC band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=G/27/Europe/G3 dxqth=G
+parse iota.short G3ABC Band20/CW "599 EU5" | ok=FALSE err="Improper DOK or serial: send a serial number, NM, or a DOK such as P03!!" token="EU5" pending="" call=G3ABC band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=G/27/Europe/G3 dxqth=G
+parse dok DL1ABC Band40/CW "599 A01" | ok=TRUE err="" token="" pending="" call=DL1ABC band=Band40 mode=CW/eNoMode freq=7025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=599 qth=A01 domqth=A01 dommultqth=A01 exch=599 A01 cty=DL/28/Europe/DL1 dxqth=DL
+parse serial.dok DL1ABC Band40/CW "599 123 A01" | ok=TRUE err="" token="" pending="" call=DL1ABC band=Band40 mode=CW/eNoMode freq=7025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=123 qth=A01 domqth=A01 dommultqth=A01 exch=599 123 A01 cty=DL/28/Europe/DL1 dxqth=DL
 parse grid6 W1AW Band20/CW "599 FN31PR" | ok=TRUE err="" token="" pending="" call=FN31PR band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=599 exch=599 cty=F/27/Europe/FN31 dxqth=F
-parse grid.field W1AW Band20/CW "599 FN" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=599 qth=FN domqth=FN dommultqth=F exch=599 FN cty=K/8/NorthAmerica/W1 dxqth=K
-parse rda.short UA3ABC Band20/CW "599 MO1" | ok=TRUE err="" token="" pending="" call=UA3ABC band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=599 qth=MO1 domqth=MO1 dommultqth=M exch=599 MO1 cty=UA/29/Europe/UA3 dxqth=UA
+parse grid.field W1AW Band20/CW "599 FN" | ok=FALSE err="Improper DOK or serial: send a serial number, NM, or a DOK such as P03!!" token="FN" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1 dxqth=K
+parse rda.short UA3ABC Band20/CW "599 MO1" | ok=FALSE err="Improper DOK or serial: send a serial number, NM, or a DOK such as P03!!" token="MO1" pending="" call=UA3ABC band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=UA/29/Europe/UA3 dxqth=UA
 == totals
 totals.qsopoints = 14
 totals.qtcs = 0
@@ -641,7 +644,8 @@ totals.qsos AllBands Both = 17
 totals.mults Band160 CW = dom=1 dx=0 zone=0 pfx=0
 totals.mults Band160 Both = dom=1 dx=0 zone=0 pfx=0
 totals.mults Band40 Digital = dom=1 dx=1 zone=0 pfx=0
-totals.mults Band40 Both = dom=1 dx=1 zone=0 pfx=0
+totals.mults Band40 Phone = dom=0 dx=1 zone=0 pfx=0
+totals.mults Band40 Both = dom=1 dx=2 zone=0 pfx=0
 totals.mults Band20 CW = dom=1 dx=2 zone=0 pfx=0
 totals.mults Band20 Phone = dom=2 dx=3 zone=0 pfx=0
 totals.mults Band20 Both = dom=3 dx=5 zone=0 pfx=0
@@ -657,10 +661,10 @@ totals.mults Band6 Phone = dom=0 dx=1 zone=0 pfx=0
 totals.mults Band6 Both = dom=0 dx=1 zone=0 pfx=0
 totals.mults AllBands CW = dom=2 dx=5 zone=0 pfx=0
 totals.mults AllBands Digital = dom=1 dx=1 zone=0 pfx=0
-totals.mults AllBands Phone = dom=3 dx=6 zone=0 pfx=0
-totals.mults AllBands Both = dom=6 dx=12 zone=0 pfx=0
-totals.totalscore = 252
-totals.cabrillo = CLAIMED-SCORE: 252
+totals.mults AllBands Phone = dom=3 dx=7 zone=0 pfx=0
+totals.mults AllBands Both = dom=6 dx=13 zone=0 pfx=0
+totals.totalscore = 266
+totals.cabrillo = CLAIMED-SCORE: 266
 == initialexchange
 initialexchange.trmaster.program = FALSE
 initialexchange.trmaster.indexopen = FALSE
@@ -730,6 +734,7 @@ memory.cw.ex.AltF3 =
 memory.cw.ex.AltF4 = 
 setting.CONTEST NAME = DARC-10M
 setting.CONTEST = DARC-10M
+setting.COUNT DOMESTIC COUNTRIES = TRUE
 setting.DEBUG LOG LEVEL = WARN
 setting.HAMSCORE URL DEFAULT MIGRATED = TRUE
 setting.LITERAL DOMESTIC QTH = TRUE
@@ -748,21 +753,21 @@ setting.S&P CW EXCHANGE = _@_
 setting.S&P EXCHANGE = _@_
 setting.SCORE POSTING URL DEFAULT MIGRATED = TRUE
 == scoring
-qso 01 W1AW Band20 CW/eCW full | pts=1 inhibit=FALSE mult.dom/dx/pfx/zone=TRUE/FALSE/FALSE/FALSE cty=K qthzone=8 cont=NorthAmerica qthpfx=W1 pfx= dxqth= dommultqth=CT domqth=CT zone=5
-qso 02 W1AW Band20 Phone/eUSB full | pts=1 inhibit=FALSE mult.dom/dx/pfx/zone=TRUE/FALSE/FALSE/FALSE cty=K qthzone=8 cont=NorthAmerica qthpfx=W1 pfx= dxqth= dommultqth=CT domqth=CT zone=5
-qso 03 W1AW Band2 FM/eFM full | pts=1 inhibit=FALSE mult.dom/dx/pfx/zone=TRUE/FALSE/FALSE/FALSE cty=K qthzone=8 cont=NorthAmerica qthpfx=W1 pfx= dxqth= dommultqth=CT domqth=CT zone=5
-qso 04 W1AW Band40 Digital/eRTTY full | pts=1 inhibit=FALSE mult.dom/dx/pfx/zone=TRUE/FALSE/FALSE/FALSE cty=K qthzone=8 cont=NorthAmerica qthpfx=W1 pfx= dxqth= dommultqth=CT domqth=CT zone=5
-qso 05 W1AW Band20 Digital/eFT8 full | pts=1 inhibit=FALSE mult.dom/dx/pfx/zone=TRUE/FALSE/FALSE/FALSE cty=K qthzone=8 cont=NorthAmerica qthpfx=W1 pfx= dxqth= dommultqth=CT domqth=CT zone=5
-qso 06 K4ABC Band160 CW/eCW full | pts=1 inhibit=FALSE mult.dom/dx/pfx/zone=TRUE/FALSE/FALSE/FALSE cty=K qthzone=8 cont=NorthAmerica qthpfx=K4 pfx= dxqth= dommultqth=FL domqth=FL zone=5
-qso 07 VE3ABC Band15 Phone/eUSB full | pts=1 inhibit=FALSE mult.dom/dx/pfx/zone=TRUE/FALSE/FALSE/FALSE cty=VE qthzone=9 cont=NorthAmerica qthpfx=VE3 pfx= dxqth= dommultqth=ON domqth=ON zone=4
+qso 01 W1AW Band20 CW/eCW full | pts=1 inhibit=FALSE mult.dom/dx/pfx/zone=TRUE/TRUE/FALSE/FALSE cty=K qthzone=8 cont=NorthAmerica qthpfx=W1 pfx= dxqth=K dommultqth=CT domqth=CT zone=5
+qso 02 W1AW Band20 Phone/eUSB full | pts=1 inhibit=FALSE mult.dom/dx/pfx/zone=TRUE/TRUE/FALSE/FALSE cty=K qthzone=8 cont=NorthAmerica qthpfx=W1 pfx= dxqth=K dommultqth=CT domqth=CT zone=5
+qso 03 W1AW Band2 FM/eFM full | pts=1 inhibit=FALSE mult.dom/dx/pfx/zone=TRUE/TRUE/FALSE/FALSE cty=K qthzone=8 cont=NorthAmerica qthpfx=W1 pfx= dxqth=K dommultqth=CT domqth=CT zone=5
+qso 04 W1AW Band40 Digital/eRTTY full | pts=1 inhibit=FALSE mult.dom/dx/pfx/zone=TRUE/TRUE/FALSE/FALSE cty=K qthzone=8 cont=NorthAmerica qthpfx=W1 pfx= dxqth=K dommultqth=CT domqth=CT zone=5
+qso 05 W1AW Band20 Digital/eFT8 full | pts=1 inhibit=FALSE mult.dom/dx/pfx/zone=TRUE/TRUE/FALSE/FALSE cty=K qthzone=8 cont=NorthAmerica qthpfx=W1 pfx= dxqth=K dommultqth=CT domqth=CT zone=5
+qso 06 K4ABC Band160 CW/eCW full | pts=1 inhibit=FALSE mult.dom/dx/pfx/zone=TRUE/TRUE/FALSE/FALSE cty=K qthzone=8 cont=NorthAmerica qthpfx=K4 pfx= dxqth=K dommultqth=FL domqth=FL zone=5
+qso 07 VE3ABC Band15 Phone/eUSB full | pts=1 inhibit=FALSE mult.dom/dx/pfx/zone=TRUE/TRUE/FALSE/FALSE cty=VE qthzone=9 cont=NorthAmerica qthpfx=VE3 pfx= dxqth=VE dommultqth=ON domqth=ON zone=4
 qso 08 XE1ABC Band10 CW/eCW full | pts=1 inhibit=FALSE mult.dom/dx/pfx/zone=FALSE/TRUE/FALSE/FALSE cty=XE qthzone=10 cont=NorthAmerica qthpfx=XE1 pfx= dxqth=XE dommultqth= domqth= zone=6
 qso 09 G3ABC Band30 CW/eCW full | pts=1 inhibit=FALSE mult.dom/dx/pfx/zone=FALSE/TRUE/FALSE/FALSE cty=G qthzone=27 cont=Europe qthpfx=G3 pfx= dxqth=G dommultqth= domqth= zone=14
-qso 10 DL1ABC Band40 Phone/eLSB full | pts=1 inhibit=FALSE mult.dom/dx/pfx/zone=FALSE/FALSE/FALSE/FALSE cty=DL qthzone=28 cont=Europe qthpfx=DL1 pfx= dxqth= dommultqth= domqth= zone=14
+qso 10 DL1ABC Band40 Phone/eLSB full | pts=1 inhibit=FALSE mult.dom/dx/pfx/zone=FALSE/TRUE/FALSE/FALSE cty=DL qthzone=28 cont=Europe qthpfx=DL1 pfx= dxqth=DL dommultqth= domqth= zone=14
 qso 11 JA1ABC Band15 CW/eCW full | pts=1 inhibit=FALSE mult.dom/dx/pfx/zone=FALSE/TRUE/FALSE/FALSE cty=JA qthzone=45 cont=Asia qthpfx=JA1 pfx= dxqth=JA dommultqth= domqth= zone=25
 qso 12 PY2ABC Band6 Phone/eUSB full | pts=1 inhibit=FALSE mult.dom/dx/pfx/zone=FALSE/TRUE/FALSE/FALSE cty=PY qthzone=15 cont=SouthAmerica qthpfx=PY2 pfx= dxqth=PY dommultqth= domqth= zone=11
 qso 13 VK2ABC Band20 CW/eCW full | pts=1 inhibit=FALSE mult.dom/dx/pfx/zone=FALSE/TRUE/FALSE/FALSE cty=VK qthzone=59 cont=Oceania qthpfx=VK2 pfx= dxqth=VK dommultqth= domqth= zone=30
 qso 14 ZS6ABC Band10 Phone/eUSB full | pts=1 inhibit=FALSE mult.dom/dx/pfx/zone=FALSE/TRUE/FALSE/FALSE cty=ZS qthzone=57 cont=Africa qthpfx=ZS6 pfx= dxqth=ZS dommultqth= domqth= zone=38
-qso 15 KH6ABC Band20 Phone/eUSB full | pts=1 inhibit=FALSE mult.dom/dx/pfx/zone=TRUE/FALSE/FALSE/FALSE cty=KH6 qthzone=61 cont=Oceania qthpfx=KH6 pfx= dxqth= dommultqth=HI domqth=HI zone=31
+qso 15 KH6ABC Band20 Phone/eUSB full | pts=1 inhibit=FALSE mult.dom/dx/pfx/zone=TRUE/TRUE/FALSE/FALSE cty=KH6 qthzone=61 cont=Oceania qthpfx=KH6 pfx= dxqth=KH6 dommultqth=HI domqth=HI zone=31
 qso 16 W1AW Band80 CW/eCW sparse | pts=1 inhibit=FALSE mult.dom/dx/pfx/zone=FALSE/TRUE/FALSE/FALSE cty=K qthzone=8 cont=NorthAmerica qthpfx=W1 pfx= dxqth=K dommultqth= domqth= zone=0
 qso 17 G3ABC Band20 Phone/eUSB sparse | pts=1 inhibit=FALSE mult.dom/dx/pfx/zone=FALSE/TRUE/FALSE/FALSE cty=G qthzone=27 cont=Europe qthpfx=G3 pfx= dxqth=G dommultqth= domqth= zone=0
 == export.adif
@@ -863,67 +868,67 @@ parse empty W1AW Band20/CW "" | ok=FALSE err="" token="" pending="" call=W1AW
 parse rst W1AW Band20/CW "599" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=599 exch=599 cty=K/8/NorthAmerica/W1 dxqth=K
 parse serial W1AW Band20/CW "123" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=123 exch=123 cty=K/8/NorthAmerica/W1 dxqth=K
 parse rst.serial W1AW Band20/CW "599 123" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=123 exch=599 123 cty=K/8/NorthAmerica/W1 dxqth=K
-parse cut.serial W1AW Band20/CW "5NN TT7" | ok=FALSE err="No QSO number found!!" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1 dxqth=K
+parse cut.serial W1AW Band20/CW "5NN TT7" | ok=FALSE err="Improper DOK or serial: send a serial number, NM, or a DOK such as P03!!" token="TT7" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1 dxqth=K
 parse serial.letters W1AW Band20/CW "599 12A" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=599 qth=12A domqth=12A dommultqth=12A exch=599 12A cty=K/8/NorthAmerica/W1 dxqth=K
-parse state W1AW Band20/CW "CT" | ok=FALSE err="No QSO number found!!" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1 dxqth=K
-parse rst.state W1AW Band20/CW "599 CT" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=599 qth=CT domqth=CT dommultqth=CT exch=599 CT cty=K/8/NorthAmerica/W1 dxqth=K
-parse serial.state W1AW Band20/CW "123 CT" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=123 qth=CT domqth=CT dommultqth=CT exch=123 CT cty=K/8/NorthAmerica/W1 dxqth=K
-parse rst.serial.state W1AW Band20/CW "599 123 CT" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=123 qth=CT domqth=CT dommultqth=CT exch=599 123 CT cty=K/8/NorthAmerica/W1 dxqth=K
-parse state.serial W1AW Band20/CW "CT 123" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=123 qth=CT domqth=CT dommultqth=CT exch=CT 123 cty=K/8/NorthAmerica/W1 dxqth=K
-parse phone.rs.state W1AW Band20/Phone "59 CT" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=Phone/eNoMode freq=14250000 rst.sent=59 rst.rcvd=59 nr.sent=1 nr.rcvd=59 qth=CT domqth=CT dommultqth=CT exch=59 CT cty=K/8/NorthAmerica/W1 dxqth=K
-parse extra.fields W1AW Band20/CW "599 123 CT XYZ 45" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=123 qth=CT XYZ 45 domqth=CT XYZ 45 dommultqth=CT XYZ 45 exch=599 123 CT XYZ 45 cty=K/8/NorthAmerica/W1 dxqth=K
-parse call.in.exchange W1AW Band20/CW "599 CT K1ABC" | ok=TRUE err="" token="" pending="" call=K1ABC band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=599 qth=CT domqth=CT dommultqth=CT exch=599 CT cty=K/8/NorthAmerica/K1 dxqth=K
+parse state W1AW Band20/CW "CT" | ok=FALSE err="Improper DOK or serial: send a serial number, NM, or a DOK such as P03!!" token="CT" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1 dxqth=K
+parse rst.state W1AW Band20/CW "599 CT" | ok=FALSE err="Improper DOK or serial: send a serial number, NM, or a DOK such as P03!!" token="CT" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1 dxqth=K
+parse serial.state W1AW Band20/CW "123 CT" | ok=FALSE err="Improper DOK or serial: send a serial number, NM, or a DOK such as P03!!" token="CT" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1 dxqth=K
+parse rst.serial.state W1AW Band20/CW "599 123 CT" | ok=FALSE err="Improper DOK or serial: send a serial number, NM, or a DOK such as P03!!" token="CT" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1 dxqth=K
+parse state.serial W1AW Band20/CW "CT 123" | ok=FALSE err="Improper DOK or serial: send a serial number, NM, or a DOK such as P03!!" token="CT" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1 dxqth=K
+parse phone.rs.state W1AW Band20/Phone "59 CT" | ok=FALSE err="Improper DOK or serial: send a serial number, NM, or a DOK such as P03!!" token="CT" pending="" call=W1AW band=Band20 mode=Phone/eNoMode freq=14250000 rst.sent=59 nr.sent=1 cty=K/8/NorthAmerica/W1 dxqth=K
+parse extra.fields W1AW Band20/CW "599 123 CT XYZ 45" | ok=FALSE err="Improper DOK or serial: send a serial number, NM, or a DOK such as P03!!" token="CT" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1 dxqth=K
+parse call.in.exchange W1AW Band20/CW "599 CT K1ABC" | ok=FALSE err="Improper DOK or serial: send a serial number, NM, or a DOK such as P03!!" token="CT" pending="" call=K1ABC band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/K1 dxqth=K
 parse zone W1AW Band20/CW "5" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=5 exch=5 cty=K/8/NorthAmerica/W1 dxqth=K
 parse rst.zone W1AW Band20/CW "599 5" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=5 exch=599 5 cty=K/8/NorthAmerica/W1 dxqth=K
-parse zone.state W1AW Band20/CW "599 5 CT" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=5 qth=CT domqth=CT dommultqth=CT exch=599 5 CT cty=K/8/NorthAmerica/W1 dxqth=K
+parse zone.state W1AW Band20/CW "599 5 CT" | ok=FALSE err="Improper DOK or serial: send a serial number, NM, or a DOK such as P03!!" token="CT" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1 dxqth=K
 parse society W1AW Band20/CW "ARRL" | ok=FALSE err="No QSO number found!!" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1 dxqth=K
 parse rst.society W1AW Band20/CW "599 ARRL" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=599 qth=ARRL domqth=ARRL dommultqth=ARRL exch=599 ARRL cty=K/8/NorthAmerica/W1 dxqth=K
-parse name.state W1AW Band20/CW "JOE CT" | ok=FALSE err="No QSO number found!!" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1 dxqth=K
-parse serial.name.state W1AW Band20/CW "123 JOE CT" | ok=FALSE err="No QSO number found!!" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1 dxqth=K
-parse name.serial W1AW Band20/CW "JOE 123" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=123 qth=JOE domqth=JOE dommultqth=JOE exch=JOE 123 cty=K/8/NorthAmerica/W1 dxqth=K
-parse name.state.tenten W1AW Band20/CW "JOE CT 1234" | ok=FALSE err="No QSO number found!!" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1 dxqth=K
-parse name.age.state W1AW Band20/CW "JOE 10 CT" | ok=FALSE err="No QSO number found!!" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1 dxqth=K
-parse power.letters W1AW Band20/CW "599 KW" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=599 qth=KW domqth=KW dommultqth=KW exch=599 KW cty=K/8/NorthAmerica/W1 dxqth=K
+parse name.state W1AW Band20/CW "JOE CT" | ok=FALSE err="Improper DOK or serial: send a serial number, NM, or a DOK such as P03!!" token="JOE" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1 dxqth=K
+parse serial.name.state W1AW Band20/CW "123 JOE CT" | ok=FALSE err="Improper DOK or serial: send a serial number, NM, or a DOK such as P03!!" token="JOE" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1 dxqth=K
+parse name.serial W1AW Band20/CW "JOE 123" | ok=FALSE err="Improper DOK or serial: send a serial number, NM, or a DOK such as P03!!" token="JOE" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1 dxqth=K
+parse name.state.tenten W1AW Band20/CW "JOE CT 1234" | ok=FALSE err="Improper DOK or serial: send a serial number, NM, or a DOK such as P03!!" token="JOE" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1 dxqth=K
+parse name.age.state W1AW Band20/CW "JOE 10 CT" | ok=FALSE err="Improper DOK or serial: send a serial number, NM, or a DOK such as P03!!" token="JOE" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1 dxqth=K
+parse power.letters W1AW Band20/CW "599 KW" | ok=FALSE err="Improper DOK or serial: send a serial number, NM, or a DOK such as P03!!" token="KW" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1 dxqth=K
 parse power.number W1AW Band20/CW "599 100" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=100 exch=599 100 cty=K/8/NorthAmerica/W1 dxqth=K
 parse age W1AW Band20/CW "599 45" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=45 exch=599 45 cty=K/8/NorthAmerica/W1 dxqth=K
 parse grid W1AW Band20/CW "FN31" | ok=FALSE err="No QSO number found!!" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1 dxqth=K
 parse rst.grid W1AW Band20/CW "599 FN31" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=599 qth=FN31 domqth=FN31 dommultqth=FN31 exch=599 FN31 cty=K/8/NorthAmerica/W1 dxqth=K
 parse serial.grid W1AW Band20/CW "599 123 FN31" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=123 qth=FN31 domqth=FN31 dommultqth=FN31 exch=599 123 FN31 cty=K/8/NorthAmerica/W1 dxqth=K
-parse continent W1AW Band20/CW "599 NA" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=599 qth=NA domqth=NA dommultqth=NA exch=599 NA cty=K/8/NorthAmerica/W1 dxqth=K
-parse fd.class.section W1AW Band20/CW "2A CT" | ok=FALSE err="No QSO number found!!" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1 dxqth=K
-parse fd.section.class W1AW Band20/CW "CT 2A" | ok=FALSE err="No QSO number found!!" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1 dxqth=K
-parse fd.bad.class W1AW Band20/CW "2Z CT" | ok=FALSE err="No QSO number found!!" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1 dxqth=K
-parse fd.bad.section W1AW Band20/CW "2A XYZ" | ok=FALSE err="No QSO number found!!" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1 dxqth=K
-parse fd.class.only W1AW Band20/CW "2A" | ok=FALSE err="No QSO number found!!" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1 dxqth=K
-parse fd.dx DL1ABC Band40/CW "1D DX" | ok=FALSE err="No QSO number found!!" token="" pending="" call=DL1ABC band=Band40 mode=CW/eNoMode freq=7025000 rst.sent=599 nr.sent=1 cty=DL/28/Europe/DL1
-parse fd.dx.class.only DL1ABC Band40/CW "1D" | ok=FALSE err="No QSO number found!!" token="" pending="" call=DL1ABC band=Band40 mode=CW/eNoMode freq=7025000 rst.sent=599 nr.sent=1 cty=DL/28/Europe/DL1
-parse fd.dx.mx DL1ABC Band40/CW "1D MX" | ok=FALSE err="No QSO number found!!" token="" pending="" call=DL1ABC band=Band40 mode=CW/eNoMode freq=7025000 rst.sent=599 nr.sent=1 cty=DL/28/Europe/DL1
-parse ss.full W1AW Band20/CW "123 A 99 CT" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=123 nr.sent=1 nr.rcvd=99 qth=A domqth=A dommultqth=A exch=123 A 99 CT cty=K/8/NorthAmerica/W1 dxqth=K
+parse continent W1AW Band20/CW "599 NA" | ok=FALSE err="Improper DOK or serial: send a serial number, NM, or a DOK such as P03!!" token="NA" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1 dxqth=K
+parse fd.class.section W1AW Band20/CW "2A CT" | ok=FALSE err="Improper DOK or serial: send a serial number, NM, or a DOK such as P03!!" token="2A" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1 dxqth=K
+parse fd.section.class W1AW Band20/CW "CT 2A" | ok=FALSE err="Improper DOK or serial: send a serial number, NM, or a DOK such as P03!!" token="CT" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1 dxqth=K
+parse fd.bad.class W1AW Band20/CW "2Z CT" | ok=FALSE err="Improper DOK or serial: send a serial number, NM, or a DOK such as P03!!" token="2Z" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1 dxqth=K
+parse fd.bad.section W1AW Band20/CW "2A XYZ" | ok=FALSE err="Improper DOK or serial: send a serial number, NM, or a DOK such as P03!!" token="2A" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1 dxqth=K
+parse fd.class.only W1AW Band20/CW "2A" | ok=FALSE err="Improper DOK or serial: send a serial number, NM, or a DOK such as P03!!" token="2A" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1 dxqth=K
+parse fd.dx DL1ABC Band40/CW "1D DX" | ok=FALSE err="Improper DOK or serial: send a serial number, NM, or a DOK such as P03!!" token="1D" pending="" call=DL1ABC band=Band40 mode=CW/eNoMode freq=7025000 rst.sent=599 nr.sent=1 cty=DL/28/Europe/DL1 dxqth=DL
+parse fd.dx.class.only DL1ABC Band40/CW "1D" | ok=FALSE err="Improper DOK or serial: send a serial number, NM, or a DOK such as P03!!" token="1D" pending="" call=DL1ABC band=Band40 mode=CW/eNoMode freq=7025000 rst.sent=599 nr.sent=1 cty=DL/28/Europe/DL1 dxqth=DL
+parse fd.dx.mx DL1ABC Band40/CW "1D MX" | ok=FALSE err="Improper DOK or serial: send a serial number, NM, or a DOK such as P03!!" token="1D" pending="" call=DL1ABC band=Band40 mode=CW/eNoMode freq=7025000 rst.sent=599 nr.sent=1 cty=DL/28/Europe/DL1 dxqth=DL
+parse ss.full W1AW Band20/CW "123 A 99 CT" | ok=FALSE err="Improper DOK or serial: send a serial number, NM, or a DOK such as P03!!" token="A" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1 dxqth=K
 parse ss.packed W1AW Band20/CW "123A 99CT" | ok=FALSE err="No QSO number found!!" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1 dxqth=K
-parse ss.no.precedence W1AW Band20/CW "123 99 CT" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=123 nr.sent=1 nr.rcvd=99 qth=CT domqth=CT dommultqth=CT exch=123 99 CT cty=K/8/NorthAmerica/W1 dxqth=K
-parse ss.wrong.order W1AW Band20/CW "CT 99 A 123" | ok=FALSE err="No QSO number found!!" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1 dxqth=K
-parse ss.no.check W1AW Band20/CW "123 A CT" | ok=FALSE err="No QSO number found!!" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1 dxqth=K
-parse ss.bad.section W1AW Band20/CW "123 A 99 XYZ" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=123 nr.sent=1 nr.rcvd=99 qth=A domqth=A dommultqth=A exch=123 A 99 XYZ cty=K/8/NorthAmerica/W1 dxqth=K
-parse county W1AW Band20/CW "CT" | ok=FALSE err="No QSO number found!!" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1 dxqth=K
-parse rst.county W1AW Band20/CW "599 CT" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=599 qth=CT domqth=CT dommultqth=CT exch=599 CT cty=K/8/NorthAmerica/W1 dxqth=K
-parse serial.county W1AW Band20/CW "123 CT" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=123 qth=CT domqth=CT dommultqth=CT exch=123 CT cty=K/8/NorthAmerica/W1 dxqth=K
-parse county.line W1AW Band20/CW "599 CT/MA" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=599 qth=CT/MA domqth=CT dommultqth=CT exch=599 CT/MA cty=K/8/NorthAmerica/W1 dxqth=K
-parse county.bad W1AW Band20/CW "599 ZZZ" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=599 qth=ZZZ domqth=ZZZ dommultqth=ZZZ exch=599 ZZZ cty=K/8/NorthAmerica/W1 dxqth=K
-parse oos.state K4ABC Band40/CW "599 GA" | ok=TRUE err="" token="" pending="" call=K4ABC band=Band40 mode=CW/eNoMode freq=7025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=599 qth=GA domqth=GA dommultqth=GA exch=599 GA cty=K/8/NorthAmerica/K4 dxqth=K
-parse oos.serial.state K4ABC Band40/CW "123 GA" | ok=TRUE err="" token="" pending="" call=K4ABC band=Band40 mode=CW/eNoMode freq=7025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=123 qth=GA domqth=GA dommultqth=GA exch=123 GA cty=K/8/NorthAmerica/K4 dxqth=K
-parse ve.province VE3ABC Band15/Phone "59 ON" | ok=TRUE err="" token="" pending="" call=VE3ABC band=Band15 mode=Phone/eNoMode freq=21300000 rst.sent=59 rst.rcvd=59 nr.sent=1 nr.rcvd=59 qth=ON domqth=ON dommultqth=ON exch=59 ON cty=VE/9/NorthAmerica/VE3 dxqth=VE
+parse ss.no.precedence W1AW Band20/CW "123 99 CT" | ok=FALSE err="Improper DOK or serial: send a serial number, NM, or a DOK such as P03!!" token="CT" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1 dxqth=K
+parse ss.wrong.order W1AW Band20/CW "CT 99 A 123" | ok=FALSE err="Improper DOK or serial: send a serial number, NM, or a DOK such as P03!!" token="CT" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1 dxqth=K
+parse ss.no.check W1AW Band20/CW "123 A CT" | ok=FALSE err="Improper DOK or serial: send a serial number, NM, or a DOK such as P03!!" token="A" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1 dxqth=K
+parse ss.bad.section W1AW Band20/CW "123 A 99 XYZ" | ok=FALSE err="Improper DOK or serial: send a serial number, NM, or a DOK such as P03!!" token="A" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1 dxqth=K
+parse county W1AW Band20/CW "CT" | ok=FALSE err="Improper DOK or serial: send a serial number, NM, or a DOK such as P03!!" token="CT" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1 dxqth=K
+parse rst.county W1AW Band20/CW "599 CT" | ok=FALSE err="Improper DOK or serial: send a serial number, NM, or a DOK such as P03!!" token="CT" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1 dxqth=K
+parse serial.county W1AW Band20/CW "123 CT" | ok=FALSE err="Improper DOK or serial: send a serial number, NM, or a DOK such as P03!!" token="CT" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1 dxqth=K
+parse county.line W1AW Band20/CW "599 CT/MA" | ok=FALSE err="Improper DOK or serial: send a serial number, NM, or a DOK such as P03!!" token="CT/MA" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1 dxqth=K
+parse county.bad W1AW Band20/CW "599 ZZZ" | ok=FALSE err="Improper DOK or serial: send a serial number, NM, or a DOK such as P03!!" token="ZZZ" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1 dxqth=K
+parse oos.state K4ABC Band40/CW "599 GA" | ok=FALSE err="Improper DOK or serial: send a serial number, NM, or a DOK such as P03!!" token="GA" pending="" call=K4ABC band=Band40 mode=CW/eNoMode freq=7025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/K4 dxqth=K
+parse oos.serial.state K4ABC Band40/CW "123 GA" | ok=FALSE err="Improper DOK or serial: send a serial number, NM, or a DOK such as P03!!" token="GA" pending="" call=K4ABC band=Band40 mode=CW/eNoMode freq=7025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/K4 dxqth=K
+parse ve.province VE3ABC Band15/Phone "59 ON" | ok=FALSE err="Improper DOK or serial: send a serial number, NM, or a DOK such as P03!!" token="ON" pending="" call=VE3ABC band=Band15 mode=Phone/eNoMode freq=21300000 rst.sent=59 nr.sent=1 cty=VE/9/NorthAmerica/VE3 dxqth=VE
 parse ve0.serial VE0ABC Band20/CW "599 123" | ok=TRUE err="" token="" pending="" call=VE0ABC band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=123 exch=599 123 cty=VE/9/NorthAmerica/VE0 dxqth=VE
-parse dx.dx DL1ABC Band40/CW "599 DX" | ok=TRUE err="" token="" pending="" call=DL1ABC band=Band40 mode=CW/eNoMode freq=7025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=599 qth=DX domqth=DX dommultqth=DX exch=599 DX cty=DL/28/Europe/DL1
-parse dx.serial DL1ABC Band40/CW "599 001" | ok=TRUE err="" token="" pending="" call=DL1ABC band=Band40 mode=CW/eNoMode freq=7025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=1 exch=599 001 cty=DL/28/Europe/DL1
-parse dx.zone DL1ABC Band40/CW "599 14" | ok=TRUE err="" token="" pending="" call=DL1ABC band=Band40 mode=CW/eNoMode freq=7025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=14 exch=599 14 cty=DL/28/Europe/DL1
-parse dx.name.country DL1ABC Band40/CW "HANS DL" | ok=FALSE err="No QSO number found!!" token="" pending="" call=DL1ABC band=Band40 mode=CW/eNoMode freq=7025000 rst.sent=599 nr.sent=1 cty=DL/28/Europe/DL1
+parse dx.dx DL1ABC Band40/CW "599 DX" | ok=FALSE err="Improper DOK or serial: send a serial number, NM, or a DOK such as P03!!" token="DX" pending="" call=DL1ABC band=Band40 mode=CW/eNoMode freq=7025000 rst.sent=599 nr.sent=1 cty=DL/28/Europe/DL1 dxqth=DL
+parse dx.serial DL1ABC Band40/CW "599 001" | ok=FALSE err="A German station sends its DOK, or NM when it has none!!" token="" pending="" call=DL1ABC band=Band40 mode=CW/eNoMode freq=7025000 rst.sent=599 nr.sent=1 cty=DL/28/Europe/DL1 dxqth=DL
+parse dx.zone DL1ABC Band40/CW "599 14" | ok=FALSE err="A German station sends its DOK, or NM when it has none!!" token="" pending="" call=DL1ABC band=Band40 mode=CW/eNoMode freq=7025000 rst.sent=599 nr.sent=1 cty=DL/28/Europe/DL1 dxqth=DL
+parse dx.name.country DL1ABC Band40/CW "HANS DL" | ok=FALSE err="Improper DOK or serial: send a serial number, NM, or a DOK such as P03!!" token="DL" pending="" call=DL1ABC band=Band40 mode=CW/eNoMode freq=7025000 rst.sent=599 nr.sent=1 cty=DL/28/Europe/DL1 dxqth=DL
 parse uk.serial.only G3ABC Band20/CW "123" | ok=TRUE err="" token="" pending="" call=G3ABC band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=123 exch=123 cty=G/27/Europe/G3 dxqth=G
-parse uk.serial.district G3ABC Band20/CW "599 123 LN" | ok=TRUE err="" token="" pending="" call=G3ABC band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=123 qth=LN domqth=LN dommultqth=LN exch=599 123 LN cty=G/27/Europe/G3 dxqth=G
+parse uk.serial.district G3ABC Band20/CW "599 123 LN" | ok=FALSE err="Improper DOK or serial: send a serial number, NM, or a DOK such as P03!!" token="LN" pending="" call=G3ABC band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=G/27/Europe/G3 dxqth=G
 parse ja.prefecture JA1ABC Band15/CW "599 13" | ok=TRUE err="" token="" pending="" call=JA1ABC band=Band15 mode=CW/eNoMode freq=21025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=13 exch=599 13 cty=JA/45/Asia/JA1 dxqth=JA
-parse ru.oblast UA3ABC Band20/CW "599 MO" | ok=TRUE err="" token="" pending="" call=UA3ABC band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=599 qth=MO domqth=MO dommultqth=MO exch=599 MO cty=UA/29/Europe/UA3 dxqth=UA
+parse ru.oblast UA3ABC Band20/CW "599 MO" | ok=FALSE err="Improper DOK or serial: send a serial number, NM, or a DOK such as P03!!" token="MO" pending="" call=UA3ABC band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=UA/29/Europe/UA3 dxqth=UA
 parse ru.serial UA3ABC Band20/CW "599 123" | ok=TRUE err="" token="" pending="" call=UA3ABC band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=123 exch=599 123 cty=UA/29/Europe/UA3 dxqth=UA
 parse ru.rda UA3ABC Band20/CW "599 MO12" | ok=TRUE err="" token="" pending="" call=UA3ABC band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=599 qth=MO12 domqth=MO12 dommultqth=MO12 exch=599 MO12 cty=UA/29/Europe/UA3 dxqth=UA
-parse py.state PY2ABC Band20/CW "599 SP" | ok=TRUE err="" token="" pending="" call=PY2ABC band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=599 qth=SP domqth=SP dommultqth=SP exch=599 SP cty=PY/15/SouthAmerica/PY2 dxqth=PY
+parse py.state PY2ABC Band20/CW "599 SP" | ok=FALSE err="Improper DOK or serial: send a serial number, NM, or a DOK such as P03!!" token="SP" pending="" call=PY2ABC band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=PY/15/SouthAmerica/PY2 dxqth=PY
 parse f.department F5ABC Band20/CW "599 75" | ok=TRUE err="" token="" pending="" call=F5ABC band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=75 exch=599 75 cty=F/27/Europe/F5 dxqth=F
 == keys
 exchange.fields = QSONumber QTH RST
@@ -948,13 +953,13 @@ qso 34 KL7ABC Band20 CW/eCW full | pts=1 inhibit=FALSE mult.dom/dx/pfx/zone=FALS
 qso 35 HB9ABC Band20 CW/eCW full | pts=1 inhibit=FALSE mult.dom/dx/pfx/zone=FALSE/TRUE/FALSE/FALSE cty=HB qthzone=28 cont=Europe qthpfx=HB9 pfx= dxqth=HB dommultqth= domqth= zone=14
 qso 36 OK1ABC Band20 CW/eCW full | pts=1 inhibit=FALSE mult.dom/dx/pfx/zone=FALSE/TRUE/FALSE/FALSE cty=OK qthzone=28 cont=Europe qthpfx=OK1 pfx= dxqth=OK dommultqth= domqth= zone=15
 parse iota G3ABC Band20/CW "599 123 EU005" | ok=TRUE err="" token="" pending="" call=G3ABC band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=123 qth=EU005 domqth=EU005 dommultqth=EU005 exch=599 123 EU005 cty=G/27/Europe/G3 dxqth=G
-parse iota.dash G3ABC Band20/CW "599 123 EU-005" | ok=TRUE err="" token="" pending="" call=G3ABC band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=123 qth=EU-005 domqth=EU-005 dommultqth=EU-005 exch=599 123 EU-005 cty=G/27/Europe/G3 dxqth=G
-parse iota.short G3ABC Band20/CW "599 EU5" | ok=TRUE err="" token="" pending="" call=G3ABC band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=599 qth=EU5 domqth=EU5 dommultqth=EU5 exch=599 EU5 cty=G/27/Europe/G3 dxqth=G
-parse dok DL1ABC Band40/CW "599 A01" | ok=TRUE err="" token="" pending="" call=DL1ABC band=Band40 mode=CW/eNoMode freq=7025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=599 qth=A01 domqth=A01 dommultqth=A01 exch=599 A01 cty=DL/28/Europe/DL1
-parse serial.dok DL1ABC Band40/CW "599 123 A01" | ok=TRUE err="" token="" pending="" call=DL1ABC band=Band40 mode=CW/eNoMode freq=7025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=123 qth=A01 domqth=A01 dommultqth=A01 exch=599 123 A01 cty=DL/28/Europe/DL1
+parse iota.dash G3ABC Band20/CW "599 123 EU-005" | ok=FALSE err="Improper DOK or serial: send a serial number, NM, or a DOK such as P03!!" token="EU-005" pending="" call=G3ABC band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=G/27/Europe/G3 dxqth=G
+parse iota.short G3ABC Band20/CW "599 EU5" | ok=FALSE err="Improper DOK or serial: send a serial number, NM, or a DOK such as P03!!" token="EU5" pending="" call=G3ABC band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=G/27/Europe/G3 dxqth=G
+parse dok DL1ABC Band40/CW "599 A01" | ok=TRUE err="" token="" pending="" call=DL1ABC band=Band40 mode=CW/eNoMode freq=7025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=599 qth=A01 domqth=A01 dommultqth=A01 exch=599 A01 cty=DL/28/Europe/DL1 dxqth=DL
+parse serial.dok DL1ABC Band40/CW "599 123 A01" | ok=TRUE err="" token="" pending="" call=DL1ABC band=Band40 mode=CW/eNoMode freq=7025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=123 qth=A01 domqth=A01 dommultqth=A01 exch=599 123 A01 cty=DL/28/Europe/DL1 dxqth=DL
 parse grid6 W1AW Band20/CW "599 FN31PR" | ok=TRUE err="" token="" pending="" call=FN31PR band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=599 exch=599 cty=F/27/Europe/FN31 dxqth=F
-parse grid.field W1AW Band20/CW "599 FN" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=599 qth=FN domqth=FN dommultqth=FN exch=599 FN cty=K/8/NorthAmerica/W1 dxqth=K
-parse rda.short UA3ABC Band20/CW "599 MO1" | ok=TRUE err="" token="" pending="" call=UA3ABC band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=599 qth=MO1 domqth=MO1 dommultqth=MO1 exch=599 MO1 cty=UA/29/Europe/UA3 dxqth=UA
+parse grid.field W1AW Band20/CW "599 FN" | ok=FALSE err="Improper DOK or serial: send a serial number, NM, or a DOK such as P03!!" token="FN" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1 dxqth=K
+parse rda.short UA3ABC Band20/CW "599 MO1" | ok=FALSE err="Improper DOK or serial: send a serial number, NM, or a DOK such as P03!!" token="MO1" pending="" call=UA3ABC band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=UA/29/Europe/UA3 dxqth=UA
 == totals
 totals.qsopoints = 14
 totals.qtcs = 0
@@ -988,16 +993,15 @@ totals.qsos AllBands Phone = 8
 totals.qsos AllBands Both = 17
 totals.mults Band160 CW = dom=1 dx=0 zone=0 pfx=0
 totals.mults Band160 Both = dom=1 dx=0 zone=0 pfx=0
-totals.mults Band80 CW = dom=0 dx=1 zone=0 pfx=0
-totals.mults Band80 Both = dom=0 dx=1 zone=0 pfx=0
-totals.mults Band40 Digital = dom=1 dx=0 zone=0 pfx=0
-totals.mults Band40 Both = dom=1 dx=0 zone=0 pfx=0
-totals.mults Band20 CW = dom=1 dx=1 zone=0 pfx=0
-totals.mults Band20 Phone = dom=2 dx=1 zone=0 pfx=0
-totals.mults Band20 Both = dom=3 dx=2 zone=0 pfx=0
+totals.mults Band40 Digital = dom=1 dx=1 zone=0 pfx=0
+totals.mults Band40 Phone = dom=0 dx=1 zone=0 pfx=0
+totals.mults Band40 Both = dom=1 dx=2 zone=0 pfx=0
+totals.mults Band20 CW = dom=1 dx=2 zone=0 pfx=0
+totals.mults Band20 Phone = dom=2 dx=3 zone=0 pfx=0
+totals.mults Band20 Both = dom=3 dx=5 zone=0 pfx=0
 totals.mults Band15 CW = dom=0 dx=1 zone=0 pfx=0
-totals.mults Band15 Phone = dom=1 dx=0 zone=0 pfx=0
-totals.mults Band15 Both = dom=1 dx=1 zone=0 pfx=0
+totals.mults Band15 Phone = dom=1 dx=1 zone=0 pfx=0
+totals.mults Band15 Both = dom=1 dx=2 zone=0 pfx=0
 totals.mults Band10 CW = dom=0 dx=1 zone=0 pfx=0
 totals.mults Band10 Phone = dom=0 dx=1 zone=0 pfx=0
 totals.mults Band10 Both = dom=0 dx=2 zone=0 pfx=0
@@ -1006,11 +1010,11 @@ totals.mults Band30 Both = dom=0 dx=1 zone=0 pfx=0
 totals.mults Band6 Phone = dom=0 dx=1 zone=0 pfx=0
 totals.mults Band6 Both = dom=0 dx=1 zone=0 pfx=0
 totals.mults AllBands CW = dom=2 dx=5 zone=0 pfx=0
-totals.mults AllBands Digital = dom=1 dx=0 zone=0 pfx=0
-totals.mults AllBands Phone = dom=3 dx=3 zone=0 pfx=0
-totals.mults AllBands Both = dom=6 dx=8 zone=0 pfx=0
-totals.totalscore = 196
-totals.cabrillo = CLAIMED-SCORE: 196
+totals.mults AllBands Digital = dom=1 dx=1 zone=0 pfx=0
+totals.mults AllBands Phone = dom=3 dx=7 zone=0 pfx=0
+totals.mults AllBands Both = dom=6 dx=13 zone=0 pfx=0
+totals.totalscore = 266
+totals.cabrillo = CLAIMED-SCORE: 266
 == initialexchange
 initialexchange.trmaster.program = FALSE
 initialexchange.trmaster.indexopen = FALSE
