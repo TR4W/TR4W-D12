@@ -4052,7 +4052,10 @@ procedure CollectCabrilloActivations( aActivations: TCabrilloActivations;
                 end;
              goto 1;
              end;
-          sWriteFileFromString( tReportFileWrite, 'END-OF-LOG: ' );
+          (* NO TRAILING SPACE (issue 476): the Cabrillo template and the Marconi
+            team's reference write END-OF-LOG: bare. D7 wrote a space, so every
+            corpus reference carries one and each set pins the difference. *)
+          sWriteFileFromString( tReportFileWrite, 'END-OF-LOG:' );
 
           LogSourceClose;
           Result := true;
