@@ -306,13 +306,28 @@ find_toolchain() {
                /usr/bin/fpc /usr/local/bin/fpc /opt/homebrew/bin/fpc; do
          [ -z "$c" ] && continue
          looked "FPC: $c"
-         if [ -x "$c" ]; then FPC="$c"; break; fi
+         [ -x "$c" ] || continue
+         # FIRST USABLE, NOT FIRST EXECUTABLE.  An executable file is not a
+         # compiler that runs: a Mac Studio carried an Intel-only FPC 3.2.0
+         # shim in /usr/local/bin (no arm64 slice, no Rosetta), the old test
+         # chose it, and the working fpcupdeluxe FPC 3.2.2 was never tried.
+         # Silently picking a dead tool is a silent downgrade, so a candidate
+         # that cannot answer -iV is SKIPPED, out loud, and named in the list.
+         cv=$("$c" -iV 2>/dev/null) && [ -n "$cv" ] || cv=''
+         if [ -z "$cv" ]; then
+            say "  SKIPPED FPC candidate (could not run: '$c -iV' failed or printed nothing): $c" >&2
+            looked "  ^ skipped: could not run '-iV' (stale or wrong-architecture shim?)"
+            continue
+         fi
+         FPC="$c"
+         break
       done
    fi
 
    if [ -z "$FPC" ]; then
       say 'TOOLCHAIN NOT FOUND'
-      say "  No fpc on PATH or in the usual places.  Set FPC_HOME."
+      say "  No USABLE fpc on PATH or in the usual places (every candidate tried is"
+      say "  listed below; one marked 'skipped' exists but could not run -iV).  Set FPC_HOME."
       printf '%s' "$SEARCHED"
       return 1
    fi

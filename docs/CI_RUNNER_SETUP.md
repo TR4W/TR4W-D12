@@ -161,6 +161,113 @@ since 2026-10-14. The box's runners are `actions-runner` (`ny4i/TR4QT`),
 `actions-runner-n4af-tr4w` (`n4af/TR4W`), `actions-runner-qk4` (`ny4i/QK4`) and
 `actions-runner-v334` (this repo); `actions-runner-fresh*` are unconfigured.
 
+## The Apple silicon runner (`mac-ci`) and any Apple silicon dev Mac
+
+### What actually breaks the macOS link (measured 2026-12-18, two Macs)
+
+```
+ld: malformed method list atom 'ltmp5'
+    (.../lcl/units/aarch64-darwin/cocoa/cocoawsextctrls.o),
+    fixups found beyond the number of method entries
+```
+
+**It depends on which `clang` and `ld` FPC runs, and that is decided by the FPC
+configuration, not by `-ld_classic` and not by which Xcode is installed.**
+fpcupdeluxe's `fpc.cfg` contains `-FD/Library/Developer/CommandLineTools/usr/bin`, so
+with that file FPC uses the **Command Line Tools'** tools. With no such file FPC uses
+whatever `xcode-select` or `DEVELOPER_DIR` names, which is an Xcode.
+
+- **`mac-ci` reads that file** through `~/.fpc.cfg`, a symlink to
+  `~/fpcupdeluxe/fpc/bin/aarch64-darwin/fpc.cfg`. That is why CI is green.
+- **The Studio had no `~/.fpc.cfg`** (only a stale 2020 `/etc/fpc.cfg`), so FPC used
+  Xcode's tools and the link failed.
+- **`-k-ld_classic` does nothing on any current Xcode.** Xcode 27.2 (`ld-27106.1`) and
+  27.3 (`ld-27200`) both print `-ld_classic is no longer supported and will be
+  ignored`. The earlier explanation here (27.3 dropped the flag, 27.2 works) was wrong.
+
+The grid, real TR4W build on the Studio, FPC 3.2.2 `r0d122c49` throughout:
+
+| FPC configuration | tools FPC runs | Xcode selected | LCL | result |
+| --- | --- | --- | --- | --- |
+| none | Xcode's | 27.3 (default) | fpcupdeluxe's (Aug 12) | fails |
+| none | Xcode's | 27.2 (pinned) | fpcupdeluxe's, and one rebuilt under 27.2 | fails |
+| none | Xcode's | 27.3, or 27.2 | rebuilt under 27.3 or 27.2 | fails |
+| fpcupdeluxe `fpc.cfg` | Command Line Tools' | 27.3 (default, no pin) | fpcupdeluxe's (Aug 12) | **links** |
+| fpcupdeluxe `fpc.cfg` | Command Line Tools' | 27.3 (default, no pin) | rebuilt under 27.2 | **links** |
+| fpcupdeluxe `fpc.cfg` | Command Line Tools' | 27.2 (pinned) | rebuilt under 27.2 | **links** |
+
+The Studio's Command Line Tools are `ld-27037.1` with `clang 2100.3.34.2`; Xcode
+27.2 and 27.3 carry newer ones. **Which of the two tools is the one that matters (the
+assembler or the linker) was not isolated.** A small LCL "hello" app links under
+every row, so it is NOT a valid test: use the real TR4W build.
+
+**The Xcode pin and the 10 GB Xcode 27.2 copy turned out to be unnecessary** for the
+FPC link. They were added on a wrong theory; `mac-ci` still carries the pin
+(see below) and it does no harm, but it is not what keeps CI green. What can still
+break it: the Command Line Tools update through Software Update, and a newer tool
+may refuse the same objects. The lasting fix is a newer FPC (issue 488).
+
+### The rule
+
+1. **Make FPC read fpcupdeluxe's `fpc.cfg`.** On a Mac that has no `~/.fpc.cfg`:
+   `ln -s ~/fpcupdeluxe/fpc/bin/aarch64-darwin/fpc.cfg ~/.fpc.cfg` (what `mac-ci`
+   has), or export `PPC_CONFIG_PATH=~/fpcupdeluxe/fpc/bin/aarch64-darwin` for a build.
+2. **Install the Command Line Tools** (`xcode-select --install`) if
+   `/Library/Developer/CommandLineTools` is missing: that is what `-FD` points at.
+3. **Every build prints the toolchain** and the FPC configuration it will use
+   (`fpc_darwin_report_toolchain` in `tools/fpc-unix-paths.sh`). Read those lines
+   first when a link fails. "FPC config: no ~/.fpc.cfg" is this problem.
+
+### The compiler and the Lazarus it needs
+
+Both Macs use the fpcupdeluxe install, FPC 3.2.2 `r0d122c49` with Lazarus 4.8:
+
+```sh
+FPC_HOME=$HOME/fpcupdeluxe/fpc/bin/aarch64-darwin     # the directory holding fpc, NOT .../fpc
+LAZARUS_DIR=$HOME/fpcupdeluxe/lazarus
+sh tr4w/build/build-unix.sh --app
+```
+
+- **`FPC_HOME` takes the `bin/aarch64-darwin` directory.** The plain install
+  directory is rejected with "Nothing executable there".
+- **A dead `fpc` can sit earlier on the search path** (an Intel-only FPC 3.2.0 shim in
+  `/usr/local/bin` on one Mac). `build-unix.sh` now skips a candidate that cannot
+  answer `-iV`, says so, and goes on; pinning `FPC_HOME` avoids the search entirely.
+- **FPC trunk (3.3.1) cannot build TR4W today:** the vendored Indy fails in
+  `IdCompilerDefines.inc` (`{$IF}` is evaluated more strictly). See issue 488.
+
+### Xcode on the runner
+
+An App Store Xcode updates in place. `mac-ci` names a copy in `DEVELOPER_DIR`, which
+keeps the SDK path TR4W links against from moving overnight; it is cheap insurance
+and not a fix for the error above.
+
+- `/Applications/Xcode-27.2.app` is a `ditto` copy of the App Store Xcode as it stood
+  at 27.2 (build 27B52, `ld-27106.1`). The App Store copy was left alone.
+- `~/actions-runner-tr4w/.env` holds `DEVELOPER_DIR=/Applications/Xcode-27.2.app/Contents/Developer`
+  (the old empty file is `.env.before-xcode-pin`). The service was restarted while
+  idle: `launchctl kickstart -k gui/$(id -u)/actions.runner.TR4W-TR4W-D12.mac-ci-tr4w`.
+- The App Store setting that installs updates automatically is still ON, and switching
+  it off needs `sudo`, which was not available.
+- Validation: `gh workflow run release.yml -f platforms=macos-arm` (run 50227433463)
+  was green. Its log does not show the pin taking effect; the toolchain report is not
+  pushed yet and will show it.
+
+Copying an Xcode between Macs: name the DESTINATION folder, or the contents spill
+into `/Applications`. `ditto -c <dir> -` writes the CONTENTS of `<dir>`, not the folder.
+
+```sh
+mkdir -p /Applications/Xcode-27.2.app
+ssh <source-mac> 'ditto -c /Applications/Xcode-27.2.app -' | ditto -x - /Applications/Xcode-27.2.app
+```
+
+### The Studio (an Apple silicon dev Mac), 2026-12-18
+
+Xcode 27.2 was copied to `/Applications/Xcode-27.2.app` next to the default 27.3. It
+turned out not to be needed (see above) and can be deleted to recover 10 GB. The
+Studio needs the `~/.fpc.cfg` link above; it was not created, because it is a change
+to the owner's home directory.
+
 ## The Intel Mac runner
 
 A Mac mini (2018, Intel), `ssh macmini-intel-ci`, user `toms`. **It is not a dedicated build
