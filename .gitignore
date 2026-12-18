@@ -348,3 +348,24 @@ tools/udc/cache/
 
 # Sample ADIF files from real logs: contact details, and this repository is public
 ADI-Files/
+
+# Local agent and tool state: never source, and this repository is public.
+# git worktrees made for agent runs (23 GB) and their backups
+.worktrees/
+.worktree-backups/
+# a coding agent's session transcript; it carries account and organization ids
+agent-session.jsonl
+# scratch state of a planning tool: request text, a feed, token and cost totals
+craft.json
+feed.json
+usage.json
+inbox/
+capture/
+investigation.cany/
+
+# Python bytecode
+__pycache__/
+
+# SQLite sidecar files written next to a fixture database while a test has it open
+*.db-shm
+*.db-wal
