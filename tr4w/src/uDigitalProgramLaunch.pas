@@ -261,6 +261,14 @@ begin
       dlStartFldigi:
          begin
          args := DigitalProgramArgumentList(engine, host, port);
+         (* THE REAL BINARY, NOT THE PATH THE OPERATOR PICKED -- on macOS that
+           path is naturally fldigi's .app BUNDLE (a directory; Browse now
+           offers it, see uPlatformProcess.ProgramFileDialogFilter), and
+           TProcess cannot exec a directory. Settings.Digital.ProgramPath (and
+           `path` above, used for the foreign-copy probe) keeps what the
+           operator sees and chose; only the launch itself uses the resolved
+           one. Off macOS this is `path` unchanged. *)
+         path := ResolveProgramExecutable(path);
          linkWindow := 0;
          if not DigitalEngineIsFldigi(engine) then
             begin
@@ -424,5 +432,37 @@ begin
    GStopTimer.Enabled := False;
    GStopTimer.Enabled := True;
 end;
+
+(* A BACKSTOP FOR THE EXIT PATHS THAT ARE NOT tr4w_ShutDown (NY4I, bench,
+  2026-12-18) -- the same reasoning as uLogStore's own finalization section,
+  which this one is modelled on.
+
+  ORDINARY Cmd-Q, or "Quit TR4W" from the Application menu, DOES NOT REACH
+  ExitProgram on macOS: the LCL's Cocoa delegate implements neither
+  applicationShouldTerminate: nor applicationWillTerminate:, so Cocoa's own
+  default handling for its own "Quit" menu action just calls exit() --
+  OnQueryEndSession (see uMainForm.ArmQueryEndSessionHandler) only fires for
+  the DIFFERENT "quit application" Apple Event used by a system-wide
+  logout/shutdown or by another program asking TR4W to quit, confirmed by
+  its own log line never appearing for a plain Cmd-Q. exit() still runs unit
+  finalization (unlike Windows' ExitProcess, which tr4w_ShutDown uses and
+  which runs none), so this is where the digital program TR4W started
+  actually comes down for that case.
+
+  SAFE TO RUN TWICE: StopDigitalProgramIfOwned's own guards (GOwner,
+  OwnedProgramRunning) make a second call, after ExitProgram already ran
+  one, a no-op. *)
+finalization
+   try
+      StopDigitalProgramIfOwned(True);
+   except
+      on E: Exception do
+         begin
+         (* Finalization order is not ours to choose and a unit this one
+           depends on may already be gone. A crash HERE loses the whole
+           run for a stop that has usually already happened in
+           tr4w_ShutDown. *)
+         end;
+   end;
 
 end.

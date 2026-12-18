@@ -1687,6 +1687,34 @@ PLIST
    fi
 
    # -----------------------------------------------------------------
+   # AN AD-HOC SIGNATURE OVER THE WHOLE BUNDLE, EVEN WITHOUT TR4W_MAC_SIGN.
+   #
+   # Without this, only the individual dylibs/frameworks were ad-hoc signed
+   # (above), and the bare Mach-O executable carried whatever ad-hoc
+   # signature the linker itself attaches at link time -- which covers the
+   # executable only, not Contents/Resources. `codesign --verify --deep
+   # --strict` on a bundle built that way reports "code has no resources
+   # but signature indicates they must be present", Sealed Resources: none.
+   # macOS treats that as a signature it cannot trust and falls back to a
+   # generic icon for the WHOLE bundle -- confirmed on the bench,
+   # 2026-12-18: a developer build copied to ~/Applications showed a
+   # generic icon in both Finder and the Dock, on the SAME machine that
+   # built it, and no Dock restart or icon-cache reset fixed it, because
+   # the bundle itself had never actually been sealed.
+   #
+   # Free, and harmless when TR4W_MAC_SIGN=1: codesign --force replaces any
+   # existing signature, so mac-sign.sh's real Developer-ID sign just below
+   # supersedes this one. This step is for the OTHER case -- the unsigned,
+   # no-credentials developer build, which is every build without
+   # TR4W_MAC_SIGN=1.
+   # -----------------------------------------------------------------
+   if [ "$OS" = darwin ]; then
+      if ! codesign --force --deep --sign - "$bundle" 2>&1; then
+         say '  WARNING: could not ad-hoc sign the whole bundle; Finder may show a generic icon.'
+      fi
+   fi
+
+   # -----------------------------------------------------------------
    # macOS: SIGN AND NOTARIZE THE STAGE BEFORE ANYTHING IS ARCHIVED.
    #
    # THE ORDER IS WHY THIS LIVES HERE rather than in the release workflow.

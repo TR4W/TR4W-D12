@@ -1404,6 +1404,22 @@ begin
 
       curr.Add(item);
       end;
+
+{$IFDEF DARWIN}
+   (* NO FILE > EXIT ON MACOS (NY4I, 2026-12-18): the platform's own
+     application menu already carries "Quit TR4W" (Cmd-Q), which Cocoa
+     synthesises for every app and which ArmQueryEndSessionHandler /
+     MainFormCloseQuery both already route to the same ExitProgram this item
+     would call. Apple's own guidance keeps Quit there and nowhere else; a
+     second Exit under File is a Windows/Linux convention this platform does
+     not share. Hidden, not removed from the table: Windows and Linux still
+     build the identical T_MENU_ARRAY and still want the row. *)
+   item := MenuItemById(menu_exit);
+   if item <> nil then
+      begin
+      item.Visible := False;
+      end;
+{$ENDIF}
 end;
 
 (* CreateTR4WMenu IS DELETED (2026-09-07). It built the menu bar with

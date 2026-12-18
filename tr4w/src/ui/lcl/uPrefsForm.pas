@@ -1668,6 +1668,13 @@ procedure ShowPreferences;
   would overwrite the first. *)
 function PreferencesIsShowing: boolean;
 
+(* RAISE PREFERENCES, IF IT IS OPEN -- else nothing. uMainForm's activation
+  raiser calls this (NY4I, 2026-12-18): coming back to TR4W from another
+  program always raised the main window on top of every other TR4W window,
+  Preferences included; an operator who had Settings on top when they
+  switched away wants it on top again, not covered by the main window. *)
+procedure BringPreferencesToFront;
+
 (* THE CONTEST VALUES WINDOW SAVED (plan risk 3): an open, untouched
   Preferences shows the Station page's values again -- the same reload its
   opening does. A page with unsaved edits is left as the operator left it.
@@ -1745,6 +1752,7 @@ uses
    uContestValuesForm,   // ShowContestValues -- the Station page's button
    uLCLTranslate,
    uPrefsSearch,   // TPrefsQuestion -- the ranking, unit tested without a UI
+   uPlatformProcess,  // ProgramFileDialogFilter -- the Digital program Browse button
 {$IFDEF WINDOWS}
    Windows,   // SetCursor / LoadCursor / IDC_* -- see ShowBusyCursor below
 {$ENDIF}
@@ -2324,6 +2332,14 @@ end;
 function PreferencesIsShowing: boolean;
 begin
    Result := (gPrefsForm <> nil) and gPrefsForm.Visible;
+end;
+
+procedure BringPreferencesToFront;
+begin
+   if (gPrefsForm <> nil) and gPrefsForm.Visible then
+      begin
+      gPrefsForm.BringToFront;
+      end;
 end;
 
 function ConfirmPortConflicts(const aConflicts: string): boolean;
@@ -7187,7 +7203,11 @@ begin
       TNavNode(navExternalLogger).Tag := 17;
       navDXLab := tvNav.Items.AddChild(navExternalSoftware, 'DXLab');
       TNavNode(navDXLab).Tag := 18;
-      navMMTTY := tvNav.Items.AddChild(navExternalSoftware, 'MMTTY');
+      // Not just MMTTY: this page also holds the shared DIGITAL PROGRAM PATH
+      // and the fldigi host/port fields (BuildBindings, NAV_MMTTY) -- 'MMTTY'
+      // here named the whole page after only one of the two engines it
+      // configures, which is what an operator setting up fldigi actually saw.
+      navMMTTY := tvNav.Items.AddChild(navExternalSoftware, 'Digital interface');
       TNavNode(navMMTTY).Tag := 19;
       navAdvanced := tvNav.Items.Add(nil, SPrefsNavAdvanced);
       TNavNode(navAdvanced).Tag := 14;
@@ -9907,9 +9927,12 @@ var
    picked: string;
 begin
    (* DIGITAL PROGRAM PATH (issue 460 stage 5): MMTTY or fldigi, whichever
-     DIGITAL ENGINE selects -- so the filter names neither first. *)
-   if BrowseForFile('Locate the digital program (MMTTY.EXE or fldigi.exe)',
-                    'Programs (*.exe)|*.exe|All files (*.*)|*.*',
+     DIGITAL ENGINE selects -- so the filter names neither first, and names
+     no extension either: MMTTY.exe is Windows-only, and fldigi ships as
+     fldigi.app on macOS, a bundle with no .exe to match (uPlatformProcess
+     .ProgramFileDialogFilter is the platform's own answer). *)
+   if BrowseForFile('Locate the digital program (MMTTY or fldigi)',
+                    ProgramFileDialogFilter,
                     '', Trim(edtMMTTYEngine.Text), picked) then
       begin
       edtMMTTYEngine.Text := LclText(picked);

@@ -261,6 +261,36 @@ function ProgramNameMatches(const aProcessExe, aProgramPath: string): boolean;
 function FindRunningProgram(const aProgramPath: string; aExcludePid: LongWord;
                             out aPid: LongWord): boolean;
 
+(* THE FILE-OPEN FILTER FOR "a program" -- the extension convention that
+  names one is a platform fact, not a UI choice, so it lives in the one unit
+  that already owns the OS gates (see the header). MMTTY/fldigi is the one
+  caller today (uPrefsForm's Browse button for DIGITAL PROGRAM PATH): a
+  hardcoded 'Programs (*.exe)|*.exe|...' hid the macOS answer outright,
+  because fldigi ships as fldigi.app -- A BUNDLE, which does not match
+  *.exe -- and the operator saw an empty Applications folder until they
+  thought to switch the dialog's own format drop-down to "All files" by
+  hand. Linux has no extension convention for a program at all, so there
+  "All files" is the only entry, not a second choice after one that can
+  never match. *)
+function ProgramFileDialogFilter: string;
+
+(* THE REAL BINARY BEHIND A LAUNCHABLE PATH, on macOS (2026-12-18, issue: a
+  Browse dialog that offered fldigi.app -- see ProgramFileDialogFilter above
+  -- let an operator save exactly that path, and TProcess.Execute then
+  failed silently: a .app IS A DIRECTORY, not something exec() can run, and
+  StartOwnedProgram's own except-block only logs, so "fldigi did not run"
+  had nothing on screen to explain it.
+
+  aPath unchanged wherever it is not a directory ending .app -- every other
+  platform, and a plain file already chosen correctly on this one. Inside a
+  bundle: Contents/MacOS holds exactly one file in every case measured so
+  far (fldigi's own Info.plist even names it, CFBundleExecutable = fldigi,
+  the same answer), so that is trusted without reading the plist -- a
+  bundle shaped some other way is logged and returned UNCHANGED, which
+  fails exactly as it did before this existed rather than guessing a wrong
+  binary silently. *)
+function ResolveProgramExecutable(const aPath: string): string;
+
 implementation
 
 uses
@@ -844,6 +874,73 @@ begin
                    [aCommandLine]));
 {$ENDIF}
 end;
+
+function ProgramFileDialogFilter: string;
+begin
+{$IFDEF WINDOWS}
+   Result := 'Programs (*.exe)|*.exe|All files (*.*)|*.*';
+{$ELSE}
+{$IFDEF DARWIN}
+   Result := 'Applications (*.app)|*.app|All files (*.*)|*.*';
+{$ELSE}
+   Result := 'All files (*.*)|*.*';
+{$ENDIF}
+{$ENDIF}
+end;
+
+function ResolveProgramExecutable(const aPath: string): string;
+{$IFDEF DARWIN}
+var
+   macOSDir: string;
+   rec: TSearchRec;
+   found: string;
+   foundCount: integer;
+begin
+   Result := aPath;
+   if (Trim(aPath) = '') or not DirectoryExists(aPath) then
+      begin
+      Exit;   // a plain file, or nothing -- not a bundle, unchanged
+      end;
+   if LowerCase(ExtractFileExt(ExcludeTrailingPathDelimiter(aPath))) <> '.app' then
+      begin
+      Exit;   // a directory, but not an application bundle
+      end;
+
+   macOSDir := IncludeTrailingPathDelimiter(aPath) + 'Contents' + PathDelim + 'MacOS';
+   found := '';
+   foundCount := 0;
+   if FindFirst(IncludeTrailingPathDelimiter(macOSDir) + '*', faAnyFile, rec) = 0 then
+      begin
+      try
+         repeat
+            if (rec.Name <> '.') and (rec.Name <> '..') and
+               ((rec.Attr and faDirectory) = 0) then
+               begin
+               Inc(foundCount);
+               found := IncludeTrailingPathDelimiter(macOSDir) + rec.Name;
+               end;
+         until FindNext(rec) <> 0;
+      finally
+         FindClose(rec);
+         end;
+      end;
+
+   if foundCount = 1 then
+      begin
+      Result := found;
+      end
+   else
+      begin
+      Log.Warn('[Process] "%s" is a bundle but Contents/MacOS holds %d files, ' +
+               'not one -- could not tell which is the program; launching the ' +
+               'bundle path itself, which will fail', [aPath, foundCount]);
+      end;
+end;
+{$ELSE}
+begin
+   Result := aPath;
+end;
+{$ENDIF}
 
 function OpenSoundSettings: boolean;
 begin

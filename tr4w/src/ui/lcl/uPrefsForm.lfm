@@ -2702,7 +2702,7 @@ object PrefsForm: TPrefsForm
         Top = 8
         Width = 400
         AutoSize = False
-        Caption = 'MMTTY'
+        Caption = 'Digital interface'
         Font.Height = -15
         Font.Style = [fsBold]
         ParentFont = False
@@ -2740,7 +2740,7 @@ object PrefsForm: TPrefsForm
         Top = 74
         Width = 620
         AutoSize = False
-        Caption = 'The full path to the program of the selected digital engine: MMTTY.EXE or fldigi.  TR4W starts it when the MMTTY window opens.'
+        Caption = 'The full path to the program of the selected digital engine: MMTTY (Windows) or fldigi.  TR4W starts it when the Digital window opens.'
         Font.Color = clGrayText
         ParentFont = False
         WordWrap = True

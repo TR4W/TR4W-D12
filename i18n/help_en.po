@@ -442,8 +442,8 @@ msgstr "The character that pads a serial number to LEADING ZEROS places in a dig
 
 #. Config command: DIGITAL PROGRAM PATH   (default: empty)
 msgctxt "TC_HELP_DIGITAL_PROGRAM_PATH"
-msgid "The full path to the program of the selected DIGITAL ENGINE: MMTTY.EXE for MMTTY, fldigi.exe for FLDIGI. TR4W starts it when the MMTTY window opens: MMTTY every time, fldigi only when it is not already answering on DIGITAL FLDIGI PORT. Empty starts nothing. Formerly MMTTY ENGINE, which still works in a config file."
-msgstr "The full path to the program of the selected DIGITAL ENGINE: MMTTY.EXE for MMTTY, fldigi.exe for FLDIGI. TR4W starts it when the MMTTY window opens: MMTTY every time, fldigi only when it is not already answering on DIGITAL FLDIGI PORT. Empty starts nothing. Formerly MMTTY ENGINE, which still works in a config file."
+msgid "The full path to the program of the selected DIGITAL ENGINE: MMTTY.EXE for MMTTY (Windows only), the fldigi program for FLDIGI -- fldigi.exe on Windows, the fldigi.app bundle on macOS, the fldigi binary on Linux. TR4W starts it when the Digital window opens: MMTTY every time, fldigi only when it is not already answering on DIGITAL FLDIGI PORT. Empty starts nothing. Formerly MMTTY ENGINE, which still works in a config file."
+msgstr "The full path to the program of the selected DIGITAL ENGINE: MMTTY.EXE for MMTTY (Windows only), the fldigi program for FLDIGI -- fldigi.exe on Windows, the fldigi.app bundle on macOS, the fldigi binary on Linux. TR4W starts it when the Digital window opens: MMTTY every time, fldigi only when it is not already answering on DIGITAL FLDIGI PORT. Empty starts nothing. Formerly MMTTY ENGINE, which still works in a config file."
 
 #. Config command: DIGITAL RIGHT CLICK SENDS ENTER   (default: FALSE)
 msgctxt "TC_HELP_DIGITAL_RIGHT_CLICK_SENDS_ENTER"

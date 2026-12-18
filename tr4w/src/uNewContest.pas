@@ -262,6 +262,16 @@ var
   (* The rows last asked on choosing -- AskAgainIfTheCallChangedTheRows. *)
   ShownChoiceFields                     : string;
   AskingAgain                           : boolean;
+  (* HAS A FIELD ROW ALREADY TAKEN THE CARET THIS PASS -- ShowContestPrompts
+    resets it before rendering a contest's prompts; RenderPrompt's two
+    field-taking branches (npkField, npkFieldWithComment) set it the first
+    time and otherwise ask the form not to move focus for that row. See the
+    note in ShowContestPrompts: without this, a contest asking two or more
+    startup fields in sequence (WRT: MY NAME, then MY STATE) left the LAST
+    one focused, because EnableRow / ShowRowEntry each move focus
+    unconditionally when a row is shown, and the later call simply overwrote
+    the earlier one before the operator ever saw it. *)
+  NewContestFirstFieldRowFocused         : boolean;
 //  NewContestAllowReturn                 : boolean;
   SelectedContest                       : TContestHandle;
   (* THE CHOSEN CONTEST'S "I AM IN <AREA>" BOX -- issue 217. Active only
@@ -335,11 +345,29 @@ begin
 end;
 
 procedure RenderPrompt(const aPrompt: TNewContestPrompt);
+var
+   hadKeepFocus: boolean;
 begin
    case aPrompt.Kind of
       npkField:
          begin
-         DisplayInitialCommand(aPrompt.Field, aPrompt.RowLabel);
+         (* ONLY THE PASS'S FIRST FIELD ROW TAKES THE CARET -- see
+           NewContestFirstFieldRowFocused. EnableRow (reached through
+           DisplayInitialCommand) moves focus unconditionally when a row is
+           shown, so a second or later field row in the same pass would
+           otherwise overwrite the first row's focus before the operator
+           ever saw it. *)
+         hadKeepFocus := frmNewContest.KeepFocus;
+         if NewContestFirstFieldRowFocused then
+            begin
+            frmNewContest.KeepFocus := True;
+            end;
+         try
+            DisplayInitialCommand(aPrompt.Field, aPrompt.RowLabel);
+         finally
+            frmNewContest.KeepFocus := hadKeepFocus;
+            end;
+         NewContestFirstFieldRowFocused := True;
          RecordRowPattern(aPrompt.Field, aPrompt.Pattern);
          end;
       npkFieldWithComment:
@@ -348,15 +376,28 @@ begin
             startup fields (ALL JA: prefecture, then power class) would show
             only the last prompt, even with the caret in the first row, so a
             patterned prompt is added to the line rather than replacing it. *)
-         if (aPrompt.Pattern <> '') and (NewContestPromptComment <> '') then
+         (* Same focus guard as npkField above -- the WRT case this was
+           found from (MY NAME, then MY STATE with its own comment) ends
+           here, not in the npkField arm. *)
+         hadKeepFocus := frmNewContest.KeepFocus;
+         if NewContestFirstFieldRowFocused then
             begin
-            SetCommentAndEnableEditControl(NewContestPromptComment + ' ' + aPrompt.Text,
-                                           aPrompt.Field, aPrompt.RowLabel);
-            end
-         else
-            begin
-            SetCommentAndEnableEditControl(aPrompt.Text, aPrompt.Field, aPrompt.RowLabel);
+            frmNewContest.KeepFocus := True;
             end;
+         try
+            if (aPrompt.Pattern <> '') and (NewContestPromptComment <> '') then
+               begin
+               SetCommentAndEnableEditControl(NewContestPromptComment + ' ' + aPrompt.Text,
+                                              aPrompt.Field, aPrompt.RowLabel);
+               end
+            else
+               begin
+               SetCommentAndEnableEditControl(aPrompt.Text, aPrompt.Field, aPrompt.RowLabel);
+               end;
+         finally
+            frmNewContest.KeepFocus := hadKeepFocus;
+            end;
+         NewContestFirstFieldRowFocused := True;
          RecordRowPattern(aPrompt.Field, aPrompt.Pattern);
          end;
       npkIAmIn:
@@ -459,6 +500,12 @@ var
    prompts: TNewContestPrompts;
    i: integer;
 begin
+   (* A FRESH PASS, A FRESH FIRST FOCUS -- see NewContestFirstFieldRowFocused
+     and the note in RenderPrompt. Each call here is its own moment (a
+     contest chosen, MY CALL changing which rows apply, "I am in" ticked),
+     so the first field row RenderPrompt reaches in THIS pass is the one
+     that should end up focused, regardless of what an earlier pass left. *)
+   NewContestFirstFieldRowFocused := False;
    prompts := TNewContestPrompts.Create;
    try
       prompts.MyCountry := NewContestCallCountry;

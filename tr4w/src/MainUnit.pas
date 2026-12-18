@@ -5939,6 +5939,14 @@ begin
        raise unarmed for the whole session. *)
      ArmActivationRaiser;
 
+     (* AND THE OS'S OWN QUIT REQUEST (Cmd-Q, Dock > Quit, system logout) IS
+       ARMED HERE TOO -- without it, none of those reached ExitProgram at
+       all (NY4I, 2026-12-18): Cocoa's own quit handling calls
+       Application.Terminate directly, running no TR4W cleanup, which is why
+       a digital program TR4W started (fldigi) stayed running after every
+       one of them. See ArmQueryEndSessionHandler. *)
+     ArmQueryEndSessionHandler;
+
      (* AND THE SCALE FOLLOWS THE WIDTH FROM HERE (plan stage e4): the main
        window has been shown and the queue has run, so a gtk2 transient size
        from the show cannot step it down. Arming judges the restored client

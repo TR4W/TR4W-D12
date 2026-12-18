@@ -626,6 +626,30 @@ function ActivationRaiserLastRaiseMs: QWord;
   armed one. *)
 procedure DisarmActivationRaiser;
 
+(* THE OS ASKING TR4W TO QUIT -- Cmd-Q, Dock > Quit, or a system logout --
+  NEVER REACHED ExitProgram (NY4I, bench, 2026-12-18): a digital program TR4W
+  started (fldigi) stayed running after every one of these, because none of
+  them is the main window's close box, the only thing MainFormCloseQuery
+  answers. The Cocoa widgetset's own quit handling
+  (TAppDelegate.handleQuitAppEvent_withReplyEvent, cocoaapplication.pas) calls
+  Application.IntfQueryEndSession -- Application.OnQueryEndSession, cross-
+  platform, the SAME hook Windows session logoff asks -- then
+  Application.Terminate regardless, which runs NO TR4W cleanup: no ordered
+  radio disconnect, no digital-program stop, nothing ExitProgram does.
+  Settings still saved because a unit's own `finalization` section is a
+  backstop for exactly this (see uLogStore's, at its own initialization/
+  finalization block) -- but that is a backstop, not the real shutdown.
+
+  ArmQueryEndSessionHandler wires Application.OnQueryEndSession to run
+  ExitProgram instead, so the OS's own quit request is just another entry to
+  the one shutdown path. Armed once, by MainUnit.RestoreToolWindows, beside
+  ArmActivationRaiser -- the real program only; a unit test that streams a
+  form must not pick up an Application-level handler it never asked for. *)
+procedure ArmQueryEndSessionHandler;
+
+(* Remove the handler. Finalization, and a test that armed one. *)
+procedure DisarmQueryEndSessionHandler;
+
 (* COMING BACK TO TR4W FROM ANOTHER PROGRAM PUTS EVERY TR4W WINDOW IN FRONT,
   AND THE MAIN WINDOW ON TOP OF THEM (NY4I, bench, 2026-11-01).
 
@@ -1186,6 +1210,7 @@ uses
    uLCLFormHelpers,    // ShowWithoutTakingFocus -- restoring after a minimise
    uMinitour,          // MinitourFillWidth -- the tour bar (issue 484)
    uAppTimers,         // atTourMarquee -- the tour bar's marquee
+   uPrefsForm,         // BringPreferencesToFront -- the activation raiser
    MainUnit;           // LogRowTextFor, Config -- see CreateTR4WEditableLog
 
 const
@@ -5293,6 +5318,13 @@ begin
      which puts the caret in the call or exchange field. *)
    TR4WMainForm.BringToFront;
 
+   (* UNLESS PREFERENCES IS OPEN (NY4I, 2026-12-18): an operator who had
+     Settings on top when they switched away wants it on top again, not
+     covered by the main window. Preferences was already in toRaise above
+     (it is a showing, non-main, non-hint, unparented form, same as any
+     other tool window), so this only changes which one ends up LAST. *)
+   BringPreferencesToFront;
+
    (* AND ANY MESSAGE BOX ABOVE THE LOT -- it would otherwise sit behind. *)
    RaiseNativeDialogs;
 
@@ -5349,6 +5381,56 @@ begin
       Application.RemoveOnActivateHandler(GActivationRaiser.ApplicationActivated);
       end;
    FreeDeferralTarget(TObject(GActivationRaiser));
+end;
+
+type
+   (* TQueryEndSessionEvent is "of object" -- a bound method, not a bare
+     procedure -- so this one-method object is the handler, the same shape
+     TActivationRaiser is above. *)
+   TQuitSessionHandler = class
+      procedure OSRequestedQuit(var Cancel: boolean);
+   end;
+
+var
+   GQuitSessionHandler: TQuitSessionHandler = nil;
+
+procedure TQuitSessionHandler.OSRequestedQuit(var Cancel: boolean);
+begin
+   (* ExitProgram NEVER RETURNS if it actually exits -- Halt (off Windows) or
+     ExitProcess, at tr4w_ShutDown's own end. Reaching the line after this
+     call therefore means it did not: the operator declined its own "really
+     exit?" prompt, so the OS must not quit TR4W out from under that answer. *)
+   if logger <> nil then
+      begin
+      logger.Info('[Shutdown] the OS asked TR4W to quit (OnQueryEndSession) -- running ExitProgram');
+      end;
+   ExitProgram(True);
+   Cancel := True;
+end;
+
+procedure ArmQueryEndSessionHandler;
+begin
+   if (GQuitSessionHandler <> nil) or (Application = nil) then
+      begin
+      Exit;
+      end;
+
+   GQuitSessionHandler := TQuitSessionHandler.Create;
+   Application.AddOnQueryEndSessionHandler(GQuitSessionHandler.OSRequestedQuit);
+
+   if logger <> nil then
+      begin
+      logger.Debug('[Windows] OS quit-request handler armed, after the tool-window restore');
+      end;
+end;
+
+procedure DisarmQueryEndSessionHandler;
+begin
+   if (GQuitSessionHandler <> nil) and (Application <> nil) then
+      begin
+      Application.RemoveOnQueryEndSessionHandler(GQuitSessionHandler.OSRequestedQuit);
+      end;
+   FreeDeferralTarget(TObject(GQuitSessionHandler));
 end;
 
 procedure ScheduleMainWindowActivation;
