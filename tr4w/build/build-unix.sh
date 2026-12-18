@@ -1862,11 +1862,76 @@ PLIST
       say '  ticket verified inside the tarball'
    fi
 
+   install_dev_bundle "$stage/TR4W.app"
+
    if [ -n "$dmg" ]; then
       record PASS 'package' "$tarball, $dmg"
       return 0
    fi
    record PASS 'package' "$tarball"
+   return 0
+}
+
+# install_dev_bundle <bundle> -- a double-clickable copy of a LOCAL build.
+#
+# The finished bundle lives at build-out/dist/tr4w-<version>-<arch>/TR4W.app,
+# inside the repository and with the version in its path, so a Finder alias or
+# a Dock icon made for it breaks at the next version bump (NY4I, 2026-12-18,
+# after building on a dev Mac and having to `open` a pasted path).  This copies
+# it, after any signing and archiving, to a FIXED place:
+#
+#     ~/Applications/TR4W Dev.app
+#
+# Add that one icon to the Dock once; every later build refreshes what it
+# points at.  THE NAME DIFFERS FROM THE INSTALLED APP ON PURPOSE: an operator's
+# /Applications/TR4W.app and this copy share a bundle identifier, and two
+# bundles with one name and one identifier are how a system opens the wrong
+# one.  The Info.plist is NOT edited to match the new name -- that would break
+# the signature -- so the Dock and the menu bar still say TR4W.
+#
+# WHAT IT DOES NOT ISOLATE: the copy reads and writes the SAME settings and the
+# SAME logs as the installed app (~/Library/Application Support/TR4W,
+# ~/Library/Logs/TR4W), and nothing stops both running at once -- the
+# single-instance check is Windows-only.  Quit the installed one first.
+#
+# LOCAL BUILDS ONLY.  GITHUB_ACTIONS is set on the runners, whose output is an
+# artifact and not somebody's Dock.  TR4W_DEV_INSTALL=0 turns it off.
+#
+# NEVER FAILS THE STAGE: the bundle and its archives are already made and
+# verified, so a refused or failed copy is a loud warning, not a red build.
+# It only ever replaces a bundle this function can recognise as one of its own
+# (a Contents/Info.plist), and never one that is running.
+install_dev_bundle() {
+   [ "$OS" = darwin ] || return 0
+   [ -z "${GITHUB_ACTIONS:-}" ] || return 0
+   [ "${TR4W_DEV_INSTALL:-1}" != 0 ] || return 0
+
+   _devsrc=$1
+   _devdest="$HOME/Applications/TR4W Dev.app"
+
+   if [ ! -f "$_devsrc/Contents/Info.plist" ]; then
+      say "  WARNING: no bundle at $_devsrc, so there is no dev copy."
+      return 0
+   fi
+   if ! command -v ditto >/dev/null 2>&1; then
+      say '  WARNING: ditto not found, so there is no dev copy.'
+      return 0
+   fi
+   if pgrep -f "$_devdest/Contents/MacOS/tr4w" >/dev/null 2>&1; then
+      say "  WARNING: $_devdest is running; quit it and build again to refresh it."
+      return 0
+   fi
+   if [ -e "$_devdest" ] && [ ! -f "$_devdest/Contents/Info.plist" ]; then
+      say "  WARNING: $_devdest exists and is not an app bundle; not touching it."
+      return 0
+   fi
+   mkdir -p "$HOME/Applications" || return 0
+   rm -rf "$_devdest"
+   if ditto "$_devsrc" "$_devdest"; then
+      say "  dev copy : $_devdest"
+   else
+      say "  WARNING: could not copy the bundle to $_devdest."
+   fi
    return 0
 }
 
