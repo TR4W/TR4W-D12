@@ -38,8 +38,62 @@ corpus_fixture_guard_start
 if ! tr4w_refuse_if_running "corpus"; then
    exit 1
 fi
-EXE_NAME="${TR4W_EXE:-tr4w.exe}"
-EXE="tr4w/target/$EXE_NAME"
+
+# ---------------------------------------------------------------------------
+# WHICH BINARY, AND WHERE IT RUNS FROM -- Windows unchanged; Darwin/Linux
+# added 2026-12-18 (issue 489).  ${OS:-} is Windows_NT only on Windows (Git
+# Bash sets it); real bash/zsh on Linux and macOS never define it, hence the
+# default under `set -u`.
+# ---------------------------------------------------------------------------
+if [ "${OS:-}" = "Windows_NT" ]; then
+   EXE_NAME="${TR4W_EXE:-tr4w.exe}"
+   EXE="tr4w/target/$EXE_NAME"
+   RUN_DIR="tr4w/target"
+else
+   # macOS's DataDir is strictly the .app bundle's own Contents/Resources --
+   # no beside-the-binary fallback (uAppPaths.pas: GDarwinProgramDir /
+   # BundleResources).  There is no tr4w/target equivalent on Unix, so the
+   # only runnable artifact that can find cty.dat etc. on its own is
+   # build-unix.sh's --package output: build-out/dist/tr4w-<version>-<arch>/
+   # TR4W.app on macOS, the flat sibling of that (binary beside its data, no
+   # bundle) on Linux.  Both are named from Version.pas the same way
+   # build-unix.sh's read_version() names them -- failing closed, never from
+   # a glob that could silently pick a stale leftover build.
+   #
+   # TR4W_EXE overrides it with a full path to the binary to run, extending
+   # the same knob Windows already has (there "a file name inside
+   # tr4w/target", here any path).
+   #
+   # LINUX HAS NOT BEEN RUN THIS WAY (issue 489 is a macOS run so far) -- this
+   # arm is written from the same construct as the macOS one, not verified.
+   if [ -n "${TR4W_EXE:-}" ]; then
+      EXE="$TR4W_EXE"
+   else
+      _repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
+      _version_pas="$_repo_root/tr4w/src/Version.pas"
+      [ -f "$_version_pas" ] || { echo "ERROR: no $_version_pas"; exit 1; }
+      TR4W_VERSION=$(tr -d '\r' < "$_version_pas" |
+                     sed -n "s/.*TR4W_CURRENTVERSION_NUMBER[ 	]*=[ 	]*'\([^']*\)'.*/\1/p" |
+                     head -1)
+      if [ -z "$TR4W_VERSION" ]; then
+         echo "ERROR: could not parse TR4W_CURRENTVERSION_NUMBER from $_version_pas"
+         exit 1
+      fi
+      case "$(uname -m)" in
+         x86_64|amd64)  _tr4w_cpu=x86_64 ;;
+         aarch64|arm64) _tr4w_cpu=aarch64 ;;
+         *)             _tr4w_cpu="$(uname -m)" ;;
+      esac
+      case "$(uname -s)" in
+         Darwin) EXE="build-out/dist/tr4w-$TR4W_VERSION-$_tr4w_cpu-darwin/TR4W.app/Contents/MacOS/tr4w" ;;
+         Linux)  EXE="build-out/dist/tr4w-$TR4W_VERSION-$_tr4w_cpu-linux/tr4w" ;;
+         *)      echo "ERROR: unsupported host $(uname -s)" >&2; exit 1 ;;
+      esac
+      unset _repo_root _version_pas _tr4w_cpu
+   fi
+   EXE_NAME="$(basename "$EXE")"
+   RUN_DIR="$(dirname "$EXE")"
+fi
 
 # THE BINARY MUST NOT BE OLDER THAN THE ONE JUST BUILT.
 #
@@ -130,15 +184,61 @@ fi
 
 # The app's own last complaint, for a set that exported nothing.  It already
 # said what was wrong; the harness simply was not looking.
+#
+# WHERE tr4w.log LIVES IS NOT tr4w/target EVERYWHERE (uAppPaths.pas
+# LogFilePath): beside the binary on Windows, but fixed per-user locations on
+# macOS (~/Library/Logs/TR4W) and Linux ($XDG_STATE_HOME or ~/.local/state),
+# NEITHER of which --settings redirects.  So on Unix this is the OPERATOR'S
+# OWN real log file, shared with every other TR4W session -- read it, never
+# write or delete it (2026-12-18, issue 489).
 last_app_warning(){
    local log="tr4w/target/tr4w.log"
+   if [ ! -f "$log" ]; then
+      case "$(uname -s 2>/dev/null)" in
+         Darwin) log="$HOME/Library/Logs/TR4W/tr4w.log" ;;
+         Linux)  log="${XDG_STATE_HOME:-$HOME/.local/state}/tr4w/tr4w.log" ;;
+      esac
+   fi
    [ -f "$log" ] || return 0
    tail -400 "$log" 2>/dev/null       | grep -iE 'warn|error|fatal'       | tail -1       | sed 's/^[0-9]\{2\} [A-Za-z]\{3\} [0-9]\{4\} [0-9:.]* *//'
 }
 
 # /c/foo/bar -> C:\foo\bar  (the app needs a native Windows path)
-towin(){ cygpath -d "$1"; }   # DOS 8.3 short path -- NO spaces, so Git-Bash->exe
-                              # arg passing can't split the contest dir name.
+# DOS 8.3 short path -- NO spaces, so Git-Bash->exe arg passing can't split
+# the contest dir name.  Off Windows there is no such conversion and no such
+# hazard: the path is handed to the binary exactly as built (2026-12-18,
+# issue 489) -- the same cygpath-or-identity idiom validate-adif-outputs.sh's
+# native() already uses.
+towin(){
+   if command -v cygpath >/dev/null 2>&1; then
+      cygpath -d "$1"
+   else
+      printf '%s\n' "$1"
+   fi
+}
+
+# A per-set time bound so a stray load dialog can't hang the whole run.  GNU
+# timeout ships on Linux and in Git Bash's own coreutils on Windows; macOS's
+# BSD base ships neither -- Homebrew's coreutils provides `gtimeout`
+# (2026-12-18, issue 489).  Neither found: warn once and run unbounded rather
+# than refusing the whole corpus over a missing safety net.
+TIMEOUT_BIN=""
+if command -v timeout >/dev/null 2>&1; then
+   TIMEOUT_BIN="timeout"
+elif command -v gtimeout >/dev/null 2>&1; then
+   TIMEOUT_BIN="gtimeout"
+else
+   echo "corpus: WARNING -- no timeout/gtimeout on PATH; running with NO per-set time bound." >&2
+   echo "        (macOS: brew install coreutils)" >&2
+fi
+run_with_timeout(){
+   local secs="$1"; shift
+   if [ -n "$TIMEOUT_BIN" ]; then
+      "$TIMEOUT_BIN" "$secs" "$@"
+   else
+      "$@"
+   fi
+}
 
 # AFTER towin IS DEFINED, and after the guard has proved the fixture is there:
 # cygpath -d needs the file to exist. The export runs from tr4w/target, so the
@@ -165,6 +265,12 @@ exit_reason() {
       3221225620) echo "CRASHED: illegal instruction (0xC000001D)" ;;
       21474836*)  echo "CRASHED: fatal exception ($1)" ;;
       3221225*)   echo "CRASHED: fatal exception ($1)" ;;
+      217)        echo "CRASHED: unhandled exception (FPC exit code 217)" ;;
+      # Unix: a killing signal arrives as 128+signum (2026-12-18, issue 489).
+      132)        echo "CRASHED: illegal instruction (SIGILL)" ;;
+      134)        echo "CRASHED: abort (SIGABRT)" ;;
+      138)        echo "CRASHED: bus error (SIGBUS)" ;;
+      139)        echo "CRASHED: segmentation fault (SIGSEGV)" ;;
       *)          echo "exited $1" ;;
    esac
 }
@@ -203,7 +309,7 @@ for m in "$here"/*/manifest.json; do
       echo "corpus: STOPPED before exporting $slug -- the run is incomplete." >&2
       exit 1
    fi
-   ( cd tr4w/target && MSYS_NO_PATHCONV=1 timeout 45 "./$EXE_NAME" "$(towin "$log")" /EXPORT --unattended --settings "$SETTINGS_WIN" >/dev/null 2>&1 )
+   ( cd "$RUN_DIR" && MSYS_NO_PATHCONV=1 run_with_timeout 45 "./$EXE_NAME" "$(towin "$log")" /EXPORT --unattended --settings "$SETTINGS_WIN" >/dev/null 2>&1 )
    rc=$?
 
    # THE EXIT CODE IS EVIDENCE AND IT WAS BEING THROWN AWAY.

@@ -49,9 +49,25 @@ CORPUS_WORK="${CORPUS_WORK:-build-out/corpus-work}"
 # working directories.
 . "$(dirname "${BASH_SOURCE[0]}")/../tr4w-not-running.sh"
 
+# ---- the interpreter, resolved once: it must RUN, not merely be found on
+# PATH (a Windows store stub for python3 is found and does nothing).  macOS
+# ships python3 and essentially never bare python; Windows is normally the
+# reverse, so both are tried rather than assuming either -- the same idiom
+# validate-adif-outputs.sh resolves PY with, so every corpus script agrees on
+# which interpreter answers "python" here (2026-12-18, issue 489).
+CORPUS_PY=""
+for _corpus_py_cand in python python3; do
+   if command -v "$_corpus_py_cand" >/dev/null 2>&1 &&
+      "$_corpus_py_cand" -c 'import sys; sys.exit(0)' >/dev/null 2>&1; then
+      CORPUS_PY="$_corpus_py_cand"
+      break
+   fi
+done
+unset _corpus_py_cand
+
 # corpus_manifest_get <manifest.json> <dotted.key>
 corpus_manifest_get(){
-   python -c 'import json,sys
+   "${CORPUS_PY:?corpus-lib.sh: no working python on PATH (tried python, python3)}" -c 'import json,sys
 d=json.load(open(sys.argv[1]))
 for k in sys.argv[2].split("."): d=d[k]
 print(d)' "$1" "$2"
@@ -154,7 +170,7 @@ corpus_norm_artifact(){
 # ignored only where the reference has none to compare.  The frozen files are
 # NOT regenerated.
 corpus_fixture_exchange_ids(){
-   python - "$1" <<'PY'
+   "${CORPUS_PY:?corpus-lib.sh: no working python on PATH (tried python, python3)}" - "$1" <<'PY'
 import sqlite3, sys
 try:
    c = sqlite3.connect('file:' + sys.argv[1].replace('\\', '/') + '?mode=ro', uri=True)
@@ -209,7 +225,17 @@ corpus_cleanup_on_exit(){
 # `commands` bucket is not imported), and settings.My holds Grid alone -- see
 # README.md "The settings fixture" for why State, Zone and Name stay out.
 corpus_settings_win(){
-   cygpath -d "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/settings/tr4w.json"
+   local f
+   f="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/settings/tr4w.json"
+   # Windows needs the DOS short path (see towin() in export-d12-corpus.sh);
+   # off Windows there is no such thing and the path is used as-is
+   # (2026-12-18, issue 489) -- the same cygpath-or-identity idiom
+   # validate-adif-outputs.sh's native() already uses.
+   if command -v cygpath >/dev/null 2>&1; then
+      cygpath -d "$f"
+   else
+      printf '%s\n' "$f"
+   fi
 }
 
 # corpus_fixture_guard_start / corpus_fixture_guard_check

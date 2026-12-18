@@ -20,7 +20,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python \"$CLAUDE_PROJECT_DIR/.claude/hooks/enforce-pascal-glob.py\"",
+            "command": "if [ \"$OS\" = \"Windows_NT\" ]; then python \"$CLAUDE_PROJECT_DIR/.claude/hooks/enforce-pascal-glob.py\"; else python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/enforce-pascal-glob.py\"; fi",
             "timeout": 10
           }
         ]
@@ -30,7 +30,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python \"$CLAUDE_PROJECT_DIR/.claude/hooks/block-stdin-readers.py\"",
+            "command": "if [ \"$OS\" = \"Windows_NT\" ]; then python \"$CLAUDE_PROJECT_DIR/.claude/hooks/block-stdin-readers.py\"; else python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/block-stdin-readers.py\"; fi",
             "timeout": 10
           }
         ]
@@ -40,7 +40,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python \"$CLAUDE_PROJECT_DIR/.claude/hooks/ask-before-fullbuild.py\"",
+            "command": "if [ \"$OS\" = \"Windows_NT\" ]; then python \"$CLAUDE_PROJECT_DIR/.claude/hooks/ask-before-fullbuild.py\"; else python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/ask-before-fullbuild.py\"; fi",
             "timeout": 10
           }
         ]
@@ -52,7 +52,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File \"$CLAUDE_PROJECT_DIR/.claude/hooks/pascal-lint-hook.ps1\"",
+            "command": "if [ \"$OS\" = \"Windows_NT\" ]; then python \"$CLAUDE_PROJECT_DIR/.claude/hooks/pascal-lint-hook.py\"; else python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/pascal-lint-hook.py\"; fi",
             "timeout": 30,
             "statusMessage": "Linting Pascal (begin/end)..."
           }
@@ -63,7 +63,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python \"$CLAUDE_PROJECT_DIR/.claude/hooks/check-line-endings.py\""
+            "command": "if [ \"$OS\" = \"Windows_NT\" ]; then python \"$CLAUDE_PROJECT_DIR/.claude/hooks/check-line-endings.py\"; else python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/check-line-endings.py\"; fi"
           }
         ]
       }

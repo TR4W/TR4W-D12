@@ -618,6 +618,16 @@ begin
      begin
      UnableToFindFileMessage(CharBufferText(TR4W_CTY_FILENAME));
      logger.Fatal('Unable to load ' + ctyPath);
+     (* BEST EFFORT, NEVER RAISES. tr4w.exe is a GUI-subsystem binary (see the
+       /IMPORTLOG command-line-help comment below) -- a run with no console
+       attached may have no stderr to write to, and System.ErrOutput then
+       raises rather than silently discarding, same as any other unopened
+       file. tr4w.log above already carries the failure either way, so a
+       failed write here changes nothing about whether the caller halts. *)
+     try
+        WriteLn(ErrOutput, 'TR4W: cannot load country file: ' + ctyPath);
+     except
+        end;
      Exit;
      end;
 
@@ -2519,6 +2529,17 @@ begin
   // function for why the fetch is synchronous here.
   if not EnsureCountryFile then
   begin
+    // /EXPORT's, /RESCORE's and /IMPORT's convention: 2 for an operation
+    // that failed. A headless job has no operator who could have declined
+    // the download, so the exit code has to say why on its own -- see
+    // EnsureCountryFile's tSilentExport branch, which is the only way this
+    // is reached with tSilentExport set. An interactive run (an operator
+    // who saw the prompt and declined, or whose download failed) keeps the
+    // bare halt it always had.
+    if tSilentExport then
+    begin
+      Halt(2);
+    end;
     halt;
   end;
 

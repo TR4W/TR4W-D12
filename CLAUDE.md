@@ -470,9 +470,11 @@ run; `bench_callsign` failed to link for weeks before that because nothing compi
 
 **Lint scripts** in `tr4w/build/`. `Lint-PCharAnsi.ps1`, `Lint-RadioRegistry.ps1` and
 `Lint-PollRadioState.ps1` are in `Run-Lints.ps1` and GATE THE BUILD. `Lint-PascalBeginEnd.ps1` and
-`Lint-ChangedPascal.ps1` are NOT — the first runs as the `PostToolUse` hook
-`.claude/hooks/pascal-lint-hook.ps1`, which warns after the edit and never blocks; the second is
-run by hand. The style itself is written down under
+`Lint-ChangedPascal.ps1` are NOT — the first has a faithful Python port
+(`.claude/hooks/lint_pascal_beginend.py`) that runs as the cross-platform `PostToolUse` hook
+`.claude/hooks/pascal-lint-hook.py` (2026-12-18; the PowerShell-only `pascal-lint-hook.ps1` it
+replaced did nothing at all off Windows), which warns after the edit and never blocks; the second
+is run by hand. The style itself is written down under
 [Code style](#code-style--pascal-and-python) rather than left to a linter.
 
 Scoring, multiplier and exchange-parsing changes still deserve real-contest testing — the corpus is a
@@ -900,8 +902,11 @@ export — and run the corpus, the factory check and the contest matrix.
 
 ### Code style — Pascal and Python
 
-**Stated here, not only enforced:** `.claude/hooks/pascal-lint-hook.ps1` is a warn-only
+**Stated here, not only enforced:** `.claude/hooks/pascal-lint-hook.py` is a warn-only
 `PostToolUse` hook that inspects `.pas`/`.dpr` only, so it speaks after the wrong edit is written.
+It is pure Python, run the same way (via `python`/`python3`, selected by OS) on Windows, macOS and
+Linux — one implementation, no platform branch in the logic — unlike the PowerShell build-gating
+lint suite in `tr4w/build/`, which stays Windows-only (see [Lints gate the build](#lints-gate-the-build--from-one-place)).
 
 **Three spaces per indent level, in every language. Spaces, never tabs.**
 

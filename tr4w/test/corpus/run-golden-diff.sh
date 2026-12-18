@@ -8,6 +8,10 @@
 #
 # Populate candidates first, e.g.:
 #   bash tr4w/test/corpus/import-candidate.sh "/c/radio/TR4w/2026 ARRL-FD NY4I" arrl_fd_2026_ny4i
+# Sourced for CORPUS_PY only (the portable python resolution, 2026-12-18,
+# issue 489) -- this script is also invoked standalone and did not source it
+# before.
+. "$(dirname "${BASH_SOURCE[0]}")/corpus-lib.sh"
 GD="tr4w/test/python/golden_diff.py"
 KNOWN="tr4w/test/corpus/known-divergences.txt"
 # A set listed in known-divergences.txt diffs for a tracked, non-conversion
@@ -55,7 +59,7 @@ for d in tr4w/test/corpus/*/; do
          continue
       fi
       pin="${d}known.$kind.diff"
-      out=$(python "$GD" "$ref" "$cand" 2>&1); rc=$?
+      out=$("${CORPUS_PY:?run-golden-diff: no working python on PATH (tried python, python3)}" "$GD" "$ref" "$cand" 2>&1); rc=$?
       if [ "$rc" -eq 0 ]; then
          if [ -f "$pin" ]; then
             # The pinned difference is GONE. Not a silent pass: the pin is now
