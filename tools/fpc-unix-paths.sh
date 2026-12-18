@@ -135,8 +135,7 @@ fpc_unix_package_paths() {
 # fpc_darwin_report_toolchain
 #
 # Says, on STDERR (the caller captures stdout as link flags), which toolchain
-# FPC will run on this Mac.  Report only: it never fails and never changes the
-# flags.
+# this build runs.  Report only: it never fails and never changes the flags.
 #
 # WHY IT EXISTS (measured 2026-12-18, real TR4W build, Mac Studio, FPC 3.2.2):
 #
@@ -144,22 +143,18 @@ fpc_unix_package_paths() {
 #         (.../lcl/units/aarch64-darwin/cocoa/cocoawsextctrls.o),
 #         fixups found beyond the number of method entries
 #
-# FPC hands its assembly to a system clang and links with a system ld.  WHICH
-# ones is decided by the FPC configuration, not by -ld_classic (every current
-# Xcode linker, 27.2 and 27.3, prints "-ld_classic is no longer supported and
-# will be ignored"):
+# The cause is the MINIMUM macOS TARGET, not the linker and not -ld_classic
+# (every current Xcode linker, 27.2 and 27.3, prints "-ld_classic is no longer
+# supported and will be ignored").  FPC 3.2.2 on arm64 targets macOS 11.0 by
+# default (clang -target arm64-apple-macosx11.0.0), and the Objective-C method
+# lists it emits for that target are the ones the linker calls malformed.
+# Targeting 10.15 (-WM10.15) links under Xcode 27.2 and 27.3 with no other
+# change: with ONLY that flag and no fpc.cfg the build links, without it it fails.
+# fpcupdeluxe's fpc.cfg carries -WM10.15, which is why mac-ci was always green
+# and a Mac with no ~/.fpc.cfg was not.  fpc_darwin_link_flags now passes it.
 #
-#   - fpcupdeluxe's fpc.cfg says -FD/Library/Developer/CommandLineTools/usr/bin,
-#     so FPC uses the COMMAND LINE TOOLS' clang and ld.  The link works, under
-#     the default Xcode 27.3 with no DEVELOPER_DIR, with either LCL.  mac-ci
-#     reads that file through ~/.fpc.cfg (a symlink), which is why CI is green.
-#   - with NO fpc.cfg that carries -FD, FPC uses the tools xcode-select or
-#     DEVELOPER_DIR names (an Xcode), and the link fails -- under Xcode 27.2
-#     and 27.3 alike.  A Mac with no ~/.fpc.cfg is in this state.
-#
-# Which of the two tools (clang or ld) is the one that matters was not isolated.
-# The error names neither, so this puts the facts in the log before the link.
-# docs/CI_RUNNER_SETUP.md, "The Apple silicon runner", has the recipe.
+# This report puts the selected Xcode in the log so a future failure with the
+# same message names its toolchain.  docs/CI_RUNNER_SETUP.md has the evidence.
 fpc_darwin_report_toolchain() {
    {
       printf '%s\n' "Xcode toolchain: xcode-select -p = $(xcode-select -p 2>/dev/null || echo '<no answer>')"
@@ -170,19 +165,7 @@ fpc_darwin_report_toolchain() {
       printf '%s\n' "Xcode toolchain: ${_xb:-xcodebuild -version gave no answer}"
       _ldv=$(ld -v 2>&1 | head -1) || _ldv=''
       printf '%s\n' "Xcode toolchain: ld on PATH = ${_ldv:-<no answer>}"
-      _cfg=''
-      if [ -n "${PPC_CONFIG_PATH:-}" ] && [ -f "$PPC_CONFIG_PATH/fpc.cfg" ]; then
-         _cfg="$PPC_CONFIG_PATH/fpc.cfg"
-      elif [ -f "$HOME/.fpc.cfg" ]; then
-         _cfg="$HOME/.fpc.cfg"
-      fi
-      if [ -z "$_cfg" ]; then
-         printf '%s\n' 'FPC config: no ~/.fpc.cfg and no PPC_CONFIG_PATH, so FPC runs the clang and ld that Xcode selects. If the link ends in "malformed method list atom", point FPC at fpcupdeluxe'"'"'s fpc.cfg (it sets -FD to the Command Line Tools): ln -s <fpcupdeluxe>/fpc/bin/aarch64-darwin/fpc.cfg ~/.fpc.cfg'
-      elif grep -q '^-FD/Library/Developer/CommandLineTools' "$_cfg" 2>/dev/null; then
-         printf '%s\n' "FPC config: $_cfg (-FD names the Command Line Tools: FPC runs their clang and ld)"
-      else
-         printf '%s\n' "FPC config: $_cfg (no -FD naming the Command Line Tools: FPC runs the clang and ld that Xcode selects)"
-      fi
+      printf '%s\n' 'Xcode toolchain: minimum macOS target -WM10.15 is passed by this script (without it FPC 3.2.2 targets 11.0 and the LCL fails to link).'
    } >&2 || true
    return 0
 }
@@ -259,12 +242,21 @@ fpc_darwin_link_flags() {
    # Xcode 27.2 (ld-27106.1) AND 27.3 (ld-27200) both print "-ld_classic is no
    # longer supported and will be ignored" (measured on two Macs).  It is kept
    # only because an older Xcode may still honour it; it is harmless on a newer
-   # one.  The error above is decided by WHICH clang and ld FPC runs: fpcupdeluxe's
-   # fpc.cfg (-FD = the Command Line Tools) links; with no fpc.cfg FPC runs the
-   # Xcode-selected tools and fails, under Xcode 27.2 and 27.3 alike.  See
-   # fpc_darwin_report_toolchain and docs/CI_RUNNER_SETUP.md.  The lasting fix is
-   # a newer FPC (issue 488).
+   # one.  The error above comes from FPC 3.2.2 targeting macOS 11.0 by default;
+   # the fix is the next flag.  See fpc_darwin_report_toolchain and
+   # docs/CI_RUNNER_SETUP.md.  The lasting fix is a newer FPC (issue 488).
    printf ' -k-ld_classic'
+
+   # THE MINIMUM macOS TARGET, 10.15.  This is what makes the LCL link on a
+   # current Xcode.  Measured on the Mac Studio, real TR4W build, default Xcode
+   # 27.3, no fpc.cfg: no flag fails with "malformed method list atom", only
+   # -WM10.15 links.  fpcupdeluxe's fpc.cfg has the same line, so a Mac that reads
+   # it (mac-ci, through ~/.fpc.cfg) was never affected and gets it twice,
+   # harmlessly.  10.15 is also what the Intel builder already records (see
+   # below), so no supported machine gains a requirement.  THE LCL MUST BE
+   # COMPILED WITH IT TOO: an LCL built without -WM10.15 (a lazbuild with no
+   # fpc.cfg) carries 11.0 objects that fail the same way; add --opt=-WM10.15.
+   printf ' -WM10.15'
    fpc_darwin_report_toolchain
 
    # INTEL ONLY: RECORD SDK 10.15 IN THE BINARY (issue 409).
