@@ -119,6 +119,7 @@ type
       procedure ShowTrx;
       procedure SendTyped;
       procedure OfferToEnableDigitalMode(aData: PtrInt);
+      procedure TellForeignMmtty(aData: PtrInt);
       procedure BindEngine;
       procedure ReadExchangeShape;
       procedure LineRuns(aLine: TDigitalLine; out aFirst, aLast: TDigitalRunBounds);
@@ -235,8 +236,6 @@ begin
    FTrxState := dtsRx;
    ShowTrx;
    pbText.Font.Name := MonospaceFontName;
-   pbText.Hint := SDigitalClickHint;
-   pbText.ShowHint := True;
    (* Made in code: the .lfm is left alone. *)
    FStatusTimer := TTimer.Create(Self);
    FStatusTimer.Enabled := False;
@@ -256,6 +255,8 @@ begin
 end;
 
 procedure TfrmDigital.HandleShow(Sender: TObject);
+var
+   launch: TDigitalLaunch;
 begin
    (* MMTTY's text reaches this window too (uMmttyLink receives its window
      message, uMmttyEngine's text hook delivers it), so the status line no
@@ -270,10 +271,19 @@ begin
    (* THE DIGITAL PROGRAM, WHEN THE WINDOW OPENS (NY4I, 2026-12-14): started if
      it is not already running; stopped at close or exit only if TR4W started
      it (uDigitalProgramLaunch decides and logs).  No path set: say so here. *)
-   LaunchDigitalProgram;
+   launch := LaunchDigitalProgram;
    if Trim(Settings.Digital.ProgramPath) = '' then
       begin
       lblStatus.Caption := SDigitalNoProgramPath;
+      end
+   else if launch = dlForeignMmttyRunning then
+      begin
+      (* An MMTTY the operator started is up and cannot be linked: say so on the
+        status line (the link timer stays off, it would only say 'waiting') and
+        once in a message, from a queued call as the question below is. *)
+      FStatusTimer.Enabled := False;
+      lblStatus.Caption := SDigitalMmttyForeignRunning;
+      Application.QueueAsyncCall(TellForeignMmtty, 0);
       end
    else
       begin
@@ -294,6 +304,11 @@ begin
          Application.QueueAsyncCall(OfferToEnableDigitalMode, 0);
          end;
       end;
+end;
+
+procedure TfrmDigital.TellForeignMmtty(aData: PtrInt);
+begin
+   ShowMessage(LclText(SDigitalMmttyForeignRunning));
 end;
 
 procedure TfrmDigital.OfferToEnableDigitalMode(aData: PtrInt);

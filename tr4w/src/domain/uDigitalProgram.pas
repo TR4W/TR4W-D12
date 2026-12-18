@@ -58,7 +58,8 @@ type
       dlNothing,          // no path: start nothing, say nothing (as MMTTY did)
       dlAlreadyRunning,   // FLDIGI, and its XML-RPC port already answers
       dlStartMmtty,       // the MMTTY command line, unchanged
-      dlStartFldigi       // fldigi with its XML-RPC address and port
+      dlStartFldigi,      // fldigi with its XML-RPC address and port
+      dlForeignMmttyRunning // MMTTY, already running and not started by TR4W: start nothing
       );
 
 (* The arguments, one element per argv entry -- for RunProgram-style
@@ -82,9 +83,15 @@ function DigitalEngineIsFldigi(const aEngine: string): boolean;
 
 (* The decision.  aFldigiAnswering is consulted for FLDIGI only: a running
   fldigi is used, never started twice (a second instance could not bind the
-  port anyway).  MMTTY is started every time, exactly as before. *)
+  port anyway).  MMTTY is started unless aForeignMmttyRunning: an MMTTY that
+  TR4W did not start is already up.  A SECOND COPY IS NOT STARTED, because only
+  the copy started with -h<window> can be linked, so the new one would be the
+  only one TR4W could talk to while it fought the first for the sound card and
+  the FSK serial port.  TR4W cannot link to the first (nothing hands it our
+  window), so the caller says so and starts nothing. *)
 function DigitalLaunchDecision(const aPath, aEngine: string;
-                               aFldigiAnswering: boolean): TDigitalLaunch;
+                               aFldigiAnswering,
+                               aForeignMmttyRunning: boolean): TDigitalLaunch;
 
 implementation
 
@@ -143,7 +150,8 @@ begin
 end;
 
 function DigitalLaunchDecision(const aPath, aEngine: string;
-                               aFldigiAnswering: boolean): TDigitalLaunch;
+                               aFldigiAnswering,
+                               aForeignMmttyRunning: boolean): TDigitalLaunch;
 begin
    if Trim(aPath) = '' then
       begin
@@ -151,7 +159,14 @@ begin
       end
    else if not DigitalEngineIsFldigi(aEngine) then
       begin
-      Result := dlStartMmtty;
+      if aForeignMmttyRunning then
+         begin
+         Result := dlForeignMmttyRunning;
+         end
+      else
+         begin
+         Result := dlStartMmtty;
+         end;
       end
    else if aFldigiAnswering then
       begin

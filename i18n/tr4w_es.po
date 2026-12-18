@@ -14711,3 +14711,8 @@ msgstr ""
 #, fuzzy
 msgid "MMTTY opens and keys its own PTT port"
 msgstr ""
+
+#: uappstrings.sdigitalmmttyforeignrunning
+#, fuzzy
+msgid "MMTTY is already running, and TR4W did not start it, so TR4W cannot connect to it. Close that MMTTY, then open the Digital window again."
+msgstr ""

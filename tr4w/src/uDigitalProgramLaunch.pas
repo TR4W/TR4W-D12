@@ -46,8 +46,13 @@ type
      test dials nothing. *)
    TFldigiAnsweringProbe = function(const aHost: string; aPort: integer): boolean;
 
+   (* Is another copy of the MMTTY program at aPath running (not started by
+     TR4W)?  Replaceable so a test needs no process; aPid is its process id. *)
+   TMmttyForeignProbe = function(const aPath: string; out aPid: LongWord): boolean;
+
 var
    FldigiAnsweringProbe: TFldigiAnsweringProbe = nil;
+   MmttyForeignProbe: TMmttyForeignProbe = nil;
 
 (* Start the digital program for the selected engine, or not; answers what
   it decided (dlStartMmtty / dlStartFldigi are answered even when the start
@@ -183,7 +188,8 @@ function LaunchDigitalProgramFor(const aPath, aEngine, aHost: string;
 var
    path, engine, host: string;
    port: integer;
-   answering: boolean;
+   answering, foreignFound: boolean;
+   foreignPid: LongWord;
    args: TDigitalProgramArgs;
    linkWindow: PtrUInt;
 begin
@@ -193,6 +199,8 @@ begin
    port := aPort;
 
    answering := False;
+   foreignFound := False;
+   foreignPid := 0;
    if (path <> '') and DigitalEngineIsFldigi(engine) then
       begin
       if Assigned(FldigiAnsweringProbe) then
@@ -203,18 +211,39 @@ begin
          begin
          answering := FldigiIsAnswering(host, port);
          end;
+      end
+   else if (path <> '') and not OwnedProgramRunning(GOwned) then
+      begin
+      (* MMTTY has no port to probe: ask the process list for another copy of
+        the configured program.  Only when the copy TR4W started is not up (that
+        one is handled below), and the list is read only. *)
+      if Assigned(MmttyForeignProbe) then
+         begin
+         foreignFound := MmttyForeignProbe(path, foreignPid);
+         end
+      else
+         begin
+         foreignFound := FindRunningProgram(path, 0, foreignPid);
+         end;
       end;
 
-   Result := DigitalLaunchDecision(path, engine, answering);
+   Result := DigitalLaunchDecision(path, engine, answering, foreignFound);
    if (Result in [dlStartMmtty, dlStartFldigi]) and OwnedProgramRunning(GOwned) then
       begin
       (* We started it and it is still up (the window was closed and opened
-        again before the stop ran, or MMTTY, which cannot be probed): no
-        second copy. *)
+        again before the stop ran): no second copy. *)
       Log.Info('[Digital] the program TR4W started is still running -- not started again');
       Result := dlAlreadyRunning;
       end;
    case Result of
+      dlForeignMmttyRunning:
+         begin
+         (* Nothing is started, signalled or closed: the program is not ours.
+           The operator is told by the caller (the window), once per attempt. *)
+         Log.Warn('[Digital] MMTTY is already running (pid ' + IntToStr(foreignPid)
+                  + ') and TR4W did not start it -- TR4W cannot connect to it; '
+                  + 'close it and open the Digital window again ("' + path + '")');
+         end;
       dlNothing:
          begin
          (* As MMTTY did: no path, nothing started, nothing said. *)

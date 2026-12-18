@@ -5,12 +5,12 @@
 NOTHING OF THIS HAS RUN against a real MMTTY. Units pin the structure sizes, message numbering, the handshake state machine, the snapshot rules and the engine's posts (`uTestMmttyProtocol`). What only MMTTY on a Windows desk can say. `tr4w\test\bench\bench_mmtty.lpr` (receive only; it never sends RXM_PTT or RXM_CHAR) logs the sequence for items 1, 2, 5 and 6; **it starts MMTTY, which may open its configured PTT port, so run it with the radio safe.**
 
 - [ ] **1. The handshake.** Digital engine MMTTY, open the Digital window: tr4w.log shows the link window, then `TXM_THREAD`, `TXM_HANDLE` answered (RXM_HANDLE with TR4W's window, not the main window's), `TXM_START`, and MMTTY stays up. MMTTY must have been started with `-h<hex>` after `-t -s -u -r`. The window must be a top-level one: a message window (HWND_MESSAGE) would not get a broadcast; if MMTTY still broadcasts, check that it took the `-h`.
-- [ ] **2. Nothing answers within 10 s.** Start MMTTY by hand BEFORE TR4W starts its own: TR4W's `-h` never reaches the first copy. The log must say once that no TXM_HANDLE arrived and MMTTY was not killed.
+- [ ] **2. An MMTTY started by hand is already running.** Start MMTTY by hand (same file name as DIGITAL PROGRAM PATH), then open the Digital window. EXPECT: NO second MMTTY starts; one message says TR4W cannot connect to the MMTTY it did not start and to close it and open the window again; the status line says the same; tr4w.log has ONE Warn `[Digital] MMTTY is already running (pid N) and TR4W did not start it -- TR4W cannot connect to it ...`; the hand-started MMTTY is untouched (not closed, not messaged). Close that MMTTY, close and reopen the Digital window: TR4W starts its own and links (item 1). (Decided by NY4I 2026-12-17; detection is a process-list match on the configured program's file name, Windows only; unrun.) The old "nothing answers within 10 s" case now needs an MMTTY TR4W started that never sends TXM_HANDLE: the log says once that no TXM_HANDLE arrived and MMTTY was not killed.
 - [ ] **3. Receive.** Tune an RTTY signal: characters appear in the Digital window (TXM_CHAR) and `mmttyTXIsOn` stays False.
-- [ ] **4. A CQ macro transmits and returns to receive.** F1 in Digital mode: the radio keys, the text goes out, the radio returns to receive when MMTTY says so (TXM_PTTEVENT 0); auto-CQ repeats after that; Escape stops at once (RXM_PTT immediate) and the next message goes out normally.
+- [x] **4. A CQ macro transmits and returns to receive.** F1 in Digital mode: the radio keys, the text goes out, the radio returns to receive when MMTTY says so (TXM_PTTEVENT 0); auto-CQ repeats after that; Escape stops at once (RXM_PTT immediate) and the next message goes out normally.
 - [ ] **5. PTT ownership, both ways.** DIGITAL MMTTY OWNS PTT PORT off (default): TR4W keys the radio's PTT from MMTTY's TX / RX events, MMTTY opens no PTT port (**the original never defines "no port"; TR4W writes the text `NONE` -- confirm MMTTY accepts it and shows no error, and that pressing TX in MMTTY's own panel also keys the radio**). On: MMTTY opens and keys its own configured port, TR4W keys nothing. Toggle it while MMTTY runs: RXM_UPDATECOM takes effect (the original says MMTTY re-reads the port names then; whether it closes a port it has open is not stated).
 - [ ] **6. Shared memory.** `verMMTTY` is read; lost-sound and input-too-high show in the Digital window's status line when forced (unplug the sound input; overdrive it); the TX buffer count appears during a long message; `smpDemFreq` and `errorClock` are plausible. **RXM_ENBSHARED's number (29) is INFERRED** (the original's enum does not list it): confirm MMTTY's reply; if the number is wrong it may do something else.
-- [ ] **7. A second MMTTY already owns the mapping.** Start MMTTY by hand, then TR4W's: the log says the shared memory is foreign and unused; TR4W runs without spectrum or flags and does not touch the other's block.
+- [ ] **7. Another program already owns the mapping.** (A hand-started MMTTY no longer reaches this: see item 2. This needs a differently named MMTTY copy, or another program holding the block.) Then start TR4W's: the log says the shared memory is foreign and unused; TR4W runs without spectrum or flags and does not touch the other's block.
 - [ ] **8. Quitting.** Close the Digital window (TR4W-started MMTTY): RXM_EXIT, MMTTY quits within 3 s, no orphan in Task Manager; MMTTY started by hand is left running. Quit TR4W with it open: the same. **Killing TR4W from Task Manager cannot be covered: no message is sent, and MMTTY is left running.**
 - [ ] **9. The RESO / LPF halves.** The original writes the upper and lower 16 bits in the opposite order for RXM_SETRESO and TXM_RESO (and for LPF); the code follows that. If MMTTY's panel shows the wrong values after a `SETRESO`, the original had a slip. Nothing in TR4W sends them yet; this matters only to the code that will.
 - [ ] **10. Older call sites.** `uMainForm` ShowWindow of MMTTY's window and `uSendKeyboardForm`'s RXM_PTT on close still use the stored MMTTY window (now the link's peer window). Open and close the send-keyboard window with MMTTY running.
@@ -19,6 +19,7 @@ NOTHING OF THIS HAS RUN against a real MMTTY. Units pin the structure sizes, mes
 ## Added 2026-12-17 -- CW CT SPACING FOR THE CPU (DTR/RTS) KEYER (cw-keying, settings-config)
 
 The CPU keyer keyed a 6-dit word space always; it now keys the standard 7 unless CW CT SPACING is on. The buffered element lengths are unit tested (`uTestCPUKeyerRing.Test_WordSpaceFollowsCtSpacing`); what goes on the air is not.
+
 - [ ] **DTR (or RTS) keying, CW CT SPACING off (the default):** send `CQ TEST` with CW TIMING LOG on. The key-up between `Q` and `T` is 7 dits (7 x 1200/WPM ms; 336 ms at 25 WPM); between letters 3 dits. By ear, words sit slightly further apart than before.
 - [ ] **Preferences > CW Settings > Speed and characters: tick "CT spacing".** Same message: the word gap is 6 dits (288 ms at 25 WPM), as 5.x keyed it until now. Untick and send again without restarting: 7 dits again.
 - [ ] **WinKeyer / CW by CAT** are unchanged by the setting (the WinKeyer keeps its own WK CT SPACING).
@@ -35,12 +36,14 @@ Nothing here has been seen on screen. The earlier item "Minitour row ... do the 
 ## Added 2026-12-16 -- SERIAL PORTS ARE OPENED OVERLAPPED, SO DTR/RTS KEYING ON A POLLED CAT PORT IS EVEN (serial-port-io, cw-keying)
 
 Measured on a K4 (COM5) and an IC-9700 (COM7), CAT and `Keyer DTR = CW` on one port, polling on at 10 ms, CW TIMING LOG on: DTR call time dropped from 4-6 ms mean (up to 20 ms) to 0.1-0.25 ms, key-down and key-up error from 4-5 ms mean to about 0.5 ms. Not unit tested (an overlapped serial port needs hardware).
+
 - [ ] **A WinKeyer, a Kenwood, a Yaesu and a HamLib radio on a serial port:** connects, polls, and a CAT command (band change, mode change) still goes through. Every serial radio now reads and writes through the overlapped calls.
 - [ ] **Unplug the USB-serial adapter while connected, then plug it back:** the radio reports the loss and reconnects as before; no hang on exit.
 
 ## Added 2026-12-15 -- CW TIMING LOG FOR THE CPU (DTR/RTS) KEYER (cw-keying, settings-config)
 
 Unit tested for the CSV/summary builders and the setting (`uTestCWTimingLog`); the element path and the file write are not.
+
 - [ ] **Preferences > CW Settings > Speed and characters: tick "Record CW element timing".** Send a CQ on DTR (or RTS) keying. A `cwtiming-<UTC date>-<time>.csv` appears beside tr4w.log with one row per key-down and key-up, and tr4w.log has one INFO `[Keyer] CW timing on <radio> (...)` line. At 25 WPM a dit's requested_ms is 48; actual_ms should sit near it, call_ms is the SetDTR/SetRTS call. The last four columns are `weight`, `farnsworth_wpm` (0 = Farnsworth off), `ct_spacing` (1 = CT spacing on: a word-space gap is 6 dits, not 7) and `dit_dah_ratio` (3..6: a dah is that many dits): set Weight to 1.2 in Preferences with no restart, send again, and a dit should now request about 1.2 times as long down (58 ms at 25 WPM) and shorter up, with `weight` reading 1.200. Untick it: no file, no line. Confirm the CW sounds no different with it on.
 - [ ] **Auto-send.** With it on, type a call slowly under auto-send: rows after a typing pause are timed by their own sleep, not by the pause (no huge actual_ms).
 - [ ] **WinKeyer / CW by CAT** with it on: no file (only the CPU keyer records).
@@ -52,11 +55,13 @@ Unit tested for the CSV/summary builders and the setting (`uTestCWTimingLog`); t
 ## Added 2026-12-14 -- THE WPM AND CW METHOD CELLS GREY OUTSIDE THEIR MODE (lcl-ui, cw-keying)
 
 Unit tested for the WPM cell only (`uTestStatusAndNotice.Test_TheCodeSpeedCellIsGreyInDigital`); the CW method cell and the mode-change trigger (`LogWind.DisplayBandMode`) are not.
+
 - [ ] **Switch the main window between CW, Phone and Digital** (the mode key, and by turning the radio's mode with CAT polling on). In Digital the WPM cell keeps its last speed but is greyed; in Phone/FM it shows the DVK text, live; back in CW it is live. The CW method cell (CAT / WK / CPU ...) keeps its caption, is grey outside CW, and live again in CW (unless it cannot key, as before). Keying itself must not change. Also open a contest that starts in Digital: both cells grey from the first paint.
 
 ## Added 2026-12-14 -- WW DIGI: A WSJT-X QSO WITH NO GRID IS LOGGED ZZ00 (contest-factory, integrations)
 
 Unit tested (`uTestContestWWDigi`) through the inbound ADIF path, not through a real WSJT-X UDP message.
+
 - [ ] **A real FT8 QSO with a station that sent no grid.** Open a WW Digi log with WSJT-X connected and work a station that answers with a report (no grid), so WSJT-X's Log QSO has an empty grid. The QSO is logged with grid ZZ00, scores 1 point, and the grid-field multiplier count does not move. The Cabrillo QSO line's received grid is ZZ00; the ADIF export has no GRIDSQUARE (and no ZZ00) for it. A QSO with a grid is unchanged. JTDX / MSHV records (another PROGRAMID) are NOT given ZZ00 -- say if they should be.
 
 ## Added 2026-12-14 -- GRID-DISTANCE CONTESTS ON ONE SPHERE (contest-scoring)
@@ -87,6 +92,7 @@ Settings > Program message has a fifth button, "Import messages from an earlier 
 ## Added 2026-12-13 -- DIGITAL WINDOW: DUPES AND NEW MULTIPLIERS IN THE PROGRAM'S COLOURS (issue 460; lcl-ui, integrations)
 
 Never drawn on screen; the token classes are unit tested (`uTestDigitalText`), the app builds. The rule is `LOGEDIT.ClassifyWorkingCall`, now shared with the WSJT-X decode colouring.
+
 - [ ] **A worked call is in the dupe colour.** Log a call on this band and mode, then receive it again in the Digital window: it is drawn in the main window's dupe pair (the QSO-B4 status box's background behind it, its text colour on top), underlined, NOT struck out -- and a click still puts it in the call window.
 - [ ] **A new multiplier is in the mult colour.** In a contest with call-derived multipliers (CQ WW: a new country or zone; WPX: a new prefix), receive a call that would be a new one: it is drawn in the new-multiplier status box's pair. A call that is both a dupe and a mult shows as a dupe. Section and grid multipliers are NOT marked here (no exchange or grid is known when the call arrives).
 - [ ] **Readable on every background.** The coloured call reads on an RX line, a TX (sent, tinted) line and inside an exchange box.
@@ -97,6 +103,7 @@ Never drawn on screen; the token classes are unit tested (`uTestDigitalText`), t
 ## Added 2026-12-13 -- DIGITAL WINDOW: A BOX REPLACES THE EXCHANGE; RIGHT-CLICK CAN BE ENTER (issue 460; lcl-ui, settings-config)
 
 Never run on screen; the two rules are unit tested (`uTestDigitalClick`), the app builds.
+
 - [ ] **A box replaces, a word appends.** Winter Field Day, the `2I GA 2I GA` audio: click the first box, then the second -- the exchange field reads `2I GA`, not `2I GA 2I GA`. Clear it; plain-click `2I` outside a box (or Ctrl+click), then `GA`: `2I GA`, appended word by word.
 - [ ] **Right-click sends Enter.** Right-click the Digital pane: the menu opens with "Right-click sends Enter to the main window" unticked. Tick it (check `settings\tr4w.json` holds `RightClickSendsEnter: true`). With a call and exchange entered, a plain right-click in the pane does exactly what Enter in the main window does (sends the message / logs the QSO, focus back in the entry field the operator was in). Shift+right-click and Ctrl+right-click open the menu instead; untick it there; a plain right-click opens the menu again. Also try it from S&P with the exchange field empty: the same as Enter there.
 - [ ] **The hint fits.** The label now ends `Shift+right-click: menu.` -- read it at the default window width and in German; say if it wraps badly or clips.
@@ -105,6 +112,7 @@ Never run on screen; the two rules are unit tested (`uTestDigitalClick`), the ap
 ## Added 2026-12-13 -- DIGITAL WINDOW: THE CONTEST'S RECEIVED EXCHANGE HIGHLIGHTED (issue 460; lcl-ui, contest-factory)
 
 Never drawn on screen; the run finder is unit tested (`uTestDigitalText`), the app builds.
+
 - [ ] **Winter Field Day.** A WFD contest open, DIGITAL ENGINE = FLDIGI, PSK31. Play `C:\projects\psk31wav\wfd-exchange-psk31.wav` into fldigi (text `W4TA de W4AFC UR 2I GA 2I GA W4AFC`): `2I GA` is boxed (highlight-colour frame on the button face) TWICE, and the box reads clearly beside the underlined calls in the light AND a dark Windows theme. A plain click on `2I` or on `GA` of either box puts `2I GA` in the exchange field (one write, one space between); Ctrl+click on `GA` takes `GA` alone; a click on a call is unchanged.
 - [ ] **No other contest highlights.** The same audio with a non-Field-Day contest open (e.g. CQ WW): nothing is boxed, and a click on `GA` takes `GA` alone.
 
@@ -112,6 +120,7 @@ Never drawn on screen; the run finder is unit tested (`uTestDigitalText`), the a
 
 Never opened on screen; the form streams (Lint-LFMLoad) and the app builds.
 With DIGITAL ENGINE = FLDIGI and fldigi running, open Windows > Digital and check:
+
 - received text appears as lines; sent text in a differently tinted band; calls underlined in the highlight colour, a dupe call (this band and mode) in the dupe colours (see the entry above; no longer grey and struck out);
 - the view follows new text; scrolled up (bar or wheel) it stays put while text arrives and the ring trims; scrolled back to the bottom it follows again;
 - click a call with the call window empty: the call, UPPER-CASED, goes in the call window; with a call there, a plain click replaces it, Ctrl+click appends it to the exchange; a plain word goes to the exchange (one space between words, the exchange field's lone ' ' treated as empty); focus returns to the entry fields;
@@ -137,11 +146,14 @@ Needs a real fldigi (PSK31, output to a dummy load or the radio off the air), wi
 Run with fldigi as the engine, in Digital mode. NOT RUN. **The MMTTY half has its own list below** ("MMTTY remote mode", 2026-12-17): `uMmttyLink` now owns a window that receives MMTTY's registered message and hands it to `uMMTTY.mmttyProcessMessage`, so `mmttyTXIsOn` can become True. Nothing of it has run against a real MMTTY.
 
 - [ ] **Auto-CQ repeats after each COMPLETED send.** Start auto-CQ: the next CQ starts AUTO CQ DELAY after fldigi returns to receive, not after a CW-timing estimate. tr4w.log shows `[Digital] message done; end-of-message job` once per CQ.
-- [ ] **Escape stops at once and does not re-arm.** During an auto-CQ or a long F-key message, Escape: transmission stops immediately, and no further CQ starts (an aborted message runs no end job). Escape with nothing sending does its ordinary call/exchange clearing.
-- [ ] **A failed fldigi message does not loop.** Close fldigi during auto-CQ: no repeating "not sent" every AUTO CQ DELAY.
-- [ ] **SO2R: the swap at the end of a digital message.** With the SO2R swap-after-QSO setting on, the swap to the inactive radio happens when the digital message ENDS (the engine's done), in the same order as CW (auto-CQ arm, then the swap).
-- [ ] **Chaining.** ALL MESSAGES CHAINABLE on: a second F-key during a send follows the first with a space. Off: the second message stops the first and goes out alone. (The rule is a GUESS mirroring CW; NY4I to confirm.)
 
+- [ ] **Escape stops at once and does not re-arm.** During an auto-CQ or a long F-key message, Escape: transmission stops immediately, and no further CQ starts (an aborted message runs no end job). Escape with nothing sending does its ordinary call/exchange clearing.
+
+- [ ] **A failed fldigi message does not loop.** Close fldigi during auto-CQ: no repeating "not sent" every AUTO CQ DELAY.
+
+- [ ] **SO2R: the swap at the end of a digital message.** With the SO2R swap-after-QSO setting on, the swap to the inactive radio happens when the digital message ENDS (the engine's done), in the same order as CW (auto-CQ arm, then the swap).
+
+- [ ] **Chaining.** ALL MESSAGES CHAINABLE on: a second F-key during a send follows the first with a space. Off: the second message stops the first and goes out alone. (The rule is a GUESS mirroring CW; NY4I to confirm.)
 
 - [ ] **K4 panadapter survives a pulled cable (#456, 2026-12-12; radio-factory, NOT RUN).** Network
   K4, panadapter open. Pull the Ethernet cable: within about 5 s tr4w.log reads `[... spectrum] link
@@ -225,6 +237,7 @@ Run with fldigi as the engine, in Digital mode. NOT RUN. **The MMTTY half has it
   asks while the untracked `tr4w/target/cluster_commands.txt` is there. (8) Installer: an upgrade leaves
   an existing `cluster_commands.txt` byte for byte and lays down the `.sample`. Neither the installer nor
   the Unix package has been built.
+
 - [ ] **INITIAL EXCHANGE SOURCE (#391, 2026-12-02).** Unit tests drive FCONTEST's writer and the log
   replay; the window was never seen. (1) Preferences > Contest > Initial exchange: the last row is
   "Initial Exchange Source" under the bold note "Normally set automatically by the contest", the
@@ -497,6 +510,7 @@ Run with fldigi as the engine, in Digital mode. NOT RUN. **The MMTTY half has it
   K4KCG (Kentucky) once per band/mode, and WR5P (Arkansas) 200 for every
   valid QSO.
   County-suffixed bonus-call matching is fixed by the shared state-party matcher (#111); confirm on screen.
+
 - [ ] New QSO parties Kansas #121, Iowa #120 and South Carolina #111 (built 2026-11-15,
   matrix records not yet frozen): in-state and out-of-state logs. Kansas: 105 county
   multipliers out of state, 64 in state with every county counting once as KS, FT8
@@ -504,9 +518,11 @@ Run with fldigi as the engine, in Digital mode. NOT RUN. **The MMTTY half has it
   (county + IA), DC typed is Maryland, FT8 an X-QSO, JS8 counts. South Carolina:
   an SC entrant scores 2 with an SC county and 4 with anyone else, county + SC per
   band and mode, WW4SF/CHAR pays its bonus once per band and mode, Cabrillo PH/CW/RY.
+
 - [ ] Export 3830 reports for Alabama, New Jersey, West Virginia, Arkansas and Kentucky and compare multiplier
   columns with the events' real 3830 forms. Direct form retrieval was refused;
   the classes currently use the base combined Mults column.
+
 - [ ] Function-key Ctrl/Alt banks follow the keyboard wherever the focus is (issue #3,
   2026-11-15). The press is now `uAppInputHooks.KeyDownBefore`; the release is a 75 ms
   timer on the function-key window that runs only while a Ctrl or Alt bank is shown.
@@ -1251,21 +1267,21 @@ itself has never been opened this way. Oracle: the gui-test case `wizard-keyer`
 on the VM, which has a live WinKeyer on COM3.
 
 - [ ] **Tools > Setup Wizard, add a WinKeyer on COM3, finish -- no restart.**
-      EXPECT: the WK panel shows `WK<n> v<n>` within a second or two, F1 keys
-      through the WinKeyer, and `tr4w.log` shows `Calling tCreateThread from
-      WinKeyer` after `[ApplyProfile] phase 3`.
+  EXPECT: the WK panel shows `WK<n> v<n>` within a second or two, F1 keys
+  through the WinKeyer, and `tr4w.log` shows `Calling tCreateThread from
+  WinKeyer` after `[ApplyProfile] phase 3`.
 - [ ] **Preferences, the profile using that WinKeyer, Activate.** EXPECT: the
-      WinKeyer closes and reopens (the WK panel greys, then comes back) and
-      keys F1; no `[WinKey] stop:` Error in the log.
+  WinKeyer closes and reopens (the WK panel greys, then comes back) and
+  keys F1; no `[WinKey] stop:` Error in the log.
 - [ ] **Move it: edit the keyer from COM3 to another port, Save (not
-      Activate), with the keyer on the new port.** EXPECT: the log names the
-      keyer as changed and re-applies the profile; the WinKeyer opens on the
-      NEW port and keys. Move it back to COM3 and Save: it opens on COM3.
+  Activate), with the keyer on the new port.** EXPECT: the log names the
+  keyer as changed and re-applies the profile; the WinKeyer opens on the
+  NEW port and keys. Move it back to COM3 and Save: it opens on COM3.
 - [ ] **Switch the profile's CW output from the WinKeyer to CAT, Activate.**
-      EXPECT: COM3 is released (another program can open it) and CW goes by CAT.
+  EXPECT: COM3 is released (another program can open it) and CW goes by CAT.
 - [ ] **Alt-menu WinKeyer re-open twice in quick succession.** EXPECT: it
-      reopens once; at most a `[WinKey] not opening: an open is already in
-      progress` warning, never two readers (keying and the speed pot still work).
+  reopens once; at most a `[WinKey] not opening: an open is already in
+  progress` warning, never two readers (keying and the speed pot still work).
 
 ## Added 2026-11-13 -- EACH QSO STORES THE LICENSE YEAR IT SENT (issue 300, log schema 8)
 
@@ -1279,26 +1295,30 @@ question offers to correct the logged QSOs (issue 300 step 7; the gate is
 dialogs have never been on a screen).
 
 - [ ] **EUHFC with year 64 and two QSOs logged. Preferences > Station, License
-      year 05, Save.** The first box has two buttons; Enter and Escape choose
-      "Station default only". Choose "Also this contest": a second box, "Correct
-      logged QSOs?", says 2 QSO(s) sent 64 and asks to change them to 05.
-      Enter, Escape and X all answer No: the export still sends `64` for both.
+  year 05, Save.** The first box has two buttons; Enter and Escape choose
+  "Station default only". Choose "Also this contest": a second box, "Correct
+  logged QSOs?", says 2 QSO(s) sent 64 and asks to change them to 05.
+  Enter, Escape and X all answer No: the export still sends `64` for both.
+
 - [ ] **The same, answering Yes.** Both QSOs export `05`; a third QSO logged
-      afterwards sends `05` too.
+  afterwards sends `05` too.
+
 - [ ] **No QSOs logged, or "Station default only", or 1964 -> 64 (the same year
-      sent).** No second box.
+  sent).** No second box.
 
 - [ ] **EUHFC with year 64, log a CW and an SSB QSO, then change the year to 05
-      ("Also this contest").** Export ADIF and Cabrillo: the two old QSOs send
-      `599 64` / `59 64`; a QSO logged after the change sends `05`.
+  ("Also this contest").** Export ADIF and Cabrillo: the two old QSOs send
+  `599 64` / `59 64`; a QSO logged after the change sends `05`.
+
 - [ ] **Edit QSO on one of them.** The "Year sent" box (our-station group, third
-      row) shows `64`; type `05`, Save: that QSO now exports `05`, the other
-      `64`. Type `1985` or `x`: refused with "Improper license year sent!!".
-      In CQ WW the box is empty and greyed.
+  row) shows `64`; type `05`, Save: that QSO now exports `05`, the other
+  `64`. Type `1985` or `x`: refused with "Improper license year sent!!".
+  In CQ WW the box is empty and greyed.
+
 - [ ] **A log made by 5.0.40 (schema 7) with QSOs**, opened by this build: the
-      log says "schema 8: N QSO(s) given the licence year this contest sends";
-      the export is unchanged; change the contest's year and the old QSOs keep
-      theirs. 5.0.40 refuses the log afterwards (expected).
+  log says "schema 8: N QSO(s) given the licence year this contest sends";
+  the export is unchanged; change the contest's year and the old QSOs keep
+  theirs. 5.0.40 refuses the log afterwards (expected).
 
 ## Added 2026-11-12 -- PREFERENCES ASKS WHERE A NEW LICENSE YEAR GOES (issue 300)
 
@@ -1310,27 +1330,27 @@ sends the contest's current year (that pin was flipped by schema 8 on
 2026-11-13 -- see the entry above).
 
 - [ ] **European HF Championship (or KVP) open, created with year 64. Preferences
-      > Station, License year: type 05, Save.** A question titled "License year"
-      appears with two buttons (three until issue 300 step 7). Enter AND Escape both choose "Station default
-      only"; closing the box with X does too. Export ADIF: the STX_STRING still
-      sends `599 64`.
+  > Station, License year: type 05, Save.** A question titled "License year"
+  > appears with two buttons (three until issue 300 step 7). Enter AND Escape both choose "Station default
+  > only"; closing the box with X does too. Export ADIF: the STX_STRING still
+  > sends `599 64`.
 - [ ] **The same, choosing "Also this contest".** Export ADIF and Cabrillo: every
-      QSO now sends `05`, including the ones logged before the change. Close and
-      reopen the log: it still sends `05` (the choice is written to the log at
-      once, `MY LICENSE YEAR` row source `contest`), and Preferences shows 05.
+  QSO now sends `05`, including the ones logged before the change. Close and
+  reopen the log: it still sends `05` (the choice is written to the log at
+  once, `MY LICENSE YEAR` row source `contest`), and Preferences shows 05.
 - [ ] **A contest that never stated a year** (the year came from the Station
-      page, not New Contest): change the Station year, choose "Station default
-      only". The contest keeps sending the OLD year after a close and reopen.
+  page, not New Contest): change the Station year, choose "Station default
+  only". The contest keeps sending the OLD year after a close and reopen.
 - [ ] **CQ WW (no year exchanged): change the License year.** No question.
 - [ ] **Type letters in License year and Save.** The usual "these entries were
-      not accepted" message; the contest's year is unchanged whatever was
-      answered.
+  not accepted" message; the contest's year is unchanged whatever was
+  answered.
 - [ ] **The default CW exchange memory** of a year contest after "Also this
-      contest": does F2 / the CQ exchange send the new year at once, or only
-      after a reopen? Set-up writes those memories; this change does not rewrite
-      them. Report which.
+  contest": does F2 / the CQ exchange send the new year at once, or only
+  after a reopen? Set-up writes those memories; this change does not rewrite
+  them. Report which.
 - [ ] **gtk2 / cocoa:** the three captions fit and the default button is the
-      station-only one.
+  station-only one.
 
 ## Added 2026-11-12 -- ENTER ON AN EMPTY EXCHANGE, AND THE STATION TOOLTIPS (issues 292, 280, 279)
 
@@ -1338,18 +1358,18 @@ Unit-tested (`uTestEmptyExchangeNotice`, `uTestPrefsPlacement`); none of it seen
 on a screen.
 
 - [ ] **CW Open, CQ mode: type a call, Enter (call and exchange go out), clear
-      the exchange box if it was pre-filled, Enter again.** The notice line says
-      "Not enough info in exchange!!" with the warning beep, and nothing is
-      logged. The FIRST Enter is silent as before, and with LOG WITH SINGLE ENTER
-      on, the first Enter is still silent. Search and pounce is unchanged.
+  the exchange box if it was pre-filled, Enter again.** The notice line says
+  "Not enough info in exchange!!" with the warning beep, and nothing is
+  logged. The FIRST Enter is silent as before, and with LOG WITH SINGLE ENTER
+  on, the first Enter is still silent. Search and pounce is unchanged.
 - [ ] **General QSO (or POTA / BWQP), the same two Enters** with an empty
-      exchange: no message -- the QSO logs, as before.
+  exchange: no message -- the QSO logs, as before.
 - [ ] **Preferences > Station, hover over Grid square** with help\help_en.po
-      installed: the setting's help appears as a tooltip. The unit test proves
-      the Hint is assigned; if nothing appears on screen, the defect is in the
-      display, not the assignment -- say which other Preferences boxes show one.
+  installed: the setting's help appears as a tooltip. The unit test proves
+  the Hint is assigned; if nothing appears on screen, the defect is in the
+  display, not the assignment -- say which other Preferences boxes show one.
 - [ ] **Preferences > Web Server** reads "There are no settings on this page
-      yet." and no longer points at "existing configuration screens".
+  yet." and no longer points at "existing configuration screens".
 
 ## Added 2026-11-12 -- MY LICENSE YEAR: THE SENT YEAR HAS ITS OWN SETTING, BOX AND ROW (issue 298)
 
@@ -1358,24 +1378,24 @@ below has been seen on a screen. No schema change (still 7). The year you SEND
 was the MY ZONE setting relabelled; it is now `MY LICENSE YEAR`.
 
 - [ ] **Preferences > Station information has a License year box**, in the
-      Contest exchange column under Park, with its own tooltip (it describes the
-      year, four digits or two). The CQ zone box is still labelled CQ zone in
-      EVERY contest -- open Preferences with an EUHFC log and with a CQ WW log
-      and confirm the zone box never changes its words.
+  Contest exchange column under Park, with its own tooltip (it describes the
+  year, four digits or two). The CQ zone box is still labelled CQ zone in
+  EVERY contest -- open Preferences with an EUHFC log and with a CQ WW log
+  and confirm the zone box never changes its words.
 - [ ] **Type 1985 (or 85) in License year, Save, open a new EUHFC contest.** The
-      New Contest row reads MY LICENSE YEAR and is pre-asked; the default CQ
-      message and the Cabrillo/ADIF sent exchange carry `85`. KVP the same.
+  New Contest row reads MY LICENSE YEAR and is pre-asked; the default CQ
+  message and the Cabrillo/ADIF sent exchange carry `85`. KVP the same.
 - [ ] **Your EUHFC log from before this build** (`EUROPEAN HFC 2026-11-11
-      NY4I.log` -- copy it first, do not open the only copy): its year, which
-      the log stored as MY ZONE, is moved to MY LICENSE YEAR when the contest
-      opens, so the Cabrillo and ADIF sent exchange show the year you stated
-      (not `08`/`8`, not your ITU zone). Preferences shows the STATION's
-      License year (the default), not this contest's, so it may read empty
-      there. If the sent year is missing, say what the log's MY ZONE held.
+  NY4I.log` -- copy it first, do not open the only copy): its year, which
+  the log stored as MY ZONE, is moved to MY LICENSE YEAR when the contest
+  opens, so the Cabrillo and ADIF sent exchange show the year you stated
+  (not `08`/`8`, not your ITU zone). Preferences shows the STATION's
+  License year (the default), not this contest's, so it may read empty
+  there. If the sent year is missing, say what the log's MY ZONE held.
 - [ ] **A zone contest is untouched**: CQ WW still sends its CQ zone, and the
-      License year box being filled changes nothing in it.
+  License year box being filled changes nothing in it.
 - [ ] **An EUHFC contest with no License year** warns at startup ("MY LICENSE
-      YEAR is empty ...") and sends no year, rather than your CQ zone.
+  YEAR is empty ...") and sends no year, rather than your CQ zone.
 
 ## Added 2026-11-12 -- THE RECEIVED YEAR ON SCREEN AND IN EVERY EXPORT (issue 298, stage 3)
 
@@ -1383,23 +1403,23 @@ Unit-tested (`uTestReceivedYearDisplay`); nothing below has been seen on a
 screen. No schema change (still 7).
 
 - [ ] **The log grid shows the year as typed.** In an EUHFC or KVP log the
-      column headed Year shows `05`, not `5` (a CQ WW log still shows its
-      zone under `Zn`).
+  column headed Year shows `05`, not `5` (a CQ WW log still shows its
+  zone under `Zn`).
 - [ ] **Edit QSO names the year.** Open an EUHFC QSO in Edit QSO: the box that
-      said Zone is labelled Year and holds two digits. Then open a CQ WW QSO in
-      the same session: it says Zone again (the form is reused). The "Our
-      station for this QSO" CQ zone box on a NEW EUHFC QSO shows your CALL's
-      CQ zone (e.g. 15 for an S5), not your licence year -- an EUHFC QSO logged
-      before this build still shows the year it recorded (80 in NY4I's log);
-      nothing rewrites it.
+  said Zone is labelled Year and holds two digits. Then open a CQ WW QSO in
+  the same session: it says Zone again (the form is reused). The "Our
+  station for this QSO" CQ zone box on a NEW EUHFC QSO shows your CALL's
+  CQ zone (e.g. 15 for an S5), not your licence year -- an EUHFC QSO logged
+  before this build still shows the year it recorded (80 in NY4I's log);
+  nothing rewrites it.
 - [ ] **Edit the year, then export.** Change a QSO's year in Edit QSO and save:
-      the ADIF `SRX_STRING` and the Cabrillo received column both carry the
-      NEW year (the ADIF used to carry the typed one). A QSO typed `5` exports
-      `SRX_STRING` `599 05` now.
+  the ADIF `SRX_STRING` and the Cabrillo received column both carry the
+  NEW year (the ADIF used to carry the typed one). A QSO typed `5` exports
+  `SRX_STRING` `599 05` now.
 - [ ] **ADIF MY_CQ_ZONE.** Export ADIF from a NEW EUHFC log: `MY_CQ_ZONE` is
-      your call's CQ zone, never your licence year.
+  your call's CQ zone, never your licence year.
 - [ ] **UDP.** With UDP broadcast on, an EUHFC QSO's contact carries the year
-      in `<zone>` (5 for 05, as before) and `599 05` as its exchange.
+  in `<zone>` (5 for 05, as before) and `599 05` as its exchange.
 
 ## Added 2026-11-12 -- LOG SCHEMA 7: THE RECEIVED YEAR IS READ FROM ITS OWN FIELD (issue 298, stage 2)
 
@@ -1410,29 +1430,30 @@ screen. **Keep a copy of the log first: a log this build opens is refused by
 5.0.37 and earlier.**
 
 - [ ] **Edit QSO keeps the year and the zone together.** In an EUHFC log, open
-      a QSO in Edit QSO: the zone box shows its year as two digits (`05`, not
-      `5`). Change it (e.g. 85 to 84), save, then: the log grid's Year column
-      shows 84, a Rescore counts 84 (not 85) on that band, and Cabrillo's
-      received column reads `599 84`. Empty the box and save: the grid shows no
-      year and the QSO earns no year multiplier. Type `1982` or `8A`: the save
-      is refused with "Improper license year!!" and the form stays open.
+  a QSO in Edit QSO: the zone box shows its year as two digits (`05`, not
+  `5`). Change it (e.g. 85 to 84), save, then: the log grid's Year column
+  shows 84, a Rescore counts 84 (not 85) on that band, and Cabrillo's
+  received column reads `599 84`. Empty the box and save: the grid shows no
+  year and the QSO earns no year multiplier. Type `1982` or `8A`: the save
+  is refused with "Improper license year!!" and the form stays open.
 - [ ] **An existing EUHFC/KVP log migrates.** Open an EUHFC log last saved by
-      a stage-1 build (or 5.0.37): nothing visible changes -- years, score and
-      export are what they were -- and the log is now schema 7.
+  a stage-1 build (or 5.0.37): nothing visible changes -- years, score and
+  export are what they were -- and the log is now schema 7.
 - [ ] **ADIF import carries the year.** Export ADIF from an EUHFC log, start a
-      new EUHFC log, import that file: every QSO keeps its year (grid Year
-      column, Cabrillo received column, the score's multipliers). Before this
-      change it came back with none. An ADIF from another logger whose year is
-      only in `CQZ` imports that value as the year.
+  new EUHFC log, import that file: every QSO keeps its year (grid Year
+  column, Cabrillo received column, the score's multipliers). Before this
+  change it came back with none. An ADIF from another logger whose year is
+  only in `CQZ` imports that value as the year.
 - [ ] **Multi-op.** Two stations on EUHFC (TR4WServerPy moved to protocol 3,
-      see stage 1 below): a QSO logged on one shows the right year on the
-      other, in the grid and in its Edit QSO.
+  see stage 1 below): a QSO logged on one shows the right year on the
+  other, in the grid and in its Edit QSO.
 
 ## Added 2026-11-13 -- NETWORK PROTOCOL 4: THE PEER'S SENT YEAR (issue 300)
 
 The QSO record also carries the year its SENDER sent (bytes 327..329, from the
 same reserved bytes); sizes unchanged, no schema change. What only a real run can
 judge:
+
 - **TR4WServerPy (the pi400) must be on protocol 4**, or every station of this
   build is refused ("server older"); a protocol-3 station meeting a protocol-4
   server is refused ("server newer"). Deploy the master change first.
@@ -1447,6 +1468,7 @@ judge:
 
 The QSO record carries the received year in bytes that were reserved; packet and
 record sizes are unchanged. What only a real run can judge:
+
 - **TR4WServerPy must be moved to protocol 3** (it judges the version as equal),
   or every station of this build is refused with "protocol mismatch". The in-tree
   `tr4wserver` builds from this tree and is already 3. Then two stations: log an
@@ -1465,17 +1487,17 @@ holds the x64 DLLs (the 32-bit set was deleted from the tree later the same day,
 `docs/64_BIT_TASKLIST.md`). Nothing below has been run by anyone:
 
 - [ ] **Launch from `tr4w\target`**: after a `FullBuild.ps1`, `tr4w\target\tr4w.exe` opens your contest
-      log with no error box and `tr4w.log` says `HamLib DLL = ...\target\libhamlib-4.dll, x64 (64-bit)`.
-      (A 32-bit `libhamlib-4.dll` is no longer anywhere a 64-bit exe looks.)
+  log with no error box and `tr4w.log` says `HamLib DLL = ...\target\libhamlib-4.dll, x64 (64-bit)`.
+  (A 32-bit `libhamlib-4.dll` is no longer anywhere a 64-bit exe looks.)
 - [ ] **Install the x64 installer OVER a 32-bit 5.0.x install on a 64-bit Windows** (a test machine/VM,
-      as in the installer item below): `tr4w_setup_<version>-x64.exe` is the only installer the release
-      builds; the 32-bit one no longer exists.
+  as in the installer item below): `tr4w_setup_<version>-x64.exe` is the only installer the release
+  builds; the 32-bit one no longer exists.
 - [ ] **A HamLib radio** loads the 64-bit `libhamlib-4.dll` from the install folder and connects.
 - [ ] **K4 (or any LAN radio) exit time**: exit is prompt and `tr4w.log` shows
-      `[WaitForPollingThread] Thread exited cleanly` -- the fix is in, the unit tests pin it, a real
-      radio has not shown it since.
+  `[WaitForPollingThread] Thread exited cleanly` -- the fix is in, the unit tests pin it, a real
+  radio has not shown it since.
 - [ ] **A big QSO number**: type `99999999999 TOM` as a number-and-name exchange; it must be refused (it is
-      now, in the unit tests and the corpus, on x64 -- `Val` was not range-checked on Win64).
+  now, in the unit tests and the corpus, on x64 -- `Val` was not range-checked on Win64).
 
 ## Added 2026-11-12 -- THE 64-BIT (x64) WINDOWS BUILD (issue 299)
 
@@ -1489,7 +1511,7 @@ copy of your station settings, not the live ones, for the first pass.
 - [ ] Preferences opens, every page loads, a change saves and is still there after a restart
 - [ ] A new contest, a QSO logged, edited and deleted; the log grid and score update
 - [ ] A SERIAL radio (an Icom CI-V and a Yaesu or Kenwood if you have them): connects, frequency and
-      mode follow the dial, a band change from TR4W reaches the radio
+  mode follow the dial, a band change from TR4W reaches the radio
 - [ ] A LAN radio (K4 or an Icom LAN radio): connects, credentials are sent, reconnects after a drop
 - [ ] A HamLib radio (this is the first time the 64-bit `libhamlib-4.dll` is actually loaded)
 - [ ] CW from the function keys: CW-by-CAT, a WinKeyer, and DTR/RTS keying; speed changes; Esc stops it
@@ -1497,43 +1519,43 @@ copy of your station settings, not the live ones, for the first pass.
 - [ ] WSJT-X: decodes arrive, a logged QSO is accepted
 - [ ] An external logger (WRL or Club Log), which exercises the 64-bit OpenSSL pair
 - [ ] A multi-op station against `tr4wserver` (the 64-bit server now builds and is in the x64
-      installer, but it has never been RUN)
+  installer, but it has never been RUN)
 - [ ] SO2R with two radios; the intercom/voice (winmm) functions if you use them
 - [ ] ADIF and Cabrillo export from the GUI; compare with what the released 5.0.37 (the last
-      32-bit build) gives for the same log
+  32-bit build) gives for the same log
 - [ ] **The 64-bit INSTALLER (nothing has ever run it).** Built by `FullBuild.ps1
-      -BuildInstaller` into `tr4w\build\release\tr4w_setup_<version>-x64.exe`. On a TEST machine or VM
-      that has a 32-bit TR4W in `C:\Program Files (x86)\TR4W` with real settings and contest logs
-      (copy a station's folder there; do not use the live PC): close TR4W, run the x64 installer.
-      Expected: a message names the old and new folders; TR4W lands in `C:\Program Files\TR4W`;
-      `settings\tr4w.json`, every contest folder and loose `.db` (with `-wal`/`-shm`) are in the new
-      folder and open with their QSOs; the old folder keeps its data and loses `tr4w.exe`, its DLLs
-      and `tr4wconvert.exe`; the Desktop and Start Menu shortcuts start the 64-bit exe;
-      `HKCU\Software\TR4W` names the new folder; a second run of the installer does NOT overwrite the
-      new settings. Also: `setup /S` over the old install (no dialog, same result); the installer on a
-      machine with a custom 32-bit folder such as `C:\TR4W` (upgrades in place, no stale
-      `libgcc_s_dw2-1.dll`); a fresh machine (no old install); and a **32-bit Windows refuses it** (added
-      2026-11-12, `.onInit`: the message says TR4W 5 needs a 64-bit Windows and to stay on TR4W 4.x from
-      tr4w.net -- the installer is a 32-bit NSIS program, so it starts there; nobody has run it on a
-      32-bit OS, and it cannot be tested on this PC). The installer manifest is `requireAdministrator` (measured), so a UAC prompt must
-      appear; run it as an account that is also the operator's own, because HKCU, `$DESKTOP` and the
-      Start Menu belong to whoever elevates (true of the 32-bit installer too).
+  -BuildInstaller` into `tr4w\build\release\tr4w_setup_<version>-x64.exe`. On a TEST machine or VM
+  that has a 32-bit TR4W in `C:\Program Files (x86)\TR4W` with real settings and contest logs
+  (copy a station's folder there; do not use the live PC): close TR4W, run the x64 installer.
+  Expected: a message names the old and new folders; TR4W lands in `C:\Program Files\TR4W`;
+  `settings\tr4w.json`, every contest folder and loose `.db` (with `-wal`/`-shm`) are in the new
+  folder and open with their QSOs; the old folder keeps its data and loses `tr4w.exe`, its DLLs
+  and `tr4wconvert.exe`; the Desktop and Start Menu shortcuts start the 64-bit exe;
+  `HKCU\Software\TR4W` names the new folder; a second run of the installer does NOT overwrite the
+  new settings. Also: `setup /S` over the old install (no dialog, same result); the installer on a
+  machine with a custom 32-bit folder such as `C:\TR4W` (upgrades in place, no stale
+  `libgcc_s_dw2-1.dll`); a fresh machine (no old install); and a **32-bit Windows refuses it** (added
+  2026-11-12, `.onInit`: the message says TR4W 5 needs a 64-bit Windows and to stay on TR4W 4.x from
+  tr4w.net -- the installer is a 32-bit NSIS program, so it starts there; nobody has run it on a
+  32-bit OS, and it cannot be tested on this PC). The installer manifest is `requireAdministrator` (measured), so a UAC prompt must
+  appear; run it as an account that is also the operator's own, because HKCU, `$DESKTOP` and the
+  Start Menu belong to whoever elevates (true of the 32-bit installer too).
 - [ ] Start-up time: the first x64 start took 11.5 s to the main window against 2.7 s for i386, almost all of
-      it a `DdeConnect` to DXLab Pathfinder -- is that repeatable on your PC?
+  it a `DdeConnect` to DXLab Pathfinder -- is that repeatable on your PC?
 - [ ] **Exit with the K4 connected is prompt (2026-11-12).** Your first x64 exit took 6 s and logged
-      `[WaitForPollingThread] TIMED OUT after 6000ms ... deliberately LEAKED`. The poller had in fact
-      exited in milliseconds: the shutdown wait passed a 4-byte thread id where Win64 reads an 8-byte
-      handle, so every wait FAILED and it spun to the deadline (reproduced in an x64 unit-test build
-      with no radio: 6016 ms; 5/5 checks pass after the fix). Expected now: exit closes the window in
-      well under a second, and `tr4w.log` shows `[WaitForPollingThread] Thread exited cleanly` then
-      `Freeing radio object` right after `Stopping polling thread`. A line `the wait on the polling
-      thread FAILED (error n)` would mean the wait still cannot see the thread -- report it.
+  `[WaitForPollingThread] TIMED OUT after 6000ms ... deliberately LEAKED`. The poller had in fact
+  exited in milliseconds: the shutdown wait passed a 4-byte thread id where Win64 reads an 8-byte
+  handle, so every wait FAILED and it spun to the deadline (reproduced in an x64 unit-test build
+  with no radio: 6016 ms; 5/5 checks pass after the fix). Expected now: exit closes the window in
+  well under a second, and `tr4w.log` shows `[WaitForPollingThread] Thread exited cleanly` then
+  `Freeing radio object` right after `Stopping polling thread`. A line `the wait on the polling
+  thread FAILED (error n)` would mean the wait still cannot see the thread -- report it.
 - [ ] **HamLib loads from beside the x64 exe (2026-11-12).** Start the x64 exe with the working
-      directory at `tr4w\target` (as you did). The startup line must read
-      `HamLib DLL = C:\tr4w-d12\build-out\app-x86_64-win64\libhamlib-4.dll, x64 (64-bit), not loaded...`
-      -- the copy beside the exe, whatever the working directory holds. Then select a HamLib radio and
-      confirm it connects (the first real load of the 64-bit DLL and its `libgcc_s_seh-1`/`libusb`/
-      `libwinpthread` dependents).
+  directory at `tr4w\target` (as you did). The startup line must read
+  `HamLib DLL = C:\tr4w-d12\build-out\app-x86_64-win64\libhamlib-4.dll, x64 (64-bit), not loaded...`
+  -- the copy beside the exe, whatever the working directory holds. Then select a HamLib radio and
+  confirm it connects (the first real load of the 64-bit DLL and its `libgcc_s_seh-1`/`libusb`/
+  `libwinpthread` dependents).
 
 ## Added 2026-11-11 -- EUROPEAN HF CHAMPIONSHIP AND KVP SAY "YEAR", NOT "ZONE"
 
@@ -1572,18 +1594,18 @@ tests only prove the bytes against a loopback server; nobody has run this agains
 no reply to `ADDADIFRECORD` is documented.
 
 - [ ] Add an ACLog logger in Preferences > External Logger; the port starts at 1100 when you
-      switch the provider from DXKeeper; host `127.0.0.1` (or the AC Log machine's address).
+  switch the provider from DXKeeper; host `127.0.0.1` (or the AC Log machine's address).
 - [ ] Log a QSO: it appears in AC Log's log AND its recent-contacts list.
 - [ ] The call, date, time (UTC), band spelling, mode and RST/exchange fields are right in
-      AC Log; a phone QSO and a CW one; a QSO whose call or name has an accent (UTF-8).
+  AC Log; a phone QSO and a CW one; a QSO whose call or name has an accent (UTF-8).
 - [ ] A QSO with `<`, `>` or `&` in a note/comment is stored whole and does not break AC Log.
 - [ ] Close AC Log (or untick TCP API) and log QSOs: the row reads Retrying (ACLOG_NOT_REACHABLE),
-      logging is not slowed; reopen AC Log and the waiting QSOs drain within about a minute.
+  logging is not slowed; reopen AC Log and the waiting QSOs drain within about a minute.
 - [ ] Log the same call twice in the same minute: note what AC Log does (duplicate row, refusal).
 - [ ] Edit a delivered QSO and delete one: each shows Failed with `ACLOG_EDIT_UNSUPPORTED` /
-      `ACLOG_DELETE_UNSUPPORTED`, AC Log is untouched, and later QSOs still deliver.
+  `ACLOG_DELETE_UNSUPPORTED`, AC Log is untouched, and later QSOs still deliver.
 - [ ] An old settings file with `EXTERNAL LOGGER = ACLOG` becomes an ACLog definition on first
-      start (host kept, port 1100 unless one was set).
+  start (host kept, port 1100 unless one was set).
 
 ## Added 2026-11-08 -- SPLIT BY '-' WITH VFO B RECEIVING ON A TS-890S (issue 38)
 
@@ -1753,6 +1775,7 @@ TR4W's Windows manifest declares no DPI awareness. At 150% Windows therefore str
 On the Mac, Band and Mode showed only `10` and `C`, with the up/down arrows over the text. The Date control's drop-down button covered the Zone label, so it read `ne`. `Frequency, Hz`, `Number Sent` and `Number Rcvd` were clipped.
 
 The window now lays its fields out in `TfrmEditQSO.FitLayout`, which runs on every open:
+
 - Each label column is as wide as its widest caption.
 - Each field column is as wide as its widest need. For a drop-down that is its longest item plus a stated chrome allowance (`DROPDOWN_CHROME_96` = 40 px at 96 dpi), held as a `MinWidth`. For the date picker it is the picker's own measured width.
 - The check-box column is as wide as its widest check box or button.
@@ -1762,6 +1785,7 @@ The window now lays its fields out in `TfrmEditQSO.FitLayout`, which runs on eve
 `uTestEditQSOLayout` shows the real form off screen and checks it, **on Windows only**, at the default font and at 14 pt. It checks for overlap, for clipping and for the drop-down widths, and that a second layout moves nothing. **It cannot see cocoa.** Win32 reports no preferred width for a drop-down, so the test proves the width is set and held, not that an NSPopUpButton draws its text clear of its arrows. The 40 px allowance is a guess until the Mac answers. With `DEBUG LOG LEVEL = DEBUG` each open logs `[EditQSO] layout: columns a/b/c/d/e, form WxH (was WxH)`.
 
 On the Mac, open Edit QSO from the log, once at the default window text size and once at a larger one. Not verified: whether macOS's own text-size setting reaches an LCL window at all. If it does not, say so; that is itself a finding.
+
 - [ ] **Band and Mode**: the whole value is readable (`160`, `CW`, `DATA-FM`, `D-STAR`) and the arrows sit to the right of the text, not over it. Open each list; every item reads in full.
 - [ ] **Date**: the date and time read in full. The drop-down button sits inside the field column and clear of the Zone label.
 - [ ] **Labels**: `Frequency, Hz`, `Number Sent`, `Number Rcvd`, `RST received`, `Ten Ten Number`, `Computer ID`, and the our-station `CQ zone` / `ITU zone` / `Section` all read in full.
@@ -6890,6 +6914,7 @@ edits one, deletes one, or opens a log window.
   CAPTION on, check each kind of tool window: a log grid window (View/Edit
   Log), the Network list, the Stations list, the band map, and the telnet
   window. For each:
+
   - Alt + drag moves it, smoothly, from a grid cell, a list row, a label and
     an empty area alike;
   - a plain click and a plain drag without Alt still do what they did (select
@@ -6902,12 +6927,12 @@ edits one, deletes one, or opens a log window.
     keystroke goes where it should;
   - the position survives a restart (the 5-second layout autosave reads the
     form's bounds; nothing else saves it).
-  Repeat on a multi-monitor setup, including a monitor left of the primary
-  (negative X) and the dead corner beside a shorter monitor. On Linux gtk2, if
-  available: many window managers (Cinnamon on Mint, Xfce) take Alt + drag for
-  themselves before the program sees it. The window still moves and the
-  position is still saved, so that is not a failure -- record which one moved
-  it.
+    Repeat on a multi-monitor setup, including a monitor left of the primary
+    (negative X) and the dead corner beside a shorter monitor. On Linux gtk2, if
+    available: many window managers (Cinnamon on Mint, Xfce) take Alt + drag for
+    themselves before the program sees it. The window still moves and the
+    position is still saved, so that is not a failure -- record which one moved
+    it.
 
 - [ ] **Log a contest, properly.** Work a run of QSOs, watch the editable log
   fill, check the totals and the dupe sheet. The whole write path changed: the
@@ -7732,7 +7757,6 @@ Written with no screen and no network: unit tests pin the wording, the request (
 - [ ] **Real answers, both transports** (Network > How downloads and uploads connect: generic, then platform). Record the exact label text for: `https://hamscore.com/postxml/` (a POST endpoint: expect a status, perhaps 405 or 200), `http://uparc.org` (plain 200), `http://ny4i.com` (a 301 followed: `Answered 200 from https://ny4i.com/`), a path that is 404, a host that does not exist, a closed port, a host that never answers (timeout 10 or 15 s, WinHTTP rounds up to about 4 s), `https://expired.badssl.com/` and `https://self-signed.badssl.com/` (certificate rejected), and with `cacert.pem` hidden (the trust sentence). Put the results in `docs/HTTP_TRANSPORT_DESIGN.md` section 11, which says which kinds each transport is expected to produce. `FinalURL` from WinHTTP (`WINHTTP_OPTION_URL`) has never run: confirm it shows the redirected address and nothing for a bare host.
 - [ ] **No credentials leave.** With a packet capture or the HamScore server log: the test request carries no Authorization header, no username or password, and no body (the generic transport sends `Content-Length: 0` on the GET, as `THttpRequest.Send` always does).
 
-
 ## Added 2026-11-09 -- ARRL 10: THE NEEDS STRIPS AND TOTALS HEADERS SHOW 10 M ONLY (issue 56)
 
 `TContestARRL10` now states `UsesBand` (10 m only). Unit tests drive the strips and headers on the streamed form; the screen and a real log are below.
@@ -8480,7 +8504,6 @@ has no EUHFC or KVP log, so only a real log can show the scoring did not move.
 - [ ] **Mixed network (if a pre-2026-11-22 station is on the net).** A QSO logged here reaches the older station with
   no zone; EXPECT that station NOT to count the year (known; the older build keys its sheet on the zone slot).
 
-
 ## Issue 355: the exchange about to be sent, above the call field
 
 - [ ] **Sweepstakes.** Open ARRL SS CW with MY PREC U, MY CHECK 99, MY SECTION CT. EXPECT `#1 U <call> 99 CT` above the call field (columns 17..23 of the entry row), and `#2 ...` after the first QSO is logged.
@@ -8545,10 +8568,15 @@ NY4I's restart within minutes was refused "Computer ID A is already in use" by t
 Written from a log and a capture, unrun: the build is clean, the unit tests (`uTestWSJTXExchangeText`, the `D` kind in `uTestWSJTXThreading`) were not run.
 
 - [ ] **The call stays.** General QSO (or any contest), WSJT-X on, a K4 (or any radio) with AUTO S&P ENABLE on, Enable Tx on. Double-click a station. EXPECT: its call goes into the call window and STAYS through several TX / RX cycles (the 06:00-06:08Z session lost it every cycle). In tr4w.log, `[AutoSAP] dial moved N Hz while WSJT-X is running a QSO: not leaving CQ, call kept` where the dial shifts; with the old build that moment was `Clearing main call window`. If the call still clears, the new line `Clearing main call window (<reason>)` names who did it; send the lines before it.
+
 - [ ] **Not WSJT-X: AUTO S&P still works.** WSJT-X closed (or Enable Tx off for a minute), tune the radio 1 kHz: TR4W switches to S&P and clears as before.
+
 - [ ] **A logged call does not come back (2026-11-25).** WSJT-X logs a QSO and keeps sending (its DX call stays the logged call). EXPECT: the call window stays empty, no `is a DUPE` line every 30 s, `[uWSJTX] ... was logged by WSJT-X and is still its DX call` in tr4w.log. Double-click another station: its call fills. Re-work the logged call (its grid/plain report arrives): the call fills again.
+
 - [ ] **General QSO digital exchange (2026-11-25).** Double-click a station in General QSO on a digital mode. EXPECT: the exchange window shows `-08 FN41` (WSJT-X's sign and report, then the grid). Press Enter: the logged QSO has RST received -8, QTH FN41, empty Name, and matches what WSJT-X's own record gives. Type `599 TOM FL` on digital and `59 TOM FL` on phone: unchanged. Non-digital mode with WSJT-X: only the converted report (539 style).
+
 - [ ] **The exchange fills.** Double-click a station, let two transmissions pass. EXPECT: in General QSO on a digital mode the signed report and grid (`-08 FN41`; the grid alone until a report arrives; NY4I's 2026-11-25 test showed the grid not yet appearing in General, so look for it), and off digital the converted report (519 style); in a contest with RST + grid/QTH, `519 JN06` once both messages arrived; Field Day (`R 3A ENY` decode) `3A ENY`; a contest with a serial gets no text. Type over it: WSJT-X does not overwrite your text. A repeated decode does not flicker. Let WSJT-X log: the QSO logs from its record (-15 as before), both windows clear.
+
 - [ ] **A cleared call comes back.** With WSJT-X still transmitting to the station, empty the call window with the mouse (not Escape): the call returns at the next TX. Escape: it does not. After the QSO is logged it does not return within 90 s.
 
 - [ ] **STATE from the received grid (2026-11-25).** ARRL Digital (or any grid contest): export ADIF. EXPECT: a QSO whose grid lies in one state (e.g. DM78 from a K call) carries `<STATE:2>CO` and `<DXCC:3>291` before the QTH; a grid in several states (EN61, or one whose edge touches a second state: DM37 is AZ and UT), an unknown grid, or a KP4/DX call in a border grid carries neither. The table is the ARRL's `vuccgrids.dat`, per DXCC entity of the call: CN88 from a K call is `WA`, from a VE call `BC`; a VE call in EN29 (MB and ON) gets none; a Newfoundland or Quebec grid writes `NL`/`QC`. Same STATE in the DXKeeper/Club Log payload. UNRUN: the unit tests (`uTestGridLookup`, `Test_ADIFStateFromTheReceivedGrid`) were written, not run.
@@ -8581,15 +8609,21 @@ Unit tests pin the minute/hour decision (`uTestClockChange`); nothing here has b
 `uMainLayout.MainTextBold` decides the weight: a label is regular, a value keeps BOLD FONT, the points total and the QSO number stay bold. Labels are the two needs-strip titles (QSO / MULTIPLIER INFORMATION), the needs-strip row captions, the totals grid's band headings and its row captions (column 0), and the column headings of every log grid (main log, previous-dupes list, Log Search). Unit tests pin the rule; it has been seen only on Windows (before/after captures, one radio).
 
 - [ ] **Mac (Cocoa).** Default settings: the headings and captions above are regular; callsigns, frequencies, counts, the score and the QSO number still bold. Nothing clipped or ellipsised that was whole before; no column of the log moved.
+
 - [ ] **Linux (gtk2).** The same, on the Mint machine.
+
 - [ ] **BOLD FONT off.** Everything regular except the points total and the QSO number, exactly as before this change.
+
 - [ ] **Two radios.** SO2R view: the radio names and frequencies and the active-radio tint read as before.
+
 - [ ] **The active band heading** (blue) is still clearly the active one now that it is regular.
+
 - [ ] **Headings that met at one edge are apart (separate change, same day).** A right-aligned column followed by a left-aligned one (QsS then Callsign, Freq then Op) gives each heading one more cell pad on its facing side (`uLogGrid.LogHeadingsFace`, `TLogGrid.HeadingInsets`; every heading floor is `HeadingFloor`). EXPECT on Windows, Mac and Linux, in the main log, Log Search and the previous-dupes list, at a small and a large window: "QsS" and "Callsign" read as two words, each still sits over its own values, no heading is cut with an ellipsis. A grid that fits its columns to their contents (the main log is one) may widen a column for its heading, so values and later columns can shift a few pixels; a dragged column keeps its width. Seen on Windows only, main log, three window sizes.
 
 - [ ] **Entry fields (NOT CHANGED this round).** Judge whether the call and exchange fields stand out enough from the regular-weight labels around them. No focus cue is planned.
 
 - [ ] **macOS: the TRMASTER.DTA download stays out of the bundle.** On a signed, notarized /Applications/TR4W.app that you own, Help > download TRMASTER.DTA. EXPECT tr4w.log to say `[TRMaster] downloading to` a path under ~/Library/Application Support/TR4W (not Contents/Resources), the file to be there, `codesign --verify --deep --strict /Applications/TR4W.app` to print nothing and exit 0, and Super Check Partial to answer from the new file. The primary URL tr4w.github.io/TRMASTER.DTA returned 404 on 2026-12-02 and only the tr4w.net fallback worked; that is not changed here.
+
 - [ ] **POTA activation from several parks (issue 397).** Set MY PARK to `US-0663,US-0664` (or any two). EXPECT: the sent-exchange line above the call window shows both parks and is not cut; if three or more parks do not fit the label, say how it looks.
 
 ## Added 2026-12-04 -- setup wizard discard question, RT-21 retries, dupe sheet titles

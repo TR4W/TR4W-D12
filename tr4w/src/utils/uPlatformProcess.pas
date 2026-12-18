@@ -241,6 +241,26 @@ function OwnedProgramRunning(aProgram: TProcess): boolean;
 procedure TerminateOwnedProgram(aProgram: TProcess);
 procedure FreeOwnedProgram(var aProgram: TProcess);
 
+(* IS THIS PROGRAM ALREADY RUNNING, STARTED BY SOMEONE ELSE (2026-12-17).  MMTTY
+  cannot be probed the way fldigi is (no port), and one started by hand before
+  TR4W is a copy TR4W can never link to.
+
+  ProgramNameMatches (pure, tested): the process's executable FILE NAME equals
+  that of aProgramPath, case ignored and the folders ignored -- the operator's
+  configured program (Settings.Digital.ProgramPath), not a hard-coded name.
+
+  FindRunningProgram: WINDOWS ONLY, the first running process whose file name
+  matches, other than aExcludePid (the copy TR4W started; 0 = none).  Every
+  other platform answers False, so a caller that asks compiles and behaves as
+  before there.  READ ONLY: the process is only listed, never opened, signalled
+  or messaged.  The list is the Toolhelp snapshot (FPC's JwaTlHelp32 unit; the plain
+  tlhelp32 unit ships only for Windows CE);
+  the FCL has no process enumeration, and a snapshot handle is the one raw
+  handle, closed before the call returns. *)
+function ProgramNameMatches(const aProcessExe, aProgramPath: string): boolean;
+function FindRunningProgram(const aProgramPath: string; aExcludePid: LongWord;
+                            out aPid: LongWord): boolean;
+
 implementation
 
 uses
@@ -258,6 +278,7 @@ uses
      Windows comes with it for DWORD and S_OK. *)
    Windows,
    shlwapi,
+   JwaTlHelp32, (* FindRunningProgram: the process snapshot *)
 {$ENDIF}
    (* Process (TProcess, TShowWindowOptions, CommandToList) is in the interface uses. *)
    LCLIntf,    (* OpenDocument -- the LCL's own cross-platform launcher *)
@@ -685,6 +706,62 @@ procedure FreeOwnedProgram(var aProgram: TProcess);
 begin
    FreeAndNil(aProgram);
 end;
+
+function ProgramNameMatches(const aProcessExe, aProgramPath: string): boolean;
+var
+   wanted: string;
+begin
+   wanted := ExtractFileName(Trim(aProgramPath));
+   Result := (wanted <> '') and
+             UnicodeSameText(ExtractFileName(aProcessExe), wanted);
+end;
+
+function FindRunningProgram(const aProgramPath: string; aExcludePid: LongWord;
+                            out aPid: LongWord): boolean;
+{$IFDEF WINDOWS}
+var
+   snapshot: THandle;
+   entry: TProcessEntry32W;
+   more: boolean;
+begin
+   Result := False;
+   aPid := 0;
+   if ExtractFileName(Trim(aProgramPath)) = '' then
+      begin
+      Exit;
+      end;
+   snapshot := CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
+   if snapshot = INVALID_HANDLE_VALUE then
+      begin
+      Log.Warn('[Process] the process list could not be read; a running copy of %s was not looked for',
+               [aProgramPath]);
+      Exit;
+      end;
+   try
+      entry := Default(TProcessEntry32W);
+      entry.dwSize := SizeOf(TProcessEntry32W);
+      more := Process32FirstW(snapshot, entry);
+      while more do
+         begin
+         if (entry.th32ProcessID <> aExcludePid) and
+            ProgramNameMatches(UnicodeString(PWideChar(@entry.szExeFile[0])), aProgramPath) then
+            begin
+            aPid := entry.th32ProcessID;
+            Result := True;
+            Exit;
+            end;
+         more := Process32NextW(snapshot, entry);
+         end;
+   finally
+      CloseHandle(snapshot);
+   end;
+end;
+{$ELSE}
+begin
+   Result := False;
+   aPid := 0;
+end;
+{$ENDIF}
 
 function RunConsoleProgramAndWait(const aExecutable: string;
                                   const aArgs: array of string;

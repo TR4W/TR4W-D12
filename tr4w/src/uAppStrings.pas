@@ -2971,6 +2971,7 @@ resourcestring
    SDigitalSendRefusedNoEngine = 'Not sent: no digital program is linked.';
    SDigitalTrxRefused         = 'The digital program did not take the RX/TX request.';
    SDigitalNoProgramPath      = 'No digital program is set (Preferences, DIGITAL PROGRAM PATH), so none was started.';
+   SDigitalMmttyForeignRunning = 'MMTTY is already running, and TR4W did not start it, so TR4W cannot connect to it. Close that MMTTY, then open the Digital window again.';
    (* THE MMTTY LINK (2026-12-17): what the Digital window says about it. *)
    SDigitalSetupCaption       = 'Digital program setup...';
    SMmttyLinkWaiting          = 'Waiting for MMTTY to answer...';

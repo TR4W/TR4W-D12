@@ -38,6 +38,7 @@ type
    protected
       procedure Test_TheArgumentsPerEngine;
       procedure Test_TheLaunchDecision;
+      procedure Test_TheProgramNameMatch;
       procedure Test_TheOldMemberIsReadAsAnAlias;
       procedure Test_TheOldNameStillWorks;
       procedure Test_TheLauncherStartsNothingItNeedNot;
@@ -54,6 +55,7 @@ uses
    uJSON,             (* TJSONObject, as uTestSettingsModel uses it *)
    uSettingsModel,
    uDigitalProgram,
+   uPlatformProcess,  (* ProgramNameMatches *)
    uDigitalProgramLaunch;
 
 var
@@ -91,16 +93,41 @@ end;
 procedure TDigitalProgramTests.Test_TheLaunchDecision;
 begin
    BeginTest('what opening the window does about the program');
-   CheckTrue(DigitalLaunchDecision('', 'MMTTY', False) = dlNothing,
+   CheckTrue(DigitalLaunchDecision('', 'MMTTY', False, False) = dlNothing,
              'no path: nothing, as MMTTY did');
-   CheckTrue(DigitalLaunchDecision('  ', 'FLDIGI', False) = dlNothing,
+   CheckTrue(DigitalLaunchDecision('  ', 'FLDIGI', False, False) = dlNothing,
              'a blank path: nothing');
-   CheckTrue(DigitalLaunchDecision('mmtty.exe', 'MMTTY', True) = dlStartMmtty,
-             'MMTTY starts every time, whatever answers');
-   CheckTrue(DigitalLaunchDecision('fldigi.exe', 'FLDIGI', False) = dlStartFldigi,
+   CheckTrue(DigitalLaunchDecision('mmtty.exe', 'MMTTY', True, False) = dlStartMmtty,
+             'MMTTY starts when no other copy runs, whatever answers on fldigi''s port');
+   CheckTrue(DigitalLaunchDecision('fldigi.exe', 'FLDIGI', False, False) = dlStartFldigi,
              'fldigi not answering: start it');
-   CheckTrue(DigitalLaunchDecision('fldigi.exe', 'FLDIGI', True) = dlAlreadyRunning,
+   CheckTrue(DigitalLaunchDecision('fldigi.exe', 'FLDIGI', True, False) = dlAlreadyRunning,
              'fldigi answering: never a second one');
+   CheckTrue(DigitalLaunchDecision('mmtty.exe', 'MMTTY', False, True) = dlForeignMmttyRunning,
+             'an MMTTY TR4W did not start is running: no second copy');
+   CheckTrue(DigitalLaunchDecision('mmtty.exe', '', False, True) = dlForeignMmttyRunning,
+             'an empty engine is MMTTY');
+   CheckTrue(DigitalLaunchDecision('', 'MMTTY', False, True) = dlNothing,
+             'no path: nothing, even with another MMTTY about');
+   CheckTrue(DigitalLaunchDecision('fldigi.exe', 'FLDIGI', False, True) = dlStartFldigi,
+             'a foreign-MMTTY answer never changes fldigi''s decision');
+end;
+
+procedure TDigitalProgramTests.Test_TheProgramNameMatch;
+begin
+   BeginTest('a running process is the configured program by its file name');
+   CheckTrue(ProgramNameMatches('MMTTY.EXE', 'C:\Ham\MMTTY\mmtty.exe'),
+             'case and folders do not matter');
+   CheckTrue(ProgramNameMatches('mmtty.exe', 'mmtty.exe'),
+             'a bare name matches');
+   CheckFalse(ProgramNameMatches('mmtty64.exe', 'C:\Ham\MMTTY\mmtty.exe'),
+              'a different file name is another program');
+   CheckFalse(ProgramNameMatches('notmmtty.exe', 'mmtty.exe'),
+              'only the whole file name matches');
+   CheckFalse(ProgramNameMatches('mmtty.exe', ''),
+              'no configured program matches nothing');
+   CheckFalse(ProgramNameMatches('mmtty.exe', 'C:\Ham\MMTTY\'),
+              'a folder names no file');
 end;
 
 procedure TDigitalProgramTests.Test_TheOldMemberIsReadAsAnAlias;
@@ -261,6 +288,7 @@ procedure TDigitalProgramTests.RunAllTests;
 begin
    Test_TheArgumentsPerEngine;
    Test_TheLaunchDecision;
+   Test_TheProgramNameMatch;
    Test_TheOldMemberIsReadAsAnAlias;
    Test_TheOldNameStillWorks;
    Test_TheLauncherStartsNothingItNeedNot;
