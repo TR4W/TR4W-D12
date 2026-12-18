@@ -740,6 +740,7 @@ uses
    uTestPortAddress in 'uTestPortAddress.pas',
    uTestSerialLinkKind in 'uTestSerialLinkKind.pas',
    uTestSerialDiagnosis in 'uTestSerialDiagnosis.pas',
+   uTestSerialHandleInherit in 'uTestSerialHandleInherit.pas',
    uTestPortHolder in 'uTestPortHolder.pas',
    uTestSettingsModel in 'uTestSettingsModel.pas',
    uTestSettingsConvert in 'uTestSettingsConvert.pas',
@@ -1609,6 +1610,7 @@ begin
    RegisterSuite(TSerialLinkKindTests.Create('SerialLinkKind'));
    RegisterSuite(TPortHolderTests.Create('PortHolder'));
    RegisterSuite(TSerialDiagnosisTests.Create('SerialDiagnosis'));
+   RegisterSuite(TSerialHandleInheritTests.Create('SerialHandleInherit'));
    RegisterSuite(TSettingsModelTests.Create('SettingsModel'));
    RegisterSuite(TSettingsConvertTests.Create('SettingsConvert'));
    RegisterSuite(TSettingsPrecedenceTests.Create('SettingsPrecedence'));

@@ -75,6 +75,19 @@ proves self-consistency; `portprobe` proves what was found. Different questions.
   close/reopen — but that lives on the radio (`MaintainSerialLink`), not here.
 - **A keyer owns its own port**, distinct from the CPU keyer's port. Do not
   collapse them.
+- **A serial handle is NEVER inheritable** (2026-12-17). `OpenOverlapped` used to
+  copy SerOpen's `bInheritHandle := True`; "Open in text editor" started
+  Notepad++, which got a copy of COM5 and **kept it after TR4W exited**. Every
+  later start: `Cannot open COM5 (error 5: Access is denied)`. It showed up as
+  `handle64` listing `notepad++.exe` holding `\Device\VCP2`, parent pid the old
+  TR4W -- `PortHolderDescription` cannot see this (another program). Two halves,
+  both kept: the handle is opened non-inheritable (pinned by
+  `uTestSerialHandleInherit`), and `uPlatformProcess.Launch` starts every child
+  with `InheritHandles := False`. **Off Windows neither half applies**: TProcess
+  ignores the flag and fork/exec keeps any fd without `FD_CLOEXEC`; `SerOpen` is
+  `fpopen(O_RDWR or O_NOCTTY)`, so a Linux child still inherits the port fd --
+  the fix (`FpFcntl(h, F_SETFD, FD_CLOEXEC)` in `OpenRaw`'s success path, in
+  `uSerialPort`, never the vendored file) is not made yet.
 
 ## The vendored transport
 

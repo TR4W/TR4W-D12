@@ -121,14 +121,19 @@ function RunConsoleProgramAndWait(const aExecutable: string;
 (* START A PROGRAM THAT MUST OUTLIVE THIS ONE AND HOLD NOTHING OF IT -- TR4W
   starting its own next instance (File > Open Log, issue 218).
 
-  RunProgram, except the child INHERITS NO HANDLES. TProcess inherits them by
-  default (fcl-process processbody.inc: FInheritHandles := True), and on
-  Windows a Winsock socket is inheritable by default -- so a child started on
-  the way out would keep a copy of every socket still open: the DX cluster
-  session, a listening TCI or WSJT-X port, the UDP socket left open when the
-  QSO dispatcher is stuck. The old process exiting would then close nothing,
-  and the new one would find its own ports taken and its cluster call still
-  logged in. Off Windows the flag does nothing harmful. *)
+  The child must INHERIT NO HANDLES. TProcess inherits them by default
+  (fcl-process processbody.inc: FInheritHandles := True), and on Windows a
+  Winsock socket is inheritable by default -- so a child started on the way
+  out would keep a copy of every socket still open: the DX cluster session, a
+  listening TCI or WSJT-X port, the UDP socket left open when the QSO
+  dispatcher is stuck. The old process exiting would then close nothing, and
+  the new one would find its own ports taken and its cluster call still
+  logged in.
+
+  SINCE 2026-12-17 THIS IS SIMPLY RunProgram: Launch starts EVERY child with
+  inheritance off, after Notepad++ kept TR4W's COM5 the same way (see the
+  note in Launch). The name is kept because it states what its caller needs.
+  Off Windows the flag does nothing either way (fork/exec). *)
 function RunProgramIndependent(const aExecutable: string;
                                const aArgs: array of string): boolean;
 
@@ -216,8 +221,8 @@ function OpenSoundSettings: boolean;
   fldigi / MMTTY that TR4W launched is closed with the window; one the
   operator started is never touched).
 
-  StartOwnedProgram is RunProgramIndependent (a list of arguments, no
-  inherited handle) that KEEPS the TProcess instead of freeing it, which is the
+  StartOwnedProgram is RunProgram (a list of arguments, no inherited handle
+  -- see the note in Launch) that KEEPS the TProcess instead of freeing it, which is the
   only way to know later whether the child is alive or to end it.  nil when it
   could not be started (logged).  The caller owns the result and releases it
   with FreeOwnedProgram.
@@ -498,8 +503,7 @@ function Launch(const aExecutable: string;
                 aArgs: TStrings;
                 aShow: TShowWindowOptions;
                 aOptions: TProcessOptions;
-                out aExitStatus: integer;
-                aInheritHandles: boolean = True): boolean;
+                out aExitStatus: integer): boolean;
 var
    p: TProcess;
    i: integer;
@@ -540,9 +544,28 @@ begin
            the one case where waiting is the whole point -- see its note. *)
          p.Options    := aOptions;
          p.ShowWindow := aShow;
-         (* True, TProcess's own default, for every caller but one -- see
-           RunProgramIndependent. *)
-         p.InheritHandles := aInheritHandles;
+         (* NO CHILD INHERITS A HANDLE (2026-12-17), against TProcess's own
+           default of True (fcl-process processbody.inc).
+
+           Inheriting is needed only by a child that reads a pipe TR4W made
+           for it, and no caller does: none sets poUsePipes, and
+           RunConsoleProgramAndWait's poNewConsole gives the child a console
+           of its own (fcl-process win/process.inc wires std handles only
+           under poUsePipes). What inheriting DID do was hand every child a
+           copy of every inheritable handle open at that moment -- serial
+           ports, sockets -- and the copy outlives TR4W. Measured on NY4I's
+           station: Notepad++, started by "Open in text editor", kept COM5
+           after TR4W exited and the next start was refused the port
+           (uSerialPort.OpenOverlapped has the detail). So it is off here,
+           in the one place a process is started, rather than per caller.
+
+           A caller that one day wants a pipe must say so with its own
+           option; do not turn this back on for everyone.
+
+           WINDOWS ONLY IN EFFECT. TProcess ignores InheritHandles on Linux
+           and macOS: fork/exec keeps every descriptor not marked
+           close-on-exec, whatever this says. *)
+         p.InheritHandles := False;
          p.Execute;
          if poWaitOnExit in aOptions then
             begin
@@ -598,16 +621,11 @@ end;
 
 function RunProgramIndependent(const aExecutable: string;
                                const aArgs: array of string): boolean;
-var
-   args: TStringList;
-   ignoredStatus: integer;
 begin
-   args := ArgsToList(aArgs);
-   try
-      Result := Launch(aExecutable, args, swoShowNormal, [], ignoredStatus, False);
-   finally
-      args.Free;
-   end;
+   (* RunProgram itself, since Launch stopped passing handles to every child
+     (2026-12-17). The name stays because it states what its one caller
+     needs; see the interface note. *)
+   Result := RunProgram(aExecutable, aArgs);
 end;
 
 function StartOwnedProgram(const aExecutable: string;
@@ -631,7 +649,7 @@ begin
          end;
       Result.Options := [];
       Result.ShowWindow := swoShowNormal;
-      Result.InheritHandles := False;   (* as RunProgramIndependent: see its note *)
+      Result.InheritHandles := False;   (* as every launch: see the note in Launch *)
       Result.Execute;
    except
       on E: Exception do

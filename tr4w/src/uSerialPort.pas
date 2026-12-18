@@ -100,7 +100,6 @@ type
     (* The read timeout last given to the driver, so a read asks for it only
       when it changed. -1 = not set since open. *)
     FAppliedReadTimeoutMs: integer;
-    class function OpenOverlapped(const aDeviceName: string): TSerialHandle; static;
     function WinReadTimeout(var aBuffer; aCount: integer): integer;
     function WinWrite(const aBuffer; aCount: integer): integer;
     {$ENDIF}
@@ -127,6 +126,14 @@ type
       ADtr: Boolean = False
     );
     procedure Close;
+
+    {$IFDEF WINDOWS}
+    (* The Windows open itself. PUBLIC ONLY SO A UNIT TEST CAN REACH IT
+      (uTestSerialHandleInherit opens NUL through it and asks Windows whether
+      the handle is inheritable); OpenRaw is the only caller in the program.
+      Answers NO_PORT on failure. *)
+    class function OpenOverlapped(const aDeviceName: string): TSerialHandle; static;
+    {$ENDIF}
 
     (* DRIVE DTR AND RTS DIRECTLY, for the CPU keyer.
 
@@ -260,10 +267,22 @@ end;
 
 (* OPEN THE DEVICE OVERLAPPED. FILE_FLAG_OVERLAPPED is the whole point (see the
   note on the uses clause): it is what lets EscapeCommFunction run while a read
-  is pending. The rest is what FPC's SerOpen passed -- read and write, no
-  sharing, an inheritable handle -- and, like SerOpen, a failure answers 0 so
-  OpenFailed's one test works. NOTHING may run between this call and the
-  DiagnoseSerialOpenFailure that reads GetLastError after a failure. *)
+  is pending. Read and write and no sharing, as FPC's SerOpen passed; like
+  SerOpen, a failure answers 0 so OpenFailed's one test works. NOTHING may run
+  between this call and the DiagnoseSerialOpenFailure that reads GetLastError
+  after a failure.
+
+  THE HANDLE IS NOT INHERITABLE, and it must never be. SerOpen passed an
+  inheritable one and this copied it; nothing in TR4W ever needed that, and it
+  cost a port. A program TR4W starts while a port is open (Open in text
+  editor, an MP3 player, MMTTY) gets a COPY of an inheritable handle, and that
+  copy outlives TR4W. Measured on NY4I's station, 2026-12-17: Notepad++,
+  launched by "Open in text editor", still held \Device\VCP2 (COM5, the K4's
+  PC1 port) after TR4W exited (handle64; its parent pid was the old TR4W), so
+  every later start was refused with "Cannot open COM5 (error 5: Access is
+  denied)" until Notepad++ was closed. uPlatformProcess.Launch also starts
+  every child with inheritance off; this is the half that does not depend on
+  how the child was started. uTestSerialHandleInherit pins it. *)
 class function TSerialPort.OpenOverlapped(const aDeviceName: string): TSerialHandle;
 var
    security: TSecurityAttributes;
@@ -271,7 +290,7 @@ var
 begin
    security.nLength := SizeOf(TSecurityAttributes);
    security.lpSecurityDescriptor := nil;
-   security.bInheritHandle := True;
+   security.bInheritHandle := False;   (* see above: never inheritable *)
    h := Windows.CreateFileW(PWideChar(UnicodeString(aDeviceName)),
                             GENERIC_READ or GENERIC_WRITE,
                             0,
