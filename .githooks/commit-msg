@@ -13,9 +13,14 @@
 # mentions -- so twelve commits carried one simply because nothing had ever
 # asked them not to. The one-line rule is the fix; this is a net under it.
 #
-# It matters that this is opt-in: `core.hooksPath` is per-clone local config and
-# does not travel with the repository, so a clone without it has an inert hook
-# file and no protection. Do not treat its presence as enforcement.
+# `core.hooksPath` is per-clone local config and does not travel with the
+# repository, so a clone without it has an inert hook file. MEASURED 2026-12-18:
+# the Mac Studio clone had no hooksPath and f07bf59b2 went out with a trailer.
+# So a tracked SessionStart hook in .claude/settings.json now sets it to
+# `.githooks` whenever it is unset (it never overrides a value already there).
+# That covers a Claude Code session; a plain `git commit` in a clone that has
+# never run one is still unprotected, and the CLAUDE.md rule is still the control.
+# Test: python .claude/hooks/test-commit-msg-hook.py
 #
 # It strips rather than rejecting. A rejection is something to work around at
 # 3am; a strip just makes the commit correct. It prints what it removed so the

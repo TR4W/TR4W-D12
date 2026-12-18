@@ -14,6 +14,17 @@
     "hardcoded path is a hook that silently does not run in the other clone."
   ],
   "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "[ -n \"$(git -C \"$CLAUDE_PROJECT_DIR\" config --get core.hooksPath)\" ] || git -C \"$CLAUDE_PROJECT_DIR\" config core.hooksPath .githooks",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
     "PreToolUse": [
       {
         "matcher": "Bash|Grep|Glob",
