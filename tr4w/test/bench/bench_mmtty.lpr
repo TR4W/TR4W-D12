@@ -66,7 +66,7 @@ end;
 
 procedure LinkLog(aLevel: TMmttyLinkLogLevel; const aText: string);
 const
-   LEVELS: array[TMmttyLinkLogLevel] of string = ('info ', 'WARN ', 'ERROR');
+   LEVELS: array[TMmttyLinkLogLevel] of string = ('info ', 'WARN ', 'ERROR', 'debug');
 begin
    Say('link ' + LEVELS[aLevel] + ' ' + aText);
 end;

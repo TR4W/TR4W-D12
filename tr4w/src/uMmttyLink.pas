@@ -89,7 +89,7 @@ uses
    uMmttyProtocol;
 
 type
-   TMmttyLinkLogLevel = (mllInfo, mllWarn, mllError);
+   TMmttyLinkLogLevel = (mllInfo, mllWarn, mllError, mllDebug);
 
    (* Who owns the shared memory. *)
    TMmttySharedState = (
@@ -190,6 +190,49 @@ end;
 const
    HANDSHAKE_TIMER_ID = 1;
    HANDSHAKE_TIMER_MS = 1000;
+
+function HandshakeStateName(aState: TMmttyHandshakeState): string;
+begin
+   case aState of
+      mhsIdle:      Result := 'idle';
+      mhsLaunching: Result := 'launching';
+      mhsConnected: Result := 'connected';
+      mhsFailed:    Result := 'failed';
+      else          Result := 'unknown';
+   end;
+end;
+
+function HandshakeMessageName(aWParam: PtrUInt): string;
+begin
+   if aWParam = TXM_THREAD then
+      begin
+      Result := 'TXM_THREAD';
+      end
+   else if aWParam = TXM_HANDLE then
+      begin
+      Result := 'TXM_HANDLE';
+      end
+   else if aWParam = TXM_START then
+      begin
+      Result := 'TXM_START';
+      end
+   else
+      begin
+      Result := 'TXM_$' + IntToHex(aWParam, 4);
+      end;
+end;
+
+(* RXM_PTT's lParam in words, for the log. *)
+function PttRequestName(aLParam: PtrInt): string;
+begin
+   case LongWord(aLParam) of
+      RXM_PTT_SWITCH_TO_RX_IMMEDIATELY:                          Result := 'switch to RX immediately';
+      RXM_PTT_SWITCH_TO_RX_AFTER_THE_TRANSMISSION_IS_COMPLETED:  Result := 'switch to RX after the transmission is complete';
+      RXM_PTT_SWITCH_TO_TX:                                      Result := 'switch to TX';
+      RXM_PTT_CLEAR_THE_TX_BUFFER:                               Result := 'clear the TX buffer';
+      else                                                       Result := 'value $' + IntToHex(aLParam, 1);
+   end;
+end;
 
 type
    TMmttyLinkObject = class
@@ -406,6 +449,16 @@ begin
       begin
       Result := Windows.PostMessage(FHandshake.PeerWindow, FMessageId,
                                     WPARAM(aWParam), LPARAM(aLParam));
+      if aWParam = RXM_PTT then
+         begin
+         Say(mllInfo, '[MMTTY] RXM_PTT sent: ' + PttRequestName(aLParam)
+                      + ' (posted: ' + BoolToStr(Result, True) + ')');
+         end
+      else if aWParam = RXM_EXIT then
+         begin
+         Say(mllInfo, '[MMTTY] RXM_EXIT sent to MMTTY window $' + IntToHex(FHandshake.PeerWindow, 1)
+                      + ' (posted: ' + BoolToStr(Result, True) + ')');
+         end;
       Exit;
       end;
    (* MMTTY ACCEPTS A THREAD MESSAGE TOO (the original): when it has told us
@@ -416,6 +469,8 @@ begin
       begin
       Result := Windows.PostThreadMessage(FHandshake.ThreadId, FMessageId,
                                           WPARAM(aWParam), LPARAM(aLParam));
+      Say(mllInfo, '[MMTTY] RXM_EXIT sent to MMTTY thread ' + IntToStr(FHandshake.ThreadId)
+                   + ' (its window never reached us; posted: ' + BoolToStr(Result, True) + ')');
       end;
 end;
 
@@ -468,6 +523,7 @@ end;
 procedure TMmttyLinkObject.HandleMmtty(aWParam: PtrUInt; aLParam32: LongWord);
 var
    action: TMmttyHandshakeAction;
+   stateBefore: TMmttyHandshakeState;
 begin
    (* Only MMTTY -> app messages: anything below $8000 is another program's
      request to its own MMTTY that happened to reach a broadcast. *)
@@ -481,11 +537,17 @@ begin
      Its text is not ours to show and its handle is not ours to answer. *)
    if FHandshake.State = mhsIdle then
       begin
+      if MmttyClassifyTxm(aWParam) = mtkHandshake then
+         begin
+         Say(mllDebug, '[MMTTY] ' + HandshakeMessageName(aWParam)
+                       + ' ignored: no MMTTY was launched by TR4W (state ' + HandshakeStateName(FHandshake.State) + ')');
+         end;
       Exit;
       end;
 
    if MmttyClassifyTxm(aWParam) = mtkHandshake then
       begin
+      stateBefore := FHandshake.State;
       if aWParam = TXM_HANDLE then
          begin
          action := FHandshake.Receive(aWParam, aLParam32, SenderProcessId(aLParam32));
@@ -500,11 +562,35 @@ begin
                       + 'was ignored (wParam $' + IntToHex(aWParam, 4) + ')');
          Exit;
          end;
+      if aWParam = TXM_THREAD then
+         begin
+         Say(mllInfo, '[MMTTY] TXM_THREAD received: MMTTY thread id ' + IntToStr(aLParam32));
+         end
+      else if aWParam = TXM_START then
+         begin
+         Say(mllInfo, '[MMTTY] TXM_START received: MMTTY has started (nothing to answer)');
+         end;
+      if (aWParam <> TXM_HANDLE) and (stateBefore <> mhsLaunching) then
+         begin
+         Say(mllDebug, '[MMTTY] ' + HandshakeMessageName(aWParam)
+                       + ' arrived out of order (state ' + HandshakeStateName(stateBefore) + ')');
+         end;
       if action = mhaReplyHandle then
          begin
          (* ON EVERY TXM_HANDLE: MMTTY never changes its window, and the
            original says to answer each one, so a repeat is answered too. *)
          StopTimer;
+         if stateBefore = mhsLaunching then
+            begin
+            Say(mllInfo, '[MMTTY] TXM_HANDLE received: MMTTY window $' + IntToHex(FHandshake.PeerWindow, 1)
+                         + '; answering with RXM_HANDLE, TR4W window $' + IntToHex(FWindow, 1));
+            end
+         else
+            begin
+            Say(mllDebug, '[MMTTY] TXM_HANDLE received again (state ' + HandshakeStateName(stateBefore)
+                          + '): MMTTY window $' + IntToHex(FHandshake.PeerWindow, 1)
+                          + '; answering with RXM_HANDLE, TR4W window $' + IntToHex(FWindow, 1));
+            end;
          Post(RXM_HANDLE, MmttyLParamFromHandle(FWindow));
          Say(mllInfo, '[MMTTY] linked: MMTTY window $' + IntToHex(FHandshake.PeerWindow, 1)
                       + ', thread ' + IntToStr(FHandshake.ThreadId)
@@ -529,9 +615,9 @@ begin
       StopTimer;
       (* Reported, not repaired: MMTTY quits itself when it gets no reply, and
         a process TR4W did not start is never killed here. *)
-      Say(mllError, '[MMTTY] MMTTY did not send its window within '
+      Say(mllError, '[MMTTY] no TXM_HANDLE arrived within '
                     + IntToStr(MMTTY_HANDSHAKE_TIMEOUT_MS div 1000)
-                    + ' seconds of its start; the link failed (thread id '
+                    + ' seconds of its start and MMTTY was not killed; the link failed (thread id '
                     + IntToStr(FHandshake.ThreadId) + ', start notice seen: '
                     + BoolToStr(FHandshake.StartSeen, True) + ')');
       end;

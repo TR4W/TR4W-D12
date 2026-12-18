@@ -238,20 +238,38 @@ procedure TMmttyEngine.PttChanged(aTransmit: boolean);
 begin
    if Settings.Digital.MmttyOwnsPttPort then
       begin
+      if aTransmit then
+         begin
+         logger.Info('[MMTTY] TXM_PTTEVENT: MMTTY is transmitting; PTT left to MMTTY (DIGITAL MMTTY OWNS PTT PORT is on)');
+         end
+      else
+         begin
+         logger.Info('[MMTTY] TXM_PTTEVENT: MMTTY is receiving; PTT left to MMTTY (DIGITAL MMTTY OWNS PTT PORT is on)');
+         end;
       Exit;
       end;
    if aTransmit then
       begin
       if (ActiveRadioPtr.tPTTStatus = PTT_OFF) and Assigned(MmttyPTTOnHook) then
          begin
+         logger.Info('[MMTTY] TXM_PTTEVENT: MMTTY is transmitting; PTT on by TR4W');
          MmttyPTTOnHook;
+         end
+      else
+         begin
+         logger.Info('[MMTTY] TXM_PTTEVENT: MMTTY is transmitting; PTT already on, nothing done');
          end;
       end
    else
       begin
       if Assigned(MmttyPTTOffHook) then
          begin
+         logger.Info('[MMTTY] TXM_PTTEVENT: MMTTY is receiving; PTT off by TR4W');
          MmttyPTTOffHook;
+         end
+      else
+         begin
+         logger.Info('[MMTTY] TXM_PTTEVENT: MMTTY is receiving; no PTT hook, nothing done');
          end;
       end;
 end;

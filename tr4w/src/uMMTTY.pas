@@ -321,6 +321,7 @@ begin
   case aLevel of
      mllError: logger.Error(aText);
      mllWarn:  logger.Warn(aText);
+     mllDebug: logger.Debug(aText);
      else      logger.Info(aText);
   end;
 end;
