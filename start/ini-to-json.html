@@ -948,6 +948,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#convert-from-inside-tr4w" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Convert from inside TR4W
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#preview-without-writing" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1091,6 +1102,34 @@
     
   
     WSJT-X
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../station/fldigi.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    fldigi (PSK31 and keyboard modes)
   
 
     
@@ -2736,6 +2775,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#convert-from-inside-tr4w" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Convert from inside TR4W
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#preview-without-writing" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2797,9 +2847,19 @@
 <li>Start TR4W and verify callsign, radio/keyer setup, integrations, and other station preferences. Keep the original files until that check is complete.</li>
 </ol>
 <p>The preferred sequence is <strong>install → convert → start TR4W</strong>. The converter can create a missing JSON file from defaults plus the legacy settings. It can also operate on an existing JSON file, so review the report carefully if the new program has already been used.</p>
+<h2 id="convert-from-inside-tr4w">Convert from inside TR4W<a class="headerlink" href="#convert-from-inside-tr4w" title="Permanent link">&para;</a></h2>
+<p>You do not need the terminal if TR4W can find your old settings.</p>
+<ul>
+<li>At start-up TR4W looks in the usual 4.x folders for a <code>tr4w.ini</code> and offers to convert it.</li>
+<li>If your old installation is somewhere else, choose <strong>Find my old settings...</strong> on the <strong>Convert now</strong> offer or on the first page of the Setup Wizard (5.1.16). It opens a file picker that starts in the usual 4.x folders. TR4W converts the <code>tr4w.ini</code> you pick.</li>
+<li>Radios found in an old <code>tr4w.ini</code> are added to the radio library at start-up even if you skip the conversion.</li>
+<li>A radio that TR4W cannot connect with, such as a serial radio saved as a network radio, is named at start-up. Preferences will not save it until you correct it.</li>
+</ul>
+<p><img alt="Setup Wizard first page with the Find my old settings button at the lower left" src="../assets/dec-2026/wizard-find-old-settings.png" /></p>
+<p>The command-line <code>tr4wconvert</code> below does the same job for people who want a preview first.</p>
 <h2 id="preview-without-writing">Preview without writing<a class="headerlink" href="#preview-without-writing" title="Permanent link">&para;</a></h2>
 <p>Run the matching executable from its installed location. On Windows, for an explicitly selected destination:</p>
-<div class="highlight"><pre><span></span><code><span class="p">.\</span><span class="n">tr4wconvert</span><span class="p">.</span><span class="n">exe</span> <span class="p">-</span><span class="n">-settings</span> <span class="s2">&quot;C:\TR4W\settings\tr4w.json&quot;</span> <span class="p">-</span><span class="n">-report-only</span>
+<div class="highlight"><pre><span></span><code><span class="p">.\</span><span class="n">tr4wconvert</span><span class="p">.</span><span class="n">exe</span> <span class="p">-</span><span class="n">-settings</span> <span class="s2">"C:\TR4W\settings\tr4w.json"</span> <span class="p">-</span><span class="n">-report-only</span>
 </code></pre></div>
 <p>That example reads <code>C:\TR4W\settings\tr4w.ini</code> by default. Substitute your actual location. Do not look for this utility as a required Linux or macOS installation step.</p>
 <p>With no explicit settings path, the utility first considers a settings folder beside itself, then the platform settings location. Always read the reported path; the shell's current directory is not a reliable substitute for that check.</p>

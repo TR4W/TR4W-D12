@@ -1068,6 +1068,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#rotators-and-antennas" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Rotators and antennas
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#reset-radio-ports" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1102,6 +1113,34 @@
     
   
     WSJT-X
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="fldigi.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    fldigi (PSK31 and keyboard modes)
   
 
     
@@ -2780,6 +2819,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#rotators-and-antennas" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Rotators and antennas
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#reset-radio-ports" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2881,6 +2931,10 @@
 <p>After a rejected login, check the credentials in the radio configuration and save the correction. Saving reapplies the configuration to a running radio. Authentication failures are retried with a 60-second delay; repeated resets are not a substitute for waiting for recovery. A successful operational connection clears the prior authentication condition. If updates still do not resume, use <strong>Reset Radio Ports</strong> below.</p>
 <p>Icom session renewal and keepalives now maintain the LAN connection. Band-up/down uses the radio's reported transmit bands where supported; a radio that cannot provide a band plan retains its fallback stepping behavior.</p>
 <p>The current band model includes <strong>1.25 m (222 MHz), 33 cm (902 MHz), and 23 cm (1296 MHz)</strong>. Earlier builds could classify these as 70 cm, affecting logging, dupe checks, and scoring. Verify the band shown before logging; do not assume upgrading repairs contacts already stored under the wrong band. Compare suspect contacts with your station records before correcting or exporting them.</p>
+<h2 id="rotators-and-antennas">Rotators and antennas<a class="headerlink" href="#rotators-and-antennas" title="Permanent link">&para;</a></h2>
+<p>5.1.15 added an <strong>Antennas</strong> library, rotators set per band, and a rotator window selector. TR4W can read a heading back from PSTRotator. A portable call such as W4/NY4I now points at the right country. Radio commands are sent off the main window, so a slow or switched-off network radio no longer stalls the screen, and a radio or TCI link that goes away is noticed within seconds (5.1.18).</p>
+<p><img alt="Preferences, Hardware, Antennas library" src="../assets/dec-2026/prefs-antennas.png" /></p>
+<p><img alt="Rotator window with band presets" src="../assets/dec-2026/rotator-window.png" /></p>
 <h2 id="reset-radio-ports">Reset Radio Ports<a class="headerlink" href="#reset-radio-ports" title="Permanent link">&para;</a></h2>
 <p>Use <strong>Reset Radio Ports</strong> when CAT frequency/mode updates have stopped after a USB interruption, a radio restart, or a lost network connection and the connection has not recovered. First check the radio power, cable or network, and configured device/address. A reset cannot fix a wrong serial device, baud rate, network address, or credentials.</p>
 <p>Stop transmitting before resetting. The action reinitializes <strong>both the active and inactive radio interfaces</strong>: it stops old polling, disconnects, frees and recreates the radio objects, and reconnects using their configuration. It is not limited to serial ports despite its name.</p>

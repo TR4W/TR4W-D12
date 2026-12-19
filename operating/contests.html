@@ -1015,6 +1015,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../station/fldigi.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    fldigi (PSK31 and keyboard modes)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../station/tci.html" class="md-nav__link">
         
   
@@ -1370,6 +1398,34 @@
       
     </span>
   </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#contests-added-in-5114-to-5122" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Contests added in 5.1.14 to 5.1.22
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Contests added in 5.1.14 to 5.1.22">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#your-club-member-number" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Your club member number
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
   
 </li>
       
@@ -2736,6 +2792,34 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#contests-added-in-5114-to-5122" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Contests added in 5.1.14 to 5.1.22
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Contests added in 5.1.14 to 5.1.22">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#your-club-member-number" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Your club member number
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#operate-as-a-rover" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2797,6 +2881,20 @@
 <li><strong>Vermont QSO Party</strong> uses <code>vtqp_club_stations.txt</code> with a <code>YEAR</code> line for the yearly club multiplier list. Eligible digital contacts can produce a separate <code>-ft.adi</code> export.</li>
 <li><strong>RU3AX Memorial</strong> now uses a grid exchange. Older logs lacking grids can rescore to zero under the new rules.</li>
 </ul>
+<h2 id="contests-added-in-5114-to-5122">Contests added in 5.1.14 to 5.1.22<a class="headerlink" href="#contests-added-in-5114-to-5122" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>BARTG HF RTTY</strong> and the <strong>BARTG January Sprint</strong> (5.1.18).</li>
+<li><strong>Marconi Club A.R.I. Loano QSO Party Day</strong> (5.1.17): the exchange is RST and a serial number, and a club member sends an MCnnn number. The log column is headed <strong>Mem #</strong>, and each member counts once per band. Download the member list with <strong>Help &gt; Download call history for this contest</strong>; TR4W then turns on USE CALL HISTORY FILE for you. Cabrillo follows the club's template, and a blank EMAIL makes the export stop and ask.</li>
+</ul>
+<p><img alt="Marconi Day log with the Mem # column and the Members total" src="../assets/dec-2026/main-mem-column.png" />
+- <strong>ARRL 10 Meter:</strong> a /MM station sends its ITU region, and the region is a multiplier. A number typed for a W, VE or XE station is refused ("Improper domestic QTH!!"), because those stations send a state or province.
+- <strong>CWT:</strong> name and member number, or name and state, province or country, are checked. A name-only entry from a DX station is accepted. ADIF writes the member number into its own field (5.1.20), and the totals row reads <strong>Calls</strong>.
+- <strong>CWT and CW Open</strong> with more than one session a day name each log by its session (5.1.20), and the time-left display counts down per session.
+- <strong>PCC, Gagarin Cup, WW Digi, Stew Perry, Makrothen, European VHF, Tesla, Croatian DX, WAG, DARC 10 Meter, DARC Christmas, Arktika Spring, RDAC, LABRE, Virginia QSO Party and ARRL DX</strong> had exchange checks, multipliers, distances or points corrected to follow the sponsor's rules (5.1.18).</p>
+<h3 id="your-club-member-number">Your club member number<a class="headerlink" href="#your-club-member-number" title="Permanent link">&para;</a></h3>
+<p>The station value <strong>MY MEMBER NO</strong> holds your club number. It is kept with each QSO, can be edited in Edit QSO, and is sent only in a contest that asks for it. The screenshot shows it in Edit QSO.</p>
+<p><img alt="Edit QSO showing Member number MC123 under Our station for this QSO" src="../assets/dec-2026/edit-qso-member.png" /> PCC and Arktika Spring send your club number only when it is stated for that contest, not your everyday MY STATE.</p>
+<p>A greeting (the <code>~</code> in a message) is sent only when the name is known, so "GA" alone is no longer sent. If you correct a call in the callsign window and press Enter, the exchange is refilled for the corrected call.</p>
 <h2 id="operate-as-a-rover">Operate as a rover<a class="headerlink" href="#operate-as-a-rover" title="Permanent link">&para;</a></h2>
 <p>Type <code>ROVER</code> in the call field and press <strong>Enter</strong>, or choose <strong>Tools → Commands → ROVER</strong>. Select or enter your operating place or places and confirm. The dialog applies the contest's county-line limit. Watch the <strong>ROVER</strong> panel when moving, and use the same dialog to turn roving off.</p>
 <p><img alt="Rover dialog with Alachua and Baker checked for a Florida QSO Party county line" src="../assets/v5.1.0/rover.png" /></p>

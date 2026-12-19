@@ -920,6 +920,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#version-5118-changes-the-log-format-and-the-network-protocol" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Version 5.1.18 changes the log format and the network protocol
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#try-an-older-contest-on-a-copy" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1080,6 +1091,34 @@
     
   
     WSJT-X
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../station/fldigi.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    fldigi (PSK31 and keyboard modes)
   
 
     
@@ -2725,6 +2764,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#version-5118-changes-the-log-format-and-the-network-protocol" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Version 5.1.18 changes the log format and the network protocol
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#try-an-older-contest-on-a-copy" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2768,6 +2818,8 @@
 <p>Treat station and contest migration as separate tasks: <a href="ini-to-json.html">convert station INI settings to JSON</a>, then <a href="../log/import.html">import and verify contact data</a>. Neither step alone confirms that your messages and contest-specific configuration are correct.</p>
 <h2 id="upgrade-an-existing-5x-database">Upgrade an existing 5.x database<a class="headerlink" href="#upgrade-an-existing-5x-database" title="Permanent link">&para;</a></h2>
 <p>TR4W 5.1.0 opens contest logs at <strong>schema 13</strong>. On first open it verifies a backup of an older database before upgrading it. An earlier TR4W build that supports only an earlier schema will refuse the upgraded database. Keep the <a href="../log/backup.html#snapshot-files">pre-upgrade snapshot</a> and use a copy of that snapshot if you need to reopen the contest in the earlier build. <strong>Multi-op stations</strong> also need to <a href="../station/network.html">upgrade the server and clients together</a>.</p>
+<h2 id="version-5118-changes-the-log-format-and-the-network-protocol">Version 5.1.18 changes the log format and the network protocol<a class="headerlink" href="#version-5118-changes-the-log-format-and-the-network-protocol" title="Permanent link">&para;</a></h2>
+<p><strong>Log format 17 and multi-op protocol 9 arrived in 5.1.18.</strong> A log opened in 5.1.18 or later can no longer be opened by 5.1.16 or earlier, and 5.1.17 had already moved the log to format 15. On a multi-op network, every station and the server must run the same release. Back up any log you may want to open in an older version before you open it here.</p>
 <h2 id="try-an-older-contest-on-a-copy">Try an older contest on a copy<a class="headerlink" href="#try-an-older-contest-on-a-copy" title="Permanent link">&para;</a></h2>
 <ol>
 <li>Close the old TR4W instance and copy the entire contest folder to a separate test location.</li>

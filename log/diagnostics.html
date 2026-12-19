@@ -1015,6 +1015,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../station/fldigi.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    fldigi (PSK31 and keyboard modes)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../station/tci.html" class="md-nav__link">
         
   
@@ -1851,6 +1879,17 @@
     <span class="md-ellipsis">
       
         Where diagnostic files go
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#send-support-files" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Send support files
       
     </span>
   </a>
@@ -2780,6 +2819,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#send-support-files" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Send support files
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#report-a-crash" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2919,6 +2969,16 @@
 <p>The Hamlib trace uses the same diagnostic-log root with filename <code>hamlib_trace.log</code>. The panel's active path and <strong>Open log file</strong> command are useful when several installations or launch profiles exist. <a href="../start/files.html">Files and folders</a> shows directory trees, contest databases, and reference-data locations.</p>
 <p>Startup records the active data paths, redirection and database journal settings. DEBUG lines tagged <code>[Lookup]</code> identify the source of a callsign lookup's name, QTH, or exchange. Use those lines to distinguish a recent log entry from call history or reference data.</p>
 <p>For a useful diagnostic report, retain the relevant log together with the TR4W version, platform, radio or integration involved, reproduction steps, and approximate time. The Logging panel also offers <strong>Warn when the log file grows unexpectedly</strong>; this is a warning control, not a backup or retention policy.</p>
+<h2 id="send-support-files">Send support files<a class="headerlink" href="#send-support-files" title="Permanent link">&para;</a></h2>
+<p><strong>Help &gt; Send support files</strong> gathers what a support request usually needs into one zip, so you do not have to hunt for the files. It collects <code>tr4w.log</code>, <code>tr4w.json</code>, your CW timing files, and a safe snapshot of the open contest log. It saves the zip where you can see it, opens the folder with the zip selected, and opens a new email addressed to support.</p>
+<ul>
+<li><strong>TR4W never sends anything itself.</strong> An email link cannot carry an attachment, so you attach the zip by hand and send the message from your own mail program.</li>
+<li>The contest log is copied as a point-in-time snapshot, not as the live file, so the zip is consistent even while you are logging.</li>
+<li>If one file cannot be read, the rest are still zipped and the form says which one was left out.</li>
+<li>Passwords and API keys are kept in your system keychain, not in <code>tr4w.json</code>, so they are not in the zip.</li>
+<li>Before 5.1.20 the zip could be corrupted if you made it while TR4W was actively logging. Use 5.1.20 or later.</li>
+</ul>
+<p><img alt="Help &gt; Send support files, listing the log, settings and contest log database to include" src="../assets/dec-2026/support-files.png" /></p>
 <h2 id="report-a-crash">Report a crash<a class="headerlink" href="#report-a-crash" title="Permanent link">&para;</a></h2>
 <p>Preserve <code>tr4w.log</code>, including its startup and <code>[CRASH]</code> records, with the version, operating system, approximate time, and actions leading to the failure. Keep the macOS crash report too if the system supplies one. Exception reporting is installed in the application, headless export path, and multi-op server; it cannot guarantee a report after every kind of process or machine failure.</p>
 <p>On macOS, raw addresses in a backtrace are expected. The log records the running binary's identity and load address so a developer can decode it afterward. The 5.0.26 release offers separate application and server <code>.dSYM.zip</code> files plus a symbol manifest. Symbols must match the report's <strong>UUID</strong>, not just its version number. They do not need to be installed inside <code>TR4W.app</code>.</p>
