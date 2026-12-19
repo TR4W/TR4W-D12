@@ -725,11 +725,14 @@ compile() {
 #
 # tr4w_languages.res is a TRACKED binary the app and the tests link, generated
 # from i18n/tr4w_*.po by Make-LanguageRes.ps1.  Windows regenerates it on every
-# build; THIS platform cannot (PowerShell, and a Windows-hosted fpcres), so it
-# checks that the committed one matches the catalogues and FAILS the run when it
-# does not.  Without this, a .po committed without its .res shipped in no binary
-# and nothing said so -- two catalogue commits sat unlinked for two weeks.
-# The build still goes on to the app stage so the summary stays a worklist.
+# build; THIS platform cannot run that PowerShell script, but since 2026-12-19
+# check-language-res.sh tries build/make_language_res.py (a Python port that
+# calls fpcres directly -- fpcres was never actually Windows-only, only the
+# generator script was) before FAILING the run on a pair that is still stale
+# after the attempt.  Without this check, a .po committed without its .res
+# shipped in no binary and nothing said so -- two catalogue commits sat
+# unlinked for two weeks.  The build still goes on to the app stage so the
+# summary stays a worklist.
 # ---------------------------------------------------------------------------
 stage_languages() {
    phase 'Language catalogues'
@@ -738,7 +741,7 @@ stage_languages() {
    say "$_lr" | sed 's/^/  /'
    case "$_rc" in
       0) record PASS 'languages' 'tr4w_languages.res matches the catalogues' ;;
-      1) record FAIL 'languages' 'tr4w_languages.res is STALE: run Build-App.ps1 on Windows and commit the .res and .inputs' ;;
+      1) record FAIL 'languages' 'tr4w_languages.res is STALE: run build/make_language_res.py (or Build-App.ps1 on Windows) and commit the .res and .inputs' ;;
       *) record FAIL 'languages' 'could not compare tr4w_languages.res with the catalogues' ;;
    esac
    return 0

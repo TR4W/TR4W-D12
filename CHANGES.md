@@ -41,6 +41,27 @@ rename this "## Unreleased" to "### X.X.X (YYYY-MM-DD) — HANDLE", move it unde
 appropriate month group below, and bump tr4w/src/Version.pas to match.
 -->
 
+#### Language resource (`tr4w/build/`) — Linux and macOS can now regenerate it
+
+- **`make_language_res.py`**: a Python port of `Make-LanguageRes.ps1`'s trimming,
+  fuzzy-flag and `\r`-escape rules, calling the same `fpcres` the Windows generator
+  does. `fpcres` was never actually Windows-only -- it ships with every FPC install,
+  including the ones already on `linux-ci-build` and `mac-ci` -- only the PowerShell
+  generator script was. Proved byte-compatible with `LanguageResStamp.ps1`'s manifest
+  hashing (all 23 existing hash lines matched exactly) and checked end to end against
+  a real `fpcres` build on `linux-ci-build`: all 21 `TR4W_<LANG>` catalogue entries came
+  out identical to the currently-shipping Windows-built `.res`. The one remaining,
+  pre-existing difference is the LCL's own `lclstrconsts.<lang>.po` catalogues, which
+  were already deliberately excluded from the stamp because they belong to whichever
+  Lazarus install the generator finds, not to this repository.
+- **`check-language-res.sh`** now tries `make_language_res.py` before reporting a stale
+  `.res` as a failure, instead of only ever refusing to ship one. A failed attempt (no
+  `python3` or `fpcres` on the machine, or the result still not current) falls through
+  to the same STALE report it always gave.
+- **`LanguageResStamp.ps1`**'s manifest adds `make_language_res.py` as a third hashed
+  input, alongside the two `.ps1` files, so a change to any of the three generators
+  invalidates the stamp the same way.
+
 ### 5.1.23 (2026-12-18) - NY4I
 
 Includes everything under 5.1.22, 5.1.21 and 5.1.20 below; none of the three is moved. 5.1.22's

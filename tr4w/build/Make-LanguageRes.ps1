@@ -78,9 +78,11 @@
 
    This script writes the stamp beside its output ("<out>.inputs"). The .res is
    committed so a fresh clone builds without needing LibreTranslate or python,
-   and the stamp is committed with it: the Linux and macOS builds cannot run
-   this script, and check-language-res.sh fails them when the stamp is stale.
-   Commit BOTH files together.
+   and the stamp is committed with it. Linux and macOS cannot run THIS script
+   (PowerShell is not guaranteed there), but since 2026-12-19
+   build/make_language_res.py is a Python port of the same rules that CAN, and
+   check-language-res.sh tries it before reporting a stale pair as a failure.
+   Commit BOTH files together, from whichever generator actually ran.
 
    The output is byte-identical for identical inputs (measured 2026-10-16).
 #>

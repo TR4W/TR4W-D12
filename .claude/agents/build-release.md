@@ -103,11 +103,18 @@ ratchet: `$LEAK_CEILING` in the script, printed every run, lower it when it drop
 `res/tr4w_languages.res.inputs`; mismatch regenerates (~3 s, byte-identical for
 identical inputs), failure fails the build. **Content, not mtime** -- git sets
 mtimes at checkout. A dirty `.res` + `.inputs` after a build means commit both.
-Linux/macOS cannot run the generator, so `build-unix.sh` stage `languages` runs
-`build/check-language-res.sh` and records FAIL on a stale pair; the release job
-still publishes (it ignores that exit), so READ the summary. Keep the two hash
-definitions (PowerShell and sh) identical. The Lazarus `lclstrconsts` catalogues
-embedded in the `.res` are deliberately not hashed.
+Linux/macOS cannot run `Make-LanguageRes.ps1` itself (PowerShell is not
+guaranteed there), but since 2026-12-19 `build/make_language_res.py` is a
+Python port of the same rules that CAN -- `fpcres` was never actually
+Windows-only, only the generator script was, and it is proved byte-compatible
+on the manifest hash plus checked against a real `fpcres` build on
+`linux-ci-build`. `build-unix.sh` stage `languages` runs
+`build/check-language-res.sh`, which tries that port before recording FAIL on
+a pair still stale after the attempt; the release job still publishes (it
+ignores that exit), so READ the summary. Keep the hash definitions (PowerShell,
+sh and the Python port) identical. The Lazarus `lclstrconsts` catalogues
+embedded in the `.res` are deliberately not hashed, so a `.res` built on one
+machine can differ from another in exactly those entries, by design.
 
 ## What `Build-App.ps1` stages beside the exe
 

@@ -22,18 +22,30 @@
    WHY A STAMP AND NOT "REGENERATE EVERY BUILD". Measured 2026-10-16: the
    generator takes ~3 s and its output is byte-identical for identical inputs
    (two runs, same sha256), so regenerating every build WOULD be correct and
-   would not dirty the tracked file. But the Linux and macOS builds cannot run
-   it (no PowerShell guaranteed, and fpcres is a Windows-hosted step), and they
-   need an answer to "is the committed .res current?" that does not need the
-   generator. The stamp is that answer, and check-language-res.sh reads the SAME
-   stamp. One definition of "current", two readers.
+   would not dirty the tracked file. The stamp is the answer to "is the
+   committed .res current?" that does not need a generator to run at all, and
+   check-language-res.sh reads the SAME stamp. One definition of "current",
+   two readers (now three generators -- see the next paragraph).
 
-   WHAT IS HASHED. Every i18n\tr4w_*.po, Make-LanguageRes.ps1 and THIS file (the
-   generator and the hashing rule are inputs too: change either and the output
-   may change). Each file is hashed with CR bytes removed, so a checkout that
-   converts line endings does not make a clone look stale. Lines are
-   "<sha256>  <repo-relative path>", the order is ordinal by path, and
-   check-language-res.sh computes the identical list with sha256sum.
+   UNTIL 2026-12-19 this paragraph said Linux and macOS could not regenerate
+   ("no PowerShell guaranteed, and fpcres is a Windows-hosted step") and could
+   only refuse a stale .res. THAT WAS WRONG ABOUT fpcres: it ships with every
+   FPC install, including the ones already on linux-ci-build and mac-ci, and
+   build/make_language_res.py is a Python port of this file's trimming rules
+   that calls it directly -- proved byte-compatible on the manifest hash and
+   checked against a real fpcres build on linux-ci-build. What is still true:
+   PowerShell itself is not guaranteed on Unix, so this file and
+   check-language-res.sh remain two SEPARATE implementations of one rule, not
+   one script running everywhere, and make_language_res.py is a third. Keep
+   all three in step; see the manifest below.
+
+   WHAT IS HASHED. Every i18n\tr4w_*.po, Make-LanguageRes.ps1, THIS file and
+   make_language_res.py (every generator and the hashing rule are inputs too:
+   change any of them and the output may change). Each file is hashed with CR
+   bytes removed, so a checkout that converts line endings does not make a
+   clone look stale. Lines are "<sha256>  <repo-relative path>", the order is
+   ordinal by path, and check-language-res.sh computes the identical list with
+   sha256sum.
 
    WHAT IS NOT HASHED, deliberately: the Lazarus lclstrconsts.<lang>.po files the
    generator also embeds. They belong to the machine's Lazarus install, not to
@@ -86,6 +98,7 @@ function Get-Tr4wLanguageManifest
    $rel.Sort([StringComparer]::Ordinal)
    $rel.Add('tr4w/build/Make-LanguageRes.ps1')
    $rel.Add('tr4w/build/LanguageResStamp.ps1')
+   $rel.Add('tr4w/build/make_language_res.py')
 
    $lines = New-Object System.Collections.Generic.List[string]
    $lines.Add("mode  $Mode")
