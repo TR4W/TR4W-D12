@@ -66,22 +66,28 @@ path. Three findings killed it:
    yet feed it live audio on two of its three platforms solves the wrong
    problem.
 
-3. **License is a secondary concern here, and the one real open question in it
-   is not the one that was first raised.** MMTTY/MMVARI/MMSSTV are LGPL,
+3. **License is a secondary concern here.** MMTTY/MMVARI/MMSSTV are LGPL,
    released by their author JE3HHT through FlexRadio's MM-Open project (see
    References). But **TR4W is never a cost/commercial product** -- it already
    discloses its own source under GPL -- so the LGPL-vs-GPL distinction, whose
    whole purpose is letting proprietary software link against free code
    without disclosure, is close to moot for TR4W specifically; either license
-   would be usable the same way here. The question that *does* survive that
-   framing is GPL-2-only vs. GPL-3-only compatibility, and it is already
-   unresolved inside this tree: `src/domain/uDigitalEngine.pas` is headed
-   "version 2 ... or at your option any later version" while
-   `src/uDigitalEngineSelect.pas` is headed "version 3". Nexus is GPL-3.0
-   **only** (no "or later" clause); code combined from it would require every
-   TR4W file it touches to permit v3, not just v2-or-later. That inconsistency
-   predates this question and should be settled on its own, independent of
-   whether any embedding is ever attempted.
+   would be usable the same way here.
+
+   This raised, then settled, a real but smaller header inconsistency found
+   while checking it: 12 of TR4W's 827 Pascal files -- all from the same
+   fldigi/digital-engine work (issue 460) -- were headed "version 3 of the
+   License, or (at your option) any later version" where the other 815 say
+   "version 2 ... or (at your option) any later version." Both forms already
+   grant "or later," so neither blocked anything and there was never a hard
+   incompatibility (a v2-or-later file already permits combining under v3 by
+   exercising that option) -- it was copy-paste drift in one editing burst,
+   not a decision. **Fixed 2026-12-18**: the 12 outliers were brought back to
+   the tree's established "version 2 ... or any later version" wording, via
+   `tools/srcfile.py` so each file's CRLF/BOM was preserved exactly; see the
+   commit for the file list. This adds no restriction (both forms still
+   permit v3), it only restores the option to read a file under GPLv2 terms,
+   matching every other file in the tree.
 
 A fourth point, procedural rather than substantive: embedding via a compiled
 Rust (or C) shared library reopens the exact question `CLAUDE.md` already
