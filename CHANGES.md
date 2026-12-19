@@ -41,6 +41,25 @@ rename this "## Unreleased" to "### X.X.X (YYYY-MM-DD) — HANDLE", move it unde
 appropriate month group below, and bump tr4w/src/Version.pas to match.
 -->
 
+### 5.1.23 (2026-12-18) - NY4I
+
+Includes everything under 5.1.22, 5.1.21 and 5.1.20 below; none of the three is moved. 5.1.22's
+catalogue fixes (both of them) only touched entries whose `msgstr` was empty, but `tr4w/res/tr4w_languages.res`
+is a COMPILED resource built from the `.po` files by Windows-hosted `fpcres`
+(`tr4w/build/Make-LanguageRes.ps1`) and committed to the tree; nothing on Linux or macOS can
+regenerate it, only `tr4w/build/check-language-res.sh` can check it against
+`tr4w_languages.res.inputs`'s recorded hashes. The committed `.res` was never rebuilt after either
+5.1.22 fix, so the `v5.1.22` build failed `check-language-res` on Linux and both macOS runners
+(Windows did not notice, because `LanguageResStamp.ps1`'s `Sync-Tr4wLanguageRes` regenerates its
+own copy in-place at build time and never commits it back) -- and because that check is
+`continue-on-error` by `release.yml`'s own documented design, a draft release for `v5.1.22` was
+still created, carrying Linux/macOS artifacts built against the stale resource. Regenerated here
+by running `Sync-Tr4wLanguageRes` against the `windows11-ci` runner's live checkout
+(`actions-runner-v334`) and committing the result: the compiled `.res` came out byte-identical
+(both fixes only touched empty/untranslated entries, so nothing the resource embeds actually
+changed), so only `tr4w_languages.res.inputs` (the 21 recorded hashes) needed updating.
+`check-language-res.sh` now reports current.
+
 ### 5.1.22 (2026-12-18) - NY4I
 
 Includes everything under 5.1.21 and 5.1.20 below; both tags were built and failed, and neither is

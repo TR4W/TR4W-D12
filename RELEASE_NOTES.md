@@ -48,6 +48,14 @@ user-facing — no file paths or source-level jargon.
 
 ## 5.1.x — December 2026
 
+### 5.1.23 (2026-12-18) - NY4I
+
+- Includes everything listed under 5.1.22, 5.1.21 and 5.1.20 below. None of those three were
+  published: 5.1.22's own fix left the binary's embedded language resource out of step with the
+  catalogue files, which failed the Linux and macOS builds (and would have shipped those
+  platforms with stale translations). Rebuilt and committed here; Windows is unaffected, since it
+  rebuilds that resource itself every time.
+
 ### 5.1.22 (2026-12-18) - NY4I
 
 - Includes everything listed under 5.1.21 and 5.1.20 below. Both were never published: a second
