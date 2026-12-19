@@ -19,10 +19,11 @@ unit uWindowSnap;
   operator would find that dragging by the title bar snapped and dragging by
   the body did not, or that they snapped to positions eight pixels apart.
 
-  PLAIN INTEGERS, NOT TRect. This unit links no LCL and no Windows, so the
-  rule is unit-testable without booting a form -- and `TRect` is ambiguous in
-  the form that calls this (Windows.TRect and Types.TRect are different
-  declarations, which uMainForm's uses clause already warns about).
+  PLAIN INTEGERS FOR THE SNAP. This unit links no LCL and no Windows, so the
+  rule is unit-testable without booting a form. The saved-layout decision
+  below (RelocatedWindowSaveRect) takes Types.TRect, named in full: in FPC
+  that is the same type as Windows.TRect (types.pp declares
+  TRect = Windows.TRect on Windows), so MainUnit passes its rects unchanged.
 
   A NOTE ON WHAT IS *NOT* SYMMETRIC HERE, carried over deliberately rather
   than tidied: the near edges snap to the WORK AREA's left and top, the far
@@ -33,6 +34,9 @@ unit uWindowSnap;
   four edges is what the far-edge arms already did. *)
 
 interface
+
+uses
+   Types;   (* TRect -- the RTL's, no LCL *)
 
 const
    { Pixels. The harness Test-MainWindowEvents.ps1 carries this number too. }
@@ -93,6 +97,46 @@ const
 function SavedWindowSizeIsPlausible(const aWidth: integer;
                                     const aHeight: integer): boolean;
 
+(* ARE THESE THE SAME WINDOW PLACEMENT -- POSITION AND SIZE?
+
+  Moved here from MainUnit with RelocatedWindowSaveRect, its one decision.
+  It compared Left and Top ONLY and was called PositionsMatch, so a window the
+  operator had RESIZED but not moved read as untouched; resizing it is
+  touching it. The tolerance applies to the size too: a placement that lands
+  a pixel or two out is the same placement, not a change worth writing. *)
+const
+   BOUNDS_MATCH_TOLERANCE = 5;   (* px *)
+
+function BoundsMatch(const A, B: Types.TRect): boolean;
+
+(* WHICH RECT IS SAVED FOR AN OPEN WINDOW, AND IS IT STILL "RELOCATED"?
+
+  A window whose saved monitor was absent at start-up is moved on screen by
+  MainUnit.EnsureRectOnScreen, which remembers the operator's ORIGINAL rect
+  (aOrig) and the rect TR4W put it at (aPlaced). Until the operator touches
+  it, the file keeps aOrig, so the layout comes back when that monitor does.
+
+  THE QUESTION "HAS THE OPERATOR MOVED IT?" IS ASKED AGAINST aPlaced, NEVER
+  AGAINST WHAT WAS LAST SAVED. The saved rect becomes aOrig on the first save,
+  so comparing the live rect with it made the answer alternate every call
+  (orig, live, orig, ...) and the 5-second autosave rewrote tr4w.json every
+  tick, keeping an off-screen rect (2026-12-19).
+
+    minimised (aIconic)          the state is unchanged -- a minimised window
+                                 is not a moved one: aOrig while relocated,
+                                 else aSaved (a minimised rect is a sentinel)
+    relocated, live = placed     aOrig; still relocated
+    relocated, live <> placed    aLive; no longer relocated (the operator
+                                 moved or resized it, so it is his choice)
+    not relocated                aLive *)
+function RelocatedWindowSaveRect(const aRelocated: boolean;
+                                 const aIconic: boolean;
+                                 const aPlaced: Types.TRect;
+                                 const aOrig: Types.TRect;
+                                 const aLive: Types.TRect;
+                                 const aSaved: Types.TRect;
+                                 out aStillRelocated: boolean): Types.TRect;
+
 implementation
 
 uses
@@ -106,6 +150,42 @@ begin
              (aSide <= aMaxSide)   and
              (aTitleBand >= aSide) and
              (aTitleBand <= aMaxTitle);
+end;
+
+function BoundsMatch(const A, B: Types.TRect): boolean;
+begin
+   Result := (Abs(A.Left   - B.Left)   <= BOUNDS_MATCH_TOLERANCE) and
+             (Abs(A.Top    - B.Top)    <= BOUNDS_MATCH_TOLERANCE) and
+             (Abs(A.Right  - B.Right)  <= BOUNDS_MATCH_TOLERANCE) and
+             (Abs(A.Bottom - B.Bottom) <= BOUNDS_MATCH_TOLERANCE);
+end;
+
+function RelocatedWindowSaveRect(const aRelocated: boolean;
+                                 const aIconic: boolean;
+                                 const aPlaced: Types.TRect;
+                                 const aOrig: Types.TRect;
+                                 const aLive: Types.TRect;
+                                 const aSaved: Types.TRect;
+                                 out aStillRelocated: boolean): Types.TRect;
+begin
+   aStillRelocated := aRelocated;
+   if aIconic and aRelocated then
+      begin
+      Result := aOrig;
+      end
+   else if aIconic then
+      begin
+      Result := aSaved;
+      end
+   else if aRelocated and BoundsMatch(aLive, aPlaced) then
+      begin
+      Result := aOrig;
+      end
+   else
+      begin
+      aStillRelocated := False;
+      Result := aLive;
+      end;
 end;
 
 function SavedWindowSizeIsPlausible(const aWidth: integer;

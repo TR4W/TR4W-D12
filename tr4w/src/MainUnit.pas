@@ -3160,29 +3160,32 @@ type
   TRelocInfo = record
     Relocated: boolean;   // moved at startup because its saved monitor was absent
     OrigRect: TRect;      // original saved rect (restore if the display returns)
+    (* WHERE TR4W PUT IT. "Has the operator moved it?" is asked against this,
+      never against the saved rect, which holds OrigRect after the first save
+      (the 2026-12-19 flip-flop; uWindowSnap.RelocatedWindowSaveRect). *)
+    PlacedRect: TRect;
   end;
 
 var
   RelocState: array[WindowsType] of TRelocInfo;
 
-{ Are these the same window placement -- POSITION AND SIZE?
+(* BoundsMatch moved to uWindowSnap with RelocatedWindowSaveRect. *)
 
-  It compared Left and Top ONLY and was called PositionsMatch, so a window the
-  operator had RESIZED but not moved read as untouched.  Both callers are really
-  asking "has the operator touched this since we relocated it", and resizing it
-  is touching it; the autosave below asks the same question and needs the size
-  to count.
+(* RECORD WHERE THE FORM REALLY LANDED, for a relocated window.
 
-  The tolerance stays, and now applies to the size too: a placement that lands a
-  pixel or two out is the same placement, not a change worth writing to disk. }
-function BoundsMatch(const A, B: TRect): boolean;
-const
-  TOL = 5;  // px; SetBounds lands exactly -- allow a little slack
+  EnsureRectOnScreen predicts a rect; the open path can still change it (an
+  implausible saved size keeps the form's own, Constraints grow it,
+  FitFormToWorkArea moves it, MoveWindowTo keeps the size). Any of those
+  differences would read as "the operator moved it" and drop OrigRect, so
+  every TR4W placement of a relocated window re-stamps PlacedRect from the
+  form. A window that is not relocated is left alone. *)
+procedure NoteRelocatedPlacement(const aID: WindowsType; const aForm: TCustomForm);
 begin
-  Result := (Abs(A.Left   - B.Left)   <= TOL) and
-            (Abs(A.Top    - B.Top)    <= TOL) and
-            (Abs(A.Right  - B.Right)  <= TOL) and
-            (Abs(A.Bottom - B.Bottom) <= TOL);
+  if RelocState[aID].Relocated and
+     (aForm <> nil) then
+     begin
+     RelocState[aID].PlacedRect := aForm.BoundsRect;
+     end;
 end;
 
 { THE WINDOW LAYOUT AUTOSAVE.
@@ -3521,6 +3524,7 @@ begin
    R.Bottom := R.Top + H;
 
    tr4w_WindowsArray[Idx].WndRect := R;
+   RelocState[Idx].PlacedRect := R;
    RelocState[Idx].Relocated := True;
    if logger.IsInfoEnabled then
       begin
@@ -3591,6 +3595,8 @@ var
    CascadeIndex: integer;
    frm: TCustomForm;
    live: TRect;
+   saveRect: TRect;
+   stillRelocated: boolean;
 begin
    CascadeIndex := 0;
    for i := tw_MAINWINDOW_INDEX to LastManagedWindow do
@@ -3608,12 +3614,20 @@ begin
 
       if RelocState[i].Relocated then
          begin
-         // Rescued on an earlier change and still flagged relocated.
-         if not BoundsMatch(live, tr4w_WindowsArray[i].WndRect) then
+         (* Rescued on an earlier change and still flagged relocated. "Moved
+           since the rescue?" is the save's own decision, asked against
+           PlacedRect: WndRect holds OrigRect once a save has run, so the
+           comparison with it that stood here adopted every rescued window. *)
+         saveRect := RelocatedWindowSaveRect(True, False,
+                                             RelocState[i].PlacedRect,
+                                             RelocState[i].OrigRect, live,
+                                             tr4w_WindowsArray[i].WndRect,
+                                             stillRelocated);
+         if not stillRelocated then
             begin
             // The user moved it since the rescue -> adopt the new spot.
             RelocState[i].Relocated := False;
-            tr4w_WindowsArray[i].WndRect := live;
+            tr4w_WindowsArray[i].WndRect := saveRect;
             end
          else if RectIsOnScreen(RelocState[i].OrigRect) then
             begin
@@ -3643,6 +3657,7 @@ begin
             begin
             MoveWindowTo(i, tr4w_WindowsArray[i].WndRect.Left,
                             tr4w_WindowsArray[i].WndRect.Top);
+            NoteRelocatedPlacement(i, frm);
             end;
          end;
       end;
@@ -4239,6 +4254,7 @@ var
   tipos: WindowsType;
   temprect: TRect;
   savedBefore: TRect;
+  stillRelocated: boolean;
   TempBool: boolean;
   iconic: boolean;
   lclForm: TCustomForm;
@@ -4327,21 +4343,21 @@ begin
      savedBefore := tr4w_WindowsArray[tipos].WndRect;
      iconic := (lclForm <> nil) and (lclForm.WindowState = wsMinimized);
 
-     // Issue #739: if we relocated this window at startup because its saved
-     // monitor was absent, and the user did not move it this session, keep the
-     // ORIGINAL saved rect so reconnecting that display restores the layout.
-     if RelocState[tipos].Relocated and
-        BoundsMatch(temprect, savedBefore) then
+     (* Issue #739: a window relocated at startup because its saved monitor
+       was absent, and not moved since, keeps its ORIGINAL rect so reconnecting
+       that display restores the layout; any other open, non-minimised window
+       saves where it is (negative X/Y included). The decision is
+       uWindowSnap.RelocatedWindowSaveRect, asked against PlacedRect -- asked
+       against savedBefore, it alternated every call (2026-12-19). *)
+     tr4w_WindowsArray[tipos].WndRect :=
+        RelocatedWindowSaveRect(RelocState[tipos].Relocated, iconic,
+                                RelocState[tipos].PlacedRect,
+                                RelocState[tipos].OrigRect, temprect,
+                                savedBefore, stillRelocated);
+     RelocState[tipos].Relocated := stillRelocated;
+     if stillRelocated then
         begin
         Inc(preservedCount);
-        tr4w_WindowsArray[tipos].WndRect := RelocState[tipos].OrigRect;
-        end
-     // Issue #739: save any non-minimized position, including negative X/Y on a
-     // monitor placed left of / above the primary.  IsIconic skips only minimized
-     // windows (which report a -32000 sentinel rect).
-     else if not iconic then
-        begin
-        tr4w_WindowsArray[tipos].WndRect := temprect;
         end;
 
      (* THE ONE EVENT WORTH A LINE: the saved rectangle is not what it was.
@@ -5819,6 +5835,8 @@ begin
       TR4WMainForm.Top := TR4WMainForm.Top - shiftUp;
       end;
    tr4w_WindowsArray[tw_FUNCTIONKEYSWINDOW_INDEX].WndRect := keys;
+   (* A fresh placement, not a rescue: nothing original to keep. *)
+   RelocState[tw_FUNCTIONKEYSWINDOW_INDEX].Relocated := False;
    logger.Info('[Startup] first start: Function Keys at (%d,%d) %d x %d, main ' +
                'window moved up %d',
                [keys.Left, keys.Top, keys.Right - keys.Left,
@@ -5989,6 +6007,9 @@ begin
   // which is how the callsign and exchange fields came to be created, sized and
   // positioned correctly and never drawn.
   ShowTR4WMainForm;
+  (* The main window sizes itself, so a relocated one rarely lands on the
+    predicted rect; record where it did. *)
+  NoteRelocatedPlacement(tw_MAINWINDOW_INDEX, TR4WMainForm);
   QueueToolWindowRestore;
 end;
 
@@ -8075,6 +8096,9 @@ var
   menuTitle: string;
   (* The operating aid this window is, if it is one -- M9a. *)
   aid: TOperatingAid;
+  (* Where the form opens: the saved rect, or for a relocated window the
+    rect TR4W placed it at (PlacedRect). *)
+  openRect: TRect;
 begin
   (* A WINDOW FOR AN AID THE CONTEST FORBIDS DOES NOT OPEN -- M9a. This was
     `Contest = WRTC` and the same three windows: the master file (Super Check
@@ -8465,20 +8489,30 @@ begin
        that fix saved the Function keys window 1 px high, and every start
        after it reopened that way. The position is kept; the size stays the
        form's own. *)
-     if SavedWindowSizeIsPlausible(
-           tr4w_WindowsArray[ID].WndRect.Right - tr4w_WindowsArray[ID].WndRect.Left,
-           tr4w_WindowsArray[ID].WndRect.Bottom - tr4w_WindowsArray[ID].WndRect.Top) then
+     (* A RELOCATED WINDOW REOPENS WHERE TR4W PUT IT (2026-12-19). While it is
+       untouched its saved rect is the operator's ORIGINAL, off-screen one,
+       which the file keeps for the day that monitor returns; reopening there
+       in the same session put it back off screen. *)
+     if RelocState[ID].Relocated then
         begin
-        lclForm.BoundsRect := tr4w_WindowsArray[ID].WndRect;
+        openRect := RelocState[ID].PlacedRect;
+        end
+     else
+        begin
+        openRect := tr4w_WindowsArray[ID].WndRect;
+        end;
+     if SavedWindowSizeIsPlausible(openRect.Right - openRect.Left,
+                                   openRect.Bottom - openRect.Top) then
+        begin
+        lclForm.BoundsRect := openRect;
         end
      else
         begin
         logger.Warn('[Layout] %s: saved size %dx%d is not plausible -- opening ' +
                     'at its designed size', [WindowNames[ID],
-                    tr4w_WindowsArray[ID].WndRect.Right - tr4w_WindowsArray[ID].WndRect.Left,
-                    tr4w_WindowsArray[ID].WndRect.Bottom - tr4w_WindowsArray[ID].WndRect.Top]);
-        lclForm.SetBounds(tr4w_WindowsArray[ID].WndRect.Left,
-                          tr4w_WindowsArray[ID].WndRect.Top,
+                    openRect.Right - openRect.Left,
+                    openRect.Bottom - openRect.Top]);
+        lclForm.SetBounds(openRect.Left, openRect.Top,
                           lclForm.Width, lclForm.Height);
         end;
      (* AND INSIDE THE WORK AREA (issue 492). EnsureRectOnScreen judged the
@@ -8511,6 +8545,8 @@ begin
   if lclForm <> nil then
      begin
      lclForm.Visible := True;
+     (* After the show, so the stamp is the bounds the window really has. *)
+     NoteRelocatedPlacement(ID, lclForm);
      end;
 
   (* THE KEYBOARD GOES BACK TO THE MAIN WINDOW -- unless the caller is opening

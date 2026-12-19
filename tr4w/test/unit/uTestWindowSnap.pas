@@ -17,6 +17,7 @@ unit uTestWindowSnap;
 interface
 
 uses
+   Types,
    uTR4WTestFramework;
 
 type
@@ -42,6 +43,15 @@ type
       procedure TestTheCapNeverGoesBelowTheFloor;
       procedure TestTheFloorNeverGrowsASmallWindow;
       procedure TestAOnePixelSavedSizeIsNotPlausible;
+      (* RelocatedWindowSaveRect -- the layout flip-flop, 2026-12-19. *)
+      procedure CheckRect(const aExpected, aActual: Types.TRect;
+                          const aWhat: string);
+      procedure TestTheSameLiveRectGivesTheSameAnswerTwice;
+      procedure TestAnUntouchedRelocatedWindowSavesItsOriginal;
+      procedure TestAMovedRelocatedWindowAdoptsWhereItIs;
+      procedure TestANotRelocatedWindowSavesWhereItIs;
+      procedure TestAMinimisedWindowChangesNothing;
+      procedure TestBoundsMatchTolerance;
    public
       procedure RunAllTests; override;
    end;
@@ -310,8 +320,141 @@ begin
                                         PLAUSIBLE_WINDOW_MIN_HEIGHT), 'the boundary is plausible');
 end;
 
+(* NY4I's tr4w.json on 2026-12-19: the SCP window saved at (2300,852), on a
+  monitor that was not there, rescued to (40,40). *)
+function OrigR: Types.TRect;
+begin
+   Result := Types.Rect(2300, 852, 2700, 1152);
+end;
+
+function PlacedR: Types.TRect;
+begin
+   Result := Types.Rect(40, 40, 440, 340);
+end;
+
+function MovedR: Types.TRect;
+begin
+   Result := Types.Rect(300, 200, 700, 500);
+end;
+
+procedure TTestWindowSnap.CheckRect(const aExpected, aActual: Types.TRect;
+                                    const aWhat: string);
+begin
+   CheckEquals(aExpected.Left,   aActual.Left,   aWhat + ' (left)');
+   CheckEquals(aExpected.Top,    aActual.Top,    aWhat + ' (top)');
+   CheckEquals(aExpected.Right,  aActual.Right,  aWhat + ' (right)');
+   CheckEquals(aExpected.Bottom, aActual.Bottom, aWhat + ' (bottom)');
+end;
+
+procedure TTestWindowSnap.TestTheSameLiveRectGivesTheSameAnswerTwice;
+var
+   saved: Types.TRect;
+   first: Types.TRect;
+   second: Types.TRect;
+   still: boolean;
+begin
+   (* THE FLIP-FLOP. The window has not moved, so two saves in a row -- the
+     autosave tick calls the save twice -- must agree. Each call is handed the
+     previous call's answer as the saved rect, exactly as MainUnit does. *)
+   saved := PlacedR;
+   first := RelocatedWindowSaveRect(True, False, PlacedR, OrigR, PlacedR,
+                                    saved, still);
+   CheckTrue(still, 'first save: still relocated');
+   second := RelocatedWindowSaveRect(still, False, PlacedR, OrigR, PlacedR,
+                                     first, still);
+   CheckTrue(still, 'second save: still relocated');
+   CheckRect(first, second, 'the same live rect gives the same saved rect');
+end;
+
+procedure TTestWindowSnap.TestAnUntouchedRelocatedWindowSavesItsOriginal;
+var
+   saved: Types.TRect;
+   still: boolean;
+   i: integer;
+begin
+   saved := PlacedR;
+   for i := 1 to 4 do
+      begin
+      saved := RelocatedWindowSaveRect(True, False, PlacedR, OrigR, PlacedR,
+                                       saved, still);
+      CheckRect(OrigR, saved, 'an untouched relocated window saves its original');
+      CheckTrue(still, 'and stays relocated');
+      end;
+   (* Within the 5 px tolerance is still untouched. *)
+   saved := RelocatedWindowSaveRect(True, False, PlacedR, OrigR,
+                                    Types.Rect(43, 42, 443, 342), saved, still);
+   CheckRect(OrigR, saved, 'a 3 px landing difference is not a move');
+   CheckTrue(still, 'and is still relocated');
+end;
+
+procedure TTestWindowSnap.TestAMovedRelocatedWindowAdoptsWhereItIs;
+var
+   saved: Types.TRect;
+   still: boolean;
+begin
+   saved := RelocatedWindowSaveRect(True, False, PlacedR, OrigR, MovedR,
+                                    OrigR, still);
+   CheckRect(MovedR, saved, 'a moved window saves where the operator put it');
+   CheckFalse(still, 'and is no longer relocated');
+   (* A resize in place is a touch too. *)
+   saved := RelocatedWindowSaveRect(True, False, PlacedR, OrigR,
+                                    Types.Rect(40, 40, 600, 340), OrigR, still);
+   CheckEquals(600, saved.Right, 'a resized window saves its new size');
+   CheckFalse(still, 'a resize clears relocated');
+end;
+
+procedure TTestWindowSnap.TestANotRelocatedWindowSavesWhereItIs;
+var
+   saved: Types.TRect;
+   still: boolean;
+begin
+   saved := RelocatedWindowSaveRect(False, False, PlacedR, OrigR, MovedR,
+                                    PlacedR, still);
+   CheckRect(MovedR, saved, 'a window never relocated saves where it is');
+   CheckFalse(still, 'and is not relocated');
+   (* Negative coordinates: a monitor left of the primary (issue #739). *)
+   saved := RelocatedWindowSaveRect(False, False, PlacedR, OrigR,
+                                    Types.Rect(-1500, 100, -1100, 400), PlacedR,
+                                    still);
+   CheckEquals(-1500, saved.Left, 'a negative X is saved');
+end;
+
+procedure TTestWindowSnap.TestAMinimisedWindowChangesNothing;
+var
+   saved: Types.TRect;
+   sentinel: Types.TRect;
+   still: boolean;
+begin
+   sentinel := Types.Rect(-32000, -32000, -31840, -31972);
+   saved := RelocatedWindowSaveRect(False, True, PlacedR, OrigR, sentinel,
+                                    MovedR, still);
+   CheckRect(MovedR, saved, 'a minimised window keeps its saved rect');
+   CheckFalse(still, 'not relocated stays not relocated');
+
+   saved := RelocatedWindowSaveRect(True, True, PlacedR, OrigR, sentinel,
+                                    PlacedR, still);
+   CheckRect(OrigR, saved, 'a minimised relocated window saves its original');
+   CheckTrue(still, 'and a minimise is not a move');
+end;
+
+procedure TTestWindowSnap.TestBoundsMatchTolerance;
+begin
+   CheckTrue(BoundsMatch(PlacedR, Types.Rect(45, 45, 445, 345)),
+             '5 px on every side is the same placement');
+   CheckFalse(BoundsMatch(PlacedR, Types.Rect(46, 40, 440, 340)),
+              '6 px is a different placement');
+   CheckFalse(BoundsMatch(PlacedR, Types.Rect(40, 40, 440, 346)),
+              'a 6 px taller window is a different placement');
+end;
+
 procedure TTestWindowSnap.RunAllTests;
 begin
+   TestTheSameLiveRectGivesTheSameAnswerTwice;
+   TestAnUntouchedRelocatedWindowSavesItsOriginal;
+   TestAMovedRelocatedWindowAdoptsWhereItIs;
+   TestANotRelocatedWindowSavesWhereItIs;
+   TestAMinimisedWindowChangesNothing;
+   TestBoundsMatchTolerance;
    TestANonsenseFrameReadingIsNotBelieved;
    TestTheFunctionKeysWindowIsNeverShrunk;
    TestTheCapNeverGoesBelowTheFloor;
