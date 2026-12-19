@@ -36,6 +36,12 @@ type
       procedure TestAWideWindowIsCappedWithItsFrame;
       procedure TestAnExactFitIsNotResized;
       procedure TestTheCapNeverGoesBelowOnePixel;
+      (* The regression the GUI VM found in the first fix (issue 492). *)
+      procedure TestANonsenseFrameReadingIsNotBelieved;
+      procedure TestTheFunctionKeysWindowIsNeverShrunk;
+      procedure TestTheCapNeverGoesBelowTheFloor;
+      procedure TestTheFloorNeverGrowsASmallWindow;
+      procedure TestAOnePixelSavedSizeIsNotPlausible;
    public
       procedure RunAllTests; override;
    end;
@@ -227,8 +233,90 @@ begin
    CheckEquals(1, h, 'height floored at 1');
 end;
 
+procedure TTestWindowSnap.TestANonsenseFrameReadingIsNotBelieved;
+begin
+   (* What ClientOrigin gave for the Function keys window before it was
+     shown: a 257 px side and a 662 px title band. *)
+   CheckFalse(FrameReadingIsBelievable(257, 662, 32, 160), 'the VM reading is nonsense');
+   CheckTrue(FrameReadingIsBelievable(8, 31, 32, 160), 'a Windows 11 frame');
+   CheckTrue(FrameReadingIsBelievable(3, 26, 32, 160), 'a dialog frame (Edit QSO, measured)');
+   CheckTrue(FrameReadingIsBelievable(0, 0, 32, 160), 'no frame at all (NO CAPTION)');
+   CheckFalse(FrameReadingIsBelievable(-1, 30, 32, 160), 'a negative side');
+   CheckFalse(FrameReadingIsBelievable(8, 4, 32, 160), 'a title band thinner than the side');
+end;
+
+procedure TTestWindowSnap.TestTheFunctionKeysWindowIsNeverShrunk;
+var
+   w, h, side, titleBand: integer;
+begin
+   (* 782x70 under the main window, 1280x752 work area. The bad reading is
+     not believed, so the typical frame (8 a side, 31 title) is used, and the
+     window fits: it is not resized at all. *)
+   side := 257;
+   titleBand := 662;
+   if not FrameReadingIsBelievable(side, titleBand, 32, 160) then
+      begin
+      side := 8;
+      titleBand := 31;
+      end;
+   w := 782;
+   h := 70;
+   CapWindowSizeToWorkArea(w, h, 2 * side, titleBand + side, 1280, 752, 100, 40);
+   CheckEquals(782, w, 'Function keys keeps its width');
+   CheckEquals(70, h, 'Function keys keeps its height');
+end;
+
+procedure TTestWindowSnap.TestTheCapNeverGoesBelowTheFloor;
+var
+   w, h: integer;
+begin
+   (* Even handed a frame larger than the work area, a window is never cut
+     below its floor -- here the Rotator's Constraints, 552x376. *)
+   w := 552;
+   h := 376;
+   CapWindowSizeToWorkArea(w, h, 514, 919, 1280, 752, 552, 376);
+   CheckEquals(552, w, 'width held at the floor');
+   CheckEquals(376, h, 'height held at the floor');
+
+   (* A work area smaller than the floor: the window stays at the floor (the
+     slide then keeps its top edge on screen). *)
+   w := 900;
+   h := 900;
+   CapWindowSizeToWorkArea(w, h, 16, 39, 500, 300, 552, 376);
+   CheckEquals(552, w, 'a tiny work area caps the width at the floor');
+   CheckEquals(376, h, 'a tiny work area caps the height at the floor');
+end;
+
+procedure TTestWindowSnap.TestTheFloorNeverGrowsASmallWindow;
+var
+   w, h: integer;
+begin
+   (* The floor is a limit on shrinking, not a minimum size: a window
+     already smaller than it keeps its own size. *)
+   w := 60;
+   h := 30;
+   CapWindowSizeToWorkArea(w, h, 2000, 2000, 1280, 752, 100, 40);
+   CheckEquals(60, w, 'a narrow window is not widened');
+   CheckEquals(30, h, 'a short window is not heightened');
+end;
+
+procedure TTestWindowSnap.TestAOnePixelSavedSizeIsNotPlausible;
+begin
+   CheckFalse(SavedWindowSizeIsPlausible(766, 1), 'the 1 px high Function keys save');
+   CheckFalse(SavedWindowSizeIsPlausible(1, 300), 'a 1 px wide save');
+   CheckTrue(SavedWindowSizeIsPlausible(782, 70), 'the Function keys window as it should be');
+   CheckTrue(SavedWindowSizeIsPlausible(600, 40), 'the Function keys designed size');
+   CheckTrue(SavedWindowSizeIsPlausible(PLAUSIBLE_WINDOW_MIN_WIDTH,
+                                        PLAUSIBLE_WINDOW_MIN_HEIGHT), 'the boundary is plausible');
+end;
+
 procedure TTestWindowSnap.RunAllTests;
 begin
+   TestANonsenseFrameReadingIsNotBelieved;
+   TestTheFunctionKeysWindowIsNeverShrunk;
+   TestTheCapNeverGoesBelowTheFloor;
+   TestTheFloorNeverGrowsASmallWindow;
+   TestAOnePixelSavedSizeIsNotPlausible;
    TestAWindowThatFitsIsNotResized;
    TestATallWindowIsCappedWithItsFrame;
    TestAWideWindowIsCappedWithItsFrame;

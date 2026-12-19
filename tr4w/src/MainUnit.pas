@@ -1007,6 +1007,7 @@ uses
   uLCLFormHelpers,   (* ColumnWidthsPending / FlushColumnWidths -- the grid
                         column widths ride the layout autosave (issue 234) *)
   uAltDragMove,      // EnableAltDragMove -- NO CAPTION's way to move a window
+  uWindowSnap,       // SavedWindowSizeIsPlausible -- OpenTR4WWindow (issue 492)
   uWSJTXState,       // the state the WSJT-X indicator paints from
   uN1MMLogListener,  // N1MMLogListenerShutdown -- issue 45
   uRadioState,      // TXInhibitAlert -- the PTT indicator's alert (issue #97)
@@ -8490,7 +8491,26 @@ begin
     call that failed quietly underneath it. *)
   if lclForm <> nil then
      begin
-     lclForm.BoundsRect := tr4w_WindowsArray[ID].WndRect;
+     (* A SAVED SIZE NO ONE CHOSE IS NOT RESTORED (issue 492): a build of
+       that fix saved the Function keys window 1 px high, and every start
+       after it reopened that way. The position is kept; the size stays the
+       form's own. *)
+     if SavedWindowSizeIsPlausible(
+           tr4w_WindowsArray[ID].WndRect.Right - tr4w_WindowsArray[ID].WndRect.Left,
+           tr4w_WindowsArray[ID].WndRect.Bottom - tr4w_WindowsArray[ID].WndRect.Top) then
+        begin
+        lclForm.BoundsRect := tr4w_WindowsArray[ID].WndRect;
+        end
+     else
+        begin
+        logger.Warn('[Layout] %s: saved size %dx%d is not plausible -- opening ' +
+                    'at its designed size', [WindowNames[ID],
+                    tr4w_WindowsArray[ID].WndRect.Right - tr4w_WindowsArray[ID].WndRect.Left,
+                    tr4w_WindowsArray[ID].WndRect.Bottom - tr4w_WindowsArray[ID].WndRect.Top]);
+        lclForm.SetBounds(tr4w_WindowsArray[ID].WndRect.Left,
+                          tr4w_WindowsArray[ID].WndRect.Top,
+                          lclForm.Width, lclForm.Height);
+        end;
      (* AND INSIDE THE WORK AREA (issue 492). EnsureRectOnScreen judged the
        SAVED rect, rescues only one with almost nothing showing, and ran
        before the form's Constraints grew it: the Rotator's 220x200 default

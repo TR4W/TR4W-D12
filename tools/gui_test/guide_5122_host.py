@@ -25,7 +25,8 @@ def main():
    parser.add_argument("--python", default=GUEST_PYTHON)
    parser.add_argument("--output", type=Path, default=Path("build-out/gui-regression"))
    parser.add_argument("--phase", default="bench-guide5122-log",
-      choices=["bench-guide5122-log", "bench-guide5122-wizard"])
+      choices=["bench-guide5122-log", "bench-guide5122-wizard", "bench-win492-open",
+         "bench-win492-recheck"])
    args = parser.parse_args()
    args.k4_settings = None
    identifier = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S") + "-" + uuid.uuid4().hex[:6]

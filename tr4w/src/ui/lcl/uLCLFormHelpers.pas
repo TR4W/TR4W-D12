@@ -1083,53 +1083,58 @@ end;
 
 procedure FitFormToWorkArea(const aForm: TCustomForm; aMonitor: TMonitor);
 const
-   (* What the frame, title bar and menu add around the LCL's Width/Height
-     when they cannot be measured (no window yet). An allowance, not a
-     measurement -- the one issue 465 used -- generous enough that a form
-     capped with it shows its title bar AND its bottom buttons. *)
-   FRAME_ALLOWANCE_W = 40;
-   FRAME_ALLOWANCE_H = 100;
+   (* A WINDOWS 10/11 FRAME AT 96 DPI: about 8 px a side (mostly the invisible
+     resize border) and a 31 px title band. Used when the frame cannot be
+     measured -- the window is not on screen yet, or the reading is not
+     believable -- for judging AND for capping, so a window that really fits
+     is never shrunk on a guess (issue 492). If the real frame is larger,
+     MakeFullyVisible, which reads the real window rectangle, still keeps the
+     top edge on screen. *)
+   TYPICAL_SIDE_96  = 8;
+   TYPICAL_TITLE_96 = 31;
+   (* The most a believable reading may be, at 96 DPI: a thick side frame,
+     and a title bar with a menu bar and a wrapped menu row under it. *)
+   MAX_SIDE_96  = 32;
+   MAX_TITLE_96 = 160;
+   (* No cap goes below this (or below the form's own Constraints). *)
+   FLOOR_W = 100;
+   FLOOR_H = 40;
 var
    mon: TMonitor;
-   work, outer, judged: TRect;
-   frameW, frameH, side, titleBand, w, h: integer;
+   work, outer, judged, before: TRect;
+   frameW, frameH, side, titleBand, w, h, floorW, floorH: integer;
    measured: boolean;
-   before: TRect;
 begin
    if (aForm = nil) or (aForm.WindowState <> wsNormal) then
       begin
       Exit;
       end;
 
-   (* A WINDOW TO MEASURE. A first open (OpenTR4WWindow) or a restore from a
-     constructor has none yet, and the allowance below would then cap a window
-     that really fits. MakeFullyVisible creates it anyway. *)
-   aForm.HandleNeeded;
-
-   (* THE REAL FRAME, WHEN THERE IS A WINDOW TO ASK. ClientOrigin is where the
-     client area starts on the screen, so its distance from Left is one side of
-     the frame and from Top the title bar (and menu) plus the top edge. The
-     bottom edge is taken as one side. A frameless form (NO CAPTION) reads
-     0 and 0, which is right; a negative reading is not believed. *)
-   frameW := FRAME_ALLOWANCE_W;
-   frameH := FRAME_ALLOWANCE_H;
-   side := 0;
+   (* THE REAL FRAME, ONLY FROM A WINDOW THAT IS SHOWING. ClientOrigin is where
+     the client area starts on the screen, so its distance from Left is one
+     side of the frame and from Top the title bar (and menu) plus the top
+     edge; the bottom edge is taken as one side. Before the window is shown
+     its native position need not be the LCL's, and the reading is nonsense
+     (issue 492: a 514x919 frame for the Function keys window, which then cut
+     it to 1 px high). A frameless form (NO CAPTION) reads 0 and 0, which is
+     believed. *)
    measured := False;
-   if aForm.HandleAllocated then
+   side := aForm.Scale96ToScreen(TYPICAL_SIDE_96);
+   titleBand := aForm.Scale96ToScreen(TYPICAL_TITLE_96);
+   if aForm.Visible and aForm.HandleAllocated then
       begin
-      side := aForm.ClientOrigin.X - aForm.Left;
-      titleBand := aForm.ClientOrigin.Y - aForm.Top;
-      if (side >= 0) and (titleBand >= side) then
+      w := aForm.ClientOrigin.X - aForm.Left;
+      h := aForm.ClientOrigin.Y - aForm.Top;
+      if FrameReadingIsBelievable(w, h, aForm.Scale96ToScreen(MAX_SIDE_96),
+                                  aForm.Scale96ToScreen(MAX_TITLE_96)) then
          begin
-         frameW := 2 * side;
-         frameH := titleBand + side;
+         side := w;
+         titleBand := h;
          measured := True;
-         end
-      else
-         begin
-         side := 0;
          end;
       end;
+   frameW := 2 * side;
+   frameH := titleBand + side;
 
    outer := Rect(aForm.Left, aForm.Top,
                  aForm.Left + aForm.Width  + frameW,
@@ -1158,19 +1163,32 @@ begin
       Exit;
       end;
 
+   (* SHRINK ONLY A WINDOW LARGER THAN THE WORK AREA, never below its own
+     Constraints or the floor; one that fits is only moved. *)
    work := mon.WorkareaRect;
+   floorW := aForm.Constraints.MinWidth;
+   if floorW <= 0 then
+      begin
+      floorW := FLOOR_W;
+      end;
+   floorH := aForm.Constraints.MinHeight;
+   if floorH <= 0 then
+      begin
+      floorH := FLOOR_H;
+      end;
    w := aForm.Width;
    h := aForm.Height;
    CapWindowSizeToWorkArea(w, h, frameW, frameH,
-                           work.Right - work.Left, work.Bottom - work.Top);
+                           work.Right - work.Left, work.Bottom - work.Top,
+                           floorW, floorH);
    if (w <> aForm.Width) or (h <> aForm.Height) then
       begin
       aForm.SetBounds(aForm.Left, aForm.Top, w, h);
       end;
 
    (* The LCL's own slide, which reads the real window rectangle. Where the
-     form's Constraints keep it taller than the work area, the top edge wins:
-     the title bar stays reachable. *)
+     window stays taller than the work area, the top edge wins: the title bar
+     stays reachable. *)
    aForm.MakeFullyVisible(mon, True);
 
    if (logger <> nil) and (not EqualRect(before, aForm.BoundsRect)) then
@@ -1181,9 +1199,10 @@ begin
                    before.Left, before.Top, before.Right - before.Left,
                    before.Bottom - before.Top,
                    aForm.Left, aForm.Top, aForm.Width, aForm.Height,
-                   frameW, frameH, BoolToStr(measured, 'measured', 'allowance')]);
+                   frameW, frameH, BoolToStr(measured, 'measured', 'typical')]);
       end;
 end;
+
 function ShowModalOverWin32Parent(const aForm: TCustomForm): integer;
 begin
    // EVERY MODAL COMES THROUGH HERE, which is why ownership is applied here
@@ -2744,8 +2763,18 @@ begin
          end;
 
       aForm.Position := poDesigned;
-      aForm.SetBounds(saved.Left, saved.Top,
-                      saved.Right - saved.Left, saved.Bottom - saved.Top);
+      (* A size no one chose (issue 492's 1 px high window) is damage: the
+        position is kept, the size stays the designed one. *)
+      if SavedWindowSizeIsPlausible(saved.Right - saved.Left,
+                                    saved.Bottom - saved.Top) then
+         begin
+         aForm.SetBounds(saved.Left, saved.Top,
+                         saved.Right - saved.Left, saved.Bottom - saved.Top);
+         end
+      else
+         begin
+         aForm.SetBounds(saved.Left, saved.Top, aForm.Width, aForm.Height);
+         end;
       (* ANY overlap with the desktop is restored, so a rect saved on a larger
         screen, or one the form's Constraints have since grown, can still hang
         off an edge (issue 492). *)

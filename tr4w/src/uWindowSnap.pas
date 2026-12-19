@@ -55,39 +55,89 @@ procedure SnapWindowToEdges(var aLeft: integer; var aTop: integer;
   aWidth/aHeight are the FORM's size as the LCL holds it -- the client, on
   Windows -- and aFrameWidth/aFrameHeight what the window adds around it
   (frame, title bar, menu bar). Each is reduced, in place, only when the
-  whole window would not fit the work area; never below 1. Position is not
-  this routine's business: TCustomForm.MakeFullyVisible slides the window
-  inside the work area once its size can fit there. *)
+  whole window would not fit the work area. A window that fits is NEVER
+  resized: only its position can be wrong, and that is not this routine's
+  business -- TCustomForm.MakeFullyVisible slides it inside the work area.
+
+  NEVER A SLIVER (issue 492, the Function keys window cut to 1 px high): the
+  result is never below the smaller of the window's own size and the floor
+  (aMinWidth/aMinHeight -- the form's Constraints, or a fixed floor). Where the
+  work area is smaller than that, the window stays taller than it and the
+  slide keeps the top edge, so the title bar stays reachable. *)
 procedure CapWindowSizeToWorkArea(var aWidth: integer; var aHeight: integer;
                                   const aFrameWidth: integer;
                                   const aFrameHeight: integer;
                                   const aWorkWidth: integer;
-                                  const aWorkHeight: integer);
+                                  const aWorkHeight: integer;
+                                  const aMinWidth: integer = 1;
+                                  const aMinHeight: integer = 1);
+
+(* IS A MEASURED WINDOW FRAME BELIEVABLE? aSide is the distance from the
+  window's left edge to its client area, aTitleBand from its top edge (title
+  bar, menu and top border). A real frame is small: 0 (no frame) up to aMaxSide
+  at the side, and a title band at least as thick as the side and at most
+  aMaxTitle. A reading taken before the window is really where the LCL says
+  it is gives nonsense -- 257 and 662 for the Function keys window on the GUI
+  VM, issue 492 -- and is not believed. *)
+function FrameReadingIsBelievable(const aSide: integer; const aTitleBand: integer;
+                                  const aMaxSide: integer;
+                                  const aMaxTitle: integer): boolean;
+
+const
+   (* A saved window size smaller than this is not a size anyone chose: it is
+     damage (the 1 px high Function keys window a build of issue 492 saved),
+     and the window opens at its designed size instead. Client pixels. *)
+   PLAUSIBLE_WINDOW_MIN_WIDTH  = 50;
+   PLAUSIBLE_WINDOW_MIN_HEIGHT = 20;
+
+function SavedWindowSizeIsPlausible(const aWidth: integer;
+                                    const aHeight: integer): boolean;
 
 implementation
 
+uses
+   Math;   (* Min, Max -- the RTL's, no LCL *)
+
+function FrameReadingIsBelievable(const aSide: integer; const aTitleBand: integer;
+                                  const aMaxSide: integer;
+                                  const aMaxTitle: integer): boolean;
+begin
+   Result := (aSide >= 0)          and
+             (aSide <= aMaxSide)   and
+             (aTitleBand >= aSide) and
+             (aTitleBand <= aMaxTitle);
+end;
+
+function SavedWindowSizeIsPlausible(const aWidth: integer;
+                                    const aHeight: integer): boolean;
+begin
+   Result := (aWidth  >= PLAUSIBLE_WINDOW_MIN_WIDTH) and
+             (aHeight >= PLAUSIBLE_WINDOW_MIN_HEIGHT);
+end;
+
 procedure CapWindowSizeToWorkArea(var aWidth: integer; var aHeight: integer;
                                   const aFrameWidth: integer;
                                   const aFrameHeight: integer;
                                   const aWorkWidth: integer;
-                                  const aWorkHeight: integer);
+                                  const aWorkHeight: integer;
+                                  const aMinWidth: integer;
+                                  const aMinHeight: integer);
+var
+   floorW, floorH: integer;
 begin
+   (* The floor never GROWS a window: a window already smaller than it keeps
+     its own size. *)
+   floorW := Max(1, Min(aWidth, aMinWidth));
+   floorH := Max(1, Min(aHeight, aMinHeight));
+
    if aWidth + aFrameWidth > aWorkWidth then
       begin
-      aWidth := aWorkWidth - aFrameWidth;
-      end;
-   if aWidth < 1 then
-      begin
-      aWidth := 1;
+      aWidth := Max(floorW, aWorkWidth - aFrameWidth);
       end;
 
    if aHeight + aFrameHeight > aWorkHeight then
       begin
-      aHeight := aWorkHeight - aFrameHeight;
-      end;
-   if aHeight < 1 then
-      begin
-      aHeight := 1;
+      aHeight := Max(floorH, aWorkHeight - aFrameHeight);
       end;
 end;
 

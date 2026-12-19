@@ -84,6 +84,7 @@ def main():
        # Capture-only modules (slide screenshots), not regression cases.
        str(source / "bench_wfd_slides.py"), str(source / "bench_upgrade_slides.py"),
        str(source / "bench_backup_mult_slides.py"), str(source / "bench_guide_5122.py"),
+       str(source / "bench_win492.py"), str(source / "bench_win492b.py"),
        str(source / "fixture_data.py"), str(source / "adif_fixtures.py"), str(source / "bench_import.py"),
        str(source / "bench_locked.py"),
        str(source / "bench_search.py"), str(source / "visual_assert.py"),

@@ -52,6 +52,14 @@ def run(root, run_name, phase):
       # 5.1.22 user-guide captures (bench_guide_5122.py); launches itself.
       from bench_guide_5122 import run as capture_guide
       return capture_guide(root, run_name, output, journal, phase)
+   if phase == "bench-win492-open":
+      # Issue 492 retest: windows open inside the work area; launches itself.
+      from bench_win492 import run as check_win492
+      return check_win492(root, run_name, output, journal, phase)
+   if phase == "bench-win492-recheck":
+      # Issue 492 recheck after the Function keys fix; launches itself.
+      from bench_win492b import run as recheck_win492
+      return recheck_win492(root, run_name, output, journal, phase)
    if phase.startswith(("bench-wizard-", "bench-install-")):
       # Launches itself: three of its phases start with NO settings file.
       from bench_setup_wizard import run as check_wizard

@@ -86,4 +86,6 @@ SCENARIOS = (
    "bench-upgrade-regclear",
    # 5.1.22 user-guide captures (bench_guide_5122.py); not a regression case.
    "bench-guide5122-log", "bench-guide5122-wizard",
+   # Issue 492: Edit QSO and Rotator open inside the work area (bench_win492.py).
+   "bench-win492-open", "bench-win492-recheck",
 )
