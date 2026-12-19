@@ -3964,7 +3964,7 @@ msgstr ""
 #: tprefsform.lblmmttyhint.caption
 #, fuzzy
 #| msgid "The full path to MMTTY.EXE.  TR4W starts it for RTTY and talks to it directly."
-msgid "The full path to the program of the selected digital engine: MMTTY.EXE or fldigi.  TR4W starts it when the MMTTY window opens."
+msgid "The full path to the program of the selected digital engine: MMTTY (Windows) or fldigi.  TR4W starts it when the Digital window opens."
 msgstr ""
 
 #: tprefsform.lblmp3heading.caption

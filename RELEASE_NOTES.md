@@ -48,6 +48,13 @@ user-facing — no file paths or source-level jargon.
 
 ## 5.1.x — December 2026
 
+### 5.1.22 (2026-12-18) - NY4I
+
+- Includes everything listed under 5.1.21 and 5.1.20 below. Both were never published: a second
+  internal translation-catalogue check (a caption's wording had changed with no matching catalogue
+  update) was still failing the Windows build after 5.1.21's first fix, and is fixed here. Nothing
+  else changed.
+
 ### 5.1.21 (2026-12-18) - NY4I
 
 - Includes everything listed under 5.1.20 below. 5.1.20 was never published: its Windows build

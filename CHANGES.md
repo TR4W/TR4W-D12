@@ -41,6 +41,20 @@ rename this "## Unreleased" to "### X.X.X (YYYY-MM-DD) — HANDLE", move it unde
 appropriate month group below, and bump tr4w/src/Version.pas to match.
 -->
 
+### 5.1.22 (2026-12-18) - NY4I
+
+Includes everything under 5.1.21 and 5.1.20 below; both tags were built and failed, and neither is
+moved. 5.1.21 fixed the missing-entry failure but left `Lint-LFMCatalogue`'s OTHER check still
+over its ceiling: `tprefsform.lblmmttyhint.caption`'s English changed again in the same MMTTY
+commit (`"...MMTTY.EXE or fldigi...the MMTTY window opens."` -> `"...MMTTY (Windows) or
+fldigi...the Digital window opens."`), on top of an earlier rewording already carried as a `#|`
+comment, pushing the reworded-caption count to 10 against `$REWORDED_CEILING = 9`. Fixed per
+`docs/I18N_TOOLS.md`'s "A REWORDED caption" procedure: rewrote the `msgid` in place across all 21
+catalogues (a one-off script using `pofile.read_po`/`write_po`, matched by the entry's `#:` ref,
+verified against the exact old text first) -- safe here because every one of the 21 `msgstr`s was
+still empty, so no translation was lost. `lfm_harvest.py --check` now reports exactly 9, matching
+the ceiling.
+
 ### 5.1.21 (2026-12-18) - NY4I
 
 Includes everything under 5.1.20 below; the `v5.1.20` tag was built and failed one lint
