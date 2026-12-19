@@ -3125,59 +3125,35 @@ end;
 // resolution lowered).  TR4W restores saved rects verbatim, so such a window
 // comes back unreachable.  Validate a rect against the CURRENT monitor layout
 // and, if it is not meaningfully visible, clamp/recenter it onto the nearest
-// monitor's work area (taskbar excluded).  Plain USER32 multi-monitor API --
-// Delphi 7 / Win32 safe, no VCL.  The multi-monitor API is imported directly
-// from user32 because this project's Windows unit does not surface it.
-const
-  TR4W_MONITOR_DEFAULTTONEAREST = $00000002;
+// monitor's work area (taskbar excluded).
 
-type
-  TTR4WMonitorInfo = record
-    cbSize: DWORD;
-    rcMonitor: TRect;
-    rcWork: TRect;
-    dwFlags: DWORD;
-  end;
+(* THE NEAREST MONITOR'S WORK AREA, FROM THE LCL (issue 492, 2026-12-19).
 
-(* GATED, AND THE FALLBACK IS AN EXISTING BRANCH RATHER THAN A NEW ONE
-  (2026-09-08). These two are `external 'user32.dll'`, which does not stop a
-  unit COMPILING off Windows -- an import is resolved at LINK time -- so they
-  were invisible to the per-unit probe and surfaced only when the whole program
-  was linked: "ld.bfd: cannot find -luser32.dll".
+  This was two `external 'user32.dll'` imports (MonitorFromRect and
+  GetMonitorInfoA) with off-Windows stubs that always answered "cannot
+  validate", so on Linux and macOS a saved rectangle on a monitor that was gone
+  was restored where nobody could reach it. Screen.MonitorFromRect is the LCL's
+  own answer on every widget set (on Win32 it is the same user32 call
+  underneath), and TMonitor.WorkareaRect excludes the taskbar / dock / panels.
 
-  Both callers, RectIsOnScreen and EnsureRectOnScreen, ALREADY have a
-  "GetMonitorInfo failed -> leave the saved rect alone" path, written for a real
-  Windows failure. Off Windows that same path is taken, so the fallback is
-  behaviour this program has always had rather than something invented here.
-  Window placement is a path NY4I has already had one bug in (issue #739, and
-  the function-key bar relocating to the corner every restart), so reusing the
-  tested branch is worth more than saving a few lines.
-
-  THE PORTABLE REPLACEMENT EXISTS AND IS NOT A GATE: the LCL's
-  Screen.MonitorFromRect returns a TMonitor with a WorkareaRect, on every
-  platform, which is exactly what these two are for. Doing it here would mean
-  changing placement behaviour in the same commit that makes the program link,
-  and those are two different risks. Repoint it separately. *)
-{$IFDEF WINDOWS}
-function tr4wMonitorFromRect(lprc: PRect; dwFlags: DWORD): Cardinal; stdcall;
-  external 'user32.dll' name 'MonitorFromRect';
-function tr4wGetMonitorInfo(hMonitor: Cardinal;
-  var lpmi: TTR4WMonitorInfo): BOOL; stdcall;
-  external 'user32.dll' name 'GetMonitorInfoA';
-{$ELSE}
-(* The off-Windows stand-ins. GetMonitorInfo returning False is the documented
-  "cannot validate" answer both callers already handle. *)
-function tr4wMonitorFromRect(lprc: PRect; dwFlags: DWORD): Cardinal;
+  False means "cannot validate" -- no monitor, or a work area the widget set
+  could not read (GetWorkareaRect answers an empty rect then). Both callers
+  leave the saved rectangle alone in that case, as they always did. *)
+function NearestWorkArea(const R: TRect; out aWork: TRect): boolean;
+var
+   mon: TMonitor;
 begin
-   Result := 0;
+   aWork := Rect(0, 0, 0, 0);
+   mon := Screen.MonitorFromRect(R, mdNearest);
+   if mon = nil then
+      begin
+      Result := False;
+      Exit;
+      end;
+   aWork := mon.WorkareaRect;
+   Result := (aWork.Right > aWork.Left) and
+             (aWork.Bottom > aWork.Top);
 end;
-
-function tr4wGetMonitorInfo(hMonitor: Cardinal;
-  var lpmi: TTR4WMonitorInfo): BOOL;
-begin
-   Result := False;
-end;
-{$ENDIF}
 
 type
   TRelocInfo = record
@@ -3401,8 +3377,7 @@ const
    MIN_VISIBLE_W = 100;
    MIN_VISIBLE_H = 60;
 var
-   Mon: Cardinal;
-   MI: TTR4WMonitorInfo;
+   work: TRect;
    Inter: TRect;
 begin
    if (R.Right - R.Left <= 0) or
@@ -3411,9 +3386,7 @@ begin
       Result := False;
       Exit;
       end;
-   Mon := tr4wMonitorFromRect(@R, TR4W_MONITOR_DEFAULTTONEAREST);
-   MI.cbSize := SizeOf(MI);
-   if not tr4wGetMonitorInfo(Mon, MI) then
+   if not NearestWorkArea(R, work) then
       begin
       Result := True;   // can't validate -> treat as on-screen and leave it alone
       Exit;
@@ -3428,7 +3401,7 @@ begin
 
      The question is VISIBILITY, not size: a 780x38 window with all 780x38 on
      the work area is fully visible and must be left alone. }
-   Result := IntersectRect(Inter, R, MI.rcWork) and
+   Result := IntersectRect(Inter, R, work) and
              ((Inter.Right - Inter.Left) >=
                 Min(MIN_VISIBLE_W, R.Right - R.Left)) and
              ((Inter.Bottom - Inter.Top) >=
@@ -3455,8 +3428,7 @@ const
    CASCADE_STEP = 26;
 var
    R: TRect;
-   Mon: Cardinal;
-   MI: TTR4WMonitorInfo;
+   work: TRect;
    W : integer;
    H : integer;
    ofs: integer;
@@ -3473,13 +3445,11 @@ begin
       end;
 
    // Nearest monitor -- works even when the rect is entirely off-screen.
-   Mon := tr4wMonitorFromRect(@R, TR4W_MONITOR_DEFAULTTONEAREST);
-   MI.cbSize := SizeOf(MI);
-   if not tr4wGetMonitorInfo(Mon, MI) then
+   if not NearestWorkArea(R, work) then
       begin
       if logger.IsTraceEnabled then
          begin
-         logger.Trace('[EnsureRect] %s (idx=%d) GetMonitorInfo FAILED -> keep saved',
+         logger.Trace('[EnsureRect] %s (idx=%d) no monitor work area -> keep saved',
                       [WindowNames[Idx], Ord(Idx)]);
          end;
       Exit;  // Can't validate -- leave the saved rect untouched.
@@ -3494,10 +3464,10 @@ begin
                     ,R.Top
                     ,R.Right
                     ,R.Bottom
-                    ,MI.rcWork.Left
-                    ,MI.rcWork.Top
-                    ,MI.rcWork.Right
-                    ,MI.rcWork.Bottom
+                    ,work.Left
+                    ,work.Top
+                    ,work.Right
+                    ,work.Bottom
                    ]);
       end;
 
@@ -3517,34 +3487,34 @@ begin
    // Not visible: remember the original (R is still pristine here), then clamp the
    // size to the work area and move fully inside it with a per-window cascade offset.
    RelocState[Idx].OrigRect := R;
-   if W > (MI.rcWork.Right - MI.rcWork.Left) then
+   if W > (work.Right - work.Left) then
       begin
-      W := MI.rcWork.Right - MI.rcWork.Left;
+      W := work.Right - work.Left;
       end;
-   if H > (MI.rcWork.Bottom - MI.rcWork.Top) then
+   if H > (work.Bottom - work.Top) then
       begin
-      H := MI.rcWork.Bottom - MI.rcWork.Top;
+      H := work.Bottom - work.Top;
       end;
 
    ofs := CascadeIndex * CASCADE_STEP;
-   R.Left := MI.rcWork.Left + EDGE_MARGIN + ofs;
-   R.Top := MI.rcWork.Top + EDGE_MARGIN + ofs;
+   R.Left := work.Left + EDGE_MARGIN + ofs;
+   R.Top := work.Top + EDGE_MARGIN + ofs;
    // Keep it fully on the work area (also pulls the cascade tail back from edges).
-   if R.Left + W > MI.rcWork.Right then
+   if R.Left + W > work.Right then
       begin
-      R.Left := MI.rcWork.Right - W;
+      R.Left := work.Right - W;
       end;
-   if R.Top + H > MI.rcWork.Bottom then
+   if R.Top + H > work.Bottom then
       begin
-      R.Top := MI.rcWork.Bottom - H;
+      R.Top := work.Bottom - H;
       end;
-   if R.Left < MI.rcWork.Left then
+   if R.Left < work.Left then
       begin
-      R.Left := MI.rcWork.Left;
+      R.Left := work.Left;
       end;
-   if R.Top < MI.rcWork.Top then
+   if R.Top < work.Top then
       begin
-      R.Top := MI.rcWork.Top;
+      R.Top := work.Top;
       end;
    R.Right := R.Left + W;
    R.Bottom := R.Top + H;

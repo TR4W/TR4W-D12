@@ -11,6 +11,7 @@ Built and unit-tested (`uTestWindowSnap`, 5 new cases); NOT SEEN ON SCREEN until
 - [ ] **NO CAPTION on.** Frameless windows still open fully on screen.
 - [ ] **Export dialogs (issue 483).** ADIF, Cabrillo and EDI exports open with the title bar on screen on SM6FPC's screen size and scaling.
 - [ ] **gtk2 and cocoa.** Same checks; the frame measurement from `ClientOrigin` is unproven there. An `(allowance)` tag in the `[Display]` line means it could not be measured.
+- [ ] **Saved window on an absent monitor, gtk2 and cocoa (2026-12-19).** `EnsureRectOnScreen` now asks `Screen.MonitorFromRect` instead of user32, so off Windows it relocates for the first time. Save a layout with a tool window on a second monitor (or edit `tr4w.pos` to put one at x=5000), start TR4W: an Info `[EnsureRect] <window> ... RELOCATED to (...)` line and the window in the top-left of the work area, below any top panel / menu bar. A window that is on screen must NOT move (Trace `... KEPT`). Windows: same check, behaviour should be unchanged.
 
 ## Added 2026-12-17 -- MMTTY REMOTE MODE: the window, the handshake, the shared memory (integrations, settings-config)
 
