@@ -48,6 +48,12 @@ user-facing — no file paths or source-level jargon.
 
 ## 5.1.x — December 2026
 
+### 5.1.21 (2026-12-18) - NY4I
+
+- Includes everything listed under 5.1.20 below. 5.1.20 was never published: its Windows build
+  failed one internal translation-catalogue check (a new Digital-interface heading had no entry),
+  which is fixed here. Nothing else changed.
+
 ### 5.1.20 (2026-12-18) - NY4I
 
 #### CW

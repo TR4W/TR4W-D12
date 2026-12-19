@@ -14901,3 +14901,8 @@ msgstr ""
 #, fuzzy
 msgid "MMTTY is already running, and TR4W did not start it, so TR4W cannot connect to it. Close that MMTTY, then open the Digital window again."
 msgstr ""
+
+#: tprefsform.lblmmttyheading.caption
+#, fuzzy
+msgid "Digital interface"
+msgstr ""

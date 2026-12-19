@@ -41,6 +41,14 @@ rename this "## Unreleased" to "### X.X.X (YYYY-MM-DD) — HANDLE", move it unde
 appropriate month group below, and bump tr4w/src/Version.pas to match.
 -->
 
+### 5.1.21 (2026-12-18) - NY4I
+
+Includes everything under 5.1.20 below; the `v5.1.20` tag was built and failed one lint
+(`Lint-LFMCatalogue`: `tprefsform.lblmmttyheading.caption` "Digital interface", added by the
+MMTTY remote-engine link commit below, had no entry in any of the 21 `.po` catalogues). Fixed with
+the lint's own documented additive fix (`tools/i18n/lfm_harvest.py` + `po_merge.py --add-only`,
+never `pas2po`); no release was ever created for `v5.1.20`, so it is not moved.
+
 ### 5.1.20 (2026-12-18) - NY4I
 
 #### CW keying (`src/trdos/logk1ea.pas`, CW timing CSV) — Issue #487 open
