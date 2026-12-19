@@ -2430,28 +2430,22 @@ begin
 
    for i := 0 to High(rendered) do
       begin
-      // A SETTING THAT HAS MOVED TO JSON IS NOT WRITTEN HERE.
-      //
-      // csJSON means the ini row is inert: CheckCommand accepts it so an old
-      // config does not error, and then does nothing with it.  Emitting such
-      // a key would write a value into a file nothing reads -- which is worse
-      // than useless, because the next person to open the ini sees it and
-      // takes it for the system of record.
-      //
-      // Asking the row rather than maintaining a second list is the point
-      // (NY4I): migrating a setting becomes "add the direct applier, flip the
-      // row to csJSON", and this writer follows automatically.  A hand-removed
-      // Emit is a second place to keep in step, and it will not be.
+      (* NOTHING IN THIS LOOP WRITES A FILE.  Each rendered key is applied to
+        the live program and nothing else; the radio's system of record is the
+        radio library in settings/tr4w.json, which this loop only reads.
+
+        A key whose system of record is settings/tr4w.json (CommandIsJSONOwned:
+        a radio, keyer or cluster library name, a store's name, or a name the
+        settings object owns) goes to its DIRECT APPLIER.  CheckCommand only
+        accepts such a name and does nothing with it, so without the applier
+        the value would be stored in JSON, shown in Preferences, and never
+        configure anything.
+
+        Asking the one question rather than keeping a second list is the
+        point (NY4I): a name that moves to JSON is followed here
+        automatically. *)
       if CommandIsJSONOwned(rendered[i].Key) then
          begin
-         // ...but it still has to REACH THE PROGRAM.  Skipping the ini write is
-         // only half of the retirement: CheckCommand below is what moves a
-         // value into the live globals, and csJSON has just made it inert for
-         // this row.  Without the direct applier the setting would be stored
-         // perfectly in JSON, shown correctly in Preferences, and never
-         // actually configure anything.
-         logger.Debug('[ApplyProfile] %s is csJSON -- Preferences owns it, not the ini',
-                      [rendered[i].Key]);
          ApplyJSONOwnedRadioKey(aSlot, KeySuffix(rendered[i].Key),
                                 rendered[i].Value, rendered[i].Delete);
          Continue;
@@ -2459,22 +2453,13 @@ begin
 
       (* THE RENDERED STRINGS AS GIVEN (issue 302). They were copied into
         ShortStrings for CheckCommand, which takes strings now. *)
-      // VALIDATE FIRST, PERSIST SECOND.  CheckCommand is what actually moves the
-      // value into TR4W's globals; the ini write is only what makes it survive
-      // a restart.  The order used to be the other way round, so a value CFGCA
-      // REJECTED was still written to the operator's ini -- and the next
-      // startup stopped on it with "Invalid statement in config file".  That is
-      // not hypothetical: a cleared slot rendered RADIO TWO BAUD RATE=0, CFGCA
-      // refused it (it is ckArray), the warning was logged, the line was
-      // written anyway, and TR4W would not start (NY4I, 2026-08-08).
-      //
-      // A rejected key now leaves the ini untouched, so at worst the file keeps
-      // its previous value for that one key -- a stale line beats an unstartable
-      // program, and the warning still says the renderer and CFGCA have drifted.
+      (* ANY OTHER KEY goes through CheckCommand, which moves the value into
+        TR4W's globals.  A refusal changes nothing and is only logged: it says
+        the renderer and CheckCommand have drifted apart. *)
       accepted := CheckCommand(rendered[i].Key, rendered[i].Value);
       if not accepted then
          begin
-         logger.Warn('[ApplyRadioToSlot] CFGCA did not accept "%s" = "%s" -- NOT written to the ini',
+         logger.Warn('[ApplyRadioToSlot] CFGCA did not accept "%s" = "%s"',
                      [rendered[i].Key, rendered[i].Value]);
          end;
 
