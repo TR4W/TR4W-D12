@@ -1,6 +1,6 @@
 # Commands M–P
 
-Setting metadata was extracted from TR4W 5.1.0. The English help accompanying each setting may still need operator review. [Read the reference conventions](index.md) before editing settings.
+Setting metadata was extracted from TR4W 5.1.23. The English help accompanying each setting may still need operator review. [Read the reference conventions](index.md) before editing settings.
 
 ## MAIN CALLSIGN {#main-callsign}
 
@@ -21,8 +21,6 @@ Setting metadata was extracted from TR4W 5.1.0. The English help accompanying ea
 
     This exact name appears in the v4.01 manual contents.
 
-    Historical help default: NONE. This is not a verified current default.
-
 ## MAIN FONT {#main-font}
 
 | Detail | Current metadata |
@@ -41,8 +39,6 @@ Setting metadata was extracted from TR4W 5.1.0. The English help accompanying ea
     Settings model (`tr4w/src/uSettingsModel.pas`) · Inventory (`tr4w/docs/SETTINGS_INVENTORY.md`) · Current English help (`i18n/help_en.po`)
 
     This exact name appears in the v4.01 manual contents.
-
-    Historical help default: Arial. This is not a verified current default.
 
 ## MESSAGE ENABLE {#message-enable}
 
@@ -63,8 +59,6 @@ Setting metadata was extracted from TR4W 5.1.0. The English help accompanying ea
 
     This exact name appears in the v4.01 manual contents.
 
-    Historical help default: TRUE. This is not a verified current default.
-
 ## MINITOUR DURATION {#minitour-duration}
 
 | Detail | Current metadata |
@@ -83,8 +77,6 @@ Setting metadata was extracted from TR4W 5.1.0. The English help accompanying ea
     Settings model (`tr4w/src/uSettingsModel.pas`) · Inventory (`tr4w/docs/SETTINGS_INVENTORY.md`) · Current English help (`i18n/help_en.po`)
 
     This exact name appears in the v4.01 manual contents.
-
-    Historical help default: 0. This is not a verified current default.
 
 ## MISSINGCALLSIGNS FILE ENABLE {#missingcallsigns-file-enable}
 
@@ -105,29 +97,6 @@ Setting metadata was extracted from TR4W 5.1.0. The English help accompanying ea
 
     This exact name appears in the v4.01 manual contents.
 
-    Historical help default: FALSE. This is not a verified current default.
-
-## MMTTY ENGINE {#mmtty-engine}
-
-| Detail | Current metadata |
-| --- | --- |
-| Scope | Station |
-| Values | Text |
-| Initial value in constructor | Not extracted; see source |
-| Other accepted names | None listed |
-
-!!! quote "English settings help"
-    The path to the MMTTY program for working RTTY contests (experimental).
-
-??? info "Evidence and historical context"
-    Model path: `Settings.Mmtty.Engine`. Source type: `string`.
-
-    Settings model (`tr4w/src/uSettingsModel.pas`) · Inventory (`tr4w/docs/SETTINGS_INVENTORY.md`) · Current English help (`i18n/help_en.po`)
-
-    This exact name appears in the v4.01 manual contents.
-
-    Historical help default: NONE. This is not a verified current default.
-
 ## MODE {#mode}
 
 | Detail | Current metadata |
@@ -146,8 +115,6 @@ Setting metadata was extracted from TR4W 5.1.0. The English help accompanying ea
     Settings model (`tr4w/src/uSettingsModel.pas`) · Inventory (`tr4w/docs/SETTINGS_INVENTORY.md`) · Current English help (`i18n/help_en.po`)
 
     This exact name was not found in the extracted v4.01 contents; that does not establish when the feature was introduced.
-
-    Historical help default: CW. This is not a verified current default.
 
 ## MULT BY BAND {#mult-by-band}
 
@@ -168,8 +135,6 @@ Setting metadata was extracted from TR4W 5.1.0. The English help accompanying ea
 
     This exact name appears in the v4.01 manual contents.
 
-    Historical help default: FALSE. This is not a verified current default.
-
 ## MULT BY MODE {#mult-by-mode}
 
 | Detail | Current metadata |
@@ -188,8 +153,6 @@ Setting metadata was extracted from TR4W 5.1.0. The English help accompanying ea
     Settings model (`tr4w/src/uSettingsModel.pas`) · Inventory (`tr4w/docs/SETTINGS_INVENTORY.md`) · Current English help (`i18n/help_en.po`)
 
     This exact name appears in the v4.01 manual contents.
-
-    Historical help default: FALSE. This is not a verified current default.
 
 ## MULT REPORT MINIMUM BANDS {#mult-report-minimum-bands}
 
@@ -210,8 +173,6 @@ Setting metadata was extracted from TR4W 5.1.0. The English help accompanying ea
 
     This exact name appears in the v4.01 manual contents.
 
-    Historical help default: 4. This is not a verified current default.
-
 ## MULT SHEET AUTO RESET {#mult-sheet-auto-reset}
 
 | Detail | Current metadata |
@@ -230,8 +191,6 @@ Setting metadata was extracted from TR4W 5.1.0. The English help accompanying ea
     Settings model (`tr4w/src/uSettingsModel.pas`) · Inventory (`tr4w/docs/SETTINGS_INVENTORY.md`) · Current English help (`i18n/help_en.po`)
 
     This exact name was not found in the extracted v4.01 contents; that does not establish when the feature was introduced.
-
-    Historical help default: FALSE. This is not a verified current default.
 
 ## MULTI MULTS ONLY {#multi-mults-only}
 
@@ -252,8 +211,6 @@ Setting metadata was extracted from TR4W 5.1.0. The English help accompanying ea
 
     This exact name appears in the v4.01 manual contents.
 
-    Historical help default: FALSE. This is not a verified current default.
-
 ## MULTIPLE BANDS {#multiple-bands}
 
 | Detail | Current metadata |
@@ -272,8 +229,6 @@ Setting metadata was extracted from TR4W 5.1.0. The English help accompanying ea
     Settings model (`tr4w/src/uSettingsModel.pas`) · Inventory (`tr4w/docs/SETTINGS_INVENTORY.md`) · Current English help (`i18n/help_en.po`)
 
     This exact name appears in the v4.01 manual contents.
-
-    Historical help default: TRUE. This is not a verified current default.
 
 ## MULTIPLE MODES {#multiple-modes}
 
@@ -294,8 +249,6 @@ Setting metadata was extracted from TR4W 5.1.0. The English help accompanying ea
 
     This exact name appears in the v4.01 manual contents.
 
-    Historical help default: TRUE. This is not a verified current default.
-
 ## MY CALL {#my-call}
 
 | Detail | Current metadata |
@@ -314,8 +267,6 @@ Setting metadata was extracted from TR4W 5.1.0. The English help accompanying ea
     Settings model (`tr4w/src/uSettingsModel.pas`) · Inventory (`tr4w/docs/SETTINGS_INVENTORY.md`) · Current English help (`i18n/help_en.po`)
 
     This exact name appears in the v4.01 manual contents.
-
-    Historical help default: NONE. This is not a verified current default.
 
 ## MY CHECK {#my-check}
 
@@ -336,8 +287,6 @@ Setting metadata was extracted from TR4W 5.1.0. The English help accompanying ea
 
     This exact name appears in the v4.01 manual contents.
 
-    Historical help default: NONE. This is not a verified current default.
-
 ## MY CONTINENT {#my-continent}
 
 | Detail | Current metadata |
@@ -356,8 +305,6 @@ Setting metadata was extracted from TR4W 5.1.0. The English help accompanying ea
     Settings model (`tr4w/src/uSettingsModel.pas`) · Inventory (`tr4w/docs/SETTINGS_INVENTORY.md`) · Current English help (`i18n/help_en.po`)
 
     This exact name appears in the v4.01 manual contents.
-
-    Historical help default: NONE. This is not a verified current default.
 
 ## MY COUNTRY {#my-country}
 
@@ -378,8 +325,6 @@ Setting metadata was extracted from TR4W 5.1.0. The English help accompanying ea
 
     This exact name appears in the v4.01 manual contents.
 
-    Historical help default: NONE. This is not a verified current default.
-
 ## MY FD CLASS {#my-fd-class}
 
 | Detail | Current metadata |
@@ -398,8 +343,6 @@ Setting metadata was extracted from TR4W 5.1.0. The English help accompanying ea
     Settings model (`tr4w/src/uSettingsModel.pas`) · Inventory (`tr4w/docs/SETTINGS_INVENTORY.md`) · Current English help (`i18n/help_en.po`)
 
     This exact name appears in the v4.01 manual contents.
-
-    Historical help default: NONE. This is not a verified current default.
 
 ## MY FOC NUMBER {#my-foc-number}
 
@@ -439,8 +382,6 @@ Setting metadata was extracted from TR4W 5.1.0. The English help accompanying ea
 
     This exact name appears in the v4.01 manual contents.
 
-    Historical help default: NONE. This is not a verified current default.
-
 ## MY IOTA {#my-iota}
 
 | Detail | Current metadata |
@@ -459,8 +400,6 @@ Setting metadata was extracted from TR4W 5.1.0. The English help accompanying ea
     Settings model (`tr4w/src/uSettingsModel.pas`) · Inventory (`tr4w/docs/SETTINGS_INVENTORY.md`) · Current English help (`i18n/help_en.po`)
 
     This exact name appears in the v4.01 manual contents.
-
-    Historical help default: NONE. This is not a verified current default.
 
 ## MY ITU ZONE {#my-itu-zone}
 
@@ -481,8 +420,6 @@ Setting metadata was extracted from TR4W 5.1.0. The English help accompanying ea
 
     This exact name was not found in the extracted v4.01 contents; that does not establish when the feature was introduced.
 
-    Historical help default: 0. This is not a verified current default.
-
 ## MY LICENSE YEAR {#my-license-year}
 
 | Detail | Current metadata |
@@ -497,6 +434,25 @@ Setting metadata was extracted from TR4W 5.1.0. The English help accompanying ea
 
 ??? info "Evidence and historical context"
     Model path: `Settings.My.LicenseYear`. Source type: `string`.
+
+    Settings model (`tr4w/src/uSettingsModel.pas`) · Inventory (`tr4w/docs/SETTINGS_INVENTORY.md`) · Current English help (`i18n/help_en.po`)
+
+    This exact name was not found in the extracted v4.01 contents; that does not establish when the feature was introduced.
+
+## MY MEMBER NO {#my-member-no}
+
+| Detail | Current metadata |
+| --- | --- |
+| Scope | Station |
+| Values | Text |
+| Initial value in constructor | &#x27;&#x27; |
+| Other accepted names | None listed |
+
+!!! warning "Explanation not yet written"
+    The setting is present in the inventory, but no usable English description was found. Its name alone is not enough to infer its behavior.
+
+??? info "Evidence and historical context"
+    Model path: `Settings.My.MemberNo`. Source type: `string`.
 
     Settings model (`tr4w/src/uSettingsModel.pas`) · Inventory (`tr4w/docs/SETTINGS_INVENTORY.md`) · Current English help (`i18n/help_en.po`)
 
@@ -520,8 +476,6 @@ Setting metadata was extracted from TR4W 5.1.0. The English help accompanying ea
     Settings model (`tr4w/src/uSettingsModel.pas`) · Inventory (`tr4w/docs/SETTINGS_INVENTORY.md`) · Current English help (`i18n/help_en.po`)
 
     This exact name appears in the v4.01 manual contents.
-
-    Historical help default: NONE. This is not a verified current default.
 
 ## MY PARK {#my-park}
 
@@ -562,7 +516,24 @@ Your activating park reference, for example US-0663. It supplies the country pre
 
     This exact name appears in the v4.01 manual contents.
 
-    Historical help default: NONE. This is not a verified current default.
+## MY POWER CLASS {#my-power-class}
+
+| Detail | Current metadata |
+| --- | --- |
+| Scope | Station |
+| Values | Text |
+| Initial value in constructor | &#x27;&#x27; |
+| Other accepted names | MY POWER |
+
+!!! warning "Explanation not yet written"
+    The setting is present in the inventory, but no usable English description was found. Its name alone is not enough to infer its behavior.
+
+??? info "Evidence and historical context"
+    Model path: `Settings.My.PowerClass`. Source type: `string`.
+
+    Settings model (`tr4w/src/uSettingsModel.pas`) · Inventory (`tr4w/docs/SETTINGS_INVENTORY.md`) · Current English help (`i18n/help_en.po`)
+
+    This exact name was not found in the extracted v4.01 contents; that does not establish when the feature was introduced.
 
 ## MY PREC {#my-prec}
 
@@ -583,7 +554,24 @@ Your activating park reference, for example US-0663. It supplies the country pre
 
     This exact name appears in the v4.01 manual contents.
 
-    Historical help default: NONE. This is not a verified current default.
+## MY PREFECTURE {#my-prefecture}
+
+| Detail | Current metadata |
+| --- | --- |
+| Scope | Station |
+| Values | Text |
+| Initial value in constructor | &#x27;&#x27; |
+| Other accepted names | None listed |
+
+!!! warning "Explanation not yet written"
+    The setting is present in the inventory, but no usable English description was found. Its name alone is not enough to infer its behavior.
+
+??? info "Evidence and historical context"
+    Model path: `Settings.My.Prefecture`. Source type: `string`.
+
+    Settings model (`tr4w/src/uSettingsModel.pas`) · Inventory (`tr4w/docs/SETTINGS_INVENTORY.md`) · Current English help (`i18n/help_en.po`)
+
+    This exact name was not found in the extracted v4.01 contents; that does not establish when the feature was introduced.
 
 ## MY SECTION {#my-section}
 
@@ -604,8 +592,6 @@ Your activating park reference, for example US-0663. It supplies the country pre
 
     This exact name appears in the v4.01 manual contents.
 
-    Historical help default: NONE. This is not a verified current default.
-
 ## MY STATE {#my-state}
 
 | Detail | Current metadata |
@@ -625,8 +611,6 @@ Your activating park reference, for example US-0663. It supplies the country pre
 
     This exact name appears in the v4.01 manual contents.
 
-    Historical help default: NONE. This is not a verified current default.
-
 ## MY ZONE {#my-zone}
 
 | Detail | Current metadata |
@@ -645,8 +629,6 @@ Your activating park reference, for example US-0663. It supplies the country pre
     Settings model (`tr4w/src/uSettingsModel.pas`) · Inventory (`tr4w/docs/SETTINGS_INVENTORY.md`) · Current English help (`i18n/help_en.po`)
 
     This exact name appears in the v4.01 manual contents.
-
-    Historical help default: NONE. This is not a verified current default.
 
 ## N1MM LISTEN ADDRESS {#n1mm-listen-address}
 
@@ -686,8 +668,6 @@ Your activating park reference, for example US-0663. It supplies the country pre
 
     This exact name appears in the v4.01 manual contents.
 
-    Historical help default: TRUE. This is not a verified current default.
-
 ## NET STATUS UPDATE INTERVAL {#net-status-update-interval}
 
 | Detail | Current metadata |
@@ -706,8 +686,6 @@ Your activating park reference, for example US-0663. It supplies the country pre
     Settings model (`tr4w/src/uSettingsModel.pas`) · Inventory (`tr4w/docs/SETTINGS_INVENTORY.md`) · Current English help (`i18n/help_en.po`)
 
     This exact name appears in the v4.01 manual contents.
-
-    Historical help default: 5000. This is not a verified current default.
 
 ## NETWORK AUTO CONNECT {#network-auto-connect}
 
@@ -785,8 +763,6 @@ Your activating park reference, for example US-0663. It supplies the country pre
 
     This exact name appears in the v4.01 manual contents.
 
-    Historical help default: FALSE. This is not a verified current default.
-
 ## NO CAPTION {#no-caption}
 
 | Detail | Current metadata |
@@ -805,8 +781,6 @@ Your activating park reference, for example US-0663. It supplies the country pre
     Settings model (`tr4w/src/uSettingsModel.pas`) · Inventory (`tr4w/docs/SETTINGS_INVENTORY.md`) · Current English help (`i18n/help_en.po`)
 
     This exact name appears in the v4.01 manual contents.
-
-    Historical help default: FALSE. This is not a verified current default.
 
 ## NO COLUMN HEADER {#no-column-header}
 
@@ -827,8 +801,6 @@ Your activating park reference, for example US-0663. It supplies the country pre
 
     This exact name appears in the v4.01 manual contents.
 
-    Historical help default: FALSE. This is not a verified current default.
-
 ## NO LOG {#no-log}
 
 | Detail | Current metadata |
@@ -848,8 +820,6 @@ Your activating park reference, for example US-0663. It supplies the country pre
 
     This exact name appears in the v4.01 manual contents.
 
-    Historical help default: FALSE. This is not a verified current default.
-
 ## NO POLL DURING PTT {#no-poll-during-ptt}
 
 | Detail | Current metadata |
@@ -868,8 +838,6 @@ Your activating park reference, for example US-0663. It supplies the country pre
     Settings model (`tr4w/src/uSettingsModel.pas`) · Inventory (`tr4w/docs/SETTINGS_INVENTORY.md`) · Current English help (`i18n/help_en.po`)
 
     This exact name appears in the v4.01 manual contents.
-
-    Historical help default: FALSE. This is not a verified current default.
 
 ## OPERATING STANDARD EDIT KEYS {#operating-standard-edit-keys}
 
@@ -909,8 +877,6 @@ Your activating park reference, for example US-0663. It supplies the country pre
 
     This exact name appears in the v4.01 manual contents.
 
-    Historical help default: 700. This is not a verified current default.
-
 ## PADDLE PTT HOLD COUNT {#paddle-ptt-hold-count}
 
 | Detail | Current metadata |
@@ -929,8 +895,6 @@ Your activating park reference, for example US-0663. It supplies the country pre
     Settings model (`tr4w/src/uSettingsModel.pas`) · Inventory (`tr4w/docs/SETTINGS_INVENTORY.md`) · Current English help (`i18n/help_en.po`)
 
     This exact name appears in the v4.01 manual contents.
-
-    Historical help default: 13. This is not a verified current default.
 
 ## PADDLE SPEED {#paddle-speed}
 
@@ -951,8 +915,6 @@ Your activating park reference, for example US-0663. It supplies the country pre
 
     This exact name appears in the v4.01 manual contents.
 
-    Historical help default: 0. This is not a verified current default.
-
 ## PARTIAL CALL ENABLE {#partial-call-enable}
 
 | Detail | Current metadata |
@@ -971,8 +933,6 @@ Your activating park reference, for example US-0663. It supplies the country pre
     Settings model (`tr4w/src/uSettingsModel.pas`) · Inventory (`tr4w/docs/SETTINGS_INVENTORY.md`) · Current English help (`i18n/help_en.po`)
 
     This exact name appears in the v4.01 manual contents.
-
-    Historical help default: TRUE. This is not a verified current default.
 
 ## POSSIBLE CALL ACCEPT KEY {#possible-call-accept-key}
 
@@ -993,8 +953,6 @@ Your activating park reference, for example US-0663. It supplies the country pre
 
     This exact name appears in the v4.01 manual contents.
 
-    Historical help default: ;. This is not a verified current default.
-
 ## POSSIBLE CALL LEFT KEY {#possible-call-left-key}
 
 | Detail | Current metadata |
@@ -1013,8 +971,6 @@ Your activating park reference, for example US-0663. It supplies the country pre
     Settings model (`tr4w/src/uSettingsModel.pas`) · Inventory (`tr4w/docs/SETTINGS_INVENTORY.md`) · Current English help (`i18n/help_en.po`)
 
     This exact name appears in the v4.01 manual contents.
-
-    Historical help default: ,. This is not a verified current default.
 
 ## POSSIBLE CALL MODE {#possible-call-mode}
 
@@ -1035,8 +991,6 @@ Your activating park reference, for example US-0663. It supplies the country pre
 
     This exact name appears in the v4.01 manual contents.
 
-    Historical help default: NAMES. This is not a verified current default.
-
 ## POSSIBLE CALL RIGHT KEY {#possible-call-right-key}
 
 | Detail | Current metadata |
@@ -1055,8 +1009,6 @@ Your activating park reference, for example US-0663. It supplies the country pre
     Settings model (`tr4w/src/uSettingsModel.pas`) · Inventory (`tr4w/docs/SETTINGS_INVENTORY.md`) · Current English help (`i18n/help_en.po`)
 
     This exact name appears in the v4.01 manual contents.
-
-    Historical help default: .. This is not a verified current default.
 
 ## POSSIBLE CALLS {#possible-calls}
 
@@ -1077,8 +1029,6 @@ Your activating park reference, for example US-0663. It supplies the country pre
 
     This exact name appears in the v4.01 manual contents.
 
-    Historical help default: TRUE. This is not a verified current default.
-
 ## PSTROTATOR IP ADDRESS {#pstrotator-ip-address}
 
 | Detail | Current metadata |
@@ -1097,8 +1047,6 @@ Your activating park reference, for example US-0663. It supplies the country pre
     Settings model (`tr4w/src/uSettingsModel.pas`) · Inventory (`tr4w/docs/SETTINGS_INVENTORY.md`) · Current English help (`i18n/help_en.po`)
 
     This exact name was not found in the extracted v4.01 contents; that does not establish when the feature was introduced.
-
-    Historical help default: 127.0.0.1. This is not a verified current default.
 
 ## PSTROTATOR UDP PORT {#pstrotator-udp-port}
 
@@ -1119,8 +1067,6 @@ Your activating park reference, for example US-0663. It supplies the country pre
 
     This exact name was not found in the extracted v4.01 contents; that does not establish when the feature was introduced.
 
-    Historical help default: 12000. This is not a verified current default.
-
 ## PTT ENABLE {#ptt-enable}
 
 | Detail | Current metadata |
@@ -1139,8 +1085,6 @@ Your activating park reference, for example US-0663. It supplies the country pre
     Settings model (`tr4w/src/uSettingsModel.pas`) · Inventory (`tr4w/docs/SETTINGS_INVENTORY.md`) · Current English help (`i18n/help_en.po`)
 
     This exact name appears in the v4.01 manual contents.
-
-    Historical help default: TRUE. This is not a verified current default.
 
 ## PTT LOCKOUT {#ptt-lockout}
 
@@ -1161,8 +1105,6 @@ Your activating park reference, for example US-0663. It supplies the country pre
 
     This exact name appears in the v4.01 manual contents.
 
-    Historical help default: FALSE. This is not a verified current default.
-
 ## PTT TURN ON DELAY {#ptt-turn-on-delay}
 
 | Detail | Current metadata |
@@ -1181,8 +1123,6 @@ Your activating park reference, for example US-0663. It supplies the country pre
     Settings model (`tr4w/src/uSettingsModel.pas`) · Inventory (`tr4w/docs/SETTINGS_INVENTORY.md`) · Current English help (`i18n/help_en.po`)
 
     This exact name appears in the v4.01 manual contents.
-
-    Historical help default: 15. This is not a verified current default.
 
 ## PTT TX INHIBIT BEEP {#ptt-tx-inhibit-beep}
 
@@ -1221,5 +1161,3 @@ Your activating park reference, for example US-0663. It supplies the country pre
     Settings model (`tr4w/src/uSettingsModel.pas`) · Inventory (`tr4w/docs/SETTINGS_INVENTORY.md`) · Current English help (`i18n/help_en.po`)
 
     This exact name appears in the v4.01 manual contents.
-
-    Historical help default: FALSE. This is not a verified current default.

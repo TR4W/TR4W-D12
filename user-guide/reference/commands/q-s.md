@@ -1,6 +1,6 @@
 # Commands Q–S
 
-Setting metadata was extracted from TR4W 5.1.0. The English help accompanying each setting may still need operator review. [Read the reference conventions](index.md) before editing settings.
+Setting metadata was extracted from TR4W 5.1.23. The English help accompanying each setting may still need operator review. [Read the reference conventions](index.md) before editing settings.
 
 ## QSL CW MESSAGE {#qsl-cw-message}
 
@@ -21,6 +21,25 @@ Setting metadata was extracted from TR4W 5.1.0. The English help accompanying ea
 
     This exact name appears in the v4.01 manual contents.
 
+## QSL DIG MESSAGE {#qsl-dig-message}
+
+| Detail | Current metadata |
+| --- | --- |
+| Scope | Contest |
+| Values | Text |
+| Initial value in constructor | &#x27;&#x27; |
+| Other accepted names | None listed |
+
+!!! quote "English settings help"
+    The Digital message (RTTY, PSK31) sent to confirm a QSO. Empty means the CW QSL message is used. Programmed via Alt+P.
+
+??? info "Evidence and historical context"
+    Model path: `Settings.Messages.QslDigital`. Source type: `string`.
+
+    Settings model (`tr4w/src/uSettingsModel.pas`) · Inventory (`tr4w/docs/SETTINGS_INVENTORY.md`) · Current English help (`i18n/help_en.po`)
+
+    This exact name was not found in the extracted v4.01 contents; that does not establish when the feature was introduced.
+
 ## QSL MODE {#qsl-mode}
 
 | Detail | Current metadata |
@@ -39,8 +58,6 @@ Setting metadata was extracted from TR4W 5.1.0. The English help accompanying ea
     Settings model (`tr4w/src/uSettingsModel.pas`) · Inventory (`tr4w/docs/SETTINGS_INVENTORY.md`) · Current English help (`i18n/help_en.po`)
 
     This exact name appears in the v4.01 manual contents.
-
-    Historical help default: STANDARD. This is not a verified current default.
 
 ## QSL SSB MESSAGE {#qsl-ssb-message}
 
@@ -80,6 +97,25 @@ Setting metadata was extracted from TR4W 5.1.0. The English help accompanying ea
 
     This exact name appears in the v4.01 manual contents.
 
+## QSO BEFORE DIG MESSAGE {#qso-before-dig-message}
+
+| Detail | Current metadata |
+| --- | --- |
+| Scope | Contest |
+| Values | Text |
+| Initial value in constructor | &#x27;&#x27; |
+| Other accepted names | None listed |
+
+!!! quote "English settings help"
+    The Digital message (RTTY, PSK31) sent after the call of a station already worked. Empty means the CW message is used. Programmed via Alt+P.
+
+??? info "Evidence and historical context"
+    Model path: `Settings.Messages.QsoBeforeDigital`. Source type: `string`.
+
+    Settings model (`tr4w/src/uSettingsModel.pas`) · Inventory (`tr4w/docs/SETTINGS_INVENTORY.md`) · Current English help (`i18n/help_en.po`)
+
+    This exact name was not found in the extracted v4.01 contents; that does not establish when the feature was introduced.
+
 ## QSO BEFORE SSB MESSAGE {#qso-before-ssb-message}
 
 | Detail | Current metadata |
@@ -118,8 +154,6 @@ Setting metadata was extracted from TR4W 5.1.0. The English help accompanying ea
 
     This exact name appears in the v4.01 manual contents.
 
-    Historical help default: FALSE. This is not a verified current default.
-
 ## QSO BY MODE {#qso-by-mode}
 
 | Detail | Current metadata |
@@ -138,8 +172,6 @@ Setting metadata was extracted from TR4W 5.1.0. The English help accompanying ea
     Settings model (`tr4w/src/uSettingsModel.pas`) · Inventory (`tr4w/docs/SETTINGS_INVENTORY.md`) · Current English help (`i18n/help_en.po`)
 
     This exact name appears in the v4.01 manual contents.
-
-    Historical help default: FALSE. This is not a verified current default.
 
 ## QSO NUMBER BY BAND {#qso-number-by-band}
 
@@ -160,8 +192,6 @@ Setting metadata was extracted from TR4W 5.1.0. The English help accompanying ea
 
     This exact name appears in the v4.01 manual contents.
 
-    Historical help default: FALSE. This is not a verified current default.
-
 ## QSO POINTS DOMESTIC CW {#qso-points-domestic-cw}
 
 | Detail | Current metadata |
@@ -180,8 +210,6 @@ Setting metadata was extracted from TR4W 5.1.0. The English help accompanying ea
     Settings model (`tr4w/src/uSettingsModel.pas`) · Inventory (`tr4w/docs/SETTINGS_INVENTORY.md`) · Current English help (`i18n/help_en.po`)
 
     This exact name appears in the v4.01 manual contents.
-
-    Historical help default: -1. This is not a verified current default.
 
 ## QSO POINTS DOMESTIC PHONE {#qso-points-domestic-phone}
 
@@ -202,8 +230,6 @@ Setting metadata was extracted from TR4W 5.1.0. The English help accompanying ea
 
     This exact name appears in the v4.01 manual contents.
 
-    Historical help default: -1. This is not a verified current default.
-
 ## QSO POINTS DX CW {#qso-points-dx-cw}
 
 | Detail | Current metadata |
@@ -222,8 +248,6 @@ Setting metadata was extracted from TR4W 5.1.0. The English help accompanying ea
     Settings model (`tr4w/src/uSettingsModel.pas`) · Inventory (`tr4w/docs/SETTINGS_INVENTORY.md`) · Current English help (`i18n/help_en.po`)
 
     This exact name appears in the v4.01 manual contents.
-
-    Historical help default: -1. This is not a verified current default.
 
 ## QSO POINTS DX PHONE {#qso-points-dx-phone}
 
@@ -244,8 +268,6 @@ Setting metadata was extracted from TR4W 5.1.0. The English help accompanying ea
 
     This exact name appears in the v4.01 manual contents.
 
-    Historical help default: -1. This is not a verified current default.
-
 ## QSX ENABLE {#qsx-enable}
 
 | Detail | Current metadata |
@@ -264,8 +286,6 @@ Setting metadata was extracted from TR4W 5.1.0. The English help accompanying ea
     Settings model (`tr4w/src/uSettingsModel.pas`) · Inventory (`tr4w/docs/SETTINGS_INVENTORY.md`) · Current English help (`i18n/help_en.po`)
 
     This exact name appears in the v4.01 manual contents.
-
-    Historical help default: TRUE. This is not a verified current default.
 
 ## QSY INACTIVE RADIO {#qsy-inactive-radio}
 
@@ -286,8 +306,6 @@ Setting metadata was extracted from TR4W 5.1.0. The English help accompanying ea
 
     This exact name was not found in the extracted v4.01 contents; that does not establish when the feature was introduced.
 
-    Historical help default: FALSE. This is not a verified current default.
-
 ## QTC ENABLE {#qtc-enable}
 
 | Detail | Current metadata |
@@ -306,8 +324,6 @@ Setting metadata was extracted from TR4W 5.1.0. The English help accompanying ea
     Settings model (`tr4w/src/uSettingsModel.pas`) · Inventory (`tr4w/docs/SETTINGS_INVENTORY.md`) · Current English help (`i18n/help_en.po`)
 
     This exact name appears in the v4.01 manual contents.
-
-    Historical help default: FALSE. This is not a verified current default.
 
 ## QTC EXTRA SPACE {#qtc-extra-space}
 
@@ -328,8 +344,6 @@ Setting metadata was extracted from TR4W 5.1.0. The English help accompanying ea
 
     This exact name appears in the v4.01 manual contents.
 
-    Historical help default: TRUE. This is not a verified current default.
-
 ## QTC MINUTES {#qtc-minutes}
 
 | Detail | Current metadata |
@@ -348,8 +362,6 @@ Setting metadata was extracted from TR4W 5.1.0. The English help accompanying ea
     Settings model (`tr4w/src/uSettingsModel.pas`) · Inventory (`tr4w/docs/SETTINGS_INVENTORY.md`) · Current English help (`i18n/help_en.po`)
 
     This exact name appears in the v4.01 manual contents.
-
-    Historical help default: FALSE. This is not a verified current default.
 
 ## QTC QRS {#qtc-qrs}
 
@@ -370,8 +382,6 @@ Setting metadata was extracted from TR4W 5.1.0. The English help accompanying ea
 
     This exact name appears in the v4.01 manual contents.
 
-    Historical help default: TRUE. This is not a verified current default.
-
 ## QUESTION MARK CHAR {#question-mark-char}
 
 | Detail | Current metadata |
@@ -391,8 +401,6 @@ Setting metadata was extracted from TR4W 5.1.0. The English help accompanying ea
 
     This exact name appears in the v4.01 manual contents.
 
-    Historical help default: ?. This is not a verified current default.
-
 ## QUICK QSL CW MESSAGE {#quick-qsl-cw-message}
 
 | Detail | Current metadata |
@@ -411,6 +419,25 @@ Setting metadata was extracted from TR4W 5.1.0. The English help accompanying ea
     Settings model (`tr4w/src/uSettingsModel.pas`) · Inventory (`tr4w/docs/SETTINGS_INVENTORY.md`) · Current English help (`i18n/help_en.po`)
 
     This exact name appears in the v4.01 manual contents.
+
+## QUICK QSL DIG MESSAGE {#quick-qsl-dig-message}
+
+| Detail | Current metadata |
+| --- | --- |
+| Scope | Contest |
+| Values | Text |
+| Initial value in constructor | &#x27;&#x27; |
+| Other accepted names | None listed |
+
+!!! quote "English settings help"
+    The Digital message (RTTY, PSK31) sent by the quick QSL key. Empty means the CW quick QSL message is used. Programmed via Alt+P.
+
+??? info "Evidence and historical context"
+    Model path: `Settings.Messages.QuickQslDigital`. Source type: `string`.
+
+    Settings model (`tr4w/src/uSettingsModel.pas`) · Inventory (`tr4w/docs/SETTINGS_INVENTORY.md`) · Current English help (`i18n/help_en.po`)
+
+    This exact name was not found in the extracted v4.01 contents; that does not establish when the feature was introduced.
 
 ## QUICK QSL KEY 1 {#quick-qsl-key-1}
 
@@ -450,8 +477,6 @@ Setting metadata was extracted from TR4W 5.1.0. The English help accompanying ea
 
     This exact name appears in the v4.01 manual contents.
 
-    Historical help default: =. This is not a verified current default.
-
 ## QUICK QSL MESSAGE 2 {#quick-qsl-message-2}
 
 | Detail | Current metadata |
@@ -470,8 +495,6 @@ Setting metadata was extracted from TR4W 5.1.0. The English help accompanying ea
     Settings model (`tr4w/src/uSettingsModel.pas`) · Inventory (`tr4w/docs/SETTINGS_INVENTORY.md`) · Current English help (`i18n/help_en.po`)
 
     This exact name appears in the v4.01 manual contents.
-
-    Historical help default: Blank. This is not a verified current default.
 
 ## QUICK QSL SSB MESSAGE {#quick-qsl-ssb-message}
 
@@ -492,8 +515,6 @@ Setting metadata was extracted from TR4W 5.1.0. The English help accompanying ea
 
     This exact name appears in the v4.01 manual contents.
 
-    Historical help default: Blank. This is not a verified current default.
-
 ## QZB RANDOM OFFSET ENABLE {#qzb-random-offset-enable}
 
 | Detail | Current metadata |
@@ -512,8 +533,6 @@ Setting metadata was extracted from TR4W 5.1.0. The English help accompanying ea
     Settings model (`tr4w/src/uSettingsModel.pas`) · Inventory (`tr4w/docs/SETTINGS_INVENTORY.md`) · Current English help (`i18n/help_en.po`)
 
     This exact name appears in the v4.01 manual contents.
-
-    Historical help default: FALSE. This is not a verified current default.
 
 ## R150S MODE {#r150s-mode}
 
@@ -534,8 +553,6 @@ Setting metadata was extracted from TR4W 5.1.0. The English help accompanying ea
 
     This exact name appears in the v4.01 manual contents.
 
-    Historical help default: FALSE. This is not a verified current default.
-
 ## RADIUS OF EARTH {#radius-of-earth}
 
 | Detail | Current metadata |
@@ -554,8 +571,6 @@ Setting metadata was extracted from TR4W 5.1.0. The English help accompanying ea
     Settings model (`tr4w/src/uSettingsModel.pas`) · Inventory (`tr4w/docs/SETTINGS_INVENTORY.md`) · Current English help (`i18n/help_en.po`)
 
     This exact name appears in the v4.01 manual contents.
-
-    Historical help default: 0.00. This is not a verified current default.
 
 ## RANDOM CQ MODE {#random-cq-mode}
 
@@ -576,8 +591,6 @@ Setting metadata was extracted from TR4W 5.1.0. The English help accompanying ea
 
     This exact name appears in the v4.01 manual contents.
 
-    Historical help default: FALSE. This is not a verified current default.
-
 ## RATE DISPLAY {#rate-display}
 
 | Detail | Current metadata |
@@ -596,8 +609,6 @@ Setting metadata was extracted from TR4W 5.1.0. The English help accompanying ea
     Settings model (`tr4w/src/uSettingsModel.pas`) · Inventory (`tr4w/docs/SETTINGS_INVENTORY.md`) · Current English help (`i18n/help_en.po`)
 
     This exact name appears in the v4.01 manual contents.
-
-    Historical help default: QSOS. This is not a verified current default.
 
 ## REMAINING MULT DISPLAY MODE {#remaining-mult-display-mode}
 
@@ -618,8 +629,6 @@ Setting metadata was extracted from TR4W 5.1.0. The English help accompanying ea
 
     This exact name appears in the v4.01 manual contents.
 
-    Historical help default: HILIGHT. This is not a verified current default.
-
 ## REPEAT S&P CW EXCHANGE {#repeat-s-p-cw-exchange}
 
 | Detail | Current metadata |
@@ -639,7 +648,24 @@ Setting metadata was extracted from TR4W 5.1.0. The English help accompanying ea
 
     This exact name was not found in the extracted v4.01 contents; that does not establish when the feature was introduced.
 
-    Historical help default: Blank. This is not a verified current default.
+## REPEAT S&P DIG EXCHANGE {#repeat-s-p-dig-exchange}
+
+| Detail | Current metadata |
+| --- | --- |
+| Scope | Contest |
+| Values | Text |
+| Initial value in constructor | &#x27;&#x27; |
+| Other accepted names | None listed |
+
+!!! quote "English settings help"
+    The Digital message (RTTY, PSK31) sent as the search and pounce exchange when the exchange has already been sent to this station. Empty means the CW message is used. Programmed via Alt+P.
+
+??? info "Evidence and historical context"
+    Model path: `Settings.Messages.RepeatSpExchangeDigital`. Source type: `string`.
+
+    Settings model (`tr4w/src/uSettingsModel.pas`) · Inventory (`tr4w/docs/SETTINGS_INVENTORY.md`) · Current English help (`i18n/help_en.po`)
+
+    This exact name was not found in the extracted v4.01 contents; that does not establish when the feature was introduced.
 
 ## REPEAT S&P SSB EXCHANGE {#repeat-s-p-ssb-exchange}
 
@@ -679,8 +705,6 @@ Setting metadata was extracted from TR4W 5.1.0. The English help accompanying ea
 
     This exact name was not found in the extracted v4.01 contents; that does not establish when the feature was introduced.
 
-    Historical help default: FALSE. This is not a verified current default.
-
 ## RFOBL MODE {#rfobl-mode}
 
 | Detail | Current metadata |
@@ -699,8 +723,6 @@ Setting metadata was extracted from TR4W 5.1.0. The English help accompanying ea
     Settings model (`tr4w/src/uSettingsModel.pas`) · Inventory (`tr4w/docs/SETTINGS_INVENTORY.md`) · Current English help (`i18n/help_en.po`)
 
     This exact name was not found in the extracted v4.01 contents; that does not establish when the feature was introduced.
-
-    Historical help default: TO BE COMPLETED. This is not a verified current default.
 
 ## ROTATOR PORT {#rotator-port}
 
@@ -721,8 +743,6 @@ Setting metadata was extracted from TR4W 5.1.0. The English help accompanying ea
 
     This exact name appears in the v4.01 manual contents.
 
-    Historical help default: NONE. This is not a verified current default.
-
 ## ROTATOR TYPE {#rotator-type}
 
 | Detail | Current metadata |
@@ -742,8 +762,6 @@ Setting metadata was extracted from TR4W 5.1.0. The English help accompanying ea
 
     This exact name appears in the v4.01 manual contents.
 
-    Historical help default: NONE. This is not a verified current default.
-
 ## S&P CW EXCHANGE {#s-p-cw-exchange}
 
 | Detail | Current metadata |
@@ -762,6 +780,25 @@ Setting metadata was extracted from TR4W 5.1.0. The English help accompanying ea
     Settings model (`tr4w/src/uSettingsModel.pas`) · Inventory (`tr4w/docs/SETTINGS_INVENTORY.md`) · Current English help (`i18n/help_en.po`)
 
     This exact name appears in the v4.01 manual contents.
+
+## S&P DIG EXCHANGE {#s-p-dig-exchange}
+
+| Detail | Current metadata |
+| --- | --- |
+| Scope | Contest |
+| Values | Text |
+| Initial value in constructor | &#x27;&#x27; |
+| Other accepted names | None listed |
+
+!!! quote "English settings help"
+    The Digital message (RTTY, PSK31) sent as your search and pounce exchange. Empty means the CW message is used. Programmed via Alt+P. A contest may fill it with a text meant for RTTY; a value you set stays.
+
+??? info "Evidence and historical context"
+    Model path: `Settings.Messages.SpExchangeDigital`. Source type: `string`.
+
+    Settings model (`tr4w/src/uSettingsModel.pas`) · Inventory (`tr4w/docs/SETTINGS_INVENTORY.md`) · Current English help (`i18n/help_en.po`)
+
+    This exact name was not found in the extracted v4.01 contents; that does not establish when the feature was introduced.
 
 ## S&P SSB EXCHANGE {#s-p-ssb-exchange}
 
@@ -801,8 +838,6 @@ Setting metadata was extracted from TR4W 5.1.0. The English help accompanying ea
 
     This exact name appears in the v4.01 manual contents.
 
-    Historical help default: FALSE. This is not a verified current default.
-
 ## SAY HI RATE CUTOFF {#say-hi-rate-cutoff}
 
 | Detail | Current metadata |
@@ -822,8 +857,6 @@ Setting metadata was extracted from TR4W 5.1.0. The English help accompanying ea
 
     This exact name appears in the v4.01 manual contents.
 
-    Historical help default: 200. This is not a verified current default.
-
 ## SCORE POSTING URL {#score-posting-url}
 
 | Detail | Current metadata |
@@ -842,8 +875,6 @@ Setting metadata was extracted from TR4W 5.1.0. The English help accompanying ea
     Settings model (`tr4w/src/uSettingsModel.pas`) · Inventory (`tr4w/docs/SETTINGS_INVENTORY.md`) · Current English help (`i18n/help_en.po`)
 
     This exact name appears in the v4.01 manual contents.
-
-    Historical help default: http://post.contestonlinescore.com/. This is not a verified current default.
 
 ## SCORE POSTING URL DEFAULT MIGRATED {#score-posting-url-default-migrated}
 
@@ -884,8 +915,6 @@ Internal flag recording whether TR4W has checked the saved scoreboard posting UR
 
     This exact name appears in the v4.01 manual contents.
 
-    Historical help default: https://contestonlinescore.com/scoreboard/. This is not a verified current default.
-
 ## SCORE VERIFY SERVER {#score-verify-server}
 
 | Detail | Current metadata |
@@ -924,8 +953,6 @@ Internal flag recording whether TR4W has checked the saved scoreboard posting UR
 
     This exact name appears in the v4.01 manual contents.
 
-    Historical help default: NONE. This is not a verified current default.
-
 ## SCP MINIMUM LETTERS {#scp-minimum-letters}
 
 | Detail | Current metadata |
@@ -944,8 +971,6 @@ Internal flag recording whether TR4W has checked the saved scoreboard posting UR
     Settings model (`tr4w/src/uSettingsModel.pas`) · Inventory (`tr4w/docs/SETTINGS_INVENTORY.md`) · Current English help (`i18n/help_en.po`)
 
     This exact name appears in the v4.01 manual contents.
-
-    Historical help default: 0. This is not a verified current default.
 
 ## SEND COMPLETE FOUR LETTER CALL {#send-complete-four-letter-call}
 
@@ -966,8 +991,6 @@ Internal flag recording whether TR4W has checked the saved scoreboard posting UR
 
     This exact name appears in the v4.01 manual contents.
 
-    Historical help default: FALSE. This is not a verified current default.
-
 ## SERVER ADDRESS {#server-address}
 
 | Detail | Current metadata |
@@ -986,8 +1009,6 @@ Internal flag recording whether TR4W has checked the saved scoreboard posting UR
     Settings model (`tr4w/src/uSettingsModel.pas`) · Inventory (`tr4w/docs/SETTINGS_INVENTORY.md`) · Current English help (`i18n/help_en.po`)
 
     This exact name appears in the v4.01 manual contents.
-
-    Historical help default: LOCALHOST. This is not a verified current default.
 
 ## SERVER AUTO SYNCHRONIZE LOG ON CONNECT {#server-auto-synchronize-log-on-connect}
 
@@ -1008,8 +1029,6 @@ Internal flag recording whether TR4W has checked the saved scoreboard posting UR
 
     This exact name was not found in the extracted v4.01 contents; that does not establish when the feature was introduced.
 
-    Historical help default: FALSE. This is not a verified current default.
-
 ## SERVER PASSWORD {#server-password}
 
 | Detail | Current metadata |
@@ -1029,8 +1048,6 @@ Internal flag recording whether TR4W has checked the saved scoreboard posting UR
 
     This exact name appears in the v4.01 manual contents.
 
-    Historical help default: TR4WSERVER. This is not a verified current default.
-
 ## SERVER PORT {#server-port}
 
 | Detail | Current metadata |
@@ -1049,8 +1066,6 @@ Internal flag recording whether TR4W has checked the saved scoreboard posting UR
     Settings model (`tr4w/src/uSettingsModel.pas`) · Inventory (`tr4w/docs/SETTINGS_INVENTORY.md`) · Current English help (`i18n/help_en.po`)
 
     This exact name appears in the v4.01 manual contents.
-
-    Historical help default: 1061. This is not a verified current default.
 
 ## SERVER TAILCAT ADDRESS {#server-tailcat-address}
 
@@ -1109,8 +1124,6 @@ Internal flag recording whether TR4W has checked the saved scoreboard posting UR
 
     This exact name appears in the v4.01 manual contents.
 
-    Historical help default: TRUE. This is not a verified current default.
-
 ## SHORT 0 {#short-0}
 
 | Detail | Current metadata |
@@ -1129,8 +1142,6 @@ Internal flag recording whether TR4W has checked the saved scoreboard posting UR
     Settings model (`tr4w/src/uSettingsModel.pas`) · Inventory (`tr4w/docs/SETTINGS_INVENTORY.md`) · Current English help (`i18n/help_en.po`)
 
     This exact name appears in the v4.01 manual contents.
-
-    Historical help default: T. This is not a verified current default.
 
 ## SHORT 1 {#short-1}
 
@@ -1151,8 +1162,6 @@ Internal flag recording whether TR4W has checked the saved scoreboard posting UR
 
     This exact name appears in the v4.01 manual contents.
 
-    Historical help default: A. This is not a verified current default.
-
 ## SHORT 2 {#short-2}
 
 | Detail | Current metadata |
@@ -1171,8 +1180,6 @@ Internal flag recording whether TR4W has checked the saved scoreboard posting UR
     Settings model (`tr4w/src/uSettingsModel.pas`) · Inventory (`tr4w/docs/SETTINGS_INVENTORY.md`) · Current English help (`i18n/help_en.po`)
 
     This exact name appears in the v4.01 manual contents.
-
-    Historical help default: 2. This is not a verified current default.
 
 ## SHORT 9 {#short-9}
 
@@ -1193,8 +1200,6 @@ Internal flag recording whether TR4W has checked the saved scoreboard posting UR
 
     This exact name appears in the v4.01 manual contents.
 
-    Historical help default: N. This is not a verified current default.
-
 ## SHORT INTEGERS {#short-integers}
 
 | Detail | Current metadata |
@@ -1214,7 +1219,24 @@ Internal flag recording whether TR4W has checked the saved scoreboard posting UR
 
     This exact name appears in the v4.01 manual contents.
 
-    Historical help default: FALSE. This is not a verified current default.
+## SHOW CONTEST TIME LEFT {#show-contest-time-left}
+
+| Detail | Current metadata |
+| --- | --- |
+| Scope | Station |
+| Values | TRUE or FALSE |
+| Initial value in constructor | True |
+| Other accepted names | None listed |
+
+!!! quote "English settings help"
+    When this parameter is TRUE, the main window shows how much of the contest is left: the time to the start in the 24 hours before it, and the time left while it runs. It is shown only for a contest with one fixed start and end time. FALSE hides it. The change is shown at once.
+
+??? info "Evidence and historical context"
+    Model path: `Settings.MainWindow.ShowContestTimeLeft`. Source type: `boolean`.
+
+    Settings model (`tr4w/src/uSettingsModel.pas`) · Inventory (`tr4w/docs/SETTINGS_INVENTORY.md`) · Current English help (`i18n/help_en.po`)
+
+    This exact name was not found in the extracted v4.01 contents; that does not establish when the feature was introduced.
 
 ## SHOW DOMESTIC MULTIPLIER NAME {#show-domestic-multiplier-name}
 
@@ -1235,8 +1257,6 @@ Internal flag recording whether TR4W has checked the saved scoreboard posting UR
 
     This exact name appears in the v4.01 manual contents.
 
-    Historical help default: FALSE. This is not a verified current default.
-
 ## SHOW FREQUENCY IN LOG {#show-frequency-in-log}
 
 | Detail | Current metadata |
@@ -1255,8 +1275,6 @@ Internal flag recording whether TR4W has checked the saved scoreboard posting UR
     Settings model (`tr4w/src/uSettingsModel.pas`) · Inventory (`tr4w/docs/SETTINGS_INVENTORY.md`) · Current English help (`i18n/help_en.po`)
 
     This exact name appears in the v4.01 manual contents.
-
-    Historical help default: TRUE. This is not a verified current default.
 
 ## SHOW GRIDLINES {#show-gridlines}
 
@@ -1277,8 +1295,6 @@ Internal flag recording whether TR4W has checked the saved scoreboard posting UR
 
     This exact name appears in the v4.01 manual contents.
 
-    Historical help default: FALSE. This is not a verified current default.
-
 ## SHOW TYPED CALLSIGN {#show-typed-callsign}
 
 | Detail | Current metadata |
@@ -1297,8 +1313,6 @@ Internal flag recording whether TR4W has checked the saved scoreboard posting UR
     Settings model (`tr4w/src/uSettingsModel.pas`) · Inventory (`tr4w/docs/SETTINGS_INVENTORY.md`) · Current English help (`i18n/help_en.po`)
 
     This exact name appears in the v4.01 manual contents.
-
-    Historical help default: TRUE. This is not a verified current default.
 
 ## SINGLE BAND SCORE {#single-band-score}
 
@@ -1319,8 +1333,6 @@ Internal flag recording whether TR4W has checked the saved scoreboard posting UR
 
     This exact name appears in the v4.01 manual contents.
 
-    Historical help default: All. This is not a verified current default.
-
 ## SKIP ACTIVE BAND {#skip-active-band}
 
 | Detail | Current metadata |
@@ -1339,8 +1351,6 @@ Internal flag recording whether TR4W has checked the saved scoreboard posting UR
     Settings model (`tr4w/src/uSettingsModel.pas`) · Inventory (`tr4w/docs/SETTINGS_INVENTORY.md`) · Current English help (`i18n/help_en.po`)
 
     This exact name appears in the v4.01 manual contents.
-
-    Historical help default: FALSE. This is not a verified current default.
 
 ## SLASH MARK CHAR {#slash-mark-char}
 
@@ -1361,8 +1371,6 @@ Internal flag recording whether TR4W has checked the saved scoreboard posting UR
 
     This exact name appears in the v4.01 manual contents.
 
-    Historical help default: /. This is not a verified current default.
-
 ## SPACE BAR DUPE CHECK ENABLE {#space-bar-dupe-check-enable}
 
 | Detail | Current metadata |
@@ -1381,8 +1389,6 @@ Internal flag recording whether TR4W has checked the saved scoreboard posting UR
     Settings model (`tr4w/src/uSettingsModel.pas`) · Inventory (`tr4w/docs/SETTINGS_INVENTORY.md`) · Current English help (`i18n/help_en.po`)
 
     This exact name appears in the v4.01 manual contents.
-
-    Historical help default: TRUE. This is not a verified current default.
 
 ## SPOT COLLECTOR ENABLED {#spot-collector-enabled}
 
@@ -1403,8 +1409,6 @@ Internal flag recording whether TR4W has checked the saved scoreboard posting UR
 
     This exact name was not found in the extracted v4.01 contents; that does not establish when the feature was introduced.
 
-    Historical help default: FALSE. This is not a verified current default.
-
 ## SPRINT QSY RULE {#sprint-qsy-rule}
 
 | Detail | Current metadata |
@@ -1423,8 +1427,6 @@ Internal flag recording whether TR4W has checked the saved scoreboard posting UR
     Settings model (`tr4w/src/uSettingsModel.pas`) · Inventory (`tr4w/docs/SETTINGS_INVENTORY.md`) · Current English help (`i18n/help_en.po`)
 
     This exact name appears in the v4.01 manual contents.
-
-    Historical help default: FALSE. This is not a verified current default.
 
 ## START SENDING NOW KEY {#start-sending-now-key}
 
@@ -1445,8 +1447,6 @@ Internal flag recording whether TR4W has checked the saved scoreboard posting UR
 
     This exact name appears in the v4.01 manual contents.
 
-    Historical help default: «&#x27;» (the open-single-quote key, not the apostrophe). This is not a verified current default.
-
 ## STATIONS CALLSIGNS MASK {#stations-callsigns-mask}
 
 | Detail | Current metadata |
@@ -1465,8 +1465,6 @@ Internal flag recording whether TR4W has checked the saved scoreboard posting UR
     Settings model (`tr4w/src/uSettingsModel.pas`) · Inventory (`tr4w/docs/SETTINGS_INVENTORY.md`) · Current English help (`i18n/help_en.po`)
 
     This exact name appears in the v4.01 manual contents.
-
-    Historical help default: NONE. This is not a verified current default.
 
 ## STEREO PIN HIGH {#stereo-pin-high}
 
@@ -1487,8 +1485,6 @@ Internal flag recording whether TR4W has checked the saved scoreboard posting UR
 
     This exact name appears in the v4.01 manual contents.
 
-    Historical help default: FALSE. This is not a verified current default.
-
 ## SWAP PACKET SPOT RADIOS {#swap-packet-spot-radios}
 
 | Detail | Current metadata |
@@ -1507,8 +1503,6 @@ Internal flag recording whether TR4W has checked the saved scoreboard posting UR
     Settings model (`tr4w/src/uSettingsModel.pas`) · Inventory (`tr4w/docs/SETTINGS_INVENTORY.md`) · Current English help (`i18n/help_en.po`)
 
     This exact name appears in the v4.01 manual contents.
-
-    Historical help default: FALSE. This is not a verified current default.
 
 ## SWAP PADDLES {#swap-paddles}
 
@@ -1529,8 +1523,6 @@ Internal flag recording whether TR4W has checked the saved scoreboard posting UR
 
     This exact name appears in the v4.01 manual contents.
 
-    Historical help default: FALSE. This is not a verified current default.
-
 ## SWAP RADIO RELAY SENSE {#swap-radio-relay-sense}
 
 | Detail | Current metadata |
@@ -1549,5 +1541,3 @@ Internal flag recording whether TR4W has checked the saved scoreboard posting UR
     Settings model (`tr4w/src/uSettingsModel.pas`) · Inventory (`tr4w/docs/SETTINGS_INVENTORY.md`) · Current English help (`i18n/help_en.po`)
 
     This exact name appears in the v4.01 manual contents.
-
-    Historical help default: FALSE. This is not a verified current default.

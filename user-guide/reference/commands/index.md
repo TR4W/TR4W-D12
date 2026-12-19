@@ -2,9 +2,9 @@
 
 **Find a setting by its current name or an older name from the reference manual.**
 
-This reference combines the current settings inventory, source declarations, English help, and the v4.01 manual contents. It covers TR4W 5.1.0.
+This reference combines the current settings inventory, source declarations, English help, and the v4.01 manual contents. It covers TR4W 5.1.23.
 
-There are **310 settings** with **321 accepted names**, plus **4 action commands** documented separately. Radio, keyer, message, and compatibility command routes are not all ordinary settings.
+There are **332 settings** with **345 accepted names**, plus **4 action commands** documented separately. Radio, keyer, message, and compatibility command routes are not all ordinary settings.
 
 ## Browse by name
 
@@ -96,6 +96,7 @@ Prefer the settings UI. Current command dispatch can recognize a name without ap
 | [BROADCAST ALL PACKET DATA](a-d.md#broadcast-all-packet-data) | Station |
 | [CALL HISTORY FILENAME](a-d.md#call-history-filename) | Contest |
 | [CALL OK NOW CW MESSAGE](a-d.md#call-ok-now-cw-message) | Contest |
+| [CALL OK NOW DIG MESSAGE](a-d.md#call-ok-now-dig-message) | Contest |
 | [CALL OK NOW SSB MESSAGE](a-d.md#call-ok-now-ssb-message) | Contest |
 | [CALL WINDOW SHOW ALL SPOTS](a-d.md#call-window-show-all-spots) | Station |
 | [CALLSIGN UPDATE ENABLE](a-d.md#callsign-update-enable) | Station |
@@ -125,18 +126,30 @@ Prefer the settings UI. Current command dispatch can recognize a name without ap
 | [COUNT DOMESTIC COUNTRIES](a-d.md#count-domestic-countries) | Contest |
 | [CQ CW EXCHANGE](a-d.md#cq-cw-exchange) | Contest |
 | [CQ CW EXCHANGE NAME KNOWN](a-d.md#cq-cw-exchange-name-known) | Contest |
+| [CQ DIG EXCHANGE](a-d.md#cq-dig-exchange) | Contest |
+| [CQ DIG EXCHANGE NAME KNOWN](a-d.md#cq-dig-exchange-name-known) | Contest |
 | [CQ SSB EXCHANGE](a-d.md#cq-ssb-exchange) | Contest |
 | [CQ SSB EXCHANGE NAME KNOWN](a-d.md#cq-ssb-exchange-name-known) | Contest |
 | [CTY UPDATE CHECK ON STARTUP](a-d.md#cty-update-check-on-startup) | Station |
 | [CUSTOM INITIAL EXCHANGE STRING](a-d.md#custom-initial-exchange-string) | Contest |
 | [CUSTOM USER STRING](a-d.md#custom-user-string) | Station |
+| [CW CT SPACING](a-d.md#cw-ct-spacing) | Station |
 | [CW ENABLE](a-d.md#cw-enable) | Station |
 | [CW SPEED FROM DATABASE](a-d.md#cw-speed-from-database) | Station |
 | [CW SPEED INCREMENT](a-d.md#cw-speed-increment) | Station |
+| [CW TIMING LOG](a-d.md#cw-timing-log) | Station |
 | [CW TONE](a-d.md#cw-tone) | Station |
 | [DE ENABLE](a-d.md#de-enable) | Station |
 | [DEBUG LOG LEVEL](a-d.md#debug-log-level) | Station |
+| [DIGITAL CUT NUMBERS](a-d.md#digital-cut-numbers) | Station |
+| [DIGITAL ENGINE](a-d.md#digital-engine) | Station |
+| [DIGITAL FLDIGI HOST](a-d.md#digital-fldigi-host) | Station |
+| [DIGITAL FLDIGI PORT](a-d.md#digital-fldigi-port) | Station |
+| [DIGITAL LEADING ZERO CHARACTER](a-d.md#digital-leading-zero-character) | Station |
+| [DIGITAL MMTTY OWNS PTT PORT](a-d.md#digital-mmtty-owns-ptt-port) | Station |
 | [DIGITAL MODE ENABLE](a-d.md#digital-mode-enable) | Contest |
+| [DIGITAL PROGRAM PATH](a-d.md#digital-program-path) | Station |
+| [DIGITAL RIGHT CLICK SENDS ENTER](a-d.md#digital-right-click-sends-enter) | Station |
 | [DISPLAY LANGUAGE](a-d.md#display-language) | Station |
 | [DISTANCE MODE](a-d.md#distance-mode) | Station |
 | [DIT DAH RATIO](a-d.md#dit-dah-ratio) | Station |
@@ -180,6 +193,7 @@ Prefer the settings UI. Current command dispatch can recognize a name without ap
 | [INITIAL EXCHANGE CURSOR POS](e-l.md#initial-exchange-cursor-pos) | Contest |
 | [INITIAL EXCHANGE FILENAME](e-l.md#initial-exchange-filename) | Contest |
 | [INITIAL EXCHANGE OVERWRITE](e-l.md#initial-exchange-overwrite) | Contest |
+| [INITIAL EXCHANGE SOURCE](e-l.md#initial-exchange-source) | Contest |
 | [INSERT MODE](e-l.md#insert-mode) | Station |
 | [INTERCOM FILE ENABLE](e-l.md#intercom-file-enable) | Station |
 | [KEYPAD CW MEMORIES](e-l.md#keypad-cw-memories) | Station |
@@ -198,7 +212,6 @@ Prefer the settings UI. Current command dispatch can recognize a name without ap
 | [MESSAGE ENABLE](m-p.md#message-enable) | Station |
 | [MINITOUR DURATION](m-p.md#minitour-duration) | Contest |
 | [MISSINGCALLSIGNS FILE ENABLE](m-p.md#missingcallsigns-file-enable) | Station |
-| [MMTTY ENGINE](m-p.md#mmtty-engine) | Station |
 | [MODE](m-p.md#mode) | Contest |
 | [MULT BY BAND](m-p.md#mult-by-band) | Contest |
 | [MULT BY MODE](m-p.md#mult-by-mode) | Contest |
@@ -217,10 +230,13 @@ Prefer the settings UI. Current command dispatch can recognize a name without ap
 | [MY IOTA](m-p.md#my-iota) | Station |
 | [MY ITU ZONE](m-p.md#my-itu-zone) | Station |
 | [MY LICENSE YEAR](m-p.md#my-license-year) | Station |
+| [MY MEMBER NO](m-p.md#my-member-no) | Station |
 | [MY NAME](m-p.md#my-name) | Station |
 | [MY PARK](m-p.md#my-park) | Station |
 | [MY POSTAL CODE](m-p.md#my-postal-code) | Station |
+| [MY POWER CLASS](m-p.md#my-power-class) | Station |
 | [MY PREC](m-p.md#my-prec) | Station |
+| [MY PREFECTURE](m-p.md#my-prefecture) | Station |
 | [MY SECTION](m-p.md#my-section) | Station |
 | [MY STATE](m-p.md#my-state) | Station |
 | [MY ZONE](m-p.md#my-zone) | Station |
@@ -253,9 +269,11 @@ Prefer the settings UI. Current command dispatch can recognize a name without ap
 | [PTT TX INHIBIT BEEP](m-p.md#ptt-tx-inhibit-beep) | Station |
 | [PTT VIA COMMANDS](m-p.md#ptt-via-commands) | Station |
 | [QSL CW MESSAGE](q-s.md#qsl-cw-message) | Contest |
+| [QSL DIG MESSAGE](q-s.md#qsl-dig-message) | Contest |
 | [QSL MODE](q-s.md#qsl-mode) | Contest |
 | [QSL SSB MESSAGE](q-s.md#qsl-ssb-message) | Contest |
 | [QSO BEFORE CW MESSAGE](q-s.md#qso-before-cw-message) | Contest |
+| [QSO BEFORE DIG MESSAGE](q-s.md#qso-before-dig-message) | Contest |
 | [QSO BEFORE SSB MESSAGE](q-s.md#qso-before-ssb-message) | Contest |
 | [QSO BY BAND](q-s.md#qso-by-band) | Contest |
 | [QSO BY MODE](q-s.md#qso-by-mode) | Contest |
@@ -272,6 +290,7 @@ Prefer the settings UI. Current command dispatch can recognize a name without ap
 | [QTC QRS](q-s.md#qtc-qrs) | Contest |
 | [QUESTION MARK CHAR](q-s.md#question-mark-char) | Station |
 | [QUICK QSL CW MESSAGE](q-s.md#quick-qsl-cw-message) | Contest |
+| [QUICK QSL DIG MESSAGE](q-s.md#quick-qsl-dig-message) | Contest |
 | [QUICK QSL KEY 1](q-s.md#quick-qsl-key-1) | Station |
 | [QUICK QSL KEY 2](q-s.md#quick-qsl-key-2) | Station |
 | [QUICK QSL MESSAGE 2](q-s.md#quick-qsl-message-2) | Contest |
@@ -283,12 +302,14 @@ Prefer the settings UI. Current command dispatch can recognize a name without ap
 | [RATE DISPLAY](q-s.md#rate-display) | Station |
 | [REMAINING MULT DISPLAY MODE](q-s.md#remaining-mult-display-mode) | Station |
 | [REPEAT S&amp;P CW EXCHANGE](q-s.md#repeat-s-p-cw-exchange) | Contest |
+| [REPEAT S&amp;P DIG EXCHANGE](q-s.md#repeat-s-p-dig-exchange) | Contest |
 | [REPEAT S&amp;P SSB EXCHANGE](q-s.md#repeat-s-p-ssb-exchange) | Contest |
 | [REVERSE INITIAL EX](q-s.md#reverse-initial-ex) | Station |
 | [RFOBL MODE](q-s.md#rfobl-mode) | Contest |
 | [ROTATOR PORT](q-s.md#rotator-port) | Station |
 | [ROTATOR TYPE](q-s.md#rotator-type) | Station |
 | [S&amp;P CW EXCHANGE](q-s.md#s-p-cw-exchange) | Contest |
+| [S&amp;P DIG EXCHANGE](q-s.md#s-p-dig-exchange) | Contest |
 | [S&amp;P SSB EXCHANGE](q-s.md#s-p-ssb-exchange) | Contest |
 | [SAY HI ENABLE](q-s.md#say-hi-enable) | Station |
 | [SAY HI RATE CUTOFF](q-s.md#say-hi-rate-cutoff) | Station |
@@ -311,6 +332,7 @@ Prefer the settings UI. Current command dispatch can recognize a name without ap
 | [SHORT 2](q-s.md#short-2) | Station |
 | [SHORT 9](q-s.md#short-9) | Station |
 | [SHORT INTEGERS](q-s.md#short-integers) | Station |
+| [SHOW CONTEST TIME LEFT](q-s.md#show-contest-time-left) | Station |
 | [SHOW DOMESTIC MULTIPLIER NAME](q-s.md#show-domestic-multiplier-name) | Station |
 | [SHOW FREQUENCY IN LOG](q-s.md#show-frequency-in-log) | Station |
 | [SHOW GRIDLINES](q-s.md#show-gridlines) | Station |
@@ -358,6 +380,8 @@ Prefer the settings UI. Current command dispatch can recognize a name without ap
 - [CALL OK NOW MESSAGE](a-d.md#call-ok-now-cw-message)
 - [CQ EXCHANGE](a-d.md#cq-cw-exchange)
 - [CQ EXCHANGE NAME KNOWN](a-d.md#cq-cw-exchange-name-known)
+- [MMTTY ENGINE](a-d.md#digital-program-path)
+- [MY POWER](m-p.md#my-power-class)
 - [MY QTH](m-p.md#my-state)
 - [QSL MESSAGE](q-s.md#qsl-cw-message)
 - [QSO BEFORE MESSAGE](q-s.md#qso-before-cw-message)

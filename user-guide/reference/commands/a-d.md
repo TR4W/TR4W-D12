@@ -1,6 +1,6 @@
 # Commands A–D
 
-Setting metadata was extracted from TR4W 5.1.0. The English help accompanying each setting may still need operator review. [Read the reference conventions](index.md) before editing settings.
+Setting metadata was extracted from TR4W 5.1.23. The English help accompanying each setting may still need operator review. [Read the reference conventions](index.md) before editing settings.
 
 ## ALERT COLOR {#alert-color}
 
@@ -40,8 +40,6 @@ Setting metadata was extracted from TR4W 5.1.0. The English help accompanying ea
 
     This exact name appears in the v4.01 manual contents.
 
-    Historical help default: FALSE. This is not a verified current default.
-
 ## ALLOW AUTO UPDATE {#allow-auto-update}
 
 | Detail | Current metadata |
@@ -60,8 +58,6 @@ Setting metadata was extracted from TR4W 5.1.0. The English help accompanying ea
     Settings model (`tr4w/src/uSettingsModel.pas`) · Inventory (`tr4w/docs/SETTINGS_INVENTORY.md`) · Current English help (`i18n/help_en.po`)
 
     This exact name appears in the v4.01 manual contents.
-
-    Historical help default: TRUE. This is not a verified current default.
 
 ## ALT-D BUFFER ENABLE {#alt-d-buffer-enable}
 
@@ -82,8 +78,6 @@ Setting metadata was extracted from TR4W 5.1.0. The English help accompanying ea
 
     This exact name appears in the v4.01 manual contents.
 
-    Historical help default: FALSE. This is not a verified current default.
-
 ## ALT-D CQ ENABLE {#alt-d-cq-enable}
 
 | Detail | Current metadata |
@@ -102,8 +96,6 @@ Setting metadata was extracted from TR4W 5.1.0. The English help accompanying ea
     Settings model (`tr4w/src/uSettingsModel.pas`) · Inventory (`tr4w/docs/SETTINGS_INVENTORY.md`) · Current English help (`i18n/help_en.po`)
 
     This exact name was not found in the extracted v4.01 contents; that does not establish when the feature was introduced.
-
-    Historical help default: FALSE. This is not a verified current default.
 
 ## ALWAYS CALL BLIND CQ {#always-call-blind-cq}
 
@@ -124,8 +116,6 @@ Setting metadata was extracted from TR4W 5.1.0. The English help accompanying ea
 
     This exact name appears in the v4.01 manual contents.
 
-    Historical help default: FALSE. This is not a verified current default.
-
 ## ASK FOR FREQUENCIES {#ask-for-frequencies}
 
 | Detail | Current metadata |
@@ -144,8 +134,6 @@ Setting metadata was extracted from TR4W 5.1.0. The English help accompanying ea
     Settings model (`tr4w/src/uSettingsModel.pas`) · Inventory (`tr4w/docs/SETTINGS_INVENTORY.md`) · Current English help (`i18n/help_en.po`)
 
     This exact name appears in the v4.01 manual contents.
-
-    Historical help default: FALSE. This is not a verified current default.
 
 ## AUTO CALL TERMINATE {#auto-call-terminate}
 
@@ -166,8 +154,6 @@ Setting metadata was extracted from TR4W 5.1.0. The English help accompanying ea
 
     This exact name appears in the v4.01 manual contents.
 
-    Historical help default: FALSE. This is not a verified current default.
-
 ## AUTO DISPLAY DUPE QSO {#auto-display-dupe-qso}
 
 | Detail | Current metadata |
@@ -186,8 +172,6 @@ Setting metadata was extracted from TR4W 5.1.0. The English help accompanying ea
     Settings model (`tr4w/src/uSettingsModel.pas`) · Inventory (`tr4w/docs/SETTINGS_INVENTORY.md`) · Current English help (`i18n/help_en.po`)
 
     This exact name appears in the v4.01 manual contents.
-
-    Historical help default: FALSE. This is not a verified current default.
 
 ## AUTO DUPE ENABLE CQ {#auto-dupe-enable-cq}
 
@@ -208,8 +192,6 @@ Setting metadata was extracted from TR4W 5.1.0. The English help accompanying ea
 
     This exact name appears in the v4.01 manual contents.
 
-    Historical help default: TRUE. This is not a verified current default.
-
 ## AUTO DUPE ENABLE S AND P {#auto-dupe-enable-s-and-p}
 
 | Detail | Current metadata |
@@ -228,8 +210,6 @@ Setting metadata was extracted from TR4W 5.1.0. The English help accompanying ea
     Settings model (`tr4w/src/uSettingsModel.pas`) · Inventory (`tr4w/docs/SETTINGS_INVENTORY.md`) · Current English help (`i18n/help_en.po`)
 
     This exact name appears in the v4.01 manual contents.
-
-    Historical help default: TRUE. This is not a verified current default.
 
 ## AUTO QSL INTERVAL {#auto-qsl-interval}
 
@@ -250,8 +230,6 @@ Setting metadata was extracted from TR4W 5.1.0. The English help accompanying ea
 
     This exact name appears in the v4.01 manual contents.
 
-    Historical help default: 0. This is not a verified current default.
-
 ## AUTO QSO NUMBER DECREMENT {#auto-qso-number-decrement}
 
 | Detail | Current metadata |
@@ -270,8 +248,6 @@ Setting metadata was extracted from TR4W 5.1.0. The English help accompanying ea
     Settings model (`tr4w/src/uSettingsModel.pas`) · Inventory (`tr4w/docs/SETTINGS_INVENTORY.md`) · Current English help (`i18n/help_en.po`)
 
     This exact name appears in the v4.01 manual contents.
-
-    Historical help default: TRUE. This is not a verified current default.
 
 ## AUTO RETURN TO CQ MODE {#auto-return-to-cq-mode}
 
@@ -292,8 +268,6 @@ Setting metadata was extracted from TR4W 5.1.0. The English help accompanying ea
 
     This exact name appears in the v4.01 manual contents.
 
-    Historical help default: TRUE. This is not a verified current default.
-
 ## AUTO S&P ENABLE {#auto-s-p-enable}
 
 | Detail | Current metadata |
@@ -312,8 +286,6 @@ Setting metadata was extracted from TR4W 5.1.0. The English help accompanying ea
     Settings model (`tr4w/src/uSettingsModel.pas`) · Inventory (`tr4w/docs/SETTINGS_INVENTORY.md`) · Current English help (`i18n/help_en.po`)
 
     This exact name appears in the v4.01 manual contents.
-
-    Historical help default: FALSE. This is not a verified current default.
 
 ## AUTO S&P ENABLE SENSITIVITY {#auto-s-p-enable-sensitivity}
 
@@ -334,8 +306,6 @@ Setting metadata was extracted from TR4W 5.1.0. The English help accompanying ea
 
     This exact name appears in the v4.01 manual contents.
 
-    Historical help default: 500. This is not a verified current default.
-
 ## AUTO SEND CHARACTER COUNT {#auto-send-character-count}
 
 | Detail | Current metadata |
@@ -354,8 +324,6 @@ Setting metadata was extracted from TR4W 5.1.0. The English help accompanying ea
     Settings model (`tr4w/src/uSettingsModel.pas`) · Inventory (`tr4w/docs/SETTINGS_INVENTORY.md`) · Current English help (`i18n/help_en.po`)
 
     This exact name appears in the v4.01 manual contents.
-
-    Historical help default: 0. This is not a verified current default.
 
 ## AUTO TIME INCREMENT {#auto-time-increment}
 
@@ -376,8 +344,6 @@ Setting metadata was extracted from TR4W 5.1.0. The English help accompanying ea
 
     This exact name appears in the v4.01 manual contents.
 
-    Historical help default: 0. This is not a verified current default.
-
 ## AUTO-CQ DELAY TIME {#auto-cq-delay-time}
 
 | Detail | Current metadata |
@@ -396,8 +362,6 @@ Setting metadata was extracted from TR4W 5.1.0. The English help accompanying ea
     Settings model (`tr4w/src/uSettingsModel.pas`) · Inventory (`tr4w/docs/SETTINGS_INVENTORY.md`) · Current English help (`i18n/help_en.po`)
 
     This exact name appears in the v4.01 manual contents.
-
-    Historical help default: 3000. This is not a verified current default.
 
 ## BACKUP DESTINATION {#backup-destination}
 
@@ -439,8 +403,6 @@ Number of newly logged QSOs between automatic backups. Zero disables periodic ba
 
     This exact name was not found in the extracted v4.01 contents; that does not establish when the feature was introduced.
 
-    Historical help default: 0. This is not a verified current default.
-
 ## BAND {#band}
 
 | Detail | Current metadata |
@@ -459,8 +421,6 @@ Number of newly logged QSOs between automatic backups. Zero disables periodic ba
     Settings model (`tr4w/src/uSettingsModel.pas`) · Inventory (`tr4w/docs/SETTINGS_INVENTORY.md`) · Current English help (`i18n/help_en.po`)
 
     This exact name appears in the v4.01 manual contents.
-
-    Historical help default: 160. This is not a verified current default.
 
 ## BAND MAP ACTIVE BAND COLOR {#band-map-active-band-color}
 
@@ -500,8 +460,6 @@ Number of newly logged QSOs between automatic backups. Zero disables periodic ba
 
     This exact name appears in the v4.01 manual contents.
 
-    Historical help default: FALSE. This is not a verified current default.
-
 ## BAND MAP ALL MODES {#band-map-all-modes}
 
 | Detail | Current metadata |
@@ -521,8 +479,6 @@ Number of newly logged QSOs between automatic backups. Zero disables periodic ba
 
     This exact name appears in the v4.01 manual contents.
 
-    Historical help default: FALSE. This is not a verified current default.
-
 ## BAND MAP CALL WINDOW ENABLE {#band-map-call-window-enable}
 
 | Detail | Current metadata |
@@ -541,8 +497,6 @@ Number of newly logged QSOs between automatic backups. Zero disables periodic ba
     Settings model (`tr4w/src/uSettingsModel.pas`) · Inventory (`tr4w/docs/SETTINGS_INVENTORY.md`) · Current English help (`i18n/help_en.po`)
 
     This exact name appears in the v4.01 manual contents.
-
-    Historical help default: TRUE. This is not a verified current default.
 
 ## BAND MAP CENTER ON RADIO {#band-map-center-on-radio}
 
@@ -602,8 +556,6 @@ Center the frequency-ordered band map around the radio. The heading-ordered view
 
     This exact name appears in the v4.01 manual contents.
 
-    Historical help default: 60. This is not a verified current default.
-
 ## BAND MAP DISPLAY CQ {#band-map-display-cq}
 
 | Detail | Current metadata |
@@ -622,8 +574,6 @@ Center the frequency-ordered band map around the radio. The heading-ordered view
     Settings model (`tr4w/src/uSettingsModel.pas`) · Inventory (`tr4w/docs/SETTINGS_INVENTORY.md`) · Current English help (`i18n/help_en.po`)
 
     This exact name appears in the v4.01 manual contents.
-
-    Historical help default: TRUE. This is not a verified current default.
 
 ## BAND MAP DISPLAY GHZ {#band-map-display-ghz}
 
@@ -644,8 +594,6 @@ Center the frequency-ordered band map around the radio. The heading-ordered view
 
     This exact name was not found in the extracted v4.01 contents; that does not establish when the feature was introduced.
 
-    Historical help default: FALSE. This is not a verified current default.
-
 ## BAND MAP DISPLAY LIMIT {#band-map-display-limit}
 
 | Detail | Current metadata |
@@ -664,8 +612,6 @@ Center the frequency-ordered band map around the radio. The heading-ordered view
     Settings model (`tr4w/src/uSettingsModel.pas`) · Inventory (`tr4w/docs/SETTINGS_INVENTORY.md`) · Current English help (`i18n/help_en.po`)
 
     This exact name was not found in the extracted v4.01 contents; that does not establish when the feature was introduced.
-
-    Historical help default: 164. This is not a verified current default.
 
 ## BAND MAP DUPE COLOR {#band-map-dupe-color}
 
@@ -704,8 +650,6 @@ Center the frequency-ordered band map around the radio. The heading-ordered view
     Settings model (`tr4w/src/uSettingsModel.pas`) · Inventory (`tr4w/docs/SETTINGS_INVENTORY.md`) · Current English help (`i18n/help_en.po`)
 
     This exact name appears in the v4.01 manual contents.
-
-    Historical help default: TRUE. This is not a verified current default.
 
 ## BAND MAP FILTER OUT DIGITAL {#band-map-filter-out-digital}
 
@@ -746,8 +690,6 @@ Hide digital spots from the band map. The default is off.
 
     This exact name appears in the v4.01 manual contents.
 
-    Historical help default: 200. This is not a verified current default.
-
 ## BAND MAP ITEM HEIGHT {#band-map-item-height}
 
 | Detail | Current metadata |
@@ -767,8 +709,6 @@ Hide digital spots from the band map. The default is off.
 
     This exact name was not found in the extracted v4.01 contents; that does not establish when the feature was introduced.
 
-    Historical help default: 14. This is not a verified current default.
-
 ## BAND MAP ITEM WIDTH {#band-map-item-width}
 
 | Detail | Current metadata |
@@ -787,8 +727,6 @@ Hide digital spots from the band map. The default is off.
     Settings model (`tr4w/src/uSettingsModel.pas`) · Inventory (`tr4w/docs/SETTINGS_INVENTORY.md`) · Current English help (`i18n/help_en.po`)
 
     This exact name was not found in the extracted v4.01 contents; that does not establish when the feature was introduced.
-
-    Historical help default: 135. This is not a verified current default.
 
 ## BAND MAP MULT COLOR {#band-map-mult-color}
 
@@ -827,8 +765,6 @@ Hide digital spots from the band map. The default is off.
     Settings model (`tr4w/src/uSettingsModel.pas`) · Inventory (`tr4w/docs/SETTINGS_INVENTORY.md`) · Current English help (`i18n/help_en.po`)
 
     This exact name appears in the v4.01 manual contents.
-
-    Historical help default: FALSE. This is not a verified current default.
 
 ## BAND MAP OTHER BAND COLOR {#band-map-other-band-color}
 
@@ -887,8 +823,6 @@ Hide digital spots from the band map. The default is off.
 
     This exact name was not found in the extracted v4.01 contents; that does not establish when the feature was introduced.
 
-    Historical help default: 2. This is not a verified current default.
-
 ## BAND MAP SO2R DISPLAY {#band-map-so2r-display}
 
 | Detail | Current metadata |
@@ -907,8 +841,6 @@ Hide digital spots from the band map. The default is off.
     Settings model (`tr4w/src/uSettingsModel.pas`) · Inventory (`tr4w/docs/SETTINGS_INVENTORY.md`) · Current English help (`i18n/help_en.po`)
 
     This exact name was not found in the extracted v4.01 contents; that does not establish when the feature was introduced.
-
-    Historical help default: FALSE. This is not a verified current default.
 
 ## BAND MAP SORT BY BEAM HEADING {#band-map-sort-by-beam-heading}
 
@@ -948,8 +880,6 @@ Order band-map spots by beam heading. Centering on the radio is unavailable whil
     Settings model (`tr4w/src/uSettingsModel.pas`) · Inventory (`tr4w/docs/SETTINGS_INVENTORY.md`) · Current English help (`i18n/help_en.po`)
 
     This exact name appears in the v4.01 manual contents.
-
-    Historical help default: BY CUTOFF FREQ. This is not a verified current default.
 
 ## BAND MAP VFO MARKER COLOR {#band-map-vfo-marker-color}
 
@@ -1027,8 +957,6 @@ Order band-map spots by beam heading. Centering on the radio is unavailable whil
 
     This exact name appears in the v4.01 manual contents.
 
-    Historical help default: TRUE. This is not a verified current default.
-
 ## BEEP EVERY 10 QSOS {#beep-every-10-qsos}
 
 | Detail | Current metadata |
@@ -1047,8 +975,6 @@ Order band-map spots by beam heading. Centering on the radio is unavailable whil
     Settings model (`tr4w/src/uSettingsModel.pas`) · Inventory (`tr4w/docs/SETTINGS_INVENTORY.md`) · Current English help (`i18n/help_en.po`)
 
     This exact name appears in the v4.01 manual contents.
-
-    Historical help default: FALSE. This is not a verified current default.
 
 ## BOLD FONT {#bold-font}
 
@@ -1069,8 +995,6 @@ Order band-map spots by beam heading. Centering on the radio is unavailable whil
 
     This exact name appears in the v4.01 manual contents.
 
-    Historical help default: TRUE. This is not a verified current default.
-
 ## BROADCAST ALL PACKET DATA {#broadcast-all-packet-data}
 
 | Detail | Current metadata |
@@ -1089,8 +1013,6 @@ Order band-map spots by beam heading. Centering on the radio is unavailable whil
     Settings model (`tr4w/src/uSettingsModel.pas`) · Inventory (`tr4w/docs/SETTINGS_INVENTORY.md`) · Current English help (`i18n/help_en.po`)
 
     This exact name appears in the v4.01 manual contents.
-
-    Historical help default: TRUE. This is not a verified current default.
 
 ## CALL HISTORY FILENAME {#call-history-filename}
 
@@ -1129,6 +1051,25 @@ Order band-map spots by beam heading. Centering on the radio is unavailable whil
     Settings model (`tr4w/src/uSettingsModel.pas`) · Inventory (`tr4w/docs/SETTINGS_INVENTORY.md`) · Current English help (`i18n/help_en.po`)
 
     This exact name appears in the v4.01 manual contents.
+
+## CALL OK NOW DIG MESSAGE {#call-ok-now-dig-message}
+
+| Detail | Current metadata |
+| --- | --- |
+| Scope | Contest |
+| Values | Text |
+| Initial value in constructor | &#x27;&#x27; |
+| Other accepted names | None listed |
+
+!!! quote "English settings help"
+    The message sent in Digital mode (RTTY, PSK31) when the call you sent is corrected. Empty means the CW message is used. Programmed via Alt+P. The Digital set starts empty, a contest may fill it, and a value you set stays.
+
+??? info "Evidence and historical context"
+    Model path: `Settings.Messages.CallOkNowDigital`. Source type: `string`.
+
+    Settings model (`tr4w/src/uSettingsModel.pas`) · Inventory (`tr4w/docs/SETTINGS_INVENTORY.md`) · Current English help (`i18n/help_en.po`)
+
+    This exact name was not found in the extracted v4.01 contents; that does not establish when the feature was introduced.
 
 ## CALL OK NOW SSB MESSAGE {#call-ok-now-ssb-message}
 
@@ -1187,8 +1128,6 @@ Order band-map spots by beam heading. Centering on the radio is unavailable whil
 
     This exact name appears in the v4.01 manual contents.
 
-    Historical help default: FALSE. This is not a verified current default.
-
 ## CATEGORY-ASSISTED {#category-assisted}
 
 | Detail | Current metadata |
@@ -1207,8 +1146,6 @@ Order band-map spots by beam heading. Centering on the radio is unavailable whil
     Settings model (`tr4w/src/uSettingsModel.pas`) · Inventory (`tr4w/docs/SETTINGS_INVENTORY.md`) · Current English help (`i18n/help_en.po`)
 
     This exact name appears in the v4.01 manual contents.
-
-    Historical help default: NON-ASSISTED. This is not a verified current default.
 
 ## CATEGORY-BAND {#category-band}
 
@@ -1229,8 +1166,6 @@ Order band-map spots by beam heading. Centering on the radio is unavailable whil
 
     This exact name appears in the v4.01 manual contents.
 
-    Historical help default: ALL. This is not a verified current default.
-
 ## CATEGORY-MODE {#category-mode}
 
 | Detail | Current metadata |
@@ -1249,8 +1184,6 @@ Order band-map spots by beam heading. Centering on the radio is unavailable whil
     Settings model (`tr4w/src/uSettingsModel.pas`) · Inventory (`tr4w/docs/SETTINGS_INVENTORY.md`) · Current English help (`i18n/help_en.po`)
 
     This exact name appears in the v4.01 manual contents.
-
-    Historical help default: CW. This is not a verified current default.
 
 ## CATEGORY-OPERATOR {#category-operator}
 
@@ -1271,8 +1204,6 @@ Order band-map spots by beam heading. Centering on the radio is unavailable whil
 
     This exact name appears in the v4.01 manual contents.
 
-    Historical help default: SINGLE-OP. This is not a verified current default.
-
 ## CATEGORY-OVERLAY {#category-overlay}
 
 | Detail | Current metadata |
@@ -1292,8 +1223,6 @@ Order band-map spots by beam heading. Centering on the radio is unavailable whil
 
     This exact name was not found in the extracted v4.01 contents; that does not establish when the feature was introduced.
 
-    Historical help default: TO BE COMPLETED. This is not a verified current default.
-
 ## CATEGORY-POWER {#category-power}
 
 | Detail | Current metadata |
@@ -1312,8 +1241,6 @@ Order band-map spots by beam heading. Centering on the radio is unavailable whil
     Settings model (`tr4w/src/uSettingsModel.pas`) · Inventory (`tr4w/docs/SETTINGS_INVENTORY.md`) · Current English help (`i18n/help_en.po`)
 
     This exact name appears in the v4.01 manual contents.
-
-    Historical help default: HIGH. This is not a verified current default.
 
 ## CATEGORY-STATION {#category-station}
 
@@ -1353,8 +1280,6 @@ Order band-map spots by beam heading. Centering on the radio is unavailable whil
 
     This exact name appears in the v4.01 manual contents.
 
-    Historical help default: ONE. This is not a verified current default.
-
 ## CHECK LOG FILE SIZE {#check-log-file-size}
 
 | Detail | Current metadata |
@@ -1373,8 +1298,6 @@ Order band-map spots by beam heading. Centering on the radio is unavailable whil
     Settings model (`tr4w/src/uSettingsModel.pas`) · Inventory (`tr4w/docs/SETTINGS_INVENTORY.md`) · Current English help (`i18n/help_en.po`)
 
     This exact name appears in the v4.01 manual contents.
-
-    Historical help default: FALSE. This is not a verified current default.
 
 ## CLUSTER AUTO SELF SPOT {#cluster-auto-self-spot}
 
@@ -1452,8 +1375,6 @@ Order band-map spots by beam heading. Centering on the radio is unavailable whil
 
     This exact name appears in the v4.01 manual contents.
 
-    Historical help default: 35. This is not a verified current default.
-
 ## COLUMN AUTOSIZE {#column-autosize}
 
 | Detail | Current metadata |
@@ -1473,8 +1394,6 @@ Order band-map spots by beam heading. Centering on the radio is unavailable whil
 
     This exact name was not found in the extracted v4.01 contents; that does not establish when the feature was introduced.
 
-    Historical help default: TRUE. This is not a verified current default.
-
 ## COMPLETE CALLSIGN MASK {#complete-callsign-mask}
 
 | Detail | Current metadata |
@@ -1493,8 +1412,6 @@ Order band-map spots by beam heading. Centering on the radio is unavailable whil
     Settings model (`tr4w/src/uSettingsModel.pas`) · Inventory (`tr4w/docs/SETTINGS_INVENTORY.md`) · Current English help (`i18n/help_en.po`)
 
     This exact name appears in the v4.01 manual contents.
-
-    Historical help default: NONE. This is not a verified current default.
 
 ## COMPUTER ID {#computer-id}
 
@@ -1534,8 +1451,6 @@ Order band-map spots by beam heading. Centering on the radio is unavailable whil
 
     This exact name appears in the v4.01 manual contents.
 
-    Historical help default: New. This is not a verified current default.
-
 ## CONFIRM EDIT CHANGES {#confirm-edit-changes}
 
 | Detail | Current metadata |
@@ -1554,8 +1469,6 @@ Order band-map spots by beam heading. Centering on the radio is unavailable whil
     Settings model (`tr4w/src/uSettingsModel.pas`) · Inventory (`tr4w/docs/SETTINGS_INVENTORY.md`) · Current English help (`i18n/help_en.po`)
 
     This exact name appears in the v4.01 manual contents.
-
-    Historical help default: TRUE. This is not a verified current default.
 
 ## CONNECTION AT STARTUP {#connection-at-startup}
 
@@ -1576,8 +1489,6 @@ Order band-map spots by beam heading. Centering on the radio is unavailable whil
 
     This exact name appears in the v4.01 manual contents.
 
-    Historical help default: FALSE. This is not a verified current default.
-
 ## CONTACTS PER PAGE {#contacts-per-page}
 
 | Detail | Current metadata |
@@ -1596,8 +1507,6 @@ Order band-map spots by beam heading. Centering on the radio is unavailable whil
     Settings model (`tr4w/src/uSettingsModel.pas`) · Inventory (`tr4w/docs/SETTINGS_INVENTORY.md`) · Current English help (`i18n/help_en.po`)
 
     This exact name appears in the v4.01 manual contents.
-
-    Historical help default: 50. This is not a verified current default.
 
 ## CONTEST {#contest}
 
@@ -1618,8 +1527,6 @@ Order band-map spots by beam heading. Centering on the radio is unavailable whil
 
     This exact name appears in the v4.01 manual contents.
 
-    Historical help default: DUMMY CONTEST. This is not a verified current default.
-
 ## CONTEST NAME {#contest-name}
 
 | Detail | Current metadata |
@@ -1638,8 +1545,6 @@ Order band-map spots by beam heading. Centering on the radio is unavailable whil
     Settings model (`tr4w/src/uSettingsModel.pas`) · Inventory (`tr4w/docs/SETTINGS_INVENTORY.md`) · Current English help (`i18n/help_en.po`)
 
     This exact name appears in the v4.01 manual contents.
-
-    Historical help default: NONE. This is not a verified current default.
 
 ## CONTEST TITLE {#contest-title}
 
@@ -1660,8 +1565,6 @@ Order band-map spots by beam heading. Centering on the radio is unavailable whil
 
     This exact name appears in the v4.01 manual contents.
 
-    Historical help default: NONE. This is not a verified current default.
-
 ## COUNT DOMESTIC COUNTRIES {#count-domestic-countries}
 
 | Detail | Current metadata |
@@ -1680,8 +1583,6 @@ Order band-map spots by beam heading. Centering on the radio is unavailable whil
     Settings model (`tr4w/src/uSettingsModel.pas`) · Inventory (`tr4w/docs/SETTINGS_INVENTORY.md`) · Current English help (`i18n/help_en.po`)
 
     This exact name appears in the v4.01 manual contents.
-
-    Historical help default: FALSE. This is not a verified current default.
 
 ## CQ CW EXCHANGE {#cq-cw-exchange}
 
@@ -1720,6 +1621,44 @@ Order band-map spots by beam heading. Centering on the radio is unavailable whil
     Settings model (`tr4w/src/uSettingsModel.pas`) · Inventory (`tr4w/docs/SETTINGS_INVENTORY.md`) · Current English help (`i18n/help_en.po`)
 
     This exact name appears in the v4.01 manual contents.
+
+## CQ DIG EXCHANGE {#cq-dig-exchange}
+
+| Detail | Current metadata |
+| --- | --- |
+| Scope | Contest |
+| Values | Text |
+| Initial value in constructor | &#x27;&#x27; |
+| Other accepted names | None listed |
+
+!!! quote "English settings help"
+    The Digital message (RTTY, PSK31) sent as your CQ exchange when you press Enter on a call you answered. Empty means the CW CQ exchange is used. Programmed via Alt+P. A contest may fill it with a text meant for RTTY; a value you set stays.
+
+??? info "Evidence and historical context"
+    Model path: `Settings.Messages.CqExchangeDigital`. Source type: `string`.
+
+    Settings model (`tr4w/src/uSettingsModel.pas`) · Inventory (`tr4w/docs/SETTINGS_INVENTORY.md`) · Current English help (`i18n/help_en.po`)
+
+    This exact name was not found in the extracted v4.01 contents; that does not establish when the feature was introduced.
+
+## CQ DIG EXCHANGE NAME KNOWN {#cq-dig-exchange-name-known}
+
+| Detail | Current metadata |
+| --- | --- |
+| Scope | Contest |
+| Values | Text |
+| Initial value in constructor | &#x27;&#x27; |
+| Other accepted names | None listed |
+
+!!! quote "English settings help"
+    Alternate Digital CQ exchange message sent when the name of the calling station is known. Empty means the plain Digital CQ exchange is sent. Programmed via Alt+P.
+
+??? info "Evidence and historical context"
+    Model path: `Settings.Messages.CqExchangeDigitalNameKnown`. Source type: `string`.
+
+    Settings model (`tr4w/src/uSettingsModel.pas`) · Inventory (`tr4w/docs/SETTINGS_INVENTORY.md`) · Current English help (`i18n/help_en.po`)
+
+    This exact name was not found in the extracted v4.01 contents; that does not establish when the feature was introduced.
 
 ## CQ SSB EXCHANGE {#cq-ssb-exchange}
 
@@ -1778,8 +1717,6 @@ Order band-map spots by beam heading. Centering on the radio is unavailable whil
 
     This exact name was not found in the extracted v4.01 contents; that does not establish when the feature was introduced.
 
-    Historical help default: TRUE. This is not a verified current default.
-
 ## CUSTOM INITIAL EXCHANGE STRING {#custom-initial-exchange-string}
 
 | Detail | Current metadata |
@@ -1798,8 +1735,6 @@ Order band-map spots by beam heading. Centering on the radio is unavailable whil
     Settings model (`tr4w/src/uSettingsModel.pas`) · Inventory (`tr4w/docs/SETTINGS_INVENTORY.md`) · Current English help (`i18n/help_en.po`)
 
     This exact name appears in the v4.01 manual contents.
-
-    Historical help default: NONE. This is not a verified current default.
 
 ## CUSTOM USER STRING {#custom-user-string}
 
@@ -1820,7 +1755,24 @@ Order band-map spots by beam heading. Centering on the radio is unavailable whil
 
     This exact name appears in the v4.01 manual contents.
 
-    Historical help default: NONE. This is not a verified current default.
+## CW CT SPACING {#cw-ct-spacing}
+
+| Detail | Current metadata |
+| --- | --- |
+| Scope | Station |
+| Values | TRUE or FALSE |
+| Initial value in constructor | False |
+| Other accepted names | None listed |
+
+!!! quote "English settings help"
+    Contest spacing for CW that TR4W keys itself on a DTR or RTS line. When this parameter is TRUE, a space between words is 6 dits long instead of the standard 7. When it is FALSE, the word space is the standard 7 dits. The space between letters is 3 dits either way. A WinKeyer has its own setting, WK CT SPACING; a YCCC box and CW by CAT are not affected.
+
+??? info "Evidence and historical context"
+    Model path: `Settings.Cw.CtSpacing`. Source type: `boolean`.
+
+    Settings model (`tr4w/src/uSettingsModel.pas`) · Inventory (`tr4w/docs/SETTINGS_INVENTORY.md`) · Current English help (`i18n/help_en.po`)
+
+    This exact name was not found in the extracted v4.01 contents; that does not establish when the feature was introduced.
 
 ## CW ENABLE {#cw-enable}
 
@@ -1841,8 +1793,6 @@ Order band-map spots by beam heading. Centering on the radio is unavailable whil
 
     This exact name appears in the v4.01 manual contents.
 
-    Historical help default: TRUE. This is not a verified current default.
-
 ## CW SPEED FROM DATABASE {#cw-speed-from-database}
 
 | Detail | Current metadata |
@@ -1861,8 +1811,6 @@ Order band-map spots by beam heading. Centering on the radio is unavailable whil
     Settings model (`tr4w/src/uSettingsModel.pas`) · Inventory (`tr4w/docs/SETTINGS_INVENTORY.md`) · Current English help (`i18n/help_en.po`)
 
     This exact name appears in the v4.01 manual contents.
-
-    Historical help default: FALSE. This is not a verified current default.
 
 ## CW SPEED INCREMENT {#cw-speed-increment}
 
@@ -1883,7 +1831,24 @@ Order band-map spots by beam heading. Centering on the radio is unavailable whil
 
     This exact name appears in the v4.01 manual contents.
 
-    Historical help default: 3. This is not a verified current default.
+## CW TIMING LOG {#cw-timing-log}
+
+| Detail | Current metadata |
+| --- | --- |
+| Scope | Station |
+| Values | TRUE or FALSE |
+| Initial value in constructor | False |
+| Other accepted names | None listed |
+
+!!! quote "English settings help"
+    If this parameter is TRUE, every CW message TR4W keys itself on a DTR or RTS line records the timing of each element, and when the message ends a file named cwtiming-&lt;UTC date and time&gt;.csv is written beside tr4w.log, with one summary line in tr4w.log. It is a measuring instrument for uneven CW and is not needed for normal operation. It times when the line command returned, not when the pin changed, so delay added by a USB serial adapter is not seen. A WinKeyer, a YCCC box and CW by CAT are not affected.
+
+??? info "Evidence and historical context"
+    Model path: `Settings.Cw.TimingLog`. Source type: `boolean`.
+
+    Settings model (`tr4w/src/uSettingsModel.pas`) · Inventory (`tr4w/docs/SETTINGS_INVENTORY.md`) · Current English help (`i18n/help_en.po`)
+
+    This exact name was not found in the extracted v4.01 contents; that does not establish when the feature was introduced.
 
 ## CW TONE {#cw-tone}
 
@@ -1904,8 +1869,6 @@ Order band-map spots by beam heading. Centering on the radio is unavailable whil
 
     This exact name appears in the v4.01 manual contents.
 
-    Historical help default: 700. This is not a verified current default.
-
 ## DE ENABLE {#de-enable}
 
 | Detail | Current metadata |
@@ -1924,8 +1887,6 @@ Order band-map spots by beam heading. Centering on the radio is unavailable whil
     Settings model (`tr4w/src/uSettingsModel.pas`) · Inventory (`tr4w/docs/SETTINGS_INVENTORY.md`) · Current English help (`i18n/help_en.po`)
 
     This exact name appears in the v4.01 manual contents.
-
-    Historical help default: TRUE. This is not a verified current default.
 
 ## DEBUG LOG LEVEL {#debug-log-level}
 
@@ -1946,7 +1907,119 @@ Order band-map spots by beam heading. Centering on the radio is unavailable whil
 
     This exact name was not found in the extracted v4.01 contents; that does not establish when the feature was introduced.
 
-    Historical help default: NONE. This is not a verified current default.
+## DIGITAL CUT NUMBERS {#digital-cut-numbers}
+
+| Detail | Current metadata |
+| --- | --- |
+| Scope | Station |
+| Values | TRUE or FALSE |
+| Initial value in constructor | False |
+| Other accepted names | None listed |
+
+!!! quote "English settings help"
+    TRUE sends cut numbers in a digital message, using the same SHORT 0, SHORT 1, SHORT 2 and SHORT 9 characters as CW. Default FALSE: a digital message sends plain digits, whatever SHORT INTEGERS says for CW.
+
+??? info "Evidence and historical context"
+    Model path: `Settings.Digital.CutNumbers`. Source type: `boolean`.
+
+    Settings model (`tr4w/src/uSettingsModel.pas`) · Inventory (`tr4w/docs/SETTINGS_INVENTORY.md`) · Current English help (`i18n/help_en.po`)
+
+    This exact name was not found in the extracted v4.01 contents; that does not establish when the feature was introduced.
+
+## DIGITAL ENGINE {#digital-engine}
+
+| Detail | Current metadata |
+| --- | --- |
+| Scope | Station |
+| Values | Text |
+| Initial value in constructor | Not extracted; see source |
+| Other accepted names | None listed |
+
+!!! quote "English settings help"
+    The program a digital message is sent through: MMTTY or FLDIGI. Default MMTTY. The FLDIGI choice is not built yet; until it is, messages still go to MMTTY and the log says so once.
+
+??? info "Evidence and historical context"
+    Model path: `Settings.Digital.SelectedEngine`. Source type: `string`.
+
+    Settings model (`tr4w/src/uSettingsModel.pas`) · Inventory (`tr4w/docs/SETTINGS_INVENTORY.md`) · Current English help (`i18n/help_en.po`)
+
+    This exact name was not found in the extracted v4.01 contents; that does not establish when the feature was introduced.
+
+## DIGITAL FLDIGI HOST {#digital-fldigi-host}
+
+| Detail | Current metadata |
+| --- | --- |
+| Scope | Station |
+| Values | Text |
+| Initial value in constructor | &#x27;127.0.0.1&#x27; |
+| Other accepted names | None listed |
+
+!!! quote "English settings help"
+    The address of the computer running fldigi, for DIGITAL ENGINE = FLDIGI. Default 127.0.0.1, this computer.
+
+??? info "Evidence and historical context"
+    Model path: `Settings.Digital.FldigiHost`. Source type: `string`.
+
+    Settings model (`tr4w/src/uSettingsModel.pas`) · Inventory (`tr4w/docs/SETTINGS_INVENTORY.md`) · Current English help (`i18n/help_en.po`)
+
+    This exact name was not found in the extracted v4.01 contents; that does not establish when the feature was introduced.
+
+## DIGITAL FLDIGI PORT {#digital-fldigi-port}
+
+| Detail | Current metadata |
+| --- | --- |
+| Scope | Station |
+| Values | 1–65535 (numeric type bounds; see description for units) |
+| Initial value in constructor | 7362 |
+| Other accepted names | None listed |
+
+!!! quote "English settings help"
+    The port fldigi&#x27;s XML-RPC server listens on, for DIGITAL ENGINE = FLDIGI. Default 7362, fldigi&#x27;s own default.
+
+??? info "Evidence and historical context"
+    Model path: `Settings.Digital.FldigiPort`. Source type: `TFldigiPort`.
+
+    Settings model (`tr4w/src/uSettingsModel.pas`) · Inventory (`tr4w/docs/SETTINGS_INVENTORY.md`) · Current English help (`i18n/help_en.po`)
+
+    This exact name was not found in the extracted v4.01 contents; that does not establish when the feature was introduced.
+
+## DIGITAL LEADING ZERO CHARACTER {#digital-leading-zero-character}
+
+| Detail | Current metadata |
+| --- | --- |
+| Scope | Station |
+| Values | Single character |
+| Initial value in constructor | &#x27;0&#x27; |
+| Other accepted names | None listed |
+
+!!! quote "English settings help"
+    The character that pads a serial number to LEADING ZEROS places in a digital message. Default 0. LEADING ZERO CHARACTER is the CW setting and is not used in a digital message.
+
+??? info "Evidence and historical context"
+    Model path: `Settings.Digital.LeadingZeroCharacter`. Source type: `AnsiChar`.
+
+    Settings model (`tr4w/src/uSettingsModel.pas`) · Inventory (`tr4w/docs/SETTINGS_INVENTORY.md`) · Current English help (`i18n/help_en.po`)
+
+    This exact name was not found in the extracted v4.01 contents; that does not establish when the feature was introduced.
+
+## DIGITAL MMTTY OWNS PTT PORT {#digital-mmtty-owns-ptt-port}
+
+| Detail | Current metadata |
+| --- | --- |
+| Scope | Station |
+| Values | TRUE or FALSE |
+| Initial value in constructor | False |
+| Other accepted names | None listed |
+
+!!! quote "English settings help"
+    Who opens the PTT serial port when the digital engine is MMTTY. FALSE (default): TR4W keys the radio&#x27;s PTT itself, from MMTTY&#x27;s transmit and receive events, and tells MMTTY to open no PTT port. TRUE: MMTTY opens and keys the PTT port set in MMTTY&#x27;s own setup (use this when MMTTY, not TR4W, must key the radio) and TR4W keys nothing for it. Only one program can open a serial port: if TR4W already uses a port for its keyer or radio control, MMTTY cannot open it. A change while MMTTY is running is sent to it at once.
+
+??? info "Evidence and historical context"
+    Model path: `Settings.Digital.MmttyOwnsPttPort`. Source type: `boolean`.
+
+    Settings model (`tr4w/src/uSettingsModel.pas`) · Inventory (`tr4w/docs/SETTINGS_INVENTORY.md`) · Current English help (`i18n/help_en.po`)
+
+    This exact name was not found in the extracted v4.01 contents; that does not establish when the feature was introduced.
 
 ## DIGITAL MODE ENABLE {#digital-mode-enable}
 
@@ -1967,7 +2040,43 @@ Order band-map spots by beam heading. Centering on the radio is unavailable whil
 
     This exact name appears in the v4.01 manual contents.
 
-    Historical help default: FALSE. This is not a verified current default.
+## DIGITAL PROGRAM PATH {#digital-program-path}
+
+| Detail | Current metadata |
+| --- | --- |
+| Scope | Station |
+| Values | Text |
+| Initial value in constructor | Not extracted; see source |
+| Other accepted names | MMTTY ENGINE |
+
+!!! quote "English settings help"
+    The full path to the program of the selected DIGITAL ENGINE: MMTTY.EXE for MMTTY (Windows only), the fldigi program for FLDIGI -- fldigi.exe on Windows, the fldigi.app bundle on macOS, the fldigi binary on Linux. TR4W starts it when the Digital window opens: MMTTY every time, fldigi only when it is not already answering on DIGITAL FLDIGI PORT. Empty starts nothing. Formerly MMTTY ENGINE, which still works in a config file.
+
+??? info "Evidence and historical context"
+    Model path: `Settings.Digital.ProgramPath`. Source type: `string`.
+
+    Settings model (`tr4w/src/uSettingsModel.pas`) · Inventory (`tr4w/docs/SETTINGS_INVENTORY.md`) · Current English help (`i18n/help_en.po`)
+
+    This exact name was not found in the extracted v4.01 contents; that does not establish when the feature was introduced.
+
+## DIGITAL RIGHT CLICK SENDS ENTER {#digital-right-click-sends-enter}
+
+| Detail | Current metadata |
+| --- | --- |
+| Scope | Station |
+| Values | TRUE or FALSE |
+| Initial value in constructor | False |
+| Other accepted names | None listed |
+
+!!! quote "English settings help"
+    When TRUE, a right-click in the Digital window does what Enter does in the main window: it sends the next message and logs the QSO as Enter would. Shift or Ctrl with the right-click always opens the window&#x27;s menu, where this option is ticked or cleared. Default FALSE: a right-click opens the menu.
+
+??? info "Evidence and historical context"
+    Model path: `Settings.Digital.RightClickSendsEnter`. Source type: `boolean`.
+
+    Settings model (`tr4w/src/uSettingsModel.pas`) · Inventory (`tr4w/docs/SETTINGS_INVENTORY.md`) · Current English help (`i18n/help_en.po`)
+
+    This exact name was not found in the extracted v4.01 contents; that does not establish when the feature was introduced.
 
 ## DISPLAY LANGUAGE {#display-language}
 
@@ -2007,8 +2116,6 @@ Order band-map spots by beam heading. Centering on the radio is unavailable whil
 
     This exact name appears in the v4.01 manual contents.
 
-    Historical help default: KM. This is not a verified current default.
-
 ## DIT DAH RATIO {#dit-dah-ratio}
 
 | Detail | Current metadata |
@@ -2027,8 +2134,6 @@ Order band-map spots by beam heading. Centering on the radio is unavailable whil
     Settings model (`tr4w/src/uSettingsModel.pas`) · Inventory (`tr4w/docs/SETTINGS_INVENTORY.md`) · Current English help (`i18n/help_en.po`)
 
     This exact name appears in the v4.01 manual contents.
-
-    Historical help default: 3. This is not a verified current default.
 
 ## DOMESTIC FILENAME {#domestic-filename}
 
@@ -2049,8 +2154,6 @@ Order band-map spots by beam heading. Centering on the radio is unavailable whil
 
     This exact name appears in the v4.01 manual contents.
 
-    Historical help default: NONE. This is not a verified current default.
-
 ## DUPE CHECK SOUND {#dupe-check-sound}
 
 | Detail | Current metadata |
@@ -2069,8 +2172,6 @@ Order band-map spots by beam heading. Centering on the radio is unavailable whil
     Settings model (`tr4w/src/uSettingsModel.pas`) · Inventory (`tr4w/docs/SETTINGS_INVENTORY.md`) · Current English help (`i18n/help_en.po`)
 
     This exact name appears in the v4.01 manual contents.
-
-    Historical help default: DUPE BEEP. This is not a verified current default.
 
 ## DUPE SHEET AUTO RESET {#dupe-sheet-auto-reset}
 
@@ -2091,8 +2192,6 @@ Order band-map spots by beam heading. Centering on the radio is unavailable whil
 
     This exact name appears in the v4.01 manual contents.
 
-    Historical help default: TRUE. This is not a verified current default.
-
 ## DVK ENABLE {#dvk-enable}
 
 | Detail | Current metadata |
@@ -2111,8 +2210,6 @@ Order band-map spots by beam heading. Centering on the radio is unavailable whil
     Settings model (`tr4w/src/uSettingsModel.pas`) · Inventory (`tr4w/docs/SETTINGS_INVENTORY.md`) · Current English help (`i18n/help_en.po`)
 
     This exact name was not found in the extracted v4.01 contents; that does not establish when the feature was introduced.
-
-    Historical help default: FALSE. This is not a verified current default.
 
 ## DVK LOCALIZED MESSAGES ENABLE {#dvk-localized-messages-enable}
 
@@ -2133,8 +2230,6 @@ Order band-map spots by beam heading. Centering on the radio is unavailable whil
 
     This exact name was not found in the extracted v4.01 contents; that does not establish when the feature was introduced.
 
-    Historical help default: FALSE. This is not a verified current default.
-
 ## DVK PATH {#dvk-path}
 
 | Detail | Current metadata |
@@ -2154,8 +2249,6 @@ Order band-map spots by beam heading. Centering on the radio is unavailable whil
 
     This exact name was not found in the extracted v4.01 contents; that does not establish when the feature was introduced.
 
-    Historical help default: DVK. This is not a verified current default.
-
 ## DVK RECORDER {#dvk-recorder}
 
 | Detail | Current metadata |
@@ -2174,5 +2267,3 @@ Order band-map spots by beam heading. Centering on the radio is unavailable whil
     Settings model (`tr4w/src/uSettingsModel.pas`) · Inventory (`tr4w/docs/SETTINGS_INVENTORY.md`) · Current English help (`i18n/help_en.po`)
 
     This exact name was not found in the extracted v4.01 contents; that does not establish when the feature was introduced.
-
-    Historical help default: NONE. This is not a verified current default.

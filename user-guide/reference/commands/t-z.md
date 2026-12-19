@@ -1,6 +1,6 @@
 # Commands T–Z
 
-Setting metadata was extracted from TR4W 5.1.0. The English help accompanying each setting may still need operator review. [Read the reference conventions](index.md) before editing settings.
+Setting metadata was extracted from TR4W 5.1.23. The English help accompanying each setting may still need operator review. [Read the reference conventions](index.md) before editing settings.
 
 ## TELNET CONSOLE LINES {#telnet-console-lines}
 
@@ -40,8 +40,6 @@ Setting metadata was extracted from TR4W 5.1.0. The English help accompanying ea
 
     This exact name appears in the v4.01 manual contents.
 
-    Historical help default: sk3w.se:8000. This is not a verified current default.
-
 ## TEN MINUTE RULE {#ten-minute-rule}
 
 | Detail | Current metadata |
@@ -61,8 +59,6 @@ Setting metadata was extracted from TR4W 5.1.0. The English help accompanying ea
 
     This exact name appears in the v4.01 manual contents.
 
-    Historical help default: NONE. This is not a verified current default.
-
 ## TUNE ALT-D ENABLE {#tune-alt-d-enable}
 
 | Detail | Current metadata |
@@ -81,8 +77,6 @@ Setting metadata was extracted from TR4W 5.1.0. The English help accompanying ea
     Settings model (`tr4w/src/uSettingsModel.pas`) · Inventory (`tr4w/docs/SETTINGS_INVENTORY.md`) · Current English help (`i18n/help_en.po`)
 
     This exact name appears in the v4.01 manual contents.
-
-    Historical help default: FALSE. This is not a verified current default.
 
 ## TUNE WITH DITS {#tune-with-dits}
 
@@ -122,8 +116,6 @@ Setting metadata was extracted from TR4W 5.1.0. The English help accompanying ea
 
     This exact name appears in the v4.01 manual contents.
 
-    Historical help default: FALSE. This is not a verified current default.
-
 ## UNKNOWN COUNTRY FILE ENABLE {#unknown-country-file-enable}
 
 | Detail | Current metadata |
@@ -142,8 +134,6 @@ Setting metadata was extracted from TR4W 5.1.0. The English help accompanying ea
     Settings model (`tr4w/src/uSettingsModel.pas`) · Inventory (`tr4w/docs/SETTINGS_INVENTORY.md`) · Current English help (`i18n/help_en.po`)
 
     This exact name appears in the v4.01 manual contents.
-
-    Historical help default: FALSE. This is not a verified current default.
 
 ## UNKNOWN COUNTRY FILE NAME {#unknown-country-file-name}
 
@@ -164,8 +154,6 @@ Setting metadata was extracted from TR4W 5.1.0. The English help accompanying ea
 
     This exact name appears in the v4.01 manual contents.
 
-    Historical help default: UNKNOWN.CTY. This is not a verified current default.
-
 ## UPDATE RESTART FILE ENABLE {#update-restart-file-enable}
 
 | Detail | Current metadata |
@@ -184,8 +172,6 @@ Setting metadata was extracted from TR4W 5.1.0. The English help accompanying ea
     Settings model (`tr4w/src/uSettingsModel.pas`) · Inventory (`tr4w/docs/SETTINGS_INVENTORY.md`) · Current English help (`i18n/help_en.po`)
 
     This exact name was not found in the extracted v4.01 contents; that does not establish when the feature was introduced.
-
-    Historical help default: FALSE. This is not a verified current default.
 
 ## USE CALL HISTORY FILE {#use-call-history-file}
 
@@ -225,8 +211,6 @@ Setting metadata was extracted from TR4W 5.1.0. The English help accompanying ea
 
     This exact name appears in the v4.01 manual contents.
 
-    Historical help default: FALSE. This is not a verified current default.
-
 ## USER INFO SHOWN {#user-info-shown}
 
 | Detail | Current metadata |
@@ -245,8 +229,6 @@ Setting metadata was extracted from TR4W 5.1.0. The English help accompanying ea
     Settings model (`tr4w/src/uSettingsModel.pas`) · Inventory (`tr4w/docs/SETTINGS_INVENTORY.md`) · Current English help (`i18n/help_en.po`)
 
     This exact name appears in the v4.01 manual contents.
-
-    Historical help default: NONE. This is not a verified current default.
 
 ## VHF BAND ENABLE {#vhf-band-enable}
 
@@ -267,8 +249,6 @@ Setting metadata was extracted from TR4W 5.1.0. The English help accompanying ea
 
     This exact name appears in the v4.01 manual contents.
 
-    Historical help default: FALSE. This is not a verified current default.
-
 ## WAIT FOR STRENGTH {#wait-for-strength}
 
 | Detail | Current metadata |
@@ -287,8 +267,6 @@ Setting metadata was extracted from TR4W 5.1.0. The English help accompanying ea
     Settings model (`tr4w/src/uSettingsModel.pas`) · Inventory (`tr4w/docs/SETTINGS_INVENTORY.md`) · Current English help (`i18n/help_en.po`)
 
     This exact name appears in the v4.01 manual contents.
-
-    Historical help default: TRUE. This is not a verified current default.
 
 ## WAKE UP TIME OUT {#wake-up-time-out}
 
@@ -309,8 +287,6 @@ Setting metadata was extracted from TR4W 5.1.0. The English help accompanying ea
 
     This exact name appears in the v4.01 manual contents.
 
-    Historical help default: 0. This is not a verified current default.
-
 ## WARC BAND ENABLE {#warc-band-enable}
 
 | Detail | Current metadata |
@@ -329,8 +305,6 @@ Setting metadata was extracted from TR4W 5.1.0. The English help accompanying ea
     Settings model (`tr4w/src/uSettingsModel.pas`) · Inventory (`tr4w/docs/SETTINGS_INVENTORY.md`) · Current English help (`i18n/help_en.po`)
 
     This exact name appears in the v4.01 manual contents.
-
-    Historical help default: FALSE. This is not a verified current default.
 
 ## WEIGHT {#weight}
 
@@ -351,8 +325,6 @@ Setting metadata was extracted from TR4W 5.1.0. The English help accompanying ea
 
     This exact name appears in the v4.01 manual contents.
 
-    Historical help default: 1.00. This is not a verified current default.
-
 ## WILDCARD PARTIALS {#wildcard-partials}
 
 | Detail | Current metadata |
@@ -371,8 +343,6 @@ Setting metadata was extracted from TR4W 5.1.0. The English help accompanying ea
     Settings model (`tr4w/src/uSettingsModel.pas`) · Inventory (`tr4w/docs/SETTINGS_INVENTORY.md`) · Current English help (`i18n/help_en.po`)
 
     This exact name appears in the v4.01 manual contents.
-
-    Historical help default: TRUE. This is not a verified current default.
 
 ## WSJT-X BROADCAST PORT {#wsjt-x-broadcast-port}
 
@@ -394,8 +364,6 @@ UDP receive port for the WSJT-X connection. Match it to the sending application'
 
     This exact name was not found in the extracted v4.01 contents; that does not establish when the feature was introduced.
 
-    Historical help default: 2237. This is not a verified current default.
-
 ## WSJT-X ENABLED {#wsjt-x-enabled}
 
 | Detail | Current metadata |
@@ -415,8 +383,6 @@ Controls whether TR4W enables the WSJT-X listener. The source initializes this t
     Settings model (`tr4w/src/uSettingsModel.pas`) · Inventory (`tr4w/docs/SETTINGS_INVENTORY.md`) · Current English help (`i18n/help_en.po`)
 
     This exact name was not found in the extracted v4.01 contents; that does not establish when the feature was introduced.
-
-    Historical help default: TRUE. This is not a verified current default.
 
 ## WSJT-X MULTICAST GROUP {#wsjt-x-multicast-group}
 
@@ -458,8 +424,6 @@ Allows frequency changes from WSJT-X to move the radio. The source initializes t
 
     This exact name was not found in the extracted v4.01 contents; that does not establish when the feature was introduced.
 
-    Historical help default: FALSE. This is not a verified current default.
-
 ## WSJT-X SEND HIGHLIGHTS {#wsjt-x-send-highlights}
 
 | Detail | Current metadata |
@@ -480,8 +444,6 @@ Controls whether TR4W sends callsign highlight information to WSJT-X. The source
 
     This exact name was not found in the extracted v4.01 contents; that does not establish when the feature was introduced.
 
-    Historical help default: TRUE. This is not a verified current default.
-
 ## YCCC SO2R ENABLE {#yccc-so2r-enable}
 
 | Detail | Current metadata |
@@ -500,5 +462,3 @@ Controls whether TR4W sends callsign highlight information to WSJT-X. The source
     Settings model (`tr4w/src/uSettingsModel.pas`) · Inventory (`tr4w/docs/SETTINGS_INVENTORY.md`) · Current English help (`i18n/help_en.po`)
 
     This exact name was not found in the extracted v4.01 contents; that does not establish when the feature was introduced.
-
-    Historical help default: FALSE. This is not a verified current default.

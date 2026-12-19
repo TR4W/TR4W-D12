@@ -309,7 +309,7 @@ coverage = ['# Reference coverage and review', '',
     '1. Current settings inventory, checked against the frozen command vocabulary, supplies names, aliases, scopes, and types.',
     '2. Current model declarations verify every inventory property/type and supply literal initial values and numeric subranges.',
     '3. Current uCFG dispatch lists distinguish withdrawn names, store-owned names, and actions.',
-    '4. Reviewed descriptions override the English settings help in `i18n/help_en.po`. Historical INI defaults appear separately.',
+    '4. Reviewed descriptions override the English settings help in `i18n/help_en.po`.',
     '5. The old manual supplies historical names and the migration lookup; its extracted PDF layout is too inconsistent '
     'to safely promote whole definition blocks automatically.', '',
     'The older CTRLJ_INVENTORY, CFG_COMMAND_TABLE, and HELP_TEXT_GAPS documents explain '

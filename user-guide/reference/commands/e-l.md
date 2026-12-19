@@ -1,6 +1,6 @@
 # Commands E–L
 
-Setting metadata was extracted from TR4W 5.1.0. The English help accompanying each setting may still need operator review. [Read the reference conventions](index.md) before editing settings.
+Setting metadata was extracted from TR4W 5.1.23. The English help accompanying each setting may still need operator review. [Read the reference conventions](index.md) before editing settings.
 
 ## ENABLE N1MM LOG LISTENER {#enable-n1mm-log-listener}
 
@@ -59,8 +59,6 @@ Setting metadata was extracted from TR4W 5.1.0. The English help accompanying ea
 
     This exact name appears in the v4.01 manual contents.
 
-    Historical help default: TRUE. This is not a verified current default.
-
 ## EXCHANGE MEMORY ENABLE {#exchange-memory-enable}
 
 | Detail | Current metadata |
@@ -79,8 +77,6 @@ Setting metadata was extracted from TR4W 5.1.0. The English help accompanying ea
     Settings model (`tr4w/src/uSettingsModel.pas`) · Inventory (`tr4w/docs/SETTINGS_INVENTORY.md`) · Current English help (`i18n/help_en.po`)
 
     This exact name appears in the v4.01 manual contents.
-
-    Historical help default: TRUE. This is not a verified current default.
 
 ## EXTERNAL LOGGER {#external-logger}
 
@@ -241,8 +237,6 @@ Legacy TCP port copied when seeding a logger definition. Set the port on the ind
 
     This exact name appears in the v4.01 manual contents.
 
-    Historical help default: FALSE. This is not a verified current default.
-
 ## FARNSWORTH SPEED {#farnsworth-speed}
 
 | Detail | Current metadata |
@@ -261,8 +255,6 @@ Legacy TCP port copied when seeding a logger definition. Set the port on the ind
     Settings model (`tr4w/src/uSettingsModel.pas`) · Inventory (`tr4w/docs/SETTINGS_INVENTORY.md`) · Current English help (`i18n/help_en.po`)
 
     This exact name appears in the v4.01 manual contents.
-
-    Historical help default: 25. This is not a verified current default.
 
 ## FONT SIZE {#font-size}
 
@@ -283,8 +275,6 @@ Legacy TCP port copied when seeding a logger definition. Set the port on the ind
 
     This exact name was not found in the extracted v4.01 contents; that does not establish when the feature was introduced.
 
-    Historical help default: 2. This is not a verified current default.
-
 ## FREQUENCY MEMORY ENABLE {#frequency-memory-enable}
 
 | Detail | Current metadata |
@@ -303,8 +293,6 @@ Legacy TCP port copied when seeding a logger definition. Set the port on the ind
     Settings model (`tr4w/src/uSettingsModel.pas`) · Inventory (`tr4w/docs/SETTINGS_INVENTORY.md`) · Current English help (`i18n/help_en.po`)
 
     This exact name appears in the v4.01 manual contents.
-
-    Historical help default: TRUE. This is not a verified current default.
 
 ## GRID MAP CENTER {#grid-map-center}
 
@@ -325,8 +313,6 @@ Legacy TCP port copied when seeding a logger definition. Set the port on the ind
 
     This exact name appears in the v4.01 manual contents.
 
-    Historical help default: NONE. This is not a verified current default.
-
 ## HAMSCORE ENABLE {#hamscore-enable}
 
 | Detail | Current metadata |
@@ -345,8 +331,6 @@ Legacy TCP port copied when seeding a logger definition. Set the port on the ind
     Settings model (`tr4w/src/uSettingsModel.pas`) · Inventory (`tr4w/docs/SETTINGS_INVENTORY.md`) · Current English help (`i18n/help_en.po`)
 
     This exact name was not found in the extracted v4.01 contents; that does not establish when the feature was introduced.
-
-    Historical help default: FALSE. This is not a verified current default.
 
 ## HAMSCORE PASSWORD {#hamscore-password}
 
@@ -367,8 +351,6 @@ Legacy TCP port copied when seeding a logger definition. Set the port on the ind
 
     This exact name was not found in the extracted v4.01 contents; that does not establish when the feature was introduced.
 
-    Historical help default: Blank. This is not a verified current default.
-
 ## HAMSCORE SEND CONTACT INFO {#hamscore-send-contact-info}
 
 | Detail | Current metadata |
@@ -388,8 +370,6 @@ Legacy TCP port copied when seeding a logger definition. Set the port on the ind
 
     This exact name was not found in the extracted v4.01 contents; that does not establish when the feature was introduced.
 
-    Historical help default: TRUE. This is not a verified current default.
-
 ## HAMSCORE URL {#hamscore-url}
 
 | Detail | Current metadata |
@@ -408,8 +388,6 @@ Legacy TCP port copied when seeding a logger definition. Set the port on the ind
     Settings model (`tr4w/src/uSettingsModel.pas`) · Inventory (`tr4w/docs/SETTINGS_INVENTORY.md`) · Current English help (`i18n/help_en.po`)
 
     This exact name was not found in the extracted v4.01 contents; that does not establish when the feature was introduced.
-
-    Historical help default: http://scoredistributor.net/. This is not a verified current default.
 
 ## HAMSCORE URL DEFAULT MIGRATED {#hamscore-url-default-migrated}
 
@@ -450,8 +428,6 @@ Internal flag recording whether TR4W has checked the saved HamScore URL for the 
 
     This exact name was not found in the extracted v4.01 contents; that does not establish when the feature was introduced.
 
-    Historical help default: Blank. This is not a verified current default.
-
 ## HAMSCORE VERIFY SERVER {#hamscore-verify-server}
 
 | Detail | Current metadata |
@@ -490,8 +466,6 @@ Internal flag recording whether TR4W has checked the saved HamScore URL for the 
 
     This exact name appears in the v4.01 manual contents.
 
-    Historical help default: FALSE. This is not a verified current default.
-
 ## HF BAND ENABLE {#hf-band-enable}
 
 | Detail | Current metadata |
@@ -510,8 +484,6 @@ Internal flag recording whether TR4W has checked the saved HamScore URL for the 
     Settings model (`tr4w/src/uSettingsModel.pas`) · Inventory (`tr4w/docs/SETTINGS_INVENTORY.md`) · Current English help (`i18n/help_en.po`)
 
     This exact name appears in the v4.01 manual contents.
-
-    Historical help default: TRUE. This is not a verified current default.
 
 ## HOUR DISPLAY {#hour-display}
 
@@ -532,8 +504,6 @@ Internal flag recording whether TR4W has checked the saved HamScore URL for the 
 
     This exact name appears in the v4.01 manual contents.
 
-    Historical help default: THIS HOUR. This is not a verified current default.
-
 ## IE SWITCH {#ie-switch}
 
 | Detail | Current metadata |
@@ -552,8 +522,6 @@ Internal flag recording whether TR4W has checked the saved HamScore URL for the 
     Settings model (`tr4w/src/uSettingsModel.pas`) · Inventory (`tr4w/docs/SETTINGS_INVENTORY.md`) · Current English help (`i18n/help_en.po`)
 
     This exact name was not found in the extracted v4.01 contents; that does not establish when the feature was introduced.
-
-    Historical help default: FALSE. This is not a verified current default.
 
 ## IN BAND LOCKOUT {#in-band-lockout}
 
@@ -574,8 +542,6 @@ Internal flag recording whether TR4W has checked the saved HamScore URL for the 
 
     This exact name was not found in the extracted v4.01 contents; that does not establish when the feature was introduced.
 
-    Historical help default: TRUE. This is not a verified current default.
-
 ## INCLUDE F-KEY NUMBER {#include-f-key-number}
 
 | Detail | Current metadata |
@@ -594,8 +560,6 @@ Internal flag recording whether TR4W has checked the saved HamScore URL for the 
     Settings model (`tr4w/src/uSettingsModel.pas`) · Inventory (`tr4w/docs/SETTINGS_INVENTORY.md`) · Current English help (`i18n/help_en.po`)
 
     This exact name appears in the v4.01 manual contents.
-
-    Historical help default: FALSE. This is not a verified current default.
 
 ## INCREMENT TIME ENABLE {#increment-time-enable}
 
@@ -616,8 +580,6 @@ Internal flag recording whether TR4W has checked the saved HamScore URL for the 
 
     This exact name appears in the v4.01 manual contents.
 
-    Historical help default: FALSE. This is not a verified current default.
-
 ## INITIAL EXCHANGE CURSOR POS {#initial-exchange-cursor-pos}
 
 | Detail | Current metadata |
@@ -636,8 +598,6 @@ Internal flag recording whether TR4W has checked the saved HamScore URL for the 
     Settings model (`tr4w/src/uSettingsModel.pas`) · Inventory (`tr4w/docs/SETTINGS_INVENTORY.md`) · Current English help (`i18n/help_en.po`)
 
     This exact name appears in the v4.01 manual contents.
-
-    Historical help default: AT END. This is not a verified current default.
 
 ## INITIAL EXCHANGE FILENAME {#initial-exchange-filename}
 
@@ -658,8 +618,6 @@ Internal flag recording whether TR4W has checked the saved HamScore URL for the 
 
     This exact name appears in the v4.01 manual contents.
 
-    Historical help default: INITIAL.EX. This is not a verified current default.
-
 ## INITIAL EXCHANGE OVERWRITE {#initial-exchange-overwrite}
 
 | Detail | Current metadata |
@@ -679,7 +637,24 @@ Internal flag recording whether TR4W has checked the saved HamScore URL for the 
 
     This exact name appears in the v4.01 manual contents.
 
-    Historical help default: FALSE. This is not a verified current default.
+## INITIAL EXCHANGE SOURCE {#initial-exchange-source}
+
+| Detail | Current metadata |
+| --- | --- |
+| Scope | Contest |
+| Values | Text |
+| Initial value in constructor | &#x27;CONTEST DEFAULT&#x27; |
+| Other accepted names | None listed |
+
+!!! quote "English settings help"
+    Normally set automatically by the contest: CONTEST DEFAULT lets the contest choose how the initial exchange is filled in. Choose another value only to override that choice for this contest: NONE, NAME, NAME QTH, CHECK SECTION, SECTION, QTH, FOC NUMBER, GRID, ZONE, USER 1 to USER 5 (from the TRMASTER.DTA database), or CUSTOM, which builds it from the CUSTOM INITIAL EXCHANGE STRING. It changes only what is filled in; the exchange, multiplier and scoring rules stay with the contest. The initial exchange file, the memory of an earlier contact and anything the contest fills in from the callsign itself (such as a DX prefix in a QSO party) still work, even with NONE.
+
+??? info "Evidence and historical context"
+    Model path: `Settings.Contest.InitialExchangeSource`. Source type: `string`.
+
+    Settings model (`tr4w/src/uSettingsModel.pas`) · Inventory (`tr4w/docs/SETTINGS_INVENTORY.md`) · Current English help (`i18n/help_en.po`)
+
+    This exact name was not found in the extracted v4.01 contents; that does not establish when the feature was introduced.
 
 ## INSERT MODE {#insert-mode}
 
@@ -700,8 +675,6 @@ Internal flag recording whether TR4W has checked the saved HamScore URL for the 
 
     This exact name appears in the v4.01 manual contents.
 
-    Historical help default: TRUE. This is not a verified current default.
-
 ## INTERCOM FILE ENABLE {#intercom-file-enable}
 
 | Detail | Current metadata |
@@ -720,8 +693,6 @@ Internal flag recording whether TR4W has checked the saved HamScore URL for the 
     Settings model (`tr4w/src/uSettingsModel.pas`) · Inventory (`tr4w/docs/SETTINGS_INVENTORY.md`) · Current English help (`i18n/help_en.po`)
 
     This exact name appears in the v4.01 manual contents.
-
-    Historical help default: FALSE. This is not a verified current default.
 
 ## KEYPAD CW MEMORIES {#keypad-cw-memories}
 
@@ -742,8 +713,6 @@ Internal flag recording whether TR4W has checked the saved HamScore URL for the 
 
     This exact name appears in the v4.01 manual contents.
 
-    Historical help default: FALSE. This is not a verified current default.
-
 ## LEADING ZERO CHARACTER {#leading-zero-character}
 
 | Detail | Current metadata |
@@ -762,8 +731,6 @@ Internal flag recording whether TR4W has checked the saved HamScore URL for the 
     Settings model (`tr4w/src/uSettingsModel.pas`) · Inventory (`tr4w/docs/SETTINGS_INVENTORY.md`) · Current English help (`i18n/help_en.po`)
 
     This exact name appears in the v4.01 manual contents.
-
-    Historical help default: T. This is not a verified current default.
 
 ## LEADING ZEROS {#leading-zeros}
 
@@ -784,8 +751,6 @@ Internal flag recording whether TR4W has checked the saved HamScore URL for the 
 
     This exact name appears in the v4.01 manual contents.
 
-    Historical help default: 3. This is not a verified current default.
-
 ## LEAVE CURSOR IN CALL WINDOW {#leave-cursor-in-call-window}
 
 | Detail | Current metadata |
@@ -804,8 +769,6 @@ Internal flag recording whether TR4W has checked the saved HamScore URL for the 
     Settings model (`tr4w/src/uSettingsModel.pas`) · Inventory (`tr4w/docs/SETTINGS_INVENTORY.md`) · Current English help (`i18n/help_en.po`)
 
     This exact name appears in the v4.01 manual contents.
-
-    Historical help default: FALSE. This is not a verified current default.
 
 ## LITERAL DOMESTIC QTH {#literal-domestic-qth}
 
@@ -826,8 +789,6 @@ Internal flag recording whether TR4W has checked the saved HamScore URL for the 
 
     This exact name appears in the v4.01 manual contents.
 
-    Historical help default: FALSE. This is not a verified current default.
-
 ## LOG FREQUENCY ENABLE {#log-frequency-enable}
 
 | Detail | Current metadata |
@@ -846,8 +807,6 @@ Internal flag recording whether TR4W has checked the saved HamScore URL for the 
     Settings model (`tr4w/src/uSettingsModel.pas`) · Inventory (`tr4w/docs/SETTINGS_INVENTORY.md`) · Current English help (`i18n/help_en.po`)
 
     This exact name appears in the v4.01 manual contents.
-
-    Historical help default: FALSE. This is not a verified current default.
 
 ## LOG RS SENT {#log-rs-sent}
 
@@ -868,8 +827,6 @@ Internal flag recording whether TR4W has checked the saved HamScore URL for the 
 
     This exact name appears in the v4.01 manual contents.
 
-    Historical help default: 59. This is not a verified current default.
-
 ## LOG RST SENT {#log-rst-sent}
 
 | Detail | Current metadata |
@@ -888,8 +845,6 @@ Internal flag recording whether TR4W has checked the saved HamScore URL for the 
     Settings model (`tr4w/src/uSettingsModel.pas`) · Inventory (`tr4w/docs/SETTINGS_INVENTORY.md`) · Current English help (`i18n/help_en.po`)
 
     This exact name appears in the v4.01 manual contents.
-
-    Historical help default: 599. This is not a verified current default.
 
 ## LOG SUB TITLE {#log-sub-title}
 
@@ -910,8 +865,6 @@ Internal flag recording whether TR4W has checked the saved HamScore URL for the 
 
     This exact name appears in the v4.01 manual contents.
 
-    Historical help default: NONE. This is not a verified current default.
-
 ## LOG WITH SINGLE ENTER {#log-with-single-enter}
 
 | Detail | Current metadata |
@@ -931,8 +884,6 @@ Internal flag recording whether TR4W has checked the saved HamScore URL for the 
 
     This exact name appears in the v4.01 manual contents.
 
-    Historical help default: FALSE. This is not a verified current default.
-
 ## LOOK FOR RST SENT {#look-for-rst-sent}
 
 | Detail | Current metadata |
@@ -951,5 +902,3 @@ Internal flag recording whether TR4W has checked the saved HamScore URL for the 
     Settings model (`tr4w/src/uSettingsModel.pas`) · Inventory (`tr4w/docs/SETTINGS_INVENTORY.md`) · Current English help (`i18n/help_en.po`)
 
     This exact name appears in the v4.01 manual contents.
-
-    Historical help default: FALSE. This is not a verified current default.

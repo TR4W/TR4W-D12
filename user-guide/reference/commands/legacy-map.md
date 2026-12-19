@@ -142,7 +142,7 @@ Original manual transcription (`docs/TR4W_Reference_Manual_4.01-1.md`) · Curren
 | MESSAGE ENABLE | Current setting: [MESSAGE ENABLE](m-p.md#message-enable) |
 | MINITOUR DURATION | Current setting: [MINITOUR DURATION](m-p.md#minitour-duration) |
 | MISSINGCALLSIGNS FILE ENABLE | Current setting: [MISSINGCALLSIGNS FILE ENABLE](m-p.md#missingcallsigns-file-enable) |
-| MMTTY ENGINE | Current setting: [MMTTY ENGINE](m-p.md#mmtty-engine) |
+| MMTTY ENGINE | Accepted alias: [MMTTY ENGINE](a-d.md#digital-program-path) |
 | MP3 PATH | Withdrawn name; accepted and ignored by compatibility dispatch |
 | MP3 PLAYER | Withdrawn name; accepted and ignored by compatibility dispatch |
 | MP3 RECORDER BITRATE | Withdrawn name; accepted and ignored by compatibility dispatch |
@@ -178,7 +178,7 @@ Original manual transcription (`docs/TR4W_Reference_Manual_4.01-1.md`) · Curren
 | NO POLL DURING PTT | Current setting: [NO POLL DURING PTT](m-p.md#no-poll-during-ptt) |
 | ORION PORT | Withdrawn name; accepted and ignored by compatibility dispatch |
 | PADDLE MONITOR TONE | Current setting: [PADDLE MONITOR TONE](m-p.md#paddle-monitor-tone) |
-| PADDLE PORT | Not classified by this reference; review required (not proof of removal) |
+| PADDLE PORT | Withdrawn name; accepted and ignored by compatibility dispatch |
 | PADDLE PTT HOLD COUNT | Current setting: [PADDLE PTT HOLD COUNT](m-p.md#paddle-ptt-hold-count) |
 | PADDLE SPEED | Current setting: [PADDLE SPEED](m-p.md#paddle-speed) |
 | PARTIAL CALL ENABLE | Current setting: [PARTIAL CALL ENABLE](m-p.md#partial-call-enable) |
@@ -274,7 +274,7 @@ Original manual transcription (`docs/TR4W_Reference_Manual_4.01-1.md`) · Curren
 | SCP COUNTRY STRING | Current setting: [SCP COUNTRY STRING](q-s.md#scp-country-string) |
 | SCP MINIMUM LETTERS | Current setting: [SCP MINIMUM LETTERS](q-s.md#scp-minimum-letters) |
 | SEND COMPLETE FOUR LETTER CALL | Current setting: [SEND COMPLETE FOUR LETTER CALL](q-s.md#send-complete-four-letter-call) |
-| SERIAL PORT DEBUG | Not classified by this reference; review required (not proof of removal) |
+| SERIAL PORT DEBUG | Withdrawn name; accepted and ignored by compatibility dispatch |
 | SERVER ADDRESS | Current setting: [SERVER ADDRESS](q-s.md#server-address) |
 | SERVER PASSWORD | Current setting: [SERVER PASSWORD](q-s.md#server-password) |
 | SERVER PORT | Current setting: [SERVER PORT](q-s.md#server-port) |
@@ -296,7 +296,7 @@ Original manual transcription (`docs/TR4W_Reference_Manual_4.01-1.md`) · Curren
 | SPRINT QSY RULE | Current setting: [SPRINT QSY RULE](q-s.md#sprint-qsy-rule) |
 | START SENDING NOW KEY | Current setting: [START SENDING NOW KEY](q-s.md#start-sending-now-key) |
 | STATIONS CALLSIGNS MASK | Current setting: [STATIONS CALLSIGNS MASK](q-s.md#stations-callsigns-mask) |
-| STEREO CONTROL PIN | Not classified by this reference; review required (not proof of removal) |
+| STEREO CONTROL PIN | Withdrawn name; accepted and ignored by compatibility dispatch |
 | STEREO CONTROL PORT | Withdrawn name; accepted and ignored by compatibility dispatch |
 | STEREO PIN HIGH | Current setting: [STEREO PIN HIGH](q-s.md#stereo-pin-high) |
 | SWAP PACKET SPOT RADIOS | Current setting: [SWAP PACKET SPOT RADIOS](q-s.md#swap-packet-spot-radios) |

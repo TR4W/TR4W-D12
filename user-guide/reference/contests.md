@@ -1,6 +1,6 @@
 # Available contests
 
-**213 contest identifiers** in TR4W 5.1.0, including legacy names and contests registered by ID. This list includes general logging and operating activities as well as competitive events.
+**216 contest identifiers** in TR4W 5.1.23, including legacy names and contests registered by ID. This list includes general logging and operating activities as well as competitive events.
 
 Select the exact event/mode when [starting a contest](../start/first-contest.md). A selectable name means the program has a contest definition; it does not certify current sponsor rules, every exchange variation, or hardware/platform testing. Check the event rules and exercise an example exchange and export before operating.
 
@@ -41,6 +41,8 @@ The New Contest picker can show a friendly event name in place of the identifier
 ## B
 
 - BALTIC
+- BARTG-RTTY
+- BARTG-SPRINT
 - BATAVIA-FT8
 - BCQP
 - BLACK SEA CUP
@@ -148,6 +150,7 @@ The New Contest picker can show a friendly event name in place of the identifier
 
 - MAKROTHEN-RTTY
 - MARCONI MEMORIAL
+- MCD-QSO-PARTY
 - MICHIGAN QSO PARTY
 - MINI40
 - MINI80
@@ -301,4 +304,4 @@ The New Contest picker can show a friendly event name in place of the identifier
 
 Contest name table (`tr4w/src/VC.pas`) · Contest registry (`tr4w/src/contestFactory/uContestRegistry.pas`) · Linked contest units (`tr4w/tr4w.lpr`)
 
-Source revision: `4a0707be141d12c48327358c23deeddd2f0af0b7`. Regenerate with `python tools/build_command_reference.py`.
+Source revision: `3cbe8bdb3a7f21417551cd0ee9b9fe4ef9095c91`. Regenerate with `python tools/build_command_reference.py`.
