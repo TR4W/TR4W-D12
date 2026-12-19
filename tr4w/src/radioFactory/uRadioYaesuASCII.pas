@@ -123,6 +123,11 @@ type
     // differs between the Type3 and Type5 legacy maps.
     function  ModeCharToMode(c: Char): TRadioMode; virtual;
     function  ModeToYaesuDigit(mode: TRadioMode): integer; virtual;
+    // What Connect sends to prime the display.  The base answer is the
+    // historical IF;OI;FT;TX; for every model, the rtYaesu2 generation
+    // included; a model whose radio has no FT command (the FT-891) answers
+    // with its own poll text instead.
+    function  ConnectPrimeText: string; virtual;
     procedure Initialize;
   public
     constructor Create; reintroduce;
@@ -172,6 +177,11 @@ type
 
 implementation
 
+const
+   // The family's poll cycle, and (unchanged since the port) its connect prime:
+   // IF; = VFO A, OI; = VFO B, FT; = split, TX; = TX state.
+   YAESU_ASCII_POLL_COMMANDS = 'IF;OI;FT;TX;';
+
 constructor TYaesuSerial.Create;
 begin
    inherited Create(ProcessMessage);
@@ -185,6 +195,20 @@ begin
    FCWSpeedMin := 4;              // Yaesu keyer range (per-model overridable)
    FCWSpeedMax := 60;
    FModeCharE  := rmPSK;          // Type5 default; Fusion radios set rmFM
+
+   // Every command already ends in ';', which is the whole terminator for this
+   // family.  The base's default CR is NOT sent: measured on an FT-891 (a field
+   // test, 2026-12-19), a CR draws '?;' and the radio then discards the next
+   // command that arrives inside its CAT TOT window.  See the base field.
+   // Set AFTER the base constructor has started the send queue's thread; safe
+   // only because nothing can be queued or written before this constructor
+   // returns, so no WriteNow can read the field while it changes.
+   FSerialCommandTerminator := '';
+end;
+
+function TYaesuSerial.ConnectPrimeText: string;
+begin
+   Result := YAESU_ASCII_POLL_COMMANDS;
 end;
 
 function TYaesuSerial.Connect: integer;
@@ -194,7 +218,7 @@ begin
    if Self.IsConnected then
       begin
       // Prime the display: full state for both VFOs + split + TX.
-      Self.SendToRadio('IF;OI;FT;TX;');
+      Self.SendToRadio(Self.ConnectPrimeText);
       end;
 end;
 
@@ -555,7 +579,7 @@ procedure TYaesuSerial.PollRadioState;
 begin
    // IF; = VFO A (28-byte), OI; = VFO B (28-byte), FT; = split, TX; = TX state.
    // Also the keep-alive that drives serial power-cycle recovery.
-   Self.SendToRadio('IF;OI;FT;TX;');
+   Self.SendToRadio(YAESU_ASCII_POLL_COMMANDS);
 end;
 
 procedure TYaesuSerial.Initialize;

@@ -1346,6 +1346,7 @@ uTestContestFileKind       in 'uTestContestFileKind.pas',
    uTestTXInhibitAlert  in 'uTestTXInhibitAlert.pas',
    uTestRadioKeepAlive  in 'uTestRadioKeepAlive.pas',
    uTestRadioPTTByCAT   in 'uTestRadioPTTByCAT.pas',
+   uTestSerialTerminator in 'uTestSerialTerminator.pas',
    uK4DisplayReport    in '..\..\src\radioFactory\uK4DisplayReport.pas',
    uTestK4DisplayReport in 'uTestK4DisplayReport.pas',
    uTestSpectrumRadioState in 'uTestSpectrumRadioState.pas',
@@ -1806,6 +1807,7 @@ begin
    RegisterSuite(TTXInhibitAlertTests.Create('TXInhibitAlert'));
    RegisterSuite(TRadioKeepAliveTests.Create('RadioKeepAlive'));
    RegisterSuite(TRadioPTTByCATTests.Create('RadioPTTByCAT'));
+   RegisterSuite(TSerialTerminatorTests.Create('SerialTerminator'));
    RegisterSuite(TK4DisplayReportTests.Create('K4DisplayReport'));
    RegisterSuite(TSpectrumRadioStateTests.Create('SpectrumRadioState'));
    RegisterSuite(TK4SpectrumCropTests.Create('K4SpectrumCrop'));

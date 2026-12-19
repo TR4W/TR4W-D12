@@ -605,6 +605,24 @@ carries FLRIG as a known divergence from the retired HamLib-only set.
 silently skips a call with fewer than two literals. A constant id once hid
 this radio from the count and from the duplicate-name check.
 
+**THE SERIAL TERMINATOR IS PER RADIO** (2026-12-19). `WriteNow`'s ASCII serial
+arm writes `SerialWireText(s)` = `s + SerialCommandTerminator`: default `#13`,
+`''` for `TYaesuSerial`. MEASURED on an FT-891 (field test, 2026-12-19): a CR
+draws `?;`, then the radio silently DISCARDS THE NEXT COMMAND if it arrives
+inside menu 05-07 CAT TOT (eaten at 100 ms at TOT 1000, at 2 s at TOT 3000;
+TOT 10 is not a full cure); without the CR every command was answered. Kenwood, Elecraft and Flex serial are UNCHANGED and were
+bench-run with the CR; the Orion still sends two (its own plus the base's).
+Network writes stay on `bAddTermination`, a separate field on purpose
+(`TKenwoodLAN` clears it, yet the TS-890/990 are serial too). The TX trace's
+`Hex:[ ]` is now the WIRE bytes, terminator included; `( )` shows the bare
+command. `uTestSerialTerminator` walks the registry: every ASCII serial radio
+is in exactly one terminator list. A Yaesu ASCII connect prime is the virtual
+`ConnectPrimeText` (FT-891: its poll text, no `FT;`). `SerialCommandTerminator`
+is a read-only property; a driver's constructor sets `FSerialCommandTerminator`.
+`SerialLinkIsOpen`, `WriteSerialText` and `WriteSerialBytes` are protected
+virtuals ONLY as test seams (the probes in `uTestSerialTerminator` drive
+`WriteNow` itself with no port); no driver overrides them.
+
 ## Before any "behaviour-preserving" swap
 
 Prove equivalence **in both directions**, and expect the first check to say no.

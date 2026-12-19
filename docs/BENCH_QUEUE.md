@@ -1,5 +1,19 @@
 # Bench queue — what is waiting for a real run
 
+## Added 2026-12-19 -- YAESU ASCII SERIAL SENDS NO CR; THE FT-891 LOGS ITS CAT MENU SETTINGS (radio-factory, serial-port-io)
+
+Every ASCII serial command used to be followed by a CR. The Yaesu ASCII family (`TYaesuSerial` and every model under it) now sends the bare `;`-terminated command, as the FT-891 CAT manual specifies. The FT-891's connect prime is now its poll text (`IF;OI;ST;TX;`, no `FT;`). Unit-pinned (`uTestSerialTerminator`); TR4W with this change has not been run on a radio.
+
+**Why, measured** (a scripted field test on an FT-891, 2026-12-19, 9600 8N1, CAT TOT set by CAT with `EX0507<digit>;` and read back): the radio answers a lone CR `?;` within about 3 ms at every TOT, then silently discards the NEXT command if it arrives inside the CAT TOT window (only that one command). TOT 10 msec: nothing eaten at a 100 ms gap. TOT 1000 msec: IF, FA and OI each eaten at a 100 ms gap; IF answered 2 s after the CR. TOT 3000 msec: eaten at 100 ms and at 2 s. Without the CR every command was answered at all three TOT values. Set commands (FA/FB, mode, `TX0`, KS) are as exposed as the poll, and TOT 10 msec is no full cure.
+
+- [ ] **FT-891 with radio menu 05-07 CAT TOT at 1000 msec AND at 3000 msec** (the settings that failed before). PASSES when IF is answered on every poll at both. Also expect, at each: VFO A following the dial, no `?;` reply per write in a TRACE log (the TX `Hex:[ ]` now shows exactly what is written: no `0D`), band-map tuning (FA/FB) taking effect, KS speed changes applying, and the radio unkeying on Receive (`TX0;`). Once per link, after the first IF reply, `tr4w.log` shows three INFO lines: `[Yaesu FT-891] radio menu 05-06 CAT RATE = ...`, `... 05-07 CAT TOT = ...`, `... 05-08 CAT RTS = ...`.
+- [ ] **Unmeasured: does a `?;` from a refused COMMAND (not from a CR) also open the discard window?** The field test produced `?;` only with a CR. If a refused command does the same, the command after it can be lost too -- which matters for the EX reads (a radio that refuses one) and for any command the radio refuses.
+- [ ] **Unmeasured: the 21-byte `EX0506;EX0507;EX0508;` burst sent straight after a poll, with no gap.** It goes out after the first IF reply on a link. Check all three answers arrive and the next poll's IF is still answered.
+- [ ] **Open: Kenwood, Elecraft and Flex serial still send CR** (unchanged, bench-run that way). Whether they need it is not established.
+- [ ] **Open: TS-890/990 over SERIAL** get the CR; the LAN path does not (`bAddTermination`). Unrun on serial.
+- [ ] **Open: the Ten-Tec Orion sends TWO CRs** (its own plus the base's). Unchanged.
+- [ ] **Follow-up: the seven rtYaesu2 models (FT-450, FT-950, FT-1200, FT-2000, FTDX-3000, FTDX-5000, FTDX-9000) still prime with `IF;OI;FT;TX;`** although their poll asks neither `FT;` nor `TX;`. Priming with each model's own poll text (`Connect` calling `PollRadioState`) would change their connect bytes and wants a bench on one of them first.
+
 ## Added 2026-12-19 -- THE QSO NUMBER AND ENTRY FIELDS USE THE MACHINE'S FIXED-PITCH FONT (lcl-ui)
 
 The private `LUCONSZ.TTF` ("Lucida Console SZ") is gone: it shipped nowhere, so its load always failed and the fields were already Lucida Console on Windows. They now take `uPlatformFonts.MonospaceFontName`. Windows: no visible change expected (Lucida Console, plain zero).

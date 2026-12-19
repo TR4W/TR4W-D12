@@ -544,12 +544,12 @@ Type TFactoryRadioBase = class(TObject)
         idempotent and neither lets an exception escape. *)
       procedure CloseNetworkLink;     // Disconnect(False) if the socket is open
       procedure StopReadingThread;    // Terminate, join, free rt
-      // The serial arm of SendToRadio's "where does this go" test, named once
-      // so LinkIsOpen asks exactly what SendToRadio asks.
-      function SerialLinkIsOpen: boolean;
 
    protected
       Disconnecting: Boolean;
+      // Backs the read-only SerialCommandTerminator; a driver's constructor
+      // may set it (TYaesuSerial does).  See the property.
+      FSerialCommandTerminator: string;
       readTerminator: string;
       socket: TIdTCPClient;
       serialPortObj: TSerialPort;
@@ -817,10 +817,21 @@ Type TFactoryRadioBase = class(TObject)
       (* MaintainKeepAlive with the clock passed in, so a test can state the
         instant.  Everything MaintainKeepAlive does is here. *)
       function MaintainKeepAliveAt(nowTick: QWord): boolean;
+      // The serial arm of SendToRadio's "where does this go" test, named once
+      // so LinkIsOpen asks exactly what SendToRadio asks.  Virtual ONLY as a
+      // test seam: a probe answers True so WriteNow's serial arm runs with no
+      // port (uTestSerialTerminator).  No driver overrides it.
+      function SerialLinkIsOpen: boolean; virtual;
+      (* WriteNow's last step on a serial link: the bytes handed to the port.
+        Virtual ONLY as a test seam, so a probe can capture exactly what
+        WriteNow writes -- terminator included -- with no port.  No driver
+        overrides them. *)
+      procedure WriteSerialText(const aWire: string); virtual;
+      procedure WriteSerialBytes(const aBytes: TBytes); virtual;
 
 
    public
-      rigLabel: string;           // "Rig 1" / "Rig 2" — set by LOGRADIO after creation
+      rigLabel: string;          // "Rig 1" / "Rig 2" — set by LOGRADIO after creation
       // The operator's RADIO n STARTUP COMMAND, handed over right after
       // construction so the radio owns it before it ever connects.  Sent by
       // SendStartupCommand once the link is actually up -- see there for why
@@ -839,11 +850,37 @@ Type TFactoryRadioBase = class(TObject)
       autoUpdateCommand: string;       // Command to enable push updates (e.g., 'AI5;')
       pollingInterval: Integer;        // Milliseconds between polls (default 100)
       bAddTermination: Boolean;        // True (default): SendToRadio appends CR/LF (WriteLn). Kenwood TS-890 LAN sets this False -- its CAT parser rejects a trailing CR/LF; the K4 tolerates/ignores it, so it stays True.
+      (* What WriteNow appends to every ASCII SERIAL command (binary frames get
+        nothing).  NETWORK writes are governed by bAddTermination instead, and the
+        two are deliberately separate: TKenwoodLAN clears bAddTermination, yet the
+        TS-890/990 are serial radios too.
+
+        Default #13, and what is KNOWN about it (2026-12-19):
+          - no serial ASCII family here needs it by protocol: every command ends
+            in its own ';';
+          - Yaesu ASCII is HARMED by it, MEASURED (a field test on an FT-891,
+            2026-12-19): the radio answers a lone CR '?;' and then silently
+            discards the next command if it arrives inside its CAT TOT window
+            (eaten at a 100 ms gap at TOT 1000 msec, and at 2 s at TOT 3000
+            msec); without the CR every command was answered.  So
+            TYaesuSerial sets '';
+          - Kenwood, Elecraft and Flex serial tolerate it and were bench-run
+            with it, so they keep it unchanged;
+          - the old "K4 expects CR terminator" comment had no source.
+        The Ten-Tec Orion appends its own CR as well, so it sends two; that is
+        an open question, not changed here.
+
+        Declared below as a READ-ONLY property (a property cannot sit among
+        these fields); a driver states its own in its constructor through the
+        protected FSerialCommandTerminator. *)
       SerialProtocolIsBinary: Boolean; // False (default): serial CAT is ASCII text -> WriteString/ReadString. True (Icom CI-V, set in TIcomRadio): the frame is raw bytes (Ord 0..255 per Char, incl. >= $80 like FE/88/FD) -> byte-exact WriteBytes/ReadBytes, so D12's UTF-16/ASCII encoding can't corrupt them.
       (* READ SIDE ONLY: replies carry bytes >= $80 in an otherwise ASCII
         protocol (the Elecraft K3's IC flags).  Writes stay text. *)
       SerialReadIsByteExact: Boolean;
       SerialFixedFrameLength: integer;  // >0: serial responses are fixed-length binary with NO terminator (Yaesu FT1000MP: 32-byte status block). Default 0 = terminator-delimited. Implies SerialProtocolIsBinary.
+      // What WriteNow appends to every ASCII serial command -- see the comment
+      // above SerialProtocolIsBinary.  Read-only outside the radio.
+      property SerialCommandTerminator: string read FSerialCommandTerminator;
 
       // Change the expected fixed frame length AFTER the reading thread is running.
       // Needed by radios whose exchange has more than one answer size -- the
@@ -1141,6 +1178,10 @@ Type TFactoryRadioBase = class(TObject)
         thread (a family that keeps its own thread, Icom, calls it from there).
         Never from a UI thread: it logs an error if it is. *)
       procedure WriteNow(const s: string); virtual;
+      (* The exact text WriteNow puts on an ASCII serial link for command s:
+        s followed by SerialCommandTerminator.  Pure; public so a test can pin
+        the wire bytes without a port. *)
+      function SerialWireText(const s: string): string;
       (* The queue's life.  The constructor starts it for a radio that uses the
         base queue; a family whose link comes and goes (Icom) stops it on
         Disconnect and starts it again on Connect.  StopSendQueue flushes first,
@@ -1678,6 +1719,7 @@ begin
    logger := TLogLogger.GetLogger('TR4WDebugLog.Radio');
    baseProcMsg := ProcRef;
    bAddTermination := True;   // default: append CR/LF; radios that must not (e.g. TS-890 LAN) set this False in their own constructor
+   FSerialCommandTerminator := #13;   // default: CR after every ASCII serial command -- see the field; TYaesuSerial sets ''
    SerialProtocolIsBinary := False;  // default: serial CAT is ASCII text; TIcomRadio sets True for byte-exact CI-V
    FActiveVFO := nrVFOA;      // default swap-model (active VFO always A); selectable-model radios update via SetActiveVFO
    for iVFO := Low(TVFO) to High(TVFO) do
@@ -3054,8 +3096,25 @@ begin
    EnqueueToBase(s, skOther, False, '', 0);
 end;
 
+function TFactoryRadioBase.SerialWireText(const s: string): string;
+begin
+   Result := s + FSerialCommandTerminator;
+end;
+
+procedure TFactoryRadioBase.WriteSerialText(const aWire: string);
+begin
+   serialPortObj.WriteString(aWire);
+end;
+
+procedure TFactoryRadioBase.WriteSerialBytes(const aBytes: TBytes);
+begin
+   serialPortObj.WriteBytes(aBytes);
+end;
+
 procedure TFactoryRadioBase.WriteNow(const s: string);
-var nLen: integer;
+var
+   nLen: integer;
+   wire: string;
 begin
    // Don't try to send if we're disconnecting
    if Disconnecting then
@@ -3077,20 +3136,19 @@ begin
             if SerialProtocolIsBinary then
                begin
                logger.Trace('[%s %s TX] Hex:[%s]',[Self.rigLabel, Self.radioModel, WireHex(s)]);
-               end
-            else
-               begin
-               logger.Trace('[%s %s TX] (%s) Hex:[%s]',[Self.rigLabel, Self.radioModel, s, WireHex(s)]);
-               end;
-            if SerialProtocolIsBinary then
-               begin
                // Icom CI-V: raw frame, already terminated by $FD -- write byte-exact,
                // no ASCII encoding and no CR (a stray #13 is not part of a CI-V frame).
-               serialPortObj.WriteBytes(WireBytesFromString(s));
+               WriteSerialBytes(WireBytesFromString(s));
                end
             else
                begin
-               serialPortObj.WriteString(s + #13);  // K4 expects CR terminator
+               (* The terminator is the radio's own (SerialCommandTerminator).
+                 The text in ( ) is the bare command -- a raw CR would break
+                 the log line -- but Hex:[ ] is EXACTLY what is written, so a
+                 trace shows the terminator when there is one. *)
+               wire := SerialWireText(s);
+               logger.Trace('[%s %s TX] (%s) Hex:[%s]',[Self.rigLabel, Self.radioModel, s, WireHex(wire)]);
+               WriteSerialText(wire);
                end;
             end
          else if SocketIsConnected then
