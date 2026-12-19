@@ -300,14 +300,13 @@ var
 // the same dynamicresults shape.
 // ---------------------------------------------------------------------------
 
-// Issue #930 -- read a Cabrillo-summary field from tr4w.ini [REPORT].
+// Issue #930 -- read a Cabrillo-summary field from the Cabrillo header.
 // Used for <club> (key=_CLUB), which the
 // user enters in the Cabrillo summary dialog (uCbrSum) rather than in a CFG.
 function ReadCabrilloSummaryField(const Key: string): string;
 begin
-   // The Cabrillo header lives in settings\tr4w.json now, not tr4w.ini's
-   // [REPORT] section (2026-08-16).  CABRILLOSECTION, not the ERMAK section:
-   // the scores server takes the standard Cabrillo tags, and an ERMAK contest
+   // The Cabrillo header lives in settings\tr4w.json.  CABRILLOSECTION, not
+   // the ERMAK section: the scores server takes the standard Cabrillo tags, and an ERMAK contest
    // posts the same club and overlay it always did.
    (* STRAIGHT FROM THE STORE. The value used to be copied into a 256-byte
      buffer and read back out -- once to test it for empty, once through a
@@ -379,8 +378,8 @@ begin
   // <ops> = Settings.My.Call (single-op) -- issue #930.  Multi-op operator-list comes
   // from the Cabrillo summary _OPERATORS in production use; defer until users
   // request it (the spec accepts a single call here for single-op).
-  // <club> + <overlay> come from the Cabrillo summary stored in tr4w.ini
-  // [REPORT] -- single source of truth with the Cabrillo header.
+  // <club> + <overlay> come from the Cabrillo summary stored in the Cabrillo
+  // header (settings\tr4w.json) -- single source of truth with the Cabrillo header.
   sClub    := ReadCabrilloSummaryField('_CLUB');
   (* THE CONTEST'S OVERLAY -- a contest-scoped setting since issue 122
      (2026-11-19), no longer a copy in the header store. *)

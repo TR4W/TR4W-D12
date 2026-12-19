@@ -127,7 +127,9 @@ function ConvertOutcomeName(aOutcome: TConvertOutcome): string;
 
   aIniFile is the legacy tr4w.ini, or '' to skip it. Its [COMMANDS] section is
   read the same way and loses to the JSON bucket, which is the order the
-  program itself applies them in.
+  program itself applies them in. Its [REPORT] and [ERMAKREPORT] export
+  headers are carried into a store header section that is still empty, and
+  each carried tag is reported as converted (see CarryExportHeaders).
 
   aApply False is a DRY RUN: everything is decided and reported and nothing is
   written. That is the default an operator should see first.
@@ -269,6 +271,105 @@ begin
 end;
 
 
+(* THE EXPORT HEADERS -- the ini's [REPORT] and [ERMAKREPORT] sections.
+
+  They are not settings, so the model walk below cannot see them: they are the
+  radio store's Cabrillo and ERMAK header lists (HEADER_SECTIONS), and the
+  program reads them only from settings\tr4w.json. This is the one place an
+  old ini's header reaches the store.
+
+  PER SECTION, AND ONLY INTO AN EMPTY ONE. A section the store already holds is
+  newer than the ini and is left alone, the same rule the bucket follows above;
+  a station with a Cabrillo header and no ERMAK roster is the normal case, so
+  the test is per section and not "the store has any header at all". That is
+  also what makes a second run report nothing.
+
+  Every carried tag is reported as converted, so the operator is asked about a
+  file whose only old content is its header, and a dry run writes nothing.
+  Saved through SaveConfig with the keyer library not passed, so only the
+  radio store's sections are rewritten and every other section stands. *)
+function CarryExportHeaders(const aSettingsFile, aIniFile: string;
+                            aApply: boolean;
+                            var aReport: TConvertReport;
+                            out aError: string): boolean;
+var
+   radios: TRadioConfigStore;
+   keyers: TKeyerConfigStore;
+   ini: TIniFile;
+   fromIni: TStringList;
+   s, i, n: integer;
+   carried: boolean;
+begin
+   Result := False;
+   aError := '';
+   if (aIniFile = '') or (not FileExists(aIniFile)) then
+      begin
+      Result := True;
+      Exit;
+      end;
+
+   radios := TRadioConfigStore.Create;
+   keyers := TKeyerConfigStore.Create;
+   ini := TIniFile.Create(aIniFile);
+   fromIni := TStringList.Create;
+   try
+      if FileExists(aSettingsFile) then
+         begin
+         if not LoadConfig(aSettingsFile, radios, keyers, aError) then
+            begin
+            Exit;
+            end;
+         end;
+
+      carried := False;
+      for s := Low(HEADER_SECTIONS) to High(HEADER_SECTIONS) do
+         begin
+         if radios.Header(HEADER_SECTIONS[s].Section).Count > 0 then
+            begin
+            Continue;
+            end;
+
+         fromIni.Clear;
+         ini.ReadSectionValues(HEADER_SECTIONS[s].Section, fromIni);
+         if fromIni.Count = 0 then
+            begin
+            Continue;
+            end;
+
+         for i := 0 to fromIni.Count - 1 do
+            begin
+            n := Length(aReport);
+            SetLength(aReport, n + 1);
+            aReport[n].Command  := Format('[%s] %s',
+                                          [HEADER_SECTIONS[s].Section, fromIni.Names[i]]);
+            aReport[n].OldValue := fromIni.ValueFromIndex[i];
+            aReport[n].NewValue := fromIni.ValueFromIndex[i];
+            aReport[n].Outcome  := coConverted;
+            end;
+         radios.Header(HEADER_SECTIONS[s].Section).Assign(fromIni);
+         carried := True;
+         end;
+
+      if aApply and carried then
+         begin
+         if not SaveConfig(aSettingsFile, radios, nil) then
+            begin
+            aError := 'could not write ' + aSettingsFile + ': '
+                      + LastConfigWriteFailure;
+            Exit;
+            end;
+         end;
+
+      Result := True;
+   finally
+      fromIni.Free;
+      ini.Free;
+      keyers.Free;
+      radios.Free;
+   end;
+end;
+
+
 function ConvertStationSettings(const aSettingsFile: string;
                                 const aIniFile: string;
                                 aApply: boolean;
@@ -398,6 +499,14 @@ begin
                       + LastConfigWriteFailure;
             Exit;
             end;
+         end;
+
+      (* AFTER the settings section is saved: SaveConfig re-reads the file and
+        overlays only the radio store's sections, so the section written just
+        above stands. *)
+      if not CarryExportHeaders(aSettingsFile, aIniFile, aApply, aReport, aError) then
+         begin
+         Exit;
          end;
 
       Result := True;

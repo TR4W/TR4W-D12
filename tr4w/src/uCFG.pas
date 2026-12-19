@@ -100,8 +100,8 @@ function CommandIsJSONOwned(const aCommand: string): boolean;
 { AN EXPLICIT CONTEST .cfg LINE BEATS THE STORED VALUE, while that contest is
   loaded.
 
-  Startup applies, in order: compiled defaults, tr4w.ini, the contest .cfg,
-  common messages, and finally the JSON store. The store therefore wins BY BEING
+  Startup applies, in order: compiled defaults, the contest .cfg, common
+  messages, and finally the JSON store. The store therefore wins BY BEING
   LAST -- right for a station setting, wrong for one a contest deliberately sets.
   LEADING ZEROS is the live example: six real contest configs set it, both
   CQ-WPX files among them, and a serial-number contest asking for leading zeros

@@ -450,7 +450,9 @@ if ($countsAreComplete -and ($warnLines.Count -lt $WARN_CEILING))
 # by the full build of that work.
 # 1156 -> 1149, 2026-11-30: the clock panels painted from one reading through LclText
 # (issue 413); measured by the full build of that work.
-$NARROW_CEILING = 1128
+# 1128 -> 1127, 2026-12-19: uCabrilloHeader reads no ini (its seed moved to
+# tr4wconvert); measured by the full build of that work.
+$NARROW_CEILING = 1127
 
 $narrowLines = $output | Select-String -Pattern 'Implicit string type conversion with potential data loss'
 Write-Host "narrowing string conversions: $($narrowLines.Count) (ceiling $NARROW_CEILING)"

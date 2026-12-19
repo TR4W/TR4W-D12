@@ -189,7 +189,7 @@ function CabrilloHeaderTagLine(const aTag: CabrilloTags;
                                const aValue: string): string;
 
 const
- // 4.72.8 allow most tags to save to tr4w.ini in settings, allowing preload
+ // 4.72.8 allow most tags to save in settings, allowing preload
   CabrilloTagsArray                     : array[CabrilloTags] of TCabrilloTagRecord =
     (
 {(*}

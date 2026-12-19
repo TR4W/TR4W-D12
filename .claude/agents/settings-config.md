@@ -41,7 +41,7 @@ Preferences showed three rows for one value. They went; the parser still resolve
 `uTestAllSettings.Test_NoTwoSettingsShareAProperty` fails a second
 registration of any property. Hand-wired controls get the same hint
 from `AddHandWiredToSearchIndex` via `uSettingsBinding.ApplyCommandHelpHint`. The
-program does NOT read `commands_help_*.ini`; that is `ini2po.py`'s input.
+help text comes only from `help_*.po`; the `commands_help_*.ini` files were removed 2026-12-19.
 **The help is SEARCHED too (issue 396, 2026-12-02):** the Preferences
 search box scores with `uPrefsSearch.TPrefsQuestion` (pure, no LCL) -- the
 old all-words pass first (its hits always rank on top), then a question pass:
@@ -952,18 +952,29 @@ on first start. What remains:
   start. `uTestSettingsPrecedence` pins the reachable half.
 - **`uSettingsConvert` now loads only the section** (`LoadSettingsSection`),
   because going through the startup load would import the bucket first and
-  report every command "unchanged". It is the only thing that reads the old
-  `tr4w.ini` FOR ITS COMMANDS.
-- **ONE ini READER SURVIVES AT STARTUP AND IT IS A ONE-TIME SEED, NOT A
-  COMMAND READ.** `uTR4WConfigFile.LoadUDPForStartup` (reached from
-  `LogCfg.ConfigureUDPBroadcastFromLibrary`) reads the ini through
-  `TIniFile` ONLY when `settings/tr4w.json` has no `udp` section at all --
-  `TUDPBroadcastConfig.SeedFromLegacyIni`, the same shape as the radio and
-  Cabrillo-header seeds. Once the section exists it is never consulted
-  again. It should end the same way the command read just did, when the
-  seeds move to `tr4wconvert`; it was deliberately NOT removed with the
-  command read, because deleting it without a converter equivalent would
-  lose an upgrading operator's UDP endpoint in silence.
+  report every command "unchanged". It reads the ini's `[COMMANDS]` for the
+  settings the model owns; the store-owned ones are still seeded at startup
+  (below).
+- **THE EXPORT HEADERS ARE THE CONVERTER'S (2026-12-19).** `[REPORT]` and
+  `[ERMAKREPORT]` reach the radio store's header sections through
+  `uSettingsConvert.CarryExportHeaders` (per section, only into an empty one,
+  each tag reported as converted; pinned by
+  `uTestSettingsConvert.Test_IniExportHeadersAreCarriedOnce`).
+  `uCabrilloHeader` reads no ini. Cost, stated: a station that already has a
+  `tr4w.json` with an empty header and its header only in an old ini is no
+  longer seeded at its next start; it runs `tr4wconvert` once.
+- **IN-PROGRAM ini SEEDS STILL RUN AT STARTUP, AND tr4wconvert DOES NOT CARRY
+  WHAT THEY CARRY** (measured 2026-12-19). All read `settings\tr4w.ini` beside
+  the settings file, once, into an empty home: the radio library's `[Radio]`
+  section (issue 443, `SeedFromLegacyIniIfEmpty`), the store-owned commands
+  (`SeedMigratedCommandsFromIni`), logging (`SeedLoggingFromIni`), the band
+  plan (`SeedBandPlanFromIni`) -- all `uRadioConfigApply` -- and UDP
+  (`uTR4WConfigFile.LoadUDPForStartup` -> `TUDPBroadcastConfig.SeedFromLegacyIni`,
+  from `LogCfg` and `uPrefsForm`). Moving each into the converter, the way the
+  headers went, is the way to end them; deleting one without that loses an
+  upgrading operator's data in silence. `Lint-IniUsage` sees only a call
+  naming `tr4w.ini` literally, and fails an allow-list entry that excuses no
+  site.
 - **`general_qso` remains a known divergence for the same reason this defect
   had**: `MY NAME` lives only in the bucket and `/EXPORT` does not import it,
   so the sent name is empty where D7 sent `TOM`. Collapsing a station's file

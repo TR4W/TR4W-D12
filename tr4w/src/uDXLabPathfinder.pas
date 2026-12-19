@@ -25,7 +25,7 @@ unit uDXLabPathfinder;
   SpotCollector the callsign arrives via a DDE EXECUTE command and is placed
   in TR4W's call-entry window.
 
-  Enable in tr4w.cfg / tr4w.ini:
+  Enable in Preferences (or a contest .cfg line):
     SPOT COLLECTOR ENABLED = TRUE
 
   If the real DXLab PathFinder application is already running, TR4W will not

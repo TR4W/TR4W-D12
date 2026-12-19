@@ -22,15 +22,21 @@
    TIniFile.Create, whose target is tr4w.ini.
 
    WHAT DOES NOT:
+     * tr4wconvert's own read (uSettingsConvert), which takes the ini path as
+       a parameter -- converting the ini is the one job it still has;
      * the contest .cfg (TR4W_CFG_FILENAME) -- exempt by decision, it is going
        to an SQLite3 contest file, not to JSON;
      * tr4wserver.ini -- a different program's config;
-     * commands_help_*.ini -- shipped read-only documentation, not state;
      * anything under test\ -- fixtures write their own ini files on purpose.
 
    THE ALLOW-LIST IS THE REMAINING DEBT, and it is meant to shrink to nothing.
    Each entry carries WHY it is still there, so "is this finished?" is answered
-   by reading one file rather than by trusting anyone's memory.
+   by reading one file rather than by trusting anyone's memory. AN ENTRY THAT
+   EXCUSES NO SITE FAILS THE LINT, so the list cannot outlive the debt.
+
+   ITS REACH IS THE LITERAL NAME. A site is recognised by TR4W_INI_FILENAME or
+   'tr4w.ini' within three lines of the call, so a read through a path held in
+   a variable or a parameter is NOT seen.
 
 .PARAMETER SelfTest
    Run the shared Pascal-reader fixtures and exit.
@@ -62,14 +68,7 @@ if ($SelfTest) {
 # name plus a distinctive fragment, NOT on a line number, because line numbers
 # move and a stale allow-list entry silently re-permits the wrong site.
 $allowed = @(
-   @{ Unit = 'uCFG.pas';            Match = '_COMMANDS';    Why = 'the last 3 legacy rows: CLEAR DUPE SHEET (an action trigger), BAND and SINGLE BAND SCORE (contest-owned, going to the SQLite contest file).' }
-   @{ Unit = 'MainUnit.pas';        Match = '_COMMANDS';    Why = 'same: the [COMMANDS] remainder, incl. the key-rename helper.' }
-   @{ Unit = 'uNewContest.pas';     Match = '_COMMANDS';    Why = 'reads MAIN CALLSIGN from the [COMMANDS] remainder.' }
-   @{ Unit = 'uBandPlanForm.pas';   Match = 'BAND PLAN';    Why = 'multi-valued section with no JSON home yet; one ini line per band.' }
-   @{ Unit = 'uCabrilloHeader.pas'; Match = '';             Why = 'ONE-TIME seed of the JSON store from an existing ini, per installation.' }
-   @{ Unit = 'uTR4WConfigFile.pas'; Match = '';             Why = 'the seed reader that uCabrilloHeader uses; same one-time path.' }
-   @{ Unit = 'uPrefsForm.pas';      Match = '';             Why = 'reads the legacy stores once to offer a migration; does not write.' }
-   @{ Unit = 'uRadioConfigApply.pas'; Match = '';           Why = 'reads the legacy radio ini once to seed the library; the WRITES were removed 2026-08-21.' }
+   @{ Unit = 'uRadioConfigApply.pas'; Match = '';           Why = 'the one-time startup seeds (store-owned commands, logging, band plan, the radio library) that tr4wconvert does not carry yet; no writes.' }
    # tr4w.lpr USED to be on this list, and is the example of how an entry should
    # leave it. It read [COMMANDS] DEBUG LOG LEVEL from the ini to configure the
    # logger before the config system existed -- but that key is a csJSON row, so
@@ -99,6 +98,7 @@ $tini  = '\bTIniFile\.Create\s*\('
 
 $violations = @()
 $allowedHits = 0
+$entryHits = @{}
 
 foreach ($f in $files) {
    # Test fixtures write their own ini files deliberately.
@@ -122,10 +122,23 @@ foreach ($f in $files) {
          $hit = $allowed | Where-Object {
             $_.Unit -eq $f.Name -and ($_.Match -eq '' -or $window -match [regex]::Escape($_.Match))
          }
-         if ($hit) { $allowedHits++; continue }
+         if ($hit) {
+            $allowedHits++
+            foreach ($h in @($hit)) { $entryHits[$h.Unit + '|' + $h.Match]++ }
+            continue
+         }
 
          $violations += ("{0}:{1}  {2}" -f $f.Name, $n, $window.Trim().Substring(0, [Math]::Min(90, $window.Trim().Length)))
       }
+   }
+}
+
+# A STALE ENTRY FAILS TOO. An entry that excuses nothing is not harmless: it
+# silently re-permits the next ini access in that unit, and it reads as debt
+# that is not there. When a site goes, its entry goes in the same change.
+foreach ($a in $allowed) {
+   if (-not $entryHits.ContainsKey($a.Unit + '|' + $a.Match)) {
+      $violations += ("{0}  STALE allow-list entry (match '{1}') -- it excuses no site; delete it." -f $a.Unit, $a.Match)
    }
 }
 

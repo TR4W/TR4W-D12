@@ -4,22 +4,17 @@ unit uCabrilloHeader;
   THE EXPORT HEADERS -- name, club, location, address, the CATEGORY-* tags, and
   ERMAK's operator roster.
 
-  These are tr4w.ini's [REPORT] and [ERMAKREPORT] sections, moved to
-  settings\tr4w.json.  They were the LAST things keeping tr4w.ini load-bearing
-  (NY4I, 2026-08-16: "I absolutely do not want the INI file coming back any
-  more"; 2026-08-17, on ERMAK: "Nothing should use the INI file again").
+  They live in settings\tr4w.json, as the radio store's header sections
+  (HEADER_SECTIONS), and nowhere else.  An old 4.x header reaches them through
+  tr4wconvert (uSettingsConvert.CarryExportHeaders); this unit reads no ini.
 
-  ONE PATH, N SECTIONS.  [REPORT] moved first and ERMAK was left behind for a
-  day; the second move is a row in HEADER_SECTIONS rather than a second copy of
-  load/save/seed, because two copies of a seed-once migration is exactly the
-  shape that leaves one of them un-run.
+  ONE PATH, N SECTIONS.  Load and save iterate HEADER_SECTIONS, so a header
+  section is a row there rather than a second copy of load/save.
 
-  WHAT IT IS NOT.  These are not CFGCA rows and never were: no crS, no
-  registration, absent from Preferences and from the search index.  The whole
-  csOwned/csJSON migration was invisible to them, which is exactly why deleting
-  tr4w.ini silently broke Cabrillo export -- PostUnit aborts a Winter Field Day
+  WHAT IT IS NOT.  These are not settings: no registration, absent from
+  Preferences and from the search index.  PostUnit aborts a Winter Field Day
   or ARRL10 export when LOCATION is empty, and under headless /EXPORT there is
-  no dialog to read it from, so [REPORT] was the only source.
+  no dialog to read it from, so this header is the only source.
 
   ONE GLOBAL HEADER, STILL.  Moving the storage does not change whose details
   these are: re-exporting a 2024 log stamps TODAY's address on it, exactly as
@@ -27,17 +22,13 @@ unit uCabrilloHeader;
   here -- doing both at once would mean a storage change and a behaviour change
   in one step, with the golden corpus unable to tell them apart because it
   normalises the header.  See docs/CFG_MIGRATION_PLAN.md.
-
-  SEEDED ONCE, from whatever [REPORT] holds, so a station that has never opened
-  the Cabrillo dialog keeps its header.  Without that the move would be the same
-  silent data loss the settings migration had to fix twice.
 }
 
 interface
 
 // The value for a header tag ('_LOCATION', '_CLUB', '_OP_INFO_101', ...) in one
 // section ('REPORT', 'ERMAKREPORT'), or '' when unset.  Tag spellings are the
-// ini's, so uCbrSum's tag table stays the one place that says what a header
+// 4.x ones, so uCbrSum's tag table stays the one place that says what a header
 // contains -- and ERMAK's roster keys keep the spelling uErmak already formats.
 function HeaderValue(const aSection, aTag: string): string;
 
@@ -79,12 +70,9 @@ procedure InvalidateCabrilloHeader;
 implementation
 
 uses
-   IniFiles,   (* TIniFile -- the one-time ini seed; see ReadIniSection *)
    SysUtils,
    Classes,
-   utils_text,              // StrPLCopy / StrLen for the PAnsiChar form above
    Log4D,
-   VC,                    // TR4W_INI_FILENAME, CABRILLOSECTION
    uRadioConfigStore,
    uKeyerConfigStore,
    uUDPBroadcastConfig,
@@ -96,8 +84,7 @@ var
    logger: TLogLogger;
 
    // Section name -> its Name=Value list, owned.  All sections load together:
-   // the cost is one file read either way, and a per-section lazy load would
-   // mean two code paths through the seed.
+   // the cost is one file read either way.
    GCache: TStringList = nil;
    GLoaded: boolean = False;
    GBatch: integer = 0;   // >0 while a caller is setting many tags at once
@@ -108,37 +95,6 @@ begin
    // done "the same way uRadioConfigApply derives it" -- two copies of one
    // rule, which is the arrangement that drifts.
    Result := TR4WConfigFileName;
-end;
-
-(* READ EVERY KEY IN ONE INI SECTION -- through the FCL's TIniFile.
-
-  THE ONLY REMAINING READ OF tr4w.ini IN THIS UNIT, and it runs once per
-  section per installation -- see the seed in EnsureLoaded. It stays on the
-  Lint-IniUsage allow-list for that reason; what changed is the mechanism, not
-  the policy.
-
-  Was Windows.GetPrivateProfileSectionA into an 8 KB buffer, which returns the
-  section as consecutive NUL-terminated 'KEY=VALUE' strings, followed by a hand
-  walk splitting each on the first '='. ReadSectionValues fills a TStrings with
-  the same Name=Value pairs, so TStringList.Values indexes it exactly as the
-  loop below used to build it -- and the 8 KB cap goes with the buffer.
-
-  TWO SMALL DIFFERENCES, worth knowing rather than discovering: FPC's TIniFile
-  strips a trailing comment and surrounding quotes where the Win32 SECTION call
-  did not, and it does not require the file to exist -- an absent tr4w.ini
-  yields an empty list instead of a zero return. Both are the safer direction
-  for a one-time seed, and an absent ini is now the normal case. *)
-procedure ReadIniSection(const aSection: string; const aInto: TStringList);
-var
-   ini: TIniFile;
-begin
-   { AnsiString, not string -- see the same note in uRadioConfigApply. }
-   ini := TIniFile.Create(CharBufferBytes(TR4W_INI_FILENAME));
-   try
-      ini.ReadSectionValues(aSection, aInto);
-   finally
-      ini.Free;
-   end;
 end;
 
 // The cached list for one section, created on demand so a caller never has to
@@ -183,10 +139,8 @@ procedure EnsureLoaded;
 var
    store: TRadioConfigStore;
    keyers: TKeyerConfigStore;
-   udp: TUDPBroadcastConfig;
    loadErr: string;
    i, s: integer;
-   seededAny: boolean;
    mine: TStringList;
 begin
    if GLoaded then
@@ -199,18 +153,16 @@ begin
 
    store  := TRadioConfigStore.Create;
    keyers := TKeyerConfigStore.Create;
-   udp    := TUDPBroadcastConfig.Create;
    try
       if FileExists(StoreFileName) then
          begin
-         if not LoadConfig(StoreFileName, store, keyers, loadErr, udp) then
+         if not LoadConfig(StoreFileName, store, keyers, loadErr) then
             begin
-            logger.Warn('[CabrilloHeader] %s could not be read (%s); falling back to tr4w.ini',
+            logger.Warn('[CabrilloHeader] %s could not be read (%s); the export header is empty',
                         [StoreFileName, loadErr]);
             end;
          end;
 
-      seededAny := False;
       for s := Low(HEADER_SECTIONS) to High(HEADER_SECTIONS) do
          begin
          mine := CacheFor(HEADER_SECTIONS[s].Section);
@@ -219,33 +171,8 @@ begin
             mine.Values[store.Header(HEADER_SECTIONS[s].Section).Names[i]] :=
                store.Header(HEADER_SECTIONS[s].Section).ValueFromIndex[i];
             end;
-
-         // SEED ONCE, PER SECTION.  An empty section means this station has not
-         // migrated yet, not that its header is empty -- so carry the ini
-         // section across and save it.  Anything already in the store wins, so
-         // this cannot undo a later edit.  Per section rather than "if nothing
-         // at all is set": a station that has a Cabrillo header but no ERMAK
-         // roster is the normal case, and an all-or-nothing test would leave
-         // the ERMAK operators stranded in an ini nothing reads any more.
-         if mine.Count = 0 then
-            begin
-            ReadIniSection(HEADER_SECTIONS[s].Section, mine);
-            if mine.Count > 0 then
-               begin
-               store.Header(HEADER_SECTIONS[s].Section).Assign(mine);
-               seededAny := True;
-               logger.Info('[CabrilloHeader] seeded %d tag(s) from tr4w.ini [%s]',
-                           [mine.Count, HEADER_SECTIONS[s].Section]);
-               end;
-            end;
-         end;
-
-      if seededAny then
-         begin
-         SaveConfig(StoreFileName, store, keyers, udp);
          end;
    finally
-      udp.Free;
       keyers.Free;
       store.Free;
    end;
@@ -312,9 +239,8 @@ end;
 
 procedure BeginHeaderBatch;
 begin
-   // Load INSIDE the batch, not at the first Set: EnsureLoaded may itself save
-   // (the one-time ini seed), and a seed deferred to the end of the batch would
-   // be overwritten by the batch's own write.
+   // Load INSIDE the batch, not at the first Set, so the batch's one write
+   // starts from what the file held.
    EnsureLoaded;
    Inc(GBatch);
 end;

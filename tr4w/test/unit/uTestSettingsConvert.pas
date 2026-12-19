@@ -51,6 +51,7 @@ type
       procedure Test_ContestScopedCommandsAreLeftToTheDatabase;
       procedure Test_IniFillsAGapButDoesNotOverrideTheStore;
       procedure Test_AValueThePropertyRefusesIsReported;
+      procedure Test_IniExportHeadersAreCarriedOnce;
    public
       procedure RunAllTests; override;
    end;
@@ -60,7 +61,10 @@ implementation
 uses
    SysUtils, Classes,
    uSettingsModel,
-   uSettingsConvert;
+   uSettingsConvert,
+   uRadioConfigStore,
+   uKeyerConfigStore,
+   uTR4WConfigFile;
 
 
 (* A settings file with the legacy commands NESTED the way the store writes
@@ -343,6 +347,102 @@ begin
 end;
 
 
+(* THE INI'S EXPORT HEADERS REACH THE STORE THROUGH THE CONVERTER, and only
+  there: the program stopped seeding them from tr4w.ini at run time. A dry run
+  reports and writes nothing; an apply creates the file and carries both
+  sections; a second run over a changed ini leaves the store's header alone. *)
+procedure TSettingsConvertTests.Test_IniExportHeadersAreCarriedOnce;
+var
+   dir, file_, iniFile: string;
+   s: TR4WSettings;
+   report: TConvertReport;
+   err: string;
+   e: TConvertEntry;
+   f: TStringList;
+   radios: TRadioConfigStore;
+   keyers: TKeyerConfigStore;
+begin
+   BeginTest('the ini''s export headers are carried into an empty store once');
+
+   dir := TempDirFor('headers');
+   file_ := dir + 'tr4w.json';
+   iniFile := dir + 'tr4w.ini';
+   DeleteFile(file_);
+   f := TStringList.Create;
+   try
+      f.Add('[REPORT]');
+      f.Add('_LOCATION=WCF');
+      f.Add('_CLUB=Florida Contest Group');
+      f.Add('[ERMAKREPORT]');
+      f.Add('_OP_INFO_101=NY4I');
+      f.SaveToFile(iniFile);
+   finally
+      f.Free;
+   end;
+
+   radios := nil;
+   keyers := nil;
+   s := TR4WSettings.Create;
+   try
+      CheckTrue(ConvertStationSettings(file_, iniFile, False, s, report, err),
+                'the dry run ran: ' + err);
+      CheckTrue(OutcomeOf(report, '[REPORT] _LOCATION', e),
+                'a header tag is reported');
+      CheckEquals(Ord(coConverted), Ord(e.Outcome), 'as converted');
+      CheckEquals('WCF', e.NewValue, 'with the ini''s value');
+      CheckTrue(OutcomeOf(report, '[ERMAKREPORT] _OP_INFO_101', e),
+                'the ERMAK section is reported too');
+      CheckFalse(FileExists(file_), 'and the dry run wrote nothing');
+
+      FreeAndNil(s);
+      s := TR4WSettings.Create;
+      CheckTrue(ConvertStationSettings(file_, iniFile, True, s, report, err),
+                'the apply ran: ' + err);
+      CheckTrue(FileExists(file_), 'and created the settings file');
+
+      radios := TRadioConfigStore.Create;
+      keyers := TKeyerConfigStore.Create;
+      CheckTrue(LoadConfig(file_, radios, keyers, err), 'the file loads: ' + err);
+      CheckEquals('WCF', radios.Header('REPORT').Values['_LOCATION'],
+                  'the Cabrillo header was carried');
+      CheckEquals('Florida Contest Group', radios.Header('REPORT').Values['_CLUB'],
+                  'every tag of it');
+      CheckEquals('NY4I', radios.Header('ERMAKREPORT').Values['_OP_INFO_101'],
+                  'and the ERMAK roster');
+
+      (* The store's header is newer than the ini: a later run over a changed
+        ini neither reports nor writes it. *)
+      f := TStringList.Create;
+      try
+         f.Add('[REPORT]');
+         f.Add('_LOCATION=GA');
+         f.SaveToFile(iniFile);
+      finally
+         f.Free;
+      end;
+      FreeAndNil(s);
+      s := TR4WSettings.Create;
+      CheckTrue(ConvertStationSettings(file_, iniFile, True, s, report, err),
+                'the second apply ran: ' + err);
+      CheckFalse(OutcomeOf(report, '[REPORT] _LOCATION', e),
+                 'a section the store holds is not reported again');
+      radios.Free;
+      radios := TRadioConfigStore.Create;
+      keyers.Free;
+      keyers := TKeyerConfigStore.Create;
+      CheckTrue(LoadConfig(file_, radios, keyers, err), 'the file reloads: ' + err);
+      CheckEquals('WCF', radios.Header('REPORT').Values['_LOCATION'],
+                  'and the store kept its own header');
+   finally
+      keyers.Free;
+      radios.Free;
+      s.Free;
+      DeleteFile(iniFile);
+      DeleteFile(file_);
+   end;
+end;
+
+
 procedure TSettingsConvertTests.RunAllTests;
 begin
    Test_NestedLegacyCommandsAreFound;
@@ -351,6 +451,7 @@ begin
    Test_ContestScopedCommandsAreLeftToTheDatabase;
    Test_IniFillsAGapButDoesNotOverrideTheStore;
    Test_AValueThePropertyRefusesIsReported;
+   Test_IniExportHeadersAreCarriedOnce;
 end;
 
 end.
