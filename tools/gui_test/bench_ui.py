@@ -48,6 +48,10 @@ def run(root, run_name, phase):
       # Backup multiplier slide captures (issue 12); launches itself.
       from bench_backup_mult_slides import run as capture_backup_mult
       return capture_backup_mult(root, run_name, output, journal, phase)
+   if phase.startswith("bench-guide5122-"):
+      # 5.1.22 user-guide captures (bench_guide_5122.py); launches itself.
+      from bench_guide_5122 import run as capture_guide
+      return capture_guide(root, run_name, output, journal, phase)
    if phase.startswith(("bench-wizard-", "bench-install-")):
       # Launches itself: three of its phases start with NO settings file.
       from bench_setup_wizard import run as check_wizard

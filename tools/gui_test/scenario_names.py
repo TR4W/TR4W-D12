@@ -84,4 +84,6 @@ SCENARIOS = (
    # 4.x -> 5.1.16 option-(c) captures (bench_upgrade_slides.py); not an installer upgrade.
    "bench-upgrade-enter", "bench-upgrade-yes", "bench-upgrade-import", "bench-upgrade-import-ww", "bench-upgrade-copy", "bench-upgrade-wizard",
    "bench-upgrade-regclear",
+   # 5.1.22 user-guide captures (bench_guide_5122.py); not a regression case.
+   "bench-guide5122-log", "bench-guide5122-wizard",
 )
