@@ -738,6 +738,15 @@ started until restart: the row says so and Save shows a message.
   Enabled with `WSJT-X ENABLE = TRUE`.
 - **MMTTY** (`uMMTTY.pas`) -- RTTY engine. (The `MMTTYMODE` compile-time switch was deleted
   2026-08-18; NY4I: "the boolean controls it now".)
+- **fldigi** (`uFldigiEngine.pas`, `uFldigiLink.pas`, `uFldigiXmlRpc.pas`) -- RTTY and
+  PSK31/keyboard modes, via XML-RPC to a separately running fldigi process.
+
+**TR4W integrates digital-mode DSP engines through their own interfaces; it does not host a
+ported or FFI'd decoder in-process** -- see
+[`docs/DIGITAL_ENGINE_INTEGRATION_POLICY.md`](docs/DIGITAL_ENGINE_INTEGRATION_POLICY.md) before
+proposing an embedded RTTY, FT8/FT4 or other digital-mode engine. The blocker is not any engine's
+language or license; it is that TR4W has no real-time cross-platform audio I/O (`uAudio.pas`
+plays files and tones only), and one mode does not justify building it.
 
 ### 9. DX tools
 
