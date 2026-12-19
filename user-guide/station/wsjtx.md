@@ -8,7 +8,7 @@ You can also configure WSJT-X from **Tools → Setup Wizard** during station set
 
 In a practice contest, press **Ctrl+J** and select **External Software → WSJT-X**.
 
-![The WSJT-X leaf in TR4W Preferences showing the exchange and highlighting switches, broadcast port, multicast group, and N1MM log listener](../assets/v5.1.0/preferences-wsjtx.png)
+![The WSJT-X leaf in TR4W Preferences showing the exchange and highlighting switches, broadcast port, multicast group, and the listener for JTDX and JTAlert contacts](../assets/v5.1.0/preferences-wsjtx.png)
 
 1. Check **Exchange data with WSJT-X** and note the **Broadcast port**. The default is `2237`.
 2. In WSJT-X's **Settings → Reporting**, set the UDP server destination and port. For both apps on one computer, the destination is typically `127.0.0.1`. Leave **Multicast group** blank in TR4W.
@@ -34,7 +34,7 @@ First verify [TR4W's radio connection](radio.md). On the WSJT-X Preferences page
 
 ## Accept contacts from JTDX and JTAlert
 
-On the WSJT-X Preferences page shown above, select **Accept QSOs from JTDX and JTAlert (N1MM log listener)** for a sender configured to forward its logged contacts. The message format is the one N1MM Logger+ defined for its log messages, which is why the setting names say N1MM; it is only the wire format, and it has nothing to do with how you enter contacts in TR4W. The listener is off by default. TR4W listens on UDP `2333` and TCP `52001`. **Address the N1MM log listener binds to** defaults to `127.0.0.1` for senders on the same computer. To receive from another computer, set the listener to this station's LAN address and allow only trusted senders to reach it. Both settings apply when saved. Any sender that can reach the listener can add records to the open contest log.
+On the WSJT-X Preferences page shown above, select **Accept QSOs from JTDX and JTAlert (N1MM log listener)** so that contacts logged in JTDX or JTAlert go straight into your contest log. This is a second, separate path from the WSJT-X connection above: it carries finished contact records, and it uses the log message that those programs send to loggers. (That message format was defined by N1MM Logger+, which is why the setting names contain N1MM; it has no connection with how you enter contacts in TR4W.) The listener is off by default. TR4W listens on UDP `2333` and TCP `52001`. **Address the N1MM log listener binds to** defaults to `127.0.0.1` for senders on the same computer. To receive from another computer, set the listener to this station's LAN address and allow only trusted senders to reach it. Both settings apply when saved. Any sender that can reach the listener can add records to the open contest log.
 
 Choose one forwarding path per sender. A resent contact can be logged and flagged as a dupe. This listener receives contact records and does not provide WSJT-X highlighting or CAT control.
 

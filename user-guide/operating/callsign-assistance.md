@@ -16,7 +16,7 @@ Open **Ctrl+J → SCP** to set the matching threshold, choose countries, or chan
 
 ## Contest call history
 
-Enable **USE CALL HISTORY FILE** and choose **CALL HISTORY FILENAME** in Preferences to use an N1MM-format history file. For Sweepstakes, a call not already known in the local log can prefill its check and section. With no filename set, the defaults are **SSCW.txt** for CW and **SSSSB.txt** for phone. A partial history row can prefill the fields it has. Always confirm the received exchange on the air.
+Enable **USE CALL HISTORY FILE** and choose **CALL HISTORY FILENAME** in Preferences to use a call history file downloaded from [SuperCheckHistory](https://supercheckhistory.com/). For Sweepstakes, a call not already known in the local log can prefill its check and section. With no filename set, the defaults are the site's **ARRL-SS-CW.txt** for CW and **ARRL-SS-SSB.txt** for phone. A file named **SSCW.txt** or **SSSSB.txt** from an earlier setup is still read if the site's file is not there. A partial history row can prefill the fields it has. Always confirm the received exchange on the air.
 
 **Help → Download call history for this contest** downloads supported files on demand, including for Sweepstakes, several other ARRL contests, CWops events, NA Sprint, and many QSO parties. TR4W applies a successful load live. A failed load leaves the previous history in use. If you configured a custom filename, confirm the path in the completion message.
 
