@@ -4289,17 +4289,17 @@ begin
      a scale step that did not also resize the grid (the height cap lowering
      ws, or an alignment pass that ran before this) left the columns measured
      in the old font. SizeColumns declines without a window. *)
+   (* ApplyRowHeight also keeps a log that was showing its newest QSO showing
+     it whole: a new row height moves the true bottom (2026-12-19). *)
    if TR4WEditableLog <> nil then
       begin
       ApplyMainFontTo(TR4WEditableLog.Font);
-      TR4WEditableLog.DefaultRowHeight := aRowHeight;
-      TR4WEditableLog.SizeColumns;
+      TR4WEditableLog.ApplyRowHeight(aRowHeight);
       end;
    if TR4WPreviousDupes <> nil then
       begin
       ApplyMainFontTo(TR4WPreviousDupes.Font);
-      TR4WPreviousDupes.DefaultRowHeight := aRowHeight;
-      TR4WPreviousDupes.SizeColumns;
+      TR4WPreviousDupes.ApplyRowHeight(aRowHeight);
       end;
 end;
 

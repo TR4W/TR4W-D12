@@ -143,6 +143,7 @@ type
       procedure SizeColumnsToFit;
       function  AnyRowCached: boolean;
       function  AtEnd: boolean;
+      procedure ShowNewestRow;
       procedure SetRecordCount(const aValue: Int64);
       procedure SetMatchText(const aValue: string);
       procedure DrawMatchIn(const aRect: TRect; const aText: string;
@@ -229,6 +230,11 @@ type
 
       (* Put the newest QSO in view, which is where an operator looks. *)
       procedure ScrollToEnd;
+
+      (* A new row height (a scale step), re-measured columns, and a view
+        that was following the newest QSO still showing it whole -- see the
+        body. *)
+      procedure ApplyRowHeight(const aHeight: integer);
 
       (* The record index under the current row, or -1 if the grid is on its
         header or empty. This is the only place row->record is computed. *)
@@ -497,14 +503,46 @@ end;
 
   IF THIS IS NOT THE BAND, IT IS STILL CORRECT. Stating a property the program
   actually holds, rather than assuming a default, is right whatever it turns
-  out to fix. *)
+  out to fix.
+
+  AND A VIEW THAT WAS FOLLOWING THE LOG STILL IS ONCE THE WINDOW EXISTS
+  (2026-12-19). Before there is a window, TWinControl.GetClientRect answers
+  with the control's whole bounds and does not take off the bsSingle border,
+  so a ScrollToEnd asked then (MainUnit does, at startup, before the main
+  window is shown) aims at a bottom 4 px too low: topRow=10 for 14 QSOs in a
+  175 px grid, where 11 is the true bottom, and the newest QSO is cut off.
+  Creating the window does not change the bounds, so DoSetBounds never runs;
+  InitializeWnd's own Resize does reach DoOnResize, but FWasAtEnd there is
+  whatever the LAST bounds change saw -- for a log laid out after it was
+  loaded, the top of it, so "not following" (uTestLogGridFollowsEnd builds
+  exactly that; laid out before loading, the grid follows and the defect
+  does not show).
+
+  So the question "was it following?" is asked HERE, BEFORE inherited: TopRow
+  and the grid's cache still describe the same, windowless geometry, as they
+  do in DoSetBounds. Asked after, the cache is re-measured (TCustomGrid's
+  CreateWnd ends with VisualChange) and a view that was at the end no longer
+  reads as at the end -- which is the defect itself. Not in InitializeWnd:
+  TWinControl.CreateWnd calls it from inside, BEFORE that VisualChange, so
+  the cache there is still the windowless one and the clamp would read the
+  old bottom (from the LCL source; not measured). The viewport only
+  (ShowNewestRow): the selection stays put. *)
 procedure TLogGrid.CreateWnd;
+var
+   followEnd: boolean;
 begin
+   followEnd := AtEnd;
+
    inherited CreateWnd;
 
    if HandleAllocated then
       begin
       ScrollBarShow(SB_HORZ, False);
+      end;
+
+   if followEnd then
+      begin
+      ShowNewestRow;
       end;
 end;
 
@@ -1046,6 +1084,44 @@ end;
 function TLogGrid.AtEnd: boolean;
 begin
    Result := (FRecordCount <= 0) or (TopRow >= GCache.MaxTopLeft.y);
+end;
+
+(* THE NEWEST QSO TO THE BOTTOM OF THE VIEW -- THE VIEWPORT ONLY.
+
+  Unlike ScrollToEnd this leaves the selected row where it is: the callers
+  re-establish a view the operator already had, and a row chosen in View/Edit
+  Log must not move because a header, a row height or the window changed.
+  Asking for the last row lets the grid clamp to the true bottom, as
+  ScrollToEnd explains. *)
+procedure TLogGrid.ShowNewestRow;
+begin
+   if FRecordCount > 0 then
+      begin
+      TopRow := RowCount - 1;
+      end;
+end;
+
+(* A ROW HEIGHT CHANGE MOVES THE TRUE BOTTOM.
+
+  The scale step (uMainForm.ScaleMainLogGrids) changes DefaultRowHeight on a
+  grid already on screen. TopRow is not touched by that, so taller rows pushed
+  the newest QSO below the bottom edge and shorter ones left a band of empty
+  grid under it. Whether the view was following the log is asked BEFORE the
+  height changes -- afterwards the cache is re-measured and a view that was at
+  the end no longer reads as at the end, which is the defect itself. The
+  columns are re-measured first, as DoOnResize does and for its reason. *)
+procedure TLogGrid.ApplyRowHeight(const aHeight: integer);
+var
+   followEnd: boolean;
+begin
+   followEnd := AtEnd;
+   DefaultRowHeight := aHeight;
+   SizeColumns;
+
+   if followEnd then
+      begin
+      ShowNewestRow;
+      end;
 end;
 
 (* THE LAST MOMENT THE OLD GEOMETRY IS STILL TRUE.
@@ -1696,9 +1772,9 @@ begin
       SelectedRecord := selected;
       end;
 
-   if followEnd and (FRecordCount > 0) then
+   if followEnd then
       begin
-      TopRow := RowCount - 1;
+      ShowNewestRow;
       end;
 end;
 

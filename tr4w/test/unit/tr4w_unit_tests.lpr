@@ -92,6 +92,7 @@ uses
    uRemMultWorkState    in '..\..\src\uRemMultWorkState.pas',
    uTestRemMultWorkState in 'uTestRemMultWorkState.pas',
    uTestLogGridStyle    in 'uTestLogGridStyle.pas',
+   uTestLogGridFollowsEnd in 'uTestLogGridFollowsEnd.pas',
    uScoreCellStyle      in '..\..\src\uScoreCellStyle.pas',
    uTestScoreCellStyle  in 'uTestScoreCellStyle.pas',
    uTotalsModeText      in '..\..\src\uTotalsModeText.pas',
@@ -1708,6 +1709,7 @@ begin
    RegisterSuite(TSpotAgeTests.Create('SpotAge'));
    RegisterSuite(TRemMultWorkStateTests.Create('RemMultWorkState'));
    RegisterSuite(TLogGridStyleTests.Create('LogGridStyle'));
+   RegisterSuite(TLogGridFollowsEndTests.Create('LogGridFollowsEnd'));
    RegisterSuite(TScoreCellStyleTests.Create('ScoreCellStyle'));
    RegisterSuite(TTotalsModeTextTests.Create('TotalsModeText'));
    RegisterSuite(TEntryStatusTests.Create('EntryStatus'));
