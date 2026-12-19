@@ -50,7 +50,6 @@ uses
   Dialogs, Controls,
    uAppTimers,   (* StartAppTimer / StopAppTimer -- LCL TTimers, not SetTimer *)
   uSystemWatch, (* RefreshColourDepth -- the one colour-depth probe *)
-  uPlatformFonts, (* InstallPrivateFont -- the AddFontResource gate lives there *)
   {$IFDEF DARWIN}
   (* CocoaConfigPanel -- how the Cocoa widget set draws a TCustomPanel bevel.
     See ApplyPlatformLook. *)
@@ -2152,16 +2151,6 @@ begin
                              TR4WConfigFileName);
      end;
 
-  (* THE PLATFORM GATE MOVED INTO uPlatformFonts, which already owns every
-    per-platform font question this program asks. LuconSZLoadded staying False
-    off Windows is still the RIGHT answer rather than a degraded one -- the
-    font genuinely is not loaded there -- and its three readers (MainUnit
-    twice, logsubs2 once) already branch on it.
-
-    Why each platform answers as it does is stated beside the implementation,
-    next to the matching UninstallPrivateFont, which logsubs2 used to carry a
-    separate copy of. *)
-  LuconSZLoadded := uPlatformFonts.InstallPrivateFont(TR4W_LC_FILENAME);
   (* The MainFixedFont line that stood here built an HFONT nothing read.
     See the note in VC.pas: five of the six font handles were write-only
     once the main window became an LCL form. *)

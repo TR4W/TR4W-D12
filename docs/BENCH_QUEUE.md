@@ -1,5 +1,11 @@
 # Bench queue — what is waiting for a real run
 
+## Added 2026-12-19 -- THE QSO NUMBER AND ENTRY FIELDS USE THE MACHINE'S FIXED-PITCH FONT (lcl-ui)
+
+The private `LUCONSZ.TTF` ("Lucida Console SZ") is gone: it shipped nowhere, so its load always failed and the fields were already Lucida Console on Windows. They now take `uPlatformFonts.MonospaceFontName`. Windows: no visible change expected (Lucida Console, plain zero).
+
+- [ ] **gtk2 and cocoa.** The call and exchange fields and the QSO number are DejaVu Sans Mono (Linux) / Menlo (macOS), bold, and the text still fits its box at every WINDOW SIZE. Before this they asked for 'Lucida Console', which those systems substitute.
+
 ## Added 2026-12-19 -- WINDOWS OPEN INSIDE THE WORK AREA (issue 492, 465, 483; lcl-ui)
 
 Built and unit-tested (`uTestWindowSnap`, 5 new cases); NOT SEEN ON SCREEN until the GUI VM retest below passes.

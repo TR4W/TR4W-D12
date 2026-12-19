@@ -97,16 +97,6 @@ uses
       WAIT_OBJECT_0 / WAIT_TIMEOUT
                         the return codes of that wait, so they go with it.
 
-    OFF THE LIST 2026-09-16: RemoveFontResourceW. It unloaded LUCONSZ.TTF at
-    exit and was the matching half of an AddFontResourceW six hundred lines
-    away in uProgramMain -- an acquire and its release in two different units
-    and two different subsystems, each carrying its own copy of the reasoning
-    about why fonts are per-platform. Both halves are uPlatformFonts.
-    InstallPrivateFont / UninstallPrivateFont now. There is still no FPC or
-    LCL class to reach for -- Windows has AddFontResource, Linux hands it to
-    fontconfig, macOS to CTFontManager -- so the gate did not disappear, it
-    moved to the unit that owns fonts.
-
     Converted in this pass and no longer on the list: CloseHandle (a FILE
     handle -- FileClose), SW_HIDE and IDno (LCLType), WinSock2 (went with the
     WSACleanup deleted alongside utils_net) and Messages (declared nothing
@@ -287,7 +277,6 @@ uses
    uRoverState,    // RoverState -- LogContact stamps ceRoverQTH (issues 133, 87)
    uN1MMMode,      // N1MMModeName -- the mode name the UDP broadcast sends
    uPortAddress,   // TPortKind -- see the radio port kind accessors
-   uPlatformFonts, // UninstallPrivateFont -- the gate lives there, not here
   uSettingsModel,     // Settings.ExternalLogger -- see the note in logstuff
   uOtherMessages,     // OtherMessageToSend -- the eight templates by mode (issue 464)
   uTR4WConfigFile,   (* SaveSettingsAtExit, TR4WConfigFileName -- ExitProgram *)
@@ -1093,15 +1082,6 @@ begin
 //  SaveMissedWAVCallsigns;
 //  CallsignsList.Destroy;
 //  SpotsList.Destroy;
-  if LuconSZLoadded then
-     begin
-     (* The matching half of the install in uProgramMain, and the pair lives in
-       ONE unit now -- uPlatformFonts owns the per-platform gate, so neither
-       this unit nor the startup unit carries its own copy of the reasoning.
-       LuconSZLoadded can only be True where the load happened, so the call is
-       reached only on a platform that did load it. *)
-     uPlatformFonts.UninstallPrivateFont(TR4W_LC_FILENAME);
-     end;
 {$IF SCPDEBUG}
   if scpLoaded then
      begin

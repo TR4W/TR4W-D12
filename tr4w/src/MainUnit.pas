@@ -905,6 +905,7 @@ uses
    uFreqTimeFormat,  (* FormatHourMinute, FormatFullTime -- ShowUTCClock *)
   uAppPaths,  // ContestDir, DownloadedDataFilePath, BackupDir -- where files live
    uAppTimers,   (* StartAppTimer / StopAppTimer -- LCL TTimers, not SetTimer *)
+   uPlatformFonts,   (* MonospaceFontName -- the QSO number and the entry fields *)
   Menus,              // TMenuItem -- the menu is a TMainMenu now
    uCaptionText,      (* DisplayedText -- a window title is a menu row without its '&' *)
    uWindowTable,   { tr4w_WindowsArray, tWindowsExist -- moved out of VC/TF }
@@ -5433,15 +5434,8 @@ begin
   // The QSO number is the one element with its own font -- tCreateFont(ws + 3,
   // FW_EXTRABOLD, lcfn).  FW_EXTRABOLD has no LCL counterpart; fsBold is the
   // closest a TFont offers, and the two render identically on every face TR4W
-  // ships with.
-  if LuconSZLoadded then
-     begin
-     SetElementFont(mweQSONumber, 'Lucida Console SZ', EntryFontHeight(aWS), True);
-     end
-  else
-     begin
-     SetElementFont(mweQSONumber, 'Lucida Console', EntryFontHeight(aWS), True);
-     end;
+  // ships with. The face is this machine's fixed-pitch family (uPlatformFonts).
+  SetElementFont(mweQSONumber, MonospaceFontName, EntryFontHeight(aWS), True);
 
   (* THE BOTTOM BAND: every control in it, stretched across the client width
     the bands were just given. *)
@@ -9628,22 +9622,15 @@ begin
   // WHERE THE FIELD SITS is LayOutMainWindow's (SetEntryFieldBounds), and so
   // is the font height from then on; it is set here as well because it has to
   // be on the field before its window exists.
-  if LuconSZLoadded then
-     begin
-     CreateTR4WEntryField(ID, not Settings.MainWindow.NoBorder, aField,
-                          'Lucida Console SZ', EntryFontHeight(ws), True);
-     end
-  else
-     begin
-     CreateTR4WEntryField(ID, not Settings.MainWindow.NoBorder, aField,
-                          'Lucida Console', EntryFontHeight(ws), True);
-     end;
+  CreateTR4WEntryField(ID, not Settings.MainWindow.NoBorder, aField,
+                       MonospaceFontName, EntryFontHeight(ws), True);
   // THE SHAPE, NOT AN HFONT.  tWM_SETFONT(Result, MainWindowEditFont) sent a
   // WM_SETFONT to an LCL TEdit, which paints from its own TFont and ignores it,
   // so these two fields kept the FORM's default while every element got
   // MainFont -- the call window read smaller than the band, date and time
   // beside it (NY4I, 2026-08-28).  Same three numbers MainWindowEditFont is
-  // created from: ws + 3, extra-bold, Lucida Console (SZ when it loaded).
+  // created from: ws + 3, extra-bold, the fixed-pitch family MonospaceFontName
+  // chooses for this machine.
   (* EM_LIMITTEXT IS MaxLength, and the idiom was already three lines from
     here. This was SendMessage(Result, EM_LIMITTEXT, 12, 0) -- reaching for the
     control by handle -- while the line immediately below this routine's second

@@ -3115,8 +3115,6 @@ var
 
 //  tr4w_saddr                            : sockaddr_in = (sin_family: AF_INET);
   {Fonts}
-  LuconSZLoadded                        : boolean;
-
   (* FIVE HFONTs WERE DELETED HERE ON 2026-09-07 -- MainFont, MainFixedFont,
     MainWindowEditFont, CATWindowFont and TerminalFont -- because every one of
     them was CREATED AND NEVER READ. Measured comment-stripped across all 533
@@ -3227,20 +3225,6 @@ var
   // 180 covers WSPR's 110.6 s period and any normal digital or voice
   // transmission; a station running FST4W-1800 must raise it deliberately.
   TR4W_TCI_MAX_TX_SECONDS               : integer = 180;
-
-
-  (* A NAME, NOT A POINTER -- and as of 2026-09-16 NOTHING THAT CONSUMES IT
-    IS WIN32 ANY MORE.
-
-    What stood here said the two consumers were IFDEF WINDOWS-gated, took a
-    PWideChar, and cast at the call. That was true and is now false in all
-    three clauses: the calls are uPlatformFonts.InstallPrivateFont and
-    UninstallPrivateFont, they take a UnicodeString, and neither caller casts
-    or gates. The gate and the pointer both live in that unit, which is where
-    a transport belongs -- the old arrangement had the AddFontResource in
-    uProgramMain and its matching RemoveFontResource in logsubs2, two units
-    and two subsystems apart. *)
-  TR4W_LC_FILENAME                      : string = 'LUCONSZ.TTF';
 
   CPUstart, CPUstop                     : int64;
   WindowsOSversion                      : Cardinal;
