@@ -48,6 +48,72 @@ user-facing — no file paths or source-level jargon.
 
 ## 5.1.x — December 2026
 
+### 5.1.20 (2026-12-18) - NY4I
+
+#### CW
+
+- Weight and Farnsworth settings now take effect immediately — a change made in
+  Preferences no longer requires a restart to take effect.
+- A new CW setting, CT Spacing (Preferences > CW Settings > Speed and
+  characters), gives the CPU/DTR keyer the shorter 6-dit word space that
+  WinKeyer calls "CT spacing"; the standard 7-dit space stays the default.
+- Help > Send support files no longer produces a corrupted zip when run while
+  TR4W is actively logging.
+- The main window's CW indicator now shows a configured-but-unreachable
+  keyer port's line (DTR or RTS) in grey, instead of just "CW: none".
+
+#### Contests
+
+- CWT: name and member number now export correctly in ADIF — a member number
+  could previously be written into the wrong field.
+- CWT: the totals grid's multiplier row is correctly labeled "Calls", not
+  "Prefixes".
+- CWT and CW Open: a contest with more than one session per day now names its
+  log by the session it belongs to, so a second same-day session no longer
+  gets an ambiguous "...2.db" file name.
+- The time-left display now counts down correctly for contests with more than
+  one timed session per day.
+- The "tour" bar (minitour row), missing since the 5.x rewrite, is back.
+- Turning on call-history download after answering "no" the first time now
+  loads the file immediately, with no restart needed.
+- Band map: the right-click "Delete" item now names the callsign it will
+  delete.
+
+#### Logs and files
+
+- Cabrillo exports no longer write a trailing space after "END-OF-LOG:".
+
+#### Digital modes
+
+- MMTTY gained a real link to the engine for PTT, handshake and status — a
+  first working version.
+- If an MMTTY you started by hand is found already running, TR4W no longer
+  starts a second copy — it reports the conflict instead.
+
+#### Usability
+
+- Serial ports are no longer accidentally held open by other programs: opening
+  the log in a text editor no longer locks TR4W out of its own radio's COM
+  port afterward.
+- Preferences: an entry that gets refused now keeps the dialog open and puts
+  the cursor in the field that needs fixing, instead of closing and losing
+  your other changes.
+- A message box from TR4W no longer gets stuck behind the main window.
+- Typing Enter in the Preferences search box no longer sends an unrelated CW
+  message to the radio.
+- Preferences search can now find the radio list by typing "poll",
+  "keyer port", "DTR" or "RTS".
+
+#### macOS
+
+- fldigi and MMTTY are now properly closed when TR4W quits (Cmd-Q or
+  "Quit TR4W"); previously they could be left running.
+- Preferences no longer loses keyboard focus when switching back to TR4W from
+  another app.
+- "File > Exit" is hidden, since "Quit TR4W" already lives in the TR4W
+  application menu, matching every other Mac app.
+- The app icon is now a faithful rendering of TR4W's real icon.
+
 ### 5.1.19 (2026-12-16) - NY4I
 
 - Includes everything listed under 5.1.18 below. 5.1.18 was never published: its Apple silicon Mac and Raspberry Pi builds failed one internal check, which is fixed here. Nothing else changed.

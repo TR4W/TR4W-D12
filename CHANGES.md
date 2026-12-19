@@ -41,6 +41,195 @@ rename this "## Unreleased" to "### X.X.X (YYYY-MM-DD) — HANDLE", move it unde
 appropriate month group below, and bump tr4w/src/Version.pas to match.
 -->
 
+### 5.1.20 (2026-12-18) - NY4I
+
+#### CW keying (`src/trdos/logk1ea.pas`, CW timing CSV) — Issue #487 open
+
+- **Weight/Farnsworth read live**: `Config.Weight`/Farnsworth enable/speed now read `Settings.Cw`
+  directly instead of a copy filled once at startup; the CW control codes that nudge them now
+  change the setting itself, per NY4I's ruling. (`c6965eb07`)
+- **CT Spacing**: new `Settings.Cw.CtSpacing` (Preferences > CW Settings > Speed and characters).
+  The CPU/DTR keyer's word space is 7 dits unless set, giving WinKeyer's 6-dit CT spacing. Four
+  ring pins moved U30->U40; new pins for the setting, its default and the command round trip.
+  (`7f73457be`)
+- **CW timing CSV**: `weight`, `farnsworth_wpm`, `ct_spacing`, `dit_dah_ratio` columns added across
+  two commits, so a weighted element, a Farnsworth gap or a 6-dit word space can be read from the
+  log without guessing the setting. (`c6965eb07`, `86212337e`)
+- **Main window CW cell**: a keyer port that is configured but will not open now shows its CW line
+  (DTR or RTS) greyed, instead of "CW: none". (`c6965eb07`)
+- **Support zip**: files are read through `TFixedSizeFileStream`, which reports the size a file had
+  when opened and never reads past it — fixes a corrupted zip entry when `tr4w.log` grows while
+  Help > Send support files is zipping it. (`86212337e`)
+
+#### Contests (`src/contestFactory/uContestCWT.pas`, `uContestBase.pas`, `uLogNaming.pas`, `uContestTimeLeft.pas`)
+
+- **CWT ADIF**: new virtual `ADIFReceivedQTHFields` on `TContestBase`; CWT writes
+  `APP_TR4W_CWOPS_MEMBER` for a member number or `STATE` for a US state/Canadian province instead of
+  the QTH tag (ADIF's QTH is a city). Import reads the slot back from the last word of SRX_STRING
+  when no QTH tag is present. `docs/ADIF_318_SPECIFICATION.md` added (converted from adif.org). Open:
+  Age is a byte, so a CWT member number above 255 wraps on import (not fixed here). (`b160a8cc3`)
+- **CWT totals grid label**: multiplier row reads "Calls", not "Prefixes" (scoring unchanged — the
+  class already counted the worked call as the multiplier, just had no caption for it).
+  (`b5d644ff8`)
+- **Multi-session log naming**: new `TContestBase.LogNameSessionStart` (base answers False: one log
+  per date). CWT and CW Open answer True, named for the session the log is for (the one running, one
+  that began within the hour, else the next). `uLogNaming` gains a four-argument form;
+  `uContestTimeLeft.TryNextSessionStart` reuses the time-left schedule parser. Fixes CWT's second
+  same-day session being offered as "... 2.db". (`f41ad5138`)
+- **Multi-clause time left** (issue #243): counts down to the earliest-ending period of a schedule
+  with several timed clauses (CWT's four weekly one-hour sessions); one date-only clause still shows
+  nothing. (`01298f681`)
+- **Minitour row restored**: hidden in the `.lfm` and gated on a window handle since the 5.x rewrite.
+  New `uMinitour` (pure arithmetic, tested); `ApplyMinitourSetting` places and sizes it; new
+  MINITOUR DURATION setting (0 or 5..60). Issue #484 open (needs a real-window check; BENCH_QUEUE
+  items added). (`01298f681`)
+- **Display logging** (issues #482, #483 open): screen size, monitors, work areas and scaling logged
+  at Info at startup and on layout change; every form's placement logged as shown, at Warn when
+  outside its monitor's work area. Logging only, no behavior change. (`01298f681`)
+- **Call history live reload**: USE CALL HISTORY FILE / CALL HISTORY FILENAME changes re-read the
+  file immediately, no restart; after a download with the setting off, the program asks whether to
+  turn it on. Per-contest `CallHistoryDownloadTurnsItOn` (Marconi-only) removed — every contest asks
+  the same question now. New resourcestring added to all 21 catalogues (fuzzy, untranslated).
+  (`01298f681`)
+- **Band map**: right-click "Delete" item now reads "Delete selected spot (CALL)". (`d84440ea7`)
+- **BENCH_QUEUE**: call-history-download item confirmed fixed in a real window by NY4I; removed.
+  (`88933e151`)
+
+#### Cabrillo — Issue #476
+
+- END-OF-LOG: written with no trailing space, matching the Marconi team's reference (D7 wrote a
+  space). Footer line only; the golden-master corpus compares QSO records only and neither sees nor
+  pins this line. (`fd0873a81`)
+
+#### Digital / MMTTY (new `uMmttyProtocol.pas`, `uMmttyLink.pas`)
+
+- **MMTTY remote-engine link**: full RXM_/TXM_ message set, the 21716-byte shared block, the
+  handshake state machine (TR4W answers MMTTY's registered window message for the first time), the
+  `-h` launch argument. New setting DIGITAL MMTTY OWNS PTT PORT (default off). `TDigitalEngine`
+  gains declared capabilities; `TMmttyEngine` states eight of them. `bench_mmtty` (receive-only
+  probe) built, not run against a real MMTTY; eleven bench items added to BENCH_QUEUE. Open: marks/
+  shift/baud, profiles, panel, TX delay, PTT timer and suspend are unit-tested with no UI yet; no
+  sender for RXM_ENBSHARED. (`37db2d8d5`)
+- **Foreign-MMTTY detection**: a Toolhelp snapshot (JwaTlHelp32, read-only) finds an MMTTY process
+  TR4W did not start before launching its own; found, it reports the conflict (one Warn log line
+  naming the pid, one operator message, Digital window status line) and leaves the foreign copy
+  running rather than starting a second one. New `DigitalLaunchDecision` outcome
+  `dlForeignMmttyRunning` (pure, pinned). Digital window's text-pane tooltip removed (sat over the
+  text on every pointer-enter; status line already shows the same click help). Open: matching is by
+  file name only. (`0c33991ae`)
+- **MMTTY link logging**: handshake steps (TXM_THREAD/TXM_HANDLE/TXM_START), every TXM_PTTEVENT and
+  RXM_PTT with its meaning, and the RXM_EXIT quit route, logged at INFO (DEBUG for a repeat or
+  out-of-order message). No per-character logging; no behavior change. (`13a226762`)
+
+#### Serial / process handling
+
+- **Non-inheritable handles**: `TSerialPort.OpenOverlapped` now opens the port non-inheritable
+  (FPC's `SerOpen` passed it inheritable); every `TProcess` launch now sets `InheritHandles := False`.
+  Fixes Notepad++ (opened via "Open in text editor") holding a copy of TR4W's COM port handle after
+  TR4W exits, refusing every later open ("error 5: Access is denied") until Notepad++ closes. Open:
+  the Unix open path is unchanged (no FD_CLOEXEC yet, proposed for `OpenRaw`); ShellExecute launches
+  not checked. (`24fcb1e40`)
+
+#### Preferences / UI (`uSettingsModelBinding.pas`, `uEditingKeys.pas`)
+
+- **Refused entry keeps the dialog open**: `SaveStore` now returns False after showing the message,
+  so OK leaves Preferences open and focuses the first refused field
+  (`TSettingBindings.FirstRefusedControl`). (`63b2e0041`)
+- **Message boxes stay in front** (Windows only, justified in code): the activation raise now
+  re-raises a visible native `#32770` dialog after bringing the main window up, since `ShowMessage`
+  is not an LCL form and was not counted as modal. (`63b2e0041`)
+- **Keyboard ownership**: new `uEditingKeys.FormClassOwnsTheKeyboard` — while Preferences or the
+  radio editor has focus, no accelerator reaches the main window (fixes Enter in the Preferences
+  search box sending CW's F1 message); operating windows keep theirs. (`63b2e0041`)
+- **Radio list is a Preferences-search row** (issue #485): "poll", "keyer port", "DTR" and "RTS" now
+  find Hardware > Radios, landing on the list with Edit... opening the radio editor. (`7f73457be`)
+
+#### macOS (`build-unix.sh`, `uDigitalProgramLaunch.pas`, `uMainForm.pas`/`MainUnit.pas`, `tools/make_app_icon.py`)
+
+- **Digital-program shutdown on quit**: a finalization-section backstop in `uDigitalProgramLaunch.pas`
+  (same pattern as `uLogStore.pas`) guarantees fldigi/MMTTY are stopped regardless of quit path,
+  because Cocoa's `-[NSApplication terminate:]` (ordinary Cmd-Q / "Quit TR4W") bypasses `ExitProgram`
+  entirely; `OnQueryEndSession` wired too for the separate logout/shutdown AppleEvent path.
+  (`b32db35ec`)
+- **File > Exit hidden on macOS** (Apple HIG — "Quit TR4W" already lives in the application menu);
+  Windows and Linux keep the row. (`b32db35ec`)
+- Preferences no longer loses focus to the main window on app reactivation; New Contest dialog and
+  Digital/MMTTY launch picked up earlier bundle-path-resolution and focus fixes
+  (`uNewContest.pas`, `uPlatformProcess.pas`). (`b32db35ec`)
+- `build-unix.sh` ad-hoc-signs the whole app bundle even without `TR4W_MAC_SIGN`, fixing
+  `codesign --verify` failing ("code has no resources but signature indicates they must be present")
+  on unsigned developer builds that previously only signed individual dylibs/frameworks.
+  (`b32db35ec`)
+- `tools/make_app_icon.py` rewritten to upscale the real `tr4w/res/tr4w.ico` (the only master found
+  anywhere, confirmed by an exhaustive search) instead of a prior agent's invented redesign;
+  `tr4w/res/icon/tr4w_*.png` regenerated and the script now writes directly to that tracked location.
+  (`b32db35ec`)
+- **Local dev install**: `stage_package` now calls `install_dev_bundle`, copying the finished bundle
+  to a fixed `~/Applications/TR4W Dev.app` via `ditto` (named to avoid colliding with an installed
+  `/Applications/TR4W.app`'s bundle identifier). Local builds only — skipped under `GITHUB_ACTIONS`
+  or `TR4W_DEV_INSTALL=0`; never fails the stage; does not isolate settings/logs from an installed
+  copy (documented in the function's own comment). (`33697e975`)
+- **Root cause of "malformed method list atom" found and fixed**: FPC 3.2.2 on arm64 targets macOS
+  11.0 by default (`clang -target arm64-apple-macosx11.0.0`) unless told otherwise, and the
+  Objective-C method lists it emits for that target are what the linker rejects — not the linker
+  choice or toolchain selection, both investigated and ruled out first (`673c49aac`, corrected in
+  `bad77028d`). `fpc_darwin_link_flags` now passes `-WM10.15`; the LCL must be built with the same
+  flag (an fpcupdeluxe LCL already is). `docs/CI_RUNNER_SETUP.md` rewritten from the measured grid.
+  Issue #488 open (a newer FPC/Lazarus may remove the need). (`673c49aac`, `bad77028d`)
+
+#### Build / CI (`.github/workflows/release.yml`)
+
+- **Per-platform dispatch**: new `platforms` workflow_dispatch input (all/windows/linux/pi/macos/
+  macos-arm/macos-intel); a new `plan` job reads the version from `Version.pas` and decides which
+  platform jobs run, so a platform job no longer needs the Windows build to have run (a *failed*
+  Windows build still stops the Unix builds). A tag push ignores the input and builds everything; a
+  dispatch still creates no release. (`95f53bafc`)
+
+#### Cross-platform tooling (`.claude/hooks/`, `tr4w/test/corpus/`)
+
+- **Hooks ported to pure Python**: python/python3 selection is now OS-gated (`$OS=Windows_NT`) in
+  every `.claude/settings.json` hook command; the PostToolUse Pascal-style-feedback hook (previously
+  shelling out to PowerShell, a no-op off Windows) is replaced by one pure-Python implementation
+  (`pascal_source.py`, `lint_pascal_beginend.py`, `lint_pchar_ansi.py`, `pascal-lint-hook.py`) run
+  the same way on every platform; `pascal-lint-hook.ps1` deleted. (`f07bf59b2`)
+- **Headless /EXPORT exit code**: `EnsureCountryFile` now writes a guarded stderr line and every
+  headless-job call site `Halt(2)`s when `tSilentExport` is set and the country file can't load,
+  instead of silently halting with exit 0 — matching the `/IMPORTLOG`/`/RESCORE` convention. Verified
+  with a real subprocess run against a bundle missing cty.dat (exit 2) and an unmodified bundle
+  (exit 0, unchanged artifacts). (`f07bf59b2`)
+- **Golden-master corpus runs on macOS**: `app-exe.sh`, `corpus-lib.sh`, `export-d12-corpus.sh`,
+  `run-golden-diff.sh` resolve the app exe, the Python interpreter and `cygpath` (or its absence) by
+  OS instead of assuming Windows; Windows branches unchanged (confirmed by diff). First macOS run:
+  12 passed, 0 failed, 14 known-divergence (all pre-existing, pinned), adifmt validation passed, no
+  new divergence. Linux arm untested — issue #489. (`f07bf59b2`)
+
+#### Repository hygiene
+
+- `.gitignore`: agent worktrees (`.worktrees/`, `.worktree-backups/`), `agent-session.jsonl` (carries
+  account/org ids), a planning tool's scratch state (`craft.json`, `feed.json`, `usage.json`,
+  `inbox/`, `capture/`, `investigation.cany/`), `__pycache__/`, `*.db-shm`/`*.db-wal` — none were
+  tracked (`git ls-files -ci --exclude-standard` checked). (`c89947471`)
+- **Claude-Session trailer stripper installed in every clone**: `.githooks/commit-msg` already
+  strips the trailer (this repo is public), but `core.hooksPath` is per-clone config; a tracked
+  `SessionStart` hook in `.claude/settings.json` now sets it when unset (never overrides an existing
+  value). `.claude/hooks/test-commit-msg-hook.py` added (run by hand, not yet wired into
+  `Run-Lints.ps1`). Measured gap: the Mac Studio clone had no `hooksPath` set, so `f07bf59b2` and
+  `b32db35ec` both went out carrying the trailer; those 18 pre-existing trailers on `main` stay — the
+  `protect-main` ruleset rejects the history rewrite that would remove them. (`14e3c919e`)
+- `tools/README.md` added: index of 70+ scripts and fixture directories, grouped by category (radio/
+  CAT probes, contest rules and scoring, i18n, Pascal formatting/linting, FMX->LCL port tooling,
+  build/toolchain, release packaging, GUI test harness, mock servers, test fixtures). Flags
+  `tools/output.pas` as apparently stray and `format_begin_end.py` as an unreferenced, superseded
+  early draft, without acting on either. (`8d262c357`)
+- Stale "fldigi: research stage, nothing built" documentation (`CLAUDE.md`,
+  `.claude/agents/fldigi.md`, `.claude/agents/integrations.md`) and three stale code comments
+  (`uFldigiXmlRpc.pas`, `uDigitalProgramLaunch.pas`, `tr4wserial.pas`) corrected to the real
+  built-but-never-run-on-a-real-fldigi status, including a verified citation for `fldigi.terminate`
+  (`xmlrpc.cxx:4202`, fldigi 4.2.13). `docs/PLATFORM_CLOCK_ABSTRACTION.md` corrected: the CW-timing
+  measurement half is built (`uHPTimer.pas`, the CW TIMING LOG feature); only the delay half
+  (`HPSleepMicroseconds`) is still open. `docs/RBN_SELF_SPOT_ALERT_IDEA.md` added (design
+  exploration, not scheduled). (`5222718ec`)
+
 ### 5.1.19 (2026-12-16) - NY4I
 
 Includes everything under 5.1.18 below; the `v5.1.18` tag was built and left as a draft release, never published, and is not moved.
