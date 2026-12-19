@@ -1085,10 +1085,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#receive-n1mm-style-log-messages" class="md-nav__link">
+  <a href="#accept-contacts-from-jtdx-and-jtalert" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Receive N1MM-style log messages
+        Accept contacts from JTDX and JTAlert
       
     </span>
   </a>
@@ -2786,10 +2786,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#receive-n1mm-style-log-messages" class="md-nav__link">
+  <a href="#accept-contacts-from-jtdx-and-jtalert" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Receive N1MM-style log messages
+        Accept contacts from JTDX and JTAlert
       
     </span>
   </a>
@@ -2853,8 +2853,8 @@
 </table>
 <h2 id="radio-control-is-a-separate-connection">Radio control is a separate connection<a class="headerlink" href="#radio-control-is-a-separate-connection" title="Permanent link">&para;</a></h2>
 <p>First verify <a href="radio.html">TR4W's radio connection</a>. On the WSJT-X Preferences page shown above, select <strong>Let WSJT-X control the radio</strong>, save, and restart TR4W. Select <strong>DX Lab Suite Commander</strong> as the rig in WSJT-X and point it at TR4W's Commander-compatible TCP service, default port <code>52002</code>. Test frequency and mode changes with the intended rig.</p>
-<h2 id="receive-n1mm-style-log-messages">Receive N1MM-style log messages<a class="headerlink" href="#receive-n1mm-style-log-messages" title="Permanent link">&para;</a></h2>
-<p>On the WSJT-X Preferences page shown above, select <strong>Accept QSOs from JTDX and JTAlert (N1MM log listener)</strong> for a sender configured to forward N1MM Logger+ Log messages. The listener is off by default. TR4W listens on UDP <code>2333</code> and TCP <code>52001</code>. <strong>Address the N1MM log listener binds to</strong> defaults to <code>127.0.0.1</code> for senders on the same computer. To receive from another computer, set the listener to this station's LAN address and allow only trusted senders to reach it. Both settings apply when saved. Any sender that can reach the listener can add records to the open contest log.</p>
+<h2 id="accept-contacts-from-jtdx-and-jtalert">Accept contacts from JTDX and JTAlert<a class="headerlink" href="#accept-contacts-from-jtdx-and-jtalert" title="Permanent link">&para;</a></h2>
+<p>On the WSJT-X Preferences page shown above, select <strong>Accept QSOs from JTDX and JTAlert (N1MM log listener)</strong> for a sender configured to forward its logged contacts. The message format is the one N1MM Logger+ defined for its log messages, which is why the setting names say N1MM; it is only the wire format, and it has nothing to do with how you enter contacts in TR4W. The listener is off by default. TR4W listens on UDP <code>2333</code> and TCP <code>52001</code>. <strong>Address the N1MM log listener binds to</strong> defaults to <code>127.0.0.1</code> for senders on the same computer. To receive from another computer, set the listener to this station's LAN address and allow only trusted senders to reach it. Both settings apply when saved. Any sender that can reach the listener can add records to the open contest log.</p>
 <p>Choose one forwarding path per sender. A resent contact can be logged and flagged as a dupe. This listener receives contact records and does not provide WSJT-X highlighting or CAT control.</p>
 <p><a href="../reference/wsjtx.html">WSJT-X setting names and defaults</a></p>
 <p>The <a href="../reference/commands/t-z.html#wsjt-x-enabled">full command reference</a> includes scope, value constraints, and source initial values. <a href="tci.html">TCI connections</a> explains the separate radio-control path; <a href="external-loggers.html">external loggers</a> explains forwarding contacts beyond TR4W.</p>
