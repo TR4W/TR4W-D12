@@ -1061,6 +1061,15 @@ procedure ReportMainWindowLayout;
   changes. aWhy says which. *)
 procedure LogDisplayFacts(const aWhy: string);
 
+(* DOES THE TEXT FIT ITS ROW (issue 482): for the possible-calls strip and the
+  quick-command (warnings) row, the scale, the font height the layout asked
+  for, the height the control's font really has, the text height measured in
+  that font, and the height the row gives it. One Info line each, at the end
+  of every MainUnit.LayOutMainWindow (start-up and each scale step); Warn when
+  the measured text is taller than the room. aRequestedHeight is the
+  character height LayOutMainWindow passed (ElementFontHeight). *)
+procedure ReportMainRowFit(const aWS, aFontSize, aRequestedHeight: integer);
+
 (* THE TWO PROGRESS BARS (last hour, rate), AND THE MINITOUR ROW.
 
   Designed TProgressBars now, where they were msctls_progress32 windows driven
@@ -2401,6 +2410,103 @@ begin
                    mon.WorkareaRect.Left, mon.WorkareaRect.Top,
                    mon.WorkareaRect.Right, mon.WorkareaRect.Bottom,
                    (mon.PixelsPerInch * 100) div 96]);
+      end;
+end;
+
+(* THE ROOM INSIDE A PANEL'S FRAME: what its bevels and border leave of its
+  height. TCustomPanel draws the caption inside them, so this, not Height, is
+  what the text has. *)
+function PanelTextRoom(const aPanel: TPanel): integer;
+var
+   frame: integer;
+begin
+   frame := aPanel.BorderWidth;
+   if aPanel.BevelOuter <> bvNone then
+      begin
+      frame := frame + aPanel.BevelWidth;
+      end;
+   if aPanel.BevelInner <> bvNone then
+      begin
+      frame := frame + aPanel.BevelWidth;
+      end;
+   Result := aPanel.Height - 2 * frame;
+end;
+
+(* An ascender and descenders. TextHeight answers the font's cell height on
+  every widget set whatever the string; the probe only makes the intent
+  plain. *)
+const
+   ROW_FIT_PROBE = 'Agjpqy';
+
+procedure LogRowFit(const aWhat: string; const aWS, aFontSize, aRequestedHeight: integer;
+                    const aFont: TFont; const aRowHeight, aRoom: integer;
+                    const aDetail: string);
+var
+   textHeight: integer;
+   verdict: string;
+   line: string;
+begin
+   textHeight := TextHeightInFont(aFont, ROW_FIT_PROBE);
+   if textHeight > aRoom then
+      begin
+      verdict := Format('CLIPPED by %d px', [textHeight - aRoom]);
+      end
+   else
+      begin
+      verdict := Format('fits with %d px to spare', [aRoom - textHeight]);
+      end;
+   (* Screen.PixelsPerInch is repeated here although LogDisplayFacts has it,
+     so each line answers on its own after a scale step mid-session. On
+     Windows it reads 96 at any display scaling: the manifest declares no DPI
+     awareness, so Windows stretches the window as a bitmap. *)
+   line := Format('[Layout] row fit, %s: ws %d, FONT SIZE %d, %d PPI; font "%s" %s, ' +
+                  'asked -%d, has %d -> text %d px; row %d px, room %d px%s -- %s',
+                  [aWhat, aWS, aFontSize, Screen.PixelsPerInch, aFont.Name,
+                   BoolToStr(fsBold in aFont.Style, 'bold', 'regular'),
+                   aRequestedHeight, aFont.Height, textHeight, aRowHeight, aRoom,
+                   aDetail, verdict]);
+   if textHeight > aRoom then
+      begin
+      logger.Warn(line);
+      end
+   else
+      begin
+      logger.Info(line);
+      end;
+end;
+
+procedure ReportMainRowFit(const aWS, aFontSize, aRequestedHeight: integer);
+var
+   grid: TStringGrid;
+   panel: TPanel;
+begin
+   if (logger = nil) or (TR4WMainForm = nil) then
+      begin
+      Exit;
+      end;
+
+   (* THE POSSIBLE-CALLS STRIP: a grid, so its text sits in a row of
+     DefaultRowHeight inside the grid's client area. *)
+   grid := TR4WMainForm.lstPossibleCall;
+   if grid <> nil then
+      begin
+      LogRowFit('possible calls', aWS, aFontSize, aRequestedHeight, grid.Font,
+                grid.DefaultRowHeight,
+                Min(grid.DefaultRowHeight - grid.GridLineWidth, grid.ClientHeight),
+                Format(' (strip H=%d client=%d, grid line %d)',
+                       [grid.Height, grid.ClientHeight, grid.GridLineWidth]));
+      end;
+
+   (* THE WARNINGS ROW: the quick-command panel, where every notice
+     (QuickDisplay -> ShowQuickCommandNotice) is written. *)
+   panel := GElements[mweQuickCommand];
+   if panel <> nil then
+      begin
+      LogRowFit('quick command (warnings)', aWS, aFontSize, aRequestedHeight,
+                panel.Font, panel.Height, PanelTextRoom(panel),
+                Format(' (bevel outer %d inner %d width %d, border %d)',
+                       [Ord(panel.BevelOuter), Ord(panel.BevelInner),
+                        panel.BevelWidth, panel.BorderWidth]));
       end;
 end;
 

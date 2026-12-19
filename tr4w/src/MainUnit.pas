@@ -5458,6 +5458,12 @@ begin
     which at startup is after CreateMainWindow -- uProgramMain calls
     PositionMainGrids itself then. *)
   PositionMainGrids;
+
+  (* ISSUE 482: whether the possible-calls and warnings rows give their text
+    the height it needs, written to tr4w.log on every layout so a report of
+    clipped text can be answered from the operator's log. *)
+  ReportMainRowFit(aWS, Settings.Font.Size,
+                   ElementFontHeight(aWS, Settings.Font.Size));
 end;
 
 procedure CreateMainWindow;

@@ -984,6 +984,15 @@ counts the key itself.
   `edtFontFace.Font`), opened by Choose... (`TFontDialog`, `fdNoSizeSel`), and
   FONT SIZE and WINDOW SIZE ("Main window text size") as designed
   `TSpinEdit`s, hand-wired. A size from the font dialog has nowhere to go.
+- **A one-cell row is `ws` tall and its text is `-(ws - 2 + Size)`** (issue
+  482, 2026-12-19, not changed): at the default FONT SIZE 2 the CHARACTER
+  height equals the row, so the cell height (plus descenders) is taller than
+  the room inside a lowered bevel or a grid row. `uMainForm.ReportMainRowFit`,
+  called at the end of every `LayOutMainWindow`, logs the possible-calls strip
+  and the quick-command (warnings) row: ws, FONT SIZE, PPI, the font asked and
+  held, the measured text height and the room -- Warn `row fit ... CLIPPED`
+  when it does not fit. On Windows PPI reads 96 at any scaling (no DPI
+  awareness in the manifest).
 
 ## The entry area's log status panel (UI refresh proposal, 2026-11-22)
 
