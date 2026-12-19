@@ -1,7 +1,26 @@
 *.nsi
 *.pos
 *.ini
+
+# macOS Finder/filesystem metadata -- never source, written on every machine
+# that opens this tree in Finder or mounts it over AFP/SMB.
 .DS_Store
+.AppleDouble
+.LSOverride
+._*
+.DocumentRevisions-V100
+.fseventsd
+.Spotlight-V100
+.TemporaryItems
+.Trashes
+.VolumeIcon.icns
+.com.apple.timemachine.donotpresent
+.AppleDB
+.AppleDesktop
+Network Trash Folder
+Temporary Items
+.apdisk
+
 # RAD Studio's "previous version" copy, saved beside the unit as NAME~.EXT.
 # The old pattern here was `*~pas` -- no dot -- so it never matched LOGSUBS2~.PAS
 # and four such files were committed.  Match the tilde before the extension, and
