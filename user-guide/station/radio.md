@@ -60,6 +60,14 @@ Icom session renewal and keepalives now maintain the LAN connection. Band-up/dow
 
 The current band model includes **1.25 m (222 MHz), 33 cm (902 MHz), and 23 cm (1296 MHz)**. Earlier builds could classify these as 70 cm, affecting logging, dupe checks, and scoring. Verify the band shown before logging; do not assume upgrading repairs contacts already stored under the wrong band. Compare suspect contacts with your station records before correcting or exporting them.
 
+## Rotators and antennas
+
+5.1.15 added an **Antennas** library, rotators set per band, and a rotator window selector. TR4W can read a heading back from PSTRotator. A portable call such as W4/NY4I now points at the right country. Radio commands are sent off the main window, so a slow or switched-off network radio no longer stalls the screen, and a radio or TCI link that goes away is noticed within seconds (5.1.18).
+
+![Preferences, Hardware, Antennas library](../assets/dec-2026/prefs-antennas.png)
+
+![Rotator window with band presets](../assets/dec-2026/rotator-window.png)
+
 ## Reset Radio Ports
 
 Use **Reset Radio Ports** when CAT frequency/mode updates have stopped after a USB interruption, a radio restart, or a lost network connection and the connection has not recovered. First check the radio power, cable or network, and configured device/address. A reset cannot fix a wrong serial device, baud rate, network address, or credentials.

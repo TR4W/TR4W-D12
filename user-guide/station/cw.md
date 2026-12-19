@@ -30,6 +30,26 @@ Avoid configuring several methods and assuming they send together. The code repo
 
 The CAT path has a specific sole-transmitter interlock because two radios have independent CW buffers. Hardware keyers route a shared keying engine to an output; their switching behavior is different. Test both routing and message cancellation with the actual station hardware.
 
+## Read the CW indicator
+
+The CW cell in the main window shows how CW is actually being sent right now, so you can see a problem before you call CQ.
+
+| Shows | Meaning |
+| --- | --- |
+| **WK** and a version number | A WinKeyer is active. |
+| **DTR** or **RTS** | The computer keyer is active on that serial-port line. |
+| **CAT** | The radio sends the CW itself, by CAT. |
+| **CW: none** (dimmed) | Nothing can key at the moment. |
+| **DTR** or **RTS** in grey | A keyer port is configured, but TR4W cannot reach it (5.1.20). Check the cable, the port name and whether another program holds the port. |
+
+CPU keying on DTR or RTS can share the serial port that carries CAT, for example on an Elecraft K4. Since 5.1.18 the dots and spaces stay even while the radio is polled on that port. A **CW TIMING LOG** setting records each element's timing if you need to investigate.
+
+![Main window with the CW indicator at the lower right reading CW: none](../assets/dec-2026/main-cw-indicator.png)
+
+Weight and Farnsworth changes made in Preferences take effect at once (5.1.20). The **CT Spacing** setting (**Preferences > CW Settings > Speed and characters**) gives the CPU keyer the shorter 6-dit word space that WinKeyer calls CT spacing. The standard 7-dit space stays the default.
+
+![Preferences, CW Settings, with the CT spacing option highlighted](../assets/dec-2026/prefs-ct-spacing.png)
+
 ## Platform limits
 
 The Linux preview notes identify gaps in host-timed CW. Do not assume CPU keying has the same timing behavior on every platform, or that an older manual's LPT instructions apply. External-device and CAT paths have their own verification requirements.

@@ -37,6 +37,17 @@ When fldigi stops answering, TR4W shows a status message and does not send. It c
 | The radio does not key | fldigi's own PTT setting. TR4W does not key it. |
 | Transmit never ends | Report it with the `tr4w.log` at TRACE level; every message should end by itself. |
 
+## The Digital window
+
+**Windows > Digital** opens a window with the text received and sent (5.1.18).
+
+- Received lines and sent lines are drawn in different colours. A callsign is underlined and clickable. A call you have already worked on this band and mode takes the main window's dupe colours, and a new multiplier takes its new-multiplier colours, as in the WSJT-X decode list.
+- **Click a callsign** to put it in the callsign box. In a contest where TR4W knows the received exchange's shape (Field Day's state, for example), the words of the exchange are framed. A click on any word of the frame replaces the exchange box with the whole run, so an exchange sent twice is never taken twice. Other contests highlight nothing.
+- The view follows the newest line. Scroll up to read earlier text, and scroll back to the bottom to follow again.
+- **Esc** stops the transmission. It does not close the window.
+
+In Digital, **Enter** sends the message shapes for RTTY, and there are new RTTY message shapes in the DIGITAL bank. The RTTY contests log RTTY correctly, and Cabrillo writes RY. The same window works with MMTTY, and fldigi can be the digital engine.
+
 ## What is not here yet
 
-This version sends your messages. It does not show received text, and it does not read fldigi's own log entries. Choose the engine **MMTTY** to keep using MMTTY as before.
+TR4W sends your messages and shows what is received in the Digital window. It does not read fldigi's own log entries. Choose the engine **MMTTY** to keep using MMTTY as before.

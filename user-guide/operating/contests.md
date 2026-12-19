@@ -14,6 +14,25 @@ Canadian Prairies is scheduled for the second Saturday in May at 17:00 UTC for 1
 - **Vermont QSO Party** uses `vtqp_club_stations.txt` with a `YEAR` line for the yearly club multiplier list. Eligible digital contacts can produce a separate `-ft.adi` export.
 - **RU3AX Memorial** now uses a grid exchange. Older logs lacking grids can rescore to zero under the new rules.
 
+## Contests added in 5.1.14 to 5.1.22
+
+- **BARTG HF RTTY** and the **BARTG January Sprint** (5.1.18).
+- **Marconi Club A.R.I. Loano QSO Party Day** (5.1.17): the exchange is RST and a serial number, and a club member sends an MCnnn number. The log column is headed **Mem #**, and each member counts once per band. Download the member list with **Help > Download call history for this contest**; TR4W then turns on USE CALL HISTORY FILE for you. Cabrillo follows the club's template, and a blank EMAIL makes the export stop and ask.
+
+![Marconi Day log with the Mem # column and the Members total](../assets/dec-2026/main-mem-column.png)
+- **ARRL 10 Meter:** a /MM station sends its ITU region, and the region is a multiplier. A number typed for a W, VE or XE station is refused ("Improper domestic QTH!!"), because those stations send a state or province.
+- **CWT:** name and member number, or name and state, province or country, are checked. A name-only entry from a DX station is accepted. ADIF writes the member number into its own field (5.1.20), and the totals row reads **Calls**.
+- **CWT and CW Open** with more than one session a day name each log by its session (5.1.20), and the time-left display counts down per session.
+- **PCC, Gagarin Cup, WW Digi, Stew Perry, Makrothen, European VHF, Tesla, Croatian DX, WAG, DARC 10 Meter, DARC Christmas, Arktika Spring, RDAC, LABRE, Virginia QSO Party and ARRL DX** had exchange checks, multipliers, distances or points corrected to follow the sponsor's rules (5.1.18).
+
+### Your club member number
+
+The station value **MY MEMBER NO** holds your club number. It is kept with each QSO, can be edited in Edit QSO, and is sent only in a contest that asks for it. The screenshot shows it in Edit QSO.
+
+![Edit QSO showing Member number MC123 under Our station for this QSO](../assets/dec-2026/edit-qso-member.png) PCC and Arktika Spring send your club number only when it is stated for that contest, not your everyday MY STATE.
+
+A greeting (the `~` in a message) is sent only when the name is known, so "GA" alone is no longer sent. If you correct a call in the callsign window and press Enter, the exchange is refilled for the corrected call.
+
 ## Operate as a rover
 
 Type `ROVER` in the call field and press **Enter**, or choose **Tools → Commands → ROVER**. Select or enter your operating place or places and confirm. The dialog applies the contest's county-line limit. Watch the **ROVER** panel when moving, and use the same dialog to turn roving off.

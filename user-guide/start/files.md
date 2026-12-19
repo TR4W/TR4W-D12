@@ -84,6 +84,10 @@ These examples use `practice.db` as an illustrative contest filename. You can op
 
 Use **Preferences → Logging → Open log file** to locate the active diagnostic log instead of guessing which installation produced it. See [Diagnostic logging](../log/diagnostics.md) for DEBUG/TRACE settings and subsystem traces.
 
+## A read-only settings file
+
+If `tr4w.json` is read-only, TR4W says so at start-up and offers to make it writable, instead of failing on the first save (5.1.17). Dialogs are also kept on the screen (5.1.18), and a message box no longer hides behind the main window (5.1.20). Opening a log in a text editor no longer leaves a radio's COM port held open (5.1.20).
+
 ## File types
 
 | File | Purpose |

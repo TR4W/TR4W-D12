@@ -13,6 +13,19 @@
 
 The preferred sequence is **install → convert → start TR4W**. The converter can create a missing JSON file from defaults plus the legacy settings. It can also operate on an existing JSON file, so review the report carefully if the new program has already been used.
 
+## Convert from inside TR4W
+
+You do not need the terminal if TR4W can find your old settings.
+
+- At start-up TR4W looks in the usual 4.x folders for a `tr4w.ini` and offers to convert it.
+- If your old installation is somewhere else, choose **Find my old settings...** on the **Convert now** offer or on the first page of the Setup Wizard (5.1.16). It opens a file picker that starts in the usual 4.x folders. TR4W converts the `tr4w.ini` you pick.
+- Radios found in an old `tr4w.ini` are added to the radio library at start-up even if you skip the conversion.
+- A radio that TR4W cannot connect with, such as a serial radio saved as a network radio, is named at start-up. Preferences will not save it until you correct it.
+
+![Setup Wizard first page with the Find my old settings button at the lower left](../assets/dec-2026/wizard-find-old-settings.png)
+
+The command-line `tr4wconvert` below does the same job for people who want a preview first.
+
 ## Preview without writing
 
 Run the matching executable from its installed location. On Windows, for an explicitly selected destination:

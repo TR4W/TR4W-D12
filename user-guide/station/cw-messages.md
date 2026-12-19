@@ -28,6 +28,21 @@ TR4W retains the manual's separate message banks for running and search-and-poun
 
 Test each bank separately, including the exchange sent by the normal Enter workflow. **Esc** stops CW/automatic-CQ activity through the active sending path. Check the selected radio before testing a message that changes radio focus.
 
+## Import messages from a TR4W 4.x CFG file
+
+If you kept your function-key messages in a 4.x `.cfg` file, bring them across from the Program messages window instead of retyping them (5.1.15).
+
+1. Open **Settings > Program messages**.
+2. Choose **Import messages from a TR4W (D7) CFG file** and pick the old `.cfg`.
+3. A grid shows each message the file holds and marks it **new**, **replaces** (a message you already have would change) or **same**. Tick the ones you want.
+4. Confirm. CW and phone memories come across, and so do the other messages, such as the REPEAT S&P exchange and the QSL messages. Nothing else in the file is read into your settings. **Cancel** is the default button.
+
+![The import grid for a 4.x CFG file, with each message marked new or replaces](../assets/dec-2026/import-messages-grid.png)
+
+Opening an old `.cfg` as a contest no longer shows a warning for each function-key line. Those lines are not settings, and this import is the place for them. You can also import the messages from an earlier contest log (5.1.18).
+
+A message that holds a character code of 128 or higher, such as a prosign, now survives closing and reopening the log. Messages that were already damaged cannot be recovered.
+
 ## Message commands
 
 Use braces around a command. The editor upgrades recognized commands saved with the old control-character bookends. A leading `$` inside the braces directs a radio command to the inactive radio.

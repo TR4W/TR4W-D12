@@ -58,6 +58,18 @@ Startup records the active data paths, redirection and database journal settings
 
 For a useful diagnostic report, retain the relevant log together with the TR4W version, platform, radio or integration involved, reproduction steps, and approximate time. The Logging panel also offers **Warn when the log file grows unexpectedly**; this is a warning control, not a backup or retention policy.
 
+## Send support files
+
+**Help > Send support files** gathers what a support request usually needs into one zip, so you do not have to hunt for the files. It collects `tr4w.log`, `tr4w.json`, your CW timing files, and a safe snapshot of the open contest log. It saves the zip where you can see it, opens the folder with the zip selected, and opens a new email addressed to support.
+
+- **TR4W never sends anything itself.** An email link cannot carry an attachment, so you attach the zip by hand and send the message from your own mail program.
+- The contest log is copied as a point-in-time snapshot, not as the live file, so the zip is consistent even while you are logging.
+- If one file cannot be read, the rest are still zipped and the form says which one was left out.
+- Passwords and API keys are kept in your system keychain, not in `tr4w.json`, so they are not in the zip.
+- Before 5.1.20 the zip could be corrupted if you made it while TR4W was actively logging. Use 5.1.20 or later.
+
+![Help > Send support files, listing the log, settings and contest log database to include](../assets/dec-2026/support-files.png)
+
 ## Report a crash
 
 Preserve `tr4w.log`, including its startup and `[CRASH]` records, with the version, operating system, approximate time, and actions leading to the failure. Keep the macOS crash report too if the system supplies one. Exception reporting is installed in the application, headless export path, and multi-op server; it cannot guarantee a report after every kind of process or machine failure.

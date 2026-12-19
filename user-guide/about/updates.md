@@ -1,5 +1,14 @@
 # Recent guide updates
 
+## December 18, 2026 — 5.1.14 to 5.1.22
+
+Reviewed RELEASE_NOTES.md from 5.1.14 through 5.1.22 against the guide as last deployed (December 6, 5.1.13), and checked the support-files, Digital window, member-number and import sources.
+
+- Added [Send support files](../log/diagnostics.md#send-support-files), the [CW indicator, CT spacing and keyer timing](../station/cw.md#read-the-cw-indicator), [importing messages from a 4.x CFG file](../station/cw-messages.md#import-messages-from-a-tr4w-4x-cfg-file), and [finding old settings from the Setup Wizard](../start/ini-to-json.md#convert-from-inside-tr4w).
+- Added the [Digital window](../station/fldigi.md#the-digital-window), [contests added since 5.1.13 and club member numbers](../operating/contests.md#contests-added-in-5114-to-5122), the [5.1.18 log-format and protocol change](../start/migration.md#version-5118-changes-the-log-format-and-the-network-protocol), the [read-only settings file offer](../start/files.md#a-read-only-settings-file), and [rotators and antennas](../station/radio.md#rotators-and-antennas).
+- New screenshots are from a Windows test machine running a development build that reports 5.1.19 (a December 18 build made before the 5.1.20 to 5.1.22 version bumps), with demonstration data. The Digital window's received text, the Convert now offer and a real fldigi were not captured or tried.
+- The generated settings, radio, contest and language references still describe `v5.1.0` and were not regenerated. The new settings CW TIMING LOG, CT SPACING and MY MEMBER NO are not yet in the command reference.
+
 ## December 6, 2026 — getting started
 
 - Replaced the version-choice page with a short path from the [current downloads](../start/version.md) through a first practice contact.
