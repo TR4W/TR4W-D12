@@ -1,5 +1,17 @@
 # Bench queue — what is waiting for a real run
 
+## Added 2026-12-19 -- WINDOWS OPEN INSIDE THE WORK AREA (issue 492, 465, 483; lcl-ui)
+
+Built and unit-tested (`uTestWindowSnap`, 5 new cases); NOT SEEN ON SCREEN until the GUI VM retest below passes.
+
+- [ ] **Edit QSO at 1280x800 (work area 1280x752).** Open it from the log: the title bar is at or below the top edge and nothing is clipped. `tr4w.log` has a `[Display] ... moved inside the work area` line only if it actually moved.
+- [ ] **Rotator window.** Windows > Rotator: the whole window, including Edit presets, Rotator (by band) and Stop turning, is above the taskbar.
+- [ ] **Flush against an edge.** A tool window snapped flush to the left, right or bottom edge is not nudged inward when reopened.
+- [ ] **Two monitors.** A window straddling both is left where it is.
+- [ ] **NO CAPTION on.** Frameless windows still open fully on screen.
+- [ ] **Export dialogs (issue 483).** ADIF, Cabrillo and EDI exports open with the title bar on screen on SM6FPC's screen size and scaling.
+- [ ] **gtk2 and cocoa.** Same checks; the frame measurement from `ClientOrigin` is unproven there. An `(allowance)` tag in the `[Display]` line means it could not be measured.
+
 ## Added 2026-12-17 -- MMTTY REMOTE MODE: the window, the handshake, the shared memory (integrations, settings-config)
 
 NOTHING OF THIS HAS RUN against a real MMTTY. Units pin the structure sizes, message numbering, the handshake state machine, the snapshot rules and the engine's posts (`uTestMmttyProtocol`). What only MMTTY on a Windows desk can say. `tr4w\test\bench\bench_mmtty.lpr` (receive only; it never sends RXM_PTT or RXM_CHAR) logs the sequence for items 1, 2, 5 and 6; **it starts MMTTY, which may open its configured PTT port, so run it with the radio safe.**

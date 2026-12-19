@@ -293,6 +293,21 @@ procedure ShowWithoutTakingFocus(const aForm: TCustomForm);
 procedure OwnFormByMainWindow(const aForm: TCustomForm);
 procedure CentreOverMainWindow(const aForm: TCustomForm);
 
+(* EVERY WINDOW OPENS INSIDE THE WORK AREA (issues 465, 483, 492).
+
+  A form whose window reaches past its monitor's work area -- the title bar
+  above the top, so it cannot be grabbed, or the bottom under the taskbar -- is
+  made smaller if it is larger than the work area (uWindowSnap.CapWindowSizeToWorkArea;
+  the form's Constraints still win) and then slid fully inside it by the LCL's
+  own TCustomForm.MakeFullyVisible. A window that is already wholly on the
+  screen is left exactly where it is, INCLUDING one that straddles two
+  monitors on purpose. Minimised and maximised forms are left alone.
+
+  aMonitor nil: the monitor nearest the window. Call it AFTER the form's own
+  sizing and placement (a modal's OnShow layout, a restored rectangle), since
+  any later resize can push it out again. *)
+procedure FitFormToWorkArea(const aForm: TCustomForm; aMonitor: TMonitor = nil);
+
 (* THE MAIN WINDOW EXISTS AND IS ON SCREEN. Before that -- startup, up to
   ShowTR4WMainForm -- a dialog has nothing to be owned by, and the taskbar
   button is the Application window's (uLCLCoexist.StartupTaskBarBehavior). *)
@@ -828,6 +843,7 @@ implementation
 uses
    uMainForm,  // TR4WMainForm -- the owner every dialog should have had
    Types,      // TRect
+   uWindowSnap, // CapWindowSizeToWorkArea -- FitFormToWorkArea
    uWindowLayoutStore,  // the bounds, keyed by name
    uTR4WConfigFile,     // TR4WConfigFileName, Load/SaveWindowLayout
    SysUtils,
@@ -1011,17 +1027,8 @@ begin
 end;
 
 procedure CentreOverMainWindow(const aForm: TCustomForm);
-const
-   (* What a window's title bar, frame and the taskbar take from the work area
-     beyond the form's own Height. A margin, not a measurement: it only has to
-     be enough that a form capped to (work area - margin) shows its title bar
-     AND its bottom buttons. *)
-   FRAME_MARGIN = 100;
 var
    owner: TRect;
-   work: TRect;
-   mon: TMonitor;
-   h: integer;
 begin
    if (aForm = nil) or (TR4WMainForm = nil) then
       begin
@@ -1029,31 +1036,153 @@ begin
       end;
 
    owner := TR4WMainForm.BoundsRect;
-   h := aForm.Height;
-
-   (* A FORM TALLER THAN THE SCREEN, or one centred on a main window that sits
-     partly off the top, put its title bar above the work area, where it cannot
-     be grabbed and OK/Cancel may be below it (NY4I, ARRL 10 Meter 2026-12-13:
-     the Cabrillo header form at the very top, no way to move it). Cap the
-     height to the work area, then let the LCL slide the window fully inside
-     the monitor -- its own MakeFullyVisible knows the real frame. *)
-   mon := TR4WMainForm.Monitor;
-   if mon <> nil then
-      begin
-      work := mon.WorkareaRect;
-      if h > (work.Bottom - work.Top) - FRAME_MARGIN then
-         begin
-         h := (work.Bottom - work.Top) - FRAME_MARGIN;
-         end;
-      end;
 
    // poDesigned FIRST, or the LCL re-applies its own rule when the form is
    // shown and throws this away.
    aForm.Position := poDesigned;
-   aForm.SetBounds(owner.Left + ((owner.Right  - owner.Left) - aForm.Width) div 2,
-                   owner.Top  + ((owner.Bottom - owner.Top)  - h) div 2,
-                   aForm.Width, h);
+   aForm.SetBounds(owner.Left + ((owner.Right  - owner.Left) - aForm.Width)  div 2,
+                   owner.Top  + ((owner.Bottom - owner.Top)  - aForm.Height) div 2,
+                   aForm.Width, aForm.Height);
+
+   (* A FORM TALLER THAN THE SCREEN, or one centred on a main window that sits
+     partly off the top, put its title bar above the work area, where it cannot
+     be grabbed and OK/Cancel may be below it (NY4I, ARRL 10 Meter 2026-12-13:
+     the Cabrillo header form at the very top, no way to move it; issue 465).
+     The main window's monitor, because that is the one it was centred on. *)
+   FitFormToWorkArea(aForm, TR4WMainForm.Monitor);
+end;
+
+(* Is every corner of aOuter on SOME monitor's work area? Then the window is
+  wholly visible, even across two monitors, and is not moved. *)
+function WindowCornersOnWorkAreas(const aOuter: TRect): boolean;
+
+   function PointOnAWorkArea(const aX, aY: integer): boolean;
+   var
+      i: integer;
+      work: TRect;
+   begin
+      Result := False;
+      for i := 0 to Screen.MonitorCount - 1 do
+         begin
+         work := Screen.Monitors[i].WorkareaRect;
+         if (aX >= work.Left) and (aX <= work.Right) and
+            (aY >= work.Top)  and (aY <= work.Bottom) then
+            begin
+            Result := True;
+            Exit;
+            end;
+         end;
+   end;
+
+begin
+   Result := PointOnAWorkArea(aOuter.Left,  aOuter.Top)    and
+             PointOnAWorkArea(aOuter.Right, aOuter.Top)    and
+             PointOnAWorkArea(aOuter.Left,  aOuter.Bottom) and
+             PointOnAWorkArea(aOuter.Right, aOuter.Bottom);
+end;
+
+procedure FitFormToWorkArea(const aForm: TCustomForm; aMonitor: TMonitor);
+const
+   (* What the frame, title bar and menu add around the LCL's Width/Height
+     when they cannot be measured (no window yet). An allowance, not a
+     measurement -- the one issue 465 used -- generous enough that a form
+     capped with it shows its title bar AND its bottom buttons. *)
+   FRAME_ALLOWANCE_W = 40;
+   FRAME_ALLOWANCE_H = 100;
+var
+   mon: TMonitor;
+   work, outer, judged: TRect;
+   frameW, frameH, side, titleBand, w, h: integer;
+   measured: boolean;
+   before: TRect;
+begin
+   if (aForm = nil) or (aForm.WindowState <> wsNormal) then
+      begin
+      Exit;
+      end;
+
+   (* A WINDOW TO MEASURE. A first open (OpenTR4WWindow) or a restore from a
+     constructor has none yet, and the allowance below would then cap a window
+     that really fits. MakeFullyVisible creates it anyway. *)
+   aForm.HandleNeeded;
+
+   (* THE REAL FRAME, WHEN THERE IS A WINDOW TO ASK. ClientOrigin is where the
+     client area starts on the screen, so its distance from Left is one side of
+     the frame and from Top the title bar (and menu) plus the top edge. The
+     bottom edge is taken as one side. A frameless form (NO CAPTION) reads
+     0 and 0, which is right; a negative reading is not believed. *)
+   frameW := FRAME_ALLOWANCE_W;
+   frameH := FRAME_ALLOWANCE_H;
+   side := 0;
+   measured := False;
+   if aForm.HandleAllocated then
+      begin
+      side := aForm.ClientOrigin.X - aForm.Left;
+      titleBand := aForm.ClientOrigin.Y - aForm.Top;
+      if (side >= 0) and (titleBand >= side) then
+         begin
+         frameW := 2 * side;
+         frameH := titleBand + side;
+         measured := True;
+         end
+      else
+         begin
+         side := 0;
+         end;
+      end;
+
+   outer := Rect(aForm.Left, aForm.Top,
+                 aForm.Left + aForm.Width  + frameW,
+                 aForm.Top  + aForm.Height + frameH);
+   (* FLUSH TO AN EDGE IS ON SCREEN. On Windows 10 and later the side frame
+     is mostly an INVISIBLE resize border (about 8 px), so a window snapped
+     flush left, right or to the bottom overhangs by that much while showing
+     every visible pixel; judged strictly it would be nudged inward on every
+     open. One side's width of overhang is allowed there -- never at the top,
+     where the title bar is. *)
+   judged := Rect(outer.Left + side, outer.Top,
+                  outer.Right - side, outer.Bottom - side);
+   if WindowCornersOnWorkAreas(judged) then
+      begin
+      Exit;
+      end;
+   before := aForm.BoundsRect;
+
+   mon := aMonitor;
+   if mon = nil then
+      begin
+      mon := Screen.MonitorFromRect(outer, mdNearest);
+      end;
+   if mon = nil then
+      begin
+      Exit;
+      end;
+
+   work := mon.WorkareaRect;
+   w := aForm.Width;
+   h := aForm.Height;
+   CapWindowSizeToWorkArea(w, h, frameW, frameH,
+                           work.Right - work.Left, work.Bottom - work.Top);
+   if (w <> aForm.Width) or (h <> aForm.Height) then
+      begin
+      aForm.SetBounds(aForm.Left, aForm.Top, w, h);
+      end;
+
+   (* The LCL's own slide, which reads the real window rectangle. Where the
+     form's Constraints keep it taller than the work area, the top edge wins:
+     the title bar stays reachable. *)
    aForm.MakeFullyVisible(mon, True);
+
+   if (logger <> nil) and (not EqualRect(before, aForm.BoundsRect)) then
+      begin
+      logger.Info('[Display] %s moved inside the work area (%d,%d,%d,%d): ' +
+                  'was (%d,%d) %dx%d, now (%d,%d) %dx%d; frame %dx%d (%s)',
+                  [aForm.ClassName, work.Left, work.Top, work.Right, work.Bottom,
+                   before.Left, before.Top, before.Right - before.Left,
+                   before.Bottom - before.Top,
+                   aForm.Left, aForm.Top, aForm.Width, aForm.Height,
+                   frameW, frameH, BoolToStr(measured, 'measured', 'allowance')]);
+      end;
 end;
 function ShowModalOverWin32Parent(const aForm: TCustomForm): integer;
 begin
@@ -2617,6 +2746,10 @@ begin
       aForm.Position := poDesigned;
       aForm.SetBounds(saved.Left, saved.Top,
                       saved.Right - saved.Left, saved.Bottom - saved.Top);
+      (* ANY overlap with the desktop is restored, so a rect saved on a larger
+        screen, or one the form's Constraints have since grown, can still hang
+        off an edge (issue 492). *)
+      FitFormToWorkArea(aForm);
       Result := True;
    finally
       store.Free;

@@ -313,6 +313,8 @@ begin
       // height would be silently clamped by the constraint; passing the real
       // one says so.  Position and WIDTH are the operator's to keep.
       SetBounds(saved.Left, saved.Top, saved.Right - saved.Left, Height);
+      (* Any overlap was enough above, so pull a partly-off one in (issue 492). *)
+      FitFormToWorkArea(Self);
       Result := True;
    finally
       store.Free;

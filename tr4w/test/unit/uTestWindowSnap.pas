@@ -30,6 +30,12 @@ type
       procedure TestSnapsToWorkAreaNotToZero;
       procedure TestOvershootSnapsBack;
       procedure TestZeroSizeCannotReachFarEdges;
+      (* CapWindowSizeToWorkArea -- issues 465 and 492. *)
+      procedure TestAWindowThatFitsIsNotResized;
+      procedure TestATallWindowIsCappedWithItsFrame;
+      procedure TestAWideWindowIsCappedWithItsFrame;
+      procedure TestAnExactFitIsNotResized;
+      procedure TestTheCapNeverGoesBelowOnePixel;
    public
       procedure RunAllTests; override;
    end;
@@ -157,8 +163,77 @@ begin
    CheckEquals(300, t, 'a sizeless move is not pulled to the bottom edge');
 end;
 
+(* THE GUI VM'S SCREEN (issue 492): 1280x800, a 48 px taskbar, so a work area
+  1280x752. Edit QSO measured 661x710 outside (its frame about 16x39), which
+  FITS: the cap must leave it alone and only the position was wrong. *)
+procedure TTestWindowSnap.TestAWindowThatFitsIsNotResized;
+var
+   w, h: integer;
+begin
+   w := 645;
+   h := 671;
+   CapWindowSizeToWorkArea(w, h, 16, 39, 1280, 752);
+   CheckEquals(645, w, 'a window that fits keeps its width');
+   CheckEquals(671, h, 'a window that fits keeps its height');
+end;
+
+procedure TTestWindowSnap.TestATallWindowIsCappedWithItsFrame;
+var
+   w, h: integer;
+begin
+   (* 900 of client plus 39 of frame cannot fit 752: the client gets what the
+     work area leaves after the frame, so the title bar AND the bottom edge
+     can both be on screen. *)
+   w := 552;
+   h := 900;
+   CapWindowSizeToWorkArea(w, h, 16, 39, 1280, 752);
+   CheckEquals(552, w, 'width untouched');
+   CheckEquals(752 - 39, h, 'height capped to the work area less the frame');
+end;
+
+procedure TTestWindowSnap.TestAWideWindowIsCappedWithItsFrame;
+var
+   w, h: integer;
+begin
+   w := 1400;
+   h := 300;
+   CapWindowSizeToWorkArea(w, h, 16, 39, 1280, 752);
+   CheckEquals(1280 - 16, w, 'width capped to the work area less the frame');
+   CheckEquals(300, h, 'height untouched');
+end;
+
+procedure TTestWindowSnap.TestAnExactFitIsNotResized;
+var
+   w, h: integer;
+begin
+   (* The boundary: a window exactly as tall as the work area fits. *)
+   w := 1280 - 16;
+   h := 752 - 39;
+   CapWindowSizeToWorkArea(w, h, 16, 39, 1280, 752);
+   CheckEquals(1280 - 16, w, 'an exact width fit is kept');
+   CheckEquals(752 - 39, h, 'an exact height fit is kept');
+end;
+
+procedure TTestWindowSnap.TestTheCapNeverGoesBelowOnePixel;
+var
+   w, h: integer;
+begin
+   (* A frame wider than a (broken or not yet known) work area must not
+     produce a zero or negative size. *)
+   w := 200;
+   h := 200;
+   CapWindowSizeToWorkArea(w, h, 16, 39, 10, 20);
+   CheckEquals(1, w, 'width floored at 1');
+   CheckEquals(1, h, 'height floored at 1');
+end;
+
 procedure TTestWindowSnap.RunAllTests;
 begin
+   TestAWindowThatFitsIsNotResized;
+   TestATallWindowIsCappedWithItsFrame;
+   TestAWideWindowIsCappedWithItsFrame;
+   TestAnExactFitIsNotResized;
+   TestTheCapNeverGoesBelowOnePixel;
    TestNearLeftSnapsFlush;
    TestNearTopSnapsFlush;
    TestMidScreenIsLeftAlone;

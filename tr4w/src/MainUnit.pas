@@ -8491,6 +8491,15 @@ begin
   if lclForm <> nil then
      begin
      lclForm.BoundsRect := tr4w_WindowsArray[ID].WndRect;
+     (* AND INSIDE THE WORK AREA (issue 492). EnsureRectOnScreen judged the
+       SAVED rect, rescues only one with almost nothing showing, and ran
+       before the form's Constraints grew it: the Rotator's 220x200 default
+       at top 400 became 376 tall and opened with its bottom at 815 on an
+       800-pixel screen. A window wholly on the monitors is not moved. *)
+     if ID <> tw_MAINWINDOW_INDEX then
+        begin
+        FitFormToWorkArea(lclForm);
+        end;
      end;
 
   // TELL THE LCL THE WINDOW IS UP -- IT CANNOT SEE A RAW SWP_SHOWWINDOW.

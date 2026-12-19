@@ -1373,6 +1373,11 @@ begin
    (* AFTER the load, which fills the drop-downs, the radio label and the
       our-station caption the columns are measured from. *)
    FitLayout;
+   (* FitLayout grows the window about its centre, which undoes the work-area
+      check ShowModalOverWin32Parent made before the show: at 1280x800 the
+      title bar opened at -17 (issue 492). Here, not in FitLayout, because
+      the layout test shows the form off screen on purpose. *)
+   FitFormToWorkArea(Self);
 
    // Save starts DISABLED and every field's OnChange turns it on, exactly as
    // the WM_COMMAND EN_CHANGE / CBN_SELCHANGE / BN_CLICKED arm did.

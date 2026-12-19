@@ -50,7 +50,46 @@ procedure SnapWindowToEdges(var aLeft: integer; var aTop: integer;
                             const aWorkRight: integer; const aWorkBottom: integer;
                             const aSnap: integer = WINDOW_SNAP_DISTANCE);
 
+(* A WINDOW NO BIGGER THAN ITS WORK AREA (issues 465 and 492).
+
+  aWidth/aHeight are the FORM's size as the LCL holds it -- the client, on
+  Windows -- and aFrameWidth/aFrameHeight what the window adds around it
+  (frame, title bar, menu bar). Each is reduced, in place, only when the
+  whole window would not fit the work area; never below 1. Position is not
+  this routine's business: TCustomForm.MakeFullyVisible slides the window
+  inside the work area once its size can fit there. *)
+procedure CapWindowSizeToWorkArea(var aWidth: integer; var aHeight: integer;
+                                  const aFrameWidth: integer;
+                                  const aFrameHeight: integer;
+                                  const aWorkWidth: integer;
+                                  const aWorkHeight: integer);
+
 implementation
+
+procedure CapWindowSizeToWorkArea(var aWidth: integer; var aHeight: integer;
+                                  const aFrameWidth: integer;
+                                  const aFrameHeight: integer;
+                                  const aWorkWidth: integer;
+                                  const aWorkHeight: integer);
+begin
+   if aWidth + aFrameWidth > aWorkWidth then
+      begin
+      aWidth := aWorkWidth - aFrameWidth;
+      end;
+   if aWidth < 1 then
+      begin
+      aWidth := 1;
+      end;
+
+   if aHeight + aFrameHeight > aWorkHeight then
+      begin
+      aHeight := aWorkHeight - aFrameHeight;
+      end;
+   if aHeight < 1 then
+      begin
+      aHeight := 1;
+      end;
+end;
 
 procedure SnapWindowToEdges(var aLeft: integer; var aTop: integer;
                             const aWidth: integer; const aHeight: integer;
