@@ -1,6 +1,7 @@
 *.nsi
 *.pos
 *.ini
+.DS_Store
 # RAD Studio's "previous version" copy, saved beside the unit as NAME~.EXT.
 # The old pattern here was `*~pas` -- no dot -- so it never matched LOGSUBS2~.PAS
 # and four such files were committed.  Match the tilde before the extension, and
