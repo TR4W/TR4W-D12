@@ -96,7 +96,9 @@ reads *"when loading from internal resource Full needs to be False"*.
 **The help side is greenfield.** `uOption.pas`, the Ctrl-J dialog that read
 `commands_help_<LANG>.ini`, was deleted in `4321ce1d`. Preferences has no help pane,
 nothing in `src` reads `TR4W_COMM_HELP_FILENAME` — it is still assigned in `fcontest.pas`
-and never consumed — and **7 help INIs still ship in `target/`, unread**. There is no
+and never consumed — and **7 help INIs still ship in `target/`, unread**. (Both are gone
+since 2026-12-19: the variable was deleted and the seven ini files removed from the tree
+and the payload; `i18n/help_*.po` is the only help source.) There is no
 existing behaviour to preserve, so the format is a free choice, and `.po` puts translators
 in one tool for both halves.
 

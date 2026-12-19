@@ -33,7 +33,7 @@ where a property does not. It is a staging post: every row that reaches the
 settings model leaves the record, and it is down to a handful of fields.
 Read `Config.X` as "a station setting that has not finished moving yet".
 
-## Settings that have moved (310)
+## Settings that have moved (332)
 
 These are published properties. The command name is DERIVED from the
 property path unless an alias says otherwise, and an alias exists only
@@ -97,6 +97,7 @@ comes last, a word run together.
 | `BROADCAST ALL PACKET DATA` |  | global | `Settings.Cluster.BroadcastAllPacketData` | boolean |  |
 | `CALL HISTORY FILENAME` |  | **CONTEST** | `Settings.Contest.CallHistoryFilename` | string |  |
 | `CALL OK NOW CW MESSAGE` | `CALL OK NOW MESSAGE` | **CONTEST** | `Settings.Messages.CallOkNowCw` | string |  |
+| `CALL OK NOW DIG MESSAGE` |  | **CONTEST** | `Settings.Messages.CallOkNowDigital` | string |  |
 | `CALL OK NOW SSB MESSAGE` |  | **CONTEST** | `Settings.Messages.CallOkNowSsb` | string |  |
 | `CALL WINDOW SHOW ALL SPOTS` |  | global | `Settings.CallWindow.ShowAllSpots` | boolean |  |
 | `CALLSIGN UPDATE ENABLE` |  | global | `Settings.CallWindow.CallsignUpdateEnable` | boolean | moved 2026-09-12, and now defaults TRUE |
@@ -126,18 +127,30 @@ comes last, a word run together.
 | `COUNT DOMESTIC COUNTRIES` |  | **CONTEST** | `Settings.Contest.CountDomesticCountries` | boolean |  |
 | `CQ CW EXCHANGE` | `CQ EXCHANGE` | **CONTEST** | `Settings.Messages.CqExchangeCw` | string |  |
 | `CQ CW EXCHANGE NAME KNOWN` | `CQ EXCHANGE NAME KNOWN` | **CONTEST** | `Settings.Messages.CqExchangeCwNameKnown` | string |  |
+| `CQ DIG EXCHANGE` |  | **CONTEST** | `Settings.Messages.CqExchangeDigital` | string |  |
+| `CQ DIG EXCHANGE NAME KNOWN` |  | **CONTEST** | `Settings.Messages.CqExchangeDigitalNameKnown` | string |  |
 | `CQ SSB EXCHANGE` |  | **CONTEST** | `Settings.Messages.CqExchangeSsb` | string |  |
 | `CQ SSB EXCHANGE NAME KNOWN` |  | **CONTEST** | `Settings.Messages.CqExchangeSsbNameKnown` | string |  |
 | `CTY UPDATE CHECK ON STARTUP` |  | global | `Settings.Country.UpdateCheckOnStartup` | boolean |  |
 | `CUSTOM INITIAL EXCHANGE STRING` |  | **CONTEST** | `Settings.Contest.CustomInitialExchangeString` | string |  |
 | `CUSTOM USER STRING` |  | global | `Settings.Operating.CustomUserString` | string |  |
+| `CW CT SPACING` |  | global | `Settings.Cw.CtSpacing` | boolean |  |
 | `CW ENABLE` |  | global | `Settings.Cw.Enable` | boolean |  |
 | `CW SPEED FROM DATABASE` |  | global | `Settings.Cw.SpeedFromDatabase` | boolean |  |
 | `CW SPEED INCREMENT` |  | global | `Settings.Cw.SpeedIncrement` | TCwSpeedIncrement |  |
+| `CW TIMING LOG` |  | global | `Settings.Cw.TimingLog` | boolean |  |
 | `CW TONE` |  | global | `Settings.Cw.Tone` | TCwTone |  |
 | `DE ENABLE` |  | global | `Settings.Message.DeEnable` | boolean |  |
 | `DEBUG LOG LEVEL` |  | global | `Settings.Log.DebugLevel` | tLogLevels |  |
+| `DIGITAL CUT NUMBERS` |  | global | `Settings.Digital.CutNumbers` | boolean |  |
+| `DIGITAL ENGINE` |  | global | `Settings.Digital.SelectedEngine` | string |  |
+| `DIGITAL FLDIGI HOST` |  | global | `Settings.Digital.FldigiHost` | string |  |
+| `DIGITAL FLDIGI PORT` |  | global | `Settings.Digital.FldigiPort` | TFldigiPort |  |
+| `DIGITAL LEADING ZERO CHARACTER` |  | global | `Settings.Digital.LeadingZeroCharacter` | AnsiChar |  |
+| `DIGITAL MMTTY OWNS PTT PORT` |  | global | `Settings.Digital.MmttyOwnsPttPort` | boolean |  |
 | `DIGITAL MODE ENABLE` |  | **CONTEST** | `Settings.Contest.DigitalModeEnable` | boolean |  |
+| `DIGITAL PROGRAM PATH` | `MMTTY ENGINE` | global | `Settings.Digital.ProgramPath` | string |  |
+| `DIGITAL RIGHT CLICK SENDS ENTER` |  | global | `Settings.Digital.RightClickSendsEnter` | boolean |  |
 | `DISPLAY LANGUAGE` |  | global | `Settings.Display.Language` | string |  |
 | `DISTANCE MODE` |  | global | `Settings.Log.DistanceMode` | DistanceDisplayType |  |
 | `DIT DAH RATIO` |  | global | `Settings.Cw.DitDahRatio` | TCwDitDahRatio |  |
@@ -181,6 +194,7 @@ comes last, a word run together.
 | `INITIAL EXCHANGE CURSOR POS` |  | **CONTEST** | `Settings.Contest.InitialExchangeCursorPos` | string |  |
 | `INITIAL EXCHANGE FILENAME` |  | **CONTEST** | `Settings.Contest.InitialExchangeFilename` | string |  |
 | `INITIAL EXCHANGE OVERWRITE` |  | **CONTEST** | `Settings.Contest.InitialExchangeOverwrite` | boolean |  |
+| `INITIAL EXCHANGE SOURCE` |  | **CONTEST** | `Settings.Contest.InitialExchangeSource` | string |  |
 | `INSERT MODE` |  | global | `Settings.CallWindow.InsertMode` | boolean |  |
 | `INTERCOM FILE ENABLE` |  | global | `Settings.Network.IntercomFileEnable` | boolean |  |
 | `KEYPAD CW MEMORIES` |  | global | `Settings.Cw.KeypadMemories` | boolean |  |
@@ -199,7 +213,6 @@ comes last, a word run together.
 | `MESSAGE ENABLE` |  | global | `Settings.Message.Enable` | boolean |  |
 | `MINITOUR DURATION` |  | **CONTEST** | `Settings.Contest.MinitourDuration` | TTourDuration |  |
 | `MISSINGCALLSIGNS FILE ENABLE` |  | global | `Settings.Dvk.MissingCallsignsFileEnable` | boolean |  |
-| `MMTTY ENGINE` |  | global | `Settings.Digital.ProgramPath` | string | Second name of DIGITAL PROGRAM PATH since 2026-12-13 (issue 460 stage 5); hand-edited, regenerate. |
 | `MODE` |  | **CONTEST** | `Settings.Contest.Mode` | string |  |
 | `MULT BY BAND` |  | **CONTEST** | `Settings.Mult.ByBand` | boolean |  |
 | `MULT BY MODE` |  | **CONTEST** | `Settings.Mult.ByMode` | boolean |  |
@@ -222,7 +235,7 @@ comes last, a word run together.
 | `MY NAME` |  | global | `Settings.My.Name` | string |  |
 | `MY PARK` |  | global | `Settings.My.Park` | string |  |
 | `MY POSTAL CODE` |  | global | `Settings.My.PostalCode` | string |  |
-| `MY POWER CLASS` |  | global | `Settings.My.PowerClass` | string |  |
+| `MY POWER CLASS` | `MY POWER` | global | `Settings.My.PowerClass` | string |  |
 | `MY PREC` |  | global | `Settings.My.Prec` | string |  |
 | `MY PREFECTURE` |  | global | `Settings.My.Prefecture` | string |  |
 | `MY SECTION` |  | global | `Settings.My.Section` | string |  |
@@ -257,9 +270,11 @@ comes last, a word run together.
 | `PTT TX INHIBIT BEEP` |  | global | `Settings.Ptt.TxInhibitBeep` | boolean |  |
 | `PTT VIA COMMANDS` |  | global | `Settings.Ptt.ViaCommands` | boolean |  |
 | `QSL CW MESSAGE` | `QSL MESSAGE` | **CONTEST** | `Settings.Messages.QslCw` | string |  |
+| `QSL DIG MESSAGE` |  | **CONTEST** | `Settings.Messages.QslDigital` | string |  |
 | `QSL MODE` |  | **CONTEST** | `Settings.Contest.QslMode` | string |  |
 | `QSL SSB MESSAGE` |  | **CONTEST** | `Settings.Messages.QslSsb` | string |  |
 | `QSO BEFORE CW MESSAGE` | `QSO BEFORE MESSAGE` | **CONTEST** | `Settings.Messages.QsoBeforeCw` | string |  |
+| `QSO BEFORE DIG MESSAGE` |  | **CONTEST** | `Settings.Messages.QsoBeforeDigital` | string |  |
 | `QSO BEFORE SSB MESSAGE` |  | **CONTEST** | `Settings.Messages.QsoBeforeSsb` | string |  |
 | `QSO BY BAND` |  | **CONTEST** | `Settings.Qso.ByBand` | boolean |  |
 | `QSO BY MODE` |  | **CONTEST** | `Settings.Qso.ByMode` | boolean |  |
@@ -276,6 +291,7 @@ comes last, a word run together.
 | `QTC QRS` |  | **CONTEST** | `Settings.Qtc.Qrs` | boolean |  |
 | `QUESTION MARK CHAR` |  | global | `Settings.Cw.QuestionMarkChar` | Char |  |
 | `QUICK QSL CW MESSAGE` | `QUICK QSL CW MESSAGE1, QUICK QSL MESSAGE 1` | **CONTEST** | `Settings.Messages.QuickQslCw1` | string |  |
+| `QUICK QSL DIG MESSAGE` |  | **CONTEST** | `Settings.Messages.QuickQslDigital` | string |  |
 | `QUICK QSL KEY 1` |  | global | `Settings.Message.QuickQslKey1` | Char |  |
 | `QUICK QSL KEY 2` |  | global | `Settings.Message.QuickQslKey2` | Char |  |
 | `QUICK QSL MESSAGE 2` |  | **CONTEST** | `Settings.Messages.QuickQslCw2` | string |  |
@@ -287,12 +303,14 @@ comes last, a word run together.
 | `RATE DISPLAY` |  | global | `Settings.MainWindow.RateDisplay` | RateDisplayType |  |
 | `REMAINING MULT DISPLAY MODE` |  | global | `Settings.RemainingMults.DisplayMode` | RemainingMultDisplayModeType |  |
 | `REPEAT S&P CW EXCHANGE` | `REPEAT S&P EXCHANGE` | **CONTEST** | `Settings.Messages.RepeatSpExchangeCw` | string |  |
+| `REPEAT S&P DIG EXCHANGE` |  | **CONTEST** | `Settings.Messages.RepeatSpExchangeDigital` | string |  |
 | `REPEAT S&P SSB EXCHANGE` |  | **CONTEST** | `Settings.Messages.RepeatSpExchangeSsb` | string |  |
 | `REVERSE INITIAL EX` |  | global | `Settings.InitialExchange.Reverse` | boolean |  |
 | `RFOBL MODE` |  | **CONTEST** | `Settings.Contest.RfoblMode` | boolean |  |
 | `ROTATOR PORT` |  | global | `Settings.Rotator.Port` | string |  |
 | `ROTATOR TYPE` |  | global | `Settings.Rotator.RotatorType` | string |  |
 | `S&P CW EXCHANGE` | `S&P EXCHANGE` | **CONTEST** | `Settings.Messages.SpExchangeCw` | string |  |
+| `S&P DIG EXCHANGE` |  | **CONTEST** | `Settings.Messages.SpExchangeDigital` | string |  |
 | `S&P SSB EXCHANGE` |  | **CONTEST** | `Settings.Messages.SpExchangeSsb` | string |  |
 | `SAY HI ENABLE` |  | global | `Settings.SayHi.Enable` | boolean |  |
 | `SAY HI RATE CUTOFF` |  | global | `Settings.SayHi.RateCutoff` | TSayHiRateCutoff |  |
@@ -315,6 +333,7 @@ comes last, a word run together.
 | `SHORT 2` |  | global | `Settings.Cw.Short2` | AnsiChar |  |
 | `SHORT 9` |  | global | `Settings.Cw.Short9` | AnsiChar |  |
 | `SHORT INTEGERS` |  | global | `Settings.Cw.ShortIntegers` | boolean |  |
+| `SHOW CONTEST TIME LEFT` |  | global | `Settings.MainWindow.ShowContestTimeLeft` | boolean |  |
 | `SHOW DOMESTIC MULTIPLIER NAME` |  | global | `Settings.RemainingMults.ShowDomesticName` | boolean |  |
 | `SHOW FREQUENCY IN LOG` |  | global | `Settings.Log.ShowFrequency` | boolean |  |
 | `SHOW GRIDLINES` |  | global | `Settings.MainWindow.ShowGridlines` | boolean |  |
@@ -370,6 +389,16 @@ A credential is a `TSecretText` property. The settings file holds only
 vault (`uKeychain`), is masked in Preferences, and is never sent to a
 multi-op peer -- all four from the one declaration.
 
+## Notes whose row has gone
+
+Kept, not dropped: each of these was written in the Notes column of a row
+that no longer exists -- a setting retired or renamed since. Move it, act on
+it, or delete it; the generator will not do either for you.
+
+| Command | Notes |
+|---|---|
+| `MMTTY ENGINE` | Second name of DIGITAL PROGRAM PATH since 2026-12-13 (issue 460 stage 5); hand-edited, regenerate. |
+
 ## Regenerating this
 
 It is generated from `uSettingsModel.pas` and `uCFG.pas`, and validated
@@ -378,7 +407,7 @@ is read out of the live settings object, so if the generator and the program
 ever disagree, the generator is wrong. `tools/settings_inventory_doc.py`
 makes that comparison every time it runs and refuses to write this file
 when the two differ; when this file was written they agreed exactly on all
-321 command names.
+345 command names.
 
 Run `python tools/settings_inventory_doc.py` from this checkout.
 

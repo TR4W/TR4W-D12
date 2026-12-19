@@ -1454,7 +1454,7 @@ mac_bundle_icon() {
 # THE PAYLOAD IS TAKEN FROM full.nsi, minus what Windows owns:
 #
 #   shipped      tr4w, tr4wserver, cty.dat, TRMASTER.DTA, cacert.pem, dom/,
-#                commands_help_eng.ini, r150s.dat, rfobl.dat,
+#                r150s.dat, rfobl.dat,
 #                cluster_commands.txt.sample, i18n help catalogues
 #   NOT shipped  every .dll.  sqlite3 and OpenSSL are PACKAGES on Linux,
 #                resolved by the dynamic linker from the system, and so are
@@ -1488,7 +1488,7 @@ stage_package() {
    # cacert.pem is the trusted root bundle. It is not optional decoration:
    # without it no server certificate can be verified, on any platform, and
    # FPC does not fall back to a system trust store -- see uTLSTrust.pas.
-   for f in cty.dat TRMASTER.DTA commands_help_eng.ini r150s.dat rfobl.dat \
+   for f in cty.dat TRMASTER.DTA r150s.dat rfobl.dat \
             cluster_commands.txt.sample cacert.pem trcluster.dat; do
       if [ -f "$TARGET/$f" ]; then
          cp "$TARGET/$f" "$stage/"

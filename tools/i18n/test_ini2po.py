@@ -207,12 +207,16 @@ class MergeTests(unittest.TestCase):
 class EnglishCorrectionTests(unittest.TestCase):
    """Issue 152: English corrected in help_en.po must not be reverted by a run.
 
-   Reads the real tracked files and writes nothing."""
+   Reads help_en.po and two small ini fixtures, and writes nothing. The
+   fixtures are the corrected sections of the old commands_help_eng.ini and
+   commands_help_ger.ini, copied byte for byte when those files left the
+   tree (2026-12-19), so read_ini is still tested on the real shape."""
+
+   FIXTURES = os.path.join(HERE, "fixtures")
 
    def setUp(self):
       self.paths = pc.repo_paths()
-      self.ini = os.path.join(self.paths["root"], "tr4w", "target",
-                              "commands_help_eng.ini")
+      self.ini = os.path.join(self.FIXTURES, "help_ini_eng.ini")
       self.help_en = os.path.join(self.paths["i18n"], "help_en.po")
 
    def test_the_english_read_from_the_ini_is_the_corrected_text(self):
@@ -232,9 +236,10 @@ class EnglishCorrectionTests(unittest.TestCase):
 
    def test_a_translation_ini_is_not_corrected(self):
       # Only the English is replaced; a language's own text is its own.
-      ger = os.path.join(self.paths["root"], "tr4w", "target", "commands_help_ger.ini")
+      ger = os.path.join(self.FIXTURES, "help_ini_ger.ini")
       self.assertTrue(os.path.exists(ger))
       desc = {s: d for s, _, d in ini2po.read_ini(ger, "GER")}
+      self.assertTrue(desc, "the German fixture holds no section")
       for section, text in ini2po.ENGLISH_CORRECTIONS.items():
          if section in desc:
             self.assertNotEqual(desc[section], text)

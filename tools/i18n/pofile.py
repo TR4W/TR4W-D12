@@ -377,6 +377,24 @@ def by_key(entries):
    return {e.key: e for e in entries if e.key and not e.obsolete}
 
 
+CONFIG_COMMAND_NOTE = "Config command: "
+
+
+def config_command(entry):
+   """The config command a help_<code>.po entry documents, or None.
+
+   ini2po writes it as the `#.` note `Config command: NAME   (default: X)`.
+   The default is the old help ini's, never verified against the program, so
+   only the name is returned. The help catalogues are the record of which
+   command each help text belongs to now that the ini files are gone.
+   """
+   for note in entry.notes:
+      if note.startswith(CONFIG_COMMAND_NOTE):
+         name = note[len(CONFIG_COMMAND_NOTE):]
+         return re.sub(r"\s+\(default:.*$", "", name).strip()
+   return None
+
+
 def claimed_identifiers(entry):
    """EVERY identifier an entry answers for: its msgctxt, and each token on
    each `#:` line that is an identifier rather than a `path:line` reference.

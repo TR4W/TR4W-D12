@@ -303,9 +303,9 @@ procedure ResolveDataFileInPlace(var aPath: array of AnsiChar);
   its name that nothing will ever create.
 
   WHY IT EXISTS AT ALL. Several settings are documented as NAMES of shipped
-  data files -- DOMESTIC FILENAME is 'OKOM.DOM' in every commands_help_*.ini
-  -- and a name is the only thing that can survive being written into a
-  contest log. An absolute path cannot: an AppImage mounts at a new
+  data files -- DOMESTIC FILENAME was 'OKOM.DOM' in every one of the old
+  help ini files (removed 2026-12-19) -- and a name is the only thing that
+  can survive being written into a contest log. An absolute path cannot: an AppImage mounts at a new
   /tmp/.mount_TR4W-<random> every run, an install moves, a memory stick gets
   a different drive letter, and a log opened on another machine sees none of
   them. Measured 2026-09-20, NY4I, Linux Mint: a contest .db held

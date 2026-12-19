@@ -194,7 +194,8 @@ begin
     FPC came to report both.  The operator-facing symptom is that a config
     file executed with ctrl-V or the EXECUTE command DOES NOTHING:
     CheckCommand cannot match a name that was never extracted, so every line
-    is ignored.  commands_help_eng.ini describes that feature as working.
+    is ignored.  The English help (then commands_help_eng.ini) describes that
+    feature as working.
 
     Worse before this: a garbage ID could return False, and
     LogCfg.LoadInSeparateConfigFile turns a False into a modal "invalid

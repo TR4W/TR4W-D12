@@ -22,7 +22,8 @@ decision this supports.
 - `RC_*` (~250 keys) — consumed by `res/Tr4w.rc`, which `#include`s `hotkeys.h` and `DEF.H`.
   **Neither header exists in the repo**, so the `.rc` is not buildable and the per-language `.RES`
   files are effectively sourceless. That is a separate problem.
-- `tr4w/target/commands_help_*.ini` `DESCRIPTION=` text (7 languages).
+- the old `commands_help_*.ini` `DESCRIPTION=` text (7 languages; the help
+  now lives in `i18n/help_*.po`, see below).
 
 ## Commands
 
@@ -150,11 +151,19 @@ from `help\` at run time and need no `.res`.
 
 ## The second catalogue: config-command help
 
-`tr4w/target/commands_help_<lang>.ini` holds the help text for the settings
-— one INI section per config command. It is the authoring source and is never
-written; the program reads `help/help_<code>.po` (`src/uCommandHelp.pas`, the
-Preferences tooltips). ~~read at run time by `uOption.pas:842`~~ -- that dialog
-was deleted in `4321ce1d`, so the `uOption` notes below are history.
+`i18n/help_<code>.po` holds the help text for the settings -- one entry per
+config command, `i18n/help_en.po` the English. The program reads
+`help/help_<code>.po` (`src/uCommandHelp.pas`, the Preferences tooltips).
+
+**The `commands_help_<lang>.ini` files are GONE from the tree (2026-12-19,
+NY4I).** They seeded these catalogues and nothing ever read them at run time;
+the `.po` files are the only source now, and `git log --
+tr4w/target/commands_help_eng.ini` finds them in history. `ini2po.py` is KEPT
+(and still tested by `test_ini2po.py`, on two small fixtures under
+`fixtures/`), but with no ini in `tr4w/target/` its merge has nothing to read:
+new English help goes straight into `help_en.po` (the procedure below).
+~~read at run time by `uOption.pas:842`~~ -- that dialog was deleted in
+`4321ce1d`, so the `uOption` notes below are history.
 
 ```bash
 python tools/i18n/ini2po.py            # MERGE into every i18n/help_<code>.po (the .po is the master)
@@ -220,11 +229,10 @@ A translation byte-identical to the English is marked `unfinished` — in these
 files that is the dominant failure, whole sections having been copied across
 when a language fell behind.
 
-**A live defect this surfaced.** The reader is `GetPrivateProfileStringA`, which
-decodes with the machine's ANSI codepage — but `commands_help_cze.ini` is
-**UTF-8 with 18,404 non-ASCII bytes**, so Czech help text is currently rendering
-as mojibake. Same class as the `tr4w_consts_mng.pas` BOM problem. Not fixed
-here.
+**History, no longer a defect.** The old reader was `GetPrivateProfileStringA`,
+which decodes with the machine's ANSI codepage -- but `commands_help_cze.ini` was
+**UTF-8 with 18,404 non-ASCII bytes**, so Czech help rendered as mojibake. That
+reader went with `uOption.pas`, and the ini files went on 2026-12-19.
 
 ## Validating a catalogue
 

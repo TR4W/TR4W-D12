@@ -821,9 +821,9 @@ Read the specific doc before acting in its area; this file is only a summary. Th
 
 **Required in `target/`:** `CTY.DAT` (essential), `TRMASTER.DTA` (SCP, optional but recommended),
 `dom/` (~126 domestic contest configs), and `help/help_<code>.po` (the Preferences tooltips, read by
-`uCommandHelp`; English is the fallback). **`commands_help_*.ini` is NOT read at run time** -- NY4I,
-2026-11-02: the ini files are historical reference, used only to seed the `help_*.po` catalogues, and
-`tools/i18n/ini2po.py` must never modify them.
+`uCommandHelp`; English is the fallback). **The `help_*.po` catalogues are the only help source:
+the `commands_help_*.ini` files that seeded them were removed from the tree and the installer on
+2026-12-19** (NY4I; nothing ever read them at run time). `tools/i18n/ini2po.py` is kept.
 
 **BUT `CTY.DAT` AND `TRMASTER.DTA` NOW HAVE TWO LOCATIONS WITH A PRECEDENCE BETWEEN THEM**
 (2026-09-24). A file TR4W **downloads** -- Alt-O for the country file, the Help menu for

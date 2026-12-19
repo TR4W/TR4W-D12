@@ -2952,8 +2952,9 @@ type
 
      THE DEFAULT NAME COMES FROM THE HELP FILE, NOT FROM THE DECLARATION. The
      global's initialiser is commented out, so it ran as an empty string;
-     commands_help_eng.ini says UNKNOWN.CTY and the description explains the
-     file is "by default named UNKNOWN.CTY". With no reader, the live value
+     the English help (i18n/help_en.po; once commands_help_eng.ini) says
+     UNKNOWN.CTY and the description explains the file is "by default named
+     UNKNOWN.CTY". With no reader, the live value
      was not behaviour -- it was an absence -- so the documented intent is the
      better answer here, where for a setting that IS read the live declaration
      would win. That distinction has come up three times now and is worth

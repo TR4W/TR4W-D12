@@ -122,11 +122,11 @@ TOKEN_RE = re.compile(r'<ph id="(\d+)"\s*></ph>')
 # 2026-11-02 on help_nl.po: 155 machine drafts name a command or TRUE/FALSE,
 # and 78 of them lost at least one name to the engine.
 #
-# So with --catalog help every command name -- every section of
-# commands_help_eng.ini, which is the vocabulary the help text is written
-# about -- and TRUE/FALSE is sent as an empty <nm> element, the same channel
-# that keeps the %-specifiers safe. Measured 2026-11-02 on the local engine:
-# the elements survive in ja, ko, de, zh-Hans, pt-BR and fi.
+# So with --catalog help every command name -- every command help_en.po
+# documents, and every name uCFG accepts -- and TRUE/FALSE is sent as an
+# empty <nm> element, the same channel that keeps the %-specifiers safe.
+# Measured 2026-11-02 on the local engine: the elements survive in ja, ko,
+# de, zh-Hans, pt-BR and fi.
 #
 # A DIFFERENT TAG FROM <ph>, because the rules differ. A specifier is
 # positional (wsprintf has no %1$s), so <ph> ids must come back ascending; a
@@ -146,8 +146,16 @@ def command_name_pattern(root):
    text (protect() escapes before it masks, so 'S&P' is 'S&amp;P' by then).
    Upper case only, longest first, on word boundaries."""
    import ini2po
-   path = os.path.join(root, "tr4w", "target", "commands_help_eng.ini")
-   names = {s for s, _, _ in ini2po.read_ini(path, pc.SOURCE_LANG) if s.strip()}
+   # The commands the English help documents, plus every name the program
+   # accepts -- live, second names, retired and store-owned -- because a help
+   # text names a command it has no entry for (STEREO CONTROL PIN's text
+   # names the retired STEREO CONTROL PORT).
+   path = os.path.join(root, "i18n", "help_en.po")
+   names = {pofile.config_command(e) for e in pofile.read_po(path)
+            if not e.obsolete}
+   commands = ini2po.CommandSet(root)
+   names |= commands.live | set(commands.aka) | commands.retired | commands.store
+   names = {n for n in names if n and n.strip()}
    names |= set(NAME_LITERALS)
    escaped = sorted({html.escape(n, quote=False) for n in names},
                     key=len, reverse=True)

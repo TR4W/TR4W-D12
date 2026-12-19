@@ -25,12 +25,11 @@ unit uCommandHelp;
 
   WHERE IT COMES FROM. i18n/help_<code>.po, installed as help\help_<code>.po
   beside the program (full.nsi; build-unix.sh stages help/ and moves it into
-  Contents/Resources on macOS). tools/i18n/ini2po.py builds those catalogues
-  from tr4w/target/commands_help_<lang>.ini, which is the AUTHORING source and
-  is not read here: the non-English ini files are cp1250/cp1251/cp1252 bytes,
-  while the catalogues are UTF-8 in every language and carry eleven languages
-  to the ini's seven. docs/I18N_PLAN.md step 9 and the full.nsi comment both
-  say the pane reads the catalogues.
+  Contents/Resources on macOS). The catalogues are the only source: the
+  commands_help_<lang>.ini files they were first seeded from (by
+  tools/i18n/ini2po.py) were removed from the tree on 2026-12-19, and nothing
+  had ever read them at run time. docs/I18N_PLAN.md step 9 and the full.nsi
+  comment both say the pane reads the catalogues.
 
   WHY NOT LazUtils' TPOFile. It files an entry under its `#:` line and drops
   an entry that has none -- and no help catalogue has a single `#:` line.

@@ -61,7 +61,8 @@ empty (they have no machine-translation engine).
 5. **Never run `pas2po`, `ini2po.py` or `mt_seed.py` from the Weblate machine.** Those are
    run by NY4I on the Windows machine. In particular `ini2po.py` must not run at all yet
    (issue #152). Weblate edits entries; it never generates them.
-6. **Do not edit `tr4w/target/commands_help_*.ini`.** They are historical reference files.
+6. **The help text lives only in `i18n/help_*.po`.** The `commands_help_*.ini` files
+   that first seeded it were removed from the tree on 2026-12-19.
 
 ## 4. Git settings
 

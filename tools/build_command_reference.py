@@ -4,13 +4,12 @@ No application code is executed. Fail on vocabulary drift; do not silently publi
 an outdated inventory. Editorial explanations live separately from generated pages.
 """
 from pathlib import Path
-import configparser
 import html
 import json
 import re
 import subprocess
 
-from i18n.pofile import read_po
+from i18n.pofile import config_command, read_po
 from settings_inventory import frozen_vocabulary
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -52,12 +51,11 @@ def command_help():
    for entry in read_po(ROOT / 'i18n/help_en.po'):
       if entry.obsolete:
          continue
-      for note in entry.notes:
-         if note.startswith('Config command: '):
-            name = re.sub(r'\s+\(default:.*$', '', note.removeprefix('Config command: ')).strip()
-            if name in result and result[name] != entry.source:
-               raise ValueError(f'Conflicting English help for {name}')
-            result[name] = entry.source
+      name = config_command(entry)
+      if name:
+         if name in result and result[name] != entry.source:
+            raise ValueError(f'Conflicting English help for {name}')
+         result[name] = entry.source
    if not result:
       raise ValueError('No config command help found in i18n/help_en.po')
    return result
@@ -102,8 +100,6 @@ assert not (names & retired or names & owned or retired & owned)
 old_manual = read('docs/TR4W_Reference_Manual_4.01-1.md')
 old_names = set(re.findall(r'^3\.2\.\d+\s*(.*?)\.{3,}\d+\s*$', old_manual, re.M))
 assert len(old_names) >= 300, 'Old manual contents extraction failed'
-help_ini = configparser.RawConfigParser(strict=False, interpolation=None)
-help_ini.read_string(read('tr4w/target/commands_help_eng.ini'))
 english_help = command_help()
 editorial = json.loads(read('tools/command_reference_notes.json'))
 assert set(editorial) <= names, 'Editorial entry no longer resolves to a setting'
@@ -208,7 +204,6 @@ for key, title in buckets:
                 lines += ['!!! warning "Explanation not yet written"',
                           '    The setting is present in the inventory, but no usable English description '
                           'was found. Its name alone is not enough to infer its behavior.', '']
-        old_default = help_ini.get(name, 'DEFAULT', fallback='').strip()
         lines += ['??? info "Evidence and historical context"',
                   f'    Model path: `{row["path"]}`. Source type: `{row["type"]}`.', '',
                   '    ' + source('tr4w/src/uSettingsModel.pas', 'Settings model') + ' · '
@@ -216,8 +211,6 @@ for key, title in buckets:
                   + source('i18n/help_en.po', 'Current English help'), '',
                   '    ' + ('This exact name appears in the v4.01 manual contents.' if name in old_names
                             else 'This exact name was not found in the extracted v4.01 contents; that does not establish when the feature was introduced.'), '']
-        if old_default:
-            lines += [f'    Historical help default: {cell(old_default)}. This is not a verified current default.', '']
     write('commands/' + key + '.md', '\n'.join(lines))
 
 index = ['# Command reference', '',

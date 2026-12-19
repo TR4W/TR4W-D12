@@ -3193,7 +3193,6 @@ var
   TR4W_BANDMAPBIN_FILENAME              : FileNameType;
 
   TR4W_TEMP_MP3_FILENAME                : FileNameType;
-  TR4W_COMM_HELP_FILENAME               : FileNameType;
   TR4W_GET_MP3_FILENAME                 : FileNameType;
 
   TR4W_EXECONFIGFILE_FILENAME           : FileNameType;

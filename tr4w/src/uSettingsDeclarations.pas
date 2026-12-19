@@ -338,11 +338,12 @@ begin
    RegisterModelSetting( 'operating.tworadio.enable',       'TWO RADIO MODE',
                          RS_OPERATING_TWORADIO_ENABLE);
 
-   { Two radio and multi-op, 2026-08-15. Captions from each command's own entry
-     in commands_help_eng.ini rather than invented -- IN BAND LOCKOUT is
-     documented as "prevents Band Map selection that would place both radios on
-     a single band", and MULTI MULTS ONLY decides whether all QSOs or only new
-     multipliers are passed around the network. }
+   (* Two radio and multi-op, 2026-08-15. Captions from each command's own entry
+     in the English help (then commands_help_eng.ini, now i18n/help_en.po)
+     rather than invented -- IN BAND LOCKOUT is documented as "prevents Band
+     Map selection that would place both radios on a single band", and MULTI
+     MULTS ONLY decides whether all QSOs or only new multipliers are passed
+     around the network. *)
    RegisterModelSetting( 'operating.tworadio.inBandLockout',  'IN BAND LOCKOUT',
                          RS_OPERATING_TWORADIO_INBANDLOCKOUT);
    RegisterModelSetting( 'operating.tworadio.qsyInactive',    'QSY INACTIVE RADIO',

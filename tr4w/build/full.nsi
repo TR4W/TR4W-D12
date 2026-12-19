@@ -73,7 +73,6 @@ OutFile release\tr4w_setup_${TR4WVERSION}${TR4WSUFFIX}_mmtty.exe
 
 !If ${TR4WLANG} == "rus"
 	LoadLanguageFile "${NSISDIR}\Contrib\Language files\Russian.nlf"
-	!define include_ini_file
 !EndIf
 
 !If ${TR4WLANG} == "ser"
@@ -94,17 +93,14 @@ OutFile release\tr4w_setup_${TR4WVERSION}${TR4WSUFFIX}_mmtty.exe
 
 !If ${TR4WLANG} == "cze"
 	LoadLanguageFile "${NSISDIR}\Contrib\Language files\Czech.nlf"
-	!define include_ini_file
 !EndIf
 
 !If ${TR4WLANG} == "rom"
 	LoadLanguageFile "${NSISDIR}\Contrib\Language files\Romanian.nlf"
-    !define include_ini_file
 	!EndIf
 
 !If ${TR4WLANG} == "ukr"
 	LoadLanguageFile "${NSISDIR}\Contrib\Language files\Ukrainian.nlf"
-	!define include_ini_file
 !EndIf
 
 !If ${TR4WLANG} == "chn"
@@ -387,14 +383,6 @@ Section "tr4w.exe" secexe
 	; beside its own binary, which is where TR4W keeps it.
 	File "${BINDIR}\tr4wconvert.exe"
 
-!ifdef TR4WLANG
-!ifdef include_ini_file
-	File ..\target\commands_help_${TR4WLANG}.ini
-	!endif
-!else
-File ..\target\commands_help_eng.ini
- !endif
-
 ; ---------------------------------------------------------------------------
 ; HELP TEXT, ONE CATALOGUE PER LANGUAGE.
 ;
@@ -408,8 +396,8 @@ File ..\target\commands_help_eng.ini
 ; over help_en.po and Preferences shows each bound setting's text as its
 ; tooltip. help_en.po MUST ship -- it is every language's fallback.
 ;
-; The .ini above is still installed and still unread by the program; it is
-; ini2po.py's authoring source. Retiring it from the payload is a separate call.
+; The commands_help_*.ini files these catalogues were seeded from are gone
+; from the tree and the payload (2026-12-19); nothing ever read them.
 ;
 ; EVERY CATALOGUE, BY WILDCARD (2026-11-02). This was a hand-kept list of ten,
 ; and it had already missed help_pl.po: a catalogue that exists and is not
@@ -422,8 +410,6 @@ SetOutPath "$INSTDIR\help"
 SetOutPath "$INSTDIR"
 
 
-;File commands_help_rom.ini
-;File commands_help_eng.ini
 ;File Help\TR4W_RUS.hlp
 ;SetOutPath "$FONTS"
 ;File luconsz.ttf

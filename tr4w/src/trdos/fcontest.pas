@@ -259,9 +259,6 @@ begin
   //  wsprintf(TR4W_IODRIVER_FILENAME, '%sTR4WIO.SYS');
   //  asm add esp,12  end;
 
-  SetCharBuffer(TR4W_COMM_HELP_FILENAME,
-                CharBufferText(TR4W_PATH_NAME) + 'commands_help_' + LANG + '.ini');
-
   (* SPLIT THE CHOSEN CONTEST FILE INTO ITS DIRECTORY AND ITS STEM.
 
     THIS WAS A BACKWARD WALK LOOKING FOR A BACKSLASH, and it is the single
