@@ -1,6 +1,6 @@
 ---
 name: integrations
-description: Third-party program integration — the DIGITAL INTERFACES (WSJT-X over UDP, MMTTY for RTTY, and fldigi, research stage, see the fldigi agent) and the external logger factory (DXKeeper, ACLog, HRD). Use for digital-mode interop, decode handling, colorization hints, QSO hand-off to another logger, or anything about an out-of-process companion program.
+description: Third-party program integration — the DIGITAL INTERFACES (WSJT-X over UDP, MMTTY for RTTY, and fldigi — built but never run on a real fldigi, see the fldigi agent) and the external logger factory (DXKeeper, ACLog, HRD). Use for digital-mode interop, decode handling, colorization hints, QSO hand-off to another logger, or anything about an out-of-process companion program.
 tools: Read, Grep, Glob, Bash, Edit, Write
 model: sonnet
 ---

@@ -102,7 +102,7 @@ issue or a feature, identify which areas it touches and involve those agents —
 | `dx-cluster`       | Telnet, spot parsing, the spot store, ageing, the band map            |
 | `multi-op-network` | `tr4wserver` , the client link, the packet protocol                   |
 | `integrations`     | the digital interfaces (WSJT-X, MMTTY), the external logger factory   |
-| `fldigi`           | fldigi control (PSK31 and keyboard modes): research stage, not built  |
+| `fldigi`           | fldigi control (PSK31 and keyboard modes): built, never run on a real fldigi |
 | `settings-config`  | `uSettingsModel` , the JSON stores, the command vocabulary            |
 | `lcl-ui`           | `src/ui/lcl/` , `MainUnit` , display, colours, Win32-artifact removal |
 | `i18n`             | resourcestrings, the `.po` catalogues, caption visibility             |

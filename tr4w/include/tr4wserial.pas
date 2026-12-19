@@ -19,8 +19,10 @@
   one. Everything the unix body needs is present on Darwin -- rtl/darwin
   builds `termio`, and rtl/darwin/termios.inc defines TIOCM_DTR, TIOCM_RTS
   and TIOCMBIS/BIC/GET/SET -- and the body already guards B460800 with
-  {$ifndef BSD}. UNVERIFIED, though: nobody has built this on a Mac. That
-  is the one thing to check first when TR4W is first compiled there.
+  {$ifndef BSD}. CONFIRMED: this builds on macOS, and SerSetDTR/SerSetRTS
+  (tr4wserial_unix.inc) drive real ioctls there. What is still unverified
+  is the TIMING quality of a CPU-keyed message through this path on a Mac
+  -- see the cw-keying agent's current status.
 
   WHY ONE UNIT AND NOT TWO. FPC picks between its two files by directory,
   which our build cannot do without carrying platform-specific unit paths.

@@ -27,10 +27,13 @@ http://www.gnu.org/licenses/gpl-3.0.txt
   FLDIGI: only when its XML-RPC port does NOT already answer (a short probe,
   see FldigiIsAnswering), and then through RunProgramIndependent with an
   argument list: no quoting is needed, fldigi exists on every platform, and
-  the child must inherit no handle -- fldigi is left running when the window
-  closes (there is no exit message) and may outlive TR4W, so an inherited
-  socket (the DX cluster, a listening TCI or WSJT-X port) would stay open in
-  it after TR4W exits. *)
+  the child must inherit no handle. A polite exit message IS sent on every
+  normal shutdown path TR4W owns the process for (StopDigitalProgramIfOwned,
+  fldigi.terminate, with a force-kill fallback) -- but an abnormal exit
+  (a crash, or anything that does not reach that call or this unit's own
+  finalization backstop) still leaves fldigi running and able to outlive
+  TR4W, so an inherited socket (the DX cluster, a listening TCI or WSJT-X
+  port) would stay open in it in that case. *)
 unit uDigitalProgramLaunch;
 
 {$I tr4w.inc}
@@ -65,7 +68,7 @@ function LaunchDigitalProgram: TDigitalLaunch;
 function LaunchDigitalProgramFor(const aPath, aEngine, aHost: string;
                                  aPort: integer): TDigitalLaunch;
 
-(* The real probe: main.get_version with a connect and a reply limit of
+(* The real probe: fldigi.version with a connect and a reply limit of
   FLDIGI_PROBE_TIMEOUT_MS each.  Anything but a failed link counts as
   answering -- whatever holds the port, a second fldigi could not bind it. *)
 function FldigiIsAnswering(const aHost: string; aPort: integer): boolean;

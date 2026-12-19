@@ -1,8 +1,16 @@
 # The system clock: one Win32 call to abstract, one wire format to leave alone
 
-**Status:** open, not started. Written 2026-08-25 from the K4-Spectrum worktree after
-NY4I spotted `Windows.SetSystemTime` while reading `uNet.pas`. Small, self-contained,
-and independent of the panadapter work.
+**Status:** Half 1 (the wire-format/SetSystemTime question below) is now moot --
+multi-op time sync was removed entirely 2026-11-03 (a permissions question, see
+CLAUDE.md). **Half 2 (CW interval timing) is partly built**: `tr4w/src/utils/uHPTimer.pas`
+exists with its MEASUREMENT half (`HPTicks`, `HPTicksPerSecond`,
+`HPElapsedMicroseconds`, Darwin via `mach_absolute_time`) and a CW TIMING LOG
+feature (Preferences > CW Settings > "Record CW element timing") that writes a
+per-element requested/actual/call-time CSV -- so "no portable way to bench keying
+accuracy" below is no longer true. **The DELAY half (`HPSleepMicroseconds`,
+what `tCWSleep` becomes off Windows) is still not built** -- that is the real,
+current gap (cw-keying agent, 2026-12-18). Written 2026-08-25 from the K4-Spectrum
+worktree after NY4I spotted `Windows.SetSystemTime` while reading `uNet.pas`.
 
 ## What prompted it
 
@@ -139,10 +147,10 @@ document because they will be touched by the same person on the same day.
 
 | what | where | why |
 |---|---|---|
-| `timeSetEvent` + `timeBeginPeriod(1)` / `timeEndPeriod(1)` | `LOGK1EA.tCWSleep`, `:1963`, `:2019` | **CW element timing.** The hard one |
-| `timeSetEvent` | `LOGDVP:658` | DVP voice playback, waiting on `tDVP_Event` |
-| `sndPlaySound(nil, SND_ASYNC)` | `MainUnit:1077` | passing NIL is the documented way to STOP whatever is playing -- used when aborting DVP |
-| `timeKillEvent` | `MainUnit:1079` | cancels the DVP timer |
+| `timeSetEvent` + `timeBeginPeriod(1)` / `timeEndPeriod(1)` | `LOGK1EA.tCWSleep`, `:504` (decl.), called `:2189` | **CW element timing.** The hard one |
+| `timeSetEvent` | `LOGDVP:773` | DVP voice playback, waiting on `tDVP_Event` |
+| `sndPlaySound(nil, SND_ASYNC)` | `MainUnit:1948` | passing NIL is the documented way to STOP whatever is playing -- used when aborting DVP |
+| `timeKillEvent` | `MainUnit:1958` | cancels the DVP timer |
 | `waveIn*` (6 calls) | `uMP3Recorder` | audio capture: open, start, add buffer, reset, close |
 
 So the port is not 189 anything. It is **two subsystems that need real work**
@@ -167,7 +175,8 @@ keying, which is why `timeBeginPeriod(1)` raises the system timer to 1 ms and
 `timeSetEvent` provides the one-shot.
 
 **Note the `else` branch.** A fallback to plain `Sleep` already exists, so the
-SHAPE of a portable abstraction is present -- only the Windows arm is filled in.
+SHAPE of a portable abstraction is present -- off Windows, that `Sleep` is the
+only arm there is.
 
 ## EpikTimer: right project, wrong half
 
@@ -190,13 +199,16 @@ best possible precision delay"*; the body is a bare `Sleep`. **Adopting it for
 when `timeSetEvent` fails.** The author says so himself in two comments --
 *"nanosleep... poor absolute accuracy due to large amounts of jitter"*.
 
-**What it is genuinely good at, and what we do not have:** a high-resolution
-cross-platform CLOCK -- TSC-based, with overhead extraction and timebase
-correlation against the system clock. That matters twice over. We have no portable
-way to answer *"was that dit actually 40 ms?"* -- today the only check on keying
-accuracy is an operator's ear -- and a precise DELAY is built from a precise
-CLOCK: sleep coarsely, then spin the last stretch against a high-resolution tick
-source.
+**What it is genuinely good at, and what we lacked at the time this was written:**
+a high-resolution cross-platform CLOCK -- TSC-based, with overhead extraction and
+timebase correlation against the system clock. ~~We have no portable way to answer
+*"was that dit actually 40 ms?"* -- today the only check on keying accuracy is an
+operator's ear~~ -- **built since**: `uHPTimer.pas`'s measurement half plus the
+CW TIMING LOG feature (Preferences > CW Settings > "Record CW element timing")
+now answer exactly that question, per element, on any platform. What's still
+missing is the other half: a precise DELAY, built from a precise CLOCK by
+sleeping coarsely and spinning the last stretch against a high-resolution tick
+source -- see "The shape" below.
 
 **Its limits, from its own source:** `{$IFDEF}`s for Windows, Linux and FreeBSD --
 **no Darwin** -- and the hardware timebase is `CPUI386`, i.e. the Pentium TSC,
@@ -272,9 +284,11 @@ function HPElapsedMicroseconds(const aFrom: Int64): Int64;
 procedure HPSleepMicroseconds(aMicroseconds: Int64);
 ```
 
-**Do the measurement half first.** It is the smaller of the two, it has no
-real-time requirement, and it produces the instrument that says whether the sleep
-half is working -- which no bench test can currently answer on any platform.
+**Do the measurement half first -- DONE.** It was the smaller of the two, had no
+real-time requirement, and produced the instrument that says whether the sleep
+half is working: `uHPTimer.pas`'s measurement functions plus the CW TIMING LOG
+CSV. **The sleep half (`HPSleepMicroseconds`) is still open** -- that is what
+actually needs building next.
 
 **Keep `timeSetEvent` on Windows.** It is bench-proven keying and there is no
 reason to risk it; the abstraction's value on Windows is that `LOGK1EA` stops

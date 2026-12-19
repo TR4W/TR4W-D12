@@ -17,8 +17,11 @@ http://www.gnu.org/licenses/gpl-3.0.txt
 unit uFldigiXmlRpc;
 {$I ..\tr4w.inc}
 
-(* THE FLDIGI XML-RPC CLIENT (issue 460, stage 4).  NOTHING IN THE PROGRAM CALLS
-  THIS YET.
+(* THE FLDIGI XML-RPC CLIENT (issue 460, stage 4).  Called extensively by
+  uFldigiEngine.pas (the send/receive engine) and uDigitalProgramLaunch.pas
+  (the fldigi.version startup probe and the fldigi.terminate polite-quit
+  path) -- built, never run against a real fldigi; see the fldigi agent's
+  "Current status" for exactly what is verified and what is not.
 
   Two halves.  The first is PURE: it builds a <methodCall>, frames it as an
   HTTP POST, parses the HTTP reply and parses the <methodResponse> -- a value,
@@ -106,8 +109,16 @@ const
    FLDIGI_METHOD_MAIN_RX    = 'main.rx';
    FLDIGI_METHOD_MAIN_ABORT = 'main.abort';
    FLDIGI_METHOD_GET_TRX_STATE = 'main.get_trx_state';
-   (* fldigi.terminate n:i -- the int is a bitmask of what to save (0 options,
-     1 log, 2 macros); docs/FLDIGI_CONTROL_RESEARCH.md.  There is no
+   (* fldigi.terminate n:i -- registered src/network/xmlrpc.cxx:4202, class
+     Fldigi_terminate at :480-521 (fldigi 4.2.13, e7c3ab3).  The int is a
+     bitmask of what to save: TERM_SAVE_OPTIONS=1, TERM_SAVE_LOG=2,
+     TERM_SAVE_MACROS=4; TR4W sends 7, all three.  Queued async (REQ), so the
+     nil reply returns before shutdown finishes -- a dropped connection after
+     is expected, not a failure.  clean_exit forces RX first if fldigi was
+     transmitting, so a terminate during TX aborts it rather than waiting.
+     UNVERIFIED: whether a brand-new (first_use) fldigi profile shows a
+     modal "Confirm Quit" dialog that would block this; if so, TR4W's
+     grace-then-force-kill fallback already covers it.  There is no
      main.terminate. *)
    FLDIGI_METHOD_TERMINATE    = 'fldigi.terminate';
    FLDIGI_METHOD_ADD_TX       = 'text.add_tx';
