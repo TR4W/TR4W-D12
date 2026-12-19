@@ -32,9 +32,9 @@ TR4W can fill a missing state from the received grid when the lookup gives a uni
 
 First verify [TR4W's radio connection](radio.md). On the WSJT-X Preferences page shown above, select **Let WSJT-X control the radio**, save, and restart TR4W. Select **DX Lab Suite Commander** as the rig in WSJT-X and point it at TR4W's Commander-compatible TCP service, default port `52002`. Test frequency and mode changes with the intended rig.
 
-## Receive N1MM-style log messages
+## Accept contacts from JTDX and JTAlert
 
-On the WSJT-X Preferences page shown above, select **Accept QSOs from JTDX and JTAlert (N1MM log listener)** for a sender configured to forward N1MM Logger+ Log messages. The listener is off by default. TR4W listens on UDP `2333` and TCP `52001`. **Address the N1MM log listener binds to** defaults to `127.0.0.1` for senders on the same computer. To receive from another computer, set the listener to this station's LAN address and allow only trusted senders to reach it. Both settings apply when saved. Any sender that can reach the listener can add records to the open contest log.
+On the WSJT-X Preferences page shown above, select **Accept QSOs from JTDX and JTAlert (N1MM log listener)** for a sender configured to forward its logged contacts. The message format is the one N1MM Logger+ defined for its log messages, which is why the setting names say N1MM; it is only the wire format, and it has nothing to do with how you enter contacts in TR4W. The listener is off by default. TR4W listens on UDP `2333` and TCP `52001`. **Address the N1MM log listener binds to** defaults to `127.0.0.1` for senders on the same computer. To receive from another computer, set the listener to this station's LAN address and allow only trusted senders to reach it. Both settings apply when saved. Any sender that can reach the listener can add records to the open contest log.
 
 Choose one forwarding path per sender. A resent contact can be logged and flagged as a dupe. This listener receives contact records and does not provide WSJT-X highlighting or CAT control.
 

@@ -25,7 +25,7 @@ Open **Tools → Commands** for actions you can also type in the call field. Fun
 
 ## Connect radios, stations, and loggers
 
-Use the native FLRig driver, improved Flex reconnection, optional N1MM-style contact input, and FT2 support. Multi-op stations catch up on missing contacts after reconnecting. External loggers can resend QSOs, and you can create a World Radio League logbook from its logger row. [Radio setup](station/radio.md#network-radios-and-software-interfaces) · [N1MM-style input](station/wsjtx.md#receive-n1mm-style-log-messages) · [Multi-op catch-up](station/network.md#catch-up-after-a-disconnect) · [External loggers](station/external-loggers.md)
+Use the native FLRig driver, improved Flex reconnection, an optional listener that accepts contacts logged by JTDX and JTAlert, and FT2 support. Multi-op stations catch up on missing contacts after reconnecting. External loggers can resend QSOs, and you can create a World Radio League logbook from its logger row. [Radio setup](station/radio.md#network-radios-and-software-interfaces) · [JTDX and JTAlert contacts](station/wsjtx.md#accept-contacts-from-jtdx-and-jtalert) · [Multi-op catch-up](station/network.md#catch-up-after-a-disconnect) · [External loggers](station/external-loggers.md)
 
 ## Refresh data and set up your station
 

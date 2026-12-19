@@ -80,7 +80,7 @@ Find call-window commands under **Tools → Commands**. Use braces to add radio 
 
 ### Keep stations connected
 
-Multi-op stations catch up on missing contacts after reconnecting. Radio and digital updates include native FLRig, improved Flex reconnects, optional N1MM log input, and FT2 support.
+Multi-op stations catch up on missing contacts after reconnecting. Radio and digital updates include native FLRig, improved Flex reconnects, an optional listener for contacts logged by JTDX and JTAlert, and FT2 support.
 
 [Multi-op setup](station/network.md) · [Radio setup](station/radio.md) · [Digital logging](station/wsjtx.md)
 

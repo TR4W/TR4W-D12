@@ -12,7 +12,7 @@ The 5.1.0 settings model registers these names. Use the [setup guide](../station
 
 Every WSJT-X option is off by default: the listener, callsign highlights and radio control. The port defaults to `2237`. A settings file that already states a value keeps it. The port type restricts values to `1–65535`.
 
-The separate [N1MM-style log listener](../station/wsjtx.md#receive-n1mm-style-log-messages) uses `ENABLE N1MM LOG LISTENER` and `N1MM LISTEN ADDRESS`. Its default is off, with a loopback address of `127.0.0.1`.
+The separate [log listener for JTDX and JTAlert](../station/wsjtx.md#accept-contacts-from-jtdx-and-jtalert) uses `ENABLE N1MM LOG LISTENER` and `N1MM LISTEN ADDRESS`. Its default is off, with a loopback address of `127.0.0.1`.
 
 !!! note "Names, not a file-editing recipe"
     This table documents supported command names. It does not imply that a particular settings file uses this text as its on-disk format. Use the settings UI for the current build.

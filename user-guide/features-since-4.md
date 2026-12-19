@@ -11,7 +11,7 @@ This page compares the Windows 4.x edition described on the TR4W website with **
 | Station setup | Searchable Preferences, a first-run setup wizard, and reusable radio definitions and station profiles. Station settings use `tr4w.json`. [First-run setup](start/first-contest.md#complete-the-initial-station-setup) · [Preferences](start/preferences.md) |
 | Multi-op | Protocol 5 requires a compatible server and updated clients. Stations catch up on missing contacts when they reconnect. [Upgrade a network](station/network.md) |
 | Contest operation | Sort the contest picker by the next known date, choose rover locations from the call-window command menu, and review the station facts stored with each contact. [Pick a contest](start/first-contest.md#create-a-contest) · [Operate as a rover](operating/contests.md#operate-as-a-rover) |
-| Integrations | Configure several external logging destinations, including Club Log and World Radio League, and optionally receive N1MM-style contact messages. [External loggers](station/external-loggers.md) · [N1MM-style input](station/wsjtx.md#receive-n1mm-style-log-messages) |
+| Integrations | Configure several external logging destinations, including Club Log and World Radio League, and optionally accept contacts logged by JTDX and JTAlert. [External loggers](station/external-loggers.md) · [JTDX and JTAlert contacts](station/wsjtx.md#accept-contacts-from-jtdx-and-jtalert) |
 
 ## Contests added since 4.x
 
