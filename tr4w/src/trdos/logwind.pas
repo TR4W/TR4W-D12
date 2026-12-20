@@ -836,6 +836,9 @@ procedure LookForOnDeckCall(var ExchangeString: OpenString {Str80});
 procedure NextBandMapEntry ;
 procedure NextBandMapEntryActive;
 procedure NextBandMapEntryInactive;
+(* The operator tuned this spot by hand: the next step starts after it (issue 494). *)
+procedure NoteBandMapTune(const aSpot: TSpotRecord; const aRadio: RadioType;
+                          const aInactiveRadio: boolean);
 procedure BMFirst;
 
 
@@ -3185,6 +3188,48 @@ var
     it survives an SO2R swap. Made and freed with the unit. *)
   GStepAnchors: array[RadioType] of TBandMapStepAnchor;
 
+(* WHICH LIST A STEP IS IN. A named list (an _ACTIVE or _INACTIVE command, or
+  the inactive radio) is always its radio's band and mode; the map's own list is
+  limited to one band or mode only when ALL BANDS or ALL MODES is off. One
+  definition, used by the step and by NoteBandMapTune, so they cannot disagree. *)
+function StepListKey(const aNamedList: boolean; const aBand: BandType;
+                     const aMode: ModeType): integer;
+var
+  keyBand: integer;
+  keyMode: integer;
+begin
+  keyBand := STEP_ANY;
+  if aNamedList or (not Settings.BandMap.AllBands) then
+     begin
+     keyBand := Ord(aBand);
+     end;
+  keyMode := STEP_ANY;
+  if aNamedList or (not Settings.BandMap.AllModes) then
+     begin
+     keyMode := Ord(aMode);
+     end;
+  Result := BandMapListKey(keyBand, keyMode);
+end;
+
+(* A SPOT TUNED BY THE OPERATOR (issue 494). The next step starts after it,
+  as it does after an entry the command tuned to. The row is not known here and
+  is only used in beam order when the entry has since gone, so it is -1. *)
+procedure NoteBandMapTune(const aSpot: TSpotRecord; const aRadio: RadioType;
+                          const aInactiveRadio: boolean);
+var
+  band: BandType;
+  mode: ModeType;
+begin
+  band := aSpot.FBand;
+  mode := aSpot.FMode;
+  if aInactiveRadio then
+     begin
+     mode := InactiveRadioPtr.ModeMemory;
+     end;
+  GStepAnchors[aRadio].Remember(aSpot.FFrequency, string(aSpot.FCall), -1,
+                                StepListKey(aInactiveRadio, band, mode));
+end;
+
 (* STEP TO THE NEXT ENTRY AS THE BAND MAP SHOWS IT (issue 406).
 
   NEXTBANDMAP used to walk the stored spot list, which is in frequency order
@@ -3220,8 +3265,6 @@ var
   count: integer;
   next: integer;
   i: integer;
-  keyBand: integer;
-  keyMode: integer;
   listKey: integer;
   Spot: TSpotRecord;
 begin
@@ -3296,17 +3339,7 @@ begin
      calls[i] := string(rows[i].FCall);
      end;
 
-  keyBand := STEP_ANY;
-  if namedList or (not Settings.BandMap.AllBands) then
-     begin
-     keyBand := Ord(band);
-     end;
-  keyMode := STEP_ANY;
-  if namedList or (not Settings.BandMap.AllModes) then
-     begin
-     keyMode := Ord(mode);
-     end;
-  listKey := BandMapListKey(keyBand, keyMode);
+  listKey := StepListKey(namedList, band, mode);
 
   next := NextStepRow(frequencies, calls, GStepAnchors[radio],
                       Settings.BandMap.SortByBeamHeading, listKey);

@@ -50,6 +50,7 @@ type
       procedure Test_Step_NextRowAsShownAndWraps;
       procedure Test_Step_TheEntryMovedOrWentAway;
       procedure Test_Step_AnotherListStartsAtTheTop;
+      procedure Test_Step_AfterAnEntryTheOperatorTuned;
    public
       procedure RunAllTests; override;
    end;
@@ -556,6 +557,33 @@ begin
       OutlineHeading(NO_HEADING, NO_HEADING), 14001000), 'neither: nearest the radio');
 end;
 
+(* ISSUE 494: a spot the operator double-clicked is remembered like one the
+  command tuned to (row unknown, -1), so the next step is the row after it. *)
+procedure TBandMapOrderTests.Test_Step_AfterAnEntryTheOperatorTuned;
+var
+   anchor: TBandMapStepAnchor;
+begin
+   BeginTest('Test_Step_AfterAnEntryTheOperatorTuned');
+   anchor := TBandMapStepAnchor.Create;
+   try
+      anchor.Remember(28001000, 'B', 0, 1);
+      anchor.Remember(28007000, 'D', -1, 1);
+      CheckEquals(0, NextStepRow([28001000, 28003000, 28005000, 28007000],
+         ['B', 'C', 'X', 'D'], anchor, False, 1),
+         'after the clicked last row it wraps, not after the older entry');
+      anchor.Remember(28003000, 'C', -1, 1);
+      CheckEquals(2, NextStepRow([28001000, 28003000, 28005000, 28007000],
+         ['B', 'C', 'X', 'D'], anchor, True, 1),
+         'beam order, clicked entry present: the row after it');
+      anchor.Remember(28099000, 'GONE', -1, 1);
+      CheckEquals(0, NextStepRow([28001000, 28003000],
+         ['B', 'C'], anchor, True, 1),
+         'beam order, clicked entry gone, row unknown: the top');
+   finally
+      anchor.Free;
+   end;
+end;
+
 procedure TBandMapOrderTests.Test_Step_AnotherListStartsAtTheTop;
 var
    anchor: TBandMapStepAnchor;
@@ -594,6 +622,7 @@ procedure TBandMapOrderTests.RunAllTests;
 begin
    Test_HeldForDoubleClick;
    Test_Step_AnotherListStartsAtTheTop;
+   Test_Step_AfterAnEntryTheOperatorTuned;
    Test_BeamOutline_ClosestToTheBeam;
    Test_BeamOutline_ReportedHeadingFirst;
    Test_Step_NextRowAsShownAndWraps;

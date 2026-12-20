@@ -1169,11 +1169,13 @@ begin
         cursor stays in the call window whatever the option says -- callPlaced
         is left False. *)
       TuneRadioToSpot(spot, InActiveRadio);
+      NoteBandMapTune(spot, InActiveRadio, True);
       SetOpMode(CQOpMode);
       end
    else
       begin
       callPlaced := TuneRadioToSpot(spot, ActiveRadio);
+      NoteBandMapTune(spot, ActiveRadio, False);
       end;
 
    (* Focus returns to the callsign window, as it did from LBN_DBLCLK --
