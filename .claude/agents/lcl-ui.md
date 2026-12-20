@@ -590,6 +590,13 @@ measurement (issue 232, next section).
   `EditQSOShowITURegion` / `EditQSOReadITURegion`, the rule
   `EditedITURegion` (pinned in `uTestITURegionDisplay`). A new value is a
   label and a box there, a cell in that grid, and a load and a save by name.
+- **The received club fields stay in the general section** (issue 486,
+  2026-12-20): `edtTenTen` is captioned "Member number" (`rcvd_member_no`;
+  component names kept, the `.lfm` caption a placeholder,
+  `AssignReceivedCaptions`), and `chkRcvdIsClubMember` (schema 17's
+  `RcvdIsClubMember`) sits in that row's indicator cell. It is an INPUT, by
+  name (`EditQSOShowClubMember` / `EditQSOReadClubMember`), read in the save
+  BEFORE `CalculateQSOPoints` because the PCC scores it.
 - **A caption or limit that depends on the QSO is set by the LOAD, both ways, before
   `FitLayout`.** The form is created once and hidden, so a value set for one QSO stays
   for the next. `TfrmEditQSO.ShowZoneBoxFor(contest)` (issue 298 stage 3) captures the

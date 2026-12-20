@@ -3438,10 +3438,11 @@ msgstr "RST primit"
 msgid "RST sent"
 msgstr "RST trimis"
 
+# 2026-12-20: obsolete -- the .lfm caption is now assigned at run time from SEditQSOMemberNumber ('Member number', issue 486).
 #: tfrmeditqso.lbltenten.caption
 #, fuzzy
-msgid "Ten Ten Number"
-msgstr "Zece zece numere"
+#~ msgid "Ten Ten Number"
+#~ msgstr "Zece zece numere"
 
 #: tfrmeditqso.lblzone.caption
 #, fuzzy
@@ -14727,10 +14728,11 @@ msgstr "Stația \"%s\" nu este conectată: nu s-a putut crea un driver pentru ti
 msgid "Member number:"
 msgstr ""
 
+#: uappstrings.seditqsomembernumber
 #: uappstrings.seditqsomymemberno
 #, fuzzy
 msgid "Member number"
-msgstr ""
+msgstr "Număr membru"
 
 #: uappstrings.stotalsmembermults
 #, fuzzy
@@ -15221,3 +15223,8 @@ msgstr "multiplicator mult"
 #, fuzzy
 msgid "speed wpm faster slower"
 msgstr "viteza wpm mai repede"
+
+#: uappstrings.seditqsorcvdisclubmember
+#, fuzzy
+msgid "Club member"
+msgstr "Membru al clubului"

@@ -55,6 +55,8 @@ unit uEditQSOForm;
   see it stick, and have it silently revert on reopen -- the UI lying about a
   scoring flag. Greyed is a visual change from the Win32 dialog and it is a
   deliberate one; the alternative was a control that accepts input it discards.
+  An eleventh box, the club member's mark (chkRcvdIsClubMember, issue 486), is
+  an INPUT: it has no id and is shown and read back by name.
 
   THE RST FIELDS REFUSE A MINUS SIGN, AND THAT STAYS -- with a reason now.
   Both are ES_NUMBER in the template while the code writes them with
@@ -106,6 +108,13 @@ type
     chkDXMult, chkDomesticMult, chkPrefixMult, chkZoneMult, chkNameSent,
       chkInhibitMults, chkDupe, chkDeleted, chkSAP, chkXQSO: TCheckBox;
 
+    // THE CLUB MEMBER'S MARK THE WORKED STATION SENT (log schema 17,
+    // ContestExchange.RcvdIsClubMember; the PCC's M or /M; issue 486). Beside
+    // the member number it belongs with, in the indicator column of that row.
+    // An INPUT, read back by the save. NOT in EDITQSO_FIELDS: read and written
+    // BY NAME, through EditQSOShowClubMember / EditQSOReadClubMember.
+    chkRcvdIsClubMember: TCheckBox;
+
     dtpDateTime: TDateTimePicker;
 
     // OUR STATION AS RECORDED FOR THIS QSO -- log schema 3 (NY4I, ruling B).
@@ -148,7 +157,7 @@ type
     // Read and written BY NAME, as the our-station group is.
     //   Region: the ITU region a maritime mobile sends in ARRL 10 Meter
     //   (ContestExchange.RcvdITURegion; '' is 0, none). Shown and editable
-    //   for every QSO, as Chapter and Ten Ten Number are: no contest fact
+    //   for every QSO, as Chapter and Member number are: no contest fact
     //   says which contests take one.
     grpContestSpecific: TGroupBox;
     lblITURegion: TLabel;
@@ -209,6 +218,11 @@ type
        is not read: its value stays aShown's, so a greyed box can never turn
        an untouched save into an erase. *)
     function ReadMyFacts(const aShown: TQsoMyFacts): TQsoMyFacts;
+    (* THE RECEIVED-SIDE CAPTIONS FROM THE CATALOGUE (issue 486): the member
+       number box and the club member's mark. The .lfm text is a placeholder.
+       Called by HandleShow before FitLayout, which measures them; public for
+       the test, which calls it on a form it built and never showed. *)
+    procedure AssignReceivedCaptions;
   private
     (* The .lfm's label (as translated) and length of the zone box, taken the
        first time ShowZoneBoxFor runs, before anything changed them. *)
@@ -349,6 +363,13 @@ function  EditQSOSentYearText: string;
 // by EditedITURegion. Both by name, never through EDITQSO_FIELDS.
 procedure EditQSOShowITURegion(const aRegion: byte);
 function  EditQSOReadITURegion(const aShown: byte; out aRegion: byte): boolean;
+
+// THE CLUB MEMBER'S MARK THE QSO RECEIVED (ContestExchange.RcvdIsClubMember,
+// issue 486), the check box beside the member number. Show: set on every load,
+// both ways, because the form is reused. Read: aShown (the record's value)
+// when the form is not up, else the box. Both by name.
+procedure EditQSOShowClubMember(const aIsMember: boolean);
+function  EditQSOReadClubMember(const aShown: boolean): boolean;
 
 // THE REGION BOX'S RULE, pure: '' and '0' are no region (0), '1'..'3' are
 // that region, anything else is refused (False, aRegion 0). Surrounding
@@ -972,6 +993,26 @@ begin
       end;
 end;
 
+procedure EditQSOShowClubMember(const aIsMember: boolean);
+begin
+   if frmEditQSO = nil then
+      begin
+      Exit;
+      end;
+
+   frmEditQSO.chkRcvdIsClubMember.Checked := aIsMember;
+end;
+
+function EditQSOReadClubMember(const aShown: boolean): boolean;
+begin
+   (* No form: the record's own value, never a False that would erase it. *)
+   Result := aShown;
+   if frmEditQSO <> nil then
+      begin
+      Result := frmEditQSO.chkRcvdIsClubMember.Checked;
+      end;
+end;
+
 // --------------------------------------------- the external-logger delivery
 procedure EditQSOShowDeliveries(const aStatuses: TDeliveryStatusList;
                                 aAnyLoggerConfigured: boolean);
@@ -1243,7 +1284,7 @@ begin
       fields.AddRow([lblAge,        edtAge,            lblPower,       edtPower,         chkDeleted]);
       fields.AddRow([lblChapter,    edtChapter,        lblPrecedence,  edtPrecedence,    chkSAP]);
       fields.AddRow([lblCheck,      edtCheck,          lblPrefecture,  edtPrefecture,    chkXQSO]);
-      fields.AddRow([lblClass,      edtClass,          lblTenTen,      edtTenTen,        nil]);
+      fields.AddRow([lblClass,      edtClass,          lblTenTen,      edtTenTen,        chkRcvdIsClubMember]);
       fields.AddRow([lblNumberSent, edtNumberSent,     lblRSTSent,     edtRSTSent,       nil]);
       (* The deliveries button sits in the indicator column above Save. It is
          measured whether or not it is shown, so a QSO with deliveries and one
@@ -1370,6 +1411,16 @@ begin
    aForm.lblMyMemberNo.Caption := LclText(StationFactCaption(sfMemberNo));
 end;
 
+procedure TfrmEditQSO.AssignReceivedCaptions;
+begin
+   (* The worked station's member number (rcvd_member_no; formerly "Ten Ten
+      Number"). The same words as our own member number in the "Our station"
+      group, a different group, so they read apart on screen. The component
+      keeps its name, lblTenTen, as the field id table does. *)
+   lblTenTen.Caption := SEditQSOMemberNumber;
+   chkRcvdIsClubMember.Caption := SEditQSORcvdIsClubMember;
+end;
+
 procedure TfrmEditQSO.HandleShow(Sender: TObject);
 begin
    AssignMyStationCaptions(Self);
@@ -1379,6 +1430,7 @@ begin
    miChangeOperatorAll.Caption := SEditQSOChangeOperatorAll;
    grpContestSpecific.Caption := SEditQSOContestSpecific;
    lblITURegion.Caption := SEditQSOITURegion;
+   AssignReceivedCaptions;
 
    // LoadQSOIntoEditForm answers False for the records this dialog refuses to
    // edit -- a note, a skipped QSO, anything that is not rkQSO, or a log that

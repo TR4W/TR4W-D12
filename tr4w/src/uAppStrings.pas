@@ -1938,6 +1938,17 @@ resourcestring
    SEditQSOContestSpecific      = 'Contest Specific';
    SEditQSOITURegion            = 'Region';
    SEditQSOImproperITURegion    = 'Improper ITU region: 1, 2 or 3, or empty for none!!';
+   (* EDIT QSO -- WHAT THE WORKED STATION SENT OF ITS CLUB (issue 486). The
+     MEMBER NUMBER IT SENT: the box was captioned "Ten Ten Number", and a
+     Ten-Ten number is one club's member number among several (CWops, FOC,
+     Marconi). Its column is rcvd_member_no. The same words as
+     SEditQSOMyMemberNo, which captions OUR station's number in the "Our
+     station" group: a different group, so the two read apart on screen and
+     the catalogues hold them as one entry. And THE CLUB MEMBER'S MARK it
+     sent (the PCC's M or /M), a check box beside that number: log schema
+     17, rcvd_is_club_member. *)
+   SEditQSOMemberNumber         = 'Member number';
+   SEditQSORcvdIsClubMember     = 'Club member';
    (* THE REST OF WHAT THE QSO SENT OF OUR STATION -- log schema 9 (phase 2,
      2026-11-17). Also the names uStationFactRecord.StationFactCaption gives
      every station fact, which Preferences lists in its two questions below,

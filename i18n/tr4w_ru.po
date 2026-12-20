@@ -3433,10 +3433,11 @@ msgstr "RST получил"
 msgid "RST sent"
 msgstr "RST отправлено"
 
+# 2026-12-20: obsolete -- the .lfm caption is now assigned at run time from SEditQSOMemberNumber ('Member number', issue 486).
 #: tfrmeditqso.lbltenten.caption
 #, fuzzy
-msgid "Ten Ten Number"
-msgstr "Десять номеров"
+#~ msgid "Ten Ten Number"
+#~ msgstr "Десять номеров"
 
 #: tfrmeditqso.lblzone.caption
 #, fuzzy
@@ -14797,10 +14798,11 @@ msgstr "Трансивер \"%s\" не подключён: не удалось �
 msgid "Member number:"
 msgstr ""
 
+#: uappstrings.seditqsomembernumber
 #: uappstrings.seditqsomymemberno
 #, fuzzy
 msgid "Member number"
-msgstr ""
+msgstr "Номер члена"
 
 #: uappstrings.stotalsmembermults
 #, fuzzy
@@ -15291,3 +15293,8 @@ msgstr "мультипликаторы мультипликаторов"
 #, fuzzy
 msgid "speed wpm faster slower"
 msgstr "Скорость WPM быстрее медленнее"
+
+#: uappstrings.seditqsorcvdisclubmember
+#, fuzzy
+msgid "Club member"
+msgstr "Член клуба"

@@ -3772,10 +3772,11 @@ msgstr "受け取られるRST"
 msgid "RST sent"
 msgstr "送られる RST"
 
+# 2026-12-20: obsolete -- the .lfm caption is now assigned at run time from SEditQSOMemberNumber ('Member number', issue 486).
 #: tfrmeditqso.lbltenten.caption
 #, fuzzy
-msgid "Ten Ten Number"
-msgstr "テンテンテンの数字"
+#~ msgid "Ten Ten Number"
+#~ msgstr "テンテンテンの数字"
 
 #: tfrmeditqso.lblzone.caption
 #, fuzzy
@@ -15224,10 +15225,11 @@ msgstr "無線機 \"%s\" は接続されていません: 種類 \"%s\" と %s �
 msgid "Member number:"
 msgstr ""
 
+#: uappstrings.seditqsomembernumber
 #: uappstrings.seditqsomymemberno
 #, fuzzy
 msgid "Member number"
-msgstr ""
+msgstr "会員番号"
 
 #: uappstrings.stotalsmembermults
 #, fuzzy
@@ -15718,3 +15720,8 @@ msgstr "multマルチプライヤーマルチプライヤー"
 #, fuzzy
 msgid "speed wpm faster slower"
 msgstr "速度 wpm より遅い"
+
+#: uappstrings.seditqsorcvdisclubmember
+#, fuzzy
+msgid "Club member"
+msgstr "クラブ会員"

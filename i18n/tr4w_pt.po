@@ -3775,10 +3775,11 @@ msgstr "RST recebido"
 msgid "RST sent"
 msgstr "Envio de RST"
 
+# 2026-12-20: obsolete -- the .lfm caption is now assigned at run time from SEditQSOMemberNumber ('Member number', issue 486).
 #: tfrmeditqso.lbltenten.caption
 #, fuzzy
-msgid "Ten Ten Number"
-msgstr "Número Dez Dez"
+#~ msgid "Ten Ten Number"
+#~ msgstr "Número Dez Dez"
 
 #: tfrmeditqso.lblzone.caption
 #, fuzzy
@@ -15220,10 +15221,11 @@ msgstr "O rádio \"%s\" não está ligado: não foi possível criar um controlad
 msgid "Member number:"
 msgstr ""
 
+#: uappstrings.seditqsomembernumber
 #: uappstrings.seditqsomymemberno
 #, fuzzy
 msgid "Member number"
-msgstr ""
+msgstr "Número de membro"
 
 #: uappstrings.stotalsmembermults
 #, fuzzy
@@ -15714,3 +15716,8 @@ msgstr "multiplicadores multiplicadores de mult"
 #, fuzzy
 msgid "speed wpm faster slower"
 msgstr "velocidade wpm mais rápido mais lento"
+
+#: uappstrings.seditqsorcvdisclubmember
+#, fuzzy
+msgid "Club member"
+msgstr "Membro do clube"

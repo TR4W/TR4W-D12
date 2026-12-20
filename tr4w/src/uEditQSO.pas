@@ -509,6 +509,10 @@ begin
    EditQSOSetText(FLD_PREFECTURE, EditQSOOptionalNumberText(EditableQSORXData.Prefecture, MAXBYTE));
    EditQSOSetText(FLD_TENTENNUM,  EditQSOOptionalNumberText(EditableQSORXData.TenTenNum, MAXWORD));
 
+   (* THE CLUB MEMBER'S MARK (log schema 17, issue 486), beside the member
+     number. Set both ways: the form is reused. *)
+   EditQSOShowClubMember(EditableQSORXData.RcvdIsClubMember);
+
    (* THE ITU REGION, in the Contest Specific group (2026-12-16): its own
      field, never the Prefix or the number. Set both ways: the form is
      reused, and 0 (none) must empty a box the last QSO filled. *)
@@ -726,6 +730,12 @@ begin
      Exit;
      end;
   EditableQSORXData.RcvdITURegion := TempByte;
+
+  (* THE CLUB MEMBER'S MARK (log schema 17, issue 486), read HERE for the
+    same reason as the region: the PCC scores it (uContestPCC), so the points
+    below must see it as edited. rcvd_is_club_member is an updatable column. *)
+  EditableQSORXData.RcvdIsClubMember :=
+     EditQSOReadClubMember(EditableQSORXData.RcvdIsClubMember);
 
   //  LocateCall(EditableQSORXData.Callsign, EditableQSORXData.QTH, true);
   if DoingDXMults then

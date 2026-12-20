@@ -3404,10 +3404,11 @@ msgstr "RST přijaté"
 msgid "RST sent"
 msgstr "RST odeslán"
 
+# 2026-12-20: obsolete -- the .lfm caption is now assigned at run time from SEditQSOMemberNumber ('Member number', issue 486).
 #: tfrmeditqso.lbltenten.caption
 #, fuzzy
-msgid "Ten Ten Number"
-msgstr "Číslo 10"
+#~ msgid "Ten Ten Number"
+#~ msgstr "Číslo 10"
 
 #: tfrmeditqso.lblzone.caption
 #, fuzzy
@@ -14683,10 +14684,11 @@ msgstr "Rádio \"%s\" není připojeno: pro typ \"%s\" přes %s připojení nelz
 msgid "Member number:"
 msgstr ""
 
+#: uappstrings.seditqsomembernumber
 #: uappstrings.seditqsomymemberno
 #, fuzzy
 msgid "Member number"
-msgstr ""
+msgstr "Členské číslo"
 
 #: uappstrings.stotalsmembermults
 #, fuzzy
@@ -15177,3 +15179,8 @@ msgstr "multiplikátory mult"
 #, fuzzy
 msgid "speed wpm faster slower"
 msgstr "rychlost wpm rychleji pomaleji"
+
+#: uappstrings.seditqsorcvdisclubmember
+#, fuzzy
+msgid "Club member"
+msgstr "Člen klubu"

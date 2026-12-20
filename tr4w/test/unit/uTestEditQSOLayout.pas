@@ -112,6 +112,9 @@ begin
    Result.FillBandAndModeLists;
    Result.cboBand.ItemIndex := 0;
    Result.cboMode.ItemIndex := 0;
+   (* The member number's and the club mark's captions, as HandleShow sets
+      them (issue 486): measured as shipped, not as the .lfm placeholder. *)
+   Result.AssignReceivedCaptions;
 
    ShowOffScreen(Result);
    Result.FitLayout;

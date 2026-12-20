@@ -1837,8 +1837,8 @@ On the Mac, open Edit QSO from the log, once at the default window text size and
 
 - [ ] **Band and Mode**: the whole value is readable (`160`, `CW`, `DATA-FM`, `D-STAR`) and the arrows sit to the right of the text, not over it. Open each list; every item reads in full.
 - [ ] **Date**: the date and time read in full. The drop-down button sits inside the field column and clear of the Zone label.
-- [ ] **Labels**: `Frequency, Hz`, `Number Sent`, `Number Rcvd`, `RST received`, `Ten Ten Number`, `Computer ID`, and the our-station `CQ zone` / `ITU zone` / `Section` all read in full.
-- [ ] **Check boxes**: `Domestic Mult`, `Inhibit Mults` and the others read in full in the right-hand column.
+- [ ] **Labels**: `Frequency, Hz`, `Number Sent`, `Number Rcvd`, `RST received`, `Member number` (was `Ten Ten Number`, issue 486), `Computer ID`, and the our-station `CQ zone` / `ITU zone` / `Section` all read in full.
+- [ ] **Check boxes**: `Domestic Mult`, `Inhibit Mults` and the others read in full in the right-hand column. `Club member` (issue 486) sits on the `Member number` row, is NOT greyed, and Tab reaches it after `X-QSO`. On a PCC QSO, ticking or unticking it and saving changes the QSO's points; reopening shows the box as saved.
 - [ ] **Save and Cancel** are visible and fully inside the window. So are the our-station group and, on a QSO with an external-logger row, the delivery line.
 - [ ] **Position**: the first open is centred over the main window. Move it, close it, and reopen it in the same session: it is where you left it and has not jumped. Edit QSO saves no position across a restart, and it never did.
 - [ ] **Windows at 150%**: the same look, nothing clipped or overlapping. Only a font change was simulated on Windows, never a real DPI change.

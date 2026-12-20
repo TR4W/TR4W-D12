@@ -4711,10 +4711,11 @@ msgstr "收到"
 msgid "RST sent"
 msgstr "RST 发送"
 
+# 2026-12-20: obsolete -- the .lfm caption is now assigned at run time from SEditQSOMemberNumber ('Member number', issue 486).
 #: tfrmeditqso.lbltenten.caption
 #, fuzzy
-msgid "Ten Ten Number"
-msgstr "十号"
+#~ msgid "Ten Ten Number"
+#~ msgstr "十号"
 
 #: tfrmeditqso.lblzone.caption
 #, fuzzy
@@ -13995,10 +13996,11 @@ msgstr "电台“%s”未连接：无法为类型“%s”在 %s 连接上创建�
 msgid "Member number:"
 msgstr ""
 
+#: uappstrings.seditqsomembernumber
 #: uappstrings.seditqsomymemberno
 #, fuzzy
 msgid "Member number"
-msgstr ""
+msgstr "会员编号"
 
 #: uappstrings.stotalsmembermults
 #, fuzzy
@@ -14490,3 +14492,8 @@ msgstr "穆尔特乘数"
 #, fuzzy
 msgid "speed wpm faster slower"
 msgstr "速度较快"
+
+#: uappstrings.seditqsorcvdisclubmember
+#, fuzzy
+msgid "Club member"
+msgstr "俱乐部成员"

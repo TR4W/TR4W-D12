@@ -3073,10 +3073,11 @@ msgstr "Λαμβάνεται RST"
 msgid "RST sent"
 msgstr "Αποστολή RST"
 
+# 2026-12-20: obsolete -- the .lfm caption is now assigned at run time from SEditQSOMemberNumber ('Member number', issue 486).
 #: tfrmeditqso.lbltenten.caption
 #, fuzzy
-msgid "Ten Ten Number"
-msgstr "Δέκα δέκα αριθμός"
+#~ msgid "Ten Ten Number"
+#~ msgstr "Δέκα δέκα αριθμός"
 
 #: tfrmeditqso.lblzone.caption
 #, fuzzy
@@ -14458,10 +14459,11 @@ msgstr "Ο πομποδέκτης \"%s\" δεν συνδέθηκε: δεν ήτ�
 msgid "Member number:"
 msgstr ""
 
+#: uappstrings.seditqsomembernumber
 #: uappstrings.seditqsomymemberno
 #, fuzzy
 msgid "Member number"
-msgstr ""
+msgstr "Αριθμός μέλους"
 
 #: uappstrings.stotalsmembermults
 #, fuzzy
@@ -14952,3 +14954,8 @@ msgstr "πολλαπλασιαστής mult"
 #, fuzzy
 msgid "speed wpm faster slower"
 msgstr "ταχύτητα wpm πιο αργά"
+
+#: uappstrings.seditqsorcvdisclubmember
+#, fuzzy
+msgid "Club member"
+msgstr "Μέλος της ομάδας"

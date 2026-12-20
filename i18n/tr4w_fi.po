@@ -3073,10 +3073,11 @@ msgstr "Saatu RST"
 msgid "RST sent"
 msgstr "Lähetetty"
 
+# 2026-12-20: obsolete -- the .lfm caption is now assigned at run time from SEditQSOMemberNumber ('Member number', issue 486).
 #: tfrmeditqso.lbltenten.caption
 #, fuzzy
-msgid "Ten Ten Number"
-msgstr "Kymmenen kymmenen"
+#~ msgid "Ten Ten Number"
+#~ msgstr "Kymmenen kymmenen"
 
 #: tfrmeditqso.lblzone.caption
 #, fuzzy
@@ -14458,10 +14459,11 @@ msgstr "Radiota \"%s\" ei ole yhdistetty: tyypille \"%s\" ei voitu luoda ajuria 
 msgid "Member number:"
 msgstr ""
 
+#: uappstrings.seditqsomembernumber
 #: uappstrings.seditqsomymemberno
 #, fuzzy
 msgid "Member number"
-msgstr ""
+msgstr "Jäsennumero"
 
 #: uappstrings.stotalsmembermults
 #, fuzzy
@@ -14952,3 +14954,8 @@ msgstr "multtikertoimet"
 #, fuzzy
 msgid "speed wpm faster slower"
 msgstr "nopeus wpm nopeammin"
+
+#: uappstrings.seditqsorcvdisclubmember
+#, fuzzy
+msgid "Club member"
+msgstr "Klubin jäsen"

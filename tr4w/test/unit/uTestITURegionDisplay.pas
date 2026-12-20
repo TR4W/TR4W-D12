@@ -42,6 +42,8 @@ type
       procedure Test_ABlankNumberWithARegionIsNotRefused;
       procedure Test_ARRL10TotalsRowSaysRegions;
       procedure Test_EditQSOWritesEveryNumberBoxOnEveryLoad;
+      procedure Test_EditQSOHasAMemberNumberAndAClubMemberBox;
+      procedure Test_EditQSOLoadsAndSavesTheClubMember;
    public
       procedure RunAllTests; override;
    end;
@@ -322,6 +324,71 @@ begin
    CheckEquals(0, Pos('EditQSOSetInt(FLD_TENTENNUM', load), 'no conditional Ten Ten write');
 end;
 
+(* ISSUE 486, the received side of a club: the box captioned "Ten Ten
+   Number" is the worked station's MEMBER NUMBER (rcvd_member_no), captioned
+   from the catalogue; and the club member's mark it sent (log schema 17,
+   RcvdIsClubMember) is a check box beside it, in the general received
+   section -- not the Contest Specific group, not the our-station group. *)
+procedure TITURegionDisplayTests.Test_EditQSOHasAMemberNumberAndAClubMemberBox;
+var
+   form: TfrmEditQSO;
+begin
+   BeginTest('Test_EditQSOHasAMemberNumberAndAClubMemberBox');
+   form := TfrmEditQSO.Create(nil);
+   try
+      form.AssignReceivedCaptions;
+      CheckEquals(SEditQSOMemberNumber, string(form.lblTenTen.Caption),
+                  'the received number box is captioned Member number');
+      CheckEquals(SEditQSORcvdIsClubMember, string(form.chkRcvdIsClubMember.Caption),
+                  'the mark''s box is captioned from the catalogue');
+      CheckTrue(form.chkRcvdIsClubMember.Parent = form,
+                'the mark sits in the general received section');
+      CheckTrue(form.chkRcvdIsClubMember.Enabled,
+                'an input, not a greyed indicator');
+      CheckTrue(Assigned(form.chkRcvdIsClubMember.OnChange), 'a change arms Save');
+      CheckTrue(Abs(form.chkRcvdIsClubMember.Top - form.edtTenTen.Top) <= 8,
+                'on the member number''s row');
+      CheckTrue((form.chkXQSO.TabOrder < form.chkRcvdIsClubMember.TabOrder) and
+                (form.chkRcvdIsClubMember.TabOrder < form.btnDeliveries.TabOrder),
+                'Tab reaches it after X-QSO and before the buttons');
+   finally
+      form.Free;
+   end;
+end;
+
+(* THE LOAD SHOWS THE MARK AND THE SAVE READS IT BACK, before the points:
+   the PCC scores the mark (uContestPCC), so a save that read it after
+   CalculateQSOPoints would score the old value. With no form up the read
+   keeps the record's value. *)
+procedure TITURegionDisplayTests.Test_EditQSOLoadsAndSavesTheClubMember;
+var
+   lines: TStringList;
+   text: string;
+   readAt, pointsAt: integer;
+begin
+   BeginTest('Test_EditQSOLoadsAndSavesTheClubMember');
+
+   CheckTrue(EditQSOReadClubMember(True), 'no form: a member stays a member');
+   CheckFalse(EditQSOReadClubMember(False), 'no form: no mark stays none');
+
+   lines := TStringList.Create;
+   try
+      lines.LoadFromFile(AnsiString(ExpandFileName(ExtractFilePath(ParamStr(0)) +
+         '..' + PathDelim + '..' + PathDelim + 'src' + PathDelim + 'uEditQSO.pas')));
+      text := lines.Text;
+   finally
+      lines.Free;
+   end;
+
+   CheckTrue(Pos('EditQSOShowClubMember(EditableQSORXData.RcvdIsClubMember);', text) > 0,
+             'the load shows the mark on every QSO');
+   readAt := Pos('EditQSOReadClubMember(EditableQSORXData.RcvdIsClubMember);', text);
+   pointsAt := Pos('CalculateQSOPoints(EditableQSORXData, MyFactsAsSaved);', text);
+   CheckTrue(readAt > 0, 'the save reads the mark back');
+   CheckTrue(pointsAt > 0, 'the save''s points are found');
+   CheckTrue(readAt < pointsAt, 'and reads it before the points are worked out');
+end;
+
 procedure TITURegionDisplayTests.RunAllTests;
 begin
    Test_TheRegionColumnFollowsQTH;
@@ -332,6 +399,8 @@ begin
    Test_ABlankNumberWithARegionIsNotRefused;
    Test_ARRL10TotalsRowSaysRegions;
    Test_EditQSOWritesEveryNumberBoxOnEveryLoad;
+   Test_EditQSOHasAMemberNumberAndAClubMemberBox;
+   Test_EditQSOLoadsAndSavesTheClubMember;
 end;
 
 end.

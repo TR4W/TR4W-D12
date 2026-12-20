@@ -3446,10 +3446,11 @@ msgstr "RST erhalten"
 msgid "RST sent"
 msgstr "RST gesendet"
 
+# 2026-12-20: obsolete -- the .lfm caption is now assigned at run time from SEditQSOMemberNumber ('Member number', issue 486).
 #: tfrmeditqso.lbltenten.caption
 #, fuzzy
-msgid "Ten Ten Number"
-msgstr "Zehn Zehnerzahl"
+#~ msgid "Ten Ten Number"
+#~ msgstr "Zehn Zehnerzahl"
 
 #: tfrmeditqso.lblzone.caption
 #, fuzzy
@@ -14760,10 +14761,11 @@ msgstr "Funkgerät \"%s\" ist nicht verbunden: Für den Typ \"%s\" mit der Verbi
 msgid "Member number:"
 msgstr ""
 
+#: uappstrings.seditqsomembernumber
 #: uappstrings.seditqsomymemberno
 #, fuzzy
 msgid "Member number"
-msgstr ""
+msgstr "Mitgliedsnummer"
 
 #: uappstrings.stotalsmembermults
 #, fuzzy
@@ -15254,3 +15256,8 @@ msgstr "Multiplikatormultiplikatoren"
 #, fuzzy
 msgid "speed wpm faster slower"
 msgstr "Geschwindigkeit wpm schneller langsamer"
+
+#: uappstrings.seditqsorcvdisclubmember
+#, fuzzy
+msgid "Club member"
+msgstr "Clubmitglied"

@@ -3753,10 +3753,11 @@ msgstr "RST 수신"
 msgid "RST sent"
 msgstr "RST 전송"
 
+# 2026-12-20: obsolete -- the .lfm caption is now assigned at run time from SEditQSOMemberNumber ('Member number', issue 486).
 #: tfrmeditqso.lbltenten.caption
 #, fuzzy
-msgid "Ten Ten Number"
-msgstr "10 10 번호"
+#~ msgid "Ten Ten Number"
+#~ msgstr "10 10 번호"
 
 #: tfrmeditqso.lblzone.caption
 #, fuzzy
@@ -15163,10 +15164,11 @@ msgstr "무전기 \"%s\"이(가) 연결되지 않았습니다: 종류 \"%s\"에 
 msgid "Member number:"
 msgstr ""
 
+#: uappstrings.seditqsomembernumber
 #: uappstrings.seditqsomymemberno
 #, fuzzy
 msgid "Member number"
-msgstr ""
+msgstr "회원 번호"
 
 #: uappstrings.stotalsmembermults
 #, fuzzy
@@ -15659,3 +15661,8 @@ msgstr "mult 승수 승수"
 #, fuzzy
 msgid "speed wpm faster slower"
 msgstr "속도 wpm 빠른 감속기"
+
+#: uappstrings.seditqsorcvdisclubmember
+#, fuzzy
+msgid "Club member"
+msgstr "클럽 회원"

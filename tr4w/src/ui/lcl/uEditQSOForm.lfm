@@ -526,7 +526,7 @@ object frmEditQSO: TfrmEditQSO
     Top = 284
     Width = 90
     AutoSize = False
-    Caption = 'Ten Ten Number'
+    Caption = '(assigned at run time)'
     Layout = tlCenter
   end
   object edtTenTen: TEdit
@@ -537,6 +537,15 @@ object frmEditQSO: TfrmEditQSO
     MaxLength = 5
     NumbersOnly = True
     TabOrder = 21
+    OnChange = FieldChanged
+  end
+  object chkRcvdIsClubMember: TCheckBox
+    Left = 480
+    Height = 18
+    Top = 282
+    Width = 90
+    Caption = '(assigned at run time)'
+    TabOrder = 39
     OnChange = FieldChanged
   end
   object lblNumberSent: TLabel
@@ -621,7 +630,7 @@ object frmEditQSO: TfrmEditQSO
     Top = 330
     Width = 90
     Caption = '(assigned at run time)'
-    TabOrder = 39
+    TabOrder = 40
     Visible = False
     OnClick = btnDeliveriesClick
   end
@@ -635,7 +644,7 @@ object frmEditQSO: TfrmEditQSO
     Caption = '&Save'
     Default = True
     Enabled = False
-    TabOrder = 40
+    TabOrder = 41
     OnClick = btnSaveClick
   end
   object lblOperator: TLabel
@@ -671,7 +680,7 @@ object frmEditQSO: TfrmEditQSO
     Width = 90
     Cancel = True
     Caption = 'Cancel'
-    TabOrder = 41
+    TabOrder = 42
     OnClick = btnCancelClick
   end
   object grpContestSpecific: TGroupBox

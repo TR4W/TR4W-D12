@@ -3391,10 +3391,11 @@ msgstr ""
 msgid "RST sent"
 msgstr ""
 
+# 2026-12-20: obsolete -- the .lfm caption is now assigned at run time from SEditQSOMemberNumber ('Member number', issue 486).
 #: tfrmeditqso.lbltenten.caption
 #, fuzzy
-msgid "Ten Ten Number"
-msgstr ""
+#~ msgid "Ten Ten Number"
+#~ msgstr ""
 
 #: tfrmeditqso.lblzone.caption
 #, fuzzy
@@ -14415,6 +14416,7 @@ msgstr ""
 msgid "Member number:"
 msgstr ""
 
+#: uappstrings.seditqsomembernumber
 #: uappstrings.seditqsomymemberno
 #, fuzzy
 msgid "Member number"
@@ -14908,4 +14910,9 @@ msgstr ""
 #: uappstrings.sprefssearchgroupspeed
 #, fuzzy
 msgid "speed wpm faster slower"
+msgstr ""
+
+#: uappstrings.seditqsorcvdisclubmember
+#, fuzzy
+msgid "Club member"
 msgstr ""
