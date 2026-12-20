@@ -526,7 +526,22 @@ end;
   TWinControl.CreateWnd calls it from inside, BEFORE that VisualChange, so
   the cache there is still the windowless one and the clamp would read the
   old bottom (from the LCL source; not measured). The viewport only
-  (ShowNewestRow): the selection stays put. *)
+  (ShowNewestRow): the selection stays put.
+
+  THE REAL CLIENT MAY NOT EXIST YET EITHER (macOS CI, 2026-12-20). The scroll
+  here is right only where the widget set reports the bordered client by the
+  end of inherited CreateWnd -- Windows and gtk2. Cocoa does not: its handle
+  is a document view inside a manual scroll view inside a scroll host with a
+  bezel border (TCocoaWSCustomControl.CreateHandle), and the document view is
+  created at the whole bounds. The client shrinks when Cocoa lays the scroll
+  view out, and that reaches the LCL later as an LM_SIZE with unchanged
+  bounds (cocoacommoncallback's ClientResized) -> DoAdjustClientRectChange ->
+  Resize -> DoOnResize, with no DoSetBounds before it. So the scroll here
+  clamps to the windowless bottom (top row 10 against a 173 px client, the
+  newest row's bottom at 174), and DoOnResize must still know the view was
+  following. The verdict asked above is therefore carried into FWasAtEnd,
+  which is what DoOnResize reads. (Read from the Lazarus 4.8 Cocoa source;
+  not run on a Mac.) *)
 procedure TLogGrid.CreateWnd;
 var
    followEnd: boolean;
@@ -544,6 +559,8 @@ begin
       begin
       ShowNewestRow;
       end;
+
+   FWasAtEnd := followEnd;
 end;
 
 constructor TLogGrid.Create(aOwner: TComponent);
@@ -1151,7 +1168,17 @@ end;
 
   AFTER SizeColumns, DELIBERATELY: re-fitting the columns can add or remove the
   horizontal scrollbar, which changes how much height the rows have to sit in.
-  Scrolling first would aim at the wrong bottom. *)
+  Scrolling first would aim at the wrong bottom.
+
+  AND THE GRID'S MEASUREMENTS ARE BROUGHT UP TO DATE BEFORE THE SCROLL
+  (2026-12-20). TControl.ChangeBounds calls Resize BEFORE CheckOnChangeBounds,
+  and TCustomGrid.DoOnChangeBounds is where the grid re-measures itself, so at
+  this point MaxTopLeft -- the bottom ScrollToEnd clamps to -- still describes
+  the OLD client. A client-only change (Cocoa's late border, see CreateWnd)
+  reaches here with no bounds change at all and no re-measure coming.
+  SizeColumns re-measures only when a column width actually changes.
+  VisualChange is TCustomGrid's own protected re-measure; it is asked only
+  when there is a scroll to aim. *)
 procedure TLogGrid.DoOnResize;
 begin
    inherited DoOnResize;
@@ -1159,6 +1186,10 @@ begin
 
    if FWasAtEnd then
       begin
+      if FRecordCount > 0 then
+         begin
+         VisualChange;
+         end;
       ScrollToEnd;
       end;
 end;
