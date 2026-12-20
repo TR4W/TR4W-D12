@@ -1050,6 +1050,15 @@ begin
         // log); only the write-back is locked, so the poller never sees a
         // half-written record.  Only the main thread changes the list, so
         // entry i is still the one that was read.
+        (* THE DUPE FLAG IS ASKED OF THE LOG HERE TOO (issue 495). It used to be
+          set once, when the spot arrived, and after that only by a QSO logged
+          in this session. A spot saved in bandmap.bin by another contest's
+          session, or one that arrived before the log was the one now open,
+          came back with that session's answer -- not a dupe -- so a call
+          already worked showed on a map set to hide dupes, with the orange
+          backup M. One definition of "dupe", the log's, asked each time the
+          multiplier is. *)
+        Spot.FDupe := VisibleLog.CallIsADupe(Spot.FCall, Spot.FBand, Spot.FMode);
         VisibleLog.DetermineSpotMultStatus(Spot, Spot.FMult, Spot.FWorkedMult);
         (* A DUPE IS A DUPE, NOT A BACKUP (issue 12). *)
         if Spot.FDupe then
