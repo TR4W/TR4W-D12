@@ -1,0 +1,231 @@
+# THE CONTEST SPECIFIC BOXES EVERY CONTEST STATES -- issue 486, NY4I's
+# reading (a), 2026-12-20. TContestBase.ContestSpecificValues, pinned by
+# uTestContestSpecificStated. One line per registered contest:
+#    <id>: MEMBER CLUB REGION   (the boxes it shows, in that order)
+#    <id>: -                    (none: Edit QSO shows no Contest Specific group)
+# A non-empty line carries a '#' reason line above it. WRITTEN BY HAND:
+# never copy contest-specific-stated-actual.txt over this to clear a failure.
+
+7QP: -
+ALL-ASIAN-DX-CW: -
+ALL-ASIAN-DX-SSB: -
+ALL JA: -
+AP-SPRINT: -
+ARCI: -
+ARI-DX: -
+# ARRL-10: a maritime mobile sends its ITU region (RcvdITURegion, 2026-12-16).
+ARRL-10: REGION
+ARRL-DIGI: -
+ARRL-160: -
+ARRL-DX-CW: -
+ARRL-DX-SSB: -
+ARRL-SS-CW: -
+ARRL-SS-SSB: -
+ARRL-VHF-JAN: -
+ARRL-VHF-JUN: -
+ARRL-VHF-SEP: -
+ARIZONA QSO PARTY: -
+BALTIC: -
+BWQP: -
+CIS: -
+CALIFORNIA QSO PARTY: -
+COUNTY HUNTER: -
+CQ-160-CW: -
+CQ-160-SSB: -
+CQ-M: -
+CQ-VHF: -
+CQ-WPX-CW: -
+CQ-WPX-SSB: -
+CQ-WPX-RTTY: -
+CQ-WW-CW: -
+CQ-WW-SSB: -
+CROATIAN: -
+RF-CUP-CW: -
+RF-CUP-SSB: -
+RF-CUP-DIG: -
+URAL-CUP: -
+EU-SPRINT-SPRING-CW: -
+EUROPEAN HFC: -
+EUROPEAN VHF: -
+HF-TESLA: -
+ARRL-FD: -
+FISTS: -
+# FOC MARATHON: the exchange carries the FOC number (TenTenNum; issue 486).
+FOC MARATHON: MEMBER
+FLORIDA QSO PARTY: -
+GACW-WWSA-CW: -
+GAGARIN-CUP: -
+GENERAL QSO: -
+GRID LOC: -
+HA DX: -
+YUDX: -
+UKEI: -
+HELVETIA: -
+IARU-HF: -
+INTERNET SPRINT: -
+RSGB-IOTA: -
+JIDX-CW: -
+JIDX-SSB: -
+JA LONG PREFECT: -
+MONGOLIAN DX: -
+KCJ: -
+KIDS DAY: -
+KVP: -
+LABRE: -
+LZ DX: -
+MARCONI MEMORIAL: -
+MINITEST: -
+MINI80: -
+MINI40: -
+MICHIGAN QSO PARTY: -
+MINNESOTA QSO PARTY: -
+MISSOURI QSO PARTY: -
+NAQP-CW: -
+NAQP-SSB: -
+NAQP-RTTY: -
+NA-SPRINT-CW: -
+SSB-SPRINT: -
+NA-SPRINT-RTTY: -
+NCCC-SPRINT: -
+NEWEQP: -
+NC QSO PARTY: -
+NRAU-BALTIC-CW: -
+NRAU-BALTIC-SSB: -
+NZ FIELD DAY: -
+OCEANIA-DX-CW: -
+OCEANIA-DX-SSB: -
+OHIO QSO PARTY: -
+OK-OM DX CW: -
+RADIO-ONY: -
+OZCHR-TEAMS: -
+OZCHR: -
+PACC: -
+POTA: -
+QCWA: -
+QCWA GOLDEN: -
+CANADA WINTER: -
+RF-VHF-FD: -
+RAEM: -
+RDAC: -
+REGION 1 FIELD DAY: -
+REGION 1 FIELD DAY-RCC-CW: -
+REGION 1 FIELD DAY-RCC-SSB: -
+RF-CHAMP-CW: -
+RF-CHAMP-SSB: -
+AS-CHAMP: -
+RSGB-ROPOCO-CW: -
+RSGB-ROPOCO-SSB: -
+RSGB-160: -
+RDXC: -
+SAC-CW: -
+YBDX: -
+SAC-SSB: -
+SALMON RUN: -
+SOUTH AMERICAN WW: -
+SP DX: -
+STEW-PERRY: -
+# TEN TEN: its parser fills the Ten-Ten number (TenTenNum).
+TEN TEN: MEMBER
+TEXAS QSO PARTY: -
+TOEC: -
+R4W-CHAMP: -
+UBA-DX-CW: -
+UBA-DX-SSB: -
+UCG: -
+UKRAINE CHAMPIONSHIP: -
+UKRAINIAN: -
+DARC-WAEDC-CW: -
+DARC-WAEDC-SSB: -
+DARC-XMAS: -
+WAG: -
+WISCONSIN QSO PARTY: -
+WWL: -
+WW PMC: -
+XMAS: -
+YO-DX-HF: -
+SRR-JR: -
+RU3AX MEMORIAL: -
+LOCUST QSO PARTY: -
+ARKTIKA-SPRING: -
+UN DX: -
+NY-QSO-PARTY: -
+KING-OF-SPAIN-CW: -
+KING-OF-SPAIN-SSB: -
+WRTC: -
+TENNESSEE QSO PARTY: -
+COLORADO QSO PARTY: -
+R9W-UW9WK-MEMORIAL: -
+# PCC: the PCC scores the club member's mark (RcvdIsClubMember, log schema 17).
+PCC: CLUB
+RADIO-MEMORY: -
+DARC-10M: -
+REF-CW: -
+REF-SSB: -
+BLACK SEA CUP: -
+CQMM: -
+SA-SPRINT: -
+# CWOPS: the CWT exchange carries the member number (TenTenNum; issue 486).
+CWOPS: MEMBER
+OZHCR-VHF: -
+CANADA DAY: -
+CQ-WW-RTTY: -
+CWOPEN: -
+MAKROTHEN-RTTY: -
+EU-SPRINT-SPRING-SSB: -
+EU-SPRINT-AUTUMN-CW: -
+EU-SPRINT-AUTUMN-SSB: -
+ARRL-RTTY: -
+CQIR: -
+WWIH: -
+ALRS-UA1DZ-CUP: -
+WINTER FIELD DAY: -
+RADIO-YOC: -
+PA QSO PARTY: -
+IN QSO PARTY: -
+OK-OM DX SSB: -
+BATAVIA-FT8: -
+WWDIGI: -
+MWC: -
+IRTS: -
+EUDX: -
+BCQP: -
+VAQP: -
+YOTA: -
+IN7QPNE: -
+MST: -
+SST: -
+RTC: -
+IDAHO QSO PARTY: -
+DELAWARE QSO PARTY: -
+NE-QSO-PARTY: -
+AC-QSO-PARTY: -
+AL-QSO-PARTY: -
+AR-QSO-PARTY: -
+BARTG-RTTY: -
+BARTG-SPRINT: -
+CP-QSO-PARTY: -
+GA-QSO-PARTY: -
+HI-QSO-PARTY: -
+IA-QSO-PARTY: -
+IL-QSO-PARTY: -
+KS-QSO-PARTY: -
+KY-QSO-PARTY: -
+LA-QSO-PARTY: -
+# MCD-QSO-PARTY: the exchange carries the MCnnn member number (TenTenNum; issue 486).
+MCD-QSO-PARTY: MEMBER
+MS-QSO-PARTY: -
+ND-QSO-PARTY: -
+NH-QSO-PARTY: -
+NJ-QSO-PARTY: -
+NM-QSO-PARTY: -
+OK-QSO-PARTY: -
+ON-QSO-PARTY: -
+QC-QSO-PARTY: -
+RUS-WW-DIGI: -
+SC-QSO-PARTY: -
+SD-QSO-PARTY: -
+TR4W-TEST-FIXTURE: -
+URC-DX-RTTY: -
+VT-QSO-PARTY: -
+WRT: -
+WV-QSO-PARTY: -

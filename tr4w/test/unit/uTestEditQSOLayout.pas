@@ -64,6 +64,7 @@ uses
    Classes, SysUtils, Types, Forms, StdCtrls, DateTimePicker, VC,
    uLCLFormHelpers, uTestShowOffScreen,
    uQsoMyFacts,        (* TQsoMyFacts -- the our-station group's values *)
+   uContestBase,       (* TContestSpecificValue -- the Contest Specific boxes *)
    uContestRegistry;   (* ContestIdentity -- which values a contest uses *)
 
 const
@@ -219,33 +220,105 @@ begin
       end;
 end;
 
+(* ISSUE 486 STEP 4: the Contest Specific group holds only the boxes the
+   QSO's contest states, packed from the left, and is hidden when it states
+   none. Each case is laid out on the SAME reused form, in this order, so a
+   box that moves cell or hides between loads is checked too. *)
+const
+   SPECIFIC_CASE_COUNT = 6;
+
+procedure ShowSpecificCase(const aForm: TfrmEditQSO; const aCase: integer;
+                           out aName: string);
+begin
+   case aCase of
+      0:
+         begin
+         aName := 'every box';
+         aForm.ShowContestSpecificValues([csvMemberNumber, csvClubMember, csvITURegion]);
+         end;
+      1:
+         begin
+         aName := 'CWOPS (member number)';
+         aForm.ShowContestSpecificFor(ContestIdentity(CWOPS));
+         end;
+      2:
+         begin
+         aName := 'PCC (club mark)';
+         aForm.ShowContestSpecificFor(ContestIdentity(PCC));
+         end;
+      3:
+         begin
+         aName := 'ARRL 10 (region)';
+         aForm.ShowContestSpecificFor(ContestIdentity(ARRL10));
+         end;
+      4:
+         begin
+         aName := 'CQ WW (none)';
+         aForm.ShowContestSpecificFor(ContestIdentity(CQWWCW));
+         end;
+      else
+         begin
+         aName := 'no contest (nil)';
+         aForm.ShowContestSpecificFor(nil);
+         end;
+   end;
+end;
+
 procedure TEditQSOLayoutTests.RunLayoutChecks(const aFontSize: integer;
                           const aWhere: string);
 var
    form: TfrmEditQSO;
    first: string;
+   where: string;
+   caseName: string;
+   k: integer;
 begin
    form := MakeForm(aFontSize);
    try
-      WriteLn('  [EditQSO] ', aWhere, ': client ', form.ClientWidth, 'x',
-         form.ClientHeight, '  ', Bounds4(form.lblFrequency), '  ',
-         Bounds4(form.cboBand), '  ', Bounds4(form.dtpDateTime), '  ',
-         Bounds4(form.lblZone), '  ', Bounds4(form.btnCancel));
+      for k := 0 to SPECIFIC_CASE_COUNT - 1 do
+         begin
+         ShowSpecificCase(form, k, caseName);
+         form.FitLayout;
+         Application.ProcessMessages;
+         where := aWhere + ', ' + caseName;
 
-      CheckChildren(form, aWhere + ' form');
-      CheckChildren(form.grpMyStation, aWhere + ' our-station group');
-      CheckChildren(form.grpContestSpecific, aWhere + ' contest-specific group');
-      CheckFits(form, aWhere);
+         WriteLn('  [EditQSO] ', where, ': client ', form.ClientWidth, 'x',
+            form.ClientHeight, '  ', Bounds4(form.lblFrequency), '  ',
+            Bounds4(form.cboBand), '  ', Bounds4(form.dtpDateTime), '  ',
+            Bounds4(form.lblZone), '  ', Bounds4(form.btnCancel), '  ',
+            Bounds4(form.grpContestSpecific), '  ', Bounds4(form.grpMyStation));
 
-      (* The dialog is the problem's subject, so its buttons must be there. *)
-      CheckTrue(form.btnSave.Visible and form.btnCancel.Visible,
-         aWhere + ': Save and Cancel are shown');
+         CheckChildren(form, where + ' form');
+         CheckChildren(form.grpMyStation, where + ' our-station group');
+         CheckChildren(form.grpContestSpecific, where + ' contest-specific group');
+         CheckFits(form, where);
 
-      first := Snapshot(form);
-      form.FitLayout;
-      Application.ProcessMessages;
-      CheckEquals(first, Snapshot(form),
-         aWhere + ': a second layout moves nothing');
+         (* No stated box: no group, and the our-station group sits right
+            under the fields; otherwise the group sits above it. *)
+         if form.grpContestSpecific.Visible then
+            begin
+            CheckTrue(form.grpContestSpecific.Top + form.grpContestSpecific.Height <=
+                      form.grpMyStation.Top,
+                      where + ': the Contest Specific group sits above our station');
+            end
+         else
+            begin
+            (* btnCancel is in the last row of the fields. *)
+            CheckTrue(form.grpMyStation.Top <= form.btnCancel.Top + form.btnCancel.Height +
+                      form.Scale96ToForm(16),
+                      where + ': with no group, our station hangs from the fields');
+            end;
+
+         (* The dialog is the problem's subject, so its buttons must be there. *)
+         CheckTrue(form.btnSave.Visible and form.btnCancel.Visible,
+            where + ': Save and Cancel are shown');
+
+         first := Snapshot(form);
+         form.FitLayout;
+         Application.ProcessMessages;
+         CheckEquals(first, Snapshot(form),
+            where + ': a second layout moves nothing');
+         end;
    finally
       form.Free;
    end;

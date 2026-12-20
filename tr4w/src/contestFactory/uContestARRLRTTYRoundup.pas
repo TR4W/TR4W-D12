@@ -161,6 +161,8 @@ type
    public
       (* THE LOG GRID'S COLUMNS -- see TContestBase.LogColumns. *)
       function LogColumns: TLogColumnSet; override;
+      (* EDIT QSO'S CONTEST SPECIFIC BOXES -- see TContestBase.ContestSpecificValues. *)
+      function ContestSpecificValues: TContestSpecificValues; override;
    public
       (* ITS BANDS AND ITS MODE -- Q98 (design 8.2v). The sponsor's rules
          (docs/ContestRules/ARRL/RTTY-RU-Rules.pdf, version 3.0b), 2.1: "Use
@@ -458,6 +460,13 @@ end;
 function TContestARRLRTTYRoundup.LogColumns: TLogColumnSet;
 begin
    Result := LOG_COLUMNS_ALWAYS_SHOWN + [logColNumberReceive, logColDXMult, logColQTH];
+end;
+
+(* EDIT QSO'S CONTEST SPECIFIC BOXES -- see
+   TContestBase.ContestSpecificValues (issue 486). None: this contest names no such value. *)
+function TContestARRLRTTYRoundup.ContestSpecificValues: TContestSpecificValues;
+begin
+   Result := [];
 end;
 
 function TContestARRLRTTYRoundup.UsesBand(aBand: BandType): boolean;

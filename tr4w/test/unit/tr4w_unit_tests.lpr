@@ -1089,6 +1089,10 @@ uTestContestFileKind       in 'uTestContestFileKind.pas',
       2026-12-15): the worklist, the invariants and the exhaustive pin
       against fixtures/log-columns-stated.txt. *)
    uTestLogColumnsStated in 'uTestLogColumnsStated.pas',
+   (* EVERY CONTEST STATES ITS EDIT QSO CONTEST SPECIFIC BOXES (issue 486,
+      2026-12-20): the worklist and the exhaustive pin against
+      fixtures/contest-specific-stated.txt. *)
+   uTestContestSpecificStated in 'uTestContestSpecificStated.pas',
    (* POTA as a contest class (design Q6, 2026-10-13). *)
    uTestContestPOTA     in 'uTestContestPOTA.pas',
    (* Q62: the CTY entity -> ADIF DXCC table, held to the shipped cty.dat. *)
@@ -1459,6 +1463,7 @@ begin
    RegisterSuite(TExchangeKindReadersTests.Create('ExchangeKindReaders'));
    RegisterSuite(TLogColumnsDumpTests.Create('LogColumnsDump'));
    RegisterSuite(TLogColumnsStatedTests.Create('LogColumnsStated'));
+   RegisterSuite(TContestSpecificStatedTests.Create('ContestSpecificStated'));
    RegisterSuite(TContestPOTATests.Create('ContestPOTA'));
    RegisterSuite(TDXCCEntitiesTests.Create('DXCCEntities'));
    RegisterSuite(TContestDelawareQPTests.Create('ContestDelawareQP'));

@@ -66,6 +66,8 @@ type
       (* The log grid's columns and the New Contest dialog's
          CATEGORY-MODE -- stated by the contest (NY4I, 2026-12-15). *)
       function LogColumns: TLogColumnSet; override;
+      (* EDIT QSO'S CONTEST SPECIFIC BOXES -- see TContestBase.ContestSpecificValues. *)
+      function ContestSpecificValues: TContestSpecificValues; override;
       function DefaultCategoryMode: tCategoryMode; override;
    protected
       (* PROTECTED, MATCHING THE BASE -- callers use the properties,
@@ -652,6 +654,13 @@ begin
    Result := LOG_COLUMNS_ALWAYS_SHOWN + [logColZoneMult,
                                          logColPrefixMult,
                                          logColQTH];
+end;
+
+(* EDIT QSO'S CONTEST SPECIFIC BOXES -- see
+   TContestBase.ContestSpecificValues (issue 486). None: this contest names no such value. *)
+function TContestGagarinCup.ContestSpecificValues: TContestSpecificValues;
+begin
+   Result := [];
 end;
 
 (* THE NEW CONTEST DIALOG'S CATEGORY-MODE -- see

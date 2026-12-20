@@ -1530,6 +1530,25 @@ the target shape, the M-step migration order and the open questions.
   state `UsesMode` just to get a mode -- it makes the other modes X-QSOs. A
   blank saved CATEGORY-MODE is `cmUNSET`, which the Salmon Run's W7DX
   single-mode bonus reads as "no bonus". `docs/LOG_COLUMNS_DESIGN.md`.
+- **EVERY CONTEST STATES ITS EDIT QSO CONTEST SPECIFIC BOXES, AND THE BASE HAS
+  NO ANSWER (issue 486 step 4, NY4I's reading (a), 2026-12-20).** Public
+  virtual `ContestSpecificValues: TContestSpecificValues` (members
+  `csvMemberNumber` = TenTenNum, `csvClubMember` = RcvdIsClubMember,
+  `csvITURegion` = RcvdITURegion); the base RAISES `EContestNotStated`.
+  Every contest states it beside its `LogColumns`, `[]` included (a family
+  base's `[]` covers its members: the ARRL DX, ARRL SS, CQ WPX, CQ WW and
+  NRAU-Baltic CW/phone pairs). Non-empty today: CWOPS, FOC MARATHON,
+  MCD-QSO-PARTY and TEN TEN `[csvMemberNumber]`, PCC `[csvClubMember]`,
+  ARRL-10 `[csvITURegion]`. Edit QSO asks the QSO's own contest through the
+  nil-safe `ContestShowsSpecificValue` and shows only those boxes. A contest
+  whose exchange carries a member number in ANOTHER field (FISTS and QRP
+  ARCI in Power) states `[]` until that number moves to TenTenNum, as the
+  CWT's and FOC's did. The unit tests' own registered contest
+  (`test/unit/uContestTestFixture`, TR4W-TEST-FIXTURE) states `[]` too: the
+  walk reaches it. Gate: `uTestContestSpecificStated` (worklist + the
+  hand-written `test/unit/fixtures/contest-specific-stated.txt`, one line
+  per contest, `#` reason above a non-empty one; never copy the `-actual`
+  file over it).
 - **A CALL HISTORY FILE'S PREFILL IS THE CONTEST'S (2026-11-07, NY4I, for
   Sweepstakes).** `TContestBase.CallHistoryFields: TCallHistoryFields`
   (base `nil` = reads no file) names the N1MM call-history fields a row

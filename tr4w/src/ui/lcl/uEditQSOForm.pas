@@ -109,10 +109,11 @@ type
       chkInhibitMults, chkDupe, chkDeleted, chkSAP, chkXQSO: TCheckBox;
 
     // THE CLUB MEMBER'S MARK THE WORKED STATION SENT (log schema 17,
-    // ContestExchange.RcvdIsClubMember; the PCC's M or /M; issue 486). Beside
-    // the member number it belongs with, in the indicator column of that row.
-    // An INPUT, read back by the save. NOT in EDITQSO_FIELDS: read and written
-    // BY NAME, through EditQSOShowClubMember / EditQSOReadClubMember.
+    // ContestExchange.RcvdIsClubMember; the PCC's M or /M; issue 486). In the
+    // Contest Specific group (grpContestSpecific, below), shown only where the
+    // QSO's contest states it. An INPUT, read back by the save. NOT in
+    // EDITQSO_FIELDS: read and written BY NAME, through EditQSOShowClubMember /
+    // EditQSOReadClubMember.
     chkRcvdIsClubMember: TCheckBox;
 
     dtpDateTime: TDateTimePicker;
@@ -153,12 +154,19 @@ type
     // THE CONTEST-SPECIFIC VALUES OF THE QSO (2026-12-16, NY4I: "a frame of
     // the edit QSO dialog titled Contest Specific"). Each is a value that
     // belongs to one contest's exchange and has no box above; a new one is a
-    // label and a box in this group and a row in FitLayout's grid for it.
+    // label and a box in this group, a member of uContestBase's
+    // TContestSpecificValue, and a cell in FitLayout's grid for it.
     // Read and written BY NAME, as the our-station group is.
+    //
+    // A BOX IS SHOWN ONLY WHERE THE QSO'S OWN CONTEST STATES IT (issue 486,
+    // NY4I's reading (a), 2026-12-20: TContestBase.ContestSpecificValues);
+    // the group is hidden when it states none. Set both ways on every load
+    // (ShowContestSpecificFor); a hidden box is never read back.
+    //   Member number (lblTenTen / edtTenTen, names kept for the id table
+    //   and the translator): ContestExchange.TenTenNum, rcvd_member_no.
     //   Region: the ITU region a maritime mobile sends in ARRL 10 Meter
-    //   (ContestExchange.RcvdITURegion; '' is 0, none). Shown and editable
-    //   for every QSO, as Chapter and Member number are: no contest fact
-    //   says which contests take one.
+    //   (ContestExchange.RcvdITURegion; '' is 0, none).
+    //   Club member: chkRcvdIsClubMember, above.
     grpContestSpecific: TGroupBox;
     lblITURegion: TLabel;
     edtITURegion: TEdit;
@@ -223,6 +231,18 @@ type
        Called by HandleShow before FitLayout, which measures them; public for
        the test, which calls it on a form it built and never showed. *)
     procedure AssignReceivedCaptions;
+    (* THE CONTEST SPECIFIC BOXES aValues NAMES, shown; every other one
+       hidden, and the group hidden when aValues is empty (issue 486). Both
+       ways, every load: the form is reused. Public for the tests, which
+       drive each set on a form shown off screen. *)
+    procedure ShowContestSpecificValues(const aValues: TContestSpecificValues);
+    (* The same, for what aContest states (ContestShowsSpecificValue; nil
+       shows none). The load passes the QSO's OWN contest. *)
+    procedure ShowContestSpecificFor(aContest: TContestBase);
+    (* IS aValue's BOX SHOWN? -- the box's own Visible flag, which
+       ShowContestSpecificValues sets. The save asks it: a hidden box is
+       never read back. *)
+    function SpecificValueShown(const aValue: TContestSpecificValue): boolean;
   private
     (* The .lfm's label (as translated) and length of the zone box, taken the
        first time ShowZoneBoxFor runs, before anything changed them. *)
@@ -365,11 +385,20 @@ procedure EditQSOShowITURegion(const aRegion: byte);
 function  EditQSOReadITURegion(const aShown: byte; out aRegion: byte): boolean;
 
 // THE CLUB MEMBER'S MARK THE QSO RECEIVED (ContestExchange.RcvdIsClubMember,
-// issue 486), the check box beside the member number. Show: set on every load,
-// both ways, because the form is reused. Read: aShown (the record's value)
-// when the form is not up, else the box. Both by name.
+// issue 486), the check box in the Contest Specific group. Show: set on every
+// load, both ways, because the form is reused. Read: aShown (the record's
+// value) when the form is not up or the box is hidden, else the box. Both by
+// name.
 procedure EditQSOShowClubMember(const aIsMember: boolean);
 function  EditQSOReadClubMember(const aShown: boolean): boolean;
+
+// THE CONTEST SPECIFIC BOXES FOR THE QSO'S OWN CONTEST (issue 486) --
+// TfrmEditQSO.ShowContestSpecificFor on the open form; a no-op when the form
+// is not up. The load passes nil for a QSO whose contest has no class.
+procedure EditQSOShowContestSpecific(aContest: TContestBase);
+// IS aValue's BOX SHOWN? False when the form is not up. The save reads a
+// contest-specific box only when it is: a hidden box keeps the loaded value.
+function  EditQSOShowsSpecificValue(const aValue: TContestSpecificValue): boolean;
 
 // THE REGION BOX'S RULE, pure: '' and '0' are no region (0), '1'..'3' are
 // that region, anything else is refused (False, aRegion 0). Surrounding
@@ -984,10 +1013,11 @@ end;
 
 function EditQSOReadITURegion(const aShown: byte; out aRegion: byte): boolean;
 begin
-   (* No form: the record's own value, never a 0 that would erase it. *)
+   (* No form, or the box hidden (the QSO's contest states no region): the
+      record's own value, never a 0 that would erase it. *)
    aRegion := aShown;
    Result := True;
-   if frmEditQSO <> nil then
+   if EditQSOShowsSpecificValue(csvITURegion) then
       begin
       Result := EditedITURegion(frmEditQSO.edtITURegion.Text, aRegion);
       end;
@@ -1005,11 +1035,76 @@ end;
 
 function EditQSOReadClubMember(const aShown: boolean): boolean;
 begin
-   (* No form: the record's own value, never a False that would erase it. *)
+   (* No form, or the box hidden (the QSO's contest states no mark): the
+      record's own value, never a False that would erase it. *)
    Result := aShown;
-   if frmEditQSO <> nil then
+   if EditQSOShowsSpecificValue(csvClubMember) then
       begin
       Result := frmEditQSO.chkRcvdIsClubMember.Checked;
+      end;
+end;
+
+procedure TfrmEditQSO.ShowContestSpecificValues(const aValues: TContestSpecificValues);
+begin
+   lblTenTen.Visible := csvMemberNumber in aValues;
+   edtTenTen.Visible := csvMemberNumber in aValues;
+   chkRcvdIsClubMember.Visible := csvClubMember in aValues;
+   lblITURegion.Visible := csvITURegion in aValues;
+   edtITURegion.Visible := csvITURegion in aValues;
+   grpContestSpecific.Visible := aValues <> [];
+end;
+
+procedure TfrmEditQSO.ShowContestSpecificFor(aContest: TContestBase);
+var
+   values: TContestSpecificValues;
+   v: TContestSpecificValue;
+begin
+   values := [];
+   for v := Low(TContestSpecificValue) to High(TContestSpecificValue) do
+      begin
+      if ContestShowsSpecificValue(aContest, v) then
+         begin
+         Include(values, v);
+         end;
+      end;
+   ShowContestSpecificValues(values);
+end;
+
+function TfrmEditQSO.SpecificValueShown(const aValue: TContestSpecificValue): boolean;
+begin
+   (* The control's OWN flag, never IsVisible: a form that is hidden and
+      reused (caHide) still holds what the last load decided. *)
+   Result := False;
+   case aValue of
+      csvMemberNumber:
+         begin
+         Result := edtTenTen.Visible;
+         end;
+      csvClubMember:
+         begin
+         Result := chkRcvdIsClubMember.Visible;
+         end;
+      csvITURegion:
+         begin
+         Result := edtITURegion.Visible;
+         end;
+   end;
+end;
+
+procedure EditQSOShowContestSpecific(aContest: TContestBase);
+begin
+   if frmEditQSO <> nil then
+      begin
+      frmEditQSO.ShowContestSpecificFor(aContest);
+      end;
+end;
+
+function EditQSOShowsSpecificValue(const aValue: TContestSpecificValue): boolean;
+begin
+   Result := False;
+   if frmEditQSO <> nil then
+      begin
+      Result := frmEditQSO.SpecificValueShown(aValue);
       end;
 end;
 
@@ -1260,6 +1355,9 @@ var
   fields, mine, specific: TFieldGrid;
   oldW, oldH, centreX, centreY, groupNeed, frameW, frameH: integer;
   specificNeed, specificFrameW, specificFrameH: integer;
+  specificShown: boolean;
+  specificRow: array[0..7] of TControl;
+  n, i, myStationTop: integer;
   widths: string;
 begin
    oldW := Width;
@@ -1284,7 +1382,9 @@ begin
       fields.AddRow([lblAge,        edtAge,            lblPower,       edtPower,         chkDeleted]);
       fields.AddRow([lblChapter,    edtChapter,        lblPrecedence,  edtPrecedence,    chkSAP]);
       fields.AddRow([lblCheck,      edtCheck,          lblPrefecture,  edtPrefecture,    chkXQSO]);
-      fields.AddRow([lblClass,      edtClass,          lblTenTen,      edtTenTen,        chkRcvdIsClubMember]);
+      (* The member number and the club member's mark left this row for the
+         Contest Specific group (issue 486, reading (a)). *)
+      fields.AddRow([lblClass,      edtClass,          nil,            nil,              nil]);
       fields.AddRow([lblNumberSent, edtNumberSent,     lblRSTSent,     edtRSTSent,       nil]);
       (* The deliveries button sits in the indicator column above Save. It is
          measured whether or not it is shown, so a QSO with deliveries and one
@@ -1324,14 +1424,58 @@ begin
                    Px(2), Px(DROPDOWN_CHROME_96));
       mine.Place(Px(4), Px(28), Px(4), Px(17));
 
-      (* CONTEST SPECIFIC: the our-station group's columns, floors and gaps,
-         so a value added later takes the next cell of the same grid. One
-         row today, the region. *)
-      specific.AddRow([lblITURegion, edtITURegion, nil, nil, nil, nil, nil, nil]);
-      specific.Measure(Px(6), [Px(52), Px(76), Px(52), Px(76), Px(52), Px(76), Px(52), Px(76)],
-                       [0, Px(2), Px(10), Px(2), Px(10), Px(2), Px(10), Px(2)],
-                       Px(2), Px(DROPDOWN_CHROME_96));
-      specific.Place(Px(4), Px(28), Px(4), Px(17));
+      (* CONTEST SPECIFIC: the our-station group's columns, floors and gaps.
+         ONLY THE BOXES THE QSO'S CONTEST STATES are laid out (issue 486):
+         they are packed from the left, member number, region, then the
+         club member's mark, so a contest that states one box does not show
+         it after empty cells. A hidden box is not measured. TFieldGrid
+         itself measures every cell it holds, on purpose (btnDeliveries is
+         measured hidden), so the skip is made here, by not adding a hidden
+         box. A box can change cell between loads (the form is reused), so
+         the MinWidth an earlier Place left on it is cleared first. *)
+      specificShown := grpContestSpecific.Visible;
+      specificNeed := 0;
+      specificFrameW := 0;
+      specificFrameH := 0;
+      if specificShown then
+         begin
+         for i := 0 to High(specificRow) do
+            begin
+            specificRow[i] := nil;
+            end;
+         n := 0;
+         if edtTenTen.Visible then
+            begin
+            specificRow[n] := lblTenTen;
+            specificRow[n + 1] := edtTenTen;
+            n := n + 2;
+            end;
+         if edtITURegion.Visible then
+            begin
+            specificRow[n] := lblITURegion;
+            specificRow[n + 1] := edtITURegion;
+            n := n + 2;
+            end;
+         if chkRcvdIsClubMember.Visible then
+            begin
+            specificRow[n] := chkRcvdIsClubMember;
+            end;
+         edtTenTen.Constraints.MinWidth := 0;
+         edtITURegion.Constraints.MinWidth := 0;
+         chkRcvdIsClubMember.Constraints.MinWidth := 0;
+
+         specific.AddRow(specificRow);
+         specific.Measure(Px(6), [Px(52), Px(76), Px(52), Px(76), Px(52), Px(76), Px(52), Px(76)],
+                          [0, Px(2), Px(10), Px(2), Px(10), Px(2), Px(10), Px(2)],
+                          Px(2), Px(DROPDOWN_CHROME_96));
+         specific.Place(Px(4), Px(28), Px(4), Px(17));
+
+         specificFrameW := grpContestSpecific.Width - grpContestSpecific.ClientWidth;
+         specificFrameH := grpContestSpecific.Height - grpContestSpecific.ClientHeight;
+         specificNeed := Max(specific.Right + Px(6),
+                             TextWidthInFont(grpContestSpecific.Font, grpContestSpecific.Caption) + Px(16)) +
+                         specificFrameW;
+         end;
 
       (* The group's frame, read from the group as it is now: the caption band
          and borders differ by widget set. *)
@@ -1341,18 +1485,19 @@ begin
                        TextWidthInFont(grpMyStation.Font, grpMyStation.Caption) + Px(16)) +
                    frameW;
 
-      specificFrameW := grpContestSpecific.Width - grpContestSpecific.ClientWidth;
-      specificFrameH := grpContestSpecific.Height - grpContestSpecific.ClientHeight;
-      specificNeed := Max(specific.Right + Px(6),
-                          TextWidthInFont(grpContestSpecific.Font, grpContestSpecific.Caption) + Px(16)) +
-                      specificFrameW;
-
       ClientWidth := Max(fields.Right + Px(11),
                          Px(8) + Max(groupNeed, specificNeed) + Px(8));
 
-      grpContestSpecific.SetBounds(Px(8), fields.Bottom + Px(8), ClientWidth - Px(16),
-                                   specific.Bottom + Px(9) + specificFrameH);
-      grpMyStation.SetBounds(Px(8), grpContestSpecific.Top + grpContestSpecific.Height + Px(8),
+      (* No stated box: no group, and the our-station group hangs from the
+         fields, as it did before the group existed. *)
+      myStationTop := fields.Bottom + Px(8);
+      if specificShown then
+         begin
+         grpContestSpecific.SetBounds(Px(8), fields.Bottom + Px(8), ClientWidth - Px(16),
+                                      specific.Bottom + Px(9) + specificFrameH);
+         myStationTop := grpContestSpecific.Top + grpContestSpecific.Height + Px(8);
+         end;
+      grpMyStation.SetBounds(Px(8), myStationTop,
                              ClientWidth - Px(16), mine.Bottom + Px(9) + frameH);
       FitHeightToContent;
 

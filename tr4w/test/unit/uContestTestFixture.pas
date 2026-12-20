@@ -99,6 +99,9 @@ type
          received serial; CW and phone, so the operator chooses. *)
       function LogColumns: TLogColumnSet; override;
       function DefaultCategoryMode: tCategoryMode; override;
+      (* EDIT QSO'S CONTEST SPECIFIC BOXES -- stated by every contest (issue
+         486; uTestContestSpecificStated): none. *)
+      function ContestSpecificValues: TContestSpecificValues; override;
    end;
 
 implementation
@@ -232,6 +235,12 @@ end;
 function TContestTestFixture.LogColumns: TLogColumnSet;
 begin
    Result := LOG_COLUMNS_ALWAYS_SHOWN + [logColNumberReceive];
+end;
+
+(* None: the fixture's exchange is RST and a serial. *)
+function TContestTestFixture.ContestSpecificValues: TContestSpecificValues;
+begin
+   Result := [];
 end;
 
 (* CW and phone: two modes, so the blank -- the operator chooses. *)

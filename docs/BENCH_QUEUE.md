@@ -52,6 +52,12 @@ The private `LUCONSZ.TTF` ("Lucida Console SZ") is gone: it shipped nowhere, so 
 
 - [ ] **gtk2 and cocoa.** The call and exchange fields and the QSO number are DejaVu Sans Mono (Linux) / Menlo (macOS), bold, and the text still fits its box at every WINDOW SIZE. Before this they asked for 'Lucida Console', which those systems substitute.
 
+## Added 2026-12-20 -- EDIT QSO'S STATED CONTEST SPECIFIC GROUP (issue 486 step 4; lcl-ui)
+
+Built and unit-tested (`uTestContestSpecificStated`, `uTestITURegionDisplay`, `uTestEditQSOLayout`); NOT SEEN ON SCREEN.
+
+- [ ] **Each contest shows only its own boxes.** Edit QSO on a CWT, FOC Marathon, Marconi Club or Ten-Ten QSO: the Contest Specific group holds Member number alone. A PCC QSO: the Club member box alone. An ARRL 10 QSO: Region alone. Any other contest (CQ WW): no Contest Specific group, the Our station group sits right under the fields, and the window is shorter. Open a CWT QSO, then a CQ WW QSO, then an ARRL 10 QSO in turn: no box is left over from the previous one, nothing overlaps, and the window resizes each time. Edit and save a CQ WW QSO: its member number, club mark and region are unchanged in the log.
+
 ## Added 2026-12-19 -- WINDOWS OPEN INSIDE THE WORK AREA (issue 492, 465, 483; lcl-ui)
 
 Built and unit-tested (`uTestWindowSnap`, 5 new cases); NOT SEEN ON SCREEN until the GUI VM retest below passes.

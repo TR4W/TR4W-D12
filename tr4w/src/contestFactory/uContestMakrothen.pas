@@ -81,6 +81,8 @@ type
          the ContestsArray row quoted above. *)
    public
       function LogColumns: TLogColumnSet; override;
+      (* EDIT QSO'S CONTEST SPECIFIC BOXES -- see TContestBase.ContestSpecificValues. *)
+      function ContestSpecificValues: TContestSpecificValues; override;
       function DefaultCategoryMode: tCategoryMode; override;
    protected
       function GetDisplayName: string; override;
@@ -365,6 +367,13 @@ end;
 function TContestMakrothen.LogColumns: TLogColumnSet;
 begin
    Result := LOG_COLUMNS_ALWAYS_SHOWN + [logColQTH];
+end;
+
+(* EDIT QSO'S CONTEST SPECIFIC BOXES -- see
+   TContestBase.ContestSpecificValues (issue 486). None: this contest names no such value. *)
+function TContestMakrothen.ContestSpecificValues: TContestSpecificValues;
+begin
+   Result := [];
 end;
 
 initialization

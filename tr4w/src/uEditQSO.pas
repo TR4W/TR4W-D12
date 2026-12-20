@@ -509,8 +509,24 @@ begin
    EditQSOSetText(FLD_PREFECTURE, EditQSOOptionalNumberText(EditableQSORXData.Prefecture, MAXBYTE));
    EditQSOSetText(FLD_TENTENNUM,  EditQSOOptionalNumberText(EditableQSORXData.TenTenNum, MAXWORD));
 
-   (* THE CLUB MEMBER'S MARK (log schema 17, issue 486), beside the member
-     number. Set both ways: the form is reused. *)
+   (* THE CONTEST SPECIFIC BOXES (issue 486, NY4I's reading (a)): the member
+     number, the club member's mark and the region are shown only where the
+     QSO's OWN contest states them (TContestBase.ContestSpecificValues),
+     both ways on every load -- the form is reused. A QSO whose contest has
+     no class is no contest: nil, no box (its identity would be a plain
+     TContestBase, which states nothing and raises). The values are still
+     written into every box below: the save reads only a SHOWN one. *)
+   if ContestClassFor(EditableQSORXData.ceContest) <> nil then
+      begin
+      EditQSOShowContestSpecific(ContestIdentity(EditableQSORXData.ceContest));
+      end
+   else
+      begin
+      EditQSOShowContestSpecific(nil);
+      end;
+
+   (* THE CLUB MEMBER'S MARK (log schema 17, issue 486), in the Contest
+     Specific group. Set both ways: the form is reused. *)
    EditQSOShowClubMember(EditableQSORXData.RcvdIsClubMember);
 
    (* THE ITU REGION, in the Contest Specific group (2026-12-16): its own
@@ -919,10 +935,16 @@ begin
      end;
 
   {TenTenNum}
-  TempWord := Word(EditQSOGetInt(FLD_TENTENNUM, lpTranslated));
-  if lpTranslated then
+  (* THE MEMBER NUMBER, read only when its box is SHOWN (issue 486): in a
+    contest that states no member number the box is hidden, and the record
+    keeps the value it was loaded with. *)
+  if EditQSOShowsSpecificValue(csvMemberNumber) then
      begin
-     EditableQSORXData.TenTenNum := TempWord;
+     TempWord := Word(EditQSOGetInt(FLD_TENTENNUM, lpTranslated));
+     if lpTranslated then
+        begin
+        EditableQSORXData.TenTenNum := TempWord;
+        end;
      end;
 
   {RSTSent}

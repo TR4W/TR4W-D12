@@ -112,6 +112,8 @@ type
       (* THE LOG GRID'S COLUMNS -- see TContestBase.LogColumns
          (2026-12-15). *)
       function LogColumns: TLogColumnSet; override;
+      (* EDIT QSO'S CONTEST SPECIFIC BOXES -- see TContestBase.ContestSpecificValues. *)
+      function ContestSpecificValues: TContestSpecificValues; override;
       (* THE NEW CONTEST DIALOG'S CATEGORY-MODE -- see
          TContestBase.DefaultCategoryMode (2026-12-15). *)
       function DefaultCategoryMode: tCategoryMode; override;
@@ -283,6 +285,13 @@ end;
 function TContestR9WUW9WKMemorial.LogColumns: TLogColumnSet;
 begin
    Result := LOG_COLUMNS_ALWAYS_SHOWN + [logColNumberReceive, logColZoneMult];
+end;
+
+(* EDIT QSO'S CONTEST SPECIFIC BOXES -- see
+   TContestBase.ContestSpecificValues (issue 486). None: this contest names no such value. *)
+function TContestR9WUW9WKMemorial.ContestSpecificValues: TContestSpecificValues;
+begin
+   Result := [];
 end;
 
 (* THE NEW CONTEST DIALOG'S CATEGORY-MODE -- NY4I, 2026-12-15: every contest

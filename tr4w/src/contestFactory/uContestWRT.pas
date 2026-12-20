@@ -114,6 +114,8 @@ type
    public
       (* LOG COLUMNS AND CATEGORY-MODE -- see TContestBase. *)
       function LogColumns: TLogColumnSet; override;
+      (* EDIT QSO'S CONTEST SPECIFIC BOXES -- see TContestBase.ContestSpecificValues. *)
+      function ContestSpecificValues: TContestSpecificValues; override;
       function DefaultCategoryMode: tCategoryMode; override;
    protected
       function GetDisplayName: string; override;
@@ -429,6 +431,13 @@ end;
 function TContestWRT.LogColumns: TLogColumnSet;
 begin
    Result := LOG_COLUMNS_ALWAYS_SHOWN + [logColName, logColQTH];
+end;
+
+(* EDIT QSO'S CONTEST SPECIFIC BOXES -- see
+   TContestBase.ContestSpecificValues (issue 486). None: this contest names no such value. *)
+function TContestWRT.ContestSpecificValues: TContestSpecificValues;
+begin
+   Result := [];
 end;
 
 (* THE NEW CONTEST DIALOG'S CATEGORY-MODE -- see

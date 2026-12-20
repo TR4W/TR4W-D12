@@ -70,6 +70,8 @@ type
    public
       (* LOG COLUMNS AND CATEGORY-MODE -- see TContestBase. *)
       function LogColumns: TLogColumnSet; override;
+      (* EDIT QSO'S CONTEST SPECIFIC BOXES -- see TContestBase.ContestSpecificValues. *)
+      function ContestSpecificValues: TContestSpecificValues; override;
       function DefaultCategoryMode: tCategoryMode; override;
    protected
       (* PROTECTED, MATCHING THE BASE -- callers use the properties,
@@ -240,6 +242,13 @@ end;
 function TContestTenTen.LogColumns: TLogColumnSet;
 begin
    Result := LOG_COLUMNS_ALWAYS_SHOWN + [logColName, logColQTH, logColMemberNumber];
+end;
+
+(* EDIT QSO'S CONTEST SPECIFIC BOXES -- see
+   TContestBase.ContestSpecificValues (issue 486). The Ten-Ten number its parser fills (TenTenNum). *)
+function TContestTenTen.ContestSpecificValues: TContestSpecificValues;
+begin
+   Result := [csvMemberNumber];
 end;
 
 (* THE NEW CONTEST DIALOG'S CATEGORY-MODE -- see

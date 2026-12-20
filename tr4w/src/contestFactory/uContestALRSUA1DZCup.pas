@@ -145,6 +145,8 @@ type
    public
       (* THE LOG GRID'S COLUMNS -- see TContestBase.LogColumns. *)
       function LogColumns: TLogColumnSet; override;
+      (* EDIT QSO'S CONTEST SPECIFIC BOXES -- see TContestBase.ContestSpecificValues. *)
+      function ContestSpecificValues: TContestSpecificValues; override;
       (* THE NEW CONTEST DIALOG'S CATEGORY-MODE -- see
          TContestBase.DefaultCategoryMode. *)
       function DefaultCategoryMode: tCategoryMode; override;
@@ -564,6 +566,13 @@ begin
       begin
       Include(Result, logColDXMult);
       end;
+end;
+
+(* EDIT QSO'S CONTEST SPECIFIC BOXES -- see
+   TContestBase.ContestSpecificValues (issue 486). None: this contest names no such value. *)
+function TContestALRSUA1DZCup.ContestSpecificValues: TContestSpecificValues;
+begin
+   Result := [];
 end;
 
 (* THE NEW CONTEST DIALOG'S CATEGORY-MODE -- see

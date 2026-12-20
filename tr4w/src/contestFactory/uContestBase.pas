@@ -1754,6 +1754,19 @@ type
       );
    TContestFlags = set of TContestFlag;
 
+   (* A RECEIVED VALUE THAT HAS A BOX ONLY WHERE A CONTEST NAMES IT -- Edit
+      QSO's Contest Specific group (issue 486, NY4I's reading (a),
+      2026-12-20). One member per box:
+        csvMemberNumber  the worked station's member number
+                         (ContestExchange.TenTenNum, rcvd_member_no)
+        csvClubMember    the club member's mark it sent
+                         (ContestExchange.RcvdIsClubMember)
+        csvITURegion     the ITU region a maritime mobile sends
+                         (ContestExchange.RcvdITURegion)
+      TContestBase.ContestSpecificValues states which a contest shows. *)
+   TContestSpecificValue = (csvMemberNumber, csvClubMember, csvITURegion);
+   TContestSpecificValues = set of TContestSpecificValue;
+
    TContestBase = class
    private
       FContest: TContestHandle;
@@ -4344,6 +4357,20 @@ type
          station are pinned by test/unit/fixtures/log-columns-stated.txt. *)
       function LogColumns: TLogColumnSet; virtual;
 
+      (* THE RECEIVED VALUES EDIT QSO GIVES A BOX IN ITS CONTEST SPECIFIC
+         GROUP -- STATED BY EVERY CONTEST, [] included (issue 486, NY4I's
+         reading (a), 2026-12-20). A box appears only for the contest that
+         names it; a contest that names none shows no group at all.
+
+         THE BASE HAS NO ANSWER: it raises uContestNotStated.EContestNotStated
+         naming the class (the LogColumns pattern). A contest that states
+         nothing fails uTestContestSpecificStated's registry walk, and what
+         every contest states is pinned by
+         test/unit/fixtures/contest-specific-stated.txt. An identity fact:
+         Edit QSO asks the QSO's OWN contest (ceContest), through
+         ContestShowsSpecificValue. *)
+      function ContestSpecificValues: TContestSpecificValues; virtual;
+
       (* DOES THE ZONE SLOT OF THE SENT EXCHANGE HOLD A STATION ZONE? --
          2026-11-12. True unless the contest sends a licence year there (it
          states a ReceivedYearKind): then the slot holds the year from MY
@@ -5633,6 +5660,15 @@ function ContestReceivedExchangeFields(aContest: TContestBase): ExchangeInformat
    contest; a contest that states nothing RAISES, as the method does. *)
 function ContestLogColumns(aContest: TContestBase): TLogColumnSet;
 
+(* DOES aContest GIVE aValue A BOX IN EDIT QSO'S CONTEST SPECIFIC GROUP? --
+   see TContestBase.ContestSpecificValues (issue 486). nil (no contest) shows
+   none: that is the answer for NO contest, not a default for a contest; a
+   contest that states nothing RAISES, as the method does. A caller holding a
+   handle with no class passes nil (ContestIdentity would hand it a plain
+   TContestBase, which raises). *)
+function ContestShowsSpecificValue(aContest: TContestBase;
+                                   aValue: TContestSpecificValue): boolean;
+
 (* THE RECEIVED FIELDS aQso HOLDS A VALUE FOR -- the one statement of "this
    field is unset" (2026-11-25). Its readers: the ADIF export
    (TContestBase.EmitADIFReceivedFields writes a declared field only when it
@@ -5900,7 +5936,8 @@ uses
    (* RegexMatches -- StartUpFieldValueAccepted. *)
    uRegex,
    (* RaiseContestNotStated -- the base's answer to a fact every contest must
-      state itself (LogColumns, DefaultCategoryMode). A leaf: SysUtils only. *)
+      state itself (LogColumns, DefaultCategoryMode, ContestSpecificValues).
+      A leaf: SysUtils only. *)
    uContestNotStated,
    (* ContestId -- the contest's stored name, which the name fallbacks
       answer (Q108 S2). *)
@@ -7773,6 +7810,23 @@ end;
 function TContestBase.LogColumns: TLogColumnSet;
 begin
    RaiseContestNotStated(ClassName, 'log columns');
+   Result := [];
+end;
+
+function ContestShowsSpecificValue(aContest: TContestBase;
+                                   aValue: TContestSpecificValue): boolean;
+begin
+   Result := False;
+   if aContest <> nil then
+      begin
+      Result := aValue in aContest.ContestSpecificValues;
+      end;
+end;
+
+(* See the declaration: every contest states its own, so the base raises. *)
+function TContestBase.ContestSpecificValues: TContestSpecificValues;
+begin
+   RaiseContestNotStated(ClassName, 'contest-specific values');
    Result := [];
 end;
 

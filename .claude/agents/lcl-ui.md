@@ -600,18 +600,35 @@ measurement (issue 232, next section).
   group** (`grpContestSpecific`, 2026-12-16, NY4I), between the fields and the
   our-station group, laid out by its own `TFieldGrid` in `FitLayout` with the
   our-station columns. Never put such a value in an existing box (the 'R3'
-  region in Prefix was that). The first is ARRL 10's ITU region
-  (`edtITURegion`, `RcvdITURegion`): shown and editable for every QSO,
-  `EditQSOShowITURegion` / `EditQSOReadITURegion`, the rule
-  `EditedITURegion` (pinned in `uTestITURegionDisplay`). A new value is a
-  label and a box there, a cell in that grid, and a load and a save by name.
-- **The received club fields stay in the general section** (issue 486,
-  2026-12-20): `edtTenTen` is captioned "Member number" (`rcvd_member_no`;
-  component names kept, the `.lfm` caption a placeholder,
-  `AssignReceivedCaptions`), and `chkRcvdIsClubMember` (schema 17's
-  `RcvdIsClubMember`) sits in that row's indicator cell. It is an INPUT, by
-  name (`EditQSOShowClubMember` / `EditQSOReadClubMember`), read in the save
-  BEFORE `CalculateQSOPoints` because the PCC scores it.
+  region in Prefix was that). **The group is STATED** (issue 486 step 4,
+  NY4I's reading (a), 2026-12-20): it holds the member number
+  (`lblTenTen`/`edtTenTen`, captioned "Member number", `TenTenNum`), the
+  region (`edtITURegion`, `RcvdITURegion`) and the club member's mark
+  (`chkRcvdIsClubMember`, `RcvdIsClubMember`), and a box shows ONLY where
+  the QSO's OWN contest (`ceContest`) names it in
+  `TContestBase.ContestSpecificValues` (asked through the nil-safe
+  `uContestBase.ContestShowsSpecificValue`; a classless handle is passed as
+  nil, because its identity would raise). The load calls
+  `EditQSOShowContestSpecific` -> `ShowContestSpecificFor` ->
+  `ShowContestSpecificValues`, which sets every box's `Visible` BOTH ways
+  and hides the group when nothing is stated. `FitLayout` packs the shown
+  boxes from the left (member, region, mark) and clears their
+  `Constraints.MinWidth` first (a box can change cell between loads); it
+  does NOT make `TFieldGrid` skip hidden cells, because `btnDeliveries` is
+  measured hidden on purpose. With no group the our-station group hangs from
+  the fields. **The save never reads a hidden box**: the TenTen read,
+  `EditQSOReadITURegion` and `EditQSOReadClubMember` ask
+  `EditQSOShowsSpecificValue` (the box's own `Visible`, never `IsVisible`)
+  and keep the loaded value otherwise. The general section's other received
+  fields (Age, Zone, Power, ...) are NOT stated and show for every contest.
+  Component names are kept (the id table and the form translator key on
+  them); `.lfm` captions are placeholders (`AssignReceivedCaptions`). The
+  club mark is read in the save BEFORE `CalculateQSOPoints` because the PCC
+  scores it. A new value is a `TContestSpecificValue` member, a label and a
+  box in the group, a slot in `FitLayout`'s packing, a load and a save by
+  name, and a fixture word in `uTestContestSpecificStated`. Pinned in
+  `uTestITURegionDisplay` and, for each set on a reused form, in
+  `uTestEditQSOLayout`.
 - **A caption or limit that depends on the QSO is set by the LOAD, both ways, before
   `FitLayout`.** The form is created once and hidden, so a value set for one QSO stays
   for the next. `TfrmEditQSO.ShowZoneBoxFor(contest)` (issue 298 stage 3) captures the

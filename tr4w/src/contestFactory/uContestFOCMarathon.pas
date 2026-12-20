@@ -82,6 +82,8 @@ type
       (* The log grid's columns and the New Contest dialog's
          CATEGORY-MODE -- stated by the contest (NY4I, 2026-12-15). *)
       function LogColumns: TLogColumnSet; override;
+      (* EDIT QSO'S CONTEST SPECIFIC BOXES -- see TContestBase.ContestSpecificValues. *)
+      function ContestSpecificValues: TContestSpecificValues; override;
       function DefaultCategoryMode: tCategoryMode; override;
    protected
       (* PROTECTED, MATCHING THE BASE -- callers use the properties,
@@ -457,6 +459,13 @@ begin
       would stay blank for every new QSO. *)
    Result := LOG_COLUMNS_ALWAYS_SHOWN + [logColDXMult,
                                          logColMemberNumber];
+end;
+
+(* EDIT QSO'S CONTEST SPECIFIC BOXES -- see
+   TContestBase.ContestSpecificValues (issue 486). The FOC number the exchange carries (TenTenNum, issue 486). *)
+function TContestFOCMarathon.ContestSpecificValues: TContestSpecificValues;
+begin
+   Result := [csvMemberNumber];
 end;
 
 (* THE NEW CONTEST DIALOG'S CATEGORY-MODE -- see

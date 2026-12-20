@@ -12,7 +12,9 @@
       the zone cell.
     - EDIT QSO has a Contest Specific group holding the region box, and the
       box's rule is uEditQSOForm.EditedITURegion: '' and '0' are none, 1..3
-      a region, anything else refused.
+      a region, anything else refused. Since issue 486 step 4 the group also
+      holds the member number and the club mark, and shows only the boxes
+      the QSO's contest states (Test_EditQSOShowsOnlyTheStatedBoxes).
     - THE NUMBER IS BLANK IN BOTH PLACES BY ONE RULE (NY4I, 2026-12-16):
       uContestBase.ReceivedNumberTextOf, asked by the grid's cell and by Edit
       QSO's 'Number Rcvd' box. Edit QSO's save reads an empty box as "not
@@ -43,6 +45,7 @@ type
       procedure Test_ARRL10TotalsRowSaysRegions;
       procedure Test_EditQSOWritesEveryNumberBoxOnEveryLoad;
       procedure Test_EditQSOHasAMemberNumberAndAClubMemberBox;
+      procedure Test_EditQSOShowsOnlyTheStatedBoxes;
       procedure Test_EditQSOLoadsAndSavesTheClubMember;
       procedure Test_TheMemberNumberColumn;
       procedure Test_TheGridShowsTheMemberNumber;
@@ -330,8 +333,9 @@ end;
 (* ISSUE 486, the received side of a club: the box captioned "Ten Ten
    Number" is the worked station's MEMBER NUMBER (rcvd_member_no), captioned
    from the catalogue; and the club member's mark it sent (log schema 17,
-   RcvdIsClubMember) is a check box beside it, in the general received
-   section -- not the Contest Specific group, not the our-station group. *)
+   RcvdIsClubMember) is a check box. Since step 4 (NY4I's reading (a),
+   2026-12-20) both sit in the CONTEST SPECIFIC group with the region, on its
+   one row, Tab in reading order: member number, region, mark. *)
 procedure TITURegionDisplayTests.Test_EditQSOHasAMemberNumberAndAClubMemberBox;
 var
    form: TfrmEditQSO;
@@ -344,19 +348,79 @@ begin
                   'the received number box is captioned Member number');
       CheckEquals(SEditQSORcvdIsClubMember, string(form.chkRcvdIsClubMember.Caption),
                   'the mark''s box is captioned from the catalogue');
-      CheckTrue(form.chkRcvdIsClubMember.Parent = form,
-                'the mark sits in the general received section');
+      CheckTrue(form.edtTenTen.Parent = form.grpContestSpecific,
+                'the member number is in the Contest Specific group');
+      CheckTrue(form.lblTenTen.Parent = form.grpContestSpecific, 'and its label');
+      CheckTrue(form.chkRcvdIsClubMember.Parent = form.grpContestSpecific,
+                'the mark is in the Contest Specific group');
       CheckTrue(form.chkRcvdIsClubMember.Enabled,
                 'an input, not a greyed indicator');
       CheckTrue(Assigned(form.chkRcvdIsClubMember.OnChange), 'a change arms Save');
-      CheckTrue(Abs(form.chkRcvdIsClubMember.Top - form.edtTenTen.Top) <= 8,
-                'on the member number''s row');
-      CheckTrue((form.chkXQSO.TabOrder < form.chkRcvdIsClubMember.TabOrder) and
-                (form.chkRcvdIsClubMember.TabOrder < form.btnDeliveries.TabOrder),
-                'Tab reaches it after X-QSO and before the buttons');
+      CheckTrue(Assigned(form.edtTenTen.OnChange), 'a member number change arms Save');
+      CheckTrue((Abs(form.chkRcvdIsClubMember.Top - form.edtTenTen.Top) <= 8) and
+                (Abs(form.edtITURegion.Top - form.edtTenTen.Top) <= 8),
+                'the three share the group''s row');
+      CheckTrue((form.edtTenTen.TabOrder < form.edtITURegion.TabOrder) and
+                (form.edtITURegion.TabOrder < form.chkRcvdIsClubMember.TabOrder),
+                'Tab reads the row left to right: member number, region, mark');
    finally
       form.Free;
    end;
+end;
+
+(* ISSUE 486 STEP 4: A BOX SHOWS ONLY WHERE THE QSO'S CONTEST STATES IT.
+   ShowContestSpecificFor (what the load calls, with the QSO's own contest)
+   sets every box's Visible BOTH WAYS -- the form is reused, so a box a CWT
+   QSO showed must hide for a CQ WW QSO after it -- and hides the group when
+   the contest states none. SpecificValueShown is what the save asks: a
+   hidden box is never read back. *)
+procedure TITURegionDisplayTests.Test_EditQSOShowsOnlyTheStatedBoxes;
+var
+   form: TfrmEditQSO;
+
+   procedure Expect(const aWho: string; aMember, aClub, aRegion: boolean);
+   begin
+      CheckEquals(Ord(aMember), Ord(form.edtTenTen.Visible), aWho + ': member number box');
+      CheckEquals(Ord(aMember), Ord(form.lblTenTen.Visible), aWho + ': member number label');
+      CheckEquals(Ord(aClub), Ord(form.chkRcvdIsClubMember.Visible), aWho + ': club member mark');
+      CheckEquals(Ord(aRegion), Ord(form.edtITURegion.Visible), aWho + ': region box');
+      CheckEquals(Ord(aRegion), Ord(form.lblITURegion.Visible), aWho + ': region label');
+      CheckEquals(Ord(aMember or aClub or aRegion), Ord(form.grpContestSpecific.Visible),
+                  aWho + ': the group shows only when a box does');
+      CheckEquals(Ord(aMember), Ord(form.SpecificValueShown(csvMemberNumber)),
+                  aWho + ': save reads the number');
+      CheckEquals(Ord(aClub), Ord(form.SpecificValueShown(csvClubMember)),
+                  aWho + ': save reads the mark');
+      CheckEquals(Ord(aRegion), Ord(form.SpecificValueShown(csvITURegion)),
+                  aWho + ': save reads the region');
+   end;
+
+begin
+   BeginTest('Test_EditQSOShowsOnlyTheStatedBoxes');
+   form := TfrmEditQSO.Create(nil);
+   try
+      form.ShowContestSpecificFor(ContestIdentity(CWOPS));
+      Expect('CWOPS', True, False, False);
+      form.ShowContestSpecificFor(ContestIdentity(CQWWCW));
+      Expect('CQ WW after CWOPS', False, False, False);
+      form.ShowContestSpecificFor(ContestIdentity(PCC));
+      Expect('PCC', False, True, False);
+      form.ShowContestSpecificFor(ContestIdentity(ARRL10));
+      Expect('ARRL 10', False, False, True);
+      form.ShowContestSpecificFor(ContestIdentity(TENTEN));
+      Expect('TEN TEN', True, False, False);
+      form.ShowContestSpecificFor(ContestIdentity(FOCMARATHON));
+      Expect('FOC MARATHON', True, False, False);
+      form.ShowContestSpecificFor(nil);
+      Expect('no contest (nil)', False, False, False);
+   finally
+      form.Free;
+   end;
+
+   (* No form up: the save keeps every loaded value. *)
+   CheckFalse(EditQSOShowsSpecificValue(csvMemberNumber), 'no form: the number is not read');
+   CheckFalse(EditQSOShowsSpecificValue(csvClubMember), 'no form: the mark is not read');
+   CheckFalse(EditQSOShowsSpecificValue(csvITURegion), 'no form: the region is not read');
 end;
 
 (* THE LOAD SHOWS THE MARK AND THE SAVE READS IT BACK, before the points:
@@ -454,6 +518,7 @@ begin
    Test_ARRL10TotalsRowSaysRegions;
    Test_EditQSOWritesEveryNumberBoxOnEveryLoad;
    Test_EditQSOHasAMemberNumberAndAClubMemberBox;
+   Test_EditQSOShowsOnlyTheStatedBoxes;
    Test_EditQSOLoadsAndSavesTheClubMember;
    Test_TheMemberNumberColumn;
    Test_TheGridShowsTheMemberNumber;

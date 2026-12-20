@@ -274,6 +274,7 @@ public seams in `public`. Copy the declaration layout of your template.
 | `UsesBand` | `Result := aBand in [...]`, the rules' band list | **policy (NY4I), not yet gated**: the base still credits every band (Q98). Never omit it |
 | `GetSchedule` | the schedule string, on the LEAF class ([below](#state-when-it-runs----getschedule)); `'unscheduled'` for a log with no calendar | `uTestContestSchedule.Test_EveryContestStatesItsSchedule` -- the base answers `''` (not yet stated) |
 | `LogColumns` (public) | `Result := LOG_COLUMNS_ALWAYS_SHOWN + [...];` -- every log grid column the contest shows, at the entrant's station ([below](#state-your-log-columns-and-your-category-mode----logcolumns-and-defaultcategorymode)) | `uTestLogColumnsStated` -- the base RAISES `EContestNotStated`; the walk names every contest that states none, and `fixtures/log-columns-stated.txt` pins every set |
+| `ContestSpecificValues` (public) | `Result := [];` or the Edit QSO Contest Specific boxes the contest's parser fills (`csvMemberNumber`, `csvClubMember`, `csvITURegion`) ([below](#state-your-edit-qso-contest-specific-boxes----contestspecificvalues)) | `uTestContestSpecificStated` -- the base RAISES `EContestNotStated`; `fixtures/contest-specific-stated.txt` pins every contest |
 | `DefaultCategoryMode` (public) | the New Contest dialog's CATEGORY-MODE hint: `cmCW`, `cmSSB`, `cmFM`, `cmRTTY`, `cmDIGITAL` for a one-mode contest; `cmUNSET` (blank) or `cmMIXED` for several modes -- both deliberate statements | `uTestLogColumnsStated` (the base RAISES; the fixture's `MODE` lines pin it); `uTestDefaultCategoryMode` (a stated single mode is one `UsesMode` credits) |
 | `HasDXMultiplier`, `HasZoneMultiplier`, `HasPrefixMultiplier` | `False` unless the contest has one; if True, also the key/count virtuals ([B2](#b2-the-base-class-reference)). **A DX multiplier only some entrants have** (a party's in-state entrants): one private predicate (`CountsDXMultiplier`, reading `Station.InHostState`) answers `HasDXMultiplier`, `DXMultiplierKey` AND `CountryMode`, so they cannot disagree -- `uContestNebraskaQP`, `uContestOklahomaQP`. State `CountryMode` too: the base answers the CQ list, and a sponsor's "DXCC countries" is the ARRL list | the multiplier pin tests' registry walks |
 | `ExchangeCarriesDomesticQTH` / `ExchangeCarriesZone` / `ExchangeCarriesGridSquare` | `True` for what the exchange carries | none; omitted, the readiness check does not ask for MY STATE / MY ZONE / MY GRID |
@@ -700,6 +701,32 @@ distinct set at the roster stations) and `MODE <ID>: cm<X>` -- the exhaustive
 pin compares every contest with it; `log-columns-stated-actual.txt` beside the
 test exe shows what you state. Never copy that file over the fixture to clear a
 failure. Design: `docs/LOG_COLUMNS_DESIGN.md`.
+
+### State your Edit QSO Contest Specific boxes -- `ContestSpecificValues`
+
+Issue 486, NY4I's reading (a), 2026-12-20. Edit QSO's **Contest Specific**
+group shows the received member number (`csvMemberNumber`, `TenTenNum`), the
+club member's mark (`csvClubMember`, `RcvdIsClubMember`) and the ITU region
+(`csvITURegion`, `RcvdITURegion`) ONLY for a contest that names them; the
+group is hidden for a contest that names none. **There is no base answer**:
+the base raises `EContestNotStated`, and
+`uTestContestSpecificStated.Test_EveryContestStatesItsContestSpecificValues`
+fails naming every contest that states nothing. Declare it `public`, beside
+your `LogColumns`, and state `[]` when your contest has none of these:
+
+```pascal
+function TContest<Name>.ContestSpecificValues: TContestSpecificValues;
+begin
+   Result := [];                   (* or [csvMemberNumber], ... *)
+end;
+```
+
+Name a value only when your parser FILLS that field: a member number kept in
+another field (Power, QTH) gets no box until it moves to `TenTenNum`. Add one
+line to `tr4w/test/unit/fixtures/contest-specific-stated.txt` by hand --
+`<ID>: -`, or `<ID>: MEMBER CLUB REGION` (the words you state, in that order)
+under a `#` reason line. `contest-specific-stated-actual.txt` beside the test
+exe shows what you state; never copy it over the fixture.
 
 ### State when it runs -- `GetSchedule`
 
@@ -1371,6 +1398,11 @@ and `DefaultCategoryMode` (the New Contest dialog's CATEGORY-MODE hint; nil-safe
 `EContestNotStated`; `uTestLogColumnsStated` walks the registry and pins every
 answer against `fixtures/log-columns-stated.txt`. Required for every contest:
 [A3](#state-your-log-columns-and-your-category-mode----logcolumns-and-defaultcategorymode).
+A third has none either (issue 486, 2026-12-20): `ContestSpecificValues`, the
+boxes Edit QSO's Contest Specific group shows (nil-safe
+`ContestShowsSpecificValue`, nil = none), pinned by `uTestContestSpecificStated`
+against `fixtures/contest-specific-stated.txt`:
+[A3](#state-your-edit-qso-contest-specific-boxes----contestspecificvalues).
 
 **The 3830scores report** (`Get3830Summary`, `Make3830Column`, design 8.2x):
 the rows are your `UsesBand` bands, and the multiplier columns are what

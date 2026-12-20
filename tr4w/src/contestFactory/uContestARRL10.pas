@@ -180,6 +180,8 @@ type
    public
       (* THE LOG GRID'S COLUMNS -- see TContestBase.LogColumns. *)
       function LogColumns: TLogColumnSet; override;
+      (* EDIT QSO'S CONTEST SPECIFIC BOXES -- see TContestBase.ContestSpecificValues. *)
+      function ContestSpecificValues: TContestSpecificValues; override;
       (* THE NEW CONTEST DIALOG'S CATEGORY-MODE -- see
          TContestBase.DefaultCategoryMode. *)
       function DefaultCategoryMode: tCategoryMode; override;
@@ -722,6 +724,13 @@ function TContestARRL10.LogColumns: TLogColumnSet;
 begin
    Result := LOG_COLUMNS_ALWAYS_SHOWN + [logColNumberReceive, logColDXMult, logColQTH,
                                            logColITURegion];
+end;
+
+(* EDIT QSO'S CONTEST SPECIFIC BOXES -- see
+   TContestBase.ContestSpecificValues (issue 486). The ITU region a maritime mobile sends (RcvdITURegion, 2026-12-16). *)
+function TContestARRL10.ContestSpecificValues: TContestSpecificValues;
+begin
+   Result := [csvITURegion];
 end;
 
 (* THE NEW CONTEST DIALOG'S CATEGORY-MODE -- see

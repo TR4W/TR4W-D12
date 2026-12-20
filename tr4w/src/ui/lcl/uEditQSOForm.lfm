@@ -520,34 +520,6 @@ object frmEditQSO: TfrmEditQSO
     TabOrder = 20
     OnChange = FieldChanged
   end
-  object lblTenTen: TLabel
-    Left = 240
-    Height = 17
-    Top = 284
-    Width = 90
-    AutoSize = False
-    Caption = '(assigned at run time)'
-    Layout = tlCenter
-  end
-  object edtTenTen: TEdit
-    Left = 338
-    Height = 21
-    Top = 284
-    Width = 135
-    MaxLength = 5
-    NumbersOnly = True
-    TabOrder = 21
-    OnChange = FieldChanged
-  end
-  object chkRcvdIsClubMember: TCheckBox
-    Left = 480
-    Height = 18
-    Top = 282
-    Width = 90
-    Caption = '(assigned at run time)'
-    TabOrder = 39
-    OnChange = FieldChanged
-  end
   object lblNumberSent: TLabel
     Left = 8
     Height = 17
@@ -692,7 +664,7 @@ object frmEditQSO: TfrmEditQSO
     ClientHeight = 38
     ClientWidth = 564
     TabOrder = 27
-    object lblITURegion: TLabel
+    object lblTenTen: TLabel
       Left = 6
       Height = 17
       Top = 6
@@ -701,14 +673,42 @@ object frmEditQSO: TfrmEditQSO
       Caption = '(assigned at run time)'
       Layout = tlCenter
     end
-    object edtITURegion: TEdit
+    object edtTenTen: TEdit
       Left = 60
+      Height = 21
+      Top = 4
+      Width = 76
+      MaxLength = 5
+      NumbersOnly = True
+      TabOrder = 0
+      OnChange = FieldChanged
+    end
+    object lblITURegion: TLabel
+      Left = 146
+      Height = 17
+      Top = 6
+      Width = 52
+      AutoSize = False
+      Caption = '(assigned at run time)'
+      Layout = tlCenter
+    end
+    object edtITURegion: TEdit
+      Left = 200
       Height = 21
       Top = 4
       Width = 76
       MaxLength = 1
       NumbersOnly = True
-      TabOrder = 0
+      TabOrder = 1
+      OnChange = FieldChanged
+    end
+    object chkRcvdIsClubMember: TCheckBox
+      Left = 286
+      Height = 18
+      Top = 5
+      Width = 90
+      Caption = '(assigned at run time)'
+      TabOrder = 2
       OnChange = FieldChanged
     end
   end

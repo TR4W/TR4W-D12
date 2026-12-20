@@ -134,6 +134,8 @@ type
       (* The log grid's columns and the New Contest dialog's
          CATEGORY-MODE -- stated by the contest (NY4I, 2026-12-15). *)
       function LogColumns: TLogColumnSet; override;
+      (* EDIT QSO'S CONTEST SPECIFIC BOXES -- see TContestBase.ContestSpecificValues. *)
+      function ContestSpecificValues: TContestSpecificValues; override;
       function DefaultCategoryMode: tCategoryMode; override;
    protected
       function GetDisplayName: string; override;
@@ -893,6 +895,13 @@ begin
       second Mem # column for TenTenNum would repeat it (issue 486, NY4I). *)
    Result := LOG_COLUMNS_ALWAYS_SHOWN + [logColNumberReceive,
                                          logColPrefixMult];
+end;
+
+(* EDIT QSO'S CONTEST SPECIFIC BOXES -- see
+   TContestBase.ContestSpecificValues (issue 486). The MCnnn member number the exchange carries (TenTenNum, issue 486). *)
+function TContestMarconiClubQP.ContestSpecificValues: TContestSpecificValues;
+begin
+   Result := [csvMemberNumber];
 end;
 
 (* THE NEW CONTEST DIALOG'S CATEGORY-MODE -- see

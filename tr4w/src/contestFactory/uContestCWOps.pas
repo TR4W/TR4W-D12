@@ -170,6 +170,8 @@ type
    public
       (* THE LOG GRID'S COLUMNS -- see TContestBase.LogColumns. *)
       function LogColumns: TLogColumnSet; override;
+      (* EDIT QSO'S CONTEST SPECIFIC BOXES -- see TContestBase.ContestSpecificValues. *)
+      function ContestSpecificValues: TContestSpecificValues; override;
       (* THE NEW CONTEST DIALOG'S CATEGORY-MODE -- see
          TContestBase.DefaultCategoryMode. *)
       function DefaultCategoryMode: tCategoryMode; override;
@@ -807,6 +809,13 @@ function TContestCWOps.LogColumns: TLogColumnSet;
 begin
    (* Mem # (issue 486): the member number in its own field, TenTenNum. *)
    Result := LOG_COLUMNS_ALWAYS_SHOWN + [logColName, logColQTH, logColMemberNumber];
+end;
+
+(* EDIT QSO'S CONTEST SPECIFIC BOXES -- see
+   TContestBase.ContestSpecificValues (issue 486). The member number the CWT exchange carries (TenTenNum, issue 486). *)
+function TContestCWOps.ContestSpecificValues: TContestSpecificValues;
+begin
+   Result := [csvMemberNumber];
 end;
 
 (* THE NEW CONTEST DIALOG'S CATEGORY-MODE -- see
