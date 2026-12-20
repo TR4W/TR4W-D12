@@ -139,8 +139,8 @@ imp n1mm.own.before | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 
 imp n1mm.own.after | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 operator=K0AAA cty=K/8/NorthAmerica/W1
 imp n1mm.fd.before | parsed=TRUE contest=ARRLFIELDDAY call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 class=3A operator=K0AAA cty=K/8/NorthAmerica/W1
 imp n1mm.fd.after | parsed=TRUE contest=ARRLFIELDDAY call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 class=3A operator=K0AAA cty=K/8/NorthAmerica/W1
-imp n1mm.foc.before | parsed=TRUE contest=FOCMARATHON call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 power=100 operator=K0AAA cty=K/8/NorthAmerica/W1
-imp n1mm.foc.after | parsed=TRUE contest=FOCMARATHON call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 power=100 operator=K0AAA cty=K/8/NorthAmerica/W1
+imp n1mm.foc.before | parsed=TRUE contest=FOCMARATHON call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 tenten=100 operator=K0AAA cty=K/8/NorthAmerica/W1
+imp n1mm.foc.after | parsed=TRUE contest=FOCMARATHON call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 tenten=100 operator=K0AAA cty=K/8/NorthAmerica/W1
 imp n1mm.no-contest-id | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 operator=K0AAA cty=K/8/NorthAmerica/W1
 imp foc | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 exch=599 1234 power=100 operator=K0AAA cty=K/8/NorthAmerica/W1
 imp zone.cqz | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 zone=5 exch=599 5 operator=K0AAA cty=K/8/NorthAmerica/W1
@@ -486,8 +486,8 @@ imp n1mm.own.before | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 
 imp n1mm.own.after | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 operator=VE3AAA cty=K/8/NorthAmerica/W1
 imp n1mm.fd.before | parsed=TRUE contest=ARRLFIELDDAY call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 class=3A operator=VE3AAA cty=K/8/NorthAmerica/W1
 imp n1mm.fd.after | parsed=TRUE contest=ARRLFIELDDAY call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 class=3A operator=VE3AAA cty=K/8/NorthAmerica/W1
-imp n1mm.foc.before | parsed=TRUE contest=FOCMARATHON call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 power=100 operator=VE3AAA cty=K/8/NorthAmerica/W1
-imp n1mm.foc.after | parsed=TRUE contest=FOCMARATHON call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 power=100 operator=VE3AAA cty=K/8/NorthAmerica/W1
+imp n1mm.foc.before | parsed=TRUE contest=FOCMARATHON call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 tenten=100 operator=VE3AAA cty=K/8/NorthAmerica/W1
+imp n1mm.foc.after | parsed=TRUE contest=FOCMARATHON call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 tenten=100 operator=VE3AAA cty=K/8/NorthAmerica/W1
 imp n1mm.no-contest-id | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 operator=VE3AAA cty=K/8/NorthAmerica/W1
 imp foc | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 exch=599 1234 power=100 operator=VE3AAA cty=K/8/NorthAmerica/W1
 imp zone.cqz | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 zone=5 exch=599 5 operator=VE3AAA cty=K/8/NorthAmerica/W1
@@ -831,8 +831,8 @@ imp n1mm.own.before | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 
 imp n1mm.own.after | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 operator=DL1AAA cty=K/8/NorthAmerica/W1
 imp n1mm.fd.before | parsed=TRUE contest=ARRLFIELDDAY call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 class=3A operator=DL1AAA cty=K/8/NorthAmerica/W1
 imp n1mm.fd.after | parsed=TRUE contest=ARRLFIELDDAY call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 class=3A operator=DL1AAA cty=K/8/NorthAmerica/W1
-imp n1mm.foc.before | parsed=TRUE contest=FOCMARATHON call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 power=100 operator=DL1AAA cty=K/8/NorthAmerica/W1
-imp n1mm.foc.after | parsed=TRUE contest=FOCMARATHON call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 power=100 operator=DL1AAA cty=K/8/NorthAmerica/W1
+imp n1mm.foc.before | parsed=TRUE contest=FOCMARATHON call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 tenten=100 operator=DL1AAA cty=K/8/NorthAmerica/W1
+imp n1mm.foc.after | parsed=TRUE contest=FOCMARATHON call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 tenten=100 operator=DL1AAA cty=K/8/NorthAmerica/W1
 imp n1mm.no-contest-id | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 operator=DL1AAA cty=K/8/NorthAmerica/W1
 imp foc | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 exch=599 1234 power=100 operator=DL1AAA cty=K/8/NorthAmerica/W1
 imp zone.cqz | parsed=TRUE call=W1AW band=Band20 mode=CW/eCW time=260115 121800 rst.sent=599 rst.rcvd=599 zone=5 exch=599 5 operator=DL1AAA cty=K/8/NorthAmerica/W1
