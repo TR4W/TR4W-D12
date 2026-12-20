@@ -2557,8 +2557,8 @@ msgstr "The color of the M on a band map spot whose multiplier you have already 
 
 #. Config command: BAND MAP WORKED MULT LIMIT   (default: 1)
 msgctxt "TC_HELP_BAND_MAP_WORKED_MULT_LIMIT"
-msgid "How many times a multiplier must be worked (non-dupe QSOs, counted per band and mode where the contest counts them that way) before its spots stop showing an M. From 1 to 9. With 1 the M goes away at the first QSO; with 2 or more a spot shows an M in BAND MAP WORKED MULT COLOR until the limit is reached."
-msgstr "How many times a multiplier must be worked (non-dupe QSOs, counted per band and mode where the contest counts them that way) before its spots stop showing an M. From 1 to 9. With 1 the M goes away at the first QSO; with 2 or more a spot shows an M in BAND MAP WORKED MULT COLOR until the limit is reached."
+msgid "How many times a multiplier must be worked (non-dupe QSOs, counted per band and mode where the contest counts them that way) before its spots stop showing an M. From 1 to 9. With 1 the M goes away at the first QSO; with 2 or more a spot shows an M in BAND MAP WORKED MULT COLOR until the limit is reached, so a multiplier worked only once still shows that it wants a backup QSO."
+msgstr "How many times a multiplier must be worked (non-dupe QSOs, counted per band and mode where the contest counts them that way) before its spots stop showing an M. From 1 to 9. With 1 the M goes away at the first QSO; with 2 or more a spot shows an M in BAND MAP WORKED MULT COLOR until the limit is reached, so a multiplier worked only once still shows that it wants a backup QSO."
 
 #. Config command: CALL HISTORY FILENAME
 msgctxt "TC_HELP_CALL_HISTORY_FILENAME"
@@ -2660,3 +2660,33 @@ msgstr "The Digital message (RTTY, PSK31) sent as the search and pounce exchange
 msgctxt "TC_HELP_S_P_DIG_EXCHANGE"
 msgid "The Digital message (RTTY, PSK31) sent as your search and pounce exchange. Empty means the CW message is used. Programmed via Alt+P. A contest may fill it with a text meant for RTTY; a value you set stays."
 msgstr "The Digital message (RTTY, PSK31) sent as your search and pounce exchange. Empty means the CW message is used. Programmed via Alt+P. A contest may fill it with a text meant for RTTY; a value you set stays."
+
+#. Config command: BAND MAP CENTER ON RADIO   (default: FALSE)
+msgctxt "TC_HELP_BAND_MAP_CENTER_ON_RADIO"
+msgid "Values: TRUE or FALSE. When TRUE, the band map keeps itself scrolled so that the radio's frequency is in the middle of the view. The view is not moved while the band map has focus, and the setting does nothing while the band map is sorted by beam heading. It can also be turned on and off from the band map's own menu."
+msgstr "Values: TRUE or FALSE. When TRUE, the band map keeps itself scrolled so that the radio's frequency is in the middle of the view. The view is not moved while the band map has focus, and the setting does nothing while the band map is sorted by beam heading. It can also be turned on and off from the band map's own menu."
+
+#. Config command: BAND MAP FILTER OUT DIGITAL   (default: FALSE)
+msgctxt "TC_HELP_BAND_MAP_FILTER_OUT_DIGITAL"
+msgid "Values: TRUE or FALSE. When TRUE, the band map hides the spots that are for a digital mode, so only CW and phone spots remain. Whether a spot is digital is read from its comment, or else from its frequency."
+msgstr "Values: TRUE or FALSE. When TRUE, the band map hides the spots that are for a digital mode, so only CW and phone spots remain. Whether a spot is digital is read from its comment, or else from its frequency."
+
+#. Config command: BAND MAP SORT BY BEAM HEADING   (default: FALSE)
+msgctxt "TC_HELP_BAND_MAP_SORT_BY_BEAM_HEADING"
+msgid "Values: TRUE or FALSE. When TRUE, the band map is ordered by how far each spot's beam heading is from where the antenna points now, nearest first; spots with no heading come last. While it is on, BAND MAP DISPLAY LIMIT takes the first spots in that order and BAND MAP CENTER ON RADIO has no effect. It can also be turned on and off from the band map's own menu."
+msgstr "Values: TRUE or FALSE. When TRUE, the band map is ordered by how far each spot's beam heading is from where the antenna points now, nearest first; spots with no heading come last. While it is on, BAND MAP DISPLAY LIMIT takes the first spots in that order and BAND MAP CENTER ON RADIO has no effect. It can also be turned on and off from the band map's own menu."
+
+#. Config command: MY MEMBER NO   (default: NONE)
+msgctxt "TC_HELP_MY_MEMBER_NO"
+msgid "Values: Any text. Your club member number, for the contests that exchange one, written as the club writes it: letters are allowed (MC123). A contest may state its own value; this is the default."
+msgstr "Values: Any text. Your club member number, for the contests that exchange one, written as the club writes it: letters are allowed (MC123). A contest may state its own value; this is the default."
+
+#. Config command: MY POWER CLASS   (default: NONE)
+msgctxt "TC_HELP_MY_POWER_CLASS"
+msgid "Values: Up to eight letters, digits and decimal points. The power class you send in the contests that exchange one, such as the letter H, M, L or P in the ALL JA. It is what you send, not the Cabrillo CATEGORY-POWER. A contest may state its own value; this is the default."
+msgstr "Values: Up to eight letters, digits and decimal points. The power class you send in the contests that exchange one, such as the letter H, M, L or P in the ALL JA. It is what you send, not the Cabrillo CATEGORY-POWER. A contest may state its own value; this is the default."
+
+#. Config command: MY PREFECTURE   (default: NONE)
+msgctxt "TC_HELP_MY_PREFECTURE"
+msgid "Values: Up to three digits, or a two-letter code. The JARL prefecture number you send in the ALL JA, JIDX and KCJ exchanges (101 to 114 for a Hokkaido subprefecture). It has nothing to do with MY STATE. A contest may state its own value; this is the default."
+msgstr "Values: Up to three digits, or a two-letter code. The JARL prefecture number you send in the ALL JA, JIDX and KCJ exchanges (101 to 114 for a Hokkaido subprefecture). It has nothing to do with MY STATE. A contest may state its own value; this is the default."

@@ -131,14 +131,40 @@ Leave these as they are:
 - Program and file names: `TR4W`, `CTY.DAT`, `TRMASTER.DTA`, `libeay32.dll`
 - `599`, `59` and other signal reports
 
-## 7. Length
+## 7. Search words
+
+A few entries are not sentences but **word lists** for the Preferences search box,
+which reads a plain question such as *"how do I make the CW faster"*. You will
+recognise them by their English: a row of lower-case words and nothing else
+(`a an the I me my to do does how ...`, `speed wpm faster slower`, `cw morse`).
+
+- **Lower case, words separated by single spaces.** No commas, no full stop, no
+  sentence. Hyphens inside a word are fine.
+- **You ADD words; you never replace the English.** The English lists are always
+  used as well, so leaving an entry empty or in English does no harm.
+- **The filler list** (the long one beginning `a an the I me my`) is the *question
+  and function words* of your language — "how", "do", "I", "the", "change",
+  "want". **Never a content word.** A word in this list is thrown away from every
+  question, so a wrong one **hides settings**: if you list your word for
+  "speed", nobody can find a speed setting by asking for it. When in doubt, leave
+  a word out. This entry is never machine-drafted.
+- **The groups** (each a short row such as `mult multiplier multipliers` or
+  `rtty digital`) are **synonyms an operator might type** for those English
+  words: write your language's words for the same thing, singular and plural if
+  they differ. A wrong word here only makes the search show a few more results,
+  so it is safe to be generous.
+- These entries arrive as **machine drafts, marked fuzzy**. They ship as they are,
+  and corrections come back through Weblate — fix the words there or in Poedit
+  like any other draft.
+
+## 8. Length
 
 Screen space is fixed. A button that says `Clear` has room for about that much.
 Where a translation would be much longer than the English, prefer the shorter
 natural wording. If it genuinely cannot be shortened, translate it properly and
 mention it — the window can usually be adjusted.
 
-## 8. When you are done
+## 9. When you are done
 
 **File → Save.** Send back the same `.po` file — or both, if you were sent two.
 Nothing else: no ZIP needed unless your mail system insists, and **please do not

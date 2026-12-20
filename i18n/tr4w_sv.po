@@ -11612,6 +11612,7 @@ msgstr "Initial Exchange Source"
 msgid "Normally set automatically by the contest"
 msgstr "Normally set automatically by the contest"
 
+# mt-seed: skip -- stop list, not a sentence
 #: uappstrings.sprefssearchfillerwords
 #, fuzzy
 msgid "a an the I me my to do does how can change have from set make what where when why is it of in on for with want turn get"
@@ -13004,3 +13005,48 @@ msgstr ""
 #, fuzzy
 msgid "Digital interface"
 msgstr ""
+
+#: uappstrings.sprefssearchmorematches
+#, fuzzy
+msgid "%d settings match -- type more letters to narrow"
+msgstr ""
+
+#: uappstrings.sprefssearchnomatch
+#, fuzzy
+msgid "No setting matches. Try another word, or the setting's command name."
+msgstr ""
+
+#: uappstrings.sprefssearchgroupcallsign
+#, fuzzy
+msgid "callsign call"
+msgstr "Callsign callsign call"
+
+#: uappstrings.sprefssearchgroupcode
+#, fuzzy
+msgid "cw code"
+msgstr "cw code"
+
+#: uappstrings.sprefssearchgroupdigital
+#, fuzzy
+msgid "rtty digital"
+msgstr "Rtty digital"
+
+#: uappstrings.sprefssearchgroupdupe
+#, fuzzy
+msgid "dupe dupes duplicate duplicates"
+msgstr "Dupe Dupes Duplicate Duplicates"
+
+#: uappstrings.sprefssearchgroupmorse
+#, fuzzy
+msgid "cw morse"
+msgstr "cw morse"
+
+#: uappstrings.sprefssearchgroupmult
+#, fuzzy
+msgid "mult multiplier multipliers"
+msgstr "Mult multiplikator multiplikatorer"
+
+#: uappstrings.sprefssearchgroupspeed
+#, fuzzy
+msgid "speed wpm faster slower"
+msgstr "hastighet wpm snabbare långsammare"

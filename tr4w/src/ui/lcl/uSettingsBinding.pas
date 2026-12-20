@@ -184,6 +184,14 @@ procedure ApplyAccessibleName(const aControl: TControl; const aCaption: TCaption
   TPrefsForm.HighlightSearchedRow follows. '' when there is none. *)
 function CaptionOfLabelFor(const aControl: TControl): TCaption;
 
+(* A CAPTION AS A NAME: the text as it is drawn (uCaptionText.DisplayedText,
+  so '&' markup is gone), with leading spaces and a trailing ':' or space
+  dropped -- 'Log level:' becomes 'Log level'. The accessible name above and
+  the Preferences search rows (TPrefsForm.AddStoreBackedToSearchIndex) are
+  both this, so the name a screen reader says and the row search lists
+  cannot differ. *)
+function AccessibleNameFromCaption(const aCaption: TCaption): TCaption;
+
 implementation
 
 uses

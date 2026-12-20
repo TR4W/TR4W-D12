@@ -713,13 +713,38 @@ placed, or it has no control at all.
   placed on it, and a group change starts a bold heading (`AddGroupHeading`).
 - The band plan's Edit... button is `AddBandPlanRow`, on the Bands block.
 - **Search needs no table of its own.** It takes a hit's section from the panel
-  the control was built on.
+  the control was built on; the Where column is that page's tree PATH
+  (`SectionPathOf`, `Hardware > CW keyers`), the one place a path is made.
+- **`uPrefsSearch.TPrefsSearchIndex.Rank` is the ONE ranker** (order and
+  tie-break stated there, pinned over the real registry in
+  `uTestPrefsSearch`); the form adds its rows once, in index order, and never
+  sorts. **The result list has NO CAP** (2026-12-19; it was 12 rows, cut
+  silently): a `TStringGrid` (`FSearchGrid`, data in `Cells`, row i =
+  `FSearchHits[i]`, Where greyed by `OnPrepareCanvas`, no owner-draw) in a
+  panel with a footer `TLabel` -- a label on the form itself paints UNDER the
+  tree and pages. The panel is as tall as the hits up to what fits below the
+  box (`SearchFitRows`), then the grid scrolls; the footer says
+  `SPrefsSearchMoreMatches` past that and `SPrefsSearchNoMatch` for none.
+  Focus stays in the box: the grid is `TabStop False` AND `csNoFocus`
+  (`TCustomGrid.MouseDown` focuses the grid otherwise, and the box's OnExit
+  would close the list before the click). A row is chosen from `OnMouseUp`,
+  **never `OnClick`**: `TCustomGrid.SetRow` raises Click, so moving `Row` from
+  the box would activate. Down reopens a closed list; OnExit of the box, a
+  click on the tree, `layContent` or a page's scroll box closes it.
+- **Every index call produces a row or a fault.** `AddStoreBackedToSearchIndex`
+  takes its caption from the call, a check box's own, or the label whose
+  `FocusControl` names the control (`AccessibleNameFromCaption`); none of them
+  is `NoteSearchIndexFault` (Warn + `SearchIndexFaults`), and
+  `uTestPrefsPlacement` fails on any fault or on a setting indexed twice. Give
+  a designed label `FocusControl` rather than passing a caption.
 - **A row that is not a setting can still be found** (issue 264): the keyer
   library (`lstKeyers`, Hardware > CW keyers, `layKeyers`, tag 48) is indexed by
   `AddStoreBackedToSearchIndex` with `TPrefsSearchEntry.Keywords` -- matched like
   `Command`, never shown, never a command name. Product names
   (`KEYER_SEARCH_DEVICE_WORDS`) are a constant; the editor's setting words are a
-  resourcestring. `TPrefsForm.SearchFinds` runs the real search for a test.
+  resourcestring. `TPrefsForm.SearchRowOf` runs the real search and answers
+  the grid row (-1 = not listed); `SearchFinds` is "listed without
+  scrolling" (row < `SearchFitRows`).
   The radio list (`lstRadios`, Hardware > Radios) is indexed the same way
   (issue 485) for the radio editor's Poll this radio, poll rate, keyer port and
   DTR/RTS lines: `RADIO_EDITOR_SEARCH_WORDS` (English) plus

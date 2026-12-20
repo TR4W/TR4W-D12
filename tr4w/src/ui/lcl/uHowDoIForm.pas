@@ -79,6 +79,7 @@ implementation
 uses
    SysUtils,            (* Trim *)
    uAppStrings,
+   uPrefsSearch,       (* PrefsLocalRelatedGroups *)
    utils_text,         (* LclText -- a grid cell is UTF-8 *)
    uLCLFormHelpers;     (* OwnFormByMainWindow, FillGridFromColumn *)
 
@@ -144,7 +145,7 @@ begin
       end;
 
    rows := FIndex.Search(string(edtQuestion.Text),
-                         SPrefsSearchFillerWords, SPrefsSearchRelatedWords);
+                         SPrefsSearchFillerWords, PrefsLocalRelatedGroups);
 
    grdResults.BeginUpdate;
    try

@@ -2870,22 +2870,39 @@ resourcestring
      NONE, NAME ...) are config tokens and are not translated. *)
    SPrefsInitialExchangeSourceCaption = 'Initial Exchange Source';
    SPrefsInitialExchangeSourceNote    = 'Normally set automatically by the contest';
-   (* THE PREFERENCES SEARCH READS A PLAIN QUESTION (issue 396). Two word
-     lists, NOT sentences, for uPrefsSearch.TPrefsQuestion; the English lists
-     are always in force as well, so these ADD your language's words.
+   (* THE PREFERENCES SEARCH READS A PLAIN QUESTION (issue 396). WORD LISTS,
+     NOT SENTENCES, for uPrefsSearch.TPrefsQuestion: lower case, words
+     separated by spaces. The English lists are always in force as well, so
+     these ADD your language's words -- never replace the English.
 
-     FILLER: words a question is made of that name no setting -- "how", "do",
-     "I", "the". Space separated. Keep it short: a word listed here can never
-     be searched for in a question.
+     FILLER: the question and function words a question is made of that name
+     no setting -- "how", "do", "I", "the". NEVER a content word: a word
+     listed here can never be searched for inside a question, so a wrong one
+     HIDES settings. Keep it short. Not machine-seeded (the catalogue entry
+     says '# mt-seed: skip').
 
-     RELATED: groups of words that mean the same thing to an operator,
-     separated by ';', the words of a group by spaces. A question word that
-     finds nothing is tried as each other word of its group.
-
-     Translate the words, not the punctuation. Leaving either as English is
-     harmless. *)
+     GROUPS (the SPrefsSearchGroup strings): each string is ONE group of words that mean
+     the same thing to an operator -- the synonyms someone might type in your
+     language for the English words given. A question word that finds nothing
+     is tried as each other word of its group, the English words included. A
+     wrong word here only widens the results. Leaving one as English is
+     harmless. See docs/TRANSLATOR_GUIDE.md, "Search words". *)
    SPrefsSearchFillerWords    = 'a an the I me my to do does how can change have from set make what where when why is it of in on for with want turn get';
-   SPrefsSearchRelatedWords   = 'speed wpm faster slower; cw code';
+   SPrefsSearchGroupSpeed     = 'speed wpm faster slower';
+   SPrefsSearchGroupCode      = 'cw code';
+   SPrefsSearchGroupMult      = 'mult multiplier multipliers';
+   SPrefsSearchGroupDupe      = 'dupe dupes duplicate duplicates';
+   SPrefsSearchGroupMorse     = 'cw morse';
+   SPrefsSearchGroupDigital   = 'rtty digital';
+   SPrefsSearchGroupCallsign  = 'callsign call';
+
+   (* THE PREFERENCES SEARCH RESULTS' FOOTER, one line under the list.
+     SPrefsSearchMoreMatches shows when more settings match than the list
+     shows without scrolling; %d is how many match. SPrefsSearchNoMatch
+     shows instead of an empty list. A setting can also be found by its
+     command name (MY GRID, CW SPEED STEP), which is never translated. *)
+   SPrefsSearchMoreMatches    = '%d settings match -- type more letters to narrow';
+   SPrefsSearchNoMatch        = 'No setting matches. Try another word, or the setting''s command name.';
 
    (* HELP -> HOW DO I...? (issue 396, stage 4): a window that searches the
      menu commands and their keys with the same question search. SMenuHowDoI

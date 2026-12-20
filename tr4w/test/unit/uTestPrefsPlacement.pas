@@ -47,6 +47,9 @@ type
       procedure CheckEmptyLeavesSaySo(const aForm: TPrefsForm);
       procedure CheckKeyersUnderHardware(const aForm: TPrefsForm);
       procedure CheckRadioEditorSettingsAreFound(const aForm: TPrefsForm);
+      procedure CheckSearchIndexIsWhole(const aForm: TPrefsForm);
+      procedure CheckFormerlyUnindexedControlsAreFound(const aForm: TPrefsForm);
+      procedure CheckWorkedMultLimitIsFoundOnTheForm(const aForm: TPrefsForm);
       procedure CheckLicenseYearHasItsOwnBox(const aForm: TPrefsForm);
       procedure CheckDigitalRowsOnTheMMTTYPage(const aForm: TPrefsForm);
       procedure CheckStationRowsAreSnapshotted(const aForm: TPrefsForm);
@@ -776,6 +779,87 @@ begin
               'a word nothing carries still empties the result');
 end;
 
+(* THE SEARCH INDEX IS WHOLE (2026-12-19). Every AddHandWiredToSearchIndex
+  and AddStoreBackedToSearchIndex call produced a row -- one that cannot
+  (no control, no section page, no text) is listed in SearchIndexFaults --
+  and no setting is indexed twice: the nineteen Station boxes were, once by
+  the StationFields loop and once by a literal list, so each MY ... row was
+  listed twice. A command is the identity of a row that has one; a row
+  without one (store-backed) is its control and caption. *)
+procedure TPrefsPlacementTests.CheckSearchIndexIsWhole(const aForm: TPrefsForm);
+var
+   i, j, n: integer;
+   a, b: TPrefsSearchEntry;
+   twice: string;
+begin
+   n := aForm.SearchIndexCount;
+   CheckTrue(n > 0, 'the search index was built and holds rows');
+   CheckEquals('', aForm.SearchIndexFaults,
+               'index calls that produced no row (each is a setting search cannot find)');
+
+   twice := '';
+   for i := 0 to n - 1 do
+      begin
+      a := aForm.SearchIndexEntry(i);
+      for j := i + 1 to n - 1 do
+         begin
+         b := aForm.SearchIndexEntry(j);
+         if (a.Command <> '') and UnicodeSameText(a.Command, b.Command) then
+            begin
+            twice := twice + a.Command + LineEnding;
+            end
+         else if (a.Command = '') and (b.Command = '') and
+                 (a.Control = b.Control) and (a.Caption = b.Caption) then
+            begin
+            twice := twice + a.Caption + LineEnding;
+            end;
+         end;
+      end;
+   CheckEquals('', twice, 'settings indexed more than once');
+   WriteLn(Format('  [PrefsSearch] the built form''s index: %d rows', [n]));
+end;
+
+(* THREE CONTROLS SEARCH COULD NOT FIND (2026-12-19): a store-backed control
+  took its caption only from a TCheckBox and was dropped without a word
+  otherwise. Each is found now by its label's caption, or (the TCI limit,
+  whose caption says neither word) by the store's legacy name. Within the
+  rows the list shows without scrolling (SearchFinds). *)
+procedure TPrefsPlacementTests.CheckFormerlyUnindexedControlsAreFound(const aForm: TPrefsForm);
+begin
+   CheckTrue(aForm.SearchFinds('log level', aForm.cbxLogLevel),
+             '''log level'' lists the Logging page''s Log level box');
+   CheckTrue(aForm.SearchFinds('continent', aForm.cbxMyContinent),
+             '''continent'' lists the Station page''s Continent box');
+   CheckTrue(aForm.SearchFinds('tci max', aForm.edtTCIMaxTx),
+             '''tci max'' lists the TCI server''s Stop transmitting after box');
+end;
+
+(* THE SETTING AN OPERATOR COULD NOT FIND (BAND MAP WORKED MULT LIMIT, its
+  caption "Workings of a multiplier before its spot shows no M"), through the
+  form's own search and result list. 'mul' is a prefix of many settings, so
+  only that it is LISTED is pinned (the list is uncapped and scrolls); the
+  row is printed. *)
+procedure TPrefsPlacementTests.CheckWorkedMultLimitIsFoundOnTheForm(const aForm: TPrefsForm);
+var
+   ctl: TControl;
+   rowWorkings, rowMul: integer;
+begin
+   ctl := FindDescendantNamed(aForm.layContent, 'gen_bandmap_workedMultLimit');
+   CheckTrue(ctl is TWinControl, 'the BAND MAP WORKED MULT LIMIT row was built');
+   if not (ctl is TWinControl) then
+      begin
+      Exit;
+      end;
+   rowWorkings := aForm.SearchRowOf('workings', TWinControl(ctl));
+   rowMul      := aForm.SearchRowOf('mul', TWinControl(ctl));
+   WriteLn(Format('  [PrefsSearch] the form''s list: workings row %d, mul row %d, ' +
+                  '%d row(s) fit without scrolling',
+                  [rowWorkings, rowMul, aForm.SearchFitRows]));
+   CheckTrue(aForm.SearchFinds('workings', TWinControl(ctl)),
+             '''workings'' lists the worked-mult limit without scrolling');
+   CheckTrue(rowMul >= 0, '''mul'' lists the worked-mult limit');
+end;
+
 (* THE LICENSE YEAR HAS A BOX OF ITS OWN (issue 298). It was the MY ZONE box
   relabelled by the open contest, with a tooltip swapped in beside it; the year
   is its own setting now, so MY ZONE is a CQ zone in every contest and nothing
@@ -973,6 +1057,9 @@ begin
       CheckEmptyLeavesSaySo(form);
       CheckKeyersUnderHardware(form);
       CheckRadioEditorSettingsAreFound(form);
+      CheckSearchIndexIsWhole(form);
+      CheckFormerlyUnindexedControlsAreFound(form);
+      CheckWorkedMultLimitIsFoundOnTheForm(form);
 
       CheckLicenseYearHasItsOwnBox(form);
       CheckDigitalRowsOnTheMMTTYPage(form);

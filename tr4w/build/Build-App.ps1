@@ -452,7 +452,10 @@ if ($countsAreComplete -and ($warnLines.Count -lt $WARN_CEILING))
 # (issue 413); measured by the full build of that work.
 # 1128 -> 1127, 2026-12-19: uCabrilloHeader reads no ini (its seed moved to
 # tr4wconvert); measured by the full build of that work.
-$NARROW_CEILING = 1127
+# 1125 -> 1120, 2026-12-19: the Preferences search list's owner-draw deleted (its
+# canvas calls and Items.Add narrowed each caption; the grid's cells go through
+# LclText); measured by the full build of that work.
+$NARROW_CEILING = 1120
 
 $narrowLines = $output | Select-String -Pattern 'Implicit string type conversion with potential data loss'
 Write-Host "narrowing string conversions: $($narrowLines.Count) (ceiling $NARROW_CEILING)"

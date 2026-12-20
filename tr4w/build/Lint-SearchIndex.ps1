@@ -128,11 +128,17 @@ if ($controls.Count -eq 0)
 
 $src = Get-Content -LiteralPath $pas -Raw
 
+# MakeStationField('<COMMAND>', <edit>): the Station page's table. Every row of
+# it is indexed by AddStationFieldsToSearchIndex's loop over StationFields, so
+# the table IS the registration (a literal second list of the same calls put
+# each MY ... row in the results twice until 2026-12-19). Lint-ControlHints
+# reads the same pattern.
 $registered = @{}
 foreach ($pattern in @(
    'Bind\(\s*(\w+)\s*,',
    'AddHandWiredToSearchIndex\(\s*\w+\s*,\s*''[^'']*''\s*,\s*(\w+)\s*\)',
-   'AddStoreBackedToSearchIndex\(\s*\w+\s*,\s*(\w+)\s*[,)]'))
+   'AddStoreBackedToSearchIndex\(\s*\w+\s*,\s*(\w+)\s*[,)]',
+   'MakeStationField\(\s*''[^'']*''\s*,\s*(\w+)\s*\)'))
 {
    foreach ($m in [regex]::Matches($src, $pattern))
    {

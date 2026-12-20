@@ -71,9 +71,7 @@ interface
 uses
    SysUtils,
    Classes,
-   Types,          // TRect -- the implementation uses Windows, which has its own
-   LCLType,        // LM_USER for the deferred-focus message, and odSelected
-                   // for the search list's owner-draw (Windows declares one too)
+   LCLType,        // VK_ -- the search box's keys
    System.UITypes,
    uLCLFormHelpers,      // TStopwatch and the list/combo tag helpers
    Controls,
@@ -98,6 +96,8 @@ uses
    uUDPBroadcastConfig,       // the settings this panel edits
    uSettingsBinding,          // TSettingBindings -- a field on the form below
    uCommandHelp,              // TCommandHelp -- the bound controls' tooltips
+   uPrefsSearch,              (* TPrefsSearchIndex -- a field below; TPrefsQuestion,
+                                 the ranking, unit tested without a UI *)
    uSettingsRegistry,         (* TSettingBase -- the generated-row builders' parameter *)
    uStationFieldCheck,        (* StationFieldProblem; TStationFocusDestination, a
                                  method parameter type below *)
@@ -147,6 +147,9 @@ type
      tested without a UI framework. }
    TPrefsSearchEntry = record
       Caption: string;
+      (* SectionName is the page's PATH in the navigation tree, parent first
+        ('Hardware > CW keyers'), from TPrefsForm.SectionPathOf -- the result
+        list's Where column. *)
       Command: string;       // the legacy Ctrl-J spelling, or ''
       (* More words the row answers to, matched like Command and never shown
         or used as a command (issue 264: the keyer library, whose settings are
@@ -791,6 +794,9 @@ type
       (* The Station page's "This contest's values..." button. *)
       procedure btnContestValuesClick(Sender: TObject);
       procedure edtSearchKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
+      (* Focus left the box: the result list closes (a hit's own activation
+        moves the focus too, after it has hidden the list). *)
+      procedure edtSearchExit(Sender: TObject);
       procedure btnAddClick(Sender: TObject);
       procedure btnEditClick(Sender: TObject);
       procedure btnDuplicateClick(Sender: TObject);
@@ -914,19 +920,37 @@ type
       // and stays private.
       FStore: TRadioConfigStore;
 
-      { THE SEARCH BOX.  Not streamed: the results list is created in code, so
+      (* THE SEARCH BOX.  Not streamed: the results list is created in code, so
         it must not be a published field or Lint-FormFields would demand a
         component for it in the resource.
 
-        A CHILD LISTBOX, NOT A POPUP FORM.  A popup would have to be shown with
-        SW_SHOWNOACTIVATE and hand focus back by hand; a child control simply
-        never takes focus, because nothing focuses it. The overlay only needs to
-        cover this window's own content, and Preferences is a fixed-size window,
-        so there is nothing a popup would buy. }
-      FSearchList: TListBox;
+        A CHILD PANEL, NOT A POPUP FORM.  A popup would have to be shown
+        without activating and hand focus back by hand; a child control simply
+        never takes focus (the grid is csNoFocus). The overlay only needs to
+        cover this window's own content, and Preferences is a fixed-size
+        window, so there is nothing a popup would buy.
+
+        THE GRID HOLDS THE ANSWER (uHowDoIForm is the pattern): each search
+        replaces its Cells -- the caption and where it lives -- and it paints,
+        selects and scrolls itself. FSearchHits is the typed identity of each
+        row, filled in the same pass as the Cells: grid row i is
+        FSearchHits[i]. The footer is a TLabel IN the panel, because a label
+        on the form itself would paint underneath the tree and the pages. *)
+      FSearchPanel: TPanel;
+      FSearchGrid: TStringGrid;
+      FSearchStatus: TLabel;
+      (* Rows the grid shows without scrolling at the form's height; set by
+        LayOutSearchOverlay on every search. *)
+      FSearchFitRows: integer;
+      (* Every AddStoreBackedToSearchIndex / AddHandWiredToSearchIndex call
+        that produced no row, one per line; '' when each produced one. *)
+      FSearchIndexFaults: string;
       FSearchHits: array of TPrefsSearchHit;
       FSearchIndexBuilt: boolean;
       FSearchIndex: array of TPrefsSearchEntry;
+      (* THE RANKER over FSearchIndex, row for row: each row folded once
+        when the index is built (uPrefsSearch.TPrefsSearchIndex). *)
+      FSearchRanker: TPrefsSearchIndex;
       { Generated rows that are DISPLAY-ONLY and therefore deliberately not
         bound -- see AddGeneratedRows. They have no binding for BuildSearchIndex
         to walk, so they are collected here and appended to the index by hand.
@@ -1389,19 +1413,27 @@ type
                                           const aControl: TWinControl);
       procedure ShowBusyCursor;
       procedure RestoreCursor;
-      procedure SearchListClick(Sender: TObject);
-      (* BOTH TYPES STAY QUALIFIED even though the clash is gone.  FPC's
-        Windows unit declares its own TOwnerDrawState and TRect, and while
-        this unit imported it, an unqualified spelling here named a different
-        type in the declaration and the implementation -- FPC then reported a
-        header mismatch printing two signatures that read identically.  The
-        import went with the Windows-dependency sweep (2026-09-08), so nothing
-        clashes today; the qualification is kept because it costs nothing and
-        the next unit to add `Windows` back would otherwise reintroduce a
-        confusing error a long way from its cause. *)
-      procedure SearchListDrawItem(Control: TWinControl; Index: Integer;
-                                   ARect: Types.TRect;
-                                   State: StdCtrls.TOwnerDrawState);
+      (* THE RESULT LIST. A left click on a row activates it (OnMouseUp, NOT
+        OnClick: TCustomGrid.SetRow raises Click, so moving Row from the box
+        would activate). The Where column is greyed by OnPrepareCanvas. A
+        click on the tree or on a page closes the list. *)
+      procedure SearchGridMouseUp(Sender: TObject; Button: TMouseButton;
+                                  Shift: TShiftState; X, Y: integer);
+      procedure SearchGridPrepareCanvas(Sender: TObject; aCol, aRow: integer;
+                                        aState: TGridDrawState);
+      procedure SearchPageMouseDown(Sender: TObject; Button: TMouseButton;
+                                    Shift: TShiftState; X, Y: integer);
+      procedure SearchGridExit(Sender: TObject);
+      (* The overlay's size for the rows it holds, the footer's text, and
+        FSearchFitRows. *)
+      procedure LayOutSearchOverlay;
+      (* Move the highlighted row by aDelta, kept inside the list. *)
+      procedure MoveSearchRow(const aDelta: integer);
+      (* Where a page is: its navigation path, parent first, '' for none. *)
+      function SectionPathOf(const aTag: NativeInt): string;
+      (* One index call that produced no row: logged at Warn, kept for the
+        test (SearchIndexFaults). *)
+      procedure NoteSearchIndexFault(const aControl: TControl; const aWhy: string);
       { Visitors. Each is a method because each needs Self anyway -- one to reach
         the form's helpers, one to record what it found. }
       procedure LoadHardwarePanel;
@@ -1476,10 +1508,23 @@ type
       (* The overview a panel-less heading shows; nil until one was shown.
         Read by uTestPrefsPlacement. *)
       property ParentOverview: TPanel read FParentOverview;
-      (* True when typing aNeedle into the search box lists a row that lands
-        on aControl -- the same search, over the same index, as the box.
-        Read by uTestPrefsPlacement (issue 264). *)
+      (* The 0-based row of the result list that lands on aControl after
+        aNeedle is typed into the search box -- the same search, over the same
+        index, filling the same grid -- or -1 when it is not listed. The grid
+        holds EVERY hit (uPrefsSearch's Rank is uncapped), so -1 means not
+        found at all. *)
+      function SearchRowOf(const aNeedle: string; const aControl: TWinControl): integer;
+      (* True when that row is among the first SearchFitRows -- on screen
+        without scrolling. Read by uTestPrefsPlacement (issue 264). *)
       function SearchFinds(const aNeedle: string; const aControl: TWinControl): boolean;
+      (* How many rows the result list shows without scrolling at this form's
+        height (at least 1); set by every search. *)
+      property SearchFitRows: integer read FSearchFitRows;
+      (* The search index, built if it was not: its rows and each call that
+        produced none. For uTestPrefsPlacement. *)
+      function SearchIndexCount: integer;
+      function SearchIndexEntry(const aIndex: integer): TPrefsSearchEntry;
+      function SearchIndexFaults: string;
       (* What the page LOADED for aCommand -- the snapshot ApplyIfChanged
         compares against. False when the page took no snapshot of it, which
         means a save writes it whatever the operator did. Read by
@@ -1751,7 +1796,6 @@ uses
    Math,                 // Max -- clamping the scroll position
    uContestValuesForm,   // ShowContestValues -- the Station page's button
    uLCLTranslate,
-   uPrefsSearch,   // TPrefsQuestion -- the ranking, unit tested without a UI
    uPlatformProcess,  // ProgramFileDialogFilter -- the Digital program Browse button
 {$IFDEF WINDOWS}
    Windows,   // SetCursor / LoadCursor / IDC_* -- see ShowBusyCursor below
@@ -2448,6 +2492,31 @@ begin
       end;
 end;
 
+const
+   (* THE RESULT LIST HAS NO CAP. It was cut at twelve rows with nothing to
+     say so, and a thirteenth setting was simply not there. The grid now holds
+     every row uPrefsSearch's Rank returns and scrolls; a few hundred string
+     cells are cheap to fill (a combo's 726 Items were not, which is where
+     the old cut came from). The footer says when more match than show. *)
+   SEARCH_COL_CAPTION = 0;
+   SEARCH_COL_WHERE   = 1;
+
+   (* 96-dpi sizes, through Scale96ToForm where they are applied after the
+     form was scaled (LayOutSearchOverlay). The row height and the overlay's
+     first bounds are set in the constructor, before the LCL scales the form,
+     so they are written as they are. *)
+   SEARCH_ROW_HEIGHT_96     = 26;   // room to breathe; a font-tall row is cramped
+   SEARCH_OVERLAY_LEFT_96   = 4;
+   SEARCH_OVERLAY_WIDTH_96  = 600;  // over the tree and most of the page
+   SEARCH_BOTTOM_MARGIN_96  = 8;    // the overlay stops this far above the form's edge
+   SEARCH_BAR_ALLOWANCE_96  = 22;   // the vertical scroll bar, kept out of the columns
+   SEARCH_CELL_PAD_96       = 16;   // the grid's text inset on both sides of a cell
+   SEARCH_WHERE_MIN_96      = 120;  // the Where column's floor
+   SEARCH_FOOTER_PAD_96     = 4;    // the footer's spacing on every side
+
+   (* Between the levels of a Where path: 'Hardware > CW keyers'. *)
+   SEARCH_PATH_SEPARATOR = ' > ';
+
 constructor TPrefsForm.Create(AOwner: TComponent);
 begin
    // Create, NOT CreateNew -- the inherited constructor streams uPrefsForm.fmx.
@@ -2558,19 +2627,56 @@ begin
    // Created in code, so it is a private field and NOT published -- a published
    // field with no component in the .lfm is what Lint-FormFields exists to
    // catch.
-   FSearchList := TListBox.Create(Self);
-   FSearchList.Parent   := Self;
-   FSearchList.Visible  := False;
-   FSearchList.TabStop  := False;   // Tab must skip it: focus belongs to the box
-   // Highlighting a result while typing is not an activation. Cocoa reports
-   // programmatic selections too; only a real click or Return may choose it.
-   FSearchList.ClickOnSelChange := False;
-   FSearchList.SetBounds(4, 28, 430, 200);
-   FSearchList.Style       := lbOwnerDrawFixed;   // ItemHeight is only honoured here
-   FSearchList.ItemHeight  := 26;                 // room to breathe; the default is font-tall
-   FSearchList.BorderStyle := bsSingle;
-   FSearchList.OnClick     := SearchListClick;
-   FSearchList.OnDrawItem  := SearchListDrawItem;
+   //
+   // A PANEL HOLDING THE GRID AND ITS FOOTER, shown and hidden as one. Its
+   // height is set per search (LayOutSearchOverlay); these bounds are the
+   // designed 96-dpi ones, written before the LCL scales the form.
+   FSearchPanel := TPanel.Create(Self);
+   FSearchPanel.Parent      := Self;
+   FSearchPanel.Visible     := False;
+   FSearchPanel.TabStop     := False;
+   FSearchPanel.BevelOuter  := bvNone;
+   FSearchPanel.BorderStyle := bsSingle;
+   FSearchPanel.Color       := clWindow;
+   FSearchPanel.ParentColor := False;
+   FSearchPanel.SetBounds(SEARCH_OVERLAY_LEFT_96, edtSearch.Top + edtSearch.Height + 1,
+                          SEARCH_OVERLAY_WIDTH_96, 200);
+
+   FSearchStatus := TLabel.Create(FSearchPanel);
+   FSearchStatus.Parent      := FSearchPanel;
+   FSearchStatus.Align       := alBottom;
+   FSearchStatus.BorderSpacing.Around := SEARCH_FOOTER_PAD_96;
+   FSearchStatus.Font.Color  := clGrayText;
+   FSearchStatus.Caption     := '';
+   FSearchStatus.Visible     := False;
+
+   FSearchGrid := TStringGrid.Create(FSearchPanel);
+   FSearchGrid.Parent      := FSearchPanel;
+   FSearchGrid.Align       := alClient;
+   FSearchGrid.BorderStyle := bsNone;
+   (* FOCUS BELONGS TO THE BOX. TabStop keeps Tab off the grid, and
+     csNoFocus keeps a CLICK off it: TCustomGrid.MouseDown focuses the grid
+     unless csNoFocus is set, and the box's OnExit would then close the list
+     before the click could choose a row. *)
+   FSearchGrid.TabStop      := False;
+   FSearchGrid.ControlStyle := FSearchGrid.ControlStyle + [csNoFocus];
+   FSearchGrid.FixedCols    := 0;
+   FSearchGrid.FixedRows    := 0;
+   FSearchGrid.ColCount     := 2;
+   FSearchGrid.RowCount     := 0;
+   (* A list, not a sheet: whole rows, no lines, no editing, no range. The
+     selection is the grid's own colour, and stays coloured while the box,
+     not the grid, has the focus. *)
+   FSearchGrid.Options      := [goRowSelect, goThumbTracking];
+   FSearchGrid.FadeUnfocusedSelection := False;
+   FSearchGrid.DefaultRowHeight := SEARCH_ROW_HEIGHT_96;
+   FSearchGrid.ScrollBars   := ssAutoVertical;
+   FSearchGrid.OnMouseUp      := SearchGridMouseUp;
+   FSearchGrid.OnPrepareCanvas := SearchGridPrepareCanvas;
+   FSearchGrid.OnExit         := SearchGridExit;
+   (* A click on the page area closes the list; each page's scroll box does
+     the same (MakeDesignedPagesScroll, NewGeneratedPage). *)
+   layContent.OnMouseDown := SearchPageMouseDown;
    LogPhase(FTiming, 'SearchOverlay');
 
    SelectFirstSection;
@@ -2718,6 +2824,7 @@ begin
 
    FreeAndNil(FBindings);
    FreeAndNil(FCommandHelp);   // after the bindings, which point at it
+   FreeAndNil(FSearchRanker);
    FreeAndNil(FLoaded);
    FreeAndNil(FStationShown);
    FreeAndNil(FColorElements);
@@ -3998,11 +4105,6 @@ end;
 { ============================================================== SEARCH ===== }
 
 const
-   { How many rows the overlay shows. The list is a WINDOW onto the ranking, not
-     the ranking itself -- putting every candidate into a TListBox is what made a
-     726-item combo cost 1.8 seconds to populate. }
-   SEARCH_MAX_HITS = 12;
-
    (* What the keyer library answers to besides its caption (issue 264).
      Product names, not prose: the same in every language, so they are NOT a
      resourcestring a translation could drop.  'WK' is the WinKeyer's own
@@ -4791,6 +4893,7 @@ begin
       box.ParentColor := False;
       box.HorzScrollBar.Visible := False;
       box.AutoScroll  := True;
+      box.OnMouseDown := SearchPageMouseDown;   // a click on the page closes the search list
 
       for j := 0 to n - 1 do
          begin
@@ -4858,6 +4961,7 @@ begin
    box.Color       := clWindow;
    box.ParentColor := False;
    box.Visible     := False;         // tvNavChange owns visibility
+   box.OnMouseDown := SearchPageMouseDown;   // a click on the page closes the search list
    TrackGeneratedRoot(box);
 
    head := TLabel.Create(box);
@@ -5381,10 +5485,17 @@ var
    s: TSettingBase;
    ctl: TWinControl;
    panel: TControl;
-   navItem: TTreeNode;
 begin
    FSearchIndexBuilt := True;
    SetLength(FSearchIndex, 0);
+   FSearchIndexFaults := '';
+   (* Made here, before any early exit, so RunSearch always has a ranker
+     (an empty one when there is nothing to index). *)
+   if FSearchRanker = nil then
+      begin
+      FSearchRanker := TPrefsSearchIndex.Create;
+      end;
+   FSearchRanker.Clear;
    if FBindings = nil then
       begin
       Exit;
@@ -5418,15 +5529,9 @@ begin
       FSearchIndex[n].SectionTag := panel.Tag;
       FSearchIndex[n].Control    := ctl;
 
-      // The section's own nav caption, so a hit reads
-      // "CW Settings  >  Send a greeting" and the operator LEARNS the layout
-      // instead of depending on search for ever.
-      FSearchIndex[n].SectionName := '';
-      navItem := NavItemForTag(panel.Tag);
-      if navItem <> nil then
-         begin
-         FSearchIndex[n].SectionName := navItem.Text;
-         end;
+      // The section's path in the nav tree, so a hit says where it lives and
+      // the operator LEARNS the layout instead of depending on search for ever.
+      FSearchIndex[n].SectionName := SectionPathOf(panel.Tag);
 
       Inc(n);
       end;
@@ -5461,12 +5566,8 @@ begin
          end;
       SetLength(FSearchIndex, n + 1);
       FSearchIndex[n] := FDisplayOnlyRows[k];
-      FSearchIndex[n].SectionTag := panel.Tag;
-      navItem := NavItemForTag(panel.Tag);
-      if navItem <> nil then
-         begin
-         FSearchIndex[n].SectionName := navItem.Text;
-         end;
+      FSearchIndex[n].SectionTag  := panel.Tag;
+      FSearchIndex[n].SectionName := SectionPathOf(panel.Tag);
       Inc(n);
       end;
 
@@ -5488,6 +5589,16 @@ begin
          end;
       end;
 
+   (* THE RANKER'S ROWS, one per index entry and in the same order, so a
+     ranked row's Index is the entry's. Folded here, once, not per keystroke.
+     Keywords rank as the command does: below the caption the row shows. *)
+   for k := 0 to n - 1 do
+      begin
+      FSearchRanker.Add(FSearchIndex[k].Caption,
+                        Trim(FSearchIndex[k].Command + ' ' + FSearchIndex[k].Keywords),
+                        FSearchIndex[k].HelpWords);
+      end;
+
    logger.Info('[Prefs] search index: %d entries (%d registered setting(s) exist)',
                [n, SettingCount]);
 end;
@@ -5496,9 +5607,12 @@ end;
 // directly rather than through a binding, so BuildSearchIndex's own loop cannot
 // see it.
 //
-// Skips a nil control and a control on no section panel, both of which are
-// ordinary states while a page is being built rather than errors.
-{ THE THIRD CLASS OF SETTING, which the index could not see at all.
+// A call that produces NO ROW -- a nil control, a control on no section panel,
+// a store-backed control with no text -- is a fault, not a skip: the index is
+// built lazily, after every page exists, so each of those is a setting an
+// operator cannot find. NoteSearchIndexFault logs it at Warn and
+// uTestPrefsPlacement fails on it.
+(* THE THIRD CLASS OF SETTING, which the index could not see at all.
 
   BuildSearchIndex walks FBindings; AddHandWiredToSearchIndex covers controls
   that edit a CFGCA command directly. A control loaded from the STORE --
@@ -5510,37 +5624,50 @@ end;
   I was not offered any config option but there is clearly an Enable the TCI
   Server option."
 
-  The caption defaults to the control's own, so a TCheckBox needs no text here
-  and cannot drift from what is on screen. Command is left EMPTY on purpose:
+  THE CAPTION, when none is passed, is what the operator sees: a check box's
+  own, else the caption of the label paired with the control by FocusControl
+  (CaptionOfLabelFor, the LCL's own label-to-input link), '&' and a trailing
+  ':' dropped (AccessibleNameFromCaption). So it cannot drift from the screen.
+  A control with neither text was silently left out until 2026-12-19 -- the
+  Log level, Continent and TCI "Stop transmitting after" boxes were
+  unfindable that way -- and is a fault now. Command is left EMPTY on purpose:
   it is the legacy-name lookup key, and inventing one would make
-  ShowPreferencesForCommand answer for a command that does not exist. }
+  ShowPreferencesForCommand answer for a command that does not exist; a legacy
+  spelling an operator may type goes in aKeywords. *)
 procedure TPrefsForm.AddStoreBackedToSearchIndex(var aN: integer;
                                                  const aControl: TWinControl;
                                                  const aCaption: string = '';
                                                  const aKeywords: string = '');
 var
    panel: TControl;
-   navItem: TTreeNode;
    text: string;
 begin
    if aControl = nil then
       begin
+      NoteSearchIndexFault(nil, 'a store-backed index call names no control');
       Exit;
       end;
    panel := SectionPanelFor(aControl);
    if panel = nil then
       begin
+      NoteSearchIndexFault(aControl, 'is on no section page');
       Exit;
       end;
 
    text := aCaption;
-   if (text = '') and (aControl is TCheckBox) then
+   if (text = '') and (aControl is TCustomCheckBox) then
       begin
-      text := TCheckBox(aControl).Caption;
+      text := AccessibleNameFromCaption(aControl.Caption);
       end;
    if text = '' then
       begin
-      Exit;      // nothing to match on; silently indexing blank helps nobody
+      text := AccessibleNameFromCaption(CaptionOfLabelFor(aControl));
+      end;
+   if text = '' then
+      begin
+      NoteSearchIndexFault(aControl, 'has no caption and no label with FocusControl ' +
+                                     'naming it -- pass its caption');
+      Exit;
       end;
 
    SetLength(FSearchIndex, aN + 1);
@@ -5549,12 +5676,7 @@ begin
    FSearchIndex[aN].Keywords    := aKeywords;
    FSearchIndex[aN].SectionTag  := panel.Tag;
    FSearchIndex[aN].Control     := aControl;
-   FSearchIndex[aN].SectionName := '';
-   navItem := NavItemForTag(panel.Tag);
-   if navItem <> nil then
-      begin
-      FSearchIndex[aN].SectionName := navItem.Text;
-      end;
+   FSearchIndex[aN].SectionName := SectionPathOf(panel.Tag);
    Inc(aN);
 end;
 
@@ -5564,10 +5686,10 @@ procedure TPrefsForm.AddHandWiredToSearchIndex(var aN: integer;
 var
    target: TWinControl;
    panel: TControl;
-   navItem: TTreeNode;
 begin
    if aControl = nil then
       begin
+      NoteSearchIndexFault(nil, aCommand + ': the index call names no control');
       Exit;
       end;
 
@@ -5596,6 +5718,7 @@ begin
    panel := SectionPanelFor(target);
    if panel = nil then
       begin
+      NoteSearchIndexFault(target, aCommand + ': is on no section page');
       Exit;
       end;
 
@@ -5604,13 +5727,46 @@ begin
    FSearchIndex[aN].Command     := aCommand;
    FSearchIndex[aN].SectionTag  := panel.Tag;
    FSearchIndex[aN].Control     := target;
-   FSearchIndex[aN].SectionName := '';
-   navItem := NavItemForTag(panel.Tag);
-   if navItem <> nil then
-      begin
-      FSearchIndex[aN].SectionName := navItem.Text;
-      end;
+   FSearchIndex[aN].SectionName := SectionPathOf(panel.Tag);
    Inc(aN);
+end;
+
+procedure TPrefsForm.NoteSearchIndexFault(const aControl: TControl; const aWhy: string);
+var
+   name: string;
+begin
+   name := '<nil>';
+   if aControl <> nil then
+      begin
+      name := string(aControl.Name);
+      end;
+   (* ONCE PER CONTROL: the index is built once per form (FSearchIndexBuilt),
+     and each call site names its control once. *)
+   logger.Warn('[Prefs] search index: %s %s -- it cannot be found by search',
+               [name, aWhy]);
+   FSearchIndexFaults := FSearchIndexFaults + name + ' ' + aWhy + LineEnding;
+end;
+
+function TPrefsForm.SectionPathOf(const aTag: NativeInt): string;
+var
+   node: TTreeNode;
+begin
+   (* The tree's own nodes, leaf up: 'Hardware > CW keyers'. A top-level page
+     is its own caption. *)
+   Result := '';
+   node := NavItemForTag(aTag);
+   while node <> nil do
+      begin
+      if Result = '' then
+         begin
+         Result := node.Text;
+         end
+      else
+         begin
+         Result := node.Text + SEARCH_PATH_SEPARATOR + Result;
+         end;
+      node := node.Parent;
+      end;
 end;
 
 // Every hand-wired panel's settings, so search covers them too.
@@ -5753,38 +5909,31 @@ begin
    AddHandWiredToSearchIndex(aN, 'SCP COUNTRY STRING',                edtSCPCountry);
 
    // --- layStation ---
+   (* THE STATION BOXES ARE INDEXED ONCE, by the StationFields loop at the top
+     of this routine. A second, literal list of the same nineteen calls stood
+     here until 2026-12-19 and put every MY ... row in the results twice
+     (Lint-SearchIndex reads StationFields' MakeStationField pairs now). The
+     continent is not a station field; its caption is its label's. *)
    AddStoreBackedToSearchIndex(aN, cbxMyContinent);
-   AddHandWiredToSearchIndex(aN, 'MY CALL',                           edtMyCall);
-   AddHandWiredToSearchIndex(aN, 'MY CHECK',                          edtMyCheck);
-   AddHandWiredToSearchIndex(aN, 'MY COUNTRY',                        edtMyCountry);
-   AddHandWiredToSearchIndex(aN, 'MY FD CLASS',                       edtMyFDClass);
-   AddHandWiredToSearchIndex(aN, 'MY FOC NUMBER',                     edtMyFOCNumber);
-   AddHandWiredToSearchIndex(aN, 'MY GRID',                           edtMyGrid);
-   AddHandWiredToSearchIndex(aN, 'MY IOTA',                           edtMyIOTA);
-   AddHandWiredToSearchIndex(aN, 'MY ITU ZONE',                       edtMyITUZone);
-   AddHandWiredToSearchIndex(aN, 'MY LICENSE YEAR',                   edtMyLicenseYear);
-   AddHandWiredToSearchIndex(aN, 'MY MEMBER NO',                      edtMyMemberNo);
-   AddHandWiredToSearchIndex(aN, 'MY NAME',                           edtMyName);
-   AddHandWiredToSearchIndex(aN, 'MY PARK',                           edtMyPark);
-   AddHandWiredToSearchIndex(aN, 'MY POSTAL CODE',                    edtMyPostalCode);
-   AddHandWiredToSearchIndex(aN, 'MY POWER CLASS',                    edtMyPowerClass);
-   AddHandWiredToSearchIndex(aN, 'MY PREC',                           edtMyPrec);
-   AddHandWiredToSearchIndex(aN, 'MY PREFECTURE',                     edtMyPrefecture);
-   AddHandWiredToSearchIndex(aN, 'MY SECTION',                        edtMySection);
-   AddHandWiredToSearchIndex(aN, 'MY STATE',                          edtMyState);
-   AddHandWiredToSearchIndex(aN, 'MY ZONE',                           edtMyZone);
 
    // --- layTCIServer ---
-   AddStoreBackedToSearchIndex(aN, edtTCIMaxTx);
+   (* Its caption is its label's ('Stop transmitting after'); the store's
+     legacy spelling is a keyword, so 'tci max' finds it. *)
+   AddStoreBackedToSearchIndex(aN, edtTCIMaxTx, '', 'TCI MAX TX SECONDS');
 end;
 
 procedure TPrefsForm.RunSearch(const aNeedle: string);
 var
-   i, j, score, count: integer;
-   hit: TPrefsSearchHit;
-   matchWords: string;
+   i, count: integer;
+   ranked: TPrefsRankedRows;
    question: TPrefsQuestion;
 begin
+   (* Not before the constructor has made the overlay (an OnChange while the
+     form streams would get here). *)
+   if (FSearchGrid = nil) or (FSearchPanel = nil) then
+      begin
+      Exit;
+      end;
    if not FSearchIndexBuilt then
       begin
       BuildSearchIndex;
@@ -5793,115 +5942,204 @@ begin
    SetLength(FSearchHits, 0);
    if Trim(aNeedle) = '' then
       begin
+      FSearchGrid.RowCount := 0;   // the grid's rows are FSearchHits', always
       HideSearchResults;
       Exit;
       end;
 
-   count := 0;
-   SetLength(FSearchHits, Length(FSearchIndex));
-   (* A PLAIN QUESTION IS ANSWERED TOO (issue 396): parsed once, scored per
-     row. Anything the old all-words search found is still found, above the
-     rest; the word lists are the UI language's, over English. *)
+   (* A PLAIN QUESTION IS ANSWERED TOO (issue 396): parsed once, every row
+     scored and ORDERED by uPrefsSearch's one ranker (the order and its
+     tie-break are stated on TPrefsSearchIndex; uTestPrefsSearch pins them
+     over the real registry). Anything the old all-words search found is
+     still found, above the rest; the word lists are the UI language's, over
+     English. The ranker's rows are FSearchIndex's, in the same order. *)
    question := TPrefsQuestion.Create(aNeedle, SPrefsSearchFillerWords,
-                                     SPrefsSearchRelatedWords);
+                                     PrefsLocalRelatedGroups);
    try
-      for i := 0 to High(FSearchIndex) do
-         begin
-         // Keywords rank as the command does: below the caption the row shows.
-         matchWords := FSearchIndex[i].Command;
-         if FSearchIndex[i].Keywords <> '' then
-            begin
-            matchWords := Trim(matchWords + ' ' + FSearchIndex[i].Keywords);
-            end;
-         score := question.Score(FSearchIndex[i].Caption, matchWords,
-                                 FSearchIndex[i].HelpWords);
-         if score > PREFS_MATCH_NONE then
-            begin
-            FSearchHits[count].Score := score;
-            FSearchHits[count].Entry := i;
-            Inc(count);
-            end;
-         end;
+      ranked := FSearchRanker.Rank(question);
    finally
       question.Free;
    end;
+   count := Length(ranked);
    SetLength(FSearchHits, count);
-
-   // Insertion sort, descending by score then by caption. The caption tiebreak
-   // is what keeps the order STABLE while the operator keeps typing -- a list
-   // that reshuffles under the cursor is how you select the wrong row.
-   for i := 1 to High(FSearchHits) do
+   for i := 0 to count - 1 do
       begin
-      hit := FSearchHits[i];
-      j   := i - 1;
-      while (j >= 0) and
-            ((FSearchHits[j].Score < hit.Score) or
-             ((FSearchHits[j].Score = hit.Score) and
-              (CompareText(FSearchIndex[FSearchHits[j].Entry].Caption,
-                           FSearchIndex[hit.Entry].Caption) > 0))) do
-         begin
-         FSearchHits[j + 1] := FSearchHits[j];
-         Dec(j);
-         end;
-      FSearchHits[j + 1] := hit;
+      FSearchHits[i].Score := ranked[i].Score;
+      FSearchHits[i].Entry := ranked[i].Index;
       end;
+
+   (* EVERY HIT INTO THE GRID'S CELLS, row i being FSearchHits[i]. No cap:
+     the grid scrolls, and the footer says how many there are. *)
+   FSearchGrid.BeginUpdate;
+   try
+      FSearchGrid.RowCount := count;
+      for i := 0 to count - 1 do
+         begin
+         FSearchGrid.Cells[SEARCH_COL_CAPTION, i] :=
+            LclText(FSearchIndex[FSearchHits[i].Entry].Caption);
+         FSearchGrid.Cells[SEARCH_COL_WHERE, i] :=
+            LclText(FSearchIndex[FSearchHits[i].Entry].SectionName);
+         end;
+   finally
+      FSearchGrid.EndUpdate;
+   end;
+   if count > 0 then
+      begin
+      FSearchGrid.TopRow := 0;
+      FSearchGrid.Row    := 0;
+      end;
+
+   (* SHOWN EVEN WITH NO HIT: the footer then says so, where a silent close
+     read as a search that had not run. *)
+   FSearchPanel.Visible := True;
+   FSearchPanel.BringToFront;
+   LayOutSearchOverlay;
+end;
+
+procedure TPrefsForm.LayOutSearchOverlay;
+var
+   count, rowH, frame, footerH, room, shown, gridW, whereW, panelH: integer;
+begin
+   count := FSearchGrid.RowCount;
+   rowH  := FSearchGrid.DefaultRowHeight;
+   if rowH < 1 then
+      begin
+      rowH := Scale96ToForm(SEARCH_ROW_HEIGHT_96);
+      end;
+
+   (* The panel's border, measured once it has a window; before that (a test
+     that never shows the form) a stated allowance. *)
+   frame := Scale96ToForm(4);
+   if FSearchPanel.HandleAllocated and (FSearchPanel.Height > FSearchPanel.ClientHeight) then
+      begin
+      frame := FSearchPanel.Height - FSearchPanel.ClientHeight;
+      end;
+   footerH := TextHeightInFont(FSearchStatus.Font, 'Ag') +
+              (2 * Scale96ToForm(SEARCH_FOOTER_PAD_96));
+
+   (* AS TALL AS THE HITS, UP TO WHAT FITS BELOW THE BOX, with the footer's
+     line kept free; beyond that the grid scrolls. *)
+   room := ClientHeight - FSearchPanel.Top - Scale96ToForm(SEARCH_BOTTOM_MARGIN_96) -
+           frame - footerH;
+   FSearchFitRows := Max(1, room div rowH);
+   shown := Min(count, FSearchFitRows);
 
    if count = 0 then
       begin
-      HideSearchResults;
+      FSearchStatus.Caption := SPrefsSearchNoMatch;
+      end
+   else if count > FSearchFitRows then
+      begin
+      FSearchStatus.Caption := Format(SPrefsSearchMoreMatches, [count]);
+      end
+   else
+      begin
+      FSearchStatus.Caption := '';
+      end;
+   FSearchStatus.Visible := FSearchStatus.Caption <> '';
+   FSearchGrid.Visible   := count > 0;
+
+   panelH := frame;
+   if shown > 0 then
+      begin
+      (* Two pixels over the rows, so a row that fits never shows a bar. *)
+      panelH := panelH + (shown * rowH) + 2;
+      end;
+   if FSearchStatus.Visible then
+      begin
+      panelH := panelH + footerH;
+      end;
+   FSearchPanel.Height := panelH;
+
+   (* THE COLUMNS: Where as wide as its widest path (at most half), the
+     caption the rest. The scroll bar's width is always kept out, so the
+     columns do not move when it comes and goes. *)
+   gridW  := FSearchPanel.Width - frame - Scale96ToForm(SEARCH_BAR_ALLOWANCE_96);
+   whereW := Max(Scale96ToForm(SEARCH_WHERE_MIN_96),
+                 WidestText(FSearchGrid.Font, FSearchGrid.Cols[SEARCH_COL_WHERE]) +
+                 Scale96ToForm(SEARCH_CELL_PAD_96));
+   whereW := Min(whereW, gridW div 2);
+   FSearchGrid.ColWidths[SEARCH_COL_WHERE]   := Max(1, whereW);
+   FSearchGrid.ColWidths[SEARCH_COL_CAPTION] := Max(1, gridW - whereW);
+end;
+
+procedure TPrefsForm.MoveSearchRow(const aDelta: integer);
+var
+   target: integer;
+begin
+   if FSearchGrid.RowCount = 0 then
+      begin
       Exit;
       end;
-
-   if count > SEARCH_MAX_HITS then
+   target := FSearchGrid.Row + aDelta;
+   if target < 0 then
       begin
-      count := SEARCH_MAX_HITS;
-      SetLength(FSearchHits, count);
+      target := 0;
       end;
-
-   FSearchList.Items.BeginUpdate;
-   try
-      FSearchList.Items.Clear;
-      for i := 0 to High(FSearchHits) do
-         begin
-         // The TEXT is only a fallback -- SearchListDrawItem paints the row from
-         // the index, so caption and section can carry different colours.
-         FSearchList.Items.Add(FSearchIndex[FSearchHits[i].Entry].Caption);
-         end;
-   finally
-      FSearchList.Items.EndUpdate;
-   end;
-
-   FSearchList.ItemIndex := 0;
-   FSearchList.Height    := 8 + (FSearchList.ItemHeight * Length(FSearchHits));
-   FSearchList.Visible   := True;
-   FSearchList.BringToFront;
+   if target > FSearchGrid.RowCount - 1 then
+      begin
+      target := FSearchGrid.RowCount - 1;
+      end;
+   (* The grid scrolls the row into view itself. *)
+   FSearchGrid.Row := target;
 end;
 
 procedure TPrefsForm.HideSearchResults;
 begin
-   if FSearchList <> nil then
+   if FSearchPanel <> nil then
       begin
-      FSearchList.Visible := False;
+      FSearchPanel.Visible := False;
       end;
 end;
 
-function TPrefsForm.SearchFinds(const aNeedle: string; const aControl: TWinControl): boolean;
+function TPrefsForm.SearchRowOf(const aNeedle: string; const aControl: TWinControl): integer;
 var
    i: integer;
 begin
-   // RunSearch itself, so the answer is the rows the operator would be shown
-   // -- ranking and the SEARCH_MAX_HITS cut included.
-   Result := False;
+   (* RunSearch itself, and then the GRID'S rows -- the rows the operator
+     would be shown, in their order. *)
+   Result := -1;
    RunSearch(aNeedle);
-   for i := 0 to High(FSearchHits) do
+   for i := 0 to Min(FSearchGrid.RowCount, Length(FSearchHits)) - 1 do
       begin
       if FSearchIndex[FSearchHits[i].Entry].Control = aControl then
          begin
-         Result := True;
+         Result := i;
          Break;
          end;
       end;
    HideSearchResults;
+end;
+
+function TPrefsForm.SearchFinds(const aNeedle: string; const aControl: TWinControl): boolean;
+var
+   row: integer;
+begin
+   row := SearchRowOf(aNeedle, aControl);
+   Result := (row >= 0) and (row < FSearchFitRows);
+end;
+
+function TPrefsForm.SearchIndexCount: integer;
+begin
+   if not FSearchIndexBuilt then
+      begin
+      BuildSearchIndex;
+      end;
+   Result := Length(FSearchIndex);
+end;
+
+function TPrefsForm.SearchIndexEntry(const aIndex: integer): TPrefsSearchEntry;
+begin
+   Result := FSearchIndex[aIndex];
+end;
+
+function TPrefsForm.SearchIndexFaults: string;
+begin
+   if not FSearchIndexBuilt then
+      begin
+      BuildSearchIndex;
+      end;
+   Result := FSearchIndexFaults;
 end;
 
 function TPrefsForm.LoadedCommandValue(const aCommand: string; out aValue: string): boolean;
@@ -5960,9 +6198,11 @@ begin
    // chain is not realised yet.  So the guarded call was skipped silently and
    // focus stayed in the search box -- which is exactly what NY4I saw.
    //
-   // A search hit has a second problem on top: ActivateSearchHit runs inside the
+   // A search hit had a second problem on top: ActivateSearchHit ran inside the
    // result list's OnClick, and the LCL restores focus to the clicked control
-   // after the handler returns, undoing anything set during it.
+   // after the handler returns, undoing anything set during it. (The list is a
+   // csNoFocus grid now, activated from OnMouseUp; the deferral still serves
+   // the first problem.)
    //
    // QueueAsyncCall runs after the current message is finished, by which time
    // the panel is real and the click is over.  Both problems, one mechanism.
@@ -6237,113 +6477,161 @@ begin
 end;
 
 procedure TPrefsForm.edtSearchKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
+var
+   page: integer;
 begin
-   // FOCUS NEVER LEAVES THE BOX. Up/Down move the list's selection WITHOUT
+   // FOCUS NEVER LEAVES THE BOX. The keys below move the grid's Row WITHOUT
    // focusing it, so the operator keeps typing, narrowing and choosing without
-   // reaching for the mouse. Focusing the list instead would stop the next
+   // reaching for the mouse. Focusing the grid instead would stop the next
    // keystroke reaching the edit, which is the whole point of the pattern.
-   if (FSearchList = nil) or (not FSearchList.Visible) then
+   if (FSearchPanel = nil) or (FSearchGrid = nil) then
       begin
       Exit;
       end;
 
+   (* DOWN REOPENS THE LIST for the text already in the box -- after a hit
+     was chosen, after Escape, or after focus went away and came back. *)
+   if not FSearchPanel.Visible then
+      begin
+      if (Key = VK_DOWN) and (Trim(string(edtSearch.Text)) <> '') then
+         begin
+         RunSearch(string(edtSearch.Text));
+         Key := 0;
+         end;
+      Exit;
+      end;
+
+   if Key = VK_ESCAPE then
+      begin
+      HideSearchResults;
+      Key := 0;
+      Exit;
+      end;
+
+   (* No row to move or choose ("No setting matches"): every other key is the
+     box's own -- Home and End move the caret. *)
+   if FSearchGrid.RowCount = 0 then
+      begin
+      Exit;
+      end;
+
+   page := Max(1, FSearchFitRows - 1);
    case Key of
       VK_DOWN:
          begin
-         if FSearchList.ItemIndex < FSearchList.Items.Count - 1 then
-            begin
-            FSearchList.ItemIndex := FSearchList.ItemIndex + 1;
-            end;
+         MoveSearchRow(1);
          Key := 0;
          end;
 
       VK_UP:
          begin
-         if FSearchList.ItemIndex > 0 then
-            begin
-            FSearchList.ItemIndex := FSearchList.ItemIndex - 1;
-            end;
+         MoveSearchRow(-1);
          Key := 0;
+         end;
+
+      VK_NEXT:
+         begin
+         MoveSearchRow(page);
+         Key := 0;
+         end;
+
+      VK_PRIOR:
+         begin
+         MoveSearchRow(-page);
+         Key := 0;
+         end;
+
+      (* Home and End go to the list's ends while it is open, as in a combo
+        box's drop-down; with Shift they stay the box's (select to an end). *)
+      VK_HOME:
+         begin
+         if Shift = [] then
+            begin
+            MoveSearchRow(-FSearchGrid.RowCount);
+            Key := 0;
+            end;
+         end;
+
+      VK_END:
+         begin
+         if Shift = [] then
+            begin
+            MoveSearchRow(FSearchGrid.RowCount);
+            Key := 0;
+            end;
          end;
 
       VK_RETURN:
          begin
-         ActivateSearchHit(FSearchList.ItemIndex);
-         Key := 0;
-         end;
-
-      VK_ESCAPE:
-         begin
-         HideSearchResults;
+         ActivateSearchHit(FSearchGrid.Row);
          Key := 0;
          end;
    end;
 end;
 
-procedure TPrefsForm.SearchListDrawItem(Control: TWinControl; Index: Integer;
-                                        ARect: Types.TRect;
-                                        State: StdCtrls.TOwnerDrawState);
-var
-   c: TCanvas;
-   e: TPrefsSearchEntry;
-   x, y: integer;
-   sectionText: string;
+procedure TPrefsForm.edtSearchExit(Sender: TObject);
 begin
-   // OWNER-DRAWN because a standard TListBox row is font-height tall with no
-   // padding, which is most of what makes an LCL list look like 1995. The row
-   // height, the left margin and the second colour are the whole difference.
-   if (Index < 0) or (Index > High(FSearchHits)) then
+   (* The grid is csNoFocus, so a click on a row should not get here; a click
+     on the tree, a page's input, or Tab does, and the list closes. Should a
+     widget set focus the grid anyway, the list stays for the click to choose
+     a row: by OnExit the form's ActiveControl is already the new control
+     (TCustomForm.SetFocusedControl sets it before CM_EXIT). *)
+   if ActiveControl = FSearchGrid then
       begin
       Exit;
       end;
+   HideSearchResults;
+end;
 
-   c := FSearchList.Canvas;
-   e := FSearchIndex[FSearchHits[Index].Entry];
-
-   // LCLType.odSelected, for the same reason the parameter types are qualified:
-   // Windows declares an odSelected of its own.
-   // SYSTEM COLOURS, not invented ones. A hardcoded wash looks deliberate until
-   // the operator runs a dark or high-contrast theme, at which point it is text
-   // nobody can read. clHighlight follows whatever the desktop is set to.
-   if LCLType.odSelected in State then
+procedure TPrefsForm.SearchGridExit(Sender: TObject);
+begin
+   (* Focus left a grid that took it after all: the list closes unless the
+     focus went back to the box. *)
+   if ActiveControl <> edtSearch then
       begin
-      c.Brush.Color := clHighlight;
-      c.Font.Color  := clHighlightText;
-      end
-   else
-      begin
-      c.Brush.Color := clWindow;
-      c.Font.Color  := clWindowText;
-      end;
-   c.FillRect(ARect);
-
-   // The caption, vertically centred rather than sat on the top edge.
-   y := ARect.Top + ((ARect.Bottom - ARect.Top - c.TextHeight('Ag')) div 2);
-   x := ARect.Left + 10;
-   c.TextOut(x, y, e.Caption);
-
-   // The section, greyed and right-aligned: context without competing with the
-   // thing the operator is actually reading.
-   sectionText := e.SectionName;
-   if sectionText <> '' then
-      begin
-      // Greyed against the row's OWN background: clGrayText on a highlighted
-      // row is unreadable, so a selected row keeps the highlight text colour.
-      if not (LCLType.odSelected in State) then
-         begin
-         c.Font.Color := clGrayText;
-         end;
-      x := ARect.Right - 10 - c.TextWidth(sectionText);
-      if x > ARect.Left + 10 + c.TextWidth(e.Caption) + 16 then
-         begin
-         c.TextOut(x, y, sectionText);
-         end;
+      HideSearchResults;
       end;
 end;
 
-procedure TPrefsForm.SearchListClick(Sender: TObject);
+procedure TPrefsForm.SearchGridMouseUp(Sender: TObject; Button: TMouseButton;
+                                       Shift: TShiftState; X, Y: integer);
+var
+   col, row: Longint;
 begin
-   ActivateSearchHit(FSearchList.ItemIndex);
+   if Button <> mbLeft then
+      begin
+      Exit;
+      end;
+   (* Inside the cells only: a release over the scroll bar is not a choice. *)
+   if (X < 0) or (Y < 0) or
+      (X >= FSearchGrid.ClientWidth) or (Y >= FSearchGrid.ClientHeight) then
+      begin
+      Exit;
+      end;
+   FSearchGrid.MouseToCell(X, Y, col, row);
+   if (row >= 0) and (row < FSearchGrid.RowCount) then
+      begin
+      ActivateSearchHit(row);
+      end;
+end;
+
+procedure TPrefsForm.SearchGridPrepareCanvas(Sender: TObject; aCol, aRow: integer;
+                                             aState: TGridDrawState);
+begin
+   (* THE WHERE COLUMN IS GREYED, context without competing with the setting
+     itself -- except on the selected row, where the grid's own highlight
+     text colour stays (clGrayText on clHighlight is unreadable). System
+     colours, so a dark or high-contrast theme still reads. *)
+   if (aCol = SEARCH_COL_WHERE) and not (gdSelected in aState) then
+      begin
+      FSearchGrid.Canvas.Font.Color := clGrayText;
+      end;
+end;
+
+procedure TPrefsForm.SearchPageMouseDown(Sender: TObject; Button: TMouseButton;
+                                         Shift: TShiftState; X, Y: integer);
+begin
+   HideSearchResults;
 end;
 
 procedure TPrefsForm.tvNavMouseDown(Sender: TObject; Button: TMouseButton;
@@ -6351,6 +6639,9 @@ procedure TPrefsForm.tvNavMouseDown(Sender: TObject; Button: TMouseButton;
 var
    node: TTreeNode;
 begin
+   (* A click on the tree closes the search list (as a click on a page does). *)
+   HideSearchResults;
+
    if Button <> mbLeft then
       begin
       Exit;

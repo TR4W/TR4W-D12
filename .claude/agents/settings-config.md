@@ -50,7 +50,19 @@ words match the caption, command or help text (help at a word start only,
 ranked below a name match), with a short related-word list. The word lists are
 English constants plus two `uAppStrings` resourcestrings a translation adds to.
 `uTestPrefsSearch` ranks the REAL registry and `help_en.po`, so a help text
-rewrite can move a pinned answer. Keys and menu commands are NOT searched by
+rewrite can move a pinned answer. **ONE RANKER (2026-12-19):**
+`uPrefsSearch.TPrefsSearchIndex` folds each row once at `Add` and orders at
+`Rank` -- score, then both names hold the words, then more name words starting
+with one, then the shorter caption, then ordinal; RunSearch and the tests call
+it, nobody sorts by hand (uHowDoI keeps menu order on equal scores, untouched).
+**`Test_EverySettingIsFoundByItsOwnWords` walks EVERY registered setting**: rank
+1 by its caption and by its command, top 12 by some own significant word, found
+by every one, top 40 by every caption word (stop list and a shrink-only
+exception list in the test; a stale exception fails). A new setting whose
+caption is too generic fails there. **`SearchFold` is the one case/accent fold**
+(both sides; tables for Latin-1, Latin Extended-A, Greek, Cyrillic, then
+`UnicodeUpperCase` only for what the tables miss, so a locale never sees ASCII);
+typographic separators become spaces; a CJK word matches help as a substring. Keys and menu commands are NOT searched by
 this box, on purpose: Help -> How do I...? (`uHowDoI`, `uHowDoIForm`, stage 4)
 searches them with the same `TPrefsQuestion`. Related-word groups are only
 SPEED/WPM/FASTER/SLOWER and CW/CODE; add one only with the test that needs it.

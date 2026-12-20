@@ -250,7 +250,7 @@ begin
         PgDn, the inactive radio's two, Ctrl+3's CW Speed); the three that
         change the speed must all be among them. No word list of a
         translation is passed: English only. *)
-      rows := index.Search('how do I change my CW speed', '', '');
+      rows := index.Search('how do I change my CW speed', '', []);
       CheckTrue(Length(rows) >= 3,
                 IntToStr(Length(rows)) + ' rows for the CW speed question');
       CheckTrue(KeysInTop(rows, CW_UP_KEYS, 6), 'PgUp is among the first six');
@@ -263,7 +263,7 @@ begin
          end;
 
       (* "faster" is related to SPEED; CW is in the caption. *)
-      rows := index.Search('make the CW faster', '', '');
+      rows := index.Search('make the CW faster', '', []);
       CheckTrue(KeysInTop(rows, CW_UP_KEYS, 6), 'make the CW faster finds PgUp');
    finally
       index.Free;
@@ -283,7 +283,7 @@ begin
         CABRILLO only in the caption. Tools > Commands > "CAB - export the
         log as Cabrillo" names both words, so it ranks first -- a name match
         outranks a path match, by design -- and both are true answers. *)
-      rows := index.Search('how do I export cabrillo', '', '');
+      rows := index.Search('how do I export cabrillo', '', []);
       CheckTrue(Length(rows) >= 2, 'export cabrillo finds both answers');
       if Length(rows) > 0 then
          begin
@@ -314,7 +314,7 @@ begin
    try
       (* The first (all-words) pass reads the key where Preferences reads a
         command name, so "what does PgUp do" is a search too. *)
-      rows := index.Search('pgup', '', '');
+      rows := index.Search('pgup', '', []);
       CheckTrue(Length(rows) > 0, 'pgup finds something');
       if Length(rows) > 0 then
          begin
@@ -332,9 +332,9 @@ begin
    BeginTest('Test_NonsenseFindsNothing');
    index := NewIndex;
    try
-      CheckEquals(0, Length(index.Search('how do I frobnicate the zorblax', '', '')),
+      CheckEquals(0, Length(index.Search('how do I frobnicate the zorblax', '', [])),
                   'a nonsense question finds nothing');
-      CheckEquals(0, Length(index.Search('', '', '')),
+      CheckEquals(0, Length(index.Search('', '', [])),
                   'an empty question finds nothing');
    finally
       index.Free;

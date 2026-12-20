@@ -1,5 +1,18 @@
 # Bench queue — what is waiting for a real run
 
+## Added 2026-12-19 -- PREFERENCES SEARCH: THE RESULT LIST IS A SCROLLING GRID WITH NO CAP (lcl-ui)
+
+The owner-drawn `TListBox` (cut at 12 rows, no sign of the cut, silent on no match) is a `TStringGrid` in a panel with a footer line: two columns (the setting, and its page's path in the tree), every ranked row, scrolling past what fits below the box. Footer: "N settings match -- type more letters to narrow" past that, "No setting matches..." for none. Keys from the box: Down/Up/PgUp/PgDn/Home/End move the row, Enter opens it, Escape closes; Down reopens a closed list. The list closes when focus leaves the box and on a click on the tree or a page. Also: the Log level, Continent and TCI "Stop transmitting after" boxes are searchable, and each Station field is listed once (it was twice). Unit-pinned (`uTestPrefsPlacement`); NOT SEEN ON SCREEN.
+
+- [ ] **Windows.** Type `mul`: the list is as tall as fits, a scroll bar is shown, the footer gives the count, the Where column is grey and readable, the highlighted row is coloured while the caret stays in the box. Click a row: the setting is focused. Click the scroll bar and turn the wheel over the list: the caret stays in the box (`csNoFocus`, `TabStop False`) and the list stays open. Type `zzzz`: "No setting matches" shows.
+- [ ] **gtk2 and cocoa: does a click on the grid or its scroll bar move the focus?** `csNoFocus` stops `TCustomGrid.MouseDown`; whether the widget set focuses on its own is unmeasured. If it does, the box's OnExit keeps the list (ActiveControl is the grid) and typing goes to the grid.
+- [ ] **gtk2 and cocoa: `Row` moved from the box scrolls the row into view** (Down past the last visible row, PgDn, End).
+- [ ] **Where-column truncation** in German and with the Linux fonts: the path is cut at the column edge (no ellipsis); the column is at most half the list.
+- [ ] **The overlay's height at Linux scale** (`Application.Scaled`): the panel stays above the form's bottom edge in the 620 px designed form, the footer line is not clipped.
+- [ ] **Cocoa: the overlay stays above the tree** (it is `BringToFront`-ed on every search).
+- [ ] **Clicks that do NOT close the list:** a click on a page's label or on a placed block's panel (only the page's own scroll box, `layContent` and the tree have the handler); a click elsewhere that moves focus closes it through OnExit.
+- [ ] **GUI CASES THAT WILL BREAK (gui-test).** `tools/gui_test/linux_pilot.py` (`select_setting`) finds the result as an AT-SPI "table cell" named like the term, and `mac_preferences.py` as an `AXTable`/`AXCell`; both read the old list box. A custom-drawn grid probably exposes no cells to AT-SPI, AX or UIA (unmeasured), so those drivers -- and a screen reader -- may no longer see the rows. There is no Windows GUI case for the Preferences search box; one is wanted (type, read the footer, choose a row by keyboard and by mouse).
+
 ## Added 2026-12-19 -- YAESU ASCII SERIAL SENDS NO CR; THE FT-891 LOGS ITS CAT MENU SETTINGS (radio-factory, serial-port-io)
 
 Every ASCII serial command used to be followed by a CR. The Yaesu ASCII family (`TYaesuSerial` and every model under it) now sends the bare `;`-terminated command, as the FT-891 CAT manual specifies. The FT-891's connect prime is now its poll text (`IF;OI;ST;TX;`, no `FT;`). Unit-pinned (`uTestSerialTerminator`); TR4W with this change has not been run on a radio.

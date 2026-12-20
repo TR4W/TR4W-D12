@@ -112,10 +112,11 @@ type
 
       (* The rows that answer aNeedle, best first; rows of equal score keep
         their menu order. The rows belong to the index -- do not free them.
-        aFillerWords / aRelatedWords are the UI language's own lists, as
-        TPrefsQuestion takes them; '' adds nothing to the English ones. *)
-      function Search(const aNeedle, aFillerWords,
-                      aRelatedWords: string): THowDoIRowArray;
+        aFillerWords / aLocalGroups are the UI language's own lists, as
+        TPrefsQuestion takes them (PrefsLocalRelatedGroups for the groups);
+        '' and [] add nothing to the English ones. *)
+      function Search(const aNeedle, aFillerWords: string;
+                      const aLocalGroups: array of string): THowDoIRowArray;
    end;
 
 implementation
@@ -225,8 +226,8 @@ begin
    Result := THowDoIRow(FRows[aIndex]);
 end;
 
-function THowDoIIndex.Search(const aNeedle, aFillerWords,
-                             aRelatedWords: string): THowDoIRowArray;
+function THowDoIIndex.Search(const aNeedle, aFillerWords: string;
+                             const aLocalGroups: array of string): THowDoIRowArray;
 var
    question: TPrefsQuestion;
    scores: array of integer;
@@ -236,7 +237,7 @@ begin
    Result := nil;
    scores := nil;
 
-   question := TPrefsQuestion.Create(aNeedle, aFillerWords, aRelatedWords);
+   question := TPrefsQuestion.Create(aNeedle, aFillerWords, aLocalGroups);
    try
       n := 0;
       for i := 0 to FRows.Count - 1 do

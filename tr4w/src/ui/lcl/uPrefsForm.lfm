@@ -22,6 +22,7 @@ object PrefsForm: TPrefsForm
     TabOrder = 0
     TextHint = 'Search settings'
     OnChange = edtSearchChange
+    OnExit = edtSearchExit
     OnKeyDown = edtSearchKeyDown
   end
   object tvNav: TTreeView
@@ -1138,6 +1139,7 @@ object PrefsForm: TPrefsForm
         Width = 120
         AutoSize = False
         Caption = 'Log level:'
+        FocusControl = cbxLogLevel
       end
       object cbxLogLevel: TComboBox
         Left = 140
@@ -1365,6 +1367,7 @@ object PrefsForm: TPrefsForm
         Width = 200
         AutoSize = False
         Caption = 'Stop transmitting after:'
+        FocusControl = edtTCIMaxTx
       end
       object edtTCIMaxTx: TEdit
         Left = 220
