@@ -2609,6 +2609,28 @@ begin
                 IntToStr(Ord(mode)));
       end;
 
+   (* ONE KIND OF ZONE PER CONTEST (NY4I, 2026-12-20, after the D7 CROATIAN
+      report): the zone a contest's multiplier counts and the zone CTY.DAT
+      gives a logged call must be the same kind. The Croatian counted ITU
+      zones while its lookup gave CQ zones (fixed 2026-12-15, Q95), and
+      nothing walked every contest to find the next one. A contest that
+      counts neither kind is exempt. *)
+   for k := 0 to High(contests) do
+      begin
+      if contests[k].ZoneMultiplierZones = zmzCQZones then
+         begin
+         CheckTrue(contests[k].ZoneMode = CQZoneMode,
+                   ContestWho(contests[k]) +
+                   ' counts CQ zones but looks zones up in ITU mode');
+         end;
+      if contests[k].ZoneMultiplierZones = zmzITUZones then
+         begin
+         CheckTrue(contests[k].ZoneMode = ITUZoneMode,
+                   ContestWho(contests[k]) +
+                   ' counts ITU zones but looks zones up in CQ mode');
+         end;
+      end;
+
    CheckTrue(ContestIdentity(CQWWCW).ZoneMode = CQZoneMode, 'CQ WW CW uses CQ zones');
    CheckTrue(ContestIdentity(CQWWSSB).ZoneMode = CQZoneMode, 'CQ WW SSB uses CQ zones');
    CheckTrue(ContestIdentity(CQWPXCW).ZoneMode = CQZoneMode, 'CQ WPX CW uses CQ zones');
