@@ -879,7 +879,10 @@ begin
             // Sync CW speed from radio ? program (active radio only, when CWSpeedSync enabled)
             // Only the active radio should update CodeSpeed � in SO2R, the inactive radio
             // may have a different speed and would otherwise fight the active radio.
-            if rig^.CWSpeedSync and (ro.CWSpeed > 0) and (ro.CWSpeed <> CodeSpeed)
+            (* CwCodeSpeedIsUsable (issue 487): 1..High(TCwCodeSpeed). A speed
+              the radio reports outside CODE SPEED's own range -- a corrupt CAT
+              read -- is not taken as the session's speed. *)
+            if rig^.CWSpeedSync and CwCodeSpeedIsUsable(ro.CWSpeed) and (ro.CWSpeed <> CodeSpeed)
                and (rig = ActiveRadioPtr) then
                begin
                logger.Info('[pFactoryRadio] CWSpeedSync: radio speed %d WPM -> CodeSpeed', [ro.CWSpeed]);

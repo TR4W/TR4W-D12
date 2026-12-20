@@ -277,10 +277,10 @@ begin
            '@':
              if StringHas(CallWindowString, '?') then
                 begin
-                AddStringToBuffer(' ' + CallWindowString, Config.CWTone);
+                AddStringToBuffer(' ' + CallWindowString, CWToneNow);
                 end;
 
-         else AddStringToBuffer(ControlLeftBracket + SendChar, Config.CWTone);
+         else AddStringToBuffer(ControlLeftBracket + SendChar, CWToneNow);
          end;
          CommandMode := False;
          Continue;
@@ -295,7 +295,7 @@ begin
                  end;
         //       while length(PrevNr) < 3  do
         //       PrevNr := '0' + PrevNr;
-               AddStringToBuffer(PrevNr,Config.CWTone);
+               AddStringToBuffer(PrevNr,CWToneNow);
             end;                                    // end 4.52.
 
         '#':
@@ -340,35 +340,35 @@ begin
 
             TempString := SerialNumberText(QSONumber, ActiveMode, Settings);
 
-            AddStringToBuffer(TempString, Config.CWTone);
+            AddStringToBuffer(TempString, CWToneNow);
           end;
 
-        '_': AddStringToBuffer(' ', Config.CWTone);
+        '_': AddStringToBuffer(' ', CWToneNow);
 
         ControlD:
           if CWStillBeingSent then
              begin
-             AddStringToBuffer(' ', Config.CWTone);
+             AddStringToBuffer(' ', CWToneNow);
              end;
 
         ',':      // n4af 4.56.7
         begin
          TempString := copy(gettimestring,1,2) + copy(gettimestring,4,2);
          STString := TempString;     
-         AddStringToBuffer(TempString , Config.CWTone);
+         AddStringToBuffer(TempString , CWToneNow);
         end;
 
              '.':
              if StString <> '' then
                 begin
-                AddStringToBuffer(STString, Config.CWTone);     // n4af 04.35.2
+                AddStringToBuffer(STString, CWToneNow);     // n4af 04.35.2
                 end;
 
         '*':
           begin //KK1L: 6.72 New character to send Alt-D dupe checked call or call in call window
             if (DupeInfoCall <> '') and (DupeInfoCall <> EscapeKey) then
                begin
-               AddStringToBuffer(DupeInfoCall, Config.CWTone)
+               AddStringToBuffer(DupeInfoCall, CWToneNow)
                end
             else
                begin
@@ -385,7 +385,7 @@ begin
 
                if CallWindowString <> '' then
                   begin
-                  AddStringToBuffer(CallWindowString, Config.CWTone);
+                  AddStringToBuffer(CallWindowString, CWToneNow);
                   end;
                end;
           end;
@@ -406,7 +406,7 @@ begin
 
             if CallWindowString <> '' then
                begin
-               AddStringToBuffer(CallWindowString, Config.CWTone);
+               AddStringToBuffer(CallWindowString, CWToneNow);
                end;
           end;
 
@@ -456,18 +456,18 @@ begin
           carries the rover's places; a message that should sign NY4I/KOH while
           roving says {ROVERCALL} (the '{' arm below). Issues 133 and 87 had
           made '\' the roving call; that is undone. *)
-        '\': AddStringToBuffer(UTF8Encode(Settings.My.Call), Config.CWTone);
+        '\': AddStringToBuffer(UTF8Encode(Settings.My.Call), CWToneNow);
         (* The state SENT in this contest, not MY STATE -- design 7.11 (M9a);
           while roving, where the rover is now (NY4I 2026-10-23: "&" keys
           whatever ROVER selected). *)
-        '&': AddStringToBuffer(UTF8Encode(SentPlaceNow), Config.CWTone);
+        '&': AddStringToBuffer(UTF8Encode(SentPlaceNow), CWToneNow);
 
         '|':
           begin
             TempString := ExchangeWindowName;
             if TempString <> '' then
                begin
-               AddStringToBuffer(TempString + ' ', Config.CWTone);
+               AddStringToBuffer(TempString + ' ', CWToneNow);
                end;
           end;
 
@@ -476,7 +476,7 @@ begin
             WarningSounded := False;
 
             //            QuickDisplay('WAITING FOR YOU ENTER STRENGTH OF RST (Single digit)!!');
-            //            AddStringToBuffer('5', Config.CWTone);
+            //            AddStringToBuffer('5', CWToneNow);
             if Settings.So2r.WaitForStrength and Settings.So2r.TwoRadioMode then
                begin
                i := QuickEditInteger(TC_WAITINGFORYOUENTERSTRENGTHOFRST, 1)
@@ -497,18 +497,18 @@ begin
             Key := IntToStr(i)[1];
             if i = 9 then
                begin
-               AddStringToBuffer('5NN', Config.CWTone)
+               AddStringToBuffer('5NN', CWToneNow)
                end
             else
                begin
-               AddStringToBuffer('5' + Key + 'N', Config.CWTone);
+               AddStringToBuffer('5' + Key + 'N', CWToneNow);
                end;
             ReceivedData.RSTSent := 509 + i * 10;
 
             LastRSTSent := ReceivedData.RSTSent;
           end;
 
-        ']': AddStringToBuffer(IntToStr(LastRSTSent), Config.CWTone);
+        ']': AddStringToBuffer(IntToStr(LastRSTSent), CWToneNow);
 
         (* A BRACE WORD, read whole (uMessageText.MessageWordAt -- the one
           grammar, 2026-11-20). The TOKENS key in place: {ROVERCALL} is the
@@ -526,12 +526,12 @@ begin
               begin
               if WordName = MESSAGE_TOKEN_ROVERCALL then
                  begin
-                 AddStringToBuffer(UTF8Encode(RovingCall(Settings.My.Call)), Config.CWTone);
+                 AddStringToBuffer(UTF8Encode(RovingCall(Settings.My.Call)), CWToneNow);
                  end
               else
                  if WordName = MESSAGE_TOKEN_ROVERQTH then
                     begin
-                    AddStringToBuffer(UTF8Encode(SentPlaceNow), Config.CWTone);
+                    AddStringToBuffer(UTF8Encode(SentPlaceNow), CWToneNow);
                     end;
               (* A pass word was filled in before the loop (ExpandNetPassWords);
                 one that reaches here is skipped, never keyed as letters. *)
@@ -544,7 +544,7 @@ begin
               end;
           else
             begin
-            AddStringToBuffer(ReceivedData.Callsign, Config.CWTone);
+            AddStringToBuffer(ReceivedData.Callsign, CWToneNow);
             end;
           end;
           end;
@@ -554,7 +554,7 @@ begin
             ((length(ReceivedData.Callsign) = 4) and Settings.Cw.SendCompleteFourLetterCall) or
             StringHas(CallsignICameBackTo, '/') then
              begin
-             AddStringToBuffer(ReceivedData.Callsign, Config.CWTone)
+             AddStringToBuffer(ReceivedData.Callsign, CWToneNow)
              end
           else
             if GetPrefix(ReceivedData.Callsign) =
@@ -565,27 +565,27 @@ begin
                   begin
                   TempString := Copy(ReceivedData.Callsign, length(ReceivedData.Callsign) - 1, 2);
                   end;
-               AddStringToBuffer(TempString, Config.CWTone);
+               AddStringToBuffer(TempString, CWToneNow);
                end
             else
               if GetSuffix(ReceivedData.Callsign) =
                 GetSuffix(CallsignICameBackTo) then
                  begin
-                 AddStringToBuffer(GetPrefix(ReceivedData.Callsign), Config.CWTone)
+                 AddStringToBuffer(GetPrefix(ReceivedData.Callsign), CWToneNow)
                  end
               else
                  begin
-                 AddStringToBuffer(ReceivedData.Callsign, Config.CWTone);
+                 AddStringToBuffer(ReceivedData.Callsign, CWToneNow);
                  end;
 
-        ')': AddStringToBuffer(VisibleLog.LastEntry(False, letCallsign), Config.CWTone);
+        ')': AddStringToBuffer(VisibleLog.LastEntry(False, letCallsign), CWToneNow);
 
         '(':
           if TotalContacts = 0 then
              begin
              if Settings.My.ResolvedName <> '' then
                 begin
-                AddStringToBuffer(UTF8Encode(Settings.My.ResolvedName), Config.CWTone)
+                AddStringToBuffer(UTF8Encode(Settings.My.ResolvedName), CWToneNow)
                 end
              else
                 begin
@@ -596,18 +596,18 @@ begin
                   a ShortString is not one. A postal code is ASCII, so the
                   bytes are the same either way. *)
                 AddStringToBuffer(UTF8Encode(Settings.My.ResolvedPostalCode),
-                                  Config.CWTone);
+                                  CWToneNow);
                 end;
              end
           else
              begin
 
-             AddStringToBuffer(VisibleLog.LastEntry(False, letQTHString), Config.CWTone);
+             AddStringToBuffer(VisibleLog.LastEntry(False, letQTHString), CWToneNow);
 
              end;
 
         // The newest QSO's name (1 back from the end; it was row 4 of ROW COUNT).
-        ControlW: AddStringToBuffer(VisibleLog.LastName(1), Config.CWTone);
+        ControlW: AddStringToBuffer(VisibleLog.LastName(1), CWToneNow);
 
         ControlR:
           begin
@@ -619,14 +619,14 @@ begin
                 CHR(Random(25) + Ord('A'));
             until length(ReceivedData.RandomCharsSent) = 5;
 
-            AddStringToBuffer(ReceivedData.RandomCharsSent, Config.CWTone);
+            AddStringToBuffer(ReceivedData.RandomCharsSent, CWToneNow);
 
             //                      SaveSetAndClearActiveWindow (DupeInfoWindow);
             //                      Write ('Sent = ', ReceivedData.RandomCharsSent);
             //                      RestorePreviousWindow;
           end;
 
-        ControlT: AddStringToBuffer(ReceivedData.RandomCharsSent, Config.CWTone);
+        ControlT: AddStringToBuffer(ReceivedData.RandomCharsSent, CWToneNow);
 
         ControlU:
           begin
@@ -646,7 +646,7 @@ begin
 
         ControlLeftBracket: CommandMode := True;
 
-      else AddStringToBuffer(SendChar, Config.CWTone);
+      else AddStringToBuffer(SendChar, CWToneNow);
       end;
       inc(CharacterCount);
 
@@ -663,7 +663,7 @@ begin
      sent the marker by hand. *)
    if (IsCWByCATActive) or (ActiveMode = Digital) then
       begin
-      AddStringToBuffer(CWByCATBufferTerminator,Config.CWTone); // Flushes the buffer when the $242 is passed to SendCW - by only By CAT
+      AddStringToBuffer(CWByCATBufferTerminator,CWToneNow); // Flushes the buffer when the $242 is passed to SendCW - by only By CAT
       end;
 
 // if IsCWByCATActive then backtoinactiveradioafterqso;

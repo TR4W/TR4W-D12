@@ -40,7 +40,7 @@ type
 implementation
 
 uses
-   uConfigValues,   (* Config.CWEnable *)
+   (* uConfigValues went with Config.CWEnable (issue 487) *)
    SysUtils,
    uDigitalEngine,
    uMmttyEngine,
@@ -183,7 +183,7 @@ var
    fake: TRecordingEngine;
    saved: TDigitalEngine;
    savedMode: ModeType;
-   savedEnable, savedEnabled: boolean;
+   savedEnabled: boolean;
 begin
    (* The CW enables are OFF so no real keyer is driven; the CW path's own
      routing is pinned in uTestCWKeyer.  What this pins is that the Digital
@@ -192,16 +192,13 @@ begin
    fake := TRecordingEngine.Create;
    saved := InstallDigitalEngine(fake);
    savedMode := ActiveMode;
-   savedEnable := Config.CWEnable;
    savedEnabled := CWEnabled;
    try
-      Config.CWEnable := False;
       CWEnabled := False;
       ActiveMode := CW;
       AddStringToBuffer('TEST', 700);
       CheckEquals('', fake.Log, 'CW: the digital engine was not called: ' + fake.Log);
    finally
-      Config.CWEnable := savedEnable;
       CWEnabled := savedEnabled;
       ActiveMode := savedMode;
       InstallDigitalEngine(saved);

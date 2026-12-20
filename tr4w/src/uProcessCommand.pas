@@ -477,21 +477,17 @@ end;
 
 procedure scCWMONITORON;
 begin
-  if OldCWTone = 0 then
-     begin
-     OldCWTone := 700;
-     end;
-  Config.CWTone := OldCWTone;
-  AddStringToBuffer('', Config.CWTone);
+  (* A SESSION MUTE (issue 487): the setting CW TONE is never written. *)
+  CWMonitorMuted := False;
+  AddStringToBuffer('', CWToneNow);
 end;
 
 procedure scCWMONITOROFF;
 begin
-  if Config.CWTone <> 0 then
+  if CWToneNow <> 0 then
      begin
-     OldCWTone := Config.CWTone;
-     Config.CWTone := 0;
-     AddStringToBuffer('', Config.CWTone);
+     CWMonitorMuted := True;
+     AddStringToBuffer('', CWToneNow);
      end;
 end;
 

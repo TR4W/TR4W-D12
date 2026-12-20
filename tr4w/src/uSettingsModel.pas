@@ -1892,6 +1892,12 @@ type
       FLeadingZeros: TCwLeadingZeros;
       FAutoSendCharacterCount: TAutoSendCharacterCount;
       procedure SetAutoSendCharacterCount(aValue: TAutoSendCharacterCount);
+      (* ISSUE 487: the three whose session value is PUSHED by a saved change
+        (uSettingsEffects -> LogCW.ApplySavedCWEnable / ApplySavedCodeSpeed,
+        LogSubs2.SetStereoPinState). Only on a change, as every setter here. *)
+      procedure SetEnable(aValue: boolean);
+      procedure SetCodeSpeed(aValue: TCwCodeSpeed);
+      procedure SetStereoPinHigh(aValue: boolean);
    public
       constructor Create;
    published
@@ -1933,16 +1939,25 @@ type
         speed keys nudge WPM. The row wrote the live value, so there was
         nowhere to keep the configured one.
 
-        THE SPLIT IS CW ENABLE'S, GENERALISED. Config.CWEnable was already the
-        configured value and CWEnabled the live gate, mirrored by LogCfg after
+        THE SPLIT IS CW ENABLE'S, GENERALISED. Config.CWEnable (deleted by
+        issue 487) was already the configured value and CWEnabled the live gate, mirrored by LogCfg after
         every config read. These five follow it exactly: the property is what
         is saved and what a fresh session starts from, the global is what the
         session mutates, and nothing writes back.
 
         WITHOUT THE SPLIT, MIGRATING THEM WOULD PERSIST A MID-CONTEST NUDGE --
         a published property is streamed -- which uSettingsModel's own note
-        called a behaviour change rather than a migration. It was right. *)
-      property Enable: boolean read FEnable write FEnable;
+        called a behaviour change rather than a migration. It was right.
+
+        ISSUE 487 (2026-12-20): the copies are gone or pushed. CW TONE has no
+        copy -- its readers ask LogCW.CWToneNow, which is this value unless the
+        session muted the monitor. CW ENABLE, CODE SPEED and STEREO PIN HIGH
+        keep a SESSION value (CWEnabled, CodeSpeed, StereoPinState: Alt-K, the
+        speed keys, CW SPEED SYNC and the stereo key change them and must not
+        save them), and a CHANGE of the setting pushes into it at once through
+        the setter -> uSettingsEffects. Config.CWEnable is gone: it was a
+        second copy of the session gate, and Alt-K wrote it too. *)
+      property Enable: boolean read FEnable write SetEnable;
       property Tone: TCwTone read FTone write FTone;
       property FarnsworthEnable: boolean
          read FFarnsworthEnable write FFarnsworthEnable;
@@ -1955,7 +1970,7 @@ type
         A double with a registered check keeps the spelling and fixes the
         comparison. *)
       property Weight: double read FWeight write FWeight;
-      property CodeSpeed: TCwCodeSpeed read FCodeSpeed write FCodeSpeed;
+      property CodeSpeed: TCwCodeSpeed read FCodeSpeed write SetCodeSpeed;
       (* WHICH WAY THE HEADPHONE SPLIT STARTS.
 
         THE SAME LIVE/CONFIGURED SPLIT as the five above: ToggleStereoPin
@@ -1968,7 +1983,7 @@ type
 
         STEREO PIN HIGH, aliased -- the derived name would say CW first. *)
       property StereoPinHigh: boolean
-         read FStereoPinHigh write FStereoPinHigh;
+         read FStereoPinHigh write SetStereoPinHigh;
       (* CW TIMING LOG (2026-12-15). When True, every CPU-keyer (DTR/RTS)
         CW thread run records each element's line-call and sleep times and,
         after PTT drops, writes cwtiming-<UTC>.csv beside tr4w.log plus one
@@ -4877,6 +4892,12 @@ function TailcatAddressLengthIsAllowed(const aValue: string): boolean;
   so no second table names them. *)
 function StationFactCommand(aFact: TStationFact): string;
 
+(* WHETHER A CW SPEED A RADIO REPORTED MAY BECOME THE SESSION'S SPEED
+  (issue 487): 1..High(TCwCodeSpeed), CODE SPEED's own range, stated once by
+  its type. CW SPEED SYNC (uRadioPolling, the poll thread) asks it before it
+  writes CodeSpeed, so a corrupt CAT read is refused rather than carried. *)
+function CwCodeSpeedIsUsable(aSpeed: integer): boolean;
+
 implementation
 
 uses
@@ -4887,6 +4908,11 @@ uses
    uAppPaths,    // DataFileNameOnly -- see TContestSettings.DomesticFilename
    uMinitour,    // MinitourDurationValues -- MINITOUR DURATION's vocabulary
    uKeychain;    // StoreSecret / FetchSecret -- see TSecretText
+
+function CwCodeSpeedIsUsable(aSpeed: integer): boolean;
+begin
+   Result := (aSpeed >= 1) and (aSpeed <= High(TCwCodeSpeed));
+end;
 
 const
    SETTINGS_JSON_STREAM_OPTIONS = [jsoStreamChildren, jsoTStringsAsArray];
@@ -5542,6 +5568,26 @@ begin
       end;
    FAutoSendCharacterCount := aValue;
    Changed('AutoSendCharacterCount');
+end;
+
+procedure TCwSettings.SetEnable(aValue: boolean);
+begin
+   SetBool(FEnable, aValue, 'Enable');
+end;
+
+procedure TCwSettings.SetCodeSpeed(aValue: TCwCodeSpeed);
+begin
+   if FCodeSpeed = aValue then
+      begin
+      Exit;
+      end;
+   FCodeSpeed := aValue;
+   Changed('CodeSpeed');
+end;
+
+procedure TCwSettings.SetStereoPinHigh(aValue: boolean);
+begin
+   SetBool(FStereoPinHigh, aValue, 'StereoPinHigh');
 end;
 
 constructor TCwSettings.Create;

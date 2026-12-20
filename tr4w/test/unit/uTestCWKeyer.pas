@@ -23,7 +23,7 @@ uses
    Tree,       // CodeSpeed
    LogWind,    // CWEnabled, DisplayedCodeSpeed
    MainUnit,   // CWByCATBufferTerminator
-   VC;         // Config.CWEnable, tAutoSendMode, InterfacedRadioType
+   VC;         // tAutoSendMode, InterfacedRadioType
 
 type
    TCWKeyerTests = class(TTestCase)
@@ -52,6 +52,8 @@ type
       procedure Test_CWKeyingLineIsOneRule;
       procedure Test_EachKeyerNamesItsMethod;
       procedure Test_CPUKeyerMethodNamesItsLine;
+      procedure Test_ASavedCWEnableReachesTheGateAndAltKDoesNotSave;
+      procedure Test_ASavedCodeSpeedReachesTheSessionAndAKeyDoesNotSave;
    public
       procedure RunAllTests; override;
    end;
@@ -317,7 +319,7 @@ var
    saved: TSavedKeyers;
    spyCAT, spyWK, spyYCCC, spyCPU: TSpyKeyer;
    savedWk: LongBool;
-   savedYccc, savedCWByCAT, savedEnable, savedEnabled: boolean;
+   savedYccc, savedCWByCAT, savedEnabled: boolean;
    savedModel: InterfacedRadioType;
    savedMode: ModeType;
 begin
@@ -330,7 +332,6 @@ begin
    savedYccc := ycccActive;
    savedCWByCAT := Radio1.CWByCAT;
    savedModel := Radio1.RadioModel;
-   savedEnable := Config.CWEnable;
    savedEnabled := CWEnabled;
    savedMode := ActiveMode;
    try
@@ -339,7 +340,6 @@ begin
       // any keyer is reached.  Leaving it at the default made these checks
       // silently exercise nothing.
       ActiveMode := CW;
-      Config.CWEnable := True;
       CWEnabled := True;
       wkActive := False;
       ycccActive := False;
@@ -371,7 +371,6 @@ begin
       ycccActive := savedYccc;
       Radio1.CWByCAT := savedCWByCAT;
       Radio1.RadioModel := savedModel;
-      Config.CWEnable := savedEnable;
       CWEnabled := savedEnabled;
       ActiveMode := savedMode;
       RestoreKeyers(saved, spyCAT, spyWK, spyYCCC, spyCPU);
@@ -383,7 +382,7 @@ var
    saved: TSavedKeyers;
    spyCAT, spyWK, spyYCCC, spyCPU: TSpyKeyer;
    savedWk: LongBool;
-   savedYccc, savedCWByCAT, savedEnable, savedEnabled, savedPtt: boolean;
+   savedYccc, savedCWByCAT, savedEnabled, savedPtt: boolean;
    savedModel: InterfacedRadioType;
    savedMode: ModeType;
 begin
@@ -399,13 +398,11 @@ begin
    savedYccc := ycccActive;
    savedCWByCAT := Radio1.CWByCAT;
    savedModel := Radio1.RadioModel;
-   savedEnable := Config.CWEnable;
    savedEnabled := CWEnabled;
    savedMode := ActiveMode;
    savedPtt := Settings.Ptt.Enable;
    try
       Settings.Ptt.Enable := False;     (* no PTT work in this test *)
-      Config.CWEnable := True;
       CWEnabled := True;
       wkActive := False;
       ycccActive := False;
@@ -430,7 +427,6 @@ begin
       ycccActive := savedYccc;
       Radio1.CWByCAT := savedCWByCAT;
       Radio1.RadioModel := savedModel;
-      Config.CWEnable := savedEnable;
       CWEnabled := savedEnabled;
       ActiveMode := savedMode;
       RestoreKeyers(saved, spyCAT, spyWK, spyYCCC, spyCPU);
@@ -597,7 +593,7 @@ var
    saved: TSavedKeyers;
    spyCAT, spyWK, spyYCCC, spyCPU: TSpyKeyer;
    savedWk: LongBool;
-   savedYccc, savedCWByCAT, savedEnable, savedEnabled, savedSwapped: boolean;
+   savedYccc, savedCWByCAT, savedEnabled, savedSwapped: boolean;
    savedDisc1, savedDisc2: boolean;
    savedStatus1, savedStatus2: RadioStatusRecord;
    savedMode: ModeType;
@@ -611,7 +607,6 @@ begin
    savedWk := wkActive;
    savedYccc := ycccActive;
    savedCWByCAT := Radio1.CWByCAT;
-   savedEnable := Config.CWEnable;
    savedEnabled := CWEnabled;
    savedSwapped := KeyersSwapped;
    savedMode := ActiveMode;
@@ -627,7 +622,6 @@ begin
    logger.AddAppender(keep);
    try
       ActiveMode := CW;
-      Config.CWEnable := True;
       CWEnabled := True;
       wkActive := False;
       ycccActive := False;
@@ -723,7 +717,6 @@ begin
       wkActive := savedWk;
       ycccActive := savedYccc;
       Radio1.CWByCAT := savedCWByCAT;
-      Config.CWEnable := savedEnable;
       CWEnabled := savedEnabled;
       KeyersSwapped := savedSwapped;
       ActiveMode := savedMode;
@@ -780,7 +773,7 @@ type
       FCWByCAT, FSending, FSawTX, FDisconnected: array[1..2] of boolean;
       FBuffer: array[1..2] of string;
       FPTT: array[1..2] of PTTStatusType;
-      FSwapped, FEnable, FEnabled, FPttEnable, FPttVia, FPttNoPoll: boolean;
+      FSwapped, FEnabled, FPttEnable, FPttVia, FPttNoPoll: boolean;
       FWk: LongBool;
       FYccc: boolean;
       FMode: ModeType;
@@ -842,7 +835,6 @@ begin
    SaveSlot(1, @Radio1);
    SaveSlot(2, @Radio2);
    FSwapped := KeyersSwapped;
-   FEnable := Config.CWEnable;
    FEnabled := CWEnabled;
    FWk := wkActive;
    FYccc := ycccActive;
@@ -857,7 +849,6 @@ begin
    Arm(@Radio1, Rec1);
    Arm(@Radio2, Rec2);
    KeyersSwapped := False;
-   Config.CWEnable := True;
    CWEnabled := True;
    wkActive := False;
    ycccActive := False;
@@ -872,7 +863,6 @@ begin
    RestoreSlot(1, @Radio1);
    RestoreSlot(2, @Radio2);
    KeyersSwapped := FSwapped;
-   Config.CWEnable := FEnable;
    CWEnabled := FEnabled;
    wkActive := FWk;
    ycccActive := FYccc;
@@ -1237,7 +1227,7 @@ var
    keep: ILogAppender;
    savedLevel: TLogLevel;
    savedCall: CallString;
-   savedEnabled, savedEnable, savedAutoSend, savedPtt, savedSync: boolean;
+   savedEnabled, savedAutoSend, savedPtt, savedSync: boolean;
    savedCode, savedDisplayed: integer;
    i: integer;
    tagged, untagged: integer;
@@ -1248,7 +1238,6 @@ begin
    BeginTest('call window CWOFF / CWON go through SetCWState (issue 324)');
    savedCall := CallWindowString;
    savedEnabled := CWEnabled;
-   savedEnable := Config.CWEnable;
    savedAutoSend := tAutoSendMode;
    savedPtt := Settings.Ptt.Enable;
    savedSync := Radio1.CWSpeedSync;
@@ -1268,7 +1257,6 @@ begin
 
       (* CWOFF while CW is on. *)
       CWEnabled := True;
-      Config.CWEnable := True;
       tAutoSendMode := True;
       (* THE COMMAND IS THE PARAMETER, not the call window's text (issue 87
         step 0): the window holds something else, and CWOFF still runs. *)
@@ -1276,7 +1264,6 @@ begin
       SpyLog := '';
       CheckTrue(CheckCommandInCallsignWindow('CWOFF'), 'CWOFF is a call-window command');
       CheckFalse(CWEnabled, 'CWOFF clears the transmit gate');
-      CheckFalse(Config.CWEnable, 'CWOFF clears the configured flag with it');
       CheckFalse(tAutoSendMode, 'the flush ended autosend');
       CheckEquals(FLUSH_BROADCAST + SPEED_BROADCAST, SpyLog,
                   'CWOFF flushes every keyer, then re-broadcasts the speed');
@@ -1303,7 +1290,7 @@ begin
       SpyLog := '';
       CheckTrue(CheckCommandInCallsignWindow('cwoff'), 'CWOFF is still consumed, in any case');
       CheckEquals('', SpyLog, 'CWOFF while off flushes nothing and sets no speed');
-      CheckFalse(CWEnabled or Config.CWEnable, 'and CW stays off');
+      CheckFalse(CWEnabled, 'and CW stays off');
 
       (* CWON. *)
       SpyLog := '';
@@ -1311,7 +1298,6 @@ begin
       CheckEquals('', SpyLog, 'and runs nothing');
       CheckTrue(CheckCommandInCallsignWindow('CWON'), 'CWON is a call-window command');
       CheckTrue(CWEnabled, 'CWON sets the transmit gate');
-      CheckTrue(Config.CWEnable, 'CWON sets the configured flag with it');
       CheckEquals(SPEED_BROADCAST, SpyLog, 'CWON flushes nothing and re-broadcasts the speed');
       CheckEquals('CW On', string(MainElement(mweQuickCommand).Caption),
                   'CWON says CW On');
@@ -1320,7 +1306,7 @@ begin
       CallWindowString := 'K1ABC';
       SpyLog := '';
       ProcessMenu(menu_cmd_cwoff);
-      CheckFalse(CWEnabled or Config.CWEnable, 'the CWOFF menu item turns CW off');
+      CheckFalse(CWEnabled, 'the CWOFF menu item turns CW off');
       CheckEquals(FLUSH_BROADCAST + SPEED_BROADCAST, SpyLog,
                   'through the same SetCWState call as the typed CWOFF');
       CheckEquals('K1ABC', string(CallWindowString),
@@ -1333,7 +1319,6 @@ begin
       RestoreKeyers(saved, spyCAT, spyWK, spyYCCC, spyCPU);
       CallWindowString := savedCall;
       CWEnabled := savedEnabled;
-      Config.CWEnable := savedEnable;
       tAutoSendMode := savedAutoSend;
       Settings.Ptt.Enable := savedPtt;
       Radio1.CWSpeedSync := savedSync;
@@ -1368,6 +1353,107 @@ begin
    Test_CWKeyingLineIsOneRule;
    Test_EachKeyerNamesItsMethod;
    Test_CPUKeyerMethodNamesItsLine;
+   Test_ASavedCWEnableReachesTheGateAndAltKDoesNotSave;
+   Test_ASavedCodeSpeedReachesTheSessionAndAKeyDoesNotSave;
+end;
+
+(* ISSUE 487, OPTION 2: CWEnabled is a SESSION value. A CHANGE of the saved
+  CW ENABLE is pushed into it (uSettingsEffects -> ApplySavedCWEnable, the
+  call made here), and Alt-K never writes the setting back. *)
+procedure TCWKeyerTests.Test_ASavedCWEnableReachesTheGateAndAltKDoesNotSave;
+var
+   saved: TSavedKeyers;
+   spyCAT, spyWK, spyYCCC, spyCPU: TSpyKeyer;
+   savedEnabled, savedSetting, savedPtt, savedSync: boolean;
+   savedCode, savedDisplayed: integer;
+   savedMode: ModeType;
+begin
+   BeginTest('a saved CW ENABLE reaches the gate; Alt-K does not save (issue 487)');
+   savedEnabled := CWEnabled;
+   savedSetting := Settings.Cw.Enable;
+   savedPtt := Settings.Ptt.Enable;
+   savedSync := Radio1.CWSpeedSync;
+   savedCode := CodeSpeed;
+   savedDisplayed := DisplayedCodeSpeed;
+   savedMode := ActiveMode;
+   saved := InstallSpies(spyCAT, spyWK, spyYCCC, spyCPU);
+   try
+      EnsureTestMainForm;
+      Settings.Ptt.Enable := False;    (* PTTOff exits before any port *)
+      Radio1.CWSpeedSync := False;     (* keep the radio out of SetSpeed *)
+      ActiveMode := CW;
+      CWEnabled := True;
+
+      Settings.Cw.Enable := False;
+      ApplySavedCWEnable;
+      CheckFalse(CWEnabled, 'a saved CW ENABLE = FALSE closes the gate at once');
+
+      Settings.Cw.Enable := True;
+      ApplySavedCWEnable;
+      CheckTrue(CWEnabled, 'a saved CW ENABLE = TRUE opens it at once');
+
+      ToggleCW(False);
+      CheckFalse(CWEnabled, 'Alt-K turns the session''s CW off');
+      CheckTrue(Settings.Cw.Enable, 'and does not write the setting');
+   finally
+      ReleaseTestMainForm;
+      RestoreKeyers(saved, spyCAT, spyWK, spyYCCC, spyCPU);
+      CWEnabled := savedEnabled;
+      Settings.Cw.Enable := savedSetting;
+      Settings.Ptt.Enable := savedPtt;
+      Radio1.CWSpeedSync := savedSync;
+      CodeSpeed := savedCode;
+      DisplayedCodeSpeed := savedDisplayed;
+      ActiveMode := savedMode;
+   end;
+end;
+
+(* ISSUE 487, OPTION 2: CodeSpeed is a SESSION value. A CHANGE of the saved
+  CODE SPEED is pushed into it (ApplySavedCodeSpeed, through SetSpeed, so
+  every keyer hears it), and a speed change of the session's own is not
+  written back. *)
+procedure TCWKeyerTests.Test_ASavedCodeSpeedReachesTheSessionAndAKeyDoesNotSave;
+var
+   saved: TSavedKeyers;
+   spyCAT, spyWK, spyYCCC, spyCPU: TSpyKeyer;
+   savedSetting: TCwCodeSpeed;
+   savedPtt, savedSync: boolean;
+   savedCode, savedDisplayed: integer;
+begin
+   BeginTest('a saved CODE SPEED reaches the session; a speed key does not save (issue 487)');
+   savedSetting := Settings.Cw.CodeSpeed;
+   savedPtt := Settings.Ptt.Enable;
+   savedSync := Radio1.CWSpeedSync;
+   savedCode := CodeSpeed;
+   savedDisplayed := DisplayedCodeSpeed;
+   saved := InstallSpies(spyCAT, spyWK, spyYCCC, spyCPU);
+   try
+      EnsureTestMainForm;
+      Settings.Ptt.Enable := False;
+      Radio1.CWSpeedSync := False;
+      CodeSpeed := 22;
+
+      Settings.Cw.CodeSpeed := 31;
+      SpyLog := '';
+      ApplySavedCodeSpeed;
+      CheckEquals(31, CodeSpeed, 'a saved CODE SPEED is the session''s speed at once');
+      CheckEquals('CPU.SetSpeed(31);WK.SetSpeed(31);YCCC.SetSpeed(31);', SpyLog,
+                  'and every keyer is told, through SetSpeed');
+
+      (* THE SPEED KEYS, CW SPEED SYNC and a CW control code all land in
+        SetSpeed or CodeSpeed; none may reach the setting. *)
+      SetSpeed(40);
+      CheckEquals(40, CodeSpeed, 'the session speed moves');
+      CheckEquals(31, Settings.Cw.CodeSpeed, 'and the saved CODE SPEED does not');
+   finally
+      ReleaseTestMainForm;
+      RestoreKeyers(saved, spyCAT, spyWK, spyYCCC, spyCPU);
+      Settings.Cw.CodeSpeed := savedSetting;
+      Settings.Ptt.Enable := savedPtt;
+      Radio1.CWSpeedSync := savedSync;
+      CodeSpeed := savedCode;
+      DisplayedCodeSpeed := savedDisplayed;
+   end;
 end;
 
 (* THE CW METHOD CELL'S LINE RULE IS DriveCWLine'S RULE: one pure function,

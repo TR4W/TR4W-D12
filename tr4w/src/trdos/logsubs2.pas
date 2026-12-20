@@ -211,6 +211,9 @@ procedure SendFullLogToUDP;
 procedure SendDeletedContactToUDP(RXData: ContestExchange);
 procedure ToggleModes;
 procedure ToggleStereoPin; {KK1L: 6.71}
+(* The session's stereo state, told to the YCCC box (issue 487: the stereo key
+  and a saved STEREO PIN HIGH both go through here; neither writes the setting). *)
+procedure SetStereoPinState(aHigh: boolean);
 procedure OTRSPCommand;
 (* TRUE WHEN THE QSO IS IN THE LOG (2026-11-18). False when the store refused
   or failed to save it: the caller must then leave everything as the operator
@@ -481,9 +484,17 @@ end;
 procedure ToggleStereoPin; {KK1L: 6.71}
 begin
   (* THE STATE STAYS, THE LPT PIN GOES.  StereoPinState is what the YCCC box
-    is told below; SetStereoPin drove an LPT data pin and went with the
-    parallel ports (NY4I, 2026-09-13). *)
-  TF.InvertBoolean(StereoPinState);
+    is told; SetStereoPin drove an LPT data pin and went with the
+    parallel ports (NY4I, 2026-09-13). A SESSION change: the setting STEREO
+    PIN HIGH is not written (issue 487). *)
+  SetStereoPinState(not StereoPinState);
+end;
+
+procedure SetStereoPinState(aHigh: boolean);
+begin
+  (* THE ONE WRITER OF THE SESSION VALUE (issue 487): the stereo key above,
+    and a saved STEREO PIN HIGH pushed by uSettingsEffects. *)
+  StereoPinState := aHigh;
   if ycccActive then
      begin
      YCCCSetStereo(StereoPinState);
@@ -1350,9 +1361,9 @@ begin
                begin
                SendChar := TempString[CharacterCount];
                case SendChar of
-                 '\': AddStringToBuffer(UTF8Encode(Settings.My.Call), Config.CWTone);
+                 '\': AddStringToBuffer(UTF8Encode(Settings.My.Call), CWToneNow);
                  '>': RITClear;
-               else AddStringToBuffer(SendChar, Config.CWTone);
+               else AddStringToBuffer(SendChar, CWToneNow);
                end;
                end;
             end;
@@ -2301,7 +2312,7 @@ begin
      RememberCWSpeed := 0;
      DisplayCodeSpeed;
      end;
-  //  if (DDXState <> Off) and Debug and (Config.CWTone = 0) then if Random(100) = 0 then BandUp;
+  //  if (DDXState <> Off) and Debug and (CWToneNow = 0) then if Random(100) = 0 then BandUp;
   if BandMapEnable then
      begin
       //UpdateBandMapMultiplierStatus;
@@ -2610,10 +2621,10 @@ begin
             begin
             if Settings.Message.Enable then
                begin
-               AddStringToBuffer(CallWindowString, Config.CWTone);
+               AddStringToBuffer(CallWindowString, CWToneNow);
                if IsCWByCATActive then
                   begin
-                  AddStringToBuffer(CWByCATBufferTerminator,Config.CWTone);
+                  AddStringToBuffer(CWByCATBufferTerminator,CWToneNow);
                   end;
  //              PTTForceOn;
                end;
@@ -2664,7 +2675,7 @@ begin
                        end
                     else
                        begin
-                       AddStringToBuffer('!', Config.CWTone);
+                       AddStringToBuffer('!', CWToneNow);
                        Delete(CallWindowString, length(CallWindowString), 1);
                        EditingCallsignSent := True;
                        end;
@@ -2721,7 +2732,7 @@ begin
                    begin
                    EditingCallsignSent := False;
                    CallWindowString := CallWindowString + TempKey;
-                   AddStringToBuffer(TempKey, Config.CWTone);
+                   AddStringToBuffer(TempKey, CWToneNow);
                    Write(TempKey);
                    if (Settings.Scp.MinimumLetters > 0) and (not NewKeyPressed) then {KK1L: 6.73 Added ActiveRadio}
                       begin
@@ -2928,7 +2939,11 @@ begin
                    begin
                    InactiveRigCallingCQ := False;
                    SetUpToSendOnActiveRadio;
-                   if Settings.Message.Enable and not ((Config.CWTone = 0) and DebugFlag) then
+                   if Settings.Message.Enable and not ((CWToneNow = 0) and DebugFlag) then
+                      begin
+                      (* EMPTY, as it always was: the send below is commented out.
+                        Made explicit when issue 487 touched the condition. *)
+                      end;
                        //wli                                SendFunctionKeyMessage (F1, CQOpMode);
                                                    { This is where the initial CQ gets sent if you
                                                     are in debug mode! }

@@ -674,7 +674,7 @@ begin
 //  tActiveKeyerHandle := ActiveRadioPtr.tKeyerPortHandle;
 
   TryRunPaddleAndFootSwitchThread;
-  MonitorTone := Config.CWTone;
+  MonitorTone := CWToneNow;
 
 //  ActiveBand := ActiveRadioPtr.BandMemory;
 //  ActiveMode := ActiveRadioPtr.ModeMemory;
@@ -693,7 +693,7 @@ begin
   begin
     Settings.AutoDupe.EnableCq := False;
 
-    if Config.CWTone = 0 then
+    if CWToneNow = 0 then
     begin
       FlushCWBufferAndClearPTT('LogCfg: config reload');
       CWEnabled := False;
@@ -1033,9 +1033,8 @@ begin
   // nothing syncing them, "CW ENABLE = FALSE" left CWEnabled at its True
   // default -- so the display showed "WPM" yet no CW was sent until two Alt-K
   // toggles reconciled both.  Mirror the configured value into the runtime gate
-  // after every config read so the two can never start out of step.  (Config.CWEnable
-  // and CWEnabled represent the same thing and SetCWState always sets both.)
-  CWEnabled := Config.CWEnable;
+  // after every config read so the two can never start out of step.  Issue 487
+  // deleted Config.CWEnable: CWEnabled is assigned from Settings.Cw.Enable below.
 
   (* AND THE SAME MIRROR FOR THE OTHERS, 2026-09-14. Weight, Farnsworth enable
     and Farnsworth speed were removed from it 2026-12-17: the keyer reads
@@ -1051,9 +1050,11 @@ begin
     read, exactly as CW ENABLE has been since the desync fix above. Their CFGCA
     rows wrote the globals directly, which is why there was nowhere to keep the
     configured value. *)
-  Config.CWEnable        := Settings.Cw.Enable;
+  (* ISSUE 487: CW TONE has no copy any more (LogCW.CWToneNow reads it) and
+    Config.CWEnable is gone. These three are the SESSION's starting values;
+    a later CHANGE of the setting is pushed into them by uSettingsEffects
+    (LogCW.ApplySavedCWEnable / ApplySavedCodeSpeed, SetStereoPinState). *)
   CWEnabled              := Settings.Cw.Enable;
-  Config.CWTone          := Settings.Cw.Tone;
   CodeSpeed              := Settings.Cw.CodeSpeed;
   StereoPinState         := Settings.Cw.StereoPinHigh;
 

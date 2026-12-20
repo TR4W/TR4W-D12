@@ -83,9 +83,10 @@ uses
   (* Windows: named, and used nowhere in this unit (2026-09-08). *)
   VC,             // RC_SENDINGCW, TC_SENDINGSSBWAVFILENAME, ControlAMode
   Tree,           // RemoveFirstString, GetRidOfPrecedingSpaces
-  uConfigValues,  // Config.CWTone
+  uConfigValues,  (* was for Config.CWTone (issue 487 moved it to LogCW.CWToneNow);
+                    kept unverified -- remove if the build agrees nothing else is used *)
   uSettingsModel, // Settings.Dvk.Enable
-  LogCW,          // AddStringToBuffer, tAutoSendMode, CWStillBeingSent
+  LogCW,          // AddStringToBuffer, tAutoSendMode, CWStillBeingSent, CWToneNow
   LogSend,        // SendCrypticDVPString
   LogWind,
   LogK1EA,
@@ -197,11 +198,11 @@ begin
    newPos := Length(s);
    if newPos > FOldPos then
       begin
-      AddStringToBuffer(s[newPos], Config.CWTone);
+      AddStringToBuffer(s[newPos], CWToneNow);
       end
    else
       begin
-      AddStringToBuffer(#8, Config.CWTone);   // the CW delete-last-character
+      AddStringToBuffer(#8, CWToneNow);   // the CW delete-last-character
       end;
 
    // A CAT-KEYED RADIO NEEDS THE TERMINATOR OR NOTHING LEAVES THE BUFFER.
@@ -226,7 +227,7 @@ begin
    // silent, but it is why the standing advice for SO2R is a WinKeyer.
    if IsCWByCATActive then
       begin
-      AddStringToBuffer(CWByCATBufferTerminator, Config.CWTone);
+      AddStringToBuffer(CWByCATBufferTerminator, CWToneNow);
       end;
 
    FOldPos := newPos;

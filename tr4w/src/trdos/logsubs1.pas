@@ -159,7 +159,7 @@ begin // 1
      begin
      goto DontCheckPTT;
      end;
-  if (ActiveMode = CW) and (Config.CWEnable = False) then
+  if (ActiveMode = CW) and (not CWEnabled) then
      begin
      goto DontCheckPTT;
      end;
@@ -360,7 +360,7 @@ begin
           begin
           if CWStillBeingSent then
              begin
-             AddStringToBuffer(' ', Config.CWTone);
+             AddStringToBuffer(' ', CWToneNow);
              end;
           end
        (* A COMMAND MESSAGE NEVER FLUSHED: this tested for a Ctrl-D, which
@@ -404,7 +404,7 @@ begin
           begin
           if DigitalMessageBusy then
              begin
-             AddStringToBuffer(' ', Config.CWTone);
+             AddStringToBuffer(' ', CWToneNow);
              end;
           end
        else if not MessageChainsOrCommands(AnsiString(Message)) then

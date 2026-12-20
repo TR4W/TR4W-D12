@@ -145,8 +145,10 @@ begin
    BeginTest('the defaults migrated before this batch are still intact');
 
    CheckEquals(3,   Settings.Cw.SpeedIncrement, 'a 0 step = the speed keys stop working');
-   CheckEquals(700, Config.CWTone,             'CW sidetone 700 Hz');
-   CheckTrue(Config.CWEnable,                  'CW on by default');
+   (* Config.CWTone and Config.CWEnable went with issue 487; their defaults
+     are the settings' own now. *)
+   CheckEquals(700, Settings.Cw.Tone,          'CW sidetone 700 Hz');
+   CheckTrue(Settings.Cw.Enable,               'CW on by default');
    CheckEquals(25,  Settings.Cw.FarnsworthSpeed, 'Farnsworth character speed 25');
    CheckEquals(3,   Settings.Cw.DitDahRatio,    'a 0 dit/dah ratio is not sendable');
    CheckEquals(3,   Settings.Cw.LeadingZeros,   'serial numbers pad to 3');

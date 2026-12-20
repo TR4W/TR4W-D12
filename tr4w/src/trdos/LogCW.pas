@@ -129,7 +129,25 @@ var
     and N here were dead text: cfgdef.pas overwrote three of them with the
     digits at every startup. *)
 
+  (* THE MONITOR MUTE (issue 487). The sidetone toggle and CW MONITOR ON/OFF
+    used to zero Config.CWTone, a copy of CW TONE made at startup -- so a CW
+    TONE saved in Preferences never arrived. They now set this SESSION flag,
+    and CWToneNow reads the setting itself. Never saved. *)
+  CWMonitorMuted                        : boolean = False;
+
 procedure AddStringToBuffer(Msg: Str160; Tone: integer);
+
+(* THE TONE A MESSAGE IS QUEUED WITH (issue 487): Settings.Cw.Tone, read now,
+  or 0 while the session has muted the monitor. Replaces Config.CWTone. *)
+function CWToneNow: integer;
+
+(* A SAVED CHANGE REACHES THE SESSION (issue 487, option 2). CWEnabled and
+  CodeSpeed are SESSION values -- Alt-K, the speed keys and CW SPEED SYNC
+  change them on purpose and never save them -- so a saved CW ENABLE or CODE
+  SPEED is pushed into them here, by uSettingsEffects when the setting
+  CHANGES. Nothing writes the session value back to Settings. *)
+procedure ApplySavedCWEnable;
+procedure ApplySavedCodeSpeed;
 
 (* THE RADIO A SWITCHED KEYER OUTPUT POINTS AT -- the inactive one while the
   keyers are swapped (SetUpToSendOnInactiveRadio), else the active one.  The
@@ -472,7 +490,7 @@ begin
      further down takes it. *)
    if (ActiveMode <> Digital) and
       ( (Msg = CWByCATBufferTerminator) or
-        ((Config.CWEnable and CWEnabled and IsCWByCATActive )) ) then   // ny4i 4.44.5    + Issue 111
+        ((CWEnabled and IsCWByCATActive )) ) then   // ny4i 4.44.5    + Issue 111
       begin
       NoteCWKeyUp(Msg);    (* issue #97 -- see NoteCWKeyUp *)
       // Gate expression unchanged (note the terminator BYPASSES the enable
@@ -531,7 +549,7 @@ begin
          Exit;
      end;
 
-  if Config.CWEnable and CWEnabled then
+  if CWEnabled then
   begin
 {$IF OZCR2008}
     CWMessageToNetwork                                      := CWMessageToNetwork + Msg;
@@ -835,10 +853,10 @@ procedure SendStringAndStop(Msg: Str160);
 begin
   if ActiveMode = CW then
      begin
-     if Config.CWEnable and CWEnabled then
+     if CWEnabled then
         begin
         //            CPUKeyer.AddStringToCWBuffer (MSG, Config.CWTone);
-    AddStringToBuffer(Msg, Config.CWTone);
+    AddStringToBuffer(Msg, CWToneNow);
     if IsCWByCATActive then
        begin
        // Q7 no longer bypasses the factory: the terminator goes through the
@@ -850,7 +868,7 @@ begin
        // swapped -- and CWByCATSend holds a radio's text until ITS terminator,
        // so the text sat in the other radio's buffer unsent.  The CAT keyer's
        // own SendString routes both.
-       KeyerCAT.SendString(CWByCATBufferTerminator, Config.CWTone); // ny4i Issue 149 This closes and sends the buffer
+       KeyerCAT.SendString(CWByCATBufferTerminator, CWToneNow); // ny4i Issue 149 This closes and sends the buffer
        end;
         end;
      Exit;
@@ -2579,8 +2597,9 @@ begin
   DebugMsg('<<<<< EXIT SetUpToSendOnInactiveRadio');
 end;
 
-// Single owner of the CW on/off state. Keeps the two flags (Config.CWEnable and
-// CWEnabled) coherent, flushes the keyer buffer and drops PTT when disabling,
+// Single owner of the CW on/off state (the SESSION gate CWEnabled -- issue 487
+// deleted its second copy, Config.CWEnable), flushes the keyer buffer and drops
+// PTT when disabling,
 // and refreshes the speed display. All callers that turn CW on or off should
 // route through here so the on-screen state can never disagree with reality.
 // ny4i 2026JUN10 (Issue 380)
@@ -2588,7 +2607,6 @@ procedure SetCWState(Enable, DisplayPrompt: boolean);
 begin
    if Enable then
       begin
-      Config.CWEnable  := True;
       CWEnabled := True;
       QuickDisplay('');
       end
@@ -2602,11 +2620,37 @@ begin
         "called from an UNTAGGED site". The call window's CWOFF copy of this
         routine had the tag; the fix never reached the routine itself. *)
       FlushCWBufferAndClearPTT('LogCW.SetCWState: CW turned Off');
-      Config.CWEnable  := False;
       CWEnabled := False;
       end;
    DisplayCodeSpeed {(CodeSpeed, CWEnabled, DVPOn, ActiveMode)};
    SetSpeed(CodeSpeed);
+end;
+
+function CWToneNow: integer;
+begin
+   if CWMonitorMuted then
+      begin
+      Result := 0;
+      end
+   else
+      begin
+      Result := Settings.Cw.Tone;
+      end;
+end;
+
+procedure ApplySavedCWEnable;
+begin
+   (* THROUGH THE ONE OWNER, so turning CW off by a saved setting flushes the
+     buffer and drops PTT exactly as Alt-K does. No prompt: not a key. *)
+   SetCWState(Settings.Cw.Enable, False);
+end;
+
+procedure ApplySavedCodeSpeed;
+begin
+   (* SetSpeed is the one routine that applies a speed (the keyers, the radio
+     under CW SPEED SYNC, the paddle). It ignores 0, as it always has. *)
+   SetSpeed(Settings.Cw.CodeSpeed);
+   DisplayCodeSpeed;
 end;
 
 (* ALT-K, TOGGLECW AND CWENABLETOGGLE. In CW mode this toggles CW; in EVERY
@@ -2618,7 +2662,7 @@ procedure ToggleCW(DisplayPrompt: boolean);
 begin
    if ActiveMode = CW then
       begin
-      SetCWState(not (CWEnabled or Config.CWEnable), DisplayPrompt);
+      SetCWState(not CWEnabled, DisplayPrompt);
       end
    else
       begin

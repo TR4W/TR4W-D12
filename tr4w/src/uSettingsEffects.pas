@@ -108,6 +108,12 @@ implementation
 
 uses
    SysUtils,
+   (* FIRST ON PURPOSE (issue 487): a later unit in this list wins a name
+     clash, so these two big TRDOS units can shadow nothing the arms below
+     already call. They are here for ApplySavedCWEnable, ApplySavedCodeSpeed
+     and SetStereoPinState only. *)
+   LogCW,
+   LogSubs2,
    uSettingsModel,
    FContest,       // RecalculateMyCountryContinentAndZoneNew
    VC,             (* the token spelling tables -- the contest engine
@@ -274,6 +280,16 @@ const
      narrowed or widened, and the bar's scale set, as the duration changes --
      from Preferences, a peer or the log's stored rows. *)
    MINITOUR_DURATION = 'Contest.MinitourDuration';
+
+   (* ISSUE 487: A SAVED CW VALUE REACHES THE SESSION. These three have a
+     SESSION value the operator changes on purpose (Alt-K, the speed keys,
+     CW SPEED SYNC, the stereo key) and which is never saved; a CHANGE of the
+     setting -- Preferences, Alt-P, a .cfg read mid-session -- is pushed into
+     it here. The startup values are LogCfg's copies, made before this gate
+     opens. CW TONE needs no arm: LogCW.CWToneNow reads the setting. *)
+   CW_ENABLE          = 'Cw.Enable';
+   CW_CODE_SPEED      = 'Cw.CodeSpeed';
+   CW_STEREO_PIN_HIGH = 'Cw.StereoPinHigh';
 
    (* THE CALL HISTORY FILE, read again when either setting changes while the
      contest runs: turning USE CALL HISTORY FILE on takes effect at once, with
@@ -721,6 +737,21 @@ begin
       (* MainUnit's: a ShowElement and one refresh, no log read, and safe
         before the window or the contest exists. *)
       ApplyContestTimeLeftSetting;
+      end;
+
+   if UnicodeSameText(aPath, CW_ENABLE) then
+      begin
+      ApplySavedCWEnable;
+      end;
+
+   if UnicodeSameText(aPath, CW_CODE_SPEED) then
+      begin
+      ApplySavedCodeSpeed;
+      end;
+
+   if UnicodeSameText(aPath, CW_STEREO_PIN_HIGH) then
+      begin
+      SetStereoPinState(Settings.Cw.StereoPinHigh);
       end;
 
    if UnicodeSameText(aPath, MINITOUR_DURATION) then

@@ -464,8 +464,8 @@ var
 
   NameCallsignPutUp: CallString;
 
-
-  OldCWTone: integer;
+  (* OldCWTone went with Config.CWTone (issue 487): the mute is
+    LogCW.CWMonitorMuted and the tone is the setting. *)
 
   PacketAutoCR: boolean;
   PacketFile: boolean;
@@ -1635,7 +1635,7 @@ begin
      begin
      Exit;
      end;
-  AddStringToBuffer(ProperSalutation(Call), Config.CWTone);
+  AddStringToBuffer(ProperSalutation(Call), CWToneNow);
 end;
 
 function ExchangeWindowName: Str80;
@@ -1686,7 +1686,7 @@ begin
         begin
         Salutation := 'HI';
         end;
-     AddStringToBuffer(Salutation + ' ' + Name + ' ', Config.CWTone);
+     AddStringToBuffer(Salutation + ' ' + Name + ' ', CWToneNow);
      ReceivedData.NameSent := True;
      end
   else
@@ -1719,7 +1719,7 @@ begin
 
   if Name <> '' then
      begin
-     AddStringToBuffer(Name + ' ', Config.CWTone);
+     AddStringToBuffer(Name + ' ', CWToneNow);
      ReceivedData.NameSent := True;
      end
   else

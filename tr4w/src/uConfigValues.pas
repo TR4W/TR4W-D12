@@ -63,136 +63,14 @@ uses
      back, so there is no cycle, and the test executable already links VC. }
    VC;
 
-type
-   { One field per migrated setting.  Add a field in the same commit that flips
-     the row -- an orphan field is harmless, a missing one does not compile. }
-   TR4WConfig = record
-      { CW SPEED INCREMENT -- how far a speed-up/slow-down keystroke moves.
-        Was a typed constant in logwind.pas, reached by nine call sites across
-        MainUnit and LOGSTUFF.  Range 1..10, enforced by the CFGCA row. }
-
-      { HAMSCORE -- live score posting (issues #783,
-        #931).  Was five variables in uHamScore.pas.
-
-        THE TYPES MUST MATCH THE OLD DECLARATIONS EXACTLY.  CheckCommand writes
-        through @Config.<field> with no idea what is on the other side, so a
-        ctString row aimed at anything other than a ShortString would write 256
-        bytes into whatever fits there.  Nothing would report it: not the
-        compiler, which sees only a pointer, and not a test, because the damage
-        lands in the NEXT field.  These four are ShortString and Boolean because
-        that is what they were. }
-
-      { SO2R / two-radio, CW and scoreboard settings migrated 2026-08-14.
-        Types copied verbatim from the declarations they replace -- CheckCommand
-        writes through @Config.<field> and cannot see a mismatch. }
-
-      { CW KEYING. CWEnable and CWTone are mutated by live keystrokes, so the
-        stored value is what the session STARTS with. WEIGHT, FARNSWORTH ENABLE
-        and FARNSWORTH SPEED used to be copies here too; they are gone
-        (NY4I, 2026-12-17): a copy filled once at startup meant a change in
-        Preferences did not reach the keyer. LOGK1EA reads
-        Settings.Cw.Weight, .FarnsworthEnable and .FarnsworthSpeed directly. }
-      CWEnable: boolean;
-      CWTone: integer;
-
-      { TWO RADio MODE -- the sole mode knob. SINGLE RADIO MODE, its
-        deprecated inverse, was withdrawn in the same commit. }
-
-      { LEADING ZEROS -- a CW setting (NY4I), not a contest one: it shapes the
-        string the keyer sends. Contest .cfg files DO set it (six of them,
-        both CQ-WPX among them) and such a line wins while that contest is
-        loaded -- see CommandCameFromContestCFG. }
-
-      { CW KEYING, PADDLE AND PTT -- migrated 2026-08-14.
-
-        Category A by the plan's own test: no code assigns any of them (the
-        apparent writers in cfgdef.pas are all commented out), and none of the
-        74 contest .cfg files names one. The config table was their only writer.
-
-        FOUR OF THEM WERE TYPED CONSTANTS WITH NON-ZERO DEFAULTS, and that is
-        the trap in this batch. A record field defaults to zero, so moving them
-        without carrying the value across would disable PTT outright, drop the
-        paddle sidetone to 0 Hz and set the PTT hold to nothing -- silently, on
-        every station with no settings file, with nothing to report it. The
-        initialiser below is the whole safeguard. }
-
-      { TWO-RADIO AND MULTI-OP, migrated 2026-08-15.
-
-        Defaults copied from the declarations they replace, NOT chosen here.
-        InBandLock and WaitForStrength were typed constants = True; losing that
-        turns the in-band guard off and stops the SO2R code waiting for a signal
-        report, neither of which announces itself. }
-
-      { OPERATING AND PTT, migrated 2026-08-15.
-
-        Five of these ten were typed constants = True. A record field defaults to
-        zero, so carrying the value across by hand is the whole safeguard, and
-        uTestConfigDefaults pins every one in the same commit. }
-
-      { SUPER CHECK PARTIAL, BAND MAP AND LOG FILES, migrated 2026-08-15.
-
-        UpdateRestartFileEnable is the odd one: its declaration carries no
-        initialiser, but cfgdef.pas:577 assigns True in
-        SetConfigurationDefaultValues. That runs ONCE at startup and BEFORE the
-        config files, so it is an initial default and not a competing owner --
-        checked rather than assumed, because a defaults routine that ran on
-        contest change would silently reset the setting instead. The record
-        default matches it, and the assignment now writes the same field. }
-
-      { The function-key button captions, migrated 2026-08-15.
-
-        NOT held with the Appearance group even though it changes what is drawn.
-        What it gates is one string prefix in uFunctionKeys ('F1' above the
-        message text); it does not touch the grid the LCL conversion replaces,
-        and the page it belongs on -- CW Settings, where those messages are
-        configured -- already exists. }
-
-      { The old Appearance menu, migrated 2026-08-15.
-
-        NY4I: "You can move these items to the Appearance tab and we can get rid
-        of the old Appearance form in TR4W." That form is RunOptionsDialog
-        (cfAppearance) -- the Ctrl-J grid filtered to one cfFunc -- reached from
-        the Appearance menu item.
-
-        ROW COUNT and WINDOW SIZE are NOT here: both were ckArray rows whose
-        target was an ArrayRecordArray entry rather than crAddress, which was a
-        different move (both are retired since 2026-11-21). REMINDER is not a scalar setting at all. The menu item
-        cannot go until all three are dealt with. }
-
-      (* AUDIO -- GONE FROM HERE, 2026-09-13.
-
-        The four paths were FileNameType character arrays for one reason:
-        CheckCommand wrote through @Config.<field> knowing nothing about what
-        was there, so a string would have put a header over the first bytes of
-        a buffer. No row addresses them any more: the two DVK paths are
-        properties -- Settings.Dvk.Path and Settings.Dvk.Recorder -- so they
-        are ordinary strings now, which is what a path always was. The two
-        MP3 paths were properties too until 2026-09-19, when they were
-        retired with the recorder that read them. *)
-   end;
-
-var
-   { Initialised to the SAME defaults the globals carried, so a station with no
-     settings file behaves exactly as before.  A zero here would not be a
-     neutral starting point -- a speed increment of zero means the speed-up and
-     slow-down keys quietly stop working. }
-   Config: TR4WConfig = (
-
-      // Issue #920: the RTC 3.0 endpoint per the spec.  An operator may point
-      // HAMSCORE URL at hamscore.com/postxml/index.php (which also serves 3.0)
-      // or any future mirror.  The spec recommends http://scoredistributor.net/;
-      // our default is https://hamscore.com/postxml/ (issue 250, NY4I's decision;
-      // see HAMSCORE_DEFAULT_URL in uSettingsModel; a saved old default is migrated
-      // once).  The URL stays editable.
-
-
-      CWEnable: True;
-
-      (* True and 700 are NOT arbitrary -- they are the values the typed
-        constants in LOGK1EA carried, kept so a station with no settings file
-        behaves exactly as it did before. *)
-      CWTone: 700
-   );
+(* ISSUE 487 (2026-12-20): EMPTY. The record TR4WConfig and the variable
+  Config held two fields at the end, CWEnable and CWTone, both copies of
+  Settings.Cw made once at startup, so a change saved in Preferences never
+  reached them. They are gone: CW ENABLE is the session gate
+  LogWind.CWEnabled (pushed by a saved change), CW TONE is read through
+  LogCW.CWToneNow. Every other field left earlier for Settings. The unit is
+  kept only because 46 files still name it in their uses clauses; deleting
+  it and those names is a separate, mechanical change. *)
 
 implementation
 

@@ -2642,7 +2642,7 @@ begin
 
   if ExchangeHasBeenSent = False then
     if Settings.Message.Enable and not BeSilent then
-      if not (DebugFlag and (Config.CWTone = 0)) then
+      if not (DebugFlag and (CWToneNow = 0)) then
          begin
          // Frm.ExchangeWindow . SetFocus;
          tExchangeWindowSetFocus;
@@ -3018,7 +3018,7 @@ begin
            begin
            if Settings.Qtc.Enable and (MyContinent = Europe) then
               begin
-              AddStringToBuffer(' B4 ', Config.CWTone);
+              AddStringToBuffer(' B4 ', CWToneNow);
               // WAEQTC (CallWindowString);
               end
            else if Settings.Message.Enable and not BeSilent then
@@ -4707,21 +4707,18 @@ begin
      begin
      ReviewBackCopyFiles
      end
-  else if Config.CWTone <> 0 then
+  else if CWToneNow <> 0 then
      begin
-     OldCWTone := Config.CWTone;
-     Config.CWTone := 0;
-     AddStringToBuffer('', Config.CWTone);
+     (* A SESSION MUTE (issue 487), never the setting: CW TONE stays what
+       Preferences saved, and unmuting returns to it. *)
+     CWMonitorMuted := True;
+     AddStringToBuffer('', CWToneNow);
      NoSound;
      end
   else
      begin
-     if OldCWTone = 0 then
-        begin
-        OldCWTone := 700;
-        end;
-     Config.CWTone := OldCWTone;
-     AddStringToBuffer('', Config.CWTone);
+     CWMonitorMuted := False;
+     AddStringToBuffer('', CWToneNow);
      end;
 end;
 
@@ -4815,17 +4812,19 @@ var
   PeviousDVPEnable: boolean;
   PreviousBeSilent: boolean;
 begin
-  PeviousCWEnable := Config.CWEnable;
+  (* THE SESSION GATE (issue 487 deleted Config.CWEnable, its second copy,
+    which is what this bracket used to clear). Restored below; never saved. *)
+  PeviousCWEnable := CWEnabled;
   PeviousDVPEnable := Settings.Dvk.Enable;
   PreviousBeSilent := BeSilent;
 
-  Config.CWEnable := False;
+  CWEnabled := False;
   Settings.Dvk.Enable := False;
   BeSilent := True;
 
   ProcessReturn;
 
-  Config.CWEnable := PeviousCWEnable;
+  CWEnabled := PeviousCWEnable;
   Settings.Dvk.Enable := PeviousDVPEnable;
   BeSilent := PreviousBeSilent;
 end;
@@ -6647,7 +6646,7 @@ begin
           assigning nil back is a no-op, so no guard is needed. *)
         focus := Screen.ActiveControl;
         if ActiveMode = CW then
-          if not Config.CWEnable then
+          if not CWEnabled then
              begin
              logger.Warn('Trying menu_ctrl_sendkeyboardinput while CWEnable is false');
              Exit;
@@ -7625,10 +7624,10 @@ begin
      in every case, because that is what commits the text to the engine. *)
    if LastMessageForMode(ActiveMode) <> '' then
       begin
-      AddStringToBuffer(LastMessageForMode(ActiveMode), Config.CWTone);
+      AddStringToBuffer(LastMessageForMode(ActiveMode), CWToneNow);
       if IsCWByCATActive or (ActiveMode = Digital) then
          begin
-         AddStringToBuffer(CWByCATBufferTerminator, Config.CWTone);
+         AddStringToBuffer(CWByCATBufferTerminator, CWToneNow);
          end;
       end;
 end;
@@ -7698,11 +7697,11 @@ begin
                 CheckInactiveRigCallingCQ;
                 DebugMsg('[CallWindowKeyDownProc] Call AddStringToBuffer with ' +
                   CallWindowString);
-                AddStringToBuffer(CallWindowString, Config.CWTone);
+                AddStringToBuffer(CallWindowString, CWToneNow);
                 if IsCWByCATActive then
                    begin
                    DebugMsg('[CallWindowKeyDownProc] Calling AddStringToBuffer with CWByCATBufferTerminator');
-                   AddStringToBuffer(CWByCATBufferTerminator, Config.CWTone);
+                   AddStringToBuffer(CWByCATBufferTerminator, CWToneNow);
                    end;
                 // PTTForceOn;
                 tAutoSendMode := True;
@@ -7727,7 +7726,7 @@ begin
         else
            begin
            logger.trace('[CallWindowKeyDownProc] Calling AddStringToBuffer with !');
-           AddStringToBuffer('!', Config.CWTone);
+           AddStringToBuffer('!', CWToneNow);
            EditingCallsignSent := True;
            end;
 
@@ -11843,7 +11842,7 @@ begin
         is the call window's own -- CWOFF does nothing when CW is already off,
         and each arm says what it did. *)
       begin
-      if CWEnabled or Config.CWEnable then
+      if CWEnabled then
          begin
          SetCWState(False, False);
          QuickDisplay(TC_CWOFF);
