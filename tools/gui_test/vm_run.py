@@ -88,7 +88,7 @@ def main():
        str(source / "fixture_data.py"), str(source / "adif_fixtures.py"), str(source / "bench_import.py"),
        str(source / "bench_locked.py"),
        str(source / "bench_search.py"), str(source / "visual_assert.py"),
-       str(source / "qso_entry.py"),
+       str(source / "qso_entry.py"), str(source / "bench_editqso475.py"),
        str(source / "evidence.py"),
        str(source / "bootstrap.py"), str(source / "scenario_names.py"),
        args.host + ":C:/TR4W-Test/readiness/"],

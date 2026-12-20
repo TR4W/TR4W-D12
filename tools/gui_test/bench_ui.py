@@ -27,6 +27,10 @@ def run(root, run_name, phase):
       # NOT an installer upgrade; launches C:\TR4W\tr4w.exe itself.
       from bench_upgrade_slides import run as capture_upgrade
       return capture_upgrade(root, run_name, output, journal, phase)
+   if phase == "bench-editqso475":
+      # Creates its own ARRL 10 log (bench_editqso475.py; issue 475).
+      from bench_editqso475 import run as run_editqso475
+      return run_editqso475(root, run_name, output, journal, phase)
    if phase == "bench-mcd-prefill":
       # Creates its own MCD log and reopens it (bench_mcd_prefill.py).
       from bench_mcd_prefill import run as run_mcd_prefill

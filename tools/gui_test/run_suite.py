@@ -90,6 +90,10 @@ CASES = {
    # Edit QSO's our-station group observed by geometry on the seed's CW Open
    # log (qso_entry.my_station_fields; Year sent empty and disabled there).
    "edit-qso": "bench-yearsent-check-cwopen",
+   # Issue 475: the reused Edit QSO form shows an EMPTY Number Rcvd for a QSO
+   # with none after one with a number, and a save keeps it none (ARRL 10,
+   # bench_editqso475.py). Starts with no contest log.
+   "edit-qso-475": "bench-editqso475",
    # The invalid-input sweep of the other Preferences pages, by tag range: a
    # REPORT (sweep_report.py makes the table), passing unless it crashes.
    "sweep-a": "bench-prefs-invalid-sweep-a",
@@ -141,7 +145,7 @@ INSTALL_DATA_CASES = {"wizard-switch", "wizard-preserve", "wizard-partial", "ins
 # offer and install check, so these start with no argument.
 NO_DATABASE_CASES = {"wizard-switch", "wizard-preserve", "wizard-partial", "release-ui", "allja",
    "mcdok-a", "mcdok-b", "mcdok-c", "mcdok-d", "mcdok-pcc-a", "mcdok-pcc-c", "mcd-prefill",
-   "arrl10-a", "arrl10-b", "arrl10-c", "arrl10-d", "backup-mult-slides"}
+   "arrl10-a", "arrl10-b", "arrl10-c", "arrl10-d", "backup-mult-slides", "edit-qso-475"}
 # No contest log, settings from --k4-settings (a K4 at 127.0.0.1, the simulator).
 SIM_K4_CASES = {"arrl10-k4cq", "arrl10-k4sp", "arrl10-k4b", "arrl10-k4c"}
 # Installed parts deliberately left out, so the startup install check
