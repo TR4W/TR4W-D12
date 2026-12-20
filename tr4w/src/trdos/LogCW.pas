@@ -144,6 +144,9 @@ function KeyerOutputRadioPtr: RadioPtr;
 function KeyedRadioPtr: RadioPtr;
 procedure BeginCWCapture;   // '=' repeat-last-CW-message
 procedure EndCWCapture;
+(* The text Ctrl+= resends in aMode: the last Digital message in Digital, the
+  last CW message otherwise.  '' when nothing has been sent in that mode. *)
+function LastMessageForMode(aMode: ModeType): Str160;
 procedure AppendConfigFile(AddedLine: Str160);
 function CalculateElements(sMsg: string): integer;
 //procedure ClearPTTForceOn;
@@ -343,6 +346,9 @@ var
   CWCaptureActive                       : boolean = False;
   CWBurstAccum                          : Str160 = '';
   LastCWMessage                         : Str160 = '';
+  (* The same capture, kept apart for Digital (issue #463): a Digital message
+    must not overwrite the CW repeat text, nor the reverse. *)
+  LastDigitalMessage                    : Str160 = '';
 implementation
 
 uses
@@ -396,7 +402,26 @@ begin
    CWCaptureActive := False;
    if CWBurstAccum <> '' then
       begin
-      LastCWMessage := CWBurstAccum;
+      if ActiveMode = Digital then
+         begin
+         LastDigitalMessage := CWBurstAccum;
+         end
+      else
+         begin
+         LastCWMessage := CWBurstAccum;
+         end;
+      end;
+end;
+
+function LastMessageForMode(aMode: ModeType): Str160;
+begin
+   if aMode = Digital then
+      begin
+      Result := LastDigitalMessage;
+      end
+   else
+      begin
+      Result := LastCWMessage;
       end;
 end;
 

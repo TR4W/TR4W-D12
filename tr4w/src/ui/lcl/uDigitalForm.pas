@@ -495,6 +495,14 @@ begin
          end;
       FTrxState := dtsRx;
       ShowTrx;
+      Exit;
+      end;
+   (* Ctrl+= resends the last Digital message, as in CW (issue #463): the main
+     window's own routine, so the two cannot drift.  187 is VK_OEM_PLUS. *)
+   if (Key = 187) and (ssCtrl in Shift) and (ActiveMode = Digital) then
+      begin
+      Key := 0;
+      RepeatLastCWMessage;
       end;
 end;
 

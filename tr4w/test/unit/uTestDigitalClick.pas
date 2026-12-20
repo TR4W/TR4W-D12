@@ -24,11 +24,62 @@ type
       procedure Test_AClickOnARunTakesTheRun;
       procedure Test_ARunReplacesAndAWordAppends;
       procedure Test_ARightClickSendsEnterOnlyWhenAsked;
+      procedure Test_CtrlEqualsResendsTheLastMessageOfTheMode;
    public
       procedure RunAllTests; override;
    end;
 
 implementation
+
+uses
+   LogWind,   (* ActiveMode *)
+   LogCW;     (* EndCWCapture, LastMessageForMode *)
+
+(* ISSUE #463: what Ctrl+= resends.  EndCWCapture files the burst under the
+  active mode; a Digital message must not touch the CW text and the reverse.
+  The capture text is set directly (CWBurstAccum) so nothing is sent. *)
+procedure TDigitalClickTests.Test_CtrlEqualsResendsTheLastMessageOfTheMode;
+var
+   savedMode: ModeType;
+   savedCW: Str160;
+   savedDigital: Str160;
+begin
+   BeginTest('Test_CtrlEqualsResendsTheLastMessageOfTheMode');
+   savedMode := ActiveMode;
+   savedCW := LastCWMessage;
+   savedDigital := LastDigitalMessage;
+   try
+      LastCWMessage := '';
+      LastDigitalMessage := '';
+      CheckEquals('', string(LastMessageForMode(Digital)), 'nothing sent in Digital: nothing to resend');
+      CheckEquals('', string(LastMessageForMode(CW)), 'nothing sent in CW: nothing to resend');
+
+      ActiveMode := Digital;
+      CWBurstAccum := '';
+      EndCWCapture;
+      CheckEquals('', string(LastMessageForMode(Digital)), 'an empty capture records nothing');
+
+      CWBurstAccum := 'CQ TEST W4AFC';
+      EndCWCapture;
+      CheckEquals('CQ TEST W4AFC', string(LastMessageForMode(Digital)), 'a Digital capture is the Digital text');
+      CheckEquals('', string(LastMessageForMode(CW)), 'and leaves the CW text alone');
+
+      ActiveMode := CW;
+      CWBurstAccum := 'TU';
+      EndCWCapture;
+      CheckEquals('TU', string(LastMessageForMode(CW)), 'a CW capture is the CW text');
+      CheckEquals('CQ TEST W4AFC', string(LastMessageForMode(Digital)), 'and leaves the Digital text alone');
+
+      CWBurstAccum := '';
+      EndCWCapture;
+      CheckEquals('TU', string(LastMessageForMode(CW)), 'an empty capture keeps the last text');
+   finally
+      ActiveMode := savedMode;
+      LastCWMessage := savedCW;
+      LastDigitalMessage := savedDigital;
+      CWBurstAccum := '';
+   end;
+end;
 
 procedure TDigitalClickTests.Test_ACallIsUpperCasedForTheCallWindow;
 var
@@ -145,6 +196,7 @@ begin
    Test_AClickOnARunTakesTheRun;
    Test_ARunReplacesAndAWordAppends;
    Test_ARightClickSendsEnterOnlyWhenAsked;
+   Test_CtrlEqualsResendsTheLastMessageOfTheMode;
 end;
 
 end.

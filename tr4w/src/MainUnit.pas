@@ -7621,10 +7621,12 @@ procedure RepeatLastCWMessage;
    // dispatched from the main message loop (tr4w.lpr), the same way the
    // function keys are, rather than from a single window's key handler.
 begin
-   if LastCWMessage <> '' then
+   (* Digital (issue #463) replays LastDigitalMessage; it needs the terminator
+     in every case, because that is what commits the text to the engine. *)
+   if LastMessageForMode(ActiveMode) <> '' then
       begin
-      AddStringToBuffer(LastCWMessage, Config.CWTone);
-      if IsCWByCATActive then
+      AddStringToBuffer(LastMessageForMode(ActiveMode), Config.CWTone);
+      if IsCWByCATActive or (ActiveMode = Digital) then
          begin
          AddStringToBuffer(CWByCATBufferTerminator, Config.CWTone);
          end;

@@ -265,12 +265,13 @@ begin // 1
       end;
     Digital:
       begin
-        (* NO BeginCWCapture/EndCWCapture here, deliberately (issue #460 stage
-          6): LastCWMessage is the CW repeat's text, and a Digital capture
-          would overwrite it.  The repeat (MainUnit.RepeatLastCWMessage)
-          appends the end-of-message terminator only under CW-by-CAT, so a
-          Digital replay would never reach EndMessage anyway. *)
+        (* The same capture as CW (issue #463): EndCWCapture files it under
+          LastDigitalMessage in Digital mode, so it never overwrites the CW
+          repeat text.  MainUnit.RepeatLastCWMessage replays it and appends
+          the end-of-message terminator, which is what reaches EndMessage. *)
+        BeginCWCapture;
         SendCrypticCWString(Message);
+        EndCWCapture;
         //        ProcessMMTTYMessage(TXM_CHAR, 10);
 
       end;

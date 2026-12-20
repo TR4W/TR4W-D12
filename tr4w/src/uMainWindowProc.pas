@@ -346,7 +346,7 @@ begin
      and the key would silently read as UP. The sign test is correct for both. *)
    // Ctrl+= : repeat the exact characters last sent on CW. '=' alone is QUICK
    // QSL KEY 2, so a bare key collides; the Ctrl combo avoids that.
-   if (Key = 187 {VK_OEM_PLUS '='}) and (ActiveMode = CW) and
+   if (Key = 187 {VK_OEM_PLUS '='}) and (ActiveMode in [CW, Digital]) and
       (GetKeyState(VK_CONTROL) < 0) then
       begin
       RepeatLastCWMessage;
