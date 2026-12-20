@@ -760,7 +760,7 @@ begin
    Inc(i); T_MENU_ARRAY[i].mrText := '-';
    Inc(i); T_MENU_ARRAY[i].mrText := RC_INTERCOM;
    Inc(i); T_MENU_ARRAY[i].mrText := RC_POSTSCORETOGS;
-   Inc(i); T_MENU_ARRAY[i].mrText := 'HamScore RTC Status';
+   Inc(i); T_MENU_ARRAY[i].mrText := SMenuHamScoreStatus;
    Inc(i); T_MENU_ARRAY[i].mrText := SLoggersWindowTitle;
    Inc(i); T_MENU_ARRAY[i].mrText := SRotatorWindowTitle;
    Inc(i); T_MENU_ARRAY[i].mrText := SDigitalWindowTitle;
@@ -822,7 +822,7 @@ begin
    Inc(i); T_MENU_ARRAY[i].mrText := RC_CLEARDUPES;
    Inc(i); T_MENU_ARRAY[i].mrText := RC_VIEWEDITLOG;
    Inc(i); T_MENU_ARRAY[i].mrText := RC_NOTE;
-   Inc(i); T_MENU_ARRAY[i].mrText := 'Rotor control';
+   Inc(i); T_MENU_ARRAY[i].mrText := SMenuRotorControl;
    Inc(i); T_MENU_ARRAY[i].mrText := RC_QTCFUNCTIONS;
    Inc(i); T_MENU_ARRAY[i].mrText := RC_RECALLLASTENT;
    Inc(i); T_MENU_ARRAY[i].mrText := RC_SHDX_CALLSIGN;
@@ -878,8 +878,8 @@ begin
    Inc(i); T_MENU_ARRAY[i].mrText := 'Download POTA Parks';
    Inc(i); T_MENU_ARRAY[i].mrText := 'Repeat POTA Parks (2nd Op)';
    Inc(i); T_MENU_ARRAY[i].mrText := SHamScoreResyncCaption;
-   Inc(i); T_MENU_ARRAY[i].mrText := 'Edit Cabrillo Summary...';
-   Inc(i); T_MENU_ARRAY[i].mrText := 'Run Verification Checks...';
+   Inc(i); T_MENU_ARRAY[i].mrText := SContestValuesEditCabrillo;
+   Inc(i); T_MENU_ARRAY[i].mrText := SMenuRunVerificationChecks;
    Inc(i); T_MENU_ARRAY[i].mrText := SMenuCorrectStationFacts;
    Inc(i); T_MENU_ARRAY[i].mrText := SMenuContestValues;
    Inc(i); T_MENU_ARRAY[i].mrText := SWizMenu;

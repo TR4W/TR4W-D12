@@ -15,7 +15,7 @@ object frmIniRetire: TfrmIniRetire
     Top = 16
     Width = 438
     AutoSize = False
-    Caption = 'lblPrompt'
+    Caption = '(assigned at run time)'
     WordWrap = True
   end
   object chkDontAsk: TCheckBox
@@ -24,7 +24,7 @@ object frmIniRetire: TfrmIniRetire
     Height = 22
     Top = 136
     Width = 438
-    Caption = 'chkDontAsk'
+    Caption = '(assigned at run time)'
     TabOrder = 0
   end
   object btnYes: TButton

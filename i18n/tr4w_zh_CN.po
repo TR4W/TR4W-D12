@@ -4765,15 +4765,17 @@ msgctxt "tfrminiretire.caption"
 msgid "Old settings file"
 msgstr "旧设置文件"
 
+# 2026-12-20: obsolete -- the .lfm caption is now '(assigned at run time)'; uIniRetireForm sets it from SIniRetireDontAsk.
 #: tfrminiretire.chkdontask.caption
 #, fuzzy
-msgid "chkDontAsk"
-msgstr "chkDontAsk 数据"
+#~ msgid "chkDontAsk"
+#~ msgstr "chkDontAsk 数据"
 
+# 2026-12-20: obsolete -- the .lfm caption is now '(assigned at run time)'; uIniRetireForm sets it to the prompt its caller passes.
 #: tfrminiretire.lblprompt.caption
 #, fuzzy
-msgid "lblPrompt"
-msgstr "lbl 程序化"
+#~ msgid "lblPrompt"
+#~ msgstr "lbl 程序化"
 
 #: tfrminputquery.lblprompt.caption
 #, fuzzy
@@ -14497,3 +14499,118 @@ msgstr "速度较快"
 #, fuzzy
 msgid "Club member"
 msgstr "俱乐部成员"
+
+#: uappstrings.sverifychecklogintegrity
+#, fuzzy
+msgid "Contest log database integrity"
+msgstr "比赛日志数据库完整性"
+
+#: uappstrings.sverifycheckexchangeids
+#, fuzzy
+msgid "Every QSO has an exchange id"
+msgstr "每个QSO都有交换码"
+
+#: uappstrings.sverifychecklognotlocked
+#, fuzzy
+msgid "Contest log is not locked"
+msgstr "比赛日志未被锁定"
+
+#: uappstrings.sverifychecknotcompleted
+#, fuzzy
+msgid "The check could not be completed: %s"
+msgstr "检查无法完成 : %s"
+
+#: uappstrings.slogchecknotopen
+#, fuzzy
+msgid "The contest log is not open, so it could not be checked. Details are in tr4w.log."
+msgstr "比赛日志没有打开, 因此无法检查 。 详情见tr4w.log."
+
+#: uappstrings.slogcheckintegritypassed
+#, fuzzy
+msgid "%s passed integrity_check and foreign_key_check."
+msgstr "%s 已通过 integrity_check 和 foreign_key_check。"
+
+#: uappstrings.slogcheckintegrityfailed
+#, fuzzy
+msgid "%s FAILED its integrity check. Stop logging and restore the most recent backup."
+msgstr "%s 未通过完整性检查。请停止记录，并恢复最近的备份。"
+
+#: uappstrings.slogcheckexchangeidsall
+#, fuzzy
+msgid "Every QSO in %s carries an exchange id."
+msgstr "%s 中的每个 QSO 都有交换 ID。"
+
+#: uappstrings.slogcheckexchangeidsmissing
+#, fuzzy
+msgid "%0:d QSO(s) in %1:s carry no exchange id. They export with no APP_TR4W_ID, so other software cannot match them across an export and a re-import. Nothing has been changed. The first: %2:s."
+msgstr "%1:s 中有 %0:d 个 QSO 没有交换 ID。它们导出时不带 APP_TR4W_ID，因此其他软件无法在导出和重新导入之间匹配它们。未做任何更改。前几个：%2:s。"
+
+#: uappstrings.slogchecklocknolog
+#, fuzzy
+msgid "No contest log is open, so there is no lock to check."
+msgstr "没有打开比赛日志, 所以没有锁定检查 。"
+
+#: uappstrings.slogchecklockoverdue
+#, fuzzy
+msgid "A transaction has been open longer than %0:d s: %1:s. The watchdog is dealing with it."
+msgstr "有事务已打开超过 %0:d 秒：%1:s。看门狗正在处理。"
+
+#: uappstrings.slogchecklocknooverdue
+#, fuzzy
+msgid "No TR4W connection has a transaction open longer than %d s."
+msgstr "没有 TR4W 连接的事务打开超过 %d 秒。"
+
+#: uappstrings.slogchecklockfree
+#, fuzzy
+msgid "Nothing else holds the log's write lock."
+msgstr "没有其他程序持有日志的写锁。"
+
+#: uappstrings.slogchecklockheldhere
+#, fuzzy
+msgid "The write lock is held -- by the connection named above."
+msgstr "书写锁被持有——由上面命名的连接."
+
+#: uappstrings.slogchecklockheldelsewhere
+#, fuzzy
+msgid "Another program holds the log's write lock: another TR4W (perhaps one stopped at a crash dialog), or a backup, sync or antivirus tool. QSOs cannot be logged until it lets go."
+msgstr "另一个程序持有日志的写锁：另一个 TR4W（可能停在崩溃对话框上），或备份、同步或杀毒工具。在它释放之前无法记录 QSO。"
+
+#: uappstrings.slogchecklockprobefailed
+#, fuzzy
+msgid "The lock could not be probed: %s"
+msgstr "锁无法被探测 : %s"
+
+#: uappstrings.slogchecksidecarspresent
+#, fuzzy
+msgid "Beside the log: %s. Expected while TR4W has the log open; they can hold committed QSOs, and are never removed."
+msgstr "日志旁：%s。TR4W 打开日志时这是正常的；它们可能包含已提交的 QSO，并且永远不会被删除。"
+
+#: uappstrings.slogchecknosidecars
+#, fuzzy
+msgid "No -wal or -shm beside the log."
+msgstr "日志旁没有 -wal 或 -shm。"
+
+#: uappstrings.slogcheckwatchdogcount
+#, fuzzy
+msgid "Watchdog interventions this session: %d."
+msgstr "本次会话中看门狗的干预次数：%d。"
+
+#: uappstrings.slogcheckreadonly
+#, fuzzy
+msgid "The log is READ-ONLY this session (%s): no QSO can be logged."
+msgstr "本次会话中日志为只读（%s）：无法记录任何 QSO。"
+
+#: uappstrings.smenuhamscorestatus
+#, fuzzy
+msgid "HamScore RTC Status"
+msgstr "HamScore RTC 状态"
+
+#: uappstrings.smenurotorcontrol
+#, fuzzy
+msgid "Rotor control"
+msgstr "天线旋转器控制"
+
+#: uappstrings.smenurunverificationchecks
+#, fuzzy
+msgid "Run Verification Checks..."
+msgstr "运行校验检查..."

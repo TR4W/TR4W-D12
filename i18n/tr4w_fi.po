@@ -3137,15 +3137,17 @@ msgctxt "tfrminiretire.caption"
 msgid "Old settings file"
 msgstr "Vanhat asetukset -tiedosto"
 
+# 2026-12-20: obsolete -- the .lfm caption is now '(assigned at run time)'; uIniRetireForm sets it from SIniRetireDontAsk.
 #: tfrminiretire.chkdontask.caption
 #, fuzzy
-msgid "chkDontAsk"
-msgstr "chkDontAsk"
+#~ msgid "chkDontAsk"
+#~ msgstr "chkDontAsk"
 
+# 2026-12-20: obsolete -- the .lfm caption is now '(assigned at run time)'; uIniRetireForm sets it to the prompt its caller passes.
 #: tfrminiretire.lblprompt.caption
 #, fuzzy
-msgid "lblPrompt"
-msgstr "lblPrompt"
+#~ msgid "lblPrompt"
+#~ msgstr "lblPrompt"
 
 #: tfrminputquery.lblprompt.caption
 #, fuzzy
@@ -14959,3 +14961,118 @@ msgstr "nopeus wpm nopeammin"
 #, fuzzy
 msgid "Club member"
 msgstr "Klubin jäsen"
+
+#: uappstrings.sverifychecklogintegrity
+#, fuzzy
+msgid "Contest log database integrity"
+msgstr "Kilpailun lokitietokannan eheys"
+
+#: uappstrings.sverifycheckexchangeids
+#, fuzzy
+msgid "Every QSO has an exchange id"
+msgstr "Jokaisella QSO: lla on vaihtotunniste"
+
+#: uappstrings.sverifychecklognotlocked
+#, fuzzy
+msgid "Contest log is not locked"
+msgstr "Kilpailulokia ei ole lukittu"
+
+#: uappstrings.sverifychecknotcompleted
+#, fuzzy
+msgid "The check could not be completed: %s"
+msgstr "Tarkistusta ei voitu suorittaa: %s"
+
+#: uappstrings.slogchecknotopen
+#, fuzzy
+msgid "The contest log is not open, so it could not be checked. Details are in tr4w.log."
+msgstr "Kilpailuloki ei ole auki, joten sitä ei voitu tarkistaa. Yksityiskohdat ovat tr4w.logissa."
+
+#: uappstrings.slogcheckintegritypassed
+#, fuzzy
+msgid "%s passed integrity_check and foreign_key_check."
+msgstr "%s läpäisi tarkistukset integrity_check ja foreign_key_check."
+
+#: uappstrings.slogcheckintegrityfailed
+#, fuzzy
+msgid "%s FAILED its integrity check. Stop logging and restore the most recent backup."
+msgstr "%s EI LÄPÄISSYT eheystarkistusta. Lopeta kirjaaminen ja palauta uusin varmuuskopio."
+
+#: uappstrings.slogcheckexchangeidsall
+#, fuzzy
+msgid "Every QSO in %s carries an exchange id."
+msgstr "Jokaisella QSO:lla lokissa %s on vaihtotunnus."
+
+#: uappstrings.slogcheckexchangeidsmissing
+#, fuzzy
+msgid "%0:d QSO(s) in %1:s carry no exchange id. They export with no APP_TR4W_ID, so other software cannot match them across an export and a re-import. Nothing has been changed. The first: %2:s."
+msgstr "%0:d QSO:ta lokissa %1:s ei ole vaihtotunnusta. Ne viedään ilman APP_TR4W_ID-kenttää, joten muut ohjelmat eivät voi yhdistää niitä viennin ja uudelleentuonnin välillä. Mitään ei ole muutettu. Ensimmäiset: %2:s."
+
+#: uappstrings.slogchecklocknolog
+#, fuzzy
+msgid "No contest log is open, so there is no lock to check."
+msgstr "Mikään kilpailun loki ei ole auki, joten ei ole lukkoa tarkistaa."
+
+#: uappstrings.slogchecklockoverdue
+#, fuzzy
+msgid "A transaction has been open longer than %0:d s: %1:s. The watchdog is dealing with it."
+msgstr "Transaktio on ollut auki yli %0:d s: %1:s. Valvonta-ajastin (watchdog) hoitaa sen."
+
+#: uappstrings.slogchecklocknooverdue
+#, fuzzy
+msgid "No TR4W connection has a transaction open longer than %d s."
+msgstr "Millään TR4W-yhteydellä ei ole transaktiota auki yli %d s."
+
+#: uappstrings.slogchecklockfree
+#, fuzzy
+msgid "Nothing else holds the log's write lock."
+msgstr "Mikään muu ei pidä lokin kirjoituslukkoa."
+
+#: uappstrings.slogchecklockheldhere
+#, fuzzy
+msgid "The write lock is held -- by the connection named above."
+msgstr "Kirjoituslukkoa pitää yllä mainittu yhteys."
+
+#: uappstrings.slogchecklockheldelsewhere
+#, fuzzy
+msgid "Another program holds the log's write lock: another TR4W (perhaps one stopped at a crash dialog), or a backup, sync or antivirus tool. QSOs cannot be logged until it lets go."
+msgstr "Toisessa ohjelmassa on lokin kirjoituslukko: toinen TR4W (ehkä pysähtyi kaatumisikkunassa), tai varmuuskopio, synkronointi tai antivirus työkalu. QSO:ita ei voi kirjata ennen kuin se päästää irti."
+
+#: uappstrings.slogchecklockprobefailed
+#, fuzzy
+msgid "The lock could not be probed: %s"
+msgstr "Lukkoa ei voitu tutkia: %s"
+
+#: uappstrings.slogchecksidecarspresent
+#, fuzzy
+msgid "Beside the log: %s. Expected while TR4W has the log open; they can hold committed QSOs, and are never removed."
+msgstr "Lokin vieressä: %s. Odotettua, kun TR4W:llä on loki auki; ne voivat sisältää vahvistettuja QSO:ita, eikä niitä koskaan poisteta."
+
+#: uappstrings.slogchecknosidecars
+#, fuzzy
+msgid "No -wal or -shm beside the log."
+msgstr "Lokin vieressä ei ole -wal- tai -shm-tiedostoa."
+
+#: uappstrings.slogcheckwatchdogcount
+#, fuzzy
+msgid "Watchdog interventions this session: %d."
+msgstr "Watchdogin väliintulot tässä istunnossa: %d."
+
+#: uappstrings.slogcheckreadonly
+#, fuzzy
+msgid "The log is READ-ONLY this session (%s): no QSO can be logged."
+msgstr "Loki on tässä istunnossa VAIN LUKU -tilassa (%s): QSO:ita ei voi kirjata."
+
+#: uappstrings.smenuhamscorestatus
+#, fuzzy
+msgid "HamScore RTC Status"
+msgstr "HamScore RTC-status"
+
+#: uappstrings.smenurotorcontrol
+#, fuzzy
+msgid "Rotor control"
+msgstr "Roottorin ohjaus"
+
+#: uappstrings.smenurunverificationchecks
+#, fuzzy
+msgid "Run Verification Checks..."
+msgstr "Suorita tarkistukset..."

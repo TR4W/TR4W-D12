@@ -3129,15 +3129,17 @@ msgctxt "tfrminiretire.caption"
 msgid "Old settings file"
 msgstr "Gammel indstillingsfil"
 
+# 2026-12-20: obsolete -- the .lfm caption is now '(assigned at run time)'; uIniRetireForm sets it from SIniRetireDontAsk.
 #: tfrminiretire.chkdontask.caption
 #, fuzzy
-msgid "chkDontAsk"
-msgstr "chkDontAsk"
+#~ msgid "chkDontAsk"
+#~ msgstr "chkDontAsk"
 
+# 2026-12-20: obsolete -- the .lfm caption is now '(assigned at run time)'; uIniRetireForm sets it to the prompt its caller passes.
 #: tfrminiretire.lblprompt.caption
 #, fuzzy
-msgid "lblPrompt"
-msgstr "lblPrompt"
+#~ msgid "lblPrompt"
+#~ msgstr "lblPrompt"
 
 #: tfrminputquery.lblprompt.caption
 #, fuzzy
@@ -14944,3 +14946,118 @@ msgstr "hastighed wpm hurtigere langsommere"
 #, fuzzy
 msgid "Club member"
 msgstr "Medlem af klubben"
+
+#: uappstrings.sverifychecklogintegrity
+#, fuzzy
+msgid "Contest log database integrity"
+msgstr "Integritet af konkurrencelogdatabasen"
+
+#: uappstrings.sverifycheckexchangeids
+#, fuzzy
+msgid "Every QSO has an exchange id"
+msgstr "Hvert QSO har et udvekslings-id"
+
+#: uappstrings.sverifychecklognotlocked
+#, fuzzy
+msgid "Contest log is not locked"
+msgstr "Contest log er ikke låst"
+
+#: uappstrings.sverifychecknotcompleted
+#, fuzzy
+msgid "The check could not be completed: %s"
+msgstr "Kontrollen kunne ikke afsluttes: %s"
+
+#: uappstrings.slogchecknotopen
+#, fuzzy
+msgid "The contest log is not open, so it could not be checked. Details are in tr4w.log."
+msgstr "Konkurrencen log er ikke åben, så det kunne ikke kontrolleres. Detaljer er i tr4w.log."
+
+#: uappstrings.slogcheckintegritypassed
+#, fuzzy
+msgid "%s passed integrity_check and foreign_key_check."
+msgstr "%s bestod integrity_check og foreign_key_check."
+
+#: uappstrings.slogcheckintegrityfailed
+#, fuzzy
+msgid "%s FAILED its integrity check. Stop logging and restore the most recent backup."
+msgstr "%s FEJLEDE sin integritetskontrol. Stop med at logge, og gendan den seneste sikkerhedskopi."
+
+#: uappstrings.slogcheckexchangeidsall
+#, fuzzy
+msgid "Every QSO in %s carries an exchange id."
+msgstr "Hvert QSO i %s har et udvekslings-id."
+
+#: uappstrings.slogcheckexchangeidsmissing
+#, fuzzy
+msgid "%0:d QSO(s) in %1:s carry no exchange id. They export with no APP_TR4W_ID, so other software cannot match them across an export and a re-import. Nothing has been changed. The first: %2:s."
+msgstr "%0:d QSO'er i %1:s har intet udvekslings-id. De eksporteres uden APP_TR4W_ID, så andre programmer kan ikke genkende dem på tværs af en eksport og en genimport. Intet er ændret. De første: %2:s."
+
+#: uappstrings.slogchecklocknolog
+#, fuzzy
+msgid "No contest log is open, so there is no lock to check."
+msgstr "Ingen konkurrence log er åben, så der er ingen lås at kontrollere."
+
+#: uappstrings.slogchecklockoverdue
+#, fuzzy
+msgid "A transaction has been open longer than %0:d s: %1:s. The watchdog is dealing with it."
+msgstr "En transaktion har været åben længere end %0:d s: %1:s. Watchdoggen tager sig af den."
+
+#: uappstrings.slogchecklocknooverdue
+#, fuzzy
+msgid "No TR4W connection has a transaction open longer than %d s."
+msgstr "Ingen TR4W-forbindelse har en transaktion åben længere end %d s."
+
+#: uappstrings.slogchecklockfree
+#, fuzzy
+msgid "Nothing else holds the log's write lock."
+msgstr "Intet andet har loggen skrivelås."
+
+#: uappstrings.slogchecklockheldhere
+#, fuzzy
+msgid "The write lock is held -- by the connection named above."
+msgstr "Skrivelåsen holdes -- af forbindelsen nævnt ovenfor."
+
+#: uappstrings.slogchecklockheldelsewhere
+#, fuzzy
+msgid "Another program holds the log's write lock: another TR4W (perhaps one stopped at a crash dialog), or a backup, sync or antivirus tool. QSOs cannot be logged until it lets go."
+msgstr "Et andet program har loggen skrive lås: en anden TR4W (måske en stoppet ved et nedbrud dialog), eller en backup, sync eller antivirus værktøj. QSO kan ikke logges, før den lader gå."
+
+#: uappstrings.slogchecklockprobefailed
+#, fuzzy
+msgid "The lock could not be probed: %s"
+msgstr "Låsen kunne ikke afprøves: %s"
+
+#: uappstrings.slogchecksidecarspresent
+#, fuzzy
+msgid "Beside the log: %s. Expected while TR4W has the log open; they can hold committed QSOs, and are never removed."
+msgstr "Ved siden af loggen: %s. Forventet mens TR4W har loggen åben; de kan holde begået QSO, og bliver aldrig fjernet."
+
+#: uappstrings.slogchecknosidecars
+#, fuzzy
+msgid "No -wal or -shm beside the log."
+msgstr "Ingen -wal eller -shm ved siden af loggen."
+
+#: uappstrings.slogcheckwatchdogcount
+#, fuzzy
+msgid "Watchdog interventions this session: %d."
+msgstr "Watchdog-indgreb i denne session: %d."
+
+#: uappstrings.slogcheckreadonly
+#, fuzzy
+msgid "The log is READ-ONLY this session (%s): no QSO can be logged."
+msgstr "Loggen er SKRIVEBESKYTTET i denne session (%s): ingen QSO kan logges."
+
+#: uappstrings.smenuhamscorestatus
+#, fuzzy
+msgid "HamScore RTC Status"
+msgstr "HamScore RTC-status"
+
+#: uappstrings.smenurotorcontrol
+#, fuzzy
+msgid "Rotor control"
+msgstr "Rotorstyring"
+
+#: uappstrings.smenurunverificationchecks
+#, fuzzy
+msgid "Run Verification Checks..."
+msgstr "Kør verifikationskontroller..."

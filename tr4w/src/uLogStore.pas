@@ -3463,8 +3463,7 @@ begin
 
    if not LogStoreEnsureOpen then
       begin
-      aReport := 'The contest log is not open, so it could not be checked. '
-                 + 'Details are in tr4w.log.';
+      aReport := SLogCheckNotOpen;
       Exit;
       end;
 
@@ -3481,7 +3480,7 @@ begin
             logger.Error('[LogStore] the on-demand integrity check raised %s: %s',
                          [AnsiString(E.ClassName), AnsiString(E.Message)]);
             end;
-         aReport := 'The check could not be completed: ' + E.Message;
+         aReport := UnicodeFormat(SVerifyCheckNotCompleted, [E.Message]);
          Exit;
          end;
    end;
@@ -3489,8 +3488,7 @@ begin
    Result := verdict.Ok;
    if Result then
       begin
-      aReport := LogStoreFileName + ' passed integrity_check and '
-                 + 'foreign_key_check.';
+      aReport := UnicodeFormat(SLogCheckIntegrityPassed, [LogStoreFileName]);
       end
    else
       begin
@@ -3499,7 +3497,8 @@ begin
          logger.Error('[LogStore] on-demand integrity check FAILED: %s',
                       [AnsiString(verdict.Report)]);
          end;
-      aReport := LogStoreFileName + ' FAILED its integrity check. Stop logging and restore the most recent backup.' + sLineBreak + verdict.Report;
+      aReport := UnicodeFormat(SLogCheckIntegrityFailed, [LogStoreFileName]) +
+                 sLineBreak + verdict.Report;
       end;
 end;
 
@@ -3515,8 +3514,7 @@ begin
 
    if not LogStoreEnsureOpen then
       begin
-      aReport := 'The contest log is not open, so it could not be checked. '
-                 + 'Details are in tr4w.log.';
+      aReport := SLogCheckNotOpen;
       Exit;
       end;
 
@@ -3527,14 +3525,14 @@ begin
         answer is no. *)
       on E: Exception do
          begin
-         aReport := 'The check could not be completed: ' + E.Message;
+         aReport := UnicodeFormat(SVerifyCheckNotCompleted, [E.Message]);
          Exit;
          end;
    end;
 
    if missing.Count = 0 then
       begin
-      aReport := 'Every QSO in ' + LogStoreFileName + ' carries an exchange id.';
+      aReport := UnicodeFormat(SLogCheckExchangeIdsAll, [LogStoreFileName]);
       Result := True;
       Exit;
       end;
@@ -3543,11 +3541,8 @@ begin
      behaviour moved to a menu item, and it is the minting that was ruled
      out: an id is an identity, and one invented now is not the one any
      other program knew this contact by. *)
-   aReport := string(IntToStr(missing.Count)) + ' QSO(s) in ' + LogStoreFileName
-              + ' carry no exchange id. They export with no APP_TR4W_ID, so '
-              + 'other software cannot match them across an export and a '
-              + 're-import. Nothing has been changed. The first: '
-              + missing.Sample + '.';
+   aReport := UnicodeFormat(SLogCheckExchangeIdsMissing,
+                            [missing.Count, LogStoreFileName, missing.Sample]);
    if logger <> nil then
       begin
       logger.Warn('[LogStore] validity check: %s', [aReport]);
@@ -7013,7 +7008,7 @@ begin
    aReport := '';
    if (GDatabase = nil) or (not GDatabase.IsOpen) then
       begin
-      aReport := 'No contest log is open, so there is no lock to check.';
+      aReport := SLogCheckLockNoLog;
       Exit;
       end;
    dbName := GDatabase.FileName;
@@ -7033,14 +7028,17 @@ begin
    if overdue <> '' then
       begin
       Result := False;
-      aReport := aReport + 'A transaction has been open longer than ' +
-                 IntToStr(LOG_WATCH_THRESHOLD_MS div 1000) + ' s: ' + overdue +
-                 '. The watchdog is dealing with it.' + sLineBreak;
+      aReport := aReport +
+                 UnicodeFormat(SLogCheckLockOverdue,
+                        [integer(LOG_WATCH_THRESHOLD_MS div 1000), overdue]) +
+                 sLineBreak;
       end
    else
       begin
-      aReport := aReport + 'No TR4W connection has a transaction open longer than ' +
-                 IntToStr(LOG_WATCH_THRESHOLD_MS div 1000) + ' s.' + sLineBreak;
+      aReport := aReport +
+                 UnicodeFormat(SLogCheckLockNoOverdue,
+                        [integer(LOG_WATCH_THRESHOLD_MS div 1000)]) +
+                 sLineBreak;
       end;
 
    (* A SHORT WAIT, not the open's: a check must not freeze the window. *)
@@ -7048,48 +7046,41 @@ begin
    case probe of
       llpFree:
          begin
-         aReport := aReport + 'Nothing else holds the log''s write lock.' + sLineBreak;
+         aReport := aReport + SLogCheckLockFree + sLineBreak;
          end;
       llpHeld:
          begin
          Result := False;
          if overdue <> '' then
             begin
-            aReport := aReport + 'The write lock is held -- by the connection named above.' +
-                       sLineBreak;
+            aReport := aReport + SLogCheckLockHeldHere + sLineBreak;
             end
          else
             begin
-            aReport := aReport + 'Another program holds the log''s write lock: another ' +
-                       'TR4W (perhaps one stopped at a crash dialog), or a backup, sync ' +
-                       'or antivirus tool. QSOs cannot be logged until it lets go.' +
-                       sLineBreak;
+            aReport := aReport + SLogCheckLockHeldElsewhere + sLineBreak;
             end;
          end;
       llpUnknown:
          begin
          Result := False;
-         aReport := aReport + 'The lock could not be probed: ' + detail + sLineBreak;
+         aReport := aReport + UnicodeFormat(SLogCheckLockProbeFailed, [detail]) + sLineBreak;
          end;
    end;
 
    if sidecars <> '' then
       begin
-      aReport := aReport + 'Beside the log:' + sidecars + '. Expected while TR4W has ' +
-                 'the log open; they can hold committed QSOs, and are never removed.' +
+      aReport := aReport + UnicodeFormat(SLogCheckSidecarsPresent, [Trim(sidecars)]) +
                  sLineBreak;
       end
    else
       begin
-      aReport := aReport + 'No -wal or -shm beside the log.' + sLineBreak;
+      aReport := aReport + SLogCheckNoSidecars + sLineBreak;
       end;
 
-   aReport := aReport + 'Watchdog interventions this session: ' +
-              IntToStr(LogWatchInterventionCount) + '.';
+   aReport := aReport + UnicodeFormat(SLogCheckWatchdogCount, [LogWatchInterventionCount]);
    if LogStoreIsReadOnly then
       begin
-      aReport := aReport + sLineBreak + 'The log is READ-ONLY this session (' +
-                 ReadOnlyReasonText + '): no QSO can be logged.';
+      aReport := aReport + sLineBreak + UnicodeFormat(SLogCheckReadOnly, [ReadOnlyReasonText]);
       end;
 end;
 

@@ -3137,15 +3137,17 @@ msgctxt "tfrminiretire.caption"
 msgid "Old settings file"
 msgstr "Παλαιό αρχείο ρυθμίσεων"
 
+# 2026-12-20: obsolete -- the .lfm caption is now '(assigned at run time)'; uIniRetireForm sets it from SIniRetireDontAsk.
 #: tfrminiretire.chkdontask.caption
 #, fuzzy
-msgid "chkDontAsk"
-msgstr "chkDontAώτα"
+#~ msgid "chkDontAsk"
+#~ msgstr "chkDontAώτα"
 
+# 2026-12-20: obsolete -- the .lfm caption is now '(assigned at run time)'; uIniRetireForm sets it to the prompt its caller passes.
 #: tfrminiretire.lblprompt.caption
 #, fuzzy
-msgid "lblPrompt"
-msgstr "iblPrompt (Προτροπή)"
+#~ msgid "lblPrompt"
+#~ msgstr "iblPrompt (Προτροπή)"
 
 #: tfrminputquery.lblprompt.caption
 #, fuzzy
@@ -14959,3 +14961,118 @@ msgstr "ταχύτητα wpm πιο αργά"
 #, fuzzy
 msgid "Club member"
 msgstr "Μέλος της ομάδας"
+
+#: uappstrings.sverifychecklogintegrity
+#, fuzzy
+msgid "Contest log database integrity"
+msgstr "Ακεραιότητα της βάσης δεδομένων καταγραφής του διαγωνισμού"
+
+#: uappstrings.sverifycheckexchangeids
+#, fuzzy
+msgid "Every QSO has an exchange id"
+msgstr "Κάθε QSO έχει μια ταυτότητα ανταλλαγής"
+
+#: uappstrings.sverifychecklognotlocked
+#, fuzzy
+msgid "Contest log is not locked"
+msgstr "Η καταγραφή του διαγωνισμού δεν είναι κλειδωμένη"
+
+#: uappstrings.sverifychecknotcompleted
+#, fuzzy
+msgid "The check could not be completed: %s"
+msgstr "Ο έλεγχος δεν μπόρεσε να ολοκληρωθεί: %s"
+
+#: uappstrings.slogchecknotopen
+#, fuzzy
+msgid "The contest log is not open, so it could not be checked. Details are in tr4w.log."
+msgstr "Το αρχείο καταγραφής του διαγωνισμού δεν είναι ανοικτό, οπότε δεν μπορεί να ελεγχθεί. Οι λεπτομέρειες είναι στο tr4w.log."
+
+#: uappstrings.slogcheckintegritypassed
+#, fuzzy
+msgid "%s passed integrity_check and foreign_key_check."
+msgstr "Το %s πέρασε τους ελέγχους integrity_check και foreign_key_check."
+
+#: uappstrings.slogcheckintegrityfailed
+#, fuzzy
+msgid "%s FAILED its integrity check. Stop logging and restore the most recent backup."
+msgstr "Το %s ΑΠΕΤΥΧΕ στον έλεγχο ακεραιότητας. Σταματήστε την καταγραφή και επαναφέρετε το πιο πρόσφατο αντίγραφο ασφαλείας."
+
+#: uappstrings.slogcheckexchangeidsall
+#, fuzzy
+msgid "Every QSO in %s carries an exchange id."
+msgstr "Κάθε QSO στο %s έχει αναγνωριστικό ανταλλαγής."
+
+#: uappstrings.slogcheckexchangeidsmissing
+#, fuzzy
+msgid "%0:d QSO(s) in %1:s carry no exchange id. They export with no APP_TR4W_ID, so other software cannot match them across an export and a re-import. Nothing has been changed. The first: %2:s."
+msgstr "%0:d QSO στο %1:s δεν έχουν αναγνωριστικό ανταλλαγής. Εξάγονται χωρίς APP_TR4W_ID, οπότε άλλο λογισμικό δεν μπορεί να τα αντιστοιχίσει μεταξύ εξαγωγής και επανεισαγωγής. Δεν άλλαξε τίποτα. Τα πρώτα: %2:s."
+
+#: uappstrings.slogchecklocknolog
+#, fuzzy
+msgid "No contest log is open, so there is no lock to check."
+msgstr "Κανένα ημερολόγιο διαγωνισμού δεν είναι ανοιχτό, οπότε δεν υπάρχει κλείδωμα για έλεγχο."
+
+#: uappstrings.slogchecklockoverdue
+#, fuzzy
+msgid "A transaction has been open longer than %0:d s: %1:s. The watchdog is dealing with it."
+msgstr "Μια συναλλαγή είναι ανοιχτή για περισσότερο από %0:d s: %1:s. Το watchdog τη χειρίζεται."
+
+#: uappstrings.slogchecklocknooverdue
+#, fuzzy
+msgid "No TR4W connection has a transaction open longer than %d s."
+msgstr "Καμία σύνδεση του TR4W δεν έχει συναλλαγή ανοιχτή για περισσότερο από %d s."
+
+#: uappstrings.slogchecklockfree
+#, fuzzy
+msgid "Nothing else holds the log's write lock."
+msgstr "Τίποτα άλλο δεν κατέχει το κλείδωμα εγγραφής του ημερολογίου."
+
+#: uappstrings.slogchecklockheldhere
+#, fuzzy
+msgid "The write lock is held -- by the connection named above."
+msgstr "Το κλείδωμα εγγραφής κατέχεται -- από τη σύνδεση που αναφέρεται παραπάνω."
+
+#: uappstrings.slogchecklockheldelsewhere
+#, fuzzy
+msgid "Another program holds the log's write lock: another TR4W (perhaps one stopped at a crash dialog), or a backup, sync or antivirus tool. QSOs cannot be logged until it lets go."
+msgstr "Ένα άλλο πρόγραμμα κατέχει το κλείδωμα εγγραφής του ημερολογίου: ένα άλλο TR4W (ίσως σταματημένο σε παράθυρο σφάλματος) ή ένα εργαλείο αντιγράφων ασφαλείας, συγχρονισμού ή προστασίας από ιούς. Δεν μπορούν να καταχωριστούν QSO μέχρι να το αφήσει."
+
+#: uappstrings.slogchecklockprobefailed
+#, fuzzy
+msgid "The lock could not be probed: %s"
+msgstr "Δεν ήταν δυνατός ο έλεγχος του κλειδώματος: %s"
+
+#: uappstrings.slogchecksidecarspresent
+#, fuzzy
+msgid "Beside the log: %s. Expected while TR4W has the log open; they can hold committed QSOs, and are never removed."
+msgstr "Πέρα από το ημερολόγιο: %s. Αναμένονται ενώ TR4W έχει το αρχείο καταγραφής ανοιχτό? μπορούν να κρατήσουν δεσμευμένα QSOs, και δεν αφαιρούνται ποτέ."
+
+#: uappstrings.slogchecknosidecars
+#, fuzzy
+msgid "No -wal or -shm beside the log."
+msgstr "Όχι -wal ή -shm δίπλα στο ημερολόγιο."
+
+#: uappstrings.slogcheckwatchdogcount
+#, fuzzy
+msgid "Watchdog interventions this session: %d."
+msgstr "Παρεμβάσεις του watchdog σε αυτή τη συνεδρία: %d."
+
+#: uappstrings.slogcheckreadonly
+#, fuzzy
+msgid "The log is READ-ONLY this session (%s): no QSO can be logged."
+msgstr "Το ημερολόγιο είναι ΜΟΝΟ ΓΙΑ ΑΝΑΓΝΩΣΗ σε αυτή τη συνεδρία (%s): δεν μπορεί να καταχωριστεί κανένα QSO."
+
+#: uappstrings.smenuhamscorestatus
+#, fuzzy
+msgid "HamScore RTC Status"
+msgstr "Κατάσταση του HamScore RTC"
+
+#: uappstrings.smenurotorcontrol
+#, fuzzy
+msgid "Rotor control"
+msgstr "Έλεγχος στροφέα"
+
+#: uappstrings.smenurunverificationchecks
+#, fuzzy
+msgid "Run Verification Checks..."
+msgstr "Εκτέλεση ελέγχων επαλήθευσης..."

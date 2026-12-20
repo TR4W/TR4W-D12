@@ -3817,15 +3817,17 @@ msgctxt "tfrminiretire.caption"
 msgid "Old settings file"
 msgstr "이전 설정 파일"
 
+# 2026-12-20: obsolete -- the .lfm caption is now '(assigned at run time)'; uIniRetireForm sets it from SIniRetireDontAsk.
 #: tfrminiretire.chkdontask.caption
 #, fuzzy
-msgid "chkDontAsk"
-msgstr "스낵 바"
+#~ msgid "chkDontAsk"
+#~ msgstr "스낵 바"
 
+# 2026-12-20: obsolete -- the .lfm caption is now '(assigned at run time)'; uIniRetireForm sets it to the prompt its caller passes.
 #: tfrminiretire.lblprompt.caption
 #, fuzzy
-msgid "lblPrompt"
-msgstr "프로젝트"
+#~ msgid "lblPrompt"
+#~ msgstr "프로젝트"
 
 #: tfrminputquery.lblprompt.caption
 #, fuzzy
@@ -15666,3 +15668,118 @@ msgstr "속도 wpm 빠른 감속기"
 #, fuzzy
 msgid "Club member"
 msgstr "클럽 회원"
+
+#: uappstrings.sverifychecklogintegrity
+#, fuzzy
+msgid "Contest log database integrity"
+msgstr "대회 로그 데이터베이스 무결성"
+
+#: uappstrings.sverifycheckexchangeids
+#, fuzzy
+msgid "Every QSO has an exchange id"
+msgstr "모든 QSO에는 교환 ID가 있습니다."
+
+#: uappstrings.sverifychecklognotlocked
+#, fuzzy
+msgid "Contest log is not locked"
+msgstr "대회 로그가 잠겨 있지 않음"
+
+#: uappstrings.sverifychecknotcompleted
+#, fuzzy
+msgid "The check could not be completed: %s"
+msgstr "검사를 완료할 수 없습니다: %s"
+
+#: uappstrings.slogchecknotopen
+#, fuzzy
+msgid "The contest log is not open, so it could not be checked. Details are in tr4w.log."
+msgstr "대회 로그는 열리지 않습니다, 그래서 체크 할 수 없습니다. 세부 사항은 tr4w.log에 있습니다."
+
+#: uappstrings.slogcheckintegritypassed
+#, fuzzy
+msgid "%s passed integrity_check and foreign_key_check."
+msgstr "%s은(는) integrity_check 및 foreign_key_check를 통과했습니다."
+
+#: uappstrings.slogcheckintegrityfailed
+#, fuzzy
+msgid "%s FAILED its integrity check. Stop logging and restore the most recent backup."
+msgstr "%s이(가) 무결성 검사에 실패했습니다. 기록을 멈추고 가장 최근 백업을 복원하십시오."
+
+#: uappstrings.slogcheckexchangeidsall
+#, fuzzy
+msgid "Every QSO in %s carries an exchange id."
+msgstr "%s의 모든 QSO에 교환 ID가 있습니다."
+
+#: uappstrings.slogcheckexchangeidsmissing
+#, fuzzy
+msgid "%0:d QSO(s) in %1:s carry no exchange id. They export with no APP_TR4W_ID, so other software cannot match them across an export and a re-import. Nothing has been changed. The first: %2:s."
+msgstr "%1:s의 QSO %0:d개에 교환 ID가 없습니다. APP_TR4W_ID 없이 내보내지므로 다른 소프트웨어가 내보내기와 다시 가져오기 사이에서 이를 일치시킬 수 없습니다. 변경된 것은 없습니다. 처음 몇 개: %2:s."
+
+#: uappstrings.slogchecklocknolog
+#, fuzzy
+msgid "No contest log is open, so there is no lock to check."
+msgstr "열린 대회 로그가 없으므로 확인할 잠금이 없습니다."
+
+#: uappstrings.slogchecklockoverdue
+#, fuzzy
+msgid "A transaction has been open longer than %0:d s: %1:s. The watchdog is dealing with it."
+msgstr "트랜잭션이 %0:d초 넘게 열려 있습니다: %1:s. watchdog가 처리하고 있습니다."
+
+#: uappstrings.slogchecklocknooverdue
+#, fuzzy
+msgid "No TR4W connection has a transaction open longer than %d s."
+msgstr "%d초 넘게 트랜잭션을 열어 둔 TR4W 연결이 없습니다."
+
+#: uappstrings.slogchecklockfree
+#, fuzzy
+msgid "Nothing else holds the log's write lock."
+msgstr "로그의 쓰기 잠금을 보유한 다른 것은 없습니다."
+
+#: uappstrings.slogchecklockheldhere
+#, fuzzy
+msgid "The write lock is held -- by the connection named above."
+msgstr "쓰기 잠금은 위에 표시된 연결이 보유하고 있습니다."
+
+#: uappstrings.slogchecklockheldelsewhere
+#, fuzzy
+msgid "Another program holds the log's write lock: another TR4W (perhaps one stopped at a crash dialog), or a backup, sync or antivirus tool. QSOs cannot be logged until it lets go."
+msgstr "다른 프로그램이 로그의 쓰기 잠금을 보유하고 있습니다: 다른 TR4W(충돌 대화 상자에서 멈춘 것일 수 있음) 또는 백업, 동기화, 바이러스 백신 도구입니다. 잠금이 풀릴 때까지 QSO를 기록할 수 없습니다."
+
+#: uappstrings.slogchecklockprobefailed
+#, fuzzy
+msgid "The lock could not be probed: %s"
+msgstr "잠금을 확인할 수 없습니다: %s"
+
+#: uappstrings.slogchecksidecarspresent
+#, fuzzy
+msgid "Beside the log: %s. Expected while TR4W has the log open; they can hold committed QSOs, and are never removed."
+msgstr "로그 옆: %s. TR4W가 로그를 열고 있는 동안에는 정상입니다. 커밋된 QSO를 담고 있을 수 있으며 절대 삭제되지 않습니다."
+
+#: uappstrings.slogchecknosidecars
+#, fuzzy
+msgid "No -wal or -shm beside the log."
+msgstr "로그 옆에 -wal 또는 -shm 없음."
+
+#: uappstrings.slogcheckwatchdogcount
+#, fuzzy
+msgid "Watchdog interventions this session: %d."
+msgstr "이번 세션의 watchdog 개입 횟수: %d."
+
+#: uappstrings.slogcheckreadonly
+#, fuzzy
+msgid "The log is READ-ONLY this session (%s): no QSO can be logged."
+msgstr "이번 세션에서 로그는 읽기 전용입니다(%s). QSO를 기록할 수 없습니다."
+
+#: uappstrings.smenuhamscorestatus
+#, fuzzy
+msgid "HamScore RTC Status"
+msgstr "HamScore RTC 상태"
+
+#: uappstrings.smenurotorcontrol
+#, fuzzy
+msgid "Rotor control"
+msgstr "로테이터 제어"
+
+#: uappstrings.smenurunverificationchecks
+#, fuzzy
+msgid "Run Verification Checks..."
+msgstr "검증 검사 실행..."

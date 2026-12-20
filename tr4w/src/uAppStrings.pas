@@ -776,6 +776,77 @@ resourcestring
      for.  %d of %d. *)
    SVerifySomeFailed   = '%d of %d check(s) FAILED. Select a row for details.';
 
+   (* THE CHECKS' NAMES, the Check column.  uVerificationChecks registers a
+     function that returns one of these, never the text itself: its
+     initialization runs before the catalogue is loaded, so a copied string
+     would stay English in every language (IK2JUB, 2026-12-20). *)
+   SVerifyCheckLogIntegrity  = 'Contest log database integrity';
+   SVerifyCheckExchangeIds   = 'Every QSO has an exchange id';
+   SVerifyCheckLogNotLocked  = 'Contest log is not locked';
+
+   (* A CHECK THAT RAISED.  %s is the exception's own text (it is not
+     translated: it comes from the RTL, SQLite or the operating system). *)
+   SVerifyCheckNotCompleted  = 'The check could not be completed: %s';
+
+   (* THE CHECKS' REPORTS (uLogStore.LogStoreCheckIntegrity,
+     LogStoreCheckExchangeIds, LogStoreCheckLockState): the Detail column.
+     Each is one whole sentence or paragraph; the code joins them with line
+     breaks, so no line break belongs inside a translation. *)
+   SLogCheckNotOpen =
+      'The contest log is not open, so it could not be checked. ' +
+      'Details are in tr4w.log.';
+   (* %s is the log's file name. *)
+   SLogCheckIntegrityPassed = '%s passed integrity_check and foreign_key_check.';
+   (* %s is the log's file name.  SQLite's own report follows on the next
+     lines, in English. *)
+   SLogCheckIntegrityFailed =
+      '%s FAILED its integrity check. Stop logging and restore the most ' +
+      'recent backup.';
+   (* %s is the log's file name. *)
+   SLogCheckExchangeIdsAll = 'Every QSO in %s carries an exchange id.';
+   (* %0:d how many QSOs, %1:s the log's file name, %2:s the first few of
+     them, each a call and a UTC date and time.  APP_TR4W_ID is
+     an ADIF field name: never translate it. *)
+   SLogCheckExchangeIdsMissing =
+      '%0:d QSO(s) in %1:s carry no exchange id. They export with no ' +
+      'APP_TR4W_ID, so other software cannot match them across an export ' +
+      'and a re-import. Nothing has been changed. The first: %2:s.';
+   SLogCheckLockNoLog = 'No contest log is open, so there is no lock to check.';
+   (* %0:d is a number of seconds, %1:s names the connection(s) holding a
+     transaction open. *)
+   SLogCheckLockOverdue =
+      'A transaction has been open longer than %0:d s: %1:s. The watchdog ' +
+      'is dealing with it.';
+   (* %d is a number of seconds. *)
+   SLogCheckLockNoOverdue = 'No TR4W connection has a transaction open longer than %d s.';
+   SLogCheckLockFree = 'Nothing else holds the log''s write lock.';
+   SLogCheckLockHeldHere = 'The write lock is held -- by the connection named above.';
+   SLogCheckLockHeldElsewhere =
+      'Another program holds the log''s write lock: another TR4W (perhaps ' +
+      'one stopped at a crash dialog), or a backup, sync or antivirus tool. ' +
+      'QSOs cannot be logged until it lets go.';
+   (* %s is the reason the probe failed, from SQLite, in English. *)
+   SLogCheckLockProbeFailed = 'The lock could not be probed: %s';
+   (* %s lists the files found, e.g. "-wal -shm"; they are file name
+     endings, never translated. *)
+   SLogCheckSidecarsPresent =
+      'Beside the log: %s. Expected while TR4W has the log open; they can ' +
+      'hold committed QSOs, and are never removed.';
+   SLogCheckNoSidecars = 'No -wal or -shm beside the log.';
+   (* %d is a count. *)
+   SLogCheckWatchdogCount = 'Watchdog interventions this session: %d.';
+   (* %s is the reason, one of the SLogReadOnlyReason strings. *)
+   SLogCheckReadOnly = 'The log is READ-ONLY this session (%s): no QSO can be logged.';
+
+   (* ---------------------------------------------- main-menu captions - *)
+
+   (* uMenu.InitializeMenuText.  Windows -> HamScore RTC Status (issue 783);
+     Control -> Rotor control (Ctrl+P); Tools -> Run Verification Checks.
+     HamScore is a product name and RTC its own abbreviation. *)
+   SMenuHamScoreStatus        = 'HamScore RTC Status';
+   SMenuRotorControl          = 'Rotor control';
+   SMenuRunVerificationChecks = 'Run Verification Checks...';
+
    { --------------------------------------------------- the file manager - }
 
    (* "Open log directory", AND THE FILE-VIEW WINDOW'S Explore BUTTON, WHEN

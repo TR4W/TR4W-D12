@@ -80,10 +80,18 @@ type
      the name and this returns only the verdict. *)
    TVerificationCheckFunc = function(out aDetail: string): boolean;
 
+   (* A check's NAME, asked for each time the checks run -- never a string
+     copied at registration.  Registration happens in an initialization
+     section, BEFORE uEmbeddedTranslations loads the catalogue, so a name
+     copied then was the English resourcestring for the whole run, in every
+     language (IK2JUB, 2026-12-20).  Return a resourcestring from
+     uAppStrings. *)
+   TVerificationCheckNameFunc = function: string;
+
 (* Add a check.  Called from an initialization section, so the list is built by
   the units that own the checks rather than by a table here that would have to
   name them all. *)
-procedure RegisterVerificationCheck(const aName: string;
+procedure RegisterVerificationCheck(const aName: TVerificationCheckNameFunc;
                                     const aCheck: TVerificationCheckFunc);
 
 (* Every registered check, in registration order, each having been run.  Never
@@ -99,11 +107,12 @@ implementation
 
 uses
    SysUtils,
+   uAppStrings, // SVerifyCheck* -- the names and the could-not-complete text
    uLogStore;   // LogStoreCheckIntegrity, LogStoreCheckExchangeIds, LogStoreCheckLockState
 
 type
    TRegisteredCheck = record
-      Name: string;
+      Name: TVerificationCheckNameFunc;
       Check: TVerificationCheckFunc;
    end;
 
@@ -111,12 +120,12 @@ var
    GChecks: array of TRegisteredCheck;
 
 
-procedure RegisterVerificationCheck(const aName: string;
+procedure RegisterVerificationCheck(const aName: TVerificationCheckNameFunc;
                                     const aCheck: TVerificationCheckFunc);
 var
    n: integer;
 begin
-   if not Assigned(aCheck) then
+   if (not Assigned(aName)) or (not Assigned(aCheck)) then
       begin
       Exit;
       end;
@@ -142,7 +151,9 @@ begin
    SetLength(Result, Length(GChecks));
    for i := 0 to High(GChecks) do
       begin
-      Result[i].Name := GChecks[i].Name;
+      (* Asked NOW, when the operator runs the checks: the catalogue is in
+        force by then, so the name is in the operator's language. *)
+      Result[i].Name := GChecks[i].Name();
       detail := '';
       try
          Result[i].Passed := GChecks[i].Check(detail);
@@ -153,8 +164,8 @@ begin
          on E: Exception do
             begin
             Result[i].Passed := False;
-            Result[i].Detail := 'The check could not be completed: '
-                                + E.ClassName + ': ' + E.Message;
+            Result[i].Detail := UnicodeFormat(SVerifyCheckNotCompleted,
+                                              [E.ClassName + ': ' + E.Message]);
             end;
       end;
       end;
@@ -195,12 +206,32 @@ begin
 end;
 
 
+(* THE NAMES, one function each, so the resourcestring is read when the checks
+  run and not when this unit initializes (see TVerificationCheckNameFunc). *)
+function NameContestLogIntegrity: string;
+begin
+   Result := SVerifyCheckLogIntegrity;
+end;
+
+
+function NameContestLogExchangeIds: string;
+begin
+   Result := SVerifyCheckExchangeIds;
+end;
+
+
+function NameContestLogLockState: string;
+begin
+   Result := SVerifyCheckLogNotLocked;
+end;
+
+
 initialization
-   RegisterVerificationCheck('Contest log database integrity',
+   RegisterVerificationCheck(@NameContestLogIntegrity,
                              @CheckContestLogIntegrity);
-   RegisterVerificationCheck('Every QSO has an exchange id',
+   RegisterVerificationCheck(@NameContestLogExchangeIds,
                              @CheckContestLogExchangeIds);
-   RegisterVerificationCheck('Contest log is not locked',
+   RegisterVerificationCheck(@NameContestLogLockState,
                              @CheckContestLogLockState);
 
 end.
