@@ -802,6 +802,7 @@ end;
 procedure TSpotCommentMultiplierTests.Test_Worked_SpotStoreNeverFlagsADupeOrANeededMult;
 var
    spot: TSpotRecord;
+   dupeRX: ContestExchange;
 begin
    BeginTest('Test_Worked_SpotStoreNeverFlagsADupeOrANeededMult');
    CheckTrue(LoadCountryFile, 'cty.dat loads');
@@ -830,7 +831,22 @@ begin
       CheckTrue(SpotsList.Get(0).FWorkedMult, 'a backup');
       CheckFalse(SpotsList.Get(0).FDupe, 'and not a dupe');
 
-      (* THE CALL ITSELF IS NOW WORKED: a dupe is a dupe, never a backup. *)
+      (* THE CALL ITSELF IS NOW WORKED: a dupe is a dupe, never a backup. The
+         call is really logged (issue 495: the re-ask takes the dupe flag from
+         the log, so a flag set on a call the log does not hold is rightly
+         cleared), and the limit is raised so the section count alone would
+         still call it a backup -- only the dupe flag can stop that. *)
+      Settings.BandMap.WorkedMultLimit := 5;
+      LogWorked('K1DW', 'NTX', Band40);
+      dupeRX := Default(ContestExchange);
+      dupeRX.ceRecordKind := rkQSO;
+      dupeRX.Callsign := 'K1DW';
+      dupeRX.Band := Band40;
+      dupeRX.Mode := CW;
+      AddQSOToDupeSheets(dupeRX, False);
+      SpotsList.UpdateSpotsMultiplierStatus;
+      CheckTrue(SpotsList.Get(0).FDupe, 'the re-ask finds the call in the log');
+      CheckFalse(SpotsList.Get(0).FWorkedMult, 'and a dupe is not a backup');
       SpotsList.UpdateSpotsDupeStatus('K1DW', Band40, CW);
       CheckTrue(SpotsList.Get(0).FDupe, 'the call is a dupe');
       CheckFalse(SpotsList.Get(0).FWorkedMult, 'a dupe is not a backup');
