@@ -2185,11 +2185,16 @@ begin
      end;
 end;
 
-(* The outcome word for a [Spot] Debug line: a dupe is shown on the console but
-  never stored. *)
+(* The outcome word for a [Spot] Debug line: a dupe is shown on the console and
+  stored only with CALL WINDOW SHOW ALL SPOTS (for the call window; the map
+  hides it). *)
 function SpotOutcomeText(aDupe: boolean): string;
 begin
-  if aDupe then
+  if aDupe and Settings.CallWindow.ShowAllSpots then
+     begin
+     Result := 'KEPT(dupe, call window only)';
+     end
+  else if aDupe then
      begin
      Result := 'REFUSED(dupe)';
      end
@@ -2259,7 +2264,7 @@ begin
   // No "spotted by another station" notice, no alert-list beep: those are for
   // a spot made just now. And SendToNetwork False: the other stations were
   // sent these when they were live, and a reply must not be shared again.
-  if not TempSpot.FDupe then
+  if (not TempSpot.FDupe) or Settings.CallWindow.ShowAllSpots then
      begin
      SpotsList.AddSpot(TempSpot, False);
      end;
@@ -2332,9 +2337,19 @@ begin
      QuickDisplay(SpottedByAnotherStationText(AnsiString(TempSpot.FSourceCall)));
      QuickBeep;
      end;
+  (* A DUPE IS KEPT ONLY FOR THE CALL WINDOW (CALL WINDOW SHOW ALL SPOTS,
+    D7 help: "every callsign TR4W knows appears in the call window, even when
+    it does not appear on the band map"). The map, NEXTBANDMAP and the counts
+    already filter on the dupe flag (BAND MAP DUPE DISPLAY), so a stored dupe
+    is invisible there; DisplayCallsignOnThisFreq reads the whole list. A dupe
+    is never shared with the network, as before. *)
   if not TempSpot.FDupe then // 4.93.4
      begin
      SpotsList.AddSpot(TempSpot, True);
+     end
+  else if Settings.CallWindow.ShowAllSpots then
+     begin
+     SpotsList.AddSpot(TempSpot, False);
      end;
   logger.Debug('[Spot] %s live %s %d Hz band=%d mode=%d (map band=%d mode=%d)',
      [SpotOutcomeText(TempSpot.FDupe), string(TempSpot.FCall),
