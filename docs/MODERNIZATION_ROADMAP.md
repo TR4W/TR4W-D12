@@ -464,6 +464,14 @@ timing falls back to plain `Sleep` and will not key a contest.** That is stated
 in the code as a placeholder, and it means the Linux and macOS builds cannot be
 used on the air regardless of how green they are.
 
+**LINUX MEASURED 2026-12-19: the plain `Sleep` keyed correctly.** A field test on
+an FT-891 under Linux (CPU keyer, DTR on a separate port, CW TIMING LOG on, 23 to
+35 WPM, four runs) logged a mean element error of about 0.3 ms (worst 1.15 ms) for
+key-down and key-up alike, and the keying was heard on the sidetone. So on Linux
+the placeholder `Sleep` is accurate enough for DTR keying, and "will not key a
+contest" no longer holds there. macOS is still unmeasured. The delay half below
+stays open as a design item, not as a blocker on Linux.
+
 - [ ] `uHPTimer.pas` measurement half first (`HPTicks`, `HPTicksPerSecond`,
       `HPElapsedMicroseconds`) — usable immediately.
 - [ ] Then the delay half (`HPSleepMicroseconds`) — what `tCWSleep` becomes.
