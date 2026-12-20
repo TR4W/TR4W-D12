@@ -301,6 +301,21 @@ lines whatever SHOW GRIDLINES said. The vertical rule is drawn in DrawCell
 when `goVertLine` is set; horizontal lines on data rows are still absent, on
 purpose (`DrawCellGrid` would draw both, in one `GridLineColor`).
 
+**Adding a log column touches these places, and no compiler sees a missed one**
+(REG 2026-12-16, MEM# issue 486 2026-12-20). In `VC.pas`: the `LogColumnsType`
+member, its `ColumnsArray` row and its `ColumnCanonicalName` token, all at the
+same position. The grid shows columns in enum order, and the token is the
+COLUMN WIDTH key, with no space and never translated. In `MainUnit`: the
+member in `SetColumnsWidth`'s `CONTEST_DECIDED_COLUMNS`, and an emit block in
+the row builder, guarded on `.Enable`, that leaves the cell blank for "none".
+In `uLogGrid.HeaderText`: the heading from a resourcestring. Then each
+contest that shows the column states it in `LogColumns`, and
+`fixtures/log-columns-stated.txt` carries the line, with a `#` reason. **Search
+`uAppStrings` for the heading before adding one.** `SLogColumnMemberNumber`
+('Mem #') already headed Marconi Day's multiplier column, so it now heads two
+columns there (on the bench queue). Do not insert a member between two columns
+a test pins with `Succ()` (`uTestITURegionDisplay`).
+
 **The needs strips (`uMainGrids`) are written, never polled** (issue #100,
 2026-10-26). Their cells hold the answer in `Caption` and colour; what decides
 WHEN they are rewritten is the engine (`LOGEDIT.ShowNeedsForCall`, asked by

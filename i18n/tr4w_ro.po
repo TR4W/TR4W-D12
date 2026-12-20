@@ -15356,3 +15356,8 @@ msgstr ""
 "Este deschis alt jurnal de concurs. Încărcarea în timp real în WRL este specifică unui singur jurnal de concurs, de aceea a fost dezactivată.\n"
 "\n"
 "Selectați jurnalul WRL al acestui concurs în pagina Jurnal extern din Preferințe și activați din nou încărcarea în timp real în WRL. QSO-urile înregistrate cât timp a fost dezactivată pot fi trimise cu Resync."
+
+#: uappstrings.sexchangeimpropermarconimember
+#, fuzzy
+msgid "%s is not a Marconi Club member number (MC1 to MC65534)!!"
+msgstr "%s nu este un număr de membru al Marconi Club (de la MC1 la MC65534)!!"

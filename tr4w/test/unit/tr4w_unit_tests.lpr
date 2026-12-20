@@ -962,6 +962,8 @@ uTestContestFileKind       in 'uTestContestFileKind.pas',
    uBackupCopier        in '..\..\src\domain\uBackupCopier.pas',
    uTestBackupCopier    in 'uTestBackupCopier.pas',
    uQsoMyFacts          in '..\..\src\domain\uQsoMyFacts.pas',
+   uLogMemberNumberMove in '..\..\src\domain\uLogMemberNumberMove.pas',
+   uTestLogMemberNumberMove in 'uTestLogMemberNumberMove.pas',
    uBandFrequency       in '..\..\src\domain\uBandFrequency.pas',
    uTestLogMyFacts      in 'uTestLogMyFacts.pas',
    uTestPostUnitReports in 'uTestPostUnitReports.pas',
@@ -1100,6 +1102,8 @@ uTestContestFileKind       in 'uTestContestFileKind.pas',
       (issue 25, 2026-11-22). *)
    uTestContestWRT in 'uTestContestWRT.pas',
    uTestContestCWOps in 'uTestContestCWOps.pas',
+   (* The FOC Marathon's number is the received member number (issue #486). *)
+   uTestContestFOCMarathon in 'uTestContestFOCMarathon.pas',
    (* Every contest carrying a QTH refuses an invalid one (issue #467). *)
    uTestInvalidQTHRefused in 'uTestInvalidQTHRefused.pas',
    uTestContestBARTG in 'uTestContestBARTG.pas',
@@ -1461,6 +1465,7 @@ begin
    RegisterSuite(TContestNebraskaQPTests.Create('ContestNebraskaQP'));
    RegisterSuite(TContestWRTTests.Create('ContestWRT'));
    RegisterSuite(TContestCWOpsTests.Create('ContestCWOps'));
+   RegisterSuite(TContestFOCMarathonTests.Create('ContestFOCMarathon'));
    RegisterSuite(TInvalidQTHRefusedTests.Create('InvalidQTHRefused'));
    RegisterSuite(TContestBARTGTests.Create('ContestBARTG'));
    RegisterSuite(TContestURCDXRTTYTests.Create('ContestURCDXRTTY'));
@@ -1783,6 +1788,7 @@ begin
    RegisterSuite(TLicenseYearSettingTests.Create('LicenseYearSetting'));
    RegisterSuite(TLicenseYearScopeTests.Create('LicenseYearScope'));
    RegisterSuite(TLogYearSentTests.Create('LogYearSent'));
+   RegisterSuite(TLogMemberNumberMoveTests.Create('LogMemberNumberMove'));
    RegisterSuite(TLogStationFactsTests.Create('LogStationFacts'));
    RegisterSuite(TLogOffContestTests.Create('LogOffContest'));
    RegisterSuite(TLogDroppedColumnsTests.Create('LogDroppedColumns'));

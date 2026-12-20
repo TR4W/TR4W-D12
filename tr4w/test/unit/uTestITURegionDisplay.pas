@@ -44,6 +44,8 @@ type
       procedure Test_EditQSOWritesEveryNumberBoxOnEveryLoad;
       procedure Test_EditQSOHasAMemberNumberAndAClubMemberBox;
       procedure Test_EditQSOLoadsAndSavesTheClubMember;
+      procedure Test_TheMemberNumberColumn;
+      procedure Test_TheGridShowsTheMemberNumber;
    public
       procedure RunAllTests; override;
    end;
@@ -66,6 +68,7 @@ const
       read back from exactly one place. *)
    REGION_PROBE_POS = 250;
    NUMBER_PROBE_POS = 251;
+   MEMBER_PROBE_POS = 252;
 
 (* One QSO with no contest: aNumber received, aRegion its ITU region. *)
 function RegionQSO(aNumber: integer; aRegion: byte): ContestExchange;
@@ -389,6 +392,57 @@ begin
    CheckTrue(readAt < pointsAt, 'and reads it before the points are worked out');
 end;
 
+(* THE MEM # COLUMN (issue 486, 2026-12-20): the received member number,
+   ContestExchange.TenTenNum, in a column of its own beside FOC#. Its COLUMN
+   WIDTH token is 'MEM#', the heading the operator reads is the catalogue's
+   'Mem #', and it is not always shown: only a contest that states it shows it
+   (CWOPS, FOC MARATHON, MCD-QSO-PARTY and TEN TEN, pinned by
+   uTestLogColumnsStated against fixtures/log-columns-stated.txt). *)
+procedure TITURegionDisplayTests.Test_TheMemberNumberColumn;
+begin
+   BeginTest('Test_TheMemberNumberColumn');
+   CheckTrue(Succ(logColFOC) = logColMemberNumber, 'Mem # is the column after FOC#');
+   CheckEquals('MEM#', ColumnCanonicalName[logColMemberNumber], 'its COLUMN WIDTH token');
+   CheckEquals('FOC#', ColumnCanonicalName[logColFOC], 'FOC# keeps its token');
+   CheckEquals('KIDS', ColumnCanonicalName[Succ(logColMemberNumber)], 'and KIDS follows, unshifted');
+   CheckFalse(logColMemberNumber in LOG_COLUMNS_ALWAYS_SHOWN, 'Mem # is not shown by every contest');
+   CheckEquals('Mem #', SLogColumnMemberNumber, 'the heading the operator reads');
+end;
+
+(* The text of the Mem # cell for a QSO holding aNumber, with the column on. *)
+function MemberNumberCell(const aNumber: word): string;
+var
+   saved: TLogColumnsInfo;
+   qso: ContestExchange;
+   row: TLogRowText;
+begin
+   qso := RegionQSO(-1, 0);
+   qso.Callsign := 'W1AW';
+   qso.TenTenNum := aNumber;
+   saved := ColumnsArray[logColMemberNumber];
+   try
+      ColumnsArray[logColMemberNumber].Enable := True;
+      ColumnsArray[logColMemberNumber].pos := MEMBER_PROBE_POS;
+      LogRowTextFor(qso, row);
+      Result := row[logColMemberNumber];
+   finally
+      ColumnsArray[logColMemberNumber] := saved;
+   end;
+end;
+
+(* THE CELL SHOWS THE NUMBER, and is blank for none: $FFFF, what every parser
+   leaves, and 0, what an ADIF import of an empty TEN_TEN leaves (no club
+   issues 0, and uContestBase's ADIF writer reads it as none too). *)
+procedure TITURegionDisplayTests.Test_TheGridShowsTheMemberNumber;
+begin
+   BeginTest('Test_TheGridShowsTheMemberNumber');
+   CheckEquals('1234', MemberNumberCell(1234), 'a member number is shown');
+   CheckEquals('1', MemberNumberCell(1), 'the smallest is shown');
+   CheckEquals('65534', MemberNumberCell(65534), 'the largest a Word holds is shown');
+   CheckEquals('', MemberNumberCell($FFFF), '$FFFF is none: a blank cell');
+   CheckEquals('', MemberNumberCell(0), '0 is none: a blank cell');
+end;
+
 procedure TITURegionDisplayTests.RunAllTests;
 begin
    Test_TheRegionColumnFollowsQTH;
@@ -401,6 +455,8 @@ begin
    Test_EditQSOWritesEveryNumberBoxOnEveryLoad;
    Test_EditQSOHasAMemberNumberAndAClubMemberBox;
    Test_EditQSOLoadsAndSavesTheClubMember;
+   Test_TheMemberNumberColumn;
+   Test_TheGridShowsTheMemberNumber;
 end;
 
 end.

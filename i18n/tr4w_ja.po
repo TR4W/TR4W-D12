@@ -15853,3 +15853,8 @@ msgstr ""
 "別のコンテストログが開かれています。WRLのリアルタイムアップロードは1つのコンテストログ専用のため、オフにしました。\n"
 "\n"
 "設定の「外部ロガー」ページでこのコンテストのWRLログブックを選択し、WRLのリアルタイムアップロードを再びオンにしてください。オフの間に記録したQSOはResyncで送信できます。"
+
+#: uappstrings.sexchangeimpropermarconimember
+#, fuzzy
+msgid "%s is not a Marconi Club member number (MC1 to MC65534)!!"
+msgstr "%s は Marconi Club の会員番号 (MC1～MC65534) ではありません!!"

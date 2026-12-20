@@ -13185,3 +13185,8 @@ msgstr ""
 "En annan tävlingslogg är öppen. WRL-uppladdning i realtid gäller en enda tävlingslogg och har därför stängts av.\n"
 "\n"
 "Välj den här tävlingens WRL-loggbok på sidan Extern logger i Inställningar och slå på WRL-uppladdning i realtid igen. QSO som loggades medan den var avstängd kan skickas med Resync."
+
+#: uappstrings.sexchangeimpropermarconimember
+#, fuzzy
+msgid "%s is not a Marconi Club member number (MC1 to MC65534)!!"
+msgstr "%s är inte ett medlemsnummer i Marconi Club (MC1 till MC65534)!!"

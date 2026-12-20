@@ -1,5 +1,17 @@
 # Bench queue — what is waiting for a real run
 
+## Added 2026-12-20 -- THE LOG GRID'S MEM # COLUMN (issue 486; lcl-ui). NOTHING COMPILED OR RUN
+
+A new log column, `Mem #` (token `MEM#`), shows the received member number (`TenTenNum`, `rcvd_member_no`) beside `FOC#`. It is stated by CWOPS, FOC MARATHON, MCD-QSO-PARTY and TEN TEN only. CWT, Marconi Day and FOC fill it only once their parsers move the number into that field (issue 486 step 5).
+
+- [ ] **Ten-Ten**: log `JOE CT 1234`. The `Mem #` column, after QTH, reads `1234`. A QSO with no number shows a blank cell, not `0` or `65535`.
+- [ ] **CWT (CWOPS)**: the `Mem #` column follows `QTH` and shows the member number. A non-member's QSO is blank.
+- [ ] **FOC Marathon**: `FOC#` and `Mem #` sit side by side. Say which one holds the number after the parse change. Once the number leaves Power, `FOC#` is expected to go blank.
+- [ ] **Marconi Day (MCD-QSO-PARTY): TWO COLUMNS ARE HEADED `Mem #`**. The multiplier column (`PX`, headed by `GetPrefixColumnHeading`) and the new one both use that heading. Say whether this is acceptable or whether one must go.
+- [ ] **Any other contest** (e.g. ARRL DX, CQ WW): no `Mem #` column.
+- [ ] **Width**: drag `Mem #` wider, then reopen the contest. The width is kept (token `MEM#`). The heading reads in full and a 5-digit number fits.
+- [ ] **A translated build**: the heading comes from the catalogue (`uappstrings.slogcolumnmembernumber`; Italian `N. socio`).
+
 ## Added 2026-12-20 -- WRL IS SWITCHED OFF WHEN A DIFFERENT CONTEST LOG OPENS (integrations)
 
 At start, if the contest file differs from the one recorded by the previous start (`latestConfigFile` in `settings\tr4w.json`) and a WRL definition is active, every active WRL definition is switched off, saved, a `[WRL]` Warn line is logged and ONE modal says so after the main window exists. Rule and store step unit-pinned (`uTestExternalLoggers.WrlLogSwitchTests`); the start-up wiring and the message are NOT SEEN.

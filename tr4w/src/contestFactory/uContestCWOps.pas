@@ -48,8 +48,10 @@ http://www.gnu.org/licenses/gpl-3.0.txt
 
       OnePointPerQSO: RXData.QSOPoints := 1;
 
-  ITS IMPORT: the exchange is a name and a member number or state, and a
-  number in the QTH is the member's age field -- the legacy arm read it so. *)
+  ITS IMPORT: the exchange is a name and a member number or state. The legacy
+  arm copied a number in the QTH into Age; the CWT has no age, and since #486
+  (NY4I, 2026-12-20) the member number is its own field, TenTenNum
+  (rcvd_member_no), on entry, import and export alike. *)
 unit uContestCWOps;
 
 {$I tr4w.inc}
@@ -88,9 +90,9 @@ type
       procedure WriteDefaultExchangeMessages(aMessages: TExchangeMessageWriters); override;
       function GetADIFSentExchange(const aMy: TMyStationExchange;
                                    const aQso: ContestExchange): string; override;
-      (* THE QTH SLOT HOLDS A MEMBER NUMBER, A STATE OR PROVINCE, OR A DX
-         PREFIX, NEVER A CITY (NY4I, 2026-12-17), so the ADIF QTH is never
-         written -- see ADIFReceivedQTHFields. *)
+      (* THE QTH SLOT HOLDS A STATE OR PROVINCE OR A DX PREFIX, NEVER A CITY
+         (NY4I, 2026-12-17), so the ADIF QTH is never written -- see
+         ADIFReceivedQTHFields. A member number is TenTenNum since #486. *)
       function ADIFReceivedQTHFields(const aQso: ContestExchange): string; override;
       function ADIFWorkedStationState(const aQso: ContestExchange): string; override;
       function GetCabrilloSentExchange(const aMy: TMyStationExchange;
@@ -118,6 +120,9 @@ type
       procedure ApplyADIFImport(const aTemps: TADIFRecordTemps;
                                 const aSession: TADIFImportSession;
                                 var aExch: ContestExchange); override;
+      (* THE MEMBER NUMBER'S ADIF TAG, from its own field (#486) -- see the
+         body. *)
+      function EmitADIFReceivedFields(const aQso: ContestExchange): string; override;
    public
       (* THE NEW CONTEST DIALOG'S PROMPTS -- uNewContest's, moved here at
          M9a. See TContestBase.DescribeNewContestPrompts. *)
@@ -293,11 +298,15 @@ var
    name: string;
    value: string;
    k: integer;
+   (* The member number as read, $FFFF for a non-member. System.Word: the
+      local `word` above hides the type's bare name. *)
+   memberNumber: System.Word;
 begin
    Result := False;
    aErrorMessage := '';
    dxPrefix := CWTDXPrefix(aExch);
    member := '';
+   memberNumber := $FFFF;
    letterWords := TStringList.Create;
    try
       index := 1;
@@ -355,6 +364,17 @@ begin
                                   UnicodeFormat(SExchangeImproperCWTWord, [letterWords[1]]),
                                   aErrorMessage);
                end;
+            Exit;
+            end;
+         (* THE NUMBER MUST FIT THE MEMBER-NUMBER FIELD (#486): 1..65534.
+            CWops numbers members from 1, so 0 is none, and a number the
+            field cannot hold is refused, never cut -- the same words as any
+            other word that is no member number. *)
+         if not TryMemberNumberOfText(member, memberNumber) then
+            begin
+            RefuseReceivedWord(aSession, member,
+                               UnicodeFormat(SExchangeImproperCWTWord, [member]),
+                               aErrorMessage);
             Exit;
             end;
          name := letterWords[0];
@@ -440,9 +460,22 @@ begin
    (* THE FORMAT'S OWN PARSE, of the exchange as the rule read it -- the name
       first -- so Name, QTHString and anything else the format fills are
       filled as they always were, and an inferred prefix is LOGGED and
-      exported as the location (the Cabrillo column and the ADIF QTH read
-      QTHString: the CWT counts no domestic multiplier). *)
+      exported as the location (the Cabrillo column reads QTHString: the CWT
+      counts no domestic multiplier). *)
    Result := inherited ParseReceivedExchange(name + ' ' + value, aSession, aExch, aErrorMessage);
+
+   (* THE MEMBER NUMBER IS ITS OWN FIELD (#486, NY4I 2026-12-20): a member's
+      QSO holds the number in TenTenNum (rcvd_member_no) and NO location; a
+      non-member's holds its location and no number. Written from the rule's
+      own reading, never from what the format parse left. *)
+   if Result then
+      begin
+      aExch.TenTenNum := memberNumber;
+      if memberNumber <> $FFFF then
+         begin
+         aExch.QTHString := '';
+         end;
+      end;
 end;
 
 procedure TContestCWOps.CalculateQSOPoints(var aQso: ContestExchange);
@@ -457,14 +490,34 @@ var
    lastBlank: integer;
    lastWord: string;
    exchText: string;
+   slot: string;
+   number: Word;
+   index: integer;
+   token: string;
 begin
-   (* OUR OWN EXPORT NO LONGER WRITES A QTH TAG (ADIFReceivedQTHFields), so
-      the slot comes back from the exchange: SRX_STRING is 'NAME SLOT', and
-      its last word is what was logged -- a member number, a state or
-      province, a DX prefix. A QTH tag from another logger wins. *)
+   (* OUR OWN EXPORT WRITES NO QTH TAG (ADIFReceivedQTHFields), so the slot
+      comes back from the exchange: SRX_STRING is 'NAME SLOT', and its last
+      word is what was logged -- a member number, a state or province, a DX
+      prefix. A QTH tag from another logger (or from a TR4W export made
+      before 2026-12-17) wins. *)
    if aExch.QTHString = '' then
       begin
       exchText := Trim(string(aExch.ExchString));
+      (* A MEMBER NUMBER ANYWHERE IN IT (#486): SRX_STRING is the exchange as
+         typed, and typed entry takes the number in either order ('1234
+         TOM'), the last one winning. *)
+      index := 1;
+      while NextExchangeWord(exchText, index, token) do
+         begin
+         if TryMemberNumberOfText(token, number) then
+            begin
+            aExch.TenTenNum := number;
+            end;
+         end;
+      if ReceivedFieldsHeld(aExch).TenTenNum then
+         begin
+         Exit;
+         end;
       lastBlank := Length(exchText);
       while (lastBlank > 0) and (exchText[lastBlank] <> ' ') do
          begin
@@ -476,48 +529,55 @@ begin
          aExch.QTHString := ShortString(lastWord);
          end;
       end;
-   aExch.Age := StrToIntDef(aExch.QTHString, 0);
-end;
 
-(* A MEMBER NUMBER IS ALL DIGITS; a state, province or prefix is not. *)
-function CWTSlotIsMemberNumber(const aSlot: string): boolean;
-var
-   i: integer;
-begin
-   Result := aSlot <> '';
-   for i := 1 to Length(aSlot) do
+   (* A SLOT OF DIGITS IS THE MEMBER NUMBER (#486): it goes to its own field
+      and leaves the QTH empty, as typed entry leaves it. Digits the field
+      cannot hold (0, 65535 and over) stay in the QTH as received -- an
+      import keeps what the file says rather than drop it. The legacy arm
+      also copied the digits into Age; the CWT has no age (NY4I, #486). *)
+   slot := Trim(string(aExch.QTHString));
+   if TryMemberNumberOfText(slot, number) then
       begin
-      if (aSlot[i] < '0') or (aSlot[i] > '9') then
-         begin
-         Result := False;
-         Exit;
-         end;
+      aExch.TenTenNum := number;
+      aExch.QTHString := '';
       end;
 end;
 
-(* ADIF's QTH is a city and nothing here is one. A member number goes to the
-   application field (ADIF names it APP_PROGRAMID_FIELDNAME); a state or
-   province goes to STATE (ADIFWorkedStationState); a DX prefix is the
-   callsign's own country, which DXCC already says, and PFX is the WPX prefix
-   by the spec. *)
-function TContestCWOps.ADIFReceivedQTHFields(const aQso: ContestExchange): string;
+(* A MEMBER'S QSO WRITES ITS NUMBER FIRST, where the QTH slot's tag stood
+   before #486 moved the number out of QTHString (so the tag order of the
+   record is unchanged), then the base's declared fields. *)
+function TContestCWOps.EmitADIFReceivedFields(const aQso: ContestExchange): string;
 var
-   slot: string;
+   member: string;
 begin
-   slot := Trim(string(aQso.QTHString));
-   if CWTSlotIsMemberNumber(slot) then
+   member := ReceivedMemberNumberText(aQso);
+   if member <> '' then
       begin
-      Result := EmitADIFField('APP_TR4W_CWOPS_MEMBER', slot);
+      Result := EmitADIFField('APP_TR4W_CWOPS_MEMBER', member);
       end
    else
       begin
       Result := '';
       end;
+   Result := Result + inherited EmitADIFReceivedFields(aQso);
+end;
+
+(* ADIF's QTH is a city and nothing here is one. A member number is its own
+   field since #486 and goes to the application field (ADIF names it
+   APP_PROGRAMID_FIELDNAME) in EmitADIFReceivedFields; a state or province
+   goes to STATE (ADIFWorkedStationState); a DX prefix is the callsign's own
+   country, which DXCC already says, and PFX is the WPX prefix by the spec. *)
+function TContestCWOps.ADIFReceivedQTHFields(const aQso: ContestExchange): string;
+begin
+   Result := '';
 end;
 
 function TContestCWOps.ADIFWorkedStationState(const aQso: ContestExchange): string;
 begin
-   if CWTSlotIsMemberNumber(Trim(string(aQso.QTHString))) then
+   (* A member sends no location; a slot of digits (a row written before
+      #486) is no state either. *)
+   if (ReceivedMemberNumberText(aQso) <> '') or
+      IsCWTMemberNumber(Trim(string(aQso.QTHString))) then
       begin
       Result := '';
       Exit;
@@ -631,11 +691,24 @@ begin
    Result := CabrilloSentNameState(aMy, aQso, aCtx);
 end;
 
+(* THE NAME, THEN THE MEMBER NUMBER OR THE LOCATION, in the one column the
+   CWT's Cabrillo has always had (#486: the number moved to its own field, the
+   bytes did not move). The exporter's HisQTH is the location (QTHString); a
+   member's QSO holds none and prints its number there instead. *)
 function TContestCWOps.GetCabrilloReceivedExchange(const aMy: TMyStationExchange;
                                                    const aQso: ContestExchange;
                                                    const aCtx: TCabrilloQSOContext): string;
+var
+   ctx: TCabrilloQSOContext;
+   member: string;
 begin
-   Result := CabrilloReceivedNameQTH(aMy, aQso, aCtx);
+   ctx := aCtx;
+   member := ReceivedMemberNumberText(aQso);
+   if member <> '' then
+      begin
+      ctx.HisQTH := member;
+      end;
+   Result := CabrilloReceivedNameQTH(aMy, aQso, ctx);
 end;
 
 function TContestCWOps.GetFlags: TContestFlags;
@@ -669,12 +742,19 @@ end;
 
 (* THE CANONICAL RECEIVED EXCHANGE -- uExchangeBuilder's arm for this
    contest, moved here at M9a (2026-10-02): the name, then the member
-   number or QTH -- both arrive in QTHString. See
-   TContestBase.CanonicalReceivedExchange; the caller collapses the
-   whitespace. *)
+   number or QTH -- the number from its own field since #486, the location
+   from QTHString. See TContestBase.CanonicalReceivedExchange; the caller
+   collapses the whitespace. *)
 function TContestCWOps.CanonicalReceivedExchange(const aQso: ContestExchange): string;
+var
+   slot: string;
 begin
-   Result := Trim(string(aQso.Name)) + ' ' + Trim(string(aQso.QTHString));
+   slot := ReceivedMemberNumberText(aQso);
+   if slot = '' then
+      begin
+      slot := Trim(string(aQso.QTHString));
+      end;
+   Result := Trim(string(aQso.Name)) + ' ' + slot;
 end;
 
 (* A PREFIX MULTIPLIER AT EVERY STATION -- M11 S3 part 2, 2026-10-14:
@@ -725,7 +805,8 @@ end;
    column already shows. *)
 function TContestCWOps.LogColumns: TLogColumnSet;
 begin
-   Result := LOG_COLUMNS_ALWAYS_SHOWN + [logColName, logColQTH];
+   (* Mem # (issue 486): the member number in its own field, TenTenNum. *)
+   Result := LOG_COLUMNS_ALWAYS_SHOWN + [logColName, logColQTH, logColMemberNumber];
 end;
 
 (* THE NEW CONTEST DIALOG'S CATEGORY-MODE -- see

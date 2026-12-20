@@ -235,10 +235,11 @@ begin
 end;
 
 (* THE LOG GRID'S COLUMNS -- see TContestBase.LogColumns:
-   the received name and QTH. *)
+   the received name and QTH, and the Ten-Ten number (Mem #, issue 486:
+   TenTenNum, which this contest's parser fills). *)
 function TContestTenTen.LogColumns: TLogColumnSet;
 begin
-   Result := LOG_COLUMNS_ALWAYS_SHOWN + [logColName, logColQTH];
+   Result := LOG_COLUMNS_ALWAYS_SHOWN + [logColName, logColQTH, logColMemberNumber];
 end;
 
 (* THE NEW CONTEST DIALOG'S CATEGORY-MODE -- see

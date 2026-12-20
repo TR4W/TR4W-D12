@@ -14625,3 +14625,8 @@ msgstr ""
 "已打开另一个比赛日志。WRL 实时上传只针对一个比赛日志,因此已关闭。\n"
 "\n"
 "请在首选项的“外部锁定器”页面选择本次比赛的 WRL 日志簿,然后重新打开 WRL 实时上传。关闭期间记录的 QSO 可以用 Resync 发送。"
+
+#: uappstrings.sexchangeimpropermarconimember
+#, fuzzy
+msgid "%s is not a Marconi Club member number (MC1 to MC65534)!!"
+msgstr "%s 不是 Marconi Club 的会员号码 (MC1 到 MC65534)!!"

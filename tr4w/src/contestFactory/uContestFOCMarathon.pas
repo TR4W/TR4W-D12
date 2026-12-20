@@ -54,7 +54,16 @@ http://www.gnu.org/licenses/gpl-3.0.txt
   on the sent side, and uADIF wrote the received number as FOC_NUM instead
   of RX_PWR. All three are this class's now (the Cabrillo received column
   is the shared RST-and-Power helper's answer, and is stated here so the
-  exchange is read in one file). *)
+  exchange is read in one file).
+
+  SINCE #486 (NY4I, 2026-12-20) THE NUMBER STOPS RIDING IN POWER: the parse
+  and the import put a number the received member-number field holds
+  (TenTenNum, rcvd_member_no, 1..65534) there and empty Power. The exchange
+  KIND, the field list (RST and Power) and every output are unchanged: the
+  Cabrillo column and the APP_TR4W_FOC_NUM tag print the number from its
+  field, else Power as before. What still reads Power: the log's FOC#
+  column (PowerFieldIsFOCNumber, MainUnit) -- the number shows under Mem #
+  now. *)
 unit uContestFOCMarathon;
 
 {$I tr4w.inc}
@@ -115,6 +124,12 @@ type
       procedure ApplyADIFImport(const aTemps: TADIFRecordTemps;
                                 const aSession: TADIFImportSession;
                                 var aExch: ContestExchange); override;
+      (* THE MEMBERSHIP NUMBER IS ITS OWN FIELD (#486) -- see the bodies. *)
+      function ParseReceivedExchange(const aText: string;
+                                     const aSession: TReceivedExchangeSession;
+                                     var aExch: ContestExchange;
+                                     out aErrorMessage: string): boolean; override;
+      function EmitADIFReceivedFields(const aQso: ContestExchange): string; override;
    public
       (* SET-UP -- see TContestBase.DescribeSession. *)
       procedure DescribeSession(const aStation: TStationContext;
@@ -141,7 +156,9 @@ uses
    uExchangeFields,
    uCabrilloExchange,
    SysUtils, uContestRegistry,
-   uTR4WStrings;
+   uTR4WStrings,
+   (* EmitADIFField -- the membership number's tag. *)
+   uADIF;
 
 procedure TContestFOCMarathon.CalculateQSOPoints(var aQso: ContestExchange);
 begin
@@ -163,12 +180,78 @@ begin
    Result := Format('%-3s %-7s', [aCtx.RSTSent, aMy.MyFOCNumber]);
 end;
 
-(* RST AND HIS MEMBERSHIP NUMBER, which the parser put in Power. *)
+(* RST AND HIS MEMBERSHIP NUMBER, in the RSTPowerExchange widths the column
+   has always had. The number is its own field since #486 (TenTenNum); a QSO
+   that holds none prints what Power holds, as before -- a word that was no
+   number, or a row written before #486. The bytes are the old ones for every
+   number written without leading zeros. *)
 function TContestFOCMarathon.GetCabrilloReceivedExchange(const aMy: TMyStationExchange;
                                                          const aQso: ContestExchange;
                                                          const aCtx: TCabrilloQSOContext): string;
+var
+   shown: ContestExchange;
+   member: string;
 begin
-   Result := CabrilloReceivedRSTPower(aMy, aQso, aCtx);
+   shown := aQso;
+   member := ReceivedMemberNumberText(aQso);
+   if member <> '' then
+      begin
+      shown.Power := ShortString(member);
+      end;
+   Result := CabrilloReceivedRSTPower(aMy, shown, aCtx);
+end;
+
+(* "RST AND HIS MEMBERSHIP NUMBER": the format's parse (RST, then the rest in
+   Power, exactly as before), then a number the member-number field holds
+   moves there (#486, NY4I 2026-12-20) and Power is emptied. Anything else
+   the format took -- a word that is no number, digits the field cannot hold
+   -- stays in Power as it always did: there are no sponsor rules on file to
+   refuse it by. *)
+function TContestFOCMarathon.ParseReceivedExchange(const aText: string;
+                                                   const aSession: TReceivedExchangeSession;
+                                                   var aExch: ContestExchange;
+                                                   out aErrorMessage: string): boolean;
+var
+   number: Word;
+begin
+   Result := inherited ParseReceivedExchange(aText, aSession, aExch, aErrorMessage);
+   if Result then
+      begin
+      if TryMemberNumberOfText(Trim(string(aExch.Power)), number) then
+         begin
+         aExch.TenTenNum := number;
+         aExch.Power := '';
+         end
+      else
+         begin
+         aExch.TenTenNum := $FFFF;
+         end;
+      end;
+end;
+
+(* THE MEMBER NUMBER'S ADIF TAG (APP_TR4W_FOC_NUM, ADIFPowerTag) from its own
+   field (#486), first -- where the base wrote it from Power, ahead of STX, so
+   the record's tag order is unchanged -- then the base's fields, which still
+   write Power under the same tag when Power holds something. *)
+function TContestFOCMarathon.EmitADIFReceivedFields(const aQso: ContestExchange): string;
+var
+   member: string;
+   rest: ContestExchange;
+begin
+   member := ReceivedMemberNumberText(aQso);
+   rest := aQso;
+   if member <> '' then
+      begin
+      Result := EmitADIFField(ADIFPowerTag, member);
+      (* ONE TAG: a record that also holds something in Power (a hand edit, a
+         peer's row) does not write the tag twice; the number wins. *)
+      rest.Power := '';
+      end
+   else
+      begin
+      Result := '';
+      end;
+   Result := Result + inherited EmitADIFReceivedFields(rest);
 end;
 
 function TContestFOCMarathon.GetADIFSentExchange(const aMy: TMyStationExchange;
@@ -286,14 +369,28 @@ end;
 procedure TContestFOCMarathon.ApplyADIFImport(const aTemps: TADIFRecordTemps;
                                               const aSession: TADIFImportSession;
                                               var aExch: ContestExchange);
+var
+   received: string;
+   number: Word;
 begin
    if (aTemps.FOC_Num = '') and (aTemps.N1MM_Exchange1 <> '') then
       begin
-      aExch.Power := ShortString(aTemps.N1MM_Exchange1);
+      received := aTemps.N1MM_Exchange1;
       end
    else
       begin
-      aExch.Power := ShortString(aTemps.FOC_Num);
+      received := aTemps.FOC_Num;
+      end;
+   (* A NUMBER THE MEMBER-NUMBER FIELD HOLDS goes there (#486), as typed
+      entry puts it; anything else stays in Power, as before. *)
+   if TryMemberNumberOfText(Trim(received), number) then
+      begin
+      aExch.TenTenNum := number;
+      aExch.Power := '';
+      end
+   else
+      begin
+      aExch.Power := ShortString(received);
       end;
 end;
 
@@ -355,8 +452,11 @@ end;
    2026-12-15: stated, never derived). *)
 function TContestFOCMarathon.LogColumns: TLogColumnSet;
 begin
+   (* Mem # (issue 486): the member number lives in TenTenNum now, not in the
+      power field, so Mem # replaces FOC#, which read the power field and
+      would stay blank for every new QSO. *)
    Result := LOG_COLUMNS_ALWAYS_SHOWN + [logColDXMult,
-                                         logColFOC];
+                                         logColMemberNumber];
 end;
 
 (* THE NEW CONTEST DIALOG'S CATEGORY-MODE -- see

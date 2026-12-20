@@ -418,7 +418,8 @@ const
      P  the plain parse of the text with the worked call's country appended
         (a DX station's name alone: its prefix is implied from the call)
      S  the plain parse of the two words swapped (a member number and one
-        letter word: the word is the name, read first)
+        letter word: the word is the name, read first), with the QTH then
+        emptied: the number is TenTenNum since #486
      B  nothing parsed: SExchangeCWTMemberOrLocation (a member number beside
         two or more letter words, one of them a location)
      I  nothing parsed: the second word named by SExchangeImproperCWTWord (no
@@ -696,6 +697,13 @@ begin
       'S':
          begin
          ok := PinBehaviour(aHelper, SwappedTwoWords(RowText(aRow)), exch);
+         (* A MEMBER'S QSO HOLDS NO LOCATION (#486): the number is its own
+            field (TenTenNum), so the class empties the QTH the format's
+            parse left it in. *)
+         if ok then
+            begin
+            exch.QTHString := '';
+            end;
          end;
       'B':
          begin

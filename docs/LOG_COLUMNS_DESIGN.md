@@ -57,6 +57,7 @@ What decides each column:
 | PWR | field list `.Power`, when `PowerFieldIsFOCNumber` is False | contest |
 | FOC# | field list `.Power`, when `PowerFieldIsFOCNumber` is True (FOC Marathon) | contest |
 | KIDS | field list `.Kids` | contest |
+| REG, MEM# | added after the derivation (2026-12-16, issue 486 on 2026-12-20). Not derived: stated only, REG by ARRL-10; MEM# (`TenTenNum`, the received member number) by CWOPS, FOC MARATHON, MCD-QSO-PARTY and TEN TEN | contest |
 
 The field list is `TContestBase.ReceivedExchangeFields`, which every class states by
 calling a `uExchangeFields` helper. It is also the class's ADIF export (design 8.2w), so

@@ -426,6 +426,14 @@ const
      rows whose year_sent is still NULL. *)
    LOG_YEAR_SENT_BACKFILL_KEY = 'yearSentBackfillPending';
 
+   (* ONE MORE session_state MARK LIVES OUTSIDE THIS UNIT ON PURPOSE:
+     uLogMemberNumberMove.MEMBER_NUMBER_MOVED_KEY (issue #486, 2026-12-20).
+     It says a DONE data step -- CWT's and Marconi Day's member number moved
+     out of rcvd_qth, FOC Marathon's out of rcvd_power, into rcvd_member_no --
+     and came with NO schema change and no user_version bump, so it is not a
+     schema constant. Written by the store's open, with the move, after its
+     own backup. *)
+
    (* THE qso COLUMNS SCHEMA 9 ADDED -- the rest of our station as it was for
      the QSO (uQsoMyFacts: Name, FdClass, Check, Prec, PostalCode,
      FocNumber), in the order the CREATE TABLE above ends with them, after

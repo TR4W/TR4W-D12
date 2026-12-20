@@ -15794,3 +15794,8 @@ msgstr ""
 "다른 콘테스트 로그가 열려 있습니다. WRL 실시간 업로드는 하나의 콘테스트 로그에만 해당하므로 꺼졌습니다.\n"
 "\n"
 "환경설정의 외부 Logger 페이지에서 이 콘테스트의 WRL 로그북을 선택하고 WRL 실시간 업로드를 다시 켜십시오. 꺼져 있는 동안 기록한 QSO는 Resync로 보낼 수 있습니다."
+
+#: uappstrings.sexchangeimpropermarconimember
+#, fuzzy
+msgid "%s is not a Marconi Club member number (MC1 to MC65534)!!"
+msgstr "%s은(는) Marconi Club 회원 번호(MC1~MC65534)가 아닙니다!!"

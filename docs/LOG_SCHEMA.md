@@ -306,6 +306,7 @@ The keys:
 | `yearSentBackfillPending` | migration to 8 | the store's one-shot `year_sent` fill (`LOG_YEAR_SENT_BACKFILL_KEY`) |
 | `stationFactsBackfillPending` | migration to 9 | the one-shot schema-9 fill (`LOG_STATION_FACTS_BACKFILL_KEY`) |
 | `offContestBackfillPending` | migration to 10, and the `.TRW` import | the one-shot `is_off_contest` stamp (`LOG_OFF_CONTEST_BACKFILL_KEY`) |
+| `memberNumberMovedToItsColumn` | `uLogMemberNumberMove` (open of a writable log) | issue 486, a data step with NO schema change: CWT, Marconi Day and FOC Marathon logs made before the change keep the received member number in `rcvd_qth` / `rcvd_power`; the step moves it to `rcvd_member_no` once, after a verified backup (`before correction`), and writes this mark in the same transaction. Rows are never marked dirty. |
 | `tr4w.writeProbe` | `uLogStore.ProbeAWriteCommits` | a `zeroblob(4096)` row inserted and deleted in ONE transaction, to prove a full disk has space again. It never remains in the table. |
 
 ### 3d. `config` -- the contest's settings (what the `.cfg` carried)

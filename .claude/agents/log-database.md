@@ -1988,6 +1988,17 @@ linkable~~ -- **it IS linkable** (2026-10-17, `uTestLogStore`). Since
 (`Test_R2_ACommitThatFailsIsNotReportedSaved` is the pattern), so nothing
 blocks those tests now; they are simply not written.
 
+## A data step WITHOUT a schema bump (issue 486, 2026-12-20)
+
+The received member number (CWT, Marconi Day, FOC Marathon) lives in
+`rcvd_member_no` = `ContestExchange.TenTenNum`, so old logs are fixed by
+`uLogMemberNumberMove`, not by schema 18. A step with no version change gets NO
+automatic backup, so it takes its own (`LogStoreBackupBefore`) and refuses if that
+fails; it writes the `session_state` key `memberNumberMovedToItsColumn` in the same
+transaction as the move; it never marks rows `server_dirty`; and the parse change
+must ship in the same build, or a log is marked done while the live parse still
+writes QTH. Rows an older build sends later stay in the old form (one build per net).
+
 ## Coordinate with
 
 `contest-scoring` (QSOs arrive from there) · `file-formats` (import and export) ·

@@ -57,6 +57,7 @@ type
       procedure Test_MCDNewContestRefusesANonMemberNumber;
       procedure Test_MCDRealEngineParsesAndCountsPerBand;
       procedure Test_MCDCabrilloAndADIFColumns;
+      procedure Test_MCDADIFImportRestoresTheMemberNumber;
       procedure Test_MCDCabrilloFixedColumnsAndSponsorDefaults;
       procedure Test_MCDSchedule;
       procedure Test_MCDMemberListIsConvertedAndValidated;
@@ -81,6 +82,9 @@ uses
    uContestRegistry,
    uContestSchedule,
    uContestMarconiClubQP,
+   (* SExchangeImproperMarconiMember -- the refusal of a number the field
+      cannot hold (#486). *)
+   uAppStrings,
    uTestContestObjects,
    LogDupe,
    LogDom,
@@ -108,12 +112,22 @@ begin
    Result.SetStation(aStation);
 end;
 
+(* A QSO THAT RECEIVED aReceived ('MC260', or '' for a serial): the member
+   number in its own field since #486 (TenTenNum, digits only), as the parse
+   stores it; the QTH holds nothing for this contest. A text that is no
+   member number the field holds ('MC', 'MC12A', 'MC0') leaves no number. *)
 function MCDQso(aBand: BandType; aMode: ModeType; const aReceived: string): ContestExchange;
+var
+   number: Word;
 begin
    Result := Default(ContestExchange);
    Result.Band := aBand;
    Result.Mode := aMode;
-   Result.QTHString := ShortString(aReceived);
+   Result.TenTenNum := $FFFF;
+   if TContestMarconiClubQP.TryMemberNumberOf(aReceived, number) then
+      begin
+      Result.TenTenNum := number;
+      end;
 end;
 
 function PointsFor(aBand: BandType; aMode: ModeType; const aReceived: string): integer;
@@ -215,6 +229,7 @@ var
    contestObject: TContestBase;
    qso: ContestExchange;
    key: PrefixMultiplierString;
+   number: Word;
 begin
    BeginTest('Test_MCDMemberNumber');
    CheckTrue(TContestMarconiClubQP.IsMemberNumber('MC123'), 'MC123');
@@ -222,9 +237,18 @@ begin
    CheckFalse(TContestMarconiClubQP.IsMemberNumber('123'), 'a serial is no member number');
    CheckFalse(TContestMarconiClubQP.IsMemberNumber('DX'), 'DX is none');
    CheckFalse(TContestMarconiClubQP.IsMemberNumber('MC 12'), 'no blank inside');
-   CheckEquals('60', TContestMarconiClubQP.MemberKey('MC060'), 'leading zeros dropped');
-   CheckEquals('0', TContestMarconiClubQP.MemberKey('MC000'), 'zero stays a number');
-   CheckEquals('', TContestMarconiClubQP.MemberKey('001'), 'no key for a serial');
+   (* THE NUMBER THE FIELD HOLDS (#486): digits, leading zeros dropped,
+      1..65534. CHANGED BY #486: MC000 was the number 0 (MemberKey '0'); the
+      member-number field has no 0 (uContestBase.ReceivedFieldsHeld), so it
+      is no member number now. *)
+   CheckTrue(TContestMarconiClubQP.TryMemberNumberOf('MC060', number) and (number = 60),
+             'leading zeros dropped');
+   CheckTrue(TContestMarconiClubQP.TryMemberNumberOf('MC65534', number) and (number = 65534),
+             'the largest number the field holds');
+   CheckFalse(TContestMarconiClubQP.TryMemberNumberOf('MC000', number), 'MC000: no member 0');
+   CheckFalse(TContestMarconiClubQP.TryMemberNumberOf('MC65535', number), 'MC65535: the field''s none');
+   CheckFalse(TContestMarconiClubQP.TryMemberNumberOf('MC99999999999', number), 'too many digits');
+   CheckFalse(TContestMarconiClubQP.TryMemberNumberOf('001', number), 'no number for a serial');
 
    (* THE KEY IS ALWAYS ANSWERED, '' for a non-member, so a stored record
       edited from member to non-member keeps no stale key. *)
@@ -396,7 +420,9 @@ begin
       accepted := Enter('IU1XXX', '599 MC260', Band20, rx);
       CheckTrue(accepted, '599 MC260 is taken: ' + string(ExchangeErrorMessage));
       CheckEquals('IU1XXX', string(rx.Callsign), 'MC260 is not taken for a call');
-      CheckEquals('MC260', string(rx.QTHString), 'the member number');
+      (* #486: the number in its own field, digits only; nothing in QTH. *)
+      CheckEquals(260, Integer(rx.TenTenNum), 'the member number');
+      CheckEquals('', string(rx.QTHString), 'the QTH holds no member number');
       CheckEquals(599, Integer(rx.RSTReceived), 'the report');
       CheckEquals('260', string(rx.Prefix), 'the member key');
       CheckTrue(rx.PrefixMult, 'a member on 20 m is a new multiplier');
@@ -405,18 +431,34 @@ begin
       accepted := Enter('IK1QBT', '599 001', Band20, rx);
       CheckTrue(accepted, '599 001 is taken: ' + string(ExchangeErrorMessage));
       CheckEquals(1, Integer(rx.NumberReceived), 'the serial');
-      CheckEquals('', string(rx.QTHString), 'no member number');
+      CheckEquals('', string(rx.QTHString), 'no QTH');
+      CheckEquals($FFFF, Integer(rx.TenTenNum), 'no member number');
       CheckFalse(rx.PrefixMult, 'a non-member is no multiplier');
       CheckEquals(1, Integer(rx.QSOPoints), 'a non-member scores 1');
 
       accepted := Enter('IU1XXX', 'MC260', Band40, rx);
       CheckTrue(accepted, 'MC260 alone is taken');
-      CheckEquals('MC260', string(rx.QTHString), 'the member number, report defaulted');
+      CheckEquals(260, Integer(rx.TenTenNum), 'the member number, report defaulted');
       CheckTrue(rx.PrefixMult, 'the same member on 40 m is a new multiplier: per band');
 
       accepted := Enter('I1ABC', 'mc0260', Band20, rx);
       CheckTrue(accepted, 'mc0260 is taken');
+      CheckEquals(260, Integer(rx.TenTenNum), 'MC0260 is stored as 260');
+      CheckEquals('260', string(rx.Prefix), 'MC0260 keys as 260');
       CheckFalse(rx.PrefixMult, 'MC0260 is member 260 again: no new multiplier on 20 m');
+
+      (* A NUMBER THE FIELD CANNOT HOLD IS REFUSED, NEVER CUT (#486). *)
+      accepted := Enter('I1ABC', '599 MC0', Band40, rx);
+      CheckFalse(accepted, 'MC0 is refused');
+      CheckEquals(UnicodeFormat(SExchangeImproperMarconiMember, ['MC0']),
+                  string(ExchangeErrorMessage), 'MC0: the refusal');
+      accepted := Enter('I1ABC', '599 MC65535', Band40, rx);
+      CheckFalse(accepted, 'MC65535 is refused');
+      CheckEquals(UnicodeFormat(SExchangeImproperMarconiMember, ['MC65535']),
+                  string(ExchangeErrorMessage), 'MC65535: the refusal');
+      accepted := Enter('I1ABC', '599 MC65534', Band80, rx);
+      CheckTrue(accepted, 'MC65534 is taken');
+      CheckEquals(65534, Integer(rx.TenTenNum), 'the largest member number');
 
       accepted := Enter('IK1QBT', '12', Band40, rx);
       CheckTrue(accepted, 'a serial alone is taken');
@@ -508,6 +550,63 @@ begin
       CheckEquals('599 1', StringReplace(Trim(contestObject.FormatADIFSentExchange(nonMember, qso)),
                                          '   ', ' ', [rfReplaceAll]),
                   'STX_STRING: the report and the serial, not the everyday state');
+
+      (* THE SPONSOR-APPROVED COLUMN DOES NOT MOVE (#486, NY4I): the real
+         numbers seen print exactly as the QTH slot printed them, in the
+         6-column field. *)
+      qso := MCDQso(Band40, CW, 'MC1020');
+      qso.RSTReceived := 599;
+      CheckEquals('599 MC1020', contestObject.FormatCabrilloReceivedExchange(nonMember, qso, ctx),
+                  'MC1020, the full 3 + 6 columns');
+      qso := MCDQso(Band40, CW, 'MC123');
+      qso.RSTReceived := 599;
+      CheckEquals('599 MC123 ', contestObject.FormatCabrilloReceivedExchange(nonMember, qso, ctx),
+                  'MC123, padded to 6');
+      (* CHANGED BY #486: a number typed with a leading zero is stored as its
+         value, so MC0260 prints MC260 (it printed MC0260). *)
+      qso := MCDQso(Band40, CW, 'MC0260');
+      qso.RSTReceived := 599;
+      CheckEquals('599 MC260 ', contestObject.FormatCabrilloReceivedExchange(nonMember, qso, ctx),
+                  'MC0260 prints as the number');
+   finally
+      contestObject.Free;
+   end;
+end;
+
+(* OUR ADIF BACK IN (#486): the member number travels only in SRX_STRING
+   ('599 MC260'), and the import puts it back in its own field, so the QSO
+   scores and keys as a member again. Before #486 nothing read it back. *)
+procedure TContestMarconiClubQPTests.Test_MCDADIFImportRestoresTheMemberNumber;
+var
+   records: TContestExchangeArray;
+   contestObject: TContestBase;
+   qso: ContestExchange;
+   key: PrefixMultiplierString;
+begin
+   BeginTest('Test_MCDADIFImportRestoresTheMemberNumber');
+   CheckEquals(1, ImportADIFFromString(
+      '<CALL:6>IU1XXX <CONTEST_ID:13>MCD-QSO-PARTY <BAND:3>20m <MODE:2>CW ' +
+      '<RST_RCVD:3>599 <SRX_STRING:9>599 MC260 <EOR>', records), 'one record');
+   CheckEquals(260, Integer(records[0].TenTenNum), 'the member number back');
+   CheckEquals('', string(records[0].QTHString), 'no QTH');
+
+   CheckEquals(1, ImportADIFFromString(
+      '<CALL:6>IK1QBT <CONTEST_ID:13>MCD-QSO-PARTY <BAND:3>20m <MODE:2>CW ' +
+      '<RST_RCVD:3>599 <SRX:5>00001 <SRX_STRING:5>599 1 <EOR>', records), 'one record');
+   CheckFalse(ReceivedFieldsHeld(records[0]).TenTenNum, 'a serial: no member number');
+
+   CheckEquals(1, ImportADIFFromString(
+      '<CALL:6>IU1XXX <CONTEST_ID:13>MCD-QSO-PARTY <BAND:3>20m <MODE:2>CW ' +
+      '<RST_RCVD:3>599 <SRX_STRING:9>599 MC260 <EOR>', records), 'one record');
+   contestObject := MakeMCD(NoStation);
+   try
+      qso := records[0];
+      qso.Band := Band20;
+      qso.Mode := CW;
+      contestObject.ScoreQSO(qso);
+      CheckEquals(5, Integer(qso.QSOPoints), 'the imported member scores 5');
+      CheckTrue(contestObject.PrefixMultiplierKey(qso, key), 'answered');
+      CheckEquals('260', string(key), 'and keys as member 260');
    finally
       contestObject.Free;
    end;
@@ -740,6 +839,7 @@ begin
    Test_MCDNewContestRefusesANonMemberNumber;
    Test_MCDRealEngineParsesAndCountsPerBand;
    Test_MCDCabrilloAndADIFColumns;
+   Test_MCDADIFImportRestoresTheMemberNumber;
    Test_MCDCabrilloFixedColumnsAndSponsorDefaults;
    Test_MCDSchedule;
    Test_MCDMemberListIsConvertedAndValidated;

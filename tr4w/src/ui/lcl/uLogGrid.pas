@@ -365,7 +365,7 @@ implementation
 uses
    (* FIRST, so every unit below still wins any name it shares (this tree
       resolves a name to the LAST unit declaring it). *)
-   uAppStrings,      (* SLogColumnITURegion -- the ITU region column's heading *)
+   uAppStrings,      (* SLogColumnITURegion, SLogColumnMemberNumber -- two headings *)
    uSettingsModel,   (* Settings.Log.ColumnAutoSize -- was the global ColumnAutoSize *)
    uColumnHeaders,   (* ApplyColumnHeaders -- NO COLUMN HEADER, issue 352 *)
    uColumnWidthStore, (* TColumnWidthStore, ClampRestoredWidth -- issue 234 *)
@@ -1511,6 +1511,12 @@ begin
          token (2026-12-16). A resourcestring is already the LCL's 8-bit
          text, so it needs no LclText. *)
       Result := SLogColumnITURegion;
+      end
+   else if aColumn = logColMemberNumber then
+      begin
+      (* The same: ColumnsArray's 'MEM#' is the COLUMN WIDTH token, and this
+         is the heading the operator reads ('Mem #', issue 486). *)
+      Result := SLogColumnMemberNumber;
       end
    else
       begin

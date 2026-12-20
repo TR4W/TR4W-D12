@@ -15808,3 +15808,8 @@ msgstr ""
 "Er is een ander wedstrijdlog geopend. WRL real-time upload geldt voor één wedstrijdlog en is daarom uitgeschakeld.\n"
 "\n"
 "Kies het WRL-logboek van deze wedstrijd op de pagina Externe logger bij Voorkeuren en schakel WRL real-time upload weer in. QSO's die gelogd zijn terwijl het uit stond, kunnen met Resync worden verzonden."
+
+#: uappstrings.sexchangeimpropermarconimember
+#, fuzzy
+msgid "%s is not a Marconi Club member number (MC1 to MC65534)!!"
+msgstr "%s is geen lidnummer van de Marconi Club (MC1 tot MC65534)!!"

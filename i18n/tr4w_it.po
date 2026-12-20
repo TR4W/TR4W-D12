@@ -13649,3 +13649,8 @@ msgstr ""
 "È aperto un altro log di contest. Il caricamento in tempo reale su WRL è specifico di un log di contest, quindi è stato disattivato.\n"
 "\n"
 "Seleziona il logbook WRL di questo contest nella pagina Logger esterno delle Preferenze e riattiva il caricamento in tempo reale su WRL. I QSO registrati mentre era disattivato possono essere inviati con Risincronizza."
+
+#: uappstrings.sexchangeimpropermarconimember
+#, fuzzy
+msgid "%s is not a Marconi Club member number (MC1 to MC65534)!!"
+msgstr "%s non è un numero socio del Marconi Club (da MC1 a MC65534)!!"

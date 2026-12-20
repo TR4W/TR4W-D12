@@ -381,9 +381,19 @@ end;
 procedure TADIFReceivedFieldsTests.Test_TheFOCMarathonNumberGoesToFOCNum;
 var
    text: string;
+   qso: ContestExchange;
 begin
    BeginTest('Test_TheFOCMarathonNumberGoesToFOCNum');
+   (* SINCE #486 THE NUMBER IS THE RECEIVED MEMBER NUMBER (TenTenNum), and it
+      wins over Power under the one tag; FullQso fills both. *)
    text := EmitADIFRecord(FullQso(ContestHandleOf(FOCMARATHON)), nil);
+   CheckTrue(Pos('<APP_TR4W_FOC_NUM:5>12345 ', text) > 0, 'FOC Marathon: the member number: ' + text);
+   CheckEquals(0, Pos('<APP_TR4W_FOC_NUM:3>100', text), 'FOC Marathon: one tag, not Power''s too: ' + text);
+   (* A row from before #486 holds the number in Power and none in the field:
+      the same tag, as before. *)
+   qso := FullQso(ContestHandleOf(FOCMARATHON));
+   qso.TenTenNum := $FFFF;
+   text := EmitADIFRecord(qso, nil);
    CheckTrue(Pos('<APP_TR4W_FOC_NUM:3>100 ', text) > 0, 'FOC Marathon: APP_TR4W_FOC_NUM: ' + text);
    CheckFalse(HasTag(text, 'FOC_NUM'), 'FOC Marathon: not the non-ADIF FOC_NUM: ' + text);
    CheckFalse(HasTag(text, 'RX_PWR'), 'FOC Marathon: not RX_PWR: ' + text);

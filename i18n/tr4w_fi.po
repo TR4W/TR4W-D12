@@ -15087,3 +15087,8 @@ msgstr ""
 "Auki on eri kilpailun loki. WRL:n reaaliaikainen lähetys on sidottu yhteen kilpailulokiin, joten se on kytketty pois päältä.\n"
 "\n"
 "Valitse tämän kilpailun WRL-lokikirja Asetusten Ulkoinen lokikirja -sivulta ja kytke WRL:n reaaliaikainen lähetys uudelleen päälle. Kun lähetys oli pois päältä kirjatut QSO:t voi lähettää Resyncillä."
+
+#: uappstrings.sexchangeimpropermarconimember
+#, fuzzy
+msgid "%s is not a Marconi Club member number (MC1 to MC65534)!!"
+msgstr "%s ei ole Marconi Clubin jäsennumero (MC1–MC65534)!!"

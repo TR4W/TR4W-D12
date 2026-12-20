@@ -3892,7 +3892,11 @@ type
            Age            AGE
          a field the class does not declare is not written, however the
          record happens to be filled (a stray value in the log is not an
-         exchange field). An empty or unset value (an empty text, a zero, the
+         exchange field) -- by this base. Two overrides write the received
+         member number (TenTenNum, #486) under their own tag although their
+         field list still names the slot it used to ride in: the CWT
+         (APP_TR4W_CWOPS_MEMBER, its QTH slot) and the FOC Marathon
+         (APP_TR4W_FOC_NUM, its Power slot). An empty or unset value (an empty text, a zero, the
          $FFFF and -1 sentinels) is not written either. Chapter, ClassEI, Kids,
          RandomChars, Zone and ZoneOrSociety have no tag here: the zone is
          PostUnit's CQZ/ITUZ and the class is EmitADIFContestFields', as ever.
@@ -5641,6 +5645,22 @@ function ContestLogColumns(aContest: TContestBase): TLogColumnSet;
    Kids, FOCNumber and ZoneOrSociety have no single field to test and are
    always reported held, so nothing calls them missing. *)
 function ReceivedFieldsHeld(const aQso: ContestExchange): ExchangeInformationRecord;
+
+(* THE RECEIVED MEMBER NUMBER (issue #486, NY4I 2026-12-20): one field,
+   rcvd_member_no = ContestExchange.TenTenNum, a Word. Ten-Ten's number, and
+   since #486 the CWT's, the Marconi Club's and the FOC Marathon's. None is
+   $FFFF (and 0, by ReceivedFieldsHeld's rule: no club numbers a member 0), so
+   a real number is 1..65534.
+
+   TryMemberNumberOfText: aText is digits and nothing else (leading zeros
+   allowed, so '0260' is 260) and its value is 1..65534. False for anything
+   else -- letters, a blank, 0, 65535 and over -- and aNumber is then $FFFF.
+   The caller decides whether that is a refusal.
+
+   ReceivedMemberNumberText: the number aQso holds, as digits with no leading
+   zeros ('' when it holds none). The one way every reader prints it. *)
+function TryMemberNumberOfText(const aText: string; out aNumber: Word): boolean;
+function ReceivedMemberNumberText(const aQso: ContestExchange): string;
 
 (* DOES aContest'S RECEIVED EXCHANGE CARRY A GRID SQUARE? -- see
    TContestBase.ReceivesGridSquareExchange (M11 S9b). nil answers False: the
@@ -7680,6 +7700,49 @@ begin
    Result.Zone := (aQso.Zone <> 0) and
                   (aQso.Zone <> DUMMYZONE);
    Result.ZoneOrSociety := True;
+end;
+
+function TryMemberNumberOfText(const aText: string; out aNumber: Word): boolean;
+var
+   i: integer;
+   value: Int64;
+   code: integer;
+begin
+   Result := False;
+   aNumber := $FFFF;
+   (* Digits only; more than ten of them is no member number (and keeps the
+      conversion inside Int64). *)
+   if (aText = '') or (Length(aText) > 10) then
+      begin
+      Exit;
+      end;
+   for i := 1 to Length(aText) do
+      begin
+      if (aText[i] < '0') or (aText[i] > '9') then
+         begin
+         Exit;
+         end;
+      end;
+   value := 0;
+   ValChecked(aText, value, code);
+   if (code <> 0) or (value < 1) or (value > 65534) then
+      begin
+      Exit;
+      end;
+   aNumber := Word(value);
+   Result := True;
+end;
+
+function ReceivedMemberNumberText(const aQso: ContestExchange): string;
+begin
+   if ReceivedFieldsHeld(aQso).TenTenNum then
+      begin
+      Result := IntToStr(aQso.TenTenNum);
+      end
+   else
+      begin
+      Result := '';
+      end;
 end;
 
 function ContestReceivedExchangeFields(aContest: TContestBase): ExchangeInformationRecord;

@@ -62,7 +62,8 @@ uses
    uStationFactRecord,
    uExternalDelivery, (* TDeliveryStatusList -- LogStoreReadDeliveriesAtIndex *)
    uExternalLoggerActions, (* TResendMode, TResendTally -- LogStoreResendToExternalLogger *)
-   uLogRestore;      (* TLogRestoreResult -- LogStoreRestoreLog *)
+   uLogRestore,      (* TLogRestoreResult -- LogStoreRestoreLog *)
+   uLogMemberNumberMove; (* TOldMemberNumberHome -- LogStoreOldMemberNumberHome *)
 
 (* PUT A QSO IN THE LOG, AND SAY WHETHER IT IS ACTUALLY THERE.
 
@@ -1035,6 +1036,13 @@ function LogStoreBackupBeforeClear(const aBackupDir: string;
 function LogStoreBackupBefore(const aInfix, aBackupDir: string;
    out aPath, aReport: string): boolean;
 
+(* WHERE THE LOG'S CONTEST KEPT THE RECEIVED MEMBER NUMBER BEFORE ISSUE #486
+  -- the choice the one-time move (uLogMemberNumberMove) runs on: CWT (CWOPS)
+  and Marconi Day (MCD-QSO-PARTY) in rcvd_qth, FOC Marathon in rcvd_power;
+  omhNone for every other contest. Asked of the LOG's contest
+  (TLogRepository.LogContest), compared by handle. Public for the tests. *)
+function LogStoreOldMemberNumberHome(aContest: TContestHandle): TOldMemberNumberHome;
+
 (* THE BACKUP A CATCH-UP FROM THE SERVER'S LOG TAKES FIRST (Phase 1, C6):
   "<log> before catch-up <UTC stamp>Z.db" in aBackupDir. It is NOT the periodic
   slot, so the operator's last periodic backup is not rotated into .bak, and it
@@ -1143,6 +1151,8 @@ uses
    (* ContestColumnWidths -- the main log's widths, this contest's
      (CaptureContestColumnWidths, and the open's replay). *)
    uColumnWidthStore,
+   (* MCD_QSO_PARTY_CONTEST_ID -- LogStoreOldMemberNumberHome (#486). *)
+   uContestMarconiClubQP,
    utils_text;   (* CharBufferText and LclText *)
 
 var
@@ -3673,6 +3683,101 @@ begin
    aPath := LogStoreDatedBackupFileName(LogStoreFileName, aBackupDir, aInfix,
                                         LocalTimeToUniversal(Now));
    Result := BackupIntoFolder(aBackupDir, aPath, aReport);
+end;
+
+function LogStoreOldMemberNumberHome(aContest: TContestHandle): TOldMemberNumberHome;
+var
+   marconi: TContestHandle;
+begin
+   Result := omhNone;
+   if aContest = ContestHandleOf(VC.CWOPS) then
+      begin
+      Result := omhCWTQth;
+      end
+   else if aContest = ContestHandleOf(VC.FOCMARATHON) then
+      begin
+      Result := omhFOCPower;
+      end
+   else if FindContestById(MCD_QSO_PARTY_CONTEST_ID, marconi) and
+           (aContest = marconi) then
+      begin
+      Result := omhMarconiQth;
+      end;
+end;
+
+(* THE ONE-TIME MOVE'S BACKUP (#486): the dated, verified backup Correct
+  Station Facts takes, to the folder an upgrade's backup goes to
+  (LogStoreUpgradeBackupFolder -- nil refuses, as it does for an upgrade).
+  ' before correction ' because the move corrects where a value is stored;
+  that infix is one LogBackupBaseName strips and the restore lists. Never
+  raises. *)
+function BackUpBeforeMovingMemberNumbers(out aPath, aReport: string): boolean;
+var
+   folder: string;
+begin
+   Result := False;
+   aPath := '';
+   if not Assigned(LogStoreUpgradeBackupFolder) then
+      begin
+      aReport := 'no backup folder was given to the log store ' +
+                 '(uLogStore.LogStoreUpgradeBackupFolder is not assigned)';
+      Exit;
+      end;
+   try
+      (* BackupDir creates the folder and raises when it cannot. *)
+      folder := LogStoreUpgradeBackupFolder();
+      Result := LogStoreBackupBefore(CORRECTION_BACKUP_INFIX, folder, aPath, aReport);
+   except
+      on E: Exception do
+         begin
+         Result := False;
+         aReport := E.Message;
+         end;
+   end;
+end;
+
+(* THE RECEIVED MEMBER NUMBER INTO ITS COLUMN, ONCE PER LOG (#486). See
+  uLogMemberNumberMove. Called from LogStoreApplyContestConfigWith on a
+  writable open, beside the schema backfills. Nothing for any contest but the
+  three. A failed backup changes nothing and writes no mark: an Error line,
+  the store stays usable, and the next writable open tries again. A database
+  error raises to the caller's handler, which rolls back through Disable. *)
+procedure MoveOldMemberNumbers;
+var
+   home: TOldMemberNumberHome;
+   step: TOldMemberNumberMove;
+begin
+   home := LogStoreOldMemberNumberHome(GRepository.LogContest);
+   if home = omhNone then
+      begin
+      Exit;
+      end;
+   BeginMainWrite;
+   step := TOldMemberNumberMove.Create(GDatabase, home);
+   try
+      if step.Run(@BackUpBeforeMovingMemberNumbers) then
+         begin
+         if step.Wrote then
+            begin
+            GRepository.Commit;
+            end;
+         if (not step.AlreadyDone) and (logger <> nil) then
+            begin
+            logger.Info('[LogStore] %s', [step.Summary]);
+            end;
+         end
+      else
+         begin
+         if logger <> nil then
+            begin
+            logger.Error('[LogStore] member numbers NOT moved to rcvd_member_no ' +
+                         '(log unchanged; tried again at the next open), because ' +
+                         'no backup could be taken first: %s', [step.Report]);
+            end;
+         end;
+   finally
+      step.Free;
+   end;
 end;
 
 function LogStoreBackupBeforeClear(const aBackupDir: string;
@@ -6867,6 +6972,12 @@ begin
                            'does not credit stored as such, once', [i]);
                end;
             end;
+
+         (* AND THE RECEIVED MEMBER NUMBER INTO ITS OWN COLUMN -- issue #486,
+           a data step with no schema change, so it takes its own backup and
+           marks itself done in session_state. CWT, Marconi Day and FOC
+           Marathon only; a read-only open leaves it for a writable one. *)
+         MoveOldMemberNumbers;
          end;
    except
       on E: Exception do

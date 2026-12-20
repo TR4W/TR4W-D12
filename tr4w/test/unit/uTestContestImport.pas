@@ -204,13 +204,23 @@ begin
    t.FOC_Num := '1234';
    t.N1MM_Exchange1 := '9999';
    Interpret(FOCMARATHON, t, x);
-   CheckEquals('1234', string(x.Power), 'FOC_NUM wins over N1MM''s tag');
+   (* #486: the number is the received member number, not Power. *)
+   CheckEquals(1234, Integer(x.TenTenNum), 'FOC_NUM wins over N1MM''s tag');
+   CheckEquals('', string(x.Power), 'FOC_NUM: Power is empty');
 
    x := NewExch(FOCMARATHON);
    t := NoTemps;
    t.N1MM_Exchange1 := '9999';
    Interpret(FOCMARATHON, t, x);
-   CheckEquals('9999', string(x.Power), 'N1MM''s tag fills in a record with no FOC_NUM');
+   CheckEquals(9999, Integer(x.TenTenNum), 'N1MM''s tag fills in a record with no FOC_NUM');
+
+   (* WHAT IS NO NUMBER THE FIELD HOLDS stays in Power, as before (#486). *)
+   x := NewExch(FOCMARATHON);
+   t := NoTemps;
+   t.FOC_Num := '70000';
+   Interpret(FOCMARATHON, t, x);
+   CheckEquals('70000', string(x.Power), 'too large for the field: kept in Power');
+   CheckFalse(ReceivedFieldsHeld(x).TenTenNum, 'and no member number');
 
    (* A record with neither comes in with an EMPTY number -- the legacy arm
       assigned FOC_NUM unconditionally, wiping RX_PWR, and that is kept. *)
@@ -439,7 +449,11 @@ begin
    x := NewExch(CWOPS);
    x.QTHString := '45';
    Interpret(CWOPS, NoTemps, x);
-   CheckEquals(45, x.Age, 'a number in the QTH is the age');
+   (* ISSUE 486 (NY4I, 2026-12-20): the CWT exchange is a name and a member
+      number or a location; it has no age. The legacy import read the QTH
+      digits as an age (and truncated them to a byte); the member number is
+      TenTenNum now, read from the exchange text (Test_CWTImportReadsTheMemberNumber). *)
+   CheckEquals(0, x.Age, 'a number in the QTH is no longer an age');
 
    x := NewExch(CWOPS);
    x.QTHString := 'PA';

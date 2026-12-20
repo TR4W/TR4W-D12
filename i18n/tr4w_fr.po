@@ -15857,3 +15857,8 @@ msgstr ""
 "Un autre journal de concours est ouvert. L'envoi en temps réel vers WRL est propre à un journal de concours ; il a donc été désactivé.\n"
 "\n"
 "Sélectionnez le carnet WRL de ce concours sur la page Enregistreur externe des Préférences, puis réactivez l'envoi en temps réel vers WRL. Les QSO enregistrés pendant la désactivation peuvent être envoyés avec Resync."
+
+#: uappstrings.sexchangeimpropermarconimember
+#, fuzzy
+msgid "%s is not a Marconi Club member number (MC1 to MC65534)!!"
+msgstr "%s n'est pas un numéro de membre du Marconi Club (MC1 à MC65534)!!"

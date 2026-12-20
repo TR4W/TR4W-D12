@@ -15312,3 +15312,8 @@ msgstr ""
 "Je otevřen jiný soutěžní deník. Nahrávání WRL v reálném čase je určeno pro jeden soutěžní deník, proto bylo vypnuto.\n"
 "\n"
 "Vyberte WRL deník této soutěže na stránce Externí záznamník v Předvolbách a nahrávání WRL v reálném čase znovu zapněte. QSO zapsaná, když bylo vypnuto, lze odeslat pomocí Resync."
+
+#: uappstrings.sexchangeimpropermarconimember
+#, fuzzy
+msgid "%s is not a Marconi Club member number (MC1 to MC65534)!!"
+msgstr "%s není členské číslo Marconi Club (MC1 až MC65534)!!"

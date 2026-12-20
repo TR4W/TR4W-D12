@@ -15142,3 +15142,8 @@ msgstr ""
 "Há outro log de concurso aberto. O envio em tempo real para o WRL é específico de um log de concurso, por isso foi desativado.\n"
 "\n"
 "Selecione o diário WRL deste concurso na página Registrador Externo das Preferências e ative novamente o envio em tempo real para o WRL. Os QSOs registrados enquanto estava desativado podem ser enviados com Resync."
+
+#: uappstrings.sexchangeimpropermarconimember
+#, fuzzy
+msgid "%s is not a Marconi Club member number (MC1 to MC65534)!!"
+msgstr "%s não é um número de sócio do Marconi Club (MC1 a MC65534)!!"

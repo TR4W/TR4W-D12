@@ -206,6 +206,16 @@ begin
    declared := aContest.ReceivedExchangeFields;
    held := ReceivedFieldsHeld(aQso);
    held.QTH := held.QTH or (aQso.DomesticQTH <> '');
+   (* A RECEIVED MEMBER NUMBER IS THE EXCHANGE'S OTHER HALF (#486): the CWT
+      kept it in QTH and the FOC Marathon in Power, and a member's QSO holds
+      neither now -- the number is TenTenNum. A contest that declares the
+      field itself (Ten-Ten) is asked about it below, as before. *)
+   if held.TenTenNum and
+      (not declared.TenTenNum) then
+      begin
+      held.QTH := True;
+      held.Power := True;
+      end;
    if aContest.ReceivedYearKind <> rykNone then
       begin
       held.Zone := TryLicenceYearOf(aQso, year);

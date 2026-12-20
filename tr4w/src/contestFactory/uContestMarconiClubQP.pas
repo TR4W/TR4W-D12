@@ -43,7 +43,8 @@ http://www.gnu.org/licenses/gpl-3.0.txt
     * exchange -- a member sends "RS(T) + "MC" + membership number (e.g.,
       599 MC123)", a non-member "RS(T) + Serial Number starting from 001".
       RECEIVED: ParseReceivedExchange reads "[RST] MCnnn" itself (the
-      engine's RST-and-QTH parser; the number goes in QTHString); anything
+      engine's RST-and-QTH parser for the report; the number, digits only,
+      goes in TenTenNum = rcvd_member_no since #486, never in QTH); anything
       else is the contest's format, RST and serial (NumberReceived). The
       other field is cleared on each branch. "MC123" is never taken for a
       call: LOGSTUFF.LooksLikeACallSign refuses a word ending in a digit.
@@ -172,10 +173,15 @@ type
          and surrounding blanks ignored). Asked of what was received and of
          what this station sends. *)
       class function IsMemberNumber(const aText: string): boolean;
-      (* The member number's digits without leading zeros ('MC060' -> '60'),
-         '' for a text that is no member number. The multiplier key. *)
-      class function MemberKey(const aText: string): string;
-      (* Was this QSO with a member? -- its received QTH is a member number. *)
+      (* THE NUMBER OF A MEMBER-NUMBER TEXT (#486): 'MC060' is 60. False, with
+         $FFFF, for a text IsMemberNumber refuses and for a number the
+         received field cannot hold (MC0, MC65535 and over) --
+         uContestBase.TryMemberNumberOfText. Replaces MemberKey: the
+         multiplier key is the field's digits now (ReceivedMemberNumberText),
+         the same '60' for 'MC060'. *)
+      class function TryMemberNumberOf(const aText: string; out aNumber: Word): boolean;
+      (* Was this QSO with a member? -- it holds a received member number
+         (TenTenNum, #486). *)
       class function QSOIsWithMember(const aQso: ContestExchange): boolean;
    public
       function UsesBand(aBand: BandType): boolean; override;
@@ -185,6 +191,10 @@ type
                                      const aSession: TReceivedExchangeSession;
                                      var aExch: ContestExchange;
                                      out aErrorMessage: string): boolean; override;
+      (* The received member number back from SRX_STRING -- see the body. *)
+      procedure ApplyADIFImport(const aTemps: TADIFRecordTemps;
+                                const aSession: TADIFImportSession;
+                                var aExch: ContestExchange); override;
       procedure DescribeSession(const aStation: TStationContext;
                                 aSession: TSessionDefaults); override;
       procedure DescribeNewContestPrompts(aPrompts: TNewContestPrompts); override;
@@ -253,28 +263,19 @@ begin
    Result := True;
 end;
 
-class function TContestMarconiClubQP.MemberKey(const aText: string): string;
-var
-   text: string;
-   first: integer;
+class function TContestMarconiClubQP.TryMemberNumberOf(const aText: string;
+                                                       out aNumber: Word): boolean;
 begin
-   Result := '';
-   if not IsMemberNumber(aText) then
-      begin
-      Exit;
-      end;
-   text := UpperCase(Trim(aText));
-   first := 3;
-   while (first < Length(text)) and (text[first] = '0') do
-      begin
-      inc(first);
-      end;
-   Result := Copy(text, first, Length(text) - first + 1);
+   aNumber := $FFFF;
+   Result := IsMemberNumber(aText) and
+             TryMemberNumberOfText(Copy(UpperCase(Trim(aText)), 3, MaxInt), aNumber);
 end;
 
+(* THE QSO HOLDS A MEMBER NUMBER in its own field (#486) -- not 0 and not
+   $FFFF, uContestBase.ReceivedFieldsHeld's rule. *)
 class function TContestMarconiClubQP.QSOIsWithMember(const aQso: ContestExchange): boolean;
 begin
-   Result := IsMemberNumber(string(aQso.QTHString));
+   Result := ReceivedMemberNumberText(aQso) <> '';
 end;
 
 procedure TContestMarconiClubQP.CalculateQSOPoints(var aQso: ContestExchange);
@@ -302,6 +303,7 @@ var
    wordCount: integer;
    i: integer;
    key: PrefixMultiplierString;
+   number: Word;
 begin
    aErrorMessage := '';
 
@@ -329,10 +331,24 @@ begin
 
    if (wordCount in [1, 2]) and IsMemberNumber(lastWord) then
       begin
+      (* THE NUMBER MUST FIT THE MEMBER-NUMBER FIELD (#486): MC1..MC65534.
+         MC0 and a number the field cannot hold are refused before anything
+         is written, never cut. *)
+      if not TryMemberNumberOf(lastWord, number) then
+         begin
+         Result := False;
+         RefuseReceivedWord(aSession, lastWord,
+                            UnicodeFormat(SExchangeImproperMarconiMember, [lastWord]),
+                            aErrorMessage);
+         Exit;
+         end;
       Result := aSession.Parsers.ParseRSTQTH(aText, aExch);
       if Result then
          begin
-         aExch.QTHString := ShortString(lastWord);
+         (* THE NUMBER IS ITS OWN FIELD (#486, NY4I 2026-12-20), digits only;
+            the QTH holds nothing for this contest. *)
+         aExch.TenTenNum := number;
+         aExch.QTHString := '';
          aExch.NumberReceived := -1;
          end;
       end
@@ -342,6 +358,7 @@ begin
       if Result then
          begin
          aExch.QTHString := '';
+         aExch.TenTenNum := $FFFF;
          end;
       end;
 
@@ -352,12 +369,43 @@ begin
       end;
 end;
 
+(* THE MEMBER NUMBER BACK FROM AN IMPORT (#486): our export writes it only in
+   SRX_STRING ('599 MC123'; no QTH tag, no SRX), so the last word of that,
+   when it is MC and a number the field holds, is the received member number.
+   Before #486 nothing read it back, and an imported member's QSO scored as a
+   non-member's. Anything else is left as the base reads it. *)
+procedure TContestMarconiClubQP.ApplyADIFImport(const aTemps: TADIFRecordTemps;
+                                                const aSession: TADIFImportSession;
+                                                var aExch: ContestExchange);
+var
+   received: string;
+   lastBlank: integer;
+   lastWord: string;
+   number: Word;
+begin
+   inherited ApplyADIFImport(aTemps, aSession, aExch);
+   received := UpperCase(Trim(aTemps.SRX_String));
+   lastBlank := Length(received);
+   while (lastBlank > 0) and (received[lastBlank] <> ' ') do
+      begin
+      Dec(lastBlank);
+      end;
+   lastWord := Copy(received, lastBlank + 1, MaxInt);
+   if TryMemberNumberOf(lastWord, number) then
+      begin
+      aExch.TenTenNum := number;
+      aExch.QTHString := '';
+      end;
+end;
+
 function TContestMarconiClubQP.PrefixMultiplierKey(const aQso: ContestExchange;
                                                    out aKey: PrefixMultiplierString): boolean;
 begin
    (* True with '' for a non-member, so a stored record never keeps a stale
-      member key after an edit. *)
-   aKey := ShortString(MemberKey(string(aQso.QTHString)));
+      member key after an edit. The member number's digits with no leading
+      zeros -- MemberKey's answer for the same MCnnn, so MC0260 and MC260 are
+      still one multiplier (#486: the number is its own field). *)
+   aKey := ShortString(ReceivedMemberNumberText(aQso));
    Result := True;
 end;
 
@@ -607,7 +655,10 @@ begin
 end;
 
 (* The member number as received (the exporter's HisQTH is a domestic QTH,
-   which this contest has none of), else the serial. *)
+   which this contest has none of), else the serial. THE SPONSOR APPROVED THIS
+   COLUMN (NY4I, #486): 'MC' and the number, no leading zeros (MC123, MC1020),
+   from the number's own field since #486 -- byte for byte what the QTH slot
+   printed for every number written without leading zeros. *)
 function TContestMarconiClubQP.GetCabrilloReceivedExchange(const aMy: TMyStationExchange;
                                                            const aQso: ContestExchange;
                                                            const aCtx: TCabrilloQSOContext): string;
@@ -617,7 +668,7 @@ begin
    if QSOIsWithMember(aQso) then
       begin
       ctx := aCtx;
-      ctx.HisQTH := UpperCase(Trim(string(aQso.QTHString)));
+      ctx.HisQTH := 'MC' + ReceivedMemberNumberText(aQso);
       Result := MarconiRSTAndExchangeColumns(CabrilloReceivedRSTQTH(aMy, aQso, ctx));
       end
    else
@@ -838,6 +889,8 @@ end;
    2026-12-15: stated, never derived). *)
 function TContestMarconiClubQP.LogColumns: TLogColumnSet;
 begin
+   (* The prefix column is headed Mem # and holds the member number's key, so a
+      second Mem # column for TenTenNum would repeat it (issue 486, NY4I). *)
    Result := LOG_COLUMNS_ALWAYS_SHOWN + [logColNumberReceive,
                                          logColPrefixMult];
 end;

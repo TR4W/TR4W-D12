@@ -14902,3 +14902,8 @@ msgstr ""
 "Hay abierto un registro de concurso distinto. La subida en tiempo real a WRL es específica de un registro de concurso, por lo que se ha desactivado.\n"
 "\n"
 "Seleccione el libro de registro WRL de este concurso en la página Logger externo de Preferencias y vuelva a activar la subida en tiempo real a WRL. Los QSO registrados mientras estaba desactivada se pueden enviar con Resync."
+
+#: uappstrings.sexchangeimpropermarconimember
+#, fuzzy
+msgid "%s is not a Marconi Club member number (MC1 to MC65534)!!"
+msgstr "%s no es un número de socio del Marconi Club (MC1 a MC65534)!!"

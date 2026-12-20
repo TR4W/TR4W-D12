@@ -15389,3 +15389,8 @@ msgstr ""
 "Ein anderes Wettbewerbslog ist geöffnet. Der WRL-Echtzeit-Upload gilt nur für ein Wettbewerbslog und wurde deshalb ausgeschaltet.\n"
 "\n"
 "Wählen Sie das WRL-Logbuch dieses Wettbewerbs auf der Seite Externer Logger in den Einstellungen aus und schalten Sie den WRL-Echtzeit-Upload wieder ein. QSOs, die bei ausgeschaltetem Upload geloggt wurden, können mit Resync gesendet werden."
+
+#: uappstrings.sexchangeimpropermarconimember
+#, fuzzy
+msgid "%s is not a Marconi Club member number (MC1 to MC65534)!!"
+msgstr "%s ist keine Mitgliedsnummer des Marconi Club (MC1 bis MC65534)!!"

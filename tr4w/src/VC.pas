@@ -2571,6 +2571,11 @@ type
     logColChapter,
     logColPower,
     logColFOC,
+    (* THE RECEIVED MEMBER NUMBER (issue 486, 2026-12-20) --
+      ContestExchange.TenTenNum, the rcvd_member_no column: the CWops, FOC,
+      Marconi Club and Ten-Ten number. Blank when none is held ($FFFF or 0).
+      Beside FOC#, which still reads the FOC Marathon's power field. *)
+    logColMemberNumber,
     logColKids,
 //    logColPostCode,
 
@@ -2664,6 +2669,7 @@ var
     ( Text: 'Ch.';        Width: 2; Align: LVCFMT_CENTER; Enable: False; Pos: 0),
     ( Text: 'PWR';        Width: 3; Align: LVCFMT_CENTER; Enable: False; Pos: 0),
     ( Text: 'FOC#';       Width: 4; Align: LVCFMT_CENTER; Enable: False; Pos: 0),
+    ( Text: 'MEM#';       Width: 5; Align: LVCFMT_CENTER; Enable: False; Pos: 0),
     ( Text: 'Kids';       Width: 7; Align: LVCFMT_CENTER; Enable: False; Pos: 0),
 
 //    ( Text: 'PC';         Width: 4; Align: LVCFMT_CENTER; Enable: False; Pos: 0),
@@ -2695,8 +2701,8 @@ var
     'QSR',      'DX',       'ZN',       'PX',       'PRE',      'CK',
     'NAME',     'CL.',      'QTH',      'REG',      'AGE',      'CH.',
     'PWR',
-    'FOC#',     'KIDS',     'PTS',      'M',        'ID',       '$',
-    'D',        'FREQ',     'OP'
+    'FOC#',     'MEM#',     'KIDS',     'PTS',      'M',        'ID',
+    '$',        'D',        'FREQ',     'OP'
     );
 
   {Windows ID`s}

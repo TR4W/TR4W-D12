@@ -57,6 +57,11 @@ type
       (* aExch from aCall is TAKEN, with this name and logged location. *)
       procedure CheckTaken(const aCall: string; const aExch: string;
                            const aName: string; const aQTH: string);
+      (* aExch from aCall is TAKEN as a member: this name and number. *)
+      procedure CheckMember(const aCall: string; const aExch: string;
+                            const aName: string; aNumber: integer);
+      procedure Test_CWTCabrilloAndCanonicalUnchanged;
+      procedure Test_CWTImportReadsTheMemberNumber;
       (* aExch from aCall is REFUSED, with aMessage. *)
       procedure CheckRefused(const aCall: string; const aExch: string;
                              const aMessage: string);
@@ -104,6 +109,22 @@ begin
                    aCall + ' ' + aExch + ' is taken: ' + string(ExchangeErrorMessage));
    CheckEquals(aName, string(rx.Name), aCall + ' ' + aExch + ': the name');
    CheckEquals(aQTH, string(rx.QTHString), aCall + ' ' + aExch + ': the logged location');
+   CheckEquals($FFFF, Integer(rx.TenTenNum), aCall + ' ' + aExch + ': no member number');
+end;
+
+(* aExch from aCall is TAKEN as a MEMBER: the name, the number in its own
+   field (TenTenNum, #486) and no location. *)
+procedure TContestCWOpsTests.CheckMember(const aCall: string; const aExch: string;
+                                         const aName: string; aNumber: integer);
+var
+   rx: ContestExchange;
+begin
+   CheckTrue(Enter(aCall, aExch, rx),
+                   aCall + ' ' + aExch + ' is taken: ' + string(ExchangeErrorMessage));
+   CheckEquals(aName, string(rx.Name), aCall + ' ' + aExch + ': the name');
+   CheckEquals(aNumber, Integer(rx.TenTenNum), aCall + ' ' + aExch + ': the member number');
+   CheckEquals('', string(rx.QTHString), aCall + ' ' + aExch + ': no location');
+   CheckEquals(0, Integer(rx.Age), aCall + ' ' + aExch + ': no age');
 end;
 
 (* aExch from aCall is REFUSED, with aMessage. *)
@@ -130,10 +151,14 @@ begin
    CheckTrue(LoadCountryFile, 'cty.dat loads');
    BeginSession;
    try
-      CheckTaken('W1AW', 'TOM 1234', 'TOM', '1234');
-      CheckTaken('W1AW', '1234 TOM', 'TOM', '1234');
-      CheckTaken('G3EDG', 'BOB 12', 'BOB', '12');
-      CheckTaken('W1AW', 'AL 3456', 'AL', '3456');
+      CheckMember('W1AW', 'TOM 1234', 'TOM', 1234);
+      CheckMember('W1AW', '1234 TOM', 'TOM', 1234);
+      CheckMember('G3EDG', 'BOB 12', 'BOB', 12);
+      CheckMember('W1AW', 'AL 3456', 'AL', 3456);
+      (* The field's range, 1..65534 (#486); leading zeros are the value. *)
+      CheckMember('W1AW', 'TOM 65534', 'TOM', 65534);
+      CheckMember('W1AW', 'TOM 0123', 'TOM', 123);
+      CheckMember('W1AW', 'TOM 1', 'TOM', 1);
    finally
       RestoreSession;
    end;
@@ -261,6 +286,12 @@ begin
       CheckRefused('W1AW', 'TOM 1234 FL', SExchangeCWTMemberOrLocation);
       CheckRefused('G3EDG', 'BOB G 12', SExchangeCWTMemberOrLocation);
       CheckRefused('W1AW', '1234', SExchangeCWTNeedsLocationOrMember);
+      (* A NUMBER THE MEMBER-NUMBER FIELD CANNOT HOLD (#486) is no member
+         number and is refused with the words for any such word, never cut:
+         0 (CWops numbers from 1), 65535 (the field's "none") and above. *)
+      CheckRefused('W1AW', 'TOM 0', UnicodeFormat(SExchangeImproperCWTWord, ['0']));
+      CheckRefused('W1AW', 'TOM 65535', UnicodeFormat(SExchangeImproperCWTWord, ['65535']));
+      CheckRefused('W1AW', 'TOM 99999', UnicodeFormat(SExchangeImproperCWTWord, ['99999']));
    finally
       RestoreSession;
    end;
@@ -308,11 +339,101 @@ begin
       CheckEquals(1, ImportADIFFromString(
          '<CALL:4>OK5O <CONTEST_ID:9>CWOPS-CWT <NAME:4>RUDA <SRX_STRING:9>RUDA 2891 <EOR>',
          records), 'one record');
-      CheckEquals('2891', string(records[0].QTHString), 'import: member number back');
+      (* #486: the number in its own field, nothing in QTH, no Age. *)
+      CheckEquals(2891, Integer(records[0].TenTenNum), 'import: member number back');
+      CheckEquals('', string(records[0].QTHString), 'import: no location for a member');
+      CheckEquals(0, Integer(records[0].Age), 'import: the CWT has no age');
       CheckEquals(1, ImportADIFFromString(
          '<CALL:6>IK2CLB <CONTEST_ID:9>CWOPS-CWT <NAME:5>MARCO <SRX_STRING:7>MARCO I <EOR>',
          records), 'one record');
       CheckEquals('I', string(records[0].QTHString), 'import: DX prefix back');
+   finally
+      RestoreSession;
+   end;
+end;
+
+(* THE CABRILLO COLUMN DOES NOT MOVE (#486): a member's QSO holds its number
+   in TenTenNum and no location, and the line is the one the QTH slot gave --
+   '  TOM        1234', CabrilloReceivedNameQTH's '  %-10s %-4s' of the name
+   and the number. A non-member's is its location, as ever. The canonical
+   received exchange (uExchangeBuilder) is 'TOM 1234' the same way. *)
+procedure TContestCWOpsTests.Test_CWTCabrilloAndCanonicalUnchanged;
+var
+   rx: ContestExchange;
+   contestObject: TContestBase;
+   my: TMyStationExchange;
+   ctx: TCabrilloQSOContext;
+begin
+   BeginTest('Test_CWTCabrilloAndCanonicalUnchanged');
+   CheckTrue(LoadCountryFile, 'cty.dat loads');
+   BeginSession;
+   try
+      contestObject := ContestIdentity(ContestHandleOf(CWOPS));
+      my := Default(TMyStationExchange);
+      ctx := Default(TCabrilloQSOContext);
+
+      CheckTrue(Enter('W1AW', 'TOM 1234', rx), 'member taken');
+      (* PostUnit hands the location in as HisQTH: empty for a member. *)
+      ctx.HisQTH := CabrilloReceivedQTH(False, rx);
+      CheckEquals('  TOM        1234', contestObject.FormatCabrilloReceivedExchange(my, rx, ctx),
+                  'a member: the number where the QTH slot printed it');
+      CheckEquals('TOM 1234', contestObject.CanonicalReceivedExchange(rx),
+                  'a member: the canonical exchange');
+
+      CheckTrue(Enter('W1AW', 'TOM FL', rx), 'non-member taken');
+      ctx.HisQTH := CabrilloReceivedQTH(False, rx);
+      CheckEquals('  TOM        FL  ', contestObject.FormatCabrilloReceivedExchange(my, rx, ctx),
+                  'a non-member: the location');
+      CheckEquals('TOM FL', contestObject.CanonicalReceivedExchange(rx),
+                  'a non-member: the canonical exchange');
+   finally
+      RestoreSession;
+   end;
+end;
+
+(* A DIGITS-ONLY QTH TAG IS THE MEMBER NUMBER (#486): another logger's QTH, or
+   a TR4W export made before 2026-12-17, both wrote <QTH>1234 for a member.
+   It goes to TenTenNum, and the old arm's Age copy is gone. A number the
+   field cannot hold stays in QTH as received. And our own export of the
+   imported QSO writes the same APP_TR4W_CWOPS_MEMBER tag. *)
+procedure TContestCWOpsTests.Test_CWTImportReadsTheMemberNumber;
+var
+   records: TContestExchangeArray;
+   adif: string;
+begin
+   BeginTest('Test_CWTImportReadsTheMemberNumber');
+   CheckTrue(LoadCountryFile, 'cty.dat loads');
+   BeginSession;
+   try
+      CheckEquals(1, ImportADIFFromString(
+         '<CALL:4>W1AW <CONTEST_ID:9>CWOPS-CWT <NAME:3>JOE <QTH:2>45 <SRX_STRING:6>JOE 45 <EOR>',
+         records), 'one record');
+      CheckEquals(45, Integer(records[0].TenTenNum), 'the QTH tag''s digits are the number');
+      CheckEquals('', string(records[0].QTHString), 'no location');
+      CheckEquals(0, Integer(records[0].Age), 'no age');
+
+      CheckEquals(1, ImportADIFFromString(
+         '<CALL:4>W1AW <CONTEST_ID:9>CWOPS-CWT <NAME:3>JOE <QTH:5>70000 <EOR>',
+         records), 'one record');
+      CheckEquals('70000', string(records[0].QTHString), 'too large: kept as received');
+      CheckFalse(ReceivedFieldsHeld(records[0]).TenTenNum, 'and no member number');
+
+      (* NUMBER FIRST, as typed entry takes it: the number, not the name, is
+         the slot. Before #486 this came back as a QTH of TOM. *)
+      CheckEquals(1, ImportADIFFromString(
+         '<CALL:4>W1AW <CONTEST_ID:9>CWOPS-CWT <NAME:3>TOM <SRX_STRING:8>1234 TOM <EOR>',
+         records), 'one record');
+      CheckEquals(1234, Integer(records[0].TenTenNum), 'number first: the number');
+      CheckEquals('', string(records[0].QTHString), 'number first: no location');
+
+      CheckEquals(1, ImportADIFFromString(
+         '<CALL:4>OK5O <CONTEST_ID:9>CWOPS-CWT <NAME:4>RUDA <SRX_STRING:9>RUDA 2891 <EOR>',
+         records), 'one record');
+      records[0].ceContest := ContestHandleOf(CWOPS);
+      adif := EmitADIFRecord(records[0]);
+      CheckTrue(Pos('<APP_TR4W_CWOPS_MEMBER:4>2891', adif) > 0, 'the round trip: ' + adif);
+      CheckEquals(0, Pos('<QTH', adif), 'the round trip: no QTH');
+      CheckEquals(0, Pos('<AGE', adif), 'the round trip: no AGE');
    finally
       RestoreSession;
    end;
@@ -329,6 +450,8 @@ begin
    Test_CWTBadLocationIsRefused;
    Test_CWTTwoLocationsAreReadNameFirst;
    Test_CWTMemberNumberAndLocationIsRefused;
+   Test_CWTCabrilloAndCanonicalUnchanged;
+   Test_CWTImportReadsTheMemberNumber;
 end;
 
 end.

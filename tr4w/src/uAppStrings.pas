@@ -949,6 +949,11 @@ resourcestring
      for a CW-club member -- uDomesticKey.IsPCCExchangeWord. *)
    SExchangeImproperPCCSerial = 'Improper serial: send a serial number, with M or /M after it for a member, such as 123M!!';
 
+   (* THE MARCONI CLUB'S MEMBER NUMBER (#486): MC and a number the received
+     member-number field holds, 1 to 65534 --
+     uContestMarconiClubQP.ParseReceivedExchange. *)
+   SExchangeImproperMarconiMember = '%s is not a Marconi Club member number (MC1 to MC65534)!!';
+
    (* THE CWT'S RECEIVED EXCHANGE (the sponsor's rule; NY4I, 2026-12-16) --
      uContestCWOps.ParseReceivedExchange: a name and a member number, or a
      name and a state, province or DX prefix. A W/VE name alone is refused;
@@ -1377,7 +1382,12 @@ resourcestring
    STotalsCallsignMults = 'Calls';
 
    (* A CLUB CONTEST'S MULTIPLIER IS EACH MEMBER WORKED: the totals row, and
-     the log column that holds the member number. Short, for both. *)
+     the log column that holds the member number. Short, for both.
+     SLogColumnMemberNumber heads TWO columns: Marconi Club's multiplier
+     column (TContestMarconiClubQP.GetPrefixColumnHeading) and, since issue
+     486 (2026-12-20), the log's own member number column (VC.logColMemberNumber,
+     ContestExchange.TenTenNum; uLogGrid.HeaderText), whose COLUMN WIDTH
+     token 'MEM#' is not translated. *)
    STotalsMemberMults = 'Members';
    SLogColumnMemberNumber = 'Mem #';
 

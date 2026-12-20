@@ -15072,3 +15072,8 @@ msgstr ""
 "En anden konkurrencelog er åben. WRL-upload i realtid er knyttet til én konkurrencelog og er derfor slået fra.\n"
 "\n"
 "Vælg denne konkurrences WRL-logbog på siden Ekstern Logger i Indstillinger, og slå WRL-upload i realtid til igen. QSO'er, der blev logget, mens det var slået fra, kan sendes med Resync."
+
+#: uappstrings.sexchangeimpropermarconimember
+#, fuzzy
+msgid "%s is not a Marconi Club member number (MC1 to MC65534)!!"
+msgstr "%s er ikke et medlemsnummer i Marconi Club (MC1 til MC65534)!!"

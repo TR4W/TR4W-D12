@@ -18683,3 +18683,8 @@ msgstr ""
 "Otwarty jest inny dziennik zawodów. Wysyłanie do WRL w czasie rzeczywistym dotyczy jednego dziennika zawodów, dlatego zostało wyłączone.\n"
 "\n"
 "Wybierz dziennik WRL tych zawodów na stronie Logger zewnętrzny w Preferencjach i ponownie włącz wysyłanie do WRL w czasie rzeczywistym. Łączności zapisane, gdy było wyłączone, można wysłać przez Resync."
+
+#: uappstrings.sexchangeimpropermarconimember
+#, fuzzy
+msgid "%s is not a Marconi Club member number (MC1 to MC65534)!!"
+msgstr "%s nie jest numerem członkowskim Marconi Club (MC1 do MC65534)!!"

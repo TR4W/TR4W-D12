@@ -2386,10 +2386,14 @@ function GetInitialExchangeStringFromContestExchange(RData: ContestExchange): st
 var
   QString                               : ShortString; {STR40} {WLI}
   TString, TempString                   : string[14];
+  (* The received member number's text, '' when none -- see below. *)
+  MemberText                            : string;
+  PowerText                             : ShortString;
 
 begin
   GetInitialExchangeStringFromContestExchange := '';
   TempString := '';
+  MemberText := '';
 
   with RData do
      begin
@@ -2495,9 +2499,25 @@ begin
         TempString := TempString + ' ' + Chapter;
         end;
 
+     (* THE RECEIVED MEMBER NUMBER (#486, NY4I 2026-12-20). The CWT kept it
+        in QTHString and the FOC Marathon in Power; it is its own field
+        (TenTenNum) now, and a QSO holding one holds no QTH (CWT) or Power
+        (FOC). So where that slot is empty the number stands in it, and the
+        remembered text is what it was before the move ('TOM 1234', '1234').
+        Not for a contest that declares the field itself: Ten-Ten remembers
+        its name and QTH only, as ever. *)
+     if not ExchangeInformation.TenTenNum then
+        begin
+        MemberText := ReceivedMemberNumberText(RData);
+        end;
+
      if ExchangeInformation.QTH then
         begin
         QString := QTHString;
+        if QString = '' then
+           begin
+           QString := ShortString(MemberText);
+           end;
   {//?
       if ((ActiveExchange = QSONumberNameChapterAndQTHExchange) or
         (ActiveDomesticMult <> NoDomesticMults) or
@@ -2518,14 +2538,21 @@ begin
         end;
 
      if ExchangeInformation.Power then
+       begin
+       PowerText := Power;
+       if (PowerText = '') and (not ExchangeInformation.QTH) then
+          begin
+          PowerText := ShortString(MemberText);
+          end;
        if TempString = '' then
           begin
-          TempString := Power
+          TempString := PowerText
           end
        else
           begin
-          TempString := TempString + ' ' + Power;
+          TempString := TempString + ' ' + PowerText;
           end;
+       end;
 
        //         if Contest = OLDNEWYEAR then if TempString = '' then TempString := IntToStr(RData.NumberReceived);
      end;

@@ -10239,6 +10239,22 @@ begin
 
      end;
 
+  (* THE RECEIVED MEMBER NUMBER, from its own field (ContestExchange.TenTenNum,
+    rcvd_member_no; issue 486). Blank when none is held: the parsers leave
+    $FFFF (MAXWORD), and an ADIF import of an empty TEN_TEN leaves 0, which
+    no club issues and uContestBase's ADIF writer also reads as "none".
+    Shown only where the contest states the column (TContestBase.LogColumns). *)
+  if ColumnsArray[logColMemberNumber].Enable then
+     begin
+     if (RXData.TenTenNum <> $FFFF) and
+        (RXData.TenTenNum <> 0) then
+        begin
+        elviCol := ColumnsArray[logColMemberNumber].pos;
+        elviText := AnsiString(IntToStr(RXData.TenTenNum));
+        EmitCol(elviCol, elviText, aCollect);
+        end;
+     end;
+
   if ColumnsArray[logColPrefixMult].Enable then
      begin
      elviCol := ColumnsArray[logColPrefixMult].pos; //Ord(logColPrefixMult);
@@ -11729,6 +11745,7 @@ const
                              logColChapter,
                              logColPower,
                              logColFOC,
+                             logColMemberNumber,
                              logColKids];
 var
   i: integer;

@@ -730,7 +730,10 @@ procedure TContestExportTests.Test_RoundTripThroughTodaysImport;
          end;
       if aContest = FOCMARATHON then
          begin
-         CheckEquals('100', string(back.Power), what + ': the class reads FOC_NUM into Power');
+         (* #486: a number the member-number field holds comes back THERE,
+            and Power is empty. *)
+         CheckEquals(100, Integer(back.TenTenNum), what + ': the class reads FOC_NUM into the member number');
+         CheckEquals('', string(back.Power), what + ': and leaves Power empty');
          end;
       (* EXPORTED, AND NOW READ BACK BY THE CLASS THAT WROTE THEM (M5a). Both
          assertions would fail on the generic mapping alone: WAG's SRX_STRING
