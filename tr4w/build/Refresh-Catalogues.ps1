@@ -119,7 +119,10 @@ if ($newest -and ($newest.LastWriteTime -gt $potTime))
 # ---------------------------------------------------------------- 1. the merge
 
 Write-Host '--- po_merge (adds new strings; never edits an existing translation)'
-$mergeArgs = @((Join-Path $tools 'po_merge.py'), '--pot', $pot)
+# ADD-ONLY, NY4I 2026-12-20: a refresh must never delete. A plain --apply drops
+# every retired (#~) entry, and those hold human translators' wording (Swedish
+# "Ten Ten nummer") and the dated notes saying why a caption left.
+$mergeArgs = @((Join-Path $tools 'po_merge.py'), '--pot', $pot, '--add-only')
 if (-not $Preview)
    {
    $mergeArgs += '--apply'

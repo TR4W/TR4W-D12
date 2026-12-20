@@ -594,10 +594,6 @@ msgstr ""
 msgid "RST sent"
 msgstr ""
 
-#: tfrmeditqso.lbltenten.caption
-msgid "Ten Ten Number"
-msgstr ""
-
 #: tfrmeditqso.lblzone.caption
 msgid "Zone"
 msgstr ""
@@ -690,14 +686,6 @@ msgstr ""
 #: tfrminiretire.caption
 msgctxt "tfrminiretire.caption"
 msgid "Old settings file"
-msgstr ""
-
-#: tfrminiretire.chkdontask.caption
-msgid "chkDontAsk"
-msgstr ""
-
-#: tfrminiretire.lblprompt.caption
-msgid "lblPrompt"
 msgstr ""
 
 #: tfrminputquery.btncancel.caption
