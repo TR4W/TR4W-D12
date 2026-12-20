@@ -15076,3 +15076,14 @@ msgstr "Roottorin ohjaus"
 #, fuzzy
 msgid "Run Verification Checks..."
 msgstr "Suorita tarkistukset..."
+
+#: uappstrings.swrlswitchedofffornewlog
+#, fuzzy
+msgid ""
+"A different contest log is open. WRL real-time upload is specific to one contest log, so it has been turned off.\n"
+"\n"
+"Select this contest's WRL logbook on the External Logger page of Preferences and turn WRL real-time upload on again. QSOs logged while it was off can be sent with Resync."
+msgstr ""
+"Auki on eri kilpailun loki. WRL:n reaaliaikainen lähetys on sidottu yhteen kilpailulokiin, joten se on kytketty pois päältä.\n"
+"\n"
+"Valitse tämän kilpailun WRL-lokikirja Asetusten Ulkoinen lokikirja -sivulta ja kytke WRL:n reaaliaikainen lähetys uudelleen päälle. Kun lähetys oli pois päältä kirjatut QSO:t voi lähettää Resyncillä."

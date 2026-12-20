@@ -18672,3 +18672,14 @@ msgstr "Sterowanie rotatorem"
 #, fuzzy
 msgid "Run Verification Checks..."
 msgstr "Uruchom testy weryfikacyjne..."
+
+#: uappstrings.swrlswitchedofffornewlog
+#, fuzzy
+msgid ""
+"A different contest log is open. WRL real-time upload is specific to one contest log, so it has been turned off.\n"
+"\n"
+"Select this contest's WRL logbook on the External Logger page of Preferences and turn WRL real-time upload on again. QSOs logged while it was off can be sent with Resync."
+msgstr ""
+"Otwarty jest inny dziennik zawodów. Wysyłanie do WRL w czasie rzeczywistym dotyczy jednego dziennika zawodów, dlatego zostało wyłączone.\n"
+"\n"
+"Wybierz dziennik WRL tych zawodów na stronie Logger zewnętrzny w Preferencjach i ponownie włącz wysyłanie do WRL w czasie rzeczywistym. Łączności zapisane, gdy było wyłączone, można wysłać przez Resync."

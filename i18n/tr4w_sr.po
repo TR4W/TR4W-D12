@@ -15033,3 +15033,11 @@ msgstr ""
 #, fuzzy
 msgid "Run Verification Checks..."
 msgstr ""
+
+#: uappstrings.swrlswitchedofffornewlog
+#, fuzzy
+msgid ""
+"A different contest log is open. WRL real-time upload is specific to one contest log, so it has been turned off.\n"
+"\n"
+"Select this contest's WRL logbook on the External Logger page of Preferences and turn WRL real-time upload on again. QSOs logged while it was off can be sent with Resync."
+msgstr ""

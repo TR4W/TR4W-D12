@@ -15842,3 +15842,14 @@ msgstr "ローテーター制御"
 #, fuzzy
 msgid "Run Verification Checks..."
 msgstr "検証チェックを実行..."
+
+#: uappstrings.swrlswitchedofffornewlog
+#, fuzzy
+msgid ""
+"A different contest log is open. WRL real-time upload is specific to one contest log, so it has been turned off.\n"
+"\n"
+"Select this contest's WRL logbook on the External Logger page of Preferences and turn WRL real-time upload on again. QSOs logged while it was off can be sent with Resync."
+msgstr ""
+"別のコンテストログが開かれています。WRLのリアルタイムアップロードは1つのコンテストログ専用のため、オフにしました。\n"
+"\n"
+"設定の「外部ロガー」ページでこのコンテストのWRLログブックを選択し、WRLのリアルタイムアップロードを再びオンにしてください。オフの間に記録したQSOはResyncで送信できます。"

@@ -15131,3 +15131,14 @@ msgstr "Controle de rotor"
 #, fuzzy
 msgid "Run Verification Checks..."
 msgstr "Executar verificações..."
+
+#: uappstrings.swrlswitchedofffornewlog
+#, fuzzy
+msgid ""
+"A different contest log is open. WRL real-time upload is specific to one contest log, so it has been turned off.\n"
+"\n"
+"Select this contest's WRL logbook on the External Logger page of Preferences and turn WRL real-time upload on again. QSOs logged while it was off can be sent with Resync."
+msgstr ""
+"Há outro log de concurso aberto. O envio em tempo real para o WRL é específico de um log de concurso, por isso foi desativado.\n"
+"\n"
+"Selecione o diário WRL deste concurso na página Registrador Externo das Preferências e ative novamente o envio em tempo real para o WRL. Os QSOs registrados enquanto estava desativado podem ser enviados com Resync."

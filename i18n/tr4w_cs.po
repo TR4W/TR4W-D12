@@ -15301,3 +15301,14 @@ msgstr "Ovládání rotorů"
 #, fuzzy
 msgid "Run Verification Checks..."
 msgstr "Spustit ověřovací kontroly..."
+
+#: uappstrings.swrlswitchedofffornewlog
+#, fuzzy
+msgid ""
+"A different contest log is open. WRL real-time upload is specific to one contest log, so it has been turned off.\n"
+"\n"
+"Select this contest's WRL logbook on the External Logger page of Preferences and turn WRL real-time upload on again. QSOs logged while it was off can be sent with Resync."
+msgstr ""
+"Je otevřen jiný soutěžní deník. Nahrávání WRL v reálném čase je určeno pro jeden soutěžní deník, proto bylo vypnuto.\n"
+"\n"
+"Vyberte WRL deník této soutěže na stránce Externí záznamník v Předvolbách a nahrávání WRL v reálném čase znovu zapněte. QSO zapsaná, když bylo vypnuto, lze odeslat pomocí Resync."

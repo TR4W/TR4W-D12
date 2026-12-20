@@ -886,6 +886,11 @@ else reached the operator. **There was no external-logger "allow insecure" setti
   `uTestCloudlog`, `uTestExternalLoggerActions`, `uTestExternalLoggerFields`. Unbenched: a real
   http Cloudlog / Wavelog (BENCH_QUEUE).
 
+## WRL real-time upload belongs to ONE contest log (NY4I, 2026-12-20; UNBENCHED)
+
+`uWRLLogSwitch` holds the rule (`WrlShouldTurnOff`: an active WRL, a recorded previous file, a current file, `IsSameLogFile` false) and the step (`TurnOffActiveWrl`). `StartExternalLoggerFromSettings` runs it from the loaded store: the previous contest file is the store's `LatestConfigFile` (still last session's there; `uProgramMain` records this start's only after the main window exists), the current one `TR4W_CFG_FILENAME`. NO new setting or store field. WRL ONLY; headless runs (`tSilentExport`) neither save nor speak; a first run adopts silently.
+It saves the switched-off state, logs a `[WRL]` Warn, and `TakeWrlSwitchedOffNotice` makes `uProgramMain` show `SWrlSwitchedOffForNewLog` once through `ReportStartupWarning` (skipped when unattended). Re-enabling is the operator's act (pick the logbook, tick Enabled); queued QSOs are untouched and Resync sends what was missed.
+
 ## The External loggers window (NY4I, 2026-11-24)
 
 A standalone non-modal tool window (Windows menu, `menu_windows_externalloggers` = 10220 = 10199 +

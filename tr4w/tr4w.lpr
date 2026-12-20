@@ -206,6 +206,7 @@ uses
   uLogNote in 'src\domain\uLogNote.pas',
 uContestFileKind in 'src\domain\uContestFileKind.pas',
   uOpenLogRelaunch in 'src\uOpenLogRelaunch.pas',
+  uWRLLogSwitch in 'src\uWRLLogSwitch.pas',
   uStartupArgs in 'src\uStartupArgs.pas',
   uUnattendedGuard in 'src\ui\lcl\uUnattendedGuard.pas',
   uLogRepository in 'src\uLogRepository.pas',

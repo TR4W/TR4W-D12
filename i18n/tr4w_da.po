@@ -15061,3 +15061,14 @@ msgstr "Rotorstyring"
 #, fuzzy
 msgid "Run Verification Checks..."
 msgstr "Kør verifikationskontroller..."
+
+#: uappstrings.swrlswitchedofffornewlog
+#, fuzzy
+msgid ""
+"A different contest log is open. WRL real-time upload is specific to one contest log, so it has been turned off.\n"
+"\n"
+"Select this contest's WRL logbook on the External Logger page of Preferences and turn WRL real-time upload on again. QSOs logged while it was off can be sent with Resync."
+msgstr ""
+"En anden konkurrencelog er åben. WRL-upload i realtid er knyttet til én konkurrencelog og er derfor slået fra.\n"
+"\n"
+"Vælg denne konkurrences WRL-logbog på siden Ekstern Logger i Indstillinger, og slå WRL-upload i realtid til igen. QSO'er, der blev logget, mens det var slået fra, kan sendes med Resync."

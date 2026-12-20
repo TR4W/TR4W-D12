@@ -59,6 +59,11 @@ type
 
 procedure StartExternalLoggerFromSettings;
 
+(* True ONCE if StartExternalLoggerFromSettings switched WRL off because a
+  different contest log is open; the caller tells the operator after the main
+  window exists. *)
+function TakeWrlSwitchedOffNotice: boolean;
+
 (* APPLY A SAVED CONFIGURATION TO THE RUNNING LOGGERS (issue 233), main thread,
    called by Preferences after the file is written. Switches each running
    destination on or off, sets the delivery order and hands over changed
@@ -75,12 +80,23 @@ uses
    Log4D, uWRLExternalLogger, uClubLogExternalLogger, uCloudlogExternalLogger,
    uQRZExternalLogger, uACLogExternalLogger, uLogStore,
    uExternalLoggerRegistry, uExternalLoggers, uExternalLoggerMigration,
-   uRadioConfigStore, uTR4WConfigFile,
-   MainUnit,          (* externalLogger -- the process-wide instance *)
+   uRadioConfigStore, uTR4WConfigFile, uWRLLogSwitch,
+   utils_text,        (* CharBufferText *)
+   VC,                (* tSilentExport, TR4W_CFG_FILENAME *)
+   MainUnit,         (* externalLogger -- the process-wide instance *)
    uSettingsModel;    (* Settings.ExternalLogger, and the vocabulary *)
 
 var
    logger: TLogLogger;
+   (* Set by StartExternalLoggerFromSettings when it switched WRL off; read
+     once by TakeWrlSwitchedOffNotice. *)
+   gWrlSwitchedOff: boolean = False;
+
+function TakeWrlSwitchedOffNotice: boolean;
+begin
+   Result := gWrlSwitchedOff;
+   gWrlSwitchedOff := False;
+end;
 
 class function TExternalLoggerFactory.CreateLogger(
    const aDefinition: TExternalLoggerDefinition;
@@ -169,7 +185,8 @@ var
    definition: TExternalLoggerDefinition;
    manager: TExternalLoggers;
    id: AnsiString;
-   error: string;
+   error, cur: string;
+   count: integer;
    procedure AddDefinition(aDefinition: TExternalLoggerDefinition; aActive: boolean);
    begin
       try
@@ -207,6 +224,24 @@ begin
       if SeedExternalLoggers(store.ExternalLoggers, Settings.ExternalLogger) then
          begin
          SaveConfig(TR4WConfigFileName, store, nil);
+         end;
+      (* WRL IS SPECIFIC TO ONE CONTEST LOG (NY4I, 2026-12-20). TR4W_CFG_FILENAME
+        is known here (the contest file was chosen well above), and
+        store.LatestConfigFile is still the PREVIOUS start's file:
+        uProgramMain records this start's only after the main window exists.
+        A headless run (/EXPORT, /IMPORT, /RESCORE) neither rewrites the
+        settings nor speaks. See uWRLLogSwitch. *)
+      cur := CharBufferText(TR4W_CFG_FILENAME);
+      if (not tSilentExport) and
+         WrlShouldTurnOff(HasActiveWrl(store.ExternalLoggers),
+                          store.LatestConfigFile, cur) then
+         begin
+         count := TurnOffActiveWrl(store.ExternalLoggers);
+         SaveConfig(TR4WConfigFileName, store, nil);
+         gWrlSwitchedOff := True;
+         logger.Warn('[WRL] a different contest log is open (%s, last was %s): ' +
+                     '%d WRL real-time upload definition(s) switched off',
+                     [cur, store.LatestConfigFile, count]);
          end;
       for id in store.ExternalLoggers.ActiveIds do
          begin

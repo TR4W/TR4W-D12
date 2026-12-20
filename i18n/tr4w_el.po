@@ -15076,3 +15076,14 @@ msgstr "Έλεγχος στροφέα"
 #, fuzzy
 msgid "Run Verification Checks..."
 msgstr "Εκτέλεση ελέγχων επαλήθευσης..."
+
+#: uappstrings.swrlswitchedofffornewlog
+#, fuzzy
+msgid ""
+"A different contest log is open. WRL real-time upload is specific to one contest log, so it has been turned off.\n"
+"\n"
+"Select this contest's WRL logbook on the External Logger page of Preferences and turn WRL real-time upload on again. QSOs logged while it was off can be sent with Resync."
+msgstr ""
+"Είναι ανοιχτό διαφορετικό αρχείο καταγραφής διαγωνισμού. Η αποστολή WRL σε πραγματικό χρόνο ισχύει για ένα μόνο αρχείο καταγραφής διαγωνισμού, γι' αυτό απενεργοποιήθηκε.\n"
+"\n"
+"Επιλέξτε το ημερολόγιο WRL αυτού του διαγωνισμού στη σελίδα Εξωτερικός καταγραφέας των Προτιμήσεων και ενεργοποιήστε ξανά την αποστολή WRL σε πραγματικό χρόνο. Τα QSO που καταγράφηκαν ενώ ήταν απενεργοποιημένη μπορούν να σταλούν με Resync."

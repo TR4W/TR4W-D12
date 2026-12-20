@@ -289,6 +289,16 @@ resourcestring
       'disk is not full. This message is shown once per session; later ' +
       'failures are written to tr4w.log.';
 
+   (* A DIFFERENT CONTEST LOG IS OPEN, SO WRL REAL-TIME UPLOAD WAS SWITCHED
+     OFF (NY4I, 2026-12-20). Shown once at start-up; WRL logbooks are one per
+     contest log. *)
+   SWrlSwitchedOffForNewLog =
+      'A different contest log is open. WRL real-time upload is specific to ' +
+      'one contest log, so it has been turned off.' + sLineBreak + sLineBreak +
+      'Select this contest''s WRL logbook on the External Logger page of ' +
+      'Preferences and turn WRL real-time upload on again. QSOs logged while ' +
+      'it was off can be sent with Resync.';
+
    SIniRetireTitle = 'Old settings file';
 
    SIniRetirePrompt =

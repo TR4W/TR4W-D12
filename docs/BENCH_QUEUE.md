@@ -1,5 +1,12 @@
 # Bench queue — what is waiting for a real run
 
+## Added 2026-12-20 -- WRL IS SWITCHED OFF WHEN A DIFFERENT CONTEST LOG OPENS (integrations)
+
+At start, if the contest file differs from the one recorded by the previous start (`latestConfigFile` in `settings\tr4w.json`) and a WRL definition is active, every active WRL definition is switched off, saved, a `[WRL]` Warn line is logged and ONE modal says so after the main window exists. Rule and store step unit-pinned (`uTestExternalLoggers.WrlLogSwitchTests`); the start-up wiring and the message are NOT SEEN.
+
+- [ ] **Real WRL account.** Open log A with a WRL definition active (and a Cloudlog/Club Log one active too, if you have it). Exit, relaunch into log B (File > Open Log, or a new contest). EXPECT: the message appears once, the External Logger page shows WRL off and the other logger still on, `tr4w.log` has `[WRL] a different contest log is open`. Relaunch log B again: no message. Turn WRL on with B's logbook, QSOs flow; Resync sends the ones logged while it was off.
+- [ ] **No message when nothing changed or nothing was on:** relaunch into log A (WRL off) and back; a first run with no `latestConfigFile`; a start with `--unattended` (log line only, no dialog); `/EXPORT` leaves `tr4w.json` untouched.
+
 ## Added 2026-12-19 -- PREFERENCES SEARCH: THE RESULT LIST IS A SCROLLING GRID WITH NO CAP (lcl-ui)
 
 The owner-drawn `TListBox` (cut at 12 rows, no sign of the cut, silent on no match) is a `TStringGrid` in a panel with a footer line: two columns (the setting, and its page's path in the tree), every ranked row, scrolling past what fits below the box. Footer: "N settings match -- type more letters to narrow" past that, "No setting matches..." for none. Keys from the box: Down/Up/PgUp/PgDn/Home/End move the row, Enter opens it, Escape closes; Down reopens a closed list. The list closes when focus leaves the box and on a click on the tree or a page. Also: the Log level, Continent and TCI "Stop transmitting after" boxes are searchable, and each Station field is listed once (it was twice). Unit-pinned (`uTestPrefsPlacement`); NOT SEEN ON SCREEN.

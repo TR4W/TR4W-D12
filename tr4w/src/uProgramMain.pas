@@ -3476,6 +3476,17 @@ begin
       QuickDisplay(configNotice);
       end;
 
+   (* WRL WAS SWITCHED OFF BECAUSE A DIFFERENT CONTEST LOG IS OPEN (NY4I,
+     2026-12-20). StartExternalLoggerFromSettings did it and logged it; the
+     operator is told here, once, now there is a window. A headless run never
+     sets the flag, and an unattended one logs only (nobody to answer). *)
+   if TakeWrlSwitchedOffNotice and
+      (not tSilentExport) and
+      (not ArgumentsRequestUnattended(CommandLineStartupArgs)) then
+      begin
+      ReportStartupWarning(SWrlSwitchedOffForNewLog);
+      end;
+
 {$IF not tDebugMode}
   // THE LAST CONTEST OPENED, recorded in settings\tr4w.json (NY4I, 2026-08-16).
   //

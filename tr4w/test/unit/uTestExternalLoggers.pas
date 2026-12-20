@@ -7,6 +7,7 @@ type
    private
       procedure LiveApplyTests;
       procedure RefreshInPlaceTests;
+      procedure WrlLogSwitchTests;
    public
       procedure RunAllTests; override;
    end;
@@ -17,7 +18,8 @@ uses Classes, SysUtils, SyncObjs, sqldb, Forms, VC, uExternalDeliveryWorker,
    uExternalLoggers, uExternalLoggerService, uQsoDispatcher,
    uExternalLoggerFactory, uExternalLoggerRegistry, uClubLogClient,
    uClubLogExternalLogger, uWRLExternalLogger, uHTTPDownload,
-   uExternalDeliveryClient, uExternalDelivery, uLogDatabase, uLogRepository;
+   uExternalDeliveryClient, uExternalDelivery, uLogDatabase, uLogRepository,
+   uWRLLogSwitch;
 type
    TRecordingService = class(TExternalLoggerService)
    public
@@ -757,6 +759,7 @@ begin
    end;
    LiveApplyTests;
    RefreshInPlaceTests;
+   WrlLogSwitchTests;
 end;
 
 (* ----------------------------------------------------------------------- *)
@@ -1354,6 +1357,57 @@ begin
       DeleteFile(path);
       DeleteFile(path + '-wal');
       DeleteFile(path + '-shm');
+   end;
+end;
+
+(* WRL IS OFF WHEN A DIFFERENT CONTEST LOG IS OPEN (NY4I, 2026-12-20). *)
+procedure TExternalLoggersTests.WrlLogSwitchTests;
+var
+   config: TExternalLoggerConfig;
+   wrl, other: TExternalLoggerDefinition;
+   switched: integer;
+begin
+   BeginTest('WRL switch rule: first run adopts, same log keeps, another log turns off, nothing to turn off');
+   CheckFalse(WrlShouldTurnOff(True, '', 'C:\Logs\one.db'), 'no previous log: adopt silently');
+   CheckFalse(WrlShouldTurnOff(True, 'C:\Logs\one.db', 'C:\Logs\one.db'), 'same file');
+   CheckTrue(WrlShouldTurnOff(True, 'C:\Logs\one.db', 'C:\Logs\two.db'), 'another log');
+   CheckFalse(WrlShouldTurnOff(False, 'C:\Logs\one.db', 'C:\Logs\two.db'), 'no active WRL');
+   CheckFalse(WrlShouldTurnOff(True, 'C:\Logs\one.db', ''), 'unknown current file is not a different log');
+   CheckTrue((not FileNameCaseSensitive) =
+      (not WrlShouldTurnOff(True, 'C:\Logs\One.db', 'C:\logs\one.DB')),
+      'a case difference follows the platform rule of File > Open Log');
+
+   BeginTest('WRL switch step: WRL goes off, another active provider stays, an unchanged log leaves WRL on');
+   config := TExternalLoggerConfig.Create;
+   try
+      config.Present := True;
+      wrl := FixtureDefinition(config, 'wrl-1', True);
+      wrl.ProviderId := 'WRL';
+      other := FixtureDefinition(config, 'cloud-1', True);
+      other.ProviderId := 'CLOUDLOG';
+      CheckTrue(HasActiveWrl(config));
+
+      (* the same log: the step is not run at all *)
+      if WrlShouldTurnOff(HasActiveWrl(config), 'C:\Logs\one.db', 'C:\Logs\one.db') then
+         begin
+         TurnOffActiveWrl(config);
+         end;
+      CheckTrue(config.ActivePosition('wrl-1') > 0, 'unchanged log leaves WRL on');
+
+      (* another log *)
+      switched := 0;
+      if WrlShouldTurnOff(HasActiveWrl(config), 'C:\Logs\one.db', 'C:\Logs\two.db') then
+         begin
+         switched := TurnOffActiveWrl(config);
+         end;
+      CheckEquals(1, switched);
+      CheckEquals(0, config.ActivePosition('wrl-1'), 'WRL is no longer active');
+      CheckTrue(config.ActivePosition('cloud-1') > 0, 'a non-WRL logger stays active');
+      CheckEquals(2, config.Definitions.Count, 'definitions are kept, only switched off');
+      CheckFalse(HasActiveWrl(config));
+      CheckEquals(0, TurnOffActiveWrl(config), 'a second run changes nothing');
+   finally
+      config.Free;
    end;
 end;
 end.
