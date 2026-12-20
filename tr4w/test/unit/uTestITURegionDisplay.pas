@@ -41,6 +41,7 @@ type
       procedure Test_TheReceivedNumberTextRule;
       procedure Test_ABlankNumberWithARegionIsNotRefused;
       procedure Test_ARRL10TotalsRowSaysRegions;
+      procedure Test_EditQSOWritesEveryNumberBoxOnEveryLoad;
    public
       procedure RunAllTests; override;
    end;
@@ -50,12 +51,13 @@ implementation
 uses
    uAppStrings,         (* first, so every unit below wins a shared name *)
    SysUtils,
+   Classes,             (* TStringList -- uEditQSO.pas read as text *)
    StdCtrls,            (* TEdit, TLabel *)
    VC,
    uContestBase,        (* ReceivedNumberTextOf, ContestLoggedQSORefusal, TTotalsDisplay *)
    uContestRegistry,    (* ContestIdentity *)
    MainUnit,            (* LogRowTextFor -- the log grid's row text *)
-   uEditQSOForm;        (* TfrmEditQSO, EditedITURegion *)
+   uEditQSOForm;        (* TfrmEditQSO, EditedITURegion, EditQSOOptionalNumberText *)
 
 const
    (* Log grid positions no real column uses, so each cell under test is
@@ -256,6 +258,70 @@ begin
    CheckEquals('Ph Regs', d.PrefixMultsCaptionPhone, 'on phone');
 end;
 
+(* ISSUE 475: A QSO WITH NO NUMBER KEPT THE PREVIOUS QSO'S. Edit QSO is
+   hidden and reused, and its load wrote the Number Rcvd box (and Age, Check,
+   Zone, Prefecture, Ten Ten) only when the QSO had a value -- so the box kept
+   the last QSO's number, and the save read it back as typed into this one.
+
+   The rule for the text is pinned here: '' for the record's "none", the
+   digits otherwise. THE LOAD ITSELF CANNOT BE DRIVEN FROM A UNIT TEST: it
+   reads the QSO through the log store and writes the form singleton private
+   to uEditQSOForm. So uEditQSO.pas is read, as uTestLogReceivedYear reads it,
+   to show the load writes every one of those boxes unconditionally through
+   the rules, and no longer writes a number only when one is present. *)
+procedure TITURegionDisplayTests.Test_EditQSOWritesEveryNumberBoxOnEveryLoad;
+var
+   lines: TStringList;
+   text, load: string;
+   first, last: integer;
+begin
+   BeginTest('Test_EditQSOWritesEveryNumberBoxOnEveryLoad');
+
+   CheckEquals('', EditQSOOptionalNumberText(0, 0), 'none (0) is an empty box');
+   CheckEquals('', EditQSOOptionalNumberText(DUMMYZONE, DUMMYZONE), 'no zone is an empty box');
+   (* 255 and 65535: the "none" of Prefecture and TenTenNum (MAXBYTE and
+      MAXWORD, as logdupe's clear sets them). *)
+   CheckEquals('', EditQSOOptionalNumberText(255, 255), 'no prefecture is an empty box');
+   CheckEquals('', EditQSOOptionalNumberText(65535, 65535), 'no Ten Ten number is an empty box');
+   CheckEquals('5', EditQSOOptionalNumberText(5, DUMMYZONE), 'a zone shows its digits');
+   CheckEquals('0', EditQSOOptionalNumberText(0, 255), '0 is a value where none is another');
+   CheckEquals('1234', EditQSOOptionalNumberText(1234, 65535), 'a Ten Ten number');
+   (* The received number's rule is ReceivedNumberTextOf, pinned above: -1
+      (no number) is ''. *)
+   CheckEquals('', ReceivedNumberTextOf(RegionQSO(-1, 0)), 'no received number: an empty box');
+
+   lines := TStringList.Create;
+   try
+      lines.LoadFromFile(AnsiString(ExpandFileName(ExtractFilePath(ParamStr(0)) +
+         '..' + PathDelim + '..' + PathDelim + 'src' + PathDelim + 'uEditQSO.pas')));
+      text := lines.Text;
+   finally
+      lines.Free;
+   end;
+
+   first := Pos('function LoadQSOIntoEditForm: boolean;' + LineEnding + 'var', text);
+   last := Pos('procedure CallsignChangedInEditForm;' + LineEnding + 'var', text);
+   CheckTrue((first > 0) and (last > first), 'the load is found in uEditQSO.pas');
+   load := Copy(text, first, last - first);
+
+   CheckTrue(Pos('EditQSOSetText(FLD_NUMBERRECEIVED, ReceivedNumberTextOf(EditableQSORXData));', load) > 0,
+             'the received number is written through its rule');
+   CheckEquals(0, Pos('EditQSOSetInt(FLD_NUMBERRECEIVED', load),
+               'and never written only when present');
+   CheckEquals(0, Pos('NumberReceived <> -1', load), 'no "only when present" test on the number');
+   CheckTrue(Pos('EditQSOSetText(FLD_AGE,', load) > 0, 'Age is written on every load');
+   CheckTrue(Pos('EditQSOSetText(FLD_CHECK,', load) > 0, 'Check is written on every load');
+   CheckTrue(Pos('EditQSOOptionalNumberText(EditableQSORXData.Zone, DUMMYZONE)', load) > 0,
+             'the zone is written on every load');
+   CheckTrue(Pos('EditQSOSetText(FLD_PREFECTURE,', load) > 0, 'Prefecture is written on every load');
+   CheckTrue(Pos('EditQSOSetText(FLD_TENTENNUM,', load) > 0, 'Ten Ten is written on every load');
+   CheckEquals(0, Pos('EditQSOSetInt(FLD_AGE', load), 'no conditional Age write');
+   CheckEquals(0, Pos('EditQSOSetInt(FLD_CHECK', load), 'no conditional Check write');
+   CheckEquals(0, Pos('EditQSOSetInt(FLD_ZONE', load), 'no conditional zone write');
+   CheckEquals(0, Pos('EditQSOSetInt(FLD_PREFECTURE', load), 'no conditional Prefecture write');
+   CheckEquals(0, Pos('EditQSOSetInt(FLD_TENTENNUM', load), 'no conditional Ten Ten write');
+end;
+
 procedure TITURegionDisplayTests.RunAllTests;
 begin
    Test_TheRegionColumnFollowsQTH;
@@ -265,6 +331,7 @@ begin
    Test_TheReceivedNumberTextRule;
    Test_ABlankNumberWithARegionIsNotRefused;
    Test_ARRL10TotalsRowSaysRegions;
+   Test_EditQSOWritesEveryNumberBoxOnEveryLoad;
 end;
 
 end.

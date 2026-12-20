@@ -355,6 +355,14 @@ function  EditQSOReadITURegion(const aShown: byte; out aRegion: byte): boolean;
 // blanks are ignored.
 function EditedITURegion(const aText: string; out aRegion: byte): boolean;
 
+// A NUMBER BOX FOR A VALUE THE QSO MAY NOT HAVE (issue 475), pure: '' when
+// aValue is aNone (the record's "none" -- 0, DUMMYZONE, MAXBYTE, MAXWORD),
+// otherwise its digits. The load writes every such box through this on every
+// QSO, never only when a value is present: the form is reused, and a box left
+// unwritten kept the previous QSO's number, which the save then read back
+// into this one.
+function EditQSOOptionalNumberText(const aValue, aNone: integer): string;
+
 // THE ZONE BOX FOR THE QSO'S CONTEST -- TfrmEditQSO.ShowZoneBoxFor on the open
 // form (issue 298). A no-op when the form is not up.
 procedure EditQSOShowZoneBox(aContest: TContestBase);
@@ -921,6 +929,18 @@ begin
    else
       begin
       Result := False;
+      end;
+end;
+
+function EditQSOOptionalNumberText(const aValue, aNone: integer): string;
+begin
+   if aValue = aNone then
+      begin
+      Result := '';
+      end
+   else
+      begin
+      Result := IntToStr(aValue);
       end;
 end;
 

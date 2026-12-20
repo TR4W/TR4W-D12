@@ -435,15 +435,14 @@ begin
    EditQSOSetText(FLD_COMPUTERID, string(EditableQSORXData.ceComputerID));
    EditQSOSetInt(FLD_QSOPOINTS, EditableQSORXData.QSOPoints);
 
-   if EditableQSORXData.Age <> 0 then
-      begin
-      EditQSOSetInt(FLD_AGE, EditableQSORXData.Age);
-      end;
-
-   if EditableQSORXData.Check <> 0 then
-      begin
-      EditQSOSetInt(FLD_CHECK, EditableQSORXData.Check);
-      end;
+   (* EVERY NUMBER BOX IS WRITTEN ON EVERY LOAD, EMPTY FOR NONE (issue 475).
+     These were written only when the QSO had a value, and the form is hidden
+     and reused: the box kept the previous QSO's number, and the save read it
+     back as typed into THIS QSO. The rule is
+     uEditQSOForm.EditQSOOptionalNumberText; each save below reads an empty
+     box as the same "none" the load emptied it for. *)
+   EditQSOSetText(FLD_AGE,   EditQSOOptionalNumberText(EditableQSORXData.Age, 0));
+   EditQSOSetText(FLD_CHECK, EditQSOOptionalNumberText(EditableQSORXData.Check, 0));
 
    EditQSOSetText(FLD_CHAPTER, string(EditableQSORXData.Chapter));
    EditQSOSetText(FLD_CLASS,   string(EditableQSORXData.ceClass));
@@ -465,21 +464,16 @@ begin
 
    EditQSOSetInt(FLD_NUMBERSEND, EditableQSORXData.NumberSent);
 
-   (* A QSO THAT CARRIES AN ITU REGION SENT NO NUMBER (ARRL 10 Meter's
-     maritime mobile, 2026-12-16; interim until issue 468): the box is
-     EMPTIED, as the log grid's cell is, where it showed the parser's 0.
-     Written '' explicitly because the form is reused. The save reads an
-     empty box as "not typed" and keeps the loaded number (0), which the
-     contest's LoggedQSORefusal accepts. The rule is ReceivedNumberTextOf;
-     every QSO without a region is loaded exactly as before. *)
-   if EditableQSORXData.RcvdITURegion <> 0 then
-      begin
-      EditQSOSetText(FLD_NUMBERRECEIVED, ReceivedNumberTextOf(EditableQSORXData));
-      end
-   else if EditableQSORXData.NumberReceived <> -1 then
-      begin
-      EditQSOSetInt(FLD_NUMBERRECEIVED, EditableQSORXData.NumberReceived);
-      end;
+   (* THE RECEIVED NUMBER, WRITTEN ON EVERY LOAD (issue 475). The rule is
+     uContestBase.ReceivedNumberTextOf, which the log grid's cell asks too:
+     '' for a QSO with no number (-1) and for one that carries an ITU region
+     (ARRL 10 Meter's maritime mobile, interim until issue 468), the number
+     otherwise, 0 included. This box was written only when there was a
+     number, so a QSO with none kept the previous QSO's -- and the save read
+     that back as typed. The save reads an empty box as "not typed" and keeps
+     the loaded value (-1, or a region QSO's 0, which the contest's
+     LoggedQSORefusal accepts). *)
+   EditQSOSetText(FLD_NUMBERRECEIVED, ReceivedNumberTextOf(EditableQSORXData));
 
    EditQSOSetText(FLD_DXQTH,      string(EditableQSORXData.DXQTH));
    EditQSOSetText(FLD_DOMMULTQTH, string(EditableQSORXData.DomMultQTH));
@@ -498,9 +492,11 @@ begin
                      ReceivedYearTextOf(ContestIdentity(EditableQSORXData.ceContest).ReceivedYearKind,
                                         EditableQSORXData));
       end
-   else if EditableQSORXData.Zone <> DUMMYZONE then
+   else
       begin
-      EditQSOSetInt(FLD_ZONE, EditableQSORXData.Zone);
+      (* Empty for none (issue 475); the save turns an empty box back into
+         DUMMYZONE. *)
+      EditQSOSetText(FLD_ZONE, EditQSOOptionalNumberText(EditableQSORXData.Zone, DUMMYZONE));
       end;
 
    EditQSOSetText(FLD_NAME,      string(EditableQSORXData.Name));
@@ -508,15 +504,10 @@ begin
    EditQSOSetText(FLD_POWER,     string(EditableQSORXData.Power));
    EditQSOSetText(FLD_PRECEDENCE, string(EditableQSORXData.Precedence));
 
-   if EditableQSORXData.Prefecture <> MAXBYTE then
-      begin
-      EditQSOSetInt(FLD_PREFECTURE, EditableQSORXData.Prefecture);
-      end;
-
-   if EditableQSORXData.TenTenNum <> MAXWORD then
-      begin
-      EditQSOSetInt(FLD_TENTENNUM, EditableQSORXData.TenTenNum);
-      end;
+   (* Empty for none (issue 475); the save keeps the loaded value for an
+      empty box. *)
+   EditQSOSetText(FLD_PREFECTURE, EditQSOOptionalNumberText(EditableQSORXData.Prefecture, MAXBYTE));
+   EditQSOSetText(FLD_TENTENNUM,  EditQSOOptionalNumberText(EditableQSORXData.TenTenNum, MAXWORD));
 
    (* THE ITU REGION, in the Contest Specific group (2026-12-16): its own
      field, never the Prefix or the number. Set both ways: the form is
