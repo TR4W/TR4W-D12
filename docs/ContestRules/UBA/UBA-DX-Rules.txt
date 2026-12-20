@@ -1,0 +1,177 @@
+UBA DX Contest Rules (CW and SSB)
+
+Source: https://www.uba.be/en/hf/contest-rules/uba-dx-contest
+Fetched: 2026-12-20
+WA7BNM ID: 261 CW, 235 SSB
+Cabrillo Name: UBA-DX-CW, UBA-DX-SSB
+ADIF Name: UBA-DX-CW, UBA-DX-SSB
+
+UBA DX Contest 2027
+The UBA has the honour to announce that this contest will be challenged under the Patronage of the EC Commission, responsible for Communication, Information and Culture.
+The 39th EUROPEAN UNION TROPHY will be awarded to the highest scoring Single Operator High Power and the Single Operator Low Power EU member station from both the CW and SSB competition.
+Upload your log to https://contestupload.uba.be/
+With regard to participation in activities of a competitive nature (contests, ARDF competitions, obtaining awards, etc.), the UBA Governing Body has decided that the UBA will axe the measures taken by various IARU sister associations and regular sports organisations. This means that, until further notice, radio amateurs from the Russian Federation and Belarus will be excluded from participation.
+The IARU stipulates that politics and radio amateurism should not be out of sync. The UBA's decision to exclude Russians and Belarusians from competitive activities organised by it is rooted in the fact that we judged that the issue is a moral one and not political.
+QSOs with the Russian Federation and Belarus therefore count for 0 QSO points and 0 points for multipliers.
+The deadline for submitting logs is 83 hours.
+For SSB 3 February 23:59 UTC
+For CW 3 March 23:59 UTC
+You must upload your log via this link:https://contestupload.uba.be/
+1 - Purpose
+To contact as many Belgian and other amateurs as possible and to provide a way to work the Belgian awards.
+2 - Periods
+- SSB - January 30 - January 31, 2026 (starts every year on the last Saturday of January).
+- CW - February 27 - February 28, 2026 (starts every year on the last Saturday of February).
+From 13:00 UTC on Saturday to 13:00 UTC on Sunday.
+3 - Categories
+Stations with QTH in Belgium
+- AH - Single Operator 6 hours High Power All Bands. (HAREC),
+- AL - Single Operator 6 hours Low Power All Bands. (HAREC and ON2),
+- BH - Single Operator 12 hours High Power All Bands (HAREC),
+- BL - Single Operator 12 hours Low Power All Bands (HAREC and ON2),
+- CH - Single Operator 24 hours High Power All Bands (HAREC),
+- CL - Single Operator 24 hours Low Power All Bands (HAREC and ON2),
+- D - Multi Operator All Bands,
+- E - Single Operator QRP All Bands. (Maximum 18 hours of operation) (HAREC, ON2, ON3),
+- BASE - Single Operator Basic License 24 hours (Restricted to ON3 stations operated by a holder of a Basic License),
+- F - SWL (ONL) All Bands (Rules under item 12).
+Stations with QTH outside Belgium
+- A10HP - Single Operator 10 meter High Power (24 hours of operation allowed),
+- A10LP - Single Operator 10 meter Low Power (24 hours of operation allowed),
+- A15HP - Single Operator 15 meter High Power (24 hours of operation allowed),
+- A15LP - Single Operator 15 meter Low Power (24 hours of operation allowed),
+- A20HP - Single Operator 20 meter High Power (24 hours of operation allowed),
+- A20LP - Single Operator 20 meter Low Power (24 hours of operation allowed),
+- A40HP - Single Operator 40 meter High Power (24 hours of operation allowed),
+- A40LP - Single Operator 40 meter Low Power (24 hours of operation allowed),
+- A80HP - Single Operator 80 meter High Power (24 hours of operation allowed),
+- A80LP - Single Operator 80 meter Low Power (24 hours of operation allowed),
+- CHP - Single Operator High Power All Bands (24 hours of operation allowed),
+- CLP - Single Operator Low Power All Bands (24 hours of operation allowed),
+- D - Multi Operator All Bands,
+- E - Single Operator QRP All Bands (Maximum 18 hours of operation),
+- F - SWL All Bands (Rules under item 12).
+Remarks:
+- Stations wishing to participate in a single band category, but who also made some QSO's on other bands are required to send in all their QSO's in a single logfile. Make sure that the Cabrillo header reflects the correct single band category.
+- Stations in category D are limited by the "10 minute" rule. A run station must stay at least 10 minutes on a band before changing bands. The starting time will be determined by the first QSO made on that particular band. The use of a multiplier-station however is allowed, but only to work multipliers on a different band.
+- High Power more than 100 Watts output.
+- Low Power maximum 100 Watts output.
+- QRP SSB maximum 10 Watts output, CW maximum 5 Watts output.
+- Contest Online ScoreBoard
+4 - Bands
+Bands to be used: 80, 40, 20, 15 and 10 meters. The IARU band plan and the IARU Contest prefered frequencies.
+WARNING: Failure to comply with the bandplan may result in disqualification
+5 - Contest call and exchange
+CW "TEST UBA" - SSB "CQ UBA".
+Exchange:
+- Stations on Belgian territory: RS(T) + serial number starting with 001 + the abbreviation of the UBA section (e.g. 59001 ACC). The section is an integral part of the report and must be mentioned in the log. Stations which are not members of the UBA use XXX. National UBA stations (ON4UBA, ON4DIG and ON4YLC) use UBA as their section.
+- Stations with QTH outside of Belgium: RS(T) + serial number starting from 001.
+6 - Scoring
+Stations with QTH in Belgium
+- A QSO with a Belgian station 1 point,
+- A QSO with a station in one of the DXCC countries of the European Union at the time of the contest 2 points.
+- All other QSO's 3 points.
+Stations with QTH outside Belgium
+- A QSO with a Belgian station 10 points,
+- A QSO with a station in one of the DXCC countries of the European Union at the time of the contest 3 points.
+- All other QSO's 1 point.
+An additional bonus will be given to stations outside Belgium depending on the percentage of QSO s with Belgium on your total valid QSO's. Example: 50 QSO's with Belgium (500 QSO points) on a total of 320 QSO's means 15.6 % of QSO's with Belgium and will give you (15,6 % of 500 Belgian QSO points) an extra of 78 QSO points on your total QSO points. This calculation will be done after the log checking.
+7 - Multipliers
+Stations with QTH in Belgium
+- All DXCC countries once on each band.
+- All UBA sections once on each band. XXX used by non-UBA members does NOT count as a multiplier
+Stations with QTH outside Belgium
+Once on each band.
+- All UBA sections. XXX used by non-UBA members does NOT count as a multiplier.
+- All Belgian prefixes such as ON(x), OOn, OPn, OQn, ORn, OSn, OTn (x1-9)(n 0-9)
+- The DXCC countries of the European Union at the time of the contest: 5B, 9A, 9H, CT, CT3, CU, DL, EA, EA6, EA8, EI, ES, F, FG, FM, FR, FY, HA, I, IS, LX, LY, LZ, OE, OH, OH0, OJ0, OK, OM, OZ, PA, S5, SM, SP, SV, SV5, SV9, SV/A, TK, YL and YO.
+Remark: A QSO with a Belgian station can give you 2 multipliers (UBA section and prefix). Multipliers count once on each band.
+8 - Final Score
+Total QSO points (from all bands) times the total number of multiplier points (from all bands).
+9 - Special Conditions
+- The use of DX-Cluster facilities is permitted. It is recommended that you use the DX-Cluster system in a decent way. This means to point out DX stations, new multipliers and propagation in challenging bands. It is not recommended to spot your favourite ON or other stations with the purpose of generating advantages for these stations. This kind of "friendly spotting" will only result in a bad reputation for yourself and for the spotted station.
+- Remote stations need to combine RX and TX facilities in one station. Remote receivers may only be used if they are located in your own dxcc country, or for large countries in your own state or province.
+10 - Logs
+All logs must be submitted in CABRILLO format. No paper logs are accepted anymore! A Cabrillo webapplication is available on the website of WA7BNM. If you use this method for your log, you still need to upload it yourself.
+Upload your log to https://contestupload.uba.be/
+The logs must be sent no later than 83 hours. after the contest. The final submission deadline is February 3, 2027, 23:59 UTC for SSB and March 3, 2027, 23:59 UTC for CW.
+If you have any questions regarding the contest, please contact the contest manager at contest@uba.be.
+Pictures may be send to the contestmanager at contest@uba.be.
+The confirmation of receipt you receive does not mean that your log is valid; it only means it has been received. If we encounter any problems with your log, we will contact you.
+The received logs will be published on the UBA website. A link will be provided in the confirmation of receipt. Publishing is a manual process, so please be patient and do not resend your log immediately unless you have made corrections. The last log received will be taken into account.
+Logs where the category is not clear will be placed in the highest category, which is MULTIOPERATOR. Incomplete logs will be used as "Check logs".
+**Important remarks:**
+ON stations: Do not forget to include your time category in the header of your Cabrillo file. CATEGORY-TIME: 6, 12 or 24-HOURS.
+All participants:
+The following lines must be included in the header of your Cabrillo file;
+MODE: SSB or CW
+EMAIL: your email address
+You must upload your log via this link: https://contestupload.uba.be/
+Contestsoftware that supports the UBA Contest.
+Always use the latest version of your logging software.
+N1MM Logger (freeware).
+SD from EI5DI (freeware)
+UCXLog from DL7UCX (freeware)
+QARTest from IK3QAR (freeware)
+GenLog from W3KM (freeware)
+DxLog from from 9A5K (freeware)
+Here are examples of a correct log format.
+Most logging programmes will put your log in the right format, but in any case, check it again with a text editor such as notepad.
+Cabrillo examples txt(7.22 KB)
+For the Belgian participants.
+What does your cabrillo look like?
+Heading of your cabrillo
+START-OF-LOG: 3.0
+CREATED-BY: QARTest 13.1.2
+CONTEST: UBA-DX-CW
+CALLSIGN: ON9TT
+CATEGORY-OPERATOR: SINGLE-OP
+CATEGORY-TRANSMITTER: ONE
+CATEGORY-ASSISTED: ASSISTED
+CATEGORY-MODE: CW
+CATEGORY-BAND: ALL
+CATEGORY-POWER: LOW
+CATEGORY-TIME: 6-HOURS, 12-HOURS of 24-HOURS Be sure not to forget to fill this in
+The log itself
+FAULT
+QSO: 28010 CW 2023-02-25 1302 ON9TT 599 001 ??? OP4K 599 003 ACC
+QSO: 28023 CW 2023-02-25 1311 ON9TT 599 002 ??? SV1BJW 599 012
+CORRECT
+QSO: 28010 CW 2023-02-25 1302 ON9TT 599 001 ACC OP4K 599 003 ACC
+QSO: 28023 CW 2023-02-25 1311 ON9TT 599 002 ACC SV1BJW 599 012
+11 - Special SWL Rules
+- Only stations taking part in the Contest may be logged for scoring purposes.
+- Logs should show in columns: Time (UTC), call sign of "Station Heard", complete exchange sent by this station, call sign of station being worked and a RS(T) report on "Station Heard" at SWLs QTH. If both sides of a contest contact are heard they may be claimed as separate stations and the call signs have to appear in the "Station Heard" column.
+- A station may only appear once per band as station heard. In the column "Station Worked" the same station may not be logged more than 10 times per band.
+- Please use the freeware program SWL_dqr_Log from SP7DQR. This program can be downloaded from http://sp7dqr.pl/en/contests.php.
+- SWL's must sent their log via email to the contestmanager.
+12 - Prizes and Contest certificates
+- Belgian winners receive a trophy if a relevant number of QSOs is made. Only UBA members can claim a trophy.
+- Certificates will be mailed.
+- The European Union Trophies goes to the European Union operator in the Single Operator class (A, C or E) high power and low power depending on who scores the most points of both the CW and the SSB Contest.
+13 - Penalties and Disqualification
+Penalties:
+- QSO’s with incomplete or incorrect exchanges will count for zero points, but no additional penalty will be applied.
+- QSO's that are not in the log of the other station will count for zero points, but no additional penalty will be applied.
+Disqualification:
+- For cheating, imaginary logging and clear, repetitive and intentional violation of the contest rules.
+- For continuous or repetitive violation or total negation of the IARU band plan.
+14 - By submitting your log for the UBA Contest you agree that:
+- You have read and understood the regulations and agree to be bound by them,
+- You have operated your station according to the radio regulations valid in your country for your licence,
+- All actions and decisions of the Contest Committee are official and final.
+UBA Sections
+AAA CLR HCC MTT OST TOR
+ACC CPN HOB MWV PHI TRA
+ALT CRD HRT NBT RAC TRC
+ARA DNZ IPR NLB RAF TWS
+ARC DRC KSD NMR RAM UBA
+ATH DST KTK NNV RAT VHF
+ATO EKO LGE NOK RBO WLD
+BDX ERA LIR NOL RCA WRA
+BLW GBN LLV OBR RCN WRC
+BRC GBX LUS ODE REM WTO
+BSE GDV LVN ONZ RST XXX
+BTS GNT MCL ORA RSX ZLB
+BXE GTM MLB OSA SNW ZLZ
+CDZ HAC MNS OSB TLS ZTM

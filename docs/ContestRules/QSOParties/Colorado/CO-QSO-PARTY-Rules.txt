@@ -1,0 +1,63 @@
+Colorado QSO Party Rules
+
+Source: https://coloradoqsoparty.org/getting-started/rules/
+Fetched: 2026-12-20
+WA7BNM ID: 431 (https://www.contestcalendar.com/contestdetails.php?ref=431)
+Cabrillo Name: COQP
+ADIF Name: CO-QSO-PARTY
+
+Colorado QSO Party 2026 Rules
+Note: The following rules were revised as of August 24, 2026: Rule 7 (Entry Categories); Rule 12 (scoring mixed entries), Rule 15 (Awards) (County line operation).
+Hosted by
+Grand Mesa Contesters of Colorado
+- Colorado QSO Party Objectives. To encourage amateur radio stations outside the State of Colorado to work as many Colorado stations and Colorado counties as possible, and Colorado stations to work as many amateur radio stations as possible.
+- New Schedule. Commencing with the 2026 event and moving forward, the event will be held on the second Saturday in September each year.
+- Date. Saturday, September 12, 2026.
+- Hours of Operation. 14:00 UTC Saturday through 03:59 UTC Sunday.
+- Bands. 80, 40, 20, 15, 10, 6, and 2 meters.
+- Modes. CW and Phone (SSB, AM, FM). Digital modes are not permitted.
+- Entry Categories.
+- Operator Category (applies to every entry): Every entry is either Single-Operator or Multi-Operator.
+- Single-Operator: one person performs all operating, logging, and spotting.
+- Multi-Operator: two or more operators at one station. Because only one transmitter may be on the air at a time (see Rule 15), this is a single signal (multi-single) operation — well suited to mentoring a newer operator.
+- In-State (Colorado) Stations:
+- Fixed station: CW, Phone, or Mixed (QRP, Low Power, High Power)
+- Mobile: CW, Phone, or Mixed (Low Power)
+- Portable: CW, Phone, or Mixed (QRP, Low Power)
+- Out-of-State Stations: Entries are categorized by mode (CW, Phone, or Mixed) and by power (QRP, Low Power, or High Power). Out-of-state stations may operate fixed, mobile, or portable, but are not classified separately by station type.
+- Power Limits. QRP: 5 watts or less. Low Power: 100 watts or less. High Power: greater than 100 watts. Mobile and Portable categories may not use High Power.
+- Fixed Station. All operations are from a fixed location.
+- Mobile. Mobile means operating in or on a movable vehicle, independent of all commercial power sources, and able to travel at any time without having to disconnect any wiring or change any antennas in order to move to another location.
+- Portable. Portable is a station operated from one or more temporary locations using antennas brought to the location by the operator(s). The station must be able to be moved (setup, torn down, relocated, re-setup) in a reasonable period of time. You may operate portable from your home county but not from your home.
+- The station, mode, and power categories above are the Single-Operator award categories. Multi-Operator entries compete in a separate Multi-Operator category (see Rule 13 and the Awards page).
+- Exchange. Colorado stations send RST plus the 3-character Colorado county abbreviation. Stations outside Colorado send RST plus their State, Canadian Province or Territory, or “DX” 2-character abbreviation.
+- QSO Points. Two points are awarded for each valid QSO between a Colorado station and any other station.
+- Multipliers. Multipliers are per mode, not per band.
+- Colorado Stations: One multiplier per mode is awarded for each Colorado county, U.S. state, Canadian province or territory, and one DX multiplier if any DX station is worked. Maximum multipliers per mode: 128.
+- Stations Outside Colorado: One multiplier per mode for each Colorado county worked. Maximum multipliers per mode: 64.
+- Bonus Points. Colorado Mobile and Portable stations shall receive a 500-point bonus for each Colorado county activated, with at least 15 QSOs per county required to earn the bonus.
+- Final Score. Final score equals the total number of QSO points (not counting any bonus points) times the total number of multipliers. Any bonus points are then added to that product. For mixed entries, QSO points and multipliers from both modes are combined into a single total before multiplying; CW and Phone are not scored separately. Multipliers remain per mode (Rule 10), so a county worked on both CW and Phone counts as two multipliers.
+- Awards. Plaques will be awarded to the top Single-Operator finisher in each category, Multi-Operator entries are recognized separately: every Multi-Operator entrant receives a Certiificate of Achievement, and a plaque is awarded to the top Multi-Operator station in Colorado and the top Multi-Operator outside Colorado. Additional awards include “Top Score – Colorado Station”, “Top Score – Out-of-State Station”, “Most Counties Activated”, “Most Counties Worked by an Out-of-State Station”.
+- Best Practices.
+- Avoid calling CQ if the frequency is in use.
+- Follow the WWROF Contester’s Code of Ethics.
+- Be sure to identify your station frequently, no fewer than every 3 QSOs.
+- CW operators should slow down to respond to stations sending at slower speeds.
+- Miscellaneous.
+- Spotting and assisted operation, including self-spotting, are permitted.
+- Only one transmitter may be on the air at a time.
+- QSOs must include at least one Colorado station.
+- Cross mode, cross band, repeater, and satellite QSOs will not count.
+- County-line operation. A station may operate from a location on one or more county lines and hand out each of those counties, provided the station is within 500 feet of each county line claimed and all equipment and antennas are within a circle no more than 1,000 feet in diameter. Two or more counties may be claimed. Send the counties as a single compound exchange (for example, ELP/TEL, BEN/KIO/PRO where more counties meet). County-line contacts count as multiple QSOs for both stations: each county is logged as its own entry and counts as a separate QSO and, potentially, a separate multiplier for each station. Contest loggers that support the compound exchange create the separate entries automatically.
+- Duplicate QSOs (i.e., same call, band, mode, and Colorado county) and QSOs with incorrect calls or exchanges shall not be counted, but no additional penalty will be assessed.
+- The States of Alaska and Hawaii shall count only as state multipliers.
+- The District of Columbia counts as Maryland.
+- Neither the USA nor Canada counts as DX.
+- Suggested frequencies:
+- CW: 3555, 7055, 14055, 21055, and 28055.
+- SSB: 3850, 7180, 14280, 21380, and 28380.
+- 6m: 50.125 MHz for SSB and 52.525 MHz for FM
+- 2m: 146.52 MHz FM
+- in accordance with the band plan for 2m and 6m.
+- Logs must be submitted in Cabrillo format within 7 days of the event, September 19, 2026, at 23:59 UTC at https://coqp.contesting.com/coqpsubmitlog.php.
+- Any disputes will be resolved by a committee established by the host (GMCC) and that committee’s decision shall be final and binding.
