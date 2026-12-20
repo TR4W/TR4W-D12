@@ -3555,7 +3555,10 @@ begin
                             [missing.Count, LogStoreFileName, missing.Sample]);
    if logger <> nil then
       begin
-      logger.Warn('[LogStore] validity check: %s', [aReport]);
+      (* The log stays in English whatever language the operator chose; the
+        localized sentence is for the screen (aReport), not for support. *)
+      logger.Warn('[LogStore] validity check: %d QSO(s) in %s have no exchange id, for example %s',
+                  [missing.Count, LogStoreFileName, missing.Sample]);
       end;
 end;
 
