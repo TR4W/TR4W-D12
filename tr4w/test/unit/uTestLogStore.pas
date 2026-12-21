@@ -1996,7 +1996,11 @@ begin
       LogStoreFailureNotice := @CountNotice;
       GNotices := 0;
       GLastNotice := '';
+      CheckEquals('', LogStoreFailureReason, 'no failure to name before the open');
       CheckFalse(LogStoreEnsureOpen, 'the damaged log is not opened');
+      (* Startup stops on this reason (issue 313). *)
+      CheckTrue(Pos(': ', LogStoreFailureReason) > 1,
+                'the kind of failure and its message: ' + LogStoreFailureReason);
       CheckFalse(LogStoreIsUsable, 'the store stands down');
       CheckFalse(LogStoreIsReadOnly, 'NOT read-only: a damaged log is not read on');
       CheckEquals(1, GNotices, 'the operator is told, once');

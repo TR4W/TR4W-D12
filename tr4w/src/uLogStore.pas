@@ -548,6 +548,11 @@ function LogStoreRepository: TLogRepository;
 
 function LogStoreIsUsable: boolean;
 
+(* Why the store stood down, as 'EClass: message'; '' while it has not. Startup
+  asks this after opening the log, to stop on the cause instead of on what is
+  missing because the log was never read (issue 313). *)
+function LogStoreFailureReason: string;
+
 procedure LogStoreStartExternalDelivery;
 
 (* RESEND QSOs TO ONE EXTERNAL LOGGER (issue 356). Main thread. Queues, to the
@@ -1163,6 +1168,9 @@ var
      log line rather than one per QSO for the rest of a contest. *)
    GDisabled: boolean = False;
 
+   (* LogStoreFailureReason. Set with GDisabled. *)
+   GDisabledReason: string = '';
+
    GTriedToOpen: boolean = False;
 
    (* THE OPERATOR CHOSE "OPEN READ-ONLY" FOR A LOCKED LOG (LogStoreIsReadOnly).
@@ -1241,6 +1249,11 @@ begin
    Result := (not GDisabled) and (GRepository <> nil);
 end;
 
+function LogStoreFailureReason: string;
+begin
+   Result := GDisabledReason;
+end;
+
 type
    (* One named type, so the held list can be taken by assignment. *)
    TFailureNoticeList = array of RawByteString;
@@ -1309,6 +1322,7 @@ end;
 procedure LogStoreForgetFailureForTests;
 begin
    GDisabled := False;
+   GDisabledReason := '';
    GTriedToOpen := False;
    GReadOnly := False;
    GReadOnlyRefusalShown := False;
@@ -1965,6 +1979,7 @@ begin
    if not GDisabled then
       begin
       GDisabled := True;
+      GDisabledReason := string(E.ClassName) + ': ' + string(E.Message);
       if logger <> nil then
          begin
          logger.Error('[LogStore] THE LOG IS NOT BEING WRITTEN. Failure in %s: ' +
@@ -2845,6 +2860,7 @@ begin
    FreeAndNil(GRepository);
    FreeAndNil(GDatabase);
    GDisabled := True;
+   GDisabledReason := 'the old log was not imported: ' + aReason;
    if logger <> nil then
       begin
       logger.Error('[LogStore] the old log %s was not imported, and no log was ' +

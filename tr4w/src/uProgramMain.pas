@@ -1234,6 +1234,44 @@ begin
 end;
 
 
+(* A LOG THAT WOULD NOT OPEN IS THE FAILURE TO REPORT (issue 313).
+
+  Startup used to go on without it. The callsign is in the log, so the next
+  check said "No callsign specified!!" and ended with exit code 0: a script that
+  ran /EXPORT on a full disk was told it had worked, and no file was written.
+
+  A HEADLESS RUN ENDS HERE, ALWAYS, with 2, the code of an operation that
+  failed. Every headless mode works on this log, and a station whose settings
+  hold a callsign would pass the check below and export a log never read.
+
+  AN OPERATOR HAS JUST BEEN TOLD, with the file and the reason (the store's own
+  notice). With a callsign the program starts, as before, to look around. With
+  none it cannot, and it ends without a second, wrong, message. *)
+procedure StopIfTheLogDidNotOpen;
+var
+   reason, said: string;
+begin
+   reason := LogStoreFailureReason;
+   if reason = '' then
+      begin
+      Exit;
+      end;
+   said := 'the contest log ' +
+           LogDatabaseFileName(CharBufferText(TR4W_LOG_FILENAME)) +
+           ' could not be opened: ' + reason;
+   if tSilentExport then
+      begin
+      logger.Error('[Startup] FAILED: %s', [said]);
+      EarlyTrace('[Startup] FAILED: ' + said);
+      Halt(2);
+      end;
+   if Settings.My.Call = '' then
+      begin
+      logger.Error('[Startup] TR4W cannot start: %s', [said]);
+      Halt(1);
+      end;
+end;
+
 (* DOES THIS CONTEST ALREADY HAVE A DATABASE?
 
   Called after the .cfg is read, because until then the log file name is not
@@ -2741,6 +2779,7 @@ begin
      configured; that is the entire reason this exists. *)
   logger.Info('[Startup] the log applied %d contest setting(s)',
               [LogStoreApplyContestConfig]);
+  StopIfTheLogDidNotOpen;
 
   (* NOW the configuration is complete, so now it is checked.
 

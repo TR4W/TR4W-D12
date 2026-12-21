@@ -9,7 +9,9 @@
 #     downloaded, so a run does not depend on the network or on today's data;
 #   * passes --unattended, so TR4W exits rather than ask a question;
 #   * passes --settings pointing under build-out, never at the real settings;
-#   * ends the process when the time limit runs out, and says so (exit 124).
+#   * ends the process when the time limit runs out, and says so (exit 124);
+#   * on a failure, prints what the program itself said about it. TR4W has no
+#     console, so without this the caller sees a number and no reason.
 #
 # It starts the program itself, so no shell rewrites the arguments.
 #
@@ -81,4 +83,13 @@ if (-not $process.WaitForExit($TimeoutSeconds * 1000)) {
 }
 
 Write-Output "Run-Headless: exit $($process.ExitCode)"
+if ($process.ExitCode -ne 0) {
+   # tr4w-early.log is in the working directory (uAppPaths.LogDir); its lines
+   # carry the process id, so another run's are never shown.
+   $early = Join-Path $WorkingDirectory 'tr4w-early.log'
+   if (Test-Path $early) {
+      Get-Content -Encoding UTF8 $early -Tail 200 |
+         Where-Object { $_ -match "\bpid $($process.Id)\b" }
+   }
+}
 exit $process.ExitCode

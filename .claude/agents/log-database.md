@@ -1267,11 +1267,15 @@ Every migration, not one schema's. Definition and the case-by-case list:
   writes one backup per set into `tr4w/test/corpus/settings/backup/`
   (`--settings` moves `BackupDir`); `corpus-lib.sh`'s
   `corpus_clear_upgrade_backups` empties it at each run's start and
-  `.gitignore` lists it. Do NOT skip the backup to tidy a run. **A REFUSED
-  headless upgrade EXITS 0** (measured: `/EXPORT`, backup folder a file --
-  Error lines, log byte-identical, no artifact written). That is every
-  failed store open under `/EXPORT`, not this feature's; open for the
-  startup owner.
+  `.gitignore` lists it. Do NOT skip the backup to tidy a run. A refused
+  headless upgrade used to EXIT 0, as did every failed store open under
+  `/EXPORT`. **Fixed 2026-12-21 (#313):** `Disable` and `StandDownForOldLog`
+  keep the cause (`LogStoreFailureReason`), and `uProgramMain` asks it right
+  after `LogStoreApplyContestConfig` (`StopIfTheLogDidNotOpen`). Every headless
+  mode then ends with 2, naming the file and the cause; an operator start with
+  no callsign ends (the store's notice already said why), instead of reporting
+  "No callsign specified!!". Checked by `tr4w/test/Test-ExportLogWillNotOpen.ps1`
+  (a folder at `<log>.db-wal` makes the open fail; not in any gate).
 - **The failure pin is a ROLLBACK-JOURNAL copy** (`journal_mode = DELETE`
   first): the fixture is WAL, on which `ApplyPragmas` changes no header
   byte, so an MD5 over it could not see the order. Mutation-tested: the
