@@ -108,3 +108,10 @@ window opens, `rx.get_data` polling and the whole script taken (NOT the version 
 engine sends it only while the link is Down); the pane is a TPaintBox, so its text is
 screenshot + OCR, REPORT ONLY (OCR does read it). FAILS on exe 2c68485b: the saved fldigi
 port is ignored at startup (see `fldigi.md`); on 7362 the RX path passed (20261213T191155-c88fe6).
+
+`full-disk` (2026-12-21, issue 311; opt-in: it runs only when named): TR4W on a 96 MB virtual disk
+filled to the last byte. `run_suite.py` attaches the disk over ssh before the case and always detaches
+and deletes it after; if a run was killed, `python tools/gui_test/full_disk_volume.py --cleanup`.
+Traps: `tr4w.log` is on the full disk too, so a MISSING line proves nothing; an exit code 2 from a
+headless `/EXPORT` is also what a missing `CTY.DAT` gives, so check that the run got as far as the log; a
+dialog closes some time after its button, so do not press it again at once.

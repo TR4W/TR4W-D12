@@ -11,7 +11,7 @@ from window_capture import capture_window
 from evidence import preserve_build
 
 
-def launch(root, run_name="pilot-001", contest="practice.db", fresh_install=False, extra_args=(), lang="en"):
+def launch(root, run_name="pilot-001", contest="practice.db", fresh_install=False, extra_args=(), lang="en", run_dir=None):
    """Start the snapshot exe in the run folder, scoped to its own PID.
 
    fresh_install: the brand-new-install condition -- the settings file named on
@@ -25,9 +25,12 @@ def launch(root, run_name="pilot-001", contest="practice.db", fresh_install=Fals
 
    lang: the --lang switch, English by default so every driver reads English
    captions. None leaves the switch off, so the stored Display.Language (or
-   the OS) decides -- for a start that judges whether that setting is in force."""
+   the OS) decides -- for a start that judges whether that setting is in force.
+
+   run_dir: the working and settings folder when it is NOT root/runs/run_name (the
+   full-disk case, on its own volume). The owned-process record stays under root."""
    root = Path(root).resolve()
-   run = root / "runs" / run_name
+   run = Path(run_dir) if run_dir else root / "runs" / run_name
    exe = root / "app" / "tr4w_fpc.exe"
    preserve_build(exe, root / "evidence")
    settings = run / "tr4w.json"

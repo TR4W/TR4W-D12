@@ -12,6 +12,7 @@ import zipfile
 from stage_main_build import DEFAULT_EXE, GUEST_PYTHON, stage
 from vm_run import remote, ps_quote
 from fixture_data import snapshot_corpus_log
+import full_disk_volume
 
 
 CASES = {
@@ -112,6 +113,10 @@ CASES = {
    "myparks-edit": "bench-myparks-edit",
    "myparks-stored": "bench-myparks-stored",
    "myparks-nolist": "bench-myparks-nolist",
+   # Issue 311: the log, exports, settings and backup on a 96 MB virtual disk
+   # filled to the last byte (bench_full_disk.py, full_disk_volume.py). Makes
+   # and removes that disk with diskpart on the guest, so opt-in.
+   "full-disk": "bench-full-disk",
    # Special calls (bench_specialcalls.py), on the seed's CW Open log with a
    # mock cluster on 127.0.0.1. -dark changes the guest's window colours for
    # the run and puts them back, so both are opt-in.
@@ -196,7 +201,7 @@ K4_SETTINGS = "tr4w-k4.json"
 # of the default run.
 OPT_IN_CASES = {"wizard-download", "wizard-callbook", "wizard-keyer", "wizard-extras-secret",
    "enter-k4-cq", "enter-k4-sp", "enter-k4-escape", "enter-k4-autosend", "enter-k4-txon",
-   "backup-mult-slides",
+   "backup-mult-slides", "full-disk",
    "parks-list", "parks-create", "parks-state", "parks-nolist", "parks-prefill", "special-light", "special-dark", "special-leftover",
    "special-follow", "station-names", "myparks-look", "myparks-edit", "myparks-stored", "myparks-nolist"}
 # The public cluster list the DX cluster pickers read. On Windows it is found
@@ -382,7 +387,14 @@ def main():
                prepare(args, root, fixture_root, run_name, fixture_root + "\\" + ENTER_CONTEST_DB)
             else:
                prepare(args, root, fixture_root, run_name, databases[0])
-            result = run_case(args, root, run_name, case, output)
+            if case == "full-disk":
+               try:
+                  print(full_disk_volume.attach(args.host), flush=True)
+                  result = run_case(args, root, run_name, case, output)
+               finally:
+                  print("test volume: " + full_disk_volume.detach(args.host), flush=True)
+            else:
+               result = run_case(args, root, run_name, case, output)
          except Exception as error:
             result = {"case": case, "status": "ERROR", "reason": str(error)}
          summary["cases"].append(result)

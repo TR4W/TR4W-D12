@@ -27,6 +27,8 @@ SCENARIOS = (
    # Special calls: Preferences list, band map, cluster console (bench_specialcalls.py).
    "bench-special-light", "bench-special-dark", "bench-special-leftover", "bench-special-follow",
    "bench-fldigi-rx",
+   # Issue 311: a volume filled to the last byte (bench_full_disk.py).
+   "bench-full-disk",
    "bench-search-regression", "bench-locked-regression",
    "bench-switch-regression",
    "bench-import-regression",

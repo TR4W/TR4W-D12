@@ -52,6 +52,10 @@ def run(root, run_name, phase):
       # Creates its own ARRL 10 log and reopens it (bench_arrl10.py).
       from bench_arrl10 import run as run_arrl10
       return run_arrl10(root, run_name, output, journal, phase)
+   if phase == "bench-full-disk":
+      # On the virtual disk run_suite attached; launches itself (bench_full_disk.py).
+      from bench_full_disk import run as run_full_disk
+      return run_full_disk(root, run_name, output, journal, phase)
    if phase == "bench-fldigi-rx":
       # Starts the stand-in fldigi, then launches itself (bench_fldigi.py).
       from bench_fldigi import run as run_fldigi

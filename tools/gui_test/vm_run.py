@@ -82,6 +82,7 @@ def main():
        str(source / "bench_county_host.py"),
        str(source / "bench_parks398.py"), str(source / "bench_prefs_parks.py"), str(source / "bench_specialcalls.py"),
        str(source / "bench_pending.py"),
+       str(source / "bench_full_disk.py"), str(source / "full_disk_volume.py"),
        str(source / "bench_setup_wizard.py"),
        # Capture-only modules (slide screenshots), not regression cases.
        str(source / "bench_wfd_slides.py"), str(source / "bench_upgrade_slides.py"),
