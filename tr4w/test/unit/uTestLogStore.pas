@@ -172,6 +172,7 @@ implementation
 uses
    SysUtils, utils_text, uLogStore, uLogDatabase, uLogRepository,
    uLogBinaryFile, uLogSource,
+   uBackupCopier, (* TBackupCopyFailure -- a periodic backup's short reason *)
    uLogSchema,  (* LOG_OFF_CONTEST_BACKFILL_KEY -- the .TRW import's stamp mark *)
    sqldb,      (* TSQLQuery -- ScalarFromFile and ReadContestRow *)
    uLogNote,   (* SetNoteText -- a NOTE record, as MainUnit's note command makes *)
@@ -819,8 +820,9 @@ end;
 procedure TLogStoreTests.TestAPeriodicBackupGoesToTheFolderItIsGiven;
 var
    saved: TStringList;
-   path, secondPath, report, contestFiles: string;
+   path, secondPath, missingPath, report, contestFiles: string;
    ok: boolean;
+   failure: TBackupCopyFailure;
 begin
    BeginTest('the periodic backup is written to the folder it is given, never beside the log');
 
@@ -830,8 +832,9 @@ begin
       CheckTrue(LogStoreEnsureOpen, 'the open migrates the log');
       contestFiles := FilesIn(FDir);
 
-      ok := LogStoreBackupPeriodic(ScratchBackupDir, path, report);
+      ok := LogStoreBackupPeriodic(ScratchBackupDir, path, report, failure);
       CheckTrue(ok, 'the periodic backup succeeds: ' + report);
+      CheckTrue(failure = bcfNone, 'with no failure to show (issue 311)');
       FBackup := path;
       CheckEquals(IncludeTrailingPathDelimiter(ScratchBackupDirName) + FIXTURE_SET + ' periodic.db',
                   path, 'it is "<log> periodic.db" in the backup folder');
@@ -839,8 +842,14 @@ begin
       CheckEquals(LogStorePeriodicBackupPath(ScratchBackupDirName), path,
                   'and it is the name the program asks for at open');
 
-      ok := LogStoreBackupPeriodic(ScratchBackupDir, secondPath, report);
+      ok := LogStoreBackupPeriodic(ScratchBackupDir, secondPath, report, failure);
       CheckTrue(ok, 'a second periodic backup succeeds: ' + report);
+
+      (* ISSUE 311: THE SYNCHRONOUS PATH'S SHORT REASON, for the status line. *)
+      ok := LogStoreBackupPeriodic(IncludeTrailingPathDelimiter(ScratchBackupDirName) +
+                                   'no such folder', missingPath, report, failure);
+      CheckFalse(ok, 'a backup to a folder that is not there fails');
+      CheckTrue(failure = bcfFolderMissing, 'and says, in short, that the folder is not there');
       CheckEquals(path, secondPath, 'to the same name -- one per log');
       CheckTrue(FileExists(path + '.bak'), 'the first is kept as .bak');
       CheckFalse(FileExists(path + '.new'), 'and nothing is left staged');

@@ -63,7 +63,8 @@ uses
    uExternalDelivery, (* TDeliveryStatusList -- LogStoreReadDeliveriesAtIndex *)
    uExternalLoggerActions, (* TResendMode, TResendTally -- LogStoreResendToExternalLogger *)
    uLogRestore,      (* TLogRestoreResult -- LogStoreRestoreLog *)
-   uLogMemberNumberMove; (* TOldMemberNumberHome -- LogStoreOldMemberNumberHome *)
+   uLogMemberNumberMove, (* TOldMemberNumberHome -- LogStoreOldMemberNumberHome *)
+   uBackupCopier;    (* TBackupCopyFailure -- LogStoreBackupPeriodic's short reason *)
 
 (* PUT A QSO IN THE LOG, AND SAY WHETHER IT IS ACTUALLY THERE.
 
@@ -1014,7 +1015,7 @@ function LogStoreSecondsSincePeriodicBackup(const aBackupDir: string): Int64;
   Taking the snapshot off the main thread is a later step of issue #98.
   Never raises. *)
 function LogStoreBackupPeriodic(const aBackupDir: string;
-   out aPath, aReport: string): boolean;
+   out aPath, aReport: string; out aFailure: TBackupCopyFailure): boolean;
 
 (* A VERIFIED BACKUP OF THE CONTEST LOG, TAKEN BEFORE CLEAR LOG DELETES
   ANYTHING. LogStoreBackup to LogStoreClearBackupFileName of the live log, in
@@ -3680,28 +3681,42 @@ end;
 
 (* LogStoreBackup to aPath in aBackupDir, refusing a folder that is not there
   -- the half both backup entry points share. *)
-function BackupIntoFolder(const aBackupDir, aPath: string; out aReport: string): boolean;
+(* aFailure is the short reason (TLogBackup.Failure): bcfNone on a success. *)
+function BackupIntoFolder(const aBackupDir, aPath: string; out aReport: string;
+   out aFailure: TBackupCopyFailure): boolean;
+var
+   backup: TLogStoreBackup;
 begin
    (* Asked before the snapshot so the operator reads WHY, rather than the
      SQLite error a VACUUM INTO a missing directory would give. *)
    if not DirectoryExists(aBackupDir) then
       begin
       aReport := BackupFolderMissingReport(aBackupDir);
+      aFailure := bcfFolderMissing;
       Result := False;
       Exit;
       end;
 
-   Result := LogStoreBackup(aPath, aReport);
+   backup := TLogStoreBackup.Create;
+   try
+      Result := backup.Run(aPath, aReport);
+      aFailure := backup.Failure;
+   finally
+      backup.Free;
+   end;
 end;
 
 function LogStoreBackupBefore(const aInfix, aBackupDir: string;
    out aPath, aReport: string): boolean;
+var
+   unusedFailure: TBackupCopyFailure;
 begin
    (* The name rule's input is the DATABASE's name, never TR4W_LOG_FILENAME
      itself: that names the .TRW, which is a relic nothing here touches. *)
    aPath := LogStoreDatedBackupFileName(LogStoreFileName, aBackupDir, aInfix,
                                         LocalTimeToUniversal(Now));
-   Result := BackupIntoFolder(aBackupDir, aPath, aReport);
+   (* The report is what these callers show; the short reason is unused. *)
+   Result := BackupIntoFolder(aBackupDir, aPath, aReport, unusedFailure);
 end;
 
 function LogStoreOldMemberNumberHome(aContest: TContestHandle): TOldMemberNumberHome;
@@ -3863,10 +3878,10 @@ begin
 end;
 
 function LogStoreBackupPeriodic(const aBackupDir: string;
-   out aPath, aReport: string): boolean;
+   out aPath, aReport: string; out aFailure: TBackupCopyFailure): boolean;
 begin
    aPath := LogStorePeriodicBackupPath(aBackupDir);
-   Result := BackupIntoFolder(aBackupDir, aPath, aReport);
+   Result := BackupIntoFolder(aBackupDir, aPath, aReport, aFailure);
 end;
 
 (* OUR STATION, AS IT IS AT THIS MOMENT -- what a QSO being logged now

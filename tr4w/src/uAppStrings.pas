@@ -1617,7 +1617,10 @@ resourcestring
      sentences, not a reason spliced into one, so a translation can order
      its words. These replace SBackupCopyFailed ('Backups are NOT reaching
      %s: %s. ...'), RENAMED rather than reworded so no translation of the
-     old two-%s sentence is ever formatted with one argument. *)
+     old two-%s sentence is ever formatted with one argument.
+
+     THE LOCAL BACKUP FAILS IN THE SAME FOUR SENTENCES (issue 311), %s its
+     backup folder: logstuff.ShowPeriodicBackupOutcome. *)
    SBackupDestinationReachable = 'Backup destination %s is reachable.';
    SBackupCopyFailedDiskFull = 'Backup to %s FAILED: the disk is full.';
    SBackupCopyFailedFolderMissing = 'Backup to %s FAILED: the folder is not there.';

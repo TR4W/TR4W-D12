@@ -57,7 +57,7 @@ implementation
 
 uses
    SysUtils, Classes, SyncObjs, sqldb, VC, uLogDatabase, uLogRepository,
-   uLogBackup, uLogBackupWorker;
+   uLogBackup, uLogBackupWorker, uBackupCopier;
 
 (* ---------------------------------------------------------------------------
   TBackupCoalescerTests
@@ -437,6 +437,8 @@ begin
          begin
          CheckFalse(catcher.Last.Succeeded, 'it failed');
          CheckEquals(BackupFolderMissingReport(missing), catcher.Last.Report, 'and says why');
+         CheckTrue(catcher.Last.Failure = bcfFolderMissing,
+                   'and, in short for the status line, that the folder is not there (issue 311)');
          end;
       CheckEquals(0, GPublishedPaths.Count, 'nothing was handed to the copy step');
       CheckFalse(DirectoryExists(missing), 'the folder was not created');

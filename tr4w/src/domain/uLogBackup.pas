@@ -44,11 +44,17 @@ unit uLogBackup;
 
 interface
 
+uses
+   SysUtils,
+   uBackupCopier;   (* TBackupCopyFailure -- why a run failed, in short *)
+
 type
    (* ONE BACKUP RUN. A class rather than two procedure variables so that the
      two things a run needs from the live log stay together, and so a test
      fake is an ordinary subclass. *)
    TLogBackup = class(TObject)
+   private
+      FFailure: TBackupCopyFailure;
    protected
       (* Is the log open and able to be snapshotted? False is reported as
         "could not be opened"; nothing is written. *)
@@ -63,8 +69,21 @@ type
       function StagedIsSound(const aStaged: string; out aWhy: string): boolean; virtual;
    public
       function Run(const aDestination: string; out aReport: string): boolean;
+
+      (* WHY THE LAST Run FAILED, IN SHORT (issue 311): bcfNone after a
+        success, the classified reason after a failure -- bcfDiskFull for a
+        full disk, whichever way it was said. aReport is the full sentence,
+        for the log; this is what the status line can say in one line
+        (uBackupCopyService.BackupCopyFailedText). *)
+      property Failure: TBackupCopyFailure read FFailure;
    end;
 
+(* A BACKUP'S EXCEPTION, CLASSIFIED: SQLite's "disk or database is full", by
+  its code (uLogDatabase.SQLiteWriteFailure), is bcfDiskFull; anything else is
+  uBackupCopier.BackupFailureOf's -- an OS error by its code, else bcfOther. *)
+function BackupFailureOfLogError(E: Exception): TBackupCopyFailure;
+
+type
    (* A LOG FILE, BY ITS PATH, AS A BACKUP SOURCE. Every connection it opens
      is its own and READ-ONLY (OpenReadOnly, then TLogDatabase.SnapshotTo's
      own read-only VACUUM INTO connection), so it never writes the log and
@@ -232,7 +251,19 @@ const
 implementation
 
 uses
-   SysUtils, uLogDatabase, uLogNaming;
+   uLogDatabase, uLogNaming;
+
+function BackupFailureOfLogError(E: Exception): TBackupCopyFailure;
+begin
+   if SQLiteWriteFailure(E) = lwfDiskFull then
+      begin
+      Result := bcfDiskFull;
+      end
+   else
+      begin
+      Result := BackupFailureOf(E);
+      end;
+end;
 
 (* Does aBase END in aInfix and a stamp, " before clear <stamp>Z" or " before
   catch-up <stamp>Z", the suffixes the dated name rule writes? Exact shape only,
@@ -543,6 +574,9 @@ var
 begin
    Result  := False;
    aReport := '';
+   (* A failure the run states in words, not an exception, has no shorter
+     reason to give; only a success clears it. *)
+   FFailure := bcfOther;
 
    if Trim(aDestination) = '' then
       begin
@@ -622,6 +656,7 @@ begin
 
       aReport := Format('Log backed up to %s.', [aDestination]);
       Result  := True;
+      FFailure := bcfNone;
    except
       on E: Exception do
          begin
@@ -635,6 +670,7 @@ begin
             end;
          aReport := Format('The backup to %s failed: %s',
                            [aDestination, E.Message]);
+         FFailure := BackupFailureOfLogError(E);
          end;
    end;
 end;

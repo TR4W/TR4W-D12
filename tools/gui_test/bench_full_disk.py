@@ -351,8 +351,12 @@ class Case:
    def backup_cause_visible(self):
       """The status line is one line wide: what is ON SCREEN, not the control's whole text."""
       seen = ocr(self.output / "full-backup-after.png")
-      if not re.search(r"would not accept|VACUUM", seen, re.I):
+      # Issue 311: one short sentence, "Backup to <folder> FAILED: the disk is full."
+      # The full report (file, statement, SQLite's words) is the log's, not the screen's.
+      if not re.search(r"Backup to .* FAILED", seen, re.I):
          raise RuntimeError("OCR did not read the refusal: " + seen)
+      expect(re.search(r"backup", seen, re.I) and self.backup.parent.name.lower() in seen.lower(),
+             "The operator cannot see which folder. On screen: " + seen)
       expect(re.search(r"disk is full", seen, re.I), "The operator cannot see the cause. On screen: " + seen)
       return seen
 

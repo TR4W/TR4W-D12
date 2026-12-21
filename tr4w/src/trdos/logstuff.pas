@@ -903,6 +903,8 @@ uses uNet,
   (* BackupCopySubmit -- the periodic backup's copy to BACKUP DESTINATION,
     off this thread (issue #98 step 2). *)
   uBackupCopyService,
+  (* TBackupCopyFailure -- a failed backup's short reason (issue 311). *)
+  uBackupCopier,
   (* PeriodicBackupDue -- when the periodic backup is due (2026-10-31). *)
   uLogBackup,
   (* TLogBackupResult, and the worker that runs the periodic backup off this
@@ -6860,8 +6862,19 @@ var
   file either way -- a periodic backup runs unattended and the only place an
   operator will ever see it is this line. WITH A DESTINATION, the line names
   the destination folder instead (BackupDoneText), and "Backup copied to ..."
-  follows when the copy arrives. *)
+  follows when the copy arrives.
+
+  A FAILURE IS ONE SHORT SENTENCE: the folder and the reason (issue 311).
+  The status line is one line across the window, centered, and the full
+  report -- the backup file, the log file, SQLite's statement and its words
+  -- ran past both ends of it, so the cause could not be read on screen. The
+  sentence is the backup copy's (BackupCopyFailedText; NY4I, 2026-11-18: "We
+  just need to know the backup failed and a simple reason"), so a local and
+  a copied backup fail in the same words. The full report goes to tr4w.log.
+  No dialog: a periodic backup fails on the QSO that made it due, and a
+  dialog there would take the operator's next keystrokes. *)
 procedure ShowPeriodicBackupOutcome(aSucceeded: boolean; const aReport: string;
+   aFailure: TBackupCopyFailure; const aFolder: string;
    aQueued: boolean; const aDestination, aWhy: string);
 begin
    if aSucceeded then
@@ -6872,7 +6885,7 @@ begin
    else
       begin
       LogStoreNotePeriodicBackup(False);
-      QuickDisplay(AnsiString(aReport));
+      QuickDisplay(AnsiString(BackupCopyFailedText(aFolder, aFailure)));
       logger.Error('[Backup] %s', [aReport]);
       DoABeep(Warning);
       end;
@@ -6899,6 +6912,8 @@ begin
          end;
       end;
    ShowPeriodicBackupOutcome(aResult.Succeeded, aResult.Report,
+                             aResult.Failure,
+                             ExtractFileDir(aResult.Destination),
                              aResult.CopyQueued, aResult.CopyDestination,
                              aResult.CopyWhy);
 end;
@@ -6911,8 +6926,9 @@ var
    path, report, destination, why: string;
    queued: boolean;
    succeeded: boolean;
+   failure: TBackupCopyFailure;
 begin
-   succeeded := LogStoreBackupPeriodic(BackupDir, path, report);
+   succeeded := LogStoreBackupPeriodic(BackupDir, path, report, failure);
    queued := False;
    destination := '';
    why := '';
@@ -6922,7 +6938,8 @@ begin
       QsosCoveredByBackup := QsosCountedThisSession;
       queued := BackupCopySubmit(path, destination, why);
       end;
-   ShowPeriodicBackupOutcome(succeeded, report, queued, destination, why);
+   ShowPeriodicBackupOutcome(succeeded, report, failure, ExtractFileDir(path),
+                             queued, destination, why);
 end;
 
 (* ISSUE 350 (2026-11-21): THE SNAPSHOT, ITS VERIFICATION, THE PUBLISH AND

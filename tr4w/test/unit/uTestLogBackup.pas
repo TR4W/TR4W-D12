@@ -51,6 +51,7 @@ type
 
       procedure TestCorruptSnapshotIsRejectedAndThePriorBackupSurvives;
       procedure TestSnapshotThatRaisesLeavesNoStagedFile;
+      procedure TestAFullDiskIsClassifiedForTheStatusLine;
       procedure TestVerifierThatRaisesLeavesNoStagedFile;
       procedure TestFailedPublishKeepsTheVerifiedCopyAndNamesIt;
       procedure TestFailedBakDisplacementStopsThePublishAndKeepsBoth;
@@ -90,13 +91,13 @@ type
 implementation
 
 uses
-   SysUtils, Classes, md5, uLogDatabase, uLogBackup;
+   SysUtils, Classes, md5, uLogDatabase, uLogBackup, uBackupCopier;
 
 const
    ABSENT = '<absent>';
 
 type
-   TSnapshotKind = (skGood, skGarbage, skRaise, skPartialThenRaise);
+   TSnapshotKind = (skGood, skGarbage, skRaise, skPartialThenRaise, skDiskFull);
 
    (* A BACKUP SOURCE THAT DOES WHAT IT IS TOLD AND WRITES DOWN WHAT IT SAW.
 
@@ -215,6 +216,8 @@ begin
 end;
 
 procedure TFakeBackup.SnapshotTo(const aStaged: string);
+var
+   full: ELogDatabaseError;
 begin
    Calls.Add('snapshot ' + aStaged);
    DestinationAtSnapshot := ReadBytes(Destination);
@@ -237,6 +240,15 @@ begin
          begin
          WriteBytes(aStaged, 'half a snapshot');
          raise Exception.Create('the backup volume is full');
+         end;
+      skDiskFull:
+         begin
+         (* What TLogDatabase.SnapshotTo raises when VACUUM INTO meets a full
+           disk: SQLite's words, and SQLITE_FULL as the code. *)
+         WriteBytes(aStaged, 'half a snapshot');
+         full := ELogDatabaseError.Create('database or disk is full');
+         full.SQLiteCode := 13;
+         raise full;
          end;
    end;
 
@@ -757,12 +769,48 @@ begin
    Scrub(dest);
 end;
 
+(* ISSUE 311: A FULL DISK IS SAID IN SHORT. The run's report is the long
+  sentence for the log; Failure is what the status line says, and SQLite's
+  "disk or database is full" is bcfDiskFull by its code, not its words. *)
+procedure TLogBackupTests.TestAFullDiskIsClassifiedForTheStatusLine;
+var
+   backup: TFakeBackup;
+   dest: string;
+   report: string;
+   ok: boolean;
+   failure: TBackupCopyFailure;
+begin
+   BeginTest('a full disk fails the backup and is classified as a full disk');
+   dest := TempName('full.db');
+   Scrub(dest);
+   WriteBytes(dest, 'OLD BACKUP');
+
+   backup := TFakeBackup.Create(nil, dest);
+   try
+      backup.Kind := skDiskFull;
+      ok := backup.Run(dest, report);
+      failure := backup.Failure;
+   finally
+      backup.Free;
+   end;
+
+   CheckFalse(ok, 'it does not report success');
+   CheckTrue(failure = bcfDiskFull, 'the short reason is a full disk');
+   CheckTrue(Pos('database or disk is full', report) > 0,
+             'the full report keeps SQLite''s words: ' + report);
+   CheckFalse(FileExists(dest + '.new'), 'the partial snapshot is deleted');
+   CheckEquals('OLD BACKUP', string(ReadBytes(dest)), 'the earlier backup is untouched');
+
+   Scrub(dest);
+end;
+
 procedure TLogBackupTests.TestSnapshotThatRaisesLeavesNoStagedFile;
 var
    backup: TFakeBackup;
    dest: string;
    report: string;
    ok: boolean;
+   failure: TBackupCopyFailure;
 begin
    (* A SNAPSHOT THAT FAILS HALFWAY -- the disk filled -- leaves half a file.
      It is deleted, the backups stand, and the run does not raise. *)
@@ -776,11 +824,13 @@ begin
    try
       backup.Kind := skPartialThenRaise;
       ok := backup.Run(dest, report);
+      failure := backup.Failure;
    finally
       backup.Free;
    end;
 
    CheckFalse(ok, 'it does not report success');
+   CheckTrue(failure = bcfOther, 'a reason with no code is not given a cause');
    CheckEquals('The backup to ' + dest + ' failed: the backup volume is full',
                report, 'the report names the file and carries the reason');
    CheckFalse(FileExists(dest + '.new'), 'the partial snapshot is deleted');
@@ -1037,6 +1087,7 @@ begin
 
    TestCorruptSnapshotIsRejectedAndThePriorBackupSurvives;
    TestSnapshotThatRaisesLeavesNoStagedFile;
+   TestAFullDiskIsClassifiedForTheStatusLine;
    TestVerifierThatRaisesLeavesNoStagedFile;
    TestFailedPublishKeepsTheVerifiedCopyAndNamesIt;
    TestFailedBakDisplacementStopsThePublishAndKeepsBoth;

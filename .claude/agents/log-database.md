@@ -213,6 +213,15 @@ other.
   `ShowPeriodicBackupOutcome` (shared with `BackupLogNowInline`, so the
   status line, beep, `LogStoreNotePeriodicBackup` and the 351 reminder are
   one code path).
+  - **A FAILURE ON THE STATUS LINE IS ONE SHORT SENTENCE** (issue 311):
+    `BackupCopyFailedText(folder, reason)`, the backup copy's own words, e.g.
+    "Backup to <folder> FAILED: the disk is full." The full report (file,
+    SQLite statement, its words) runs past both ends of the centered status
+    line, so it goes to `tr4w.log` only. The reason is `TLogBackup.Failure`
+    (`BackupFailureOfLogError`: SQLITE_FULL by its CODE, else the OS code),
+    carried as `TLogBackupResult.Failure` and `LogStoreBackupPeriodic`'s
+    `aFailure`. No dialog: a periodic failure lands on a QSO, and a modal
+    there takes the operator's next keystrokes.
   - **WAL ONLY** (`uLogStore.LogStoreJournalIsWal`). In rollback-journal mode
     a reader's SHARED lock blocks the writer's commit, so a non-WAL log (a
     share) keeps the synchronous run.

@@ -61,7 +61,8 @@ unit uLogBackupWorker;
 interface
 
 uses
-   Classes, SyncObjs;
+   Classes, SyncObjs,
+   uBackupCopier;   (* TBackupCopyFailure -- TLogBackupResult.Failure *)
 
 type
    (* ONE BACKUP TO TAKE: which log, to which file, in which folder. Tag is
@@ -85,6 +86,9 @@ type
       Tag: integer;
       Succeeded: boolean;
       Report: string;
+      (* Why it failed, in short, for the status line (issue 311); bcfNone
+        on a success. Report is the full sentence, for the log. *)
+      Failure: TBackupCopyFailure;
       (* OnPublished's answer: True when the copy to BACKUP DESTINATION was
         queued, CopyDestination the folder; False with CopyWhy set when the
         queueing failed; False with CopyWhy empty when there is no
@@ -407,6 +411,7 @@ begin
               reason: a VACUUM INTO a missing folder says only "unable to
               open". *)
             outcome.Report := BackupFolderMissingReport(aJob.BackupDir);
+            outcome.Failure := bcfFolderMissing;
             end
          else
             begin
@@ -414,6 +419,7 @@ begin
             try
                outcome.Succeeded := backup.Run(aJob.Destination, report);
                outcome.Report := report;
+               outcome.Failure := backup.Failure;
             finally
                backup.Free;
             end;
@@ -439,6 +445,7 @@ begin
                begin
                outcome.Report := Format('The backup to %s failed: %s',
                                         [aJob.Destination, E.Message]);
+               outcome.Failure := BackupFailureOfLogError(E);
                end;
             end;
       end;
