@@ -159,9 +159,11 @@ var
    sURL      : string;
    started   : QWord;
    elapsed   : QWord;
-   (* A FILE handle -- tOpenFileForWrite, sWriteFile, CloseHandle. Not a
+   (* A FILE handle -- OpenReportFile, sWriteFile, CloseReportFile. Not a
      window, and never was. *)
    h         : THandle;
+   answerPath: string;
+   saved     : boolean;
 begin
    Result := 0;   (* the thread exit code -- see TF.TTR4WThreadStart *)
    ShowGetScoresStatus(TC_CONNECT);
@@ -206,13 +208,25 @@ begin
            post.Response, which is what both always meant.
 
            The path is built here, where it is used, rather than in a global
-           that exists only to be set once. *)
-         if tOpenFileForWrite(h, LogOutputFilePath(wfReport,
-                                    CharBufferText(TR4W_LOG_PATH_NAME) +
-                                    'scoresserveranswer.html')) then
+           that exists only to be set once.
+
+           THROUGH THE CHECKED REPORT FILE (issue 313): a full disk leaves the
+           previous answer whole rather than a truncated one, and the log says
+           which file and why. A log line, not a dialog: this is a diagnostic
+           copy, written on the posting thread, and the post itself worked. *)
+         answerPath := LogOutputFilePath(wfReport,
+                          CharBufferText(TR4W_LOG_PATH_NAME) +
+                          'scoresserveranswer.html');
+         saved := False;
+         if OpenReportFile(h, answerPath) then
             begin
             sWriteFileFromString(h, UTF8Encode(post.Response));
-            FileClose(h);   (* a FILE handle -- tOpenFileForWrite above *)
+            saved := CloseReportFile(h, True);
+            end;
+         if not saved then
+            begin
+            logger.Warn('Score post: the server''s answer was not saved to %s: %s',
+                        [answerPath, ReportFileProblem(h)]);
             end;
          ShowGetScoresStatus(TC_UPLOADEDSUCCESSFULLY);
          end

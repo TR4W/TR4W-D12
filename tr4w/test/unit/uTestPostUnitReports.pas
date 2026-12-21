@@ -67,6 +67,7 @@ type
       procedure TestBandChangeReport;
       procedure TestTheReportsDoNotLeakIntoEachOther;
       procedure TestEveryReportRefusesAFolderItCannotWrite;
+      procedure TestAFailedWriteKeepsTheGoodReportAndSaysWhy;
    public
       procedure RunAllTests; override;
    end;
@@ -75,7 +76,8 @@ implementation
 
 uses
    Classes, SysUtils, VC, utils_text, uCTYDAT, uSettingsModel,
-   uContestRegistry, uContestFactory, uLogDatabase, uLogStore, PostUnit;
+   uContestRegistry, uContestFactory, uLogDatabase, uLogStore, PostUnit,
+   Log4D, utils_file, uTestLogCapture;
 
 const
    FIXTURE_SET = 'cqww_ssb_2025_ny4i';
@@ -375,6 +377,92 @@ begin
    end;
 end;
 
+(* A WRITE THAT FAILS PARTWAY THROUGH A REPORT (issue 313) -- the full disk,
+  made to happen with utils_file's LimitReportWritesForTests: past 40 bytes
+  every write to the report comes back short, as a full disk answers. Each
+  report is first written whole; the second run must leave that good file
+  exactly as it was and no .partial beside it, say it was not written
+  (LastExportFailed, the headless /EXPORT's exit code), and tell the operator
+  which file and why -- the warning the operator sees, which showwarning also
+  writes to the log, where it is read here. A report shows its preview only
+  when its close answers that the file is in place, so a failed one is not
+  previewed either. *)
+procedure TPostUnitReportsTests.TestAFailedWriteKeepsTheGoodReportAndSaysWhy;
+type
+   TReportProc = procedure;
+const
+   NAMES: array[0..6] of string = ('hour totals', 'continent list',
+      'qsos by country', 'first call in each country',
+      'first call in each zone', 'possible bad zone', 'band change');
+   PROCS: array[0..6] of TReportProc = (@ScoreByHour, @ContinentReport,
+      @QSOsByCountryByBand, @tFirstCallInEachCountry, @tFirstCallInEachZone,
+      @ZoneReport, @BandChangeReport);
+   FILES: array[0..6] of string = ('HourTotals.txt', 'Continent List.txt',
+      'qsosbycountry.txt', 'firstcallineachcountry.txt',
+      'FirstCallInEachZone.txt', 'PossibleBadZone.txt', 'BandChange.txt');
+var
+   i, j: integer;
+   good: RawByteString;
+   path: string;
+   said: string;
+   capture: TCaptureAppender;
+   keep: ILogAppender;
+   lg: TLogLogger;
+   savedLevel: TLogLevel;
+begin
+   BeginTest('a write that fails partway through a report keeps the good one and says why');
+   capture := TCaptureAppender.Create('capture');
+   keep := capture;
+   lg := TLogLogger.GetLogger('TR4WDebugLog.TF');
+   savedLevel := lg.Level;
+   lg.Level := Log4D.Warn;
+   lg.AddAppender(keep);
+   StartLog;
+   try
+      Contest := ContestHandleOf(CQWWSSB);
+      ActiveContest(Contest);
+      for i := Low(PROCS) to High(PROCS) do
+         begin
+         path := FDir + FILES[i];
+         LastExportFailed := False;
+         PROCS[i];
+         CheckFalse(LastExportFailed, NAMES[i] + ' is written whole first');
+         good := ReadWhole(path);
+         CheckTrue(Length(good) > 40, NAMES[i] + ' is longer than the disk will take');
+
+         capture.Lines.Clear;
+         LimitReportWritesForTests(40);
+         try
+            PROCS[i];
+         finally
+            LimitReportWritesForTests(-1);
+         end;
+         CheckTrue(LastExportFailed, NAMES[i] + ' reports that it was not written');
+         CheckTrue(ReadWhole(path) = good, NAMES[i] + ': the earlier good file is unchanged');
+         CheckFalse(FileExists(path + '.partial'), NAMES[i] + ' leaves no partial file');
+
+         said := '';
+         for j := 0 to capture.Lines.Count - 1 do
+            begin
+            if Pos('NOT written', capture.Lines[j]) > 0 then
+               begin
+               said := capture.Lines[j];
+               end;
+            end;
+         CheckTrue(Pos(path, said) > 0, NAMES[i] + ': the operator is told the file: ' + said);
+         CheckTrue(Pos('bytes were written', said) > 0,
+                   NAMES[i] + ': and the cause: ' + said);
+         end;
+      LastExportFailed := False;
+   finally
+      LimitReportWritesForTests(-1);
+      StopLog;
+      lg.RemoveAppender(keep);
+      lg.Level := savedLevel;
+      keep := nil;
+   end;
+end;
+
 (* THE COUNTRY AND ZONE REPORTS SHARE ONE TALLY, and each starts it from zero:
   a report run after another must give the text it gives alone. *)
 procedure TPostUnitReportsTests.TestTheReportsDoNotLeakIntoEachOther;
@@ -411,6 +499,7 @@ begin
    TestBandChangeReport;
    TestTheReportsDoNotLeakIntoEachOther;
    TestEveryReportRefusesAFolderItCannotWrite;
+   TestAFailedWriteKeepsTheGoodReportAndSaysWhy;
 end;
 
 end.

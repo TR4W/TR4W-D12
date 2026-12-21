@@ -97,6 +97,16 @@ function CloseReportText(var t: Text; aKeep: boolean): boolean;
 function ReportTextProblem(var t: Text): string;
 function TextReportHandle(var t: Text): TFileHandle;
 
+(* FOR THE UNIT TESTS ONLY: A DISK THAT FILLS AFTER aBytes (issue 313). From
+  this call on, the writes to open REPORT handles together put at most aBytes
+  on the disk; a write past that comes back short, exactly as a full disk
+  answers, and is reported the way a real short write is. Writes to any other
+  file are untouched. -1, the starting value, is no limit. It exists because a
+  write that fails partway through a report cannot be made to happen on demand
+  any other way on every platform; the full-disk GUI case does it for real on
+  a small volume. *)
+procedure LimitReportWritesForTests(aBytes: Int64);
+
 implementation
 
 (* Windows ONLY for MoveFileExW in ReplaceReportFile, and only by qualified
@@ -274,9 +284,64 @@ begin
      end;
 end;
 
+var
+   GReportLimitForTests: Int64 = -1;
+   GReportWrittenForTests: Int64 = 0;
+
+procedure LimitReportWritesForTests(aBytes: Int64);
+begin
+   EnterCriticalSection(GReportLock);
+   try
+      GReportLimitForTests := aBytes;
+      GReportWrittenForTests := 0;
+   finally
+      LeaveCriticalSection(GReportLock);
+   end;
+end;
+
+(* FileWrite, unless LimitReportWritesForTests has set a limit and aHandle is
+  an open report: then only what is left under the limit is written, and the
+  count says so. With no limit this is FileWrite and takes no lock. *)
+function WriteBytes(aHandle: TFileHandle; const Buffer; aWanted: LongInt): LongInt;
+var
+   allowed: Int64;
+   i: integer;
+begin
+   if GReportLimitForTests < 0 then
+      begin
+      Result := FileWrite(aHandle, Buffer, aWanted);
+      Exit;
+      end;
+   EnterCriticalSection(GReportLock);
+   try
+      allowed := aWanted;
+      i := FindReportSlot(aHandle);
+      if (i >= 0) and GReportSlots[i].Active then
+         begin
+         allowed := GReportLimitForTests - GReportWrittenForTests;
+         if allowed > aWanted then
+            begin
+            allowed := aWanted;
+            end;
+         if allowed < 0 then
+            begin
+            allowed := 0;
+            end;
+         Inc(GReportWrittenForTests, allowed);
+         end;
+   finally
+      LeaveCriticalSection(GReportLock);
+   end;
+   Result := 0;
+   if allowed > 0 then
+      begin
+      Result := FileWrite(aHandle, Buffer, allowed);
+      end;
+end;
+
 function sWriteFile(hFile: TFileHandle; const Buffer; nNumberOfBytesToWrite: DWORD): boolean;
 begin
-  Result := NoteWrite(hFile, FileWrite(hFile, Buffer, nNumberOfBytesToWrite),
+  Result := NoteWrite(hFile, WriteBytes(hFile, Buffer, nNumberOfBytesToWrite),
                       nNumberOfBytesToWrite);
 end;
 
@@ -295,7 +360,7 @@ begin
       Result := True;
       Exit;
       end;
-   Result := NoteWrite(hFile, FileWrite(hFile, sBuffer[1], Length(sBuffer)), Length(sBuffer));
+   Result := NoteWrite(hFile, WriteBytes(hFile, sBuffer[1], Length(sBuffer)), Length(sBuffer));
 end;
 
 (* PUT A COMPLETE FILE IN PLACE OF THE OLD ONE IN A SINGLE OPERATION, so a
