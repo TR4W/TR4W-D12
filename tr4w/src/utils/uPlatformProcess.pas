@@ -71,6 +71,13 @@ interface
 uses
    Process;     (* TProcess -- the owned-program calls below hand one back *)
 
+const
+   (* Windows' two answers when antivirus software stops a program: the file
+     holds a threat, and the file was removed because it did. Named here so no
+     caller needs the Windows unit for them. *)
+   OS_ERROR_VIRUS_INFECTED = 225;
+   OS_ERROR_VIRUS_DELETED  = 226;
+
 type
    // How the launched window should appear. Named for the INTENTION rather than
    // in Win32 terms: SW_SHOWNORMAL / SW_SHOWMINIMIZED do not exist off Windows,
@@ -113,10 +120,27 @@ function RunWindowsUtility(const aCommandLine: string;
   this process has, which from a desktop launcher is none. That is stated,
   not worked around: the caller checks the RESULT on disk and reports
   honestly when nothing was converted, which covers this case and "the
-  operator said no" with the same sentence. *)
+  operator said no" with the same sentence.
+
+  WHEN IT RETURNS FALSE, WHY (issue 449): the operating system's error number,
+  0 when there was none, and its own words for it. A file that is there and
+  will not start is a different thing from one that is absent, and only the
+  system knows the reason. *)
 function RunConsoleProgramAndWait(const aExecutable: string;
                                   const aArgs: array of string;
-                                  out aExitStatus: integer): boolean;
+                                  out aExitStatus: integer;
+                                  out aErrorCode: integer;
+                                  out aErrorText: string): boolean;
+
+(* THE NUMBER AT THE END OF TProcess's OWN MESSAGE, 'Failed to execute x : 225'
+  (fcl-process win/process.inc); 0 when it ends in none. Read from there and
+  not from GetLastOSError, which anything between the failure and the handler
+  may have changed. *)
+function LaunchErrorCode(const aMessage: string): integer;
+
+(* THE SYSTEM'S OWN WORDS FOR A LAUNCH THAT FAILED, about aProgram; '' when it
+  has none. *)
+function LaunchErrorText(const aErrorCode: integer; const aProgram: string): string;
 
 (* START A PROGRAM THAT MUST OUTLIVE THIS ONE AND HOLD NOTHING OF IT -- TR4W
   starting its own next instance (File > Open Log, issue 218).
@@ -554,7 +578,9 @@ function Launch(const aExecutable: string;
                 aArgs: TStrings;
                 aShow: TShowWindowOptions;
                 aOptions: TProcessOptions;
-                out aExitStatus: integer): boolean;
+                out aExitStatus: integer;
+                out aErrorCode: integer;
+                out aErrorText: string): boolean;
 var
    p: TProcess;
    i: integer;
@@ -565,10 +591,13 @@ begin
      that failed never produced one; returning 0 there would read as "the
      program ran and succeeded". *)
    aExitStatus := -1;
+   aErrorCode  := 0;
+   aErrorText  := '';
 
    if Trim(aExecutable) = '' then
       begin
-      Log.Warn('[Launch] refused: no executable given');
+      aErrorText := 'no executable given';
+      Log.Warn('[Launch] refused: ' + aErrorText);
       Exit;
       end;
 
@@ -628,13 +657,63 @@ begin
          // code. Reported, because the Win32 original's failure was invisible.
          on E: Exception do
             begin
-            Log.Error(Format('[Launch] %s failed: %s: %s',
-                             [aExecutable, E.ClassName, E.Message]));
-         end;
+            aErrorCode := LaunchErrorCode(string(E.Message));
+            if aErrorCode <> 0 then
+               begin
+               aErrorText := LaunchErrorText(aErrorCode, ExtractFileName(aExecutable));
+               end;
+            if aErrorText = '' then
+               begin
+               aErrorText := string(E.Message);
+               end;
+            Log.Error(Format('[Launch] %s failed: %s: %s (%s)',
+                             [aExecutable, E.ClassName, E.Message, aErrorText]));
+            end;
       end;
    finally
       p.Free;
    end;
+end;
+
+function LaunchErrorCode(const aMessage: string): integer;
+var
+   text: AnsiString;   (* only a colon and digits are read; the RTL's are AnsiString *)
+begin
+   text   := AnsiString(aMessage);
+   Result := StrToIntDef(Trim(Copy(text, LastDelimiter(':', text) + 1, MaxInt)), 0);
+   if Result < 0 then
+      begin
+      Result := 0;
+      end;
+end;
+
+function LaunchErrorText(const aErrorCode: integer; const aProgram: string): string;
+{$IFDEF WINDOWS}
+var
+   buffer: UnicodeString;
+   used: DWORD;
+{$ENDIF}
+begin
+   Result := Trim(string(SysErrorMessage(aErrorCode)));
+
+{$IFDEF WINDOWS}
+   if Result <> '' then
+      begin
+      Exit;
+      end;
+
+   (* A RAW CALL, AND WHY. The words for a file that is no program (193) or is
+     another machine's (216) hold a '%1' for its name. SysErrorMessage asks
+     Windows to fill that in and passes nothing, so Windows gives no text at
+     all, and the RTL has no other way to ask. IGNORE_INSERTS returns the text
+     as it is written, and the name goes in here. *)
+   SetLength(buffer, 1024);
+   used := FormatMessageW(FORMAT_MESSAGE_FROM_SYSTEM or FORMAT_MESSAGE_IGNORE_INSERTS,
+                          nil, DWORD(aErrorCode), 0, PWideChar(buffer),
+                          DWORD(Length(buffer)), nil);
+   SetLength(buffer, used);
+   Result := Trim(UnicodeStringReplace(buffer, '%1', aProgram, [rfReplaceAll]));
+{$ENDIF}
 end;
 
 (* An open array of arguments as the TStrings Launch wants, written once.
@@ -661,10 +740,13 @@ function RunProgram(const aExecutable: string;
 var
    args: TStringList;
    ignoredStatus: integer;
+   ignoredCode: integer;
+   ignoredText: string;
 begin
    args := ArgsToList(aArgs);
    try
-      Result := Launch(aExecutable, args, swoShowNormal, [], ignoredStatus);
+      Result := Launch(aExecutable, args, swoShowNormal, [], ignoredStatus,
+                       ignoredCode, ignoredText);
    finally
       args.Free;
    end;
@@ -795,7 +877,9 @@ end;
 
 function RunConsoleProgramAndWait(const aExecutable: string;
                                   const aArgs: array of string;
-                                  out aExitStatus: integer): boolean;
+                                  out aExitStatus: integer;
+                                  out aErrorCode: integer;
+                                  out aErrorText: string): boolean;
 var
    args: TStringList;
 begin
@@ -805,7 +889,8 @@ begin
         interface note. The exit status is only meaningful once Execute has
         returned, which is what poWaitOnExit guarantees. *)
       Result := Launch(aExecutable, args, swoShowNormal,
-                       [poNewConsole, poWaitOnExit], aExitStatus);
+                       [poNewConsole, poWaitOnExit], aExitStatus,
+                       aErrorCode, aErrorText);
    finally
       args.Free;
    end;
@@ -819,6 +904,8 @@ var
    exe: string;
    show: TShowWindowOptions;
    ignoredStatus: integer;
+   ignoredCode: integer;
+   ignoredText: string;
 {$ENDIF}
 begin
 {$IFDEF WINDOWS}
@@ -862,7 +949,8 @@ begin
 
       exe := parts[0];
       parts.Delete(0);
-      Result := Launch(exe, parts, show, [], ignoredStatus);
+      Result := Launch(exe, parts, show, [], ignoredStatus,
+                       ignoredCode, ignoredText);
    finally
       parts.Free;
    end;

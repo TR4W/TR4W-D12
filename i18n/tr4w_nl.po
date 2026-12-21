@@ -16119,3 +16119,37 @@ msgstr "%s is geen staat van de VS en geen Canadese provincie. Voer de code van 
 #, fuzzy
 msgid "Enter the state or province you are in: two letters, e.g. GA or ON."
 msgstr "Voer de staat of provincie in waarin u bent: twee letters, bijv. GA of ON."
+
+#: uappstrings.sfirstrunconvertblocked
+#, fuzzy
+msgid ""
+"Antivirus software on this computer stopped the conversion program:\n"
+"    %0:s\n"
+"\n"
+"Reason: %1:s\n"
+"\n"
+"The antivirus history shows what it did with the file. TR4W will start with its defaults, and your old settings file is left untouched."
+msgstr ""
+"De antivirussoftware op deze computer heeft het conversieprogramma tegengehouden:\n"
+"    %0:s\n"
+"\n"
+"Reden: %1:s\n"
+"\n"
+"De geschiedenis van de antivirussoftware laat zien wat er met het bestand is gedaan. TR4W start met de standaardinstellingen en uw oude instellingenbestand blijft ongewijzigd."
+
+#: uappstrings.sfirstrunconvertnotstarted
+#, fuzzy
+msgid ""
+"TR4W found the conversion program but could not start it:\n"
+"    %0:s\n"
+"\n"
+"Reason: %1:s\n"
+"\n"
+"TR4W will start with its defaults, and your old settings file is left untouched."
+msgstr ""
+"TR4W heeft het conversieprogramma gevonden, maar kon het niet starten:\n"
+"    %0:s\n"
+"\n"
+"Reden: %1:s\n"
+"\n"
+"TR4W start met de standaardinstellingen en uw oude instellingenbestand blijft ongewijzigd."

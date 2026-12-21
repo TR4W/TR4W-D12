@@ -280,6 +280,12 @@ variant the issue mentions. The text is an English literal, not a resourcestring
 
 ## MMTTY
 
+**A launch that fails says why (issue 449, 2026-12-21).** `RunConsoleProgramAndWait`
+returns the system's error number and text. The number is read off the end of
+TProcess's own message (`LaunchErrorCode`), not from `GetLastOSError`, which may
+have changed by then. 225 and 226 are Windows' antivirus answers. Off Windows
+the child exists before the system refuses the file, so there is no error to read.
+
 **MMTTY is out-of-process** — started through `uPlatformProcess.StartOwnedProgram`
 (`uDigitalProgramLaunch`), not loaded as a DLL. That matters for one reason worth
 stating: **it does not block the 64-bit work.**

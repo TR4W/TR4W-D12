@@ -15623,3 +15623,37 @@ msgstr "%s není stát USA ani kanadská provincie. Zadejte dvoupísmenný kód,
 #, fuzzy
 msgid "Enter the state or province you are in: two letters, e.g. GA or ON."
 msgstr "Zadejte stát nebo provincii, kde jste: dvě písmena, např. GA nebo ON."
+
+#: uappstrings.sfirstrunconvertblocked
+#, fuzzy
+msgid ""
+"Antivirus software on this computer stopped the conversion program:\n"
+"    %0:s\n"
+"\n"
+"Reason: %1:s\n"
+"\n"
+"The antivirus history shows what it did with the file. TR4W will start with its defaults, and your old settings file is left untouched."
+msgstr ""
+"Antivirový software v tomto počítači zastavil převodní program:\n"
+"    %0:s\n"
+"\n"
+"Důvod: %1:s\n"
+"\n"
+"V historii antiviru je vidět, co se souborem udělal. TR4W se spustí s výchozím nastavením a váš starý soubor s nastavením zůstane beze změny."
+
+#: uappstrings.sfirstrunconvertnotstarted
+#, fuzzy
+msgid ""
+"TR4W found the conversion program but could not start it:\n"
+"    %0:s\n"
+"\n"
+"Reason: %1:s\n"
+"\n"
+"TR4W will start with its defaults, and your old settings file is left untouched."
+msgstr ""
+"TR4W našel převodní program, ale nepodařilo se ho spustit:\n"
+"    %0:s\n"
+"\n"
+"Důvod: %1:s\n"
+"\n"
+"TR4W se spustí s výchozím nastavením a váš starý soubor s nastavením zůstane beze změny."

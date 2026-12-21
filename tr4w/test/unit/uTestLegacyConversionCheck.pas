@@ -51,6 +51,13 @@ type
       procedure Test_AnEmptyPathIsNotAFile;
       procedure Test_TheArgumentsNameBothFiles;
       procedure Test_ADestinationElsewhereStillNamesTheDetectedIni;
+      procedure Test_TheNumberAtTheEndOfALaunchFailure;
+      procedure Test_AnAbsentConverterIsCalledMissing;
+      procedure Test_AntivirusIsNamedForItsTwoErrors;
+      procedure Test_AnyOtherRefusalGivesTheSystemsReason;
+{$IFDEF WINDOWS}
+      procedure Test_WindowsSaysWhyItWillNotStartAFile;
+{$ENDIF}
    public
       procedure RunAllTests; override;
    end;
@@ -58,7 +65,8 @@ type
 implementation
 
 uses
-   SysUtils, uLegacyConversionCheck;
+   SysUtils, uLegacyConversionCheck,
+   uPlatformProcess;   (* the launch itself, and its error numbers *)
 
 (* A directory of this test's own, so nothing here can see -- or disturb --
   the settings of the machine running the suite. *)
@@ -197,6 +205,107 @@ begin
                'and the destination is still the one the program will read');
 end;
 
+(* THREE FAILURES, THREE SENTENCES (issue 449). All of them used to say "could
+  not find the conversion program", about a file antivirus software had stopped. *)
+
+const
+   CONVERTER = 'C:\TR4W\tr4wconvert.exe';
+
+procedure TLegacyConversionCheckTests.Test_TheNumberAtTheEndOfALaunchFailure;
+begin
+   BeginTest('the error number is read off the end of the launcher''s message');
+   CheckEquals(225, LaunchErrorCode('Failed to execute "C:\TR4W\tr4wconvert.exe" --ini a : 225'), '225');
+   CheckEquals(5, LaunchErrorCode('Failed to execute C:\x.exe : 5'), '5');
+   CheckEquals(0, LaunchErrorCode('Failed to execute C:\225'), 'a path is no number');
+   CheckEquals(0, LaunchErrorCode('Executable not found'), 'no number at all');
+   CheckEquals(0, LaunchErrorCode(''), 'no message');
+end;
+
+procedure TLegacyConversionCheckTests.Test_AnAbsentConverterIsCalledMissing;
+var
+   text: string;
+begin
+   BeginTest('a converter that is not there is called missing');
+   text := ConverterNotRunText(CONVERTER, False, 0, '');
+   CheckTrue(Pos('could not find', text) > 0, text);
+   CheckTrue(Pos(CONVERTER, text) > 0, 'it names the file: ' + text);
+end;
+
+procedure TLegacyConversionCheckTests.Test_AntivirusIsNamedForItsTwoErrors;
+var
+   code: integer;
+   text: string;
+begin
+   BeginTest('errors 225 and 226 are called antivirus, never a missing file');
+   for code := OS_ERROR_VIRUS_INFECTED to OS_ERROR_VIRUS_DELETED do
+      begin
+      text := ConverterNotRunText(CONVERTER, True, code, 'the system''s words');
+      CheckTrue(Pos('Antivirus', text) > 0, text);
+      CheckTrue(Pos('the system''s words (' + IntToStr(code) + ')', text) > 0, 'the reason: ' + text);
+      CheckTrue(Pos(CONVERTER, text) > 0, 'it names the file: ' + text);
+      CheckFalse(Pos('could not find', text) > 0, 'not called missing: ' + text);
+      CheckFalse(Pos('disable', LowerCase(text)) > 0, 'no advice to disable it: ' + text);
+      CheckFalse(Pos('turn off', LowerCase(text)) > 0, 'nor to turn it off: ' + text);
+      end;
+end;
+
+procedure TLegacyConversionCheckTests.Test_AnyOtherRefusalGivesTheSystemsReason;
+var
+   text: string;
+begin
+   BeginTest('any other refusal is "found but could not start", with the reason');
+   text := ConverterNotRunText(CONVERTER, True, 5, 'Access is denied.');
+   CheckTrue(Pos('could not start', text) > 0, text);
+   CheckTrue(Pos('Access is denied. (5)', text) > 0, 'the reason and its number: ' + text);
+   CheckFalse(Pos('could not find', text) > 0, 'not called missing: ' + text);
+   CheckFalse(Pos('Antivirus', text) > 0, 'nor blamed on antivirus: ' + text);
+
+   text := ConverterNotRunText(CONVERTER, True, 0, 'no reason known');
+   CheckTrue(Pos('no reason known' + sLineBreak, text) > 0, 'no number, none shown: ' + text);
+end;
+
+{$IFDEF WINDOWS}
+(* THE REAL LAUNCH: a file that is no program, and a file that is not there.
+  Off Windows the FCL starts the child before the system refuses the file, so
+  there is no error to read. *)
+procedure TLegacyConversionCheckTests.Test_WindowsSaysWhyItWillNotStartAFile;
+const
+   ERROR_FILE_NOT_FOUND = 2;
+var
+   dir, exe, settings, reason: string;
+   status, code: integer;
+begin
+   BeginTest('a refused launch brings back Windows'' error number and words');
+   dir := ScratchDir;
+   exe := dir + 'notaprogram.exe';
+   settings := dir + 'tr4w.json';
+   TouchFile(exe);
+   TouchFile(settings);
+   try
+      CheckFalse(RunConsoleProgramAndWait(exe, ['--settings', settings], status, code, reason),
+                 'an empty file is not started');
+      CheckTrue(code > 0, 'the error number: ' + IntToStr(code));
+      CheckTrue((reason <> '') and (Pos('Failed to execute', reason) = 0),
+                'Windows'' words, not the launcher''s: ' + reason);
+      CheckEquals(0, Pos('%1', reason), 'with the program''s name filled in: ' + reason);
+      CheckTrue(Pos('notaprogram.exe', LaunchErrorText(193, 'notaprogram.exe')) > 0,
+                '193: ' + LaunchErrorText(193, 'notaprogram.exe'));
+      CheckTrue(LaunchErrorText(OS_ERROR_VIRUS_INFECTED, 'x.exe') <> '', '225 has words');
+      CheckTrue(LaunchErrorText(OS_ERROR_VIRUS_DELETED, 'x.exe') <> '', '226 has words');
+      CheckEquals(-1, status, 'no exit status');
+      CheckTrue(FileExists(settings), 'the settings file is untouched');
+
+      CheckFalse(RunConsoleProgramAndWait(dir + 'absent.exe', [], status, code, reason),
+                 'an absent file is not started');
+      CheckEquals(ERROR_FILE_NOT_FOUND, code, 'file not found');
+   finally
+      DeleteFile(exe);
+      DeleteFile(settings);
+      RemoveDir(ExcludeTrailingPathDelimiter(dir));
+   end;
+end;
+{$ENDIF}
+
 procedure TLegacyConversionCheckTests.RunAllTests;
 begin
    Randomize;
@@ -207,6 +316,13 @@ begin
    Test_AnEmptyPathIsNotAFile;
    Test_TheArgumentsNameBothFiles;
    Test_ADestinationElsewhereStillNamesTheDetectedIni;
+   Test_TheNumberAtTheEndOfALaunchFailure;
+   Test_AnAbsentConverterIsCalledMissing;
+   Test_AntivirusIsNamedForItsTwoErrors;
+   Test_AnyOtherRefusalGivesTheSystemsReason;
+{$IFDEF WINDOWS}
+   Test_WindowsSaysWhyItWillNotStartAFile;
+{$ENDIF}
 end;
 
 end.

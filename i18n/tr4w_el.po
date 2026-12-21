@@ -15398,3 +15398,37 @@ msgstr "Το %s δεν είναι πολιτεία των ΗΠΑ ή επαρχί
 #, fuzzy
 msgid "Enter the state or province you are in: two letters, e.g. GA or ON."
 msgstr "Πληκτρολογήστε την πολιτεία ή την επαρχία όπου βρίσκεστε: δύο γράμματα, π.χ. GA ή ON."
+
+#: uappstrings.sfirstrunconvertblocked
+#, fuzzy
+msgid ""
+"Antivirus software on this computer stopped the conversion program:\n"
+"    %0:s\n"
+"\n"
+"Reason: %1:s\n"
+"\n"
+"The antivirus history shows what it did with the file. TR4W will start with its defaults, and your old settings file is left untouched."
+msgstr ""
+"Το λογισμικό προστασίας από ιούς σε αυτόν τον υπολογιστή σταμάτησε το πρόγραμμα μετατροπής:\n"
+"    %0:s\n"
+"\n"
+"Αιτία: %1:s\n"
+"\n"
+"Το ιστορικό του λογισμικού προστασίας δείχνει τι έκανε με το αρχείο. Το TR4W θα ξεκινήσει με τις προεπιλογές του και το παλιό σας αρχείο ρυθμίσεων παραμένει ανέπαφο."
+
+#: uappstrings.sfirstrunconvertnotstarted
+#, fuzzy
+msgid ""
+"TR4W found the conversion program but could not start it:\n"
+"    %0:s\n"
+"\n"
+"Reason: %1:s\n"
+"\n"
+"TR4W will start with its defaults, and your old settings file is left untouched."
+msgstr ""
+"Το TR4W βρήκε το πρόγραμμα μετατροπής αλλά δεν μπόρεσε να το εκκινήσει:\n"
+"    %0:s\n"
+"\n"
+"Αιτία: %1:s\n"
+"\n"
+"Το TR4W θα ξεκινήσει με τις προεπιλογές του και το παλιό σας αρχείο ρυθμίσεων παραμένει ανέπαφο."

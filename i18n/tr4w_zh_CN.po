@@ -14932,3 +14932,37 @@ msgstr "%s 不是美国的州或加拿大的省。请输入两个字母的代码
 #, fuzzy
 msgid "Enter the state or province you are in: two letters, e.g. GA or ON."
 msgstr "请输入您所在的州或省：两个字母，例如 GA 或 ON。"
+
+#: uappstrings.sfirstrunconvertblocked
+#, fuzzy
+msgid ""
+"Antivirus software on this computer stopped the conversion program:\n"
+"    %0:s\n"
+"\n"
+"Reason: %1:s\n"
+"\n"
+"The antivirus history shows what it did with the file. TR4W will start with its defaults, and your old settings file is left untouched."
+msgstr ""
+"此计算机上的杀毒软件阻止了转换程序：\n"
+"    %0:s\n"
+"\n"
+"原因：%1:s\n"
+"\n"
+"可在杀毒软件的历史记录中查看它对该文件的处理。TR4W 将以默认设置启动，您的旧设置文件保持不变。"
+
+#: uappstrings.sfirstrunconvertnotstarted
+#, fuzzy
+msgid ""
+"TR4W found the conversion program but could not start it:\n"
+"    %0:s\n"
+"\n"
+"Reason: %1:s\n"
+"\n"
+"TR4W will start with its defaults, and your old settings file is left untouched."
+msgstr ""
+"TR4W 找到了转换程序，但无法启动它：\n"
+"    %0:s\n"
+"\n"
+"原因：%1:s\n"
+"\n"
+"TR4W 将以默认设置启动，您的旧设置文件保持不变。"

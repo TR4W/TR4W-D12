@@ -367,6 +367,24 @@ resourcestring
       'It is installed beside TR4W itself. TR4W will start with its ' +
       'defaults, and your old settings file is left untouched.';
 
+   (* THE CONVERSION PROGRAM IS THERE AND THE SYSTEM WOULD NOT START IT
+     (issue 449). %0:s is the program's path, %1:s the system's own reason and
+     its error number. The second text is for the two errors Windows gives when
+     antivirus software stopped it: it says where to look, and does not tell
+     anybody to turn the antivirus off. *)
+   SFirstRunConvertNotStarted =
+      'TR4W found the conversion program but could not start it:' + sLineBreak +
+      '    %0:s' + sLineBreak + sLineBreak +
+      'Reason: %1:s' + sLineBreak + sLineBreak +
+      'TR4W will start with its defaults, and your old settings file is ' +
+      'left untouched.';
+   SFirstRunConvertBlocked =
+      'Antivirus software on this computer stopped the conversion program:' + sLineBreak +
+      '    %0:s' + sLineBreak + sLineBreak +
+      'Reason: %1:s' + sLineBreak + sLineBreak +
+      'The antivirus history shows what it did with the file. TR4W will start ' +
+      'with its defaults, and your old settings file is left untouched.';
+
    (* SHOWN WHEN THE CONVERSION RAN AND THE SETTINGS FILE STILL IS NOT THERE.
      Two different things reach this and the operator need not be told which:
      they answered No to the converter's own prompt, or the converter had no

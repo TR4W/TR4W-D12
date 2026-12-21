@@ -85,10 +85,21 @@ type
 function LegacyConversionArguments(const aLegacyIniPath: string;
                                    const aSettingsFilePath: string): TLegacyConversionArgs;
 
+(* WHAT THE OPERATOR IS TOLD WHEN THE CONVERSION PROGRAM DID NOT RUN (issue
+  449). Three things that used to share one sentence, "could not find": it is
+  not there; antivirus software stopped it; the system refused it for another
+  reason. aFound is what the disk said BEFORE the launch -- antivirus may
+  remove the file as it refuses it. *)
+function ConverterNotRunText(const aConverter: string; const aFound: boolean;
+                             const aErrorCode: integer;
+                             const aErrorText: string): string;
+
 implementation
 
 uses
-   SysUtils;
+   SysUtils,
+   uAppStrings,        (* the three sentences *)
+   uPlatformProcess;   (* OS_ERROR_VIRUS_INFECTED, OS_ERROR_VIRUS_DELETED *)
 
 function LegacyConversionOffered(const aLegacyIniPath: string;
                                  const aSettingsFilePath: string): boolean;
@@ -108,6 +119,35 @@ function LegacyConversionArguments(const aLegacyIniPath: string;
                                    const aSettingsFilePath: string): TLegacyConversionArgs;
 begin
    Result := ['--settings', aSettingsFilePath, '--ini', aLegacyIniPath];
+end;
+
+function ConverterNotRunText(const aConverter: string; const aFound: boolean;
+                             const aErrorCode: integer;
+                             const aErrorText: string): string;
+var
+   reason: string;
+begin
+   if not aFound then
+      begin
+      Result := Format(SFirstRunConvertMissing, [aConverter]);
+      Exit;
+      end;
+
+   reason := aErrorText;
+   if aErrorCode <> 0 then
+      begin
+      reason := Format('%s (%d)', [reason, aErrorCode]);
+      end;
+
+   if (aErrorCode = OS_ERROR_VIRUS_INFECTED) or
+      (aErrorCode = OS_ERROR_VIRUS_DELETED) then
+      begin
+      Result := Format(SFirstRunConvertBlocked, [aConverter, reason]);
+      end
+   else
+      begin
+      Result := Format(SFirstRunConvertNotStarted, [aConverter, reason]);
+      end;
 end;
 
 end.

@@ -193,6 +193,8 @@ var
    converter: string;
    exitStatus: integer;
    started: boolean;
+   errorCode: integer;
+   errorText: string;
    existedBefore: boolean;
    ageBefore, ageAfter: Int64;
 begin
@@ -203,7 +205,7 @@ begin
       begin
       logger.Warn('[FirstRun] the conversion program is not there: %s',
                   [converter]);
-      ShowMessage(Format(SFirstRunConvertMissing, [converter]));
+      ShowMessage(ConverterNotRunText(converter, False, 0, ''));
       Exit;
       end;
 
@@ -224,12 +226,13 @@ begin
    started := RunConsoleProgramAndWait(converter,
                                        LegacyConversionArguments(aIniPath,
                                                                  aSettingsFilePath),
-                                       exitStatus);
+                                       exitStatus, errorCode, errorText);
 
    if not started then
       begin
-      (* The launch itself failed; uPlatformProcess has already logged why. *)
-      ShowMessage(Format(SFirstRunConvertMissing, [converter]));
+      (* It is there and the system would not start it: say so, and why.
+        uPlatformProcess has already logged it. *)
+      ShowMessage(ConverterNotRunText(converter, True, errorCode, errorText));
       Exit;
       end;
 

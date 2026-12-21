@@ -15737,3 +15737,37 @@ msgstr "%s не является штатом США или провинцией
 #, fuzzy
 msgid "Enter the state or province you are in: two letters, e.g. GA or ON."
 msgstr "Введите штат или провинцию, где вы находитесь: две буквы, например GA или ON."
+
+#: uappstrings.sfirstrunconvertblocked
+#, fuzzy
+msgid ""
+"Antivirus software on this computer stopped the conversion program:\n"
+"    %0:s\n"
+"\n"
+"Reason: %1:s\n"
+"\n"
+"The antivirus history shows what it did with the file. TR4W will start with its defaults, and your old settings file is left untouched."
+msgstr ""
+"Антивирус на этом компьютере остановил программу преобразования:\n"
+"    %0:s\n"
+"\n"
+"Причина: %1:s\n"
+"\n"
+"В журнале антивируса видно, что он сделал с файлом. TR4W запустится с настройками по умолчанию, а ваш старый файл настроек останется без изменений."
+
+#: uappstrings.sfirstrunconvertnotstarted
+#, fuzzy
+msgid ""
+"TR4W found the conversion program but could not start it:\n"
+"    %0:s\n"
+"\n"
+"Reason: %1:s\n"
+"\n"
+"TR4W will start with its defaults, and your old settings file is left untouched."
+msgstr ""
+"TR4W нашёл программу преобразования, но не смог её запустить:\n"
+"    %0:s\n"
+"\n"
+"Причина: %1:s\n"
+"\n"
+"TR4W запустится с настройками по умолчанию, а ваш старый файл настроек останется без изменений."

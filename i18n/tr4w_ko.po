@@ -16105,3 +16105,37 @@ msgstr "%s은(는) 미국이나 캐나다의 주가 아닙니다. 두 글자 코
 #, fuzzy
 msgid "Enter the state or province you are in: two letters, e.g. GA or ON."
 msgstr "현재 있는 주를 두 글자로 입력하십시오. 예: GA, ON."
+
+#: uappstrings.sfirstrunconvertblocked
+#, fuzzy
+msgid ""
+"Antivirus software on this computer stopped the conversion program:\n"
+"    %0:s\n"
+"\n"
+"Reason: %1:s\n"
+"\n"
+"The antivirus history shows what it did with the file. TR4W will start with its defaults, and your old settings file is left untouched."
+msgstr ""
+"이 컴퓨터의 바이러스 백신 소프트웨어가 변환 프로그램을 중지했습니다:\n"
+"    %0:s\n"
+"\n"
+"이유: %1:s\n"
+"\n"
+"바이러스 백신 기록에서 이 파일을 어떻게 처리했는지 볼 수 있습니다. TR4W는 기본 설정으로 시작하며 이전 설정 파일은 변경되지 않습니다."
+
+#: uappstrings.sfirstrunconvertnotstarted
+#, fuzzy
+msgid ""
+"TR4W found the conversion program but could not start it:\n"
+"    %0:s\n"
+"\n"
+"Reason: %1:s\n"
+"\n"
+"TR4W will start with its defaults, and your old settings file is left untouched."
+msgstr ""
+"변환 프로그램을 찾았지만 시작할 수 없습니다:\n"
+"    %0:s\n"
+"\n"
+"이유: %1:s\n"
+"\n"
+"TR4W는 기본 설정으로 시작하며 이전 설정 파일은 변경되지 않습니다."
