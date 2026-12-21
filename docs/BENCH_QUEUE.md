@@ -1,5 +1,22 @@
 # Bench queue — what is waiting for a real run
 
+## Added 2026-12-20 -- SPECIAL CALLS: A LISTED CALL IN A COLOR WITH A STAR, BAND MAP AND CONSOLE (dx-cluster, lcl-ui, i18n)
+
+Logic is unit-tested (`uTestSpecialCalls`); the marks, both right-click menus and the Preferences editor have been driven on the Windows test machine (`bench-special-light`, 2026-12-20, English, 96 DPI). How it LOOKS is still for a person to judge, and Linux, macOS, other languages and higher DPI have not been seen.
+
+- [ ] **Light and dark theme, band map**: add a call, watch a spot for it arrive. The call field is magenta with a star after the text. The text (white over the default magenta) must read on both themes. Try BAND MAP SPECIAL CALL COLOR set to a light color (YELLOW, WHITE): the text must turn black; and a dark one (BLUE): white.
+- [ ] **A long call at the default BAND MAP ITEM WIDTH**: say whether the star is clipped by the next column. (The column width was NOT widened for the star.)
+- [ ] **Selected cell**: select a special spot. It keeps the selection colors and shows the star only.
+- [ ] **Age**: a special spot older than two minutes does NOT fade. Say whether that looks right beside faded ordinary spots.
+- [ ] **Dupe and mult**: a special spot that is a dupe shows the yellow D in the flag box and a special call field. A multiplier shows its M. The three read separately.
+- [ ] **Console**: the same call in the DX cluster window is on a magenta field with a star, and the rest of the line shifts right by the star's width on that line only. Check a line from a long-spotter cluster and an SH/DX line.
+- [ ] **Right-click, band map**: right-click a spot that is NOT selected. The menu offers "Add CALL to special calls" for THAT spot (it becomes selected). Choose it: the status bar says so and the spot repaints. Right-click again: "Remove ...". On a CQ or NEW marker the item is disabled.
+- [ ] **Right-click, console**: the same on a spot line. On a line that is not a spot (a banner) the item is disabled.
+- [ ] **Preferences, Operating > Band Map > Window and tuning**: type `K1ABC`, Tab, `friend`, Enter: it is listed with its note. Type `hello`, Enter: it is NOT kept and the message under the boxes names it. Choose a row to change its note or remove it. Close and reopen Preferences after a right-click add: the list shows the new call.
+- [ ] **Colors page**: "Special call color" appears under the band map colors and a change shows at once.
+- [ ] **BAND MAP SPECIAL CALL BONUS STATIONS** (Preferences, Band Map window page): with it on, in Missouri QP W0MA is marked until it is worked, then plain. In British Columbia QP VA7ODX is marked per band and mode until worked there.
+- [ ] **A translated build**: the right-click captions and the editor's labels come from the catalogue (machine-seeded entries are "Needs work" until reviewed).
+
 ## Added 2026-12-20 -- THE LOG GRID'S MEM # COLUMN (issue 486; lcl-ui). NOTHING COMPILED OR RUN
 
 A new log column, `Mem #` (token `MEM#`), shows the received member number (`TenTenNum`, `rcvd_member_no`) beside `FOC#`. It is stated by CWOPS, FOC MARATHON, MCD-QSO-PARTY and TEN TEN only. CWT, Marconi Day and FOC fill it only once their parsers move the number into that field (issue 486 step 5).

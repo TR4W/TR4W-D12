@@ -3113,3 +3113,13 @@ msgctxt "TC_HELP_MY_PREFECTURE"
 msgid "Values: Up to three digits, or a two-letter code. The JARL prefecture number you send in the ALL JA, JIDX and KCJ exchanges (101 to 114 for a Hokkaido subprefecture). It has nothing to do with MY STATE. A contest may state its own value; this is the default."
 msgstr ""
 
+#. Config command: BAND MAP SPECIAL CALL BONUS STATIONS   (default: FALSE)
+msgctxt "TC_HELP_BAND_MAP_SPECIAL_CALL_BONUS_STATIONS"
+msgid "Values: TRUE or FALSE, default FALSE. Also marks, as special calls, the bonus stations a QSO party names (for example a club station that pays extra points), from the lists the contest itself declares, for as long as a contact on that spot's band and mode would still earn the bonus. Once the station has no more bonus to give it is shown as an ordinary spot again."
+msgstr "Värden: TRUE eller FALSE, standard FALSEOckså märken, som speciella samtal, bonusstationer en QSO partinamn (till exempel en klubbstation som betalar extra poäng), från listorna tävlingen själv förklarar, så länge en kontakt på den platsens band och läge fortfarande skulle tjäna bonusen. När stationen inte har mer bonus för att ge den visas som en vanlig plats igen."
+
+#. Config command: BAND MAP SPECIAL CALL COLOR   (default: MAGENTA)
+msgctxt "TC_HELP_BAND_MAP_SPECIAL_CALL_COLOR"
+msgid "The colour of a special call, the stations you list on the Band Map window page of Preferences or add with a right-click on a spot. The call is drawn on a field of this colour, with a small star, in the band map and in the DX cluster window; the text is black or white, whichever reads better over it. A special call does not fade with age, and its dupe and multiplier flags are unchanged. Set it on the Colors page of Preferences."
+msgstr "Färgen på ett speciellt samtal, de stationer du listar på sidan Band Map för preferenser eller lägger till med ett högerklick på en plats. Samtalet dras på ett fält av denna färg, med en liten stjärna, i bandkartan och i DX-klustrfönstret; texten är svart eller vit, beroende på vilket som läser bättre över den. Ett speciellt samtal bleknar inte med ålder, och dess dupe och multiplikatorflaggor är oförändrade. Ställ in den på Colors sida av Preferences."
+

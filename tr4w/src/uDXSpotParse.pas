@@ -212,6 +212,22 @@ function ParseSplitHint(const Comment: AnsiString; BaseFrequencyHz: integer;
 function SpotCallIsCQMarker(const ACall: CallString): boolean;
 function SpotCallIsNewMarker(const ACall: CallString): boolean;
 
+(* WHERE THE SPOTTED CALL IS IN A CLUSTER LINE AS SHOWN (special calls,
+  2026-12-20): the console draws the call of a special station over the line it
+  has already drawn. aStart is the 1-based character index and aLength the
+  length of the call; False when the line has no frequency token followed by a
+  call, so nothing is drawn.
+
+  THE RULE IS THE ORDER OF THE LINE, NOT THE PARSER'S COLUMNS: a live line is
+  "DX de <spotter>: <frequency> <call> ..." and a line of an SH/DX reply
+  begins "<frequency> <call> ...", so the call is the word after the first
+  word that is a frequency (digits with at most one '.', three or more
+  characters). On a live line the scan starts after the spotter's colon, so
+  nothing in the spotter's name is taken for the frequency; the parser's long-spotter Offset needs no
+  allowance because words are split on blanks, not read at fixed columns.
+  The caller already knows the line decoded, so this only locates the call. *)
+function SpotLineCallSpan(const aLine: string; out aStart, aLength: integer): boolean;
+
 (* IS THIS A DIGITAL SPOT (issue 73, BAND MAP FILTER OUT DIGITAL). A spot
   record carries no mode of its own: FMode is only the CW/phone split of the
   band map, computed from the frequency, so it can never say "digital". Two
@@ -1530,6 +1546,83 @@ begin
              (ACall[2] = 'E')     and
              (ACall[3] = 'W')     and
              (ACall[4] = ' ');
+end;
+
+function SpotLineCallSpan(const aLine: string; out aStart, aLength: integer): boolean;
+var
+   i, n: integer;
+   wordStart, wordLength: integer;
+   foundFrequency: boolean;
+
+   (* The next word at or after i, by blanks and tabs. *)
+   function NextWord: boolean;
+   begin
+      while (i <= n) and ((aLine[i] = ' ') or (aLine[i] = #9)) do
+         begin
+         Inc(i);
+         end;
+      wordStart := i;
+      while (i <= n) and (aLine[i] <> ' ') and (aLine[i] <> #9) do
+         begin
+         Inc(i);
+         end;
+      wordLength := i - wordStart;
+      Result := wordLength > 0;
+   end;
+
+   function WordIsFrequency: boolean;
+   var
+      k, dots: integer;
+   begin
+      Result := wordLength >= 3;
+      dots := 0;
+      for k := wordStart to wordStart + wordLength - 1 do
+         begin
+         if aLine[k] = '.' then
+            begin
+            Inc(dots);
+            end
+         else if (aLine[k] < '0') or (aLine[k] > '9') then
+            begin
+            Result := False;
+            end;
+         end;
+      if dots > 1 then
+         begin
+         Result := False;
+         end;
+   end;
+
+begin
+   Result := False;
+   aStart := 0;
+   aLength := 0;
+   n := Length(aLine);
+   i := 1;
+   foundFrequency := False;
+   (* A LIVE LINE: the spotter's name ends at its colon, and a spotter whose
+     call abuts the frequency or a number in a name must not be read as the
+     frequency, so the scan starts after the first colon. *)
+   if Copy(aLine, 1, 6) = 'DX de ' then
+      begin
+      i := Pos(':', aLine);
+      if i = 0 then
+         begin
+         Exit;
+         end;
+      Inc(i);
+      end;
+   while NextWord do
+      begin
+      if foundFrequency then
+         begin
+         aStart := wordStart;
+         aLength := wordLength;
+         Result := True;
+         Exit;
+         end;
+      foundFrequency := WordIsFrequency;
+      end;
 end;
 
 const

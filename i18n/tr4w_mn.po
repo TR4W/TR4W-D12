@@ -14080,6 +14080,7 @@ msgid "My antennas"
 msgstr ""
 
 #: tprefsform.btnremoveantenna.caption
+#: uappstrings.sspecialcallsremove
 #, fuzzy
 msgid "Remove"
 msgstr ""
@@ -15071,4 +15072,187 @@ msgstr ""
 #: uappstrings.sexchangeimpropermarconimember
 #, fuzzy
 msgid "%s is not a Marconi Club member number (MC1 to MC65534)!!"
+msgstr ""
+
+#: uappstrings.sspecialcalladded
+#, fuzzy
+msgid "%s added to the special calls."
+msgstr ""
+
+#: uappstrings.sspecialcallduplicate
+#, fuzzy
+msgid "\"%s\" is already in the list."
+msgstr ""
+
+#: uappstrings.sspecialcallempty
+#, fuzzy
+msgid "An entry is empty."
+msgstr ""
+
+#: uappstrings.sspecialcallmenuadd
+#, fuzzy
+msgid "Add %s to special calls"
+msgstr ""
+
+#: uappstrings.sspecialcallmenunospot
+#, fuzzy
+msgid "Special call (select a spot)"
+msgstr ""
+
+#: uappstrings.sspecialcallmenuremove
+#, fuzzy
+msgid "Remove %s from special calls"
+msgstr ""
+
+#: uappstrings.sspecialcallnotacall
+#, fuzzy
+msgid "\"%s\" is not a callsign."
+msgstr ""
+
+#: uappstrings.sspecialcallnotetoolong
+#, fuzzy
+msgid "The note for \"%s\" is longer than %d characters."
+msgstr ""
+
+#: uappstrings.sspecialcallnotsaved
+#, fuzzy
+msgid "The special calls changed, but the settings file could not be written."
+msgstr ""
+
+#: uappstrings.sspecialcallremoved
+#, fuzzy
+msgid "%s removed from the special calls."
+msgstr ""
+
+#: uappstrings.sspecialcallsadd
+#, fuzzy
+msgid "Add"
+msgstr ""
+
+#: uappstrings.sspecialcallscolcall
+#, fuzzy
+msgctxt "uappstrings.sspecialcallscolcall"
+msgid "Call"
+msgstr ""
+
+#: uappstrings.sspecialcallscolnote
+#, fuzzy
+msgid "Note"
+msgstr ""
+
+#: uappstrings.sspecialcallsheading
+#, fuzzy
+msgid "Special calls"
+msgstr ""
+
+#: uappstrings.sspecialcallsnote
+#, fuzzy
+msgid "A station in this list shows its call in the color chosen under Colors, with a star, in the DX cluster window and on the band map. A call also matches with a prefix or suffix (N4AF/P, VE3/N4AF). One call per row, with an optional short note."
+msgstr ""
+
+#: uappstrings.sspecialcallsnotkept
+#, fuzzy
+msgid "Not kept: %s"
+msgstr ""
+
+#: usettingscaptions.rs_bandmap_specialcallbonusstations
+#, fuzzy
+msgid "Also mark a QSO party's bonus stations while they still give a bonus"
+msgstr ""
+
+#: usettingscaptions.rs_bandmap_specialcallcolor
+#, fuzzy
+msgid "Special call color (band map and DX cluster window)"
+msgstr ""
+
+#: uappstrings.sparklistadd
+#, fuzzy
+msgctxt "uappstrings.sparklistadd"
+msgid "Add"
+msgstr ""
+
+#: uappstrings.sparklistaddlabel
+#, fuzzy
+msgid "Add a park:"
+msgstr ""
+
+#: uappstrings.sparklistalreadythere
+#, fuzzy
+msgid "Already in your list: %s."
+msgstr ""
+
+#: uappstrings.sparklistchooseone
+#, fuzzy
+msgid "Several parks match. Choose one from the list."
+msgstr ""
+
+#: uappstrings.sparklistchosen
+#, fuzzy
+msgid "Parks you are activating:"
+msgstr ""
+
+#: uappstrings.sparklistdownload
+#, fuzzy
+msgid "Download list"
+msgstr ""
+
+#: uappstrings.sparklistdownloadfailed
+#, fuzzy
+msgid "The park list could not be downloaded. You can add parks by reference."
+msgstr ""
+
+#: uappstrings.sparklistdownloading
+#, fuzzy
+msgid "Downloading the park list from pota.app..."
+msgstr ""
+
+#: uappstrings.sparklistmorematches
+#, fuzzy
+msgid "Showing %0:d of %1:d parks that match. Type more to narrow the list."
+msgstr ""
+
+#: uappstrings.sparklistnolist
+#, fuzzy
+msgid "No park list is loaded. Add parks by reference, or download the list to search by name."
+msgstr ""
+
+#: uappstrings.sparklistnomatch
+#, fuzzy
+msgid "No park has \"%s\" in its name or reference."
+msgstr ""
+
+#: uappstrings.sparklistnotinlist
+#, fuzzy
+msgid "Added, but not in the park list: %s. Check the number."
+msgstr ""
+
+#: uappstrings.sparklistpressadd
+#, fuzzy
+msgid "Press Enter to add what you typed."
+msgstr ""
+
+#: uappstrings.sparklistprompt
+#, fuzzy
+msgid "Add every park you are activating. Type part of a park's name, or its reference (e.g. US-1234), and choose it from the list. You can also type or paste several references, separated by commas or spaces."
+msgstr ""
+
+#: uappstrings.sparklistreading
+#, fuzzy
+msgid "Reading the park list..."
+msgstr ""
+
+#: uappstrings.sparklistrefused
+#, fuzzy
+msgid "Not a park reference: %s. A reference is two letters, a hyphen and four or five digits, e.g. US-1234."
+msgstr ""
+
+#: uappstrings.sparklistremove
+#, fuzzy
+msgctxt "uappstrings.sparklistremove"
+msgid "Remove"
+msgstr ""
+
+#: uappstrings.sparklistsearchhint
+#, fuzzy
+msgid "Part of a name, or US-1234, US-5678"
 msgstr ""

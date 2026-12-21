@@ -71,9 +71,16 @@ type
    TConsoleLineKind = class
    private
       FKind: TelnetStringType;
+      FSpecial: boolean;
    public
-      constructor Create(const aKind: TelnetStringType);
+      constructor Create(const aKind: TelnetStringType;
+                         const aSpecial: boolean);
       property Kind: TelnetStringType read FKind;
+      (* THE LINE'S CALL IS A SPECIAL CALL (special calls, 2026-12-20): decided
+        when the line arrived and kept with it, so the shared per-kind objects
+        become one per kind AND special-or-not -- still no object per line,
+        nothing to free when a line is trimmed. *)
+      property Special: boolean read FSpecial;
    end;
 
    (* A command in the Commands popup.  Template is the line from the commands
@@ -139,11 +146,22 @@ type
 
       (* One per kind, made in HandleCreate and freed in Destroy AFTER the
         list box that points at them -- see TConsoleLineKind. *)
-      FLineKinds: array[TelnetStringType] of TConsoleLineKind;
+      FLineKinds: array[TelnetStringType, boolean] of TConsoleLineKind;
+
+      (* THE CONSOLE'S RIGHT-CLICK MENU (special calls): one item, built in
+        code with the form because its caption is a translated string made per
+        row ("Add N4AF to special calls"). FMenuRow is the row it was opened
+        on. *)
+      FConsoleMenu: TPopupMenu;
+      FSpecialCallItem: TMenuItem;
+      FMenuRow: integer;
 
       (* The kind of console row aIndex, or tstTR4W for a row that is not
         there or carries no kind. The one reader of Objects[]. *)
       function  KindOfRow(const aIndex: integer): TelnetStringType;
+      function  RowIsSpecial(const aIndex: integer): boolean;
+      procedure ConsolePopup(Sender: TObject);
+      procedure SpecialCallClick(Sender: TObject);
 
       procedure ApplyMinimumSize;
       procedure ApplyRowHeight(const aHeight: integer);
@@ -184,6 +202,16 @@ var
      re-decodes the text -- the view does not know a spot from a banner. }
    TelnetFormOnConsoleDblClick: procedure(const aIndex: integer) = nil;
 
+   (* THE CONSOLE'S RIGHT-CLICK, for special calls. The view does not know a
+     spot from a banner (uTelnet decodes the row, as it does for a double
+     click): the first asks which call the row carries and whether it is
+     listed now (False when the row is no spot), the second adds or removes
+     it. *)
+   TelnetFormSpecialCallOfRow: function(const aIndex: integer;
+                                        out aCall: string;
+                                        out aListed: boolean): boolean = nil;
+   TelnetFormOnSpecialCall: procedure(const aIndex: integer) = nil;
+
    { A cluster command was chosen from the popup.  Carries the item's Tag,
      which is the same 1000-based id the Win32 menu used. }
    TelnetFormOnMenu: procedure(const aId: integer) = nil;
@@ -203,9 +231,14 @@ procedure CreateTR4WTelnetWindow;
   a parameter rather than state this unit holds because it is a SETTING, and a
   copy of a setting is a copy that drifts: passing it on every line means the
   view is never stale and nothing has to remember to tell it. }
+(* aSpecial: the line's call is a special call -- the console draws it in the
+  special colour with a star (uSpecialCallStatus decides, when the line
+  arrives). *)
 procedure TelnetConsoleAdd(const aText: string; const aKind: TelnetStringType;
-                           const aLimit: integer);
+                           const aLimit: integer; const aSpecial: boolean = False);
 procedure TelnetConsoleClear;
+(* Draw the lines again: a colour they are painted with has changed. *)
+procedure TelnetConsoleRepaint;
 procedure TelnetConsoleScrollToEnd;
 function  TelnetConsoleLine(const aIndex: integer): string;
 function  TelnetConsoleKind(const aIndex: integer): TelnetStringType;
@@ -292,6 +325,10 @@ uses
    VC,                { tw_TELNETWINDOW_INDEX, tr4wColorsArray }
    uTR4WStrings,      { TC_CONFIGURE_ELLIPSIS, TC_NODXCLUSTERSDEFINED }
    uSpots,            { WorkedMultColor -- the band map's colour for a backup }
+   uAppStrings,       { SSpecialCallMenuAdd and its siblings }
+   uDXSpotParse,      { SpotLineCallSpan }
+   uSpecialCallStatus, { PaintSpecialCall }
+   utils_text,        { LclText -- the canvas takes UTF-8 }
    MainUnit,         { CloseTR4WWindow }
    uPlatformFonts,    { MonospaceFontName -- see HandleShow }
    uFontScale,        { ScaledFontSize -- shared with Stations and Digital }
@@ -349,10 +386,12 @@ begin
    Result := (TR4WTelnetForm <> nil) and TR4WTelnetForm.HandleAllocated;
 end;
 
-constructor TConsoleLineKind.Create(const aKind: TelnetStringType);
+constructor TConsoleLineKind.Create(const aKind: TelnetStringType;
+                                    const aSpecial: boolean);
 begin
    inherited Create;
    FKind := aKind;
+   FSpecial := aSpecial;
 end;
 
 (* THE KINDS ARE FREED LAST. The console's rows point at them, so they must
@@ -363,11 +402,31 @@ end;
 destructor TfrmTelnet.Destroy;
 var
    kind: TelnetStringType;
+   special: boolean;
 begin
    inherited Destroy;
    for kind := Low(TelnetStringType) to High(TelnetStringType) do
       begin
-      FreeAndNil(FLineKinds[kind]);
+      for special := False to True do
+         begin
+         FreeAndNil(FLineKinds[kind, special]);
+         end;
+      end;
+end;
+
+function TfrmTelnet.RowIsSpecial(const aIndex: integer): boolean;
+var
+   item: TObject;
+begin
+   Result := False;
+   if (aIndex < 0) or (aIndex >= lstConsole.Items.Count) then
+      begin
+      Exit;
+      end;
+   item := lstConsole.Items.Objects[aIndex];
+   if item is TConsoleLineKind then
+      begin
+      Result := TConsoleLineKind(item).Special;
       end;
 end;
 
@@ -439,8 +498,19 @@ begin
    (* Before any line can arrive: TelnetConsoleAdd hands these to Objects[]. *)
    for kind := Low(TelnetStringType) to High(TelnetStringType) do
       begin
-      FLineKinds[kind] := TConsoleLineKind.Create(kind);
+      FLineKinds[kind, False] := TConsoleLineKind.Create(kind, False);
+      FLineKinds[kind, True]  := TConsoleLineKind.Create(kind, True);
       end;
+
+   (* THE RIGHT-CLICK MENU, special calls: built here, in code, because its one
+     caption is a format made per row. *)
+   FConsoleMenu := TPopupMenu.Create(Self);
+   FConsoleMenu.OnPopup := ConsolePopup;
+   FSpecialCallItem := TMenuItem.Create(FConsoleMenu);
+   FSpecialCallItem.OnClick := SpecialCallClick;
+   FConsoleMenu.Items.Add(FSpecialCallItem);
+   lstConsole.PopupMenu := FConsoleMenu;
+   FMenuRow := -1;
 
    { The .lfm's design value, until the first rescale measures one. }
    FRowHeight := lstConsole.ItemHeight;
@@ -883,6 +953,10 @@ procedure TfrmTelnet.ConsoleDrawItem(Control: TWinControl; Index: Integer;
 var
    kind: TelnetStringType;
    cv: TCanvas;
+   line, callText: string;
+   before: RawByteString;
+   x, spanStart, spanLength: integer;
+   savedInk: TColor;
 begin
    if (Index < 0) or (Index >= lstConsole.Items.Count) then
       begin
@@ -911,8 +985,74 @@ begin
       cv.Font.Color := tr4wColorsArray[TelnetStringColor[kind]];
       end;
    cv.Brush.Style := bsClear;
-   cv.TextOut(ARect.Left + 5, ARect.Top, lstConsole.Items[Index]);
+   x := ARect.Left + 5;
+   line := '';
+   if RowIsSpecial(Index) then
+      begin
+      (* Only a special row is read as text here; every other row is drawn
+        from the item itself, exactly as before. *)
+      line := lstConsole.Items[Index];
+      end;
+
+   (* A SPECIAL CALL: the line in three pieces, so the star has room and
+     overwrites no character -- what comes before the call, the call painted
+     in the special colour with its star, then the rest. Only this row shifts
+     right by the star's width. A row whose call cannot be found is drawn
+     whole, as any other. *)
+   if (line <> '') and SpotLineCallSpan(line, spanStart, spanLength) then
+      begin
+      before := LclText(Copy(line, 1, spanStart - 1));
+      callText := Copy(line, spanStart, spanLength);
+      cv.TextOut(x, ARect.Top, before);
+      x := x + cv.TextWidth(before);
+      savedInk := cv.Font.Color;
+      x := PaintSpecialCall(cv, x, ARect.Top, ARect.Bottom - ARect.Top, callText);
+      cv.Font.Color := savedInk;
+      cv.Brush.Style := bsClear;
+      cv.TextOut(x, ARect.Top, LclText(Copy(line, spanStart + spanLength, MaxInt)));
+      end
+   else
+      begin
+      cv.TextOut(x, ARect.Top, lstConsole.Items[Index]);
+      end;
    cv.Brush.Style := bsSolid;
+end;
+
+(* THE RIGHT-CLICK: the menu is opened on the row UNDER THE CURSOR, not on the
+  list's selection, which a right-click does not move. *)
+procedure TfrmTelnet.ConsolePopup(Sender: TObject);
+var
+   cursor: TPoint;
+   call: string;
+   listed: boolean;
+begin
+   cursor := lstConsole.ScreenToClient(Mouse.CursorPos);
+   FMenuRow := lstConsole.ItemAtPos(cursor, True);
+   FSpecialCallItem.Visible := True;
+   FSpecialCallItem.Enabled := False;
+   FSpecialCallItem.Caption := LclText(SSpecialCallMenuNoSpot);
+   if (FMenuRow >= 0) and Assigned(TelnetFormSpecialCallOfRow) and
+      TelnetFormSpecialCallOfRow(FMenuRow, call, listed) then
+      begin
+      if listed then
+         begin
+         FSpecialCallItem.Caption := LclText(Format(SSpecialCallMenuRemove, [call]));
+         end
+      else
+         begin
+         FSpecialCallItem.Caption := LclText(Format(SSpecialCallMenuAdd, [call]));
+         end;
+      FSpecialCallItem.Enabled := True;
+      end;
+end;
+
+procedure TfrmTelnet.SpecialCallClick(Sender: TObject);
+begin
+   if (FMenuRow >= 0) and Assigned(TelnetFormOnSpecialCall) then
+      begin
+      TelnetFormOnSpecialCall(FMenuRow);
+      lstConsole.Invalidate;
+      end;
 end;
 
 { Every button hands the SAME id the Win32 toolbar sent, so uTelnet's dispatch
@@ -1128,7 +1268,7 @@ begin
 end;
 
 procedure TelnetConsoleAdd(const aText: string; const aKind: TelnetStringType;
-                           const aLimit: integer);
+                           const aLimit: integer; const aSpecial: boolean);
 begin
    if not ConsoleUsable then
       begin
@@ -1139,7 +1279,7 @@ begin
      see TConsoleLineKind.  No 1023-character cap any more: that existed
      because the owner-draw handler read the item back into a fixed stack
      buffer, and it does not do that now. *)
-   TR4WTelnetForm.lstConsole.Items.AddObject(aText, TR4WTelnetForm.FLineKinds[aKind]);
+   TR4WTelnetForm.lstConsole.Items.AddObject(aText, TR4WTelnetForm.FLineKinds[aKind, aSpecial]);
 
    GConsoleLimit := aLimit;
    TelnetConsoleTrim(aLimit);
@@ -1152,6 +1292,15 @@ begin
       Exit;
       end;
    TR4WTelnetForm.lstConsole.Items.Clear;
+end;
+
+procedure TelnetConsoleRepaint;
+begin
+   if not ConsoleUsable then
+      begin
+      Exit;
+      end;
+   TR4WTelnetForm.lstConsole.Invalidate;
 end;
 
 procedure TelnetConsoleScrollToEnd;

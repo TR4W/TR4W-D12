@@ -2254,6 +2254,7 @@ initialization
    RegisterSettingAllowedValues('BandMap.ActiveBandColor', tr4wColorsSA);
    RegisterSettingAllowedValues('BandMap.OtherBandColor', tr4wColorsSA);
    RegisterSettingAllowedValues('BandMap.VfoMarkerColor', tr4wColorsSA);
+   RegisterSettingAllowedValues('BandMap.SpecialCallColor', tr4wColorsSA);
 
 finalization
    FreeAndNil(gNotedSharedChanges);

@@ -810,6 +810,9 @@ uses
    uSpotAge             in '..\..\src\uSpotAge.pas',
    uLogTime             in '..\..\src\uLogTime.pas',
    uSelfSpotRule        in '..\..\src\uSelfSpotRule.pas',
+   uSpecialCalls        in '..\..\src\uSpecialCalls.pas',
+   uSpecialCallStatus   in '..\..\src\uSpecialCallStatus.pas',
+   uTestSpecialCalls    in 'uTestSpecialCalls.pas',
    uTestSelfSpot        in 'uTestSelfSpot.pas',
    uBandMapOrder        in '..\..\src\uBandMapOrder.pas',
    uTestBandMapOrder    in 'uTestBandMapOrder.pas',
@@ -1095,6 +1098,7 @@ uTestContestFileKind       in 'uTestContestFileKind.pas',
    uTestContestSpecificStated in 'uTestContestSpecificStated.pas',
    (* POTA as a contest class (design Q6, 2026-10-13). *)
    uTestContestPOTA     in 'uTestContestPOTA.pas',
+   uTestSettingsBinding in 'uTestSettingsBinding.pas',
    (* Q62: the CTY entity -> ADIF DXCC table, held to the shipped cty.dat. *)
    uTestDXCCEntities    in 'uTestDXCCEntities.pas',
    (* The Delaware QSO Party, a new contest (design 7.14, 8.2q). *)
@@ -1469,6 +1473,7 @@ begin
    RegisterSuite(TLogColumnsStatedTests.Create('LogColumnsStated'));
    RegisterSuite(TContestSpecificStatedTests.Create('ContestSpecificStated'));
    RegisterSuite(TContestPOTATests.Create('ContestPOTA'));
+   RegisterSuite(TSettingsBindingTests.Create('SettingsBinding'));
    RegisterSuite(TDXCCEntitiesTests.Create('DXCCEntities'));
    RegisterSuite(TContestDelawareQPTests.Create('ContestDelawareQP'));
    RegisterSuite(TContestNebraskaQPTests.Create('ContestNebraskaQP'));
@@ -1737,6 +1742,7 @@ begin
    RegisterSuite(TRadioPanelStateTests.Create('RadioPanelState'));
    RegisterSuite(TClockChangeTests.Create('ClockChange'));
    RegisterSuite(TSelfSpotTests.Create('SelfSpot'));
+   RegisterSuite(TSpecialCallsTests.Create('SpecialCalls'));
    RegisterSuite(TBandMapOrderTests.Create('BandMapOrder'));
    RegisterSuite(TFunctionKeyBankTests.Create('FunctionKeyBank'));
    RegisterSuite(TCallbookTests.Create('Callbook'));

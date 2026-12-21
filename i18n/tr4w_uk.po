@@ -13816,6 +13816,7 @@ msgid "My antennas"
 msgstr "Моя антена"
 
 #: tprefsform.btnremoveantenna.caption
+#: uappstrings.sspecialcallsremove
 #, fuzzy
 msgid "Remove"
 msgstr "Прибрати"
@@ -14880,3 +14881,186 @@ msgstr ""
 #, fuzzy
 msgid "%s is not a Marconi Club member number (MC1 to MC65534)!!"
 msgstr "%s не є членським номером Marconi Club (від MC1 до MC65534)!!"
+
+#: uappstrings.sspecialcalladded
+#, fuzzy
+msgid "%s added to the special calls."
+msgstr "%s додаються до спеціальних дзвінків."
+
+#: uappstrings.sspecialcallduplicate
+#, fuzzy
+msgid "\"%s\" is already in the list."
+msgstr "« » » » » » » » » » » » » » »%s\" вже в списку."
+
+#: uappstrings.sspecialcallempty
+#, fuzzy
+msgid "An entry is empty."
+msgstr "Вхід порожній."
+
+#: uappstrings.sspecialcallmenuadd
+#, fuzzy
+msgid "Add %s to special calls"
+msgstr "Додати %s на спеціальні дзвінки"
+
+#: uappstrings.sspecialcallmenunospot
+#, fuzzy
+msgid "Special call (select a spot)"
+msgstr "Спеціальний дзвінок (виберіть місце)"
+
+#: uappstrings.sspecialcallmenuremove
+#, fuzzy
+msgid "Remove %s from special calls"
+msgstr "Прибрати %s від спеціальних дзвінків"
+
+#: uappstrings.sspecialcallnotacall
+#, fuzzy
+msgid "\"%s\" is not a callsign."
+msgstr "« » » » » » » » » » » » » » »%s\"Не дзвоник\"."
+
+#: uappstrings.sspecialcallnotetoolong
+#, fuzzy
+msgid "The note for \"%s\" is longer than %d characters."
+msgstr "Замітка для \"%s\"довший ніж\" %d символи."
+
+#: uappstrings.sspecialcallnotsaved
+#, fuzzy
+msgid "The special calls changed, but the settings file could not be written."
+msgstr "За допомогою спеціальних дзвінків змінено, але файл налаштувань не може бути письмово."
+
+#: uappstrings.sspecialcallremoved
+#, fuzzy
+msgid "%s removed from the special calls."
+msgstr "%s Видаліть з спеціальних дзвінків."
+
+#: uappstrings.sspecialcallsadd
+#, fuzzy
+msgid "Add"
+msgstr "Додати"
+
+#: uappstrings.sspecialcallscolcall
+#, fuzzy
+msgctxt "uappstrings.sspecialcallscolcall"
+msgid "Call"
+msgstr "Дзякуй"
+
+#: uappstrings.sspecialcallscolnote
+#, fuzzy
+msgid "Note"
+msgstr "Зареєструватися"
+
+#: uappstrings.sspecialcallsheading
+#, fuzzy
+msgid "Special calls"
+msgstr "Спеціальні дзвінки"
+
+#: uappstrings.sspecialcallsnote
+#, fuzzy
+msgid "A station in this list shows its call in the color chosen under Colors, with a star, in the DX cluster window and on the band map. A call also matches with a prefix or suffix (N4AF/P, VE3/N4AF). One call per row, with an optional short note."
+msgstr "Станція в цьому списку показує свій виклик у кольорі, вибраному під кольором, з зіркою, у вікні кластера DX і на карті смуги. Зателефонуйте також з префіксом або суфіксом (N4AF/P, VE3/N4AF). Один дзвінок на ряд, з додатковою короткою заміткою."
+
+#: uappstrings.sspecialcallsnotkept
+#, fuzzy
+msgid "Not kept: %s"
+msgstr "Не зберігайте: %s"
+
+#: usettingscaptions.rs_bandmap_specialcallbonusstations
+#, fuzzy
+msgid "Also mark a QSO party's bonus stations while they still give a bonus"
+msgstr "Також відзначають бонусні станції QSO, поки вони ще не дають бонусу"
+
+#: usettingscaptions.rs_bandmap_specialcallcolor
+#, fuzzy
+msgid "Special call color (band map and DX cluster window)"
+msgstr "Спеціальний колір виклику (смуговий карта та вікно кластера DX)"
+
+#: uappstrings.sparklistadd
+#, fuzzy
+msgctxt "uappstrings.sparklistadd"
+msgid "Add"
+msgstr "Додати"
+
+#: uappstrings.sparklistaddlabel
+#, fuzzy
+msgid "Add a park:"
+msgstr "Додати парк:"
+
+#: uappstrings.sparklistalreadythere
+#, fuzzy
+msgid "Already in your list: %s."
+msgstr "Вже в списку: %sй"
+
+#: uappstrings.sparklistchooseone
+#, fuzzy
+msgid "Several parks match. Choose one from the list."
+msgstr "Кілька парків матчу. Виберіть один з списку."
+
+#: uappstrings.sparklistchosen
+#, fuzzy
+msgid "Parks you are activating:"
+msgstr "Парки, які ви активуєте:"
+
+#: uappstrings.sparklistdownload
+#, fuzzy
+msgid "Download list"
+msgstr "Завантажити список"
+
+#: uappstrings.sparklistdownloadfailed
+#, fuzzy
+msgid "The park list could not be downloaded. You can add parks by reference."
+msgstr "Список парків не можна завантажити. Ви можете додати парки за посиланням."
+
+#: uappstrings.sparklistdownloading
+#, fuzzy
+msgid "Downloading the park list from pota.app..."
+msgstr "Завантаження списку парків з..."
+
+#: uappstrings.sparklistmorematches
+#, fuzzy
+msgid "Showing %0:d of %1:d parks that match. Type more to narrow the list."
+msgstr "Навігація %0:d з %1:d парки, які відповідають. Введіть більше вузьких списку."
+
+#: uappstrings.sparklistnolist
+#, fuzzy
+msgid "No park list is loaded. Add parks by reference, or download the list to search by name."
+msgstr "Немає паркового списку. Додати парки за посиланням, або завантажити список для пошуку за назвою."
+
+#: uappstrings.sparklistnomatch
+#, fuzzy
+msgid "No park has \"%s\" in its name or reference."
+msgstr "Не парк має \"%s\" в ім'я або посилання\"."
+
+#: uappstrings.sparklistnotinlist
+#, fuzzy
+msgid "Added, but not in the park list: %s. Check the number."
+msgstr "Додано, але не в парковому списку: %s. Перевірити номер."
+
+#: uappstrings.sparklistpressadd
+#, fuzzy
+msgid "Press Enter to add what you typed."
+msgstr "Натисніть Enter, щоб додати те, що ви вводили."
+
+#: uappstrings.sparklistprompt
+#, fuzzy
+msgid "Add every park you are activating. Type part of a park's name, or its reference (e.g. US-1234), and choose it from the list. You can also type or paste several references, separated by commas or spaces."
+msgstr "Додайте кожен парк, який ви активуєте. Введіть номер мобільного, який Ви вказали при укладаннi договору з банком - для ідентифікації. Ви також можете ввести кілька посилань, відокремлених комами або пробілами."
+
+#: uappstrings.sparklistreading
+#, fuzzy
+msgid "Reading the park list..."
+msgstr "Читання парку..."
+
+#: uappstrings.sparklistrefused
+#, fuzzy
+msgid "Not a park reference: %s. A reference is two letters, a hyphen and four or five digits, e.g. US-1234."
+msgstr "Не паркова довідка: %s. Посилання на дві літери, фен і чотири або п'ять цифр, наприклад, US-1234."
+
+#: uappstrings.sparklistremove
+#, fuzzy
+msgctxt "uappstrings.sparklistremove"
+msgid "Remove"
+msgstr "Прибрати"
+
+#: uappstrings.sparklistsearchhint
+#, fuzzy
+msgid "Part of a name, or US-1234, US-5678"
+msgstr "Частина назви, або US-1234, US-5678"

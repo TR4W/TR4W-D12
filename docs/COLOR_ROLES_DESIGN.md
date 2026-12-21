@@ -20,6 +20,12 @@ frequency text, the black flag letter, the selection's highlight text) and the
 call's age ramp are still literals. Roles for the rest of the program, and
 themes, remain the proposal below.
 
+**A seventh role, 2026-12-20: `BAND MAP SPECIAL CALL COLOR`** (`bmcSpecialCall`,
+default `MAGENTA`, which no other role uses). It is the FILL of a special call's
+field, in the band map and the DX cluster console; the text over it is black or
+white by the fill's luminance (`uSpecialCalls.FillWantsWhiteText`), so no text
+colour role is needed and any palette colour is readable. See `dx-cluster.md`.
+
 NY4I's constraint governs everything below: **we can suggest a default, but the
 user gets to pick.**
 

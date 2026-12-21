@@ -14304,6 +14304,7 @@ msgid "My antennas"
 msgstr "Antena mea"
 
 #: tprefsform.btnremoveantenna.caption
+#: uappstrings.sspecialcallsremove
 #, fuzzy
 msgid "Remove"
 msgstr "Elimină"
@@ -15361,3 +15362,186 @@ msgstr ""
 #, fuzzy
 msgid "%s is not a Marconi Club member number (MC1 to MC65534)!!"
 msgstr "%s nu este un număr de membru al Marconi Club (de la MC1 la MC65534)!!"
+
+#: uappstrings.sspecialcalladded
+#, fuzzy
+msgid "%s added to the special calls."
+msgstr "%s adăugat la apelurile speciale."
+
+#: uappstrings.sspecialcallduplicate
+#, fuzzy
+msgid "\"%s\" is already in the list."
+msgstr "\"%s\" este deja pe listă."
+
+#: uappstrings.sspecialcallempty
+#, fuzzy
+msgid "An entry is empty."
+msgstr "O intrare este goală."
+
+#: uappstrings.sspecialcallmenuadd
+#, fuzzy
+msgid "Add %s to special calls"
+msgstr "Adaugă %s la apeluri speciale"
+
+#: uappstrings.sspecialcallmenunospot
+#, fuzzy
+msgid "Special call (select a spot)"
+msgstr "Apel special (selectează un loc)"
+
+#: uappstrings.sspecialcallmenuremove
+#, fuzzy
+msgid "Remove %s from special calls"
+msgstr "Elimină %s de la apeluri speciale"
+
+#: uappstrings.sspecialcallnotacall
+#, fuzzy
+msgid "\"%s\" is not a callsign."
+msgstr "\"%s\"nu este un semn de apel."
+
+#: uappstrings.sspecialcallnotetoolong
+#, fuzzy
+msgid "The note for \"%s\" is longer than %d characters."
+msgstr "Nota pentru \"%s\" este mai lung decât %d Personaje."
+
+#: uappstrings.sspecialcallnotsaved
+#, fuzzy
+msgid "The special calls changed, but the settings file could not be written."
+msgstr "Apelurile speciale s-au schimbat, dar fișierul setărilor nu a putut fi scris."
+
+#: uappstrings.sspecialcallremoved
+#, fuzzy
+msgid "%s removed from the special calls."
+msgstr "%s eliminat din apelurile speciale."
+
+#: uappstrings.sspecialcallsadd
+#, fuzzy
+msgid "Add"
+msgstr "Adaugă"
+
+#: uappstrings.sspecialcallscolcall
+#, fuzzy
+msgctxt "uappstrings.sspecialcallscolcall"
+msgid "Call"
+msgstr "Apel"
+
+#: uappstrings.sspecialcallscolnote
+#, fuzzy
+msgid "Note"
+msgstr "Notă"
+
+#: uappstrings.sspecialcallsheading
+#, fuzzy
+msgid "Special calls"
+msgstr "Apeluri speciale"
+
+#: uappstrings.sspecialcallsnote
+#, fuzzy
+msgid "A station in this list shows its call in the color chosen under Colors, with a star, in the DX cluster window and on the band map. A call also matches with a prefix or suffix (N4AF/P, VE3/N4AF). One call per row, with an optional short note."
+msgstr "O stație din această listă arată apelul său în culoarea aleasă sub Culori, cu o stea, în fereastra cluster DX și pe harta benzii. Un apel se potrivește și cu un prefix sau sufix (N4AF/P, VE3/N4AF). Un apel pe rând, cu o notă opțională scurtă."
+
+#: uappstrings.sspecialcallsnotkept
+#, fuzzy
+msgid "Not kept: %s"
+msgstr "Nu se păstrează: %s"
+
+#: usettingscaptions.rs_bandmap_specialcallbonusstations
+#, fuzzy
+msgid "Also mark a QSO party's bonus stations while they still give a bonus"
+msgstr "De asemenea, marcaţi staţiile bonus ale unei partide QSO în timp ce acestea oferă încă un bonus"
+
+#: usettingscaptions.rs_bandmap_specialcallcolor
+#, fuzzy
+msgid "Special call color (band map and DX cluster window)"
+msgstr "Culoarea apelului special (harta bandă și fereastra cluster DX)"
+
+#: uappstrings.sparklistadd
+#, fuzzy
+msgctxt "uappstrings.sparklistadd"
+msgid "Add"
+msgstr "Adaugă"
+
+#: uappstrings.sparklistaddlabel
+#, fuzzy
+msgid "Add a park:"
+msgstr "Adaugă un parc:"
+
+#: uappstrings.sparklistalreadythere
+#, fuzzy
+msgid "Already in your list: %s."
+msgstr "Deja în lista ta: %s."
+
+#: uappstrings.sparklistchooseone
+#, fuzzy
+msgid "Several parks match. Choose one from the list."
+msgstr "Mai multe parcuri se potrivesc. Alege una din listă."
+
+#: uappstrings.sparklistchosen
+#, fuzzy
+msgid "Parks you are activating:"
+msgstr "Parcuri pe care le activați:"
+
+#: uappstrings.sparklistdownload
+#, fuzzy
+msgid "Download list"
+msgstr "Lista de descărcare"
+
+#: uappstrings.sparklistdownloadfailed
+#, fuzzy
+msgid "The park list could not be downloaded. You can add parks by reference."
+msgstr "Lista parcului nu a putut fi descărcată. Poţi adăuga parcuri prin referinţă."
+
+#: uappstrings.sparklistdownloading
+#, fuzzy
+msgid "Downloading the park list from pota.app..."
+msgstr "Descărcarea listei de parc de la pota.app..."
+
+#: uappstrings.sparklistmorematches
+#, fuzzy
+msgid "Showing %0:d of %1:d parks that match. Type more to narrow the list."
+msgstr "Arată %0:d din %1:d Parcuri care se potrivesc. Tastaţi mai mult pentru a restrânge lista."
+
+#: uappstrings.sparklistnolist
+#, fuzzy
+msgid "No park list is loaded. Add parks by reference, or download the list to search by name."
+msgstr "Nicio listă de parcuri nu e încărcată. Adăugați parcuri prin referință sau descărcați lista pentru a căuta după nume."
+
+#: uappstrings.sparklistnomatch
+#, fuzzy
+msgid "No park has \"%s\" in its name or reference."
+msgstr "Nici un parc nu are \"%s\" în numele sau referinţa sa."
+
+#: uappstrings.sparklistnotinlist
+#, fuzzy
+msgid "Added, but not in the park list: %s. Check the number."
+msgstr "Adaugat, dar nu în lista de parc: %sVerifică numărul."
+
+#: uappstrings.sparklistpressadd
+#, fuzzy
+msgid "Press Enter to add what you typed."
+msgstr "Apăsați Enter pentru a adăuga ceea ce ați scris."
+
+#: uappstrings.sparklistprompt
+#, fuzzy
+msgid "Add every park you are activating. Type part of a park's name, or its reference (e.g. US-1234), and choose it from the list. You can also type or paste several references, separated by commas or spaces."
+msgstr "Adaugă fiecare parc pe care îl activezi. Tastați o parte a numelui unui parc sau a referinței acestuia (de exemplu, US-1234) și alegeți-l din listă. De asemenea, puteți tasta sau lipi mai multe referințe, separate de virgule sau spații."
+
+#: uappstrings.sparklistreading
+#, fuzzy
+msgid "Reading the park list..."
+msgstr "Citind lista parcului..."
+
+#: uappstrings.sparklistrefused
+#, fuzzy
+msgid "Not a park reference: %s. A reference is two letters, a hyphen and four or five digits, e.g. US-1234."
+msgstr "Nu este o referință parc: %sO referință este două litere, o cratimă și patru sau cinci cifre, de exemplu US-1234."
+
+#: uappstrings.sparklistremove
+#, fuzzy
+msgctxt "uappstrings.sparklistremove"
+msgid "Remove"
+msgstr "Elimină"
+
+#: uappstrings.sparklistsearchhint
+#, fuzzy
+msgid "Part of a name, or US-1234, US-5678"
+msgstr "Parte a unui nume, sau US-1234, US-5678"

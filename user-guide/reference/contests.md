@@ -304,4 +304,4 @@ The New Contest picker can show a friendly event name in place of the identifier
 
 Contest name table (`tr4w/src/VC.pas`) · Contest registry (`tr4w/src/contestFactory/uContestRegistry.pas`) · Linked contest units (`tr4w/tr4w.lpr`)
 
-Source revision: `3cbe8bdb3a7f21417551cd0ee9b9fe4ef9095c91`. Regenerate with `python tools/build_command_reference.py`.
+Source revision: `d2cdf3261e43c0265219cb45b64af02285e7dcd7`. Regenerate with `python tools/build_command_reference.py`.

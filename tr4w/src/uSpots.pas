@@ -226,15 +226,18 @@ type
    (* THE BAND MAP'S COLOUR ROLES -- issue 59. Each is a setting in
       Settings.BandMap; see TBandMapSettings. *)
    TBandMapColorRole = (bmcSelection, bmcDupe, bmcMultiplier,
-                        bmcActiveBand, bmcOtherBand, bmcVFOMarker);
+                        bmcActiveBand, bmcOtherBand, bmcVFOMarker,
+                        bmcSpecialCall);
 
 const
    (* EACH ROLE'S DEFAULT: THE COLOUR THE BAND MAP DREW IT IN BEFORE IT WAS A
       ROLE -- clHighlight, clYellow, clRed, clBlue, clSilver, clRed. The
       settings' default tokens spell these (uTestSpotCommentMultiplier pins
-      both, and that the palette values are those exact TColors). *)
+      both, and that the palette values are those exact TColors).
+      THE SPECIAL CALL ROLE is new, not a colour the map ever drew: magenta,
+      which no other role defaults to. *)
    BAND_MAP_ROLE_DEFAULTS: array[TBandMapColorRole] of tr4wColors =
-      (trHighlight, trYellow, trRed, trBlue, trSilver, trRed);
+      (trHighlight, trYellow, trRed, trBlue, trSilver, trRed, trMagenta);
 
 (* aRole's colour for the spelling aToken: the palette member it names, or
    the role's default. *)
@@ -267,6 +270,7 @@ var
 
 implementation
 uses
+   uSpecialCallStatus, // SpecialCallsLogChanged -- the bonus answers go stale
    uSettingsModel,     // Settings.BandMap -- the eight display filters
   uMainForm,   { the call field, named -- wh[] round 3 }
   uSpotAge,   // UTCNow, AgeSeconds -- the leaf the tests can link
@@ -348,6 +352,10 @@ begin
      bmcVFOMarker:
         begin
         token := Settings.BandMap.VfoMarkerColor;
+        end;
+     bmcSpecialCall:
+        begin
+        token := Settings.BandMap.SpecialCallColor;
         end;
   end;
   Result := BandMapRoleColorOf(aRole, token);
@@ -1040,6 +1048,9 @@ var
   i: integer;
   Spot: TSpotRecord;
 begin
+  (* THE LOG (OR THE CONTEST) CHANGED, so which bonus stations still give a
+    bonus changed too: the special-call answers are asked again. *)
+  SpecialCallsLogChanged;
   for i := 0 to FList.Count - 1 do
      begin
      Spot := FList[i];

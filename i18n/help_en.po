@@ -210,6 +210,16 @@ msgctxt "TC_HELP_BAND_MAP_VFO_MARKER_COLOR"
 msgid "The colour that marks the radio's frequency in the band map: the frequency field of every spot within BAND MAP GUARD BAND of the radio, and a 1-pixel outline round the one spot nearest the radio. Neither is the selection, and with no radio frequency nothing is marked. Set it on the Colors page of Preferences."
 msgstr "The colour that marks the radio's frequency in the band map: the frequency field of every spot within BAND MAP GUARD BAND of the radio, and a 1-pixel outline round the one spot nearest the radio. Neither is the selection, and with no radio frequency nothing is marked. Set it on the Colors page of Preferences."
 
+#. Config command: BAND MAP SPECIAL CALL COLOR   (default: MAGENTA)
+msgctxt "TC_HELP_BAND_MAP_SPECIAL_CALL_COLOR"
+msgid "The colour of a special call, the stations you list on the Band Map window page of Preferences or add with a right-click on a spot. The call is drawn on a field of this colour, with a small star, in the band map and in the DX cluster window; the text is black or white, whichever reads better over it. A special call does not fade with age, and its dupe and multiplier flags are unchanged. Set it on the Colors page of Preferences."
+msgstr "The colour of a special call, the stations you list on the Band Map window page of Preferences or add with a right-click on a spot. The call is drawn on a field of this colour, with a small star, in the band map and in the DX cluster window; the text is black or white, whichever reads better over it. A special call does not fade with age, and its dupe and multiplier flags are unchanged. Set it on the Colors page of Preferences."
+
+#. Config command: BAND MAP SPECIAL CALL BONUS STATIONS   (default: FALSE)
+msgctxt "TC_HELP_BAND_MAP_SPECIAL_CALL_BONUS_STATIONS"
+msgid "Values: TRUE or FALSE, default FALSE. Also marks, as special calls, the bonus stations a QSO party names (for example a club station that pays extra points), from the lists the contest itself declares, for as long as a contact on that spot's band and mode would still earn the bonus. Once the station has no more bonus to give it is shown as an ordinary spot again."
+msgstr "Values: TRUE or FALSE, default FALSE. Also marks, as special calls, the bonus stations a QSO party names (for example a club station that pays extra points), from the lists the contest itself declares, for as long as a contact on that spot's band and mode would still earn the bonus. Once the station has no more bonus to give it is shown as an ordinary spot again."
+
 #. Config command: BEEP ENABLE   (default: TRUE)
 msgctxt "TC_HELP_BEEP_ENABLE"
 msgid "When set to FALSE, all beeps generated on the PC speaker by TR4W are disabled."

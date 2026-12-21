@@ -52,6 +52,16 @@ Enable **BAND MAP CLICK GOES TO EXCHANGE** if you want a single click to move ke
 
 Spot decay limits how long entries remain useful. [BAND MAP DECAY TIME](../reference/commands/a-d.md#band-map-decay-time) is used as minutes by the display's age calculation. A station can leave the frequency before the spot expires.
 
+## Special calls
+
+Keep a list of stations you always want to notice: a friend, a club station. Their call is drawn on a field of the **BAND MAP SPECIAL CALL COLOR** (magenta unless you change it on the Colors page), with a small star after it. The same station is picked out in the DX cluster window. The text is black or white, whichever reads better over the color, and a special call does not fade as it ages. Dupe and multiplier flags are untouched: they still show in the flag box beside the call.
+
+**To add or remove one quickly,** right-click a spot in the band map (or a spot line in the DX cluster window) and choose **Add ... to special calls** or **Remove ... from special calls**. **To manage the list,** open Preferences, Operating, Band Map, Window and tuning. Type a call, and a short note if you like, then press **Add** or Enter. To change a note or remove a station, choose its row in the list first. An entry that is not a callsign is not kept, and the message under the boxes says why.
+
+A listed call matches the station however it is written: `N4AF` also picks out `N4AF/P` and `VE3/N4AF`, but not a longer call that merely contains it. There are no wildcards. The list is empty until you add to it.
+
+Switch on **BAND MAP SPECIAL CALL BONUS STATIONS** (off by default) and a QSO party's bonus stations, the ones the contest itself names, are marked the same way until a contact on that spot's band and mode would add no more bonus.
+
 ## Why a spot might disappear
 
 Check band/mode filters, the mult-only filter, dupe visibility, and age before diagnosing a connection failure. A contact you just logged can change how its spot is classified. Compare the raw cluster console with the filtered map to separate reception from display.

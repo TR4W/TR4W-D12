@@ -101,6 +101,14 @@ procedure DescribeContestScoreParts(aContest: TContestHandle;
                                     const aTotals: TScoreTotals;
                                     aParts: TScoreParts);
 
+(* DOES A SPOT FOR aCall ON aBand AND aMode STILL HAVE A BONUS TO GIVE, in the
+   open log? The session's contest answers over the view above
+   (TContestBase.BonusStationStillGives); a contest with no bonus station, or
+   no class, answers False without walking the log. Main thread only. *)
+function BonusStationStillGivesInLog(aContest: TContestHandle;
+                                     const aCall: string; aBand: BandType;
+                                     aMode: ModeType): boolean;
+
 implementation
 
 uses
@@ -228,6 +236,14 @@ procedure DescribeContestScoreParts(aContest: TContestHandle;
                                     aParts: TScoreParts);
 begin
    ScoringContest(aContest).DescribeScoreParts(aTotals, LoggedQSOs, aParts);
+end;
+
+function BonusStationStillGivesInLog(aContest: TContestHandle;
+                                     const aCall: string; aBand: BandType;
+                                     aMode: ModeType): boolean;
+begin
+   Result := ScoringContest(aContest).BonusStationStillGives(
+                LoggedQSOs, aCall, aBand, aMode);
 end;
 
 finalization

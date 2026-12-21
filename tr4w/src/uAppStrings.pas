@@ -3102,6 +3102,28 @@ resourcestring
 
    SRadioConnNoDriver         ='Radio "%s" is not connected: no driver could be built for type "%s" on a %s connection. Open Preferences, Radios, and choose its type again.';
 
+   (* SPECIAL CALLS (2026-12-20): stations the operator picks out in the DX
+     cluster window and on the band map. The entry messages are shown where the
+     list is edited and after a right-click; the log words are English and are
+     in uSpecialCalls. *)
+   SSpecialCallsHeading       = 'Special calls';
+   SSpecialCallsNote          = 'A station in this list shows its call in the color chosen under Colors, with a star, in the DX cluster window and on the band map. A call also matches with a prefix or suffix (N4AF/P, VE3/N4AF). One call per row, with an optional short note.';
+   SSpecialCallsColCall       = 'Call';
+   SSpecialCallsColNote       = 'Note';
+   SSpecialCallsAdd           = 'Add';
+   SSpecialCallsRemove        = 'Remove';
+   SSpecialCallMenuAdd        = 'Add %s to special calls';
+   SSpecialCallMenuRemove     = 'Remove %s from special calls';
+   SSpecialCallMenuNoSpot     = 'Special call (select a spot)';
+   SSpecialCallAdded          = '%s added to the special calls.';
+   SSpecialCallRemoved        = '%s removed from the special calls.';
+   SSpecialCallNotSaved       = 'The special calls changed, but the settings file could not be written.';
+   SSpecialCallEmpty          = 'An entry is empty.';
+   SSpecialCallNotACall       = '"%s" is not a callsign.';
+   SSpecialCallNoteTooLong    = 'The note for "%s" is longer than %d characters.';
+   SSpecialCallDuplicate      = '"%s" is already in the list.';
+   SSpecialCallsNotKept       = 'Not kept: %s';
+
 implementation
 
 end.

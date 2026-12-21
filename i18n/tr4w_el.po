@@ -14036,6 +14036,7 @@ msgid "My antennas"
 msgstr "Οι κεραίες μου"
 
 #: tprefsform.btnremoveantenna.caption
+#: uappstrings.sspecialcallsremove
 #, fuzzy
 msgid "Remove"
 msgstr "Αφαίρεση"
@@ -15092,3 +15093,186 @@ msgstr ""
 #, fuzzy
 msgid "%s is not a Marconi Club member number (MC1 to MC65534)!!"
 msgstr "%s δεν είναι αριθμός μέλους του Marconi Club (MC1 έως MC65534)!!"
+
+#: uappstrings.sspecialcalladded
+#, fuzzy
+msgid "%s added to the special calls."
+msgstr "%s προστίθενται στις ειδικές κλήσεις."
+
+#: uappstrings.sspecialcallduplicate
+#, fuzzy
+msgid "\"%s\" is already in the list."
+msgstr "\"%s\" είναι ήδη στη λίστα."
+
+#: uappstrings.sspecialcallempty
+#, fuzzy
+msgid "An entry is empty."
+msgstr "Μια καταχώρηση είναι άδεια."
+
+#: uappstrings.sspecialcallmenuadd
+#, fuzzy
+msgid "Add %s to special calls"
+msgstr "Προσθήκη %s σε ειδικές κλήσεις"
+
+#: uappstrings.sspecialcallmenunospot
+#, fuzzy
+msgid "Special call (select a spot)"
+msgstr "Ειδική κλήση (επιλέξτε ένα σημείο)"
+
+#: uappstrings.sspecialcallmenuremove
+#, fuzzy
+msgid "Remove %s from special calls"
+msgstr "Αφαίρεση %s από ειδικές κλήσεις"
+
+#: uappstrings.sspecialcallnotacall
+#, fuzzy
+msgid "\"%s\" is not a callsign."
+msgstr "\"%s\" δεν είναι σήμα κλήσης."
+
+#: uappstrings.sspecialcallnotetoolong
+#, fuzzy
+msgid "The note for \"%s\" is longer than %d characters."
+msgstr "Το σημείωμα για -%s\" είναι μεγαλύτερη από %d χαρακτήρες."
+
+#: uappstrings.sspecialcallnotsaved
+#, fuzzy
+msgid "The special calls changed, but the settings file could not be written."
+msgstr "Οι ειδικές κλήσεις άλλαξαν, αλλά το αρχείο ρυθμίσεων δεν μπορούσε να γραφτεί."
+
+#: uappstrings.sspecialcallremoved
+#, fuzzy
+msgid "%s removed from the special calls."
+msgstr "%s Αφαιρέθηκε από τις ειδικές κλήσεις."
+
+#: uappstrings.sspecialcallsadd
+#, fuzzy
+msgid "Add"
+msgstr "Προσθήκη"
+
+#: uappstrings.sspecialcallscolcall
+#, fuzzy
+msgctxt "uappstrings.sspecialcallscolcall"
+msgid "Call"
+msgstr "Κλήση"
+
+#: uappstrings.sspecialcallscolnote
+#, fuzzy
+msgid "Note"
+msgstr "Σημείωση"
+
+#: uappstrings.sspecialcallsheading
+#, fuzzy
+msgid "Special calls"
+msgstr "Ειδικές κλήσεις"
+
+#: uappstrings.sspecialcallsnote
+#, fuzzy
+msgid "A station in this list shows its call in the color chosen under Colors, with a star, in the DX cluster window and on the band map. A call also matches with a prefix or suffix (N4AF/P, VE3/N4AF). One call per row, with an optional short note."
+msgstr "Ένας σταθμός σε αυτή τη λίστα δείχνει την κλήση του στο χρώμα που επιλέχθηκε κάτω από το Colors, με ένα αστέρι, στο παράθυρο διασποράς DX και στο χάρτη της μπάντας. Μια κλήση ταιριάζει επίσης με πρόθεμα ή επίθημα (N4AF/P, VE3/N4AF). Μία κλήση ανά σειρά, με μια προαιρετική σύντομη σημείωση."
+
+#: uappstrings.sspecialcallsnotkept
+#, fuzzy
+msgid "Not kept: %s"
+msgstr "Μη διατηρημένο: %s"
+
+#: usettingscaptions.rs_bandmap_specialcallbonusstations
+#, fuzzy
+msgid "Also mark a QSO party's bonus stations while they still give a bonus"
+msgstr "Σημείωσε επίσης τους σταθμούς μπόνους ενός κόμματος QSO ενώ δίνουν ακόμα ένα μπόνους"
+
+#: usettingscaptions.rs_bandmap_specialcallcolor
+#, fuzzy
+msgid "Special call color (band map and DX cluster window)"
+msgstr "Ειδικό χρώμα κλήσεων (σχέδιο ζώνης και παράθυρο συστάδων DX)"
+
+#: uappstrings.sparklistadd
+#, fuzzy
+msgctxt "uappstrings.sparklistadd"
+msgid "Add"
+msgstr "Προσθήκη"
+
+#: uappstrings.sparklistaddlabel
+#, fuzzy
+msgid "Add a park:"
+msgstr "Προσθήκη ενός πάρκου:"
+
+#: uappstrings.sparklistalreadythere
+#, fuzzy
+msgid "Already in your list: %s."
+msgstr "Ήδη στη λίστα σας: %s."
+
+#: uappstrings.sparklistchooseone
+#, fuzzy
+msgid "Several parks match. Choose one from the list."
+msgstr "Αρκετά πάρκα ταιριάζουν. Διάλεξε ένα από τη λίστα."
+
+#: uappstrings.sparklistchosen
+#, fuzzy
+msgid "Parks you are activating:"
+msgstr "Πάρκα ενεργοποιείτε:"
+
+#: uappstrings.sparklistdownload
+#, fuzzy
+msgid "Download list"
+msgstr "Λίστα λήψης"
+
+#: uappstrings.sparklistdownloadfailed
+#, fuzzy
+msgid "The park list could not be downloaded. You can add parks by reference."
+msgstr "Η λίστα του πάρκου δεν μπορεί να μεταφορτωθεί. Μπορείτε να προσθέσετε πάρκα με αναφορά."
+
+#: uappstrings.sparklistdownloading
+#, fuzzy
+msgid "Downloading the park list from pota.app..."
+msgstr "Λήψη της λίστας του πάρκου από το pota.app..."
+
+#: uappstrings.sparklistmorematches
+#, fuzzy
+msgid "Showing %0:d of %1:d parks that match. Type more to narrow the list."
+msgstr "Εμφάνιση %0:d του %1:d πάρκα που ταιριάζουν. Πληκτρολογήστε περισσότερα για να περιορίσετε τη λίστα."
+
+#: uappstrings.sparklistnolist
+#, fuzzy
+msgid "No park list is loaded. Add parks by reference, or download the list to search by name."
+msgstr "Δεν υπάρχει λίστα για το πάρκο. Προσθέστε πάρκα με αναφορά, ή κατεβάστε τη λίστα για αναζήτηση με το όνομα."
+
+#: uappstrings.sparklistnomatch
+#, fuzzy
+msgid "No park has \"%s\" in its name or reference."
+msgstr "Κανένα πάρκο δεν έχει...%s\" στο όνομα ή στην αναφορά του."
+
+#: uappstrings.sparklistnotinlist
+#, fuzzy
+msgid "Added, but not in the park list: %s. Check the number."
+msgstr "Προστέθηκε, αλλά όχι στη λίστα του πάρκου: %sΕλέγξτε τον αριθμό."
+
+#: uappstrings.sparklistpressadd
+#, fuzzy
+msgid "Press Enter to add what you typed."
+msgstr "Πατήστε Enter για να προσθέσετε αυτό που πληκτρολογήσατε."
+
+#: uappstrings.sparklistprompt
+#, fuzzy
+msgid "Add every park you are activating. Type part of a park's name, or its reference (e.g. US-1234), and choose it from the list. You can also type or paste several references, separated by commas or spaces."
+msgstr "Προσθέστε κάθε πάρκο που ενεργοποιείτε. Πληκτρολογήστε μέρος του ονόματος ενός πάρκου, ή την αναφορά του (π.χ. US-1234), και επιλέξτε το από τη λίστα. Μπορείτε επίσης να πληκτρολογήσετε ή να επικολλήσετε αρκετές αναφορές, χωρισμένες με κόμματα ή κενά."
+
+#: uappstrings.sparklistreading
+#, fuzzy
+msgid "Reading the park list..."
+msgstr "Διαβάζοντας τη λίστα του πάρκου..."
+
+#: uappstrings.sparklistrefused
+#, fuzzy
+msgid "Not a park reference: %s. A reference is two letters, a hyphen and four or five digits, e.g. US-1234."
+msgstr "Δεν αναφέρεται στο πάρκο: %s. Μια αναφορά είναι δύο γράμματα, μια παύλα και τέσσερα ή πέντε ψηφία, π.χ. US-1234."
+
+#: uappstrings.sparklistremove
+#, fuzzy
+msgctxt "uappstrings.sparklistremove"
+msgid "Remove"
+msgstr "Αφαίρεση"
+
+#: uappstrings.sparklistsearchhint
+#, fuzzy
+msgid "Part of a name, or US-1234, US-5678"
+msgstr "Μέρος ενός ονόματος, ή US-1234, US-5678"

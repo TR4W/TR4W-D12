@@ -4,7 +4,7 @@
 
 This reference combines the current settings inventory, source declarations, English help, and the v4.01 manual contents. It covers TR4W 5.1.23.
 
-There are **332 settings** with **345 accepted names**, plus **4 action commands** documented separately. Radio, keyer, message, and compatibility command routes are not all ordinary settings.
+There are **334 settings** with **347 accepted names**, plus **4 action commands** documented separately. Radio, keyer, message, and compatibility command routes are not all ordinary settings.
 
 ## Browse by name
 
@@ -86,6 +86,8 @@ Prefer the settings UI. Current command dispatch can recognize a name without ap
 | [BAND MAP SIZE](a-d.md#band-map-size) | Station |
 | [BAND MAP SO2R DISPLAY](a-d.md#band-map-so2r-display) | Station |
 | [BAND MAP SORT BY BEAM HEADING](a-d.md#band-map-sort-by-beam-heading) | Station |
+| [BAND MAP SPECIAL CALL BONUS STATIONS](a-d.md#band-map-special-call-bonus-stations) | Station |
+| [BAND MAP SPECIAL CALL COLOR](a-d.md#band-map-special-call-color) | Station |
 | [BAND MAP SPLIT MODE](a-d.md#band-map-split-mode) | Station |
 | [BAND MAP VFO MARKER COLOR](a-d.md#band-map-vfo-marker-color) | Station |
 | [BAND MAP WORKED MULT COLOR](a-d.md#band-map-worked-mult-color) | Station |

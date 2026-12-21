@@ -862,6 +862,44 @@ Order band-map spots by beam heading. Centering on the radio is unavailable whil
 
     This exact name was not found in the extracted v4.01 contents; that does not establish when the feature was introduced.
 
+## BAND MAP SPECIAL CALL BONUS STATIONS {#band-map-special-call-bonus-stations}
+
+| Detail | Current metadata |
+| --- | --- |
+| Scope | Station |
+| Values | TRUE or FALSE |
+| Initial value in constructor | False |
+| Other accepted names | None listed |
+
+!!! quote "English settings help"
+    Values: TRUE or FALSE, default FALSE. Also marks, as special calls, the bonus stations a QSO party names (for example a club station that pays extra points), from the lists the contest itself declares, for as long as a contact on that spot&#x27;s band and mode would still earn the bonus. Once the station has no more bonus to give it is shown as an ordinary spot again.
+
+??? info "Evidence and historical context"
+    Model path: `Settings.BandMap.SpecialCallBonusStations`. Source type: `boolean`.
+
+    Settings model (`tr4w/src/uSettingsModel.pas`) · Inventory (`tr4w/docs/SETTINGS_INVENTORY.md`) · Current English help (`i18n/help_en.po`)
+
+    This exact name was not found in the extracted v4.01 contents; that does not establish when the feature was introduced.
+
+## BAND MAP SPECIAL CALL COLOR {#band-map-special-call-color}
+
+| Detail | Current metadata |
+| --- | --- |
+| Scope | Station |
+| Values | Text |
+| Initial value in constructor | &#x27;MAGENTA&#x27; |
+| Other accepted names | None listed |
+
+!!! quote "English settings help"
+    The colour of a special call, the stations you list on the Band Map window page of Preferences or add with a right-click on a spot. The call is drawn on a field of this colour, with a small star, in the band map and in the DX cluster window; the text is black or white, whichever reads better over it. A special call does not fade with age, and its dupe and multiplier flags are unchanged. Set it on the Colors page of Preferences.
+
+??? info "Evidence and historical context"
+    Model path: `Settings.BandMap.SpecialCallColor`. Source type: `string`.
+
+    Settings model (`tr4w/src/uSettingsModel.pas`) · Inventory (`tr4w/docs/SETTINGS_INVENTORY.md`) · Current English help (`i18n/help_en.po`)
+
+    This exact name was not found in the extracted v4.01 contents; that does not establish when the feature was introduced.
+
 ## BAND MAP SPLIT MODE {#band-map-split-mode}
 
 | Detail | Current metadata |
@@ -929,7 +967,7 @@ Order band-map spots by beam heading. Centering on the radio is unavailable whil
 | Other accepted names | None listed |
 
 !!! quote "English settings help"
-    How many times a multiplier must be worked (non-dupe QSOs, counted per band and mode where the contest counts them that way) before its spots stop showing an M. From 1 to 9. With 1 the M goes away at the first QSO; with 2 or more a spot shows an M in BAND MAP WORKED MULT COLOR until the limit is reached.
+    How many times a multiplier must be worked (non-dupe QSOs, counted per band and mode where the contest counts them that way) before its spots stop showing an M. From 1 to 9. With 1 the M goes away at the first QSO; with 2 or more a spot shows an M in BAND MAP WORKED MULT COLOR until the limit is reached, so a multiplier worked only once still shows that it wants a backup QSO.
 
 ??? info "Evidence and historical context"
     Model path: `Settings.BandMap.WorkedMultLimit`. Source type: `TBandMapWorkedMultLimit`.
@@ -1100,7 +1138,7 @@ Order band-map spots by beam heading. Centering on the radio is unavailable whil
 | Other accepted names | None listed |
 
 !!! quote "English settings help"
-    When this parameter is TRUE and you tune in S&amp;P mode, every callsign TR4W knows appears in the call window, even when it does not appear on the band map. For example, with BAND MAP DUPE DISPLAY set to FALSE, dupes stay off the band map but still appear in the call window. (Not yet implemented.)
+    When this parameter is TRUE and you tune in S&amp;P mode, every callsign TR4W knows appears in the call window, even when it does not appear on the band map. For example, with BAND MAP DUPE DISPLAY set to FALSE, dupes stay off the band map but still appear in the call window.
 
 ??? info "Evidence and historical context"
     Model path: `Settings.CallWindow.ShowAllSpots`. Source type: `boolean`.

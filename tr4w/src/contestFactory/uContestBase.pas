@@ -4625,6 +4625,30 @@ type
 
       (* The contest's bonus stations -- see TBonusStation. *)
       property BonusStations: TBonusStationList read GetBonusStations;
+
+      (* DOES A SPOT FOR aSpotCall, ON aBand AND aMode, STILL HAVE A BONUS TO
+         GIVE? (special calls, 2026-12-20.) False for a call that is no
+         declared bonus station (BonusCallMatches, the contest's own matching,
+         so a county suffix is honoured), else True when the station's scope
+         would pay for one more contact there.
+
+         ONE ANSWER, THE SCORER'S OWN: the question is asked as "would the
+         count BonusPoints pays rise if this contact were in the log", by
+         counting the view with and without one probe contact on that band and
+         mode. Every scope (once, once per mode, once per band and mode, each
+         contact), CreditsBonusMode and CountsTowardBonus therefore apply with
+         no second copy of the rules -- a rule changed in the scorer changes
+         this too. The probe is a plain contact (not a dupe, no flags), so a
+         contest whose CountsTowardBonus reads other fields of the contact
+         answers for that contact as it would have been scored.
+
+         A contest with no declared bonus station never touches the view. The
+         view walk is the scorer's; the caller caches the answer
+         (uSpecialCallStatus) and asks again when the log changes. *)
+      function BonusStationStillGives(aView: TLoggedQSOView;
+                                      const aSpotCall: string;
+                                      aBand: BandType;
+                                      aMode: ModeType): boolean;
    protected
       (* THE CONTEST'S OWN PER-QSO RULE -- step 4 of ScoreQSO, and only that.
 
@@ -8603,6 +8627,77 @@ begin
       begin
       Result := Result + stations[i].Points * CountBonusStationContacts(
          aView, stations[i].Call, stations[i].Scope, True, CW);
+      end;
+end;
+
+type
+   (* THE LOG PLUS ONE CONTACT, for BonusStationStillGives: a read-only view
+      that answers the wrapped view's contacts and then the probe. *)
+   TBonusProbeView = class(TLoggedQSOView)
+   private
+      FBase: TLoggedQSOView;
+      FProbe: ContestExchange;
+   public
+      constructor Create(aBase: TLoggedQSOView; const aProbe: ContestExchange);
+      function Count: integer; override;
+      function QSO(aIndex: integer): ContestExchange; override;
+   end;
+
+constructor TBonusProbeView.Create(aBase: TLoggedQSOView;
+                                   const aProbe: ContestExchange);
+begin
+   inherited Create;
+   FBase := aBase;
+   FProbe := aProbe;
+end;
+
+function TBonusProbeView.Count: integer;
+begin
+   Result := FBase.Count + 1;
+end;
+
+function TBonusProbeView.QSO(aIndex: integer): ContestExchange;
+begin
+   if aIndex < FBase.Count then
+      begin
+      Result := FBase.QSO(aIndex);
+      end
+   else
+      begin
+      Result := FProbe;
+      end;
+end;
+
+function TContestBase.BonusStationStillGives(aView: TLoggedQSOView;
+   const aSpotCall: string; aBand: BandType; aMode: ModeType): boolean;
+var
+   stations: TBonusStationList;
+   i: integer;
+   probe: ContestExchange;
+   withProbe: TBonusProbeView;
+begin
+   Result := False;
+   stations := BonusStations;
+   for i := 0 to High(stations) do
+      begin
+      if not BonusCallMatches(aSpotCall, stations[i].Call) then
+         begin
+         Continue;
+         end;
+      probe := Default(ContestExchange);
+      probe.Callsign := CallString(aSpotCall);
+      probe.Band := aBand;
+      probe.Mode := aMode;
+      withProbe := TBonusProbeView.Create(aView, probe);
+      try
+         Result := CountBonusStationContacts(withProbe, stations[i].Call,
+                      stations[i].Scope, True, CW) >
+                   CountBonusStationContacts(aView, stations[i].Call,
+                      stations[i].Scope, True, CW);
+      finally
+         withProbe.Free;
+      end;
+      Exit;
       end;
 end;
 

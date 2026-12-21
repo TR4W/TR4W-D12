@@ -137,6 +137,8 @@ resourcestring
    RS_BANDMAP_ACTIVEBANDCOLOR                 = 'Band map frequency on the active band';
    RS_BANDMAP_OTHERBANDCOLOR                  = 'Band map frequency on another band';
    RS_BANDMAP_VFOMARKERCOLOR                  = 'Band map VFO marker (nearest spot and guard band)';
+   RS_BANDMAP_SPECIALCALLCOLOR                = 'Special call color (band map and DX cluster window)';
+   RS_BANDMAP_SPECIALCALLBONUSSTATIONS        = 'Also mark a QSO party''s bonus stations while they still give a bonus';
    RS_LOGGING_CHECKLOGFILESIZE                = 'Warn when the log file grows unexpectedly';
    RS_LOGGING_UNKNOWNCOUNTRYFILE              = 'Record callsigns with no country match';
    RS_LOGGING_UPDATERESTARTFILE               = 'Keep the restart file up to date';

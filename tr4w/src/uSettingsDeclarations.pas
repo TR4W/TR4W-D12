@@ -432,6 +432,13 @@ begin
                          RS_BANDMAP_OTHERBANDCOLOR);
    RegisterModelSetting( 'bandmap.vfoMarkerColor',            'BAND MAP VFO MARKER COLOR',
                          RS_BANDMAP_VFOMARKERCOLOR);
+   (* SPECIAL CALLS (2026-12-20): the colour role, and the bonus-station
+     switch. The list itself is not a command (BandMap.SpecialCalls, a streamed
+     list); Preferences and the right-click edit it. *)
+   RegisterModelSetting( 'bandmap.specialCallColor',          'BAND MAP SPECIAL CALL COLOR',
+                         RS_BANDMAP_SPECIALCALLCOLOR);
+   RegisterModelSetting( 'bandmap.specialCallBonusStations',  'BAND MAP SPECIAL CALL BONUS STATIONS',
+                         RS_BANDMAP_SPECIALCALLBONUSSTATIONS);
    RegisterModelSetting( 'logging.checkLogFileSize',          'CHECK LOG FILE SIZE',
                          RS_LOGGING_CHECKLOGFILESIZE);
    RegisterModelSetting( 'logging.unknownCountryFile',        'UNKNOWN COUNTRY FILE ENABLE',

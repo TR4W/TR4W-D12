@@ -1509,6 +1509,9 @@ type
       FOtherBandColor: string;
       FVfoMarkerColor: string;
       FClickGoesToExchange: boolean;
+      FSpecialCalls: TStrings;
+      FSpecialCallColor: string;
+      FSpecialCallBonusStations: boolean;
       procedure SetSplitMode(aValue: BandMapSplitModeType);
       procedure SetWorkedMultColor(const aValue: string);
       procedure SetWorkedMultLimit(aValue: TBandMapWorkedMultLimit);
@@ -1526,6 +1529,7 @@ type
       procedure SetDisplayLimit(aValue: TBandMapDisplayLimit);
    public
       constructor Create;
+      destructor Destroy; override;
    published
       // Was BandMapAllBands in logwind.pas.  Show spots from every band.
       property AllBands: boolean read FAllBands write SetAllBands;
@@ -1658,6 +1662,28 @@ type
         Last in the group so existing members keep their order in the file. *)
       property ClickGoesToExchange: boolean
          read FClickGoesToExchange write FClickGoesToExchange;
+      (* THE SPECIAL CALLS (NY4I, 2026-12-20): stations the operator wants
+        picked out in the telnet window and on the band map -- a friend, a
+        club station. One entry per line, "CALL" or "CALL note", the call
+        reduced to its base call (uSpecialCalls). A STREAMED LIST, ON
+        TRotatorSettings.Presets' PATTERN: it is not a command, so it has no
+        name in the vocabulary and no help entry; Preferences and the
+        right-click on a spot edit it and save. Empty by default. Last in the
+        group so existing members keep their order in the file. *)
+      property SpecialCalls: TStrings read FSpecialCalls;
+      (* BAND MAP SPECIAL CALL COLOR -- the fill behind a special call, a
+        tr4wColorsSA spelling, the band map's other colour roles' pattern
+        (uSpots.BandMapRoleColor). MAGENTA: none of the other roles' defaults
+        (highlight, yellow, red, blue, silver, red) and not the worked-mult
+        orange. *)
+      property SpecialCallColor: string read FSpecialCallColor write FSpecialCallColor;
+      (* BAND MAP SPECIAL CALL BONUS STATIONS (default OFF): also pick out a
+        QSO party's bonus stations -- the stations the contest's class
+        declares (TContestBase.BonusStations) -- while this band and mode of
+        one would still earn the bonus. They need not be in SpecialCalls; the
+        decision is uSpecialCallStatus. *)
+      property SpecialCallBonusStations: boolean
+         read FSpecialCallBonusStations write FSpecialCallBonusStations;
    end;
 
    (*
@@ -5347,6 +5373,15 @@ begin
    FActiveBandColor  := 'BLUE';
    FOtherBandColor   := 'SILVER';
    FVfoMarkerColor   := 'RED';
+   FSpecialCalls     := TStringList.Create;
+   FSpecialCallColor := 'MAGENTA';
+   FSpecialCallBonusStations := False;
+end;
+
+destructor TBandMapSettings.Destroy;
+begin
+   FSpecialCalls.Free;
+   inherited Destroy;
 end;
 
 (* EIGHT SETTERS THAT DIFFER ONLY IN WHICH FIELD THEY GUARD.

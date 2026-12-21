@@ -117,7 +117,13 @@ type
     procedure MenuRemoveAllClick(Sender: TObject);
     procedure MenuQSYInactiveClick(Sender: TObject);
     procedure MenuSO2RDisplayClick(Sender: TObject);
+    procedure MenuSpecialCallClick(Sender: TObject);
   private
+    (* THE SPECIAL-CALL MENU ITEM is built in code, not in the .lfm: its caption
+      is a translated format made per spot ("Add N4AF to special calls"). *)
+    miSpecialCall: TMenuItem;
+    (* Parallel to FRows, set in RebuildSnapshot: is that spot's call special. *)
+    FSpecial: array of boolean;
     { The snapshot the grid paints from -- value copies, rebuilt at most once
       per timer tick.  Never indexes: see the header. }
     FRows: array of TSpotRecord;
@@ -188,7 +194,7 @@ type
     procedure ShowSelectedSpotInfo;
     function  SelectedSpot(out aSpot: TSpotRecord): boolean;
     procedure DrawSpotCell(const aSpot: TSpotRecord; const aRect: TRect;
-                           const aSelected, aNearest: boolean);
+                           const aSelected, aNearest, aSpecial: boolean);
     function  AgeColor(const aSpot: TSpotRecord): TColor;
   end;
 
@@ -269,6 +275,9 @@ uses
   Clipbrd,           (* Clipboard -- Copy spot *)
   uDXSpotParse,      (* SpotNotesText, SpotCommentForDisplay -- Copy spot *)
   uAppStrings,       (* SBandMapCopySpot, SBandMapCountryHeading *)
+  utils_text,        (* LclText -- the LCL takes UTF-8 *)
+  uSpecialCalls,     (* SpecialCallBase, TSpecialCallProblem *)
+  uSpecialCallStatus, (* SpotIsSpecial, PaintSpecialCall, ToggleSpecialCall *)
   uBandMapOrder,     (* the pure arithmetic: centring, the radio's marks, the limit *)
   uRadioConfigApply; (* ToggleAndStoreCommand -- a toggle here is SAVED *)
 
@@ -320,6 +329,10 @@ begin
    // items name CFG commands verbatim, so their .lfm captions ARE the
    // identifiers and are left alone.
    miCopySpot.Caption    := SBandMapCopySpot;
+   miSpecialCall := TMenuItem.Create(pmBandMap);
+   miSpecialCall.Caption := LclText(SSpecialCallMenuNoSpot);
+   miSpecialCall.OnClick := MenuSpecialCallClick;
+   pmBandMap.Items.Insert(pmBandMap.Items.IndexOf(miCopySpot) + 1, miSpecialCall);
    miDeleteSpot.Caption  := RC_DELETESELSPOT;
    miRemoveAll.Caption   := RC_REMOVEALLSP;
    miQSYInactive.Caption := RC_SENDINRIG;
@@ -657,11 +670,16 @@ begin
    FRowHeadings := nil;
 
    SetLength(FRows, n);
+   SetLength(FSpecial, n);
    for i := 0 to n - 1 do
       begin
       // THE COPY.  Taken here and nowhere else, so nothing downstream holds an
       // index that an insert could renumber under it.
       FRows[i] := SpotsList.Get(idx[i]);
+      (* SPECIAL OR NOT, ONCE PER REBUILD and not per paint: the paint reads
+        this array, so the list (and a bonus station's log walk) is asked a
+        spot at a time on the refresh tick, never inside the draw. *)
+      FSpecial[i] := SpotIsSpecial(FRows[i]);
       end;
    FRowCount := n;
 
@@ -895,7 +913,7 @@ begin
 end;
 
 procedure TfrmBandMap.DrawSpotCell(const aSpot: TSpotRecord; const aRect: TRect;
-                                   const aSelected, aNearest: boolean);
+                                   const aSelected, aNearest, aSpecial: boolean);
 var
    cellRect, freqRect, flagRect, callRect: TRect;
    freqText: string;
@@ -1042,29 +1060,51 @@ begin
       end;
 
    // --- the callsign, ramped by age -------------------------------------
-   if aSelected then
+   (* A SPECIAL CALL (not selected): the field is filled with the special
+     colour, the text black or white by the fill, and a star follows the call.
+     It IGNORES THE AGE RAMP -- a friend should not fade. Selected, the cell
+     keeps the selection colours (the operator is looking at the selection) and
+     only the star is added. A CQ or NEW marker is never special. *)
+   if aSpecial and (not aSelected) then
       begin
-      (* THE SELECTION ROLE (issue 59); its text stays the system's
-         highlight text, which a light selection colour can make hard to
-         read -- there is no text role for it yet. *)
-      grdSpots.Canvas.Brush.Color := tr4wColorsArray[BandMapRoleColor(bmcSelection)];
-      callColor := clHighlightText;
-      end
-   else if aSpot.FAgeSeconds <= 120 then
-      begin
-      grdSpots.Canvas.Brush.Color := clBlack;
-      callColor := clWhite;
+      grdSpots.Canvas.Brush.Color := grdSpots.Color;
+      grdSpots.Canvas.FillRect(callRect);
+      PaintSpecialCall(grdSpots.Canvas, callRect.Left + CELL_PAD, cellRect.Top,
+                       cellRect.Bottom - cellRect.Top, string(aSpot.FCall));
       end
    else
       begin
-      grdSpots.Canvas.Brush.Color := grdSpots.Color;
-      callColor := AgeColor(aSpot);
-      end;
-   grdSpots.Canvas.FillRect(callRect);
+      if aSelected then
+         begin
+         (* THE SELECTION ROLE (issue 59); its text stays the system's
+            highlight text, which a light selection colour can make hard to
+            read -- there is no text role for it yet. *)
+         grdSpots.Canvas.Brush.Color := tr4wColorsArray[BandMapRoleColor(bmcSelection)];
+         callColor := clHighlightText;
+         end
+      else if aSpot.FAgeSeconds <= 120 then
+         begin
+         grdSpots.Canvas.Brush.Color := clBlack;
+         callColor := clWhite;
+         end
+      else
+         begin
+         grdSpots.Canvas.Brush.Color := grdSpots.Color;
+         callColor := AgeColor(aSpot);
+         end;
+      grdSpots.Canvas.FillRect(callRect);
 
-   grdSpots.Canvas.Brush.Style := bsClear;
-   grdSpots.Canvas.Font.Color  := callColor;
-   grdSpots.Canvas.TextOut(callRect.Left + CELL_PAD, y, string(aSpot.FCall));
+      grdSpots.Canvas.Brush.Style := bsClear;
+      grdSpots.Canvas.Font.Color  := callColor;
+      grdSpots.Canvas.TextOut(callRect.Left + CELL_PAD, y, string(aSpot.FCall));
+      if aSpecial then
+         begin
+         (* SELECTED: the selection colours stay, the star is added. *)
+         PaintSpecialStar(grdSpots.Canvas,
+            callRect.Left + CELL_PAD + grdSpots.Canvas.TextWidth(AnsiString(aSpot.FCall)) + 2,
+            cellRect.Top, cellRect.Bottom - cellRect.Top, callColor);
+         end;
+      end;
 
    (* --- THE SPOT NEAREST THE RADIO: an outline (issue 65 (b)) ----------
 
@@ -1103,7 +1143,8 @@ begin
       grdSpots.Canvas.FillRect(aRect);
       Exit;
       end;
-   DrawSpotCell(FRows[i], aRect, gdSelected in aState, i = FNearestRow);
+   DrawSpotCell(FRows[i], aRect, gdSelected in aState, i = FNearestRow,
+                FSpecial[i]);
 end;
 
 { ------------------------------------------------------------ interaction -- }
@@ -1136,7 +1177,24 @@ end;
   ssDouble, before OnDblClick: it must not start another. *)
 procedure TfrmBandMap.SpotsMouseDown(Sender: TObject; Button: TMouseButton;
                                      Shift: TShiftState; X, Y: integer);
+var
+   mouseCol, mouseRow: integer;
 begin
+   if Button = mbRight then
+      begin
+      (* A RIGHT-CLICK ACTS ON THE SPOT UNDER THE CURSOR (special calls): the
+        menu's items work on the selection, so the cell clicked becomes it.
+        This is not a left-click and starts no double-click hold. *)
+      grdSpots.MouseToCell(X, Y, mouseCol, mouseRow);
+      if (mouseCol >= 0) and (mouseRow >= 0) and
+         (SpotIndexAt(mouseCol, mouseRow) >= 0) and
+         (SpotIndexAt(mouseCol, mouseRow) < FRowCount) then
+         begin
+         grdSpots.Col := mouseCol;
+         grdSpots.Row := mouseRow;
+         end;
+      Exit;
+      end;
    if (Button <> mbLeft) or (ssDouble in Shift) then
       begin
       Exit;
@@ -1230,6 +1288,39 @@ end;
 
 { ------------------------------------------------------------------- menu -- }
 
+procedure TfrmBandMap.MenuSpecialCallClick(Sender: TObject);
+var
+   spot: TSpotRecord;
+   nowSpecial, saved: boolean;
+   problem: TSpecialCallProblem;
+begin
+   if not SelectedSpot(spot) then
+      begin
+      Exit;
+      end;
+   problem := ToggleSpecialCall(string(spot.FCall), nowSpecial, saved);
+   if problem <> scpNone then
+      begin
+      sbSpot.SimpleText := LclText(SpecialCallProblemText(problem, string(spot.FCall)));
+      Exit;
+      end;
+   if nowSpecial then
+      begin
+      sbSpot.SimpleText := LclText(Format(SSpecialCallAdded,
+                                          [SpecialCallBase(string(spot.FCall))]));
+      end
+   else
+      begin
+      sbSpot.SimpleText := LclText(Format(SSpecialCallRemoved,
+                                          [SpecialCallBase(string(spot.FCall))]));
+      end;
+   if not saved then
+      begin
+      sbSpot.SimpleText := LclText(SSpecialCallNotSaved);
+      end;
+   SpotsList.RequestRepaint;
+end;
+
 procedure TfrmBandMap.MenuPopup(Sender: TObject);
 var
    spot: TSpotRecord;
@@ -1243,6 +1334,25 @@ begin
    if miCopySpot.Enabled then
       begin
       miDeleteSpot.Caption := TTranslateString(RC_DELETESELSPOT + ' (' + string(spot.FCall) + ')');
+      end;
+   (* ADD / REMOVE THE SELECTED SPOT'S CALL AS A SPECIAL CALL. A CQ or NEW
+     marker is not a station, so it offers nothing. *)
+   miSpecialCall.Enabled := miCopySpot.Enabled and
+                            (not SpotCallIsCQMarker(spot.FCall)) and
+                            (not SpotCallIsNewMarker(spot.FCall));
+   miSpecialCall.Caption := LclText(SSpecialCallMenuNoSpot);
+   if miSpecialCall.Enabled then
+      begin
+      if SpecialCallList.Contains(string(spot.FCall)) then
+         begin
+         miSpecialCall.Caption := LclText(Format(SSpecialCallMenuRemove,
+                                         [SpecialCallBase(string(spot.FCall))]));
+         end
+      else
+         begin
+         miSpecialCall.Caption := LclText(Format(SSpecialCallMenuAdd,
+                                         [SpecialCallBase(string(spot.FCall))]));
+         end;
       end;
    miAllBands.Checked    := Settings.BandMap.AllBands;
    miAllModes.Checked    := Settings.BandMap.AllModes;

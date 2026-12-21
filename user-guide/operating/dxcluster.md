@@ -30,6 +30,10 @@ Choose **Control → Self-spot** or put `{SPOTME}` in a [function-key message](.
 
 **CLUSTER AUTO SELF SPOT** is off by default. When enabled, **CLUSTER SELF SPOT INTERVAL** accepts 1–240 minutes and defaults to 10. A contest can require a longer minimum. Check the notice if a manual self-spot is refused.
 
+## Special calls in the console
+
+A station on your special calls list (see [Use the band map](bandmap.md#special-calls)) has its call drawn on a colored field with a small star in the console, so a friend's spot stands out as it scrolls past. Right-click a spot line to add or remove that call. A line in the console is a record of what arrived, so a change to the list affects new lines, not the ones already shown.
+
 ## Freeze, clear, and history
 
 **Freeze** lets you hold the console view for reading; it is not the Disconnect command. **Clear** concerns console content, not the contest's QSO database. Use the controls for their displayed purpose rather than using console visibility as a connection-status test.

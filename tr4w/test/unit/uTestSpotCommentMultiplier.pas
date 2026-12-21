@@ -1730,7 +1730,9 @@ procedure TSpotCommentMultiplierTests.Test_BandMapRoles_DefaultsAreTodaysColours
 const
    TODAY: array[TBandMapColorRole] of TColor =
       (Graphics.clHighlight, Graphics.clYellow, Graphics.clRed,
-       Graphics.clBlue, Graphics.clSilver, Graphics.clRed);
+       Graphics.clBlue, Graphics.clSilver, Graphics.clRed,
+       (* the special call role is new, not a colour drawn before: magenta *)
+       Graphics.clFuchsia);
 var
    fresh: TBandMapSettings;
    role: TBandMapColorRole;
@@ -1766,6 +1768,10 @@ begin
             bmcVFOMarker:
                begin
                token := fresh.VfoMarkerColor;
+               end;
+            bmcSpecialCall:
+               begin
+               token := fresh.SpecialCallColor;
                end;
          end;
          CheckEquals(tr4wColorsSA[BAND_MAP_ROLE_DEFAULTS[role]], token,

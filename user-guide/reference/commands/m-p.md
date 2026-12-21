@@ -448,8 +448,8 @@ Setting metadata was extracted from TR4W 5.1.23. The English help accompanying e
 | Initial value in constructor | &#x27;&#x27; |
 | Other accepted names | None listed |
 
-!!! warning "Explanation not yet written"
-    The setting is present in the inventory, but no usable English description was found. Its name alone is not enough to infer its behavior.
+!!! quote "English settings help"
+    Values: Any text. Your club member number, for the contests that exchange one, written as the club writes it: letters are allowed (MC123). A contest may state its own value; this is the default.
 
 ??? info "Evidence and historical context"
     Model path: `Settings.My.MemberNo`. Source type: `string`.
@@ -525,8 +525,8 @@ Your activating park reference, for example US-0663. It supplies the country pre
 | Initial value in constructor | &#x27;&#x27; |
 | Other accepted names | MY POWER |
 
-!!! warning "Explanation not yet written"
-    The setting is present in the inventory, but no usable English description was found. Its name alone is not enough to infer its behavior.
+!!! quote "English settings help"
+    Values: Up to eight letters, digits and decimal points. The power class you send in the contests that exchange one, such as the letter H, M, L or P in the ALL JA. It is what you send, not the Cabrillo CATEGORY-POWER. A contest may state its own value; this is the default.
 
 ??? info "Evidence and historical context"
     Model path: `Settings.My.PowerClass`. Source type: `string`.
@@ -563,8 +563,8 @@ Your activating park reference, for example US-0663. It supplies the country pre
 | Initial value in constructor | &#x27;&#x27; |
 | Other accepted names | None listed |
 
-!!! warning "Explanation not yet written"
-    The setting is present in the inventory, but no usable English description was found. Its name alone is not enough to infer its behavior.
+!!! quote "English settings help"
+    Values: Up to three digits, or a two-letter code. The JARL prefecture number you send in the ALL JA, JIDX and KCJ exchanges (101 to 114 for a Hokkaido subprefecture). It has nothing to do with MY STATE. A contest may state its own value; this is the default.
 
 ??? info "Evidence and historical context"
     Model path: `Settings.My.Prefecture`. Source type: `string`.

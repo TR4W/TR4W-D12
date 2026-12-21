@@ -33,7 +33,7 @@ where a property does not. It is a staging post: every row that reaches the
 settings model leaves the record, and it is down to a handful of fields.
 Read `Config.X` as "a station setting that has not finished moving yet".
 
-## Settings that have moved (332)
+## Settings that have moved (334)
 
 These are published properties. The command name is DERIVED from the
 property path unless an alias says otherwise, and an alias exists only
@@ -87,6 +87,8 @@ comes last, a word run together.
 | `BAND MAP SIZE` |  | global | `Settings.BandMap.Size` | TBandMapSize |  |
 | `BAND MAP SO2R DISPLAY` |  | global | `Settings.BandMap.So2rDisplay` | boolean |  |
 | `BAND MAP SORT BY BEAM HEADING` |  | global | `Settings.BandMap.SortByBeamHeading` | boolean |  |
+| `BAND MAP SPECIAL CALL BONUS STATIONS` |  | global | `Settings.BandMap.SpecialCallBonusStations` | boolean |  |
+| `BAND MAP SPECIAL CALL COLOR` |  | global | `Settings.BandMap.SpecialCallColor` | string |  |
 | `BAND MAP SPLIT MODE` |  | global | `Settings.BandMap.SplitMode` | BandMapSplitModeType |  |
 | `BAND MAP VFO MARKER COLOR` |  | global | `Settings.BandMap.VfoMarkerColor` | string |  |
 | `BAND MAP WORKED MULT COLOR` |  | global | `Settings.BandMap.WorkedMultColor` | string |  |
@@ -407,7 +409,7 @@ is read out of the live settings object, so if the generator and the program
 ever disagree, the generator is wrong. `tools/settings_inventory_doc.py`
 makes that comparison every time it runs and refuses to write this file
 when the two differ; when this file was written they agreed exactly on all
-345 command names.
+347 command names.
 
 Run `python tools/settings_inventory_doc.py` from this checkout.
 

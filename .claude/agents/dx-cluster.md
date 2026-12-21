@@ -244,6 +244,38 @@ You own how spots reach TR4W and how they are shown.
   including the 250-byte cap: **any KNOWN token with a blank value** stays in braces,
   blocks the send and is named on the console; an unknown token is sent as typed.
 
+- **SPECIAL CALLS** (NY4I, 2026-12-20). A list of calls (`Settings.BandMap.SpecialCalls`, a
+  streamed `TStrings`, one `CALL` or `CALL note` per line, empty by default) drawn on a
+  filled field in BAND MAP SPECIAL CALL COLOR (role `bmcSpecialCall`, default MAGENTA) with a
+  polygon star, in the band map AND the DX cluster console. The leaf is `uSpecialCalls`
+  (match, parse, readable-text-by-luminance, star points; pins `uTestSpecialCalls`); the
+  program's half is `uSpecialCallStatus` (`SpotIsSpecial`, `ToggleSpecialCall`,
+  `PutSpecialCall`, `RemoveSpecialCall`, `PaintSpecialCall`). **The Preferences list is never
+  edited in its cells**: it sorts itself as it is stored, so an open cell editor ended up over
+  another station's row, overwrote it, and raised `EGridException` (GUI test, 2026-12-20). Call
+  and Note boxes feed it instead. **Matching is on the base call**
+  (`uCallSignRoutines.LongestCallPart`, NOT `RootCall`): `N4AF` matches `N4AF/P` and `VE3/N4AF`;
+  a call that merely contains an entry does not; no wildcards. **Known limit, pinned not
+  fixed:** the first of two equal-length parts wins, so `VE3/K1A` reads as `VE3`.
+  **NOTHING IS STORED ON THE SPOT** -- no `TSpotRecord` field (its SizeOf is `bandmap.bin`'s and
+  the wire's): the band map computes `FSpecial` beside `FRows` in `RebuildSnapshot`, the console
+  decides when the line ARRIVES (`ProcessTelnetLine`) and keeps it on the shared per-kind
+  object (`FLineKinds[kind, special]`, still no object per line). Special, dupe and mult stay
+  separate: the call field is the special one, the flag block is the dupe/mult one. A special
+  call ignores the age ramp; a SELECTED band map cell keeps its selection colours and shows
+  the star only. The console locates the call by `uDXSpotParse.SpotLineCallSpan` (the word
+  after the first frequency word -- a text rule, not the parser's columns) and draws that row
+  in three pieces so the star overwrites no character. **Right-click** (both windows) adds or
+  removes the call under the cursor and saves through `SaveSettings` (check its answer); a
+  CQ/NEW marker offers nothing. **THE BONUS OPTION** (BAND MAP SPECIAL CALL BONUS STATIONS,
+  default OFF) asks ONE routine, `TContestBase.BonusStationStillGives` -- "would the count
+  `BonusPoints` pays rise if this contact were logged", so every scope, `CreditsBonusMode` and
+  `CountsTowardBonus` apply with no second copy of the rule. Its answers are cached by
+  call|band|mode in `uSpecialCallStatus` and dropped by `UpdateSpotsMultiplierStatus`. Main
+  thread only; never asked from the radio poll scans. **OPEN, NY4I'S CALL:** special calls
+  do NOT bypass BAND MAP MULTS ONLY or the dupe filter -- a special call that is a dupe is
+  hidden when dupes are.
+
 ## Open
 
 **`uSpots` `ERangeError` is STILL OPEN** — see the `winter-fd-corpus-crash`

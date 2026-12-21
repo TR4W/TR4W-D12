@@ -86,6 +86,7 @@ type
 
       { The control's value as text, whichever of the three it holds. }
       function ControlText: string;
+      procedure RememberAccepted(const aAccepted: boolean);
    public
       constructor Create(const aKey: string);
 
@@ -425,6 +426,24 @@ begin
       end;
 end;
 
+(* WHAT WAS JUST ACCEPTED IS WHAT THE NEXT EDIT IS COMPARED WITH.
+
+  It was compared with what Load put in the control for as long as the window
+  lived, so a setting changed and then changed BACK was taken for untouched:
+  the first change stayed in force and was saved, under a control showing the
+  original value (found 2026-12-20 on a colour; the saves run on every
+  keystroke, so retyping a number did it within one visit). A REFUSED value is
+  not remembered: the setting still holds the last accepted one, and going
+  back to that needs no write. TPrefsForm.ApplyIfChanged does the same. *)
+procedure TSettingBinding.RememberAccepted(const aAccepted: boolean);
+begin
+   if aAccepted then
+      begin
+      FLoadedText  := ControlText;
+      FLoadedValid := True;
+      end;
+end;
+
 { SAVE WHAT THE OPERATOR CHANGED, NOT EVERY CONTROL ON THE PAGE.
 
   Saving unconditionally means opening Preferences and pressing Save writes all
@@ -446,7 +465,8 @@ end;
   NY4I's model, 2026-08-24: "If run-time setting IsDirty then update run-time
   setting else leave the run time setting alone."
 
-  Compared against what LOAD put in the control, not against the setting's
+  Compared against what LOAD put in the control (or the last value accepted
+  from it, see RememberAccepted), not against the setting's
   current value -- the setting may have moved underneath us, and that is
   precisely the case this must not treat as an edit. }
 function TSettingBinding.Save(out aError: string): boolean;
@@ -484,6 +504,7 @@ begin
          begin
          Result := s.TrySetText('FALSE', aError);
          end;
+      RememberAccepted(Result);
       Exit;
       end;
 
@@ -493,6 +514,7 @@ begin
       // TrySetText, where it knows whether leading spaces are meaningful -- a
       // password's are.  Trimming centrally would silently eat them.
       Result := s.TrySetText(FEdit.Text, aError);
+      RememberAccepted(Result);
       Exit;
       end;
 
@@ -503,6 +525,7 @@ begin
       if (FCombo.ItemIndex >= 0) and (FCombo.ItemIndex <= High(FValues)) then
          begin
          Result := s.TrySetText(FValues[FCombo.ItemIndex], aError);
+         RememberAccepted(Result);
          end;
       end;
 end;

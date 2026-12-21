@@ -3113,3 +3113,13 @@ msgctxt "TC_HELP_MY_PREFECTURE"
 msgid "Values: Up to three digits, or a two-letter code. The JARL prefecture number you send in the ALL JA, JIDX and KCJ exchanges (101 to 114 for a Hokkaido subprefecture). It has nothing to do with MY STATE. A contest may state its own value; this is the default."
 msgstr ""
 
+#. Config command: BAND MAP SPECIAL CALL BONUS STATIONS   (default: FALSE)
+msgctxt "TC_HELP_BAND_MAP_SPECIAL_CALL_BONUS_STATIONS"
+msgid "Values: TRUE or FALSE, default FALSE. Also marks, as special calls, the bonus stations a QSO party names (for example a club station that pays extra points), from the lists the contest itself declares, for as long as a contact on that spot's band and mode would still earn the bonus. Once the station has no more bonus to give it is shown as an ordinary spot again."
+msgstr "Værdier: TRUE eller FALSE, standard FALSE. Også markerer, som særlige opkald, bonus stationer en QSO fest navne (for eksempel en klub station, der betaler ekstra point), fra listerne konkurrencen selv erklærer, så længe en kontakt på dette spot 's band og mode ville stadig tjene bonus. Når stationen ikke har mere bonus til at give det vises som en almindelig plet igen."
+
+#. Config command: BAND MAP SPECIAL CALL COLOR   (default: MAGENTA)
+msgctxt "TC_HELP_BAND_MAP_SPECIAL_CALL_COLOR"
+msgid "The colour of a special call, the stations you list on the Band Map window page of Preferences or add with a right-click on a spot. The call is drawn on a field of this colour, with a small star, in the band map and in the DX cluster window; the text is black or white, whichever reads better over it. A special call does not fade with age, and its dupe and multiplier flags are unchanged. Set it on the Colors page of Preferences."
+msgstr "Farven på et særligt opkald, de stationer du liste på Band Map vindue side af Indstillinger eller tilføje med en højre- klik på et sted. Opkaldet er tegnet på et felt af denne farve, med en lille stjerne, i bandets kort og i DX klyngevinduet; teksten er sort eller hvid, alt efter hvad der står bedre over den. En særlig opfordring falmer ikke med alderen, og dens dupe og multiplikator flag er uændret. Sæt det på siden Farver af Indstillinger."
+

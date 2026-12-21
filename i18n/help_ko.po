@@ -3113,3 +3113,13 @@ msgctxt "TC_HELP_MY_PREFECTURE"
 msgid "Values: Up to three digits, or a two-letter code. The JARL prefecture number you send in the ALL JA, JIDX and KCJ exchanges (101 to 114 for a Hokkaido subprefecture). It has nothing to do with MY STATE. A contest may state its own value; this is the default."
 msgstr ""
 
+#. Config command: BAND MAP SPECIAL CALL BONUS STATIONS   (default: FALSE)
+msgctxt "TC_HELP_BAND_MAP_SPECIAL_CALL_BONUS_STATIONS"
+msgid "Values: TRUE or FALSE, default FALSE. Also marks, as special calls, the bonus stations a QSO party names (for example a club station that pays extra points), from the lists the contest itself declares, for as long as a contact on that spot's band and mode would still earn the bonus. Once the station has no more bonus to give it is shown as an ordinary spot again."
+msgstr "가치: TRUE 또는 FALSE, 기본 FALSE. 또한, 특별 통화로, 보너스는 QSO 파티 이름 (예를 들어 클럽 스테이션은 추가 포인트를 지불), 목록에서 콘테스트 자체 선언, 그 자리의 밴드와 모드에 대한 접촉으로 여전히 보너스를 적립합니다. 역에는 더 많은 보너스가 없습니다."
+
+#. Config command: BAND MAP SPECIAL CALL COLOR   (default: MAGENTA)
+msgctxt "TC_HELP_BAND_MAP_SPECIAL_CALL_COLOR"
+msgid "The colour of a special call, the stations you list on the Band Map window page of Preferences or add with a right-click on a spot. The call is drawn on a field of this colour, with a small star, in the band map and in the DX cluster window; the text is black or white, whichever reads better over it. A special call does not fade with age, and its dupe and multiplier flags are unchanged. Set it on the Colors page of Preferences."
+msgstr "특별 통화의 색상, 설정의 Band Map 창 페이지에 나열하거나 오른쪽 클릭으로 추가합니다. 호출은이 색상의 필드에 그려, 작은 별과, 밴드 맵과 DX 클러스터 창; 텍스트는 검은 색 또는 흰색, 그것은 그것을보다 잘 읽는. 특별한 호출은 나이로 퇴색하지 않으며, 그 뒤로와 승수기는 변하지 않습니다. Preferences의 색상 페이지에서 설정하십시오."
+

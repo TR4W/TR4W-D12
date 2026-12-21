@@ -487,7 +487,7 @@ begin
            moment two settings were added, which is exactly what it is for --
            a derived name that invents a command TR4W never had would start
            claiming a multi-op peer message. *)
-         CheckEquals(345, names.Count,
+         CheckEquals(347, names.Count,
                      'one name per migrated setting, plus the eleven that'
                      + ' answer to more than one -- MY STATE/MY QTH, the'
                      + ' eight mode-less message spellings, and QUICK QSL'
@@ -600,7 +600,10 @@ begin
                      + ' 6-dit word space (new, no CFGCA row, never shared),'
                      + ' 2026-12-17; 345 with DIGITAL MMTTY OWNS PTT PORT, who'
                      + ' opens MMTTY''s PTT port (new, no CFGCA row, never'
-                     + ' shared), 2026-12-17');
+                     + ' shared), 2026-12-17; 347 with BAND MAP SPECIAL CALL'
+                     + ' COLOR and BAND MAP SPECIAL CALL BONUS STATIONS, the'
+                     + ' special calls'' colour role and the QSO party bonus'
+                     + ' stations switch (new, no CFGCA row), 2026-12-20');
       finally
          names.Free;
       end;
@@ -1967,6 +1970,8 @@ const
       + '"BAND MAP SIZE",'
       + '"BAND MAP SO2R DISPLAY",'
       + '"BAND MAP SORT BY BEAM HEADING",'
+      + '"BAND MAP SPECIAL CALL BONUS STATIONS",'
+      + '"BAND MAP SPECIAL CALL COLOR",'
       + '"BAND MAP SPLIT MODE",'
       + '"BAND MAP VFO MARKER COLOR",'
       + '"BAND MAP WORKED MULT COLOR",'

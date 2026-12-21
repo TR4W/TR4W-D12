@@ -1021,6 +1021,21 @@ type
         A TStringGrid with pick-list columns is one control with one editor,
         which is what uBandPlanForm already does for the same shape of data. }
       FColorGrid: TStringGrid;
+      (* THE SPECIAL CALLS EDITOR (2026-12-20) on the Band Map window page:
+        Call and Note boxes, the list under them, and one line that names what
+        was not kept. Built in code with the page, so it holds no caption of
+        its own. All are children of a generated root and are nil again
+        whenever the roots are freed. *)
+      FSpecialCallBox: TEdit;
+      FSpecialNoteBox: TEdit;
+      FSpecialGrid: TStringGrid;
+      FSpecialMessage: TLabel;
+      (* The list is being refilled: its row changes are not the operator's. *)
+      FLoadingSpecialCalls: boolean;
+      (* What the PROGRAM last put in the boxes: a chosen row's call and note, or
+        '' when it cleared them. Boxes that still hold it were not typed in. *)
+      FSpecialCallChosen: string;
+      FSpecialNoteChosen: string;
       FColorElements: TStringList;   // row -> mweName, owned
       { Set once, the first time the rows are known. See SizeColorColumns. }
       FColorColumnsSized: boolean;
@@ -1393,6 +1408,17 @@ type
       // editor and it edits the whole band plan -- there is nothing to branch
       // on, so this is not the branch-on-Sender the house rule forbids.
       procedure GeneratedBandPlanClick(Sender: TObject);
+      procedure AddSpecialCallsEditor(const aParent: TWinControl; var aY: integer);
+      procedure LoadSpecialCallRows(const aSelect: string = '');
+      procedure FillSpecialCallBoxes(const aCall, aNote: string);
+      procedure SpecialCallBoxChanged(Sender: TObject);
+      function  KeepTypedSpecialCall: boolean;
+      function  SpecialCallTypedIsStored: boolean;
+      procedure SpecialCallRowChosen(Sender: TObject);
+      procedure SpecialCallRowSelected(Sender: TObject; aCol, aRow: integer);
+      procedure SpecialCallKeyDown(Sender: TObject; var Key: word; Shift: TShiftState);
+      procedure SpecialCallAddClick(Sender: TObject);
+      procedure SpecialCallRemoveClick(Sender: TObject);
       (* A Browse button beside a generated file row, when the row's key is
         one that has one (FileBrowseHandlerFor); one handler per row. *)
       procedure AddFileBrowseButton(const aParent: TWinControl; const aEdit: TEdit;
@@ -1795,6 +1821,10 @@ uses
    StrUtils,             // IfThen
    Math,                 // Max -- clamping the scroll position
    uContestValuesForm,   // ShowContestValues -- the Station page's button
+   uSpecialCalls,        // TSpecialCallProblem -- the special calls list editor
+   uSpecialCallStatus,   // SpecialCallList, PutSpecialCall, RemoveSpecialCall
+   uTelnetForm,          // TelnetConsoleRepaint -- a colour change reaches lines on screen
+   uSpots,               // SpotsList.RequestRepaint -- a list change repaints the map
    uLCLTranslate,
    uPlatformProcess,  // ProgramFileDialogFilter -- the Digital program Browse button
 {$IFDEF WINDOWS}
@@ -2012,6 +2042,9 @@ begin
    (* Issue 185: where the cursor goes after tuning to a spot. NY4I: "an
      option under BAND MAP"; the Band Map page itself has no room left. *)
    aTable.Place('bandmap.clickGoesToExchange',            NAV_BANDMAPWINDOW, SPrefsGroupSpotTuning);
+   (* Special calls: the switch for a QSO party's bonus stations, above the
+     list editor TPrefsForm.AddSpecialCallsEditor puts under it. *)
+   aTable.Place('bandmap.specialCallBonusStations',       NAV_BANDMAPWINDOW, SSpecialCallsHeading);
 
    (* Issue 45: the N1MM log listener, a block under the WSJT-X / JTDX page's
      designed controls. *)
@@ -2035,6 +2068,10 @@ begin
    aTable.Place('bandmap.activeBandColor',                NAV_COLORS, SPrefsGroupBandMapColors);
    aTable.Place('bandmap.otherBandColor',                 NAV_COLORS, SPrefsGroupBandMapColors);
    aTable.Place('bandmap.vfoMarkerColor',                 NAV_COLORS, SPrefsGroupBandMapColors);
+   (* Special calls (2026-12-20): the colour of a listed station's call, in
+     the band map's block; its list and the bonus-station switch are on the
+     Band Map window page. *)
+   aTable.Place('bandmap.specialCallColor',               NAV_COLORS, SPrefsGroupBandMapColors);
 
    (* ------------------------------------------------------ CW Settings *)
 
@@ -2962,6 +2999,10 @@ begin
          Exit;
          end;
       end;
+
+   (* The cluster window's lines are painted with a colour chosen here, and
+     nothing else asks it to draw them again (the band map redraws itself). *)
+   TelnetConsoleRepaint;
 
    (* AND TELL THE OTHER POSITIONS what changed among the shared settings
      (issue 315) -- HERE, once per explicit save, because the values were
@@ -4199,6 +4240,8 @@ procedure TPrefsForm.BuildGeneratedSections;
 var
    total, i: integer;
    host: TPanel;
+   box: TScrollBox;
+   boxY: integer;
 begin
    // A pending search focus must not outlive the controls it names.
    if FFocusTimer <> nil then
@@ -4226,6 +4269,10 @@ begin
    // freed with it.  Left dangling, LoadColorRows would write into freed memory
    // the next time a page was shown.
    FColorGrid := nil;
+   FSpecialCallBox := nil;
+   FSpecialNoteBox := nil;
+   FSpecialGrid := nil;
+   FSpecialMessage := nil;
 
    // Their index entries went with them. Left behind, they would point at freed
    // controls and a search hit would focus a dangling reference.
@@ -4271,7 +4318,13 @@ begin
    total := total + BuildPlacedSection(NAV_CONTESTRULES, SPrefsNavContestRules);
    total := total + BuildPlacedSection(NAV_LOGDISPLAY, SPrefsNavLogDisplay);
    total := total + BuildPlacedSection(NAV_FILES, SPrefsNavFilesAndUpdates);
-   total := total + BuildPlacedSection(NAV_BANDMAPWINDOW, SPrefsNavBandMapWindow);
+   (* The Band Map window page is the placed rows and then the special calls
+     list, which is not a setting row (a list), so the page is built here
+     rather than by BuildPlacedSection. *)
+   box := NewGeneratedPage(NAV_BANDMAPWINDOW, SPrefsNavBandMapWindow);
+   boxY := GENERATED_PAGE_FIRST_ROW;
+   total := total + AddPlacedRows(box, NAV_BANDMAPWINDOW, boxY);
+   AddSpecialCallsEditor(box, boxY);
    total := total + BuildPlacedSection(NAV_CLUSTERSPOTS, SPrefsNavClusterSpots);
 
    total := total + BuildPlacedBlock(layBandMap,  chkSwapPacketSpotRadios, NAV_BANDMAP,  host);
@@ -5126,6 +5179,328 @@ begin
       end;
 
    Result := AddSettingRows(aParent, rows, aY);
+end;
+
+(* THE SPECIAL CALLS EDITOR, under the Band Map window page's rows (2026-12-20).
+
+  CALL AND NOTE BOXES OVER A LIST THAT IS NEVER TYPED IN. The first version was
+  edited in the grid's own cells, and the list sorts itself as it is stored, so
+  the open cell ended up over another station's row: it overwrote that station,
+  and raised EGridException when the row it stood on had gone (GUI test,
+  2026-12-20). A list that is only read cannot do either.
+
+  Enter or Add keeps what is in the boxes; a call already listed takes the new
+  note. Choosing a row puts it in the boxes, to change its note or remove it.
+  It takes effect and is saved at once, like a right-click on a spot; it is not
+  part of the Apply/Cancel store, which holds only settings rows. An entry that
+  is not one stays in the boxes and the line under them says why. *)
+procedure TPrefsForm.AddSpecialCallsEditor(const aParent: TWinControl; var aY: integer);
+const
+   GRID_W   = 600;
+   GRID_H   = 170;
+   CALL_W   = 140;
+   BUTTON_W = 90;
+   GAP      = 8;
+var
+   caption: TLabel;
+   btn: TButton;
+
+   function NewLabel(const aText: string; aLeft, aTop, aWidth: integer): TLabel;
+   begin
+      Result := TLabel.Create(aParent);
+      Result.Parent   := aParent;
+      Result.AutoSize := False;
+      Result.WordWrap := True;
+      Result.Caption  := LclText(aText);
+      Result.SetBounds(aLeft, aTop, aWidth,
+                       WrappedTextHeight(Result.Font, Result.Caption, aWidth));
+   end;
+
+   function NewBox(const aName: TComponentName; aLabel: TLabel; aWidth: integer): TEdit;
+   begin
+      Result := TEdit.Create(aParent);
+      Result.Parent    := aParent;
+      Result.Name      := aName;
+      Result.Text      := '';
+      Result.SetBounds(aLabel.Left, aY, aWidth, Result.Height);
+      Result.OnKeyDown := SpecialCallKeyDown;
+      (* Its own handler, so HookDirtyMarkers leaves it alone: an added call is
+        already saved, and must not make Cancel ask about unsaved changes. *)
+      Result.OnChange  := SpecialCallBoxChanged;
+      aLabel.FocusControl := Result;
+   end;
+
+begin
+   (* The page's "Special calls" heading is the placement group's (the
+     BONUS STATIONS row above): this block continues under it. *)
+   Inc(aY, 6);
+   caption := NewLabel(SSpecialCallsNote, 16, aY, GRID_W);
+   Inc(aY, caption.Height + 8);
+
+   (* The captions of both boxes on one line, then the boxes, then Add. *)
+   caption := NewLabel(SSpecialCallsColCall, 16, aY, CALL_W);
+   Inc(aY, caption.Height + 2);
+   FSpecialCallBox := NewBox('edtSpecialCall', caption, CALL_W);
+   FSpecialCallBox.CharCase := ecUppercase;
+   caption := NewLabel(SSpecialCallsColNote, 16 + CALL_W + GAP,
+                       caption.Top, GRID_W - CALL_W - BUTTON_W - 2 * GAP);
+   FSpecialNoteBox := NewBox('edtSpecialNote', caption, caption.Width);
+
+   btn := TButton.Create(aParent);
+   btn.Parent  := aParent;
+   btn.Caption := LclText(SSpecialCallsAdd);
+   btn.OnClick := SpecialCallAddClick;
+   btn.SetBounds(16 + GRID_W - BUTTON_W, aY - 1, BUTTON_W, FSpecialCallBox.Height + 2);
+   Inc(aY, FSpecialCallBox.Height + 4);
+
+   (* THE ANSWER IS BESIDE THE QUESTION: under the boxes, not under the list,
+     where it was below the visible part of the page. Room for two lines. *)
+   FSpecialMessage := NewLabel('X', 16, aY, GRID_W);
+   FSpecialMessage.Height  := 2 * FSpecialMessage.Height;
+   FSpecialMessage.Caption := '';
+   Inc(aY, FSpecialMessage.Height + 4);
+
+   FSpecialGrid := TStringGrid.Create(aParent);
+   FSpecialGrid.Parent     := aParent;
+   FSpecialGrid.Name       := 'gen_specialCalls';
+   FSpecialGrid.SetBounds(16, aY, GRID_W, GRID_H);
+   FSpecialGrid.FixedRows  := 1;
+   FSpecialGrid.FixedCols  := 0;
+   FSpecialGrid.ColCount   := 2;
+   FSpecialGrid.RowCount   := 1;
+   FSpecialGrid.Options    := FSpecialGrid.Options - [goEditing, goRangeSelect] +
+                              [goRowSelect, goVertLine, goHorzLine, goSmoothScroll];
+   FSpecialGrid.Cells[0, 0] := LclText(SSpecialCallsColCall);
+   FSpecialGrid.Cells[1, 0] := LclText(SSpecialCallsColNote);
+   FSpecialGrid.ColWidths[0] := CALL_W;
+   FSpecialGrid.ColWidths[1] := GRID_W - CALL_W - 24;
+   (* Both: a click on the row already chosen moves nothing, and an arrow key
+     is not a click. *)
+   FSpecialGrid.OnClick     := SpecialCallRowChosen;
+   FSpecialGrid.OnSelection := SpecialCallRowSelected;
+   Inc(aY, GRID_H + 6);
+
+   btn := TButton.Create(aParent);
+   btn.Parent  := aParent;
+   btn.Caption := LclText(SSpecialCallsRemove);
+   btn.OnClick := SpecialCallRemoveClick;
+   btn.SetBounds(16, aY, BUTTON_W, 24);
+   Inc(aY, 36);
+
+   FillSpecialCallBoxes('', '');
+   LoadSpecialCallRows;
+end;
+
+(* THE ONE WAY THE PROGRAM WRITES THE BOXES. What it wrote is remembered, so an
+  entry only looked at is never taken for one the operator typed: a station
+  removed by a right-click came back at the next save (GUI test, 2026-12-20). *)
+procedure TPrefsForm.FillSpecialCallBoxes(const aCall, aNote: string);
+begin
+   if FSpecialCallBox = nil then
+      begin
+      Exit;
+      end;
+   FSpecialCallChosen := aCall;
+   FSpecialNoteChosen := aNote;
+   FSpecialCallBox.Text := LclText(aCall);
+   FSpecialNoteBox.Text := LclText(aNote);
+end;
+
+(* Apply is offered while an entry is typed and not added, since it adds it. *)
+procedure TPrefsForm.SpecialCallBoxChanged(Sender: TObject);
+begin
+   btnApply.Enabled := FDirty or (not SpecialCallTypedIsStored);
+end;
+
+(* The grid from the list as it stands now, one row per entry, with the cursor
+  on aSelect, or when that is '' back on the station it was on, if listed. *)
+procedure TPrefsForm.LoadSpecialCallRows(const aSelect: string);
+var
+   lines: TStringList;
+   i, at: integer;
+   call, note, chosen: string;
+begin
+   if FSpecialGrid = nil then
+      begin
+      Exit;
+      end;
+   chosen := aSelect;
+   if (chosen = '') and
+      (FSpecialGrid.Row >= 1) and (FSpecialGrid.Row < FSpecialGrid.RowCount) then
+      begin
+      chosen := UTF8Decode(FSpecialGrid.Cells[0, FSpecialGrid.Row]);
+      end;
+   lines := TStringList.Create;
+   FLoadingSpecialCalls := True;
+   try
+      SpecialCallList.SaveTo(lines);
+      FSpecialGrid.RowCount := lines.Count + 1;
+      at := 0;
+      for i := 0 to lines.Count - 1 do
+         begin
+         (* Read by the list's own reader, not by a second splitter here. *)
+         SpecialCallEntryParse(string(lines[i]), call, note);
+         FSpecialGrid.Cells[0, i + 1] := LclText(call);
+         FSpecialGrid.Cells[1, i + 1] := LclText(note);
+         if call = chosen then
+            begin
+            at := i + 1;
+            end;
+         end;
+      if (at = 0) and (lines.Count > 0) then
+         begin
+         at := 1;
+         end;
+      if at > 0 then
+         begin
+         FSpecialGrid.Row := at;
+         end;
+   finally
+      FLoadingSpecialCalls := False;
+      lines.Free;
+   end;
+end;
+
+(* IS THERE NOTHING TYPED TO KEEP? True for empty boxes, for what the program put
+  there (a row only looked at, even when its station has since been removed), and
+  for an entry the list already holds, note and all. *)
+function TPrefsForm.SpecialCallTypedIsStored: boolean;
+var
+   call, note: string;
+begin
+   Result := True;
+   if FSpecialCallBox = nil then
+      begin
+      Exit;
+      end;
+   call := Trim(UTF8Decode(FSpecialCallBox.Text));
+   note := Trim(UTF8Decode(FSpecialNoteBox.Text));
+   if (call = '') and (note = '') then
+      begin
+      Exit;
+      end;
+   if (call = FSpecialCallChosen) and (note = FSpecialNoteChosen) then
+      begin
+      Exit;
+      end;
+   Result := (SpecialCallBase(call) = UnicodeUpperCase(call)) and
+             SpecialCallList.Contains(call) and
+             (SpecialCallList.NoteOf(call) = note);
+end;
+
+(* THE BOXES INTO THE LIST. True when they were taken; False leaves them as
+  they are, with the reason under them. *)
+function TPrefsForm.KeepTypedSpecialCall: boolean;
+var
+   text, call: string;
+   problem: TSpecialCallProblem;
+   saved: boolean;
+begin
+   Result := False;
+   saved := True;
+   text := Trim(UTF8Decode(FSpecialCallBox.Text));
+   (* A note with no call is an empty entry: joined, the note's first word
+     would be read as the call. *)
+   if text <> '' then
+      begin
+      text := Trim(text + ' ' + Trim(UTF8Decode(FSpecialNoteBox.Text)));
+      end;
+   (* A LISTED CALL TYPED AGAIN WITHOUT ITS NOTE is told it is listed: taking it
+     would clear the note unasked. Clearing one is done from its row. *)
+   call := SpecialCallBase(text);
+   if (Trim(FSpecialNoteBox.Text) = '') and SpecialCallList.Contains(call) and
+      (SpecialCallList.NoteOf(call) <> '') and (call <> FSpecialCallChosen) then
+      begin
+      problem := scpDuplicate;
+      end
+   else
+      begin
+      problem := PutSpecialCall(text, call, saved);
+      end;
+   if problem <> scpNone then
+      begin
+      if call = '' then
+         begin
+         call := Trim(UTF8Decode(FSpecialCallBox.Text));
+         end;
+      FSpecialMessage.Caption := LclText(Format(SSpecialCallsNotKept,
+         [SpecialCallProblemText(problem, call)]));
+      Exit;
+      end;
+
+   Result := True;
+   if saved then
+      begin
+      FSpecialMessage.Caption := '';
+      end
+   else
+      begin
+      FSpecialMessage.Caption := LclText(SSpecialCallNotSaved);
+      end;
+   FillSpecialCallBoxes('', '');
+   (* The row just added is the one highlighted, so Remove undoes the add. *)
+   LoadSpecialCallRows(call);
+   SpotsList.RequestRepaint;
+end;
+
+(* A ROW CHOSEN goes into the boxes. *)
+procedure TPrefsForm.SpecialCallRowChosen(Sender: TObject);
+begin
+   if FLoadingSpecialCalls or (FSpecialGrid.Row < 1) or
+      (FSpecialGrid.Row >= FSpecialGrid.RowCount) then
+      begin
+      Exit;
+      end;
+   FillSpecialCallBoxes(UTF8Decode(FSpecialGrid.Cells[0, FSpecialGrid.Row]),
+                        UTF8Decode(FSpecialGrid.Cells[1, FSpecialGrid.Row]));
+   FSpecialMessage.Caption := '';
+end;
+
+procedure TPrefsForm.SpecialCallRowSelected(Sender: TObject; aCol, aRow: integer);
+begin
+   SpecialCallRowChosen(Sender);
+end;
+
+(* ENTER ADDS and does not reach Save and close; with nothing typed it is left
+  alone and presses that button as everywhere else. *)
+procedure TPrefsForm.SpecialCallKeyDown(Sender: TObject; var Key: word;
+                                        Shift: TShiftState);
+begin
+   if (Key = VK_RETURN) and (Trim(FSpecialCallBox.Text + FSpecialNoteBox.Text) <> '') then
+      begin
+      Key := 0;
+      SpecialCallAddClick(Sender);
+      end;
+end;
+
+procedure TPrefsForm.SpecialCallAddClick(Sender: TObject);
+begin
+   KeepTypedSpecialCall;
+   if FSpecialCallBox.CanSetFocus then
+      begin
+      FSpecialCallBox.SetFocus;
+      end;
+end;
+
+(* THE CHOSEN ROW'S STATION, BY ITS CALL: nothing else can go with it. *)
+procedure TPrefsForm.SpecialCallRemoveClick(Sender: TObject);
+var
+   saved: boolean;
+begin
+   if (FSpecialGrid = nil) or (FSpecialGrid.Row < 1) or
+      (FSpecialGrid.Row >= FSpecialGrid.RowCount) then
+      begin
+      Exit;
+      end;
+   RemoveSpecialCall(UTF8Decode(FSpecialGrid.Cells[0, FSpecialGrid.Row]), saved);
+   FSpecialMessage.Caption := '';
+   if not saved then
+      begin
+      FSpecialMessage.Caption := LclText(SSpecialCallNotSaved);
+      end;
+   FillSpecialCallBoxes('', '');
+   LoadSpecialCallRows;
+   SpotsList.RequestRepaint;
 end;
 
 (* THE WAY BACK INTO THE BAND PLAN EDITOR, and it is a BUTTON THIS PAGE OWNS
@@ -11625,6 +12000,17 @@ begin
       Exit;
       end;
 
+   (* A SPECIAL CALL TYPED AND NOT ADDED YET IS ADDED. One that is refused keeps
+     the dialog open, on that field, with the reason under it. *)
+   if not SpecialCallTypedIsStored then
+      begin
+      if not KeepTypedSpecialCall then
+         begin
+         FocusControlOnItsSection(FSpecialCallBox);
+         Exit;
+         end;
+      end;
+
    CaptureProfileFields;
 
    if not SaveStore(err) then
@@ -11867,6 +12253,16 @@ begin
    // whole query to check the second match, which is the common case.
    edtSearch.Text := '';
 
+   (* THE SPECIAL CALLS LIST IS SETTINGS' ALONE, NOT A STORE ROW: a right-click
+     on a spot changes it while this form is closed, so it is read again on
+     every opening, with empty boxes: what they held is from last time. *)
+   FillSpecialCallBoxes('', '');
+   if FSpecialMessage <> nil then
+      begin
+      FSpecialMessage.Caption := '';
+      end;
+   LoadSpecialCallRows;
+
    (* THE STATION PAGE SHOWS WHAT THE CONTEST USES NOW (NY4I, 2026-11-17).
      This form is a cached singleton, loaded once at construction and again
      after each Apply; a contest's own values can change while it is closed,
@@ -11916,8 +12312,9 @@ begin
    (* The X is easy to hit by accident, so unsaved work gets a question rather
      than being silently kept OR silently thrown away -- the one question
      every editing dialog asks (uLCLFormHelpers.MayCloseWithChanges). Cancel
-     in it, or a save that fails, keeps the window open. *)
-   if not MayCloseWithChanges(FDirty, LclText(TC_PREFS_UNSAVEDTITLE),
+     in it, or a save that fails, keeps the window open. A special call typed
+     and not added yet is unsaved work too. *)
+   if not MayCloseWithChanges(FDirty or (not SpecialCallTypedIsStored), LclText(TC_PREFS_UNSAVEDTITLE),
                               SaveBeforeClosing, DiscardChanges) then
       begin
       Action := caNone;

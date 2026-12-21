@@ -90,7 +90,8 @@ function SendViaTelnetSocket(const p: AnsiString): integer;
 // the raw `TelnetSock <> 0`); the client object itself stays private to this
 // unit so nothing outside can drive the socket behind the UI's back.
 function TelnetIsConnected: boolean;
-procedure AddStringToTelnetConsole(p: string; c: TelnetStringType);
+procedure AddStringToTelnetConsole(p: string; c: TelnetStringType;
+                                   aSpecial: boolean = False);
 { SOMETHING HAS GONE WRONG AND THE CLUSTER MIGHT EXPLAIN IT.  Writes the ring
   into tr4w.log whatever the log level is, rate-limited -- see the body. }
 procedure ReportTelnetTrouble(const aReason: string);
@@ -190,6 +191,8 @@ uses
   uAppPaths,         // WritableSettingsDir, DataDir -- the commands file's tiers
   uDXClusterClient,  // the socket half, extracted so it can be tested headless
   uDXSpotParse,       // the decode half, likewise -- ProcessDX keeps only APPLY
+  uSpecialCalls,      // SpecialCallBase, TSpecialCallProblem
+  uSpecialCallStatus, // SpotIsSpecial, ToggleSpecialCall
   uAppStrings,        // SYouAreSpottedBy -- SpottedByAnotherStationText
   uBandmap,
   uPanelUpdate,   // PostStatusText, and StatusSubsystemName -- the Cluster
@@ -1080,6 +1083,68 @@ begin
      end;
 end;
 
+(* THE CONSOLE'S RIGHT-CLICK (special calls): the row is re-decoded as the
+  double click does, with the list-box flag so nothing is looked up, applied or
+  alerted -- the only thing wanted is the call. A CQ or NEW marker is not a
+  station and offers nothing. *)
+function TelnetFormSpecialCallOfRowHandler(const aIndex: integer;
+                                           out aCall: string;
+                                           out aListed: boolean): boolean;
+var
+  StringType: TelnetStringType;
+  Decoded: boolean;
+begin
+  aCall := '';
+  aListed := False;
+  TelnetLine := AnsiString(TelnetConsoleLine(aIndex));
+  if Copy(TelnetLine, 1, 6) = 'DX de ' then
+     begin
+     Decoded := ProcessDX(TelnetLine, True, StringType);
+     end
+  else
+     begin
+     Decoded := ProcessSHDX(TelnetLine, True, StringType);
+     end;
+  Result := Decoded and (not SpotCallIsCQMarker(TempSpot.FCall)) and
+            (not SpotCallIsNewMarker(TempSpot.FCall));
+  if Result then
+     begin
+     aCall := SpecialCallBase(string(TempSpot.FCall));
+     aListed := SpecialCallList.Contains(aCall);
+     end;
+end;
+
+procedure TelnetFormSpecialCallHandler(const aIndex: integer);
+var
+  call: string;
+  listed, nowSpecial, saved: boolean;
+  problem: TSpecialCallProblem;
+begin
+  if not TelnetFormSpecialCallOfRowHandler(aIndex, call, listed) then
+     begin
+     Exit;
+     end;
+  problem := ToggleSpecialCall(call, nowSpecial, saved);
+  if problem <> scpNone then
+     begin
+     AddStringToTelnetConsole(SpecialCallProblemText(problem, call), tstTR4W);
+     Exit;
+     end;
+  if nowSpecial then
+     begin
+     AddStringToTelnetConsole(Format(SSpecialCallAdded, [call]), tstTR4W);
+     end
+  else
+     begin
+     AddStringToTelnetConsole(Format(SSpecialCallRemoved, [call]), tstTR4W);
+     end;
+  if not saved then
+     begin
+     AddStringToTelnetConsole(SSpecialCallNotSaved, tstTR4W);
+     end;
+  SpotsList.RequestRepaint;
+end;
+
 (* THE CLUSTER'S OWN STATUS PANEL ON THE MAIN WINDOW.
 
   A LINK IS A CONDITION, so it gets a panel rather than a notice.  This is NEW
@@ -1887,7 +1952,8 @@ begin
       end;
 end;
 
-procedure AddStringToTelnetConsole(p: string; c: TelnetStringType);
+procedure AddStringToTelnetConsole(p: string; c: TelnetStringType;
+                                   aSpecial: boolean = False);
 begin
   if TR4W_TELNET_DEBUG then   // Issue #23 -- every line written to the telnet window
      begin
@@ -1918,7 +1984,7 @@ begin
   // overrun; the view holds strings now and draws them without copying.
   (* THE CAP IS PASSED, NOT HELD BY THE VIEW: it is a setting, and a copy of a
     setting is a copy that drifts.  See TelnetConsoleTrim. *)
-  TelnetConsoleAdd(p, c, Settings.Telnet.ConsoleLines);
+  TelnetConsoleAdd(p, c, Settings.Telnet.ConsoleLines, aSpecial);
 
   if TelnetFreezeMode then
      begin
@@ -2071,11 +2137,12 @@ end;
 // into two console lines.
 procedure ProcessTelnetLine(const Line: AnsiString);
 var
-  AddedSpot: boolean;
+  AddedSpot, Decoded, Special: boolean;
   StringType: TelnetStringType;
 
 begin
   AddedSpot := False;
+  Decoded := False;
   StringType := tstReceived;
 
   // "DX de " -- the two PInteger compares this replaces were $64205844 ("DX d")
@@ -2084,16 +2151,23 @@ begin
   if Copy(Line, 1, 6) = 'DX de ' then
      begin
      AddedSpot := ProcessDX(Line, False, StringType);
+     Decoded := AddedSpot;
      end
   else
      begin
      // An SH/DX reply line (issue 69). Not "AddedSpot": that gates the AUTOSPOT
      // tuning test code, and a history is not a spot that just arrived.
-     ProcessSHDX(Line, False, StringType);
+     Decoded := ProcessSHDX(Line, False, StringType);
      end;
 
+  (* A SPECIAL CALL'S LINE IS DECIDED HERE, ONCE, from the spot just decoded
+    (TempSpot): the console keeps the answer with the row, so a later change
+    to the list does not repaint history -- a line is a record of what
+    arrived. *)
+  Special := Decoded and SpotIsSpecial(TempSpot);
+
   // The wire->display edge: one decode, here, of one complete line.
-  AddStringToTelnetConsole(string(Line), StringType);
+  AddStringToTelnetConsole(string(Line), StringType, Special);
 
   if AddedSpot then
   begin
@@ -2697,6 +2771,8 @@ initialization
   TelnetFormOnMenu            := @TelnetFormMenuHandler;
   TelnetFormOnMenuAction      := @TelnetFormMenuActionHandler;
   TelnetFormOnConsoleDblClick := @TelnetFormConsoleDblClickHandler;
+  TelnetFormSpecialCallOfRow  := @TelnetFormSpecialCallOfRowHandler;
+  TelnetFormOnSpecialCall     := @TelnetFormSpecialCallHandler;
   ClusterClient := TDXClusterClient.Create;
   ClusterClient.OnLine         := ClusterEvents.Line;
   ClusterClient.OnPendingText  := ClusterEvents.PendingText;
