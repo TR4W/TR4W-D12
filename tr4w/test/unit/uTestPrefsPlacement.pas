@@ -49,6 +49,7 @@ type
       procedure CheckRadioEditorSettingsAreFound(const aForm: TPrefsForm);
       procedure CheckSearchIndexIsWhole(const aForm: TPrefsForm);
       procedure CheckFormerlyUnindexedControlsAreFound(const aForm: TPrefsForm);
+      procedure CheckSpecialCallsAreFound(const aForm: TPrefsForm);
       procedure CheckWorkedMultLimitIsFoundOnTheForm(const aForm: TPrefsForm);
       procedure CheckLicenseYearHasItsOwnBox(const aForm: TPrefsForm);
       procedure CheckDigitalRowsOnTheMMTTYPage(const aForm: TPrefsForm);
@@ -198,6 +199,7 @@ begin
                 (page = NAV_FILES)         or
                 (page = NAV_BANDMAPWINDOW) or
                 (page = NAV_CLUSTERSPOTS)  or
+                (page = NAV_SPECIALCALLS)  or
                 (page = NAV_BANDMAP)       or
                 (page = NAV_HARDWARE)      or
                 (page = NAV_STATION)       or
@@ -832,6 +834,42 @@ begin
              '''continent'' lists the Station page''s Continent box');
    CheckTrue(aForm.SearchFinds('tci max', aForm.edtTCIMaxTx),
              '''tci max'' lists the TCI server''s Stop transmitting after box');
+   CheckSpecialCallsAreFound(aForm);
+end;
+
+(* THE SPECIAL CALLS LIST (NY4I, 2026-12-21: he typed "spec" and was offered
+  the colour and the bonus switch, never the list). It comes FIRST, and its
+  page hangs under DX Cluster, which is where he looked. *)
+procedure TPrefsPlacementTests.CheckSpecialCallsAreFound(const aForm: TPrefsForm);
+var
+   ctl: TControl;
+   i: integer;
+   found: boolean;
+begin
+   ctl := FindDescendantNamed(aForm.layContent, 'edtSpecialCall');
+   CheckTrue(ctl is TWinControl, 'the special calls Call box was built');
+   if not (ctl is TWinControl) then
+      begin
+      Exit;
+      end;
+   CheckEquals(0, aForm.SearchRowOf('spec', TWinControl(ctl)),
+               '''spec'' lists the special calls list first');
+   CheckEquals(0, aForm.SearchRowOf('special', TWinControl(ctl)),
+               '''special'' lists the special calls list first');
+   found := False;
+   for i := 0 to aForm.SearchIndexCount - 1 do
+      begin
+      if aForm.SearchIndexEntry(i).Control = ctl then
+         begin
+         found := True;
+         CheckEquals(NAV_SPECIALCALLS, integer(aForm.SearchIndexEntry(i).SectionTag),
+                     'the list is on its own page');
+         CheckEquals(SPrefsNavDXCluster + ' > ' + SSpecialCallsHeading,
+                     aForm.SearchIndexEntry(i).SectionName,
+                     'the page is under DX Cluster');
+         end;
+      end;
+   CheckTrue(found, 'the special calls list is in the search index');
 end;
 
 (* THE SETTING AN OPERATOR COULD NOT FIND (BAND MAP WORKED MULT LIMIT, its
@@ -1347,7 +1385,6 @@ begin
    AddRow(aForm.lblMyFDClass,     aForm.edtMyFDClass,     'FD class:');
    AddRow(aForm.lblMyFOCNumber,   aForm.edtMyFOCNumber,   'FOC number:');
    AddRow(aForm.lblMyIOTA,        aForm.edtMyIOTA,        'IOTA:');
-   AddRow(aForm.lblMyPark,        aForm.edtMyPark,        'Park:');
    AddRow(aForm.lblMyLicenseYear, aForm.edtMyLicenseYear, 'License year:');
    AddRow(aForm.lblMyPrefecture,  aForm.edtMyPrefecture,  'Prefecture:');
    AddRow(aForm.lblMyPowerClass,  aForm.edtMyPowerClass,  'Power class:');

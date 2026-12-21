@@ -13374,3 +13374,83 @@ msgstr "Ta bort"
 #, fuzzy
 msgid "Part of a name, or US-1234, US-5678"
 msgstr "Del av ett namn, eller US-1234, US-5678"
+
+#: uappstrings.sspecialcallmenuinfo
+#, fuzzy
+msgid "Special call: %s"
+msgstr "Speciellt samtal: %s"
+
+#: uappstrings.sbandmaphiddenoff
+#, fuzzy
+msgid "Spots hidden: %0:d (%1:s is turned off)"
+msgstr "Dolda spots: %0:d (%1:s är av)"
+
+#: uappstrings.sbandmaphiddenon
+#, fuzzy
+msgid "Spots hidden: %0:d (%1:s is turned on)"
+msgstr "Dolda spots: %0:d (%1:s är på)"
+
+#: uappstrings.sbandmaptooold
+#, fuzzy
+msgid "Spots not shown: %0:d (older than %1:d minutes, %2:s)"
+msgstr "Spots som inte visas: %0:d (äldre än %1:d minuter, %2:s)"
+
+#: uappstrings.seditqsoparksworked
+#, fuzzy
+msgid "Parks worked"
+msgstr "Körda parker"
+
+#: uappstrings.sreceivedparkstoomany
+#, fuzzy
+msgid "Too many parks for one contact."
+msgstr "För många parker för en kontakt."
+
+#: uappstrings.smenumoveolderlogs
+#, fuzzy
+msgid "Move Older Logs..."
+msgstr "Flytta äldre loggar..."
+
+#: uappstrings.smovelogsbutton
+#, fuzzy
+msgid "Move"
+msgstr "Flytta"
+
+#: uappstrings.smovelogsdone
+#, fuzzy
+msgid "Contest logs moved: %d. Not moved because of an error: %d."
+msgstr "Flyttade tävlingsloggar: %d. Inte flyttade på grund av fel: %d."
+
+#: uappstrings.smovelogsintro
+#, fuzzy
+msgid "These contest logs will be moved to %s. No file is replaced. Exports and reports stay where they are."
+msgstr "Dessa tävlingsloggar flyttas till %s. Ingen fil ersätts. Exporter och rapporter stannar där de är."
+
+#: uappstrings.smovelogsinuse
+#, fuzzy
+msgid "in use, or not closed properly. Open it once in TR4W, then close it."
+msgstr "används eller stängdes inte ordentligt. Öppna den en gång i TR4W och stäng den sedan."
+
+#: uappstrings.smovelogsnametaken
+#, fuzzy
+msgid "a log of that name is already there"
+msgstr "en logg med det namnet finns redan där"
+
+#: uappstrings.smovelogsnone
+#, fuzzy
+msgid "There are no older contest logs to move."
+msgstr "Det finns inga äldre tävlingsloggar att flytta."
+
+#: uappstrings.smovelogsnotmoved
+#, fuzzy
+msgid "Not moved:"
+msgstr "Inte flyttade:"
+
+#: uappstrings.smovelogsopenhere
+#, fuzzy
+msgid "this log is open"
+msgstr "den här loggen är öppen"
+
+#: uappstrings.smovelogstitle
+#, fuzzy
+msgid "Move older contest logs"
+msgstr "Flytta äldre tävlingsloggar"

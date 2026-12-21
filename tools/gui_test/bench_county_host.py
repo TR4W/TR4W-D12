@@ -22,6 +22,7 @@ from bench_year_sent import select_band_mode, database_of
 from session import capture, close_normally, describe_windows
 from qso_entry import log_without_cw
 from fixture_data import contacts
+from contest_logs import logs_in
 
 # name, host area (the in-state caption), our county, QSOs (call, received
 # exchange), and the score shown after each QSO. After the county QSO the score
@@ -91,7 +92,7 @@ def open_multiplier_windows(app, main, output, journal):
 def check(app, startup, root, run_name, output, journal, phase):
    slug = phase.rsplit("-", 1)[1]
    name, area, my_county, qsos, scores = PARTIES[slug]
-   if list((root / "runs" / run_name).glob("*.db")):
+   if list(logs_in(root / "runs" / run_name, "*.db")):
       raise RuntimeError("County-host checks require a fresh fixture")
    facts = {"party": name, "my_county": my_county, "qsos": []}
    fields = choose_contest(startup, name, journal)

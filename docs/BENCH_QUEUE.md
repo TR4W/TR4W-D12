@@ -1,5 +1,42 @@
 # Bench queue — what is waiting for a real run
 
+## Added 2026-12-21 -- MAC: QUIT, CW ELEMENT LENGTH, SERIAL PORT NAMES (issues 498, 497; lcl-ui, cw-keying, serial-port-io)
+
+The macOS code has NOT been compiled: it needs a workflow run first.
+
+- [ ] **Quit** with Cmd-Q, with TR4W > Quit, and from the Dock, a radio connected: TR4W asks as File > Exit does elsewhere; `tr4w.log` shows the ExitProgram lines and no `[CRASH]`; window places are kept. Then with Preferences open.
+- [ ] **CW TIMING LOG** at 8, 20 and 35 WPM, PARIS five times: mean element error under 1 ms at 35 WPM (it was about 6 ms). Listen for uneven elements while a contact is logged.
+- [ ] **Serial port names**: the radio editor, the keyer page and CW output show the whole `/dev/cu...` name, closed and open.
+
+## Added 2026-12-21 -- LOGS, EXPORTS AND REPORTS HAVE FOLDERS (issue 499; log-database, file-formats, lcl-ui)
+
+- [ ] **New Contest**: the log is in `databases`. Open Log lists it with the older logs; both open.
+- [ ] **ADIF, Cabrillo and a report** of each: in `exports` and `reports`. A log opened from another folder keeps its files beside it.
+- [ ] **File > Move Older Logs**, on a COPY of a real folder: the list and the reasons read well, No changes nothing, Yes moves, and Last Contest still opens.
+- [ ] **Installed under Program Files, and on Linux and macOS**: the folders appear in the per-user place.
+
+## Added 2026-12-21 -- POTA: ONE CONTACT IS ONE RECORD, HOWEVER MANY PARKS (issue 399; contest-scoring, log-database, file-formats, lcl-ui)
+
+A station in several parks was a row per park. It is one row, one QSO and one point now. Unit-pinned through the real entry, the log, the wire and the ADIF (`uTestReceivedParks`); the items below need the program.
+
+- [ ] **A two-fer**: `59 US-1234 US-3432`, Enter. ONE line in the log, QTH column showing both parks; the QSO count goes up by one.
+- [ ] **A long list**: the exchange box takes a report and ten parks (it stopped at 35 characters).
+- [ ] **Edit QSO**: Parks worked, under Contest specific, holds both parks and the QTH box is empty and grey. Take one out and save; the line shows one. Clear the box: the QTH box can be typed in again. `US-12` is refused in words.
+- [ ] **Repeat POTA Parks (2nd Op)** fills in the report and every park for the next call.
+- [ ] **ADIF export** of a log that also has contacts from 5.1.23 or earlier: one record for each contact, `POTA_REF` the comma list.
+- [ ] **Two networked stations, one of them 5.1.23 or earlier**: the older one holds ten characters of a QTH. Do not edit a two-fer there: what it sends back may be one park.
+
+## Added 2026-12-21 -- PREFERENCES > STATION: MY PARK IS THE PARK LIST; THE SPECIAL CALLS LIST FOLLOWS A RIGHT-CLICK (issue 398; lcl-ui)
+
+New Contest's `uParkListFrame` replaces the one-line Park box, in the left column under Postal code. The right column's rows below IOTA moved up one row, and the red "what is wrong" line moved under "This contest's values...". Unit-pinned over the real form (`uTestPrefsParks`) and driven on the Windows test VM (GUI cases `myparks-*`, `parks-*`, `special-*`); not yet judged by eye.
+
+- [ ] **Look**: Preferences > Station. The list, search box, matches and status are readable; nothing is cut or overlaps; the note and Main Callsign are below, reached by scrolling. Say whether the new place suits you.
+- [ ] **Add and save**: type `cumberland gap`, choose it, Save. Reopen: it is there. `US-1234, US-3432` with Enter adds both, and Enter does not close the window. X, then No: the old list is back.
+- [ ] **Typed, not added**: type `US-0001` and press Save and close: it is stored. Type `nowhere` and Save: refused, the red line says why, the caret is in the box.
+- [ ] **No park list file**: adding by reference still works and Download list is offered.
+- [ ] **Special calls**: with Preferences open on DX Cluster > Special calls, right-click a spot and add it, then remove it. The open list follows at once and half-typed text in the boxes stays.
+- [ ] **gtk2, cocoa, German, higher DPI**: the same page.
+
 ## Added 2026-12-20 -- NEW CONTEST: AN ACTIVATOR'S PARKS ARE A LIST (issue 398; lcl-ui)
 
 File > New Contest, POTA, tick Activator: `uParkListFrame` stands where the MY PARK box was. The dialog has been driven on the Windows test machine (`bench-parks-list`, 2026-12-20, English, 96 DPI). Linux, macOS, other languages and higher DPI have not been seen.
@@ -12,7 +49,7 @@ File > New Contest, POTA, tick Activator: `uParkListFrame` stands where the MY P
 - [ ] **A bad one**: `US-12` is named in the status line and stays in the box; OK does not go on while it is there.
 - [ ] **No park list** (rename `pota_parks.csv` in the settings folder): the status says so, adding by reference works, Download list fetches it, and the names appear beside the parks already added. Close the dialog during a download: nothing happens.
 - [ ] **What is stored**: the new log's MY PARK reads `US-1234,US-3432`, and an ADIF export carries both.
-- [ ] **Prefill**: with My Park set in Preferences > Station, the list opens holding it. New since this change: the old box opened empty.
+- [ ] **Starts empty** (NY4I, 2026-12-21): with My Park set in Preferences > Station, ticking Activator still shows an empty list, and OK waits for a park.
 - [ ] **gtk2 and cocoa**: the list heights, and that Enter in the search box does not press OK.
 
 ## Added 2026-12-20 -- SPECIAL CALLS: A LISTED CALL IN A COLOR WITH A STAR, BAND MAP AND CONSOLE (dx-cluster, lcl-ui, i18n)
@@ -26,10 +63,14 @@ Logic is unit-tested (`uTestSpecialCalls`); the marks, both right-click menus an
 - [ ] **Dupe and mult**: a special spot that is a dupe shows the yellow D in the flag box and a special call field. A multiplier shows its M. The three read separately.
 - [ ] **Console**: the same call in the DX cluster window is on a magenta field with a star, and the rest of the line shifts right by the star's width on that line only. Check a line from a long-spotter cluster and an SH/DX line.
 - [ ] **Right-click, band map**: right-click a spot that is NOT selected. The menu offers "Add CALL to special calls" for THAT spot (it becomes selected). Choose it: the status bar says so and the spot repaints. Right-click again: "Remove ...". On a CQ or NEW marker the item is disabled.
+- [ ] **The note** (2026-12-21): rest the mouse on a marked call with a note, in each window: the note appears; moving to another marked call changes it; a call without a note shows none. Right-click: the first line reads `Special call: CALL (note)`.
+- [ ] **Columns** (2026-12-21): in the console a marked line's date and comment stand under the other lines'. In the band map the marked field is as wide as the black ones.
+- [ ] **An empty band map says why** (2026-12-21): with spots arriving that a filter hides, or a SH/DX reply older than BAND MAP DECAY TIME, the empty band map names the settings that hide them. The message goes when a spot shows.
+- [ ] **The login follows the drop-down** (2026-12-21): on real clusters, connect to one, Disconnect, choose another whose Preferences entry has its own login call, Connect: it logs in with that call. Then go back to the first one: it connects again, without a restart.
 - [ ] **Right-click, console**: the same on a spot line. On a line that is not a spot (a banner) the item is disabled.
-- [ ] **Preferences, Operating > Band Map > Window and tuning**: type `K1ABC`, Tab, `friend`, Enter: it is listed with its note. Type `hello`, Enter: it is NOT kept and the message under the boxes names it. Choose a row to change its note or remove it. Close and reopen Preferences after a right-click add: the list shows the new call.
+- [ ] **Preferences, DX Cluster > Special calls** (moved 2026-12-21 from the Band Map window page; typing `special` in the Preferences search lists it first): type `K1ABC`, Tab, `friend`, Enter: it is listed with its note. Type `hello`, Enter: it is NOT kept and the message under the boxes names it. Choose a row to change its note or remove it. Close and reopen Preferences after a right-click add: the list shows the new call.
 - [ ] **Colors page**: "Special call color" appears under the band map colors and a change shows at once.
-- [ ] **BAND MAP SPECIAL CALL BONUS STATIONS** (Preferences, Band Map window page): with it on, in Missouri QP W0MA is marked until it is worked, then plain. In British Columbia QP VA7ODX is marked per band and mode until worked there.
+- [ ] **BAND MAP SPECIAL CALL BONUS STATIONS** (Preferences, DX Cluster > Special calls): with it on, in Missouri QP W0MA is marked until it is worked, then plain. In British Columbia QP VA7ODX is marked per band and mode until worked there.
 - [ ] **A translated build**: the right-click captions and the editor's labels come from the catalogue (machine-seeded entries are "Needs work" until reviewed).
 
 ## Added 2026-12-20 -- THE LOG GRID'S MEM # COLUMN (issue 486; lcl-ui). NOTHING COMPILED OR RUN
@@ -1197,9 +1238,9 @@ A county line, a multi-park POTA entry and a rover at a boundary are now ONE ent
 
 - [ ] **County line PIN/HIL, refused.** In a QSO party (Florida, say) enter `PIN/HIL` and make the write fail. Expected: ZERO rows for the entry, no UDP, logger, HamScore or QSOINFO for either leg; the call and exchange windows still hold `PIN/HIL`; the status line says not saved; the disk-full modal appears AFTER the totals and multiplier windows are back to what they showed before the Enter (no PIN or HIL multiplier left on them). `tr4w.log`: "a refused entry of 2 legs: the score is rebuilt from the log".
 - [ ] **County line PIN/HIL, retried.** Free the space, press Enter once: exactly two rows, ONE `qso_set_id`, one sent serial on both, the second leg not a dupe; the server and the peer hold two QSOs under two new network keys; ADIF export links the legs; Cabrillo shows two QSO lines.
-- [ ] **A two-park POTA entry**, refused and then retried: the same -- no leg logged or published on the refusal, then one linked set of two.
+- [ ] **A two-park POTA entry**, refused and then retried: nothing logged or published on the refusal, then ONE row with both parks (issue 399).
 - [ ] **A rover at a boundary** (two places, one received county; then a received county line): refused, zero rows and nothing published; retried, one row per place per received leg, all in one set, each copy with its own `ceRoverQTH` and its own points.
-- [ ] **The success path is unchanged.** A county line, a two-park entry and a rover boundary logged normally: the same rows, multipliers, points and published events (UDP text, `<ismultiplierN>`, logger command, HamScore id per leg, QSOINFO per leg in leg order) as a build before this change.
+- [ ] **The success path is unchanged.** A county line and a rover boundary logged normally: the same rows, multipliers, points and published events (UDP text, `<ismultiplierN>`, logger command, HamScore id per leg, QSOINFO per leg in leg order) as a build before this change.
 - [ ] **The reload's cost.** On the largest log at hand (a few thousand QSOs), time a refused county-line Enter (plan decision 7): note the pause before the modal.
 - [ ] **A single QSO is unchanged**: one refused Enter still shows its modal straight away and keeps the entry typed (no reload).
 
@@ -1224,7 +1265,7 @@ When the disk is full, the log now becomes read-only instead of being disabled (
 - [ ] **The first failure.** Log QSOs until one fails. Expected: the modal says "The contest log is not being saved (disk full)", that QSOs can still be viewed, "Free at least 10 MB on D:, then press Enter again." (the log's own drive), and the log file. Every refused Enter after that shows "Log is read-only (disk full): free 10 MB on D:, then Enter." Check that this fits the status panel without being clipped. A log on a UNC share names its `\\server\share` instead of a letter. `tr4w.log` should show code 13, the transaction rolled back, and the log READ-ONLY.
 - [ ] **Click OK: the QSO is still typed.** After you click OK, the call window and the exchange window still hold the QSO, and the focus has not moved. The status line reads "Log is read-only (disk full): not saved." and it is not wiped straight away. Try both CQ mode and S&P.
 - [ ] **Enter again.** The short read-only line and a beep, with no modal. Nothing is cleared. `tr4w.log` should say "REFUSING ... before it is posted anywhere". No UDP contact and no external-logger delivery happen for it: watch a UDP listener or the logger.
-- [ ] **A county-line or multi-park entry (a QSO party, POTA).** It is refused as a whole. Press Enter a second time. Each leg is queued once (no doubled legs in the log after the restart below).
+- [ ] **A county-line entry (a QSO party).** It is refused as a whole. Press Enter a second time. Each leg is queued once (no doubled legs in the log after the restart below).
 - [ ] **Double-click a QSO in the grid.** Edit QSO opens with the QSO in it. Save is refused with the read-only line and a beep, and the window stays open. Escape closes it without asking "Save changes?". Alt-Y says the read-only line and does not claim the QSO was deleted.
 - [ ] **Free space, press Enter: no restart (`LogStoreTryRecoverWrites`).** With TR4W still running and the QSO still typed, free at least the 10 MB the message names and press Enter. A free of a few KB is expected to fail again (NY4I measured 16 KB): it is refused quietly, with no second modal. The SAME QSO logs. The status line says "The log is writable again." and no modal appears. `tr4w.log` says "a probe write committed: the log is WRITABLE again". The windows clear as after any logged QSO, and the QSO goes to UDP, the loggers and the network once. Do the same with Edit QSO's Save and with Alt-Y. The log holds every QSO acknowledged before the failure, the recovered one, and none that was refused.
 - [ ] **Full again after a recovery.** Fill the drive again and log until a QSO fails. There is no second modal, only the read-only line and a beep, and the entry stays typed.
@@ -4445,8 +4486,8 @@ cannot press a key. One live activation covers all of it.
   you type (with the park list loaded) and the QSO logs with QTH
   `US-1234`. Abbreviations still normalise -- `1274` becomes `US-1274`
   from MY PARK.
-- [ ] **The n-fer**: `57 US-1234 US-5678 US-9012` logs **three** rows, one per
-  park, as one contact (one QSO set, like a county line). Then **Repeat
+- [ ] **The n-fer**: `57 US-1234 US-5678 US-9012` logs **one** row with the
+  three parks (issue 399, 2026-12-21; it was a row per park). Then **Repeat
   POTA Parks (2nd Op)** pre-fills the three parks for a new call.
 - [ ] **A hunter not in a park**: `57 PA` logs with the state; `57 FN31` with
   the grid; a bare call with an empty exchange still logs.
@@ -4458,7 +4499,7 @@ cannot press a key. One live activation covers all of it.
   names one entity (US-, CA-, DE-, AU-, JP- ...), no `MY_STATE`, and warns
   once -- and **no
   `CONTEST_ID`**. A park QSO: `SRX_STRING`, `SIG`, `SIG_INFO` and
-  `POTA_REF` = the park, one record per park of an n-fer. **`DXCC` is the
+  `POTA_REF` = the park, or the comma list of an n-fer. **`DXCC` is the
   WORKED CALL's country** (Q62, `d6dd0208`), never the shape of what it
   sent: a W hunter sending `PA` writes `<DXCC:3>291` and `<STATE:2>PA`; a
   VE3 hunter writes `<DXCC:1>1`; `NY4I/VE7` is Canada. A grid QSO:

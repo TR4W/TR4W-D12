@@ -192,6 +192,7 @@ const
 
 implementation
 uses SysUtils,
+  uReceivedParks,   (* SetReceivedQTHText *)
    IdTCPClient, // the log download -- see FetchServerLog
    LCLType,     // IDYES
    LogWind,     // QuickDisplay
@@ -302,7 +303,7 @@ begin
    aRecord.RSTReceived := N('rst_received', 0);
    aRecord.NumberSent := N('serial_sent', -1);
    aRecord.NumberReceived := N('serial_received', -1);
-   aRecord.QTHString := AnsiString(V('rcvd_qth'));
+   SetReceivedQTHText(aRecord, AnsiString(V('rcvd_qth')));
    aRecord.Name := AnsiString(V('rcvd_name'));
    aRecord.DomesticQTH := AnsiString(V('domestic_qth'));
    aRecord.QSOPoints := word(N('qso_points', 0));

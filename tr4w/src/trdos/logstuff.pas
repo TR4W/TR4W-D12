@@ -327,14 +327,6 @@ type
     prInteger: integer;
   end;
 
-  ParsedRecordType = record
-    prTotalElements: Cardinal;
-    prTotalNumbers: Cardinal;
-    prTotalStrings: Cardinal;
-    prNumbers: array[0..3] of Cardinal;
-    prStrings: array[0..3] of array[0..31] of AnsiChar;
-  end;
-
   // PaserArrayStatusType = array[0..3] of Byte;
 
   ParserArrayType = record
@@ -353,7 +345,6 @@ const
 
 var
   ParserArray: ParserArrayType;
-  ParsedRecord: ParsedRecordType;
 
   SSEx: SSExchangeType;
 
@@ -405,7 +396,8 @@ var
   DomesticQTHRefusalDomDir: string = '';
   ExchangeErrorToken: Str40;   // Issue #1010: the offending exchange token, so the caller can place the caret right after it
   ExchangeMemoryFileEnable: boolean;
-  ExchangeWindowString: Str40;
+  (* Str160: see TContestBase.ExchangeEntryMaxLength. *)
+  ExchangeWindowString: Str160;
   (* THE EXTERNAL LOGGER'S THREE SETTINGS MOVED, 2026-09-10.
 
     They are Settings.ExternalLogger.Address / .Port / .Enabled in
@@ -657,7 +649,7 @@ procedure ParseFourFields(sExch: Str80; var s1, s2, s3, s4: Str20);
 //procedure PrintLogHeader;
 function ProcessClassAndDomesticOrDXQTHExchange(Exchange: string {Str80}; var
   RXData: ContestExchange): boolean;
-function ProcessExchange(ExchangeString: Str80; var RData: ContestExchange):
+function ProcessExchange(ExchangeString: Str160; var RData: ContestExchange):
   boolean;
 (* RST and zone (CQ WW, IARU...). In the interface for uTestZoneEntryRefusal
   (issue 267): a refused entry must leave RXData.Zone as it found it. *)
@@ -747,7 +739,6 @@ function ProcessFreeFormRSTNameAndQTHExchange(Exchange: Str80; var RXData:
   ContestExchange): boolean;
 function ProcessRSTAndPOTAPark(Exchange: ShortString; var RXData:
   ContestExchange): boolean;
-function ParseArray(e: Str80): boolean;
 function ParseArray2(ExchangeString: Str80): boolean;
 (* ONE WORD READ AS THE MODE'S RS(T) -- see the implementation. In the
   interface since issue 330 (2026-11-15), when LOGSTUFF's second report check
@@ -895,6 +886,7 @@ uses uNet,
   (* IsValidPOTAPark and LooksLikeAState -- the POTA exchange shape's two
     recognisers, in a leaf since POTA gained its class (2026-10-13). *)
   uPOTAReference,
+  uReceivedParks,     (* SetReceivedParks, ReceivedParkList *)
   uPendingCounties,
   (* ExchangeModeAttribution -- which SETTING put this contest in
     domestic-QTH mode. See the rejections below. *)
@@ -1641,7 +1633,7 @@ end;
 function ExchangeWindowName: Str80;
 
 var
-  TempString: Str80;
+  TempString: Str160;
   TempReceivedData: ContestExchange;
   SavedErrorMessage: string;
   SavedErrorToken: Str40;
@@ -6012,12 +6004,11 @@ function ProcessRSTAndPOTAPark(Exchange: ShortString; var RXData:
 //   - Tokens are separated by spaces and/or commas, so the operator can type
 //     "57 US-0663 US-1234" or "57 US-0663, US-1234" interchangeably.
 //
-// Multi-park handling:
-//   - The first valid park found becomes RXData.QTHString (logged in this QSO).
-//   - Any additional valid parks are pushed onto the FPendingParks queue in
-//     uPOTAParks.  TryLogContact checks HasPendingParks after writing the QSO
-//     and auto-refills the exchange for the next park so the operator just
-//     presses Enter again.
+// Multi-park handling (issue 399):
+//   - ONE CONTACT IS ONE LOG RECORD, however many parks are named. All of them
+//     are kept in it, in the order typed, each once (uReceivedParks: the first
+//     in RXData.QTHString, the whole list beside it). Until 2026-12-21 every
+//     further park was queued and logged as a record of its own.
 //
 // RST handling:
 //   - The first numeric token is RSTSent; the second (rare in POTA) is RSTReceived.
@@ -6029,13 +6020,16 @@ var
   SpacePos   : Integer;   // Index of the next space delimiter
   RSTFound   : Boolean;   // True once we have consumed the RST token
   report     : smallInt;  // A numeric token's reading as a report (ReadRSTWord)
-  AllParks   : string;    // Space-separated list of all parks (for SetLastPOTAExchange)
+  AllParks   : string;    // Comma-separated list of all parks
+  Repeated   : string;    // What "Repeat POTA Parks (2nd Op)" will put back
 begin
-  // POTA is free-form — any exchange (including empty) is valid. Always True.
+  // POTA is free-form -- any exchange (including empty) is valid. Always True,
+  // except for more parks than a record holds.
   Result             := True;
   RXData.RSTReceived := DefaultRST;
   RXData.RSTSent     := DefaultRST;
   RXData.QTHString   := '';
+  RXData.RcvdParks   := '';
   RXData.DomesticQTH := '';
   RXData.Name        := '';
   RXData.ExchString  := '';
@@ -6046,11 +6040,6 @@ begin
      Result := True;
      Exit;
      end;
-
-  // Always rebuild the queue from this exchange.  TryLogContact drains the
-  // queue inline immediately after the first LogContact, so by the time we
-  // re-enter for the next contact the queue is empty already.
-  ClearPendingParks;
 
   // Normalise delimiters: replace commas with spaces so the main loop only
   // needs to handle space-separated tokens.
@@ -6102,26 +6091,14 @@ begin
 
      if IsValidPOTAPark(Normalized) then
         begin
-        if RXData.QTHString = '' then
-           begin
-           // First park found — this is the QTH for the QSO being logged.
-           RXData.QTHString := Normalized;
-           Result := True;
-           end
-        else
-           begin
-           // Additional park (2fer/Nfer) — queue for inline drain in
-           // TryLogContact: one extra LogContact per queued ref, no refill.
-           QueuePendingPark(Normalized);
-           end;
-        // Accumulate all parks for SetLastPOTAExchange below.
+        // Stored together after the loop, by the one writer of the list.
         if AllParks = '' then
            begin
            AllParks := Normalized
            end
         else
            begin
-           AllParks := AllParks + ' ' + Normalized;
+           AllParks := AllParks + ',' + Normalized;
            end;
         end
      else if ReadTypedReportWord(Token, report) then
@@ -6205,11 +6182,26 @@ begin
         end;
      end;
 
-  // Store the full exchange (RST + all parks) so "Repeat POTA Parks (2nd Op)"
-  // can re-fill it for a second operator at the same station.
   if AllParks <> '' then
      begin
-     SetLastPOTAExchange(IntToStr(RXData.RSTSent) + ' ' + AllParks);
+     if not SetReceivedParks(RXData, AllParks) then
+        begin
+        // More parks than the record holds. Refused, never cut.
+        ExchangeErrorMessage := SReceivedParksTooMany;
+        Result := False;
+        Exit;
+        end;
+     // Store the exchange (RST + all parks) so "Repeat POTA Parks (2nd Op)" can
+     // re-fill it for a second operator at the same station. Spelled out in
+     // full, unless that is longer than the box takes ('1234 1235 ...' typed
+     // short): then as it was typed, which did fit.
+     Repeated := IntToStr(RXData.RSTSent) + ' ' +
+                 UnicodeStringReplace(ReceivedParkList(RXData), ',', ' ', [rfReplaceAll]);
+     if Length(Repeated) > ExchangeContest.ExchangeEntryMaxLength then
+        begin
+        Repeated := string(Exchange);
+        end;
+     SetLastPOTAExchange(Repeated);
      end;
 end;
 
@@ -7676,81 +7668,6 @@ begin
     string(BandStringsArrayWithOutSpaces[ActiveBand]), aRotatorName);
 end;
 
-function ParseArray(e: Str80): boolean;
-var
-  i: integer;
-  TmpBuf: array[0..31] of AnsiChar;
-  St: Cardinal;
-  en: Cardinal;
-  copyCounter: Cardinal;
-  isN: boolean;
-begin
-  FillChar(ParsedRecord, SizeOf(ParsedRecord), 0);
-
-  if e = '' then
-     begin
-     Result := False;
-     Exit;
-     end;
-
-  St := 0;
-  en := 0;
-
-  for i := 1 to length(e) do
-     begin
-     if (e[i] <> ' ') and (St = 0) then
-        begin
-        St := i;
-        Continue;
-        end;
-
-     if St > 0 then
-        begin
-        if e[i] = ' ' then
-           begin
-           en := i - 1;
-           end
-        else if i = length(e) then
-           begin
-           en := i;
-           end;
-
-        if en > 0 then
-           begin
-           isN := True;
-           FillChar(TmpBuf, SizeOf(TmpBuf), 0);
-           for copyCounter := St to en do
-              begin
-              if not (e[copyCounter] in ['0'..'9']) then
-                 begin
-                 isN := False;
-                 end;
-              TmpBuf[copyCounter - St] := e[copyCounter];
-              end;
-           inc(ParsedRecord.prTotalElements);
-           if (isN) then
-              begin
-              ParsedRecord.prNumbers[ParsedRecord.prTotalNumbers] :=
-                LeadingInt(CharBufferText(TmpBuf));
-              inc(ParsedRecord.prTotalNumbers);
-              end
-           else
-              begin
-              Move(TmpBuf, ParsedRecord.prStrings[ParsedRecord.prTotalStrings], SizeOf(TmpBuf));
-              inc(ParsedRecord.prTotalStrings);
-              end;
-
-           en := 0;
-           St := 0;
-           end;
-        end;
-
-     end;
-
-  Result := True;
-
-end;
-
 function ParseArray2(ExchangeString: Str80): boolean;
 var
   Element: integer;
@@ -8117,7 +8034,8 @@ end;
 
 function TEngineExchangeParsers.ParseRSTAndPOTAPark(const aText: string; var aExch: ContestExchange): boolean;
 begin
-   Result := ProcessRSTAndPOTAPark(TypedExchange(aText), aExch);
+   (* Not through TypedExchange, which has 80 characters: ten parks do not fit. *)
+   Result := ProcessRSTAndPOTAPark(ShortString(aText), aExch);
 end;
 
 function TEngineExchangeParsers.ParseRSTAndPostalCode(const aText: string; var aExch: ContestExchange): boolean;
@@ -8298,29 +8216,30 @@ end;
 
 (* THE CONTEST PARSES AND VALIDATES ITS RECEIVED EXCHANGE -- M5b, 2026-10-02.
 
-  The tokenising gate stays here, contest-blind: an exchange ParseArray cannot
-  cut is refused unless the contest accepts a blank exchange
-  (TContestBase.AcceptsBlankExchange, M11 S7 -- it was a test of the
-  session's shape, RSTNameAndQTH or RSTAndPOTAPark). ONE contest is fetched
-  for that and the parse, after ParseArray as before.
+  An empty exchange is refused here, contest-blind, unless the contest accepts
+  a blank one (TContestBase.AcceptsBlankExchange, M11 S7 -- it was a test of
+  the session's shape, RSTNameAndQTH or RSTAndPOTAPark). ONE contest is
+  fetched for that and the parse.
+  THIS CALLED ParseArray UNTIL ISSUE 399. It cut the text into a global record
+  nothing read, whose arrays held four words of 32 characters with no check:
+  an exchange of five words, or one long word, wrote past them. All it ever
+  answered was whether the text was empty.
   Then the CONTEST is asked (TContestBase.ParseReceivedExchange), handed the
   session -- the engine's parsers above (M11 S9d; it was the session's
   exchange kind and one parser taking it) and the engine services -- as
   data. A refusal it names goes where every exchange error goes,
   ExchangeErrorMessage, which ParametersOkay shows exactly as it shows an
   improper county. *)
-function ProcessExchange(ExchangeString: Str80; var RData: ContestExchange):
+function ProcessExchange(ExchangeString: Str160; var RData: ContestExchange):
   boolean;
 var
   session: TReceivedExchangeSession;
   refusal: string;
-  cut: boolean;
   contestRules: TContestBase;
 begin
   Result := False;
-  cut := ParseArray(ExchangeString);
   contestRules := ExchangeContest;
-  if (not cut) and (not contestRules.AcceptsBlankExchange) then
+  if (ExchangeString = '') and (not contestRules.AcceptsBlankExchange) then
      begin
      Exit;
      end;

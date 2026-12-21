@@ -208,7 +208,6 @@ uses
      shows, the county-line queue, and the domestic file's keys. *)
    LogStuff,
    uPendingCounties,
-   uPOTAParks,
    uDomFileKeys,
    uAppPaths,
    (* THE totals SECTION (M6): the multiplier totals, and the one score
@@ -1806,7 +1805,6 @@ begin
    try
       try
          ClearPendingCounties;
-         ClearPendingParks;
          ActiveBand := aCase.Band;
          ActiveMode := aCase.Mode;
          (* The casts are deliberate narrowings of ASCII literals from the
@@ -1864,7 +1862,6 @@ begin
       ActiveBand := savedBand;
       ActiveMode := savedMode;
       ClearPendingCounties;
-      ClearPendingParks;
       parts.Free;
       blankParts.Free;
    end;

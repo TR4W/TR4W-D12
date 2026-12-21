@@ -167,9 +167,15 @@ type
     //   Region: the ITU region a maritime mobile sends in ARRL 10 Meter
     //   (ContestExchange.RcvdITURegion; '' is 0, none).
     //   Club member: chkRcvdIsClubMember, above.
+    //   Parks worked: a POTA contact's parks, all of them, comma-separated
+    //   (uReceivedParks; issue 399), in a row of its own as wide as the
+    //   group. The QTH box above holds ten characters, which is one park, so
+    //   it is emptied and greyed while this box has text (ParksChanged).
     grpContestSpecific: TGroupBox;
     lblITURegion: TLabel;
     edtITURegion: TEdit;
+    lblReceivedParks: TLabel;
+    edtReceivedParks: TEdit;
 
     // WHERE EACH EXTERNAL LOGGER STANDS WITH THIS QSO -- a button, shown only
     // when the QSO has a delivery row (EditQSOShowDeliveries), that opens the
@@ -192,6 +198,7 @@ type
     procedure HandleCloseQuery(Sender: TObject; var CanClose: boolean);
     function  ConfirmSave: boolean;
     procedure FieldChanged(Sender: TObject);
+    procedure ParksChanged(Sender: TObject);
     procedure CallsignChanged(Sender: TObject);
     procedure btnSaveClick(Sender: TObject);
     procedure btnCancelClick(Sender: TObject);
@@ -243,6 +250,9 @@ type
        ShowContestSpecificValues sets. The save asks it: a hidden box is
        never read back. *)
     function SpecificValueShown(const aValue: TContestSpecificValue): boolean;
+    (* THE PARKS WORKED, shown, and the QTH box emptied and greyed beside
+       them; '' empties the box and gives the QTH box back. Every load. *)
+    procedure ShowReceivedParks(const aParks: string);
   private
     (* The .lfm's label (as translated) and length of the zone box, taken the
        first time ShowZoneBoxFor runs, before anything changed them. *)
@@ -391,6 +401,13 @@ function  EditQSOReadITURegion(const aShown: byte; out aRegion: byte): boolean;
 // name.
 procedure EditQSOShowClubMember(const aIsMember: boolean);
 function  EditQSOReadClubMember(const aShown: boolean): boolean;
+
+// THE PARKS THE QSO WAS MADE WITH (issue 399), in the Contest Specific group.
+// Show: aParks as uReceivedParks.ReceivedParkList gives them, on every load.
+// Read: the box as typed; '' when it is empty, hidden or the form is not up,
+// and then the QTH box is the QTH. Both by name.
+procedure EditQSOShowReceivedParks(const aParks: string);
+function  EditQSOReceivedParksText: string;
 
 // THE CONTEST SPECIFIC BOXES FOR THE QSO'S OWN CONTEST (issue 486) --
 // TfrmEditQSO.ShowContestSpecificFor on the open form; a no-op when the form
@@ -1044,6 +1061,44 @@ begin
       end;
 end;
 
+procedure TfrmEditQSO.ShowReceivedParks(const aParks: string);
+begin
+   edtReceivedParks.Text := aParks;
+   (* Not left to OnChange: the LCL raises none when the text is the same, and
+      the QTH box must be right for every QSO the reused form shows. *)
+   ParksChanged(edtReceivedParks);
+end;
+
+procedure TfrmEditQSO.ParksChanged(Sender: TObject);
+var
+   parks: boolean;
+begin
+   parks := edtReceivedParks.Visible and (Trim(edtReceivedParks.Text) <> '');
+   if parks then
+      begin
+      edtQTHString.Text := '';
+      end;
+   edtQTHString.Enabled := not parks;
+   FieldChanged(Sender);
+end;
+
+procedure EditQSOShowReceivedParks(const aParks: string);
+begin
+   if frmEditQSO <> nil then
+      begin
+      frmEditQSO.ShowReceivedParks(aParks);
+      end;
+end;
+
+function EditQSOReceivedParksText: string;
+begin
+   Result := '';
+   if EditQSOShowsSpecificValue(csvParks) then
+      begin
+      Result := Trim(frmEditQSO.edtReceivedParks.Text);
+      end;
+end;
+
 procedure TfrmEditQSO.ShowContestSpecificValues(const aValues: TContestSpecificValues);
 begin
    lblTenTen.Visible := csvMemberNumber in aValues;
@@ -1051,6 +1106,8 @@ begin
    chkRcvdIsClubMember.Visible := csvClubMember in aValues;
    lblITURegion.Visible := csvITURegion in aValues;
    edtITURegion.Visible := csvITURegion in aValues;
+   lblReceivedParks.Visible := csvParks in aValues;
+   edtReceivedParks.Visible := csvParks in aValues;
    grpContestSpecific.Visible := aValues <> [];
 end;
 
@@ -1087,6 +1144,10 @@ begin
       csvITURegion:
          begin
          Result := edtITURegion.Visible;
+         end;
+      csvParks:
+         begin
+         Result := edtReceivedParks.Visible;
          end;
    end;
 end;
@@ -1459,12 +1520,23 @@ begin
          if chkRcvdIsClubMember.Visible then
             begin
             specificRow[n] := chkRcvdIsClubMember;
+            n := n + 1;
             end;
          edtTenTen.Constraints.MinWidth := 0;
          edtITURegion.Constraints.MinWidth := 0;
          chkRcvdIsClubMember.Constraints.MinWidth := 0;
+         edtReceivedParks.Constraints.MinWidth := 0;
 
-         specific.AddRow(specificRow);
+         if n > 0 then
+            begin
+            specific.AddRow(specificRow);
+            end;
+         (* The parks have a row of their own: the box is widened below to the
+            group's right edge, because a list is long. *)
+         if edtReceivedParks.Visible then
+            begin
+            specific.AddRow([lblReceivedParks, edtReceivedParks]);
+            end;
          specific.Measure(Px(6), [Px(52), Px(76), Px(52), Px(76), Px(52), Px(76), Px(52), Px(76)],
                           [0, Px(2), Px(10), Px(2), Px(10), Px(2), Px(10), Px(2)],
                           Px(2), Px(DROPDOWN_CHROME_96));
@@ -1495,6 +1567,11 @@ begin
          begin
          grpContestSpecific.SetBounds(Px(8), fields.Bottom + Px(8), ClientWidth - Px(16),
                                       specific.Bottom + Px(9) + specificFrameH);
+         if edtReceivedParks.Visible then
+            begin
+            edtReceivedParks.Width := ClientWidth - Px(16) - specificFrameW -
+                                      edtReceivedParks.Left - Px(6);
+            end;
          myStationTop := grpContestSpecific.Top + grpContestSpecific.Height + Px(8);
          end;
       grpMyStation.SetBounds(Px(8), myStationTop,
@@ -1564,6 +1641,7 @@ begin
       keeps its name, lblTenTen, as the field id table does. *)
    lblTenTen.Caption := SEditQSOMemberNumber;
    chkRcvdIsClubMember.Caption := SEditQSORcvdIsClubMember;
+   lblReceivedParks.Caption := SEditQSOParksWorked;
 end;
 
 procedure TfrmEditQSO.HandleShow(Sender: TObject);

@@ -711,6 +711,25 @@ object frmEditQSO: TfrmEditQSO
       TabOrder = 2
       OnChange = FieldChanged
     end
+    object lblReceivedParks: TLabel
+      Left = 386
+      Height = 17
+      Top = 6
+      Width = 70
+      AutoSize = False
+      Caption = '(assigned at run time)'
+      Layout = tlCenter
+    end
+    object edtReceivedParks: TEdit
+      Left = 458
+      Height = 21
+      Top = 4
+      Width = 100
+      CharCase = ecUppercase
+      MaxLength = 255
+      TabOrder = 3
+      OnChange = ParksChanged
+    end
   end
   object grpMyStation: TGroupBox
     Left = 8

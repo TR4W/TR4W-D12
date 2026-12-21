@@ -18,6 +18,7 @@ import time
 from session import capture, close_normally, describe_windows, dialog_facts, click_dialog_button, launch
 from qso_entry import entry_fields
 from fixture_data import contacts
+from contest_logs import logs_in
 
 
 def visible_texts(window):
@@ -26,7 +27,7 @@ def visible_texts(window):
 
 
 def database_of(root, run_name):
-   databases = list((root / "runs" / run_name).glob("CWOPEN*.db"))
+   databases = list(logs_in(root / "runs" / run_name, "CWOPEN*.db"))
    if len(databases) != 1:
       raise RuntimeError("Expected one CW Open log")
    return databases[0]

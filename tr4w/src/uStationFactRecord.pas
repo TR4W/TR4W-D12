@@ -179,9 +179,9 @@ const
      enumeration does not compile until someone decides.
 
      NOT BULK-CORRECTABLE, AND WHY:
-        sfPark         a POTA entry logs several parks per contact (the park
-                       queue writes one leg per park), so one value over every
-                       row would erase the n-fer legs.
+        sfPark         an activator's own park is entered per activation, and
+                       a log may hold several: one value over every row would
+                       claim one park for all of them.
         sfLicenseYear  year_sent is an INTEGER with its own rule and its own
                        correction (Preferences, uLicenseYearChange), and a peer's
                        row is never ours (SentYearSourceOf).

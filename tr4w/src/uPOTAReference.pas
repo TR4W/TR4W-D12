@@ -41,9 +41,9 @@ http://www.gnu.org/licenses/gpl-3.0.txt
   that IsValidPOTAPark no longer writes two debug lines per call -- a leaf
   does not reach the program's logger, and nothing read them.
 
-  THIS IS NOT uPOTAParks. That unit is POTA DATA -- the downloaded park list,
-  its threads and the n-fer queue -- and is the engine's. This is the shape of
-  a reference, which no list is needed to answer. *)
+  THIS IS NOT uPOTAParks. That unit is POTA DATA -- the downloaded park list
+  and its threads -- and is the engine's. This is the shape of a reference,
+  which no list is needed to answer. *)
 unit uPOTAReference;
 
 {$I tr4w.inc}
@@ -82,9 +82,12 @@ function SplitPOTAParkList(const aText: string): TPOTAParkArray;
 (* Whether aText is a list of one or more parks (NormalizedPOTAParkList <> ''). *)
 function IsPOTAParkList(const aText: string): boolean;
 
-(* The park an imported ADIF record names, or '' when it names none.
+(* The park or parks an imported ADIF record names, as a list in the form
+  NormalizedPOTAParkList gives ('US-0663' or 'US-0663,US-1234'), or '' when it
+  names none. POTA_REF is a list in ADIF, and SIG_INFO holds one in practice
+  (issue 399).
 
-  POTA_REF wins when it is a valid park.  Failing that, a record written by
+  POTA_REF wins when it is a valid list.  Failing that, a record written by
   a logger that only knows the generic SIG / SIG_INFO pair carries the park
   there, and it counts only when SIG says POTA -- a WWFF or SOTA reference
   in SIG_INFO is not a park.  The caller falls back to the state otherwise. *)
@@ -294,21 +297,15 @@ end;
 
 function ResolvePOTAParkFromADIF(const aPOTARef, aSIG, aSIGInfo: string): string;
 begin
-   Result := '';
-
-   if IsValidPOTAPark(aPOTARef) then
-      begin
-      Result := aPOTARef;
-      end
-   else
+   Result := NormalizedPOTAParkList(aPOTARef);
+   if Result = '' then
       begin
       (* UpperCase, not LOGSTUFF's AnsiUpperCase: the same answer for any
         text that could equal 'POTA' -- no non-ASCII letter upper-cases to
         P, O, T or A -- without narrowing the tag through an AnsiString. *)
-      if (UpperCase(aSIG) = 'POTA') and
-         (IsValidPOTAPark(aSIGInfo))    then
+      if UpperCase(aSIG) = 'POTA' then
          begin
-         Result := aSIGInfo;
+         Result := NormalizedPOTAParkList(aSIGInfo);
          end;
       end;
 end;

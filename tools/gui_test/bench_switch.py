@@ -2,6 +2,7 @@
 
 import json
 from session import capture
+from contest_logs import logs_in
 
 
 def check(app, main, output, journal, phase, root=None, run_name=None):
@@ -54,18 +55,13 @@ def check(app, main, output, journal, phase, root=None, run_name=None):
 
 
 def regression(app, main, root, run_name, output, journal):
-   from datetime import datetime, timezone
    from bench_log_names import cw_open, ask
    from fixture_data import contact_digest, log_state
    import time
    from session import choose_file, adopt_restarted_app, launch
    from pywinauto.timings import wait_until
    directory = root / "runs" / run_name
-   original = list(directory.glob("*.db"))[0]
-   # A new log is named by the UTC date (issue 284), so the default New Contest
-   # name only collides with the seed while the UTC date is unchanged.
-   if datetime.now(timezone.utc).strftime("%Y-%m-%d") not in original.name:
-      raise RuntimeError("Switch fixture UTC date changed; prepare a fresh suite after 00:00 UTC")
+   original = list(logs_in(directory, "*.db"))[0]
    before = contact_digest(original)
    original_pid = app.process
    failures = []
@@ -123,7 +119,7 @@ def regression(app, main, root, run_name, output, journal):
    question, buttons = ask(app, dialog, journal, ("Create new log", "Cancel"))
    capture(question, output / "create-new-question.png")
    buttons["Create new log"].click_input()
-   new_database = original.with_name(original.stem + " 2.db")
+   new_database = directory / "databases" / (original.stem + " 2.db")
    app, main = adopt_restarted_app(app, root, run_name, new_database, output / "handoff-new.json")
    if not new_database.is_file() or log_state(new_database)["qso_count"] != 0:
       raise AssertionError("Switch did not create an empty numbered log")

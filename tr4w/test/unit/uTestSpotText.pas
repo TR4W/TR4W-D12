@@ -46,6 +46,7 @@ type
       procedure Test_TheSpotCommentFollowsBothTicks;
       procedure Test_ATypedSpotCommentIsNotOverwritten;
       procedure Test_EveryBandMapToggleIsAStationBoolean;
+      procedure Test_AnEmptyBandMapSaysWhy;
       procedure Test_ABandMapToggleIsSavedToTheSettingsFile;
    end;
 
@@ -57,6 +58,7 @@ uses
    LogGrid,
    uAppStrings,
    uBandMapForm,
+   uSpots,            (* TSpotsHidden *)
    uSendSpotForm,
    VC,                (* TR4W_INI_FILENAME -- the settings file is redirected *)
    utils_text,        (* SetCharBuffer, CharBufferText *)
@@ -296,6 +298,33 @@ begin
    end;
 end;
 
+procedure TSpotTextTests.Test_AnEmptyBandMapSaysWhy;
+var
+   hidden: TSpotsHidden;
+   by: TSpotHiddenBy;
+   why: string;
+begin
+   BeginTest('the empty band map names how many spots it holds back, and why');
+   for by := Low(TSpotHiddenBy) to High(TSpotHiddenBy) do
+      begin
+      hidden[by] := 0;
+      CheckTrue(Settings.OwnsCommand(BANDMAP_HIDING_SETTINGS[by]),
+                BANDMAP_HIDING_SETTINGS[by] + ' is owned by the settings object');
+      end;
+   CheckTrue(Settings.OwnsCommand(BANDMAP_DECAY_TIME), 'and so is the decay time');
+   CheckEquals('', WhyBandMapIsEmpty(hidden, 0, 0), 'nothing held back says nothing');
+   why := WhyBandMapIsEmpty(hidden, 50, 15);
+   CheckTrue(Pos('50', why) > 0, 'how many are too old: ' + why);
+   CheckTrue(Pos('15', why) > 0, 'the decay time: ' + why);
+   CheckEquals(0, Pos(LineEnding, why), 'one reason is one line');
+   hidden[shDigital] := 12;
+   hidden[shBand] := 3;
+   why := WhyBandMapIsEmpty(hidden, 0, 0);
+   CheckEquals(UnicodeFormat(SBandMapHiddenOff, [3, 'BAND MAP ALL BANDS']) + LineEnding +
+               UnicodeFormat(SBandMapHiddenOn, [12, 'BAND MAP FILTER OUT DIGITAL']), why,
+               'a filter that hides while off, and one that hides while on');
+end;
+
 procedure TSpotTextTests.RunAllTests;
 begin
    Test_ACopiedSpotIsCallEntityFrequencyComment;
@@ -306,6 +335,7 @@ begin
    Test_TheSpotCommentFollowsBothTicks;
    Test_ATypedSpotCommentIsNotOverwritten;
    Test_EveryBandMapToggleIsAStationBoolean;
+   Test_AnEmptyBandMapSaysWhy;
    Test_ABandMapToggleIsSavedToTheSettingsFile;
 end;
 

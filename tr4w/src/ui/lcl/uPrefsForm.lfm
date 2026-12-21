@@ -1616,11 +1616,19 @@ object PrefsForm: TPrefsForm
         FocusControl = edtMyPostalCode
         TabOrder = 18
       end
+      object pnlMyParks: TPanel
+        Left = 12
+        Height = 233
+        Top = 336
+        Width = 352
+        BevelOuter = bvNone
+        TabOrder = 20
+      end
       object lblContestHeading: TLabel
         Left = 380
         Height = 21
         Top = 8
-        Width = 280
+        Width = 276
         AutoSize = False
         Caption = 'Contest exchange'
         Font.Height = -15
@@ -1633,7 +1641,7 @@ object PrefsForm: TPrefsForm
         Top = 34
         Width = 150
         AutoSize = False
-        TabOrder = 23
+        TabOrder = 24
       end
       object lblMyCheck: TInputCaption
         Left = 380
@@ -1643,7 +1651,7 @@ object PrefsForm: TPrefsForm
         AutoSize = False
         Caption = 'Check:'
         FocusControl = edtMyCheck
-        TabOrder = 22
+        TabOrder = 23
       end
       object edtMyPrec: TEdit
         Left = 496
@@ -1651,7 +1659,7 @@ object PrefsForm: TPrefsForm
         Top = 64
         Width = 150
         AutoSize = False
-        TabOrder = 25
+        TabOrder = 26
       end
       object lblMyPrec: TInputCaption
         Left = 380
@@ -1661,7 +1669,7 @@ object PrefsForm: TPrefsForm
         AutoSize = False
         Caption = 'Precedence:'
         FocusControl = edtMyPrec
-        TabOrder = 24
+        TabOrder = 25
       end
       object edtMyFDClass: TEdit
         Left = 496
@@ -1669,7 +1677,7 @@ object PrefsForm: TPrefsForm
         Top = 94
         Width = 150
         AutoSize = False
-        TabOrder = 27
+        TabOrder = 28
       end
       object lblMyFDClass: TInputCaption
         Left = 380
@@ -1679,7 +1687,7 @@ object PrefsForm: TPrefsForm
         AutoSize = False
         Caption = 'FD class:'
         FocusControl = edtMyFDClass
-        TabOrder = 26
+        TabOrder = 27
       end
       object edtMyFOCNumber: TEdit
         Left = 496
@@ -1687,7 +1695,7 @@ object PrefsForm: TPrefsForm
         Top = 124
         Width = 150
         AutoSize = False
-        TabOrder = 29
+        TabOrder = 30
       end
       object lblMyFOCNumber: TInputCaption
         Left = 380
@@ -1697,7 +1705,7 @@ object PrefsForm: TPrefsForm
         AutoSize = False
         Caption = 'FOC number:'
         FocusControl = edtMyFOCNumber
-        TabOrder = 28
+        TabOrder = 29
       end
       object edtMyIOTA: TEdit
         Left = 496
@@ -1705,7 +1713,7 @@ object PrefsForm: TPrefsForm
         Top = 154
         Width = 150
         AutoSize = False
-        TabOrder = 31
+        TabOrder = 32
       end
       object lblMyIOTA: TInputCaption
         Left = 380
@@ -1715,104 +1723,86 @@ object PrefsForm: TPrefsForm
         AutoSize = False
         Caption = 'IOTA:'
         FocusControl = edtMyIOTA
-        TabOrder = 30
+        TabOrder = 31
       end
-      object edtMyPark: TEdit
+      object edtMyLicenseYear: TEdit
         Left = 496
         Height = 22
         Top = 184
         Width = 150
         AutoSize = False
-        TabOrder = 33
+        MaxLength = 4
+        TabOrder = 34
       end
-      object lblMyPark: TInputCaption
+      object lblMyLicenseYear: TInputCaption
         Left = 380
         Height = 17
         Top = 188
         Width = 110
         AutoSize = False
-        Caption = 'Park:'
-        FocusControl = edtMyPark
-        TabOrder = 32
+        Caption = 'License year:'
+        FocusControl = edtMyLicenseYear
+        TabOrder = 33
       end
-      object edtMyLicenseYear: TEdit
+      object edtMyPrefecture: TEdit
         Left = 496
         Height = 22
         Top = 214
         Width = 150
         AutoSize = False
-        MaxLength = 4
-        TabOrder = 35
+        TabOrder = 36
       end
-      object lblMyLicenseYear: TInputCaption
+      object lblMyPrefecture: TInputCaption
         Left = 380
         Height = 17
         Top = 218
         Width = 110
         AutoSize = False
-        Caption = 'License year:'
-        FocusControl = edtMyLicenseYear
-        TabOrder = 34
+        Caption = 'Prefecture:'
+        FocusControl = edtMyPrefecture
+        TabOrder = 35
       end
-      object edtMyPrefecture: TEdit
+      object edtMyPowerClass: TEdit
         Left = 496
         Height = 22
         Top = 244
         Width = 150
         AutoSize = False
-        TabOrder = 37
+        TabOrder = 38
       end
-      object lblMyPrefecture: TInputCaption
+      object lblMyPowerClass: TInputCaption
         Left = 380
         Height = 17
         Top = 248
         Width = 110
         AutoSize = False
-        Caption = 'Prefecture:'
-        FocusControl = edtMyPrefecture
-        TabOrder = 36
+        Caption = 'Power class:'
+        FocusControl = edtMyPowerClass
+        TabOrder = 37
       end
-      object edtMyPowerClass: TEdit
+      object edtMyMemberNo: TEdit
         Left = 496
         Height = 22
         Top = 274
         Width = 150
         AutoSize = False
-        TabOrder = 39
+        TabOrder = 40
       end
-      object lblMyPowerClass: TInputCaption
+      object lblMyMemberNo: TInputCaption
         Left = 380
         Height = 17
         Top = 278
         Width = 110
         AutoSize = False
-        Caption = 'Power class:'
-        FocusControl = edtMyPowerClass
-        TabOrder = 38
-      end
-      object edtMyMemberNo: TEdit
-        Left = 496
-        Height = 22
-        Top = 304
-        Width = 150
-        AutoSize = False
-        TabOrder = 41
-      end
-      object lblMyMemberNo: TInputCaption
-        Left = 380
-        Height = 17
-        Top = 308
-        Width = 110
-        AutoSize = False
         Caption = 'Member number:'
         FocusControl = edtMyMemberNo
-        TabOrder = 40
+        TabOrder = 39
       end
       object lblStationContestNote: TLabel
         Left = 380
         Height = 54
-        Top = 336
-        Width = 280
+        Top = 306
+        Width = 276
         AutoSize = False
         Caption = 'Shown as this contest uses them'
         ShowAccelChar = False
@@ -1822,63 +1812,77 @@ object PrefsForm: TPrefsForm
       object btnContestValues: TButton
         Left = 380
         Height = 26
-        Top = 392
+        Top = 362
         Width = 200
         AutoSize = True
         Constraints.MinWidth = 92
         Caption = '(assigned at run time)'
-        TabOrder = 42
+        TabOrder = 41
         OnClick = btnContestValuesClick
       end
       object lblStationProblem: TLabel
-        Left = 12
-        Height = 34
-        Top = 422
-        Width = 640
+        AnchorSideTop.Control = btnContestValues
+        AnchorSideTop.Side = asrBottom
+        Left = 380
+        Height = 120
+        Top = 396
+        Width = 276
         AutoSize = False
+        BorderSpacing.Top = 8
         Caption = ''
         Font.Color = clRed
         ParentFont = False
         WordWrap = True
       end
       object lblStationHint: TLabel
+        AnchorSideTop.Control = pnlMyParks
+        AnchorSideTop.Side = asrBottom
         Left = 12
         Height = 68
-        Top = 460
+        Top = 577
         Width = 640
         AutoSize = False
+        BorderSpacing.Top = 8
         Caption = 'These are sent to the other stations in a multi-operator network when you change them, so all positions agree on the exchange.'#13#10'Call, Country, Continent and Zone are read once when the contest is set up, so a change to them takes effect when TR4W next starts. Leave Country empty and TR4W works it out from your callsign.'
         Font.Color = clGrayText
         ParentFont = False
         WordWrap = True
       end
       object lblMainCallHeading: TLabel
+        AnchorSideTop.Control = lblStationHint
+        AnchorSideTop.Side = asrBottom
         Left = 12
         Height = 18
-        Top = 540
+        Top = 657
         Width = 640
         AutoSize = False
+        BorderSpacing.Top = 12
         Caption = '(set at run time)'
         Font.Style = [fsBold]
         ParentFont = False
       end
       object edtMainCallsign: TEdit
+        AnchorSideTop.Control = lblMainCallHeading
+        AnchorSideTop.Side = asrBottom
         Left = 140
         Height = 22
-        Top = 566
+        Top = 683
         Width = 200
         AutoSize = False
-        TabOrder = 21
+        BorderSpacing.Top = 8
+        TabOrder = 22
       end
       object lblMainCallsign: TInputCaption
+        AnchorSideTop.Control = edtMainCallsign
+        AnchorSideTop.Side = asrCenter
         Left = 12
         Height = 17
-        Top = 570
+        Top = 685
         Width = 120
         AutoSize = False
         Caption = '(set at run time)'
         FocusControl = edtMainCallsign
-        TabOrder = 20
+        TabOrder = 21
       end
     end
     object layWSJTX: TPanel

@@ -46,15 +46,22 @@ unit uSpecialCallStatus;
 interface
 
 uses
-   Classes, Graphics, Generics.Collections, VC, uSpecialCalls;
+   Classes, Types, Graphics, Controls, Generics.Collections, VC, uSpecialCalls;
 
 (* THE ONE PAINT OF A SPECIAL CALL, for both windows: the call's field filled
   with the operator's special colour, the text black or white by the fill's
   luminance (so it reads over any palette colour on a light or a dark theme),
   and a small star after it, drawn as a polygon (no glyph, so no font needs it).
-  aX is the left edge, aTop and aHeight the row. The text is drawn with the
-  canvas font as it stands; the answer is the right edge painted. *)
-function PaintSpecialCall(aCanvas: TCanvas; aX, aTop, aHeight: integer;
+  aField is the box to fill -- the band map's call field, or one of
+  SpecialCallWidth in the console -- and aTextX where the call starts, so a
+  special call lines up with the others. A call too long for the star keeps its
+  letters and has no star; the colour still marks it. The text is drawn with
+  the canvas font as it stands. *)
+procedure PaintSpecialCall(aCanvas: TCanvas; const aField: TRect;
+                           aTextX: integer; const aCall: string);
+
+(* The width of aCall and its star, for a row of aHeight. *)
+function SpecialCallWidth(aCanvas: TCanvas; aHeight: integer;
                           const aCall: string): integer;
 
 (* The width the star adds to a call field, for a row of aHeight. *)
@@ -67,6 +74,17 @@ procedure PaintSpecialStar(aCanvas: TCanvas; aX, aTop, aHeight: integer;
 
 (* The operator's list, current with Settings.BandMap.SpecialCalls. *)
 function SpecialCallList: TSpecialCallList;
+
+(* WHAT BOTH RIGHT-CLICK MENUS SAY ABOUT A SPECIAL CALL, ready to be a menu
+  caption: "Special call: N4AF (a friend)", or without the brackets when there
+  is no note. A '&' in the note is doubled: it is not an accelerator. *)
+function SpecialCallMenuInfo(const aCall: string): string;
+
+(* THE NOTE AS A TOOLTIP (NY4I, 2026-12-21). Both windows call this as the
+  mouse moves, with the special call under it or '' for none. aControl carries
+  the note while there is one and no tooltip otherwise; it does nothing while
+  the answer stays the same, so a mouse move costs a lookup. *)
+procedure ShowSpecialCallNote(aControl: TControl; const aCall: string);
 
 (* Is aCall special on aBand and aMode: listed, or (switch on) a bonus station
   that still gives one. A CQ or NEW marker is never special. *)
@@ -98,6 +116,15 @@ function PutSpecialCall(const aText: string; out aCall: string;
   listed. *)
 function RemoveSpecialCall(const aCall: string; out aSaved: boolean): boolean;
 
+(* WHO WANTS TO HEAR THAT THE LIST CHANGED: raised once by each of the three
+  doors above that changed it, after the file was written or refused. A window
+  that shows the list adds itself and takes itself off in its destructor.
+  Called on the main thread, like the rest of this unit; Sender is nil. *)
+procedure AddSpecialCallsObserver(const aObserver: TNotifyEvent);
+procedure RemoveSpecialCallsObserver(const aObserver: TNotifyEvent);
+(* How many are listening, so a test can say that a freed window is not. *)
+function  SpecialCallsObserverCount: integer;
+
 (* The words for a refusal, in the operator's language. aEntry is the text
   that was refused. *)
 function SpecialCallProblemText(aProblem: TSpecialCallProblem;
@@ -107,13 +134,14 @@ implementation
 
 uses
    SysUtils,
+   LazMethodList,        (* TMethodList -- the list's observers *)
    uSettingsModel,
    uAppStrings,
    uDXSpotParse,         (* SpotCallIsCQMarker, SpotCallIsNewMarker *)
    uTR4WConfigFile,      (* SaveSettings, TR4WConfigFileName *)
    uScoreTotals,         (* BonusStationStillGivesInLog *)
    PostUnit,             (* Contest -- the open contest *)
-   Types,
+   Forms,                (* Application.CancelHint *)
    utils_text,           (* LclText *)
    uSpots,              (* BandMapRoleColor, bmcSpecialCall *)
    MainUnit;             (* logger *)
@@ -141,13 +169,20 @@ begin
    aCanvas.Polygon(pts);
 end;
 
-function PaintSpecialCall(aCanvas: TCanvas; aX, aTop, aHeight: integer;
+function SpecialCallWidth(aCanvas: TCanvas; aHeight: integer;
                           const aCall: string): integer;
+begin
+   Result := aCanvas.TextWidth(LclText(aCall)) + 2 + SpecialStarWidth(aHeight);
+end;
+
+procedure PaintSpecialCall(aCanvas: TCanvas; const aField: TRect;
+                           aTextX: integer; const aCall: string);
 var
    fill, ink: TColor;
-   textW: integer;
+   height: integer;
    shown: RawByteString;
 begin
+   height := aField.Bottom - aField.Top;
    fill := ColorToRGB(tr4wColorsArray[BandMapRoleColor(bmcSpecialCall)]);
    if FillWantsWhiteText(fill) then
       begin
@@ -158,16 +193,52 @@ begin
       ink := clBlack;
       end;
    shown := LclText(aCall);   (* the LCL canvas takes UTF-8 *)
-   textW := aCanvas.TextWidth(shown);
    aCanvas.Brush.Color := fill;
    aCanvas.Brush.Style := bsSolid;
-   aCanvas.FillRect(Rect(aX, aTop, aX + textW + 2 + SpecialStarWidth(aHeight),
-                         aTop + aHeight));
+   aCanvas.FillRect(aField);
    aCanvas.Font.Color := ink;
    aCanvas.Brush.Style := bsClear;
-   aCanvas.TextOut(aX, aTop + ((aHeight - aCanvas.TextHeight(shown)) div 2), shown);
-   PaintSpecialStar(aCanvas, aX + textW + 2, aTop, aHeight, ink);
-   Result := aX + textW + 2 + SpecialStarWidth(aHeight);
+   aCanvas.TextOut(aTextX, aField.Top + ((height - aCanvas.TextHeight(shown)) div 2), shown);
+   if aTextX + SpecialCallWidth(aCanvas, height, aCall) <= aField.Right then
+      begin
+      PaintSpecialStar(aCanvas, aTextX + aCanvas.TextWidth(shown) + 2,
+                       aField.Top, height, ink);
+      end;
+end;
+
+function SpecialCallMenuInfo(const aCall: string): string;
+var
+   note: string;
+begin
+   Result := SpecialCallBase(aCall);
+   note := SpecialCallList.NoteOf(aCall);
+   if note <> '' then
+      begin
+      Result := Result + ' (' + note + ')';
+      end;
+   Result := UnicodeStringReplace(UnicodeFormat(SSpecialCallMenuInfo, [Result]),
+                                  '&', '&&', [rfReplaceAll]);
+end;
+
+procedure ShowSpecialCallNote(aControl: TControl; const aCall: string);
+var
+   shown: TCaption;
+begin
+   shown := '';
+   if aCall <> '' then
+      begin
+      (* The LCL cuts a hint at '|' (short and long hint). *)
+      shown := LclText(UnicodeStringReplace(SpecialCallList.NoteOf(aCall), '|', '/',
+                                            [rfReplaceAll]));
+      end;
+   if (aControl.Hint = shown) and (aControl.ShowHint = (shown <> '')) then
+      begin
+      Exit;
+      end;
+   (* The tooltip on screen belongs to the call the mouse has left. *)
+   Application.CancelHint;
+   aControl.Hint     := shown;
+   aControl.ShowHint := shown <> '';
 end;
 
 var
@@ -177,6 +248,34 @@ var
    GBuilt: boolean = False;
    (* Bonus answers by "call|band|mode". *)
    GBonus: TDictionary<string, boolean> = nil;
+   GObservers: TMethodList = nil;
+
+procedure AddSpecialCallsObserver(const aObserver: TNotifyEvent);
+begin
+   if GObservers = nil then
+      begin
+      GObservers := TMethodList.Create;
+      end;
+   GObservers.Add(TMethod(aObserver));
+end;
+
+procedure RemoveSpecialCallsObserver(const aObserver: TNotifyEvent);
+begin
+   (* nil at shutdown, when a window outlives this unit's finalization. *)
+   if GObservers <> nil then
+      begin
+      GObservers.Remove(TMethod(aObserver));
+      end;
+end;
+
+function SpecialCallsObserverCount: integer;
+begin
+   Result := 0;
+   if GObservers <> nil then
+      begin
+      Result := GObservers.Count;
+      end;
+end;
 
 function SpecialCallList: TSpecialCallList;
 var
@@ -266,13 +365,18 @@ begin
       end;
 end;
 
-(* The list as it stands, into the stored lines, then the file. *)
+(* The list as it stands, into the stored lines, then the file; then whoever
+  shows it is told, the file written or not -- the change holds either way. *)
 function KeepList(aList: TSpecialCallList): boolean;
 begin
    aList.SaveTo(Settings.BandMap.SpecialCalls);
    GBuiltFrom := Settings.BandMap.SpecialCalls.Text;
    GBuilt := True;
    Result := SaveSettings(TR4WConfigFileName, Settings);
+   if GObservers <> nil then
+      begin
+      GObservers.CallNotifyEvents(nil);
+      end;
 end;
 
 function ToggleSpecialCall(const aCall: string; out aNowSpecial: boolean;
@@ -360,6 +464,7 @@ begin
 end;
 
 finalization
+   FreeAndNil(GObservers);
    FreeAndNil(GBonus);
    FreeAndNil(GList);
 

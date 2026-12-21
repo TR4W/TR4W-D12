@@ -566,8 +566,13 @@ A new county writer needs no code of its own.
   `PostUnit.ExportToADIF` reads each row's `qso_set_id`
   (`uLogSource.LogSourceLastQsoSetId`) and `uADIF.MergeLinkedADIFContacts`
   folds a set's rows into its FIRST (its record, station, sent exchange,
-  points and claimed flag; log order kept) -- only where the record's contest
-  `WritesADIFCounty`, so POTA's n-fer stays one record per park. The first
+  points and claimed flag; log order kept) -- where the record's contest
+  `WritesADIFCounty`, and (issue 399) where it has parks: a POTA log made
+  before 2026-12-21 holds a row per park, and those rows are one record whose
+  `POTA_REF` is the list (an X-QSO row folds only into another; a row edited
+  to no park stays a record). A new contact is one row already
+  (`uReceivedParks`). `POTA_REF` / `SIG_INFO` are read as lists on import
+  (`uPOTAReference.ResolvePOTAParkFromADIF`). The first
   county is CNTY / MY_CNTY; `uADIF.LinkedCountyTags` writes the set's
   distinct counties per side: the STANDARD `USACA_COUNTIES` /
   `MY_USACA_COUNTIES` (`NY,KINGS:NY,QUEENS`) when a side has EXACTLY two, and
@@ -606,6 +611,12 @@ A new county writer needs no code of its own.
   still written. One file per park for the POTA
   upload is a separate issue: walk `SplitPOTAParkList`. Not yet handled: ADIF's POTARef also
   allows 1-4 letter prefixes and an `@location` suffix; `IsValidPOTAPark` does not.
+
+## Where an export is written (issue 499, 2026-12-21)
+
+`exports` / `reports` under the contest root, through `uAppPaths.LogOutputFilePath`; beside the log when the log
+is in a folder of the operator's own. The corpus logs are, so its artifacts stay beside them. Never compose an
+export name from the log's own path.
 
 ## Coordinate with
 

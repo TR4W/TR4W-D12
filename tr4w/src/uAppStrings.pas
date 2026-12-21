@@ -2062,6 +2062,12 @@ resourcestring
    SEditQSOContestSpecific      = 'Contest Specific';
    SEditQSOITURegion            = 'Region';
    SEditQSOImproperITURegion    = 'Improper ITU region: 1, 2 or 3, or empty for none!!';
+   (* THE PARKS THE WORKED STATION IS IN (issue 399, POTA): one or more
+     references, 'US-1234,US-5678'. Our own park has its box in the "Our
+     station" group, captioned SEditQSOMyPark. The second is the refusal of a
+     list longer than a record holds, typed there or in the exchange. *)
+   SEditQSOParksWorked          = 'Parks worked';
+   SReceivedParksTooMany        = 'Too many parks for one contact.';
    (* EDIT QSO -- WHAT THE WORKED STATION SENT OF ITS CLUB (issue 486). The
      MEMBER NUMBER IT SENT: the box was captioned "Ten Ten Number", and a
      Ten-Ten number is one club's member number among several (CWops, FOC,
@@ -2247,6 +2253,21 @@ resourcestring
    SOpenLogAlreadyOpen       = 'That log is already open.';
    (* %s is the file the operator chose. *)
    SOpenLogNotAContestLog    = 'Not a TR4W contest log, so it was not opened: %s';
+
+   (* FILE > MOVE OLDER LOGS... (issue 499, uMoveLogsForm). The first %s is the
+     databases folder. SMoveLogsNotMoved heads the logs that stay, each followed
+     by one of the three reasons. *)
+   SMenuMoveOlderLogs        = 'Move Older Logs...';
+   SMoveLogsTitle            = 'Move older contest logs';
+   SMoveLogsIntro            = 'These contest logs will be moved to %s. No file is replaced. ' +
+                               'Exports and reports stay where they are.';
+   SMoveLogsButton           = 'Move';
+   SMoveLogsNotMoved         = 'Not moved:';
+   SMoveLogsOpenHere         = 'this log is open';
+   SMoveLogsInUse            = 'in use, or not closed properly. Open it once in TR4W, then close it.';
+   SMoveLogsNameTaken        = 'a log of that name is already there';
+   SMoveLogsNone             = 'There are no older contest logs to move.';
+   SMoveLogsDone             = 'Contest logs moved: %d. Not moved because of an error: %d.';
 
    (* THE SEARCH LOG WINDOW (issue 230). The first is the greyed hint inside
      the empty Callsign box -- shown only while the box is empty, never
@@ -2947,6 +2968,14 @@ resourcestring
    SBandMapTextLarger     = 'Larger';
    SBandMapTextSmaller    = 'Smaller';
    SBandMapTextReset      = 'Reset';
+   (* WHY AN EMPTY BAND MAP IS EMPTY, one line for each reason. %0:d is how
+      many spots; %1:s is a setting's own name, as Preferences and the band
+      map's menu show it. *)
+   SBandMapHiddenOn       = 'Spots hidden: %0:d (%1:s is turned on)';
+   SBandMapHiddenOff      = 'Spots hidden: %0:d (%1:s is turned off)';
+   (* Old spots in a cluster's SH/DX reply. %1:d is a number of minutes and
+      %2:s the setting's name. *)
+   SBandMapTooOld         = 'Spots not shown: %0:d (older than %1:d minutes, %2:s)';
    (* SEND SPOT: the tick that puts the station's section, state or county
       (its domestic multiplier) the program knows for the call into the
       comment -- never a serial number, RST or the rest of the exchange
@@ -3148,6 +3177,9 @@ resourcestring
    SSpecialCallMenuAdd        = 'Add %s to special calls';
    SSpecialCallMenuRemove     = 'Remove %s from special calls';
    SSpecialCallMenuNoSpot     = 'Special call (select a spot)';
+   (* A line of the menu that only informs: the call, then its note in
+     brackets when it has one. *)
+   SSpecialCallMenuInfo       = 'Special call: %s';
    SSpecialCallAdded          = '%s added to the special calls.';
    SSpecialCallRemoved        = '%s removed from the special calls.';
    SSpecialCallNotSaved       = 'The special calls changed, but the settings file could not be written.';

@@ -73,7 +73,7 @@ const
    ACTUAL_FILE_NAME = 'contest-specific-stated-actual.txt';
 
    (* The fixture's word for each value, in the order a line lists them. *)
-   VALUE_WORDS: array[TContestSpecificValue] of string = ('MEMBER', 'CLUB', 'REGION');
+   VALUE_WORDS: array[TContestSpecificValue] of string = ('MEMBER', 'CLUB', 'REGION', 'PARKS');
 
 (* The fixture's text for a set: its words in declaration order, or '-'. *)
 function ValuesText(const aValues: TContestSpecificValues): string;

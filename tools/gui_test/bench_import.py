@@ -8,6 +8,7 @@ from adif_fixtures import write_contacts
 from fixture_data import contacts, log_state, contact_digest
 from qso_entry import log_without_cw
 from session import capture, select_menu, choose_file, notice_text, acknowledge_notice, answer_question
+from contest_logs import logs_in
 
 
 def import_file(app, main, path, database, output, journal, bad=False, own_answer=None):
@@ -53,7 +54,7 @@ def import_file(app, main, path, database, output, journal, bad=False, own_answe
 
 def check(app, main, root, run_name, output, journal):
    directory = root / "runs" / run_name
-   database = list(directory.glob("*.db"))[0]
+   database = list(logs_in(directory, "*.db"))[0]
    before = contact_digest(database)
    if log_state(database)["qso_count"] != 3:
       raise AssertionError("Import case requires the three-contact seed")

@@ -2,13 +2,14 @@
 
 from message_workflow import program_messages
 from session import close_normally, launch
+from contest_logs import logs_in
 
 
 def check(app, main, root, run_name, output, journal):
    first = output / "written"
    first.mkdir(exist_ok=True)
    program_messages(app, main, first, journal, include_modifiers=True)
-   database = list((root / "runs" / run_name).glob("*.db"))
+   database = list(logs_in(root / "runs" / run_name, "*.db"))
    if len(database) != 1:
       raise RuntimeError("Message fixture must have one database")
    close_normally(app, main, journal)

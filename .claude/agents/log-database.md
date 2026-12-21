@@ -84,8 +84,8 @@ other.
   step 1, 2026-10-24).** `BackupDir` is `backup` under the writable settings
   directory (`target\settings\backup\` on Windows), and `--settings` moves it
   with `DownloadedDataDir` (one base, `WritableSettingsDir`). A backup beside
-  the log was listed by the Open dialog (it scans `ContestDir` for `*.db`,
-  not recursively) as a contest, and sorted below its own cleared log. The
+  the log was listed by the Open dialog (it scans `DatabasesDir` and
+  `ContestDir` for `*.db`, not recursively) as a contest, and sorted below its own cleared log. The
   caller passes the folder (`LogStoreBackupBeforeClear(BackupDir, ...)`), so
   a test hands in a scratch one; **never call `BackupDir` from a test** --
   the unit-test binary would create it under the real settings directory.
@@ -1642,8 +1642,8 @@ author (edit-only session); the session owner builds and runs the gates.
 - **The whitelist is `uStationFactRecord.STATION_FACT_BULK_CORRECTABLE`**
   (`array[TStationFact]`, so a new fact does not compile until decided):
   state, section, CQ zone, ITU zone, grid, name, FD class, check,
-  precedence, IOTA, postal code, FOC number. NOT: `sfPark` (an n-fer logs
-  one leg per park; one value would erase them), `sfLicenseYear`
+  precedence, IOTA, postal code, FOC number. NOT: `sfPark` (a log may hold
+  several activations; one value would claim one park for all), `sfLicenseYear`
   (`year_sent`, integer, its own correction). Never offered: `my_call`
   (the identity every export signs; the repository also refuses it),
   `my_county`/`my_country`/`my_continent` (derived), `my_source`,
@@ -1938,6 +1938,18 @@ steps, `KeepOnlyStatements` then `TrySetByCommand`. If you change the apply
 loop, keep it that pair. (They were written while `uLogStore` could not be
 linked; it can now -- see `uTestLogStore` -- so calling
 `LogStoreApplyContestConfig` directly is open to whoever next touches them.)
+
+## LOGS, EXPORTS AND REPORTS HAVE FOLDERS (issue 499, 2026-12-21)
+
+- `uAppPaths.DatabasesDir` (`ContestDir\databases`) is where New Contest creates a log. Every place that
+  LISTS or checks a log name looks in BOTH folders (`DatabasesDir`, `ContestDir`): the Open list, the message
+  chooser, `uNewContest.LogNameIsTaken`. A new lister must do the same, or an operator's old logs vanish.
+- **Exports and reports ask `LogOutputFilePath(wfExport | wfReport, besideLogPath)`.** It answers `exports` /
+  `reports` for a log in one of TR4W's own two folders (`IsTR4WLogFolder`) and beside the log for any other,
+  which is what keeps the corpus and a log on a USB stick as they were.
+- Files that belong to a contest (`.dom`, a contest's own CTY.DAT) are looked up by `ContestFileFolder`.
+- **Nothing moves by itself.** `uLogMove` plans and moves; File > Move Older Logs asks. A log with a
+  `-wal` or `-journal` beside it is in use and is refused: moving the `.db` alone loses committed contacts.
 
 ## Oracles
 

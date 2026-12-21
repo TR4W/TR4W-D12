@@ -6,6 +6,7 @@ import sqlite3
 
 from contest_forms import choose_contest, set_field, dismiss_grid_prompt
 from session import capture, close_normally, launch
+from contest_logs import logs_in
 
 
 def form_texts(app, startup):
@@ -26,7 +27,7 @@ def chosen_contest(startup):
 def prompts(app, startup, root, run_name, output, journal):
    """Issues 290 and 287: New Contest prompts and the Jock White branch row."""
    directory = root / "runs" / run_name
-   if list(directory.glob("*.db")):
+   if list(logs_in(directory, "*.db")):
       raise RuntimeError("Prompt checks require a fresh fixture")
    observed = {}
    failures = []
@@ -67,7 +68,7 @@ def prompts(app, startup, root, run_name, output, journal):
    dismiss_grid_prompt(app, journal)
    capture(main, output / "jockwhite-created.png")
    close_normally(app, main, journal)
-   databases = list(directory.glob("*.db"))
+   databases = list(logs_in(directory, "*.db"))
    if len(databases) != 1:
       raise AssertionError("Created database is not unique")
    with closing(sqlite3.connect(databases[0].resolve().as_uri() + "?mode=ro", uri=True)) as connection:
@@ -86,7 +87,7 @@ def check(app, startup, root, run_name, output, journal, phase):
    if phase == "bench-prompts-check":
       return prompts(app, startup, root, run_name, output, journal)
    directory = root / "runs" / run_name
-   if list(directory.glob("*.db")):
+   if list(logs_in(directory, "*.db")):
       raise RuntimeError("Year creation requires a fresh fixture")
    zone = phase == "bench-zone-create"
    name = "IARU HF World Championship" if zone else ("European HF" if phase.endswith("euhfc") else "KV PRVENSTVO ZRS")
@@ -104,7 +105,7 @@ def check(app, startup, root, run_name, output, journal, phase):
    dismiss_grid_prompt(app, journal)
    capture(main, output / "created.png")
    close_normally(app, main, journal)
-   databases = list(directory.glob("*.db"))
+   databases = list(logs_in(directory, "*.db"))
    if len(databases) != 1:
       raise AssertionError("Created database is not unique")
    if zone:

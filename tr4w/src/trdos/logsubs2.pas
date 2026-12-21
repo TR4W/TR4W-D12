@@ -278,6 +278,7 @@ implementation
 
 uses
    uRoverState,    // RoverState -- LogContact stamps ceRoverQTH (issues 133, 87)
+   uReceivedParks,   (* ReceivedQTHText -- the UDP contact message *)
    uN1MMMode,      // N1MMModeName -- the mode name the UDP broadcast sends
    uPortAddress,   // TPortKind -- see the radio port kind accessors
   uSettingsModel,     // Settings.ExternalLogger -- see the note in logstuff
@@ -1018,6 +1019,10 @@ begin
     Afterwards Radio1/Radio2.tFactoryObject are nil.  Everything later on this
     path that reaches a radio tests for nil -- the backstop unkey in
     tr4w_ShutDown, its panadapter release and its FreeAndNil. *)
+  (* The paddle thread's stop flag, which nothing ever raised (issue 498). It
+    looks once per element, so it is gone long before the settings it reads. *)
+  tExitFromPaddleFootSwitchThread := True;
+
   logger.Info('[ExitProgram] Step 2: Stopping polling threads and shutting down the radios');
   ShutDownRadiosForExit([@Radio1, @Radio2]);
   logger.Info('[ExitProgram] Step 4: Radios shut down');
@@ -1951,7 +1956,7 @@ begin
   if logger.IsDebugEnabled then
      begin
      logger.Debug('[LogContact] QSO call=%s qth=%s rst=%d nr=%d points=%d',
-                  [RXData.Callsign, RXData.QTHString, RXData.RSTReceived,
+                  [RXData.Callsign, ReceivedQTHText(RXData), RXData.RSTReceived,
                    RXData.NumberReceived, RXData.QSOPoints]);
      end;
  // StationInformationCall := '';    // This might be cleared out too soon - Moved to end of TryLogContact ny4i
@@ -3384,14 +3389,14 @@ begin
    sSection := AnsiString(ExternalLoggerARRLSection(RXData));
    if sSection = '' then
       begin
-      sSection := RxData.QTHString;
+      sSection := ReceivedQTHText(RxData);
       end;
 
    Result := Result + #9 + '<exchange1>' + sExchange + '</exchange1>' + sLineBreak;
    Result := Result +
             #9 + '<section>' + sSection + '</section>' + sLineBreak +    // Issue 262
             #9 + '<comment></comment>' + sLineBreak +
-            #9 + '<qth>' + RxData.QTHString + '</qth>' + sLineBreak +
+            #9 + '<qth>' + ReceivedQTHText(RxData) + '</qth>' + sLineBreak +
             #9 + '<name>' + RxData.Name + '</name>' + sLineBreak +
             #9 + '<power>' + RxData.Power + '</power>' + sLineBreak +
             #9 + '<misctext></misctext>' + sLineBreak +

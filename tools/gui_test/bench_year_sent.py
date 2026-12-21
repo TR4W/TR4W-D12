@@ -24,6 +24,7 @@ from contest_forms import choose_contest, set_field, dismiss_grid_prompt
 from session import capture, close_normally, describe_windows, dialog_facts, click_dialog_button
 from qso_entry import log_without_cw, open_contact_editor, my_station_fields
 from fixture_data import contacts
+from contest_logs import logs_in
 
 CONTESTS = {"euhfc": "European HF", "kvp": "KV PRVENSTVO ZRS"}
 # Two QSOs before the change, one after: call, received exchange, mode.
@@ -34,7 +35,7 @@ PHONE = {"SSB", "PH", "USB", "LSB", "FM", "AM"}
 
 
 def database_of(root, run_name):
-   databases = list((root / "runs" / run_name).glob("*.db"))
+   databases = list(logs_in(root / "runs" / run_name, "*.db"))
    if len(databases) != 1:
       raise AssertionError("Fixture database is not unique: " + repr(databases))
    return databases[0]
@@ -88,7 +89,7 @@ def select_band_mode(main, band, mode, journal):
 
 
 def create(app, startup, root, run_name, output, journal, slug):
-   if list((root / "runs" / run_name).glob("*.db")):
+   if list(logs_in(root / "runs" / run_name, "*.db")):
       raise RuntimeError("Year creation requires a fresh fixture")
    fields = choose_contest(startup, CONTESTS[slug], journal)
    if len(fields) != 1:

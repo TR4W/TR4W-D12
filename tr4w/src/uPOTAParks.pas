@@ -175,37 +175,6 @@ procedure LoadPOTAParksAsync(const aOnParsed: TPOTAParksParsedEvent);
 // ours (pointer audit 5.6, 2026-11-05).
 procedure ApplyLoadedParks(aParks: TStringList);
 
-// ---------------------------------------------------------------------------
-// Multi-park (2fer/Nfer) pending queue.
-//
-// When the operator enters multiple park refs in one exchange
-// ("57 US-0663 US-1234"), ProcessRSTAndPOTAPark stores the first ref in
-// RXData.QTHString for the QSO it is currently building and pushes the rest
-// onto this queue.  TryLogContact then drains the queue inline immediately
-// after the first LogContact -- one extra LogContact per queued ref, no
-// window refill, no extra Enter press from the operator.
-//
-// The queue is rebuilt on every call to the parser, so it always reflects
-// the current exchange field content.
-// ---------------------------------------------------------------------------
-
-// Push a canonical park reference onto the end of the pending queue.
-procedure QueuePendingPark(const ARef: string);
-
-// Remove and return the first park from the queue.
-// Returns '' if the queue is empty.
-function DequeuePendingPark: string;
-
-// True when at least one park is waiting in the queue.
-function HasPendingParks: Boolean;
-
-// Number of parks currently in the queue.
-function PendingParksCount: Integer;
-
-// Discard all queued parks.  Called by the parser at the start of every
-// exchange parse so the queue always matches the current exchange field.
-procedure ClearPendingParks;
-
 // Store / retrieve the full exchange string (RST + all parks) from the most
 // recently logged POTA contact.  Used by "Repeat POTA Parks (2nd Op)" to
 // re-fill the exchange for a second operator at the same station.
@@ -232,11 +201,6 @@ var
    FLoading: Boolean = False;
    FDownloading: Boolean = False;
    FDownloadFailed: Boolean = False;
-
-   // Ordered queue of additional park refs for 2fer/3fer contacts.
-   // Populated by ProcessRSTAndPOTAPark; consumed by HandlePOTANextPark.
-   // Drained inline by TryLogContact; only ever accessed from the main thread.
-   FPendingParks: TStringList = nil;
 
    // Full exchange string (RST + all parks) from the most recently logged
    // POTA contact.  Used by "Repeat POTA Parks (2nd Op)" to pre-fill the
@@ -707,58 +671,6 @@ begin
    LoadPOTAParks(POTAParksFilePath);
 end;
 
-// ---------------------------------------------------------------------------
-// 2fer / 3fer pending park queue
-// ---------------------------------------------------------------------------
-
-procedure QueuePendingPark(const ARef: string);
-begin
-   // Create the queue lazily on first use.
-   if not Assigned(FPendingParks) then
-      begin
-      FPendingParks := TStringList.Create;
-      end;
-   FPendingParks.Add(ARef);
-end;
-
-function DequeuePendingPark: string;
-begin
-   Result := '';
-   if not Assigned(FPendingParks) or (FPendingParks.Count = 0) then
-      begin
-      Exit;
-      end;
-   // Return the front entry and remove it, preserving FIFO order so 2fer
-   // parks are logged in the same sequence the operator typed them.
-   Result := FPendingParks[0];
-   FPendingParks.Delete(0);
-end;
-
-function HasPendingParks: Boolean;
-begin
-   Result := Assigned(FPendingParks) and (FPendingParks.Count > 0);
-end;
-
-function PendingParksCount: Integer;
-begin
-   if Assigned(FPendingParks) then
-      begin
-      Result := FPendingParks.Count
-      end
-   else
-      begin
-      Result := 0;
-      end;
-end;
-
-procedure ClearPendingParks;
-begin
-   if Assigned(FPendingParks) then
-      begin
-      FPendingParks.Clear;
-      end;
-end;
-
 procedure SetLastPOTAExchange(const AExchange: string);
 begin
    FLastPOTAExchange := AExchange;
@@ -1040,7 +952,6 @@ end;
 
 initialization
    FParks        := nil;
-   FPendingParks := nil;
    FRelay        := TPOTAListRelay.Create;
 
 finalization
@@ -1048,7 +959,5 @@ finalization
    FreeAndNil(FRelay);
    FParks.Free;
    FParks := nil;
-   FPendingParks.Free;
-   FPendingParks := nil;
 
 end.

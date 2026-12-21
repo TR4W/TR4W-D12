@@ -41,17 +41,19 @@ STATION_FIELDS = (
       "words": ("focnumber", "digitsonly")},
    {"caption": "IOTA:", "command": "MY IOTA", "key": "Iota", "bad": "NA-01", "goods": ("NA-001", "NA-002"),
       "words": ("iota", "na001")},
-   {"caption": "Park:", "command": "MY PARK", "key": "Park", "bad": "abcdedf", "goods": ("US-0001", "US-0002"),
-      "words": ("park", "us1234")},
+   # Not an edit with a caption: New Contest's park list (uParkListFrame). Its
+   # box is a search box, so leaving it judges nothing; Enter adds, and a Save
+   # with a bad text in it is refused (bench_station_check.probe_park).
+   {"caption": "Parks you are activating:", "command": "MY PARK", "key": "Park", "bad": "abcdedf",
+      "goods": ("US-0001", "US-0002"), "words": ("parksyouareactivating", "us1234"), "park_list": True},
    {"caption": "License year:", "command": "MY LICENSE YEAR", "key": "LicenseYear", "bad": "alph",
       "goods": ("1985", "1986"), "words": ("licenseyear", "1985")},
    {"caption": "Prefecture:", "command": "MY PREFECTURE", "key": "Prefecture", "bad": "H",
       "goods": ("10", "11"), "words": ("prefecture", "jarlnumber")},
-   {"caption": "Power class:", "command": "MY POWER CLASS", "key": "PowerClass", "bad": "X",
-      "goods": ("M", "L"), "words": ("powerclass", "powerclassisoneletter")},
-      # NOT "hmlorp": Windows OCR reads the commas of "H, M, L or P." as "t",
-      # so the letters never squeeze together. The sentence before the colon
-      # has no punctuation in it.
+   # Up to eight letters, digits and decimal points (uStationFieldCheck,
+   # PowerClassIsAcceptable), so a slash is what it refuses.
+   {"caption": "Power class:", "command": "MY POWER CLASS", "key": "PowerClass", "bad": "1/2",
+      "goods": ("M", "L"), "words": ("powerclass", "uptoeightletters")},
 )
 
 # Bad values written into tr4w.json before a launch, for the "loaded, never

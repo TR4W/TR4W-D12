@@ -15276,3 +15276,83 @@ msgstr "Poista"
 #, fuzzy
 msgid "Part of a name, or US-1234, US-5678"
 msgstr "Osa nimeä tai US-1234, US-5678"
+
+#: uappstrings.sspecialcallmenuinfo
+#, fuzzy
+msgid "Special call: %s"
+msgstr "Erityispuhelu: %s"
+
+#: uappstrings.sbandmaphiddenoff
+#, fuzzy
+msgid "Spots hidden: %0:d (%1:s is turned off)"
+msgstr "Piilotetut spotit: %0:d (%1:s on pois päältä)"
+
+#: uappstrings.sbandmaphiddenon
+#, fuzzy
+msgid "Spots hidden: %0:d (%1:s is turned on)"
+msgstr "Piilotetut spotit: %0:d (%1:s on päällä)"
+
+#: uappstrings.sbandmaptooold
+#, fuzzy
+msgid "Spots not shown: %0:d (older than %1:d minutes, %2:s)"
+msgstr "Spotit, joita ei näytetä: %0:d (vanhempia kuin %1:d minuuttia, %2:s)"
+
+#: uappstrings.seditqsoparksworked
+#, fuzzy
+msgid "Parks worked"
+msgstr "Vasta-aseman puistot"
+
+#: uappstrings.sreceivedparkstoomany
+#, fuzzy
+msgid "Too many parks for one contact."
+msgstr "Liikaa puistoja yhteen kontaktiin."
+
+#: uappstrings.smenumoveolderlogs
+#, fuzzy
+msgid "Move Older Logs..."
+msgstr "Siirrä vanhoja lokeja..."
+
+#: uappstrings.smovelogsbutton
+#, fuzzy
+msgid "Move"
+msgstr "Siirrä"
+
+#: uappstrings.smovelogsdone
+#, fuzzy
+msgid "Contest logs moved: %d. Not moved because of an error: %d."
+msgstr "Kilpailulokit siirretty: %d. Ei siirretty virheen vuoksi: %d."
+
+#: uappstrings.smovelogsintro
+#, fuzzy
+msgid "These contest logs will be moved to %s. No file is replaced. Exports and reports stay where they are."
+msgstr "Nämä kilpailulokit siirretään kansioon %s. Mitään tiedostoa ei korvata. Viennit ja raportit pysyvät siellä, missä ne ovat."
+
+#: uappstrings.smovelogsinuse
+#, fuzzy
+msgid "in use, or not closed properly. Open it once in TR4W, then close it."
+msgstr "käytössä tai ei ole kunnolla suljettu. Avaa se kerran TR4W:ssä ja sulje sitten."
+
+#: uappstrings.smovelogsnametaken
+#, fuzzy
+msgid "a log of that name is already there"
+msgstr "sen nimen loki on jo olemassa"
+
+#: uappstrings.smovelogsnone
+#, fuzzy
+msgid "There are no older contest logs to move."
+msgstr "Siirrettäviä vanhempia kilpailulokeja ei ole."
+
+#: uappstrings.smovelogsnotmoved
+#, fuzzy
+msgid "Not moved:"
+msgstr "Ei siirretty:"
+
+#: uappstrings.smovelogsopenhere
+#, fuzzy
+msgid "this log is open"
+msgstr "tämä loki on auki"
+
+#: uappstrings.smovelogstitle
+#, fuzzy
+msgid "Move older contest logs"
+msgstr "Siirrä vanhempia kilpailulokeja"

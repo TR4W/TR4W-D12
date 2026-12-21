@@ -1019,8 +1019,7 @@ begin
 end;
 
 (* The worked county a test row stands for, from its QTH code. And whether
-  its contest writes counties: not for a row whose QTH is 'PARK' (POTA's
-  n-fer stand-in). *)
+  its contest writes counties: not for a row whose QTH is 'PLAIN'. *)
 function TestWorkedCounty(const rec: ContestExchange): string;
 begin
    Result := '';
@@ -1040,7 +1039,13 @@ end;
 
 function TestWritesCounty(const rec: ContestExchange): boolean;
 begin
-   Result := string(rec.QTHString) <> 'PARK';
+   Result := string(rec.QTHString) <> 'PLAIN';
+end;
+
+(* No contest here has parks: uTestReceivedParks pins those rows. *)
+function TestListsParks(const rec: ContestExchange): boolean;
+begin
+   Result := False;
 end;
 
 (* ISSUE 338 (NY4I, 2026-11-20): a contact logged as several linked rows is
@@ -1048,7 +1053,7 @@ end;
   four rows, one set -- is one record with the first counties in CNTY /
   MY_CNTY and both sides' pairs in the standard USACA fields and the
   APP_TR4W_ lists. A row of no set, and a set whose contest writes no county
-  (POTA's n-fer), are left alone. A three-county corner keeps all three in
+  nor lists parks, are left alone. A three-county corner keeps all three in
   the APP list and writes no USACA (two only). The exact strings were run
   through both validators. *)
 procedure TADIFHelperTests.Test_ALinkedContactIsOneRecord;
@@ -1110,12 +1115,12 @@ begin
    Row('W2BN', 'CAY', 'NY,KINGS', 'S1');
    Row('W2BN', 'CAT', 'NY,QUEENS', 'S1');
    Row('W2BN', 'CAY', 'NY,QUEENS', 'S1');
-   Row('K1ABC', 'PARK', '', 'S2');
-   Row('K1ABC', 'PARK', '', 'S2');
+   Row('K1ABC', 'PLAIN', '', 'S2');
+   Row('K1ABC', 'PLAIN', '', 'S2');
    MergeLinkedADIFContacts(records, facts, sent, setIds,
-                           @TestWritesCounty, @TestWorkedCounty, extras);
+                           @TestWritesCounty, @TestListsParks, @TestWorkedCounty, extras);
 
-   CheckEquals(4, Length(records), 'the rover''s four rows are one record; the n-fer is two');
+   CheckEquals(4, Length(records), 'the rover''s four rows are one record; the other set is two');
    CheckEquals(4, Length(facts), 'the station array shrank in step');
    CheckEquals(4, Length(sent), 'the sent array shrank in step');
    CheckEquals(4, Length(extras), 'one extra per record');
@@ -1129,7 +1134,7 @@ begin
                '<MY_USACA_COUNTIES:18>NY,Kings:NY,Queens ' +
                '<APP_TR4W_MY_CNTY_ALT:42>US_Counties:NY/Kings;US_Counties:NY/Queens ',
                extras[1], 'and both sides'' counties, each once');
-   CheckEquals('K1ABC', string(records[2].Callsign), 'the n-fer''s first park');
+   CheckEquals('K1ABC', string(records[2].Callsign), 'that set''s first row');
    CheckEquals('K1ABC', string(records[3].Callsign), 'and its second, a record of its own');
    CheckEquals('', extras[2] + extras[3], 'with nothing added');
 
@@ -1146,7 +1151,7 @@ begin
    facts[1].Country := 'K';
    facts[1].State := 'NY';
    MergeLinkedADIFContacts(records, facts, sent, setIds,
-                           @TestWritesCounty, @TestWorkedCounty, extras);
+                           @TestWritesCounty, @TestListsParks, @TestWorkedCounty, extras);
    CheckEquals(1, Length(extras), 'one contact');
    CheckTrue(Pos('<MY_USACA_COUNTIES:18>NY,Kings:NY,Queens ', extras[0]) > 0, extras[0]);
    CheckTrue(Pos('US_Counties:NY/Kings;US_Counties:NY/Queens ', extras[0]) > 0, extras[0]);

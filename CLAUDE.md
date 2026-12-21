@@ -276,7 +276,8 @@ sh tr4w/build/build-unix.sh --list     # what the stages are, and stop
   a CW TIMING LOG, mean element error about 0.3 ms (worst 1.15 ms) at 23 to 35 WPM. macOS: NY4I,
   2026-12-20, 5.1.23, PARIS five times at 8, 20 and 35 WPM: it keys, but **every element is about
   6 ms long** (35 WPM goes out at about 31.8). Element timing off Windows is still a plain `Sleep`,
-  accurate enough on Linux and not on macOS; see `docs/PLATFORM_CLOCK_ABSTRACTION.md` part 2. Send support files works on all
+  accurate enough on Linux; macOS waits for a deadline instead since issue 497 (2026-12-21, NOT YET
+  measured on a Mac); see `docs/PLATFORM_CLOCK_ABSTRACTION.md` part 2. Send support files works on all
   three. No contest is known to have been worked off Windows. `README.md`'s *"Where
   this actually stands"* is the honest status; keep it there rather than duplicating it here.
 - **`build-unix.sh` does NOT stop at the first failing stage**, unlike `FullBuild.ps1` — every stage
@@ -1212,8 +1213,8 @@ What the existing bindings are, by kind (**no counts here -- a naive `grep exter
 badly, so count properly or do not quote a number**):
 
 - `winmm`: CW element timing (`LOGK1EA.tCWSleep`) and DVP WAV playback, all behind
-  `{$IFDEF WINDOWS}`. **Off Windows the CW half is a plain `Sleep`**, which keys well on
-  Linux and about 6 ms long per element on macOS (see [Building off Windows](#building-off-windows)).
+  `{$IFDEF WINDOWS}`. **Off Windows the CW half is a plain `Sleep` on Linux** (keys well)
+  **and `uHPTimer.HPWaitUntil` on macOS** (issue 497, awaiting a Mac timing file) (see [Building off Windows](#building-off-windows)).
 - `libhamlib`: all bindings go through one three-arm constant (`uHamLibDirect.pas`, `HAMLIB_LIB`).
   **Linux ships the pinned HamLib beside the binary** (`build-hamlib.sh`, `package_hamlib` in
   `build-unix.sh`), in the tarball and the AppImage. HamLib is `dlopen`'d and its OWN dependencies

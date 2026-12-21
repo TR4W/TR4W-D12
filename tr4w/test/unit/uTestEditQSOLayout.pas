@@ -225,7 +225,7 @@ end;
    none. Each case is laid out on the SAME reused form, in this order, so a
    box that moves cell or hides between loads is checked too. *)
 const
-   SPECIFIC_CASE_COUNT = 6;
+   SPECIFIC_CASE_COUNT = 7;
 
 procedure ShowSpecificCase(const aForm: TfrmEditQSO; const aCase: integer;
                            out aName: string);
@@ -234,7 +234,7 @@ begin
       0:
          begin
          aName := 'every box';
-         aForm.ShowContestSpecificValues([csvMemberNumber, csvClubMember, csvITURegion]);
+         aForm.ShowContestSpecificValues([csvMemberNumber, csvClubMember, csvITURegion, csvParks]);
          end;
       1:
          begin
@@ -255,6 +255,11 @@ begin
          begin
          aName := 'CQ WW (none)';
          aForm.ShowContestSpecificFor(ContestIdentity(CQWWCW));
+         end;
+      5:
+         begin
+         aName := 'POTA (parks)';
+         aForm.ShowContestSpecificFor(ContestIdentity(POTA));
          end;
       else
          begin

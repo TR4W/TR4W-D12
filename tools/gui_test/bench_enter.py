@@ -42,6 +42,7 @@ from pywinauto.keyboard import send_keys as _send_keys
 from session import capture
 from qso_entry import entry_fields
 from fixture_data import contacts
+from contest_logs import logs_in
 
 SETTLE = 5.0
 TYPED = "11"
@@ -548,7 +549,7 @@ def check(app, main, root, run_name, output, journal, phase):
    if group not in CASES:
       raise RuntimeError("Unknown phase " + phase)
    run = root / "runs" / run_name
-   databases = list(run.glob("*.db"))
+   databases = list(logs_in(run, "*.db"))
    if len(databases) != 1:
       raise RuntimeError("Expected one contest log in " + str(run))
    changes, keys, cases = CASES[group]

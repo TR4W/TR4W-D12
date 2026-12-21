@@ -22,6 +22,7 @@ from session import capture, close_normally, launch
 import bench_enter
 from bench_enter import Observer, run_script, set_up, op_mode, apply_preferences
 from bench_mcd_ok import edits, type_into, click_contest, club_box, ok_button
+from contest_logs import logs_in
 
 STATION = "IZ1ZZZ"
 HISTORY = [("IZ1ABC", "MC9001"), ("IZ1ABF", "MC9002"), ("IZ1ABH", "MC9003"),
@@ -91,7 +92,7 @@ def run(root, run_name, output, journal, phase):
       output, journal, preferences)
    facts["preferences"] = preferences["setup"]
    close_normally(app, main, journal)
-   databases = list(run.glob("*.db"))
+   databases = list(logs_in(run, "*.db"))
    if len(databases) != 1:
       raise RuntimeError("Expected one MCD log, found " + repr(databases))
    app = journal.perform("reopen the MCD log", lambda: launch(root, run_name, databases[0].name))

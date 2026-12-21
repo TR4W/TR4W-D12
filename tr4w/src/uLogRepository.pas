@@ -603,8 +603,9 @@ type
         SET.  The rule both the importer and the live shadow need, so it lives
         here rather than in each of them.
 
-        WHY THAT RULE. A county line or a POTA n-fer is one contact logged as
-        several QSOs, and TR4W writes them CONSECUTIVELY -- every leg of the
+        WHY THAT RULE. A county line is one contact logged as several QSOs (so
+        was a POTA n-fer until issue 399, and a log made before it still holds
+        those rows), and TR4W writes them CONSECUTIVELY -- every leg of the
         entry in one AppendBatch, in leg order, with nothing in between
         (logsubs2.LogEntry, issue 348). They also share ContestExchange.id, because that
         field identifies the EXCHANGE: measured on the shipped florida_qp
@@ -1357,6 +1358,7 @@ uses
    uADIF, uLogBinaryFile, ZONECONT, TF,
    utils_text,   (* CharBufferBytes -- a fixed char field read back *)
    uLogNote,   (* NoteText / SetNoteText -- where a note's text lives *)
+   uReceivedParks,   (* the received QTH, a list of parks included *)
    uContestRegistry,   (* ContestIdentity, ContestId -- the contest's names *)
    uContestNames,      (* ContestFromName -- the contest row read back *)
    uLogSchema,         (* LOG_YEAR_SENT_BACKFILL_KEY -- BackfillYearSent *)
@@ -2576,7 +2578,8 @@ begin
 
    (* THE POLYMORPHIC ONE. Stored as the literal it is; the contest factory
      decides later whether it was a grid, a section or a park. *)
-   BindText(P('rcvd_qth'), AnsiString(rec.QTHString));
+   (* AND A POTA CONTACT'S PARKS, ALL OF THEM, comma-separated (issue 399). *)
+   BindText(P('rcvd_qth'), ReceivedQTHText(rec));
 
    BindText(P('rcvd_random'), AnsiString(rec.RandomCharsReceived));
    BindText(P('random_sent'), AnsiString(rec.RandomCharsSent));
@@ -2988,7 +2991,7 @@ begin
    aQso.Chapter := S(qc_rcvd_chapter);
    aQso.Prefecture := FieldByte(F(qc_rcvd_prefecture), MAXBYTE);
    aQso.TenTenNum := FieldWord(F(qc_rcvd_member_no), MAXWORD);
-   aQso.QTHString := S(qc_rcvd_qth);
+   SetReceivedQTHText(aQso, S(qc_rcvd_qth));
    aQso.RandomCharsReceived := S(qc_rcvd_random);
    aQso.RandomCharsSent := S(qc_random_sent);
 

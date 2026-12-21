@@ -9,6 +9,7 @@ from pywinauto.timings import wait_until
 from session import capture, describe_windows, answer_question
 from evidence import preserve_generated_file
 from fixture_data import log_state
+from contest_logs import export_of, logs_in
 
 
 def check(app, main, root, run_name, output, journal, phase, expected_records=None):
@@ -21,7 +22,7 @@ def check(app, main, root, run_name, output, journal, phase, expected_records=No
    expected_year = "05" if "year05" in phase else "64"
    expected_sent = ("42" if "42" in phase else "8") if zone else expected_year
    if year or zone:
-      database = list((root / "runs" / run_name).glob("*.db"))
+      database = list(logs_in(root / "runs" / run_name, "*.db"))
       if len(database) != 1:
          raise RuntimeError("Year-export database is not unique")
       rows = log_state(database[0])["qso_count"]
@@ -163,10 +164,10 @@ def run_export(app, main, root, run_name, output, journal, kind, prefix):
    export = main.menu().get_menu_path("File")[0].sub_menu().get_menu_path("Export")[0].sub_menu()
    entries = [item.text() for item in export.items()]
    (output / "export-menu.json").write_text(json.dumps(entries, indent=3), encoding="utf-8")
-   fixture_db = list((root / "runs" / run_name).glob("*.db"))
+   fixture_db = list(logs_in(root / "runs" / run_name, "*.db"))
    if len(fixture_db) != 1:
       raise RuntimeError("Export requires exactly one isolated database")
-   generated = fixture_db[0].with_suffix(".log" if kind == "cabrillo" else ".adi")
+   generated = export_of(root / "runs" / run_name, fixture_db[0], ".log" if kind == "cabrillo" else ".adi")
    previous_mtime_ns = generated.stat().st_mtime_ns if generated.exists() else None
    matches = [text for text in entries if kind in text.lower()]
    if len(matches) != 1:
@@ -183,7 +184,7 @@ def run_export(app, main, root, run_name, output, journal, kind, prefix):
       describe_windows(app, output)
    capture(top, output / "after-export-command.png")
    (output / "export-files.json").write_text(json.dumps([
-      {"name": path.name, "bytes": path.stat().st_size} for path in (root / "runs" / run_name).iterdir()
+      {"name": path.name, "bytes": path.stat().st_size} for path in (root / "runs" / run_name).rglob("*")
       if path.is_file()], indent=3), encoding="utf-8")
    suffix = ".cbr" if kind == "cabrillo" else ".adi"
    if kind == "adif":

@@ -7,11 +7,12 @@ import time
 from fixture_data import contact_digest, log_state
 from qso_entry import log_without_cw
 from session import launch, capture, close_normally, describe_windows, notice_text, acknowledge_notice
+from contest_logs import logs_in
 
 
 def run(root, run_name, output, journal):
    directory = root / "runs" / run_name
-   database = list(directory.glob("CWOPEN*.db"))[0]
+   database = list(logs_in(directory, "CWOPEN*.db"))[0]
    observations = []
    app = None
    lock = sqlite3.connect(database, timeout=1)

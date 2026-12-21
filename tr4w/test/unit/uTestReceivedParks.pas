@@ -1,0 +1,611 @@
+(*
+ Copyright Thomas M. Schaefer, NY4I (c) 2026.
+
+ This file is part of TR4W  (SRC)
+
+ TR4W is free software: you can redistribute it and/or
+ modify it under the terms of the GNU General Public License as
+ published by the Free Software Foundation, either version 2 of the
+ License, or (at your option) any later version.
+
+ TR4W is distributed in the hope that it will be useful,
+ but WITHOUT ANY WARRANTY; without even the implied warranty of
+ MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ GNU General Public License for more details.
+
+ You should have received a copy of the GNU General
+     Public License along with TR4W in  GPL_License.TXT.
+If not, ref:
+http://www.gnu.org/licenses/gpl-3.0.txt
+ *)
+
+(* ONE CONTACT, ONE RECORD, HOWEVER MANY PARKS -- issue 399 (NY4I, 2026-12-21).
+
+  A POTA station in several parks was logged as a row per park. It is one
+  record now, holding every park. Two, three, five and ten parks go through
+  everything a contact goes through: the real entry (ParametersOkay), the log
+  and back, the wire between two stations, the ADIF record and its import.
+  Then the edges: a list longer than a record holds is refused and never cut,
+  a list never outlives the QTH it belonged to, and an old log's row per park
+  still makes one ADIF record. *)
+unit uTestReceivedParks;
+
+{$I ..\..\src\tr4w.inc}
+
+interface
+
+uses
+   uTR4WTestFramework,
+   VC;
+
+type
+   TReceivedParksTests = class(TTestCase)
+   private
+      FDir: string;
+      function TempLogName(const aLeaf: string): string;
+      procedure Scrub(const aFileName: string);
+      procedure Test_AListIsKeptWhole;
+      procedure Test_AListTooLongIsRefusedNotCut;
+      procedure Test_AStaleListIsNeverRead;
+      procedure Test_AQTHReadBackFromTheLog;
+      procedure Test_WhatAnOperatorTypesInTheParksBox;
+      procedure Test_EntryMakesOneRecordOfEveryPark;
+      procedure Test_AContactAfterAnNferHasNoParks;
+      procedure Test_TheMostThatCanBeTypedFits;
+      procedure Test_TheLogKeepsEveryPark;
+      procedure Test_TheWireCarriesEveryPark;
+      procedure Test_ADIFOutAndBack;
+      procedure Test_AnOldLogsRowPerParkIsOneRecord;
+      procedure Test_OnlyPOTAHasTheWiderExchangeBox;
+   public
+      procedure RunAllTests; override;
+   end;
+
+implementation
+
+uses
+   Classes,
+   SysUtils,
+   uADIF,
+   uContestBase,
+   uContestRegistry,
+   uLogDatabase,
+   uLogRepository,
+   uQsoColumns,
+   uWireQso,
+   uNetFraming,
+   uQsoMyFacts,
+   uPOTAReference,
+   uReceivedParks,
+   (* ExchangeErrorMessage. *)
+   LogStuff,
+   uSettingsModel,
+   uAppStrings,
+   (* IdentitiesToWalk, IsLegacyContest, ContestWho. *)
+   uTestRegisteredContests,
+   (* InitContestExchangeForParse, NeutralADIFImportSession. *)
+   uTestContestObjects,
+   uTestEngineEntry;
+
+const
+   COUNTS: array[0..3] of integer = (2, 3, 5, 10);
+
+(* aCount FIVE-DIGIT REFERENCES, the longest a US park has:
+  'US-10001,US-10002,...'. *)
+function Parks(const aCount: integer): string;
+var
+   i: integer;
+begin
+   Result := '';
+   for i := 1 to aCount do
+      begin
+      if i > 1 then
+         begin
+         Result := Result + ',';
+         end;
+      Result := Result + 'US-' + IntToStr(10000 + i);
+      end;
+end;
+
+(* THE SAME, AS AN OPERATOR TYPES THEM: '59 US-10001 US-10002 ...'. *)
+function Typed(const aCount: integer): string;
+begin
+   Result := '59 ' + StringReplace(Parks(aCount), ',', ' ', [rfReplaceAll]);
+end;
+
+function PotaRow(const aCall, aParks: string; const aSeq: integer): ContestExchange;
+begin
+   Result := Default(ContestExchange);
+   Result.ceRecordKind := rkQSO;
+   Result.ceContest := ContestHandleOf(POTA);
+   Result.id := ShortString('exchange-' + IntToStr(aSeq));
+   Result.ceQSOID1 := 399;
+   Result.ceQSOID2 := aSeq;
+   Result.ceComputerID := 'A';
+   Result.tSysTime.qtYear := 26;
+   Result.tSysTime.qtMonth := 12;
+   Result.tSysTime.qtDay := 21;
+   Result.tSysTime.qtHour := 12;
+   Result.tSysTime.qtMinute := 30;
+   Result.tSysTime.qtSecond := 15;
+   Result.Callsign := CallString(aCall);
+   Result.QTH.StandardCall := CallString(aCall);
+   Result.QTH.CountryID := 'K';
+   Result.Frequency := 14025000;
+   Result.Band := Band20;
+   Result.Mode := CW;
+   Result.ExtMode := eCW;
+   Result.RSTSent := 599;
+   Result.RSTReceived := 599;
+   SetReceivedQTHText(Result, AnsiString(aParks));
+end;
+
+function TReceivedParksTests.TempLogName(const aLeaf: string): string;
+begin
+   if FDir = '' then
+      begin
+      FDir := IncludeTrailingPathDelimiter(GetTempDir) +
+              'tr4w_parks_' + IntToStr(GetProcessID);
+      ForceDirectories(FDir);
+      end;
+   Result := IncludeTrailingPathDelimiter(FDir) + aLeaf;
+end;
+
+procedure TReceivedParksTests.Scrub(const aFileName: string);
+begin
+   if FileExists(aFileName) then
+      begin
+      DeleteFile(aFileName);
+      end;
+end;
+
+procedure TReceivedParksTests.Test_AListIsKeptWhole;
+var
+   qso: ContestExchange;
+   i: integer;
+begin
+   BeginTest('Test_AListIsKeptWhole');
+   qso := Default(ContestExchange);
+   CheckEquals('', ReceivedParkList(qso), 'nothing received');
+
+   CheckTrue(SetReceivedParks(qso, 'us-0663'), 'one park');
+   CheckEquals('US-0663', string(qso.QTHString), 'is the QTH, in upper case');
+   CheckEquals('', string(qso.RcvdParks), 'and needs no list');
+   CheckEquals('US-0663', ReceivedParkList(qso), 'read back');
+
+   for i := 0 to High(COUNTS) do
+      begin
+      CheckTrue(SetReceivedParks(qso, Parks(COUNTS[i])), IntToStr(COUNTS[i]) + ' parks fit');
+      CheckEquals('US-10001', string(qso.QTHString), 'the QTH is the first, whole');
+      CheckEquals(Parks(COUNTS[i]), ReceivedParkList(qso), 'every park, in order');
+      CheckEquals(Parks(COUNTS[i]), string(ReceivedQTHText(qso)), 'the log''s text is the list');
+      end;
+
+   CheckTrue(SetReceivedParks(qso, 'US-1234, us-12345,US-1234'), 'a repeat and a space');
+   CheckEquals('US-1234,US-12345', ReceivedParkList(qso),
+               'each park once; US-1234 is not taken for US-12345');
+
+   CheckFalse(SetReceivedParks(qso, 'PA'), 'a state is not a park');
+   CheckFalse(SetReceivedParks(qso, 'US-0663,'), 'nor is a stray comma a list');
+   CheckEquals('US-1234,US-12345', ReceivedParkList(qso), 'a refusal changes nothing');
+end;
+
+procedure TReceivedParksTests.Test_AListTooLongIsRefusedNotCut;
+var
+   qso: ContestExchange;
+begin
+   BeginTest('Test_AListTooLongIsRefusedNotCut');
+   qso := Default(ContestExchange);
+   (* 28 references of eight characters and 27 commas are 251. *)
+   CheckTrue(SetReceivedParks(qso, Parks(28)), '28 five-digit parks fit');
+   CheckEquals(Parks(28), ReceivedParkList(qso), 'and come back whole');
+   CheckFalse(SetReceivedParks(qso, Parks(29)), 'the 29th does not');
+   CheckEquals(Parks(28), ReceivedParkList(qso), 'and the record is as it was');
+end;
+
+(* QTHString IS WRITTEN BY ITSELF IN MANY PLACES. A list left from an earlier
+   value must not be read with the new one, above all not into an export. *)
+procedure TReceivedParksTests.Test_AStaleListIsNeverRead;
+var
+   qso: ContestExchange;
+begin
+   BeginTest('Test_AStaleListIsNeverRead');
+   qso := Default(ContestExchange);
+   SetReceivedParks(qso, 'US-0663,US-1234');
+   qso.QTHString := 'PA';
+   CheckEquals('', ReceivedParkList(qso), 'a state now');
+   CheckEquals('PA', string(ReceivedQTHText(qso)), 'and that is the QTH');
+   qso.QTHString := 'US-9999';
+   CheckEquals('US-9999', ReceivedParkList(qso), 'another park, alone');
+   qso.QTHString := '';
+   CheckEquals('', ReceivedParkList(qso), 'nothing');
+   (* A PREFIX OF THE FIRST PARK is a different value too. *)
+   qso.QTHString := 'US-066';
+   CheckEquals('US-066', string(ReceivedQTHText(qso)), 'not the list');
+end;
+
+procedure TReceivedParksTests.Test_AQTHReadBackFromTheLog;
+var
+   qso: ContestExchange;
+begin
+   BeginTest('Test_AQTHReadBackFromTheLog');
+   qso := Default(ContestExchange);
+   SetReceivedQTHText(qso, 'US-0663,US-1234');
+   CheckEquals('US-0663,US-1234', ReceivedParkList(qso), 'a list is a list');
+   SetReceivedQTHText(qso, 'CT');
+   CheckEquals('CT', string(qso.QTHString), 'anything else is the QTH');
+   CheckEquals('', string(qso.RcvdParks), 'and the earlier list is gone');
+   SetReceivedQTHText(qso, 'KIN,QUE');
+   CheckEquals('KIN,QUE', string(qso.QTHString), 'a comma alone does not make a park list');
+   CheckEquals('', string(qso.RcvdParks), 'no list');
+   SetReceivedQTHText(qso, 'ABCDEFGHIJKLMN');
+   CheckEquals('ABCDEFGHIJ', string(qso.QTHString), 'ten characters, as before');
+   SetReceivedQTHText(qso, AnsiString(Parks(40)));
+   CheckEquals('US-10001', ReceivedParkList(qso), 'a longer list than any TR4W writes: one whole park');
+end;
+
+procedure TReceivedParksTests.Test_WhatAnOperatorTypesInTheParksBox;
+begin
+   BeginTest('Test_WhatAnOperatorTypesInTheParksBox');
+   CheckEquals('US-0663,US-1234', TypedParksAsList('US-0663 US-1234', ''), 'spaces');
+   CheckEquals('US-0663,US-1234', TypedParksAsList(' us-0663 , us1234 ', ''), 'commas, no dash, lower case');
+   CheckEquals('US-0663,US-1234', TypedParksAsList('US-0663,1234', 'US-0001'), 'digits take My Park''s prefix');
+   CheckEquals('US-0663', TypedParksAsList('US-0663', ''), 'one');
+   CheckEquals('', TypedParksAsList('US-0663 PA', ''), 'one bad piece refuses all of it');
+   CheckEquals('', TypedParksAsList('', ''), 'nothing');
+end;
+
+(* THROUGH THE REAL ENGINE, as an operator enters it: ONE accepted record. *)
+procedure TReceivedParksTests.Test_EntryMakesOneRecordOfEveryPark;
+var
+   rx: ContestExchange;
+   i: integer;
+begin
+   BeginTest('Test_EntryMakesOneRecordOfEveryPark');
+   SetUpSession(POTA, ['K', 'VE'], '');
+   try
+      for i := 0 to High(COUNTS) do
+         begin
+         CheckTrue(Enter('K6RB', Typed(COUNTS[i]), rx),
+                   IntToStr(COUNTS[i]) + ' parks are accepted: ' + ExchangeErrorMessage);
+         CheckEquals(Parks(COUNTS[i]), ReceivedParkList(rx), 'all of them in the record');
+         CheckEquals('US-10001', string(rx.QTHString), 'the first is its QTH');
+         ContestIdentity(POTA).ScoreQSO(rx);
+         CheckEquals(1, rx.QSOPoints, 'and it is one point');
+         CheckTrue(Length(Typed(COUNTS[i])) <= ContestIdentity(POTA).ExchangeEntryMaxLength,
+                   'and the exchange box takes it: ' + IntToStr(Length(Typed(COUNTS[i]))));
+         end;
+
+      CheckTrue(Enter('K6RB', '57 US-0663,US-1234', rx), 'commas');
+      CheckEquals('US-0663,US-1234', ReceivedParkList(rx), 'the same');
+      CheckTrue(Enter('K6RB', 'US-0663 PA US-1234', rx), 'a state between them');
+      CheckEquals('US-0663,US-1234', ReceivedParkList(rx), 'both parks');
+      CheckEquals('PA', string(rx.DomesticQTH), 'and the state');
+   finally
+      RestoreSession;
+   end;
+end;
+
+(* THE SAME RECORD VARIABLE, as MainUnit's ReceivedData is: what the last
+   contact left in it is not in the next. *)
+procedure TReceivedParksTests.Test_AContactAfterAnNferHasNoParks;
+var
+   rx: ContestExchange;
+begin
+   BeginTest('Test_AContactAfterAnNferHasNoParks');
+   SetUpSession(POTA, ['K', 'VE'], '');
+   try
+      rx := Default(ContestExchange);
+      CheckTrue(Enter('K6RB', '59 US-0663 US-1234', rx), 'a two-fer');
+      CheckTrue(ProcessExchange('59 PA', rx), 'then a hunter, into the same record');
+      CheckEquals('', ReceivedParkList(rx), 'no park');
+      CheckEquals('', string(rx.RcvdParks), 'and no list left behind');
+      CheckTrue(ProcessExchange('59 US-9999', rx), 'then one park');
+      CheckEquals('US-9999', ReceivedParkList(rx), 'that park alone');
+   finally
+      RestoreSession;
+   end;
+end;
+
+(* THE LONGEST TEXT THE ENGINE TAKES, 160 CHARACTERS OF THE SHORTEST FORM a
+   park can be typed in, is 32 references -- 255 characters with their
+   commas, exactly what a record holds. So an entry is never refused for its
+   length; Edit QSO's box can be. *)
+procedure TReceivedParksTests.Test_TheMostThatCanBeTypedFits;
+var
+   rx: ContestExchange;
+   text: string;
+   savedPark: string;
+   i: integer;
+begin
+   BeginTest('Test_TheMostThatCanBeTypedFits');
+   SetUpSession(POTA, ['K', 'VE'], '');
+   savedPark := Settings.My.Park;
+   try
+      Settings.My.Park := 'US-0001';
+      text := '';
+      for i := 1 to 32 do
+         begin
+         text := text + IntToStr(1000 + i) + ' ';
+         end;
+      CheckEquals(160, Length(text), 'the longest exchange');
+      rx := Default(ContestExchange);
+      CheckTrue(ProcessExchange(ShortString(text), rx), 'accepted: ' + ExchangeErrorMessage);
+      CheckEquals(32, Length(SplitPOTAParkList(ReceivedParkList(rx))), 'every one of them kept');
+   finally
+      Settings.My.Park := savedPark;
+      RestoreSession;
+   end;
+end;
+
+(* SAVED, READ, EDITED, READ AGAIN -- one row each time. *)
+procedure TReceivedParksTests.Test_TheLogKeepsEveryPark;
+var
+   db: TLogDatabase;
+   repo: TLogRepository;
+   qso: ContestExchange;
+   back: ContestExchange;
+   fn: string;
+   ids: array[0..High(COUNTS)] of Int64;
+   i: integer;
+begin
+   BeginTest('Test_TheLogKeepsEveryPark');
+   fn := TempLogName('parks.db');
+   Scrub(fn);
+   db := TLogDatabase.Create;
+   try
+      db.CreateNew(fn);
+      repo := TLogRepository.Create(db);
+      try
+         for i := 0 to High(COUNTS) do
+            begin
+            ids[i] := repo.SaveQSO(PotaRow('K6RB', Parks(COUNTS[i]), 10 + i));
+            end;
+         repo.Commit;
+         CheckEquals(Length(COUNTS), repo.QSOCount, 'one row for each contact');
+      finally
+         repo.Free;
+      end;
+   finally
+      db.Free;
+   end;
+
+   (* CLOSED AND OPENED AGAIN, as the next start does. *)
+   db := TLogDatabase.Create;
+   try
+      db.Open(fn);
+      repo := TLogRepository.Create(db);
+      try
+         for i := 0 to High(COUNTS) do
+            begin
+            back := Default(ContestExchange);
+            CheckTrue(repo.LoadQSO(ids[i], back), 'the row reads');
+            CheckEquals(Parks(COUNTS[i]), ReceivedParkList(back), 'every park, after a restart');
+            end;
+
+         (* THE EDIT: a park taken out, then all of them. *)
+         qso := back;
+         CheckTrue(SetReceivedParks(qso, 'US-10001,US-10003'), 'two of the ten');
+         CheckTrue(repo.UpdateQSO(ids[High(COUNTS)], qso), 'the edit is written');
+         repo.Commit;
+         CheckTrue(repo.LoadQSO(ids[High(COUNTS)], back), 'and read');
+         CheckEquals('US-10001,US-10003', ReceivedParkList(back), 'as edited');
+         SetReceivedQTHText(qso, '');
+         CheckTrue(repo.UpdateQSO(ids[High(COUNTS)], qso), 'no park at all');
+         repo.Commit;
+         CheckTrue(repo.LoadQSO(ids[High(COUNTS)], back), 'read');
+         CheckEquals('', ReceivedParkList(back), 'none');
+      finally
+         repo.Free;
+      end;
+   finally
+      db.Free;
+      Scrub(fn);
+   end;
+end;
+
+(* TWO STATIONS OF A MULTI-OP: the row is framed, taken apart and stored in
+   the other log. The column was always sent whole; the record cut it. *)
+procedure TReceivedParksTests.Test_TheWireCarriesEveryPark;
+var
+   sender, receiver: TLogDatabase;
+   senderRepo, receiverRepo: TLogRepository;
+   got: ContestExchange;
+   fnA, fnB, why: string;
+   rowId, newRowId: Int64;
+   values, taken: TWireValues;
+   msg, payload: TBytes;
+   nul: integer;
+   who: Byte;
+   wire: TWireColumns;
+begin
+   BeginTest('Test_TheWireCarriesEveryPark');
+   wire := QsoWireColumns;
+   fnA := TempLogName('parks_sender.db');
+   fnB := TempLogName('parks_receiver.db');
+   Scrub(fnA);
+   Scrub(fnB);
+   sender := TLogDatabase.Create;
+   receiver := TLogDatabase.Create;
+   try
+      sender.CreateNew(fnA);
+      receiver.CreateNew(fnB);
+      senderRepo := TLogRepository.Create(sender);
+      receiverRepo := TLogRepository.Create(receiver);
+      try
+         rowId := senderRepo.SaveQSO(PotaRow('K6RB', Parks(10), 1));
+         senderRepo.Commit;
+         CheckTrue(senderRepo.ReadWireValues(rowId, values, nul), 'the sender''s row reads');
+         msg := BuildWireMessage(NET_WIRE_QSO_ID, 2, wire, values);
+         payload := Copy(msg, 6, Length(msg) - 6);
+         CheckTrue(TakeWireMessage(wire, payload, who, taken, why) = wtOk, 'taken apart: ' + why);
+         CheckTrue(receiverRepo.SaveWireRow(taken, 77, 1, '', newRowId) = wsInserted, 'stored');
+         receiverRepo.Commit;
+         got := Default(ContestExchange);
+         CheckTrue(receiverRepo.LoadQSO(newRowId, got), 'read back');
+         CheckEquals(Parks(10), ReceivedParkList(got), 'all ten parks at the other station');
+      finally
+         receiverRepo.Free;
+         senderRepo.Free;
+      end;
+   finally
+      receiver.Free;
+      sender.Free;
+      Scrub(fnA);
+      Scrub(fnB);
+   end;
+end;
+
+(* THE THREE TAGS AND THE SRX_STRING, then the same text read back in. *)
+procedure TReceivedParksTests.Test_ADIFOutAndBack;
+var
+   contest: TContestBase;
+   qso: ContestExchange;
+   back: ContestExchange;
+   fields: TADIFFieldList;
+   temps: TADIFRecordTemps;
+   tags: string;
+   i: integer;
+begin
+   BeginTest('Test_ADIFOutAndBack');
+   contest := ContestIdentity(POTA);
+   for i := 0 to High(COUNTS) do
+      begin
+      qso := PotaRow('K6RB', Parks(COUNTS[i]), i);
+      tags := contest.EmitADIFContestFields(qso);
+      CheckEquals(EmitADIFField('SIG', 'POTA') +
+                  EmitADIFField('SIG_INFO', Parks(COUNTS[i])) +
+                  EmitADIFField('POTA_REF', Parks(COUNTS[i])),
+                  tags, IntToStr(COUNTS[i]) + ' parks, one record');
+      CheckEquals(Parks(COUNTS[i]), contest.FormatADIFReceivedExchange(qso, True), 'SRX_STRING');
+
+      InitContestExchangeForParse(back);
+      ParseADIFFieldsList('<CALL:4>K6RB <BAND:3>20m <MODE:2>CW <QSO_DATE:8>20261221 ' +
+                          '<TIME_ON:4>1230 ' + tags + '<EOR>', fields);
+      ApplyADIFFieldsToExchange(fields, back, temps);
+      back.ceContest := ContestHandleOf(POTA);
+      contest.ApplyADIFImport(temps, NeutralADIFImportSession, back);
+      CheckEquals(Parks(COUNTS[i]), ReceivedParkList(back), 'and back in, one record with all of them');
+      end;
+
+   (* ANOTHER LOGGER'S RECORD: SIG and SIG_INFO alone, a space after the comma. *)
+   InitContestExchangeForParse(back);
+   ParseADIFFieldsList('<CALL:4>K6RB <SIG:4>POTA <SIG_INFO:16>US-0663, us-1234 <EOR>', fields);
+   ApplyADIFFieldsToExchange(fields, back, temps);
+   contest.ApplyADIFImport(temps, NeutralADIFImportSession, back);
+   CheckEquals('US-0663,US-1234', ReceivedParkList(back), 'a list in SIG_INFO');
+
+   CheckEquals('US-0663,US-1234', ResolvePOTAParkFromADIF('US-0663,US-1234', '', ''), 'POTA_REF is a list');
+   CheckEquals('US-5678', ResolvePOTAParkFromADIF('US-0663,junk', 'POTA', 'US-5678'),
+               'a list with a bad piece is none; SIG_INFO is read');
+end;
+
+function ListsParks(const rec: ContestExchange): boolean;
+begin
+   Result := ContestIdentity(rec.ceContest).OffersParkTools;
+end;
+
+function WritesNoCounty(const rec: ContestExchange): boolean;
+begin
+   Result := False;
+end;
+
+function NoCounty(const rec: ContestExchange): string;
+begin
+   Result := '';
+end;
+
+(* A LOG MADE BEFORE ISSUE 399. Nothing rewrites its rows; the export makes
+   one record of a contact, as a new log does. *)
+procedure TReceivedParksTests.Test_AnOldLogsRowPerParkIsOneRecord;
+var
+   records: TContestExchangeArray;
+   facts: TQsoMyFactsArray;
+   sent, setIds: TSentExchangeArray;
+   extras: TADIFRecordExtras;
+
+   procedure Row(const aCall, aQTH, aSet: string; const aXQSO: boolean = False);
+   var
+      n: integer;
+   begin
+      n := Length(records);
+      SetLength(records, n + 1);
+      SetLength(facts, n + 1);
+      SetLength(sent, n + 1);
+      SetLength(setIds, n + 1);
+      records[n] := PotaRow(aCall, aQTH, n);
+      records[n].ceXQSO := aXQSO;
+      facts[n] := NotCapturedMyFacts;
+      sent[n] := '';
+      setIds[n] := AnsiString(aSet);
+   end;
+
+begin
+   BeginTest('Test_AnOldLogsRowPerParkIsOneRecord');
+   Row('K6RB', 'US-0663', 'S1');
+   Row('K6RB', 'US-1234', 'S1');
+   Row('K6RB', 'US-5678', 'S1');
+   Row('W1AW', 'US-0663', 'S2');
+   (* ONE PARK OF THREE MARKED X-QSO, the first of them: the two that count
+     are one record, and the one that does not stays apart. *)
+   Row('N6TR', 'US-0001', 'S3', True);
+   Row('N6TR', 'US-0002', 'S3');
+   Row('N6TR', 'US-0003', 'S3');
+   (* A ROW EDITED TO NO PARK stays a record: nothing is dropped. *)
+   Row('K5ZD', 'US-0004', 'S4');
+   Row('K5ZD', 'PA', 'S4');
+   Row('K5ZD', 'US-0005', 'S4');
+
+   MergeLinkedADIFContacts(records, facts, sent, setIds,
+                           @WritesNoCounty, @ListsParks, @NoCounty, extras);
+   CheckEquals(6, Length(records), 'ten rows are six records');
+   CheckEquals(6, Length(facts), 'the station array in step');
+   CheckEquals(6, Length(extras), 'and the extras');
+   CheckEquals('US-0663,US-1234,US-5678', ReceivedParkList(records[0]), 'three rows, one record');
+   CheckEquals('US-0663', ReceivedParkList(records[1]), 'a single park');
+   CheckEquals('US-0001', ReceivedParkList(records[2]), 'the X-QSO row alone');
+   CheckTrue(records[2].ceXQSO, 'still an X-QSO');
+   CheckEquals('US-0002,US-0003', ReceivedParkList(records[3]), 'the two that count');
+   CheckFalse(records[3].ceXQSO, 'and they do count');
+   CheckEquals('US-0004,US-0005', ReceivedParkList(records[4]), 'the parks of the edited set');
+   CheckEquals('PA', string(records[5].QTHString), 'and its other row, kept');
+end;
+
+procedure TReceivedParksTests.Test_OnlyPOTAHasTheWiderExchangeBox;
+var
+   identities: TContestIdentityList;
+   k: integer;
+   want: integer;
+begin
+   BeginTest('Test_OnlyPOTAHasTheWiderExchangeBox');
+   identities := IdentitiesToWalk;
+   for k := 0 to High(identities) do
+      begin
+      want := 35;
+      if IsLegacyContest(identities[k], POTA) then
+         begin
+         want := 120;
+         end;
+      CheckEquals(want, identities[k].ExchangeEntryMaxLength,
+                  ContestWho(identities[k]) + ': characters in the exchange box');
+      end;
+end;
+
+procedure TReceivedParksTests.RunAllTests;
+begin
+   Test_AListIsKeptWhole;
+   Test_AListTooLongIsRefusedNotCut;
+   Test_AStaleListIsNeverRead;
+   Test_AQTHReadBackFromTheLog;
+   Test_WhatAnOperatorTypesInTheParksBox;
+   Test_EntryMakesOneRecordOfEveryPark;
+   Test_AContactAfterAnNferHasNoParks;
+   Test_TheMostThatCanBeTypedFits;
+   Test_TheLogKeepsEveryPark;
+   Test_TheWireCarriesEveryPark;
+   Test_ADIFOutAndBack;
+   Test_AnOldLogsRowPerParkIsOneRecord;
+   Test_OnlyPOTAHasTheWiderExchangeBox;
+end;
+
+end.

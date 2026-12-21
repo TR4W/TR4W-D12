@@ -132,6 +132,17 @@ and the "I am in" box is `uNewContest.RenderPrompt`.
 
 **Since M9b (2026-10-02) the UI asks the contest for the rest** (design 8.2n):
 
+- **Preferences > Station uses the same frame for MY PARK** (2026-12-21,
+  `TPrefsForm.fraMyParks` in the designed `pnlMyParks`). It stays a row of
+  `StationFields`; `StationFieldText` / `SetStationFieldText` are the one way
+  to a station field's value, because this row's `Edit` is a search box. The
+  value is `ValueToStore`, not `ParkList`: untouched text comes back letter
+  for letter, so a save of another field writes no park. `OnParksChanged` also
+  comes when the names arrive, so dirty means "the value differs"
+  (`StationParksEdited`). Save's enabled state and the close question both ask
+  `HasUnsavedWork` (edits, a typed special call, a typed park). **The special
+  calls list follows `uSpecialCallStatus.AddSpecialCallsObserver`**, taken off
+  in the destructor. `uTestPrefsParks`.
 - **An activator's parks are `uParkListFrame.TfraParkList`** (issue 398,
   2026-12-20; seen on Windows only), the tree's first `TFrame`, made in code
   in `BuildRows` before the form scales. A contest asks for it with
@@ -1250,6 +1261,20 @@ Measure after the window is up, with `Application.QueueAsyncCall` (`uAltPForm.Me
 anything wrong anywhere on screen travels with the next scroll. `TLogGrid.Paint` whited out the
 partly visible next row, and a few small scrolls left every row a slice. It now fills only below
 `CellRect(0, RowCount - 1).Bottom`. The LCL DOES draw partial rows.
+
+## Quitting on macOS goes through ExitProgram (issue 498, 2026-12-21; NOT YET COMPILED ON A MAC)
+
+Cocoa's own Quit item and Cmd-Q used to end `Application.Run` without `ExitProgram`, so radio threads ran into unit
+finalization (`EBusError`) and layout and settings were not saved. `uMacMenuBar.RouteQuitMenuItem` points that item
+at the main form's own exit, and `uProgramMain` calls `ExitProgram(False)` after the run loop returns as the net for
+any other way out. A scrolling form must not take scroll events while its handle is destroyed (`uPrefsForm.Destroy`).
+`TProcedure` in a Darwin unit that uses SysUtils must be written `System.TProcedure`.
+
+## A serial port's name must be readable on cocoa (2026-12-21)
+
+Cocoa ignores `ItemWidth` for a `csDropDownList` combo, so the closed box itself must be wide enough for
+`/dev/cu.usbserial-...`. Elsewhere `uLCLFormHelpers.FitDropDownToItems` widens the list to its longest row; call it
+after filling a port list. `ComPortEnumerator.Describe` leaves out a description the name already contains.
 
 ## Coordinate with
 

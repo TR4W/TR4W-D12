@@ -25,6 +25,8 @@ CASES = {
    "switch": "bench-switch-regression",
    "locked": "bench-locked-regression",
    "import": "bench-import-regression",
+   # Issue 499: File > Move Older Logs, and an export in the exports folder.
+   "move-logs": "bench-move-logs",
    "messages": "bench-messages-regression",
    "release-ui": "bench-release-ui",
    # A taskbar button while New Contest is up, and only the main window's once
@@ -36,6 +38,8 @@ CASES = {
    # Preferences > Station checks each field inline: red mark, the line under
    # the fields, focus held, no window, refused and good saves (be4dc5a6).
    "station-check": "bench-prefs-station-check",
+   # Issue 278: the accessible names and Tab order of the Station fields.
+   "station-names": "bench-prefs-station-names",
    # Issue 361: New Contest for ALL JA asks MY PREFECTURE and MY POWER CLASS
    # and refuses what its patterns refuse; Edit QSO shows both; the Cabrillo
    # sent columns (bench_allja.py). Starts with no contest log.
@@ -100,6 +104,12 @@ CASES = {
    "parks-create": "bench-parks-create",
    "parks-nolist": "bench-parks-nolist",
    "parks-prefill": "bench-parks-prefill",
+   # MY PARK in Preferences > Station is the same list (bench_prefs_parks.py),
+   # on the seed's CW Open log. Needs the same file on the guest.
+   "myparks-look": "bench-myparks-look",
+   "myparks-edit": "bench-myparks-edit",
+   "myparks-stored": "bench-myparks-stored",
+   "myparks-nolist": "bench-myparks-nolist",
    # Special calls (bench_specialcalls.py), on the seed's CW Open log with a
    # mock cluster on 127.0.0.1. -dark changes the guest's window colours for
    # the run and puts them back, so both are opt-in.
@@ -107,6 +117,8 @@ CASES = {
    "special-dark": "bench-special-dark",
    # Text left in the editor's boxes when Preferences closes and opens again.
    "special-leftover": "bench-special-leftover",
+   # An open Preferences follows a right-click add or remove.
+   "special-follow": "bench-special-follow",
    # The invalid-input sweep of the other Preferences pages, by tag range: a
    # REPORT (sweep_report.py makes the table), passing unless it crashes.
    "sweep-a": "bench-prefs-invalid-sweep-a",
@@ -183,7 +195,8 @@ K4_SETTINGS = "tr4w-k4.json"
 OPT_IN_CASES = {"wizard-download", "wizard-callbook", "wizard-keyer", "wizard-extras-secret",
    "enter-k4-cq", "enter-k4-sp", "enter-k4-escape", "enter-k4-autosend", "enter-k4-txon",
    "backup-mult-slides",
-   "parks-list", "parks-create", "parks-nolist", "parks-prefill", "special-light", "special-dark", "special-leftover"}
+   "parks-list", "parks-create", "parks-nolist", "parks-prefill", "special-light", "special-dark", "special-leftover",
+   "special-follow", "station-names", "myparks-look", "myparks-edit", "myparks-stored", "myparks-nolist"}
 # The public cluster list the DX cluster pickers read. On Windows it is found
 # in the WORKING folder (DataFilePath), the shipped tier CTY.DAT and dom come
 # from, so it is staged into each run folder with them (prepare_fixture).
@@ -335,7 +348,7 @@ def main():
       if result["status"] != "PASS":
          raise RuntimeError("Seed fixture did not pass; dependent cases cannot run")
       databases = json.loads(remote(args.host, "$files=@((Get-ChildItem -LiteralPath " +
-         ps_quote(root + "\\runs\\" + seed_run) + " -Filter '*.db').FullName); ConvertTo-Json -InputObject $files -Compress"))
+         ps_quote(root + "\\runs\\" + seed_run) + " -Filter '*.db' -Recurse -Depth 1).FullName); ConvertTo-Json -InputObject $files -Compress"))
       if not isinstance(databases, list) or len(databases) != 1:
          raise RuntimeError("Seed did not produce exactly one database")
       for case in selected:

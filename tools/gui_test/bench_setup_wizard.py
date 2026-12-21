@@ -158,6 +158,7 @@ from pywinauto.controls.common_controls import TabControlWrapper
 from window_capture import visible_frame
 from session import (capture, close_normally, describe_windows, launch, acknowledge_notice,
    dialog_facts, click_dialog_button, select_menu, notice_text)
+from contest_logs import logs_in
 
 NEW_CONTEST = r".*Open configuration file or start a new contest"
 WIZARD = "TR4W setup"
@@ -1785,7 +1786,7 @@ def tools_keyer(root, run_name, output, journal, facts, failures, incomplete, ow
    """THE LIVE WINKEYER, through Tools > Setup Wizard (modeless; the commit puts
    the profile into use, so the port is opened). The hosted Radio page is also
    measured in this modeless window, then unticked."""
-   databases = list(run_dir(root, run_name).glob("CWOPEN*.db"))
+   databases = list(logs_in(run_dir(root, run_name), "CWOPEN*.db"))
    if len(databases) != 1:
       raise RuntimeError("Tools-keyer case needs exactly one CW Open fixture")
    app = journal.perform("launch existing station", lambda: launch(root, run_name, databases[0].name))
@@ -1963,7 +1964,7 @@ def tools_keyer(root, run_name, output, journal, facts, failures, incomplete, ow
 
 
 def tools_menu(root, run_name, output, journal, facts, failures, incomplete, owned):
-   databases = list(run_dir(root, run_name).glob("CWOPEN*.db"))
+   databases = list(logs_in(run_dir(root, run_name), "CWOPEN*.db"))
    if len(databases) != 1:
       raise RuntimeError("Tools-menu case needs exactly one CW Open fixture")
    app = journal.perform("launch existing station", lambda: launch(root, run_name, databases[0].name))
@@ -2707,7 +2708,7 @@ def install_dom(root, run_name, output, journal, facts, failures, incomplete, ow
    folder = run_dir(root, run_name)
    if (folder / "dom").exists():
       raise RuntimeError("install-dom needs a run folder without dom")
-   databases = list(folder.glob("*.db"))
+   databases = list(logs_in(folder, "*.db"))
    if len(databases) != 1:
       raise RuntimeError("install-dom needs exactly one contest log")
    seed_station(root, run_name, facts)

@@ -7,6 +7,7 @@ from contextlib import closing
 from contest_forms import choose_contest, set_field, dismiss_grid_prompt
 from evidence import file_digest
 from session import capture, close_normally, launch
+from contest_logs import logs_in
 
 
 def form_values(startup):
@@ -52,7 +53,7 @@ def wait_main(app, contest, journal):
 
 def check(app, startup, root, run_name, output, journal, phase="bench-lognames"):
    directory = root / "runs" / run_name
-   original = list(directory.glob("CWOPEN*.db"))
+   original = list(logs_in(directory, "CWOPEN*.db"))
    close_only = phase.endswith("-close")
    if close_only:
       original = [path for path in original if path.stem.endswith(" W1AW")]
@@ -60,7 +61,7 @@ def check(app, startup, root, run_name, output, journal, phase="bench-lognames")
       raise RuntimeError("Naming test requires one cloned original CWOPEN log")
    original = original[0]
    original_hash = file_digest(original)
-   before_files = sorted(path.name for path in directory.glob("*.db"))
+   before_files = sorted(path.name for path in logs_in(directory, "*.db"))
    cw_open(startup, journal)
    before_values = form_values(startup)
    for action in (("Close",) if close_only else ("Escape", "Close", "Cancel")):
@@ -78,7 +79,7 @@ def check(app, startup, root, run_name, output, journal, phase="bench-lognames")
       startup.wait("visible enabled", timeout=10)
       if form_values(startup) != before_values:
          raise AssertionError("New Contest inputs changed after " + action)
-      if sorted(path.name for path in directory.glob("*.db")) != before_files:
+      if sorted(path.name for path in logs_in(directory, "*.db")) != before_files:
          raise AssertionError(action + " created or removed a database")
    journal.perform("capture retained fields after cancellations", lambda: capture(startup, output / "cancel-retained.png"))
    if close_only:
@@ -88,7 +89,7 @@ def check(app, startup, root, run_name, output, journal, phase="bench-lognames")
          "inputs_preserved": True, "created_no_files": True}
    for number in (2, 3):
       question, buttons = ask(app, startup, journal)
-      expected = original.with_name(original.stem + " " + str(number) + ".db")
+      expected = directory / "databases" / (original.stem + " " + str(number) + ".db")
       journal.perform("accept default Create new log with Enter", lambda: question.type_keys("{ENTER}"))
       main = wait_main(app, "CWOPEN", journal)
       if not expected.is_file():
@@ -100,11 +101,11 @@ def check(app, startup, root, run_name, output, journal, phase="bench-lognames")
          raise AssertionError("Creating numbered logs modified the original database")
       app, startup = start(root, run_name, journal)
    question, buttons = ask(app, startup, journal)
-   files_before_open = sorted(path.name for path in directory.glob("*.db"))
+   files_before_open = sorted(path.name for path in logs_in(directory, "*.db"))
    journal.perform("open the existing original", buttons["Open existing log"].click_input)
    main = wait_main(app, "CWOPEN", journal)
    journal.perform("capture original contacts after Open existing", lambda: capture(main, output / "opened-original.png"))
-   if sorted(path.name for path in directory.glob("*.db")) != files_before_open:
+   if sorted(path.name for path in logs_in(directory, "*.db")) != files_before_open:
       raise AssertionError("Open existing created a new database")
    close_normally(app, main, journal)
    app, startup = start(root, run_name, journal)
@@ -124,7 +125,7 @@ def check(app, startup, root, run_name, output, journal, phase="bench-lognames")
    if len(submit) != 1 or submit[0].is_enabled():
       raise AssertionError("Submit ARRL Log should be disabled for CWT")
    close_normally(app, main, journal)
-   cwt = list(directory.glob("CWOPS*.db"))
+   cwt = list(logs_in(directory, "CWOPS*.db"))
    if len(cwt) != 1:
       raise AssertionError("The different CWT log is not unique")
    with closing(sqlite3.connect(cwt[0].resolve().as_uri() + "?mode=ro", uri=True)) as connection:

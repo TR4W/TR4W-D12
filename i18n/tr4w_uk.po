@@ -15064,3 +15064,83 @@ msgstr "Прибрати"
 #, fuzzy
 msgid "Part of a name, or US-1234, US-5678"
 msgstr "Частина назви, або US-1234, US-5678"
+
+#: uappstrings.sspecialcallmenuinfo
+#, fuzzy
+msgid "Special call: %s"
+msgstr "Спеціальний дзвінок: %s"
+
+#: uappstrings.sbandmaphiddenoff
+#, fuzzy
+msgid "Spots hidden: %0:d (%1:s is turned off)"
+msgstr "Приховано спотів: %0:d (%1:s вимкнено)"
+
+#: uappstrings.sbandmaphiddenon
+#, fuzzy
+msgid "Spots hidden: %0:d (%1:s is turned on)"
+msgstr "Приховано спотів: %0:d (%1:s увімкнено)"
+
+#: uappstrings.sbandmaptooold
+#, fuzzy
+msgid "Spots not shown: %0:d (older than %1:d minutes, %2:s)"
+msgstr "Не показано спотів: %0:d (старші за %1:d хвилин, %2:s)"
+
+#: uappstrings.seditqsoparksworked
+#, fuzzy
+msgid "Parks worked"
+msgstr "Парки кореспондента"
+
+#: uappstrings.sreceivedparkstoomany
+#, fuzzy
+msgid "Too many parks for one contact."
+msgstr "Занадто багато парків для одного контакту."
+
+#: uappstrings.smenumoveolderlogs
+#, fuzzy
+msgid "Move Older Logs..."
+msgstr "Перемістити старі логи..."
+
+#: uappstrings.smovelogsbutton
+#, fuzzy
+msgid "Move"
+msgstr "Перемістити"
+
+#: uappstrings.smovelogsdone
+#, fuzzy
+msgid "Contest logs moved: %d. Not moved because of an error: %d."
+msgstr "Переміщено логів змагань: %d. Не переміщено через помилку: %d."
+
+#: uappstrings.smovelogsintro
+#, fuzzy
+msgid "These contest logs will be moved to %s. No file is replaced. Exports and reports stay where they are."
+msgstr "Ці логи змагань буде переміщено до %s. Жоден файл не замінюється. Експорт і звіти залишаються на місці."
+
+#: uappstrings.smovelogsinuse
+#, fuzzy
+msgid "in use, or not closed properly. Open it once in TR4W, then close it."
+msgstr "використовується або не був закритий належним чином. Відкрийте його один раз у TR4W, а потім закрийте."
+
+#: uappstrings.smovelogsnametaken
+#, fuzzy
+msgid "a log of that name is already there"
+msgstr "Лог цього імені вже є"
+
+#: uappstrings.smovelogsnone
+#, fuzzy
+msgid "There are no older contest logs to move."
+msgstr "Немає старих логів змагань для переміщення."
+
+#: uappstrings.smovelogsnotmoved
+#, fuzzy
+msgid "Not moved:"
+msgstr "Не переміщено:"
+
+#: uappstrings.smovelogsopenhere
+#, fuzzy
+msgid "this log is open"
+msgstr "цей журнал відкрито"
+
+#: uappstrings.smovelogstitle
+#, fuzzy
+msgid "Move older contest logs"
+msgstr "Перемістити старі журнали конкурсів"

@@ -228,14 +228,17 @@ type
     procedure NotifyContestIfChanged;
     procedure SizeContestList;
     procedure SetFileGridHeaders;
-    procedure FillFileGrid(const aBase: string; aNames: TStrings);
+    procedure FillFileGrid(aNames: TStrings);
     procedure SizeFileGrid;
     function  OpenSelectedRow: boolean;
   public
     destructor Destroy; override;
     procedure AfterConstruction; override;
     { Population -- what WM_INITDIALOG used to do with CreateWindow calls. }
-    procedure PopulateFiles(const aDir: string);
+    (* The logs in aDirs, in one list. Browse starts in the first folder that
+      has any. *)
+    procedure PopulateFiles(const aDirs: array of string); overload;
+    procedure PopulateFiles(const aDir: string); overload;
     procedure FillContests;
     procedure FillCategories;
     (* aLabel over what aLatest describes; nil hides the button. The form
@@ -291,7 +294,7 @@ type
     (* ROW aRow AS A PARK LIST -- issue 398 -- holding the parks of aParks
        ('US-1234,US-5678'; '' for none). RowText answers the comma separated
        value. The rows after it stand directly under it. *)
-    procedure ShowRowParks(aRow: integer; const aParks: string);
+    procedure ShowRowParks(aRow: integer);
     (* The list while a row is showing one, else nil: the parks chosen
        (ChosenParks) for what depends on them. *)
     function  ParkListShown: TfraParkList;
@@ -615,9 +618,35 @@ end;
 
   What is left: the files in one known directory, described. *)
 procedure TfrmNewContest.PopulateFiles(const aDir: string);
+begin
+   PopulateFiles([aDir]);
+end;
+
+procedure TfrmNewContest.PopulateFiles(const aDirs: array of string);
 var
    found: TSearchRec;
-   names: TStringList;
+   names: TStringList;     (* full paths *)
+   i: integer;
+
+   (* The .db a lone .cfg would become, in any of the folders: a log may have
+     been moved and its .cfg left. *)
+   function HasDatabase(const aConfigName: string): boolean;
+   var
+      j: integer;
+   begin
+      Result := False;
+      for j := Low(aDirs) to High(aDirs) do
+         begin
+         if FileExists(IncludeTrailingPathDelimiter(aDirs[j]) +
+                       ChangeFileExt(aConfigName, '.db')) then
+            begin
+            Result := True;
+            Exit;
+            end;
+         end;
+   end;
+
+var
    (* FindFirst takes a RawByteString, so a pattern built inline narrows
       implicitly -- and there are two call sites now, not one. Built as a
       string and converted EXPLICITLY at the call: a directory path is
@@ -627,9 +656,8 @@ var
    pat: string;
    ext: string;
 begin
-   base := IncludeTrailingPathDelimiter(aDir);
    FBrowsedFile := '';
-   dlgOpen.InitialDir := aDir;
+   dlgOpen.InitialDir := '';
    names := TStringList.Create;
    try
       names.Sorted := True;
@@ -651,29 +679,35 @@ begin
          was invisible there -- the grid showed one row fewer than the directory
          held. Lower-casing the extension is the case-blind answer on every
          platform. *)
-      pat := base + '*';
-      if FindFirst(RawByteString(pat), faAnyFile, found) = 0 then
+      for i := Low(aDirs) to High(aDirs) do
          begin
-         repeat
-            if (found.Attr and faDirectory) = 0 then
-               begin
-               ext := LowerCase(ExtractFileExt(found.Name));
-               if ext = '.db' then
+         base := IncludeTrailingPathDelimiter(aDirs[i]);
+         pat := base + '*';
+         if FindFirst(RawByteString(pat), faAnyFile, found) = 0 then
+            begin
+            repeat
+               if (found.Attr and faDirectory) = 0 then
                   begin
-                  names.Add(found.Name);
-                  end
-               else if ext = '.cfg' then
-                  begin
-                  if not FileExists(base + ChangeFileExt(found.Name, '.db')) then
+                  ext := LowerCase(ExtractFileExt(found.Name));
+                  if (ext = '.db') or
+                     ((ext = '.cfg') and (not HasDatabase(string(found.Name)))) then
                      begin
-                     names.Add(found.Name);
+                     names.Add(UTF8Encode(base + string(found.Name)));
                      end;
                   end;
-               end;
-         until FindNext(found) <> 0;
-         FindClose(found);
+            until FindNext(found) <> 0;
+            FindClose(found);
+            end;
+         if (dlgOpen.InitialDir = '') and (names.Count > 0) then
+            begin
+            dlgOpen.InitialDir := aDirs[i];
+            end;
          end;
-      FillFileGrid(base, names);
+      if (dlgOpen.InitialDir = '') and (Length(aDirs) > 0) then
+         begin
+         dlgOpen.InitialDir := aDirs[0];
+         end;
+      FillFileGrid(names);
    finally
       names.Free;
    end;
@@ -712,9 +746,8 @@ end;
   without a form. The grid does not sort itself: its rows are FFiles' order,
   and a header-click sort of the Cells would reorder them behind FFiles.
 
-  aNames holds file names; aBase is their directory, with its trailing
-  delimiter. *)
-procedure TfrmNewContest.FillFileGrid(const aBase: string; aNames: TStrings);
+  aNames holds full paths. *)
+procedure TfrmNewContest.FillFileGrid(aNames: TStrings);
 var
    i, row: integer;
    files: TContestFileList;
@@ -726,7 +759,7 @@ begin
          begin
          (* string(): a file name from FindFirst, widened -- stated, as
            SelectedFile's join always did implicitly. *)
-         files.Add(TLatestContest.Create(aBase + string(aNames[i])));
+         files.Add(TLatestContest.Create(UTF8Decode(aNames[i])));
          end;
       SortContestFiles(files);
 
@@ -1450,7 +1483,7 @@ begin
       end;
 end;
 
-procedure TfrmNewContest.ShowRowParks(aRow: integer; const aParks: string);
+procedure TfrmNewContest.ShowRowParks(aRow: integer);
 begin
    if (aRow < Low(FRows)) or (aRow >= FIRST_CHOICE_ROW) then
       begin
@@ -1465,7 +1498,7 @@ begin
    FParksRow := aRow;
    fraParks.Visible := True;
    FitComment;
-   fraParks.SetParkList(aParks);
+   fraParks.SetParkList('');
    if Showing and (not FKeepFocus) then
       begin
       fraParks.FocusSearch;

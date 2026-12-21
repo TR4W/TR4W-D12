@@ -32,6 +32,7 @@ from fixture_data import contacts
 from bench_enter import prepare_settings
 from qso_entry import log_without_cw
 import bench_arrl10
+from contest_logs import logs_in
 
 STATE_QSO = ("W5XZZ", "GA")
 DX_QSO = ("DL1XAB", "123")
@@ -41,7 +42,7 @@ PROBE_Y = (30, 50, 46, 54, 42, 58, 38, 62, 66, 70, 22)
 
 
 def database_of(run):
-   databases = list(run.glob("*.db"))
+   databases = list(logs_in(run, "*.db"))
    if len(databases) != 1:
       raise RuntimeError("Expected one ARRL 10 log, found " + repr(databases))
    return databases[0]

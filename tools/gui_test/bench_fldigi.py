@@ -23,6 +23,7 @@ import time
 from pathlib import Path
 
 from session import capture, close_normally, launch
+from contest_logs import logs_in
 
 FAKE_PORT = 17362                      # never 7362: a real fldigi may own that
 RX_SCRIPT = "wfd-exchange.txt"
@@ -62,7 +63,7 @@ def ocr(path):
 def run(root, run_name, output, journal):
    here = Path(__file__).resolve().parent
    run = Path(root) / "runs" / run_name
-   databases = list(run.glob("CWOPEN*.db"))
+   databases = list(logs_in(run, "CWOPEN*.db"))
    if len(databases) != 1:
       raise RuntimeError("fldigi-rx needs exactly one CW Open fixture")
    prepare_settings(run)

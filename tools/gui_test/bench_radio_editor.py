@@ -9,6 +9,7 @@ from pywinauto.timings import wait_until
 
 from preferences_audit import select_page, focus_info
 from session import capture, close_normally, launch, acknowledge_notice, hover_control, wait_for_hint
+from contest_logs import logs_in
 
 
 def check(app, main, prefs, root, run_name, output, journal):
@@ -74,7 +75,7 @@ def check(app, main, prefs, root, run_name, output, journal):
    stored = json.loads((root / "runs" / run_name / "tr4w.json").read_text(encoding="utf-8-sig"))
    if len(stored["radios"]) != 1 or stored.get("general", {}).get("activeProfile") or stored.get("general", {}).get("autoConnect"):
       raise AssertionError("Radio definition changed profile activation or was not stored")
-   database = list((root / "runs" / run_name).glob("*.db"))[0]
+   database = list(logs_in(root / "runs" / run_name, "*.db"))[0]
    app = launch(root, run_name, database.name)
    main = app.window(title_re=r"TR4W v.*CWOPEN.*")
    main.wait("visible enabled", timeout=30)

@@ -101,6 +101,7 @@ uses
    uSettingsRegistry,         (* TSettingBase -- the generated-row builders' parameter *)
    uStationFieldCheck,        (* StationFieldProblem; TStationFocusDestination, a
                                  method parameter type below *)
+   uParkListFrame,            (* TfraParkList -- MY PARK, as New Contest shows it *)
    uStationFactChange,        (* TStationFactsShown -- a field below; and the
                                  Station page's "also this contest" rule *)
   uTR4WStrings,
@@ -134,7 +135,11 @@ type
      and the control, and those belong in data. }
    TStationField = record
       Command: string;
+      (* The box: what is marked, focused, indexed and hinted. *)
       Edit: TEdit;
+      (* MY PARK only: the list whose search box Edit is. The value is the
+        list's, never the box's text (StationFieldText). nil elsewhere. *)
+      Parks: TfraParkList;
    end;
 
    { What ForEachNavItem calls for each item. }
@@ -402,8 +407,10 @@ type
       edtMyFOCNumber: TEdit;
       lblMyIOTA: TInputCaption;
       edtMyIOTA: TEdit;
-      lblMyPark: TInputCaption;
-      edtMyPark: TEdit;
+      (* MY PARK (issue 398) is New Contest's park list, made in code in this
+        panel (fraMyParks): in the left column, which has the width a park's
+        name needs and the room under it. It has its own headings. *)
+      pnlMyParks: TPanel;
       lblMyLicenseYear: TInputCaption;
       edtMyLicenseYear: TEdit;
       (* MY PREFECTURE and MY POWER CLASS (2026-11-23, the ALL JA): contest
@@ -999,6 +1006,10 @@ type
       FHoldPending: boolean;
       FRestoringFocus: boolean;
       FHoldIndex: integer;
+      (* MY PARK's value as the page last knew it: loaded, or edited and marked
+        dirty. The list's events also come when the names arrive, and those
+        are no edit (StationParksEdited). *)
+      FParksShown: string;
       // The keyer library, sharing settings\tr4w.json with the radios.
       // uTR4WConfigFile owns the root; neither store knows about the other.
       //
@@ -1021,7 +1032,7 @@ type
         A TStringGrid with pick-list columns is one control with one editor,
         which is what uBandPlanForm already does for the same shape of data. }
       FColorGrid: TStringGrid;
-      (* THE SPECIAL CALLS EDITOR (2026-12-20) on the Band Map window page:
+      (* THE SPECIAL CALLS EDITOR (2026-12-20) on DX Cluster > Special calls:
         Call and Note boxes, the list under them, and one line that names what
         was not kept. Built in code with the page, so it holds no caption of
         its own. All are children of a generated root and are nil again
@@ -1118,6 +1129,7 @@ type
       navFiles: TTreeNode;
       navBandMapWindow: TTreeNode;
       navClusterSpots: TTreeNode;
+      navSpecialCalls: TTreeNode;
       navCWCharacters: TTreeNode;
       navPrintedLog: TTreeNode;
       navContestQTC: TTreeNode;     // the Contest leaves
@@ -1153,6 +1165,10 @@ type
       // refresh routine, because the eleventh would be the one that forgot --
       // and a stale "Save" button is exactly the confusion this fixes.
       procedure SetDirty(const aValue: boolean);
+      (* EDITS, or something typed that a save would add: a special call or a
+        park. What Save is offered for and closing asks about. *)
+      function  HasUnsavedWork: boolean;
+      procedure ShowUnsavedWork;
       property Dirty: boolean read FDirty write SetDirty;
 
       { Bracket every routine that WRITES controls from the store.  Always in
@@ -1269,6 +1285,14 @@ type
       procedure StationFieldExit(Sender: TObject);
       procedure StationFieldEnter(Sender: TObject);
       procedure StationFieldChange(Sender: TObject);
+      procedure StationParksEdited(Sender: TObject);
+      (* A STATION FIELD'S VALUE, read and written: a box's trimmed text, or
+        the park list's. Every loop over StationFields goes through these. *)
+      function  StationFieldText(const aField: TStationField): string;
+      procedure SetStationFieldText(const aField: TStationField; const aText: string);
+      (* The park list as tall as its parts in the running font; the rows
+        under it hang from it. *)
+      procedure FitMyParks;
       function  StationFocusDestination: TStationFocusDestination;
       procedure HoldStationFocusAsync(aIndex: PtrInt);
       procedure WireStationFieldEvents;
@@ -1285,7 +1309,8 @@ type
         is retaken, without marking the page dirty. *)
       procedure ShowStationValuesInForce;
       function  StationFields: TArray<TStationField>;
-      function  MakeStationField(const aCommand: string; const aEdit: TEdit): TStationField;
+      function  MakeStationField(const aCommand: string; const aEdit: TEdit;
+                                 const aParks: TfraParkList = nil): TStationField;
 
       // The nav expander drawn as a chevron rather than the style's filled
       // triangle -- see the implementation.
@@ -1412,6 +1437,9 @@ type
       procedure LoadSpecialCallRows(const aSelect: string = '');
       procedure FillSpecialCallBoxes(const aCall, aNote: string);
       procedure SpecialCallBoxChanged(Sender: TObject);
+      (* The list changed by any door, this page's included. *)
+      procedure SpecialCallsChanged(Sender: TObject);
+      function  SpecialCallBoxesAreUntouched: boolean;
       function  KeepTypedSpecialCall: boolean;
       function  SpecialCallTypedIsStored: boolean;
       procedure SpecialCallRowChosen(Sender: TObject);
@@ -1517,6 +1545,10 @@ type
       procedure ShowParentOverview(const aNode: TTreeNode);
       procedure OverviewLinkClick(Sender: TObject);
    public
+      (* MY PARK's list, in pnlMyParks. Public for the tests. *)
+      fraMyParks: TfraParkList;
+      (* A setting on some page was changed and not saved. *)
+      property HasEdits: boolean read FDirty;
       constructor Create(AOwner: TComponent); override;
       destructor Destroy; override;
       procedure AfterConstruction; override;
@@ -1524,6 +1556,8 @@ type
         when it has none. Public so uTestPrefsPlacement can ask where a
         designed control now lives. *)
       function  PageHost(const aPage: TWinControl): TWinControl;
+      (* Tab reached a control below or above what the page shows. *)
+      procedure ActiveControlMoved(Sender: TObject; LastControl: TControl);
       (* What the last page build found wrong (issue 235): every More settings
         or placed setting that has no editor, or more than one.  Read by
         uTestPrefsPlacement on a really built form. *)
@@ -1688,6 +1722,11 @@ const
      takes a WinKeyer to be hardware).  A designed panel, layKeyers. *)
    NAV_KEYERS            = 48;
 
+   (* DX Cluster > Special calls (NY4I, 2026-12-21: he looked for the list
+     under DX Cluster and could not find it).  A generated page: the list
+     editor, then the placed bonus-station switch.  49 is NAV_ANTENNAS. *)
+   NAV_SPECIALCALLS      = 50;
+
    (* THE INVENTORY THE OLD MORE SETTINGS PAGE WAS BUILT FROM.  No page is
      built from these prefixes any more: every registered setting carrying one
      MUST be placed by TPrefsPlacements, and a setting that is not has no
@@ -1822,7 +1861,7 @@ uses
    Math,                 // Max -- clamping the scroll position
    uContestValuesForm,   // ShowContestValues -- the Station page's button
    uSpecialCalls,        // TSpecialCallProblem -- the special calls list editor
-   uSpecialCallStatus,   // SpecialCallList, PutSpecialCall, RemoveSpecialCall
+   uSpecialCallStatus,   // SpecialCallList, PutSpecialCall, RemoveSpecialCall, the observer
    uTelnetForm,          // TelnetConsoleRepaint -- a colour change reaches lines on screen
    uSpots,               // SpotsList.RequestRepaint -- a list change repaints the map
    uLCLTranslate,
@@ -2042,9 +2081,9 @@ begin
    (* Issue 185: where the cursor goes after tuning to a spot. NY4I: "an
      option under BAND MAP"; the Band Map page itself has no room left. *)
    aTable.Place('bandmap.clickGoesToExchange',            NAV_BANDMAPWINDOW, SPrefsGroupSpotTuning);
-   (* Special calls: the switch for a QSO party's bonus stations, above the
-     list editor TPrefsForm.AddSpecialCallsEditor puts under it. *)
-   aTable.Place('bandmap.specialCallBonusStations',       NAV_BANDMAPWINDOW, SSpecialCallsHeading);
+   (* Special calls: the switch for a QSO party's bonus stations, under the
+     list editor (TPrefsForm.AddSpecialCallsEditor) on the page of that name. *)
+   aTable.Place('bandmap.specialCallBonusStations',       NAV_SPECIALCALLS);
 
    (* Issue 45: the N1MM log listener, a block under the WSJT-X / JTDX page's
      designed controls. *)
@@ -2069,8 +2108,9 @@ begin
    aTable.Place('bandmap.otherBandColor',                 NAV_COLORS, SPrefsGroupBandMapColors);
    aTable.Place('bandmap.vfoMarkerColor',                 NAV_COLORS, SPrefsGroupBandMapColors);
    (* Special calls (2026-12-20): the colour of a listed station's call, in
-     the band map's block; its list and the bonus-station switch are on the
-     Band Map window page. *)
+     the band map's block; its list and the bonus-station switch are on
+     DX Cluster > Special calls, whose note names the Colors page. One
+     setting has one control, so the colour is not repeated there. *)
    aTable.Place('bandmap.specialCallColor',               NAV_COLORS, SPrefsGroupBandMapColors);
 
    (* ------------------------------------------------------ CW Settings *)
@@ -2584,6 +2624,11 @@ begin
      (NY4I, 2026-11-16: "Why not do the edit when focus leaves the field").
      One pair of handlers for the list, assigned here so the list in
      StationFields is the only place that names the fields. *)
+   (* Made before the form is scaled (its designed sizes are 96 DPI ones) and
+     before StationFields is first asked, which names its box. *)
+   fraMyParks := TfraParkList.Create(Self);
+   fraMyParks.Align  := alClient;
+   fraMyParks.Parent := pnlMyParks;
    WireStationFieldEvents;
    LogPhase(FTiming, 'stream .lfm');
 
@@ -2747,15 +2792,22 @@ begin
    // has nothing unsaved, but the designer leaves every button enabled, and
    // FDirty being False by default would never say so.
    Dirty := False;
+
+   (* A right-click in the band map or the cluster window changes the special
+     calls list while this form shows it. Taken off in the destructor. *)
+   AddSpecialCallsObserver(SpecialCallsChanged);
+   Screen.AddHandlerActiveControlChanged(ActiveControlMoved);
 end;
 
-(* The navigation strip is widened to its widest caption here, not in the
-  constructor: the inherited call has by then scaled the form, so the text and
-  the strip are measured at the same size (uLCLCoexist.InitLCLApplication). *)
+(* The navigation strip is widened to its widest caption here, and the park
+  list given its height, not in the constructor: the inherited call has by then
+  scaled the form, so the text and the controls are measured at the same size
+  (uLCLCoexist.InitLCLApplication). *)
 procedure TPrefsForm.AfterConstruction;
 begin
    inherited AfterConstruction;
    FitNavWidth;
+   FitMyParks;
 end;
 
 // The nav sections are DESIGNED, not built here -- add one in the IDE, set its
@@ -2851,6 +2903,8 @@ end;
 
 destructor TPrefsForm.Destroy;
 begin
+   Screen.RemoveHandlerActiveControlChanged(ActiveControlMoved);
+   RemoveSpecialCallsObserver(SpecialCallsChanged);
    FreeAndNil(FRotatorFinder);
    // Before FStore goes: a provider still pointing here would hand a freed
    // store to the next setting that tried to save.
@@ -2872,6 +2926,16 @@ begin
    FreeAndNil(FKeyerStore);
    FreeAndNil(FStore);
    FreeAndNil(FUDPConfig);
+
+   (* THE WINDOW GOES BEFORE THE SCROLL BARS (issue 498). The LCL's
+     TScrollingWinControl.Destroy frees both scroll bar objects and only then
+     destroys the window. On macOS taking the window down scrolls it once more,
+     and that message is handed to the freed (nil) scroll bar: an access
+     violation in TControlScrollBar.ScrollHandler as TR4W closed. *)
+   if HandleAllocated then
+      begin
+      DestroyHandle;
+      end;
    inherited Destroy;
 end;
 
@@ -3378,8 +3442,11 @@ begin
       if (Trim(radio.KeyerOutputPort) <> '') and
          (not SameText(radio.KeyerOutputPort, PORT_NONE)) then
          begin
+         (* The device name without its folder: '/dev/cu.usbserial-51100' in
+           full did not fit the closed box on a Mac. 'COM6' has no folder. *)
          AddComboItem(aCombo,
-                      Format('Radio keyer port (%s)', [radio.KeyerOutputPort]),
+                      Format('Radio keyer port (%s)',
+                             [ExtractFileName(radio.KeyerOutputPort)]),
                       CWOUT_RADIOPORT);
          end;
       end;
@@ -3407,12 +3474,8 @@ begin
    SelectByTag(aCombo, aSelected);
 
    (* THE OPEN LIST SHOWS WHOLE ITEMS (2026-11-26): 'Radio keyer port (COM6)'
-     and a keyer's summary are wider than a closed box may be. ItemWidth is
-     the LCL's minimum drop-down width, applied at each drop-down
-     (AdjustDropDown); win32 and gtk2 honour it, and a cocoa pop-up is as wide
-     as its items anyway. *)
-   aCombo.ItemWidth := WidestText(aCombo.Font, aCombo.Items) +
-                       Scale96ToForm(DROPDOWN_CHROME_96);
+     and a keyer's summary are wider than a closed box may be. *)
+   FitDropDownToItems(aCombo);
 
    { The tags actually on offer, so the harness can assert that a radio
      declaring rcCWByCAT is given the CAT choice. }
@@ -4024,9 +4087,20 @@ end;
 procedure TPrefsForm.SetDirty(const aValue: boolean);
 begin
    FDirty := aValue;
+   ShowUnsavedWork;
+end;
+
+function TPrefsForm.HasUnsavedWork: boolean;
+begin
+   Result := FDirty or (not SpecialCallTypedIsStored) or
+             ((fraMyParks <> nil) and fraMyParks.HasTyped);
+end;
+
+procedure TPrefsForm.ShowUnsavedWork;
+begin
    if btnApply <> nil then
       begin
-      btnApply.Enabled := FDirty;
+      btnApply.Enabled := HasUnsavedWork;
       end;
 end;
 
@@ -4157,6 +4231,9 @@ const
      operator who learned these names in English still finds them under a
      translation.  DTR and RTS are signal names and are never translated. *)
    RADIO_EDITOR_SEARCH_WORDS = 'Poll this radio poll rate keyer port DTR RTS';
+   (* The special calls list, beside its caption: the names of the two windows
+     that mark the calls. *)
+   SPECIAL_CALLS_SEARCH_WORDS = 'BAND MAP SPECIAL CALLS DX cluster';
 
 function TPrefsForm.SelectPage(const aTag: NativeInt): boolean;
 var
@@ -4318,14 +4395,15 @@ begin
    total := total + BuildPlacedSection(NAV_CONTESTRULES, SPrefsNavContestRules);
    total := total + BuildPlacedSection(NAV_LOGDISPLAY, SPrefsNavLogDisplay);
    total := total + BuildPlacedSection(NAV_FILES, SPrefsNavFilesAndUpdates);
-   (* The Band Map window page is the placed rows and then the special calls
-     list, which is not a setting row (a list), so the page is built here
-     rather than by BuildPlacedSection. *)
-   box := NewGeneratedPage(NAV_BANDMAPWINDOW, SPrefsNavBandMapWindow);
-   boxY := GENERATED_PAGE_FIRST_ROW;
-   total := total + AddPlacedRows(box, NAV_BANDMAPWINDOW, boxY);
-   AddSpecialCallsEditor(box, boxY);
+   total := total + BuildPlacedSection(NAV_BANDMAPWINDOW, SPrefsNavBandMapWindow);
    total := total + BuildPlacedSection(NAV_CLUSTERSPOTS, SPrefsNavClusterSpots);
+   (* The special calls page is the list and then its placed row. The list is
+     not a setting row, so the page is built here rather than by
+     BuildPlacedSection. *)
+   box := NewGeneratedPage(NAV_SPECIALCALLS, SSpecialCallsHeading);
+   boxY := GENERATED_PAGE_FIRST_ROW;
+   AddSpecialCallsEditor(box, boxY);
+   total := total + AddPlacedRows(box, NAV_SPECIALCALLS, boxY);
 
    total := total + BuildPlacedBlock(layBandMap,  chkSwapPacketSpotRadios, NAV_BANDMAP,  host);
    total := total + BuildPlacedBlock(layHardware, lblYCCCInfo,             NAV_HARDWARE, host);
@@ -5181,7 +5259,7 @@ begin
    Result := AddSettingRows(aParent, rows, aY);
 end;
 
-(* THE SPECIAL CALLS EDITOR, under the Band Map window page's rows (2026-12-20).
+(* THE SPECIAL CALLS EDITOR, at the top of DX Cluster > Special calls (2026-12-20).
 
   CALL AND NOTE BOXES OVER A LIST THAT IS NEVER TYPED IN. The first version was
   edited in the grid's own cells, and the list sorts itself as it is stored, so
@@ -5231,9 +5309,7 @@ var
    end;
 
 begin
-   (* The page's "Special calls" heading is the placement group's (the
-     BONUS STATIONS row above): this block continues under it. *)
-   Inc(aY, 6);
+   (* The heading is the page's own title. *)
    caption := NewLabel(SSpecialCallsNote, 16, aY, GRID_W);
    Inc(aY, caption.Height + 8);
 
@@ -5309,7 +5385,34 @@ end;
 (* Apply is offered while an entry is typed and not added, since it adds it. *)
 procedure TPrefsForm.SpecialCallBoxChanged(Sender: TObject);
 begin
-   btnApply.Enabled := FDirty or (not SpecialCallTypedIsStored);
+   ShowUnsavedWork;
+end;
+
+(* THE BOXES HOLD WHAT THE PROGRAM PUT THERE: a chosen row, or nothing. *)
+function TPrefsForm.SpecialCallBoxesAreUntouched: boolean;
+begin
+   Result := (Trim(UTF8Decode(FSpecialCallBox.Text)) = FSpecialCallChosen) and
+             (Trim(UTF8Decode(FSpecialNoteBox.Text)) = FSpecialNoteChosen);
+end;
+
+(* THE LIST CHANGED, here or by a right-click on a spot. Boxes that only show a
+  row whose call has just been removed are emptied; what the operator typed is
+  his and stays. Safe to run inside this page's own Add and Remove, which set
+  the boxes again after it. *)
+procedure TPrefsForm.SpecialCallsChanged(Sender: TObject);
+begin
+   if FSpecialGrid = nil then
+      begin
+      Exit;
+      end;
+   if (FSpecialCallChosen <> '') and SpecialCallBoxesAreUntouched and
+      (not SpecialCallList.Contains(FSpecialCallChosen)) then
+      begin
+      FillSpecialCallBoxes('', '');
+      end;
+   LoadSpecialCallRows;
+   (* A call typed here may be listed now, or no longer. *)
+   ShowUnsavedWork;
 end;
 
 (* The grid from the list as it stands now, one row per entry, with the cursor
@@ -5379,7 +5482,7 @@ begin
       begin
       Exit;
       end;
-   if (call = FSpecialCallChosen) and (note = FSpecialNoteChosen) then
+   if SpecialCallBoxesAreUntouched then
       begin
       Exit;
       end;
@@ -5498,8 +5601,8 @@ begin
       begin
       FSpecialMessage.Caption := LclText(SSpecialCallNotSaved);
       end;
+   (* The rows were read again by SpecialCallsChanged. *)
    FillSpecialCallBoxes('', '');
-   LoadSpecialCallRows;
    SpotsList.RequestRepaint;
 end;
 
@@ -6239,6 +6342,13 @@ begin
    // --- layHardware ---
    AddHandWiredToSearchIndex(aN, 'YCCC SO2R ENABLE',                  chkYCCCSO2R);
 
+   // --- DX Cluster > Special calls ---
+   (* A LIST, NOT A SETTING, so nothing indexed it: "special" offered the
+     colour and the bonus switch and not the list itself (NY4I, 2026-12-21).
+     The hit lands in the Call box, where the next call is typed. *)
+   AddStoreBackedToSearchIndex(aN, FSpecialCallBox, SSpecialCallsHeading,
+                               SPECIAL_CALLS_SEARCH_WORDS);
+
    // --- layKeyers ---
    (* THE KEYER LIBRARY IS A LIST, NOT A SETTING, so nothing indexed it and
      "winkey" found nothing (issue 264).  One row for the list, answering to
@@ -6645,6 +6755,33 @@ begin
                          [aControl.Name, aControl.Top, pos,
                           sc.VertScrollBar.Position, p.Height]);
             end;
+         Exit;
+         end;
+      p := p.Parent;
+      end;
+end;
+
+(* THE PAGE FOLLOWS THE FOCUS. The LCL does not scroll a TScrollBox to the
+  control Tab reaches, so on a page taller than the window the focus went out
+  of sight (Main Callsign, GUI test 2026-12-21). Every page, not that field.
+  NOT WHILE A MOUSE BUTTON IS DOWN: a control that is clicked is on screen, and
+  moving the page under the pointer would put the click on another one. *)
+procedure TPrefsForm.ActiveControlMoved(Sender: TObject; LastControl: TControl);
+var
+   focused, p: TWinControl;
+begin
+   focused := Screen.ActiveControl;
+   if (focused = nil) or (not layContent.IsParentOf(focused)) or
+      (GetKeyState(VK_LBUTTON) < 0) then
+      begin
+      Exit;
+      end;
+   p := focused.Parent;
+   while (p <> nil) and (p <> layContent) do
+      begin
+      if p is TScrollBox then
+         begin
+         TScrollBox(p).ScrollInView(focused);
          Exit;
          end;
       p := p.Parent;
@@ -7781,6 +7918,8 @@ begin
       TNavNode(navCluster).Tag := 3;
       navClusterSpots := tvNav.Items.AddChild(navCluster, SPrefsNavClusterSpots);
       TNavNode(navClusterSpots).Tag := NAV_CLUSTERSPOTS;
+      navSpecialCalls := tvNav.Items.AddChild(navCluster, SSpecialCallsHeading);
+      TNavNode(navSpecialCalls).Tag := NAV_SPECIALCALLS;
       navOperating := tvNav.Items.Add(nil, SPrefsNavOperating);
       TNavNode(navOperating).Tag := 21;
       navBandMap := tvNav.Items.AddChild(navOperating, SPrefsNavBandMap);
@@ -8023,7 +8162,7 @@ begin
       MakeStationField('MY FD CLASS',     edtMyFDClass),
       MakeStationField('MY FOC NUMBER',   edtMyFOCNumber),
       MakeStationField('MY IOTA',         edtMyIOTA),
-      MakeStationField('MY PARK',         edtMyPark),
+      MakeStationField('MY PARK',         fraMyParks.edtPark, fraMyParks),
       MakeStationField('MY LICENSE YEAR', edtMyLicenseYear),
       MakeStationField('MY PREFECTURE',   edtMyPrefecture),
       MakeStationField('MY POWER CLASS',  edtMyPowerClass),
@@ -8032,10 +8171,51 @@ begin
 end;
 
 function TPrefsForm.MakeStationField(const aCommand: string;
-                                     const aEdit: TEdit): TStationField;
+                                     const aEdit: TEdit;
+                                     const aParks: TfraParkList): TStationField;
 begin
    Result.Command := aCommand;
    Result.Edit    := aEdit;
+   Result.Parks   := aParks;
+end;
+
+function TPrefsForm.StationFieldText(const aField: TStationField): string;
+begin
+   if aField.Parks <> nil then
+      begin
+      Result := aField.Parks.ValueToStore;
+      end
+   else
+      begin
+      Result := Trim(aField.Edit.Text);
+      end;
+end;
+
+(* ALWAYS INSIDE BeginLoading/EndLoading: the program filling a field is no
+  edit. *)
+procedure TPrefsForm.SetStationFieldText(const aField: TStationField;
+                                         const aText: string);
+begin
+   if aField.Parks <> nil then
+      begin
+      (* A stored piece that is no park stays in the box, marked, where it can
+        be corrected or deleted, as a bad value in any other field does. *)
+      aField.Parks.SetParkList(aText, True);
+      FParksShown := aField.Parks.ValueToStore;
+      end
+   else
+      begin
+      aField.Edit.Text := LclText(aText);
+      end;
+end;
+
+procedure TPrefsForm.FitMyParks;
+const
+   (* Three rows of matches keep the whole list, and the reason a save was
+     refused beside it, in the page as it opens. The rows scroll. *)
+   MATCH_ROWS = 3;
+begin
+   pnlMyParks.Height := fraMyParks.HeightForMatchRows(MATCH_ROWS);
 end;
 
 (* THE STATION FIELDS ARE CHECKED INLINE (NY4I, 2026-11-16).
@@ -8089,8 +8269,16 @@ procedure TPrefsForm.WireStationFieldEvents;
 var
    f: TStationField;
 begin
+   fraMyParks.OnParksChanged := StationParksEdited;
+   fraMyParks.OnBoxChanged   := StationParksEdited;
    for f in StationFields do
       begin
+      (* The park list's box is a search box with handlers of its own; its
+        text is no value to judge when focus leaves it. *)
+      if f.Parks <> nil then
+         begin
+         Continue;
+         end;
       f.Edit.OnExit   := StationFieldExit;
       f.Edit.OnEnter  := StationFieldEnter;
       f.Edit.OnChange := StationFieldChange;
@@ -8102,7 +8290,7 @@ var
    text: string;
 begin
    Result := '';
-   text := Trim(aField.Edit.Text);
+   text := StationFieldText(aField);
    if LoadedValueIs(aField.Command, text) then
       begin
       if UnicodeSameText(aField.Command, 'MY ZONE') and (not Settings.My.ZoneWasSet) then
@@ -8176,6 +8364,10 @@ begin
       end;
 
    caption := aFields[shown].Command;
+   if aFields[shown].Parks <> nil then
+      begin
+      caption := Trim(UTF8Decode(aFields[shown].Parks.lblParks.Caption));
+      end;
    parent := aFields[shown].Edit.Parent;
    for i := 0 to parent.ControlCount - 1 do
       begin
@@ -8220,9 +8412,24 @@ function TPrefsForm.StationPageReadyToSave: boolean;
 var
    fields: TArray<TStationField>;
    first: integer;
+   parks: integer;
+   typedIsTaken: boolean;
 begin
+   (* A PARK TYPED AND NOT ADDED IS ADDED; what cannot be stays in the box and
+     refuses the save, in the list's own words. *)
+   typedIsTaken := fraMyParks.CommitTyped;
+
    fields := StationFields;
    first := CheckAllStationFields(fields);
+   if not typedIsTaken then
+      begin
+      parks := StationFieldIndex(fields, fraMyParks.edtPark);
+      SetStationProblem(fields, parks, UTF8Decode(fraMyParks.lblStatus.Caption));
+      if (first < 0) or (parks < first) then
+         begin
+         first := parks;
+         end;
+      end;
    ShowStationProblem(fields, first, first >= 0);
    Result := first < 0;
    if not Result then
@@ -8400,6 +8607,31 @@ begin
       end;
    SetStationProblem(fields, i, '');
    ShowStationProblem(fields, -1, False);
+end;
+
+(* THE PARK LIST, OR WHAT IS TYPED IN ITS BOX, CHANGED. Dirty only when the
+  value did: the same events come when POTA's list arrives and the names are
+  known, and a search is not an edit (it is offered to Save by
+  HasUnsavedWork). *)
+procedure TPrefsForm.StationParksEdited(Sender: TObject);
+var
+   fields: TArray<TStationField>;
+   i: integer;
+begin
+   if Loading then
+      begin
+      Exit;
+      end;
+   if fraMyParks.ValueToStore <> FParksShown then
+      begin
+      FParksShown := fraMyParks.ValueToStore;
+      MarkDirty(Sender);
+      end;
+   fields := StationFields;
+   i := StationFieldIndex(fields, fraMyParks.edtPark);
+   SetStationProblem(fields, i, StationFieldProblemOf(fields[i]));
+   ShowStationProblem(fields, -1, False);
+   ShowUnsavedWork;
 end;
 
 
@@ -8670,9 +8902,9 @@ begin
    //
    // It was bound both ways: this binding wrote CONNECTION COMMAND to tr4w.ini,
    // while the control's OnChange captured the same text into the selected
-   // cluster. Only one of them was ever read -- ApplyActiveCluster assigns
-   // ConnectionCommand from the cluster definition at startup, after the config
-   // files -- so the ini write was noise that looked authoritative to anyone who
+   // cluster. Only one of them was ever read -- a connect sends the command in
+   // the definition of the cluster it dials (uTelnet.ChooseSessionCluster) --
+   // so the ini write was noise that looked authoritative to anyone who
    // opened the file, and an edit made here appeared to save to a setting that
    // could never win.
    //
@@ -8715,8 +8947,7 @@ end;
   A control that edits what a real config command sets wears that command's
   help, so the text is shared rather than written twice: the log level, the
   continent, the HamLib flags, speed sync, the cluster's server and
-  after-connect command (ApplyActiveCluster writes both into the program's
-  cluster settings), and the UDP flags.  The rest are PREFERENCES pseudo
+  after-connect command, and the UDP flags.  The rest are PREFERENCES pseudo
   commands, help_en.po entries the setup wizard shares where it edits the same
   thing.  edtSearch has none: its TextHint is its help. *)
 procedure TPrefsForm.ApplyUnboundFieldHelp;
@@ -10772,7 +11003,7 @@ begin
          begin
          text := FStationShown.Take(Settings, fact, text);
          end;
-      f.Edit.Text := LclText(text);
+      SetStationFieldText(f, text);
       end;
    ShowStationContestNote;
 
@@ -10806,7 +11037,8 @@ function ShownLicenseYear(const aYear: string): string; forward;
 
 procedure ReloadPreferencesStationPage;
 begin
-   if (gPrefsForm = nil) or gPrefsForm.Dirty then
+   (* A park typed and not added is the operator's too. *)
+   if (gPrefsForm = nil) or gPrefsForm.Dirty or gPrefsForm.fraMyParks.HasTyped then
       begin
       Exit;
       end;
@@ -10877,11 +11109,11 @@ begin
          begin
          if Settings.StationFactOfCommand(f.Command, fact) then
             begin
-            typed := Trim(f.Edit.Text);
+            typed := StationFieldText(f);
             inForce := FStationShown.Take(Settings, fact, typed);
             if inForce <> typed then
                begin
-               f.Edit.Text := LclText(inForce);
+               SetStationFieldText(f, inForce);
                end;
             end;
          end;
@@ -11210,7 +11442,7 @@ begin
          if (FStationShown <> nil) and
             Settings.StationFactOfCommand(f.Command, fact) then
             begin
-            if not FStationShown.WritesStation(fact, f.Edit.Text) then
+            if not FStationShown.WritesStation(fact, StationFieldText(f)) then
                begin
                Continue;
                end;
@@ -11219,9 +11451,9 @@ begin
                Include(shownChanged, fact);
                end;
             end;
-         if not ApplyIfChanged(f.Command, Trim(f.Edit.Text)) then
+         if not ApplyIfChanged(f.Command, StationFieldText(f)) then
             begin
-            bad := bad + ' ' + f.Command + ' = "' + Trim(f.Edit.Text) + '"';
+            bad := bad + ' ' + f.Command + ' = "' + StationFieldText(f) + '"';
             Result := False;
             end;
          end;
@@ -12233,6 +12465,8 @@ end;
 
 procedure TPrefsForm.FormShow(Sender: TObject);
 begin
+   (* Measured again with a window behind it, as New Contest does. *)
+   FitMyParks;
 
    // A FRESH SEARCH BOX ON EVERY OPENING.  This form is a cached singleton
    // shown modeless (ShowPreferences reuses gPrefsForm), so everything about it
@@ -12276,6 +12510,7 @@ begin
       finally
          EndLoading;
       end;
+      ShowUnsavedWork;
       end;
 
    (* EVERY STATION FIELD JUDGED ON EACH OPENING, so a bad stored value is
@@ -12313,8 +12548,8 @@ begin
      than being silently kept OR silently thrown away -- the one question
      every editing dialog asks (uLCLFormHelpers.MayCloseWithChanges). Cancel
      in it, or a save that fails, keeps the window open. A special call typed
-     and not added yet is unsaved work too. *)
-   if not MayCloseWithChanges(FDirty or (not SpecialCallTypedIsStored), LclText(TC_PREFS_UNSAVEDTITLE),
+     and not added yet is unsaved work too, and so is a park. *)
+   if not MayCloseWithChanges(HasUnsavedWork, LclText(TC_PREFS_UNSAVEDTITLE),
                               SaveBeforeClosing, DiscardChanges) then
       begin
       Action := caNone;

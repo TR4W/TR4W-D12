@@ -8,6 +8,7 @@ from pywinauto.timings import wait_until
 
 from contest_forms import choose_contest, set_field, dismiss_grid_prompt
 from session import capture, close_normally
+from contest_logs import logs_in
 
 
 def inspect(app, startup, output, journal):
@@ -160,7 +161,7 @@ def check(app, startup, root, run_name, output, journal, phase):
    dismiss_grid_prompt(app, journal)
    capture(main, output / (slug + "-created.png"))
    close_normally(app, main, journal)
-   databases = list((root / "runs" / run_name).glob("*.db"))
+   databases = list(logs_in(root / "runs" / run_name, "*.db"))
    if len(databases) != 1:
       raise AssertionError("Florida database is not unique")
    with closing(sqlite3.connect(databases[0].resolve().as_uri() + "?mode=ro", uri=True)) as connection:

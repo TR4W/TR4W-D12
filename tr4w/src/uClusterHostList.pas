@@ -75,6 +75,15 @@ function BuildClusterHostEntries(const aServers, aNames: array of string;
 function FindClusterEntry(const aEntries: array of string; const aText: string;
                           const aPreferName: string): integer;
 
+(* WHICH DEFINED CLUSTER A DROP-DOWN TEXT MEANS: an index into aServers and
+  aNames, or -1 for an address no definition has (one typed by hand).  The
+  connect path asks this so that the call, the password and the command are the
+  chosen cluster's own (NY4I, 2026-12-21: they were the active cluster's,
+  whatever the drop-down said).  Two logins on one node are told apart by name;
+  a bare address they share is aActiveName's. *)
+function ClusterForEntry(const aServers, aNames: array of string;
+                         const aChosen, aActiveName: string): integer;
+
 type
    TClusterSelectionKind = (
       cskNothing,       (* nothing to select: no choice and no current server *)
@@ -294,6 +303,20 @@ begin
          end;
       end;
    Result := firstSame;
+end;
+
+function ClusterForEntry(const aServers, aNames: array of string;
+                         const aChosen, aActiveName: string): integer;
+var
+   entries: TClusterHostEntries;
+   i: integer;
+begin
+   SetLength(entries, Length(aServers));
+   for i := 0 to High(aServers) do
+      begin
+      entries[i] := ClusterEntryText(aServers[i], aNames[i]);
+      end;
+   Result := FindClusterEntry(entries, aChosen, aActiveName);
 end;
 
 function DecideClusterSelection(const aEntries: array of string;

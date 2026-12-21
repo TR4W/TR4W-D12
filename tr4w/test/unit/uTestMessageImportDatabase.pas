@@ -786,7 +786,7 @@ begin
    end;
    current := dir + 'current.db';
 
-   list := ListPriorMessageLogs(dir, current, ContestHandleOf(CQWPXCW), 'NY4I');
+   list := ListPriorMessageLogs([dir], current, ContestHandleOf(CQWPXCW), 'NY4I');
    try
       names := '';
       for i := 0 to list.Count - 1 do

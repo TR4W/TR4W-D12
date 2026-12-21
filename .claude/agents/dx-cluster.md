@@ -223,6 +223,19 @@ You own how spots reach TR4W and how they are shown.
   text. A connect failure's reason travels on the `cekClosed` event (it was queued as
   `''`) and is logged before the `cekConnectFailed` line.
 
+- **THE LOGIN IS THE DIALLED CLUSTER'S, NEVER THE ACTIVE ONE'S** (2026-12-21):
+  `ChooseSessionCluster`, called by `StartTelnetConnect` for every attempt, copies the
+  definition the combo text names (`ClusterForEntry`) into `GSessionCluster`; the login call,
+  password and command are read only from there. The globals that held the active cluster's are
+  gone, because a switch in the drop-down sent one node's password to another. An address with
+  no definition gets the station call and nothing else. "Active" only decides what the
+  drop-down starts on.
+- **`Disconnect` EMPTIES THE HANDLER'S INPUT BUFFER AND `FLastPending`** (2026-12-21), after the
+  reader is joined. The handler outlives the link and Indy calls a CLOSED link connected while
+  its buffer holds a byte, so an unread `login: ` made every later connect fail with "Already
+  connected"; a kept `FLastPending` hid the next session's identical prompt. Pinned by
+  `uTestDXClusterClient.Test_ReconnectAfterAnUnansweredPrompt`.
+
 - **THE COMMANDS MENU IS REBUILT ON EVERY CLICK OF COMMANDS** (issue 404;
   `BuildClusterCommandsMenu`). The file is `cluster_commands.txt` (lower case: the old
   upper-case name never resolved on a case-sensitive file system). Lookup is
@@ -250,7 +263,9 @@ You own how spots reach TR4W and how they are shown.
   polygon star, in the band map AND the DX cluster console. The leaf is `uSpecialCalls`
   (match, parse, readable-text-by-luminance, star points; pins `uTestSpecialCalls`); the
   program's half is `uSpecialCallStatus` (`SpotIsSpecial`, `ToggleSpecialCall`,
-  `PutSpecialCall`, `RemoveSpecialCall`, `PaintSpecialCall`). **The Preferences list is never
+  `PutSpecialCall`, `RemoveSpecialCall`, `PaintSpecialCall`). The three doors that change
+  the list tell `AddSpecialCallsObserver`'s observers once each, from `KeepList`. **The Preferences list (DX Cluster >
+  Special calls, `NAV_SPECIALCALLS`; indexed for search by hand, being a list) is never
   edited in its cells**: it sorts itself as it is stored, so an open cell editor ended up over
   another station's row, overwrote it, and raised `EGridException` (GUI test, 2026-12-20). Call
   and Note boxes feed it instead. **Matching is on the base call**
@@ -272,7 +287,10 @@ You own how spots reach TR4W and how they are shown.
   `BonusPoints` pays rise if this contact were logged", so every scope, `CreditsBonusMode` and
   `CountsTowardBonus` apply with no second copy of the rule. Its answers are cached by
   call|band|mode in `uSpecialCallStatus` and dropped by `UpdateSpotsMultiplierStatus`. Main
-  thread only; never asked from the radio poll scans. **OPEN, NY4I'S CALL:** special calls
+  thread only; never asked from the radio poll scans. **The note** is a tooltip in both windows
+  (`ShowSpecialCallNote`, from OnMouseMove) and a disabled first line in both right-click menus
+  (`SpecialCallMenuInfo`). In the console the star stands in the blanks after the call, so the
+  columns after it do not move; a call too long for the band map's field has no star. **OPEN, NY4I'S CALL:** special calls
   do NOT bypass BAND MAP MULTS ONLY or the dupe filter -- a special call that is a dupe is
   hidden when dupes are.
 

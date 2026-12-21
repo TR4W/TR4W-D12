@@ -10,6 +10,7 @@ from evidence import StepLog, preserve_build
 from session import capture, close_normally, describe_windows, launch
 from qso_entry import log_without_cw
 from contest_forms import choose_contest, set_field, dismiss_grid_prompt
+from contest_logs import logs_in
 
 
 def run(root, run_name, phase):
@@ -35,6 +36,10 @@ def run(root, run_name, phase):
       # Issue 398, the park list; launches itself (bench_parks398.py).
       from bench_parks398 import run as run_parks
       return run_parks(root, run_name, output, journal, phase)
+   if phase.startswith("bench-myparks-"):
+      # MY PARK's list in Preferences > Station; launches itself (bench_prefs_parks.py).
+      from bench_prefs_parks import run as run_myparks
+      return run_myparks(root, run_name, output, journal, phase)
    if phase.startswith("bench-special-"):
       # Special calls with a 127.0.0.1 mock cluster; launches itself (bench_specialcalls.py).
       from bench_specialcalls import run as run_special
@@ -78,8 +83,8 @@ def run(root, run_name, phase):
       return check_wizard(root, run_name, output, journal, phase)
    database = ""
    any_log = ("bench-export-year", "bench-export-zone", "bench-yearsent-check", "bench-enter")
-   if phase.startswith(("bench-prefs", "bench-switch", "bench-export", "bench-messages", "bench-tools", "bench-import", "bench-search", "bench-k4", "bench-tailcat", "bench-yearsent-check", "bench-pending", "bench-enter")):
-      databases = list((root / "runs" / run_name).glob("*.db" if phase.startswith(any_log) else "CWOPEN*.db"))
+   if phase.startswith(("bench-prefs", "bench-switch", "bench-export", "bench-messages", "bench-tools", "bench-import", "bench-search", "bench-move", "bench-k4", "bench-tailcat", "bench-yearsent-check", "bench-pending", "bench-enter")):
+      databases = logs_in(root / "runs" / run_name, "*.db" if phase.startswith(any_log) else "CWOPEN*.db")
       if len(databases) != 1:
          raise RuntimeError("Preferences batch requires exactly one CW Open fixture")
       database = databases[0].name
@@ -90,7 +95,7 @@ def run(root, run_name, phase):
    state = root / "runs" / run_name / "bench-workflow.json"
    state.write_text(json.dumps({"pid": app.process}), encoding="utf-8")
    try:
-      if phase.startswith(("bench-prefs", "bench-switch", "bench-export", "bench-messages", "bench-tools", "bench-import", "bench-search", "bench-k4", "bench-tailcat", "bench-yearsent-check", "bench-pending", "bench-enter")):
+      if phase.startswith(("bench-prefs", "bench-switch", "bench-export", "bench-messages", "bench-tools", "bench-import", "bench-search", "bench-move", "bench-k4", "bench-tailcat", "bench-yearsent-check", "bench-pending", "bench-enter")):
          from bench_preferences import check, verify_storage
          main = app.window(title_re=r"TR4W v.*" if phase.startswith(any_log) else r"TR4W v.*CWOPEN.*")
          main.wait("visible enabled", timeout=30)
@@ -112,6 +117,9 @@ def run(root, run_name, phase):
          elif phase.startswith("bench-search"):
             from bench_search import check as check_search
             result = check_search(app, main, root, run_name, output, journal)
+         elif phase.startswith("bench-move"):
+            from bench_move_logs import check as check_move
+            result = check_move(app, main, root, run_name, output, journal)
          elif phase.startswith("bench-import"):
             from bench_import import check as check_import
             result = check_import(app, main, root, run_name, output, journal)
@@ -246,7 +254,7 @@ def run(root, run_name, phase):
       describe_windows(app, output)
       close_normally(app, main, journal)
       from fixture_data import log_state
-      databases = list((root / "runs" / run_name).glob("CWOPEN*.db"))
+      databases = list(logs_in(root / "runs" / run_name, "CWOPEN*.db"))
       if len(databases) != 1 or log_state(databases[0])["qso_count"] != 3:
          raise AssertionError("Seed log did not preserve three contacts")
       return {"passed": True, "pid": app.process,

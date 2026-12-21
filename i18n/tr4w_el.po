@@ -15276,3 +15276,83 @@ msgstr "Αφαίρεση"
 #, fuzzy
 msgid "Part of a name, or US-1234, US-5678"
 msgstr "Μέρος ενός ονόματος, ή US-1234, US-5678"
+
+#: uappstrings.sspecialcallmenuinfo
+#, fuzzy
+msgid "Special call: %s"
+msgstr "Ειδική κλήση: %s"
+
+#: uappstrings.sbandmaphiddenoff
+#, fuzzy
+msgid "Spots hidden: %0:d (%1:s is turned off)"
+msgstr "Κρυμμένα spots: %0:d (%1:s είναι απενεργοποιημένο)"
+
+#: uappstrings.sbandmaphiddenon
+#, fuzzy
+msgid "Spots hidden: %0:d (%1:s is turned on)"
+msgstr "Κρυμμένα spots: %0:d (%1:s είναι ενεργοποιημένο)"
+
+#: uappstrings.sbandmaptooold
+#, fuzzy
+msgid "Spots not shown: %0:d (older than %1:d minutes, %2:s)"
+msgstr "Spots που δεν εμφανίζονται: %0:d (παλαιότερα από %1:d λεπτά, %2:s)"
+
+#: uappstrings.seditqsoparksworked
+#, fuzzy
+msgid "Parks worked"
+msgstr "Πάρκα ανταποκριτή"
+
+#: uappstrings.sreceivedparkstoomany
+#, fuzzy
+msgid "Too many parks for one contact."
+msgstr "Πάρα πολλά πάρκα για μια επαφή."
+
+#: uappstrings.smenumoveolderlogs
+#, fuzzy
+msgid "Move Older Logs..."
+msgstr "Μετακίνηση παλαιότερων καταγραφών..."
+
+#: uappstrings.smovelogsbutton
+#, fuzzy
+msgid "Move"
+msgstr "Μετακίνηση"
+
+#: uappstrings.smovelogsdone
+#, fuzzy
+msgid "Contest logs moved: %d. Not moved because of an error: %d."
+msgstr "Αρχεία διαγωνισμών που μετακινήθηκαν: %d. Δεν μετακινήθηκαν λόγω σφάλματος: %d."
+
+#: uappstrings.smovelogsintro
+#, fuzzy
+msgid "These contest logs will be moved to %s. No file is replaced. Exports and reports stay where they are."
+msgstr "Αυτά τα αρχεία καταγραφής διαγωνισμών θα μετακινηθούν σε %s. Κανένα αρχείο δεν αντικαθίσταται. Οι εξαγωγές και οι αναφορές μένουν εκεί που είναι."
+
+#: uappstrings.smovelogsinuse
+#, fuzzy
+msgid "in use, or not closed properly. Open it once in TR4W, then close it."
+msgstr "σε χρήση ή μη κλεισμένο σωστά. Άνοιξέ το μια φορά στο TR4W και μετά κλείστο."
+
+#: uappstrings.smovelogsnametaken
+#, fuzzy
+msgid "a log of that name is already there"
+msgstr "ένα αρχείο καταγραφής αυτού του ονόματος είναι ήδη εκεί"
+
+#: uappstrings.smovelogsnone
+#, fuzzy
+msgid "There are no older contest logs to move."
+msgstr "Δεν υπάρχουν παλαιότερα αρχεία αγώνων για μετακίνηση."
+
+#: uappstrings.smovelogsnotmoved
+#, fuzzy
+msgid "Not moved:"
+msgstr "Δεν μετακινήθηκαν:"
+
+#: uappstrings.smovelogsopenhere
+#, fuzzy
+msgid "this log is open"
+msgstr "Αυτό το ημερολόγιο είναι ανοιχτό"
+
+#: uappstrings.smovelogstitle
+#, fuzzy
+msgid "Move older contest logs"
+msgstr "Μετακίνηση παλαιότερων αρχείων καταγραφής διαγωνισμών"

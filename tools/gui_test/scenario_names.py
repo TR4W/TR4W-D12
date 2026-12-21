@@ -22,12 +22,15 @@ SCENARIOS = (
    "bench-editqso475",
    # Issue 398: the activator's park list in New Contest (bench_parks398.py).
    "bench-parks-list", "bench-parks-create", "bench-parks-nolist", "bench-parks-prefill",
+   # The same list as MY PARK in Preferences > Station (bench_prefs_parks.py).
+   "bench-myparks-look", "bench-myparks-edit", "bench-myparks-stored", "bench-myparks-nolist",
    # Special calls: Preferences list, band map, cluster console (bench_specialcalls.py).
-   "bench-special-light", "bench-special-dark", "bench-special-leftover",
+   "bench-special-light", "bench-special-dark", "bench-special-leftover", "bench-special-follow",
    "bench-fldigi-rx",
    "bench-search-regression", "bench-locked-regression",
    "bench-switch-regression",
    "bench-import-regression",
+   "bench-move-logs",
    "bench-tools-inspect",
    "bench-tools-dialogs-inspect",
    "bench-messages-regression",

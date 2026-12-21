@@ -43,6 +43,7 @@ type
       procedure TestNothingChosenSelectsTheCurrentServer;
       procedure TestConnectedToSomethingElseDoesNotKeepAnotherAddress;
       procedure TestNoCurrentServerAndNoChoiceSelectsNothing;
+      procedure TestTheChosenEntryDecidesTheLogin;
    public
       procedure RunAllTests; override;
    end;
@@ -325,6 +326,26 @@ begin
              'no choice and no current server leaves the combo alone');
 end;
 
+procedure TClusterHostListTests.TestTheChosenEntryDecidesTheLogin;
+const
+   SERVERS: array[0..3] of string = ('one.example.com:7300', '127.0.0.1:7373',
+                                     'two.example.com', 'one.example.com:7300');
+   NAMES: array[0..3] of string = ('One', 'Local', 'Two', 'One again');
+begin
+   BeginTest('TestTheChosenEntryDecidesTheLogin');
+   CheckEquals(1, ClusterForEntry(SERVERS, NAMES, '127.0.0.1:7373  Local', 'One'),
+               'the chosen cluster, not the active one');
+   CheckEquals(3, ClusterForEntry(SERVERS, NAMES, 'one.example.com:7300  One again', 'One'),
+               'two logins on one node are told apart by name');
+   CheckEquals(3, ClusterForEntry(SERVERS, NAMES, 'one.example.com:7300', 'One again'),
+               'a bare address they share is the active one''s');
+   CheckEquals(2, ClusterForEntry(SERVERS, NAMES, 'TWO.example.com:23', 'One'),
+               'a typed address with a definition is that cluster');
+   CheckEquals(-1, ClusterForEntry(SERVERS, NAMES, 'elsewhere.example.com:7300', 'One'),
+               'an address with no definition borrows nobody''s login');
+   CheckEquals(-1, ClusterForEntry([], [], 'one.example.com:7300', ''), 'no library');
+end;
+
 procedure TClusterHostListTests.RunAllTests;
 begin
    TestAddressIsTakenFromAnEntry;
@@ -346,6 +367,7 @@ begin
    TestNothingChosenSelectsTheCurrentServer;
    TestConnectedToSomethingElseDoesNotKeepAnotherAddress;
    TestNoCurrentServerAndNoChoiceSelectsNothing;
+   TestTheChosenEntryDecidesTheLogin;
 end;
 
 end.

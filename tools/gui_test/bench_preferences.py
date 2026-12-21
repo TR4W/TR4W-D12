@@ -10,6 +10,7 @@ from pywinauto.timings import wait_until, TimeoutError
 
 from session import capture, describe_windows
 from preferences_audit import focus_info
+from contest_logs import logs_in
 
 STATION_PATHS = {
    "DE ENABLE": ("settings", "Message", "DeEnable"),
@@ -50,7 +51,7 @@ def verify_storage(root, run_name, output, phase):
       (output / "stored-settings.json").write_text(json.dumps({"paths": STATION_PATHS,
          "values": values}, indent=3), encoding="utf-8")
       return
-   database = list((root / "runs" / run_name).glob("CWOPEN*.db"))
+   database = list(logs_in(root / "runs" / run_name, "CWOPEN*.db"))
    if len(database) != 1:
       raise RuntimeError("Storage check needs the one closed practice log")
    with closing(sqlite3.connect(database[0].resolve().as_uri() + "?mode=ro", uri=True)) as connection:

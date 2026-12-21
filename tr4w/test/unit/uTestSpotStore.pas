@@ -57,6 +57,8 @@ type
       procedure Test_UpdateDupeStatusMatchesCallBandMode;
       procedure Test_MutatorsRaiseTheRepaintToken;
       procedure Test_StepSpots_UsesTheMapsFiltersForTheBandAsked;
+      procedure Test_HiddenSpotsAreCountedByFilter;
+      procedure Test_TooOldSpotsAreCountedUntilASpotIsStored;
    public
       procedure RunAllTests; override;
    end;
@@ -576,6 +578,57 @@ begin
    end;
 end;
 
+procedure TSpotStoreTests.Test_HiddenSpotsAreCountedByFilter;
+var
+   idx: array of integer;
+   allBands, allModes, dupes: boolean;
+   n: integer;
+begin
+   BeginTest('a filter pass counts what each filter hid, for the empty map''s notice');
+   allBands := Settings.BandMap.AllBands;
+   allModes := Settings.BandMap.AllModes;
+   dupes    := Settings.BandMap.DupeDisplay;
+   try
+      Settings.BandMap.AllModes := True;
+      Settings.BandMap.DupeDisplay := True;
+      Settings.BandMap.AllBands := False;
+      Empty;
+      Put(BASE_FREQ, 'K1AAA', Band20);
+      Put(BASE_FREQ + 100, 'K1BBB', Band20);
+      SetLength(idx, SpotsList.Count + 1);
+      n := SpotsList.StepSpots(idx, Band40, CW, False);
+      CheckEquals(0, n, 'nothing passes on another band');
+      CheckEquals(2, SpotsList.Hidden[shBand], 'both hidden by the band');
+      CheckEquals(0, SpotsList.Hidden[shDigital], 'none by the digital filter');
+      Settings.BandMap.AllBands := True;
+      SpotsList.StepSpots(idx, Band40, CW, False);
+      CheckEquals(0, SpotsList.Hidden[shBand], 'the next pass counts afresh');
+   finally
+      Settings.BandMap.AllBands := allBands;
+      Settings.BandMap.AllModes := allModes;
+      Settings.BandMap.DupeDisplay := dupes;
+      Empty;
+   end;
+end;
+
+procedure TSpotStoreTests.Test_TooOldSpotsAreCountedUntilASpotIsStored;
+begin
+   BeginTest('SH/DX spots refused for age are counted until a spot is stored or the store is cleared');
+   Empty;
+   CheckEquals(0, SpotsList.TooOldCount, 'none after Clear');
+   SpotsList.MarkPainted;
+   SpotsList.NoteTooOld(15);
+   SpotsList.NoteTooOld(15);
+   CheckEquals(2, SpotsList.TooOldCount, 'two of one reply');
+   CheckEquals(15, SpotsList.TooOldMinutes, 'the decay time they were refused by');
+   CheckTrue(SpotsList.NeedsRepaint, 'the map is drawn again');
+   Put(BASE_FREQ, 'K1AAA', Band20);
+   CheckEquals(0, SpotsList.TooOldCount, 'a stored spot ends the notice');
+   SpotsList.NoteTooOld(15);
+   Empty;
+   CheckEquals(0, SpotsList.TooOldCount, 'Clear ends it too');
+end;
+
 procedure TSpotStoreTests.RunAllTests;
 var
    so2r: boolean;
@@ -616,6 +669,8 @@ begin
       Test_UpdateDupeStatusMatchesCallBandMode;
       Test_MutatorsRaiseTheRepaintToken;
       Test_StepSpots_UsesTheMapsFiltersForTheBandAsked;
+      Test_HiddenSpotsAreCountedByFilter;
+      Test_TooOldSpotsAreCountedUntilASpotIsStored;
    finally
       Empty;
       if so2r then

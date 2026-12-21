@@ -1422,9 +1422,8 @@ const
       'TELNET DEBUG',
 
       (* THE CLUSTER'S CONNECT STRING, owned by the cluster library in
-        settings\tr4w.json. uRadioConfigApply assigns ConnectionCommand from
-        the active cluster definition -- the row was a second writer of the
-        same global, and the one that could disagree. *)
+        settings\tr4w.json: each connect sends the command of the cluster it
+        dials (uTelnet.ChooseSessionCluster). *)
       'CONNECTION COMMAND',
 
       (* THE FREQUENCY POLL RATE, owned by the radio library since issue 235

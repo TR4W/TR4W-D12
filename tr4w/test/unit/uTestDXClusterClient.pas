@@ -42,11 +42,13 @@ type
       FScript:    TStringList;    // lines the server sends, in order
       FSplitLine: string;         // if set, sent in two halves with a gap
       FSecondHalf: TEvent;        // set by the test to release the second half
+      FPending:   TEvent;         // set when unterminated text was reported
       FLock:      TCriticalSection;
       FReceived:  TStringList;    // lines the client handed us (reader thread)
       FPort:      Word;
       procedure ServerExecute(AContext: TIdContext);
       procedure OnClusterLine(const Line: AnsiString);
+      procedure OnPending(const Line: AnsiString);
       function  StartServer: Word;
       procedure StopServer;
       function  WaitForLines(Count: Integer; TimeoutMs: Integer): Boolean;
@@ -56,6 +58,7 @@ type
       procedure Test_KnownSpotsArriveIntact;
       procedure Test_LineSplitAcrossSegments;
       procedure Test_ManySpotsKeepOrderAndCount;
+      procedure Test_ReconnectAfterAnUnansweredPrompt;
    public
       procedure RunAllTests; override;
    end;
@@ -189,6 +192,11 @@ begin
    finally
       FLock.Leave;
    end;
+end;
+
+procedure TDXClusterClientTests.OnPending(const Line: AnsiString);
+begin
+   FPending.SetEvent;
 end;
 
 function TDXClusterClientTests.ReceivedCount: Integer;
@@ -369,6 +377,42 @@ begin
    end;
 end;
 
+(* THE STUCK CLUSTER OF 2026-12-21: a node's prompt has no line ending, so its
+  bytes are still in Indy's buffer when the operator disconnects, and the next
+  connect on the same client was refused as "Already connected", for good. *)
+procedure TDXClusterClientTests.Test_ReconnectAfterAnUnansweredPrompt;
+var
+   client: TDXClusterClient;
+   port: Word;
+   i: integer;
+begin
+   BeginTest('a cluster can be connected again after a disconnect at an unterminated prompt');
+   FScript.Clear;
+   FSplitLine := 'login: login: ';   // the server sends the first half and holds the rest
+   FSecondHalf := TEvent.Create(nil, True, False, '');
+   FPending := TEvent.Create(nil, True, False, '');
+   client := TDXClusterClient.Create;
+   try
+      port := StartServer;
+      client.OnPendingText := OnPending;
+      for i := 1 to 3 do
+         begin
+         FPending.ResetEvent;
+         CheckTrue(client.Connect('127.0.0.1', port), 'connect ' + IntToStr(i));
+         CheckTrue(FPending.WaitFor(5000) = wrSignaled, 'the prompt arrived, unterminated');
+         client.Disconnect;
+         CheckFalse(client.IsConnected, 'disconnected');
+         end;
+   finally
+      FSecondHalf.SetEvent;
+      client.Free;
+      StopServer;
+      FreeAndNil(FSecondHalf);
+      FreeAndNil(FPending);
+      FSplitLine := '';
+   end;
+end;
+
 procedure TDXClusterClientTests.RunAllTests;
 begin
    FLock := TCriticalSection.Create;
@@ -378,6 +422,7 @@ begin
       Test_KnownSpotsArriveIntact;
       Test_LineSplitAcrossSegments;
       Test_ManySpotsKeepOrderAndCount;
+      Test_ReconnectAfterAnUnansweredPrompt;
    finally
       StopServer;
       FReceived.Free;

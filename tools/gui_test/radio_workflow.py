@@ -9,6 +9,7 @@ from pywinauto.controls.win32_controls import ComboBoxWrapper
 
 from session import capture, close_normally, describe_windows, launch
 from evidence import StepLog, preserve_build
+from contest_logs import logs_in
 
 
 def diagnose(root, run_name, output):
@@ -37,7 +38,7 @@ def step(root, run_name, phase):
    if phase == "radio-start":
       if state.exists():
          raise RuntimeError("Radio workflow already has an owned process record")
-      databases = list((root / "runs" / run_name).glob("*.db"))
+      databases = list(logs_in(root / "runs" / run_name, "*.db"))
       if len(databases) != 1:
          raise RuntimeError("Expected one isolated practice database")
       app = journal.perform("launch isolated application", lambda: launch(root, run_name, databases[0].name))

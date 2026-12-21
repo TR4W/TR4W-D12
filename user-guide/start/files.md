@@ -11,12 +11,23 @@ The **contest log** contains your contacts. The **diagnostic log**, `tr4w.log`, 
 | Station settings | `%APPDATA%\TR4W\settings\tr4w.json` | `working folder/settings/tr4w.json` | `~/Library/Application Support/TR4W/tr4w.json` | `~/.config/tr4w/tr4w.json` |
 | Diagnostic log | `%APPDATA%\TR4W\tr4w.log` | `working folder/tr4w.log` | `~/Library/Logs/TR4W/tr4w.log` | `~/.local/state/tr4w/tr4w.log` |
 | Default contest root | `%APPDATA%\TR4W\` | Working folder | `~/tr4w/` | `~/tr4w/` |
+| Contest logs | `databases` in the contest root | the same | the same | the same |
+| ADIF, Cabrillo and other exports | `exports` in the contest root | the same | the same | the same |
+| Reports | `reports` in the contest root | the same | the same | the same |
 | Shipped reference data | Working folder | Working folder | `TR4W.app/Contents/Resources/` | `/usr/share/tr4w/`, with fallback beside the binary |
 | Downloaded CTY/TRMASTER/POTA data | Settings directory | Settings directory | Settings directory | Settings directory |
 
 TR4W 5.1.0 also uses the per-user location when a Windows working folder elsewhere refuses writes. It reports the redirect at startup. If you launch from a custom shortcut, check its **Start in** folder and the reported paths.
 
 On Linux, `XDG_CONFIG_HOME` and `XDG_STATE_HOME` override the `.config` and `.local/state` bases. A `--settings <path>` launch option selects a different settings file and also relocates downloaded data beside that file. Opening a contest elsewhere does not imply that the station settings moved with it.
+
+## Where logs, exports and reports go
+
+A new contest's log goes in the **databases** folder of the contest root. An export goes in **exports** and a report in **reports**. TR4W makes each folder the first time it needs it.
+
+Nothing moves by itself. A log made by an earlier version stays in the contest root, is still listed in the Open window, and opens as before. Its new exports and reports go in the new folders. If you open a log from any other folder, its exports and reports are written beside it.
+
+To tidy up, choose **File → Move Older Logs...**. TR4W lists the logs it would move from the contest root to **databases**, and any it cannot move with the reason, and asks before it moves anything. It never replaces a file and never moves the open log or a log that was not closed properly. Old exports and reports are left where they are.
 
 Local log snapshots are stored in a **backup** subfolder of the writable settings directory. **BACKUP DESTINATION** adds an optional background copy. See [Back up your log](../log/backup.md). Passwords and API keys in the OS credential store are separate from the settings file.
 
@@ -38,9 +49,12 @@ These examples use `practice.db` as an illustrative contest filename. You can op
     ├── dom\                shipped domestic multiplier definitions
     ├── CTY.DAT              shipped fallback, if packaged
     ├── TRMASTER.DTA         shipped fallback, if packaged
-    ├── practice.db          contest database
-    ├── practice.db-wal      SQLite companion, when present
-    ├── practice.db-shm      SQLite companion, when present
+    ├── databases\
+    │   ├── practice.db      contest database
+    │   ├── practice.db-wal  SQLite companion, when present
+    │   └── practice.db-shm  SQLite companion, when present
+    ├── exports\             ADIF, Cabrillo and other exports
+    ├── reports\             reports
     └── tr4w.log             diagnostic log
     ```
 
@@ -48,9 +62,12 @@ These examples use `practice.db` as an illustrative contest filename. You can op
 
     ```text
     ~/tr4w/
-    ├── practice.db
-    ├── practice.db-wal      when present
-    └── practice.db-shm      when present
+    ├── databases/
+    │   ├── practice.db
+    │   ├── practice.db-wal  when present
+    │   └── practice.db-shm  when present
+    ├── exports/
+    └── reports/
     ~/Library/Application Support/TR4W/
     ├── tr4w.json
     ├── CTY.DAT
@@ -67,9 +84,12 @@ These examples use `practice.db` as an illustrative contest filename. You can op
 
     ```text
     ~/tr4w/
-    ├── practice.db
-    ├── practice.db-wal      when present
-    └── practice.db-shm      when present
+    ├── databases/
+    │   ├── practice.db
+    │   ├── practice.db-wal  when present
+    │   └── practice.db-shm  when present
+    ├── exports/
+    └── reports/
     ~/.config/tr4w/
     ├── tr4w.json
     ├── CTY.DAT
@@ -116,4 +136,4 @@ For data using the preferred-data resolver, the downloaded copy beside the activ
 For a live contest backup, use [TR4W's snapshot procedure](../log/backup.md). For an archive, close the application and preserve the contest files, relevant settings, and custom reference data.
 
 ??? info "Source check"
-    Paths and precedence: uAppPaths.pas (`tr4w/src/uAppPaths.pas`). DOM handling: `trdos/logdom.pas`. Export names: `trdos/postunit.pas` and the corpus README. The Linux installation document's older “beside the binary” contest location is superseded by `ContestDir`.
+    Paths and precedence: uAppPaths.pas (`tr4w/src/uAppPaths.pas`). DOM handling: `trdos/logdom.pas`. Export names: `trdos/postunit.pas` and the corpus README. The Linux installation document's older “beside the binary” contest location is superseded by `DatabasesDir`. Moving older logs: `src/domain/uLogMove.pas`.

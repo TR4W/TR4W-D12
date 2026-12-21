@@ -115,6 +115,7 @@ uses
      and read through its OWN bounds, replacing StrPCopy and
      PAnsiChar(@buf[0]). *)
    utils_text,
+  uAppPaths,         // LogOutputFilePath -- where the server's answer is saved
   MainUnit,
   uPostScoresForm,   // PostScoresShowStatus -- the window is an LCL form
   uCabrilloHeader,   // the Cabrillo header, from settings\tr4w.json
@@ -206,8 +207,9 @@ begin
 
            The path is built here, where it is used, rather than in a global
            that exists only to be set once. *)
-         if tOpenFileForWrite(h, CharBufferText(TR4W_LOG_PATH_NAME) +
-                                 'scoresserveranswer.html') then
+         if tOpenFileForWrite(h, LogOutputFilePath(wfReport,
+                                    CharBufferText(TR4W_LOG_PATH_NAME) +
+                                    'scoresserveranswer.html')) then
             begin
             sWriteFileFromString(h, UTF8Encode(post.Response));
             FileClose(h);   (* a FILE handle -- tOpenFileForWrite above *)

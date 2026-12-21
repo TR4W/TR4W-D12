@@ -485,13 +485,21 @@ type
   ours from aMyFacts[i].County, the worked station's from aWorkedCounty. The
   three arrays shrink in step and keep log order (a set is written where its
   first row was). A row with no set id, a set of one row, or a contest that
-  writes no county (POTA's n-fer is one record per park) is untouched, and
-  its extra is ''. aMyFacts and aSentExchanges must be as long as records. *)
+  writes no county is untouched, and its extra is ''. aMyFacts and
+  aSentExchanges must be as long as records.
+
+  AN OLD LOG'S PARKS (issue 399). Until 2026-12-21 a contact with a station in
+  several parks was a row per park, one set. Where aListsParks says the
+  record's contest has parks, such rows are one record too: the FIRST row, with
+  every row's parks in its list. Not across an X-QSO: a row that is one is
+  folded only into another, so nothing marked "do not count" joins a record
+  that counts. A row whose QTH is no park stays a record of its own. *)
 procedure MergeLinkedADIFContacts(var records: TContestExchangeArray;
                                   var aMyFacts: TQsoMyFactsArray;
                                   var aSentExchanges: TSentExchangeArray;
                                   const aSetIds: TSentExchangeArray;
                                   aMerges: TADIFRecordTest;
+                                  aListsParks: TADIFRecordTest;
                                   aWorkedCounty: TADIFRecordCounty;
                                   out aExtras: TADIFRecordExtras);
 
@@ -803,6 +811,8 @@ uses
    (* IsPOTAParkList, NormalizedPOTAParkList -- the one shape test for a park
       reference or a comma-separated list of them. *)
    uPOTAReference,
+   (* AddReceivedParksOf -- an old log's row per park made one record. *)
+   uReceivedParks,
    (* IsIOTAReference -- the one shape test for an IOTA reference. *)
    uStationFieldCheck,
    (* StateOfGrid -- the one grid-to-state table (issue 52). A leaf. *)
@@ -3517,6 +3527,7 @@ procedure MergeLinkedADIFContacts(var records: TContestExchangeArray;
                                   var aSentExchanges: TSentExchangeArray;
                                   const aSetIds: TSentExchangeArray;
                                   aMerges: TADIFRecordTest;
+                                  aListsParks: TADIFRecordTest;
                                   aWorkedCounty: TADIFRecordCounty;
                                   out aExtras: TADIFRecordExtras);
 var
@@ -3528,6 +3539,8 @@ var
    i, k, n: integer;
    key: AnsiString;
    merges: boolean;
+   listsParks: boolean;
+   folded: boolean;
 
    (* A county of row aRow, spelled as ADIF has it before it joins aList --
      the list tags are not seen by the per-record check. *)
@@ -3585,13 +3598,28 @@ begin
             begin
             key := aSetIds[i];
             end;
-         merges := (key <> '') and aMerges(records[i]);
+         listsParks := (key <> '') and aListsParks(records[i]);
+         if listsParks and StoredQSOIsXQSO(records[i]) then
+            begin
+            key := key + '/XQSO';
+            end;
+         merges := listsParks or ((key <> '') and aMerges(records[i]));
+         folded := False;
          if merges and firstOfSet.TryGetValue(key, k) then
             begin
-            (* A FURTHER ROW OF A CONTACT ALREADY WRITTEN: its counties only. *)
-            AddCounties(k, i);
-            end
-         else
+            (* A FURTHER ROW OF A CONTACT ALREADY WRITTEN: its counties, or
+               its parks, only. *)
+            if listsParks then
+               begin
+               folded := AddReceivedParksOf(outRecords[k], records[i]);
+               end
+            else
+               begin
+               AddCounties(k, i);
+               folded := True;
+               end;
+            end;
+         if not folded then
             begin
             k := n;
             Inc(n);
@@ -3600,8 +3628,16 @@ begin
             outSent[k] := aSentExchanges[i];
             if merges then
                begin
-               firstOfSet.Add(key, k);
-               AddCounties(k, i);
+               (* A park row that could not be folded leaves the first row the
+                  one a later row joins. *)
+               if not firstOfSet.ContainsKey(key) then
+                  begin
+                  firstOfSet.Add(key, k);
+                  end;
+               if not listsParks then
+                  begin
+                  AddCounties(k, i);
+                  end;
                end;
             end;
          end;

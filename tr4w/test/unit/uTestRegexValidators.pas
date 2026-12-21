@@ -141,6 +141,8 @@ begin
                'SIG_INFO is not taken when SIG is not POTA');
    CheckEquals('', ResolvePOTAParkFromADIF('', '', 'US-5678'),
                'SIG_INFO is not taken when SIG is absent');
+   CheckEquals('US-1234,US-5678', ResolvePOTAParkFromADIF('US-1234, US-5678', '', ''),
+               'a list of parks (issue 399)');
    CheckEquals('', ResolvePOTAParkFromADIF('', 'POTA', '59'),
                'an RST in SIG_INFO is not a park');
    CheckEquals('', ResolvePOTAParkFromADIF('', '', ''),

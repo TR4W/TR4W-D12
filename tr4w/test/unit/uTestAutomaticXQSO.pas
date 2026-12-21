@@ -919,8 +919,7 @@ begin
    CheckTrue(x > r, 'a refused save leaves at once');
    refusal := Copy(body, r, x - r);
    CheckTrue(Pos('QSOSaveRefused := True;', refusal) > 0, 'saying so to the Enter paths');
-   CheckTrue(Pos('ClearPendingParks;', refusal) > 0, 'emptying the park queue');
-   CheckTrue(Pos('ClearPendingCounties;', refusal) > 0, 'and the county queue');
+   CheckTrue(Pos('ClearPendingCounties;', refusal) > 0, 'emptying the county queue');
    CheckEquals(0, Pos('QuickDisplay', refusal), 'and NOT touching the status line');
    CheckEquals(0, Pos('ClearQuickDisplayText', refusal), 'nor clearing it');
    CheckEquals(0, Pos('CleanUpDisplay', refusal), 'nor cleaning up the display');

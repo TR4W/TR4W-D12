@@ -216,7 +216,9 @@ begin
 
   if aUseContestDir and (not SysUtils.FileExists(Result)) then
      begin
-     Result  := ExistingDataFile(CharBufferText(TR4W_LOG_PATH_NAME) + 'CTY.DAT');
+     Result  := ExistingDataFile(
+                   ContestFileFolder(CharBufferText(TR4W_LOG_PATH_NAME), 'CTY.DAT') +
+                   'CTY.DAT');
      aSource := 'contest directory';
      end;
 
@@ -301,14 +303,18 @@ begin
        these three untouched and still does. *)
      chosenStem := chosenDir + Copy(chosenName, 1, dotPos - 1);
      SetCharBuffer(TR4W_LOG_FILENAME, chosenStem + '.TRW');
-     SetCharBuffer(TR4W_DOM_FILENAME, chosenStem + '.DOM');
+     (* In either spelling, and also where it was before the databases folder. *)
+     chosenName := Copy(chosenName, 1, dotPos - 1) + '.DOM';
+     SetCharBuffer(TR4W_DOM_FILENAME,
+                   ExistingDataFile(ContestFileFolder(chosenDir, chosenName) + chosenName));
      end;
 
   (* SERVERLOG.TMP IS GONE (Phase 1, C6): it was where a downloaded server log was
     written before it replaced the .TRW. The download is held in memory now and
     merged, and nothing is written beside the log. *)
   SetCharBuffer(TR4W_REMAININGMULTS_FILENAME,
-                CharBufferText(TR4W_LOG_PATH_NAME) + 'REMAININGMULTS.TXT');
+                LogOutputFilePath(wfReport,
+                   CharBufferText(TR4W_LOG_PATH_NAME) + 'REMAININGMULTS.TXT'));
 
   (* THE COUNTRY FILE COMES FROM ONE OF THREE PLACES, IN THIS ORDER: the copy
     TR4W DOWNLOADED, a copy the operator put beside the contest, then the copy
@@ -362,7 +368,9 @@ begin
 
   if not SysUtils.FileExists(candidate) then
      begin
-     candidate := ExistingDataFile(CharBufferText(TR4W_LOG_PATH_NAME) + 'TRMASTER.DTA');
+     candidate := ExistingDataFile(
+                     ContestFileFolder(CharBufferText(TR4W_LOG_PATH_NAME), 'TRMASTER.DTA') +
+                     'TRMASTER.DTA');
      source    := 'contest directory';
      end;
 
@@ -425,7 +433,8 @@ begin
   //  LogRestartFileName := TempFoldername + FileRoot + '.RST';
 
   SetCharBuffer(TR4W_INTERCOM_FILENAME,
-                CharBufferText(TR4W_LOG_PATH_NAME) + 'INTERCOM.TXT');
+                LogOutputFilePath(wfReport,
+                   CharBufferText(TR4W_LOG_PATH_NAME) + 'INTERCOM.TXT'));
   SetCharBuffer(TR4W_DEFMESSAGES_FILENAME,
                 CharBufferText(TR4W_PATH_NAME) + 'COMMONMESSAGES.INI');
 

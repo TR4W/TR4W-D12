@@ -12,6 +12,8 @@ The cluster console shows the node's messages and lets you send commands. Parsed
 4. Confirm that node messages arrive. Use the command-entry field and **Send** for a command appropriate to the node.
 5. Compare a received spot with the band map. If the console receives it but the map does not show it, review the map filters and spot age.
 
+To change clusters, choose another one in the host selector and connect. TR4W logs in with that cluster's own call, password and after-connect command from Preferences; a blank call means your station callsign. An address you type that is not a defined cluster gets your station callsign and nothing else.
+
 The form also provides **Disconnect**, **Freeze**, **Clear**, **Commands**, and **SH/50**. Command support and response syntax depend on the cluster node; a button's presence does not make every server understand that command.
 
 ![DX Cluster console showing connection controls, the command-entry field, and a feed of simulated 40 m spots](../assets/v5.1.0/dx-cluster.png)

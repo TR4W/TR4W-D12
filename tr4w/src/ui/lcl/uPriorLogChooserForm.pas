@@ -22,7 +22,7 @@ unit uPriorLogChooserForm;
   1). The Memory program function box's second import opens this.
 
   THE LIST is uMessageImport.ListPriorMessageLogs over the contest folder the
-  New Contest dialog scans (uAppPaths.ContestDir), without the log that is
+  New Contest dialog scans (uAppPaths.DatabasesDir and ContestDir), without the log that is
   open now, in its order: this contest under this call first. The grid holds
   the words in its own Cells (uMessageImport.PriorMessageLogCell, pure and
   unit tested); the one thing beside it is FFiles, the full path of each data
@@ -83,7 +83,7 @@ uses
   Dialogs,           (* MessageDlg -- the reason a log cannot be read *)
   uLCLFormHelpers,   (* ShowModalOverWin32Parent *)
   uDialogs,          (* OpenFileDlg -- the LCL TOpenDialog, one place *)
-  uAppPaths,         (* ContestDir -- the folder the New Contest dialog scans *)
+  uAppPaths,         (* DatabasesDir, ContestDir -- the folders logs are kept in *)
   uLogStore,         (* LogStoreFileName -- the log open now *)
   PostUnit,          (* Contest -- the active contest *)
   uSettingsModel,    (* Settings.My.Call *)
@@ -119,7 +119,7 @@ var
    i: integer;
    c: integer;
 begin
-   logs := ListPriorMessageLogs(ContestDir, FCurrentLog, PostUnit.Contest, Settings.My.Call);
+   logs := ListPriorMessageLogs([DatabasesDir, ContestDir], FCurrentLog, PostUnit.Contest, Settings.My.Call);
    try
       SetLength(FFiles, logs.Count);
       grdLogs.BeginUpdate;

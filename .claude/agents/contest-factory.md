@@ -1822,8 +1822,12 @@ the target shape, the M-step migration order and the open questions.
   part 1 for the class answer `ExchangeTextMayHoldGridSquare`, which Tree's
   `LooksLikeAGrid` asks first). **The exchange SHAPE `RSTAndPOTAPark` and its parser stay
   LOGSTUFF's** until M10 (Q4): the base's `ParseReceivedExchange` hands the
-  shape to it, and the n-fer -- one contact, one row per park in one QSO set,
-  like a county line -- is the engine's queue and `TryLogContact`'s drain.
+  shape to it. **ONE CONTACT IS ONE RECORD (issue 399, 2026-12-21)**, however
+  many parks: `uReceivedParks` is the only reader and writer of the list
+  (`QTHString` holds the first park, `RcvdParks` the list when there are two
+  or more, `rcvd_qth` in the log the whole text; no schema or protocol
+  change). The park queue is gone; the county queue is not. The exchange box's
+  length is the contest's `ExchangeEntryMaxLength` (35; POTA 120).
   The set-up's `InitOperatorNameSet` is a REQUEST,
   `TSessionDefaults.UseOperatorNameSet`, built last by the applier.
   `uTestContestPOTA` pins every branch the matrix's park-less QSOs cannot

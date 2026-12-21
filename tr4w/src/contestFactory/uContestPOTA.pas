@@ -58,13 +58,17 @@ http://www.gnu.org/licenses/gpl-3.0.txt
   WHAT DID NOT MOVE, AND WHY. The EXCHANGE SHAPE RSTAndPOTAPark is the
   engine's until M10 retires the shared shapes (Q4): LOGSTUFF's parser for
   it (ProcessRSTAndPOTAPark) reads the downloaded park list, MY PARK and the
-  operator name set, and queues an n-fer's extra parks, and the base's
-  ParseReceivedExchange already hands the session's shape to it -- so a POTA
-  exchange parses exactly as it did. The n-fer itself -- one contact logged
-  against several parks, one row per park in one QSO set, like a county
-  line -- is the engine's queue and TryLogContact's drain, and is untouched.
+  operator name set, and the base's ParseReceivedExchange already hands the
+  session's shape to it -- so a POTA exchange parses exactly as it did.
   The park list, its download and the park-name display are POTA DATA, not
-  rules (uPOTAParks, MainUnit). *)
+  rules (uPOTAParks, MainUnit).
+
+  ONE CONTACT IS ONE RECORD (issue 399, NY4I 2026-12-21): a station in several
+  parks at once -- a two-fer, an n-fer -- is one row, one QSO and one point,
+  with every park in it (uReceivedParks), and one ADIF record whose POTA_REF,
+  SIG_INFO and SRX_STRING are the list. Until then it was a row per park,
+  linked like a county line; a log made before still holds such rows, and the
+  export makes one record of them (uADIF.MergeLinkedADIFContacts). *)
 unit uContestPOTA;
 
 {$I tr4w.inc}
@@ -143,6 +147,9 @@ type
                                       const aValue: string): string; override;
       (* A BLANK EXCHANGE -- see TContestBase.AcceptsBlankExchange (M11 S7). *)
       function AcceptsBlankExchange: boolean; override;
+      (* ROOM FOR A LIST OF PARKS -- see TContestBase.ExchangeEntryMaxLength
+         (issue 399). *)
+      function ExchangeEntryMaxLength: integer; override;
    public
       (* MAY AN EXCHANGE WORD BE A GRID? -- see
          TContestBase.ExchangeTextMayHoldGridSquare (M11 S9e part 1). *)
@@ -167,9 +174,11 @@ uses
    SysUtils, uContestRegistry, uContestFixedPoints,
    (* EmitADIFField -- the tags this contest writes. *)
    uADIF,
-   (* IsValidPOTAPark, IsPOTAParkList, NormalizedPOTAParkList,
-      SplitPOTAParkList, ResolvePOTAParkFromADIF, LooksLikeAState. *)
+   (* IsPOTAParkList, NormalizedPOTAParkList, SplitPOTAParkList,
+      ResolvePOTAParkFromADIF, LooksLikeAState. *)
    uPOTAReference,
+   (* ReceivedParkList, SetReceivedParks -- the parks worked. *)
+   uReceivedParks,
    (* LooksLikeGridSquare. *)
    uGridShape,
    (* SParkListPrompt, SStationFieldPark. *)
@@ -463,17 +472,14 @@ begin
    Result := True;
 end;
 
-(* THE SRX_STRING IS THE PARK WORKED, ELSE THE EXCHANGE AS TYPED -- never the
+(* THE SRX_STRING IS THE PARKS WORKED, ELSE THE EXCHANGE AS TYPED -- never the
    RST in front of it, whatever the exchange's RST flag says. PostUnit's POTA
    branch, moved. *)
 function TContestPOTA.FormatADIFReceivedExchange(const aQso: ContestExchange;
                                                  aExchangeCarriesRST: boolean): string;
 begin
-   if IsValidPOTAPark(string(aQso.QTHString)) then
-      begin
-      Result := string(aQso.QTHString);
-      end
-   else
+   Result := ReceivedParkList(aQso);
+   if Result = '' then
       begin
       Result := string(aQso.ExchString);
       end;
@@ -525,7 +531,7 @@ begin
       FormatADIFReceivedExchange(aQso, aExchangeCarriesRST));
    Result := Result + EmitADIFField('DXCC', ADIFWorkedStationDXCC(aQso));
 
-   if IsValidPOTAPark(string(aQso.QTHString)) then
+   if ReceivedParkList(aQso) <> '' then
       begin
       Exit;
       end;
@@ -556,24 +562,30 @@ begin
    Result := '';
 end;
 
-(* THE PARK WORKED, IN ALL THREE TAGS ADIF HAS FOR IT -- SIG, SIG_INFO and
-   POTA_REF. PostUnit's location `case` named POTA for this; a QTH that is not
-   a park writes nothing here, as the arm did. *)
+(* THE PARKS WORKED, IN ALL THREE TAGS ADIF HAS FOR THEM -- SIG, SIG_INFO and
+   POTA_REF, whose type is a comma-separated list (POTARefList). PostUnit's
+   location `case` named POTA for this; a QTH that is not a park writes nothing
+   here, as the arm did. *)
 function TContestPOTA.EmitADIFContestFields(const aQso: ContestExchange): string;
+var
+   parks: string;
 begin
    Result := '';
-   if IsValidPOTAPark(string(aQso.QTHString)) then
+   parks := ReceivedParkList(aQso);
+   if parks <> '' then
       begin
       Result := EmitADIFField('SIG', 'POTA');
-      Result := Result + EmitADIFField('SIG_INFO', string(aQso.QTHString));
-      Result := Result + EmitADIFField('POTA_REF', string(aQso.QTHString));
+      Result := Result + EmitADIFField('SIG_INFO', parks);
+      Result := Result + EmitADIFField('POTA_REF', parks);
       end;
 end;
 
-(* THE PARK A RECORD NAMES, ELSE THE STATE IT NAMES -- MainUnit's
+(* THE PARKS A RECORD NAMES, ELSE THE STATE IT NAMES -- MainUnit's
    ApplyClasslessADIFImport arm, moved whole. It replaced the base's default
    there rather than adding to it, so this does not call inherited: a record
-   naming neither keeps what the generic import gave it. *)
+   naming neither keeps what the generic import gave it.
+   A LIST TOO LONG FOR THE RECORD (more than 28 parks) KEEPS ITS FIRST PARK
+   and is reported in the log by name, never cut without a word. *)
 procedure TContestPOTA.ApplyADIFImport(const aTemps: TADIFRecordTemps;
                                        const aSession: TADIFImportSession;
                                        var aExch: ContestExchange);
@@ -583,7 +595,13 @@ begin
    parkRef := ResolvePOTAParkFromADIF(aTemps.POTARef, aTemps.SIG, aTemps.SIG_Info);
    if parkRef <> '' then
       begin
-      aExch.QTHString := ShortString(parkRef);
+      if not SetReceivedParks(aExch, parkRef) then
+         begin
+         SetReceivedParks(aExch, SplitPOTAParkList(parkRef)[0]);
+         logger.Error(Format('POTA ADIF import: %s names more parks than one ' +
+            'contact holds. Only the first was kept, of: %s',
+            [string(aExch.Callsign), parkRef]));
+         end;
       end
    else
       begin
@@ -651,6 +669,13 @@ begin
    Result := True;
 end;
 
+(* A REPORT AND TEN PARKS OF FIVE DIGITS ARE 92 CHARACTERS (issue 399); 120
+   leaves room for a name or a state beside them. *)
+function TContestPOTA.ExchangeEntryMaxLength: integer;
+begin
+   Result := 120;
+end;
+
 (* THE LOG GRID'S COLUMNS -- NY4I, 2026-12-15: every contest states them; the
    base has no answer. The set is what its received exchange carries and the
    multipliers it counts. *)
@@ -660,10 +685,11 @@ begin
 end;
 
 (* EDIT QSO'S CONTEST SPECIFIC BOXES -- see
-   TContestBase.ContestSpecificValues (issue 486). None: this contest names no such value. *)
+   TContestBase.ContestSpecificValues (issue 486). The parks the worked station
+   is in: the QTH box has ten characters, which is one park (issue 399). *)
 function TContestPOTA.ContestSpecificValues: TContestSpecificValues;
 begin
-   Result := [];
+   Result := [csvParks];
 end;
 
 (* THE NEW CONTEST DIALOG'S CATEGORY-MODE -- NY4I, 2026-12-15: every contest

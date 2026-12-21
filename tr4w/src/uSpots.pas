@@ -61,6 +61,13 @@ type
     ordinals, so the copy is a plain byte copy and nothing managed is involved. *)
   TSpotsList = TList<TSpotRecord>;
 
+  (* WHICH FILTER KEEPS A SPOT OFF THE MAP: the first one, in FilterSpots'
+    order, that refuses it. The band map says these when it has nothing to
+    show (NY4I, 2026-12-21). *)
+  TSpotHiddenBy = (shBand, shMode, shDupe, shCQ, shWarc, shMultsOnly,
+                   shDigital, shVhf);
+  TSpotsHidden = array[TSpotHiddenBy] of integer;
+
   (* WHICH THREAD TOUCHES THE STORE -- the invariant this class keeps.
 
     The MAIN thread is the only one that CHANGES the list: the cluster's reader
@@ -98,6 +105,14 @@ type
     (* The beam heading the last beam-ordered list was sorted by, or
       NO_HEADING (issue 405). *)
     FBeamReference: integer;
+    (* What the last filter pass hid, by filter. *)
+    FHidden: TSpotsHidden;
+    (* THE SPOTS OF THE LAST SH/DX REPLY THAT WERE TOO OLD TO STORE, and the
+      decay time in minutes they were refused by. They are never in FList, so
+      nothing else remembers them. *)
+    FTooOldCount: integer;
+    FTooOldMinutes: integer;
+    FTooOldAt: QWord;
     function GetCount: integer;
     (* THE MAP'S FILTERS, one copy for the display and for NEXTBANDMAP. Writes
       the passing FList indexes to aIndex in frequency order and returns how
@@ -203,6 +218,14 @@ type
       BuildVisibleSpots in beam order: the map's outline reads it, so the
       sort and the outline use one heading. *)
     property BeamReference: integer read FBeamReference;
+    (* WHY THE MAP HAS NOTHING TO SHOW. Hidden is meaningful straight after
+      BuildVisibleSpots, as BeamReference is. NoteTooOld counts one spot of an
+      SH/DX reply refused for its age; a spot stored, Clear, or a later reply
+      starts the count again. *)
+    property Hidden: TSpotsHidden read FHidden;
+    property TooOldCount: integer read FTooOldCount;
+    property TooOldMinutes: integer read FTooOldMinutes;
+    procedure NoteTooOld(const aDecayMinutes: integer);
   end;
 
 { HOW OLD A SPOT IS, IN WHOLE SECONDS.  The arithmetic is uSpotAge, which is a
@@ -518,6 +541,7 @@ begin
   finally
      FCriticalSection.Leave;
   end;
+  FTooOldCount := 0;
   RequestRepaint;
   //  if CallWinKeyDown then
   //   Windows.SetFocus(wh[mweCall]);
@@ -626,6 +650,14 @@ begin
   logger.Trace('[FilterSpots] filter pass: FList.Count=%d, passed=%d, rejected by: NextDup=%d Band=%d Mode=%d DupeFlag=%d CQ=%d WARC=%d MultsOnly=%d VHF=%d Digital=%d',
     [FList.Count, NumberEntriesDisplayed, rejDupeNext, rejBand, rejMode, rejDupeFlag,
      rejCQ, rejWARC, rejMultsOnly, rejVHF, rejDigital]);
+  FHidden[shBand]      := rejBand;
+  FHidden[shMode]      := rejMode;
+  FHidden[shDupe]      := rejDupeFlag;
+  FHidden[shCQ]        := rejCQ;
+  FHidden[shWarc]      := rejWARC;
+  FHidden[shMultsOnly] := rejMultsOnly;
+  FHidden[shDigital]   := rejDigital;
+  FHidden[shVhf]       := rejVHF;
   Result := k;
 end;
 
@@ -904,8 +936,24 @@ begin
      end;
 end;
 
+procedure TDXSpotsList.NoteTooOld(const aDecayMinutes: integer);
+const
+  (* A reply arrives within a second or two; a longer gap is another reply. *)
+  SAME_REPLY_MS = 10000;
+begin
+  if SysUtils.GetTickCount64 - FTooOldAt > SAME_REPLY_MS then
+     begin
+     FTooOldCount := 0;
+     end;
+  FTooOldAt := SysUtils.GetTickCount64;
+  FTooOldMinutes := aDecayMinutes;
+  Inc(FTooOldCount);
+  RequestRepaint;
+end;
+
 procedure TDXSpotsList.Clear;
 begin
+  FTooOldCount := 0;
   RequestRepaint;
   FCriticalSection.Enter;
   try

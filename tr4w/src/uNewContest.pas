@@ -174,7 +174,7 @@ uses
    (* SetCharBuffer / CharBufferText -- a fixed AnsiChar buffer written
      and read through its OWN bounds, replacing StrPCopy and
      PAnsiChar(@buf[0]). *)
-  uAppPaths,   // ContestDir -- where an operator's contest files live
+  uAppPaths,   // DatabasesDir, ContestDir -- where an operator's logs live
   SysUtils,            // Format, Trim, FreeAndNil -- the RTL, not TF shims
   DateUtils,           // LocalTimeToUniversal -- the UTC instant of a log's name
   Classes,             (* TStringList -- WriteNewContestPromptList *)
@@ -400,11 +400,13 @@ begin
          NewContestFirstFieldRowFocused := True;
          RecordRowPattern(aPrompt.Field, aPrompt.Pattern);
          (* THE CONTEST ASKS FOR PARKS, NOT A TEXT (issue 398): the row shows
-           the park list, starting with the station's own MY PARK. *)
+           the park list, and it STARTS EMPTY (NY4I, 2026-12-21: "pre-filling
+           is wrong so it should start clear"). An activator is usually in a
+           different park each time, and a park left over from the last one
+           would go into every contact of this log. *)
          if aPrompt.InputType = nitParkList then
             begin
-            frmNewContest.ShowRowParks(NewContestDisplayedCommands,
-                                       StartupMyPark(TR4WConfigFileName));
+            frmNewContest.ShowRowParks(NewContestDisplayedCommands);
             end;
          end;
       npkIAmIn:
@@ -937,16 +939,35 @@ begin
    Result := TakenLogOutcome(answer, aTakenIsOpen);
 end;
 
+(* Where a log called aName already is: DatabasesDir, else ContestDir, else ''. *)
+function ExistingLogPath(const aName: string): string;
+begin
+   Result := DatabasesDir + aName;
+   if not FileExists(Result) then
+      begin
+      Result := ContestDir + aName;
+      if not FileExists(Result) then
+         begin
+         Result := '';
+         end;
+      end;
+end;
+
+function LogNameIsTaken(const aName: string): boolean;
+begin
+   Result := ExistingLogPath(aName) <> '';
+end;
+
 function SaveNewContest(out aFile: string;
                         const aOpenContest: array of string): TNewLogOutcome;
 var
-   defaultName, freeName: string;
+   defaultName, freeName, taken: string;
    sessionStart: TDateTime;
 begin
   (* THE LOG FILE. Named by uLogNaming, where the rule and its tests live; this
     supplies the three facts and nothing else.
 
-    ContestDir, NOT TR4W_PATH_NAME, AND THAT IS THE WHOLE FIX FOR A CLASS OF
+    DatabasesDir (under ContestDir), NOT TR4W_PATH_NAME, AND THAT IS THE WHOLE FIX FOR A CLASS OF
     BUG.  TR4W_PATH_NAME is uAppPaths.DataDir -- where SHIPPED, READ-ONLY data
     lives.  Everything about a contest is composed from THIS ONE PATH: FCONTEST
     derives TR4W_LOG_FILENAME, the .RST, the .DOM, the server log and the
@@ -988,20 +1009,23 @@ begin
       defaultName := NewContestLogFileName(frmNewContest.ContestName,
                                            frmNewContest.MyCall);
       end;
-   freeName := FirstFreeLogFileName(ContestDir, defaultName);
-   aFile := ContestDir + freeName;
+   (* A name is free when NEITHER folder has it (issue 499): two logs of one
+     name could not be told apart, and could not later share a folder. *)
+   freeName := FirstFreeLogFileName('', defaultName, @LogNameIsTaken);
+   aFile := DatabasesDir + freeName;
 
    if freeName <> defaultName then
       begin
-      Result := AskAboutATakenLogName(ContestDir + defaultName, aFile,
-                   IsOneOfOpenContestFiles(ContestDir + defaultName, aOpenContest));
+      taken := ExistingLogPath(defaultName);
+      Result := AskAboutATakenLogName(taken, aFile,
+                   IsOneOfOpenContestFiles(taken, aOpenContest));
       if Result <> nloCreate then
          begin
          (* Nothing of this pass stays queued, whichever it was. *)
          ClearNewContestChoices;
          if Result = nloOpenExisting then
             begin
-            aFile := ContestDir + defaultName;
+            aFile := taken;
             end
          else
             begin
@@ -1193,7 +1217,7 @@ begin
       empty: an operator's contests are not, and cannot be, in there (NY4I,
       2026-09-21). On Windows the two are the same directory, which is why
       this survived. *)
-   frmNewContest.PopulateFiles(ContestDir);
+   frmNewContest.PopulateFiles([DatabasesDir, ContestDir]);
 
    (* THE FILE, NOT THE SETTINGS OBJECT -- fixed 2026-09-19.
 

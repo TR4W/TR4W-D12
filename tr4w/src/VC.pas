@@ -2072,7 +2072,11 @@ type
 {01}  PrefixMult:          boolean;
 {01}  ZoneMult:            boolean;
       ExtMode:             ExtendedModeType;
-      ExchString:          Str40;  // What is entered as SRX exchange
+      (* WHAT IS ENTERED AS THE SRX EXCHANGE. Str40 until issue 399: a POTA entry
+        naming ten parks is 92 characters and the entry box takes up to 120
+        (TContestBase.ExchangeEntryMaxLength), and what the operator typed is
+        kept whole. *)
+      ExchString:          Str160;
 {04}  ceClass:             string[3]{10}; { Field day class }
 
 {01}  ZERO_04:             DummyByte;
@@ -2250,6 +2254,12 @@ type
    here. *)
 {01}  RcvdIsClubMember:    Boolean;
 {30} sReserved:               string[29];
+(* THE WHOLE LIST OF PARKS THE OTHER STATION IS IN, 'US-0663,US-1234' -- issue
+   399 (NY4I, 2026-12-21: one log record per contact). ONLY for two or more;
+   QTHString holds the first park always. READ AND WRITTEN BY uReceivedParks
+   AND NOTHING ELSE. It has no column of its own: the log's rcvd_qth, TEXT,
+   holds the list. *)
+      RcvdParks:           string[255];
 
 (* METHODS (issue 386). A record's methods add no storage. Only STATIC methods
    -- a virtual method or a management operator would give the record hidden
@@ -2809,6 +2819,7 @@ const
   menu_setup_wizard                     = 10025;  // Tools -> Setup Wizard...
   menu_correct_station_facts            = 10026;  // Tools -> Correct Station Facts..., issue 223
   menu_contest_values                   = 10027;  // Tools -> This Contest's Values..., plan 2.4
+  menu_move_older_logs                  = 10028;  // File -> Move Older Logs..., issue 499
   (* TOOLS -> COMMANDS (issue 87 step 0): one item per call-window command.
     uMenu.CALL_WINDOW_COMMANDS pairs each id with the word the call window
     accepts, and MainUnit.CheckCommandInCallsignWindow dispatches on the id, so
@@ -3272,18 +3283,6 @@ var
 
 
 //  trWSAData                             : TWSAData;
-  ConnectionCommand                     : Str20;
-
-  // THE ACTIVE CLUSTER, rendered out of the JSON library for the connect path.
-  // Same relationship the [Radio] keys have with the radio library: the library
-  // is the store, and these are what the runtime reads -- so uTelnet does not
-  // have to know that a cluster library exists.  Written by ApplyActiveCluster.
-  //
-  // `string`, not Str20: a login callsign is short but a cluster PASSWORD is not
-  // bounded by anything, and a ShortString would truncate it silently at 20
-  // characters -- which would look exactly like a wrong password.
-  TelnetLoginCall                       : string = '';
-  TelnetPassword                        : string = '';
 //  RICHED32DLLHANDLE                     : Cardinal;
 
 (* DXMultType IS GONE -- M11 S4 part 2, 2026-10-14. It named which DX

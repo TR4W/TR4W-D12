@@ -53,6 +53,7 @@ def main():
        *([str(source / "bench_release_ui.py")] if (source / "bench_release_ui.py").is_file() else []),
        str(source / "bench_preferences.py"),
        str(source / "contest_forms.py"),
+       str(source / "contest_logs.py"), str(source / "bench_move_logs.py"),
        str(source / "prepare_fixture.py"),
        str(source / "bench_log_names.py"),
        str(source / "bench_entry_errors.py"),
@@ -79,7 +80,7 @@ def main():
        str(source / "bench_allja.py"), str(source / "bench_mcd_ok.py"),
        str(source / "bench_enter.py"), str(source / "bench_mcd_prefill.py"), str(source / "bench_arrl10.py"), str(source / "k4_sim.py"),
        str(source / "bench_county_host.py"),
-       str(source / "bench_parks398.py"), str(source / "bench_specialcalls.py"),
+       str(source / "bench_parks398.py"), str(source / "bench_prefs_parks.py"), str(source / "bench_specialcalls.py"),
        str(source / "bench_pending.py"),
        str(source / "bench_setup_wizard.py"),
        # Capture-only modules (slide screenshots), not regression cases.

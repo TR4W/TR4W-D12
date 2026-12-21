@@ -183,6 +183,7 @@ uses
      refuses (issue 298). *)
   uAppStrings,
   uLogNote,         // NoteText -- the note's text
+  uReceivedParks,   // the parks worked, one or a list (issue 399)
   uConfigValues;
 
 var
@@ -534,6 +535,11 @@ begin
      reused, and 0 (none) must empty a box the last QSO filled. *)
    EditQSOShowITURegion(EditableQSORXData.RcvdITURegion);
 
+   (* THE PARKS WORKED (issue 399): all of them, in their own box, and the QTH
+     box then empty and greyed. After the QTH box is filled and after the
+     boxes are chosen for the contest, on which both depend. *)
+   EditQSOShowReceivedParks(ReceivedParkList(EditableQSORXData));
+
    EditQSOSetInt(FLD_RSTSEND,     EditableQSORXData.RSTSent);
    EditQSOSetInt(FLD_RSTRECEIVED, EditableQSORXData.RSTReceived);
 
@@ -753,6 +759,26 @@ begin
   EditableQSORXData.RcvdIsClubMember :=
      EditQSOReadClubMember(EditableQSORXData.RcvdIsClubMember);
 
+  (* THE PARKS WORKED (issue 399), refused as a bad call is: anything in the
+    box that is not a list of parks is not saved, and nor is a list a record
+    cannot hold. An empty box is no park, and the QTH box is read below. *)
+  if EditQSOReceivedParksText <> '' then
+     begin
+     TempString := TypedParksAsList(EditQSOReceivedParksText, Settings.My.ResolvedPark);
+     if TempString = '' then
+        begin
+        showwarning(SStationFieldPark);
+        Result := False;
+        Exit;
+        end;
+     if not SetReceivedParks(EditableQSORXData, TempString) then
+        begin
+        showwarning(SReceivedParksTooMany);
+        Result := False;
+        Exit;
+        end;
+     end;
+
   //  LocateCall(EditableQSORXData.Callsign, EditableQSORXData.QTH, true);
   if DoingDXMults then
      begin
@@ -902,7 +928,11 @@ begin
   EditableQSORXData.Name := EditQSOGetText(FLD_NAME);
 
   {QTHString}
-  EditableQSORXData.QTHString := EditQSOGetText(FLD_QTHSTRING);
+  (* Only where the parks box did not state it, above. *)
+  if EditQSOReceivedParksText = '' then
+     begin
+     SetReceivedQTHText(EditableQSORXData, AnsiString(EditQSOGetText(FLD_QTHSTRING)));
+     end;
   if DoingDomesticMults then
      begin
      FoundDomesticQTH(EditableQSORXData);

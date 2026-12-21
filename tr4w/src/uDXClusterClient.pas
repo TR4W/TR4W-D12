@@ -444,6 +444,21 @@ begin
          FReader.WaitFor;
          FreeAndNil(FReader);
          end;
+      (* WHAT THE NODE SENT AND NOBODY READ GOES WITH THE LINK (2026-12-21).
+        The handler outlives the connection (see the constructor), and Indy
+        calls even a closed link "connected" while its input buffer holds a byte
+        (IdIOHandlerSocket.pas, TIdIOHandlerSocket.Connected). A prompt has
+        no line ending, so 'login: ' stayed there and EVERY later connect was
+        refused with "Already connected" until TR4W was restarted. After the
+        reader is gone, so nothing else is using the buffer. *)
+      if FTCP.IOHandler <> nil then
+         begin
+         FTCP.IOHandler.InputBuffer.Clear;
+         end;
+      (* And so does what was last ANNOUNCED as pending: the next session opens
+        with the same 'login: ', which would be taken for one already reported,
+        and the node would wait for a login that never came. *)
+      FLastPending := '';
    finally
       FStopping := False;
    end;

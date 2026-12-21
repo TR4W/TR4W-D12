@@ -75,6 +75,34 @@ object frmBandMap: TfrmBandMap
       end>
     SimplePanel = False
   end
+  object pnlWhyEmpty: TPanel
+    Left = 0
+    Height = 30
+    Top = 0
+    Width = 460
+    Anchors = [akTop, akLeft, akRight]
+    AutoSize = True
+    BevelOuter = bvNone
+    ClientHeight = 30
+    ClientWidth = 460
+    Color = clWindow
+    ParentColor = False
+    PopupMenu = pmBandMap
+    TabOrder = 2
+    Visible = False
+    object lblWhyEmpty: TLabel
+      Left = 8
+      Height = 14
+      Top = 8
+      Width = 444
+      Align = alTop
+      BorderSpacing.Around = 8
+      Font.Color = clWindowText
+      ParentFont = False
+      PopupMenu = pmBandMap
+      WordWrap = True
+    end
+  end
   object tmrRefresh: TTimer
     Interval = 250
     OnTimer = RefreshTick

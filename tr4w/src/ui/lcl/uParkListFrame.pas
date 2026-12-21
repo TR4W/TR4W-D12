@@ -27,9 +27,9 @@ http://www.gnu.org/licenses/gpl-3.0.txt
   that finds a park by part of its name or its reference, or takes several
   references at once. The operator never types the comma.
 
-  A FRAME, because two windows want it: New Contest now, My Park in
-  Preferences later. Neither has to know anything but SetParkList, ParkList,
-  ChosenParks and OnParksChanged.
+  A FRAME, because two windows want it: New Contest, and the Station page of
+  Preferences (MY PARK). Neither has to know anything but SetParkList,
+  ParkList or ValueToStore, CommitTyped, ChosenParks and the two events.
 
   THE RULES ARE NOT HERE. What a text means, adding, removing and the same
   park twice are uPOTAParkChoice's (unit tested); the search and the list
@@ -48,7 +48,7 @@ interface
 
 uses
    Classes, Controls, Forms, StdCtrls, ExtCtrls,
-   uPOTAReference,     (* TPOTAParkArray *)
+   uPOTAReference,     (* TPOTAParkArray, IsPOTAParkList *)
    uPOTAParkChoice;    (* TPOTAParkChoice -- the parks chosen, and the rules *)
 
 type
@@ -83,6 +83,12 @@ type
         its Items -- never read back out of the row's text. *)
       FMatches: TPOTAParkArray;
       FOnParksChanged: TNotifyEvent;
+      FOnBoxChanged: TNotifyEvent;
+      (* WHAT SetParkList WAS GIVEN, the list it made of it, and the pieces it
+        left in the box -- see ValueToStore. *)
+      FStoredText: string;
+      FStoredList: string;
+      FStoredRefused: string;
       (* The box is being written by this unit, not typed into. *)
       FWritingBox: boolean;
       procedure ParkListArrived(Sender: TObject);
@@ -92,8 +98,10 @@ type
       procedure ShowStatus(const aText: string);
       procedure ShowListState;
       procedure SetBoxText(const aText: string);
+      function  BoxText: string;
+      procedure BoxChanged;
       procedure AddText(const aText: string);
-      function  AddWhatIsInTheBox: boolean;
+      function  AddWhatIsInTheBox(aClosing: boolean = False): boolean;
       function  AddTheChosenMatch: boolean;
       procedure RemoveTheSelectedPark;
       procedure SizeRows(aList: TListBox);
@@ -104,11 +112,22 @@ type
       (* EMPTY, WITH NOTHING TYPED. Raises no event. *)
       procedure Clear;
       (* THE LIST FROM A STORED VALUE, 'US-1234,US-5678'. What is not a park
-        in it is left out and named in the status line. Raises
+        in it is left out and named in the status line; with aKeepRefused it
+        is left in the box too, to be corrected or deleted there. Raises
         OnParksChanged once, when the list is not what it was. *)
-      procedure SetParkList(const aText: string);
+      procedure SetParkList(const aText: string; aKeepRefused: boolean = False);
       (* MY PARK's value: comma separated, no spaces; '' with no park. *)
       function  ParkList: string;
+      (* WHAT A SETTINGS PAGE SAVES. The text SetParkList was given, letter for
+        letter, while the operator has changed nothing: comparing a value typed
+        as 'us-1234' with the list's own 'US-1234' would write, and ask about,
+        a park nobody touched. A stored piece that is no park is still in it
+        for as long as it stands in the box. A stored value whose parks are
+        good and whose commas are not comes back as ParkList writes it. *)
+      function  ValueToStore: string;
+      (* Something typed stands in the box that is not in the list. A refused
+        piece of the stored value, left as it was loaded, is not typed. *)
+      function  HasTyped: boolean;
       (* The parks chosen, in the order added -- a copy. *)
       function  ChosenParks: TPOTAParkArray;
       (* WHAT IS TYPED AND NOT ADDED IS ADDED NOW, for a window about to be
@@ -125,6 +144,8 @@ type
       (* A PARK WAS ADDED OR REMOVED, or the park list arrived and what is
         known of the chosen parks changed (their names and states). *)
       property OnParksChanged: TNotifyEvent read FOnParksChanged write FOnParksChanged;
+      (* The box's text changed, typed or written: HasTyped may have. *)
+      property OnBoxChanged: TNotifyEvent read FOnBoxChanged write FOnBoxChanged;
    end;
 
 implementation
@@ -201,16 +222,33 @@ begin
       FWritingBox := False;
    end;
    ShowMatches;
+   BoxChanged;
+end;
+
+function TfraParkList.BoxText: string;
+begin
+   Result := Trim(UTF8Decode(edtPark.Text));
+end;
+
+procedure TfraParkList.BoxChanged;
+begin
+   if Assigned(FOnBoxChanged) then
+      begin
+      FOnBoxChanged(Self);
+      end;
 end;
 
 procedure TfraParkList.Clear;
 begin
+   FStoredText    := '';
+   FStoredList    := '';
+   FStoredRefused := '';
    FChoice.Clear;
    ShowParks(-1);
    SetBoxText('');
 end;
 
-procedure TfraParkList.SetParkList(const aText: string);
+procedure TfraParkList.SetParkList(const aText: string; aKeepRefused: boolean);
 var
    before: string;
    changed: TNotifyEvent;
@@ -230,16 +268,26 @@ begin
       FOnParksChanged := changed;
    end;
 
-   (* A stored value that is no park is named, not left in the box: the
-     operator did not type it here. *)
-   FWritingBox := True;
-   try
-      edtPark.Text := '';
-   finally
-      FWritingBox := False;
-   end;
-   lstMatches.Items.Clear;
-   SetLength(FMatches, 0);
+   FStoredText    := Trim(aText);
+   FStoredList    := FChoice.CommaList;
+   FStoredRefused := '';
+   if aKeepRefused then
+      begin
+      FStoredRefused := BoxText;
+      end
+   else
+      begin
+      (* A stored value that is no park is named, not left in the box: the
+        operator did not type it here. *)
+      FWritingBox := True;
+      try
+         edtPark.Text := '';
+      finally
+         FWritingBox := False;
+      end;
+      lstMatches.Items.Clear;
+      SetLength(FMatches, 0);
+      end;
 
    if FChoice.CommaList <> before then
       begin
@@ -250,6 +298,25 @@ end;
 function TfraParkList.ParkList: string;
 begin
    Result := FChoice.CommaList;
+end;
+
+function TfraParkList.ValueToStore: string;
+var
+   untouched: boolean;
+begin
+   Result := FChoice.CommaList;
+   untouched := (Result = FStoredList) and
+                ((FStoredRefused = '') or (BoxText = FStoredRefused));
+   if untouched and
+      ((FStoredRefused <> '') or IsPOTAParkList(FStoredText)) then
+      begin
+      Result := FStoredText;
+      end;
+end;
+
+function TfraParkList.HasTyped: boolean;
+begin
+   Result := (BoxText <> '') and (BoxText <> FStoredRefused);
 end;
 
 function TfraParkList.ChosenParks: TPOTAParkArray;
@@ -338,7 +405,7 @@ var
    i: integer;
 begin
    ShowListState;
-   text := Trim(UTF8Decode(edtPark.Text));
+   text := BoxText;
    isReferences := IsParkReferenceText(text);
 
    rows := TStringList.Create;
@@ -464,12 +531,16 @@ end;
 
 (* THE BOX'S CONTENT BECOMES PARKS: the row chosen below it, else the
   references typed, else the one park a name finds. False, and the operator
-  told, when it is none of those or part of it was refused. *)
-function TfraParkList.AddWhatIsInTheBox: boolean;
+  told, when it is none of those or part of it was refused.
+
+  aClosing: THE WINDOW IS ABOUT TO CLOSE, so a park found by its NAME and not
+  chosen is not taken: nobody would see which one it was. It is offered
+  instead, and the window stays. *)
+function TfraParkList.AddWhatIsInTheBox(aClosing: boolean): boolean;
 var
    text: string;
 begin
-   text := Trim(UTF8Decode(edtPark.Text));
+   text := BoxText;
    if AddTheChosenMatch then
       begin
       (* Added. *)
@@ -482,6 +553,10 @@ begin
    else if IsParkReferenceText(text) then
       begin
       AddText(text);
+      end
+   else if (Length(FMatches) = 1) and aClosing then
+      begin
+      ShowStatus(SParkListPressAdd);
       end
    else if Length(FMatches) = 1 then
       begin
@@ -504,7 +579,16 @@ end;
 
 function TfraParkList.CommitTyped: boolean;
 begin
-   Result := AddWhatIsInTheBox;
+   (* A REFUSED PIECE OF THE STORED VALUE, STILL AS IT WAS LOADED, IS NOT TYPED:
+     a stored 'XX' became the one park with XXIII in its name when some other
+     setting was saved (GUI test, 2026-12-21). It stays, and whoever checks the
+     value names it. *)
+   if not HasTyped then
+      begin
+      Result := True;
+      Exit;
+      end;
+   Result := AddWhatIsInTheBox(True);
    if not Result then
       begin
       FocusSearch;
@@ -554,6 +638,7 @@ begin
    if not FWritingBox then
       begin
       ShowMatches;
+      BoxChanged;
       end;
 end;
 

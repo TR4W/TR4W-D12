@@ -177,6 +177,7 @@ uses
   ExtCtrls,          // TTimer -- the retry and login timers, off the dialog's WM_TIMER
   uTelnetForm,       // the window itself, a designed form since 2026-08-25
   uSettingsModel,      // Settings.My.ResolvedPostalCode
+  Generics.Collections, // TObjectList -- the library as the drop-down was built from it
   uRadioConfigStore,   // the cluster library -- what the drop-down now lists
   uKeyerConfigStore,   // LoadConfig fills both libraries from the one file
   uUDPBroadcastConfig, // TUDPBroadcastConfig -- LoadConfig fills it too
@@ -352,7 +353,7 @@ var
   // ---- the login sequence --------------------------------------------------
   // Main thread only: everything here runs from HandleClusterEvent.
   //
-  // Armed on connect when the active cluster has a password, and disarmed the
+  // Armed on connect when the session's cluster has a password, and disarmed the
   // moment one is sent OR the budget below runs out.  A password is a secret
   // being matched against a live public feed, so it gets a window, not a
   // standing subscription: without one, ANY later line containing "password:"
@@ -565,6 +566,13 @@ var
     active. *)
   GHostEntries: TClusterHostEntries;
   GActiveClusterName: string = '';
+  (* THE DEFINITIONS BEHIND THE DROP-DOWN, copied when it was built, so every
+    connect -- an automatic reconnect too -- has the chosen cluster's own login
+    without reading the settings file. *)
+  GClusters: TObjectList<TClusterDefinition>;
+  (* THE CLUSTER THIS SESSION IS WITH: a copy, set by StartTelnetConnect from
+    the drop-down, so a later edit cannot change a login half way through. *)
+  GSessionCluster: TClusterDefinition;
   (* THE ADDRESS KEPT IN THE COMBO ONLY BECAUSE THE LINK WAS UP TO IT after the
     library was edited (see SelectClusterHost).  '' when nothing is kept.
     Disconnect releases it: auto-reconnect dials the combo text, so a removed
@@ -583,6 +591,7 @@ var
    store: TRadioConfigStore;
    keyers: TKeyerConfigStore;
    udp: TUDPBroadcastConfig;
+   cluster: TClusterDefinition;
    loadErr: string;
    i, defined: integer;
    servers, names: array of string;
@@ -591,6 +600,7 @@ begin
    SetLength(servers, 0);
    SetLength(names, 0);
    GActiveClusterName := '';
+   GClusters.Clear;
    if FileExists(RadioStoreFileName) then
       begin
       store  := TRadioConfigStore.Create;
@@ -606,6 +616,9 @@ begin
                begin
                servers[i] := store.Cluster(i).Server;
                names[i] := store.Cluster(i).Name;
+               cluster := TClusterDefinition.Create;
+               cluster.Assign(store.Cluster(i));
+               GClusters.Add(cluster);
                end;
             end
          else
@@ -636,6 +649,38 @@ begin
       end;
 
    TelnetSetNoClustersHint(defined = 0);
+end;
+
+(* THE LOGIN TRAVELS WITH THE CLUSTER CHOSEN IN THE DROP-DOWN (NY4I,
+  2026-12-21).  The call, password and command used to come from the ACTIVE
+  cluster whatever the drop-down said, so switching logged in as the wrong
+  station and could send one node's password to another.  An address with no
+  definition gets the station call, no password and no command. *)
+procedure ChooseSessionCluster(const aChosen: string);
+var
+   servers, names: array of string;
+   i, chosen: integer;
+begin
+   SetLength(servers, GClusters.Count);
+   SetLength(names, GClusters.Count);
+   for i := 0 to GClusters.Count - 1 do
+      begin
+      servers[i] := GClusters[i].Server;
+      names[i] := GClusters[i].Name;
+      end;
+
+   FreeAndNil(GSessionCluster);
+   GSessionCluster := TClusterDefinition.Create;
+   chosen := ClusterForEntry(servers, names, aChosen, GActiveClusterName);
+   if chosen >= 0 then
+      begin
+      GSessionCluster.Assign(GClusters[chosen]);
+      end;
+
+   // The password itself is never logged, at any level.
+   logger.Info('[Telnet] "%s" is cluster "%s": login "%s", password set: %s',
+               [aChosen, GSessionCluster.Name, GSessionCluster.LoginCall,
+                BoolToStr(GSessionCluster.Password <> '', True)]);
 end;
 
 (* THE ADDRESS THE LIVE SESSION WAS DIALLED WITH, '' when there is none.  Only
@@ -742,7 +787,9 @@ end;
   an AppImage) and is never written. *)
 function ClusterCommandsFileInUse(out aTier: TClusterCommandsTier): string;
 begin
-   Result := ResolveClusterCommandsFile(CharBufferText(TR4W_LOG_PATH_NAME),
+   Result := ResolveClusterCommandsFile(
+                                        ContestFileFolder(CharBufferText(TR4W_LOG_PATH_NAME),
+                                                          CLUSTER_COMMANDS_FILENAME),
                                         uAppPaths.WritableSettingsDir,
                                         uAppPaths.DataDir, aTier);
 end;
@@ -861,7 +908,9 @@ begin
          begin
          // The operator's copy, made from an install-folder file or the sample
          // the first time.
-         if PrepareClusterCommandsForEdit(CharBufferText(TR4W_LOG_PATH_NAME),
+         if PrepareClusterCommandsForEdit(
+                                          ContestFileFolder(CharBufferText(TR4W_LOG_PATH_NAME),
+                                                            CLUSTER_COMMANDS_FILENAME),
                                           uAppPaths.WritableSettingsDir,
                                           uAppPaths.DataDir, path, reason) then
             begin
@@ -1536,6 +1585,7 @@ begin
     PAnsiChar cast of a temporary AnsiString -- three conversions to store a
     host name the caller already had as a string. *)
   PendingTelnetHost := Host;
+  ChooseSessionCluster(TelnetHostText);
 
   // Issue #23 -- immediate visual feedback so connect is not a black box:
   // show the attempt in the window and switch the toolbar to the connected
@@ -1750,7 +1800,7 @@ begin
       end;
 
    try
-      ClusterClient.SendLine(AnsiString(TelnetPassword));
+      ClusterClient.SendLine(AnsiString(GSessionCluster.Password));
       // The console still SAYS something happened -- an operator watching a
       // login stall needs to know the password went, just not what it was.
       AddStringToTelnetConsole('<password sent>', tstSend);
@@ -1813,7 +1863,7 @@ begin
    ClusterLoginArmed := True;
 
    // Held back until the login is done -- see the header above.
-   ClusterPendingConnectCommand := AnsiString(Trim(string(ConnectionCommand)));
+   ClusterPendingConnectCommand := AnsiString(Trim(GSessionCluster.ConnectCommand));
    ClusterPasswordArmed := False;
    ClusterPasswordLinesLeft := 0;
 
@@ -1839,7 +1889,7 @@ begin
    // BLANK MEANS MY CALL, which is what the Preferences field promises. Resolved
    // HERE and not at config-apply time, because Settings.My.Call can change between
    // startup and a connect -- a different contest, a different operator.
-   call := Trim(TelnetLoginCall);
+   call := Trim(GSessionCluster.LoginCall);
    if call = '' then
       begin
       call := Trim(string(Settings.My.Call));
@@ -1861,7 +1911,7 @@ begin
 
    SendViaTelnetSocket(AnsiString(call));
 
-   if TelnetPassword <> '' then
+   if GSessionCluster.Password <> '' then
       begin
       ClusterPasswordArmed := True;
       ClusterPasswordLinesLeft := CLUSTER_PASSWORD_LINE_BUDGET;
@@ -2314,6 +2364,12 @@ begin
      logger.Debug('[Spot] REFUSED sh/dx %s %s: age %d s is not under BAND MAP DECAY TIME %d min (or is in the future)',
         [string(TempSpot.FCall), string(TempSpot.FFreqString),
          AgeSeconds(SpotUTC, Now_), Settings.BandMap.DecayTime]);
+     (* For the empty band map's notice. A spot dated in the future is refused
+       too, but it is not an old one (AgeSeconds answers 0). *)
+     if AgeSeconds(SpotUTC, Now_) >= Settings.BandMap.DecayTime * 60 then
+        begin
+        SpotsList.NoteTooOld(Settings.BandMap.DecayTime);
+        end;
      Exit;
      end;
 
@@ -2751,6 +2807,8 @@ initialization
 
   GClusterLock := SyncObjs.TCriticalSection.Create;
   ClusterEvents := TClusterEvents.Create;
+  GClusters := TObjectList<TClusterDefinition>.Create(True);
+  GSessionCluster := TClusterDefinition.Create;
 
   { THE TIMERS, off the dialog's WM_TIMER.  Created disabled; nothing starts
     until a session is attempted, so the headless export path never runs one. }
@@ -2796,6 +2854,8 @@ finalization
   FreeAndNil(TelnetRetryTimer);
   FreeAndNil(ClusterLoginTimer);
   FreeAndNil(TelnetTimers);
+  FreeAndNil(GSessionCluster);
+  FreeAndNil(GClusters);
 
 end.
 

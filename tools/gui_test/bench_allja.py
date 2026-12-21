@@ -33,6 +33,7 @@ from input_checks import squeeze
 from input_ui import ocr
 from fixture_data import contacts
 from bench_year_sent import database_of, select_band_mode, editor_facts
+from contest_logs import logs_in
 
 CONTEST = "All JA Contest"
 SENT_PREFECTURE, SENT_POWER = "10", "M"
@@ -160,7 +161,7 @@ def cabrillo_checks(text):
 
 
 def check(app, startup, root, run_name, output, journal):
-   if list((root / "runs" / run_name).glob("*.db")):
+   if list(logs_in(root / "runs" / run_name, "*.db")):
       raise RuntimeError("The ALL JA case requires a fixture with no contest log")
    items = {}
    facts, failures = new_contest(app, startup, output, journal)

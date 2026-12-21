@@ -109,7 +109,7 @@ begin
    ActiveMode := CW;
    CallWindowString := CallString(aCall);
    ExchangeErrorMessage := '';
-   Result := ParametersOkay(CallString(aCall), Str40(aExch), Band20, CW,
+   Result := ParametersOkay(CallString(aCall), Str160(aExch), Band20, CW,
                             14025000, aRX);
 end;
 

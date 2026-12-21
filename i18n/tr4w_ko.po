@@ -15983,3 +15983,83 @@ msgstr "기타 제품"
 #, fuzzy
 msgid "Part of a name, or US-1234, US-5678"
 msgstr "이름, 또는 US-1234, US-5678의 부분"
+
+#: uappstrings.sspecialcallmenuinfo
+#, fuzzy
+msgid "Special call: %s"
+msgstr "특별 전화: %s"
+
+#: uappstrings.sbandmaphiddenoff
+#, fuzzy
+msgid "Spots hidden: %0:d (%1:s is turned off)"
+msgstr "숨겨진 스팟: %0:d (%1:s 꺼짐)"
+
+#: uappstrings.sbandmaphiddenon
+#, fuzzy
+msgid "Spots hidden: %0:d (%1:s is turned on)"
+msgstr "숨겨진 스팟: %0:d (%1:s 켜짐)"
+
+#: uappstrings.sbandmaptooold
+#, fuzzy
+msgid "Spots not shown: %0:d (older than %1:d minutes, %2:s)"
+msgstr "표시되지 않은 스팟: %0:d (%1:d분보다 오래됨, %2:s)"
+
+#: uappstrings.seditqsoparksworked
+#, fuzzy
+msgid "Parks worked"
+msgstr "상대국 공원"
+
+#: uappstrings.sreceivedparkstoomany
+#, fuzzy
+msgid "Too many parks for one contact."
+msgstr "한 교신에 공원이 너무 많습니다."
+
+#: uappstrings.smenumoveolderlogs
+#, fuzzy
+msgid "Move Older Logs..."
+msgstr "이전 로그 이동 ..."
+
+#: uappstrings.smovelogsbutton
+#, fuzzy
+msgid "Move"
+msgstr "이동"
+
+#: uappstrings.smovelogsdone
+#, fuzzy
+msgid "Contest logs moved: %d. Not moved because of an error: %d."
+msgstr "이동한 콘테스트 로그: %d. 오류로 이동하지 못한 로그: %d."
+
+#: uappstrings.smovelogsintro
+#, fuzzy
+msgid "These contest logs will be moved to %s. No file is replaced. Exports and reports stay where they are."
+msgstr "이 콘테스트 로그를 %s(으)로 이동합니다. 파일은 바뀌지 않습니다. 내보내기와 보고서는 그대로 남습니다."
+
+#: uappstrings.smovelogsinuse
+#, fuzzy
+msgid "in use, or not closed properly. Open it once in TR4W, then close it."
+msgstr "사용 중이거나 제대로 닫히지 않았습니다. TR4W에서 한 번 연 다음 닫으십시오."
+
+#: uappstrings.smovelogsnametaken
+#, fuzzy
+msgid "a log of that name is already there"
+msgstr "같은 이름의 로그가 이미 있습니다"
+
+#: uappstrings.smovelogsnone
+#, fuzzy
+msgid "There are no older contest logs to move."
+msgstr "이동할 이전 콘테스트 로그가 없습니다."
+
+#: uappstrings.smovelogsnotmoved
+#, fuzzy
+msgid "Not moved:"
+msgstr "이동하지 않음:"
+
+#: uappstrings.smovelogsopenhere
+#, fuzzy
+msgid "this log is open"
+msgstr "이 로그는 열려 있습니다"
+
+#: uappstrings.smovelogstitle
+#, fuzzy
+msgid "Move older contest logs"
+msgstr "이전 대회 로그 이동"

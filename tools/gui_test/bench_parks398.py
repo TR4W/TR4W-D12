@@ -6,8 +6,9 @@ Four phases, each its own start with no contest log:
                          ends with Cancel.
    bench-parks-create    paste two parks, OK, one QSO without CW, ADIF export.
    bench-parks-nolist    no pota_parks.csv; the Download button is only LOOKED AT.
-   bench-parks-prefill   My Park seeded in tr4w.json (not typed in Preferences);
-                         then Enter in the EMPTY search box presses OK.
+   bench-parks-prefill   My Park seeded in tr4w.json: the list must start EMPTY
+                         all the same (NY4I, 2026-12-21) with OK disabled; then two
+                         parks are added and Enter in the EMPTY search box presses OK.
 
 The park list is C:\\TR4W-Test\\readiness\\pota_parks.csv, copied beside the
 run's tr4w.json: --settings moves the writable directory there (uAppPaths).
@@ -31,6 +32,7 @@ from bench_mcd_ok import edits, type_into, ok_button, LB_SETTOPINDEX
 from bench_year_sent import select_band_mode
 from input_ui import ocr
 from session import capture, close_normally, launch
+from contest_logs import logs_in
 
 PARK_CSV = Path(r"C:\TR4W-Test\readiness\pota_parks.csv")
 TWO_PARKS = "US-1234,US-3432"
@@ -51,18 +53,28 @@ class Frame:
       return sorted([c for c in self.startup.descendants(class_name="LCLListBox") if c.is_visible()],
          key=lambda c: (c.rectangle().left, c.rectangle().top))
 
+   def beside_add(self):
+      """[the parks chosen, the matches]: the lists above and below the Add
+      line, in New Contest and in Preferences > Station alike."""
+      add = self.button("Add").rectangle()
+      found = sorted([c for c in self.lists() if c.rectangle().left < add.left - 20 < c.rectangle().right],
+         key=lambda c: c.rectangle().top)
+      if len(found) != 2 or not found[0].rectangle().bottom <= add.top <= found[1].rectangle().top:
+         raise RuntimeError("Not one list above and one below Add: " + repr([str(c.rectangle()) for c in found]))
+      return found
+
    def chosen(self):
-      return ListBoxWrapper(self.lists()[1].handle)
+      return ListBoxWrapper(self.beside_add()[0].handle)
 
    def matches(self):
-      return ListBoxWrapper(self.lists()[2].handle)
+      return ListBoxWrapper(self.beside_add()[1].handle)
 
    def box(self):
       middle = self.button("Add").rectangle().mid_point().y
       found = [c for c in self.startup.descendants(class_name="Edit") if c.is_visible()
          and c.rectangle().top <= middle <= c.rectangle().bottom
          and c.rectangle().right <= self.button("Add").rectangle().left + 2
-         and c.rectangle().left >= self.lists()[1].rectangle().left - 2]
+         and c.rectangle().left >= self.beside_add()[0].rectangle().left - 2]
       if len(found) != 1:
          raise RuntimeError("Park search box is not unique: " + str(len(found)))
       return found[0]
@@ -105,7 +117,7 @@ class Job:
          "download_shown": self.frame.button("Download list") is not None, "ocr": text}
 
    def databases(self):
-      return [path.name for path in self.run.glob("*.db")]
+      return [str(path.relative_to(self.run)) for path in logs_in(self.run)]
 
    def paste(self, text):
       import win32clipboard
@@ -389,7 +401,8 @@ def phase_create(job, app, root, run_name):
    def qso():
       from qso_entry import log_without_cw
       band = select_band_mode(main, "40", "CW", job.journal)
-      log_without_cw(main, "K6RB", "599", job.journal)
+      # A two-fer: one contact, two parks, ONE record (issue 399)
+      log_without_cw(main, "K6RB", "599 US-0001 US-0002", job.journal)
       time.sleep(1.0)
       capture(main, job.output / "05-qso.png")
       return band
@@ -399,13 +412,19 @@ def phase_create(job, app, root, run_name):
       text, outcome = run_export(app, main, root, run_name, job.output, job.journal, "adif", "pota")
       expect(text is not None, "No ADIF")
       seen = {"MY_POTA_REF": re.findall(r"<MY_POTA_REF:\d+>([^<]*)", text, re.I),
+         "POTA_REF": re.findall(r"<POTA_REF:\d+>([^<]*)", text, re.I),
          "records": len(re.findall(r"<EOR>", text, re.I)), "text": text}
       expect(seen["records"] == 1 and [v.strip() for v in seen["MY_POTA_REF"]] == [TWO_PARKS],
          "ADIF: " + repr(seen))
+      expect([v.strip() for v in seen["POTA_REF"]] == ["US-0001,US-0002"], "POTA_REF: " + repr(seen["POTA_REF"]))
       return seen
 
    def stored():
       seen = my_park(job)
+      expect(Path(seen["database"]).parent.name == "databases", "The log is not in databases: " + seen["database"])
+      with closing(sqlite3.connect((job.run / seen["database"]).resolve().as_uri() + "?mode=ro", uri=True)) as connection:
+         seen["qsos"] = connection.execute("SELECT count(*) FROM qso").fetchone()[0]
+      expect(seen["qsos"] == 1, "A two-fer is %d rows, not one" % seen["qsos"])
       expect(any(row[0] == "MY PARK" and row[1] == TWO_PARKS for row in seen["rows"]), "MY PARK: " + repr(seen))
       return seen
 
@@ -445,8 +464,13 @@ def phase_prefill(job, app):
    main = None
 
    def prefilled():
-      seen = tick(job, "02-prefilled")
-      expect([t[:7] for t in seen["chosen"]] == ["US-1234", "US-3432"], "Prefill: " + repr(seen["chosen"]))
+      seen = tick(job, "02-starts-empty")
+      expect(seen["chosen"] == [], "The list did not start empty: " + repr(seen["chosen"]))
+      expect(not seen["ok_enabled"], "OK is enabled with no park")
+      job.paste("US-1234 US-3432")
+      job.journal.perform("Enter", lambda: job.frame.box().type_keys("{ENTER}"))
+      seen = job.state("02b-two-added")
+      expect([t[:7] for t in seen["chosen"]] == ["US-1234", "US-3432"], "Chosen: " + repr(seen["chosen"]))
       return seen
 
    def empty_enter():

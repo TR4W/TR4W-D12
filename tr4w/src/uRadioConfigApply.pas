@@ -224,9 +224,9 @@ procedure ApplyElementColors(const aStore: TRadioConfigStore);
 // than in the UI so there is one list and it comes from the enum.
 function PaletteSpellings: TArray<string>;
 
-// Render the chosen cluster into the globals the connect path reads: server,
-// login callsign, password and post-login command.  Called at startup and
-// whenever Preferences is saved, so the two cannot disagree.
+// Make the active cluster's address TELNET SERVER, which is what the cluster
+// window's drop-down starts on.  Called at startup and whenever Preferences is
+// saved.  Its login is not applied here: see uTelnet.ChooseSessionCluster.
 procedure ApplyActiveCluster(const aStore: TRadioConfigStore);
 
 // One command from a trusted source (a settings screen, or a multi-op peer):
@@ -1820,30 +1820,11 @@ begin
       ApplyAndStoreCommand(aStore, 'TELNET SERVER', Trim(c.Server));
       end;
 
-   // BLANK LOGIN MEANS MY CALL, which is what the field's own hint promises.
-   // Left blank HERE and resolved at connect time, because the callsign can change
-   // after startup -- a different contest, a different operator -- and baking it
-   // in now would log in as whoever was configured when the program booted.
-   TelnetLoginCall := Trim(c.LoginCall);
-
-   // NOT trimmed: a password may legitimately begin or end with a space, and
-   // trimming one produces a login failure with no visible cause.
-   TelnetPassword := c.Password;
-
-   // The post-login command.  Str20 is the legacy declaration and it truncates,
-   // so SAY SO rather than quietly sending half of what the operator typed.
-   if Length(Trim(c.ConnectCommand)) > 20 then
-      begin
-      logger.Warn('[ApplyActiveCluster] "After connecting" is %d characters and the ' +
-                  'legacy ConnectionCommand holds 20 -- it will be truncated',
-                  [Length(Trim(c.ConnectCommand))]);
-      end;
-   ConnectionCommand := Str20(Trim(c.ConnectCommand));
-
-   // The password itself is never logged, at any level.
-   logger.Info('[ApplyActiveCluster] "%s" -> %s, login "%s"%s',
-               [c.Name, c.Server, TelnetLoginCall,
-                IfThen(TelnetPassword <> '', ', password set', '')]);
+   (* THE LOGIN IS NOT APPLIED HERE. The call, password and command belong to
+     whichever cluster is dialled, which the cluster window's drop-down
+     decides: uTelnet.ChooseSessionCluster takes them from the library at
+     each connect. *)
+   logger.Info('[ApplyActiveCluster] "%s" -> %s', [c.Name, c.Server]);
 end;
 
 procedure ApplyLoggingSettings(const aStore: TRadioConfigStore);

@@ -14,6 +14,9 @@ radio, no keyer.
    bench-special-leftover  what the Call and Note boxes still hold when
                         Preferences closes and opens again, and what a later,
                         unrelated Save does with it.
+   bench-special-follow  Preferences left open on the list while a call is added
+                        and removed by right-click, on the band map and in the
+                        cluster window.
 
 The grid, the band map and the console paint their own text, so the verdicts
 come from tr4w.json, the popup menus' captions and pixels; the look is for a
@@ -38,6 +41,7 @@ from bench_preferences import search_control, write_value
 from input_ui import ocr
 from session import capture, click_context_menu, close_normally, launch
 from window_capture import visible_frame
+from contest_logs import logs_in
 
 # In frequency order. K1ABC, TM2026WARC and N5DX are listed; the rest are not.
 SPOTS = [
@@ -129,7 +133,7 @@ class Job:
             self.output / (name + "-x" + str(times) + ".png"))
 
    def start(self):
-      databases = list(self.run.glob("CWOPEN*.db"))
+      databases = list(logs_in(self.run, "CWOPEN*.db"))
       if len(databases) != 1:
          raise RuntimeError("Needs the one CW Open seed log")
       self.app = self.journal.perform("launch", lambda: launch(self.root, self.run_name, databases[0].name))
@@ -403,6 +407,24 @@ class Editor:
       colours = [image.getpixel((132, self.HEADER + self.ROW * row + 4)) for row in range(len(self.job.stored() or []))]
       return {"rows": [i for i, colour in enumerate(colours) if colour != (255, 255, 255)], "colours": colours}
 
+   def ink_rows(self):
+      """How many rows have a call painted in them. Touches nothing, so it says
+      what an open list shows without the clicks that refill the boxes."""
+      area = self.grid.rectangle()
+      image = ImageGrab.grab(bbox=(area.left, area.top, area.right, area.bottom)).convert("RGB")
+      rows = 0
+      for row in range((image.height - self.HEADER) // self.ROW):
+         cell = image.crop((6, self.HEADER + self.ROW * row + 4, 120, self.HEADER + self.ROW * row + 18))
+         rows += len(cell.getcolors(1 << 24)) > 2
+      return rows
+
+   def grid_text(self, name):
+      """The list alone, as a picture and as OCR reads it."""
+      area = self.grid.rectangle()
+      path = self.job.output / (name + "-list.png")
+      ImageGrab.grab(bbox=(area.left, area.top, area.right, area.bottom)).save(path)
+      return ocr(path)
+
    def fill(self, call=None, note=None):
       for box, text in ((self.call, call), (self.note, note)):
          if text is not None:
@@ -643,10 +665,9 @@ def refused_then_close(job):
       seen[name] = state
       return state
 
-   # The way the keyboard gets there: the check box above, Tab, the call.
-   # Nothing scrolls between the refusal and the picture.
-   prefs, _, _ = job.preferences(TERM)
-   type_keys("{TAB}")
+   # The way the keyboard gets there: "special calls" in the search box lands
+   # in the Call box. Nothing scrolls between the refusal and the picture.
+   prefs, _, _ = job.preferences("special calls")
    time.sleep(0.4)
    type_keys("HELLO")
    time.sleep(0.3)
@@ -844,7 +865,9 @@ def drawing_steps(job, prefix):
 
 def menu_steps(job):
    def item(captions):
-      found = [row for row in captions if "special call" in row["text"].lower()]
+      # "Special call: K1ABC (note)" only informs; the item is Add or Remove.
+      found = [row for row in captions if "special call" in row["text"].lower()
+         and not row["text"].startswith("Special call: ")]
       expect(len(found) == 1, "No one special call item: " + repr(captions))
       return found[0]
 
@@ -878,6 +901,8 @@ def menu_steps(job):
       job.shoot_map("42-map-added-not-selected")
       captions = job.right_click(cells["W4AAA"], "43-map-menu-remove")
       expect(item(captions)["text"] == "Remove W4AAA from special calls", "Menu: " + repr(captions))
+      expect(captions[0]["text"] == "Special call: W4AAA" and not captions[0]["enabled"],
+         "The menu does not start by naming the special call: " + repr(captions))
       click_context_menu(job.window("Bandmap", "Band Map"), "Remove W4AAA", job.journal)
       time.sleep(1.0)
       click_at(coords=cells["N2QRS"])
@@ -933,6 +958,121 @@ def menu_steps(job):
    job.step("c-map", map_add_remove)
    job.step("c-console", console_add_remove)
    job.step("c-console-banner", console_not_a_spot)
+
+
+def note_steps(job):
+   """For a list whose K1ABC has a note, before anything changes it."""
+   def empty_map_says_why():
+      """Only spots months old have arrived: the map says how many and why,
+      and the first live spot takes the notice away."""
+      window = job.window("Bandmap", "Band Map")
+      for index in range(3):
+         job.cluster._send("%8.1f  K2OLD%s       26-Sep-2020 0312Z  <CW> old          <W3LPL>\r\n"
+            % (7030.0 + index, "ABC"[index]))
+      time.sleep(1.5)
+      window.set_focus()
+      job.shoot_map("30-empty-map-why")
+      read = ocr(job.output / "30-empty-map-why.png")
+      panels = lambda: [str(c.rectangle()) for c in window.descendants(class_name="Window")
+         if c.is_visible() and c.rectangle().height() < 100]
+      seen = {"read": read, "notice": panels()}
+      job.push()
+      job.shoot_map("30b-map-after-spots")
+      seen["notice_after_spots"] = panels()
+      expect("DECAY" in read.upper(), "The empty map does not say why: " + repr(seen))
+      expect(len(seen["notice_after_spots"]) < len(seen["notice"]), "The notice stayed: " + repr(seen))
+      return seen
+
+   def note_on_hover():
+      """The mouse rests on a marked call: its note is the tooltip, in both
+      windows; the menu's first line carries it too. A plain call has none."""
+      import win32gui
+      import win32process
+
+      def tooltip(note):
+         found = []
+
+         def look(handle, _):
+            if (win32gui.IsWindowVisible(handle) and win32gui.GetWindowText(handle) == note
+                  and win32process.GetWindowThreadProcessId(handle)[1] == job.app.process):
+               found.append(win32gui.GetWindowRect(handle))
+            return True
+
+         win32gui.EnumWindows(look, None)
+         return found
+
+      def rest(point):
+         from pywinauto import mouse
+         for step in (-6, -3, 0):
+            mouse.move(coords=(point[0] + step, point[1]))
+            time.sleep(0.15)
+         time.sleep(1.4)
+
+      entry = next((line for line in job.stored() if line.startswith("K1ABC ")), None)
+      expect(entry, "K1ABC has no note in the list: " + repr(job.stored()))
+      note = entry.split(" ", 1)[1]
+      job.push()
+      cells = job.cells()
+      rest(cells["K1ABC"])
+      seen = {"note": note, "map": tooltip(note)}
+      job.screen("45-map-note")
+      rest(cells["W4AAA"])
+      seen["map_plain_call"] = tooltip(note)
+      captions = job.right_click(cells["K1ABC"], "46-map-menu-note")
+      type_keys("{ESC}")
+      seen["menu"] = captions
+      window, _ = job.console()
+      window.set_focus()
+      point, seen["line"] = job.console_point("7006.0")
+      rest(point)
+      seen["console"] = tooltip(note)
+      job.screen("47-console-note")
+      job.shoot_console("48-console-columns")
+      expect(len(seen["map"]) == 1, "No note on the map: " + repr(seen))
+      expect(not seen["map_plain_call"], "The note stayed over another call: " + repr(seen))
+      expect(captions[0]["text"] == "Special call: K1ABC (" + note + ")", "Menu: " + repr(captions))
+      expect(len(seen["console"]) == 1, "No note in the console: " + repr(seen))
+      return seen
+
+   def login_follows_the_drop_down():
+      """Another cluster chosen in the window's drop-down logs in with its own
+      call and command, and going back brings the first one's back."""
+      from pywinauto.controls.win32_controls import ComboBoxWrapper
+
+      def connect_to(name):
+         window = job.window("DX Cluster", "DX Cluster")
+         window.set_focus()
+         # The toolbar's buttons draw their own captions: Connect, Disconnect, ... from the left.
+         row = sorted([c for c in window.descendants() if c.is_visible() and "button" in c.class_name().lower()],
+            key=lambda c: (c.rectangle().top // 20, c.rectangle().left))
+         job.facts["toolbar"] = [[c.class_name(), c.window_text(), str(c.rectangle())] for c in row]
+         button = lambda text: row[("Connect", "Disconnect").index(text)]
+         button("Disconnect").click_input()
+         time.sleep(1.0)
+         combos = [ComboBoxWrapper(c.handle) for c in window.descendants()
+            if c.class_name() in ("ComboBox", "LCLComboBox") and c.is_visible()]
+         combo = next(c for c in combos if any(text.startswith("127.0.0.1") for text in c.item_texts()))
+         texts = combo.item_texts()
+         combo.select(next(i for i, text in enumerate(texts) if text.endswith("  " + name)))
+         time.sleep(0.4)
+         job.cluster.accepted.clear()
+         already = len(job.cluster.received)
+         button("Connect").click_input()
+         expect(job.cluster.accepted.wait(10), "Did not connect to " + name)
+         time.sleep(3.0)
+         return {"offered": texts, "sent": "".join(job.cluster.received[already:]).split()}
+
+      seen = {"second": connect_to("SecondLogin")}
+      job.shoot_console("29-second-login")
+      seen["first"] = connect_to(CLUSTER_NAME)
+      job.cluster._send("\r\n")
+      expect(seen["second"]["sent"][:2] == ["W1AW-34", "sh/version"], "Wrong login: " + repr(seen))
+      expect(seen["first"]["sent"] == ["W1AW"], "Wrong login going back: " + repr(seen))
+      return seen
+
+   job.step("n-login", login_follows_the_drop_down)
+   job.step("n-empty", empty_map_says_why)
+   job.step("n-note", note_on_hover)
 
 
 def restart_steps(job):
@@ -1162,6 +1302,9 @@ def leftover_steps(job):
       time.sleep(0.5)
       seen["boxes_after_remove"] = editor.boxes()
       seen["highlight"] = editor.highlighted()["rows"]
+      seen["rows_painted"], seen["list"] = editor.ink_rows(), editor.grid_text("97-the-open-list")
+      expect(seen["rows_painted"] == len(seen["after_remove"]) and not any(call in seen["list"] for call in ("K1ABC", "KIABC"))
+         and seen["boxes_after_remove"] == ["", ""], "The open list did not follow: " + repr(seen))
       seen["ocr"] = editor.shot("97-prefs-after-the-map-removal")["ocr"]
       control, was = search_control(prefs, "SCP MINIMUM LETTERS", job.output, job.journal)
       write_value(control, was, "4" if was["value"] != "4" else "3", job.journal)
@@ -1206,13 +1349,98 @@ def leftover_steps(job):
    job.step("x-cancelled-hello", lambda: typed_then_cancelled("HELLO", "95-cancelled-hello"))
 
 
+def follow_steps(job):
+   def ready():
+      """Preferences left, the band map top right, the cluster below it."""
+      job.push()
+      prefs, editor = open_editor(job)
+      prefs.move_window(x=-90, y=75)
+      job.console()[0].move_window(x=800, y=260, width=460, height=330)
+      time.sleep(0.5)
+      job.cells()
+      return prefs, editor
+
+   def from_map(action, call, name):
+      cells = job.cells()
+      click_at(coords=cells["N2QRS"])
+      time.sleep(0.6)
+      job.right_click(cells[call], name + "-menu")
+      click_context_menu(job.window("Bandmap", "Band Map"), action + " " + call, job.journal)
+
+   def from_console(action, call, name):
+      window, _ = job.console()
+      window.set_focus()
+      time.sleep(0.3)
+      job.right_click(job.console_point(next(spot[1] for spot in SPOTS if spot[2] == call))[0], name + "-menu")
+      click_context_menu(window, action + " " + call, job.journal)
+
+   def shown(editor, name):
+      time.sleep(0.8)
+      job.screen(name)
+      return {"stored": job.stored(), "rows": editor.ink_rows(), "list": editor.grid_text(name), "boxes": editor.boxes()}
+
+   def follows(where, act, call):
+      def action():
+         prefs, editor = ready()
+         seen = {"before": shown(editor, "k-" + where + "-0")}
+         # Text half typed: pictures only, a click on a row would replace it.
+         editor.fill(call="W1XY", note="half typed")
+         for verb in ("Add", "Remove"):
+            name = "k-" + where + "-typed-" + verb.lower()
+            act(verb, call, name)
+            seen["typed " + verb] = state = shown(editor, name)
+            expect(is_open(prefs) and (call in state["stored"]) == (verb == "Add"), "Stored: " + repr(seen))
+            expect(state["rows"] == len(state["stored"]) and (call in state["list"].replace(" ", "")) == (verb == "Add"),
+               "The open list did not follow: " + repr(seen))
+            expect(state["boxes"] == ["W1XY", "half typed"], "The half-typed text went: " + repr(seen))
+         prefs.set_focus()
+         editor.fill(call="", note="")
+         # Empty boxes: the rows read by clicking them.
+         for verb in ("Add", "Remove"):
+            act(verb, call, "k-" + where + "-rows-" + verb.lower())
+            time.sleep(0.8)
+            prefs.set_focus()
+            time.sleep(0.3)
+            seen["rows " + verb] = lines = editor.lines()
+            expect(lines == job.stored() and (call in lines) == (verb == "Add"), "Rows: " + repr((lines, job.stored())))
+         # The chosen row's own call removed.
+         act("Add", call, "k-" + where + "-chosen-add")
+         time.sleep(0.8)
+         prefs.set_focus()
+         editor.click_row(job.stored().index(call))
+         seen["chosen"] = editor.boxes()
+         expect(seen["chosen"] == [call, ""], "Chosen: " + repr(seen["chosen"]))
+         act("Remove", call, "k-" + where + "-chosen-remove")
+         seen["chosen removed"] = state = shown(editor, "k-" + where + "-chosen-removed")
+         expect(state["boxes"] == ["", ""] and state["rows"] == len(state["stored"]) and call not in state["stored"],
+            "The chosen row's boxes: " + repr(state))
+         # Another row chosen stays chosen, whole.
+         prefs.set_focus()
+         editor.click_row(2)
+         kept = editor.boxes()
+         for verb in ("Add", "Remove"):
+            act(verb, call, "k-" + where + "-other-" + verb.lower())
+            seen["other row " + verb] = dict(shown(editor, "k-" + where + "-other-chosen-" + verb.lower()),
+               highlight=editor.highlighted()["rows"])
+            expect(editor.boxes() == kept and seen["other row " + verb]["highlight"] == [2], "Another row's boxes: " + repr(seen))
+         prefs.set_focus()
+         seen["asked"] = job.close_preferences(prefs, "Cancel")
+         expect(not seen["asked"], "Cancel asked: " + repr(seen["asked"]))
+         return seen
+      return action
+
+   job.step("k-map", follows("map", from_map, "W4AAA"))
+   job.step("k-console", follows("console", from_console, "W6BBB"))
+
+
 def seed(job, listed=None):
    path = job.run / "tr4w.json"
    data = json.loads(path.read_text(encoding="utf-8-sig"))
    if data.get("radios") or data.get("keyers"):
       raise RuntimeError("This job needs a fixture with no radio and no keyer")
    server = "127.0.0.1:" + str(PORT)
-   data["clusters"] = [{"name": CLUSTER_NAME, "server": server, "loginCall": "W1AW", "connectCommand": ""}]
+   data["clusters"] = [{"name": CLUSTER_NAME, "server": server, "loginCall": "W1AW", "connectCommand": ""},
+      {"name": "SecondLogin", "server": server, "loginCall": "W1AW-34", "connectCommand": "sh/version"}]
    data.setdefault("general", {})["activeCluster"] = CLUSTER_NAME
    settings = data.setdefault("settings", {})
    settings.setdefault("Cluster", {}).update({"ConnectionAtStartup": True, "AutoSelfSpot": False})
@@ -1240,7 +1468,8 @@ def run(root, run_name, output, journal, phase):
    job = Job(root, run_name, output, journal, cluster)
    dark = phase == "bench-special-dark"
    leftover = phase == "bench-special-leftover"
-   seed(job, ["K1ABC friend", "N5DX", "TM2026WARC club"] if dark or leftover else None)
+   follow = phase == "bench-special-follow"
+   seed(job, ["K1ABC friend", "N5DX", "TM2026WARC club"] if dark or leftover or follow else None)
    before = None
    try:
       if dark:
@@ -1253,6 +1482,9 @@ def run(root, run_name, output, journal, phase):
          drawing_steps(job, "dark-")
       elif leftover:
          leftover_steps(job)
+      elif follow:
+         note_steps(job)
+         follow_steps(job)
       else:
          preferences_steps(job)
          drawing_steps(job, "")

@@ -14,6 +14,8 @@ for every checked field (input_checks.STATION_FIELDS):
    (d) Save and close (and Save, when enabled) with a bad value keeps the
        dialog open, says "Station settings not saved" and leaves tr4w.json
        byte-identical
+   The parks are a list with a search box: there a bad text is marked, and
+       named by the line, when a Save is refused, and leaving the box is let go
    (e) bad values written into tr4w.json before a launch are marked when
        the page opens and block Save until each is fixed
    (f) every field fixed, Save and close closes, and the values are in
@@ -25,8 +27,8 @@ HOW THE UI IS READ. Inputs are found by their designed captions and position
 windows. The red mark and the message line are PIXELS: lblStationProblem is
 a TLabel, which has no window and no accessibility object, so its text is
 read by Windows OCR from a crop (input_ui.ocr) and matched on words; the
-crops and the raw OCR text are kept as evidence. The line's position is its
-designed client rectangle in the Station panel (PROBLEM_LINE).
+crops and the raw OCR text are kept as evidence. The line's position is taken
+from the button it hangs under (input_ui.problem_line_region).
 """
 
 import hashlib
@@ -42,12 +44,10 @@ from preferences_audit import focus_info
 from bench_station_names import anchors, station_rows
 from input_checks import (STATION_FIELDS, PRELOADED_BAD, NOT_SAVED_WORDS, choose_good, keys_for,
    names_all, names_any, red_pixels, stored_matches)
-from input_ui import client_region, dismiss, ensure_foreground, new_windows, ocr, owned_windows, window_body
+from bench_parks398 import Frame
+from input_ui import dismiss, ensure_foreground, new_windows, ocr, owned_windows, problem_line_region, window_body
+from contest_logs import logs_in
 
-# lblStationProblem's designed rectangle in the Station panel's client area
-# (uPrefsForm.lfm: Left 12, Top 392, Width 640, Height 34; 96 DPI, unscaled).
-# It moved down 60 when MY PREFECTURE and MY POWER CLASS were added (#361).
-PROBLEM_LINE = (12, 392, 640, 34)
 # Red pixels that count as "marked": a field's text, the line's text.
 FIELD_RED_MIN = 5
 LINE_RED_MIN = 20
@@ -92,15 +92,14 @@ class StationProbe:
       # the second launch cannot overwrite the first launch's evidence.
       self.sequence = 0
       self.fields = self.locate(output)
-      self.panel = win32gui.GetParent(self.fields[0]["handle"])
-      if any(win32gui.GetParent(field["handle"]) != self.panel for field in self.fields):
-         raise RuntimeError("The Station inputs do not share one panel; the message line cannot be located")
-
    def locate(self, output):
       rows = station_rows(self.prefs, *anchors(self.prefs, output, self.journal))
       by_caption = {row["caption"]: row for row in rows}
       fields = []
       for spec in STATION_FIELDS:
+         if spec.get("park_list"):
+            fields.append(dict(spec, handle=Frame(self.prefs).box().handle))
+            continue
          row = by_caption.get(spec["caption"])
          if row is None or row["input_class"] != "Edit":
             raise RuntimeError("Station input not found as an Edit: " + spec["caption"])
@@ -168,7 +167,7 @@ class StationProbe:
       """The message line: saved crop path and its red pixel count."""
       path = self.output / (name + "-line.png")
       self.foreground(name)
-      capture(self.prefs, path, region=client_region(self.panel, *PROBLEM_LINE), focus=False)
+      capture(self.prefs, path, region=problem_line_region(self.prefs), focus=False)
       from PIL import Image
       with Image.open(path) as image:
          return path, red_pixels(image)
@@ -178,6 +177,8 @@ class StationProbe:
 
    def probe(self, index, field, value, bad):
       """Type VALUE, leave the field and observe (a), (b), (c)."""
+      if field.get("park_list"):
+         return self.probe_park(index, field, value, bad)
       keys = "+{TAB}" if index == len(self.fields) - 1 else "{TAB}"
       self.sequence += 1
       name = "{:03d}-{:02d}-{}-{}".format(self.sequence, index, field["key"], "bad" if bad else "good")
@@ -212,6 +213,41 @@ class StationProbe:
             self.fail("(c) " + field["caption"] + " good " + repr(value) + ": focus was held on a valid value")
          if observation["field_red"] > 2:
             self.fail("(a) " + field["caption"] + " good " + repr(value) + ": the field is still red")
+      return observation, path
+
+   def probe_park(self, index, field, value, bad):
+      """The park list's box. BAD: Tab is let go and opens no window, and a Save
+      is refused with the box red and the line naming the parks. GOOD: Enter
+      adds the park, empties the box and leaves Preferences open."""
+      self.sequence += 1
+      name = "{:03d}-{:02d}-{}-{}".format(self.sequence, index, field["key"], "bad" if bad else "good")
+      frame = Frame(self.prefs)
+      HwndWrapper(field["handle"]).set_focus()
+      self.type_into(field, value)
+      keys = "{TAB}" if bad else "{ENTER}"
+      self.leave(field, keys)
+      time.sleep(0.8)
+      observation = {"field": field["caption"], "value": value, "bad": bad, "leave": keys,
+         "focus_held": self.focused() == field["handle"],
+         "no_new_window": self.check_windows(field["caption"] + " " + repr(value))}
+      if bad:
+         if observation["focus_held"]:
+            self.fail("(c) the park box is a search box and must let Tab go")
+         observation["refused"] = self.save_refused("Save and close", field, "probe-park")
+         self.journal.perform("deselect the park box", lambda: HwndWrapper(field["handle"]).type_keys("{END}"))
+      observation["field_red"] = self.field_red(field, name)
+      path, observation["line_red"] = self.line(name)
+      observation["after"] = text_of(field["handle"])
+      observation["chosen"] = frame.chosen().item_texts()
+      if bad:
+         if observation["after"] != value or observation["field_red"] < FIELD_RED_MIN:
+            self.fail("(a) the park box is not red with " + repr(value) + " in it: " + repr(observation))
+         self.expect_line(path, "(a) the parks and " + repr(value) + " are named", field["words"])
+      else:
+         if not win32gui.IsWindowVisible(self.handle):
+            self.fail("(a) Enter in the park box closed Preferences")
+         if observation["after"] or [row.split()[0] for row in observation["chosen"]] != [value]:
+            self.fail("(a) Enter did not add " + value + ": " + repr(observation))
       return observation, path
 
    def save_refused(self, button, field, label):
@@ -300,7 +336,7 @@ def fresh_page(probe, root, run_name):
       lambda: capture(probe.prefs, probe.output / "station-page-problem.png"))
    probe.probe(index, park, goods["Park"], False)
    # Each new field ALONE wrong, so the refusal can only be its own.
-   for key, bad_value in (("PowerClass", "X"), ("Prefecture", "H")):
+   for key, bad_value in (("PowerClass", "1/2"), ("Prefecture", "H")):
       field = next(item for item in probe.fields if item["key"] == key)
       probe.probe(probe.fields.index(field), field, bad_value, True)
       refusals.append(probe.save_refused("Save and close", field, "alone-" + key))
@@ -380,7 +416,7 @@ def check(app, main, prefs, root, run_name, output, journal):
    for key, value in PRELOADED_BAD:
       document["settings"]["My"][key] = value
    probe.settings.write_text(json.dumps(document, indent=3), encoding="utf-8")
-   databases = list((root / "runs" / run_name).glob("CWOPEN*.db"))
+   databases = list(logs_in(root / "runs" / run_name, "CWOPEN*.db"))
    if len(databases) != 1:
       raise RuntimeError("Relaunch needs the one CW Open log")
    app = journal.perform("relaunch with bad values in tr4w.json", lambda: launch(root, run_name, databases[0].name))

@@ -43,6 +43,7 @@ from qso_entry import entry_fields
 from bench_setup_wizard import (answer_offer, wait_wizard, field_by_caption, set_box, tab_out,
    next_page, button, has_button, result_memo, wait_new_contest, new_contest_callsign, log_text,
    run_dir, read_settings, fresh_start, CALLBOOK_LOG)
+from contest_logs import logs_in
 
 
 STATION = {"Callsign:": "W4TA", "State/Province:": "FL", "ARRL section:": "WCF", "Grid square:": "EL88"}
@@ -270,7 +271,7 @@ def setup(root, run_name, output, journal, facts, failures):
    if facts["callbook_log_lines"]:
       failures.append("The callbook was asked: " + repr(facts["callbook_log_lines"]))
    facts["settings_my"] = (read_settings(root, run_name) or {}).get("settings", {}).get("My")
-   facts["databases"] = sorted(path.name for path in run_dir(root, run_name).glob("*.db"))
+   facts["databases"] = sorted(path.name for path in logs_in(run_dir(root, run_name), "*.db"))
 
 
 def band_mode(main):
@@ -439,7 +440,7 @@ def operator_login(app, main, output, journal, facts):
 
 
 def log_phase(root, run_name, output, journal, facts, failures):
-   databases = sorted(run_dir(root, run_name).glob("*.db"))
+   databases = sorted(logs_in(run_dir(root, run_name), "*.db"))
    if len(databases) != 1:
       raise RuntimeError("Expected the one Winter Field Day log, found " + repr(databases))
    database = databases[0]

@@ -57,6 +57,8 @@ uses
   LCLType,      { HWND, VK_* -- the LCL's own, so this unit needs no Windows }
   LCLIntf,      { GetDoubleClickTime, as the widget set reports it }
   VC,           { TSpotRecord, CallString }
+  StdCtrls,     (* TLabel *)
+  uSpots,       (* TSpotsHidden *)
   uTR4WStrings;
 
 type
@@ -67,6 +69,11 @@ type
   TfrmBandMap = class(TForm)
     grdSpots: TDrawGrid;
     sbSpot: TStatusBar;
+    (* WHY THE MAP IS EMPTY, over the top of the grid and only while there is
+      no spot to draw. It lies on the grid and is not aligned, so showing it
+      changes no size and the grid's layout is never asked again for it. *)
+    pnlWhyEmpty: TPanel;
+    lblWhyEmpty: TLabel;
     tmrRefresh: TTimer;
     pmBandMap: TPopupMenu;
     miAllBands: TMenuItem;
@@ -122,6 +129,14 @@ type
     (* THE SPECIAL-CALL MENU ITEM is built in code, not in the .lfm: its caption
       is a translated format made per spot ("Add N4AF to special calls"). *)
     miSpecialCall: TMenuItem;
+    (* The menu's first line for a special call: "Special call: N4AF (note)".
+      It only informs, so it is disabled; hidden, with its separator, for any
+      other spot. *)
+    miSpecialInfo: TMenuItem;
+    miSpecialInfoLine: TMenuItem;
+    (* A right-click's answer stays in the status bar until this tick, or until
+      another spot is selected. 0 is no message. *)
+    FMessageUntil: QWord;
     (* Parallel to FRows, set in RebuildSnapshot: is that spot's call special. *)
     FSpecial: array of boolean;
     { The snapshot the grid paints from -- value copies, rebuilt at most once
@@ -175,6 +190,8 @@ type
     function  HoldingForDoubleClick: boolean;
 
     function  SpotIndexAt(const aCol, aRow: integer): integer;
+    procedure SpotsMouseMove(Sender: TObject; Shift: TShiftState; X, Y: integer);
+    procedure ShowMessageInStatus(const aText: string);
     function  FittingLimit: integer;
     function  RowFrequencies: TBandMapFrequencies;
     function  CurrentOutlineHeading: integer;
@@ -192,6 +209,7 @@ type
     procedure RestoreSelection;
     procedure RememberSelection;
     procedure ShowSelectedSpotInfo;
+    procedure ShowWhyEmpty;
     function  SelectedSpot(out aSpot: TSpotRecord): boolean;
     procedure DrawSpotCell(const aSpot: TSpotRecord; const aRect: TRect;
                            const aSelected, aNearest, aSpecial: boolean);
@@ -221,6 +239,17 @@ const
       BANDMAP_DUPE_DISPLAY, BANDMAP_MULTS_ONLY, BANDMAP_SO2R_DISPLAY,
       BANDMAP_QSY_INACTIVE, BANDMAP_CENTER_ON_RADIO, BANDMAP_SORT_BY_BEAM);
 
+   (* THE SETTING BEHIND EACH FILTER, for the notice on an empty map: the names
+     Preferences' search finds. uTestSpotText proves each is one the settings
+     object owns. *)
+   BANDMAP_HIDING_SETTINGS: array[TSpotHiddenBy] of string = (
+      BANDMAP_ALL_BANDS, BANDMAP_ALL_MODES, BANDMAP_DUPE_DISPLAY,
+      BANDMAP_DISPLAY_CQ, 'WARC BAND ENABLE', BANDMAP_MULTS_ONLY,
+      'BAND MAP FILTER OUT DIGITAL', 'VHF BAND ENABLE');
+   BANDMAP_DECAY_TIME = 'BAND MAP DECAY TIME';
+   (* These hide spots while they are ON; the others while they are off. *)
+   BANDMAP_HIDES_WHEN_ON = [shMultsOnly, shDigital];
+
 var
   { The live form, or nil.  MainUnit's OpenTR4WWindow needs its Handle. }
   TR4WBandMapForm: TfrmBandMap = nil;
@@ -230,6 +259,11 @@ var
   not the band map's own: OpenTR4WWindow and tr4w_WindowsArray deal in handles
   for all twenty tool windows, and both go when the last of them is a form. }
 procedure CreateTR4WBandMapWindow;
+
+(* WHY THE MAP HAS NO SPOT TO SHOW, one line for each reason, or '' when no
+  spot has been held back. *)
+function WhyBandMapIsEmpty(const aHidden: TSpotsHidden;
+                           const aTooOld, aTooOldMinutes: integer): string;
 
 (* THE SPOT AS TEXT TO PASTE ELSEWHERE (issue 183): "CALL [entity] freq
   comment", for sharing a spot in a chat. The entity is left out, brackets and
@@ -259,7 +293,6 @@ uses
   SysUtils,
   uLCLFormHelpers,   // LeaveFormUnowned -- a tool window has no owner form
   uBandMapView,      { the seam this form fills in }
-  uSpots,
   uBandmap,          { TuneRadioToSpot }
   uConfigValues,     { Settings.So2r.TwoRadioMode, Settings.So2r.QsyInactiveRadio }
   uCTYDAT,
@@ -333,6 +366,13 @@ begin
    miSpecialCall.Caption := LclText(SSpecialCallMenuNoSpot);
    miSpecialCall.OnClick := MenuSpecialCallClick;
    pmBandMap.Items.Insert(pmBandMap.Items.IndexOf(miCopySpot) + 1, miSpecialCall);
+   miSpecialInfo := TMenuItem.Create(pmBandMap);
+   miSpecialInfo.Enabled := False;
+   pmBandMap.Items.Insert(0, miSpecialInfo);
+   miSpecialInfoLine := TMenuItem.Create(pmBandMap);
+   miSpecialInfoLine.Caption := '-';
+   pmBandMap.Items.Insert(1, miSpecialInfoLine);
+   grdSpots.OnMouseMove := SpotsMouseMove;
    miDeleteSpot.Caption  := RC_DELETESELSPOT;
    miRemoveAll.Caption   := RC_REMOVEALLSP;
    miQSYInactive.Caption := RC_SENDINRIG;
@@ -694,7 +734,54 @@ begin
 
    sbSpot.Panels[SB_COUNT].Text := SysUtils.Format(TC_SPOTS, [n]);
    ShowSelectedSpotInfo;
+   ShowWhyEmpty;
    grdSpots.Invalidate;
+end;
+
+function WhyBandMapIsEmpty(const aHidden: TSpotsHidden;
+                           const aTooOld, aTooOldMinutes: integer): string;
+var
+   by: TSpotHiddenBy;
+   line: string;
+begin
+   Result := '';
+   if aTooOld > 0 then
+      begin
+      Result := UnicodeFormat(SBandMapTooOld, [aTooOld, aTooOldMinutes, BANDMAP_DECAY_TIME]);
+      end;
+   for by := Low(TSpotHiddenBy) to High(TSpotHiddenBy) do
+      begin
+      if aHidden[by] > 0 then
+         begin
+         if by in BANDMAP_HIDES_WHEN_ON then
+            begin
+            line := UnicodeFormat(SBandMapHiddenOn, [aHidden[by], BANDMAP_HIDING_SETTINGS[by]]);
+            end
+         else
+            begin
+            line := UnicodeFormat(SBandMapHiddenOff, [aHidden[by], BANDMAP_HIDING_SETTINGS[by]]);
+            end;
+         if Result <> '' then
+            begin
+            Result := Result + LineEnding;
+            end;
+         Result := Result + line;
+         end;
+      end;
+end;
+
+procedure TfrmBandMap.ShowWhyEmpty;
+var
+   why: string;
+begin
+   why := '';
+   if FRowCount = 0 then
+      begin
+      why := WhyBandMapIsEmpty(SpotsList.Hidden, SpotsList.TooOldCount,
+                               SpotsList.TooOldMinutes);
+      end;
+   lblWhyEmpty.Caption := LclText(why);
+   pnlWhyEmpty.Visible := why <> '';
 end;
 
 procedure TfrmBandMap.RememberSelection;
@@ -752,12 +839,28 @@ begin
       end;
 end;
 
+(* THE STATUS BAR'S PANELS DO NOT SHOW SimpleText unless SimplePanel is on. It
+  was never switched on, so a right-click's answer was written and not seen
+  until 2026-12-21. *)
+procedure TfrmBandMap.ShowMessageInStatus(const aText: string);
+const
+   MESSAGE_MS = 5000;
+begin
+   sbSpot.SimpleText  := LclText(aText);
+   sbSpot.SimplePanel := True;
+   FMessageUntil := GetTickCount64 + MESSAGE_MS;
+end;
+
 procedure TfrmBandMap.ShowSelectedSpotInfo;
 var
    spot: TSpotRecord;
    notes: string;
    heading: integer;
 begin
+   if GetTickCount64 >= FMessageUntil then
+      begin
+      sbSpot.SimplePanel := False;
+      end;
    if not SelectedSpot(spot) then
       begin
       sbSpot.Panels[SB_CALL].Text    := '';
@@ -1067,10 +1170,8 @@ begin
      only the star is added. A CQ or NEW marker is never special. *)
    if aSpecial and (not aSelected) then
       begin
-      grdSpots.Canvas.Brush.Color := grdSpots.Color;
-      grdSpots.Canvas.FillRect(callRect);
-      PaintSpecialCall(grdSpots.Canvas, callRect.Left + CELL_PAD, cellRect.Top,
-                       cellRect.Bottom - cellRect.Top, string(aSpot.FCall));
+      PaintSpecialCall(grdSpots.Canvas, callRect, callRect.Left + CELL_PAD,
+                       string(aSpot.FCall));
       end
    else
       begin
@@ -1118,6 +1219,9 @@ begin
       grdSpots.Canvas.Pen.Style := psSolid;
       grdSpots.Canvas.Pen.Width := 1;
       grdSpots.Canvas.Pen.Color := tr4wColorsArray[BandMapRoleColor(bmcVFOMarker)];
+      (* HOLLOW, SAID HERE: Rectangle fills with the brush it finds, and a
+        special call's star leaves a solid one, which blanked the whole row. *)
+      grdSpots.Canvas.Brush.Style := bsClear;
       grdSpots.Canvas.Rectangle(aRect);
       end;
    grdSpots.Canvas.Brush.Style := bsSolid;
@@ -1149,8 +1253,33 @@ end;
 
 { ------------------------------------------------------------ interaction -- }
 
+(* THE NOTE OF THE SPECIAL CALL UNDER THE MOUSE, as a tooltip. FSpecial is the
+  snapshot's own mark, so a spot drawn plain shows nothing. *)
+procedure TfrmBandMap.SpotsMouseMove(Sender: TObject; Shift: TShiftState;
+                                     X, Y: integer);
+var
+   mouseCol, mouseRow, i: integer;
+   call: string;
+begin
+   call := '';
+   if PtInRect(grdSpots.ClientRect, Point(X, Y)) then
+      begin
+      grdSpots.MouseToCell(X, Y, mouseCol, mouseRow);
+      if (mouseCol >= 0) and (mouseRow >= 0) then
+         begin
+         i := SpotIndexAt(mouseCol, mouseRow);
+         if (i >= 0) and (i < FRowCount) and FSpecial[i] then
+            begin
+            call := string(FRows[i].FCall);
+            end;
+         end;
+      end;
+   ShowSpecialCallNote(grdSpots, call);
+end;
+
 procedure TfrmBandMap.SpotsSelection(Sender: TObject; aCol, aRow: integer);
 begin
+   FMessageUntil := 0;
    RememberSelection;
    ShowSelectedSpotInfo;
 end;
@@ -1301,22 +1430,22 @@ begin
    problem := ToggleSpecialCall(string(spot.FCall), nowSpecial, saved);
    if problem <> scpNone then
       begin
-      sbSpot.SimpleText := LclText(SpecialCallProblemText(problem, string(spot.FCall)));
+      ShowMessageInStatus(SpecialCallProblemText(problem, string(spot.FCall)));
       Exit;
       end;
    if nowSpecial then
       begin
-      sbSpot.SimpleText := LclText(Format(SSpecialCallAdded,
-                                          [SpecialCallBase(string(spot.FCall))]));
+      ShowMessageInStatus(Format(SSpecialCallAdded,
+                                 [SpecialCallBase(string(spot.FCall))]));
       end
    else
       begin
-      sbSpot.SimpleText := LclText(Format(SSpecialCallRemoved,
-                                          [SpecialCallBase(string(spot.FCall))]));
+      ShowMessageInStatus(Format(SSpecialCallRemoved,
+                                 [SpecialCallBase(string(spot.FCall))]));
       end;
    if not saved then
       begin
-      sbSpot.SimpleText := LclText(SSpecialCallNotSaved);
+      ShowMessageInStatus(SSpecialCallNotSaved);
       end;
    SpotsList.RequestRepaint;
 end;
@@ -1353,6 +1482,15 @@ begin
          miSpecialCall.Caption := LclText(Format(SSpecialCallMenuAdd,
                                          [SpecialCallBase(string(spot.FCall))]));
          end;
+      end;
+   (* WHAT THIS SPOT IS, first (NY4I, 2026-12-21): a special call, and the
+     operator's own note about it. The same question the drawing asks, so a
+     bonus station that is marked says so too. *)
+   miSpecialInfo.Visible := miSpecialCall.Enabled and SpotIsSpecial(spot);
+   miSpecialInfoLine.Visible := miSpecialInfo.Visible;
+   if miSpecialInfo.Visible then
+      begin
+      miSpecialInfo.Caption := LclText(SpecialCallMenuInfo(string(spot.FCall)));
       end;
    miAllBands.Checked    := Settings.BandMap.AllBands;
    miAllModes.Checked    := Settings.BandMap.AllModes;

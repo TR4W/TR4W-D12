@@ -10,6 +10,7 @@ from pathlib import Path
 from pywinauto.timings import wait_until
 
 from session import capture, close_normally, describe_windows, launch, hover_control
+from contest_logs import logs_in
 
 
 def main():
@@ -42,10 +43,10 @@ def main():
       return 0 if result["passed"] else 1
    app = None
    try:
-      existing = list((args.root / "runs" / args.run).glob("CWOPEN*.db"))
+      existing = list(logs_in(args.root / "runs" / args.run, "CWOPEN*.db"))
       cwt_cases = {"cwt-messages", "capture-check", "guide-cwt", "cwt-setup"}
       if args.scenario in cwt_cases:
-         existing = list((args.root / "runs" / args.run).glob("CWOPS*.db"))
+         existing = list(logs_in(args.root / "runs" / args.run, "CWOPS*.db"))
          if len(existing) > 1:
             raise AssertionError("Expected at most one isolated CWOPS practice database")
       is_cwo = args.scenario in {"cw-open", "cw-open-qso"}

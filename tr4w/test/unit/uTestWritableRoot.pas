@@ -69,6 +69,9 @@ type
       procedure Test_TheRealProbeLeavesNothingBehind;
       procedure Test_EveryKindAnswersItsAccessor;
       procedure Test_ExportsGoBesideTheContestLog;
+      procedure Test_OnlyTR4WsOwnFoldersUseTheOutputFolders;
+      procedure Test_ALogElsewhereKeepsItsExports;
+      procedure Test_AFileKeptBesideAnOldLogIsStillFound;
       procedure Test_ARefusedSettingsSaveKeepsTheOldFile;
       procedure Test_TheLogMessageNamesTheDiagnosticLog;
       procedure Test_ProgramFilesIsMatchedOnAComponent;
@@ -328,7 +331,10 @@ begin
    CheckEquals(IncludeTrailingPathDelimiter(SettingsDir), WrittenFileDir(wfSettings), 'settings');
    CheckEquals(IncludeTrailingPathDelimiter(LogDir), WrittenFileDir(wfDiagnosticLog), 'diagnostic log');
    CheckEquals(IncludeTrailingPathDelimiter(LogDir), WrittenFileDir(wfCrashLog), 'crash log');
-   CheckEquals(IncludeTrailingPathDelimiter(ContestDir), WrittenFileDir(wfContestLog), 'contest log');
+   CheckEquals(IncludeTrailingPathDelimiter(DatabasesDir), WrittenFileDir(wfContestLog), 'contest log');
+   CheckEquals(ContestDir + 'databases' + PathDelim, DatabasesDir, 'the databases folder');
+   CheckEquals(ContestDir + 'exports' + PathDelim, WrittenFileDir(wfExport), 'exports');
+   CheckEquals(ContestDir + 'reports' + PathDelim, WrittenFileDir(wfReport), 'reports');
    CheckEquals(IncludeTrailingPathDelimiter(BackupDir), WrittenFileDir(wfBackup), 'backup');
    CheckEquals(IncludeTrailingPathDelimiter(DownloadedDataDir), WrittenFileDir(wfDownload), 'download');
    CheckEquals(IncludeTrailingPathDelimiter(StationStateDir), WrittenFileDir(wfStationState), 'station state');
@@ -368,6 +374,64 @@ begin
 {$ENDIF}
    CheckEquals('a.log', BesideContestLogFilePath('a.db', 'a.log'),
                'a bare name stays a bare name');
+end;
+
+(* Issue 499. Pure: the folder of a log against the folder TR4W keeps logs in. *)
+procedure TWritableRootTests.Test_OnlyTR4WsOwnFoldersUseTheOutputFolders;
+var
+   root: string;
+begin
+   BeginTest('Test_OnlyTR4WsOwnFoldersUseTheOutputFolders');
+   root := PathDelim + 'op' + PathDelim + 'tr4w';
+   CheckTrue(IsTR4WLogFolder(root, root), 'the old place');
+   CheckTrue(IsTR4WLogFolder(root + PathDelim, root), 'a trailing separator does not matter');
+   CheckTrue(IsTR4WLogFolder(root + PathDelim + 'databases' + PathDelim, root), 'the databases folder');
+   CheckFalse(IsTR4WLogFolder(root + PathDelim + '2026 CWT' + PathDelim, root),
+              'a folder of the operator''s own inside it is not');
+   CheckFalse(IsTR4WLogFolder(root + 'x', root), 'nor a longer name');
+   CheckFalse(IsTR4WLogFolder(PathDelim + 'share' + PathDelim + 'databases', root),
+              'nor somebody else''s databases folder');
+   CheckFalse(IsTR4WLogFolder('', root), 'nor a log with no folder');
+end;
+
+procedure TWritableRootTests.Test_ALogElsewhereKeepsItsExports;
+var
+   elsewhere: string;
+begin
+   BeginTest('Test_ALogElsewhereKeepsItsExports');
+   elsewhere := NewScratchDir('elsewhere') + 'a.adi';
+   CheckEquals(elsewhere, LogOutputFilePath(wfExport, elsewhere), 'an export stays beside it');
+   CheckEquals(elsewhere, LogOutputFilePath(wfReport, elsewhere), 'and so does a report');
+   CheckEquals(WrittenFileDir(wfExport) + 'a.adi',
+               LogOutputFilePath(wfExport, DatabasesDir + 'a.adi'), 'a log in databases');
+   CheckEquals(WrittenFileDir(wfExport) + 'a.adi',
+               LogOutputFilePath(wfExport, ContestDir + 'a.adi'), 'a log in the old place');
+   CheckEquals(WrittenFileDir(wfReport) + 'Summary.txt',
+               LogOutputFilePath(wfReport, DatabasesDir + 'Summary.txt'), 'a report');
+   CheckEquals('a.adi', LogOutputFilePath(wfExport, 'a.adi'), 'a bare name stays bare');
+end;
+
+procedure TWritableRootTests.Test_AFileKeptBesideAnOldLogIsStillFound;
+var
+   name: string;
+begin
+   BeginTest('Test_AFileKeptBesideAnOldLogIsStillFound');
+   name := 'tr4w-test-499-' + IntToStr(GetProcessID) + '.dom';
+   CheckEquals(DatabasesDir, ContestFileFolder(DatabasesDir, name), 'in neither: the log''s folder');
+   WriteAllTextUTF8(ContestDir + name, 'x');
+   try
+      CheckEquals(ContestDir, ContestFileFolder(DatabasesDir, name), 'where it was before');
+      WriteAllTextUTF8(DatabasesDir + name, 'x');
+      try
+         CheckEquals(DatabasesDir, ContestFileFolder(DatabasesDir, name), 'the log''s own folder first');
+      finally
+         DeleteFile(DatabasesDir + name);
+      end;
+      CheckEquals(FScratch, ContestFileFolder(FScratch, name),
+                  'a log kept elsewhere never reads TR4W''s folder');
+   finally
+      DeleteFile(ContestDir + name);
+   end;
 end;
 
 procedure TWritableRootTests.Test_ARefusedSettingsSaveKeepsTheOldFile;
@@ -688,6 +752,9 @@ begin
    Test_TheRealProbeLeavesNothingBehind;
    Test_EveryKindAnswersItsAccessor;
    Test_ExportsGoBesideTheContestLog;
+   Test_OnlyTR4WsOwnFoldersUseTheOutputFolders;
+   Test_ALogElsewhereKeepsItsExports;
+   Test_AFileKeptBesideAnOldLogIsStillFound;
    Test_ARefusedSettingsSaveKeepsTheOldFile;
    Test_TheLogMessageNamesTheDiagnosticLog;
    Test_ProgramFilesIsMatchedOnAComponent;

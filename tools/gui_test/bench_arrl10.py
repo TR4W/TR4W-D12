@@ -30,6 +30,7 @@ from fixture_data import contacts
 import bench_enter
 from bench_enter import Observer, run_script, set_up, op_mode, apply_preferences, prepare_settings
 from bench_mcd_ok import edits, type_into, click_contest, club_box, ok_button, contest_list
+from contest_logs import logs_in
 
 STATION = "K4ZZQ"
 STATE = "FL"
@@ -338,7 +339,7 @@ def run_phase(root, run, run_name, output, journal, phase, facts, sim):
       output, journal, preferences)
    facts["preferences"] = preferences["setup"]
    close_normally(app, main, journal)
-   databases = list(run.glob("*.db"))
+   databases = list(logs_in(run, "*.db"))
    if len(databases) != 1:
       raise RuntimeError("Expected one ARRL 10 log, found " + repr(databases))
    facts["database"] = databases[0].name
@@ -371,7 +372,7 @@ def run_phase(root, run, run_name, output, journal, phase, facts, sim):
    finally:
       rows = contacts(databases[0])
       (output / "arrl10-rows.json").write_text(json.dumps(rows, indent=3, default=str), encoding="utf-8")
-      for path in run.iterdir():
+      for path in list(run.iterdir()) + list((run / "exports").glob("*")):
          if path.suffix.lower() in (".adi", ".cbr", ".log") and path.name.lower() != "tr4w.log":
             shutil.copy2(path, output / ("run-" + path.name))
       observer.save()

@@ -181,7 +181,8 @@ folder is self-contained; move it wherever you like.
 |---|---|
 | settings | `~/.config/tr4w/tr4w.json` |
 | the log file | `~/.local/state/tr4w/tr4w.log` |
-| contests and their logs | beside the binary, unless you browse elsewhere |
+| contest logs | `~/tr4w/databases/`, unless you browse elsewhere |
+| exports and reports | `~/tr4w/exports/` and `~/tr4w/reports/` |
 
 **`tr4w.log` is the first thing to send with a bug report.** It records the
 configuration, every window it laid out, which fonts and libraries it

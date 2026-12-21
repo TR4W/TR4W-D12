@@ -342,6 +342,7 @@ uses
    uTestSupportBundle in 'uTestSupportBundle.pas',
    uTestPrefsPlacement in 'uTestPrefsPlacement.pas',
    uTestPrefsLayout in 'uTestPrefsLayout.pas',
+   uTestPrefsParks in 'uTestPrefsParks.pas',
    uAccelerators in '..\..\src\uAccelerators.pas',
    uTestAccelerators in 'uTestAccelerators.pas',
    uMenu in '..\..\src\uMenu.pas',
@@ -883,6 +884,8 @@ uContestFileKind           in '..\..\src\domain\uContestFileKind.pas',
    uLogNote             in '..\..\src\domain\uLogNote.pas',
    uTestLogNote         in 'uTestLogNote.pas',
    uTestLogNaming       in 'uTestLogNaming.pas',
+   uLogMove             in '..\..\src\domain\uLogMove.pas',
+   uTestLogMove         in 'uTestLogMove.pas',
 uTestContestFileKind       in 'uTestContestFileKind.pas',
    uOpenLogRelaunch     in '..\..\src\uOpenLogRelaunch.pas',
    uWRLLogSwitch        in '..\..\src\uWRLLogSwitch.pas',
@@ -1098,8 +1101,11 @@ uTestContestFileKind       in 'uTestContestFileKind.pas',
    uTestContestSpecificStated in 'uTestContestSpecificStated.pas',
    (* POTA as a contest class (design Q6, 2026-10-13). *)
    uTestContestPOTA     in 'uTestContestPOTA.pas',
+   (* One contact is one record, however many parks (issue 399). *)
+   uTestReceivedParks   in 'uTestReceivedParks.pas',
    (* The parks an activator chooses, and their control (issue 398). *)
    uPOTAParkChoice      in '..\..\src\uPOTAParkChoice.pas',
+   uReceivedParks       in '..\..\src\uReceivedParks.pas',
    uParkListFrame       in '..\..\src\ui\lcl\uParkListFrame.pas' {fraParkList: TFrame},
    uTestPOTAParkChoice  in 'uTestPOTAParkChoice.pas',
    uTestParkListFrame   in 'uTestParkListFrame.pas',
@@ -1478,6 +1484,7 @@ begin
    RegisterSuite(TLogColumnsStatedTests.Create('LogColumnsStated'));
    RegisterSuite(TContestSpecificStatedTests.Create('ContestSpecificStated'));
    RegisterSuite(TContestPOTATests.Create('ContestPOTA'));
+   RegisterSuite(TReceivedParksTests.Create('ReceivedParks'));
    RegisterSuite(TPOTAParkChoiceTests.Create('POTAParkChoice'));
    RegisterSuite(TParkListFrameTests.Create('ParkListFrame'));
    RegisterSuite(TSettingsBindingTests.Create('SettingsBinding'));
@@ -1728,6 +1735,7 @@ begin
    RegisterSuite(TSupportBundleTests.Create('SupportBundle'));
    RegisterSuite(TPrefsPlacementTests.Create('PrefsPlacement'));
    RegisterSuite(TPrefsLayoutTests.Create('PrefsLayout'));
+   RegisterSuite(TPrefsParksTests.Create('PrefsParks'));
    RegisterSuite(TRadioStatusTests.Create('RadioStatus'));
    RegisterSuite(TElecraftIFTests.Create('ElecraftIF'));
    RegisterSuite(TAutoInfoTests.Create('AutoInfo'));
@@ -1803,6 +1811,7 @@ begin
    RegisterSuite(TLogRepositoryTests.Create('LogRepository'));
    RegisterSuite(TLogContestStatementsTests.Create('LogContestStatements'));
    RegisterSuite(TLogNamingTests.Create('LogNaming'));
+   RegisterSuite(TLogMoveTests.Create('LogMove'));
    RegisterSuite(TContestFileKindTests.Create('ContestFileKind'));
    RegisterSuite(TLogImportTests.Create('LogImport'));
    RegisterSuite(TLogReceivedYearTests.Create('LogReceivedYear'));

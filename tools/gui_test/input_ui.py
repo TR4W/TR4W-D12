@@ -140,6 +140,18 @@ def client_region(parent, left, top, width, height):
    return (x, y, x + width, y + height)
 
 
+def problem_line_region(prefs):
+   """Screen rectangle of Preferences > Station's red line (lblStationProblem).
+   It hangs 8 below the button "This contest's values..." and is 276 x 120 at
+   96 DPI (uPrefsForm.lfm); it has no window of its own to ask."""
+   buttons = [c for c in prefs.descendants(class_name="Button")
+      if c.is_visible() and c.window_text().replace("&", "").startswith("This contest's values")]
+   if len(buttons) != 1:
+      raise RuntimeError("The button above the Station problem line is not unique: " + str(len(buttons)))
+   rect = buttons[0].rectangle()
+   return (rect.left, rect.bottom + 8, rect.left + 276, rect.bottom + 128)
+
+
 def ocr(png):
    """The text Windows OCR reads in PNG, upscaled 3x first (9 pt at 96 DPI is
    small for it). Raises when OCR itself cannot run, so a missing reader is a

@@ -154,6 +154,9 @@ type
         on. *)
       FConsoleMenu: TPopupMenu;
       FSpecialCallItem: TMenuItem;
+      (* "Special call: N4AF (note)", over the item above; shown only for a
+        listed call, and disabled because it only informs. *)
+      FSpecialInfoItem: TMenuItem;
       FMenuRow: integer;
 
       (* The kind of console row aIndex, or tstTR4W for a row that is not
@@ -162,6 +165,7 @@ type
       function  RowIsSpecial(const aIndex: integer): boolean;
       procedure ConsolePopup(Sender: TObject);
       procedure SpecialCallClick(Sender: TObject);
+      procedure ConsoleMouseMove(Sender: TObject; Shift: TShiftState; X, Y: Integer);
 
       procedure ApplyMinimumSize;
       procedure ApplyRowHeight(const aHeight: integer);
@@ -508,7 +512,11 @@ begin
    FConsoleMenu.OnPopup := ConsolePopup;
    FSpecialCallItem := TMenuItem.Create(FConsoleMenu);
    FSpecialCallItem.OnClick := SpecialCallClick;
+   FSpecialInfoItem := TMenuItem.Create(FConsoleMenu);
+   FSpecialInfoItem.Enabled := False;
+   FConsoleMenu.Items.Add(FSpecialInfoItem);
    FConsoleMenu.Items.Add(FSpecialCallItem);
+   lstConsole.OnMouseMove := ConsoleMouseMove;
    lstConsole.PopupMenu := FConsoleMenu;
    FMenuRow := -1;
 
@@ -953,9 +961,9 @@ procedure TfrmTelnet.ConsoleDrawItem(Control: TWinControl; Index: Integer;
 var
    kind: TelnetStringType;
    cv: TCanvas;
-   line, callText: string;
+   line, callText, rest: string;
    before: RawByteString;
-   x, spanStart, spanLength: integer;
+   x, spanStart, spanLength, blanks, height, callRight: integer;
    savedInk: TColor;
 begin
    if (Index < 0) or (Index >= lstConsole.Items.Count) then
@@ -996,9 +1004,11 @@ begin
 
    (* A SPECIAL CALL: the line in three pieces, so the star has room and
      overwrites no character -- what comes before the call, the call painted
-     in the special colour with its star, then the rest. Only this row shifts
-     right by the star's width. A row whose call cannot be found is drawn
-     whole, as any other. *)
+     in the special colour with its star, then the rest. THE REST KEEPS ITS
+     COLUMNS (NY4I, 2026-12-21): the star stands in the blanks a cluster pads
+     the call with, so what follows is drawn where it would be without a star,
+     and is pushed right only when a long call leaves no room. A row whose call
+     cannot be found is drawn whole, as any other. *)
    if (line <> '') and SpotLineCallSpan(line, spanStart, spanLength) then
       begin
       before := LclText(Copy(line, 1, spanStart - 1));
@@ -1006,16 +1016,46 @@ begin
       cv.TextOut(x, ARect.Top, before);
       x := x + cv.TextWidth(before);
       savedInk := cv.Font.Color;
-      x := PaintSpecialCall(cv, x, ARect.Top, ARect.Bottom - ARect.Top, callText);
+      height := ARect.Bottom - ARect.Top;
+      callRight := x + SpecialCallWidth(cv, height, callText);
+      PaintSpecialCall(cv, Rect(x, ARect.Top, callRight, ARect.Bottom), x, callText);
       cv.Font.Color := savedInk;
       cv.Brush.Style := bsClear;
-      cv.TextOut(x, ARect.Top, LclText(Copy(line, spanStart + spanLength, MaxInt)));
+      rest := Copy(line, spanStart + spanLength, MaxInt);
+      blanks := Length(rest) - Length(TrimLeft(rest));
+      x := x + cv.TextWidth(LclText(callText + Copy(rest, 1, blanks)));
+      if x < callRight + cv.TextWidth(' ') then
+         begin
+         x := callRight + cv.TextWidth(' ');
+         end;
+      cv.TextOut(x, ARect.Top, LclText(TrimLeft(rest)));
       end
    else
       begin
       cv.TextOut(x, ARect.Top, lstConsole.Items[Index]);
       end;
    cv.Brush.Style := bsSolid;
+end;
+
+(* THE NOTE OF THE SPECIAL CALL UNDER THE MOUSE, as a tooltip. The row is
+  marked special or not already, so any other row costs one lookup. *)
+procedure TfrmTelnet.ConsoleMouseMove(Sender: TObject; Shift: TShiftState;
+                                      X, Y: Integer);
+var
+   row, spanStart, spanLength: integer;
+   line, call: string;
+begin
+   call := '';
+   row := lstConsole.ItemAtPos(Point(X, Y), True);
+   if (row >= 0) and RowIsSpecial(row) then
+      begin
+      line := lstConsole.Items[row];
+      if SpotLineCallSpan(line, spanStart, spanLength) then
+         begin
+         call := Copy(line, spanStart, spanLength);
+         end;
+      end;
+   ShowSpecialCallNote(lstConsole, call);
 end;
 
 (* THE RIGHT-CLICK: the menu is opened on the row UNDER THE CURSOR, not on the
@@ -1029,6 +1069,7 @@ begin
    cursor := lstConsole.ScreenToClient(Mouse.CursorPos);
    FMenuRow := lstConsole.ItemAtPos(cursor, True);
    FSpecialCallItem.Visible := True;
+   FSpecialInfoItem.Visible := False;
    FSpecialCallItem.Enabled := False;
    FSpecialCallItem.Caption := LclText(SSpecialCallMenuNoSpot);
    if (FMenuRow >= 0) and Assigned(TelnetFormSpecialCallOfRow) and
@@ -1037,6 +1078,8 @@ begin
       if listed then
          begin
          FSpecialCallItem.Caption := LclText(Format(SSpecialCallMenuRemove, [call]));
+         FSpecialInfoItem.Caption := LclText(SpecialCallMenuInfo(call));
+         FSpecialInfoItem.Visible := True;
          end
       else
          begin

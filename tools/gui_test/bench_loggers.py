@@ -10,6 +10,7 @@ from pywinauto.timings import wait_until
 from preferences_audit import select_page
 from session import capture, close_normally, launch, click_context_menu, describe_windows
 from visual_assert import compare_images
+from contest_logs import logs_in
 
 
 def check(app, main, prefs, root, run_name, output, journal):
@@ -127,7 +128,7 @@ def check(app, main, prefs, root, run_name, output, journal):
    (output / "stored-loggers.json").write_text(json.dumps(definitions, indent=3), encoding="utf-8")
    if [item["name"] for item in definitions] != ["GUI AC2", "GUI DX1"] or stored["activeExternalLoggerIds"]:
       raise AssertionError("Order or inactive state did not persist")
-   database = list((root / "runs" / run_name).glob("*.db"))[0]
+   database = list(logs_in(root / "runs" / run_name, "*.db"))[0]
    app = launch(root, run_name, database.name)
    main = app.window(title_re=r"TR4W v.*CWOPEN.*")
    main.wait("visible enabled", timeout=30)

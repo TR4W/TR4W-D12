@@ -29,6 +29,7 @@ from pywinauto.controls.win32_controls import ListBoxWrapper
 
 from session import capture
 from input_ui import ocr
+from contest_logs import logs_in
 
 CALL = "W1AW"
 CONTESTS = {"mcd": "Marconi Club", "pcc": "PRO CW Contest"}
@@ -114,7 +115,7 @@ def toggle_box(startup, journal, label):
 
 
 def check(app, startup, root, run_name, output, journal, phase):
-   if list((root / "runs" / run_name).glob("*.db")):
+   if list(logs_in(root / "runs" / run_name, "*.db")):
       raise RuntimeError("This case requires a fixture with no contest log")
    variant = phase[len("bench-mcdok-"):]
    which = "pcc" if variant.startswith("pcc-") else "mcd"

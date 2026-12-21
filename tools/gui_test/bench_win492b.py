@@ -29,6 +29,7 @@ from bench_win492 import (Verdict, measure, desktop_shot, drag_title, layout_sna
    EXPECTED_WORK_AREA)
 from qso_entry import log_without_cw, open_contact_editor
 from window_capture import visible_frame
+from contest_logs import logs_in
 
 EXPECTED_VERSION = "v.5.1.23"
 DAMAGED_FK = {"left": 249, "top": 631, "right": 1015, "bottom": 632, "visible": True}
@@ -54,7 +55,7 @@ def run(root, run_name, output, journal, phase):
    verdict = Verdict(output, run_dir)
    captures = []
    facts = {"phase": phase, "tools": {}}
-   dbs_before = {p.name for p in run_dir.glob("*.db")}
+   dbs_before = {p.name for p in logs_in(run_dir, "*.db")}
    prepare_settings(run_dir)
    facts["layout_before_run1"] = layout_snapshot(run_dir)
    server = journal.perform("start fake fldigi", lambda: start_fake_fldigi(run_dir, output))
@@ -192,7 +193,7 @@ def run(root, run_name, output, journal, phase):
       verdict.display("run1 exit")
       facts["layout_after_run1"] = layout_snapshot(run_dir)
 
-      created = [p.name for p in run_dir.glob("*.db") if p.name not in dbs_before]
+      created = [p.name for p in logs_in(run_dir, "*.db") if p.name not in dbs_before]
       if len(created) != 1:
          raise RuntimeError("Run 1 log not uniquely identified: " + repr(created))
       facts["log"] = created[0]

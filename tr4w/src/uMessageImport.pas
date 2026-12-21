@@ -281,14 +281,15 @@ function ComparePriorMessageLogs(aLeft, aRight: TPriorMessageLog): integer;
 (* A list of TPriorMessageLog, in ComparePriorMessageLogs' order. *)
 procedure SortPriorMessageLogs(aList: TObjectList);
 
-(* EVERY TR4W LOG IN aDir BUT aCurrentLog, in ComparePriorMessageLogs' order.
-  aDir is the contest log folder (the program's ContestDir; a test hands in
-  its own). Each file is peeked read-only through uLogFileFacts
+(* EVERY TR4W LOG IN aDirs BUT aCurrentLog, in ComparePriorMessageLogs' order.
+  aDirs are the folders TR4W keeps logs in (the program's DatabasesDir and
+  ContestDir; a test hands in its own). Each file is peeked read-only through uLogFileFacts
   (ReadLogFileFacts), so nothing is written; a file that is not a TR4W log,
   or cannot be read, is left out. aContest is compared through
   uContestNames.ContestFromName, so a renamed contest's old spelling still
   matches. The caller owns the list, which owns its TPriorMessageLog items. *)
-function ListPriorMessageLogs(const aDir, aCurrentLog: string;
+function ListPriorMessageLogs(const aDirs: array of string;
+                              const aCurrentLog: string;
                               aContest: TContestHandle;
                               const aMyCall: string): TObjectList;
 
@@ -1350,9 +1351,9 @@ begin
    aList.Sort(@ComparePriorMessageLogItems);
 end;
 
-function ListPriorMessageLogs(const aDir, aCurrentLog: string;
-                              aContest: TContestHandle;
-                              const aMyCall: string): TObjectList;
+(* One folder of ListPriorMessageLogs. *)
+procedure AddPriorMessageLogs(aList: TObjectList; const aDir, aCurrentLog: string;
+                              aContest: TContestHandle; const aMyCall: string);
 var
    found: TSearchRec;
    base: string;
@@ -1364,7 +1365,6 @@ var
    entry: TPriorMessageLog;
    age: TDateTime;
 begin
-   Result := TObjectList.Create(True);
    base := IncludeTrailingPathDelimiter(aDir);
    current := '';
    if aCurrentLog <> '' then
@@ -1406,7 +1406,7 @@ begin
                            begin
                            entry.FileTime := age;
                            end;
-                        Result.Add(entry);
+                        aList.Add(entry);
                      finally
                         facts.Free;
                      end;
@@ -1422,7 +1422,20 @@ begin
          FindClose(found);
       end;
       end;
+end;
 
+function ListPriorMessageLogs(const aDirs: array of string;
+                              const aCurrentLog: string;
+                              aContest: TContestHandle;
+                              const aMyCall: string): TObjectList;
+var
+   i: integer;
+begin
+   Result := TObjectList.Create(True);
+   for i := Low(aDirs) to High(aDirs) do
+      begin
+      AddPriorMessageLogs(Result, aDirs[i], aCurrentLog, aContest, aMyCall);
+      end;
    SortPriorMessageLogs(Result);
 end;
 

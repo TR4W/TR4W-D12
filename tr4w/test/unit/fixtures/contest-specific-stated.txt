@@ -1,7 +1,7 @@
 # THE CONTEST SPECIFIC BOXES EVERY CONTEST STATES -- issue 486, NY4I's
 # reading (a), 2026-12-20. TContestBase.ContestSpecificValues, pinned by
 # uTestContestSpecificStated. One line per registered contest:
-#    <id>: MEMBER CLUB REGION   (the boxes it shows, in that order)
+#    <id>: MEMBER CLUB REGION PARKS   (the boxes it shows, in that order)
 #    <id>: -                    (none: Edit QSO shows no Contest Specific group)
 # A non-empty line carries a '#' reason line above it. WRITTEN BY HAND:
 # never copy contest-specific-stated-actual.txt over this to clear a failure.
@@ -100,7 +100,8 @@ RADIO-ONY: -
 OZCHR-TEAMS: -
 OZCHR: -
 PACC: -
-POTA: -
+# POTA: the parks the worked station is in, one or several (issue 399).
+POTA: PARKS
 QCWA: -
 QCWA GOLDEN: -
 CANADA WINTER: -

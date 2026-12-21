@@ -433,6 +433,7 @@ uses Log4D, uFreqTimeFormat, uStrSearch,   // Issue #997: freq/time formatters +
        tests -- link already. *)
      Dialogs,
      uAppStrings,   // SFileNotFoundThere
+     uAppPaths,     // ContestFileFolder -- a file kept beside the log
      uMainThread;
 
 // Own Log4D logger (initialized at the foot of this unit), replacing the former
@@ -1179,7 +1180,8 @@ begin
      begin
      (* GENUINE FIXED-BUFFER READS -- both are FileNameType, so the
        NUL-terminated form is what takes the name and not the padding. *)
-     path := CharBufferText(TR4W_LOG_PATH_NAME) + FileName;
+     path := ContestFileFolder(CharBufferText(TR4W_LOG_PATH_NAME), FileName) +
+             FileName;
      if not SysUtils.FileExists(path) then
         begin
         path := CharBufferText(TR4W_PATH_NAME) + FileName;

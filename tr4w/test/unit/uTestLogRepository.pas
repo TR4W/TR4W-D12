@@ -205,6 +205,7 @@ begin
    SameInt('Prefecture', a.Prefecture, b.Prefecture);
    SameInt('TenTenNum', a.TenTenNum, b.TenTenNum);
    Same('QTHString', AnsiString(a.QTHString), AnsiString(b.QTHString));
+   Same('RcvdParks', AnsiString(a.RcvdParks), AnsiString(b.RcvdParks));
    Same('RandomCharsReceived', AnsiString(a.RandomCharsReceived),
                                AnsiString(b.RandomCharsReceived));
    Same('RandomCharsSent', AnsiString(a.RandomCharsSent), AnsiString(b.RandomCharsSent));

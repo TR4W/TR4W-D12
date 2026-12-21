@@ -289,7 +289,6 @@ var
   logger: TLogLogger;
   appender: TLogFileAppender;
   s1, s2, s3, s4: str20;
-  Exchw: str20;
   Callw: str20;
   Act_Freq: Cardinal = 0;
   Act_Band: BandType;
@@ -800,7 +799,7 @@ function GetModeFromExtendedMode(extMode: ExtendedModeType): ModeType;
    country, the DX QTH and prefix, and the QSO's points. ExchangeString is
    then only logged. *)
 function ParametersOkay(Call: CallString;
-  ExchangeString: Str40 {CallString};
+  ExchangeString: Str160 {CallString};
   Band: BandType;
   Mode: ModeType;
   Freq: LONGINT;
@@ -903,6 +902,7 @@ uses
    Version,          (* TR4W_WEBSITE -- Help > Home Page *)
    uCategoryWindow,  (* CategoryOpeningWindow -- issue 201 *)
    uFreqTimeFormat,  (* FormatHourMinute, FormatFullTime -- ShowUTCClock *)
+  uMoveLogsForm,  // MoveOlderLogs -- File > Move Older Logs (issue 499)
   uAppPaths,  // ContestDir, DownloadedDataFilePath, BackupDir -- where files live
    uAppTimers,   (* StartAppTimer / StopAppTimer -- LCL TTimers, not SetTimer *)
    uPlatformFonts,   (* MonospaceFontName -- the QSO number and the entry fields *)
@@ -997,6 +997,7 @@ uses
   FCONTEST,
   uPOTAParks,
   uPOTAReference,   (* NormalizePOTAPark *)
+  uReceivedParks,   (* ReceivedQTHText -- the log grid's QTH column *)
   uPendingCounties,
   uCTYUpdate,
   uTRMasterUpdate,  // Download TRMASTER.DTA (Super Check Partial)
@@ -1078,11 +1079,10 @@ end;
   the PSTRotator XML in uRadioPolling -- now use uHostName.LocalComputerName
   directly. *)
 
-// Logs additional QSO records when the operator entered multiple POTA park
-// references or multiple counties in a single exchange.  The parser
-// (ProcessRSTAndPOTAPark / ProcessRSTAndDomesticQTHExchange) places extras
-// onto uPOTAParks's or uPendingCounties's queue; this procedure drains both
-// queues and writes one extra QSO per queued ref.
+// Logs additional QSO records when the operator entered multiple counties in a
+// single exchange.  The parser (ProcessRSTAndDomesticQTHExchange) places extras
+// onto uPendingCounties's queue; this procedure drains it and writes one extra
+// QSO per queued county.  (Several POTA parks are ONE record since issue 399.)
 //
 // Kept in its own procedure rather than inlined into TryLogContact so the
 // extra ReceivedData accesses do not push TryLogContact past the threshold
@@ -1090,7 +1090,7 @@ end;
 // optimization that interacts badly with the calls in this drain logic and
 // produced an AV at TryLogContact's later @ReceivedData accesses).
 //
-// Issue #885 (county lines) and POTA Nfer.
+// Issue #885 (county lines).
 
 // Build the per-QSO exchange string so each multi-ref QSO gets its own ADIF
 // SRX_STRING instead of the combined original input.  Issue #889.
@@ -1396,24 +1396,23 @@ end;
   prefix or zone again.
 
   THE LEGS, IN ORDER (as the drain logged them):
-     1 .. P            the parks; each a copy of the leg before it
-     P+1 .. P+C        the counties; each a copy of the leg before it, its
+     1 .. C            the counties; each a copy of the leg before it, its
                        QTH and prefix key resolved again, ceClearDupeSheet
-     P+C+1 ..          the rover's copies (RoverBoundaryLegs) of leg 0 and
-                       of every county leg -- not of the parks, as before --
-                       one set per further place, each with its own points *)
+     C+1 ..            the rover's copies (RoverBoundaryLegs) of leg 0 and
+                       of every county leg, one set per further place, each
+                       with its own points
+  A POTA contact with several parks has no legs: it is one record (issue 399). *)
 type
    TEntryLegs = class
    private
-      FParks: array of string;
       FCounties: array of string;
       FRoverPlaces: integer;
       FLeadsWithSerial: boolean;
       (* Made when the first rover copy is built, from the legs it copies. *)
       FRoverLegs: TRoverLegs;
    public
-      (* Takes the parser's park and county queues; empty when there is no
-        further leg. *)
+      (* Takes the parser's county queue; empty when there is no further
+        leg. *)
       constructor Create;
       function ExtraLegCount: integer;
       procedure BuildLeg(aLeg: integer; var aLegs: array of ContestExchange);
@@ -1422,11 +1421,6 @@ type
 constructor TEntryLegs.Create;
 begin
   inherited Create;
-  while HasPendingParks do
-     begin
-     SetLength(FParks, Length(FParks) + 1);
-     FParks[High(FParks)] := DequeuePendingPark;
-     end;
   while HasPendingCounties do
      begin
      SetLength(FCounties, Length(FCounties) + 1);
@@ -1443,7 +1437,7 @@ end;
 
 function TEntryLegs.ExtraLegCount: integer;
 begin
-  Result := Length(FParks) + Length(FCounties);
+  Result := Length(FCounties);
   (* RoverBoundaryLegs: one copy of each of leg 0 and the county legs per
     further place. *)
   if FRoverPlaces >= 2 then
@@ -1459,23 +1453,17 @@ var
     first place, and the copies from each further place. *)
   logged: TRoverLegs;
   i: integer;
-  firstCounty, firstRover: integer;
+  firstRover: integer;
+const
+  firstCounty = 1;
 begin
-  firstCounty := 1 + Length(FParks);
   firstRover := firstCounty + Length(FCounties);
-  (* EVERY PARK OR COUNTY LEG IS A COPY OF THE LEG BEFORE IT, as the drain's
+  (* EVERY COUNTY LEG IS A COPY OF THE LEG BEFORE IT, as the drain's
      TempRX was: leg 0 first, and each leg after the one before it as it
      was logged. *)
   if aLeg < firstRover then
      begin
      TempRX := aLegs[aLeg - 1];
-     end;
-  if aLeg < firstCounty then
-     begin
-     TempRX.QTHString := FParks[aLeg - 1];
-     TempRX.ExchString := PerQSOExchString(FLeadsWithSerial, TempRX);   // Issue #889
-     aLegs[aLeg] := TempRX;
-     Exit;
      end;
   if aLeg < firstRover then
      begin
@@ -1755,12 +1743,12 @@ begin
       ReceivedData.ceSearchAndPounce := OpMode = SearchAndPounceOpMode;
       ReceivedData.ceComputerID := Settings.Computer.Id;
 
-    // Issue #889: when this is a multi-county or multi-park entry, the
-    // parser has queued additional refs and ParametersOkay just stamped
+    // Issue #889: when this is a multi-county entry, the parser has queued
+    // additional counties and ParametersOkay just stamped
     // ReceivedData.ExchString with the COMBINED original input
     // (e.g. "57 PIN/HIL").  Rewrite to per-QSO form for the first QSO so
-    // each ADIF SRX_STRING reflects only its own ref.
-      if HasPendingParks or HasPendingCounties then
+    // each ADIF SRX_STRING reflects only its own county.
+      if HasPendingCounties then
          begin
          ReceivedData.ExchString :=
             PerQSOExchString(ContestPerQSOExchangeLeadsWithSerial(ActiveContest(Contest)),
@@ -1780,7 +1768,7 @@ begin
          queues each leg once.
 
          ONE ENTER, ONE TRANSACTION -- issue 348 (plan commit 5; NY4I's
-         rulings 1 and 5). A county line, several parks or a rover's boundary
+         rulings 1 and 5). A county line or a rover's boundary
          are the further legs of THIS entry, written with it in one store
          call: all of them or none, nothing published unless all committed.
          Refused, the windows keep what the operator typed as for one QSO,
@@ -1797,7 +1785,6 @@ begin
       if not saved then
          begin
          QSOSaveRefused := True;
-         ClearPendingParks;
          ClearPendingCounties;
          (* Beside the entry, and kept there through unrelated notices until
            this contact is saved or discarded (uEntryStatus). The status line
@@ -2774,7 +2761,6 @@ begin
   n := 0;
   DebugMsg('>>>>Entering ReturnInSAPOpMode');
   ExchangeHasBeenSent := False;
-  Exchw := ExchangeWindowString;
   Callw := CallWindowString;
   ParseFourFields(ExchangeWindowString, s1, s2, s3, s4);
   loop:
@@ -5071,7 +5057,8 @@ end;
 
 procedure ExchangeWindowChange;
 var
-  TestString, TempString: Str40;
+  TestString: Str80;
+  TempString: Str160;
   TempExchange: ContestExchange;
   DQTH: boolean;
 begin
@@ -5606,7 +5593,9 @@ begin
 
   CreateCallOrExchangeWin(EXCHANGEWINDOWID, efExchange);
 
-  TR4WExchangeEdit.MaxLength := 35;   // created immediately above
+  (* Created immediately above. The length is the contest's (issue 399): it
+    was 35 for every one, and an activator's list of parks does not fit. *)
+  TR4WExchangeEdit.MaxLength := ContestIdentity(Contest).ExchangeEntryMaxLength;
 
   // Both fields exist now, so give them their colours.  Nothing else paints
   // them any more.
@@ -5928,8 +5917,9 @@ begin
        raise unarmed for the whole session. *)
      ArmActivationRaiser;
 
-     (* AND THE OS'S OWN QUIT REQUEST (Cmd-Q, Dock > Quit, system logout) IS
-       ARMED HERE TOO -- without it, none of those reached ExitProgram at
+     (* AND THE OS'S OWN QUIT REQUEST (Dock > Quit, system logout), WITH THE
+       MAC'S Quit MENU ITEM (Cmd-Q), IS ARMED HERE TOO -- without it, none of
+       those reached ExitProgram at
        all (NY4I, 2026-12-18): Cocoa's own quit handling calls
        Application.Terminate directly, running no TR4W cleanup, which is why
        a digital program TR4W started (fldigi) stayed running after every
@@ -7076,6 +7066,7 @@ begin
     (* Another contest log: closes this one through ExitProgram and starts
       again on the chosen file (issue 218). *)
     menu_open_log: OpenAnotherLog;
+    menu_move_older_logs: MoveOlderLogs;
 
     menu_clear_log:
       if YesOrNo(TC_REALLYWANTTOCLEARTHELOG) = IDYES then
@@ -8838,7 +8829,7 @@ begin
 end;
 
 function ParametersOkay(Call: CallString;
-  ExchangeString: Str40 {CallString};
+  ExchangeString: Str160 {CallString};
   Band: BandType;
   Mode: ModeType;
   Freq: LONGINT;
@@ -8959,6 +8950,7 @@ begin
      begin
      logger.debug('[ParametersOkay] Setting RData.QTHString to zero');
      FillChar(RData.QTHString, SizeOf(RData.QTHString), 0);
+     RData.RcvdParks := '';
      end;
 
   if ParameterOkayMode = QSLAndLog then
@@ -9468,7 +9460,6 @@ procedure HandleRepeatPOTAParks;
 // The call window is left blank — the operator types the second op's call.
 var
   ExchStr : string;
-  ExchBuf : array[0..80] of AnsiChar;
 begin
   ExchStr := GetLastPOTAExchange;
   if ExchStr = '' then
@@ -9478,7 +9469,6 @@ begin
      end;
 
   // Pre-fill exchange window; leave call window empty for the new callsign.
-  // ExchBuf was a byte buffer built only to hand SetWindowTextA a PAnsiChar.
   ExchangeWindowString := ExchStr;
   SetEntryText(TR4WExchangeEdit, string(ExchStr));
 
@@ -9672,11 +9662,11 @@ begin
   (* EM_LIMITTEXT IS MaxLength, and the idiom was already three lines from
     here. This was SendMessage(Result, EM_LIMITTEXT, 12, 0) -- reaching for the
     control by handle -- while the line immediately below this routine's second
-    call site says TR4WExchangeEdit.MaxLength := 35. Same control, same
+    call site sets TR4WExchangeEdit.MaxLength. Same control, same
     property, one of them going through a window handle.
 
     Unchanged in effect: both fields were limited to 12 here and the exchange
-    was then raised to 35 by its caller, and both still are. *)
+    was then raised by its caller, and both still are. *)
   if aField = efCall then
      begin
      TR4WCallEdit.MaxLength := 12;
@@ -10338,7 +10328,7 @@ begin
         begin
         if Settings.Contest.LiteralDomesticQth then
            begin
-           elviText := RXData.QTHString
+           elviText := ReceivedQTHText(RXData);
            end
         else
            begin
@@ -10347,7 +10337,7 @@ begin
         end
      else
         begin
-        elviText := RXData.QTHString;
+        elviText := ReceivedQTHText(RXData);   (* every park, issue 399 *)
         end;
      EmitCol(elviCol, elviText, aCollect);   // Issue #997: was asm call setitem
      end;

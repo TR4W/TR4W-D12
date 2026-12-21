@@ -487,6 +487,7 @@ implementation
 
 uses
   Math,                    // Max, the serial width floor (issue 91)
+  uAppPaths,               (* LogOutputFilePath -- exports\ and reports\ *)
   uQTCSeries,              (* QTCRecordCounts -- Cabrillo QTC lines, summary *)
   uEmbeddedTranslations,   // ActiveUILanguage -- see CabrilloLanguageTag
   uSettingsModel,          // Settings.My -- the station's own facts
@@ -752,8 +753,8 @@ procedure WriteADIFField( sFieldName: string; sFieldValue: string );
   uLogDatabase.LogExportFileName's; this only moves it through the buffers. *)
 procedure NameReportsFileAfterLog(aKind: TLogExportKind);
 begin
-   SetCharBuffer( tReportsFilename,
-      LogExportFileName( CharBufferText( TR4W_LOG_FILENAME ), aKind ) );
+   SetCharBuffer( tReportsFilename, LogOutputFilePath( wfExport,
+      LogExportFileName( CharBufferText( TR4W_LOG_FILENAME ), aKind ) ) );
 end;
 
 (* THE EXPORT'S ACTIVATIONS -- every Cabrillo row's place, in log order, and
@@ -809,8 +810,9 @@ procedure WriteCabrilloPerActivation( aActivations: TCabrilloActivations;
   firstFile := '';
   for i := 0 to aActivations.Count - 1 do
      begin
-     fileName := LogExportFileNameTagged( CharBufferText( TR4W_LOG_FILENAME ),
-                    lekCabrillo, aActivations.FileTag( i ) );
+     fileName := LogOutputFilePath( wfExport,
+                    LogExportFileNameTagged( CharBufferText( TR4W_LOG_FILENAME ),
+                       lekCabrillo, aActivations.FileTag( i ) ) );
      call := aActivations.ActivationCall( i, aPlainCall );
      if not WriteOneCabrilloFile( fileName, call, aScore, True,
                aActivations.Place( i ), call ) then
@@ -2459,12 +2461,16 @@ procedure ExportToEDIByBand( Band: BandType );
      Exit;
      end;
 
+  (* The folder is chosen after DeleteSlashes, which cleans the CALL's slash
+    out of the name and leaves the path of the log. *)
   SetCharBuffer( tReportsFilename,
      ( CharBufferText( TR4W_LOG_PATH_NAME )
                  + Settings.My.Call + '_'
                  + string( BandStringsArrayWithOutSpaces[ Band ] ) + '.EDI' ) );
 
   DeleteSlashes( tReportsFilename );
+  SetCharBuffer( tReportsFilename,
+     LogOutputFilePath( wfExport, CharBufferText( tReportsFilename ) ) );
   if not OpenExportFile then
      begin
      Exit;
@@ -3194,8 +3200,9 @@ function DistinctADIFModeNames( aContest: TContestBase ): string;
   tag. ONE PLACE: the ADIF writer and the Cabrillo's notice both name it. *)
 function DistinctADIFFileName( aContest: TContestBase ): string;
   begin
-  Result := LogExportFileNameTagged( CharBufferText( TR4W_LOG_FILENAME ),
-     lekADIF, aContest.DistinctAdditionalExportFileTag );
+  Result := LogOutputFilePath( wfExport,
+     LogExportFileNameTagged( CharBufferText( TR4W_LOG_FILENAME ),
+        lekADIF, aContest.DistinctAdditionalExportFileTag ) );
   end;
 
 (* THE CONTEST'S SECOND ADIF FILE (issue 272): when the contest states one
@@ -3257,13 +3264,18 @@ procedure WriteDistinctAdditionalADIF( const records: TContestExchangeArray;
      end;
   end;
 
-(* MergeLinkedADIFContacts' two questions (issue 338): does the record's
-  contest write ADIF counties -- only then are a set's rows one record (POTA's
-  n-fer stays one record per park) -- and the worked station's county, by the
-  CNTY rule the tail writes (ContestForRecord + ADIFCountyOfQSO). *)
+(* MergeLinkedADIFContacts' three questions: does the record's contest write
+  ADIF counties (issue 338); does it have parks, so that an old log's row per
+  park is one record (issue 399); and the worked station's county, by the CNTY
+  rule the tail writes (ContestForRecord + ADIFCountyOfQSO). *)
 function RecordWritesADIFCounty( const rec: ContestExchange ): boolean;
   begin
   Result := ContestIdentity( rec.ceContest ).WritesADIFCounty;
+  end;
+
+function RecordListsParks( const rec: ContestExchange ): boolean;
+  begin
+  Result := ContestIdentity( rec.ceContest ).OffersParkTools;
   end;
 
 function RecordWorkedADIFCounty( const rec: ContestExchange ): string;
@@ -3348,9 +3360,10 @@ procedure ExportToADIF;
   (* ONE ADIF RECORD PER CONTACT (issue 338): a county line's or a rover's
     linked rows are one record, carrying the first county in CNTY / MY_CNTY
     and the rest in USACA_COUNTIES / MY_USACA_COUNTIES and the APP_TR4W_
-    lists. Cabrillo keeps one line per row. *)
+    lists. Cabrillo keeps one line per row. So are the rows a POTA log made
+    before issue 399 holds for one contact, a row per park. *)
   MergeLinkedADIFContacts( records, myFacts, sentExchanges, setIds,
-     @RecordWritesADIFCounty, @RecordWorkedADIFCounty, extras );
+     @RecordWritesADIFCounty, @RecordListsParks, @RecordWorkedADIFCounty, extras );
   for i := 0 to High( myFacts ) do
      begin
      if myFacts[ i ].Source = mfsNotCaptured then
@@ -4576,7 +4589,8 @@ procedure CollectCabrilloActivations( aActivations: TCabrilloActivations;
       (* CharBufferText, not AnsiString(...): the cast of a fixed AnsiChar
         array takes the PADDING too, so the path came back with whatever
         followed the NUL on the end of it. *)
-      full := CharBufferText(TR4W_LOG_PATH_NAME) + string(ShortFileName);
+      full := LogOutputFilePath(wfReport,
+         CharBufferText(TR4W_LOG_PATH_NAME) + string(ShortFileName));
       if Length(full) > High(ReportsFilename) then
          begin
          SetLength(full, High(ReportsFilename));

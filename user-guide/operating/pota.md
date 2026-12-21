@@ -35,7 +35,11 @@ Put each worked park in the same exchange, separated by spaces:
 57 US-0663 US-1234
 ```
 
-One **Enter** saves the park rows together. Check that the resulting entries have the same worked call, band, mode, and report, with a different park reference in each entry. The number of log entries can therefore exceed the number of on-air contacts.
+One **Enter** logs one contact with every park in it. It counts as one QSO and one point, and the exported ADIF has one record that names all the parks.
+
+To correct the parks later, open the contact in Edit QSO and change **Parks worked** under **Contest specific**. Separate the references with commas or spaces.
+
+A log made with version 5.1.23 or earlier has one entry for each park. Those entries stay as they are, and the ADIF export combines them into one record.
 
 These are example references, not a claim about which parks can be activated together.
 
@@ -52,10 +56,10 @@ This command saves typing; it does not switch your own station identity or your 
 | Field | What to verify |
 | --- | --- |
 | `MY_SIG_INFO`, `MY_POTA_REF` | The activating park recorded with the QSO. |
-| `SIG_INFO`, `POTA_REF` | The worked park when a recognized park reference is present. |
-| `SRX_STRING` | The individual worked-park reference for each park entry. |
+| `SIG_INFO`, `POTA_REF` | The worked park, or a comma-separated list when there are several, for example `US-0663,US-1234`. |
+| `SRX_STRING` | The same park or list. |
 
 Set **MY PARK** for the location before logging. ADIF uses the recorded park where available, and the current value for older rows that never recorded a station. Check representative entries from each activation before upload.
 
 ??? info "Evidence and review status"
-    Adapted from the wiki's `POTA-Operation.md`. Current checks: `uPOTAParks.pas`; `ProcessRSTAndPOTAPark` in `trdos/logstuff.pas`; pending-park handling and `HandleRepeatPOTAParks` in `MainUnit.pas`; ADIF tail fields in `trdos/postunit.pas`; MY PARK binding in `ui/lcl/uPrefsForm.pas`. A field activation, multi-park sequence, and exported file still need an operator walkthrough.
+    Adapted from the wiki's `POTA-Operation.md`. Current checks: `uPOTAParks.pas`; `ProcessRSTAndPOTAPark` in `trdos/logstuff.pas`; `uReceivedParks.pas`; `HandleRepeatPOTAParks` in `MainUnit.pas`; ADIF tail fields in `trdos/postunit.pas`; MY PARK binding in `ui/lcl/uPrefsForm.pas`. A field activation, multi-park sequence, and exported file still need an operator walkthrough.

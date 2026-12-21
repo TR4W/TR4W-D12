@@ -35,6 +35,9 @@ def launch(root, run_name="pilot-001", contest="practice.db", fresh_install=Fals
    if fresh_install and (settings.exists() or (run / "settings" / "tr4w.json").exists()):
       raise RuntimeError("Fresh-install launch refused: a settings file already exists in " + str(run))
    if contest:
+      # A new contest's log is in the databases folder (issue 499).
+      if not (run / contest).is_file() and (run / "databases" / contest).is_file():
+         contest = "databases/" + contest
       required.append(run / contest)
    for path in required:
       if not path.is_file():

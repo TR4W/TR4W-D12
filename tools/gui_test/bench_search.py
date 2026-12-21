@@ -9,11 +9,12 @@ from adif_fixtures import write_contacts
 from bench_import import import_file
 from session import select_menu, capture, close_normally, launch, describe_windows
 from visual_assert import compare_images
+from contest_logs import logs_in
 
 
 def check(app, main, root, run_name, output, journal):
    directory = root / "runs" / run_name
-   database = list(directory.glob("CWOPEN*.db"))[0]
+   database = list(logs_in(directory, "CWOPEN*.db"))[0]
    source = directory / "mixed-search.adi"
    write_contacts(source, mixed=True)
    import_file(app, main, source, database, output, journal)

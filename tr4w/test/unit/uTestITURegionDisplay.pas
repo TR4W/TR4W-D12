@@ -378,14 +378,19 @@ procedure TITURegionDisplayTests.Test_EditQSOShowsOnlyTheStatedBoxes;
 var
    form: TfrmEditQSO;
 
-   procedure Expect(const aWho: string; aMember, aClub, aRegion: boolean);
+   procedure Expect(const aWho: string; aMember, aClub, aRegion: boolean;
+                    aParks: boolean = False);
    begin
       CheckEquals(Ord(aMember), Ord(form.edtTenTen.Visible), aWho + ': member number box');
       CheckEquals(Ord(aMember), Ord(form.lblTenTen.Visible), aWho + ': member number label');
       CheckEquals(Ord(aClub), Ord(form.chkRcvdIsClubMember.Visible), aWho + ': club member mark');
       CheckEquals(Ord(aRegion), Ord(form.edtITURegion.Visible), aWho + ': region box');
       CheckEquals(Ord(aRegion), Ord(form.lblITURegion.Visible), aWho + ': region label');
-      CheckEquals(Ord(aMember or aClub or aRegion), Ord(form.grpContestSpecific.Visible),
+      CheckEquals(Ord(aParks), Ord(form.edtReceivedParks.Visible), aWho + ': parks box');
+      CheckEquals(Ord(aParks), Ord(form.lblReceivedParks.Visible), aWho + ': parks label');
+      CheckEquals(Ord(aParks), Ord(form.SpecificValueShown(csvParks)),
+                  aWho + ': save reads the parks');
+      CheckEquals(Ord(aMember or aClub or aRegion or aParks), Ord(form.grpContestSpecific.Visible),
                   aWho + ': the group shows only when a box does');
       CheckEquals(Ord(aMember), Ord(form.SpecificValueShown(csvMemberNumber)),
                   aWho + ': save reads the number');
@@ -411,6 +416,25 @@ begin
       Expect('TEN TEN', True, False, False);
       form.ShowContestSpecificFor(ContestIdentity(FOCMARATHON));
       Expect('FOC MARATHON', True, False, False);
+      form.ShowContestSpecificFor(ContestIdentity(POTA));
+      Expect('POTA', False, False, False, True);
+
+      (* THE PARKS, AND THE QTH BOX THEY REPLACE (issue 399). *)
+      form.edtQTHString.Text := 'US-0663';
+      form.ShowReceivedParks('US-0663,US-1234');
+      CheckEquals('US-0663,US-1234', form.edtReceivedParks.Text, 'every park is shown');
+      CheckEquals('', form.edtQTHString.Text, 'and the QTH box is not a second place for one');
+      CheckFalse(form.edtQTHString.Enabled, 'nor can be typed in');
+      form.edtReceivedParks.Text := '';
+      CheckTrue(form.edtQTHString.Enabled, 'no park: the QTH box is the QTH again');
+      form.edtQTHString.Text := 'PA';
+      form.ShowReceivedParks('');
+      CheckEquals('PA', form.edtQTHString.Text, 'a hunter''s state stays where it was');
+      form.ShowReceivedParks('US-0663');
+      form.ShowContestSpecificFor(ContestIdentity(CQWWCW));
+      form.ShowReceivedParks('');
+      CheckTrue(form.edtQTHString.Enabled, 'another contest''s QSO on the same form can type its QTH');
+
       form.ShowContestSpecificFor(nil);
       Expect('no contest (nil)', False, False, False);
    finally
@@ -421,6 +445,7 @@ begin
    CheckFalse(EditQSOShowsSpecificValue(csvMemberNumber), 'no form: the number is not read');
    CheckFalse(EditQSOShowsSpecificValue(csvClubMember), 'no form: the mark is not read');
    CheckFalse(EditQSOShowsSpecificValue(csvITURegion), 'no form: the region is not read');
+   CheckEquals('', EditQSOReceivedParksText, 'no form: no parks');
 end;
 
 (* THE LOAD SHOWS THE MARK AND THE SAVE READS IT BACK, before the points:

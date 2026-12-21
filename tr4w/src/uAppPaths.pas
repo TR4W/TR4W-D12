@@ -119,6 +119,17 @@ function LogDir: string;
 function ContestDir: string;
 function ContestFilePath(const aName: string): string;
 
+(* WHERE A NEW CONTEST LOG GOES: ContestDir's databases folder (issue 499),
+  created if need be. Older logs stay in ContestDir itself until the operator
+  moves them, so whatever LISTS logs looks in both. *)
+function DatabasesDir: string;
+
+(* A FILE THE OPERATOR KEEPS BESIDE A CONTEST LOG (a .dom, CTY.DAT, STATIONS.TXT):
+  the folder it is in. That is the log's folder; when the log is in DatabasesDir
+  and the file is not, but ContestDir has it, ContestDir -- where it was before
+  that folder existed. A name found in neither answers the log's folder. *)
+function ContestFileFolder(const aLogFolder, aName: string): string;
+
 (* --settings <path>, IF ONE WAS GIVEN, AND '' OTHERWISE.
 
   THE COMMAND LINE IS A PATH QUESTION, so it is answered here rather than
@@ -595,22 +606,35 @@ function StationStateDir: string;
     wfDiagnosticLog   LogDir               tr4w.log, tr4w-early.log,
                                            hamlib_trace.log
     wfCrashLog        LogDir               a crash report goes to tr4w.log
-    wfContestLog      ContestDir           the contest .db and its .cfg
+    wfContestLog      DatabasesDir         a new contest's .db
+    wfExport          ContestDir\exports   ADIF, Cabrillo, EDI, CSV
+    wfReport          ContestDir\reports   summary sheet, 3830 score, reports
     wfBackup          BackupDir            a contest log's backups
     wfDownload        DownloadedDataDir    CTY.DAT, TRMASTER.DTA, call history
     wfStationState    StationStateDir      tr4w.pos's folder, bandmap.bin,
                                            dvk\, dxcluster\
 
-  EXPORTS AND REPORTS (ADIF, Cabrillo, the summary sheet, the 3830 score)
-  are NOT a kind: they go BESIDE THE CONTEST LOG, wherever that is, and
-  BesideContestLogFilePath composes that. A log under %APPDATA% takes its
-  exports with it. *)
+  AN EXPORT OR A REPORT IS NAMED BY LogOutputFilePath, NOT BY ITS KIND ALONE
+  (issue 499): the two folders serve the logs TR4W keeps, in ContestDir or
+  DatabasesDir. A log kept anywhere else, such as a network drive, has its
+  exports and reports BESIDE IT. *)
 type
    TWrittenFileKind = (wfSettings, wfDiagnosticLog, wfCrashLog, wfContestLog,
-                       wfBackup, wfDownload, wfStationState);
+                       wfBackup, wfDownload, wfStationState, wfExport, wfReport);
 
 function WrittenFileDir(aKind: TWrittenFileKind): string;
 function WrittenFilePath(aKind: TWrittenFileKind; const aName: string): string;
+
+(* Whether aLogFolder is one TR4W keeps logs in: aContestDir or its databases
+  folder. The one-argument form asks about the real ContestDir. *)
+function IsTR4WLogFolder(const aLogFolder, aContestDir: string): boolean; overload;
+function IsTR4WLogFolder(const aLogFolder: string): boolean; overload;
+
+(* WHERE AN EXPORT OR REPORT OF A LOG IS WRITTEN. aBesideLog is its full path
+  beside the log; the answer is that path, or the same name in aKind's folder
+  when the log is in one of TR4W's own. A folder that cannot be created leaves
+  the file beside the log. *)
+function LogOutputFilePath(aKind: TWrittenFileKind; const aBesideLog: string): string;
 
 (* aName in the contest log's own folder. aLogPath is the log's full path;
   when it names no folder the answer is aName alone, which is what a caller
@@ -1721,7 +1745,7 @@ begin
          end;
       wfContestLog:
          begin
-         Result := ContestDir;
+         Result := DatabasesDir;
          end;
       wfBackup:
          begin
@@ -1730,6 +1754,14 @@ begin
       wfDownload:
          begin
          Result := DownloadedDataDir;
+         end;
+      wfExport:
+         begin
+         Result := EnsureDir(ContestDir + 'exports');
+         end;
+      wfReport:
+         begin
+         Result := EnsureDir(ContestDir + 'reports');
          end;
    else
       begin
@@ -1742,6 +1774,63 @@ end;
 function WrittenFilePath(aKind: TWrittenFileKind; const aName: string): string;
 begin
    Result := WrittenFileDir(aKind) + aName;
+end;
+
+const
+   DATABASES_FOLDER = 'databases';
+
+function DatabasesDir: string;
+begin
+   Result := EnsureDir(ContestDir + DATABASES_FOLDER);
+end;
+
+(* Linux file names are case-sensitive, so ~/tr4w is not ~/TR4W there. *)
+function SameFolder(const aLeft, aRight: string): boolean;
+begin
+{$IFDEF LINUX}
+   Result := FoldedFolder(aLeft) = FoldedFolder(aRight);
+{$ELSE}
+   Result := UnicodeSameText(FoldedFolder(aLeft), FoldedFolder(aRight));
+{$ENDIF}
+end;
+
+function IsTR4WLogFolder(const aLogFolder, aContestDir: string): boolean;
+begin
+   Result := (aLogFolder <> '') and (aContestDir <> '') and
+             (SameFolder(aLogFolder, aContestDir) or
+              SameFolder(aLogFolder, IncludeTrailingPathDelimiter(aContestDir) +
+                                     DATABASES_FOLDER));
+end;
+
+function IsTR4WLogFolder(const aLogFolder: string): boolean;
+begin
+   Result := IsTR4WLogFolder(aLogFolder, ContestDir);
+end;
+
+function LogOutputFilePath(aKind: TWrittenFileKind; const aBesideLog: string): string;
+var
+   folder: string;
+begin
+   Result := aBesideLog;
+   if IsTR4WLogFolder(ExtractFilePath(aBesideLog)) then
+      begin
+      folder := WrittenFileDir(aKind);
+      if DirectoryExists(folder) then
+         begin
+         Result := folder + ExtractFileName(aBesideLog);
+         end;
+      end;
+end;
+
+function ContestFileFolder(const aLogFolder, aName: string): string;
+begin
+   Result := aLogFolder;
+   if (not FileExists(ExistingDataFile(aLogFolder + aName))) and
+      IsTR4WLogFolder(aLogFolder) and
+      FileExists(ExistingDataFile(ContestDir + aName)) then
+      begin
+      Result := ContestDir;
+      end;
 end;
 
 function BesideContestLogFilePath(const aLogPath, aName: string): string;

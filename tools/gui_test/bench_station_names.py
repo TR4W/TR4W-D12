@@ -20,12 +20,14 @@ from bench_preferences import search_control
 from bench_uia278 import dlgcode
 
 # The 19 Station captions in their designed Tab order (uPrefsForm.lfm). The
-# left column is the first ten, the right column the last nine (Prefecture
-# and Power class joined it under License year, #361).
+# left column is the first ten, the right column the last nine. The parks are
+# not among them: they are a list with headings of its own (uParkListFrame),
+# between the two columns in Tab order (bench_prefs_parks.py checks it).
 CAPTIONS = ("Callsign:", "First name:", "Grid square:", "Continent:", "CQ zone:", "ITU zone:",
    "State/Province:", "ARRL section:", "Country:", "Postal code:",
-   "Check:", "Precedence:", "FD class:", "FOC number:", "IOTA:", "Park:", "License year:", "Prefecture:", "Power class:")
-ENDS = ("Callsign:", "Postal code:", "Check:", "Power class:")
+   "Check:", "Precedence:", "FD class:", "FOC number:", "IOTA:", "License year:", "Prefecture:", "Power class:",
+   "Member number:")
+ENDS = ("Callsign:", "Postal code:", "Check:", "Member number:")
 
 
 def uia_facts(handle):
@@ -130,8 +132,8 @@ def station_rows(prefs, left_anchor, right_anchor):
 
    The inputs are the two columns the searched Callsign (left_anchor) and
    License year (right_anchor) boxes stand in, top to bottom: the top 10 and
-   9. The left column's x is shared by edtMainCallsign (Top 536, below the
-   problem line, issue 278), which is not a station field, so only the top
+   9. The left column's x is shared by edtMainCallsign (below the park
+   list, issue 278), which is not a station field, so only the top
    ten count there; too FEW is still an error. The
    caption windows (TStaticText since 68e0a232; TLabel before, so no window)
    are found by their text and must sit on their input's row. Neither step
@@ -242,7 +244,7 @@ def check(app, main, prefs, root, run_name, output, journal):
    from pywinauto.controls.hwndwrapper import HwndWrapper
    journal.perform("focus Callsign", lambda: HwndWrapper(callsign["input_handle"]).set_focus())
    tab_stops = [dict(focus_info(prefs), field=by_handle.get(focus_info(prefs)["handle"]))]
-   for _ in range(24):
+   for _ in range(32):
       prefs.type_keys("{TAB}", pause=0.05)
       time.sleep(0.05)
       item = focus_info(prefs)

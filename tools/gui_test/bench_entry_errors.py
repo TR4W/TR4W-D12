@@ -12,6 +12,7 @@ from contest_forms import choose_contest, set_field, dismiss_grid_prompt
 from preferences_audit import focus_info
 from qso_entry import entry_fields
 from session import capture, close_normally, describe_windows, hover_control, wait_for_hint
+from contest_logs import logs_in
 
 
 EM_GETCUEBANNER = 0x1502
@@ -82,7 +83,7 @@ def observe_notice(main, message, output, name):
 
 def check(app, startup, root, run_name, output, journal):
    directory = root / "runs" / run_name
-   if list(directory.glob("*.db")):
+   if list(logs_in(directory, "*.db")):
       raise RuntimeError("Exchange-error checks require a fresh run with no log")
    fields = choose_contest(startup, "CW Open", journal)
    if len(fields) != 1:
@@ -93,7 +94,7 @@ def check(app, startup, root, run_name, output, journal):
    main.wait("visible", timeout=30)
    dismiss_grid_prompt(app, journal)
    main.wait("enabled", timeout=10)
-   databases = list(directory.glob("CWOPEN*.db"))
+   databases = list(logs_in(directory, "CWOPEN*.db"))
    if len(databases) != 1:
       raise RuntimeError("Created exchange-test log is not unique")
 

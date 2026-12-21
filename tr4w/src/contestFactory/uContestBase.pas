@@ -1768,8 +1768,11 @@ type
                          (ContestExchange.RcvdIsClubMember)
         csvITURegion     the ITU region a maritime mobile sends
                          (ContestExchange.RcvdITURegion)
+        csvParks         the park or parks the worked station is in, a list
+                         (uReceivedParks; issue 399)
       TContestBase.ContestSpecificValues states which a contest shows. *)
-   TContestSpecificValue = (csvMemberNumber, csvClubMember, csvITURegion);
+   TContestSpecificValue = (csvMemberNumber, csvClubMember, csvITURegion,
+                            csvParks);
    TContestSpecificValues = set of TContestSpecificValue;
 
    TContestBase = class
@@ -3450,11 +3453,18 @@ type
       function LogsSeveralQTHsFromOneEntry: boolean; virtual;
 
       (* MAY THE RECEIVED EXCHANGE BE BLANK? -- ParametersOkay logs a QSO
-         with an empty exchange, and LOGSTUFF.ProcessExchange hands one that
-         ParseArray cannot cut to the contest, only where this says so. It
+         with an empty exchange, and LOGSTUFF.ProcessExchange hands an empty
+         one to the contest, only where this says so. It
          asked for the RSTNameAndQTH and RSTAndPOTAPark shapes: BWQP, the
          General QSO and POTA. *)
       function AcceptsBlankExchange: boolean; virtual;
+
+      (* HOW MANY CHARACTERS THE EXCHANGE BOX TAKES -- MainUnit.
+         CreateMainWindow. 35 was a literal there. An exchange of a few short
+         fields never reaches it; POTA's, which may name ten parks, does
+         (issue 399), and states its own. The engine's strings on the way to
+         the log hold 160: a contest that states more must widen them. *)
+      function ExchangeEntryMaxLength: integer; virtual;
 
       (* MUST THE ENTRY BE REFUSED RATHER THAN TAKE aWord AS THE CALL? --
          MainUnit.ParametersOkay, under CALLSIGN UPDATE ENABLE, asks this of
@@ -3623,7 +3633,7 @@ type
 
          LOGSTUFF.ProcessExchange asks this for every exchange typed or
          re-parsed -- live entry's ParametersOkay, the log-line reader, the
-         sender -- after the contest-blind tokenising gate (ParseArray). True
+         sender -- after the contest-blind gate (an empty exchange). True
          accepts and False refuses; a refusal that names a reason puts it in
          aErrorMessage, which the engine shows exactly as it shows an
          improper county or a bad ARRL section. An empty message leaves
@@ -9134,6 +9144,11 @@ function TContestBase.LogsSeveralQTHsFromOneEntry: boolean;
 begin
    (* One QTH an entry -- see the declaration. *)
    Result := False;
+end;
+
+function TContestBase.ExchangeEntryMaxLength: integer;
+begin
+   Result := 35;
 end;
 
 function TContestBase.AcceptsBlankExchange: boolean;

@@ -10,6 +10,7 @@ from pywinauto.timings import wait_until
 
 from preferences_audit import select_page
 from session import capture, close_normally, launch, wait_for_hint
+from contest_logs import logs_in
 
 
 def check(app, main, prefs, root, run_name, output, journal):
@@ -105,7 +106,7 @@ def check(app, main, prefs, root, run_name, output, journal):
       prefs.child_window(title="Save and close").click_input()
       prefs.wait_not("visible", timeout=10)
       close_normally(app, main, journal)
-      database = list((root / "runs" / run_name).glob("*.db"))[0]
+      database = list(logs_in(root / "runs" / run_name, "*.db"))[0]
       app = launch(root, run_name, database.name)
       main = app.window(title_re=r"TR4W v.*CWOPEN.*")
       main.wait("visible enabled", timeout=30)

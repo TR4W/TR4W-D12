@@ -15578,3 +15578,83 @@ msgstr "Entfernen"
 #, fuzzy
 msgid "Part of a name, or US-1234, US-5678"
 msgstr "Teil eines Namens oder US-1234, US-5678"
+
+#: uappstrings.sspecialcallmenuinfo
+#, fuzzy
+msgid "Special call: %s"
+msgstr "Sonderausschreibung: %s"
+
+#: uappstrings.sbandmaphiddenoff
+#, fuzzy
+msgid "Spots hidden: %0:d (%1:s is turned off)"
+msgstr "Ausgeblendete Spots: %0:d (%1:s ist ausgeschaltet)"
+
+#: uappstrings.sbandmaphiddenon
+#, fuzzy
+msgid "Spots hidden: %0:d (%1:s is turned on)"
+msgstr "Ausgeblendete Spots: %0:d (%1:s ist eingeschaltet)"
+
+#: uappstrings.sbandmaptooold
+#, fuzzy
+msgid "Spots not shown: %0:d (older than %1:d minutes, %2:s)"
+msgstr "Nicht angezeigte Spots: %0:d (älter als %1:d Minuten, %2:s)"
+
+#: uappstrings.seditqsoparksworked
+#, fuzzy
+msgid "Parks worked"
+msgstr "Gearbeitete Parks"
+
+#: uappstrings.sreceivedparkstoomany
+#, fuzzy
+msgid "Too many parks for one contact."
+msgstr "Zu viele Parks für einen Kontakt."
+
+#: uappstrings.smenumoveolderlogs
+#, fuzzy
+msgid "Move Older Logs..."
+msgstr "Ältere Logs verschieben..."
+
+#: uappstrings.smovelogsbutton
+#, fuzzy
+msgid "Move"
+msgstr "Verschieben"
+
+#: uappstrings.smovelogsdone
+#, fuzzy
+msgid "Contest logs moved: %d. Not moved because of an error: %d."
+msgstr "Contest-Logs verschoben: %d. Wegen eines Fehlers nicht verschoben: %d."
+
+#: uappstrings.smovelogsintro
+#, fuzzy
+msgid "These contest logs will be moved to %s. No file is replaced. Exports and reports stay where they are."
+msgstr "Diese Contest-Logs werden nach %s verschoben. Es wird keine Datei ersetzt. Exporte und Berichte bleiben, wo sie sind."
+
+#: uappstrings.smovelogsinuse
+#, fuzzy
+msgid "in use, or not closed properly. Open it once in TR4W, then close it."
+msgstr "im Gebrauch oder nicht ordnungsgemäß geschlossen. Öffnen Sie es einmal in TR4W und schließen Sie es dann."
+
+#: uappstrings.smovelogsnametaken
+#, fuzzy
+msgid "a log of that name is already there"
+msgstr "Ein Protokoll dieses Namens ist bereits vorhanden"
+
+#: uappstrings.smovelogsnone
+#, fuzzy
+msgid "There are no older contest logs to move."
+msgstr "Es gibt keine älteren Contest-Logs zu verschieben."
+
+#: uappstrings.smovelogsnotmoved
+#, fuzzy
+msgid "Not moved:"
+msgstr "Nicht verschoben:"
+
+#: uappstrings.smovelogsopenhere
+#, fuzzy
+msgid "this log is open"
+msgstr "Dieses Protokoll ist geöffnet"
+
+#: uappstrings.smovelogstitle
+#, fuzzy
+msgid "Move older contest logs"
+msgstr "Ältere Contest Logs verschieben"
