@@ -52,7 +52,8 @@ interface
 
 uses
    SysUtils, Classes, uFileText, uTR4WTestFramework, uAppPaths,
-   uTR4WConfigFile, uSettingsModel, uAppStrings;
+   uTR4WConfigFile, uSettingsModel, uAppStrings,
+   utils_file;   (* LimitReportWritesForTests -- a disk that fills *)
 
 type
    TWritableRootTests = class(TTestCase)
@@ -73,6 +74,7 @@ type
       procedure Test_ALogElsewhereKeepsItsExports;
       procedure Test_AFileKeptBesideAnOldLogIsStillFound;
       procedure Test_ARefusedSettingsSaveKeepsTheOldFile;
+      procedure Test_AFullDiskSettingsSaveSaysWhyAndLeavesNothing;
       procedure Test_TheLogMessageNamesTheDiagnosticLog;
       procedure Test_ProgramFilesIsMatchedOnAComponent;
       procedure Test_ProgramFilesMatchIgnoresCaseAndSeparators;
@@ -434,6 +436,60 @@ begin
    end;
 end;
 
+(* ISSUE 311: A SETTINGS SAVE ON A FULL DISK. The disk fills while tr4w.json.new
+  is being written -- utils_file's LimitReportWritesForTests, as the report
+  test makes it. The save answers False, the old file is byte-identical, no
+  .new or .partial is left behind (the full-disk run found an empty
+  tr4w.json.new), and the reason is the cause, not "Stream write error". *)
+procedure TWritableRootTests.Test_AFullDiskSettingsSaveSaysWhyAndLeavesNothing;
+var
+   dir, fn, before: string;
+   settings: TR4WSettings;
+   saved: boolean;
+begin
+   BeginTest('Test_AFullDiskSettingsSaveSaysWhyAndLeavesNothing');
+   dir := NewScratchDir('full-save');
+   fn  := dir + 'tr4w.json';
+   WriteAllTextUTF8(fn, '{"settings":{"marker":"the old file"}}');
+   before := ReadAllTextUTF8(fn);
+
+   GNoticeCount := 0;
+   ForgetConfigWriteNotice;
+   SetConfigWriteNotice(CountNotice);
+   settings := TR4WSettings.Create;
+   try
+      LimitReportWritesForTests(10);
+      try
+         saved := SaveSettings(fn, settings);
+      finally
+         LimitReportWritesForTests(-1);
+      end;
+      CheckFalse(saved, 'the save answered False');
+      CheckEquals(before, ReadAllTextUTF8(fn), 'the previous file is byte-identical');
+      CheckFalse(FileExists(fn + '.new'), 'no .new is left behind');
+      CheckFalse(FileExists(fn + '.new.partial'), 'and no partial file');
+      CheckEquals(1, GNoticeCount, 'the operator is told');
+      CheckEquals(fn, GNoticeFile, 'the notice names the file');
+      CheckTrue(Pos('the disk may be full', LastConfigWriteFailure) > 0,
+                'the reason is the cause: ' + LastConfigWriteFailure);
+      CheckTrue(Pos('Stream write error', LastConfigWriteFailure) = 0,
+                'not the stream''s words');
+   finally
+      LimitReportWritesForTests(-1);
+      settings.Free;
+      SetConfigWriteNotice(nil);
+      ForgetConfigWriteNotice;
+   end;
+
+   settings := TR4WSettings.Create;
+   try
+      CheckTrue(SaveSettings(fn, settings), 'with room again, a save works');
+      CheckEquals('', LastConfigWriteFailure, 'and clears the reason');
+   finally
+      settings.Free;
+   end;
+end;
+
 procedure TWritableRootTests.Test_ARefusedSettingsSaveKeepsTheOldFile;
 var
    dir, fn, before, after: string;
@@ -756,6 +812,7 @@ begin
    Test_ALogElsewhereKeepsItsExports;
    Test_AFileKeptBesideAnOldLogIsStillFound;
    Test_ARefusedSettingsSaveKeepsTheOldFile;
+   Test_AFullDiskSettingsSaveSaysWhyAndLeavesNothing;
    Test_TheLogMessageNamesTheDiagnosticLog;
    Test_ProgramFilesIsMatchedOnAComponent;
    Test_ProgramFilesMatchIgnoresCaseAndSeparators;

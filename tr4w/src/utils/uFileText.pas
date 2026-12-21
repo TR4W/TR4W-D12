@@ -90,7 +90,8 @@ function CombinePath(const aDir, aName: string): string;
 implementation
 
 uses
-   Classes;
+   Classes,
+   utils_file;   (* OpenReportFile -- the checked write of <file>.new *)
 
 function FileTextExists(const aFileName: string): Boolean;
 begin
@@ -207,9 +208,17 @@ begin
    DeleteFileIfExists(aFileName);
 end;
 
+(* THE CHECKED WRITE OF <file>.new FAILED: raise its reason. The RTL's
+  exception message is an AnsiString, so the reason is narrowed here, once,
+  and said so by the cast -- it is the OS's sentence or a byte count. *)
+procedure RaiseNewFileProblem(aHandle: TFileHandle);
+begin
+   raise EInOutError.Create(AnsiString(ReportFileProblem(aHandle)));
+end;
+
 procedure WriteAllTextUTF8(const aFileName: string; const aText: string);
 var
-   stream  : TFileStream;
+   handle  : TFileHandle;
    raw     : RawByteString;
    newName : string;
    bakName : string;
@@ -227,18 +236,29 @@ begin
       raise EInOutError.CreateFmt('"%s" is read-only.', [aFileName]);
       end;
 
-   stream := TFileStream.Create(newName, fmCreate);
-   try
-      if Length(raw) > 0 then
-         begin
-         // raw[1] is only legal for a non-empty string.
-         stream.WriteBuffer(raw[1], Length(raw));
-         end;
-   finally
-      (* Closed BEFORE the rename: the bytes must be handed to the filesystem
-        while the old file is still the one on disk. *)
-      stream.Free;
-   end;
+   (* <file>.new IS WRITTEN THROUGH utils_file's CHECKED REPORT FILE (issue
+     311). It was a TFileStream, and on a full disk WriteBuffer raised
+     "Stream write error" -- the OS's reason thrown away -- and left an empty
+     .new behind. The report file writes <file>.new.partial, checks every
+     write, flushes, and only then puts .new in place; a failure deletes the
+     partial file and keeps the OS's own words ("There is not enough space on
+     the disk."), or says how many bytes a short write took. The message is
+     the CAUSE only: every caller names the file. *)
+   if not OpenReportFile(handle, newName) then
+      begin
+      RaiseNewFileProblem(handle);
+      end;
+   if Length(raw) > 0 then
+      begin
+      // raw[1] is only legal for a non-empty string.
+      sWriteFile(handle, raw[1], Length(raw));
+      end;
+   (* Closed BEFORE the rename: the bytes must be handed to the filesystem
+     while the old file is still the one on disk. *)
+   if not CloseReportFile(handle, True) then
+      begin
+      RaiseNewFileProblem(handle);
+      end;
 
    if FileExists(aFileName) then
       begin

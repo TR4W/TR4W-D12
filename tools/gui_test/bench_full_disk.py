@@ -346,6 +346,10 @@ class Case:
       event = self.act("full-backup", lambda: select_menu(self.main, ("Backup Log",), self.journal), wait=6)
       expect(not FORBIDDEN.search(said(event)), "The raw exception box: " + said(event))
       expect(re.search("failed", said(event), re.I) and CAUSE.search(said(event)), "No clear refusal: " + said(event))
+      # Issue 311: the notice names the backup folder. Asserted on the control's text:
+      # OCR of the status line drops the backslashes of a path.
+      expect(str(self.backup.parent).lower() in said(event).lower(),
+             "The notice does not name the backup folder: " + said(event))
       return said(event)
 
    def backup_cause_visible(self):
@@ -353,10 +357,11 @@ class Case:
       seen = ocr(self.output / "full-backup-after.png")
       # Issue 311: one short sentence, "Backup to <folder> FAILED: the disk is full."
       # The full report (file, statement, SQLite's words) is the log's, not the screen's.
-      if not re.search(r"Backup to .* FAILED", seen, re.I):
+      # The whole sentence fits, so both its ends are on screen; the folder between
+      # them is checked on the control's text (refused_backup), since OCR drops a
+      # path's backslashes.
+      if not re.search(r"Backup to\b.*FAILED", seen, re.I):
          raise RuntimeError("OCR did not read the refusal: " + seen)
-      expect(re.search(r"backup", seen, re.I) and self.backup.parent.name.lower() in seen.lower(),
-             "The operator cannot see which folder. On screen: " + seen)
       expect(re.search(r"disk is full", seen, re.I), "The operator cannot see the cause. On screen: " + seen)
       return seen
 
