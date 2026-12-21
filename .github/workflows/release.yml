@@ -11,7 +11,9 @@
 # was wrong:
 #   build (win-ci)           -> FullBuild.ps1: lints, unit tests, app, server,
 #                               NSIS installer; upload installer artifact and
-#                               tr4w.dbg (the symbols) as artifacts
+#                               tr4w.dbg (the symbols) as artifacts; then a
+#                               Microsoft Defender scan of the installer and
+#                               the files in it, where one detection fails
 #   build-linux (linux-ci)   -> build-unix.sh: app, tr4wserver, tarball,
 #                               AppImage
 #   build-pi (raspi-ci)      -> build-unix.sh on a Raspberry Pi: tarball
@@ -474,6 +476,26 @@ jobs:
           path: ${{ steps.symbols.outputs.path }}
           retention-days: 90
           if-no-files-found: error
+
+      # ---------------------------------------------------------------
+      # MICROSOFT DEFENDER ON WHAT SHIPS (issue 448). Defender quarantined
+      # tr4wconvert.exe from the published 5.1.16 installer. The VirusTotal job
+      # passed that installer: it scans it as one file, against a threshold.
+      # This unpacks the installer and scans every program and DLL in it, and
+      # ONE detection fails the job, so the release job does not run.
+      #
+      # AFTER THE UPLOADS on purpose: a detected build must be there to look at
+      # and to send to Microsoft. The self-test runs first, so a Defender that
+      # detects nothing cannot pass a release.
+      # ---------------------------------------------------------------
+      - name: Scan the installer and its files with Microsoft Defender
+        shell: powershell
+        run: |
+          $scan = "$env:GITHUB_WORKSPACE\.github\scripts\Invoke-DefenderScan.ps1"
+          & $scan -SelfTest
+          if ($LASTEXITCODE -ne 0) { throw "The Defender check failed its self-test" }
+          & $scan -InstallerPath "${{ steps.artifact.outputs.release_dir }}\tr4w_setup_${{ steps.ver.outputs.version }}-x64.exe"
+          if ($LASTEXITCODE -ne 0) { throw "Defender did not pass the installer: see the lines above" }
 
   # =================================================================
   # Linux and macOS, on their own self-hosted runners.

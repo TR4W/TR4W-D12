@@ -356,6 +356,22 @@ document here and in that file, not on the runner.
 Apple secrets are **per-repository**. Do not copy credentials from another repo's
 runner.
 
+## Microsoft Defender on what ships (issue 448)
+
+`.github/scripts/Invoke-DefenderScan.ps1`, the last step of the Windows build job:
+it unpacks the installer and scans it and every program and DLL inside. **One
+detection fails the job**, after the artifacts are uploaded, so the file is there to
+examine or to send to Microsoft. The Unix jobs need the Windows build, so they do not
+run either. Try it on any installer with `-InstallerPath`; `-SelfTest` plants the EICAR
+test file.
+
+- **`MpCmdRun` exits 2 for a detection AND for a file it cannot open.** Read its words.
+- **A machine-learning verdict (`!ml`) changes with the signatures.** 5.1.16's
+  `tr4wconvert.exe` was `Trojan:Win32/Wacatac.C!ml` on 1.465.20.0 and clean on
+  1.467.109.0, the same bytes. A clean scan is about that day only.
+- **The VirusTotal job is not this check**: it scans the installer as one file, against
+  a threshold of engines, and passed 5.1.16.
+
 ## "MUST NOT BLOCK" IS NOT "MUST NOT WAIT"
 
 `needs:` is the only thing in Actions that makes a job **wait**. Keeping
