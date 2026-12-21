@@ -1686,6 +1686,11 @@ when it is made. Proved by running it at 23:45 UTC.
     doubling, as they always did. Its only other named site,
     `FCONTEST.FoundContest`'s `CROATIAN` arm (CQ DXCC for a 9A station), is
     set-up and waits for M7.
+    **SUPERSEDED 2026-12-20: the transcribed arm was wrong against the
+    sponsor's rules** (`docs/ContestRules/9ADX-rules.txt`). The night period
+    ADDS 2 points to every entrant's QSO and doubles nothing, a 9A station is
+    worth 10 / 6 to a European entrant too, and countries count for every
+    entrant. It still reads the QSO's recorded hour.
   - **UK/EI's class** reads the QSO's hour; `TStationContext.LogClockUTCHour`
     and its plumbing in `uContestFactory` (and that unit's `MainUnit` use)
     are deleted.
@@ -1702,8 +1707,8 @@ when it is made. Proved by running it at 23:45 UTC.
     boundary (seconds, or longer for a tail-ended QSO) can score by one hour
     and be recorded in the next -- exactly what live scoring did before; a
     rescore settles it by the recorded hour.
-  - **Pinned:** `Test_CroatianDoublesByTheQSOsRecordedHour` (22:59 / 23:00 /
-    00:00 / 04:59 / 05:00) and `Test_UKEIDoublesByTheQSOsRecordedHour`
+  - **Pinned:** `Test_CroatianNightPointsReadTheQSOsRecordedHour` (its name
+    since 2026-12-20; 22:59 / 23:00 / 00:00 / 04:59 / 05:00) and `Test_UKEIDoublesByTheQSOsRecordedHour`
     (00:59 / 01:00 / 04:59 / 05:00, and only a UK/EI station). Each asserts
     both sides of its window in one run, so no clock could satisfy both.
   - **The matrix:** CROATIAN differs in `contest.class =` only (diffed with

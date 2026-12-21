@@ -120,7 +120,7 @@ type
       procedure Test_SprintSSBIsItsOwnContest;
       procedure Test_LocustScoresItsLegacyArm;
       procedure Test_JockWhiteScoresItsLegacyArm;
-      procedure Test_CroatianDoublesByTheQSOsRecordedHour;
+      procedure Test_CroatianNightPointsReadTheQSOsRecordedHour;
       procedure Test_UKEIDoublesByTheQSOsRecordedHour;
       procedure Test_ARRL160AsksTheDomesticCountryService;
       procedure Test_M7bContestsAreSiblingsOnTheBase;
@@ -3404,45 +3404,20 @@ begin
       end;
 end;
 
-(* A QSO's points from aContest, worked with aCall in aCountry on aContinent,
-   on aBand, RECORDED at aHour:aMinute UTC -- the time a time-of-day rule
-   must read (design Q21). *)
-function PointsAtRecordedTime(aContest: TContestBase; aBand: BandType;
-                              const aCall, aCountry: ShortString;
-                              aContinent: ContinentType;
-                              aHour, aMinute: byte): integer;
-var
-   qso: ContestExchange;
-begin
-   qso.Clear;
-   qso.Band := aBand;
-   qso.Mode := CW;
-   qso.Callsign := aCall;
-   qso.QTH.CountryID := aCountry;
-   qso.QTH.Continent := aContinent;
-   qso.tSysTime.qtYear := 26;
-   qso.tSysTime.qtMonth := 10;
-   qso.tSysTime.qtDay := 3;
-   qso.tSysTime.qtHour := aHour;
-   qso.tSysTime.qtMinute := aMinute;
-   qso.QSOPoints := 99;
-   aContest.ScoreQSO(qso);
-   Result := qso.QSOPoints;
-end;
-
-(* THE CROATIAN DX CONTEST DOUBLES BY THE HOUR THE QSO WAS RECORDED IN.
+(* THE CROATIAN DX CONTEST ADDS ITS NIGHT POINTS BY THE HOUR THE QSO WAS
+   RECORDED IN.
 
    NY4I, 2026-10-01: "the event source is the wall clock recorded in the
    QSO". The legacy arm read the PC's clock at scoring time, so a rescore at
-   23:30 UTC doubled every QSO. THIS TEST CANNOT PASS IF ANY CLOCK IS READ:
+   23:30 UTC moved every QSO. THIS TEST CANNOT PASS IF ANY CLOCK IS READ:
    it asserts the day value and the night value for the same contact in one
    run, and whatever hour the machine says, one of the two would be wrong.
 
-   The window is 23:00-04:59 UTC, and both edges are pinned. The rest is the
-   arm transcribed: a DL station working a W on 20 m is 3 (another continent,
-   not 9A); a 9A station's own two steps EXIT before the doubling, so they
-   never double -- which the arm always did, and is kept. *)
-procedure TContestFactoryTests.Test_CroatianDoublesByTheQSOsRecordedHour;
+   The window is 23:00-04:59 UTC, and both edges are pinned. IT PINNED A
+   DOUBLING UNTIL 2026-12-20, the legacy arm's; the sponsor ADDS 2 to each
+   QSO, for every entrant (docs/ContestRules/9ADX-rules.txt and -HR.txt).
+   The whole points table is uTestContestCroatian's. *)
+procedure TContestFactoryTests.Test_CroatianNightPointsReadTheQSOsRecordedHour;
 var
    obj: TContestBase;
    station: TStationContext;
@@ -3454,7 +3429,7 @@ var
    end;
 
 begin
-   BeginTest('Test_CroatianDoublesByTheQSOsRecordedHour');
+   BeginTest('Test_CroatianNightPointsReadTheQSOsRecordedHour');
    obj := MakeContest(CROATIAN);
    CheckTrue(obj <> nil, 'Croatian has no registered class');
    if obj = nil then
@@ -3472,34 +3447,10 @@ begin
 
       CheckEquals(3, Points(12, 0), 'midday: the day value');
       CheckEquals(3, Points(22, 59), '22:59 is still day');
-      CheckEquals(6, Points(23, 0), '23:00 doubles');
-      CheckEquals(6, Points(0, 0), '00:00 doubles');
-      CheckEquals(6, Points(4, 59), '04:59 still doubles');
+      CheckEquals(5, Points(23, 0), '23:00 adds 2');
+      CheckEquals(5, Points(0, 0), '00:00 adds 2');
+      CheckEquals(5, Points(4, 59), '04:59 still adds 2');
       CheckEquals(3, Points(5, 0), '05:00 is day again');
-
-      (* The other steps, at night, so the doubling is visible. *)
-      CheckEquals(12, PointsAtRecordedTime(obj, Band80, 'W1AW', 'K', NorthAmerica, 2, 0),
-                  'another continent on 80 m: 6, doubled');
-      CheckEquals(2, PointsAtRecordedTime(obj, Band20, 'F5ABC', 'F', Europe, 2, 0),
-                  'our own continent on 20 m: 1, doubled');
-      CheckEquals(2, PointsAtRecordedTime(obj, Band20, '9A1A', '9A', Europe, 2, 0),
-                  'a 9A on our own continent: step 4 overwrites step 3, doubled');
-      CheckEquals(12, PointsAtRecordedTime(obj, Band40, 'W1AW', 'K', NorthAmerica, 2, 0),
-                  'another continent on 40 m: 6, doubled');
-      CheckEquals(1, PointsAtRecordedTime(obj, Band20, '9A1A', '9A', Europe, 12, 0),
-                  'a 9A on our own continent by day: 1');
-      CheckEquals(0, PointsAtRecordedTime(obj, Band30, 'W1AW', 'K', NorthAmerica, 2, 0),
-                  'a band outside the six scores 0, and 0 doubled is 0');
-
-      (* A 9A STATION'S STEPS EXIT BEFORE THE DOUBLING. *)
-      station.MyCountry := '9A';
-      obj.SetStation(station);
-      CheckEquals(1, PointsAtRecordedTime(obj, Band20, '9A1A', '9A', Europe, 2, 0),
-                  '9A working 9A at night: 1, never doubled');
-      CheckEquals(6, PointsAtRecordedTime(obj, Band20, 'W1AW', 'K', NorthAmerica, 2, 0),
-                  '9A working another continent at night: 6, never doubled');
-      CheckEquals(4, PointsAtRecordedTime(obj, Band80, 'DL1ABC', 'DL', Europe, 12, 0),
-                  '9A working Europe on 80 m by day: 4');
 
       CheckEquals('CROATIAN', obj.CabrilloName, 'Croatian Cabrillo name');
       CheckEquals('CROATIAN', obj.ADIFContestId, 'Croatian ADIF id');
@@ -4387,7 +4338,7 @@ begin
    Test_SprintSSBIsItsOwnContest;
    Test_LocustScoresItsLegacyArm;
    Test_JockWhiteScoresItsLegacyArm;
-   Test_CroatianDoublesByTheQSOsRecordedHour;
+   Test_CroatianNightPointsReadTheQSOsRecordedHour;
    Test_UKEIDoublesByTheQSOsRecordedHour;
    Test_ARRL160AsksTheDomesticCountryService;
    Test_M7bContestsAreSiblingsOnTheBase;

@@ -486,7 +486,7 @@ type
 
       (* THERE IS NO CLOCK HERE, AND THERE MUST NOT BE ONE.
 
-         A time-of-day rule -- Croatian's 23-05 UTC doubling, UK/EI's 01-05 --
+         A time-of-day rule -- Croatian's 23-05 UTC points, UK/EI's 01-05 --
          reads the hour the QSO was RECORDED in, aQso.tSysTime, never the
          time it is scored at. NY4I, 2026-10-01: "the event source is the wall
          clock recorded in the QSO." M4 added a LogClockUTCHour function here
@@ -2825,7 +2825,7 @@ type
          field's own type, so no conversion stands between rule and record.
 
          A RULE THAT DEPENDS ON THE ENTRANT ASKS Station (ARRL DX, ARRL 160,
-         the All Asian, JIDX, SAC, Helvetia, the Croatian, WAG, UBA, WAE,
+         the All Asian, JIDX, SAC, Helvetia, WAG, UBA, WAE,
          PACC, RDA, the ALRS cup, YU DX's list, and the parties' host-state
          rules), testing exactly what its DescribeSession tested to choose the
          session's DX kind. Station is refreshed on every ActiveContest call,
@@ -2855,7 +2855,7 @@ type
          the entrant tests exactly what its DescribeSession tested to choose
          the kind, through the private predicate its key and country list
          already ask (ARRL DX, ARRL 160, the All Asian, JIDX, SAC, Helvetia,
-         the Croatian, WAG, WAE, PACC, RDA, the ALRS cup and the host-state
+         WAG, WAE, PACC, RDA, the ALRS cup and the host-state
          parties); every other DX contest answers True.
 
          INVARIANT: DXMultiplierKey assigns only where this is True -- pinned

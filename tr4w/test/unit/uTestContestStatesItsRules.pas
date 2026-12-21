@@ -100,7 +100,7 @@ const
       that already had them and the CQ WW three; the modes by the CQ WW three
       alone. Generated once from the frozen contest matrix's ids; edited by
       hand from then on, only ever DOWN. *)
-   BANDS_NOT_YET_STATED: array[0..150] of string = (
+   BANDS_NOT_YET_STATED: array[0..149] of string = (
       'ALL JA', 'ALL-ASIAN-DX-CW', 'ALL-ASIAN-DX-SSB', 'ALRS-UA1DZ-CUP',
       'AP-SPRINT', 'ARCI', 'ARI-DX',
       'ARKTIKA-SPRING', 'ARRL-DIGI', 'ARRL-DX-CW',
@@ -110,7 +110,7 @@ const
       'BLACK SEA CUP', 'BWQP', 'CANADA DAY',
       'CANADA WINTER', 'CIS', 'COLORADO QSO PARTY', 'COUNTY HUNTER',
       'CQ-M', 'CQ-VHF', 'CQ-WPX-CW', 'CQ-WPX-RTTY',
-      'CQ-WPX-SSB', 'CQIR', 'CQMM', 'CROATIAN',
+      'CQ-WPX-SSB', 'CQIR', 'CQMM',
       'CWOPEN', 'CWOPS', 'DARC-10M', 'DARC-WAEDC-CW',
       'DARC-WAEDC-SSB', 'DARC-XMAS', 'EU-SPRINT-AUTUMN-CW', 'EU-SPRINT-AUTUMN-SSB',
       'EU-SPRINT-SPRING-CW', 'EU-SPRINT-SPRING-SSB', 'EUDX', 'EUROPEAN HFC',
@@ -147,7 +147,7 @@ const
       'YUDX'
       );
 
-   MODES_NOT_YET_STATED: array[0..157] of string = (
+   MODES_NOT_YET_STATED: array[0..156] of string = (
       'ALL JA', 'ALL-ASIAN-DX-CW', 'ALL-ASIAN-DX-SSB',
       'ALRS-UA1DZ-CUP', 'AP-SPRINT', 'ARCI', 'ARI-DX',
       'ARKTIKA-SPRING', 'ARRL-10', 'ARRL-160',
@@ -158,7 +158,7 @@ const
       'CANADA DAY', 'CANADA WINTER', 'CIS',
       'COLORADO QSO PARTY', 'COUNTY HUNTER', 'CQ-160-CW', 'CQ-160-SSB',
       'CQ-M', 'CQ-VHF', 'CQ-WPX-CW', 'CQ-WPX-RTTY',
-      'CQ-WPX-SSB', 'CQIR', 'CQMM', 'CROATIAN',
+      'CQ-WPX-SSB', 'CQIR', 'CQMM',
       'CWOPEN', 'CWOPS', 'DARC-10M', 'DARC-WAEDC-CW',
       'DARC-WAEDC-SSB', 'DARC-XMAS', 'DELAWARE QSO PARTY', 'EU-SPRINT-AUTUMN-CW',
       'EU-SPRINT-AUTUMN-SSB', 'EU-SPRINT-SPRING-CW', 'EU-SPRINT-SPRING-SSB', 'EUDX',

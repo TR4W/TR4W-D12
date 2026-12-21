@@ -603,8 +603,9 @@ the target shape, the M-step migration order and the open questions.
   PACC's split are written in the class. WAE's `CombineWithMultipliers`
   asks its station (`TScoreTotals.SessionDXMult` is deleted). Where the
   entrant decides, `HasDXMultiplier` returns the SAME private predicate the
-  key and the list ask (the Croatian and WAG hold the test in
-  `HasDXMultiplier` and their keys ask it; PACC's is the private
+  key and the list ask (WAG holds the test in
+  `HasDXMultiplier` and its key asks it; the Croatian did until 2026-12-20,
+  when its sponsor's rules gave every entrant countries; PACC's is the private
   `IsDutchEntrant`, which its DX answers, received AND sent exchange columns
   ask since Q22), so the answers cannot disagree.
   A NEW DX contest overrides `HasDXMultiplier` AND `DXMultiplierKey` (and
@@ -1729,7 +1730,7 @@ the target shape, the M-step migration order and the open questions.
 - **A time-of-day rule reads the QSO's recorded time, never the clock**
   (NY4I, 2026-10-01: *"the event source is the wall clock recorded in the
   QSO"*). `aQso.tSysTime` is UTC, stamped at logging or read from `TIME_ON`.
-  Croatian (23:00-04:59, `uContestCroatian`) and UK/EI (01:00-04:59, a UK/EI
+  Croatian (23:00-04:59 adds 2 points, `uContestCroatian`) and UK/EI (01:00-04:59, a UK/EI
   station) are the two; their tests assert both sides of the window in one
   run and pin the edges. `MainUnit.ParametersOkay` stamps the live QSO
   BEFORE scoring it -- a scoring path that runs before the stamp would see a

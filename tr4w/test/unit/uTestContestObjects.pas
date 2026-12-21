@@ -89,6 +89,17 @@ function WithHostAreaTable(const aStation: TStationContext): TStationContext;
    copy, and the Delaware tests were the third. *)
 function ShippedDomDir: string;
 
+(* A CW QSO's points from aContest, worked with aCall in aCountry on
+   aContinent, on aBand, RECORDED at aHour:aMinute UTC -- the time a
+   time-of-day rule must read (design Q21).
+
+   LIFTED 2026-12-20 from uTestContestFactory (Croatian, UK/EI) when
+   uTestContestCroatian needed it for the Croatian's whole points table. *)
+function PointsAtRecordedTime(aContest: TContestBase; aBand: BandType;
+                              const aCall, aCountry: ShortString;
+                              aContinent: ContinentType;
+                              aHour, aMinute: byte): integer;
+
 implementation
 
 uses
@@ -98,6 +109,29 @@ function ShippedDomDir: string;
 begin
    Result := ExtractFilePath(ParamStr(0)) + '..' + PathDelim + '..' + PathDelim +
              'target' + PathDelim + 'dom' + PathDelim;
+end;
+
+function PointsAtRecordedTime(aContest: TContestBase; aBand: BandType;
+                              const aCall, aCountry: ShortString;
+                              aContinent: ContinentType;
+                              aHour, aMinute: byte): integer;
+var
+   qso: ContestExchange;
+begin
+   qso.Clear;
+   qso.Band := aBand;
+   qso.Mode := CW;
+   qso.Callsign := aCall;
+   qso.QTH.CountryID := aCountry;
+   qso.QTH.Continent := aContinent;
+   qso.tSysTime.qtYear := 26;
+   qso.tSysTime.qtMonth := 10;
+   qso.tSysTime.qtDay := 3;
+   qso.tSysTime.qtHour := aHour;
+   qso.tSysTime.qtMinute := aMinute;
+   qso.QSOPoints := 99;
+   aContest.ScoreQSO(qso);
+   Result := qso.QSOPoints;
 end;
 
 function Make(aContest: ContestType; const aStation: TStationContext): TContestBase;

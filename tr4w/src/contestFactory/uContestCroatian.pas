@@ -31,42 +31,49 @@ http://www.gnu.org/licenses/gpl-3.0.txt
 
   Blank ADIFName and CABName are the enum's spelling, 'CROATIAN'.
 
-  WHY IT HAS A CLASS. Its scoring arm read the PC's clock at SCORING time
-  (design Q21), and the fix -- read the QSO's own recorded time -- is a
-  contest rule, which belongs on the contest. Registering a class makes it
-  this contest's scorer, so the whole row and the whole arm come with it;
-  Test_MovedRowValuesStillMatchTheArray holds the row, and the contest
-  matrix the rest: every line of its record but `contest.class` is
-  unchanged, which is the transcription proof (its synthetic QSOs are
-  stamped 12:xx UTC, outside the night window).
+  THE ROW IS HISTORY; THE SPONSOR'S RULES ARE THE AUTHORITY (NY4I,
+  2026-12-20): docs/ContestRules/9ADX-rules.txt (English, October 2026) and
+  9ADX-rules-HR.txt (Croatian). Its NODXMULTS and its point method were wrong
+  against them -- see SCORING and MULTIPLIERS.
 
-  MOVED AT M7a: FCONTEST.FoundContest's CROATIAN arm, which gives a 9A
-  station CQ DXCC multipliers, is this class's DescribeSession.
+  SCORING, the rules' "Points" (160 80 40 20 15 10 m). Exactly one row
+  applies to a QSO:
 
-  SCORING IS CroatianQSOPointMethod, transcribed in its order, because later
-  steps overwrite earlier ones and the order IS the rule:
+   a 9A entrant   working 9A                      1  1  1  1  1  1
+                  working Europe                  4  4  2  2  2  2
+                  working outside Europe         10 10  8  6  6  6
+   anyone else    working 9A, wherever he is     10 10 10  6  6  6
+                  working another continent       6  6  6  3  3  3
+                  working his own continent       2  2  2  1  1  1
 
-   1. a 9A station working 9A: 1, and nothing else applies (no doubling);
-   2. a 9A station otherwise: by band, Europe 4 4 2 2 2 2, elsewhere
-      10 10 8 6 6 6 (160 80 40 20 15 10), and nothing else applies;
-   3. anyone else working 9A: 10 10 10 6 6 6;
-   4. then, a contact on our own continent: 2 2 2 1 1 1 -- this overwrites
-      step 3 for a 9A contact on our continent, as the arm always did;
-   5. then, a contact off our continent that is not 9A: 6 6 6 3 3 3;
-   6. then the night doubling, below.
+  THEN THE NIGHT POINTS: 2 ADDED to each QSO made 23:00 to 04:59 UTC, for
+  every entrant and every row above, 9A working 9A included. "QSO points ...
+  are increased by 2 for each QSO made in that period"; the Croatian text is
+  explicit, "pridodaju se 2 boda za svaku vezu" (2 points are added for each
+  QSO). A QSO worth 0 -- a band the contest does not use -- gains nothing.
 
-  A band outside the six keeps whatever the steps before it wrote -- 0, since
-  ScoreQSO zeroes the points first -- exactly as the arm's `case` statements
-  without an `else` did.
+  CORRECTED 2026-12-20. The legacy arm (CroatianQSOPointMethod, transcribed
+  here on 2026-10-01) DOUBLED the night QSO, gave a 9A entrant nothing at
+  night, and overwrote the 9A row with the own-continent one, so a European
+  entrant got 2 / 1 for a 9A station instead of 10 / 6.
 
-  THE NIGHT DOUBLING READS THE QSO'S RECORDED TIME, NEVER THE CLOCK. NY4I,
-  2026-10-01: "the event source is the wall clock recorded in the QSO". The
-  legacy arm called tGetSystemTime, so a rescore at 23:30 UTC doubled every
-  QSO in the log. aQso.tSysTime is the time the program stamped when the QSO
-  was logged (tGetQSOSystemTime, UTC) or the time ADIF import read from
-  TIME_ON, so rescore, edit, import and a multi-op merge all score the hour
-  the QSO happened in. Hours 23 and 00-04 UTC double: 23:00 does, 22:59 does
-  not, 04:59 does, 05:00 does not.
+  THE NIGHT POINTS READ THE QSO'S RECORDED TIME, NEVER THE CLOCK. NY4I,
+  2026-10-01: "the event source is the wall clock recorded in the QSO"
+  (design Q21). The legacy arm called tGetSystemTime, so a rescore at 23:30
+  UTC moved every QSO in the log. aQso.tSysTime is the time the program
+  stamped when the QSO was logged (tGetQSOSystemTime, UTC) or the time ADIF
+  import read from TIME_ON, so rescore, edit, import and a multi-op merge all
+  score the hour the QSO happened in. The rule names Saturday 23:00 to Sunday
+  04:59; the contest runs Saturday 14:00 to Sunday 13:59, so the hour alone
+  says it.
+
+  MULTIPLIERS, each on each band and mode, "for both 9A and DX stations": the
+  9A county abbreviations (croat.dom), the ITU zones, and the "countries
+  listed on DXCC and WAE lists". Until 2026-12-20 the countries counted for a
+  9A entrant only.
+
+  BANDS AND MODES: 160, 80, 40, 20, 15 and 10 m, CW and SSB. Any other QSO
+  is an automatic X-QSO (TContestBase.UsesBand / UsesMode).
 
   ZONES ARE ITU, AND A 9A STATION SENDS NONE (NY4I, 2026-12-15; sponsor:
   docs/ContestRules/9ADX-rules.txt). International stations send RS(T) and
@@ -95,6 +102,10 @@ type
       (* EDIT QSO'S CONTEST SPECIFIC BOXES -- see TContestBase.ContestSpecificValues. *)
       function ContestSpecificValues: TContestSpecificValues; override;
       function DefaultCategoryMode: tCategoryMode; override;
+      (* THE BANDS AND MODES IT CREDITS -- see TContestBase.UsesBand and
+         UsesMode. *)
+      function UsesBand(aBand: BandType): boolean; override;
+      function UsesMode(aMode: ModeType; aExtMode: ExtendedModeType): boolean; override;
    protected
       (* PROTECTED, MATCHING THE BASE -- callers use the properties,
          descendants override the getters. Every getter below states
@@ -130,9 +141,11 @@ type
          TContestBase: ScoreQSO is the one public scoring entry. *)
       procedure CalculateQSOPoints(var aQso: ContestExchange); override;
    public
-      (* DOES IT HAVE A DX MULTIPLIER AT THIS STATION? -- see
+      (* DOES IT HAVE A DX MULTIPLIER? -- see
          TContestBase.HasDXMultiplier (M11 S4 part 2). *)
       function HasDXMultiplier: boolean; override;
+      (* THE CTY COUNTRY LIST, DXCC + WAE -- see TContestBase.CountryMode. *)
+      function CountryMode: CountryModeType; override;
       (* THE DX MULTIPLIER -- see TContestBase.DXMultiplierKey (M11 S4). *)
       function DXMultiplierKey(const aQso: ContestExchange;
                                out aKey: DXMultiplierString): boolean; override;
@@ -175,97 +188,112 @@ uses
    uADIFExchange,
    uContestRegistry;
 
+const
+   (* What each QSO made 23:00 to 04:59 UTC gains -- see the header. *)
+   NIGHT_POINTS = 2;
+
+(* CROATIA -- the CTY country is 9A. One test for the entrant and the worked
+   station, so the points, the multipliers and the exchange agree. *)
+function CountryIsCroatia(const aCountryID: string): boolean;
+begin
+   Result := aCountryID = '9A';
+end;
+
+function WorkedStationIsCroatian(const aQso: ContestExchange): boolean;
+begin
+   Result := CountryIsCroatia(string(aQso.QTH.CountryID));
+end;
+
+(* ONE ROW OF THE RULES' POINTS TABLE. Every row gives 160 and 80 m one value
+   and 20, 15 and 10 m another; 40 m differs from row to row. 0 on any band
+   the contest does not use. *)
+function PointsByBand(aBand: BandType;
+                      a160And80, a40, a20To10: integer): integer;
+begin
+   case aBand of
+      Band160, Band80:
+         begin
+         Result := a160And80;
+         end;
+      Band40:
+         begin
+         Result := a40;
+         end;
+      Band20, Band15, Band10:
+         begin
+         Result := a20To10;
+         end;
+      else
+         begin
+         Result := 0;
+         end;
+      end;
+end;
+
+(* MADE IN THE NIGHT PERIOD, by the hour the QSO was RECORDED in (UTC), never
+   the clock -- see the header. *)
+function MadeAtNight(const aQso: ContestExchange): boolean;
+begin
+   Result := (aQso.tSysTime.qtHour >= 23) or
+             (aQso.tSysTime.qtHour < 5);
+end;
+
+(* THE SPONSOR'S TABLE -- see the header. The cases are exclusive, and the
+   night points are added in one place, after them. *)
 procedure TContestCroatian.CalculateQSOPoints(var aQso: ContestExchange);
 var
-   rxCty: string;
-   qsoHour: integer;
+   points: integer;
 begin
-   rxCty := string(aQso.QTH.CountryID);
-
-   (* 1. A 9A station working 9A. *)
-   if (Station.MyCountry = '9A') and
-      (rxCty = '9A')             then
+   if CountryIsCroatia(string(Station.MyCountry)) then
       begin
-      aQso.QSOPoints := 1;
-      Exit;
-      end;
-
-   (* 2. A 9A station working anyone else. *)
-   if Station.MyCountry = '9A' then
-      begin
-      if aQso.QTH.Continent = Europe then
+      if WorkedStationIsCroatian(aQso) then
          begin
-         case aQso.Band of
-            Band160: aQso.QSOPoints := 4;
-            Band80:  aQso.QSOPoints := 4;
-            Band40:  aQso.QSOPoints := 2;
-            Band20:  aQso.QSOPoints := 2;
-            Band15:  aQso.QSOPoints := 2;
-            Band10:  aQso.QSOPoints := 2;
-         end;
-         end;
-      if aQso.QTH.Continent <> Europe then
+         points := PointsByBand(aQso.Band, 1, 1, 1);
+         end
+      else if aQso.QTH.Continent = Europe then
          begin
-         case aQso.Band of
-            Band160: aQso.QSOPoints := 10;
-            Band80:  aQso.QSOPoints := 10;
-            Band40:  aQso.QSOPoints := 8;
-            Band20:  aQso.QSOPoints := 6;
-            Band15:  aQso.QSOPoints := 6;
-            Band10:  aQso.QSOPoints := 6;
+         points := PointsByBand(aQso.Band, 4, 2, 2);
+         end
+      else
+         begin
+         points := PointsByBand(aQso.Band, 10, 8, 6);
          end;
-         end;
-      Exit;
+      end
+   else if WorkedStationIsCroatian(aQso) then
+      begin
+      (* Asked BEFORE the continent: a European entrant gets it too. *)
+      points := PointsByBand(aQso.Band, 10, 10, 6);
+      end
+   else if aQso.QTH.Continent = Station.MyContinent then
+      begin
+      points := PointsByBand(aQso.Band, 2, 2, 1);
+      end
+   else
+      begin
+      points := PointsByBand(aQso.Band, 6, 6, 3);
       end;
 
-   (* 3. Anyone else working 9A. *)
-   if rxCty = '9A' then
+   if (points > 0)      and
+      MadeAtNight(aQso) then
       begin
-      case aQso.Band of
-         Band160: aQso.QSOPoints := 10;
-         Band80:  aQso.QSOPoints := 10;
-         Band40:  aQso.QSOPoints := 10;
-         Band20:  aQso.QSOPoints := 6;
-         Band15:  aQso.QSOPoints := 6;
-         Band10:  aQso.QSOPoints := 6;
-      end;
+      points := points + NIGHT_POINTS;
       end;
 
-   (* 4. Our own continent -- overwrites step 3, as the arm did. *)
-   if aQso.QTH.Continent = Station.MyContinent then
-      begin
-      case aQso.Band of
-         Band160: aQso.QSOPoints := 2;
-         Band80:  aQso.QSOPoints := 2;
-         Band40:  aQso.QSOPoints := 2;
-         Band20:  aQso.QSOPoints := 1;
-         Band15:  aQso.QSOPoints := 1;
-         Band10:  aQso.QSOPoints := 1;
-      end;
-      end;
+   aQso.QSOPoints := points;
+end;
 
-   (* 5. Another continent, not 9A. *)
-   if (Station.MyContinent <> aQso.QTH.Continent) and
-      (rxCty <> '9A')                            then
-      begin
-      case aQso.Band of
-         Band160: aQso.QSOPoints := 6;
-         Band80:  aQso.QSOPoints := 6;
-         Band40:  aQso.QSOPoints := 6;
-         Band20:  aQso.QSOPoints := 3;
-         Band15:  aQso.QSOPoints := 3;
-         Band10:  aQso.QSOPoints := 3;
-      end;
-      end;
+(* "160, 80, 40, 20, 15 and 10 meters". *)
+function TContestCroatian.UsesBand(aBand: BandType): boolean;
+begin
+   Result := aBand in [Band160, Band80, Band40, Band20, Band15, Band10];
+end;
 
-   (* 6. THE NIGHT DOUBLING, by the hour the QSO was recorded in (UTC) --
-      see the header. Never the clock. *)
-   qsoHour := aQso.tSysTime.qtHour;
-   if (qsoHour >= 23) or
-      (qsoHour < 5)   then
-      begin
-      aQso.QSOPoints := aQso.QSOPoints + aQso.QSOPoints;
-      end;
+(* "On both CW and SSB modes" -- the shared test for a sponsor who says
+   exactly that: no digital, and no FM. An identity fact: no station is
+   asked. *)
+function TContestCroatian.UsesMode(aMode: ModeType; aExtMode: ExtendedModeType): boolean;
+begin
+   Result := ModeIsCWOrSSB(aMode, aExtMode);
 end;
 
 function TContestCroatian.GetDisplayName: string;
@@ -274,9 +302,11 @@ begin
 end;
 
 (* WHEN IT RUNS -- Q99 (docs/CONTEST_SCHEDULES.csv, applied 2026-11-16). CSV
-   row CROATIAN: status candidate; rules
-   https://www.hamradio.hr/9a-dx-contest/; rules year 2026/2027. CANDIDATE:
-   date from a calendar, not yet checked against the sponsor's rules. *)
+   row CROATIAN: status verified, 2026-12-20, against the sponsor's rules
+   (docs/ContestRules/9ADX-rules.txt, https://www.hamradio.hr/9a-dx-contest/):
+   "3rd full weekend in December from 1400 UTC on Saturday until 13:59 UTC on
+   Sunday"; "in the year 2026 ... on the 19th and 20th of December". The 3rd
+   Saturday always opens the 3rd full weekend. *)
 function TContestCroatian.GetSchedule: string;
 begin
    Result := '3rd Saturday of December at 14:00 UTC for 24h';
@@ -375,7 +405,7 @@ function TContestCroatian.GetADIFSentExchange(const aMy: TMyStationExchange;
                                               const aQso: ContestExchange): string;
 begin
    Result := ADIFSentRSTZoneOrState(
-                SentExchangeAsCroatianRules(aMy, Station.MyCountry = '9A'), aQso);
+                SentExchangeAsCroatianRules(aMy, CountryIsCroatia(string(Station.MyCountry))), aQso);
 end;
 
 function TContestCroatian.GetCabrilloSentExchange(const aMy: TMyStationExchange;
@@ -383,7 +413,7 @@ function TContestCroatian.GetCabrilloSentExchange(const aMy: TMyStationExchange;
                                                   const aCtx: TCabrilloQSOContext): string;
 begin
    Result := CabrilloSentRSTStateOrZone(
-                SentExchangeAsCroatianRules(aMy, Station.MyCountry = '9A'), aQso, aCtx);
+                SentExchangeAsCroatianRules(aMy, CountryIsCroatia(string(Station.MyCountry))), aQso, aCtx);
 end;
 
 function TContestCroatian.GetCabrilloReceivedExchange(const aMy: TMyStationExchange;
@@ -411,30 +441,32 @@ begin
    Result := False;
 end;
 
-(* DOES IT HAVE A DX MULTIPLIER AT THIS STATION? -- M11 S4 part 2,
-   2026-10-14. Yes for a Croatian entrant; none for anyone else. This is the
-   station test the session's DX kind was chosen by (the trait, then
-   DescribeSession) until that kind was deleted; DXMultiplierKey asks it, so
-   the two cannot disagree. *)
+(* COUNTRIES COUNT FOR EVERY ENTRANT -- the rules, "for both 9A and DX
+   stations: ... countries listed on DXCC and WAE lists, on each band and
+   mode". Until 2026-12-20 only a Croatian entrant had them, as D7's
+   FoundContest arm did. *)
 function TContestCroatian.HasDXMultiplier: boolean;
 begin
-   Result := Station.MyCountry = '9A';
+   Result := True;
 end;
 
-(* THE DX MULTIPLIER KEY -- M11 S4, 2026-10-14, moved from LOGDUPE.GetDXQTH.
-   Every country, for a Croatian entrant (CQDXCC, which DescribeSession
-   states for 9A); none for anyone else, whose session ran the trait's
-   NoDXMults. *)
+(* THE COUNTRY MULTIPLIER -- every country, the entrant's own and Croatia
+   included: the rules leave none out. The key is the CTY country on the list
+   CountryMode names. *)
 function TContestCroatian.DXMultiplierKey(const aQso: ContestExchange;
                                           out aKey: DXMultiplierString): boolean;
 begin
-   aKey := '';
-   Result := False;
-   if HasDXMultiplier then
-      begin
-      aKey := aQso.QTH.CountryID;
-      Result := True;
-      end;
+   aKey := aQso.QTH.CountryID;
+   Result := True;
+end;
+
+(* "DXCC AND WAE LISTS" -- CQCountryMode is CTY.DAT's DXCC + WAE list, the
+   one CQ WW counts: Sicily is *IT9, not Italy. It is the base's answer too;
+   stated here because the sponsor states it. The ADIF DXCC of a WAE country
+   is its DXCC entity's (uDXCCEntities), so the export is not touched. *)
+function TContestCroatian.CountryMode: CountryModeType;
+begin
+   Result := CQCountryMode;
 end;
 
 (* THE ZONE MULTIPLIER -- M11 S5, 2026-10-14: the ITU zones, at every
@@ -464,18 +496,6 @@ end;
 function TContestCroatian.ZoneMultiplierZones: TZoneMultiplierZones;
 begin
    Result := zmzITUZones;
-end;
-
-(* A CROATIAN WORKED STATION -- the CTY country is 9A, the test
-   CalculateQSOPoints makes; the three zone rules below share it. *)
-function CountryIsCroatia(const aCountryID: string): boolean;
-begin
-   Result := aCountryID = '9A';
-end;
-
-function WorkedStationIsCroatian(const aQso: ContestExchange): boolean;
-begin
-   Result := CountryIsCroatia(string(aQso.QTH.CountryID));
 end;
 
 (* A CROATIAN STATION SENDS NO ZONE, SO NONE IS OFFERED FOR ITS CALL --
@@ -533,17 +553,13 @@ begin
 end;
 
 (* THE LOG GRID'S COLUMNS -- see TContestBase.LogColumns (NY4I,
-   2026-12-15: stated, never derived).
-   A DX column for a Croatian entrant, the one station HasDXMultiplier
-   answers for. *)
+   2026-12-15: stated, never derived). The three multipliers: the country,
+   the zone and the county (QTH), at every station. *)
 function TContestCroatian.LogColumns: TLogColumnSet;
 begin
-   Result := LOG_COLUMNS_ALWAYS_SHOWN + [logColZoneMult,
+   Result := LOG_COLUMNS_ALWAYS_SHOWN + [logColDXMult,
+                                         logColZoneMult,
                                          logColQTH];
-   if HasDXMultiplier then
-      begin
-      Include(Result, logColDXMult);
-      end;
 end;
 
 (* EDIT QSO'S CONTEST SPECIFIC BOXES -- see
@@ -555,8 +571,8 @@ end;
 
 (* THE NEW CONTEST DIALOG'S CATEGORY-MODE -- see
    TContestBase.DefaultCategoryMode; the contest states it.
-   blank: Several modes; no sponsor rules on file to say whether the log is one
-   mixed category, so the operator picks. *)
+   blank: the rules have Mixed, CW and SSB categories (A01-A10, B01-B10), so
+   the operator picks. *)
 function TContestCroatian.DefaultCategoryMode: tCategoryMode;
 begin
    Result := cmUNSET;

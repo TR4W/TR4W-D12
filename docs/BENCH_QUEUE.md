@@ -4693,15 +4693,17 @@ screen or a valid exchange log from the entry fields. To exercise:
 
 ## Added 2026-10-01 -- NIGHT-TIME RULES READ THE QSO'S TIME, NOT THE CLOCK
 
-Croatian (23:00-04:59 UTC doubles) and UK/EI (01:00-04:59 UTC for a UK/EI
-station) used to read the PC's clock at SCORING time, so a rescore at night
+Croatian (23:00-04:59 UTC adds 2 points; it doubled until 2026-12-20) and
+UK/EI (01:00-04:59 UTC for a UK/EI station) used to read the PC's clock at SCORING time, so a rescore at night
 doubled daytime QSOs. Both now read `ContestExchange.tSysTime`, and live entry
 (`MainUnit.ParametersOkay`) stamps the QSO's time BEFORE scoring it -- without
 that, a fresh record scored as hour 00, inside both windows. Unit tests pin
 the rules; nothing automated drives live entry. To exercise:
 
 - [ ] Log a Croatian QSO by day and one at night (or with the clock set): day
-  points by day, doubled at night.
+  points by day, 2 more at night.
+- [ ] Rescore a Croatian log made before 2026-12-20, from a station outside
+  9A: countries appear as multipliers per band and mode, and the score moves.
 - [ ] Rescore the log at the other time of day: points do NOT change.
 - [ ] Same for UK/EI from a G station.
 

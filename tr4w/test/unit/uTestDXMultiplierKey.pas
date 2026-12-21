@@ -31,7 +31,7 @@ http://www.gnu.org/licenses/gpl-3.0.txt
   (us, ve, dx, and us-host for a party) and S0c's `== keys` QSOs execute most
   key arms there. It cannot see a branch only another entrant takes: PACC at
   a Dutch station, JIDX and the All Asian at a Japanese one, SAC in
-  Scandinavia, Helvetia in Switzerland, the Croatian in Croatia, YU DX in
+  Scandinavia, Helvetia in Switzerland, YU DX in
   Serbia, UBA in Belgium, RDA and the ALRS cup in Russia, IRTS in Ireland,
   NEQP in New England. So this unit freezes, as LITERALS, what each of the 78
   DX contests gives for a fixed set of QSOs at a fixed roster of stations,
@@ -269,8 +269,11 @@ const
       (Contest: ALRS_UA1DZ_CUP;          Station: psUA;  Qso: pqW1AW; Assigns: False; Key: ''),
       (Contest: WAG;                     Station: psDX;  Qso: pqW1AW; Assigns: True;  Key: 'K'),
       (Contest: WAG;                     Station: psUS;  Qso: pqW1AW; Assigns: False; Key: ''),
+      (* THE CROATIAN COUNTS COUNTRIES FOR EVERY ENTRANT since 2026-12-20: its
+         sponsor's "for both 9A and DX stations" (9ADX-rules.txt). It was a
+         9A entrant only, as D7. *)
       (Contest: CROATIAN;                Station: ps9A;  Qso: pqW1AW; Assigns: True;  Key: 'K'),
-      (Contest: CROATIAN;                Station: psUS;  Qso: pqON4;  Assigns: False; Key: ''),
+      (Contest: CROATIAN;                Station: psUS;  Qso: pqON4;  Assigns: True;  Key: 'ON'),
       (Contest: HELVETIA;                Station: psHB;  Qso: pqJA1;  Assigns: True;  Key: 'JA'),
       (Contest: HELVETIA;                Station: psDX;  Qso: pqJA1;  Assigns: False; Key: ''),
       (Contest: JIDXCW;                  Station: psJA;  Qso: pqW1AW; Assigns: True;  Key: 'K'),
@@ -539,9 +542,12 @@ const
       57; then 56 again, BY HAND, when Winter Field Day left it (Q38, NY4I
       2026-10-15: it has no DX multiplier, at any station); then 55, BY HAND,
       when the Arizona QSO Party left it for the host-state set (2026-11-20:
-      its sponsor counts DXCC for an Arizona station only). *)
+      its sponsor counts DXCC for an Arizona station only). The Croatian
+      joined it, BY HAND, on 2026-12-20, from the 9A station's set: its
+      sponsor counts countries "for both 9A and DX stations". *)
    DX_EVERYWHERE = [ARCI, ARI_DX, ARRL10, ARRL_RTTY_ROUNDUP,
                     BATAVIA_FT8, BSCI, CIS, CQ160CW, CQ160SSB, CQM, CQMM,
+                    CROATIAN,
                     CQWWCW, CQWWRTTY, CQWWSSB, DARC10M, EUDX, FLORIDAQSOPARTY,
                     FOCMARATHON, GACWWWSACW, HADX, IDAHOQSOPARTY,
                     INTERNETSPRINT, JTDX, KINGOFSPAINCW, KINGOFSPAINSSB, LABRE,
@@ -553,11 +559,11 @@ const
                     WRTC, WWIH, YBDX, YODX, YOUTHCHAMPIONSHIPRF, YUDX];
 
    (* WHO HAS A DX MULTIPLIER AT EACH ROSTER STATION -- see the unit header
-      for where each set comes from. The other 22 DX contests decide by the
+      for where each set comes from. The other DX contests decide by the
       entrant: the ALRS cup (not a Russian outside St Petersburg), ARRL 160
       (an ARRL section country), ARRL DX x2 (W/VE), WAE x2 (outside Europe),
       WAG (DL), the All Asian x2 (Asia), JIDX x2 (JA), SAC x2 (Scandinavia),
-      Helvetia (HB), the Croatian (9A), PACC (PA), RDA (Russia), NEQP (New
+      Helvetia (HB), PACC (PA), RDA (Russia), NEQP (New
       England), and Arizona, Delaware, 7QP, Texas and the Salmon Run (in the host
       state). NEVER REGENERATE A SET TO CLEAR A FAILURE. *)
    HAS_DX: array[TPinStation] of TContestSet = (
@@ -575,7 +581,7 @@ const
                                           DARCWAEDCCW, DARCWAEDCSSB, JIDXCW, JIDXSSB],
       (* psSM SM5AAA *)  DX_EVERYWHERE + [ALRS_UA1DZ_CUP, SACCW, SACSSB],
       (* psHB HB9AAA *)  DX_EVERYWHERE + [ALRS_UA1DZ_CUP, HELVETIA],
-      (* ps9A 9A2AAA *)  DX_EVERYWHERE + [ALRS_UA1DZ_CUP, CROATIAN],
+      (* ps9A 9A2AAA *)  DX_EVERYWHERE + [ALRS_UA1DZ_CUP],
       (* psYU YU1AAA *)  DX_EVERYWHERE + [ALRS_UA1DZ_CUP],
       (* psON ON4AAA *)  DX_EVERYWHERE + [ALRS_UA1DZ_CUP],
       (* psUA UA3AAA *)  DX_EVERYWHERE + [RDA],
