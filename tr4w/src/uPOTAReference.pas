@@ -56,6 +56,14 @@ interface
   parks. *)
 function IsValidPOTAPark(const park: string): boolean;
 
+(* A TYPED TOKEN AS A REFERENCE: 'us-1274' and 'US1274' are 'US-1274', and
+  '1274' (four digits or more) takes the prefix of aMyPark, the operator's own
+  park ('' when it has none to give). Anything else -- '59', a word -- comes
+  back unchanged, so the exchange parser still sees it; ask IsValidPOTAPark
+  about the answer. MOVED FROM uPOTAParks 2026-12-20 (issue 398): it reads no
+  list, and the park list control's rules (uPOTAParkChoice) need it too. *)
+function NormalizePOTAPark(const AToken: string; const AMyPark: string): string;
+
 (* ONE OR MORE PARKS, COMMA-SEPARATED ('US-1234' or 'US-1234,US-5678', an
   n-fer), in ADIF's POTARefList form: each piece trimmed, rejoined with a
   bare comma, no space (ADIF 3.1.8: "a comma-delimited list of one or more
@@ -182,6 +190,106 @@ begin
       end;
 
    Result := True;
+end;
+
+function IsAllDigits(const S: string): Boolean;
+var
+   I: Integer;
+begin
+   Result := S <> '';
+   for I := 1 to Length(S) do
+      begin
+      if not IsAsciiDigit(S[I]) then
+         begin
+         Result := False;
+         Exit;
+         end;
+      end;
+end;
+
+function IsAllAlpha(const S: string): Boolean;
+var
+   I: Integer;
+begin
+   Result := S <> '';
+   for I := 1 to Length(S) do
+      begin
+      if not IsAsciiLetter(S[I]) then
+         begin
+         Result := False;
+         Exit;
+         end;
+      end;
+end;
+
+function NormalizePOTAPark(const AToken: string; const AMyPark: string): string;
+var
+   I, DashPos: Integer;
+   LetterPart, NumberPart, Prefix: string;
+   S: string;
+begin
+   Result := '';
+   S := Trim(AToken);
+   if S = '' then
+      begin
+      Exit;
+      end;
+
+   // Case 1: Already canonical -- 1-2 letters, hyphen, 1-5 digits.
+   // e.g. 'US-1274' -> 'US-1274'  (just uppercase it)
+   DashPos := Pos('-', S);
+   if DashPos >= 2 then
+      begin
+      LetterPart := Copy(S, 1, DashPos - 1);
+      NumberPart := Copy(S, DashPos + 1, MaxInt);
+      if (Length(LetterPart) <= 2) and IsAllAlpha(LetterPart) and
+         IsAllDigits(NumberPart) and (Length(NumberPart) >= 1) then
+         begin
+         Result := UpperCase(LetterPart) + '-' + NumberPart;
+         Exit;
+         end;
+      end;
+
+   // Case 2: Letters immediately followed by digits, no hyphen.
+   // e.g. 'US1274' -> 'US-1274'
+   I := 1;
+   while (I <= Length(S)) and IsAsciiLetter(S[I]) do
+      begin
+      Inc(I);
+      end;
+   if (I > 1) and (I <= 3) then  // 1-2 leading letters
+      begin
+      LetterPart := UpperCase(Copy(S, 1, I - 1));
+      NumberPart := Copy(S, I, MaxInt);
+      if IsAllDigits(NumberPart) and (Length(NumberPart) >= 1) then
+         begin
+         Result := LetterPart + '-' + NumberPart;
+         Exit;
+         end;
+      end;
+
+   // Case 3: All digits, 4 or more characters.
+   // Treated as a park number; prepend country prefix from MyPark.
+   // e.g. '1274' with MyPark='US-0663' -> 'US-1274'
+   // Tokens with 2-3 digits (e.g. '59', '599') are RST values -- ignored.
+   if IsAllDigits(S) and (Length(S) >= 4) then
+      begin
+      DashPos := Pos('-', AMyPark);
+      if DashPos >= 2 then
+         begin
+         Prefix := UpperCase(Copy(AMyPark, 1, DashPos - 1))
+         end
+      else
+         begin
+         Exit;  // MyPark not set or has no hyphen -- cannot determine prefix
+         end;
+      Result := Prefix + '-' + S;
+      Exit;
+      end;
+
+   // Anything else ('59', '599', random words) -- not a park reference.
+   // Return the token unchanged so callers (RST detection, etc.) still work.
+   Result := S;
 end;
 
 function ResolvePOTAParkFromADIF(const aPOTARef, aSIG, aSIGInfo: string): string;

@@ -286,6 +286,9 @@ function StartupMainCallsign(const aFileName: string): string;
   run before LoadSettingsForStartup. Reads settings/My/Section, else the
   legacy bucket's MY SECTION; '' when neither holds one. Upper case. *)
 function StartupMySection(const aFileName: string): string;
+(* THE STATION'S MY PARK, the same way and for the same dialog (issue 398):
+  the parks New Contest starts an activation with. *)
+function StartupMyPark(const aFileName: string): string;
 
 // The window layout on its own -- what ExitProgram calls.
 //
@@ -1225,7 +1228,9 @@ begin
    Result := TJSONObject(group).GetValue(aName);
 end;
 
-function StartupMySection(const aFileName: string): string;
+(* A MY value of the settings file: settings/My/<aProperty>, else the legacy
+  bucket's aCommand. *)
+function StartupMyValue(const aFileName, aProperty, aCommand: string): string;
 var
    root: TJSONObject;
    value: TJSONValue;
@@ -1234,7 +1239,7 @@ begin
 
    root := ReadRootOrEmpty(aFileName);
    try
-      value := StoredSettingValue(root, 'My', 'Section');
+      value := StoredSettingValue(root, 'My', aProperty);
       if value <> nil then
          begin
          Result := Trim(value.Value);
@@ -1247,9 +1252,19 @@ begin
      StartupMainCallsign falls back. *)
    if Result = '' then
       begin
-      Result := StoredLegacyCommand(aFileName, 'MY SECTION');
+      Result := StoredLegacyCommand(aFileName, aCommand);
       end;
    Result := UpperCase(Result);
+end;
+
+function StartupMySection(const aFileName: string): string;
+begin
+   Result := StartupMyValue(aFileName, 'Section', 'MY SECTION');
+end;
+
+function StartupMyPark(const aFileName: string): string;
+begin
+   Result := StartupMyValue(aFileName, 'Park', 'MY PARK');
 end;
 
 function StartupUILanguage(const aFileName: string): string;

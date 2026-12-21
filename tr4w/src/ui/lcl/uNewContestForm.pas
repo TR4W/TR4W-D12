@@ -45,7 +45,8 @@ uses
   LCLStrConsts,   // RC_/TC_ captions -- see the note on SetRowLabels
   VC,             (* TContestHandle -- the identity each contest line holds (M9b; a handle since Q108 S2) *)
   uContestChoices, (* TContestChoices -- the list, its order and its search (Q103) *)
-  uLatestContest;  (* TLatestContest -- what the Last Contest button says, and its fitting *)
+  uLatestContest,  (* TLatestContest -- what the Last Contest button says, and its fitting *)
+  uParkListFrame;  (* TfraParkList -- an activator's parks (issue 398) *)
 
 type
   { The nine dynamic rows: three free-text fields then six CATEGORY-* choices.
@@ -187,6 +188,18 @@ type
        FitComment never sizes below (issue 301). *)
     FCommentPanelHeight: integer;
     FCommentLabelHeight: integer;
+    (* THE PARK LIST, AND THE ROW IT STANDS IN FOR -- issue 398. Hidden, and
+       FParksRow 0, until a contest asks for one (ShowRowParks). The row's
+       box and label are hidden while it is up, never both shown. *)
+    fraParks: TfraParkList;
+    FParksRow: integer;
+    (* How much taller the form is for it -- a difference, like
+       FFileGridGrow, so hiding the list gives the height back. *)
+    FParksGrow: integer;
+    (* The form's client height less pnlDetails', captured with the designed
+       heights. pnlDetails is alClient, and is not laid out until the form
+       is on screen, so its own height cannot be asked before that. *)
+    FDetailsChrome: integer;
     (* THE LAST CONTEST, as its log describes it -- owned here, nil when there
        is none. The button's caption is COMPOSED from it on every layout, never
        read back from the button, so a second layout starts from the whole
@@ -200,6 +213,8 @@ type
     procedure BuildRows;
     procedure CaptureGeometry;
     procedure FitComment;
+    procedure FitFormToParks(aLastRowBottom: integer);
+    procedure ParksChanged(Sender: TObject);
 
     procedure ApplyMinimumSize;
     function  LatestRoomWidth: integer;
@@ -238,6 +253,8 @@ type
     function  ContestChosen: boolean;
     function  IAmIn: boolean;
     function  RowCaption(aRow: integer): string;
+    (* Where row aRow stands in its column -- its caption's top. *)
+    function  RowTop(aRow: integer): integer;
     procedure EnableOK(const aEnabled: boolean);
     procedure SetMyCall(const aCall: string);
     procedure SetRowLabel(aRow: integer; const aCaption: string);
@@ -271,6 +288,13 @@ type
     (* Types aText into free row aRow, as the operator does -- its OnChange
        runs. Nothing for a row showing its list, or a CATEGORY row. *)
     procedure SetRowText(aRow: integer; const aText: string);
+    (* ROW aRow AS A PARK LIST -- issue 398 -- holding the parks of aParks
+       ('US-1234,US-5678'; '' for none). RowText answers the comma separated
+       value. The rows after it stand directly under it. *)
+    procedure ShowRowParks(aRow: integer; const aParks: string);
+    (* The list while a row is showing one, else nil: the parks chosen
+       (ChosenParks) for what depends on them. *)
+    function  ParkListShown: TfraParkList;
     function  RowText(aRow: integer): string;
     (* THE CATEGORY-MODE ROW SHOWS aSpelling (a tCategoryModeSA value) --
        set from the chosen contest, NY4I 2026-12-14. *)
@@ -345,6 +369,12 @@ begin
 end;
 
 const
+  (* The park list's matches: how many rows of them the form grows for, and
+     how few it settles for on a short screen (issue 398). *)
+  MATCH_ROWS       = 5;
+  LEAST_MATCH_ROWS = 2;
+  (* A title bar and its frame -- what Height leaves out. *)
+  TITLE_BAR_96     = 40;
   (* Client coordinates of pnlDetails, not of the form -- the rows are its
      children, so the panel resizes them with it. pnlDetails is the right-hand
      column of gbNew since Q103: the contest search took the left one, and the
@@ -455,6 +485,17 @@ begin
             end;
          end;
       end;
+
+   (* THE WIDTH OF THE COLUMN, not of a row's box: a park's name needs it.
+      Made here so the form scales it with everything else. *)
+   fraParks := TfraParkList.Create(Self);
+   fraParks.Visible := False;
+   fraParks.SetBounds(pnlComment.Left, ROW_TOP, pnlComment.Width, fraParks.Height);
+   fraParks.Anchors := [akTop, akLeft, akRight];
+   fraParks.Parent  := pnlDetails;
+   (* Between the free rows and the CATEGORY rows, where it stands. *)
+   fraParks.TabOrder := FRows[FIRST_CHOICE_ROW].Choice.TabOrder;
+   fraParks.OnParksChanged := ParksChanged;
 end;
 
 procedure TfrmNewContest.HandleCreate(Sender: TObject);
@@ -1233,6 +1274,7 @@ begin
    FLatestHeight       := btnLatest.Height;
    FCommentPanelHeight := pnlComment.Height;
    FCommentLabelHeight := lblComment.Height;
+   FDetailsChrome      := ClientHeight - pnlDetails.ClientHeight;
    FGeometry           := True;
 end;
 
@@ -1253,7 +1295,13 @@ end;
   THE ROWS BELOW MOVE WITH IT, by the same amount, from ROW_TOP: they are
   placed at fixed offsets under the panel (BuildRows), so a taller panel
   would otherwise cover the first of them. Computed from the designed values
-  every time, so it is idempotent and a shorter notice moves them back. *)
+  every time, so it is idempotent and a shorter notice moves them back.
+
+  AND THE ROWS AFTER A PARK LIST (issue 398), which is several rows tall:
+  the next row goes directly under it. One free row is kept there for the
+  "My state" row issue 400 adds; any other free row nobody asked for is
+  closed up, because the form grows for the list and has no height to waste.
+  This stays the one routine that places the rows. *)
 procedure TfrmNewContest.FitComment;
 var
    w, h:   integer;
@@ -1261,6 +1309,7 @@ var
    shift:  integer;
    rowTop: integer;
    i:      integer;
+   gap:    integer;
 begin
    CaptureGeometry;
 
@@ -1277,6 +1326,11 @@ begin
    shift := labelH - FCommentLabelHeight;
    pnlComment.Height := FCommentPanelHeight + shift;
    lblComment.Height := labelH;
+
+   (* The park list starts where the rows start, shown or not: hidden, it
+     must not be left under a notice that has grown. The loop puts it on its
+     own row when a contest asks for it. *)
+   fraParks.Top := Scale96ToForm(ROW_TOP) + shift;
 
    for i := Low(FRows) to High(FRows) do
       begin
@@ -1298,6 +1352,123 @@ begin
          begin
          FRows[i].Choice.Top := rowTop;
          end;
+
+      if i = FParksRow then
+         begin
+         gap := Scale96ToForm(4);
+         fraParks.Top := rowTop;
+         fraParks.Height := fraParks.HeightForMatchRows(MATCH_ROWS);
+         shift := shift + fraParks.Height + gap - Scale96ToForm(ROW_HEIGHT);
+         end
+      else if (FParksRow > 0) and (i > FParksRow + 1) and
+              (i < FIRST_CHOICE_ROW) and
+              (not FRows[i].Caption.Visible) then
+         begin
+         shift := shift - Scale96ToForm(ROW_HEIGHT);
+         end;
+      end;
+
+   i := High(FRows);
+   FitFormToParks(FRows[i].Choice.Top + FRows[i].Choice.Height);
+end;
+
+(* THE FORM AS TALL AS THE ROWS UNDER A PARK LIST NEED, and its own height
+  again without one. On a screen too short for that, the list gives up match
+  rows instead, down to two; past that the form's bottom is the screen's.
+
+  aLastRowBottom is where the last row ends now, in pnlDetails. *)
+procedure TfrmNewContest.FitFormToParks(aLastRowBottom: integer);
+var
+   grow, wanted, room, short: integer;
+   i: integer;
+begin
+   grow := 0;
+   if FParksRow > 0 then
+      begin
+      wanted := aLastRowBottom + Scale96ToForm(8)
+                - (ClientHeight - FParksGrow - FDetailsChrome);
+      room   := Screen.WorkAreaHeight - (Height - FParksGrow)
+                - Scale96ToForm(TITLE_BAR_96);
+      (* Never less than it already is while the list is up: an operator who
+        made the window taller keeps the height when the next park is added. *)
+      grow   := Max(FParksGrow, GrowWithinRoom(wanted, room));
+
+      short := Min(Max(0, wanted) - grow,
+                   fraParks.Height - fraParks.HeightForMatchRows(LEAST_MATCH_ROWS));
+      if short > 0 then
+         begin
+         fraParks.Height := fraParks.Height - short;
+         for i := FParksRow + 1 to High(FRows) do
+            begin
+            FRows[i].Caption.Top := FRows[i].Caption.Top - short;
+            if Assigned(FRows[i].Field) then
+               begin
+               FRows[i].Field.Top := FRows[i].Field.Top - short;
+               end;
+            if Assigned(FRows[i].Pick) then
+               begin
+               FRows[i].Pick.Top := FRows[i].Pick.Top - short;
+               end;
+            if Assigned(FRows[i].Choice) then
+               begin
+               FRows[i].Choice.Top := FRows[i].Choice.Top - short;
+               end;
+            end;
+         end;
+      end;
+
+   if grow = FParksGrow then
+      begin
+      Exit;
+      end;
+
+   (* The minimum first when giving height back, as SizeFileGrid does. *)
+   Constraints.MinHeight := Constraints.MinHeight + (grow - FParksGrow);
+   Height     := Height + (grow - FParksGrow);
+   FParksGrow := grow;
+   if Showing then
+      begin
+      FitFormToWorkArea(Self);
+      end;
+end;
+
+(* A park was added or removed: OK may have become legal, or stopped being. *)
+procedure TfrmNewContest.ParksChanged(Sender: TObject);
+begin
+   if FParksRow > 0 then
+      begin
+      FieldChanged(Sender);
+      end;
+end;
+
+function TfrmNewContest.ParkListShown: TfraParkList;
+begin
+   Result := nil;
+   if FParksRow > 0 then
+      begin
+      Result := fraParks;
+      end;
+end;
+
+procedure TfrmNewContest.ShowRowParks(aRow: integer; const aParks: string);
+begin
+   if (aRow < Low(FRows)) or (aRow >= FIRST_CHOICE_ROW) then
+      begin
+      Exit;
+      end;
+
+   (* The list has its own heading, so the row's label goes with its box. *)
+   FRows[aRow].Field.Visible   := False;
+   FRows[aRow].Pick.Visible    := False;
+   FRows[aRow].Caption.Visible := False;
+
+   FParksRow := aRow;
+   fraParks.Visible := True;
+   FitComment;
+   fraParks.SetParkList(aParks);
+   if Showing and (not FKeepFocus) then
+      begin
+      fraParks.FocusSearch;
       end;
 end;
 
@@ -1617,6 +1788,15 @@ end;
 
 { The label beside a row IS the .cfg command name SaveNewContest writes, which
   is why it is read back here rather than kept in a parallel array. }
+function TfrmNewContest.RowTop(aRow: integer): integer;
+begin
+   Result := 0;
+   if (aRow >= Low(FRows)) and (aRow <= High(FRows)) then
+      begin
+      Result := FRows[aRow].Caption.Top;
+      end;
+end;
+
 function TfrmNewContest.RowCaption(aRow: integer): string;
 begin
    Result := '';
@@ -1694,6 +1874,12 @@ begin
       FRows[i].Caption.Caption := '';
       FRows[i].Caption.Visible := False;
       end;
+   if FParksRow > 0 then
+      begin
+      FParksRow := 0;            (* first: Clear must raise nothing for it *)
+      fraParks.Visible := False;
+      fraParks.Clear;
+      end;
    SetComment('');
 end;
 
@@ -1723,7 +1909,11 @@ begin
       begin
       (* A ROW SHOWING ITS LIST ANSWERS THE CHOSEN ITEM'S VALUE, never the
          item's text -- that may be 'KEY - Name'. Nothing chosen is ''. *)
-      if FPicking[aRow] then
+      if aRow = FParksRow then
+         begin
+         Result := fraParks.ParkList;
+         end
+      else if FPicking[aRow] then
          begin
          if (FRows[aRow].Pick.ItemIndex >= 0) and
             (FRows[aRow].Pick.ItemIndex <= High(FPickValues[aRow])) then
@@ -1815,6 +2005,11 @@ procedure TfrmNewContest.SetRowText(aRow: integer; const aText: string);
 begin
    if (aRow < Low(FRows)) or (aRow >= FIRST_CHOICE_ROW) or FPicking[aRow] then
       begin
+      Exit;
+      end;
+   if aRow = FParksRow then
+      begin
+      fraParks.SetParkList(aText);
       Exit;
       end;
    FRows[aRow].Field.Text := UTF8Encode(aText);
@@ -1957,6 +2152,12 @@ end;
 
 procedure TfrmNewContest.btnOKClick(Sender: TObject);
 begin
+   (* A PARK TYPED AND NOT ADDED is added now, so it is not dropped without a
+     word. When it cannot be, the list says why and the dialog stays. *)
+   if (FParksRow > 0) and (not fraParks.CommitTyped) then
+      begin
+      Exit;
+      end;
    FChoice := nccCreate;
    ModalResult := mrOk;
 end;

@@ -4,6 +4,7 @@ import json
 import sqlite3
 from contextlib import closing
 import win32gui
+from pywinauto import mouse
 from pywinauto.controls.win32_controls import ButtonWrapper, ComboBoxWrapper, EditWrapper
 from pywinauto.timings import wait_until, TimeoutError
 
@@ -70,12 +71,25 @@ def search_control(prefs, term, output, journal):
       key=lambda control: (control.rectangle().left, control.rectangle().top))
    journal.perform("focus Preferences search", search.set_focus)
    journal.perform("search " + term, lambda: search.set_edit_text(term))
-   results = [control for control in prefs.descendants(class_name="LCLListBox")
-      if control.is_visible() and control.rectangle().left == search.rectangle().left
-      and control.rectangle().width() > search.rectangle().width()]
-   if len(results) != 1:
-      raise AssertionError("Search result popup is not unique for " + term)
-   journal.perform("click first visible result for " + term, lambda: results[0].click_input(coords=(30, 12)))
+   # The result popup hangs under the search box and is wider than it: a list
+   # box once, a grid (class Window) since e07f4b60e. Taken as the window that is
+   # actually under a point in its first row, whoever its parent is.
+   box = search.rectangle()
+   point = (box.left + 30, box.bottom + 14)
+
+   def popup():
+      handle = win32gui.WindowFromPoint(point)
+      left, top, right, _ = win32gui.GetWindowRect(handle)
+      return (win32gui.GetClassName(handle) in ("LCLListBox", "Window") and abs(left - box.left) <= 4
+         and abs(top - box.bottom) <= 8 and right - left > box.width())
+
+   try:
+      wait_until(3, 0.1, popup)
+   except TimeoutError:
+      handle = win32gui.WindowFromPoint(point)
+      raise AssertionError("No search result popup for " + term + "; under the search box is "
+         + repr((win32gui.GetClassName(handle), win32gui.GetWindowRect(handle), str(box))))
+   journal.perform("click first visible result for " + term, lambda: mouse.click(coords=point))
    wait_until(5, 0.1, lambda: focus_info(prefs).get("handle") not in {0, search.handle})
    info = focus_info(prefs)
    journal.perform("capture searched page " + term,

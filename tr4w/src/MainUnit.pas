@@ -996,6 +996,7 @@ uses
   // Country9,
   FCONTEST,
   uPOTAParks,
+  uPOTAReference,   (* NormalizePOTAPark *)
   uPendingCounties,
   uCTYUpdate,
   uTRMasterUpdate,  // Download TRMASTER.DTA (Super Check Partial)

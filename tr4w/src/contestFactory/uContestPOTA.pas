@@ -139,6 +139,8 @@ type
    public
       (* THE NEW CONTEST DIALOG'S PROMPTS. *)
       procedure DescribeNewContestPrompts(aPrompts: TNewContestPrompts); override;
+      function NewContestValueRefusal(aField: TNewContestField;
+                                      const aValue: string): string; override;
       (* A BLANK EXCHANGE -- see TContestBase.AcceptsBlankExchange (M11 S7). *)
       function AcceptsBlankExchange: boolean; override;
    public
@@ -170,8 +172,8 @@ uses
    uPOTAReference,
    (* LooksLikeGridSquare. *)
    uGridShape,
-   (* TC_ENTERYOURPARKREFERENCEDESIGNATOR. *)
-   uTR4WStrings,
+   (* SParkListPrompt, SStationFieldPark. *)
+   uAppStrings,
    (* Where OUR park is: the downloaded park list's entity and subdivision. *)
    uPOTAParks,
    Log4D;
@@ -618,11 +620,27 @@ end;
    arms, moved as they stood (2026-10-13): the "I am in" box captioned
    'Activator' on choosing, and MY PARK with its comment when it is ticked.
    'Activator' was a literal in the dialog, not a TC_ string; it is kept as
-   one. *)
+   one.
+   MY PARK IS A LIST SINCE 2026-12-20 (issue 398): an activator may be in
+   several parks at once, so the dialog shows its park list for the row. *)
 procedure TContestPOTA.DescribeNewContestPrompts(aPrompts: TNewContestPrompts);
 begin
    aPrompts.OfferIAmInCaption('Activator');
-   aPrompts.AskFieldWithCommentWhenInside(TC_ENTERYOURPARKREFERENCEDESIGNATOR, ncfMyPark);
+   aPrompts.AskParkListWhenInside(SParkListPrompt);
+end;
+
+(* A PARK VALUE THAT IS NOT ONE IS NOT QUEUED (issue 398). The park list can
+   only give a good one; this is the contest's own statement of the rule,
+   the export's and the Station page's (IsPOTAParkList). *)
+function TContestPOTA.NewContestValueRefusal(aField: TNewContestField;
+                                             const aValue: string): string;
+begin
+   Result := '';
+   if (aField = ncfMyPark) and
+      (not IsPOTAParkList(aValue)) then
+      begin
+      Result := SStationFieldPark;
+      end;
 end;
 
 (* THE RECEIVED EXCHANGE MAY BE BLANK, at every station -- M11 S7,

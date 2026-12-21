@@ -136,6 +136,8 @@ uses
   uStationFieldCheck in 'src\uStationFieldCheck.pas',
   uDXCCEntities in 'src\uDXCCEntities.pas',
   uInputQuery in 'src\uInputQuery.pas',
+  uPOTAParkChoice in 'src\uPOTAParkChoice.pas',
+  uParkListFrame in 'src\ui\lcl\uParkListFrame.pas' {fraParkList: TFrame},
   uNewContestForm in 'src\ui\lcl\uNewContestForm.pas' {frmNewContest},
   uTextFitAudit in 'src\ui\lcl\uTextFitAudit.pas',
   uNewContest in 'src\uNewContest.pas',

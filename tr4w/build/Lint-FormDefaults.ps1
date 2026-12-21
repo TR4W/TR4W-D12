@@ -101,6 +101,13 @@ $problems = New-Object System.Collections.ArrayList
 foreach ($f in $forms) {
    if ($notDialogs -contains $f.Name) { continue }
 
+   # A FRAME IS PART OF A WINDOW, NOT ONE: it has no Cancel and no KeyPreview,
+   # and Escape and Enter belong to the form that hosts it, which is checked
+   # here itself. Asked of the unit's own class declaration, not of a name.
+   $unit = [IO.Path]::ChangeExtension($f.FullName, '.pas')
+   if ((Test-Path -LiteralPath $unit) -and
+       ((Get-Content -LiteralPath $unit -Raw) -match '(?m)^\s*T\w+\s*=\s*class\(TFrame\)')) { continue }
+
    $text = Get-Content -LiteralPath $f.FullName -Raw
 
    $hasCancel     = $text -match '(?m)^\s*Cancel\s*=\s*True\s*$'

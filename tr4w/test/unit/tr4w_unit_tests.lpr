@@ -1098,6 +1098,11 @@ uTestContestFileKind       in 'uTestContestFileKind.pas',
    uTestContestSpecificStated in 'uTestContestSpecificStated.pas',
    (* POTA as a contest class (design Q6, 2026-10-13). *)
    uTestContestPOTA     in 'uTestContestPOTA.pas',
+   (* The parks an activator chooses, and their control (issue 398). *)
+   uPOTAParkChoice      in '..\..\src\uPOTAParkChoice.pas',
+   uParkListFrame       in '..\..\src\ui\lcl\uParkListFrame.pas' {fraParkList: TFrame},
+   uTestPOTAParkChoice  in 'uTestPOTAParkChoice.pas',
+   uTestParkListFrame   in 'uTestParkListFrame.pas',
    uTestSettingsBinding in 'uTestSettingsBinding.pas',
    (* Q62: the CTY entity -> ADIF DXCC table, held to the shipped cty.dat. *)
    uTestDXCCEntities    in 'uTestDXCCEntities.pas',
@@ -1473,6 +1478,8 @@ begin
    RegisterSuite(TLogColumnsStatedTests.Create('LogColumnsStated'));
    RegisterSuite(TContestSpecificStatedTests.Create('ContestSpecificStated'));
    RegisterSuite(TContestPOTATests.Create('ContestPOTA'));
+   RegisterSuite(TPOTAParkChoiceTests.Create('POTAParkChoice'));
+   RegisterSuite(TParkListFrameTests.Create('ParkListFrame'));
    RegisterSuite(TSettingsBindingTests.Create('SettingsBinding'));
    RegisterSuite(TDXCCEntitiesTests.Create('DXCCEntities'));
    RegisterSuite(TContestDelawareQPTests.Create('ContestDelawareQP'));

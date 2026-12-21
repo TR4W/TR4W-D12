@@ -22,11 +22,8 @@ unit uPOTAParks;
   Downloads all_parks_ext.csv from pota.app and provides fast park name
   lookup by reference code (e.g. 'US-1274').
 
-  Also normalizes abbreviated references typed by the operator:
-    'US1274'  -> 'US-1274'  (letters+digits, no hyphen -> insert it)
-    '1274'    -> 'US-1274'  (4+ digits only -> prepend country from MY PARK)
-    'US-1274' -> 'US-1274'  (already canonical -> uppercase)
-    '59'      -> ''          (2-3 digits -> RST, not a park ref)
+  Abbreviated references typed by the operator are normalized by
+  uPOTAReference.NormalizePOTAPark, which needs no list.
 
   Usage:
     - At startup: if POTAParksFilePath exists, call LoadPOTAParks silently.
@@ -88,17 +85,66 @@ function GetPOTAParkEntity(const AReference: string;
                            out aDXCC: Integer;
                            out aLocations: string): Boolean;
 
+(* THE PARKS WHOSE REFERENCE OR NAME HOLDS A TEXT -- the search behind the
+  park list control (issue 398). It reads the one list in memory; the matches
+  it answers are copied out, so a list replaced later does not disturb them.
+
+  Letters A-Z match in either case; an accented letter matches as typed. The
+  whole list is read every time (Total is the true count, and it is what tells
+  the operator there are more), but at most aLimit parks are kept, best first:
+
+     the reference itself, or its number ('1234' is US-1234, CA-1234 ...);
+     references that begin with the text; names that begin with it;
+     and then the rest, each group in reference order.
+
+  An empty text, or no list loaded, finds nothing. Main thread only. *)
+type
+   TPOTAParkSearch = class
+   private
+      FEntries: array of string;
+      FTotal: Integer;
+      function GetCount: Integer;
+      function GetReference(aIndex: Integer): string;
+      function GetName(aIndex: Integer): string;
+      function GetLocations(aIndex: Integer): string;
+   public
+      constructor Create(const aText: string; aLimit: Integer);
+      property Count: Integer read GetCount;
+      property Total: Integer read FTotal;
+      property Reference[aIndex: Integer]: string read GetReference;
+      property Name[aIndex: Integer]: string read GetName;
+      property Locations[aIndex: Integer]: string read GetLocations;
+   end;
+
+(* THE PARK LIST FOR A WINDOW THAT WANTS IT -- issue 398. Start-up reads the
+  list after the main window is up, so New Contest at start-up runs before it.
+
+  A window ADDS an observer, REQUESTS the list, and REMOVES the observer in
+  its destructor. The work is owned by this unit, so a window closed in the
+  middle loses nothing and is never called again. Observers run on the main
+  thread whenever the state may have changed, a list applied by any route
+  included. Main thread only, all of it. *)
+type
+   TPOTAListState = (plsNone,            (* no list, and nothing under way *)
+                     plsLoading,         (* reading the file TR4W has *)
+                     plsDownloading,
+                     plsDownloadFailed,
+                     plsLoaded);
+
+function POTAListState: TPOTAListState;
+(* Reads the file TR4W has, off the main thread; nothing when a list is
+  loaded, one is on its way, or there is no file. *)
+procedure RequestPOTAParkList;
+(* Downloads the list from pota.app and loads it. *)
+procedure RequestPOTAParkDownload;
+procedure AddPOTAListObserver(const aObserver: TNotifyEvent);
+procedure RemovePOTAListObserver(const aObserver: TNotifyEvent);
+
 (* Load the parks CSV now, on the calling thread, if no list is loaded and one
   can be read (POTAParksFilePath).  The startup load is asynchronous and a
   headless /EXPORT never starts it, so an export that needs the list asks for
   it here.  A no-op when the list is already loaded. *)
 procedure EnsurePOTAParksLoaded;
-
-// Normalize a raw exchange token to canonical park reference form.
-// AMyPark is the operator's own park (e.g. 'US-0663'), used to derive the
-// country prefix for digits-only tokens.
-// Returns '' if the token does not look like a park reference.
-function NormalizePOTAPark(const AToken: string; const AMyPark: string): string;
 
 // Start an asynchronous download of the parks CSV from pota.app.
 // Saves to ATargetFile. On completion raises aOnDone on the main thread, whose
@@ -108,7 +154,9 @@ type
    TPOTADownloadDoneEvent = procedure(Sender: TObject;
                                       aSucceeded: boolean) of object;
 
-   (* aParks is the parsed list and THE HANDLER TAKES OWNERSHIP of it. *)
+   (* aParks is the parsed list and THE HANDLER TAKES OWNERSHIP of it. It is
+      nil when there was no file, or none that could be read: ApplyLoadedParks
+      changes nothing for nil. *)
    TPOTAParksParsedEvent  = procedure(Sender: TObject;
                                       aParks: TStringList) of object;
 
@@ -179,6 +227,12 @@ var
    // Sorted TStringList: entries are 'REFERENCE=Park Name' (uppercase keys).
    FParks: TStringList = nil;
 
+   (* The windows watching the list, and what is under way for them. *)
+   FObservers: array of TNotifyEvent;
+   FLoading: Boolean = False;
+   FDownloading: Boolean = False;
+   FDownloadFailed: Boolean = False;
+
    // Ordered queue of additional park refs for 2fer/3fer contacts.
    // Populated by ProcessRSTAndPOTAPark; consumed by HandlePOTANextPark.
    // Drained inline by TryLogContact; only ever accessed from the main thread.
@@ -192,32 +246,6 @@ var
 // ---------------------------------------------------------------------------
 // Internal helpers
 // ---------------------------------------------------------------------------
-
-function IsAllDigits(const S: string): Boolean;
-var
-   I: Integer;
-begin
-   Result := S <> '';
-   for I := 1 to Length(S) do
-      if not (S[I] in ['0'..'9']) then
-         begin
-         Result := False;
-         Exit;
-         end;
-end;
-
-function IsAllAlpha(const S: string): Boolean;
-var
-   I: Integer;
-begin
-   Result := S <> '';
-   for I := 1 to Length(S) do
-      if not (S[I] in ['A'..'Z', 'a'..'z']) then
-         begin
-         Result := False;
-         Exit;
-         end;
-end;
 
 // Extract the Nth (0-based) field from a CSV line.
 // Handles double-quote quoting (RFC 4180 style).
@@ -360,16 +388,44 @@ begin
 end;
 
 (* The stored value of one park -- name, entity and place, still joined --
-  or '' when no list is loaded or the park is not in it.  The one place the
-  list is searched. *)
+  or '' when no list is loaded or the park is not in it.  The one place a
+  single park is looked up.
+
+  READ AS THE BYTES THE LIST HOLDS (2026-12-20). TStringList.Values took 13 ms
+  over the real 106,000 parks, per lookup, and the exchange field asks on
+  every keystroke; the park list control asks for each park it shows. The
+  references are stored in upper case (ParkListEntry). *)
 function ParkValue(const aReference: string): string;
+var
+   key: RawByteString;
+   entry: RawByteString;
+   i, k: Integer;
 begin
    Result := '';
-   if not Assigned(FParks) then
+   key := UTF8Encode(UpperCase(Trim(aReference)));
+   if (key = '') or (not Assigned(FParks)) then
       begin
       Exit;
       end;
-   Result := FParks.Values[UpperCase(Trim(aReference))];
+   key := key + '=';
+   for i := 0 to FParks.Count - 1 do
+      begin
+      entry := FParks[i];
+      (* The last characters differ most often, so compare from the end. *)
+      k := Length(key);
+      if Length(entry) >= k then
+         begin
+         while (k > 0) and (entry[k] = key[k]) do
+            begin
+            Dec(k);
+            end;
+         if k = 0 then
+            begin
+            Result := UTF8Decode(Copy(entry, Length(key) + 1, MaxInt));
+            Exit;
+            end;
+         end;
+      end;
 end;
 
 // ---------------------------------------------------------------------------
@@ -384,6 +440,51 @@ end;
 function POTAParksDownloadTarget: string;
 begin
    Result := DownloadedDataFilePath(POTA_PARKS_FILENAME);
+end;
+
+procedure AddPOTAListObserver(const aObserver: TNotifyEvent);
+begin
+   SetLength(FObservers, Length(FObservers) + 1);
+   FObservers[High(FObservers)] := aObserver;
+end;
+
+procedure RemovePOTAListObserver(const aObserver: TNotifyEvent);
+var
+   i, j: Integer;
+begin
+   for i := High(FObservers) downto 0 do
+      begin
+      if (TMethod(FObservers[i]).Code = TMethod(aObserver).Code) and
+         (TMethod(FObservers[i]).Data = TMethod(aObserver).Data) then
+         begin
+         for j := i to High(FObservers) - 1 do
+            begin
+            FObservers[j] := FObservers[j + 1];
+            end;
+         SetLength(FObservers, Length(FObservers) - 1);
+         end;
+      end;
+end;
+
+procedure NotifyPOTAListObservers;
+var
+   i: Integer;
+begin
+   (* THE OBSERVERS WRITE CONTROLS. An export may load the list from another
+     thread (EnsurePOTAParksLoaded); it tells nobody, and a window finds the
+     list loaded at its next search. *)
+   if GetCurrentThreadId <> MainThreadID then
+      begin
+      Exit;
+      end;
+   (* From the last, so an observer may remove itself while it is told. *)
+   for i := High(FObservers) downto 0 do
+      begin
+      if i <= High(FObservers) then
+         begin
+         FObservers[i](nil);
+         end;
+      end;
 end;
 
 function LoadPOTAParks(const AFilename: string): Integer;
@@ -413,6 +514,7 @@ begin
          NewParks.Free;
          end;
    end;
+   NotifyPOTAListObservers;
 end;
 
 function POTAParksLoaded: Boolean;
@@ -443,6 +545,159 @@ begin
       end;
 end;
 
+(* ONE BYTE, A-Z FOR a-z. The list is searched as the UTF-8 bytes it holds:
+  turning 106,000 rows into UnicodeStrings and upper-casing them on every
+  keystroke is the slow part of the obvious way. *)
+function FoldedByte(aByte: AnsiChar): AnsiChar;
+begin
+   Result := aByte;
+   if (aByte >= 'a') and (aByte <= 'z') then
+      begin
+      Result := AnsiChar(Ord(aByte) - 32);
+      end;
+end;
+
+(* WHERE aNeedle, already folded, first stands in the reference or the name
+  of one entry; 0 when it does not. The place after the tab is not searched. *)
+function PositionInEntry(const aNeedle, aEntry: RawByteString): Integer;
+var
+   i, k, last: Integer;
+begin
+   Result := 0;
+   last := Pos(RawByteString(#9), aEntry) - 1;
+   if last < 0 then
+      begin
+      last := Length(aEntry);
+      end;
+   for i := 1 to last - Length(aNeedle) + 1 do
+      begin
+      if FoldedByte(aEntry[i]) = aNeedle[1] then
+         begin
+         k := 2;
+         while (k <= Length(aNeedle)) and
+               (FoldedByte(aEntry[i + k - 1]) = aNeedle[k]) do
+            begin
+            Inc(k);
+            end;
+         if k > Length(aNeedle) then
+            begin
+            Result := i;
+            Exit;
+            end;
+         end;
+      end;
+end;
+
+(* How good a match at aPos is: 0 the best -- the order the class states. *)
+function MatchRank(const aEntry: RawByteString; aPos, aLength: Integer): Integer;
+var
+   endsTheReference: Boolean;
+begin
+   endsTheReference := (aPos + aLength <= Length(aEntry)) and
+                       (aEntry[aPos + aLength] = '=');
+   if endsTheReference and
+      ((aPos = 1) or (aEntry[aPos - 1] = '-')) then
+      begin
+      Result := 0;
+      end
+   else if aPos = 1 then
+      begin
+      Result := 1;
+      end
+   else if aEntry[aPos - 1] = '=' then
+      begin
+      Result := 2;
+      end
+   else
+      begin
+      Result := 3;
+      end;
+end;
+
+constructor TPOTAParkSearch.Create(const aText: string; aLimit: Integer);
+var
+   needle: RawByteString;
+   entry: RawByteString;
+   kept: array[0..3] of array of Integer;
+   counts: array[0..3] of Integer;
+   i, place, rank, n: Integer;
+begin
+   inherited Create;
+   FTotal := 0;
+   needle := UTF8Encode(Trim(aText));
+   for i := 1 to Length(needle) do
+      begin
+      needle[i] := FoldedByte(needle[i]);
+      end;
+   if (needle = '') or (not Assigned(FParks)) then
+      begin
+      Exit;
+      end;
+
+   for rank := 0 to High(kept) do
+      begin
+      SetLength(kept[rank], aLimit);
+      counts[rank] := 0;
+      end;
+
+   for i := 0 to FParks.Count - 1 do
+      begin
+      entry := FParks[i];
+      place := PositionInEntry(needle, entry);
+      if place > 0 then
+         begin
+         Inc(FTotal);
+         rank := MatchRank(entry, place, Length(needle));
+         if counts[rank] < aLimit then
+            begin
+            kept[rank][counts[rank]] := i;
+            Inc(counts[rank]);
+            end;
+         end;
+      end;
+
+   n := 0;
+   SetLength(FEntries, aLimit);
+   for rank := 0 to High(kept) do
+      begin
+      for i := 0 to counts[rank] - 1 do
+         begin
+         if n < aLimit then
+            begin
+            FEntries[n] := UTF8Decode(FParks[kept[rank][i]]);
+            Inc(n);
+            end;
+         end;
+      end;
+   SetLength(FEntries, n);
+end;
+
+function TPOTAParkSearch.GetCount: Integer;
+begin
+   Result := Length(FEntries);
+end;
+
+function TPOTAParkSearch.GetReference(aIndex: Integer): string;
+begin
+   Result := Copy(FEntries[aIndex], 1, Pos('=', FEntries[aIndex]) - 1);
+end;
+
+function TPOTAParkSearch.GetName(aIndex: Integer): string;
+var
+   entity, places: string;
+begin
+   SplitParkValue(Copy(FEntries[aIndex], Pos('=', FEntries[aIndex]) + 1, MaxInt),
+                  Result, entity, places);
+end;
+
+function TPOTAParkSearch.GetLocations(aIndex: Integer): string;
+var
+   parkName, entity: string;
+begin
+   SplitParkValue(Copy(FEntries[aIndex], Pos('=', FEntries[aIndex]) + 1, MaxInt),
+                  parkName, entity, Result);
+end;
+
 procedure EnsurePOTAParksLoaded;
 begin
    if POTAParksLoaded then
@@ -450,76 +705,6 @@ begin
       Exit;
       end;
    LoadPOTAParks(POTAParksFilePath);
-end;
-
-function NormalizePOTAPark(const AToken: string; const AMyPark: string): string;
-var
-   I, DashPos: Integer;
-   LetterPart, NumberPart, Prefix: string;
-   S: string;
-begin
-   Result := '';
-   S := Trim(AToken);
-   if S = '' then
-      begin
-      Exit;
-      end;
-
-   // Case 1: Already canonical — 1-2 letters, hyphen, 1-5 digits.
-   // e.g. 'US-1274' -> 'US-1274'  (just uppercase it)
-   DashPos := Pos('-', S);
-   if DashPos >= 2 then
-      begin
-      LetterPart := Copy(S, 1, DashPos - 1);
-      NumberPart := Copy(S, DashPos + 1, MaxInt);
-      if (Length(LetterPart) <= 2) and IsAllAlpha(LetterPart) and
-         IsAllDigits(NumberPart) and (Length(NumberPart) >= 1) then
-         begin
-         Result := UpperCase(LetterPart) + '-' + NumberPart;
-         Exit;
-         end;
-      end;
-
-   // Case 2: Letters immediately followed by digits, no hyphen.
-   // e.g. 'US1274' -> 'US-1274'
-   I := 1;
-   while (I <= Length(S)) and (S[I] in ['A'..'Z', 'a'..'z']) do
-      begin
-      Inc(I);
-      end;
-   if (I > 1) and (I <= 3) then  // 1-2 leading letters
-      begin
-      LetterPart := UpperCase(Copy(S, 1, I - 1));
-      NumberPart := Copy(S, I, MaxInt);
-      if IsAllDigits(NumberPart) and (Length(NumberPart) >= 1) then
-         begin
-         Result := LetterPart + '-' + NumberPart;
-         Exit;
-         end;
-      end;
-
-   // Case 3: All digits, 4 or more characters.
-   // Treated as a park number; prepend country prefix from MyPark.
-   // e.g. '1274' with MyPark='US-0663' -> 'US-1274'
-   // Tokens with 2-3 digits (e.g. '59', '599') are RST values — ignored.
-   if IsAllDigits(S) and (Length(S) >= 4) then
-      begin
-      DashPos := Pos('-', AMyPark);
-      if DashPos >= 2 then
-         begin
-         Prefix := UpperCase(Copy(AMyPark, 1, DashPos - 1))
-         end
-      else
-         begin
-         Exit;  // MyPark not set or has no hyphen — cannot determine prefix
-         end;
-      Result := Prefix + '-' + S;
-      Exit;
-      end;
-
-   // Anything else ('59', '599', random words) — not a park reference.
-   // Return the token unchanged so callers (RST detection, etc.) still work.
-   Result := S;
 end;
 
 // ---------------------------------------------------------------------------
@@ -655,11 +840,8 @@ end;
   has a handler or does not, and the thread can see which. *)
 procedure TPOTALoadThread.ReportParsed(Sender: TObject);
 begin
-   if FParks = nil then
-      begin
-      Exit;
-      end;
-
+   (* CALLED WITH NIL TOO, when there was no file or it could not be read:
+     whoever asked is waiting for an answer (RequestPOTAParkList). *)
    if Assigned(FOnParsed) then
       begin
       FOnParsed(Self, FParks);   (* the handler owns it now *)
@@ -691,6 +873,7 @@ begin
       end;
    FParks.Free;
    FParks := aParks;
+   NotifyPOTAListObservers;
 end;
 
 // ---------------------------------------------------------------------------
@@ -766,12 +949,103 @@ begin
 end;
 
 // ---------------------------------------------------------------------------
+// The list, for a window that wants it
+// ---------------------------------------------------------------------------
+
+type
+   (* WHAT THE THREADS REPORT TO, for the life of the program -- never the
+      window that asked, which may be closed by then. *)
+   TPOTAListRelay = class
+   public
+      procedure Parsed(Sender: TObject; aParks: TStringList);
+      procedure Downloaded(Sender: TObject; aSucceeded: boolean);
+   end;
+
+var
+   FRelay: TPOTAListRelay = nil;
+
+procedure TPOTAListRelay.Parsed(Sender: TObject; aParks: TStringList);
+begin
+   FLoading := False;
+   if Assigned(aParks) then
+      begin
+      ApplyLoadedParks(aParks);   (* takes the list and tells the observers *)
+      end
+   else
+      begin
+      NotifyPOTAListObservers;
+      end;
+end;
+
+procedure TPOTAListRelay.Downloaded(Sender: TObject; aSucceeded: boolean);
+begin
+   FDownloading := False;
+   FDownloadFailed := not aSucceeded;
+   if aSucceeded then
+      begin
+      FLoading := True;
+      LoadPOTAParksAsync(Parsed);
+      end;
+   NotifyPOTAListObservers;
+end;
+
+function POTAListState: TPOTAListState;
+begin
+   if POTAParksLoaded then
+      begin
+      Result := plsLoaded;
+      end
+   else if FDownloading then
+      begin
+      Result := plsDownloading;
+      end
+   else if FLoading then
+      begin
+      Result := plsLoading;
+      end
+   else if FDownloadFailed then
+      begin
+      Result := plsDownloadFailed;
+      end
+   else
+      begin
+      Result := plsNone;
+      end;
+end;
+
+procedure RequestPOTAParkList;
+begin
+   if POTAParksLoaded or FLoading or FDownloading or
+      (not FileExists(POTAParksFilePath)) then
+      begin
+      Exit;
+      end;
+   FLoading := True;
+   LoadPOTAParksAsync(FRelay.Parsed);
+end;
+
+procedure RequestPOTAParkDownload;
+begin
+   if FLoading or FDownloading then
+      begin
+      Exit;
+      end;
+   FDownloading := True;
+   FDownloadFailed := False;
+   DownloadPOTAParksAsync(POTAParksDownloadTarget, FRelay.Downloaded);
+   NotifyPOTAListObservers;
+end;
+
+// ---------------------------------------------------------------------------
 
 initialization
    FParks        := nil;
    FPendingParks := nil;
+   FRelay        := TPOTAListRelay.Create;
 
 finalization
+   FObservers := nil;
+   FreeAndNil(FRelay);
    FParks.Free;
    FParks := nil;
    FPendingParks.Free;

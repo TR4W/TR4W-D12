@@ -995,7 +995,7 @@ begin
          end;
       POTA:
          begin
-         Result := StepComment(TC_ENTERYOURPARKREFERENCEDESIGNATOR, ncfMyPark);
+         Result := StepComment(SParkListPrompt, ncfMyPark);
          end;
       RDA:
          begin

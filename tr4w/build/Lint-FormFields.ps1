@@ -72,7 +72,8 @@ function Remove-PascalComments {
    return $t
 }
 
-# The published section is everything between `= class(TForm)` and the first
+# The published section is everything between `= class(TForm)` -- or
+# `class(TFrame)`, which streams its .lfm the same way -- and the first
 # visibility keyword -- Delphi's implicit-published region on a TPersistent
 # descendant, which is exactly what the streamer can bind to.
 function Get-PublishedControlFields {
@@ -92,7 +93,7 @@ function Get-PublishedControlFields {
    # A false positive, and the worst kind: it accuses correct code of the exact
    # defect the lint exists to catch, so the reader's instinct is to 'fix'
    # working code.  Found when uInputQueryForm was added, 2026-08-18.
-   $m = [regex]::Match($code, '=\s*class\(TForm\)(.*?)(?:^\s*(?:private|protected|public|strict)\b|^\s*end;)',
+   $m = [regex]::Match($code, '=\s*class\((?:TForm|TFrame)\)(.*?)(?:^\s*(?:private|protected|public|strict)\b|^\s*end;)',
                        [Text.RegularExpressions.RegexOptions]::Singleline -bor
                        [Text.RegularExpressions.RegexOptions]::Multiline)
    if (-not $m.Success) {
@@ -148,7 +149,7 @@ function Get-PublishedMethodNames {
    # A false positive, and the worst kind: it accuses correct code of the exact
    # defect the lint exists to catch, so the reader's instinct is to 'fix'
    # working code.  Found when uInputQueryForm was added, 2026-08-18.
-   $m = [regex]::Match($code, '=\s*class\(TForm\)(.*?)(?:^\s*(?:private|protected|public|strict)\b|^\s*end;)',
+   $m = [regex]::Match($code, '=\s*class\((?:TForm|TFrame)\)(.*?)(?:^\s*(?:private|protected|public|strict)\b|^\s*end;)',
                        [Text.RegularExpressions.RegexOptions]::Singleline -bor
                        [Text.RegularExpressions.RegexOptions]::Multiline)
    if (-not $m.Success) {
@@ -245,6 +246,15 @@ function Invoke-SelfTest {
       @{ Name = 'handler_published_is_fine'; Expect = 0
          Pas = "type`r`n  TfrmX = class(TForm)`r`n    lblA: TLabel;`r`n    procedure HandleOK(Sender: TObject);`r`n  private`r`n  end;"
          Fmx = "object frmX: TfrmX`r`n  object lblA: TLabel`r`n    OnChange = HandleOK`r`n  end`r`nend" },
+
+      # A FRAME is streamed by the same rules, so it is held to them.
+      @{ Name = 'frame_handler_published_is_fine'; Expect = 0
+         Pas = "type`r`n  TfraX = class(TFrame)`r`n    lblA: TLabel;`r`n    procedure HandleOK(Sender: TObject);`r`n  private`r`n  end;"
+         Fmx = "object fraX: TfraX`r`n  object lblA: TLabel`r`n    OnChange = HandleOK`r`n  end`r`nend" },
+
+      @{ Name = 'frame_field_without_component'; Expect = 1
+         Pas = "type`r`n  TfraX = class(TFrame)`r`n    lblA: TLabel;`r`n    edtMissing: TEdit;`r`n  private`r`n  end;"
+         Fmx = "object fraX: TfraX`r`n  object lblA: TLabel`r`n  end`r`nend" },
 
       # A WRAPPED method declaration: its continuation line reads exactly like
       # a field declaration. Expect 0 -- 'Shift' is a parameter, not a field.

@@ -1,0 +1,161 @@
+object fraParkList: TfraParkList
+  Left = 0
+  Height = 254
+  Top = 0
+  Width = 348
+  ClientHeight = 254
+  ClientWidth = 348
+  object lblParks: TLabel
+    Left = 0
+    Height = 15
+    Top = 0
+    Width = 348
+    Align = alTop
+    Caption = '(assigned at run time)'
+    FocusControl = lstParks
+  end
+  object pnlParks: TPanel
+    Left = 0
+    Height = 58
+    Top = 17
+    Width = 348
+    Align = alTop
+    BevelOuter = bvNone
+    BorderSpacing.Top = 2
+    ClientHeight = 58
+    ClientWidth = 348
+    TabOrder = 0
+    object lstParks: TListBox
+      AnchorSideLeft.Control = pnlParks
+      AnchorSideTop.Control = pnlParks
+      AnchorSideRight.Control = btnRemove
+      AnchorSideBottom.Control = pnlParks
+      AnchorSideBottom.Side = asrBottom
+      Left = 0
+      Height = 58
+      Top = 0
+      Width = 262
+      Anchors = [akTop, akLeft, akRight, akBottom]
+      BorderSpacing.Right = 6
+      ItemHeight = 0
+      TabOrder = 0
+      OnKeyDown = lstParksKeyDown
+      OnSelectionChange = lstParksSelectionChange
+    end
+    object btnRemove: TButton
+      AnchorSideTop.Control = pnlParks
+      AnchorSideRight.Control = pnlParks
+      AnchorSideRight.Side = asrBottom
+      Left = 268
+      Height = 26
+      Top = 0
+      Width = 80
+      Anchors = [akTop, akRight]
+      AutoSize = True
+      Caption = '(assigned at run time)'
+      Constraints.MinWidth = 80
+      Enabled = False
+      TabOrder = 1
+      OnClick = btnRemoveClick
+    end
+  end
+  object lblAdd: TLabel
+    Left = 0
+    Height = 15
+    Top = 81
+    Width = 348
+    Align = alTop
+    BorderSpacing.Top = 6
+    Caption = '(assigned at run time)'
+    FocusControl = edtPark
+  end
+  object pnlAdd: TPanel
+    Left = 0
+    Height = 28
+    Top = 98
+    Width = 348
+    Align = alTop
+    BevelOuter = bvNone
+    BorderSpacing.Top = 2
+    ClientHeight = 28
+    ClientWidth = 348
+    TabOrder = 1
+    object edtPark: TEdit
+      AnchorSideLeft.Control = pnlAdd
+      AnchorSideTop.Control = btnAdd
+      AnchorSideTop.Side = asrCenter
+      AnchorSideRight.Control = btnAdd
+      Left = 0
+      Height = 23
+      Top = 2
+      Width = 262
+      Anchors = [akTop, akLeft, akRight]
+      BorderSpacing.Right = 6
+      TabOrder = 0
+      OnChange = edtParkChange
+      OnKeyDown = edtParkKeyDown
+    end
+    object btnAdd: TButton
+      AnchorSideTop.Control = pnlAdd
+      AnchorSideRight.Control = pnlAdd
+      AnchorSideRight.Side = asrBottom
+      Left = 268
+      Height = 26
+      Top = 0
+      Width = 80
+      Anchors = [akTop, akRight]
+      AutoSize = True
+      Caption = '(assigned at run time)'
+      Constraints.MinWidth = 80
+      TabOrder = 1
+      OnClick = btnAddClick
+    end
+  end
+  object lstMatches: TListBox
+    Left = 0
+    Height = 76
+    Top = 128
+    Width = 348
+    Align = alClient
+    BorderSpacing.Top = 2
+    BorderSpacing.Bottom = 2
+    ItemHeight = 0
+    TabOrder = 2
+    OnDblClick = lstMatchesDblClick
+    OnKeyDown = lstMatchesKeyDown
+  end
+  object pnlStatus: TPanel
+    Left = 0
+    Height = 48
+    Top = 206
+    Width = 348
+    Align = alBottom
+    BevelOuter = bvNone
+    ClientHeight = 48
+    ClientWidth = 348
+    TabOrder = 3
+    object lblStatus: TLabel
+      Left = 0
+      Height = 48
+      Top = 0
+      Width = 262
+      Align = alClient
+      AutoSize = False
+      WordWrap = True
+    end
+    object btnDownload: TButton
+      Left = 268
+      Height = 26
+      Top = 0
+      Width = 80
+      Align = alRight
+      AutoSize = True
+      BorderSpacing.Left = 6
+      Caption = '(assigned at run time)'
+      Constraints.MaxHeight = 30
+      TabOrder = 0
+      Visible = False
+      OnClick = btnDownloadClick
+    end
+  end
+end

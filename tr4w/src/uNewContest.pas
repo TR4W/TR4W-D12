@@ -399,6 +399,13 @@ begin
             end;
          NewContestFirstFieldRowFocused := True;
          RecordRowPattern(aPrompt.Field, aPrompt.Pattern);
+         (* THE CONTEST ASKS FOR PARKS, NOT A TEXT (issue 398): the row shows
+           the park list, starting with the station's own MY PARK. *)
+         if aPrompt.InputType = nitParkList then
+            begin
+            frmNewContest.ShowRowParks(NewContestDisplayedCommands,
+                                       StartupMyPark(TR4WConfigFileName));
+            end;
          end;
       npkIAmIn:
          begin

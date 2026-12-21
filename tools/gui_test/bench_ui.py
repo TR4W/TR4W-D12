@@ -31,6 +31,14 @@ def run(root, run_name, phase):
       # Creates its own ARRL 10 log (bench_editqso475.py; issue 475).
       from bench_editqso475 import run as run_editqso475
       return run_editqso475(root, run_name, output, journal, phase)
+   if phase.startswith("bench-parks-"):
+      # Issue 398, the park list; launches itself (bench_parks398.py).
+      from bench_parks398 import run as run_parks
+      return run_parks(root, run_name, output, journal, phase)
+   if phase.startswith("bench-special-"):
+      # Special calls with a 127.0.0.1 mock cluster; launches itself (bench_specialcalls.py).
+      from bench_specialcalls import run as run_special
+      return run_special(root, run_name, output, journal, phase)
    if phase == "bench-mcd-prefill":
       # Creates its own MCD log and reopens it (bench_mcd_prefill.py).
       from bench_mcd_prefill import run as run_mcd_prefill

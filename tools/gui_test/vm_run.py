@@ -79,6 +79,7 @@ def main():
        str(source / "bench_allja.py"), str(source / "bench_mcd_ok.py"),
        str(source / "bench_enter.py"), str(source / "bench_mcd_prefill.py"), str(source / "bench_arrl10.py"), str(source / "k4_sim.py"),
        str(source / "bench_county_host.py"),
+       str(source / "bench_parks398.py"), str(source / "bench_specialcalls.py"),
        str(source / "bench_pending.py"),
        str(source / "bench_setup_wizard.py"),
        # Capture-only modules (slide screenshots), not regression cases.

@@ -94,6 +94,19 @@ CASES = {
    # with none after one with a number, and a save keeps it none (ARRL 10,
    # bench_editqso475.py). Starts with no contest log.
    "edit-qso-475": "bench-editqso475",
+   # Issue 398: a POTA activator's park list in New Contest (bench_parks398.py).
+   # Needs C:\\TR4W-Test\\readiness\\pota_parks.csv on the guest, so opt-in.
+   "parks-list": "bench-parks-list",
+   "parks-create": "bench-parks-create",
+   "parks-nolist": "bench-parks-nolist",
+   "parks-prefill": "bench-parks-prefill",
+   # Special calls (bench_specialcalls.py), on the seed's CW Open log with a
+   # mock cluster on 127.0.0.1. -dark changes the guest's window colours for
+   # the run and puts them back, so both are opt-in.
+   "special-light": "bench-special-light",
+   "special-dark": "bench-special-dark",
+   # Text left in the editor's boxes when Preferences closes and opens again.
+   "special-leftover": "bench-special-leftover",
    # The invalid-input sweep of the other Preferences pages, by tag range: a
    # REPORT (sweep_report.py makes the table), passing unless it crashes.
    "sweep-a": "bench-prefs-invalid-sweep-a",
@@ -145,7 +158,8 @@ INSTALL_DATA_CASES = {"wizard-switch", "wizard-preserve", "wizard-partial", "ins
 # offer and install check, so these start with no argument.
 NO_DATABASE_CASES = {"wizard-switch", "wizard-preserve", "wizard-partial", "release-ui", "allja",
    "mcdok-a", "mcdok-b", "mcdok-c", "mcdok-d", "mcdok-pcc-a", "mcdok-pcc-c", "mcd-prefill",
-   "arrl10-a", "arrl10-b", "arrl10-c", "arrl10-d", "backup-mult-slides", "edit-qso-475"}
+   "arrl10-a", "arrl10-b", "arrl10-c", "arrl10-d", "backup-mult-slides", "edit-qso-475",
+   "parks-list", "parks-create", "parks-nolist", "parks-prefill"}
 # No contest log, settings from --k4-settings (a K4 at 127.0.0.1, the simulator).
 SIM_K4_CASES = {"arrl10-k4cq", "arrl10-k4sp", "arrl10-k4b", "arrl10-k4c"}
 # Installed parts deliberately left out, so the startup install check
@@ -168,7 +182,8 @@ K4_SETTINGS = "tr4w-k4.json"
 # of the default run.
 OPT_IN_CASES = {"wizard-download", "wizard-callbook", "wizard-keyer", "wizard-extras-secret",
    "enter-k4-cq", "enter-k4-sp", "enter-k4-escape", "enter-k4-autosend", "enter-k4-txon",
-   "backup-mult-slides"}
+   "backup-mult-slides",
+   "parks-list", "parks-create", "parks-nolist", "parks-prefill", "special-light", "special-dark", "special-leftover"}
 # The public cluster list the DX cluster pickers read. On Windows it is found
 # in the WORKING folder (DataFilePath), the shipped tier CTY.DAT and dom come
 # from, so it is staged into each run folder with them (prepare_fixture).

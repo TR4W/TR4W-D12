@@ -1462,8 +1462,10 @@ type
    (* WHAT KIND OF VALUE A STARTUP FIELD TAKES -- the dialog picks the control
       and the keyboard filter from it, and Pattern says what is legal. nitAny
       is every prompt that stated no type, which is all of them before this
-      type existed. *)
-   TNewContestInputType = (nitAny, nitAlpha, nitNumeric, nitAlphaNumeric);
+      type existed. nitParkList is one or more POTA parks, chosen from the
+      dialog's park list (issue 398). *)
+   TNewContestInputType = (nitAny, nitAlpha, nitNumeric, nitAlphaNumeric,
+                           nitParkList);
 
    (* ONE STEP -- the element of TNewContestPrompts' two lists. A RECORD
       BECAUSE IT IS AN INTERFACE PARAMETER, as TSessionMemory is: pure data
@@ -1543,6 +1545,9 @@ type
       procedure AskFieldWithCommentAndLabelWhenInside(const aComment: string;
                                                       aField: TNewContestField;
                                                       const aRowLabel: string);
+      (* THE PARKS BEING ACTIVATED (issue 398): the same step, for MY PARK,
+         stating that its value is a list of parks. *)
+      procedure AskParkListWhenInside(const aComment: string);
 
       function ChoiceCount: integer;
       function Choice(aIndex: integer): TNewContestPrompt;
@@ -10187,6 +10192,13 @@ begin
    FWhenInside[n].Field := aField;
    FWhenInside[n].Text := aComment;
    FWhenInside[n].RowLabel := aRowLabel;
+   FWhenInside[n].InputType := nitAny;
+end;
+
+procedure TNewContestPrompts.AskParkListWhenInside(const aComment: string);
+begin
+   AskFieldWithCommentWhenInside(aComment, ncfMyPark);
+   FWhenInside[High(FWhenInside)].InputType := nitParkList;
 end;
 
 function TNewContestPrompts.ChoiceCount: integer;

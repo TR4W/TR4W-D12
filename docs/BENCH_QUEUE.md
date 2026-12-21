@@ -1,5 +1,20 @@
 # Bench queue — what is waiting for a real run
 
+## Added 2026-12-20 -- NEW CONTEST: AN ACTIVATOR'S PARKS ARE A LIST (issue 398; lcl-ui)
+
+File > New Contest, POTA, tick Activator: `uParkListFrame` stands where the MY PARK box was. The dialog has been driven on the Windows test machine (`bench-parks-list`, 2026-12-20, English, 96 DPI). Linux, macOS, other languages and higher DPI have not been seen.
+
+- [ ] **Layout**: headings, the three-row list, the search box, the matches and the three-line status are all readable and none is cut. The CATEGORY rows follow with one empty row between (kept for "My state", issue 400), and OK is visible. Untick Activator: the window goes back to its height.
+- [ ] **A short screen (1280x800 or less)**: the window stays on the screen and the matches list gets shorter instead.
+- [ ] **Search**: type `cumberland gap`, pick the row by double-click, then again with Down and Enter. Typing keeps up.
+- [ ] **Enter in the search box adds the park and does NOT create the contest.** Enter in the empty box presses OK.
+- [ ] **Several at once**: `US-1234 US-3432`, then `US-0001,US-0002`. Each becomes a line. The same park again is refused in words.
+- [ ] **A bad one**: `US-12` is named in the status line and stays in the box; OK does not go on while it is there.
+- [ ] **No park list** (rename `pota_parks.csv` in the settings folder): the status says so, adding by reference works, Download list fetches it, and the names appear beside the parks already added. Close the dialog during a download: nothing happens.
+- [ ] **What is stored**: the new log's MY PARK reads `US-1234,US-3432`, and an ADIF export carries both.
+- [ ] **Prefill**: with My Park set in Preferences > Station, the list opens holding it. New since this change: the old box opened empty.
+- [ ] **gtk2 and cocoa**: the list heights, and that Enter in the search box does not press OK.
+
 ## Added 2026-12-20 -- SPECIAL CALLS: A LISTED CALL IN A COLOR WITH A STAR, BAND MAP AND CONSOLE (dx-cluster, lcl-ui, i18n)
 
 Logic is unit-tested (`uTestSpecialCalls`); the marks, both right-click menus and the Preferences editor have been driven on the Windows test machine (`bench-special-light`, 2026-12-20, English, 96 DPI). How it LOOKS is still for a person to judge, and Linux, macOS, other languages and higher DPI have not been seen.

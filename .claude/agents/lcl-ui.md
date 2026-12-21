@@ -132,6 +132,18 @@ and the "I am in" box is `uNewContest.RenderPrompt`.
 
 **Since M9b (2026-10-02) the UI asks the contest for the rest** (design 8.2n):
 
+- **An activator's parks are `uParkListFrame.TfraParkList`** (issue 398,
+  2026-12-20; seen on Windows only), the tree's first `TFrame`, made in code
+  in `BuildRows` before the form scales. A contest asks for it with
+  `AskParkListWhenInside` (`nitParkList`), never by name; the frame stands in
+  for that row, `RowText` answers the comma list, and `ParkListShown` gives
+  its `ChosenParks`. `FitComment` is still the only routine that places rows:
+  the row after the list goes directly under it (kept for "My state", issue
+  400) and the form's extra height is `FParksGrow`. Rules are
+  `uPOTAParkChoice` (a leaf); the search is `uPOTAParks.TPOTAParkSearch`,
+  about 11 ms over 106,000 parks, so it runs on every keystroke. **At start-up
+  the dialog runs before the park list is read**, so the frame requests it and
+  watches with `AddPOTAListObserver`; its destructor takes the watch off.
 - **The New Contest list is a `TListBox` under a search box** (Q103 and Q52,
   2026-10-19) listing `DisplayName`s, built by `uContestChoices` (no LCL,
   unit tested; `TContestChoices.Matching` is the search -- the caption,

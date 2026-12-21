@@ -1261,6 +1261,39 @@ resourcestring
    SNewContestFieldValueRefused =
       'The value of %s is not one this contest accepts.';
 
+   (* THE LIST OF PARKS BEING ACTIVATED (uParkListFrame, issue 398). The
+     status line holds about 110 characters beside its button; %s is one or
+     more references, 'US-1234, US-5678'. *)
+   SParkListPrompt =
+      'Add every park you are activating. Type part of a park''s name, or ' +
+      'its reference (e.g. US-1234), and choose it from the list. You can ' +
+      'also type or paste several references, separated by commas or spaces.';
+   SParkListChosen = 'Parks you are activating:';
+   SParkListAddLabel = 'Add a park:';
+   SParkListSearchHint = 'Part of a name, or US-1234, US-5678';
+   SParkListAdd = 'Add';
+   SParkListRemove = 'Remove';
+   SParkListDownload = 'Download list';
+   SParkListNoList =
+      'No park list is loaded. Add parks by reference, or download the list to ' +
+      'search by name.';
+   SParkListReading = 'Reading the park list...';
+   SParkListDownloading = 'Downloading the park list from pota.app...';
+   SParkListDownloadFailed =
+      'The park list could not be downloaded. You can add parks by reference.';
+   (* %0:d the parks listed, %1:d the parks that match. *)
+   SParkListMoreMatches =
+      'Showing %0:d of %1:d parks that match. Type more to narrow the list.';
+   SParkListNoMatch = 'No park has "%s" in its name or reference.';
+   SParkListPressAdd = 'Press Enter to add what you typed.';
+   SParkListChooseOne = 'Several parks match. Choose one from the list.';
+   SParkListRefused =
+      'Not a park reference: %s. A reference is two letters, a hyphen and four ' +
+      'or five digits, e.g. US-1234.';
+   SParkListAlreadyThere = 'Already in your list: %s.';
+   SParkListNotInList =
+      'Added, but not in the park list: %s. Check the number.';
+
    SNewContestHostAreaInsideNotice =
       'You are in %s: choose your county from the list.';
    (* THE HAWAII QSO PARTY'S PLACES ARE DISTRICTS, NOT COUNTIES -- #118, NY4I
