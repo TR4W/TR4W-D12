@@ -358,6 +358,7 @@ var
    parks: string;
    asked: string;
    given: string;
+   wasFilledIn: boolean;
    hadKeepFocus: boolean;
    i: integer;
 begin
@@ -368,6 +369,7 @@ begin
       end;
 
    parks := frmNewContest.ParkListShown.ParkList;
+   wasFilledIn := ParkStateQuestionNow = psqKnown;
    ParkStateQuestionNow := ParkStateQuestion(parks, states, ParksShareNoState);
    asked := IntToStr(Ord(ParkStateQuestionNow)) + ':';
    for i := 0 to High(states) do
@@ -411,6 +413,12 @@ begin
             end;
          psqType:
             begin
+            (* A STATE TR4W FILLED IN IS NOT THE OPERATOR'S. It came from the
+              parks chosen before, and the one just added is why it is asked. *)
+            if wasFilledIn then
+               begin
+               given := '';
+               end;
             frmNewContest.ShowRowEntry(ParkStateRow, ParkStateLabel);
             frmNewContest.SetRowText(ParkStateRow, given);
             end;

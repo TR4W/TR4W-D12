@@ -398,6 +398,21 @@ begin
       CheckEquals(SParkStateNoneShared, string(form.lblComment.Caption), 'no state in common');
       CheckFalse(form.RowIsPick(2), 'typed: the list may be out of date');
 
+      (* A LISTED PARK AND AN UNLISTED ONE. The state filled in for the first
+        is not the operator's statement about both. *)
+      Choose('US-1234');
+      CheckEquals('FL', form.RowText(2), 'filled in for the one park');
+      Choose('US-1234,US-9999');
+      CheckEquals('', form.RowText(2), 'and taken back when an unlisted one joins it');
+      CheckFalse(form.btnOK.Enabled, 'OK waits for the operator');
+      form.SetRowText(2, 'FL');
+      CheckTrue(form.btnOK.Enabled, 'who says Florida');
+      CheckEquals('MY STATE', QueuedCommandOfRow(2), 'for this log');
+
+      Choose('US-1234');
+      Choose('US-0014,US-1234');
+      CheckEquals('', form.RowText(2), 'nor is it kept when the parks share none');
+
       Choose('US-9999');
       form.SetRowText(2, '');
       CheckFalse(form.btnOK.Enabled, 'a park not in the list: the state is typed');

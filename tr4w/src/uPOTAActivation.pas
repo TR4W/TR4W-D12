@@ -32,6 +32,11 @@ http://www.gnu.org/licenses/gpl-3.0.txt
   are one place, so the answer lies in every park's list: US-4562 with a park
   that is only in California is California, and there is nothing to ask.
 
+  A PARK THE LIST DOES NOT HOLD IS NOT ANSWERED FOR (Codex's review of issue
+  400, 2026-12-21). With one beside a California park the operator gives the
+  state: the reference may be mistyped, or new, and nothing here knows where it
+  is. Nothing is filled in, and without a statement nothing is exported.
+
   IT READS THE PARK LIST AS IT IS LOADED and loads nothing: the New Contest
   dialog asks while the operator is typing. The export loads the list first
   (uPOTAParks.EnsurePOTAParksLoaded). *)
@@ -67,8 +72,8 @@ function ParkStateQuestion(const aParks: string;
   issue 400).
 
   The state the parks share wins over aStated: it is a fact about the parks. A
-  stated one is believed when it is among several, or when the list has nothing
-  to say. NOT LIMITED TO THE US AND CANADA: 'ENG' comes back for an English
+  stated one is believed when it is among several, or when the list does not
+  hold every park. NOT LIMITED TO THE US AND CANADA: 'ENG' comes back for an English
   park, and the caller asks ADIF whether that is a subdivision. *)
 function ActivationState(const aParks, aStated: string): string;
 
@@ -160,9 +165,11 @@ end;
 
 (* THE PLACES EVERY LISTED PARK IS IN. False when the list has none of the
   parks, so nothing is known; True with an empty aShared when they share no
-  place. A park the list does not hold limits nothing. *)
+  place. aAllListed is False when any park has no place in the list: it limits
+  nothing here, and the caller must not call one shared state the answer. *)
 function SharedLocations(const aParks: TPOTAParkArray;
-                         out aShared: TPOTAParkArray): boolean;
+                         out aShared: TPOTAParkArray;
+                         out aAllListed: boolean): boolean;
 var
    here: TPOTAParkArray;
    kept: TPOTAParkArray;
@@ -170,11 +177,16 @@ var
    k: integer;
 begin
    Result := False;
+   aAllListed := True;
    SetLength(aShared, 0);
    for i := 0 to High(aParks) do
       begin
       here := LocationsOfPark(aParks[i]);
-      if Length(here) > 0 then
+      if Length(here) = 0 then
+         begin
+         aAllListed := False;
+         end
+      else
          begin
          if not Result then
             begin
@@ -205,6 +217,7 @@ var
    parks: TPOTAParkArray;
    shared: TPOTAParkArray;
    anyWithStates: boolean;
+   allListed: boolean;
    i: integer;
 begin
    Result := psqNone;
@@ -221,7 +234,7 @@ begin
          end;
       end;
 
-   if not SharedLocations(parks, shared) then
+   if not SharedLocations(parks, shared, allListed) then
       begin
       if anyWithStates then
          begin
@@ -248,7 +261,13 @@ begin
          Append(aStates, SubdivisionOf(shared[i]));
          end;
       end;
-   if Length(aStates) = 1 then
+   if (Length(aStates) = 1) and
+      (not allListed) then
+      begin
+      SetLength(aStates, 0);
+      Result := psqType;
+      end
+   else if Length(aStates) = 1 then
       begin
       Result := psqKnown;
       end
@@ -262,12 +281,14 @@ function ActivationState(const aParks, aStated: string): string;
 var
    shared: TPOTAParkArray;
    stated: string;
+   allListed: boolean;
    i: integer;
 begin
    Result := '';
    stated := UpperCase(Trim(aStated));
-   if (not SharedLocations(SplitPOTAParkList(aParks), shared)) or
-      (Length(shared) = 0) then
+   if (not SharedLocations(SplitPOTAParkList(aParks), shared, allListed)) or
+      (Length(shared) = 0) or
+      ((Length(shared) = 1) and (not allListed)) then
       begin
       Result := stated;
       Exit;

@@ -18,7 +18,7 @@ Some parks are in more than one state. The Pacific Crest Trail, `US-4562`, is in
 | In several states | Choose the state you are in. **OK** waits until you do. |
 | Several parks that share one state | That state is filled in. |
 | No state in common | A warning. You can be in only one state, so check the parks. |
-| A park that is not in the park list | Type the state or province. |
+| Any park that is not in the park list | Type the state or province, even if another park you chose is listed. |
 
 The state applies to this log only. It does not change your usual state in Preferences.
 

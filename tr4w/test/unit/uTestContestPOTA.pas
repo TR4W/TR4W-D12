@@ -502,11 +502,9 @@ begin
                'USA and an unlisted Canadian park: two entities, neither tag');
    (* A PARK THE LIST DOES NOT HOLD: its prefix gives the DXCC when it agrees,
       the state is unknowable. *)
-   (* CHANGED AT ISSUE 400: this had no state. Both parks are where the
-      operator is, and he is in one state at a time. *)
-   CheckEquals(Tags('US-0663,US-9999', 'US-0663,US-9999', '291', 'GA'),
+   CheckEquals(Tags('US-0663,US-9999', 'US-0663,US-9999', '291', ''),
                Block('US-0663,US-9999'),
-               'one known park and one unlisted US park: the known one''s state');
+               'one known park and one unlisted US park: nobody stated the state');
    CheckEquals(Tags('US-9998,US-9999', 'US-9998,US-9999', '291', ''),
                Block('US-9998,US-9999'),
                'two unlisted US parks: DXCC 291, no state');
@@ -581,6 +579,14 @@ begin
    CheckTrue(noneShared, 'have no state in common');
    CheckEquals(Ord(psqType), Ord(ParkStateQuestion('US-9999', states, noneShared)), 'not in the list');
    CheckFalse(noneShared, 'which is not the same thing');
+   CheckEquals(Ord(psqType), Ord(ParkStateQuestion('US-1100,US-9999', states, noneShared)),
+               'a California park and an unlisted one: the operator says');
+   CheckEquals(0, Length(states), 'and California is not offered as the answer');
+   CheckFalse(noneShared, 'the list does not say they are apart');
+   CheckEquals(Ord(psqType), Ord(ParkStateQuestion('US-9999,US-1100', states, noneShared)),
+               'in the other order too');
+   CheckEquals(Ord(psqChoose), Ord(ParkStateQuestion('US-4562,US-9999', states, noneShared)),
+               'the trail and an unlisted one: still a choice');
    CheckEquals(Ord(psqNone), Ord(ParkStateQuestion('GB-0349', states, noneShared)), 'England');
    CheckEquals(Ord(psqNone), Ord(ParkStateQuestion('', states, noneShared)), 'no park');
 
@@ -598,6 +604,13 @@ begin
                'the trail is not in Florida');
    CheckEquals(Tags('US-9999', 'US-9999', '291', 'GA'), Block('US-9999', 'ga'),
                'an unlisted park, and the state given for it');
+   CheckEquals(Tags('US-1100,US-9999', 'US-1100,US-9999', '291', ''),
+               Block('US-1100,US-9999', ''),
+               'a listed and an unlisted park, nobody asked: no state is made up');
+   CheckEquals(Tags('US-1100,US-9999', 'US-1100,US-9999', '291', 'CA'),
+               Block('US-1100,US-9999', 'CA'), 'and the one stated is written');
+   CheckEquals(Tags('US-4562,US-9999', 'US-4562@US-OR,US-9999', '291', 'OR'),
+               Block('US-4562,US-9999', 'OR'), 'the trail beside an unlisted park');
    CheckEquals(Tags('US-0663,US-0700', 'US-0663,US-0700', '291', 'GA'),
                Block('US-0663,US-0700', 'GA'), 'no shared state: the one given');
 
