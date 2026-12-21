@@ -189,13 +189,20 @@ corpus_drop_app_id(){
 # THE CABRILLO IS NAMED AFTER THE LOG, SO A RUN'S OWN NAME FINDS IT (2026-10-26).
 # ---------------------------------------------------------------------------
 # TR4W writes <log name>.adi, <log name>.log and <log name>.db side by side
-# (postunit.pas, uLogDatabase.LogExportFileName). The scripts that run the app
-# in tr4w/target give each run a private log name ($WORK), so its Cabrillo is
+# (postunit.pas, uLogDatabase.LogExportFileName) for a log outside its own
+# contest folder. The scripts that run the app in tr4w/target give each run a
+# private log name ($WORK) in a folder of its own, so its Cabrillo is
 # "$WORK.log" and nothing else -- no snapshot of the folder's .LOG files and no
 # "the new one" guess. Until 2026-10-26 the Cabrillo was <MYCALL>.LOG, so those
 # scripts had to diff the folder before and after, and a stray NY4I.LOG there
 # could be mistaken for the run's output.
 #
+# corpus_use_work_folder  puts $WORK in build-out/headless-work. A log in
+#                         tr4w/target itself is in TR4W's contest folder, and
+#                         since 2026-12-21 (#499) its exports go to
+#                         target/exports, not beside it: five scripts then
+#                         reported "the export wrote no ADIF". Call it in
+#                         tr4w/target, before corpus_cleanup_on_exit.
 # corpus_cleanup_on_exit  removes what a run created -- "$WORK".*, "$WORK"-* and
 #                         "$EXE" -- however the script ends, an interrupt
 #                         included. An interrupted run left NY4I.LOG behind
@@ -204,6 +211,10 @@ corpus_drop_app_id(){
 #                         it cannot touch a file that existed before the run.
 #                         Call it once WORK and EXE are set, in the folder the
 #                         run uses.
+corpus_use_work_folder(){
+   mkdir -p ../../build-out/headless-work || exit 1
+   WORK="../../build-out/headless-work/${WORK:?}"
+}
 corpus_cleanup_on_exit(){
    trap 'rm -f "${WORK:?}".* "${WORK:?}"-* ${EXE:+"$EXE"}' EXIT
    trap 'exit 130' INT

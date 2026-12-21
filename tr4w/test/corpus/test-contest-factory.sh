@@ -75,6 +75,7 @@ fi
 
 cd "$TARGET" || exit 1
 cp "$EXE_SRC" "$EXE" || exit 1
+corpus_use_work_folder
 corpus_cleanup_on_exit
 
 pass=0; fail=0; failed=""

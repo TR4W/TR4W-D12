@@ -46,6 +46,7 @@ tr4w_refuse_if_running "test-rescore" || exit 1
 corpus_fixture_guard_start
 SETTINGS_WIN="$(corpus_settings_win)"
 cp "$EXE_SRC" "$EXE" || exit 1
+corpus_use_work_folder
 corpus_cleanup_on_exit
 
 # Every QSO row, ordered, hashed -- the whole log's content in one value.

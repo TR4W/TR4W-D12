@@ -246,7 +246,9 @@ jobs:
     runs-on: [self-hosted, win-ci]
     # 30 minutes cancelled the first 64-bit run at the installer step, after
     # lints, both test suites and the app, server and converter had passed.
-    timeout-minutes: 60
+    # 60 left nothing on 2026-12-21: a run took 59:45 and still had the installer
+    # scan to do. The checked unit tests alone are 38 minutes on this machine.
+    timeout-minutes: 90
 
     outputs:
       version: ${{ steps.ver.outputs.version }}

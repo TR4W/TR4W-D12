@@ -86,6 +86,7 @@ if ! tr4w_refuse_if_running "test-adif-roundtrip"; then
 fi
 corpus_fixture_guard_start
 cp "$EXE_SRC" "$EXE" || exit 1
+corpus_use_work_folder
 corpus_cleanup_on_exit
 SETTINGS_WIN="$(cygpath -d "$SETTINGS")"
 

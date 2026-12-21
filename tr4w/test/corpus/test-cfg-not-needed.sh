@@ -76,6 +76,7 @@ tr4w_refuse_if_running "test-cfg-not-needed" || exit 1
 corpus_fixture_guard_start
 SETTINGS_WIN="$(corpus_settings_win)"
 cp "$EXE_SRC" "$EXE" || exit 1
+corpus_use_work_folder
 corpus_cleanup_on_exit
 
 norm() { sed -E 's/(Created by TR4W version .* on ).*/\1TIME/; s/(<CREATED_TIMESTAMP:15>).*/\1TIME/' "$1" 2>/dev/null; }
@@ -108,9 +109,10 @@ for d in "$REPO_ROOT"/tr4w/test/corpus/*/; do
       ok=0; detail=" (the run WITH a .cfg produced nothing, so this proves nothing)"
    fi
    for f in $produced; do
-      if [ ! -f "$f" ]; then
+      again="$(dirname "$WORK")/$f"
+      if [ ! -f "$again" ]; then
          ok=0; detail="$detail $f(missing)"
-      elif ! diff <(norm "$with/$f") <(norm "$f") >/dev/null 2>&1; then
+      elif ! diff <(norm "$with/$f") <(norm "$again") >/dev/null 2>&1; then
          ok=0; detail="$detail $f"
       fi
    done

@@ -100,6 +100,7 @@ echo "               $(date -u '+%Y-%m-%dT%H:%M:%SZ')"
 
 cd "$TARGET" || exit 1
 cp "$EXE_SRC" "$EXE" || exit 1
+corpus_use_work_folder
 corpus_cleanup_on_exit
 
 froze=0; skipped=0; failed=""
