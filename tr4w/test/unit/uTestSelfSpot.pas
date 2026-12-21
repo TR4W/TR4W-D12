@@ -50,10 +50,13 @@ uses
    uSelfSpotRule,
    uContestBase,
    uContestRegistry,          (* TContestIdentityList *)
-   uContestARRLSSBase,
    uContestARRLSSCW,
    uContestARRLSSSSB,
    uContestColoradoQP,
+   uContestVirginiaQP,
+   uContestMinnesotaQP,
+   uContestOntarioQP,
+   uContestAtlanticCanadaQP,
    uTestRegisteredContests;   (* ContestsToWalk *)
 
 function Noon: TDateTime;
@@ -245,36 +248,47 @@ begin
    end;
 end;
 
-(* THE EXACT SET. Sweepstakes; and the Colorado QSO Party, whose 2026 rules say
-   "Spotting and assisted operation, including self-spotting, are permitted"
-   and state no interval -- its ten minutes is the community minimum
-   Sweepstakes states. *)
+(* THE EXACT SET, each from its sponsor's text: Sweepstakes, and five QSO
+   parties whose rules permit self-spotting and state no interval -- their ten
+   minutes is the community minimum Sweepstakes states. *)
 procedure TSelfSpotTests.Test_OnlyTheNamedContestsAllowItAndAtTenMinutes;
+const
+   ALLOWED: array[0..6] of TContestClass = (
+      TContestARRLSSCW, TContestARRLSSSSB, TContestColoradoQP,
+      TContestVirginiaQP, TContestMinnesotaQP, TContestOntarioQP,
+      TContestAtlanticCanadaQP);
 var
    all: TContestIdentityList;
-   k, sweepstakes, colorado: integer;
+   seen: array[Low(ALLOWED)..High(ALLOWED)] of integer;
+   i, k, named: integer;
 begin
    BeginTest('Test_OnlyTheNamedContestsAllowItAndAtTenMinutes');
    all := ContestsToWalk;
-   sweepstakes := 0;
-   colorado := 0;
+   for i := Low(seen) to High(seen) do
+      begin
+      seen[i] := 0;
+      end;
    for k := 0 to High(all) do
       begin
       if all[k].AllowsSelfSpotting then
          begin
-         CheckTrue((all[k] is TContestARRLSSBase) or (all[k] is TContestColoradoQP),
+         named := -1;
+         for i := Low(ALLOWED) to High(ALLOWED) do
+            begin
+            if all[k].ClassType = ALLOWED[i] then
+               begin
+               named := i;
+               end;
+            end;
+         CheckTrue(named >= 0,
                    all[k].DisplayName + ' allows self-spotting but is not'
                    + ' named here: each contest that allows it is stated'
                    + ' from its sponsor''s rules, with its source');
          CheckEquals(10, all[k].SelfSpotMinimumMinutes,
                      all[k].DisplayName + ' states its minimum interval');
-         if all[k] is TContestColoradoQP then
+         if named >= 0 then
             begin
-            inc(colorado);
-            end
-         else
-            begin
-            inc(sweepstakes);
+            inc(seen[named]);
             end;
          end
       else
@@ -284,8 +298,10 @@ begin
                      + ' interval to state');
          end;
       end;
-   CheckEquals(2, sweepstakes, 'Sweepstakes CW and Sweepstakes SSB');
-   CheckEquals(1, colorado, 'the Colorado QSO Party');
+   for i := Low(ALLOWED) to High(ALLOWED) do
+      begin
+      CheckEquals(1, seen[i], string(ALLOWED[i].ClassName) + ' allows it');
+      end;
 end;
 
 procedure TSelfSpotTests.Test_ANilContestAnswersNo;

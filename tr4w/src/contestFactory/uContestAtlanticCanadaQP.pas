@@ -272,6 +272,11 @@ type
       (* THE SITE'S FILE STEM. See TContestBase.CallHistorySiteName. *)
       function CallHistorySiteName: string; override;
    public
+      (* SELF-SPOTTING IS PERMITTED -- the sponsor's words are at the body. See
+         TContestBase.AllowsSelfSpotting. *)
+      function AllowsSelfSpotting: boolean; override;
+      function SelfSpotMinimumMinutes: integer; override;
+   public
       (* THE LOG GRID'S COLUMNS -- see TContestBase.LogColumns. *)
       function LogColumns: TLogColumnSet; override;
       (* EDIT QSO'S CONTEST SPECIFIC BOXES -- see TContestBase.ContestSpecificValues. *)
@@ -615,6 +620,21 @@ end;
 procedure TContestAtlanticCanadaQP.DescribeNewContestPrompts(aPrompts: TNewContestPrompts);
 begin
    aPrompts.AskFieldWithComment(SNewContestACQPCountyOrLocation, ncfMyState);
+end;
+
+(* "Use of spotting assistance and self-spotting is permitted (and
+   encouraged) in all categories." *)
+function TContestAtlanticCanadaQP.AllowsSelfSpotting: boolean;
+begin
+   Result := True;
+end;
+
+(* TEN MINUTES IS NOT THE SPONSOR'S NUMBER: the rules state no interval. It is
+   the community minimum NY4I gave for issue 188, as Sweepstakes states it
+   (TContestARRLSSBase.SelfSpotMinimumMinutes). *)
+function TContestAtlanticCanadaQP.SelfSpotMinimumMinutes: integer;
+begin
+   Result := 10;
 end;
 
 function TContestAtlanticCanadaQP.CallHistoryFields: TCallHistoryFields;

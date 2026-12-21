@@ -40,7 +40,10 @@ http://www.gnu.org/licenses/gpl-3.0.txt
 
   ---------------------------------------------------------------------------
   THE 2026 RULES, CHECKED AGAINST THE SPONSOR (2026-11-20; the text is
-  docs/ContestRules/QSOParties/Virginia/VA-QSO-PARTY-Rules.txt):
+  docs/ContestRules/QSOParties/Virginia/VA-QSO-PARTY-Rules.txt). THE 2027
+  RULES (2027_VAQP_Rules.md beside it, checked 2026-12-20) differ in one
+  scoring rule: the one-time 50 points of each "VA QSO Party Bonus
+  Station" are gone, so there is no bonus station to build.
 
   COUNTY LINES -- "Stations on County or Independent City lines count as one
     QSO and one County/Independent City multiplier." One QSO is one county,
@@ -85,9 +88,7 @@ http://www.gnu.org/licenses/gpl-3.0.txt
 
   NOT BUILT: the 100 points per county or city of a Virginia mobile, rover
     or expedition and its expedition multiplier (the entrant's category and
-    county do not reach scoring, #133), and the one-time 50 points of each
-    "VA QSO Party Bonus Station" (the list is on the sponsor's web site, not
-    in the rules).
+    county do not reach scoring, #133).
  *)
 unit uContestVirginiaQP;
 
@@ -216,6 +217,11 @@ type
 
       (* THE SITE'S FILE STEM. See TContestBase.CallHistorySiteName. *)
       function CallHistorySiteName: string; override;
+   public
+      (* SELF-SPOTTING IS PERMITTED -- the sponsor's words are at the body. See
+         TContestBase.AllowsSelfSpotting. *)
+      function AllowsSelfSpotting: boolean; override;
+      function SelfSpotMinimumMinutes: integer; override;
    public
       (* AN ENTRANT OUTSIDE VIRGINIA IS TOLD THE RULE IN VIRGINIA'S WORDS
          (NY4I, 2026-12-16): such an entrant works Virginia stations only, and
@@ -347,8 +353,9 @@ end;
 (* WHEN IT RUNS -- Q99 (docs/CONTEST_SCHEDULES.csv, applied 2026-11-16). CSV
    row VAQP: status candidate; rules
    https://www.qsl.net/sterling/VA_QSO_Party/2027_VQP/2027_VQP_Main.html;
-   rules year 2026/2027. CANDIDATE: date from a calendar, not yet checked
-   against the sponsor's rules. *)
+   rules year 2027. "Saturday, 20 March 2027, 1400 UTC - Sunday, 21 March,
+   0400 UTC and Sunday, 21 March, 1200 UTC - 2400 UTC": the sponsor's 2027
+   rules, which give dates and not the recurrence. *)
 function TContestVirginiaQP.GetSchedule: string;
 begin
    Result := '3rd full weekend of March at 14:00 UTC for 14h; ' +
@@ -563,6 +570,20 @@ function TContestVirginiaQP.CountsAsMultiplier(const aQso: ContestExchange;
 begin
    Result := not (Station.InHostState and
                   DomesticMultiplierIsHostState(string(aQso.DomMultQTH), HostState));
+end;
+
+(* "Self-spotting permitted." *)
+function TContestVirginiaQP.AllowsSelfSpotting: boolean;
+begin
+   Result := True;
+end;
+
+(* TEN MINUTES IS NOT THE SPONSOR'S NUMBER: the rules state no interval. It is
+   the community minimum NY4I gave for issue 188, as Sweepstakes states it
+   (TContestARRLSSBase.SelfSpotMinimumMinutes). *)
+function TContestVirginiaQP.SelfSpotMinimumMinutes: integer;
+begin
+   Result := 10;
 end;
 
 function TContestVirginiaQP.CallHistoryFields: TCallHistoryFields;

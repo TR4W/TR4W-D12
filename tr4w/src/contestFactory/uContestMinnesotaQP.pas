@@ -204,6 +204,11 @@ type
       (* THE SITE'S FILE STEM. See TContestBase.CallHistorySiteName. *)
       function CallHistorySiteName: string; override;
    public
+      (* SELF-SPOTTING IS PERMITTED -- the sponsor's words are at the body. See
+         TContestBase.AllowsSelfSpotting. *)
+      function AllowsSelfSpotting: boolean; override;
+      function SelfSpotMinimumMinutes: integer; override;
+   public
       (* THE LOG GRID'S COLUMNS -- see TContestBase.LogColumns
          (2026-12-15). *)
       function LogColumns: TLogColumnSet; override;
@@ -441,6 +446,20 @@ begin
    (* The party head first -- the county or state, as for every party. *)
    inherited DescribeNewContestPrompts(aPrompts);
    aPrompts.AskField(ncfMyName);
+end;
+
+(* "Self-spotting is allowed." *)
+function TContestMinnesotaQP.AllowsSelfSpotting: boolean;
+begin
+   Result := True;
+end;
+
+(* TEN MINUTES IS NOT THE SPONSOR'S NUMBER: the rules state no interval. It is
+   the community minimum NY4I gave for issue 188, as Sweepstakes states it
+   (TContestARRLSSBase.SelfSpotMinimumMinutes). *)
+function TContestMinnesotaQP.SelfSpotMinimumMinutes: integer;
+begin
+   Result := 10;
 end;
 
 function TContestMinnesotaQP.CallHistoryFields: TCallHistoryFields;
