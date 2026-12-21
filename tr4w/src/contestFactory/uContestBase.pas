@@ -524,6 +524,11 @@ type
       MyPowerClass: string;
       (* MY MEMBER NO -- a club member number (log schema 15). *)
       MyMemberNo: string;
+      (* THE STATE THE OPERATOR GAVE FOR THIS LOG, '' when nobody was asked --
+         POTA, issue 400. NOT MyState, which falls back to the station's usual
+         state: an activation is often in another one, and its export must not
+         write a state nobody stated. *)
+      MyStatedState: string;
    end;
 
    (* WHICH ZONE ONE LOGGED QSO SENDS IN ITS MY ZONE SLOT -- 2026-11-12, the
@@ -1463,9 +1468,11 @@ type
       and the keyboard filter from it, and Pattern says what is legal. nitAny
       is every prompt that stated no type, which is all of them before this
       type existed. nitParkList is one or more POTA parks, chosen from the
-      dialog's park list (issue 398). *)
+      dialog's park list (issue 398). nitParkState is the state those parks
+      are in, asked only when they do not say (issue 400): the dialog shows,
+      changes and hides the row as parks are chosen. *)
    TNewContestInputType = (nitAny, nitAlpha, nitNumeric, nitAlphaNumeric,
-                           nitParkList);
+                           nitParkList, nitParkState);
 
    (* ONE STEP -- the element of TNewContestPrompts' two lists. A RECORD
       BECAUSE IT IS AN INTERFACE PARAMETER, as TSessionMemory is: pure data
@@ -1548,6 +1555,9 @@ type
       (* THE PARKS BEING ACTIVATED (issue 398): the same step, for MY PARK,
          stating that its value is a list of parks. *)
       procedure AskParkListWhenInside(const aComment: string);
+      (* THE STATE THOSE PARKS ARE IN (issue 400), after AskParkListWhenInside.
+         aComment is shown when the operator has to type it. *)
+      procedure AskParkStateWhenInside(const aComment, aRowLabel: string);
 
       function ChoiceCount: integer;
       function Choice(aIndex: integer): TNewContestPrompt;
@@ -2157,6 +2167,8 @@ type
       function GetCabrilloStationCategories: TArray<string>; virtual;
       function GetZoneColumnHeading: string; virtual;
       function GetPrefixColumnHeading: string; virtual;
+      function GetQTHColumnHeading: string; virtual;
+      function GetQTHColumnItemsPerLine: integer; virtual;
       function GetMyZoneIsAStationZone: boolean; virtual;
       function GetReceivedYearKind: TReceivedYearKind; virtual;
 
@@ -3760,7 +3772,9 @@ type
          contest (the Marconi Club's MCnnn member number) answers False for
          that value, and MY_STATE is left out: the value is already in
          STX_STRING, and TR4W never exports a MY_STATE that is no
-         subdivision. *)
+         subdivision. POTA answers False for every value: it decides MY_STATE
+         itself, from the parks (EmitADIFExchangeFields), and where it leaves
+         one out the station's usual state must not be written instead. *)
       function MyStateIsASubdivision(const aMyState: string): boolean; virtual;
 
       (* THE ADIF MY_SIG / MY_SIG_INFO A LOGGED QSO OF THIS CONTEST CARRIES
@@ -4338,6 +4352,20 @@ type
          unless the contest keeps another multiplier in that slot. As with the
          zone heading, ColumnsArray's text itself never changes. *)
       property PrefixColumnHeading: string read GetPrefixColumnHeading;
+
+      (* THE LOG GRID'S HEADING OVER THE QTH COLUMN -- 'QTH' unless the
+         contest keeps something else there: POTA's is the park worked. As with
+         the two above, ColumnsArray's text itself never changes. *)
+      property QTHColumnHeading: string read GetQTHColumnHeading;
+
+      (* IS THE QTH COLUMN A LIST, AND HOW MANY OF ITS ITEMS SHARE A LINE?
+         0 is "not a list": one line, cut with an ellipsis, which is every
+         contest but POTA (uTestContestDisplay pins which contests answer
+         otherwise). Above 0 the text is a comma-separated list: the column is
+         sized to no more than this many items, and the rest go on further
+         lines of a taller row (NY4I, 2026-12-21: a 4-fer widened the column
+         "so much as to make the display a bit farcical"). *)
+      property QTHColumnItemsPerLine: integer read GetQTHColumnItemsPerLine;
 
       (* THE LOG GRID COLUMNS THIS CONTEST SHOWS, AT ITS STATION -- STATED BY
          EVERY CONTEST (NY4I, 2026-12-15: "there are no defaults in the log
@@ -8232,6 +8260,14 @@ begin
          Result.MyState := string(aFacts.State);
          end;
       end;
+   (* THE STATE STATED, WHERE THIS QSO WAS MADE (issue 400): the operator may
+      have moved to another park since. An imported row's state is what its file
+      says; any other row's is a statement only in a log that was given one. *)
+   if (aFacts.Source = mfsImported) or
+      (aSession.MyStatedState <> '') then
+      begin
+      Result.MyStatedState := string(aFacts.State);
+      end;
    Result.MyGrid := string(aFacts.Grid);
    Result.MySection := string(aFacts.Section);
    Result.MyPark := string(aFacts.Park);
@@ -9992,6 +10028,16 @@ begin
    Result := string(ColumnsArray[logColPrefixMult].Text);
 end;
 
+function TContestBase.GetQTHColumnHeading: string;
+begin
+   Result := string(ColumnsArray[logColQTH].Text);
+end;
+
+function TContestBase.GetQTHColumnItemsPerLine: integer;
+begin
+   Result := 0;
+end;
+
 (* See the property ZoneColumnHeading. The kind decides (issue 298 stage 3).
    rykYearsLicensed would be labelled 'Year' too -- a count; no contest of
    that kind exists, and its own heading is its first commit's question. *)
@@ -10214,6 +10260,12 @@ procedure TNewContestPrompts.AskParkListWhenInside(const aComment: string);
 begin
    AskFieldWithCommentWhenInside(aComment, ncfMyPark);
    FWhenInside[High(FWhenInside)].InputType := nitParkList;
+end;
+
+procedure TNewContestPrompts.AskParkStateWhenInside(const aComment, aRowLabel: string);
+begin
+   AskFieldWithCommentAndLabelWhenInside(aComment, ncfMyState, aRowLabel);
+   FWhenInside[High(FWhenInside)].InputType := nitParkState;
 end;
 
 function TNewContestPrompts.ChoiceCount: integer;

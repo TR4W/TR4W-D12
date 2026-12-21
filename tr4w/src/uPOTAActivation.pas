@@ -1,0 +1,329 @@
+(*
+ Copyright Thomas M. Schaefer, NY4I (c) 2026.
+
+ This file is part of TR4W  (SRC)
+
+ TR4W is free software: you can redistribute it and/or
+ modify it under the terms of the GNU General Public License as
+ published by the Free Software Foundation, either version 2 of the
+ License, or (at your option) any later version.
+
+ TR4W is distributed in the hope that it will be useful,
+ but WITHOUT ANY WARRANTY; without even the implied warranty of
+ MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ GNU General Public License for more details.
+
+ You should have received a copy of the GNU General
+     Public License along with TR4W in  GPL_License.TXT.
+If not, ref:
+http://www.gnu.org/licenses/gpl-3.0.txt
+ *)
+
+(* WHICH STATE AN ACTIVATION IS IN -- issue 400 (NY4I, 2026-12-21: "we can only
+  be in one state at a time so ... when a park is in multiple states (as looked
+  up in the csv file), you ask MY_STATE").
+
+  The Pacific Crest Trail, US-4562, is in California, Oregon and Washington. An
+  activator there is in one of them, and the ADIF must say which: MY_STATE CA,
+  and MY_POTA_REF US-4562@US-CA. Both come from ONE answer, given here, so they
+  cannot disagree.
+
+  THE STATES THE PARKS SHARE ARE THE ONLY POSSIBLE ONES. Several parks at once
+  are one place, so the answer lies in every park's list: US-4562 with a park
+  that is only in California is California, and there is nothing to ask.
+
+  IT READS THE PARK LIST AS IT IS LOADED and loads nothing: the New Contest
+  dialog asks while the operator is typing. The export loads the list first
+  (uPOTAParks.EnsurePOTAParksLoaded). *)
+unit uPOTAActivation;
+
+{$I tr4w.inc}
+
+interface
+
+uses
+   uPOTAReference;     (* TPOTAParkArray *)
+
+type
+   (* WHAT TO ASK THE OPERATOR ABOUT THE STATE.
+        psqNone     nothing: no park yet, or a country with no states here
+        psqKnown    the parks share exactly one state
+        psqChoose   they share several: the operator chooses one
+        psqType     the list cannot say: the operator types it *)
+   TParkStateQuestion = (psqNone, psqKnown, psqChoose, psqType);
+
+(* THE QUESTION FOR THE PARKS OF aParks ('US-4562,US-1234'). aStates are the
+  states to offer: one for psqKnown, two or more for psqChoose, else none.
+  US states and Canadian provinces only.
+
+  aNoSharedState: the list has the parks and no state is in all of them. It is
+  psqType and not a refusal, because the list may be out of date. *)
+function ParkStateQuestion(const aParks: string;
+                           out aStates: TPOTAParkArray;
+                           out aNoSharedState: boolean): TParkStateQuestion;
+
+(* THE STATE THE ACTIVATION WAS IN, '' when it cannot be told. aStated is what
+  the operator said for this log, '' when nobody was asked (a log made before
+  issue 400).
+
+  The state the parks share wins over aStated: it is a fact about the parks. A
+  stated one is believed when it is among several, or when the list has nothing
+  to say. NOT LIMITED TO THE US AND CANADA: 'ENG' comes back for an English
+  park, and the caller asks ADIF whether that is a subdivision. *)
+function ActivationState(const aParks, aStated: string): string;
+
+(* THE PARKS AS MY_POTA_REF: 'US-4562@US-CA,US-1234'. The location is written
+  only for a park the list has in more than one place, and only when aState is
+  one of them; any other park is plain. *)
+function ParksWithLocation(const aParks, aState: string): string;
+
+implementation
+
+uses
+   SysUtils,
+   uPOTAParks;         (* GetPOTAParkEntity *)
+
+(* 'US-CA' is 'CA'; '' when there is no hyphen. *)
+function SubdivisionOf(const aLocation: string): string;
+var
+   dash: integer;
+begin
+   Result := '';
+   dash := Pos('-', aLocation);
+   if dash > 0 then
+      begin
+      Result := UpperCase(Trim(Copy(aLocation, dash + 1, MaxInt)));
+      end;
+end;
+
+(* IS THE COUNTRY ONE WHOSE STATES ARE ASKED FOR? 'US-CA' and 'CA-BC' both
+  begin with the two letters a park reference begins with. *)
+function CountryHasStates(const aText: string): boolean;
+var
+   country: string;
+begin
+   country := UpperCase(Copy(aText, 1, 3));
+   Result := (country = 'US-') or
+             (country = 'CA-');
+end;
+
+procedure Append(var aList: TPOTAParkArray; const aText: string);
+begin
+   SetLength(aList, Length(aList) + 1);
+   aList[High(aList)] := aText;
+end;
+
+function Holds(const aList: TPOTAParkArray; const aText: string): boolean;
+var
+   i: integer;
+begin
+   Result := False;
+   for i := 0 to High(aList) do
+      begin
+      if aList[i] = aText then
+         begin
+         Result := True;
+         Exit;
+         end;
+      end;
+end;
+
+(* THE PLACES THE LIST GIVES ONE PARK, 'US-CA','US-OR'. Empty for a park it
+  does not hold, and for one it holds with no location. *)
+function LocationsOfPark(const aPark: string): TPOTAParkArray;
+var
+   dxcc: integer;
+   rest: string;
+   piece: string;
+   comma: integer;
+begin
+   SetLength(Result, 0);
+   if not GetPOTAParkEntity(aPark, dxcc, rest) then
+      begin
+      Exit;
+      end;
+   while rest <> '' do
+      begin
+      comma := Pos(',', rest);
+      if comma = 0 then
+         begin
+         comma := Length(rest) + 1;
+         end;
+      piece := UpperCase(Trim(Copy(rest, 1, comma - 1)));
+      rest := Copy(rest, comma + 1, MaxInt);
+      if piece <> '' then
+         begin
+         Append(Result, piece);
+         end;
+      end;
+end;
+
+(* THE PLACES EVERY LISTED PARK IS IN. False when the list has none of the
+  parks, so nothing is known; True with an empty aShared when they share no
+  place. A park the list does not hold limits nothing. *)
+function SharedLocations(const aParks: TPOTAParkArray;
+                         out aShared: TPOTAParkArray): boolean;
+var
+   here: TPOTAParkArray;
+   kept: TPOTAParkArray;
+   i: integer;
+   k: integer;
+begin
+   Result := False;
+   SetLength(aShared, 0);
+   for i := 0 to High(aParks) do
+      begin
+      here := LocationsOfPark(aParks[i]);
+      if Length(here) > 0 then
+         begin
+         if not Result then
+            begin
+            aShared := here;
+            Result := True;
+            end
+         else
+            begin
+            SetLength(kept, 0);
+            for k := 0 to High(aShared) do
+               begin
+               if Holds(here, aShared[k]) then
+                  begin
+                  Append(kept, aShared[k]);
+                  end;
+               end;
+            (* A copy: a dynamic array is shared by reference. *)
+            aShared := Copy(kept);
+            end;
+         end;
+      end;
+end;
+
+function ParkStateQuestion(const aParks: string;
+                           out aStates: TPOTAParkArray;
+                           out aNoSharedState: boolean): TParkStateQuestion;
+var
+   parks: TPOTAParkArray;
+   shared: TPOTAParkArray;
+   anyWithStates: boolean;
+   i: integer;
+begin
+   Result := psqNone;
+   SetLength(aStates, 0);
+   aNoSharedState := False;
+
+   parks := SplitPOTAParkList(aParks);
+   anyWithStates := False;
+   for i := 0 to High(parks) do
+      begin
+      if CountryHasStates(parks[i]) then
+         begin
+         anyWithStates := True;
+         end;
+      end;
+
+   if not SharedLocations(parks, shared) then
+      begin
+      if anyWithStates then
+         begin
+         Result := psqType;
+         end;
+      Exit;
+      end;
+
+   if Length(shared) = 0 then
+      begin
+      aNoSharedState := True;
+      if anyWithStates then
+         begin
+         Result := psqType;
+         end;
+      Exit;
+      end;
+
+   for i := 0 to High(shared) do
+      begin
+      if CountryHasStates(shared[i]) and
+         (SubdivisionOf(shared[i]) <> '') then
+         begin
+         Append(aStates, SubdivisionOf(shared[i]));
+         end;
+      end;
+   if Length(aStates) = 1 then
+      begin
+      Result := psqKnown;
+      end
+   else if Length(aStates) > 1 then
+      begin
+      Result := psqChoose;
+      end;
+end;
+
+function ActivationState(const aParks, aStated: string): string;
+var
+   shared: TPOTAParkArray;
+   stated: string;
+   i: integer;
+begin
+   Result := '';
+   stated := UpperCase(Trim(aStated));
+   if (not SharedLocations(SplitPOTAParkList(aParks), shared)) or
+      (Length(shared) = 0) then
+      begin
+      Result := stated;
+      Exit;
+      end;
+
+   if Length(shared) = 1 then
+      begin
+      Result := SubdivisionOf(shared[0]);
+      Exit;
+      end;
+
+   for i := 0 to High(shared) do
+      begin
+      if (stated <> '') and
+         (SubdivisionOf(shared[i]) = stated) then
+         begin
+         Result := stated;
+         Exit;
+         end;
+      end;
+end;
+
+function ParksWithLocation(const aParks, aState: string): string;
+var
+   parks: TPOTAParkArray;
+   places: TPOTAParkArray;
+   state: string;
+   reference: string;
+   i: integer;
+   k: integer;
+begin
+   Result := '';
+   state := UpperCase(Trim(aState));
+   parks := SplitPOTAParkList(aParks);
+   for i := 0 to High(parks) do
+      begin
+      reference := parks[i];
+      places := LocationsOfPark(parks[i]);
+      if (Length(places) > 1) and
+         (state <> '') then
+         begin
+         for k := 0 to High(places) do
+            begin
+            if SubdivisionOf(places[k]) = state then
+               begin
+               reference := parks[i] + '@' + places[k];
+               Break;
+               end;
+            end;
+         end;
+      if i > 0 then
+         begin
+         Result := Result + ',';
+         end;
+      Result := Result + reference;
+      end;
+end;
+
+end.

@@ -1,8 +1,17 @@
 # Bench queue — what is waiting for a real run
 
+## Added 2026-12-21 -- POTA: THE STATE YOU ARE IN, AND THE PARK COLUMN (issue 400; contest-factory, file-formats, lcl-ui)
+
+- [ ] **New Contest, POTA, Activator, US-4562**: "State you are in" offers CA, OR and WA, and OK waits. Add a California park: CA is filled in. Take both out and add a park in one state: it is filled in.
+- [ ] **ADIF of that log**: `MY_STATE CA`, `MY_POTA_REF US-4562@US-CA`, `MY_SIG_INFO US-4562`. Upload it to POTA: does the site take the `@` form, and does it still ask for the state?
+- [ ] **No park list**: ticking Activator asks once whether to download it. No: it never asks again. Yes: the names and states appear when the list arrives. A hunter's log and other contests never ask.
+- [ ] **The Park column**: a 4-fer is two lines at the default width. Drag the edge both ways: the lines follow. The newest contact stays wholly in view, and scrolling back stays where it is.
+- [ ] **Other contests**: the QTH column looks as it did.
+- [ ] **A hunter types `59 US-4562@US-CA`**: one contact; `POTA_REF` keeps the state and `SIG_INFO` does not.
+
 ## Added 2026-12-21 -- MAC: QUIT, CW ELEMENT LENGTH, SERIAL PORT NAMES (issues 498, 497; lcl-ui, cw-keying, serial-port-io)
 
-The macOS code has NOT been compiled: it needs a workflow run first.
+Compiled 2026-12-21 (run 50846091229). Apple Silicon passed every test; on the Intel build machine `TestADitIsOnTime` missed its 1 ms limit by 0.05 ms.
 
 - [ ] **Quit** with Cmd-Q, with TR4W > Quit, and from the Dock, a radio connected: TR4W asks as File > Exit does elsewhere; `tr4w.log` shows the ExitProgram lines and no `[CRASH]`; window places are kept. Then with Preferences open.
 - [ ] **CW TIMING LOG** at 8, 20 and 35 WPM, PARIS five times: mean element error under 1 ms at 35 WPM (it was about 6 ms). Listen for uneven elements while a contact is logged.
@@ -41,7 +50,7 @@ New Contest's `uParkListFrame` replaces the one-line Park box, in the left colum
 
 File > New Contest, POTA, tick Activator: `uParkListFrame` stands where the MY PARK box was. The dialog has been driven on the Windows test machine (`bench-parks-list`, 2026-12-20, English, 96 DPI). Linux, macOS, other languages and higher DPI have not been seen.
 
-- [ ] **Layout**: headings, the three-row list, the search box, the matches and the three-line status are all readable and none is cut. The CATEGORY rows follow with one empty row between (kept for "My state", issue 400), and OK is visible. Untick Activator: the window goes back to its height.
+- [ ] **Layout**: headings, the three-row list, the search box, the matches and the three-line status are all readable and none is cut. The CATEGORY rows follow with one empty row between ("State you are in", issue 400), and OK is visible. Untick Activator: the window goes back to its height.
 - [ ] **A short screen (1280x800 or less)**: the window stays on the screen and the matches list gets shorter instead.
 - [ ] **Search**: type `cumberland gap`, pick the row by double-click, then again with Down and Enter. Typing keeps up.
 - [ ] **Enter in the search box adds the park and does NOT create the contest.** Enter in the empty box presses OK.

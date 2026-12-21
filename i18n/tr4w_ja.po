@@ -16122,3 +16122,45 @@ msgstr "このログは開いている"
 #, fuzzy
 msgid "Move older contest logs"
 msgstr "古いコンテストログを移動する"
+
+#: uappstrings.slogcolumnpark
+#, fuzzy
+msgctxt "uappstrings.slogcolumnpark"
+msgid "Park"
+msgstr "公園"
+
+#: uappstrings.sparklistoffer
+#, fuzzy
+msgid ""
+"TR4W has no list of the POTA parks. With it you can search for a park by name, and TR4W knows which state each park is in.\n"
+"\n"
+"Download the list from pota.app now?"
+msgstr ""
+"POTA公園のリストがありません。リストがあると、公園を名前で検索でき、各公園がどの州にあるかがTR4Wにわかります。\n"
+"\n"
+"今すぐ pota.app からリストをダウンロードしますか?"
+
+#: uappstrings.sparkstatechoose
+#, fuzzy
+msgid "These parks are in more than one state. Choose the state you are in."
+msgstr "これらの公園は複数の州にまたがっています。現在いる州を選んでください。"
+
+#: uappstrings.sparkstatelabel
+#, fuzzy
+msgid "State you are in"
+msgstr "現在いる州"
+
+#: uappstrings.sparkstatenoneshared
+#, fuzzy
+msgid "The park list gives these parks no state in common, and you can be in only one. Check the parks, then enter the state you are in."
+msgstr "公園リストによると、これらの公園に共通の州はありません。いることができる州は1つだけです。公園を確認してから、現在いる州を入力してください。"
+
+#: uappstrings.sparkstaterefused
+#, fuzzy
+msgid "%s is not a US state or a Canadian province. Enter its two-letter code, e.g. GA or ON."
+msgstr "%s は米国の州でもカナダの州でもありません。2文字のコードを入力してください（例: GA、ON）。"
+
+#: uappstrings.sparkstatetype
+#, fuzzy
+msgid "Enter the state or province you are in: two letters, e.g. GA or ON."
+msgstr "現在いる州を2文字で入力してください（例: GA、ON）。"

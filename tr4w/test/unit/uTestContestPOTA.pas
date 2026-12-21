@@ -62,6 +62,7 @@ type
       procedure Test_POTAWorkedStationDXCCIsItsCallsigns;
       procedure Test_POTAMyDXCCAndStateComeFromMyPark;
       procedure Test_AnActivationFromSeveralParks;
+      procedure Test_TheStateOfAnActivation;
       procedure Test_POTAPrefixDXCC;
       procedure Test_TheBaseExchangeBlockIsTheSRXString;
       procedure Test_POTAImportsAParkOrAState;
@@ -85,6 +86,8 @@ uses
    uPOTAReference,
    uGridShape,
    uPOTAParks,
+   uPOTAActivation,
+   uQsoMyFacts,
    Classes,
    uTestContestObjects,
    (* IdentitiesToWalk, IsLegacyContest, HandleOf, ContestWho -- the two
@@ -135,11 +138,13 @@ begin
       csv.Add('"VE-0001","A Row Without An Entity","1","","","","",""');
       csv.Add('"US-0664","A Second Georgia Park","1","291","US-GA","33.1","-84.1","EM83ab"');
       csv.Add('"US-0700","A Florida Park","1","291","US-FL","28.0","-82.0","EL88aa"');
+      csv.Add('"US-4562","Pacific Crest Trail","1","291","US-CA,US-OR,US-WA","41.8","-121.8","CN91cx"');
+      csv.Add('"US-1100","A California Park","1","291","US-CA","37.0","-122.0","CM97aa"');
       csv.SaveToFile(path);
    finally
       csv.Free;
       end;
-   CheckEquals(9, LoadPOTAParks(path), 'the park fixture loads');
+   CheckEquals(11, LoadPOTAParks(path), 'the park fixture loads');
    DeleteFile(path);
 end;
 
@@ -157,6 +162,7 @@ begin
    Result.MyFOCNumber := '';
    Result.MyPostalCode := '';
    Result.MyPark := aPark;
+   Result.MyStatedState := '';
 end;
 
 function ExchangeBlock(const aMy: TMyStationExchange;
@@ -496,9 +502,11 @@ begin
                'USA and an unlisted Canadian park: two entities, neither tag');
    (* A PARK THE LIST DOES NOT HOLD: its prefix gives the DXCC when it agrees,
       the state is unknowable. *)
-   CheckEquals(Tags('US-0663,US-9999', 'US-0663,US-9999', '291', ''),
+   (* CHANGED AT ISSUE 400: this had no state. Both parks are where the
+      operator is, and he is in one state at a time. *)
+   CheckEquals(Tags('US-0663,US-9999', 'US-0663,US-9999', '291', 'GA'),
                Block('US-0663,US-9999'),
-               'one known park and one unlisted US park: DXCC 291, no state');
+               'one known park and one unlisted US park: the known one''s state');
    CheckEquals(Tags('US-9998,US-9999', 'US-9998,US-9999', '291', ''),
                Block('US-9998,US-9999'),
                'two unlisted US parks: DXCC 291, no state');
@@ -524,6 +532,108 @@ begin
    ApplyADIFFieldsToExchange(fields, qso, temps);
    CheckEquals('US-0663,US-0664', string(MyFactsFromADIF(temps).Park),
                'a multi-park MY_POTA_REF round-trips through the import');
+end;
+
+(* WHICH STATE THE ACTIVATION IS IN -- issue 400. MY_STATE and the location in
+  MY_POTA_REF are one answer: the state the parks share, or the one the
+  operator stated for this log. *)
+procedure TContestPOTATests.Test_TheStateOfAnActivation;
+var
+   states: TPOTAParkArray;
+   noneShared: boolean;
+   session: TMyStationExchange;
+   facts: TQsoMyFacts;
+   got: TMyStationExchange;
+   rec: ContestExchange;
+   fields: TADIFFieldList;
+   temps: TADIFRecordTemps;
+   qso: ContestExchange;
+
+   function Block(const aPark, aStated: string): string;
+   var
+      mine: TMyStationExchange;
+   begin
+      mine := MyPark(aPark);
+      mine.MyStatedState := aStated;
+      Result := ExchangeBlock(mine, POTAQso('CT', ''));
+   end;
+
+   function Tags(const aSigInfo, aRef, aDXCC, aState: string): string;
+   begin
+      Result := EmitADIFField('MY_SIG', 'POTA') +
+                EmitADIFField('MY_SIG_INFO', aSigInfo) +
+                EmitADIFField('MY_POTA_REF', aRef) +
+                EmitADIFField('MY_DXCC', aDXCC) +
+                EmitADIFField('MY_STATE', aState);
+   end;
+
+begin
+   BeginTest('Test_TheStateOfAnActivation');
+   LoadParkFixture;
+
+   CheckEquals(Ord(psqChoose), Ord(ParkStateQuestion('US-4562', states, noneShared)), 'three states');
+   CheckEquals(3, Length(states), 'all offered');
+   CheckEquals(Ord(psqKnown), Ord(ParkStateQuestion('US-4562,US-1100', states, noneShared)),
+               'the trail and a California park');
+   CheckEquals('CA', states[0], 'are in California');
+   CheckEquals(Ord(psqType), Ord(ParkStateQuestion('US-4562,US-0700', states, noneShared)),
+               'the trail and a Florida park');
+   CheckTrue(noneShared, 'have no state in common');
+   CheckEquals(Ord(psqType), Ord(ParkStateQuestion('US-9999', states, noneShared)), 'not in the list');
+   CheckFalse(noneShared, 'which is not the same thing');
+   CheckEquals(Ord(psqNone), Ord(ParkStateQuestion('GB-0349', states, noneShared)), 'England');
+   CheckEquals(Ord(psqNone), Ord(ParkStateQuestion('', states, noneShared)), 'no park');
+
+   (* NY4I's own example. *)
+   CheckEquals(Tags('US-4562', 'US-4562@US-CA', '291', 'CA'), Block('US-4562', 'CA'),
+               'the trail, in California');
+   CheckEquals(Tags('US-4562,US-1100', 'US-4562@US-CA,US-1100', '291', 'CA'),
+               Block('US-4562,US-1100', ''),
+               'California is the only one possible; the one-state park is plain');
+   CheckEquals(Tags('US-4562,US-1100', 'US-4562@US-CA,US-1100', '291', 'CA'),
+               Block('US-4562,US-1100', 'FL'), 'whatever was stated');
+   CheckEquals(Tags('US-4562', 'US-4562', '291', ''), Block('US-4562', ''),
+               'nobody was asked: neither is written');
+   CheckEquals(Tags('US-4562', 'US-4562', '291', ''), Block('US-4562', 'FL'),
+               'the trail is not in Florida');
+   CheckEquals(Tags('US-9999', 'US-9999', '291', 'GA'), Block('US-9999', 'ga'),
+               'an unlisted park, and the state given for it');
+   CheckEquals(Tags('US-0663,US-0700', 'US-0663,US-0700', '291', 'GA'),
+               Block('US-0663,US-0700', 'GA'), 'no shared state: the one given');
+
+   (* THE STATION'S USUAL STATE IS NOT A STATEMENT. A log made before issue 400
+      recorded it with every QSO. *)
+   session := MyPark('US-4562');
+   facts := NotCapturedMyFacts;
+   facts.Source := mfsLogged;
+   facts.Park := 'US-4562';
+   facts.State := 'OR';
+   got := MyStationExchangeOfQSO(session, facts, False, szkCQZone);
+   CheckEquals('', got.MyStatedState, 'an old log: nobody stated Oregon');
+   session.MyStatedState := 'WA';
+   got := MyStationExchangeOfQSO(session, facts, False, szkCQZone);
+   CheckEquals('OR', got.MyStatedState, 'the QSO keeps the state it was made in');
+   session.MyStatedState := '';
+   facts.Source := mfsImported;
+   got := MyStationExchangeOfQSO(session, facts, False, szkCQZone);
+   CheckEquals('OR', got.MyStatedState, 'an imported QSO''s is its file''s');
+
+   (* AND THE GENERIC EXPORT DOES NOT ADD IT where POTA wrote none. *)
+   rec := POTAQso('CT', '');
+   facts.Source := mfsLogged;
+   facts.State := 'FL';
+   facts.Country := 'K';
+   CheckEquals(0, Pos('<MY_STATE', EmitADIFMyStationFields(rec, facts, Block('US-4562', ''))),
+               'the station''s usual state is not written for POTA');
+
+   (* OUR OWN FILE READ BACK. *)
+   InitContestExchangeForParse(qso);
+   ParseADIFFieldsList('<CALL:4>W1AW <MY_SIG:4>POTA <MY_POTA_REF:21>US-4562@US-CA,US-1100 <EOR>',
+                       fields);
+   ApplyADIFFieldsToExchange(fields, qso, temps);
+   facts := MyFactsFromADIF(temps);
+   CheckEquals('US-4562,US-1100', string(facts.Park), 'the parks');
+   CheckEquals('CA', string(facts.State), 'and the state');
 end;
 
 (* THE PREFIX TABLE, EVERY ROW (numbers checked against the park list's
@@ -718,6 +828,7 @@ begin
    Test_POTAWorkedStationDXCCIsItsCallsigns;
    Test_POTAMyDXCCAndStateComeFromMyPark;
    Test_AnActivationFromSeveralParks;
+   Test_TheStateOfAnActivation;
    Test_POTAPrefixDXCC;
    Test_TheBaseExchangeBlockIsTheSRXString;
    Test_POTAImportsAParkOrAState;

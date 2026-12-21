@@ -137,6 +137,8 @@ uses
   uDXCCEntities in 'src\uDXCCEntities.pas',
   uInputQuery in 'src\uInputQuery.pas',
   uPOTAParkChoice in 'src\uPOTAParkChoice.pas',
+  uPOTAActivation in 'src\uPOTAActivation.pas',
+  uPOTAListOffer in 'src\uPOTAListOffer.pas',
   uReceivedParks in 'src\uReceivedParks.pas',
   uParkListFrame in 'src\ui\lcl\uParkListFrame.pas' {fraParkList: TFrame},
   uNewContestForm in 'src\ui\lcl\uNewContestForm.pas' {frmNewContest},

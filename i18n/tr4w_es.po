@@ -15171,3 +15171,45 @@ msgstr "este registro está abierto"
 #, fuzzy
 msgid "Move older contest logs"
 msgstr "Mover registros de concursos más antiguos"
+
+#: uappstrings.slogcolumnpark
+#, fuzzy
+msgctxt "uappstrings.slogcolumnpark"
+msgid "Park"
+msgstr "Parque"
+
+#: uappstrings.sparklistoffer
+#, fuzzy
+msgid ""
+"TR4W has no list of the POTA parks. With it you can search for a park by name, and TR4W knows which state each park is in.\n"
+"\n"
+"Download the list from pota.app now?"
+msgstr ""
+"TR4W no tiene la lista de los parques POTA. Con ella puede buscar un parque por su nombre, y TR4W sabe en qué estado está cada parque.\n"
+"\n"
+"¿Descargar ahora la lista de pota.app?"
+
+#: uappstrings.sparkstatechoose
+#, fuzzy
+msgid "These parks are in more than one state. Choose the state you are in."
+msgstr "Estos parques están en más de un estado. Elija el estado en el que está."
+
+#: uappstrings.sparkstatelabel
+#, fuzzy
+msgid "State you are in"
+msgstr "Estado en el que está"
+
+#: uappstrings.sparkstatenoneshared
+#, fuzzy
+msgid "The park list gives these parks no state in common, and you can be in only one. Check the parks, then enter the state you are in."
+msgstr "Según la lista, estos parques no tienen ningún estado en común, y usted solo puede estar en uno. Compruebe los parques y luego introduzca el estado en el que está."
+
+#: uappstrings.sparkstaterefused
+#, fuzzy
+msgid "%s is not a US state or a Canadian province. Enter its two-letter code, e.g. GA or ON."
+msgstr "%s no es un estado de EE. UU. ni una provincia canadiense. Introduzca el código de dos letras, p. ej. GA u ON."
+
+#: uappstrings.sparkstatetype
+#, fuzzy
+msgid "Enter the state or province you are in: two letters, e.g. GA or ON."
+msgstr "Introduzca el estado o la provincia en la que está: dos letras, p. ej. GA u ON."

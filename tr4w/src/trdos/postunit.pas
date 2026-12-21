@@ -2600,6 +2600,12 @@ begin
    Result.MyPowerClass := Settings.My.ResolvedPowerClass;
    (* Only a number stated for THIS contest -- see SessionMemberNoSent. *)
    Result.MyMemberNo   := SessionMemberNoSent;
+   (* Only a state stated for THIS log -- see TMyStationExchange. *)
+   Result.MyStatedState := '';
+   if Settings.My.HasContestOverride(sfState) then
+      begin
+      Result.MyStatedState := Settings.My.ResolvedState;
+      end;
 end;
 
 (* THE EXCHANGE THE OPERATOR IS ABOUT TO SEND, as the main window shows it

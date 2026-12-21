@@ -15356,3 +15356,45 @@ msgstr "Αυτό το ημερολόγιο είναι ανοιχτό"
 #, fuzzy
 msgid "Move older contest logs"
 msgstr "Μετακίνηση παλαιότερων αρχείων καταγραφής διαγωνισμών"
+
+#: uappstrings.slogcolumnpark
+#, fuzzy
+msgctxt "uappstrings.slogcolumnpark"
+msgid "Park"
+msgstr "Πάρκο"
+
+#: uappstrings.sparklistoffer
+#, fuzzy
+msgid ""
+"TR4W has no list of the POTA parks. With it you can search for a park by name, and TR4W knows which state each park is in.\n"
+"\n"
+"Download the list from pota.app now?"
+msgstr ""
+"Το TR4W δεν έχει λίστα των πάρκων POTA. Με αυτή μπορείτε να αναζητάτε πάρκο με το όνομά του, και το TR4W γνωρίζει σε ποια πολιτεία είναι κάθε πάρκο.\n"
+"\n"
+"Λήψη της λίστας από το pota.app τώρα;"
+
+#: uappstrings.sparkstatechoose
+#, fuzzy
+msgid "These parks are in more than one state. Choose the state you are in."
+msgstr "Αυτά τα πάρκα είναι σε περισσότερες από μία πολιτείες. Επιλέξτε την πολιτεία όπου βρίσκεστε."
+
+#: uappstrings.sparkstatelabel
+#, fuzzy
+msgid "State you are in"
+msgstr "Πολιτεία όπου βρίσκεστε"
+
+#: uappstrings.sparkstatenoneshared
+#, fuzzy
+msgid "The park list gives these parks no state in common, and you can be in only one. Check the parks, then enter the state you are in."
+msgstr "Σύμφωνα με τη λίστα, αυτά τα πάρκα δεν έχουν κοινή πολιτεία, και μπορείτε να είστε μόνο σε μία. Ελέγξτε τα πάρκα και μετά πληκτρολογήστε την πολιτεία όπου βρίσκεστε."
+
+#: uappstrings.sparkstaterefused
+#, fuzzy
+msgid "%s is not a US state or a Canadian province. Enter its two-letter code, e.g. GA or ON."
+msgstr "Το %s δεν είναι πολιτεία των ΗΠΑ ή επαρχία του Καναδά. Πληκτρολογήστε τον κωδικό δύο γραμμάτων, π.χ. GA ή ON."
+
+#: uappstrings.sparkstatetype
+#, fuzzy
+msgid "Enter the state or province you are in: two letters, e.g. GA or ON."
+msgstr "Πληκτρολογήστε την πολιτεία ή την επαρχία όπου βρίσκεστε: δύο γράμματα, π.χ. GA ή ON."

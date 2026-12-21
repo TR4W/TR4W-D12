@@ -132,6 +132,11 @@ type
          second DXCC beside the one this class writes. A hunter's grid-derived
          state is written there, after its DXCC. *)
       function ADIFWorkedStationState(const aQso: ContestExchange): string; override;
+      (* POTA WRITES ITS OWN MY_STATE in EmitADIFExchangeFields, or leaves it
+         out because it cannot be told. False for every value, so that uADIF
+         does not add the station's usual state where this class wrote none
+         (issue 400). *)
+      function MyStateIsASubdivision(const aMyState: string): boolean; override;
       (* ADIF IMPORT. *)
       procedure ApplyADIFImport(const aTemps: TADIFRecordTemps;
                                 const aSession: TADIFImportSession;
@@ -158,6 +163,10 @@ type
       (* THE LOG GRID'S COLUMNS -- see TContestBase.LogColumns
          (2026-12-15). *)
       function LogColumns: TLogColumnSet; override;
+      (* THE QTH COLUMN HOLDS THE PARKS WORKED: headed so, two to a line -- see
+         TContestBase.QTHColumnItemsPerLine (2026-12-21). *)
+      function GetQTHColumnHeading: string; override;
+      function GetQTHColumnItemsPerLine: integer; override;
       (* EDIT QSO'S CONTEST SPECIFIC BOXES -- see TContestBase.ContestSpecificValues. *)
       function ContestSpecificValues: TContestSpecificValues; override;
       (* THE NEW CONTEST DIALOG'S CATEGORY-MODE -- see
@@ -185,62 +194,44 @@ uses
    uAppStrings,
    (* Where OUR park is: the downloaded park list's entity and subdivision. *)
    uPOTAParks,
+   (* Which state the activation is in: ActivationState, ParksWithLocation,
+      ParkStateQuestion (issue 400). *)
+   uPOTAActivation,
    Log4D;
 
 var
    logger: TLogLogger;
-   (* The last park / CTY entity reported as unknown, so a log of a thousand
+   (* The last MY PARK reported as unknown, so a log of a thousand
       QSOs says it once and not a thousand times. *)
    lastUnlocatedPark: string;
 
-(* THE ONE SUBDIVISION A PARK'S locationDesc NAMES -- 'US-ME' is 'ME',
-   'CA-BC' is 'BC'. A park that spans several ('US-DC,US-MD,US-WV') names no
-   one state the activator is in, so it answers '' and the caller writes no
-   MY_STATE; it does not pick the first. *)
-function SoleSubdivision(const aLocations: string): string;
-var
-   dash: integer;
-begin
-   Result := '';
-   if (aLocations = '') or (Pos(',', aLocations) > 0) then
-      begin
-      Exit;
-      end;
+(* OUR OWN DXCC AND STATE, FROM OUR PARKS -- Q62 (NY4I, 2026-10-17: "when they
+   set up and select their park ... we should see they are in Canada") and
+   issue 400.
 
-   dash := Pos('-', aLocations);
-   if dash > 0 then
-      begin
-      Result := UpperCase(Trim(Copy(aLocations, dash + 1, MaxInt)));
-      end;
-end;
+   MY_DXCC: each park's entity is the park list's own entityId (US-0002 is
+   Alaska, 6) and, for a park the list does not hold, the one its prefix names
+   (uPOTAReference.POTAPrefixDXCC, 0 when that names several or none). Written
+   when every park names the SAME entity: "if ambiguous, don't" (NY4I,
+   2026-12-02).
 
-(* OUR OWN DXCC AND STATE, FROM OUR PARK -- Q62, NY4I 2026-10-17: "when they
-   set up and select their park ... we should see they are in Canada".
-   MY_DXCC is the park's entityId in POTA's park list (the list's own column,
-   not the reference's two letters: US-0002 is Alaska, 6). MY_STATE is the
-   park's subdivision when the park names exactly one AND ADIF has a Primary
-   Administrative Subdivision of that code for that DXCC entity (the US, Alaska,
-   Hawaii and Canada); otherwise MY_DXCC is written alone. For SEVERAL parks
-   (issue 397) see the note in the body: written only where the parks agree.
+   MY_STATE: uPOTAActivation.ActivationState -- the one state the parks share,
+   else the one the operator stated for this log. Written only when ADIF has a
+   Primary Administrative Subdivision of that code for that entity (the US,
+   Alaska, Hawaii and Canada). aState is that answer, '' when there is none.
 
-   A park the list does not hold -- or no list at all -- gets its DXCC from
-   its reference's prefix where that names one entity (uPOTAReference.
-   POTAPrefixDXCC) and NO state, and says so once in the log; a prefix that
-   names no one entity writes neither tag. EnsurePOTAParksLoaded reads the
-   CSV on first need, because a headless /EXPORT never starts the startup
-   load. *)
-function MyStationLocationFields(const aMyPark: string): string;
+   Whatever could not be told is said once in the log, not once per QSO. *)
+function MyStationLocationFields(const aMyPark, aState: string): string;
 var
    parks: TPOTAParkArray;
    i: integer;
    dxcc: integer;
    firstDXCC: integer;
    locations: string;
-   state: string;
-   commonState: string;
    dxccKnown: boolean;
-   stateKnown: boolean;
    unlisted: string;
+   states: TPOTAParkArray;
+   noSharedState: boolean;
 begin
    Result := '';
    unlisted := '';
@@ -250,32 +241,13 @@ begin
       Exit;
       end;
 
-   EnsurePOTAParksLoaded;
-
-   (* WHAT IS KNOWN IS WRITTEN, WHAT IS AMBIGUOUS IS NOT (NY4I, 2026-12-02).
-     MY_DXCC: each reference's entity is the park list's own (US-0002 is
-     Alaska) and, for a park the list does not hold, the one its PREFIX names
-     (POTAPrefixDXCC; 0 for a prefix that names several or none). It is
-     written when every reference names the SAME entity; two entities, or one
-     reference with none, write no MY_DXCC. MY_STATE: only when EVERY park is
-     in the list, each names exactly one subdivision and it is the same one
-     (an unlisted park's state is unknowable from its reference, and an
-     activation across a state line has no one state). *)
    firstDXCC := 0;
-   commonState := '';
    dxccKnown := True;
-   stateKnown := True;
    for i := 0 to High(parks) do
       begin
-      if GetPOTAParkEntity(parks[i], dxcc, locations) then
-         begin
-         state := SoleSubdivision(locations);
-         end
-      else
+      if not GetPOTAParkEntity(parks[i], dxcc, locations) then
          begin
          dxcc := POTAPrefixDXCC(parks[i]);
-         state := '';
-         stateKnown := False;
          if unlisted <> '' then
             begin
             unlisted := unlisted + ',';
@@ -283,58 +255,44 @@ begin
          unlisted := unlisted + parks[i];
          end;
 
-      if dxcc <= 0 then
-         begin
-         dxccKnown := False;
-         end;
       if i = 0 then
          begin
          firstDXCC := dxcc;
-         commonState := state;
-         end
-      else
+         end;
+      if (dxcc <= 0) or (dxcc <> firstDXCC) then
          begin
-         if dxcc <> firstDXCC then
-            begin
-            dxccKnown := False;
-            end;
-         if state <> commonState then
-            begin
-            commonState := '';
-            end;
+         dxccKnown := False;
          end;
       end;
 
    if dxccKnown then
       begin
       Result := EmitADIFField('MY_DXCC', IntToStr(firstDXCC));
-      if stateKnown and
-         (commonState <> '')   and
-         IsADIFPrimarySubdivisionOfDXCC(firstDXCC, commonState) then
+      if (aState <> '') and
+         IsADIFPrimarySubdivisionOfDXCC(firstDXCC, aState) then
          begin
-         Result := Result + EmitADIFField('MY_STATE', commonState);
+         Result := Result + EmitADIFField('MY_STATE', aState);
          end;
       end;
 
-   (* SAID AFTER THE OUTCOME IS KNOWN, so it states what was written, and
-      once per MY PARK text, not once per QSO. *)
-   if (unlisted <> '') and (aMyPark <> lastUnlocatedPark) then
+   if aMyPark = lastUnlocatedPark then
+      begin
+      Exit;
+      end;
+   if (aState = '') and
+      (ParkStateQuestion(aMyPark, states, noSharedState) <> psqNone) then
       begin
       lastUnlocatedPark := aMyPark;
-      if Result = '' then
-         begin
-         logger.Warn(Format(
-            'POTA ADIF: park(s) %s not in the park list; no one entity can ' +
-            'be named, so MY_DXCC and MY_STATE are left out. Download the ' +
-            'park list (Help menu).', [unlisted]));
-         end
-      else
-         begin
-         logger.Warn(Format(
-            'POTA ADIF: park(s) %s not in the park list. Written: %s. ' +
-            'MY_STATE is left out when a park is unlisted. Download the park ' +
-            'list (Help menu).', [unlisted, Trim(Result)]));
-         end;
+      logger.Warn(Format(
+         'POTA ADIF: no state is known for park(s) %s, so MY_STATE is left ' +
+         'out. State it for this log: MY STATE.', [aMyPark]));
+      end;
+   if unlisted <> '' then
+      begin
+      lastUnlocatedPark := aMyPark;
+      logger.Warn(Format(
+         'POTA ADIF: park(s) %s not in the park list. Written: %s. Download ' +
+         'the park list (Help menu).', [unlisted, Trim(Result)]));
       end;
 end;
 
@@ -513,20 +471,28 @@ end;
 function TContestPOTA.EmitADIFExchangeFields(const aMy: TMyStationExchange;
                                              const aQso: ContestExchange;
                                              aExchangeCarriesRST: boolean): string;
+var
+   myState: string;
 begin
+   (* On first need: a headless /EXPORT never starts the startup load. *)
+   EnsurePOTAParksLoaded;
+   myState := ActivationState(aMy.MyPark, aMy.MyStatedState);
    Result := EmitADIFField('MY_SIG', 'POTA');
    Result := Result + EmitADIFField('MY_SIG_INFO', aMy.MyPark);
    (* MY_POTA_REF IS A POTA REFERENCE LIST (IsPOTAParkList): a park that is
      not one stays in MY_SIG_INFO, which takes any text, and is not written
      here. *)
    (* SEVERAL PARKS (issue 397): ADIF's POTARefList, comma-delimited, no
-     spaces -- 'US-1234,US-9876'. A single park is written as it always was. *)
+     spaces -- 'US-1234,US-9876'.
+     A PARK IN SEVERAL STATES SAYS WHICH ONE WE ARE IN (issue 400):
+     'US-4562@US-CA', the same state MY_STATE gives below. MY_SIG_INFO above
+     keeps the plain references. *)
    if IsPOTAParkList(aMy.MyPark) then
       begin
       Result := Result + EmitADIFField('MY_POTA_REF',
-                                       NormalizedPOTAParkList(aMy.MyPark));
+                                       ParksWithLocation(aMy.MyPark, myState));
       end;
-   Result := Result + MyStationLocationFields(aMy.MyPark);
+   Result := Result + MyStationLocationFields(aMy.MyPark, myState);
    Result := Result + EmitADIFField('SRX_STRING',
       FormatADIFReceivedExchange(aQso, aExchangeCarriesRST));
    Result := Result + EmitADIFField('DXCC', ADIFWorkedStationDXCC(aQso));
@@ -563,7 +529,8 @@ begin
 end;
 
 (* THE PARKS WORKED, IN ALL THREE TAGS ADIF HAS FOR THEM -- SIG, SIG_INFO and
-   POTA_REF, whose type is a comma-separated list (POTARefList). PostUnit's
+   POTA_REF, whose type is a comma-separated list (POTARefList) and which
+   alone may carry a location ('US-4562@US-CA', issue 400). PostUnit's
    location `case` named POTA for this; a QTH that is not a park writes nothing
    here, as the arm did. *)
 function TContestPOTA.EmitADIFContestFields(const aQso: ContestExchange): string;
@@ -575,7 +542,7 @@ begin
    if parks <> '' then
       begin
       Result := EmitADIFField('SIG', 'POTA');
-      Result := Result + EmitADIFField('SIG_INFO', parks);
+      Result := Result + EmitADIFField('SIG_INFO', ParksWithoutLocation(parks));
       Result := Result + EmitADIFField('POTA_REF', parks);
       end;
 end;
@@ -597,7 +564,7 @@ begin
       begin
       if not SetReceivedParks(aExch, parkRef) then
          begin
-         SetReceivedParks(aExch, SplitPOTAParkList(parkRef)[0]);
+         SetReceivedParks(aExch, SplitPOTAReferenceList(parkRef)[0]);
          logger.Error(Format('POTA ADIF import: %s names more parks than one ' +
             'contact holds. Only the first was kept, of: %s',
             [string(aExch.Callsign), parkRef]));
@@ -645,6 +612,9 @@ procedure TContestPOTA.DescribeNewContestPrompts(aPrompts: TNewContestPrompts);
 begin
    aPrompts.OfferIAmInCaption('Activator');
    aPrompts.AskParkListWhenInside(SParkListPrompt);
+   (* WHICH STATE, when the parks do not say (issue 400). It is this log's MY
+      STATE only; the station's usual state is not touched. *)
+   aPrompts.AskParkStateWhenInside(SParkStateType, SParkStateLabel);
 end;
 
 (* A PARK VALUE THAT IS NOT ONE IS NOT QUEUED (issue 398). The park list can
@@ -659,6 +629,17 @@ begin
       begin
       Result := SStationFieldPark;
       end;
+   if (aField = ncfMyState) and
+      (not LooksLikeAState(UpperCase(aValue))) then
+      begin
+      Result := UnicodeFormat(SParkStateRefused, [aValue]);
+      end;
+end;
+
+(* POTA DECIDES MY_STATE ITSELF -- see the declaration (issue 400). *)
+function TContestPOTA.MyStateIsASubdivision(const aMyState: string): boolean;
+begin
+   Result := False;
 end;
 
 (* THE RECEIVED EXCHANGE MAY BE BLANK, at every station -- M11 S7,
@@ -682,6 +663,16 @@ end;
 function TContestPOTA.LogColumns: TLogColumnSet;
 begin
    Result := LOG_COLUMNS_ALWAYS_SHOWN + [logColQTH];
+end;
+
+function TContestPOTA.GetQTHColumnHeading: string;
+begin
+   Result := SLogColumnPark;
+end;
+
+function TContestPOTA.GetQTHColumnItemsPerLine: integer;
+begin
+   Result := 2;
 end;
 
 (* EDIT QSO'S CONTEST SPECIFIC BOXES -- see

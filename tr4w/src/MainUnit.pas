@@ -996,7 +996,7 @@ uses
   // Country9,
   FCONTEST,
   uPOTAParks,
-  uPOTAReference,   (* NormalizePOTAPark *)
+  uPOTAReference,   (* NormalizePOTAReference, POTAParkOfReference *)
   uReceivedParks,   (* ReceivedQTHText -- the log grid's QTH column *)
   uPendingCounties,
   uCTYUpdate,
@@ -5116,7 +5116,8 @@ begin
      while TempString <> '' do
         begin
         TestString := RemoveFirstString(TempString);
-        TestString := NormalizePOTAPark(TestString, Settings.My.ResolvedPark);
+        TestString := POTAParkOfReference(
+                         NormalizePOTAReference(TestString, Settings.My.ResolvedPark));
         if TestString <> '' then
            begin
            if GetPOTAParkName(TestString) <> '' then

@@ -282,6 +282,7 @@ uses
      of its interface, this unit names only that function. *)
   uContestBase,
   uContestFactory,
+  uContestRegistry,          (* ContestIdentity -- does this contest have parks *)
   uCFG,
   uCRC32,
   uAltP,
@@ -512,6 +513,7 @@ uses
   uMakeHelpFile,
   uLogConfig,
   uPOTAParks,
+  uPOTAListOffer,
   uPendingCounties,
   uCTYUpdate,
   uCallbookBase,
@@ -982,6 +984,12 @@ begin
       end;
    ReportStartupWarning(UnicodeFormat(SSettingsNotSaved, [aFileName, aReason]));
    Result := True;
+end;
+
+(* uPOTAListOffer's question (issue 400). *)
+function AskAboutParkListDownload: boolean;
+begin
+   Result := YesOrNo(SParkListOffer) = IDYES;
 end;
 
 (* A READ-ONLY settings\tr4w.json IS SAID AT THE START (NY4I, 2026-12-10), while
@@ -1923,6 +1931,7 @@ begin
    (* A SETTINGS SAVE THE DISK REFUSES IS TOLD TO THE OPERATOR, not raised
      into the LCL's "risk data corruption" dialog. See uTR4WConfigFile. *)
    SetConfigWriteNotice(ConfigWriteNoticeToOperator);
+   AskToDownloadParkList := AskAboutParkListDownload;
 
    { /IMPORTLOG -- AS EARLY AS IT CAN REPORT, AND NO EARLIER.
 
@@ -3282,6 +3291,16 @@ begin
         MarkGridPromptShown;   // BEFORE the modal: a crash mid-prompt must not re-arm it
         SetCommand('MY GRID');
         end;
+     end;
+
+  (* AN ACTIVATOR WITH NO PARK LIST -- issue 400. MY PARK is what makes the log
+    an activation; New Contest asks the same question when its Activator box is
+    ticked, and whichever comes first is the only one. *)
+  if (not tSilentExport)                         and
+     ContestIdentity(Contest).OffersParkTools    and
+     (Trim(Settings.My.ResolvedPark) <> '') then
+     begin
+     OfferParkListDownloadOnce;
      end;
 
   (* IS THIS CONTEST READY -- asked once, here, for the reason the MY GRID

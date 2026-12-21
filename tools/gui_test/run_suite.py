@@ -102,6 +102,8 @@ CASES = {
    # Needs C:\\TR4W-Test\\readiness\\pota_parks.csv on the guest, so opt-in.
    "parks-list": "bench-parks-list",
    "parks-create": "bench-parks-create",
+   # Issue 400: a park in several states asks the state; the Park column.
+   "parks-state": "bench-parks-state",
    "parks-nolist": "bench-parks-nolist",
    "parks-prefill": "bench-parks-prefill",
    # MY PARK in Preferences > Station is the same list (bench_prefs_parks.py),
@@ -171,7 +173,7 @@ INSTALL_DATA_CASES = {"wizard-switch", "wizard-preserve", "wizard-partial", "ins
 NO_DATABASE_CASES = {"wizard-switch", "wizard-preserve", "wizard-partial", "release-ui", "allja",
    "mcdok-a", "mcdok-b", "mcdok-c", "mcdok-d", "mcdok-pcc-a", "mcdok-pcc-c", "mcd-prefill",
    "arrl10-a", "arrl10-b", "arrl10-c", "arrl10-d", "backup-mult-slides", "edit-qso-475",
-   "parks-list", "parks-create", "parks-nolist", "parks-prefill"}
+   "parks-list", "parks-create", "parks-state", "parks-nolist", "parks-prefill"}
 # No contest log, settings from --k4-settings (a K4 at 127.0.0.1, the simulator).
 SIM_K4_CASES = {"arrl10-k4cq", "arrl10-k4sp", "arrl10-k4b", "arrl10-k4c"}
 # Installed parts deliberately left out, so the startup install check
@@ -195,7 +197,7 @@ K4_SETTINGS = "tr4w-k4.json"
 OPT_IN_CASES = {"wizard-download", "wizard-callbook", "wizard-keyer", "wizard-extras-secret",
    "enter-k4-cq", "enter-k4-sp", "enter-k4-escape", "enter-k4-autosend", "enter-k4-txon",
    "backup-mult-slides",
-   "parks-list", "parks-create", "parks-nolist", "parks-prefill", "special-light", "special-dark", "special-leftover",
+   "parks-list", "parks-create", "parks-state", "parks-nolist", "parks-prefill", "special-light", "special-dark", "special-leftover",
    "special-follow", "station-names", "myparks-look", "myparks-edit", "myparks-stored", "myparks-nolist"}
 # The public cluster list the DX cluster pickers read. On Windows it is found
 # in the WORKING folder (DataFilePath), the shipped tier CTY.DAT and dom come

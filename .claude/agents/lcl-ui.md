@@ -143,14 +143,23 @@ and the "I am in" box is `uNewContest.RenderPrompt`.
   `HasUnsavedWork` (edits, a typed special call, a typed park). **The special
   calls list follows `uSpecialCallStatus.AddSpecialCallsObserver`**, taken off
   in the destructor. `uTestPrefsParks`.
+- **The log's QTH column wraps where the contest says it holds a list**
+  (issue 400: `QTHColumnItemsPerLine`, POTA alone; heading `QTHColumnHeading`).
+  Rows then differ in height, so `TLogGrid` reads EVERY record before it
+  scrolls (512 to a fetch; the last rows only for a logged QSO): a height
+  corrected later would move the bottom `ScrollToEnd` aimed at.
+  `DefaultRowHeight` is redeclared there because the LCL's setter resets every
+  row height. `uTestLogGridWrap`.
 - **An activator's parks are `uParkListFrame.TfraParkList`** (issue 398,
   2026-12-20; seen on Windows only), the tree's first `TFrame`, made in code
   in `BuildRows` before the form scales. A contest asks for it with
   `AskParkListWhenInside` (`nitParkList`), never by name; the frame stands in
   for that row, `RowText` answers the comma list, and `ParkListShown` gives
   its `ChosenParks`. `FitComment` is still the only routine that places rows:
-  the row after the list goes directly under it (kept for "My state", issue
-  400) and the form's extra height is `FParksGrow`. Rules are
+  the row after the list goes directly under it and is the parks' state
+  (issue 400: `AskParkStateWhenInside`, `nitParkState`; `uNewContest.
+  ShowParkState` makes it a list, a box or hidden as the parks change, and a
+  hidden one asks nothing), and the form's extra height is `FParksGrow`. Rules are
   `uPOTAParkChoice` (a leaf); the search is `uPOTAParks.TPOTAParkSearch`,
   about 11 ms over 106,000 parks, so it runs on every keystroke. **At start-up
   the dialog runs before the park list is read**, so the frame requests it and

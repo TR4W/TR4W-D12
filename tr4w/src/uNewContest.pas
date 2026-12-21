@@ -158,6 +158,10 @@ procedure DetachNewContestForm;
   stands for and the value it holds. *)
 procedure QueueNewContestRows;
 
+(* THE COMMAND ROW aRow IS QUEUED AS, which its label does not say: the row
+  labeled "State you are in" is MY STATE. For a test. *)
+function QueuedCommandOfRow(aRow: integer): string;
+
 (* tr4w.exe /NEWCONTESTPROMPTS <out-file> -- WHAT NEW CONTEST ASKS, FOR EVERY
   CONTEST, one line each:
 
@@ -200,6 +204,9 @@ uses
   uContestRegistry,
   uAppStrings,         // SNewContestHostArea* -- issue 217
   uDomFileKeys,        // DOM_EXTENSION -- the county file's name, as set-up builds it
+  uPOTAReference,      (* TPOTAParkArray *)
+  uPOTAActivation,     (* ParkStateQuestion -- the state of the parks (issue 400) *)
+  uPOTAListOffer,      (* OfferParkListDownloadOnce *)
   uNewContestHostArea, // THostAreaPlaces, HostAreaOutsideRefusal -- issue 217
   uNewContestHome,     (* HomeHoldsCall, IAmInVerdict -- issue 167 *)
   uCTYDAT,             (* ctyLocateCall, ctyLoadInCountryFile -- issue 167 *)
@@ -285,6 +292,19 @@ var
   HostAreaPlaces                        : THostAreaPlaces = nil;
   (* Where the county file is read from -- see AttachNewContestForm. *)
   NewContestDomDir                      : string = '';
+  (* THE STATE ROW OF A PARK ACTIVATION -- issue 400. It follows the parks:
+    shown as a list, as a box, or not at all (ShowParkState). 0 while the
+    contest asks for none.
+      ParkStateAsked   what it was last set up for, so a change that leaves the
+                       question as it was does not clear the answer
+      ParkStatePrompt  the contest's text for typing it
+      ParkStateLabel   the row's label *)
+  ParkStateRow                          : integer = 0;
+  ParkStateAsked                        : string = '';
+  ParkStatePrompt                       : string = '';
+  ParkStateLabel                        : string = '';
+  ParkStateQuestionNow                  : TParkStateQuestion = psqNone;
+  ParksShareNoState                     : boolean = False;
   (* THE REGION OF THE CHOSEN CONTEST'S "I AM IN" BOX, as its prompts named
     it (npkIAmIn); '' when it offers none -- issue 167. The box's own caption
     carries the accelerator, so the confirmation names the region. *)
@@ -325,6 +345,120 @@ begin
    IAmInCaption := '';
 end;
 
+(* THE STATE ROW, SET FOR THE PARKS CHOSEN SO FAR -- issue 400. Called when the
+  row is asked for and again whenever a park is added or removed, or the park
+  list arrives.
+
+  THE KEYBOARD STAYS WHERE IT IS: the operator is choosing parks, and may have
+  more to add. A state already given is kept when it is still possible. *)
+procedure ShowParkState;
+var
+   states: TPOTAParkArray;
+   choices: TStringList;
+   parks: string;
+   asked: string;
+   given: string;
+   hadKeepFocus: boolean;
+   i: integer;
+begin
+   if (ParkStateRow = 0) or
+      (frmNewContest.ParkListShown = nil) then
+      begin
+      Exit;
+      end;
+
+   parks := frmNewContest.ParkListShown.ParkList;
+   ParkStateQuestionNow := ParkStateQuestion(parks, states, ParksShareNoState);
+   asked := IntToStr(Ord(ParkStateQuestionNow)) + ':';
+   for i := 0 to High(states) do
+      begin
+      asked := asked + states[i] + ',';
+      end;
+   if asked = ParkStateAsked then
+      begin
+      Exit;
+      end;
+   (* FIRST: filling the row raises the change event that calls this. *)
+   ParkStateAsked := asked;
+   given := frmNewContest.RowText(ParkStateRow);
+
+   hadKeepFocus := frmNewContest.KeepFocus;
+   frmNewContest.KeepFocus := True;
+   try
+      case ParkStateQuestionNow of
+         psqNone:
+            begin
+            frmNewContest.HideRow(ParkStateRow);
+            end;
+         psqKnown,
+         psqChoose:
+            begin
+            choices := TStringList.Create;
+            try
+               for i := 0 to High(states) do
+                  begin
+                  choices.Add(UTF8Encode(states[i]));
+                  end;
+               frmNewContest.ShowRowPick(ParkStateRow, ParkStateLabel, choices, choices);
+            finally
+               choices.Free;
+            end;
+            if ParkStateQuestionNow = psqKnown then
+               begin
+               given := states[0];
+               end;
+            frmNewContest.PickRowValue(ParkStateRow, given);
+            end;
+         psqType:
+            begin
+            frmNewContest.ShowRowEntry(ParkStateRow, ParkStateLabel);
+            frmNewContest.SetRowText(ParkStateRow, given);
+            end;
+      end;
+   finally
+      frmNewContest.KeepFocus := hadKeepFocus;
+   end;
+end;
+
+(* WHAT THE OPERATOR READS ABOUT THE STATE, '' when there is nothing to say. *)
+function ParkStateNotice: string;
+begin
+   Result := '';
+   if ParkStateRow = 0 then
+      begin
+      Exit;
+      end;
+   if ParksShareNoState and (ParkStateQuestionNow = psqType) then
+      begin
+      Result := SParkStateNoneShared;
+      end
+   else if Trim(frmNewContest.RowText(ParkStateRow)) = '' then
+      begin
+      if ParkStateQuestionNow = psqChoose then
+         begin
+         Result := SParkStateChoose;
+         end
+      else if ParkStateQuestionNow = psqType then
+         begin
+         Result := ParkStatePrompt;
+         end;
+      end;
+end;
+
+(* THE NEXT ROW IS THE PARKS' STATE. The row is taken even while it is hidden,
+  so it stands under the parks and its value is queued as MY STATE. *)
+procedure TakeParkStateRow(const aPrompt: TNewContestPrompt);
+begin
+   Inc(NewContestDisplayedCommands);
+   NewContestRowFields[NewContestDisplayedCommands] := aPrompt.Field;
+   NewContestRowPatterns[NewContestDisplayedCommands] := aPrompt.Pattern;
+   ParkStateRow := NewContestDisplayedCommands;
+   ParkStatePrompt := aPrompt.Text;
+   ParkStateLabel := aPrompt.RowLabel;
+   ParkStateAsked := '';
+   ShowParkState;
+end;
+
 (* ONE STEP OF A CONTEST'S PROMPTS, ON THE FORM -- the five presentation
   helpers this unit always had, chosen by the step's kind. *)
 (* THE PATTERN OF THE ROW HOLDING aField -- the prompt's, once it is rendered,
@@ -348,6 +482,12 @@ procedure RenderPrompt(const aPrompt: TNewContestPrompt);
 var
    hadKeepFocus: boolean;
 begin
+   if aPrompt.InputType = nitParkState then
+      begin
+      TakeParkStateRow(aPrompt);
+      Exit;
+      end;
+
    case aPrompt.Kind of
       npkField:
          begin
@@ -407,6 +547,9 @@ begin
          if aPrompt.InputType = nitParkList then
             begin
             frmNewContest.ShowRowParks(NewContestDisplayedCommands);
+            (* An activator, and the moment the list is wanted: it names the
+              parks and says which state each is in (issue 400). *)
+            OfferParkListDownloadOnce;
             end;
          end;
       npkIAmIn:
@@ -760,12 +903,14 @@ end;
 procedure FieldsChanged;
 begin
    AskAgainIfTheCallChangedTheRows;
+   ShowParkState;
    BeginNewContest;
 end;
 
 procedure ClearFields;
 begin
   NewContestDisplayedCommands := 0;
+  ParkStateRow := 0;
   frmNewContest.ClearRows;
 end;
 
@@ -797,7 +942,9 @@ begin
 
   for i := 1 to NewContestDisplayedCommands do
      begin
-     if Trim(frmNewContest.RowText(i)) = '' then
+     (* The parks' state row while it is hidden asks nothing (issue 400). *)
+     if (Trim(frmNewContest.RowText(i)) = '') and
+        not ((i = ParkStateRow) and (ParkStateQuestionNow = psqNone)) then
         begin
         res := False;
         end;
@@ -855,6 +1002,10 @@ begin
      begin
      res := False;
      frmNewContest.SetComment(refusal);
+     end
+  else if ParkStateNotice <> '' then
+     begin
+     frmNewContest.SetComment(ParkStateNotice);
      end
   else
      begin
@@ -1126,6 +1277,11 @@ begin
       begin
       Result := frmNewContest.RowCaption(aRow);
       end;
+end;
+
+function QueuedCommandOfRow(aRow: integer): string;
+begin
+   Result := RowCommand(aRow);
 end;
 
 procedure QueueNewContestRows;

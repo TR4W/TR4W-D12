@@ -3290,6 +3290,14 @@ var
 
 begin
   LooksLikeACallSign := false;
+  (* NO CALL HOLDS AN '@'. A park with its location, 'US-4562@US-OR', has a
+    call's letters and digits and ends in a letter, so it was taken out of the
+    exchange as the corrected call and the QSO refused (issue 400). *)
+  if Pos('@', Call) > 0 then
+     begin
+     Exit;
+     end;
+
   (* A WORD THE CONTEST SAYS IS NOT A CALL -- the PCC's 'N/X' (4.83.7) stood
     here as `if contest = PCC`. TContestPCC.MayBeACallsign says it since M5b;
     every other contest has no objection to any word.
@@ -6016,7 +6024,7 @@ function ProcessRSTAndPOTAPark(Exchange: ShortString; var RXData:
 var
   S          : string;    // Working copy of the exchange for easy manipulation
   Token      : string;    // Current token being examined
-  Normalized : string;    // Token after NormalizePOTAPark()
+  Normalized : string;    // Token after NormalizePOTAReference()
   SpacePos   : Integer;   // Index of the next space delimiter
   RSTFound   : Boolean;   // True once we have consumed the RST token
   report     : smallInt;  // A numeric token's reading as a report (ReadRSTWord)
@@ -6085,11 +6093,12 @@ begin
         end;
 
      // Try to interpret the token as a park reference.
-     // NormalizePOTAPark returns the original token unchanged when it is not
+     // NormalizePOTAReference returns the original token unchanged when it is not
      // a park reference (e.g. an RST value like "57" or "599").
-     Normalized := NormalizePOTAPark(Token, Settings.My.ResolvedPark);
+     // A park may carry its location, 'US-4562@US-CA' (issue 400).
+     Normalized := NormalizePOTAReference(Token, Settings.My.ResolvedPark);
 
-     if IsValidPOTAPark(Normalized) then
+     if IsPOTAReference(Normalized) then
         begin
         // Stored together after the loop, by the one writer of the list.
         if AllParks = '' then

@@ -15356,3 +15356,45 @@ msgstr "tämä loki on auki"
 #, fuzzy
 msgid "Move older contest logs"
 msgstr "Siirrä vanhempia kilpailulokeja"
+
+#: uappstrings.slogcolumnpark
+#, fuzzy
+msgctxt "uappstrings.slogcolumnpark"
+msgid "Park"
+msgstr "Puisto"
+
+#: uappstrings.sparklistoffer
+#, fuzzy
+msgid ""
+"TR4W has no list of the POTA parks. With it you can search for a park by name, and TR4W knows which state each park is in.\n"
+"\n"
+"Download the list from pota.app now?"
+msgstr ""
+"TR4W:llä ei ole luetteloa POTA-puistoista. Sen avulla voit etsiä puistoa nimellä, ja TR4W tietää, missä osavaltiossa kukin puisto on.\n"
+"\n"
+"Ladataanko luettelo osoitteesta pota.app nyt?"
+
+#: uappstrings.sparkstatechoose
+#, fuzzy
+msgid "These parks are in more than one state. Choose the state you are in."
+msgstr "Nämä puistot ovat useammassa kuin yhdessä osavaltiossa. Valitse osavaltio, jossa olet."
+
+#: uappstrings.sparkstatelabel
+#, fuzzy
+msgid "State you are in"
+msgstr "Osavaltio, jossa olet"
+
+#: uappstrings.sparkstatenoneshared
+#, fuzzy
+msgid "The park list gives these parks no state in common, and you can be in only one. Check the parks, then enter the state you are in."
+msgstr "Puistolistan mukaan näillä puistoilla ei ole yhteistä osavaltiota, ja voit olla vain yhdessä. Tarkista puistot ja anna sitten osavaltio, jossa olet."
+
+#: uappstrings.sparkstaterefused
+#, fuzzy
+msgid "%s is not a US state or a Canadian province. Enter its two-letter code, e.g. GA or ON."
+msgstr "%s ei ole Yhdysvaltain osavaltio eikä Kanadan provinssi. Anna kaksikirjaiminen koodi, esim. GA tai ON."
+
+#: uappstrings.sparkstatetype
+#, fuzzy
+msgid "Enter the state or province you are in: two letters, e.g. GA or ON."
+msgstr "Anna osavaltio tai provinssi, jossa olet: kaksi kirjainta, esim. GA tai ON."

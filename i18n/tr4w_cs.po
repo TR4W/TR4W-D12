@@ -15581,3 +15581,45 @@ msgstr "Tento záznam je otevřený"
 #, fuzzy
 msgid "Move older contest logs"
 msgstr "Přesunout starší záznamy soutěže"
+
+#: uappstrings.slogcolumnpark
+#, fuzzy
+msgctxt "uappstrings.slogcolumnpark"
+msgid "Park"
+msgstr "Park"
+
+#: uappstrings.sparklistoffer
+#, fuzzy
+msgid ""
+"TR4W has no list of the POTA parks. With it you can search for a park by name, and TR4W knows which state each park is in.\n"
+"\n"
+"Download the list from pota.app now?"
+msgstr ""
+"TR4W nemá seznam parků POTA. S ním můžete park hledat podle názvu a TR4W ví, ve kterém státě každý park leží.\n"
+"\n"
+"Stáhnout seznam z pota.app nyní?"
+
+#: uappstrings.sparkstatechoose
+#, fuzzy
+msgid "These parks are in more than one state. Choose the state you are in."
+msgstr "Tyto parky leží ve více státech. Vyberte stát, ve kterém jste."
+
+#: uappstrings.sparkstatelabel
+#, fuzzy
+msgid "State you are in"
+msgstr "Stát, ve kterém jste"
+
+#: uappstrings.sparkstatenoneshared
+#, fuzzy
+msgid "The park list gives these parks no state in common, and you can be in only one. Check the parks, then enter the state you are in."
+msgstr "Podle seznamu nemají tyto parky žádný společný stát a vy můžete být jen v jednom. Zkontrolujte parky a pak zadejte stát, ve kterém jste."
+
+#: uappstrings.sparkstaterefused
+#, fuzzy
+msgid "%s is not a US state or a Canadian province. Enter its two-letter code, e.g. GA or ON."
+msgstr "%s není stát USA ani kanadská provincie. Zadejte dvoupísmenný kód, např. GA nebo ON."
+
+#: uappstrings.sparkstatetype
+#, fuzzy
+msgid "Enter the state or province you are in: two letters, e.g. GA or ON."
+msgstr "Zadejte stát nebo provincii, kde jste: dvě písmena, např. GA nebo ON."

@@ -38,6 +38,8 @@ type
       procedure Test_NewContestShowsTheListForAnActivator;
       procedure Test_NewContestOKKeepsATypedPark;
       procedure Test_TheNextRowIsUnderTheList;
+      procedure Test_TheStateOfTheParksIsAsked;
+      procedure Test_AParkTypedAtOKAsksItsState;
    end;
 
 implementation
@@ -51,6 +53,7 @@ uses
    uContestBase,
    uContestRegistry,
    uNewContest,
+   uAppStrings,
    uTestContestObjects,   (* ShippedDomDir *)
    uTestPOTAParkChoice;   (* LoadTestParks *)
 
@@ -264,7 +267,9 @@ begin
       TypeIn(form.ParkListShown, 'US-1234 US-0014');
       PressEnter(form.ParkListShown);
       CheckEquals('US-1234,US-0014', form.RowText(1), 'the row answers the comma list');
-      CheckTrue(form.btnOK.Enabled, 'and OK is legal as soon as it does');
+      CheckFalse(form.btnOK.Enabled, 'Florida and Cumberland Gap share no state');
+      form.SetRowText(2, 'FL');
+      CheckTrue(form.btnOK.Enabled, 'and OK is legal once the state is given');
       CheckEquals('', ContestIdentity(ContestHandleOf(POTA)).NewContestValueRefusal(
                          ncfMyPark, form.RowText(1)), 'the contest takes it');
       CheckTrue(ContestIdentity(ContestHandleOf(POTA)).NewContestValueRefusal(
@@ -292,14 +297,14 @@ begin
          CheckTrue(False, 'the park list is up');
          Exit;
          end;
-      form.ParkListShown.SetParkList('US-1234');
+      form.ParkListShown.SetParkList('US-0100');
       TypeIn(form.ParkListShown, 'US-00');
       form.btnOK.OnClick(form.btnOK);
       CheckEquals(Ord(mrNone), Ord(form.ModalResult), 'OK waits for a bad reference');
       TypeIn(form.ParkListShown, 'US-0014');
       form.btnOK.OnClick(form.btnOK);
       CheckEquals(Ord(mrOk), Ord(form.ModalResult), 'and goes on with a good one');
-      CheckEquals('US-1234,US-0014', form.RowText(1), 'which was added');
+      CheckEquals('US-0100,US-0014', form.RowText(1), 'which was added');
    finally
       FreeActivation(form);
    end;
@@ -345,6 +350,100 @@ begin
    end;
 end;
 
+(* WHICH STATE THE ACTIVATION IS IN -- issue 400. US-0014 is in KY, TN and VA,
+  US-0100 in TN alone, US-1234 in FL. *)
+procedure TParkListFrameTests.Test_TheStateOfTheParksIsAsked;
+var
+   form: TfrmNewContest;
+
+   procedure Choose(const aParks: string);
+   begin
+      form.ParkListShown.SetParkList(aParks);
+   end;
+
+begin
+   BeginTest('Test_TheStateOfTheParksIsAsked');
+   LoadTestParks;
+   form := NewActivation;
+   try
+      if form.ParkListShown = nil then
+         begin
+         CheckTrue(False, 'the park list is up');
+         Exit;
+         end;
+      Choose('');
+      CheckEquals('', form.RowText(2), 'no park, no state');
+      CheckFalse(form.RowIsPick(2), 'and nothing asked');
+
+      Choose('US-1234');
+      CheckEquals('FL', form.RowText(2), 'one state: filled in');
+      CheckTrue(form.btnOK.Enabled, 'and OK is legal');
+
+      Choose('US-0014');
+      CheckTrue(form.RowIsPick(2), 'several: a list of them');
+      CheckEquals('', form.RowText(2), 'none chosen for the operator');
+      CheckFalse(form.btnOK.Enabled, 'OK waits');
+      CheckEquals(SParkStateChoose, string(form.lblComment.Caption), 'and says why');
+      CheckFalse(form.PickRowValue(2, 'FL'), 'only the park''s own states');
+      CheckTrue(form.PickRowValue(2, 'VA'), 'Virginia');
+      CheckEquals('VA', form.RowText(2), 'chosen');
+      CheckTrue(form.btnOK.Enabled, 'OK is legal');
+      CheckEquals('MY STATE', QueuedCommandOfRow(2), 'and it is this log''s MY STATE');
+
+      Choose('US-0014,US-0100');
+      CheckEquals('TN', form.RowText(2), 'the one state both are in');
+      CheckTrue(form.btnOK.Enabled, 'nothing to ask');
+
+      Choose('US-0014,US-1234');
+      CheckEquals(SParkStateNoneShared, string(form.lblComment.Caption), 'no state in common');
+      CheckFalse(form.RowIsPick(2), 'typed: the list may be out of date');
+
+      Choose('US-9999');
+      form.SetRowText(2, '');
+      CheckFalse(form.btnOK.Enabled, 'a park not in the list: the state is typed');
+      form.SetRowText(2, 'ZZ');
+      CheckFalse(form.btnOK.Enabled, 'ZZ is no state');
+      form.SetRowText(2, 'ga');
+      CheckTrue(form.btnOK.Enabled, 'ga is');
+
+      Choose('CA-0014');
+      CheckEquals('NS', form.RowText(2), 'a province');
+
+      Choose('DE-0001');
+      CheckEquals('', form.RowText(2), 'a German park has no state here');
+      CheckTrue(form.btnOK.Enabled, 'and OK does not wait for one');
+   finally
+      FreeActivation(form);
+   end;
+end;
+
+procedure TParkListFrameTests.Test_AParkTypedAtOKAsksItsState;
+var
+   form: TfrmNewContest;
+begin
+   BeginTest('Test_AParkTypedAtOKAsksItsState');
+   LoadTestParks;
+   form := NewActivation;
+   try
+      if form.ParkListShown = nil then
+         begin
+         CheckTrue(False, 'the park list is up');
+         Exit;
+         end;
+      form.ParkListShown.SetParkList('US-9999');
+      form.SetRowText(2, 'FL');
+      CheckTrue(form.btnOK.Enabled, 'OK can be pressed');
+      TypeIn(form.ParkListShown, 'US-0014');
+      form.btnOK.OnClick(form.btnOK);
+      CheckEquals(Ord(mrNone), Ord(form.ModalResult), 'the added park is in several states');
+      CheckTrue(form.PickRowValue(2, 'KY'), 'choose one');
+      form.btnOK.OnClick(form.btnOK);
+      CheckEquals(Ord(mrOk), Ord(form.ModalResult), 'and OK goes on');
+   finally
+      FreeActivation(form);
+   end;
+end;
+
 procedure TParkListFrameTests.RunAllTests;
 begin
    Application.Initialize;
@@ -357,6 +456,8 @@ begin
    Test_NewContestShowsTheListForAnActivator;
    Test_NewContestOKKeepsATypedPark;
    Test_TheNextRowIsUnderTheList;
+   Test_TheStateOfTheParksIsAsked;
+   Test_AParkTypedAtOKAsksItsState;
 end;
 
 end.

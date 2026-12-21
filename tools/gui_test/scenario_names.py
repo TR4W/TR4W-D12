@@ -21,7 +21,7 @@ SCENARIOS = (
    # Issue 475: reused Edit QSO and a QSO with no received number (bench_editqso475.py).
    "bench-editqso475",
    # Issue 398: the activator's park list in New Contest (bench_parks398.py).
-   "bench-parks-list", "bench-parks-create", "bench-parks-nolist", "bench-parks-prefill",
+   "bench-parks-list", "bench-parks-create", "bench-parks-state", "bench-parks-nolist", "bench-parks-prefill",
    # The same list as MY PARK in Preferences > Station (bench_prefs_parks.py).
    "bench-myparks-look", "bench-myparks-edit", "bench-myparks-stored", "bench-myparks-nolist",
    # Special calls: Preferences list, band map, cluster console (bench_specialcalls.py).

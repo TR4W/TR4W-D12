@@ -339,6 +339,16 @@ function ApplyPeerCommand(const aCommand, aValue: string): boolean;
 function  GetLatestConfigFile: string;
 procedure SetLatestConfigFile(const aFileName: string);
 
+(* WHAT TR4W OFFERS ONCE PER INSTALLATION and never again, whatever the answer:
+  setting MY GRID, and downloading the POTA park list (issue 400). Kept in the
+  settings file, which each call reads for itself: New Contest asks before the
+  settings are loaded. *)
+type
+   TOneTimeOffer = (otoMyGrid, otoParkList);
+
+function  OneTimeOfferShown(aOffer: TOneTimeOffer): boolean;
+procedure MarkOneTimeOfferShown(aOffer: TOneTimeOffer);
+
 // Has TR4W already offered to set MY GRID?  Asked once per installation rather
 // than once per start -- see the store's GridPromptShown.
 function  GridPromptAlreadyShown: boolean;
@@ -1482,7 +1492,7 @@ begin
    Result := aStore.CommandValue(aCommand, live);
 end;
 
-function GridPromptAlreadyShown: boolean;
+function OneTimeOfferShown(aOffer: TOneTimeOffer): boolean;
 var
    store: TRadioConfigStore;
    keyers: TKeyerConfigStore;
@@ -1501,7 +1511,16 @@ begin
    try
       if LoadConfig(RadioStoreFileName, store, keyers, loadErr, udp) then
          begin
-         Result := store.GridPromptShown;
+         case aOffer of
+            otoMyGrid:
+               begin
+               Result := store.GridPromptShown;
+               end;
+            otoParkList:
+               begin
+               Result := store.ParkListOfferShown;
+               end;
+         end;
          end;
    finally
       udp.Free;
@@ -1510,7 +1529,7 @@ begin
    end;
 end;
 
-procedure MarkGridPromptShown;
+procedure MarkOneTimeOfferShown(aOffer: TOneTimeOffer);
 var
    store: TRadioConfigStore;
    keyers: TKeyerConfigStore;
@@ -1527,24 +1546,47 @@ begin
             begin
             // REFUSE rather than write over a file we could not read.  The cost
             // is being asked again next start, which is the old behaviour.
-            logger.Error('[Startup] not recording the grid prompt: %s could not be read (%s)',
+            logger.Error('[Startup] not recording an offer already made: %s could not be read (%s)',
                          [RadioStoreFileName, loadErr]);
             Exit;
             end;
          end;
 
-      if store.GridPromptShown then
-         begin
-         Exit;   // already recorded -- do not rewrite the file every start
-         end;
-
-      store.GridPromptShown := True;
+      // Already recorded -- do not rewrite the file every start.
+      case aOffer of
+         otoMyGrid:
+            begin
+            if store.GridPromptShown then
+               begin
+               Exit;
+               end;
+            store.GridPromptShown := True;
+            end;
+         otoParkList:
+            begin
+            if store.ParkListOfferShown then
+               begin
+               Exit;
+               end;
+            store.ParkListOfferShown := True;
+            end;
+      end;
       SaveConfig(RadioStoreFileName, store, keyers, udp);
    finally
       udp.Free;
       keyers.Free;
       store.Free;
    end;
+end;
+
+function GridPromptAlreadyShown: boolean;
+begin
+   Result := OneTimeOfferShown(otoMyGrid);
+end;
+
+procedure MarkGridPromptShown;
+begin
+   MarkOneTimeOfferShown(otoMyGrid);
 end;
 
 function GetLatestConfigFile: string;

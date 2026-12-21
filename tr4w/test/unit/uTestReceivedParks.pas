@@ -55,6 +55,8 @@ type
       procedure Test_TheLogKeepsEveryPark;
       procedure Test_TheWireCarriesEveryPark;
       procedure Test_ADIFOutAndBack;
+      procedure Test_AParkWithItsLocation;
+      procedure Test_ALocatedReference;
       procedure Test_AnOldLogsRowPerParkIsOneRecord;
       procedure Test_OnlyPOTAHasTheWiderExchangeBox;
    public
@@ -77,6 +79,8 @@ uses
    uQsoMyFacts,
    uPOTAReference,
    uReceivedParks,
+   (* ActiveMode. *)
+   LogWind,
    (* ExchangeErrorMessage. *)
    LogStuff,
    uSettingsModel,
@@ -500,6 +504,118 @@ begin
                'a list with a bad piece is none; SIG_INFO is read');
 end;
 
+(* 'US-4562@US-CA' WORKED -- issue 400: typed, stored, exported, imported. *)
+procedure TReceivedParksTests.Test_AParkWithItsLocation;
+var
+   contest: TContestBase;
+   qso: ContestExchange;
+   rx: ContestExchange;
+   back: ContestExchange;
+   fields: TADIFFieldList;
+   temps: TADIFRecordTemps;
+   hadMode: ModeType;
+   hadUpdate: boolean;
+   typed: Str80;
+begin
+   BeginTest('Test_AParkWithItsLocation');
+   contest := ContestIdentity(POTA);
+
+   qso := Default(ContestExchange);
+   CheckTrue(SetReceivedParks(qso, 'us-4562@us-ca'), 'taken');
+   CheckEquals('US-4562', string(qso.QTHString), 'the QTH is the park');
+   CheckEquals('US-4562@US-CA', ReceivedParkList(qso), 'the location is kept');
+
+   CheckTrue(SetReceivedParks(qso, 'US-1234,US-4562@US-CA'), 'in a list');
+   CheckEquals('US-1234,US-4562@US-CA', ReceivedParkList(qso), 'whole');
+   CheckEquals('US-1234', string(qso.QTHString), 'the first park');
+
+   CheckTrue(SetReceivedParks(qso, 'US-4562,US-1234,US-4562@US-CA,US-1234'), 'named twice');
+   CheckEquals('US-4562@US-CA,US-1234', ReceivedParkList(qso),
+               'one park, with the location it was given');
+
+   (* THE LOG'S COLUMN, OUT AND BACK. *)
+   SetReceivedParks(qso, 'US-4562@US-CA');
+   back := Default(ContestExchange);
+   SetReceivedQTHText(back, ReceivedQTHText(qso));
+   CheckEquals('US-4562', string(back.QTHString), 'the park');
+   CheckEquals('US-4562@US-CA', ReceivedParkList(back), 'and its location');
+   back.QTHString := 'US-9999';
+   CheckEquals('US-9999', ReceivedParkList(back), 'a stale location is never read');
+
+   (* TYPED. *)
+   CheckEquals('US-4562@US-CA,US-1234', TypedParksAsList('4562@us-ca, us1234', 'US-0663'),
+               'the parks box');
+   CheckEquals('', TypedParksAsList('US-4562@California', 'US-0663'), 'no location code');
+   rx := Default(ContestExchange);
+   (* A report is read for the mode, so the mode is stated here. *)
+   hadMode := ActiveMode;
+   ActiveMode := Phone;
+   try
+      CheckTrue(ProcessRSTAndPOTAPark('57 us-4562@us-ca', rx), 'the exchange box');
+   finally
+      ActiveMode := hadMode;
+   end;
+   CheckEquals('US-4562@US-CA', ReceivedParkList(rx), 'as sent');
+   CheckEquals(57, rx.RSTSent, 'beside the report');
+
+   (* THE CALL IS NOT READ OUT OF IT: Enter first looks in the exchange for a
+     corrected call. Found by the GUI case parks-state. *)
+   CheckFalse(LooksLikeACallSign('US-4562@US-OR'), 'a located park is no call');
+   hadUpdate := Settings.CallWindow.CallsignUpdateEnable;
+   Settings.CallWindow.CallsignUpdateEnable := True;
+   try
+      typed := '599 US-4562@US-OR';
+      CheckEquals('', string(GetCorrectedCallFromExchangeString(typed)), 'no call in the exchange');
+      CheckEquals('599 US-4562@US-OR', string(typed), 'and it is left as typed');
+      typed := '599 US-4562@US-OR K1ABC';
+      CheckEquals('K1ABC', string(GetCorrectedCallFromExchangeString(typed)),
+                  'a real corrected call beside it is still found');
+   finally
+      Settings.CallWindow.CallsignUpdateEnable := hadUpdate;
+   end;
+
+   (* ADIF: the location belongs to POTA_REF alone. *)
+   qso := PotaRow('K6RB', 'US-4562@US-CA,US-1234', 1);
+   CheckEquals(EmitADIFField('SIG', 'POTA') +
+               EmitADIFField('SIG_INFO', 'US-4562,US-1234') +
+               EmitADIFField('POTA_REF', 'US-4562@US-CA,US-1234'),
+               contest.EmitADIFContestFields(qso), 'the three tags');
+   InitContestExchangeForParse(back);
+   ParseADIFFieldsList('<CALL:4>K6RB ' + contest.EmitADIFContestFields(qso) + '<EOR>', fields);
+   ApplyADIFFieldsToExchange(fields, back, temps);
+   back.ceContest := ContestHandleOf(POTA);
+   contest.ApplyADIFImport(temps, NeutralADIFImportSession, back);
+   CheckEquals('US-4562@US-CA,US-1234', ReceivedParkList(back), 'and back in');
+end;
+
+(* THE SHAPE: ADIF 3.1.8's POTARef, xxxx-nnnnn[@yyyyyy]. *)
+procedure TReceivedParksTests.Test_ALocatedReference;
+var
+   park: string;
+   location: string;
+begin
+   BeginTest('Test_ALocatedReference');
+   CheckTrue(SplitPOTAReference('US-4562@US-CA', park, location), 'a located one');
+   CheckEquals('US-4562', park, 'its park');
+   CheckEquals('US-CA', location, 'its location');
+   CheckTrue(SplitPOTAReference('US-4562', park, location), 'a plain one');
+   CheckEquals('', location, 'has none');
+   CheckTrue(IsPOTAReference('GB-0349@GB-ENG'), 'three letters');
+   CheckTrue(IsPOTAReference('FR-0001@FR-2A'), 'a digit');
+   CheckFalse(IsPOTAReference('US-4562@'), 'nothing after the @');
+   CheckFalse(IsPOTAReference('US-4562@CA'), 'a state alone');
+   CheckFalse(IsPOTAReference('US-4562@US-CALI'), 'too long');
+   CheckFalse(IsPOTAReference('@US-CA'), 'no park');
+   CheckFalse(IsPOTAReference('US-4562@US-CA@US-OR'), 'two');
+   CheckFalse(IsValidPOTAPark('US-4562@US-CA'), 'and MY PARK still takes no location');
+   CheckEquals('US-4562', POTAParkOfReference('US-4562@US-CA'), 'the park alone');
+   CheckEquals('W1AW', POTAParkOfReference('W1AW'), 'anything else unchanged');
+   CheckEquals('US-4562,US-1234', ParksWithoutLocation('US-4562@US-CA, US-1234'), 'of a list');
+   CheckEquals('CA', StateOfPOTAReferences('US-1234,US-4562@US-CA'), 'the state it names');
+   CheckEquals('', StateOfPOTAReferences('GB-0349@GB-ENG'), 'no state');
+   CheckEquals('', StateOfPOTAReferences('US-1234'), 'none given');
+end;
+
 function ListsParks(const rec: ContestExchange): boolean;
 begin
    Result := ContestIdentity(rec.ceContest).OffersParkTools;
@@ -604,6 +720,8 @@ begin
    Test_TheLogKeepsEveryPark;
    Test_TheWireCarriesEveryPark;
    Test_ADIFOutAndBack;
+   Test_AParkWithItsLocation;
+   Test_ALocatedReference;
    Test_AnOldLogsRowPerParkIsOneRecord;
    Test_OnlyPOTAHasTheWiderExchangeBox;
 end;

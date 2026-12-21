@@ -1103,9 +1103,12 @@ uTestContestFileKind       in 'uTestContestFileKind.pas',
    uTestContestPOTA     in 'uTestContestPOTA.pas',
    (* One contact is one record, however many parks (issue 399). *)
    uTestReceivedParks   in 'uTestReceivedParks.pas',
+   uTestLogGridWrap   in 'uTestLogGridWrap.pas',
    (* The parks an activator chooses, and their control (issue 398). *)
    uPOTAParkChoice      in '..\..\src\uPOTAParkChoice.pas',
    uReceivedParks       in '..\..\src\uReceivedParks.pas',
+   uPOTAActivation      in '..\..\src\uPOTAActivation.pas',
+   uPOTAListOffer       in '..\..\src\uPOTAListOffer.pas',
    uParkListFrame       in '..\..\src\ui\lcl\uParkListFrame.pas' {fraParkList: TFrame},
    uTestPOTAParkChoice  in 'uTestPOTAParkChoice.pas',
    uTestParkListFrame   in 'uTestParkListFrame.pas',
@@ -1394,6 +1397,12 @@ begin
    // what a test run wants.  This is ONLY about the global being non-nil.
    logger := TLogLogger.GetLogger('TR4WUnitTests');
 
+   (* THE MAIN THREAD ON RECORD BEFORE ANY SUITE, as both programs have it.
+     Until this is called OnMainThread is False everywhere, so a notice queued
+     by one suite queued itself again for ever in the first later suite that
+     processed messages (2026-12-21). *)
+   InstallCrashLog;
+
    (* NOBODY IS HERE TO DISMISS A WARNING (issue #138). TF.showwarning opened
      a modal -- or queued one, off the main thread -- and the first test that
      pumped messages blocked the whole suite for ever. The warning is still
@@ -1485,6 +1494,7 @@ begin
    RegisterSuite(TContestSpecificStatedTests.Create('ContestSpecificStated'));
    RegisterSuite(TContestPOTATests.Create('ContestPOTA'));
    RegisterSuite(TReceivedParksTests.Create('ReceivedParks'));
+   RegisterSuite(TLogGridWrapTests.Create('LogGridWrap'));
    RegisterSuite(TPOTAParkChoiceTests.Create('POTAParkChoice'));
    RegisterSuite(TParkListFrameTests.Create('ParkListFrame'));
    RegisterSuite(TSettingsBindingTests.Create('SettingsBinding'));

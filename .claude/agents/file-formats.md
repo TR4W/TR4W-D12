@@ -605,12 +605,17 @@ A new county writer needs no code of its own.
   checked against the park list's entityId column and adifmt's DXCC numbers; POTA's prefixes are
   NOT cty.dat's -- Canada is `CA`, `VE` is Venezuela; GB, FR, ES, IT, NO, NZ... span several
   entities and answer none; `US` answers 291 although 2% of its parks are AK/HI). Written when
-  all references name the SAME entity; two entities, or one with none, write none. `MY_STATE`
-  only when EVERY park is in the list, each names one subdivision and it is the same and valid
-  for the entity; an unlisted park means no state. The unlisted-park log warning says what was
-  still written. One file per park for the POTA
-  upload is a separate issue: walk `SplitPOTAParkList`. Not yet handled: ADIF's POTARef also
-  allows 1-4 letter prefixes and an `@location` suffix; `IsValidPOTAPark` does not.
+  all references name the SAME entity; two entities, or one with none, write none. **`MY_STATE`
+  and the `@US-CA` in `MY_POTA_REF` are ONE answer, `uPOTAActivation.ActivationState`** (issue
+  400): the state all the listed parks share, else the state the operator gave for THIS log
+  (`TMyStationExchange.MyStatedState`: a contest override of MY STATE, or an imported row's own).
+  The station's usual state is never written -- `TContestPOTA.MyStateIsASubdivision` answers
+  False so that `EmitADIFMyStationFields` cannot add it. The `@` goes only on a park the list
+  has in several places. The unlisted-park log warning says what was still written. One file per park for the POTA
+  upload is a separate issue: walk `SplitPOTAParkList`. **A WORKED park may carry a location** (`IsPOTAReference`, `SplitPOTAReferenceList`,
+  `ReceivedParkList`; `SIG_INFO` gets `ParksWithoutLocation`); MY PARK never does, so
+  `IsValidPOTAPark` and `IsPOTAParkList` refuse the `@`. Not yet handled: ADIF's 1-4 letter
+  prefixes.
 
 ## Where an export is written (issue 499, 2026-12-21)
 

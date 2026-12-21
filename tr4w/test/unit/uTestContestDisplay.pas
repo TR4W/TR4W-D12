@@ -64,6 +64,7 @@ type
       procedure Test_TotalsDisplay;
       procedure Test_OnlyMultiSessionContestsNameTheirLogBySession;
       procedure Test_ZoneColumnHeading;
+      procedure Test_OnlyPOTAsQTHColumnIsAListOfParks;
       procedure Test_OnlyAYearContestAsksForTheLicenseYear;
       procedure Test_SummarySheet;
       procedure Test_CabrilloHeaderAndMode;
@@ -995,7 +996,8 @@ begin
          end;
       POTA:
          begin
-         Result := StepComment(SParkListPrompt, ncfMyPark);
+         Result := StepComment(SParkListPrompt, ncfMyPark) +
+                   StepCommentLabelled(SParkStateType, ncfMyState, SParkStateLabel);
          end;
       RDA:
          begin
@@ -1424,8 +1426,18 @@ begin
             end;
          for i := 0 to prompts.InsideCount - 1 do
             begin
-            CheckEquals(ExpectedInsideRowLabel(obj), prompts.Inside(i).RowLabel,
-                        who + ': the row label on ticking');
+            if prompts.Inside(i).InputType = nitParkState then
+               begin
+               (* THE STATE OF AN ACTIVATOR'S PARKS (issue 400): POTA alone. *)
+               CheckTrue(IsLegacyContest(obj, POTA), who + ': asks the parks'' state');
+               CheckEquals(SParkStateLabel, prompts.Inside(i).RowLabel,
+                           who + ': the state row names itself');
+               end
+            else
+               begin
+               CheckEquals(ExpectedInsideRowLabel(obj), prompts.Inside(i).RowLabel,
+                           who + ': the row label on ticking');
+               end;
             end;
       finally
          prompts.Free;
@@ -1712,6 +1724,33 @@ begin
       else
          begin
          CheckEquals('Zn', identities[k].ZoneColumnHeading, who + ': zone');
+         end;
+      end;
+end;
+
+(* THE QTH COLUMN IS 'QTH', ONE LINE A ROW, for every registered contest but
+   POTA, whose QTH is the parks worked. *)
+procedure TContestDisplayTests.Test_OnlyPOTAsQTHColumnIsAListOfParks;
+var
+   identities: TContestIdentityList;
+   k: integer;
+   who: string;
+begin
+   BeginTest('Test_OnlyPOTAsQTHColumnIsAListOfParks');
+   identities := IdentitiesToWalk;
+   for k := 0 to High(identities) do
+      begin
+      who := ContestWho(identities[k]);
+      if IsLegacyContest(identities[k], POTA) then
+         begin
+         CheckEquals('Park', identities[k].QTHColumnHeading, who + ': the heading');
+         CheckEquals(2, identities[k].QTHColumnItemsPerLine, who + ': two parks to a line');
+         end
+      else
+         begin
+         CheckEquals(string(ColumnsArray[logColQTH].Text), identities[k].QTHColumnHeading,
+                     who + ': the column''s own heading');
+         CheckEquals(0, identities[k].QTHColumnItemsPerLine, who + ': one line');
          end;
       end;
 end;
@@ -2837,6 +2876,7 @@ begin
    Test_TotalsDisplay;
    Test_OnlyMultiSessionContestsNameTheirLogBySession;
    Test_ZoneColumnHeading;
+   Test_OnlyPOTAsQTHColumnIsAListOfParks;
    Test_OnlyAYearContestAsksForTheLicenseYear;
    Test_SummarySheet;
    Test_CabrilloHeaderAndMode;

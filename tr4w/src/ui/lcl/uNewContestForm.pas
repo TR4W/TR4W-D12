@@ -283,6 +283,9 @@ type
                           aDisplays, aValues: TStrings);
     (* ROW aRow AS FREE ENTRY again, empty, labelled aCaption. *)
     procedure ShowRowEntry(aRow: integer; const aCaption: string);
+    (* ROW aRow EMPTY AND OUT OF SIGHT, label and all -- the state row of
+       parks that say their own state (issue 400). *)
+    procedure HideRow(aRow: integer);
     (* Chooses the item of row aRow's list whose value is aValue, as the
        operator choosing it does; False when the list has no such value. *)
     function  PickRowValue(aRow: integer; const aValue: string): boolean;
@@ -2034,6 +2037,17 @@ begin
       end;
 end;
 
+procedure TfrmNewContest.HideRow(aRow: integer);
+begin
+   if (aRow < Low(FRows)) or (aRow >= FIRST_CHOICE_ROW) then
+      begin
+      Exit;
+      end;
+   ShowRowEntry(aRow, '');
+   FRows[aRow].Field.Visible := False;
+   FRows[aRow].Caption.Visible := False;
+end;
+
 procedure TfrmNewContest.SetRowText(aRow: integer; const aText: string);
 begin
    if (aRow < Low(FRows)) or (aRow >= FIRST_CHOICE_ROW) or FPicking[aRow] then
@@ -2188,6 +2202,11 @@ begin
    (* A PARK TYPED AND NOT ADDED is added now, so it is not dropped without a
      word. When it cannot be, the list says why and the dialog stays. *)
    if (FParksRow > 0) and (not fraParks.CommitTyped) then
+      begin
+      Exit;
+      end;
+   (* That park may be in several states, and which one is now asked. *)
+   if not btnOK.Enabled then
       begin
       Exit;
       end;

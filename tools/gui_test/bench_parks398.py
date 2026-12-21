@@ -1,11 +1,15 @@
 """Issue 398: New Contest's park list for a POTA activator (uParkListFrame).
 
-Four phases, each its own start with no contest log:
+Five phases, each its own start with no contest log:
    bench-parks-list      tick/untick geometry, search, double-click, Down+Enter,
                          Enter, paste, duplicate, a bad reference and OK, Remove;
                          ends with Cancel.
    bench-parks-create    paste two parks, OK, one QSO without CW, ADIF export.
-   bench-parks-nolist    no pota_parks.csv; the Download button is only LOOKED AT.
+   bench-parks-state     issue 400: US-4562 is in CA, OR and WA, so OK waits for
+                         the state; then a two-fer and a four-fer, the Park
+                         column, and the ADIF's MY_STATE and US-4562@US-CA.
+   bench-parks-nolist    no pota_parks.csv; the one-time download question is
+                         answered No; the Download button is only LOOKED AT.
    bench-parks-prefill   My Park seeded in tr4w.json: the list must start EMPTY
                          all the same (NY4I, 2026-12-21) with OK disabled; then two
                          parks are added and Enter in the EMPTY search box presses OK.
@@ -26,16 +30,18 @@ import sqlite3
 import time
 import traceback
 
-from pywinauto.controls.win32_controls import ListBoxWrapper
+from pywinauto.controls.win32_controls import ComboBoxWrapper, ListBoxWrapper
 
 from bench_mcd_ok import edits, type_into, ok_button, LB_SETTOPINDEX
 from bench_year_sent import select_band_mode
 from input_ui import ocr
-from session import capture, close_normally, launch
+from session import answer_question, capture, close_normally, launch
 from contest_logs import logs_in
 
 PARK_CSV = Path(r"C:\TR4W-Test\readiness\pota_parks.csv")
-TWO_PARKS = "US-1234,US-3432"
+# Both in California: an activator is in one state, so parks with none in common
+# make New Contest ask (issue 400).
+TWO_PARKS = "US-3432,US-0014"
 
 
 class Frame:
@@ -385,7 +391,7 @@ def phase_create(job, app, root, run_name):
 
    def two():
       seen = tick(job, "02-activator-ticked")
-      job.paste("US-1234 US-3432")
+      job.paste(TWO_PARKS.replace(",", " "))
       job.journal.perform("Enter", lambda: job.frame.box().type_keys("{ENTER}"))
       seen = job.state("03-two-parks")
       expect(len(seen["chosen"]) == 2, "Chosen " + repr(seen["chosen"]))
@@ -435,9 +441,103 @@ def phase_create(job, app, root, run_name):
       job.step("f-stored-after-close", stored)
 
 
+def state_combo(startup):
+   """The state row: the only drop-down on show that offers CA, OR and WA."""
+   found = []
+   for control in startup.descendants(class_name="LCLComboBox"):
+      if control.is_visible():
+         combo = ComboBoxWrapper(control.handle)
+         if [t for t in combo.item_texts() if t] == ["CA", "OR", "WA"]:
+            found.append(combo)
+   return found[0] if len(found) == 1 else None
+
+
+def phase_state(job, app, root, run_name):
+   main = None
+
+   def one_state():
+      tick(job, "02-activator-ticked")
+      job.paste("US-3432")
+      job.journal.perform("Enter", lambda: job.frame.box().type_keys("{ENTER}"))
+      seen = job.state("03-one-state")
+      seen["controls"] = job.controls()
+      expect(seen["ok_enabled"], "OK is disabled with a park in one state")
+      rows = job.frame.chosen()
+      rect = rows.item_rect(0)
+      rows.click_input(coords=(rect.left + 20, (rect.top + rect.bottom) // 2))
+      job.journal.perform("Delete key", lambda: rows.type_keys("{DELETE}"))
+      return seen
+
+   def several_states():
+      job.paste("US-4562")
+      job.journal.perform("Enter", lambda: job.frame.box().type_keys("{ENTER}"))
+      seen = job.state("04-asks-the-state")
+      seen["controls"] = job.controls()
+      expect(not [r for r in seen["controls"] if not r["inside_window"]], "Controls outside the window")
+      combo = state_combo(job.startup)
+      expect(combo is not None, "No list of CA, OR and WA")
+      expect(not seen["ok_enabled"], "OK is enabled with no state chosen")
+      job.journal.perform("choose CA", lambda: combo.select("CA"))
+      seen["after"] = job.state("05-ca-chosen")
+      expect(seen["after"]["ok_enabled"], "OK is disabled with CA chosen")
+      return seen
+
+   def press_ok():
+      nonlocal main
+      job.journal.perform("click OK", lambda: ok_button(job.startup).click_input())
+      main = created_main(job, app)
+      return {"title": main.window_text(), "stored": my_park(job)}
+
+   def qsos():
+      from qso_entry import log_without_cw
+      band = select_band_mode(main, "40", "CW", job.journal)
+      for call, parks in (("K6RB", "US-0001"), ("W6YX", "US-0001 US-0002"),
+         ("K7GK", "US-1234 US-3432 US-2156 US-2343"), ("N6RO", "US-4562@US-OR")):
+         log_without_cw(main, call, "599 " + parks, job.journal)
+         time.sleep(1.0)
+         capture(main, job.output / ("06-logged-" + call + ".png"))
+      for index in range(12):
+         log_without_cw(main, "K%dAB" % (index % 10) if index < 10 else "W%dCD" % index, "599 " +
+            ("US-1234 US-3432 US-2156" if index % 3 == 2 else "US-0001"), job.journal)
+      time.sleep(1.0)
+      capture(main, job.output / "07-newest-in-view.png")
+      return {"band": band, "ocr": ocr(job.output / "07-newest-in-view.png")}
+
+   def export():
+      from bench_exports import run_export
+      text, outcome = run_export(app, main, root, run_name, job.output, job.journal, "adif", "pota")
+      expect(text is not None, "No ADIF")
+
+      def values(tag):
+         return [v.strip() for v in re.findall(r"<" + tag + r":\d+>([^<]*)", text, re.I)]
+
+      seen = {tag: values(tag) for tag in ("MY_STATE", "MY_POTA_REF", "MY_SIG_INFO", "POTA_REF", "SIG_INFO", "CALL")}
+      seen["text"] = text
+      expect(len(seen["CALL"]) == 16, "Records: " + repr(seen["CALL"]))
+      expect(set(seen["MY_STATE"]) == {"CA"} and len(seen["MY_STATE"]) == 16, "MY_STATE: " + repr(seen["MY_STATE"]))
+      expect(set(seen["MY_POTA_REF"]) == {"US-4562@US-CA"}, "MY_POTA_REF: " + repr(seen["MY_POTA_REF"]))
+      expect(set(seen["MY_SIG_INFO"]) == {"US-4562"}, "MY_SIG_INFO: " + repr(seen["MY_SIG_INFO"]))
+      expect("US-4562@US-OR" in seen["POTA_REF"] and "US-4562" in seen["SIG_INFO"], "A located worked park")
+      return seen
+
+   for name, action in (("a-one-state", one_state), ("b-several-states", several_states), ("c-ok", press_ok),
+      ("d-qsos", qsos), ("e-export", export)):
+      job.step(name, action)
+   if main is not None:
+      job.step("close", lambda: close_normally(app, main, job.journal))
+
+
 def phase_nolist(job, app):
    def no_list():
+      job.journal.perform("click Activator", activator_box(job.startup).click_input)
+      asked = answer_question(app, "Download the list from pota.app now?", job.journal,
+         job.output / "02a-download-question.png", timeout=10)
+      expect(asked, "The one-time download question did not come")
+      job.journal.perform("untick Activator", activator_box(job.startup).click_input)
+      time.sleep(0.8)
+      # Asked once: ticking again goes straight to the list.
       seen = tick(job, "02-no-park-list")
+      seen["asked"] = asked
       expect(seen["download_shown"], "Download list is not offered")
       return seen
 
@@ -446,7 +546,16 @@ def phase_nolist(job, app):
       job.journal.perform("Enter", lambda: job.frame.box().type_keys("{ENTER}"))
       seen = job.state("03-added-by-reference")
       expect(len(seen["chosen"]) == 1 and seen["chosen"][0].startswith("US-1234"), "Chosen: " + repr(seen["chosen"]))
-      expect(seen["ok_enabled"], "OK is disabled with a park added")
+      # With no list the park's state is unknown, so it is typed (issue 400).
+      expect(not seen["ok_enabled"], "OK is enabled with no state given")
+      bottom = job.frame.matches().rectangle().bottom
+      boxes = [c for c in job.startup.descendants(class_name="Edit") if c.is_visible()
+         and c.parent().class_name() != "LCLComboBox" and c.rectangle().top >= bottom]
+      expect(len(boxes) == 1, "The state box is not unique: " + str(len(boxes)))
+      boxes[0].click_input()
+      job.journal.perform("type the state", lambda: boxes[0].type_keys("CO"))
+      seen["after"] = job.state("03b-state-typed")
+      expect(seen["after"]["ok_enabled"], "OK is disabled with the state typed")
       return seen
 
    def by_name():
@@ -467,10 +576,10 @@ def phase_prefill(job, app):
       seen = tick(job, "02-starts-empty")
       expect(seen["chosen"] == [], "The list did not start empty: " + repr(seen["chosen"]))
       expect(not seen["ok_enabled"], "OK is enabled with no park")
-      job.paste("US-1234 US-3432")
+      job.paste(TWO_PARKS.replace(",", " "))
       job.journal.perform("Enter", lambda: job.frame.box().type_keys("{ENTER}"))
       seen = job.state("02b-two-added")
-      expect([t[:7] for t in seen["chosen"]] == ["US-1234", "US-3432"], "Chosen: " + repr(seen["chosen"]))
+      expect([t[:7] for t in seen["chosen"]] == TWO_PARKS.split(","), "Chosen: " + repr(seen["chosen"]))
       return seen
 
    def empty_enter():
@@ -506,6 +615,8 @@ def run(root, run_name, output, journal, phase):
          phase_list(job, app)
       elif phase == "bench-parks-create":
          phase_create(job, app, root, run_name)
+      elif phase == "bench-parks-state":
+         phase_state(job, app, root, run_name)
       elif phase == "bench-parks-nolist":
          phase_nolist(job, app)
       else:

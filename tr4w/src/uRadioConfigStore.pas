@@ -621,6 +621,8 @@ type
         should not be asked again every time they open the program, and one who
         does can set it in Preferences > Station, where it is also searchable. }
       FGridPromptShown: boolean;
+      (* The same, for downloading the POTA park list (issue 400). *)
+      FParkListOfferShown: boolean;
       { The export headers -- tr4w.ini's [REPORT] and [ERMAKREPORT] sections,
         moved here. One Name=Value list per section, using the same _TAG
         spellings the ini used, so the tag table in uCbrSum stays the single
@@ -1004,6 +1006,7 @@ type
       property  ActiveRotatorId: string read GetActiveRotatorId write SetActiveRotatorId;
       property  LatestConfigFile: string read FLatestConfigFile write FLatestConfigFile;
       property  GridPromptShown: boolean read FGridPromptShown write FGridPromptShown;
+      property  ParkListOfferShown: boolean read FParkListOfferShown write FParkListOfferShown;
       { The Name=Value list for one export header section ('REPORT',
         'ERMAKREPORT'). Created on demand, so a caller never has to test for
         nil and an unknown section is an empty header rather than a crash. }
@@ -3824,6 +3827,7 @@ begin
      rotator's 'active' above.  Still read, by an older file's migration. *)
    general.AddPair('latestConfigFile', FLatestConfigFile);
    general.AddPair('gridPromptShown', TJSONBool.Create(FGridPromptShown));
+   general.AddPair('parkListOfferShown', TJSONBool.Create(FParkListOfferShown));
 
    // The export headers, each as its own object rather than inside `commands`:
    // these are not CFGCA commands and ApplyStoredCommands must not try to
@@ -4005,6 +4009,7 @@ begin
    FActiveClusterName := JSONStr(general, 'activeCluster', '');
    FLatestConfigFile  := JSONStr(general, 'latestConfigFile', '');
    FGridPromptShown   := JSONBool(general, 'gridPromptShown', False);
+   FParkListOfferShown := JSONBool(general, 'parkListOfferShown', False);
 
    // Clear (above) has already emptied the headers.
    for s := Low(HEADER_SECTIONS) to High(HEADER_SECTIONS) do

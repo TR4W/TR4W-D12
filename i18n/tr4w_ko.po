@@ -16063,3 +16063,45 @@ msgstr "이 로그는 열려 있습니다"
 #, fuzzy
 msgid "Move older contest logs"
 msgstr "이전 대회 로그 이동"
+
+#: uappstrings.slogcolumnpark
+#, fuzzy
+msgctxt "uappstrings.slogcolumnpark"
+msgid "Park"
+msgstr "공원"
+
+#: uappstrings.sparklistoffer
+#, fuzzy
+msgid ""
+"TR4W has no list of the POTA parks. With it you can search for a park by name, and TR4W knows which state each park is in.\n"
+"\n"
+"Download the list from pota.app now?"
+msgstr ""
+"TR4W에 POTA 공원 목록이 없습니다. 목록이 있으면 이름으로 공원을 검색할 수 있고, TR4W가 각 공원이 어느 주에 있는지 알 수 있습니다.\n"
+"\n"
+"지금 pota.app에서 목록을 다운로드하시겠습니까?"
+
+#: uappstrings.sparkstatechoose
+#, fuzzy
+msgid "These parks are in more than one state. Choose the state you are in."
+msgstr "이 공원들은 둘 이상의 주에 걸쳐 있습니다. 현재 있는 주를 선택하십시오."
+
+#: uappstrings.sparkstatelabel
+#, fuzzy
+msgid "State you are in"
+msgstr "현재 있는 주"
+
+#: uappstrings.sparkstatenoneshared
+#, fuzzy
+msgid "The park list gives these parks no state in common, and you can be in only one. Check the parks, then enter the state you are in."
+msgstr "공원 목록에 따르면 이 공원들에는 공통된 주가 없으며, 한 번에 한 주에만 있을 수 있습니다. 공원을 확인한 다음 현재 있는 주를 입력하십시오."
+
+#: uappstrings.sparkstaterefused
+#, fuzzy
+msgid "%s is not a US state or a Canadian province. Enter its two-letter code, e.g. GA or ON."
+msgstr "%s은(는) 미국이나 캐나다의 주가 아닙니다. 두 글자 코드를 입력하십시오. 예: GA, ON."
+
+#: uappstrings.sparkstatetype
+#, fuzzy
+msgid "Enter the state or province you are in: two letters, e.g. GA or ON."
+msgstr "현재 있는 주를 두 글자로 입력하십시오. 예: GA, ON."

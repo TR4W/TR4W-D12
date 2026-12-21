@@ -1293,6 +1293,25 @@ resourcestring
    SParkListAlreadyThere = 'Already in your list: %s.';
    SParkListNotInList =
       'Added, but not in the park list: %s. Check the number.';
+   (* WHICH STATE THE ACTIVATION IS IN -- issue 400. A park such as US-4562, the
+     Pacific Crest Trail, is in several, and the exported log must name one. *)
+   SParkStateLabel = 'State you are in';
+   SParkStateChoose =
+      'These parks are in more than one state. Choose the state you are in.';
+   SParkStateType =
+      'Enter the state or province you are in: two letters, e.g. GA or ON.';
+   SParkStateNoneShared =
+      'The park list gives these parks no state in common, and you can be in ' +
+      'only one. Check the parks, then enter the state you are in.';
+   (* %s is what was typed. *)
+   SParkStateRefused =
+      '%s is not a US state or a Canadian province. Enter its two-letter code, ' +
+      'e.g. GA or ON.';
+   (* ASKED ONCE, of an activator with no park list. *)
+   SParkListOffer =
+      'TR4W has no list of the POTA parks. With it you can search for a park ' +
+      'by name, and TR4W knows which state each park is in.' + #13#10#13#10 +
+      'Download the list from pota.app now?';
 
    SNewContestHostAreaInsideNotice =
       'You are in %s: choose your county from the list.';
@@ -1423,6 +1442,8 @@ resourcestring
      token 'MEM#' is not translated. *)
    STotalsMemberMults = 'Members';
    SLogColumnMemberNumber = 'Mem #';
+   (* THE LOG GRID'S QTH COLUMN IN A POTA LOG: the parks worked. *)
+   SLogColumnPark = 'Park';
 
    (* THE TOTALS GRID'S MULTIPLIER ROW WHEN THE MULTIPLIER IS EACH GRID
      SQUARE WORKED -- the South Dakota QSO Party's digital grids (issue 129,

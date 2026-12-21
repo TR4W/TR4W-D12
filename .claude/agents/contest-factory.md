@@ -1828,6 +1828,15 @@ the target shape, the M-step migration order and the open questions.
   or more, `rcvd_qth` in the log the whole text; no schema or protocol
   change). The park queue is gone; the county queue is not. The exchange box's
   length is the contest's `ExchangeEntryMaxLength` (35; POTA 120).
+  **THE ACTIVATION'S STATE BELONGS TO THE LOG (issue 400, 2026-12-21)**, never
+  to the station: `uPOTAActivation` answers which state the chosen parks share,
+  and New Contest asks when they do not say. Export writes `MY_STATE` and puts
+  `@US-CA` in `MY_POTA_REF` only on a park listed in several states;
+  `MY_SIG_INFO` stays plain. A received park may be typed or imported with its
+  `@` location. `LooksLikeACallSign` refuses a word with an `@`: without that,
+  Enter took `US-4562@US-OR` out of the exchange as a corrected call.
+  `QTHColumnHeading` and `QTHColumnItemsPerLine` state the log column (base
+  'QTH' and 0, no list; POTA 'Park' and 2, the rest wrapping).
   The set-up's `InitOperatorNameSet` is a REQUEST,
   `TSessionDefaults.UseOperatorNameSet`, built last by the applier.
   `uTestContestPOTA` pins every branch the matrix's park-less QSOs cannot

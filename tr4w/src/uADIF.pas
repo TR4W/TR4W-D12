@@ -3264,6 +3264,17 @@ begin
       begin
       Result.Park := TagUpper(temps.MySigInfo);
       end;
+   (* 'US-4562@US-CA' IS A PARK AND A STATE (issue 400), kept as the two facts
+     they are: the export puts them together again. MY_STATE is believed first,
+     being the plainer statement. *)
+   if Pos('@', Result.Park) > 0 then
+      begin
+      if Length(Result.State) = 0 then
+         begin
+         Result.State := AnsiString(StateOfPOTAReferences(string(Result.Park)));
+         end;
+      Result.Park := AnsiString(ParksWithoutLocation(string(Result.Park)));
+      end;
 
    Result.Country := CTYEntityOfADIFDXCC(TagZone(temps.MyDXCC));
    Result.CQZone := TagZone(temps.MyCQZone);

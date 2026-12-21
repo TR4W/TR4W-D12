@@ -99,6 +99,12 @@ type
      distributes those instead. *)
    TLogGridSizing = (lgsDeclared, lgsFitAndFill);
 
+   (* THE LINES OF A CELL THAT HOLDS A LIST (2026-12-21), and how wide a piece
+     of text is. The measurement is handed in, so the splitting is a pure
+     decision and is tested without a window (uTestLogGridWrap). *)
+   TLogListLines = array of string;
+   TLogListWidth = function(const aText: string): integer of object;
+
    TLogGrid = class(TDrawGrid)
    private
       FRecordCount: Int64;
@@ -137,6 +143,30 @@ type
       FSavedWidthsRead: boolean;
       FWidthsPerContest: boolean;
 
+      (* THE QTH COLUMN AS THE OPEN CONTEST STATES IT, copied by ReadListRule
+        so that a paint asks no contest anything. FListItems is
+        TContestBase.QTHColumnItemsPerLine: 0 is every contest but POTA, and
+        testing it is all the extra work such a contest does. *)
+      FQTHHeading:  string;
+      FListItems:   integer;
+
+      (* THE LIST IN EVERY RECORD, for a contest whose QTH column is one, and
+        how many records from the first have been read. Empty otherwise. See
+        ReadListTexts for why every record and not the cached ones. *)
+      FListText:    array of string;
+      FListKnown:   integer;
+
+      procedure ReadListRule;
+      procedure ReadListTexts;
+      procedure LayOutRowHeights;
+      function  IsListColumn(const aColumn: LogColumnsType): boolean;
+      function  ListTextWidth(const aText: string): integer;
+      function  ListFittedWidth(const aList: string): integer;
+      function  GetLineHeight: integer;
+      procedure SetLineHeight(const aValue: integer);
+      procedure ForgetRows;
+      procedure StoreRows(const aFirstIndex: Int64;
+                          var aRows: array of TLogGridRow);
       function  Fetch(const aIndex: Int64): PLogGridCacheEntry;
       procedure FillBatch(const aFirstIndex: Int64);
       procedure SizeColumnsAsDeclared;
@@ -235,6 +265,14 @@ type
         that was following the newest QSO still showing it whole -- see the
         body. *)
       procedure ApplyRowHeight(const aHeight: integer);
+
+      (* THE HEIGHT OF ONE LINE OF THE LOG -- TCustomGrid's property, with one
+        thing added. The LCL's setter puts every row back to one line, so in a
+        contest whose QTH column is a list the heights are laid out again
+        after it. Hidden here rather than left to each owner: Log Search and
+        the B4 list assign it directly. For any other contest it is the
+        inherited assignment and nothing else. *)
+      property DefaultRowHeight: integer read GetLineHeight write SetLineHeight;
 
       (* The record index under the current row, or -1 if the grid is on its
         header or empty. This is the only place row->record is computed. *)
@@ -360,11 +398,33 @@ procedure LogRowColors(const aDeleted, aXQSO, aSelected: boolean;
                        const aWindowRGB, aTextRGB, aSelectedRGB: longint;
                        out aBackRGB, aForeRGB: longint);
 
+(* A COMMA-SEPARATED LIST IN A CELL, BROKEN ONLY AFTER A COMMA (2026-12-21).
+
+  Every line but the last ends with its comma, so an operator reading one line
+  can see the list goes on; an item keeps its own punctuation
+  ('US-4562@US-CA'). Always at least one line: an empty list is one empty
+  line. Not the canvas's Wordbreak, which breaks at spaces and these have
+  none. *)
+
+(* The items one by one, each with the comma that follows it. *)
+function LogListItems(const aList: string): TLogListLines;
+
+(* aPerLine items to a line, whatever their width: the lines the column is
+  sized to. *)
+function LogListByCount(const aList: string; const aPerLine: integer): TLogListLines;
+
+(* As many whole items on each line as fit aRoom pixels, and at least one -- an
+  item too wide for the column has a line to itself, where the painting cuts
+  it with an ellipsis. *)
+function LogListWrapped(const aList: string; const aRoom: integer;
+                        const aWidthOf: TLogListWidth): TLogListLines;
+
 implementation
 
 uses
    (* FIRST, so every unit below still wins any name it shares (this tree
       resolves a name to the LAST unit declaring it). *)
+   uCrashLog,        (* LogCaughtException -- a list column that could not be read *)
    uAppStrings,      (* SLogColumnITURegion, SLogColumnMemberNumber -- two headings *)
    uSettingsModel,   (* Settings.Log.ColumnAutoSize -- was the global ColumnAutoSize *)
    uColumnHeaders,   (* ApplyColumnHeaders -- NO COLUMN HEADER, issue 352 *)
@@ -374,7 +434,7 @@ uses
    PostUnit,         (* Contest -- the open contest's handle *)
    uMainLayout,      (* LogRowHeight -- the row height the layout assumes *)
    uRemMultWorkState, (* ContrastRatio, ReadableTextOn -- LogSoftRuleColor *)
-   uContestRegistry; (* ContestIdentity -- the zone column's heading *)
+   uContestRegistry; (* ContestIdentity -- what the contest says of a column *)
 
 const
    (* A DIRECT-MAPPED CACHE, sized to comfortably exceed a screenful so that
@@ -399,6 +459,11 @@ const
      amortises that over the rows that follow -- and scrolling asks for the next
      ones anyway. *)
    BATCH_ROWS = 64;
+
+   (* HOW MANY ROWS ONE FETCH ASKS FOR WHEN THE WHOLE LOG IS READ for a list
+     column (ReadListTexts). No more than CACHE_ROWS, so one fetch never
+     evicts its own rows. *)
+   LIST_FETCH_ROWS = CACHE_ROWS;
 
    (* Breathing room after an auto-fit, so the widest value does not sit hard
      against the divider. The Win32 original used 12 for the same reason. *)
@@ -671,6 +736,8 @@ var
    c: LogColumnsType;
    n: integer;
 begin
+   ReadListRule;
+
    n := 0;
    SetLength(FColumnOf, Ord(High(LogColumnsType)) - Ord(Low(LogColumnsType)) + 1);
 
@@ -754,6 +821,12 @@ begin
    try
       ReadSavedWidths;
 
+      (* Before the widths, which are fitted to the rows it reads. *)
+      if FListItems > 0 then
+         begin
+         ReadListTexts;
+         end;
+
       case FSizing of
          lgsFitAndFill:
             begin
@@ -763,6 +836,13 @@ begin
             begin
             SizeColumnsAsDeclared;
             end;
+         end;
+
+      (* After the widths: how a list wraps depends on its column's. The
+        caller scrolls, if it has to, after this. *)
+      if FListItems > 0 then
+         begin
+         LayOutRowHeights;
          end;
    finally
       FSizingNow := False;
@@ -907,6 +987,18 @@ begin
          end;
 
       want[i]  := w;
+
+      (* A LIST COLUMN TAKES NO SHARE OF THE SURPLUS. It is sized to
+        FListItems items on a line and no wider unless the operator drags it
+        (NY4I, 2026-12-21: "at most two parks wide by default"); a share of a
+        wide window would undo exactly that. *)
+      if IsListColumn(c) then
+         begin
+         fixed[i] := True;
+         Inc(total, w);
+         Continue;
+         end;
+
       fixed[i] := False;
       Inc(total, w);
       Inc(share, w);
@@ -1132,12 +1224,289 @@ var
    followEnd: boolean;
 begin
    followEnd := AtEnd;
-   DefaultRowHeight := aHeight;
-   SizeColumns;
+
+   if FListItems > 0 then
+      begin
+      (* ONE RE-MEASURE, AT THE END. The LCL's setter puts every row back to
+        one line and re-measures, which would clamp a view near the end of
+        the log to a bottom that is about to move down again. *)
+      BeginUpdate;
+      try
+         inherited DefaultRowHeight := aHeight;
+         SizeColumns;
+      finally
+         EndUpdate;
+      end;
+      end
+   else
+      begin
+      inherited DefaultRowHeight := aHeight;
+      SizeColumns;
+      end;
 
    if followEnd then
       begin
       ShowNewestRow;
+      end;
+end;
+
+function TLogGrid.GetLineHeight: integer;
+begin
+   Result := inherited DefaultRowHeight;
+end;
+
+procedure TLogGrid.SetLineHeight(const aValue: integer);
+var
+   followEnd: boolean;
+begin
+   if FListItems <= 0 then
+      begin
+      inherited DefaultRowHeight := aValue;
+      Exit;
+      end;
+
+   (* As ApplyRowHeight, without re-measuring the columns. *)
+   followEnd := AtEnd;
+   BeginUpdate;
+   try
+      inherited DefaultRowHeight := aValue;
+      LayOutRowHeights;
+   finally
+      EndUpdate;
+   end;
+   if followEnd then
+      begin
+      ShowNewestRow;
+      end;
+end;
+
+(* WHAT THE OPEN CONTEST SAYS ABOUT THE QTH COLUMN: its heading, and whether it
+  is a list.
+
+  Asked when the columns are built, when the grid gets its window and on a
+  reload -- not per paint and not per cell, which is one registry lookup each.
+  A contest is one process's for life (File > Open Log restarts the program),
+  so in the program the first of those is the only one that can change the
+  answer. When it stops being a list the rows go back to one line. *)
+procedure TLogGrid.ReadListRule;
+var
+   wasList: boolean;
+   i:       integer;
+begin
+   wasList     := FListItems > 0;
+   FQTHHeading := ContestIdentity(Contest).QTHColumnHeading;
+   FListItems  := ContestIdentity(Contest).QTHColumnItemsPerLine;
+
+   if wasList and (FListItems <= 0) then
+      begin
+      FListKnown := 0;
+      SetLength(FListText, 0);
+      BeginUpdate;
+      try
+         for i := 0 to RowCount - 1 do
+            begin
+            RowHeights[i] := -1;   (* the LCL's "the default height" *)
+            end;
+      finally
+         EndUpdate;
+      end;
+      end;
+end;
+
+(* EVERY RECORD'S LIST, READ BEFORE THE ROWS ARE DRAWN.
+
+  The grid is virtual, and a row not fetched yet has no text to measure. Giving
+  such a row one line and correcting it when it is fetched would mean changing
+  heights from inside a paint (which re-enters the layout), or queueing the
+  change and having the log jump under an operator who is scrolling -- and the
+  bottom of the log, which is what ScrollToEnd aims at, would be wrong until
+  then. So for a list contest, and only for one, every record is read.
+
+  THE COST. LIST_FETCH_ROWS records to a fetch, so a log of up to 512 QSOs is
+  one fetch when it is loaded, and 5,000 are ten. A logged QSO reads only the
+  new records and the last one or two batches -- the rows the next paint was
+  about to ask for, and which it then finds in the cache. The texts are kept,
+  so a drag or a resize re-measures with no fetch at all.
+
+  THE TAIL IS READ AGAIN ON EVERY GROWTH, for that paint and because the
+  columns are fitted to the cached rows: one new row alone would refit them all
+  to its own contents.
+
+  A LOG THAT CANNOT BE READ JUST NOW does not stop the QSO being logged. This
+  runs from SetRecordCount, inside the logging of a contact, where the paint
+  used to be the first to ask; the rows keep one line, the failure is
+  reported, the paint asks for the same rows again, and the next QSO re-reads
+  the last of them. *)
+procedure TLogGrid.ReadListTexts;
+var
+   count: integer;
+   first: integer;
+   tail:  integer;
+   ask:   integer;
+   i:     integer;
+   rows:  array of TLogGridRow;
+begin
+   (* The fit that follows is made here and now, never by the first fetch of a
+     paint. *)
+   FNeedsFit := False;
+
+   count := integer(FRecordCount);
+   if FListKnown >= count then
+      begin
+      Exit;
+      end;
+
+   first := FListKnown;
+   tail  := ((count - 1) div BATCH_ROWS - 1) * BATCH_ROWS;
+   if tail < 0 then
+      begin
+      tail := 0;
+      end;
+   if tail < first then
+      begin
+      first := tail;
+      end;
+   first := (first div BATCH_ROWS) * BATCH_ROWS;
+
+   SetLength(FListText, count);
+   FListKnown := count;
+
+   try
+      while first < count do
+         begin
+         ask := count - first;
+         if ask > LIST_FETCH_ROWS then
+            begin
+            ask := LIST_FETCH_ROWS;
+            end;
+
+         (* Emptied first: a dynamic array grown from nothing is all zero, so
+           every row starts blank and not Valid. *)
+         SetLength(rows, 0);
+         SetLength(rows, ask);
+         StoreRows(first, rows);
+
+         for i := 0 to ask - 1 do
+            begin
+            FListText[first + i] := rows[i].Text[logColQTH];
+            end;
+         Inc(first, ask);
+         end;
+   except
+      on E: Exception do
+         begin
+         LogCaughtException('TLogGrid.ReadListTexts', E);
+         end;
+   end;
+end;
+
+(* EACH ROW AS TALL AS ITS LIST NEEDS AT THE COLUMN'S PRESENT WIDTH: N lines of
+  DefaultRowHeight, and the default itself for one.
+
+  Only in a list contest, only with a window (there is no canvas to measure on
+  before that; InitializeWnd comes here through SizeColumns), and never from a
+  paint.
+
+  INSIDE BeginUpdate, because each RowHeights write outside it re-measures the
+  whole grid. EndUpdate then re-measures once, and only if a height changed;
+  that is what moves MaxTopLeft, the bottom a scroll is clamped to. So a caller
+  asks AtEnd BEFORE this and scrolls AFTER it. *)
+procedure TLogGrid.LayOutRowHeights;
+var
+   i:       integer;
+   rec:     integer;
+   column:  integer;
+   room:    integer;
+   lines:   integer;
+   want:    integer;
+   changed: boolean;
+begin
+   if (FListItems <= 0) or (not HandleAllocated) then
+      begin
+      Exit;
+      end;
+
+   ReadListTexts;
+
+   column := -1;
+   for i := 0 to High(FColumnOf) do
+      begin
+      if IsListColumn(FColumnOf[i]) then
+         begin
+         column := i;
+         end;
+      end;
+
+   room := 0;
+   if column >= 0 then
+      begin
+      (* The pad in the grid's Font and the text in the cell's, exactly as
+        DrawCell has them, or a row would be measured for one wrapping and
+        drawn with another. *)
+      Canvas.Font.Assign(Font);
+      room := ColWidths[column] - CellPad * 2;
+      AssignCellFont(logColQTH);
+      end;
+
+   changed := False;
+   BeginUpdate;
+   try
+      for i := 0 to RowCount - 1 do
+         begin
+         lines := 1;
+         rec   := i - FixedRows;
+         if (column >= 0) and (rec >= 0) and (rec < FListKnown) and
+            (Pos(',', FListText[rec]) > 0) then
+            begin
+            lines := Length(LogListWrapped(FListText[rec], room, ListTextWidth));
+            end;
+
+         want := lines * DefaultRowHeight;
+         if RowHeights[i] <> want then
+            begin
+            changed := True;
+            if lines = 1 then
+               begin
+               RowHeights[i] := -1;   (* the LCL's "the default height" *)
+               end
+            else
+               begin
+               RowHeights[i] := want;
+               end;
+            end;
+         end;
+   finally
+      EndUpdate(changed);
+   end;
+end;
+
+function TLogGrid.IsListColumn(const aColumn: LogColumnsType): boolean;
+begin
+   Result := (FListItems > 0) and (aColumn = logColQTH);
+end;
+
+(* In the canvas's current font, which the caller has assigned. *)
+function TLogGrid.ListTextWidth(const aText: string): integer;
+begin
+   Result := Canvas.TextWidth(LclText(aText));
+end;
+
+(* The widest line of FListItems items: what the column is sized to. *)
+function TLogGrid.ListFittedWidth(const aList: string): integer;
+var
+   lines: TLogListLines;
+   i:     integer;
+   w:     integer;
+begin
+   Result := 0;
+   lines  := LogListByCount(aList, FListItems);
+   for i := 0 to High(lines) do
+      begin
+      w := ListTextWidth(lines[i]);
+      if w > Result then
+         begin
+         Result := w;
+         end;
       end;
 end;
 
@@ -1197,6 +1566,7 @@ end;
 procedure TLogGrid.InitializeWnd;
 begin
    inherited InitializeWnd;
+   ReadListRule;
    SizeColumns;
 end;
 
@@ -1256,6 +1626,80 @@ end;
 function TLogGrid.HeaderTextWidth(const aColumn: LogColumnsType): integer;
 begin
    Result := Canvas.TextWidth(HeaderText(aColumn));
+end;
+
+procedure AddListLine(var aLines: TLogListLines; const aLine: string);
+begin
+   SetLength(aLines, Length(aLines) + 1);
+   aLines[High(aLines)] := aLine;
+end;
+
+function LogListItems(const aList: string): TLogListLines;
+var
+   i:     integer;
+   start: integer;
+begin
+   SetLength(Result, 0);
+   start := 1;
+   for i := 1 to Length(aList) do
+      begin
+      if aList[i] = ',' then
+         begin
+         AddListLine(Result, Copy(aList, start, i - start + 1));
+         start := i + 1;
+         end;
+      end;
+
+   if (start <= Length(aList)) or (Length(Result) = 0) then
+      begin
+      AddListLine(Result, Copy(aList, start, Length(aList) - start + 1));
+      end;
+end;
+
+function LogListByCount(const aList: string; const aPerLine: integer): TLogListLines;
+var
+   items: TLogListLines;
+   i:     integer;
+begin
+   SetLength(Result, 0);
+   items := LogListItems(aList);
+   for i := 0 to High(items) do
+      begin
+      if (i = 0) or (aPerLine <= 1) or (i mod aPerLine = 0) then
+         begin
+         AddListLine(Result, SysUtils.TrimLeft(items[i]));
+         end
+      else
+         begin
+         Result[High(Result)] := Result[High(Result)] + items[i];
+         end;
+      end;
+end;
+
+function LogListWrapped(const aList: string; const aRoom: integer;
+                        const aWidthOf: TLogListWidth): TLogListLines;
+var
+   items: TLogListLines;
+   i:     integer;
+   both:  string;
+begin
+   SetLength(Result, 0);
+   items := LogListItems(aList);
+   AddListLine(Result, SysUtils.TrimLeft(items[0]));
+
+   for i := 1 to High(items) do
+      begin
+      (* The line as it would be drawn, not a sum of its items' widths. *)
+      both := Result[High(Result)] + items[i];
+      if aWidthOf(both) <= aRoom then
+         begin
+         Result[High(Result)] := both;
+         end
+      else
+         begin
+         AddListLine(Result, SysUtils.TrimLeft(items[i]));
+         end;
+      end;
 end;
 
 function LogCellPad(const aTextHeight: integer): integer;
@@ -1456,8 +1900,10 @@ var
    pad:    integer;
    widest: integer;
    c:      LogColumnsType;
+   isList: boolean;
 begin
-   c := FColumnOf[aIndex];
+   c      := FColumnOf[aIndex];
+   isList := IsListColumn(c);
 
    (* The heading is a floor: a column narrower than its own name is
      unreadable however short its values are. *)
@@ -1474,10 +1920,36 @@ begin
          begin
          Continue;
          end;
-      w := Canvas.TextWidth(FCache[k].Row.Text[c]);
+      if isList then
+         begin
+         (* No wider than FListItems items; the rest wrap. *)
+         w := ListFittedWidth(FCache[k].Row.Text[c]);
+         end
+      else
+         begin
+         w := Canvas.TextWidth(FCache[k].Row.Text[c]);
+         end;
       if w > widest then
          begin
          widest := w;
+         end;
+      end;
+
+   if isList then
+      begin
+      (* AND EVERY LIST IN THE LOG, not only the cached rows: a 4-fer far above
+        the view would otherwise be wrapped in a column sized to one park.
+        Only a row with a comma can be wider than the rows measured above. *)
+      for k := 0 to FListKnown - 1 do
+         begin
+         if Pos(',', FListText[k]) > 0 then
+            begin
+            w := ListFittedWidth(FListText[k]);
+            if w > widest then
+               begin
+               widest := w;
+               end;
+            end;
          end;
       end;
 
@@ -1504,6 +1976,12 @@ begin
    else if aColumn = logColPrefixMult then
       begin
       Result := LclText(ContestIdentity(Contest).PrefixColumnHeading);
+      end
+   else if aColumn = logColQTH then
+      begin
+      (* 'Park' for POTA. ReadListRule's copy; ColumnsArray's 'QTH' is the
+         COLUMN WIDTH token and does not change. *)
+      Result := LclText(FQTHHeading);
       end
    else if aColumn = logColITURegion then
       begin
@@ -1574,7 +2052,13 @@ end;
 procedure TLogGrid.HeaderSized(IsColumn: boolean; index: integer);
 var
    c: LogColumnsType;
+   followEnd: boolean;
 begin
+   (* A list column's new width changes the row heights below, which move the
+     bottom of the log. The drag has changed no height yet, so this is the last
+     moment the question can be asked. *)
+   followEnd := (FListItems > 0) and AtEnd;
+
    if IsColumn and (index >= 0) and (index <= High(FColumnOf)) then
       begin
       c := FColumnOf[index];
@@ -1609,6 +2093,15 @@ begin
    if IsColumn and (FSizing = lgsFitAndFill) then
       begin
       SizeColumns;
+      end
+   else if IsColumn and (FListItems > 0) then
+      begin
+      LayOutRowHeights;
+      end;
+
+   if followEnd then
+      begin
+      ShowNewestRow;
       end;
 end;
 
@@ -1669,6 +2162,27 @@ end;
 
 procedure TLogGrid.Reload;
 var
+   followEnd: boolean;
+begin
+   followEnd := AtEnd;
+   ReadListRule;
+   ForgetRows;
+
+   if FListItems > 0 then
+      begin
+      (* Any record's list may have changed with the rest of it. *)
+      FListKnown := 0;
+      LayOutRowHeights;
+      if followEnd then
+         begin
+         ShowNewestRow;
+         end;
+      end;
+end;
+
+(* EVERY CACHED ROW FORGOTTEN, AND A REPAINT ASKED FOR. *)
+procedure TLogGrid.ForgetRows;
+var
    i: integer;
 begin
    for i := Low(FCache) to High(FCache) do
@@ -1706,27 +2220,21 @@ begin
       end;
 end;
 
-procedure TLogGrid.FillBatch(const aFirstIndex: Int64);
+(* ASK THE OWNER FOR A RUN OF ROWS AND KEEP THEM IN THE CACHE. aRows arrives
+  blank and is no longer than CACHE_ROWS. *)
+procedure TLogGrid.StoreRows(const aFirstIndex: Int64;
+                             var aRows: array of TLogGridRow);
 var
-   rows: array[0 .. BATCH_ROWS - 1] of TLogGridRow;
-   i:    integer;
-   e:    PLogGridCacheEntry;
-   idx:  Int64;
+   i:   integer;
+   e:   PLogGridCacheEntry;
+   idx: Int64;
 begin
-   for i := Low(rows) to High(rows) do
-      begin
-      rows[i].Valid   := False;
-      rows[i].Deleted := False;
-      rows[i].XQSO    := False;
-      FillChar(rows[i].Text, SizeOf(rows[i].Text), 0);
-      end;
-
    if Assigned(FOnFetchRows) then
       begin
-      FOnFetchRows(Self, aFirstIndex, rows);
+      FOnFetchRows(Self, aFirstIndex, aRows);
       end;
 
-   for i := Low(rows) to High(rows) do
+   for i := Low(aRows) to High(aRows) do
       begin
       idx := aFirstIndex + i;
       if idx >= FRecordCount then
@@ -1736,8 +2244,24 @@ begin
 
       e := @FCache[idx mod CACHE_ROWS];
       e^.Index := idx;
-      e^.Row   := rows[i];
+      e^.Row   := aRows[i];
       end;
+end;
+
+procedure TLogGrid.FillBatch(const aFirstIndex: Int64);
+var
+   rows: array[0 .. BATCH_ROWS - 1] of TLogGridRow;
+   i:    integer;
+begin
+   for i := Low(rows) to High(rows) do
+      begin
+      rows[i].Valid   := False;
+      rows[i].Deleted := False;
+      rows[i].XQSO    := False;
+      FillChar(rows[i].Text, SizeOf(rows[i].Text), 0);
+      end;
+
+   StoreRows(aFirstIndex, rows);
 
    (* NOW THAT THERE IS SOMETHING TO MEASURE. Once per change of contents, not
      per batch -- and SizeColumns guards its own re-entry, because writing a
@@ -1759,13 +2283,30 @@ begin
       n := 0;
       end;
 
+   (* A LOG THAT GREW KEEPS THE LISTS ALREADY READ: records are only ever added
+     at the end (the log is read ORDER BY id), and an edit or a deletion
+     arrives here with the count unchanged. Anything else is read afresh. *)
+   if (FListItems > 0) and (n <= FRecordCount) then
+      begin
+      FListKnown := 0;
+      end;
+
    FRecordCount := n;
    FNeedsFit    := True;
-   Reload;
+   ForgetRows;
 
    (* The header row, if shown, plus the records. RowCount is an integer, and
      a log that exceeded it would be a log of two billion QSOs. *)
    RowCount := FixedRows + integer(n);
+
+   (* A LIST'S COLUMNS AND ROW HEIGHTS, NOW. The caller scrolls to the newest
+     QSO next (MainUnit, after every contact) and the bottom it is clamped to
+     is made of row heights. Any other contest fits its columns at the first
+     fetch of the next paint, as it always has. *)
+   if (FListItems > 0) and (n > 0) then
+      begin
+      SizeColumns;
+      end;
 end;
 
 function TLogGrid.GetShowHeader: boolean;
@@ -1799,6 +2340,12 @@ begin
       begin
       FixedRows := 0;
       RowCount  := integer(FRecordCount);
+      end;
+
+   (* Heights are kept by grid row, and every record has just moved one. *)
+   if FListItems > 0 then
+      begin
+      LayOutRowHeights;
       end;
 
    (* The operator's selection stays on its QSO, and a log that was showing
@@ -1924,6 +2471,9 @@ var
    insetLeft:  integer;
    insetRight: integer;
    slack:      integer;
+   lines:      TLogListLines;
+   lineRect:   TRect;
+   i:          integer;
 begin
    if (aCol < 0) or (aCol > High(FColumnOf)) then
       begin
@@ -2071,7 +2621,37 @@ begin
    Canvas.Brush.Style := bsClear;
    Inc(aRect.Left, pad);
    Dec(aRect.Right, pad);
-   Canvas.TextRect(aRect, aRect.Left, aRect.Top, s, style);
+
+   (* A ROW TALLER THAN ONE LINE, which only a list contest has: every value
+     sits on the FIRST line, so a QSO reads straight across whatever its list
+     needs below. The fill above and the rule below have the whole cell. *)
+   if (FListItems > 0) and (aRect.Bottom - aRect.Top > DefaultRowHeight) then
+      begin
+      aRect.Bottom := aRect.Top + DefaultRowHeight;
+      end;
+
+   if IsListColumn(c) then
+      begin
+      (* The lines LayOutRowHeights counted: the same font, the same room and
+        the same splitting. A line the cell has no height for is left out --
+        while a divider is being dragged the heights follow at the release. *)
+      lines    := LogListWrapped(s, aRect.Right - aRect.Left, ListTextWidth);
+      lineRect := aRect;
+      for i := 0 to High(lines) do
+         begin
+         if lineRect.Top >= cell.Bottom then
+            begin
+            Break;
+            end;
+         Canvas.TextRect(lineRect, lineRect.Left, lineRect.Top, LclText(lines[i]), style);
+         Inc(lineRect.Top, DefaultRowHeight);
+         Inc(lineRect.Bottom, DefaultRowHeight);
+         end;
+      end
+   else
+      begin
+      Canvas.TextRect(aRect, aRect.Left, aRect.Top, s, style);
+      end;
 
    if (c = FMatchColumn) and (style.Alignment = taLeftJustify) then
       begin

@@ -8,6 +8,22 @@ Open **Ctrl+J → Station** and enter your full park reference in **Park** under
 
 Use **Download POTA Parks** in the Tools menu to update the park-name database before operating. The current code resolves the data location for the platform; the older wiki instruction that the download always lives beside the executable should not be assumed for this build.
 
+### Say which state you are in
+
+Some parks are in more than one state. The Pacific Crest Trail, `US-4562`, is in California, Oregon and Washington. When you start a new log and tick **Activator**, **State you are in** appears under your parks:
+
+| Your parks | What happens |
+| --- | --- |
+| All in one state | The state is filled in. |
+| In several states | Choose the state you are in. **OK** waits until you do. |
+| Several parks that share one state | That state is filled in. |
+| No state in common | A warning. You can be in only one state, so check the parks. |
+| A park that is not in the park list | Type the state or province. |
+
+The state applies to this log only. It does not change your usual state in Preferences.
+
+TR4W reads the states from the POTA park list. If you have no list, TR4W asks once whether to download it.
+
 ## Enter a worked park
 
 Enter the other station's callsign in the call field. In the exchange field, enter the signal report and the park reference, for example:
@@ -23,6 +39,7 @@ Use the actual received report and park. The following examples illustrate the n
 | `US-1274` | Full reference. |
 | `US1274` | Normalized to `US-1274`. |
 | `1274` | Uses the country prefix from MY PARK; with `US-0663`, becomes `US-1274`. |
+| `US-4562@US-CA` | The park, and the state the station is in. |
 | `59` | A report, not a park reference. |
 
 Use a full reference when the worked park has a different country prefix from yours. If the local parks database contains the reference, check the displayed park name before logging.
@@ -36,6 +53,8 @@ Put each worked park in the same exchange, separated by spaces:
 ```
 
 One **Enter** logs one contact with every park in it. It counts as one QSO and one point, and the exported ADIF has one record that names all the parks.
+
+In a POTA log the column is headed **Park**. It starts wide enough for two parks, and more parks go on the next line. Drag the edge of the heading to change the width.
 
 To correct the parks later, open the contact in Edit QSO and change **Parks worked** under **Contest specific**. Separate the references with commas or spaces.
 
@@ -55,7 +74,9 @@ This command saves typing; it does not switch your own station identity or your 
 
 | Field | What to verify |
 | --- | --- |
-| `MY_SIG_INFO`, `MY_POTA_REF` | The activating park recorded with the QSO. |
+| `MY_SIG_INFO` | The activating park recorded with the QSO. |
+| `MY_POTA_REF` | The same park. A park in several states also names yours: `US-4562@US-CA`. |
+| `MY_STATE` | The state you were in. |
 | `SIG_INFO`, `POTA_REF` | The worked park, or a comma-separated list when there are several, for example `US-0663,US-1234`. |
 | `SRX_STRING` | The same park or list. |
 

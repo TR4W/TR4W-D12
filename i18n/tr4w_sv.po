@@ -13454,3 +13454,45 @@ msgstr "den här loggen är öppen"
 #, fuzzy
 msgid "Move older contest logs"
 msgstr "Flytta äldre tävlingsloggar"
+
+#: uappstrings.slogcolumnpark
+#, fuzzy
+msgctxt "uappstrings.slogcolumnpark"
+msgid "Park"
+msgstr "Park"
+
+#: uappstrings.sparklistoffer
+#, fuzzy
+msgid ""
+"TR4W has no list of the POTA parks. With it you can search for a park by name, and TR4W knows which state each park is in.\n"
+"\n"
+"Download the list from pota.app now?"
+msgstr ""
+"TR4W har ingen lista över POTA-parkerna. Med den kan du söka efter en park på namn, och TR4W vet vilken delstat varje park ligger i.\n"
+"\n"
+"Hämta listan från pota.app nu?"
+
+#: uappstrings.sparkstatechoose
+#, fuzzy
+msgid "These parks are in more than one state. Choose the state you are in."
+msgstr "De här parkerna ligger i mer än en delstat. Välj den delstat du är i."
+
+#: uappstrings.sparkstatelabel
+#, fuzzy
+msgid "State you are in"
+msgstr "Delstat du är i"
+
+#: uappstrings.sparkstatenoneshared
+#, fuzzy
+msgid "The park list gives these parks no state in common, and you can be in only one. Check the parks, then enter the state you are in."
+msgstr "Enligt parklistan har de här parkerna ingen gemensam delstat, och du kan bara vara i en. Kontrollera parkerna och ange sedan den delstat du är i."
+
+#: uappstrings.sparkstaterefused
+#, fuzzy
+msgid "%s is not a US state or a Canadian province. Enter its two-letter code, e.g. GA or ON."
+msgstr "%s är inte en delstat i USA eller en kanadensisk provins. Ange koden med två bokstäver, t.ex. GA eller ON."
+
+#: uappstrings.sparkstatetype
+#, fuzzy
+msgid "Enter the state or province you are in: two letters, e.g. GA or ON."
+msgstr "Ange den delstat eller provins du är i: två bokstäver, t.ex. GA eller ON."

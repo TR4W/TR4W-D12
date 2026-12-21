@@ -82,8 +82,37 @@ function SplitPOTAParkList(const aText: string): TPOTAParkArray;
 (* Whether aText is a list of one or more parks (NormalizedPOTAParkList <> ''). *)
 function IsPOTAParkList(const aText: string): boolean;
 
+(* A REFERENCE THAT ALSO SAYS WHERE IN THE PARK THE STATION IS -- issue 400.
+  ADIF 3.1.8's POTARef is xxxx-nnnnn[@yyyyyy], the location an ISO 3166-2 code:
+  'US-4562@US-CA' is the Pacific Crest Trail, in California. A station WORKED
+  may give one, typed or imported.
+
+  MY PARK NEVER HOLDS ONE: the operator chooses parks and a state, and the
+  export writes the two together (uPOTAActivation). So the functions above keep
+  refusing the '@', and these are the ones that take it.
+
+  SplitPOTAReference: False, and nothing to rely on in the two answers, when
+  aText is not a reference. aLocation is '' for a plain one. *)
+function SplitPOTAReference(const aText: string;
+                            out aPark, aLocation: string): boolean;
+function IsPOTAReference(const aText: string): boolean;
+(* 'US-4562' of 'US-4562@US-CA'; anything else unchanged. *)
+function POTAParkOfReference(const aText: string): string;
+(* NormalizePOTAPark, with a location kept: 'us4562@us-ca' is 'US-4562@US-CA'. *)
+function NormalizePOTAReference(const AToken: string; const AMyPark: string): string;
+(* The list functions for such references. *)
+function SplitPOTAReferenceList(const aText: string): TPOTAParkArray;
+function NormalizedPOTAReferenceList(const aText: string): string;
+(* THE PARKS ALONE: 'US-4562,US-1234' of 'US-4562@US-CA,US-1234'. A text that
+  is no such list comes back unchanged. *)
+function ParksWithoutLocation(const aText: string): string;
+(* THE US STATE OR CANADIAN PROVINCE a list's locations name, the first of them;
+  '' when none does. *)
+function StateOfPOTAReferences(const aText: string): string;
+
 (* The park or parks an imported ADIF record names, as a list in the form
-  NormalizedPOTAParkList gives ('US-0663' or 'US-0663,US-1234'), or '' when it
+  NormalizedPOTAReferenceList gives ('US-0663' or 'US-0663,US-1234@US-CA'), or
+  '' when it
   names none. POTA_REF is a list in ADIF, and SIG_INFO holds one in practice
   (issue 399).
 
@@ -297,7 +326,7 @@ end;
 
 function ResolvePOTAParkFromADIF(const aPOTARef, aSIG, aSIGInfo: string): string;
 begin
-   Result := NormalizedPOTAParkList(aPOTARef);
+   Result := NormalizedPOTAReferenceList(aPOTARef);
    if Result = '' then
       begin
       (* UpperCase, not LOGSTUFF's AnsiUpperCase: the same answer for any
@@ -305,16 +334,18 @@ begin
         P, O, T or A -- without narrowing the tag through an AnsiString. *)
       if UpperCase(aSIG) = 'POTA' then
          begin
-         Result := NormalizedPOTAParkList(aSIGInfo);
+         Result := NormalizedPOTAReferenceList(aSIGInfo);
          end;
       end;
 end;
 
-function SplitPOTAParkList(const aText: string): TPOTAParkArray;
+(* THE ONE SPLITTER of both list forms. *)
+function SplitList(const aText: string; aLocationsToo: boolean): TPOTAParkArray;
 var
    rest: string;
    piece: string;
    comma: integer;
+   good: boolean;
 begin
    SetLength(Result, 0);
    rest := aText;
@@ -330,7 +361,15 @@ begin
          piece := Trim(rest);
          rest := '';
          end;
-      if not IsValidPOTAPark(piece) then
+      if aLocationsToo then
+         begin
+         good := IsPOTAReference(piece);
+         end
+      else
+         begin
+         good := IsValidPOTAPark(piece);
+         end;
+      if not good then
          begin
          SetLength(Result, 0);
          Exit;
@@ -340,21 +379,164 @@ begin
    until comma = 0;
 end;
 
-function NormalizedPOTAParkList(const aText: string): string;
+function SplitPOTAParkList(const aText: string): TPOTAParkArray;
+begin
+   Result := SplitList(aText, False);
+end;
+
+function SplitPOTAReferenceList(const aText: string): TPOTAParkArray;
+begin
+   Result := SplitList(aText, True);
+end;
+
+function JoinedParks(const aParks: TPOTAParkArray): string;
 var
-   parks: TPOTAParkArray;
    i: integer;
 begin
    Result := '';
-   parks := SplitPOTAParkList(aText);
-   for i := 0 to High(parks) do
+   for i := 0 to High(aParks) do
       begin
       if i > 0 then
          begin
          Result := Result + ',';
          end;
-      Result := Result + parks[i];
+      Result := Result + aParks[i];
       end;
+end;
+
+(* ISO 3166-2, as ADIF's POTARef takes it: two letters, a hyphen, and one to
+  three letters or digits. *)
+function IsPOTALocation(const aText: string): boolean;
+var
+   i: integer;
+begin
+   Result := (Length(aText) >= 4) and
+             (Length(aText) <= 6);
+   if not Result then
+      begin
+      Exit;
+      end;
+   Result := IsAsciiLetter(aText[1]) and
+             IsAsciiLetter(aText[2]) and
+             (aText[3] = '-');
+   for i := 4 to Length(aText) do
+      begin
+      if not (IsAsciiLetter(aText[i]) or IsAsciiDigit(aText[i])) then
+         begin
+         Result := False;
+         end;
+      end;
+end;
+
+function SplitPOTAReference(const aText: string;
+                            out aPark, aLocation: string): boolean;
+var
+   at: integer;
+begin
+   aLocation := '';
+   at := Pos('@', aText);
+   if at = 0 then
+      begin
+      aPark := aText;
+      Result := IsValidPOTAPark(aPark);
+      end
+   else
+      begin
+      aPark := Copy(aText, 1, at - 1);
+      aLocation := Copy(aText, at + 1, MaxInt);
+      Result := IsValidPOTAPark(aPark) and
+                IsPOTALocation(aLocation);
+      end;
+end;
+
+function IsPOTAReference(const aText: string): boolean;
+var
+   park: string;
+   location: string;
+begin
+   Result := SplitPOTAReference(aText, park, location);
+end;
+
+function POTAParkOfReference(const aText: string): string;
+var
+   location: string;
+begin
+   if not SplitPOTAReference(aText, Result, location) then
+      begin
+      Result := aText;
+      end;
+end;
+
+function NormalizePOTAReference(const AToken: string; const AMyPark: string): string;
+var
+   token: string;
+   at: integer;
+begin
+   token := Trim(AToken);
+   at := Pos('@', token);
+   if at = 0 then
+      begin
+      Result := NormalizePOTAPark(token, AMyPark);
+      Exit;
+      end;
+   Result := NormalizePOTAPark(Copy(token, 1, at - 1), AMyPark) + '@' +
+             UpperCase(Copy(token, at + 1, MaxInt));
+   if not IsPOTAReference(Result) then
+      begin
+      Result := token;
+      end;
+end;
+
+function NormalizedPOTAReferenceList(const aText: string): string;
+begin
+   Result := JoinedParks(SplitPOTAReferenceList(aText));
+end;
+
+function ParksWithoutLocation(const aText: string): string;
+var
+   references: TPOTAParkArray;
+   i: integer;
+begin
+   references := SplitPOTAReferenceList(aText);
+   if Length(references) = 0 then
+      begin
+      Result := aText;
+      Exit;
+      end;
+   for i := 0 to High(references) do
+      begin
+      references[i] := POTAParkOfReference(references[i]);
+      end;
+   Result := JoinedParks(references);
+end;
+
+function StateOfPOTAReferences(const aText: string): string;
+var
+   references: TPOTAParkArray;
+   park: string;
+   location: string;
+   i: integer;
+begin
+   Result := '';
+   references := SplitPOTAReferenceList(aText);
+   for i := 0 to High(references) do
+      begin
+      if SplitPOTAReference(references[i], park, location) and
+         (location <> '') then
+         begin
+         Result := UpperCase(Copy(location, 4, MaxInt));
+         if LooksLikeAState(Result) then
+            begin
+            Exit;
+            end;
+         Result := '';
+         end;
+      end;
+end;
+
+function NormalizedPOTAParkList(const aText: string): string;
+begin
+   Result := JoinedParks(SplitPOTAParkList(aText));
 end;
 
 function IsPOTAParkList(const aText: string): boolean;

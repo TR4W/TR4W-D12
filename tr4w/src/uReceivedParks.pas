@@ -36,6 +36,10 @@ http://www.gnu.org/licenses/gpl-3.0.txt
   changed by itself (Edit QSO's QTH box, a parser that clears it) can never
   export a list that belonged to an earlier value.
 
+  A PARK WITH ITS LOCATION IS A LIST TOO (issue 400): 'US-4562@US-CA' is
+  thirteen characters, so QTHString holds US-4562 and RcvdParks the whole. The
+  list then begins with the park and an '@' instead of a comma.
+
   A LEAF: VC and the two POTA text units. No globals, no log, no session. *)
 unit uReceivedParks;
 
@@ -54,11 +58,14 @@ uses
 function ReceivedQTHText(const aQso: ContestExchange): AnsiString;
 
 (* THE PARKS WORKED: 'US-0663' or 'US-0663,US-1234', in ADIF's POTARefList
-  form. '' when the QTH is not a park. *)
+  form, each with its location when it was given one ('US-4562@US-CA'). ''
+  when the QTH is not a park. uPOTAReference.ParksWithoutLocation gives the
+  parks alone. *)
 function ReceivedParkList(const aQso: ContestExchange): string;
 
 (* STORE A LIST OF ONE OR MORE PARKS ('US-0663, us-1234'): upper case, each
-  park once, in the order given. False, and aQso as it was, when aList is not
+  park once, in the order given; a park named twice keeps the location it was
+  given first. False, and aQso as it was, when aList is not
   a list of parks or is too long for the record; the caller says so to the
   operator. Never cut to fit. *)
 function SetReceivedParks(var aQso: ContestExchange; const aList: string): boolean;
@@ -76,14 +83,14 @@ function AddReceivedParksOf(var aInto: ContestExchange;
 
 (* WHAT AN OPERATOR TYPED IN A PARKS BOX, AS A LIST: commas, semicolons and
   spaces all separate, 'us1234' is US-1234, and '1234' takes aMyPark's prefix
-  (uPOTAReference.NormalizePOTAPark). '' when any piece is not a park. *)
+  (uPOTAReference.NormalizePOTAReference). '' when any piece is not a park. *)
 function TypedParksAsList(const aText: string; const aMyPark: string): string;
 
 implementation
 
 uses
    SysUtils,
-   uPOTAReference,     (* SplitPOTAParkList, NormalizePOTAPark, IsValidPOTAPark *)
+   uPOTAReference,     (* the reference and list functions *)
    uPOTAParkChoice;    (* SplitTypedParks *)
 
 function HoldsParkList(const aQso: ContestExchange): boolean;
@@ -92,7 +99,8 @@ var
 begin
    first := string(aQso.QTHString);
    Result := (first <> '') and
-             (Pos(first + ',', string(aQso.RcvdParks)) = 1);
+             ((Pos(first + ',', string(aQso.RcvdParks)) = 1) or
+              (Pos(first + '@', string(aQso.RcvdParks)) = 1));
 end;
 
 function ReceivedQTHText(const aQso: ContestExchange): AnsiString;
@@ -109,35 +117,57 @@ end;
 
 function ReceivedParkList(const aQso: ContestExchange): string;
 begin
-   Result := NormalizedPOTAParkList(string(ReceivedQTHText(aQso)));
+   Result := NormalizedPOTAReferenceList(string(ReceivedQTHText(aQso)));
 end;
 
 function SetReceivedParks(var aQso: ContestExchange; const aList: string): boolean;
 var
-   parks: TPOTAParkArray;
+   given: TPOTAParkArray;
+   kept: TPOTAParkArray;      (* each reference as it will be stored *)
+   parks: TPOTAParkArray;     (* the same, without a location *)
    list: string;
    park: string;
+   location: string;
    first: string;
    i: integer;
+   k: integer;
 begin
    Result := False;
-   parks := SplitPOTAParkList(aList);
-   if Length(parks) = 0 then
+   given := SplitPOTAReferenceList(aList);
+   if Length(given) = 0 then
       begin
       Exit;
       end;
 
-   first := UpperCase(parks[0]);
-   list := first;
-   for i := 1 to High(parks) do
+   SetLength(kept, 0);
+   SetLength(parks, 0);
+   for i := 0 to High(given) do
       begin
-      park := UpperCase(parks[i]);
-      (* The commas make it a whole-reference test: US-1234 is not in a list
-        that holds US-12345. *)
-      if Pos(',' + park + ',', ',' + list + ',') = 0 then
+      SplitPOTAReference(UpperCase(given[i]), park, location);
+      k := 0;
+      while (k <= High(parks)) and (parks[k] <> park) do
          begin
-         list := list + ',' + park;
+         Inc(k);
          end;
+      if k > High(parks) then
+         begin
+         SetLength(parks, k + 1);
+         SetLength(kept, k + 1);
+         parks[k] := park;
+         kept[k] := UpperCase(given[i]);
+         end
+      else if (kept[k] = park) and (location <> '') then
+         begin
+         (* Named plain first and with its location later: the same park. *)
+         kept[k] := UpperCase(given[i]);
+         end;
+      end;
+
+   first := parks[0];
+   list := kept[0];
+   for i := 1 to High(kept) do
+      begin
+      list := list + ',' + kept[i];
       end;
 
    if Length(list) > High(aQso.RcvdParks) then
@@ -161,9 +191,10 @@ procedure SetReceivedQTHText(var aQso: ContestExchange; const aText: AnsiString)
 var
    parks: TPOTAParkArray;
 begin
-   if Pos(',', aText) > 0 then
+   if (Pos(',', aText) > 0) or
+      (Pos('@', aText) > 0) then
       begin
-      parks := SplitPOTAParkList(string(aText));
+      parks := SplitPOTAReferenceList(string(aText));
       if Length(parks) > 0 then
          begin
          if SetReceivedParks(aQso, string(aText)) then
@@ -172,7 +203,7 @@ begin
             end;
          (* A list longer than any TR4W writes. The first park whole, never a
            reference cut in half. *)
-         aQso.QTHString := ShortString(UpperCase(parks[0]));
+         aQso.QTHString := ShortString(UpperCase(POTAParkOfReference(parks[0])));
          aQso.RcvdParks := '';
          Exit;
          end;
@@ -204,8 +235,8 @@ begin
    pieces := SplitTypedParks(aText);
    for i := 0 to High(pieces) do
       begin
-      park := NormalizePOTAPark(pieces[i], aMyPark);
-      if not IsValidPOTAPark(park) then
+      park := NormalizePOTAReference(pieces[i], aMyPark);
+      if not IsPOTAReference(park) then
          begin
          Result := '';
          Exit;

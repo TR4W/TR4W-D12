@@ -14890,3 +14890,45 @@ msgstr "此日志已打开"
 #, fuzzy
 msgid "Move older contest logs"
 msgstr "移动旧的比赛日志"
+
+#: uappstrings.slogcolumnpark
+#, fuzzy
+msgctxt "uappstrings.slogcolumnpark"
+msgid "Park"
+msgstr "公园"
+
+#: uappstrings.sparklistoffer
+#, fuzzy
+msgid ""
+"TR4W has no list of the POTA parks. With it you can search for a park by name, and TR4W knows which state each park is in.\n"
+"\n"
+"Download the list from pota.app now?"
+msgstr ""
+"TR4W 没有 POTA 公园列表。有了它，您可以按名称搜索公园，TR4W 也能知道每个公园位于哪个州。\n"
+"\n"
+"现在从 pota.app 下载列表吗？"
+
+#: uappstrings.sparkstatechoose
+#, fuzzy
+msgid "These parks are in more than one state. Choose the state you are in."
+msgstr "这些公园位于多个州。请选择您所在的州。"
+
+#: uappstrings.sparkstatelabel
+#, fuzzy
+msgid "State you are in"
+msgstr "您所在的州"
+
+#: uappstrings.sparkstatenoneshared
+#, fuzzy
+msgid "The park list gives these parks no state in common, and you can be in only one. Check the parks, then enter the state you are in."
+msgstr "根据公园列表，这些公园没有共同的州，而您只能在一个州。请检查公园，然后输入您所在的州。"
+
+#: uappstrings.sparkstaterefused
+#, fuzzy
+msgid "%s is not a US state or a Canadian province. Enter its two-letter code, e.g. GA or ON."
+msgstr "%s 不是美国的州或加拿大的省。请输入两个字母的代码，例如 GA 或 ON。"
+
+#: uappstrings.sparkstatetype
+#, fuzzy
+msgid "Enter the state or province you are in: two letters, e.g. GA or ON."
+msgstr "请输入您所在的州或省：两个字母，例如 GA 或 ON。"
