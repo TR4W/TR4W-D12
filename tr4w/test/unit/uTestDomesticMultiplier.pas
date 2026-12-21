@@ -722,8 +722,11 @@ begin
    Result := ProgramUsesFile(ContestHandleOf(aContest), aStation);
 end;
 
-(* THE PINNED ANSWER: the set above, and the nine whose entrant decides --
-   each the test its DescribeSession states DomesticFile under. *)
+(* THE PINNED ANSWER: the set above, and those whose entrant decides -- each
+   the test its DescribeSession stated DomesticFile under. UBA CHANGED ON
+   PURPOSE (2026-12-20, NY4I): its rules count every UBA section for a Belgian
+   entrant too, so it looks sections up for everyone; it answered no for an ON
+   entrant until then. uTestContestUBA pins what that earns. *)
 function PinnedUsesFile(aContest: ContestType; aStation: TPinStation): boolean;
 begin
    case aContest of
@@ -743,7 +746,7 @@ begin
          end;
       UBACW, UBASSB:
          begin
-         Result := aStation <> psON;
+         Result := True;
          end;
       UKRAINIAN:
          begin

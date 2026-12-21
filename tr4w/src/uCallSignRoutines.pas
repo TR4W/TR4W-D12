@@ -46,7 +46,12 @@ const
   ARRLSectionCountryString              = ' K VE KC6 KG4 KL KH0 KH1 KH2 KH3 KH4 KH5 KH6 KH7 KH8 KH9 KP1 KP2 KP3 KP4 KP5 ';
   BlackSeaCountriesString               = ' OE ZA EU LZ E7 HA DL 4L I Z3 ER SP UA YO OM S5 TA UR 9A 4O OK HB YU ';
   CISCountries                          = ' UA UA2 UA9 UR EU 4J EK UN EX ER EY EZ UK 4L ';
-  UBAEuroCountryString                  = ' 5B 9A 9H CT CT3 CU DL EA EA6 EA8 EI ES F FG FM FR FY  HA I IS LX LY LZ OE OH OH0 OJ0 OK OM OZ PA S5 SM SP SV SV/A SV5 SV9 SY TK YL YO ';   // 4.106.5
+  (* THE UBA DX CONTEST'S EU COUNTRIES -- section 7 of its rules (2027,
+    docs/ContestRules/UBA/UBA-DX-Rules.txt), exactly that list, in upper case:
+    UBACountry folds the id it is asked about. 'SY', which no CTY.DAT id is,
+    went 2026-12-20, and so did a double space after FY, which made a blank
+    country an EU one. *)
+  UBAEuroCountryString                  = ' 5B 9A 9H CT CT3 CU DL EA EA6 EA8 EI ES F FG FM FR FY HA I IS LX LY LZ OE OH OH0 OJ0 OK OM OZ PA S5 SM SP SV SV5 SV9 SV/A TK YL YO ';
   ScandinavianCountries                 = ' LA JW JX OH OH0 OJ0 OX OY OZ SM TF ';
   IndonesianCountries                   = ' YB YC YD YE YF ';           // 4.64.1
 function ARRLSectionCountry(CountryID: string): boolean;
@@ -58,6 +63,12 @@ function IndonesianCountry(CountryID: string): boolean;
 function GetNumber(Call: string): Char;
 function GetFirstSuffixLetter(Call: string): Char;
 function RussianID(ID: string): boolean;
+(* IS THIS CTY.DAT COUNTRY THE RUSSIAN FEDERATION OR BELARUS? -- the entities
+   the UBA DX contest gives no credit for (2026-12-20). Russia is RussianID's
+   rule, which in the shipped CTY.DAT is European Russia (UA), Kaliningrad
+   (UA2), Asiatic Russia (UA9) and Franz Josef Land (R1FJ); Belarus is 'EU'.
+   aCountryID is a CTY.DAT id, never a call and never a continent. *)
+function RussiaOrBelarusCountry(const aCountryID: string): boolean;
 function FrenchID(ID: string): boolean;
 function SpanishStation(ID: string): boolean;
 function OKOMStation(ID: string): boolean;
@@ -232,7 +243,9 @@ begin
 end;
 function UBACountry(CountryID: string): boolean;
 begin
-  Result := pos(' ' + CountryID + ' ', UBAEuroCountryString) <> 0;
+  (* CASE-BLIND: CTY.DAT spells Mount Athos 'SV/a' and the list 'SV/A', so an
+    exact compare never matched it (2026-12-20). *)
+  Result := pos(' ' + UpperCase(CountryID) + ' ', UBAEuroCountryString) <> 0;
 end;
 function ScandinavianCountry(CountryID: string): boolean;
 begin
@@ -351,6 +364,12 @@ begin
      if ID[1] = 'U' then if ID[2] = 'A' then Result := True;
      end;
 end;
+
+function RussiaOrBelarusCountry(const aCountryID: string): boolean;
+begin
+   Result := RussianID(aCountryID) or (aCountryID = 'EU');
+end;
+
 {
 function getRussianRegion(Callsign: CallString): RussianRegionType;
 begin

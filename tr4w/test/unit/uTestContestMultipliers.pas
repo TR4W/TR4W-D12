@@ -237,12 +237,13 @@ const
       domestic multiplier -- uTestDARCExchange pins it. The Gagarin Cup
       (2026-12-16): its special-station code is no domestic multiplier, it
       counts on the prefix sheet per band and mode -- uTestGagarinCup pins
-      it. *)
-   STATED: array[0..18] of ContestType = (BCQP, NYQP, INQSOPARTY, PCC, NZFIELDDAY, IN7QPNE,
+      it. The two UBA DX contests (2026-12-20): a UBA section counts only from
+      a Belgian station, and XXX never -- uTestContestUBA pins it. *)
+   STATED: array[0..20] of ContestType = (BCQP, NYQP, INQSOPARTY, PCC, NZFIELDDAY, IN7QPNE,
                                           MICHQSOPARTY, OHIOQSOPARTY, TENNESSEEQSOPARTY,
                                           TEXASQSOPARTY, VAQP, SALMONRUN, DELAWAREQSOPARTY,
                                           WWDIGI, CROATIAN, WAG, DARCXMAS, DARC10M,
-                                          GAGARINCUP);
+                                          GAGARINCUP, UBACW, UBASSB);
 var
    identities: TContestIdentityList;
    k: integer;

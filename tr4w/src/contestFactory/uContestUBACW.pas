@@ -40,11 +40,25 @@ http://www.gnu.org/licenses/gpl-3.0.txt
   `contest.class` is unchanged, which is the proof. EXCHANGE PARSING (M5b) and
   set-up (M7a) have moved since.
 
-  SCORING, transcribed from UBAQSOPointMethod (4.106.5). A Belgian station
-  (ON) scores 1 for ON, 2 for another UBA European country and 3 for the rest
-  of the world; everyone else scores 10 for ON, 3 for a UBA country and 1
-  otherwise. A Belgian station working ON with the QTH 'XXX' earns no
-  domestic multiplier. The two country lists are uCallSignRoutines.UBACountry.
+  THE RULES are docs/ContestRules/UBA/UBA-DX-Rules.txt (2027), and since
+  2026-12-20 this class follows them where the row above did not:
+
+   Section 6, points. A Belgian station (ON) scores 1 for ON, 2 for another
+   European Union country and 3 for the rest of the world; everyone else
+   scores 10 for ON, 3 for an EU country and 1 otherwise. The EU list is
+   section 7's, uCallSignRoutines.UBACountry.
+   Section 7, multipliers, once per band. A Belgian station: every DXCC
+   country and every UBA section. Everyone else: the UBA sections, the
+   Belgian prefixes and the EU countries. Only a Belgian station has a
+   section, and XXX (not a UBA member) is no multiplier
+   (CountsAsMultiplier). A Belgian entrant's sections earned nothing until
+   2026-12-20.
+   "QSOs with the Russian Federation and Belarus therefore count for 0 QSO
+   points and 0 points for multipliers", for every entrant
+   (CreditsWorkedStation). As in the SAC (NY4I, 2026-12-04), such a QSO is
+   logged as an automatic X-QSO.
+   Section 4, bands: 80, 40, 20, 15 and 10 m. This running is CW only.
+
   ITS IMPORT (issue 328, 2026-11-15): the QTH tag, else SRX_STRING less the
   received RST, with its number words (the serial) dropped, resolved through
   the domestic table -- uContestBase.ImportDomesticQTHWords. The exchange is
@@ -151,6 +165,18 @@ type
       (* THE DOMESTIC FILE -- see TContestBase.UsesDomesticFile (M11 S6). *)
       function UsesDomesticFile: boolean; override;
    public
+      (* A UBA SECTION COUNTS ONLY FROM A BELGIAN STATION, AND XXX NEVER -- see
+         TContestBase.CountsAsMultiplier. *)
+      function CountsAsMultiplier(const aQso: ContestExchange;
+                                  aKind: RemainingMultiplierType): boolean; override;
+      (* RUSSIA AND BELARUS EARN NOTHING -- see
+         TContestBase.CreditsWorkedStation. *)
+      function CreditsWorkedStation(const aQso: ContestExchange): boolean; override;
+      (* 80, 40, 20, 15 AND 10 M, CW -- see TContestBase.UsesBand and
+         UsesMode. *)
+      function UsesBand(aBand: BandType): boolean; override;
+      function UsesMode(aMode: ModeType; aExtMode: ExtendedModeType): boolean; override;
+   public
       (* WHAT THE EXCHANGE CARRIES -- see TContestBase.ExchangeCarriesDomesticQTH
          and its neighbours (M11 S9d). *)
       function ExchangeCarriesDomesticQTH: boolean; override;
@@ -176,12 +202,8 @@ begin
       if rxCty = 'ON' then
          begin
          aQso.QSOPoints := 1;
-         if aQso.QTHString = 'XXX' then
-            begin
-            aQso.DomesticMult := False;
-            end;
          end
-      else if UBACountry(aQso.DXQTH) then
+      else if UBACountry(rxCty) then
          begin
          aQso.QSOPoints := 2;
          end
@@ -222,13 +244,15 @@ begin
 end;
 
 (* WHEN IT RUNS -- Q99 (docs/CONTEST_SCHEDULES.csv, applied 2026-11-16). CSV
-   row UBA-DX-CW: status candidate; rules
+   row UBA-DX-CW: status verified; rules
    https://www.uba.be/en/hf/contest-rules/uba-dx-contest; rules year
-   2026/2027. CANDIDATE: date from a calendar, not yet checked against the
-   sponsor's rules. *)
+   2026/2027. Section 2: "starts every year on the last Saturday of February",
+   "From 13:00 UTC on Saturday to 13:00 UTC on Sunday". It said the 4th
+   Saturday until 2026-12-20, which is a week early where February has five
+   (2048 is the next). *)
 function TContestUBACW.GetSchedule: string;
 begin
-   Result := '4th Saturday of February at 13:00 UTC for 24h';
+   Result := 'last Saturday of February at 13:00 UTC for 24h';
 end;
 
 function TContestUBACW.GetCabrilloName: string;
@@ -335,9 +359,8 @@ procedure TContestUBACW.DescribeSession(const aStation: TStationContext;
                                         aSession: TSessionDefaults);
 begin
    aSession.LiteralDomesticQTH := True;
-   (* THE DOMESTIC FILE IS THE CLASS'S OWN ANSWER (UsesDomesticFile -- no
-      domestic multiplier for an ON entrant); the statement here went with
-      the domestic kind, M11 S6 part 2. *)
+   (* THE DOMESTIC FILE IS THE CLASS'S OWN ANSWER (UsesDomesticFile); the
+      statement here went with the domestic kind, M11 S6 part 2. *)
    if aStation.MyCountry = 'ON' then
       begin
       aSession.Band := Band80;
@@ -422,7 +445,10 @@ end;
 function TContestUBACW.ListsRemainingDXCountry(const aCountryID: DXMultiplierString;
                                                aContinent: ContinentType): boolean;
 begin
-   Result := not CountsUBACountries or UBACountry(aCountryID);
+   (* Russia and Belarus never count (2026-12-20), so are never listed; the EU
+      list holds neither. *)
+   Result := (not RussiaOrBelarusCountry(string(aCountryID))) and
+             ((not CountsUBACountries) or UBACountry(string(aCountryID)));
 end;
 
 (* A DX MULTIPLIER AT EVERY STATION -- M11 S4 part 2, 2026-10-14: the trait
@@ -437,12 +463,18 @@ end;
 (* THE DX MULTIPLIER KEY -- M11 S4, 2026-10-14, moved from LOGDUPE.GetDXQTH.
    UBA's European countries (uCallSignRoutines.UBACountry) for an entrant
    outside Belgium -- the trait's CQUBAEuropeanCountries; every country for a
-   Belgian, whose DescribeSession stated CQDXCC. *)
+   Belgian, whose DescribeSession stated CQDXCC. Russia and Belarus give no key
+   (2026-12-20), so the needs hint asks no one to work them; the credit itself
+   is refused by CreditsWorkedStation. *)
 function TContestUBACW.DXMultiplierKey(const aQso: ContestExchange;
                                        out aKey: DXMultiplierString): boolean;
 begin
    aKey := '';
    Result := False;
+   if RussiaOrBelarusCountry(string(aQso.QTH.CountryID)) then
+      begin
+      Exit;
+      end;
    if not CountsUBACountries or
       UBACountry(aQso.QTH.CountryID) then
       begin
@@ -452,12 +484,53 @@ begin
 end;
 
 
-(* AN ENTRANT OUTSIDE BELGIUM LOOKS THE PROVINCE UP IN THE DOMESTIC FILE -- M11
-   S6 part 1b, 2026-10-14. The trait said DomesticFile and DescribeSession
-   states none for an ON entrant. See TContestBase.UsesDomesticFile. *)
+(* THE UBA SECTION IS LOOKED UP IN uba.dom FOR EVERY ENTRANT -- section 7
+   counts "All UBA sections once on each band" for a Belgian station and for
+   everyone else alike. An ON entrant was told no file until 2026-12-20, so
+   his sections earned nothing and any text was taken for one. A station that
+   sends no section is not asked for one (the parser's QTH is optional), and
+   XXX is accepted (LOGDUPE.FoundDomesticQTH). *)
 function TContestUBACW.UsesDomesticFile: boolean;
 begin
-   Result := Station.MyCountry <> 'ON';
+   Result := True;
+end;
+
+(* WHICH QSO'S SECTION IS A MULTIPLIER -- section 5: only "Stations on Belgian
+   territory" send one, and section 7: "XXX used by non-UBA members does NOT
+   count as a multiplier". Typed entry refuses a text uba.dom does not list,
+   but a real section typed against a foreign call, or a QTH an import keeps
+   as written, reaches the sheet; the worked country decides here. *)
+function TContestUBACW.CountsAsMultiplier(const aQso: ContestExchange;
+                                          aKind: RemainingMultiplierType): boolean;
+begin
+   Result := inherited CountsAsMultiplier(aQso, aKind);
+   if aKind = rmDomestic then
+      begin
+      Result := Result                                               and
+                (aQso.QTH.CountryID = 'ON')                          and
+                (not UnicodeSameText(string(aQso.QTHString), 'XXX')) and
+                (not UnicodeSameText(string(aQso.DomMultQTH), 'XXX'));
+      end;
+end;
+
+(* "QSOs with the Russian Federation and Belarus therefore count for 0 QSO
+   points and 0 points for multipliers." For every entrant: 0 points and no
+   multiplier of any kind, and an automatic X-QSO (QSOIsOffContest). *)
+function TContestUBACW.CreditsWorkedStation(const aQso: ContestExchange): boolean;
+begin
+   Result := not RussiaOrBelarusCountry(string(aQso.QTH.CountryID));
+end;
+
+(* Section 4: "Bands to be used: 80, 40, 20, 15 and 10 meters." *)
+function TContestUBACW.UsesBand(aBand: BandType): boolean;
+begin
+   Result := aBand in [Band80, Band40, Band20, Band15, Band10];
+end;
+
+(* The CW weekend. *)
+function TContestUBACW.UsesMode(aMode: ModeType; aExtMode: ExtendedModeType): boolean;
+begin
+   Result := aMode = CW;
 end;
 
 (* THE LOG GRID'S COLUMNS -- see TContestBase.LogColumns:

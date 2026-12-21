@@ -301,6 +301,21 @@ begin
    CheckTrue(UBACountry('DL'),             'DL UBA-Euro');
    CheckTrue(UBACountry('F'),              'F UBA-Euro');
    CheckFalse(UBACountry('K'),             'K not UBA-Euro');
+   (* 2026-12-20: CTY.DAT's own spelling of Mount Athos; the leftover SY and
+      the double space that made a blank country an EU one are gone. *)
+   CheckTrue(UBACountry('SV/a'),           'SV/a, as CTY.DAT spells it, UBA-Euro');
+   CheckFalse(UBACountry('SY'),            'SY is no country of the UBA list');
+   CheckFalse(UBACountry(''),              'no country is not UBA-Euro');
+   CheckFalse(UBACountry('G'),             'G not UBA-Euro');
+   CheckTrue(RussiaOrBelarusCountry('UA'),   'UA European Russia');
+   CheckTrue(RussiaOrBelarusCountry('UA2'),  'UA2 Kaliningrad');
+   CheckTrue(RussiaOrBelarusCountry('UA9'),  'UA9 Asiatic Russia');
+   CheckTrue(RussiaOrBelarusCountry('R1FJ'), 'R1FJ Franz Josef Land');
+   CheckTrue(RussiaOrBelarusCountry('EU'),   'EU Belarus');
+   CheckFalse(RussiaOrBelarusCountry('UR'),  'UR Ukraine is neither');
+   CheckFalse(RussiaOrBelarusCountry('UN'),  'UN Kazakhstan is neither');
+   CheckFalse(RussiaOrBelarusCountry('YL'),  'YL Latvia is neither');
+   CheckFalse(RussiaOrBelarusCountry(''),    'no country is neither');
    CheckTrue(CISCountry('UA'),             'UA CIS');
    CheckFalse(CISCountry('K'),             'K not CIS');
    CheckTrue(IndonesianCountry('YB'),      'YB Indonesian');

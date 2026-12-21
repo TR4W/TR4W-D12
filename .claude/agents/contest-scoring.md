@@ -1370,6 +1370,15 @@ cannot delete a QTC row (Edit QSO and Alt-Y refuse non-QSO rows, as in D7); a
 deleted one arrives only from a peer, the server or an import. Pinned by
 `uTestWAEQTC` (including real Cabrillo `QTC:` lines).
 
+**"NO CREDIT FOR RUSSIA AND BELARUS" IS `CreditsWorkedStation` (SAC 2026-12-04,
+UBA 2026-12-20):** 0 points, no multiplier, an automatic X-QSO. A new sponsor with
+that rule asks `uCallSignRoutines.RussiaOrBelarusCountry` (CTY.DAT ids UA, UA2,
+UA9, R1FJ, EU) and also refuses those countries in its `DXMultiplierKey` and
+`ListsRemainingDXCountry` -- the hint and the remaining list do not ask
+`CreditsWorkedStation`. CTY.DAT ids are not all upper case (`SV/a`): a country
+list compares case-blind. `RunsInMode` is an ADIF-import identity question, never
+the scoring mode rule (`UsesMode`).
+
 **ERMAK IS DELETED, FLAG AND ALL (issue 74, closed as not planned, 2026-11-22).**
 `cfErmakSpecification` is out of `TContestFlags` and every class's `GetFlags`; the
 `ErmakSpecification` global, the ERMAK menu caption and the `ERMAKREPORT` header
