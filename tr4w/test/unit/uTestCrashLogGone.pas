@@ -91,6 +91,9 @@ begin
              'the report is the last line of tr4w-early.log: "' + line + '"');
    CheckTrue(Pos('after the log closed', line) > 0,
              'and says the log had closed');
+   (* Issue 498: without it the frames of a macOS run cannot be resolved. *)
+   CheckTrue(Pos('image base $', line) > 0,
+             'and where the program was loaded: "' + line + '"');
 end;
 
 procedure TCrashLogGoneTests.TestAnOffThreadReportAfterTheLogIsGoneIsDropped;

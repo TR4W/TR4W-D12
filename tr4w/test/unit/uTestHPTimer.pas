@@ -52,6 +52,13 @@ type
       procedure TestOneSecondOfTicksIsOneMillionMicroseconds;
       procedure TestMonotonicNonDecreasing;
       procedure TestElapsedOverSleepIsSane;
+      (* the delay, issue 497 *)
+      procedure TestMicrosecondsToTicksIsTheInverse;
+      procedure TestWaitUntilIsNeverEarly;
+      procedure TestAPassedDeadlineReturnsAtOnce;
+{$IFDEF DARWIN}
+      procedure TestADitIsOnTime;
+{$ENDIF}
    public
       procedure RunAllTests; override;
    end;
@@ -344,6 +351,81 @@ begin
                 [hpMs, msElapsed, SLEEP_MS, difference, HPTimebaseDescription]));
 end;
 
+procedure THPTimerTests.TestMicrosecondsToTicksIsTheInverse;
+begin
+   BeginTest('TestMicrosecondsToTicksIsTheInverse');
+   CheckInt64(HPTicksPerSecond, HPMicrosecondsToTicks(US_PER_S),
+              'a second of microseconds is a second of ticks');
+   CheckInt64(0, HPMicrosecondsToTicks(0), 'nothing is nothing');
+   (* Both directions truncate, so a round trip may lose one. *)
+   Check(Abs(HPTicksToMicroseconds(HPMicrosecondsToTicks(34000)) - 34000) <= 1,
+         'a 34 ms dit survives the round trip');
+end;
+
+procedure THPTimerTests.TestWaitUntilIsNeverEarly;
+const
+   (* Under the spin margin, at it, and over it, where the sleep is used. *)
+   WAITS_MS: array[0..3] of integer = (1, HP_WAIT_SPIN_MS, 34, 102);
+var
+   i: integer;
+   deadline: Int64;
+begin
+   BeginTest('TestWaitUntilIsNeverEarly');
+   for i := Low(WAITS_MS) to High(WAITS_MS) do
+      begin
+      deadline := HPTicks + HPMicrosecondsToTicks(Int64(WAITS_MS[i]) * 1000);
+      HPWaitUntil(deadline);
+      Check(HPTicks >= deadline, Format('%d ms: not back before it is over', [WAITS_MS[i]]));
+      end;
+end;
+
+procedure THPTimerTests.TestAPassedDeadlineReturnsAtOnce;
+var
+   start: Int64;
+begin
+   BeginTest('TestAPassedDeadlineReturnsAtOnce');
+   start := HPTicks;
+   HPWaitUntil(start - HPMicrosecondsToTicks(US_PER_S));
+   Check(HPElapsedMicroseconds(start) < US_PER_S div 2,
+         'a deadline a second ago is not waited for');
+end;
+
+{$IFDEF DARWIN}
+procedure THPTimerTests.TestADitIsOnTime;
+const
+   DIT_US = 34000;       (* 35 WPM *)
+   DITS   = 25;
+var
+   late: array[0..DITS - 1] of Int64;
+   i, j: integer;
+   start, t: Int64;
+begin
+   BeginTest('TestADitIsOnTime');
+   for i := 0 to DITS - 1 do
+      begin
+      start := HPTicks;
+      HPWaitUntil(start + HPMicrosecondsToTicks(DIT_US));
+      late[i] := HPElapsedMicroseconds(start) - DIT_US;
+      end;
+   for i := 1 to DITS - 1 do
+      begin
+      t := late[i];
+      j := i - 1;
+      while (j >= 0) and (late[j] > t) do
+         begin
+         late[j + 1] := late[j];
+         Dec(j);
+         end;
+      late[j + 1] := t;
+      end;
+   (* The MEDIAN, so one dit a busy build machine held up does not fail it. The
+     plain sleep this replaced was 5000 us late here. *)
+   Check(late[DITS div 2] < 1000,
+         Format('median lateness of a 34 ms dit is %d us (worst %d)',
+                [late[DITS div 2], late[DITS - 1]]));
+end;
+{$ENDIF}
+
 procedure THPTimerTests.RunAllTests;
 begin
    TestReduceRatio;
@@ -362,6 +444,12 @@ begin
    TestOneSecondOfTicksIsOneMillionMicroseconds;
    TestMonotonicNonDecreasing;
    TestElapsedOverSleepIsSane;
+   TestMicrosecondsToTicksIsTheInverse;
+   TestWaitUntilIsNeverEarly;
+   TestAPassedDeadlineReturnsAtOnce;
+{$IFDEF DARWIN}
+   TestADitIsOnTime;
+{$ENDIF}
 end;
 
 end.

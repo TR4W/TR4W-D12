@@ -75,15 +75,18 @@ element** (NY4I, 2026-12-20, 5.1.23, K4 on a USB serial adapter, 779 elements at
 and 35 WPM with CW CT SPACING): `Sleep` overshoots by 3.3 ms on average and never more
 than about 5 (looks like timer coalescing, inferred), and the port call adds about
 2.3 ms, because an element is timed from AFTER the call. 35 WPM goes out at about
-31.8, and a 34 ms dit as 36 to 43 ms. An element timed to an absolute deadline would
-remove both. The per-platform HPTimer reference is in
+31.8, and a 34 ms dit as 36 to 43 ms. **Fixed in source 2026-12-21 (issue 497), not yet
+compiled or measured on a Mac**: `LOGK1EA.CWElementSleep` waits on Darwin for the time the
+line switched plus the element (`uHPTimer.HPWaitUntil`: sleep to 8 ms before, then watch
+the counter), so neither error accumulates. Every other platform still calls `tCWSleep`
+unchanged, and so does the paddle thread. Done when a Mac timing file shows under 1 ms
+mean error at 35 WPM. The per-platform HPTimer reference is in
 `docs/PLATFORM_CLOCK_ABSTRACTION.md` part 2.
 
-**`uHPTimer` is a STOPWATCH, not a delay.** Its measurement half
+**`uHPTimer` is a stopwatch, and a delay on macOS only.** Its measurement half
 (`HPTicks`, `HPTicksPerSecond`, `HPElapsedMicroseconds`) exists and is
-native-verified on all three platforms; the delay half (`HPSleepMicroseconds`,
-what `tCWSleep` becomes) does not exist yet, so `Sleep` is still what times an
-element there. Three things to know before extending it:
+native-verified on all three platforms; the delay half is `HPWaitUntil`, used by
+Darwin's `CWElementSleep`. Linux still times an element with `Sleep`. Three things to know before extending it:
 
 - **The Darwin timebase is read, never assumed** — Apple Silicon reports a
   non-1/1 `mach_timebase_info`, and `uTestHPTimer` pins the arithmetic with

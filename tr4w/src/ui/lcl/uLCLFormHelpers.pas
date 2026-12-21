@@ -566,6 +566,12 @@ type
 function ComNameToPortValue(const aComName: string): string;
 procedure FillSerialPortCombo(const aCombo: TComboBox;
                               const aEnumerator: TComPortEnumerator);
+(* THE OPEN LIST AS WIDE AS ITS WIDEST ITEM, whatever the closed box is. Call it
+  after the items change. ItemWidth is the LCL's least drop-down width; win32
+  and gtk2 honor it. Cocoa does not for this kind of combo, so there the box
+  itself has to be wide enough. *)
+procedure FitDropDownToItems(const aCombo: TComboBox);
+
 (* SELECT A STORED PORT IN A COMBO FILLED BY FillSerialPortCombo, ADDING IT
   WHEN IT IS NOT LISTED rather than dropping to NONE.  One routine for every
   port editor -- radio CAT, radio keyer, WinKeyer, rotator -- because each
@@ -1870,6 +1876,12 @@ end;
   dropping them silently turns "TR4W cannot address my port yet" into "TR4W
   cannot see my adapter", and only one of those is true.  It is also the rule
   ComPortEnumerator's own header lays down (note 1). *)
+procedure FitDropDownToItems(const aCombo: TComboBox);
+begin
+   aCombo.ItemWidth := WidestText(aCombo.Font, aCombo.Items) +
+                       aCombo.Scale96ToFont(DROPDOWN_CHROME_96);
+end;
+
 procedure FillSerialPortCombo(const aCombo: TComboBox;
                               const aEnumerator: TComPortEnumerator);
 var
@@ -1904,6 +1916,7 @@ begin
                       PORT_NONE);
          end;
       end;
+   FitDropDownToItems(aCombo);
 end;
 
 (* SELECT THE PORT THIS DEVICE IS ACTUALLY CONFIGURED FOR, whatever spelling
@@ -1951,6 +1964,7 @@ begin
    if not HasTag(aCombo, wanted) then
       begin
       AddComboItem(aCombo, wanted + '  ' + TC_PREFS_PORT_NOT_PRESENT, wanted);
+      FitDropDownToItems(aCombo);
       end;
 
    SelectByTag(aCombo, wanted);

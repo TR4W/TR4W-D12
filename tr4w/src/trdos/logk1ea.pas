@@ -501,6 +501,11 @@ function CWTraceRunText(const aRadioName, aPortText, aLinesText: string;
 function CWThreadProc(aParameter: Pointer): DWORD; stdcall;
 function tDoABeep(aParameter: Pointer): DWORD; stdcall;
 procedure AutoCQTick;
+(* ONE DIT, DAH OR SPACE, timed from aLineStart -- HPTicks read just before the
+  line was switched. macOS waits for aLineStart plus the element, so neither
+  the time the port took nor a late wake-up is added to it (issue 497). Every
+  other platform calls tCWSleep, unchanged. *)
+procedure CWElementSleep(aMillis: Cardinal; myEvent: System.THandle; const aLineStart: Int64);
 procedure tCWSleep(millsec: Cardinal; myEvent: System.THandle);   (* myEvent is a HANDLE -- see the note on tCW_Event *)
 function tPaddleFootSwitchThreadProc(aParameter: Pointer): DWORD; stdcall;
 
@@ -2064,10 +2069,12 @@ end;
 procedure SendCWBufferStart;
 var
    ElementLength: integer;   (* this element's dit unit, ms -- CWRunElementLength *)
+   lineStart: Int64;         (* CWElementSleep's start; macOS only, else 0 *)
    timingBefore: Int64;      (* CW TIMING LOG -- HPTicks before the line call *)
    timingAfter: Int64;       (* CW TIMING LOG -- HPTicks after it returned *)
 begin
   CallWinKeyDown := False;  //4.52.4
+  lineStart := 0;
   timingBefore := 0;
   timingAfter := 0;
   if CPUKeyer.CWBuffer[CWBufferStart].length = 0 then // Bump speed command
@@ -2148,6 +2155,9 @@ begin
           begin
           (* CW TIMING LOG: a counter read either side of the line call and
             one after the sleep; the store waits until the sleep returns. *)
+{$IFDEF DARWIN}
+          lineStart := HPTicks;
+{$ENDIF}
           if CWTimingRun then
              begin
              timingBefore := HPTicks;
@@ -2186,7 +2196,7 @@ begin
             Config.CWTone survives as the CW-ENABLED FLAG it had already become
             (logddx and MainUnit test it against 0), which is a separate
             tangle -- see BENCH_QUEUE.md. *)
-          tCWSleep(CWElementLength, tCW_Event);
+          CWElementSleep(CWElementLength, tCW_Event, lineStart);
           if CWTimingRun then
              begin
              CWTimingRecorder.Add(True, CWRunSpeed, CWElementLength,
@@ -2198,6 +2208,9 @@ begin
        else
           begin
           SendingADah := False;
+{$IFDEF DARWIN}
+          lineStart := HPTicks;
+{$ENDIF}
           if CWTimingRun then
              begin
              timingBefore := HPTicks;
@@ -2223,7 +2236,7 @@ begin
                 end;
              end;
           CWElementLength := CWKeyUpMillis(CPUKeyer.CWBuffer[CWBufferStart].length, ElementLength);
-          tCWSleep(CWElementLength, tCW_Event);
+          CWElementSleep(CWElementLength, tCW_Event, lineStart);
           if CWTimingRun then
              begin
              CWTimingRecorder.Add(False, CWRunSpeed, CWElementLength,
@@ -2814,6 +2827,23 @@ begin
   SendFunctionKeyMessage(TempChar, OpMode);
 end;
 
+procedure CWElementSleep(aMillis: Cardinal; myEvent: System.THandle; const aLineStart: Int64);
+begin
+{$IFDEF DARWIN}
+  (* No clock, no deadline: fall through to the plain sleep, which keys, a few
+    milliseconds long. *)
+  if HPTimerUsable then
+     begin
+     if aMillis > 0 then
+        begin
+        HPWaitUntil(aLineStart + HPMicrosecondsToTicks(Int64(aMillis) * 1000));
+        end;
+     Exit;
+     end;
+{$ENDIF}
+  tCWSleep(aMillis, myEvent);
+end;
+
 procedure tCWSleep(millsec: Cardinal; myEvent: System.THandle);   (* myEvent is a HANDLE -- see the note on tCW_Event *)
 var
   t                                     : Cardinal;
@@ -2831,11 +2861,11 @@ begin
     off Windows it is the only arm -- so CW there is timed by Sleep, whose
     granularity is the scheduler's, not a millisecond.
 
-    THAT IS NOT GOOD ENOUGH TO KEY WITH and it is not pretending to be: it is
-    a compiling placeholder so the rest of the port can proceed.  The real
-    answer is a per-platform high-resolution timer, assessed with measurements
-    in docs/PLATFORM_CLOCK_ABSTRACTION.md part 2 -- which is also where the
-    Apple Silicon reference lives. *)
+    IT KEYS. Linux was measured with CW TIMING LOG: about 0.3 ms mean element
+    error, worst 1.15 ms, at 23 to 35 WPM (2026-12-19). On macOS every
+    element ran about 6 ms long (2026-12-20), so macOS does not time an element
+    here any more: see CWElementSleep and
+    docs/PLATFORM_CLOCK_ABSTRACTION.md part 2. *)
 {$IFDEF WINDOWS}
   t := timeSetEvent(millsec, 1, TFNTimeCallBack(myEvent), 0, TIME_ONESHOT + TIME_CALLBACK_EVENT_SET);
 {$ELSE}

@@ -53,6 +53,22 @@ procedure ForceMenuBarRedraw;
   round to answer because nothing in the program could report it. *)
 function MenuBarDescription: string;
 
+(* THE APPLICATION MENU'S "Quit TR4W" (Cmd-Q) RUNS aOnQuit INSTEAD OF THE LCL'S
+  OWN HANDLER (issue 498).
+
+  The LCL's handler (TCocoaMenuItem_Quit, cocoamenus.pas) asks
+  Application.MainForm whether it may close and then calls
+  Application.Terminate. TR4W has no Application.MainForm -- only
+  Application.CreateForm can set one, and having one changes window ownership
+  everywhere -- so the item terminated the program without asking and without
+  ExitProgram. It does not raise OnQueryEndSession either; only Dock > Quit and
+  a logout do. The LCL offers no way to change the item short of building the
+  whole application menu again, so its target and action are replaced.
+
+  True when the item was found. Safe to call again: the LCL builds the menu
+  once, but not before the first window is active. Always False off Darwin. *)
+function RouteQuitMenuItem(const aOnQuit: System.TProcedure): boolean;
+
 implementation
 
 uses
@@ -60,6 +76,64 @@ uses
    {$IFDEF DARWIN}, CocoaAll, CocoaUtils{$ENDIF};
 
 {$IFDEF DARWIN}
+type
+   TTR4WQuitTarget = objcclass(NSObject)
+   public
+      procedure tr4wQuitSelected(sender: id); message 'tr4wQuitSelected:';
+   end;
+
+var
+   (* A menu item does not retain its target, so this lives as long as the
+     program does. *)
+   GQuitTarget: TTR4WQuitTarget = nil;
+   GOnQuit:     System.TProcedure = nil;
+
+procedure TTR4WQuitTarget.tr4wQuitSelected(sender: id);
+begin
+   if Assigned(GOnQuit) then
+      begin
+      GOnQuit();
+      end;
+end;
+
+function RouteQuitMenuItem(const aOnQuit: System.TProcedure): boolean;
+var
+   bar:     NSMenu;
+   appMenu: NSMenu;
+   item:    NSMenuItem;
+   i:       integer;
+begin
+   Result := False;
+   bar := NSApplication.sharedApplication.mainMenu;
+   if (bar = nil) or (bar.numberOfItems = 0) then
+      begin
+      Exit;
+      end;
+   appMenu := bar.itemAtIndex(0).submenu;
+   if appMenu = nil then
+      begin
+      Exit;
+      end;
+
+   for i := 0 to appMenu.numberOfItems - 1 do
+      begin
+      (* By its key, not its title, which is translated. *)
+      item := appMenu.itemAtIndex(i);
+      if NSStringToString(item.keyEquivalent) = 'q' then
+         begin
+         GOnQuit := aOnQuit;
+         if GQuitTarget = nil then
+            begin
+            GQuitTarget := TTR4WQuitTarget.alloc.init;
+            end;
+         item.setTarget(GQuitTarget);
+         item.setAction(objcselector('tr4wQuitSelected:'));
+         Result := True;
+         Exit;
+         end;
+      end;
+end;
+
 procedure ForceMenuBarRedraw;
 var
    app:  NSApplication;
@@ -107,6 +181,11 @@ begin
                               BoolToStr(NSApplication.sharedApplication.keyWindow <> nil, True)]);
 end;
 {$ELSE}
+function RouteQuitMenuItem(const aOnQuit: System.TProcedure): boolean;
+begin
+   Result := False;
+end;
+
 procedure ForceMenuBarRedraw;
 begin
    (* Windows has no global menu bar and gtk2's is per-window. Nothing to do,

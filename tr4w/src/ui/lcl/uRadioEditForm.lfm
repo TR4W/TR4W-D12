@@ -532,7 +532,7 @@ object RadioEditForm: TRadioEditForm
       Left = 150
       Height = 22
       Top = 338
-      Width = 200
+      Width = 342
       AutoSize = False
       ItemHeight = 0
       TabOrder = 3

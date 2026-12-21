@@ -16,16 +16,15 @@
 unit uHPTimer;
 {$I ..\tr4w.inc}
 
-(* THE HIGH-RESOLUTION MONOTONIC CLOCK -- THE MEASUREMENT HALF.
+(* THE HIGH-RESOLUTION MONOTONIC CLOCK.
 
   Design: docs/PLATFORM_CLOCK_ABSTRACTION.md, part 2. This unit is the
   instrument that answers "was that dit actually 40 ms?", which nothing in
   this program could answer on any platform before it existed.
 
-  THIS IS A STOPWATCH, NOT A DELAY. The delay half (HPSleepMicroseconds, what
-  LOGK1EA.tCWSleep becomes) is a separate decision and is NOT here. Off
-  Windows, CW element timing is still a plain Sleep placeholder and WILL NOT
-  KEY A CONTEST -- nothing in this unit changes that.
+  AND THE DELAY HALF, HPWaitUntil (issue 497): wait for a point on this
+  clock. Only macOS keys CW with it. Windows has winmm's one-shot timer and
+  Linux a plain Sleep, both measured good, and neither was changed.
 
   WHY OUR OWN UNIT AND NOT AN FPC CLASS: there is none to prefer. FPC 3.2.2
   gives GetTickCount64 (milliseconds -- a dit at 40 WPM is 30 ms, so a 1 ms
@@ -85,6 +84,28 @@ function HPTicks: Int64;
 function HPTicksPerSecond: Int64;
 function HPTicksToMicroseconds(const aTicks: Int64): Int64;
 function HPElapsedMicroseconds(const aFrom: Int64): Int64;
+
+(* DELAY ---------------------------------------------------------------------
+
+  HPTimerUsable      False when the platform clock could not be read; the
+                     routines above and HPWaitUntil then raise.
+  HPMicrosecondsToTicks
+                     the inverse of HPTicksToMicroseconds, truncated.
+  HPWaitUntil        return when HPTicks reaches aDeadline; at once if it
+                     already has.
+
+  SLEEP MOST OF IT, THEN WATCH THE CLOCK. A sleep ends late: on macOS by 3.3 ms
+  on average and never by more than 5.1 in 779 measured elements, at lengths
+  from 34 to 450 ms (issue 497). So it sleeps to HP_WAIT_SPIN_MS before the
+  deadline and reads the counter for the rest, which costs one processor that
+  long per wait. mach_wait_until would be a new system binding and buys
+  nothing here: macOS delays an ordinary thread's wake-up from that too. *)
+const
+   HP_WAIT_SPIN_MS = 8;
+
+function HPTimerUsable: boolean;
+function HPMicrosecondsToTicks(const aMicroseconds: Int64): Int64;
+procedure HPWaitUntil(const aDeadline: Int64);
 
 (* The timebase as the platform reported it, for logs and bench reports --
   e.g. 'mach_timebase_info 125/3 (24000000 ticks/s)'. *)
@@ -376,6 +397,32 @@ end;
 function HPElapsedMicroseconds(const aFrom: Int64): Int64;
 begin
    Result := HPTicksToMicroseconds(HPTicks - aFrom);
+end;
+
+function HPTimerUsable: boolean;
+begin
+   Result := gInitError = '';
+end;
+
+function HPMicrosecondsToTicks(const aMicroseconds: Int64): Int64;
+begin
+   RequireTimebase;
+   Result := HPScaleTicks(aMicroseconds, gUsDenom, gUsNumer);
+end;
+
+procedure HPWaitUntil(const aDeadline: Int64);
+var
+   coarseMs: Int64;
+begin
+   coarseMs := HPTicksToMicroseconds(aDeadline - HPTicks) div 1000 - HP_WAIT_SPIN_MS;
+   if coarseMs > 0 then
+      begin
+      Sleep(coarseMs);
+      end;
+   while HPTicks < aDeadline do
+      begin
+      (* reading the counter IS the wait *)
+      end;
 end;
 
 function HPTimebaseDescription: string;

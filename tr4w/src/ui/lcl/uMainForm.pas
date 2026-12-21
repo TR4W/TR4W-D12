@@ -626,8 +626,8 @@ function ActivationRaiserLastRaiseMs: QWord;
   armed one. *)
 procedure DisarmActivationRaiser;
 
-(* THE OS ASKING TR4W TO QUIT -- Cmd-Q, Dock > Quit, or a system logout --
-  NEVER REACHED ExitProgram (NY4I, bench, 2026-12-18): a digital program TR4W
+(* THE OS ASKING TR4W TO QUIT -- Dock > Quit or a system logout -- NEVER
+  REACHED ExitProgram (NY4I, bench, 2026-12-18): a digital program TR4W
   started (fldigi) stayed running after every one of these, because none of
   them is the main window's close box, the only thing MainFormCloseQuery
   answers. The Cocoa widgetset's own quit handling
@@ -642,7 +642,14 @@ procedure DisarmActivationRaiser;
 
   ArmQueryEndSessionHandler wires Application.OnQueryEndSession to run
   ExitProgram instead, so the OS's own quit request is just another entry to
-  the one shutdown path. Armed once, by MainUnit.RestoreToolWindows, beside
+  the one shutdown path.
+
+  Cmd-Q AND THE MENU'S "Quit TR4W" ARE NOT THAT REQUEST (issue 498). This note
+  said they were, and they went on ending the program without ExitProgram: they
+  are an LCL menu item with a handler of its own. RouteQuitMenuItem
+  (uMacMenuBar) points it here -- at arming, and again when TR4W becomes
+  active, because the menu is not on the bar until a window has been. What
+  still slips past is caught after RunLCLApplication returns. Armed once, by MainUnit.RestoreToolWindows, beside
   ArmActivationRaiser -- the real program only; a unit test that streams a
   form must not pick up an Application-level handler it never asked for. *)
 procedure ArmQueryEndSessionHandler;
@@ -5495,10 +5502,21 @@ type
      TActivationRaiser is above. *)
    TQuitSessionHandler = class
       procedure OSRequestedQuit(var Cancel: boolean);
+      procedure ApplicationActivated(Sender: TObject);
    end;
 
 var
    GQuitSessionHandler: TQuitSessionHandler = nil;
+
+(* The application menu's Quit item and Cmd-Q, on macOS. *)
+procedure QuitMenuItemSelected;
+begin
+   if logger <> nil then
+      begin
+      logger.Info('[Shutdown] Quit chosen in the application menu -- running ExitProgram');
+      end;
+   ExitProgram(True);
+end;
 
 procedure TQuitSessionHandler.OSRequestedQuit(var Cancel: boolean);
 begin
@@ -5514,6 +5532,11 @@ begin
    Cancel := True;
 end;
 
+procedure TQuitSessionHandler.ApplicationActivated(Sender: TObject);
+begin
+   RouteQuitMenuItem(@QuitMenuItemSelected);
+end;
+
 procedure ArmQueryEndSessionHandler;
 begin
    if (GQuitSessionHandler <> nil) or (Application = nil) then
@@ -5523,6 +5546,10 @@ begin
 
    GQuitSessionHandler := TQuitSessionHandler.Create;
    Application.AddOnQueryEndSessionHandler(GQuitSessionHandler.OSRequestedQuit);
+{$IFDEF DARWIN}
+   RouteQuitMenuItem(@QuitMenuItemSelected);
+   Application.AddOnActivateHandler(GQuitSessionHandler.ApplicationActivated);
+{$ENDIF}
 
    if logger <> nil then
       begin
@@ -5535,6 +5562,9 @@ begin
    if (GQuitSessionHandler <> nil) and (Application <> nil) then
       begin
       Application.RemoveOnQueryEndSessionHandler(GQuitSessionHandler.OSRequestedQuit);
+{$IFDEF DARWIN}
+      Application.RemoveOnActivateHandler(GQuitSessionHandler.ApplicationActivated);
+{$ENDIF}
       end;
    FreeDeferralTarget(TObject(GQuitSessionHandler));
 end;

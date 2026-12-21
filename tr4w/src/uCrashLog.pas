@@ -1200,6 +1200,8 @@ var
 
 var
    rawFrames: string;
+   base: PtrUInt;
+   imagePath: string;
 begin
    // NEVER let the reporter raise.  It runs while the program is already dying,
    // and a fault in here would replace a diagnosable crash with a silent one --
@@ -1224,6 +1226,13 @@ begin
          for i := 0 to aFrameCount - 1 do
             begin
             rawFrames := rawFrames + SysUtils.Format(' $%.8x', [PtrUInt(aFrames[i])]);
+            end;
+         (* WHERE THE IMAGE IS, or the addresses cannot be resolved: macOS
+           loads the program at a new address each run (issue 498). Asks the
+           loader, so it needs nothing that is finalized. *)
+         if DescribeCrashImage(CodePointer(@ReportImageBase), base, imagePath) then
+            begin
+            rawFrames := rawFrames + SysUtils.Format('; image base $%.8x', [base]);
             end;
          EarlyTrace(SysUtils.Format('[CRASH] %s: unhandled %s in thread %d after '
                                     + 'the log closed (TR4W %s) -- %s at $%.8x;'

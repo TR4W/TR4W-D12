@@ -84,16 +84,16 @@ uses
     OFF WINDOWS THE THREE HANDLES STAY 0, AND THAT IS THE HONEST ANSWER RATHER
     THAN A STUB. Every consumer already treats a 0 handle as "no event" -- it
     is the same state a failed CreateEvent produces, which the block below has
-    always reported and continued from. And the thing they exist to make
-    precise, the CW element clock, is ALREADY a placeholder off Windows:
-    logk1ea.tCWSleep's non-Windows arm is a plain Sleep, which CLAUDE.md says
-    outright "will not key a contest". Gating these does not make Linux CW
-    worse; it makes the program compile while Linux CW remains unimplemented,
-    which is the true state of it.
+    always reported and continued from. The CW element clock does not need
+    them there: Linux times an element with a sleep, macOS with uHPTimer
+    (logk1ea.CWElementSleep), and both key.
 
     This was the LAST ungated `Windows` in the app's unit graph. *)
 {$IFDEF WINDOWS}
   Windows,
+{$ENDIF}
+{$IFDEF DARWIN}
+  uHPTimer,  (* HPTimebaseDescription -- the CW clock, named in the log *)
 {$ENDIF}
   SysUtils,
   Classes,   // TStringList -- the readiness gaps, see ReportContestReadiness
@@ -3405,9 +3405,13 @@ begin
   tCW_Event       := 0;
   tCWPaddle_Event := 0;
   tDVP_Event      := 0;
-  logger.Warn('[Timing] CW element, paddle and DVP events are Windows-only ' +
-              'in this build. CW timing falls back to plain Sleep and WILL ' +
-              'NOT key a contest -- see docs/PLATFORM_CLOCK_ABSTRACTION.md.');
+  (* It used to say CW "WILL NOT key a contest". It does: Linux was measured at
+    about 0.3 ms per element, and macOS has a clock of its own since issue 497. *)
+{$IFDEF DARWIN}
+  logger.Info('[Timing] CW elements are timed by %s', [HPTimebaseDescription]);
+{$ELSE}
+  logger.Info('[Timing] CW elements are timed by the system sleep');
+{$ENDIF}
 {$ENDIF}
 
 
@@ -3681,6 +3685,20 @@ begin
      end;
 
   RunLCLApplication;
+
+  (* THE LOOP ENDED WITHOUT TR4W'S OWN SHUTDOWN (issue 498). ExitProgram never
+    returns, so reaching this line means something called Application.Terminate
+    directly. On macOS that is Quit TR4W and Cmd-Q: the LCL's menu item asks
+    Application.MainForm first, and TR4W has none. Ten of eleven sessions in
+    one Mac log ended that way -- no return to receive, no radio disconnect, no
+    window layout saved, and the radio's polling thread still running while the
+    units it uses were finalized, which is the EBusError that was reported.
+
+    It cannot ask: a terminated Application does not start again. The question
+    is asked where the request arrives (uMainForm.ArmQueryEndSessionHandler);
+    this is for whatever does not come through there. *)
+  logger.Warn('[Shutdown] the message loop ended without ExitProgram; running it now');
+  ExitProgram(False);
 end;
 
 end.

@@ -355,14 +355,19 @@ begin
      CP210x USB to UART Bridge (COM14)' -- and repeating it would read badly.
      A Linux description names the ADAPTER only ('FTDI FT232R USB UART'), so
      there the device node has to be prefixed or the entry does not say which
-     port it is.  Testing the text rather than the platform keeps one rule. *)
+     port it is.  Testing the text rather than the platform keeps one rule.
+
+     macOS has no description at all: Refresh takes it from the node name, so
+     '/dev/cu.usbserial-51100' was followed by ' - usbserial-51100' and the
+     port no longer fitted its box. A description the name already contains
+     adds nothing. *)
    detail := FriendlyName;
    if detail = '' then
       begin
       detail := DeviceDesc;
       end;
 
-   if detail = '' then
+   if (detail = '') or (Pos(UpperCase(detail), UpperCase(PortName)) > 0) then
       begin
       Result := PortName;
       end

@@ -76,6 +76,11 @@ begin
    CheckEquals('/dev/ttyUSB0 - FTDI FT232R USB UART', info.Describe,
                'a Linux description names the adapter, so the node is prefixed');
 
+   (* macOS has only the node name; Refresh reports its end as the text. *)
+   info := MakePort('/dev/cu.usbserial-51100', 'usbserial-51100', '');
+   CheckEquals('/dev/cu.usbserial-51100', info.Describe,
+               'a description the name already contains is not added');
+
    info := MakePort('COM3', '', 'USB Serial Port');
    CheckEquals('COM3 - USB Serial Port', info.Describe,
                'no friendly name falls back to the device description');

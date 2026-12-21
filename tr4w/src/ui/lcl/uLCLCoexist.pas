@@ -353,9 +353,10 @@ begin
    // designed size first.
    Application.ShowMainForm := False;
 
-   // Does not return in normal use: TR4W exits through ExitProcess in
-   // tr4w_ShutDown, reached from ExitProgram.  Nothing may be placed after the
-   // call site that has to run.
+   (* Does not return in normal use: TR4W exits in tr4w_ShutDown, reached
+     from ExitProgram. It DOES return when something calls
+     Application.Terminate directly, and the call site then runs ExitProgram
+     (issue 498). *)
    Application.Run;
 end;
 

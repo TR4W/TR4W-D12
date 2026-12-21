@@ -7,9 +7,11 @@ exists with its MEASUREMENT half (`HPTicks`, `HPTicksPerSecond`,
 `HPElapsedMicroseconds`, Darwin via `mach_absolute_time`) and a CW TIMING LOG
 feature (Preferences > CW Settings > "Record CW element timing") that writes a
 per-element requested/actual/call-time CSV -- so "no portable way to bench keying
-accuracy" below is no longer true. **The DELAY half (`HPSleepMicroseconds`,
-what `tCWSleep` becomes off Windows) is still not built** -- that is the real,
-current gap (cw-keying agent, 2026-12-18). Written 2026-08-25 from the K4-Spectrum
+accuracy" below is no longer true. **The DELAY half is built for macOS** (issue 497,
+2026-12-21): `HPWaitUntil(deadline)` sleeps to 8 ms before the deadline and then
+watches the counter, and `LOGK1EA.CWElementSleep` times each element from the
+moment the line switched. **Not yet compiled or measured on a Mac.** Linux keeps
+`Sleep` (0.3 ms mean error, measured); Windows keeps `timeSetEvent`. Written 2026-08-25 from the K4-Spectrum
 worktree after NY4I spotted `Windows.SetSystemTime` while reading `uNet.pas`.
 
 ## What prompted it
@@ -287,8 +289,15 @@ procedure HPSleepMicroseconds(aMicroseconds: Int64);
 **Do the measurement half first -- DONE.** It was the smaller of the two, had no
 real-time requirement, and produced the instrument that says whether the sleep
 half is working: `uHPTimer.pas`'s measurement functions plus the CW TIMING LOG
-CSV. **The sleep half (`HPSleepMicroseconds`) is still open** -- that is what
-actually needs building next.
+CSV.
+
+**The sleep half is `HPWaitUntil`, a deadline rather than a duration** (issue 497).
+A deadline absorbs both errors measured on the Mac: the late wake-up (3.3 ms on
+average, 5.1 ms at most over 779 elements) and the port call (2.3 ms on average).
+It sleeps, then watches the counter for the last 8 ms, instead of calling
+`mach_wait_until`: that needs no new libSystem binding, and the measured worst
+case fits inside the 8 ms. If a Mac timing file still shows late elements, the
+thread policy above is the next thing to look at.
 
 **Keep `timeSetEvent` on Windows.** It is bench-proven keying and there is no
 reason to risk it; the abstraction's value on Windows is that `LOGK1EA` stops
