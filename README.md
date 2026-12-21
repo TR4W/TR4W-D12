@@ -220,10 +220,15 @@ Honest status, measured rather than hoped:
   an access violation in the log repository; as of 2026-11-01 that is
   **unverified since September** -- nothing has run the suite on macOS since,
   so it is neither confirmed nor ruled out
-- **ARM is untested.** Nothing obvious blocks it; nothing has tried it
+- **64-bit Raspberry Pi OS builds and passes the unit tests in CI**; 32-bit ARM
+  is untested
 - **Linux runs, as of 2026-09-20.** The AppImage was run on Linux Mint 22.3 --
   not the machine that built it -- reached the UI, and connected to an Elecraft
   K4 over Ethernet.
+- **macOS runs, and CW keys by DTR on Linux and macOS** (December 2026). On
+  Linux the timing was measured: about 0.3 ms average error at 23 to 35 WPM.
+  On macOS each dit, dah and space runs about 6 ms long, so 35 WPM is sent at
+  about 32
 
   
 

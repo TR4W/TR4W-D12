@@ -60,9 +60,9 @@ path. Three findings killed it:
    deferred (NY4I, 2026-09-08: *"fate for Mac... or write a unit to handle it
    all"* -- the unit that exists handles only the non-real-time half). TR4W's
    CW keying -- a strictly easier real-time-timing problem than streaming
-   demodulation -- still has only a Windows `winmm` backend; elsewhere it is a
-   stated `Sleep` placeholder that, per `docs/PLATFORM_CLOCK_ABSTRACTION.md`,
-   "will not key a contest." Porting a demodulator into a program that cannot
+   demodulation -- still has only a Windows `winmm` backend; elsewhere it is
+   a plain `Sleep` (good enough for keying, see `docs/MODERNIZATION_ROADMAP.md`
+   4.3, and far from good enough for audio). Porting a demodulator into a program that cannot
    yet feed it live audio on two of its three platforms solves the wrong
    problem.
 

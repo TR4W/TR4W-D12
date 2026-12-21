@@ -193,13 +193,6 @@ resolved, and any fault with a stack trace.
 
 These are missing rather than broken, and they are already written down.
 
-**CW keying will not key a contest.** Element timing off Windows falls back to
-a plain `Sleep`, which is not accurate enough. TR4W warns at start:
-
-```
-[Timing] CW element, paddle and DVP events are Windows-only in this build.
-```
-
 **LPT keying does not exist here.** It is on the list; serial and network CAT
 control both work.
 

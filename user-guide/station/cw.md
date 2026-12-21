@@ -52,7 +52,7 @@ Weight and Farnsworth changes made in Preferences take effect at once (5.1.20). 
 
 ## Platform limits
 
-The Linux preview notes identify gaps in host-timed CW. Do not assume CPU keying has the same timing behavior on every platform, or that an older manual's LPT instructions apply. External-device and CAT paths have their own verification requirements.
+Keying from the computer's DTR line has been tested on Windows, Linux and macOS. On a Mac it currently runs slightly slow: a setting of 35 WPM is sent at about 32. A WinKeyer or CW by CAT is not affected, because the device or radio does the timing. Printer-port (LPT) keying from older manuals no longer exists on any of them. If keying sounds uneven, turn on **Record CW element timing** in Preferences, send a CQ, and include the file it writes with your report.
 
 ## Related settings and evidence
 

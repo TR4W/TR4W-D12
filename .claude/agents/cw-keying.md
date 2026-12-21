@@ -68,16 +68,22 @@ You own how TR4W turns text into keyed CW.
 
 ## Say this plainly when it comes up
 
-**Off-Windows element timing is a plain `Sleep` placeholder and will not key a
-contest.** It is stated as a placeholder in the code. Never let a report imply
-CW works on Linux or macOS. The measurement and the per-platform HPTimer
-reference are in `docs/PLATFORM_CLOCK_ABSTRACTION.md` part 2.
+**DTR keying WORKS on Linux and macOS, on a plain `Sleep`.** Linux is MEASURED (a
+tester's field test, 2026-12-19, CW TIMING LOG: mean element error about 0.3 ms, worst
+1.15 ms, 23 to 35 WPM). **macOS keys, about 6 ms LONG on every
+element** (NY4I, 2026-12-20, 5.1.23, K4 on a USB serial adapter, 779 elements at 8, 20
+and 35 WPM with CW CT SPACING): `Sleep` overshoots by 3.3 ms on average and never more
+than about 5 (looks like timer coalescing, inferred), and the port call adds about
+2.3 ms, because an element is timed from AFTER the call. 35 WPM goes out at about
+31.8, and a 34 ms dit as 36 to 43 ms. An element timed to an absolute deadline would
+remove both. The per-platform HPTimer reference is in
+`docs/PLATFORM_CLOCK_ABSTRACTION.md` part 2.
 
 **`uHPTimer` is a STOPWATCH, not a delay.** Its measurement half
 (`HPTicks`, `HPTicksPerSecond`, `HPElapsedMicroseconds`) exists and is
 native-verified on all three platforms; the delay half (`HPSleepMicroseconds`,
-what `tCWSleep` becomes) does not exist yet, so the placeholder sentence above
-still stands. Three things to know before extending it:
+what `tCWSleep` becomes) does not exist yet, so `Sleep` is still what times an
+element there. Three things to know before extending it:
 
 - **The Darwin timebase is read, never assumed** — Apple Silicon reports a
   non-1/1 `mach_timebase_info`, and `uTestHPTimer` pins the arithmetic with
