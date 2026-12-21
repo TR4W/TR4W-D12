@@ -107,16 +107,18 @@ def check(app, startup, root, run_name, output, journal, phase):
       wait_until(3, 0.1, lambda: ok.is_enabled() == accepted)
       capture(startup, output / ("florida-" + value + ".png"))
       results["florida_states"].append({"value": value, "accepted": accepted})
-   fields = choose_contest(startup, "Colorado QSO Party", journal)
+   # Minnesota: a party whose exchange has a name. Colorado's has none since its
+   # 2026 rules (2026-12-20).
+   fields = choose_contest(startup, "Minnesota QSO Party", journal)
    if len(fields) != 2:
-      raise AssertionError("Colorado state/name fields not unique")
+      raise AssertionError("Minnesota state/name fields not unique")
    set_field(fields[1], "TOM", journal)
    for _ in range(2):
       box().click_input()
       wait_until(3, 0.1, lambda: any(control.is_visible() and control.window_text() == "TOM"
          for control in startup.descendants(class_name="Edit")))
-   capture(startup, output / "colorado-name-retained.png")
-   results["colorado_name_retained"] = True
+   capture(startup, output / "minnesota-name-retained.png")
+   results["minnesota_name_retained"] = True
    results["unchanged_parties"] = []
    for name in ("British Columbia QSO Party", "Ontario QSO Party", "Quebec QSO Party",
       "Combined Indiana, 7th Call Area, New England and Delaware QSO Party"):

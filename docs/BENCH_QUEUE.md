@@ -4519,7 +4519,7 @@ One deliberate change is listed last.
   `TContestBase.DescribeNewContestPrompts`; its two 240-line `case`s are gone).
   Choose, and check the rows, their labels, the comment and the "I am in" box:
   - a state QSO party (Florida): one MY STATE row, comment *"Enter your county
-    if you are in FL state ..."*; **7QP** says *"7th area"*; **Colorado** adds a
+    if you are in FL state ..."*; **7QP** says *"7th area"*; **Minnesota** adds a
     MY NAME row after it; **British Columbia** shows only its VE7 district
     comment;
   - **NAQP CW**: MY STATE (comment *name and state*) then MY NAME; **CWops**:

@@ -438,10 +438,6 @@ begin
          begin
          Result := StepBox(TC_CIS);
          end;
-      COLORADOQSOPARTY:
-         begin
-         Result := StepField(ncfMyName);
-         end;
       CQ160CW:
          begin
          (* issue 167, NY4I 2026-11-19: the box names what is sent. *)
@@ -1116,9 +1112,12 @@ begin
    (* Two the parse could get wrong, written out by hand. *)
    CheckEquals(StepComment(TC_ENTERYOURNAMEANDSTATE, ncfMyState) + StepField(ncfMyName),
                RenderedPrompts(NAQSOCW, False), 'NAQP: the state row first, then the name');
-   CheckEquals(StepComment(Format(TC_ENTERYOURCOUNTYORSTATEPOROVINCEDX, ['CO', 'CO']), ncfMyState) +
+   CheckEquals(StepComment(Format(TC_ENTERYOURCOUNTYORSTATEPOROVINCEDX, ['CO', 'CO']), ncfMyState),
+               RenderedPrompts(COLORADOQSOPARTY, False),
+               'Colorado: the head alone -- its exchange has no name (2026 rules)');
+   CheckEquals(StepComment(Format(TC_ENTERYOURCOUNTYORSTATEPOROVINCEDX, ['MN', 'MN']), ncfMyState) +
                StepField(ncfMyName),
-               RenderedPrompts(COLORADOQSOPARTY, False), 'Colorado: the head, then the name');
+               RenderedPrompts(MINNQSOPARTY, False), 'Minnesota: the head, then the name');
    CheckEquals(StepComment(Format(TC_ENTERYOURCOUNTYORSTATEPOROVINCEDX, ['7th area', '7th area']),
                            ncfMyState),
                RenderedPrompts(SEVENQP, False), '7QP: its own words for its area');

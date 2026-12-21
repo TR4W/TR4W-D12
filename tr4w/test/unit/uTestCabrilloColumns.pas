@@ -1109,7 +1109,9 @@ begin
                  aSent, aRec);
             end;
          end;
-      DELAWAREQSOPARTY:
+      (* COLORADO since its 2026 rules (2026-12-20): RST and QTH, no name; the
+         real engine's column is pinned by uTestContestColoradoQP. *)
+      DELAWAREQSOPARTY, COLORADOQSOPARTY:
          begin
          (* A DX entrant sends DX (2026-11-20 audit); the received column
             of a station with no domestic QTH is DX. *)
@@ -1277,7 +1279,7 @@ begin
                '579 DX     '],
               aSent, aRec);
          end;
-      MINNQSOPARTY, NAQSOCW, NAQSOSSB, NAQSORTTY, LQP, COLORADOQSOPARTY, CWOPS, SST:
+      MINNQSOPARTY, NAQSOCW, NAQSOSSB, NAQSORTTY, LQP, CWOPS, SST:
          begin
          Take(aVariant,
               ['  TOM        FL  ',

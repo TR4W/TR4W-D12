@@ -252,7 +252,7 @@ begin
       station sends nothing), ARRL 160 (W/VE send nothing), and the rest at
       every station. *)
    if (aVariant = 1) and
-      ((aContest in [ALRS_UA1DZ_CUP, BCQP, IN7QPNE, INQSOPARTY, MICHQSOPARTY, MOQSOPARTY,
+      ((aContest in [ALRS_UA1DZ_CUP, BCQP, COLORADOQSOPARTY, IN7QPNE, INQSOPARTY, MICHQSOPARTY, MOQSOPARTY,
                      NCQSOPARTY, NYQP, OHIOQSOPARTY, TENNESSEEQSOPARTY, TOEC, WISCONSINQSOPARTY]) or
        ((aContest in [SEVENQP, ArizonaQsoParty, NEWENGLANDQSO, SALMONRUN, TEXASQSOPARTY]) and
         (aStation in [psUS, psVE, psDX, psPA, psKH6, psJA])) or
@@ -312,7 +312,8 @@ begin
       MOQSOPARTY, NEWENGLANDQSO, NCQSOPARTY, OLDNEWYEAR, SALMONRUN, SOUTHAMERICANWW,
       TEXASQSOPARTY, TOEC, WISCONSINQSOPARTY, NYQP, TENNESSEEQSOPARTY, CQMM, ALRS_UA1DZ_CUP,
       INQSOPARTY, BCQP, YOTA, IN7QPNE, IDAHOQSOPARTY, NEBRASKAQSO,
-      OHIOQSOPARTY:
+      (* COLORADO since its 2026 rules (2026-12-20): RST and QTH, no name. *)
+      OHIOQSOPARTY, COLORADOQSOPARTY:
          begin
          Result := Pick(aVariant, '599 FL     ',
                      '59         ',
@@ -512,7 +513,7 @@ begin
                      '4567 TOMASZ-THE-VERY-LONG ABCDEFGHIJKLMNOPQRST',
                      '7    TOM     TRC     ');
          end;
-      MINNQSOPARTY, NAQSOCW, NAQSOSSB, NAQSORTTY, LQP, COLORADOQSOPARTY, CWOPS, SST:
+      MINNQSOPARTY, NAQSOCW, NAQSOSSB, NAQSORTTY, LQP, CWOPS, SST:
          begin
          Result := Pick(aVariant, '  TOM        FL  ',
                      '                 ',

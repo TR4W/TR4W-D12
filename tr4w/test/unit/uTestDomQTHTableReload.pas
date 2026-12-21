@@ -400,8 +400,8 @@ begin
 end;
 
 (* A SHIPPED FILE'S INCLUDES STILL RESOLVE through the real loader, two
-   levels deep: colorado.dom includes S50.DOM (which includes S48.DOM and
-   ALASKA.DOM), P13.DOM and COLORADO_CTY.DOM. Read by its full path from a
+   levels deep: colorado.dom includes COLORADO_CTY.DOM, S50.DOM (which
+   includes S48.DOM and ALASKA.DOM) and P13.DOM. Read by its full path from a
    working directory with no dom folder -- the shape that hung. *)
 procedure TDomQTHTableReloadTests.Test_AShippedIncludeStillResolves;
 var

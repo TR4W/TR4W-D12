@@ -539,7 +539,7 @@ end;
   The contest says whether its station's QTH depends on being in the host
   area; this unit only renders the answer. The box is the designed "I am in"
   check box, and it governs ONE row -- the one the contest's prompts already
-  asked for -- so every other row (Colorado's MY NAME, the categories) keeps
+  asked for -- so every other row (Minnesota's MY NAME, the categories) keeps
   what was typed in it. Ticked, that row is a list of the county file's
   keys; unticked, free entry for a state, a province or DX. The command it
   queues is the same either way: the row's field, MY STATE.

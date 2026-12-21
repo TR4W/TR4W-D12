@@ -30,6 +30,80 @@ http://www.gnu.org/licenses/gpl-3.0.txt
    CABName: 'COQP';  CountyLineAllowed: True;
    FriendlyName: 'Colorado QSO Party'
 
+  (AE is no longer the class's answer -- EXCHANGE, below.)
+
+  ---------------------------------------------------------------------------
+  THE 2026 RULES, CHECKED AGAINST THE SPONSOR (2026-12-20). The text is
+  docs/ContestRules/QSOParties/Colorado/CO-QSO-PARTY-Rules.txt (revised by
+  the sponsor August 24, 2026). Until then this class was D7's row.
+
+  EXCHANGE -- "Colorado stations send RST plus the 3-character Colorado
+    county abbreviation. Stations outside Colorado send RST plus their State,
+    Canadian Province or Territory, or "DX" 2-character abbreviation." No name
+    and no serial. The row's NameAndDomesticOrDXQTH asked for a name instead
+    of the report. It is RSTDomesticQTHExchange now, as the Ohio QSO Party's,
+    whose multipliers are the same: a DX station's "DX" is looked up in the
+    file (colorado.dom's Dx entry). The received fields are the RST and the
+    QTH, with no serial, as the New Jersey QSO Party's.
+
+    A LOG MADE BEFORE THIS holds a name and, for a DX station, a QTHString
+    and no DomesticQTH. It opens as it is. Its Cabrillo and ADIF are written in
+    today's exchange: the name is not in either, and the received column of a
+    QSO with no DomesticQTH is DX (CabrilloReceivedRSTDomesticQTHOrDX; the
+    helper Ohio uses would leave that column blank).
+
+  BANDS -- "80, 40, 20, 15, 10, 6, and 2 meters." No 160 m, no WARC.
+    UsesBand; cfVHFBandsEnabled so 6 m and 2 m can be reached.
+
+  MODES -- "CW and Phone (SSB, AM, FM). Digital modes are not permitted."
+    UsesMode: a digital QSO is an automatic X-QSO.
+
+  POINTS -- "Two points are awarded for each valid QSO between a Colorado
+    station and any other station."
+
+  MULTIPLIERS -- "Multipliers are per mode, not per band" (cfMultByMode).
+    In Colorado: "each Colorado county, U.S. state, Canadian province or
+    territory, and one DX multiplier if any DX station is worked". Outside:
+    "each Colorado county worked". "The District of Columbia counts as
+    Maryland" (colorado.dom's Dc > Md, as Indiana's). "The States of Alaska
+    and Hawaii shall count only as state multipliers"; "Neither the USA nor
+    Canada counts as DX". The DX multiplier is the file's one Dx entry, so
+    HasDXMultiplier stays False.
+
+    THE RULES DO NOT SAY WHETHER COLORADO IS A STATE FOR A COLORADO STATION,
+    and nothing here decides it. "Maximum multipliers per mode: 128" is 64
+    counties, 50 states, 13 provinces and territories and 1 DX, so it counts
+    CO, which the file has always held; but a Colorado station sends its
+    county, never CO, so a correct exchange cannot earn it.
+
+  SCORE -- points x multipliers, both modes combined into one total (the
+    base's).
+
+  "QSOs must include at least one Colorado station" is the party base's
+    host-area rule. "Duplicate QSOs (i.e., same call, band, mode, and Colorado
+    county)" is its dupe key.
+
+  COUNTY LINES -- "Two or more counties may be claimed ... (for example,
+    ELP/TEL, BEN/KIO/PRO where more counties meet) ... each county is logged
+    as its own entry and counts as a separate QSO". NO MAXIMUM IS STATED:
+    looked up 2026-12-20, so the party base's CountyLineCountiesUnlimited is
+    the sponsor's answer and no longer "not looked up yet".
+
+  SELF-SPOTTING -- "Spotting and assisted operation, including self-spotting,
+    are permitted." AllowsSelfSpotting.
+
+  NOT BUILT -- THE MOBILE AND PORTABLE BONUS, issue #133: "Colorado Mobile and
+    Portable stations shall receive a 500-point bonus for each Colorado county
+    activated, with at least 15 QSOs per county required to earn the bonus",
+    added after multiplying. It needs the entrant's station category and the
+    county each QSO was sent from in scoring. Until #133 the score is points
+    x multipliers only.
+
+  NOT REPRESENTABLE, CONDUCT RULES ONLY -- one transmitter on the air at a
+    time; no cross-mode, cross-band, repeater or satellite QSOs; the
+    county-line distances. Nothing built.
+  ---------------------------------------------------------------------------
+
   THE ROW'S Email AND DF WERE SWAPPED, AND ARE CORRECTED -- in the row and here
   together, 2026-10-01 (M2, inventory defect #5). Email held 'colorado_cty',
   a domestic file name, and DF was empty, where every other state party names
@@ -43,19 +117,8 @@ http://www.gnu.org/licenses/gpl-3.0.txt
   #1) and set-up began asking the contest for its county file, an empty DF
   would have left Colorado the one party whose stations could never be in
   state. The sponsor's submission address is not known here, so Email is
-  blank, as it is for most parties.
-
-  NO COUNTY-LINE MAXIMUM IS ESTABLISHED FOR THIS PARTY, so it inherits
-  TContestStateQSOPartyBase's CountyLineCountiesUnlimited -- which is exactly
-  what TR4W does today, because nothing in the program has ever counted the
-  queued counties.
-
-  THAT IS "NOT LOOKED UP YET", NOT "UNLIMITED BY DECISION", and the difference
-  matters: a number here would have to come from the sponsor's published rules,
-  the way Florida's two and California's four did. It must NOT be derived from
-  ContestsArray's CountyLineAllowed boolean, which carries no limit at all --
-  reading it as a number is the defect that made a class of any kind start
-  refusing a two-QTH exchange.
+  blank, as it is for most parties (the 2026 rules take logs by web upload and
+  give no address).
  *)
 unit uContestColoradoQP;
 
@@ -129,23 +192,28 @@ type
       function GetFlags: TContestFlags; override;
       procedure CalculateQSOPoints(var aQso: ContestExchange); override;
    public
-      (* THE NEW CONTEST DIALOG'S PROMPTS -- uNewContest's, moved here at
-         M9a. See TContestBase.DescribeNewContestPrompts. *)
-      procedure DescribeNewContestPrompts(aPrompts: TNewContestPrompts); override;
+      (* 80 to 10 m without WARC, 6 m and 2 m; CW and phone -- the header. *)
+      function UsesBand(aBand: BandType): boolean; override;
+      function UsesMode(aMode: ModeType; aExtMode: ExtendedModeType): boolean; override;
+      (* SEVERAL COUNTIES FROM ONE ENTRY -- the RSTDomesticQTH shape's rule
+         (M11 S7), and the sponsor's county lines: ELP/TEL. *)
+      function LogsSeveralQTHsFromOneEntry: boolean; override;
+      (* LogCfg's default CQ exchange -- see TContestBase.CQExchangeDefault. *)
+      function CQExchangeDefault(const aStation: TStationContext): string; override;
+      (* SELF-SPOTTING IS PERMITTED -- the header. See
+         TContestBase.AllowsSelfSpotting. *)
+      function AllowsSelfSpotting: boolean; override;
+      function SelfSpotMinimumMinutes: integer; override;
    public
       (* WHAT THE EXCHANGE CARRIES -- see TContestBase.ExchangeCarriesDomesticQTH
          and its neighbours (M11 S9d). *)
       function ExchangeCarriesDomesticQTH: boolean; override;
    public
       (* WHAT THE CALL HISTORY FILE PREFILLS --
-         THE NAME THEN THE COUNTY OR STATE -- this party remembers a worked station as
-         the Name, a blank, the QTH. The site file QSOP_CO carries Call, Exch1,
-         UserText (read 2026-11-20): the QTH, and NO name. A row with only the
-         QTH prefills the QTH alone (CallHistoryExchangeText skips a field the
-         row lacks, NY4I 2026-11-20); the operator adds the name -- before or
-         after, the parser reads "CRL BOB" as county then name when the first
-         word is a known QTH. 101 of 101 non-state rows are county keys of its own
-         county file.
+         THE COUNTY OR STATE -- the site file QSOP_CO carries Call, Exch1, UserText
+         (read 2026-11-20): the QTH the station sent. This party remembers the
+         QTH alone (its received fields carry no name). 101 of 101 non-state
+         rows are county keys of its own county file.
          See TContestBase.CallHistoryFields. *)
       function CallHistoryFields: TCallHistoryFields; override;
 
@@ -177,7 +245,9 @@ end;
 
 (* WHEN IT RUNS -- Q99 (docs/CONTEST_SCHEDULES.csv, applied 2026-11-16). CSV
    row COLORADO QSO PARTY: status verified; rules
-   https://coloradoqsoparty.org/getting-started/rules/; rules year 2026. *)
+   https://coloradoqsoparty.org/getting-started/rules/; rules year 2026.
+   Checked against the saved 2026 rules (2026-12-20): "the second Saturday in
+   September each year", "14:00 UTC Saturday through 03:59 UTC Sunday". *)
 function TContestColoradoQP.GetSchedule: string;
 begin
    Result := '2nd Saturday of September at 14:00 UTC for 14h';
@@ -230,24 +300,26 @@ end;
 
 function TContestColoradoQP.GetExchangeKind: ExchangeType;
 begin
-   Result := NameAndDomesticOrDXQTHExchange;
+   (* "Colorado stations send RST plus the 3-character Colorado county
+      abbreviation" -- no name, no serial. *)
+   Result := RSTDomesticQTHExchange;
 end;
 
 function TContestColoradoQP.GetReceivedExchangeFields: ExchangeInformationRecord;
 begin
-   Result := ExchangeFieldsNameQTH;
+   Result := ExchangeFieldsRSTQTH;
 end;
 
 function TContestColoradoQP.ParseReceivedExchangeFormat(const aText: string;
                                                         aParsers: TExchangeParsers;
                                                         var aExch: ContestExchange): boolean;
 begin
-   Result := aParsers.ParseNameAndDomesticOrDXQTH(aText, aExch);
+   Result := aParsers.ParseRSTDomesticQTH(aText, aExch);
 end;
 
 procedure TContestColoradoQP.WriteDefaultExchangeMessages(aMessages: TExchangeMessageWriters);
 begin
-   aMessages.WriteNameAndState;
+   aMessages.WriteRSTStateOrQSONumber;
 end;
 
 function TContestColoradoQP.ExchangeCarriesDomesticQTH: boolean;
@@ -258,21 +330,25 @@ end;
 function TContestColoradoQP.GetADIFSentExchange(const aMy: TMyStationExchange;
                                                 const aQso: ContestExchange): string;
 begin
-   Result := ADIFSentNameState(aMy, aQso);
+   (* A DX entrant sends "DX". *)
+   Result := ADIFSentRSTStateOrDX(aMy, aQso);
 end;
 
 function TContestColoradoQP.GetCabrilloSentExchange(const aMy: TMyStationExchange;
                                                     const aQso: ContestExchange;
                                                     const aCtx: TCabrilloQSOContext): string;
 begin
-   Result := CabrilloSentNameState(aMy, aQso, aCtx);
+   Result := CabrilloSentRSTStateOrDX(aMy, aQso, aCtx);
 end;
 
 function TContestColoradoQP.GetCabrilloReceivedExchange(const aMy: TMyStationExchange;
                                                         const aQso: ContestExchange;
                                                         const aCtx: TCabrilloQSOContext): string;
 begin
-   Result := CabrilloReceivedNameQTH(aMy, aQso, aCtx);
+   (* Not Ohio's CabrilloReceivedRSTQTHDX: a DX QSO of a log made with the name
+      exchange has a QTHString and no DomesticQTH, and that helper would leave
+      its column blank -- the header. *)
+   Result := CabrilloReceivedRSTDomesticQTHOrDX(aMy, aQso, aCtx);
 end;
 
 function TContestColoradoQP.GetInStateDomesticFileName: string;
@@ -282,35 +358,64 @@ end;
 
 function TContestColoradoQP.GetFlags: TContestFlags;
 begin
-   Result := [cfQSOByBand, cfQSOByMode, cfMultByMode];
+   Result := [cfQSOByBand, cfQSOByMode, cfMultByMode, cfVHFBandsEnabled];
 end;
 
-(* TwoPointsPerQSO -- `RXData.QSOPoints := 2`, a flat two whatever the mode.
-   All three numbers are the same and are still written out: the day this
-   contest gains a mode rule, the shape is already here. *)
+(* "80, 40, 20, 15, 10, 6, and 2 meters." *)
+function TContestColoradoQP.UsesBand(aBand: BandType): boolean;
+begin
+   Result := aBand in [Band80, Band40, Band20, Band15, Band10, Band6, Band2];
+end;
+
+(* "CW and Phone (SSB, AM, FM). Digital modes are not permitted." Any submode
+   of CW, Phone or FM is credited and no submode of Digital is. An identity
+   fact: no station is asked. *)
+function TContestColoradoQP.UsesMode(aMode: ModeType; aExtMode: ExtendedModeType): boolean;
+begin
+   Result := aMode in [CW, Phone, FM];
+end;
+
+function TContestColoradoQP.LogsSeveralQTHsFromOneEntry: boolean;
+begin
+   Result := True;
+end;
+
+(* "5NN <county or state>", and DX for a station with neither. *)
+function TContestColoradoQP.CQExchangeDefault(const aStation: TStationContext): string;
+var
+   my: TMyStationExchange;
+begin
+   my := Default(TMyStationExchange);
+   my.MyState := aStation.MyState;
+   Result := ' 5NN ' + SentStateOrDX(my);
+end;
+
+(* "Spotting and assisted operation, including self-spotting, are permitted." *)
+function TContestColoradoQP.AllowsSelfSpotting: boolean;
+begin
+   Result := True;
+end;
+
+(* TEN MINUTES IS NOT THE SPONSOR'S NUMBER: the rules state no interval. It is
+   the community minimum NY4I gave for issue 188, as Sweepstakes states it
+   (TContestARRLSSBase.SelfSpotMinimumMinutes). *)
+function TContestColoradoQP.SelfSpotMinimumMinutes: integer;
+begin
+   Result := 10;
+end;
+
+(* TWO POINTS FOR CW AND PHONE: "Two points are awarded for each valid QSO
+   between a Colorado station and any other station." The third number
+   is FM's: FixedModePoints does not fold FM into Phone. Digital never reaches
+   here -- UsesMode refuses it. *)
 procedure TContestColoradoQP.CalculateQSOPoints(var aQso: ContestExchange);
 begin
    aQso.QSOPoints := FixedModePoints(aQso.Mode, 2, 2, 2);
 end;
 
-(* THE NEW CONTEST DIALOG'S PROMPTS -- uNewContest's two
-   `case SelectedContest of` arms for this contest, moved here as they
-   stood (M9a, 2026-10-02): the steps on CHOOSING the contest, then the
-   ones on ticking its "I am in" box. See
-   TContestBase.DescribeNewContestPrompts.
-   The same steps on choosing stood for MINNQSOPARTY.
-   Each contest holds its own copy (design 1.4), so a sponsor
-   changing one changes one. *)
-procedure TContestColoradoQP.DescribeNewContestPrompts(aPrompts: TNewContestPrompts);
-begin
-   (* The party head first -- the county or state, as for every party. *)
-   inherited DescribeNewContestPrompts(aPrompts);
-   aPrompts.AskField(ncfMyName);
-end;
-
 function TContestColoradoQP.CallHistoryFields: TCallHistoryFields;
 begin
-   Result := CallHistoryFieldList([chfName, chfExch1]);
+   Result := CallHistoryFieldList([chfExch1]);
 end;
 
 function TContestColoradoQP.CallHistorySiteName: string;
@@ -319,10 +424,10 @@ begin
 end;
 
 (* THE LOG GRID'S COLUMNS -- see TContestBase.LogColumns (NY4I,
-   2026-12-15: stated, never a default): the name and the county, state or country. *)
+   2026-12-15: stated, never a default): the county, state, province or DX. *)
 function TContestColoradoQP.LogColumns: TLogColumnSet;
 begin
-   Result := LOG_COLUMNS_ALWAYS_SHOWN + [logColName, logColQTH];
+   Result := LOG_COLUMNS_ALWAYS_SHOWN + [logColQTH];
 end;
 
 (* EDIT QSO'S CONTEST SPECIFIC BOXES -- see
@@ -333,7 +438,8 @@ begin
 end;
 
 (* THE NEW CONTEST DIALOG'S CATEGORY-MODE -- see
-   TContestBase.DefaultCategoryMode. Blank: no rules text in the tree names its mode categories. *)
+   TContestBase.DefaultCategoryMode. Blank: "CW, Phone, or Mixed" are each a
+   category, so the operator picks. *)
 function TContestColoradoQP.DefaultCategoryMode: tCategoryMode;
 begin
    Result := cmUNSET;

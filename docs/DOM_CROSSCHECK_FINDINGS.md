@@ -41,15 +41,16 @@ included before the counties. So a county's code that is also a state's alias ca
 | Contest (file) | Typed | Counts as | Should be |
 |---|---|---|---|
 | Idaho in-state (`idaho.dom`) | MIN | Minnesota | Minidoka |
-| Colorado (`colorado.dom`) | CON | Connecticut (`s48.dom`: `Ct = CT, CON`) -- **verified** | Conejos |
-| Colorado | MIN | Minnesota | Mineral |
+| Colorado (`colorado.dom`) | CON | Connecticut (`s48.dom`: `Ct = CT, CON`) -- **verified** | Conejos -- **fixed 2026-12-20**: `colorado.dom` reads the county file first |
+| Colorado | MIN | Minnesota | Mineral -- **fixed 2026-12-20**, the same way |
 | Missouri (`missouri.dom`) | MIS | Mississippi | Mississippi County |
 | Salmon Run in-state (`washington.dom`) | PE | Pend Oreille | Prince Edward Island |
 | Virginia (`va.dom`) | ALB | Albemarle | Alberta |
 | Wisconsin (`wisconsin.dom`) | MAN | Manitowoc | Manitoba |
 | every file including `p13.dom` | LA | Louisiana | NL (p13's own alias) |
 
-Conejos and Mineral (Colorado) and Mississippi County (Missouri) can never be credited.
+Mississippi County (Missouri) can never be credited; nor could Conejos and Mineral (Colorado)
+until 2026-12-20.
 `jacg3.dom` has hundreds of these collisions, all from city-name prefixes.
 
 ## The NA Sprint family (Q88)
@@ -69,7 +70,8 @@ Conejos and Mineral (Colorado) and Mississippi County (Missouri) can never be cr
 ## Counts that differ (sponsor check needed)
 
 - **DC:**
-  - TR4W counts DC in-state for Colorado and North Carolina; DXLog does not.
+  - TR4W counts DC in-state for North Carolina; DXLog does not. Colorado's DC is Maryland since
+    2026-12-20 (the sponsor's 2026 rules).
   - NA Sprint RTTY has no DC.
 - **Provinces:**
   - Michigan in-state has 11 (no NL, PE or NU input).

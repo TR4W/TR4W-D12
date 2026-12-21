@@ -575,10 +575,12 @@ begin
    frm := NewDialog;
    try
       frm.SetMyCall('NY4I');
-      CheckTrue(Choose(frm, ContestHandleOf(COLORADOQSOPARTY)), 'Colorado can be chosen');
+      (* Minnesota: the party whose exchange has a name. It was Colorado until
+         2026-12-20, whose exchange has none. *)
+      CheckTrue(Choose(frm, ContestHandleOf(MINNQSOPARTY)), 'Minnesota can be chosen');
       nameRow := RowCaptioned(frm, 'MY NAME');
       stateRow := RowCaptioned(frm, SNewContestHostAreaStateLabel);
-      CheckTrue((nameRow > 0) and (stateRow > 0), 'Colorado asks for both rows');
+      CheckTrue((nameRow > 0) and (stateRow > 0), 'Minnesota asks for both rows');
 
       frm.SetRowText(nameRow, 'TOM');
       Tick(frm, True);

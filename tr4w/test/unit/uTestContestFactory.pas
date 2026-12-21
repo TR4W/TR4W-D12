@@ -927,7 +927,9 @@ begin
       Indiana credits no digital since NY4I's ruling of 2026-11-20 ("Digital
       not allowed"), so its digital QSO is an X-QSO and scores 0. *)
    CheckPoints(INQSOPARTY, 'Indiana', 2, 2, 0);
-   CheckPoints(COLORADOQSOPARTY, 'Colorado', 2, 2, 2);
+   (* COLORADO LEFT THIS LIST 2026-12-20: PointsFor's default band is 160 m,
+      which its 2026 rules do not credit. Its points are pinned on credited
+      bands in uTestContestColoradoQP. *)
    (* MINNESOTA LEFT THIS LIST AT #193 (2026-11-04): its sponsor's 2027
       points are CW 3, Phone 2, and digital is no mode of the contest.
       Pinned in uTestContestMinnesotaQP. *)

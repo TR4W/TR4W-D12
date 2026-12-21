@@ -912,10 +912,13 @@ const
        AtVE: (Exchange: RSTDomesticQTHExchange; InitialExchange: NoInitialExchange);
        AtDX: (Exchange: RSTDomesticQTHExchange; InitialExchange: NoInitialExchange)),
       (* COLORADOQSOPARTY *)
+      (* Edited by hand 2026-12-20 for the sponsor's 2026 rules: "Colorado
+         stations send RST plus the 3-character Colorado county abbreviation"
+         -- no name. *)
       (Token: 'COLORADO QSO PARTY';
-       AtUS: (Exchange: NameAndDomesticOrDXQTHExchange; InitialExchange: NoInitialExchange);
-       AtVE: (Exchange: NameAndDomesticOrDXQTHExchange; InitialExchange: NoInitialExchange);
-       AtDX: (Exchange: NameAndDomesticOrDXQTHExchange; InitialExchange: NoInitialExchange)),
+       AtUS: (Exchange: RSTDomesticQTHExchange; InitialExchange: NoInitialExchange);
+       AtVE: (Exchange: RSTDomesticQTHExchange; InitialExchange: NoInitialExchange);
+       AtDX: (Exchange: RSTDomesticQTHExchange; InitialExchange: NoInitialExchange)),
       (* R9W_UW9WK_MEMORIAL *)
       (Token: 'R9W-UW9WK-MEMORIAL';
        AtUS: (Exchange: QSONumberAndZone; InitialExchange: NoInitialExchange);
@@ -1142,7 +1145,7 @@ const
        Kinds: (Exchange: QSONumberDomesticOrDXQTHExchange; InitialExchange: NoInitialExchange)),
       (Contest: COLORADOQSOPARTY; MyCall: 'K0AAA'; MyCountry: 'K'; MyState: 'Ada';
        MySection: 'KS'; MyGrid: 'EM17';
-       Kinds: (Exchange: NameAndDomesticOrDXQTHExchange; InitialExchange: NoInitialExchange)),
+       Kinds: (Exchange: RSTDomesticQTHExchange; InitialExchange: NoInitialExchange)),
       (Contest: DELAWAREQSOPARTY; MyCall: 'K0AAA'; MyCountry: 'K'; MyState: 'NDE';
        MySection: 'KS'; MyGrid: 'EM17';
        Kinds: (Exchange: RSTDomesticOrDXQTHExchange; InitialExchange: NoInitialExchange)),

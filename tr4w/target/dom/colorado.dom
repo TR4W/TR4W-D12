@@ -1,4 +1,11 @@
-INCLUDE FILE S50.DOM
-Dc = DC
-INCLUDE FILE P13.DOM
+Entries for the Colorado QSO Party used by in-state (Colorado) stations
+The 64 Colorado counties (each its own multiplier), the US states with DC counted as Maryland, the 13 Canadian provinces and territories, and one DX.
+The county file comes FIRST, so a county code wins over a state alias spelled the same: CON is Conejos, not Connecticut, and MIN is Mineral, not Minnesota.
+DC is mapped to Md before S50.DOM: The District of Columbia counts as Maryland (the 2026 rules).
+No line of this header may hold an equals sign: the reader takes any such line as an entry.
+
 INCLUDE FILE COLORADO_CTY.DOM
+Dc > Md = DC
+INCLUDE FILE S50.DOM
+INCLUDE FILE P13.DOM
+Dx = DX

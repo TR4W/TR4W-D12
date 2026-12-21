@@ -353,8 +353,7 @@ begin
       at either of its shapes: a Japanese entrant's zone messages were
       refused, anyone else's prefecture shape had no arm. *)
    case aContest of
-      MINNQSOPARTY, NAQSOCW, NAQSOSSB, NAQSORTTY, LQP, COLORADOQSOPARTY,
-      CWOPS, SST:
+      MINNQSOPARTY, NAQSOCW, NAQSOSSB, NAQSORTTY, LQP, CWOPS, SST:
          begin
          Result := 'NameAndState';
          end;
@@ -371,7 +370,7 @@ begin
       WISCONSINQSOPARTY, YODX, ARKTIKA_SPRING, UNDX, NYQP,
       KINGOFSPAINCW, KINGOFSPAINSSB, TENNESSEEQSOPARTY, PCC, REFCW, REFSSB,
       CQMM, CANADA_DAY, ARRL_RTTY_ROUNDUP, ALRS_UA1DZ_CUP, INQSOPARTY,
-      OKOMSSB, BCQP, IN7QPNE, OHIOQSOPARTY:
+      OKOMSSB, BCQP, IN7QPNE, OHIOQSOPARTY, COLORADOQSOPARTY:
          begin
          Result := 'RSTStateOrQSONumber';
          end;

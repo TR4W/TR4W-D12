@@ -447,7 +447,10 @@ begin
       (* ARIZONA since the 2026-11-20 audit: "Send signal report RS(T) and
          3-letter county abbreviation" -- no serial on either side of the
          state line. *)
-      ArizonaQsoParty:
+      ArizonaQsoParty,
+      (* COLORADO since its 2026 rules (2026-12-20): "RST plus the 3-character
+         Colorado county abbreviation" -- no name, no serial. *)
+      COLORADOQSOPARTY:
          begin
          Result := 'QTH RST';
          end;
@@ -462,7 +465,7 @@ begin
          Result := 'QSONumber QTH';
          end;
       GRIDLOC, MINNQSOPARTY, NAQSOCW, NAQSOSSB, NAQSORTTY, LQP,
-      COLORADOQSOPARTY, CWOPS, SST:
+      CWOPS, SST:
          begin
          Result := 'Name QTH';
          end;
@@ -625,7 +628,7 @@ begin
       for s := Low(TPinStation) to High(TPinStation) do
          begin
          station := PinStation(s, c);
-         if not (c in [BCQP, ArizonaQsoParty, PCC]) then
+         if not (c in [BCQP, ArizonaQsoParty, PCC, COLORADOQSOPARTY]) then
             begin
             (* THE BC QSO PARTY IS A DELIBERATE EXCEPTION (2026-11-20
                audit): its session shape is the D7 RST-QTH-serial one, but
@@ -641,7 +644,10 @@ begin
                declares RST and serial only (pinned by uTestPCCClubMember).
                Its exchange kind is not changed with it: the kind is frozen
                by uTestContestKindPin and the matrix, and a kind change is
-               its own decision. *)
+               its own decision.
+               THE COLORADO QSO PARTY IS THE FOURTH (2026-12-20), for BC's
+               reason: its shape marks a serial and its sponsor's exchange
+               has none. *)
             CheckEquals(ExchangeFieldsText(LegacyFields(Kinds(c, station).Exchange)),
                         ExchangeFieldsText(ProgramFields(c, station)),
                         Who(c, s) + ' fields as its session shape marked them');

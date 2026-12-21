@@ -432,7 +432,8 @@ end;
    stood (M9a, 2026-10-02): the steps on CHOOSING the contest, then the
    ones on ticking its "I am in" box. See
    TContestBase.DescribeNewContestPrompts.
-   The same steps on choosing stood for COLORADOQSOPARTY.
+   The same steps on choosing stood for COLORADOQSOPARTY until 2026-12-20,
+   whose 2026 exchange has no name.
    Each contest holds its own copy (design 1.4), so a sponsor
    changing one changes one. *)
 procedure TContestMinnesotaQP.DescribeNewContestPrompts(aPrompts: TNewContestPrompts);

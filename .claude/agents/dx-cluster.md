@@ -199,8 +199,9 @@ You own how spots reach TR4W and how they are shown.
   rounding is `uSelfSpotRule.SpotFrequencyRoundedHz`, shared with the dialog. The
   contest answers `TContestBase.AllowsSelfSpotting` (default False) and
   `SelfSpotMinimumMinutes`, **each stated only from the sponsor's text with its
-  source** -- Sweepstakes (CW and SSB, on the family base) is the only one, and its
-  comment says the rules text does NOT state an interval or name self-spotting.
+  source** -- Sweepstakes (CW and SSB, on the family base), whose
+  comment says the rules text does NOT state an interval or name self-spotting, and
+  the Colorado QSO Party (2026-12-20), whose rules permit it and state no interval.
   The interval in force is `max(CLUSTER SELF SPOT INTERVAL, contest minimum)` for
   EVERY trigger; the 300 Hz move is asked of the two MANUAL triggers only (the auto
   trigger exists to repeat on one frequency); never in S&P. **THE TRAP:**

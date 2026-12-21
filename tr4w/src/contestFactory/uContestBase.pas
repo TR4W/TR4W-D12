@@ -4089,7 +4089,7 @@ type
          head uNewContest ran before its `case`, keyed then on the row's P and
          now on the IsUSQSOParty trait. IN7QPNE's composite class does not
          override it, so it keeps this head. An override calls inherited when its
-         contest kept that head (Colorado, Minnesota) and does not when it did
+         contest kept that head (Minnesota) and does not when it did
          not (British Columbia, which the dialog named out of it). *)
       procedure DescribeNewContestPrompts(aPrompts: TNewContestPrompts); virtual;
 

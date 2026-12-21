@@ -1218,6 +1218,7 @@ uTestContestFileKind       in 'uTestContestFileKind.pas',
    uTestContestSevenQP in 'uTestContestSevenQP.pas',
    uTestContestWashingtonSalmonRun in 'uTestContestWashingtonSalmonRun.pas',
    uTestContestIndianaQP in 'uTestContestIndianaQP.pas',
+   uTestContestColoradoQP in 'uTestContestColoradoQP.pas',
    uTestContestNorthCarolinaQP in 'uTestContestNorthCarolinaQP.pas',
    uTestContestMichiganQP in 'uTestContestMichiganQP.pas',
    uTestContestOhioQP in 'uTestContestOhioQP.pas',
@@ -1521,6 +1522,7 @@ begin
    RegisterSuite(TContestSevenQPTests.Create('ContestSevenQP'));
    RegisterSuite(TContestWashingtonSalmonRunTests.Create('ContestWashingtonSalmonRun'));
    RegisterSuite(TContestIndianaQPTests.Create('ContestIndianaQP'));
+   RegisterSuite(TContestColoradoQPTests.Create('ContestColoradoQP'));
    RegisterSuite(TContestNorthCarolinaQPTests.Create('ContestNorthCarolinaQP'));
    RegisterSuite(TContestMichiganQPTests.Create('ContestMichiganQP'));
    RegisterSuite(TContestOhioQPTests.Create('ContestOhioQP'));

@@ -12,8 +12,9 @@ unit uTestSelfSpot;
       operator's setting;
     - the macro and the menu need the VFO to have moved 300 Hz; the automatic
       trigger does not (it exists to repeat on one frequency);
-    - Sweepstakes is the first contest to allow it, at 10 minutes, and no
-      other class does. *)
+    - Sweepstakes was the first contest to allow it, at 10 minutes, the
+      Colorado QSO Party the second (2026-12-20, its 2026 rules), and no other
+      class does. *)
 
 interface
 
@@ -35,7 +36,7 @@ type
       procedure Test_RefusalOrderNamesTheMostBasicReasonFirst;
       procedure Test_SpotFrequencyRoundsToTheNearestHundred;
       procedure Test_TheContestDefaultIsNoAndNoMinimum;
-      procedure Test_OnlySweepstakesAllowsItAndAtTenMinutes;
+      procedure Test_OnlyTheNamedContestsAllowItAndAtTenMinutes;
       procedure Test_ANilContestAnswersNo;
    public
       procedure RunAllTests; override;
@@ -52,6 +53,7 @@ uses
    uContestARRLSSBase,
    uContestARRLSSCW,
    uContestARRLSSSSB,
+   uContestColoradoQP,
    uTestRegisteredContests;   (* ContestsToWalk *)
 
 function Noon: TDateTime;
@@ -243,25 +245,37 @@ begin
    end;
 end;
 
-procedure TSelfSpotTests.Test_OnlySweepstakesAllowsItAndAtTenMinutes;
+(* THE EXACT SET. Sweepstakes; and the Colorado QSO Party, whose 2026 rules say
+   "Spotting and assisted operation, including self-spotting, are permitted"
+   and state no interval -- its ten minutes is the community minimum
+   Sweepstakes states. *)
+procedure TSelfSpotTests.Test_OnlyTheNamedContestsAllowItAndAtTenMinutes;
 var
    all: TContestIdentityList;
-   k, sweepstakes: integer;
+   k, sweepstakes, colorado: integer;
 begin
-   BeginTest('Test_OnlySweepstakesAllowsItAndAtTenMinutes');
+   BeginTest('Test_OnlyTheNamedContestsAllowItAndAtTenMinutes');
    all := ContestsToWalk;
    sweepstakes := 0;
+   colorado := 0;
    for k := 0 to High(all) do
       begin
       if all[k].AllowsSelfSpotting then
          begin
-         CheckTrue(all[k] is TContestARRLSSBase,
+         CheckTrue((all[k] is TContestARRLSSBase) or (all[k] is TContestColoradoQP),
                    all[k].DisplayName + ' allows self-spotting but is not'
-                   + ' Sweepstakes: each contest that allows it is stated'
+                   + ' named here: each contest that allows it is stated'
                    + ' from its sponsor''s rules, with its source');
          CheckEquals(10, all[k].SelfSpotMinimumMinutes,
                      all[k].DisplayName + ' states its minimum interval');
-         inc(sweepstakes);
+         if all[k] is TContestColoradoQP then
+            begin
+            inc(colorado);
+            end
+         else
+            begin
+            inc(sweepstakes);
+            end;
          end
       else
          begin
@@ -271,6 +285,7 @@ begin
          end;
       end;
    CheckEquals(2, sweepstakes, 'Sweepstakes CW and Sweepstakes SSB');
+   CheckEquals(1, colorado, 'the Colorado QSO Party');
 end;
 
 procedure TSelfSpotTests.Test_ANilContestAnswersNo;
@@ -294,7 +309,7 @@ begin
    Test_RefusalOrderNamesTheMostBasicReasonFirst;
    Test_SpotFrequencyRoundsToTheNearestHundred;
    Test_TheContestDefaultIsNoAndNoMinimum;
-   Test_OnlySweepstakesAllowsItAndAtTenMinutes;
+   Test_OnlyTheNamedContestsAllowItAndAtTenMinutes;
    Test_ANilContestAnswersNo;
 end;
 
