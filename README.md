@@ -113,8 +113,8 @@ until 2026-09-28.
 
 **AND IF THE QUESTION IS "DOES THIS BUILD ON LINUX OR macOS", THE ANSWER IS CI,
 NOT AN SSH SESSION.** These commands are for when you are already on the machine
-and looking at something. To verify a platform, run the workflow: it builds all
-three in parallel on the same runners and creates no release.
+and looking at something. To verify a platform, run the workflow: it builds them
+all in parallel on the same runners and creates no release.
 
 ```
 gh workflow run release.yml
@@ -123,11 +123,11 @@ gh workflow run release.yml
 ### Raspberry Pi and other ARM boards
 
 The scripts read the CPU from `uname -m`, so aarch64 (64-bit Pi OS) and arm
-(32-bit) need no flag. **This is untested.** What can be said is that nothing
-obvious blocks it: no live inline assembly anywhere in the tree, no live x86
-port I/O, ARM is little-endian like x86 so the binary logs and the network
-protocol are unaffected, and parallel-port keying is already Windows-only. The
-first command worth running there is `./tools/compile-native.sh --tree`.
+(32-bit) need no flag. **64-bit Raspberry Pi OS is built and unit-tested by CI**
+on a Raspberry Pi 5 (the `build-pi` job), which produces a tarball. It is built on
+Debian 13, so it needs that release's glibc or newer. The AppImage is x86_64
+only. If the build does not find the distribution's Lazarus, set `LAZARUS_DIR`
+to it, for example `/usr/share/lazarus/4.8.0`. **32-bit ARM is untested.**
 
 ## Building on macOS
 

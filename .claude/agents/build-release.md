@@ -1,6 +1,6 @@
 ---
 name: build-release
-description: Build, lint, test infrastructure and releases — FullBuild.ps1, the build and lint scripts, the three-platform builds, the self-hosted CI runners, the NSIS installer, versioning and GitHub releases. Use for build failures, toolchain problems, adding or changing a lint, CI workflow work, or cutting a release.
+description: Build, lint, test infrastructure and releases — FullBuild.ps1, the build and lint scripts, the Windows, Linux, Raspberry Pi and macOS builds, the self-hosted CI runners, the NSIS installer, versioning and GitHub releases. Use for build failures, toolchain problems, adding or changing a lint, CI workflow work, or cutting a release.
 tools: Read, Grep, Glob, Bash, Edit, Write
 model: sonnet
 ---
@@ -36,7 +36,7 @@ only, cannot build a Win32 target).
 ```
 
 ```sh
-sh tr4w/build/build-unix.sh      # Linux and macOS; build-linux.sh / build-mac.sh are one-line execs
+sh tr4w/build/build-unix.sh      # Linux, Raspberry Pi and macOS; build-linux.sh / build-mac.sh are one-line execs
 ./tools/compile-native.sh --tree # MainUnit and its entire dependency graph
 ```
 
@@ -243,7 +243,7 @@ no second stage directory, no `tr4w\redist\i386-win32`, no `/DTR4WARCH`, no 32-b
 
 ## Platforms
 
-Windows x86_64 only (32-bit Windows is not supported, ever), Linux x86_64 (app + server + tarball), macOS aarch64 and x86_64 (separate builds, not universal; app + server +
+Windows x86_64 only (32-bit Windows is not supported, ever), Linux x86_64 (app + server + tarball + AppImage), Raspberry Pi (aarch64 Linux: app + server + tarball, no AppImage), macOS aarch64 and x86_64 (separate builds, not universal; app + server +
 `.app` bundle). x86_64-win64 compiles, links, passes the unit tests, the corpus and the matrix, and starts —
 and **has not been run for a contest by anyone.** Compiling is not running.
 
@@ -255,7 +255,7 @@ reason: it inherited case-insensitive unit lookup from its host, so
 ### RUN THE WORKFLOW. DO NOT SSH IN TO BUILD.
 
 ```powershell
-gh workflow run release.yml                      # all three platforms, NO release created
+gh workflow run release.yml                      # every platform, NO release created
 gh workflow run release.yml -f platforms=pi      # one platform: windows|linux|pi|macos|macos-arm|macos-intel
 gh run list --workflow release.yml --limit 1     # get the run id
 gh run watch <run-id>                            # follow it
@@ -270,7 +270,7 @@ of ci GH process."*
 (**2026-09-11**) is **superseded, not wrong**: it was correct when he said it, and
 the reason behind it — only a native compiler settles a platform question — is
 the half that did not change. What changed is **who answers it**. Those same
-machines are CI runners now, so the workflow reaches all three in parallel, in
+machines are CI runners now, so the workflow reaches them all in parallel, in
 the environment a release actually uses.
 
 **A `workflow_dispatch` RUN CREATES NO RELEASE.** The release job's `if:`
@@ -280,7 +280,7 @@ is what makes it the cheap routine check.
 
 **NEVER pre-flight a native build immediately before tagging.** The tag does
 exactly that. Twenty minutes went that way on 2026-09-28, minutes before a tag
-that built all three platforms by itself.
+that built every platform by itself.
 
 **NOTHING BUILDS ON AN ORDINARY PUSH TO `main`**, which is why this matters:
 `release.yml` fires on a `v[0-9]*.*.*` tag and on `workflow_dispatch` and nothing

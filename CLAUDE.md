@@ -224,9 +224,10 @@ do not invent a substitute guard in passing, and do not repeat the retracted cla
 
 ### Building off Windows
 
-**THREE PLATFORMS BUILD FROM THIS TREE**, as of 2026-09-08 — Windows, Linux x86_64 and macOS
-(aarch64, and separately x86_64 for Intel Macs, not a universal binary; the Intel builder is in
-[`docs/CI_RUNNER_SETUP.md`](docs/CI_RUNNER_SETUP.md)). **Windows is x86_64-win64 ONLY, and 32-bit Windows is not supported and never will be**
+**WINDOWS, LINUX x86_64, RASPBERRY PI AND macOS BUILD FROM THIS TREE.** The Pi is 64-bit ARM Linux
+(aarch64, tarball only, CI job `build-pi`, since 2026-12-05). macOS is aarch64, and separately x86_64
+for Intel Macs, not a universal binary. The Pi and Intel Mac builders are in
+[`docs/CI_RUNNER_SETUP.md`](docs/CI_RUNNER_SETUP.md). **Windows is x86_64-win64 ONLY, and 32-bit Windows is not supported and never will be**
 (issue 299; NY4I, 2026-11-12: *"I have no plans to ever support 32 bit Windows OS"*): the build
 scripts take no `-Cpu`/`-Os`, there is no i386 build, and `tr4w\target` holds the 64-bit DLL set.
 The 32-bit build existed as a safety net behind `-Cpu i386` from the 2026-11-12 flip until that
@@ -238,7 +239,7 @@ Linux compile is blocked on `VC.pas`, is stale: `VC.pas` uses `LCLType`, not `Wi
 **TO VERIFY A PLATFORM, RUN THE WORKFLOW. DO NOT SSH IN AND BUILD BY HAND.**
 
 ```powershell
-gh workflow run release.yml          # all three platforms, in parallel, NO release created
+gh workflow run release.yml          # every platform, in parallel, NO release created
 ```
 
 The commands below are what that workflow runs. Reach for them when you are already ON one of those
@@ -246,7 +247,7 @@ machines and diagnosing something — not as the way to answer "does this build 
 [Lints gate the build](#lints-gate-the-build--from-one-place) for why, and for how to watch the run.
 
 ```sh
-sh tr4w/build/build-unix.sh            # every stage; build-linux.sh / build-mac.sh wrap it
+sh tr4w/build/build-unix.sh            # Linux, Pi, macOS: every stage; build-linux.sh / build-mac.sh wrap it
 sh tr4w/build/build-unix.sh --list     # what the stages are, and stop
 ./tools/compile-native.sh --tree       # just the compile, in seconds
 ```
@@ -291,7 +292,7 @@ add a lint by editing that one array.
 settles it is a NATIVE one. **RUN THE WORKFLOW -- DO NOT SSH IN TO BUILD.**
 
 ```powershell
-gh workflow run release.yml          # all three platforms, no release created
+gh workflow run release.yml          # every platform, no release created
 gh workflow run release.yml -f platforms=linux   # ONE platform: windows | linux | pi | macos | macos-arm | macos-intel
 gh run list --workflow release.yml --limit 1
 gh run watch <run-id>
