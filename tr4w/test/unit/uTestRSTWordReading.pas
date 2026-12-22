@@ -520,8 +520,9 @@ begin
       rx := Default(ContestExchange);
       accepted := ProcessRSTAndPOTAPark('5 699', rx);
       CheckTrue(accepted, '"5 699" is accepted: POTA always logs');
-      CheckEquals(559, Integer(rx.RSTSent), '"5 699": the strength alone is 559 (was 5)');
-      CheckEquals(599, Integer(rx.RSTReceived), '"5 699": 699 is no report, so the default');
+      (* A report alone is the one RECEIVED (NY4I, 2026-12-22). *)
+      CheckEquals(559, Integer(rx.RSTReceived), '"5 699": the strength alone is 559, received');
+      CheckEquals(599, Integer(rx.RSTSent), '"5 699": the report sent is the default');
       CheckEquals('699', string(rx.ExchString), '"5 699": 699 is kept as a note');
    finally
       LeaveMode;

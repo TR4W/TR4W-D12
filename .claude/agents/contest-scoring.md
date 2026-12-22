@@ -493,6 +493,29 @@ written into QTHString or DomesticQTH (multipliers). The file and the external
 loggers share `EmitADIFRecord`, so they agree. Pinned by
 `uTestContestExport.Test_ADIFStateFromTheReceivedGrid`.
 
+## WORDS TAKEN OUT OF THE EXCHANGE BEFORE ANY CONTEST READS IT (2026-12-22)
+
+`MainUnit.ParametersOkay` rewrites the typed exchange before
+`ProcessExchange` hands it to the contest's parser, so a parser can be correct
+and still never see a word:
+
+- **`LogWind.LookForOnDeckCall`**: a word starting with `/` is the ON-DECK call
+  (the station worked next; after Enter in CQ mode it is put in the call field,
+  and on CW the quick QSL is sent). Since 2026-12-22 a `/` word that is ALL
+  DIGITS is not a call (`IsOnDeckCallWord`): POTA's `/549` (report received)
+  was being swallowed as an on-deck call named 549. NY4I kept the all-digit
+  test over `LooksLikeACallSign`, which would refuse `/W1AW/7` and a partial
+  `/W1`. NY4I wants the on-deck call kept and working in POTA too.
+- **`GetCorrectedCallFromExchangeString`** (CALLSIGN UPDATE ENABLE): the last
+  word that `LooksLikeACallSign` is taken as the corrected call.
+- **`GetSentRSTFromExchangeString`** (LOOK FOR RST SENT): `S559` is the report
+  sent. POTA's own `559/549` sent/received form does not depend on it.
+
+A new exchange form must be checked against all three, through `Enter` /
+`ParametersOkay` (tr4w/test/unit/uTestEngineEntry.pas), not only against the
+parser: `uTestReceivedParks.Test_AReportAloneIsTheOneReceived` passed against
+`ProcessRSTAndPOTAPark` and failed through the engine.
+
 ## Oracles
 
 ```bash

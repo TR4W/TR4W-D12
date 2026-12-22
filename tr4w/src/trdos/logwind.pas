@@ -1010,6 +1010,31 @@ var
   StartBand, StopBand                   : BandType;
   StartMode, StopMode                   : ModeType;
 
+(* AN ON-DECK CALL IS A WORD STARTING WITH '/' THAT IS NOT ALL DIGITS. A call
+  always has a letter, so '/549' is no call: it is POTA's report received
+  (NY4I, 2026-12-22: "the idea of the exchange being numbers is ok. That also
+  allows on-deck calls to work for POTA too"). Until then every '/' word was
+  taken as the on-deck call, '/549' included, and removed from the exchange
+  before any contest read it. *)
+function IsOnDeckCallWord(const aWord: ShortString): boolean;
+var
+  i: integer;
+begin
+  Result := False;
+  if (Length(aWord) < 2) or (aWord[1] <> '/') then
+     begin
+     Exit;
+     end;
+  for i := 2 to Length(aWord) do
+     begin
+     if (aWord[i] < '0') or (aWord[i] > '9') then
+        begin
+        Result := True;
+        Exit;
+        end;
+     end;
+end;
+
 procedure LookForOnDeckCall(var ExchangeString: OpenString {Str80});
 
 var
@@ -1026,7 +1051,7 @@ begin
         begin
         WordString := RemoveFirstString(ExchangeString);
 
-        if Copy(WordString, 1, 1) <> '/' then
+        if not IsOnDeckCallWord(WordString) then
            begin
            TempString := TempString + WordString + ' '
            end
@@ -1043,7 +1068,7 @@ begin
 
   { Added in 6.61 }
 
-  if Copy(ExchangeString, 1, 1) = '/' then
+  if IsOnDeckCallWord(ShortString(GetFirstString(string(ExchangeString)))) then
      begin
      OnDeckCall := RemoveFirstString(ExchangeString);
      Delete(OnDeckCall, 1, 1);

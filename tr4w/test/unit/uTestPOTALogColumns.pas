@@ -381,15 +381,15 @@ begin
       (* SetUpSession is CW, where a report is three digits. *)
       CheckTrue(Enter('NY4I', '579 US-1880', rx), 'a park');
       cells := POTACells(rx);
-      CheckEquals('579', cells.Sent, 'the park row: the report typed');
+      CheckEquals('579', cells.Received, 'the park row: the report typed is the one received');
       CheckEquals('', cells.State, 'the park row: no state');
       CheckEquals('US-1880', cells.Park, 'the park row: the park');
 
       rx := Default(ContestExchange);
       CheckTrue(Enter('NY4I', '559 OH', rx), 'then a hunter in no park');
       cells := POTACells(rx);
-      CheckEquals('559', cells.Sent, 'the hunter row: the report typed');
-      CheckTrue(cells.Received <> '', 'the hunter row: a report received (the default)');
+      CheckEquals('559', cells.Received, 'the hunter row: the report typed is the one received');
+      CheckTrue(cells.Sent <> '', 'the hunter row: a report sent (the default)');
       CheckEquals('OH', cells.State, 'the hunter row: his state');
       CheckEquals('', cells.Park, 'the hunter row: no park');
    finally

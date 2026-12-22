@@ -776,6 +776,10 @@ begin
       CheckEquals(599, Integer(rx.RSTReceived), 'and received is the default');
       CheckEquals('CA', string(rx.DomesticQTH), 'the state still read');
 
+      (* PROBE: the parser alone, then the engine. *)
+      rx := Default(ContestExchange);
+      CheckTrue(ProcessRSTAndPOTAPark('/549 US-1880', rx), 'the parser: a slash and received');
+      CheckEquals(549, Integer(rx.RSTReceived), 'the parser: /549 is 549 received');
       CheckTrue(Enter('K6RB', '/549 US-1880', rx), 'a slash and received');
       CheckEquals(599, Integer(rx.RSTSent), '/549: sent is the default');
       CheckEquals(549, Integer(rx.RSTReceived), 'and 549 received');
@@ -784,7 +788,20 @@ begin
       CheckEquals(SPOTATwoReports, ExchangeErrorMessage, 'are refused, in words');
       CheckFalse(Enter('K6RB', '559/549 539', rx), 'a pair and another received');
       CheckEquals(SPOTATwoReports, ExchangeErrorMessage, 'refused the same way');
-      CheckFalse(Enter('K6RB', '559/5X9', rx), 'a pair whose half is no report');
+      CheckFalse(Enter('K6RB', '559/699', rx), 'a pair whose half is no report');
+      CheckEquals(UnicodeFormat(SExchangeNotASignalReport, ['699']), ExchangeErrorMessage,
+                  'is refused, naming it');
+
+      (* THE ON-DECK CALL (LogWind.LookForOnDeckCall) runs before any contest
+         reads the exchange: a '/' word with a letter is still the station
+         worked next, and an all-digit one is a report. *)
+      CheckTrue(Enter('K6RB', '559 US-1880 /W1AW', rx), 'a report, a park and an on-deck call');
+      CheckEquals('W1AW', string(OnDeckCall), 'the on-deck call is taken');
+      CheckEquals('US-1880', ReceivedParkList(rx), 'and the park stays');
+      CheckEquals(559, Integer(rx.RSTReceived), 'and the report');
+      CheckTrue(Enter('K6RB', '/549 US-1880 /W1AW', rx), 'a /report and an on-deck call');
+      CheckEquals('W1AW', string(OnDeckCall), 'the call is on deck');
+      CheckEquals(549, Integer(rx.RSTReceived), 'and /549 is the report received');
    finally
       RestoreSession;
    end;
