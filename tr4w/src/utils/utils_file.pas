@@ -128,20 +128,44 @@ implementation
 
 (* Windows ONLY for MoveFileExW in ReplaceReportFile, and only by qualified
   name: its DeleteFile, CreateFile ... would otherwise shadow SysUtils' here.
-  BaseUnix on macOS ONLY for fpfcntl and F_FULLFSYNC (FlushToStorage). *)
+  BaseUnix on macOS ONLY for fpfcntl and F_FULLFSYNC (FlushToStorage), and
+  Log4D there to say which flush ran. *)
 {$IF DEFINED(WINDOWS)}
 uses
    Windows;
 {$ELSEIF DEFINED(DARWIN)}
 uses
-   BaseUnix;
+   BaseUnix,
+   Log4D;
 {$IFEND}
 
+{$IFDEF DARWIN}
+var
+   (* WHICH FLUSH RAN, SAID ONCE A SESSION EACH (NY4I, issue 504: a Mac test
+     must be able to tell). Once, because every backup and every export
+     flushes. Written by whichever thread flushes first; a race says it
+     twice, which is harmless. *)
+   GFullSyncSaid: boolean = False;
+   GFallbackSaid: boolean = False;
+{$ENDIF}
+
 function FlushToStorage(aHandle: TFileHandle): boolean;
+{$IFDEF DARWIN}
+var
+   (* longint: what fpgeterrno answers on every FPC Unix target. *)
+   refusal: longint;
+{$ENDIF}
 begin
    {$IFDEF DARWIN}
    if fpfcntl(aHandle, F_FULLFSYNC) = 0 then
       begin
+      if not GFullSyncSaid then
+         begin
+         GFullSyncSaid := True;
+         TLogLogger.GetLogger('TR4WDebugLog.Files').Info(
+            '[Flush] F_FULLFSYNC: written files reach the drive''s storage, ' +
+            'its cache included (said once a session)');
+         end;
       Result := True;
       Exit;
       end;
@@ -149,6 +173,14 @@ begin
      WEAKER than what was asked (issue 504, Codex review): the data reaches
      the drive but may still sit in the drive's own cache, so a power loss
      can lose it. Accepted, because the alternative is no flush at all. *)
+   refusal := fpgeterrno;
+   if not GFallbackSaid then
+      begin
+      GFallbackSaid := True;
+      TLogLogger.GetLogger('TR4WDebugLog.Files').Warn(
+         '[Flush] F_FULLFSYNC refused (errno %d): fell back to fsync, which can ' +
+         'leave data in the drive''s cache (said once a session)', [refusal]);
+      end;
    {$ENDIF}
    Result := FileFlush(aHandle);
 end;

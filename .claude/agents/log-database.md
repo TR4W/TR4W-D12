@@ -316,8 +316,11 @@ other.
     **macOS: `fcntl(F_FULLFSYNC)` first, and when the device refuses it, a
     plain `fsync` -- which on a Mac only hands the data to the drive, NOT to
     its platters: WEAKER than the full flush asked for**, and accepted
-    because the alternative is no flush at all. The Darwin branch has not
-    been compiled yet (waits for #311, NY4I 2026-12-22).
+    because the alternative is no flush at all. **On macOS `tr4w.log` says
+    which ran, once a session each** (logger `TR4WDebugLog.Files`, `[Flush]`
+    lines: an Info for F_FULLFSYNC, a Warn naming the errno for the
+    fallback), so a Mac test can tell. The Darwin branch has not been
+    compiled yet: NY4I's Mac pulls and builds it locally (#504).
 - **NEVER RUN `VACUUM` (INTO OR NOT) ON THE LIVE CONNECTION (2026-10-24).**
   A VACUUM resets every schema of the connection that runs it, and FPC's
   connector prepares with the LEGACY `sqlite3_prepare`, which never
