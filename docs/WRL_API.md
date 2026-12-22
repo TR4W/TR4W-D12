@@ -62,6 +62,30 @@ names the SAME US state or Canadian province (`US-4562@US-CA` gives `CA`), that 
 not a state, give no state. A guess is never sent. The `@location` itself is dropped from
 the references as above.
 
+## Pointing TR4W at a mock WRL server
+
+`--wrl-api <url>` (or `--wrl-api=<url>`) on the command line replaces the API base
+address for every WRL request: contacts, the key check, the logbook list and Create
+logbook. It is **command line only** (NY4I, 2026-12-22): no setting, no Preferences
+field, nothing written to `tr4w.json`, so an operator cannot change it by accident.
+File > Open Log passes it to the relaunched program, as it passes `--settings`.
+
+```
+tr4w_fpc.exe --wrl-api https://localhost:8443/v1
+```
+
+- **The mock must serve https.** The shared HTTP layer sends a bearer token over https
+  only (`hfAuthPolicy`), and NY4I kept that check: an `http://` address is accepted as
+  an address, but delivery to it is refused with `WRL_AUTH_POLICY` before anything is
+  sent. Serve https on localhost with a self-signed certificate and turn the WRL
+  logger's **Verify server certificate** box off.
+- **It is never invisible.** At startup `tr4w.log` carries a warning naming the
+  address, and the WRL row's status text ends with `[API address: <url>]`.
+- **An invalid value** (no scheme, not http/https, no host, `user:password@`, a space)
+  is refused with an error in `tr4w.log`, and the real address is used.
+- One function answers the address: `uExternalLoggerActions.WRLApiBase`; the real one
+  is `WRL_API_DEFAULT_BASE`. Details: `docs/EXTERNAL_LOGGERS_DESIGN.md`.
+
 ## Answers
 
 `DUPLICATE_CONTACT` is treated as delivered (the contact is at WRL; its id is unknown, so a
