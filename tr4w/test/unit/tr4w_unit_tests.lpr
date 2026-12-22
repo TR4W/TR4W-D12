@@ -84,6 +84,7 @@ uses
    uRadioBand           in '..\..\src\radioFactory\uRadioBand.pas',
    uTestRadioBand       in 'uTestRadioBand.pas',
    uTestComboTags       in 'uTestComboTags.pas',
+   uTestNoExceptionDialog in 'uTestNoExceptionDialog.pas',  (* issue 311 *)
    uTestUnsavedChanges  in 'uTestUnsavedChanges.pas',
    uTestAltPRows        in 'uTestAltPRows.pas',
    uTestListViewSelection in 'uTestListViewSelection.pas',
@@ -1417,9 +1418,16 @@ begin
      ends with the exit code 1 and a named crash. *)
    Application.CaptureExceptions := False;
 
+   (* AND AN EXCEPTION IN AN EVENT HANDLER IS WRITTEN, NOT SHOWN (issue 311).
+     The setting above does not reach those: the LCL catches them itself and
+     shows the same box unless OnException is assigned. Each one is written
+     with its backtrace and fails the run -- see uTestNoExceptionDialog. *)
+   InstallUnattendedExceptionHandler;
+
    WriteLn('=== TR4W Unit Tests ===');
    WriteLn('');
 
+   RegisterSuite(TNoExceptionDialogTests.Create('NoExceptionDialog'));
    RegisterSuite(TUDPBroadcasterTests.Create('UDPBroadcaster'));
    RegisterSuite(TQsoDispatcherTests.Create('QsoDispatcher'));
    RegisterSuite(TNetSendQueueTests.Create('NetSendQueue'));
@@ -1900,7 +1908,7 @@ begin
      THE EXIT CODE IS STILL 1 AND THE MESSAGE STILL SAYS FAILURE. A crash is a
      failure; this only makes it a legible one. *)
    try
-      if RunAllSuites then
+      if RunAllSuites and (UnexpectedEventExceptions = 0) then
          begin
          WriteLn('');
          WriteLn('All tests passed.');
@@ -1909,6 +1917,11 @@ begin
       else
          begin
          WriteLn('');
+         if UnexpectedEventExceptions > 0 then
+            begin
+            WriteLn(UnexpectedEventExceptions,
+                    ' exception(s) in event handlers -- see UNHANDLED EXCEPTION above.');
+            end;
          WriteLn('FAILURES detected — see above.');
          ExitCode := 1;
          end;
