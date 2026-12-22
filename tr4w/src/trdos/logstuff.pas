@@ -6666,6 +6666,7 @@ begin
         begin
         ExchangeErrorMessage := UnicodeFormat(SExchangeNotASignalReport, [string(refusedReport)]);
         end;
+     logger.Error('[ProcessRSTAndZoneExchange] No zone read. Exchange = (%s)', [Exchange]);
      Exit;
      end;
 
@@ -6676,6 +6677,11 @@ begin
     check at all. *)
   if ZoneIsAboveTheCQZones(number) then
      begin
+     (* LOGGED, as a refused domestic QTH is (RefuseDomesticQTH): D7 refused
+       an ITU zone here in silence, so N4AF's CROATIAN refusals left no trace
+       in his log (D7 hand-off D12_HANDOFF_CROATIAN_ITU_ZONE.md, 2026-12-20). *)
+     logger.Error('[ProcessRSTAndZoneExchange] Zone %d refused: above the 40 CQ zones (CQ zone mode). Exchange = (%s)',
+                  [number, Exchange]);
      Exit;
      end;
 

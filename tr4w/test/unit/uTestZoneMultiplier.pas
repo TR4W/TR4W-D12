@@ -488,6 +488,27 @@ begin
                         BoolToStr(ContestHasZoneMultiplier(obj), True),
                         ContestWho(obj) + ' at ' + STATIONS[s].Call +
                         ' has a zone multiplier exactly where it counts zones');
+
+            (* THE ZONES IT COUNTS ARE THE ZONES IT LOOKS UP. A contest counting
+               ITU zones in CQ zone mode refuses an ITU zone above 40 at Enter
+               while pre-filling it from CTY.DAT -- the CROATIAN defect in D7
+               4.140.1 (N4AF, 2026-12-20; the D7 hand-off D12_HANDOFF_CROATIAN_ITU_ZONE.md),
+               fixed here on 2026-12-15 for that one contest. This asks every
+               contest. *)
+            case ContestZoneMultiplierZones(obj) of
+               zmzITUZones:
+                  begin
+                  CheckEquals(Ord(ITUZoneMode), Ord(obj.ZoneMode),
+                              ContestWho(obj) + ' at ' + STATIONS[s].Call +
+                              ' counts ITU zones, so it looks them up in ITU zone mode');
+                  end;
+               zmzCQZones:
+                  begin
+                  CheckEquals(Ord(CQZoneMode), Ord(obj.ZoneMode),
+                              ContestWho(obj) + ' at ' + STATIONS[s].Call +
+                              ' counts CQ zones, so it looks them up in CQ zone mode');
+                  end;
+            end;
          finally
             obj.Free;
             end;

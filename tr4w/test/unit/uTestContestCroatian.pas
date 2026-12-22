@@ -210,6 +210,18 @@ begin
       CheckTrue(rx.ZoneMult, 'N4AF: zone 8 is a new zone multiplier');
       CheckFalse(rx.DomesticMult, 'N4AF: no county');
 
+      (* (d2) AN ITU ZONE ABOVE 40 IS TAKEN -- the D7 4.140.1 defect (N4AF,
+         2026-12-20): KH6, ITU zone 61, was pre-filled and then refused at
+         Enter, because the contest counted ITU zones in CQ zone mode. 75 is
+         the highest zone the multiplier counts. *)
+      accepted := Enter('KH6ABC', '599 61', Band20, CW, 14034000, rx);
+      CheckTrue(accepted, 'KH6ABC 599 61 is taken: ' + string(ExchangeErrorMessage));
+      CheckEquals(61, Integer(rx.Zone), 'KH6ABC: zone 61');
+      CheckTrue(rx.ZoneMult, 'KH6ABC: zone 61 is a new zone multiplier');
+      accepted := Enter('VK0ABC', '599 75', Band20, CW, 14035000, rx);
+      CheckTrue(accepted, 'VK0ABC 599 75 is taken: ' + string(ExchangeErrorMessage));
+      CheckEquals(75, Integer(rx.Zone), 'VK0ABC: zone 75');
+
       (* (e) COUNTRIES, FOR THIS K ENTRANT -- not only for a 9A one: once per
          band and mode. *)
       accepted := Enter('DL1ABC', '599 28', Band20, CW, 14030000, rx);
