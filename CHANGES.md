@@ -41,6 +41,8 @@ rename this "## Unreleased" to "### X.X.X (YYYY-MM-DD) — HANDLE", move it unde
 appropriate month group below, and bump tr4w/src/Version.pas to match.
 -->
 
+### 5.1.24 (2026-12-22) - NY4I
+
 #### Language resource (`tr4w/build/`) — Linux and macOS can now regenerate it
 
 - **`make_language_res.py`**: a Python port of `Make-LanguageRes.ps1`'s trimming,
@@ -61,6 +63,305 @@ appropriate month group below, and bump tr4w/src/Version.pas to match.
 - **`LanguageResStamp.ps1`**'s manifest adds `make_language_res.py` as a third hashed
   input, alongside the two `.ps1` files, so a change to any of the three generators
   invalidates the stamp the same way.
+
+#### POTA (`src/uPOTAActivation.pas`, `src/uPOTAReference.pas`, `src/contestFactory/uContestPOTA.pas`, `src/ui/lcl/uParkListFrame.pas`, `src/ui/lcl/uNewContestForm.pas`, `src/uNewContest.pas`, `src/domain/uLogNaming.pas`) — Issues #398, #399, #400, #500, #501, #502, #503
+
+- **Park list in New Contest** (#398): the free-text MY PARK box is replaced by a searchable park
+  list frame (search by name or reference, multi-add, park names shown; an invalid reference is
+  named and refused). `Lint-FormDefaults` now checks frames as well as forms. GUI cases
+  `bench_parks398.py` and `bench_specialcalls.py` added. (`42ac9809a`)
+- **One record per contact** (#399): an n-fer is one row, one QSO, one point and one ADIF record
+  listing every park, instead of a row per park; an older log holding per-park rows still exports
+  one record. No database change. The exchange parser no longer uses `ParseArray`, which wrote past
+  its buffers on five or more words. The park list is also used for My Park in Preferences, and a
+  new activation starts with no parks chosen. (`dca31ba29`)
+- **Activation state, located parks, Park column** (#400): New Contest asks for the activator's
+  state when the parks do not settle it (stored with that log, never the station's). Export writes
+  `MY_STATE`, and `MY_POTA_REF` as `US-4562@US-CA` for a multi-state park (`MY_SIG_INFO` stays
+  plain); the `@` form is accepted on import and as a typed worked park, and `@` is never treated
+  as part of a callsign (Enter had taken `US-4562@US-OR` as a corrected call). One-time offer to
+  download the park list. The QTH column is headed Park, two parks wide, wrapping. The unit-test
+  program now records its main thread before any suite (a queued notice was re-queuing forever
+  without it). (`9e5ac57c0`)
+- **Unlisted park needs a stated state** (#400): with a listed and an unlisted park together, the
+  listed park's state is no longer filled in; `MY_STATE` is written only when stated, and a state
+  TR4W filled in is cleared when another park makes it uncertain. (`946d4b71b`)
+- **Park/state conflict refused** (#502): `uPOTAActivation.ParkStateConflict(parks, state)` returns
+  '' or a sentence naming the park and its state. New Contest's OK rule and Preferences > Station
+  Save both refuse on it; re-evaluated on every add/remove. It never judges an unlisted or
+  unlocated park, a non-US/Canada park, or a value that is not a state code (MY STATE may be a
+  county elsewhere). `Test_AParkNotInTheStateIsRefused`; `Test_NewContestShowsTheListForAnActivator`
+  now expects the refusal. One new string in all 21 catalogs. (`36f2d5795`)
+- **Spot click fills the parks** (#500): `uPOTAReference.POTAParksInComment` extracts valid park
+  references from a spot comment (upper case, ordered, de-duplicated; a last word reaching the end
+  of a full 32-character `FNotes` is dropped as possibly cut). `MainUnit.tSetExchWindSpotParks`
+  fills the exchange from `uBandmap.TuneRadioToSpot`, only for a contest stating `csvParks`
+  (asked via `ContestShowsSpecificValue` after `ContestClassFor`, since a class-less contest's
+  `TContestBase` identity raises). The spot wins over call history. `Test_ParksInASpotComment`,
+  `Test_OnlyPOTARecordsTheParksAStationIsIn`. (`4bcae0fa1`)
+- **Log name carries the parks** (#503): new `TContestBase.LogNameDetail(aMyPark)` (base adds
+  nothing, pinned by `Test_OnlyPOTAAddsADetailToItsLogName`); POTA returns every park, upper case,
+  joined with `_`, e.g. `POTA 2026-12-22 US-3791_US-1880 NY4I.db`; a hunter keeps the plain name.
+  `uLogNaming.ContestLogFileName` gains a five-argument overload that is now the one
+  implementation; `uNewContest.SaveNewContest` names the log in one call. Numbering a taken name
+  (#276) unchanged and tested. (`283a1d603`)
+- **State row under the parks** (#501): in New Contest the "State you are in" row now stands
+  directly under the chosen parks, beside the note asking for it, instead of below the park search
+  and its matches; it takes no room while hidden. `uParkListFrame` gains `pnlRowSlot`;
+  `uNewContestForm` adds `PutRowUnderParks`, `SyncRowSlot` and `ReleaseSlotRow`.
+
+#### Received member number (`src/contestFactory/uContestCWOps.pas`, `uContestFOCMarathon.pas`, `uContestMarconiClubQP.pas`, `uContestBase.pas`, `src/domain/uLogMemberNumberMove.pas`, `src/ui/lcl/uEditQSOForm.pas`) — Issue #486
+
+- **Edit QSO captions and Club member box**: the Ten Ten Number box is captioned Member number
+  (from the catalog); a Club member check box (`rcvd_is_club_member`, schema 17) is loaded and saved
+  before `CalculateQSOPoints`, because PCC scores it. Seven machine drafts corrected by hand.
+  (`1fc6fba26`)
+- **One field for the number**: CWT, Marconi Day and FOC Marathon put the received member number in
+  `rcvd_member_no` (`ContestExchange.TenTenNum`) instead of QTH / Power / a byte-sized Age copy. No
+  schema or protocol change. Cabrillo and ADIF byte-identical (diffed against a matrix baseline);
+  ADIF import restores the number from `SRX_STRING`. One-time data step `uLogMemberNumberMove`
+  moves it from `rcvd_qth`/`rcvd_power` after a verified backup, marked in `session_state` in the
+  same transaction, never marking rows dirty, refusing to run if the backup fails. Mem # column for
+  CWT, FOC Marathon and Ten-Ten (replaces FOC#). 0 and >65534 refused for CWT and Marconi; leading
+  zeros not kept. A row from an older build on a multi-op net is not moved. (`bef96ef61`)
+- **Contest matrix re-frozen** (all 216 records): the FOC import fixture rows moved
+  power -> tenten in every record; CWOPS and FOC_MARATHON parse/import rows moved; CWOPS also picks
+  up the 2026-12-17 CWT ADIF change (`b160a8cc3`) whose record had never been re-frozen. No
+  Cabrillo QSO:/CONTEST: or ADIF record line moved. (`bf1628f3b`)
+- **Contest-specific boxes stated per contest**: new `TContestBase.ContestSpecificValues` (the base
+  raises; no default). Edit QSO's Contest Specific group shows only what the QSO's contest states
+  (Member number: CWT, FOC Marathon, Marconi Day, Ten-Ten; Club member: PCC; Region: ARRL 10 Meter)
+  and hides when none; save never reads a hidden box. Registry walk plus
+  `contest-specific-stated.txt` fixture. (`82ebaf6d5`)
+
+#### Contest rules (`src/contestFactory/uContestCroatian.pas`, `uContestUBACW.pas`, `uContestUBASSB.pas`, `uContestColoradoQP.pas`, `uContestVirginiaQP.pas` and others, `target/dom/`)
+
+- **Croatian (9A) DX, 2026 rules**: DXCC and WAE countries are multipliers for every entrant per
+  band and mode; 23:00-04:59 UTC QSOs gain 2 points for everyone; a 9A station is 10 (160/80/40) or
+  6 (20/15/10) points to a European entrant too; 160-10 m CW/SSB only, others X-QSO. `croat.dom`
+  county codes upper case. A real 145-QSO log went from 38827 to 65268, matching a separate count.
+  CROATIAN matrix re-frozen. (`e3e89d6ef`)
+- **UBA DX CW and SSB, 2027 rules**: Belgian sections are multipliers once per band, only from a
+  Belgian station (XXX never); `UBACountry` compares case-insensitively so Mount Athos (`SV/a`) is
+  EU, SY dropped; Russia and Belarus are X-QSO at 0 points; 80/40/20/15/10 m and the contest's own
+  mode only; CW running on the last Saturday of February. Matrix re-frozen. Open: WAE areas still
+  counted as countries. (`f54813c71`)
+- **Colorado QSO Party, 2026 rules**: exchange is RST + county/state/province/DX (was a name);
+  entry, default messages, ADIF, Cabrillo, log columns and New Contest prompts follow; 80-2 m
+  CW/phone, others X-QSO; `colorado.dom` maps DC to Maryland and the county file is read first
+  (CON, MIN). Self-spotting allowed with a 10-minute interval of our own. Matrix re-frozen. Open:
+  Mobile/Portable bonus, #133. (`d202daaa2`)
+- **Self-spotting**: Virginia, Minnesota, Ontario and Atlantic Canada QSO parties state their
+  sponsors' current rule (allowed); 2027 Virginia rules saved. (`09c587940`)
+- **Rules documents**: UBA DX 2027 and Colorado QSO Party 2026 text saved under
+  `docs/ContestRules`. (`8458e2219`)
+- **Zone-mode registry walk**: `Test_ZoneModeIsCQOrITUForEveryContest` checks that a CQ-zone
+  multiplier goes with CQ zone mode and an ITU-zone multiplier with ITU zone mode, for every
+  registered contest. None fails. (`fef2e9cef`)
+
+#### CW and Digital (`src/trdos/LogCW.pas`, `LogSend.pas`, `logsubs1.pas`, `logsubs2.pas`, `src/uSettingsEffects.pas`, `src/uConfigValues.pas`, `src/ui/lcl/uDigitalForm.pas`) — Issues #487, #463
+
+- **Saved CW settings reach the session** (#487): `Config.CWTone` and `Config.CWEnable` deleted;
+  readers call `LogCW.CWToneNow` (the setting, or 0 while muted). Saved changes to CW ENABLE, CODE
+  SPEED and STEREO PIN are pushed by `ApplySavedCWEnable` (through `SetCWState`),
+  `ApplySavedCodeSpeed` (`SetSpeed`) and `SetStereoPinState`, from `TCwSettings` setters via
+  `uSettingsEffects`, only on a change and after start-up loading. In-session changes (Alt-K, speed
+  keys, CW SPEED SYNC, sidetone toggle) stay session values. CW SPEED SYNC refuses readings outside
+  1..99 (`CwCodeSpeedIsUsable`). New `uTestCwSessionValues`. Open: the QTC column and WSJT-X
+  broadcast port are still start-up copies. (`03dbdb964`)
+- **Ctrl+= in Digital** (#463): `LastDigitalMessage`/`LastMessageForMode`; `EndCWCapture` files the
+  capture under the active mode and the Digital send is bracketed by `BeginCWCapture`/`EndCWCapture`.
+  `RepeatLastCWMessage` replays the mode's own text; the Digital window handles Ctrl+= itself.
+  Not run against a real fldigi. (`e645a33a2`)
+
+#### Radio control (`src/radioFactory/uFactoryRadioBase.pas`, `uRadioYaesuASCII.pas`, `uRadioYaesuFT891.pas`)
+
+- **No trailing CR for Yaesu ASCII**: new read-only `SerialCommandTerminator` (default CR) and
+  `SerialWireText`; `WriteNow` builds the wire text once and traces the bytes actually written.
+  `TYaesuSerial` sets the terminator empty for all 13 Yaesu ASCII models (a lone CR drew `?;` and the
+  radio discarded the next command inside its CAT TOT window). FT-891 connect prime is `IF;OI;ST;TX;`
+  and it logs `EX0506`-`EX0508` (CAT RATE/TOT/RTS) once per link. Kenwood, Elecraft, Flex and Orion
+  unchanged. New `uTestSerialTerminator`. Not yet run on a real radio. (`e9c9b70d6`)
+
+#### Band map, cluster and special calls (`src/uSpots.pas`, `src/uTelnet.pas`, `src/trdos/logwind.pas`, `src/ui/lcl/uBandMapForm.pas`) — Issues #494, #495
+
+- **Special calls**: an operator list of calls with optional notes; a matching spot is drawn on a
+  colored field with a star in the band map and cluster window; added/removed by right-click or
+  in Preferences (Call and Note boxes over a read-only list); a setting marks a contest's bonus
+  stations while they still have a bonus. Also fixed: a Preferences setting changed and changed back
+  was ignored (compared with the value read when the window was built). (`4b27326e0`)
+- **Special calls, band map, cluster follow-ups**: note shown on hover and in the right-click menu;
+  an empty band map says why; the cluster login call follows the cluster chosen in the list.
+  (`dca31ba29`)
+- **Dupe flag follows the open log** (#495): `UpdateSpotsMultiplierStatus` now sets each spot's
+  dupe flag from `CallIsADupe` before every map build, so a spot saved in `bandmap.bin` under
+  another log no longer carries a stale flag. Test `uTestSpotCommentMultiplier` updated to take its
+  dupe from the log. (`980400b77`, `68a6fa5c8`)
+- **CALL WINDOW SHOW ALL SPOTS implemented**: `ProcessDX`/`ProcessSHDX` store a dupe spot when the
+  setting is on (never shared with the network); the band map, NEXTBANDMAP and counts already
+  filter on the dupe flag. English help updated. (`08af845aa`)
+- **NEXTBANDMAP after a double-click** (#494): `NoteBandMapTune` records a hand-tuned spot as the
+  radio's remembered entry; the list key moves to `StepListKey`. (`aa8f96a7b`)
+
+#### Window placement (`src/ui/lcl/uLCLFormHelpers.pas`, `src/uWindowSnap.pas`, `src/MainUnit.pas`) — Issues #492, #465, #483
+
+- **One clamp helper**: `FitFormToWorkArea` is the one place a form is clamped (frame measured,
+  on-monitor windows left alone, no top overhang, `CapWindowSizeToWorkArea` + `MakeFullyVisible`);
+  called from `CentreOverMainWindow`, `TryRestoreFormBounds`, the band plan restore,
+  `OpenTR4WWindow` and Edit QSO's `HandleShow`. (`b88ffc89d`)
+- **1-pixel Function keys regression**: the frame is measured only from a visible form within a
+  believable range (`FrameReadingIsBelievable`); a window that fits is only moved; a shrink has a
+  floor; an implausible saved size (`SavedWindowSizeIsPlausible`) is ignored and repaired on the
+  next save. GUI drivers `bench_win492.py`/`bench_win492b.py`. (`9a8677e59`)
+- **Saved-layout check through the LCL**: `EnsureRectOnScreen` and `RectIsOnScreen` use
+  `Screen.MonitorFromRect(R, mdNearest).WorkareaRect`; the user32 imports, the off-Windows stubs
+  (which always answered "cannot validate") and `TTR4WMonitorInfo` are deleted. (`35d2fb1f7`)
+- **Relocated-window flip-flop**: `uWindowSnap.RelocatedWindowSaveRect` decides whether the operator
+  moved a relocated window; `BoundsMatch` moved into `uWindowSnap`; `TRelocInfo.PlacedRect`. Six new
+  tests. (`e7d60d498`)
+
+#### Log grid and Edit QSO (`src/ui/lcl/uLogGrid.pas`, `src/uEditQSO.pas`) — Issue #475
+
+- **Newest QSO shown whole**: `TLogGrid.CreateWnd` scrolls to the newest row after creation; new
+  `ApplyRowHeight` keeps following the end; new `uTestLogGridFollowsEnd`. (`1933bbfa0`)
+- **Cocoa follow-up**: `CreateWnd` records that the view is following and `DoOnResize` re-measures
+  (`VisualChange`) before scrolling, because the Cocoa client shrinks after creation. (`315ad9ae6`)
+- **Every number box written on load** (#475): Number Rcvd, Age, Check, Zone, Prefecture and Ten
+  Ten are written on every load of the reused form (new `EditQSOOptionalNumberText`), so an
+  untouched save cannot copy the previous QSO's number. GUI case `edit-qso-475`.
+  (`eb93bb780`, `49ccc1be8`)
+
+#### Log store, backups and full disk (`src/uLogStore.pas`, `src/domain/uLogBackup.pas`, `uBackupCopier.pas`, `src/utils/uFileText.pas`, `utils_file.pas`, `src/uProgramMain.pas`) — Issues #311, #313, #504
+
+- **Headless run on an unopenable log** (#313): `LogStoreFailureReason` keeps the cause; startup
+  asks it right after opening the log, and every headless mode exits 2 naming the file and cause in
+  `tr4w.log` and `tr4w-early.log`; an operator start with no callsign no longer adds a wrong "No
+  callsign specified!!". `Run-Headless.ps1` prints the early-log lines of a failed run. New
+  `Test-ExportLogWillNotOpen.ps1` (14 checks). (`76b40aea3`)
+- **Partial report writes** (#313): `utils_file.LimitReportWritesForTests` simulates a short write;
+  `uTestPostUnitReports` proves each of the seven reports keeps the earlier file. The score server's
+  answer now goes through `OpenReportFile`/`CloseReportFile`. (`af7024cbc`)
+- **Failed backup, one line** (#311): `TLogBackup.Failure` / `BackupFailureOfLogError` classify the
+  cause (SQLITE_FULL, OS error, other); `ShowPeriodicBackupOutcome` shows
+  `BackupCopyFailedText(folder, reason)`; the full report still goes to `tr4w.log`. (`3a79f2080`)
+- **Settings on a full disk** (#311): `uFileText.WriteAllTextUTF8` writes `<file>.new` through the
+  checked report file (`.partial`, every write checked, flushed, then put in place); a failure
+  deletes the partial and keeps the OS's words. Narrowing ceiling 1117 -> 1116. (`e68ed5fe4`)
+- **Settings-not-saved message** (#311): `SPrefsSettingsNotSaved` puts File, Folder and cause on
+  separate lines; both refused-save paths use `SettingsNotSavedText`. Added to all 21 catalogs.
+  GUI `input_ui.overflowing_lines` measures each line of a window's text against its control.
+  (`e70fe7723`, `b3a74bc8e`)
+- **Backup destination** (#311): a fourth verification check, "Backup destination can be written",
+  using the shared `uBackupCopier.ProbeBackupFolder`; `TBackupCopier.Recheck` on every Preferences
+  save with the folder unchanged; `FailingWith` lets `BackupDoneText` say the copy failed and will
+  retry. Three new strings; Count-LiveWrites ceiling 32 -> 31. Agent note updated.
+  (`88422099f`, `1f4a79bc2`)
+- **Live log reconnect** (#311): after a write error `LogStoreTryRecoverWrites` reopens the file
+  (`ReopenForWriting`, proven by `CheckWritable`) instead of probing the dead connection;
+  `lrcUnavailable` when the log folder is gone ("Log unavailable"); the entry panel shows two
+  measured short lines; Last Contest shows the full path, middle-shortened;
+  `SetErrorMode(SEM_FAILCRITICALERRORS)` at startup on Windows; a WRL/Club Log worker stopped by
+  its own failure is restarted by the next QSO. Four new strings. (`e55ec1374`)
+- **Backup snapshot flushed** (#504): `TLogBackup.Run` flushes the verified `.new` snapshot
+  (`FlushStaged` -> `FlushFileToStorage` -> `utils_file.FlushToStorage`) before publishing; a failed
+  flush publishes nothing. `FlushToStorage` is the one flush (the copier's `FlushOrRaise` is gone).
+  On macOS it tries `F_FULLFSYNC` then plain `fsync`, and logs once a session which ran.
+  (`270380ff4`, `fba9140cc`)
+- **macOS build fixes** (#311, #504): `LCLType` placed before `Windows` in `uProgramMain` for
+  `IDYES`; one `uTestLatestContest.SetTestFileReadOnly` helper (FpChmod on Unix) replaces the
+  `FileSetAttr` call that did nothing there; the stale language manifest committed. Bench queue item
+  for the Mac flush run. (`e2b2c1f27`, `3823a87a5`)
+- **Full-disk GUI case** (#311): `bench_full_disk.py` runs the log, exports, settings, backup and
+  `tr4w.log` on a 96 MB virtual disk, fills it, tries each save, frees space and retries; the
+  cleanup checks ownership of everything before changing anything. (`62d42393d`, `3347a105f`)
+- **No exception dialog in unit tests** (#311): `InstallUnattendedExceptionHandler` assigns
+  `Application.OnException` (a class method, nothing freed under it), so an event-handler exception
+  is written and counted and fails the run with exit 1 instead of waiting on the LCL's box.
+  (`24cc5dcda`, `794e2a69e`)
+
+#### External loggers (`src/uWRLLogSwitch.pas`, `src/uExternalLoggerFactory.pas`)
+
+- **WRL upload off on a log switch**: at start-up the opened log is compared with the last
+  session's (`latestConfigFile`); if different and a WRL definition is active, every WRL definition
+  is turned off and saved, and one message tells the operator to select this contest's logbook and
+  Resync. First run adopts silently; headless export skips it; other providers untouched. New leaf
+  `uWRLLogSwitch` (`WrlShouldTurnOff`). (`0872735d0`)
+
+#### Preferences search (`src/uPrefsSearch.pas`, `src/ui/lcl/uPrefsForm.pas`)
+
+- **One ranker**: `TPrefsSearchIndex` holds the one ranking with a real tie-break (all words in
+  caption and command, more name words, shorter caption, folded caption, insertion order);
+  `SearchFold` folds accents, Greek tonos, Cyrillic yo and punctuation. The overlay is a native
+  panel with a string grid (caption plus tree path, no cap of 12). Related words split into seven
+  translatable groups. Help added for six commands. `Test_EverySettingIsFoundByItsOwnWords` walks
+  every setting; narrowing ceiling 1127 -> 1120. (`e07f4b60e`)
+
+#### Settings, ini retirement and help (`src/uCabrilloHeader.pas`, `src/uSettingsConvert.pas`, `src/uRadioConfigApply.pas`, `tools/build_command_reference.py`)
+
+- **Remaining tr4w.ini reads retired**: `uCabrilloHeader` no longer seeds from the ini;
+  `uSettingsConvert.CarryExportHeaders` carries the ini's Cabrillo header sections once, only where
+  the store's are empty. `Lint-IniUsage` allows only `uRadioConfigApply` and fails on an allow-list
+  entry that excuses nothing. Narrowing ceiling 1128 -> 1127. (`a0e9073c1`)
+- **Debug line dropped**: the 54 per-start "is csJSON -- Preferences owns it" lines in
+  `ApplyRadioToSlot` are gone. (`538f19959`)
+- **commands_help_*.ini removed**: the seven files are deleted from the tree and installer; help
+  lives only in the `.po` catalogs; `ini2po.py` kept with small fixtures; dead
+  `TR4W_COMM_HELP_FILENAME` removed. (`3cbe8bdb3`)
+- **Reference pages regenerated**: "Historical help default" lines gone; 21 missing settings now
+  have sections; contests 213 -> 216. (`f4468a5a9`)
+- **First-run conversion error** (#449): the launch returns the system's error number and words;
+  the operator is told whether the file is absent, antivirus stopped it (225/226) or the system
+  refused it; `LaunchErrorText` fills in the program name for 193 and 216. (`cf91495ff`)
+- **File viewer**: Edit > Copy file path (`SFileViewCopyPath`). (`772f1194d`)
+
+#### Display and diagnostics (`src/ui/lcl/uMainForm.pas`, `src/utils/uPlatformFonts.pas`, `src/uLogStore.pas`) — Issue #482
+
+- **Row-fit logging** (#482): `ReportMainRowFit` logs, after every layout, whether the
+  possible-calls and warnings rows fit their text. Logging only. (`cf6f5405e`)
+- **Private font dropped**: `LUCONSZ.TTF` (never shipped) and its install/uninstall code are gone;
+  the entry fields use `uPlatformFonts.MonospaceFontName`. (`95e719fac`)
+- **Exchange-id log line in English**: the `tr4w.log` line is English in every language; the
+  on-screen report stays localized. (`c8b68e4de`)
+
+#### macOS (`src/uProgramMain.pas`, `src/ui/lcl/uMacMenuBar.pas`, `src/trdos/logk1ea.pas`, `src/ComPortEnumerator.pas`) — Issues #497, #498
+
+- **Quit through ExitProgram** (#498): Cmd-Q, the Quit menu item and any other end of the message
+  loop run `ExitProgram`; a late crash record names the image base. (`462f1fe53`)
+- **CW element deadline** (#497): a macOS element ends at a deadline counted from the line change.
+  Windows and Linux unchanged. Not yet measured on a Mac. (`462f1fe53`)
+- **Serial names**: the open list is as wide as its longest name, the radio editor box is wider,
+  and a macOS port no longer repeats its own name. (`462f1fe53`)
+
+#### Translations (`i18n/`, `tr4w/build/Refresh-Catalogues.ps1`)
+
+- **Italian review**: `tr4w_it.po` takes 2390 reviewed entries (fuzzy 2397 -> 27), `help_it.po`
+  all 536. Hard-coded English made translatable: three menu items, Verification Check names (now
+  read through a name function at run time), and the `uLogStore` integrity, exchange-id and
+  lock-state reports as whole resourcestrings. (`edaa99ca2`)
+- **Catalog refresh only adds**: `Refresh-Catalogues.ps1` passes `--add-only`; `tr4w_laz.pot`
+  drops three stale placeholder captions. (`b76850bae`)
+
+#### Build, CI and docs (`.github/workflows/release.yml`, `.github/scripts/`, `tr4w/test/corpus/`)
+
+- **Microsoft Defender scan** (#448): the Windows release build unpacks the installer and scans
+  every program and DLL; one detection, an incomplete scan or a missing program fails the job; an
+  EICAR self-test runs first. (`8577fe914`)
+- **Corpus work logs moved**: the ADIF round trip and four other corpus scripts keep their work log
+  in `build-out/headless-work` (one function in `corpus-lib.sh`), since exports now go in
+  `exports/`. Windows CI limit raised to 90 minutes. (`41c0ab162`)
+- **gitignore**: macOS Finder and filesystem metadata files. (`0472549ed`, `db70edfef`)
+- **Guides and docs**: the operator guide describes the JTDX/JTAlert listener by what it does and
+  fixes the call history section (`276f6a44c`, `7f2a5183f`); DTR keying on Linux and macOS
+  documented with measured timing (`36a453e6b`, `d16af15c2`); new `AGENTS.md`, and every guide names
+  the Raspberry Pi and Mac builds (`d2cdf3261`).
+- **Contest matrix, POTA re-frozen**: the release run had 215 identical and 1 differing (POTA): every
+  POTA record lost `MY_STATE` and nothing else, which is #400's rule (written only when the
+  activation's state was stated or the parks settle it). (`180078c53`)
+- **GUI harness**: `stage_main_build.py` stages any `--exe` as `tr4w_fpc.exe` (the name the guest
+  launches) and takes the help catalogs from `i18n/help_*.po`, as the installer does -- a
+  `target/tr4w.exe` run staged no `help/`, so every tooltip read empty and the `radio` case failed on
+  the app's behalf. `bench_fldigi.py` writes `Digital.SelectedEngine`, the property's name since
+  2026-12-13; with the old `Engine` key the `fldigi-rx` case built no engine at all.
 
 ### 5.1.23 (2026-12-18) - NY4I
 

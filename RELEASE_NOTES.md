@@ -48,6 +48,156 @@ user-facing — no file paths or source-level jargon.
 
 ## 5.1.x — December 2026
 
+### 5.1.24 (2026-12-22) - NY4I
+
+#### POTA
+
+- New Contest: an activator now chooses parks from a searchable list -- search by name or
+  reference, add one or several at once, and see each park's name. An invalid reference is
+  named and refused. The same list is used for My Park in Preferences.
+- A new activation starts with no parks chosen.
+- A station in several parks (an n-fer) is now one contact: one log row, one QSO, one point
+  and one ADIF record listing every park. Older logs that hold a row per park still export
+  one record for them.
+- New Contest asks which state you are in when the chosen parks do not settle it. That state
+  belongs to the log and never changes your station's state.
+- A park that is not in the park list needs you to give the state yourself; a state TR4W had
+  filled in is cleared when another park makes it uncertain.
+- A park that is not in the state you are in is refused, with a message naming the park and
+  its state, in New Contest and when saving Preferences. Removing the wrong park clears it.
+- In New Contest, the "State you are in" row now sits directly under the chosen parks,
+  beside the note asking for it, and takes no room while hidden.
+- An activator with no park list is asked once whether to download it.
+- Export writes MY_STATE, and writes a park listed in several states with its state (for
+  example US-4562@US-CA). That form is accepted on import and when typed as a worked park.
+- The log's QTH column is headed Park, is two parks wide and wraps the rest.
+- Clicking a spot whose comment names parks (in the band map, or a double-click on the
+  cluster console) fills the exchange with those parks. A spot's parks win over call history.
+- An activator's log file name now carries the parks, for example
+  "POTA 2026-12-22 US-3791_US-1880 NY4I.db". A hunter's log keeps the plain name, and a name
+  already taken still gets the next number.
+
+#### Contests
+
+- CWT, Marconi Day and FOC Marathon: the received member number is now kept in one member
+  number field. Older logs are moved over once, after a verified backup. Cabrillo and ADIF
+  output is unchanged. Leading zeros are no longer kept (0123 becomes 123).
+- CWT, FOC Marathon and Ten-Ten have a Mem # column in the log (it replaces FOC# for FOC
+  Marathon). CWT and Marconi Day refuse a member number of 0 or above 65534.
+- Edit QSO: the Ten Ten Number box is now labeled Member number, PCC gains a Club member box,
+  and Member number, Club member and Region show only for a contest that uses them.
+- Croatian (9A) DX is scored by the sponsor's 2026 rules: DXCC and WAE countries are
+  multipliers for every entrant, the night-time bonus applies to everyone, 9A stations score
+  correctly for European entrants, and only 160 to 10 m CW and SSB count. Older logs need a
+  rescore.
+- UBA DX CW and SSB follow the sponsor's 2027 rules: Belgian sections are multipliers for
+  Belgian entrants, Mount Athos counts as an EU country, Russia and Belarus score 0, only
+  80/40/20/15/10 m and the contest's own mode count, and the CW weekend is the last Saturday
+  of February. Older logs need a rescore.
+- Colorado QSO Party follows the sponsor's 2026 rules: the exchange is RST and county,
+  state, province or DX (no name); 80 to 2 m CW and phone only; Conejos and Mineral counties
+  are no longer read as Connecticut and Minnesota. An older log still opens.
+- Self-spotting is now allowed in the Colorado, Virginia, Minnesota, Ontario and Atlantic
+  Canada QSO parties, as their sponsors' rules say.
+
+#### CW
+
+- CW enable, CW tone, code speed and the stereo pin now take effect as soon as they are saved
+  in Preferences, with no restart. Changes made with Alt-K, the speed keys and the sidetone
+  toggle during a session still work as before.
+- CW SPEED SYNC ignores a speed reading from the radio outside 1 to 99 WPM.
+
+#### Digital modes
+
+- Ctrl+= now resends the last message in Digital mode, as it does in CW.
+
+#### Radio control
+
+- Yaesu radios on a serial ASCII link no longer get a stray carriage return after each
+  command, which could make the radio drop the next command (seen on an FT-891 as a frozen
+  VFO A). The FT-891 also writes its CAT rate, timeout and RTS settings to the support log.
+
+#### Band map and cluster
+
+- Special calls: keep a list of callsigns, each with an optional note. A spot for one is
+  marked with a colored field and a star in the band map and the cluster window. Add or
+  remove calls by right-clicking a spot, or in Preferences. The note shows when the mouse is
+  over the call and in the right-click menu. An optional setting also marks a contest's bonus
+  stations while they still have a bonus to give.
+- A spot's dupe flag now follows the log that is open, so a call worked in this log is no
+  longer shown as a backup multiplier after switching logs or editing a QSO.
+- CALL WINDOW SHOW ALL SPOTS now works: with it on, dupe spots are kept for the call window
+  (but stay off the band map), so tuning in S&P shows every callsign TR4W knows.
+- NEXTBANDMAP now steps on from the spot you double-clicked, not from the last spot it tuned
+  to itself.
+- An empty band map now says why it is empty.
+- The DX cluster login call now follows the cluster chosen in the list.
+
+#### Logs and files
+
+- New logs go in a databases folder, exports in exports and reports in reports. File > Move
+  Older Logs moves existing ones.
+- The live log reconnects by itself once a removed drive comes back; until then it says "Log
+  unavailable" (drive or folder not found) rather than "read-only". The entry panel shows two
+  short lines that fit the window, such as "QSO not saved".
+- A failed backup now says, on one readable line, the folder and a simple cause, such as
+  "Backup to <folder> FAILED: the disk is full."
+- Backup destination: Tools > Verification checks now tests that the destination can be
+  written; saving Preferences tests it again; and a backup made while the destination is
+  already failing says so and that it will retry.
+- A backup is flushed to the drive before it replaces the previous one; if that fails, the
+  previous backup is kept.
+- Saving settings on a full disk now says the file, the folder and the cause on separate
+  lines, and no longer leaves an empty tr4w.json.new behind.
+- If the contest log cannot be opened (for example on a full disk), TR4W names the file and
+  the cause instead of a misleading "No callsign specified!!" message, and a headless export
+  stops with an error code instead of reporting success.
+- Edit QSO no longer carries the previous QSO's received number (or age, check, zone,
+  prefecture or Ten Ten number) onto a QSO that has none.
+- WRL real-time upload turns itself off when a different contest log is opened, since a WRL
+  logbook belongs to one contest, and tells you how to turn it back on and resync.
+- The Cabrillo header sections of an old tr4w.ini are now carried over only by the
+  converter: a station with an existing settings file and an empty Cabrillo header should run
+  tr4wconvert once.
+- The file viewer's Edit menu has "Copy file path", ready to paste into another program's
+  import dialog.
+
+#### Usability
+
+- Windows stay inside the screen's work area: Edit QSO and the Rotator window no longer open
+  partly off screen on smaller screens, a saved window size that is implausible (such as 1
+  pixel high) is ignored and repairs itself, and a window moved back on screen at start-up no
+  longer flips between two saved positions.
+- The log grid shows its newest QSO whole at start-up and after a row-height change.
+- Preferences search ranks results better (typing "mul" now finds BAND MAP WORKED MULT LIMIT
+  near the top), ignores accents, and shows every match with its full place in the settings
+  tree. Related words are now translatable per group.
+- A Preferences setting changed and then changed back before saving is no longer ignored.
+- First-run conversion now says why the converter did not start: the file is missing,
+  antivirus software stopped it, or the system refused it, with the reason.
+- The serial port list is as wide as its longest name, and the box in the radio editor is
+  wider.
+
+#### Linux and macOS
+
+- macOS: Cmd-Q and the Quit menu item now run the normal shutdown, so the radio is stopped
+  cleanly and the window layout is saved.
+- macOS: CW elements now end on a deadline, to fix every element running about 6 ms long
+  (35 WPM went out at about 32). Not yet measured on a Mac.
+- macOS: a serial port no longer repeats its own name in the list.
+- Linux and macOS: a saved window on a monitor that is gone is moved back on screen, as on
+  Windows.
+- macOS: the log grid keeps its newest QSO in view.
+- The QSO number, call and exchange fields use the system's fixed-pitch font.
+- The guides now say DTR CW keying works on Linux and macOS, with the measured timing.
+
+#### Translations
+
+- Italian: both the program and help catalogs now carry a reviewer's corrected translations,
+  and menu items, verification check names and log reports that were stuck in English are now
+  translatable.
+- New text from this release is in every catalog as a draft marked for review.
+
 ### 5.1.23 (2026-12-18) - NY4I
 
 - Includes everything listed under 5.1.22, 5.1.21 and 5.1.20 below. None of those three were
