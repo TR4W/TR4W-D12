@@ -1066,3 +1066,13 @@ and the count of those left out carried as `activitiesLeftOut` (never sent; `TWR
 reads it and sets `OperatorNotice` on a confirmed delivery). A client key of that kind is part of
 the stored payload, so the PATCH diff must never see it. Pinned by
 `uTestWRLDelivery.TestPOTAActivitiesAndState` and `TestMoreThanSevenActivities`.
+
+**THE WRL PROBE, `tr4w/test/bench/bench_wrl.lpr` (2026-12-22).** Real `WRLContactFromADIF` + real
+`TWRLClient` + the real shared HTTP layer, against a mock WRL server over https; "everything except
+the window and the keystrokes". A `THttpRequest` subclass (`Send` is virtual) only RECORDS method, URL,
+body, status and answer; the client's `NewRequest` hook hands it out, so no WRL behavior is touched.
+It takes `--wrl-api` through `uExternalLoggerActions.WRLApiBase` (read from its own command line) and
+REFUSES to run without it, so it cannot reach the real service. Run recipe: `docs/WRL_API.md`
+"Probe". First run, against the local mock, 30 checks, all passed (two-fer, `@location` dropped and
+state CA, my side, 8 parks -> 7 plus the notice, a one-field PATCH, a DELETE, and the readback). The
+mock is someone else's project: never edit it. A defect the probe finds is reported, not fixed.

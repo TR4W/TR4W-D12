@@ -86,6 +86,27 @@ tr4w_fpc.exe --wrl-api https://localhost:8443/v1
 - One function answers the address: `uExternalLoggerActions.WRLApiBase`; the real one
   is `WRL_API_DEFAULT_BASE`. Details: `docs/EXTERNAL_LOGGERS_DESIGN.md`.
 
+## Probe: TR4W's WRL code against a mock, without the window
+
+`tr4w/test/bench/bench_wrl.lpr` (built by `tr4w\build\Build-Bench.ps1`) runs the real
+`WRLContactFromADIF` and the real `TWRLClient` over the real shared HTTP layer against a
+mock WRL server and prints, per case, the request, the JSON body, the status, the answer
+and the operator notice, with a PASS/FAIL line. The cases: their two-fer, a located park
+(state from the location), my two-fer, 8 parks (7 sent and the notice), an edit (a PATCH of
+the changed side only) and a delete; then it reads each contact back from the mock. Exit
+code 0 only if every check passed. It takes `--wrl-api` the way the application does and
+refuses to run without it, so it cannot reach the real service.
+
+```
+openssl req -config NUL -x509 -newkey rsa:2048 -nodes -keyout mock-key.pem -out mock-cert.pem -days 7 -subj "/CN=localhost" -addext "subjectAltName=DNS:localhost,IP:127.0.0.1"
+python mock_wrl.py --host 127.0.0.1 --port 8766 --db probe.sqlite3 --certfile mock-cert.pem --keyfile mock-key.pem
+bench_wrl.exe --wrl-api https://127.0.0.1:8766/v1 --key any-token --no-verify
+```
+
+Copy `libeay32.dll` and `ssleay32.dll` (`tr4w\redist\x86_64-win64`) beside the exe, and use a
+new database file for each run (the mock calls a repeated call, band, mode and time a
+duplicate). `--no-verify` is the WRL logger's "Verify server certificate" box turned off.
+
 ## Answers
 
 `DUPLICATE_CONTACT` is treated as delivered (the contact is at WRL; its id is unknown, so a
