@@ -15453,3 +15453,8 @@ msgstr ""
 #, fuzzy
 msgid "Swap operator"
 msgstr ""
+
+#: uappstrings.sparkrepeatreminder
+#, fuzzy
+msgid "Ctrl-T: repeat the last contact's parks (2nd op)"
+msgstr ""

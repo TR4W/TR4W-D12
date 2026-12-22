@@ -88,6 +88,7 @@ type
       procedure Test_StretchXKeepsEveryEdge;
       procedure Test_TheBottomBandStretchesToTheWidth;
       procedure Test_TheLogCellPadGrowsWithTheFont;
+      procedure Test_TheParkReminderHasCellsOfItsOwn;
    public
       procedure RunAllTests; override;
    end;
@@ -97,6 +98,12 @@ implementation
 uses
    Classes, SysUtils, Generics.Collections, Forms, Controls, StdCtrls, ComCtrls,
    ExtCtrls, Grids, Graphics,
+   (* Listed BEFORE the units the rest of this file resolves through, so
+     nothing they declare shadows a name it already used. *)
+   PostUnit,         (* Contest -- the park reminder follows the open contest *)
+   uContestRegistry, (* ContestHandleOf *)
+   uAppStrings,      (* SParkRepeatReminder *)
+   uLCLFormHelpers,  (* TextWidthInFont *)
    VC, uSettingsModel, uMainLayout, uElementPanel, uMainForm, uMainGrids,
    MainUnit,
    LogWind,          (* DispalayLogGridLines -- the SHOW GRIDLINES arm *)
@@ -1963,6 +1970,115 @@ begin
       end;
 end;
 
+(* THE POTA Ctrl-T REMINDER (issue 507) HAS CELLS NOBODY ELSE USES: row 6 of
+  the top band, columns 0..23, under the totals grid and left of CONTEST TIME
+  LEFT. On the SHOWN window at ws 13, 17 and 27: shown with its caption in
+  POTA and hidden with none in another contest; inside the top band where
+  uMainLayout puts it; overlapping no other control in any band, shown or
+  hidden (a hidden one may be shown later: CONTEST TIME LEFT, the tour row);
+  and its caption fits the cell. The measured rectangle and font are printed,
+  because how readable the text is at ws 13 is a judgement for the screen. *)
+procedure TMainLayoutTests.Test_TheParkReminderHasCellsOfItsOwn;
+const
+   SCALES: array[0..2] of integer = (13, 17, 27);
+var
+   saved: TSavedLayoutState;
+   savedContest: TContestHandle;
+   reminder: TElementPanel;
+   k, i, scale, needed: integer;
+   c: TControl;
+   r: TRect;
+begin
+   BeginTest('MainLayout: the POTA Ctrl-T reminder shows only in POTA, in cells of its own, ' +
+             'and its caption fits');
+   saved := TSavedLayoutState.Create;
+   savedContest := PostUnit.Contest;
+   BuildTestMainWindow;
+   try
+      Settings.Contest.MinitourDuration := 0;
+      ApplyMainWindowScale(17);
+      CreateTR4WEditableLog(0, TopBandHeight(17), LayoutWidth(17),
+                            LogHeightForRows(MAIN_LOG_START_ROWS, 17));
+      SizeAndLayOut(17);
+      ShowTestMainWindow;
+      reminder := TR4WMainForm.pnlParkReminder;
+      CheckTrue(MainElement(mweParkReminder) = reminder,
+                'the element map binds mweParkReminder to pnlParkReminder');
+      if reminder = nil then
+         begin
+         Exit;
+         end;
+
+      (* ANOTHER CONTEST: hidden, no caption. *)
+      PostUnit.Contest := ContestHandleOf(FLORIDAQSOPARTY);
+      SetUpParkReminder;
+      Settle;
+      CheckFalse(reminder.Visible, 'the Florida QP shows no park reminder');
+      CheckEquals('', reminder.Caption, 'the Florida QP gives it no caption');
+
+      (* POTA: shown, the reminder's text. *)
+      PostUnit.Contest := ContestHandleOf(POTA);
+      SetUpParkReminder;
+      Settle;
+      CheckTrue(reminder.Visible, 'POTA shows the park reminder');
+      CheckEquals(string(SParkRepeatReminder), reminder.Caption, 'POTA''s reminder text');
+
+      for k := Low(SCALES) to High(SCALES) do
+         begin
+         scale := SCALES[k];
+         if not DesktopFits(scale) then
+            begin
+            Continue;
+            end;
+         SizeAndLayOutShown(scale);
+         Settle;
+
+         CheckTrue(reminder.Parent = TR4WMainForm.pnlTopBand,
+                   Format('ws %d: the reminder is in the top band', [scale]));
+         CheckTrue(SameBounds(reminder.BoundsRect, ElementRect(mweParkReminder, scale)),
+                   Format('ws %d: the reminder is at %s, expected %s',
+                          [scale, BoundsText(reminder.BoundsRect),
+                           BoundsText(ElementRect(mweParkReminder, scale))]));
+         CheckTrue(reminder.BoundsRect.Bottom <= TR4WMainForm.pnlTopBand.ClientHeight,
+                   Format('ws %d: the reminder ends inside the top band', [scale]));
+
+         r := FormRect(reminder);
+         for i := 0 to TR4WMainForm.ComponentCount - 1 do
+            begin
+            if not (TR4WMainForm.Components[i] is TControl) then
+               begin
+               Continue;
+               end;
+            c := TControl(TR4WMainForm.Components[i]);
+            if (c = reminder) or
+               ((c.Parent <> TR4WMainForm.pnlTopBand) and
+                (c.Parent <> TR4WMainForm.pnlNeedsBlock) and
+                (c.Parent <> TR4WMainForm.pnlBottomBand)) then
+               begin
+               Continue;
+               end;
+            CheckFalse(Overlaps(r, FormRect(c)),
+                       Format('ws %d: the reminder %s overlaps %s %s',
+                              [scale, BoundsText(r), c.Name, BoundsText(FormRect(c))]));
+            end;
+
+         needed := TextWidthInFont(reminder.Font, reminder.Caption);
+         WriteLn('  [MainLayout] ws ', scale, ': park reminder at ', BoundsText(r),
+                 ' in the window, font height ', reminder.Font.Height,
+                 ' (asked ', reminder.BaseFontHeight, '), text ', needed, ' of ',
+                 reminder.Width - 4, ' px');
+         CheckTrue(needed <= reminder.Width - 4,
+                   Format('ws %d: the reminder''s caption needs %d px and has %d',
+                          [scale, needed, reminder.Width - 4]));
+         end;
+   finally
+      PostUnit.Contest := savedContest;
+      ReleaseTestMainWindow;
+      saved.Restore;
+      saved.Free;
+   end;
+end;
+
 procedure TMainLayoutTests.RunAllTests;
 begin
    Test_EveryRectInsideItsBandAndWhereItWasAtEveryScale;
@@ -1978,6 +2094,7 @@ begin
    Test_StretchXKeepsEveryEdge;
    Test_TheBottomBandStretchesToTheWidth;
    Test_TheLogCellPadGrowsWithTheFont;
+   Test_TheParkReminderHasCellsOfItsOwn;
 end;
 
 end.

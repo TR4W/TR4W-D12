@@ -11,6 +11,19 @@ POTA's log grid gains three columns before Park: `RST S` (token `RSTS`), `RST R`
 - [ ] **Widths**: drag the three columns wider and reopen the log; the widths are kept. Any other contest (ARRL DX, a QSO party) shows none of them.
 - [ ] **A translated build**: `RST S` and `RST R` are untranslated drafts; `State` uses the existing catalogue entry.
 
+## Added 2026-12-22 -- POTA: A STANDING Ctrl-T REMINDER ON THE MAIN WINDOW (issue 507; lcl-ui)
+
+- [ ] **A POTA log**: under the totals grid, left of the contest time left, the main window reads "Ctrl-T: repeat the last contact's parks (2nd op)" from the first moment. It is readable at the smallest window size (ws 13: 13 px text in a 13 px row, measured for width only).
+- [ ] **Any other contest**: that strip is empty.
+- [ ] **Preferences > Colors** has a PARK REMINDER row, and changing its colors changes the strip.
+
+## Added 2026-12-22 -- PASSING THE MIC: THE OPERATOR PANEL AND SWAP OPERATOR (issue 508; lcl-ui)
+
+- [ ] **A click on the operator panel** (bottom right) opens the same login prompt as Control > Login, and the cursor is a hand over it.
+- [ ] **Log in A, then B, then press Ctrl+O** (Control > Swap operator): A is logged in. Ctrl+O again: B. The panel follows each time.
+- [ ] **A fresh start with nobody before**: Ctrl+O opens the login prompt.
+- [ ] **On macOS**: the key and the menu row (the accelerator count there is arithmetic only, not compiled on Darwin).
+
 ## Added 2026-12-22 -- POTA: THE STATE ROW STANDS UNDER THE PARKS (issue 501; lcl-ui)
 
 - [ ] **New Contest, POTA, Activator, US-4562 (CA, OR, WA)**: "State you are in" is directly under the chosen parks, beside the note asking for it, and above "Add a park"; its label and box line up with the CATEGORY rows.

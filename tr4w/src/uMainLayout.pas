@@ -162,9 +162,10 @@ type
 function MainTextBold(const aRole: TMainTextRole;
                       const aConfiguredBold: boolean): boolean;
 
-(* An element's role. Only the two strip titles (QSO INFORMATION and
-  MULTIPLIER INFORMATION) are labels; everything not known to be a label is
-  a value, so it keeps the weight it has today. *)
+(* An element's role. The two strip titles (QSO INFORMATION and
+  MULTIPLIER INFORMATION) and POTA's standing Ctrl-T reminder (issue 507) are
+  labels; everything not known to be a label is a value, so it keeps the
+  weight it has today. *)
 function ElementTextRole(const aElement: TMainWindowElement): TMainTextRole;
 
 (* An element's panel, from its TWindows[] row, IN ITS BAND. *)
@@ -452,7 +453,7 @@ end;
 
 function ElementTextRole(const aElement: TMainWindowElement): TMainTextRole;
 begin
-   if aElement in [mweQSONeedsHeader, mweMultNeedsHeader] then
+   if aElement in [mweQSONeedsHeader, mweMultNeedsHeader, mweParkReminder] then
       begin
       Result := mtrLabel;
       end

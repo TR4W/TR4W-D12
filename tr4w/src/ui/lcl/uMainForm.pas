@@ -190,6 +190,7 @@ type
     pnlOnAirTimeCounter: TElementPanel;
     pnlOpMode: TElementPanel;
     pnlPaddle: TElementPanel;
+    pnlParkReminder: TElementPanel;
     pnlQSOsWithThisStation: TElementPanel;
     pnlPTTStatus: TElementPanel;
     pnlQSOB4Status: TElementPanel;
@@ -1310,7 +1311,7 @@ var
    { Each element and the component that shows it.  Generated from the same
      table as the .lfm, so a row added to TWindows[] cannot reach one and
      miss the other. }
-   ELEMENT_COMPONENTS: array[0 .. 44] of
+   ELEMENT_COMPONENTS: array[0 .. 45] of
       record
          Element: TMainWindowElement;
          Name:    string;
@@ -1342,6 +1343,7 @@ var
       (Element: mweOnAirTimeCounter; Name: 'pnlOnAirTimeCounter'),
       (Element: mweOpMode; Name: 'pnlOpMode'),
       (Element: mwePaddle; Name: 'pnlPaddle'),
+      (Element: mweParkReminder; Name: 'pnlParkReminder'),
       (Element: mweQSOsWithThisStation; Name: 'pnlQSOsWithThisStation'),
       (Element: mwePTTStatus; Name: 'pnlPTTStatus'),
       (Element: mweQSOB4Status; Name: 'pnlQSOB4Status'),

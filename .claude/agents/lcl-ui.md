@@ -1379,6 +1379,31 @@ Every other agent — each owns a window. `i18n` on any caption.
 - The panel's click is wired in `TTR4WMainForm.Loaded` (with `crHandPoint`):
   its `.lfm` block is `gen_main_elements.py`'s and carries no event.
 
+## The POTA Ctrl-T reminder (issue 507, 2026-12-22; NOT SEEN ON SCREEN YET)
+
+- `pnlParkReminder` (`mweParkReminder`, `'PARK REMINDER'`, uVisStyle, so
+  hidden until shown) is a TWindows[] row in the TOP band: row 6, columns
+  0..23, under the totals grid and left of CONTEST TIME LEFT (columns
+  24..31). That strip was the only free run of cells long enough for the
+  text; the bottom band's free cells are 1 and 4 wide.
+- `MainUnit.SetUpParkReminder`, at the end of `RestoreToolWindows` beside
+  `SetUpContestTimeLeft`, shows it with `uAppStrings.SParkRepeatReminder`
+  where `ContestIdentity(Contest).OffersParkTools` (the answer that hides
+  the park menu rows) and hides it with no caption elsewhere. It is a LABEL
+  in `uMainLayout.ElementTextRole` (regular weight); the caption is fitted
+  by `TElementPanel.FitCaption` like every element's.
+- `uTestMainLayout.Test_TheParkReminderHasCellsOfItsOwn` shows the form
+  off screen at ws 13, 17 and 27, checks POTA shows it and the Florida QP
+  does not, checks its rectangle against EVERY control in the three bands,
+  shown or hidden, and checks the caption fits; it prints the measured
+  rectangle and font.
+- The `ELEMENT_COMPONENTS` map and the published fields carry a "GENERATED"
+  marker but `gen_main_elements.py` does not write them: add both by hand.
+- Seen once, cause not established: after a new `TMainWindowElement`
+  member, `fpc.exe` itself crashed on a `Build-App.ps1 -Incremental` (an
+  unhandled exception, no diagnostic), and the full build was clean. If an
+  incremental build crashes after that enum changes, build in full.
+
 ## The minitour row (issue 484, 2026-12-16; NOT SEEN ON SCREEN YET)
 
 - **A control designed `Visible = False` has NO WINDOW** until it is shown:

@@ -3099,6 +3099,11 @@ resourcestring
      operator who was logged in before the current one. *)
    SMenuSwapOperator          = 'Swap operator';
 
+   (* THE STANDING POTA REMINDER (issue 507): shown on the main window, in a
+     contest that offers the park tools, for as long as it is open. Ctrl-T is
+     the Repeat parks command's key. *)
+   SParkRepeatReminder        = 'Ctrl-T: repeat the last contact''s parks (2nd op)';
+
    (* PTT BY CAT (issue 36).  %s is the radio's model name.  Shown once per
      session for a radio the feature matrix says CANNOT be keyed by a CAT
      command; nothing is refused -- the command is still sent. *)

@@ -624,6 +624,14 @@ procedure SetUpContestTimeLeft;
 procedure RefreshContestTimeLeft;
 procedure ApplyContestTimeLeftSetting;
 
+(* THE STANDING POTA REMINDER (issue 507): pnlParkReminder, row 6 of the top
+  band under the totals grid, says what Ctrl-T does. Shown, with its caption,
+  only where the open contest offers the park tools (OffersParkTools, the
+  answer that also hides the park menu rows); otherwise hidden with no
+  caption. Runs once a contest and its log are open (the end of
+  RestoreToolWindows). MAIN THREAD ONLY: from any other thread it returns. *)
+procedure SetUpParkReminder;
+
 (* THE MINITOUR ROW, FROM MINITOUR DURATION (issue 484): shown or hidden, the
   quick-command panel narrowed or widened to make room (PlaceBottomBand), and
   the bar drawn at the current minute (LOGWIND.DisplayTourDuration). The
@@ -1340,6 +1348,27 @@ begin
                ContestTimeLeftPanelShown(Settings.MainWindow.ShowContestTimeLeft,
                                          GContestTimeLeftCounts));
    RefreshContestTimeLeft;
+end;
+
+procedure SetUpParkReminder;
+var
+   shown: boolean;
+begin
+   if not OnMainThread then
+      begin
+      Exit;
+      end;
+
+   shown := ContestIdentity(Contest).OffersParkTools;
+   if shown then
+      begin
+      SetElementText(mweParkReminder, SParkRepeatReminder);
+      end
+   else
+      begin
+      SetElementText(mweParkReminder, '');
+      end;
+   ShowElement(mweParkReminder, shown);
 end;
 
 procedure ApplyMinitourSetting;
@@ -5962,6 +5991,9 @@ begin
      (* THE CONTEST TIME LEFT PANEL, once the contest and its log are open
        (issue 243); OneSecondTick keeps it current from here. *)
      SetUpContestTimeLeft;
+
+     (* THE POTA Ctrl-T REMINDER, once the contest is open (issue 507). *)
+     SetUpParkReminder;
   end;
 end;
 
