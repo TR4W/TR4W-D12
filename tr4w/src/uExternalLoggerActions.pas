@@ -159,10 +159,40 @@ function EffectiveSiteUrl(const aProviderId, aSiteUrl, aAddressField: string): s
 function WRLDefaultLogbookName(aYear: integer; const aADIFContestId: string;
    const aModes: array of string): string;
 
+const
+   (* THE REAL WORLD RADIO LEAGUE API ADDRESS. The ONLY copy: every WRL request
+      is built from WRLApiBase. *)
+   WRL_API_DEFAULT_BASE = 'https://api.worldradioleague.com/v1';
+
+(* THE WRL API ADDRESS FOR A GIVEN --wrl-api ARGUMENT, pure (NY4I, 2026-12-22:
+   a developer's way to reach a mock server, from the command line only).
+   aGiven False: the real address. aGiven True and aValue acceptable to
+   CheckSiteUrl (http or https, a host, no user:password@, no whitespace):
+   aValue less ONE trailing '/', and aOverridden True. Anything else is
+   refused: the real address, aProblem says why (an empty value is supEmpty). *)
+function WRLApiBaseFor(aGiven: boolean; const aValue: string;
+   out aOverridden: boolean; out aProblem: TSiteUrlProblem): string;
+
+(* The address every WRL request uses. Read ONCE, from the command line, when
+   the program starts; it cannot change while running. *)
+function WRLApiBase: string;
+function WRLApiOverridden: boolean;
+(* For the start-up log line: the raw value given, and why it was refused. *)
+function WRLApiOverrideGiven: boolean;
+function WRLApiOverrideValue: string;
+function WRLApiOverrideProblem: TSiteUrlProblem;
+
 implementation
 
 uses
-   uriparser, uAppStrings;
+   uriparser, uAppStrings, uStartupArgs;
+
+var
+   GWRLApiBase: string = WRL_API_DEFAULT_BASE;
+   GWRLApiOverridden: boolean = False;
+   GWRLApiGiven: boolean = False;
+   GWRLApiValue: string = '';
+   GWRLApiProblem: TSiteUrlProblem = supNone;
 
 procedure TResendTally.Add(aVerdict: TResendVerdict);
 begin
@@ -628,5 +658,61 @@ begin
       end;
    Result := Result + ' ' + mode;
 end;
+
+function WRLApiBaseFor(aGiven: boolean; const aValue: string;
+   out aOverridden: boolean; out aProblem: TSiteUrlProblem): string;
+begin
+   Result := WRL_API_DEFAULT_BASE;
+   aOverridden := False;
+   aProblem := supNone;
+   if not aGiven then
+      begin
+      Exit;
+      end;
+   aProblem := CheckSiteUrl(aValue);
+   if aProblem <> supNone then
+      begin
+      Exit;
+      end;
+   Result := aValue;
+   if Result[Length(Result)] = '/' then
+      begin
+      Delete(Result, Length(Result), 1);
+      end;
+   aOverridden := True;
+end;
+
+function WRLApiBase: string;
+begin
+   Result := GWRLApiBase;
+end;
+
+function WRLApiOverridden: boolean;
+begin
+   Result := GWRLApiOverridden;
+end;
+
+function WRLApiOverrideGiven: boolean;
+begin
+   Result := GWRLApiGiven;
+end;
+
+function WRLApiOverrideValue: string;
+begin
+   Result := GWRLApiValue;
+end;
+
+function WRLApiOverrideProblem: TSiteUrlProblem;
+begin
+   Result := GWRLApiProblem;
+end;
+
+initialization
+   (* Read once, here, so a worker thread that asks later only reads a value
+      nothing writes again. Logging is the program's job (uProgramMain): no
+      logger exists yet. *)
+   GWRLApiGiven := WrlApiOverrideOf(CommandLineStartupArgs, GWRLApiValue);
+   GWRLApiBase := WRLApiBaseFor(GWRLApiGiven, GWRLApiValue, GWRLApiOverridden,
+      GWRLApiProblem);
 
 end.

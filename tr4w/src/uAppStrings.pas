@@ -142,6 +142,9 @@ resourcestring
    SLoggerStateCounts     = '%s (%d uncertain, %d failed)';
    // The same, when the latest failed row has a reason in words. %s state, %d, %d, %s reason.
    SLoggerStateCountsWhy  = '%s (%d uncertain, %d failed: %s)';
+   (* A developer's --wrl-api override is never invisible: the World Radio
+      League row's state names the address in use. %s, %s = the state, the address. *)
+   SWRLApiOverrideNote    = '%s [API address: %s]';
 
    // EDIT QSO -- where each external logger stands with the QSO: a button
    // on Edit QSO (shown only when the QSO has a delivery row) opens a

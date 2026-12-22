@@ -546,7 +546,8 @@ uses
    uContestFileKind,   (* what kind of file did the operator pick as a contest *)
    uOpenLogRelaunch,   (* File > Open Log's relaunch: the child waits for the lock *)
    uStartupArgs,       (* what the command line asks for; --unattended *)
-   uUnattendedGuard;   (* --unattended: no window may wait for an answer *)
+   uUnattendedGuard,   (* --unattended: no window may wait for an answer *)
+   uExternalLoggerActions;  (* WRLApiBase: the --wrl-api override, logged at start *)
   (* ~~uContestSession~~ was here for ContestSession.Exchange, which the
      settings-gap check handed in; it asks the contest what its exchange
      carries since M11 S9d, so nothing here reads the session. *)
@@ -1195,6 +1196,26 @@ begin
    logger.Info('[Startup] writable files redirected away from the program directory: %s',
                [BoolToStr(WritableFilesRedirected, 'yes', 'no')]);
    logger.Info('[Startup] elevated (administrator): %s', [ProcessElevationText]);
+end;
+
+(* THE --wrl-api OVERRIDE IS NEVER INVISIBLE (NY4I, 2026-12-22). It was read once,
+  before any logger existed (uExternalLoggerActions); this says what it came to.
+  A Warn when it is in force, an Error naming the value when it was refused. *)
+procedure ReportWrlApiOverride;
+begin
+   if WRLApiOverridden then
+      begin
+      logger.Warn('[WRL] --wrl-api in force: World Radio League requests go to %s, NOT the real service',
+                  [WRLApiBase]);
+      end
+   else if WRLApiOverrideGiven then
+      begin
+      logger.Error('[WRL] --wrl-api value "%s" refused (%s); using the real World Radio League address %s',
+                   [WRLApiOverrideValue,
+                    BoolToStr(WRLApiOverrideProblem = supEmpty, 'empty',
+                       'not an http or https address with a host, no user:password@ and no spaces'),
+                    WRLApiBase]);
+      end;
 end;
 
 procedure ReportConfigurationSources;
@@ -2639,6 +2660,7 @@ begin
   InstallTokenEffects;
 
   ReportConfigurationSources;
+  ReportWrlApiOverride;
 
   (* THE LEGACY IMPORT IS A CONVERSION AND /EXPORT DOES NOT CONVERT.
 

@@ -180,6 +180,22 @@ Rules that follow: a resend never creates a contact that has a delivery row, so 
 
 "While testing this, I find myself constantly going into the external loggers settings page." A standalone, non-modal tool window (Windows > External loggers; its position is kept like the other tool windows) shows every configured logger: Order, Logger, Provider, Enabled and the same Connection text Preferences shows (counts of uncertain and failed rows included), refreshed every five seconds while it is open. It has **Resync...** for the selected logger and **Edit / add...**, which opens Preferences on the External Logger page with that logger's row selected (a double-click on a row does the same). It is a view: it reads the SAVED configuration (the settings file, re-read when its time changes; Preferences' unsaved edits carry other delivery ids), asks the running program through the one function Preferences also asks (`QueryExternalLoggerState`), words a state through the one function Preferences also uses (`ExternalLoggerStateText`, `uExternalLoggerStatusModel`) and Resync is the one implementation both windows share (`uExternalLoggerResendUI`: the same preflight, confirmation and summary). It never takes focus from the call window. Edit QSO's per-QSO External loggers window is unchanged. Real-run checks are in BENCH_QUEUE.
 
+## The WRL API address, and the developer-only `--wrl-api` switch (NY4I, 2026-12-22)
+
+Every World Radio League request (contacts, key check, logbook list, Create logbook) is built from ONE function, `uExternalLoggerActions.WRLApiBase`, which is `WRL_API_DEFAULT_BASE` (`https://api.worldradioleague.com/v1`, the only copy of that text) unless the program was STARTED with the switch below. It exists so a developer can point TR4W at a mock WRL server. NY4I: "I really do not want a user to be able to change that", so it is **command line only**: not in `tr4w.json`, not in Preferences, never persisted, read once at start (the unit's `initialization`) and fixed for the session.
+
+```
+tr4w.exe --wrl-api https://localhost:8443/v1
+tr4w.exe --wrl-api=https://localhost:8443/v1
+```
+
+* **Valid** is `CheckSiteUrl`'s rule (the one URL check): http or https, a host, no `user:password@`, no whitespace or control characters; a port and a path are fine. ONE trailing `/` is dropped. Request paths (`/me`, `/contacts`, ...) are appended to the result.
+* **Refused** (empty, no value, a bad scheme, no host, credentials, whitespace): the real address is used and the log carries an `Error` line naming the value (`[WRL] --wrl-api value "..." refused ...`). The run is never stopped.
+* **Never invisible.** In force: a startup `Warn` (`[WRL] --wrl-api in force: ... NOT the real service`), and the World Radio League row's Connection text, in Preferences and in the External loggers window, ends with `[API address: <url>]` (`uExternalLoggerStatusModel.LoggerStateTextFor`, resourcestring `SWRLApiOverrideNote`).
+* `uStartupArgs.PositionalArguments` drops the switch and its value, so the value is never taken for a log file; File > Open Log carries it to the relaunched program (`uOpenLogRelaunch`), as it carries `--settings`.
+* **A mock must speak https.** WRL authenticates with a bearer token, and the shared HTTP layer refuses a bearer token on anything but https (`hfAuthPolicy`, `WRL_AUTH_POLICY`, paused). That gate was NOT loosened for this switch (not approved), so an `http://` override is accepted as an address but a delivery to it is refused before a byte is sent. Use `https://localhost:<port>/v1` and tick the WRL logger's "Verify server certificate" off for a self-signed mock certificate (issue 256).
+* Pinned in `uTestStartupArgs` and `uTestExternalLoggerActions` (`Test_WRLApiBase`). Never run against anything but a mock by an agent.
+
 ## Changes, deletes and uncertainty
 
 A worker claims a revision, commits the claim, sends it, then settles that revision. A newer local revision remains pending after the older request completes. A delete before an unsent create is cancelled locally. An edit/delete arriving while a create is in flight is subsequently applied using the confirmed remote version.

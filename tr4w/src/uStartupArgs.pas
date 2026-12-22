@@ -26,13 +26,24 @@ type
 const
    SWITCH_UNATTENDED = '--unattended';
 
+   (* A DEVELOPER'S OVERRIDE OF THE WORLD RADIO LEAGUE API ADDRESS, so TR4W can
+     be pointed at a mock server (NY4I, 2026-12-22: command line ONLY -- never
+     a setting, never in Preferences, never persisted). Both `--wrl-api <url>`
+     and `--wrl-api=<url>`. *)
+   SWITCH_WRL_API = '--wrl-api';
+
 (* ParamStr(1)..ParamStr(ParamCount). *)
 function CommandLineStartupArgs: TStartupArgs;
 
+(* Was --wrl-api given?  True with its value ('' when the value is missing, which
+  the caller refuses as an invalid address).  The first one wins. *)
+function WrlApiOverrideOf(const aArgs: array of string;
+                          out aValue: string): boolean;
+
 function ArgumentsRequestUnattended(const aArgs: array of string): boolean;
 
-(* The arguments without --unattended, --settings and --lang (and the values the
-  last two take).  The headless jobs are read BY POSITION -- the contest file,
+(* The arguments without --unattended, --settings, --lang and --wrl-api (and the
+  values the last three take).  The headless jobs are read BY POSITION -- the contest file,
   then /EXPORT -- so a switch that may be written anywhere must not move them. *)
 function PositionalArguments(const aArgs: array of string): TStartupArgs;
 
@@ -81,6 +92,36 @@ begin
       end;
 end;
 
+function WrlApiOverrideOf(const aArgs: array of string;
+                          out aValue: string): boolean;
+var
+   i: integer;
+   arg: string;
+begin
+   Result := False;
+   aValue := '';
+   for i := Low(aArgs) to High(aArgs) do
+      begin
+      arg := aArgs[i];
+      if UnicodeSameText(Copy(arg, 1, Length(SWITCH_WRL_API) + 1),
+                         SWITCH_WRL_API + '=') then
+         begin
+         aValue := Copy(arg, Length(SWITCH_WRL_API) + 2, MaxInt);
+         Result := True;
+         Exit;
+         end;
+      if UnicodeSameText(arg, SWITCH_WRL_API) then
+         begin
+         Result := True;
+         if i < High(aArgs) then
+            begin
+            aValue := aArgs[i + 1];
+            end;
+         Exit;
+         end;
+      end;
+end;
+
 function ArgumentsRequestUnattended(const aArgs: array of string): boolean;
 var
    i: integer;
@@ -110,7 +151,7 @@ begin
       Inc(i);
 
       if UnicodeSameText(arg, '--settings') or UnicodeSameText(arg, '--lang')
-         or UnicodeSameText(arg, '-l') then
+         or UnicodeSameText(arg, '-l') or UnicodeSameText(arg, SWITCH_WRL_API) then
          begin
          Inc(i);        // the value after it
          Continue;
@@ -118,7 +159,8 @@ begin
 
       if UnicodeSameText(arg, SWITCH_UNATTENDED)
          or (Pos('--settings=', LowerCase(arg)) = 1)
-         or (Pos('--lang=', LowerCase(arg)) = 1) then
+         or (Pos('--lang=', LowerCase(arg)) = 1)
+         or (Pos(SWITCH_WRL_API + '=', LowerCase(arg)) = 1) then
          begin
          Continue;
          end;

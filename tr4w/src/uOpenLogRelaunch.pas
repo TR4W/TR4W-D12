@@ -295,6 +295,7 @@ begin
         it either. *)
       if UnicodeSameText(arg, '--settings') or
          UnicodeSameText(arg, '--lang')     or
+         UnicodeSameText(arg, '--wrl-api')  or
          UnicodeSameText(arg, '-l')         then
          begin
          if i < High(aParentArgs) then
@@ -306,7 +307,8 @@ begin
          Continue;
          end;
 
-      if IsJoinedSwitch(arg, '--settings') or IsJoinedSwitch(arg, '--lang') then
+      if IsJoinedSwitch(arg, '--settings') or IsJoinedSwitch(arg, '--lang') or
+         IsJoinedSwitch(arg, '--wrl-api') then
          begin
          AppendArg(Result, arg);
          end;

@@ -136,10 +136,8 @@ function StartWRLCreateLogbook(const aApiKey, aName, aCallSign, aKnownAccount,
 implementation
 
 uses
-   Classes, SyncObjs, fpjson, uJSON, fphttpclient, uAppStrings;
-
-const
-   WRL_BASE = 'https://api.worldradioleague.com/v1';
+   Classes, SyncObjs, fpjson, uJSON, fphttpclient, uAppStrings,
+   uExternalLoggerActions;
 
 constructor TWRLClient.Create(const aApiKey: string);
 begin
@@ -169,7 +167,7 @@ begin
       Result.ErrorCode := 'API_KEY_REQUIRED';
       Exit;
       end;
-   request := NewRequest(WRL_BASE + aPath);
+   request := NewRequest(WRLApiBase + aPath);
    try
       StampRequest(request);
       request.Method := aMethod;

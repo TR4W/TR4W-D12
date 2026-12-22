@@ -25,6 +25,7 @@ type
       procedure TestImportFile;
       procedure TestAnOrdinaryStartIsNeither;
       procedure TestAFullPathIsAContestFile;
+      procedure TestWrlApiSwitch;
    public
       procedure RunAllTests; override;
    end;
@@ -155,8 +156,35 @@ begin
    CheckTrue(IsSwitchArgument('--wait-for-instance=12'), 'two dashes');
 end;
 
+procedure TStartupArgsTests.TestWrlApiSwitch;
+var
+   value: string;
+begin
+   BeginTest('TestWrlApiSwitch');
+   CheckTrue(WrlApiOverrideOf(['a.db', '--wrl-api', 'http://localhost:8080/v1'], value),
+             'separate value');
+   CheckEquals('http://localhost:8080/v1', value, 'separate value text');
+   CheckTrue(WrlApiOverrideOf(['--WRL-API=http://localhost:8080'], value),
+             'joined, any case');
+   CheckEquals('http://localhost:8080', value, 'joined value text');
+   CheckTrue(WrlApiOverrideOf(['--wrl-api'], value), 'no value is still given');
+   CheckEquals('', value, 'no value is empty');
+   CheckFalse(WrlApiOverrideOf(['a.db', '--lang', 'es'], value), 'absent');
+   CheckEquals('', value, 'absent value is empty');
+   CheckEquals('/EXPORT',
+               PositionalArgumentOf(['--wrl-api', 'http://x', 'a.db', '/EXPORT'], 2),
+               'the value is not taken for a contest file');
+   CheckEquals('/EXPORT',
+               PositionalArgumentOf(['a.db', '--wrl-api=http://x', '/EXPORT'], 2),
+               'the joined spelling moves no position');
+   CheckEquals('a.db',
+               ContestFileArgumentOf(['--wrl-api', 'http://x', 'a.db']),
+               'the contest file after the override');
+end;
+
 procedure TStartupArgsTests.RunAllTests;
 begin
+   TestWrlApiSwitch;
    TestTheLineThatWaitedAllNight;
    TestEveryHeadlessJobIsAJob;
    TestAJobAtTheWrongPositionIsNotOne;

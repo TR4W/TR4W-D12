@@ -382,7 +382,8 @@ begin
          FOnQueryState(definition.DeliveryId, snapshot, counts);
       state := DeriveExternalLoggerState(FConfig.ActivePosition(definition.Id) > 0,
          known, snapshot, counts);
-      FGrid.Cells[LOGGER_COL_STATE, row] := UTF8Encode(ExternalLoggerStateText(state, snapshot, counts));
+      FGrid.Cells[LOGGER_COL_STATE, row] := UTF8Encode(LoggerStateTextFor(definition.ProviderId,
+         ExternalLoggerStateText(state, snapshot, counts), WRLApiOverridden, WRLApiBase));
       FGrid.Cells[LOGGER_COL_STATEKIND, row] := AnsiString(IntToStr(Ord(state)));
       end;
 end;

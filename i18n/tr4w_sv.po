@@ -13632,3 +13632,9 @@ msgstr ""
 #, fuzzy
 msgid "Parks"
 msgstr ""
+
+#: uappstrings.swrlapioverridenote
+#, fuzzy
+msgid "%s [API address: %s]"
+msgstr ""
+

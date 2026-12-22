@@ -9692,7 +9692,6 @@ msgstr ""
 msgid "Contest rules"
 msgstr ""
 
-
 #: uappstrings.surltestbutton
 #: tprefsform.btnhamscoretest.caption
 #: tprefsform.btnscoreposttest.caption
@@ -15473,3 +15472,9 @@ msgstr ""
 #, fuzzy
 msgid "Parks"
 msgstr ""
+
+#: uappstrings.swrlapioverridenote
+#, fuzzy
+msgid "%s [API address: %s]"
+msgstr ""
+

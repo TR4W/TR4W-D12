@@ -13,7 +13,7 @@ interface
 
 uses
    SysUtils, fpjson, uTR4WTestFramework, uExternalLoggerActions, uExternalLoggerConfig,
-   uJSON, uKeychain, uWRLClient, uAppStrings;
+   uJSON, uKeychain, uWRLClient, uAppStrings, uExternalLoggerStatusModel;
 
 type
    TExternalLoggerActionsTests = class(TTestCase)
@@ -35,6 +35,8 @@ type
       procedure Test_WRLDecodeCreateLogbook;
       procedure Test_WRLCreateLogbookText;
       procedure Test_DeliveryFailureReasonText;
+      procedure Test_WRLApiBase;
+      procedure Test_WRLStatusNamesTheOverride;
    public
       procedure RunAllTests; override;
    end;
@@ -391,8 +393,70 @@ begin
    CheckTrue(Pos('SOMETHING_NEW', WRLCreateLogbookText(r)) > 0, 'an unknown code is shown');
 end;
 
+procedure TExternalLoggerActionsTests.Test_WRLApiBase;
+var
+   overridden: boolean;
+   problem: TSiteUrlProblem;
+begin
+   BeginTest('WRL API address: --wrl-api, accepted and refused');
+   CheckEquals(WRL_API_DEFAULT_BASE, WRLApiBaseFor(False, '', overridden, problem),
+      'not given: the real address');
+   CheckFalse(overridden, 'not given is no override');
+   CheckEquals('http://localhost:8080/v1',
+      WRLApiBaseFor(True, 'http://localhost:8080/v1', overridden, problem),
+      'http with a port and a path');
+   CheckTrue(overridden, 'given and valid');
+   CheckEquals('http://localhost:8080',
+      WRLApiBaseFor(True, 'http://localhost:8080/', overridden, problem),
+      'one trailing slash is dropped');
+   CheckEquals('https://mock.example.org/v1',
+      WRLApiBaseFor(True, 'https://mock.example.org/v1/', overridden, problem),
+      'https');
+   CheckEquals('http://localhost:8080/',
+      WRLApiBaseFor(True, 'http://localhost:8080//', overridden, problem),
+      'only ONE trailing slash is dropped');
+   CheckEquals(WRL_API_DEFAULT_BASE, WRLApiBaseFor(True, '', overridden, problem),
+      'empty value: real address');
+   CheckFalse(overridden, 'empty is refused');
+   CheckTrue(problem = supEmpty, 'empty is named');
+   CheckEquals(WRL_API_DEFAULT_BASE,
+      WRLApiBaseFor(True, 'ftp://localhost', overridden, problem), 'ftp refused');
+   CheckTrue(problem = supScheme, 'ftp is a scheme problem');
+   CheckEquals(WRL_API_DEFAULT_BASE,
+      WRLApiBaseFor(True, 'localhost:8080', overridden, problem), 'no scheme refused');
+   CheckEquals(WRL_API_DEFAULT_BASE,
+      WRLApiBaseFor(True, 'http://', overridden, problem), 'no host refused');
+   CheckEquals(WRL_API_DEFAULT_BASE,
+      WRLApiBaseFor(True, 'http://user:pw@localhost', overridden, problem),
+      'user:password@ refused');
+   CheckFalse(overridden, 'credentials refused');
+   CheckEquals(WRL_API_DEFAULT_BASE,
+      WRLApiBaseFor(True, 'http://local host', overridden, problem), 'space refused');
+   CheckTrue(problem = supCharacters, 'a space is a character problem');
+   (* The test program is started with no --wrl-api, so the program-wide answer
+      is the real address. *)
+   CheckEquals(WRL_API_DEFAULT_BASE, WRLApiBase, 'the program-wide answer');
+   CheckFalse(WRLApiOverridden, 'no override in the test program');
+end;
+
+procedure TExternalLoggerActionsTests.Test_WRLStatusNamesTheOverride;
+begin
+   BeginTest('WRL status line names an overridden address, only for WRL');
+   CheckEquals('Idle',
+      LoggerStateTextFor('WRL', 'Idle', False, 'http://localhost:8080'),
+      'no override: unchanged');
+   CheckEquals('Idle',
+      LoggerStateTextFor('CLUBLOG', 'Idle', True, 'http://localhost:8080'),
+      'another provider: unchanged');
+   CheckEquals('Idle [API address: http://localhost:8080]',
+      LoggerStateTextFor('WRL', 'Idle', True, 'http://localhost:8080'),
+      'WRL with an override');
+end;
+
 procedure TExternalLoggerActionsTests.RunAllTests;
 begin
+   Test_WRLApiBase;
+   Test_WRLStatusNamesTheOverride;
    Test_NoRowIsCreatedInBothModes;
    Test_QueuedWorkIsNeverTouched;
    Test_UncertainIsNeverReplayed;

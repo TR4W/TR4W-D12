@@ -61,6 +61,13 @@ function ExternalLoggerStateText(aState: TExternalLoggerState;
 procedure BuildLoggerStatusRows(const aConfig: TExternalLoggerConfig;
    aQuery: TLoggerStateQuery; const aRows: TLoggerStatusRows);
 
+(* THE STATE TEXT FOR A ROW OF THIS PROVIDER: aText, and for World Radio League,
+   while --wrl-api is in force, the address in use. aOverridden and aBase are
+   parameters so the rule is testable; the callers pass WRLApiOverridden and
+   WRLApiBase. Both the Preferences grid and the External loggers window use it. *)
+function LoggerStateTextFor(const aProviderId, aText: string;
+   aOverridden: boolean; const aBase: string): string;
+
 function ResyncPreflight(aState: TExternalLoggerState): TResyncPreflight;
 
 (* The Resync button is enabled when a logger is selected. *)
@@ -190,12 +197,24 @@ begin
          counts := Default(TDeliveryCounts);
          known := Assigned(aQuery) and aQuery(definition.DeliveryId, snapshot, counts);
          row.State := DeriveExternalLoggerState(row.Enabled, known, snapshot, counts);
-         row.StateText := ExternalLoggerStateText(row.State, snapshot, counts);
+         row.StateText := LoggerStateTextFor(definition.ProviderId,
+            ExternalLoggerStateText(row.State, snapshot, counts),
+            WRLApiOverridden, WRLApiBase);
          aRows.Add(row);
          end;
    finally
       ids.Free;
    end;
+end;
+
+function LoggerStateTextFor(const aProviderId, aText: string;
+   aOverridden: boolean; const aBase: string): string;
+begin
+   Result := aText;
+   if aOverridden and (aProviderId = 'WRL') then
+      begin
+      Result := UnicodeFormat(SWRLApiOverrideNote, [aText, aBase]);
+      end;
 end;
 
 function ResyncPreflight(aState: TExternalLoggerState): TResyncPreflight;
