@@ -14102,3 +14102,8 @@ msgstr ""
 msgid "%s [API address: %s]"
 msgstr ""
 
+#: uappstrings.swrlactivitiesleftout
+#, fuzzy
+msgid "WRL takes at most 7 parks per side: %d left out of the contact with %s."
+msgstr ""
+

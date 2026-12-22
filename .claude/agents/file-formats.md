@@ -630,3 +630,15 @@ SQLite; the `.TRW` is import-only) · `contest-factory` (per-contest Cabrillo
 fields).
 
 An ADIF import resolves an ARRL section the way typed entry does (#265): `TADIFImportSession.ResolveDomesticQTH` (`LOGDUPE.DomesticQTHAndKeyOf`, set by `ParseADIFRecord`; nil in `NeutralADIFImportSession`) through `uContestBase.ImportDomesticQTH`, which Sweepstakes, Field Day and Winter Field Day call. QTHString stays as written. ARRL 160 and the base (QSO party) import do not yet. Field Day / WFD STATE is `uADIF.ADIFSectionStateOf` (the resolved section first, then QTHString).
+
+## WRL's contact JSON drops a park's location and may add a state (2026-12-22)
+
+`uWRLContact.WRLContactFromADIF` is the only place that changes anything for WRL; the POTA
+ADIF is untouched (`POTA_REF` keeps `US-4562@US-CA`, and still writes no `STATE` for a
+contact with a park, nor for a hunter's typed state, which lands in `DomesticQTH` while the
+ADIF reads `ExchString` -- measured, reported, not changed). WRL gets each POTA ref without
+its `@location`; its `state` is the ADIF `STATE`, else `uPOTAReference.SharedStateOfPOTAReferences`
+(every located park names the SAME state; two states or a non-state location give none). At
+most 7 activities per side go out; the rest are counted in the payload's `activitiesLeftOut`,
+which `uWRLClient.Deliver` removes and turns into the delivery notice
+(`SWRLActivitiesLeftOut`, shown only on a confirmed delivery). Detail: `docs/WRL_API.md`.

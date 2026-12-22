@@ -137,7 +137,7 @@ implementation
 
 uses
    Classes, SyncObjs, fpjson, uJSON, fphttpclient, uAppStrings,
-   uExternalLoggerActions;
+   uExternalLoggerActions, uWRLContact;
 
 constructor TWRLClient.Create(const aApiKey: string);
 begin
@@ -379,9 +379,12 @@ var
    data, previous, oldValue: TJSONData;
    body: TJSONObject;
    method, path: string;
-   i: integer;
+   i, leftOut: integer;
    attempted: boolean;
+   callText: string;
 begin
+   leftOut := 0;
+   callText := '';
    Result := Default(TWRLResult);
    Result.Outcome := doFailed;
    if aJob.Deleted and (aJob.RemoteId = '') then
@@ -437,6 +440,12 @@ begin
             raise EConvertError.Create('Expected contact object');
             end;
          body := TJSONObject(data);
+         (* A KEY FOR US, NEVER SENT (uWRLContact): activity references left
+            out for WRL's limit of 7 per side. Read before the diff below can
+            drop the call, removed so it is not compared or sent. *)
+         leftOut := body.Get(WRL_LEFT_OUT_KEY, 0);
+         callText := string(body.Get('call', UnicodeString('')));
+         body.Delete(WRL_LEFT_OUT_KEY);
          if aJob.ConfirmedPayload <> '' then
             begin
             previous := GetJSON(UTF8Encode(aJob.ConfirmedPayload));
@@ -486,6 +495,11 @@ begin
             end;
          attempted := True;
          Result := Request(method, path, UTF8Decode(body.AsJSON));
+         if (leftOut > 0) and (Result.Outcome = doConfirmed) then
+            begin
+            (* Only on success: a notice here would hide a failure's own. *)
+            Result.OperatorNotice := Format(SWRLActivitiesLeftOut, [leftOut, callText]);
+            end;
          if (method = 'POST') and (Result.Outcome = doFailed) and
             (Result.ErrorCode = WRL_DUPLICATE_CODE) then
             begin

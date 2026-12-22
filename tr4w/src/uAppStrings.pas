@@ -2534,6 +2534,10 @@ resourcestring
    (* Club Log answered in test mode (uClubLogClient); the logger's name is put
       in front by the owner. *)
    SClubLogTestModeNotice = 'TEST MODE: Club Log accepted the QSO but saved nothing. If you did not mean to test, replace the test API key and save Preferences.';
+   (* uWRLClient: a contact that named more parks on one side than WRL takes
+      (7). The first 7 were sent; %d is how many were left out, %s the call.
+      The logger's name is put in front by the owner. *)
+   SWRLActivitiesLeftOut = 'WRL takes at most 7 parks per side: %d left out of the contact with %s.';
    (* logstuff.WarnOtherRadioNotConnected; %d is the radio number, 1 or 2. *)
    STwoRadioOtherNotConnected = 'Radio %d is not connected: its band is not skipped or locked out';
    (* The NEXTBANDMAP_INACTIVE command, refused (issue 406). The command's

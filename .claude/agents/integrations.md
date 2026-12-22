@@ -1057,3 +1057,12 @@ NY4I: RX/TX is a TOGGLE; close the program only if TR4W started it; the MMTTY wi
 - **A hand-started MMTTY is detected and NOT duplicated (2026-12-17, NY4I; UNBENCHED, nothing compiled).** `LaunchDigitalProgramFor` asks `uPlatformProcess.FindRunningProgram` (Windows Toolhelp snapshot, read only; elsewhere False) for a process whose file name equals the configured `Digital.ProgramPath`'s (`ProgramNameMatches`, pure) and, if one runs while TR4W's own copy does not, `DigitalLaunchDecision(..., aForeignMmttyRunning)` answers `dlForeignMmttyRunning`: no second copy (only the `-h` copy can link, and two would fight for the sound card and the FSK port), ONE Warn log line with the pid, and the Digital window (main thread, `HandleShow`) shows the status line and one `ShowMessage` (`SDigitalMmttyForeignRunning`). The foreign process is never touched. Test seam `MmttyForeignProbe`.
 - **MMTTY text:** the MMTTY window and its RichEdit pane are deleted; `uMMTTY` calls `MmttyTextHook` for each TXM_CHAR and `uMmttyEngine` hands it to `OnTextReceived`. `mmttyInitialize` (window message, call capture) replaces the window's OnShow and runs when the launcher starts MMTTY. `tw_MMTTYWINDOW_INDEX` stays as an unused slot (menu ids are 10199 + ordinal; the layout store names it); OpenTR4WWindow ignores it.
 - **uEditingKeys keeps Enter for the Digital send line** (otherwise Enter is the main window's logging command).
+
+## WRL: activities and state (2026-12-22)
+
+See `docs/WRL_API.md`. A ref is sent WITHOUT its `@location`; `state` is the ADIF `STATE`,
+else the one state all located `POTA_REF` parks name; 7 activities per side, the first 7 sent
+and the count of those left out carried as `activitiesLeftOut` (never sent; `TWRLClient.Deliver`
+reads it and sets `OperatorNotice` on a confirmed delivery). A client key of that kind is part of
+the stored payload, so the PATCH diff must never see it. Pinned by
+`uTestWRLDelivery.TestPOTAActivitiesAndState` and `TestMoreThanSevenActivities`.

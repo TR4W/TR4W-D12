@@ -121,6 +121,11 @@ function ParksWithoutLocation(const aText: string): string;
 (* THE US STATE OR CANADIAN PROVINCE a list's locations name, the first of them;
   '' when none does. *)
 function StateOfPOTAReferences(const aText: string): string;
+(* THE ONE STATE OR PROVINCE EVERY LOCATED PARK OF A LIST NAMES -- the WRL
+  upload's rule (2026-12-22): 'US-4562@US-CA' gives 'CA'; two located parks in
+  different states give '', and so does a location that is not a US state or
+  Canadian province. A park with no location says nothing and is ignored. *)
+function SharedStateOfPOTAReferences(const aText: string): string;
 
 (* The park or parks an imported ADIF record names, as a list in the form
   NormalizedPOTAReferenceList gives ('US-0663' or 'US-0663,US-1234@US-CA'), or
@@ -542,6 +547,33 @@ begin
             Exit;
             end;
          Result := '';
+         end;
+      end;
+end;
+
+function SharedStateOfPOTAReferences(const aText: string): string;
+var
+   references: TPOTAParkArray;
+   park: string;
+   location: string;
+   state: string;
+   i: integer;
+begin
+   Result := '';
+   references := SplitPOTAReferenceList(aText);
+   for i := 0 to High(references) do
+      begin
+      if SplitPOTAReference(references[i], park, location) and
+         (location <> '') then
+         begin
+         state := UpperCase(Copy(location, 4, MaxInt));
+         if (not LooksLikeAState(state)) or
+            ((Result <> '') and (Result <> state)) then
+            begin
+            Result := '';
+            Exit;
+            end;
+         Result := state;
          end;
       end;
 end;

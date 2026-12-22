@@ -9,6 +9,12 @@ function WRLContactFromADIF(const aADIF, aStationCall: string): string;
 
 const
    WRL_NOTES_MAX = 2000;
+   (* The API's maxItems for myActivities and for theirActivities. *)
+   WRL_ACTIVITIES_MAX = 7;
+   (* A key the payload carries for the client alone: how many activity
+      references were left out for the limit. WRLClient reads and removes it
+      before the request, and tells the operator. *)
+   WRL_LEFT_OUT_KEY = 'activitiesLeftOut';
 
 (* The spec's notes maxLength, counted in characters (code points) of the JSON
    string. Cuts on a code point, never between the halves of a surrogate pair. *)
@@ -17,7 +23,7 @@ function WRLNotesLimit(const aText: string): string;
 implementation
 
 uses
-   SysUtils, Classes, fpjson, uADIF;
+   SysUtils, Classes, fpjson, uADIF, uPOTAReference;
 
 function WRLNotesLimit(const aText: string): string;
 var
@@ -49,6 +55,7 @@ var
    body, timestamp: TJSONObject;
    format: TFormatSettings;
    mode, station: string;
+   leftOut: integer;
 
    function Value(const aName: string): string;
    begin
@@ -154,6 +161,29 @@ var
          end;
    end;
 
+   (* THE WORKED STATION'S STATE: the ADIF STATE when the record has one,
+      else the one state every located POTA_REF park names ('US-4562@US-CA'
+      is CA), else null. Only the WRL upload reads the location; the ADIF
+      itself is the contest's. *)
+   procedure StateField;
+   var
+      state: string;
+   begin
+      state := Value('STATE');
+      if state = '' then
+         begin
+         state := SharedStateOfPOTAReferences(Value('POTA_REF'));
+         end;
+      if state = '' then
+         begin
+         body.Add('state', TJSONNull.Create);
+         end
+      else
+         begin
+         body.Add('state', UTF8Encode(state));
+         end;
+   end;
+
    procedure Activities(const aPrefix, aJSONName: string);
    var
       activities: TJSONArray;
@@ -173,7 +203,20 @@ var
             for i := 0 to refs.Count - 1 do
                begin
                reference := Trim(UTF8Decode(refs[i]));
-               if reference <> '' then
+               (* WRL TAKES THE REFERENCE AS THE PROGRAMME PUBLISHES IT; ADIF's
+                  '@US-CA' location is not part of it, and an unknown reference
+                  refuses the whole contact. The state travels as `state`. *)
+               if aType = 'POTA' then
+                  begin
+                  reference := POTAParkOfReference(reference);
+                  end;
+               if (reference <> '') and
+                  (activities.Count >= WRL_ACTIVITIES_MAX) then
+                  begin
+                  (* NY4I, 2026-12-22: send the first 7 and say so. *)
+                  Inc(leftOut);
+                  end
+               else if reference <> '' then
                   begin
                   activity := TJSONObject.Create;
                   activities.Add(activity);
@@ -200,6 +243,7 @@ begin
       begin
       raise EConvertError.Create('Expected one complete ADIF contact');
       end;
+   leftOut := 0;
    format := DefaultFormatSettings;
    format.DecimalSeparator := '.';
    body := TJSONObject.Create;
@@ -250,10 +294,14 @@ begin
       TextField('GRIDSQUARE', 'gridsquare');
       TextField('MY_GRIDSQUARE', 'myGridsquare');
       TextField('QTH', 'qth');
-      TextField('STATE', 'state');
+      StateField;
       NotesField;
       Activities('MY_', 'myActivities');
       Activities('', 'theirActivities');
+      if leftOut > 0 then
+         begin
+         body.Add(WRL_LEFT_OUT_KEY, leftOut);
+         end;
       Result := UTF8Decode(body.AsJSON);
    finally
       body.Free;

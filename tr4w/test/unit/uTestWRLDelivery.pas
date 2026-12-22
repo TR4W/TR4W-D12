@@ -26,6 +26,8 @@ type
       procedure TestDuplicateContact;
       procedure TestAuthenticationGuards;
       procedure TestADIFMapping;
+      procedure TestPOTAActivitiesAndState;
+      procedure TestMoreThanSevenActivities;
       procedure TestNotesCarryTheExchange;
       procedure TestSavedContactCapture;
       procedure TestClearingFields;
@@ -56,7 +58,7 @@ uses
    fpjson, uJSON, uWRLContact, uWRLExternalLogger, uLogRepository,
    uSettingsModel, VC, LogDupe, SyncObjs, uWRLWorker, uQsoMyFacts,
    uContestRegistry, Tree, uExternalLoggerRegistry, uExternalLoggerActions,
-   uExternalLoggerService;
+   uExternalLoggerService, uADIF, uContestBase, uTestEngineEntry;
 
 type
    TStubRequest = class(THttpRequest)
@@ -541,6 +543,222 @@ begin
    finally
       body.Free;
    end;
+end;
+
+(* THE POTA PATH, END TO END: an exchange typed as an operator types it (the
+   engine's own parse), the contest's ADIF, then WRL's JSON. WRL gets each park
+   WITHOUT its '@location', and its state is the ADIF STATE, else the one state
+   every located park names. The ADIF itself is the contest's and unchanged. *)
+procedure TWRLDeliveryTests.TestPOTAActivitiesAndState;
+var
+   adif: string;
+
+   function Payload(const aExchange, aExtraADIF: string): TJSONObject;
+   var
+      rx: ContestExchange;
+      contest: TContestBase;
+   begin
+      contest := ContestIdentity(POTA);
+      CheckTrue(Enter('K6RB', aExchange, rx), 'accepted: ' + aExchange);
+      rx.ceRecordKind := rkQSO;
+      rx.ceContest := ContestHandleOf(POTA);
+      rx.Callsign := CallString('K6RB');
+      rx.QTH.CountryID := 'K';
+      rx.tSysTime.qtYear := 26;
+      rx.tSysTime.qtMonth := 12;
+      rx.tSysTime.qtDay := 22;
+      rx.tSysTime.qtHour := 12;
+      rx.tSysTime.qtMinute := 30;
+      rx.tSysTime.qtSecond := 15;
+      adif := EmitADIFRecord(rx, contest) + contest.EmitADIFContestFields(rx) +
+              aExtraADIF + '<EOR>';
+      Result := TJSONObject(GetJSON(UTF8Encode(WRLContactFromADIF(adif, 'N1MM'))));
+   end;
+
+   function Refs(aObj: TJSONObject; const aSide: string): string;
+   var
+      list: TJSONArray;
+      i: integer;
+   begin
+      Result := '';
+      list := TJSONArray(aObj.Find(aSide));
+      for i := 0 to list.Count - 1 do
+         begin
+         CheckEquals('POTA', string(TJSONObject(list[i]).Get('type', UnicodeString(''))), 'type');
+         if i > 0 then
+            begin
+            Result := Result + ',';
+            end;
+         Result := Result + string(TJSONObject(list[i]).Get('ref', UnicodeString('')));
+         end;
+   end;
+
+   function WRLState(aObj: TJSONObject): string;
+   begin
+      if aObj.Find('state').JSONType = jtNull then
+         begin
+         Result := '<none>';
+         end
+      else
+         begin
+         Result := string(aObj.Get('state', UnicodeString('')));
+         end;
+   end;
+
+   function ADIFState: string;
+   var
+      fields: TADIFFieldList;
+   begin
+      ParseADIFFieldsList(adif, fields);
+      Result := ADIFFieldValue(fields, 'STATE');
+      if Result = '' then
+         begin
+         Result := '<none>';
+         end;
+   end;
+
+var
+   obj: TJSONObject;
+begin
+   BeginTest('WRL: POTA refs lose their location; the state is the ADIF STATE, else the parks location');
+   SetUpSession(POTA, ['K', 'VE'], '');
+   try
+      (* MEASURED 2026-12-22, NOT CHANGED: the contest writes no STATE for a
+         hunter's typed state (it lands in DomesticQTH; the ADIF reads
+         ExchString) and none for a contact with a park. WRL's state therefore
+         comes from the parks' location alone for now. *)
+      obj := Payload('599 OH', '');
+      try
+         CheckEquals('<none>', ADIFState, 'ADIF today: a typed hunter state');
+         CheckEquals('<none>', WRLState(obj), 'WRL: nothing to take it from');
+         CheckEquals('', Refs(obj, 'theirActivities'), 'no park');
+      finally
+         obj.Free;
+      end;
+
+      obj := Payload('599 US-1880 FL', '');
+      try
+         CheckEquals('<none>', ADIFState, 'ADIF today: a park and a typed state');
+         CheckEquals('US-1880', Refs(obj, 'theirActivities'));
+         CheckEquals('<none>', WRLState(obj));
+      finally
+         obj.Free;
+      end;
+
+      obj := Payload('599 US-4562@US-CA', '');
+      try
+         CheckTrue(Pos('<POTA_REF:13>US-4562@US-CA', adif) > 0, 'the ADIF keeps the location: ' + adif);
+         CheckEquals('<none>', ADIFState, 'and writes no STATE');
+         CheckEquals('US-4562', Refs(obj, 'theirActivities'), 'WRL: the park alone');
+         CheckEquals('CA', WRLState(obj), 'WRL: the state the location names');
+      finally
+         obj.Free;
+      end;
+
+      obj := Payload('599 US-1234 US-4562@US-CA', '');
+      try
+         CheckEquals('US-1234,US-4562', Refs(obj, 'theirActivities'), 'a two-fer, in order');
+         CheckEquals('CA', WRLState(obj), 'the located one names it');
+      finally
+         obj.Free;
+      end;
+
+      obj := Payload('599 US-4562@US-CA US-3000@US-OR', '');
+      try
+         CheckEquals('US-4562,US-3000', Refs(obj, 'theirActivities'));
+         CheckEquals('<none>', WRLState(obj), 'two states: none, never a guess');
+      finally
+         obj.Free;
+      end;
+
+      (* THE ADIF STATE WINS: a record that has one keeps it. *)
+      obj := Payload('599 US-4562@US-CA', '<STATE:2>NV');
+      try
+         CheckEquals('NV', WRLState(obj), 'ADIF STATE first');
+      finally
+         obj.Free;
+      end;
+
+      (* MY SIDE: MY_POTA_REF is a list; each park alone, location dropped. *)
+      obj := Payload('599 US-1880', '<MY_POTA_REF:21>US-1234,US-9876@US-NY');
+      try
+         CheckEquals('US-1234,US-9876', Refs(obj, 'myActivities'), 'my two-fer');
+         CheckEquals('US-1880', Refs(obj, 'theirActivities'), 'both sides');
+         CheckEquals(2, obj.Find('myActivities').Count);
+      finally
+         obj.Free;
+      end;
+   finally
+      RestoreSession;
+   end;
+end;
+
+(* NY4I, 2026-12-22: WRL takes 7 per side; send the first 7 and say so. *)
+procedure TWRLDeliveryTests.TestMoreThanSevenActivities;
+var
+   obj: TJSONObject;
+   job: TDeliveryJob;
+   client: TWRLClient;
+   answer: TWRLResult;
+   body: TJSONData;
+   adif, parks, first7: string;
+   i: integer;
+begin
+   BeginTest('WRL: more than 7 references on a side send the first 7 and say so');
+   parks := '';
+   first7 := '';
+   for i := 1 to 8 do
+      begin
+      if i > 1 then
+         begin
+         parks := parks + ',';
+         end;
+      parks := parks + 'US-' + IntToStr(1000 + i);
+      if i = 7 then
+         begin
+         first7 := parks;
+         end;
+      end;
+   adif := '<CALL:4>K6RB<BAND:3>20m<FREQ:6>14.031<MODE:2>CW' +
+           '<QSO_DATE:8>20261222<TIME_ON:6>123015<POTA_REF:' + IntToStr(Length(parks)) + '>' +
+           parks + '<MY_POTA_REF:7>US-0001<EOR>';
+   obj := TJSONObject(GetJSON(UTF8Encode(WRLContactFromADIF(adif, 'N1MM'))));
+   try
+      CheckEquals(7, obj.Find('theirActivities').Count, 'seven sent');
+      CheckEquals('US-1007', string(TJSONObject(TJSONArray(obj.Find('theirActivities'))[6]).Get('ref', UnicodeString(''))),
+                  'the seventh, in order');
+      CheckEquals(1, obj.Find('myActivities').Count, 'the other side is its own count');
+      CheckEquals(1, obj.Get('activitiesLeftOut', 0), 'one left out, noted for the client');
+   finally
+      obj.Free;
+   end;
+
+   client := TStubWRLClient.Create('test-secret');
+   try
+      job := Default(TDeliveryJob);
+      job.Key := Key;
+      job.Payload := WRLContactFromADIF(adif, 'N1MM');
+      StubSent := True;
+      StubStatus := 201;
+      StubRetry := '';
+      StubResponse := '{"data":{"id":"abcd-1234"},"error":null}';
+      answer := client.Deliver(job);
+      CheckTrue(answer.Outcome = doConfirmed, 'the contact is still sent');
+      CheckEquals(Format(SWRLActivitiesLeftOut, [1, 'K6RB']), answer.OperatorNotice, 'and the status says so');
+      body := GetJSON(UTF8Encode(LastBody));
+      try
+         CheckEquals(0, Pos('activitiesLeftOut', LastBody), 'the note is never sent to WRL');
+         CheckEquals(7, TJSONObject(body).Find('theirActivities').Count, 'seven on the wire');
+      finally
+         body.Free;
+      end;
+      job.Payload := WRLContactFromADIF(Copy(adif, 1, Pos('<POTA_REF', adif) - 1) + '<EOR>', 'N1MM');
+      answer := client.Deliver(job);
+      CheckEquals('', answer.OperatorNotice, 'nothing left out, nothing said');
+   finally
+      client.Free;
+   end;
+   CheckEquals('US-1001,US-1002,US-1003,US-1004,US-1005,US-1006,US-1007', first7, 'the first seven');
 end;
 
 procedure TWRLDeliveryTests.TestNotesCarryTheExchange;
@@ -1628,6 +1846,8 @@ begin
    TestDuplicateContact;
    TestAuthenticationGuards;
    TestADIFMapping;
+   TestPOTAActivitiesAndState;
+   TestMoreThanSevenActivities;
    TestNotesCarryTheExchange;
    TestSavedContactCapture;
    TestClearingFields;
