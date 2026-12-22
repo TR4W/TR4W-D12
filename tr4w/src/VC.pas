@@ -2563,6 +2563,11 @@ type
     logColNumberSent,
 
     logColCallsign,
+    (* THE SIGNAL REPORTS, SENT AND RECEIVED (issue 506, 2026-12-22) --
+      ContestExchange.RSTSent and .RSTReceived, beside the call. POTA's: its
+      operators give different reports (NY4I). Blank for 0, none. *)
+    logColRSTSent,
+    logColRSTReceived,
     logColQTC,
     logColNumberReceive,
     logColDXMult,
@@ -2572,6 +2577,12 @@ type
     logColCheck,
     logColName,
     logColClass,
+    (* THE STATE, PROVINCE OR SECTION THE WORKED STATION GAVE (issue 506,
+      2026-12-22) -- ContestExchange.DomesticQTH, the domestic_qth column.
+      POTA's: a hunter's state, typed with or without a park, beside the
+      Park column. Blank when none was given. Before QTH, so the
+      QTH -> REG pair uTestITURegionDisplay pins is not split. *)
+    logColState,
     logColQTH,
     (* THE ITU REGION (1, 2 or 3) A MARITIME MOBILE SENDS -- ARRL 10 Meter
       (2026-12-16), ContestExchange.RcvdITURegion. Here, right after QTH,
@@ -2662,6 +2673,8 @@ var
     ( Text: 'UTC';        Width: 3; Align: LVCFMT_CENTER; Enable: True;  Pos: 0),
     ( Text: 'QsS';        Width: 4; Align: LVCFMT_RIGHT;  Enable: True;  Pos: 0),
     ( Text: '';           Width: 8; Align: LVCFMT_LEFT;   Enable: True;  Pos: 0),
+    ( Text: 'RstS';       Width: 3; Align: LVCFMT_CENTER; Enable: False; Pos: 0),
+    ( Text: 'RstR';       Width: 3; Align: LVCFMT_CENTER; Enable: False; Pos: 0),
     ( Text: 'QTC';        Width: 7; Align: LVCFMT_LEFT;   Enable: False; Pos: 0),
     ( Text: 'QsR';        Width: 3; Align: LVCFMT_RIGHT;  Enable: False; Pos: 0),
     ( Text: 'DX';         Width: 3; Align: LVCFMT_CENTER; Enable: False; Pos: 0),
@@ -2673,6 +2686,7 @@ var
 
     ( Text: 'Cl.';        Width: 2; Align: LVCFMT_CENTER; Enable: False; Pos: 0),
 
+    ( Text: 'State';      Width: 3; Align: LVCFMT_CENTER; Enable: False; Pos: 0),
     ( Text: 'QTH';        Width: 4; Align: LVCFMT_CENTER; Enable: False; Pos: 0),
     ( Text: 'REG';        Width: 3; Align: LVCFMT_CENTER; Enable: False; Pos: 0),
     ( Text: 'Age';        Width: 3; Align: LVCFMT_CENTER; Enable: False; Pos: 0),
@@ -2707,9 +2721,11 @@ var
     every reader wanted text -- two of them wrapped it in StrPas and one
     compared it with StrComp through a PAnsiChar cast of an AnsiString. *)
   ColumnCanonicalName: array[LogColumnsType] of string = (
-    'BAND',     'DATE',     'UTC',      'QSS',      'CALLSIGN', 'QTC',
+    'BAND',     'DATE',     'UTC',      'QSS',      'CALLSIGN', 'RSTS',
+    'RSTR',     'QTC',
     'QSR',      'DX',       'ZN',       'PX',       'PRE',      'CK',
-    'NAME',     'CL.',      'QTH',      'REG',      'AGE',      'CH.',
+    'NAME',     'CL.',      'STATE',    'QTH',      'REG',      'AGE',
+    'CH.',
     'PWR',
     'FOC#',     'MEM#',     'KIDS',     'PTS',      'M',        'ID',
     '$',        'D',        'FREQ',     'OP'

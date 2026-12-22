@@ -661,10 +661,19 @@ end;
 
 (* THE LOG GRID'S COLUMNS -- NY4I, 2026-12-15: every contest states them; the
    base has no answer. The set is what its received exchange carries and the
-   multipliers it counts. *)
+   multipliers it counts.
+   ISSUE 506 (NY4I, 2026-12-22): "POTA log grid should show QTH and Park and
+   signal report since in POTA operators do tend to give different signal
+   reports." So, beside the parks (the QTH column, headed Park): both reports,
+   RSTSent and RSTReceived, as ProcessRSTAndPOTAPark stores them, and the state
+   (or section) the station gave, which that parser keeps in DomesticQTH, with
+   or without a park. *)
 function TContestPOTA.LogColumns: TLogColumnSet;
 begin
-   Result := LOG_COLUMNS_ALWAYS_SHOWN + [logColQTH];
+   Result := LOG_COLUMNS_ALWAYS_SHOWN + [logColRSTSent,
+                                         logColRSTReceived,
+                                         logColState,
+                                         logColQTH];
 end;
 
 function TContestPOTA.GetQTHColumnHeading: string;

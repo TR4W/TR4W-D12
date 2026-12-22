@@ -361,7 +361,20 @@ contest that shows the column states it in `LogColumns`, and
 `uAppStrings` for the heading before adding one.** `SLogColumnMemberNumber`
 ('Mem #') already headed Marconi Day's multiplier column, so it now heads two
 columns there (on the bench queue). Do not insert a member between two columns
-a test pins with `Succ()` (`uTestITURegionDisplay`).
+a test pins with `Succ()` (`uTestITURegionDisplay`, `uTestPOTALogColumns`).
+**A new heading whose English already has a catalogue entry with no msgctxt**
+(issue 506's `State`, beside `SEditQSOMyState`) gets its `#:` line added to
+that entry in every `.po`, not a second entry (i18n.md).
+
+**POTA's grid (issue 506, 2026-12-22): RST S, RST R, State, Park.** Three
+columns stated by POTA alone: `logColRSTSent`/`logColRSTReceived` (tokens
+`RSTS`/`RSTR`, right after CALLSIGN) and `logColState` (`STATE`,
+`DomesticQTH`, right before QTH, which POTA heads Park). The fill shows what
+the record holds: `ProcessRSTAndPOTAPark` stores the FIRST typed report as
+`RSTSent` and only a second as `RSTReceived` (D7's rule), so a single typed
+`57` shows under RST S with the default under RST R. An ADIF-imported hunter's
+state is in `QTHString` too (`TContestPOTA.ApplyADIFImport`), so it shows under
+Park as well as State -- pinned as found in `uTestPOTALogColumns`.
 
 **The needs strips (`uMainGrids`) are written, never polled** (issue #100,
 2026-10-26). Their cells hold the answer in `Caption` and colour; what decides

@@ -425,7 +425,8 @@ uses
    (* FIRST, so every unit below still wins any name it shares (this tree
       resolves a name to the LAST unit declaring it). *)
    uCrashLog,        (* LogCaughtException -- a list column that could not be read *)
-   uAppStrings,      (* SLogColumnITURegion, SLogColumnMemberNumber -- two headings *)
+   uAppStrings,      (* SLogColumnITURegion, SLogColumnMemberNumber, the SLogColumnRST* pair
+                        and SLogColumnState -- the headings ColumnsArray's tokens are not *)
    uSettingsModel,   (* Settings.Log.ColumnAutoSize -- was the global ColumnAutoSize *)
    uColumnHeaders,   (* ApplyColumnHeaders -- NO COLUMN HEADER, issue 352 *)
    uColumnWidthStore, (* TColumnWidthStore, ClampRestoredWidth -- issue 234 *)
@@ -1995,6 +1996,20 @@ begin
       (* The same: ColumnsArray's 'MEM#' is the COLUMN WIDTH token, and this
          is the heading the operator reads ('Mem #', issue 486). *)
       Result := SLogColumnMemberNumber;
+      end
+   else if aColumn = logColRSTSent then
+      begin
+      (* The same for issue 506's three: 'RSTS', 'RSTR' and 'STATE' are the
+         COLUMN WIDTH tokens, these the headings the operator reads. *)
+      Result := SLogColumnRSTSent;
+      end
+   else if aColumn = logColRSTReceived then
+      begin
+      Result := SLogColumnRSTReceived;
+      end
+   else if aColumn = logColState then
+      begin
+      Result := SLogColumnState;
       end
    else
       begin

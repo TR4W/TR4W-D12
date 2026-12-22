@@ -1,5 +1,16 @@
 # Bench queue — what is waiting for a real run
 
+## Added 2026-12-22 -- POTA: THE LOG GRID SHOWS BOTH REPORTS AND THE STATE (issue 506; lcl-ui, contest-factory)
+
+POTA's log grid gains three columns before Park: `RST S` (token `RSTS`), `RST R` (`RSTR`) and `State` (`STATE`). No other contest shows them. The cells are unit-pinned through `LogRowTextFor` and the real entry (`uTestPOTALogColumns`). The grid itself has not been seen.
+
+- [ ] **A park, then a hunter**: log `57 US-1880`, then a station in no park with `55 OH` (on CW, `579` and `559`: a two-digit word is not a CW report and is kept as a note). The first row shows its park and no state. The second shows OH and NO park. Both show the report typed under RST S.
+- [ ] **Say whether the report columns read right.** The FIRST report typed is stored as sent and only a second as received (D7's rule). So `57 OH` shows 57 under RST S and the default 59 under RST R.
+- [ ] **An imported hunter** (ADIF with STATE, no POTA_REF): the state shows under BOTH State and Park. Say whether Park should be empty.
+- [ ] **A WSJT-X FT8 QSO in POTA**: State is expected EMPTY. POTA uses no domestic file, so `uWSJTX.DeriveStateFromWSJTXGrid` does not take a state from the grid, and POTA's import reads only a STATE tag. This was read from the code, not run.
+- [ ] **Widths**: drag the three columns wider and reopen the log; the widths are kept. Any other contest (ARRL DX, a QSO party) shows none of them.
+- [ ] **A translated build**: `RST S` and `RST R` are untranslated drafts; `State` uses the existing catalogue entry.
+
 ## Added 2026-12-22 -- POTA: THE STATE ROW STANDS UNDER THE PARKS (issue 501; lcl-ui)
 
 - [ ] **New Contest, POTA, Activator, US-4562 (CA, OR, WA)**: "State you are in" is directly under the chosen parks, beside the note asking for it, and above "Add a park"; its label and box line up with the CATEGORY rows.

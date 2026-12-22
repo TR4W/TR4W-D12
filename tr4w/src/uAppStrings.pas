@@ -1529,6 +1529,15 @@ resourcestring
      (uLogGrid.HeaderText). *)
    SLogColumnITURegion = 'REG';
 
+   (* THE LOG'S SIGNAL REPORT AND STATE COLUMNS (issue 506, 2026-12-22) --
+     POTA's, whose operators give different reports (NY4I). Their
+     ColumnsArray texts 'RstS', 'RstR' and 'State' sit beside the COLUMN
+     WIDTH tokens 'RSTS', 'RSTR' and 'STATE', which are not translated;
+     these are the headings the operator reads (uLogGrid.HeaderText). *)
+   SLogColumnRSTSent = 'RST S';
+   SLogColumnRSTReceived = 'RST R';
+   SLogColumnState = 'State';
+
    (* THE NEW CONTEST DIALOG'S CONTEST LIST -- Q103 / Q52, 2026-10-19. The
      label over the search box and the list, in the same capitals as the
      MY CALL and CATEGORY-* labels beside it. *)

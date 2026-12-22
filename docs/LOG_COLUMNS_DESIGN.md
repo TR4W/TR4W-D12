@@ -28,7 +28,7 @@ base has no default, and a contest that states none fails a registry-walk test.*
 
 ## The machinery before phase B0 (history: the derivation it replaced)
 
-`LogColumnsType` (`src/VC.pas`) has 27 members. `ColumnsArray` (VC.pas) holds each one's
+`LogColumnsType` (`src/VC.pas`) had 27 members then (more since: count them there). `ColumnsArray` (VC.pas) holds each one's
 heading, width, alignment, `Enable` and `pos`. `uLogGrid.TLogGrid.BuildColumns` shows
 exactly the columns with `Enable` set, in enum order. `MainUnit.SetColumnsWidth` writes
 `Enable` and numbers `pos`.
@@ -58,6 +58,7 @@ What decides each column:
 | FOC# | field list `.Power`, when `PowerFieldIsFOCNumber` is True (FOC Marathon) | contest |
 | KIDS | field list `.Kids` | contest |
 | REG, MEM# | added after the derivation (2026-12-16, issue 486 on 2026-12-20). Not derived: stated only, REG by ARRL-10; MEM# (`TenTenNum`, the received member number) by CWOPS, FOC MARATHON, MCD-QSO-PARTY and TEN TEN | contest |
+| RSTS, RSTR, STATE | added after the derivation (issue 506, 2026-12-22). Not derived: stated only, by POTA. RSTS/RSTR are `RSTSent`/`RSTReceived` right after CALLSIGN; STATE is `DomesticQTH` right before QTH (headed Park in POTA). Blank for a 0 report or an empty state | contest |
 
 The field list is `TContestBase.ReceivedExchangeFields`, which every class states by
 calling a `uExchangeFields` helper. It is also the class's ADIF export (design 8.2w), so

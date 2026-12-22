@@ -9974,6 +9974,7 @@ msgstr "Τμήμα"
 
 #: uappstrings.seditqsomystate
 #: tfrmeditqso.lblmystate.caption
+#: uappstrings.slogcolumnstate
 #, fuzzy
 msgid "State"
 msgstr "Κατάσταση"
@@ -15487,6 +15488,16 @@ msgstr ""
 #: uappstrings.sparknotinstate
 #, fuzzy
 msgid "%s is in %s, not %s. Remove the park or correct the state you are in."
+msgstr ""
+
+#: uappstrings.slogcolumnrstsent
+#, fuzzy
+msgid "RST S"
+msgstr ""
+
+#: uappstrings.slogcolumnrstreceived
+#, fuzzy
+msgid "RST R"
 msgstr ""
 
 #: uappstrings.srepeatparksnone

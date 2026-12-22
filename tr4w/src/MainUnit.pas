@@ -10374,6 +10374,40 @@ begin
         end;
      end;
 
+  (* THE SIGNAL REPORTS AND THE STATE THE WORKED STATION GAVE, each from its
+    own field (issue 506): RSTSent, RSTReceived and DomesticQTH. Blank for
+    none (a report of 0, an empty state). Shown only where the contest states
+    the column (TContestBase.LogColumns) -- POTA today. *)
+  if ColumnsArray[logColRSTSent].Enable then
+     begin
+     if RXData.RSTSent > 0 then
+        begin
+        elviCol := ColumnsArray[logColRSTSent].pos;
+        elviText := AnsiString(IntToStr(RXData.RSTSent));
+        EmitCol(elviCol, elviText, aCollect);
+        end;
+     end;
+
+  if ColumnsArray[logColRSTReceived].Enable then
+     begin
+     if RXData.RSTReceived > 0 then
+        begin
+        elviCol := ColumnsArray[logColRSTReceived].pos;
+        elviText := AnsiString(IntToStr(RXData.RSTReceived));
+        EmitCol(elviCol, elviText, aCollect);
+        end;
+     end;
+
+  if ColumnsArray[logColState].Enable then
+     begin
+     if RXData.DomesticQTH <> '' then
+        begin
+        elviCol := ColumnsArray[logColState].pos;
+        elviText := RXData.DomesticQTH;
+        EmitCol(elviCol, elviText, aCollect);
+        end;
+     end;
+
   if ColumnsArray[logColQTH].Enable then
      begin
      elviCol := ColumnsArray[logColQTH].pos; //Ord(logColQTH);
@@ -11775,7 +11809,9 @@ const
     uTestLogColumnsStated) and QTC (the operator's preference, below). PWR
     and FOC# are both here: a contest states the one it shows, and the other
     is left out of its set -- the False VC starts it with. *)
-  CONTEST_DECIDED_COLUMNS = [logColNumberReceive,
+  CONTEST_DECIDED_COLUMNS = [logColRSTSent,
+                             logColRSTReceived,
+                             logColNumberReceive,
                              logColDXMult,
                              logColZoneMult,
                              logColPrefixMult,
@@ -11783,6 +11819,7 @@ const
                              logColCheck,
                              logColName,
                              logColClass,
+                             logColState,
                              logColQTH,
                              logColITURegion,
                              logColAge,

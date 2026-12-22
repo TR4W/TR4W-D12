@@ -1531,6 +1531,11 @@ the target shape, the M-step migration order and the open questions.
   state `UsesMode` just to get a mode -- it makes the other modes X-QSOs. A
   blank saved CATEGORY-MODE is `cmUNSET`, which the Salmon Run's W7DX
   single-mode bonus reads as "no bonus". `docs/LOG_COLUMNS_DESIGN.md`.
+  **A contest that needs a column the grid lacks gets a NEW member, stated
+  only by it** (issue 506, 2026-12-22: POTA's `logColRSTSent`,
+  `logColRSTReceived` and `logColState`, its state from `DomesticQTH`) --
+  never a reused one. The steps are lcl-ui.md's "Adding a log column";
+  `uTestPOTALogColumns` walks the registry holding the three to POTA.
 - **EVERY CONTEST STATES ITS EDIT QSO CONTEST SPECIFIC BOXES, AND THE BASE HAS
   NO ANSWER (issue 486 step 4, NY4I's reading (a), 2026-12-20).** Public
   virtual `ContestSpecificValues: TContestSpecificValues` (members

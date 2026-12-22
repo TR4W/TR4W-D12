@@ -909,6 +909,9 @@ uTestContestFileKind       in 'uTestContestFileKind.pas',
    (* ARRL 10 Meter's ITU region on screen: the log grid's REG column and
       blank number cell, and Edit QSO's Contest Specific region box. *)
    uTestITURegionDisplay in 'uTestITURegionDisplay.pas',
+   (* Issue 506: POTA's log grid shows both signal reports and the state
+      beside the parks -- the RST S, RST R and State columns. *)
+   uTestPOTALogColumns in 'uTestPOTALogColumns.pas',
    (* Issue 298: the SENT year is MY LICENSE YEAR, a setting of its own -- its
       reading, the three kinds, the station fact, the readers, the legacy move. *)
    uTestLicenseYearSetting in 'uTestLicenseYearSetting.pas',
@@ -1836,6 +1839,7 @@ begin
    RegisterSuite(TNetReceivedYearTests.Create('NetReceivedYear'));
    RegisterSuite(TReceivedYearDisplayTests.Create('ReceivedYearDisplay'));
    RegisterSuite(TITURegionDisplayTests.Create('ITURegionDisplay'));
+   RegisterSuite(TPOTALogColumnsTests.Create('POTALogColumns'));
    RegisterSuite(TLicenseYearSettingTests.Create('LicenseYearSetting'));
    RegisterSuite(TLicenseYearScopeTests.Create('LicenseYearScope'));
    RegisterSuite(TLogYearSentTests.Create('LogYearSent'));
