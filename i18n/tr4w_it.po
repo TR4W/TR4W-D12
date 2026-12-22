@@ -13994,3 +13994,14 @@ msgstr ""
 "Motivo: %1:s\n"
 "\n"
 "TR4W si avvierà con le impostazioni predefinite e il vecchio file delle impostazioni resta intatto."
+
+#: uappstrings.sprefssettingsnotsaved
+#, fuzzy
+msgid ""
+"Your settings were NOT saved.\n"
+"\n"
+"File: %0:s\n"
+"Folder: %1:s\n"
+"\n"
+"%2:s"
+msgstr ""

@@ -14966,3 +14966,14 @@ msgstr ""
 "原因：%1:s\n"
 "\n"
 "TR4W 将以默认设置启动，您的旧设置文件保持不变。"
+
+#: uappstrings.sprefssettingsnotsaved
+#, fuzzy
+msgid ""
+"Your settings were NOT saved.\n"
+"\n"
+"File: %0:s\n"
+"Folder: %1:s\n"
+"\n"
+"%2:s"
+msgstr ""

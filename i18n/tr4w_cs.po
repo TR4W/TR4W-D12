@@ -15657,3 +15657,14 @@ msgstr ""
 "Důvod: %1:s\n"
 "\n"
 "TR4W se spustí s výchozím nastavením a váš starý soubor s nastavením zůstane beze změny."
+
+#: uappstrings.sprefssettingsnotsaved
+#, fuzzy
+msgid ""
+"Your settings were NOT saved.\n"
+"\n"
+"File: %0:s\n"
+"Folder: %1:s\n"
+"\n"
+"%2:s"
+msgstr ""

@@ -15371,3 +15371,14 @@ msgid ""
 "\n"
 "TR4W will start with its defaults, and your old settings file is left untouched."
 msgstr ""
+
+#: uappstrings.sprefssettingsnotsaved
+#, fuzzy
+msgid ""
+"Your settings were NOT saved.\n"
+"\n"
+"File: %0:s\n"
+"Folder: %1:s\n"
+"\n"
+"%2:s"
+msgstr ""

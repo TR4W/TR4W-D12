@@ -15701,3 +15701,14 @@ msgstr ""
 "Motiv: %1:s\n"
 "\n"
 "TR4W va porni cu setările implicite, iar vechiul fișier de setări rămâne neschimbat."
+
+#: uappstrings.sprefssettingsnotsaved
+#, fuzzy
+msgid ""
+"Your settings were NOT saved.\n"
+"\n"
+"File: %0:s\n"
+"Folder: %1:s\n"
+"\n"
+"%2:s"
+msgstr ""
