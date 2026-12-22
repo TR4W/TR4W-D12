@@ -49,18 +49,21 @@ type
 implementation
 
 type
+   (* A class only because Application.OnException is a method pointer, and a
+     CLASS method so there is no instance to free while Application -- which
+     outlives this unit -- still points at it. uCrashLogLCL's reporter was
+     changed the same way for the same reason. *)
    TUnattendedExceptions = class
    public
-      procedure Note(Sender: TObject; E: Exception);
+      class procedure Note(Sender: TObject; E: Exception);
    end;
 
 var
-   GHandler: TUnattendedExceptions = nil;
    GCount: integer = 0;
    GLastClass: string = '';
    GLastIOCode: integer = 0;
 
-procedure TUnattendedExceptions.Note(Sender: TObject; E: Exception);
+class procedure TUnattendedExceptions.Note(Sender: TObject; E: Exception);
 begin
    Inc(GCount);
    GLastClass := E.ClassName;
@@ -85,11 +88,7 @@ end;
 
 procedure InstallUnattendedExceptionHandler;
 begin
-   if GHandler = nil then
-      begin
-      GHandler := TUnattendedExceptions.Create;
-      end;
-   Application.OnException := GHandler.Note;
+   Application.OnException := TUnattendedExceptions.Note;
 end;
 
 function UnexpectedEventExceptions: integer;
@@ -152,6 +151,4 @@ begin
    Test_AFailedWriteInAnEventHandlerIsRecordedNotShown;
 end;
 
-finalization
-   GHandler.Free;
 end.
