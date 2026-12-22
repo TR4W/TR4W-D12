@@ -155,11 +155,18 @@ and the "I am in" box is `uNewContest.RenderPrompt`.
   in `BuildRows` before the form scales. A contest asks for it with
   `AskParkListWhenInside` (`nitParkList`), never by name; the frame stands in
   for that row, `RowText` answers the comma list, and `ParkListShown` gives
-  its `ChosenParks`. `FitComment` is still the only routine that places rows:
-  the row after the list goes directly under it and is the parks' state
-  (issue 400: `AskParkStateWhenInside`, `nitParkState`; `uNewContest.
-  ShowParkState` makes it a list, a box or hidden as the parks change, and a
-  hidden one asks nothing), and the form's extra height is `FParksGrow`. Rules are
+  its `ChosenParks`. `FitComment` is still the only routine that places rows.
+  The parks' state row (issue 400: `AskParkStateWhenInside`, `nitParkState`;
+  `uNewContest.ShowParkState` makes it a list, a box or hidden as the parks
+  change, and a hidden one asks nothing) **stands IN the list, directly under
+  the chosen parks and above the search** (issue 501, 2026-12-22): the frame's
+  `pnlRowSlot` (alTop, 0 high, the frame never reads it) takes the row's
+  label, box and drop-down by reparenting (`TfrmNewContest.PutRowUnderParks`,
+  columns copied from a CATEGORY row, which never moves); `SyncRowSlot` makes
+  the slot one row high only while the row is shown and lays out again; the
+  row goes back to `pnlDetails` with the list (`ReleaseSlotRow`, from
+  `ClearRows`). `FitComment` and `FitFormToParks` skip it, `RowTop` answers it
+  in `pnlDetails`' terms, and the form's extra height is `FParksGrow`. Rules are
   `uPOTAParkChoice` (a leaf); the search is `uPOTAParks.TPOTAParkSearch`,
   about 11 ms over 106,000 parks, so it runs on every keystroke. **At start-up
   the dialog runs before the park list is read**, so the frame requests it and

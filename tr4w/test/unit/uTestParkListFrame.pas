@@ -320,14 +320,16 @@ begin
    end;
 end;
 
-(* THE ROW ISSUE 400 ADDS goes directly under the list, and the CATEGORY rows
-  after it, all inside the form. *)
+(* THE STATE ROW ISSUE 400 ADDS stands IN the list, directly under the chosen
+  parks and above the search (issue 501), and takes room there only while it
+  is shown. The CATEGORY rows come after the whole list, inside the form. *)
 procedure TParkListFrameTests.Test_TheNextRowIsUnderTheList;
 var
    form: TfrmNewContest;
    plain: integer;
    tall: integer;
    bottom: integer;
+   slot: TControl;
 begin
    BeginTest('Test_TheNextRowIsUnderTheList');
    LoadTestParks;
@@ -338,11 +340,24 @@ begin
          CheckTrue(False, 'the park list is up');
          Exit;
          end;
-      bottom := form.ParkListShown.Top + form.ParkListShown.Height;
+      slot := form.ParkListShown.pnlRowSlot;
+      CheckTrue(slot.Top >= form.ParkListShown.pnlParks.Top + form.ParkListShown.pnlParks.Height,
+                'the slot is under the chosen parks');
+      CheckTrue(slot.Top + slot.Height <= form.ParkListShown.lblAdd.Top,
+                'and above the search');
+
       form.EnableRow(2, 'NEXT');
-      CheckTrue(form.RowTop(2) >= bottom, 'the next row clears the list');
-      CheckTrue(form.RowTop(2) <= bottom + 20, 'and is directly under it');
-      CheckTrue(form.RowTop(4) >= form.RowTop(2) + 20, 'the categories clear that row');
+      CheckTrue(slot.Height > 0, 'a shown row has its room');
+      CheckEquals('NEXT', form.RowCaption(2), 'the row is the one shown');
+      bottom := form.ParkListShown.Top + form.ParkListShown.Height;
+      CheckTrue(form.RowTop(4) >= bottom, 'the categories clear the whole list');
+      CheckTrue(form.RowTop(4) <= bottom + 20, 'and are directly under it');
+
+      form.HideRow(2);
+      CheckEquals(0, slot.Height, 'a hidden row leaves no gap');
+      CheckTrue(form.RowTop(4) <= form.ParkListShown.Top + form.ParkListShown.Height + 20,
+                'and the categories follow the list up');
+      form.EnableRow(2, 'NEXT');
 
       tall := form.Height;
       form.chkIAmIn.Checked := False;

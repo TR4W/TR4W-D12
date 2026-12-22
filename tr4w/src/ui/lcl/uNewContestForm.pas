@@ -193,6 +193,10 @@ type
        box and label are hidden while it is up, never both shown. *)
     fraParks: TfraParkList;
     FParksRow: integer;
+    (* THE ROW STANDING IN THE LIST, under the chosen parks (issue 501), 0
+       for none. Its label and boxes are the slot's children while it is
+       there (PutRowUnderParks), and go back to pnlDetails with the list. *)
+    FSlotRow: integer;
     (* How much taller the form is for it -- a difference, like
        FFileGridGrow, so hiding the list gives the height back. *)
     FParksGrow: integer;
@@ -215,6 +219,8 @@ type
     procedure FitComment;
     procedure FitFormToParks(aLastRowBottom: integer);
     procedure ParksChanged(Sender: TObject);
+    procedure SyncRowSlot;
+    procedure ReleaseSlotRow;
 
     procedure ApplyMinimumSize;
     function  LatestRoomWidth: integer;
@@ -298,6 +304,11 @@ type
        ('US-1234,US-5678'; '' for none). RowText answers the comma separated
        value. The rows after it stand directly under it. *)
     procedure ShowRowParks(aRow: integer);
+    (* ROW aRow STANDS IN THE PARK LIST, directly under the chosen parks
+       (issue 501): the State you are in row, beside the note that asks for
+       it, rather than below the search and its matches. It takes room there
+       only while it is shown. Nothing without a park list. *)
+    procedure PutRowUnderParks(aRow: integer);
     (* The list while a row is showing one, else nil: the parks chosen
        (ChosenParks) for what depends on them. *)
     function  ParkListShown: TfraParkList;
@@ -388,6 +399,9 @@ const
      start 36 higher than they did. *)
   ROW_TOP    = 138;   // first dynamic row, below the comment panel
   ROW_HEIGHT = 30;
+  (* How far the row in the park list's slot sits below the chosen parks
+     (issue 501), 96 DPI. The slot stays ROW_HEIGHT high. *)
+  SLOT_ROW_INSET = 5;
   { THE LABEL COLUMN IS SIZED BY ITS LONGEST MEMBER, which is
     CATEGORY-TRANSMITTER. At 140 it fitted that label EXACTLY, so the text ran
     up against the left edge with nothing to spare and read as though it were
@@ -1389,7 +1403,18 @@ begin
          FRows[i].Choice.Top := rowTop;
          end;
 
-      if i = FParksRow then
+      if i = FSlotRow then
+         begin
+         (* In the list's slot: its own tops, and no row of the form's. Set
+           down from the list by SLOT_ROW_INSET, about the room left under
+           the box before "Add a park" (seen 2026-12-22: at 0 it sat 1-2 px
+           under the list and 15 px above the search). *)
+         FRows[i].Caption.Top := Scale96ToForm(SLOT_ROW_INSET + 3);
+         FRows[i].Field.Top := Scale96ToForm(SLOT_ROW_INSET);
+         FRows[i].Pick.Top := Scale96ToForm(SLOT_ROW_INSET);
+         shift := shift - Scale96ToForm(ROW_HEIGHT);
+         end
+      else if i = FParksRow then
          begin
          gap := Scale96ToForm(4);
          fraParks.Top := rowTop;
@@ -1436,6 +1461,11 @@ begin
          fraParks.Height := fraParks.Height - short;
          for i := FParksRow + 1 to High(FRows) do
             begin
+            if i = FSlotRow then
+               begin
+               (* It moves with the list it stands in. *)
+               Continue;
+               end;
             FRows[i].Caption.Top := FRows[i].Caption.Top - short;
             if Assigned(FRows[i].Field) then
                begin
@@ -1506,6 +1536,88 @@ begin
       begin
       fraParks.FocusSearch;
       end;
+end;
+
+procedure TfrmNewContest.PutRowUnderParks(aRow: integer);
+var
+   slot: TPanel;
+   model: TNewContestRow;
+begin
+   if (FParksRow = 0) or (FSlotRow <> 0) or
+      (aRow < Low(FRows)) or (aRow >= FIRST_CHOICE_ROW) or (aRow = FParksRow) then
+      begin
+      Exit;
+      end;
+
+   (* THE COLUMNS OF A CATEGORY ROW, which never moves: the label's right
+     edge and the box's left and right, measured from the list's left. *)
+   slot  := fraParks.pnlRowSlot;
+   model := FRows[FIRST_CHOICE_ROW];
+   FSlotRow := aRow;
+
+   FRows[aRow].Caption.Parent := slot;
+   FRows[aRow].Caption.SetBounds(0, Scale96ToForm(SLOT_ROW_INSET + 3),
+                                 Max(0, model.Caption.Left + model.Caption.Width - fraParks.Left),
+                                 FRows[aRow].Caption.Height);
+   FRows[aRow].Field.Parent := slot;
+   FRows[aRow].Field.SetBounds(model.Choice.Left - fraParks.Left, Scale96ToForm(SLOT_ROW_INSET),
+                               Min(model.Choice.Width,
+                                   fraParks.ClientWidth - (model.Choice.Left - fraParks.Left)),
+                               FRows[aRow].Field.Height);
+   FRows[aRow].Pick.Parent := slot;
+   FRows[aRow].Pick.SetBounds(FRows[aRow].Field.Left, Scale96ToForm(SLOT_ROW_INSET),
+                              FRows[aRow].Field.Width,
+                              FRows[aRow].Pick.Height);
+   SyncRowSlot;
+end;
+
+(* THE SLOT AS HIGH AS ITS ROW WHILE THE ROW IS SHOWN, and 0 while it is
+  hidden, so a park in one state leaves no gap under the list. Lays the
+  dialog out again only when that changes. *)
+procedure TfrmNewContest.SyncRowSlot;
+var
+   wanted: integer;
+begin
+   if FSlotRow = 0 then
+      begin
+      Exit;
+      end;
+   wanted := 0;
+   if FRows[FSlotRow].Caption.Visible then
+      begin
+      wanted := Scale96ToForm(ROW_HEIGHT);
+      end;
+   if fraParks.pnlRowSlot.Height <> wanted then
+      begin
+      fraParks.pnlRowSlot.Height := wanted;
+      FitComment;
+      end;
+end;
+
+(* THE ROW GOES BACK TO THE FORM, in a CATEGORY row's columns, when the list
+  goes; FitComment gives it its top. *)
+procedure TfrmNewContest.ReleaseSlotRow;
+var
+   model: TNewContestRow;
+   row: integer;
+begin
+   if FSlotRow = 0 then
+      begin
+      Exit;
+      end;
+   row := FSlotRow;
+   FSlotRow := 0;
+   model := FRows[FIRST_CHOICE_ROW];
+   FRows[row].Caption.Parent := pnlDetails;
+   FRows[row].Caption.SetBounds(model.Caption.Left, model.Caption.Top,
+                                model.Caption.Width, FRows[row].Caption.Height);
+   FRows[row].Field.Parent := pnlDetails;
+   FRows[row].Field.SetBounds(model.Choice.Left, model.Choice.Top,
+                              model.Choice.Width, FRows[row].Field.Height);
+   FRows[row].Pick.Parent := pnlDetails;
+   FRows[row].Pick.SetBounds(model.Choice.Left, model.Choice.Top,
+                             model.Choice.Width, FRows[row].Pick.Height);
+   fraParks.pnlRowSlot.Height := 0;
 end;
 
 (* A button insets its text from its own edges; measure against the inside. *)
@@ -1830,6 +1942,11 @@ begin
    if (aRow >= Low(FRows)) and (aRow <= High(FRows)) then
       begin
       Result := FRows[aRow].Caption.Top;
+      (* In pnlDetails' terms, wherever the row stands. *)
+      if aRow = FSlotRow then
+         begin
+         Result := Result + fraParks.Top + fraParks.pnlRowSlot.Top;
+         end;
       end;
 end;
 
@@ -1910,6 +2027,7 @@ begin
       FRows[i].Caption.Caption := '';
       FRows[i].Caption.Visible := False;
       end;
+   ReleaseSlotRow;
    if FParksRow > 0 then
       begin
       FParksRow := 0;            (* first: Clear must raise nothing for it *)
@@ -1927,6 +2045,10 @@ begin
       end;
    FRows[aRow].Caption.Caption := aCaption;
    FRows[aRow].Caption.Visible := True;
+   if aRow = FSlotRow then
+      begin
+      SyncRowSlot;
+      end;
    if Assigned(FRows[aRow].Field) then
       begin
       FRows[aRow].Field.Visible := True;
@@ -2008,6 +2130,10 @@ begin
    (* UTF8Encode: the LCL's strings are UTF-8, and the label is translated. *)
    FRows[aRow].Caption.Caption := UTF8Encode(aCaption);
    FRows[aRow].Caption.Visible := True;
+   if aRow = FSlotRow then
+      begin
+      SyncRowSlot;
+      end;
    (* SHOWING FIRST: a form that is not on screen cannot take focus, and
       the LCL raises rather than ignoring it. *)
    if Showing and (not FKeepFocus) and FRows[aRow].Pick.CanFocus then
@@ -2031,6 +2157,10 @@ begin
    FRows[aRow].Field.Visible := True;
    FRows[aRow].Caption.Caption := UTF8Encode(aCaption);
    FRows[aRow].Caption.Visible := True;
+   if aRow = FSlotRow then
+      begin
+      SyncRowSlot;
+      end;
    if Showing and (not FKeepFocus) and FRows[aRow].Field.CanFocus then
       begin
       FRows[aRow].Field.SetFocus;
@@ -2046,6 +2176,10 @@ begin
    ShowRowEntry(aRow, '');
    FRows[aRow].Field.Visible := False;
    FRows[aRow].Caption.Visible := False;
+   if aRow = FSlotRow then
+      begin
+      SyncRowSlot;
+      end;
 end;
 
 procedure TfrmNewContest.SetRowText(aRow: integer; const aText: string);

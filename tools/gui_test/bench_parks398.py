@@ -548,9 +548,12 @@ def phase_nolist(job, app):
       expect(len(seen["chosen"]) == 1 and seen["chosen"][0].startswith("US-1234"), "Chosen: " + repr(seen["chosen"]))
       # With no list the park's state is unknown, so it is typed (issue 400).
       expect(not seen["ok_enabled"], "OK is enabled with no state given")
-      bottom = job.frame.matches().rectangle().bottom
+      # Issue 501: the state row stands between the chosen parks and the Add line.
+      top = job.frame.chosen().rectangle().bottom
+      bottom = job.frame.button("Add").rectangle().top
       boxes = [c for c in job.startup.descendants(class_name="Edit") if c.is_visible()
-         and c.parent().class_name() != "LCLComboBox" and c.rectangle().top >= bottom]
+         and c.parent().class_name() != "LCLComboBox"
+         and c.rectangle().top >= top and c.rectangle().bottom <= bottom]
       expect(len(boxes) == 1, "The state box is not unique: " + str(len(boxes)))
       boxes[0].click_input()
       job.journal.perform("type the state", lambda: boxes[0].type_keys("CO"))

@@ -1,5 +1,12 @@
 # Bench queue — what is waiting for a real run
 
+## Added 2026-12-22 -- POTA: THE STATE ROW STANDS UNDER THE PARKS (issue 501; lcl-ui)
+
+- [ ] **New Contest, POTA, Activator, US-4562 (CA, OR, WA)**: "State you are in" is directly under the chosen parks, beside the note asking for it, and above "Add a park"; its label and box line up with the CATEGORY rows.
+- [ ] **Remove it and add US-1234 (FL alone)**: the row shows FL. With no park the row is gone and leaves no gap.
+- [ ] **Tab** from the chosen parks goes to the state row, then to the search box.
+- [ ] **On Linux and macOS** (gtk2, Cocoa): the same, since the row is moved into the list at run time.
+
 ## Added 2026-12-22 -- POTA: THE LOG'S FILE NAME CARRIES THE PARKS (issue 503; log-database, contest-factory)
 
 - [ ] **New Contest, POTA, Activator, parks US-3791 and US-1880**: the log is `POTA <UTC date> US-3791_US-1880 <call>.db`.

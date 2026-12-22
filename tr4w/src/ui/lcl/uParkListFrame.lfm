@@ -59,6 +59,17 @@ object fraParkList: TfraParkList
       OnClick = btnRemoveClick
     end
   end
+  object pnlRowSlot: TPanel
+    Left = 0
+    Height = 0
+    Top = 75
+    Width = 348
+    Align = alTop
+    BevelOuter = bvNone
+    ClientHeight = 0
+    ClientWidth = 348
+    TabOrder = 1
+  end
   object lblAdd: TLabel
     Left = 0
     Height = 15
@@ -79,7 +90,7 @@ object fraParkList: TfraParkList
     BorderSpacing.Top = 2
     ClientHeight = 28
     ClientWidth = 348
-    TabOrder = 1
+    TabOrder = 2
     object edtPark: TEdit
       AnchorSideLeft.Control = pnlAdd
       AnchorSideTop.Control = btnAdd
@@ -120,7 +131,7 @@ object fraParkList: TfraParkList
     BorderSpacing.Top = 2
     BorderSpacing.Bottom = 2
     ItemHeight = 0
-    TabOrder = 2
+    TabOrder = 3
     OnDblClick = lstMatchesDblClick
     OnKeyDown = lstMatchesKeyDown
   end
@@ -133,7 +144,7 @@ object fraParkList: TfraParkList
     BevelOuter = bvNone
     ClientHeight = 48
     ClientWidth = 348
-    TabOrder = 3
+    TabOrder = 4
     object lblStatus: TLabel
       Left = 0
       Height = 48

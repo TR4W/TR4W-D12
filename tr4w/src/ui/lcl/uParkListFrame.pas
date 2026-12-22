@@ -57,6 +57,11 @@ type
       pnlParks: TPanel;
       lstParks: TListBox;
       btnRemove: TButton;
+      (* A ROW OF THE OWNER'S, DIRECTLY UNDER THE CHOSEN PARKS (issue 501).
+        Empty and 0 high unless the owner puts one in it: New Contest puts
+        the State you are in row there, beside the note that asks for it.
+        The frame neither knows nor reads what is in it. *)
+      pnlRowSlot: TPanel;
       lblAdd: TLabel;
       pnlAdd: TPanel;
       edtPark: TEdit;
@@ -624,8 +629,9 @@ begin
                            Max(Scale96ToFont(28), Max(buttonHigh, boxHigh)));
    pnlStatus.Height := STATUS_ROWS * line + Scale96ToFont(2);
 
+   (* pnlRowSlot is 0 high unless the owner has put a row in it. *)
    Result := 2 * line
-             + pnlParks.Height + pnlAdd.Height + pnlStatus.Height
+             + pnlParks.Height + pnlRowSlot.Height + pnlAdd.Height + pnlStatus.Height
              + aMatchRows * (line + Scale96ToFont(2)) + frame
              (* The spacing between the parts, as the .lfm has it. *)
              + Scale96ToFont(14);

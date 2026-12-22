@@ -464,6 +464,9 @@ begin
    ParkStatePrompt := aPrompt.Text;
    ParkStateLabel := aPrompt.RowLabel;
    ParkStateAsked := '';
+   (* DIRECTLY UNDER THE CHOSEN PARKS, beside the note that asks for it
+     (issue 501), not below the search and its matches. *)
+   frmNewContest.PutRowUnderParks(ParkStateRow);
    ShowParkState;
 end;
 
