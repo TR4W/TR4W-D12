@@ -1391,7 +1391,12 @@ Every other agent — each owns a window. `i18n` on any caption.
   hidden until shown) is a TWindows[] row in the TOP band: row 6, columns
   0..23, under the totals grid and left of CONTEST TIME LEFT (columns
   24..31). That strip was the only free run of cells long enough for the
-  text; the bottom band's free cells are 1 and 4 wide.
+  text; the bottom band's free cells are 1 and 4 wide. **Its right edge is
+  NOT its 24th cell**: `uMainLayout.ElementRect` ends it at
+  `TotalsGridRight` (the All column's right edge, NY4I), because no whole
+  number of cells matches the grid's `Round(ws * 2.5)` pitch. The
+  generator writes the `.lfm` width from its twin (`totals_grid_right`),
+  and `uTestMainLayout`'s e2 oracle (`OldWindowRect`) states it too.
 - `MainUnit.SetUpParkReminder`, at the end of `RestoreToolWindows` beside
   `SetUpContestTimeLeft`, shows it with `uAppStrings.SParkRepeatReminder`
   where `ContestIdentity(Contest).OffersParkTools` (the answer that hides

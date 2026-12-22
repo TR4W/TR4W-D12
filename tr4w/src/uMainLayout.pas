@@ -277,6 +277,12 @@ function TotalsLabelWidth(const aWS: integer): integer;
 procedure TotalsColumnGeometry(const aWS, aColumn: integer;
                               out aLeft, aWidth: integer);
 
+(* THE TOTALS GRID'S RIGHT EDGE in the top band: the All column's right edge,
+  from TotalsColumnGeometry. POTA's Ctrl-T reminder (issue 507), in the row
+  under the grid, ends here too (ElementRect), because a whole number of cells
+  ends a little past the All column at every scale. *)
+function TotalsGridRight(const aWS: integer): integer;
+
 (* THE NEED STRIPS, in the needs block: each row's label starts at the
   block's left edge and the band cells follow, one 2 * ws pitch each. *)
 function NeedCellPitch(const aWS: integer): integer;
@@ -491,6 +497,17 @@ begin
    Result := Bounds(column * aWS, row * aWS,
                     TWindows[aElement].mweiWidth * aWS,
                     TWindows[aElement].mweiHeight * aWS);
+
+   (* POTA'S Ctrl-T REMINDER ENDS WHERE THE TOTALS GRID ABOVE IT ENDS (NY4I,
+     issue 507 follow-up). Its TWindows[] row is 24 cells, which ends past the
+     All column (408 against 388 px at ws 17); no whole number of cells
+     matches the grid's Round(ws * 2.5) pitch at every scale, so the right
+     edge is the grid's own. tools/gen_main_elements.py writes the .lfm width
+     from the same geometry. *)
+   if aElement = mweParkReminder then
+      begin
+      Result.Right := TotalsGridRight(aWS);
+      end;
 end;
 
 function BandOrigin(const aBand: TMainBand;
@@ -671,6 +688,14 @@ begin
          aWidth := TotalsColumnPitch(aWS);
          end;
       end;
+end;
+
+function TotalsGridRight(const aWS: integer): integer;
+var
+   left, width: integer;
+begin
+   TotalsColumnGeometry(aWS, TOTALS_COLUMNS - 1, left, width);
+   Result := left + width;
 end;
 
 function NeedCellPitch(const aWS: integer): integer;

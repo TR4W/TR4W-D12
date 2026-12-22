@@ -173,6 +173,15 @@ begin
                     TWindows[aElement].mweiY * aWS + TWindows[aElement].mweB * aLogHeight,
                     TWindows[aElement].mweiWidth * aWS,
                     TWindows[aElement].mweiHeight * aWS);
+   (* POTA'S Ctrl-T REMINDER (issue 507) was never in the e2 layout; it ends
+     where the totals grid above it ends, written out here as the grid's
+     arithmetic: the label column (5 ws), six band columns of Round(2.5 ws)
+     and the All column (3 ws). Test_TheParkReminderHasCellsOfItsOwn also
+     measures it against the All column's panel. *)
+   if aElement = mweParkReminder then
+      begin
+      Result.Right := 5 * aWS + 6 * Round(aWS * 2.5) + 3 * aWS;
+      end;
 end;
 
 function Shifted(const aRect: TRect; const aBy: TPoint): TRect;
@@ -1971,10 +1980,11 @@ begin
 end;
 
 (* THE POTA Ctrl-T REMINDER (issue 507) HAS CELLS NOBODY ELSE USES: row 6 of
-  the top band, columns 0..23, under the totals grid and left of CONTEST TIME
-  LEFT. On the SHOWN window at ws 13, 17 and 27: shown with its caption in
-  POTA and hidden with none in another contest; inside the top band where
-  uMainLayout puts it; overlapping no other control in any band, shown or
+  the top band, from column 0 to the totals grid's right edge, under the grid
+  and left of CONTEST TIME LEFT. On the SHOWN window at ws 13, 17 and 27:
+  shown with its caption in POTA and hidden with none in another contest;
+  inside the top band where uMainLayout puts it; ending exactly where the
+  All column ends; overlapping no other control in any band, shown or
   hidden (a hidden one may be shown later: CONTEST TIME LEFT, the tour row);
   and its caption fits the cell. The measured rectangle and font are printed,
   because how readable the text is at ws 13 is a judgement for the screen. *)
@@ -1987,6 +1997,7 @@ var
    reminder: TElementPanel;
    k, i, scale, needed: integer;
    c: TControl;
+   allColumn: TControl;
    r: TRect;
 begin
    BeginTest('MainLayout: the POTA Ctrl-T reminder shows only in POTA, in cells of its own, ' +
@@ -2041,6 +2052,21 @@ begin
                            BoundsText(ElementRect(mweParkReminder, scale))]));
          CheckTrue(reminder.BoundsRect.Bottom <= TR4WMainForm.pnlTopBand.ClientHeight,
                    Format('ws %d: the reminder ends inside the top band', [scale]));
+
+         (* ITS RIGHT EDGE IS THE TOTALS GRID'S (NY4I, issue 507 follow-up):
+           measured against the All column's own panel, in the same band. *)
+         allColumn := ControlNamed('pnlTotalCell_7_3');
+         CheckTrue(allColumn <> nil, 'the totals grid has its All column');
+         if allColumn <> nil then
+            begin
+            CheckTrue(allColumn.Parent = reminder.Parent,
+                      Format('ws %d: the All column and the reminder share a band', [scale]));
+            CheckEquals(allColumn.BoundsRect.Right, reminder.BoundsRect.Right,
+                        Format('ws %d: the reminder ends where the All column ends', [scale]));
+            WriteLn('  [MainLayout] ws ', scale, ': park reminder right edge ',
+                    reminder.BoundsRect.Right, ', totals grid right edge ',
+                    allColumn.BoundsRect.Right);
+            end;
 
          r := FormRect(reminder);
          for i := 0 to TR4WMainForm.ComponentCount - 1 do

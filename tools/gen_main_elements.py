@@ -391,6 +391,29 @@ NEED_BANDS = ['160', '80', '40', '20', '15', '10']
 LABEL_EXTRA = 0
 
 
+def totals_cell_geometry(c):
+   """(left, width) of totals column c, in the top band.
+
+   THE BAND COLUMNS START AFTER THE LABEL COLUMN, not one pixel inside it.
+   Column 0 is WS * 5 to line up with the clock panels above it (TWindows[]
+   gives those 5 units), while the pitch is round(WS * 2.5) = 42 -- so the old
+   (c + 1) * colw put column 1 at 84 against a label column ending at 85.
+   uMainLayout.TotalsColumnGeometry is the runtime twin of this and carries
+   the full note.
+   """
+   colw = round(WS * 2.5)
+   label_w = WS * 5
+   if c == 0:
+      return 0, label_w
+   return label_w + (c - 1) * colw, (round(WS * 3) if c == TOT_COLS - 1 else colw)
+
+
+def totals_grid_right():
+   """The All column's right edge: uMainLayout.TotalsGridRight's twin."""
+   left, width = totals_cell_geometry(TOT_COLS - 1)
+   return left + width
+
+
 def totals_panels():
    """The score totals grid, from CreateTotalWindows' own arithmetic.
 
@@ -398,20 +421,8 @@ def totals_panels():
    columns between them.  The header row sits above the cells and is what
    carries the current-band highlight.
    """
-   colw = round(WS * 2.5)
-   label_w = WS * 5
    out = []
-
-   def cell_geometry(c):
-      # THE BAND COLUMNS START AFTER THE LABEL COLUMN, not one pixel inside
-      # it.  Column 0 is WS * 5 to line up with the clock panels above it
-      # (TWindows[] gives those 5 units), while the pitch is round(WS * 2.5)
-      # = 42 -- so the old (c + 1) * colw put column 1 at 84 against a label
-      # column ending at 85.  uMainLayout.TotalsColumnGeometry is the runtime
-      # twin of this and carries the full note.
-      if c == 0:
-         return 0, label_w
-      return label_w + (c - 1) * colw, (round(WS * 3) if c == 7 else colw)
+   cell_geometry = totals_cell_geometry
 
    for c in range(TOT_COLS):
       left, width = cell_geometry(c)
@@ -484,8 +495,15 @@ def element_panels():
       else:
          where = TOP_BAND
 
+      width = int(w) * WS
+      # POTA'S Ctrl-T REMINDER ENDS WITH THE TOTALS GRID ABOVE IT (issue 507
+      # follow-up), as uMainLayout.ElementRect places it: its 24 cells end
+      # past the All column.
+      if element == 'mweParkReminder':
+         width = totals_grid_right() - column * WS
+
       out.append((where, panel(component_name(element), column * WS, row * WS,
-                               int(w) * WS, int(h) * WS, caption=text,
+                               width, int(h) * WS, caption=text,
                                sunken=sunken,
                                alignment=('taCenter' if centre else 'taLeftJustify'),
                                enabled=enabled, visible=visible)))

@@ -1063,7 +1063,7 @@ object TR4WMainForm: TTR4WMainForm
       Left = 0
       Height = 17
       Top = 102
-      Width = 408
+      Width = 388
       Alignment = taCenter
       AutoSize = False
       BevelOuter = bvNone
