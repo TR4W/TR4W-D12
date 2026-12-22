@@ -2153,6 +2153,10 @@ resourcestring
      list longer than a record holds, typed there or in the exchange. *)
    SEditQSOParksWorked          = 'Parks worked';
    SReceivedParksTooMany        = 'Too many parks for one contact.';
+   (* "Repeat POTA Parks (2nd Op)", Ctrl-T -- issue 505. *)
+   SRepeatParksNone             = 'The last contact logged was not at a park: no parks to repeat.';
+   (* %s is the parks put in the exchange box, 'US-0663 US-1234'. *)
+   SRepeatParksFilled           = '2nd op: type the call and the report, then Enter - %s';
    (* EDIT QSO -- WHAT THE WORKED STATION SENT OF ITS CLUB (issue 486). The
      MEMBER NUMBER IT SENT: the box was captioned "Ten Ten Number", and a
      Ten-Ten number is one club's member number among several (CWops, FOC,

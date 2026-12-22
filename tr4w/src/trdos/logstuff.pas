@@ -6031,7 +6031,6 @@ var
   RSTFound   : Boolean;   // True once we have consumed the RST token
   report     : smallInt;  // A numeric token's reading as a report (ReadRSTWord)
   AllParks   : string;    // Comma-separated list of all parks
-  Repeated   : string;    // What "Repeat POTA Parks (2nd Op)" will put back
 begin
   // POTA is free-form -- any exchange (including empty) is valid. Always True,
   // except for more parks than a record holds.
@@ -6202,17 +6201,8 @@ begin
         Result := False;
         Exit;
         end;
-     // Store the exchange (RST + all parks) so "Repeat POTA Parks (2nd Op)" can
-     // re-fill it for a second operator at the same station. Spelled out in
-     // full, unless that is longer than the box takes ('1234 1235 ...' typed
-     // short): then as it was typed, which did fit.
-     Repeated := IntToStr(RXData.RSTSent) + ' ' +
-                 UnicodeStringReplace(ReceivedParkList(RXData), ',', ' ', [rfReplaceAll]);
-     if Length(Repeated) > ExchangeContest.ExchangeEntryMaxLength then
-        begin
-        Repeated := string(Exchange);
-        end;
-     SetLastPOTAExchange(Repeated);
+     (* What "Repeat POTA Parks (2nd Op)" puts back is set when the contact
+       is LOGGED, not here (issue 505): see uPOTAParks.SetLastLoggedParks. *)
      end;
 end;
 

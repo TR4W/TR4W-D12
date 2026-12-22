@@ -86,6 +86,12 @@ function AddReceivedParksOf(var aInto: ContestExchange;
   (uPOTAReference.NormalizePOTAReference). '' when any piece is not a park. *)
 function TypedParksAsList(const aText: string; const aMyPark: string): string;
 
+(* WHAT "REPEAT POTA PARKS (2ND OP)" PUTS BACK -- issue 505: the parks of a
+  logged contact as the exchange box takes them, 'US-0663 US-1234', with
+  their locations. No report: operators at one park give different reports,
+  and the operator types it. '' when the contact was at no park. *)
+function RepeatedParksText(const aQso: ContestExchange): string;
+
 implementation
 
 uses
@@ -118,6 +124,11 @@ end;
 function ReceivedParkList(const aQso: ContestExchange): string;
 begin
    Result := NormalizedPOTAReferenceList(string(ReceivedQTHText(aQso)));
+end;
+
+function RepeatedParksText(const aQso: ContestExchange): string;
+begin
+   Result := UnicodeStringReplace(ReceivedParkList(aQso), ',', ' ', [rfReplaceAll]);
 end;
 
 function SetReceivedParks(var aQso: ContestExchange; const aList: string): boolean;

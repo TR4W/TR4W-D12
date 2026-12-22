@@ -15757,3 +15757,13 @@ msgstr ""
 #, fuzzy
 msgid "%s is in %s, not %s. Remove the park or correct the state you are in."
 msgstr ""
+
+#: uappstrings.srepeatparksnone
+#, fuzzy
+msgid "The last contact logged was not at a park: no parks to repeat."
+msgstr ""
+
+#: uappstrings.srepeatparksfilled
+#, fuzzy
+msgid "2nd op: type the call and the report, then Enter - %s"
+msgstr ""

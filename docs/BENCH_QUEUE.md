@@ -65,7 +65,7 @@ A station in several parks was a row per park. It is one row, one QSO and one po
 - [ ] **A two-fer**: `59 US-1234 US-3432`, Enter. ONE line in the log, QTH column showing both parks; the QSO count goes up by one.
 - [ ] **A long list**: the exchange box takes a report and ten parks (it stopped at 35 characters).
 - [ ] **Edit QSO**: Parks worked, under Contest specific, holds both parks and the QTH box is empty and grey. Take one out and save; the line shows one. Clear the box: the QTH box can be typed in again. `US-12` is refused in words.
-- [ ] **Repeat POTA Parks (2nd Op)** fills in the report and every park for the next call.
+- [ ] **Repeat POTA Parks (2nd Op)**, Ctrl-T, fills in every park of the last contact LOGGED, and no report: type the second operator's call and report (the report may go before or after the parks). After a contact at no park it fills nothing and says so (issue 505: it repeated an older contact's park).
 - [ ] **ADIF export** of a log that also has contacts from 5.1.23 or earlier: one record for each contact, `POTA_REF` the comma list.
 - [ ] **Two networked stations, one of them 5.1.23 or earlier**: the older one holds ten characters of a QTH. Do not edit a two-fer there: what it sends back may be one park.
 

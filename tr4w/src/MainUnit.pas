@@ -9507,26 +9507,26 @@ begin
 end;
 
 procedure HandleRepeatPOTAParks;
-// Called from the "Repeat POTA Parks (2nd Op)" Commands menu item.
-// Pre-fills the exchange with the parks from the last logged POTA contact so
-// the operator only needs to type the new callsign and press Enter.
-// The call window is left blank — the operator types the second op's call.
+(* "Repeat POTA Parks (2nd Op)", Ctrl-T: the exchange box gets the parks of
+  the LAST CONTACT LOGGED, for a second operator at the same park; the call
+  box is left for that operator's call. Parks only: the operator types the
+  report. After a contact at no park there is nothing to repeat (issue 505:
+  it used to repeat an older contact's parks). *)
 var
-  ExchStr : string;
+  parks : string;
 begin
-  ExchStr := GetLastPOTAExchange;
-  if ExchStr = '' then
+  parks := GetLastLoggedParks;
+  if parks = '' then
      begin
-     QuickDisplay(TC_NOPOTAPARKSLOGGEDYETSESSION);
+     QuickDisplay(SRepeatParksNone);
      Exit;
      end;
 
-  // Pre-fill exchange window; leave call window empty for the new callsign.
-  ExchangeWindowString := ExchStr;
-  SetEntryText(TR4WExchangeEdit, string(ExchStr));
+  ExchangeWindowString := parks;
+  SetEntryText(TR4WExchangeEdit, parks);
 
   tCallWindowSetFocus;
-  QuickDisplay('2nd op: type callsign, verify exchange, then Enter - ' + ExchStr);
+  QuickDisplay(UnicodeFormat(SRepeatParksFilled, [parks]));
 end;
 
 procedure UpdateWindows;

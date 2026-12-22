@@ -175,12 +175,14 @@ procedure LoadPOTAParksAsync(const aOnParsed: TPOTAParksParsedEvent);
 // ours (pointer audit 5.6, 2026-11-05).
 procedure ApplyLoadedParks(aParks: TStringList);
 
-// Store / retrieve the full exchange string (RST + all parks) from the most
-// recently logged POTA contact.  Used by "Repeat POTA Parks (2nd Op)" to
-// re-fill the exchange for a second operator at the same station.
-// Example stored value: "57 US-0663 US-1234"
-procedure SetLastPOTAExchange(const AExchange: string);
-function GetLastPOTAExchange: string;
+(* THE PARKS OF THE LAST CONTACT LOGGED, as "Repeat POTA Parks (2nd Op)"
+  puts them back: 'US-0663 US-1234', or '' when that contact was at no park
+  (issue 505). Set only when a contact is LOGGED (logsubs2.tAddQSOsToLog,
+  from uReceivedParks.RepeatedParksText): it was set while an exchange was
+  parsed, and only when it held a park, so a contact at no park left an
+  older contact's parks to be repeated. *)
+procedure SetLastLoggedParks(const aParks: string);
+function GetLastLoggedParks: string;
 
 implementation
 
@@ -202,10 +204,8 @@ var
    FDownloading: Boolean = False;
    FDownloadFailed: Boolean = False;
 
-   // Full exchange string (RST + all parks) from the most recently logged
-   // POTA contact.  Used by "Repeat POTA Parks (2nd Op)" to pre-fill the
-   // exchange window for a second operator at the same station.
-   FLastPOTAExchange : string = '';
+   (* See SetLastLoggedParks. *)
+   FLastLoggedParks : string = '';
 
 // ---------------------------------------------------------------------------
 // Internal helpers
@@ -671,14 +671,14 @@ begin
    LoadPOTAParks(POTAParksFilePath);
 end;
 
-procedure SetLastPOTAExchange(const AExchange: string);
+procedure SetLastLoggedParks(const aParks: string);
 begin
-   FLastPOTAExchange := AExchange;
+   FLastLoggedParks := aParks;
 end;
 
-function GetLastPOTAExchange: string;
+function GetLastLoggedParks: string;
 begin
-   Result := FLastPOTAExchange;
+   Result := FLastLoggedParks;
 end;
 
 // ---------------------------------------------------------------------------
