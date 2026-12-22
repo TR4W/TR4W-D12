@@ -162,12 +162,28 @@ other.
   existing name and rolls back on failure. **The destination folder is never
   created** (an unmounted `/Volumes` share is a local folder). Retries every
   60 s on its own clock; reports are TRANSITIONS (reachable / failed /
-  recovered), marshalled by `QueueAsyncCall`. `Shutdown` is bounded
-  (`BACKUP_COPY_SHUTDOWN_MS`); on False the copier is not freed.
+  recovered), marshalled by `QueueAsyncCall` -- a repeat failure is silent,
+  in the log too. `Shutdown` is bounded (`BACKUP_COPY_SHUTDOWN_MS`); on False
+  the copier is not freed.
+- **ASKED AGAIN, IT ANSWERS (issue 311, 2026-12-22).** `SetDestination`
+  ignores the same folder, so `TBackupCopier.Recheck` forgets the state and
+  probes again, reporting reachable or the failure either way. Preferences
+  calls it (`BackupCopyRecheck`) on every save with the destination
+  UNCHANGED; a changed one is probed by the change, once. The probe is one
+  routine, `ProbeBackupFolder` (write, rename, delete), shared with the
+  Tools > Verification check "Backup destination can be written"
+  (`CheckBackupFolder`, registered in `uBackupCopyService`). That check runs
+  it SYNCHRONOUSLY on the main thread while the dialog waits: a hung share
+  holds the dialog until Windows gives up. No destination is a pass.
 - **What the operator sees (2026-10-25).** With a destination, `BackupLogNow`
   says "Log backed up; copying to <FOLDER> ..." -- the destination, not the
   local file; NY4I read the local name as "the destination was ignored" when
-  the copy had worked. Every arriving generation (`bceCopied`) then shows
+  the copy had worked. **EXCEPT WHEN THE DESTINATION IS ALREADY FAILING**
+  (issue 311, 2026-12-22): then no transition follows, so "copying" never got
+  an outcome. It says "Log backed up on this computer. Backup to <FOLDER>
+  FAILED: <reason>. Will retry." instead (`TBackupCopier.FailingWith` ->
+  `BackupCopyFailingText` -> `BackupDoneText`'s last parameter); the copy
+  stays queued and goes out on recovery. Every arriving generation (`bceCopied`) then shows
   "Backup copied to <file>", no beep, and is an INFO line. Both texts are
   `uBackupCopyService.BackupDoneText` / `BackupCopyNotice`, pure and pinned in
   `uTestBackupCopier` (`TBackupCopyNoticeTests`). `BackupCopySubmit` now
