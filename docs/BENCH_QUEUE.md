@@ -1,5 +1,13 @@
 # Bench queue — what is waiting for a real run
 
+## Added 2026-12-22 -- MAC: THE BACKUP SNAPSHOT IS FLUSHED BEFORE IT IS PUBLISHED (issue 504; log-database)
+
+The full steps are in issue 504's description. The macOS build passes and the app links; this is the run.
+
+- [ ] **Throwaway log, a few QSOs, then File > Backup Log**: the backup succeeds and `tr4w.log` shows exactly one `[Flush]` line. `F_FULLFSYNC: written files reach the drive's storage` is expected on the internal disk.
+- [ ] **The backup file** opens in TR4W, or `PRAGMA integrity_check` answers `ok`.
+- [ ] **Optional: a FAT USB key or an SMB share as the backup folder**: the backup still succeeds. The line may be `F_FULLFSYNC refused (errno N): fell back to fsync`, a Warn.
+
 ## Added 2026-12-21 -- POTA: THE STATE YOU ARE IN, AND THE PARK COLUMN (issue 400; contest-factory, file-formats, lcl-ui)
 
 - [ ] **New Contest, POTA, Activator, US-4562**: "State you are in" offers CA, OR and WA, and OK waits. Add a California park: CA is filled in. Take both out and add a park in one state: it is filled in.
