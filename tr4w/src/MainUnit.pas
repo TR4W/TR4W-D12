@@ -842,6 +842,8 @@ procedure tClearDupeInfoCall;
 procedure tCleareCallWindow(const aReason: string = '');
 procedure tCleareExchangeWindow;
 procedure tSetExchWindInitExchangeEntry;
+(* A CLICKED SPOT'S PARKS IN THE EXCHANGE -- issue 500. See the body. *)
+procedure tSetExchWindSpotParks(const aCall, aComment: string; aCommentMayBeCut: boolean);
 procedure HandleRepeatPOTAParks;
 //function AddCallsignAndExchangeToInitialExchangesList(Call: CallString; InitialExchangeString: CallString): boolean;
 //function FindStringInInitCallsignListBox(s: CallString; var Index: integer): boolean;
@@ -9442,6 +9444,54 @@ begin
   (* A DISCARD ends a refusal that is still showing (uEntryStatus). *)
   RefreshEntryStatus;
 
+end;
+
+(* ISSUE 500: A CLICKED SPOT WHOSE COMMENT NAMES PARKS PUTS THEM IN THE
+  EXCHANGE, as the POTA exchange is typed ('US-0663 US-1234', an n-fer).
+  Called by uBandmap.TuneRadioToSpot after the spot's call went in.
+
+  ONLY FOR A CONTEST THAT RECORDS THE PARKS A STATION IS IN -- it states that
+  as csvParks in ContestSpecificValues (POTA). Any other contest is untouched.
+  A contest with no class is no contest, as uEditQSO treats it: asked
+  directly, its plain TContestBase identity would RAISE (the base states
+  nothing), on every spot click.
+
+  THE SPOT WINS OVER CALL HISTORY (NY4I, 2026-12-21): activators work several
+  parks in a day, so history says where the station was and the spot says
+  where it is now. The click has just cleared the exchange, and every
+  call-history fill in search and pounce waits for an empty exchange, so what
+  is put here stands. A comment with no park changes nothing.
+
+  aComment is the spot's notes; aCommentMayBeCut says they filled the 32
+  characters TSpotRecord keeps, so a last reference may be cut short, and
+  POTAParksInComment leaves it out. *)
+procedure tSetExchWindSpotParks(const aCall, aComment: string; aCommentMayBeCut: boolean);
+var
+  parks: TPOTAParkArray;
+  text: string;
+  i: integer;
+begin
+  if (ContestClassFor(Contest) = nil) or
+     (not ContestShowsSpecificValue(ContestIdentity(Contest), csvParks)) then
+     begin
+     Exit;
+     end;
+  parks := POTAParksInComment(aComment, aCommentMayBeCut);
+  if Length(parks) = 0 then
+     begin
+     Exit;
+     end;
+  text := '';
+  for i := 0 to High(parks) do
+     begin
+     if text <> '' then
+        begin
+        text := text + ' ';
+        end;
+     text := text + parks[i];
+     end;
+  logger.Debug('[Spot] %s: the exchange takes the spot''s parks %s', [aCall, text]);
+  SetEntryText(TR4WExchangeEdit, text);
 end;
 
 procedure tSetExchWindInitExchangeEntry;

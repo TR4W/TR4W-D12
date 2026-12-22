@@ -64,6 +64,8 @@ type
       procedure Test_AnActivationFromSeveralParks;
       procedure Test_TheStateOfAnActivation;
       procedure Test_AParkNotInTheStateIsRefused;
+      procedure Test_ParksInASpotComment;
+      procedure Test_OnlyPOTARecordsTheParksAStationIsIn;
       procedure Test_POTAPrefixDXCC;
       procedure Test_TheBaseExchangeBlockIsTheSRXString;
       procedure Test_POTAImportsAParkOrAState;
@@ -714,6 +716,84 @@ begin
    CheckEquals('', ParkStateConflict('', 'GA'), 'no park');
 end;
 
+(* ISSUE 500: A CLICKED SPOT'S COMMENT NAMES THE PARKS, and the exchange takes
+  them. The words that count, their order, and a reference cut short by the
+  32 characters the spot keeps. *)
+procedure TContestPOTATests.Test_ParksInASpotComment;
+
+   function Parks(const aComment: string; aMayBeCut: boolean = False): string;
+   var
+      found: TPOTAParkArray;
+      i: integer;
+   begin
+      found := POTAParksInComment(aComment, aMayBeCut);
+      Result := '';
+      for i := 0 to High(found) do
+         begin
+         if Result <> '' then
+            begin
+            Result := Result + ' ';
+            end;
+         Result := Result + found[i];
+         end;
+   end;
+
+begin
+   BeginTest('Test_ParksInASpotComment');
+   CheckEquals('', Parks(''), 'no comment');
+   CheckEquals('', Parks('<FT8> CQ POTA'), 'a comment with no park');
+   CheckEquals('US-3014', Parks('<FT8> US-3014 Garner State P'), 'NY4I''s example');
+   CheckEquals('US-0663 US-1234', Parks('US-0663 US-1234 2fer'), 'an n-fer, in order');
+   CheckEquals('US-0663 US-1234', Parks('US-0663,US-1234'), 'a comma separates');
+   CheckEquals('US-0663 US-1234', Parks('US-0663/US-1234'), 'and a slash');
+   CheckEquals('US-12345', Parks('POTA us-12345 CW'), 'five digits, any case: upper case');
+   CheckEquals('US-0663', Parks('US-0663 again US-0663'), 'each park once');
+   CheckEquals('', Parks('XUS-1234 599 K-1234 US-123'), 'words that only look like parks');
+   CheckEquals('CA-0001', Parks('CA-0001 BC'), 'a Canadian park');
+
+   (* THE NOTES ARE FULL: the last word may be cut. *)
+   CheckEquals('US-0663', Parks('US-0663 US-1234', True),
+               'full notes ending in a reference: that one is left out');
+   CheckEquals('US-0663 US-1234', Parks('US-0663 US-1234 ', True),
+               'a separator after it: it was not cut');
+   CheckEquals('US-0663 US-1234', Parks('US-0663 US-1234 St', True),
+               'a cut word after it: only that word is lost');
+   CheckEquals('US-0663 US-1234', Parks('US-0663 US-1234'),
+               'not full: the last reference is whole');
+end;
+
+(* THE GATE ON ISSUE 500: tSetExchWindSpotParks fills the exchange only for a
+  contest that records the parks the worked station is in (csvParks). Every
+  registered contest is asked, so another contest's exchange is never given a
+  spot's parks. A contest with no class is asked as the app asks it --
+  ContestShowsSpecificValue with nil -- because its plain TContestBase raises. *)
+procedure TContestPOTATests.Test_OnlyPOTARecordsTheParksAStationIsIn;
+var
+   identities: TContestIdentityList;
+   k: integer;
+   obj: TContestBase;
+begin
+   BeginTest('Test_OnlyPOTARecordsTheParksAStationIsIn');
+   identities := IdentitiesToWalk;
+   for k := 0 to High(identities) do
+      begin
+      if ContestClassFor(HandleOf(identities[k])) = nil then
+         begin
+         CheckFalse(ContestShowsSpecificValue(nil, csvParks),
+                    ContestWho(identities[k]) + ': no class, no parks');
+         Continue;
+         end;
+      obj := Make(HandleOf(identities[k]), NoStation);
+      try
+         CheckEquals(Ord(IsLegacyContest(identities[k], POTA)),
+                     Ord(ContestShowsSpecificValue(obj, csvParks)),
+                     ContestWho(identities[k]) + ': a spot''s parks go in its exchange');
+      finally
+         obj.Free;
+         end;
+      end;
+end;
+
 procedure TContestPOTATests.Test_POTAPrefixDXCC;
 
    procedure Pin(const aPrefix: string; aDXCC: integer);
@@ -904,6 +984,8 @@ begin
    Test_AnActivationFromSeveralParks;
    Test_TheStateOfAnActivation;
    Test_AParkNotInTheStateIsRefused;
+   Test_ParksInASpotComment;
+   Test_OnlyPOTARecordsTheParksAStationIsIn;
    Test_POTAPrefixDXCC;
    Test_TheBaseExchangeBlockIsTheSRXString;
    Test_POTAImportsAParkOrAState;

@@ -82,6 +82,18 @@ function SplitPOTAParkList(const aText: string): TPOTAParkArray;
 (* Whether aText is a list of one or more parks (NormalizedPOTAParkList <> ''). *)
 function IsPOTAParkList(const aText: string): boolean;
 
+(* THE PARKS A SPOT'S COMMENT NAMES -- issue 500: '<FT8> US-3014 Garner State P'
+  gives US-3014; 'US-0663 US-1234 2fer' gives both. Upper case, in the
+  comment's order, each once. A word is a run of letters, digits and hyphens;
+  anything else separates. Only a word IsValidPOTAPark takes counts, so
+  'XUS-1234' and '599' are not parks.
+
+  aMayBeCut: the comment filled the spot's notes (TSpotRecord.FNotes keeps 32
+  characters), so its LAST word may be cut short -- 'US-1234' may have been
+  'US-12345'. A last word that reaches the end of the text is then not taken:
+  a cut reference must never be filled in as a park. *)
+function POTAParksInComment(const aComment: string; aMayBeCut: boolean): TPOTAParkArray;
+
 (* A REFERENCE THAT ALSO SAYS WHERE IN THE PARK THE STATION IS -- issue 400.
   ADIF 3.1.8's POTARef is xxxx-nnnnn[@yyyyyy], the location an ISO 3166-2 code:
   'US-4562@US-CA' is the Pacific Crest Trail, in California. A station WORKED
@@ -537,6 +549,60 @@ end;
 function NormalizedPOTAParkList(const aText: string): string;
 begin
    Result := JoinedParks(SplitPOTAParkList(aText));
+end;
+
+function POTAParksInComment(const aComment: string; aMayBeCut: boolean): TPOTAParkArray;
+var
+   i: integer;
+   wordStart: integer;
+   word: string;
+   k: integer;
+   seen: boolean;
+
+   function InWord(const c: char): boolean;
+   begin
+      Result := IsAsciiLetter(c) or IsAsciiDigit(c) or (c = '-');
+   end;
+
+begin
+   SetLength(Result, 0);
+   i := 1;
+   while i <= Length(aComment) do
+      begin
+      if not InWord(aComment[i]) then
+         begin
+         Inc(i);
+         Continue;
+         end;
+      wordStart := i;
+      while (i <= Length(aComment)) and InWord(aComment[i]) do
+         begin
+         Inc(i);
+         end;
+      word := UpperCase(Copy(aComment, wordStart, i - wordStart));
+      (* i is past the word: beyond the text when the word reaches its end. *)
+      if aMayBeCut and (i > Length(aComment)) then
+         begin
+         Continue;
+         end;
+      if not IsValidPOTAPark(word) then
+         begin
+         Continue;
+         end;
+      seen := False;
+      for k := 0 to High(Result) do
+         begin
+         if Result[k] = word then
+            begin
+            seen := True;
+            end;
+         end;
+      if not seen then
+         begin
+         SetLength(Result, Length(Result) + 1);
+         Result[High(Result)] := word;
+         end;
+      end;
 end;
 
 function IsPOTAParkList(const aText: string): boolean;

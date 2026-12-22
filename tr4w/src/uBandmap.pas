@@ -376,6 +376,10 @@ begin
        begin
        PutCallToCallWindow(Spot.FCall);
        ShowClickedSpotInformation(Spot);
+       (* Issue 500: the parks the spot's comment names, for POTA. The
+         notes are cut at their 32 characters when they fill them. *)
+       tSetExchWindSpotParks(string(Spot.FCall), string(SpotNotesText(Spot)),
+                             Length(SpotNotesText(Spot)) >= Length(Spot.FNotes));
        Result := True;
        end;
 

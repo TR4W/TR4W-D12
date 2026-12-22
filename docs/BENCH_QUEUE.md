@@ -1,5 +1,12 @@
 # Bench queue — what is waiting for a real run
 
+## Added 2026-12-22 -- POTA: A CLICKED SPOT FILLS THE EXCHANGE WITH ITS PARKS (issue 500; dx-cluster, contest-factory)
+
+- [ ] **POTA log, a spot whose comment names a park** (`US-3014 Garner State P`): double-click it in the band map: the call goes in and the exchange reads `US-3014`. The same from a double-click on the cluster console line.
+- [ ] **An n-fer spot** (`US-0663 US-1234`): both, in that order.
+- [ ] **A station call history knows at another park**: the spot's park is what the exchange shows.
+- [ ] **A spot with no park, and any other contest**: the exchange is as before.
+
 ## Added 2026-12-22 -- POTA: A PARK NOT IN THE STATE YOU ARE IN IS REFUSED (issue 502; contest-factory, lcl-ui)
 
 - [ ] **New Contest, POTA, Activator: US-3791, GA, then add US-1880**: the line under the fields says US-1880 Honeymoon Island State Park is in FL, not GA, and OK stays disabled. Remove US-1880: OK is enabled again with GA.

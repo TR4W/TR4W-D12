@@ -160,6 +160,20 @@ You own how spots reach TR4W and how they are shown.
   editing the call removes it. No caption of ours is involved, so no
   resourcestring. A dedicated field would mean a new main-window element
   (positions are per-element settings): not done. Needs a screen to judge.
+- **A CLICKED SPOT'S PARKS GO IN THE EXCHANGE, FOR POTA** (issue 500,
+  2026-12-22): after the call, `TuneRadioToSpot` calls
+  `MainUnit.tSetExchWindSpotParks`, which acts only for a contest stating
+  `csvParks` in `ContestSpecificValues` (pinned by a registry walk: POTA alone).
+  **It asks through `ContestShowsSpecificValue`, after `ContestClassFor`**: a
+  contest with no class has a plain `TContestBase` identity whose
+  `ContestSpecificValues` RAISES, and this runs on every spot click. It
+  and fills the exchange with the comment's parks, space separated, as the
+  exchange is typed. `uPOTAReference.POTAParksInComment` reads them: a run of
+  letters, digits and hyphens that `IsValidPOTAPark` takes; when the comment
+  filled the 32 characters `FNotes` keeps, a last word reaching the end is
+  dropped, since it may be cut. **The spot wins over call history** (NY4I): the
+  click has just cleared the exchange and every S&P call-history fill waits for
+  an empty one. No park in the comment changes nothing.
 
 - **TWO VIEW SETTINGS, BOTH DEFAULT OFF** (issues 246 and 82, 2026-11-16): BAND MAP
   CENTER ON RADIO (a sideways `LeftCol` scroll in `uBandMapForm.CenterOnRadio`, once
