@@ -1,5 +1,11 @@
 # Bench queue — what is waiting for a real run
 
+## Added 2026-12-22 -- POTA: A PARK NOT IN THE STATE YOU ARE IN IS REFUSED (issue 502; contest-factory, lcl-ui)
+
+- [ ] **New Contest, POTA, Activator: US-3791, GA, then add US-1880**: the line under the fields says US-1880 Honeymoon Island State Park is in FL, not GA, and OK stays disabled. Remove US-1880: OK is enabled again with GA.
+- [ ] **Preferences > Station: MY PARK US-1880, MY STATE GA, Save**: refused, the line names the park, focus on MY STATE. Change MY STATE to FL, or take the park out: Save works.
+- [ ] **A county in MY STATE with a park** (other contests use MY STATE as a QTH): Save is not refused for it.
+
 ## Added 2026-12-22 -- MAC: THE BACKUP SNAPSHOT IS FLUSHED BEFORE IT IS PUBLISHED (issue 504; log-database)
 
 The full steps are in issue 504's description. The macOS build passes and the app links; this is the run.

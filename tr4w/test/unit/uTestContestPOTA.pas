@@ -63,6 +63,7 @@ type
       procedure Test_POTAMyDXCCAndStateComeFromMyPark;
       procedure Test_AnActivationFromSeveralParks;
       procedure Test_TheStateOfAnActivation;
+      procedure Test_AParkNotInTheStateIsRefused;
       procedure Test_POTAPrefixDXCC;
       procedure Test_TheBaseExchangeBlockIsTheSRXString;
       procedure Test_POTAImportsAParkOrAState;
@@ -78,6 +79,7 @@ type
 implementation
 
 uses
+   uAppStrings,     (* SParkNotInState -- the refusal's exact words *)
    SysUtils,
    VC,
    uContestBase,
@@ -653,6 +655,65 @@ end;
   entityId column and adifmt's DXCC_Entity_Code, 2026-12-02), and what must
   answer 0: a prefix naming several entities, an unlisted one, a malformed
   reference. *)
+(* ISSUE 502, NY4I 2026-12-21: BLOCK. A chosen park that is not in the state
+  the operator says he is in refuses OK in New Contest and Save in
+  Preferences; both ask ParkStateConflict. NY4I's case: GA entered for a
+  multi-state trail, then a Florida-only park added. *)
+procedure TContestPOTATests.Test_AParkNotInTheStateIsRefused;
+
+   function Refusal(const aPark, aIn, aState: string): string;
+   begin
+      Result := UnicodeFormat(SParkNotInState, [aPark, aIn, aState]);
+   end;
+
+begin
+   BeginTest('Test_AParkNotInTheStateIsRefused');
+   LoadParkFixture;
+
+   (* One single-state park, in the state and not. *)
+   CheckEquals('', ParkStateConflict('US-0700', 'FL'), 'a Florida park, in FL');
+   CheckEquals('', ParkStateConflict('US-0700', ' fl '), 'as typed, any case and spacing');
+   CheckEquals(Refusal('US-0700 A Florida Park', 'FL', 'GA'),
+               ParkStateConflict('US-0700', 'GA'),
+               'a Florida park, and GA: named, with where it is');
+
+   (* A park in several states. *)
+   CheckEquals('', ParkStateConflict('US-4562', 'OR'), 'the trail is in Oregon');
+   CheckEquals(Refusal('US-4562 Pacific Crest Trail', 'CA, OR, WA', 'GA'),
+               ParkStateConflict('US-4562', 'GA'),
+               'the trail is not in Georgia: all its states are named');
+
+   (* Two parks with no state in common: whichever state, one is refused. *)
+   CheckEquals(Refusal('US-0700 A Florida Park', 'FL', 'GA'),
+               ParkStateConflict('US-0663,US-0700', 'GA'),
+               'Georgia and Florida parks, GA: the Florida one');
+   CheckEquals(Refusal('US-0663 A Georgia Park', 'GA', 'FL'),
+               ParkStateConflict('US-0663,US-0700', 'FL'),
+               'and FL: the Georgia one');
+
+   (* NY4I: THE PARK MAY HAVE BEEN ADDED BY MISTAKE. Asked of the parks as
+     they stand, so taking it out clears the refusal. *)
+   CheckEquals('', ParkStateConflict('US-0663', 'GA'),
+               'the Florida park removed: GA is right again');
+
+   (* The list cannot judge: never a refusal. *)
+   CheckEquals('', ParkStateConflict('US-9999', 'GA'), 'a park not in the list');
+   CheckEquals('', ParkStateConflict('US-9999,US-0700', 'FL'),
+               'an unlisted park beside a Florida one, in FL');
+   CheckEquals('', ParkStateConflict('GB-0349', 'GA'), 'an English park has no state here');
+
+   (* Canada is judged too. *)
+   CheckEquals('', ParkStateConflict('CA-0001', 'BC'), 'a British Columbia park, in BC');
+   CheckEquals(Refusal('CA-0001 A British Columbia Park', 'BC', 'ON'),
+               ParkStateConflict('CA-0001', 'ON'), 'and not in Ontario');
+
+   (* Nothing to judge against. *)
+   CheckEquals('', ParkStateConflict('US-0700', ''), 'no state entered');
+   CheckEquals('', ParkStateConflict('US-0700', 'Pinellas'),
+               'a county or other QTH is not a state code');
+   CheckEquals('', ParkStateConflict('', 'GA'), 'no park');
+end;
+
 procedure TContestPOTATests.Test_POTAPrefixDXCC;
 
    procedure Pin(const aPrefix: string; aDXCC: integer);
@@ -842,6 +903,7 @@ begin
    Test_POTAMyDXCCAndStateComeFromMyPark;
    Test_AnActivationFromSeveralParks;
    Test_TheStateOfAnActivation;
+   Test_AParkNotInTheStateIsRefused;
    Test_POTAPrefixDXCC;
    Test_TheBaseExchangeBlockIsTheSRXString;
    Test_POTAImportsAParkOrAState;

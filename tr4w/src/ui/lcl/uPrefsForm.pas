@@ -102,6 +102,7 @@ uses
    uStationFieldCheck,        (* StationFieldProblem; TStationFocusDestination, a
                                  method parameter type below *)
    uParkListFrame,            (* TfraParkList -- MY PARK, as New Contest shows it *)
+   uPOTAActivation,           (* ParkStateConflict -- MY PARK against MY STATE (issue 502) *)
    uStationFactChange,        (* TStationFactsShown -- a field below; and the
                                  Station page's "also this contest" rule *)
   uTR4WStrings,
@@ -8425,6 +8426,8 @@ var
    fields: TArray<TStationField>;
    first: integer;
    parks: integer;
+   state: integer;
+   conflict: string;
    typedIsTaken: boolean;
 begin
    (* A PARK TYPED AND NOT ADDED IS ADDED; what cannot be stays in the box and
@@ -8440,6 +8443,25 @@ begin
       if (first < 0) or (parks < first) then
          begin
          first := parks;
+         end;
+      end;
+
+   (* A PARK THAT IS NOT IN MY STATE -- issue 502, NY4I: block, wherever the
+     parks or the state can be changed, not only in New Contest. Marked on
+     MY STATE, which is the one value both sides name; asked of the parks as
+     they stand, so removing the park clears it at the next Save. Only when
+     MY STATE has no problem of its own: a malformed state says that first. *)
+   state := StationFieldIndex(fields, edtMyState);
+   if (state >= 0) and (FStationProblems[state] = '') then
+      begin
+      conflict := ParkStateConflict(fraMyParks.ParkList, UTF8Decode(edtMyState.Text));
+      if conflict <> '' then
+         begin
+         SetStationProblem(fields, state, conflict);
+         if (first < 0) or (state < first) then
+            begin
+            first := state;
+            end;
          end;
       end;
    ShowStationProblem(fields, first, first >= 0);

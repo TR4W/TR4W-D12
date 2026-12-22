@@ -14045,3 +14045,8 @@ msgstr ""
 #, fuzzy
 msgid "Log unavailable (drive or folder not found): not saved."
 msgstr ""
+
+#: uappstrings.sparknotinstate
+#, fuzzy
+msgid "%s is in %s, not %s. Remove the park or correct the state you are in."
+msgstr ""

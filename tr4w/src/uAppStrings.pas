@@ -1325,6 +1325,12 @@ resourcestring
    SParkStateNoneShared =
       'The park list gives these parks no state in common, and you can be in ' +
       'only one. Check the parks, then enter the state you are in.';
+   (* A CHOSEN PARK NOT IN THE STATE ENTERED -- issue 502; OK and Save are
+     refused until it is fixed. %0:s the park and its name ("US-1880
+     Honeymoon Island State Park"), %1:s the state or states the park list
+     gives it ("FL", or "AL, GA, TN"), %2:s the state entered. *)
+   SParkNotInState =
+      '%s is in %s, not %s. Remove the park or correct the state you are in.';
    (* %s is what was typed. *)
    SParkStateRefused =
       '%s is not a US state or a Canadian province. Enter its two-letter code, ' +

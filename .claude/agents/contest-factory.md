@@ -1832,7 +1832,14 @@ the target shape, the M-step migration order and the open questions.
   to the station: `uPOTAActivation` answers which state the chosen parks share,
   and New Contest asks when they do not say. Export writes `MY_STATE` and puts
   `@US-CA` in `MY_POTA_REF` only on a park listed in several states;
-  `MY_SIG_INFO` stays plain. A received park may be typed or imported with its
+  `MY_SIG_INFO` stays plain. **A chosen park NOT in the state entered is
+  REFUSED (issue 502, NY4I: block)**: `uPOTAActivation.ParkStateConflict`
+  names the park and where it is, and both New Contest's OK rule and
+  Preferences' Station Save gate (marked on MY STATE) ask it, of the parks as
+  they stand, so removing the wrong park clears it. It never judges a park the
+  list lacks or holds with no location, a park outside the US and Canada, or a
+  value that is not a state code (Preferences' MY STATE may be a county).
+  A received park may be typed or imported with its
   `@` location. `LooksLikeACallSign` refuses a word with an `@`: without that,
   Enter took `US-4562@US-OR` out of the exchange as a corrected call.
   `QTHColumnHeading` and `QTHColumnItemsPerLine` state the log column (base

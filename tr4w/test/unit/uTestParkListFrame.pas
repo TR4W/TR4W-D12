@@ -268,12 +268,22 @@ begin
       PressEnter(form.ParkListShown);
       CheckEquals('US-1234,US-0014', form.RowText(1), 'the row answers the comma list');
       CheckFalse(form.btnOK.Enabled, 'Florida and Cumberland Gap share no state');
+      (* ISSUE 502 (NY4I, 2026-12-21: block). This said OK was legal once a
+        state was typed; a station cannot be in Florida and at Cumberland Gap,
+        so it is refused, and the park that is not there is named. *)
       form.SetRowText(2, 'FL');
-      CheckTrue(form.btnOK.Enabled, 'and OK is legal once the state is given');
+      CheckFalse(form.btnOK.Enabled, 'FL, and Cumberland Gap is not in Florida: refused');
+      CheckTrue(Pos('US-0014', UTF8Decode(form.lblComment.Caption)) > 0,
+                'the line names the park that is not in FL: ' + UTF8Decode(form.lblComment.Caption));
       CheckEquals('', ContestIdentity(ContestHandleOf(POTA)).NewContestValueRefusal(
-                         ncfMyPark, form.RowText(1)), 'the contest takes it');
+                         ncfMyPark, form.RowText(1)), 'the contest takes the park list');
       CheckTrue(ContestIdentity(ContestHandleOf(POTA)).NewContestValueRefusal(
                          ncfMyPark, 'US-1234 US-0014') <> '', 'and refuses the spaces');
+      (* NY4I: THE PARK MAY HAVE BEEN ADDED BY MISTAKE. Taking it out lets OK
+        go at once; the Florida park alone says its own state. *)
+      form.ParkListShown.SetParkList('US-1234');
+      CheckTrue(form.btnOK.Enabled, 'Cumberland Gap removed: OK is legal');
+      CheckEquals('FL', form.RowText(2), 'with the state the park gives');
 
       form.chkIAmIn.Checked := False;
       form.chkIAmIn.OnChange(form.chkIAmIn);

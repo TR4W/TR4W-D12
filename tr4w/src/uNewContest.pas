@@ -1006,6 +1006,20 @@ begin
            end;
         end;
      end;
+  (* A CHOSEN PARK NOT IN THE STATE YOU ARE IN -- issue 502, NY4I: block.
+    Asked of the parks in the list now, so it is asked again on every add and
+    remove (FieldsChanged) and removing the park that caused it lets OK go.
+    A state the parks decide (psqKnown) or offer (psqChoose) is one of
+    theirs and is never refused here; what is judged is a state TYPED. *)
+  if (refusal = '') and
+     (ParkStateRow > 0) and
+     (ParkStateQuestionNow <> psqNone) and
+     (frmNewContest.ParkListShown <> nil) then
+     begin
+     refusal := ParkStateConflict(frmNewContest.ParkListShown.ParkList,
+                                  frmNewContest.RowText(ParkStateRow));
+     end;
+
   if refusal <> '' then
      begin
      res := False;

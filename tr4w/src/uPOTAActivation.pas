@@ -82,11 +82,30 @@ function ActivationState(const aParks, aStated: string): string;
   one of them; any other park is plain. *)
 function ParksWithLocation(const aParks, aState: string): string;
 
+(* A CHOSEN PARK THAT IS NOT IN THE STATE YOU SAY YOU ARE IN -- issue 502,
+  NY4I 2026-12-21: BLOCK. '' when every park the list can judge is in
+  aState; otherwise the sentence that says which park is not, and where it
+  is: "US-1880 Honeymoon Island State Park is in FL, not GA. ...". The first
+  such park in aParks' order is named.
+
+  JUDGED: a park the list gives a US state or a Canadian province. NOT
+  JUDGED, so never a refusal: a park the list does not hold, or holds with no
+  location (the list may be out of date, as ParkStateQuestion says), a park
+  outside the US and Canada, and an aState that is not a state code
+  (LooksLikeAState) -- Preferences' MY STATE may be a county or another QTH
+  for other contests, and New Contest's state row refuses a non-state itself.
+
+  Asked of the parks as they stand, so removing the park that caused it
+  clears it (NY4I: it may have been added by mistake). The callers: New
+  Contest's OK rule and Preferences' Station Save gate. *)
+function ParkStateConflict(const aParks, aState: string): string;
+
 implementation
 
 uses
    SysUtils,
-   uPOTAParks;         (* GetPOTAParkEntity *)
+   uAppStrings,        (* SParkNotInState *)
+   uPOTAParks;         (* GetPOTAParkEntity, GetPOTAParkName *)
 
 (* 'US-CA' is 'CA'; '' when there is no hyphen. *)
 function SubdivisionOf(const aLocation: string): string;
@@ -274,6 +293,63 @@ begin
    else if Length(aStates) > 1 then
       begin
       Result := psqChoose;
+      end;
+end;
+
+function ParkStateConflict(const aParks, aState: string): string;
+var
+   parks: TPOTAParkArray;
+   here: TPOTAParkArray;
+   state: string;
+   place: string;
+   parkStates: string;
+   named: string;
+   judged: boolean;
+   inState: boolean;
+   i: integer;
+   k: integer;
+begin
+   Result := '';
+   state := UpperCase(Trim(aState));
+   if not LooksLikeAState(state) then
+      begin
+      Exit;
+      end;
+
+   parks := SplitPOTAParkList(aParks);
+   for i := 0 to High(parks) do
+      begin
+      here := LocationsOfPark(parks[i]);
+      judged := False;
+      inState := False;
+      parkStates := '';
+      for k := 0 to High(here) do
+         begin
+         place := SubdivisionOf(here[k]);
+         if CountryHasStates(here[k]) and (place <> '') then
+            begin
+            judged := True;
+            if place = state then
+               begin
+               inState := True;
+               end;
+            if parkStates <> '' then
+               begin
+               parkStates := parkStates + ', ';
+               end;
+            parkStates := parkStates + place;
+            end;
+         end;
+      if judged and (not inState) then
+         begin
+         named := parks[i];
+         if Trim(GetPOTAParkName(parks[i])) <> '' then
+            begin
+            named := named + ' ' + Trim(GetPOTAParkName(parks[i]));
+            end;
+         Result := UnicodeFormat(SParkNotInState, [named, parkStates, state]);
+         Exit;
+         end;
       end;
 end;
 
