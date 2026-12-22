@@ -35,7 +35,10 @@ def prepare_settings(run):
    path = run / "tr4w.json"
    settings = json.loads(path.read_text(encoding="utf-8-sig"))
    digital = settings.setdefault("settings", {}).setdefault("Digital", {})
-   digital.update({"Engine": "FLDIGI", "FldigiHost": "127.0.0.1",
+   # SelectedEngine, not Engine: the property was renamed on 2026-12-13 (f331a19b3) so
+   # it restores after the host and port, and the old key is ignored -- with it this
+   # case built no fldigi engine and polled nothing.
+   digital.update({"SelectedEngine": "FLDIGI", "FldigiHost": "127.0.0.1",
                    "FldigiPort": FAKE_PORT, "ProgramPath": ""})
    settings["settings"].setdefault("Log", {})["DebugLevel"] = "llTrace"
    path.write_text(json.dumps(settings, indent=3), encoding="utf-8")

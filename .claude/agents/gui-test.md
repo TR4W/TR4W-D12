@@ -29,6 +29,12 @@ python -m unittest discover -s tools/gui_test -p "test_*.py"   # portable tests,
 the 64-bit shipping app since 2026-11-12; the one definition is `stage_main_build.DEFAULT_EXE`; `--exe`
 overrides), snapshots exe,
 `.dbg` and runtime assets, then runs cases sequentially over `ssh tr4w-gui-test` (`ConnectTimeout=60`).
+**Whatever `--exe` is called, it is staged as `tr4w_fpc.exe`** (`STAGED_EXE_NAME`: the guest
+launches only that name), and **the help catalogs come from the repo's `i18n\help_*.po`**, as the
+installer takes them (`HELP_SOURCE`), never from beside the exe: FullBuild's `target\` has no
+`help\`, and a `target\tr4w.exe` run on 2026-12-22 staged none, so every tooltip read empty and the
+`radio` case failed on the app's behalf. A run of `target\tr4w.exe` with the stage before that fix
+is not evidence about tooltips.
 Exit 0 all pass, 1 assertion failures, 2 setup/driver error (no reliable verdict). Evidence goes to
 `build-out/gui-regression/<UTC>-<id>/` (`summary.json`, `runner.log`, per case `result.json`,
 `steps.jsonl`, `windows.json`, screenshots). A screenshot that looks plausible is not a verdict; the

@@ -18,6 +18,16 @@ from evidence import file_digest, pe_info
 # exe, so one can only arrive through --exe or --python.
 DEFAULT_EXE = Path(r"C:\tr4w-d12\build-out\app-x86_64-win64\tr4w_fpc.exe")
 GUEST_PYTHON = r"C:\TR4W-Test\.venv-x64\Scripts\python.exe"
+# The name the guest worker launches (bench_ui, session, run_suite.install), whatever
+# the selected exe is called: FullBuild.ps1 writes target\tr4w.exe, a plain build
+# writes tr4w_fpc.exe. The symbols keep their own name, the one the exe's
+# .gnu_debuglink section records.
+STAGED_EXE_NAME = "tr4w_fpc.exe"
+# THE PREFERENCES TOOLTIPS, from where the installer takes them (full.nsi:
+# i18n\help_*.po into help\), not from beside the exe: FullBuild's target\ has no
+# help folder, so a run of target\tr4w.exe staged none and every tooltip read
+# empty (the radio case failed on 2026-12-22 for exactly that).
+HELP_SOURCE = Path(__file__).resolve().parents[2] / "i18n"
 
 
 def stage(exe, output):
@@ -31,16 +41,24 @@ def stage(exe, output):
    app = destination / "app"
    app.mkdir(parents=True, exist_ok=True)
    inputs = [exe, debug, exe.parent / "cacert.pem"] + list(exe.parent.glob("*.dll"))
-   inputs += [path for path in (exe.parent / "help").rglob("*") if path.is_file()]
+   helps = sorted(HELP_SOURCE.glob("help_*.po"))
+   if not any(path.name == "help_en.po" for path in helps):
+      raise RuntimeError("No help_en.po in " + str(HELP_SOURCE) + ": every tooltip would be empty")
+   inputs += helps
    for source in inputs:
-      target = app / source.relative_to(exe.parent)
+      if source == exe:
+         target = app / STAGED_EXE_NAME
+      elif source in helps:
+         target = app / "help" / source.name
+      else:
+         target = app / source.relative_to(exe.parent)
       target.parent.mkdir(parents=True, exist_ok=True)
       if target.exists():
          if file_digest(target) != file_digest(source):
             raise RuntimeError("Refusing to mix different files in an existing snapshot: " + str(target))
       else:
          shutil.copy2(source, target)
-   if file_digest(exe) != sha or file_digest(app / exe.name) != sha:
+   if file_digest(exe) != sha or file_digest(app / STAGED_EXE_NAME) != sha:
       raise RuntimeError("Main executable changed during snapshot; retry after the build")
    if file_digest(app / debug.name, crc=True) != info["debug_crc32"]:
       raise RuntimeError("Copied symbols do not match the copied executable")
