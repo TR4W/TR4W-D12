@@ -303,11 +303,12 @@ function ProbeBackupFolder(aOps: TBackupFileOps; const aFolder: string;
 
 implementation
 
-{$IFDEF UNIX}
 uses
-   BaseUnix;   (* ESysENOSPC and the rest: errno values differ between Linux
+   {$IFDEF UNIX}
+   BaseUnix,   (* ESysENOSPC and the rest: errno values differ between Linux
                   and Darwin (EDQUOT does), so they come from the RTL *)
-{$ENDIF}
+   {$ENDIF}
+   utils_file; (* FlushToStorageOrRaise -- the one flush *)
 
 const
    NOT_DUE = High(QWord);
@@ -493,20 +494,6 @@ begin
       end;
 end;
 
-procedure FlushOrRaise(aHandle: THandle);
-var
-   code: integer;
-begin
-   (* THE RTL'S OWN FLUSH: FlushFileBuffers on Windows and fsync on Unix. A
-     share's write-behind can report a full disk here rather than at the
-     write. *)
-   if not FileFlush(aHandle) then
-      begin
-      code := GetLastOSError;
-      RaiseLastOSError(code);
-      end;
-end;
-
 function TBackupFileOps.FolderExists(const aFolder: string): boolean;
 begin
    Result := SysUtils.DirectoryExists(aFolder);
@@ -547,7 +534,7 @@ begin
             WriteAllOrRaise(target, buffer, chunk);
             remaining := remaining - chunk;
             end;
-         FlushOrRaise(target);
+         FlushToStorageOrRaise(target);
       finally
          FileClose(target);
       end;
@@ -563,7 +550,7 @@ begin
    target := CreateTargetFile(aTarget);
    try
       WriteAllOrRaise(target, aBytes, Length(aBytes));
-      FlushOrRaise(target);
+      FlushToStorageOrRaise(target);
    finally
       FileClose(target);
    end;

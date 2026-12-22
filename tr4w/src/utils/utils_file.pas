@@ -97,6 +97,23 @@ function CloseReportText(var t: Text; aKeep: boolean): boolean;
 function ReportTextProblem(var t: Text): string;
 function TextReportHandle(var t: Text): TFileHandle;
 
+(* PUT AN OPEN FILE'S WRITTEN BYTES ON THE STORAGE ITSELF, so they survive a
+  power loss (issue 311). The one flush every writer that publishes a file
+  uses: report files here, the backup copier, and the log backup's snapshot.
+
+  The RTL's FileFlush is FlushFileBuffers on Windows and fsync on Unix. ON
+  macOS fsync hands the data to the drive but not through the drive's own
+  write cache, so there it asks F_FULLFSYNC first and falls back to fsync
+  when the volume refuses it (some network and FAT volumes do), which is what
+  SQLite does. aHandle must be open for writing: FlushFileBuffers refuses a
+  read-only handle. False on failure, with the reason in GetLastOSError. *)
+function FlushToStorage(aHandle: TFileHandle): boolean;
+
+(* FlushToStorage, raising EOSError with the system's own code on failure, so
+  the caller can classify it (a share's write-behind can report a full disk
+  here rather than at the write). *)
+procedure FlushToStorageOrRaise(aHandle: TFileHandle);
+
 (* FOR THE UNIT TESTS ONLY: A DISK THAT FILLS AFTER aBytes (issue 313). From
   this call on, the writes to open REPORT handles together put at most aBytes
   on the disk; a write past that comes back short, exactly as a full disk
@@ -110,11 +127,42 @@ procedure LimitReportWritesForTests(aBytes: Int64);
 implementation
 
 (* Windows ONLY for MoveFileExW in ReplaceReportFile, and only by qualified
-  name: its DeleteFile, CreateFile ... would otherwise shadow SysUtils' here. *)
-{$IFDEF WINDOWS}
+  name: its DeleteFile, CreateFile ... would otherwise shadow SysUtils' here.
+  BaseUnix on macOS ONLY for fpfcntl and F_FULLFSYNC (FlushToStorage). *)
+{$IF DEFINED(WINDOWS)}
 uses
    Windows;
-{$ENDIF}
+{$ELSEIF DEFINED(DARWIN)}
+uses
+   BaseUnix;
+{$IFEND}
+
+function FlushToStorage(aHandle: TFileHandle): boolean;
+begin
+   {$IFDEF DARWIN}
+   if fpfcntl(aHandle, F_FULLFSYNC) = 0 then
+      begin
+      Result := True;
+      Exit;
+      end;
+   (* Refused by this volume: the plain fsync below, as SQLite does. IT IS
+     WEAKER than what was asked (issue 504, Codex review): the data reaches
+     the drive but may still sit in the drive's own cache, so a power loss
+     can lose it. Accepted, because the alternative is no flush at all. *)
+   {$ENDIF}
+   Result := FileFlush(aHandle);
+end;
+
+procedure FlushToStorageOrRaise(aHandle: TFileHandle);
+var
+   code: integer;
+begin
+   if not FlushToStorage(aHandle) then
+      begin
+      code := GetLastOSError;
+      RaiseLastOSError(code);
+      end;
+end;
 
 function tWriteFile(hFile: TFileHandle; const Buffer; nNumberOfBytesToWrite: DWORD; var lpNumberOfBytesWritten: DWORD): boolean;
 var
@@ -458,7 +506,7 @@ begin
       LeaveCriticalSection(GReportLock);
    end;
 
-   if aKeep and (failure = '') and (not FileFlush(h)) then
+   if aKeep and (failure = '') and (not FlushToStorage(h)) then
       begin
       failure := SysUtils.SysErrorMessage(GetLastOSError);
       end;

@@ -269,6 +269,29 @@ other.
   - **Measure**: `tr4w/test/bench/bench_enter_latency.lpr` (phases: commit
     only / inline backup / worker; p50-p99-max; `sqlite3.dll` beside it).
     No numbers recorded yet -- BENCH_QUEUE.md.
+- **THE STAGED SNAPSHOT IS FLUSHED TO STORAGE BEFORE IT IS PUBLISHED
+  (issue 504).** `TLogBackup.Run`: delete a leftover `.new`, `SnapshotTo(.new)`,
+  `StagedIsSound`, then **`FlushStaged(.new)`** (virtual;
+  `uFileText.FlushFileToStorage` -> `utils_file.FlushToStorageOrRaise`), and
+  only then the renames (old copy to `.bak`, `.new` to the name). Why: the
+  snapshot's `VACUUM INTO` runs on a read-only connection that sets no
+  `synchronous`, and SQLite syncs a VACUUM INTO output only when the SOURCE
+  connection's synchronous is NORMAL or FULL, and only since 3.40.0 (TR4W
+  accepts 3.27.0). **A failed flush publishes nothing**: it raises with the
+  OS code, `Run` reports it as a backup failure (`BackupFailureOfOSCode`), the
+  previous backup stays in place under its name, no `.bak` is made, and the
+  unflushed `.new` is deleted (`TestAFailedFlushPublishesNothing`; the ORDER is pinned by
+  `TestSnapshotIsStagedAndVerifiedNotWrittenInPlace`).
+  - **The renames themselves are NOT flushed**: the directory entry is not
+    synced, so a power cut right after a publish can leave the old name in
+    place on some file systems. Accepted; the contents are durable.
+  - **`FlushToStorage` is the one flush** (the backup copier and the report
+    writer call it too). Windows: `FlushFileBuffers`. Linux: `fsync`.
+    **macOS: `fcntl(F_FULLFSYNC)` first, and when the device refuses it, a
+    plain `fsync` -- which on a Mac only hands the data to the drive, NOT to
+    its platters: WEAKER than the full flush asked for**, and accepted
+    because the alternative is no flush at all. The Darwin branch has not
+    been compiled yet (waits for #311, NY4I 2026-12-22).
 - **NEVER RUN `VACUUM` (INTO OR NOT) ON THE LIVE CONNECTION (2026-10-24).**
   A VACUUM resets every schema of the connection that runs it, and FPC's
   connector prepares with the LEGACY `sqlite3_prepare`, which never

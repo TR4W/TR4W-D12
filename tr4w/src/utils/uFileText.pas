@@ -76,6 +76,14 @@ function DeleteFileIfExists(const aFileName: string): Boolean;
   replace an existing target on Windows: the caller checks first. *)
 function RenameFileTo(const aOldName, aNewName: string): Boolean;
 
+(* PUT A WRITTEN, CLOSED FILE ON THE STORAGE ITSELF before it is published
+  (issue 311: the log backup's snapshot). Opened for writing because
+  FlushFileBuffers refuses a read-only handle, so it lives here with the other
+  writes (Count-LiveWrites); nothing is written to it. The flush is
+  utils_file.FlushToStorage (F_FULLFSYNC on macOS). Raises EOSError with the
+  system's code when the file cannot be opened or flushed. *)
+procedure FlushFileToStorage(const aFileName: string);
+
 (* THE WINDOWS READ-ONLY FLAG. WriteAllTextUTF8 REFUSES to replace a file that
   has it: the flag is somebody's statement, and the program asks rather than
   overriding it. Off Windows both answer False / True and the write behaves as
@@ -92,6 +100,24 @@ implementation
 uses
    Classes,
    utils_file;   (* OpenReportFile -- the checked write of <file>.new *)
+
+procedure FlushFileToStorage(const aFileName: string);
+var
+   h: THandle;
+   code: integer;
+begin
+   h := FileOpen(aFileName, fmOpenReadWrite or fmShareDenyWrite);
+   if h = THandle(feInvalidHandle) then
+      begin
+      code := GetLastOSError;
+      RaiseLastOSError(code);
+      end;
+   try
+      FlushToStorageOrRaise(h);
+   finally
+      FileClose(h);
+   end;
+end;
 
 function FileTextExists(const aFileName: string): Boolean;
 begin

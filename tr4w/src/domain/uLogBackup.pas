@@ -67,6 +67,17 @@ type
       (* Is the staged copy sound? Defaults to StagedBackupIsSound below. A
         test overrides it only to make the check itself fail. *)
       function StagedIsSound(const aStaged: string; out aWhy: string): boolean; virtual;
+
+      (* PUT THE VERIFIED SNAPSHOT ON THE STORAGE before it replaces anything
+        (issue 311). SQLite syncs VACUUM INTO's output only when the source
+        connection's synchronous is NORMAL or FULL, and only since 3.40.0
+        (sqlite.org/lang_vacuum.html, 2.1); the snapshot's read-only
+        connection sets none, and a Linux system SQLite may be as old as
+        3.27, so durability must not rest on how SQLite was built. Raises
+        (EOSError, with the system's code) when the file cannot be opened or
+        flushed; the run then deletes .new and reports. A test overrides it
+        to see WHEN it runs or to make it fail. *)
+      procedure FlushStaged(const aStaged: string); virtual;
    public
       function Run(const aDestination: string; out aReport: string): boolean;
 
@@ -251,7 +262,8 @@ const
 implementation
 
 uses
-   uLogDatabase, uLogNaming;
+   uLogDatabase, uLogNaming,
+   uFileText;   (* FlushFileToStorage -- the snapshot onto the storage *)
 
 function BackupFailureOfLogError(E: Exception): TBackupCopyFailure;
 begin
@@ -566,6 +578,12 @@ begin
    Result := StagedBackupIsSound(aStaged, aWhy);
 end;
 
+procedure TLogBackup.FlushStaged(const aStaged: string);
+begin
+   (* Nothing else has the file open: StagedIsSound closed its connection. *)
+   FlushFileToStorage(aStaged);
+end;
+
 function TLogBackup.Run(const aDestination: string; out aReport: string): boolean;
 var
    staged: string;
@@ -611,6 +629,10 @@ begin
                            + 'was discarded: %s', [aDestination, why]);
          Exit;
          end;
+
+      (* ON THE STORAGE BEFORE THE PUBLISH: once the renames below run, this
+        file IS the backup, and the previous one is only .bak. *)
+      FlushStaged(staged);
 
       (* PUBLISH. The previous backup is displaced rather than deleted, so a
         machine that dies between these two renames still has one good copy

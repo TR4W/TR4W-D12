@@ -53,6 +53,7 @@ type
       procedure TestSnapshotThatRaisesLeavesNoStagedFile;
       procedure TestAFullDiskIsClassifiedForTheStatusLine;
       procedure TestVerifierThatRaisesLeavesNoStagedFile;
+      procedure TestAFailedFlushPublishesNothing;
       procedure TestFailedPublishKeepsTheVerifiedCopyAndNamesIt;
       procedure TestFailedBakDisplacementStopsThePublishAndKeepsBoth;
 
@@ -111,10 +112,16 @@ type
       function SourceIsReady: boolean; override;
       procedure SnapshotTo(const aStaged: string); override;
       function StagedIsSound(const aStaged: string; out aWhy: string): boolean; override;
+      procedure FlushStaged(const aStaged: string); override;
    public
       Ready: boolean;
       Kind: TSnapshotKind;
       VerifyRaises: boolean;
+      (* The flush raises an EOSError with this code, as a failed fsync does. *)
+      FlushRaisesCode: integer;
+      (* What the destination and .bak held when the flush ran. *)
+      DestinationAtFlush: RawByteString;
+      BakExistedAtFlush: boolean;
       Calls: TStringList;
       (* What the destination held at the moment the snapshot was taken. *)
       DestinationAtSnapshot: RawByteString;
@@ -194,6 +201,9 @@ begin
    Ready := True;
    Kind := skGood;
    VerifyRaises := False;
+   FlushRaisesCode := 0;
+   DestinationAtFlush := '';
+   BakExistedAtFlush := False;
    Calls := TStringList.Create;
    DestinationAtSnapshot := '';
    StagedExistedAtSnapshot := False;
@@ -266,6 +276,23 @@ begin
    Result := inherited StagedIsSound(aStaged, aWhy);
    VerifiedBytes := ReadBytes(aStaged);
    VerifiedHash := HashOf(aStaged);
+end;
+
+procedure TFakeBackup.FlushStaged(const aStaged: string);
+var
+   failure: EOSError;
+begin
+   Calls.Add('flush ' + aStaged);
+   DestinationAtFlush := ReadBytes(Destination);
+   BakExistedAtFlush := FileExists(Destination + '.bak');
+   if FlushRaisesCode <> 0 then
+      begin
+      failure := EOSError.Create('the flush failed');
+      failure.ErrorCode := FlushRaisesCode;
+      raise failure;
+      end;
+   (* The REAL flush otherwise, so it is run on a real file. *)
+   inherited FlushStaged(aStaged);
 end;
 
 (* ---------------------------------------------------------------------------
@@ -434,17 +461,22 @@ begin
    try
       source.CreateNew(src);
       CheckTrue(backup.Run(dest, report), 'it backs up: ' + report);
-      CheckEquals(3, backup.Calls.Count, 'three questions were asked');
-      if backup.Calls.Count = 3 then
+      CheckEquals(4, backup.Calls.Count, 'four steps were taken');
+      if backup.Calls.Count = 4 then
          begin
          CheckEquals('ready', backup.Calls[0], 'first: is the log ready');
          CheckEquals('snapshot ' + dest + '.new', backup.Calls[1],
                      'second: snapshot to the STAGED name');
          CheckEquals('verify ' + dest + '.new', backup.Calls[2],
                      'third: verify the STAGED file');
+         CheckEquals('flush ' + dest + '.new', backup.Calls[3],
+                     'fourth: flush the VERIFIED file to storage (issue 311)');
          end;
       CheckEquals('OLD BACKUP', string(backup.DestinationAtSnapshot),
                   'the old backup was untouched while the snapshot was taken');
+      CheckEquals('OLD BACKUP', string(backup.DestinationAtFlush),
+                  'and still in place when the flush ran: it comes before the publish');
+      CheckFalse(backup.BakExistedAtFlush, 'nothing was displaced to .bak yet');
    finally
       backup.Free;
       source.Free;
@@ -882,6 +914,54 @@ begin
    Scrub(dest);
 end;
 
+(* ISSUE 311: a snapshot that cannot be put on the storage is never published.
+  The previous backup stays where it was, .new is deleted, and the failure is
+  classified from the system's code like any other. *)
+procedure TLogBackupTests.TestAFailedFlushPublishesNothing;
+const
+   (* Any system code: what is pinned is that it reaches the classifier. *)
+   FLUSH_FAILURE_CODE = 5;
+var
+   source: TLogDatabase;
+   backup: TFakeBackup;
+   src: string;
+   dest: string;
+   report: string;
+   ok: boolean;
+   failure: TBackupCopyFailure;
+begin
+   BeginTest('a snapshot that cannot be flushed is not published');
+   src  := TempName('flushfails-src.db');
+   dest := TempName('flushfails.db');
+   Scrub(src);
+   Scrub(dest);
+   WriteBytes(dest, 'OLD BACKUP');
+
+   source := TLogDatabase.Create;
+   backup := TFakeBackup.Create(source, dest);
+   try
+      source.CreateNew(src);
+      backup.FlushRaisesCode := FLUSH_FAILURE_CODE;
+      ok := backup.Run(dest, report);
+      failure := backup.Failure;
+   finally
+      backup.Free;
+      source.Free;
+   end;
+
+   CheckFalse(ok, 'it does not report success');
+   CheckEquals('The backup to ' + dest + ' failed: the flush failed',
+               report, 'the report names the file and carries the reason');
+   CheckTrue(failure = BackupFailureOfOSCode(FLUSH_FAILURE_CODE),
+             'classified from the system''s code, like any other failure');
+   CheckFalse(FileExists(dest + '.new'), 'the unflushed snapshot is deleted');
+   CheckEquals('OLD BACKUP', string(ReadBytes(dest)), 'the previous backup is untouched');
+   CheckFalse(FileExists(dest + '.bak'), 'and nothing was displaced');
+
+   Scrub(src);
+   Scrub(dest);
+end;
+
 procedure TLogBackupTests.TestFailedPublishKeepsTheVerifiedCopyAndNamesIt;
 var
    source: TLogDatabase;
@@ -1089,6 +1169,7 @@ begin
    TestSnapshotThatRaisesLeavesNoStagedFile;
    TestAFullDiskIsClassifiedForTheStatusLine;
    TestVerifierThatRaisesLeavesNoStagedFile;
+   TestAFailedFlushPublishesNothing;
    TestFailedPublishKeepsTheVerifiedCopyAndNamesIt;
    TestFailedBakDisplacementStopsThePublishAndKeepsBoth;
 
