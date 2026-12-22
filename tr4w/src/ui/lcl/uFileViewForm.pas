@@ -73,6 +73,7 @@ type
       mnuEdit: TMenuItem;
       mnuCopy: TMenuItem;
       mnuSelectAll: TMenuItem;
+      mnuCopyPath: TMenuItem;
 
       procedure HandleShow(Sender: TObject);
       procedure HandleClose(Sender: TObject; var Action: TCloseAction);
@@ -82,6 +83,7 @@ type
       procedure ExitClick(Sender: TObject);
       procedure CopyClick(Sender: TObject);
       procedure SelectAllClick(Sender: TObject);
+      procedure CopyPathClick(Sender: TObject);
    private
       procedure ApplyCaptions;
       procedure LoadPreviewFile;
@@ -100,6 +102,7 @@ implementation
 
 uses
    Graphics,
+   Clipbrd,               (* Clipboard -- Copy file path *)
    LCLType,               { VK_ESCAPE }
    VC,                    (* Contest *)
    PostUnit,              { PreviewFileNameAddress, PreviewFileIsCabrillo }
@@ -107,6 +110,7 @@ uses
    uLCLFormHelpers,       { ApplyContentMinimumSize, ShowModalOverWin32Parent }
    uPlatformFonts,        { MonospaceFontName }
    MainUnit,              { logger }
+   uAppStrings,           (* SFileViewCopyPath *)
    Log4D;
 
 var
@@ -143,6 +147,7 @@ begin
      and a hand-typed copy would be a second place to keep it right. }
    mnuCopy.Caption      := TC_EDITOR_COPY;
    mnuSelectAll.Caption := TC_EDITOR_SELECTALL;
+   mnuCopyPath.Caption  := SFileViewCopyPath;
 
    (* THE "SEND LOG" ITEM IS GONE (2026-09-08). It mailed the previewed
      Cabrillo to the address in ContestsArray, through MAPI.
@@ -266,6 +271,14 @@ end;
 procedure TfrmFileView.SelectAllClick(Sender: TObject);
 begin
    memView.SelectAll;
+end;
+
+(* THE FILE'S FULL PATH, to paste into another logger's import dialog. The
+  window's title is that path -- see HandleShow -- and it is the file shown. *)
+procedure TfrmFileView.CopyPathClick(Sender: TObject);
+begin
+   (* Both AnsiString: the LCLs string type. A string() cast would narrow it back. *)
+   Clipboard.AsText := PreviewFileName;
 end;
 
 procedure ShowFileViewWindow;

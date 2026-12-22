@@ -15383,6 +15383,11 @@ msgid ""
 "%2:s"
 msgstr ""
 
+#: uappstrings.sfileviewcopypath
+#, fuzzy
+msgid "Copy file &path"
+msgstr ""
+
 #: uappstrings.sverifybackuplocalonly
 #, fuzzy
 msgid "No backup destination is set: backups are kept on this computer only."

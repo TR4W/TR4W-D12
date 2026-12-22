@@ -1645,6 +1645,10 @@ resourcestring
    (* The title of the folder chooser on the Preferences backup page. *)
    SBackupDestinationDialogTitle = 'Backup destination folder';
 
+   (* THE FILE VIEWER'S Edit MENU: puts the shown file's full path on the
+     clipboard, to paste into another program's import dialog. *)
+   SFileViewCopyPath = 'Copy file &path';
+
    (* PREFERENCES COULD NOT WRITE THE SETTINGS FILE (issue 311). %0:s is the
      file's NAME, %1:s its FOLDER, %2:s the cause in the system's words. One
      line each, on purpose: a message box shortens a single unbroken word wider
