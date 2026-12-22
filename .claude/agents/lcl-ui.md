@@ -160,10 +160,18 @@ and the "I am in" box is `uNewContest.RenderPrompt`.
   `uNewContest.ShowParkState` makes it a list, a box or hidden as the parks
   change, and a hidden one asks nothing) **stands IN the list, directly under
   the chosen parks and above the search** (issue 501, 2026-12-22): the frame's
-  `pnlRowSlot` (alTop, 0 high, the frame never reads it) takes the row's
+  `pnlRowSlot` (alTop, hidden while empty, the frame never reads it) takes the row's
   label, box and drop-down by reparenting (`TfrmNewContest.PutRowUnderParks`,
-  columns copied from a CATEGORY row, which never moves); `SyncRowSlot` makes
-  the slot one row high only while the row is shown and lays out again; the
+  columns copied from a CATEGORY row, which never moves); `SyncRowSlot` shows
+  the slot one row high only while the row is shown and lays out again. **An
+  empty slot is HIDDEN, never 0 high**: gtk2 gives a shown widget at least 1
+  pixel, and that pixel grew the dialog by one each time the list came back
+  (found by the 5.1.24 Linux and Pi CI). Before showing it, its `Top` is set to
+  `pnlParks`' bottom, because alTop orders by `Top` and a hidden slot keeps a
+  stale one. **A layout test must show the form** (`uTestShowOffScreen`): a
+  form never shown is never aligned, so every `Top` is the .lfm's. This test
+  passed on Windows and Cocoa for that reason alone; their list height happens
+  to equal the .lfm's. The
   row goes back to `pnlDetails` with the list (`ReleaseSlotRow`, from
   `ClearRows`). `FitComment` and `FitFormToParks` skip it, `RowTop` answers it
   in `pnlDetails`' terms, and the form's extra height is `FParksGrow`. Rules are

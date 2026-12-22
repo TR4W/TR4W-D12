@@ -69,6 +69,7 @@ object fraParkList: TfraParkList
     ClientHeight = 0
     ClientWidth = 348
     TabOrder = 1
+    Visible = False
   end
   object lblAdd: TLabel
     Left = 0

@@ -58,7 +58,7 @@ type
       lstParks: TListBox;
       btnRemove: TButton;
       (* A ROW OF THE OWNER'S, DIRECTLY UNDER THE CHOSEN PARKS (issue 501).
-        Empty and 0 high unless the owner puts one in it: New Contest puts
+        Empty and hidden unless the owner puts one in it: New Contest puts
         the State you are in row there, beside the note that asks for it.
         The frame neither knows nor reads what is in it. *)
       pnlRowSlot: TPanel;
@@ -616,7 +616,7 @@ end;
 
 function TfraParkList.HeightForMatchRows(aMatchRows: integer): integer;
 var
-   line, frame, buttonHigh, boxHigh, unused: integer;
+   line, frame, buttonHigh, boxHigh, slotHigh, unused: integer;
 begin
    line  := TextHeightInFont(Font, 'Wg');
    frame := Scale96ToFont(6);
@@ -629,9 +629,15 @@ begin
                            Max(Scale96ToFont(28), Max(buttonHigh, boxHigh)));
    pnlStatus.Height := STATUS_ROWS * line + Scale96ToFont(2);
 
-   (* pnlRowSlot is 0 high unless the owner has put a row in it. *)
+   (* pnlRowSlot is hidden, and takes no room, unless the owner has put a
+     row in it. *)
+   slotHigh := 0;
+   if pnlRowSlot.Visible then
+      begin
+      slotHigh := pnlRowSlot.Height;
+      end;
    Result := 2 * line
-             + pnlParks.Height + pnlRowSlot.Height + pnlAdd.Height + pnlStatus.Height
+             + pnlParks.Height + slotHigh + pnlAdd.Height + pnlStatus.Height
              + aMatchRows * (line + Scale96ToFont(2)) + frame
              (* The spacing between the parts, as the .lfm has it. *)
              + Scale96ToFont(14);

@@ -1571,25 +1571,32 @@ begin
    SyncRowSlot;
 end;
 
-(* THE SLOT AS HIGH AS ITS ROW WHILE THE ROW IS SHOWN, and 0 while it is
-  hidden, so a park in one state leaves no gap under the list. Lays the
+(* THE SLOT SHOWN, AS HIGH AS ITS ROW, WHILE THE ROW IS SHOWN, and hidden
+  while it is not, so a park in one state leaves no gap under the list.
+  Hidden, not 0 high: gtk2 gives a shown widget at least 1 pixel, and that
+  pixel made the dialog one taller each time the list came back. Lays the
   dialog out again only when that changes. *)
 procedure TfrmNewContest.SyncRowSlot;
 var
-   wanted: integer;
+   slot: TPanel;
+   shown: boolean;
 begin
    if FSlotRow = 0 then
       begin
       Exit;
       end;
-   wanted := 0;
-   if FRows[FSlotRow].Caption.Visible then
+   slot  := fraParks.pnlRowSlot;
+   shown := FRows[FSlotRow].Caption.Visible;
+   if slot.Visible <> shown then
       begin
-      wanted := Scale96ToForm(ROW_HEIGHT);
-      end;
-   if fraParks.pnlRowSlot.Height <> wanted then
-      begin
-      fraParks.pnlRowSlot.Height := wanted;
+      if shown then
+         begin
+         (* alTop places by Top: a hidden slot kept the Top it last had, which
+           can be below "Add a park" once the list has changed height. *)
+         slot.Top    := fraParks.pnlParks.Top + fraParks.pnlParks.Height;
+         slot.Height := Scale96ToForm(ROW_HEIGHT);
+         end;
+      slot.Visible := shown;
       FitComment;
       end;
 end;
@@ -1617,7 +1624,7 @@ begin
    FRows[row].Pick.Parent := pnlDetails;
    FRows[row].Pick.SetBounds(model.Choice.Left, model.Choice.Top,
                              model.Choice.Width, FRows[row].Pick.Height);
-   fraParks.pnlRowSlot.Height := 0;
+   fraParks.pnlRowSlot.Visible := False;
 end;
 
 (* A button insets its text from its own edges; measure against the inside. *)

@@ -55,7 +55,8 @@ uses
    uNewContest,
    uAppStrings,
    uTestContestObjects,   (* ShippedDomDir *)
-   uTestPOTAParkChoice;   (* LoadTestParks *)
+   uTestPOTAParkChoice,   (* LoadTestParks *)
+   uTestShowOffScreen;    (* ShowOffScreen *)
 
 procedure TParkListFrameTests.CountChange(Sender: TObject);
 begin
@@ -340,21 +341,26 @@ begin
          CheckTrue(False, 'the park list is up');
          Exit;
          end;
+      (* A form never shown is never aligned: every Top below would be the
+        .lfm's. That passed on Windows and Cocoa only because their list
+        height happens to equal the .lfm's 58; on gtk2 it is 63, and the
+        slot, still at the .lfm's 75, read as inside the list. *)
+      ShowOffScreen(form);
       slot := form.ParkListShown.pnlRowSlot;
+
+      form.EnableRow(2, 'NEXT');
+      CheckTrue(slot.Visible and (slot.Height > 0), 'a shown row has its room');
       CheckTrue(slot.Top >= form.ParkListShown.pnlParks.Top + form.ParkListShown.pnlParks.Height,
                 'the slot is under the chosen parks');
       CheckTrue(slot.Top + slot.Height <= form.ParkListShown.lblAdd.Top,
                 'and above the search');
-
-      form.EnableRow(2, 'NEXT');
-      CheckTrue(slot.Height > 0, 'a shown row has its room');
       CheckEquals('NEXT', form.RowCaption(2), 'the row is the one shown');
       bottom := form.ParkListShown.Top + form.ParkListShown.Height;
       CheckTrue(form.RowTop(4) >= bottom, 'the categories clear the whole list');
       CheckTrue(form.RowTop(4) <= bottom + 20, 'and are directly under it');
 
       form.HideRow(2);
-      CheckEquals(0, slot.Height, 'a hidden row leaves no gap');
+      CheckFalse(slot.Visible, 'a hidden row leaves no gap');
       CheckTrue(form.RowTop(4) <= form.ParkListShown.Top + form.ParkListShown.Height + 20,
                 'and the categories follow the list up');
       form.EnableRow(2, 'NEXT');
