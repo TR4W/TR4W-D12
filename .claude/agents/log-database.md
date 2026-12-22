@@ -1951,11 +1951,20 @@ date and callsign must name several logs.
   parsing a log's file name exists in `src/`). Keep it so: `W1AW 2.db` reads
   the same as the sanitised `W1AW/2`, so the name cannot be an identity record.
 - **The date in a new log's name is TODAY'S UTC DATE** (issue 284,
-  2026-11-12): `SaveNewContest` asks `uLogNaming.NewContestLogFileName`,
-  which is `ContestLogFileName` on `LocalTimeToUniversal(Now)`. It was the
-  local date, a day behind the contest on a US evening. Not the contest's
-  start date: nothing writes `start_time` yet (Q99). An existing log keeps
-  its name.
+  2026-11-12): `SaveNewContest` names the log on `LocalTimeToUniversal(Now)`
+  (`uLogNaming.NewContestLogFileName` states the same rule and is pinned).
+  It was the local date, a day behind the contest on a US evening. Not the
+  contest's start date: nothing writes `start_time` yet (Q99). An existing
+  log keeps its name.
+- **A CONTEST SHAPES ITS OWN NAME THROUGH TWO VIRTUALS, and `SaveNewContest`
+  asks both, then calls the five-argument `ContestLogFileName` once:**
+  `LogNameSessionStart` (CWOps, the CW Open: the session's start, as
+  `0700Z` after the date) and `LogNameDetail` (issue 503, 2026-12-22: POTA's
+  parks from the dialog's park row, joined with `_`, after the date and time,
+  before the call: `POTA 2026-12-22 US-3791_US-1880 NY4I.db`). Both base
+  answers add nothing; each is pinned by a registry walk naming the contests
+  that add something. The detail is sanitised like every other part, and the
+  numbering of a taken name is unchanged.
 
 ## The `config` table holds only what the operator STATED (2026-10-01)
 

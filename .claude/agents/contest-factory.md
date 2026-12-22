@@ -1839,6 +1839,10 @@ the target shape, the M-step migration order and the open questions.
   they stand, so removing the wrong park clears it. It never judges a park the
   list lacks or holds with no location, a park outside the US and Canada, or a
   value that is not a state code (Preferences' MY STATE may be a county).
+  **THE LOG'S FILE NAME CARRIES THE PARKS (issue 503)**: `LogNameDetail`
+  (base `''`, pinned by `Test_OnlyPOTAAddsADetailToItsLogName`, a registry
+  walk) answers every park joined with `_`; a hunter's log keeps the plain
+  name. See log-database.md on log naming.
   A received park may be typed or imported with its
   `@` location. `LooksLikeACallSign` refuses a word with an `@`: without that,
   Enter took `US-4562@US-OR` out of the exchange as a corrected call.

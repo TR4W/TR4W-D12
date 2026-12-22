@@ -1,5 +1,11 @@
 # Bench queue — what is waiting for a real run
 
+## Added 2026-12-22 -- POTA: THE LOG'S FILE NAME CARRIES THE PARKS (issue 503; log-database, contest-factory)
+
+- [ ] **New Contest, POTA, Activator, parks US-3791 and US-1880**: the log is `POTA <UTC date> US-3791_US-1880 <call>.db`.
+- [ ] **The same again**: the dialog offers `... US-3791_US-1880 <call> 2.db`, the existing log, or Cancel.
+- [ ] **A hunter POTA log (no park)**, and any other contest: the name is as before.
+
 ## Added 2026-12-22 -- POTA: A CLICKED SPOT FILLS THE EXCHANGE WITH ITS PARKS (issue 500; dx-cluster, contest-factory)
 
 - [ ] **POTA log, a spot whose comment names a park** (`US-3014 Garner State P`): double-click it in the band map: the call goes in and the exchange reads `US-3014`. The same from a double-click on the cluster console line.

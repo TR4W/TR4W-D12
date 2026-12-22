@@ -66,6 +66,7 @@ type
       procedure Test_AParkNotInTheStateIsRefused;
       procedure Test_ParksInASpotComment;
       procedure Test_OnlyPOTARecordsTheParksAStationIsIn;
+      procedure Test_OnlyPOTAAddsADetailToItsLogName;
       procedure Test_POTAPrefixDXCC;
       procedure Test_TheBaseExchangeBlockIsTheSRXString;
       procedure Test_POTAImportsAParkOrAState;
@@ -794,6 +795,48 @@ begin
       end;
 end;
 
+(* ISSUE 503: POTA PUTS THE PARKS BEING ACTIVATED IN ITS LOG'S NAME, every
+  one, joined with '_'; a hunter (no park) adds nothing. The base adds nothing
+  for any other contest: every registered contest is asked with a park list,
+  and only POTA answers. A list that only a decision grows. *)
+procedure TContestPOTATests.Test_OnlyPOTAAddsADetailToItsLogName;
+var
+   identities: TContestIdentityList;
+   k: integer;
+   obj: TContestBase;
+   potaObj: TContestBase;
+begin
+   BeginTest('Test_OnlyPOTAAddsADetailToItsLogName');
+   (* potaObj, not pota: Pascal is case-insensitive, and a variable named pota
+      would hide the contest POTA below. *)
+   potaObj := Make(ContestHandleOf(POTA), NoStation);
+   try
+      CheckEquals('US-3791', potaObj.LogNameDetail('US-3791'), 'one park');
+      CheckEquals('US-3791_US-1880', potaObj.LogNameDetail('US-3791,US-1880'),
+                  'NY4I''s two: all of them, joined with _');
+      CheckEquals('US-0663_US-1234_US-5678', potaObj.LogNameDetail('US-0663,US-1234,US-5678'),
+                  'a 3-fer');
+      CheckEquals('US-3791', potaObj.LogNameDetail('us-3791'), 'upper case');
+      CheckEquals('', potaObj.LogNameDetail(''), 'a hunter: nothing');
+      CheckEquals('', potaObj.LogNameDetail('not a park'), 'what is no park list adds nothing');
+   finally
+      potaObj.Free;
+   end;
+
+   identities := IdentitiesToWalk;
+   for k := 0 to High(identities) do
+      begin
+      obj := Make(HandleOf(identities[k]), NoStation);
+      try
+         CheckEquals(Ord(IsLegacyContest(identities[k], POTA)),
+                     Ord(obj.LogNameDetail('US-3791') <> ''),
+                     ContestWho(identities[k]) + ': adds to its log''s name');
+      finally
+         obj.Free;
+         end;
+      end;
+end;
+
 procedure TContestPOTATests.Test_POTAPrefixDXCC;
 
    procedure Pin(const aPrefix: string; aDXCC: integer);
@@ -986,6 +1029,7 @@ begin
    Test_AParkNotInTheStateIsRefused;
    Test_ParksInASpotComment;
    Test_OnlyPOTARecordsTheParksAStationIsIn;
+   Test_OnlyPOTAAddsADetailToItsLogName;
    Test_POTAPrefixDXCC;
    Test_TheBaseExchangeBlockIsTheSRXString;
    Test_POTAImportsAParkOrAState;

@@ -56,6 +56,7 @@ type
       procedure TestTheDirectoryIsJoinedWithOneSeparator;
       procedure TestTheDiskIsAsked;
       procedure TestASessionNameCarriesTheStartInZ;
+      procedure TestAContestDetailSitsBeforeTheCall;
    end;
 
 implementation
@@ -340,9 +341,47 @@ begin
                'a missing call is omitted, the time stays');
 end;
 
+(* ISSUE 503: WHAT A CONTEST ADDS (TContestBase.LogNameDetail) goes after the
+  date and before the call, sanitised like the rest, and the numbering of a
+  taken name is unchanged. *)
+procedure TLogNamingTests.TestAContestDetailSitsBeforeTheCall;
+var
+   day: TDateTime;
+   name: string;
+begin
+   BeginTest('TestAContestDetailSitsBeforeTheCall');
+   day := EncodeDate(2026, 12, 22);
+   CheckEquals('POTA 2026-12-22 US-3791_US-1880 NY4I.db',
+               ContestLogFileName('POTA', day, 'NY4I', False, 'US-3791_US-1880'),
+               'NY4I''s example');
+   CheckEquals('POTA 2026-12-22 NY4I.db',
+               ContestLogFileName('POTA', day, 'NY4I', False, ''),
+               'no detail: the name is as it was');
+   CheckEquals(ContestLogFileName('POTA', day, 'NY4I'),
+               ContestLogFileName('POTA', day, 'NY4I', False, ''),
+               'and the same as the overload without one');
+   CheckEquals('CWOPS 2026-12-17 0700Z X NY4I.db',
+               ContestLogFileName('CWOPS', EncodeDate(2026, 12, 17) + EncodeTime(7, 0, 0, 0),
+                                  'NY4I', True, 'X'),
+               'after the time, when there is one');
+   CheckEquals('POTA 2026-12-22 US-3791 US-1880 NY4I.db',
+               ContestLogFileName('POTA', day, 'NY4I', False, 'US-3791/US-1880'),
+               'sanitised: a slash becomes a separator');
+   CheckEquals('POTA 2026-12-22.db',
+               ContestLogFileName('POTA', day, '', False, ' : '),
+               'a detail that sanitises to nothing adds nothing');
+
+   name := ContestLogFileName('POTA', day, 'NY4I', False, 'US-3791_US-1880');
+   FakeDirectoryHolds(FAKE_DIR, [name]);
+   CheckEquals('POTA 2026-12-22 US-3791_US-1880 NY4I 2.db',
+               FirstFreeLogFileName(FAKE_DIR, name, @FakeTaken),
+               'a taken name still gets the next number');
+end;
+
 procedure TLogNamingTests.RunAllTests;
 begin
    TestASessionNameCarriesTheStartInZ;
+   TestAContestDetailSitsBeforeTheCall;
    TestTheOrdinaryCase;
    TestTheDateSortsCorrectly;
    TestAMissingCallsignIsOmitted;

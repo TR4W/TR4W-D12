@@ -169,6 +169,8 @@ type
       function GetQTHColumnItemsPerLine: integer; override;
       (* EDIT QSO'S CONTEST SPECIFIC BOXES -- see TContestBase.ContestSpecificValues. *)
       function ContestSpecificValues: TContestSpecificValues; override;
+      (* THE PARKS IN THE LOG'S NAME -- see TContestBase.LogNameDetail. *)
+      function LogNameDetail(const aMyPark: string): string; override;
       (* THE NEW CONTEST DIALOG'S CATEGORY-MODE -- see
          TContestBase.DefaultCategoryMode (2026-12-15). *)
       function DefaultCategoryMode: tCategoryMode; override;
@@ -678,6 +680,27 @@ end;
 (* EDIT QSO'S CONTEST SPECIFIC BOXES -- see
    TContestBase.ContestSpecificValues (issue 486). The parks the worked station
    is in: the QTH box has ten characters, which is one park (issue 399). *)
+(* ISSUE 503: 'POTA 2026-12-22 US-3791_US-1880 NY4I.db'. EVERY park, joined
+  with '_'. A hunter's log has no park and keeps 'POTA <date> <call>.db'. The
+  list is taken as SplitPOTAParkList reads it, so a stray piece that is no park
+  adds nothing. *)
+function TContestPOTA.LogNameDetail(const aMyPark: string): string;
+var
+   parks: TPOTAParkArray;
+   i: integer;
+begin
+   Result := '';
+   parks := SplitPOTAParkList(aMyPark);
+   for i := 0 to High(parks) do
+      begin
+      if Result <> '' then
+         begin
+         Result := Result + '_';
+         end;
+      Result := Result + UpperCase(parks[i]);
+      end;
+end;
+
 function TContestPOTA.ContestSpecificValues: TContestSpecificValues;
 begin
    Result := [csvParks];

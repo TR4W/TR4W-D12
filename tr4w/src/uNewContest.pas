@@ -1136,6 +1136,9 @@ function SaveNewContest(out aFile: string;
 var
    defaultName, freeName, taken: string;
    sessionStart: TDateTime;
+   nameDate: TDateTime;
+   nameHasTime: boolean;
+   nameDetail: string;
 begin
   (* THE LOG FILE. Named by uLogNaming, where the rule and its tests live; this
     supplies the three facts and nothing else.
@@ -1171,17 +1174,27 @@ begin
    (* A CONTEST WITH SEVERAL SESSIONS IN A DAY NAMES ITS LOG BY THE SESSION'S
      START, date and time in Z (TContestBase.LogNameSessionStart): the CWT's
      two Thursday sessions are two logs, not "CWOPS <date> NY4I" and a "2". *)
-   if (SelectedContest <> NoContest) and
-      ContestIdentity(SelectedContest).LogNameSessionStart(LocalTimeToUniversal(Now), sessionStart) then
+   (* AND WHAT THE CONTEST ADDS (TContestBase.LogNameDetail, issue 503): POTA's
+     parks, from the park row as it stands -- the parks are known here, before
+     anything is queued. *)
+   nameDate := LocalTimeToUniversal(Now);
+   nameHasTime := False;
+   nameDetail := '';
+   if SelectedContest <> NoContest then
       begin
-      defaultName := ContestLogFileName(frmNewContest.ContestName, sessionStart,
-                                        frmNewContest.MyCall, True);
-      end
-   else
-      begin
-      defaultName := NewContestLogFileName(frmNewContest.ContestName,
-                                           frmNewContest.MyCall);
+      if ContestIdentity(SelectedContest).LogNameSessionStart(nameDate, sessionStart) then
+         begin
+         nameDate := sessionStart;
+         nameHasTime := True;
+         end;
+      if frmNewContest.ParkListShown <> nil then
+         begin
+         nameDetail := ContestIdentity(SelectedContest).LogNameDetail(
+                          frmNewContest.ParkListShown.ParkList);
+         end;
       end;
+   defaultName := ContestLogFileName(frmNewContest.ContestName, nameDate,
+                                     frmNewContest.MyCall, nameHasTime, nameDetail);
    (* A name is free when NEITHER folder has it (issue 499): two logs of one
      name could not be told apart, and could not later share a folder. *)
    freeName := FirstFreeLogFileName('', defaultName, @LogNameIsTaken);

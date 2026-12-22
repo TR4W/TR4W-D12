@@ -75,6 +75,15 @@ function ContestLogFileName(const aContest: string; aWhen: TDateTime;
                             const aCall: string;
                             aWithTime: boolean): string; overload;
 
+(* THE SAME, WITH WHAT THE CONTEST ADDS (TContestBase.LogNameDetail, issue
+  503): "POTA 2026-12-22 US-3791_US-1880 NY4I.db". aDetail sits after the date
+  (and time) and before the callsign, sanitised like the rest; '' adds
+  nothing. The one implementation: the overloads above pass ''. *)
+function ContestLogFileName(const aContest: string; aWhen: TDateTime;
+                            const aCall: string;
+                            aWithTime: boolean;
+                            const aDetail: string): string; overload;
+
 (* THE DEFAULT NAME OF A LOG CREATED NOW: ContestLogFileName on TODAY'S UTC
   DATE (issue 284, 2026-11-12).
 
@@ -175,11 +184,20 @@ end;
 function ContestLogFileName(const aContest: string; aWhen: TDateTime;
                             const aCall: string;
                             aWithTime: boolean): string;
+begin
+   Result := ContestLogFileName(aContest, aWhen, aCall, aWithTime, '');
+end;
+
+function ContestLogFileName(const aContest: string; aWhen: TDateTime;
+                            const aCall: string;
+                            aWithTime: boolean;
+                            const aDetail: string): string;
 var
-   contest, call: string;
+   contest, call, detail: string;
 begin
    contest := SanitiseForFileName(aContest);
    call := SanitiseForFileName(aCall);
+   detail := SanitiseForFileName(aDetail);
 
    if contest = '' then
       begin
@@ -191,6 +209,11 @@ begin
    if aWithTime then
       begin
       Result := Result + ' ' + FormatDateTime('hhnn', aWhen) + 'Z';
+      end;
+
+   if detail <> '' then
+      begin
+      Result := Result + ' ' + detail;
       end;
 
    if call <> '' then

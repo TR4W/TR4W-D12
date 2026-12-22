@@ -2230,6 +2230,20 @@ type
       function LogNameSessionStart(const aNowUTC: TDateTime;
                                    out aStartUTC: TDateTime): boolean; virtual;
 
+      (* WHAT THIS CONTEST ADDS TO ITS LOG'S FILE NAME, between the date (and
+         time) and the callsign; '' adds nothing (issue 503, NY4I 2026-12-22).
+         aMyPark is MY PARK as the New Contest dialog holds it -- the parks
+         being activated, 'US-3791,US-1880', or '' for none -- the one fact a
+         contest adds today. POTA answers its parks joined with '_' (no spaces,
+         so the name needs no quoting in a shell): an activator keeps one log
+         per park and the name says which.
+
+         The base answers '': a deliberate, documented answer for every
+         contest that leaves it alone, pinned by
+         uTestContestPOTA.Test_OnlyPOTAAddsADetailToItsLogName, a registry
+         walk naming each contest that adds one. *)
+      function LogNameDetail(const aMyPark: string): string; virtual;
+
       (* EVERY ADIF CONTEST_ID THIS CONTEST HAS BEEN EXPORTED UNDER BEFORE, AND
          IS NO LONGER. Import accepts them; export never writes them.
 
@@ -6084,6 +6098,12 @@ end;
 
 (* NOT YET STATED -- see the declaration. *)
 function TContestBase.GetSchedule: string;
+begin
+   Result := '';
+end;
+
+(* NOTHING ADDED -- see the declaration. *)
+function TContestBase.LogNameDetail(const aMyPark: string): string;
 begin
    Result := '';
 end;
