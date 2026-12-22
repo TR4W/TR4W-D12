@@ -955,6 +955,9 @@ uTestContestFileKind       in 'uTestContestFileKind.pas',
    (* The contest values window's rules (plan 2.4 / 2.5, stage 4). *)
    uContestValues       in '..\..\src\uContestValues.pas',
    uTestContestValues   in 'uTestContestValues.pas',
+   (* Passing the mic: whom the swap-operator command logs in (issue 508). *)
+   uOperatorSwap        in '..\..\src\uOperatorSwap.pas',
+   uTestOperatorSwap    in 'uTestOperatorSwap.pas',
    (* A locked log: the busy classifier, the lock probe, the stale-snapshot
       write, the WRL worker's rollback and the watchdog (2026-10-31). *)
    uLogConnectionWatch  in '..\..\src\domain\uLogConnectionWatch.pas',
@@ -1854,6 +1857,7 @@ begin
    RegisterSuite(TLogMigrationBackupTests.Create('LogMigrationBackup'));
    RegisterSuite(TStationFactChangeTests.Create('StationFactChange'));
    RegisterSuite(TContestValuesTests.Create('ContestValues'));
+   RegisterSuite(TOperatorSwapTests.Create('OperatorSwap'));
    RegisterSuite(TLogStoreTests.Create('LogStore'));
    RegisterSuite(TLogMyFactsTests.Create('LogMyFacts'));
    RegisterSuite(TPostUnitReportsTests.Create('PostUnitReports'));

@@ -249,7 +249,8 @@ begin
      removed because a station may not set another's clock. *)
    (* macOS adds four: Control+Up and Down,
      and Control+Option+Up and Down, as second bindings for CW speed (2026-12-03). *)
-   CheckEquals({$IFDEF DARWIN} 93 {$ELSE} 89 {$ENDIF}, installed,
+   (* 89 -> 90 on 2026-12-22: Ctrl+O, Control -> Swap operator (issue 508). *)
+   CheckEquals({$IFDEF DARWIN} 94 {$ELSE} 90 {$ENDIF}, installed,
                'installed bindings (the table read out of the binary)');
    CheckEquals(4, displayOnly, 'display-only rows');
 

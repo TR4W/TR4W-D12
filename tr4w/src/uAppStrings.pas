@@ -3095,6 +3095,10 @@ resourcestring
    SSelfSpotTooSoon           = 'Self-spot refused: the last one was sent less than %d minutes ago. Nothing sent.';
    SSelfSpotNotMoved          = 'Self-spot refused: the VFO has not moved %d Hz since the last self-spot. Nothing sent.';
 
+   (* PASSING THE MIC (issue 508): Control -> Swap operator logs in the
+     operator who was logged in before the current one. *)
+   SMenuSwapOperator          = 'Swap operator';
+
    (* PTT BY CAT (issue 36).  %s is the radio's model name.  Shown once per
      session for a radio the feature matrix says CANNOT be keyed by a CAT
      command; nothing is refused -- the command is still sent. *)

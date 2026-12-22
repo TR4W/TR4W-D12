@@ -141,9 +141,12 @@ begin
      on all computers" row (a station may not set another's clock): a menu-owned
      row, so the menu side loses one and the hook's 11 is unchanged.
 
+     83 ON 2026-12-22: Ctrl+O, the new Control -> Swap operator row (issue
+     508), a menu-owned row.
+
      The numbers are pinned because a row changing sides is a decision about
      who answers a keystroke, and it must never happen as a side effect. *)
-   CheckEquals(82, menuOwned, 'rows a menu item owns');
+   CheckEquals(83, menuOwned, 'rows a menu item owns');
 {$IFDEF DARWIN}
    (* macOS 2026-12-03: the menu keeps the page keys for the four CW speed ids,
      and the four arrow rows are the hook's second bindings. *)

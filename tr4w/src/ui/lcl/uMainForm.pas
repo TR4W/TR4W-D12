@@ -434,6 +434,12 @@ type
     procedure InstallMenu;
 
     procedure MainLogDblClick(Sender: TObject);
+
+    (* A CLICK ON THE OPERATOR PANEL OPENS THE LOGIN PROMPT (issue 508),
+      through the same command id as the menu item, OPON and Ctrl+Alt+I.
+      Wired in Loaded, not in the .lfm: the panel's block is
+      tools/gen_main_elements.py's, which writes no event. *)
+    procedure CurrentOperatorClick(Sender: TObject);
     procedure MainLogKeyDown(Sender: TObject; var Key: word; Shift: TShiftState);
     procedure MainLogEnter(Sender: TObject);
   end;
@@ -2969,6 +2975,8 @@ begin
    sbStatus.OnDrawPanel := StatusBarDrawPanel;
 {$ENDIF}
    ApplyStatusStripFont(sbStatus, MainWindowLayoutWidth);
+   pnlCurrentOperator.OnClick := CurrentOperatorClick;
+   pnlCurrentOperator.Cursor := crHandPoint;
 end;
 
 procedure TTR4WMainForm.StatusBarDrawPanel(StatusBar: TStatusBar;
@@ -4113,6 +4121,11 @@ end;
 procedure TTR4WMainForm.MainLogDblClick(Sender: TObject);
 begin
    EditableLogWindowDblClick;
+end;
+
+procedure TTR4WMainForm.CurrentOperatorClick(Sender: TObject);
+begin
+   DispatchCommandId(menu_login);
 end;
 
 (* THE B4 LIST, BUILT LIKE THE LOG AND SHOWING THE SAME COLUMNS.

@@ -15043,3 +15043,8 @@ msgstr ""
 #, fuzzy
 msgid "2nd op: type the call and the report, then Enter - %s"
 msgstr ""
+
+#: uappstrings.smenuswapoperator
+#, fuzzy
+msgid "Swap operator"
+msgstr ""

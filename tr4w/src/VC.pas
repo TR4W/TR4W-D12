@@ -2984,6 +2984,7 @@ const
   menu_compare_logs                     = 10512;
   menu_login                            = 10517;
   menu_self_spot                        = 10518;  // Control -> Self-spot, issue 188
+  menu_swap_operator                    = 10519;  // Control -> Swap operator: back to the previous operator, issue 508
 
   (* The Net menu's link commands (2026-10-27): the multi-op link belongs to the
     program, not to the Network window, so the operator is offered its verbs. *)

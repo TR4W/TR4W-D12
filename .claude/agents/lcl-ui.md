@@ -1362,6 +1362,23 @@ Every other agent — each owns a window. `i18n` on any caption.
   `GContestTimeLeftWarning`. Writing it only from the tick would be undone by the next sweep.
 - `ShowHint` is set in code: the panel's `.lfm` block belongs to `gen_main_elements.py`.
 
+## Passing the mic: the operator panel and Swap operator (issue 508, 2026-12-22; NOT SEEN ON SCREEN YET)
+
+- Every login goes through `MainUnit.ApplyOperatorLogin`; the prompt is
+  `MainUnit.PromptOperatorLogin` (Login, OPON, Ctrl+Alt+I, a click on
+  `pnlCurrentOperator`, and the swap with nobody to swap back to).
+- **The previous operator is ONE variable, `MainUnit.GPreviousOperator`,
+  written only inside `ApplyOperatorLogin`**, after the call passes its check
+  and before `CurrentOperator` is overwritten. The decisions are the leaf
+  `uOperatorSwap` (`PreviousOperatorAfterLogin`, `SwapOperatorTarget`; unit
+  tested in `uTestOperatorSwap`): a changed call keeps the old one, the same
+  call again keeps the previous, '' means open the prompt. Not saved.
+- Control > Swap operator is `menu_swap_operator` (10519), **Ctrl+O** (free
+  since the Missing Mults report went; not Ctrl+Alt+O, which is AltGr+O, a
+  Polish letter). Caption `uAppStrings.SMenuSwapOperator`.
+- The panel's click is wired in `TTR4WMainForm.Loaded` (with `crHandPoint`):
+  its `.lfm` block is `gen_main_elements.py`'s and carries no event.
+
 ## The minitour row (issue 484, 2026-12-16; NOT SEEN ON SCREEN YET)
 
 - **A control designed `Visible = False` has NO WINDOW** until it is shown:

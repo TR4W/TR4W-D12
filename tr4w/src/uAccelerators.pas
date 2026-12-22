@@ -100,7 +100,7 @@ type
 
 const
   (* macOS carries four more rows: the Control+arrow CW speed keys. *)
-  ACCELERATOR_LAST = {$IFDEF DARWIN}96{$ELSE}92{$ENDIF};
+  ACCELERATOR_LAST = {$IFDEF DARWIN}97{$ELSE}93{$ENDIF};
 
   ACCELERATORS: array[0..ACCELERATOR_LAST] of TAcceleratorRow = (
     (acId: 10002; acCtrl: false; acAlt: true ; acShift: false; acKey: $58; acDisplay: 'Alt+X'; acInstall: true),   // menu_exit
@@ -207,6 +207,11 @@ const
     (acId: 10514; acCtrl: true ; acAlt: true ; acShift: false; acKey: $28; acDisplay: 'Ctrl+Alt+Down'; acInstall: true),   // menu_inactiveradio_cwspeeddown
 {$ENDIF}
     (acId: 10517; acCtrl: true ; acAlt: true ; acShift: false; acKey: $49; acDisplay: 'Ctrl+Alt+I'; acInstall: true),   // menu_login
+    (* Ctrl+O, "operator" (issue 508): passing the mic is one keystroke each
+      way. Free since the Missing Mults report it opened was deleted
+      (2026-08-29). Not Ctrl+Alt+O: that is AltGr+O, a letter (o-acute) on a
+      Polish keyboard. *)
+    (acId: 10519; acCtrl: true ; acAlt: false; acShift: false; acKey: $4F; acDisplay: 'Ctrl+O'; acInstall: true),   // menu_swap_operator
     (acId: 10557; acCtrl: true ; acAlt: true ; acShift: false; acKey: $4D; acDisplay: 'Ctrl+Alt+M'; acInstall: true),   // menu_windowsmanager
     (* Alt+H IS GONE (2026-09-07) with Help -> Contents and the CHM viewer.
 

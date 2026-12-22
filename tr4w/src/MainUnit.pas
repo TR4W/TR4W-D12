@@ -306,6 +306,11 @@ procedure OpenStationInformationWindow(const aOnAccept: TCabrilloSummaryAction);
   the contest values window's Operator row (plan 2.5), so the two cannot
   drift. It never writes MY CALL or a setting. Main thread. *)
 function ApplyOperatorLogin(const aCall: string): boolean;
+(* THE LOGIN PROMPT: asks for the current operator's call and hands it to
+  ApplyOperatorLogin, saying so when the call is refused. The Login menu item
+  (OPON, Ctrl+Alt+I), a click on the operator panel and the swap command with
+  nobody to swap back to all come here (issue 508). Main thread. *)
+procedure PromptOperatorLogin;
 function GetAddMultBand(Mult: TAdditionalMultByBand; Band: BandType): BandType;
 procedure scWK_RESET; // n4af 4.43.10
 procedure SetCommand(const c: string);
@@ -978,6 +983,7 @@ uses
   uSetupWizardForm,        // ShowSetupWizard -- Tools menu
   uContestValuesForm,  // ShowContestValues -- Tools menu, plan 2.4 (issues 223, 241, 401, 418)
   uContestValues,      // OperatorCallProblem -- ApplyOperatorLogin's check
+  uOperatorSwap,       // PreviousOperatorAfterLogin, SwapOperatorTarget -- issue 508
   uIntercomForm,           // CreateTR4WIntercomWindow
   uRadioPanelForm,         // CreateTR4WRadioPanelWindow -- both radios
   uNetworkForm,            // CreateTR4WNetworkWindow
@@ -1144,6 +1150,13 @@ var
   new row is the confirmation. *)
 var
   GEntryRefusalShown: boolean = False;
+
+(* THE OPERATOR LOGGED IN BEFORE THE CURRENT ONE (issue 508), '' until the
+  first login that changes the call. Written ONLY in ApplyOperatorLogin; read
+  by the swap command (menu_swap_operator). Not saved: a restart starts with
+  nobody to swap back to, and the swap opens the login prompt. *)
+var
+  GPreviousOperator: string = '';
 
 procedure RefreshEntryStatus;
 var
@@ -6365,7 +6378,7 @@ var
   lclForm: TCustomForm;   { the window-menu toggle asks it whether it is visible }
   focus: TWinControl;   { the control to put focus back on -- see below }
   TempCallstring: CallString;
-  loginAccepted: boolean;   // menu_login: the call passed its tier's check
+  swapTarget: string;   // menu_swap_operator: whom the swap logs in, '' for the prompt
   callHistoryJob: TCallHistoryDownloadJob;   // menu_download_call_history
   //http : TidHttp;
  // page : String;
@@ -7237,24 +7250,23 @@ begin
 
     menu_login:
       begin
-        (* THE PROMPT IS BOUNDED BY THE FIELD, AND THE FIELD IS WRITTEN BY ITS
-          OWN HELPER. This used to cap the prompt at 6 and then Move exactly 6
-          bytes into CurrentOperator: a 7+ character call could not be typed,
-          and a shorter call after a longer one kept the old tail -- a 6-letter
-          login over a 10-character MY CALL read as all ten, because the Move
-          wrote no terminator. High(CurrentOperator) is the text the buffer
-          can hold beside its NUL; SetCharBuffer bounds, terminates and encodes
-          exactly as LogCfg does when it seeds this field from MY CALL. *)
-        TempCallstring := QuickEditResponse(TC_CURRENT_OPERATOR_CALLSIGN, High(CurrentOperator));
-        if length(TempCallstring) > 0 then
+        PromptOperatorLogin;
+      end;
+
+    menu_swap_operator:
+      begin
+        (* PASSING THE MIC (issue 508): back to the operator logged in before
+          the current one, through ApplyOperatorLogin like every login. With
+          nobody to go back to, the login prompt opens instead. *)
+        swapTarget := SwapOperatorTarget(GPreviousOperator,
+                                         string(CharBufferText(CurrentOperator)));
+        if swapTarget = '' then
            begin
-           (* The checks and the steps are ApplyOperatorLogin's, shared with
-             the contest values window's Operator row. *)
-           loginAccepted := ApplyOperatorLogin(string(TempCallstring));
-           if not loginAccepted then
-              begin
-              ShowMessage(TC_LOGINCALLDOESLOOKLIKECALLSIGN);
-              end;
+           PromptOperatorLogin;
+           end
+        else if not ApplyOperatorLogin(swapTarget) then
+           begin
+           ShowMessage(TC_LOGINCALLDOESLOOKLIKECALLSIGN);
            end;
       end;
 
@@ -13180,10 +13192,40 @@ begin
       begin
       Exit;
       end;
+   (* Before CurrentOperator is overwritten: a changed call makes the one
+     going out the operator the swap command returns to. *)
+   GPreviousOperator := PreviousOperatorAfterLogin(GPreviousOperator,
+                                                   string(CharBufferText(CurrentOperator)),
+                                                   call);
    SetCharBuffer(CurrentOperator, call);
    TR4WMainForm.pnlCurrentOperator.Caption := LclText(CharBufferText(CurrentOperator));
    Sheet.SaveRestartFile; // Issue 661 ny4i
    SendStationStatus(sstOperator);
+end;
+
+procedure PromptOperatorLogin;
+var
+   typed: CallString;
+begin
+   (* THE PROMPT IS BOUNDED BY THE FIELD, AND THE FIELD IS WRITTEN BY ITS OWN
+     HELPER. This used to cap the prompt at 6 and then Move exactly 6 bytes
+     into CurrentOperator: a 7+ character call could not be typed, and a
+     shorter call after a longer one kept the old tail -- a 6-letter login
+     over a 10-character MY CALL read as all ten, because the Move wrote no
+     terminator. High(CurrentOperator) is the text the buffer can hold beside
+     its NUL; SetCharBuffer bounds, terminates and encodes exactly as LogCfg
+     does when it seeds this field from MY CALL. *)
+   typed := QuickEditResponse(TC_CURRENT_OPERATOR_CALLSIGN, High(CurrentOperator));
+   if length(typed) = 0 then
+      begin
+      Exit;
+      end;
+   (* The checks and the steps are ApplyOperatorLogin's, shared with the
+     contest values window's Operator row and the swap command. *)
+   if not ApplyOperatorLogin(string(typed)) then
+      begin
+      ShowMessage(TC_LOGINCALLDOESLOOKLIKECALLSIGN);
+      end;
 end;
 
 procedure OpenListOfMessages;
