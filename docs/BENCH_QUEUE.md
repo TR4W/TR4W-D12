@@ -3753,7 +3753,8 @@ end of HamScore. Design 8.2v "S1 as built". Run in a CQ WW SSB log:
 No window is shown by any test; all of this is compiled and unit-tested only.
 
 - [ ] **Last Contest button** shows the contest's display name and year on its
-  second line and the call / file name on the third; hovering shows the full
+  second line and the call / FULL PATH on the third (issue 311: the drive and
+  folder, shortened from the middle when long); hovering shows the full
   path. Check it at 100% and 150% scaling, with a long name (e.g. the
   IN7QPNE composite) -- the year must survive any shortening.
 - [ ] **The existing-log list is a grid** (Contest, Year, Call, File), newest

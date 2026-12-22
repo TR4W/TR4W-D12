@@ -786,6 +786,9 @@ type
       WorkerEntered: TEvent;
       (* Holds the delivery open until set; nil = deliver at once. *)
       WorkerGate: TEvent;
+      (* When set, the worker opens THIS file instead of the log: a missing
+        one makes it stop on a failure of its own (DELIVERY_STOPPED). *)
+      WorkerFileName: string;
       function CreateWorker: TExternalDeliveryWorker; override;
       procedure Tick;
       (* The two things that stop a logger until a restart. *)
@@ -814,9 +817,16 @@ begin
 end;
 
 function TWorkerProbe.CreateWorker: TExternalDeliveryWorker;
+var
+   fileName: string;
 begin
    Inc(Started);
-   Result := TGateWorker.Create(FFileName, FLoggerId, WorkerEntered, WorkerGate);
+   fileName := FFileName;
+   if WorkerFileName <> '' then
+      begin
+      fileName := WorkerFileName;
+      end;
+   Result := TGateWorker.Create(fileName, FLoggerId, WorkerEntered, WorkerGate);
    TGateWorker(Result).Key := FApiKey;
 end;
 
@@ -1146,6 +1156,40 @@ begin
    finally
       probe.Free;
       workerSignal.Free;
+      database.Free;
+      DeleteFile(path);
+      DeleteFile(path + '-wal');
+      DeleteFile(path + '-shm');
+   end;
+
+   (* ISSUE 311: A WORKER WHOSE CONNECTION FAILED -- the log's drive went away
+     -- stopped for the session. The next logged QSO now starts a new one.
+     The worker here fails at its open (a missing file), which ends the same
+     way a dead connection's statement does: DELIVERY_STOPPED, then exit. *)
+   BeginTest('durable: a worker that stopped on a failure is started again by the next QSO');
+   path := UniqueTempFileName('tr4wextlog');
+   DeleteFile(path);
+   database := TLogDatabase.Create;
+   probe := TWorkerProbe.Create('account', 'book', 'key', 'A', True, 'live');
+   try
+      database.CreateNew(path);
+      probe.WorkerFileName := path + '.gone';
+      probe.AfterLogCommit(database);
+      CheckEquals(1, probe.Started, 'the first commit starts the worker');
+      deadline := GetTickCount64 + 5000;
+      while (not probe.StopFinished) and (GetTickCount64 < deadline) do
+         begin
+         Sleep(5);
+         end;
+      CheckTrue(probe.StopFinished, 'it could not open its log, stopped and exited');
+
+      probe.WorkerFileName := '';
+      probe.AfterLogCommit(database);
+      CheckEquals(2, probe.Started, 'the next QSO starts a new worker');
+      probe.AfterLogCommit(database);
+      CheckEquals(2, probe.Started, 'and only one: a running worker is not restarted');
+   finally
+      probe.Free;
       database.Free;
       DeleteFile(path);
       DeleteFile(path + '-wal');

@@ -1556,8 +1556,9 @@ resourcestring
      freely; both must stay. *)
    SLatestContestLine = '%0:s %1:d';
 
-   (* ITS THIRD LINE: %0:s is the entry's callsign, %1:s the log's file name
-     without its directory. Shown only when the log declares a callsign. *)
+   (* ITS THIRD LINE: %0:s is the entry's callsign, %1:s the log's full path
+     (issue 311: where the log is, not only its name). Shown only when the log
+     declares a callsign. *)
    SLatestContestDetail = '%0:s - %1:s';
 
    (* THE NEW CONTEST DIALOG'S EXISTING-LOG GRID, its four column headers --
@@ -2017,6 +2018,11 @@ resourcestring
    SLogReadOnlyFixDiskFull = 'Free at least %d MB on %s, then press Enter again.';
    SLogReadOnlyFixWriteError =
       'Check the drive the log is on, then press Enter again. Details are in tr4w.log.';
+   (* THE DRIVE OR FOLDER THE LOG IS ON CANNOT BE FOUND (issue 311): a USB key
+     pulled, a share dropped. Enter again reconnects once it is back
+     (uLogStore.ReopenForWriting). *)
+   SLogReadOnlyFixUnavailable =
+      'Reconnect the drive the log is on, then press Enter again. Details are in tr4w.log.';
    (* The status line, once, when a save finds the disk takes writes again. *)
    SLogWritableAgain = 'The log is writable again.';
    (* THE STATUS LINE AFTER EVERY QSO WHILE THE LAST PERIODIC BACKUP FAILED
@@ -2037,10 +2043,15 @@ resourcestring
    SLogReadOnlyReasonDiskFull = 'disk full';
    SLogReadOnlyReasonWriteError = 'write error';
    SLogReadOnlyReasonLocked = 'locked';
+   SLogReadOnlyReasonUnavailable = 'drive or folder not found';
    (* THE STATUS LINE, every time a QSO or an edit is refused because the log
      is read-only -- no dialog. %s is the reason, an SLogReadOnlyReason
      string. *)
    SLogReadOnlyNotSaved = 'Log is read-only (%s): not saved.';
+   (* The same line when the log's drive or folder cannot be found (issue 311):
+     UNAVAILABLE, not read-only -- nothing refuses the write; the log cannot
+     be reached. ONE LINE: keep it short. *)
+   SLogUnavailableNotSaved = 'Log unavailable (drive or folder not found): not saved.';
    (* The same line when the cause is a FULL DISK, saying how much to free and
      where -- a small free does not work (NY4I, 16 KB). %d megabytes, %s the
      drive or folder, as SLogReadOnlyFixDiskFull. ONE LINE: keep it short. *)
@@ -2058,6 +2069,7 @@ resourcestring
      SHORT; a longer translation wraps onto the reason's line. *)
    SEntryStatusQsoNotSaved = 'QSO not saved';
    SEntryStatusLogReadOnly = 'Log read-only';
+   SEntryStatusLogUnavailable = 'Log unavailable';
 
    (* THE MAIN WINDOW'S CONTEST TIME LEFT PANEL (issue 243, uContestTimeLeft).
      %s is a duration: '36h 31min', '5h 07min', '42min' or, under ten

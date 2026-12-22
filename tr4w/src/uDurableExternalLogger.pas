@@ -47,6 +47,10 @@ type
       procedure QueueDeliveryNotice;
       procedure ShowDeliveryNotice(aData: PtrInt);
       procedure StartWorker;
+      (* A WORKER THAT STOPPED ON A FAILURE OF ITS OWN (DELIVERY_STOPPED) and
+        has exited is freed and a new one started; True when it did. See the
+        body for why, and for the stops it leaves alone. Main thread. *)
+      function RestartWorkerStoppedByAFailure: boolean;
       procedure WatchdogTick(Sender: TObject);
       procedure WorkerStalled(aWatch: TLogConnectionWatch);
       (* The payload a delivery of this QSO carries: '{}' for a deleted one.
@@ -591,6 +595,7 @@ begin
       FFileName := aDatabase.FileName;
       StartWorker;
       end;
+   RestartWorkerStoppedByAFailure;
    if FWorker <> nil then
       begin
       FWorker.Wake;
@@ -614,6 +619,46 @@ begin
       end;
    FWatchdog.Enabled := True;
    FWorker.Start;
+end;
+
+(* ISSUE 311, 2026-12-22: A LOG WHOSE DRIVE WENT AWAY AND CAME BACK. A
+  worker keeps one connection to the log for its whole life. With the drive
+  gone, that connection is dead -- the handles go with the volume, and the
+  drive's return does not bring them back -- so the worker's next statement
+  fails, it says "Delivery stopped" and exits. Until this, only a restart of
+  TR4W started another: WRL and Club Log uploads stopped for the session.
+
+  Called by AfterLogCommit: a QSO just committed is the proof the log can be
+  reached again (the store reconnects its own connection, uLogStore
+  ReopenForWriting). Pending deliveries are durable in the log, so a new
+  worker carries on where the old one stopped, as after the watchdog's
+  restart (WatchdogTick).
+
+  NOT a worker that PAUSED -- a refused key, a refusing server: its code is
+  not DELIVERY_STOPPED, and starting it again would repeat the refusal on
+  every QSO. Not one still running, and not while a stalled one is parked
+  (FStalled): never two workers on one destination. A failure that is
+  permanent stops each new worker again, once per logged QSO, each time
+  logged. *)
+function TDurableExternalLogger.RestartWorkerStoppedByAFailure: boolean;
+var
+   snapshot: TExternalLoggerSnapshot;
+begin
+   Result := False;
+   if (FWorker = nil) or (not FWorker.Finished) or (FStalled <> nil) then
+      begin
+      Exit;
+      end;
+   FWorker.FillSnapshot(snapshot);
+   if (not snapshot.Halted) or (snapshot.Code <> DELIVERY_STOPPED_CODE) then
+      begin
+      Exit;
+      end;
+   TLogLogger.GetLogger(FLoggerId).Warn('[ExternalDelivery] the delivery worker had ' +
+      'stopped on a failure; a QSO has been logged since, so starting a new one');
+   FreeAndNil(FWorker);
+   StartWorker;
+   Result := True;
 end;
 
 procedure TDurableExternalLogger.WatchdogTick(Sender: TObject);

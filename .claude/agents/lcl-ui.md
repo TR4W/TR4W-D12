@@ -1093,9 +1093,13 @@ counts the key itself.
 ## The entry area's log status panel (UI refresh proposal, 2026-11-22)
 
 `pnlEntryStatus` (designed, bottom band, `uMainLayout.EntryStatusRect`: columns
-4..11 of band rows 3-4, the only free cells near the fields) shows "QSO not
-saved" + `LogStoreNotSavedText` after a refused Enter, and "Log read-only" +
-the same reason while `LogStoreIsReadOnly`. The rule is `uEntryStatus` (a leaf,
+4..11 of band rows 3-4, the only free cells near the fields) shows TWO SHORT
+LINES, never the store's sentence (issue 311: the sentence wrapped and was
+clipped): "QSO not saved" after a refused Enter, then the log's condition
+("Log read-only", or "Log unavailable" when its drive or folder is gone,
+`LogStoreIsUnavailable`); between entries the condition alone. The sentence
+(`LogStoreNotSavedText`) is on the status line and in the panel's Hint
+(`EntryStatusCaption` / `EntryStatusText`). The rule is `uEntryStatus` (a leaf,
 unit tested); the state is `MainUnit.GEntryRefusalShown`, NOT `QSOSaveRefused`
 (that one resets every Enter). `RefreshEntryStatus` is main-thread only and is
 called from TryLogContact's two outcomes, the two field clears (a discard) and

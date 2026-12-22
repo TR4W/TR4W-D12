@@ -76,6 +76,11 @@ uses
                     is a SyncObjs.TEvent in uNet now -- it never touched
                     timeSetEvent.)
       GetVersionEx  already gated below; feeds only Windows-only consumers.
+      SetErrorMode  SEM_FAILCRITICALERRORS, first thing in RunTR4W (issue
+                    311). Neither FPC's RTL nor the LCL sets it, and there is
+                    no class for it: it is the process's answer to Windows'
+                    own "There is no disk in the drive" box. Off Windows there
+                    is no such box.
 
     GATED 2026-09-08, and the list above is now the list of what is INSIDE
     the gate. GetVersionEx already was; the three CreateEvents are as of this
@@ -1565,6 +1570,19 @@ var
   //rgb                                   : cardinal;
                                                                        // This way we can log before we read the DEBUG LOG LEVEL the legacy method in uCFG. // ny4i
 begin
+{$IFDEF WINDOWS}
+  (* NO "INSERT A DISK" BOX FROM WINDOWS (issue 311, 2026-12-22). A drive
+    that keeps its letter with nothing in it -- a card reader, a DVD drive --
+    makes Windows stop the thread that touched it with its own modal box
+    until someone answers: the main window when it is the log, the backup
+    worker when it is the destination. With SEM_FAILCRITICALERRORS the call
+    fails instead, as a pulled USB key's does, and TR4W already says so in
+    its own words (the log goes read-only or unavailable; the backup says
+    FAILED). The bits already set are kept: SetErrorMode answers the old
+    mode as it sets the new one, so it is read with 0 and put back with the
+    bit added. Not reproduced on the bench PC, which has no such drive. *)
+  SetErrorMode(SetErrorMode(0) or SEM_FAILCRITICALERRORS);
+{$ENDIF}
   (* --unattended, DEALT WITH BEFORE ANYTHING CAN ASK A QUESTION.  The hook
     goes on first, because the usage text below is already a dialog;
     Application exists from Interfaces' initialization.

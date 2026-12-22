@@ -15402,3 +15402,23 @@ msgstr ""
 #, fuzzy
 msgid "Log backed up on this computer. %s Will retry."
 msgstr ""
+
+#: uappstrings.sentrystatuslogunavailable
+#, fuzzy
+msgid "Log unavailable"
+msgstr ""
+
+#: uappstrings.slogreadonlyfixunavailable
+#, fuzzy
+msgid "Reconnect the drive the log is on, then press Enter again. Details are in tr4w.log."
+msgstr ""
+
+#: uappstrings.slogreadonlyreasonunavailable
+#, fuzzy
+msgid "drive or folder not found"
+msgstr ""
+
+#: uappstrings.slogunavailablenotsaved
+#, fuzzy
+msgid "Log unavailable (drive or folder not found): not saved."
+msgstr ""

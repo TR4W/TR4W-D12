@@ -219,8 +219,11 @@ function PossibleCallColumnWidth(const aWS: integer): integer;
   arrow above -- which is also why the proposal's "Call" and "Exchange"
   captions were not placed (they would overlap a cell or narrow a field).
 
-  The font is three pixels under ws, so its two lines fit the panel's 2 * ws
-  at every scale; never below ENTRY_STATUS_MIN_FONT_HEIGHT. *)
+  The font STARTS three pixels under ws, never below
+  ENTRY_STATUS_MIN_FONT_HEIGHT. That alone does NOT fit two bold lines in
+  the panel's 2 * ws -- a line is taller than the font by its leading, and
+  the second line was clipped (issue 311) -- so uMainForm.FitEntryStatusFont
+  measures the shown caption and shrinks the font until it fits. *)
 function EntryStatusRect(const aWS: integer): TRect;
 function EntryStatusFontHeight(const aWS: integer): integer;
 

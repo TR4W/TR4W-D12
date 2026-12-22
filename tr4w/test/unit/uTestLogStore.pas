@@ -116,6 +116,7 @@ type
       procedure TestADamagedLogStillStandsTheStoreDown;
       (* NY4I: free the space, press Enter -- no restart. *)
       procedure TestAFreedDiskRecoversWithoutARestart;
+      procedure TestADeadConnectionIsReplacedByTheNextSave;
       (* LOG SCHEMA 10 (2026-11-19): every append stores its contest's rule,
          judged by THIS log's contest whatever byte the record carried; a
          .TRW migration is marked for the one-shot stamp. *)
@@ -2130,6 +2131,98 @@ begin
    end;
 end;
 
+(* ISSUE 311, NY4I 2026-12-22: a USB key pulled under an open log, then put
+  back. The QSO was refused and kept typed, but the next Enter could never
+  succeed: the probe went through the SAME connection, whose handles Windows
+  had invalidated with the volume. The next save now opens a new connection
+  to the file and swaps it in when that one can write.
+
+  LogStoreKillTheConnectionForTests plays it: the store's connection can
+  never write again (PRAGMA query_only), a new one can, and the log is made
+  read-only by the failure the pulled key gave. The folder is there
+  throughout, so the log is read-only by a write error -- never
+  "unavailable". *)
+procedure TLogStoreTests.TestADeadConnectionIsReplacedByTheNextSave;
+var
+   binary, log: TStringList;
+   last, fresh: ContestExchange;
+   rows: array[0..9] of ContestExchange;
+   attrs: longint;
+begin
+   BeginTest('a dead connection: the next save opens a new one and the QSO logs');
+
+   PrepareMigration(FIXTURE_SET);
+   binary := TStringList.Create;
+   log := TStringList.Create;
+   try
+      ReadBinaryLog(binary, last);
+      CheckTrue(LogStoreEnsureOpen, 'the open migrates the log');
+
+      tSilentExport := False;
+      LogStoreFailureNotice := @CountNotice;
+      GNotices := 0;
+      GLastNotice := '';
+      fresh := last;
+      fresh.Callsign := NEW_CALL;
+
+      LogStoreKillTheConnectionForTests;
+      CheckTrue(LogStoreIsReadOnly, 'the log is read-only, not stood down: ' + LogStoreFailureReason);
+      fresh.id := 'test-dead-refused';
+      CheckFalse(LogStoreAppendQSO(fresh), 'a QSO is refused while it is read-only');
+      CheckFalse(LogStoreIsUnavailable, 'its folder is there: a write error, not unavailable');
+      CheckEquals(1, GNotices, 'one modal');
+      CheckTrue(Pos('read-only (write error)', LogStoreNotSavedText) > 0,
+                'the status line says why: ' + LogStoreNotSavedText);
+      (* NO READ IS ASKED OF THE DEAD CONNECTION: a really dead one cannot
+        read either, and the read path raises through query_only. What
+        matters is the read through the new one, below. *)
+
+      (* A REOPEN THAT FAILS CHANGES NOTHING (Codex review, issue 311): the
+        new connection cannot write -- the file is marked read-only, which a
+        new open sees and the old connection's handle does not -- so the old
+        connection is kept, the log stays read-only, and no QSO is taken. *)
+      attrs := FileGetAttr(FDb);
+      CheckTrue(attrs >= 0, 'the log file is there');
+      CheckEquals(0, FileSetAttr(FDb, attrs or SysUtils.faReadOnly), 'the log marked read-only');
+      try
+         CheckFalse(LogStoreTryRecoverWrites, 'a new connection that cannot write is not swapped in');
+         CheckTrue(LogStoreIsReadOnly, 'the log stays read-only');
+         CheckTrue(LogStoreIsUsable, 'and open on its old connection');
+         CheckFalse(LogStoreIsUnavailable, 'still a write error: the folder is there');
+         CheckEquals('', LogStoreTakeRecoveryNotice, 'nothing says it is writable');
+         CheckEquals(1, GNotices, 'and no second modal');
+         fresh.id := 'test-dead-still-refused';
+         CheckFalse(LogStoreAppendQSO(fresh), 'a QSO is still refused');
+      finally
+         FileSetAttr(FDb, attrs);
+      end;
+
+      (* THE NEXT SAVE: a new connection is opened, can write, and is swapped
+        in. *)
+      CheckTrue(LogStoreTryRecoverWrites, 'the next save reconnects and finds the log writable');
+      CheckFalse(LogStoreIsReadOnly, 'it is no longer read-only');
+      CheckTrue(Pos('writable again', LogStoreTakeRecoveryNotice) > 0, 'the status line says so');
+      CheckEquals(1, GNotices, 'the recovery shows no modal');
+      fresh.id := 'test-dead-after';
+      CheckTrue(LogStoreAppendQSO(fresh), 'and the QSO is logged -- no restart');
+      CheckEquals(Length(rows), LogSourceReadRange(0, rows), 'the log reads through the new connection');
+
+      tSilentExport := True;
+      LogStoreFailureNotice := nil;
+      LogStoreForgetFailureForTests;
+      ReadLogCalls(log);
+      CheckEquals(binary.Count + 1, log.Count,
+                  'on disk: the QSO logged after the reconnect, and nothing of the refused one');
+   finally
+      tSilentExport := True;
+      LogStoreFailureNotice := nil;
+      LogStoreForgetFailureForTests;
+      log.Free;
+      binary.Free;
+      Restore;
+   end;
+end;
+
 (* LOG SCHEMA 10: AN APPEND IS WHERE A QSO IS LOGGED, so the store stamps the
   contest's rule on every row it appends -- judged by THIS log's contest, not
   by the byte the record arrived with (a peer's packet, or one from an older
@@ -3742,6 +3835,7 @@ begin
    TestAFullDiskLeavesTheLogReadable;
    TestADamagedLogStillStandsTheStoreDown;
    TestAFreedDiskRecoversWithoutARestart;
+   TestADeadConnectionIsReplacedByTheNextSave;
    TestAnAppendStoresTheContestsRule;
    TestAChangeWhoseCommitFailsIsNotReportedSaved;
    TestAStationCorrectionChangesOnlyOurStation;

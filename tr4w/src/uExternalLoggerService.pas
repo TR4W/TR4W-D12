@@ -35,7 +35,10 @@ type
       WorkerRunning: boolean;
       (* A request to the destination is out right now. *)
       Busy: boolean;
-      (* Delivery has stopped and will not resume this session. Code says why. *)
+      (* Delivery has stopped. Code says why. A pause does not resume this
+         session; DELIVERY_STOPPED (a failure of the worker's own, such as the
+         log's drive going away) does, when the next QSO is logged
+         (TDurableExternalLogger.RestartWorkerStoppedByAFailure, issue 311). *)
       Halted: boolean;
       (* The worker has settled at least one delivery; LastOutcome is that one's. *)
       HasResult: boolean;

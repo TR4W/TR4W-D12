@@ -490,16 +490,17 @@ procedure SetEntryFieldBounds(const aField: TTR4WEntryField;
   LayOutMainWindow's, as for every control of the band; ShowEntryStatus is
   MainUnit.RefreshEntryStatus's, on the main thread only.
 
-  ShowEntryStatus: eskNone hides the panel. Any other state shows aText --
-  the headline, then the store's reason -- also as the Hint, because the
-  panel is narrow and the reason wraps out of sight at a small scale. The
+  ShowEntryStatus: eskNone hides the panel. Any other state shows aCaption
+  -- two short lines at most (uEntryStatus.EntryStatusCaption) -- and aHint,
+  which adds the store's whole reason: a sentence wrapped out of the
+  narrow panel and was clipped (issue 311). The
   fill is the operator's ALERT COLOR (COLOR_ROLES_DESIGN's RoleAlert) with
   black or white text, whichever reads; the TEXT carries the meaning, so
   it reads in monochrome and when ALERT COLOR is the same red as radio
   one's TX. *)
 procedure SetEntryStatusBounds(const aLeft, aTop, aWidth, aHeight: integer;
                                const aFontHeight: integer);
-procedure ShowEntryStatus(const aKind: TEntryStatusKind; const aText: string);
+procedure ShowEntryStatus(const aKind: TEntryStatusKind; const aCaption, aHint: string);
 
 (* THE EXCHANGE ABOUT TO BE SENT (issue 355). SetSentExchangeBounds is
   LayOutMainWindow's; ShowSentExchange is MainUnit.RefreshSentExchange's, on
@@ -4852,6 +4853,55 @@ begin
       end;
 end;
 
+(* EVERY LINE OF THE CAPTION INSIDE THE PANEL, MEASURED (issue 311, NY4I
+  2026-12-22: the second bold line still ran off the bottom). The layout's
+  font -- three pixels under ws -- is where it starts; a rendered line is
+  taller than the font's height by its leading, so it gives up a pixel at a
+  time until the lines fit the panel's height and the widest fits its width.
+  The next layout sets the font back to the layout's. The panel must have a
+  handle: the canvas measures with the real font. *)
+procedure FitEntryStatusFont(aPanel: TPanel; const aCaption: TCaption);
+const
+   (* uMainLayout's floor for this panel: below it the text stops reading. *)
+   MIN_FONT_HEIGHT = 8;
+var
+   lines: TStringList;
+
+   function Fits: boolean;
+   var
+      j: integer;
+   begin
+      aPanel.Canvas.Font.Assign(aPanel.Font);
+      Result := lines.Count * aPanel.Canvas.TextHeight('Ag') <= aPanel.ClientHeight;
+      j := 0;
+      while Result and (j < lines.Count) do
+         begin
+         Result := aPanel.Canvas.TextWidth(lines[j]) <= aPanel.ClientWidth;
+         Inc(j);
+         end;
+   end;
+
+begin
+   if not aPanel.HandleAllocated then
+      begin
+      Exit;
+      end;
+   lines := TStringList.Create;
+   try
+      lines.Text := aCaption;
+      if lines.Count = 0 then
+         begin
+         Exit;
+         end;
+      while (not Fits) and (Abs(aPanel.Font.Height) > MIN_FONT_HEIGHT) do
+         begin
+         aPanel.Font.Height := -(Abs(aPanel.Font.Height) - 1);
+         end;
+   finally
+      lines.Free;
+   end;
+end;
+
 procedure SetEntryStatusBounds(const aLeft, aTop, aWidth, aHeight: integer;
                                const aFontHeight: integer);
 var
@@ -4871,9 +4921,16 @@ begin
       begin
       panel.Font.Height := -aFontHeight;
       end;
+   (* EVERY LAYOUT PASS REFITS A SHOWN CAPTION (NY4I, 2026-12-22): the
+     line above puts the layout's font back when the main window is
+     resized, and that font is what clipped the second line. *)
+   if panel.Visible then
+      begin
+      FitEntryStatusFont(panel, panel.Caption);
+      end;
 end;
 
-procedure ShowEntryStatus(const aKind: TEntryStatusKind; const aText: string);
+procedure ShowEntryStatus(const aKind: TEntryStatusKind; const aCaption, aHint: string);
 var
    panel: TPanel;
    back: TColor;
@@ -4903,9 +4960,10 @@ begin
    panel.Color := back;
    panel.Font.Color := TColor(uRemMultWorkState.ReadableTextOn(ColorToRGB(back)));
    panel.Font.Style := [fsBold];
-   panel.Caption := LclText(aText);
-   panel.Hint := LclText(aText);
+   panel.Caption := LclText(aCaption);
+   panel.Hint := LclText(aHint);
    panel.Visible := True;
+   FitEntryStatusFont(panel, panel.Caption);
 end;
 
 procedure SetSentExchangeBounds(const aLeft, aTop, aWidth, aHeight: integer;

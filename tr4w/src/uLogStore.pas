@@ -648,6 +648,12 @@ var
   nothing is written to it; LogStoreAppendQSO returns False. *)
 function LogStoreIsReadOnly: boolean;
 
+(* True when the log is read-only because the drive or folder it is on cannot
+  be found -- a USB key pulled, a share dropped (issue 311). The entry area
+  then says "Log unavailable", not "Log read-only": nothing about the log
+  refuses writes; it cannot be reached. *)
+function LogStoreIsUnavailable: boolean;
+
 (* True when the log is open and its journal is WAL (issue 350). Only then may
   the periodic backup run on the backup worker's thread: under WAL a reader on
   another connection never blocks this connection's commit. In
@@ -750,6 +756,20 @@ function LogStorePeriodicBackupFailureText: string;
 (* FOR A TEST: the space comes back -- the store's connection may grow the log
   again (see LogStoreFillTheDiskForTests). The program never calls it. *)
 procedure LogStoreFreeTheDiskForTests;
+
+(* FOR A TEST: THE DRIVE WENT AWAY AND CAME BACK (issue 311). The store's
+  connection can never write again, while a new one to the same file can:
+  PRAGMA query_only is the connection's own and no other connection inherits
+  it. And the log is made read-only as Disable makes it for the write that
+  failed when the drive went -- SQLITE_IOERR_WRITE, code 778, measured on a
+  pulled USB key -- by the same routine.
+
+  Not by a write through the query_only connection: sqldb raises that
+  refusal with code 0 (it reads the connection's code after sqlite3_reset,
+  and SQLite has cleared it by then), and a failure with no code is one the
+  store cannot classify, so it stands down. The pulled key's failure carried
+  its code. The program never calls it. *)
+procedure LogStoreKillTheConnectionForTests;
 
 (* BEFORE A WRITE ON THE MAIN CONNECTION FROM OUTSIDE THIS UNIT
   (DupeAndMultSheet.SaveRestartFile writes through LogStoreRepository).
@@ -1101,6 +1121,9 @@ uses
       SessionMyITUZone -- MY ITU ZONE as scoring and the export have it
       (issue 222); uCTYDAT left with the copy of that rule that stood here. *)
    SysUtils, Classes,
+   (* ESQLDatabaseError -- LogStoreKillTheConnectionForTests. Early, so every
+     unit below wins a name it shares. *)
+   sqldb,
    (* THE LOCKED-LOG DIALOG (2026-10-31): QuestionDlg and mtWarning, the
      modal results, its captions, the watchdog's registry, and the schema
      version a read-only open needs. Early in the list on purpose -- every
@@ -1182,7 +1205,7 @@ var
 type
    (* WHY THE LOG IS READ-ONLY, when GReadOnly is True: the operator chose it
      for a locked log, or a write the disk would not take made it so. *)
-   TLogReadOnlyCause = (lrcLocked, lrcDiskFull, lrcWriteError);
+   TLogReadOnlyCause = (lrcLocked, lrcDiskFull, lrcWriteError, lrcUnavailable);
 
 var
    GReadOnlyCause: TLogReadOnlyCause = lrcLocked;
@@ -1361,6 +1384,11 @@ begin
    Result := GReadOnly and (GDatabase <> nil);
 end;
 
+function LogStoreIsUnavailable: boolean;
+begin
+   Result := LogStoreIsReadOnly and (GReadOnlyCause = lrcUnavailable);
+end;
+
 function LogStoreJournalIsWal: boolean;
 begin
    Result := (GDatabase <> nil) and GDatabase.IsOpen and
@@ -1378,6 +1406,10 @@ begin
       lrcWriteError:
          begin
          Result := SLogReadOnlyReasonWriteError;
+         end;
+      lrcUnavailable:
+         begin
+         Result := SLogReadOnlyReasonUnavailable;
          end;
       else
          begin
@@ -1402,6 +1434,46 @@ begin
       end;
 end;
 
+(* A WRITE ERROR WHOSE LOG'S FOLDER HAS GONE IS "UNAVAILABLE" (issue 311,
+  2026-12-22): a USB key pulled mid-session gave "disk I/O error" and the
+  operator was told the log was read-only, which reads as a permission
+  problem. Asked at the failure and again after every failed recovery, so the
+  words follow the drive: unavailable while the folder is gone, a write error
+  once it is back and the log still cannot be written.
+
+  The FOLDER is asked, not the file: SQLite keeps the -wal and -shm beside the
+  log, and a folder that is there holds them. Off Windows a removed volume can
+  leave its mount point behind, an empty folder that exists; that reads as a
+  write error, which is still true. *)
+function WriteErrorCause: TLogReadOnlyCause;
+var
+   dir: string;
+begin
+   Result := lrcWriteError;
+   if GDatabase = nil then
+      begin
+      Exit;
+      end;
+   dir := ExtractFileDir(GDatabase.FileName);
+   if (dir <> '') and (not DirectoryExists(dir)) then
+      begin
+      Result := lrcUnavailable;
+      end;
+end;
+
+(* What to do about a write error or an unavailable log, for the modal. *)
+function WriteErrorRemedy: string;
+begin
+   if GReadOnlyCause = lrcUnavailable then
+      begin
+      Result := SLogReadOnlyFixUnavailable;
+      end
+   else
+      begin
+      Result := SLogReadOnlyFixWriteError;
+      end;
+end;
+
 (* THE ONE BODY OF THE TWO "NOT SAVED" LINES: the read-only reason when the
   log is read-only, else aOtherwise. *)
 function NotSavedTextOr(const aOtherwise: string): string;
@@ -1410,6 +1482,10 @@ begin
       begin
       Result := UnicodeFormat(SLogReadOnlyNotSavedDiskFull,
                               [LOG_DISK_FULL_FREE_MB, DiskFullPlace]);
+      end
+   else if LogStoreIsUnavailable then
+      begin
+      Result := SLogUnavailableNotSaved;
       end
    else if LogStoreIsReadOnly then
       begin
@@ -1849,8 +1925,8 @@ begin
       end
    else
       begin
-      GReadOnlyCause := lrcWriteError;
-      remedy := SLogReadOnlyFixWriteError;
+      GReadOnlyCause := WriteErrorCause;
+      remedy := WriteErrorRemedy;
       end;
 
    if logger <> nil then
@@ -2023,6 +2099,26 @@ begin
    FreeAndNil(GDatabase);
 end;
 
+procedure LogStoreKillTheConnectionForTests;
+const
+   SQLITE_IOERR_WRITE = 778;
+var
+   failure: ESQLDatabaseError;
+begin
+   if (GDatabase = nil) or (not GDatabase.IsOpen) then
+      begin
+      Exit;
+      end;
+   GDatabase.Connection.ExecutePragma('PRAGMA query_only = ON');
+   failure := ESQLDatabaseError.CreateFmt('disk I/O error', [], nil, SQLITE_IOERR_WRITE, '');
+   try
+      MakeReadOnlyAfterAFailedWrite('a test: the drive went away', failure,
+                                    SQLiteWriteFailure(failure));
+   finally
+      failure.Free;
+   end;
+end;
+
 (* THE PROBE OF LogStoreTryRecoverWrites -- see its declaration for why this
   shape. ExecuteDirect begins the transaction on the store's connection (after
   BeginMainWrite has ended any stale read one); both statements and the
@@ -2053,13 +2149,21 @@ begin
    except
       on E: Exception do
          begin
+         (* SAID HERE, because Disable is silent for a log already read-only:
+           without it a recovery that never comes cannot be told apart in
+           tr4w.log (issue 311). *)
+         if logger <> nil then
+            begin
+            logger.Warn('[LogStore] the probe write failed: %s -- %s (SQLite code %d)',
+                        [E.ClassName, E.Message, SQLiteErrorCode(E)]);
+            end;
          Disable('checking whether the log can be written again', E);
          end;
    end;
 end;
 
 (* Defined beside EnsureOpen, whose read-only fallback it undoes. *)
-function ReopenForWritingAfterAStartupWriteFailure: boolean; forward;
+function ReopenForWriting: boolean; forward;
 
 function LogStoreTryRecoverWrites: boolean;
 var
@@ -2081,9 +2185,22 @@ begin
      issue 351 (c)) cannot carry the probe: a write connection is opened
      beside it and checked instead. A connection that was writable and met
      a failed write (Disable) is probed as before. *)
-   if (GDatabase <> nil) and GDatabase.IsReadOnly then
+   (* AFTER A WRITE ERROR, A NEW CONNECTION, NEVER A PROBE THROUGH THE OLD
+     ONE (issue 311, measured 2026-12-22 on a USB key). Windows invalidates
+     every handle open on a removed volume, and the drive's return is a new
+     volume, so the old connection's handles -- the log, its -wal, the -shm
+     mapping -- never work again: probed through it, the log stayed read-only
+     until a restart. ReopenForWriting opens the file afresh and proves it
+     with a real write (CheckWritable); it swaps only then, and if the drive
+     is still gone the open fails and the old connection, still serving
+     reads, is untouched.
+
+     A FULL DISK keeps the probe: its connection is sound, and freeing space
+     is what it waits for. *)
+   if ((GDatabase <> nil) and GDatabase.IsReadOnly)  or
+      (GReadOnlyCause in [lrcWriteError, lrcUnavailable]) then
       begin
-      recovered := ReopenForWritingAfterAStartupWriteFailure;
+      recovered := ReopenForWriting;
       end
    else
       begin
@@ -2092,6 +2209,11 @@ begin
 
    if not recovered then
       begin
+      if LogStoreIsReadOnly                            and
+         (GReadOnlyCause in [lrcWriteError, lrcUnavailable]) then
+         begin
+         GReadOnlyCause := WriteErrorCause;
+         end;
       if logger <> nil then
          begin
          logger.Warn('[LogStore] the log still cannot be written (%s); it stays ' +
@@ -2981,10 +3103,16 @@ begin
    Result := True;
 end;
 
-(* A LOG OPENED READ-ONLY BECAUSE THE DISK REFUSED THE STARTUP WRITE CHECK
-  (issue 351 (c)) has a read-only CONNECTION, so the probe of
-  LogStoreTryRecoverWrites cannot write through it. This opens a NEW write
-  connection beside it -- directly, not through OpenExistingLog, so no
+(* A NEW WRITE CONNECTION, SWAPPED IN ONLY WHEN IT CAN WRITE. Two callers in
+  LogStoreTryRecoverWrites:
+
+    - a log opened read-only because the disk refused the startup write
+      check (issue 351 (c)) has a read-only CONNECTION, so the probe cannot
+      write through it;
+    - a connection whose drive went away and came back (issue 311) is dead
+      for good, so the probe fails through it for ever.
+
+  This opens a NEW write connection beside it -- directly, not through OpenExistingLog, so no
   locked-log dialog appears mid-contest -- and asks CheckWritable. Only when
   that passes are the old repository and connection freed and a new
   repository made on the new one; on any failure the new connection is
@@ -2992,7 +3120,7 @@ end;
 
   Nothing outside this unit keeps the repository or its statements:
   uLogSource asks LogStoreRepository on every call. *)
-function ReopenForWritingAfterAStartupWriteFailure: boolean;
+function ReopenForWriting: boolean;
 var
    fresh: TLogDatabase;
    writable: TIntegrityResult;
@@ -3020,19 +3148,49 @@ begin
          begin
          if logger <> nil then
             begin
-            logger.Warn('[LogStore] reopening the log for writing failed: %s',
-                        [E.Message]);
+            logger.Warn('[LogStore] reopening the log for writing failed: %s -- %s ' +
+                        '(SQLite code %d)',
+                        [E.ClassName, E.Message, SQLiteErrorCode(E)]);
             end;
          FreeAndNil(fresh);
          Exit;
          end;
    end;
 
-   FreeAndNil(GRepository);
-   FreeAndNil(GDatabase);
+   (* THE OLD CONNECTION MAY BE DEAD, and closing it can raise (issue 311):
+     that must not stop the swap, or the store would hold neither connection.
+     FreeAndNil clears the variable before it frees, so each is nil whatever
+     happens; what a dead handle could not release is logged. *)
+   try
+      FreeAndNil(GRepository);
+   except
+      on E: Exception do
+         begin
+         if logger <> nil then
+            begin
+            logger.Warn('[LogStore] releasing the old repository raised: %s', [E.Message]);
+            end;
+         end;
+   end;
+   try
+      FreeAndNil(GDatabase);
+   except
+      on E: Exception do
+         begin
+         if logger <> nil then
+            begin
+            logger.Warn('[LogStore] closing the old connection raised: %s', [E.Message]);
+            end;
+         end;
+   end;
    GDatabase := fresh;
    GRepository := TLogRepository.Create(GDatabase);
    ReportLogDurability;
+   if logger <> nil then
+      begin
+      logger.Info('[LogStore] reconnected to %s: a new connection can write it',
+                  [dbName]);
+      end;
    Result := True;
 end;
 

@@ -143,8 +143,34 @@ other.
   `ReopenReadOnlyAtThisSchema` with the locked-log choice). Same modal and
   causes as a mid-contest full disk. `LogStoreTryRecoverWrites` sees a
   read-only CONNECTION and opens a fresh write connection beside it, swaps
-  only after `CheckWritable` passes (`ReopenForWritingAfterAStartupWriteFailure`).
+  only after `CheckWritable` passes (`ReopenForWriting`).
   NOT unit-tested yet; the WRL worker is not started after such a recovery.
+- **ISSUE 311: A DRIVE THAT GOES AWAY AND COMES BACK.** Measured 2026-12-22
+  on a pulled USB key: the QSO failed with `SQLITE_IOERR_WRITE` (778), was
+  rolled back and kept typed, and the log went read-only -- but it never
+  recovered once the key was back, because the probe ran through the SAME
+  connection, whose handles Windows had invalidated with the volume. So after
+  a WRITE ERROR (`lrcWriteError`, `lrcUnavailable`) `LogStoreTryRecoverWrites`
+  does not probe the old connection: it calls `ReopenForWriting`, which opens
+  the file afresh and proves it with a real write (`CheckWritable`), and
+  swaps only then; releasing the old repository and connection is wrapped,
+  because a dead handle can raise on close. A FULL DISK still probes
+  (`ProbeAWriteCommits`, which now logs its own failure and code).
+  Pinned by `TestADeadConnectionIsReplacedByTheNextSave`, through
+  `LogStoreKillTheConnectionForTests` (`PRAGMA query_only` on the store's
+  connection, then the 778 failure through `MakeReadOnlyAfterAFailedWrite`).
+  **A `query_only` refusal reaches the store with CODE 0** (sqldb reads
+  the connection's code after `sqlite3_reset`, which has cleared it), so it
+  cannot play the failure itself: a code-0 failure stands the store down.
+  Only this connection is replaced: other connections to the log (the WRL
+  worker's, a backup's) are not reconnected here.
+- **`lrcUnavailable`** (issue 311): a write error whose log FOLDER no longer
+  exists (`WriteErrorCause`, asked at the failure and after every failed
+  recovery, so the words follow the drive). The modal says "drive or folder
+  not found" with "Reconnect the drive", the status line
+  `SLogUnavailableNotSaved`, the entry panel "Log unavailable"
+  (`LogStoreIsUnavailable`). Off Windows a removed volume can leave its
+  mount point, which reads as a write error.
 - **Copy**: `BACKUP DESTINATION` (`Settings.Log.BackupDestination`, a
   FOLDER, '' = local only) replaced `BACKUP LOG FILE NAME`, which is now its
   second name; a value under the old name is converted by NAME

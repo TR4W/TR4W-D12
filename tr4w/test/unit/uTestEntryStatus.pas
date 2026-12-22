@@ -26,6 +26,7 @@ type
       procedure Test_ARefusalStaysUntilTheEntryIsDiscarded;
       procedure Test_ARefusalNeverStartsFromTheFields;
       procedure Test_TheTextIsTheHeadlineThenTheReason;
+      procedure Test_TheCaptionIsTwoShortLinesNeverTheSentence;
    public
       procedure RunAllTests; override;
    end;
@@ -53,8 +54,9 @@ procedure TEntryStatusTests.Test_NothingShowsWhenTheLogIsWell;
 begin
    BeginTest('Test_NothingShowsWhenTheLogIsWell');
    CheckTrue(EntryStatusKind(False, False) = eskNone, 'writable, no refusal');
-   CheckEquals('', EntryStatusText(eskNone, 'a reason'), 'no text for none, whatever the reason');
-   CheckEquals('', EntryStatusHeadline(eskNone), 'no headline for none');
+   CheckEquals('', EntryStatusText(eskNone, '', 'a reason'), 'no text for none, whatever the reason');
+   CheckEquals('', EntryStatusCaption(eskNone, ''), 'no caption for none');
+   CheckEquals('', EntryLogCondition(False, False), 'a writable log has no condition');
 end;
 
 procedure TEntryStatusTests.Test_ARefusalStaysUntilTheEntryIsDiscarded;
@@ -79,13 +81,45 @@ end;
 procedure TEntryStatusTests.Test_TheTextIsTheHeadlineThenTheReason;
 begin
    BeginTest('Test_TheTextIsTheHeadlineThenTheReason');
-   CheckEquals(string(SEntryStatusQsoNotSaved), EntryStatusHeadline(eskRefused), 'refused headline');
-   CheckEquals(string(SEntryStatusLogReadOnly), EntryStatusHeadline(eskReadOnly), 'read-only headline');
+   CheckEquals(string(SEntryStatusQsoNotSaved), EntryStatusCaption(eskRefused, ''),
+               'refused on a writable log: the headline alone');
+   CheckEquals(string(SEntryStatusLogReadOnly), EntryStatusCaption(eskReadOnly, ''),
+               'read-only with no condition given: still says read-only');
    CheckEquals(string(SEntryStatusQsoNotSaved) + LineEnding + 'Log is read-only (disk full).',
-               EntryStatusText(eskRefused, ' Log is read-only (disk full). '),
+               EntryStatusText(eskRefused, '', ' Log is read-only (disk full). '),
                'the reason on its own line, trimmed');
-   CheckEquals(string(SEntryStatusLogReadOnly), EntryStatusText(eskReadOnly, '   '),
-               'no reason: the headline alone');
+   CheckEquals(string(SEntryStatusLogReadOnly), EntryStatusText(eskReadOnly, '', '   '),
+               'no reason: the caption alone');
+end;
+
+(* ISSUE 311: the panel showed the store's sentence and clipped it. The
+  caption is the headline and the log's condition, two short lines; the
+  sentence is in the Hint (EntryStatusText) and on the status line. *)
+procedure TEntryStatusTests.Test_TheCaptionIsTwoShortLinesNeverTheSentence;
+const
+   SENTENCE = 'Log unavailable (drive or folder not found): not saved.';
+var
+   unavailable, readOnly: string;
+begin
+   BeginTest('Test_TheCaptionIsTwoShortLinesNeverTheSentence');
+   unavailable := EntryLogCondition(True, True);
+   readOnly := EntryLogCondition(True, False);
+   CheckEquals(string(SEntryStatusLogUnavailable), unavailable, 'a drive gone: unavailable');
+   CheckEquals(string(SEntryStatusLogReadOnly), readOnly, 'otherwise: read-only');
+   CheckEquals('', EntryLogCondition(False, True),
+               'a writable log has no condition, whatever else is said');
+
+   CheckEquals(string(SEntryStatusQsoNotSaved) + LineEnding + string(SEntryStatusLogUnavailable),
+               EntryStatusCaption(eskRefused, unavailable),
+               'refused: QSO not saved, then the condition');
+   CheckEquals(string(SEntryStatusLogUnavailable), EntryStatusCaption(eskReadOnly, unavailable),
+               'between entries: the condition alone');
+   CheckTrue(Pos(SENTENCE, EntryStatusCaption(eskRefused, unavailable)) = 0,
+             'the sentence is never in the caption');
+   CheckEquals(string(SEntryStatusQsoNotSaved) + LineEnding + string(SEntryStatusLogUnavailable) +
+               LineEnding + SENTENCE,
+               EntryStatusText(eskRefused, unavailable, SENTENCE),
+               'the hint: the caption, then the sentence');
 end;
 
 procedure TEntryStatusTests.RunAllTests;
@@ -96,6 +130,7 @@ begin
    Test_ARefusalStaysUntilTheEntryIsDiscarded;
    Test_ARefusalNeverStartsFromTheFields;
    Test_TheTextIsTheHeadlineThenTheReason;
+   Test_TheCaptionIsTwoShortLinesNeverTheSentence;
 end;
 
 end.

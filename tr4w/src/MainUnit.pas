@@ -1145,7 +1145,7 @@ var
 
 procedure RefreshEntryStatus;
 var
-   callText, exchangeText, reason: string;
+   callText, exchangeText, reason, condition: string;
    kind: TEntryStatusKind;
 begin
    if not OnMainThread then
@@ -1166,12 +1166,14 @@ begin
    GEntryRefusalShown := RefusalStillShown(GEntryRefusalShown, callText, exchangeText);
 
    kind := EntryStatusKind(GEntryRefusalShown, LogStoreIsReadOnly);
+   condition := EntryLogCondition(LogStoreIsReadOnly, LogStoreIsUnavailable);
    reason := '';
    if kind <> eskNone then
       begin
       reason := LogStoreNotSavedText;
       end;
-   ShowEntryStatus(kind, EntryStatusText(kind, reason));
+   ShowEntryStatus(kind, EntryStatusCaption(kind, condition),
+                   EntryStatusText(kind, condition, reason));
 end;
 
 procedure RefreshSentExchangeFor(const aBand: BandType; const aMode: ModeType);

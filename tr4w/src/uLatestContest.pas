@@ -31,9 +31,16 @@ http://www.gnu.org/licenses/gpl-3.0.txt
 
       Last Contest, Alt+A:                   the label (the caller's)
       CQ Worldwide DX Contest, SSB 2026      the contest's display name + year
-      NY4I - cqww ssb 2026.db                the call, if declared, + file name
+      NY4I - D:\logs\cqww ssb 2026.db        the call, if declared, + full path
 
   and the full path goes in the hint, always.
+
+  THE PATH, NOT ONLY THE FILE NAME, since issue 311 (NY4I, 2026-12-22: "I do
+  not see the location of the db file except in the tooltip"). Two logs of
+  the same name on two drives -- the one in the program's folder and a copy
+  on a USB key -- read the same without it, and he opened the wrong one. The
+  path no longer costs the contest and year, which are on their own line
+  above; shortened, it keeps its start (the drive) and its end (the name).
 
   THE SAME DESCRIPTION FILLS THE DIALOG'S EXISTING-LOG GRID (NY4I,
   2026-10-19): one TLatestContest per listed file, its ContestName, Year,
@@ -156,7 +163,7 @@ function LatestContestLine(const aName: string; aYear: integer): string;
   and the log's HHMM time, so it reads the same in every language. *)
 function LatestContestLastQSOText(aWhen: TDateTime): string;
 
-(* The detail line: "<call> - <file name>", or the bare name with no call. *)
+(* The detail line: "<call> - <path>", or the bare path with no call. *)
 function LatestContestDetail(const aCall, aFileName: string): string;
 
 (* The contest's display name for a stored token -- the registry's, else the
@@ -184,6 +191,8 @@ const
    ELLIPSIS = '...';
    (* A shortened file line keeps at least this much on each side of the dots. *)
    DETAIL_FLOOR = Length(ELLIPSIS) + 8;
+   (* The file line gives up this many characters a pass. *)
+   DETAIL_STEP = 4;
    (* A shortened contest name keeps at least this many characters. *)
    NAME_FLOOR = 4;
 
@@ -350,7 +359,7 @@ begin
    FCall := aCall;
    FLastQSOTime := aLastQSOTime;
    FQSOCount := aQSOCount;
-   FDetail := LatestContestDetail(aCall, ExtractFileName(FFileName));
+   FDetail := LatestContestDetail(aCall, FFileName);
    FDescribed := True;
    FWhy := '';
 end;
@@ -376,15 +385,20 @@ begin
       head := head + #13#10 + contestLine;
       end;
 
-   (* 1. The file line, shortened from its middle -- halved each pass, so a
-     handful of passes on any real name. *)
+   (* 1. The file line, shortened from its middle a few characters a pass:
+     a path is longer than a name, and halving it gave up far more of the
+     folder than the button needed. *)
    detail := aLatest.Detail;
    Result := head + #13#10 + detail;
    keep := Length(detail);
    while (not aFits(Result)) and
          (keep > DETAIL_FLOOR) do
       begin
-      keep := keep div 2;
+      keep := keep - DETAIL_STEP;
+      if keep < DETAIL_FLOOR then
+         begin
+         keep := DETAIL_FLOOR;
+         end;
       Result := head + #13#10 + ElideMiddle(detail, keep);
       end;
 

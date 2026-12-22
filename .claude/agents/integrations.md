@@ -489,7 +489,14 @@ in-flight delivery settles first), and `WatchdogTick` starts the replacement onl
 enabled -- no second worker beside a retiring one (a starting worker recovers every in-flight
 row as interrupted). `DELIVERY_STALLED` is reported only when the WATCHDOG parked it
 (`FGaveUp`). A worker holds COPIES of its key and settings; its only references back are the
-`OnNotice` and `Watch.OnGiveUp` callbacks. Contacts logged while off are not backfilled. DXKeeper's in-memory queue keeps
+`OnNotice` and `Watch.OnGiveUp` callbacks. **A worker that STOPPED on a failure of its own
+(`DELIVERY_STOPPED`) is started again by the next logged QSO** (issue 311,
+`RestartWorkerStoppedByAFailure`, from `AfterLogCommit`): a worker keeps one connection for its
+life, and a log whose drive went away and came back leaves that connection dead, so before this
+uploads stopped until a restart. Not a PAUSED worker (its code is not `DELIVERY_STOPPED`; a
+restart would repeat the refusal every QSO), not a running one, not while one is parked in
+`FStalled`. A permanent failure stops each new worker once per QSO, logged each time. Pinned in
+`uTestExternalLoggers.LiveApplyTests`. Contacts logged while off are not backfilled. DXKeeper's in-memory queue keeps
 draining after a switch-off. Pinned in `uTestExternalLoggers` (`RefreshInPlaceTests`, and
 `LiveApplyTests`, including a dispatcher held open mid-delivery while Save applies). **The Connection column** is
 `DeriveExternalLoggerState(enabled, known, snapshot, counts)` in `uExternalLoggerService`:

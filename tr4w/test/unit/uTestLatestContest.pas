@@ -557,10 +557,12 @@ begin
                   'the REGISTRY''s display name, not the stored friendly name');
       CheckEquals(2024, latest.Year, 'the year');
       CheckEquals('NY4I', latest.Call, 'the declared call, on its own -- the grid''s Call column');
-      CheckEquals(Format(SLatestContestDetail, ['NY4I', 'cqww ssb 2024 ny4i.db']),
-                  latest.Detail, 'the call and the file name, no directory');
+      (* THE PATH, NOT ONLY THE NAME (issue 311): two logs of one name on
+        two drives must read differently on the button. *)
+      CheckEquals(Format(SLatestContestDetail, ['NY4I', fn]),
+                  latest.Detail, 'the call and the full path');
       CheckEquals(fn, latest.FileName, 'the full path, for the hint');
-      CheckTrue(Pos(FDir, latest.Detail) = 0, 'no directory in the detail');
+      CheckTrue(Pos(FDir, latest.Detail) > 0, 'the directory is in the detail');
    finally
       latest.Free;
    end;
@@ -1095,9 +1097,9 @@ begin
       button.MaxWidth := 80;
       CheckEquals(LABEL_TEXT + CRLF +
                   Format(SLatestContestLine, ['CQ Worldwide DX Contest, SSB', 2026]) + CRLF +
-                  Format(SLatestContestDetail, ['NY4I', 'cqww.db']),
+                  Format(SLatestContestDetail, ['NY4I', 'c:\logs\2026\cqww.db']),
                   FitLatestCaption(LABEL_TEXT, latest, button.Fits),
-                  'label, contest and year, call and file name');
+                  'label, contest and year, call and full path');
    finally
       latest.Free;
       button.Free;
@@ -1126,7 +1128,7 @@ begin
       CheckEquals(LABEL_TEXT, lines[0], 'the label untouched');
       CheckEquals(contestLine, lines[1], 'the contest line untouched');
       CheckTrue(Pos('...', lines[2]) > 1, 'the file line elided in its middle: ' + lines[2]);
-      CheckTrue(Copy(lines[2], 1, 4) = 'cq w', 'its start kept');
+      CheckTrue(Copy(lines[2], 1, 4) = 'c:\l', 'its start -- the drive -- kept');
       CheckTrue(Copy(lines[2], Length(lines[2]) - 2, 3) = '.db', 'its end kept');
       CheckTrue(Length(lines[2]) <= 30, 'and it fits');
    finally
