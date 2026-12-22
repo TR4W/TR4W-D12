@@ -127,14 +127,64 @@ procedure DowngradeTestLog(const aFileName: string; aToVersion: integer;
   every migration test asks of the file before and after. *)
 function TestLogHasColumn(aDb: TLogDatabase; const aTable, aColumn: string): boolean;
 
+(* Make a fixture file read-only (aReadOnly) or writable again; False when it
+  could not, so the caller can say its test proved nothing.
+
+  THE ONE WAY, because the platforms differ and a copy got it wrong
+  (2026-12-22, issue 311: a new test passed on Windows and failed seven
+  checks on macOS). FileSetAttr is a DOS/Windows attribute call: FPC compiles
+  it on Unix, it changes nothing and it answers -1. On Unix it is a chmod --
+  owner read only, and owner read and write to undo it (never 0, or nothing
+  could read or delete the file). FPC's FileGetAttr then reports faReadOnly
+  for it, which is what TLogDatabase.CheckWritable asks.
+
+  A test run as root is not stopped by the mode; such a test fails its own
+  guard rather than passing. *)
+function SetTestFileReadOnly(const aFileName: string; aReadOnly: boolean): boolean;
+
 implementation
 
 uses
 {$IFDEF UNIX}
-   BaseUnix,     (* fpMkdir, fpRmdir -- the awkward-path test, see there *)
+   BaseUnix,     (* fpMkdir, fpRmdir -- the awkward-path test, see there;
+                   FpChmod -- SetTestFileReadOnly *)
 {$ENDIF}
    sqldb,        (* TSQLQuery -- TestLogHasColumn *)
    uLogSchema;   (* LOG_V3_QSO_COLUMNS and LOG_V4_MESSAGE_COLUMN -- DowngradeTestLog *)
+
+function SetTestFileReadOnly(const aFileName: string; aReadOnly: boolean): boolean;
+{$IFNDEF UNIX}
+var
+   attrs: longint;
+{$ENDIF}
+begin
+{$IFDEF UNIX}
+   if aReadOnly then
+      begin
+      Result := FpChmod(RawByteString(aFileName), S_IRUSR) = 0;
+      end
+   else
+      begin
+      Result := FpChmod(RawByteString(aFileName), S_IRUSR or S_IWUSR) = 0;
+      end;
+{$ELSE}
+   attrs := FileGetAttr(aFileName);
+   if attrs < 0 then
+      begin
+      Result := False;
+      Exit;
+      end;
+   if aReadOnly then
+      begin
+      attrs := attrs or SysUtils.faReadOnly;
+      end
+   else
+      begin
+      attrs := attrs and (not SysUtils.faReadOnly);
+      end;
+   Result := FileSetAttr(aFileName, attrs) = 0;
+{$ENDIF}
+end;
 
 function TestLogHasColumn(aDb: TLogDatabase; const aTable, aColumn: string): boolean;
 var

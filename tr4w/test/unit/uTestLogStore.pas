@@ -179,6 +179,7 @@ uses
    uLogNote,   (* SetNoteText -- a NOTE record, as MainUnit's note command makes *)
    uSettingsModel,  (* Settings -- the two passwords the capture must not write *)
    uQsoMyFacts,     (* mfsNotCaptured -- what a note's append records as our station *)
+   uTestLatestContest, (* SetTestFileReadOnly -- the failed-reopen check *)
    uStationFactRecord, (* TStationFactCorrection -- the station correction's argument *)
    sqlite3conn,     (* sofReadWrite -- the lock holder's connection *)
    LOGWIND,         (* LastCQFrequency -- a session-state value to change *)
@@ -2147,7 +2148,6 @@ var
    binary, log: TStringList;
    last, fresh: ContestExchange;
    rows: array[0..9] of ContestExchange;
-   attrs: longint;
 begin
    BeginTest('a dead connection: the next save opens a new one and the QSO logs');
 
@@ -2181,9 +2181,11 @@ begin
         new connection cannot write -- the file is marked read-only, which a
         new open sees and the old connection's handle does not -- so the old
         connection is kept, the log stays read-only, and no QSO is taken. *)
-      attrs := FileGetAttr(FDb);
-      CheckTrue(attrs >= 0, 'the log file is there');
-      CheckEquals(0, FileSetAttr(FDb, attrs or SysUtils.faReadOnly), 'the log marked read-only');
+      if not SetTestFileReadOnly(FDb, True) then
+         begin
+         CheckTrue(False, 'the log could not be made read-only, so the failed reopen proved nothing');
+         Exit;
+         end;
       try
          CheckFalse(LogStoreTryRecoverWrites, 'a new connection that cannot write is not swapped in');
          CheckTrue(LogStoreIsReadOnly, 'the log stays read-only');
@@ -2194,7 +2196,7 @@ begin
          fresh.id := 'test-dead-still-refused';
          CheckFalse(LogStoreAppendQSO(fresh), 'a QSO is still refused');
       finally
-         FileSetAttr(FDb, attrs);
+         SetTestFileReadOnly(FDb, False);
       end;
 
       (* THE NEXT SAVE: a new connection is opened, can write, and is swapped

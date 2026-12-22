@@ -98,9 +98,9 @@ implementation
 uses
    SysUtils, Classes, sqldb,
 {$IFDEF UNIX}
-   (* FpChmod -- TestWritableReportsAReadOnlyFile makes its fixture read-only,
-     and FileSetAttr cannot do that here. Gated the way uOpenSSLLoader gates
-     the same unit. *)
+   (* FpChmod -- the read-only FOLDER test. (A read-only FILE goes through
+     uTestLatestContest.SetTestFileReadOnly.) Gated the way uOpenSSLLoader
+     gates the same unit. *)
    BaseUnix,
 {$ENDIF}
    uLogDatabase, uLogSchema,
@@ -1059,14 +1059,10 @@ begin
      14794 passed / 3 failed and this was the only failure of the three that
      was ours.
 
-     S_IRUSR alone: owner read, no write. Restored to S_IRUSR or S_IWUSR
-     below rather than to 0, because 0 would leave a file nobody can read and
-     Scrub could not delete it. *)
-{$IFDEF UNIX}
-   made := FpChmod(RawByteString(fn), S_IRUSR) = 0;
-{$ELSE}
-   made := FileSetAttr(fn, faReadOnly) = 0;
-{$ENDIF}
+     THE TWO PLATFORMS' WAYS ARE NOW ONE HELPER, SetTestFileReadOnly
+     (uTestLatestContest), after a later test copied the FileSetAttr call and
+     failed on macOS (2026-12-22). *)
+   made := SetTestFileReadOnly(fn, True);
    if not made then
       begin
       (* Could not make it read-only -- say so rather than passing an
@@ -1086,11 +1082,7 @@ begin
    end;
 
    (* WRITABLE AGAIN, so Scrub can remove it. *)
-{$IFDEF UNIX}
-   FpChmod(RawByteString(fn), S_IRUSR or S_IWUSR);
-{$ELSE}
-   FileSetAttr(fn, 0);
-{$ENDIF}
+   SetTestFileReadOnly(fn, False);
 
    CheckFalse(r.Ok, 'a read-only log must not report itself writable');
    CheckTrue(r.Report <> '', 'and it says which file and why');

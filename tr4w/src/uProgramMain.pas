@@ -46,8 +46,11 @@ uses
   BaseUnix,
 {$ENDIF}
   (* QuestionDlg / MessageDlg and their results -- the CTY download prompt
-    and the --help text, both of which were MessageBoxW. *)
-  Dialogs, Controls,
+    and the --help text, both of which were MessageBoxW. LCLType for IDYES,
+    YesOrNo's answer (the park-list offer): only Windows supplied it, so the
+    macOS build failed there (2026-12-22). Before Windows and every program
+    unit, so it supplies only names nothing later declares. *)
+  Dialogs, Controls, LCLType,
    uAppTimers,   (* StartAppTimer / StopAppTimer -- LCL TTimers, not SetTimer *)
   uSystemWatch, (* RefreshColourDepth -- the one colour-depth probe *)
   {$IFDEF DARWIN}
