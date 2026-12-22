@@ -375,6 +375,12 @@ the record holds: `ProcessRSTAndPOTAPark` stores the FIRST typed report as
 `57` shows under RST S with the default under RST R. An ADIF-imported hunter's
 state is in `QTHString` too (`TContestPOTA.ApplyADIFImport`), so it shows under
 Park as well as State -- pinned as found in `uTestPOTALogColumns`.
+**POTA shows no Pts column (2026-12-22)**: Pts is in `LOG_COLUMNS_ALWAYS_SHOWN`
+but follows `TContestBase.HasQSOPoints` -- `ContestLogColumns` drops it,
+`SetColumnsWidth` writes its `Enable` both ways, and `LogRowTextFor` writes
+the Pts cell only when it is enabled. A row builder that emits a column
+without asking `Enable` writes to a STALE `pos`, i.e. into another column's
+cell; ask `Enable` for any column that can be hidden.
 
 **The needs strips (`uMainGrids`) are written, never polled** (issue #100,
 2026-10-26). Their cells hold the answer in `Caption` and colour; what decides

@@ -195,6 +195,16 @@ function ContestDefaultCategoryMode(aContest: TContestBase): tCategoryMode;   (*
 - A contest that shows a fixed column conditionally would need
   `SetColumnsWidth` to write all twenty-six. That is a later change, if NY4I
   wants it.
+- **The one exception is Pts (2026-12-22).** NY4I, of POTA: *"POTA does not
+  have points so we need a contest class option to not show points."* The
+  statement is `TContestBase.HasQSOPoints` (base True, a documented default;
+  POTA False). `ContestLogColumns` -- the one place the shown set is composed --
+  takes `logColPoints` out when it is False, so no contest restates the
+  constant to drop it. `SetColumnsWidth` writes Pts both ways, and the row
+  builder writes its cell only when it is enabled (a disabled column's `pos`
+  is stale). `uTestPOTALogColumns.Test_OnlyPOTAHasNoQSOPoints` walks the
+  registry: POTA alone answers False, and Pts is shown exactly where it is
+  True. It is a display statement only: POTA still scores 1 a contact.
 
 **Station-dependent sets.** A contest whose columns vary by station decides
 from its own `Station`, with the private predicate its other answers already
@@ -234,8 +244,8 @@ still writes `tr4w/test/unit/log-columns-today.txt` from them:
 - **(a) The worklist.** A registry walk over every contest. Columns are asked
   at the dump's 19 roster stations and the mode of the identity. It fails with
   ONE line per fact naming every contest that states nothing.
-- **(b) The invariants.** Every stated set holds all of
-  `LOG_COLUMNS_ALWAYS_SHOWN` (CALLSIGN among them) and never QTC. nil answers
+- **(b) The invariants.** Every shown set (through `ContestLogColumns`) holds
+  all of `LOG_COLUMNS_ALWAYS_SHOWN` but Pts (CALLSIGN among them) and never QTC. nil answers
   the fixed twelve and `cmUNSET`. The base raises for both.
 - **(c) The exhaustive pin.** Each contest's lines are compared with
   `tr4w/test/unit/fixtures/log-columns-stated.txt`, in the dump's format:

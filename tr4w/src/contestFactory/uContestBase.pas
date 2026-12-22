@@ -2175,6 +2175,7 @@ type
       (* WHAT THE UI ITSELF ASKS -- M9b. See the properties. *)
       function GetIsActive: boolean; virtual;
       function GetShowsContestStatus: boolean; virtual;
+      function GetHasQSOPoints: boolean; virtual;
       function GetMaximumContestDates: integer; virtual;
       function GetMinimumOffTimeMinutes: integer; virtual;
       function GetBandStepIncludesWARC: boolean; virtual;
@@ -4400,7 +4401,9 @@ type
          every contest; a contest that unions it has still stated them.
          MainUnit writes
          only the columns outside that constant, so every statement must hold
-         all of it -- pinned.
+         all of it -- pinned. The one exception is Pts: a contest with no QSO
+         points (HasQSOPoints False, POTA) still unions the constant, and
+         ContestLogColumns takes Pts out; MainUnit writes it both ways.
 
          logColQTC IS NEVER IN IT: the QTC column follows the operator's QTC
          ENABLE, a preference and not a contest fact, and SetColumnsWidth
@@ -4469,6 +4472,23 @@ type
          General QSO is a log, not a contest, and shows none of them; the base
          shows them all. (MainUnit, LOGEDIT, LOGSUBS2, LOGWIND render it.) *)
       property ShowsContestStatus: boolean read GetShowsContestStatus;
+
+      (* DOES THIS CONTEST HAVE QSO POINTS? (NY4I, 2026-12-22, of POTA: "POTA
+         does not have points so we need a contest class option to not show
+         points.") False hides the log grid's Pts column: ContestLogColumns
+         takes logColPoints out of what LogColumns states, so no contest has
+         to restate LOG_COLUMNS_ALWAYS_SHOWN to drop it.
+
+         THE BASE ANSWERS TRUE, DELIBERATELY, for every contest that leaves it
+         alone -- every contest but POTA scores points. That default is pinned
+         by an exhaustive registry walk naming the one contest that answers
+         False (uTestPOTALogColumns.Test_OnlyPOTAHasNoQSOPoints); a contest
+         that joins it joins that list.
+
+         A DISPLAY STATEMENT TODAY: it changes no score. CalculateQSOPoints
+         still runs, and the totals, Cabrillo, ADIF and score reports are not
+         asked it yet. *)
+      property HasQSOPoints: boolean read GetHasQSOPoints;
 
       (* HOW MANY DATES A LOG OF THIS CONTEST MAY SPAN BEFORE THE SUMMARY
          WARNS (TC_TOOMANYCONTESTDATES) -- M9b. 0 means it never warns. The
@@ -5738,7 +5758,12 @@ function ContestReceivedExchangeFields(aContest: TContestBase): ExchangeInformat
    LOG_COLUMNS_ALWAYS_SHOWN alone, which is what SetColumnsWidth enabled for
    it before contests stated their columns: no field, no prefix or DX
    multiplier. That is the answer for NO contest, not a default for a
-   contest; a contest that states nothing RAISES, as the method does. *)
+   contest; a contest that states nothing RAISES, as the method does.
+
+   THE POINTS COLUMN FOLLOWS TContestBase.HasQSOPoints, HERE AND NOWHERE
+   ELSE: a contest with no QSO points (POTA) shows no Pts column whatever its
+   LogColumns holds. This is the one place the grid's columns are composed;
+   MainUnit.SetColumnsWidth and the stated-columns pin both ask it. *)
 function ContestLogColumns(aContest: TContestBase): TLogColumnSet;
 
 (* DOES aContest GIVE aValue A BOX IN EDIT QSO'S CONTEST SPECIFIC GROUP? --
@@ -7890,6 +7915,10 @@ begin
    else
       begin
       Result := aContest.LogColumns;
+      if not aContest.HasQSOPoints then
+         begin
+         Exclude(Result, logColPoints);
+         end;
       end;
 end;
 
@@ -10170,6 +10199,12 @@ begin
 end;
 
 function TContestBase.GetShowsContestStatus: boolean;
+begin
+   Result := True;
+end;
+
+(* See the declaration: True is the documented, pinned default. *)
+function TContestBase.GetHasQSOPoints: boolean;
 begin
    Result := True;
 end;

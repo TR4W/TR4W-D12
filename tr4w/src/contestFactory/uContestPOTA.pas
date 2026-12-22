@@ -116,6 +116,8 @@ type
       function GetIsUSQSOParty: boolean; override;
       function GetWritesADIFContestId: boolean; override;
       function GetOffersParkTools: boolean; override;
+      (* NO QSO POINTS -- see TContestBase.HasQSOPoints (NY4I, 2026-12-22). *)
+      function GetHasQSOPoints: boolean; override;
       (* THE CONTEST'S OWN RULE. Protected, as on TContestBase: ScoreQSO is
          the one public scoring entry. *)
       procedure CalculateQSOPoints(var aQso: ContestExchange); override;
@@ -304,6 +306,16 @@ end;
 procedure TContestPOTA.CalculateQSOPoints(var aQso: ContestExchange);
 begin
    aQso.QSOPoints := FixedModePoints(aQso.Mode, 1, 1, 1);
+end;
+
+(* POTA HAS NO QSO POINTS (NY4I, 2026-12-22: "POTA does not have points so we
+   need a contest class option to not show points"). It hides the log grid's
+   Pts column (uContestBase.ContestLogColumns). It is a display statement
+   today: CalculateQSOPoints above still gives a contact its 1, which the
+   totals and exports read, until NY4I decides each of those. *)
+function TContestPOTA.GetHasQSOPoints: boolean;
+begin
+   Result := False;
 end;
 
 function TContestPOTA.GetDisplayName: string;
@@ -667,7 +679,9 @@ end;
    reports." So, beside the parks (the QTH column, headed Park): both reports,
    RSTSent and RSTReceived, as ProcessRSTAndPOTAPark stores them, and the state
    (or section) the station gave, which that parser keeps in DomesticQTH, with
-   or without a park. *)
+   or without a park.
+   The Pts column in LOG_COLUMNS_ALWAYS_SHOWN is NOT shown: POTA has no QSO
+   points (GetHasQSOPoints), and ContestLogColumns takes it out. *)
 function TContestPOTA.LogColumns: TLogColumnSet;
 begin
    Result := LOG_COLUMNS_ALWAYS_SHOWN + [logColRSTSent,

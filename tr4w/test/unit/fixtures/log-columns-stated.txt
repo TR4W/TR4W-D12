@@ -238,7 +238,8 @@ PACC @K0AAA,VE3AAA,DL1AAA,K1AAA,KH6AAA,JA1AAA,SM5AAA,HB9AAA,9A2AAA,YU1AAA,ON4AAA
 PACC @PA3AAA: BAND DATE UTC QSS CALLSIGN QSR DX QTH PTS M ID $ D FREQ OP
 MODE PACC: cmUNSET
 # POTA: RSTS RSTR before the parks and STATE beside them -- both signal reports and the state a hunter gave, with or without a park (issue 506; NY4I, 2026-12-22).
-POTA: BAND DATE UTC QSS CALLSIGN RSTS RSTR STATE QTH PTS M ID $ D FREQ OP
+# POTA: no PTS -- POTA has no QSO points (TContestBase.HasQSOPoints False; NY4I, 2026-12-22: "POTA does not have points so we need a contest class option to not show points").
+POTA: BAND DATE UTC QSS CALLSIGN RSTS RSTR STATE QTH M ID $ D FREQ OP
 MODE POTA: cmUNSET
 QCWA: BAND DATE UTC QSS CALLSIGN QSR NAME QTH CH. PTS M ID $ D FREQ OP
 MODE QCWA: cmUNSET

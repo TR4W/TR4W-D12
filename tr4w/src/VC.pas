@@ -2625,8 +2625,10 @@ const
     LogColumns states its whole set as `LOG_COLUMNS_ALWAYS_SHOWN + [...]` --
     one name for twelve, so every contest's statement is not another copy
     of the same twelve -- and every set must hold all of it (pinned by
-    uTestLogColumnsStated), because nothing hides one of these.
-    docs/LOG_COLUMNS_DESIGN.md. *)
+    uTestLogColumnsStated), because nothing hides one of these -- except
+    Pts, which a contest with no QSO points (TContestBase.HasQSOPoints, POTA)
+    does not show: uContestBase.ContestLogColumns takes it out, and
+    SetColumnsWidth writes it. docs/LOG_COLUMNS_DESIGN.md. *)
   LOG_COLUMNS_ALWAYS_SHOWN: TLogColumnSet = [logColBand,
                                              logColDate,
                                              logColTime,

@@ -10487,9 +10487,15 @@ begin
         end;
      end;
 
-  elviCol := ColumnsArray[logColPoints].pos; //Ord(logColPoints);
-  elviText := AnsiString(IntToStr(RXData.QSOPoints));
-  EmitCol(elviCol, elviText, aCollect);   // Issue #997: was asm call setitem
+  (* Only where the contest has QSO points (TContestBase.HasQSOPoints): a
+    disabled column's pos is stale, and writing to it would overwrite
+    another column's cell. *)
+  if ColumnsArray[logColPoints].Enable then
+     begin
+     elviCol := ColumnsArray[logColPoints].pos; //Ord(logColPoints);
+     elviText := AnsiString(IntToStr(RXData.QSOPoints));
+     EmitCol(elviCol, elviText, aCollect);   // Issue #997: was asm call setitem
+     end;
 
   if ColumnsArray[logColAge].Enable then
      begin
@@ -11851,7 +11857,8 @@ const
   (* THE COLUMNS THIS ROUTINE HAS ALWAYS WRITTEN -- every column but
     LOG_COLUMNS_ALWAYS_SHOWN (never written: VC's initialiser enables them,
     and every contest's LogColumns holds all of them -- pinned by
-    uTestLogColumnsStated) and QTC (the operator's preference, below). PWR
+    uTestLogColumnsStated) and QTC (the operator's preference, below) --
+    except Pts, which follows the contest's HasQSOPoints (below). PWR
     and FOC# are both here: a contest states the one it shows, and the other
     is left out of its set -- the False VC starts it with. *)
   CONTEST_DECIDED_COLUMNS = [logColRSTSent,
@@ -11897,6 +11904,12 @@ begin
   (* QTC follows the operator's QTC ENABLE, not the contest -- see
     TContestBase.LogColumns. *)
   ColumnsArray[logColQTC].Enable := Settings.Qtc.Enable;
+
+  (* Pts IS IN LOG_COLUMNS_ALWAYS_SHOWN BUT IS WRITTEN HERE, BOTH WAYS: it
+    follows the contest's HasQSOPoints, which ContestLogColumns applies (POTA
+    has none, NY4I 2026-12-22). Both ways, so leaving POTA for a contest with
+    points turns it back on. *)
+  ColumnsArray[logColPoints].Enable := logColPoints in contestColumns;
 
   i := -1;
   for TempColumn := logColBand to High(LogColumnsType) {Pred(logColDummy)} do

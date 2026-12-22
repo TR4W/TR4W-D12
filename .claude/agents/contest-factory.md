@@ -1536,6 +1536,16 @@ the target shape, the M-step migration order and the open questions.
   `logColRSTReceived` and `logColState`, its state from `DomesticQTH`) --
   never a reused one. The steps are lcl-ui.md's "Adding a log column";
   `uTestPOTALogColumns` walks the registry holding the three to POTA.
+  **A CONTEST WITH NO QSO POINTS STATES `HasQSOPoints` False** (NY4I,
+  2026-12-22, of POTA: "POTA does not have points so we need a contest class
+  option to not show points"). Base True -- a documented default, pinned by
+  `uTestPOTALogColumns.Test_OnlyPOTAHasNoQSOPoints`, which walks the registry
+  and names POTA as the ONLY False. `ContestLogColumns` takes `logColPoints`
+  out of such a contest's `LogColumns` (it still unions
+  `LOG_COLUMNS_ALWAYS_SHOWN`), and the stated-columns pin reads through it.
+  A DISPLAY STATEMENT ONLY: POTA's `CalculateQSOPoints` still gives 1, and the
+  totals, Cabrillo, ADIF, score reports and network are not asked it yet
+  (NY4I to decide each).
 - **EVERY CONTEST STATES ITS EDIT QSO CONTEST SPECIFIC BOXES, AND THE BASE HAS
   NO ANSWER (issue 486 step 4, NY4I's reading (a), 2026-12-20).** Public
   virtual `ContestSpecificValues: TContestSpecificValues` (members

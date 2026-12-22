@@ -40,6 +40,7 @@ type
       procedure Test_TheReportAndStateColumns;
       procedure Test_POTAStatesTheReportsTheStateAndTheParks;
       procedure Test_NoOtherContestShowsTheNewColumns;
+      procedure Test_OnlyPOTAHasNoQSOPoints;
       procedure Test_TheGridShowsWhatWasTyped;
       procedure Test_ANoneReportIsABlankCell;
       procedure Test_AnImportedHunterAsFound;
@@ -245,6 +246,50 @@ begin
    CheckTrue(sawPOTA, 'the walk reached POTA');
 end;
 
+(* POTA IS THE ONLY CONTEST WITH NO QSO POINTS (NY4I, 2026-12-22: "POTA does
+   not have points so we need a contest class option to not show points").
+   TContestBase.HasQSOPoints answers True by a documented default; this walk
+   is the pin that names every contest relying on it -- all but POTA. And the
+   grid's Pts column follows it exactly, at every roster station, through
+   ContestLogColumns, the one place the columns are composed. No contest (nil)
+   shows Pts. *)
+procedure TPOTALogColumnsTests.Test_OnlyPOTAHasNoQSOPoints;
+var
+   contests: TContestIdentityList;
+   k: integer;
+   s: TDumpStation;
+   obj: TContestBase;
+   isPOTA: boolean;
+   sawPOTA: boolean;
+begin
+   BeginTest('Test_OnlyPOTAHasNoQSOPoints');
+   contests := ContestsToWalk;
+   sawPOTA := False;
+   for k := 0 to High(contests) do
+      begin
+      isPOTA := IsLegacyContest(contests[k], POTA);
+      if isPOTA then
+         begin
+         sawPOTA := True;
+         end;
+      CheckTrue(contests[k].HasQSOPoints = (not isPOTA),
+                ContestWho(contests[k]) + ' has QSO points unless it is POTA');
+      for s := Low(TDumpStation) to High(TDumpStation) do
+         begin
+         obj := NewContestLike(contests[k], DumpStation(s, HandleOf(contests[k])));
+         try
+            CheckTrue(obj.HasQSOPoints = (logColPoints in ContestLogColumns(obj)),
+                      ContestWho(contests[k]) + ' at ' + STATIONS[s].Call +
+                      ' shows Pts exactly when it has QSO points');
+         finally
+            obj.Free;
+         end;
+         end;
+      end;
+   CheckTrue(sawPOTA, 'the walk reached POTA');
+   CheckTrue(logColPoints in ContestLogColumns(nil), 'no contest (nil) shows Pts');
+end;
+
 (* WHAT IS TYPED IS WHAT THE GRID SHOWS, through the real parser and the real
    row builder. *)
 procedure TPOTALogColumnsTests.Test_TheGridShowsWhatWasTyped;
@@ -357,6 +402,7 @@ begin
    Test_TheReportAndStateColumns;
    Test_POTAStatesTheReportsTheStateAndTheParks;
    Test_NoOtherContestShowsTheNewColumns;
+   Test_OnlyPOTAHasNoQSOPoints;
    Test_TheGridShowsWhatWasTyped;
    Test_ANoneReportIsABlankCell;
    Test_AnImportedHunterAsFound;

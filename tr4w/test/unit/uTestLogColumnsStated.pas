@@ -34,10 +34,12 @@ http://www.gnu.org/licenses/gpl-3.0.txt
       shows the whole list, not the first.
   (b) THE INVARIANTS of every stated set: all of LOG_COLUMNS_ALWAYS_SHOWN
       (CALLSIGN among them -- MainUnit never writes those twelve, so a set
-      that leaves one out would be silently overruled), never QTC (the
+      that leaves one out would be silently overruled) but Pts, which
+      follows TContestBase.HasQSOPoints (uTestPOTALogColumns), never QTC (the
       operator's QTC ENABLE). Plus the two answers for NO contest, and the
       base raising.
-  (c) THE EXHAUSTIVE PIN. What every contest states is compared with
+  (c) THE EXHAUSTIVE PIN. What every contest shows -- its LogColumns as
+      ContestLogColumns composes them -- is compared with
       fixtures/log-columns-stated.txt -- written in the format
       uTestLogColumnsDump writes -- station by station (the '@calls' label
       says which line covers which station, in any order) and then the MODE
@@ -130,7 +132,10 @@ begin
       obj := NewContestLike(aIdentity, DumpStation(s, HandleOf(aIdentity)));
       try
          try
-            Result.Sets[s] := obj.LogColumns;
+            (* Through ContestLogColumns, the one place the grid's columns
+               are composed: it takes Pts out for a contest with no QSO
+               points (TContestBase.HasQSOPoints, POTA). *)
+            Result.Sets[s] := ContestLogColumns(obj);
          except
             on EContestNotStated do
                begin
@@ -244,10 +249,12 @@ begin
          begin
          who := ContestWho(contests[k]) + ' at ' + STATIONS[s].Call;
          CheckTrue(logColCallsign in answers.Sets[s], who + ' shows the callsign');
-         CheckTrue(LOG_COLUMNS_ALWAYS_SHOWN <= answers.Sets[s],
+         (* Every fixed column but Pts, which follows HasQSOPoints and is
+            pinned by uTestPOTALogColumns.Test_OnlyPOTAHasNoQSOPoints. *)
+         CheckTrue(LOG_COLUMNS_ALWAYS_SHOWN - [logColPoints] <= answers.Sets[s],
                    who + ' states every LOG_COLUMNS_ALWAYS_SHOWN column (MainUnit never ' +
                    'writes them); missing: ' +
-                   ColumnSetText(LOG_COLUMNS_ALWAYS_SHOWN - answers.Sets[s]));
+                   ColumnSetText(LOG_COLUMNS_ALWAYS_SHOWN - [logColPoints] - answers.Sets[s]));
          CheckFalse(logColQTC in answers.Sets[s],
                     who + ' leaves the QTC column to the operator''s QTC ENABLE');
          end;
