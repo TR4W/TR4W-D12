@@ -1360,6 +1360,20 @@ Every other agent — each owns a window. `i18n` on any caption.
   WPM cell and rings `NoteKeyingMayHaveChanged`. Display only: the only
   `KeyerState` subscriber is the bridge.
 
+## The totals grid's Parks row (POTA, 2026-12-22; NOT SEEN ON SCREEN YET)
+
+- Where the open contest `OffersParkTools`, `uTotal` writes a "Parks" row
+  (`uAppStrings.SParksWorked`) after the multiplier rows: the DISTINCT parks
+  worked per band column and across the log in All. POTA has no
+  multipliers, so it lands where they would be; with CW, phone and digital
+  QSO rows it is the grid's fourth and last row.
+- `CountParksWorked` runs once per `UpdateTotals2` (like
+  `ChooseTotalsMultModes`) over `uScoreTotals.LoggedQSOView`, which is
+  rebuilt with the totals on every log, edit and delete; both passes read
+  `GShowParks`, so the label and the numbers cannot disagree. Counting is
+  the leaf `uParksWorked` (a park's key is upper case, location dropped:
+  `US-4562@US-CA` is `US-4562`), unit tested in `uTestParksWorked`.
+
 ## Contest time left (#243)
 
 - The decision is `uContestTimeLeft` (one timed period only, UTC); `MainUnit` only paints it.

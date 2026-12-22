@@ -15529,3 +15529,8 @@ msgstr ""
 #, fuzzy
 msgid "Two reports. Type the report sent first, with a slash: 559/549 (sent 559, received 549)."
 msgstr ""
+
+#: uappstrings.sparksworked
+#, fuzzy
+msgid "Parks"
+msgstr ""

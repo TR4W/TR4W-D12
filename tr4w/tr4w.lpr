@@ -140,6 +140,7 @@ uses
   uPOTAActivation in 'src\uPOTAActivation.pas',
   uPOTAListOffer in 'src\uPOTAListOffer.pas',
   uReceivedParks in 'src\uReceivedParks.pas',
+  uParksWorked in 'src\uParksWorked.pas',
   uParkListFrame in 'src\ui\lcl\uParkListFrame.pas' {fraParkList: TFrame},
   uNewContestForm in 'src\ui\lcl\uNewContestForm.pas' {frmNewContest},
   uTextFitAudit in 'src\ui\lcl\uTextFitAudit.pas',

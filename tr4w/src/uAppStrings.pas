@@ -3110,6 +3110,11 @@ resourcestring
      the Repeat parks command's key. *)
    SParkRepeatReminder        = 'Ctrl-T: repeat the last contact''s location (2nd op)';
 
+   (* THE TOTALS GRID'S PARKS ROW (POTA): the label of the row that counts
+     the distinct parks worked, per band and in All (uParksWorked). It sits
+     in the grid's narrow label column. *)
+   SParksWorked               = 'Parks';
+
    (* PTT BY CAT (issue 36).  %s is the radio's model name.  Shown once per
      session for a radio the feature matrix says CANNOT be keyed by a CAT
      command; nothing is refused -- the command is still sent. *)

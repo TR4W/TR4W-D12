@@ -1114,6 +1114,9 @@ uTestContestFileKind       in 'uTestContestFileKind.pas',
    (* The parks an activator chooses, and their control (issue 398). *)
    uPOTAParkChoice      in '..\..\src\uPOTAParkChoice.pas',
    uReceivedParks       in '..\..\src\uReceivedParks.pas',
+   (* The totals grid's Parks row: distinct parks worked per band. *)
+   uParksWorked         in '..\..\src\uParksWorked.pas',
+   uTestParksWorked     in 'uTestParksWorked.pas',
    uPOTAActivation      in '..\..\src\uPOTAActivation.pas',
    uPOTAListOffer       in '..\..\src\uPOTAListOffer.pas',
    uParkListFrame       in '..\..\src\ui\lcl\uParkListFrame.pas' {fraParkList: TFrame},
@@ -1775,6 +1778,7 @@ begin
    RegisterSuite(TLogGridFollowsEndTests.Create('LogGridFollowsEnd'));
    RegisterSuite(TScoreCellStyleTests.Create('ScoreCellStyle'));
    RegisterSuite(TTotalsModeTextTests.Create('TotalsModeText'));
+   RegisterSuite(TParksWorkedTests.Create('ParksWorked'));
    RegisterSuite(TEntryStatusTests.Create('EntryStatus'));
    RegisterSuite(TMinitourDurationTests.Create('MinitourDuration'));
    RegisterSuite(TSentExchangeDisplayTests.Create('SentExchangeDisplay'));

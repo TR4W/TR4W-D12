@@ -63,7 +63,14 @@ uses
    uContestBase,
    uContestRegistry,
    (* Both modes' multipliers in one cell -- issue 55. *)
-   uTotalsModeText;
+   uTotalsModeText,
+   (* THE PARKS ROW (POTA): the count (uParksWorked), the log it counts
+     (uScoreTotals.LoggedQSOView), each contact's parks (uReceivedParks) and
+     the row's label (uAppStrings). *)
+   uParksWorked,
+   uScoreTotals,
+   uReceivedParks,
+   uAppStrings;
    (* uContestSession STOOD HERE for ContestSession.Doing*Mults (M11 S2);
      all four are the contest's answers since M11 S6 part 2
      (LOGEDIT.Doing*Mults). *)
@@ -84,6 +91,14 @@ var
      contest does not count multipliers by mode. *)
    GMultSlots: array[0..2] of ModeType;
    GMultSlotCount: integer;
+
+   (* THE PARKS ROW -- POTA has no multipliers, so the grid shows the distinct
+     parks worked in the multiplier rows' place (NY4I, 2026-12-22). Decided and
+     counted once per UpdateTotals2 by CountParksWorked and read by both of its
+     passes, like GMultSlots: the label and the numbers cannot disagree.
+     Created in initialization, freed in finalization. *)
+   GShowParks: boolean;
+   GParks: TParksWorked;
 
 procedure TotalTextOut(s: string; X, Y: integer);
 begin
@@ -274,6 +289,36 @@ begin
    TotalTextOut(TotalsModeCountsText(counts), Column, Row);
 end;
 
+(* WHETHER THE PARKS ROW SHOWS, AND ITS COUNTS. The contest that offers the
+  park tools (OffersParkTools: POTA) is the one whose contacts carry parks, so
+  that answer decides it -- no test of the contest's name.
+
+  THE LOG IT COUNTS is uScoreTotals' view: what the loader and live entry
+  count toward the totals (no X-QSO, no deleted contact), rebuilt with the
+  totals after every logged, edited or deleted contact. So the row follows
+  the QSO rows above it with no refresh of its own. It is a walk of that list
+  per refresh, in memory; nothing is read from the database. *)
+procedure CountParksWorked;
+var
+   view: TLoggedQSOView;
+   qso: ContestExchange;
+   i: integer;
+begin
+   GShowParks := ContestIdentity(Contest).OffersParkTools;
+   GParks.Clear;
+   if not GShowParks then
+      begin
+      Exit;
+      end;
+
+   view := LoggedQSOView;
+   for i := 0 to view.Count - 1 do
+      begin
+      qso := view.QSO(i);
+      GParks.Add(qso.Band, ReceivedParkList(qso));
+      end;
+end;
+
 procedure DisplayBandTotals(Band: BandType);
 
 var
@@ -411,6 +456,13 @@ begin
      WriteMultRowValue(Band, TempMode, rmZone);
      end;
 
+  (* THE PARKS ROW, after the multiplier rows as its label is
+    (UpdateTotals2). Blank for none, as every count here is. *)
+  if GShowParks then
+     begin
+     iTotalTextOut(GParks.Count(Band));
+     end;
+
 end;
 
 procedure UpdateTotals2;
@@ -446,6 +498,7 @@ begin
   (* Which modes' multipliers this pass shows -- issue 55. After QTotals,
     which it reads; before both passes, which read it. *)
   ChooseTotalsMultModes(ActiveMode);
+  CountParksWorked;
 
 //  Sheet.MultSheetTotals(MTotals);
 
@@ -528,6 +581,13 @@ begin
                        display.ZoneMultsCaption);
    //    WriteLeftColumnText('CW-Ratio');
    //    WriteLeftColumnText('PH-Ratio');
+     end;
+
+  (* THE PARKS ROW'S LABEL, after the multiplier rows as its numbers are
+    (DisplayBandTotals). *)
+  if GShowParks then
+     begin
+     WriteLeftColumnText(SParksWorked);
      end;
 
   {--------------------------------------------------}
@@ -636,5 +696,9 @@ end;
 
 initialization
    logger := TLogLogger.GetLogger('TR4WDebugLog');
+   GParks := TParksWorked.Create;
+
+finalization
+   FreeAndNil(GParks);
 
 end.
