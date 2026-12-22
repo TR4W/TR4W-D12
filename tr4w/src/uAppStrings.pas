@@ -2162,8 +2162,14 @@ resourcestring
      list longer than a record holds, typed there or in the exchange. *)
    SEditQSOParksWorked          = 'Parks worked';
    SReceivedParksTooMany        = 'Too many parks for one contact.';
-   (* "Repeat POTA Parks (2nd Op)", Ctrl-T -- issue 505. *)
-   SRepeatParksNone             = 'The last contact logged was not at a park: no parks to repeat.';
+   (* "Repeat Last Location (2nd Op)", Ctrl-T -- issue 505. *)
+   SRepeatParksNone             = 'The last contact logged gave no park and no state: nothing to repeat.';
+   (* The Commands menu row, Ctrl-T. It was an English literal in uMenu. *)
+   SMenuRepeatLastLocation      = 'Repeat Last Location (2nd Op)';
+   (* POTA's reports (NY4I, 2026-12-22): one report typed is the report
+     RECEIVED; sent/received, '559/549', '559/' or '/549', logs the one sent.
+     Two plain reports cannot say which is which, so they are refused. *)
+   SPOTATwoReports              = 'Two reports. Type the report sent first, with a slash: 559/549 (sent 559, received 549).';
    (* %s is the parks put in the exchange box, 'US-0663 US-1234'. *)
    SRepeatParksFilled           = '2nd op: type the call and the report, then Enter - %s';
    (* EDIT QSO -- WHAT THE WORKED STATION SENT OF ITS CLUB (issue 486). The
@@ -3102,7 +3108,7 @@ resourcestring
    (* THE STANDING POTA REMINDER (issue 507): shown on the main window, in a
      contest that offers the park tools, for as long as it is open. Ctrl-T is
      the Repeat parks command's key. *)
-   SParkRepeatReminder        = 'Ctrl-T: repeat the last contact''s parks (2nd op)';
+   SParkRepeatReminder        = 'Ctrl-T: repeat the last contact''s location (2nd op)';
 
    (* PTT BY CAT (issue 36).  %s is the radio's model name.  Shown once per
      session for a radio the feature matrix says CANNOT be keyed by a CAT

@@ -21,8 +21,9 @@
       writes it into QTHString as well as DomesticQTH, so it shows under Park
       too. Reported on the issue, not changed here.
 
-  THE PARSER'S REPORTS ARE SHOWN AS IT STORES THEM: the first report typed is
-  RSTSent and only a second is RSTReceived (D7's rule, kept; pinned too by
+  THE PARSER'S REPORTS ARE SHOWN AS IT STORES THEM (NY4I, 2026-12-22): a
+  report typed alone is RSTReceived, as in every other contest; 'sent/received'
+  ('559/549', '559/', '/549') sets RSTSent too (pinned also by
   uTestReceivedParks). The grid does not reinterpret them. *)
 unit uTestPOTALogColumns;
 
@@ -256,23 +257,23 @@ begin
    (* NY4I's case: a hunter at no park who gave a report and his state. *)
    qso := Typed('57 OH');
    cells := POTACells(qso);
-   CheckEquals('57', cells.Sent, 'no park: the report typed, as the parser stores it');
-   CheckEquals('59', cells.Received, 'no park: the default report received');
+   CheckEquals('59', cells.Sent, 'no park: the default report sent');
+   CheckEquals('57', cells.Received, 'no park: the report typed is the one received');
    CheckEquals('OH', cells.State, 'no park: the state he gave');
    CheckEquals('', cells.Park, 'no park: the Park cell is empty');
 
    (* An activator: a report and a park. *)
    qso := Typed('57 US-1880');
    cells := POTACells(qso);
-   CheckEquals('57', cells.Sent, 'a park: the report');
+   CheckEquals('57', cells.Received, 'a park: the report received');
    CheckEquals('', cells.State, 'a park and no state: the State cell is empty');
    CheckEquals('US-1880', cells.Park, 'a park: the park');
 
    (* Two reports, a two-fer and a state. *)
-   qso := Typed('57 55 US-0663 US-1234 FL');
+   qso := Typed('57/55 US-0663 US-1234 FL');
    cells := POTACells(qso);
-   CheckEquals('57', cells.Sent, 'the first report is RST S');
-   CheckEquals('55', cells.Received, 'the second report is RST R');
+   CheckEquals('57', cells.Sent, 'sent/received: the first is RST S');
+   CheckEquals('55', cells.Received, 'and the second RST R');
    CheckEquals('FL', cells.State, 'the state beside the parks');
    CheckEquals('US-0663,US-1234', cells.Park, 'both parks');
    CheckEquals('US-0663,US-1234', ReceivedParkList(qso), 'one record holds both');

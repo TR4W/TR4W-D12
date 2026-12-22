@@ -15467,7 +15467,7 @@ msgstr ""
 
 #: uappstrings.srepeatparksnone
 #, fuzzy
-msgid "The last contact logged was not at a park: no parks to repeat."
+msgid "The last contact logged gave no park and no state: nothing to repeat."
 msgstr ""
 
 #: uappstrings.srepeatparksfilled
@@ -15482,5 +15482,15 @@ msgstr ""
 
 #: uappstrings.sparkrepeatreminder
 #, fuzzy
-msgid "Ctrl-T: repeat the last contact's parks (2nd op)"
+msgid "Ctrl-T: repeat the last contact's location (2nd op)"
+msgstr ""
+
+#: uappstrings.smenurepeatlastlocation
+#, fuzzy
+msgid "Repeat Last Location (2nd Op)"
+msgstr ""
+
+#: uappstrings.spotatworeports
+#, fuzzy
+msgid "Two reports. Type the report sent first, with a slash: 559/549 (sent 559, received 549)."
 msgstr ""

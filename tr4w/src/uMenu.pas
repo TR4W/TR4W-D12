@@ -881,7 +881,7 @@ begin
    Inc(i); T_MENU_ARRAY[i].mrText := '-';
    Inc(i); T_MENU_ARRAY[i].mrText := RC_RESET_RADIO_PORTS;
    Inc(i); T_MENU_ARRAY[i].mrText := 'Download POTA Parks';
-   Inc(i); T_MENU_ARRAY[i].mrText := 'Repeat POTA Parks (2nd Op)';
+   Inc(i); T_MENU_ARRAY[i].mrText := SMenuRepeatLastLocation;
    Inc(i); T_MENU_ARRAY[i].mrText := SHamScoreResyncCaption;
    Inc(i); T_MENU_ARRAY[i].mrText := SContestValuesEditCabrillo;
    Inc(i); T_MENU_ARRAY[i].mrText := SMenuRunVerificationChecks;

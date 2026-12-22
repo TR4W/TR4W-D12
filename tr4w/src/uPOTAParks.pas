@@ -175,14 +175,15 @@ procedure LoadPOTAParksAsync(const aOnParsed: TPOTAParksParsedEvent);
 // ours (pointer audit 5.6, 2026-11-05).
 procedure ApplyLoadedParks(aParks: TStringList);
 
-(* THE PARKS OF THE LAST CONTACT LOGGED, as "Repeat POTA Parks (2nd Op)"
-  puts them back: 'US-0663 US-1234', or '' when that contact was at no park
-  (issue 505). Set only when a contact is LOGGED (logsubs2.tAddQSOsToLog,
-  from uReceivedParks.RepeatedParksText): it was set while an exchange was
+(* WHERE THE LAST CONTACT LOGGED WAS, as "Repeat Last Location (2nd Op)"
+  puts it back: 'US-0663 US-1234', 'US-1880 FL', 'CA', or '' when that
+  contact gave neither a park nor a state (issue 505). Set only when a
+  contact is LOGGED (logsubs2.tAddQSOsToLog, from
+  uReceivedParks.RepeatedLocationText): it was set while an exchange was
   parsed, and only when it held a park, so a contact at no park left an
   older contact's parks to be repeated. *)
-procedure SetLastLoggedParks(const aParks: string);
-function GetLastLoggedParks: string;
+procedure SetLastLoggedLocation(const aLocation: string);
+function GetLastLoggedLocation: string;
 
 implementation
 
@@ -204,8 +205,8 @@ var
    FDownloading: Boolean = False;
    FDownloadFailed: Boolean = False;
 
-   (* See SetLastLoggedParks. *)
-   FLastLoggedParks : string = '';
+   (* See SetLastLoggedLocation. *)
+   FLastLoggedLocation : string = '';
 
 // ---------------------------------------------------------------------------
 // Internal helpers
@@ -671,14 +672,14 @@ begin
    LoadPOTAParks(POTAParksFilePath);
 end;
 
-procedure SetLastLoggedParks(const aParks: string);
+procedure SetLastLoggedLocation(const aLocation: string);
 begin
-   FLastLoggedParks := aParks;
+   FLastLoggedLocation := aLocation;
 end;
 
-function GetLastLoggedParks: string;
+function GetLastLoggedLocation: string;
 begin
-   Result := FLastLoggedParks;
+   Result := FLastLoggedLocation;
 end;
 
 // ---------------------------------------------------------------------------

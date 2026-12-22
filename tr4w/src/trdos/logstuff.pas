@@ -1,4 +1,4 @@
-﻿         {
+         {
  Copyright Larry Tyree, N6TR, 2011,2012,2013,2014,2015.
 
  This file is part of TR4W    (TRDOS)
@@ -5997,6 +5997,33 @@ begin
      end;
 end;
 
+(* A 'sent/received' REPORT WORD: digits on one side of one '/' or both,
+  '559/549', '559/', '/549'. Only digits, so a corrected call with a
+  portable suffix, 'K6RB/P', is not one. *)
+function IsReportPairWord(const aWord: string): boolean;
+var
+  i, slashes: integer;
+begin
+  Result := False;
+  if Length(aWord) < 2 then
+     begin
+     Exit;
+     end;
+  slashes := 0;
+  for i := 1 to Length(aWord) do
+     begin
+     if aWord[i] = '/' then
+        begin
+        Inc(slashes);
+        end
+     else if (aWord[i] < '0') or (aWord[i] > '9') then
+        begin
+        Exit;
+        end;
+     end;
+  Result := slashes = 1;
+end;
+
 function ProcessRSTAndPOTAPark(Exchange: ShortString; var RXData:
   ContestExchange): boolean;
 // Parses a POTA exchange of the form:
@@ -6020,16 +6047,19 @@ function ProcessRSTAndPOTAPark(Exchange: ShortString; var RXData:
 //     in RXData.QTHString, the whole list beside it). Until 2026-12-21 every
 //     further park was queued and logged as a record of its own.
 //
-// RST handling:
-//   - The first numeric token is RSTSent; the second (rare in POTA) is RSTReceived.
+// RST handling (NY4I, 2026-12-22 -- see THE REPORTS in the loop):
+//   - A report alone is RSTReceived; 'sent/received' ('559/549', '559/',
+//     '/549') sets RSTSent too. Two plain reports are refused.
 //   - Non-numeric, non-park tokens are silently ignored.
 var
   S          : string;    // Working copy of the exchange for easy manipulation
   Token      : string;    // Current token being examined
   Normalized : string;    // Token after NormalizePOTAReference()
   SpacePos   : Integer;   // Index of the next space delimiter
-  RSTFound   : Boolean;   // True once we have consumed the RST token
+  SentFound  : Boolean;   // A report sent has been read ('559/')
+  RcvdFound  : Boolean;   // A report received has been read ('549', '/549')
   report     : smallInt;  // A numeric token's reading as a report (ReadRSTWord)
+  slashAt    : integer;   // Where the '/' of a 'sent/received' pair is
   AllParks   : string;    // Comma-separated list of all parks
 begin
   // POTA is free-form -- any exchange (including empty) is valid. Always True,
@@ -6059,7 +6089,8 @@ begin
         S[SpacePos] := ' ';
         end;
 
-  RSTFound  := False;
+  SentFound := False;
+  RcvdFound := False;
   AllParks  := '';
 
   // Walk token by token until the string is exhausted.
@@ -6099,6 +6130,47 @@ begin
      // A park may carry its location, 'US-4562@US-CA' (issue 400).
      Normalized := NormalizePOTAReference(Token, Settings.My.ResolvedPark);
 
+     (* THE REPORTS (NY4I, 2026-12-22). A report typed alone is the one
+       RECEIVED, as in every other contest: until today POTA alone stored it
+       as the one sent. 'sent/received' logs both, '559/' the one sent (the
+       received stays the default), '/549' the one received. Two plain
+       reports cannot say which is which: refused. A report is read for the
+       mode (ReadTypedReportWord): on CW '57' is no report and falls through
+       to the note below, as before. *)
+     slashAt := Pos('/', Token);
+     if IsReportPairWord(Token) then
+        begin
+        if slashAt > 1 then
+           begin
+           if SentFound or
+              not ReadReportWordOrRefuse(Copy(Token, 1, slashAt - 1), RXData.RSTSent) then
+              begin
+              if SentFound then
+                 begin
+                 ExchangeErrorMessage := SPOTATwoReports;
+                 end;
+              Result := False;
+              Exit;
+              end;
+           SentFound := True;
+           end;
+        if slashAt < Length(Token) then
+           begin
+           if RcvdFound or
+              not ReadReportWordOrRefuse(Copy(Token, slashAt + 1, MaxInt), RXData.RSTReceived) then
+              begin
+              if RcvdFound then
+                 begin
+                 ExchangeErrorMessage := SPOTATwoReports;
+                 end;
+              Result := False;
+              Exit;
+              end;
+           RcvdFound := True;
+           end;
+        Continue;
+        end;
+
      if IsPOTAReference(Normalized) then
         begin
         // Stored together after the loop, by the one writer of the list.
@@ -6113,21 +6185,18 @@ begin
         end
      else if ReadTypedReportWord(Token, report) then
         begin
-        // Numeric token that is a report — ReadRSTWord's reading (review H7,
-        // 2026-11-16; it was StrToIntDef, any number). A number that is NO
-        // report falls through to the free-form note below: POTA always logs.
-        // POTA operators give one RST for the contact regardless of how many
-        // parks the station is activating.
-        if not RSTFound then
+        // A report alone: the one RECEIVED (see THE REPORTS above).
+        // ReadRSTWord's reading (review H7, 2026-11-16; it was StrToIntDef,
+        // any number). A number that is NO report falls through to the
+        // free-form note below: POTA always logs.
+        if RcvdFound then
            begin
-           RXData.RSTSent := report;
-           RSTFound := True;
-           end
-        else
-           begin
-           // A second numeric token is RSTReceived (uncommon in POTA but valid).
-           RXData.RSTReceived := report;
+           ExchangeErrorMessage := SPOTATwoReports;
+           Result := False;
+           Exit;
            end;
+        RXData.RSTReceived := report;
+        RcvdFound := True;
         end
      else if LooksLikeAState(UpperCase(Token)) then
         begin
@@ -6201,8 +6270,9 @@ begin
         Result := False;
         Exit;
         end;
-     (* What "Repeat POTA Parks (2nd Op)" puts back is set when the contact
-       is LOGGED, not here (issue 505): see uPOTAParks.SetLastLoggedParks. *)
+     (* What "Repeat Last Location (2nd Op)" puts back is set when the
+       contact is LOGGED, not here (issue 505): see
+       uPOTAParks.SetLastLoggedLocation. *)
      end;
 end;
 

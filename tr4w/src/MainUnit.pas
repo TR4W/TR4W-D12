@@ -9551,26 +9551,27 @@ begin
 end;
 
 procedure HandleRepeatPOTAParks;
-(* "Repeat POTA Parks (2nd Op)", Ctrl-T: the exchange box gets the parks of
-  the LAST CONTACT LOGGED, for a second operator at the same park; the call
-  box is left for that operator's call. Parks only: the operator types the
-  report. After a contact at no park there is nothing to repeat (issue 505:
-  it used to repeat an older contact's parks). *)
+(* "Repeat Last Location (2nd Op)", Ctrl-T: the exchange box gets where the
+  LAST CONTACT LOGGED was -- its parks and its state -- for a second operator
+  at the same place, park or not; the call box is left for that operator's
+  call. No report: the operator types it. Nothing to repeat only when that
+  contact gave neither a park nor a state (issue 505: it used to repeat an
+  older contact's parks). *)
 var
-  parks : string;
+  location : string;
 begin
-  parks := GetLastLoggedParks;
-  if parks = '' then
+  location := GetLastLoggedLocation;
+  if location = '' then
      begin
      QuickDisplay(SRepeatParksNone);
      Exit;
      end;
 
-  ExchangeWindowString := parks;
-  SetEntryText(TR4WExchangeEdit, parks);
+  ExchangeWindowString := location;
+  SetEntryText(TR4WExchangeEdit, location);
 
   tCallWindowSetFocus;
-  QuickDisplay(UnicodeFormat(SRepeatParksFilled, [parks]));
+  QuickDisplay(UnicodeFormat(SRepeatParksFilled, [location]));
 end;
 
 procedure UpdateWindows;

@@ -59,7 +59,8 @@ type
       procedure Test_ALocatedReference;
       procedure Test_AnOldLogsRowPerParkIsOneRecord;
       procedure Test_OnlyPOTAHasTheWiderExchangeBox;
-      procedure Test_CtrlTRepeatsTheLastContactsParksOnly;
+      procedure Test_CtrlTRepeatsTheLastContactsLocation;
+      procedure Test_AReportAloneIsTheOneReceived;
    public
       procedure RunAllTests; override;
    end;
@@ -80,7 +81,7 @@ uses
    uQsoMyFacts,
    uPOTAReference,
    uReceivedParks,
-   (* GetLastLoggedParks -- issue 505. *)
+   (* GetLastLoggedLocation -- issue 505. *)
    uPOTAParks,
    (* ActiveMode. *)
    LogWind,
@@ -559,7 +560,7 @@ begin
       ActiveMode := hadMode;
    end;
    CheckEquals('US-4562@US-CA', ReceivedParkList(rx), 'as sent');
-   CheckEquals(57, rx.RSTSent, 'beside the report');
+   CheckEquals(57, rx.RSTReceived, 'beside the report received');
 
    (* THE CALL IS NOT READ OUT OF IT: Enter first looks in the exchange for a
      corrected call. Found by the GUI case parks-state. *)
@@ -710,24 +711,28 @@ begin
       end;
 end;
 
-(* CTRL-T, "REPEAT POTA PARKS (2ND OP)" -- issue 505 (NY4I, 2026-12-22): a
+(* CTRL-T, "REPEAT LAST LOCATION (2ND OP)" -- issue 505 (NY4I, 2026-12-22): a
    contact at a park, then one at no park, and Ctrl-T put back the first
-   contact's park. What it puts back is the LAST LOGGED contact's parks
-   (logsubs2.tAddQSOsToLog sets it), with no report, and nothing after a
-   contact at no park. Parsing an exchange no longer sets it. *)
-procedure TReceivedParksTests.Test_CtrlTRepeatsTheLastContactsParksOnly;
+   contact's park. What it puts back is where the LAST LOGGED contact was
+   (logsubs2.tAddQSOsToLog sets it): its parks and its state, no report;
+   nothing only when it gave neither. Parsing an exchange does not set it. *)
+procedure TReceivedParksTests.Test_CtrlTRepeatsTheLastContactsLocation;
 var
    rx: ContestExchange;
 begin
-   BeginTest('Test_CtrlTRepeatsTheLastContactsParksOnly');
+   BeginTest('Test_CtrlTRepeatsTheLastContactsLocation');
    SetUpSession(POTA, ['K', 'VE'], '');
    try
-      CheckTrue(Enter('K6RB', '57 US-0663 US-1234', rx), 'a two-fer');
-      CheckEquals('US-0663 US-1234', RepeatedParksText(rx), 'both parks, as the box takes them');
-      CheckTrue(Enter('K6RB', '59 US-4562@US-CA', rx), 'a park with its location');
-      CheckEquals('US-4562@US-CA', RepeatedParksText(rx), 'with its location');
-      CheckTrue(Enter('K6RB', '59 PA', rx), 'a hunter at no park');
-      CheckEquals('', RepeatedParksText(rx), 'no park: nothing to repeat');
+      CheckTrue(Enter('K6RB', '579 US-0663 US-1234', rx), 'a two-fer');
+      CheckEquals('US-0663 US-1234', RepeatedLocationText(rx), 'both parks, as the box takes them');
+      CheckTrue(Enter('K6RB', '599 US-4562@US-CA', rx), 'a park with its location');
+      CheckEquals('US-4562@US-CA', RepeatedLocationText(rx), 'with its location');
+      CheckTrue(Enter('K6RB', '599 PA', rx), 'a hunter at no park');
+      CheckEquals('PA', RepeatedLocationText(rx), 'no park: the state he gave');
+      CheckTrue(Enter('K6RB', '599 US-1880 FL', rx), 'a park and a state');
+      CheckEquals('US-1880 FL', RepeatedLocationText(rx), 'both, parks first');
+      CheckTrue(Enter('K6RB', '599', rx), 'a report and nothing else');
+      CheckEquals('', RepeatedLocationText(rx), 'no park, no state: nothing to repeat');
 
       (* WHAT IS PUT BACK IS AN EXCHANGE THE ENGINE TAKES, and the second
          operator's report may be typed after it. *)
@@ -735,13 +740,51 @@ begin
       CheckEquals('US-0663,US-1234', ReceivedParkList(rx), 'the same parks');
       (* The first report typed is the one sent, the second the one received
          (ProcessRSTAndPOTAPark), wherever they stand among the parks. *)
-      CheckEquals(579, Integer(rx.RSTSent), 'and the report typed after them');
+      CheckEquals(579, Integer(rx.RSTReceived), 'and the report typed after them');
 
       (* A PARSE IS NOT A LOGGED CONTACT. *)
-      SetLastLoggedParks('US-9999');
-      CheckTrue(Enter('K6RB', '59 US-0663', rx), 'an exchange parsed, not logged');
-      CheckEquals('US-9999', GetLastLoggedParks, 'leaves what Ctrl-T repeats alone');
-      SetLastLoggedParks('');
+      SetLastLoggedLocation('US-9999');
+      CheckTrue(Enter('K6RB', '599 US-0663', rx), 'an exchange parsed, not logged');
+      CheckEquals('US-9999', GetLastLoggedLocation, 'leaves what Ctrl-T repeats alone');
+      SetLastLoggedLocation('');
+   finally
+      RestoreSession;
+   end;
+end;
+
+(* POTA'S REPORTS (NY4I, 2026-12-22): a report alone is the one RECEIVED, as
+   in every other contest (POTA alone stored it as the one sent);
+   'sent/received' logs both, '559/' the one sent, '/549' the one received;
+   two plain reports are refused. On CW, Enter's mode. *)
+procedure TReceivedParksTests.Test_AReportAloneIsTheOneReceived;
+var
+   rx: ContestExchange;
+begin
+   BeginTest('Test_AReportAloneIsTheOneReceived');
+   SetUpSession(POTA, ['K', 'VE'], '');
+   try
+      CheckTrue(Enter('K6RB', '559 US-1880', rx), 'a report alone');
+      CheckEquals(559, Integer(rx.RSTReceived), 'is the one received');
+      CheckEquals(599, Integer(rx.RSTSent), 'and the one sent is the default');
+
+      CheckTrue(Enter('K6RB', '559/549 US-1880', rx), 'sent/received');
+      CheckEquals(559, Integer(rx.RSTSent), 'the first is sent');
+      CheckEquals(549, Integer(rx.RSTReceived), 'the second received');
+
+      CheckTrue(Enter('K6RB', '559/ CA', rx), 'sent and a slash');
+      CheckEquals(559, Integer(rx.RSTSent), '559/ is the one sent');
+      CheckEquals(599, Integer(rx.RSTReceived), 'and received is the default');
+      CheckEquals('CA', string(rx.DomesticQTH), 'the state still read');
+
+      CheckTrue(Enter('K6RB', '/549 US-1880', rx), 'a slash and received');
+      CheckEquals(599, Integer(rx.RSTSent), '/549: sent is the default');
+      CheckEquals(549, Integer(rx.RSTReceived), 'and 549 received');
+
+      CheckFalse(Enter('K6RB', '559 549 US-1880', rx), 'two plain reports');
+      CheckEquals(SPOTATwoReports, ExchangeErrorMessage, 'are refused, in words');
+      CheckFalse(Enter('K6RB', '559/549 539', rx), 'a pair and another received');
+      CheckEquals(SPOTATwoReports, ExchangeErrorMessage, 'refused the same way');
+      CheckFalse(Enter('K6RB', '559/5X9', rx), 'a pair whose half is no report');
    finally
       RestoreSession;
    end;
@@ -764,7 +807,8 @@ begin
    Test_ALocatedReference;
    Test_AnOldLogsRowPerParkIsOneRecord;
    Test_OnlyPOTAHasTheWiderExchangeBox;
-   Test_CtrlTRepeatsTheLastContactsParksOnly;
+   Test_CtrlTRepeatsTheLastContactsLocation;
+   Test_AReportAloneIsTheOneReceived;
 end;
 
 end.
