@@ -9372,10 +9372,27 @@ end;
 function TContestBase.SentExchangeDisplayText(const aMyCall: string;
                                               const aMy: TMyStationExchange;
                                               const aQso: ContestExchange): string;
+var
+   otherReport: ContestExchange;
 begin
    (* aMyCall is for an override; the exported string carries no call. *)
    try
       Result := uSentExchangeDisplay.SqueezedExchangeText(GetADIFSentExchange(aMy, aQso));
+      (* ON CW THE REPORT IS SHOWN AS SENT: 5NN, the contest's own CW report
+         (DefaultSignalReport, what its CW messages send), never the logged
+         599 -- NY4I, 2026-12-22. The export is untouched. The line is built
+         again with another report, and only the word that changes is the
+         report (uSentExchangeDisplay.OnAirCWReportText). *)
+      if (Result <> '') and (aQso.Mode = CW) then
+         begin
+         otherReport := aQso;
+         otherReport.RSTSent := aQso.RSTSent + 1;
+         Result := uSentExchangeDisplay.OnAirCWReportText(
+                      Result,
+                      uSentExchangeDisplay.SqueezedExchangeText(GetADIFSentExchange(aMy, otherReport)),
+                      IntToStr(aQso.RSTSent),
+                      DefaultSignalReport);
+         end;
    except
       (* No layout (ADIFSentNotImplemented), or a getter that cannot build its
          string from the probe: nothing to show, and nothing to report -- the

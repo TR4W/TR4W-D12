@@ -16,7 +16,8 @@ unit uSentExchangeDisplay;
   - SqueezedExchangeText turns an exported string, whose widths are a column
     contract ('599 05     '), into one readable line;
   - SweepstakesSentDisplayText is the Sweepstakes line, '#123 U K1ABC 99 CT';
-  - SentExchangeShown is whether the label shows at all.
+  - SentExchangeShown is whether the label shows at all;
+  - OnAirCWReportText shows the report as it goes out on CW, 5NN.
   uTestSentExchangeDisplay pins each. *)
 
 {$I tr4w.inc}
@@ -42,6 +43,19 @@ function SweepstakesSentDisplayText(const aSerial: integer;
   hides rather than show an empty box. *)
 function SentExchangeShown(const aText: string): boolean;
 
+(* THE REPORT AS IT GOES OUT ON CW -- NY4I, 2026-12-22: "in a CW contest, we
+  simply never send 599. We always send 5NN." The log and the exports keep
+  599; only the line on the screen changes.
+
+  aShown is the squeezed sent line; aProbe is the same line built with a
+  different report. The word that differs between them, and reads
+  aLoggedReport, is the report: it becomes aOnAirReport. Every other word is
+  kept, so a serial that happens to equal the report ('599 TOM' at QSO 599
+  in a serial-first exchange) is never touched. Lines with a different word
+  count are not compared and come back unchanged. *)
+function OnAirCWReportText(const aShown, aProbe: string;
+                           const aLoggedReport, aOnAirReport: string): string;
+
 implementation
 
 uses
@@ -50,6 +64,9 @@ uses
       already uses (uExchangeBuilder). One rule, not a second copy. A leaf:
       VC, SysUtils and StrUtils only. *)
    uCanonicalExchange;
+
+type
+   TWordList = array of string;
 
 function SqueezedExchangeText(const aText: string): string;
 begin
@@ -73,6 +90,56 @@ end;
 function SentExchangeShown(const aText: string): boolean;
 begin
    Result := SqueezedExchangeText(aText) <> '';
+end;
+
+(* The words of a squeezed line: single blanks between, none at the ends. *)
+function LineWords(const aLine: string): TWordList;
+var
+   rest: string;
+   gap: integer;
+begin
+   Result := nil;
+   rest := aLine;
+   while rest <> '' do
+      begin
+      gap := Pos(' ', rest);
+      if gap = 0 then
+         begin
+         gap := Length(rest) + 1;
+         end;
+      SetLength(Result, Length(Result) + 1);
+      Result[High(Result)] := Copy(rest, 1, gap - 1);
+      Delete(rest, 1, gap);
+      end;
+end;
+
+function OnAirCWReportText(const aShown, aProbe: string;
+                           const aLoggedReport, aOnAirReport: string): string;
+var
+   shownWords: TWordList;
+   probeWords: TWordList;
+   i: integer;
+begin
+   Result := aShown;
+   shownWords := LineWords(aShown);
+   probeWords := LineWords(aProbe);
+   if Length(shownWords) <> Length(probeWords) then
+      begin
+      Exit;
+      end;
+   Result := '';
+   for i := 0 to High(shownWords) do
+      begin
+      if (shownWords[i] <> probeWords[i]) and (shownWords[i] = aLoggedReport) then
+         begin
+         shownWords[i] := aOnAirReport;
+         end;
+      if i > 0 then
+         begin
+         Result := Result + ' ';
+         end;
+      Result := Result + shownWords[i];
+      end;
 end;
 
 end.

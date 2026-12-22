@@ -31,6 +31,10 @@ type
       procedure Test_RSTAndZoneComesFromTheExportGetter;
       procedure Test_RSTAndStateComesFromTheExportGetter;
       procedure Test_AContestWithNoSentLayoutShowsNothing;
+      procedure Test_OnlyTheReportWordBecomesTheOnAirReport;
+      procedure Test_CWShowsTheReportAsSent;
+      procedure Test_ASerialEqualToTheReportStaysASerial;
+      procedure Test_PhoneAndRTTYShowTheReportAsLogged;
    public
       procedure RunAllTests; override;
    end;
@@ -61,6 +65,14 @@ begin
    Result.MySection := 'CT';
    Result.MyZone := '5';
    Result.MyState := 'SP';
+   Result.MyName := 'TOM';
+end;
+
+(* The probe on another mode. *)
+function ProbeOn(const aSerial, aRST: integer; aMode: ModeType): ContestExchange;
+begin
+   Result := Probe(aSerial, aRST);
+   Result.Mode := aMode;
 end;
 
 procedure TSentExchangeDisplayTests.Test_TheSqueezeTrimsAndCollapsesBlanks;
@@ -113,8 +125,9 @@ end;
 procedure TSentExchangeDisplayTests.Test_RSTAndSerialComesFromTheExportGetter;
 begin
    BeginTest('Test_RSTAndSerialComesFromTheExportGetter');
-   (* CQ WPX: '%-3d %03d ' -- '599 123 ' squeezed. *)
-   CheckEquals('599 123',
+   (* CQ WPX: '%-3d %03d ' -- '599 123 ' squeezed; on CW the report is
+      shown as sent, 5NN. *)
+   CheckEquals('5NN 123',
                ContestIdentity(CQWPXCW).SentExchangeDisplayText('K1ABC', Station, Probe(123, 599)),
                'CQ WPX CW: RST and serial');
 end;
@@ -122,8 +135,8 @@ end;
 procedure TSentExchangeDisplayTests.Test_RSTAndZoneComesFromTheExportGetter;
 begin
    BeginTest('Test_RSTAndZoneComesFromTheExportGetter');
-   (* CQ WW: '%-3d %-7.2d' over zone 5 -- '599 05     ' squeezed. *)
-   CheckEquals('599 05',
+   (* CQ WW: '%-3d %-7.2d' over zone 5 -- '599 05     ' squeezed, 5NN on CW. *)
+   CheckEquals('5NN 05',
                ContestIdentity(CQWWCW).SentExchangeDisplayText('K1ABC', Station, Probe(123, 599)),
                'CQ WW CW: RST and zone');
 end;
@@ -131,8 +144,8 @@ end;
 procedure TSentExchangeDisplayTests.Test_RSTAndStateComesFromTheExportGetter;
 begin
    BeginTest('Test_RSTAndStateComesFromTheExportGetter');
-   (* CQMM: ADIFSentRSTState, '%-3d %-7s' -- '599 SP     ' squeezed. *)
-   CheckEquals('599 SP',
+   (* CQMM: ADIFSentRSTState, '%-3d %-7s' -- '599 SP     ' squeezed, 5NN on CW. *)
+   CheckEquals('5NN SP',
                ContestIdentity(CQMM).SentExchangeDisplayText('K1ABC', Station, Probe(123, 599)),
                'CQMM: RST and state');
 end;
@@ -147,6 +160,59 @@ begin
                'ARCI: no layout, no line');
 end;
 
+procedure TSentExchangeDisplayTests.Test_OnlyTheReportWordBecomesTheOnAirReport;
+begin
+   BeginTest('Test_OnlyTheReportWordBecomesTheOnAirReport');
+   CheckEquals('5NN 05', OnAirCWReportText('599 05', '600 05', '599', '5NN'),
+               'the word that changed and reads 599');
+   CheckEquals('599 TOM', OnAirCWReportText('599 TOM', '599 TOM', '599', '5NN'),
+               'a 599 that did not change is not the report');
+   CheckEquals('5NN 599', OnAirCWReportText('599 599', '600 599', '599', '5NN'),
+               'report and serial both 599: only the report');
+   CheckEquals('599 05', OnAirCWReportText('599 05', '600', '599', '5NN'),
+               'different word counts: unchanged');
+   CheckEquals('', OnAirCWReportText('', '', '599', '5NN'), 'nothing stays nothing');
+end;
+
+procedure TSentExchangeDisplayTests.Test_CWShowsTheReportAsSent;
+begin
+   BeginTest('Test_CWShowsTheReportAsSent');
+   (* NY4I, 2026-12-22, from a CROATIAN run: the line read '599 8'. A
+      non-Croatian entrant sends RST and ITU zone (ADIFSentRSTZoneOrState
+      with the state withheld). *)
+   CheckEquals('5NN 5',
+               ContestIdentity(CROATIAN).SentExchangeDisplayText('K1ABC', Station, Probe(123, 599)),
+               'CROATIAN CW: 5NN and the zone');
+   (* THE LOG KEEPS 599: the export getter is not touched. *)
+   CheckEquals('599 5',
+               SqueezedExchangeText(ContestIdentity(CROATIAN).FormatADIFSentExchange(Station, Probe(123, 599))),
+               'CROATIAN: STX_STRING still says 599');
+end;
+
+procedure TSentExchangeDisplayTests.Test_ASerialEqualToTheReportStaysASerial;
+begin
+   BeginTest('Test_ASerialEqualToTheReportStaysASerial');
+   (* CW OPEN: ADIFSentQSONumberName, '%-3d %-7s' -- serial and name, no
+      report. At QSO 599 the serial is not a report. *)
+   CheckEquals('599 TOM',
+               ContestIdentity(CWOPEN).SentExchangeDisplayText('K1ABC', Station, Probe(599, 599)),
+               'CW OPEN at QSO 599: the serial stays');
+   CheckEquals('5NN 599',
+               ContestIdentity(CQWPXCW).SentExchangeDisplayText('K1ABC', Station, Probe(599, 599)),
+               'CQ WPX at QSO 599: the report goes out as 5NN, the serial stays');
+end;
+
+procedure TSentExchangeDisplayTests.Test_PhoneAndRTTYShowTheReportAsLogged;
+begin
+   BeginTest('Test_PhoneAndRTTYShowTheReportAsLogged');
+   CheckEquals('59 05',
+               ContestIdentity(CQWWCW).SentExchangeDisplayText('K1ABC', Station, ProbeOn(123, 59, Phone)),
+               'phone: 59');
+   CheckEquals('599 05',
+               ContestIdentity(CQWWCW).SentExchangeDisplayText('K1ABC', Station, ProbeOn(123, 599, Digital)),
+               'RTTY: 599');
+end;
+
 procedure TSentExchangeDisplayTests.RunAllTests;
 begin
    Test_TheSqueezeTrimsAndCollapsesBlanks;
@@ -158,6 +224,10 @@ begin
    Test_RSTAndZoneComesFromTheExportGetter;
    Test_RSTAndStateComesFromTheExportGetter;
    Test_AContestWithNoSentLayoutShowsNothing;
+   Test_OnlyTheReportWordBecomesTheOnAirReport;
+   Test_CWShowsTheReportAsSent;
+   Test_ASerialEqualToTheReportStaysASerial;
+   Test_PhoneAndRTTYShowTheReportAsLogged;
 end;
 
 end.
