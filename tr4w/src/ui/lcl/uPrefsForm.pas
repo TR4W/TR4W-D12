@@ -3019,6 +3019,19 @@ begin
    SeedRadioLibraryFromLegacyIni(FStore);
 end;
 
+(* WHAT THE OPERATOR IS SHOWN WHEN THE SETTINGS FILE COULD NOT BE WRITTEN,
+  and the log line for it (issue 311). The log keeps one line with the whole
+  path; the message names the file and its folder on lines of their own --
+  see SPrefsSettingsNotSaved for why. *)
+function SettingsNotSavedText(const aFileName, aCause: string): string;
+begin
+   logger.Error('[Preferences] Could not write %s: %s', [aFileName, aCause]);
+   Result := Format(SPrefsSettingsNotSaved,
+                    [ExtractFileName(aFileName),
+                     ExcludeTrailingPathDelimiter(ExtractFilePath(aFileName)),
+                     aCause]);
+end;
+
 function TPrefsForm.SaveStore(out aError: string): boolean;
 var
    tciPort: integer;
@@ -3103,8 +3116,7 @@ begin
         hold. *)
       if not SaveConfig(StoreFileName, FStore, FKeyerStore, FUDPConfig) then
          begin
-         aError := 'Could not write ' + StoreFileName + ': ' + LastConfigWriteFailure;
-         logger.Error('[Preferences] %s', [aError]);
+         aError := SettingsNotSavedText(StoreFileName, LastConfigWriteFailure);
          Result := False;
          Exit;
          end;
@@ -3217,8 +3229,7 @@ begin
       // otherwise close the dialog believing their library was stored.
       on E: Exception do
          begin
-         aError := 'Could not write ' + StoreFileName + ': ' + E.Message;
-         logger.Error('[Preferences] %s', [aError]);
+         aError := SettingsNotSavedText(StoreFileName, E.Message);
          Result := False;
          end;
    end;

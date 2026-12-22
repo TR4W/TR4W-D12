@@ -40,7 +40,7 @@ from bench_preferences import search_control, write_value
 from bench_year_sent import select_band_mode
 from contest_logs import export_of, logs_in
 from fixture_data import contacts
-from input_ui import dismiss, ocr, owned_windows, window_body
+from input_ui import dismiss, ocr, overflowing_lines, owned_windows, window_body
 from qso_entry import entry_fields, log_without_cw
 from session import capture, close_normally, launch, select_menu
 
@@ -143,7 +143,9 @@ class Case:
                   continue
             answered[handle] = time.monotonic()
             row = {"class": kind, "title": title, "text": window_body(self.app, handle),
-               "shot": self.shot("%s-window-%d" % (name, len(event["windows"]) + 1), handle)}
+               "shot": self.shot("%s-window-%d" % (name, len(event["windows"]) + 1), handle),
+               # Lines wider than the control that draws them: cut on screen (issue 311).
+               "overflow": overflowing_lines(handle)}
             event["windows"].append(row)
             self.save()
             if title.lower().endswith((".adi", ".log")):
@@ -339,7 +341,21 @@ class Case:
       if self.settings_event is None:
          raise RuntimeError("No refused save to read")
       expect(CAUSE.search(said(self.settings_event)), "No cause given: " + said(self.settings_event))
-      return said(self.settings_event)
+      # Issue 311: what the box DRAWS, not the control's text. A message box shortens an
+      # unbroken word wider than itself with "...", and the whole path was one.
+      notices = [w for w in self.settings_event["windows"] if CAUSE.search(w.get("text") or "")]
+      expect(notices, "No window gave the cause: " + said(self.settings_event))
+      notice = notices[0]
+      # Measured: every line fits the control that draws it, so nothing is cut or
+      # shortened with "...". OCR cannot judge that: it skipped both the path and
+      # the ellipsis in the shortened box this replaced.
+      expect(not notice["overflow"], "Cut short on screen: %r" % notice["overflow"])
+      expect(str(self.settings.parent).lower() in notice["text"].lower(),
+             "The notice does not name the folder: " + notice["text"])
+      seen = ocr(self.output / notice["shot"])
+      expect(re.search(r"tr4w\.?json", seen, re.I), "The file is not on screen: " + seen)
+      expect(CAUSE.search(seen), "The cause is not on screen: " + seen)
+      return notice["text"] + " || on screen: " + seen
 
    def refused_backup(self):
       self.refill("before-backup")

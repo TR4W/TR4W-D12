@@ -68,6 +68,43 @@ def window_body(app, handle):
    return " | ".join(part.strip() for part in parts if part and part.strip())
 
 
+WM_GETFONT = 0x0031
+
+
+def overflowing_lines(handle):
+   """The lines of text in HANDLE's Static children that are wider than the
+   control drawing them, measured in that control's own font: a line that does
+   not fit is cut or shortened with "..." on screen, whatever the control's text
+   says. A measurement, not OCR, which skips paths and ellipses alike
+   (issue 311). Windows with no Static child (a TaskDialog) give []."""
+   statics = []
+
+   def visit(child, _):
+      if win32gui.GetClassName(child) == "Static" and win32gui.GetWindowText(child):
+         statics.append(child)
+      return True
+
+   try:
+      win32gui.EnumChildWindows(handle, visit, None)
+   except Exception:
+      return []
+   found = []
+   for child in statics:
+      width = win32gui.GetClientRect(child)[2]
+      font = win32gui.SendMessage(child, WM_GETFONT, 0, 0)
+      dc = win32gui.GetDC(child)
+      try:
+         old = win32gui.SelectObject(dc, font) if font else None
+         for line in win32gui.GetWindowText(child).splitlines():
+            if line and win32gui.GetTextExtentPoint32(dc, line)[0] > width:
+               found.append(line)
+         if old:
+            win32gui.SelectObject(dc, old)
+      finally:
+         win32gui.ReleaseDC(child, dc)
+   return found
+
+
 def dismiss(app, handle, journal, answers=("OK", "No", "Cancel", "Close")):
    """Close a window the program put up, with its first non-committing answer
    (by caption, in ANSWERS order), else Escape. Returns what was pressed."""

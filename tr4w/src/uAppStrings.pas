@@ -1636,6 +1636,18 @@ resourcestring
    (* The title of the folder chooser on the Preferences backup page. *)
    SBackupDestinationDialogTitle = 'Backup destination folder';
 
+   (* PREFERENCES COULD NOT WRITE THE SETTINGS FILE (issue 311). %0:s is the
+     file's NAME, %1:s its FOLDER, %2:s the cause in the system's words. One
+     line each, on purpose: a message box shortens a single unbroken word wider
+     than itself with "...", and the whole path in one piece was such a word,
+     so the operator saw neither the file nor the drive. *)
+   SPrefsSettingsNotSaved = 'Your settings were NOT saved.' + sLineBreak +
+      sLineBreak +
+      'File: %0:s' + sLineBreak +
+      'Folder: %1:s' + sLineBreak +
+      sLineBreak +
+      '%2:s';
+
    (* ------------------------------------------- TX inhibited (#97) - *)
 
    (* THE KEYED RADIO'S STATUS PANEL, for the key-up only: the station is
