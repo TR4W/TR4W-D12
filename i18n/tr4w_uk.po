@@ -15231,3 +15231,18 @@ msgid ""
 "\n"
 "%2:s"
 msgstr ""
+
+#: uappstrings.sverifybackuplocalonly
+#, fuzzy
+msgid "No backup destination is set: backups are kept on this computer only."
+msgstr ""
+
+#: uappstrings.sverifycheckbackupdestination
+#, fuzzy
+msgid "Backup destination can be written"
+msgstr ""
+
+#: uappstrings.sbackuplocalwhiledestinationfails
+#, fuzzy
+msgid "Log backed up on this computer. %s Will retry."
+msgstr ""

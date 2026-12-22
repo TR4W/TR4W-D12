@@ -1864,6 +1864,7 @@ uses
    uSpecialCallStatus,   // SpecialCallList, PutSpecialCall, RemoveSpecialCall, the observer
    uTelnetForm,          // TelnetConsoleRepaint -- a colour change reaches lines on screen
    uSpots,               // SpotsList.RequestRepaint -- a list change repaints the map
+   uBackupCopyService,   (* BackupCopyRecheck -- every save retests the destination *)
    uLCLTranslate,
    uPlatformProcess,  // ProgramFileDialogFilter -- the Digital program Browse button
 {$IFDEF WINDOWS}
@@ -10422,6 +10423,15 @@ begin
    (* A CHANGED FOLDER IS PROBED AT ONCE, off this thread: the property's
      setter raises the change and uSettingsEffects hands it to
      uBackupCopyService. The result arrives on the status line. *)
+   (* AN UNCHANGED FOLDER IS TESTED AGAIN ON EVERY SAVE (issue 311): writing
+     to it may have been denied since it was chosen -- NY4I canceled the
+     folder chooser's permission prompt and nothing was said. A changed one is
+     already tested by the change, so it is not tested twice. Off this
+     thread; the result arrives on the status line. *)
+   if LoadedValueIs('BACKUP DESTINATION', Trim(edtBackupFile.Text)) then
+      begin
+      BackupCopyRecheck;
+      end;
    ApplyIfChanged('BACKUP DESTINATION', Trim(edtBackupFile.Text));
 end;
 

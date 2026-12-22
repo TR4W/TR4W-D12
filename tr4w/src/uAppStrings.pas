@@ -811,6 +811,10 @@ resourcestring
    SVerifyCheckLogIntegrity  = 'Contest log database integrity';
    SVerifyCheckExchangeIds   = 'Every QSO has an exchange id';
    SVerifyCheckLogNotLocked  = 'Contest log is not locked';
+   (* Issue 311: the backup destination, tested as a copy would use it. *)
+   SVerifyCheckBackupDestination = 'Backup destination can be written';
+   (* Its result with no BACKUP DESTINATION set: a pass, said plainly. *)
+   SVerifyBackupLocalOnly = 'No backup destination is set: backups are kept on this computer only.';
 
    (* A CHECK THAT RAISED.  %s is the exception's own text (it is not
      translated: it comes from the RTL, SQLite or the operating system). *)
@@ -1630,6 +1634,11 @@ resourcestring
    (* Shown when a backup has been written locally and its copy is queued;
      %s is the DESTINATION folder, not the local file. *)
    SBackupCopyingToDestination = 'Log backed up; copying to %s ...';
+   (* Shown instead when the destination is ALREADY known to be failing (issue
+     311): "copying" with no outcome read as a success. %s is the failure
+     sentence, e.g. "Backup to X FAILED: access denied."; the copy stays
+     queued and goes out when the destination works again. *)
+   SBackupLocalWhileDestinationFails = 'Log backed up on this computer. %s Will retry.';
    (* Shown when a copy has arrived and read back the same; %s is the file
      at the destination. *)
    SBackupCopiedTo = 'Backup copied to %s.';

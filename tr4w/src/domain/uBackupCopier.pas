@@ -195,6 +195,9 @@ type
       FDestination: string;
       FEpoch: integer;
       FHealth: TBackupDestinationHealth;
+      (* Why the destination is failing; meaningful only while FHealth is
+        bdhFailing. *)
+      FFailure: TBackupCopyFailure;
       FProbeDueAt: QWord;
       FPending: TObjectList;
       FBusy: boolean;
@@ -243,6 +246,14 @@ type
       (* Make every waiting retry, and a waiting re-probe, due now. *)
       procedure RetryNow;
 
+      (* TEST THE DESTINATION AGAIN NOW, AND SAY WHAT IT FOUND, even when it is
+        the same folder as before (issue 311: Preferences saved with the folder
+        unchanged, but writing to it was denied since it was chosen, and nothing
+        was said). Its state is forgotten, so the answer is reported either way:
+        reachable, or the failure. Pending copies keep their place. A no-op with
+        no destination. *)
+      procedure Recheck;
+
       (* See the header. True when the worker has stopped. *)
       function Shutdown(aTimeoutMs: Cardinal): boolean;
 
@@ -256,6 +267,11 @@ type
       (* FOR TESTS. Jobs waiting, the one in flight not counted. *)
       function PendingCount: integer;
       function Health: TBackupDestinationHealth;
+
+      (* IS THE DESTINATION KNOWN TO BE FAILING, AND WHY? True, with aFailure,
+        from the attempt that found it failing until one succeeds again. Any
+        thread. Issue 311: a backup queued while it fails is not "copying". *)
+      function FailingWith(out aFailure: TBackupCopyFailure): boolean;
    end;
 
 const
@@ -276,6 +292,14 @@ function BackupFailureOfOSCode(aCode: integer): TBackupCopyFailure;
   (TBackupFileOps raises those, with the code taken at the failing call),
   anything else bcfOther. Pure. *)
 function BackupFailureOf(E: Exception): TBackupCopyFailure;
+
+(* CAN BACKUPS BE WRITTEN IN aFolder? A small file is written there, renamed and
+  deleted through aOps, and nothing is left behind. False with aWhy (for the
+  log, in English) and aFailure (for the operator) otherwise. ON THE CALLER'S
+  THREAD and synchronous: a share that hangs holds the caller as long. The
+  copier's probe and the Tools > Verification check are this one test. *)
+function ProbeBackupFolder(aOps: TBackupFileOps; const aFolder: string;
+   out aWhy: string; out aFailure: TBackupCopyFailure): boolean;
 
 implementation
 
@@ -912,6 +936,28 @@ begin
    FWake.SetEvent;
 end;
 
+procedure TBackupCopier.Recheck;
+var
+   due: boolean;
+begin
+   due := False;
+   FLock.Acquire;
+   try
+      if (not FStopping) and (FDestination <> '') then
+         begin
+         FHealth := bdhUnknown;
+         FProbeDueAt := 0;
+         due := True;
+         end;
+   finally
+      FLock.Release;
+   end;
+   if due then
+      begin
+      FWake.SetEvent;
+      end;
+end;
+
 function TBackupCopier.Shutdown(aTimeoutMs: Cardinal): boolean;
 begin
    (* FIRST, NO MORE REPORTS. Taking the report lock waits for one in
@@ -1004,6 +1050,17 @@ begin
    end;
 end;
 
+function TBackupCopier.FailingWith(out aFailure: TBackupCopyFailure): boolean;
+begin
+   FLock.Acquire;
+   try
+      Result := FHealth = bdhFailing;
+      aFailure := FFailure;
+   finally
+      FLock.Release;
+   end;
+end;
+
 function TBackupCopier.Health: TBackupDestinationHealth;
 begin
    FLock.Acquire;
@@ -1019,6 +1076,12 @@ end;
   expired credentials), and only a write says so. *)
 function TBackupCopier.ProbeDestination(const aFolder: string; out aWhy: string;
    out aFailure: TBackupCopyFailure): boolean;
+begin
+   Result := ProbeBackupFolder(FOps, aFolder, aWhy, aFailure);
+end;
+
+function ProbeBackupFolder(aOps: TBackupFileOps; const aFolder: string;
+   out aWhy: string; out aFailure: TBackupCopyFailure): boolean;
 var
    probe, renamed: string;
    bytes: TBytes;
@@ -1027,7 +1090,7 @@ begin
    Result := False;
    aWhy := '';
    aFailure := bcfOther;
-   if not FOps.FolderExists(aFolder) then
+   if not aOps.FolderExists(aFolder) then
       begin
       aWhy := 'the folder ' + aFolder + ' is not there (is the share connected?)';
       aFailure := bcfFolderMissing;
@@ -1044,13 +1107,13 @@ begin
       end;
    try
       try
-         FOps.WriteFile(probe, bytes);
-         if not FOps.RenameFile(probe, renamed) then
+         aOps.WriteFile(probe, bytes);
+         if not aOps.RenameFile(probe, renamed) then
             begin
             aWhy := 'a file could be written in ' + aFolder + ' but not renamed';
             Exit;
             end;
-         if not FOps.DeleteFile(renamed) then
+         if not aOps.DeleteFile(renamed) then
             begin
             aWhy := 'a file could be written in ' + aFolder + ' but not deleted';
             Exit;
@@ -1065,13 +1128,13 @@ begin
             end;
       end;
    finally
-      if FOps.FileExists(probe) then
+      if aOps.FileExists(probe) then
          begin
-         FOps.DeleteFile(probe);
+         aOps.DeleteFile(probe);
          end;
-      if FOps.FileExists(renamed) then
+      if aOps.FileExists(renamed) then
          begin
-         FOps.DeleteFile(renamed);
+         aOps.DeleteFile(renamed);
          end;
    end;
 end;
@@ -1375,6 +1438,7 @@ begin
                      Inc(eventCount);
                      end;
                   FHealth := bdhFailing;
+                  FFailure := failure;
                   (* Probe again on the retry clock, so a recovery is seen with
                     nothing pending. *)
                   FProbeDueAt := GetTickCount64 + FRetryMs;

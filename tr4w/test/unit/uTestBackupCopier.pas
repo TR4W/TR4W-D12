@@ -50,6 +50,8 @@ type
       procedure TestLeftoverOutboxFilesAreDeletedAtStart;
       procedure TestNotSettledUntilEveryReportIsDelivered;
       procedure TestACopyFailureIsClassifiedByTheSystemsCode;
+      procedure TestARecheckReportsTheSameFolderAgain;
+      procedure TestTheVerificationCheckTestsTheFolder;
    public
       procedure RunAllTests; override;
    end;
@@ -75,6 +77,7 @@ type
       procedure TestAQueuedCopyNamesTheDestinationNotTheLocalFile;
       procedure TestNoDestinationKeepsTheLocalReport;
       procedure TestAFailedQueueingSaysWhy;
+      procedure TestACopyQueuedToAFailingDestinationSaysSo;
       procedure TestEveryCopierEventButAlreadyCurrentHasANoticeAndOnlyAFailureBeeps;
       procedure TestAFailureNeverShowsItsDetail;
       procedure TestTheSystemsCodesAreClassified;
@@ -1127,6 +1130,79 @@ begin
       end;
 end;
 
+(* ISSUE 311: Preferences saved with the destination unchanged said nothing,
+  though writing there had been denied since it was chosen -- the same folder
+  again is deliberately not probed (see the test above). Recheck tests it
+  anyway and reports the answer, whichever it is. *)
+procedure TBackupCopierTests.TestARecheckReportsTheSameFolderAgain;
+var
+   rec: TReportRecorder;
+   copier: TBackupCopier;
+   missing: string;
+   failure: TBackupCopyFailure;
+begin
+   BeginTest('a recheck tests the same folder again and reports what it finds');
+   ScrubAll;
+   missing := Root + 'no such folder';
+   rec := TReportRecorder.Create;
+   copier := TBackupCopier.Create(TBackupFileOps.Create, OutboxDir, TEST_RETRY_MS, rec.Received);
+   try
+      copier.Recheck;
+      CheckTrue(copier.WaitUntilSettled(SETTLE_MS), 'settles');
+      CheckEquals(0, rec.Count(bceReachable) + rec.Count(bceFailed),
+                  'with no destination a recheck does nothing');
+
+      copier.SetDestination(DestDir);
+      CheckTrue(copier.WaitUntilSettled(SETTLE_MS), 'settles');
+      CheckEquals(1, rec.Count(bceReachable), 'the folder is probed once when chosen');
+      CheckFalse(copier.FailingWith(failure), 'a working folder is not failing');
+
+      copier.Recheck;
+      CheckTrue(copier.WaitUntilSettled(SETTLE_MS), 'settles');
+      CheckEquals(2, rec.Count(bceReachable), 'a recheck of the same folder reports it again');
+      CheckEquals(0, FileCountIn(DestDir), 'and leaves nothing in it');
+
+      copier.SetDestination(missing);
+      CheckTrue(copier.WaitUntilSettled(SETTLE_MS), 'settles');
+      CheckEquals(1, rec.Count(bceFailed), 'a missing folder fails when chosen');
+
+      copier.Recheck;
+      CheckTrue(copier.WaitUntilSettled(SETTLE_MS), 'settles');
+      CheckEquals(2, rec.Count(bceFailed),
+                  'a recheck of a failing folder says it again -- not silence');
+      CheckTrue(copier.FailingWith(failure), 'the copier says it is failing');
+      CheckTrue(failure = bcfFolderMissing, 'because the folder is missing');
+      CheckEquals(0, rec.Count(bceRecovered), 'nothing recovered');
+   finally
+      copier.Free;
+      rec.Free;
+   end;
+end;
+
+(* THE Tools > Verification CHECK, on a folder of the test's own (the
+  registered check passes BACKUP DESTINATION). *)
+procedure TBackupCopierTests.TestTheVerificationCheckTestsTheFolder;
+var
+   detail: string;
+   missing: string;
+begin
+   BeginTest('the verification check tests the backup folder now');
+   ScrubAll;
+   missing := Root + 'no such folder';
+
+   CheckTrue(CheckBackupFolder('', detail), 'no destination is a pass');
+   CheckEquals(SVerifyBackupLocalOnly, detail, 'and says backups stay local');
+
+   CheckTrue(CheckBackupFolder(DestDir, detail), 'a writable folder passes: ' + detail);
+   CheckTrue(Pos(DestDir, detail) > 0, 'and is named: ' + detail);
+   CheckEquals(0, FileCountIn(DestDir), 'the test leaves nothing behind');
+
+   CheckFalse(CheckBackupFolder(missing, detail), 'a missing folder fails');
+   CheckEquals(BackupCopyFailedText(missing, bcfFolderMissing), detail,
+               'with the status line''s own sentence');
+   CheckFalse(DirectoryExists(missing), 'and the check did not create it');
+end;
+
 procedure TBackupCopierTests.RunAllTests;
 begin
    TestACopyArrivesAndThePreviousBecomesBak;
@@ -1143,6 +1219,8 @@ begin
    TestLeftoverOutboxFilesAreDeletedAtStart;
    TestNotSettledUntilEveryReportIsDelivered;
    TestACopyFailureIsClassifiedByTheSystemsCode;
+   TestARecheckReportsTheSameFolderAgain;
+   TestTheVerificationCheckTestsTheFolder;
 
    Scrub(LocalDir);
    Scrub(OutboxDir);
@@ -1347,7 +1425,7 @@ var
    text: string;
 begin
    BeginTest('a backup with a destination says it is copying there, and names the folder');
-   text := BackupDoneText(LOCAL_REPORT, True, SHARE_FOLDER, '');
+   text := BackupDoneText(LOCAL_REPORT, True, SHARE_FOLDER, '', '');
    CheckEquals(SysUtils.Format(SBackupCopyingToDestination, [SHARE_FOLDER]), text,
                'the copying sentence');
    CheckTrue(Pos(SHARE_FOLDER, text) > 0, 'the destination folder is named');
@@ -1357,15 +1435,32 @@ end;
 procedure TBackupCopyNoticeTests.TestNoDestinationKeepsTheLocalReport;
 begin
    BeginTest('a backup with no destination says what it said before');
-   CheckEquals(LOCAL_REPORT, BackupDoneText(LOCAL_REPORT, False, '', ''),
+   CheckEquals(LOCAL_REPORT, BackupDoneText(LOCAL_REPORT, False, '', '', ''),
                'the local report, unchanged');
+end;
+
+(* ISSUE 311: a backup queued while the destination is already failing said
+  "copying to ..." and never gave an outcome -- the copier reports a failure
+  only when it starts. *)
+procedure TBackupCopyNoticeTests.TestACopyQueuedToAFailingDestinationSaysSo;
+var
+   failing, text: string;
+begin
+   BeginTest('a copy queued to a destination already failing names the failure');
+   failing := BackupCopyFailedText(SHARE_FOLDER, bcfNoAccess);
+   text := BackupDoneText(LOCAL_REPORT, True, SHARE_FOLDER, '', failing);
+   CheckEquals(SysUtils.Format(SBackupLocalWhileDestinationFails, [failing]), text,
+               'the local-only sentence with the failure');
+   CheckTrue(Pos(failing, text) > 0, 'the failure sentence is in it');
+   CheckEquals(0, Pos(SysUtils.Format(SBackupCopyingToDestination, [SHARE_FOLDER]), text),
+               'and it does not say copying');
 end;
 
 procedure TBackupCopyNoticeTests.TestAFailedQueueingSaysWhy;
 begin
    BeginTest('a copy that could not be queued says why, not that it is copying');
    CheckEquals('the outbox copy failed',
-               BackupDoneText(LOCAL_REPORT, False, SHARE_FOLDER, 'the outbox copy failed'),
+               BackupDoneText(LOCAL_REPORT, False, SHARE_FOLDER, 'the outbox copy failed', ''),
                'the reason');
 end;
 
@@ -1501,6 +1596,7 @@ begin
    TestAQueuedCopyNamesTheDestinationNotTheLocalFile;
    TestNoDestinationKeepsTheLocalReport;
    TestAFailedQueueingSaysWhy;
+   TestACopyQueuedToAFailingDestinationSaysSo;
    TestEveryCopierEventButAlreadyCurrentHasANoticeAndOnlyAFailureBeeps;
    TestAFailureNeverShowsItsDetail;
    TestTheSystemsCodesAreClassified;

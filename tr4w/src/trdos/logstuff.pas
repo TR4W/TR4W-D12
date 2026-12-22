@@ -6876,11 +6876,15 @@ var
 procedure ShowPeriodicBackupOutcome(aSucceeded: boolean; const aReport: string;
    aFailure: TBackupCopyFailure; const aFolder: string;
    aQueued: boolean; const aDestination, aWhy: string);
+var
+   failing: string;
 begin
    if aSucceeded then
       begin
       LogStoreNotePeriodicBackup(True);
-      QuickDisplay(AnsiString(BackupDoneText(aReport, aQueued, aDestination, aWhy)));
+      (* A destination already failing: say so, not "copying" (issue 311). *)
+      BackupCopyFailingText(failing);
+      QuickDisplay(AnsiString(BackupDoneText(aReport, aQueued, aDestination, aWhy, failing)));
       end
    else
       begin

@@ -99,9 +99,19 @@ function BackupCopySubmit(const aLocalBackup: string;
 (* WHAT THE STATUS LINE SAYS WHEN A BACKUP HAS BEEN WRITTEN LOCALLY. With a
   copy queued, it names the DESTINATION folder, not the local file -- NY4I
   read the local file's name as "the destination was ignored". A failed
-  queueing says why. With no destination, the local report as it was. *)
+  queueing says why. With no destination, the local report as it was.
+  aFailingText, when not empty, is the destination's failure sentence
+  (BackupCopyFailingText): a copy queued to a destination ALREADY failing
+  says so rather than "copying", because the copier reports a failure only
+  when it starts and the operator would otherwise see no outcome (issue
+  311). *)
 function BackupDoneText(const aLocalReport: string; aQueued: boolean;
-   const aDestination, aSubmitWhy: string): string;
+   const aDestination, aSubmitWhy, aFailingText: string): string;
+
+(* IS THE DESTINATION KNOWN TO BE FAILING? True with the status line's
+  failure sentence for it; False (aText '') when it works, is untested, or
+  there is none. Any thread. *)
+function BackupCopyFailingText(out aText: string): boolean;
 
 (* THE STATUS-LINE NOTICE FOR ONE COPIER REPORT: its text, and whether it is a
   failure (which beeps). Every event has one, bceCopied included, EXCEPT
@@ -121,6 +131,18 @@ function BackupCopyFailedText(const aDestination: string;
 (* Stop the worker, waiting at most BACKUP_COPY_SHUTDOWN_MS. *)
 procedure BackupCopyStop;
 
+(* TEST THE DESTINATION AGAIN, whether or not it changed, and say the result on
+  the status line (issue 311). Preferences calls it on every save. A no-op
+  before BackupCopyStart and with no destination. *)
+procedure BackupCopyRecheck;
+
+(* THE Tools > Verification CHECK (issue 311): can a backup be written in
+  BACKUP DESTINATION now? The same write, rename and delete the copier's probe
+  makes, run here and now, on aFolder ('' for none, which is a pass). The
+  registered check passes BACKUP DESTINATION; public so the tests pass a folder
+  of their own and leave the settings alone. *)
+function CheckBackupFolder(const aFolder: string; out aDetail: string): boolean;
+
 const
    BACKUP_COPY_SHUTDOWN_MS = 1500;
 
@@ -131,6 +153,7 @@ uses
    Forms,            (* Application.QueueAsyncCall -- the main-thread hop *)
    uSettingsModel,   (* Settings.Log.BackupDestination *)
    uAppStrings,      (* the operator's sentences *)
+   uVerificationChecks, (* RegisterVerificationCheck *)
    MainUnit,         (* logger *)
    LogWind,          (* QuickDisplay -- the status line *)
    LogK1EA;          (* DoABeep *)
@@ -170,9 +193,13 @@ begin
 end;
 
 function BackupDoneText(const aLocalReport: string; aQueued: boolean;
-   const aDestination, aSubmitWhy: string): string;
+   const aDestination, aSubmitWhy, aFailingText: string): string;
 begin
-   if aQueued then
+   if aQueued and (aFailingText <> '') then
+      begin
+      Result := SysUtils.Format(SBackupLocalWhileDestinationFails, [aFailingText]);
+      end
+   else if aQueued then
       begin
       Result := SysUtils.Format(SBackupCopyingToDestination, [aDestination]);
       end
@@ -383,6 +410,78 @@ begin
    GCopier.SetDestination(folder);
 end;
 
+function BackupCopyFailingText(out aText: string): boolean;
+var
+   failure: TBackupCopyFailure;
+   folder: string;
+begin
+   aText := '';
+   Result := False;
+   if GCopier = nil then
+      begin
+      Exit;
+      end;
+   folder := GCopier.Destination;
+   if (folder <> '') and GCopier.FailingWith(failure) then
+      begin
+      aText := BackupCopyFailedText(folder, failure);
+      Result := True;
+      end;
+end;
+
+procedure BackupCopyRecheck;
+begin
+   if (GCopier = nil) or (GCopier.Destination = '') then
+      begin
+      Exit;
+      end;
+   logger.Info('[BackupCopy] retesting %s', [GCopier.Destination]);
+   GCopier.Recheck;
+end;
+
+function CheckBackupFolder(const aFolder: string; out aDetail: string): boolean;
+var
+   folder, why: string;
+   failure: TBackupCopyFailure;
+   ops: TBackupFileOps;
+begin
+   folder := Trim(aFolder);
+   if folder = '' then
+      begin
+      aDetail := SVerifyBackupLocalOnly;
+      Result := True;
+      Exit;
+      end;
+   (* NOT READ-ONLY, STRICTLY: the test writes a small file there and deletes
+     it, as the copier's own probe does. Nothing is left, and nothing of the
+     operator's is touched. *)
+   ops := TBackupFileOps.Create;
+   try
+      Result := ProbeBackupFolder(ops, folder, why, failure);
+   finally
+      ops.Free;
+   end;
+   if Result then
+      begin
+      aDetail := SysUtils.Format(SBackupDestinationReachable, [folder]);
+      end
+   else
+      begin
+      aDetail := BackupCopyFailedText(folder, failure);
+      logger.Warn('[BackupCopy] verification check: %s', [why]);
+      end;
+end;
+
+function CheckBackupDestination(out aDetail: string): boolean;
+begin
+   Result := CheckBackupFolder(Settings.Log.BackupDestination, aDetail);
+end;
+
+function NameBackupDestination: string;
+begin
+   Result := SVerifyCheckBackupDestination;
+end;
+
 function BackupCopySubmit(const aLocalBackup: string;
    out aDestination, aWhy: string): boolean;
 begin
@@ -437,5 +536,8 @@ begin
    FreeAndNil(GNotices);
    FreeAndNil(GNoticeLock);
 end;
+
+initialization
+   RegisterVerificationCheck(@NameBackupDestination, @CheckBackupDestination);
 
 end.
