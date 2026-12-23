@@ -95,6 +95,16 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
       self.assertEqual(self.server.radio.receivers[0].vfo_a, 14030000)
       self.assertEqual(self.server.radio.receivers[1].mode, 'lsb')
 
+   async def test_refusal_closes_with_code_and_text_and_can_be_lifted(self):
+      self.server.refusal = (1008, 'no active session')
+      socket = await connect('ws://127.0.0.1:%d/' % self.port, proxy=None)
+      self.sockets.append(socket)
+      await asyncio.wait_for(socket.wait_closed(), 3)
+      self.assertEqual(socket.close_code, 1008)
+      self.assertEqual(socket.close_reason, 'no active session')
+      self.server.refusal = None
+      await self.client()
+
    async def test_ptt_owner_survives_other_client_and_unkeys_on_disconnect(self):
       one, two = await self.client(), await self.client()
       await one.send('trx:0,true;')

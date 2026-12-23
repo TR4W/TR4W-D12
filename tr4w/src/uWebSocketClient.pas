@@ -65,6 +65,9 @@ uses
 type
    TWSTextEvent   = procedure(const Text: string) of object;
    TWSNotifyEvent = procedure of object;
+   (* The peer's CLOSE frame: its status code (0 when the frame carried none) and
+     reason text, already made safe to show (WSParseClosePayload). *)
+   TWSCloseEvent  = procedure(Code: integer; const Text: string) of object;
 
    TWebSocketClient = class;
 
@@ -94,6 +97,12 @@ type
       FOnConnected:    TWSNotifyEvent;
       FOnDisconnected: TWSNotifyEvent;
       FOnFrame:        TWSNotifyEvent;
+      FOnPeerClose:    TWSCloseEvent;
+      // What the peer's CLOSE frame said; written by the reader thread before
+      // the link is dropped.  A link that simply drops leaves these cleared.
+      FPeerClosed:     boolean;
+      FCloseCode:      integer;
+      FCloseText:      string;
 
       function  DoHandshake: boolean;
       procedure SendFrame(Opcode: Byte; const Payload: TBytes);
@@ -127,6 +136,14 @@ type
         server answers our PING with a PONG and says nothing else, and a PONG
         reaches no other event. *)
       property OnFrame:        TWSNotifyEvent read FOnFrame        write FOnFrame;
+      (* RAISED WHEN THE PEER SENDS A CLOSE FRAME, on the reader thread, BEFORE
+        OnDisconnected, so the owner knows why by the time it learns the link is
+        gone.  A link that simply drops (no frame) raises only OnDisconnected. *)
+      property OnPeerClose:    TWSCloseEvent  read FOnPeerClose    write FOnPeerClose;
+      // The same facts as properties, cleared by each Connect.
+      property PeerClosed:     boolean read FPeerClosed;
+      property CloseCode:      integer read FCloseCode;
+      property CloseText:      string  read FCloseText;
    end;
 
 implementation
@@ -254,7 +271,14 @@ function TWebSocketClient.Connect(const AHost: string; APort: integer;
                                   const AResource: string): boolean;
 begin
    Result := False;
+   (* A previous link that ended on its own (a close frame, a failed read)
+     leaves its reader object and an open socket object behind; a retry every
+     second must not stack them. Disconnect is a no-op on a fresh object. *)
+   Disconnect;
    FLastError := '';
+   FPeerClosed := False;
+   FCloseCode := 0;
+   FCloseText := '';
    FHost := AHost;
    FPort := APort;
    if AResource = '' then
@@ -304,7 +328,10 @@ begin
 
    FConnected := True;
    FReassembler.Reset;
-   logger.Info('[WebSocket] connected to %s:%d%s', [FHost, FPort, FResource]);
+   (* Debug, not Info: an open socket proves nothing -- a server with no session
+     answers 101 and closes at once. The owner says "connected" when the server
+     has begun to talk (issue 539). *)
+   logger.Debug('[WebSocket] socket open to %s:%d%s', [FHost, FPort, FResource]);
    FReader := TWSReaderThread.Create(Self);
    if Assigned(FOnConnected) then
       begin
@@ -467,12 +494,21 @@ begin
 
       WS_OP_CLOSE:
          begin
+         (* KEEP THE REASON before anything else: the echo below and the drop
+           are what used to throw it away (issue 539). The owner hears of it
+           first, then of the disconnect. *)
+         FPeerClosed := True;
+         WSParseClosePayload(Frame.Payload, FCloseCode, FCloseText);
+         if Assigned(FOnPeerClose) then
+            begin
+            FOnPeerClose(FCloseCode, FCloseText);
+            end;
          try
             SendFrame(WS_OP_CLOSE, Frame.Payload);
          except
             // The peer is closing; a failed echo is not interesting.
          end;
-         FConnected := False;
+         DropLink;
          end;
    else
       // Data frames: CONTINUATION / TEXT / BINARY.  The reassembler owns the

@@ -735,6 +735,7 @@ uses
    uTestFlexAPISplit    in 'uTestFlexAPISplit.pas',
    uTestTenTecModeSet   in 'uTestTenTecModeSet.pas',
    uTestRadioTCI        in 'uTestRadioTCI.pas',
+   uTestTCIRefusal      in 'uTestTCIRefusal.pas',
    uTestDXLabCommanderProtocol in 'uTestDXLabCommanderProtocol.pas',
    uTestRadioDXLabCommander in 'uTestRadioDXLabCommander.pas',
    uTestFLRigXmlRpc in 'uTestFLRigXmlRpc.pas',
@@ -1695,6 +1696,7 @@ begin
    RegisterSuite(TFlexAPISplitTests.Create('FlexAPISplit'));
    RegisterSuite(TTenTecModeSetTests.Create('TenTecModeSet'));
    RegisterSuite(TRadioTCITests.Create('RadioTCI'));
+   RegisterSuite(TTCIRefusalTests.Create('TCIRefusal'));
    RegisterSuite(TDXLabCommanderProtocolTests.Create('DXLabCommanderProtocol'));
    RegisterSuite(TRadioDXLabCommanderTests.Create('RadioDXLabCommander'));
    RegisterSuite(TFLRigXmlRpcTests.Create('FLRigXmlRpc'));

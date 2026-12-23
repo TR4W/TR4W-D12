@@ -1,5 +1,9 @@
 # Bench queue — what is waiting for a real run
 
+## Added 2026-12-23 -- A TCI SERVER THAT CLOSES THE CONNECTION WITH A REASON (issue 539; tci-interface, radio-factory)
+
+- [ ] **A real TCI server with no radio session, then start one.** Radio set to TCI at that server. Expected: Radio panel status `Closed by server`, ONE notice `<radio>: the server closed the connection: <its text>` with a beep, ONE Warn in `tr4w.log` naming the reason, and the tries spaced 2, 4, 8, then 15 s apart (not one a second, not one "connected" line each). Then start a session on the server: within 15 s the radio connects, the status clears, `tr4w.log` says the server now accepts the connection with the count of refused tries, and a normal drop in the middle of a session still retries at 1 s. Unit-pinned on loopback (`uTestTCIRefusal`) and by `tools/tcimock` (`refuse 1008 no active session`); NOT SEEN ON SCREEN, so also check that `Closed by server` fits the status panel.
+
 ## Added 2026-12-23 -- TWO RADIO MODE IS THE STATION PROFILE'S (issue 538; settings-config)
 
 - [ ] **On a station with two radios and two profiles.** First start on the present settings file: Alt-R does what it did before, and "SO2R enabled" of the profile in use agrees with Preferences > Operating > Two Radio Mode. Tick either box: the other follows at once; Save: Alt-R works, and the radios were not disconnected. Activate a profile with the box clear while radio 2 is active: radio 1 becomes active and Alt-R says where the setting is. Activate the first profile again: Alt-R works. On radio 2, clear either box and Save: radio 1 becomes active, its frequency and mode on the main window, and no radio disconnects. Restart: as left. The same text is shown for SWAPRADIOS in a message, and it fits the status line.

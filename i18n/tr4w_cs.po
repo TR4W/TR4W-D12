@@ -15967,3 +15967,13 @@ msgstr ""
 msgid "In Dark (macOS/Linux)"
 msgstr ""
 
+#: uappstrings.sradiolinkclosedbyserver
+#, fuzzy
+msgid "Closed by server"
+msgstr ""
+
+#: uappstrings.sradiolinkclosedbyserverwhy
+#, fuzzy
+msgid "the server closed the connection: %s"
+msgstr ""
+

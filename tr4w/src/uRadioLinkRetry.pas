@@ -49,8 +49,29 @@ type
       FDelayMs:        integer;
       FAuthRejected:   boolean;
       FAuthReported:   boolean;
+      FRefusedMaxDelayMs: integer;
+      FRefusalReason:  string;
+      FRefusalTries:   integer;
    public
-      constructor Create(const aInitialDelayMs, aMaxDelayMs, aAuthDelayMs: integer);
+      (* aRefusedMaxDelayMs: the ceiling a REFUSAL BY THE SERVER grows the wait
+        to (issue 539). 0 means "use aMaxDelayMs". *)
+      constructor Create(const aInitialDelayMs, aMaxDelayMs, aAuthDelayMs: integer;
+                         const aRefusedMaxDelayMs: integer = 0);
+
+      (* THE SERVER ACCEPTED THE CONNECTION AND THEN CLOSED IT, GIVING A REASON,
+        before the link ever became operational (a TCI server with no radio
+        session: close code 1008, "no active session"). Not a credential
+        problem, so no 60 s latch; but a session may start at any moment, so the
+        wait doubles from the current one up to the refusal ceiling and the try
+        goes on.
+
+        Result is True when aReason is NEW (the first of a run, or different from
+        the last), which is when the caller reports it: one log line per distinct
+        reason, not one per try. When it is new and a reason was standing,
+        aEndedReason and aEndedTries say which one and how many tries it
+        refused, for the line that closes it. *)
+      function NoteRefused(const aReason: string; out aEndedReason: string;
+                           out aEndedTries: integer): boolean;
 
       (* The radio refused our credentials.  Latched: see the header. *)
       procedure NoteAuthRejected;
@@ -83,11 +104,17 @@ type
 
       property DelayMs: integer read FDelayMs;
       property AuthRejected: boolean read FAuthRejected;
+      (* The reason standing now and how many tries it has refused; '' and 0
+        when no refusal stands. Read them BEFORE NoteLinkUp, which ends the run,
+        to say how long it lasted. *)
+      property RefusalReason: string read FRefusalReason;
+      property RefusalTries: integer read FRefusalTries;
    end;
 
 implementation
 
-constructor TRadioLinkRetry.Create(const aInitialDelayMs, aMaxDelayMs, aAuthDelayMs: integer);
+constructor TRadioLinkRetry.Create(const aInitialDelayMs, aMaxDelayMs, aAuthDelayMs: integer;
+                                   const aRefusedMaxDelayMs: integer);
 begin
    inherited Create;
    FInitialDelayMs := aInitialDelayMs;
@@ -96,6 +123,46 @@ begin
    FDelayMs        := aInitialDelayMs;
    FAuthRejected   := False;
    FAuthReported   := False;
+   if aRefusedMaxDelayMs > 0 then
+      begin
+      FRefusedMaxDelayMs := aRefusedMaxDelayMs;
+      end
+   else
+      begin
+      FRefusedMaxDelayMs := aMaxDelayMs;
+      end;
+   FRefusalReason  := '';
+   FRefusalTries   := 0;
+end;
+
+function TRadioLinkRetry.NoteRefused(const aReason: string; out aEndedReason: string;
+                                     out aEndedTries: integer): boolean;
+begin
+   aEndedReason := '';
+   aEndedTries  := 0;
+
+   (* Grow the wait, but never below what an authentication rejection set. *)
+   if not FAuthRejected then
+      begin
+      FDelayMs := FDelayMs * 2;
+      if FDelayMs > FRefusedMaxDelayMs then
+         begin
+         FDelayMs := FRefusedMaxDelayMs;
+         end;
+      end;
+
+   Result := (FRefusalTries = 0) or (aReason <> FRefusalReason);
+   if Result then
+      begin
+      aEndedReason  := FRefusalReason;
+      aEndedTries   := FRefusalTries;
+      FRefusalReason := aReason;
+      FRefusalTries  := 1;
+      end
+   else
+      begin
+      Inc(FRefusalTries);
+      end;
 end;
 
 procedure TRadioLinkRetry.NoteAuthRejected;
@@ -119,6 +186,8 @@ begin
    FAuthRejected := False;
    FAuthReported := False;
    FDelayMs      := FInitialDelayMs;
+   FRefusalReason := '';
+   FRefusalTries  := 0;
 end;
 
 procedure TRadioLinkRetry.NoteLinkDropped;
