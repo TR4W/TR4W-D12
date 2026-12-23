@@ -243,7 +243,7 @@ begin
 
    if not Result then
       begin
-      aError := Format('%s does not accept "%s"', [Command, aText]);
+      aError := SettingRefusedText(Command, aText);
       Exit;
       end;
 

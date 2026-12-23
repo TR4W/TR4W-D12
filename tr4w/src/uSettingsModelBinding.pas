@@ -208,7 +208,7 @@ begin
    Result := Settings.TrySetStationValue(FCommand, aText);
    if not Result then
       begin
-      aError := Format('%s does not accept "%s"', [FCommand, aText]);
+      aError := SettingRefusedText(FCommand, aText);
       Exit;
       end;
 

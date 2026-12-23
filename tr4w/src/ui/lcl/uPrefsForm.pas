@@ -1182,6 +1182,10 @@ type
       (* How many switched-on external loggers the last SaveStore left not
         working as saved (ApplyExternalLoggerConfiguration's answer). *)
       FLoggersNotApplied: integer;
+      (* What the hand-wired pages refused in this Save, one line each, and the
+        first control of them. ApplyIfChanged fills them, SaveStore says them. *)
+      FPagesRefused: string;
+      FFirstRefusedOnPage: TWinControl;
       (* LiveRotatorEndpointKey of the store as last loaded or saved. *)
       FSavedRotatorEndpoint: string;
    private
@@ -3068,6 +3072,8 @@ end;
 
 function TPrefsForm.ApplyEditedPages: boolean;
 begin
+   FPagesRefused := '';
+   FFirstRefusedOnPage := nil;
    (* FIRST, and it can say no: a callsign that looks wrong is asked about, and
      then nothing else is written either. *)
    Result := SaveStationPanel;
@@ -3088,7 +3094,8 @@ var
    tciPort: integer;
    clashRadio: string;
    bindErrors: string;
-   allTaken: boolean;
+   refused: string;
+   firstRefused: TWinControl;
 begin
    aError := '';
    Result := True;
@@ -3096,9 +3103,20 @@ begin
 
    // REPORTED HERE, once, and all of them together: a panel of thirty settings
    // that showed one problem per visit would take thirty visits to correct.
+   (* THE HAND-WIRED PAGES' REFUSALS TOO (issue 532), which ApplyEditedPages
+     collected: they used to be dropped with nothing said. *)
+   refused := FPagesRefused;
+   firstRefused := FFirstRefusedOnPage;
+   FPagesRefused := '';
+   FFirstRefusedOnPage := nil;
    if FBindings <> nil then
       begin
-      allTaken := FBindings.SaveAll(bindErrors);
+      FBindings.SaveAll(bindErrors);
+      refused := refused + bindErrors;
+      if firstRefused = nil then
+         begin
+         firstRefused := FBindings.FirstRefusedControl;
+         end;
 
       (* AND TELL THE OTHER POSITIONS what changed among the shared settings
         (issue 315), once per Save: the bound ones just now, the hand-wired ones
@@ -3106,10 +3124,10 @@ begin
         accepted is in force here whatever follows. *)
       ShareNotedPreferenceChanges;
 
-      if not allTaken then
+      if refused <> '' then
          begin
          ShowMessage(TC_THESEENTRIESWEREACCEPTEDBEENSAVED
-                     + sLineBreak + sLineBreak + bindErrors);
+                     + sLineBreak + sLineBreak + refused);
          (* THE DIALOG STAYS OPEN (NY4I, 2026-12-17). It used to carry on, return
            True and let OK close Preferences over the entry it had just
            refused: a blank Weight was reported, the window vanished, and
@@ -3121,10 +3139,7 @@ begin
          Result := False;
          (* AND THE CURSOR GOES INTO THE FIELD THAT WAS REFUSED, on its own
            page (NY4I, 2026-12-17), the first one when there are several. *)
-         if FBindings.FirstRefusedControl <> nil then
-            begin
-            FocusControlOnItsSection(FBindings.FirstRefusedControl);
-            end;
+         FocusControlOnItsSection(firstRefused);
          Exit;
          end;
       end;
@@ -8743,6 +8758,15 @@ begin
       begin
       FLoaded.Values[aCommand] := aValue;
       end;
+   if not Result then
+      begin
+      FPagesRefused := FPagesRefused
+         + SettingRefusedText(aCommand, Settings.ValueForLog(aCommand, aValue)) + sLineBreak;
+      if FFirstRefusedOnPage = nil then
+         begin
+         FFirstRefusedOnPage := ControlForCommand(aCommand);
+         end;
+      end;
 end;
 
 function TPrefsForm.CommandBool(const aCommand: string): boolean;
@@ -10408,35 +10432,27 @@ begin
    // have it silently refused.  The list comes from the table itself, so it
    // cannot drift from what CheckCommand will accept.
    FillFromAllowedValues(cbxSCPMinLetters, 'SCP MINIMUM LETTERS');
-   edtSCPCountry.Text    := FStore.CommandValue('SCP COUNTRY STRING',
-                               CFGCommandValueAsString('SCP COUNTRY STRING'));
+   edtSCPCountry.Text    := CommandText('SCP COUNTRY STRING');
 
-   edtNetAddress.Text    := FStore.CommandValue('SERVER ADDRESS',
-                               CFGCommandValueAsString('SERVER ADDRESS'));
-   edtNetPort.Text       := FStore.CommandValue('SERVER PORT',
-                               CFGCommandValueAsString('SERVER PORT'));
-   edtNetPassword.Text   := FStore.CommandValue('SERVER PASSWORD',
-                               CFGCommandValueAsString('SERVER PASSWORD'));
+   edtNetAddress.Text    := CommandText('SERVER ADDRESS');
+   edtNetPort.Text       := CommandText('SERVER PORT');
+   edtNetPassword.Text   := CommandText('SERVER PASSWORD');
    (* Converted explicitly: the LCL's Text is UTF-8, and an implicit narrowing
      here is one more than the build's ratcheted ceiling allows. *)
-   edtNetTailcat.Text    := LclText(FStore.CommandValue('SERVER TAILCAT ADDRESS',
-                               CFGCommandValueAsString('SERVER TAILCAT ADDRESS')));
-   edtNetComputerID.Text := FStore.CommandValue('COMPUTER ID',
-                               CFGCommandValueAsString('COMPUTER ID'));
+   edtNetTailcat.Text    := LclText(CommandText('SERVER TAILCAT ADDRESS'));
+   edtNetComputerID.Text := CommandText('COMPUTER ID');
    chkNetAutoSync.Checked := CommandBool('SERVER AUTO SYNCHRONIZE LOG ON CONNECT');
    chkNetUseTailcat.Checked := CommandBool('SERVER USE TAILCAT');
 
    ShowChosenFont(CommandText('MAIN FONT'), CommandBool('BOLD FONT'));
    LoadSpinFromCommand(spnFontSize, 'FONT SIZE');
 
-   edtBackupEvery.Text := FStore.CommandValue('BACKUP LOG FREQUENCY',
-                             CFGCommandValueAsString('BACKUP LOG FREQUENCY'));
+   edtBackupEvery.Text := CommandText('BACKUP LOG FREQUENCY');
    (* BACKUP DESTINATION, a FOLDER, since issue #98 step 2. The field kept
      its name (edtBackupFile) and its "Copy to:" label, which already said
      what it is now: where the backup is copied, the local one being written
      to the backup folder regardless. *)
-   edtBackupFile.Text  := FStore.CommandValue('BACKUP DESTINATION',
-                             CFGCommandValueAsString('BACKUP DESTINATION'));
+   edtBackupFile.Text  := CommandText('BACKUP DESTINATION');
 end;
 
 procedure TPrefsForm.SaveRemainingPanels;
@@ -10591,12 +10607,9 @@ begin
    // TELNET SERVER is no longer edited directly -- it is a rendering of
    // whichever cluster is active, written in SaveClusterPanels.
 
-   edtBandMapDecay.Text := FStore.CommandValue('BAND MAP DECAY TIME',
-                              CFGCommandValueAsString('BAND MAP DECAY TIME'));
-   edtBandMapGuard.Text := FStore.CommandValue('BAND MAP GUARD BAND',
-                              CFGCommandValueAsString('BAND MAP GUARD BAND'));
-   edtBandMapLimit.Text := FStore.CommandValue('BAND MAP DISPLAY LIMIT',
-                              CFGCommandValueAsString('BAND MAP DISPLAY LIMIT'));
+   edtBandMapDecay.Text := CommandText('BAND MAP DECAY TIME');
+   edtBandMapGuard.Text := CommandText('BAND MAP GUARD BAND');
+   edtBandMapLimit.Text := CommandText('BAND MAP DISPLAY LIMIT');
 
    chkBandMapDupes.Checked      := CommandBool('BAND MAP DUPE DISPLAY');
    chkBandMapMultsOnly.Checked  := CommandBool('BAND MAP MULTS ONLY');
@@ -10733,17 +10746,14 @@ begin
    chkWSJTXEnabled.Checked      := CommandBool('WSJT-X ENABLED');
    chkWSJTXRadioControl.Checked := CommandBool('WSJT-X RADIO CONTROL ENABLED');
    chkWSJTXHighlights.Checked   := CommandBool('WSJT-X SEND HIGHLIGHTS');
-   edtWSJTXPort.Text      := FStore.CommandValue('WSJT-X BROADCAST PORT',
-                                CFGCommandValueAsString('WSJT-X BROADCAST PORT'));
-   edtWSJTXMulticast.Text := FStore.CommandValue('WSJT-X MULTICAST GROUP',
-                                CFGCommandValueAsString('WSJT-X MULTICAST GROUP'));
+   edtWSJTXPort.Text      := CommandText('WSJT-X BROADCAST PORT');
+   edtWSJTXMulticast.Text := CommandText('WSJT-X MULTICAST GROUP');
 
    // Filled from ExternalLoggerTypeSA, the same array CFGCA matches against --
    // not typed into the designer, where it would be a second copy that keeps
    // working while it drifts.  A populated combo also bakes itself into the
    // .fmx resource, which is how such a copy becomes permanent.
-   storedLoggerType := UpperCase(Trim(FStore.CommandValue('EXTERNAL LOGGER',
-                          CFGCommandValueAsString('EXTERNAL LOGGER'))));
+   storedLoggerType := UpperCase(Trim(CommandText('EXTERNAL LOGGER')));
    cbxLoggerType.OnChange := nil;
    cbxLoggerType.Items.BeginUpdate;
    try
@@ -10766,10 +10776,8 @@ begin
    UpdateLoggerControls;
 
    chkLoggerEnabled.Checked := CommandBool('EXTERNAL LOGGER ENABLED');
-   edtLoggerAddress.Text := FStore.CommandValue('EXTERNAL LOGGER ADDRESS',
-                               CFGCommandValueAsString('EXTERNAL LOGGER ADDRESS'));
-   edtLoggerPort.Text    := FStore.CommandValue('EXTERNAL LOGGER PORT',
-                               CFGCommandValueAsString('EXTERNAL LOGGER PORT'));
+   edtLoggerAddress.Text := CommandText('EXTERNAL LOGGER ADDRESS');
+   edtLoggerPort.Text    := CommandText('EXTERNAL LOGGER PORT');
    if Settings.ExternalLogger.LoggerType = 'WRL' then
       begin
       lblLoggerStatus.Caption := SWRLStatusUnavailable;
@@ -10798,8 +10806,7 @@ begin
    (* DIGITAL PROGRAM PATH, once MMTTY ENGINE (issue 460 stage 5).  The
      control keeps its designed name; the primary command name is what the
      tooltip help and the search index look up (no alias resolution). *)
-   edtMMTTYEngine.Text   := FStore.CommandValue('DIGITAL PROGRAM PATH',
-                               CFGCommandValueAsString('DIGITAL PROGRAM PATH'));
+   edtMMTTYEngine.Text   := CommandText('DIGITAL PROGRAM PATH');
 end;
 
 { HARDWARE ROOT -- station-wide hardware.

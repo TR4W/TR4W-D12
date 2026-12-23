@@ -1118,6 +1118,16 @@ the other positions, the file, the once-per-Save calls).
 - **A new hand-wired page: its load goes in `RefreshSettingPages`, its save in
   `ApplyEditedPages`**, never in a control's `OnChange`. A control that grays or
   shows another reads the CONTROL, not the setting.
+- **A REFUSED VALUE IS SAID IN ONE PLACE FOR EVERY PAGE** (issue 532):
+  `ApplyIfChanged` notes it (`FPagesRefused`, the first control), and `SaveStore`
+  shows it in the same box as the generated rows' refusals, keeps the window
+  open and goes to the first one. So a page's save routine need not look at the
+  result. Only the Station page reports its own, on the line under its fields.
+- **A hand-wired page LOADS through `CommandText`, never `FStore.CommandValue`**:
+  that is what takes the snapshot `ApplyIfChanged` compares with. Seventeen boxes
+  did not, so every Save wrote them all, edited or not -- and would now complain
+  of a stored value nobody touched. SCP COUNTRY STRING and the other plain texts
+  have no wrong value; nothing on those pages can refuse them.
 - **`RefreshSettingPages` throws away unsaved edits**, so only opening, Cancel and
   Activate call it. After a change to a radio, keyer or profile call
   `RefreshLibraries`: choosing another profile used to reload every page.

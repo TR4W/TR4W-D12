@@ -29,6 +29,7 @@ type
       procedure Test_NoControlReachesTheSettingsUnsaved;
       procedure Test_ChoosingAProfileKeepsOtherEdits;
       procedure Test_BothZonesAreTheStations;
+      procedure Test_ARefusedEntryIsNamedOnEveryPage;
    public
       procedure RunAllTests; override;
    end;
@@ -37,6 +38,7 @@ implementation
 
 uses
    TypInfo,
+   uTR4WStrings,          (* TC_THESEENTRIES... *)
    Tree,                  (* CodeSpeed; first, so the units below win a shared name *)
    LogWind,               (* CWEnabled *)
    Log4D,
@@ -1199,6 +1201,86 @@ begin
    end;
 end;
 
+(* ISSUE 532. The pages saved by a routine of their own dropped a refused value
+  and said nothing; the generated rows always named it. *)
+procedure TPrefsPagesTests.Test_ARefusedEntryIsNamedOnEveryPage;
+var
+   bench: TPrefsBench;
+   live: TLiveSnapshot;
+
+   (* aBad in aBox of page aPage, with a good edit on another page. *)
+   procedure Refused(const aCommand: string; aPage: TWinControl; aBox: TEdit;
+                     const aBad, aGoodName: string);
+   var
+      good: string;
+   begin
+      good := string(aBox.Text);
+      GBoxes := '';
+      aBox.Text := UTF8Encode(aBad);
+      bench.Form.edtMyName.Text := UTF8Encode(aGoodName);
+      bench.Form.btnApply.Click;
+      CheckEquals(TC_THESEENTRIESWEREACCEPTEDBEENSAVED + sLineBreak + sLineBreak +
+                  aCommand + ' does not accept "' + aBad + '"' + sLineBreak + ' | ',
+                  GBoxes, aCommand + ': named once, with its value');
+      CheckTrue(bench.Form.HasEdits, aCommand + ': there is still something to save');
+      CheckEquals(aBad, string(aBox.Text), aCommand + ': the value stays to be corrected');
+      CheckEquals(aGoodName, Settings.My.Name, aCommand + ': the other page is saved');
+      CheckTrue((bench.Form.tvNav.Selected <> nil) and
+                (TNavNode(bench.Form.tvNav.Selected).Tag = aPage.Tag),
+                aCommand + ': its page is chosen');
+
+      GBoxes := '';
+      aBox.Text := UTF8Encode(good);
+      bench.Form.btnApply.Click;
+      CheckEquals('', GBoxes, aCommand + ': corrected, nothing is said');
+      CheckFalse(bench.Form.HasEdits, aCommand + ': and all is saved');
+   end;
+
+begin
+   BeginTest('Test_ARefusedEntryIsNamedOnEveryPage');
+   ClearContestCFGCommands;
+   live := TLiveSnapshot.Create;
+   bench := TPrefsBench.Create;
+   try
+      Refused('SERVER PORT', bench.Form.layNetwork, bench.Form.edtNetPort, 'abc', 'ONE');
+      Refused('COMPUTER ID', bench.Form.layNetwork, bench.Form.edtNetComputerID, '7', 'TWO');
+      Refused('WSJT-X BROADCAST PORT', bench.Form.layWSJTX, bench.Form.edtWSJTXPort,
+              'abc', 'THREE');
+      Refused('BAND MAP DISPLAY LIMIT', bench.Form.layBandMap, bench.Form.edtBandMapLimit,
+              '5', 'FOUR');
+      Refused('BAND MAP DECAY TIME', bench.Form.layBandMap, bench.Form.edtBandMapDecay,
+              'abc', 'FIVE');
+      Refused('BACKUP LOG FREQUENCY', bench.Form.layBackup, bench.Form.edtBackupEvery,
+              'often', 'SIX');
+
+      (* A hand-wired page and a generated row refused together: one box. *)
+      GBoxes := '';
+      bench.Form.edtNetPort.Text := 'abc';
+      (bench.Find('gen_cw_ctrlj_codeSpeed', bench.Form) as TEdit).Text := 'fast';
+      bench.Form.btnApply.Click;
+      CheckTrue(Pos('SERVER PORT does not accept "abc"', GBoxes) > 0, 'both: the page''s');
+      CheckTrue(Pos('CODE SPEED does not accept "fast"', GBoxes) > 0, 'both: the row''s');
+      CheckEquals(Pos(' | ', GBoxes), Length(GBoxes) - 2, 'in one box: ' + GBoxes);
+
+      (* Given up: nothing refused is left behind to be complained of. *)
+      bench.Form.DiscardChanges;
+      GBoxes := '';
+      bench.Form.edtMyName.Text := 'SEVEN';
+      bench.Form.btnApply.Click;
+      CheckEquals('', GBoxes, 'canceled, then another edit saved: nothing is said');
+
+      (* The untouched boxes are not written over a value changed meanwhile. *)
+      Settings.Server.Address := '192.0.2.99';
+      bench.Form.edtMyName.Text := 'EIGHT';
+      bench.Form.btnApply.Click;
+      CheckEquals('192.0.2.99', Settings.Server.Address, 'a box nobody edited writes nothing');
+   finally
+      bench.Free;
+      live.Restore;
+      live.Free;
+   end;
+end;
+
 procedure TPrefsPagesTests.RunAllTests;
 begin
    Test_AStateIsSavedWhateverTheParks;
@@ -1213,6 +1295,7 @@ begin
    Test_NoControlReachesTheSettingsUnsaved;
    Test_ChoosingAProfileKeepsOtherEdits;
    Test_BothZonesAreTheStations;
+   Test_ARefusedEntryIsNamedOnEveryPage;
 end;
 
 end.

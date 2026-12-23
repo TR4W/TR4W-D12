@@ -24,6 +24,7 @@
 - [ ] **CODE SPEED in a contest's .cfg**: open that contest's log with the .cfg gone: CW starts at the .cfg's speed.
 - [ ] **Both zones (issue 530)**: with an ITU-zone contest open and no zone typed, Preferences > Station shows CQ 5 and ITU 8 for NY4I, and so does "Station default" in Tools > This contest's values. Change the callsign: both follow. Type a CQ zone, save, empty the box and leave it: the country file's is back.
 - [ ] **Nothing before Save (issue 529)**: Preferences, type 35 in Code speed, then tick SO2R in Station Profile: the speed on the main window does not change. Cancel, No: it is still the old one, and Preferences opened again shows the old one. Once more with Save: the speed changes, once (with CW SPEED SYNC the radio too).
+- [ ] **A refused value (issue 532)**: Preferences > Network, type letters in the port, change something on another page too, Save: one box names SERVER PORT and what you typed, the window stays open on that page with the text still there, and the other change is saved. Correct it, Save: no box.
 - [ ] **Log level (issue 529)**: choose another level: `tr4w.log` changes only after Save.
 - [ ] **Another station profile (issue 529)**: type something on another page, then choose another profile: what you typed is still there.
 

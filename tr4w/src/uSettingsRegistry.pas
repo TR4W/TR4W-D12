@@ -430,6 +430,9 @@ function RegisterSetting(const aSetting: TSettingBase): TSettingBase;
   treat as a programming error rather than a user one. }
 function FindSetting(const aKey: string): TSettingBase;
 
+(* The line a refused value gets in the box a Save shows. *)
+function SettingRefusedText(const aCommand, aValue: string): string;
+
 { Every registered setting, in registration order. }
 function AllSettings: TArray<TSettingBase>;
 
@@ -935,6 +938,11 @@ begin
    GSettings.Add(aSetting);
    GByKey.Add(LowerCase(aSetting.Key), aSetting);
    Result := aSetting;
+end;
+
+function SettingRefusedText(const aCommand, aValue: string): string;
+begin
+   Result := Format('%s does not accept "%s"', [aCommand, aValue]);
 end;
 
 function FindSetting(const aKey: string): TSettingBase;
