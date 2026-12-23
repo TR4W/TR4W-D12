@@ -206,14 +206,29 @@ object frmNewContest: TfrmNewContest
         ParentBackground = False
         ParentColor = False
         TabOrder = 2
+        object lblAlert: TLabel
+          Left = 8
+          Height = 50
+          Top = 0
+          Width = 15
+          Align = alLeft
+          BorderSpacing.Left = 8
+          Layout = tlCenter
+          ParentFont = False
+          Visible = False
+        end
         object lblComment: TLabel
           Left = 8
           Height = 40
           Top = 5
           Width = 330
+          Align = alClient
           Alignment = taCenter
-          Anchors = [akTop, akLeft, akRight]
           AutoSize = False
+          BorderSpacing.Left = 8
+          BorderSpacing.Top = 5
+          BorderSpacing.Right = 8
+          BorderSpacing.Bottom = 5
           Layout = tlCenter
           WordWrap = True
         end

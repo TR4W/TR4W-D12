@@ -48,6 +48,7 @@ uses
    SysUtils,
    Forms,
    Controls,
+   Graphics,
    LCLType,
    VC,
    uContestBase,
@@ -301,7 +302,14 @@ begin
                          ncfMyPark, 'US-1234 US-0014') <> '', 'and refuses the spaces');
       (* NY4I: THE PARK MAY HAVE BEEN ADDED BY MISTAKE. Taking it out lets OK
         go at once; the Florida park alone says its own state. *)
+      (* Issue 517: why OK is disabled stands in the Alert Color, and the box
+        to correct is marked. *)
+      CheckEquals(tr4wColorsArray[AlertColor], form.pnlComment.Color, 'in the Alert Color');
+      CheckTrue(form.lblAlert.Visible, 'with a warning sign');
+      CheckEquals(2, form.ProblemRow, 'about the state');
       form.ParkListShown.SetParkList('US-1234');
+      CheckEquals(clInfoBk, form.pnlComment.Color, 'corrected: a tip again');
+      CheckEquals(0, form.ProblemRow, 'about no box');
       CheckTrue(form.btnOK.Enabled, 'Cumberland Gap removed: OK is legal');
       CheckEquals('FL', form.RowText(2), 'with the state the park gives');
 

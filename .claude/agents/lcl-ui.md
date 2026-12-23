@@ -185,6 +185,15 @@ and the "I am in" box is `uNewContest.RenderPrompt`.
   about 11 ms over 106,000 parks, so it runs on every keystroke. **At start-up
   the dialog runs before the park list is read**, so the frame requests it and
   watches with `AddPOTAListObserver`; its destructor takes the watch off.
+- **A message that keeps OK disabled is `SetProblem(text, row)`, a tip is
+  `SetComment`** (issue 517, 2026-12-22). A problem is shown in the operator's
+  Alert Color (`tr4wColorsArray[AlertColor]`, read each time; the start-up
+  dialog runs before the settings are loaded and shows the default) with
+  `ReadableTextOn` text, bold, a warning sign (`lblAlert`), and a frame around the
+  row's box. The frame is a `TShape` (`PlaceAlertFrame`, called by `FitComment`)
+  on whatever the box stands on, because a drop-down's `Color` is the widget
+  set's to ignore. A row merely still empty is a tip, except the parks' state.
+  `lblComment` is alClient: do not set its bounds.
 - **The New Contest list is a `TListBox` under a search box** (Q103 and Q52,
   2026-10-19) listing `DisplayName`s, built by `uContestChoices` (no LCL,
   unit tested; `TContestChoices.Matching` is the search -- the caption,

@@ -109,6 +109,8 @@ type
     chkIAmIn: TCheckBox;
     pnlComment: TPanel;
     lblComment: TLabel;
+    (* The warning sign beside a message that keeps OK disabled (issue 517). *)
+    lblAlert: TLabel;
     btnOK: TButton;
     btnCancel: TButton;
     procedure HandleCreate(Sender: TObject);
@@ -188,6 +190,14 @@ type
        FitComment never sizes below (issue 301). *)
     FCommentPanelHeight: integer;
     FCommentLabelHeight: integer;
+    (* THE MESSAGE KEEPS OK DISABLED, and the row it is about (0 for none):
+       issue 517. shpAlertRow is the frame around that row's box, drawn on
+       what the box stands on, because a drop-down's own colour is the widget
+       set's to ignore. *)
+    FAlert: boolean;
+    FAlertRow: integer;
+    shpAlertRow: TShape;
+
     (* THE PARK LIST, AND THE ROW IT STANDS IN FOR -- issue 398. Hidden, and
        FParksRow 0, until a contest asks for one (ShowRowParks). The row's
        box and label are hidden while it is up, never both shown. *)
@@ -216,6 +226,8 @@ type
     function  LatestCaptionFits(const aCaption: string): boolean;
     procedure BuildRows;
     procedure CaptureGeometry;
+    procedure ShowComment(const aText: string; aAlert: boolean; aRow: integer);
+    procedure PlaceAlertFrame;
     procedure FitComment;
     procedure FitFormToParks(aLastRowBottom: integer);
     procedure ParksChanged(Sender: TObject);
@@ -276,6 +288,11 @@ type
       equivalent of a SetDlgItemText / EnableWindow / ShowWindow pair, so the
       contest case statement calls the same shapes it always did. }
     procedure SetComment(const aText: string);
+    (* WHY OK IS DISABLED (issue 517), in the operator's Alert Color, with the
+       box of row aRow framed in it; 0 for no row. SetComment ends it. *)
+    procedure SetProblem(const aText: string; aRow: integer);
+    (* The row framed now, 0 for none. *)
+    function  ProblemRow: integer;
     (* TRUE WHILE ROWS ARE ASKED AGAIN AS THE OPERATOR TYPES MY CALL: a row
        shown then must not take the keyboard from the call box.  A row shown
        because a contest was chosen, or a box ticked, still takes it. *)
@@ -361,6 +378,7 @@ uses
   Version,    (* TR4W_CURRENTVERSION -- the title names the build *)
   uAppStrings,      (* SNewContestContestLabel, SNewContestSearchHint,
                        SNewContestShowInactive *)
+  uRemMultWorkState, (* ReadableTextOn -- black or white, whichever reads *)
   uContestRegistry; (* ContestId -- the chosen contest's token, Q108 S2 *)
 
 var
@@ -386,6 +404,11 @@ begin
 end;
 
 const
+
+  (* The sign of a message that keeps OK disabled, and the frame around the box
+     it is about, 96 DPI (issue 517). *)
+  ALERT_SIGN       = #$26A0;
+  ALERT_FRAME_96   = 3;
 
   (* A title bar and its frame -- what Height leaves out. *)
   TITLE_BAR_96     = 40;
@@ -513,6 +536,12 @@ begin
    (* Between the free rows and the CATEGORY rows, where it stands. *)
    fraParks.TabOrder := FRows[FIRST_CHOICE_ROW].Choice.TabOrder;
    fraParks.OnParksChanged := ParksChanged;
+
+   shpAlertRow := TShape.Create(Self);
+   shpAlertRow.Visible := False;
+   shpAlertRow.Parent  := pnlDetails;
+   shpAlertRow.Anchors := [akTop, akLeft, akRight];
+   lblAlert.Caption := UTF8Encode(ALERT_SIGN);
 end;
 
 procedure TfrmNewContest.HandleCreate(Sender: TObject);
@@ -1372,7 +1401,6 @@ begin
 
    shift := labelH - FCommentLabelHeight;
    pnlComment.Height := FCommentPanelHeight + shift;
-   lblComment.Height := labelH;
 
    (* The park list starts where the rows start, shown or not: hidden, it
      must not be left under a notice that has grown. The loop puts it on its
@@ -1428,6 +1456,46 @@ begin
 
    i := High(FRows);
    FitFormToParks(FRows[i].Choice.Top + FRows[i].Choice.Height);
+   PlaceAlertFrame;
+end;
+
+(* AROUND THE BOX OF THE ROW THE PROBLEM IS ABOUT, on whatever that box stands
+  on: the form, or the park list's slot. *)
+procedure TfrmNewContest.PlaceAlertFrame;
+var
+   box: TControl;
+   room: integer;
+begin
+   box := nil;
+   if FAlert and (FAlertRow >= Low(FRows)) and (FAlertRow < FIRST_CHOICE_ROW) then
+      begin
+      if FAlertRow = FParksRow then
+         begin
+         box := fraParks;
+         end
+      else if FPicking[FAlertRow] then
+         begin
+         box := FRows[FAlertRow].Pick;
+         end
+      else
+         begin
+         box := FRows[FAlertRow].Field;
+         end;
+      end;
+   if (box = nil) or (not box.Visible) then
+      begin
+      shpAlertRow.Visible := False;
+      Exit;
+      end;
+
+   room := Scale96ToForm(ALERT_FRAME_96);
+   shpAlertRow.Parent := box.Parent;
+   shpAlertRow.SetBounds(box.Left - room, box.Top - room,
+                         box.Width + (2 * room), box.Height + (2 * room));
+   shpAlertRow.Pen.Color   := tr4wColorsArray[AlertColor];
+   shpAlertRow.Pen.Width   := room;
+   shpAlertRow.Brush.Style := bsClear;
+   shpAlertRow.Visible := True;
 end;
 
 (* THE FORM AS TALL AS THE ROWS UNDER A PARK LIST NEED, and its own height
@@ -1531,7 +1599,9 @@ begin
    FRows[aRow].Field.Parent := slot;
    FRows[aRow].Field.SetBounds(model.Choice.Left - fraParks.Left, Scale96ToForm(SLOT_ROW_INSET),
                                Min(model.Choice.Width,
-                                   fraParks.ClientWidth - (model.Choice.Left - fraParks.Left)),
+                                   (* room for PlaceAlertFrame's right side *)
+                                   fraParks.ClientWidth - (model.Choice.Left - fraParks.Left)
+                                   - Scale96ToForm(ALERT_FRAME_96)),
                                FRows[aRow].Field.Height);
    FRows[aRow].Pick.Parent := slot;
    FRows[aRow].Pick.SetBounds(FRows[aRow].Field.Left, Scale96ToForm(SLOT_ROW_INSET),
@@ -1962,7 +2032,48 @@ end;
 
 procedure TfrmNewContest.SetComment(const aText: string);
 begin
+   ShowComment(aText, False, 0);
+end;
+
+procedure TfrmNewContest.SetProblem(const aText: string; aRow: integer);
+begin
+   ShowComment(aText, True, aRow);
+end;
+
+function TfrmNewContest.ProblemRow: integer;
+begin
+   Result := 0;
+   if FAlert then
+      begin
+      Result := FAlertRow;
+      end;
+end;
+
+(* THE COLOR IS READ EACH TIME, from the operator's settings as they are now:
+  the first New Contest of a start runs before they are loaded, and shows the
+  default. The text is black or white, whichever reads on it. *)
+procedure TfrmNewContest.ShowComment(const aText: string; aAlert: boolean; aRow: integer);
+begin
+   FAlert    := aAlert;
+   FAlertRow := aRow;
    lblComment.Caption := aText;
+
+   if FAlert then
+      begin
+      pnlComment.Color      := tr4wColorsArray[AlertColor];
+      lblComment.Font.Color := TColor(ReadableTextOn(ColorToRGB(pnlComment.Color)));
+      lblComment.Font.Style := [fsBold];
+      lblAlert.Font.Color   := lblComment.Font.Color;
+      lblAlert.Font.Height  := -2 * TextHeightInFont(lblComment.Font, 'W');
+      end
+   else
+      begin
+      pnlComment.Color      := clInfoBk;
+      lblComment.Font.Color := clDefault;
+      lblComment.Font.Style := [];
+      end;
+   (* The sign takes its room at the left, the text has the rest. *)
+   lblAlert.Visible := FAlert;
    FitComment;
 end;
 

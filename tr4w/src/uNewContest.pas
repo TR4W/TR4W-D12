@@ -936,6 +936,7 @@ var
   i    : integer;
   Call : string;
   refusal: string;
+  refusedRow: integer;
 begin
   res  := frmNewContest.ContestChosen;
   Call := frmNewContest.MyCall;
@@ -965,6 +966,7 @@ begin
     prompt's comment while it stands and OK stays disabled; the prompt comes
     back when the value is changed to one the contest accepts. *)
   refusal := '';
+  refusedRow := HostAreaRow;
 
   (* AN OUTSIDE ENTRY THE BOX DOES NOT TAKE -- issue 217. Inside, the row is
     a list of the area's places, so only "nothing chosen" is left, and that
@@ -995,6 +997,7 @@ begin
            begin
            refusal := ContestIdentity(SelectedContest).NewContestValueRefusal(
                          NewContestRowFields[i], Trim(frmNewContest.RowText(i)));
+           refusedRow := i;
            end;
         (* A FILLED ROW ITS PROMPT'S PATTERN DOES NOT TAKE (2026-11-23, the
           ALL JA's prefecture and power class): refused like the contest's
@@ -1006,6 +1009,7 @@ begin
            begin
            refusal := UnicodeFormat(SNewContestFieldValueRefused,
                                     [InitialCommandsSA[NewContestRowFields[i]]]);
+           refusedRow := i;
            end;
         end;
      end;
@@ -1021,16 +1025,18 @@ begin
      begin
      refusal := ParkStateConflict(frmNewContest.ParkListShown.ParkList,
                                   frmNewContest.RowText(ParkStateRow));
+     refusedRow := ParkStateRow;
      end;
 
   if refusal <> '' then
      begin
      res := False;
-     frmNewContest.SetComment(refusal);
+     frmNewContest.SetProblem(refusal, refusedRow);
      end
   else if ParkStateNotice <> '' then
      begin
-     frmNewContest.SetComment(ParkStateNotice);
+     (* The parks chosen ask for it, and OK waits. *)
+     frmNewContest.SetProblem(ParkStateNotice, ParkStateRow);
      end
   else
      begin
