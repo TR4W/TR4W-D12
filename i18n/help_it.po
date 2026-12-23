@@ -117,13 +117,13 @@ msgstr "Se TRUE, la bandmap mostra gli spot di tutti i modi. Se FALSE, solo quel
 
 #. Config command: BAND MAP CALL WINDOW ENABLE   (default: TRUE)
 msgctxt "TC_HELP_BAND_MAP_CALL_WINDOW_ENABLE"
-msgid "When this is TRUE, and you tune to a frequency that has a station in the bandmap, the callsign and exchange information of the station will be displayed in the Call Window. This allows you to renew the entry by simply pressing the space bar1. The exchange information is shown to help you to identify the station quickly. If you start entering a new callsign, the entry in the Call Window will first be erased."
-msgstr "Con questo parametro a TRUE, quando ti sintonizzi su una frequenza dove c'è una stazione nella bandmap, nominativo e dati dello scambio della stazione vengono mostrati nella finestra del nominativo. Così puoi rinnovare lo spot semplicemente premendo la barra spaziatrice(1). I dati dello scambio servono a riconoscere rapidamente la stazione. Se inizi a scrivere un nuovo nominativo, il contenuto della finestra del nominativo viene prima cancellato."
+msgid "When this is TRUE, and you tune to a frequency that has a station in the bandmap, the callsign and exchange information of the station will be displayed in the Call Window. This allows you to renew the entry by simply pressing the space bar. Renewing a station with QSX information in this manner will remove the QSX information. The exchange information is shown to help you to identify the station quickly. If you start entering a new callsign, the entry in the Call Window will first be erased."
+msgstr "Con questo parametro a TRUE, quando ti sintonizzi su una frequenza dove c'è una stazione nella bandmap, nominativo e dati dello scambio della stazione vengono mostrati nella finestra del nominativo. Così puoi rinnovare lo spot semplicemente premendo la barra spaziatrice. Rinnovando in questo modo una stazione con informazioni QSX, le informazioni QSX vengono eliminate. I dati dello scambio servono a riconoscere rapidamente la stazione. Se inizi a scrivere un nuovo nominativo, il contenuto della finestra del nominativo viene prima cancellato."
 
 #. Config command: BAND MAP DECAY TIME   (default: 60)
 msgctxt "TC_HELP_BAND_MAP_DECAY_TIME"
-msgid "This controls the number of minutes for which a new entry will remain visible on the bandmap. The value can be any positive integer less than 32,768. 1Renewing a station with QSX information in this manner will remove the QSX information."
-msgstr "Numero di minuti per cui un nuovo spot resta visibile nella bandmap. Il valore può essere qualsiasi intero positivo minore di 32.768. (1) Rinnovando in questo modo una stazione con informazioni QSX, le informazioni QSX vengono eliminate."
+msgid "This controls the number of minutes for which a new entry will remain visible on the bandmap. The value can be any positive integer less than 32,768."
+msgstr "Numero di minuti per cui un nuovo spot resta visibile nella bandmap. Il valore può essere qualsiasi intero positivo minore di 32.768."
 
 #. Config command: BAND MAP DISPLAY CQ   (default: TRUE)
 msgctxt "TC_HELP_BAND_MAP_DISPLAY_CQ"
@@ -1013,8 +1013,8 @@ msgstr "Se TRUE, TR4W trasmette i QTC a una velocità CW circa il 6% più bassa 
 
 #. Config command: QUESTION MARK CHAR   (default: ?)
 msgctxt "TC_HELP_QUESTION_MARK_CHAR"
-msgid "Values: Any key. Some keyboards require the use of a shift key to type the question mark. This command can be used to assign the ? key to another key2. This allows 2The author finds it useful to assign the = character with this command. operation without pressing the shift key, which may be inconvenient, or may change the rig frequency if your rig is interfaced to the computer."
-msgstr "Valori: qualsiasi tasto. Su alcune tastiere per scrivere il punto interrogativo serve il tasto Maiusc. Con questo comando puoi assegnare il ? a un altro tasto(2), così eviti Maiusc, che può essere scomodo o, se la radio è collegata al computer, cambiarne la frequenza. (2) L'autore trova comodo assegnare il carattere = con questo comando."
+msgid "Values: Any key. Some keyboards require the use of a shift key to type the question mark. This command can be used to assign the ? key to another key. This allows operation without pressing the shift key, which may be inconvenient, or may change the rig frequency if your rig is interfaced to the computer. The author finds it useful to assign the = character with this command."
+msgstr "Valori: qualsiasi tasto. Su alcune tastiere per scrivere il punto interrogativo serve il tasto Maiusc. Con questo comando puoi assegnare il ? a un altro tasto, così eviti Maiusc, che può essere scomodo o, se la radio è collegata al computer, cambiarne la frequenza. L'autore trova comodo assegnare il carattere = con questo comando."
 
 #. Config command: QUICK QSL KEY 1
 msgctxt "TC_HELP_QUICK_QSL_KEY_1"
@@ -1198,7 +1198,7 @@ msgstr "Larghezza del filtro CW. Vale per FT747GX, FT840, FT890, FT900, FT990, F
 
 #. Config command: RADIUS OF EARTH   (default: 0.00)
 msgctxt "TC_HELP_RADIUS_OF_EARTH"
-msgid "Values: Any number. This parameter can be used to override the internal value of the Earths radius that is used for distance calculations. Enter the new radius in kilometers. A value of 0 causes TR4W to use the default internal value (which is 6378.1370 km3)."
+msgid "Values: Any number. This parameter can be used to override the internal value of the Earths radius that is used for distance calculations. Enter the new radius in kilometers. A value of 0 causes TR4W to use the default internal value (which is 6378.1370 km)."
 msgstr "Valori: qualsiasi numero. Permette di sostituire il valore interno del raggio terrestre usato per il calcolo delle distanze. Inserisci il nuovo raggio in chilometri. Con 0 TR4W usa il valore interno predefinito (6378,1370 km)."
 
 #. Config command: RANDOM CQ MODE   (default: FALSE)

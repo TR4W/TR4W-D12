@@ -117,13 +117,13 @@ msgstr "If TRUE, the bandmap displays entries from all modes. If FALSE, the band
 
 #. Config command: BAND MAP CALL WINDOW ENABLE   (default: TRUE)
 msgctxt "TC_HELP_BAND_MAP_CALL_WINDOW_ENABLE"
-msgid "When this is TRUE, and you tune to a frequency that has a station in the bandmap, the callsign and exchange information of the station will be displayed in the Call Window. This allows you to renew the entry by simply pressing the space bar1. The exchange information is shown to help you to identify the station quickly. If you start entering a new callsign, the entry in the Call Window will first be erased."
-msgstr "When this is TRUE, and you tune to a frequency that has a station in the bandmap, the callsign and exchange information of the station will be displayed in the Call Window. This allows you to renew the entry by simply pressing the space bar1. The exchange information is shown to help you to identify the station quickly. If you start entering a new callsign, the entry in the Call Window will first be erased."
+msgid "When this is TRUE, and you tune to a frequency that has a station in the bandmap, the callsign and exchange information of the station will be displayed in the Call Window. This allows you to renew the entry by simply pressing the space bar. Renewing a station with QSX information in this manner will remove the QSX information. The exchange information is shown to help you to identify the station quickly. If you start entering a new callsign, the entry in the Call Window will first be erased."
+msgstr "When this is TRUE, and you tune to a frequency that has a station in the bandmap, the callsign and exchange information of the station will be displayed in the Call Window. This allows you to renew the entry by simply pressing the space bar. Renewing a station with QSX information in this manner will remove the QSX information. The exchange information is shown to help you to identify the station quickly. If you start entering a new callsign, the entry in the Call Window will first be erased."
 
 #. Config command: BAND MAP DECAY TIME   (default: 60)
 msgctxt "TC_HELP_BAND_MAP_DECAY_TIME"
-msgid "This controls the number of minutes for which a new entry will remain visible on the bandmap. The value can be any positive integer less than 32,768. 1Renewing a station with QSX information in this manner will remove the QSX information."
-msgstr "This controls the number of minutes for which a new entry will remain visible on the bandmap. The value can be any positive integer less than 32,768. 1Renewing a station with QSX information in this manner will remove the QSX information."
+msgid "This controls the number of minutes for which a new entry will remain visible on the bandmap. The value can be any positive integer less than 32,768."
+msgstr "This controls the number of minutes for which a new entry will remain visible on the bandmap. The value can be any positive integer less than 32,768."
 
 #. Config command: BAND MAP DISPLAY CQ   (default: TRUE)
 msgctxt "TC_HELP_BAND_MAP_DISPLAY_CQ"
@@ -1112,8 +1112,8 @@ msgstr "When this parameter is TRUE, TR4W will send QTCs with the CW. speed appr
 
 #. Config command: QUESTION MARK CHAR   (default: ?)
 msgctxt "TC_HELP_QUESTION_MARK_CHAR"
-msgid "Values: Any key. Some keyboards require the use of a shift key to type the question mark. This command can be used to assign the ? key to another key2. This allows 2The author finds it useful to assign the = character with this command. operation without pressing the shift key, which may be inconvenient, or may change the rig frequency if your rig is interfaced to the computer."
-msgstr "Values: Any key. Some keyboards require the use of a shift key to type the question mark. This command can be used to assign the ? key to another key2. This allows 2The author finds it useful to assign the = character with this command. operation without pressing the shift key, which may be inconvenient, or may change the rig frequency if your rig is interfaced to the computer."
+msgid "Values: Any key. Some keyboards require the use of a shift key to type the question mark. This command can be used to assign the ? key to another key. This allows operation without pressing the shift key, which may be inconvenient, or may change the rig frequency if your rig is interfaced to the computer. The author finds it useful to assign the = character with this command."
+msgstr "Values: Any key. Some keyboards require the use of a shift key to type the question mark. This command can be used to assign the ? key to another key. This allows operation without pressing the shift key, which may be inconvenient, or may change the rig frequency if your rig is interfaced to the computer. The author finds it useful to assign the = character with this command."
 
 #. Config command: QUICK QSL KEY 1
 msgctxt "TC_HELP_QUICK_QSL_KEY_1"
@@ -1297,8 +1297,8 @@ msgstr "Set width of CW filter. Actual for FT747GX, FT840, FT890, FT900, FT990, 
 
 #. Config command: RADIUS OF EARTH   (default: 0.00)
 msgctxt "TC_HELP_RADIUS_OF_EARTH"
-msgid "Values: Any number. This parameter can be used to override the internal value of the Earths radius that is used for distance calculations. Enter the new radius in kilometers. A value of 0 causes TR4W to use the default internal value (which is 6378.1370 km3)."
-msgstr "Values: Any number. This parameter can be used to override the internal value of the Earths radius that is used for distance calculations. Enter the new radius in kilometers. A value of 0 causes TR4W to use the default internal value (which is 6378.1370 km3)."
+msgid "Values: Any number. This parameter can be used to override the internal value of the Earths radius that is used for distance calculations. Enter the new radius in kilometers. A value of 0 causes TR4W to use the default internal value (which is 6378.1370 km)."
+msgstr "Values: Any number. This parameter can be used to override the internal value of the Earths radius that is used for distance calculations. Enter the new radius in kilometers. A value of 0 causes TR4W to use the default internal value (which is 6378.1370 km)."
 
 #. Config command: RANDOM CQ MODE   (default: FALSE)
 msgctxt "TC_HELP_RANDOM_CQ_MODE"

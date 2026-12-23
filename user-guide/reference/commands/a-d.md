@@ -489,7 +489,7 @@ Number of newly logged QSOs between automatic backups. Zero disables periodic ba
 | Other accepted names | None listed |
 
 !!! quote "English settings help"
-    When this is TRUE, and you tune to a frequency that has a station in the bandmap, the callsign and exchange information of the station will be displayed in the Call Window. This allows you to renew the entry by simply pressing the space bar1. The exchange information is shown to help you to identify the station quickly. If you start entering a new callsign, the entry in the Call Window will first be erased.
+    When this is TRUE, and you tune to a frequency that has a station in the bandmap, the callsign and exchange information of the station will be displayed in the Call Window. This allows you to renew the entry by simply pressing the space bar. Renewing a station with QSX information in this manner will remove the QSX information. The exchange information is shown to help you to identify the station quickly. If you start entering a new callsign, the entry in the Call Window will first be erased.
 
 ??? info "Evidence and historical context"
     Model path: `Settings.BandMap.CallWindowEnable`. Source type: `boolean`.
@@ -547,7 +547,7 @@ Center the frequency-ordered band map around the radio. The heading-ordered view
 | Other accepted names | None listed |
 
 !!! quote "English settings help"
-    This controls the number of minutes for which a new entry will remain visible on the bandmap. The value can be any positive integer less than 32,768. 1Renewing a station with QSX information in this manner will remove the QSX information.
+    This controls the number of minutes for which a new entry will remain visible on the bandmap. The value can be any positive integer less than 32,768.
 
 ??? info "Evidence and historical context"
     Model path: `Settings.BandMap.DecayTime`. Source type: `TBandMapDecayTime`.

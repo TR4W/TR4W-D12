@@ -392,7 +392,7 @@ Setting metadata was extracted from TR4W 5.1.26. The English help accompanying e
 | Other accepted names | None listed |
 
 !!! quote "English settings help"
-    Values: Any key. Some keyboards require the use of a shift key to type the question mark. This command can be used to assign the ? key to another key2. This allows 2The author finds it useful to assign the = character with this command. operation without pressing the shift key, which may be inconvenient, or may change the rig frequency if your rig is interfaced to the computer.
+    Values: Any key. Some keyboards require the use of a shift key to type the question mark. This command can be used to assign the ? key to another key. This allows operation without pressing the shift key, which may be inconvenient, or may change the rig frequency if your rig is interfaced to the computer. The author finds it useful to assign the = character with this command.
 
 ??? info "Evidence and historical context"
     Model path: `Settings.Cw.QuestionMarkChar`. Source type: `Char`.
@@ -563,7 +563,7 @@ Setting metadata was extracted from TR4W 5.1.26. The English help accompanying e
 | Other accepted names | None listed |
 
 !!! quote "English settings help"
-    Values: Any number. This parameter can be used to override the internal value of the Earths radius that is used for distance calculations. Enter the new radius in kilometers. A value of 0 causes TR4W to use the default internal value (which is 6378.1370 km3).
+    Values: Any number. This parameter can be used to override the internal value of the Earths radius that is used for distance calculations. Enter the new radius in kilometers. A value of 0 causes TR4W to use the default internal value (which is 6378.1370 km).
 
 ??? info "Evidence and historical context"
     Model path: `Settings.GridMap.RadiusOfEarth`. Source type: `double`.

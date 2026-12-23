@@ -139,14 +139,14 @@ msgstr "Indien WAAR, toont de bandmap items van alle modi. Als FALSE, de bandmap
 #. Config command: BAND MAP CALL WINDOW ENABLE   (default: TRUE)
 #, fuzzy
 msgctxt "TC_HELP_BAND_MAP_CALL_WINDOW_ENABLE"
-msgid "When this is TRUE, and you tune to a frequency that has a station in the bandmap, the callsign and exchange information of the station will be displayed in the Call Window. This allows you to renew the entry by simply pressing the space bar1. The exchange information is shown to help you to identify the station quickly. If you start entering a new callsign, the entry in the Call Window will first be erased."
-msgstr "Wanneer dit WAAR is, en je afstemt op een frequentie die een station in de bandmap heeft, wordt de oproepnaam en de uitwisselingsinformatie van het station weergegeven in het oproepvenster. Hiermee kunt u de ingang vernieuwen door simpelweg op de spatiebalk te drukken1. De uitwisseling informatie wordt getoond om u te helpen om het station snel te identificeren. Als u begint met het invoeren van een nieuwe aanroepteken, zal de vermelding in het aanroepvenster eerst worden gewist."
+msgid "When this is TRUE, and you tune to a frequency that has a station in the bandmap, the callsign and exchange information of the station will be displayed in the Call Window. This allows you to renew the entry by simply pressing the space bar. Renewing a station with QSX information in this manner will remove the QSX information. The exchange information is shown to help you to identify the station quickly. If you start entering a new callsign, the entry in the Call Window will first be erased."
+msgstr "Wanneer dit WAAR is, en je afstemt op een frequentie die een station in de bandmap heeft, wordt de oproepnaam en de uitwisselingsinformatie van het station weergegeven in het oproepvenster. Hiermee kunt u de ingang vernieuwen door simpelweg op de spatiebalk te drukken. Een station met QSX-informatie op deze manier vernieuwen zal de QSX-informatie verwijderen. De uitwisseling informatie wordt getoond om u te helpen om het station snel te identificeren. Als u begint met het invoeren van een nieuwe aanroepteken, zal de vermelding in het aanroepvenster eerst worden gewist."
 
 #. Config command: BAND MAP DECAY TIME   (default: 60)
 #, fuzzy
 msgctxt "TC_HELP_BAND_MAP_DECAY_TIME"
-msgid "This controls the number of minutes for which a new entry will remain visible on the bandmap. The value can be any positive integer less than 32,768. 1Renewing a station with QSX information in this manner will remove the QSX information."
-msgstr "Dit regelt het aantal minuten waarvoor een nieuwe ingang zichtbaar blijft op de bandmap. De waarde kan elk positief geheel getal kleiner zijn dan 32.768. 1Een station met QSX-informatie op deze manier vernieuwen zal de QSX-informatie verwijderen."
+msgid "This controls the number of minutes for which a new entry will remain visible on the bandmap. The value can be any positive integer less than 32,768."
+msgstr "Dit regelt het aantal minuten waarvoor een nieuwe ingang zichtbaar blijft op de bandmap. De waarde kan elk positief geheel getal kleiner zijn dan 32.768."
 
 #. Config command: BAND MAP DISPLAY CQ   (default: TRUE)
 #, fuzzy
@@ -1214,8 +1214,8 @@ msgstr "Wanneer deze parameter WAAR is, zal TR4W QTcs met de CW. snelheid ongeve
 #. Config command: QUESTION MARK CHAR   (default: ?)
 #, fuzzy
 msgctxt "TC_HELP_QUESTION_MARK_CHAR"
-msgid "Values: Any key. Some keyboards require the use of a shift key to type the question mark. This command can be used to assign the ? key to another key2. This allows 2The author finds it useful to assign the = character with this command. operation without pressing the shift key, which may be inconvenient, or may change the rig frequency if your rig is interfaced to the computer."
-msgstr "Waarden: Elke sleutel. Sommige toetsenborden vereisen het gebruik van een verschuivingstoets om het vraagteken te typen. Dit commando kan gebruikt worden om de ? sleutel toe te wijzen aan een andere sleutel2. Dit staat 2De auteur vindt het nuttig om het = karakter toe te wijzen aan dit commando. werking zonder op de shift-toets te drukken, die lastig kan zijn, of de rig-frequentie kan veranderen als uw rig is gekoppeld aan de computer."
+msgid "Values: Any key. Some keyboards require the use of a shift key to type the question mark. This command can be used to assign the ? key to another key. This allows operation without pressing the shift key, which may be inconvenient, or may change the rig frequency if your rig is interfaced to the computer. The author finds it useful to assign the = character with this command."
+msgstr "Waarden: Elke sleutel. Sommige toetsenborden vereisen het gebruik van een verschuivingstoets om het vraagteken te typen. Dit commando kan gebruikt worden om de ? sleutel toe te wijzen aan een andere sleutel. Dit staat werking zonder op de shift-toets te drukken, die lastig kan zijn, of de rig-frequentie kan veranderen als uw rig is gekoppeld aan de computer. De auteur vindt het nuttig om het = karakter toe te wijzen aan dit commando."
 
 #. Config command: QUICK QSL KEY 1
 #, fuzzy
@@ -1436,8 +1436,8 @@ msgstr "De breedte van CW filter instellen. Eigenlijk voor FT747GX, FT840, FT890
 #. Config command: RADIUS OF EARTH   (default: 0.00)
 #, fuzzy
 msgctxt "TC_HELP_RADIUS_OF_EARTH"
-msgid "Values: Any number. This parameter can be used to override the internal value of the Earths radius that is used for distance calculations. Enter the new radius in kilometers. A value of 0 causes TR4W to use the default internal value (which is 6378.1370 km3)."
-msgstr "Waarden: Elk getal. Deze parameter kan worden gebruikt om de interne waarde van de straal van de Aarde te omzeilen die wordt gebruikt voor afstandsberekeningen. Voer de nieuwe straal in kilometers in. Een waarde van 0 zorgt ervoor dat TR4W de standaard interne waarde (6378.1370 km3) gebruikt."
+msgid "Values: Any number. This parameter can be used to override the internal value of the Earths radius that is used for distance calculations. Enter the new radius in kilometers. A value of 0 causes TR4W to use the default internal value (which is 6378.1370 km)."
+msgstr "Waarden: Elk getal. Deze parameter kan worden gebruikt om de interne waarde van de straal van de Aarde te omzeilen die wordt gebruikt voor afstandsberekeningen. Voer de nieuwe straal in kilometers in. Een waarde van 0 zorgt ervoor dat TR4W de standaard interne waarde (6378.1370 km) gebruikt."
 
 #. Config command: RANDOM CQ MODE   (default: FALSE)
 #, fuzzy

@@ -123,14 +123,15 @@ msgid "If TRUE, the bandmap displays entries from all modes. If FALSE, the bandm
 msgstr "Wenn True, werden in der Bandmap alle Modes angezeigt. Wenn FALSE, werden nur die Eintraege des aktuellen Modes angezeigt. Steht der Curosr in der Bandmap, kann die Umschaltung mit der Taste \"M\" erfolgen."
 
 #. Config command: BAND MAP CALL WINDOW ENABLE   (default: TRUE)
+#, fuzzy
 msgctxt "TC_HELP_BAND_MAP_CALL_WINDOW_ENABLE"
-msgid "When this is TRUE, and you tune to a frequency that has a station in the bandmap, the callsign and exchange information of the station will be displayed in the Call Window. This allows you to renew the entry by simply pressing the space bar1. The exchange information is shown to help you to identify the station quickly. If you start entering a new callsign, the entry in the Call Window will first be erased."
-msgstr "Wenn TRUE, und man kann den VFO auf eine Frequenz mit einer Station in der Bandmap einstellen, werden das Call und die Rapportinformationen im Eingabefenster angezeigt. Dies ermmoeglicht durch druecken der Leertaste die Aktualisierung des Eintrags. Die Anzeige der Rapportinformationen ermoeglicht die schnelle Identifizierung der Station. Wird mit der Eingabe eines anderen Calls begonnen, wird vorher das Eingabefenster geloescht."
+msgid "When this is TRUE, and you tune to a frequency that has a station in the bandmap, the callsign and exchange information of the station will be displayed in the Call Window. This allows you to renew the entry by simply pressing the space bar. Renewing a station with QSX information in this manner will remove the QSX information. The exchange information is shown to help you to identify the station quickly. If you start entering a new callsign, the entry in the Call Window will first be erased."
+msgstr "Wenn TRUE, und man kann den VFO auf eine Frequenz mit einer Station in der Bandmap einstellen, werden das Call und die Rapportinformationen im Eingabefenster angezeigt. Dies ermmoeglicht durch druecken der Leertaste die Aktualisierung des Eintrags. Wird eine Station mit QSX-Information auf diese Weise erneuert, geht die QSX-Information verloren. Die Anzeige der Rapportinformationen ermoeglicht die schnelle Identifizierung der Station. Wird mit der Eingabe eines anderen Calls begonnen, wird vorher das Eingabefenster geloescht."
 
 #. Config command: BAND MAP DECAY TIME   (default: 60)
 msgctxt "TC_HELP_BAND_MAP_DECAY_TIME"
-msgid "This controls the number of minutes for which a new entry will remain visible on the bandmap. The value can be any positive integer less than 32,768. 1Renewing a station with QSX information in this manner will remove the QSX information."
-msgstr "Damit wird bestimmt, wieviel Minuten ein Eintrag in der Bandmap zu sehen ist.Der Wert muss eine Zahl kleiner 32.768 sein. Erneuert eine Station die QSX Information, dann wird der alte Eintrag geloescht."
+msgid "This controls the number of minutes for which a new entry will remain visible on the bandmap. The value can be any positive integer less than 32,768."
+msgstr "Damit wird bestimmt, wieviel Minuten ein Eintrag in der Bandmap zu sehen ist.Der Wert muss eine Zahl kleiner 32.768 sein."
 
 #. Config command: BAND MAP DISPLAY CQ   (default: TRUE)
 msgctxt "TC_HELP_BAND_MAP_DISPLAY_CQ"
@@ -1072,7 +1073,7 @@ msgstr "Steht dieser Parameter auf TRUE, sendet TR4W die QTCs cirka 6% langsamer
 
 #. Config command: QUESTION MARK CHAR   (default: ?)
 msgctxt "TC_HELP_QUESTION_MARK_CHAR"
-msgid "Values: Any key. Some keyboards require the use of a shift key to type the question mark. This command can be used to assign the ? key to another key2. This allows 2The author finds it useful to assign the = character with this command. operation without pressing the shift key, which may be inconvenient, or may change the rig frequency if your rig is interfaced to the computer."
+msgid "Values: Any key. Some keyboards require the use of a shift key to type the question mark. This command can be used to assign the ? key to another key. This allows operation without pressing the shift key, which may be inconvenient, or may change the rig frequency if your rig is interfaced to the computer. The author finds it useful to assign the = character with this command."
 msgstr "Wert: beliebige Taste. Bei einigen Tastaturen muss die Shift-Taste gedrueckt werden um das Fragezeichen auszugeben. Mit diesem Kommando kann man das ? auf eine andere Taste legen. Der Autor fand es sinnvoll die Taste = damit zu belegen. Dies ist besser, da durch das Druecken der Shift-Taste moeglicherweise die Frequenz geaendert wird, wenn mit einem Computerinterface gearbeitet wird."
 
 #. Config command: QUICK QSL KEY 1
@@ -1271,8 +1272,8 @@ msgstr "Setzen der CW-Filterbreite. Aktuell nur fuer FT747GX, FT840, FT890, FT90
 
 #. Config command: RADIUS OF EARTH   (default: 0.00)
 msgctxt "TC_HELP_RADIUS_OF_EARTH"
-msgid "Values: Any number. This parameter can be used to override the internal value of the Earths radius that is used for distance calculations. Enter the new radius in kilometers. A value of 0 causes TR4W to use the default internal value (which is 6378.1370 km3)."
-msgstr "Wert:Beliebige Zahl. Dieser Parameter kann an Stelle des internen Wertes fuer die Berechnung des Erdradius genoomen werden, der fuer die Entfernungs berechnung benutzt wird. Der neue Radius ist in Kilometern anzugeben. Steht der Wert auf 0, nimmt TR4W den interne Wert(6378.1370 km3)."
+msgid "Values: Any number. This parameter can be used to override the internal value of the Earths radius that is used for distance calculations. Enter the new radius in kilometers. A value of 0 causes TR4W to use the default internal value (which is 6378.1370 km)."
+msgstr "Wert:Beliebige Zahl. Dieser Parameter kann an Stelle des internen Wertes fuer die Berechnung des Erdradius genoomen werden, der fuer die Entfernungs berechnung benutzt wird. Der neue Radius ist in Kilometern anzugeben. Steht der Wert auf 0, nimmt TR4W den interne Wert(6378.1370 km)."
 
 #. Config command: RANDOM CQ MODE   (default: FALSE)
 msgctxt "TC_HELP_RANDOM_CQ_MODE"

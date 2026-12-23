@@ -127,12 +127,12 @@ msgstr "hodnota: TRUE nebo FALSE . Je-li volba nastavena na TRUE, pak se při p�
 #. Config command: BAND MAP CALL WINDOW ENABLE   (default: TRUE)
 #, fuzzy
 msgctxt "TC_HELP_BAND_MAP_CALL_WINDOW_ENABLE"
-msgid "When this is TRUE, and you tune to a frequency that has a station in the bandmap, the callsign and exchange information of the station will be displayed in the Call Window. This allows you to renew the entry by simply pressing the space bar1. The exchange information is shown to help you to identify the station quickly. If you start entering a new callsign, the entry in the Call Window will first be erased."
+msgid "When this is TRUE, and you tune to a frequency that has a station in the bandmap, the callsign and exchange information of the station will be displayed in the Call Window. This allows you to renew the entry by simply pressing the space bar. Renewing a station with QSX information in this manner will remove the QSX information. The exchange information is shown to help you to identify the station quickly. If you start entering a new callsign, the entry in the Call Window will first be erased."
 msgstr "hodnota: TRUE nebo FALSE. Funkce je aktivní jen při volbě TRUE, práci v režimu S&P a připojení počítače k transceiveru přes sériový port. Při naladění kmitočtu, na kterém je v okně BAND MAP zapsána volací značka stanice, zajistí program TR4W přenos volací značky a závodního kódu (pokud je znám) do okna QSO deníku. Zavolání této stanice, zápis přijatého kódu a odeslání vlastního kódu je pak jen otázkou stisku klávesy ENTER. Současně program TR4W provede kontrolu, a v případě dvojáku záznam barevně označí. Pokud nedojde ke stisku klávesy ENTER a bude naopak zapsán jiný, než zobrazený znak, původní text se automaticky smaže. U transceiverů s malou přenosovou rychlostí na sériovém portu tato funkce pracuje nespolehlivě."
 
 #. Config command: BAND MAP DECAY TIME   (default: 60)
 msgctxt "TC_HELP_BAND_MAP_DECAY_TIME"
-msgid "This controls the number of minutes for which a new entry will remain visible on the bandmap. The value can be any positive integer less than 32,768. 1Renewing a station with QSX information in this manner will remove the QSX information."
+msgid "This controls the number of minutes for which a new entry will remain visible on the bandmap. The value can be any positive integer less than 32,768."
 msgstr "hodnota: celé číslo [min]. Hodnota určuje čas v minutách, po kterém je zaznamenaný spot v okně BANDMAP smazán"
 
 #. Config command: BAND MAP DISPLAY CQ   (default: TRUE)
@@ -1063,7 +1063,7 @@ msgstr "hodnota: TRUE nebo FALSE. Je-li volba nastavena na TRUE, pak budou QTC v
 
 #. Config command: QUESTION MARK CHAR   (default: ?)
 msgctxt "TC_HELP_QUESTION_MARK_CHAR"
-msgid "Values: Any key. Some keyboards require the use of a shift key to type the question mark. This command can be used to assign the ? key to another key2. This allows 2The author finds it useful to assign the = character with this command. operation without pressing the shift key, which may be inconvenient, or may change the rig frequency if your rig is interfaced to the computer."
+msgid "Values: Any key. Some keyboards require the use of a shift key to type the question mark. This command can be used to assign the ? key to another key. This allows operation without pressing the shift key, which may be inconvenient, or may change the rig frequency if your rig is interfaced to the computer. The author finds it useful to assign the = character with this command."
 msgstr "hodnota: libovolný znak. Některé klávesnice vyžadují pro vyslání znaku ? současný stisk klávesy SHIFT. To samozřejmě zdržuje, ale také to může měnit nastavení transceiveru, pokud takový příkaz rozeznává. Příkazem lze nahradit tuto kombinaci jedním libovolným znakem. Bohužel je příkaz funkční jen v rozmezí počtu znaků ve značce, které jsou nastaveny příkazem AUTO SEND CHARACTER COUNT."
 
 #. Config command: QUICK QSL KEY 1
@@ -1260,7 +1260,7 @@ msgstr "hodnota: FALSE nebo nastavení CW filtru, aktuální pro FT747GX, FT840,
 
 #. Config command: RADIUS OF EARTH   (default: 0.00)
 msgctxt "TC_HELP_RADIUS_OF_EARTH"
-msgid "Values: Any number. This parameter can be used to override the internal value of the Earths radius that is used for distance calculations. Enter the new radius in kilometers. A value of 0 causes TR4W to use the default internal value (which is 6378.1370 km3)."
+msgid "Values: Any number. This parameter can be used to override the internal value of the Earths radius that is used for distance calculations. Enter the new radius in kilometers. A value of 0 causes TR4W to use the default internal value (which is 6378.1370 km)."
 msgstr "hodnota: číslo v desítkové soustavě [km]. Příkazem se přepíše poloměr Země v km, který se používá při výpočtu vzdálenosti. Hodnota nula odpovídá default hodnotě, t.j. 6378,1370 km. Program TR4W také zohledňuje zakřivení Země (elipsovitost)."
 
 #. Config command: RANDOM CQ MODE   (default: FALSE)

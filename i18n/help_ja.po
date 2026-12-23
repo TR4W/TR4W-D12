@@ -139,14 +139,14 @@ msgstr "お問い合わせ TRUEバンドマップは全てのモードからエ�
 #. Config command: BAND MAP CALL WINDOW ENABLE   (default: TRUE)
 #, fuzzy
 msgctxt "TC_HELP_BAND_MAP_CALL_WINDOW_ENABLE"
-msgid "When this is TRUE, and you tune to a frequency that has a station in the bandmap, the callsign and exchange information of the station will be displayed in the Call Window. This allows you to renew the entry by simply pressing the space bar1. The exchange information is shown to help you to identify the station quickly. If you start entering a new callsign, the entry in the Call Window will first be erased."
-msgstr "このとき TRUEと、バンドマップにあるステーションを持つ周波数にチューンし、ステーションのコールサインと交換情報はコールウィンドウに表示されます。 これにより、スペースバー1を押すだけでエントリを更新できます。 交換情報は、駅を迅速に特定できるように表示されます。 新規のコールサインを入力すると、コールウィンドウのエントリが最初に消去されます。"
+msgid "When this is TRUE, and you tune to a frequency that has a station in the bandmap, the callsign and exchange information of the station will be displayed in the Call Window. This allows you to renew the entry by simply pressing the space bar. Renewing a station with QSX information in this manner will remove the QSX information. The exchange information is shown to help you to identify the station quickly. If you start entering a new callsign, the entry in the Call Window will first be erased."
+msgstr "このとき TRUEと、バンドマップにあるステーションを持つ周波数にチューンし、ステーションのコールサインと交換情報はコールウィンドウに表示されます。 これにより、スペースバーを押すだけでエントリを更新できます。 QSX情報をQSXで更新すると、QSX情報を削除します。 交換情報は、駅を迅速に特定できるように表示されます。 新規のコールサインを入力すると、コールウィンドウのエントリが最初に消去されます。"
 
 #. Config command: BAND MAP DECAY TIME   (default: 60)
 #, fuzzy
 msgctxt "TC_HELP_BAND_MAP_DECAY_TIME"
-msgid "This controls the number of minutes for which a new entry will remain visible on the bandmap. The value can be any positive integer less than 32,768. 1Renewing a station with QSX information in this manner will remove the QSX information."
-msgstr "バンドマップ上に新しいエントリが表示される分数を制御します。 値は 32,768 未満の正の整数であることができます。 1QSX情報をQSXで更新すると、QSX情報を削除します。"
+msgid "This controls the number of minutes for which a new entry will remain visible on the bandmap. The value can be any positive integer less than 32,768."
+msgstr "バンドマップ上に新しいエントリが表示される分数を制御します。 値は 32,768 未満の正の整数であることができます。"
 
 #. Config command: BAND MAP DISPLAY CQ   (default: TRUE)
 #, fuzzy
@@ -1213,8 +1213,8 @@ msgstr "このパラメータが TRUE、TR4W は CW と QTCs を送ります。 
 #. Config command: QUESTION MARK CHAR   (default: ?)
 #, fuzzy
 msgctxt "TC_HELP_QUESTION_MARK_CHAR"
-msgid "Values: Any key. Some keyboards require the use of a shift key to type the question mark. This command can be used to assign the ? key to another key2. This allows 2The author finds it useful to assign the = character with this command. operation without pressing the shift key, which may be inconvenient, or may change the rig frequency if your rig is interfaced to the computer."
-msgstr "値: 任意のキー。 一部のキーボードでは、問題のマークをタイプするためにシフトキーの使用が必要です。 このコマンドは、? キーを別のキー2に割り当てるために使用されます。 これにより、2著者は、このコマンドで = 文字を割り当てるのに便利です。 シフトキーを押すことなく動作し、不便な場合や、リグがコンピュータにインターフェイスしている場合、リグの周波数を変更することがあります。"
+msgid "Values: Any key. Some keyboards require the use of a shift key to type the question mark. This command can be used to assign the ? key to another key. This allows operation without pressing the shift key, which may be inconvenient, or may change the rig frequency if your rig is interfaced to the computer. The author finds it useful to assign the = character with this command."
+msgstr "値: 任意のキー。 一部のキーボードでは、問題のマークをタイプするためにシフトキーの使用が必要です。 このコマンドは、? キーを別のキーに割り当てるために使用されます。 これにより、シフトキーを押すことなく動作し、不便な場合や、リグがコンピュータにインターフェイスしている場合、リグの周波数を変更することがあります。 著者は、このコマンドで = 文字を割り当てるのが便利だと考えています。"
 
 #. Config command: QUICK QSL KEY 1
 #, fuzzy
@@ -1435,8 +1435,8 @@ msgstr "CWフィルタの幅を設定します。 FT747GX、FT840、FT890、FT90
 #. Config command: RADIUS OF EARTH   (default: 0.00)
 #, fuzzy
 msgctxt "TC_HELP_RADIUS_OF_EARTH"
-msgid "Values: Any number. This parameter can be used to override the internal value of the Earths radius that is used for distance calculations. Enter the new radius in kilometers. A value of 0 causes TR4W to use the default internal value (which is 6378.1370 km3)."
-msgstr "値:任意の数。 このパラメータは、距離計算に使用される地球の半径の内部値をオーバーライドするために使用できます。 キロに新しい半径を入力します。 0 の値は、TR4W がデフォルトの内部値 (これは 6378.1370 km3) を使用する原因となります。"
+msgid "Values: Any number. This parameter can be used to override the internal value of the Earths radius that is used for distance calculations. Enter the new radius in kilometers. A value of 0 causes TR4W to use the default internal value (which is 6378.1370 km)."
+msgstr "値:任意の数。 このパラメータは、距離計算に使用される地球の半径の内部値をオーバーライドするために使用できます。 キロに新しい半径を入力します。 0 の値は、TR4W がデフォルトの内部値 (これは 6378.1370 km) を使用する原因となります。"
 
 #. Config command: RANDOM CQ MODE   (default: FALSE)
 #, fuzzy

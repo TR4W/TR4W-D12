@@ -139,14 +139,14 @@ msgstr "Hvis TRUE, bandmap viser poster fra alle tilstande. Hvis FALSE, bandmap 
 #. Config command: BAND MAP CALL WINDOW ENABLE   (default: TRUE)
 #, fuzzy
 msgctxt "TC_HELP_BAND_MAP_CALL_WINDOW_ENABLE"
-msgid "When this is TRUE, and you tune to a frequency that has a station in the bandmap, the callsign and exchange information of the station will be displayed in the Call Window. This allows you to renew the entry by simply pressing the space bar1. The exchange information is shown to help you to identify the station quickly. If you start entering a new callsign, the entry in the Call Window will first be erased."
-msgstr "Når dette er TRUE, og du tune til en frekvens, der har en station i båndkortet, kaldenavn og udveksle oplysninger om stationen vil blive vist i Call Window. Dette giver dig mulighed for at forny posten ved blot at trykke på plads bar1. Udvekslingen oplysninger er vist til at hjælpe dig med at identificere stationen hurtigt. Hvis du begynder at indtaste et nyt kaldesignal, vil indgangen i Call Window først blive slettet."
+msgid "When this is TRUE, and you tune to a frequency that has a station in the bandmap, the callsign and exchange information of the station will be displayed in the Call Window. This allows you to renew the entry by simply pressing the space bar. Renewing a station with QSX information in this manner will remove the QSX information. The exchange information is shown to help you to identify the station quickly. If you start entering a new callsign, the entry in the Call Window will first be erased."
+msgstr "Når dette er TRUE, og du tune til en frekvens, der har en station i båndkortet, kaldenavn og udveksle oplysninger om stationen vil blive vist i Call Window. Dette giver dig mulighed for at forny posten ved blot at trykke på mellemrumstasten. Fornyelse af en station med QSX-information på denne måde vil fjerne QSX-information. Udvekslingen oplysninger er vist til at hjælpe dig med at identificere stationen hurtigt. Hvis du begynder at indtaste et nyt kaldesignal, vil indgangen i Call Window først blive slettet."
 
 #. Config command: BAND MAP DECAY TIME   (default: 60)
 #, fuzzy
 msgctxt "TC_HELP_BAND_MAP_DECAY_TIME"
-msgid "This controls the number of minutes for which a new entry will remain visible on the bandmap. The value can be any positive integer less than 32,768. 1Renewing a station with QSX information in this manner will remove the QSX information."
-msgstr "Dette kontrollerer antallet af minutter, for hvilke en ny indgang vil forblive synlig på båndkortet. Værdien kan være et positivt heltal mindre end 32.768. 1Fornyelse af en station med QSX-information på denne måde vil fjerne QSX-information."
+msgid "This controls the number of minutes for which a new entry will remain visible on the bandmap. The value can be any positive integer less than 32,768."
+msgstr "Dette kontrollerer antallet af minutter, for hvilke en ny indgang vil forblive synlig på båndkortet. Værdien kan være et positivt heltal mindre end 32.768."
 
 #. Config command: BAND MAP DISPLAY CQ   (default: TRUE)
 #, fuzzy
@@ -1213,8 +1213,8 @@ msgstr "Når denne parameter er TRUE, TR4W vil sende QTC 'er med CW. hastighed c
 #. Config command: QUESTION MARK CHAR   (default: ?)
 #, fuzzy
 msgctxt "TC_HELP_QUESTION_MARK_CHAR"
-msgid "Values: Any key. Some keyboards require the use of a shift key to type the question mark. This command can be used to assign the ? key to another key2. This allows 2The author finds it useful to assign the = character with this command. operation without pressing the shift key, which may be inconvenient, or may change the rig frequency if your rig is interfaced to the computer."
-msgstr "Værdier: Enhver nøgle. Nogle tastaturer kræver brug af en skiftnøgle til at skrive spørgsmålstegnet. Denne kommando kan bruges til at tildele? tasten til en anden tast2. Dette tillader 2Forfatteren finder det nyttigt at tildele = tegnet med denne kommando. operation uden at trykke på shift-tasten, som kan være ubelejligt, eller kan ændre riggen frekvens, hvis din rig er forbundet til computeren."
+msgid "Values: Any key. Some keyboards require the use of a shift key to type the question mark. This command can be used to assign the ? key to another key. This allows operation without pressing the shift key, which may be inconvenient, or may change the rig frequency if your rig is interfaced to the computer. The author finds it useful to assign the = character with this command."
+msgstr "Værdier: Enhver nøgle. Nogle tastaturer kræver brug af en skiftnøgle til at skrive spørgsmålstegnet. Denne kommando kan bruges til at tildele? tasten til en anden tast. Dette tillader operation uden at trykke på shift-tasten, som kan være ubelejligt, eller kan ændre riggen frekvens, hvis din rig er forbundet til computeren. Forfatteren finder det nyttigt at tildele = tegnet med denne kommando."
 
 #. Config command: QUICK QSL KEY 1
 #, fuzzy
@@ -1435,8 +1435,8 @@ msgstr "Sæt bredden af CW-filter. Faktisk for FT747GX, FT840, FT890, FT900, FT9
 #. Config command: RADIUS OF EARTH   (default: 0.00)
 #, fuzzy
 msgctxt "TC_HELP_RADIUS_OF_EARTH"
-msgid "Values: Any number. This parameter can be used to override the internal value of the Earths radius that is used for distance calculations. Enter the new radius in kilometers. A value of 0 causes TR4W to use the default internal value (which is 6378.1370 km3)."
-msgstr "Værdier: Ethvert nummer. Denne parameter kan bruges til at tilsidesætte den interne værdi af Jordens radius, der anvendes til afstandsberegninger. Indtast den nye radius i kilometer. En værdi på 0 får TR4W til at bruge den interne standardværdi (som er 6378.1370 km3)."
+msgid "Values: Any number. This parameter can be used to override the internal value of the Earths radius that is used for distance calculations. Enter the new radius in kilometers. A value of 0 causes TR4W to use the default internal value (which is 6378.1370 km)."
+msgstr "Værdier: Ethvert nummer. Denne parameter kan bruges til at tilsidesætte den interne værdi af Jordens radius, der anvendes til afstandsberegninger. Indtast den nye radius i kilometer. En værdi på 0 får TR4W til at bruge den interne standardværdi (som er 6378.1370 km)."
 
 #. Config command: RANDOM CQ MODE   (default: FALSE)
 #, fuzzy

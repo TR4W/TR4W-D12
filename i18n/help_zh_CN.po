@@ -139,14 +139,14 @@ msgstr "若为 TRUE中,带图显示来自所有模式的条目。 若为 FALSE,�
 #. Config command: BAND MAP CALL WINDOW ENABLE   (default: TRUE)
 #, fuzzy
 msgctxt "TC_HELP_BAND_MAP_CALL_WINDOW_ENABLE"
-msgid "When this is TRUE, and you tune to a frequency that has a station in the bandmap, the callsign and exchange information of the station will be displayed in the Call Window. This allows you to renew the entry by simply pressing the space bar1. The exchange information is shown to help you to identify the station quickly. If you start entering a new callsign, the entry in the Call Window will first be erased."
-msgstr "当这是 TRUE,然后调谐到一个频率,在波段图中有一个站,该站的呼号和交换信息将在呼叫窗口中显示. 这样您就可以通过按下空间bar1来更新条目 。 交流信息显示为帮助您快速识别空间站. 如果您开始输入新的呼号, 调用窗口中的条目将首先被删除 。"
+msgid "When this is TRUE, and you tune to a frequency that has a station in the bandmap, the callsign and exchange information of the station will be displayed in the Call Window. This allows you to renew the entry by simply pressing the space bar. Renewing a station with QSX information in this manner will remove the QSX information. The exchange information is shown to help you to identify the station quickly. If you start entering a new callsign, the entry in the Call Window will first be erased."
+msgstr "当这是 TRUE,然后调谐到一个频率,在波段图中有一个站,该站的呼号和交换信息将在呼叫窗口中显示. 这样您就可以通过按下空格键来更新条目 。 以这种方式更新一个带有QSX信息的车站将删除QSX信息. 交流信息显示为帮助您快速识别空间站. 如果您开始输入新的呼号, 调用窗口中的条目将首先被删除 。"
 
 #. Config command: BAND MAP DECAY TIME   (default: 60)
 #, fuzzy
 msgctxt "TC_HELP_BAND_MAP_DECAY_TIME"
-msgid "This controls the number of minutes for which a new entry will remain visible on the bandmap. The value can be any positive integer less than 32,768. 1Renewing a station with QSX information in this manner will remove the QSX information."
-msgstr "这控制了带图上新条目仍然可见的分钟数. 该值可以是任何正整数小于32,768. 1 以这种方式更新一个带有QSX信息的车站将删除QSX信息."
+msgid "This controls the number of minutes for which a new entry will remain visible on the bandmap. The value can be any positive integer less than 32,768."
+msgstr "这控制了带图上新条目仍然可见的分钟数. 该值可以是任何正整数小于32,768."
 
 #. Config command: BAND MAP DISPLAY CQ   (default: TRUE)
 #, fuzzy
@@ -1213,8 +1213,8 @@ msgstr "当此参数是 TRUE,TR4W会以CW的速度发送QTC,速度比正常的�
 #. Config command: QUESTION MARK CHAR   (default: ?)
 #, fuzzy
 msgctxt "TC_HELP_QUESTION_MARK_CHAR"
-msgid "Values: Any key. Some keyboards require the use of a shift key to type the question mark. This command can be used to assign the ? key to another key2. This allows 2The author finds it useful to assign the = character with this command. operation without pressing the shift key, which may be inconvenient, or may change the rig frequency if your rig is interfaced to the computer."
-msgstr "值:任意键. 一些键盘需要使用转动键来键入问号. 此命令可用于指定 ? 密钥到另一个密钥 。 允许 2 作者认为用此命令指定 = 字符是有用的 。 操作时不按转动键,可能不方便,或者如果钻机与计算机接口,可能改变钻机频率。"
+msgid "Values: Any key. Some keyboards require the use of a shift key to type the question mark. This command can be used to assign the ? key to another key. This allows operation without pressing the shift key, which may be inconvenient, or may change the rig frequency if your rig is interfaced to the computer. The author finds it useful to assign the = character with this command."
+msgstr "值:任意键. 一些键盘需要使用转动键来键入问号. 此命令可用于指定 ? 密钥到另一个密钥 。 允许操作时不按转动键,可能不方便,或者如果钻机与计算机接口,可能改变钻机频率。 作者认为用此命令指定 = 字符是有用的 。"
 
 #. Config command: QUICK QSL KEY 1
 #, fuzzy
@@ -1435,8 +1435,8 @@ msgstr "设置 CW 过滤器的宽度 。 FT747GX,FT840,FT890,FT900,FT990,FT1000�
 #. Config command: RADIUS OF EARTH   (default: 0.00)
 #, fuzzy
 msgctxt "TC_HELP_RADIUS_OF_EARTH"
-msgid "Values: Any number. This parameter can be used to override the internal value of the Earths radius that is used for distance calculations. Enter the new radius in kilometers. A value of 0 causes TR4W to use the default internal value (which is 6378.1370 km3)."
-msgstr "数值:任意数字。 此参数可用于覆盖用于远程计算的地球半径的内部值. 以公里数输入新半径 。 0值导致TR4W使用默认内值(即6378.1370 km3)."
+msgid "Values: Any number. This parameter can be used to override the internal value of the Earths radius that is used for distance calculations. Enter the new radius in kilometers. A value of 0 causes TR4W to use the default internal value (which is 6378.1370 km)."
+msgstr "数值:任意数字。 此参数可用于覆盖用于远程计算的地球半径的内部值. 以公里数输入新半径 。 0值导致TR4W使用默认内值(即6378.1370 km)."
 
 #. Config command: RANDOM CQ MODE   (default: FALSE)
 #, fuzzy

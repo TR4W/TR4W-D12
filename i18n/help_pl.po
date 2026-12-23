@@ -139,14 +139,14 @@ msgstr "Jeśli TRUE, bandmap wyświetla wpisy ze wszystkich trybów. Jeśli FALS
 #. Config command: BAND MAP CALL WINDOW ENABLE   (default: TRUE)
 #, fuzzy
 msgctxt "TC_HELP_BAND_MAP_CALL_WINDOW_ENABLE"
-msgid "When this is TRUE, and you tune to a frequency that has a station in the bandmap, the callsign and exchange information of the station will be displayed in the Call Window. This allows you to renew the entry by simply pressing the space bar1. The exchange information is shown to help you to identify the station quickly. If you start entering a new callsign, the entry in the Call Window will first be erased."
-msgstr "Kiedy to jest TRUE, i można dostroić się do częstotliwości, która ma stację w bandmap, sygnał wywoławczy i wymiany informacji o stacji będą wyświetlane w oknie wywołania. Pozwala to odnowić wpis po prostu naciskając spację bar1. Informacje o wymianie są wyświetlane, aby pomóc szybko zidentyfikować stację. Jeśli zaczniesz wprowadzać nowy sygnał wywoławczy, wpis w oknie wywołania zostanie najpierw usunięty."
+msgid "When this is TRUE, and you tune to a frequency that has a station in the bandmap, the callsign and exchange information of the station will be displayed in the Call Window. This allows you to renew the entry by simply pressing the space bar. Renewing a station with QSX information in this manner will remove the QSX information. The exchange information is shown to help you to identify the station quickly. If you start entering a new callsign, the entry in the Call Window will first be erased."
+msgstr "Kiedy to jest TRUE, i można dostroić się do częstotliwości, która ma stację w bandmap, sygnał wywoławczy i wymiany informacji o stacji będą wyświetlane w oknie wywołania. Pozwala to odnowić wpis po prostu naciskając spację. Odnawianie stacji z informacjami QSX w ten sposób usunie informacje QSX. Informacje o wymianie są wyświetlane, aby pomóc szybko zidentyfikować stację. Jeśli zaczniesz wprowadzać nowy sygnał wywoławczy, wpis w oknie wywołania zostanie najpierw usunięty."
 
 #. Config command: BAND MAP DECAY TIME   (default: 60)
 #, fuzzy
 msgctxt "TC_HELP_BAND_MAP_DECAY_TIME"
-msgid "This controls the number of minutes for which a new entry will remain visible on the bandmap. The value can be any positive integer less than 32,768. 1Renewing a station with QSX information in this manner will remove the QSX information."
-msgstr "Kontroluje to liczbę minut, dla których nowy wpis pozostanie widoczny na mapie bandaży. Wartość ta może być dodatnią liczbą całkowitą mniejszą niż 32,768. 1Odnawianie stacji z informacjami QSX w ten sposób usunie informacje QSX."
+msgid "This controls the number of minutes for which a new entry will remain visible on the bandmap. The value can be any positive integer less than 32,768."
+msgstr "Kontroluje to liczbę minut, dla których nowy wpis pozostanie widoczny na mapie bandaży. Wartość ta może być dodatnią liczbą całkowitą mniejszą niż 32,768."
 
 #. Config command: BAND MAP DISPLAY CQ   (default: TRUE)
 #, fuzzy
@@ -1213,8 +1213,8 @@ msgstr "Kiedy ten parametr jest TRUE, TR4W wyśle QTC z szybkością CW. około 
 #. Config command: QUESTION MARK CHAR   (default: ?)
 #, fuzzy
 msgctxt "TC_HELP_QUESTION_MARK_CHAR"
-msgid "Values: Any key. Some keyboards require the use of a shift key to type the question mark. This command can be used to assign the ? key to another key2. This allows 2The author finds it useful to assign the = character with this command. operation without pressing the shift key, which may be inconvenient, or may change the rig frequency if your rig is interfaced to the computer."
-msgstr "Wartości: dowolny klucz. Niektóre klawiatury wymagają użycia klawisza przesunięcia do wpisania znaku zapytania. Polecenie to może być użyte do przypisania klucza? do innego klawisza 2. Pozwala to 2Autor uważa za przydatne przypisanie znaku = za pomocą tego polecenia. działanie bez naciśnięcia klawisza zmiany biegów, które mogą być niewygodne, lub może zmienić częstotliwość platformy, jeśli platforma jest połączona z komputerem."
+msgid "Values: Any key. Some keyboards require the use of a shift key to type the question mark. This command can be used to assign the ? key to another key. This allows operation without pressing the shift key, which may be inconvenient, or may change the rig frequency if your rig is interfaced to the computer. The author finds it useful to assign the = character with this command."
+msgstr "Wartości: dowolny klucz. Niektóre klawiatury wymagają użycia klawisza przesunięcia do wpisania znaku zapytania. Polecenie to może być użyte do przypisania klucza? do innego klawisza. Pozwala to działanie bez naciśnięcia klawisza zmiany biegów, które mogą być niewygodne, lub może zmienić częstotliwość platformy, jeśli platforma jest połączona z komputerem. Autor uważa za przydatne przypisanie znaku = za pomocą tego polecenia."
 
 #. Config command: QUICK QSL KEY 1
 #, fuzzy
@@ -1435,8 +1435,8 @@ msgstr "Ustaw szerokość filtra CW. Rzeczywiste dla platform FT747GX, FT840, FT
 #. Config command: RADIUS OF EARTH   (default: 0.00)
 #, fuzzy
 msgctxt "TC_HELP_RADIUS_OF_EARTH"
-msgid "Values: Any number. This parameter can be used to override the internal value of the Earths radius that is used for distance calculations. Enter the new radius in kilometers. A value of 0 causes TR4W to use the default internal value (which is 6378.1370 km3)."
-msgstr "Wartości: Każda liczba. Parametr ten może być użyty do przekroczenia wewnętrznej wartości promienia ziemskiego, która jest wykorzystywana do obliczeń odległości. Wprowadź nowy promień w kilometrach. Wartość 0 powoduje, że TR4W używa domyślnej wartości wewnętrznej (która wynosi 6378.1370 km3)."
+msgid "Values: Any number. This parameter can be used to override the internal value of the Earths radius that is used for distance calculations. Enter the new radius in kilometers. A value of 0 causes TR4W to use the default internal value (which is 6378.1370 km)."
+msgstr "Wartości: Każda liczba. Parametr ten może być użyty do przekroczenia wewnętrznej wartości promienia ziemskiego, która jest wykorzystywana do obliczeń odległości. Wprowadź nowy promień w kilometrach. Wartość 0 powoduje, że TR4W używa domyślnej wartości wewnętrznej (która wynosi 6378.1370 km)."
 
 #. Config command: RANDOM CQ MODE   (default: FALSE)
 #, fuzzy

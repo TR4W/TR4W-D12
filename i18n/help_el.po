@@ -139,14 +139,14 @@ msgstr "Εάν TRUE, το bandmap εμφανίζει καταχωρήσεις α
 #. Config command: BAND MAP CALL WINDOW ENABLE   (default: TRUE)
 #, fuzzy
 msgctxt "TC_HELP_BAND_MAP_CALL_WINDOW_ENABLE"
-msgid "When this is TRUE, and you tune to a frequency that has a station in the bandmap, the callsign and exchange information of the station will be displayed in the Call Window. This allows you to renew the entry by simply pressing the space bar1. The exchange information is shown to help you to identify the station quickly. If you start entering a new callsign, the entry in the Call Window will first be erased."
-msgstr "Όταν αυτό είναι TRUE, και συντονίζετε σε μια συχνότητα που έχει ένα σταθμό στο χάρτη ζώνης, το διακριτικό κλήσης και την ανταλλαγή πληροφοριών του σταθμού θα εμφανίζονται στο παράθυρο κλήσης. Αυτό σας επιτρέπει να ανανεώσετε την είσοδο πατώντας απλά τη μπάρα χώρου1. Οι πληροφορίες ανταλλαγής φαίνεται να σας βοηθήσει να αναγνωρίσετε το σταθμό γρήγορα. Αν αρχίσετε να εισάγετε ένα νέο διακριτικό κλήσης, η καταχώρηση στο παράθυρο κλήσης θα διαγραφεί για πρώτη φορά."
+msgid "When this is TRUE, and you tune to a frequency that has a station in the bandmap, the callsign and exchange information of the station will be displayed in the Call Window. This allows you to renew the entry by simply pressing the space bar. Renewing a station with QSX information in this manner will remove the QSX information. The exchange information is shown to help you to identify the station quickly. If you start entering a new callsign, the entry in the Call Window will first be erased."
+msgstr "Όταν αυτό είναι TRUE, και συντονίζετε σε μια συχνότητα που έχει ένα σταθμό στο χάρτη ζώνης, το διακριτικό κλήσης και την ανταλλαγή πληροφοριών του σταθμού θα εμφανίζονται στο παράθυρο κλήσης. Αυτό σας επιτρέπει να ανανεώσετε την είσοδο πατώντας απλά τη μπάρα διαστήματος. Η ανανέωση ενός σταθμού με πληροφορίες QSX με αυτόν τον τρόπο θα αφαιρέσει τις πληροφορίες QSX. Οι πληροφορίες ανταλλαγής φαίνεται να σας βοηθήσει να αναγνωρίσετε το σταθμό γρήγορα. Αν αρχίσετε να εισάγετε ένα νέο διακριτικό κλήσης, η καταχώρηση στο παράθυρο κλήσης θα διαγραφεί για πρώτη φορά."
 
 #. Config command: BAND MAP DECAY TIME   (default: 60)
 #, fuzzy
 msgctxt "TC_HELP_BAND_MAP_DECAY_TIME"
-msgid "This controls the number of minutes for which a new entry will remain visible on the bandmap. The value can be any positive integer less than 32,768. 1Renewing a station with QSX information in this manner will remove the QSX information."
-msgstr "Αυτό ελέγχει τον αριθμό των λεπτών για τα οποία μια νέα καταχώρηση θα παραμείνει ορατή στον χάρτη ζώνης. Η τιμή μπορεί να είναι οποιοσδήποτε θετικός ακέραιος λιγότερος από 32.768. 1Η ανανέωση ενός σταθμού με πληροφορίες QSX με αυτόν τον τρόπο θα αφαιρέσει τις πληροφορίες QSX."
+msgid "This controls the number of minutes for which a new entry will remain visible on the bandmap. The value can be any positive integer less than 32,768."
+msgstr "Αυτό ελέγχει τον αριθμό των λεπτών για τα οποία μια νέα καταχώρηση θα παραμείνει ορατή στον χάρτη ζώνης. Η τιμή μπορεί να είναι οποιοσδήποτε θετικός ακέραιος λιγότερος από 32.768."
 
 #. Config command: BAND MAP DISPLAY CQ   (default: TRUE)
 #, fuzzy
@@ -1213,8 +1213,8 @@ msgstr "Όταν αυτή η παράμετρος είναι TRUE, TR4W θα σ�
 #. Config command: QUESTION MARK CHAR   (default: ?)
 #, fuzzy
 msgctxt "TC_HELP_QUESTION_MARK_CHAR"
-msgid "Values: Any key. Some keyboards require the use of a shift key to type the question mark. This command can be used to assign the ? key to another key2. This allows 2The author finds it useful to assign the = character with this command. operation without pressing the shift key, which may be inconvenient, or may change the rig frequency if your rig is interfaced to the computer."
-msgstr "Τιμές: οποιοδήποτε κλειδί. Μερικά πλήκτρα απαιτούν τη χρήση ενός πλήκτρου μετατόπισης για να πληκτρολογήσετε το ερωτηματικό. Αυτή η εντολή μπορεί να χρησιμοποιηθεί για την ανάθεση του κλειδιού σε ένα άλλο κλειδί2. Αυτό επιτρέπει 2Ο συγγραφέας βρίσκει χρήσιμο να αναθέσει τον = χαρακτήρα με αυτή την εντολή. λειτουργία χωρίς να πατήσετε το πλήκτρο μετατόπισης, το οποίο μπορεί να είναι άβολο, ή μπορεί να αλλάξει τη συχνότητα της εξέδρας, εάν η εξέδρα σας είναι διασυνδεδεμένη με τον υπολογιστή."
+msgid "Values: Any key. Some keyboards require the use of a shift key to type the question mark. This command can be used to assign the ? key to another key. This allows operation without pressing the shift key, which may be inconvenient, or may change the rig frequency if your rig is interfaced to the computer. The author finds it useful to assign the = character with this command."
+msgstr "Τιμές: οποιοδήποτε κλειδί. Μερικά πλήκτρα απαιτούν τη χρήση ενός πλήκτρου μετατόπισης για να πληκτρολογήσετε το ερωτηματικό. Αυτή η εντολή μπορεί να χρησιμοποιηθεί για την ανάθεση του κλειδιού σε ένα άλλο κλειδί. Αυτό επιτρέπει λειτουργία χωρίς να πατήσετε το πλήκτρο μετατόπισης, το οποίο μπορεί να είναι άβολο, ή μπορεί να αλλάξει τη συχνότητα της εξέδρας, εάν η εξέδρα σας είναι διασυνδεδεμένη με τον υπολογιστή. Ο συγγραφέας βρίσκει χρήσιμο να αναθέσει τον = χαρακτήρα με αυτή την εντολή."
 
 #. Config command: QUICK QSL KEY 1
 #, fuzzy
@@ -1435,8 +1435,8 @@ msgstr "Πλάτος ρύθμισης φίλτρου CW. Πραγματική γ
 #. Config command: RADIUS OF EARTH   (default: 0.00)
 #, fuzzy
 msgctxt "TC_HELP_RADIUS_OF_EARTH"
-msgid "Values: Any number. This parameter can be used to override the internal value of the Earths radius that is used for distance calculations. Enter the new radius in kilometers. A value of 0 causes TR4W to use the default internal value (which is 6378.1370 km3)."
-msgstr "Τιμές: Οποιοσδήποτε αριθμός. Αυτή η παράμετρος μπορεί να χρησιμοποιηθεί για την παράκαμψη της εσωτερικής τιμής της ακτίνας της Γης που χρησιμοποιείται για υπολογισμούς απόστασης. Μπείτε στη νέα ακτίνα σε χιλιόμετρα. Μια τιμή 0 προκαλεί TR4W να χρησιμοποιήσει την προεπιλεγμένη εσωτερική τιμή (η οποία είναι 6378.1370 km3)."
+msgid "Values: Any number. This parameter can be used to override the internal value of the Earths radius that is used for distance calculations. Enter the new radius in kilometers. A value of 0 causes TR4W to use the default internal value (which is 6378.1370 km)."
+msgstr "Τιμές: Οποιοσδήποτε αριθμός. Αυτή η παράμετρος μπορεί να χρησιμοποιηθεί για την παράκαμψη της εσωτερικής τιμής της ακτίνας της Γης που χρησιμοποιείται για υπολογισμούς απόστασης. Μπείτε στη νέα ακτίνα σε χιλιόμετρα. Μια τιμή 0 προκαλεί TR4W να χρησιμοποιήσει την προεπιλεγμένη εσωτερική τιμή (η οποία είναι 6378.1370 km)."
 
 #. Config command: RANDOM CQ MODE   (default: FALSE)
 #, fuzzy

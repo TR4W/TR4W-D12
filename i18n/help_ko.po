@@ -139,14 +139,14 @@ msgstr "이름 * TRUE, Bandmap는 모든 모드에서 항목을 표시합니다.
 #. Config command: BAND MAP CALL WINDOW ENABLE   (default: TRUE)
 #, fuzzy
 msgctxt "TC_HELP_BAND_MAP_CALL_WINDOW_ENABLE"
-msgid "When this is TRUE, and you tune to a frequency that has a station in the bandmap, the callsign and exchange information of the station will be displayed in the Call Window. This allows you to renew the entry by simply pressing the space bar1. The exchange information is shown to help you to identify the station quickly. If you start entering a new callsign, the entry in the Call Window will first be erased."
-msgstr "현재 위치 TRUE, 당신은 밴드 맵에 역이있는 주파수로 조정, 역의 통화 및 교환 정보는 콜 창에 표시됩니다. 이것은 단순히 공간 bar1을 눌러 항목을 갱신 할 수 있습니다. 교환 정보는 역을 신속하게 식별 할 수 있도록 표시됩니다. 새 통화를 입력하면 통화 창의 항목은 먼저 지워집니다."
+msgid "When this is TRUE, and you tune to a frequency that has a station in the bandmap, the callsign and exchange information of the station will be displayed in the Call Window. This allows you to renew the entry by simply pressing the space bar. Renewing a station with QSX information in this manner will remove the QSX information. The exchange information is shown to help you to identify the station quickly. If you start entering a new callsign, the entry in the Call Window will first be erased."
+msgstr "현재 위치 TRUE, 당신은 밴드 맵에 역이있는 주파수로 조정, 역의 통화 및 교환 정보는 콜 창에 표시됩니다. 이것은 단순히 스페이스바를 눌러 항목을 갱신 할 수 있습니다. 이 방식으로 QSX 정보를 가진 역 갱신은 QSX 정보를 삭제할 것입니다. 교환 정보는 역을 신속하게 식별 할 수 있도록 표시됩니다. 새 통화를 입력하면 통화 창의 항목은 먼저 지워집니다."
 
 #. Config command: BAND MAP DECAY TIME   (default: 60)
 #, fuzzy
 msgctxt "TC_HELP_BAND_MAP_DECAY_TIME"
-msgid "This controls the number of minutes for which a new entry will remain visible on the bandmap. The value can be any positive integer less than 32,768. 1Renewing a station with QSX information in this manner will remove the QSX information."
-msgstr "새로운 항목이 Bandmap에서 볼 수 있도록 몇 분을 제어합니다. 값은 32,768 미만의 긍정적 인 정수가 될 수 있습니다. 1이 방식으로 QSX 정보를 가진 역 갱신은 QSX 정보를 삭제할 것입니다."
+msgid "This controls the number of minutes for which a new entry will remain visible on the bandmap. The value can be any positive integer less than 32,768."
+msgstr "새로운 항목이 Bandmap에서 볼 수 있도록 몇 분을 제어합니다. 값은 32,768 미만의 긍정적 인 정수가 될 수 있습니다."
 
 #. Config command: BAND MAP DISPLAY CQ   (default: TRUE)
 #, fuzzy
@@ -1213,8 +1213,8 @@ msgstr "이 매개 변수가 TRUE, TR4W는 CW를 가진 QTCs를 보낼 것입니
 #. Config command: QUESTION MARK CHAR   (default: ?)
 #, fuzzy
 msgctxt "TC_HELP_QUESTION_MARK_CHAR"
-msgid "Values: Any key. Some keyboards require the use of a shift key to type the question mark. This command can be used to assign the ? key to another key2. This allows 2The author finds it useful to assign the = character with this command. operation without pressing the shift key, which may be inconvenient, or may change the rig frequency if your rig is interfaced to the computer."
-msgstr "가치: 어떤 열쇠. 일부 키보드는 질문 표시를 입력하기 위해 이동 키의 사용을 요구합니다. 이 명령은 지정할 수 있습니까? 키는 다른 key2입니다. 이것은 2The 저자가이 명령으로 = 문자를 할당하는 데 유용합니다. 이동 열쇠를 누르지 않고 가동은, inconvenient일지도 모르거나, 당신의 의장이 컴퓨터에 공용영역되는 경우에 의장 빈도를 바꿀지도 모릅니다."
+msgid "Values: Any key. Some keyboards require the use of a shift key to type the question mark. This command can be used to assign the ? key to another key. This allows operation without pressing the shift key, which may be inconvenient, or may change the rig frequency if your rig is interfaced to the computer. The author finds it useful to assign the = character with this command."
+msgstr "가치: 어떤 열쇠. 일부 키보드는 질문 표시를 입력하기 위해 이동 키의 사용을 요구합니다. 이 명령은 지정할 수 있습니까? 키는 다른 키입니다. 이것은 이동 열쇠를 누르지 않고 가동은, inconvenient일지도 모르거나, 당신의 의장이 컴퓨터에 공용영역되는 경우에 의장 빈도를 바꿀지도 모릅니다. 저자는 이 명령으로 = 문자를 할당하는 것이 유용하다고 생각합니다."
 
 #. Config command: QUICK QSL KEY 1
 #, fuzzy
@@ -1435,8 +1435,8 @@ msgstr "CW 필터의 폭을 설정합니다. FT747GX, FT840, FT890, FT900, FT990
 #. Config command: RADIUS OF EARTH   (default: 0.00)
 #, fuzzy
 msgctxt "TC_HELP_RADIUS_OF_EARTH"
-msgid "Values: Any number. This parameter can be used to override the internal value of the Earths radius that is used for distance calculations. Enter the new radius in kilometers. A value of 0 causes TR4W to use the default internal value (which is 6378.1370 km3)."
-msgstr "가치: 어떤 수. 이 매개 변수는 거리 계산에 사용되는 Earth의 반경의 내부 값을 무시하는 데 사용될 수있다. 킬로미터의 새로운 반경을 입력합니다. 0의 값은 TR4W가 기본 내부값(6378.1370km3)을 사용하도록 합니다."
+msgid "Values: Any number. This parameter can be used to override the internal value of the Earths radius that is used for distance calculations. Enter the new radius in kilometers. A value of 0 causes TR4W to use the default internal value (which is 6378.1370 km)."
+msgstr "가치: 어떤 수. 이 매개 변수는 거리 계산에 사용되는 Earth의 반경의 내부 값을 무시하는 데 사용될 수있다. 킬로미터의 새로운 반경을 입력합니다. 0의 값은 TR4W가 기본 내부값(6378.1370km)을 사용하도록 합니다."
 
 #. Config command: RANDOM CQ MODE   (default: FALSE)
 #, fuzzy

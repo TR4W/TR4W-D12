@@ -166,4 +166,4 @@
 
 `python tools/build_command_reference.py` extracts initialization registrations and fails on unparsed registration calls or duplicate identifiers. It does not instantiate drivers, open ports, or check the linked application at runtime. Review model-specific source and bench status before claiming hardware validation.
 
-Source snapshot: `db40712da53a9a0124e472f26a64b61c91cbb9a4`.
+Source snapshot: `8ffd42d8d3586b07010113ebad5200ac4bb8abc2`.
