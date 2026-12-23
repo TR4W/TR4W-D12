@@ -32,6 +32,9 @@ http://www.gnu.org/licenses/gpl-3.0.txt
   the Station page of Preferences did until issue 512, when parks became the
   contest log's alone.
 
+  THE MATCHES ARE A POP-UP UNDER THE BOX (issue 516, uSearchBox.TSearchPopup),
+  over what stands below, so they take no height of the window's.
+
   THE RULES ARE NOT HERE. What a text means, adding, removing and the same
   park twice are uPOTAParkChoice's (unit tested); the search and the list
   itself are uPOTAParks'. This renders their answers.
@@ -49,6 +52,7 @@ interface
 
 uses
    Classes, Controls, Forms, StdCtrls, ExtCtrls,
+   uSearchBox,         (* TSearchPopup -- the matches *)
    uPOTAReference,     (* TPOTAParkArray *)
    uPOTAParkChoice;    (* TPOTAParkChoice -- the parks chosen, and the rules *)
 
@@ -67,7 +71,7 @@ type
       pnlAdd: TPanel;
       edtPark: TEdit;
       btnAdd: TButton;
-      lstMatches: TListBox;
+
       pnlStatus: TPanel;
       lblStatus: TLabel;
       btnDownload: TButton;
@@ -78,15 +82,14 @@ type
       procedure edtParkChange(Sender: TObject);
       procedure edtParkKeyDown(Sender: TObject; var Key: Word;
                                Shift: TShiftState);
+      procedure edtParkExit(Sender: TObject);
       procedure btnAddClick(Sender: TObject);
-      procedure lstMatchesDblClick(Sender: TObject);
-      procedure lstMatchesKeyDown(Sender: TObject; var Key: Word;
-                                  Shift: TShiftState);
       procedure btnDownloadClick(Sender: TObject);
    private
       FChoice: TPOTAParkChoice;
-      (* THE REFERENCE OF EACH ROW OF lstMatches, filled in the same pass as
-        its Items -- never read back out of the row's text. *)
+      FPopup: TSearchPopup;
+      (* THE REFERENCE OF EACH ROW OF THE POP-UP, filled in the same pass as
+        its rows -- never read back out of the row's text. *)
       FMatches: TPOTAParkArray;
       FOnParksChanged: TNotifyEvent;
       (* The box is being written by this unit, not typed into. *)
@@ -94,7 +97,8 @@ type
       procedure ParkListArrived(Sender: TObject);
       procedure ParksChanged;
       procedure ShowParks(aSelect: integer);
-      procedure ShowMatches;
+      procedure ShowMatches(aOpen: boolean);
+      procedure PopupChoose(aSender: TObject; aRow: integer);
       procedure ShowStatus(const aText: string);
       procedure ShowListState;
       procedure SetBoxText(const aText: string);
@@ -126,10 +130,12 @@ type
       function  CommitTyped: boolean;
       procedure FocusSearch;
 
-      (* THE HEIGHT THAT SHOWS EVERY PART IN THE RUNNING FONT, with
-        aMatchRows rows of matches. Heights inside are set to match; the
-        matches take whatever is left over or missing. *)
-      function  HeightForMatchRows(aMatchRows: integer): integer;
+      (* THE HEIGHT THAT SHOWS EVERY PART IN THE RUNNING FONT. Heights inside
+        are set to match. *)
+      function  HeightNeeded: integer;
+      (* The matches, open or not. *)
+      property  Popup: TSearchPopup read FPopup;
+      property  Matches: TPOTAParkArray read FMatches;
 
       (* A PARK WAS ADDED OR REMOVED, or the park list arrived and what is
         known of the chosen parks changed (their names and states). *)
@@ -155,7 +161,8 @@ const
    (* A one-letter text names a third of the world's parks. *)
    SHORTEST_SEARCH = 2;
    PARK_ROWS = 3;
-   STATUS_ROWS = 3;
+   (* One more beside the Download button, which leaves the line narrower. *)
+   STATUS_ROWS = 2;
 
 constructor TfraParkList.Create(aOwner: TComponent);
 begin
@@ -169,6 +176,10 @@ begin
    btnAdd.Caption       := SParkListAdd;
    btnDownload.Caption  := SParkListDownload;
    lblStatus.Caption    := '';
+
+   FPopup := TSearchPopup.CreateFor(edtPark);
+   FPopup.MayHaveNone := True;
+   FPopup.OnChoose := PopupChoose;
 
    AddPOTAListObserver(ParkListArrived);
 end;
@@ -185,7 +196,7 @@ end;
 procedure TfraParkList.ParkListArrived(Sender: TObject);
 begin
    ShowParks(lstParks.ItemIndex);
-   ShowMatches;
+   ShowMatches(edtPark.Focused);
    if (POTAListState = plsLoaded) and
       Assigned(FOnParksChanged) then
       begin
@@ -209,7 +220,7 @@ begin
    finally
       FWritingBox := False;
    end;
-   ShowMatches;
+   ShowMatches(False);
 end;
 
 function TfraParkList.BoxText: string;
@@ -252,8 +263,7 @@ begin
    finally
       FWritingBox := False;
    end;
-   lstMatches.Items.Clear;
-   SetLength(FMatches, 0);
+   ShowMatches(False);
 
    if FChoice.CommaList <> before then
       begin
@@ -316,6 +326,8 @@ end;
 procedure TfraParkList.ShowStatus(const aText: string);
 begin
    lblStatus.Caption := UTF8Encode(aText);
+   (* Whole, should it wrap to more lines than there are. *)
+   lblStatus.Hint := lblStatus.Caption;
 end;
 
 (* WHAT THE OPERATOR SHOULD KNOW ABOUT THE LIST ITSELF; nothing once it is
@@ -347,18 +359,20 @@ begin
    btnDownload.Visible := POTAListState in [plsNone, plsDownloadFailed];
 end;
 
-(* THE PARKS THE BOX'S TEXT FINDS, as it is typed. *)
-procedure TfraParkList.ShowMatches;
+(* THE PARKS THE BOX'S TEXT FINDS, as it is typed; listed when aOpen. *)
+procedure TfraParkList.ShowMatches(aOpen: boolean);
 var
    text: string;
    search: TPOTAParkSearch;
    rows: TStringList;
+   more: string;
    isReferences: boolean;
    i: integer;
 begin
    ShowListState;
    text := BoxText;
    isReferences := IsParkReferenceText(text);
+   more := '';
 
    rows := TStringList.Create;
    try
@@ -377,7 +391,8 @@ begin
                end;
             if search.Total > search.Count then
                begin
-               ShowStatus(UnicodeFormat(SParkListMoreMatches, [search.Count, search.Total]));
+               more := UnicodeFormat(SParkListMoreMatches, [search.Count, search.Total]);
+               ShowStatus(more);
                end
             else if (search.Total = 0) and (not isReferences) then
                begin
@@ -387,12 +402,19 @@ begin
             search.Free;
          end;
          end;
-      lstMatches.Items.Assign(rows);
+      if aOpen and (rows.Count > 0) then
+         begin
+         (* The list hides the status line, so it says it as well. *)
+         FPopup.ShowRows(rows, UTF8Encode(more), -1);
+         end
+      else
+         begin
+         FPopup.Close;
+         FPopup.Row := -1;
+         end;
    finally
       rows.Free;
    end;
-   lstMatches.ItemIndex := -1;
-   SizeRows(lstMatches);
 
    (* References with no row to pick -- several at once, or one the list does
      not hold: say how they are added. *)
@@ -472,13 +494,19 @@ end;
 
 function TfraParkList.AddTheChosenMatch: boolean;
 begin
-   Result := (lstMatches.ItemIndex >= 0) and
-             (lstMatches.ItemIndex <= High(FMatches));
+   Result := (FPopup.Row >= 0) and
+             (FPopup.Row <= High(FMatches));
    if Result then
       begin
-      AddText(FMatches[lstMatches.ItemIndex]);
-      FocusSearch;
+      AddText(FMatches[FPopup.Row]);
       end;
+end;
+
+procedure TfraParkList.PopupChoose(aSender: TObject; aRow: integer);
+begin
+   FPopup.Row := aRow;
+   AddTheChosenMatch;
+   FocusSearch;
 end;
 
 (* THE BOX'S CONTENT BECOMES PARKS: the row chosen below it, else the
@@ -517,6 +545,7 @@ begin
    else if Length(FMatches) > 1 then
       begin
       ShowStatus(SParkListChooseOne);
+      FPopup.Note := SParkListChooseOne;
       end
    else if POTAParksLoaded then
       begin
@@ -557,9 +586,9 @@ begin
    ParksChanged;
 end;
 
-function TfraParkList.HeightForMatchRows(aMatchRows: integer): integer;
+function TfraParkList.HeightNeeded: integer;
 var
-   line, frame, buttonHigh, boxHigh, slotHigh, unused: integer;
+   line, frame, buttonHigh, boxHigh, slotHigh, statusRows, unused: integer;
 begin
    line  := TextHeightInFont(Font, 'Wg');
    frame := Scale96ToFont(6);
@@ -570,7 +599,12 @@ begin
    pnlParks.Height  := PARK_ROWS * (line + Scale96ToFont(2)) + frame;
    pnlAdd.Height    := Max(pnlAdd.Constraints.MinHeight,
                            Max(Scale96ToFont(28), Max(buttonHigh, boxHigh)));
-   pnlStatus.Height := STATUS_ROWS * line + Scale96ToFont(2);
+   statusRows := STATUS_ROWS;
+   if btnDownload.Visible then
+      begin
+      Inc(statusRows);
+      end;
+   pnlStatus.Height := statusRows * line + Scale96ToFont(2);
 
    (* pnlRowSlot is hidden, and takes no room, unless the owner has put a
      row in it. *)
@@ -581,7 +615,6 @@ begin
       end;
    Result := 2 * line
              + pnlParks.Height + slotHigh + pnlAdd.Height + pnlStatus.Height
-             + aMatchRows * (line + Scale96ToFont(2)) + frame
              (* The spacing between the parts, as the .lfm has it. *)
              + Scale96ToFont(14);
 end;
@@ -592,34 +625,54 @@ procedure TfraParkList.edtParkChange(Sender: TObject);
 begin
    if not FWritingBox then
       begin
-      ShowMatches;
+      ShowMatches(True);
       end;
 end;
 
 (* ENTER ADDS, and does not reach the window's OK button, which would create
   the contest: the key is consumed on the way down (see
   uNewContestForm.grdFilesKeyDown). With nothing typed it is left alone, so
-  Enter in an empty box presses OK as everywhere else. DOWN goes to the
-  matches. *)
+  Enter in an empty box presses OK as everywhere else.
+
+  THE ARROWS MOVE IN THE MATCHES while they are listed, and DOWN lists them
+  again; the focus stays here. ESCAPE closes the list, not the window. TAB adds
+  a match the arrows went to. *)
 procedure TfraParkList.edtParkKeyDown(Sender: TObject; var Key: Word;
                                       Shift: TShiftState);
 begin
+   if FPopup.MoveKey(Key, Shift) then
+      begin
+      Exit;
+      end;
    if (Key = VK_RETURN) and (Trim(edtPark.Text) <> '') then
       begin
       Key := 0;
       AddWhatIsInTheBox;
       end
-   else if (Key = VK_DOWN) and (lstMatches.Items.Count > 0) then
+   else if (Key = VK_ESCAPE) and FPopup.IsOpen then
       begin
       Key := 0;
-      if lstMatches.ItemIndex < 0 then
-         begin
-         lstMatches.ItemIndex := 0;
-         end;
-      if lstMatches.CanSetFocus then
-         begin
-         lstMatches.SetFocus;
-         end;
+      FPopup.Close;
+      FPopup.Row := -1;
+      end
+   else if (Key = VK_TAB) and FPopup.IsOpen then
+      begin
+      AddTheChosenMatch;
+      end
+   else if (Key = VK_DOWN) and (Length(FMatches) > 0) then
+      begin
+      Key := 0;
+      ShowMatches(True);
+      FPopup.Row := 0;
+      end;
+end;
+
+(* The row gone to is kept: the Add button takes it. *)
+procedure TfraParkList.edtParkExit(Sender: TObject);
+begin
+   if not FPopup.HasFocus then
+      begin
+      FPopup.Close;
       end;
 end;
 
@@ -629,22 +682,7 @@ begin
    FocusSearch;
 end;
 
-procedure TfraParkList.lstMatchesDblClick(Sender: TObject);
-begin
-   AddTheChosenMatch;
-end;
 
-procedure TfraParkList.lstMatchesKeyDown(Sender: TObject; var Key: Word;
-                                         Shift: TShiftState);
-begin
-   if Key = VK_RETURN then
-      begin
-      if AddTheChosenMatch then
-         begin
-         Key := 0;
-         end;
-      end;
-end;
 
 procedure TfraParkList.lstParksSelectionChange(Sender: TObject; User: boolean);
 begin

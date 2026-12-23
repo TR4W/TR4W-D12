@@ -1,9 +1,9 @@
 object fraParkList: TfraParkList
   Left = 0
-  Height = 254
+  Height = 178
   Top = 0
   Width = 348
-  ClientHeight = 254
+  ClientHeight = 178
   ClientWidth = 348
   object lblParks: TLabel
     Left = 0
@@ -105,6 +105,7 @@ object fraParkList: TfraParkList
       BorderSpacing.Right = 6
       TabOrder = 0
       OnChange = edtParkChange
+      OnExit = edtParkExit
       OnKeyDown = edtParkKeyDown
     end
     object btnAdd: TButton
@@ -123,29 +124,17 @@ object fraParkList: TfraParkList
       OnClick = btnAddClick
     end
   end
-  object lstMatches: TListBox
-    Left = 0
-    Height = 76
-    Top = 128
-    Width = 348
-    Align = alClient
-    BorderSpacing.Top = 2
-    BorderSpacing.Bottom = 2
-    ItemHeight = 0
-    TabOrder = 3
-    OnDblClick = lstMatchesDblClick
-    OnKeyDown = lstMatchesKeyDown
-  end
   object pnlStatus: TPanel
     Left = 0
     Height = 48
-    Top = 206
+    Top = 130
     Width = 348
-    Align = alBottom
+    Align = alTop
     BevelOuter = bvNone
+    BorderSpacing.Top = 4
     ClientHeight = 48
     ClientWidth = 348
-    TabOrder = 4
+    TabOrder = 3
     object lblStatus: TLabel
       Left = 0
       Height = 48
@@ -153,6 +142,8 @@ object fraParkList: TfraParkList
       Width = 262
       Align = alClient
       AutoSize = False
+      ParentShowHint = False
+      ShowHint = True
       WordWrap = True
     end
     object btnDownload: TButton

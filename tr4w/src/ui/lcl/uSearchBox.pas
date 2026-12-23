@@ -268,6 +268,11 @@ begin
       Exit;
       end;
 
+   if GetParentForm(FBox) = nil then
+      begin
+      (* In no window yet: nothing to show it on. *)
+      Exit;
+      end;
    Build;
    FGrid.BeginUpdate;
    try
@@ -393,6 +398,7 @@ procedure TSearchPopup.SetRow(aRow: integer);
 begin
    if FGrid = nil then
       begin
+      FRow := -1;
       Exit;
       end;
    FRow := EnsureRange(aRow, -1, FGrid.RowCount - 1);

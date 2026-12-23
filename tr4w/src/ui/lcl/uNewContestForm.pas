@@ -386,10 +386,7 @@ begin
 end;
 
 const
-  (* The park list's matches: how many rows of them the form grows for, and
-     how few it settles for on a short screen (issue 398). *)
-  MATCH_ROWS       = 5;
-  LEAST_MATCH_ROWS = 2;
+
   (* A title bar and its frame -- what Height leaves out. *)
   TITLE_BAR_96     = 40;
   (* Client coordinates of pnlDetails, not of the form -- the rows are its
@@ -1418,7 +1415,7 @@ begin
          begin
          gap := Scale96ToForm(4);
          fraParks.Top := rowTop;
-         fraParks.Height := fraParks.HeightForMatchRows(MATCH_ROWS);
+         fraParks.Height := fraParks.HeightNeeded;
          shift := shift + fraParks.Height + gap - Scale96ToForm(ROW_HEIGHT);
          end
       else if (FParksRow > 0) and (i > FParksRow + 1) and
@@ -1434,14 +1431,13 @@ begin
 end;
 
 (* THE FORM AS TALL AS THE ROWS UNDER A PARK LIST NEED, and its own height
-  again without one. On a screen too short for that, the list gives up match
-  rows instead, down to two; past that the form's bottom is the screen's.
+  again without one. On a screen too short for that, the form's bottom is the
+  screen's.
 
   aLastRowBottom is where the last row ends now, in pnlDetails. *)
 procedure TfrmNewContest.FitFormToParks(aLastRowBottom: integer);
 var
-   grow, wanted, room, short: integer;
-   i: integer;
+   grow, wanted, room: integer;
 begin
    grow := 0;
    if FParksRow > 0 then
@@ -1454,33 +1450,6 @@ begin
         made the window taller keeps the height when the next park is added. *)
       grow   := Max(FParksGrow, GrowWithinRoom(wanted, room));
 
-      short := Min(Max(0, wanted) - grow,
-                   fraParks.Height - fraParks.HeightForMatchRows(LEAST_MATCH_ROWS));
-      if short > 0 then
-         begin
-         fraParks.Height := fraParks.Height - short;
-         for i := FParksRow + 1 to High(FRows) do
-            begin
-            if i = FSlotRow then
-               begin
-               (* It moves with the list it stands in. *)
-               Continue;
-               end;
-            FRows[i].Caption.Top := FRows[i].Caption.Top - short;
-            if Assigned(FRows[i].Field) then
-               begin
-               FRows[i].Field.Top := FRows[i].Field.Top - short;
-               end;
-            if Assigned(FRows[i].Pick) then
-               begin
-               FRows[i].Pick.Top := FRows[i].Pick.Top - short;
-               end;
-            if Assigned(FRows[i].Choice) then
-               begin
-               FRows[i].Choice.Top := FRows[i].Choice.Top - short;
-               end;
-            end;
-         end;
       end;
 
    if grow = FParksGrow then

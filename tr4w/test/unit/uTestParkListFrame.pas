@@ -82,33 +82,52 @@ end;
 
 procedure TParkListFrameTests.Test_SearchThenPick;
 var
+   form: TForm;
    frame: TfraParkList;
+   key: Word;
 begin
    BeginTest('Test_SearchThenPick');
    LoadTestParks;
    FChanges := 0;
-   frame := TfraParkList.Create(nil);
+   form := TForm.CreateNew(nil);
+   frame := TfraParkList.Create(form);
    try
+      frame.Parent := form;
       frame.OnParksChanged := CountChange;
       TypeIn(frame, 'cumberland');
-      CheckEquals(2, frame.lstMatches.Items.Count, 'two parks match');
+      CheckEquals(2, Length(frame.Matches), 'two parks match');
+      CheckTrue(frame.Popup.IsOpen, 'and are listed');
+      CheckEquals(-1, frame.Popup.Row, 'none chosen for the operator');
       CheckTrue(PressEnter(frame), 'Enter is taken');
       CheckEquals('', frame.ParkList, 'but two matches are not chosen between');
       CheckTrue(frame.lblStatus.Caption <> '', 'and the operator is told');
 
-      frame.lstMatches.ItemIndex := 0;
-      frame.lstMatches.OnDblClick(frame.lstMatches);
+      key := VK_DOWN;
+      frame.edtPark.OnKeyDown(frame.edtPark, key, []);
+      CheckEquals(0, integer(key), 'Down is the list''s');
+      CheckTrue(PressEnter(frame), 'and Enter');
       CheckEquals('US-0014', frame.ParkList, 'the park picked');
       CheckEquals('US-0014  Cumberland Gap National Historical Park (US-KY, US-TN, US-VA)',
                   string(frame.lstParks.Items[0]), 'shown with its name and places');
       CheckEquals('', string(frame.edtPark.Text), 'the search is done with');
-      CheckEquals(0, frame.lstMatches.Items.Count, 'and its matches');
+      CheckEquals(0, Length(frame.Matches), 'and its matches');
+      CheckFalse(frame.Popup.IsOpen, 'the list is closed');
       CheckEquals(1, FChanges, 'one change told');
       CheckEquals(1, Length(frame.ChosenParks), 'the parks can be read');
 
       CheckFalse(PressEnter(frame), 'Enter in an empty box is left for OK');
+
+      TypeIn(frame, 'cumberland');
+      key := VK_ESCAPE;
+      frame.edtPark.OnKeyDown(frame.edtPark, key, []);
+      CheckEquals(0, integer(key), 'Escape closes the list, not the window');
+      CheckFalse(frame.Popup.IsOpen, 'closed');
+      CheckEquals('cumberland', string(frame.edtPark.Text), 'the text stays');
+      key := VK_ESCAPE;
+      frame.edtPark.OnKeyDown(frame.edtPark, key, []);
+      CheckTrue(key = VK_ESCAPE, 'the next Escape is the window''s');
    finally
-      frame.Free;
+      form.Free;
    end;
 end;
 
