@@ -498,6 +498,37 @@ with no reason given.
   (`TSerialPort.GetIsOpen` is virtual for it), with a check that no two radios were
   ever on at once.
 
+## What raised PTT is what drops it (issue 547, 2026-12-23)
+
+`PTTOff` chose how to drop PTT from the settings, the mode and the active radio of
+THAT moment. With one of them changed since `PTTOn`, what had raised it stayed on,
+with one radio too: the keyer's PTT line after the radio's mode left CW with PTT VIA
+COMMANDS on (the RX went out instead), after PTT ENABLE was switched off or CW BY CAT
+on; a CAT TX after PTT VIA COMMANDS was switched off; and, with no change at all, a
+voice message's CAT TX on a radio whose CW goes by CAT, where `PTTOff` only ends the CW.
+
+- **The records**: `RadioObject.PTTHeldLine` / `PTTHeldPort` (written only by
+  `LogRadio.DrivePTTLine`), `PTTHeldByCAT` and `PTTRaisedHere` (written by
+  `MainUnit.PTTOn`), and `GPTTHeldByWinKeyer`. `DrivePTTLine(False)` drops the recorded
+  line; the settings name it only when nothing is recorded.
+- **`PTTOff` = what it always did, then `UndoHeldPTT`** in a finally, on the active radio
+  and on the other one if `PTTOn` was for it. In the ordinary case nothing is left to
+  undo. It sends no RX for a PTT that is up on the line.
+- **An RX that is owed is never refused**: `tPTTVIACATForRadio(.., False)` with
+  `CATPTTKeyed` set skips the settings tests. `tPTTVIACAT` (TXON/TXOFF, WSJT-X)
+  remembers its radio, so a swap in between does not leave it on. `PTTOff` does NOT
+  use that memory: it must not end another program's transmission on the other radio.
+- **The key line the same way**: `KeyCWLine` / `ReleaseCWLine` keep the line, the port and
+  the level that is key-up (`CWHeld...`).
+- **All of these stand under `GHeldLinesLock`** (the CW thread and the main thread both
+  drive them). Never write a PTT or CW line around these routines.
+- **`ReleaseHeldLinesOn(port)` before a port is freed or forgotten** --
+  `ForgetKeyerPortsLentBy`, `ReleaseKeyerPort` and `UnInitializeKeyer` do. A new place
+  that frees one must too: the record holds the object.
+- Escape stops a message the CPU keyer is sending whatever `ActiveMode` has become.
+- Pinned by `uTestCPUKeyerTwoRadios.Test_547_*`; `Test_547_OrdinaryPTTIsAsBefore` is the
+  half that passed before the change as well.
+
 Autosend characters after the first (`ActiveCWKeyer.SendChar`) and PTT raised
 directly through `tPTTVIACATForRadio` (WSJT-X, the TCI server, `TXON`) are NOT
 hooked; the radio's own TX report (trigger 2) covers them.

@@ -36,6 +36,12 @@ type
       procedure Test_TheMessagePrefixReachesTheOtherRadio;
       procedure Test_TwoKindsOfKeyerRefuseTheOtherRadio;
       procedure Test_TheCellAndTheTraceNameTheKeyedRadio;
+      procedure Test_547_ThePTTLineIsDroppedWhateverChangedMeanwhile;
+      procedure Test_547_EscapeDropsItAfterAModeChange;
+      procedure Test_547_ACATTransmitIsUndoneWhateverChangedMeanwhile;
+      procedure Test_547_VoicePTTIsDroppedOnTheRadioItWasRaisedOn;
+      procedure Test_547_OrdinaryPTTIsAsBefore;
+      procedure Test_547_TheKeyLineIsReleasedAsItWasPressed;
    public
       procedure RunAllTests; override;
    end;
@@ -63,6 +69,8 @@ uses
    uCrashLog,           (* InstallCrashLog -- the main thread on record *)
    uCWKeyerBase,
    uCWKeyerCPU,
+   uFactoryRadioBase,   (* TFactoryRadioBase *)
+   uRadioElecraftK4,    (* TK4Radio -- the recording radio's base *)
    uMainForm,           (* MainElement *)
    uPortAddress,
    uSerialPort,
@@ -143,6 +151,15 @@ type
       destructor Destroy; override;
       function WaitForEnd: boolean;
       function WaitForKeyDown(aRadio: integer): boolean;
+   end;
+
+   (* A radio that writes down its CAT transmit and receive commands. *)
+   TRecordingCAT = class(TK4Radio)
+   public
+      Sent: string;
+      procedure Transmit; override;
+      procedure Receive; override;
+      procedure StopCW; override;
    end;
 
 const
@@ -252,6 +269,21 @@ end;
 procedure TEdgePort.SetRTS(aOn: Boolean);
 begin
    FLog.Note(FRadio, LINE_RTS, aOn);
+end;
+
+procedure TRecordingCAT.Transmit;
+begin
+   Sent := Sent + 'TX ';
+end;
+
+procedure TRecordingCAT.Receive;
+begin
+   Sent := Sent + 'RX ';
+end;
+
+procedure TRecordingCAT.StopCW;
+begin
+   Sent := Sent + 'STOPCW ';
 end;
 
 (* ------------------------------------------------------------ the fixture - *)
@@ -937,6 +969,388 @@ begin
    end;
 end;
 
+(* ISSUE 547: PTT WENT UP ON THE KEYER'S LINE, AND SOMETHING CHANGED BEFORE IT
+  WAS TO COME DOWN. PTTOff chose how to drop it from the settings and the mode
+  of that moment, so the line stayed on. One radio is enough. *)
+procedure TCPUKeyerTwoRadiosTests.Test_547_ThePTTLineIsDroppedWhateverChangedMeanwhile;
+var
+   fx: TTwoPorts;
+   rec: TRecordingCAT;
+   savedFactory: TFactoryRadioBase;
+
+   procedure Start(const aWhat: string);
+   begin
+      ActiveMode := CW;
+      Settings.Ptt.Enable := True;
+      Settings.Ptt.ViaCommands := True;
+      Radio1.CWByCAT := False;
+      Radio1.tFactoryObject := rec;
+      Radio1.tr4w_keyer_rts_state := RtsDtr_PTT;
+      rec.Sent := '';
+      fx.Log.Clear;
+      KeyerCPU.SendString('EE', 0);
+      CheckTrue(fx.WaitForKeyDown(1), aWhat + ': radio 1 is being keyed');
+      CheckTrue(fx.Log.LineIsOn(1, LINE_RTS), aWhat + ': with PTT up on its line');
+   end;
+
+   procedure Ended(const aWhat: string);
+   begin
+      CheckTrue(fx.WaitForEnd, aWhat + ': the message ended');
+      CheckFalse(fx.Log.LineIsOn(1, LINE_RTS), aWhat + ': the PTT LINE IS DOWN');
+      CheckFalse(fx.Log.LineIsOn(1, LINE_DTR), aWhat + ': the key is up');
+      CheckTrue(Radio1.tPTTStatus = PTT_OFF, aWhat + ': and TR4W says so');
+      CheckEquals(0, Pos('TX', rec.Sent), aWhat + ': no CAT TX was sent');
+   end;
+
+begin
+   BeginTest('Test_547_ThePTTLineIsDroppedWhateverChangedMeanwhile');
+   fx := TTwoPorts.Create;
+   savedFactory := Radio1.tFactoryObject;
+   rec := TRecordingCAT.Create;
+   try
+      Start('mode');
+      ActiveMode := Phone;
+      Ended('the radio reports USB');
+      CheckEquals('', rec.Sent, 'and no RX, for no TX was sent');
+
+      Settings.Ptt.ViaCommands := False;
+      Start('via commands');
+      Settings.Ptt.ViaCommands := False;
+      Ended('PTT VIA COMMANDS switched off');
+
+      Start('via commands and mode');
+      Settings.Ptt.ViaCommands := False;
+      ActiveMode := Phone;
+      Settings.Ptt.ViaCommands := True;
+      Ended('USB, and PTT VIA COMMANDS switched off and on');
+
+      Start('ptt enable');
+      Settings.Ptt.Enable := False;
+      Ended('PTT ENABLE switched off');
+
+      Start('cw by cat');
+      Radio1.CWByCAT := True;
+      Ended('the radio''s CW changed to CAT');
+
+      Start('disconnected');
+      Radio1.tFactoryObject := nil;
+      ActiveMode := Phone;
+      Ended('the radio is gone');
+
+      Start('line setting');
+      Radio1.tr4w_keyer_rts_state := RtsDtr_OFF;
+      Ended('RTS is no longer the PTT line');
+
+      Start('CW off');
+      ActiveMode := Phone;
+      SetCWState(False, False);        (* CW off, or Alt-K *)
+      CheckFalse(fx.Log.LineIsOn(1, LINE_RTS), 'CW switched off: PTT is down at once');
+      Ended('CW switched off');
+      CWEnabled := True;
+   finally
+      Radio1.tFactoryObject := savedFactory;
+      Radio1.CWByCAT := False;
+      fx.Free;
+      rec.Free;
+   end;
+end;
+
+procedure TCPUKeyerTwoRadiosTests.Test_547_EscapeDropsItAfterAModeChange;
+var
+   fx: TTwoPorts;
+   rec: TRecordingCAT;
+   savedFactory: TFactoryRadioBase;
+begin
+   BeginTest('Test_547_EscapeDropsItAfterAModeChange');
+   fx := TTwoPorts.Create;
+   savedFactory := Radio1.tFactoryObject;
+   rec := TRecordingCAT.Create;
+   try
+      Radio1.tFactoryObject := rec;
+      Settings.Ptt.ViaCommands := True;
+      fx.Log.Clear;
+      KeyerCPU.SendString('0000000000', 0);
+      CheckTrue(fx.WaitForKeyDown(1), 'radio 1 is being keyed');
+      ActiveMode := Phone;
+      Escape_proc;
+      CheckFalse(fx.Log.LineIsOn(1, LINE_RTS), 'Escape drops the PTT line at once');
+      CheckTrue(fx.WaitForEnd, 'and the CW thread ended');
+      CheckFalse(fx.Log.AnyOn(1), 'both lines are down');
+
+      (* A second PTT off does no harm. *)
+      ActiveMode := CW;
+      fx.Log.Clear;
+      PTTOff;
+      PTTOff;
+      CheckEquals('', fx.Log.Text, 'twice more moves no line');
+   finally
+      Radio1.tFactoryObject := savedFactory;
+      fx.Free;
+      rec.Free;
+   end;
+end;
+
+(* THE OTHER WAY ROUND: PTT WENT UP BY A CAT COMMAND, as a voice message does. *)
+procedure TCPUKeyerTwoRadiosTests.Test_547_ACATTransmitIsUndoneWhateverChangedMeanwhile;
+var
+   fx: TTwoPorts;
+   rec: TRecordingCAT;
+   savedFactory: TFactoryRadioBase;
+   savedNoPoll: boolean;
+
+   procedure Start(const aWhat: string);
+   begin
+      ActiveMode := Phone;
+      Settings.Ptt.Enable := True;
+      Settings.Ptt.ViaCommands := True;
+      Settings.Ptt.NoPollDuring := False;
+      Radio1.CWByCAT := False;
+      Radio1.CATPTTKeyed := False;
+      rec.Sent := '';
+      fx.Log.Clear;
+      PTTOn;
+      CheckEquals('TX ', rec.Sent, aWhat + ': PTT up by CAT');
+      CheckEquals('', fx.Log.Text, aWhat + ': and no line moved');
+   end;
+
+   procedure Ended(const aWhat: string);
+   begin
+      PTTOff;
+      CheckTrue(Pos('RX ', rec.Sent) > 0, aWhat + ': THE RADIO IS PUT BACK TO RECEIVE: ' + rec.Sent);
+      CheckTrue(Radio1.tPTTStatus = PTT_OFF, aWhat + ': and TR4W says so');
+      CheckEquals('', fx.Log.Text, aWhat + ': no line moved');
+      CheckFalse(Radio1.CATPTTKeyed, aWhat + ': nothing is outstanding');
+   end;
+
+begin
+   BeginTest('Test_547_ACATTransmitIsUndoneWhateverChangedMeanwhile');
+   fx := TTwoPorts.Create;
+   savedFactory := Radio1.tFactoryObject;
+   savedNoPoll := Settings.Ptt.NoPollDuring;
+   rec := TRecordingCAT.Create;
+   try
+      Radio1.tFactoryObject := rec;
+      Start('mode');
+      ActiveMode := CW;
+      Ended('the mode became CW');
+      Start('via commands');
+      Settings.Ptt.ViaCommands := False;
+      Ended('PTT VIA COMMANDS switched off');
+      Start('ptt enable');
+      Settings.Ptt.Enable := False;
+      Ended('PTT ENABLE switched off');
+      Start('no poll');
+      Settings.Ptt.NoPollDuring := True;
+      Ended('NO POLL DURING PTT switched on');
+      (* No setting changes at all here: voice on a radio whose CW goes by CAT.
+        Ending its CW is what PTTOff did, and that puts no radio in receive on
+        a radio whose abort has no RX in it. *)
+      Start('cw by cat');
+      Radio1.CWByCAT := True;
+      Ended('a radio whose CW goes by CAT');
+   finally
+      Settings.Ptt.NoPollDuring := savedNoPoll;
+      Radio1.tFactoryObject := savedFactory;
+      Radio1.CWByCAT := False;
+      fx.Free;
+      rec.Free;
+   end;
+end;
+
+procedure TCPUKeyerTwoRadiosTests.Test_547_VoicePTTIsDroppedOnTheRadioItWasRaisedOn;
+var
+   fx: TTwoPorts;
+   rec: TRecordingCAT;
+   savedFactory: TFactoryRadioBase;
+
+   procedure MakeActive(aSlot: integer);
+   begin
+      if aSlot = 2 then
+         begin
+         ActiveRadioPtr := @Radio2;
+         InactiveRadioPtr := @Radio1;
+         ActiveRadio := RadioTwo;
+         InactiveRadio := RadioOne;
+         end
+      else
+         begin
+         ActiveRadioPtr := @Radio1;
+         InactiveRadioPtr := @Radio2;
+         ActiveRadio := RadioOne;
+         InactiveRadio := RadioTwo;
+         end;
+   end;
+
+begin
+   BeginTest('Test_547_VoicePTTIsDroppedOnTheRadioItWasRaisedOn');
+   fx := TTwoPorts.Create;
+   savedFactory := Radio1.tFactoryObject;
+   rec := TRecordingCAT.Create;
+   try
+      (* A voice message on radio 1's PTT line, and Alt-R before it ends. *)
+      ActiveMode := Phone;
+      fx.Log.Clear;
+      PTTOn;
+      CheckTrue(fx.Log.LineIsOn(1, LINE_RTS), 'PTT is up on radio 1''s line');
+      MakeActive(2);
+      PTTOff;
+      CheckFalse(fx.Log.LineIsOn(1, LINE_RTS), 'swapped: radio 1''s line is down');
+      CheckTrue(Radio1.tPTTStatus = PTT_OFF, 'and TR4W says so');
+      CheckFalse(fx.Log.EverOn(2), 'radio 2 was never keyed');
+
+      (* The same, with a CW message on radio 2 in between: its end drops
+        both, and never leaves radio 1 on. *)
+      MakeActive(1);
+      PTTOn;
+      MakeActive(2);
+      ActiveMode := CW;
+      KeyerCPU.SendString('E', 0);
+      CheckTrue(fx.WaitForEnd, 'the CW message on radio 2 ended');
+      CheckFalse(fx.Log.AnyOn(1) or fx.Log.AnyOn(2), 'every line is down on both');
+
+      (* And a CW message being keyed on radio 1 keeps its PTT when something
+        else on radio 2 ends. *)
+      MakeActive(1);
+      KeyerCPU.SendString('TT', 0);
+      CheckTrue(fx.WaitForKeyDown(1), 'radio 1 is being keyed');
+      MakeActive(2);
+      PTTOff;
+      CheckTrue(fx.Log.LineIsOn(1, LINE_RTS), 'its PTT stays up until its end');
+      CheckTrue(fx.WaitForEnd, 'ended');
+      CheckFalse(fx.Log.AnyOn(1), 'and is down then');
+
+      (* TXON, or WSJT-X, on radio 1 by CAT; then Alt-R; then TXOFF. *)
+      ActiveMode := Phone;
+      MakeActive(1);
+      Radio1.tFactoryObject := rec;
+      Settings.Ptt.ViaCommands := True;
+      CheckTrue(tPTTVIACAT(True), 'TX sent to radio 1');
+      MakeActive(2);
+      tPTTVIACAT(False);
+      CheckEquals('TX RX ', rec.Sent, 'radio 1 is put back to receive');
+      CheckFalse(Radio1.CATPTTKeyed, 'and nothing is outstanding there');
+   finally
+      Radio1.tFactoryObject := savedFactory;
+      fx.Free;
+      rec.Free;
+   end;
+end;
+
+(* THE PIN: same lines, same CAT commands. This half passes before the change
+  too. *)
+procedure TCPUKeyerTwoRadiosTests.Test_547_OrdinaryPTTIsAsBefore;
+var
+   fx: TTwoPorts;
+   rec: TRecordingCAT;
+   savedFactory: TFactoryRadioBase;
+   started: QWord;
+begin
+   BeginTest('Test_547_OrdinaryPTTIsAsBefore');
+   fx := TTwoPorts.Create;
+   savedFactory := Radio1.tFactoryObject;
+   rec := TRecordingCAT.Create;
+   try
+      Radio1.tFactoryObject := rec;
+
+      Settings.Ptt.ViaCommands := True;
+      fx.Log.Clear;
+      KeyerCPU.SendString('E', 0);
+      CheckTrue(fx.WaitForEnd, 'ended');
+      CheckEquals('R1.RTS+ R1.DTR+ R1.DTR- R1.RTS- ', fx.Log.Text, 'CW: the line');
+      CheckEquals('', rec.Sent, 'CW: no CAT command');
+
+      ActiveMode := Phone;
+      fx.Log.Clear;
+      PTTOn;
+      CheckTrue(Radio1.tPTTStatus = PTT_ON, 'voice: transmitting');
+      PTTOff;
+      CheckEquals('TX RX ', rec.Sent, 'voice with PTT VIA COMMANDS: one TX, one RX');
+      CheckEquals('', fx.Log.Text, 'and no line');
+      PTTOff;
+      CheckEquals('TX RX RX ', rec.Sent, 'a PTT off with nothing up sends RX, as it did');
+
+      Settings.Ptt.ViaCommands := False;
+      Settings.Ptt.TurnOnDelay := 60;
+      rec.Sent := '';
+      started := GetTickCount64;
+      PTTOn;
+      CheckTrue(GetTickCount64 - started >= 45, 'the turn-on delay is kept');
+      started := GetTickCount64;
+      PTTOff;
+      CheckTrue(GetTickCount64 - started < 45, 'and there is none at the end');
+      CheckEquals('R1.RTS+ R1.RTS- ', fx.Log.Text, 'voice without it: the line');
+      CheckEquals('', rec.Sent, 'and no CAT command');
+
+      Settings.Ptt.Enable := False;
+      fx.Log.Clear;
+      PTTOn;
+      PTTOff;
+      CheckEquals('', fx.Log.Text, 'PTT ENABLE off: nothing');
+
+      (* ONE CONSEQUENCE OF WHO RAISED IT: a transmission another program began
+        through TR4W is not ended by PTTOff on the other radio. *)
+      Settings.Ptt.Enable := True;
+      Settings.Ptt.ViaCommands := True;
+      rec.Sent := '';
+      CheckTrue(tPTTVIACATForRadio(@Radio1, True), 'a TCI client keys radio 1');
+      ActiveRadioPtr := @Radio2;
+      InactiveRadioPtr := @Radio1;
+      ActiveRadio := RadioTwo;
+      InactiveRadio := RadioOne;
+      ActiveMode := CW;
+      KeyerCPU.SendString('E', 0);
+      CheckTrue(fx.WaitForEnd, 'CW on radio 2 ended');
+      CheckEquals('TX ', rec.Sent, 'radio 1 goes on transmitting');
+      tPTTVIACATForRadio(@Radio1, False);
+   finally
+      Radio1.tFactoryObject := savedFactory;
+      fx.Free;
+      rec.Free;
+   end;
+end;
+
+(* THE SAME FOR THE KEY LINE: up on the line, the port and the sense it went
+  down with. *)
+procedure TCPUKeyerTwoRadiosTests.Test_547_TheKeyLineIsReleasedAsItWasPressed;
+var
+   fx: TTwoPorts;
+
+   procedure Start(const aWhat: string);
+   begin
+      Radio1.tr4w_keyer_DTR_state := RtsDtr_CW;
+      Radio1.tKeyerPortName := 'TESTPORT1';
+      Radio1.tKeyerPort := Serial1;
+      Radio1SerialInvert := False;
+      fx.Log.Clear;
+      KeyerCPU.SendString('T', 0);
+      CheckTrue(fx.WaitForKeyDown(1), aWhat + ': radio 1 is being keyed');
+   end;
+
+begin
+   BeginTest('Test_547_TheKeyLineIsReleasedAsItWasPressed');
+   fx := TTwoPorts.Create;
+   try
+      Start('line');
+      Radio1.tr4w_keyer_DTR_state := RtsDtr_OFF;
+      CheckTrue(fx.WaitForEnd, 'ended');
+      CheckFalse(fx.Log.AnyOn(1), 'DTR is no longer the CW line: the key is up');
+      Start('port setting');
+      Radio1.tKeyerPortName := '';
+      Radio1.tKeyerPort := NoPort;
+      CheckTrue(fx.WaitForEnd, 'ended');
+      CheckFalse(fx.Log.AnyOn(1), 'the port setting was cleared: both lines are down');
+      Start('invert');
+      Radio1SerialInvert := True;
+      CheckTrue(fx.WaitForEnd, 'ended');
+      (* After that the line rests as the new setting asks. *)
+      CheckEquals(1, Pos('R1.RTS+ R1.DTR+ R1.DTR- ', fx.Log.Text),
+                  'the invert flag changed: the key went up in the old sense: ' + fx.Log.Text);
+      CheckFalse(fx.Log.LineIsOn(1, LINE_RTS), 'and PTT is down');
+   finally
+      fx.Free;
+   end;
+end;
+
 procedure TCPUKeyerTwoRadiosTests.RunAllTests;
 begin
    Test_AMessageForTheInactiveRadioKeysThatRadioOnly;
@@ -952,6 +1366,12 @@ begin
    Test_TheMessagePrefixReachesTheOtherRadio;
    Test_TwoKindsOfKeyerRefuseTheOtherRadio;
    Test_TheCellAndTheTraceNameTheKeyedRadio;
+   Test_547_ThePTTLineIsDroppedWhateverChangedMeanwhile;
+   Test_547_EscapeDropsItAfterAModeChange;
+   Test_547_ACATTransmitIsUndoneWhateverChangedMeanwhile;
+   Test_547_VoicePTTIsDroppedOnTheRadioItWasRaisedOn;
+   Test_547_OrdinaryPTTIsAsBefore;
+   Test_547_TheKeyLineIsReleasedAsItWasPressed;
 end;
 
 end.

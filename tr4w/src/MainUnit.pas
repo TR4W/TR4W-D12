@@ -1991,6 +1991,9 @@ begin
     next report puts it back -- to Phone, with the CW still going out. *)
   if ((ActiveMode = CW) and CWStillBeingSent) or
     (KeyersSwapped and CWStillBeingSent)      or
+    (* A message on a keyer port whose radio has left CW since it began (issue
+      547): it is still being keyed, so Escape stops it. *)
+    KeyerCPU.StillBeingSent                   or
     ((ActiveMode in [Phone, FM]) and (DVPOn = True)) then
      begin
      if tAutoSendMode then
@@ -13406,6 +13409,57 @@ end;
   RECORDER), where they arrived through the ordinary migration. A rename helper
   for the ini has nothing left to rename. *)
 
+(* WHO RAISED PTT, AND ON WHICH RADIO (issue 547). PTTOff chose how to drop it
+  from the settings, the mode and the active radio OF THAT MOMENT. With any of
+  them changed since PTTOn, what had raised it stayed on: the keyer's PTT line
+  after the radio's mode left CW with PTT VIA COMMANDS on, or a CAT TX after
+  that option was switched off.
+
+  PTTOn records it: the line in LogRadio (DrivePTTLine), the CAT TX in the
+  radio's PTTHeldByCAT, the WinKeyer here. PTTOff does what it always did and
+  then undoes whatever is still recorded, on the active radio and on the other
+  one if PTTOn was for it. With nothing changed there is nothing left, so the
+  lines and the commands are the same ones as before. *)
+var
+  GPTTHeldByWinKeyer: boolean = False;
+
+(* Undo what is still up on aRadio. *)
+procedure UndoHeldPTT(const aRadio: RadioPtr);
+var
+  undone: boolean;
+begin
+  if aRadio = nil then
+     begin
+     Exit;
+     end;
+  undone := False;
+  if aRadio^.PTTHeldLine <> cklNone then
+     begin
+     undone := DrivePTTLine(aRadio, False);
+     end;
+  if aRadio^.PTTHeldByCAT then
+     begin
+     aRadio^.PTTHeldByCAT := False;
+     if aRadio^.CATPTTKeyed then
+        begin
+        tPTTVIACATForRadio(aRadio, False);
+        undone := True;
+        end;
+     end;
+  if not undone then
+     begin
+     Exit;
+     end;
+  logger.Info('[PTT] %s: what PTT on had raised was dropped after a change of settings, mode or radio',
+              [string(aRadio^.RadioName)]);
+  aRadio^.tPTTStatus := PTT_OFF;
+  if aRadio = ActiveRadioPtr then
+     begin
+     PTTStatusChanged;
+     end;
+  NoteTransmitEnded(aRadio);
+end;
+
 procedure PTTOn;
 label
   DrawPTTLabel;
@@ -13423,12 +13477,17 @@ begin
      end;
 
   begin
+    ActiveRadioPtr.PTTRaisedHere := True;
     if wkTurnPTT(True) then
        begin
+       GPTTHeldByWinKeyer := True;
        goto DrawPTTLabel;
        end;
-    if tPTTVIACAT(True) then
+    (* nil is the active radio, as in tPTTVIACAT, whose own memory is for TXON
+      and WSJT-X. *)
+    if tPTTVIACATForRadio(nil, True) then
        begin
+       ActiveRadioPtr.PTTHeldByCAT := True;
        goto DrawPTTLabel;
        end;
     TempPortInterface := tGetPortType(ActiveRadioPtr.KeyerPortKind);
@@ -13463,7 +13522,7 @@ begin
   end;
 end;
 
-procedure PTTOff;
+procedure PTTOffByPresentState;
 label
   DrawPTTLabel;
 var
@@ -13485,11 +13544,17 @@ begin
      end;
   if wkTurnPTT(False) then
      begin
+     GPTTHeldByWinKeyer := False;
      goto DrawPTTLabel;
      end;
-  if tPTTVIACAT(False) then
+  (* NO RX FOR A PTT THAT IS UP ON THE LINE: no TX was sent for it. It went out
+    where the mode had left CW since, and then the line was not dropped. *)
+  if (ActiveRadioPtr.PTTHeldLine = cklNone) or ActiveRadioPtr.CATPTTKeyed then
      begin
-     goto DrawPTTLabel;
+     if tPTTVIACATForRadio(nil, False) then
+        begin
+        goto DrawPTTLabel;
+        end;
      end;
   TempPortInterface := tGetPortType(ActiveRadioPtr.KeyerPortKind);
   if TempPortInterface <> NoInterface then
@@ -13510,6 +13575,39 @@ begin
      NoteTransmitEnded(ActiveRadioPtr);
 
      end;
+end;
+
+procedure PTTOff;
+var
+  radio: RadioPtr;
+  other: RadioPtr;
+begin
+  radio := ActiveRadioPtr;
+  other := @Radio1;
+  if radio = @Radio1 then
+     begin
+     other := @Radio2;
+     end;
+  try
+     PTTOffByPresentState;
+  finally
+     if GPTTHeldByWinKeyer then
+        begin
+        GPTTHeldByWinKeyer := False;
+        wkTurnPTT(False);
+        end;
+     UndoHeldPTT(radio);
+     radio^.PTTRaisedHere := False;
+     (* THE OTHER RADIO, WHEN PTT WENT UP THERE BEFORE A RADIO SWAP -- but not
+       under a CW message still being keyed on it: that one drops its own as it
+       ends (PTTOffFor). *)
+     if other^.PTTRaisedHere and
+        not (ThreadStarted(CWThreadID) and (CPUKeyerRadio = other)) then
+        begin
+        UndoHeldPTT(other);
+        other^.PTTRaisedHere := False;
+        end;
+  end;
 end;
 
 procedure PTTOnFor(const aRadio: RadioPtr);
@@ -13541,15 +13639,23 @@ begin
   (* ASKED AGAIN, because the CW thread runs this and the main thread may swap
     the radios inside PTTOff, which reads ActiveRadioPtr as it goes. Releasing
     a line twice does no harm; missing it leaves a transmitter on. *)
-  if (aRadio = nil) or (aRadio = ActiveRadioPtr) or (not Settings.Ptt.Enable) then
+  if (aRadio = nil) or (aRadio = ActiveRadioPtr) then
      begin
      Exit;
      end;
+  (* PTT ENABLE off means that nothing is raised, not that what is up stays. *)
+  if (not Settings.Ptt.Enable) and (aRadio^.PTTHeldLine = cklNone) and
+     (not aRadio^.PTTHeldByCAT) then
+     begin
+     Exit;
+     end;
+  DrivePTTLine(aRadio, False);
   if aRadio^.CATPTTKeyed then
      begin
      tPTTVIACATForRadio(aRadio, False);
      end;
-  DrivePTTLine(aRadio, False);
+  aRadio^.PTTHeldByCAT := False;
+  aRadio^.PTTRaisedHere := False;
   aRadio^.tPTTStatus := PTT_OFF;
   NoteTransmitEnded(aRadio);
 end;

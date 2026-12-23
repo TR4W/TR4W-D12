@@ -857,13 +857,18 @@ begin
      end;
 end;
 
+(* THE KEY GOES UP ON THE LINE, THE PORT AND THE SENSE IT WENT DOWN WITH
+  (issue 547): LogRadio keeps them from the key-down. *)
 procedure DriveCWLine(const aRadio: RadioPtr; const aKeyDown: boolean);
 begin
-  if (aRadio = nil) or (aRadio^.KeyerPortKind <> pkSerial) then
+  if aKeyDown then
      begin
-     Exit;
+     KeyCWLine(aRadio, RadioKeyingIsInverted(aRadio));
+     end
+  else
+     begin
+     ReleaseCWLine(aRadio, RadioKeyingIsInverted(aRadio));
      end;
-  DriveCWLineLevel(aRadio, aKeyDown xor RadioKeyingIsInverted(aRadio));
 end;
 
 (* THE RADIO THE CW THREAD KEYS. The active one only when no message has ever
@@ -2209,6 +2214,9 @@ begin
     both name the right thing. *)
   (* EVERY PORT IN THE TABLE.  The loop this replaces ran Serial1..Serial20
     over a 64-port array, so a keyer on COM21 or above was never closed. *)
+  (* PTT may be up for a voice message, which is no run of the CPU keyer. *)
+  ReleaseHeldLinesOn(Radio1.PTTHeldPort);
+  ReleaseHeldLinesOn(Radio2.PTTHeldPort);
   if CPUKeyer.SerialPortObject <> nil then
      begin
      CPUKeyer.SerialPortObject.FreeAll;
@@ -3438,6 +3446,7 @@ begin
      begin
      Exit;
      end;
+  ReleaseHeldLinesOn(port);
   if Radio1.tKeyerSerialPort = port then
      begin
      Radio1.tKeyerSerialPort := nil;

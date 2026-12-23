@@ -11,6 +11,17 @@ Tested with stand-in radios only. Two real radios, two radio mode on, both in CW
 - [ ] **Two radio mode off**: the key sends nothing on either radio, a CW message going out goes on, and the notice is readable to its end on the status line. Start Auto-CQ on such a key: it does not start.
 - [ ] **An old message** with `<01>` in Alt-P: it now shows `{INACTIVE}`. List of commands offers INACTIVE and INACTIVE_SWAP, and no `<05>`.
 
+## Added 2026-12-23 -- PTT IS DROPPED BY WHAT RAISED IT (issue 547; cw-keying). NEVER RUN ON A RADIO
+
+**The transmitter on a dummy load, low power, and a hand on its power switch.** One radio, keyer port with DTR = CW and RTS = PTT, PTT ENABLE and PTT VIA COMMANDS both on.
+
+- [ ] **The mode changes during a message.** Start a long CW message and turn the radio to USB by hand while it is sent. When the message ends the radio goes back to receive, and stays there. Before, RTS stayed on. The log has `[PTT] ... was dropped after a change` only if something was left to drop. (Some radios refuse a mode change while transmitting; then switch PTT VIA COMMANDS or PTT ENABLE instead.)
+- [ ] **The same, and Escape** in the middle: CW and PTT stop at once.
+- [ ] **CW switched off (Alt-K) and Reset Radio Ports** in the middle of a message: back to receive.
+- [ ] **A voice message with PTT VIA COMMANDS**: transmits, and is back in receive at its end. Again with PTT VIA COMMANDS switched off while it plays. **Again on a radio whose CW output is CAT, an Icom above all**: it is expected to have stayed in transmit before this change.
+- [ ] **Ordinary use is as before**: F1 in CW, a voice message, Ctrl-PTT on and off, WSJT-X transmit and receive, TXON and TXOFF. No click or flash of transmit that was not there.
+- [ ] **Two radios**: a voice message on radio 1, Alt-R while it plays: radio 1 is back in receive at its end. The same with TXON, Alt-R, TXOFF.
+
 ## Added 2026-12-23 -- TWO RADIOS BY DTR: A MESSAGE FOR THE INACTIVE RADIO (issue 546; cw-keying). NEVER RUN ON A RADIO
 
 **Both transmitters on dummy loads, low power, before anything else.** Radio 1 and radio 2 each with its own keyer port, DTR = CW and RTS = PTT, two radio mode on, no WinKeyer. Know how to switch each radio off by hand.
