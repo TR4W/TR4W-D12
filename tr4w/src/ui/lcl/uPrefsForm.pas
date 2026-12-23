@@ -4719,6 +4719,13 @@ begin
       end;
 end;
 
+(* The same order on every platform. TStringList.Sort asks the system's language
+  rules, which on Linux pass over a space: OP MODE came after OPERATOR there. *)
+function ByName(aList: TStringList; aFirst, aSecond: integer): integer;
+begin
+   Result := CompareText(aList[aFirst], aList[aSecond]);
+end;
+
 function TPrefsForm.BuildColorsSection: integer;
 var
    box: TPanel;
@@ -4844,7 +4851,7 @@ begin
       FColorElements.Add(LclText(FUNCTION_KEY_COLOR_NAMES[g]));
       end;
    (* ONE LIST, IN ORDER (NY4I, 2026-12-23): the function keys stood after WSJTX. *)
-   FColorElements.Sort;
+   FColorElements.CustomSort(ByName);
 
    ShowInDarkSample(CanDrawDark);
 
