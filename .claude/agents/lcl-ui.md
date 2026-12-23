@@ -1491,6 +1491,8 @@ Every other agent — each owns a window. `i18n` on any caption.
   `CreateMainWindow` are lost until the next change of mode. On a dark Linux
   `RestoreToolWindows` gives them again; elsewhere it is as it always was, an
   operator's own CALL color included (not looked at on Windows or macOS).
+- **The Colors page is full there**: Preferences has a fixed width and gtk's font is wider,
+  so with the longest color names In Dark is cut (31 of 180 pixels left). Not solved.
 - **A picture of Linux in the dark**: Xvfb, a gtkrc with `bg`, `fg`, `base` and `text`
   under `class "GtkWidget"`, `GTK2_RC_FILES` pointing at it, `HOME` and `--settings` in
   a folder of its own, and the program copied into `tr4w/target`. There is no window

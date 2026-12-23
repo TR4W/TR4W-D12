@@ -7,9 +7,9 @@ Photographed on a virtual display with a dark theme written for it. Not seen on 
 - [ ] **Linux Mint, a dark theme** (System Settings > Themes, for example Mint-Y-Dark), then start TR4W: main window, log grid, radio windows, function keys, DX cluster, band map with spots. No black text on gray, no white boxes. `tr4w.log` says "TR4W starts with its dark colors".
 - [ ] **A light theme**, start again: exactly as before.
 - [ ] **Entry fields**: the call and exchange boxes are the same dark gray from the start as after Escape and a change between CQ and S&P; in S&P the exchange box is dark green. The text cursor can be seen in them.
-- [ ] **Preferences > Colors**: "In Dark (macOS/Linux)" after Sample, on both kinds of theme. Sample looks light on a dark desktop too.
+- [ ] **Preferences > Colors**: "In Dark (macOS/Linux)" after Sample, on both kinds of theme. Sample looks light on a dark desktop too. With a long color name such as LIGHT MAGENTA in Text or Background, the second sample is partly cut there until a column is dragged narrower. Is that acceptable?
 - [ ] **A color of your own** on a dark desktop: it is kept, and the text on it reads.
-- [ ] **Switch the theme while TR4W runs**: buttons and menus turn at once, TR4W's own colors at the next start. Is that good enough?
+- [ ] **Switch the theme while TR4W runs**: buttons and menus are expected to turn at once, TR4W's own colors at the next start (read from the code, not tried). Is that good enough?
 - [ ] **Raspberry Pi desktop, dark**: the same look.
 
 ## Added 2026-12-23 -- THE OPEN LOG KEEPS ITS EXCHANGE (issue 535; settings-config)

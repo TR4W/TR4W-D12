@@ -1408,7 +1408,11 @@ begin
    PendingColumnWidths.Clear;
    form := TForm.CreateNew(nil);
    try
-      form.ClientWidth := 674;
+      (* As wide as the page. Linux's font is wider, and there the longest color
+        name in both columns pushes In Dark off the page's edge (measured
+        2026-12-23, 180 pixels wanted and 31 left): the fill is judged with
+        room for it. *)
+      form.ClientWidth := {$IFDEF LINUX}900{$ELSE}674{$ENDIF};
       form.ClientHeight := 300;
       grid := TStringGrid.Create(form);
       grid.Parent := form;
