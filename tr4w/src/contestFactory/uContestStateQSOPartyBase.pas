@@ -182,7 +182,8 @@ type
 
       NEVER WITH THE NUMBER-AND-LOCATION FORMAT: its engine parser puts the
       call's country in QTHString whatever a DX station sent, so there is
-      nothing left to check. Such a party calls DXStationSentDXOrPrefix.
+      nothing left to check. Such a party calls DXStationSentDXOrNothing or
+      DXStationSentDXOrPrefix, whichever its sponsor and NY4I's ruling allow.
       uTestDXStationExchange walks the registry for it. *)
    TDXExchangeRule = (dxrNotChecked, dxrPrefix, dxrPrefixOrDX);
 
@@ -405,13 +406,16 @@ type
          when there is none. For a format whose parser does not keep it. *)
       class function TypedLocationWord(const aText: string): string;
 
-      (* DID A DX STATION SEND DX, A COUNTRY PREFIX OR NOTHING? -- a HELPER a
-         party with the number-and-location format CALLS (California, Virginia;
-         NY4I, 2026-12-23, issue 481): "I would accept DX or a prefix. And note
-         if they are missing and it is DX, then we take the implied DX (just
-         like we do in field day for example)". The Field Days' own mechanism
-         decides DX and nothing (ValidateDXQTHAllowing). The caller has asked
-         IsDXStation. *)
+      (* DID A DX STATION SEND DX, OR NOTHING, WHICH MEANS DX? -- a HELPER a
+         party with the number-and-location format CALLS where its sponsor takes
+         no prefix (Virginia). NY4I, 2026-12-23, issue 481: "if they are missing
+         and it is DX, then we take the implied DX (just like we do in field day
+         for example)" -- the Field Days' own mechanism, ValidateDXQTHAllowing.
+         The caller has asked IsDXStation. *)
+      function DXStationSentDXOrNothing(const aText: string): boolean;
+
+      (* THE SAME, OR A COUNTRY PREFIX -- for a party where he takes one too
+         (California: "I would accept DX or a prefix"). *)
       function DXStationSentDXOrPrefix(const aText: string;
                                        const aSession: TReceivedExchangeSession;
                                        const aExch: ContestExchange): boolean;
@@ -892,15 +896,21 @@ begin
    Result := UpperCase(Trim(Result));
 end;
 
+function TContestStateQSOPartyBase.DXStationSentDXOrNothing(const aText: string): boolean;
+var
+   resolved: string;
+   unusedMessage: string;
+begin
+   Result := ValidateDXQTHAllowing(TypedLocationWord(aText), '', resolved, unusedMessage);
+end;
+
 function TContestStateQSOPartyBase.DXStationSentDXOrPrefix(const aText: string;
    const aSession: TReceivedExchangeSession; const aExch: ContestExchange): boolean;
 var
    word: string;
-   resolved: string;
-   unusedMessage: string;
 begin
    word := TypedLocationWord(aText);
-   Result := ValidateDXQTHAllowing(word, '', resolved, unusedMessage) or
+   Result := DXStationSentDXOrNothing(aText)                              or
              (word = CountryIDAsSent(string(aExch.QTH.CountryID)))    or
              IsDXCountryPrefix(aSession, word);
 end;

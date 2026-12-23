@@ -875,7 +875,8 @@ The five exchange statements must agree. These sets are in use:
   in `CQExchangeDefault`, and `aMessages.WriteRSTLocation(MessageLocation(
   Station))` where the class writes the default set and `EntrantSendsPrefix`.
   NEVER with the number-and-location format: its parser discards a DX
-  station's word. Call `DXStationSentDXOrPrefix` instead, as California does.
+  station's word. Call `DXStationSentDXOrPrefix` instead, as California does, or
+  `DXStationSentDXOrNothing` where the sponsor takes no prefix, as Virginia does.
   Do not write
   `aCtx.HisQTH` for a DX station (it is empty: a blank column) or
   `CabrilloReceivedRSTDomesticQTHOrDXQTH` (it writes over what was typed).

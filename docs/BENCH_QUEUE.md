@@ -6,6 +6,7 @@
 - [ ] **The macro in the list**: Alt-P, List of commands: `MY_DXCC_PREFIX` is there, and choosing it puts `{MY_DXCC_PREFIX}` in the message.
 - [ ] **We are in the state**: a Texas station works DL1ABC. Erase the prefilled `DL`, type `599 DX`, Enter: the log shows `DL`. `599 F` is logged as `F`; `599 ZZZ` is refused and says what a DX station sends.
 - [ ] **California, in state**: `123 DX`, `123 DL` and `123` from DL1ABC are all taken; `123 ZZZ` is refused.
+- [ ] **Virginia, in state**: `12 DX` and `12` from DL1ABC are taken; `12 DL` is refused.
 
 ## Added 2026-12-23 -- STEREO PIN AT START-UP ON A YCCC BOX (issue 487; cw-keying)
 

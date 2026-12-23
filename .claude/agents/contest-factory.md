@@ -656,8 +656,9 @@ the target shape, the M-step migration order and the open questions.
   (`uctydat.ctyCountryOfPrefix`), never a shape test; nil means none is known
   -- but none of the USA's or Canada's. **A DX rule never goes with
   `ParseQSONumberDomesticOrDXQTH`**, which puts the call's country in
-  `QTHString` whatever was typed: California and Virginia call
-  `DXStationSentDXOrPrefix` on the typed text. A country id is sent through ONE
+  `QTHString` whatever was typed: on the typed text California calls
+  `DXStationSentDXOrPrefix` and Virginia `DXStationSentDXOrNothing` (its sponsor
+  takes DX only: `12 DL` stays refused, NY4I 2026-12-16 and 2026-12-23). A country id is sent through ONE
   routine, `uCallSignRoutines.CountryIDAsSent` (no tail, no '*'). A DX
   entrant's default message is `MessageLocation` / `WriteRSTLocation`. All of
   it: `uTestDXStationExchange`. Eleven parties still give a DX entrant a serial

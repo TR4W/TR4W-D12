@@ -51,7 +51,7 @@ type
       procedure Test_CountryPartiesKeepDXAsLogged;
       procedure Test_AnImportedDXIsTakenAndExportsThePrefix;
       procedure Test_CaliforniaInState;
-      procedure Test_VirginiaInStateTakesTheSame;
+      procedure Test_VirginiaInStateTakesDXOrNothing;
       procedure Test_ADXEntrantsMessagesSendThePrefix;
       procedure Test_TheMacroKeysTheOwnPrefix;
       procedure Test_MinnesotaLocationIsDX;
@@ -230,7 +230,8 @@ end;
 (* THE ENGINE'S NUMBER-AND-LOCATION PARSER REPLACES WHAT A DX STATION SENT WITH
    THE CALL'S COUNTRY (LOGSTUFF.ProcessQSONumberAndDomesticOrDXQTHExchange), so
    a DX rule would judge a word nobody typed: it could never fail. A party that
-   needs both calls DXStationSentDXOrPrefix, as California and Virginia do. *)
+   needs both reads the typed text: California calls DXStationSentDXOrPrefix,
+   Virginia DXStationSentDXOrNothing. *)
 procedure TDXStationExchangeTests.Test_NoDXRuleWithAFormatThatDropsTheWord;
 const
    DROPS_THE_WORD = 'ParseQSONumberDomesticOrDXQTH';
@@ -274,7 +275,7 @@ begin
                Inc(dropping);
                CheckEquals(Ord(dxrNotChecked), Ord(RuleOf(party)),
                            id + ' states a DX rule and runs ' + DROPS_THE_WORD +
-                           ', which discards the word it would check: call DXStationSentDXOrPrefix');
+                           ', which discards the word it would check: read the typed text, as California does');
                end;
          finally
             party.Free;
@@ -530,14 +531,23 @@ begin
    end;
 end;
 
-(* 'QTH (... State, Province or "DX" for others)' (VA-QSO-PARTY-Rules.txt:113):
-   the log says DX; at entry a prefix or nothing is taken as DX too. *)
-procedure TDXStationExchangeTests.Test_VirginiaInStateTakesTheSame;
+(* 'QTH (... State, Province or "DX" for others)' (2027_VAQP_Rules.md:55): DX, or
+   nothing, which means DX. A prefix is refused, as any other word is: NY4I,
+   2026-12-16, and 2026-12-23, "we follow what the sponsor wants". *)
+procedure TDXStationExchangeTests.Test_VirginiaInStateTakesDXOrNothing;
 var
    engine: TQSOPartyEngine;
    h: TContestHandle;
    rx: ContestExchange;
    accepted: boolean;
+
+   procedure Refused(const aCall, aTyped: string);
+   begin
+      engine.Enter(aCall, aTyped, Band20, CW, eCW, accepted, rx);
+      CheckFalse(accepted, aTyped + ' from ' + aCall + ' is refused');
+      CheckEquals(SExchangeImproperVAQPLocation, string(ExchangeErrorMessage),
+                  aTyped + ': in Virginia''s words');
+   end;
 
    procedure Taken(const aCall, aTyped: string);
    begin
@@ -547,17 +557,16 @@ var
    end;
 
 begin
-   BeginTest('Test_VirginiaInStateTakesTheSame');
+   BeginTest('Test_VirginiaInStateTakesDXOrNothing');
    h := PartyHandle('VAQP');
    engine := TQSOPartyEngine.Create(h);
    try
       engine.Activate(True);
       Taken('DL1AAA', '12 DX');
-      Taken('DL2BBB', '12 DL');
       Taken('DL3CCC', '12');
-      engine.Enter('DL4DDD', '12 ZZZ', Band20, CW, eCW, accepted, rx);
-      CheckFalse(accepted, 'a word that is neither is refused');
-      CheckEquals(SExchangeImproperVAQPLocation, string(ExchangeErrorMessage), 'in Virginia''s words');
+      Refused('DL2BBB', '12 DL');
+      Refused('DL5EEE', '12 F');
+      Refused('DL4DDD', '12 ZZZ');
       engine.Enter('W1AW', '12', Band20, CW, eCW, accepted, rx);
       CheckFalse(accepted, 'a US station''s missing location is not implied');
    finally
@@ -810,7 +819,7 @@ begin
    Test_CountryPartiesKeepDXAsLogged;
    Test_AnImportedDXIsTakenAndExportsThePrefix;
    Test_CaliforniaInState;
-   Test_VirginiaInStateTakesTheSame;
+   Test_VirginiaInStateTakesDXOrNothing;
    Test_ADXEntrantsMessagesSendThePrefix;
    Test_TheMacroKeysTheOwnPrefix;
    Test_MinnesotaLocationIsDX;

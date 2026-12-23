@@ -185,7 +185,7 @@ How to read the table:
 | Tennessee | "DXCC entity" (27-28) | `dxrPrefixOrDX` | RST or DX (307) / RST file (311) | Yes; rules do not say prefix or DX |
 | Texas | "primary prefix assigned to their country" (25) | `dxrPrefix` | RST or DX (302) / RST file (306) | Yes |
 | Vermont | Signal report only; the software lists the prefix (53-55) | `dxrPrefix` | RST or DX (664) | Yes |
-| Virginia | "DX" (55) | None; own check | Number or DX (424) | Yes: DX, a prefix or nothing |
+| Virginia | "DX" (55) | None; own check | Number or DX (424) | Yes: DX or nothing; a prefix is refused |
 | Washington (Salmon Run) | "DXCC entity prefix" (38) | `dxrPrefix` | RST or DX (398) / RST file (402) | Yes |
 | West Virginia | "DXCC country" (82) | `dxrPrefixOrDX` | RST or DX (250) | Yes; rules do not say prefix or DX |
 | Wisconsin | "Country" (131); the sponsor's Cabrillo page shows DX | `dxrPrefixOrDX` | RST or DX (314) / RST file (318) | Yes |
@@ -210,7 +210,8 @@ the sponsor wants."
    says DX is acceptable in the log, and Wisconsin's Cabrillo page shows it.)
 3. **In both groups any country's prefix is taken as typed.** CTY.DAT decides what a prefix is. A prefix of the USA or
    Canada is not one a DX station sends. A word that is no prefix and no location the party knows is refused.
-4. **California and Virginia, in state:** DX, a prefix or nothing. The log line says DX for all three.
+4. **California, in state:** DX, a prefix or nothing. **Virginia, in state:** DX or nothing; a prefix is refused, as the
+   sponsor's text and NY4I's 2026-12-16 ruling say. The log line says DX for all of them.
 5. **Minnesota's Cabrillo** says DX for a DX station, sent and received. **Virginia's** says DX for a DX entrant with no
    MY STATE, and so does its ADIF.
 6. **When we are the DX station:** the default messages of group 1 hold `{MY_DXCC_PREFIX}`, which keys the station's own
@@ -229,7 +230,7 @@ the sponsor wants."
 **None**, and `uTestDXStationExchange` keeps it so. For a DX call,
 `ProcessQSONumberAndDomesticOrDXQTHExchange` reads the number and then sets the received location to the call's country,
 whatever was typed (`tr4w/src/trdos/logstuff.pas`). Only California (in state) and Virginia run that format. Neither states a
-DX rule: they read the typed word themselves (`DXStationSentDXOrPrefix`). The engine was left alone. The test fails if a
+DX rule: they read the typed word themselves (`DXStationSentDXOrPrefix`, `DXStationSentDXOrNothing`). The engine was left alone. The test fails if a
 party states a DX rule and runs that format.
 
 ## The three new rules against our classes

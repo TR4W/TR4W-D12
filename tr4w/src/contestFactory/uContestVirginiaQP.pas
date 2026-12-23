@@ -263,8 +263,8 @@ end;
    a Virginia county or city (va_cty.dom), a US state other than Virginia, a
    Canadian province -- each a key of the in-state table va.dom, which
    includes all three -- or the word DX. Anything else, Virginia itself and
-   an empty QTH included, is refused with SExchangeImproperVAQPLocation after
-   the party's own parse. AN ENTRANT ELSEWHERE is unchanged: the party base
+   a W/VE station's empty QTH included, is refused with
+   SExchangeImproperVAQPLocation after the party's own parse. AN ENTRANT ELSEWHERE is unchanged: the party base
    already takes a Virginia county or city only (HostAreaRuleCredits against
    the county file), in Virginia's words (HostAreaRefusalText).
 
@@ -276,11 +276,12 @@ end;
    DX station. The record is left as the parser made it: the country id is
    what the DX multiplier and the received column (DX) are built from.
 
-   A DX STATION MAY ALSO SEND ITS PREFIX, OR NOTHING, which means DX (NY4I,
-   2026-12-23, issue 481; '12 DL' and '12' were refused before): the log line
-   says DX for all three. Every other location is still judged by the record's
-   QTHString, so a DX call typed with a state ('12 NC') is refused -- its
-   QTHString is the country id, which va.dom does not know -- and a rover
+   A DX STATION'S MISSING LOCATION MEANS DX (NY4I, 2026-12-23, issue 481; '12'
+   was refused before). A PREFIX IS STILL REFUSED: the sponsor's exchange is
+   'State, Province or "DX"' (2027_VAQP_Rules.md:55) and NY4I follows the
+   sponsor here. Every other location is judged by the record's QTHString, so
+   a DX call typed with a prefix ('12 DL') or a state ('12 NC') is refused --
+   its QTHString is the country id, which va.dom does not know -- and a rover
    whose county came from its call is still judged by that county. *)
 function TContestVirginiaQP.ParseReceivedExchange(const aText: string;
                                                   const aSession: TReceivedExchangeSession;
@@ -302,7 +303,7 @@ begin
       Exit;
       end;
    if IsDXStation(string(aExch.Callsign), aExch.QTH.CountryID) and
-      DXStationSentDXOrPrefix(aText, aSession, aExch)          then
+      DXStationSentDXOrNothing(aText)                          then
       begin
       Exit;
       end;
