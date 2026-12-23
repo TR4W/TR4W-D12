@@ -842,6 +842,7 @@ uses
    uSearchMatch         in '..\..\src\uSearchMatch.pas',
    uSearchBox           in '..\..\src\ui\lcl\uSearchBox.pas',
    uTestSearchBox       in 'uTestSearchBox.pas',
+   uMacScrollGuard,       (* InstallMacScrollGuard, below *)
    uTestMacAppearance   in 'uTestMacAppearance.pas',
    uParkHint            in '..\..\src\ui\lcl\uParkHint.pas',
    uListOrder           in '..\..\src\uListOrder.pas',
@@ -1436,6 +1437,10 @@ begin
      exception reaches the try/except around RunAllSuites below and the run
      ends with the exit code 1 and a named crash. *)
    Application.CaptureExceptions := False;
+
+   (* As the program installs it (uLCLCoexist): suites build and free forms
+     without turning the message loop, which is exactly what sets it off. *)
+   InstallMacScrollGuard;
 
    (* AND AN EXCEPTION IN AN EVENT HANDLER IS WRITTEN, NOT SHOWN (issue 311).
      The setting above does not reach those: the LCL catches them itself and

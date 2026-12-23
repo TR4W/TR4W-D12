@@ -1604,3 +1604,18 @@ Every other agent — each owns a window. `i18n` on any caption.
 - **The saved-layout check is portable now** (2026-12-19): `MainUnit.EnsureRectOnScreen` / `RectIsOnScreen` (the start-up relocation of a window whose monitor is gone, a separate path from `FitFormToWorkArea`) ask `MainUnit.NearestWorkArea`, which is `Screen.MonitorFromRect(R, mdNearest).WorkareaRect`. The user32 imports and their off-Windows "cannot validate" stubs are deleted, so on Linux and macOS a saved window on an absent monitor is relocated for the first time. Not run on screen off Windows yet (BENCH_QUEUE).
 - **A relocated window is "moved by the operator" only when it is not at `RelocState.PlacedRect`** (2026-12-19, the layout flip-flop). The decision is ONE pure function, `uWindowSnap.RelocatedWindowSaveRect` (with `BoundsMatch`, moved there), used by `FindAndSaveRectOfAllWindows` and `RevalidateOpenWindowsOnScreen`. Comparing the live rect with the SAVED one alternated every call (the saved rect becomes `OrigRect` on the first save), so the 5 s autosave rewrote `tr4w.json` every tick. Untouched, the file keeps `OrigRect`; a reopen in the same session opens at `PlacedRect` (`OpenTR4WWindow`). Every TR4W placement of a relocated form re-stamps `PlacedRect` from the form's bounds (`NoteRelocatedPlacement`: after the show, after a Revalidate rescue, after the main window's show), or a Constraints growth or `FitFormToWorkArea` would read as a move. Pinned in `uTestWindowSnap`; not seen on screen yet (BENCH_QUEUE).
 - **Open:** a reused modal whose `Position` is already `poDesigned` is not re-centred on later opens, so it must call the helper from its own `OnShow`. `TfrmBandPlan.RestoreSavedBounds` duplicates `TryRestoreFormBounds`. gtk2 and cocoa: the `ClientOrigin` frame reading is unproven there.
+
+## macOS: a form freed before the message loop turns (`uMacScrollGuard`, 2026-12-23)
+
+- Lazarus 4.8's Cocoa widget set keeps a bare pointer to the last scrolling
+  control whose range changed and adjusts it at the next turn of the loop
+  (`TASyncLCLControlAdjustSizer`). A form freed first is an access violation in
+  whatever runs then; the trace shows address 0 under `lclSyncCheck`. Only where
+  scroll bars are always shown.
+- `InstallMacScrollGuard` gives it a stand-in whenever a form goes. The program
+  and the unit tests install it. A scroll box or frame freed while its form lives
+  is NOT covered.
+- **Never photograph a window that is off the screen in a test** (`GetFormImage`):
+  Cocoa aborts the process and gtk2 gives another picture. Measure instead.
+- A crashed unit test prints its stack now; on macOS turn it into names with
+  `atos -o <exe> -l <load address>`, the load address from the RunSuite line.

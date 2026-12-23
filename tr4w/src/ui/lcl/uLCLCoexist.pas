@@ -171,6 +171,7 @@ implementation
 
 
 uses
+   uMacScrollGuard,   (* a Lazarus defect on macOS; does nothing elsewhere *)
    (* Interfaces FIRST, and it is not optional.  It is what links the
      widgetset, which supplies every WSRegisterXxx symbol the LCL's controls
      reference.  Without it the link fails with a wall of
@@ -252,6 +253,7 @@ begin
    {$ENDIF}
    Application.Initialize;
    gInitialised := True;
+   InstallMacScrollGuard;
 
    (* Before ANY form, the already-running warning included: no main window
      is showing yet, so the Application window carries the button. *)

@@ -230,6 +230,7 @@ procedure RunSuite(Suite: TTestCase; Quiet: Boolean);
 var
    RunningTest : string;
    WasQuiet    : Boolean;
+   i           : integer;
 begin
    WasQuiet := GQuiet;
    GQuiet   := Quiet;
@@ -247,6 +248,14 @@ begin
                WriteLn('CRASHED: ', Suite.Name, ': ', RunningTest, ' raised ',
                   E.ClassName, ': ', E.Message);
                WriteLn('  The tests after it in this suite did not run.');
+               (* WHERE. With no line information in the binary these are bare
+                  addresses; the address of RunSuite gives the load offset. *)
+               WriteLn('  at ', BackTraceStrFunc(ExceptAddr));
+               for i := 0 to ExceptFrameCount - 1 do
+                  begin
+                  WriteLn('     ', BackTraceStrFunc(ExceptFrames[i]));
+                  end;
+               WriteLn('  RunSuite is at $', HexStr(PtrUInt(@RunSuite), 16));
                end;
             (* The raising test never reached its own TearDown. It is run here,
                and an exception from it is dropped: the crash is already

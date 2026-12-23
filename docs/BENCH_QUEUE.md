@@ -1,5 +1,9 @@
 # Bench queue — what is waiting for a real run
 
+## Added 2026-12-23 -- macOS: CLOSING A WINDOW STRAIGHT AFTER IT OPENS (lcl-ui)
+
+- [ ] **On a Mac with scroll bars always shown** (System Settings > Appearance): open and close Preferences, New Contest, Log Search and the radio editor quickly, a few times each. EXPECT no error box and no exit. The cause was found and fixed with the unit tests only.
+
 ## Added 2026-12-23 -- SETTINGS THAT NOW APPLY AT SAVE (issue 487; settings-config, integrations)
 
 - [ ] **WSJT-X port**: WSJT-X running and its box green. Change the Broadcast port in Preferences and Save, then the UDP port in WSJT-X: the box goes red at Save and green again at WSJT-X's next heartbeat, with no restart. Decodes and logged QSOs arrive.

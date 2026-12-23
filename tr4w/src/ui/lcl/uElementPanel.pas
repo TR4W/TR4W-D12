@@ -125,6 +125,9 @@ type
         style word; what a sunken element LOOKS like is this class's business,
         and on one platform it is drawn differently. See ApplyBevel. *)
       procedure SetSunken(const aSunken: boolean);
+      (* Where a caption that is not centered is written: the panel less the room
+        at the side it is aligned to (issue 522). *)
+      function CaptionArea: TRect;
       (* THE HEIGHT THE CAPTION WOULD LIKE TO BE, which is not always the
         height it gets. FitCaption always measures from here, so a panel that
         shrank for a long value returns to the common size when a short one
@@ -522,6 +525,24 @@ end;
   beside the multiplier bands touched the first band (issue 522). TCustomPanel
   has no inset of its own for one side, so this is its Paint with one. A
   centered caption is the LCL's. *)
+function TElementPanel.CaptionArea: TRect;
+begin
+   Result := ClientRect;
+   if BevelOuter <> bvNone then
+      begin
+      Result.Inflate(-BevelWidth, -BevelWidth);
+      end;
+   (* From the panel's edge, so a frame is part of the room. *)
+   if Alignment = taRightJustify then
+      begin
+      Result.Right := ClientWidth - CAPTION_ROOM;
+      end
+   else
+      begin
+      Result.Left := CAPTION_ROOM;
+      end;
+end;
+
 procedure TElementPanel.Paint;
 var
    area: TRect;
@@ -546,15 +567,7 @@ begin
          Canvas.Frame3D(area, BevelColor, BevelColor, BevelWidth);
          end;
       end;
-   (* From the panel's edge, so a frame is part of the room. *)
-   if Alignment = taRightJustify then
-      begin
-      area.Right := ClientWidth - CAPTION_ROOM;
-      end
-   else
-      begin
-      area.Left := CAPTION_ROOM;
-      end;
+   area := CaptionArea;
 
    style := Canvas.TextStyle;
    style.Alignment  := Alignment;
