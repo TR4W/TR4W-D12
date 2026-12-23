@@ -44,6 +44,7 @@ uses
    System.UITypes,
    Controls,
    StdCtrls,
+   uSearchBox,  (* TSearchBox -- the drop-downs the tag helpers fill *)
    ComCtrls,   // TTreeView / TTreeNode -- see TNavNode below
    Forms,      // TCustomForm -- see ShowModalOverWin32Parent
    Graphics,   // TFont -- TextWidthInFont, WidestText, EffectiveFontHeight
@@ -176,7 +177,7 @@ const
    // What the tab strip itself takes out of the control's height.
    TABSTRIP   = 36;
 
-procedure AddComboItem(const aCombo: TComboBox; const aText, aTag: string);
+procedure AddComboItem(const aCombo: TSearchBox; const aText, aTag: string);
 
 { The same tag mechanism for a TListBox.  uPrefsForm keeps five of them --
   radios, keyers, clusters, rotators and UDP destinations -- and each row
@@ -495,16 +496,16 @@ procedure ClearListItems(const aList: TListBox);
 // its own Objects[] slot (issue 216), so a raw aCombo.Clear cannot hand out a
 // stale tag -- but it leaves the tags owned by the combo until the next clear
 // through here. See the implementation.
-procedure ClearComboItems(const aCombo: TComboBox);
+procedure ClearComboItems(const aCombo: TSearchBox);
 function  SelectedListTag(const aList: TListBox): string;
 procedure SetListItemText(const aList: TListBox; const aIndex: integer;
                           const aText: string);
-procedure SelectByTag(const aCombo: TComboBox; const aTag: string);
+procedure SelectByTag(const aCombo: TSearchBox; const aTag: string);
 // Is this tag already in the list?  Lets a caller add a fallback entry for a
 // stored value that no longer matches anything on offer, rather than silently
 // dropping the operator's setting.
-function HasTag(const aCombo: TComboBox; const aTag: string): boolean;
-function SelectedTag(const aCombo: TComboBox): string;
+function HasTag(const aCombo: TSearchBox; const aTag: string): boolean;
+function SelectedTag(const aCombo: TSearchBox): string;
 
 (* REFILL A TAGGED CONTROL IN A GIVEN ORDER AND KEEP THE CHOSEN ITEM (NY4I,
   2026-12-14: Preferences' radios and profiles are shown sorted). aOrder holds
@@ -518,7 +519,7 @@ procedure FillTaggedListInOrder(const aList: TListBox;
                                 const aOrder: array of integer;
                                 const aKeepTag: string;
                                 const aFallbackRow: integer);
-procedure FillTaggedComboInOrder(const aCombo: TComboBox;
+procedure FillTaggedComboInOrder(const aCombo: TSearchBox;
                                  const aTexts, aTags: array of string;
                                  const aOrder: array of integer;
                                  const aKeepTag: string);
@@ -564,23 +565,14 @@ type
    end;
 
 function ComNameToPortValue(const aComName: string): string;
-procedure FillSerialPortCombo(const aCombo: TComboBox;
+procedure FillSerialPortCombo(const aCombo: TSearchBox;
                               const aEnumerator: TComPortEnumerator);
-(* THE OPEN LIST AS WIDE AS ITS WIDEST ITEM, whatever the closed box is. Call it
-  after the items change. It is measured again each time the list opens (issue
-  521): a list filled in a constructor was measured before the form was scaled
-  or put in another window, in a font that need not be the one it is drawn in.
-  A combo with an OnDropDown of its own is measured here only. ItemWidth is the LCL's least drop-down width; win32
-  and gtk2 honor it. Cocoa does not for this kind of combo, so there the box
-  itself has to be wide enough. *)
-procedure FitDropDownToItems(const aCombo: TComboBox);
-
 (* SELECT A STORED PORT IN A COMBO FILLED BY FillSerialPortCombo, ADDING IT
   WHEN IT IS NOT LISTED rather than dropping to NONE.  One routine for every
   port editor -- radio CAT, radio keyer, WinKeyer, rotator -- because each
   copy of this had been written separately and one had already been the
   "opening the editor cleared my port" defect.  See the body. *)
-procedure SelectStoredPort(const aCombo: TComboBox; const aStored: string);
+procedure SelectStoredPort(const aCombo: TSearchBox; const aStored: string);
 function IsIcomRadio(const aRegistryId: string): boolean;
 // The role each serial control line performs, spelled EXACTLY as
 // tr4w_RTSDTRTypeSA does (logradio.pas:100).  The vocabulary is reproduced here
@@ -593,12 +585,12 @@ function IsIcomRadio(const aRegistryId: string): boolean;
 // This is why the keyer port needs TWO controls rather than a DTR/RTS choice:
 // each line is assigned a JOB, so one can key CW while the other drives PTT --
 // which is what the original TR4W radio dialog offered.
-procedure FillRTSDTRCombo(const aCombo: TComboBox; const aSelected: string);
+procedure FillRTSDTRCombo(const aCombo: TSearchBox; const aSelected: string);
 // Stop bits for a keying port: 1 or 2, plus a '(default)' entry that stores 0.
 // Zero means "not stated", so the apply layer leaves the registry/model default
 // in force rather than the dialog silently pinning a value the operator never
 // chose -- the same convention BaudRate and ReceiverAddress already use.
-procedure FillStopBitsCombo(const aCombo: TComboBox; const aSelected: integer);
+procedure FillStopBitsCombo(const aCombo: TSearchBox; const aSelected: integer);
 
 
 { A FORM MAY NOT BE SHRUNK PAST ITS OWN CONTENT.
@@ -1286,6 +1278,9 @@ end;
   could not be selected), a Delete, an Insert, Sorted, design-time items.  A
   check squared them up and logged an Error after the fact.
 
+  A DROP-DOWN'S TAG IS IN ITS OWN ROWS TOO, as TSearchBox's value (issue 519).
+  What follows is TListBox's.
+
   NOW EACH ROW CARRIES A TItemTag IN ITS OWN Objects[] SLOT, so the control
   holds its data and a desync is unrepresentable: whatever moves, sorts, deletes
   or clears a row moves, sorts, deletes or clears its tag with it, on every
@@ -1378,9 +1373,10 @@ begin
       end;
 end;
 
-procedure AddComboItem(const aCombo: TComboBox; const aText, aTag: string);
+procedure AddComboItem(const aCombo: TSearchBox; const aText, aTag: string);
 begin
-   AddTaggedRow(aCombo, aCombo.Items, aText, aTag);
+   (* The LCL's text is UTF-8. *)
+   aCombo.AddItem(UTF8Encode(aText), aTag);
 end;
 
 (* Preferences' own question, lifted here (2026-12-04) when the editors
@@ -1496,6 +1492,15 @@ var
             end;
          (* Not walked further: the grid's cell editor is its child, and
            was read above as the cell it edits. *)
+         Exit;
+         end;
+
+      if aControl is TSearchBox then
+         begin
+         (* The choice, not a search being typed in it, and not walked: its edit
+           is its own part. *)
+         Add(AnsiString(IntToStr(TSearchBox(aControl).ItemIndex)) + '|' +
+             TSearchBox(aControl).Text);
          Exit;
          end;
 
@@ -1644,13 +1649,10 @@ begin
    ClearTaggedRows(aList, aList.Items);
 end;
 
-(* Since issue 216 a raw TComboBox.Clear can no longer hand out a stale tag --
-  the tags go with the rows -- but it leaves the cleared rows' TItemTags owned
-  by the combo until the next ClearComboItems.  So everything that empties a
-  tagged combo still comes through here. *)
-procedure ClearComboItems(const aCombo: TComboBox);
+
+procedure ClearComboItems(const aCombo: TSearchBox);
 begin
-   ClearTaggedRows(aCombo, aCombo.Items);
+   aCombo.ClearItems;
 end;
 
 function SelectedListTag(const aList: TListBox): string;
@@ -1671,11 +1673,11 @@ begin
 end;
 
 // Select the item whose tag matches, or the first item when it is absent.
-procedure SelectByTag(const aCombo: TComboBox; const aTag: string);
+procedure SelectByTag(const aCombo: TSearchBox; const aTag: string);
 var
    row: integer;
 begin
-   row := RowOfTag(aCombo.Items, aTag);
+   row := aCombo.IndexOfValue(aTag);
    if (row < 0) and (aCombo.Items.Count > 0) then
       begin
       row := 0;
@@ -1686,9 +1688,9 @@ begin
       end;
 end;
 
-function HasTag(const aCombo: TComboBox; const aTag: string): boolean;
+function HasTag(const aCombo: TSearchBox; const aTag: string): boolean;
 begin
-   Result := RowOfTag(aCombo.Items, aTag) >= 0;
+   Result := aCombo.IndexOfValue(aTag) >= 0;
 end;
 
 procedure FillTaggedListInOrder(const aList: TListBox;
@@ -1733,7 +1735,7 @@ begin
       end;
 end;
 
-procedure FillTaggedComboInOrder(const aCombo: TComboBox;
+procedure FillTaggedComboInOrder(const aCombo: TSearchBox;
                                  const aTexts, aTags: array of string;
                                  const aOrder: array of integer;
                                  const aKeepTag: string);
@@ -1753,9 +1755,9 @@ begin
    SelectByTag(aCombo, aKeepTag);
 end;
 
-function SelectedTag(const aCombo: TComboBox): string;
+function SelectedTag(const aCombo: TSearchBox): string;
 begin
-   Result := TagOfRow(aCombo.Items, aCombo.ItemIndex);
+   Result := aCombo.Value;
 end;
 
 
@@ -1879,36 +1881,7 @@ end;
   dropping them silently turns "TR4W cannot address my port yet" into "TR4W
   cannot see my adapter", and only one of those is true.  It is also the rule
   ComPortEnumerator's own header lays down (note 1). *)
-type
-   (* OnDropDown is an event and needs an object; this one holds nothing. *)
-   TDropDownFitter = class
-      procedure Refit(Sender: TObject);
-   end;
-
-var
-   GDropDownFitter: TDropDownFitter = nil;
-
-procedure TDropDownFitter.Refit(Sender: TObject);
-begin
-   (* The LCL sends the width to the list right after this event. *)
-   FitDropDownToItems(TComboBox(Sender));
-end;
-
-procedure FitDropDownToItems(const aCombo: TComboBox);
-begin
-   aCombo.ItemWidth := WidestText(aCombo.Font, aCombo.Items) +
-                       aCombo.Scale96ToFont(DROPDOWN_CHROME_96);
-   if not Assigned(aCombo.OnDropDown) then
-      begin
-      if GDropDownFitter = nil then
-         begin
-         GDropDownFitter := TDropDownFitter.Create;
-         end;
-      aCombo.OnDropDown := GDropDownFitter.Refit;
-      end;
-end;
-
-procedure FillSerialPortCombo(const aCombo: TComboBox;
+procedure FillSerialPortCombo(const aCombo: TSearchBox;
                               const aEnumerator: TComPortEnumerator);
 var
    i: integer;
@@ -1942,7 +1915,6 @@ begin
                       PORT_NONE);
          end;
       end;
-   FitDropDownToItems(aCombo);
 end;
 
 (* SELECT THE PORT THIS DEVICE IS ACTUALLY CONFIGURED FOR, whatever spelling
@@ -1974,7 +1946,7 @@ end;
   to, can leave it alone, and OK writes back the same value. That is the same
   principle as the greyed unsupported ports FillSerialPortCombo already adds:
   show it, mark it, do not silently drop it. *)
-procedure SelectStoredPort(const aCombo: TComboBox; const aStored: string);
+procedure SelectStoredPort(const aCombo: TSearchBox; const aStored: string);
 var
    wanted: string;
 begin
@@ -1990,8 +1962,7 @@ begin
    if not HasTag(aCombo, wanted) then
       begin
       AddComboItem(aCombo, wanted + '  ' + TC_PREFS_PORT_NOT_PRESENT, wanted);
-      FitDropDownToItems(aCombo);
-      end;
+         end;
 
    SelectByTag(aCombo, wanted);
 end;
@@ -2027,7 +1998,7 @@ begin
       end;
 end;
 
-procedure FillStopBitsCombo(const aCombo: TComboBox; const aSelected: integer);
+procedure FillStopBitsCombo(const aCombo: TSearchBox; const aSelected: integer);
 begin
    ClearComboItems(aCombo);
    AddComboItem(aCombo, TC_PREFS_NONE, '0');
@@ -2036,7 +2007,7 @@ begin
    SelectByTag(aCombo, IntToStr(aSelected));
 end;
 
-procedure FillRTSDTRCombo(const aCombo: TComboBox; const aSelected: string);
+procedure FillRTSDTRCombo(const aCombo: TSearchBox; const aSelected: string);
 const
    RTSDTRROLES: array[0..4] of string = ('NONE', 'OFF', 'ON', 'CW', 'PTT');
 var
@@ -3056,6 +3027,5 @@ finalization
      torn down. *)
    FreeAndNil(GPendingColumnWidths);
    FreeAndNil(gNavNodeFactory);
-   FreeAndNil(GDropDownFitter);
 
 end.

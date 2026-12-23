@@ -43,6 +43,7 @@ type
 implementation
 
 uses
+   uSearchBox,
    Classes, SysUtils, Forms, Controls, ExtCtrls,
    uExternalLoggerConfig, uExternalLoggerRegistry, uExternalLoggersForm,
    uWRLExternalLogger, uClubLogExternalLogger, uPasswordReveal,
@@ -134,7 +135,7 @@ var
    form: TExternalLoggersForm;
    d: TExternalLoggerDefinition;
    key: TEdit;
-   combo: TComboBox;
+   combo: TSearchBox;
    refresh: TButton;
    rowParent: TWinControl;
 begin

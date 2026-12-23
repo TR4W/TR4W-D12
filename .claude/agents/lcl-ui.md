@@ -830,8 +830,25 @@ token -> width at 96 dpi. **A token is never an index or a caption** --
   as an open list closes). This is GroupedEdit's box and button plus an LCL-drawn
   grid on every platform.
 - Tab takes the highlighted row only when it was moved to or is the only match.
-- On it so far: the DX cluster Server box and the radio type. NY4I looks at those
-  before the rest.
+- **Every pick-from-a-list drop-down is one** (second stage, 2026-12-23; NY4I had
+  confirmed the first two). `Items`, `ItemIndex`, `Text`, `Clear`, `OnChange` and
+  `OnSelect` answer as a `TComboBox`'s do, so a new one is a class name in the
+  `.lfm`. Still native, on purpose: the main window's telnet boxes (`cboHost`,
+  `cboCommand`: typed text, a window that may be a few rows high), Log Search's
+  operator box (typed text filters live), `tr4wserver`, the grids' cell editors,
+  and the short fixed lists where a letter already selects (the CATEGORY rows of
+  New Contest and the Cabrillo summary, the spectrum's palette, the rotator
+  window). NY4I has not ruled on those yet.
+- **A half-typed search is never a value.** Without `FreeText`, `Text`, `ItemIndex`
+  and `Value` answer the last choice while a search is typed (`Typed` is the
+  search). A Mac button takes no focus, so Save can be pressed in the middle of
+  one. The same value chosen again raises nothing.
+- **Its keys come first**: `uEditingKeys` leaves Enter, Escape, Tab, Page Up and Down
+  to an open list and the keypad's digits to its box, or Enter logs a QSO from a
+  modeless window. A form with `KeyPreview` that closes on Escape asks
+  `SearchListIsOpen(ActiveControl)` first (Log Search does).
+- `CalculatePreferredSize` asks the edit alone. The LCL's asks the speed button too,
+  which measures on a canvas and so makes the whole form's handles before it shows.
 - A new custom class in an `.lfm` goes into `build/lintlfm` and `build/lfmload`.
 
 ## Preferences: where a setting's control goes (issue 235, 2026-11-06)
@@ -927,6 +944,10 @@ placed, or it has no control at all.
   `OnCreateNodeClass` (`TNavNode`). A `TComboBox` / `TListBox` has neither;
   its per-row slot is `Items.Objects[]`. Put a REAL object there and read it
   with `is`, never an integer cast to a pointer.
+- **Since 2026-12-23 the tagged drop-downs are `TSearchBox`es** and `AddComboItem`,
+  `SelectByTag` and the rest take one: the value is a `TSearchValue` in the row,
+  owned by the list itself, so no clear can leave one behind. What follows about
+  `TItemTag` is `TListBox`'s.
 - **`AddComboItem` / `AddListItem` put a `TItemTag` in the row's `Objects[]`**,
   owned by the control. There is no second list any more, so a raw `Clear`,
   an `Insert`/`Delete`, an `Exchange`/`Move` or `Sorted` cannot desync a tag
@@ -1374,12 +1395,8 @@ any other way out. A scrolling form must not take scroll events while its handle
 ## A serial port's name must be readable on cocoa (2026-12-21)
 
 Cocoa ignores `ItemWidth` for a `csDropDownList` combo, so the closed box itself must be wide enough for
-`/dev/cu.usbserial-...`. Elsewhere `uLCLFormHelpers.FitDropDownToItems` widens the list to its longest row; call it
-after filling a port list. **It measures again each time the list opens** (issue
-521, 2026-12-22, through `OnDropDown`): a list filled in a form's constructor was
-measured before the form was scaled or hosted elsewhere. The LCL sends the width to
-the list at `CBN_DROPDOWN`, so a missing handle at fill time costs nothing on
-Windows (measured). `ComPortEnumerator.Describe` leaves out a description the name already contains.
+`/dev/cu.usbserial-...`. That is one more reason port lists are `TSearchBox`: its list is measured each time it
+opens, is as wide as its widest row, and starts further left when the form ends first (issue 521). `ComPortEnumerator.Describe` leaves out a description the name already contains.
 
 ## Coordinate with
 

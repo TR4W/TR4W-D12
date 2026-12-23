@@ -17,6 +17,8 @@ unit uTestUnsavedChanges;
 interface
 
 uses
+   uSearchBox,
+   uTestSearchBox,        (* TypeInSearchBox *)
    SysUtils, Classes, Controls, StdCtrls, ExtCtrls, Grids, Forms,
    uTR4WTestFramework, uLCLFormHelpers;
 
@@ -28,6 +30,7 @@ type
       procedure Test_DiscardClosesAndDiscards;
       procedure Test_SaveClosesOnlyWhenTheSaveSucceeds;
       procedure Test_SignatureIsStableAndSeesEveryKindOfInput;
+      procedure Test_ASearchIsNoChange;
       procedure Test_SignatureReadsAnOpenCellEditorOnce;
    public
       procedure RunAllTests; override;
@@ -145,6 +148,32 @@ begin
    end;
 end;
 
+procedure TUnsavedChangesTests.Test_ASearchIsNoChange;
+var
+   form: TForm;
+   box: TSearchBox;
+   clean: AnsiString;
+begin
+   BeginTest('Test_ASearchIsNoChange');
+   Application.Initialize;
+   form := TForm.CreateNew(nil);
+   try
+      box := TSearchBox.Create(form);
+      box.Parent := form;
+      box.Items.Add('one');
+      box.Items.Add('two');
+      box.ItemIndex := 0;
+      clean := ControlValuesSignature(form);
+      TypeInSearchBox(box, 'tw');
+      LeaveSearchBox(box);
+      CheckTrue(clean = ControlValuesSignature(form), 'searched and left, nothing changed');
+      box.ItemIndex := 1;
+      CheckFalse(clean = ControlValuesSignature(form), 'a choice is seen');
+   finally
+      form.Free;
+   end;
+end;
+
 procedure TUnsavedChangesTests.Test_SignatureIsStableAndSeesEveryKindOfInput;
 var
    form: TForm;
@@ -252,6 +281,7 @@ begin
    Test_DiscardClosesAndDiscards;
    Test_SaveClosesOnlyWhenTheSaveSucceeds;
    Test_SignatureIsStableAndSeesEveryKindOfInput;
+   Test_ASearchIsNoChange;
    Test_SignatureReadsAnOpenCellEditorOnce;
 end;
 

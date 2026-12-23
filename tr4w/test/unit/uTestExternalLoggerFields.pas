@@ -62,6 +62,7 @@ type
 implementation
 
 uses
+   uSearchBox,
    Classes, SysUtils, Forms, StdCtrls, uJSON, uKeychain, uAppStrings,
    uExternalLoggerConfig, uExternalLoggerRegistry, uExternalLoggersForm,
    uWRLExternalLogger, uClubLogExternalLogger,
@@ -458,7 +459,7 @@ procedure TExternalLoggerFieldsTests.Test_Editor_OldWRLDefinitionSavesUnchanged;
 var
    form: TExternalLoggersForm;
    d: TExternalLoggerDefinition;
-   combo: TComboBox;
+   combo: TSearchBox;
 begin
    InitWidgetSet;
    BeginTest('Editor: an old WRL definition (no name) opens on a placeholder and saves byte-identical');
@@ -492,7 +493,7 @@ procedure TExternalLoggerFieldsTests.Test_Editor_LoadFillsNamesAndAccountOnlyOnA
 var
    form: TExternalLoggersForm;
    d: TExternalLoggerDefinition;
-   combo: TComboBox;
+   combo: TSearchBox;
 begin
    InitWidgetSet;
    BeginTest('Editor: a load lists NAMES, keeps the saved pick, and writes the derived account only after a pick');
@@ -533,7 +534,7 @@ procedure TExternalLoggerFieldsTests.Test_Editor_AFailedLoadKeepsTheSavedChoice;
 var
    form: TExternalLoggersForm;
    d: TExternalLoggerDefinition;
-   combo: TComboBox;
+   combo: TSearchBox;
 begin
    InitWidgetSet;
    BeginTest('Editor: with no network the saved name stays selectable and the definition is unchanged');

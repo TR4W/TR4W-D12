@@ -100,7 +100,7 @@ type
       tabNetwork: TTabSheet;
       tabAdvanced: TTabSheet;
       lblPort: TLabel;
-      cbxPort: TComboBox;
+      cbxPort: TSearchBox;
       lblBaud: TLabel;
       edtBaud: TEdit;
       // The serial frame as three pickers rather than a typed '8N1'.  It is
@@ -132,9 +132,9 @@ type
       // vocabulary as the keyer port's.  A rig keyed through its CAT cable uses
       // these; one wired to a separate keying interface uses the keyer port's.
       lblCatRTS: TLabel;
-      cbxCatRTS: TComboBox;
+      cbxCatRTS: TSearchBox;
       lblCatDTR: TLabel;
-      cbxCatDTR: TComboBox;
+      cbxCatDTR: TSearchBox;
       lblIP: TLabel;
       edtIP: TEdit;
       { THE CAPTION SAYS 'IP port', THE IDENTIFIERS SAY TCP, AND THAT IS
@@ -161,19 +161,19 @@ type
       edtPassword: TEdit;
       btnDiscover: TButton;
       lblFound: TLabel;
-      cbxFound: TComboBox;
+      cbxFound: TSearchBox;
       lblKeyerPort: TLabel;
-      cbxKeyerPort: TComboBox;
+      cbxKeyerPort: TSearchBox;
       // The keyer port has TWO control lines and each is assigned a JOB
       // (NONE/OFF/ON/CW/PTT), which is how one keys CW while the other drives
       // PTT -- as the original TR4W radio dialog offered (NY4I 2026-08-07).
       // Not a DTR-or-RTS choice.
       lblKeyerRTS: TLabel;
-      cbxKeyerRTS: TComboBox;
+      cbxKeyerRTS: TSearchBox;
       lblKeyerDTR: TLabel;
-      cbxKeyerDTR: TComboBox;
+      cbxKeyerDTR: TSearchBox;
       lblKeyerStopBits: TLabel;
-      cbxKeyerStopBits: TComboBox;
+      cbxKeyerStopBits: TSearchBox;
       edtCIV: TEdit;
       edtHamLibID: TEdit;
       lblStartup: TLabel;
@@ -469,8 +469,8 @@ begin
            "the drop-down of discovered radios does not populate -- if I click
            the arrow the IPs appear, but only if I click."
 
-           They were always there. A TComboBox with ItemIndex = -1 renders its
-           closed edit area BLANK no matter how many items it holds, so a
+           They were always there. A drop-down with ItemIndex = -1 shows
+           no address no matter how many items it holds, so a
            successful two-radio discovery was indistinguishable from a failed
            one until the operator opened the list on spec.
 

@@ -44,19 +44,20 @@ interface
 
 uses
    Classes, SysUtils, Forms, Controls, StdCtrls, Graphics,
+   uSearchBox,
    uStationFactRecord,  (* TLoggedValueKey *)
    uLogRepository;      (* TLoggedValueTally *)
 
 type
    TfrmCommonValues = class(TForm)
       lblWhich: TLabel;
-      cboWhich: TComboBox;
+      cboWhich: TSearchBox;
       lblLogged: TLabel;
       lblLoggedValues: TLabel;
       lblHolding: TLabel;
-      cboHolding: TComboBox;
+      cboHolding: TSearchBox;
       lblNew: TLabel;
-      cboNew: TComboBox;
+      cboNew: TSearchBox;
       lblProblem: TLabel;
       lblNote: TLabel;
       btnChange: TButton;

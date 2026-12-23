@@ -45,13 +45,12 @@ object ExternalLoggersForm: TExternalLoggersForm
       Layout = tlCenter
       Caption = 'Provider'
     end
-    object cbProvider: TComboBox
+    object cbProvider: TSearchBox
       Left = 216
       Top = 62
       Width = 470
       Height = 28
       TabOrder = 1
-      Style = csDropDownList
       OnChange = ProviderChanged
     end
     object pnlFields: TPanel

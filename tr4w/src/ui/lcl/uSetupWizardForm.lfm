@@ -231,13 +231,11 @@ object frmSetupWizard: TfrmSetupWizard
         FocusControl = edtCountry
         TabOrder = 17
       end
-      object cbxContinent: TComboBox
+      object cbxContinent: TSearchBox
         Left = 140
         Height = 23
         Top = 242
         Width = 140
-        ItemHeight = 15
-        Style = csDropDownList
         TabOrder = 20
         OnChange = DerivedFieldChange
       end
@@ -527,12 +525,12 @@ object frmSetupWizard: TfrmSetupWizard
       Caption = 'tsCluster'
       ClientHeight = 306
       ClientWidth = 612
-      object cbxServer: TComboBox
+      object cbxServer: TSearchBox
+        FreeText = True
         Left = 160
         Height = 23
         Top = 8
         Width = 230
-        ItemHeight = 15
         TabOrder = 1
         OnExit = ServerExit
         OnSelect = ServerSelect
@@ -661,13 +659,11 @@ object frmSetupWizard: TfrmSetupWizard
       Caption = 'tsRotator'
       ClientHeight = 306
       ClientWidth = 612
-      object cbxRotatorType: TComboBox
+      object cbxRotatorType: TSearchBox
         Left = 160
         Height = 23
         Top = 8
         Width = 300
-        ItemHeight = 15
-        Style = csDropDownList
         TabOrder = 1
         OnChange = RotatorTypeChange
       end
@@ -681,13 +677,11 @@ object frmSetupWizard: TfrmSetupWizard
         FocusControl = cbxRotatorType
         TabOrder = 0
       end
-      object cbxRotatorPort: TComboBox
+      object cbxRotatorPort: TSearchBox
         Left = 160
         Height = 23
         Top = 34
         Width = 300
-        ItemHeight = 15
-        Style = csDropDownList
         TabOrder = 3
       end
       object lblRotatorPort: TInputCaption

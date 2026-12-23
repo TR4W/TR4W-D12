@@ -284,19 +284,19 @@ type
       btnRemove: TButton;
 
       grpProfile: TGroupBox;
-      cbxProfile: TComboBox;
+      cbxProfile: TSearchBox;
       btnNewProfile: TButton;
       btnRenameProfile: TButton;
       btnDeleteProfile: TButton;
       lblRadio1: TLabel;
-      cbxRadio1: TComboBox;
+      cbxRadio1: TSearchBox;
       lblCWOutput1: TLabel;
-      cbxCW1: TComboBox;
+      cbxCW1: TSearchBox;
       chkSpeedSync1: TCheckBox;
       lblRadio2: TLabel;
-      cbxRadio2: TComboBox;
+      cbxRadio2: TSearchBox;
       lblCWOutput2: TLabel;
-      cbxCW2: TComboBox;
+      cbxCW2: TSearchBox;
       chkSpeedSync2: TCheckBox;
       chkSO2R: TCheckBox;
       lblActive: TLabel;
@@ -373,7 +373,7 @@ type
         changed or made to follow the station again. *)
       btnContestValues: TButton;
       lblMyContinent: TInputCaption;
-      cbxMyContinent: TComboBox;
+      cbxMyContinent: TSearchBox;
       lblMyCall: TInputCaption;
       edtMyCall: TEdit;
       lblMyName: TInputCaption;
@@ -464,7 +464,7 @@ type
       edtLoggerAddress: TEdit;
       edtLoggerPort: TEdit;
       edtMMTTYEngine: TEdit;
-      cbxLoggerType: TComboBox;
+      cbxLoggerType: TSearchBox;
       btnBrowseMMTTY: TButton;
 
       // --- DX Cluster (Tag 3) and Band Map (Tag 20) ---------------------------
@@ -480,9 +480,8 @@ type
       (* Why the name typed is not taken (issue 514); '' while it is. *)
       lblClusterNameNote: TLabel;
       lblClusterServer: TLabel;
-      // A TComboBox, not a TComboBox: FMX's TComboBox.Text is READ-ONLY
-      // (it reflects the selection), and this field has to accept a server
-      // that is not in TRCLUSTER.DAT -- a club node, or a private one.
+      // FreeText: this field has to accept a server that is not in
+      // TRCLUSTER.DAT -- a club node, or a private one.
       cbxClusterServer: TSearchBox;
       lblClusterServerHint: TLabel;
       lblClusterLogin: TLabel;
@@ -548,7 +547,7 @@ type
       lblBackupEveryUnits: TLabel;
       lblBackupFile: TLabel;
       lblBackupHint: TLabel;
-      cbxSCPMinLetters: TComboBox;
+      cbxSCPMinLetters: TSearchBox;
       edtSCPCountry: TEdit;
       edtNetAddress: TEdit;
       edtNetPort: TEdit;
@@ -574,7 +573,7 @@ type
       // nav items are not: labels are decoration, and nav items are found by Tag.
       chkCWEnable: TCheckBox;
       chkCWSpeedFromDatabase: TCheckBox;
-      cbxCWSpeedIncrement: TComboBox;
+      cbxCWSpeedIncrement: TSearchBox;
       edtCWTone: TEdit;
       chkClusterAtStartup: TCheckBox;
       edtClusterCommand: TEdit;
@@ -598,9 +597,9 @@ type
       chkSayHiEnable: TCheckBox;
       edtSayHiCutoff: TEdit;
       chkKeypadCWMemories: TCheckBox;
-      cbxLeadingZeros: TComboBox;
+      cbxLeadingZeros: TSearchBox;
       edtLeadingZeroChar: TEdit;
-      cbxDitDah: TComboBox;
+      cbxDitDah: TSearchBox;
       edtWeight: TEdit;
       chkFarnsworth: TCheckBox;
       edtFarnsworthSpeed: TEdit;
@@ -630,9 +629,9 @@ type
       lblRotatorName: TLabel;
       edtRotatorName: TEdit;
       lblRotatorType: TLabel;
-      cbxRotatorType: TComboBox;
+      cbxRotatorType: TSearchBox;
       lblRotatorPort: TLabel;
-      cbxRotatorPort: TComboBox;
+      cbxRotatorPort: TSearchBox;
       lblRotatorBaud: TLabel;
       edtRotatorBaud: TEdit;
       lblRotatorBaudHint: TLabel;
@@ -664,7 +663,7 @@ type
       edtAntennaBeamwidth: TEdit;
       lblAntennaBeamwidthHint: TLabel;
       lblAntennaTurnedBy: TLabel;
-      cbxAntennaRotator: TComboBox;
+      cbxAntennaRotator: TSearchBox;
       lblAntennaNote: TLabel;
 
       // --- Logging (Tag = NAV_LOGGING) ---------------------------------------
@@ -673,7 +672,7 @@ type
       // (NY4I: "our logging is all over the place").
       layLogging: TPanel;
       lblLogLevel: TLabel;
-      cbxLogLevel: TComboBox;
+      cbxLogLevel: TSearchBox;
       lblLogLevelHint: TLabel;
       lblDetailLogs: TLabel;
       chkTelnetDebug: TCheckBox;
@@ -706,7 +705,7 @@ type
         captions ('Deutsch (de)') over catalogue codes -- see
         TSettingBase.ValueCaption. *)
       lblLanguage: TLabel;
-      cbxLanguage: TComboBox;
+      cbxLanguage: TSearchBox;
       lblLanguageHint: TLabel;
       layAudio: TPanel;
       lblAudioHeading: TLabel;
@@ -1208,7 +1207,7 @@ type
 
       // Station.  Save returns False when CFGCA refused any value, having told
       // the operator which -- a refused entry must not close silently.
-      procedure FillFromAllowedValues(const aCombo: TComboBox; const aCommand: string);
+      procedure FillFromAllowedValues(const aCombo: TSearchBox; const aCommand: string);
       (* The Appearance page's font summary and its two up/down boxes. *)
       procedure ShowChosenFont(const aFace: string; const aBold: boolean);
       procedure LoadSpinFromCommand(const aSpin: TSpinEdit; const aCommand: string);
@@ -1491,10 +1490,10 @@ type
 
       function  KeyerIdForOutput(const aOutput: string): string;
       function  RadioNameForId(const aId: string): string;
-      procedure FillRadioNameCombo(const aCombo: TComboBox;
+      procedure FillRadioNameCombo(const aCombo: TSearchBox;
                                    const aSelected, aUsedByOtherSlot,
                                    aOtherSlotLabel: string);
-      procedure FillCWOutputCombo(const aCombo: TComboBox;
+      procedure FillCWOutputCombo(const aCombo: TSearchBox;
                                   const aSelected, aRadioId: string);
       procedure CaptureProfileFields;
 
@@ -1503,7 +1502,7 @@ type
       // what it operates on as an argument instead of asking who called it.
       procedure EditSelectedRadio;
       procedure EditSelectedKeyer;
-      procedure SlotRadioChanged(const aThisCombo, aOtherCombo, aThisCWCombo: TComboBox);
+      procedure SlotRadioChanged(const aThisCombo, aOtherCombo, aThisCWCombo: TSearchBox);
 
       // --- UDP section --------------------------------------------------------
       procedure RefreshUDPList;
@@ -1803,7 +1802,7 @@ function LoadClusterDirectory(const aInto: TStrings): boolean;
   display name and CARRIES the registry id (AddComboItem's tag), so a row is
   read back with SelectedTag and chosen with SelectByTag -- never by index.
   Shared by Preferences' Rotators page and the setup wizard's (issue 334). *)
-procedure FillRotatorTypeCombo(const aCombo: TComboBox);
+procedure FillRotatorTypeCombo(const aCombo: TSearchBox);
 
 // Opens Preferences AT a specific setting: the section that owns aCommand is
 // selected and the control that edits it is focused, so the operator lands on
@@ -3320,7 +3319,7 @@ begin
       end;
 end;
 
-procedure TPrefsForm.FillRadioNameCombo(const aCombo: TComboBox;
+procedure TPrefsForm.FillRadioNameCombo(const aCombo: TSearchBox;
                                         const aSelected, aUsedByOtherSlot,
                                         aOtherSlotLabel: string);
 var
@@ -3380,7 +3379,7 @@ end;
 // failed silently and only when the operator CHANGED a radio -- loading a
 // saved profile converted the id first and worked, which is what made it look
 // like the IC-7100 lacked a capability it declares (NY4I, 2026-08-31).
-procedure TPrefsForm.FillCWOutputCombo(const aCombo: TComboBox;
+procedure TPrefsForm.FillCWOutputCombo(const aCombo: TSearchBox;
                                        const aSelected, aRadioId: string);
 var
    i: integer;
@@ -3467,9 +3466,7 @@ begin
 
    SelectByTag(aCombo, aSelected);
 
-   (* THE OPEN LIST SHOWS WHOLE ITEMS (2026-11-26): 'Radio keyer port (COM6)'
-     and a keyer's summary are wider than a closed box may be. *)
-   FitDropDownToItems(aCombo);
+
 
    { The tags actually on offer, so the harness can assert that a radio
      declaring rcCWByCAT is given the CAT choice. }
@@ -3985,25 +3982,13 @@ begin
       Exit;
       end;
 
-   // TComboBox is NOT a TCustomEdit descendant -- it comes down through
-   // TComboEditBase -- so it needs its own arm rather than being caught above.
-   if aControl is TComboBox then
+   (* EVERY DROP-DOWN HERE (issue 519). Its OnChange is a choice, so searching
+     in the list and leaving it does not mark the page dirty. *)
+   if aControl is TSearchBox then
       begin
-      if not Assigned(TComboBox(aControl).OnChange) then
+      if not Assigned(TSearchBox(aControl).OnChange) then
          begin
-         TComboBox(aControl).OnChange := MarkDirty;
-         end;
-      Exit;
-      end;
-
-   // TComboBox, not TCustomComboBox: the base declares OnChange PROTECTED and
-   // only the concrete class publishes it, so the base-class form does not
-   // compile.  A descendant of TComboBox is still caught by the `is` test.
-   if aControl is TComboBox then
-      begin
-      if not Assigned(TComboBox(aControl).OnChange) then
-         begin
-         TComboBox(aControl).OnChange := MarkDirty;
+         TSearchBox(aControl).OnChange := MarkDirty;
          end;
       Exit;
       end;
@@ -5773,7 +5758,7 @@ const
 var
    lbl: TLabel;
    chk: TCheckBox;
-   cbo: TComboBox;
+   cbo: TSearchBox;
    edt: TEdit;
    ctl: TWinControl;
    s: TSettingBase;
@@ -5833,9 +5818,8 @@ begin
          end
       else if Length(s.AllowedValues) > 0 then
          begin
-         cbo := TComboBox.Create(aParent);
+         cbo := TSearchBox.Create(aParent);   (* the allow-list IS the list *)
          cbo.Parent := aParent;
-         cbo.Style  := csDropDownList;   // the allow-list IS the list
          cbo.SetBounds(CTRL_X, aY, CTRL_W, 24);
          FBindings.Bind(cbo, s.Key);
          ctl := cbo;
@@ -8628,7 +8612,7 @@ end;
 { ------------------------------ SCP, network, appearance, backup ----------- }
 
 
-procedure TPrefsForm.FillFromAllowedValues(const aCombo: TComboBox;
+procedure TPrefsForm.FillFromAllowedValues(const aCombo: TSearchBox;
                                            const aCommand: string);
 var
    v: string;
@@ -9194,8 +9178,8 @@ begin
    // other, and coupling them is what put a 1.8 s file load on the path of every
    // add, remove and cancel.
    //
-   // The stored server still SHOWS with the list empty: cbxClusterServer is a
-   // TComboBox, whose Text is independent of Items.
+   // The stored server still SHOWS with the list empty: with FreeText the text
+   // is independent of the Items.
    keep := lstClusters.ItemIndex;
    lstClusters.Items.BeginUpdate;
    try
@@ -9386,17 +9370,7 @@ end;
 // to expect, whereas the same pause on merely opening a tab reads as a slow
 // program.
 //
-// OnEnter, NOT OnPopup, and the reason is worth keeping.  TComboBox HAS an
-// OnPopup and it looks like exactly the right hook, but TStyledComboEdit.DropDown
-// reads:
-//
-//    Model.DroppedDown := True;
-//    if Model.Count > 0 then          <-- the popup, and OnPopup, live in here
-//
-// so an EMPTY combo never opens its popup and never raises the event. Filling
-// on OnPopup cannot work by construction: the event only fires once the list is
-// already populated. Wired that way first, and the arrow did nothing at all
-// (NY4I, 2026-08-11).
+// OnEnter, not the moment the list opens: an empty list never opens.
 //
 // LoadClusterServerList is idempotent, so only the first visit pays.
 procedure TPrefsForm.cbxClusterServerEnter(Sender: TObject);
@@ -9563,7 +9537,7 @@ begin
       end;
 end;
 
-procedure FillRotatorTypeCombo(const aCombo: TComboBox);
+procedure FillRotatorTypeCombo(const aCombo: TSearchBox);
 var
    id: string;
 begin
@@ -11701,10 +11675,10 @@ end;
 // Only the changed slot is rebuilt: refilling both would reset the other
 // slot's selection to whatever its stored value is, discarding an edit the
 // operator had just made and not yet saved.
-procedure TPrefsForm.SlotRadioChanged(const aThisCombo, aOtherCombo, aThisCWCombo: TComboBox);
+procedure TPrefsForm.SlotRadioChanged(const aThisCombo, aOtherCombo, aThisCWCombo: TSearchBox);
 var
    prof: TStationProfile;
-   thisCombo, otherCombo: TComboBox;
+   thisCombo, otherCombo: TSearchBox;
    chosen, taken, previous: string;
 begin
    thisCombo  := aThisCombo;
@@ -12121,9 +12095,9 @@ var
    ctl: TWinControl;
 begin
    ctl := BoundControl('digital.selectedEngine');
-   if ctl is TComboBox then
+   if ctl is TSearchBox then
       begin
-      TComboBox(ctl).OnChange := GeneratedDigitalEngineChange;
+      TSearchBox(ctl).OnChange := GeneratedDigitalEngineChange;
       end;
 end;
 
@@ -12142,11 +12116,11 @@ var
    useFldigi: boolean;
 begin
    engine := BoundControl('digital.selectedEngine');
-   if not (engine is TComboBox) then
+   if not (engine is TSearchBox) then
       begin
       Exit;
       end;
-   useFldigi := UnicodeSameText(Trim(TComboBox(engine).Text), DIGITAL_ENGINE_FLDIGI);
+   useFldigi := UnicodeSameText(Trim(TSearchBox(engine).Text), DIGITAL_ENGINE_FLDIGI);
    host := BoundControl('digital.fldigiHost');
    port := BoundControl('digital.fldigiPort');
    if host <> nil then

@@ -3,7 +3,10 @@
 ## Added 2026-12-22 -- WHAT NY4I FOUND IN 5.1.25: CLUSTERS, SEARCHABLE LISTS, PARKS (issues 514, 515, 516, 517, 519, 521, 522; lcl-ui)
 
 - [ ] **Clusters (514)**: Preferences > DX Cluster: Add a second cluster and type the first one's name over the one it was given: one row keeps the mark, the name is refused beside the box, and Save goes back to it. A cluster with a password, renamed and saved, still logs in after a restart.
-- [ ] **Searchable lists (519)**: the Server box there (`dx`, then a name of your own) and Radio type in the radio editor and in the setup wizard (`890`): arrows, Enter, Escape, Tab, mouse, wheel, the arrow button. Say whether the other drop-downs should work this way.
+- [ ] **Searchable lists (519)**: the Server box there (`dx`, then a name of your own) and Radio type in the radio editor and in the setup wizard (`890`): arrows, Enter, Escape, Tab, mouse, wheel, the arrow button. (NY4I, 2026-12-23: works.)
+- [ ] **All other drop-downs (519, second stage)**: search in each of Edit QSO (band `15`, mode `psk`), the radio, keyer and logger editors, the setup wizard, Change Common Values, Log Search (band, mode), New Contest's county list, and the Preferences pages. Escape closes the list and not the window; Enter in Log Search's list chooses and logs nothing; leaving without a choice changes nothing and does not ask to save.
+- [ ] **A list at the bottom of a small window** opens upwards; at 150% scaling its rows are whole.
+- [ ] **GUI scripts (519)**: `bench_setup_wizard.py`, `bench_search.py` and `bench_specialcalls.py` find drop-downs by the window class `LCLComboBox`; the converted ones are an edit and a button now, so those scripts must change before their next run.
 - [ ] **New Contest, Activator, at 150% scaling (516)**: search `honeymoon`: the matches drop down over the fields below, whole rows, no sideways bar.
 - [ ] **New Contest (517)**: US-1880 with GA: red box, warning sign, framed state. FL: pale yellow at once. With another Alert Color, from File > Open Log.
 - [ ] **POTA exchange (515)**: `1880 4345`: the line names the second park; Left and Home go back to the first. Point at each number in the box, and at each park of a two-line Park cell in the log.

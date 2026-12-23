@@ -75,13 +75,12 @@ object RadioEditForm: TRadioEditForm
           AutoSize = False
           Caption = 'Port'
         end
-        object cbxPort: TComboBox
+        object cbxPort: TSearchBox
           Left = 140
           Height = 22
           Top = 12
           Width = 320
           AutoSize = False
-          ItemHeight = 0
           TabOrder = 0
         end
         object lblBaud: TLabel
@@ -147,13 +146,12 @@ object RadioEditForm: TRadioEditForm
           AutoSize = False
           Caption = 'CAT RTS'
         end
-        object cbxCatRTS: TComboBox
+        object cbxCatRTS: TSearchBox
           Left = 360
           Height = 22
           Top = 72
           Width = 100
           AutoSize = False
-          ItemHeight = 0
           TabOrder = 5
         end
         object lblCatDTR: TLabel
@@ -164,13 +162,12 @@ object RadioEditForm: TRadioEditForm
           AutoSize = False
           Caption = 'CAT DTR'
         end
-        object cbxCatDTR: TComboBox
+        object cbxCatDTR: TSearchBox
           Left = 360
           Height = 22
           Top = 132
           Width = 100
           AutoSize = False
-          ItemHeight = 0
           TabOrder = 6
         end
         object lblParity: TLabel
@@ -303,13 +300,12 @@ object RadioEditForm: TRadioEditForm
           AutoSize = False
           Caption = 'Found'
         end
-        object cbxFound: TComboBox
+        object cbxFound: TSearchBox
           Left = 140
           Height = 22
           Top = 132
           Width = 320
           AutoSize = False
-          ItemHeight = 0
           TabOrder = 5
           OnChange = HandleFoundSelect
         end
@@ -527,13 +523,12 @@ object RadioEditForm: TRadioEditForm
       AutoSize = False
       Caption = 'Keyer output port'
     end
-    object cbxKeyerPort: TComboBox
+    object cbxKeyerPort: TSearchBox
       Left = 150
       Height = 22
       Top = 338
       Width = 342
       AutoSize = False
-      ItemHeight = 0
       TabOrder = 3
     end
     object lblCIV: TLabel
@@ -560,13 +555,12 @@ object RadioEditForm: TRadioEditForm
       AutoSize = False
       Caption = 'Keyer RTS line'
     end
-    object cbxKeyerRTS: TComboBox
+    object cbxKeyerRTS: TSearchBox
       Left = 150
       Height = 22
       Top = 398
       Width = 200
       AutoSize = False
-      ItemHeight = 0
       TabOrder = 5
     end
     object lblKeyerStopBits: TLabel
@@ -577,13 +571,12 @@ object RadioEditForm: TRadioEditForm
       AutoSize = False
       Caption = 'Stop bits'
     end
-    object cbxKeyerStopBits: TComboBox
+    object cbxKeyerStopBits: TSearchBox
       Left = 435
       Height = 22
       Top = 398
       Width = 70
       AutoSize = False
-      ItemHeight = 0
       TabOrder = 6
     end
     object lblKeyerDTR: TLabel
@@ -594,13 +587,12 @@ object RadioEditForm: TRadioEditForm
       AutoSize = False
       Caption = 'Keyer DTR line'
     end
-    object cbxKeyerDTR: TComboBox
+    object cbxKeyerDTR: TSearchBox
       Left = 150
       Height = 22
       Top = 428
       Width = 200
       AutoSize = False
-      ItemHeight = 0
       TabOrder = 7
     end
   end

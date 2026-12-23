@@ -74,6 +74,7 @@ uses
    Controls,
    Forms,
    StdCtrls,
+   uSearchBox,     (* TSearchBox -- its drop-downs *)
    ExtCtrls,
    ComCtrls,
    uInputCaption,     // TInputCaption -- a caption a screen reader can name (issue 278)
@@ -132,7 +133,7 @@ type
       lblITUZone: TInputCaption;
       edtCountry: TEdit;
       lblCountry: TInputCaption;
-      cbxContinent: TComboBox;
+      cbxContinent: TSearchBox;
       lblContinent: TInputCaption;
       lblLookup: TLabel;
       lblCtyStatus: TLabel;
@@ -164,7 +165,7 @@ type
       chkSpeedSync: TCheckBox;
 
       tsCluster: TTabSheet;
-      cbxServer: TComboBox;
+      cbxServer: TSearchBox;
       lblServer: TInputCaption;
       edtPort: TEdit;
       lblPort: TInputCaption;
@@ -181,9 +182,9 @@ type
       tsLogger: TTabSheet;
 
       tsRotator: TTabSheet;
-      cbxRotatorType: TComboBox;
+      cbxRotatorType: TSearchBox;
       lblRotatorType: TInputCaption;
-      cbxRotatorPort: TComboBox;
+      cbxRotatorPort: TSearchBox;
       lblRotatorPort: TInputCaption;
       edtRotatorIP: TEdit;
       lblRotatorIP: TInputCaption;

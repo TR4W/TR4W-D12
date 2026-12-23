@@ -59,14 +59,11 @@ object frmEditQSO: TfrmEditQSO
     Caption = 'Band'
     Layout = tlCenter
   end
-  object cboBand: TComboBox
+  object cboBand: TSearchBox
     Left = 90
     Height = 23
     Top = 41
     Width = 135
-    ItemHeight = 15
-    ReadOnly = True
-    Style = csDropDownList
     TabOrder = 1
     OnChange = FieldChanged
   end
@@ -106,14 +103,11 @@ object frmEditQSO: TfrmEditQSO
     Caption = 'Mode'
     Layout = tlCenter
   end
-  object cboMode: TComboBox
+  object cboMode: TSearchBox
     Left = 90
     Height = 23
     Top = 65
     Width = 135
-    ItemHeight = 15
-    ReadOnly = True
-    Style = csDropDownList
     TabOrder = 3
     OnChange = FieldChanged
   end

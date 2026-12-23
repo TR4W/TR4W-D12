@@ -20,14 +20,12 @@ object frmCommonValues: TfrmCommonValues
     Caption = '(assigned at run time)'
     FocusControl = cboWhich
   end
-  object cboWhich: TComboBox
+  object cboWhich: TSearchBox
     Left = 190
     Height = 23
     Top = 12
     Width = 330
     Constraints.MinWidth = 200
-    ItemHeight = 15
-    Style = csDropDownList
     TabOrder = 0
     OnChange = cboWhichChange
   end
@@ -58,14 +56,12 @@ object frmCommonValues: TfrmCommonValues
     Caption = '(assigned at run time)'
     FocusControl = cboHolding
   end
-  object cboHolding: TComboBox
+  object cboHolding: TSearchBox
     Left = 190
     Height = 23
     Top = 90
     Width = 330
     Constraints.MinWidth = 200
-    ItemHeight = 15
-    Style = csDropDownList
     TabOrder = 1
   end
   object lblNew: TLabel
@@ -77,13 +73,13 @@ object frmCommonValues: TfrmCommonValues
     Caption = '(assigned at run time)'
     FocusControl = cboNew
   end
-  object cboNew: TComboBox
+  object cboNew: TSearchBox
+    FreeText = True
     Left = 190
     Height = 23
     Top = 122
     Width = 330
     Constraints.MinWidth = 200
-    ItemHeight = 15
     TabOrder = 2
   end
   object lblProblem: TLabel

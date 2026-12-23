@@ -45,13 +45,12 @@ object frmKeyerEdit: TfrmKeyerEdit
       AutoSize = False
       Caption = 'Keyer type'
     end
-    object cbxKind: TComboBox
+    object cbxKind: TSearchBox
       Left = 150
       Height = 22
       Top = 42
       Width = 200
       AutoSize = False
-      ItemHeight = 0
       TabOrder = 1
       OnChange = HandleKindChange
     end
@@ -63,13 +62,12 @@ object frmKeyerEdit: TfrmKeyerEdit
       AutoSize = False
       Caption = 'Port'
     end
-    object cbxPort: TComboBox
+    object cbxPort: TSearchBox
       Left = 150
       Height = 22
       Top = 72
       Width = 340
       AutoSize = False
-      ItemHeight = 0
       TabOrder = 2
     end
     object grpWinKeyer: TGroupBox
@@ -89,13 +87,12 @@ object frmKeyerEdit: TfrmKeyerEdit
         AutoSize = False
         Caption = 'Keyer mode'
       end
-      object cbxWKKeyerMode: TComboBox
+      object cbxWKKeyerMode: TSearchBox
         Left = 140
         Height = 22
         Top = 26
         Width = 160
         AutoSize = False
-        ItemHeight = 0
         TabOrder = 0
       end
       object lblWKSidetone: TLabel
@@ -106,13 +103,12 @@ object frmKeyerEdit: TfrmKeyerEdit
         AutoSize = False
         Caption = 'Sidetone'
       end
-      object cbxWKSidetone: TComboBox
+      object cbxWKSidetone: TSearchBox
         Left = 395
         Height = 22
         Top = 26
         Width = 120
         AutoSize = False
-        ItemHeight = 0
         TabOrder = 1
       end
       object lblWKWeight: TLabel

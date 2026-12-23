@@ -8,7 +8,7 @@ unit uTestComboTags;
 
   WHY A REAL CONTROL, AND NOT A MOCK.  Every defect in this area was the tag
   and its row disagreeing, so the thing under test is the control's own Items.
-  Most of these build a real TComboBox with no owner and no parent -- the LCL
+  Most of these build a real TSearchBox with no owner and no parent -- the LCL
   keeps Items in a plain string list until a handle is allocated.  The
   WITH-HANDLE tests put the control on an off-screen form and give it a window,
   because then Items is the widget set's own list (on Win32 the tag rides as the
@@ -26,7 +26,7 @@ unit uTestComboTags;
 interface
 
 uses
-   SysUtils, StdCtrls, Forms, uTR4WTestFramework;
+   Classes, SysUtils, StdCtrls, Forms, uTR4WTestFramework;
 
 type
    TComboTagTests = class(TTestCase)
@@ -38,7 +38,6 @@ type
       procedure Test_SelectByTagIsCaseInsensitive;
       procedure Test_AbsentTagFallsBackToFirstItem;
       procedure Test_ClearComboItemsClearsBoth;
-      procedure Test_ClearComboItemsFreesEveryTag;
 
       // The desync cases -- see the header.
       procedure Test_RawItemsClearThenRefill_SelectsTheRightRow;
@@ -51,7 +50,6 @@ type
 
       // No filler can double a list on a refill (issue 237's shape).
       procedure Test_TheSharedFillersNeverDouble;
-      procedure Test_TheOpenListFitsTheFontItIsDrawnIn;
 
       procedure Test_ListBoxAddAndSelectedTag;
       procedure Test_ListBoxRawClearThenRefill;
@@ -67,13 +65,13 @@ type
 implementation
 
 uses
-   uTestShowOffScreen,
+   uSearchBox,
    uLCLFormHelpers;
 
 // A combo with no owner and no parent.  Freed by every test that makes one.
-function NewCombo: TComboBox;
+function NewCombo: TSearchBox;
 begin
-   Result      := TComboBox.Create(nil);
+   Result      := TSearchBox.Create(nil);
    Result.Name := 'cbxUnderTest';
 end;
 
@@ -99,7 +97,7 @@ end;
 
 // Three rows whose tags deliberately do NOT match their captions, so an
 // implementation that quietly compares display text fails.
-procedure FillThree(const aCombo: TComboBox);
+procedure FillThree(const aCombo: TSearchBox);
 begin
    AddComboItem(aCombo, 'Icom IC-7760',    'radio.ic7760');
    AddComboItem(aCombo, 'Elecraft K4',     'radio.k4');
@@ -107,7 +105,7 @@ begin
 end;
 
 (* How many rows carry this tag.  A refill that doubles shows here as 2. *)
-function RowsCarrying(const aCombo: TComboBox; const aTag: string): integer;
+function RowsCarrying(const aCombo: TSearchBox; const aTag: string): integer;
 var
    i: integer;
 begin
@@ -128,7 +126,7 @@ end;
 
 procedure TComboTagTests.Test_AddThenSelectByTag;
 var
-   c: TComboBox;
+   c: TSearchBox;
 begin
    BeginTest('SelectByTag selects the row carrying that tag');
    c := NewCombo;
@@ -144,7 +142,7 @@ end;
 
 procedure TComboTagTests.Test_TagIsIndependentOfDisplayText;
 var
-   c: TComboBox;
+   c: TSearchBox;
 begin
    BeginTest('A tag is matched, not the caption beside it');
    c := NewCombo;
@@ -160,7 +158,7 @@ end;
 
 procedure TComboTagTests.Test_SelectedTagFollowsItemIndex;
 var
-   c: TComboBox;
+   c: TSearchBox;
 begin
    BeginTest('SelectedTag reports the tag of the selected row');
    c := NewCombo;
@@ -177,7 +175,7 @@ end;
 
 procedure TComboTagTests.Test_HasTagFindsAndMisses;
 var
-   c: TComboBox;
+   c: TSearchBox;
 begin
    BeginTest('HasTag answers for present and absent tags');
    c := NewCombo;
@@ -192,7 +190,7 @@ end;
 
 procedure TComboTagTests.Test_SelectByTagIsCaseInsensitive;
 var
-   c: TComboBox;
+   c: TSearchBox;
 begin
    BeginTest('Tag matching is case-insensitive, as Pascal identifiers are');
    c := NewCombo;
@@ -207,7 +205,7 @@ end;
 
 procedure TComboTagTests.Test_AbsentTagFallsBackToFirstItem;
 var
-   c: TComboBox;
+   c: TSearchBox;
 begin
    BeginTest('An unknown tag selects item 0 rather than leaving nothing');
    c := NewCombo;
@@ -223,7 +221,7 @@ end;
 
 procedure TComboTagTests.Test_ClearComboItemsClearsBoth;
 var
-   c: TComboBox;
+   c: TSearchBox;
 begin
    BeginTest('ClearComboItems empties the tags as well as the items');
    c := NewCombo;
@@ -232,30 +230,6 @@ begin
       ClearComboItems(c);
       CheckEquals(0, c.Items.Count);
       CheckFalse(HasTag(c, 'radio.k4'), 'a tag survived the clear');
-   finally
-      c.Free;
-   end;
-end;
-
-(* The tags are components the combo owns, so a combo refilled all session
-  must not collect them -- including ones a raw Clear left unreferenced. *)
-procedure TComboTagTests.Test_ClearComboItemsFreesEveryTag;
-var
-   c: TComboBox;
-   base: integer;
-begin
-   BeginTest('ClearComboItems frees every tag the combo owns, raw-cleared ones too');
-   c := NewCombo;
-   try
-      (* Counted from what the combo owns before the fill, in case a widget
-        set ever gives a combo a component of its own. *)
-      base := c.ComponentCount;
-      FillThree(c);
-      CheckEquals(base + 3, c.ComponentCount, 'one tag per row');
-      c.Items.Clear;                       // raw: leaves three unreferenced
-      FillThree(c);
-      ClearComboItems(c);
-      CheckEquals(base, c.ComponentCount, 'tags left behind after the clear');
    finally
       c.Free;
    end;
@@ -271,7 +245,7 @@ end;
   4-row list. *)
 procedure TComboTagTests.Test_RawItemsClearThenRefill_SelectsTheRightRow;
 var
-   c: TComboBox;
+   c: TSearchBox;
 begin
    BeginTest('A raw Items.Clear before a refill still selects the right row');
    c := NewCombo;
@@ -293,7 +267,7 @@ end;
 (* A raw clear must leave nothing matchable from the previous fill. *)
 procedure TComboTagTests.Test_StaleTagsAreDiscardedNotIndexed;
 var
-   c: TComboBox;
+   c: TSearchBox;
 begin
    BeginTest('Tags from a previous fill are gone with their rows, not matched');
    c := NewCombo;
@@ -316,7 +290,7 @@ end;
   tag of some other row. *)
 procedure TComboTagTests.Test_ItemsFilledDirectlyGiveEmptyTagNotNeighbour;
 var
-   c: TComboBox;
+   c: TSearchBox;
 begin
    BeginTest('A row added straight to Items has no tag, not a neighbour tag');
    c := NewCombo;
@@ -339,7 +313,7 @@ end;
   outside the item list. *)
 procedure TComboTagTests.Test_SelectByTagNeverExceedsItemCount;
 var
-   c: TComboBox;
+   c: TSearchBox;
 begin
    BeginTest('SelectByTag never sets ItemIndex past the last item');
    c := NewCombo;
@@ -359,7 +333,7 @@ end;
   mutation: the rows move and their tags must move with them. *)
 procedure TComboTagTests.Test_AReorderCarriesEachTagWithItsRow;
 var
-   c: TComboBox;
+   c: TSearchBox;
 begin
    BeginTest('Exchange and Move carry each tag with its row');
    c := NewCombo;
@@ -381,13 +355,13 @@ end;
 
 procedure TComboTagTests.Test_SortingCarriesEachTagWithItsRow;
 var
-   c: TComboBox;
+   c: TSearchBox;
 begin
    BeginTest('Sorted := True carries each tag with its row');
    c := NewCombo;
    try
       FillThree(c);
-      c.Sorted := True;                    // Elecraft, Icom, Yaesu
+      TStringList(c.Items).Sorted := True;                    // Elecraft, Icom, Yaesu
       CheckEquals('Elecraft K4', string(c.Items[0]), 'the list sorted');
       SelectByTag(c, 'radio.ic7760');
       CheckEquals(1, c.ItemIndex);
@@ -400,7 +374,7 @@ end;
 
 procedure TComboTagTests.Test_AnInsertOrDeleteShiftsNoTag;
 var
-   c: TComboBox;
+   c: TSearchBox;
 begin
    BeginTest('An insert or delete leaves every row with its own tag');
    c := NewCombo;
@@ -427,57 +401,28 @@ end;
   serial-port, stop-bits and RTS/DTR drop-down. *)
 procedure TComboTagTests.Test_TheSharedFillersNeverDouble;
 var
-   c: TComboBox;
-   first, base: integer;
+   c: TSearchBox;
+   first: integer;
 begin
    BeginTest('FillSerialPortCombo, FillStopBitsCombo, FillRTSDTRCombo never double');
    c := NewCombo;
    try
-      base := c.ComponentCount;
       FillSerialPortCombo(c, nil);
       first := c.Items.Count;
       FillSerialPortCombo(c, nil);
       CheckEquals(first, c.Items.Count, 'serial ports doubled');
-      CheckEquals(base + first, c.ComponentCount, 'serial ports: tags left behind');
 
       FillStopBitsCombo(c, 2);
       FillStopBitsCombo(c, 2);
       CheckEquals(3, c.Items.Count, 'stop bits doubled');
-      CheckEquals(base + 3, c.ComponentCount, 'stop bits: tags left behind');
       CheckEquals(1, RowsCarrying(c, '2'), 'stop bits: tag 2 more than once');
 
       FillRTSDTRCombo(c, 'PTT');
       FillRTSDTRCombo(c, 'PTT');
       CheckEquals(5, c.Items.Count, 'RTS/DTR doubled');
-      CheckEquals(base + 5, c.ComponentCount, 'RTS/DTR: tags left behind');
       CheckEquals(1, RowsCarrying(c, 'PTT'), 'RTS/DTR: tag PTT more than once');
    finally
       c.Free;
-   end;
-end;
-
-(* A PORT LIST IS FILLED IN ITS EDITOR'S CONSTRUCTOR, before the form is scaled
-  or hosted in another window (issue 521). *)
-procedure TComboTagTests.Test_TheOpenListFitsTheFontItIsDrawnIn;
-var
-   form: TForm;
-   c: TComboBox;
-begin
-   BeginTest('the open list is measured again when it opens');
-   Application.Initialize;
-   form := TForm.CreateNew(nil);
-   try
-      c := TComboBox.Create(form);
-      c.Parent := form;
-      AddComboItem(c, 'COM5 - a serial port with a long name', 'COM5');
-      FitDropDownToItems(c);
-      form.Font.Height := -32;
-      ShowOffScreen(form);
-      c.DroppedDown := True;
-      CheckTrue(c.ItemWidth > WidestText(c.Font, c.Items), 'as wide as the text is now');
-      c.DroppedDown := False;
-   finally
-      form.Free;
    end;
 end;
 
@@ -539,13 +484,12 @@ end;
 procedure TComboTagTests.Test_WithHandle_ComboTagsSurviveTheHandleAndAReorder;
 var
    f: TForm;
-   c: TComboBox;
-   base: integer;
+   c: TSearchBox;
 begin
    BeginTest('With a window: combo tags survive the handle, a reorder and a delete');
    f := NewHostForm;
    try
-      c        := TComboBox.Create(f);
+      c        := TSearchBox.Create(f);
       c.Name   := 'cbxUnderTest';
       c.Parent := f;
       FillThree(c);
@@ -564,11 +508,9 @@ begin
       CheckEquals('radio.k4', SelectedTag(c), 'Elecraft after the delete');
 
       ClearComboItems(c);
-      base := c.ComponentCount;
       FillThree(c);
       SelectByTag(c, 'radio.k4');
       CheckEquals(1, c.ItemIndex, 'Elecraft after a refill');
-      CheckEquals(base + 3, c.ComponentCount, 'tags left behind by the refill');
    finally
       f.Free;
    end;
@@ -615,7 +557,6 @@ begin
    Test_SelectByTagIsCaseInsensitive;
    Test_AbsentTagFallsBackToFirstItem;
    Test_ClearComboItemsClearsBoth;
-   Test_ClearComboItemsFreesEveryTag;
 
    Test_RawItemsClearThenRefill_SelectsTheRightRow;
    Test_StaleTagsAreDiscardedNotIndexed;
@@ -626,7 +567,6 @@ begin
    Test_AnInsertOrDeleteShiftsNoTag;
 
    Test_TheSharedFillersNeverDouble;
-   Test_TheOpenListFitsTheFontItIsDrawnIn;
 
    Test_ListBoxAddAndSelectedTag;
    Test_ListBoxRawClearThenRefill;

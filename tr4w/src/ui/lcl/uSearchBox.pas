@@ -41,6 +41,15 @@ http://www.gnu.org/licenses/gpl-3.0.txt
   therefore as tall as the form allows, and opens upwards where that has more
   room. FOCUS NEVER LEAVES THE BOX; the keys move the highlighted row.
 
+  A HALF-TYPED SEARCH IS NEVER A VALUE. Without FreeText, Text, ItemIndex and
+  Value answer the last real choice while a search is being typed, so nothing
+  that reads the box then -- a save by keyboard, a timer, a Mac button that
+  takes no focus -- can store a fragment. OnChange comes from a choice only.
+
+  IT STANDS WHERE A TCOMBOBOX STOOD, so it answers to the same names: Items,
+  ItemIndex, Text, Clear, OnChange, OnSelect. The value of a row lives IN the
+  row (AddItem; issue 216), so a sort, a move or a delete takes it along.
+
   A LEAF but for uSearchMatch and uAppStrings: build/lintlfm and build/lfmload
   link it to resolve TSearchBox. *)
 unit uSearchBox;
@@ -105,13 +114,26 @@ type
       property OnLeave: TNotifyEvent read FOnLeave write FOnLeave;
    end;
 
+   (* What a row stands for, when that is not its text. *)
+   TSearchValue = class
+      Text: string;
+   end;
+
+   (* The rows. It owns their values, and says when they are all gone. *)
+   TSearchItems = class(TStringList)
+   private
+      FOnCleared: TNotifyEvent;
+   public
+      procedure Clear; override;
+      (* The texts: a source's own objects are not the rows' values. *)
+      procedure Assign(aSource: TPersistent); override;
+   end;
+
    TSearchBox = class(TCustomEditButton)
    private
-      FItems: TStringList;
-      (* The value of each item, index for index; '' for one added by its text
-        alone. *)
-      FValues: array of string;
+      FItems: TSearchItems;
       FItemIndex: integer;
+      FOnSelect: TNotifyEvent;
       FFreeText: boolean;
       FPopup: TSearchPopup;
       (* The item of each row of the open list. *)
@@ -122,7 +144,9 @@ type
       procedure SetFreeText(aValue: boolean);
       procedure SetItemIndex(aIndex: integer);
       function  GetItems: TStrings;
+      function  GetItemIndex: integer;
       procedure WriteBox(const aText: TCaption);
+      procedure ItemsCleared(Sender: TObject);
       procedure PopupChoose(aSender: TObject; aRow: integer);
       procedure PopupLeave(Sender: TObject);
       procedure Leave;
@@ -131,16 +155,25 @@ type
       procedure EditKeyDown(var Key: Word; Shift: TShiftState); override;
       procedure EditExit; override;
       procedure ButtonClick; override;
+      function  RealGetText: TCaption; override;
       procedure RealSetText(const aValue: TCaption); override;
       procedure SetEnabled(aValue: boolean); override;
       procedure InitializeWnd; override;
+      procedure CalculatePreferredSize(var aWidth, aHeight: integer;
+                                       aWithThemeSpace: boolean); override;
    public
       constructor Create(aOwner: TComponent); override;
       destructor Destroy; override;
+      (* The rows go, and a choice of one of them; free text stays. *)
       procedure ClearItems;
+      (* As TComboBox.Clear: the rows and the text. *)
+      procedure Clear;
       procedure AddItem(const aText: TCaption; const aValue: string);
       (* The value of the chosen item; '' for none. *)
       function  Value: string;
+      (* The first row with this value, case ignored; -1 for none. A row added
+        by its text alone has no value and matches nothing. *)
+      function  IndexOfValue(const aValue: string): integer;
       (* None, for a value that is no item's. *)
       procedure SelectValue(const aValue: string);
       (* All of them, or those that contain what is typed. *)
@@ -149,8 +182,10 @@ type
       property  Popup: TSearchPopup read FPopup;
       property  Shown: TSearchRows read FShown;
       property  Items: TStrings read GetItems;
-      (* The item chosen, -1 for none. Of no meaning with FreeText. *)
-      property  ItemIndex: integer read FItemIndex write SetItemIndex;
+      (* The item chosen, -1 for none. With FreeText, the item the text is. *)
+      property  ItemIndex: integer read GetItemIndex write SetItemIndex;
+      (* What is typed at this moment, a search included. *)
+      function  Typed: TCaption;
    published
       property FreeText: boolean read FFreeText write SetFreeText default False;
       property Anchors;
@@ -170,9 +205,17 @@ type
       (* A value was chosen, or with FreeText typed. Never for one the program
         writes. *)
       property OnChange;
+      (* A row was chosen, never typing. After OnChange. *)
+      property OnSelect: TNotifyEvent read FOnSelect write FOnSelect;
       property OnEnter;
       property OnExit;
    end;
+
+(* THE FOCUS IS IN A BOX WHOSE LIST IS OPEN: Escape, Enter, Tab and the arrows
+  are that list's. For a form that takes keys first (KeyPreview) and for the
+  accelerators, which come before any control. aFocused may be the box's edit. *)
+function SearchBoxOf(aFocused: TControl): TSearchBox;
+function SearchListIsOpen(aFocused: TControl): boolean;
 
 implementation
 
@@ -316,7 +359,7 @@ var
    host: TCustomForm;
    canvas: TControlCanvas;
    origin: TPoint;
-   i, rowH, frame, noteH, rows, left, top, width, height, below, above, widest: integer;
+   i, rowH, frame, noteH, rows, left, top, width, height, below, above, widest, edge: integer;
 begin
    host := TCustomForm(FPanel.Parent);
 
@@ -349,9 +392,13 @@ begin
    left := origin.X - ((FBox.Width - FBox.ClientWidth) div 2);
    top  := origin.Y - ((FBox.Height - FBox.ClientHeight) div 2);
 
+   (* AS WIDE AS ITS WIDEST ROW, starting further left when the form ends before
+     that: a port's whole name must be readable (issue 521). *)
+   edge  := host.ClientWidth - host.Scale96ToForm(FORM_MARGIN_96);
    width := Max(FBox.Width,
                 Min(widest + host.Scale96ToForm(CELL_PAD_96 + SCROLL_BAR_96) + frame,
-                    host.ClientWidth - left - host.Scale96ToForm(FORM_MARGIN_96)));
+                    edge - host.Scale96ToForm(FORM_MARGIN_96)));
+   left  := Max(host.Scale96ToForm(FORM_MARGIN_96), Min(left, Max(edge, left + FBox.Width) - width));
    FPanel.Width := width;
 
    noteH := 0;
@@ -531,11 +578,70 @@ begin
       end;
 end;
 
+(* ----------------------------------------------------------- the rows -- *)
+
+procedure TSearchItems.Clear;
+begin
+   inherited Clear;
+   if Assigned(FOnCleared) then
+      begin
+      FOnCleared(Self);
+      end;
+end;
+
+procedure TSearchItems.Assign(aSource: TPersistent);
+var
+   i: integer;
+begin
+   if not (aSource is TStrings) then
+      begin
+      inherited Assign(aSource);
+      Exit;
+      end;
+   if aSource = Self then
+      begin
+      Exit;
+      end;
+   BeginUpdate;
+   try
+      Clear;
+      for i := 0 to TStrings(aSource).Count - 1 do
+         begin
+         Add(TStrings(aSource)[i]);
+         end;
+   finally
+      EndUpdate;
+   end;
+end;
+
+function SearchBoxOf(aFocused: TControl): TSearchBox;
+begin
+   Result := nil;
+   if aFocused is TSearchBox then
+      begin
+      Result := TSearchBox(aFocused);
+      end
+   else if (aFocused <> nil) and (aFocused.Parent is TSearchBox) then
+      begin
+      Result := TSearchBox(aFocused.Parent);
+      end;
+end;
+
+function SearchListIsOpen(aFocused: TControl): boolean;
+var
+   box: TSearchBox;
+begin
+   box := SearchBoxOf(aFocused);
+   Result := (box <> nil) and box.Popup.IsOpen;
+end;
+
 (* ------------------------------------------------------------ the box -- *)
 
 constructor TSearchBox.Create(aOwner: TComponent);
 begin
-   FItems := TStringList.Create;
+   FItems := TSearchItems.Create;
+   FItems.OwnsObjects := True;
+   FItems.CaseSensitive := False;
    FItemIndex := -1;
    inherited Create(aOwner);
    ButtonCaption := UTF8Encode(ARROW);
@@ -544,12 +650,24 @@ begin
    FPopup := TSearchPopup.CreateFor(Self);
    FPopup.OnChoose := PopupChoose;
    FPopup.OnLeave  := PopupLeave;
+   FItems.FOnCleared := ItemsCleared;
 end;
 
 destructor TSearchBox.Destroy;
 begin
+   FItems.FOnCleared := nil;
    inherited Destroy;
    FreeAndNil(FItems);
+end;
+
+(* THE EDIT'S HEIGHT, and no width of its own. The LCL asks the button too, and
+  a speed button measures its arrow on a canvas: that made the whole window's
+  handles, before it was shown, of any form that lays itself out by asking. *)
+procedure TSearchBox.CalculatePreferredSize(var aWidth, aHeight: integer;
+                                            aWithThemeSpace: boolean);
+begin
+   BaseEditor.GetPreferredSize(aWidth, aHeight, False, aWithThemeSpace);
+   aWidth := 0;
 end;
 
 (* What names this box names the edit that has the focus. *)
@@ -563,6 +681,10 @@ end;
 (* The LCL disables the frame only, and its parts keep looking enabled. *)
 procedure TSearchBox.SetEnabled(aValue: boolean);
 begin
+   if (not aValue) and (FPopup <> nil) then
+      begin
+      Leave;
+      end;
    inherited SetEnabled(aValue);
    if BaseEditor <> nil then
       begin
@@ -582,40 +704,94 @@ begin
    Result := FItems;
 end;
 
-procedure TSearchBox.WriteBox(const aText: TCaption);
+function TSearchBox.Typed: TCaption;
 begin
-   if Text <> aText then
-      begin
-      Text := aText;
-      end;
+   Result := BaseEditor.Text;
 end;
 
-procedure TSearchBox.RealSetText(const aValue: TCaption);
+procedure TSearchBox.WriteBox(const aText: TCaption);
 begin
+   if Typed = aText then
+      begin
+      Exit;
+      end;
    FWriting := True;
    try
-      inherited RealSetText(aValue);
+      BaseEditor.Text := aText;
    finally
       FWriting := False;
    end;
 end;
 
-procedure TSearchBox.ClearItems;
+function TSearchBox.RealGetText: TCaption;
+begin
+   if FFreeText then
+      begin
+      Result := inherited RealGetText;
+      end
+   else if (FItemIndex >= 0) and (FItemIndex < FItems.Count) then
+      begin
+      Result := FItems[FItemIndex];
+      end
+   else
+      begin
+      Result := '';
+      end;
+end;
+
+(* WRITTEN BY THE PROGRAM. Without FreeText a text is a value only if it is an
+  item's; anything else chooses none, as a drop-down list does. *)
+procedure TSearchBox.RealSetText(const aValue: TCaption);
+begin
+   if FFreeText then
+      begin
+      WriteBox(aValue);
+      end
+   else
+      begin
+      SetItemIndex(FItems.IndexOf(aValue));
+      end;
+end;
+
+procedure TSearchBox.ItemsCleared(Sender: TObject);
 begin
    FPopup.Close;
-   FItems.Clear;
-   SetLength(FValues, 0);
    if not FFreeText then
       begin
       SetItemIndex(-1);
       end;
 end;
 
-procedure TSearchBox.AddItem(const aText: TCaption; const aValue: string);
+procedure TSearchBox.ClearItems;
 begin
-   FItems.Add(aText);
-   SetLength(FValues, FItems.Count);
-   FValues[FItems.Count - 1] := aValue;
+   FItems.Clear;
+end;
+
+procedure TSearchBox.Clear;
+begin
+   FItems.Clear;
+   WriteBox('');
+end;
+
+procedure TSearchBox.AddItem(const aText: TCaption; const aValue: string);
+var
+   value: TSearchValue;
+begin
+   value := TSearchValue.Create;
+   value.Text := aValue;
+   FItems.AddObject(aText, value);
+end;
+
+function TSearchBox.GetItemIndex: integer;
+begin
+   if FFreeText then
+      begin
+      Result := FItems.IndexOf(Typed);
+      end
+   else
+      begin
+      Result := FItemIndex;
+      end;
 end;
 
 procedure TSearchBox.SetItemIndex(aIndex: integer);
@@ -633,41 +809,57 @@ begin
 end;
 
 function TSearchBox.Value: string;
+var
+   index: integer;
 begin
    Result := '';
-   if (FItemIndex >= 0) and (FItemIndex <= High(FValues)) then
+   index := GetItemIndex;
+   if (index >= 0) and (index < FItems.Count) and
+      (FItems.Objects[index] is TSearchValue) then
       begin
-      Result := FValues[FItemIndex];
+      Result := TSearchValue(FItems.Objects[index]).Text;
+      end;
+end;
+
+function TSearchBox.IndexOfValue(const aValue: string): integer;
+var
+   i: integer;
+begin
+   Result := -1;
+   for i := 0 to FItems.Count - 1 do
+      begin
+      if (FItems.Objects[i] is TSearchValue) and
+         UnicodeSameText(TSearchValue(FItems.Objects[i]).Text, aValue) then
+         begin
+         Result := i;
+         Exit;
+         end;
       end;
 end;
 
 procedure TSearchBox.SelectValue(const aValue: string);
-var
-   i, found: integer;
 begin
-   found := -1;
-   for i := 0 to High(FValues) do
-      begin
-      if (found < 0) and UnicodeSameText(FValues[i], aValue) then
-         begin
-         found := i;
-         end;
-      end;
-   SetItemIndex(found);
+   SetItemIndex(IndexOfValue(aValue));
 end;
 
 procedure TSearchBox.OpenList(aAll: boolean);
 var
    rows: TStringList;
-   typed: string;
+   wanted: string;
    note: TCaption;
    i, row: integer;
 begin
-   typed := UTF8Decode(Text);
-   FNarrowed := (not aAll) and (SearchKey(typed) <> '');
+   if FFreeText and (FItems.Count = 0) then
+      begin
+      (* Nothing is offered: a plain box. *)
+      FPopup.Close;
+      Exit;
+      end;
+   wanted := UTF8Decode(Typed);
+   FNarrowed := (not aAll) and (SearchKey(wanted) <> '');
    if FNarrowed then
       begin
-      FShown := MatchingRows(FItems, typed);
+      FShown := MatchingRows(FItems, wanted);
       end
    else
       begin
@@ -711,6 +903,8 @@ begin
 end;
 
 procedure TSearchBox.ChooseRow(aRow: integer);
+var
+   changed: boolean;
 begin
    if (aRow < 0) or (aRow > High(FShown)) then
       begin
@@ -718,16 +912,25 @@ begin
       end;
    aRow := FShown[aRow];
    FPopup.Close;
+   changed := FFreeText or (aRow <> FItemIndex);
    SetItemIndex(aRow);
    if FFreeText then
       begin
-      SelStart := Length(UTF8Decode(Text));
+      SelStart := Length(UTF8Decode(Typed));
       end
    else
       begin
       SelectAll;
       end;
-   inherited EditChange;
+   (* The value it had, chosen again, is no change. *)
+   if changed then
+      begin
+      inherited EditChange;
+      if Assigned(FOnSelect) then
+         begin
+         FOnSelect(Self);
+         end;
+      end;
 end;
 
 procedure TSearchBox.PopupChoose(aSender: TObject; aRow: integer);

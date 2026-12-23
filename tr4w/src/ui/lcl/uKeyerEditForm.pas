@@ -47,6 +47,7 @@ uses
    Controls,
    Forms,
    StdCtrls,
+   uSearchBox,
    ExtCtrls,
    uKeyerConfigStore,
   uTR4WStrings;
@@ -62,15 +63,15 @@ type
       lblName: TLabel;
       edtName: TEdit;
       lblKind: TLabel;
-      cbxKind: TComboBox;
+      cbxKind: TSearchBox;
       lblPort: TLabel;
-      cbxPort: TComboBox;
+      cbxPort: TSearchBox;
 
       grpWinKeyer: TGroupBox;
       lblWKKeyerMode: TLabel;
-      cbxWKKeyerMode: TComboBox;
+      cbxWKKeyerMode: TSearchBox;
       lblWKSidetone: TLabel;
-      cbxWKSidetone: TComboBox;
+      cbxWKSidetone: TSearchBox;
       lblWKWeight: TLabel;
       edtWKWeight: TEdit;
       lblWKLeadIn: TLabel;

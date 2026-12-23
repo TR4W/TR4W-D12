@@ -61,6 +61,7 @@ type
 implementation
 
 uses
+   uSearchBox,
    Classes, SysUtils, Types, Forms, StdCtrls, DateTimePicker, VC,
    uLCLFormHelpers, uTestShowOffScreen,
    uQsoMyFacts,        (* TQsoMyFacts -- the our-station group's values *)
@@ -185,9 +186,9 @@ begin
          CheckTrue(need <= ctl.Width,
             aWhere + ': label not clipped, text ' + IntToStr(need) + ' px: ' + Bounds4(ctl));
          end
-      else if ctl is TComboBox then
+      else if ctl is TSearchBox then
          begin
-         need := WidestText(TComboBox(ctl).Font, TComboBox(ctl).Items) +
+         need := WidestText(TSearchBox(ctl).Font, TSearchBox(ctl).Items) +
                  aForm.Scale96ToForm(DROPDOWN_CHROME_96);
          CheckTrue(ctl.Width >= need,
             aWhere + ': drop-down holds its longest item plus chrome, need ' +

@@ -45,6 +45,7 @@ type
 implementation
 
 uses
+   uSearchBox,
    SysUtils,
    Classes,
    Forms,
@@ -251,12 +252,12 @@ begin
                                   'gen_appearance_alertColor');
             end;
          end;
-      CheckTrue(cbo is TComboBox, 'the Colors page offers ALERT COLOR as a drop-down');
-      if cbo is TComboBox then
+      CheckTrue(cbo is TSearchBox, 'the Colors page offers ALERT COLOR as a drop-down');
+      if cbo is TSearchBox then
          begin
-         CheckTrue(TComboBox(cbo).Items.IndexOf(string(tr4wColorsSA[trAlert])) >= 0,
+         CheckTrue(TSearchBox(cbo).Items.IndexOf(string(tr4wColorsSA[trAlert])) >= 0,
                    'ALERT COLOR offers the palette, ALERT among it ('
-                   + IntToStr(TComboBox(cbo).Items.Count) + ' item(s))');
+                   + IntToStr(TSearchBox(cbo).Items.Count) + ' item(s))');
          end;
    finally
       form.Free;

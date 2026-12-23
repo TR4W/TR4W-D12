@@ -64,6 +64,7 @@ type
 implementation
 
 uses
+   uSearchBox,
 {$IFDEF WINDOWS}
    (* FIRST, so it shadows nothing below (it declares its own CopyFile).
      GetWindow, GW_HWNDPREV/NEXT: see the z-order check. *)
@@ -930,14 +931,14 @@ begin
       Exit;
       end;
 
-   CheckTrue(engine is TComboBox, 'DIGITAL ENGINE is a drop-down, not a text box');
-   if not (engine is TComboBox) then
+   CheckTrue(engine is TSearchBox, 'DIGITAL ENGINE is a drop-down, not a text box');
+   if not (engine is TSearchBox) then
       begin
       Exit;
       end;
-   CheckEquals(2, TComboBox(engine).Items.Count, 'DIGITAL ENGINE offers MMTTY and FLDIGI');
+   CheckEquals(2, TSearchBox(engine).Items.Count, 'DIGITAL ENGINE offers MMTTY and FLDIGI');
 
-   useFldigi := UnicodeSameText(Trim(TComboBox(engine).Text), DIGITAL_ENGINE_FLDIGI);
+   useFldigi := UnicodeSameText(Trim(TSearchBox(engine).Text), DIGITAL_ENGINE_FLDIGI);
    CheckTrue(host.Enabled = useFldigi,
              'the fldigi host is enabled exactly when FLDIGI is the engine');
    CheckTrue(port.Enabled = useFldigi,
@@ -945,12 +946,12 @@ begin
 
    (* AND A CHOICE MADE IN THE ROW FOLLOWS: the rebuilt combo was given its
      handler (WireDigitalEngineRow).  Choosing FLDIGI enables both. *)
-   CheckTrue(Assigned(TComboBox(engine).OnChange), 'the engine row has its change handler');
-   TComboBox(engine).ItemIndex := TComboBox(engine).Items.IndexOf(LclText(DIGITAL_ENGINE_FLDIGI));
-   CheckTrue(TComboBox(engine).ItemIndex >= 0, 'FLDIGI is one of the engine choices');
-   if Assigned(TComboBox(engine).OnChange) then
+   CheckTrue(Assigned(TSearchBox(engine).OnChange), 'the engine row has its change handler');
+   TSearchBox(engine).ItemIndex := TSearchBox(engine).Items.IndexOf(LclText(DIGITAL_ENGINE_FLDIGI));
+   CheckTrue(TSearchBox(engine).ItemIndex >= 0, 'FLDIGI is one of the engine choices');
+   if Assigned(TSearchBox(engine).OnChange) then
       begin
-      TComboBox(engine).OnChange(engine);
+      TSearchBox(engine).OnChange(engine);
       end;
    CheckTrue(host.Enabled, 'choosing FLDIGI enables the fldigi host');
    CheckTrue(port.Enabled, 'choosing FLDIGI enables the fldigi port');
@@ -1452,7 +1453,17 @@ begin
          for i := 0 to order.Count - 1 do
             begin
             stop := TWinControl(order[i]);
-            if (stop.Parent <> aForm.PageHost(aForm.layStation)) or (not stop.TabStop) then
+            (* A searchable drop-down's Tab stop is the edit inside it. *)
+            if (stop is TCustomEdit) and (SearchBoxOf(stop) <> nil) then
+               begin
+               stop := SearchBoxOf(stop);
+               end
+            else if stop is TSearchBox then
+               begin
+               Continue;
+               end;
+            if (stop.Parent <> aForm.PageHost(aForm.layStation)) or
+               ((not stop.TabStop) and not (stop is TSearchBox)) then
                begin
                Continue;
                end;

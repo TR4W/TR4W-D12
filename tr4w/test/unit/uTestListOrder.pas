@@ -40,6 +40,7 @@ type
 implementation
 
 uses
+   uSearchBox,
    uListOrder,
    uLCLFormHelpers;
 
@@ -266,10 +267,10 @@ procedure TListOrderTests.Test_AProfileComboKeepsTheActiveProfile;
 const
    NAMES: array[0..2] of string = ('testSave', 'K4 SO1R', '9700/7100');
 var
-   c: TComboBox;
+   c: TSearchBox;
 begin
    BeginTest('The profile combo is sorted and keeps the active profile');
-   c := TComboBox.Create(nil);
+   c := TSearchBox.Create(nil);
    try
       FillTaggedComboInOrder(c, NAMES, NAMES,
                              SortedOrder(NAMES, @CompareNamesNoCase), 'testSave');

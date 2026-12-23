@@ -39,14 +39,12 @@ object frmLogSearch: TfrmLogSearch
     Caption = 'Mode'
     ParentColor = False
   end
-  object cboMode: TComboBox
+  object cboMode: TSearchBox
     Left = 250
     Height = 23
     Top = 10
     Width = 110
-    ItemHeight = 15
     OnChange = FilterChanged
-    Style = csDropDownList
     TabOrder = 1
   end
   object lblBand: TLabel
@@ -57,14 +55,12 @@ object frmLogSearch: TfrmLogSearch
     Caption = 'Band'
     ParentColor = False
   end
-  object cboBand: TComboBox
+  object cboBand: TSearchBox
     Left = 420
     Height = 23
     Top = 10
     Width = 110
-    ItemHeight = 15
     OnChange = FilterChanged
-    Style = csDropDownList
     TabOrder = 2
   end
   object lblOperator: TLabel

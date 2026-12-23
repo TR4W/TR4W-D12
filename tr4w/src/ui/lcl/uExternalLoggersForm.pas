@@ -22,7 +22,7 @@ unit uExternalLoggersForm;
    runs on the hidden form. *)
 {$I ..\..\tr4w.inc}
 interface
-uses Classes, SysUtils, Forms, Controls, StdCtrls, ExtCtrls, Dialogs, SyncObjs,
+uses Classes, SysUtils, Forms, Controls, StdCtrls, ExtCtrls, Dialogs, SyncObjs, uSearchBox,
    Generics.Collections, uExternalLoggerConfig, uExternalLoggerRegistry;
 type
    (* One declared field, as built on the form. *)
@@ -32,7 +32,7 @@ type
       Panel: TPanel;
       CaptionLabel: TLabel;
       Edit: TEdit;
-      Combo: TComboBox;
+      Combo: TSearchBox;
       RefreshButton: TButton;
       (* A yes/no field (issue 256): the box; the caption is its own. *)
       Check: TCheckBox;
@@ -76,7 +76,7 @@ type
       (* Everything but Save and Cancel: what a host takes (EditLoggerIn). *)
       pnlContent: TPanel;
       edtName: TEdit;
-      cbProvider: TComboBox;
+      cbProvider: TSearchBox;
       chkActive: TCheckBox;
       pnlFields: TPanel;
       btnOK, btnCancel: TButton;
@@ -151,7 +151,7 @@ type
          running it twice moves nothing. *)
       procedure FitLayout;
       function FieldEdit(const aKey: string): TEdit;
-      function FieldCombo(const aKey: string): TComboBox;
+      function FieldCombo(const aKey: string): TSearchBox;
       function FieldCheck(const aKey: string): TCheckBox;
       function FieldRefreshButton(const aKey: string): TButton;
       function LoadRunning: boolean;
@@ -401,7 +401,7 @@ begin
       end;
 end;
 
-function TExternalLoggersForm.FieldCombo(const aKey: string): TComboBox;
+function TExternalLoggersForm.FieldCombo(const aKey: string): TSearchBox;
 var
    row: TFieldRow;
 begin
@@ -531,9 +531,8 @@ begin
       end
    else if aDescriptor.Kind = lfkChoice then
       begin
-      Result.Combo := TComboBox.Create(Result.Panel);
+      Result.Combo := TSearchBox.Create(Result.Panel);
       Result.Combo.Parent := Result.Panel;
-      Result.Combo.Style := csDropDownList;
       Result.Combo.Anchors := [akTop, akLeft];
       Result.Combo.OnChange := RowChanged;
       Result.RefreshButton := TButton.Create(Result.Panel);
@@ -705,7 +704,7 @@ procedure TExternalLoggersForm.FitLayout;
       Result := Max(ph, aLines * TextHeightInFont(aLabel.Font, 'Ag'));
    end;
 
-   procedure PlaceDropDown(const aCombo: TComboBox; const aLeft, aBandTop,
+   procedure PlaceDropDown(const aCombo: TSearchBox; const aLeft, aBandTop,
       aBandHeight, aWidth: integer);
    var
       h: integer;

@@ -63,6 +63,7 @@ type
 implementation
 
 uses
+   uSearchBox,
    Classes, SysUtils, Types, Forms, StdCtrls, ExtCtrls,
    uExternalLoggerConfig, uExternalLoggerRegistry, uPasswordReveal, uAppStrings,
    uLCLFormHelpers, uTestShowOffScreen;
@@ -166,9 +167,9 @@ begin
                aWhere + ': label tall enough, text ' + IntToStr(need) + ' px: ' + Bounds4(ctl));
             end;
          end
-      else if ctl is TComboBox then
+      else if ctl is TSearchBox then
          begin
-         need := WidestText(TComboBox(ctl).Font, TComboBox(ctl).Items) +
+         need := WidestText(TSearchBox(ctl).Font, TSearchBox(ctl).Items) +
             aForm.Scale96ToForm(DROPDOWN_CHROME_96);
          CheckTrue(ctl.Width >= need,
             aWhere + ': drop-down holds its longest item plus chrome, need ' +

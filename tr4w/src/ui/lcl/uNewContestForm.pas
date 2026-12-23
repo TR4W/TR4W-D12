@@ -46,6 +46,7 @@ uses
   VC,             (* TContestHandle -- the identity each contest line holds (M9b; a handle since Q108 S2) *)
   uContestChoices, (* TContestChoices -- the list, its order and its search (Q103) *)
   uLatestContest,  (* TLatestContest -- what the Last Contest button says, and its fitting *)
+  uSearchBox,      (* TSearchBox -- a row's list of places *)
   uParkListFrame;  (* TfraParkList -- an activator's parks (issue 398) *)
 
 type
@@ -61,7 +62,7 @@ type
      (* ROWS 1..3: A LIST IN PLACE OF THE BOX -- issue 217. Hidden until a
         contest offers its places for the row (ShowRowPick); then it is
         shown and Field is hidden, never both. *)
-     Pick:    TComboBox;
+     Pick:    TSearchBox;
   end;
 
   (* THE VALUE BEHIND EACH ITEM OF A ROW'S PICK LIST, index for index -- what
@@ -498,7 +499,7 @@ begin
          (* THE SAME PLACE AS THE BOX, hidden: a row is one or the other
             (issue 217). A drop-down LIST, so nothing can be typed that the
             contest did not offer. *)
-         FRows[i].Pick := TComboBox.Create(Self);
+         FRows[i].Pick := TSearchBox.Create(Self);
          with FRows[i].Pick do
             begin
             Parent   := pnlDetails;
@@ -506,7 +507,6 @@ begin
             Top      := ROW_TOP + (i - 1) * ROW_HEIGHT;
             Width    := ROW_FIELD_WIDTH;
             Anchors  := [akTop, akLeft, akRight];
-            Style    := csDropDownList;
             Visible  := False;
             OnChange := FieldChanged;
             end;

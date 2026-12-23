@@ -60,6 +60,7 @@ uses
    Generics.Collections,
    Controls,
    StdCtrls,
+   uSearchBox,           (* TSearchBox -- every drop-down of the page *)
    uCommandHelp,         // TCommandHelp -- the hover text of a bound control
    uSettingsRegistry;
 
@@ -70,7 +71,7 @@ type
       FKey: string;
       FCheck: TCheckBox;
       FEdit: TEdit;
-      FCombo: TComboBox;
+      FCombo: TSearchBox;
       { WHAT EACH COMBO ITEM MEANS, index for index with its Items. The items
         are the setting's CaptionForValue text; these are the values, and a
         value is what Save sends. Identical for every setting that does not
@@ -131,7 +132,7 @@ type
 
       procedure Bind(const aControl: TCheckBox; const aKey: string); overload;
       procedure Bind(const aControl: TEdit; const aKey: string); overload;
-      procedure Bind(const aControl: TComboBox; const aKey: string); overload;
+      procedure Bind(const aControl: TSearchBox; const aKey: string); overload;
 
       procedure LoadAll;
 
@@ -358,9 +359,7 @@ begin
                       + 'no values -- the control will be empty', [FKey]);
          end;
 
-      // BeginUpdate/EndUpdate live on the ITEMS in the LCL, not on the combo:
-      // FMX's TComboBox is a list control that owns its items, the LCL's wraps
-      // a TStrings.  Same guarantee -- one repaint, not one per item.
+      // One change of the list, not one per item.
       FValues := allowed;
       FCombo.Items.BeginUpdate;
       try
@@ -596,7 +595,7 @@ begin
    ApplyCaptionAndHelp(aControl, aKey);
 end;
 
-procedure TSettingBindings.Bind(const aControl: TComboBox; const aKey: string);
+procedure TSettingBindings.Bind(const aControl: TSearchBox; const aKey: string);
 var
    b: TSettingBinding;
 begin

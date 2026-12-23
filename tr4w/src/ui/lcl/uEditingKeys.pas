@@ -138,6 +138,7 @@ uses
    Grids,            (* TCustomGrid -- the log, the band map, both dupe
                        sheets, SCP, the remaining-mult windows *)
    ComCtrls,         (* TCustomTreeView *)
+   uSearchBox,       (* SearchBoxOf, SearchListIsOpen *)
    uWindowTable,     (* tr4w_WindowsArray -- which form is the telnet window *)
    uSettingsModel,   (* Settings.Operating.StandardEditKeys *)
    uMainForm,        (* TR4WMainForm -- the one window the rule exempts *)
@@ -294,6 +295,19 @@ begin
        (TR4WRotatorForm.EditingPresets and (fsModal in owner.FormState))) and
       ((aKey = VK_RETURN) or ((aKey >= VK_NUMPAD0) and (aKey <= VK_NUMPAD9)) or
        ((aFocused is TCustomEdit) and IsAStandardEditingKeystroke(aKey, aShift))) then
+      begin
+      Exit(True);
+      end;
+
+   (* A SEARCHABLE DROP-DOWN (issue 519). While its list is open Enter, Escape,
+     Tab and Page Up and Down are the list's: Enter is otherwise the logging
+     keystroke, and Page Up the CW speed. The keypad's digits are what is being
+     searched for, not CW memories. On the main window too -- it has none, but
+     the list would still own its keys. *)
+   if ((SearchBoxOf(aFocused) <> nil) and
+       (aKey >= VK_NUMPAD0) and (aKey <= VK_NUMPAD9)) or
+      (SearchListIsOpen(aFocused) and (aShift * [ssCtrl, ssAlt, ssShift] = []) and
+       (aKey in [VK_RETURN, VK_ESCAPE, VK_TAB, VK_PRIOR, VK_NEXT])) then
       begin
       Exit(True);
       end;

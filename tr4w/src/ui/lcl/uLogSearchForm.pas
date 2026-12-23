@@ -50,6 +50,7 @@ interface
 
 uses
    Classes, SysUtils, Forms, Controls, StdCtrls, ExtCtrls, Graphics, LCLType,
+   uSearchBox,   (* TSearchBox -- the band and mode filters *)
    uLogGrid,
    VC, uLogSource, MainUnit,
    LogStuff;   (* CallWindowString, EscapeDeletedCallEntry -- what to seed with *)
@@ -126,9 +127,9 @@ type
       lblCall: TLabel;
       edtCall: TEdit;
       lblMode: TLabel;
-      cboMode: TComboBox;
+      cboMode: TSearchBox;
       lblBand: TLabel;
-      cboBand: TComboBox;
+      cboBand: TSearchBox;
       lblOperator: TLabel;
 
       (* A COMBO, NOT AN EDIT, so it can do both things the operator wants of
@@ -161,7 +162,7 @@ type
         the value cboBand.Items[i] / cboMode.Items[i] shows, and entry 0 is
         the "All" row (AllBands / Both). Built in the same pass as the items,
         by RebuildFilterLists, and the only writer of either list is that
-        pass -- the combos are csDropDownList and not Sorted, so a row cannot
+        pass -- the drop-downs are not Sorted, so a row cannot
         move behind it.
 
         This replaced TObject(Ord(value) + 1) in Items.Objects[], an integer
@@ -190,7 +191,7 @@ type
       procedure ApplyMainScale;
       procedure MainScaleChanged(Sender: TObject);
 
-      procedure FillCombo(const aCombo: TComboBox; const aItems: TStrings;
+      procedure FillCombo(const aCombo: TSearchBox; const aItems: TStrings;
                           const aAnyCaption: string; const aKeepText: string);
    public
       (* PUBLIC FOR uTestLogSearchFilters, which pins that each row of a
@@ -458,7 +459,10 @@ end;
   operator is stuck in a window with no keyboard way out. *)
 procedure TfrmLogSearch.FormKeyDown(Sender: TObject; var Key: word; Shift: TShiftState);
 begin
-   if (Key = VK_ESCAPE) and (Shift = []) then
+   (* This form sees a key before its controls do: an open list's Escape closes
+     the list. *)
+   if (Key = VK_ESCAPE) and (Shift = []) and
+      (not SearchListIsOpen(ActiveControl)) then
       begin
       Key := 0;
       Close;
@@ -738,7 +742,7 @@ end;
   CAPTIONS ONLY. Row 0 is the "any" row and row i + 1 is aItems[i]; what each
   row MEANS is the caller's array, built in the same order (FBandRows,
   FModeRows). *)
-procedure TfrmLogSearch.FillCombo(const aCombo: TComboBox; const aItems: TStrings;
+procedure TfrmLogSearch.FillCombo(const aCombo: TSearchBox; const aItems: TStrings;
                                   const aAnyCaption: string; const aKeepText: string);
 var
    i: integer;

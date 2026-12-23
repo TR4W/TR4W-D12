@@ -63,7 +63,7 @@ procedure InstallTextFitAudit;
 implementation
 
 uses
-  SysUtils, Classes, Controls, StdCtrls, Graphics,
+  SysUtils, Classes, Controls, StdCtrls, uSearchBox, Graphics,
   MainUnit;   // logger
 
 const
@@ -87,6 +87,7 @@ begin
    Result := (aControl is TCustomEdit) or
              (aControl is TCustomMemo) or
              (aControl is TCustomListBox) or
+             (aControl is TSearchBox) or
              (aControl is TCustomComboBox);
 end;
 

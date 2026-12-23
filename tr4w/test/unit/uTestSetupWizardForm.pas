@@ -47,6 +47,7 @@ type
 implementation
 
 uses
+   uSearchBox,
    SysUtils,
    Controls,             (* TControl *)
    Forms,

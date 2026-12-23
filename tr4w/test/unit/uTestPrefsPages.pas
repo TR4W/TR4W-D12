@@ -22,6 +22,7 @@ type
       procedure Test_TheSpecialCallsListFollowsAChange;
       procedure Test_TheObserverIsAddedAndRemoved;
       procedure Test_OneClusterIsInUseWhileAnotherIsNamed;
+      procedure Test_ASettingIsWrittenOnAChoiceOnly;
    public
       procedure RunAllTests; override;
    end;
@@ -29,6 +30,8 @@ type
 implementation
 
 uses
+   uSearchBox,
+   uTestSearchBox,        (* TypeInSearchBox *)
    Classes,
    Types,                 (* IntersectRect *)
    SysUtils,
@@ -415,6 +418,48 @@ begin
    end;
 end;
 
+(* Issue 519: the drop-downs are searchable, and a half-typed search is not a
+  value -- not for a bound setting, not for one read by hand, and not when Save
+  is pressed in the middle of it. *)
+procedure TPrefsPagesTests.Test_ASettingIsWrittenOnAChoiceOnly;
+var
+   bench: TPrefsBench;
+   color, level: TSearchBox;
+   oldColor: string;
+   shown: integer;
+begin
+   BeginTest('Test_ASettingIsWrittenOnAChoiceOnly');
+   oldColor := Settings.MainWindow.AlertColor;
+   bench := TPrefsBench.Create;
+   try
+      color := bench.Find('gen_appearance_alertColor', bench.Form) as TSearchBox;
+      CheckTrue(color <> nil, 'ALERT COLOR is a searchable drop-down');
+      level := bench.Form.cbxLogLevel;
+      shown := level.ItemIndex;
+
+      TypeInSearchBox(color, 'blu');
+      TypeInSearchBox(level, 'tra');
+      CheckFalse(bench.Form.HasEdits, 'a search is no edit');
+      bench.Form.edtMyState.Text := 'GA';
+      bench.Form.btnApply.Click;
+      CheckEquals(oldColor, Settings.MainWindow.AlertColor, 'nor is it saved');
+      CheckEquals(shown, level.ItemIndex, 'the log level is the one chosen before');
+      LeaveSearchBox(color);
+      LeaveSearchBox(level);
+      CheckFalse(bench.Form.HasEdits, 'left without a choice, nothing changed');
+
+      TypeInSearchBox(color, 'yellow');
+      CheckTrue(PressInSearchBox(color, VK_RETURN), 'Enter chooses');
+      CheckTrue(bench.Form.HasEdits, 'a choice is an edit');
+      bench.Form.btnApply.Click;
+      CheckEquals(string(color.Text), Settings.MainWindow.AlertColor, 'and is saved');
+      CheckTrue(Settings.MainWindow.AlertColor <> oldColor, 'as the new value');
+   finally
+      bench.Free;
+      Settings.MainWindow.AlertColor := oldColor;
+   end;
+end;
+
 procedure TPrefsPagesTests.RunAllTests;
 begin
    Test_AStateIsSavedWhateverTheParks;
@@ -422,6 +467,7 @@ begin
    Test_TheSpecialCallsListFollowsAChange;
    Test_TheObserverIsAddedAndRemoved;
    Test_OneClusterIsInUseWhileAnotherIsNamed;
+   Test_ASettingIsWrittenOnAChoiceOnly;
 end;
 
 end.

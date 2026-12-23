@@ -81,6 +81,7 @@ interface
 
 uses
   Classes, SysUtils, Forms, Controls, StdCtrls, ExtCtrls, DateTimePicker,
+  uSearchBox,         (* TSearchBox -- the band and the mode *)
   LCLType,
   Menus,         // TPopupMenu -- Operator's "Change in all records..."
   uTR4WStrings,
@@ -103,7 +104,7 @@ type
       edtClass, edtTenTen, edtNumberSent, edtRSTSent, edtNumberReceived,
       edtRSTReceived, edtOperator: TEdit;
 
-    cboBand, cboMode: TComboBox;
+    cboBand, cboMode: TSearchBox;
 
     chkDXMult, chkDomesticMult, chkPrefixMult, chkZoneMult, chkNameSent,
       chkInhibitMults, chkDupe, chkDeleted, chkSAP, chkXQSO: TCheckBox;
@@ -533,9 +534,9 @@ begin
       begin
       Result := TCustomEdit(c).Text;
       end
-   else if c is TCustomComboBox then
+   else if c is TSearchBox then
       begin
-      Result := TCustomComboBox(c).Text;
+      Result := TSearchBox(c).Text;
       end
    else if c is TLabel then
       begin
@@ -653,9 +654,9 @@ begin
    Result := -1;
    c := FieldControl(aId);
 
-   if c is TCustomComboBox then
+   if c is TSearchBox then
       begin
-      Result := TCustomComboBox(c).ItemIndex;
+      Result := TSearchBox(c).ItemIndex;
       end;
 end;
 
@@ -665,11 +666,11 @@ var
 begin
    c := FieldControl(aId);
 
-   if c is TCustomComboBox then
+   if c is TSearchBox then
       begin
-      if (aIndex >= 0) and (aIndex < TCustomComboBox(c).Items.Count) then
+      if (aIndex >= 0) and (aIndex < TSearchBox(c).Items.Count) then
          begin
-         TCustomComboBox(c).ItemIndex := aIndex;
+         TSearchBox(c).ItemIndex := aIndex;
          end;
       end;
 end;
@@ -680,9 +681,9 @@ var
 begin
    c := FieldControl(aId);
 
-   if c is TCustomComboBox then
+   if c is TSearchBox then
       begin
-      TCustomComboBox(c).Items.Add(aText);
+      TSearchBox(c).Items.Add(UTF8Encode(aText));
       end;
 end;
 
@@ -692,9 +693,9 @@ var
 begin
    c := FieldControl(aId);
 
-   if c is TCustomComboBox then
+   if c is TSearchBox then
       begin
-      TCustomComboBox(c).Items.Clear;
+      TSearchBox(c).Items.Clear;
       end;
 end;
 
@@ -1198,7 +1199,7 @@ end;
   a platform whose fonts and native chrome are wider. On cocoa NY4I saw three
   defects, and each was one property:
 
-    * BAND AND MODE SHOWED "10" AND "C". The combos inherit TCustomComboBox's
+    * BAND AND MODE SHOWED "10" AND "C". They were combos (TSearchBox now), with
       AutoSize = True. Win32 reports no preferred width for a combo, so the
       designed 135 survived there; cocoa's read-only path reports the
       NSPopUpButton's fittingSize -- which the LCL's own comment says is
@@ -1260,10 +1261,10 @@ begin
       end;
 
    ControlPreferredSize(aControl, Result, h);
-   if aControl is TComboBox then
+   if aControl is TSearchBox then
       begin
-      Result := Max(Result, WidestText(TComboBox(aControl).Font,
-                                       TComboBox(aControl).Items) + aComboChrome);
+      Result := Max(Result, WidestText(TSearchBox(aControl).Font,
+                                       TSearchBox(aControl).Items) + aComboChrome);
       end;
 end;
 
@@ -1926,7 +1927,7 @@ begin
             Inc(Result);
             end;
          end
-      else if c is TCustomComboBox then
+      else if c is TSearchBox then
          begin
          EditQSOClearItems(EDITQSO_FIELDS[i].Id);
          EditQSOAddItem(EDITQSO_FIELDS[i].Id, 'ZERO');

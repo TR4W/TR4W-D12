@@ -129,13 +129,12 @@ object PrefsForm: TPrefsForm
         AutoSize = False
         Caption = 'Speed step:'
       end
-      object cbxCWSpeedIncrement: TComboBox
+      object cbxCWSpeedIncrement: TSearchBox
         Left = 200
         Height = 22
         Top = 138
         Width = 80
         AutoSize = False
-        ItemHeight = 0
         TabOrder = 2
       end
       object lblCWSpeedIncrementUnits: TLabel
@@ -390,13 +389,12 @@ object PrefsForm: TPrefsForm
         ClientWidth = 651
         ParentBackground = False
         TabOrder = 5
-        object cbxProfile: TComboBox
+        object cbxProfile: TSearchBox
           Left = 12
           Height = 22
           Top = 26
           Width = 200
           AutoSize = False
-          ItemHeight = 0
           TabOrder = 0
           OnChange = cbxProfileChange
         end
@@ -447,7 +445,7 @@ object PrefsForm: TPrefsForm
           Caption = 'Radio 1'
           Constraints.MinWidth = 70
         end
-        object cbxRadio1: TComboBox
+        object cbxRadio1: TSearchBox
           AnchorSideLeft.Control = lblRadio1
           AnchorSideLeft.Side = asrBottom
           Left = 90
@@ -456,7 +454,6 @@ object PrefsForm: TPrefsForm
           Width = 190
           AutoSize = False
           BorderSpacing.Left = 8
-          ItemHeight = 0
           TabOrder = 4
           OnChange = cbxRadio1Change
         end
@@ -471,7 +468,7 @@ object PrefsForm: TPrefsForm
           Caption = 'CW output 1'
           Constraints.MinWidth = 90
         end
-        object cbxCW1: TComboBox
+        object cbxCW1: TSearchBox
           AnchorSideLeft.Control = lblCWOutput1
           AnchorSideLeft.Side = asrBottom
           AnchorSideRight.Control = grpProfile
@@ -484,7 +481,6 @@ object PrefsForm: TPrefsForm
           AutoSize = False
           BorderSpacing.Left = 5
           BorderSpacing.Right = 12
-          ItemHeight = 0
           TabOrder = 5
           OnChange = cbxCW1Change
         end
@@ -506,7 +502,7 @@ object PrefsForm: TPrefsForm
           Caption = 'Radio 2'
           Constraints.MinWidth = 70
         end
-        object cbxRadio2: TComboBox
+        object cbxRadio2: TSearchBox
           AnchorSideLeft.Control = lblRadio2
           AnchorSideLeft.Side = asrBottom
           Left = 90
@@ -515,7 +511,6 @@ object PrefsForm: TPrefsForm
           Width = 190
           AutoSize = False
           BorderSpacing.Left = 8
-          ItemHeight = 0
           TabOrder = 7
           OnChange = cbxRadio2Change
         end
@@ -530,7 +525,7 @@ object PrefsForm: TPrefsForm
           Caption = 'CW output 2'
           Constraints.MinWidth = 90
         end
-        object cbxCW2: TComboBox
+        object cbxCW2: TSearchBox
           AnchorSideLeft.Control = lblCWOutput2
           AnchorSideLeft.Side = asrBottom
           AnchorSideRight.Control = grpProfile
@@ -543,7 +538,6 @@ object PrefsForm: TPrefsForm
           AutoSize = False
           BorderSpacing.Left = 5
           BorderSpacing.Right = 12
-          ItemHeight = 0
           TabOrder = 8
           OnChange = cbxCW2Change
         end
@@ -689,13 +683,12 @@ object PrefsForm: TPrefsForm
         AutoSize = False
         Caption = 'Type:'
       end
-      object cbxRotatorType: TComboBox
+      object cbxRotatorType: TSearchBox
         Left = 140
         Height = 22
         Top = 208
         Width = 240
         AutoSize = False
-        ItemHeight = 0
         TabOrder = 4
         OnChange = cbxRotatorTypeChange
       end
@@ -707,13 +700,12 @@ object PrefsForm: TPrefsForm
         AutoSize = False
         Caption = 'Port:'
       end
-      object cbxRotatorPort: TComboBox
+      object cbxRotatorPort: TSearchBox
         Left = 140
         Height = 22
         Top = 240
         Width = 160
         AutoSize = False
-        ItemHeight = 0
         TabOrder = 5
         OnChange = cbxRotatorPortChange
       end
@@ -988,15 +980,13 @@ object PrefsForm: TPrefsForm
         AutoSize = False
         Caption = 'Turned by:'
       end
-      object cbxAntennaRotator: TComboBox
+      object cbxAntennaRotator: TSearchBox
         Left = 140
         Height = 22
         Top = 304
         Width = 240
         AutoSize = False
         Constraints.MinWidth = 240
-        ItemHeight = 0
-        Style = csDropDownList
         TabOrder = 7
         OnChange = cbxAntennaRotatorChange
       end
@@ -1141,13 +1131,12 @@ object PrefsForm: TPrefsForm
         Caption = 'Log level:'
         FocusControl = cbxLogLevel
       end
-      object cbxLogLevel: TComboBox
+      object cbxLogLevel: TSearchBox
         Left = 140
         Height = 22
         Top = 10
         Width = 180
         AutoSize = False
-        ItemHeight = 0
         TabOrder = 0
         OnChange = cbxLogLevelChange
       end
@@ -1489,13 +1478,12 @@ object PrefsForm: TPrefsForm
         FocusControl = edtMyGrid
         TabOrder = 4
       end
-      object cbxMyContinent: TComboBox
+      object cbxMyContinent: TSearchBox
         Left = 140
         Height = 22
         Top = 124
         Width = 200
         AutoSize = False
-        ItemHeight = 0
         TabOrder = 7
       end
       object lblMyContinent: TInputCaption
@@ -2015,13 +2003,12 @@ object PrefsForm: TPrefsForm
         AutoSize = False
         Caption = 'Program:'
       end
-      object cbxLoggerType: TComboBox
+      object cbxLoggerType: TSearchBox
         Left = 160
         Height = 22
         Top = 34
         Width = 200
         AutoSize = False
-        ItemHeight = 0
         TabOrder = 0
       end
       object grdExternalLoggers: TStringGrid
@@ -3246,13 +3233,12 @@ object PrefsForm: TPrefsForm
         AutoSize = False
         Caption = 'Start matching after:'
       end
-      object cbxSCPMinLetters: TComboBox
+      object cbxSCPMinLetters: TSearchBox
         Left = 200
         Height = 22
         Top = 38
         Width = 60
         AutoSize = False
-        ItemHeight = 0
         TabOrder = 0
       end
       object lblSCPMinLettersUnits: TLabel
@@ -3677,7 +3663,7 @@ object PrefsForm: TPrefsForm
         Caption = 'Language:'
         FocusControl = cbxLanguage
       end
-      object cbxLanguage: TComboBox
+      object cbxLanguage: TSearchBox
         AnchorSideTop.Control = lblAppearHint
         AnchorSideTop.Side = asrBottom
         Left = 180
@@ -3686,8 +3672,6 @@ object PrefsForm: TPrefsForm
         Width = 240
         AutoSize = False
         BorderSpacing.Top = 16
-        ItemHeight = 0
-        Style = csDropDownList
         TabOrder = 4
       end
       object lblLanguageHint: TLabel
@@ -4208,13 +4192,12 @@ object PrefsForm: TPrefsForm
         AutoSize = False
         Caption = 'Leading zeros:'
       end
-      object cbxLeadingZeros: TComboBox
+      object cbxLeadingZeros: TSearchBox
         Left = 200
         Height = 22
         Top = 134
         Width = 80
         AutoSize = False
-        ItemHeight = 0
         TabOrder = 3
       end
       object lblLeadingZeroChar: TLabel
@@ -4271,13 +4254,12 @@ object PrefsForm: TPrefsForm
         AutoSize = False
         Caption = 'Dit/dah ratio:'
       end
-      object cbxDitDah: TComboBox
+      object cbxDitDah: TSearchBox
         Left = 200
         Height = 22
         Top = 336
         Width = 80
         AutoSize = False
-        ItemHeight = 0
         TabOrder = 5
       end
       object lblWeight: TLabel

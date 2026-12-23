@@ -47,6 +47,7 @@ type
       procedure Test_TheSettingGatesAFieldOnAnotherForm;
       procedure Test_TheMainWindowIsNeverAffected;
       procedure Test_OnlyAnEditingControlCounts;
+      procedure Test_AnOpenSearchListOwnsItsKeys;
       procedure Test_TheClusterWindowDoesNotWaitOnTheSetting;
       procedure Test_TheScrollingKeystrokeHalfIsTheBarePageKeys;
       procedure Test_AScrollableControlKeepsThePageKeys;
@@ -60,6 +61,8 @@ type
 implementation
 
 uses
+   uSearchBox,
+   uTestSearchBox,        (* TypeInSearchBox *)
    uSettingsModel,   (* Settings.Operating.StandardEditKeys *)
    uWindowTable,     (* tr4w_WindowsArray -- the telnet arm *)
    VC;               (* tw_TELNETWINDOW_INDEX *)
@@ -146,6 +149,48 @@ begin
    finally
       Settings.Operating.StandardEditKeys := saved;
       edit.Free;
+   end;
+end;
+
+function TheEditOf(const aBox: TSearchBox): TWinControl;
+var
+   i: integer;
+begin
+   Result := nil;
+   for i := 0 to aBox.ControlCount - 1 do
+      begin
+      if aBox.Controls[i] is TCustomEdit then
+         begin
+         Result := TWinControl(aBox.Controls[i]);
+         end;
+      end;
+end;
+
+(* Issue 519: Enter is the logging keystroke and Page Up the CW speed, unless a
+  searchable list is open. *)
+procedure TEditingKeysTests.Test_AnOpenSearchListOwnsItsKeys;
+var
+   form: TForm;
+   box: TSearchBox;
+begin
+   BeginTest('Test_AnOpenSearchListOwnsItsKeys');
+   Application.Initialize;
+   form := TForm.CreateNew(nil);
+   try
+      box := TSearchBox.Create(form);
+      box.Parent := form;
+      box.Items.Add('ALL');
+      box.Items.Add('40m');
+      CheckFalse(KeystrokeBelongsToTheControl(VK_RETURN, [], box), 'closed: not Enter');
+      CheckTrue(KeystrokeBelongsToTheControl(VK_NUMPAD4, [], box), 'keypad digits are typed');
+      TypeInSearchBox(box, '4');
+      CheckTrue(KeystrokeBelongsToTheControl(VK_RETURN, [], box), 'open: Enter chooses');
+      CheckTrue(KeystrokeBelongsToTheControl(VK_ESCAPE, [], box), 'Escape closes the list');
+      CheckTrue(KeystrokeBelongsToTheControl(VK_PRIOR, [], box), 'Page Up moves in it');
+      CheckTrue(KeystrokeBelongsToTheControl(VK_RETURN, [], TheEditOf(box)),
+                'asked of the edit inside');
+   finally
+      form.Free;
    end;
 end;
 
@@ -402,6 +447,7 @@ begin
    Test_TheSettingGatesAFieldOnAnotherForm;
    Test_TheMainWindowIsNeverAffected;
    Test_OnlyAnEditingControlCounts;
+   Test_AnOpenSearchListOwnsItsKeys;
    Test_TheClusterWindowDoesNotWaitOnTheSetting;
    Test_TheScrollingKeystrokeHalfIsTheBarePageKeys;
    Test_AScrollableControlKeepsThePageKeys;
