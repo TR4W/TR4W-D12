@@ -89,8 +89,9 @@ type
 implementation
 
 type
-   (* The shipped driver, with the reply wait shortened so a silent query costs
-     a test 150 ms rather than 500. *)
+   (* The shipped driver. Its reply wait is a little LONGER than the program's
+     500 ms: it was 150, and on a busy machine the stand-in's answer came later
+     than that, which failed 22 checks with nothing wrong. *)
    TCommanderProbe = class(TDXLabCommanderRadio)
    public
       constructor CreateFor(APort: Word);
@@ -122,7 +123,7 @@ const
 constructor TCommanderProbe.CreateFor(APort: Word);
 begin
    inherited Create;
-   FReplyTimeoutMs := 150;
+   FReplyTimeoutMs := 600;
    radioAddress := '127.0.0.1';
    radioPort := APort;
 end;
