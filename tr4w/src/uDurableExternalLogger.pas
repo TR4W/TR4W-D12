@@ -294,6 +294,17 @@ begin
    savepointOpen := False;
    try
       try
+         if writing then
+            begin
+            aDatabase.Connection.ExecuteDirect('SAVEPOINT external_resend');
+            savepointOpen := True;
+            (* THE WRITE LOCK BEFORE THE READ. A delivery worker that commits
+               between the read below and the first write makes this snapshot
+               stale, and SQLite then refuses the write at once ("database is
+               locked"), whatever the busy timeout. A write that changes no row
+               takes the lock here, waiting for a worker if it must. *)
+            aDatabase.Connection.ExecuteDirect('DELETE FROM external_delivery WHERE 0');
+            end;
          (* Read every QSO and its row first and close the cursor: the capture
             below runs its own statements on this connection. A contact with
             two rows for this logger (a hand edit; capture keeps edits on the
@@ -331,11 +342,6 @@ begin
          finally
             q.Free;
          end;
-         if writing then
-            begin
-            aDatabase.Connection.ExecuteDirect('SAVEPOINT external_resend');
-            savepointOpen := True;
-            end;
          delivery := TExternalDelivery.Create(aDatabase);
          try
             for row in rows do
@@ -406,6 +412,13 @@ begin
                      end;
                end;
                aTally.Add(verdict);
+               end;
+            if writing and offBatch then
+               begin
+               (* A contact the last batch had to put off waits out its retry
+                  delay (minutes). A batch does not wait, so without this a second
+                  Resync would skip it and end at once. *)
+               delivery.MakePendingDueNow(FLoggerId, FAccount);
                end;
          finally
             delivery.Free;
@@ -825,6 +838,14 @@ begin
       end;
    TLogLogger.GetLogger(FLoggerId).Error('[LogWatchdog] the delivery worker''s transaction will ' +
       'not end; stopping the worker. Pending deliveries remain in the log.');
+   if FBatchRunning then
+      begin
+      (* The batch ends here (issue 520): its worker leaves FWorker, so the
+         tick would never reap it and it would read "Resyncing" until the log
+         closed. *)
+      DropBatch;
+      FBatchStopCode := 'DELIVERY_STALLED';
+      end;
    RetireWorker;
    FGaveUp := True;
 end;

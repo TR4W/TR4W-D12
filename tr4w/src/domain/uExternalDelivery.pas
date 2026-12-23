@@ -98,6 +98,10 @@ type
          an uncertain contact is never replayed blindly. Like Enqueue, belongs
          in the caller's transaction. *)
       procedure Requeue(const aKey: TDeliveryKey);
+      (* Issue 520: every PENDING contact of this destination becomes due now,
+         whatever delay its last failed attempt left. For the operator's own
+         "send it now" only. Belongs in the caller's transaction. *)
+      procedure MakePendingDueNow(const aLogger, aAccount: string);
       (* A QSO THAT CANNOT BECOME THIS DESTINATION'S CONTACT (the payload builder
          refused it, for instance for want of a frequency): leave a 'failed' row
          that names the reason in aErrorCode, so the delivery window lists the
@@ -343,6 +347,21 @@ begin
       'state = ''pending'', error_code = '''', next_attempt = 0 WHERE ' + KEY_WHERE +
       ' AND state IN (''failed'', ''synced'')', aKey);
    try
+      q.ExecSQL;
+   finally
+      q.Free;
+   end;
+end;
+
+procedure TExternalDelivery.MakePendingDueNow(const aLogger, aAccount: string);
+var
+   q: TSQLQuery;
+begin
+   q := Query('UPDATE external_delivery SET next_attempt = 0 ' +
+      'WHERE logger = :logger AND account = :account AND state = ''pending''');
+   try
+      q.ParamByName('logger').AsUTF8String := UTF8Encode(aLogger);
+      q.ParamByName('account').AsUTF8String := UTF8Encode(aAccount);
       q.ExecSQL;
    finally
       q.Free;

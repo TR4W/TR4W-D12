@@ -815,6 +815,8 @@ type
       WorkerFileName: string;
       function CreateWorker: TExternalDeliveryWorker; override;
       procedure Tick;
+      (* What the watchdog does when it gives up on the running worker. *)
+      procedure Stall;
       (* The two things that stop a logger until a restart. *)
       procedure ForcePaused;
    end;
@@ -864,6 +866,11 @@ end;
 procedure TWorkerProbe.Tick;
 begin
    WatchdogTick(nil);
+end;
+
+procedure TWorkerProbe.Stall;
+begin
+   WorkerStalled(FWorker.Watch);
 end;
 
 function FixtureDefinition(const aConfig: TExternalLoggerConfig; const aId: string;
@@ -1423,7 +1430,7 @@ var
    counts: TDeliveryCounts;
    tally: TResendTally;
    path, oldId, refusal: string;
-   toSend, startedBefore: integer;
+   toSend, startedBefore, round: integer;
    deadline: QWord;
 
    procedure LogOff(const aCall: string);
@@ -1621,6 +1628,51 @@ begin
          'with the reason in the text');
       CheckTrue(counts.Pending >= 1, 'what was not sent stays queued');
       GateRetry := False;
+
+      BeginTest('off resync (issue 520): a second Resync sends the put-off contact now, not after its retry delay');
+      tally := TResendTally.Create;
+      tally.WhileOff := True;
+      CheckTrue(OffRun(oldId, rmUndelivered, tally, refusal));
+      tally.Free;
+      tally := nil;
+      TickUntilBatchEnds;
+      Snap;
+      CheckFalse(snapshot.Resyncing, 'the batch ended');
+      CheckEquals('', snapshot.ResyncStopCode, 'because nothing was left');
+      CheckEquals(0, counts.Pending, 'the put-off contact was sent');
+
+      BeginTest('off resync (issue 520): a worker the watchdog gives up on ends the batch, and Resync works again');
+      (* REPEATED because the old worker settles its delivery while the new
+         batch is being queued: a resend that read before it took the write
+         lock was refused about once in thirteen rounds. *)
+      for round := 1 to 40 do
+         begin
+         gate.ResetEvent;
+         entered.ResetEvent;
+         LogOff('S1');
+         tally := TResendTally.Create;
+         tally.WhileOff := True;
+         CheckTrue(OffRun(oldId, rmUndelivered, tally, refusal));
+         tally.Free;
+         tally := nil;
+         CheckTrue(entered.WaitFor(5000) = wrSignaled, 'the batch is sending');
+         probe.Stall;
+         Snap;
+         CheckFalse(snapshot.Resyncing, 'it no longer reads as resyncing');
+         CheckEquals('DELIVERY_STALLED', snapshot.ResyncStopCode, 'and says why it stopped');
+         gate.SetEvent;
+         LogOff('S2');
+         tally := TResendTally.Create;
+         tally.WhileOff := True;
+         OffRun(oldId, rmUndelivered, tally, refusal);
+         CheckEquals('', refusal, 'a new batch is accepted');
+         tally.Free;
+         tally := nil;
+         TickUntilBatchEnds;
+         Snap;
+         CheckEquals('', snapshot.ResyncStopCode, 'the new batch ended normally');
+         CheckEquals(0, counts.Pending, 'with nothing left queued');
+         end;
 
       BeginTest('off resync (issue 520): closing the log ends the batch and nothing resumes it');
       gate.ResetEvent;
