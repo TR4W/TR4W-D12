@@ -869,6 +869,10 @@ placed, or it has no control at all.
   click goes through `SelectPage`. Old links are hidden and
   `Application.ReleaseComponent`-ed, never freed, because a link's own click
   can reach the rebuild. `CheckHeadingOverviews` covers every such heading.
+- **The DX Cluster page asks the store which cluster is in use** (issue 514,
+  `ClusterIsActive`), never by comparing names. A name another cluster has is not
+  stored: `lblClusterNameNote` says so beside the box, the typed text stays, and
+  Save goes to the box and refuses (`ClusterNameIsTaken`).
 - **FREQUENCY POLL RATE LEFT PREFERENCES** (issue 235 step 3, 2026-11-06). It
   is a radio-definition field, a row on the radio editor's Advanced tab (form
   grown 30 px), captioned from the kept `RS_OPERATING_CTRLJ_FREQUENCYPOLLRATE`

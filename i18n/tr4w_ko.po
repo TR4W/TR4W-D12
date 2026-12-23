@@ -3624,6 +3624,11 @@ msgstr "비밀번호"
 msgid "Chapter"
 msgstr "이름 *"
 
+#: uappstrings.sclusternametaken
+#, fuzzy
+msgid "Another cluster is already named \"%s\". Type a different name."
+msgstr ""
+
 #: tfrmeditqso.lblcheck.caption
 #: uappstrings.sverifycolumncheck
 #: tfrmeditqso.lblmycheck.caption

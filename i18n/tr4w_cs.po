@@ -3279,6 +3279,11 @@ msgstr "Značka"
 msgid "Chapter"
 msgstr "Kapitola"
 
+#: uappstrings.sclusternametaken
+#, fuzzy
+msgid "Another cluster is already named \"%s\". Type a different name."
+msgstr ""
+
 #: tfrmeditqso.lblcheck.caption
 #: uappstrings.sverifycolumncheck
 #: tfrmeditqso.lblmycheck.caption

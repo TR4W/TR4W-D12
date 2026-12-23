@@ -91,6 +91,8 @@ type
       procedure Test_AnEmptyLibraryPasswordAsksTheVaultNothing;
       procedure Test_AClearedRadioPasswordIsStillRemoved;
       procedure Test_AClearedClusterPasswordIsStillRemoved;
+      procedure Test_TheActiveClusterIsAnId;
+      procedure Test_AnOldClusterFileKeepsItsActiveClusterAndPassword;
       procedure Test_AClearedLoggerKeyIsStillRemoved;
       procedure Test_TCISectionRoundTrips;
       procedure Test_TCIMigratesFromGeneralTciServer;
@@ -1191,6 +1193,100 @@ begin
          store.Free;
       end;
    finally
+      saved.Free;
+      root.Free;
+      InstallTestKeychain;
+   end;
+end;
+
+function NewCluster(const aName, aServer: string): TClusterDefinition;
+begin
+   Result := TClusterDefinition.Create;
+   Result.Name   := aName;
+   Result.Server := aServer;
+end;
+
+(* Issue 514: a name passing through the active cluster's must not take the
+  choice with it, and a rename must not move a password. *)
+procedure TRadioConfigStoreTests.Test_TheActiveClusterIsAnId;
+var
+   store, back: TRadioConfigStore;
+   first, second: TClusterDefinition;
+   root: TJSONObject;
+   reference: string;
+begin
+   BeginTest('Test_TheActiveClusterIsAnId');
+   root := nil;
+   store := TRadioConfigStore.Create;
+   back := TRadioConfigStore.Create;
+   try
+      first  := NewCluster('Cluster', 'a.example.com:7300');
+      second := NewCluster('Cluster 2', 'b.example.com:7300');
+      CheckTrue(store.AddCluster(first), 'one');
+      CheckTrue(store.AddCluster(second), 'two');
+      store.ActiveClusterName := 'cluster';
+      CheckTrue(store.ActiveCluster = first, 'chosen by name');
+
+      second.Name := 'Cluster';
+      CheckTrue(store.ActiveCluster = first, 'another of that name takes nothing');
+      second.Name := 'Backup';
+      first.Name := 'Main';
+      CheckTrue(store.ActiveCluster = first, 'and a rename keeps the choice');
+      CheckEquals('Main', store.ActiveClusterName, 'under its new name');
+
+      first.Password := 'c1uster p@ss';
+      root := store.SaveToJSON;
+      reference := ClusterPasswordRefIn(root);
+      back.LoadFromJSON(root);
+      CheckEquals('Main', back.ActiveClusterName, 'the file holds the choice');
+      CheckEquals(first.Id, back.ActiveClusterId, 'by id');
+      back.Cluster(0).Name := 'Renamed';
+      FreeAndNil(root);
+      root := back.SaveToJSON;
+      CheckEquals(reference, ClusterPasswordRefIn(root), 'a rename keeps the vault entry');
+
+      back.DeleteCluster(0);
+      CheckTrue(back.ActiveCluster = nil, 'deleting the active one chooses none');
+   finally
+      root.Free;
+      back.Free;
+      store.Free;
+   end;
+end;
+
+procedure TRadioConfigStoreTests.Test_AnOldClusterFileKeepsItsActiveClusterAndPassword;
+var
+   vault: TReadLockedKeychain;
+   store: TRadioConfigStore;
+   root, saved: TJSONObject;
+begin
+   BeginTest('Test_AnOldClusterFileKeepsItsActiveClusterAndPassword');
+   vault := TReadLockedKeychain.Create;
+   RegisterKeychainBackend(vault);
+   vault.WriteSecret('Clusters.Home.Password', 'c1uster p@ss');
+   saved := nil;
+   root := TJSONObject.ParseJSONValue(
+      '{"general":{"activeCluster":"Home"},"clusters":[' +
+      '{"name":"Home","server":"a.example.com:7300","passwordRef":"Clusters.Home.Password"},' +
+      '{"name":"Home","server":"b.example.com:7300"},' +
+      '{"name":"Other","server":"c.example.com:7300"}]}') as TJSONObject;
+   store := TRadioConfigStore.Create;
+   try
+      store.LoadFromJSON(root);
+      CheckEquals(3, store.ClusterCount, 'a second one of the same name is kept');
+      CheckEquals('Home 2', store.Cluster(1).Name, 'under a name of its own');
+      CheckTrue(store.ActiveCluster = store.Cluster(0), 'the name finds the active one');
+      CheckEquals('c1uster p@ss', store.Cluster(0).Password, 'with its password');
+
+      store.Cluster(0).Name := 'Station';
+      saved := store.SaveToJSON;
+      CheckEquals('Clusters.Home.Password', ClusterPasswordRefIn(saved),
+                  'renamed, the password stays where it was');
+      CheckTrue(vault.Holds('Clusters.Home.Password'), 'in the vault');
+      store.DeleteCluster(0);
+      CheckFalse(vault.Holds('Clusters.Home.Password'), 'and goes with the cluster');
+   finally
+      store.Free;
       saved.Free;
       root.Free;
       InstallTestKeychain;
@@ -4037,6 +4133,8 @@ begin
    Test_AnEmptyLibraryPasswordAsksTheVaultNothing;
    Test_AClearedRadioPasswordIsStillRemoved;
    Test_AClearedClusterPasswordIsStillRemoved;
+   Test_TheActiveClusterIsAnId;
+   Test_AnOldClusterFileKeepsItsActiveClusterAndPassword;
    Test_AClearedLoggerKeyIsStillRemoved;
    Test_TCISectionRoundTrips;
    Test_TCIMigratesFromGeneralTciServer;

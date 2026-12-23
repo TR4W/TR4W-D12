@@ -67,11 +67,12 @@ unit uRadioConfigStore;
   not lose its password, and two operators' radios called "K3" on one machine
   must not share one.
 
-  A CLUSTER HAS NO Id AND IS KEYED BY NAME, which is the identity it already
-  has -- the active cluster is remembered by name, and so is the reference
-  from a profile.  So renaming a cluster does lose its password, the same way
-  it loses any other reference to it, and that is a property of the cluster
-  list rather than of this.
+  A CLUSTER'S IS FILED UNDER ITS SecretName (issue 514): its Id for a new one,
+  and for one from an older file the name that file's passwordRef states, kept
+  for good. So a rename never moves a password. Until then the entry was named
+  after the cluster: a rename stored the password again under the new name and
+  left the old entry in the vault for ever, and with the vault locked at
+  start-up it lost the password.
 
   READING ACCEPTS BOTH SHAPES, and that is the whole upgrade path: a
   'networkPassword' member is a plaintext password from before this and is
@@ -149,7 +150,14 @@ type
      stations. }
    TClusterDefinition = class(TObject)
    public
-      // What the operator calls it.  The key, and what the drop-down shows.
+      (* THE IDENTITY (issue 514), as a radio's and a rotator's. The cluster in
+        use is tracked by it, because the name box is stored on every keystroke
+        and so passes through other clusters' names while one is typed. *)
+      Id: string;
+      (* THE NAME ITS PASSWORD IS FILED UNDER in the vault; '' until the store
+        gives it one. Never derived from Name. *)
+      SecretName: string;
+      // What the operator calls it, and what the drop-down shows.
       Name: string;
       // 'dxc.nc7j.com:7373' -- host and optional port, the spelling
       // TRCLUSTER.DAT uses so an entry can be pasted straight in.
@@ -161,6 +169,8 @@ type
       // Sent after the login is accepted -- filters, set/name, sh/dx.
       ConnectCommand: string;
 
+      constructor Create;
+      (* EVERYTHING BUT Id AND SecretName: the copy is another definition. *)
       procedure Assign(const aOther: TClusterDefinition);
    end;
 
@@ -606,7 +616,7 @@ type
         TStringList: an Id is a native string, and a TStringList would narrow
         it to AnsiString on every Add and IndexOf. *)
       FPollRateUnstated: TList<string>;
-      FActiveClusterName: string;
+      FActiveClusterId: string;
       (* The contest last opened -- its .db, reopened by New Contest's "Last
          Contest" button (a .cfg before a contest became its database). NOT a
          setting -- it is bookkeeping, which is why it lives in `general` beside
@@ -992,7 +1002,14 @@ type
       procedure DeleteCluster(const aIndex: integer);
       function  UniqueClusterName(const aBase: string): string;
       function  ActiveCluster: TClusterDefinition;
-      property  ActiveClusterName: string read FActiveClusterName write FActiveClusterName;
+      function  ClusterById(const aId: string): TClusterDefinition;
+      function  GetActiveClusterName: string;
+      procedure SetActiveClusterName(const aName: string);
+      (* THE CLUSTER IN USE, BY ID (issue 514). '' is none. *)
+      property  ActiveClusterId: string read FActiveClusterId write FActiveClusterId;
+      (* The same by name, for a caller that has only that. A name that is no
+        cluster's chooses none. *)
+      property  ActiveClusterName: string read GetActiveClusterName write SetActiveClusterName;
       (* LEGACY: THE OLD SINGLE CHOICE, over each definition's Active flag.  Reading
         gives the first rotator marked active, writing makes that one the ONLY one.
         WHICH ROTATORS TURN is RotatorIsLive, not this: the flags are read from an
@@ -1208,7 +1225,7 @@ const
   password routines up to satisfy the compiler's ordering would put the rule
   in two places. *)
 function RadioSecretName(const aId: string): string; forward;
-function ClusterSecretName(const aName: string): string; forward;
+function ClusterSecretName(const aId: string): string; forward;
 
 function TransportToStr(const aTransport: TRadioTransport): string;
 begin
@@ -2275,6 +2292,12 @@ end;
 
 { ------------------------------------------------------ TClusterDefinition - }
 
+constructor TClusterDefinition.Create;
+begin
+   inherited Create;
+   Id := NewDefinitionId;
+end;
+
 procedure TClusterDefinition.Assign(const aOther: TClusterDefinition);
 begin
    if aOther = nil then
@@ -2314,6 +2337,8 @@ begin
 end;
 
 function TRadioConfigStore.AddCluster(const aCluster: TClusterDefinition): boolean;
+var
+   i: integer;
 begin
    // Takes ownership on success, frees NOTHING on failure -- the caller still
    // owns what it handed over, so a rejected add cannot double-free.
@@ -2325,6 +2350,23 @@ begin
    if IndexOfCluster(aCluster.Name) >= 0 then
       begin
       Exit;
+      end;
+   (* TWO WITH ONE ID would both be the one in use. *)
+   if ClusterById(aCluster.Id) <> nil then
+      begin
+      aCluster.Id := NewDefinitionId;
+      end;
+   (* AND TWO WITH ONE VAULT ENTRY would each overwrite the other's password. *)
+   for i := 0 to FClusters.Count - 1 do
+      begin
+      if UnicodeSameText(FClusters[i].SecretName, aCluster.SecretName) then
+         begin
+         aCluster.SecretName := '';
+         end;
+      end;
+   if aCluster.SecretName = '' then
+      begin
+      aCluster.SecretName := ClusterSecretName(aCluster.Id);
       end;
    FClusters.Add(aCluster);
    Result := True;
@@ -2340,15 +2382,15 @@ begin
    // Deleting the ACTIVE one clears the choice rather than silently promoting a
    // neighbour.  TR4W then connects to nothing until the operator says which --
    // better than connecting to a cluster they never picked.
-   if SameText(FClusters[aIndex].Name, FActiveClusterName) then
+   if UnicodeSameText(FClusters[aIndex].Id, FActiveClusterId) then
       begin
-      FActiveClusterName := '';
+      FActiveClusterId := '';
       end;
 
    (* THE PASSWORD GOES WITH THE CLUSTER, for the reason DeleteRadio gives:
      nothing else in TR4W would ever remove it, so an operator who deleted a
      cluster could still find its password in Credential Manager. *)
-   ForgetSecret(ClusterSecretName(FClusters[aIndex].Name));
+   ForgetSecret(FClusters[aIndex].SecretName);
 
    FClusters.Delete(aIndex);
 end;
@@ -2366,15 +2408,44 @@ begin
       end;
 end;
 
-function TRadioConfigStore.ActiveCluster: TClusterDefinition;
+function TRadioConfigStore.ClusterById(const aId: string): TClusterDefinition;
 var
    i: integer;
 begin
    Result := nil;
-   i := IndexOfCluster(FActiveClusterName);
+   for i := 0 to FClusters.Count - 1 do
+      begin
+      if (aId <> '') and UnicodeSameText(FClusters[i].Id, aId) then
+         begin
+         Result := FClusters[i];
+         Exit;
+         end;
+      end;
+end;
+
+function TRadioConfigStore.ActiveCluster: TClusterDefinition;
+begin
+   Result := ClusterById(FActiveClusterId);
+end;
+
+function TRadioConfigStore.GetActiveClusterName: string;
+begin
+   Result := '';
+   if ActiveCluster <> nil then
+      begin
+      Result := ActiveCluster.Name;
+      end;
+end;
+
+procedure TRadioConfigStore.SetActiveClusterName(const aName: string);
+var
+   i: integer;
+begin
+   FActiveClusterId := '';
+   i := IndexOfCluster(aName);
    if i >= 0 then
       begin
-      Result := FClusters[i];
+      FActiveClusterId := FClusters[i].Id;
       end;
 end;
 
@@ -2518,7 +2589,7 @@ begin
    FRotators.Clear;
    FAntennas.Clear;
    FClusters.Clear;
-   FActiveClusterName := '';
+   FActiveClusterId := '';
    FProfiles.Clear;
    FActiveProfileName    := '';
    FKeepLegacyIni := False;
@@ -3321,11 +3392,11 @@ begin
    Result := 'Radios.' + aId + '.NetworkPassword';
 end;
 
-(* AND THE CLUSTER'S, BY NAME. See the note on passwords in the unit header
-  for why a cluster is keyed differently from a radio. *)
-function ClusterSecretName(const aName: string): string;
+(* A NEW CLUSTER'S, BY Id, for the radio's reason. One from an older file keeps
+  the name its passwordRef states: see TClusterDefinition.SecretName. *)
+function ClusterSecretName(const aId: string): string;
 begin
-   Result := 'Clusters.' + aName + '.Password';
+   Result := 'Clusters.' + aId + '.Password';
 end;
 
 (*
@@ -3805,24 +3876,25 @@ begin
       end;
    Result.AddPair(JSONKEY_COLORS, colors);
 
-   // Clusters, and which one is active.  The active NAME rather than an index:
-   // an index silently re-points at a different server the moment the list is
-   // reordered, and reordering a list is exactly what an operator does.
+   (* Clusters, and which one is active: by ID (issue 514), and by name beside
+     it so that a person, and an older TR4W, can read the file. *)
    clusters := TJSONArray.Create;
    for i := 0 to FClusters.Count - 1 do
       begin
       clu := TJSONObject.Create;
+      clu.AddPair('id',             FClusters[i].Id);
       clu.AddPair(JSONKEY_NAME,     FClusters[i].Name);
       clu.AddPair('server',         FClusters[i].Server);
       clu.AddPair('loginCall',      FClusters[i].LoginCall);
       AddProtectedPassword(clu, 'password',
-                           ClusterSecretName(FClusters[i].Name),
+                           FClusters[i].SecretName,
                            FClusters[i].Password);
       clu.AddPair('connectCommand', FClusters[i].ConnectCommand);
       clusters.AddElement(clu);
       end;
    Result.AddPair(JSONKEY_CLUSTERS, clusters);
-   general.AddPair('activeCluster', FActiveClusterName);
+   general.AddPair('activeCluster', ActiveClusterName);
+   general.AddPair('activeClusterId', FActiveClusterId);
    (* activeRotatorId / activeRotator are NOT WRITTEN since 2026-12-07 -- see the
      rotator's 'active' above.  Still read, by an older file's migration. *)
    general.AddPair('latestConfigFile', FLatestConfigFile);
@@ -3978,7 +4050,7 @@ begin
    FUnknownKeys.Clear;
 
    CollectUnknownKeys('general', general,
-      ['activeProfile', 'keepLegacyIni', 'activeCluster',
+      ['activeProfile', 'keepLegacyIni', 'activeCluster', 'activeClusterId',
        'activeRotatorId', 'activeRotator', 'latestConfigFile',
        'gridPromptShown',
        (* NOT written by SaveToJSON since 2026-11-14 -- the setup wizard's
@@ -4006,7 +4078,7 @@ begin
    // layer through CheckCommand, so an unknown name simply fails there rather
    // than needing a check of its own.
    FClusters.Clear;
-   FActiveClusterName := JSONStr(general, 'activeCluster', '');
+   FActiveClusterId := '';
    FLatestConfigFile  := JSONStr(general, 'latestConfigFile', '');
    FGridPromptShown   := JSONBool(general, 'gridPromptShown', False);
    FParkListOfferShown := JSONBool(general, 'parkListOfferShown', False);
@@ -4037,7 +4109,17 @@ begin
             end;
          obj := TJSONObject(arr.Items[i]);
          cluDef := TClusterDefinition.Create;
+         (* A file written before issue 514 has no id: Create's new one stands. *)
+         cluDef.Id             := JSONStr(obj, 'id',             cluDef.Id);
+         cluDef.SecretName     := JSONStr(obj, 'passwordRef',    '');
          cluDef.Name           := JSONStr(obj, JSONKEY_NAME,     '');
+         (* TWO CLUSTERS WITH ONE NAME, which Preferences used to let through:
+           the second gets a name of its own. It used to be dropped here,
+           without a word, by AddCluster's refusal. *)
+         if IndexOfCluster(cluDef.Name) >= 0 then
+            begin
+            cluDef.Name := UniqueClusterName(cluDef.Name);
+            end;
          cluDef.Server         := JSONStr(obj, 'server',         '');
          cluDef.LoginCall      := JSONStr(obj, 'loginCall',      '');
          cluDef.Password       := ReadProtectedPassword(obj, 'password');
@@ -4047,6 +4129,13 @@ begin
             cluDef.Free;
             end;
          end;
+      end;
+   (* AFTER THE LIST, which is what either is looked up in. The name answers for
+     an older file, or for an id that names nothing. *)
+   FActiveClusterId := JSONStr(general, 'activeClusterId', '');
+   if ActiveCluster = nil then
+      begin
+      SetActiveClusterName(JSONStr(general, 'activeCluster', ''));
       end;
 
    FColors.Clear;

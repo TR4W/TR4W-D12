@@ -3315,6 +3315,8 @@ resourcestring
    SSpecialCallNoteTooLong    = 'The note for "%s" is longer than %d characters.';
    SSpecialCallDuplicate      = '"%s" is already in the list.';
    SSpecialCallsNotKept       = 'Not kept: %s';
+   (* Preferences > DX Cluster, beside the Name box (issue 514). *)
+   SClusterNameTaken          = 'Another cluster is already named "%s". Type a different name.';
 
 implementation
 

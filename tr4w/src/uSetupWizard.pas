@@ -522,7 +522,7 @@ begin
       cluster.Name := aStore.UniqueClusterName(SetupClusterBaseName(aCluster));
       if aStore.AddCluster(cluster) then
          begin
-         aStore.ActiveClusterName := cluster.Name;
+         aStore.ActiveClusterId := cluster.Id;
          Include(Result, siCluster);
          AddReportLine(aReport, UnicodeFormat(SWizResCluster,
                                               [cluster.Name,

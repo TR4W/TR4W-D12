@@ -2837,6 +2837,16 @@ object PrefsForm: TPrefsForm
         TabOrder = 4
         OnChange = edtClusterNameChange
       end
+      object lblClusterNameNote: TLabel
+        Left = 388
+        Height = 32
+        Top = 176
+        Width = 275
+        AutoSize = False
+        Font.Color = clRed
+        ParentFont = False
+        WordWrap = True
+      end
       object lblClusterServer: TLabel
         Left = 12
         Height = 17

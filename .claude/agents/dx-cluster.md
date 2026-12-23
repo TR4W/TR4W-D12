@@ -315,6 +315,22 @@ memory. Do not close it from inspection. The routine it named,
 `TDXSpotsList.Display`, no longer exists, and the 2026-10-17 conversion to a
 list class did not reproduce or explain it.
 
+## The cluster library: identity is an id (issue 514, 2026-12-22)
+
+- **`TClusterDefinition.Id`, and `TRadioConfigStore.ActiveClusterId`.** The one in
+  use used to be a name, and Preferences stores the name box on every keystroke,
+  so a new cluster whose name passed through the active one's became the active
+  one. `ActiveClusterName` is now a view of the id. The file holds both
+  (`activeClusterId`, `activeCluster`); a file with the name alone loads to the
+  same cluster.
+- **A password is filed under `TClusterDefinition.SecretName`**: the id for a new
+  cluster, and for one from an older file whatever its `passwordRef` states, for
+  good. Never derive it from `Name`. Before, a rename stored the password a second
+  time under the new name and left the old vault entry for ever, and with the
+  vault locked at start-up it lost the password.
+- Two clusters of one name in a file are both kept; the second is renamed
+  (`UniqueClusterName`). `AddCluster`'s refusal used to drop it in silence.
+
 ## Test assets
 
 `tr4w/test/` carries a **DX cluster capture corpus of 198,979 real lines** and a

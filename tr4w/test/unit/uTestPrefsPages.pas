@@ -21,6 +21,7 @@ type
       procedure Test_TheStationPageHoldsItsFields;
       procedure Test_TheSpecialCallsListFollowsAChange;
       procedure Test_TheObserverIsAddedAndRemoved;
+      procedure Test_OneClusterIsInUseWhileAnotherIsNamed;
    public
       procedure RunAllTests; override;
    end;
@@ -364,12 +365,63 @@ begin
    end;
 end;
 
+(* Issue 514, NY4I's steps: add a second cluster and type a name over the one it
+  was given. Two rows carried the mark, and the setting had followed the name. *)
+procedure TPrefsPagesTests.Test_OneClusterIsInUseWhileAnotherIsNamed;
+var
+   bench: TPrefsBench;
+
+   function Marked: string;
+   var
+      i: integer;
+   begin
+      Result := '';
+      for i := 0 to bench.Form.lstClusters.Items.Count - 1 do
+         begin
+         if Pos(#$2713, UTF8Decode(bench.Form.lstClusters.Items[i])) = 1 then
+            begin
+            Result := Result + IntToStr(i);
+            end;
+         end;
+   end;
+
+begin
+   BeginTest('Test_OneClusterIsInUseWhileAnotherIsNamed');
+   bench := TPrefsBench.Create;
+   try
+      bench.Form.btnAddCluster.Click;
+      bench.Form.edtClusterName.Text := 'Cluster';
+      bench.Form.cbxClusterServer.Text := 'a.example.com:7300';
+      bench.Form.cbxClusterServer.OnChange(bench.Form.cbxClusterServer);
+      CheckEquals('0', Marked, 'the first one is in use');
+      CheckTrue(Pos('a.example.com:7300', bench.Form.lblActiveCluster.Caption) > 0,
+                'and the line has the server just typed');
+
+      bench.Form.btnAddCluster.Click;
+      bench.Form.edtClusterName.Text := 'Cluster';
+      CheckEquals('0', Marked, 'a second one of that name is not');
+      CheckTrue(bench.Form.lblClusterNameNote.Caption <> '', 'it is refused in words');
+      CheckEquals('Cluster', string(bench.Form.edtClusterName.Text), 'what was typed stays');
+      bench.Form.btnApply.Click;
+      CheckTrue(bench.Form.HasEdits, 'and is not saved');
+
+      bench.Form.edtClusterName.Text := 'NG7M';
+      CheckEquals('', string(bench.Form.lblClusterNameNote.Caption), 'another name is taken');
+      CheckEquals('0', Marked, 'the choice has not moved');
+      bench.Form.btnUseCluster.Click;
+      CheckEquals('1', Marked, 'until Use this, and then one row has the mark');
+   finally
+      bench.Free;
+   end;
+end;
+
 procedure TPrefsPagesTests.RunAllTests;
 begin
    Test_AStateIsSavedWhateverTheParks;
    Test_TheStationPageHoldsItsFields;
    Test_TheSpecialCallsListFollowsAChange;
    Test_TheObserverIsAddedAndRemoved;
+   Test_OneClusterIsInUseWhileAnotherIsNamed;
 end;
 
 end.

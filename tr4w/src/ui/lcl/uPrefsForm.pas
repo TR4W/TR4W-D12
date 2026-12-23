@@ -477,6 +477,8 @@ type
       lblActiveCluster: TLabel;
       lblClusterName: TLabel;
       edtClusterName: TEdit;
+      (* Why the name typed is not taken (issue 514); '' while it is. *)
+      lblClusterNameNote: TLabel;
       lblClusterServer: TLabel;
       // A TComboBox, not a TComboBox: FMX's TComboBox.Text is READ-ONLY
       // (it reflects the selection), and this field has to accept a server
@@ -1230,6 +1232,8 @@ type
       procedure ShowActiveCluster;
       procedure ShowSelectedCluster;
       procedure CaptureSelectedCluster;
+      function  ClusterNameIsTaken: boolean;
+      procedure ShowClusterNameNote;
       procedure LoadRotatorList;
       procedure ShowSelectedRotator;
       procedure CaptureSelectedRotator;
@@ -3027,6 +3031,7 @@ begin
       begin
       Exit;
       end;
+
    // REPORTED HERE, once, and all of them together: a panel of thirty settings
    // that showed one problem per visit would take thirty visits to correct.
    // The accepted values were already applied as they were typed.
@@ -9146,13 +9151,10 @@ end;
 
 function TPrefsForm.ClusterIsActive(const aCluster: TClusterDefinition): boolean;
 begin
-   // BY NAME, which is how the store identifies it -- and why renaming the
-   // active cluster has to carry ActiveClusterName with it (see
-   // CaptureSelectedCluster).  An index would silently re-point at whatever
-   // moved into that slot.
-   Result := (aCluster <> nil)
-             and (FStore.ActiveClusterName <> '')
-             and SameText(aCluster.Name, FStore.ActiveClusterName);
+   (* THE STORE'S ANSWER, by id (issue 514). Compared by name, a new cluster
+     whose name passed through the active one's while it was typed read as the
+     active one too. *)
+   Result := (aCluster <> nil) and (aCluster = FStore.ActiveCluster);
 end;
 
 procedure TPrefsForm.ShowClusterRow(const aIndex: integer;
@@ -9216,7 +9218,14 @@ begin
       end
    else if lstClusters.Items.Count > 0 then
       begin
-      active := FStore.IndexOfCluster(FStore.ActiveClusterName);
+      active := -1;
+      for i := 0 to FStore.ClusterCount - 1 do
+         begin
+         if ClusterIsActive(FStore.Cluster(i)) then
+            begin
+            active := i;
+            end;
+         end;
       if (active >= 0) and (active < lstClusters.Items.Count) then
          begin
          lstClusters.ItemIndex := active;
@@ -9271,6 +9280,7 @@ begin
       edtClusterLogin.Text    := '';
       edtClusterPassword.Text := '';
       edtClusterCommand.Text  := '';
+      ShowClusterNameNote;
       Exit;
       end;
 
@@ -9285,12 +9295,36 @@ begin
    finally
       EndLoading;
    end;
+   ShowClusterNameNote;
+end;
+
+(* THE NAME IN THE BOX IS ANOTHER CLUSTER'S.  It is not stored while it is:
+  the cluster keeps the last name of its own, the box keeps what was typed. *)
+function TPrefsForm.ClusterNameIsTaken: boolean;
+var
+   other: integer;
+begin
+   other := FStore.IndexOfCluster(Trim(edtClusterName.Text));
+   Result := (lstClusters.ItemIndex >= 0) and
+             (other >= 0) and
+             (other <> lstClusters.ItemIndex);
+end;
+
+procedure TPrefsForm.ShowClusterNameNote;
+begin
+   if ClusterNameIsTaken then
+      begin
+      lblClusterNameNote.Caption := Format(SClusterNameTaken, [Trim(edtClusterName.Text)]);
+      end
+   else
+      begin
+      lblClusterNameNote.Caption := '';
+      end;
 end;
 
 procedure TPrefsForm.CaptureSelectedCluster;
 var
    c: TClusterDefinition;
-   wasActive: boolean;
 begin
    if Loading then
       begin
@@ -9302,22 +9336,14 @@ begin
       end;
 
    c := FStore.Cluster(lstClusters.ItemIndex);
-   wasActive := SameText(c.Name, FStore.ActiveClusterName);
-
    // A blank name keeps the old one: this runs on every keystroke, and the box
    // is empty for a moment whenever somebody clears it to retype.
-   if Trim(edtClusterName.Text) <> '' then
+   if (Trim(edtClusterName.Text) <> '') and
+      (not ClusterNameIsTaken) then
       begin
       c.Name := Trim(edtClusterName.Text);
-      // RENAMING THE ACTIVE ONE MUST FOLLOW IT.  ActiveClusterName is matched by
-      // name, so a rename would otherwise silently deactivate the very cluster
-      // the operator was editing.
-      if wasActive then
-         begin
-         FStore.ActiveClusterName := c.Name;
-         ShowActiveCluster;
-         end;
       end;
+   ShowClusterNameNote;
 
    c.Server         := Trim(cbxClusterServer.Text);
    c.LoginCall      := Trim(edtClusterLogin.Text);
@@ -9334,6 +9360,8 @@ begin
    // field from the store MID-KEYSTROKE -- moving the caret and undoing what is
    // being typed.
    ShowClusterRow(lstClusters.ItemIndex, c);
+   (* AFTER the edit is in the store, or the line is one keystroke behind. *)
+   ShowActiveCluster;
 
    // Set HERE rather than in each of the five handlers, so the sixth cannot
    // forget it.  Below the Loading guard on purpose: loading the form is not
@@ -9414,7 +9442,7 @@ begin
    // means that one; making them press Use this as well would be ceremony.
    if FStore.ClusterCount = 1 then
       begin
-      FStore.ActiveClusterName := c.Name;
+      FStore.ActiveClusterId := c.Id;
       end;
 
    LoadClusterList;
@@ -9450,7 +9478,7 @@ begin
       Exit;
       end;
 
-   FStore.ActiveClusterName := FStore.Cluster(lstClusters.ItemIndex).Name;
+   FStore.ActiveClusterId := FStore.Cluster(lstClusters.ItemIndex).Id;
    ShowActiveCluster;
    RefreshClusterRows;
    // Choosing where to connect IS a change to be saved.  Without this the tick
@@ -12156,6 +12184,14 @@ begin
          FocusControlOnItsSection(FSpecialCallBox);
          Exit;
          end;
+      end;
+
+   (* A CLUSTER NAME STILL REFUSED: saving would keep the old name and drop what
+     was typed. The reason is beside the box. *)
+   if ClusterNameIsTaken then
+      begin
+      FocusControlOnItsSection(edtClusterName);
+      Exit;
       end;
 
    CaptureProfileFields;

@@ -1678,6 +1678,11 @@ msgstr "Verifique o número QTC"
 msgid "Check time"
 msgstr "Hora da verificação"
 
+#: uappstrings.sclusternametaken
+#, fuzzy
+msgid "Another cluster is already named \"%s\". Type a different name."
+msgstr ""
+
 #. Section: UOPTION
 #: tr4w/src/lang/tr4w_consts_eng.pas:317
 #: utr4wstrings.tc_command
