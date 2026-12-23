@@ -3124,3 +3124,8 @@ msgctxt "TC_HELP_BAND_MAP_SPECIAL_CALL_COLOR"
 msgid "The colour of a special call, the stations you list on the Band Map window page of Preferences or add with a right-click on a spot. The call is drawn on a field of this colour, with a small star, in the band map and in the DX cluster window; the text is black or white, whichever reads better over it. A special call does not fade with age, and its dupe and multiplier flags are unchanged. Set it on the Colors page of Preferences."
 msgstr "특별 통화의 색상, 설정의 Band Map 창 페이지에 나열하거나 오른쪽 클릭으로 추가합니다. 호출은이 색상의 필드에 그려, 작은 별과, 밴드 맵과 DX 클러스터 창; 텍스트는 검은 색 또는 흰색, 그것은 그것을보다 잘 읽는. 특별한 호출은 나이로 퇴색하지 않으며, 그 뒤로와 승수기는 변하지 않습니다. Preferences의 색상 페이지에서 설정하십시오."
 
+#. Config command: DISPLAY MAC APPEARANCE   (default: LIGHT)
+msgctxt "TC_HELP_DISPLAY_MAC_APPEARANCE"
+msgid "Light or dark windows on macOS: LIGHT (the default), DARK, or SYSTEM, which follows the Mac. A change applies as soon as it is saved. Windows and Linux ignore it."
+msgstr ""
+

@@ -384,6 +384,12 @@ function StartupLogLevel(const aFileName: string): string;
   uEmbeddedTranslations' question, and it reports a code it cannot load. *)
 function StartupUILanguage(const aFileName: string): string;
 
+(* LIGHT OR DARK WINDOWS ON macOS, AS STORED (issue 408), for the windows shown
+  before the settings are loaded -- New Contest and the setup wizard. Read-only
+  and early for the same reason as StartupUILanguage. The default, Light, when
+  the file does not say or says something this build does not know. *)
+function StartupMacAppearance(const aFileName: string): TMacAppearance;
+
 function LoadUDPForStartup(const aFileName, aIniFileName: string): TUDPBroadcastConfig;
 
 implementation
@@ -1287,6 +1293,30 @@ begin
       if value <> nil then
          begin
          Result := Trim(value.Value);
+         end;
+   finally
+      root.Free;
+   end;
+end;
+
+function StartupMacAppearance(const aFileName: string): TMacAppearance;
+var
+   root: TJSONObject;
+   value: TJSONValue;
+   ordinal: integer;
+begin
+   Result := DEFAULT_MAC_APPEARANCE;
+   root := ReadRootOrEmpty(aFileName);
+   try
+      value := StoredSettingValue(root, 'Display', 'MacAppearance');
+      if value <> nil then
+         begin
+         ordinal := GetEnumValue(TypeInfo(TMacAppearance),
+                                 AnsiString(Trim(value.Value)));
+         if ordinal >= 0 then
+            begin
+            Result := TMacAppearance(ordinal);
+            end;
          end;
    finally
       root.Free;

@@ -12737,6 +12737,26 @@ msgstr "Język"
 msgid "System default"
 msgstr "Domyślny system"
 
+#: usettingscaptions.rs_appearance_mac
+#, fuzzy
+msgid "Light or dark mode"
+msgstr ""
+
+#: usettingscaptions.rs_appearance_mac_dark
+#, fuzzy
+msgid "Dark"
+msgstr ""
+
+#: usettingscaptions.rs_appearance_mac_light
+#, fuzzy
+msgid "Light"
+msgstr ""
+
+#: usettingscaptions.rs_appearance_mac_system
+#, fuzzy
+msgid "System"
+msgstr ""
+
 #: usettingscaptions.rs_cluster_ctrlj_consolelines
 #, fuzzy
 msgid "Telnet Console Lines"

@@ -75,6 +75,11 @@ resourcestring
    (* Not a label: the first item of the Language drop-down, meaning "store
      nothing and follow the operating system". *)
    RS_APPEARANCE_LANGUAGE_SYSTEM              = 'System default';
+   (* Shown on macOS only (issue 408), with its three values. *)
+   RS_APPEARANCE_MAC                          = 'Light or dark mode';
+   RS_APPEARANCE_MAC_SYSTEM                   = 'System';
+   RS_APPEARANCE_MAC_LIGHT                    = 'Light';
+   RS_APPEARANCE_MAC_DARK                     = 'Dark';
    RS_AUDIO_DVK_ENABLE                        = 'Use the digital voice keyer';
    RS_AUDIO_DVK_LOCALIZEDMESSAGES             = 'Use localized DVK message files';
    RS_AUDIO_DVK_PATH                          = 'Folder for DVK recordings';

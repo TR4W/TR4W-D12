@@ -1888,6 +1888,7 @@ uses
    uExternalLoggerConfig, uPasswordReveal, uLogStore,
    uExternalLoggerFactory, // ApplyExternalLoggerConfiguration (issue 233)
    uSettingsModel,      // Settings.AllowedValuesForCommand -- the level list
+   uMacAppearance,      // MacAppearanceOffered -- the row is macOS's
    uAppStrings,         (* SBackupDestinationDialogTitle -- the folder chooser *)
    uSettingsCaptions,   (* RS_OPERATING_CTRLJ_FREQUENCYPOLLRATE -- the radio
                            editor's poll rate label, a search word (issue 485) *)
@@ -2197,6 +2198,13 @@ begin
    aTable.Place('digital.mmttyOwnsPttPort',               NAV_MMTTY, SPrefsGroupDigitalMessages);
 
    (* -------------------------------------------------------- Appearance *)
+
+   (* Light or dark windows (issue 408), under the page's own controls. Only
+     on macOS: it does nothing anywhere else. *)
+   if MacAppearanceOffered then
+      begin
+      aTable.Place('appearance.macAppearance',            NAV_APPEARANCE);
+      end;
 
    (* Appearance > Log display (proposal's new leaf).  DISTANCE MODE is the
      distance shown with the beam headings (help); the proposal's "Logging >
@@ -4393,6 +4401,10 @@ begin
    total := total + BuildPlacedBlock(layTwoRadio, lblTwoRadioHint,         NAV_TWORADIO, host);
    total := total + BuildPlacedBlock(layWSJTX,    lblWSJTXTCIHint,         NAV_WSJTX,    host);
    total := total + BuildPlacedBlock(layMMTTY,    lblMMTTYHint,            NAV_MMTTY,    host);
+   if MacAppearanceOffered then
+      begin
+      total := total + BuildPlacedBlock(layAppearance, chkShowContestTimeLeft, NAV_APPEARANCE, host);
+      end;
    (* The rebuilt engine row needs its own OnChange (it greys the fldigi rows). *)
    WireDigitalEngineRow;
 

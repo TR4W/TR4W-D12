@@ -2,9 +2,9 @@
 
 **Find a setting by its current name or an older name from the reference manual.**
 
-This reference combines the current settings inventory, source declarations, English help, and the v4.01 manual contents. It covers TR4W 5.1.23.
+This reference combines the current settings inventory, source declarations, English help, and the v4.01 manual contents. It covers TR4W 5.1.26.
 
-There are **334 settings** with **347 accepted names**, plus **4 action commands** documented separately. Radio, keyer, message, and compatibility command routes are not all ordinary settings.
+There are **335 settings** with **348 accepted names**, plus **4 action commands** documented separately. Radio, keyer, message, and compatibility command routes are not all ordinary settings.
 
 ## Browse by name
 
@@ -153,6 +153,7 @@ Prefer the settings UI. Current command dispatch can recognize a name without ap
 | [DIGITAL PROGRAM PATH](a-d.md#digital-program-path) | Station |
 | [DIGITAL RIGHT CLICK SENDS ENTER](a-d.md#digital-right-click-sends-enter) | Station |
 | [DISPLAY LANGUAGE](a-d.md#display-language) | Station |
+| [DISPLAY MAC APPEARANCE](a-d.md#display-mac-appearance) | Station |
 | [DISTANCE MODE](a-d.md#distance-mode) | Station |
 | [DIT DAH RATIO](a-d.md#dit-dah-ratio) | Station |
 | [DOMESTIC FILENAME](a-d.md#domestic-filename) | Contest |

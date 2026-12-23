@@ -487,7 +487,7 @@ begin
            moment two settings were added, which is exactly what it is for --
            a derived name that invents a command TR4W never had would start
            claiming a multi-op peer message. *)
-         CheckEquals(347, names.Count,
+         CheckEquals(348, names.Count,
                      'one name per migrated setting, plus the eleven that'
                      + ' answer to more than one -- MY STATE/MY QTH, the'
                      + ' eight mode-less message spellings, and QUICK QSL'
@@ -603,7 +603,10 @@ begin
                      + ' shared), 2026-12-17; 347 with BAND MAP SPECIAL CALL'
                      + ' COLOR and BAND MAP SPECIAL CALL BONUS STATIONS, the'
                      + ' special calls'' colour role and the QSO party bonus'
-                     + ' stations switch (new, no CFGCA row), 2026-12-20');
+                     + ' stations switch (new, no CFGCA row), 2026-12-20; 348'
+                     + ' with DISPLAY MAC APPEARANCE, light or dark windows on'
+                     + ' macOS (new, no CFGCA row, never shared, issue 408),'
+                     + ' 2026-12-23');
       finally
          names.Free;
       end;
@@ -2040,6 +2043,7 @@ const
       + '"DIGITAL PROGRAM PATH",'
       + '"DIGITAL RIGHT CLICK SENDS ENTER",'
       + '"DISPLAY LANGUAGE",'
+      + '"DISPLAY MAC APPEARANCE",'
       + '"DISTANCE MODE",'
       + '"DIT DAH RATIO",'
       + '"DOMESTIC FILENAME",'

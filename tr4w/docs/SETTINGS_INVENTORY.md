@@ -33,7 +33,7 @@ where a property does not. It is a staging post: every row that reaches the
 settings model leaves the record, and it is down to a handful of fields.
 Read `Config.X` as "a station setting that has not finished moving yet".
 
-## Settings that have moved (334)
+## Settings that have moved (335)
 
 These are published properties. The command name is DERIVED from the
 property path unless an alias says otherwise, and an alias exists only
@@ -154,6 +154,7 @@ comes last, a word run together.
 | `DIGITAL PROGRAM PATH` | `MMTTY ENGINE` | global | `Settings.Digital.ProgramPath` | string |  |
 | `DIGITAL RIGHT CLICK SENDS ENTER` |  | global | `Settings.Digital.RightClickSendsEnter` | boolean |  |
 | `DISPLAY LANGUAGE` |  | global | `Settings.Display.Language` | string |  |
+| `DISPLAY MAC APPEARANCE` |  | global | `Settings.Display.MacAppearance` | TMacAppearance |  |
 | `DISTANCE MODE` |  | global | `Settings.Log.DistanceMode` | DistanceDisplayType |  |
 | `DIT DAH RATIO` |  | global | `Settings.Cw.DitDahRatio` | TCwDitDahRatio |  |
 | `DOMESTIC FILENAME` |  | **CONTEST** | `Settings.Contest.DomesticFilename` | string |  |
@@ -409,7 +410,7 @@ is read out of the live settings object, so if the generator and the program
 ever disagree, the generator is wrong. `tools/settings_inventory_doc.py`
 makes that comparison every time it runs and refuses to write this file
 when the two differ; when this file was written they agreed exactly on all
-347 command names.
+348 command names.
 
 Run `python tools/settings_inventory_doc.py` from this checkout.
 

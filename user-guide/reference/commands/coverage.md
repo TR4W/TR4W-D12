@@ -4,14 +4,14 @@ Generated counts describe extraction coverage, not completed operator validation
 
 | Measure | Count |
 | --- | --- |
-| settings | 334 |
-| accepted setting names | 347 |
+| settings | 335 |
+| accepted setting names | 348 |
 | retired | 114 |
 | store owned | 40 |
 | actions | 4 |
 | old manual names | 335 |
 | editorially reviewed | 20 |
-| literal initial values | 295 |
+| literal initial values | 294 |
 | missing descriptions | 0 |
 | unclassified old names | 8 |
 
@@ -33,6 +33,6 @@ Every setting has an English help entry or a reviewed description.
 
 Run `python tools/build_command_reference.py`, then `python -m mkdocs build --strict`. The generator reads only this worktree and refuses to publish when the inventory differs from the frozen settings vocabulary. It does not execute the application or prove end-to-end behavior.
 
-Source revision: `d2cdf3261e43c0265219cb45b64af02285e7dcd7`. Reviewed prose is maintained in `tools/command_reference_notes.json`; generated pages should not be edited directly.
+Source revision: `db40712da53a9a0124e472f26a64b61c91cbb9a4`. Reviewed prose is maintained in `tools/command_reference_notes.json`; generated pages should not be edited directly.
 
 Historical manual credit: TR4W Reference Manual v4.01, Tod Olson, K0TO. Inherited English help retains its provenance in the project help catalogue.

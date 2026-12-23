@@ -197,6 +197,7 @@ begin
                 (page = NAV_CONTESTCABRILLO)  or
                 (page = NAV_CONTESTRULES)     or
                 (page = NAV_LOGDISPLAY)    or
+                (page = NAV_APPEARANCE)    or
                 (page = NAV_FILES)         or
                 (page = NAV_BANDMAPWINDOW) or
                 (page = NAV_CLUSTERSPOTS)  or

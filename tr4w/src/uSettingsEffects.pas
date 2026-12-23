@@ -140,6 +140,7 @@ uses
    uNet,           // SetComputerName -- announce the name to the other position
    uBandMapView,   // BandMapRefresh -- the band map's own view seam
    uColumnHeaders, // ApplyColumnHeadersToOpenWindows -- NO COLUMN HEADER
+   uMacAppearance, // ApplyMacAppearance -- light or dark windows on macOS
    MainUnit,       // wsjtx -- the server object these three act on
    uStateBridge,   // RefreshWSJTXIndicator -- the main window's box
    uN1MMLogListener,   // N1MMLogListenerApply -- the N1MM log listener (issue 45)
@@ -275,6 +276,10 @@ const
      without a restart; whether the contest counts down at all was decided
      once at set-up and is not re-read here. *)
    SHOW_CONTEST_TIME_LEFT = 'MainWindow.ShowContestTimeLeft';
+
+   (* LIGHT OR DARK WINDOWS ON macOS (issue 408), at once on Save. Nothing
+     happens on Windows or Linux. *)
+   MAC_APPEARANCE = 'Display.MacAppearance';
 
    (* THE MINITOUR ROW (issue 484): shown or hidden, the quick-command panel
      narrowed or widened, and the bar's scale set, as the duration changes --
@@ -730,6 +735,11 @@ begin
       (* Every TLogGrid on an open form and the two list views; a window not
         built yet reads the setting when it is. *)
       ApplyColumnHeadersToOpenWindows;
+      end;
+
+   if UnicodeSameText(aPath, MAC_APPEARANCE) then
+      begin
+      ApplyMacAppearance(Settings.Display.MacAppearance);
       end;
 
    if UnicodeSameText(aPath, SHOW_CONTEST_TIME_LEFT) then

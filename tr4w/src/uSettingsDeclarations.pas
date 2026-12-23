@@ -113,6 +113,27 @@ var
      of returning quietly on a half-built registry. *)
    GFailure: string = '';
 
+(* How Preferences words a stored MAC APPEARANCE. *)
+function MacAppearanceCaption(const aValue: string): string;
+begin
+   if UnicodeSameText(aValue, 'SYSTEM') then
+      begin
+      Result := RS_APPEARANCE_MAC_SYSTEM;
+      end
+   else if UnicodeSameText(aValue, 'LIGHT') then
+      begin
+      Result := RS_APPEARANCE_MAC_LIGHT;
+      end
+   else if UnicodeSameText(aValue, 'DARK') then
+      begin
+      Result := RS_APPEARANCE_MAC_DARK;
+      end
+   else
+      begin
+      Result := aValue;
+      end;
+end;
+
 function SettingsDeclarationsComplete: boolean;
 begin
    Result := GComplete;
@@ -227,6 +248,13 @@ begin
    RegisterModelSetting( 'appearance.language',               'DISPLAY LANGUAGE',
                          RS_APPEARANCE_LANGUAGE, True).ValueCaption :=
       @UILanguageCaption;
+
+   (* Light or dark windows on macOS (issue 408). Registered everywhere;
+     Preferences gives it a row only where it does something
+     (uPrefsForm.DeclarePrefsPlacements). *)
+   RegisterModelSetting( 'appearance.macAppearance',          'DISPLAY MAC APPEARANCE',
+                         RS_APPEARANCE_MAC).ValueCaption :=
+      @MacAppearanceCaption;
 
    (* Audio: the digital voice keyer, 2026-08-15. The three MP3 rows that
      stood here were retired 2026-09-19 -- see uCFG.RETIRED_COMMANDS. *)

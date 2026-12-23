@@ -309,6 +309,8 @@ type
    TenMinuteRuleType = (NoTenMinuteRule, TimeOfFirstQSO);
    BandMapSplitModeType = (ByCutoffFrequency, AlwaysPhone);
    DistanceDisplayType = (NoDistanceDisplay, DistanceMiles, DistanceKM);
+   (* Light or dark windows on macOS (issue 408); maSystem follows the Mac. *)
+   TMacAppearance = (maSystem, maLight, maDark);
    RemainingMultDisplayModeType = (NoRemainingMults, Erase, HiLight);
    DupeCheckSoundType = (DupeCheckNoSound, DupeCheckBeepIfDupe,
                          DupeCheckGratsIfMult);
@@ -3896,6 +3898,8 @@ type
    TDisplaySettings = class(TSettingsGroup)
    private
       FLanguage: string;
+      FMacAppearance: TMacAppearance;
+      procedure SetMacAppearance(aValue: TMacAppearance);
    public
       constructor Create;
       (* STATION-ONLY. A contest .cfg naming DISPLAY LANGUAGE is logged and
@@ -3904,6 +3908,17 @@ type
       class function IsStationOnly: boolean; override;
    published
       property Language: string read FLanguage write FLanguage;
+      (* LIGHT OR DARK WINDOWS ON macOS (issue 408). Default Light (NY4I,
+        2026-12-23): TR4W's own colors are chosen for light windows. DISPLAY
+        MAC APPEARANCE derives with no alias. Kept on every platform, so a
+        settings file can move between machines; only macOS acts on it and
+        only there does Preferences show it (uMacAppearance).
+
+        A change applies at once, through uSettingsEffects. At startup it is
+        read early, like Language, by uTR4WConfigFile.StartupMacAppearance:
+        New Contest is shown before the settings are loaded. *)
+      property MacAppearance: TMacAppearance
+         read FMacAppearance write SetMacAppearance;
    end;
 
    (*
@@ -4844,6 +4859,9 @@ function LogLevelSpelling(const aLevel: tLogLevels): string;
     tables at the LAST ordinal only: an empty value meaning "unset" is the
     point here, not an accident. *)
 const
+   (* Used before the settings are loaded as well as by them. *)
+   DEFAULT_MAC_APPEARANCE = maLight;
+
    tCategoryAssistedSA: array[tCategoryAssisted] of string =
       ('NON-ASSISTED', 'ASSISTED', '');
    tCategoryBandSA: array[tCategoryBand] of string =
@@ -5772,6 +5790,17 @@ begin
    inherited Create;
    // Empty: follow the operating system, which is what TR4W did before.
    FLanguage := '';
+   FMacAppearance := DEFAULT_MAC_APPEARANCE;
+end;
+
+procedure TDisplaySettings.SetMacAppearance(aValue: TMacAppearance);
+begin
+   if FMacAppearance = aValue then
+      begin
+      Exit;
+      end;
+   FMacAppearance := aValue;
+   Changed('MacAppearance');
 end;
 
 constructor TQzbSettings.Create;
@@ -9347,6 +9376,8 @@ const
       ('BY CUTOFF FREQ', 'ALWAYS PHONE');
    DISTANCE_MODE_SPELLINGS: array[DistanceDisplayType] of string =
       ('NONE', 'MILES', 'KM');
+   MAC_APPEARANCE_SPELLINGS: array[TMacAppearance] of string =
+      ('SYSTEM', 'LIGHT', 'DARK');
    REMAINING_MULT_DISPLAY_SPELLINGS:
       array[RemainingMultDisplayModeType] of string =
       ('NONE', 'ERASE', 'HILIGHT');
@@ -9406,6 +9437,8 @@ initialization
                                 BAND_MAP_SPLIT_MODE_SPELLINGS);
    RegisterSettingAllowedValues('Log.DistanceMode',
                                 DISTANCE_MODE_SPELLINGS);
+   RegisterSettingAllowedValues('Display.MacAppearance',
+                                MAC_APPEARANCE_SPELLINGS);
    RegisterSettingAllowedValues('RemainingMults.DisplayMode',
                                 REMAINING_MULT_DISPLAY_SPELLINGS);
    RegisterSettingAllowedValues('Operating.DupeCheckSound',

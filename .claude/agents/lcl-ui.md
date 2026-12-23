@@ -1418,6 +1418,22 @@ Every other agent — each owns a window. `i18n` on any caption.
 - **`ParamStr(0)` on macOS is as typed**, possibly relative. `uAppPaths` makes it absolute at startup;
   go through it.
 
+## Light or dark windows on macOS (issue 408 step 1, 2026-12-23; NOT YET COMPILED ON A MAC)
+
+- `Settings.Display.MacAppearance` (System / Light / Dark, default Light) reaches
+  AppKit through `uMacAppearance.ApplyMacAppearance`, the only place that calls
+  `NSApplication.setAppearance`. It does nothing off macOS, and
+  `MacAppearanceOffered` keeps the Preferences row (Appearance, a placed row)
+  off the other platforms.
+- **It is applied three times**: Light straight after `InitLCLApplication`, the
+  stored value before the first dialog (`StartupMacAppearance` reads the file,
+  because New Contest runs before the settings are loaded), and on Save through
+  `uSettingsEffects`.
+- Lazarus 4.8 has the code that answers a change of appearance but registers no
+  observer for it, so the unit tells the LCL itself. With System chosen, a Mac
+  switched to dark while TR4W runs is therefore NOT announced to the LCL.
+- The main window's own colors are step 2.
+
 ## Minimise and the tool windows (#422)
 
 - The tool windows are unowned, so minimising the main window hides them by hand

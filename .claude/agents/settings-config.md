@@ -1077,6 +1077,14 @@ setup wizard. A 64-bit process gets no VirtualStore, so every write was refused.
   with another account's credentials uses THAT account's Roaming folder (correct, but a third place).
   Bench steps: `docs/BENCH_QUEUE.md`.
 
+## DISPLAY MAC APPEARANCE (issue 408, 2026-12-23)
+
+`Settings.Display.MacAppearance`, an enum, default Light, station-only like its
+group. Kept in `tr4w.json` on every platform; only macOS acts on it or shows it.
+Second member of the early readers' group: `uTR4WConfigFile.StartupMacAppearance`
+reads the file before the load and answers `DEFAULT_MAC_APPEARANCE` for a value it
+does not know. `uMacAppearance` applies it (see `lcl-ui`).
+
 ## MINITOUR DURATION is editable, and "0 or 5..60" is a VOCABULARY (issue 484, 2026-12-16)
 
 - No longer `ReadOnly`. A contest's class still states its duration

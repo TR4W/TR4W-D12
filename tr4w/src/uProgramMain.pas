@@ -224,6 +224,7 @@ uses
   uColumnWidthStore,
   uTR4WConfigFile,
   uSettingsModel,   // Settings -- where retired CFGCA rows now live
+  uMacAppearance,   (* ApplyMacAppearance -- light or dark windows on macOS *)
   uSettingsEffects, // InstallSettingsEffects -- the replacement for crP
   uRadioConfigLegacyMap,
   uRadioConfigApply,
@@ -1672,6 +1673,10 @@ begin
    // inside it is in uAppInputHooks.
    InitLCLApplication;
 
+   (* LIGHT UNTIL THE STATION'S CHOICE CAN BE READ (issue 408), so a warning
+     shown before that is not dark. Nothing happens off macOS. *)
+   ApplyMacAppearance(DEFAULT_MAC_APPEARANCE);
+
    // HEADLESS FIELD ROUND-TRIP:  tr4w.exe /FIELDCHECK
    //
    // Puts a probe value through every input control of the Edit QSO form and
@@ -2209,6 +2214,11 @@ begin
   uMenu.InitializeMenuText;
 
   SetCharBuffer(TR4W_INI_FILENAME, SettingsFilePath('tr4w.ini'));
+
+  (* LIGHT OR DARK WINDOWS ON macOS (issue 408). Read from the file here, like
+    the language: New Contest and the setup wizard open before the settings are
+    loaded. *)
+  ApplyMacAppearance(StartupMacAppearance(TR4WConfigFileName));
 
   (* Before anything saves the settings. *)
   OfferToMakeSettingsWritable;

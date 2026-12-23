@@ -3124,3 +3124,8 @@ msgctxt "TC_HELP_BAND_MAP_SPECIAL_CALL_COLOR"
 msgid "The colour of a special call, the stations you list on the Band Map window page of Preferences or add with a right-click on a spot. The call is drawn on a field of this colour, with a small star, in the band map and in the DX cluster window; the text is black or white, whichever reads better over it. A special call does not fade with age, and its dupe and multiplier flags are unchanged. Set it on the Colors page of Preferences."
 msgstr "A cor de uma chamada especial, as estações que você lista na página da janela do Mapa da Banda de Preferências ou adicionar com um clique direito em um ponto. A chamada é desenhada em um campo desta cor, com uma pequena estrela, no mapa da banda e na janela DX cluster; o texto é preto ou branco, o que lê melhor sobre ela. Uma chamada especial não desaparece com a idade, e suas bandeiras dupe e multiplicador estão inalteradas. Coloque na página de Preferências das Cores."
 
+#. Config command: DISPLAY MAC APPEARANCE   (default: LIGHT)
+msgctxt "TC_HELP_DISPLAY_MAC_APPEARANCE"
+msgid "Light or dark windows on macOS: LIGHT (the default), DARK, or SYSTEM, which follows the Mac. A change applies as soon as it is saved. Windows and Linux ignore it."
+msgstr ""
+

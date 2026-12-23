@@ -1,6 +1,6 @@
 # Available contests
 
-**216 contest identifiers** in TR4W 5.1.23, including legacy names and contests registered by ID. This list includes general logging and operating activities as well as competitive events.
+**216 contest identifiers** in TR4W 5.1.26, including legacy names and contests registered by ID. This list includes general logging and operating activities as well as competitive events.
 
 Select the exact event/mode when [starting a contest](../start/first-contest.md). A selectable name means the program has a contest definition; it does not certify current sponsor rules, every exchange variation, or hardware/platform testing. Check the event rules and exercise an example exchange and export before operating.
 
@@ -304,4 +304,4 @@ The New Contest picker can show a friendly event name in place of the identifier
 
 Contest name table (`tr4w/src/VC.pas`) · Contest registry (`tr4w/src/contestFactory/uContestRegistry.pas`) · Linked contest units (`tr4w/tr4w.lpr`)
 
-Source revision: `d2cdf3261e43c0265219cb45b64af02285e7dcd7`. Regenerate with `python tools/build_command_reference.py`.
+Source revision: `db40712da53a9a0124e472f26a64b61c91cbb9a4`. Regenerate with `python tools/build_command_reference.py`.

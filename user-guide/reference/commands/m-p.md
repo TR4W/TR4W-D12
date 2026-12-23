@@ -1,6 +1,6 @@
 # Commands M–P
 
-Setting metadata was extracted from TR4W 5.1.23. The English help accompanying each setting may still need operator review. [Read the reference conventions](index.md) before editing settings.
+Setting metadata was extracted from TR4W 5.1.26. The English help accompanying each setting may still need operator review. [Read the reference conventions](index.md) before editing settings.
 
 ## MAIN CALLSIGN {#main-callsign}
 
@@ -483,10 +483,10 @@ Setting metadata was extracted from TR4W 5.1.23. The English help accompanying e
 | --- | --- |
 | Scope | Station |
 | Values | Text |
-| Initial value in constructor | &#x27;&#x27; |
+| Initial value in constructor | Not extracted; see source |
 | Other accepted names | None listed |
 
-Your activating park references, for example US-0663 or US-0663,US-1234. They belong to one POTA log: a contest configuration file or the log itself states them, and a value saved for the station is ignored. They supply the country prefix for digits-only worked-park entries. ADIF uses the park recorded with each QSO when available, with the log's own value as a fallback for older rows.
+Your activating park reference, for example US-0663. It supplies the country prefix for digits-only worked-park entries. ADIF uses the park recorded with each QSO when available, with the current station value as a fallback for older rows.
 
 [Step-by-step guide](../../operating/pota.md)
 

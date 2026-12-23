@@ -1,5 +1,16 @@
 # Bench queue — what is waiting for a real run
 
+## Added 2026-12-23 -- macOS: LIGHT OR DARK MODE (issue 408 step 1; lcl-ui)
+
+Needs a Mac build; none of it has been compiled there.
+
+- [ ] **It compiles and starts** on Apple silicon and Intel (`uMacAppearance.pas`).
+- [ ] **Mac set to Dark, fresh settings**: the New Contest dialog, its lists and the main window open light, with no dark flash first.
+- [ ] **Preferences > Appearance, "Light or dark mode"** is under "Show time left in contest" and can be searched. Dark, then Save: open windows change at once, the Preferences window included; Light changes them back.
+- [ ] **Dark, then restart**: New Contest itself opens dark. **System** follows the Mac at start.
+- [ ] **System, and switch the Mac while TR4W runs**: note what does not change. The LCL is not told of it.
+- [ ] **Windows and Linux**: no such row, and nothing looks different.
+
 ## Added 2026-12-22 -- WHAT NY4I FOUND IN 5.1.25: CLUSTERS, SEARCHABLE LISTS, PARKS (issues 514, 515, 516, 517, 519, 521, 522; lcl-ui)
 
 - [ ] **Clusters (514)**: Preferences > DX Cluster: Add a second cluster and type the first one's name over the one it was given: one row keeps the mark, the name is refused beside the box, and Save goes back to it. A cluster with a password, renamed and saved, still logs in after a restart.

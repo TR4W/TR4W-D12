@@ -1,6 +1,6 @@
 # Commands E–L
 
-Setting metadata was extracted from TR4W 5.1.23. The English help accompanying each setting may still need operator review. [Read the reference conventions](index.md) before editing settings.
+Setting metadata was extracted from TR4W 5.1.26. The English help accompanying each setting may still need operator review. [Read the reference conventions](index.md) before editing settings.
 
 ## ENABLE N1MM LOG LISTENER {#enable-n1mm-log-listener}
 

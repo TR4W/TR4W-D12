@@ -1,6 +1,6 @@
 # Commands A–D
 
-Setting metadata was extracted from TR4W 5.1.23. The English help accompanying each setting may still need operator review. [Read the reference conventions](index.md) before editing settings.
+Setting metadata was extracted from TR4W 5.1.26. The English help accompanying each setting may still need operator review. [Read the reference conventions](index.md) before editing settings.
 
 ## ALERT COLOR {#alert-color}
 
@@ -2130,6 +2130,25 @@ Order band-map spots by beam heading. Centering on the radio is unavailable whil
 
 ??? info "Evidence and historical context"
     Model path: `Settings.Display.Language`. Source type: `string`.
+
+    Settings model (`tr4w/src/uSettingsModel.pas`) · Inventory (`tr4w/docs/SETTINGS_INVENTORY.md`) · Current English help (`i18n/help_en.po`)
+
+    This exact name was not found in the extracted v4.01 contents; that does not establish when the feature was introduced.
+
+## DISPLAY MAC APPEARANCE {#display-mac-appearance}
+
+| Detail | Current metadata |
+| --- | --- |
+| Scope | Station |
+| Values | See type TMacAppearance; allowed values need editorial review |
+| Initial value in constructor | Not extracted; see source |
+| Other accepted names | None listed |
+
+!!! quote "English settings help"
+    Light or dark windows on macOS: LIGHT (the default), DARK, or SYSTEM, which follows the Mac. A change applies as soon as it is saved. Windows and Linux ignore it.
+
+??? info "Evidence and historical context"
+    Model path: `Settings.Display.MacAppearance`. Source type: `TMacAppearance`.
 
     Settings model (`tr4w/src/uSettingsModel.pas`) · Inventory (`tr4w/docs/SETTINGS_INVENTORY.md`) · Current English help (`i18n/help_en.po`)
 
