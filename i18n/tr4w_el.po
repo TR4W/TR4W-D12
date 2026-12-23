@@ -15505,6 +15505,21 @@ msgctxt "uappstrings.slogcolumnpark"
 msgid "Park"
 msgstr "Πάρκο"
 
+#: uappstrings.sparkpickertitle
+#, fuzzy
+msgid "Parks of this log"
+msgstr ""
+
+#: uappstrings.sparkpickernewcontactsonly
+#, fuzzy
+msgid "New contacts only. Contacts already logged keep the parks they were logged with."
+msgstr ""
+
+#: uappstrings.sparkpickeropenhint
+#, fuzzy
+msgid "Choose the parks and the state from the park list"
+msgstr ""
+
 #: uappstrings.sparklistoffer
 #, fuzzy
 msgid ""
@@ -15713,6 +15728,6 @@ msgstr ""
 
 #: uappstrings.scolorsindark
 #, fuzzy
-msgid "In Dark"
+msgid "In Dark (macOS/Linux)"
 msgstr ""
 

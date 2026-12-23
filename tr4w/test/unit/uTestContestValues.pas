@@ -20,7 +20,8 @@ unit uTestContestValues;
 interface
 
 uses
-   uTR4WTestFramework;
+   uTR4WTestFramework,
+   VC;                  (* ContestType, TContestHandle, TR4W_LOG_FILENAME *)
 
 type
    TContestValuesTests = class(TTestCase)
@@ -38,6 +39,19 @@ type
       procedure RunAllTests; override;
    end;
 
+   (* AN EMPTY LOG OF A CONTEST in a temporary folder, open while this lives; the
+     contest, the log's name and the station's state are put back after it. Used
+     by uTestParkPicker too. *)
+   TScratchLog = class
+   private
+      FContest: TContestHandle;
+      FLog, FState, FDir: string;
+      FSilent: boolean;
+   public
+      constructor Create(aContest: ContestType);
+      destructor Destroy; override;
+   end;
+
 implementation
 
 uses
@@ -50,14 +64,48 @@ uses
    utils_text,          (* UnicodeFormat *)
    Forms,
    Graphics,            (* clInfoBk *)
+   StdCtrls,            (* cbGrayed *)
    uContestRegistry,    (* ContestHandleOf *)
-   VC,                  (* POTA, TR4W_LOG_FILENAME *)
    PostUnit,            (* Contest *)
    uLogStore,           (* LogStoreClose *)
    uPOTAActivation,     (* ParkStateConflict *)
    uTestPOTAParkChoice, (* LoadTestParks *)
    uContestValuesForm,
    uContestValues;
+
+constructor TScratchLog.Create(aContest: ContestType);
+begin
+   inherited Create;
+   FContest := Contest;
+   FLog     := CharBufferText(TR4W_LOG_FILENAME);
+   FState   := Settings.My.State;
+   FSilent  := tSilentExport;
+   LogStoreClose;
+   FDir := IncludeTrailingPathDelimiter(GetTempDir) + 'tr4w_values_' + IntToStr(GetProcessID);
+   ForceDirectories(FDir);
+   SetCharBuffer(TR4W_LOG_FILENAME, IncludeTrailingPathDelimiter(FDir) + 'values.trw');
+   tSilentExport := True;
+   Contest := ContestHandleOf(aContest);
+end;
+
+destructor TScratchLog.Destroy;
+var
+   db: string;
+begin
+   LogStoreClose;
+   Settings.My.ClearContestOverride(sfPark);
+   Settings.My.ClearContestOverride(sfState);
+   Settings.My.State := FState;
+   Contest := FContest;
+   tSilentExport := FSilent;
+   SetCharBuffer(TR4W_LOG_FILENAME, FLog);
+   db := IncludeTrailingPathDelimiter(FDir) + 'values.db';
+   DeleteFile(db);
+   DeleteFile(db + '-wal');
+   DeleteFile(db + '-shm');
+   RemoveDir(FDir);
+   inherited Destroy;
+end;
 
 function FactKey(aFact: TStationFact): TLoggedValueKey;
 begin
@@ -258,10 +306,9 @@ const
    COL_SENDS  = 1;
    COL_FOLLOW = 2;
 var
+   picture: TBitmap;
    form: TfrmContestValues;
-   savedContest: TContestHandle;
-   savedLog, savedState, dir, db: string;
-   savedSilent: boolean;
+   log: TScratchLog;
    parks, state: integer;
 
    function RowNamed(aFact: TStationFact): integer;
@@ -293,19 +340,9 @@ begin
    BeginTest('contest values: the window refuses a park that is not in the state');
    Application.Initialize;
    LoadTestParks;
-   savedContest := Contest;
-   savedLog     := CharBufferText(TR4W_LOG_FILENAME);
-   savedState   := Settings.My.State;
-   savedSilent  := tSilentExport;
-   LogStoreClose;
-   dir := IncludeTrailingPathDelimiter(GetTempDir) + 'tr4w_values_' + IntToStr(GetProcessID);
-   ForceDirectories(dir);
-   db := IncludeTrailingPathDelimiter(dir) + 'values.db';
    form := nil;
+   log := TScratchLog.Create(POTA);
    try
-      SetCharBuffer(TR4W_LOG_FILENAME, IncludeTrailingPathDelimiter(dir) + 'values.trw');
-      tSilentExport := True;
-      Contest := ContestHandleOf(POTA);
       Settings.My.State := 'FL';
       Settings.TryOverrideForContest('MY PARK', 'US-1234');
       Settings.TryOverrideForContest('MY STATE', 'FL');
@@ -320,6 +357,12 @@ begin
          begin
          CheckEquals('US-1234', string(form.grdValues.Cells[COL_SENDS, parks]), 'the log''s park');
          CheckEquals('', string(form.grdValues.Cells[COL_FOLLOW, parks]), 'with nothing to follow');
+         picture := nil;
+         form.grdValuesUserCheckboxBitmap(form.grdValues, COL_FOLLOW, parks, cbGrayed, picture);
+         CheckTrue((picture <> nil) and (picture.Width = 0), 'and no check box is drawn there');
+         picture := nil;
+         form.grdValuesUserCheckboxBitmap(form.grdValues, COL_FOLLOW, 0, cbGrayed, picture);
+         CheckTrue(picture = nil, 'the header draws as ever');
 
          TypeIn(parks, 'US-1234,US-0100');
          CheckTrue(Pos(ParkStateConflict('US-0100', 'FL'), Problem) > 0,
@@ -343,17 +386,7 @@ begin
          end;
    finally
       form.Free;
-      LogStoreClose;
-      Settings.My.ClearContestOverride(sfPark);
-      Settings.My.ClearContestOverride(sfState);
-      Settings.My.State := savedState;
-      Contest := savedContest;
-      tSilentExport := savedSilent;
-      SetCharBuffer(TR4W_LOG_FILENAME, savedLog);
-      DeleteFile(db);
-      DeleteFile(db + '-wal');
-      DeleteFile(db + '-shm');
-      RemoveDir(dir);
+      log.Free;
    end;
 end;
 

@@ -1386,6 +1386,14 @@ resourcestring
    SParkStateRefused =
       '%s is not a US state or a Canadian province. Enter its two-letter code, ' +
       'e.g. GA or ON.';
+   (* THE PARKS OF A LOG ALREADY OPEN (uParkPickerForm, issue 524): the window's
+     title, the line above its buttons, and the hint of the "..." button that
+     opens it from Tools > This contest's values. *)
+   SParkPickerTitle = 'Parks of this log';
+   SParkPickerNewContactsOnly =
+      'New contacts only. Contacts already logged keep the parks they were ' +
+      'logged with.';
+   SParkPickerOpenHint = 'Choose the parks and the state from the park list';
    (* ASKED ONCE, of an activator with no park list. *)
    SParkListOffer =
       'TR4W has no list of the POTA parks. With it you can search for a park ' +
@@ -3376,10 +3384,11 @@ resourcestring
    SParkNotInParkList         = '%s is not in the park list.';
    (* Preferences > Colors (issue 408). SColorsFunctionKeysMiddle is the row of
      the keys F5 to F8; the row of the others is RC_FKEYS, "Function keys".
-     SColorsInDark heads a second sample column, on macOS: the same colors as
+     SColorsInDark heads a second sample column, on macOS today and on Linux
+     once TR4W draws dark there (NY4I's wording): the same colors as
      they look with the window's dark mode on. *)
    SColorsFunctionKeysMiddle  = 'Function keys F5 to F8';
-   SColorsInDark              = 'In Dark';
+   SColorsInDark              = 'In Dark (macOS/Linux)';
 
 implementation
 

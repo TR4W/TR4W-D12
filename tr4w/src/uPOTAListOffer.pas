@@ -23,9 +23,10 @@ http://www.gnu.org/licenses/gpl-3.0.txt
   "add that question but only if an activator. We don't want to download things
   without the approving it").
 
-  WHO ASKS: New Contest when the Activator box is ticked, and the program's
-  start when it opens a log that has MY PARK. A hunter is never asked, and
-  neither is any other contest: both callers check first.
+  WHO ASKS: New Contest when the Activator box is ticked, the program's start
+  when it opens a log that has MY PARK, and "Parks of this log" when it is opened
+  (issue 524). A hunter is never asked, and neither is any other contest: the
+  callers check first.
 
   ONCE PER INSTALLATION, whatever the answer, as MY GRID is offered. The list
   can be downloaded at any time from the park list itself or the Help menu. *)

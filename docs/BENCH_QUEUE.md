@@ -3,6 +3,17 @@
 ## Added 2026-12-23 -- THE OPEN LOG KEEPS ITS EXCHANGE (issue 535; settings-config)
 
 - [ ] **ARRL 160 log open, MY COUNTRY clear and a US callsign that is the station's own** (not one New Contest stated for this log). In Preferences > Station change the callsign to a DX one and Save: ONE box names Callsign, says the log keeps its exchange, and says to close TR4W and start it again. Save again: nothing. Put the callsign back and Save: nothing. Change it to the DX one, restart on the log: the DX exchange is in use and the contacts already logged are as they were. The Setup Wizard's result page says the same after the same change.
+## Added 2026-12-23 -- PARKS OF THIS LOG (issue 524; lcl-ui)
+
+Tools > This contest's values, in a POTA log. The rules are unit tested; the windows were only drawn off the screen.
+
+- [ ] **The "..." buttons**: one at the end of the Park cell and one at the end of the State cell, there before the cell is clicked. Both open "Parks of this log" with the parks and the state the grid shows. Make the window narrow and scroll the grid sideways: each button goes and comes with its cell.
+- [ ] **Type in the Park cell**, then press its button without leaving the cell: the picker has what you typed. What is no park stands in the Add box.
+- [ ] **Choose a park of another state, OK**: both cells change, "Follow the station" is cleared on the State row, and nothing is saved until OK in This contest's values, which asks as before. Cancel or Escape changes neither cell.
+- [ ] **The list of matches**: type part of a name: eight rows show under the box. Choosing one fills the box; Enter or Add adds it; Enter with the box empty is OK.
+- [ ] **Remove every park, OK**: the Park cell is empty and the State cell is as it was.
+- [ ] **New Contest, POTA, Activator**: as before. Its state row and its note now come from the same code.
+- [ ] **Linux and macOS**: the buttons stand over the grid, the state row is between the chosen parks and the search, and at 150% nothing is cut.
 
 ## Added 2026-12-23 -- STEREO PIN AT START-UP ON A YCCC BOX (issue 487; cw-keying)
 

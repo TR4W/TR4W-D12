@@ -28,9 +28,8 @@ http://www.gnu.org/licenses/gpl-3.0.txt
   references at once. The operator never types the comma.
 
   A FRAME, so a window has to know nothing but SetParkList, ParkList,
-  CommitTyped, ChosenParks and the event. New Contest is the one that shows it:
-  the Station page of Preferences did until issue 512, when parks became the
-  contest log's alone.
+  CommitTyped, ChosenParks and the event. New Contest shows it, and "Parks of this
+  log" (uParkPickerForm, issue 524): parks are the contest log's alone.
 
   THE MATCHES ARE A POP-UP UNDER THE BOX (issue 516, uSearchBox.TSearchPopup),
   over what stands below, so they take no height of the window's. CHOOSING ONE
@@ -65,7 +64,7 @@ type
       lstParks: TListBox;
       btnRemove: TButton;
       (* A ROW OF THE OWNER'S, DIRECTLY UNDER THE CHOSEN PARKS (issue 501).
-        Empty and hidden unless the owner puts one in it: New Contest puts
+        Empty and hidden unless the owner puts one in it: both windows put
         the State you are in row there, beside the note that asks for it.
         The frame neither knows nor reads what is in it. *)
       pnlRowSlot: TPanel;
@@ -124,9 +123,10 @@ type
       (* EMPTY, WITH NOTHING TYPED. Raises no event. *)
       procedure Clear;
       (* THE LIST FROM A STORED VALUE, 'US-1234,US-5678'. What is not a park
-        in it is left out and named in the status line. Raises OnParksChanged
-        once, when the list is not what it was. *)
-      procedure SetParkList(const aText: string);
+        in it is left out and named in the status line; aKeepRefused leaves it
+        in the box as well, for a value the operator typed somewhere else.
+        Raises OnParksChanged once, when the list is not what it was. *)
+      procedure SetParkList(const aText: string; aKeepRefused: boolean = False);
       (* MY PARK's value: comma separated, no spaces; '' with no park. *)
       function  ParkList: string;
       (* Something typed stands in the box that is not in the list. *)
@@ -138,6 +138,10 @@ type
         it is a name with no park chosen for it. The status line says which. *)
       function  CommitTyped: boolean;
       procedure FocusSearch;
+
+      (* THE SLOT UNDER THE CHOSEN PARKS, shown aHeight high or hidden. True when
+        that changed it, so the owner lays its window out again. *)
+      function  ShowRowSlot(aShown: boolean; aHeight: integer): boolean;
 
       (* THE HEIGHT THAT SHOWS EVERY PART IN THE RUNNING FONT. Heights inside
         are set to match. *)
@@ -244,7 +248,7 @@ begin
    SetBoxText('');
 end;
 
-procedure TfraParkList.SetParkList(const aText: string);
+procedure TfraParkList.SetParkList(const aText: string; aKeepRefused: boolean);
 var
    before: string;
    changed: TNotifyEvent;
@@ -266,13 +270,10 @@ begin
 
    (* A stored value that is no park is named, not left in the box: the
      operator did not type it here. *)
-   FWritingBox := True;
-   try
-      edtPark.Text := '';
-   finally
-      FWritingBox := False;
-   end;
-   ShowMatches(False);
+   if not aKeepRefused then
+      begin
+      SetBoxText('');
+      end;
 
    if FChoice.CommaList <> before then
       begin
@@ -301,6 +302,27 @@ begin
       begin
       edtPark.SetFocus;
       end;
+end;
+
+(* Hidden, not 0 high: gtk2 gives a shown widget at least 1 pixel, and that pixel
+  made New Contest one taller each time the list came back. *)
+function TfraParkList.ShowRowSlot(aShown: boolean; aHeight: integer): boolean;
+begin
+   Result := pnlRowSlot.Visible <> aShown;
+   if not Result then
+      begin
+      Exit;
+      end;
+   if aShown then
+      begin
+      (* alTop places by Top: a hidden slot kept the Top it last had, which can
+        be below "Add a park". Just under the TOP of the chosen parks, not their
+        bottom: in a window not shown yet nothing is aligned, and the list may
+        have grown past where "Add a park" still stands. *)
+      pnlRowSlot.Top    := pnlParks.Top + 1;
+      pnlRowSlot.Height := aHeight;
+      end;
+   pnlRowSlot.Visible := aShown;
 end;
 
 (* A list box scrolls sideways over its widest row rather than cutting it. *)
@@ -480,8 +502,8 @@ begin
       say := '';
       Tell(SParkListRefused, report.Refused);
       Tell(SParkListAlreadyThere, report.AlreadyThere);
-      (* A park added that the list does not hold is New Contest's to say, for
-        as long as it is chosen (UnlistedParksNotice). *)
+      (* A park added that the list does not hold is the window's to say, for
+        as long as it is chosen (uParkStateRow.UnlistedParksNotice). *)
       if say <> '' then
          begin
          ShowStatus(say);

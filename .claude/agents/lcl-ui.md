@@ -176,8 +176,10 @@ and the "I am in" box is `uNewContest.RenderPrompt`.
   empty slot is HIDDEN, never 0 high**: gtk2 gives a shown widget at least 1
   pixel, and that pixel grew the dialog by one each time the list came back
   (found by the 5.1.24 Linux and Pi CI). Before showing it, its `Top` is set to
-  `pnlParks`' bottom, because alTop orders by `Top` and a hidden slot keeps a
-  stale one. **A layout test must show the form** (`uTestShowOffScreen`): a
+  one under `pnlParks`' TOP (`TfraParkList.ShowRowSlot`), because alTop orders by
+  `Top`, a hidden slot keeps a stale one, and in a window not shown yet nothing is
+  aligned: set to the bottom of a list that had grown, it landed under the search
+  (issue 524, found at 150%). **A layout test must show the form** (`uTestShowOffScreen`): a
   form never shown is never aligned, so every `Top` is the .lfm's. This test
   passed on Windows and Cocoa for that reason alone; their list height happens
   to equal the .lfm's. The
@@ -188,6 +190,21 @@ and the "I am in" box is `uNewContest.RenderPrompt`.
   about 11 ms over 106,000 parks, so it runs on every keystroke. **At start-up
   the dialog runs before the park list is read**, so the frame requests it and
   watches with `AddPOTAListObserver`; its destructor takes the watch off.
+- **PARKS OF THIS LOG (issue 524, 2026-12-23; drawn off screen, NY4I HAS NOT USED IT).**
+  Tools > This contest's values has a "..." button on the Park and State rows of a
+  contest that asks for parks (`uContestValues.ParkPromptsOf`, read from New Contest's
+  own prompts, never a name). It opens `uParkPickerForm`: `TfraParkList` and the state
+  row again. **THE STATE ROW'S RULES ARE `uParkStateRow.TParkStateRow`** (no LCL):
+  each window lends its box as a `TParkStateBox`, and `Judge` says fine, caution or
+  problem and whether OK is blocked. The note and the red frame are `uAlertNote`.
+  Change a rule there, once. OK writes the two cells and applies nothing; a state
+  that is the one in force leaves Follow alone, another one clears it.
+  **The buttons are real `TButton`s on the panel, over the ends of the cells**: the
+  grid's `cbsEllipsis` exists only while a cell is edited, and `cbsButtonColumn`
+  cannot be asked of one row. The grid has no `goSmoothScroll` so that
+  `OnTopLeftChanged` reports every scroll; the edited cell uses the `cbsEllipsis`
+  editor so that its text ends short of the button. `GetFormImage` paints such a
+  button UNDER the grid: a picture needs a second `PaintTo`.
 - **A message that keeps OK disabled is `SetProblem(text, row)`, a tip is
   `SetComment`** (issue 517, 2026-12-22). A problem is shown in the operator's
   Alert Color (`tr4wColorsArray[AlertColor]`, read each time; the start-up
