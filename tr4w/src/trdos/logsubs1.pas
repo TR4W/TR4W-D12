@@ -656,6 +656,7 @@ begin
   DebugMsg('>>>>Entering SWAPRADIOS');
   if not Settings.So2r.TwoRadioMode then
      begin
+     (* Alt-R, or SWAPRADIOS in a message: the text is right for both. *)
      QuickDisplay(TC_ALTRCOMMANDDISABLED);
      //      Wait(3000); {KK1L: 6.71}
      Exit;

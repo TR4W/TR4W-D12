@@ -1,5 +1,9 @@
 # Bench queue — what is waiting for a real run
 
+## Added 2026-12-23 -- TWO RADIO MODE IS THE STATION PROFILE'S (issue 538; settings-config)
+
+- [ ] **On a station with two radios and two profiles.** First start on the present settings file: Alt-R does what it did before, and "SO2R enabled" of the profile in use agrees with Preferences > Operating > Two Radio Mode. Tick either box: the other follows at once; Save: Alt-R works, and the radios were not disconnected. Activate a profile with the box clear while radio 2 is active: radio 1 becomes active and Alt-R says where the setting is. Activate the first profile again: Alt-R works. Restart: as left. The same text is shown for SWAPRADIOS in a message, and it fits the status line.
+
 ## Added 2026-12-23 -- THE OPEN LOG KEEPS ITS EXCHANGE (issue 535; settings-config)
 
 - [ ] **ARRL 160 log open, MY COUNTRY clear and a US callsign that is the station's own** (not one New Contest stated for this log). In Preferences > Station change the callsign to a DX one and Save: ONE box names Callsign, says the log keeps its exchange, and says to close TR4W and start it again. Save again: nothing. Put the callsign back and Save: nothing. Change it to the DX one, restart on the log: the DX exchange is in use and the contacts already logged are as they were. The Setup Wizard's result page says the same after the same change.

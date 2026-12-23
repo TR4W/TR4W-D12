@@ -8,8 +8,8 @@ SO2R lets you run on one radio while searching for another contact on the other.
 
 1. Configure and test each [radio connection](radio.md) separately. Open both [radio panels](../operating/radio-windows.md) and check frequency, mode, and active-radio indication.
 2. Configure the intended [CW keyer](cw.md) and station switching hardware. Verify which radio is keyed and which audio you hear for each selection. A successful CAT connection does not establish correct transmit routing.
-3. Open **Ctrl+J → Operating → Two Radio Mode** and enable **Two radio mode**. The earlier SO2R tips also recommend **ALT-D BUFFER ENABLE** and **TUNE ALT-D ENABLE** for an inactive-radio search workflow; configure these to suit your operation.
-4. Test **Alt+R** to swap radios. Confirm the active highlight and logging band/mode, then swap back.
+3. Open **Ctrl+J → Operating → Two Radio Mode** and enable **Two radio mode**, or tick **SO2R enabled** in the station profile you are using, then Save. They are one setting: ticking either ticks the other. Each station profile keeps its own, and activating a profile turns two radio mode on or off to match. The earlier SO2R tips also recommend **ALT-D BUFFER ENABLE** and **TUNE ALT-D ENABLE** for an inactive-radio search workflow; configure these to suit your operation.
+4. Test **Alt+R** to swap radios. Confirm the active highlight and logging band/mode, then swap back. If TR4W says that swapping radios needs two radio mode, the setting in step 3 is off.
 5. Rehearse a complete contact on each radio in a practice log before adding automation.
 
 ## Use the inactive radio

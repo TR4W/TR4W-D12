@@ -2305,13 +2305,15 @@ msgctxt "TC_RECORDDVPPRESSESCAPEORRETURNTOSTOP"
 msgid "Recording DVP. Press ESCAPE or RETURN to stop."
 msgstr "녹화 DVP. ESCAPE 또는 RETURN를 눌러 중지합니다."
 
+# 2026-12-23: English reworded (issue 538); the old translation is kept for review.
 #. Section: LOGSUBS1
 #: utr4wstrings:tc_altrcommanddisabled
 #: tr4w/src/lang/tr4w_consts_eng.pas:357
 #: utr4wstrings.tc_altrcommanddisabled
 #, fuzzy
+#| msgid "Alt-R command requires TWO RADIO MODE = TRUE"
 msgctxt "TC_ALTRCOMMANDDISABLED"
-msgid "Alt-R command requires TWO RADIO MODE = TRUE"
+msgid "Swapping radios needs two radio mode: Preferences > Operating > Two Radio Mode"
 msgstr "Alt-R 명령은 TWO RADIO MODE = TRUE를 요구합니다"
 
 #. Section: LOGSUBS1

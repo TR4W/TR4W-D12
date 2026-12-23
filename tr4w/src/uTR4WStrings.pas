@@ -353,7 +353,7 @@ resourcestring
 
    // LOGSUBS1
    TC_RECORDDVPPRESSESCAPEORRETURNTOSTOP = 'Recording DVP. Press ESCAPE or RETURN to stop.';
-   TC_ALTRCOMMANDDISABLED                = 'Alt-R command requires TWO RADIO MODE = TRUE';
+   TC_ALTRCOMMANDDISABLED                = 'Swapping radios needs two radio mode: Preferences > Operating > Two Radio Mode';
    TC_NOCQMESPROGRAMMEDINTOCQMEMORYALTF1 = 'No CQ message programmed into CQ MEMORY AltF1.';
    TC_THIS_FILE_DOES_NOT_EXIST           = 'This file does not exist. Create an empty file for editing?';
 

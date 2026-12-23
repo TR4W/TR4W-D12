@@ -1584,10 +1584,13 @@ msgid "Recording DVP. Press ESCAPE or RETURN to stop."
 msgstr "Spelar in DVP. Tryck på ESCAPE eller RETURN för att avsluta."
 
 # 2026-10-19: config command names restored to their exact English spelling -- an operator types them in a .cfg or looks them up by name; only the sentence around them is translated. Still fuzzy. Previous text: "Alt-R-kommandot kräver TWO RADIO MODE = SANT"
+# 2026-12-23: English reworded (issue 538); the old translation is kept for review.
 #. Section: LOGSUBS1
 #: tr4w/src/lang/tr4w_consts_eng.pas:353
 #: utr4wstrings.tc_altrcommanddisabled
-msgid "Alt-R command requires TWO RADIO MODE = TRUE"
+#, fuzzy
+#| msgid "Alt-R command requires TWO RADIO MODE = TRUE"
+msgid "Swapping radios needs two radio mode: Preferences > Operating > Two Radio Mode"
 msgstr "Alt-R-kommandot kräver TWO RADIO MODE = TRUE"
 
 #. Section: LOGSUBS1

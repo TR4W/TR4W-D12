@@ -133,6 +133,13 @@ function ApplyProfile(const aStore: TRadioConfigStore;
 function RadioStoreFileName: string;
 function LegacyRadioStoreFileName: string;
 
+(* TWO RADIO MODE AS THE STATION HAS IT, not as the open contest states it. It is
+  the value of the profile in use (issue 538). *)
+function StationTwoRadioMode: boolean;
+(* The start-up step that gives it to a profile stating none; for the tests. *)
+procedure StateTwoRadioModeAtStartup(const aStore: TRadioConfigStore;
+                                     const aKeyers: TKeyerConfigStore);
+
 // The settings folder itself.  Exported because the UDP settings are seeded
 // from settings\tr4w.ini and the Preferences form must reach it the SAME way
 // startup does -- two spellings of one path is exactly the divergence this
@@ -406,6 +413,7 @@ uses
    uWinKey,        // wkStop / wkStart -- a profile apply reopens the WinKeyer
    LogCW,
    LOGWIND,
+   LogSubs1,       // SwapRadios -- leaves radio 2 before two radio mode goes off
    uBandLookup,   // CalculateBandMode -- the extracted, unit-tested copy, not tree.pas
    MainUnit,   // logger, RefreshRadioWindowCaptions
    uRadioPolling;   // ClearRadioPanel -- an emptied slot must stop showing a frequency
@@ -2650,6 +2658,32 @@ begin
       end;
 end;
 
+function StationTwoRadioMode: boolean;
+var
+   value: string;
+begin
+   Result := Settings.TryGetStationValue('TWO RADIO MODE', value) and
+             UnicodeSameText(value, string(BA[True]));
+end;
+
+(* A PROFILE PUT INTO USE BRINGS ITS TWO RADIO MODE (issue 538). The STATION'S
+  value, by the door Preferences uses: where the open contest states the mode,
+  the contest keeps its own. Not written here -- the callers save the store with
+  the new active profile in it, and the next save of the settings follows. *)
+procedure ApplyTwoRadioMode(const aProfile: TStationProfile);
+begin
+   (* ON RADIO 2 WITH THE MODE GOING OFF, Alt-R would be refused from there and
+     the operator could not leave. *)
+   if Settings.So2r.TwoRadioMode                          and
+      (not aProfile.TwoRadioMode)                         and
+      (not Settings.StationValueIsKept('TWO RADIO MODE')) and
+      (ActiveRadio = RadioTwo)                            then
+      begin
+      SwapRadios;
+      end;
+   Settings.TrySetStationValue('TWO RADIO MODE', string(BA[aProfile.TwoRadioMode]));
+end;
+
 function ApplyProfile(const aStore: TRadioConfigStore;
                       const aProfile: TStationProfile;
                       out aError: string;
@@ -2813,6 +2847,10 @@ begin
    wkStart;
    DisplayRadio(ActiveRadio);
 
+   (* A profile the setup wizard has just created states nothing yet. *)
+   aStore.StateTwoRadioModeWhereMissing(StationTwoRadioMode);
+   ApplyTwoRadioMode(aProfile);
+
    aStore.ActiveProfileName := aProfile.Name;
     { THE PANELS NAME THE OLD RADIOS UNTIL TOLD OTHERWISE. Their caption was
      built when the window opened and never again, so activating a profile left
@@ -2970,6 +3008,28 @@ begin
       logger.Info('[Radios] the station''s FREQUENCY POLL RATE (%d ms) is now ' +
                   'set on %d radio definition(s) -- it is per radio from this build',
                   [former, seeded]);
+      SaveConfig(RadioStoreFileName, aStore, aKeyers, nil);
+      end;
+end;
+
+(* THE FIRST START AFTER THE PROFILE'S BOX BEGAN TO WORK (issue 538), and any
+  start after an older TR4W has saved the profiles. NOBODY'S SETUP CHANGES BY
+  ITSELF: every profile that states no two radio mode is given the one the
+  station is in. The inactive ones too: until now, putting another profile into
+  use left the mode as it was, and with this it still does. *)
+procedure StateTwoRadioModeAtStartup(const aStore: TRadioConfigStore;
+                                     const aKeyers: TKeyerConfigStore);
+var
+   mode: boolean;
+   stated: integer;
+begin
+   mode := StationTwoRadioMode;
+   stated := aStore.StateTwoRadioModeWhereMissing(mode);
+   if stated > 0 then
+      begin
+      logger.Info('[Radios] TWO RADIO MODE is the station profile''s from this ' +
+                  'build: %d profile(s) given the present value, %s',
+                  [stated, string(BA[mode])]);
       SaveConfig(RadioStoreFileName, aStore, aKeyers, nil);
       end;
 end;
@@ -3150,6 +3210,7 @@ begin
         default, so the file is already right -- which is also what keeps
         /EXPORT from writing the corpus fixture. *)
       SeedFrequencyPollRatesAtStartup(store, keyers);
+      StateTwoRadioModeAtStartup(store, keyers);
 
       // The rotator library.  ConfigureRotators seeds one rotator from the
       // legacy ROTATOR TYPE / ROTATOR PORT when the library is empty, so a

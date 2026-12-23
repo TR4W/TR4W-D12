@@ -2494,9 +2494,10 @@ msgid "For a network rotator (PstRotator), the UDP port it listens on. Blank use
 msgstr "Pentru un rotator de rețea (PstRotator), portul UDP pe care îl ascultă. Blank utilizează PSTROTATOR UDP PORT Setare, 12000 dacă nu se schimbă."
 
 #. Config command: PREFERENCES SO2R ENABLED
+#, fuzzy
 msgctxt "TC_HELP_PREFERENCES_SO2R_ENABLED"
-msgid "Marks this profile as a two-radio (SO2R) station. The flag is saved with the profile, but in this build nothing else reads it, so ticking or clearing it changes no behaviour."
-msgstr "Marchează acest profil ca o stație de două radio (SO2R). Steagul este salvat cu profilul, dar în această clădire nimic altceva nu-l citește, așa că ticăie sau de compensare se schimbă nici un comportament."
+msgid "Two radio mode (SO2R) while this profile is in use: Alt-R then swaps the radios. For the profile in use this is the same setting as Two radio mode under Operating, and a change takes effect at Save. Another profile's box takes effect when that profile is activated."
+msgstr ""
 
 #. Config command: PREFERENCES TCI LISTEN ON NETWORK   (default: FALSE)
 msgctxt "TC_HELP_PREFERENCES_TCI_LISTEN_ON_NETWORK"
