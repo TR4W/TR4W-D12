@@ -4690,6 +4690,9 @@ begin
 
    FColorGrid := TStringGrid.Create(box);
    FColorGrid.Parent      := box;
+   (* The drop-downs under the grid were made first; Tab reads down the page
+     (issue 151). *)
+   FColorGrid.TabOrder    := 0;
    FColorGrid.Align       := alClient;
    FColorGrid.BorderSpacing.Around := 12;
    (* NO ScrollBars HERE. The columns fill the grid (SizeColorsGridColumns),

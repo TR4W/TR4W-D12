@@ -3683,7 +3683,7 @@ object PrefsForm: TPrefsForm
         Width = 240
         AutoSize = False
         BorderSpacing.Top = 16
-        TabOrder = 4
+        TabOrder = 3
       end
       object lblLanguageHint: TLabel
         AnchorSideLeft.Control = cbxLanguage
@@ -3721,7 +3721,7 @@ object PrefsForm: TPrefsForm
         Width = 540
         BorderSpacing.Top = 8
         Caption = 'Main window has no border'
-        TabOrder = 5
+        TabOrder = 4
       end
       object chkNoCaption: TCheckBox
         AnchorSideTop.Control = chkNoBorder
@@ -3732,7 +3732,7 @@ object PrefsForm: TPrefsForm
         Width = 540
         BorderSpacing.Top = 4
         Caption = 'Tool windows have no title bar'
-        TabOrder = 6
+        TabOrder = 5
       end
       object chkNoColumnHeader: TCheckBox
         AnchorSideTop.Control = chkNoCaption
@@ -3743,7 +3743,7 @@ object PrefsForm: TPrefsForm
         Width = 540
         BorderSpacing.Top = 4
         Caption = 'Hide the log column headings'
-        TabOrder = 7
+        TabOrder = 6
       end
       object chkShowGridlines: TCheckBox
         AnchorSideTop.Control = chkNoColumnHeader
@@ -3754,7 +3754,7 @@ object PrefsForm: TPrefsForm
         Width = 540
         BorderSpacing.Top = 4
         Caption = 'Draw gridlines in the log'
-        TabOrder = 8
+        TabOrder = 7
       end
       object chkShowContestTimeLeft: TCheckBox
         AnchorSideTop.Control = chkShowGridlines
@@ -3765,7 +3765,7 @@ object PrefsForm: TPrefsForm
         Width = 540
         BorderSpacing.Top = 4
         Caption = 'Show time left in contest'
-        TabOrder = 9
+        TabOrder = 8
       end
     end
     object layBackup: TPanel

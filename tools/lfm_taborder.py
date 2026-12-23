@@ -19,6 +19,12 @@ way the page reads:
    * two controls at the SAME position (stacked alternatives, or the page
      panels of a navigation form, all at 0,0) keep their existing order.
 
+AND NO NUMBER IS SKIPPED: the values are 0..n-1.  The LCL gives a control its
+place as it is loaded and ignores a value above the number of controls so far,
+so a gap (a control removed, its number left unused) moves the last one ahead:
+Appearance's 0,1,2,4..9 put "Show time left" before "Draw gridlines", with
+every value in reading order (issue 151).
+
 COLUMNS ARE DECLARED, NOT GUESSED.  A page that reads down a left column and
 then a right one (two headings side by side, or a sidebar beside a content
 area) is named in the config file with the x at which the columns split.  The
@@ -237,7 +243,8 @@ def main(argv):
       for parent, current, wanted in judged_parents(root, base, columns):
          key = '%s:%s' % (base, parent.name)
          seen.add(key)
-         ok = [c.name for c in current] == [c.name for c in wanted]
+         gap = [c.num('TabOrder') for c in current] != list(range(len(current)))
+         ok = [c.name for c in current] == [c.name for c in wanted] and not gap
          if mode == 'report':
             label = parent.name
             if 'Tag' in parent.props:
@@ -252,8 +259,9 @@ def main(argv):
                   print('STALE allow entry (now agrees -- delete it): ' + key)
                   failures += 1
             elif not ok:
-               print('TabOrder disagrees with reading order: ' + key)
-               print('   now:    ' + ', '.join(c.name for c in current))
+               print(('TabOrder skips or repeats a number: ' if gap
+                  else 'TabOrder disagrees with reading order: ') + key)
+               print('   now:    ' + names(current))
                print('   reads:  ' + ', '.join(c.name for c in wanted))
                failures += 1
          elif mode == 'fix' and not ok:

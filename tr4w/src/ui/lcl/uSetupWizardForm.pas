@@ -587,7 +587,10 @@ begin
       logger.Info('[SetupWizard] first run closed without creating anything -- ' +
                   'telling the operator where to finish');
       ShowMessage(Format(SWizNotFinished,
-                         [RC_TOOLS, SWizMenu, RC_SETTINGS, RC_CATANDCW]));
+                         [RC_TOOLS,
+                          (* the caption's dots would run into the full stop *)
+                          UnicodeStringReplace(SWizMenu, '...', '', []),
+                          RC_SETTINGS, RC_CATANDCW]));
       end;
 end;
 

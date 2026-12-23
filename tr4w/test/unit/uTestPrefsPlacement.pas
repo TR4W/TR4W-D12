@@ -53,6 +53,7 @@ type
       procedure CheckWorkedMultLimitIsFoundOnTheForm(const aForm: TPrefsForm);
       procedure CheckLicenseYearHasItsOwnBox(const aForm: TPrefsForm);
       procedure CheckDigitalRowsOnTheMMTTYPage(const aForm: TPrefsForm);
+      procedure CheckColorsGridIsFirstInTabOrder(const aForm: TPrefsForm);
       procedure CheckStationRowsAreSnapshotted(const aForm: TPrefsForm);
       procedure CheckBoundControlsAreNamed(const aForm: TPrefsForm);
       procedure CheckStationCaptionsAreWindowsBeforeTheirInputs(const aForm: TPrefsForm);
@@ -64,7 +65,7 @@ type
 implementation
 
 uses
-   uSearchBox,
+   Grids, uSearchBox,
 {$IFDEF WINDOWS}
    (* FIRST, so it shadows nothing below (it declares its own CopyFile).
      GetWindow, GW_HWNDPREV/NEXT: see the z-order check. *)
@@ -994,6 +995,35 @@ end;
   changed MY NAME). An EMPTY box is not judged: TStringList.Values drops a name
   whose value is '', which is the snapshot's rule for every page, not this
   defect. *)
+(* Tab reads down the Colors page: the grid, then the drop-downs under it
+  (issue 151). Built in code, so Lint-TabOrder cannot see it. *)
+procedure TPrefsPlacementTests.CheckColorsGridIsFirstInTabOrder(const aForm: TPrefsForm);
+var
+   i, k: integer;
+   page: TWinControl;
+   found: boolean;
+begin
+   found := False;
+   for i := 0 to aForm.layContent.ControlCount - 1 do
+      begin
+      if (aForm.layContent.Controls[i].Tag <> NAV_COLORS) or
+         not (aForm.layContent.Controls[i] is TWinControl) then
+         begin
+         Continue;
+         end;
+      page := TWinControl(aForm.layContent.Controls[i]);
+      for k := 0 to page.ControlCount - 1 do
+         begin
+         if page.Controls[k] is TStringGrid then
+            begin
+            found := True;
+            CheckEquals(0, TStringGrid(page.Controls[k]).TabOrder, 'the colors grid is the page''s first Tab stop');
+            end;
+         end;
+      end;
+   CheckTrue(found, 'the Colors page has its grid');
+end;
+
 procedure TPrefsPlacementTests.CheckStationRowsAreSnapshotted(const aForm: TPrefsForm);
 const
    COMMANDS: array[0..5] of string =
@@ -1110,6 +1140,7 @@ begin
 
       CheckLicenseYearHasItsOwnBox(form);
       CheckDigitalRowsOnTheMMTTYPage(form);
+      CheckColorsGridIsFirstInTabOrder(form);
       CheckStationRowsAreSnapshotted(form);
 
       CheckTrue(CheckGeneratedLabelsFit(form) > 0,

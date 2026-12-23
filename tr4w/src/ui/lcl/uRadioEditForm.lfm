@@ -618,7 +618,7 @@ object RadioEditForm: TRadioEditForm
     Caption = 'Save and close'
     Constraints.MinWidth = 90
     Default = True
-    TabOrder = 8
+    TabOrder = 1
     OnClick = HandleOK
   end
   object btnCancel: TButton
@@ -634,7 +634,7 @@ object RadioEditForm: TRadioEditForm
     Cancel = True
     Caption = 'Cancel'
     Constraints.MinWidth = 90
-    TabOrder = 9
+    TabOrder = 2
     OnClick = HandleCancel
   end
 end

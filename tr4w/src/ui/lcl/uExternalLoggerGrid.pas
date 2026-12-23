@@ -92,6 +92,8 @@ type
       procedure Changed;
       procedure SetOnQueryState(aValue: TLoggerStateQuery);
       procedure StateTick(aSender: TObject);
+      (* The check box and the Resync button of every row, or none of them. *)
+      procedure ShowRowControls(aShow: boolean);
       procedure PrepareStateColour(aSender: TObject; aCol, aRow: integer;
          aState: TGridDrawState);
       procedure GridMouseDown(aSender: TObject; aButton: TMouseButton;
@@ -271,13 +273,12 @@ begin
       FGrid.Columns.Add;
       FGrid.Columns[i - 1].ReadOnly := True;
       end;
-   FGrid.Columns[LOGGER_COL_ENABLED - 1].ButtonStyle := cbsCheckboxColumn;
    FGrid.Columns[LOGGER_COL_ENABLED - 1].ValueChecked := '1';
    FGrid.Columns[LOGGER_COL_ENABLED - 1].ValueUnchecked := '0';
    FGrid.Columns[LOGGER_COL_ENABLED - 1].Alignment := taCenter;
    FGrid.ColWidths[LOGGER_COL_ORDER] := 60;
-   FGrid.Columns[LOGGER_COL_RESYNC - 1].ButtonStyle := cbsButtonColumn;
    FGrid.Columns[LOGGER_COL_RESYNC - 1].Alignment := taCenter;
+   ShowRowControls(True);
    FGrid.ColWidths[LOGGER_COL_NAME] := 170;
    FGrid.ColWidths[LOGGER_COL_PROVIDER] := 90;
    FGrid.ColWidths[LOGGER_COL_ENABLED] := 70;
@@ -455,6 +456,20 @@ begin
    RestoreGridColumnWidths(FGrid, LOGGER_GRID_COLUMNS_NAME, LOGGER_COLUMN_TOKENS);
 end;
 
+procedure TExternalLoggerGrid.ShowRowControls(aShow: boolean);
+begin
+   if aShow then
+      begin
+      FGrid.Columns[LOGGER_COL_ENABLED - 1].ButtonStyle := cbsCheckboxColumn;
+      FGrid.Columns[LOGGER_COL_RESYNC - 1].ButtonStyle := cbsButtonColumn;
+      end
+   else
+      begin
+      FGrid.Columns[LOGGER_COL_ENABLED - 1].ButtonStyle := cbsAuto;
+      FGrid.Columns[LOGGER_COL_RESYNC - 1].ButtonStyle := cbsAuto;
+      end;
+end;
+
 procedure TExternalLoggerGrid.Refresh(const aSelectId: string);
 var
    ids: TStringList;
@@ -471,11 +486,15 @@ begin
          end;
       if ids.Count = 0 then
          begin
+         (* No box to tick and no button to press beside "No loggers
+            configured": the grid draws them for a column, not for a row. *)
+         ShowRowControls(False);
          FGrid.RowCount := 2;
          FGrid.Rows[1].Clear;
          FGrid.Cells[LOGGER_COL_NAME, 1] := UTF8Encode(SLoggerGridNone);
          Exit;
          end;
+      ShowRowControls(True);
       FGrid.RowCount := ids.Count + 1;
       for i := 0 to ids.Count - 1 do
          begin

@@ -429,10 +429,16 @@ begin
       CheckEquals(2, grid.RowCount);
       CheckEquals('No loggers configured', string(grid.Cells[LOGGER_COL_NAME, 1]));
       CheckEquals('', view.SelectedId, 'the placeholder is not a logger');
+      CheckTrue(grid.Columns[LOGGER_COL_RESYNC - 1].ButtonStyle = cbsAuto, 'no Resync button beside it');
+      CheckTrue(grid.Columns[LOGGER_COL_ENABLED - 1].ButtonStyle = cbsAuto, 'and no check box');
       view.ToggleSendSelected;
       view.RemoveSelected(False);
       view.MoveSelected(1);
       CheckEquals(0, counter.Count, 'no action fired on the placeholder');
+      FillConfig(config);
+      view.Refresh;
+      CheckTrue(grid.Columns[LOGGER_COL_RESYNC - 1].ButtonStyle = cbsButtonColumn, 'the button is back with a logger');
+      CheckTrue(grid.Columns[LOGGER_COL_ENABLED - 1].ButtonStyle = cbsCheckboxColumn, 'and the check box');
    finally
       counter.Free;
       config.Free;
