@@ -5827,11 +5827,11 @@ msgstr "Multicast 그룹:"
 msgid "Broadcast port:"
 msgstr "방송 포트:"
 
-# 2026-11-01: English reworded by the Preferences restart audit; the machine draft of the old wording was cleared.
+# 2026-12-23: English reworded by issue 487 (these settings apply at Save now); the old translation said the opposite and was cleared.
 #: tprefsform.lblwsjtxrestart.caption
 #, fuzzy
-msgid "Turning WSJT-X on, radio control and the broadcast port take effect when TR4W next starts; highlights and the multicast group apply when you save.  Leave the multicast group blank unless WSJT-X is configured to use one."
-msgstr "WSJT-X를 켜고, 라디오 제어 및 방송 포트는 TR4W가 시작될 때 효력을 가지고 갑니다; 하이라이트와 멀티캐스트 그룹은 당신이 저장할 때 적용합니다. WSJT-X를 사용하지 않는 한 멀티캐스트 그룹 공백을 남겨주세요."
+msgid "Radio control takes effect when TR4W next starts; turning WSJT-X on or off, the broadcast port, highlights and the multicast group apply when you save.  Leave the multicast group blank unless WSJT-X is configured to use one."
+msgstr ""
 
 #: tprefsform.lblwsjtxtcihint.caption
 #, fuzzy

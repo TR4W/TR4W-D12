@@ -89,7 +89,8 @@ interface
   contest .cfg would then be stored and never applied: the corpus showed that
   as "unhandled ActiveExchange 0 (contest \"\")" across all 24 sets.
 
-  The repaint arms stay quiet until InstallSettingsEffects flips the gate. *)
+  The repaint arms stay quiet until InstallSettingsEffects flips the gate;
+  this shuts it, which only a test that ran InstallSettingsEffects needs. *)
 procedure InstallTokenEffects;
 
 (* Subscribe to the settings model.  Called once, from the startup sequence in
@@ -114,6 +115,7 @@ uses
      and SetStereoPinState only. *)
    LogCW,
    LogSubs2,
+   LogCfg,         (* StartCWSessionFromSettings *)
    uSettingsModel,
    FContest,       // RecalculateMyCountryContinentAndZoneNew
    VC,             (* the token spelling tables -- the contest engine
@@ -139,10 +141,10 @@ uses
    uRemMults,      // UpdateRemainingMultsWindows -- was CommandsProcArray[9]
    uNet,           // SetComputerName -- announce the name to the other position
    uBandMapView,   // BandMapRefresh -- the band map's own view seam
-   uColumnHeaders, // ApplyColumnHeadersToOpenWindows -- NO COLUMN HEADER
+   uColumnHeaders, (* ApplyColumnHeadersToOpenWindows -- NO COLUMN HEADER;
+                     RebuildLogColumnsInOpenWindows -- QTC ENABLE *)
    uMacAppearance, // ApplyMacAppearance -- light or dark windows on macOS
-   MainUnit,       // wsjtx -- the server object these three act on
-   uStateBridge,   // RefreshWSJTXIndicator -- the main window's box
+   MainUnit,       // SetColumnsWidth, ApplyMinitourSetting and the like
    uN1MMLogListener,   // N1MMLogListenerApply -- the N1MM log listener (issue 45)
    uBackupCopyService, (* BackupCopyDestinationChanged -- the new folder is
                          probed *)
@@ -237,28 +239,17 @@ const
      station with no network link, which is every single-operator one. *)
    COMPUTER_NAME = 'Computer.Name';
 
-   (* THE THREE WSJT-X HOOKS, AdditionalProcsArray slots 23, 24 and 25.
-
-     EXACT PATHS AND NOT THE GROUP, because the group's five settings do
-     three different things and two of them do nothing at all: the
-     broadcast port is read when the server is created, and matching the
-     prefix would restart the listener every time one was assigned --
-     which a settings LOAD does, five times in a row.
-
-     SLOT 23 IS THE WORKED EXAMPLE OF WHY THESE ARE SETTERS NOW. EXTERNAL
-     LOGGER ENABLED carried crA: 23 for a period, so enabling the external
-     logger started the WSJT-X server. A hook index is an integer typed by
-     hand into a table and a wrong one compiles; a path is derived from
-     the property itself. *)
-   WSJTX_ENABLED         = 'Wsjtx.Enabled';
-   WSJTX_SEND_HIGHLIGHTS = 'Wsjtx.SendHighlights';
-   WSJTX_MULTICAST_GROUP = 'Wsjtx.MulticastGroup';
+   (* THE WSJT-X SERVER HAS NO ARM HERE (issue 487). Three stood here and none
+     ever ran: the group's setters raise nothing. They must not start to --
+     Preferences writes a setting at every keystroke, and each step of a typed
+     port would open a socket. Preferences and the setup wizard call
+     TWSJTXServer.ApplySettings once, when they save. *)
 
    (* THE N1MM LOG LISTENER (issue 45), in the WSJT-X group because the page that
-     edits it is that one. Exact paths, for the reason above: the group's other
-     settings must not restart it. Both re-run the same Apply, which touches
-     nothing when the answer has not changed -- a Preferences save re-applies
-     every setting and must not drop a connected sender. *)
+     edits it is that one. Both re-run the same Apply, which touches nothing when
+     the answer has not changed.
+     THESE TWO DO NOT RUN EITHER (found by issue 487, not fixed there): neither
+     setter raises its change, so the listener follows a Save at the next start. *)
    N1MM_LISTENER_ENABLED = 'Wsjtx.N1mmListenerEnabled';
    N1MM_LISTEN_ADDRESS   = 'Wsjtx.N1mmListenAddress';
 
@@ -295,6 +286,9 @@ const
    CW_ENABLE          = 'Cw.Enable';
    CW_CODE_SPEED      = 'Cw.CodeSpeed';
    CW_STEREO_PIN_HIGH = 'Cw.StereoPinHigh';
+
+   (* THE LOG'S QTC COLUMN follows this one, and not the contest (issue 487). *)
+   QTC_ENABLE = 'Qtc.Enable';
 
    (* THE CALL HISTORY FILE, read again when either setting changes while the
      contest runs: turning USE CALL HISTORY FILE on takes effect at once, with
@@ -666,47 +660,10 @@ begin
       BackupCopyDestinationChanged;
       end;
 
-   if UnicodeSameText(aPath, WSJTX_ENABLED) then
+   if UnicodeSameText(aPath, QTC_ENABLE) then
       begin
-      (* NOT AN ERROR WHEN THE SERVER IS NOT THERE. uProgramMain creates
-        wsjtx only when this setting is already on, so at startup the
-        object genuinely does not exist yet and the old hook logged an
-        error every time -- a message that fires during correct operation
-        is one people learn to ignore. *)
-      if Assigned(wsjtx) then
-         begin
-         if Settings.Wsjtx.Enabled then
-            begin
-            wsjtx.Start;
-            end
-         else
-            begin
-            wsjtx.Stop;
-            end;
-         end;
-
-      (* The main window's box tracks the SETTING, not just the link --
-        enabled shows it, red until a heartbeat arrives; disabled hides
-        it. Repaint here so it answers immediately, because for a setting
-        just turned OFF the next state change never comes. *)
-      RefreshWSJTXIndicator;
-      end;
-
-   if UnicodeSameText(aPath, WSJTX_SEND_HIGHLIGHTS) and Assigned(wsjtx) then
-      begin
-      wsjtx.SendColorization := Settings.Wsjtx.SendHighlights;
-      end;
-
-   if UnicodeSameText(aPath, WSJTX_MULTICAST_GROUP) and Assigned(wsjtx) then
-      begin
-      (* ONLY WHEN THERE IS A SOCKET TO JOIN WITH. Every Preferences save
-        re-applies every setting, so with WSJT-X disabled this warned
-        'UDP server not active' on each Save -- twice in one bench session.
-        Nothing is lost by skipping: Start joins the group itself. *)
-      if wsjtx.Running and (Settings.Wsjtx.MulticastGroup <> '') then
-         begin
-         wsjtx.JoinMulticastGroup(Settings.Wsjtx.MulticastGroup);
-         end;
+      SetColumnsWidth;
+      RebuildLogColumnsInOpenWindows;
       end;
 
    if UnicodeSameText(aPath, N1MM_LISTENER_ENABLED) or
@@ -796,12 +753,18 @@ end;
 procedure InstallTokenEffects;
 begin
    (* The same handler; what changes is the gate. *)
+   GEffectsLive := False;
    Settings.OnChanged := @SettingChanged;
 end;
 
 procedure InstallSettingsEffects;
 begin
    Settings.OnChanged := @SettingChanged;
+   (* ISSUE 487: ReadInConfigFile copied the three CW values into the session,
+     and then the contest log replayed its own CODE SPEED, CW ENABLE or STEREO
+     PIN HIGH while the arms below the gate were still off. Copied again as the
+     gate opens, so no change falls between the copy and the push. *)
+   StartCWSessionFromSettings;
    (* FROM HERE THE REPAINT ARMS RUN TOO. *)
    GEffectsLive := True;
 end;

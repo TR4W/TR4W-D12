@@ -5183,11 +5183,11 @@ msgstr "Grupo multicast:"
 msgid "Broadcast port:"
 msgstr "Porta de transmissão:"
 
-# 2026-11-01: English reworded by the Preferences restart audit; the machine draft of the old wording was cleared.
+# 2026-12-23: English reworded by issue 487 (these settings apply at Save now); the old translation said the opposite and was cleared.
 #: tprefsform.lblwsjtxrestart.caption
 #, fuzzy
-msgid "Turning WSJT-X on, radio control and the broadcast port take effect when TR4W next starts; highlights and the multicast group apply when you save.  Leave the multicast group blank unless WSJT-X is configured to use one."
-msgstr "Ligando WSJT-X, o controle de rádio e a porta de transmissão fazem efeito quando TR4W começa, os destaques e o grupo multicast se aplicam quando você salva. Deixe o grupo multicast em branco a menos que WSJT-X esteja configurado para usar um."
+msgid "Radio control takes effect when TR4W next starts; turning WSJT-X on or off, the broadcast port, highlights and the multicast group apply when you save.  Leave the multicast group blank unless WSJT-X is configured to use one."
+msgstr ""
 
 #: tprefsform.lblwsjtxtcihint.caption
 #, fuzzy

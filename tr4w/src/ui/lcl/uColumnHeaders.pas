@@ -60,6 +60,10 @@ procedure ApplyColumnHeaders(const aList: TListView); overload;
   and the Network and Stations list views. Safe before any window exists. *)
 procedure ApplyColumnHeadersToOpenWindows;
 
+(* THE COLUMNS THEMSELVES, in every open log grid: which are shown was decided
+  again (MainUnit.SetColumnsWidth) while the windows were up. *)
+procedure RebuildLogColumnsInOpenWindows;
+
 implementation
 
 uses
@@ -91,26 +95,55 @@ begin
    aList.ShowColumnHeaders := ColumnHeadersShown;
 end;
 
-procedure ApplyColumnHeadersToOpenWindows;
+type
+   TLogGridAction = procedure(const aGrid: TLogGrid);
+
+(* Each TLogGrid owned by a form that exists now. *)
+procedure ForEachOpenLogGrid(const aAction: TLogGridAction);
 var
    f: integer;
    c: integer;
    form: TCustomForm;
 begin
-   if Screen <> nil then
+   if Screen = nil then
       begin
-      for f := 0 to Screen.CustomFormCount - 1 do
+      Exit;
+      end;
+
+   for f := 0 to Screen.CustomFormCount - 1 do
+      begin
+      form := Screen.CustomForms[f];
+      for c := 0 to form.ComponentCount - 1 do
          begin
-         form := Screen.CustomForms[f];
-         for c := 0 to form.ComponentCount - 1 do
+         if form.Components[c] is TLogGrid then
             begin
-            if form.Components[c] is TLogGrid then
-               begin
-               ApplyColumnHeaders(TLogGrid(form.Components[c]));
-               end;
+            aAction(TLogGrid(form.Components[c]));
             end;
          end;
       end;
+end;
+
+procedure ApplyHeadersToGrid(const aGrid: TLogGrid);
+begin
+   ApplyColumnHeaders(aGrid);
+end;
+
+(* THE ROWS ARE FORGOTTEN FIRST: they were fetched for the old columns, and
+  BuildColumns fits the widths to the rows it finds. *)
+procedure RebuildGridColumns(const aGrid: TLogGrid);
+begin
+   aGrid.Reload;
+   aGrid.BuildColumns;
+end;
+
+procedure RebuildLogColumnsInOpenWindows;
+begin
+   ForEachOpenLogGrid(@RebuildGridColumns);
+end;
+
+procedure ApplyColumnHeadersToOpenWindows;
+begin
+   ForEachOpenLogGrid(@ApplyHeadersToGrid);
 
    if TR4WNetworkForm <> nil then
       begin

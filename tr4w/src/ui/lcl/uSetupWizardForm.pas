@@ -2056,16 +2056,12 @@ end;
   path.  A refused value is reported.  From the Tools menu, some changes wait
   for a restart, and the result says so:
     switching WSJT-X on   only when its server was never made -- since
-                          2026-11-25 uProgramMain makes it at every start and
-                          uSettingsEffects starts it at once, so this is the
-                          run BEFORE that point (the startup wizard), which
-                          the same start then completes
-    the UDP port          bound when the server starts
+                          2026-11-25 uProgramMain makes it at every start, so
+                          this is the run BEFORE that point (the startup
+                          wizard), which the same start then completes
     radio control         the DX Commander listener is made with the server,
                           and only when radio control is on (TWSJTXServer.Create)
-    a multicast group     replaced or cleared: a new group is joined at once
-                          (uSettingsEffects), but nothing leaves the old one
-  Highlights apply at once (uSettingsEffects sets SendColorization). *)
+  The rest applies at once: TWSJTXServer.ApplySettings, below (issue 487). *)
 procedure TfrmSetupWizard.CommitWSJTX(const aStore: TRadioConfigStore;
                                       var aReport: string);
 var
@@ -2100,10 +2096,7 @@ begin
          end;
       if swfPort in changes then
          begin
-         if WriteCommand(WSJTX_CMD_PORT, shown.Port) then
-            begin
-            needsRestart := True;
-            end;
+         WriteCommand(WSJTX_CMD_PORT, shown.Port);
          end;
       if swfRadioControl in changes then
          begin
@@ -2118,11 +2111,11 @@ begin
          end;
       if swfMulticastGroup in changes then
          begin
-         if WriteCommand(WSJTX_CMD_MULTICAST, shown.MulticastGroup) and
-            (FWSJTXLoaded.MulticastGroup <> '') then
-            begin
-            needsRestart := True;
-            end;
+         WriteCommand(WSJTX_CMD_MULTICAST, shown.MulticastGroup);
+         end;
+      if (changes <> []) and (wsjtx <> nil) then
+         begin
+         wsjtx.ApplySettings;
          end;
 
       if shown.Enabled then

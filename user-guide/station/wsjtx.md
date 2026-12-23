@@ -14,7 +14,7 @@ In a practice contest, press **Ctrl+J** and select **External Software → WSJT-
 2. In WSJT-X's **Settings → Reporting**, set the UDP server destination and port. For both apps on one computer, the destination is typically `127.0.0.1`. Leave **Multicast group** blank in TR4W.
 3. For a shared multicast setup, match the group and port in both apps and select the outgoing interface in WSJT-X.
 4. For highlighting, check **Send callsign highlighting to WSJT-X** in TR4W and **Accept UDP requests** in WSJT-X.
-5. Save Preferences. Restart TR4W after enabling WSJT-X or changing the broadcast port.
+5. Save Preferences. TR4W listens on the port at once, with no restart. If it cannot open the port, the main window's status line says so.
 
 ## Verify both directions
 

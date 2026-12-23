@@ -1955,7 +1955,7 @@ object PrefsForm: TPrefsForm
         Top = 184
         Width = 620
         AutoSize = False
-        Caption = 'Turning WSJT-X on, radio control and the broadcast port take effect when TR4W next starts; highlights and the multicast group apply when you save.  Leave the multicast group blank unless WSJT-X is configured to use one.'
+        Caption = 'Radio control takes effect when TR4W next starts; turning WSJT-X on or off, the broadcast port, highlights and the multicast group apply when you save.  Leave the multicast group blank unless WSJT-X is configured to use one.'
         WordWrap = True
       end
       object lblWSJTXTCIHint: TLabel

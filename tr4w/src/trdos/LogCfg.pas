@@ -94,6 +94,14 @@ function ConfigurationOkay: boolean;
 procedure ReadInConfigFile(ConfigFileName: TCFGType);
 procedure TryRunPaddleAndFootSwitchThread;
 procedure tSetupExchangeNumbers;
+
+(* THE SESSION'S STARTING CW VALUES, from CW ENABLE, CODE SPEED and STEREO PIN
+  HIGH. Assignments only, for start-up: ReadInConfigFile calls it, and
+  uSettingsEffects.InstallSettingsEffects calls it as it starts pushing changes,
+  because the contest log replays its stored settings in between (issue 487).
+  A later change goes through LogCW.ApplySavedCWEnable and its two siblings. *)
+procedure StartCWSessionFromSettings;
+
 (* ONE LINE OF THE CONTEST .cfg -- a string since issue 302 (2026-11-12),
   handed over by TF.EnumerateTextLinesInFile, so a value longer than 255
   bytes reaches the settings object whole. *)
@@ -921,6 +929,13 @@ begin
       end;
 end;
 
+procedure StartCWSessionFromSettings;
+begin
+   CWEnabled      := Settings.Cw.Enable;
+   CodeSpeed      := Settings.Cw.CodeSpeed;
+   StereoPinState := Settings.Cw.StereoPinHigh;
+end;
+
 procedure ReadInConfigFile(ConfigFileName: TCFGType);
 
 { This procedure will read in the config file which contains the
@@ -1034,7 +1049,7 @@ begin
   // default -- so the display showed "WPM" yet no CW was sent until two Alt-K
   // toggles reconciled both.  Mirror the configured value into the runtime gate
   // after every config read so the two can never start out of step.  Issue 487
-  // deleted Config.CWEnable: CWEnabled is assigned from Settings.Cw.Enable below.
+  // deleted Config.CWEnable: CWEnabled is assigned in StartCWSessionFromSettings.
 
   (* AND THE SAME MIRROR FOR THE OTHERS, 2026-09-14. Weight, Farnsworth enable
     and Farnsworth speed were removed from it 2026-12-17: the keyer reads
@@ -1054,9 +1069,7 @@ begin
     Config.CWEnable is gone. These three are the SESSION's starting values;
     a later CHANGE of the setting is pushed into them by uSettingsEffects
     (LogCW.ApplySavedCWEnable / ApplySavedCodeSpeed, SetStereoPinState). *)
-  CWEnabled              := Settings.Cw.Enable;
-  CodeSpeed              := Settings.Cw.CodeSpeed;
-  StereoPinState         := Settings.Cw.StereoPinHigh;
+  StartCWSessionFromSettings;
 
   (* THE CONFIGURATION IS NOT COMPLETE HERE, SO IT IS NOT CHECKED HERE.
 

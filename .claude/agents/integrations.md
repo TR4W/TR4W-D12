@@ -39,9 +39,26 @@ and the N1MM listener False; port 2237 and the multicast text are values. A
 one with no `Wsjtx` section reads off -- pinned by
 `uTestSettingsFreshInstall.Test_AFileThatStatesWSJTXKeepsIt`. **The server
 object is created at EVERY start** (`uProgramMain`, beside the TCI server) and
-started only when enabled, so turning it on in Preferences or the setup wizard
-starts it at once (`uSettingsEffects`); it was created only when already
-enabled, which needed a restart -- hidden while the default was True. The
+started only when enabled.
+
+**`TWSJTXServer.ApplySettings` IS HOW A SAVED WSJT-X SETTING REACHES THE RUNNING
+SERVER (issue 487, 2026-12-23)**: on/off, port, multicast group, highlights.
+Called ONCE per Save, by `TPrefsForm.SaveStore` and the setup wizard. Until then
+this file said `uSettingsEffects` did it; its three arms never ran, because the
+`Wsjtx` setters raise no change, and they must not start to: Preferences writes
+a setting at every KEYSTROKE, so a typed port would open 2, 22, 224.
+- The UDP socket is reopened only when the port or group changed or it is not
+  open. `CloseUDP` waits for the listener thread, so there is never a second one.
+- Queued messages survive a port change (a logged QSO is not lost); only `Stop`
+  drains and detaches.
+- **The port goes on `Bindings[0].Port`, not `DefaultPort`**: Indy copies
+  `DefaultPort` into a binding when it is ADDED, so the old `SetUDPPort` would
+  have reopened the old port.
+- A port that cannot be opened: status line and log, `Running` False, no fall
+  back to the old port; the next Save tries again.
+- **RADIO CONTROL still needs a restart**: `tcpServ` is made in `Create`.
+- `ListenAddress` is for the tests (loopback); '' = all interfaces.
+Pinned in `uTestWSJTXThreading` on system-given ports, never 2237. The
 setup wizard's WSJT-X page opens SWITCHED ON when the operator ticks the item
 (`ChecklistChange`; the rest shows what is stored), and an unticked item
 writes nothing. PostUnit's FT8 report conversion calls `WSJTXSnrToRST`, not
@@ -216,7 +233,9 @@ and flagged, never refused (NY4I: a refusal over UDP only hides a problem).
 **OFF by default** (`ENABLE N1MM LOG LISTENER`, `Settings.Wsjtx.N1mmListenerEnabled`), bound to
 `N1MM LISTEN ADDRESS` (`N1mmListenAddress`, default 127.0.0.1; a LAN address is an explicit choice).
 Both live in the WSJT-X settings group because the WSJT-X / JTDX Preferences page edits them (placed
-block, `uPrefsForm.PrefsPlacements`). **Applies LIVE**: `uSettingsEffects` calls
+block, `uPrefsForm.PrefsPlacements`). **MEANT TO APPLY LIVE AND DOES NOT (found by issue
+487, open)**: `uSettingsEffects` has the arm, but neither setter raises its change, so it
+never runs and a Save waits for a restart. The arm would call
 `N1MMLogListenerApply`, which does nothing when the enabled state and bound address are unchanged
 (every Preferences save re-applies every setting and must not drop a sender); the object is created by
 `N1MMLogListenerStartup` (`uProgramMain`, after the window) and freed by `N1MMLogListenerShutdown`

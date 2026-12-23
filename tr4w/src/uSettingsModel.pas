@@ -525,11 +525,16 @@ type
      contortion that happens to derive a hyphen -- would make the property
      path lie about what it is to satisfy the importer.
 
-     THREE OF THEM WERE HOOKS IN AdditionalProcsArray, slots 23, 24 and 25,
-     and all three are property setters now (uSettingsEffects). Slot 23 is the
-     one worth remembering: EXTERNAL LOGGER ENABLED carried crA: 23 for a
-     while and therefore started and stopped the WSJT-X server, because a hook
-     index is an integer typed by hand into a table and a wrong one compiles.
+     THREE OF THEM WERE HOOKS IN AdditionalProcsArray, slots 23, 24 and 25.
+     Slot 23 is the one worth remembering: EXTERNAL LOGGER ENABLED carried
+     crA: 23 for a while and therefore started and stopped the WSJT-X server,
+     because a hook index is an integer typed by hand into a table and a wrong
+     one compiles.
+
+     NONE OF THEM RAISES A CHANGE, ON PURPOSE (issue 487). Preferences writes a
+     setting at every keystroke, so a port with a raising setter would open 2,
+     22 and 224 on the way to 2240. The server reads the whole group once per
+     Save instead: TWSJTXServer.ApplySettings.
    *)
    TWsjtxSettings = class(TSettingsGroup)
    private
@@ -3165,12 +3170,14 @@ type
       FMinutes: boolean;
       FExtraSpace: boolean;
       FQrs: boolean;
+      procedure SetEnable(aValue: boolean);
    public
       constructor Create;
       class function IsContestScoped: boolean; override;
    published
-      // Was QTCsEnabled in logwind.pas. QTC ENABLE.
-      property Enable: boolean read FEnable write FEnable;
+      (* Was QTCsEnabled in logwind.pas. QTC ENABLE. The setter raises the
+        change: the log's QTC column follows it (uSettingsEffects, issue 487). *)
+      property Enable: boolean read FEnable write SetEnable;
       // Was QTCMinutes in logwind.pas. QTC MINUTES.
       property Minutes: boolean read FMinutes write FMinutes;
       (* Was QTCExtraSpace in logwae.pas -- whether the QTC line is sent
@@ -6594,6 +6601,11 @@ begin
    (* Both declared TRUE in logwae.pas. *)
    FExtraSpace := True;
    FQrs        := True;
+end;
+
+procedure TQtcSettings.SetEnable(aValue: boolean);
+begin
+   SetBool(FEnable, aValue, 'Enable');
 end;
 
 class function TQtcSettings.IsContestScoped: boolean;

@@ -3133,6 +3133,15 @@ begin
       // restarting them mid-contest is a real cost; a UDP destination has none.)
       UDPBroadcaster.Configure(FUDPConfig);
 
+      (* The WSJT-X server, on the same footing (issue 487). HERE and not from
+        the settings' own setters: they are written at every keystroke, and a
+        half-typed port must not be opened. A port that cannot be opened is
+        said on the main window's status line. *)
+      if wsjtx <> nil then
+         begin
+         wsjtx.ApplySettings;
+         end;
+
       // Rotators rebuilt on save, for the same reason the TCI server is
       // started and stopped here: a library the operator just edited that does
       // not take effect until a restart is a settings screen that lies.

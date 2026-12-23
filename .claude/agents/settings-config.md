@@ -1101,6 +1101,31 @@ does not know. `uMacAppearance` applies it (see `lcl-ui`).
   `uSettingsEffects` calls `MainUnit.ApplyMinitourSetting`. Pinned in
   `uTestMinitourDuration`.
 
+## A saved change reaches live state by ONE of three routes (issue 487, 2026-12-23)
+
+- **The setter raises it and `uSettingsEffects` has an arm** -- right for a value
+  that is harmless half-typed. **AN ARM WITHOUT A RAISING SETTER IS DEAD CODE
+  AND NOTHING SAYS SO**: check for `write SetXxx`, not `write FXxx`, before
+  believing one. Dead on 2026-12-23 and left open: `MainWindow.AlertColor` (so
+  ALERT COLOR changes nothing, not even at start-up),
+  `Operating.AutoQsoNumberDecrement`, and the two N1MM listener settings.
+- **An `ApplySettings` called once by `TPrefsForm.SaveStore`** -- for anything
+  that opens a socket or a port, because Preferences applies hand-wired and
+  bound controls at every KEYSTROKE (`CaptureProfileFields`). WSJT-X, UDP
+  broadcast, rotators, external loggers and the TCI server are here.
+- **Read `Settings` at the point of use**, with no copy at all.
+
+**QTC ENABLE** raises `Qtc.Enable`; the arm runs `MainUnit.SetColumnsWidth` and
+`uColumnHeaders.RebuildLogColumnsInOpenWindows` (every `TLogGrid` on an open form).
+
+**The three CW session values are copied TWICE at start-up**, by
+`LogCfg.StartCWSessionFromSettings`: in `ReadInConfigFile`, and again inside
+`InstallSettingsEffects` as the gate opens, because the contest log replays its
+stored CODE SPEED / CW ENABLE / STEREO PIN HIGH in between. The New Contest queue
+was never affected: it is applied before the common-messages read makes the first
+copy. `InstallTokenEffects` now SHUTS the gate, so a test that ran
+`InstallSettingsEffects` can put it back. Pinned by `uTestLiveSettings`.
+
 ## Coordinate with
 
 `radio-factory` (the radio library, define-many/activate-one) · `serial-port-io`

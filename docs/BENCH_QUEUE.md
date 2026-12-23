@@ -1,5 +1,14 @@
 # Bench queue — what is waiting for a real run
 
+## Added 2026-12-23 -- SETTINGS THAT NOW APPLY AT SAVE (issue 487; settings-config, integrations)
+
+- [ ] **WSJT-X port**: WSJT-X running and its box green. Change the Broadcast port in Preferences and Save, then the UDP port in WSJT-X: the box goes red at Save and green again at WSJT-X's next heartbeat, with no restart. Decodes and logged QSOs arrive.
+- [ ] **WSJT-X on and off**: untick "Exchange data with WSJT-X", Save: the box goes. Tick it, Save: the box is back and WSJT-X is heard, with no restart. This never worked before; it always needed a restart.
+- [ ] **A port another program holds**: Save it: the status line names the port, and nothing listens until a port that can be opened is saved.
+- [ ] **QTC ENABLE**: in a WAE log, change it in Preferences: the log's QTC column goes and comes back at once.
+- [ ] **CODE SPEED in a contest's .cfg**: open that contest's log with the .cfg gone: CW starts at the .cfg's speed.
+- [ ] **Typing CODE SPEED**: typing 35 sends 3 and then 35 to the keyer (and to the radio with CW SPEED SYNC). Not changed; does it matter in use?
+
 ## Added 2026-12-23 -- A PARK THE LIST DOES NOT HOLD (issue 516; lcl-ui)
 
 - [ ] **New Contest, Activator**: add `IS-2710`. EXPECT the pale yellow note with the sign, naming IS-2710, for as long as it is in the list; OK still works. Remove it: the usual tip again.
@@ -1482,7 +1491,7 @@ The setup wizard's checklist has three more items, all unticked at first: **An e
 - [ ] **Run `wizard-extras-secret`.** `tr4w.json` holds `apiKeyRef` for the QRZ definition, never the key. The key is in Windows Credential Manager under `ExternalLoggers/<id>/ApiKey`. Remove it from the guest afterwards.
 - [ ] **An upgrader's legacy logger survives.** On a settings file that has the old single `EXTERNAL LOGGER` (for example DXKeeper, enabled) and no `externalLoggers` section, run Tools > Setup Wizard, tick the external logger, and pick Club Log. After Create, `externalLoggers` holds BOTH the seeded DXKeeper and the new Club Log.
 - [ ] **From the Tools menu.** Run the wizard with TR4W open on a contest and set up a serial rotator. Does it turn on the next heading command without a restart? The wizard calls `ConfigureRotators`, as a Preferences save does, so both should behave the same; the port is opened on demand, which is unverified. The new external logger's Done line says it starts sending at the next start.
-- [ ] **WSJT-X from the Tools menu.** With WSJT-X switched off at startup, tick WSJT-X and switch it on: the Done page says it takes effect at the next start. Restart, and WSJT-X decodes arrive.
+- [ ] **WSJT-X from the Tools menu.** With WSJT-X switched off at startup, tick WSJT-X and switch it on: WSJT-X decodes arrive with no restart (issue 487); only radio control waits for the next start, and the Done page says so.
 - [ ] **Preferences > Rotators still reads and saves the type.** Its type list now carries the registry id in each row (`FillRotatorTypeCombo`), not an index into the registry. Open an existing rotator: the type shows correctly. Change it and save: `rotatorId` changes in `tr4w.json`.
 
 ---

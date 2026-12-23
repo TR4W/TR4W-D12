@@ -68,6 +68,8 @@ type
       procedure Test_AQueuedMessageIsDroppedOnceTheServerIsFreed;
       procedure Test_StopLogsAQueuedQSOInsteadOfDroppingIt;
       procedure Test_TheServerListensOnTheBroadcastPortSetting;
+      procedure Test_ASavedPortMovesTheOneListener;
+      procedure Test_APortThatCannotBeOpenedIsReported;
    public
       procedure RunAllTests; override;
    end;
@@ -76,6 +78,12 @@ implementation
 
 uses
    SysUtils, Classes, Forms,
+   IdGlobal, IdSocketHandle, IdStack, IdStackConsts, IdUDPClient, IdUDPServer,
+   VC,                     (* mweQuickCommand *)
+   uMainForm,              (* MainElement *)
+   NetworkMessageUtils,    (* Pack -- WSJT-X's own encoding *)
+   uWSJTXState,
+   uTestMainFormHarness,   (* EnsureTestMainForm -- the status line *)
    uSettingsModel,   (* Settings.Wsjtx.BroadcastPort *)
    uCrashLog,   (* InstallCrashLog -- records the MAIN THREAD, without which
                   OnMainThread is False everywhere *)
@@ -391,6 +399,8 @@ begin
    Test_AQueuedMessageIsDroppedOnceTheServerIsFreed;
    Test_StopLogsAQueuedQSOInsteadOfDroppingIt;
    Test_TheServerListensOnTheBroadcastPortSetting;
+   Test_ASavedPortMovesTheOneListener;
+   Test_APortThatCannotBeOpenedIsReported;
 end;
 
 (* WSJT-X BROADCAST PORT was saved and never read: the server always bound
@@ -413,6 +423,248 @@ begin
       end;
    finally
       Settings.Wsjtx.BroadcastPort := saved;
+   end;
+end;
+
+(* ------------------------------------------------------------ issue 487 ---
+
+  THE RUNNING SERVER TAKES THE SAVED SETTINGS. Every socket below is on the
+  loopback and on a port the system handed out; never 2237, which the
+  operator's own programs may be using. *)
+
+const
+   LOOPBACK = '127.0.0.1';
+
+type
+   (* A UDP port nobody else can open while this object lives. aPort 0 asks the
+     system for a free one. Held is False when somebody has it already -- which
+     is how a test asks whether a port is being listened on. *)
+   THeldPort = class
+   private
+      FOwner: TIdUDPServer;   (* never opened; it keeps Indy's stack loaded *)
+      FHandles: TIdSocketHandles;
+      FHandle: TIdSocketHandle;
+   public
+      Port: integer;
+      Held: boolean;
+      constructor Create(aPort: integer);
+      destructor Destroy; override;
+   end;
+
+constructor THeldPort.Create(aPort: integer);
+begin
+   inherited Create;
+   FOwner := TIdUDPServer.Create(nil);
+   FHandles := TIdSocketHandles.Create(FOwner);
+   FHandle := FHandles.Add;
+   try
+      FHandle.AllocateSocket(Id_SOCK_DGRAM);
+      {$IFDEF WINDOWS}
+      (* SO_EXCLUSIVEADDRUSE (not SO_REUSEADDR). Without it Windows lets the
+        server's SO_REUSEADDR socket share this port. *)
+      FHandle.SetSockOpt(Id_SOL_SOCKET, not Id_SO_REUSEADDR, 1);
+      {$ENDIF}
+      GStack.Bind(FHandle.Handle, LOOPBACK, aPort, Id_IPv4);
+      FHandle.UpdateBindingLocal;
+      Port := FHandle.Port;
+      Held := True;
+   except
+      on E: Exception do
+         begin
+         Held := False;
+         end;
+   end;
+end;
+
+destructor THeldPort.Destroy;
+begin
+   if FHandle.HandleAllocated then
+      begin
+      FHandle.CloseSocket;
+      end;
+   FHandles.Free;
+   FOwner.Free;
+   inherited Destroy;
+end;
+
+function PortIsFree(aPort: integer): boolean;
+var
+   probe: THeldPort;
+begin
+   probe := THeldPort.Create(aPort);
+   try
+      Result := probe.Held;
+   finally
+      probe.Free;
+   end;
+end;
+
+(* Two different free ports: both held at once, then let go. *)
+procedure TwoFreePorts(out aFirst, aSecond: integer);
+var
+   a, b: THeldPort;
+begin
+   a := THeldPort.Create(0);
+   b := THeldPort.Create(0);
+   try
+      aFirst := a.Port;
+      aSecond := b.Port;
+   finally
+      a.Free;
+      b.Free;
+   end;
+end;
+
+(* What WSJT-X sends every few seconds, to aPort. True when the server heard
+  it: the link state is what the main window's box shows. *)
+function HeartbeatIsHeard(aPort: integer): boolean;
+var
+   client: TIdUDPClient;
+   data: TIdBytes;
+   magic, schema, kind: LongInt;
+   waited: integer;
+begin
+   WSJTXState.Connected := False;
+   SetLength(data, 0);
+   magic := LongInt($ADBCCBDA);
+   schema := 2;
+   kind := WSJTX_MESSAGETYPE_HEARTBEATV;
+   Pack(data, magic);
+   Pack(data, schema);
+   Pack(data, kind);
+   Pack(data, string('WSJT-X'));
+   client := TIdUDPClient.Create(nil);
+   try
+      client.SendBuffer(LOOPBACK, aPort, data);
+      waited := 0;
+      while (not WSJTXState.Connected) and (waited < 3000) do
+         begin
+         Sleep(20);
+         Inc(waited, 20);
+         end;
+      Result := WSJTXState.Connected;
+   finally
+      client.Free;
+   end;
+end;
+
+type
+   TSavedWsjtx = record
+      Enabled: boolean;
+      Highlights: boolean;
+      Port: integer;
+      Group: string;
+   end;
+
+function SaveWsjtx: TSavedWsjtx;
+begin
+   Result.Enabled := Settings.Wsjtx.Enabled;
+   Result.Highlights := Settings.Wsjtx.SendHighlights;
+   Result.Port := Settings.Wsjtx.BroadcastPort;
+   Result.Group := Settings.Wsjtx.MulticastGroup;
+end;
+
+procedure RestoreWsjtx(const aSaved: TSavedWsjtx);
+begin
+   Settings.Wsjtx.Enabled := aSaved.Enabled;
+   Settings.Wsjtx.SendHighlights := aSaved.Highlights;
+   Settings.Wsjtx.BroadcastPort := aSaved.Port;
+   Settings.Wsjtx.MulticastGroup := aSaved.Group;
+end;
+
+procedure TWSJTXThreadingTests.Test_ASavedPortMovesTheOneListener;
+var
+   server: TWSJTXServer;
+   saved: TSavedWsjtx;
+   first, second: integer;
+begin
+   BeginTest('a saved WSJT-X port moves the one listener to it (issue 487)');
+   InstallCrashLog;
+   FSeen := '';
+   saved := SaveWsjtx;
+   TwoFreePorts(first, second);
+   server := nil;
+   try
+      Settings.Wsjtx.Enabled := False;
+      Settings.Wsjtx.SendHighlights := False;
+      Settings.Wsjtx.MulticastGroup := '';
+      Settings.Wsjtx.BroadcastPort := first;
+      server := TWSJTXServer.Create;
+      server.ListenAddress := LOOPBACK;
+      server.LoggedADIFHook := RecordADIF;
+
+      server.ApplySettings;
+      CheckFalse(server.Running, 'off: nothing listens');
+      CheckTrue(PortIsFree(first), 'and the port is free');
+
+      Settings.Wsjtx.Enabled := True;
+      server.ApplySettings;
+      CheckTrue(HeartbeatIsHeard(first), 'turned on: WSJT-X is heard, with no restart');
+      CheckFalse(PortIsFree(first), 'and the port is taken');
+
+      server.ApplySettings;
+      CheckTrue(WSJTXState.Connected, 'a Save that changes nothing leaves the link alone');
+
+      (* A QSO logged just before the Save must survive it. *)
+      RunListener(server, 'L', False);
+      Settings.Wsjtx.BroadcastPort := second;
+      server.ApplySettings;
+      CheckEquals('L', PendingMessageOrder, 'a QSO waiting to be logged is still waiting');
+      CheckFalse(WSJTXState.Connected, 'the link to the old port is not claimed');
+      CheckTrue(PortIsFree(first), 'the old port was let go: there is one listener');
+      CheckTrue(HeartbeatIsHeard(second), 'and WSJT-X is heard on the new one');
+
+      Settings.Wsjtx.Enabled := False;
+      server.ApplySettings;
+      CheckFalse(server.Running, 'turned off: it stops');
+      CheckTrue(PortIsFree(second), 'the port is free');
+      CheckEquals('<call:5>K1ABC<eor>', FSeen, 'and the waiting QSO was logged');
+      Drain;
+   finally
+      server.Free;
+      RestoreWsjtx(saved);
+   end;
+end;
+
+procedure TWSJTXThreadingTests.Test_APortThatCannotBeOpenedIsReported;
+var
+   server: TWSJTXServer;
+   saved: TSavedWsjtx;
+   first, second: integer;
+   taken: THeldPort;
+begin
+   BeginTest('a WSJT-X port that cannot be opened is reported, and the next one works (issue 487)');
+   saved := SaveWsjtx;
+   TwoFreePorts(first, second);
+   server := nil;
+   taken := nil;
+   try
+      EnsureTestMainForm;
+      Settings.Wsjtx.Enabled := True;
+      Settings.Wsjtx.MulticastGroup := '';
+      Settings.Wsjtx.BroadcastPort := first;
+      server := TWSJTXServer.Create;
+      server.ListenAddress := LOOPBACK;
+      server.ApplySettings;
+      CheckTrue(server.Running, 'listening');
+
+      taken := THeldPort.Create(0);
+      Settings.Wsjtx.BroadcastPort := taken.Port;
+      server.ApplySettings;
+      CheckFalse(server.Running, 'another program has the port: nothing listens');
+      CheckTrue(Pos(IntToStr(taken.Port), string(MainElement(mweQuickCommand).Caption)) > 0,
+                'the status line names the port: "'
+                + string(MainElement(mweQuickCommand).Caption) + '"');
+      CheckTrue(PortIsFree(first), 'and the old port is not kept behind the operator''s back');
+
+      Settings.Wsjtx.BroadcastPort := second;
+      server.ApplySettings;
+      CheckTrue(HeartbeatIsHeard(second), 'a port that can be opened works at the next Save');
+   finally
+      server.Free;
+      taken.Free;
+      ReleaseTestMainForm;
+      RestoreWsjtx(saved);
    end;
 end;
 

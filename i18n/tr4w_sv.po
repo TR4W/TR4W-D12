@@ -4383,10 +4383,11 @@ msgstr "Multicast grupp:"
 msgid "Broadcast port:"
 msgstr "Broadcast Port:"
 
-# 2026-11-01: English reworded by the Preferences restart audit; the machine draft of the old wording was cleared.
+# 2026-12-23: English reworded by issue 487 (these settings apply at Save now); the old translation said the opposite and was cleared.
 #: tprefsform.lblwsjtxrestart.caption
-msgid "Turning WSJT-X on, radio control and the broadcast port take effect when TR4W next starts; highlights and the multicast group apply when you save.  Leave the multicast group blank unless WSJT-X is configured to use one."
-msgstr "WSJT-X på, radiokontroll och broadcast port träder i kraft när TR4W startar om; markeringar och multicastgruppen gäller när du sparar. Lämna multicast-gruppen tom om inte WSJT-X är konfigurerad för att använda en."
+#, fuzzy
+msgid "Radio control takes effect when TR4W next starts; turning WSJT-X on or off, the broadcast port, highlights and the multicast group apply when you save.  Leave the multicast group blank unless WSJT-X is configured to use one."
+msgstr ""
 
 #: tprefsform.lblwsjtxtcihint.caption
 msgid "To let WSJT-X drive the radio over TCI instead, see the TCI Server section - that works with any radio TR4W controls, not only one with TCI of its own."

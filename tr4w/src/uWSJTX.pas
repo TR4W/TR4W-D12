@@ -55,6 +55,8 @@ type
     started: boolean;
     peerPort: word;
     FUDPPort: integer;
+    FListenAddress: AnsiString;   (* Indy's own string type *)
+    FMulticastGroup: string;   (* what the open socket was opened with *)
     FTCPPort: integer;
     SNR: LongInt;
     frequency: Int64;
@@ -97,7 +99,8 @@ type
     FLoggedCall: string;
     FLoggedTick: Int64;   (* not QWord: NetworkMessageUtils declares its own *)
     procedure ForgetReceivedExchange;
-    procedure SetUDPPort(nPort: integer);
+    procedure OpenUDP;
+    procedure CloseUDP;
     procedure SetTCPPort(nPort: integer);
     function GetNextADIFField(var sBuffer: string; var fieldName: string; var
       fieldValue: string): boolean;
@@ -122,6 +125,15 @@ type
     procedure Start;
       // May want to add the port number to a constructor - for now use default
     procedure Stop;
+    (* THE SAVED WSJT-X SETTINGS, TAKEN BY THE RUNNING SERVER (issue 487): on or
+      off, the port, the multicast group, the highlighting. Called once per Save.
+      The UDP socket is closed and opened again only when its port or group
+      changed, or when it is not open -- so an unrelated Save disturbs nothing,
+      and there is never more than one. A port that cannot be opened is
+      reported, and nothing listens until a Save gives one that can. RADIO
+      CONTROL still waits for a restart: its TCP server is made by Create. Main
+      thread only. *)
+    procedure ApplySettings;
     procedure JoinMulticastGroup(const AGroupIP: string);
     (* override: without it this destructor HIDES TObject.Destroy and Free never
       reaches it -- FPC says so only as a warning. *)
@@ -175,7 +187,12 @@ type
     function ConvertSNRToRST(snr: integer): integer;
     procedure Display(p_sender: string; p_message: string);
 
-    property UDPPort: integer read FUDPPort write SetUDPPort;
+    (* The port ApplySettings last took from WSJT-X BROADCAST PORT. *)
+    property UDPPort: integer read FUDPPort;
+
+    (* The interface the UDP socket is opened on; '' is all of them, which is
+      what the program uses. The tests set the loopback. *)
+    property ListenAddress: AnsiString read FListenAddress write FListenAddress;
 
     property TCPPort: integer read FTCPPort write SetTCPPort;
 
@@ -212,6 +229,7 @@ uses
   , uCallSignRoutines   // IsAGoodCall -- was LogStuff's IsValidCallsign regex
   , LogEdit // For ShowStationInformation and DetermineIfNewMult and DetermineIfNewDomesticMult
   , LOGWIND // for GetBandMapBandModeFromFrequency
+  , uStateBridge // RefreshWSJTXIndicator
   , uMainForm // QueueClearCallAndFocus -- this unit runs on a UDP thread
   , Forms     // Application.QueueAsyncCall -- the display batch below
   , uCrashLog // OnMainThread
@@ -783,8 +801,8 @@ begin
      FTCPPort := 52002;
      end;
 
-  udpServ.DefaultPort := FUDPPort;
-  udpServ.Bindings.Add.IP := '';
+  (* One binding for the server's life; OpenUDP gives it its address and port. *)
+  udpServ.Bindings.Add;
   udpServ.OnUDPRead := Self.OnServerRead;
   colorsDupeBack.R := $FF;
   colorsDupeBack.G := $00;
@@ -868,6 +886,77 @@ begin
    Result := started;
 end;
 
+(* THE PORT GOES ON THE BINDING, NOT ON DefaultPort: Indy copies DefaultPort
+  into a binding when the binding is ADDED and never again, so a server given a
+  new DefaultPort opened the old port (read in IdSocketHandle.pas). *)
+procedure TWSJTXServer.OpenUDP;
+begin
+   udpServ.Bindings[0].IP   := FListenAddress;
+   udpServ.Bindings[0].Port := FUDPPort;
+   FMulticastGroup := Settings.Wsjtx.MulticastGroup;
+   try
+      udpServ.Active := true;
+      started := true;
+      logger.Info('[WSJT-X] Listening on UDP port %d', [FUDPPort]);
+      // Join multicast group if configured (e.g. '224.0.0.1' to match WSJT-X
+      // default).  This allows JT-Alert and TR4W to both receive from WSJT-X
+      // simultaneously.  Leave empty for legacy unicast/loopback operation.
+      if FMulticastGroup <> '' then
+         begin
+         JoinMulticastGroup(FMulticastGroup);
+         end;
+   except
+      on E: Exception do
+         begin
+         logger.Error('[WSJT-X] Exception binding UDP port ' + IntToStr(FUDPPort) + ': ' + E.Message);
+         QuickDisplay('WSJT-X bind error port ' + IntToStr(FUDPPort) + ': ' + E.Message);
+         end;
+   end;
+end;
+
+(* Closing waits for the listener thread to end, so nothing is read from the old
+  port after this. The messages it queued stay queued: they are this server's,
+  and a logged QSO among them must still be logged. *)
+procedure TWSJTXServer.CloseUDP;
+begin
+   started := false;
+   udpServ.Active := false;
+   (* The link was to the old port. WSJT-X's next heartbeat says it is back. *)
+   WSJTXState.Connected := False;
+end;
+
+procedure TWSJTXServer.ApplySettings;
+begin
+   if OffMainThread('ApplySettings') then
+      begin
+      Exit;
+      end;
+
+   FSendColorization := Settings.Wsjtx.SendHighlights;
+
+   if started and
+      ((not Settings.Wsjtx.Enabled)                    or
+       (FUDPPort <> Settings.Wsjtx.BroadcastPort)      or
+       (FMulticastGroup <> Settings.Wsjtx.MulticastGroup)) then
+      begin
+      CloseUDP;
+      end;
+   FUDPPort := Settings.Wsjtx.BroadcastPort;
+
+   if Settings.Wsjtx.Enabled then
+      begin
+      Start;
+      end
+   else
+      begin
+      Stop;
+      end;
+
+   (* The main window's box follows the SETTING as well as the link: turned
+     off it goes, and no state change comes to say so. *)
+   RefreshWSJTXIndicator;
+end;
+
 procedure TWSJTXServer.Start;
 begin
    { DELIBERATELY NOT SETTING WSJTXState.Connected HERE.  Binding a socket is
@@ -876,25 +965,11 @@ begin
      lie in the other direction. }
    if not started then
       begin
-      try
-         udpServ.Active := true;
-         started := true;
-         // Join multicast group if configured (e.g. '224.0.0.1' to match WSJT-X
-         // default).  This allows JT-Alert and TR4W to both receive from WSJT-X
-         // simultaneously.  Leave empty for legacy unicast/loopback operation.
-         if Settings.Wsjtx.MulticastGroup <> '' then
-            begin
-            JoinMulticastGroup(Settings.Wsjtx.MulticastGroup);
-            end;
-      except
-         on E: Exception do
-            begin
-            logger.Error('[WSJT-X] Exception binding UDP port ' + IntToStr(FUDPPort) + ': ' + E.Message);
-            QuickDisplay('WSJT-X bind error port ' + IntToStr(FUDPPort) + ': ' + E.Message);
-            end;
-      end;
+      OpenUDP;
 
-   if tcpServ <> nil then
+   (* Not when it is up already: it stays up while the UDP port changes, and
+     Indy refuses to change the bindings of a running server. *)
+   if (tcpServ <> nil) and (not tcpServ.Active) then
       begin
       tcpServ.Bindings.Clear;
       tcpServ.MaxConnections := 1; // Just allow the single client
@@ -928,15 +1003,16 @@ begin
   WSJTXState.Connected := False;
 
   try
+     (* EACH ON ITS OWN: the TCP server can be up with no UDP socket, when the
+       UDP port could not be opened. *)
      if started then
         begin
-        udpServ.Active := false;
-        if tcpServ <> nil then
-           begin
-           tcpServ.IOHandler.Shutdown;
-           tcpServ.Active := false;
-           end;
-        started := false;
+        CloseUDP;
+        end;
+     if (tcpServ <> nil) and tcpServ.Active then
+        begin
+        tcpServ.IOHandler.Shutdown;
+        tcpServ.Active := false;
         end;
   finally
      (* AFTER the listener is down, so nothing can queue behind this. A decode
@@ -962,21 +1038,6 @@ begin
   FreeAndNil(slCQMessage);
   FreeAndNil(FRxParts);
   inherited Destroy;
-end;
-
-procedure TWSJTXServer.SetUDPPort(nPort: integer);
-begin
-  Self.FUDPPort := nPort;
-  if Self.udpServ.Active then
-     begin
-     Self.udpServ.active := false;
-     udpServ.DefaultPort := Self.FUDPPort;
-     try
-        udpServ.Active := true;
-     except
-        logger.warn('Exception trying to make udpServ active');
-     end;
-     end;
 end;
 
 procedure TWSJTXServer.SetTCPPort(nPort: integer);

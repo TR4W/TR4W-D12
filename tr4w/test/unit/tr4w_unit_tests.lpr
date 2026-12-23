@@ -827,6 +827,7 @@ uses
    uCWTimingLog         in '..\..\src\uCWTimingLog.pas',
    uTestCWTimingLog     in 'uTestCWTimingLog.pas',
    uTestCwSessionValues in 'uTestCwSessionValues.pas',  (* issue 487 *)
+   uTestLiveSettings in 'uTestLiveSettings.pas',        (* issue 487 *)
    uKeychain         in '..\..\src\uKeychain.pas',
    uWindowSnap          in '..\..\src\uWindowSnap.pas',
    uClusterTokens       in '..\..\src\uClusterTokens.pas',
@@ -1819,6 +1820,7 @@ begin
    RegisterSuite(THPTimerTests.Create('HPTimer'));
    RegisterSuite(TCWTimingLogTests.Create('CWTimingLog'));
    RegisterSuite(TCwSessionValueTests.Create('CwSessionValues'));
+   RegisterSuite(TLiveSettingsTests.Create('LiveSettings'));
    RegisterSuite(TLogNoteTests.Create('LogNote'));
    RegisterSuite(TKeychainTests.Create('Keychain'));
    RegisterSuite(TSecretDefaultsTests.Create('SecretDefaults'));
