@@ -465,14 +465,15 @@ procedure TWSServerSession.CloseWithReason(Code: integer; const Reason: string);
 var
    text:    TBytes;
    payload: TBytes;
+   i:       integer;
 begin
    text := WSStringToUtf8Bytes(Reason);
    SetLength(payload, 2 + Length(text));
    payload[0] := (Code shr 8) and $FF;
    payload[1] := Code and $FF;
-   if Length(text) > 0 then
+   for i := 0 to High(text) do
       begin
-      Move(text[0], payload[2], Length(text));
+      payload[2 + i] := text[i];
       end;
    try
       WriteFrame(WS_OP_CLOSE, payload);

@@ -506,6 +506,12 @@ procedure AutoCQTick;
   other platform calls tCWSleep, unchanged. *)
 procedure CWElementSleep(aMillis: Cardinal; myEvent: System.THandle; const aLineStart: Int64);
 procedure tCWSleep(millsec: Cardinal; myEvent: System.THandle);   (* myEvent is a HANDLE -- see the note on tCW_Event *)
+{$IFDEF WINDOWS}
+(* THE EVENT tCWSleep WAITS ON, for tCW_Event: auto-reset, and a Win32 handle
+  because the multimedia timer signals it. Made here, beside the wait, so the
+  program's start and the keyer's tests make the same one. *)
+function CreateCWElementEvent: System.THandle;
+{$ENDIF}
 function tPaddleFootSwitchThreadProc(aParameter: Pointer): DWORD; stdcall;
 
 procedure tSetPaddleElementLength;
@@ -3069,6 +3075,13 @@ begin
 {$ENDIF}
   tCWSleep(aMillis, myEvent);
 end;
+
+{$IFDEF WINDOWS}
+function CreateCWElementEvent: System.THandle;
+begin
+  Result := CreateEvent(nil, False, False, nil);
+end;
+{$ENDIF}
 
 procedure tCWSleep(millsec: Cardinal; myEvent: System.THandle);   (* myEvent is a HANDLE -- see the note on tCW_Event *)
 var

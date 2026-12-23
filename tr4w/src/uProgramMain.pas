@@ -3506,7 +3506,7 @@ begin
     means replacing the element clock -- the HPTimer work in
     docs/PLATFORM_CLOCK_ABSTRACTION.md -- not swapping an API. *)
 {$IFDEF WINDOWS}
-  tCW_Event       := CreateEvent(nil, False, False, nil);
+  tCW_Event       := CreateCWElementEvent;
   tCWPaddle_Event := CreateEvent(nil, False, False, nil);
   tDVP_Event      := CreateEvent(nil, False, False, nil);
 

@@ -44,7 +44,7 @@ implementation
 
 uses
 {$IFDEF WINDOWS}
-   Windows,             (* CreateEvent -- the element clock's event *)
+   Windows,             (* CloseHandle -- the element clock's event *)
 {$ENDIF}
    Classes,
    Forms,               (* Application.ProcessMessages -- the queued jobs *)
@@ -371,7 +371,7 @@ begin
 {$IFDEF WINDOWS}
    (* The program makes it at start-up; without it no element waits at all. *)
    FEvent := tCW_Event;
-   tCW_Event := CreateEvent(nil, False, False, nil);
+   tCW_Event := CreateCWElementEvent;
 {$ENDIF}
 end;
 
@@ -679,6 +679,12 @@ begin
       Radio2.tKeyerPortName := '';
       Radio2.tKeyerPort := NoPort;
       Refused('no keyer port configured');
+
+      (* A refused message leaves nothing behind that silences the next one. *)
+      SendCrypticMessage('E');
+      CheckTrue(fx.WaitForEnd, 'ended');
+      CheckEquals('R1.RTS+ R1.DTR+ R1.DTR- R1.RTS- ', fx.Log.Text,
+                  'the active radio is keyed by the next message');
    finally
       logger.RemoveAppender(keep);
       logger.Level := savedLevel;
@@ -759,12 +765,28 @@ begin
                   'one PTT over both texts, on radio 1');
       CheckTrue(KeyerCPU.KeyedRadio = @Radio1, 'the keyed radio is the active one');
 
-      (* A message with Ctrl-A in front stays here when two radio mode is off. *)
+      (* A message for the inactive radio is refused with two radio mode off
+        (issue 545): nothing is keyed, on this radio either. *)
       fx.Log.Clear;
-      SendCrypticMessage(ControlA + 'E');
-      CheckTrue(fx.WaitForEnd, 'ended');
+      CheckFalse(SendCrypticMessage(ControlA + 'E'), 'refused');
+      CheckFalse(ThreadStarted(CWThreadID), 'no CW thread was started');
+      CheckEquals('', fx.Log.Text, 'and no line moved');
       CheckFalse(KeyersSwapped, 'the keyers are not swapped');
-      CheckEquals('R1.RTS+ R1.DTR+ R1.DTR- R1.RTS- ', fx.Log.Text, 'sent on radio 1');
+
+      (* AND THE KEYER IS NOT LEFT SILENT BY IT, nor by a message that was ended
+        by Reset Radio Ports or a profile change. *)
+      SendCrypticMessage('E');
+      CheckTrue(fx.WaitForEnd, 'ended');
+      CheckEquals('R1.RTS+ R1.DTR+ R1.DTR- R1.RTS- ', fx.Log.Text,
+                  'the next message after a refused one is sent on radio 1');
+      KeyerCPU.SendString('00000', 0);
+      CheckTrue(fx.WaitForKeyDown(1), 'radio 1 is being keyed');
+      CheckTrue(EndCPUKeyerRun('test'), 'ended');
+      fx.Log.Clear;
+      SendCrypticMessage('E');
+      CheckTrue(fx.WaitForEnd, 'ended');
+      CheckEquals('R1.RTS+ R1.DTR+ R1.DTR- R1.RTS- ', fx.Log.Text,
+                  'and so is the next one after an ended one');
 
       (* A radio that cannot key: the thread runs and keys nothing, as before,
         and nothing is refused. *)

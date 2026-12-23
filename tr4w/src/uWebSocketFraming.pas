@@ -213,10 +213,9 @@ begin
    Code := (Payload[0] shl 8) or Payload[1];
    Result := True;
 
-   SetLength(body, Length(Payload) - 2);
+   body := Copy(Payload, 2, Length(Payload) - 2);
    if Length(body) > 0 then
       begin
-      Move(Payload[2], body[0], Length(body));
       try
          decoded := WSUtf8BytesToString(body);
       except

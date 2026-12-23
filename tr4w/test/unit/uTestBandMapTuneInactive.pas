@@ -56,7 +56,7 @@ uses
 (* A CW spot on 20 meters, enough for the tune. *)
 function MakeSpot(const aCall: string; aFrequency: integer): TSpotRecord;
 begin
-   FillChar(Result, SizeOf(TSpotRecord), 0);
+   Result := Default(TSpotRecord);
    Result.FFrequency := aFrequency;
    Result.FCall := aCall;
    Result.FBand := Band20;

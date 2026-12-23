@@ -133,14 +133,15 @@ end;
 function PayloadOf(Code: integer; const Text: string): TBytes;
 var
    t: TBytes;
+   i: integer;
 begin
    t := WSStringToUtf8Bytes(Text);
    SetLength(Result, 2 + Length(t));
    Result[0] := (Code shr 8) and $FF;
    Result[1] := Code and $FF;
-   if Length(t) > 0 then
+   for i := 0 to High(t) do
       begin
-      Move(t[0], Result[2], Length(t));
+      Result[2 + i] := t[i];
       end;
 end;
 
