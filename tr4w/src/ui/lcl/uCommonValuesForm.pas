@@ -90,6 +90,7 @@ implementation
 
 uses
    Dialogs,
+   uDrawnColors,        (* RoleColor -- light or dark, issue 408 *)
    utils_text,          (* LclText, UnicodeFormat, CharBufferText *)
    uAppStrings,
    uSettingsModel,      (* Settings, TStationFact *)
@@ -227,6 +228,7 @@ begin
       StationFactChoices(key.Fact, cboNew.Items);
       lblNote.Caption := LclText(SCommonValuesNote);
       end;
+   lblProblem.Font.Color := RoleColor(crErrorText);
    lblProblem.Caption := '';
 end;
 

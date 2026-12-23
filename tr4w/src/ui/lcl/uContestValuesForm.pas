@@ -188,6 +188,7 @@ implementation
 
 uses
    Dialogs,
+   uDrawnColors,        (* RoleColor -- light or dark, issue 408 *)
    utils_text,          (* LclText, UnicodeFormat, ValChecked *)
    uAppStrings,
    uAppPaths,           (* BackupDir *)
@@ -619,7 +620,7 @@ begin
    if caution = '' then
       begin
       lblProblem.Transparent := True;
-      lblProblem.Font.Color  := clRed;
+      lblProblem.Font.Color  := RoleColor(crErrorText);
       lblProblem.Caption     := LclText(aProblem);
       end
    else
@@ -717,7 +718,7 @@ begin
    (* A refused value is drawn red where it is typed; the reason is below. *)
    if (aCol = COL_SENDS) and (aRow >= grdValues.FixedRows) and (RowProblem(aRow) <> '') then
       begin
-      grdValues.Canvas.Font.Color := clRed;
+      grdValues.Canvas.Font.Color := RoleColor(crErrorText);
       end;
 end;
 

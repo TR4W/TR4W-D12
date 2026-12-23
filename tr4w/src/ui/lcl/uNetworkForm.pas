@@ -82,6 +82,7 @@ implementation
 {$R *.lfm}
 
 uses
+   uDrawnColors, (* RoleColor, DrawnTextOn -- light or dark, issue 408 *)
    MainUnit,     { CloseTR4WWindow, FrmSetFocus }
    uNet,         { the columns, NetWindowCaption, DisplayAllClients }
    uNetLink,     { NetLinkObservers -- how this window follows the link }
@@ -221,8 +222,8 @@ begin
      text until it is heard again, so a refused message is not a silent drop. *)
    if PassMissingStation = AnsiChar(Ord('A') + row - 1) then
       begin
-      Sender.Canvas.Brush.Color := clRed;
-      Sender.Canvas.Font.Color := clWhite;
+      Sender.Canvas.Brush.Color := RoleColor(crDupeFill);
+      Sender.Canvas.Font.Color := RoleColor(crDupeText);
       Exit;
       end;
 
@@ -233,12 +234,13 @@ begin
 
    if StatusArray[row].ssComputerID = Settings.Computer.Id then
       begin
-      Sender.Canvas.Brush.Color := clYellow;
+      Sender.Canvas.Brush.Color := RoleColor(crFlagSet);
+      Sender.Canvas.Font.Color := DrawnTextOn(RoleColor(crFlagSet), Sender.Canvas.Font.Color);
       end
    else
       begin
-      Sender.Canvas.Brush.Color := clRed;
-      Sender.Canvas.Font.Color := clWhite;
+      Sender.Canvas.Brush.Color := RoleColor(crDupeFill);
+      Sender.Canvas.Font.Color := RoleColor(crDupeText);
       end;
 end;
 

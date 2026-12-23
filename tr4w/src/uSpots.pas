@@ -25,6 +25,7 @@ unit uSpots;
 interface
 
 uses
+  Graphics,   (* TColor -- first, so every unit below still wins a name they share *)
   uConfigValues,
   VC,
   TF,
@@ -270,6 +271,15 @@ function BandMapRoleColorOf(aRole: TBandMapColorRole; const aToken: string): tr4
    tr4wColorsArray[BandMapRoleColor(role)]. *)
 function BandMapRoleColor(aRole: TBandMapColorRole): tr4wColors;
 
+(* ...AS IT IS DRAWN, light or dark (issue 408): a role still on its default has
+   a dark counterpart, one the operator set is kept. *)
+function BandMapDrawnColor(aRole: TBandMapColorRole): Graphics.TColor;
+
+(* BAND MAP WORKED MULT COLOR the same way: as a background, and as text on a
+   window of the color aWindow. *)
+function WorkedMultDrawnColor: Graphics.TColor;
+procedure WorkedMultTextOn(aWindow: Graphics.TColor; out aBack, aInk: Graphics.TColor);
+
 (* WHAT BAND MAP MULTS ONLY KEEPS: A SPOT THAT STILL SHOWS AN M -- the red M
    (FMult) or the orange M (FWorkedMult, issue 12) -- and a CQ spot. The
    navigation scan and BuildVisibleSpots both ask THIS, so they cannot drift. *)
@@ -293,6 +303,7 @@ var
 
 implementation
 uses
+   uDrawnColors,       (* DrawnFill, DrawnTextPair -- light or dark, issue 408 *)
    uSpecialCallStatus, // SpecialCallsLogChanged -- the bonus answers go stale
    uSettingsModel,     // Settings.BandMap -- the eight display filters
   uMainForm,   { the call field, named -- wh[] round 3 }
@@ -382,6 +393,24 @@ begin
         end;
   end;
   Result := BandMapRoleColorOf(aRole, token);
+end;
+
+function BandMapDrawnColor(aRole: TBandMapColorRole): Graphics.TColor;
+var
+  c: tr4wColors;
+begin
+  c := BandMapRoleColor(aRole);
+  Result := DrawnFill(c, c = BAND_MAP_ROLE_DEFAULTS[aRole]);
+end;
+
+function WorkedMultDrawnColor: Graphics.TColor;
+begin
+  Result := DrawnFill(WorkedMultColor, WorkedMultColor = trOrange);
+end;
+
+procedure WorkedMultTextOn(aWindow: Graphics.TColor; out aBack, aInk: Graphics.TColor);
+begin
+  DrawnTextPair(aWindow, WorkedMultColor, WorkedMultColor = trOrange, aBack, aInk);
 end;
 
 function SpotPassesMultsOnly(const aSpot: TSpotRecord): boolean;

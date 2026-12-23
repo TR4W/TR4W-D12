@@ -87,6 +87,7 @@ type
     procedure SetWatchModifiers(const aWatch: boolean);
     procedure BuildCaptionLabels;
     procedure LayOutKeys;
+    procedure ApplyDrawnColors(Sender: TObject);
   public
     property ShownBank: byte read FShownBank write FShownBank;
     property WatchModifiers: boolean read GetWatchModifiers write SetWatchModifiers;
@@ -94,7 +95,6 @@ type
       addresses them.  Out-of-range is ignored rather than raising: this is
       called from a repaint path. }
     procedure SetKeyCaption(const aKey: integer; const aText: string);
-    procedure SetKeyColor(const aKey: integer; const aColor: TColor);
   end;
 
 type
@@ -130,6 +130,8 @@ implementation
 {$R *.lfm}
 
 uses
+  uDrawingDark,      (* WatchDrawingDark *)
+  uDrawnColors,      (* RoleColor -- light or dark, issue 408 *)
   uLCLFormHelpers;   // LeaveFormUnowned -- a tool window has no owner form
 
 procedure TfrmFunctionKeys.HandleShow(Sender: TObject);
@@ -137,6 +139,7 @@ begin
    // The panels are found in HandleShow, so the labels can only be built
    // after it -- and only once, which BuildCaptionLabels checks for itself.
    BuildCaptionLabels;
+   ApplyDrawnColors(Self);
    LayOutKeys;
 end;
 
@@ -173,7 +176,7 @@ end;
 
 { ONE LABEL PER PANEL, so the message can wrap.
 
-  The label covers the panel and is TRANSPARENT, so SetKeyColor still works by
+  The label covers the panel and is TRANSPARENT, so ApplyDrawnColors works by
   colouring the panel underneath -- the yellow keys in NY4I's screenshot are the
   panel showing through.
 
@@ -227,13 +230,31 @@ begin
    FCaptions[aKey].Caption := aText;
 end;
 
-procedure TfrmFunctionKeys.SetKeyColor(const aKey: integer; const aColor: TColor);
+(* THE KEYS' COLORS, light or dark: F5 to F8 stand out as the middle group of
+  four. The window asks for them itself, so they are right as it opens and when
+  the program turns dark or light. *)
+procedure TfrmFunctionKeys.ApplyDrawnColors(Sender: TObject);
+var
+   k: integer;
+   role: TColorRole;
 begin
-   if (aKey < Low(FKeys)) or (aKey > High(FKeys)) or (FKeys[aKey] = nil) then
+   Color := RoleColor(crControl);
+   for k := Low(FKeys) to High(FKeys) do
       begin
-      Exit;
+      role := crKey;
+      if (k >= 116) and (k <= 119) then
+         begin
+         role := crKeyMiddle;
+         end;
+      if FKeys[k] <> nil then
+         begin
+         FKeys[k].Color := RoleColor(role);
+         end;
+      if (FCaptions[k] <> nil) and (FCaptions[k].Font.Color <> RoleColor(crKeyText)) then
+         begin
+         FCaptions[k].Font.Color := RoleColor(crKeyText);
+         end;
       end;
-   FKeys[aKey].Color := aColor;
 end;
 
 procedure TfrmFunctionKeys.BankTimerTick(Sender: TObject);
@@ -319,6 +340,7 @@ begin
    if TR4WFunctionKeysForm = nil then
       begin
       TR4WFunctionKeysForm := TfrmFunctionKeys.Create(nil);
+      WatchDrawingDark(TR4WFunctionKeysForm, TR4WFunctionKeysForm.ApplyDrawnColors);
       end;
    f := TR4WFunctionKeysForm;
 

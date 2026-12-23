@@ -203,7 +203,7 @@ function NewExternalLoggerDefinition(const aConfig: TExternalLoggerConfig): TExt
 function ExternalLoggerConfigAcceptable(const aConfig: TExternalLoggerConfig): boolean;
 
 implementation
-uses Graphics, Math, uLCLFormHelpers, uLCLTranslate, uPasswordReveal, uAppStrings,
+uses uDrawnColors, Graphics, Math, uLCLFormHelpers, uLCLTranslate, uPasswordReveal, uAppStrings,
    uExternalDelivery, uLogStore, uHTTPDownload, uExternalLoggerActions,
    uAppPaths,             (* HelpDir -- where the help catalogues are *)
    uEmbeddedTranslations, (* ActiveUILanguage -- which help catalogue to load *)
@@ -297,6 +297,7 @@ var
    i: integer;
 begin
    inherited Create(aOwner);
+   lblVerifyNote.Font.Color := RoleColor(crWarningText);
    FConfig := TExternalLoggerConfig.Create;
    FRows := TObjectList<TFieldRow>.Create(True);
    FFields := TLoggerFieldList.Create(True);

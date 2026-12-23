@@ -92,6 +92,7 @@ type
       procedure HandleKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
       procedure MultsPrepareCanvas(Sender: TObject; aCol, aRow: integer;
                                    aState: TGridDrawState);
+      procedure ApplyDrawnColors(Sender: TObject);
    private
       FIndex: WindowsType;
       procedure ApplyGridLineColor;
@@ -147,7 +148,9 @@ uses
    MainUnit,          { CloseTR4WWindow }
    uSettingsModel,    (* Settings.RemainingMults.DisplayMode, and HiLight --
                         the type moved here with the setting *)
-   uSpots,            (* WorkedMultColor -- BAND MAP WORKED MULT COLOR, issue 357 *)
+   uDrawingDark,      (* WatchDrawingDark *)
+   uDrawnColors,      (* RoleColor, DrawnFill -- light or dark, issue 408 *)
+   uSpots,            (* WorkedMultDrawnColor -- BAND MAP WORKED MULT COLOR, issue 357 *)
    uRemMultWorkState, (* TRemMultWorkState, RemainingMultCellStyle *)
    uLogGrid,          (* LogSoftRuleColor -- the log's light rule, shared *)
    uLCLFormHelpers;   // LeaveFormUnowned
@@ -191,7 +194,15 @@ end;
 procedure TfrmRemMults.HandleCreate(Sender: TObject);
 begin
    Mults := TFlowGrid.Create(grdMults, BASECOLUMNWIDTH, CELL_HEIGHT);   // owns its TRemainingMult cells
+   WatchDrawingDark(Self, ApplyDrawnColors);
+end;
+
+procedure TfrmRemMults.ApplyDrawnColors(Sender: TObject);
+begin
+   Color := RoleColor(crWindow);
+   grdMults.Color := RoleColor(crWindow);
    ApplyGridLineColor;
+   grdMults.Invalidate;
 end;
 
 (* A LIGHT LINE BETWEEN CELLS (NY4I, 2026-11-22). Two neighbouring backups
@@ -209,7 +220,7 @@ end;
   from MultsPrepareCanvas: assigning GridLineColor invalidates the grid. *)
 procedure TfrmRemMults.ApplyGridLineColor;
 begin
-   grdMults.GridLineColor := TColor(LogSoftRuleColor(longint(ColorToRGB(clWindow))));
+   grdMults.GridLineColor := TColor(LogSoftRuleColor(longint(ColorToRGB(RoleColor(crWindow)))));
 end;
 
 procedure TfrmRemMults.HandleDestroy(Sender: TObject);
@@ -356,6 +367,7 @@ procedure TfrmRemMults.MultsPrepareCanvas(Sender: TObject; aCol, aRow: integer;
 var
    idx: integer;
    state: TRemMultWorkState;
+   textRole: TColorRole;
    backRGB: longint;
    foreRGB: longint;
    bold: boolean;
@@ -374,11 +386,19 @@ begin
          end;
       end;
 
+   (* A WORKED CELL IS FILLED WITH THE TEXT'S COLOR, except in Dark, where that
+     is nearly white and most of a late window would be: a gray (crWorkedMult). *)
+   textRole := crWindowText;
+   if (state = rwsWorked) and (Settings.RemainingMults.DisplayMode = HiLight) then
+      begin
+      textRole := crWorkedMult;
+      end;
+
    RemainingMultCellStyle(state,
                           Settings.RemainingMults.DisplayMode = HiLight,
-                          ColorToRGB(clWindow),
-                          ColorToRGB(clWindowText),
-                          ColorToRGB(tr4wColorsArray[WorkedMultColor]),
+                          ColorToRGB(RoleColor(crWindow)),
+                          ColorToRGB(RoleColor(textRole)),
+                          ColorToRGB(WorkedMultDrawnColor),
                           backRGB, foreRGB, bold);
 
    grdMults.Canvas.Brush.Color := TColor(backRGB);

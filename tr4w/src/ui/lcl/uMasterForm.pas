@@ -66,6 +66,7 @@ type
       procedure HandleKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
       procedure MasterPrepareCanvas(Sender: TObject; aCol, aRow: integer;
                                     aState: TGridDrawState);
+      procedure ApplyDrawnColors(Sender: TObject);
    public
       Calls: TFlowGrid;
 
@@ -94,6 +95,8 @@ implementation
 
 uses
    MainUnit,          { CloseTR4WWindow }
+   uDrawingDark,      (* WatchDrawingDark *)
+   uDrawnColors,      (* RoleColor, DrawnFill -- light or dark, issue 408 *)
    LogWind,           { SCPDupeColor }
    uLCLFormHelpers;   // LeaveFormUnowned
 
@@ -108,6 +111,14 @@ procedure TfrmMaster.HandleCreate(Sender: TObject);
 begin
    Calls := TFlowGrid.Create(grdMaster, CELL_WIDTH, CELL_HEIGHT);
    Calls.LimitToVisible := True;   // and it owns its TMasterCell cells
+   WatchDrawingDark(Self, ApplyDrawnColors);
+end;
+
+procedure TfrmMaster.ApplyDrawnColors(Sender: TObject);
+begin
+   Color := RoleColor(crWindow);
+   grdMaster.Color := RoleColor(crWindow);
+   grdMaster.Invalidate;
 end;
 
 procedure TfrmMaster.HandleDestroy(Sender: TObject);
@@ -195,17 +206,20 @@ procedure TfrmMaster.MasterPrepareCanvas(Sender: TObject; aCol, aRow: integer;
                                          aState: TGridDrawState);
 var
    idx: integer;
+   back: TColor;
+   fore: TColor;
 begin
    idx := Calls.IndexAt(aCol, aRow);
    if (idx >= 0) and IsDupeAt(idx) then
       begin
-      grdMaster.Canvas.Brush.Color := tr4wColorsArray[SCPDupeColor];
-      grdMaster.Canvas.Font.Color  := tr4wColorsArray[trWhite];
+      DrawnPair(SCPDupeColor, trWhite, True, True, back, fore);
+      grdMaster.Canvas.Brush.Color := back;
+      grdMaster.Canvas.Font.Color  := fore;
       end
    else
       begin
-      grdMaster.Canvas.Brush.Color := clWindow;
-      grdMaster.Canvas.Font.Color  := tr4wColorsArray[trBlack];
+      grdMaster.Canvas.Brush.Color := RoleColor(crWindow);
+      grdMaster.Canvas.Font.Color  := DrawnInk(trBlack);
       end;
 end;
 

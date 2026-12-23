@@ -73,6 +73,7 @@ implementation
 
 uses
    VC,                (* mweRover *)
+   uDrawnColors,      (* RoleColor *)
    LogWind,           (* QuickDisplay *)
    PostUnit,          (* Contest -- the active contest's handle *)
    uContestFactory,   (* ActiveContest *)
@@ -86,6 +87,7 @@ uses
 constructor TfrmRover.Create(aOwner: TComponent);
 begin
    inherited Create(aOwner);
+   lblRefusal.Font.Color := RoleColor(crErrorText);
    FChosen := TStringList.Create;
    Caption := SRoverDialogTitle;
    lblUnits.Caption := SRoverDialogPrompt;

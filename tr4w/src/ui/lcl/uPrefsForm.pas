@@ -914,6 +914,8 @@ type
       procedure FormShow(Sender: TObject);
       procedure FormClose(Sender: TObject; var Action: TCloseAction);
    private
+      procedure ApplyDrawnColors(Sender: TObject);
+   private
       FLoggerLegacyStatus: string;
       procedure LoggerTypeChanged(Sender: TObject);
       procedure UpdateLoggerControls;
@@ -1889,6 +1891,8 @@ uses
    uExternalLoggerConfig, uPasswordReveal, uLogStore,
    uExternalLoggerFactory, // ApplyExternalLoggerConfiguration (issue 233)
    uSettingsModel,      // Settings.AllowedValuesForCommand -- the level list
+   uDrawingDark,        (* WatchDrawingDark *)
+   uDrawnColors,        (* RoleColor -- light or dark, issue 408 *)
    uMacAppearance,      // MacAppearanceOffered -- the row is macOS's
    uAppStrings,         (* SBackupDestinationDialogTitle -- the folder chooser *)
    uSettingsCaptions,   (* RS_OPERATING_CTRLJ_FREQUENCYPOLLRATE -- the radio
@@ -2590,6 +2594,15 @@ const
    (* Between the levels of a Where path: 'Hardware > CW keyers'. *)
    SEARCH_PATH_SEPARATOR = ' > ';
 
+(* The designed colors that are not the system's: the rest follow by themselves. *)
+procedure TPrefsForm.ApplyDrawnColors(Sender: TObject);
+begin
+   lblStationProblem.Font.Color  := RoleColor(crErrorText);
+   lblClusterNameNote.Font.Color := RoleColor(crErrorText);
+   lblScoreVerifyNote.Font.Color := RoleColor(crWarningText);
+   cardDVK.Color                 := RoleColor(crCardEdge);
+end;
+
 constructor TPrefsForm.Create(AOwner: TComponent);
 begin
    // Create, NOT CreateNew -- the inherited constructor streams uPrefsForm.fmx.
@@ -2621,6 +2634,7 @@ begin
      One pair of handlers for the list, assigned here so the list in
      StationFields is the only place that names the fields. *)
    WireStationFieldEvents;
+   WatchDrawingDark(Self, ApplyDrawnColors);
    LogPhase(FTiming, 'stream .lfm');
 
    // English lives in the .fmx; TranslateForm overrides only what a language
@@ -8289,7 +8303,7 @@ begin
    FStationProblems[aIndex] := aProblem;
    if aProblem <> '' then
       begin
-      aFields[aIndex].Edit.Font.Color := clRed;
+      aFields[aIndex].Edit.Font.Color := RoleColor(crErrorText);
       end
    else
       begin
@@ -9060,7 +9074,7 @@ begin
    else
       begin
       lblClusterServerHint.Caption   := TC_CLUSTERDIRMISSING;
-      lblClusterServerHint.Font.Color := clRed;
+      lblClusterServerHint.Font.Color := RoleColor(crErrorText);
       end;
 end;
 

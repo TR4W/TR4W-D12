@@ -156,6 +156,7 @@ function QueryExternalLoggerState(const aDeliveryId: string;
 
 implementation
 uses MainUnit,   (* externalLogger -- FIRST, so every unit below wins any name it shares *)
+   uDrawnColors,   (* RoleColor, DrawnHueOn -- light or dark, issue 408 *)
    Dialogs, LCLType, LCLIntf, uAppStrings, uExternalLoggersForm,
    uExternalLoggerActions, uExternalLoggerResendUI, uLogStore, utils_text,  (* issue 356: resend, open site *)
    uWRLLogbookSuggest,   (* issue 358: the new logbook's default name and call *)
@@ -218,6 +219,8 @@ begin
       Result := clWindowText;
       end;
    end;
+   (* Drawn dark each state keeps its hue, light enough to read (issue 408). *)
+   Result := DrawnHueOn(RoleColor(crWindow), Result);
 end;
 
 function QueryExternalLoggerState(const aDeliveryId: string;

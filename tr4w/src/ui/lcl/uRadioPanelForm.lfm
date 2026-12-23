@@ -31,7 +31,7 @@ object frmRadioPanel: TfrmRadioPanel
     Caption = 'VFO B'
     TabOrder = 3
   end
-  object lblVFOA: TPanel
+  object lblVFOA: TTextPanel
     Left = 50
     Height = 23
     Top = 5
@@ -43,7 +43,7 @@ object frmRadioPanel: TfrmRadioPanel
     ParentFont = False
     TabOrder = 1
   end
-  object lblVFOB: TPanel
+  object lblVFOB: TTextPanel
     Left = 50
     Height = 23
     Top = 30
