@@ -3074,6 +3074,7 @@ msgid "Freeze"
 msgstr "Frys"
 
 #: tfrmtelnet.btnsend.caption
+#: uappstrings.sdigitalsendcaption
 msgid "Send"
 msgstr "Skicka"
 
@@ -12879,10 +12880,6 @@ msgstr ""
 #, fuzzy
 msgid "Digital mode is not enabled (DIGITAL MODE ENABLE), so the Digital window cannot send. Enable it now?"
 msgstr ""
-
-#: uappstrings.sdigitalsendcaption
-msgid "Send"
-msgstr "Skicka"
 
 #: uappstrings.sdigitalclearrxcaption
 #, fuzzy

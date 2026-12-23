@@ -3779,6 +3779,7 @@ msgid "Freeze"
 msgstr "Blocca"
 
 #: tfrmtelnet.btnsend.caption
+#: uappstrings.sdigitalsendcaption
 msgid "Send"
 msgstr "Trasmetti"
 
@@ -13387,10 +13388,6 @@ msgstr "Lo scambio termina con l'ora UTC a quattro cifre (es. 599 156 1749)"
 #: uappstrings.sdigitalenablenowquestion
 msgid "Digital mode is not enabled (DIGITAL MODE ENABLE), so the Digital window cannot send. Enable it now?"
 msgstr "I modi digitali non sono abilitati (DIGITAL MODE ENABLE), quindi la finestra Digitale non può trasmettere. Abilitarli ora?"
-
-#: uappstrings.sdigitalsendcaption
-msgid "Send"
-msgstr "Trasmetti"
 
 #: uappstrings.sdigitalclearrxcaption
 msgid "Clear RX"

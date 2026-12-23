@@ -3623,6 +3623,7 @@ msgid "Freeze"
 msgstr "Зареєструватися"
 
 #: tfrmtelnet.btnsend.caption
+#: uappstrings.sdigitalsendcaption
 #, fuzzy
 msgid "Send"
 msgstr "Відправити"
@@ -14556,11 +14557,6 @@ msgstr ""
 #: uappstrings.sdigitalenablenowquestion
 #, fuzzy
 msgid "Digital mode is not enabled (DIGITAL MODE ENABLE), so the Digital window cannot send. Enable it now?"
-msgstr ""
-
-#: uappstrings.sdigitalsendcaption
-#, fuzzy
-msgid "Send"
 msgstr ""
 
 #: uappstrings.sdigitalclearrxcaption

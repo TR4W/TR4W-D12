@@ -4256,6 +4256,7 @@ msgid "Freeze"
 msgstr "뚱 베어"
 
 #: tfrmtelnet.btnsend.caption
+#: uappstrings.sdigitalsendcaption
 #, fuzzy
 msgid "Send"
 msgstr "이름 *"
@@ -15476,11 +15477,6 @@ msgstr ""
 #: uappstrings.sdigitalenablenowquestion
 #, fuzzy
 msgid "Digital mode is not enabled (DIGITAL MODE ENABLE), so the Digital window cannot send. Enable it now?"
-msgstr ""
-
-#: uappstrings.sdigitalsendcaption
-#, fuzzy
-msgid "Send"
 msgstr ""
 
 #: uappstrings.sdigitalclearrxcaption
