@@ -25,7 +25,8 @@ import win32gui
 from pywinauto.controls.hwndwrapper import HwndWrapper
 from pywinauto.controls.win32_controls import EditWrapper
 
-from session import capture
+from search_box import is_drop_down_edit
+from session import answer_question, capture
 from preferences_audit import current_page, focus_info, navigation_tree
 from bench_station_names import uia_facts
 from input_checks import SWEEP_VALUES, classify, keys_for, red_pixels, shorten
@@ -103,16 +104,16 @@ class Sweep:
 
    def boxes(self):
       """The page's text boxes: visible, writable Edits, not the search box and
-      not the edit inside a combo box. Returns (enabled, skipped) where skipped
+      not the edit inside a drop-down. Returns (enabled, skipped) where skipped
       counts what is NOT swept and why, so the report can say so."""
       result = []
-      skipped = {"disabled": 0, "read-only": 0, "combo box": 0}
+      skipped = {"disabled": 0, "read-only": 0, "drop-down": 0}
       for control in self.prefs.descendants(class_name="Edit"):
          handle = control.handle
          if handle == self.search or not control.is_visible():
             continue
-         if win32gui.GetClassName(win32gui.GetParent(handle)) == "LCLComboBox":
-            skipped["combo box"] += 1
+         if is_drop_down_edit(control):
+            skipped["drop-down"] += 1
             continue
          if not control.is_enabled():
             skipped["disabled"] += 1
@@ -315,8 +316,11 @@ def sweep(app, main, prefs, root, run_name, output, journal, phase):
    if run.stopped and ("crash" in run.stopped or "hung" in run.stopped):
       failures.append(run.stopped)
       return {"passed": False, "failures": failures, "rows": len(run.rows), "note": "Sweep stopped: " + run.stopped}
-   journal.perform("Cancel: the sweep saves nothing", lambda: prefs.child_window(title="Cancel").click_input())
-   prefs.wait_not("visible", timeout=10)
+   # Handle-bound: the question about unsaved changes has the window's title.
+   opened = app.window(handle=prefs.handle)
+   journal.perform("Cancel: the sweep saves nothing", lambda: opened.child_window(title="Cancel").click_input())
+   answer_question(app, "Save your changes", journal)
+   opened.wait_not("visible", timeout=10)
    run.read_captions(output)
    result = {"passed": True, "rows": len(run.rows), "pages": len(run.pages),
       "note": "REPORT: behaviours recorded, not asserted; table by sweep_report.py"}

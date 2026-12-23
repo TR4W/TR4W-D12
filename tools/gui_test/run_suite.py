@@ -111,6 +111,11 @@ CASES = {
    # filled to the last byte (bench_full_disk.py, full_disk_volume.py). Makes
    # and removes that disk with diskpart on the guest, so opt-in.
    "full-disk": "bench-full-disk",
+   # New Contest's in-state county list (bench_county.py, a searchable
+   # drop-down since issue 519), and a log worked from a picked county.
+   "county": "bench-county-check",
+   "county-texas": "bench-county-texas",
+   "county-ky": "bench-countyhost-ky",
    # Special calls (bench_specialcalls.py), on the seed's CW Open log with a
    # mock cluster on 127.0.0.1. -dark changes the guest's window colours for
    # the run and puts them back, so both are opt-in.
@@ -172,7 +177,8 @@ INSTALL_DATA_CASES = {"wizard-switch", "wizard-preserve", "wizard-partial", "ins
 NO_DATABASE_CASES = {"wizard-switch", "wizard-preserve", "wizard-partial", "release-ui", "allja",
    "mcdok-a", "mcdok-b", "mcdok-c", "mcdok-d", "mcdok-pcc-a", "mcdok-pcc-c", "mcd-prefill",
    "arrl10-a", "arrl10-b", "arrl10-c", "arrl10-d", "backup-mult-slides", "edit-qso-475",
-   "parks-list", "parks-create", "parks-state", "parks-nolist", "parks-prefill"}
+   "parks-list", "parks-create", "parks-state", "parks-nolist", "parks-prefill",
+   "county", "county-texas", "county-ky"}
 # No contest log, settings from --k4-settings (a K4 at 127.0.0.1, the simulator).
 SIM_K4_CASES = {"arrl10-k4cq", "arrl10-k4sp", "arrl10-k4b", "arrl10-k4c"}
 # Installed parts deliberately left out, so the startup install check
@@ -197,7 +203,7 @@ OPT_IN_CASES = {"wizard-download", "wizard-callbook", "wizard-keyer", "wizard-ex
    "enter-k4-cq", "enter-k4-sp", "enter-k4-escape", "enter-k4-autosend", "enter-k4-txon",
    "backup-mult-slides", "full-disk",
    "parks-list", "parks-create", "parks-state", "parks-nolist", "parks-prefill", "special-light", "special-dark", "special-leftover",
-   "special-follow", "station-names"}
+   "special-follow", "station-names", "county", "county-texas", "county-ky"}
 # The public cluster list the DX cluster pickers read. On Windows it is found
 # in the WORKING folder (DataFilePath), the shipped tier CTY.DAT and dom come
 # from, so it is staged into each run folder with them (prepare_fixture).

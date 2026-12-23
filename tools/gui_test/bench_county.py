@@ -3,10 +3,10 @@
 import json
 from contextlib import closing
 import sqlite3
-from pywinauto.controls.win32_controls import ComboBoxWrapper, ListBoxWrapper
 from pywinauto.timings import wait_until
 
 from contest_forms import choose_contest, set_field, dismiss_grid_prompt
+from search_box import search_boxes
 from session import capture, close_normally
 from contest_logs import logs_in
 
@@ -45,9 +45,12 @@ def in_state_box(startup):
    return matches[0]
 
 
-def county_combo(startup):
-   controls = [control for control in startup.descendants(class_name="LCLComboBox") if control.is_visible()]
-   return ComboBoxWrapper(min(controls, key=lambda control: control.rectangle().top).handle)
+def county_box(startup):
+   """The in-state list: the only searchable drop-down on New Contest."""
+   boxes = search_boxes(startup)
+   if len(boxes) != 1:
+      raise AssertionError("In-state county list is not unique: " + str(len(boxes)))
+   return boxes[0]
 
 
 def tick_in_state(startup, area, output):
@@ -59,32 +62,19 @@ def tick_in_state(startup, area, output):
    wait_until(3, 0.1, lambda: in_state_box(startup).get_check_state() == 1)
 
 
-def pick_county(app, startup, ok, area, code, journal):
-   """Physically click county CODE in the in-state list; the OK button must enable."""
-   listing = county_combo(startup)
-   items = listing.item_texts()
-   matches = [index for index, text in enumerate(items) if text.split(" - ")[0] == code]
+def pick_county(startup, ok, area, code, journal):
+   """Physically click county CODE in the in-state list; the OK button must
+   enable. Returns the rows a search for the code leaves."""
+   listing = county_box(startup)
+   items = listing.matches(code)
+   matches = [text for text in items if text.split(" - ")[0] == code]
    if len(matches) != 1:
-      raise AssertionError("County code is not unique: " + code)
-   index = matches[0]
-   listing.click_input(coords=(listing.rectangle().width() - 10, 10))
-   popup = app.window(class_name="ComboLBox", visible_only=True)
-   popup.wait("visible", timeout=3)
-   native = ListBoxWrapper(popup.handle)
-   # Scroll (not select) the item into the popup's view first: an item below
-   # the visible rows has a rectangle outside the list, and a click there
-   # closes the popup without choosing anything (KY SCO, WV MIN).
-   import win32gui
-   win32gui.SendMessage(popup.handle, 0x0197, index, 0)
-   rectangle = native.item_rect(index)
-   inside = native.client_rect()
-   if not (0 <= rectangle.top and rectangle.bottom <= inside.bottom):
-      raise RuntimeError("County " + code + " is not inside the visible popup after scrolling")
-   journal.perform("physically click " + area + " " + code + " county", lambda: native.click_input(
-      coords=(rectangle.left + 15, (rectangle.top + rectangle.bottom) // 2)))
+      raise AssertionError("County code is not unique: " + code + " in " + repr(items))
+   # Reading the rows chose one. Another county first, so the click is a choice.
+   next(text for text in listing.walk() if text != matches[0])
+   journal.perform("physically click " + area + " " + code + " county",
+      lambda: listing.choose_by_mouse(matches[0]))
    wait_until(3, 0.1, ok.is_enabled)
-   if listing.window_text().split(" - ")[0] != code:
-      raise AssertionError("Physical click selected a different county: " + listing.window_text())
    return items
 
 
@@ -95,7 +85,7 @@ def check(app, startup, root, run_name, output, journal, phase):
       return in_state_box(startup)
 
    def county():
-      return county_combo(startup)
+      return county_box(startup)
 
    def in_state(area):
       tick_in_state(startup, area, output)
@@ -135,14 +125,17 @@ def check(app, startup, root, run_name, output, journal, phase):
       wait_until(3, 0.1, lambda: ok.is_enabled() == accepted)
       capture(startup, output / ("7qp-" + value + ".png"))
    in_state("7th area")
-   results["7qp_counties"] = county().item_texts()
-   if "AZAPH" not in results["7qp_counties"]:
-      raise AssertionError("7QP county AZAPH absent")
+   results["7qp_counties"] = county().matches("AZAPH")
+   # The county files name their counties since 2026-11-20.
+   if "AZAPH - Apache" not in results["7qp_counties"]:
+      raise AssertionError("7QP county AZAPH - Apache absent: " + repr(results["7qp_counties"]))
    capture(startup, output / "7qp-county.png")
    choose_contest(startup, "Texas QSO Party", journal)
    in_state("TX")
-   listing = county()
-   items = listing.item_texts()
+   # Before the rows are read: reading them chooses one, and the form keeps it.
+   if ok.is_enabled():
+      raise AssertionError("Texas OK enabled before choosing county")
+   items = county().matches("Anderson")
    results["texas_counties"] = items
    if not any("ANDE" in item and "Anderson" in item for item in items):
       raise AssertionError("Texas named county ANDE - Anderson absent")
@@ -151,9 +144,9 @@ def check(app, startup, root, run_name, output, journal, phase):
    area, code, slug = ("TX", "ANDE", "texas") if texas else ("FL", "ALC", "florida")
    choose_contest(startup, "Texas QSO Party" if texas else "Florida QSO Party", journal)
    in_state(area)
-   if ok.is_enabled():
+   if not texas and ok.is_enabled():
       raise AssertionError("Florida OK enabled before choosing county")
-   pick_county(app, startup, ok, area, code, journal)
+   pick_county(startup, ok, area, code, journal)
    capture(startup, output / (slug + "-county-selected.png"))
    ok.click_input()
    main = app.window(title_re=r"TR4W v.*")

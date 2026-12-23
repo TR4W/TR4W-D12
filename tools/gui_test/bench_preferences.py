@@ -5,11 +5,12 @@ import sqlite3
 from contextlib import closing
 import win32gui
 from pywinauto import mouse
-from pywinauto.controls.win32_controls import ButtonWrapper, ComboBoxWrapper, EditWrapper
+from pywinauto.controls.win32_controls import ButtonWrapper, EditWrapper
 from pywinauto.timings import wait_until, TimeoutError
 
-from session import capture, describe_windows
+from session import answer_question, capture, describe_windows
 from preferences_audit import focus_info
+from search_box import SearchBox, frame_of
 from contest_logs import logs_in
 
 STATION_PATHS = {
@@ -97,9 +98,8 @@ def search_control(prefs, term, output, journal):
       lambda: capture(prefs, output / (term.lower().replace(" ", "-") + ".png")))
    if not info.get("handle") or info["handle"] == search.handle or not info.get("visible"):
       raise AssertionError("Search did not focus a visible target for " + term)
-   parent = win32gui.GetParent(info["handle"])
-   if info["class"] == "LCLComboBox" or win32gui.GetClassName(parent) == "LCLComboBox":
-      control = ComboBoxWrapper(info["handle"] if info["class"] == "LCLComboBox" else parent)
+   if frame_of(info["handle"]):
+      control = SearchBox(info["handle"])
       value = control.window_text()
       kind = "combo"
    elif info["class"] == "Edit":
@@ -125,7 +125,7 @@ def write_value(control, observation, value, journal):
          journal.perform("toggle " + observation["term"], control.click_input)
       actual = control.get_check_state()
    elif observation["kind"] == "combo":
-      journal.perform("select " + str(value), lambda: control.select(value))
+      journal.perform("choose " + str(value), lambda: control.choose(str(value)))
       actual = control.window_text()
    else:
       journal.perform("write " + observation["term"], lambda: control.set_edit_text(value))
@@ -292,8 +292,12 @@ def check(app, main, output, journal, phase, root, run_name):
          write_value(control, observation, value, journal)
       if not prefs.child_window(title="Save").is_enabled():
          raise AssertionError("Changing three Preferences leaves did not enable Save")
-      journal.perform("Cancel three pending leaf changes", lambda: prefs.child_window(title="Cancel").click_input())
-      prefs.wait_not("visible", timeout=10)
+      # Handle-bound: the question has the window's title.
+      opened = app.window(handle=prefs.handle)
+      journal.perform("Cancel three pending leaf changes", lambda: opened.child_window(title="Cancel").click_input())
+      if not answer_question(app, "Save your changes", journal, output / "cancel-question.png"):
+         raise AssertionError("Cancel did not ask about the three changes")
+      opened.wait_not("visible", timeout=10)
       journal.perform("reopen after Cancel", lambda: main.type_keys("^j"))
       prefs.wait("visible", timeout=10)
       for term, value in baselines.items():

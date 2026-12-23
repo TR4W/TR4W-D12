@@ -99,7 +99,7 @@ def check(app, startup, root, run_name, output, journal, phase):
    facts["setup_fields"] = [field.window_text() for field in fields]
    tick_in_state(startup, area, output)
    ok = startup.child_window(title_re="&?OK", class_name="Button")
-   facts["county_items"] = len(pick_county(app, startup, ok, area, my_county, journal))
+   facts["county_items"] = len(pick_county(startup, ok, area, my_county, journal))
    capture(startup, output / "setup-in-state.png")
    journal.perform("create the in-state log", ok.click_input)
    main = app.window(title_re=r"TR4W v.*")

@@ -30,6 +30,7 @@ import win32con
 import win32gui
 
 from bench_preferences import search_control
+from search_box import frame_of
 from session import capture, select_menu
 
 WM_GETDLGCODE = 0x0087
@@ -245,14 +246,14 @@ def station(prefs, output, journal):
    edit = observation["focus"]["handle"]
    caption = win32gui.GetWindow(edit, win32con.GW_HWNDPREV)
    panel = win32gui.GetParent(edit)
-   # The Continent combo: the LCLComboBox in the same panel on the row of the
+   # The Continent drop-down: the search box in the same panel on the row of the
    # "Continent:" caption (search does not reach MY CONTINENT uniquely).
    children = [facts for facts in sibling_order(panel) if facts["visible"]]
    label = [facts for facts in children if facts["class"] == "Static" and facts["text"] == "Continent:"]
    if len(label) != 1:
       raise AssertionError("Continent caption is not unique in the Station panel")
    middle = (label[0]["rect"][1] + label[0]["rect"][3]) // 2
-   combos = [facts["handle"] for facts in children if facts["class"] == "LCLComboBox"
+   combos = [facts["handle"] for facts in children if frame_of(facts["handle"])
       and facts["rect"][1] <= middle <= facts["rect"][3]]
    if len(combos) != 1:
       raise AssertionError("Continent combo is not unique on its caption's row")

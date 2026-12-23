@@ -2,12 +2,11 @@
 
 import json
 import re
-import win32gui
-from pywinauto.controls.win32_controls import ComboBoxWrapper
 from pywinauto.controls.common_controls import TabControlWrapper
 from pywinauto.timings import wait_until
 
 from preferences_audit import select_page, focus_info
+from search_box import plain_edits, search_boxes
 from session import capture, close_normally, launch, acknowledge_notice, hover_control, wait_for_hint
 from contest_logs import logs_in
 
@@ -18,22 +17,18 @@ def check(app, main, prefs, root, run_name, output, journal):
    prefs.child_window(title="Add...", class_name="Button").click_input()
    editor = app.window(title="Radio")
    editor.wait("visible enabled", timeout=10)
-   edits = [control for control in editor.descendants(class_name="Edit") if control.is_visible()
-      and win32gui.GetClassName(win32gui.GetParent(control.handle)) != "LCLComboBox"]
-   name = min(edits, key=lambda control: control.rectangle().top)
+   name = plain_edits(editor)[0]
    name.set_edit_text("GUI K4 inactive")
-   combos = [control for control in editor.descendants(class_name="LCLComboBox") if control.is_visible()]
-   model = ComboBoxWrapper(min(combos, key=lambda control: control.rectangle().top).handle)
-   choices = model.item_texts()
+   model = search_boxes(editor)[0]
+   choices = model.matches("K4")
    (output / "radio-models.json").write_text(json.dumps(choices, indent=3), encoding="utf-8")
    k4 = [text for text in choices if "K4" in text and "Elecraft" in text]
    if len(k4) != 1:
       raise RuntimeError("Elecraft K4 model not unique")
-   model.select(k4[0])
+   model.choose(k4[0])
    tabs = editor.child_window(class_name="SysTabControl32")
    TabControlWrapper(tabs.handle).select("Advanced")
-   rate_matches = [control for control in editor.descendants(class_name="Edit") if control.is_visible()
-      and control.window_text() == "10" and win32gui.GetClassName(win32gui.GetParent(control.handle)) != "LCLComboBox"]
+   rate_matches = [control for control in plain_edits(editor) if control.window_text() == "10"]
    capture(editor, output / "advanced-default.png")
    if len(rate_matches) != 1:
       raise RuntimeError("Polling rate default 10 is not unique")

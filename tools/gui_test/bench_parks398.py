@@ -3,7 +3,8 @@
 Five phases, each its own start with no contest log:
    bench-parks-list      tick/untick geometry, search, double-click, Down+Enter,
                          Enter, paste, duplicate, a bad reference and OK, Remove;
-                         ends with Cancel.
+                         ends with Cancel. NOT PORTED to the pop-up of issue
+                         516: its search steps fail and say so (Frame.matches).
    bench-parks-create    paste two parks, OK, one QSO without CW, ADIF export.
    bench-parks-state     issue 400: US-4562 is in CA, OR and WA, so OK waits for
                          the state; then a two-fer and a four-fer, the Park
@@ -30,11 +31,12 @@ import sqlite3
 import time
 import traceback
 
-from pywinauto.controls.win32_controls import ComboBoxWrapper, ListBoxWrapper
+from pywinauto.controls.win32_controls import ListBoxWrapper
 
 from bench_mcd_ok import edits, type_into, ok_button, LB_SETTOPINDEX
 from bench_year_sent import select_band_mode
 from input_ui import ocr
+from search_box import plain_edits, search_boxes
 from session import answer_question, capture, close_normally, launch
 from contest_logs import logs_in
 
@@ -59,28 +61,25 @@ class Frame:
       return sorted([c for c in self.startup.descendants(class_name="LCLListBox") if c.is_visible()],
          key=lambda c: (c.rectangle().left, c.rectangle().top))
 
-   def beside_add(self):
-      """[the parks chosen, the matches]: the lists above and below the Add
-      line."""
-      add = self.button("Add").rectangle()
-      found = sorted([c for c in self.lists() if c.rectangle().left < add.left - 20 < c.rectangle().right],
-         key=lambda c: c.rectangle().top)
-      if len(found) != 2 or not found[0].rectangle().bottom <= add.top <= found[1].rectangle().top:
-         raise RuntimeError("Not one list above and one below Add: " + repr([str(c.rectangle()) for c in found]))
-      return found
-
    def chosen(self):
-      return ListBoxWrapper(self.beside_add()[0].handle)
+      """The parks chosen: the one list above the Add line."""
+      add = self.button("Add").rectangle()
+      found = [c for c in self.lists() if c.rectangle().left < add.left - 20 < c.rectangle().right
+         and c.rectangle().bottom <= add.top]
+      if len(found) != 1:
+         raise RuntimeError("Not one list above Add: " + repr([str(c.rectangle()) for c in found]))
+      return ListBoxWrapper(found[0].handle)
 
    def matches(self):
-      return ListBoxWrapper(self.beside_add()[1].handle)
+      raise RuntimeError("DRIVER: the matches are a pop-up the LCL paints since issue 516, no list box; "
+         "bench-parks-list's search steps are not ported to it")
 
    def box(self):
       middle = self.button("Add").rectangle().mid_point().y
       found = [c for c in self.startup.descendants(class_name="Edit") if c.is_visible()
          and c.rectangle().top <= middle <= c.rectangle().bottom
          and c.rectangle().right <= self.button("Add").rectangle().left + 2
-         and c.rectangle().left >= self.beside_add()[0].rectangle().left - 2]
+         and c.rectangle().left >= self.chosen().rectangle().left - 2]
       if len(found) != 1:
          raise RuntimeError("Park search box is not unique: " + str(len(found)))
       return found[0]
@@ -117,7 +116,7 @@ class Job:
    def state(self, name):
       """What the list holds now, with the screenshot of the same moment."""
       text = self.shot(name)
-      return {"chosen": self.frame.chosen().item_texts(), "matches": self.frame.matches().item_texts()[:12],
+      return {"chosen": self.frame.chosen().item_texts(),
          "box": self.frame.box().window_text(), "ok_enabled": ok_button(self.startup).is_enabled(),
          "remove_enabled": self.frame.button("Remove").is_enabled(),
          "download_shown": self.frame.button("Download list") is not None, "ocr": text}
@@ -441,14 +440,9 @@ def phase_create(job, app, root, run_name):
       job.step("f-stored-after-close", stored)
 
 
-def state_combo(startup):
-   """The state row: the only drop-down on show that offers CA, OR and WA."""
-   found = []
-   for control in startup.descendants(class_name="LCLComboBox"):
-      if control.is_visible():
-         combo = ComboBoxWrapper(control.handle)
-         if [t for t in combo.item_texts() if t] == ["CA", "OR", "WA"]:
-            found.append(combo)
+def state_box(startup):
+   """The state row: the only searchable drop-down on New Contest."""
+   found = search_boxes(startup)
    return found[0] if len(found) == 1 else None
 
 
@@ -474,10 +468,13 @@ def phase_state(job, app, root, run_name):
       seen = job.state("04-asks-the-state")
       seen["controls"] = job.controls()
       expect(not [r for r in seen["controls"] if not r["inside_window"]], "Controls outside the window")
-      combo = state_combo(job.startup)
-      expect(combo is not None, "No list of CA, OR and WA")
+      states = state_box(job.startup)
+      expect(states is not None, "No state list")
       expect(not seen["ok_enabled"], "OK is enabled with no state chosen")
-      job.journal.perform("choose CA", lambda: combo.select("CA"))
+      # Reading the rows chooses each one, so only after OK was looked at.
+      seen["states"] = states.matches()
+      expect([t for t in seen["states"] if t] == ["CA", "OR", "WA"], "States offered: " + repr(seen["states"]))
+      job.journal.perform("choose CA", lambda: states.choose("CA"))
       seen["after"] = job.state("05-ca-chosen")
       expect(seen["after"]["ok_enabled"], "OK is disabled with CA chosen")
       return seen
@@ -551,9 +548,8 @@ def phase_nolist(job, app):
       # Issue 501: the state row stands between the chosen parks and the Add line.
       top = job.frame.chosen().rectangle().bottom
       bottom = job.frame.button("Add").rectangle().top
-      boxes = [c for c in job.startup.descendants(class_name="Edit") if c.is_visible()
-         and c.parent().class_name() != "LCLComboBox"
-         and c.rectangle().top >= top and c.rectangle().bottom <= bottom]
+      boxes = [c for c in plain_edits(job.startup)
+         if c.rectangle().top >= top and c.rectangle().bottom <= bottom]
       expect(len(boxes) == 1, "The state box is not unique: " + str(len(boxes)))
       boxes[0].click_input()
       job.journal.perform("type the state", lambda: boxes[0].type_keys("CO"))

@@ -179,14 +179,14 @@ def client_region(parent, left, top, width, height):
 
 def problem_line_region(prefs):
    """Screen rectangle of Preferences > Station's red line (lblStationProblem).
-   It hangs 8 below the button "This contest's values..." and is 276 x 120 at
-   96 DPI (uPrefsForm.lfm); it has no window of its own to ask."""
+   It is 640 x 34, 8 below the button "This contest's values..." and 368 left of
+   it, at 96 DPI (uPrefsForm.lfm since issue 512); it has no window to ask."""
    buttons = [c for c in prefs.descendants(class_name="Button")
       if c.is_visible() and c.window_text().replace("&", "").startswith("This contest's values")]
    if len(buttons) != 1:
       raise RuntimeError("The button above the Station problem line is not unique: " + str(len(buttons)))
    rect = buttons[0].rectangle()
-   return (rect.left, rect.bottom + 8, rect.left + 276, rect.bottom + 128)
+   return (rect.left - 368, rect.bottom + 8, rect.left + 272, rect.bottom + 42)
 
 
 def ocr(png):

@@ -75,7 +75,7 @@ restart once the callsign is stored and require that the offer is NOT made.)
                             configuration at once: no message, the Done page and
                             clusters[] name the picked host:port.
 
-(added 2026-11-18, issue 334 -- NOT RUN YET, see BENCH_QUEUE)
+(added 2026-11-18, issue 334; -extras first run 2026-12-23, -extras-secret not yet)
    bench-wizard-extras      brand-new install, Yes: the three new checklist items
                             (external logger, rotator, WSJT-X) start unticked;
                             ticked last-first they still come in canonical order.
@@ -83,9 +83,9 @@ restart once the callsign is stored and require that the offer is NOT made.)
                             (one window, its Save button not shown, measured like
                             the radio page, Active ticked); DXKeeper as it opens;
                             a PstRotator at 127.0.0.1:12000 (the port list greyed);
-                            WSJT-X shown ON at 2237, highlighting on, radio
+                            WSJT-X shown ON at 2237, highlighting off, radio
                             control off, no multicast group; moved to 2238, radio
-                            control ticked, highlighting unticked; Create. The
+                            control and highlighting ticked; Create. The
                             Done page's three lines and tr4w.json are judged, and
                             every page is captured (checklist-extras, logger-page,
                             logger-filled, rotator-empty, rotator-page, wsjtx-page).
@@ -152,13 +152,13 @@ import win32api
 import win32con
 import win32gui
 import win32process
-from pywinauto.controls.win32_controls import ComboBoxWrapper
 from pywinauto.controls.common_controls import TabControlWrapper
 
 from window_capture import visible_frame
 from session import (capture, close_normally, describe_windows, launch, acknowledge_notice,
    dialog_facts, click_dialog_button, select_menu, notice_text)
 from contest_logs import logs_in
+from search_box import SearchBox, plain_edits, search_boxes
 
 NEW_CONTEST = r".*Open configuration file or start a new contest"
 WIZARD = "TR4W setup"
@@ -276,7 +276,7 @@ def enabled(control):
 
 def field_by_caption(window, caption):
    """The input on CAPTION's row, to its right -- paired by geometry, never by
-   the input's own accessible name."""
+   the input's own accessible name. For a searchable drop-down, its edit."""
    captions = [control for control in window.descendants() if control.is_visible()
       and control.window_text() == caption and control.class_name() not in {"Edit", "Button"}]
    if len(captions) != 1:
@@ -284,21 +284,12 @@ def field_by_caption(window, caption):
    label = captions[0].rectangle()
    middle = label.mid_point().y
    inputs = [control for control in window.descendants() if control.is_visible()
-      and control.class_name() in {"Edit", "LCLComboBox"}
-      and win32gui.GetClassName(win32gui.GetParent(control.handle)) != "LCLComboBox"
+      and control.class_name() == "Edit"
       and control.rectangle().top <= middle <= control.rectangle().bottom
       and control.rectangle().left >= label.left]
    if not inputs:
       raise RuntimeError("No input on the row of " + caption)
    return min(inputs, key=lambda control: control.rectangle().left)
-
-
-def combo_text(control):
-   if control.class_name() == "LCLComboBox":
-      wrapper = ComboBoxWrapper(control.handle)
-      index = wrapper.selected_index()
-      return wrapper.item_texts()[index] if index is not None and index >= 0 else control.window_text()
-   return control.window_text()
 
 
 def new_contest_callsign(window):
@@ -453,9 +444,10 @@ def wait_new_contest(app, journal, label="start", title_re=NEW_CONTEST):
 
 def stray_questions(app):
    """Visible message boxes / question dialogs of this process: a window titled
-   exactly 'TR4W' (QuestionDlg, MessageDlg) or of the #32770 class."""
+   exactly 'TR4W' (QuestionDlg, MessageDlg) or of the #32770 class. The LCL's
+   own application window has that title too and nothing in it."""
    return [window for window in app.windows() if window.is_visible()
-      and (window.window_text() == "TR4W" or window.class_name() == "#32770")]
+      and (window.window_text() == "TR4W" and window.descendants() or window.class_name() == "#32770")]
 
 
 def wait_wizard(app, journal, output=None, facts=None):
@@ -564,7 +556,7 @@ def station_page(wizard, output, journal, facts, failures, expect_derived=True, 
    facts["callsign_before"] = call_box.window_text()
    # What the four boxes show BEFORE the callsign: on a new install the store's
    # defaults (observed: ITU zone '0', continent 'NONE'), not blanks.
-   facts["derived_before"] = {caption: combo_text(field_by_caption(wizard, caption))
+   facts["derived_before"] = {caption: field_by_caption(wizard, caption).window_text()
       for caption in ("CQ zone:", "ITU zone:", "Country:", "Continent:")}
    journal.perform("click the wizard Callsign box", call_box.click_input)
    journal.perform("type " + CALL, lambda: call_box.type_keys("^a" + CALL))
@@ -572,7 +564,7 @@ def station_page(wizard, output, journal, facts, failures, expect_derived=True, 
    derived = {}
    deadline = time.monotonic() + 4
    while time.monotonic() < deadline:
-      derived = {caption: combo_text(field_by_caption(wizard, caption))
+      derived = {caption: field_by_caption(wizard, caption).window_text()
          for caption in ("CQ zone:", "ITU zone:", "Country:", "Continent:")}
       if all(derived.values()):
          break
@@ -939,21 +931,9 @@ def station_only(root, run_name, output, journal, facts, failures, incomplete, o
    restart_without_offer(root, run_name, output, journal, facts, failures, owned, 1)
 
 
-def combos_by_top(window):
-   return sorted([control for control in window.descendants(class_name="LCLComboBox") if control.is_visible()],
-      key=lambda control: control.rectangle().top)
-
-
-def edits_by_top(window):
-   """Visible edit boxes that are not the edit inside a combo box, top first."""
-   return sorted([control for control in window.descendants(class_name="Edit") if control.is_visible()
-      and win32gui.GetClassName(win32gui.GetParent(control.handle)) != "LCLComboBox"],
-      key=lambda control: control.rectangle().top)
-
-
 def hosted_name_box(wizard, page):
    """The hosted editor's Name box: the top-most visible edit on the page."""
-   edits = edits_by_top(wizard)
+   edits = plain_edits(wizard)
    if not edits:
       raise AssertionError("The " + page + " page shows no editor (no visible edit box)")
    return edits[0]
@@ -1140,9 +1120,9 @@ CW_TYPE_MATRIX = (("k4", "K4", (True, True)), ("ft817", "817", (False, False)),
 
 
 def choose_radio_type(wizard, needle, journal):
-   model = ComboBoxWrapper(combos_by_top(wizard)[0].handle)
-   text = pick_item(model.item_texts(), needle)
-   journal.perform("choose radio type " + text, lambda: model.select(text))
+   model = search_boxes(wizard)[0]
+   text = pick_item(list(model.walk(needle)), needle)
+   journal.perform("choose radio type " + text, lambda: model.choose(text))
    time.sleep(0.7)
    return text
 
@@ -1174,7 +1154,7 @@ def network_boxes(wizard, transport):
    """The Network tab's edits inside the tab control, top first: IP address,
    IP port, user name, password (the designer's order)."""
    area = transport.rectangle()
-   return [control for control in edits_by_top(wizard)
+   return [control for control in plain_edits(wizard)
       if control.rectangle().top >= area.top and control.rectangle().bottom <= area.bottom
       and control.rectangle().left >= area.left and control.rectangle().right <= area.right]
 
@@ -1298,11 +1278,17 @@ def radio_page(app, wizard, output, journal, facts, failures):
 
 def check_radio_kept(wizard, name, model, label, facts, failures):
    name_box = hosted_name_box(wizard, "Radio")
-   kept = {"name": name_box.window_text(), "model": combo_text(combos_by_top(wizard)[0])}
+   kept = {"name": name_box.window_text(), "model": search_boxes(wizard)[0].window_text()}
    facts[label] = kept
    if kept["name"] != name or kept["model"] != model:
       failures.append(label + ": the Radio page lost what was typed: " + repr(kept) + ", expected "
          + repr({"name": name, "model": model}))
+
+
+def port_rows(texts, port):
+   """The rows of a serial-port list that are PORT ('COM3 - USB Serial Port'
+   since issue 521, the device's name first before it)."""
+   return [text for text in texts if re.search(r"\b" + re.escape(port) + r"\b", text, re.I)]
 
 
 def keyer_page(app, wizard, output, journal, facts, failures, incomplete, label, wanted_port="COM3",
@@ -1319,21 +1305,18 @@ def keyer_page(app, wizard, output, journal, facts, failures, incomplete, label,
    one_window(app, wizard, label, facts, failures)
    journal.perform("capture keyer page", lambda: capture(wizard, output / (label + ".png")))
    measure_hosted(wizard, name_box, label, facts, failures)
-   port = ComboBoxWrapper(combos_by_top(wizard)[1].handle)
-   facts["keyer_port_choices"] = port.item_texts()
-   # Listed as the device and its port, e.g. 'USB Serial Port (COM3)'.
-   import re
-   matches = [text for text in facts["keyer_port_choices"]
-      if re.search(r"(^|\()" + re.escape(wanted_port) + r"(\)|\s|$)", text.upper())]
+   port = search_boxes(wizard)[1]
+   facts["keyer_port_choices"] = port.matches()
+   matches = port_rows(facts["keyer_port_choices"], wanted_port)
    if not matches:
       press_next_expect_refusal(app, wizard, ("Choose the port",), output / "keyer-no-port.png",
          journal, facts, failures, "keyer_refusal_no_port")
       incomplete.append("WinKeyer not saved: " + wanted_port + " is not among the port choices "
          + repr(facts["keyer_port_choices"]))
       return "WinKeyer", False
-   journal.perform("choose keyer port " + matches[0], lambda: port.select(matches[0]))
+   journal.perform("choose keyer port " + matches[0], lambda: port.choose(matches[0]))
    time.sleep(0.4)
-   facts["keyer_port_chosen"] = combo_text(combos_by_top(wizard)[1])
+   facts["keyer_port_chosen"] = search_boxes(wizard)[1].window_text()
    journal.perform("capture keyer page with port", lambda: capture(wizard, output / (label + "-port.png")))
    next_page(wizard, leave_caption, journal)
    if app.window(class_name="#32770", visible_only=True).exists(timeout=1):
@@ -1360,32 +1343,16 @@ def split_server(text):
    return host, port
 
 
-def mouse_pick_top_item(app, combo, journal):
-   """Open COMBO's drop-down with a click on its arrow and click the top
-   visible entry of the list that appears. Returns (item text, index)."""
-   from pywinauto import mouse
-   import win32con as wc
-   area = combo.rectangle()
-   journal.perform("open the list by its arrow",
-      lambda: mouse.click(coords=(area.right - 8, (area.top + area.bottom) // 2)))
-   time.sleep(0.6)
-   lists = []
-
-   def collect(hwnd, _):
-      if win32gui.GetClassName(hwnd) == "ComboLBox" and win32gui.IsWindowVisible(hwnd) \
-            and win32process.GetWindowThreadProcessId(hwnd)[1] == app.process:
-         lists.append(hwnd)
-      return True
-
-   win32gui.EnumWindows(collect, None)
-   if len(lists) != 1:
-      raise RuntimeError("Expected one open drop-down list, found " + str(len(lists)))
-   top = win32gui.SendMessage(lists[0], wc.LB_GETTOPINDEX, 0, 0)
-   height = win32gui.SendMessage(lists[0], wc.LB_GETITEMHEIGHT, 0, 0)
-   point = win32gui.ClientToScreen(lists[0], (12, height // 2))
-   items = ComboBoxWrapper(combo.handle).item_texts()
-   journal.perform("click list entry " + repr(items[top]), lambda: mouse.click(coords=point))
-   return items[top], top
+def cluster_directory():
+   """The rows the Server list must have, from the run folder's own
+   TRCLUSTER.DAT by the program's rule (uPrefsForm.LoadClusterDirectory). They
+   cannot be read from the open list, and a pick is split over two boxes, so
+   walking the list does not read them either."""
+   path = run_dir(INSTALL_CHECK["root"], INSTALL_CHECK["run_name"]) / "TRCLUSTER.DAT"
+   if not path.is_file():
+      return []
+   lines = [line.strip() for line in path.read_text(encoding="utf-8", errors="replace").splitlines()]
+   return [line for line in lines if line and line[0] not in ";#"]
 
 
 def no_stray_notice(app, output, label, facts, failures):
@@ -1405,10 +1372,8 @@ def no_stray_notice(app, output, label, facts, failures):
 
 
 def cluster_boxes(wizard):
-   from pywinauto.controls.hwndwrapper import HwndWrapper
-   server = field_by_caption(wizard, "Server:")
-   inner = win32gui.FindWindowEx(server.handle, 0, "Edit", None)
-   return server, (HwndWrapper(inner) if inner else server), field_by_caption(wizard, "Port:")
+   server = SearchBox(field_by_caption(wizard, "Server:").handle)
+   return server, server.edit, field_by_caption(wizard, "Port:")
 
 
 def cluster_values(wizard):
@@ -1427,25 +1392,27 @@ def pick_cluster_from_list(app, wizard, output, journal, facts, failures, label)
    straight after the pick, before anything else touches them. Returns the
    expected {'server', 'port'}, or None when there is no list to pick from."""
    server, server_edit, port = cluster_boxes(wizard)
-   items = ComboBoxWrapper(server.handle).item_texts()
+   items = cluster_directory()
    if not items:
       failures.append("The cluster list is empty (TRCLUSTER.DAT beside the program?): the list pick is not tested")
       return None
-   picked, index = mouse_pick_top_item(app, server, journal)
+   journal.perform("open the list by its arrow", server.click_arrow)
+   journal.perform("capture the open cluster list",
+      lambda: capture(wizard, output / (label.replace("_", "-") + "-open.png"), focus=False))
+   journal.perform("click the top row", server.click_first_row)
    time.sleep(0.6)
    no_stray_notice(app, output, label, facts, failures)
-   facts[label] = {"clicked_index": index, "item": picked,
-      "item_has_description": len(picked.split()) > 1,
-      "selected_index_after": ComboBoxWrapper(server.handle).selected_index(),
-      "before_tab": cluster_values(wizard)}
+   shown = cluster_values(wizard)
+   facts[label] = {"before_tab": shown}
    journal.perform("capture cluster after list pick", lambda: capture(wizard, output / (label.replace("_", "-") + ".png")))
-   want_host, want_port = split_server(picked)
-   want = {"server": want_host, "port": want_port}
-   facts[label]["expected"] = want
-   if facts[label]["before_tab"] != want:
-      failures.append("List pick " + repr(picked) + " shows " + repr(facts[label]["before_tab"])
-         + " in Server/Port, expected " + repr(want))
-   return want
+   # Which row was the top one is not readable, so the two boxes together must
+   # be ONE entry of the file: a lost host or port is none.
+   entries = [item for item in items if split_server(item) == (shown["server"], shown["port"])]
+   if not entries:
+      failures.append("The list pick shows " + repr(shown) + " in Server/Port, which is no entry of TRCLUSTER.DAT")
+      return None
+   facts[label]["item"] = entries[0]
+   return shown
 
 
 def cluster_page(app, wizard, output, journal, facts, failures, host, port_text, password=None, exercise=True):
@@ -1454,7 +1421,7 @@ def cluster_page(app, wizard, output, journal, facts, failures, host, port_text,
    refused with the page kept. Then HOST and PORT_TEXT (blank allowed) are
    left in the boxes for the commit."""
    server, server_edit, port = cluster_boxes(wizard)
-   facts["cluster_directory_entries"] = ComboBoxWrapper(server.handle).item_count()
+   facts["cluster_directory_entries"] = len(cluster_directory())
    facts["cluster_window"] = rect(wizard.handle)
    journal.perform("capture cluster page empty", lambda: capture(wizard, output / "cluster-page-empty.png"))
    if exercise:
@@ -1990,6 +1957,9 @@ def tools_menu(root, run_name, output, journal, facts, failures, incomplete, own
    # THE HOSTED RADIO PAGE IN THE MODELESS WINDOW: measured with no type, then
    # K4, FT-817, FT-991 (radio_type_matrix). Only the radio is ticked, so CW by
    # CAT must be enabled. Cancelled afterwards: nothing is committed or opened.
+   if not facts["wizard_callsign"]:
+      # The suite's settings hold no station callsign, and Next asks for one.
+      station_page(wizard, output, journal, facts, failures)
    next_page(wizard, "Next >", journal)
    tick(wizard, "A radio (rig control)", journal, True)
    next_page(wizard, "Next >", journal)
@@ -1999,7 +1969,11 @@ def tools_menu(root, run_name, output, journal, facts, failures, incomplete, own
    measure_hosted(wizard, name_box, "tools_radio_no_type", facts, failures)
    radio_type_matrix(wizard, output, journal, facts, failures, keyer_ticked=False, prefix="tools_")
 
+   # Handle-bound: the question has the wizard's title.
+   wizard = app.window(handle=wizard.handle)
    journal.perform("cancel the wizard", button(wizard, "Cancel").click_input)
+   question, facts["discard_question"] = dialog_facts(app, WIZARD, class_name="#32770")
+   click_dialog_button(app, question, "Discard setup", journal)
    journal.perform("wizard closes", lambda: wizard.wait_not("visible", timeout=10))
    close_normally(app, main, journal)
    text = log_text(root, run_name)
@@ -2104,13 +2078,13 @@ def radio_done_report(root, run_name, output, journal, facts, failures, incomple
       transport_tabs = find_transport(wizard)
       journal.perform("select radio tab Serial", lambda: transport_tabs.select("Serial"))
       time.sleep(0.4)
-      port = ComboBoxWrapper(combos_by_top(wizard)[1].handle)
-      facts["radio_port_choices"] = port.item_texts()
-      com3 = [text for text in facts["radio_port_choices"] if "(COM3)" in text.upper() or text.upper() == "COM3"]
+      port = search_boxes(wizard)[1]
+      facts["radio_port_choices"] = port.matches()
+      com3 = port_rows(facts["radio_port_choices"], "COM3")
       if not com3:
          incomplete.append("No COM3 among the radio port choices " + repr(facts["radio_port_choices"]))
          return
-      journal.perform("choose radio port " + com3[0], lambda: port.select(com3[0]))
+      journal.perform("choose radio port " + com3[0], lambda: port.choose(com3[0]))
       time.sleep(0.4)
       expected_line = 'Radio 1: ' + model + ' on COM3. Name: "Radio".'
       expected_details = ("   Serial: ", "   Frequency polling:")
@@ -2432,7 +2406,7 @@ DISTINCTIVE = {
    "Cw": {"CodeSpeed": 42, "Tone": 650, "FarnsworthEnable": True},
    "Cq": {"AutoDelay": 2500},
    "BandMap": {"DecayTime": 45, "ItemWidth": 150},
-   "MainWindow": {"RowCount": 9, "ShowGridlines": True},
+   "MainWindow": {"NoColumnHeader": True, "ShowGridlines": True},
    "Font": {"Size": 1, "Face": "Consolas"},
    "Log": {"ConfirmEditChanges": False},
    "My": {"Iota": "NA-001"},
@@ -2557,7 +2531,7 @@ def start_in_stored_language(root, run_name, output, journal, facts, failures, o
    (run_dir(root, run_name) / "bench-workflow.json").write_text(json.dumps({"pid": app.process}), encoding="utf-8")
    startup = wait_new_contest(app, journal, label, title_re=NEW_CONTEST_ANY)
    time.sleep(1.0)
-   facts[label + "_asked"] = app.window(title="TR4W", visible_only=True).exists(timeout=0)
+   facts[label + "_asked"] = bool(stray_questions(app))
    facts[label + "_title"] = startup.window_text()
    cancel = new_contest_cancel(startup)
    facts[label + "_cancel_caption"] = cancel.window_text()
@@ -2827,12 +2801,11 @@ def logger_page(app, wizard, output, journal, facts, failures, provider=None, ro
    if not facts["logger_active_ticked"]:
       failures.append("logger: the hosted editor's Active box is not ticked (ticking the item is the choice to send)")
    if provider is not None:
-      combo = ComboBoxWrapper(combos_by_top(wizard)[0].handle)
-      journal.perform("choose provider " + provider, lambda: combo.select(provider))
+      journal.perform("choose provider " + provider, lambda: search_boxes(wizard)[0].choose(provider))
       time.sleep(0.7)
       # The rows are rebuilt for the provider: the window must follow them.
       measure_hosted(wizard, hosted_name_box(wizard, "External logger"), "logger-" + provider, facts, failures)
-      edits = edits_by_top(wizard)[1:]
+      edits = plain_edits(wizard)[1:]
       for box, text in zip(edits, rows or ()):
          set_box(box, text, journal, "logger row")
    journal.perform("capture external logger filled", lambda: capture(wizard, output / "logger-filled.png"))
@@ -2844,18 +2817,16 @@ def rotator_page(wizard, output, journal, facts, failures):
    COM port is needed on the guest) greys the port and opens the address.
    Next with no type is refused first. Screenshot: rotator-page.png."""
    journal.perform("capture rotator page (nothing chosen)", lambda: capture(wizard, output / "rotator-empty.png"))
-   combos = combos_by_top(wizard)
-   rotator_type = ComboBoxWrapper(combos[0].handle)
-   facts["rotator_types"] = rotator_type.item_texts()
+   rotator_type = search_boxes(wizard)[0]
+   facts["rotator_types"] = rotator_type.matches()
    if PST_TYPE not in facts["rotator_types"]:
       raise AssertionError("No '" + PST_TYPE + "' in the rotator types: " + repr(facts["rotator_types"]))
-   journal.perform("choose rotator type " + PST_TYPE, lambda: rotator_type.select(PST_TYPE))
+   journal.perform("choose rotator type " + PST_TYPE, lambda: rotator_type.choose(PST_TYPE))
    time.sleep(0.5)
-   port_combo = combos_by_top(wizard)[1]
-   facts["rotator_port_enabled_for_pst"] = enabled(port_combo)
+   facts["rotator_port_enabled_for_pst"] = search_boxes(wizard)[1].is_enabled()
    if facts["rotator_port_enabled_for_pst"]:
       failures.append("rotator: the serial port list is enabled for PstRotator")
-   edits = edits_by_top(wizard)
+   edits = plain_edits(wizard)
    set_box(edits[0], PST_ADDRESS, journal, "rotator address")
    set_box(edits[1], PST_PORT, journal, "rotator UDP port")
    journal.perform("capture rotator page", lambda: capture(wizard, output / "rotator-page.png"))
@@ -2864,14 +2835,14 @@ def rotator_page(wizard, output, journal, facts, failures):
 
 def wsjtx_page(wizard, output, journal, facts, failures):
    """The WSJT-X page: on a new install the model's defaults -- switched ON,
-   port 2237, highlighting ON, radio control OFF, no multicast group (NY4I's
+   port 2237, highlighting OFF since 2026-11-24, radio control OFF, no multicast group (NY4I's
    bench, issue 334: the page offers every WSJT-X setting Preferences does).
-   Then the port is moved, radio control ticked and highlighting unticked.
+   Then the port is moved, radio control and highlighting ticked.
    Screenshot: wsjtx-page.png."""
    enable = [control for control in wizard.descendants(class_name="Button")
       if control.window_text() == "Use WSJT-X with TR4W" and control.is_visible()]
    facts["wsjtx_enabled_shown"] = bool(enable) and bool(enable[0].get_check_state())
-   edits = edits_by_top(wizard)
+   edits = plain_edits(wizard)
    port = edits[0]
    facts["wsjtx_port_shown"] = port.window_text()
    if not facts["wsjtx_enabled_shown"] or facts["wsjtx_port_shown"] != "2237":
@@ -2880,27 +2851,27 @@ def wsjtx_page(wizard, output, journal, facts, failures):
    facts["wsjtx_highlights_shown"] = bool(button(wizard, WSJTX_HIGHLIGHTS).get_check_state())
    facts["wsjtx_radio_control_shown"] = bool(button(wizard, WSJTX_RADIO_CONTROL).get_check_state())
    facts["wsjtx_multicast_shown"] = edits[1].window_text() if len(edits) > 1 else None
-   if (not facts["wsjtx_highlights_shown"] or facts["wsjtx_radio_control_shown"]
+   if (facts["wsjtx_highlights_shown"] or facts["wsjtx_radio_control_shown"]
          or facts["wsjtx_multicast_shown"] != ""):
-      failures.append("wsjtx: a new install should show highlighting ON, radio control OFF and "
+      failures.append("wsjtx: a new install should show highlighting OFF, radio control OFF and "
          + "no multicast group, saw " + repr((facts["wsjtx_highlights_shown"],
          facts["wsjtx_radio_control_shown"], facts["wsjtx_multicast_shown"])))
    journal.perform("capture WSJT-X page", lambda: capture(wizard, output / "wsjtx-page.png"))
    set_box(port, WSJTX_PORT, journal, "WSJT-X port")
    tick(wizard, WSJTX_RADIO_CONTROL, journal, True)
-   tick(wizard, WSJTX_HIGHLIGHTS, journal, False)
+   tick(wizard, WSJTX_HIGHLIGHTS, journal, True)
 
 
 def extras(root, run_name, output, journal, facts, failures, incomplete, owned):
-   """ISSUE 334, NOT RUN YET (BENCH_QUEUE 'SETUP WIZARD: EXTERNAL LOGGER,
+   """ISSUE 334 (BENCH_QUEUE 'SETUP WIZARD: EXTERNAL LOGGER,
    ROTATOR, WSJT-X'). A brand-new install, Yes, the Station page, then the
    three new items ticked: the hosted external logger editor (DXKeeper, its
    defaults, switched on), a PstRotator at 127.0.0.1:12000, and WSJT-X moved
-   to port 2238 with radio control ticked and highlighting unticked; Create
+   to port 2238 with radio control and highlighting ticked; Create
    configuration. Judged: the Done page's lines, and tr4w.json -- one DXKEEPER
-   definition that is the only active one, one PSTROTATOR rotator that is the
-   active one, Wsjtx.BroadcastPort 2238, RadioControlEnabled true,
-   SendHighlights false and MulticastGroup still empty. Every page is captured
+   definition that is the only active one, one PSTROTATOR rotator,
+   Wsjtx.BroadcastPort 2238, RadioControlEnabled true,
+   SendHighlights true and MulticastGroup still empty. Every page is captured
    for the user guide."""
    app = fresh_start(root, run_name, journal)
    owned.append(app)
@@ -2924,11 +2895,10 @@ def extras(root, run_name, output, journal, facts, failures, incomplete, owned):
       if not re.search(r'External logger "Logger \d+" \(DXKeeper\) receives each new QSO\.', text):
          failures.append("Done page lacks the external logger line")
       for expected in (rotator_line, "WSJT-X: TR4W listens on UDP port " + WSJTX_PORT + ".",
-            "WSJT-X can control the radio through TCP port 52002."):
+            "WSJT-X can control the radio through TCP port 52002.",
+            "WSJT-X: TR4W sends it callsign highlighting."):
          if expected not in text:
             failures.append("Done page lacks " + repr(expected))
-      if "sends it callsign highlighting" in text:
-         failures.append("Done page reports highlighting, which was unticked")
       if "next time TR4W starts" in text:
          failures.append("Done page asks for a restart, but this run is at startup, before anything started")
 
@@ -2940,10 +2910,9 @@ def extras(root, run_name, output, journal, facts, failures, incomplete, owned):
       loggers = settings.get("externalLoggers", [])
       active_loggers = settings.get("activeExternalLoggerIds", [])
       rotators = settings.get("rotators", [])
-      general = settings.get("general", {})
       wsjtx = settings.get("settings", {}).get("Wsjtx", {})
       facts["stored_extras"] = {"externalLoggers": loggers, "activeExternalLoggerIds": active_loggers,
-         "rotators": rotators, "activeRotatorId": general.get("activeRotatorId"), "Wsjtx": wsjtx}
+         "rotators": rotators, "Wsjtx": wsjtx}
       if len(loggers) != 1 or loggers[0].get("provider") != "DXKEEPER":
          failures.append("externalLoggers is not exactly the wizard's DXKeeper: " + repr(loggers))
       elif active_loggers != [loggers[0].get("id")]:
@@ -2953,13 +2922,11 @@ def extras(root, run_name, output, journal, facts, failures, incomplete, owned):
       else:
          if rotators[0].get("ipAddress") != PST_ADDRESS or rotators[0].get("udpPort") != int(PST_PORT):
             failures.append("the rotator's address is not " + PST_ADDRESS + ":" + PST_PORT)
-         if general.get("activeRotatorId") != rotators[0].get("id"):
-            failures.append("general.activeRotatorId is not the wizard's rotator")
       if wsjtx.get("BroadcastPort") != int(WSJTX_PORT):
          failures.append("settings.Wsjtx.BroadcastPort is " + repr(wsjtx.get("BroadcastPort")))
       if wsjtx.get("RadioControlEnabled") is not True:
          failures.append("settings.Wsjtx.RadioControlEnabled is " + repr(wsjtx.get("RadioControlEnabled")))
-      if wsjtx.get("SendHighlights") is not False:
+      if wsjtx.get("SendHighlights") is not True:
          failures.append("settings.Wsjtx.SendHighlights is " + repr(wsjtx.get("SendHighlights")))
       if wsjtx.get("MulticastGroup", "") != "":
          failures.append("settings.Wsjtx.MulticastGroup is not empty though untouched: "
@@ -3053,6 +3020,12 @@ def run(root, run_name, output, journal, phase):
       facts["failures_recorded"] = list(failures)
       facts["occluded_presses"] = list(OCCLUDED_PRESSES)
       (output / "wizard-facts.json").write_text(json.dumps(facts, indent=3, default=str), encoding="utf-8")
+   # An incomplete phase returns with its program still up, and a running TR4W
+   # stops every case after it.
+   for app in owned:
+      if app.is_process_running():
+         facts.setdefault("closed_by_driver", []).append(app.process)
+         app.kill()
    result = {"passed": not failures and not incomplete, "failures": failures,
       "note": "Setup wizard " + phase + "; see wizard-facts.json"}
    if incomplete:

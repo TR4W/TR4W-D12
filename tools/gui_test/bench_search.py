@@ -7,9 +7,27 @@ from pywinauto import mouse
 
 from adif_fixtures import write_contacts
 from bench_import import import_file
+from bench_year_sent import select_band_mode
+from search_box import search_boxes
 from session import select_menu, capture, close_normally, launch, describe_windows
 from visual_assert import compare_images
 from contest_logs import logs_in
+
+
+def column_edges(header):
+   """Where the columns end in a picture of the grid's header, left to right:
+   the pixel columns of one colour that is not the header's. The grid fits its
+   columns to the results, so no position is fixed."""
+   from PIL import Image
+   with Image.open(header) as image:
+      image = image.convert("RGB")
+      ground = max(image.getcolors(1 << 20))[1]
+      found = []
+      for x in range(5, image.width - 5):
+         colours = {image.getpixel((x, y)) for y in range(2, image.height - 2)}
+         if len(colours) == 1 and ground not in colours:
+            found.append(x)
+   return found
 
 
 def check(app, main, root, run_name, output, journal):
@@ -23,19 +41,20 @@ def check(app, main, root, run_name, output, journal):
    search.wait("visible enabled", timeout=10)
 
    def controls():
-      combos = sorted([c for c in search.descendants(class_name="LCLComboBox") if c.is_visible()],
-         key=lambda c: c.rectangle().left)
-      if len(combos) != 3:
+      # Mode and Band are searchable drop-downs, Operator is still a combo box.
+      boxes = sorted(search_boxes(search), key=lambda c: c.rectangle().left)
+      combos = [c for c in search.descendants(class_name="LCLComboBox") if c.is_visible()]
+      if len(boxes) != 2 or len(combos) != 1:
          raise AssertionError("Search must expose Mode, Band and Operator")
       query = min([c for c in search.descendants(class_name="Edit") if c.is_visible()], key=lambda c: c.rectangle().left)
       grids = [c for c in search.descendants(class_name="Window") if c.is_visible()
          and c.rectangle().width() > 700 and c.rectangle().height() > 150]
       if len(grids) != 1:
          raise RuntimeError("Search result grid not unique")
-      return query, [ComboBoxWrapper(c.handle) for c in combos], grids[0]
+      return query, [*boxes, ComboBoxWrapper(combos[0].handle)], grids[0]
 
    query, (mode, band, operator), grid = controls()
-   choices = {"mode": [s.strip() for s in mode.item_texts()], "band": [s.strip() for s in band.item_texts()],
+   choices = {"mode": [s.strip() for s in mode.matches()], "band": [s.strip() for s in band.matches()],
       "operator": [s.strip() for s in operator.item_texts()]}
    (output / "choices.json").write_text(json.dumps(choices, indent=3), encoding="utf-8")
    describe_windows(app, output)
@@ -47,37 +66,40 @@ def check(app, main, root, run_name, output, journal):
    if any("NON" in value for value in choices["operator"]):
       raise AssertionError("Operator filter exposes NON")
    images = []
+   failures = []
 
-   def select_band(value):
-      matches = [i for i, text in enumerate(band.item_texts()) if text.strip() == value]
-      if len(matches) != 1:
-         raise AssertionError("Band choice not unique: " + repr(band.item_texts()))
-      band.select(matches[0])
+   def header(name):
+      area = grid.rectangle()
+      path = output / (name + "-header.png")
+      capture(search, path, region=(area.left + 1, area.top + 1, area.right - 18, area.top + 20))
+      # Screen positions: the picture starts one pixel inside the grid.
+      return [area.left + 1 + edge for edge in column_edges(path)]
 
    def snapshot(name):
       time.sleep(0.4)
       capture(search, output / (name + ".png"))
-      rectangle = grid.rectangle()
-      capture(search, output / (name + "-calls.png"), region=(rectangle.left + 256,
-         rectangle.top + 21, rectangle.left + 354, rectangle.top + 141))
-      capture(search, output / (name + "-bands.png"), region=(rectangle.left + 1,
-         rectangle.top + 21, rectangle.left + 71, rectangle.top + 141))
+      top = grid.rectangle().top
+      # Band is the first column, Callsign the fifth.
+      edges = [grid.rectangle().left, *header(name)]
+      for part, index in (("bands", 0), ("calls", 4)):
+         capture(search, output / (name + "-" + part + ".png"),
+            region=(edges[index] + 1, top + 21, edges[index + 1], top + 141))
       images.append(name)
 
    query.set_edit_text("GUI")
    snapshot("all")
-   mode.select("CW")
+   mode.choose("CW")
    snapshot("cw")
-   mode.select("SSB")
+   mode.choose("SSB")
    snapshot("ssb")
-   mode.select("All")
-   select_band("80")
+   mode.choose("All")
+   band.choose("80")
    snapshot("80m")
    query.set_edit_text("K6")
    time.sleep(0.3)
    if band.window_text().strip() != "All":
       raise AssertionError("Band did not fall back to All when the new calls have no 80 m contacts")
-   select_band("20")
+   band.choose("20")
    query.set_edit_text("K6R")
    time.sleep(0.3)
    if band.window_text().strip() != "20":
@@ -88,26 +110,34 @@ def check(app, main, root, run_name, output, journal):
    if band.window_text().strip() != "All":
       raise AssertionError("Band did not fall back to All for a call absent on 20 m")
    snapshot("k1-fallback")
-   select_band("All")
+   from PIL import Image
+   with Image.open(output / "k1-fallback-calls.png") as image:
+      if len(image.convert("RGB").getcolors(1 << 20)) == 1:
+         failures.append("The band fell back to All for K1, but the grid is empty: K1GUI on 80 m is not shown")
+   band.choose("All")
    query.set_edit_text("")
    main.set_focus()
-   main.type_keys("%b%b%b")
+   select_band_mode(main, "10", "CW", journal)
    from qso_entry import log_without_cw
    log_without_cw(main, "K3GUI", "11 BOB", journal)
    search.set_focus()
    time.sleep(0.5)
-   if "10" not in [s.strip() for s in band.item_texts()]:
+   if "10" not in [s.strip() for s in band.matches()]:
       raise AssertionError("Open Search did not learn the newly logged 10 m band")
    query.set_edit_text("GUI")
    snapshot("new-band")
-   rectangle = grid.rectangle()
-   start = (rectangle.left + 72, rectangle.top + 10)
+   before = header("before-drag")
+   start = (before[0], grid.rectangle().top + 10)
    mouse.press(coords=start)
-   mouse.move(coords=(start[0] + 35, start[1]), duration=0.4)
+   for offset in range(5, 40, 5):
+      mouse.move(coords=(start[0] + offset, start[1]))
+      time.sleep(0.05)
    mouse.release(coords=(start[0] + 35, start[1]))
    time.sleep(0.4)
-   capture(search, output / "header-dragged.png", region=(rectangle.left + 1, rectangle.top + 1,
-      rectangle.right - 18, rectangle.top + 20))
+   after = header("dragged")
+   if abs(after[0] - before[0] - 35) > 2:
+      raise AssertionError("The Band column's edge went from " + str(before[0]) + " to " + str(after[0])
+         + ", dragged 35 pixels")
    search.post_message(0x0010)
    search.wait_not("visible", timeout=10)
    close_normally(app, main, journal)
@@ -122,13 +152,12 @@ def check(app, main, root, run_name, output, journal):
    search = app.window(title="Search Log")
    search.wait("visible enabled", timeout=10)
    query, combos, grid = controls()
-   rectangle = grid.rectangle()
-   capture(search, output / "header-restarted.png", region=(rectangle.left + 1, rectangle.top + 1,
-      rectangle.right - 18, rectangle.top + 20))
-   compare_images(output / "header-restarted.png", output / "header-dragged.png", output / "header-diff.png")
+   query.set_edit_text("GUI")
+   time.sleep(0.6)
+   header("restarted")
+   compare_images(output / "restarted-header.png", output / "dragged-header.png", output / "header-diff.png")
    search.post_message(0x0010)
    search.wait_not("visible", timeout=10)
-   failures = []
    for name in images:
       for region in ("calls", "bands"):
          try:

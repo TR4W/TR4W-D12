@@ -138,8 +138,8 @@ def station_rows(prefs, left_anchor, right_anchor):
    are found by their text and must sit on their input's row. Neither step
    reads the UIA Name being measured."""
    controls = [control for control in prefs.descendants() if control.is_visible()]
-   inputs = [control for control in controls if control.class_name() in {"Edit", "LCLComboBox"}
-      and win32gui.GetClassName(win32gui.GetParent(control.handle)) != "LCLComboBox"]
+   # Continent is a searchable drop-down: its edit has the focus and the name.
+   inputs = [control for control in controls if control.class_name() == "Edit"]
 
    def column(anchor, count, top_only=False):
       left = win32gui.GetWindowRect(anchor)[0]
@@ -183,10 +183,6 @@ def station_rows(prefs, left_anchor, right_anchor):
             # The accessibility proxy names an edit from its z-order
             # predecessor only when that window answers DLGC_STATIC.
             "caption_dlgcode": dlgcode(caption.handle)})
-      if field.class_name() == "LCLComboBox":
-         inner = win32gui.FindWindowEx(field.handle, 0, "Edit", None)
-         row["inner_edit_handle"] = inner
-         row["inner_edit_uia"] = uia_facts(inner) if inner else None
       rows.append(row)
    return rows
 
@@ -235,8 +231,6 @@ def check(app, main, prefs, root, run_name, output, journal):
    by_handle = {}
    for row in rows:
       by_handle[row["input_handle"]] = row["caption"]
-      if row.get("inner_edit_handle"):
-         by_handle[row["inner_edit_handle"]] = row["caption"]
    by_handle[main_call_handle] = "MAIN CALLSIGN"
    caption_handles = {row["caption_handle"]: row["caption"] for row in rows if row["caption_windowed"]}
    callsign = next(row for row in rows if row["caption"] == "Callsign:")

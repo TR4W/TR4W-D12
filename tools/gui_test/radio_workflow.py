@@ -5,10 +5,10 @@ import time
 from pathlib import Path
 
 from pywinauto import Application
-from pywinauto.controls.win32_controls import ComboBoxWrapper
 
 from session import capture, close_normally, describe_windows, launch
 from evidence import StepLog, preserve_build
+from search_box import plain_edits, search_boxes
 from contest_logs import logs_in
 
 
@@ -63,25 +63,20 @@ def step(root, run_name, phase):
       journal.perform("wait for Radio editor", lambda: editor.wait("visible", timeout=10))
       edits = sorted(editor.descendants(class_name="Edit"), key=lambda c: c.rectangle().top)
       journal.perform("enter radio name", lambda: edits[0].set_edit_text("Elecraft K4"))
-      combos = sorted(editor.descendants(class_name="LCLComboBox"), key=lambda c: c.rectangle().top)
-      model = ComboBoxWrapper(combos[0].handle)
-      # texts()[0] is the current selection, not another list entry.
-      items = journal.perform("enumerate radio model choices", model.texts)[1:]
+      model = search_boxes(editor)[0]
+      items = journal.perform("search the radio types for K4", lambda: model.matches("K4"))
       matches = [text for text in items if "K4" in text and "Elecraft" in text]
       (output / "radio-models.json").write_text(json.dumps(items, indent=3), encoding="utf-8")
       if len(matches) != 1:
          raise RuntimeError("K4 model not uniquely identified: " + repr(matches))
-      journal.perform("model.select Elecraft K4", lambda: model.select(matches[0]))
+      journal.perform("model.select Elecraft K4", lambda: model.choose(matches[0]))
       journal.perform("tab.select Network", lambda: editor.child_window(class_name="SysTabControl32").select("Network"))
    if phase == "radio-address":
       editor = app.window(title="Radio")
       journal.perform("focus Radio editor", editor.set_focus)
       region = editor.child_window(class_name="SysTabControl32").rectangle()
-      fields = sorted([
-         c for c in editor.descendants(class_name="Edit") if c.is_visible()
-         and c.rectangle().top > region.top and c.rectangle().bottom < region.bottom
-         and c.parent().class_name() != "LCLComboBox"
-      ], key=lambda c: c.rectangle().top)
+      fields = [c for c in plain_edits(editor)
+         if c.rectangle().top > region.top and c.rectangle().bottom < region.bottom]
       if len(fields) != 4:
          raise RuntimeError("Expected address, port, username and password fields on Network")
       journal.perform("enter K4 address", lambda: fields[0].set_edit_text("192.168.73.108"))
@@ -104,13 +99,10 @@ def step(root, run_name, phase):
       journal.perform("name documentation profile", lambda: edits[0].set_edit_text("NY4I K4 documentation"))
       journal.perform("confirm profile name with Enter", lambda: prompt.type_keys("{ENTER}"))
       journal.perform("wait for name prompt close", lambda: prompt.wait_not("visible", timeout=10))
-      combos = sorted([
-         c for c in prefs.descendants(class_name="LCLComboBox") if c.is_visible()
-      ], key=lambda c: (c.rectangle().top, c.rectangle().left))
-      if len(combos) != 5:
+      boxes = search_boxes(prefs)
+      if len(boxes) != 5:
          raise RuntimeError("Expected profile, two radios and two CW output choices")
-      radio_one = ComboBoxWrapper(combos[1].handle)
-      journal.perform("assign Elecraft K4 to Radio 1", lambda: radio_one.select("Elecraft K4"))
+      journal.perform("assign Elecraft K4 to Radio 1", lambda: boxes[1].choose("Elecraft K4"))
       journal.perform("capture assigned profile", lambda: capture(prefs, output / "k4-profile.png"))
       journal.perform("activate selected profile", lambda: prefs.child_window(title="Activate this profile now").click_input())
    if phase == "radio-save":
@@ -153,19 +145,15 @@ def step(root, run_name, phase):
       journal.perform("connect saved host", lambda: cluster.click_input(coords=(56, 46)))
    if phase == "radio-inspect":
       prefs = app.window(title="TR4W Preferences")
-      fields = sorted([c for c in prefs.descendants(class_name="Edit")
-         if c.is_visible() and c.is_enabled() and c.parent().class_name() != "LCLComboBox"],
-         key=lambda c: c.rectangle().top)
+      fields = [c for c in plain_edits(prefs) if c.is_enabled()]
       if len(fields) != 5:
          raise RuntimeError("Expected search, name, login, password and after-connect fields")
       journal.perform("name NC7J cluster", lambda: fields[1].set_edit_text("NC7J"))
-      combo = [c for c in prefs.descendants(class_name="LCLComboBox") if c.is_visible()]
-      if len(combo) != 1:
-         raise RuntimeError("Expected one server input")
-      server = combo[0].descendants(class_name="Edit")
+      server = search_boxes(prefs)
       if len(server) != 1:
-         raise RuntimeError("Expected one editable server field")
-      journal.perform("set NC7J server and port", lambda: server[0].set_edit_text("dxc.nc7j.com:7373"))
+         raise RuntimeError("Expected one server input")
+      # Any text is a server; leaving the box closes its list and keeps the text.
+      journal.perform("set NC7J server and port", lambda: server[0].press("^adxc.nc7j.com:7373{TAB}"))
       journal.perform("set explicit cluster login", lambda: fields[2].set_edit_text("NY4I-2"))
       journal.perform("select configured cluster", lambda: prefs.child_window(title="Use this").click_input())
       journal.perform("capture cluster settings", lambda: capture(prefs, output / "nc7j-settings.png"))

@@ -2,14 +2,14 @@
 
 import json
 import time
-import win32gui
 from pywinauto import mouse
-from pywinauto.controls.win32_controls import ComboBoxWrapper
 from pywinauto.timings import wait_until
 
 from preferences_audit import select_page
-from session import capture, close_normally, launch, click_context_menu, describe_windows
+from session import answer_question, capture, close_normally, launch, click_context_menu, describe_windows
+from search_box import plain_edits, search_boxes
 from visual_assert import compare_images
+from window_capture import visible_frame
 from contest_logs import logs_in
 
 
@@ -24,17 +24,22 @@ def check(app, main, prefs, root, run_name, output, journal):
          raise RuntimeError("Logger grid is not unique")
       return matches[0]
 
+   failures = []
    rectangle = grid().rectangle()
-   capture(prefs, output / "empty-grid.png", region=(rectangle.left, rectangle.top, rectangle.right, rectangle.bottom))
+   window = visible_frame(prefs.handle)
+   if rectangle.right > window[2] or rectangle.bottom > window[3]:
+      # Recorded, and the case goes on: the editor's checks do not depend on it.
+      failures.append("The logger grid " + str(rectangle) + " runs past the Preferences window " + repr(window))
+   capture(prefs, output / "empty-grid.png", region=(rectangle.left, rectangle.top,
+      min(rectangle.right, window[2]), min(rectangle.bottom, window[3])))
    prefs.child_window(title="Add...", class_name="Button").click_input()
    editor = app.window(title="External logger")
    editor.wait("visible enabled", timeout=10)
 
    def provider():
-      controls = [c for c in editor.descendants(class_name="LCLComboBox") if c.is_visible()]
-      return ComboBoxWrapper(min(controls, key=lambda c: c.rectangle().top).handle)
+      return search_boxes(editor)[0]
 
-   choices = provider().item_texts()
+   choices = provider().matches()
    (output / "providers.json").write_text(json.dumps(choices, indent=3), encoding="utf-8")
 
    def select_provider(kind):
@@ -42,13 +47,11 @@ def check(app, main, prefs, root, run_name, output, journal):
       matches = [text for text in choices if text.upper() in aliases.get(kind, (kind,))]
       if len(matches) != 1:
          raise RuntimeError("Provider not unique: " + kind + " in " + repr(choices))
-      provider().select(matches[0])
+      provider().choose(matches[0])
       time.sleep(0.15)
 
    def fields():
-      return sorted([control for control in editor.descendants(class_name="Edit") if control.is_visible()
-         and win32gui.GetClassName(win32gui.GetParent(control.handle)) != "LCLComboBox"],
-         key=lambda c: c.rectangle().top)
+      return plain_edits(editor)
 
    def certificates():
       return [c for c in editor.descendants(class_name="Button") if c.is_visible()
@@ -100,6 +103,9 @@ def check(app, main, prefs, root, run_name, output, journal):
       describe_windows(app, output)
       observations.append(row)
    editor.child_window(title="Cancel").click_input()
+   # Club Log's boxes were typed into, so Cancel asks.
+   if not answer_question(app, "Save your changes before closing?", journal, output / "cancel-question.png"):
+      failures.append("Cancel did not ask about the changed definition")
    editor.wait_not("visible", timeout=10)
    if prefs.child_window(title="Save", class_name="Button").is_enabled():
       raise AssertionError("Cancelling an added definition armed Preferences Save")
@@ -145,7 +151,10 @@ def check(app, main, prefs, root, run_name, output, journal):
    editor.child_window(title="Cancel").click_input()
    prefs.child_window(title="Cancel").click_input()
    baseline = root / "runs" / run_name / "ui-baselines/logger-empty.png"
-   compare_images(output / "empty-grid.png", baseline, output / "empty-grid-diff.png")
+   try:
+      compare_images(output / "empty-grid.png", baseline, output / "empty-grid-diff.png")
+   except (RuntimeError, AssertionError) as error:
+      failures.append("Empty grid: " + str(error))
    (output / "logger-result.json").write_text(json.dumps({"providers": observations,
       "order": [item["name"] for item in definitions], "inactive": True, "restart_verified": True}, indent=3), encoding="utf-8")
-   return {"passed": True, "note": "Provider fields, masking, Cancel, inactive order/restart and empty-grid baseline asserted"}, app, main
+   return {"passed": not failures, "failures": failures, "note": "Provider fields, masking, Cancel, inactive order/restart and empty-grid baseline asserted"}, app, main

@@ -72,8 +72,7 @@ assertions are.
 ## Known state (2026-11-12, from the turnover)
 
 Pass: seed, hints, focus, online, loggers, radio, import, messages, locked. FAIL: switch (issue 306,
-invalid `.db` restarts the app). INCOMPLETE: search (driver assumes a 40 m start; fixture starts at 160 m,
-so the K3GUI entry lands on 20 m -- select the band by observing the window). One unexplained startup
+invalid `.db` restarts the app). One unexplained startup
 stall (suite 20261112T144518-a17473) is not a confirmed crash. Nothing in the suite covers the new
 schema-7 received year yet; issues 300 and 305 need a rerun on a current build.
 
@@ -86,6 +85,36 @@ pre-fix exe 75be905f FAILS it (20261117T021749-4e2743). It reuses the seed's CW 
 existing log"). It asserts window structure and that New Contest comes back after SC_MINIMIZE /
 SC_RESTORE to the button's window (that failed on an intermediate build, 20261117T022155-a988f3),
 a proxy: the real pinned-icon click is on BENCH_QUEUE.
+
+## Drop-downs: `search_box.py`, and nothing else (issue 519, 2026-12-23)
+
+Most drop-downs are TR4W's own searchable box (`uSearchBox.TSearchBox`), not a combo box. **Every script
+drives it through `tools/gui_test/search_box.py`**: `search_boxes(window)`, `SearchBox` (`choose`, `matches`,
+`walk`, `choose_by_mouse`, `click_arrow`, `escape`) and `plain_edits(window)`. Never a copy of it.
+
+- To Windows it is a frame of class `Window` with one `Edit` in it; the arrow is drawn. So a script that
+  COUNTS or SORTS edits now meets one edit more per drop-down: use `plain_edits`.
+- **The rows of an open list cannot be read** (the LCL paints them; no message, no accessibility element).
+  `matches()` reads them by choosing each in turn, which the form reacts to, and puts the first choice back.
+  How the list looks needs a screenshot.
+- **While a search is typed the edit holds the search.** Text in the box is a value only when the list is
+  closed; `choose` checks that, so do not go round it with `set_edit_text`.
+- Still real combo boxes: New Contest's CATEGORY rows, Log Search's Operator, the panadapter's palette, the
+  Rotator window, the DX Cluster window's host and command, tr4wserver, grid cells.
+- Cancel after a change asks "Save your changes": in Preferences and in the logger editor alike, in a window
+  with the SAME title. Bind the window by handle first, then `session.answer_question`.
+
+New Contest's park picker (`bench_parks398.py`): the matches are a pop-up now, not a list box, and choosing
+one only puts it in the box. `parks-state` is ported and passes; **`parks-list` is not**, and says so.
+
+2026-12-23, exe 89c04e66: PASS radio, station-check, special-light, special-leftover, county, county-texas,
+county-ky, parks-state, wizard-station, -hardware, -done-serial, -done-network, -extras, -switch,
+-preserve, -partial, sweep-a, and
+the bench-prefs-save/-verify and -station-save/-verify phases. FAIL for the program's sake: `loggers` (the
+grid runs past the Preferences window), `station-names` (Continent has no accessible name), `search` (the
+band falls back to All and the grid stays empty) and `wizard-tools` (CQ zone filled with the ITU zone).
+`search` reaches its end now; its 14 baselines wait for a review by eye, and `logger-empty.png` shows the
+grid before Resync. `hints` needs a new term: ALWAYS CALL BLIND CQ is grayed out without two radio mode.
 
 ## Reporting
 
