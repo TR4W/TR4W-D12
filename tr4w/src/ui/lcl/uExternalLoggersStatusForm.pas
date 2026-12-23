@@ -330,19 +330,34 @@ end;
 procedure TfrmExternalLoggersStatus.UpdateButtons;
 var
    def: TExternalLoggerDefinition;
+   reason: string;
 begin
-   btnResync.Enabled := LoggerStatusCanResync(SelectedId);
+   (* DISABLED WITH THE REASON AS ITS HINT (issue 511), not a button that
+      answers with a box only after it is pressed. *)
+   reason := '';
+   if LoggerStatusCanResync(SelectedId) then
+      begin
+      reason := ResyncUnavailableText(SelectedState);
+      end;
+   btnResync.Enabled := LoggerStatusCanResync(SelectedId) and (reason = '');
    (* THE BUTTON NAMES THE LOGGER IT ACTS ON (NY4I, 2026-11-25): the selected
       row only, never the others. *)
    def := nil;
-   if btnResync.Enabled and (FStore <> nil) then
+   if LoggerStatusCanResync(SelectedId) and (FStore <> nil) then
       begin
       def := FStore.ExternalLoggers.Find(SelectedId);
       end;
    if def <> nil then
       begin
       btnResync.Caption := UTF8Encode(UnicodeFormat(SLoggersWindowResyncNamed, [def.Name]));
-      btnResync.Hint := UTF8Encode(UnicodeFormat(SLoggersWindowResyncHint, [def.Name]));
+      if reason = '' then
+         begin
+         btnResync.Hint := UTF8Encode(UnicodeFormat(SLoggersWindowResyncHint, [def.Name]));
+         end
+      else
+         begin
+         btnResync.Hint := UTF8Encode(reason);
+         end;
       end
    else
       begin

@@ -1189,7 +1189,7 @@ type
    private
       (* How many external loggers the last SaveStore left waiting for a
         restart (ApplyExternalLoggerConfiguration's answer). *)
-      FLoggersNeedingRestart: integer;
+      FLoggersNotApplied: integer;
       (* LiveRotatorEndpointKey of the store as last loaded or saved. *)
       FSavedRotatorEndpoint: string;
    private
@@ -3040,7 +3040,7 @@ var
    clashRadio: string;
    bindErrors: string;
 begin
-   FLoggersNeedingRestart := 0;
+   FLoggersNotApplied := 0;
    Result := FStore.Validate(aError);
    if not Result then
       begin
@@ -3158,15 +3158,15 @@ begin
       // switch the running loggers off.
       if FStore.ExternalLoggers.Present then
          begin
-         FLoggersNeedingRestart :=
+         FLoggersNotApplied :=
             ApplyExternalLoggerConfiguration(FStore.ExternalLoggers);
          if FLoggerGrid <> nil then
             begin
             FLoggerGrid.Refresh;
-            if FLoggersNeedingRestart > 0 then
+            if FLoggersNotApplied > 0 then
                begin
                lblLoggerStatus.Caption := UTF8Encode(
-                  UnicodeFormat(SLoggerGridSavedRestart, [FLoggersNeedingRestart]));
+                  UnicodeFormat(SLoggerGridSavedNotApplied, [FLoggersNotApplied]));
                end
             else
                begin
@@ -12302,9 +12302,9 @@ begin
    (* SAID IN A BOX (issue 393): the status line alone is on one page, and OK
      closes the window over it.  Here, so it is said once per Save however the
      rest of this goes -- Activate saves a second time below. *)
-   if FLoggersNeedingRestart > 0 then
+   if FLoggersNotApplied > 0 then
       begin
-      ShowMessage(UnicodeFormat(SLoggerGridSavedRestart, [FLoggersNeedingRestart]));
+      ShowMessage(UnicodeFormat(SLoggerGridSavedNotApplied, [FLoggersNotApplied]));
       end;
 
    if not aActivate then

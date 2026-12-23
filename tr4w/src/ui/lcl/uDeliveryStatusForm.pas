@@ -95,7 +95,8 @@ type
 
 (* WHY A CONFIGURED LOGGER HAS NOTHING FOR THIS QSO, as a fixed token:
      'off'       switched off (or its running copy is);
-     'restart'   switched on but no running service has it yet;
+     'notrunning' switched on but no running service has it (it could not be
+                 started, or nothing is running at all; issue 511);
      'paused'    stopped after a capture failure (review needed);
      'setup'     account or logbook not set up;
      'notqueued' running, and this QSO was never queued for it (logged while
@@ -171,9 +172,9 @@ begin
          begin
          Result := SDeliveryNotSentOff;
          end
-      else if aStatus.ErrorCode = 'restart' then
+      else if aStatus.ErrorCode = 'notrunning' then
          begin
-         Result := SDeliveryNotSentRestart;
+         Result := SDeliveryNotSentNotRunning;
          end
       else if aStatus.ErrorCode = 'setup' then
          begin
@@ -326,12 +327,16 @@ begin
       begin
       if aConfigEnabled then
          begin
-         Result := 'restart';
+         Result := 'notrunning';
          end
       else
          begin
          Result := 'off';
          end;
+      end
+   else if aSnapshot.NotStartedReason <> '' then
+      begin
+      Result := 'notrunning';
       end
    else if not (aConfigEnabled and aSnapshot.Active) then
       begin

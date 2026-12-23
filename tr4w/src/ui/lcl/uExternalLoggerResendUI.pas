@@ -67,28 +67,19 @@ end;
 
 procedure ResyncLogger(const aDefinition: TExternalLoggerDefinition;
    aState: TExternalLoggerState);
+var
+   reason: string;
 begin
    if aDefinition = nil then
       begin
       Exit;
       end;
-   case ResyncPreflight(aState) of
-      rpSwitchedOff:
-         begin
-         MessageDlg(UTF8Encode(SLoggerResyncWhySwitchedOff), mtInformation, [mbOK], 0);
-         Exit;
-         end;
-      rpNotRunning:
-         begin
-         MessageDlg(UTF8Encode(ResendRefusalText('RESEND_NOT_RUNNING')), mtInformation, [mbOK], 0);
-         Exit;
-         end;
-      rpNotActive:
-         begin
-         MessageDlg(UTF8Encode(ResendRefusalText('RESEND_NOT_ACTIVE')), mtInformation, [mbOK], 0);
-         Exit;
-         end;
-   end;
+   reason := ResyncUnavailableText(aState);
+   if reason <> '' then
+      begin
+      MessageDlg(UTF8Encode(reason), mtInformation, [mbOK], 0);
+      Exit;
+      end;
    ResendQsosDialog(aDefinition);
 end;
 

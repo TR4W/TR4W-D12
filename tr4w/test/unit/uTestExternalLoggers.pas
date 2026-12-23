@@ -81,6 +81,9 @@ var
       thread, so locked. nil except while a test wants it. *)
    KeyLog: TStringList;
    KeyLock: TCriticalSection;
+   (* Issue 511: how many services FixtureBuilder made, and an id it refuses. *)
+   BuiltCount: integer;
+   FailBuildFor: string;
 procedure TRecordingService.SetActive(aActive: boolean);
 begin
    if aActive then
@@ -858,6 +861,28 @@ begin
       end;
 end;
 
+(* The builder Save uses for a definition that has no service (issue 511): a
+   recording service tagged with the definition's id, and a '*' when its address
+   is not the one FixtureDefinition gave it, so a test can tell the service for
+   the OLD destination from the one for the NEW. Never a real service. *)
+function FixtureBuilder(const aDefinition: TExternalLoggerDefinition): TExternalLoggerService;
+var
+   service: TRecordingService;
+begin
+   if (FailBuildFor <> '') and (aDefinition.Id = FailBuildFor) then
+      begin
+      raise EArgumentException.Create('fixture refused');
+      end;
+   Inc(BuiltCount);
+   service := TRecordingService.Create;
+   service.Tag := aDefinition.Id;
+   if aDefinition.Address <> 'host-' + aDefinition.Id then
+      begin
+      service.Tag := aDefinition.Id + '*';
+      end;
+   Result := service;
+end;
+
 (* One running service per definition, in the order start-up would add them
    (active first, then the rest), each tagged with its definition's id. *)
 function FixtureService(const aManager: TExternalLoggers;
@@ -975,10 +1000,13 @@ begin
          config.Free;
       end;
 
-      BeginTest('live apply: changed connection settings keep the old service until restart; off always applies; removed goes off');
+      BeginTest('live apply (issue 511): an unreadable key keeps the old service and says so; a new destination, an added and a removed logger apply at Save with no restart');
       SubmitLog.Clear;
+      BuiltCount := 0;
+      FailBuildFor := '';
       config := TExternalLoggerConfig.Create;
       manager := TExternalLoggers.Create;
+      manager.Builder := FixtureBuilder;
       try
          defA := FixtureDefinition(config, 'a', True);
          defB := FixtureDefinition(config, 'b', True);
@@ -987,14 +1015,15 @@ begin
          sb := FixtureService(manager, defB, True);
          sc := FixtureService(manager, defC, False);
          defA.ApiKey := 'a-new-key';
-         CheckEquals(1, manager.ApplyConfiguration(config), 'an edited key needs a restart');
+         CheckEquals(1, manager.ApplyConfiguration(config), 'a service that cannot take the new key is counted');
          CheckTrue(manager.StateSnapshot(defA.DeliveryId, snapshot));
          CheckTrue(snapshot.Stale, 'the grid is told');
          CheckTrue(snapshot.Active, 'and a keeps running with what it was started with');
-         CheckEquals(Ord(elsRestartNeeded),
+         CheckTrue(snapshot.KeptReason <> '', 'and says why');
+         CheckEquals(Ord(elsOldSettings),
             Ord(DeriveExternalLoggerState(True, True, snapshot, Default(TDeliveryCounts))));
          config.SetActive('a', False);
-         CheckEquals(0, manager.ApplyConfiguration(config), 'switching a stale logger off needs no restart');
+         CheckEquals(0, manager.ApplyConfiguration(config), 'switching a stale logger off needs nothing');
          CheckEquals(1, sa.SwitchedOff, 'off applies');
          config.SetActive('a', True);
          CheckEquals(1, manager.ApplyConfiguration(config));
@@ -1003,19 +1032,67 @@ begin
          CheckEquals(0, manager.ApplyConfiguration(config), 'putting the key back clears it');
          CheckEquals(2, sa.SwitchedOn, 'and a comes back on');
          (* A new destination under the same definition: the old service is
-            frozen as it was, the new id is not running. *)
+            retired, a new one is built under the new delivery id. *)
          defB.Address := 'elsewhere';
-         CheckEquals(1, manager.ApplyConfiguration(config));
-         CheckFalse(manager.StateSnapshot(defB.DeliveryId, snapshot), 'the new destination is not running');
+         CheckEquals(0, manager.ApplyConfiguration(config), 'nothing is left unapplied');
+         CheckEquals(1, BuiltCount, 'one service was built, for the new destination');
+         CheckTrue(manager.StateSnapshot(defB.DeliveryId, snapshot), 'the new destination is running');
+         CheckTrue(snapshot.Active);
+         CheckEquals(1, sb.SwitchedOff, 'the old service was switched off');
          SendOne(manager, 'W5');
-         CheckEquals('b:W5,a:W5', SubmitsSoFar,
-            'b still goes to the destination it started with (a was re-enabled after it: Order b, a)');
-         (* Removing b, and adding d. *)
+         CheckEquals('b*:W5,a:W5', SubmitsSoFar,
+            'b goes to the NEW destination only (a was re-enabled after it: Order b, a)');
+         (* Removing b, and adding d: d is built at Save and takes the next contact. *)
          config.RemoveDefinition('b');
          defD := FixtureDefinition(config, 'd', True);
-         CheckEquals(1, manager.ApplyConfiguration(config), 'd was never built: restart');
+         CheckEquals(0, manager.ApplyConfiguration(config), 'an added logger needs no restart');
+         CheckEquals(2, BuiltCount);
          SendOne(manager, 'W6');
-         CheckEquals('b:W5,a:W5,a:W6', SubmitsSoFar, 'a removed logger is switched off');
+         CheckEquals('b*:W5,a:W5,a:W6,d:W6', SubmitsSoFar,
+            'the removed logger is retired, the added one gets the next contact');
+         (* Repeated Saves change nothing and build nothing. *)
+         CheckEquals(0, manager.ApplyConfiguration(config));
+         CheckEquals(0, manager.ApplyConfiguration(config));
+         CheckEquals(2, BuiltCount, 'a repeated Save builds nothing');
+         SendOne(manager, 'W7');
+         CheckEquals('b*:W5,a:W5,a:W6,d:W6,a:W7,d:W7', SubmitsSoFar);
+      finally
+         manager.Free;
+         config.Free;
+      end;
+
+      BeginTest('live apply (issue 511): a destination that comes back revives its service; a failed build says so and sends nothing');
+      SubmitLog.Clear;
+      BuiltCount := 0;
+      FailBuildFor := '';
+      config := TExternalLoggerConfig.Create;
+      manager := TExternalLoggers.Create;
+      manager.Builder := FixtureBuilder;
+      try
+         defA := FixtureDefinition(config, 'a', True);
+         sa := FixtureService(manager, defA, True);
+         defA.Address := 'elsewhere';
+         CheckEquals(0, manager.ApplyConfiguration(config));
+         CheckEquals(1, BuiltCount);
+         defA.Address := 'host-a';
+         CheckEquals(0, manager.ApplyConfiguration(config), 'back to the first destination');
+         CheckEquals(1, BuiltCount, 'it is the SAME service again, never a second one on the same queue');
+         SendOne(manager, 'W1');
+         CheckEquals('a:W1', SubmitsSoFar, 'only the revived service takes the contact');
+         (* A build that fails: the definition is on, nothing sends, and the row says why. *)
+         FailBuildFor := 'z';
+         defD := FixtureDefinition(config, 'z', True);
+         CheckEquals(1, manager.ApplyConfiguration(config), 'counted: on but not being served as saved');
+         CheckTrue(manager.StateSnapshot(defD.DeliveryId, snapshot), 'it is known');
+         CheckTrue(snapshot.NotStartedReason <> '', 'with the reason');
+         CheckEquals(Ord(elsNotSending),
+            Ord(DeriveExternalLoggerState(True, True, snapshot, Default(TDeliveryCounts))));
+         SendOne(manager, 'W2');
+         CheckEquals('a:W1,a:W2', SubmitsSoFar, 'nothing is handed to the one that did not start');
+         FailBuildFor := '';
+         CheckEquals(0, manager.ApplyConfiguration(config), 'the next Save builds it');
+         CheckTrue(manager.StateSnapshot(defD.DeliveryId, snapshot));
+         CheckEquals('', snapshot.NotStartedReason);
       finally
          manager.Free;
          config.Free;
@@ -1053,6 +1130,58 @@ begin
          CheckTrue(dispatcher.WaitIdle(3000), 'both delivered');
          CheckEquals('a:W1,b:W2', SubmitsSoFar,
             'W1 went to a once and not to b; W2 went to b and not to a: nothing lost, nothing doubled');
+      finally
+         if sa <> nil then
+            begin
+            sa.Gate.SetEvent;
+            end;
+         dispatcher.Free;
+         if sa <> nil then
+            begin
+            sa.Gate.Free;
+            sa.Entered.Free;
+            sa.Gate := nil;
+            sa.Entered := nil;
+            end;
+         manager.Free;
+         config.Free;
+      end;
+
+      BeginTest('live apply (issue 511): a message prepared for the old destination goes there once, mid-delivery, while Save moves the logger; shutdown settles the retired service too');
+      SubmitLog.Clear;
+      BuiltCount := 0;
+      FailBuildFor := '';
+      config := TExternalLoggerConfig.Create;
+      manager := TExternalLoggers.Create;
+      manager.Builder := FixtureBuilder;
+      dispatcher := TQsoDispatcher.Create;
+      sa := nil;
+      try
+         defA := FixtureDefinition(config, 'a', True);
+         sa := FixtureService(manager, defA, True);
+         sa.Gate := TEvent.Create(nil, True, False, '');
+         sa.Entered := TEvent.Create(nil, True, False, '');
+         dispatcher.AddSink(TCompositeSink.Create(manager));
+         rec := Default(ContestExchange);
+         rec.Callsign := 'W1';
+         msg := TQsoMessage.Create(qmNew, 'W1');
+         manager.PrepareMessage(msg, rec, NotCapturedMyFacts, '');
+         dispatcher.Post(msg);
+         CheckTrue(sa.Entered.WaitFor(3000) = wrSignaled, 'the dispatcher is inside the old service');
+         (* Save moves the logger to another destination while that delivery is open. *)
+         defA.Address := 'elsewhere';
+         CheckEquals(0, manager.ApplyConfiguration(config), 'applied on this thread meanwhile');
+         CheckEquals(1, BuiltCount, 'a new service for the new destination');
+         rec.Callsign := 'W2';
+         msg := TQsoMessage.Create(qmNew, 'W2');
+         manager.PrepareMessage(msg, rec, NotCapturedMyFacts, '');
+         dispatcher.Post(msg);
+         sa.Gate.SetEvent;
+         CheckTrue(dispatcher.WaitIdle(3000), 'both delivered');
+         CheckEquals('a:W1,a*:W2', SubmitsSoFar,
+            'W1 reached the destination it was prepared for, once, and never the new one; W2 went only to the new one');
+         CheckFalse(manager.StateSnapshot(defA.DeliveryId, snapshot) and (snapshot.NotStartedReason <> ''),
+            'the saved destination is the new, running one');
       finally
          if sa <> nil then
             begin
@@ -1364,27 +1493,35 @@ begin
       BeginTest('refresh: a key the vault could not read never replaces a working one');
       def.ApiKey := '';
       def.ApiKeyProtected := True;
-      CheckEquals(1, manager.ApplyConfiguration(config), 'it waits for a restart');
+      CheckEquals(1, manager.ApplyConfiguration(config), 'it is counted: on, but not served as saved');
       CheckTrue(manager.StateSnapshot(oldId, snapshot));
       CheckTrue(snapshot.Stale);
+      CheckEquals(KEPT_KEY_EMPTY, snapshot.KeptReason, 'and the row says the key is the reason');
       LogOne('W4');
       TickUntil('old-key:W1,new-key:W2,third-key:W3,third-key:W4');
       CheckEquals('old-key:W1,new-key:W2,third-key:W3,third-key:W4', Delivered,
          'the running logger still has its key');
       CheckEquals(3, probe.Started, 'and its worker was left alone');
 
-      BeginTest('refresh: a changed destination waits; the count is exactly the definitions that need a restart');
+      BeginTest('refresh (issue 511): a changed destination retires the old service and builds a new one; the old queue stays parked and comes back with its own destination');
+      manager.Builder := FixtureBuilder;
+      BuiltCount := 0;
+      FailBuildFor := '';
       def.ApiKey := 'fourth-key';
       def.Logbook := 'another';
-      CheckEquals(1, manager.ApplyConfiguration(config), 'a new logbook is a new destination');
-      CheckTrue(manager.StateSnapshot(oldId, snapshot));
-      CheckTrue(snapshot.Stale);
-      CheckFalse(manager.StateSnapshot(def.DeliveryId, snapshot), 'the new one is not running');
+      CheckEquals(0, manager.ApplyConfiguration(config), 'a new logbook is a new destination, served at Save');
+      CheckFalse(manager.StateSnapshot(oldId, snapshot), 'the old service is retired: it is no longer a row');
+      CheckTrue(manager.StateSnapshot(def.DeliveryId, snapshot), 'the new one is running');
+      CheckEquals(1, BuiltCount);
       added := FixtureDefinition(config, 'd', True);
-      CheckEquals(2, manager.ApplyConfiguration(config), 'the changed one and the added one');
+      CheckEquals(0, manager.ApplyConfiguration(config), 'the added one is served at Save too');
+      CheckEquals(2, BuiltCount);
       def.Logbook := 'book';
-      CheckEquals(1, manager.ApplyConfiguration(config),
-         'back at its own destination the key is taken; only the added one waits');
+      CheckEquals(0, manager.ApplyConfiguration(config),
+         'back at its own destination the old service returns, and takes the key');
+      CheckEquals(2, BuiltCount, 'it was revived, not built again');
+      CheckTrue(manager.StateSnapshot(oldId, snapshot));
+      CheckFalse(snapshot.Stale, 'the revived service holds the saved settings');
       LogOne('W5');
       TickUntil('old-key:W1,new-key:W2,third-key:W3,third-key:W4,fourth-key:W5');
       CheckEquals('old-key:W1,new-key:W2,third-key:W3,third-key:W4,fourth-key:W5', Delivered);

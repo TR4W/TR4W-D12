@@ -7920,9 +7920,30 @@ msgstr "Aktiverad"
 msgid "Disabled"
 msgstr "Inaktiverad"
 
-#: uappstrings.sloggerstaterestart
-msgid "Restart TR4W to apply"
-msgstr "Starta om TR4W för att tillämpa"
+#: uappstrings.sloggerstatekeptkey
+#, fuzzy
+msgid "Still using the old key: the saved key is empty or could not be read"
+msgstr ""
+
+#: uappstrings.sloggerstatekeptold
+#, fuzzy
+msgid "Still using its old settings: it cannot take the new ones while it runs"
+msgstr ""
+
+#: uappstrings.sloggerstatenotsending
+#, fuzzy
+msgid "Not sending: %s"
+msgstr ""
+
+#: uappstrings.sloggernotstarted
+#, fuzzy
+msgid "it could not be started (%s)"
+msgstr ""
+
+#: uappstrings.sloggernoservice
+#, fuzzy
+msgid "the external logger service did not start (see tr4w.log); fix the settings file and restart TR4W"
+msgstr ""
 
 #: uappstrings.sloggerstateidle
 msgid "Idle"
@@ -8613,8 +8634,9 @@ msgid "No contest log is open."
 msgstr "Ingen logg fil öppen."
 
 #: uappstrings.sloggereditornote
-msgid "Save to Preferences returns this logger to the Preferences window. Click Save there to store it; Active, a new key and the check boxes take effect then. A new logger, or a changed host, address or logbook, applies after a restart. Each logger sends independently."
-msgstr "Save to Preferences returns this logger to the Preferences window. Click Save there to store it; Active, a new key and the check boxes take effect then. A new logger, or a changed host, address or logbook, applies after a restart. Each logger sends independently."
+#, fuzzy
+msgid "Save to Preferences returns this logger to the Preferences window. Click Save there to store it; Active, a new key and the check boxes take effect then, with no restart. A changed host, address or logbook starts a new queue: contacts waiting for the old one stay with it and are never sent to the new one. Each logger sends independently."
+msgstr ""
 
 #: uappstrings.sloggerfieldcloudlogkey
 msgid "Cloudlog / Wavelog API key"
@@ -8635,8 +8657,9 @@ msgid "Add..."
 msgstr "Lägg till..."
 
 #: uappstrings.sloggergridchanged
-msgid "Logger definitions changed. Save Preferences to apply them; a new logger or a changed destination applies after a restart."
-msgstr "Logger definitions changed. Save Preferences to apply them; a new logger or a changed destination applies after a restart."
+#, fuzzy
+msgid "Logger definitions changed. Save Preferences to apply them."
+msgstr ""
 
 #: uappstrings.sloggergridedit
 msgctxt "uappstrings.sloggergridedit"
@@ -8644,8 +8667,9 @@ msgid "Edit..."
 msgstr "Edit..."
 
 #: uappstrings.sloggergridhint
-msgid "Right-click a logger to edit it, change Send new QSOs, move or remove it; drag the Order cell to reorder. Active loggers send in Order. Save Preferences to apply changes; a new logger, or a changed host, address, account or logbook, applies after a restart."
-msgstr "Right-click a logger to edit it, change Send new QSOs, move or remove it; drag the Order cell to reorder. Active loggers send in Order. Save Preferences to apply changes; a new logger, or a changed host, address, account or logbook, applies after a restart."
+#, fuzzy
+msgid "Right-click a logger to edit it, change Send new QSOs, move or remove it; drag the Order cell to reorder. Active loggers send in Order. Save Preferences to apply changes, with no restart. A changed host, address, account or logbook starts a new queue: contacts waiting for the old one stay with it and are never sent to the new one."
+msgstr ""
 
 #: uappstrings.sloggergridlogger
 #: uappstrings.sdeliverycollogger
@@ -8685,9 +8709,10 @@ msgstr "Ta bort.."
 msgid "Remove logger definition? Pending deliveries stay in the contest log and will not be redirected to another definition."
 msgstr "Remove logger definition? Pending deliveries stay in the contest log and will not be redirected to another definition."
 
-#: uappstrings.sloggergridsavedrestart
-msgid "Saved, but %d logger(s) will not use the new settings until you restart TR4W. The Connection column on the External Logger page shows which."
-msgstr "Saved, but %d logger(s) will not use the new settings until you restart TR4W. The Connection column on the External Logger page shows which."
+#: uappstrings.sloggergridsavednotapplied
+#, fuzzy
+msgid "Saved, but %d logger(s) are not working as saved. The Connection column on the External Logger page says why."
+msgstr ""
 
 #: uappstrings.sloggergridsend
 msgid "Send new QSOs"
@@ -9839,9 +9864,15 @@ msgstr "Den externa loggern sparades inte: %s"
 msgid "External logger \"%0:s\" (%1:s) is saved but not switched on. Switch it on in Preferences."
 msgstr "Extern logger \"%0:s\" (%1:s) sparas men är inte påslagen. Aktivera den i Preferences."
 
-#: uappstrings.swizresloggerrestart
-msgid "The external logger starts sending the next time TR4W starts."
-msgstr "Extern logger startar nästa gång TR4W startar."
+#: uappstrings.swizresloggeron
+#, fuzzy
+msgid "The external logger is on: it sends the contacts you log from now on."
+msgstr ""
+
+#: uappstrings.swizresloggernotstarted
+#, fuzzy
+msgid "The external logger could not be started; the Connection column in Preferences says why."
+msgstr ""
 
 #: uappstrings.swizresrotator
 msgid "Rotator \"%0:s\": %1:s %2:s, turning for every band."
@@ -10556,8 +10587,23 @@ msgstr "Ingenting var köat för %sFrån: %s"
 
 #: uappstrings.sloggerresendwhynotrunning
 #, fuzzy
-msgid "it is not running. Save Preferences, and restart TR4W if it was added or its connection settings changed since start."
-msgstr "Det går inte. Spara preferenser och starta om TR4W om det lades till eller dess anslutningsinställningar ändrades sedan starten."
+msgid "it is not running: it has not been saved yet, or it could not be started (the Connection column says which)."
+msgstr ""
+
+#: uappstrings.sloggerresyncunavailable
+#, fuzzy
+msgid "Resync is not available: %s"
+msgstr ""
+
+#: uappstrings.sloggerresyncwhynotsaved
+#, fuzzy
+msgid "Resync is not available: this logger has a change that is not saved yet. Save Preferences first."
+msgstr ""
+
+#: uappstrings.sloggerresyncwhyoldsettings
+#, fuzzy
+msgid "Resync is not available: this logger is still using its old settings because the saved key could not be read (see the Connection column)."
+msgstr ""
 
 #: uappstrings.sloggerresendwhynotactive
 #, fuzzy
@@ -10822,8 +10868,9 @@ msgid "Create World Radio League logbook"
 msgstr "Skapa World Radio League-loggbok"
 
 #: uappstrings.swrlcreatedone
-msgid "Created logbook \"%s\" (id %s) at World Radio League and chose it for %s. Save Preferences to keep it. The new logbook is used after you restart TR4W: a running logger keeps the settings it started with."
-msgstr "Skapad loggbok \"%s\" (id %s) på World Radio League och valde det för %s. Spara preferenser för att behålla den. Den nya loggboken används när du startar om TR4W: en logger som är igång behåller inställningarna som den började med."
+#, fuzzy
+msgid "Created logbook \"%s\" (id %s) at World Radio League and chose it for %s. Save Preferences to keep it and start using it. Contacts already queued for the old logbook stay with it and are never sent to the new one."
+msgstr ""
 
 #: uappstrings.swrlcreatefailed
 msgid "The logbook was not created: %s"
@@ -11077,10 +11124,10 @@ msgstr "not sent: switched off"
 msgid "not sent: paused (review needed)"
 msgstr "not sent: paused (review needed)"
 
-#: uappstrings.sdeliverynotsentrestart
+#: uappstrings.sdeliverynotsentnotrunning
 #, fuzzy
-msgid "not sent: not running (restart TR4W)"
-msgstr "not sent: not running (restart TR4W)"
+msgid "not sent: not running (see the Connection column in Preferences)"
+msgstr ""
 
 #: uappstrings.sdeliverynotsentsetup
 #, fuzzy

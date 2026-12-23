@@ -48,7 +48,7 @@ type
    (* Whether Resync may go ahead for a logger in a given state, and if not,
       why. The reasons are the ones the Preferences button has always given,
       said before the confirmation is asked. *)
-   TResyncPreflight = (rpOk, rpSwitchedOff, rpNotRunning, rpNotActive);
+   TResyncPreflight = (rpOk, rpSwitchedOff, rpNotRunning, rpNotActive, rpOldSettings);
 
 (* The text for a state. The reason is a fixed delivery code, never server text
    (a code with words shows them: DeliveryFailureReasonText). Old uncertain or
@@ -69,6 +69,11 @@ function LoggerStateTextFor(const aProviderId, aText: string;
    aOverridden: boolean; const aBase: string): string;
 
 function ResyncPreflight(aState: TExternalLoggerState): TResyncPreflight;
+
+(* WHY RESYNC CANNOT RUN for a logger in this state, as the sentence the operator
+   reads (a message, and the disabled button's hint); '' when it can run
+   (issue 511: the reason is always said, never a silent grey button). *)
+function ResyncUnavailableText(aState: TExternalLoggerState): string;
 
 (* The Resync button is enabled when a logger is selected. *)
 function LoggerStatusCanResync(const aSelectedId: string): boolean;
@@ -97,9 +102,20 @@ begin
          begin
          Result := SLoggerStateDisabled;
          end;
-      elsRestartNeeded:
+      elsOldSettings:
          begin
-         Result := SLoggerStateRestart;
+         if aSnapshot.KeptReason = KEPT_KEY_EMPTY then
+            begin
+            Result := SLoggerStateKeptKey;
+            end
+         else
+            begin
+            Result := SLoggerStateKeptOld;
+            end;
+         end;
+      elsNotSending:
+         begin
+         Result := UnicodeFormat(SLoggerStateNotSending, [aSnapshot.NotStartedReason]);
          end;
       elsApplyOnSave:
          begin
@@ -219,16 +235,21 @@ end;
 
 function ResyncPreflight(aState: TExternalLoggerState): TResyncPreflight;
 begin
-   (* Not running (added or changed since start) or not yet applied: the same
-      reasons the service would give, said before the question is asked. *)
+   (* Not running (it could not be started), not yet applied, or holding old
+      settings: the same reasons the service would give, said before the
+      question is asked. *)
    case aState of
       elsDisabled:
          begin
          Result := rpSwitchedOff;
          end;
-      elsRestartNeeded:
+      elsNotSending:
          begin
          Result := rpNotRunning;
+         end;
+      elsOldSettings:
+         begin
+         Result := rpOldSettings;
          end;
       elsApplyOnSave:
          begin
@@ -237,6 +258,32 @@ begin
    else
       begin
       Result := rpOk;
+      end;
+   end;
+end;
+
+function ResyncUnavailableText(aState: TExternalLoggerState): string;
+begin
+   case ResyncPreflight(aState) of
+      rpSwitchedOff:
+         begin
+         Result := SLoggerResyncWhySwitchedOff;
+         end;
+      rpNotRunning:
+         begin
+         Result := UnicodeFormat(SLoggerResyncUnavailable, [SLoggerResendWhyNotRunning]);
+         end;
+      rpNotActive:
+         begin
+         Result := SLoggerResyncWhyNotSaved;
+         end;
+      rpOldSettings:
+         begin
+         Result := SLoggerResyncWhyOldSettings;
+         end;
+   else
+      begin
+      Result := '';
       end;
    end;
 end;

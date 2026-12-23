@@ -465,10 +465,19 @@ ticked. It changes the Preferences working copy only; **Save applies it LIVE (is
 2026-11-06)** -- `uExternalLoggerFactory.ApplyExternalLoggerConfiguration` from `SaveStore`:
 `TExternalLoggers.ApplyConfiguration` (main thread) flips each service's flag and rebuilds the
 delivery order (`FOrder`, ids, never indices), then `LogStoreStartExternalDelivery` starts a
-just-enabled durable worker. **The set of services is still fixed** (`FIds`/`FServices` are
-what the dispatcher thread reads and are never resized live; do not add a service live
-without reworking that) and `FActive`/`FOrder`/`FCommandCount` are main-thread only. Rule:
-off always applies, on only for a service that is not stale. **Stale** = its `SettingsStamp`
+just-enabled durable worker. **THE SET OF SERVICES CHANGES LIVE (issue 511, 2026-12-22), under
+one invariant: a service, once added, lives until the composite is destroyed; Save adds and
+RETIRES, it never frees or replaces.** The dispatcher thread reads ONE immutable table
+(`TServiceTable`: id to service) swapped by reference under `FTableLock`; it lists every service
+ever added, retired included, and superseded tables wait in `FOldTables` until `Destroy`
+(never lock-free dynamic-array swapping: FPC cannot do that safely). `TExternalLoggers.Builder`
+is the factory seam (tests install a stub); a changed destination builds a service under the
+new `DeliveryId` and RETIRES the old entry (off, stops capturing, leaves `FOrder`, queue parked,
+never sent to the new destination); a destination that RETURNS revives its entry (one service per
+id, or two workers could share a durable queue); an added definition is built, a removed one
+retired; a build that fails is remembered and shown ("Not sending: ...", `NotStartedReason`),
+never a plain "On". Everything else (`FActive`, `FOrder`, which entries capture) is main-thread
+only. Rule: off always applies, on only for a service that is not stale. **Stale** = its `SettingsStamp`
 (provider + every field it reads, secrets hashed, Name/LogbookName out; NOT `DeliveryId`)
 differs from the saved one AND it could not take the change. **A durable service takes it IN
 PLACE (issue 393, 2026-11-28)** when the `DeliveryId` is the same (key, certificate box, Allow
@@ -478,10 +487,12 @@ constructor**) + `TakeCommonSettings` + `RetireWorker` + clear `FPaused`/`FRepor
 `FLocalNotice`/notice throttle (what a restart clears), and the composite moves `FStamps`.
 Refused when `CredentialOf(definition)` is '' (ACLog returns its placeholder): that is what an
 UNREADABLE vault secret looks like and must never replace a working key; a really cleared key
-therefore waits for a restart. A new definition, a changed destination and DXKeeper (base
-`RefreshSettings` is False) still wait (`TExternalLoggerSnapshot.Stale`, state
-`elsRestartNeeded`; unsaved changes to a key still read as saved until Save); a REMOVED
-definition is switched off. `ApplyConfiguration`'s count is what Preferences says in a
+therefore waits for a restart, and SAYS so (`KeptReason` = `KEPT_KEY_EMPTY`, state
+`elsOldSettings`, "Still using the old key"; `KeptOldReason` is the virtual that names it).
+DXKeeper reads only address, port and name, so its `RefreshSettings` just takes the common
+settings (a changed address/port is a new id and a new service); a REMOVED definition is
+retired. Resync is disabled with the reason as the button's hint when the state cannot run it
+(`ResyncUnavailableText`). `ApplyConfiguration`'s count is what Preferences says in a
 `ShowMessage`, once per Save, from `ApplyNow` (not `SaveStore`, which Activate calls twice).
 **`RetireWorker` is the one retirement** (SetActive off, watchdog, resync resume, refresh): the
 worker is asked to stop and parked in `FStalled` (never joined on the main thread; the
@@ -540,8 +551,8 @@ through `StartWRLCreateLogbook` (a ticket polled by the grid's timer, `uUrlTest`
 An unreadable 2xx, a 5xx or a lost answer is UNCERTAIN: never retried, the operator is told
 to look at the WRL site first (a second POST may make a second logbook). The id is stored in
 the Preferences WORKING COPY (`Logbook`, `LogbookName`, `Account` when empty); Logbook is in
-the fingerprint and stamp, so a replaced logbook asks first and a running logger keeps its
-old one until restart. The default name is `uWRLLogbookSuggest`. Never run against the real
+the fingerprint and stamp, so a replaced logbook asks first and, at Save, a NEW service
+takes it while the old one is retired with its queue parked (issue 511). The default name is `uWRLLogbookSuggest`. Never run against the real
 service by an agent (BENCH_QUEUE). A provider declaring more than `EXTERNAL_LOGGER_MAX_FIELDS` rows fails a test. Pinned
 in `uTestExternalLoggerFields`.
 

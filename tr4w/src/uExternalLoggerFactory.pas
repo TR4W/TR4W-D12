@@ -64,14 +64,16 @@ procedure StartExternalLoggerFromSettings;
   window exists. *)
 function TakeWrlSwitchedOffNotice: boolean;
 
-(* APPLY A SAVED CONFIGURATION TO THE RUNNING LOGGERS (issue 233), main thread,
-   called by Preferences after the file is written. Switches each running
-   destination on or off, sets the delivery order and hands over changed
-   settings (TExternalLoggers.ApplyConfiguration), then starts the delivery of
-   any destination just switched on so its pending outbox resumes now rather
-   than at the next QSO (a refreshed one resumes when the old worker has
-   left). Returns how many definitions still need a restart; 0 when no service
-   is running. *)
+(* APPLY A SAVED CONFIGURATION TO THE RUNNING LOGGERS (issues 233 and 511),
+   main thread, called by Preferences after the file is written. Starts a
+   service for an added or re-addressed definition, retires one nobody names,
+   switches each destination on or off, sets the delivery order and hands over
+   changed settings (TExternalLoggers.ApplyConfiguration), then starts the
+   delivery of any destination just switched on so its pending outbox resumes
+   now rather than at the next QSO (a refreshed one resumes when the old
+   worker has left). Returns how many switched-on definitions are NOT being
+   served as saved (could not be started, or kept an old key); no restart is
+   needed for anything else. *)
 function ApplyExternalLoggerConfiguration(const aConfig: TExternalLoggerConfig): integer;
 
 implementation
@@ -179,29 +181,20 @@ begin
    Result := FindExternalLoggerRegistration(LoggerTypeToToken(loggerType), registration);
 end;
 
+(* HOW A SAVED DEFINITION BECOMES A SERVICE AFTER START-UP (issue 511): the
+   composite's builder. Main thread. *)
+function BuildServiceForDefinition(
+   const aDefinition: TExternalLoggerDefinition): TExternalLoggerService;
+begin
+   Result := TExternalLoggerFactory.CreateLogger(aDefinition, Settings.Computer.Id);
+end;
+
 procedure StartExternalLoggerFromSettings;
 var
    store: TRadioConfigStore;
-   definition: TExternalLoggerDefinition;
    manager: TExternalLoggers;
-   id: AnsiString;
    error, cur: string;
    count: integer;
-   procedure AddDefinition(aDefinition: TExternalLoggerDefinition; aActive: boolean);
-   begin
-      try
-         manager.Add(aDefinition.DeliveryId,
-            TExternalLoggerFactory.CreateLogger(aDefinition, Settings.Computer.Id), aActive,
-            aDefinition.SettingsStamp);
-      except
-         on E: Exception do
-            begin
-            logger.Error('External logger %s could not start (%s)',
-               [aDefinition.Name, E.ClassName]);
-            end;
-      end;
-   end;
-
 begin
    if externalLogger <> nil then
       begin
@@ -209,6 +202,7 @@ begin
       end;
    store := TRadioConfigStore.Create;
    manager := TExternalLoggers.Create;
+   manager.Builder := BuildServiceForDefinition;
    try
       if FileExists(TR4WConfigFileName) and
          not store.LoadFromFile(TR4WConfigFileName, error) then
@@ -243,18 +237,10 @@ begin
                      '%d WRL real-time upload definition(s) switched off',
                      [cur, store.LatestConfigFile, count]);
          end;
-      for id in store.ExternalLoggers.ActiveIds do
-         begin
-         definition := store.ExternalLoggers.Find(string(id));
-         AddDefinition(definition, True);
-         end;
-      for definition in store.ExternalLoggers.Definitions do
-         begin
-         if store.ExternalLoggers.ActiveIds.IndexOf(AnsiString(definition.Id)) < 0 then
-            begin
-            AddDefinition(definition, False);
-            end;
-         end;
+      (* THE SAME ROUTINE AS A SAVE (issue 511): every saved definition gets a
+         service (an inactive one owns no worker), and one that cannot be built
+         is remembered with its reason so the status says "Not sending". *)
+      manager.ApplyConfiguration(store.ExternalLoggers);
       externalLogger := manager;
       manager := nil;
    finally
@@ -268,6 +254,10 @@ begin
    Result := 0;
    if externalLogger = nil then
       begin
+      (* Start-up built no service (the settings file could not be read): a
+         switched-on definition is not being served, and the status says so
+         (QueryExternalLoggerState). *)
+      Result := aConfig.ActiveIds.Count;
       Exit;
       end;
    Result := externalLogger.ApplyConfiguration(aConfig);

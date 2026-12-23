@@ -565,8 +565,16 @@ Run with fldigi as the engine, in Digital mode. NOT RUN. **The MMTTY half has it
 - [ ] **External logger key change with no restart (#393, 2026-11-28).** With a Club Log test key and one
   QSO delivered, save the real key without restarting: the row must not read stalled or Restart, and the
   next QSO must reach Club Log. Repeat after a rejected key has paused the logger: delivery resumes after
-  Save. Change a logbook: the restart message appears once on OK, Apply and Activate. Check that the status
-  line on the External Logger page and the longer note in the logger editor fit.
+  Save. Check that the status line on the External Logger page and the longer note in the logger editor fit.
+
+- [ ] **External logger: a new logbook or a new logger with no restart (#511, 2026-12-22).** Unit-tested
+  with stub services only; never run against a real service. With a real WRL (or Club Log test) logger
+  on: Save with a DIFFERENT logbook chosen. No restart message appears; the row reads Idle or Sending, not
+  "Restart TR4W to apply"; the next QSO goes to the NEW logbook, and none of the old logbook's queued
+  work does (look at both sites). Change the logbook back: the old queue resumes by itself. Add a
+  second logger and Save: it takes the very next contact. Add a logger whose key is wrong: it says
+  "Not sending" or pauses with its reason, never a plain "On". Open the External loggers window on a
+  row that cannot Resync: the button is grey and its hint says why.
 
 - [ ] **Linux keyring time limit in the app (#392, 2026-11-28).** The unit was measured on its own with an
   unanswered keyring prompt (30 s, then later calls at once) and with a working keyring. Not run: a true

@@ -95,6 +95,8 @@ type
       procedure SetActive(aActive: boolean); override;
       function RefreshSettings(const aDefinition: TExternalLoggerDefinition): boolean;
          override;
+      function KeptOldReason(const aDefinition: TExternalLoggerDefinition): string;
+         override;
       procedure FillSnapshot(var aSnapshot: TExternalLoggerSnapshot); override;
       function QueuesCommands: boolean; override;
       function StopFinished: boolean; override;
@@ -771,6 +773,19 @@ begin
    FNoticeTick := 0;
    FNoticeHeld := 0;
    Result := True;
+end;
+
+function TDurableExternalLogger.KeptOldReason(
+   const aDefinition: TExternalLoggerDefinition): string;
+begin
+   if CredentialOf(aDefinition) = '' then
+      begin
+      Result := KEPT_KEY_EMPTY;
+      end
+   else
+      begin
+      Result := KEPT_NOT_REFRESHABLE;
+      end;
 end;
 
 procedure TDurableExternalLogger.QueueDeliveryNotice;

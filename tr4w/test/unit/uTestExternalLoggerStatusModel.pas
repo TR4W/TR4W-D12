@@ -87,7 +87,13 @@ begin
    snap := Default(TExternalLoggerSnapshot);
    counts := Default(TDeliveryCounts);
    CheckEquals(SLoggerStateDisabled, ExternalLoggerStateText(elsDisabled, snap, counts));
-   CheckEquals(SLoggerStateRestart, ExternalLoggerStateText(elsRestartNeeded, snap, counts));
+   CheckEquals(SLoggerStateKeptOld, ExternalLoggerStateText(elsOldSettings, snap, counts));
+   snap.KeptReason := KEPT_KEY_EMPTY;
+   CheckEquals(SLoggerStateKeptKey, ExternalLoggerStateText(elsOldSettings, snap, counts));
+   snap.NotStartedReason := 'it could not be started (fixture)';
+   CheckEquals('Not sending: it could not be started (fixture)',
+      ExternalLoggerStateText(elsNotSending, snap, counts));
+   snap := Default(TExternalLoggerSnapshot);
    CheckEquals(SLoggerStateApplyOnSave, ExternalLoggerStateText(elsApplyOnSave, snap, counts));
    CheckEquals(SLoggerStateIdle, ExternalLoggerStateText(elsIdle, snap, counts));
    counts.Pending := 2;
@@ -144,8 +150,8 @@ begin
       ExternalLoggerStateText(elsIdle, snap, counts));
    CheckEquals(SLoggerStateDisabled, ExternalLoggerStateText(elsDisabled, snap, counts),
       'a switched-off logger carries no counts');
-   CheckEquals(SLoggerStateRestart, ExternalLoggerStateText(elsRestartNeeded, snap, counts),
-      'nor one that needs a restart');
+   CheckEquals(SLoggerStateKeptOld, ExternalLoggerStateText(elsOldSettings, snap, counts),
+      'nor one that kept its old settings');
    counts.LastFailedCode := 'DXKEEPER_NOT_DELIVERED';
    CheckEquals(UnicodeFormat(SLoggerStateCountsWhy,
       [SLoggerStateIdle, 3, 5, SLoggerWhyDXKeeperBrief]),
@@ -222,8 +228,8 @@ begin
       CheckTrue(rows[0].State = elsPaused, 'Alpha: paused');
       CheckEquals(UnicodeFormat(SLoggerStatePaused, [SLoggerWhyInsecure]), rows[0].StateText,
          'in words, so no one reads the log to learn why');
-      CheckTrue(rows[1].State = elsRestartNeeded, 'Charlie: on, not running: restart');
-      CheckEquals(SLoggerStateRestart, rows[1].StateText);
+      CheckTrue(rows[1].State = elsApplyOnSave, 'Charlie: on, not running yet: Save builds it');
+      CheckEquals(SLoggerStateApplyOnSave, rows[1].StateText);
       CheckTrue(rows[2].State = elsDisabled, 'Bravo: off');
       CheckEquals(SLoggerStateDisabled, rows[2].StateText);
    finally
@@ -239,7 +245,7 @@ var
    rows: TLoggerStatusRows;
    a: TExternalLoggerDefinition;
 begin
-   BeginTest('Rows: with no query nothing is running (an enabled logger reads restart)');
+   BeginTest('Rows: with no query nothing is running (an enabled logger waits for Save)');
    config := TExternalLoggerConfig.Create;
    rows := TLoggerStatusRows.Create(True);
    try
@@ -247,7 +253,7 @@ begin
       config.SetActive(a.Id, True);
       BuildLoggerStatusRows(config, nil, rows);
       CheckEquals(1, rows.Count);
-      CheckTrue(rows[0].State = elsRestartNeeded);
+      CheckTrue(rows[0].State = elsApplyOnSave);
    finally
       rows.Free;
       config.Free;
@@ -273,13 +279,19 @@ procedure TExternalLoggerStatusModelTests.Test_ResyncPreflight;
 var
    state: TExternalLoggerState;
 begin
-   BeginTest('Resync preflight: off, not running and not applied are refused with their reason; every running state may go on');
+   BeginTest('Resync preflight: off, not running, not applied and old settings are refused with their reason; every running state may go on');
    CheckTrue(ResyncPreflight(elsDisabled) = rpSwitchedOff);
-   CheckTrue(ResyncPreflight(elsRestartNeeded) = rpNotRunning);
+   CheckTrue(ResyncPreflight(elsNotSending) = rpNotRunning);
+   CheckTrue(ResyncPreflight(elsOldSettings) = rpOldSettings);
    CheckTrue(ResyncPreflight(elsApplyOnSave) = rpNotActive);
    for state in [elsIdle, elsSending, elsRetrying, elsPaused, elsFailed] do
       begin
       CheckTrue(ResyncPreflight(state) = rpOk, 'a running logger may be resynced (the service refuses with its own reason)');
+      CheckEquals('', ResyncUnavailableText(state), 'no reason is given when it can run');
+      end;
+   for state in [elsDisabled, elsNotSending, elsOldSettings, elsApplyOnSave] do
+      begin
+      CheckTrue(ResyncUnavailableText(state) <> '', 'a refused state always says why: the disabled button has a hint');
       end;
 end;
 
