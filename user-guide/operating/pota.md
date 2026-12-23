@@ -66,7 +66,7 @@ These are example references, not a claim about which parks can be activated tog
 
 ## Repeat the exchange for another callsign
 
-After logging the park exchange, use **Ctrl+T** or **Repeat POTA Parks (2nd Op)** to recall its park information. Check the exchange, enter the next worked callsign, and log the contact.
+After logging the park exchange, use **Ctrl+T** or **Repeat Last Location (2nd Op)** to recall its parks and state. Check the exchange, enter the next worked callsign, and log the contact.
 
 This command saves typing; it does not switch your own station identity or your own park. Explicitly check the callsign field before logging. The command reads that contact from the log, so a park or a state you corrected in Edit QSO is the one repeated. If the last contact gave no park and no state, or has been deleted since, the command says so and fills in nothing.
 
