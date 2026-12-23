@@ -116,6 +116,24 @@ CASES = {
    "county": "bench-county-check",
    "county-texas": "bench-county-texas",
    "county-ky": "bench-countyhost-ky",
+   # What Save, Cancel and a refused value do in Preferences (bench_prefs_save.py;
+   # issues 529, 532, 533, 530, 487, 528). Loopback sockets only.
+   "save-apply": "bench-save-apply",
+   "save-refused": "bench-save-refused",
+   "save-country": "bench-save-country",
+   "save-zones-cwopen": "bench-save-zones-cwopen",
+   "save-zones-cqww": "bench-save-zones-cqww",
+   "save-listeners": "bench-save-listeners",
+   "save-star": "bench-save-star",
+   "save-qtc": "bench-save-qtc",
+   "save-alert": "bench-save-alert",
+   # Issue 509: a refused Sweepstakes exchange says why (bench_ss_refused.py).
+   "ss-refused": "bench-ss-refused",
+   # Issues 502, 503, 512, 516 and 500, what parks-* do not assert
+   # (bench_park_checks.py). -setup and -values need the park list of parks-*.
+   "park-setup": "bench-parkcheck-setup",
+   "park-values": "bench-parkcheck-values",
+   "park-spot": "bench-parkcheck-spot",
    # Special calls (bench_specialcalls.py), on the seed's CW Open log with a
    # mock cluster on 127.0.0.1. -dark changes the guest's window colours for
    # the run and puts them back, so both are opt-in.
@@ -178,7 +196,12 @@ NO_DATABASE_CASES = {"wizard-switch", "wizard-preserve", "wizard-partial", "rele
    "mcdok-a", "mcdok-b", "mcdok-c", "mcdok-d", "mcdok-pcc-a", "mcdok-pcc-c", "mcd-prefill",
    "arrl10-a", "arrl10-b", "arrl10-c", "arrl10-d", "backup-mult-slides", "edit-qso-475",
    "parks-list", "parks-create", "parks-state", "parks-nolist", "parks-prefill",
-   "county", "county-texas", "county-ky"}
+   "county", "county-texas", "county-ky",
+   "save-zones-cwopen", "save-zones-cqww", "save-qtc", "ss-refused",
+   "park-setup", "park-values", "park-spot"}
+# Another settings template of tools/gui_test/fixtures: a K4 at 127.0.0.1 that
+# nobody answers for, so its name is drawn in ALERT COLOR.
+SETTINGS_TEMPLATES = {"save-alert": "tr4w-k4sim.json"}
 # No contest log, settings from --k4-settings (a K4 at 127.0.0.1, the simulator).
 SIM_K4_CASES = {"arrl10-k4cq", "arrl10-k4sp", "arrl10-k4b", "arrl10-k4c"}
 # Installed parts deliberately left out, so the startup install check
@@ -203,7 +226,11 @@ OPT_IN_CASES = {"wizard-download", "wizard-callbook", "wizard-keyer", "wizard-ex
    "enter-k4-cq", "enter-k4-sp", "enter-k4-escape", "enter-k4-autosend", "enter-k4-txon",
    "backup-mult-slides", "full-disk",
    "parks-list", "parks-create", "parks-state", "parks-nolist", "parks-prefill", "special-light", "special-dark", "special-leftover",
-   "special-follow", "station-names", "county", "county-texas", "county-ky"}
+   "special-follow", "station-names", "county", "county-texas", "county-ky",
+   # Not run yet (written 2026-12-23): in the default run once they have passed.
+   "save-apply", "save-refused", "save-country", "save-zones-cwopen", "save-zones-cqww",
+   "save-listeners", "save-star", "save-qtc", "save-alert", "ss-refused",
+   "park-setup", "park-values", "park-spot"}
 # The public cluster list the DX cluster pickers read. On Windows it is found
 # in the WORKING folder (DataFilePath), the shipped tier CTY.DAT and dom come
 # from, so it is staged into each run folder with them (prepare_fixture).
@@ -386,7 +413,8 @@ def main():
             elif case.startswith("enter-") and case != "enter-serial":
                prepare(args, root, fixture_root, run_name, fixture_root + "\\" + ENTER_CONTEST_DB)
             else:
-               prepare(args, root, fixture_root, run_name, databases[0])
+               prepare(args, root, fixture_root, run_name, databases[0],
+                  settings_name=SETTINGS_TEMPLATES.get(case, "tr4w.json"))
             if case == "full-disk":
                try:
                   print(full_disk_volume.attach(args.host), flush=True)

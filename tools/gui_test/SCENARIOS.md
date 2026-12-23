@@ -83,4 +83,21 @@ Current e1e4 unattended batch completed the 47-page focus audit and reviewed Sta
 
 bench_exports.py drives real ADIF/Cabrillo export, the station-summary form, internal file viewer and post-viewer optional upload question. It answers No to uploads using session.answer_question, which validates the complete prompt context before selecting an explicit Yes/No answer. Contact-edit tests reuse qso_entry.open_contact_editor and verify Cancel/No and Save/Yes by reopening the contact. EUHFC/KVP sent-year tests and an IARU captured-zone comparison use isolated one-contact logs; CW Open uses a fresh three-contact log. evidence.preserve_generated_file rejects a stale export and records timestamp/digest for rewritten output. The shared entry driver replaces an existing suggested exchange when a full test exchange is supplied. Detailed expected/actual results and scope are in docs/GUI_BENCH_RESULTS.md.
 
+What Save and a refusal do (written 2026-12-23, not run yet; opt-in until they have passed). `prefs_run.PrefsRun` is one run that opens Preferences, types, presses its buttons and reads every box the program puts up; use it for a new Preferences case. Each case launches the program itself, and a failed step cancels Preferences before the next one.
+
+| Case | Issue | What it asserts |
+| --- | --- | --- |
+| `save-apply` | 529 | CW speed typed and SO2R ticked: nothing in the main window or `tr4w.json` before Save; Cancel, No puts both back; Save applies them. The log level changes at Save only. Another station profile keeps what was typed on other pages. |
+| `save-refused` | 532 | Network, WSJT-X, band map and Backup: one box names the value, the window stays on that page with the text, the other page's change is saved; corrected, Save closes. |
+| `save-country` | 533 | DL typed and saved, emptied and saved: K, not stored; the same after a restart. |
+| `save-zones-cwopen`, `save-zones-cqww` | 530 | CQ 5 and ITU 8 as opened; both follow the callsign; a typed zone is kept, an emptied one goes back; the Station default column. |
+| `save-listeners` | 487, 528 | WSJT-X port moved, off, on and taken by another program; N1MM listener on, kept by another Save, moved, refused, off. Windows' own socket list and a heartbeat from the script. |
+| `save-star`, `save-qtc`, `save-alert` | 528, 487 | The star before the QSO number; the log's QTC column; a disconnected radio's name in ALERT COLOR, also after a restart. |
+| `ss-refused` | 509 | Sweepstakes: unknown section and missing serial are named, nothing is logged, the cursor is after the wrong word. |
+| `park-setup` | 501, 502, 516, 503 | The state row's place, Tab order and gap; a park not in the state; a park not in the list; the log's file name. |
+| `park-values` | 516, 512 | The same caution in Tools > This contest's values; a park in another state refused there, a corrected one stored. |
+| `park-spot` | 500 | A double-click on a cluster console line fills the exchange with the parks in its comment. |
+
+`park-setup` and `park-values` need `C:\TR4W-Test\readiness\pota_parks.csv` on the guest, as `parks-*` do. Text without a window (the Station default column, the notes of New Contest) is read by OCR; colors are counted in pixels.
+
 Live-hardware and network phases (2026-11-12). bench_k4.py runs bench-k4-observe and bench-k4-cw against the CW Open seed log with a settings template that carries ONE radio and ONE profile copied from the operator library (built outside tr4w/target; never a secret). It asserts the K4 link-up, records the displayed and radio-reported state, and sends F1 only after the K4 itself reports TX test (the logged TS1 line) and the display reads CW; it never tunes or changes mode. bench-k4-cw ends with Tools > Reset Radio Ports, a TR4W-initiated rebuild that is not a link drop. Exit time is read from steps.jsonl (Yes click to process exit). bench_tailcat.py runs bench-tailcat-empty: Use Tailcat ticked with no stored address must give one warning and never touch SERVER ADDRESS (a TEST-NET-1 address in the fixture). These phases are outside run_suite.CASES; drive them through run_suite stage/install/prepare/run_case. bench_entry_errors.py also records the refusal notice control, its measured colours and the native cue banner of both entry fields (read through a buffer allocated inside the TR4W process).

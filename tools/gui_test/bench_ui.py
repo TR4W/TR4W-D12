@@ -36,6 +36,18 @@ def run(root, run_name, phase):
       # Issue 398, the park list; launches itself (bench_parks398.py).
       from bench_parks398 import run as run_parks
       return run_parks(root, run_name, output, journal, phase)
+   if phase.startswith("bench-save-"):
+      # Save, Cancel and refused values in Preferences; launches itself (bench_prefs_save.py).
+      from bench_prefs_save import run as run_save
+      return run_save(root, run_name, output, journal, phase)
+   if phase == "bench-ss-refused":
+      # Creates its own Sweepstakes log (bench_ss_refused.py; issue 509).
+      from bench_ss_refused import run as run_ss_refused
+      return run_ss_refused(root, run_name, output, journal, phase)
+   if phase.startswith("bench-parkcheck-"):
+      # Creates its own POTA logs (bench_park_checks.py).
+      from bench_park_checks import run as run_park_checks
+      return run_park_checks(root, run_name, output, journal, phase)
    if phase.startswith("bench-special-"):
       # Special calls with a 127.0.0.1 mock cluster; launches itself (bench_specialcalls.py).
       from bench_specialcalls import run as run_special
