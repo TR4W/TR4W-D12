@@ -46,7 +46,7 @@ CPU keying on DTR or RTS can share the serial port that carries CAT, for example
 
 ![Main window with the CW indicator at the lower right reading CW: none](../assets/dec-2026/main-cw-indicator.png)
 
-Weight and Farnsworth changes made in Preferences take effect at once (5.1.20). The **CT Spacing** setting (**Preferences > CW Settings > Speed and characters**) gives the CPU keyer the shorter 6-dit word space that WinKeyer calls CT spacing. The standard 7-dit space stays the default.
+Weight and Farnsworth changes made in Preferences take effect when you save (5.1.20). The **CT Spacing** setting (**Preferences > CW Settings > Speed and characters**) gives the CPU keyer the shorter 6-dit word space that WinKeyer calls CT spacing. The standard 7-dit space stays the default.
 
 ![Preferences, CW Settings, with the CT spacing option highlighted](../assets/dec-2026/prefs-ct-spacing.png)
 

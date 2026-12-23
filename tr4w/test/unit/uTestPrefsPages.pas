@@ -25,6 +25,9 @@ type
       procedure Test_ASettingIsWrittenOnAChoiceOnly;
       procedure Test_TheN1MMListenerFollowsASave;
       procedure Test_ASaveRedrawsTheBandMap;
+      procedure Test_AnEditWaitsForSave;
+      procedure Test_NoControlReachesTheSettingsUnsaved;
+      procedure Test_ChoosingAProfileKeepsOtherEdits;
    public
       procedure RunAllTests; override;
    end;
@@ -32,6 +35,18 @@ type
 implementation
 
 uses
+   TypInfo,
+   Tree,                  (* CodeSpeed; first, so the units below win a shared name *)
+   LogWind,               (* CWEnabled *)
+   Log4D,
+   MainUnit,              (* logger *)
+   LogRadio,              (* Radio1 *)
+   uSettingsEffects,
+   uRadioConfigStore,
+   uKeyerConfigStore,
+   uUDPBroadcastConfig,
+   uTCIServer,
+   InterfaceBase,         (* PromptDialogFunction *)
    IdTCPClient,
    uN1MMLogListener,
    uSpots,                (* SpotsList *)
@@ -75,9 +90,11 @@ type
       FOldCalls: string;
       FOldContest: TContestHandle;
       FRedirected: boolean;
+      FOldPrompt: TPromptDialogFunction;
    public
       Form: TPrefsForm;
-      constructor Create(const aCalls: string = '');
+      (* aProfiles: the settings file already holds two station profiles. *)
+      constructor Create(const aCalls: string = ''; aProfiles: boolean = False);
       destructor Destroy; override;
       (* The tree's own way to a page; it raises OnChange from a timer. *)
       procedure ShowPage(aPage: TWinControl);
@@ -94,10 +111,62 @@ begin
    Inc(Count);
 end;
 
-constructor TPrefsBench.Create(const aCalls: string);
+var
+   (* What the message boxes of a Save said. A box with nobody to press OK would
+     hold the whole suite, so in this bench it is answered and written down. *)
+   GBoxes: string = '';
+   (* For the one setting still saved through the form's store (STEREO PIN HIGH):
+     its provider looks for the program's own Preferences, not this bench's. *)
+   GBenchStore: TRadioConfigStore = nil;
+
+function BenchStore: TObject;
+begin
+   Result := GBenchStore;
+end;
+
+function AnswerBox(const DialogCaption, DialogMessage: AnsiString; DialogType: longint;
+                   Buttons: PLongint; ButtonCount, DefaultIndex, EscapeResult: Longint;
+                   UseDefaultPos: boolean; X, Y: Longint): Longint;
+begin
+   GBoxes := GBoxes + UTF8Decode(DialogMessage) + ' | ';
+   Result := EscapeResult;
+end;
+
+(* A settings file with the profiles ONE and TWO, ONE active. *)
+procedure WriteTwoProfiles;
+var
+   store: TRadioConfigStore;
+   keyers: TKeyerConfigStore;
+   udp: TUDPBroadcastConfig;
+   prof: TStationProfile;
+   err: string;
+begin
+   store := TRadioConfigStore.Create;
+   keyers := TKeyerConfigStore.Create;
+   udp := TUDPBroadcastConfig.Create;
+   try
+      prof := TStationProfile.Create;
+      prof.Name := 'ONE';
+      store.AddProfile(prof, err);
+      prof := TStationProfile.Create;
+      prof.Name := 'TWO';
+      store.AddProfile(prof, err);
+      store.ActiveProfileName := 'ONE';
+      SaveConfig(TR4WConfigFileName, store, keyers, udp);
+   finally
+      udp.Free;
+      keyers.Free;
+      store.Free;
+   end;
+end;
+
+constructor TPrefsBench.Create(const aCalls: string; aProfiles: boolean);
 begin
    inherited Create;
    Application.Initialize;
+   FOldPrompt := PromptDialogFunction;
+   PromptDialogFunction := @AnswerBox;
+   GBoxes := '';
    FOldIni      := CharBufferText(TR4W_INI_FILENAME);
    FOldProvider := uSettingsLegacy.ActiveStoreProvider;
    FOldState    := Settings.My.State;
@@ -118,12 +187,20 @@ begin
    (* No contest is open: a Save asks no question about one. *)
    Contest := NoContest;
    Settings.BandMap.SpecialCalls.Text := aCalls;
+   if aProfiles then
+      begin
+      WriteTwoProfiles;
+      end;
    Form := TPrefsForm.Create(nil);
+   GBenchStore := TRadioConfigStore.Create;
+   uSettingsLegacy.ActiveStoreProvider := BenchStore;
 end;
 
 destructor TPrefsBench.Destroy;
 begin
    FreeAndNil(Form);
+   FreeAndNil(GBenchStore);
+   PromptDialogFunction := FOldPrompt;
    uSettingsLegacy.ActiveStoreProvider := FOldProvider;
    Contest := FOldContest;
    Settings.My.State := FOldState;
@@ -601,6 +678,412 @@ begin
    end;
 end;
 
+(* ------------------------------------------------------------ ISSUE 529 ---
+
+  "Why would we send anything until we save" (NY4I). Nothing in Preferences may
+  reach the running program before Save, and Cancel leaves it as it was. *)
+
+type
+   (* Every simple setting of the live object, and the logging switches kept
+     outside it, as text -- and the way back. *)
+   TLiveSnapshot = class
+   private
+      FValues: TStringList;
+      FLevel: TLogLevel;
+      FTelnet, FHamLib, FHamLibTrace, FHamLibAsync, FTCI: boolean;
+      procedure Read(aInto: TStringList);
+   public
+      constructor Create;
+      destructor Destroy; override;
+      (* '' when nothing has moved, else the settings that did. *)
+      function  Moved: string;
+      procedure Restore;
+   end;
+
+const
+   SIMPLE_KINDS = [tkBool, tkInteger, tkEnumeration, tkChar, tkWChar, tkUChar,
+                   tkFloat, tkString, tkLString, tkAString, tkUString, tkWString];
+
+procedure TLiveSnapshot.Read(aInto: TStringList);
+var
+   groups, props: PPropList;
+   g, p, groupCount, propCount: integer;
+   group: TObject;
+   text: string;
+begin
+   aInto.Clear;
+   groupCount := GetPropList(Settings.ClassInfo, groups);
+   try
+      for g := 0 to groupCount - 1 do
+         begin
+         if groups^[g]^.PropType^.Kind <> tkClass then
+            begin
+            Continue;
+            end;
+         group := GetObjectProp(Settings, groups^[g]);
+         if group = nil then
+            begin
+            Continue;
+            end;
+         propCount := GetPropList(group.ClassInfo, props);
+         try
+            for p := 0 to propCount - 1 do
+               begin
+               if not (props^[p]^.PropType^.Kind in SIMPLE_KINDS) then
+                  begin
+                  Continue;
+                  end;
+               case props^[p]^.PropType^.Kind of
+                  tkFloat:
+                     begin
+                     text := FloatToStr(GetFloatProp(group, props^[p]));
+                     end;
+                  tkString, tkLString, tkAString, tkUString, tkWString:
+                     begin
+                     text := GetUnicodeStrProp(group, props^[p]);
+                     end;
+                  else
+                     begin
+                     text := IntToStr(GetOrdProp(group, props^[p]));
+                     end;
+               end;
+               aInto.Add(UTF8Encode(string(groups^[g]^.Name) + '.' +
+                                    string(props^[p]^.Name) + '=' + text));
+               end;
+         finally
+            FreeMem(props);
+         end;
+         end;
+   finally
+      FreeMem(groups);
+   end;
+   aInto.Add(AnsiString('telnet debug=' + BoolToStr(TR4W_TELNET_DEBUG, True)));
+   aInto.Add(AnsiString('HamLib debug=' + BoolToStr(TR4W_HAMLIB_DEBUG, True)));
+   aInto.Add(AnsiString('TCI debug=' + BoolToStr(TR4W_TCI_DEBUG, True)));
+end;
+
+constructor TLiveSnapshot.Create;
+begin
+   inherited Create;
+   FValues := TStringList.Create;
+   Read(FValues);
+   FLevel := logger.Level;
+   FTelnet := TR4W_TELNET_DEBUG;
+   FHamLib := TR4W_HAMLIB_DEBUG;
+   FHamLibTrace := TR4W_HAMLIB_TRACE;
+   FHamLibAsync := TR4W_HAMLIB_ASYNC_ONLY;
+   FTCI := TR4W_TCI_DEBUG;
+end;
+
+destructor TLiveSnapshot.Destroy;
+begin
+   FValues.Free;
+   inherited Destroy;
+end;
+
+function TLiveSnapshot.Moved: string;
+var
+   now: TStringList;
+   i: integer;
+begin
+   Result := '';
+   now := TStringList.Create;
+   try
+      Read(now);
+      for i := 0 to FValues.Count - 1 do
+         begin
+         if now[i] <> FValues[i] then
+            begin
+            Result := Result + UTF8Decode(FValues[i]) + ' -> ' + UTF8Decode(now[i]) + '; ';
+            end;
+         end;
+   finally
+      now.Free;
+   end;
+end;
+
+procedure TLiveSnapshot.Restore;
+var
+   groups, props: PPropList;
+   g, p, i, groupCount, propCount: integer;
+   group: TObject;
+   text: string;
+begin
+   i := 0;
+   groupCount := GetPropList(Settings.ClassInfo, groups);
+   try
+      for g := 0 to groupCount - 1 do
+         begin
+         if groups^[g]^.PropType^.Kind <> tkClass then
+            begin
+            Continue;
+            end;
+         group := GetObjectProp(Settings, groups^[g]);
+         if group = nil then
+            begin
+            Continue;
+            end;
+         propCount := GetPropList(group.ClassInfo, props);
+         try
+            for p := 0 to propCount - 1 do
+               begin
+               if not (props^[p]^.PropType^.Kind in SIMPLE_KINDS) then
+                  begin
+                  Continue;
+                  end;
+               text := UTF8Decode(FValues.ValueFromIndex[i]);
+               Inc(i);
+               if props^[p]^.SetProc = nil then
+                  begin
+                  Continue;
+                  end;
+               case props^[p]^.PropType^.Kind of
+                  tkFloat:
+                     begin
+                     SetFloatProp(group, props^[p], StrToFloat(text));
+                     end;
+                  tkString, tkLString, tkAString, tkUString, tkWString:
+                     begin
+                     if GetUnicodeStrProp(group, props^[p]) <> text then
+                        begin
+                        SetUnicodeStrProp(group, props^[p], text);
+                        end;
+                     end;
+                  else
+                     begin
+                     SetOrdProp(group, props^[p], StrToInt(text));
+                     end;
+               end;
+               end;
+         finally
+            FreeMem(props);
+         end;
+         end;
+   finally
+      FreeMem(groups);
+   end;
+   logger.Level := FLevel;
+   TR4W_TELNET_DEBUG := FTelnet;
+   TR4W_HAMLIB_DEBUG := FHamLib;
+   TR4W_HAMLIB_TRACE := FHamLibTrace;
+   TR4W_HAMLIB_ASYNC_ONLY := FHamLibAsync;
+   TR4W_TCI_DEBUG := FTCI;
+end;
+
+(* A tick in Station Profile, which is what carries the other pages' edits
+  along: it runs CaptureProfileFields. *)
+procedure TouchTheProfile(aForm: TPrefsForm);
+begin
+   aForm.chkSO2R.Checked := not aForm.chkSO2R.Checked;
+end;
+
+procedure TPrefsPagesTests.Test_AnEditWaitsForSave;
+var
+   bench: TPrefsBench;
+   live: TLiveSnapshot;
+   speed: TEdit;
+   oldChanged: TSettingChanged;
+   oldSpeed: integer;
+   oldSync, oldEnabled: boolean;
+   shown: string;
+
+   (* One edit on every page that is saved by a routine of its own, and a bound
+     number and check box. *)
+   procedure EditEveryPage;
+   begin
+      speed.Text := '3';
+      speed.Text := '35';
+      bench.Form.chkCWEnable.Checked      := not bench.Form.chkCWEnable.Checked;
+      bench.Form.edtMyName.Text           := 'NEWNAME';
+      bench.Form.chkWSJTXEnabled.Checked  := not bench.Form.chkWSJTXEnabled.Checked;
+      bench.Form.chkYCCCSO2R.Checked      := not bench.Form.chkYCCCSO2R.Checked;
+      bench.Form.chkBandMapDupes.Checked  := not bench.Form.chkBandMapDupes.Checked;
+      bench.Form.edtNetAddress.Text       := '192.0.2.7';
+      bench.Form.chkTelnetDebug.Checked   := not bench.Form.chkTelnetDebug.Checked;
+   end;
+
+begin
+   BeginTest('Test_AnEditWaitsForSave');
+   live := TLiveSnapshot.Create;
+   oldChanged := Settings.OnChanged;
+   oldSpeed := CodeSpeed;
+   oldEnabled := CWEnabled;
+   oldSync := Radio1.CWSpeedSync;
+   bench := nil;
+   try
+      Radio1.CWSpeedSync := False;
+      Settings.Cw.CodeSpeed := 22;
+      Settings.My.Name := 'OLDNAME';
+      live.Free;
+      live := TLiveSnapshot.Create;
+      (* The effects as in the running program: a changed CODE SPEED is what the
+        keyer sends at. *)
+      InstallSettingsEffects;
+      bench := TPrefsBench.Create;
+      speed := bench.Find('gen_cw_ctrlj_codeSpeed', bench.Form) as TEdit;
+      CheckTrue(speed <> nil, 'CODE SPEED has its box');
+      shown := string(speed.Text);
+      CheckEquals('22', shown, 'showing the setting');
+
+      speed.Text := '3';
+      speed.Text := '35';
+      CheckEquals('', live.Moved, 'typed: no setting moved');
+      CheckEquals(22, CodeSpeed, 'and the keyer still sends at 22');
+
+      EditEveryPage;
+      CheckEquals('', live.Moved, 'every page edited: no setting moved');
+      TouchTheProfile(bench.Form);
+      CheckEquals('', live.Moved, 'then a tick in Station Profile: still none');
+      CheckEquals(22, CodeSpeed, 'and the keyer still sends at 22');
+
+      bench.Form.DiscardChanges;
+      CheckEquals('', live.Moved, 'canceled: every setting is as it was');
+      speed := bench.Find('gen_cw_ctrlj_codeSpeed', bench.Form) as TEdit;
+      CheckEquals('22', string(speed.Text), 'the box shows the old speed again');
+      CheckEquals('OLDNAME', string(bench.Form.edtMyName.Text), 'and the old name');
+      CheckFalse(bench.Form.HasEdits, 'with nothing to save');
+
+      EditEveryPage;
+      TouchTheProfile(bench.Form);
+      bench.Form.btnApply.Click;
+      CheckEquals(35, Settings.Cw.CodeSpeed, 'saved: the speed');
+      CheckEquals(35, CodeSpeed, 'and the keyer sends at it');
+      CheckEquals('NEWNAME', Settings.My.Name, 'the Station page');
+      CheckEquals('192.0.2.7', Settings.Server.Address, 'the Network page');
+      CheckTrue(Pos('Wsjtx.Enabled', live.Moved) > 0, 'the WSJT-X page');
+      CheckTrue(Pos('BandMap.DupeDisplay', live.Moved) > 0, 'the band map page');
+      CheckTrue(Pos('telnet debug', live.Moved) > 0, 'the Logging page');
+      CheckTrue(Pos('Cw.Enable', live.Moved) > 0, 'and a check box');
+      CheckFalse(bench.Form.HasEdits, 'with nothing left to save');
+   finally
+      InstallTokenEffects;
+      Settings.OnChanged := oldChanged;
+      bench.Free;
+      live.Restore;
+      live.Free;
+      CodeSpeed := oldSpeed;
+      CWEnabled := oldEnabled;
+      Radio1.CWSpeedSync := oldSync;
+   end;
+end;
+
+(* THE GUARD: every control of every page, whatever is added later. *)
+procedure TPrefsPagesTests.Test_NoControlReachesTheSettingsUnsaved;
+var
+   bench: TPrefsBench;
+   live: TLiveSnapshot;
+   edited: integer;
+
+   function IsStationText(aEdit: TEdit): boolean;
+   begin
+      (* Tested by name above: a wrong callsign asks a question. *)
+      Result := (Copy(string(aEdit.Name), 1, 5) = 'edtMy') or (aEdit = bench.Form.edtMainCallsign);
+   end;
+
+   procedure EditAll(aRoot: TWinControl; aOnlyBoxes: boolean);
+   var
+      i: integer;
+      c: TControl;
+      box: TSearchBox;
+   begin
+      for i := 0 to aRoot.ControlCount - 1 do
+         begin
+         c := aRoot.Controls[i];
+         if c is TCheckBox then
+            begin
+            TCheckBox(c).Checked := not TCheckBox(c).Checked;
+            if Assigned(TCheckBox(c).OnChange) then
+               begin
+               TCheckBox(c).OnChange(c);
+               end;
+            Inc(edited);
+            end
+         else if aOnlyBoxes then
+            begin
+            end
+         else if (c is TSearchBox) and (TSearchBox(c).Items.Count > 1) and
+                 (not TSearchBox(c).FreeText) then
+            begin
+            box := TSearchBox(c);
+            box.ItemIndex := (box.ItemIndex + 1) mod box.Items.Count;
+            if Assigned(box.OnChange) then
+               begin
+               box.OnChange(box);
+               end;
+            Inc(edited);
+            end
+         else if (c is TEdit) and (c <> bench.Form.edtSearch) and
+                 (not TEdit(c).ReadOnly) and (not IsStationText(TEdit(c))) then
+            begin
+            if TEdit(c).Text = '1' then
+               begin
+               TEdit(c).Text := '2';
+               end
+            else
+               begin
+               TEdit(c).Text := '1';
+               end;
+            Inc(edited);
+            end;
+         if c is TWinControl then
+            begin
+            EditAll(TWinControl(c), aOnlyBoxes);
+            end;
+         end;
+   end;
+
+begin
+   BeginTest('Test_NoControlReachesTheSettingsUnsaved');
+   live := TLiveSnapshot.Create;
+   bench := TPrefsBench.Create;
+   try
+      edited := 0;
+      EditAll(bench.Form, False);
+      TouchTheProfile(bench.Form);
+      CheckTrue(edited > 200, 'the controls were edited: ' + IntToStr(edited));
+      CheckEquals('', live.Moved, 'every control edited, not saved: no live setting moved');
+
+      bench.Form.DiscardChanges;
+      CheckEquals('', live.Moved, 'nor when it is canceled');
+
+      edited := 0;
+      EditAll(bench.Form, True);
+      bench.Form.btnApply.Click;
+      CheckEquals('', GBoxes, 'and nothing is complained of');
+      CheckTrue(live.Moved <> '', 'saved: they moved');
+      CheckTrue(Pos('Cw.Enable', live.Moved) > 0, 'CW ENABLE among them');
+   finally
+      bench.Free;
+      live.Restore;
+      live.Free;
+   end;
+end;
+
+(* A PROFILE IS ONE PAGE. Choosing another one reloaded all of them, and with
+  them went whatever had been typed elsewhere. *)
+procedure TPrefsPagesTests.Test_ChoosingAProfileKeepsOtherEdits;
+var
+   bench: TPrefsBench;
+   speed: TEdit;
+begin
+   BeginTest('Test_ChoosingAProfileKeepsOtherEdits');
+   bench := TPrefsBench.Create('', True);
+   try
+      CheckEquals(2, bench.Form.cbxProfile.Items.Count, 'two profiles');
+      speed := bench.Find('gen_cw_ctrlj_codeSpeed', bench.Form) as TEdit;
+      speed.Text := '41';
+      bench.Form.edtNetAddress.Text := '192.0.2.8';
+      bench.Form.cbxProfile.ItemIndex := 1 - bench.Form.cbxProfile.ItemIndex;
+      bench.Form.cbxProfile.OnChange(bench.Form.cbxProfile);
+      speed := bench.Find('gen_cw_ctrlj_codeSpeed', bench.Form) as TEdit;
+      CheckEquals('41', string(speed.Text), 'the speed typed is still there');
+      CheckEquals('192.0.2.8', string(bench.Form.edtNetAddress.Text), 'and the address');
+      CheckTrue(bench.Form.HasEdits, 'waiting for Save');
+   finally
+      bench.Free;
+   end;
+end;
+
 procedure TPrefsPagesTests.RunAllTests;
 begin
    Test_AStateIsSavedWhateverTheParks;
@@ -611,6 +1094,9 @@ begin
    Test_ASettingIsWrittenOnAChoiceOnly;
    Test_TheN1MMListenerFollowsASave;
    Test_ASaveRedrawsTheBandMap;
+   Test_AnEditWaitsForSave;
+   Test_NoControlReachesTheSettingsUnsaved;
+   Test_ChoosingAProfileKeepsOtherEdits;
 end;
 
 end.

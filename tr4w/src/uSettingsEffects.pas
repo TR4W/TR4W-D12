@@ -249,9 +249,9 @@ const
 
    (* THE WSJT-X SERVER HAS NO ARM HERE (issue 487). Three stood here and none
      ever ran: the group's setters raise nothing. They must not start to --
-     Preferences writes a setting at every keystroke, and each step of a typed
-     port would open a socket. Preferences and the setup wizard call
-     TWSJTXServer.ApplySettings once, when they save. *)
+     a Save writes on/off, port and group one after another, and each would open a
+     socket. Preferences and the setup wizard call TWSJTXServer.ApplySettings
+     once, when they save. *)
 
    (* NOR HAS THE N1MM LOG LISTENER, for the same reason (issue 528): Preferences
      calls N1MMLogListenerApply when it saves. *)

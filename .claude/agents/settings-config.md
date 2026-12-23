@@ -731,8 +731,7 @@ WIDTH rows, the row loop).
   (`TSettingBinding.Save`, `TPrefsForm.ApplyIfChanged` ->
   `uCFG.NoteSharedPreferenceChange`, keeping the live value of the first note),
   and `TPrefsForm.SaveStore` calls `uCFG.ShareNotedPreferenceChanges`, which sends
-  each LIVE value that differs -- once per save, not per keystroke (Preferences
-  applies on every keystroke). A kept-station-value edit does not change the live
+  each LIVE value that differs -- once per save. A kept-station-value edit does not change the live
   value, so it sends nothing. `TModelSetting.TrySetText` and `ApplyAndStoreCommand`
   still send nothing, because a PEER's value comes through `ApplyAndStoreCommand`
   too; `ApplyPeerCommand` FORGETS a pending note (never echoed). No re-send on
@@ -1066,7 +1065,7 @@ setup wizard. A 64-bit process gets no VirtualStore, so every write was refused.
   (False on refusal); `uTR4WConfigFile.WriteConfigDocument` goes through
   `uFileText.TryWriteAllTextUTF8` (catches `EStreamError`/`EInOutError` only), logs an Error every time
   and calls the `SetConfigWriteNotice` hook until one call answers True (it SHOWED the notice -- headless
-  or off the main thread it answers False), then not again that run (Preferences saves per keystroke).
+  or off the main thread it answers False), then not again that run (a Preferences Save writes the file several times).
   The old file is untouched. `tr4wconvert` turns it into `FAILED:` + exit 1 via `LastConfigWriteFailure`.
   **A caller that claims success or acts after the save must check the boolean** -- the old exception
   aborted it for free: Preferences' `SaveStore` (its `except` no longer sees a refusal), the setup
@@ -1101,6 +1100,34 @@ does not know. `uMacAppearance` applies it (see `lcl-ui`).
   `uSettingsEffects` calls `MainUnit.ApplyMinitourSetting`. Pinned in
   `uTestMinitourDuration`.
 
+## Nothing in Preferences takes effect before Save (issue 529, NY4I, 2026-12-23)
+
+*"Why would we send anything until we save."* **`TPrefsForm.ApplyNow` is the only
+writer of the running program**, in this order: every check that can refuse
+(Station fields, special call, cluster name, `StoreReadyToSave`), then
+`ApplyEditedPages` (the hand-wired pages; the Station page first, and a "no" to
+its callsign question stops the Save), then `SaveStore` (bindings, the notes to
+the other positions, the file, the once-per-Save calls).
+
+- **`CaptureProfileFields` writes the form's own `FStore` and nothing else.** It
+  runs on a change on the Station Profile page (nine controls) and at Save.
+  **THIS FILE SAID IT RAN AT EVERY KEYSTROKE; IT DID NOT.** Typing only marked
+  the window as changed. But a tick on the Station Profile page wrote EVERY
+  page's edits into the running program, half-typed or not, some of them into
+  the file too, and Cancel did not take them back.
+- **A new hand-wired page: its load goes in `RefreshSettingPages`, its save in
+  `ApplyEditedPages`**, never in a control's `OnChange`. A control that grays or
+  shows another reads the CONTROL, not the setting.
+- **`RefreshSettingPages` throws away unsaved edits**, so only opening, Cancel and
+  Activate call it. After a change to a radio, keyer or profile call
+  `RefreshLibraries`: choosing another profile used to reload every page.
+- `uTestPrefsPages.Test_NoControlReachesTheSettingsUnsaved` edits every control on
+  every page and compares the whole live settings object.
+- **Immediate on purpose, each behind its own button:** Add and Remove of a
+  special call (the list is shared with a right-click on a spot), the band plan
+  editor and This contest's values (own windows with their own OK), and grid
+  column widths (a view, not a setting).
+
 ## A saved change reaches live state by ONE of three routes (issue 487, 2026-12-23)
 
 - **The setter raises it and `uSettingsEffects` has an arm** -- right for a value
@@ -1115,8 +1142,8 @@ does not know. `uMacAppearance` applies it (see `lcl-ui`).
   `StartupUILanguage`, `StartupMacAppearance`, and `StartupAlertColor` for New
   Contest's refusal box (`uSettingsEffects.ApplyAlertColorToken`).
 - **An `ApplySettings` called once by `TPrefsForm.SaveStore`** -- for anything
-  that opens a socket or a port, because Preferences applies hand-wired and
-  bound controls at every KEYSTROKE (`CaptureProfileFields`). WSJT-X, the
+  that opens a socket or a port, because a Save writes the settings of a group
+  one after another and the server should open once, with all of them. WSJT-X, the
   N1MM listener, UDP broadcast, rotators, external loggers and the TCI server are here.
 - **Read `Settings` at the point of use**, with no copy at all.
 

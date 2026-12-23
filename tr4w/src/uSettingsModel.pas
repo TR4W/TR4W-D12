@@ -531,10 +531,10 @@ type
      because a hook index is an integer typed by hand into a table and a wrong
      one compiles.
 
-     NONE OF THEM RAISES A CHANGE, ON PURPOSE (issue 487). Preferences writes a
-     setting at every keystroke, so a port with a raising setter would open 2,
-     22 and 224 on the way to 2240. The server reads the whole group once per
-     Save instead: TWSJTXServer.ApplySettings, and TN1MMLogListener's for the
+     NONE OF THEM RAISES A CHANGE, ON PURPOSE (issue 487). A Save writes them one
+     after another, and with raising setters the server would open on the old
+     port and then again on the new one. It reads the whole group once per Save
+     instead: TWSJTXServer.ApplySettings, and TN1MMLogListener's for the
      listener's two (issue 528).
    *)
    TWsjtxSettings = class(TSettingsGroup)

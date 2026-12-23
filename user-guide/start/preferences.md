@@ -6,7 +6,7 @@ The old **More settings** placeholder has been removed. Settings now belong to t
 
 ## Save changes
 
-**Save** writes changes and keeps Preferences open. **Save and close** writes them and closes the window. **Cancel** discards pending changes. Check each setting's help and restart notice: some changes apply immediately; others need a restart.
+**Save** writes changes and keeps Preferences open. **Save and close** writes them and closes the window. **Cancel** discards pending changes. Nothing you change takes effect until you save, and after **Cancel** everything is as it was. The exceptions have a button of their own: **Add** and **Remove** in the special calls list, and the band plan editor. Check each setting's help and restart notice: most changes apply when you save; some need a restart.
 
 For [external loggers](../station/external-loggers.md), saving applies enable/disable and ordering immediately. New logger definitions and changed connections need a restart. For radios, **FREQUENCY POLL RATE** is now in that radio's **Advanced** settings, so configure each radio separately.
 

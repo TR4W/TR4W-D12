@@ -219,10 +219,8 @@ procedure ShareWithPeers(const aCommand, aValue: string);
   the concept of sending settings to the network." D7 did it with a "Send to
   network" button in its options dialog; this does it on the explicit save.
 
-  WHY NOTED, NOT SENT AS IT IS SET. Preferences applies a value on every
-  keystroke (TPrefsForm.CaptureProfileFields), so sending there would hand
-  the peers "5" on the way to "50", and say the 255-byte notice once per
-  character. So the Preferences doors (a bound control's save, and
+  WHY NOTED, NOT SENT AS IT IS SET. A setting may be written more than once in
+  one Save, and one that is refused is not sent at all. So the Preferences doors (a bound control's save, and
   TPrefsForm.ApplyIfChanged for a hand-wired one) NOTE a shared command just
   BEFORE they apply it, and TPrefsForm.SaveStore sends what was noted.
 
@@ -999,7 +997,7 @@ begin
       begin
       gNotedSharedChanges := TStringList.Create;
       end;
-   (* THE FIRST NOTE'S VALUE IS THE ONE COMPARED: a later keystroke must not
+   (* THE FIRST NOTE'S VALUE IS THE ONE COMPARED: a later note must not
      move the baseline, or "50" typed over "5" would compare against "5". *)
    (* THE LIST HOLDS UTF-8, as a TStringList does: a value with a letter outside
      the ANSI page (a contest title) must survive the round trip. *)

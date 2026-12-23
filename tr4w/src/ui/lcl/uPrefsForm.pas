@@ -1194,13 +1194,22 @@ type
       procedure RenameKeyerInProfiles(const aOldName, aNewName: string);
       function ProfilesUsingKeyer(const aName: string): string;
       procedure RefreshProfileCombo;
+      (* The Station Profile page, from the profile chosen. *)
       procedure RefreshProfileFields;
+      (* Every other page, from the running program and the store. What has been
+        typed on them and not saved is gone, so only opening, Cancel and a
+        profile just activated do this. *)
+      procedure RefreshSettingPages;
+      (* The lists of radios, keyers, profiles and destinations, and the
+        Station Profile page: after one of them was edited. *)
+      procedure RefreshLibraries;
       procedure RefreshAll;
       function CurrentProfile: TStationProfile;
       function SelectedRadio: TRadioDefinition;
       // Logging panel <-> store.  Separate from LoadStore/SaveStore only for
       // readability; they are called from exactly there.
       procedure LoadLoggingPanel;
+      (* Into the form's own store only. *)
       procedure SaveLoggingPanel;
       procedure LoadTCIPanel;
       procedure SaveTCIPanel;
@@ -1496,6 +1505,11 @@ type
       procedure FillCWOutputCombo(const aCombo: TSearchBox;
                                   const aSelected, aRadioId: string);
       procedure CaptureProfileFields;
+      (* The libraries are fit to be saved; else why not. Writes nothing. *)
+      function  StoreReadyToSave(out aError: string): boolean;
+      (* THE HAND-WIRED PAGES INTO THE RUNNING PROGRAM, on Save and at no other
+        time (issue 529). False when the Station page was not accepted. *)
+      function  ApplyEditedPages: boolean;
 
       // WHERE THE WORK LIVES.  Each is called by more than one control's
       // handler -- Edit and a double-click, slot 1 and slot 2 -- so it takes
@@ -1512,7 +1526,6 @@ type
       procedure UDPEditorDone(const aAccepted: boolean);
       procedure CaptureUDPFields;
 
-      procedure DiscardChanges;
       procedure EditorDone(const aAccepted: boolean);
       function ApplyNow(const aActivate: boolean): boolean;
       (* ApplyNow(False), shaped for MayCloseWithChanges. *)
@@ -1535,6 +1548,9 @@ type
    public
       (* A setting on some page was changed and not saved. *)
       property HasEdits: boolean read FDirty;
+      (* What Cancel, Escape and the X do once the operator has said no to
+        saving. Public for the tests. *)
+      procedure DiscardChanges;
       constructor Create(AOwner: TComponent); override;
       destructor Destroy; override;
       procedure AfterConstruction; override;
@@ -3022,13 +3038,10 @@ begin
                      aCause]);
 end;
 
-function TPrefsForm.SaveStore(out aError: string): boolean;
-var
-   tciPort: integer;
-   clashRadio: string;
-   bindErrors: string;
+(* ASKED BEFORE ANYTHING IS WRITTEN, so a library that cannot be saved leaves the
+  running program as it was. *)
+function TPrefsForm.StoreReadyToSave(out aError: string): boolean;
 begin
-   FLoggersNotApplied := 0;
    Result := FStore.Validate(aError);
    if not Result then
       begin
@@ -3039,21 +3052,61 @@ begin
       begin
       Exit;
       end;
+   // The UDP settings are validated on the SAME footing as the radio library:
+   // a duplicated endpoint or a row carrying nothing is refused here rather
+   // than discovered as silence on the wire.
+   Result := FUDPConfig.Validate(aError);
+end;
+
+function TPrefsForm.ApplyEditedPages: boolean;
+begin
+   (* FIRST, and it can say no: a callsign that looks wrong is asked about, and
+     then nothing else is written either. *)
+   Result := SaveStationPanel;
+   if not Result then
+      begin
+      Exit;
+      end;
+   SaveExternalSoftwarePanels;
+   SaveHardwarePanel;
+   SaveClusterPanels;
+   SaveRemainingPanels;
+   (* The log level and the traces, which SaveLoggingPanel put in the store. *)
+   ApplyLoggingSettings(FStore);
+end;
+
+function TPrefsForm.SaveStore(out aError: string): boolean;
+var
+   tciPort: integer;
+   clashRadio: string;
+   bindErrors: string;
+   allTaken: boolean;
+begin
+   aError := '';
+   Result := True;
+   FLoggersNotApplied := 0;
 
    // REPORTED HERE, once, and all of them together: a panel of thirty settings
    // that showed one problem per visit would take thirty visits to correct.
-   // The accepted values were already applied as they were typed.
    if FBindings <> nil then
       begin
-      if not FBindings.SaveAll(bindErrors) then
+      allTaken := FBindings.SaveAll(bindErrors);
+
+      (* AND TELL THE OTHER POSITIONS what changed among the shared settings
+        (issue 315), once per Save: the bound ones just now, the hand-wired ones
+        in ApplyEditedPages. Before a refusal is reported, because what was
+        accepted is in force here whatever follows. *)
+      ShareNotedPreferenceChanges;
+
+      if not allTaken then
          begin
          ShowMessage(TC_THESEENTRIESWEREACCEPTEDBEENSAVED
                      + sLineBreak + sLineBreak + bindErrors);
          (* THE DIALOG STAYS OPEN (NY4I, 2026-12-17). It used to carry on, return
            True and let OK close Preferences over the entry it had just
            refused: a blank Weight was reported, the window vanished, and
-           there was no chance to correct it. The accepted values are live
-           already; the next OK or Apply saves everything, this entry with it.
+           there was no chance to correct it. The accepted values are in force;
+           the next OK or Apply saves everything, this entry with it.
            aError stays '' because the box above has said it, and the callers
            show a non-empty aError. *)
          aError := '';
@@ -3073,21 +3126,6 @@ begin
      map's decay time and cell sizes show at the same redraw. *)
    TelnetConsoleRepaint;
    SpotsList.RequestRepaint;
-
-   (* AND TELL THE OTHER POSITIONS what changed among the shared settings
-     (issue 315) -- HERE, once per explicit save, because the values were
-     applied as they were typed and are live now whatever follows. The
-     hand-wired panels were captured by ApplyNow before this was called. *)
-   ShareNotedPreferenceChanges;
-
-   // The UDP settings are validated on the SAME footing as the radio library,
-   // and before anything is written: a duplicated endpoint or a row carrying
-   // nothing is refused here rather than discovered as silence on the wire.
-   Result := FUDPConfig.Validate(aError);
-   if not Result then
-      begin
-      Exit;
-      end;
 
    try
       // BEFORE the write, and this is THE save path.  The colour rows are not
@@ -3137,9 +3175,9 @@ begin
       UDPBroadcaster.Configure(FUDPConfig);
 
       (* The WSJT-X server, on the same footing (issue 487). HERE and not from
-        the settings' own setters: they are written at every keystroke, and a
-        half-typed port must not be opened. A port that cannot be opened is
-        said on the main window's status line. *)
+        the settings' own setters: on or off, port and group are written one
+        after another, and the server should open once, with all of them. A port
+        that cannot be opened is said on the main window's status line. *)
       if wsjtx <> nil then
          begin
          wsjtx.ApplySettings;
@@ -3680,7 +3718,7 @@ begin
       end;
 
    Dirty := True;
-   RefreshAll;
+   RefreshLibraries;
 end;
 
 procedure TPrefsForm.btnDuplicateKeyerClick(Sender: TObject);
@@ -3695,7 +3733,7 @@ begin
 
    FKeyerStore.DuplicateKeyer(source);
    Dirty := True;
-   RefreshAll;
+   RefreshLibraries;
 end;
 
 procedure TPrefsForm.btnRemoveKeyerClick(Sender: TObject);
@@ -3727,7 +3765,7 @@ begin
 
    FKeyerStore.RemoveKeyer(target.Name);
    Dirty := True;
-   RefreshAll;
+   RefreshLibraries;
 end;
 
 procedure TPrefsForm.lstKeyersDblClick(Sender: TObject);
@@ -3856,6 +3894,24 @@ begin
          chkAutoConnect.Enabled := True;
          end;
 
+      if FStore.ActiveProfileName <> '' then
+         begin
+         lblActive.Caption := TC_PREFS_ACTIVELABEL + FStore.ActiveProfileName;
+         end
+      else
+         begin
+         lblActive.Caption := TC_PREFS_ACTIVELABEL + TC_PREFS_NONE;
+         end;
+   finally
+      EndLoading;
+   end;
+end;
+
+procedure TPrefsForm.RefreshSettingPages;
+begin
+   (* Filling a box is not editing it. *)
+   BeginLoading;
+   try
       // RESTARTED HERE.  FTiming is a field, so between one refresh and the next
       // it keeps running -- and the first phase logged afterwards then reports
       // however long the operator sat looking at the window.  It read a
@@ -3873,7 +3929,6 @@ begin
          end;
       FLoaded.Clear;
 
-      LogPhase(FTiming, '  profile combos');
       LoadStationPanel;
       LogPhase(FTiming, '  Station');
       LoadExternalSoftwarePanels;
@@ -3899,21 +3954,12 @@ begin
       LoadTCIPanel;
       LoadLoggingPanel;
       LogPhase(FTiming, '  TCI + Logging');
-
-      if FStore.ActiveProfileName <> '' then
-         begin
-         lblActive.Caption := TC_PREFS_ACTIVELABEL + FStore.ActiveProfileName;
-         end
-      else
-         begin
-         lblActive.Caption := TC_PREFS_ACTIVELABEL + TC_PREFS_NONE;
-         end;
    finally
       EndLoading;
    end;
 end;
 
-procedure TPrefsForm.RefreshAll;
+procedure TPrefsForm.RefreshLibraries;
 begin
    { THE WHOLE SEQUENCE IS A REFILL, so nothing in it may be mistaken for the
      operator editing something.
@@ -3944,6 +3990,12 @@ begin
    finally
       EndLoading;
    end;
+end;
+
+procedure TPrefsForm.RefreshAll;
+begin
+   RefreshLibraries;
+   RefreshSettingPages;
 end;
 
 // "Save" is the only button whose effect is invisible: nothing on screen moves
@@ -4105,34 +4157,24 @@ begin
       end;
 end;
 
+(* THE STATION PROFILE, TCI AND LOGGING CONTROLS INTO THIS FORM'S OWN STORE, and
+  nothing else (issue 529, NY4I: "Why would we send anything until we save").
+
+  It used to write every page's settings into the running program as well. It
+  runs when a control on the Station Profile page changes, so a tick there put
+  into force whatever had been typed anywhere else, half-typed or not, and Cancel
+  did not take it back. The running program is written by ApplyNow alone. *)
 procedure TPrefsForm.CaptureProfileFields;
 var
    prof: TStationProfile;
-   ignoredErrors: string;
 begin
    if Loading then
       begin
       Exit;
       end;
 
-   SaveStationPanel;
-   SaveExternalSoftwarePanels;
-   SaveHardwarePanel;
-   SaveClusterPanels;
-   SaveRemainingPanels;
-
-   // QUIETLY here.  This runs on every change -- every keystroke in an edit --
-   // so a refusal is expected mid-typing: "5" on the way to "50" is genuinely
-   // out of range for a moment.  Reporting it here would pop a dialog while the
-   // operator is still typing.  The accepted values apply as they are typed;
-   // the refusals are reported ONCE, on the explicit save, in SaveStore.
-   if FBindings <> nil then
-      begin
-      FBindings.SaveAll(ignoredErrors);
-      end;
    SaveTCIPanel;
    SaveLoggingPanel;
-
 
    prof := CurrentProfile;
    if prof = nil then
@@ -7528,7 +7570,7 @@ begin
    if copy <> nil then
       begin
       Dirty := True;
-      RefreshAll;
+      RefreshLibraries;
       end
    else
       begin
@@ -7565,7 +7607,7 @@ begin
    if FStore.DeleteRadio(radio.Name, err) then
       begin
       Dirty := True;
-      RefreshAll;
+      RefreshLibraries;
       end
    else
       begin
@@ -7616,7 +7658,7 @@ begin
       end;
 
    Dirty := True;
-   RefreshAll;
+   RefreshLibraries;
 end;
 
 procedure TPrefsForm.btnNewProfileClick(Sender: TObject);
@@ -7712,7 +7754,7 @@ begin
    if FStore.DeleteProfile(prof.Name, err) then
       begin
       Dirty := True;
-      RefreshAll;
+      RefreshLibraries;
       end
    else
       begin
@@ -10511,9 +10553,8 @@ begin
 
      TelnetRefreshClusterList rebuilds the list by RE-READING the store FROM
      DISK (uTelnet.AddDefinedClustersToHostList opens RadioStoreFileName), and
-     this routine runs from CaptureProfileFields -- on every change, keystroke
-     included, and always BEFORE SaveStore writes that file. So the rebuild saw
-     the library as it was before the edit, every time.
+     this routine always runs BEFORE SaveStore writes that file. So the rebuild
+     saw the library as it was before the edit, every time.
 
      What an operator saw: adding their first cluster left the window's red
      "no DX clusters are defined yet" prompt on screen, because the count that
@@ -11306,9 +11347,8 @@ begin
 
    (* NOTHING ON THE PAGE IS WRITTEN WHILE ANY FIELD IS WRONG -- every field,
      touched or not (see the block above StationFieldExit). Said on the line
-     under the fields, no dialog. This runs from CaptureProfileFields on any
-     change elsewhere in Preferences too, which is why it never moves focus;
-     the explicit save's gate (StationPageReadyToSave) does. *)
+     under the fields, no dialog; the save's gate (StationPageReadyToSave) has
+     asked already and moves the focus. *)
    fields := StationFields;
    first := CheckAllStationFields(fields);
    if first >= 0 then
@@ -11605,10 +11645,10 @@ var
    inForce: string;
 begin
    (* AN OPINION IS RECORDED ONLY WHEN THE OPERATOR EXPRESSES ONE. This runs
-     on every change anywhere in Preferences, so writing the combo into the
-     store unconditionally would turn "no opinion" into an explicit level the
-     first time anything else was edited -- pinning today's default in the
-     file for good. Once the store holds a level it follows the combo. *)
+     whatever was edited, so writing the combo into the store unconditionally
+     would turn "no opinion" into an explicit level the first time anything else
+     was edited -- pinning today's default in the file for good. Once the store
+     holds a level it follows the combo. *)
    if cbxLogLevel.ItemIndex >= 0 then
       begin
       chosen := cbxLogLevel.Items[cbxLogLevel.ItemIndex];
@@ -11626,15 +11666,8 @@ begin
    FStore.HamLibTrace     := chkHamLibTrace.Checked;
    FStore.HamLibAsyncOnly := chkHamLibAsyncOnly.Checked;
    FStore.TCIDebug        := chkTCIDebug.Checked;
-
-   // STRAIGHT ONTO THE PROGRAM, not just into the store.  These rows are csJSON
-   // now, so CheckCommand is inert for them and nothing else will publish them
-   // -- and the level in particular has always taken effect IMMEDIATELY (NY4I),
-   // which is what CommandsProcArray[13] = @UpdateDebugLogLevel exists for.
-   // ApplyLoggingSettings makes that call; assigning logLevels alone would
-   // leave the running logger untouched.
-   ApplyLoggingSettings(FStore);
-   TR4W_TCI_DEBUG := FStore.TCIDebug;
+   (* The running program takes them at Save: ApplyEditedPages, and SaveStore for
+     the TCI trace. *)
 end;
 
 procedure TPrefsForm.cbxLogLevelChange(Sender: TObject);
@@ -12201,6 +12234,22 @@ begin
 
    CaptureProfileFields;
 
+   if not StoreReadyToSave(err) then
+      begin
+      if err <> '' then
+         begin
+         ShowMessage(err);
+         end;
+      Exit;
+      end;
+
+   (* FROM HERE THE RUNNING PROGRAM IS WRITTEN. A Station page that was not
+     accepted keeps the window open, with the reason on it. *)
+   if not ApplyEditedPages then
+      begin
+      Exit;
+      end;
+
    if not SaveStore(err) then
       begin
       if err <> '' then
@@ -12318,6 +12367,7 @@ begin
       end;
 
    RefreshProfileFields;
+   RefreshSettingPages;
    ShowMessage(Format(TC_PREFS_APPLIED, [prof.Name]));
    Result := True;
 end;

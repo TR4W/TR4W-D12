@@ -22,7 +22,9 @@
 - [ ] **A port another program holds**: Save it: the status line names the port, and nothing listens until a port that can be opened is saved.
 - [ ] **QTC ENABLE**: in a WAE log, change it in Preferences: the log's QTC column goes and comes back at once.
 - [ ] **CODE SPEED in a contest's .cfg**: open that contest's log with the .cfg gone: CW starts at the .cfg's speed.
-- [ ] **Typing CODE SPEED**: typing 35 sends 3 and then 35 to the keyer (and to the radio with CW SPEED SYNC). Not changed; does it matter in use?
+- [ ] **Nothing before Save (issue 529)**: Preferences, type 35 in Code speed, then tick SO2R in Station Profile: the speed on the main window does not change. Cancel, No: it is still the old one, and Preferences opened again shows the old one. Once more with Save: the speed changes, once (with CW SPEED SYNC the radio too).
+- [ ] **Log level (issue 529)**: choose another level: `tr4w.log` changes only after Save.
+- [ ] **Another station profile (issue 529)**: type something on another page, then choose another profile: what you typed is still there.
 
 ## Added 2026-12-23 -- A PARK THE LIST DOES NOT HOLD (issue 516; lcl-ui)
 

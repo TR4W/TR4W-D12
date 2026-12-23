@@ -185,14 +185,8 @@ begin
    aError := '';
 
    { WHAT IT SAID BEFORE, so the log below can report a CHANGE rather than a
-     write. Preferences calls this twice for the same value on purpose -- once
-     as the operator types, so accepted values apply immediately, and again on
-     OK, so refusals can be reported together -- and both calls logged, which
-     read as the program doing the work twice. NY4I, 2026-08-28: "I see two
-     messages in the log as if we are going through this code twice."
-
-     It IS going through it twice, and that is the design. What was wrong was
-     saying so twice. }
+     write. NY4I, 2026-08-28: "I see two messages in the log as if we are going
+     through this code twice." }
    wasText := AsText;
 
    if not Assigned(ActiveStoreProvider) then

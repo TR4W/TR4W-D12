@@ -84,8 +84,8 @@ type
         and the other transport still runs. *)
       procedure Start(const aAddress: string);
       (* THE SAVED SETTINGS, TAKEN BY THE RUNNING LISTENER (issue 528), as
-        TWSJTXServer.ApplySettings does: called once per Save, never from the
-        settings' own setters, which run at every keystroke.  Sockets that are
+        TWSJTXServer.ApplySettings does: called once per Save, when both are
+        written, never from the settings' own setters.  Sockets that are
         open on the right address are left alone, so an unrelated Save does not
         drop a connected sender; one that could not be opened is tried again.
         Main thread. *)

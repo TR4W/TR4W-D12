@@ -45,8 +45,8 @@ started only when enabled.
 SERVER (issue 487, 2026-12-23)**: on/off, port, multicast group, highlights.
 Called ONCE per Save, by `TPrefsForm.SaveStore` and the setup wizard. Until then
 this file said `uSettingsEffects` did it; its three arms never ran, because the
-`Wsjtx` setters raise no change, and they must not start to: Preferences writes
-a setting at every KEYSTROKE, so a typed port would open 2, 22, 224.
+`Wsjtx` setters raise no change, and they must not start to: a Save writes on/off,
+port and group one after another, and the server should open once.
 - The UDP socket is reopened only when the port or group changed or it is not
   open. `CloseUDP` waits for the listener thread, so there is never a second one.
 - Queued messages survive a port change (a logged QSO is not lost); only `Stop`
@@ -235,7 +235,7 @@ and flagged, never refused (NY4I: a refusal over UDP only hides a problem).
 Both live in the WSJT-X settings group because the WSJT-X / JTDX Preferences page edits them (placed
 block, `uPrefsForm.PrefsPlacements`). **Applied once per Preferences Save (issue 528,
 2026-12-23)**: `TPrefsForm.SaveStore` calls `N1MMLogListenerApply` ->
-`TN1MMLogListener.ApplySettings`, as WSJT-X does, and never from a setter (a keystroke). Until
+`TN1MMLogListener.ApplySettings`, as WSJT-X does, and never from a setter. Until
 then it waited for a restart. The setup wizard edits neither setting. Each transport is opened
 only when it is not open, so one whose port was taken is tried again at the next Save.
 `UdpPort` / `TcpPort` are for the tests. Apply which does nothing when the enabled state and bound address are unchanged

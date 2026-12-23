@@ -371,8 +371,7 @@ end;
   It was compared with what Load put in the control for as long as the window
   lived, so a setting changed and then changed BACK was taken for untouched:
   the first change stayed in force and was saved, under a control showing the
-  original value (found 2026-12-20 on a colour; the saves run on every
-  keystroke, so retyping a number did it within one visit). A REFUSED value is
+  original value (found 2026-12-20 on a colour). A REFUSED value is
   not remembered: the setting still holds the last accepted one, and going
   back to that needs no write. TPrefsForm.ApplyIfChanged does the same. *)
 procedure TSettingBinding.RememberAccepted(const aAccepted: boolean);
@@ -400,7 +399,8 @@ end;
 
   So the stored value is a STARTUP DEFAULT, the global is the live value, and
   the two are allowed to differ.  Editing a field is an explicit instruction and
-  still takes effect at once; leaving it alone now means exactly that.
+  takes effect when the page is saved (issue 529); leaving it alone means
+  exactly that.
 
   NY4I's model, 2026-08-24: "If run-time setting IsDirty then update run-time
   setting else leave the run time setting alone."
@@ -429,9 +429,8 @@ begin
       end;
 
    (* AN EDIT, so the other positions are told of it if the setting is shared
-     -- noted here, BEFORE the apply, and sent once at the explicit save
-     (uCFG.ShareNotedPreferenceChanges, issue 315). This runs on every
-     keystroke; the note keeps the value from before the first one. *)
+     -- noted here, BEFORE the apply, and sent once when they are all applied
+     (uCFG.ShareNotedPreferenceChanges, issue 315). *)
    NoteSharedPreferenceChange(s.LegacyCommand);
 
    if FCheck <> nil then
