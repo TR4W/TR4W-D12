@@ -471,6 +471,12 @@ begin
 end;
 
 
+(* The one write of this unit: a record, its ADIF side file, the contest list. *)
+procedure SaveLines(const aLines: TStringList; const aFile: string);
+begin
+   aLines.SaveToFile(AnsiString(aFile));
+end;
+
 (* ------------------------------------------------------------------------ *)
 (* /MATRIXLIST                                                              *)
 (* ------------------------------------------------------------------------ *)
@@ -579,7 +585,7 @@ begin
          end;
 
       try
-         list.SaveToFile(AnsiString(aOutFile));
+         SaveLines(list, aOutFile);
          Result := 0;
       except
          on E: Exception do
@@ -2465,10 +2471,10 @@ begin
       end;
 
       try
-         GOut.SaveToFile(AnsiString(aOutFile));
+         SaveLines(GOut, aOutFile);
          if GAdifOut.Count > 0 then
             begin
-            GAdifOut.SaveToFile(AnsiString(ChangeFileExt(aOutFile, '.adi')));
+            SaveLines(GAdifOut, ChangeFileExt(aOutFile, '.adi'));
             end;
          Result := 0;
       except
