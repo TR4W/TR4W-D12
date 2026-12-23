@@ -599,7 +599,7 @@ begin
          begin
          try
             CheckEquals('ARRL-SS-CW', job.SiteName, 'the site file');
-            CheckEquals(2, Length(job.Fields), 'CK and Sect');
+            CheckEquals(3, Length(job.Fields), 'Exch1 (the precedence), Sect and CK');
             CheckEquals('ARRL-SS-CW.txt', ExtractFileName(job.TargetFile), 'written under the contest''s own name');
             CheckEquals(CALL_HISTORY_FOLDER, ExtractFileName(ExcludeTrailingPathDelimiter(ExtractFilePath(job.TargetFile))),
                         'in the CallHistoryFiles folder');
@@ -662,7 +662,7 @@ begin
       Settings.Contest.UseCallHistoryFile := True;
       Settings.Contest.CallHistoryFilename := '';
       CheckEquals(30, LoadCallHistoryFile, 'the legacy file is read when the new name is absent');
-      CheckEquals('80 CT', CallsignsList.GetIniitialExchange('W1A1'), 'and prefills');
+      CheckEquals('CT 80', CallsignsList.GetIniitialExchange('W1A1'), 'and prefills');
 
       (* THE NEW NAME WINS once it exists. *)
       CallsignsList.Free;

@@ -3432,7 +3432,13 @@ begin
 
   {       IF Settings.Contest.InitialExchangeOverwrite THEN InitialExchangePutUp := True;  }
 
-     if not RoverCall(Call) then
+     if ContestIdentity(Contest).PrefillJoinsTypedText(string(TempString)) then
+        begin
+        (* NO BLANK AHEAD: what is typed at the start joins the first word --
+           issue 518, Sweepstakes' serial and precedence. *)
+        InitialExchangeEntry := TempString + ' ';
+        end
+     else if not RoverCall(Call) then
         begin
         InitialExchangeEntry := ' ' + TempString + ' ';
           {KK1L: 6.73 Added ' '. K9PG forgets to add it.}

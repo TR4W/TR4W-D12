@@ -1288,14 +1288,23 @@ counts it at start-up; at 0 the Mult strip is never written). Pinned by
 EXCHANGE, NOT THE QSO'S `DomMultQTH`** (NY4I bench, ARRL SS, 2026-11-04).
 `ShowNeedsForCall` reads `CallsignsList.GetIniitialExchange(call)` -- built by
 `LOGDUPE.GetInitialExchangeStringFromContestExchange` for the PREFILL, so it
-joins every field the field list marks (SS: `18 UT`) -- and shows
+joins every field the field list marks (SS then: `18 UT`) -- and shows
 `DomStringParse` of it = the class's `DomesticMultiplierHint`, whose base
 answers the text WHOLE. The header read `18 UT` while the QSO's
 `DomesticQTH`/`DomMultQTH` and the sheet were `Ut`/`UT` (arrlsect.dom: `Ut =
 UT`). `LogContact`'s own `ShowDomesticMultiplierStatus(RXData.DomMultQTH)` is
 gated on MULT BY BAND / BY MODE and does not run for SS. Fixed for SS only:
 `TContestARRLSSBase.DomesticMultiplierHint` answers `ScanSweepstakesExchange`'s
-section. **Do not "fix" the prefill text** -- check + section is right there.
+section. **The prefill text is the contest's when it states one (issue 518,
+2026-12-22): `TContestBase.RememberedExchange`, asked first by
+`GetInitialExchangeStringFromContestExchange`.** Sweepstakes: `A WCF 92`
+(precedence, section, check in two digits), `WCF 92` with no precedence, the
+same order from a call history file (Exch1 is the precedence in both published
+layouts). The cursor is at the start (`InitialExchangeCursorAtStart`) and
+`PrefillJoinsTypedText` drops `InitialExchangeEntry`'s leading blank when the
+text begins with a precedence, so 28 typed there is `28A WCF 92`; as
+`28 A WCF 92` it would be refused as ambiguous. With no precedence the blank
+stays, or `28A` would join the section. TRMASTER's prefill is still `80WCF`.
 Other contests whose remembered text carries a field before the QTH (NAQP's
 `TOM CA`, by reading) and the alias-vs-multiplier gap (`WF` filed as `WcF`)
 are issue 207. Pinned by

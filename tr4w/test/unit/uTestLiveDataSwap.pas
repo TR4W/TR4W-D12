@@ -549,7 +549,8 @@ begin
    gSavedUse         := Settings.Contest.UseCallHistoryFile;
    gSavedHistoryName := Settings.Contest.CallHistoryFilename;
    CallsignsList := TCallsignsList.Create;
-   (* SWEEPSTAKES prefills the check then the section: '72 SCV'. *)
+   (* SWEEPSTAKES prefills the section then the check: 'SCV 72' (the sample's
+      rows here carry no precedence). *)
    Contest := ContestHandleOf(ARRLSSSSB);
    Settings.Contest.UseCallHistoryFile := True;
 end;
@@ -611,7 +612,7 @@ begin
       CallsignsList.AddIniitialExchange('NY4I', '80 NFL');
       Settings.Contest.CallHistoryFilename := SampleHistoryPath;
       CheckEquals(7, LoadCallHistoryFile, 'the first load');
-      CheckEquals('72 SCV', CallsignsList.GetIniitialExchange('N6TV'), 'the file gives N6TV');
+      CheckEquals('SCV 72', CallsignsList.GetIniitialExchange('N6TV'), 'the file gives N6TV');
 
       (* QSOs are logged: N4AF is worked, N6TV is worked and sent 72 LAX. *)
       CallsignsList.AddCallsign('N4AF', CW, Band20, True);
@@ -631,9 +632,9 @@ begin
       CheckEquals('', CallsignsList.GetIniitialExchange('N4AF'), 'its old history text went with the old file');
 
       (* (b) THE NEW FILE IS VISIBLE AT ONCE *)
-      CheckEquals('55 IL', CallsignsList.GetIniitialExchange('W9ZZZ'), 'a call new to the file');
+      CheckEquals('IL 55', CallsignsList.GetIniitialExchange('W9ZZZ'), 'a call new to the file');
       CheckTrue(CallsignsList.InitialExchangeIsFromCallHistory('W9ZZZ'), 'marked as the file''s');
-      CheckEquals('09 NC', CallsignsList.GetIniitialExchange('AA1RB'), 'a call the file changed');
+      CheckEquals('NC 09', CallsignsList.GetIniitialExchange('AA1RB'), 'a call the file changed');
 
       (* THE OLD FILE'S OWN ENTRIES ARE GONE, and only those. *)
       CheckFalse(ListHas('4U1WB'), '4U1WB was only in the old file');
@@ -653,7 +654,7 @@ begin
    try
       Settings.Contest.CallHistoryFilename := SampleHistoryPath;
       CheckTrue(LoadCallHistoryFile > 0, 'the sample loads');
-      CheckEquals('72 SCV', CallsignsList.GetIniitialExchange('N6TV'), 'the file''s text');
+      CheckEquals('SCV 72', CallsignsList.GetIniitialExchange('N6TV'), 'the file''s text');
 
       (* BEFORE THE SWAP: the QSO just logged outranks the file. *)
       CallsignsList.AddIniitialExchange('N6TV', '72 LAX');
@@ -665,7 +666,7 @@ begin
       CheckTrue(LoadCallHistoryFile > 0, 'the new file loads');
       CheckEquals('72 LAX', CallsignsList.GetIniitialExchange('N6TV'), 'after: the QSO still wins');
       CheckFalse(CallsignsList.InitialExchangeIsFromCallHistory('N6TV'), 'after: still not the file''s');
-      CheckEquals('09 NC', CallsignsList.GetIniitialExchange('AA1RB'), 'a call never logged shows the new file');
+      CheckEquals('NC 09', CallsignsList.GetIniitialExchange('AA1RB'), 'a call never logged shows the new file');
 
       (* A QSO LOGGED AFTER THE SWAP replaces the NEW file's text, and survives
         the next swap even though that file no longer lists the call. *)
@@ -675,17 +676,17 @@ begin
       CheckTrue(LoadCallHistoryFile > 0, 'back to the sample');
       CheckEquals('55 NY', CallsignsList.GetIniitialExchange('W9ZZZ'), 'and survives a file that drops the call');
       CheckEquals('72 LAX', CallsignsList.GetIniitialExchange('N6TV'), 'N6TV too');
-      CheckEquals('08 VA', CallsignsList.GetIniitialExchange('AA1RB'), 'AA1RB is the sample''s again');
+      CheckEquals('VA 08', CallsignsList.GetIniitialExchange('AA1RB'), 'AA1RB is the sample''s again');
 
       (* A QSO THAT LEFT NOTHING TO REMEMBER does not hide the file (NY4I,
         2026-12-10, reversing the earlier rule): a station already worked must
         still be looked up. *)
       CallsignsList.AddIniitialExchange('AA1RB', '');
-      CheckEquals('08 VA', CallsignsList.GetIniitialExchange('AA1RB'), 'an empty logged exchange leaves the file''s');
+      CheckEquals('VA 08', CallsignsList.GetIniitialExchange('AA1RB'), 'an empty logged exchange leaves the file''s');
       CheckTrue(CallsignsList.InitialExchangeIsFromCallHistory('AA1RB'), 'and it is the file''s');
       Settings.Contest.CallHistoryFilename := HistoryRowsA;
       CheckTrue(LoadCallHistoryFile > 0, 'and a swap');
-      CheckEquals('09 NC', CallsignsList.GetIniitialExchange('AA1RB'), 'the new file''s after a swap');
+      CheckEquals('NC 09', CallsignsList.GetIniitialExchange('AA1RB'), 'the new file''s after a swap');
    finally
       CloseHistory;
    end;
@@ -698,8 +699,8 @@ var
    procedure ExpectUnchanged(const aWhat: string);
    begin
       CheckEquals(0, LoadCallHistoryFile, aWhat + ': nothing applied');
-      CheckEquals('72 SCV', CallsignsList.GetIniitialExchange('N6TV'), aWhat + ': the old text serves');
-      CheckEquals('08 VA', CallsignsList.GetIniitialExchange('AA1RB'), aWhat + ': AA1RB');
+      CheckEquals('SCV 72', CallsignsList.GetIniitialExchange('N6TV'), aWhat + ': the old text serves');
+      CheckEquals('VA 08', CallsignsList.GetIniitialExchange('AA1RB'), aWhat + ': AA1RB');
       CheckEquals(countBefore, CallsignsList.Count, aWhat + ': the same stations');
    end;
 
@@ -726,7 +727,7 @@ begin
       (* AND A GOOD FILE STILL LOADS AFTER THEM. *)
       Settings.Contest.CallHistoryFilename := HistoryRowsA;
       CheckTrue(LoadCallHistoryFile > 0, 'a good file after the failures');
-      CheckEquals('55 IL', CallsignsList.GetIniitialExchange('W9ZZZ'), 'is in service');
+      CheckEquals('IL 55', CallsignsList.GetIniitialExchange('W9ZZZ'), 'is in service');
    finally
       CloseHistory;
    end;
@@ -748,16 +749,16 @@ begin
          (* LOOKUP, SWAP TO A, LOOKUP *)
          Settings.Contest.CallHistoryFilename := fileA;
          CheckTrue(LoadCallHistoryFile > 0, 'swap to A ' + IntToStr(i));
-         CheckEquals('70 LAX', CallsignsList.GetIniitialExchange('N6TV'), 'A: N6TV ' + IntToStr(i));
-         CheckEquals('55 IL', CallsignsList.GetIniitialExchange('W9ZZZ'), 'A: W9ZZZ ' + IntToStr(i));
-         CheckEquals('09 NC', CallsignsList.GetIniitialExchange('AA1RB'), 'A: AA1RB ' + IntToStr(i));
+         CheckEquals('LAX 70', CallsignsList.GetIniitialExchange('N6TV'), 'A: N6TV ' + IntToStr(i));
+         CheckEquals('IL 55', CallsignsList.GetIniitialExchange('W9ZZZ'), 'A: W9ZZZ ' + IntToStr(i));
+         CheckEquals('NC 09', CallsignsList.GetIniitialExchange('AA1RB'), 'A: AA1RB ' + IntToStr(i));
          CheckEquals(3, CallsignsList.Count, 'A: three stations ' + IntToStr(i));
 
          (* ... AND TO B: AA1RB is not in B, so it is gone, whole. *)
          Settings.Contest.CallHistoryFilename := fileB;
          CheckTrue(LoadCallHistoryFile > 0, 'swap to B ' + IntToStr(i));
-         CheckEquals('65 EB', CallsignsList.GetIniitialExchange('N6TV'), 'B: N6TV ' + IntToStr(i));
-         CheckEquals('44 TX', CallsignsList.GetIniitialExchange('W9ZZZ'), 'B: W9ZZZ ' + IntToStr(i));
+         CheckEquals('EB 65', CallsignsList.GetIniitialExchange('N6TV'), 'B: N6TV ' + IntToStr(i));
+         CheckEquals('TX 44', CallsignsList.GetIniitialExchange('W9ZZZ'), 'B: W9ZZZ ' + IntToStr(i));
          CheckFalse(ListHas('AA1RB'), 'B: AA1RB is gone ' + IntToStr(i));
          CheckEquals(2, CallsignsList.Count, 'B: two stations ' + IntToStr(i));
          end;

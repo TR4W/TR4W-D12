@@ -462,7 +462,7 @@ and link issue #133 (Ontario's and Quebec's headers do).
 | `GetRequiresCabrilloLocation`, `CabrilloQSOLineFormat`, `CabrilloModeString` | not required / the standard `QSO:` line / CW, PH, ... | Arktika Spring's line |
 | `MarksDupes`, `GetIsActive`, `MinimumOffTimeMinutes` | True / True / 30 | `uContestInternetSprint`; `uContestSASprint`; `uContestCQWWBase` (60) |
 | `RunsInMode(aMode)` | every mode -- an IDENTITY question for two contests sharing one ADIF id | the RoPoCo runnings |
-| `CallHistoryFields` | none -- the contest reads no call history file | `TContestARRLSSBase` (`[chfCK, chfSect]`), below |
+| `CallHistoryFields` | none -- the contest reads no call history file | `TContestARRLSSBase` (`[chfExch1, chfSect, chfCK]`), below |
 | `CallHistorySiteName` | `''` -- the site has no file; no download is offered | `TContestARRLSSBase` (its `CabrilloName`: `ARRL-SS-CW`, `ARRL-SS-SSB`), below |
 | `CallHistoryFileName` | derived: `CallHistorySiteName + '.txt'`, else `''` -- not overridden | the SS leaves get `ARRL-SS-CW.txt` / `ARRL-SS-SSB.txt` from the site name, below |
 | `CallHistoryLegacyFileName` | `''` | the SS leaves (`SSCW.txt`, `SSSSB.txt` -- N1MM's names, the fallback), below |
@@ -570,11 +570,12 @@ open -- after INITIAL.EX, before the log -- and stores, per row, the fields your
 class names **in your order, joined by one blank** as that call's remembered
 exchange. The file's `!!Order!!` line decides the columns (NY4I's `SSCW.txt` is
 `Call,Sect,State,CK,Exch1`, supercheckhistory.com's `ARRL-SS-CW.txt` is
-`Call,Exch1,CK,Sect,UserText`; both give `'89 MDC'` for 4U1WB). The text must be the shape your contest's prefill and
+`Call,Exch1,CK,Sect,UserText`; Exch1 is the precedence in both). The text must be the shape your contest's prefill and
 `DomesticMultiplierHint` already read for a QSO the log remembers
 (`LOGDUPE.GetInitialExchangeStringFromContestExchange`): Sweepstakes states
-`[chfCK, chfSect]` and gets `'72 SCV'`, as the log remembers `'18 UT'`. A row
-missing any named field is not stored; a CK that is not all digits is dropped
+`[chfExch1, chfSect, chfCK]` and gets `'U MDC 89'`, as its `RememberedExchange`
+gives `'A WCF 92'` for a logged QSO (issue 518). A field the row lacks is left
+out; a row with none of them is not stored; a CK that is not all digits is dropped
 and a one-digit CK is written `08`. The base answers none, and a contest that
 names none reads nothing whatever the setting says.
 

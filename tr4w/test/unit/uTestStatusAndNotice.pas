@@ -91,6 +91,7 @@ type
       procedure Test_EUHFCYearNeedFollowsTheRememberedExchange;
       procedure Test_TheNeedsStripTakesASpotsSection;
       procedure Test_ACallHistoryEntryPrefillsAndYieldsToASpot;
+      procedure Test_TheSweepstakesPrefillTakesTheSerialInFront;
       procedure Test_TypingACallNeverChangesASpotsM;
       procedure Test_AnInhibitedKeyUpTurnsThePTTIndicator;
       procedure Test_ARadioSpeedChangeIsDrawnOnTheMainThread;
@@ -121,6 +122,7 @@ uses
    LogSubs2,           (* RefreshNeedsAfterLoggedQSO -- issue #100 *)
    PostUnit,           (* Contest -- the active contest's handle *)
    ExtCtrls,           (* TPanel -- MainElement's type *)
+   StdCtrls,           (* TEdit -- the exchange box a prefill is typed into *)
    Log4D,              (* TLogLevel, ILogAppender *)
    Tree,               (* PTTStatusString -- the indicator's ordinary text *)
    MainUnit,           (* logger, PTTIndicatorBack, RefreshMainWindowElementColors *)
@@ -2317,7 +2319,7 @@ begin
       rx.Mode := Phone;
       rx.Check := 59;
       CheckEquals('WCF', UpperCase(string(rx.DomMultQTH)), 'WF is the WcF multiplier');
-      CheckEquals('59 WF', GetInitialExchangeStringFromContestExchange(rx), 'the remembered text holds the alias as typed');
+      CheckEquals('A WF 59', GetInitialExchangeStringFromContestExchange(rx), 'the remembered text holds the alias as typed');
       CheckEquals('WcF', DomStringParse('59 WF'), 'the strip looks up the key as the list spells it');
       header := HeaderFor('W1AW', '59 WF');
       CheckEquals(HeaderNaming('WcF'), header, 'before the QSO: the header names WCF');
@@ -2871,11 +2873,154 @@ begin
       end;
 end;
 
+(* A STATION ALREADY KNOWN, WORKED AGAIN -- issue 518, NY4I: the exchange is
+  'A WCF 92' with the cursor right before the A, so typing 28 gives
+  '28A WCF 92'. The whole path: a QSO parsed by the engine, the text the log
+  remembers, the prefill, the caret the program places, a serial inserted at
+  that caret, and the engine's parse of the result. *)
+procedure TStatusAndNoticeTests.Test_TheSweepstakesPrefillTakesTheSerialInFront;
+const
+   RUNNINGS: array[0..1] of ContestType = (ARRLSSCW, ARRLSSSSB);
+   SERIALS: array[0..3] of string = ('7', '28', '92', '123');
+var
+   savedEdit: TEdit;
+   savedCursor: InitialExchangeCursorPosType;
+   savedCall: CallString;
+   savedPrefilledOverwrite: boolean;
+   savedLeaveCursor: boolean;
+   savedUpdate: boolean;
+   stated: TSessionDefaults;
+   r, s: integer;
+   update: boolean;
+   first: ContestExchange;
+   bare: ContestExchange;
+
+   function Parse(const aExch: string; out aRX: ContestExchange): boolean;
+   begin
+      aRX := Default(ContestExchange);
+      ExchangeErrorMessage := '';
+      Result := ParametersOkay('K1ABC', Str160(aExch), Band20, CW, 14025000, aRX);
+   end;
+
+   (* The exchange box as the program leaves it, then aTyped at its caret. *)
+   function PrefilledThenTyped(const aTyped: string): string;
+   var
+      at: integer;
+   begin
+      CallWindowString := 'K1ABC';
+      SetEntryText(TR4WExchangeEdit, '');
+      tSetExchWindInitExchangeEntry;
+      CheckAndSetInitialExchangeCursorPos;
+      CheckEquals(0, EntrySelLength(TR4WExchangeEdit), 'nothing is selected, so typing replaces nothing');
+      Result := EntryText(TR4WExchangeEdit);
+      at := EntrySelStart(TR4WExchangeEdit);
+      Insert(aTyped, Result, at + 1);
+   end;
+
+   procedure CheckParsed(const aExch: string; aSerial: integer; const aWho: string);
+   var
+      rx: ContestExchange;
+      accepted: boolean;
+   begin
+      accepted := Parse(aExch, rx);
+      CheckTrue(accepted, aWho + ' "' + aExch + '" is taken: ' + string(ExchangeErrorMessage));
+      CheckEquals(aSerial, Integer(rx.NumberReceived), aWho + ' "' + aExch + '": the serial');
+      CheckEquals('A', string(rx.Precedence), aWho + ' "' + aExch + '": the precedence');
+      CheckEquals(7, Integer(rx.Check), aWho + ' "' + aExch + '": the check');
+      CheckEquals('WCF', string(rx.QTHString), aWho + ' "' + aExch + '": the section');
+   end;
+
+begin
+   BeginTest('Test_TheSweepstakesPrefillTakesTheSerialInFront');
+   EnsureMainForm;
+   BindMainGrids;
+   CheckTrue(ctyLoadInCountryFile(ExtractFilePath(ParamStr(0)) + '..' + PathDelim + '..' +
+                                  PathDelim + 'target' + PathDelim + 'cty.dat', False, False, True),
+             'cty.dat loads');
+   savedEdit := TR4WExchangeEdit;
+   savedCursor := InitialExchangeCursorPos;
+   savedCall := CallWindowString;
+   savedPrefilledOverwrite := Settings.Contest.InitialExchangeOverwrite;
+   savedLeaveCursor := Settings.CallWindow.LeaveCursor;
+   savedUpdate := Settings.CallWindow.CallsignUpdateEnable;
+   SaveNeedsSession;
+   TR4WMainForm.HandleNeeded;
+   TR4WExchangeEdit := TEdit.Create(nil);
+   try
+      TR4WExchangeEdit.Parent := TR4WMainForm;
+      TR4WExchangeEdit.HandleNeeded;
+      Settings.Contest.InitialExchangeOverwrite := False;
+      Settings.CallWindow.LeaveCursor := False;
+      for r := Low(RUNNINGS) to High(RUNNINGS) do
+         begin
+         OpenNeedsSession(ContestHandleOf(RUNNINGS[r]), 'arrlsect.dom', DomesticCountriesARRLSections);
+         ActiveBand := Band20;
+         ActiveMode := CW;
+
+         (* THE CARET IS THE CONTEST'S STATEMENT, as FCONTEST applies it. *)
+         stated := TSessionDefaults.Create;
+         try
+            ContestIdentity(Contest).DescribeSession(
+               MatrixStation('K0AAA', 'K', NorthAmerica, 'KS', 'KS', 'EM17', False, 'SS'), stated);
+            CheckTrue(stated.InitialExchangeCursorAtStart, 'the contest puts the cursor at the start');
+         finally
+            stated.Free;
+            end;
+         InitialExchangeCursorPos := AtStart;
+
+         for update := False to True do
+            begin
+            Settings.CallWindow.CallsignUpdateEnable := update;
+
+            (* LOGGED ONCE, with a check of 07. *)
+            CheckTrue(Parse('1A WCF 07', first), 'the first QSO is taken: ' + string(ExchangeErrorMessage));
+            CallsignsList.AddIniitialExchange('K1ABC', GetInitialExchangeStringFromContestExchange(first));
+            CheckEquals('A WCF 07', CallsignsList.GetIniitialExchange('K1ABC'), 'what the log remembers');
+            CheckEquals('28A WCF 07', TrimRight(PrefilledThenTyped('28')), 'NY4I''s 28');
+            for s := Low(SERIALS) to High(SERIALS) do
+               begin
+               CheckParsed(PrefilledThenTyped(SERIALS[s]), StrToIntDef(SERIALS[s], 0), 'known precedence');
+               end;
+
+            (* NO PRECEDENCE KNOWN: the section and the check, the serial and
+               its precedence typed in front as a word of their own. *)
+            bare := first;
+            bare.Precedence := #0;
+            CallsignsList.AddIniitialExchange('K1ABC', GetInitialExchangeStringFromContestExchange(bare));
+            CheckEquals('WCF 07', CallsignsList.GetIniitialExchange('K1ABC'), 'remembered with no precedence');
+            for s := Low(SERIALS) to High(SERIALS) do
+               begin
+               CheckParsed(PrefilledThenTyped(SERIALS[s] + 'A'), StrToIntDef(SERIALS[s], 0), 'no precedence known');
+               end;
+
+            (* AN OLD ENTRY (INITIAL.EX), check first, still parses. *)
+            CallsignsList.AddIniitialExchange('K1ABC', '7 WCF');
+            CheckParsed(PrefilledThenTyped('28A'), 28, 'the old order');
+            end;
+
+         (* A RECORD THAT HOLDS NONE OF THE THREE is remembered as nothing. *)
+         bare := Default(ContestExchange);
+         CheckEquals('', GetInitialExchangeStringFromContestExchange(bare), 'nothing to remember');
+         end;
+   finally
+      TR4WExchangeEdit.Free;
+      TR4WExchangeEdit := savedEdit;
+      InitialExchangeCursorPos := savedCursor;
+      CallWindowString := savedCall;
+      Settings.Contest.InitialExchangeOverwrite := savedPrefilledOverwrite;
+      Settings.CallWindow.LeaveCursor := savedLeaveCursor;
+      Settings.CallWindow.CallsignUpdateEnable := savedUpdate;
+      ExchangeErrorMessage := '';
+      ExchangeErrorToken := '';
+      RestoreNeedsSession;
+      end;
+end;
+
 (* A CALL HISTORY FILE THROUGH THE REAL SESSION (NY4I, 2026-11-07): the real
   loader reads the fixture into the session's store, and a TYPED call then
   gets the file's text through the existing prefill (InitialExchangeEntry)
   and the needs strip (ShowNeedsForCall) -- N6TV, a row of NY4I's SSCW.txt,
-  gives '72 SCV'. The strip prefers a spot comment's section to the file's
+  gives 'SCV 72'. The strip prefers a spot comment's section to the file's
   (N4AF: file NC, spot WY), and what the log remembers to both. *)
 procedure TStatusAndNoticeTests.Test_ACallHistoryEntryPrefillsAndYieldsToASpot;
 var
@@ -2920,9 +3065,10 @@ begin
       CheckTrue(LoadCallHistoryFile > 0, 'the loader read the fixture');
 
       (* THE PREFILL: the text as typed into the exchange window. *)
-      CheckEquals('72 SCV', Trim(InitialExchangeEntry('N6TV')), 'N6TV prefills check and section');
-      CheckEquals('80 WCF', Trim(InitialExchangeEntry('NY4I')), 'NY4I');
-      CheckEquals('08 VA', Trim(InitialExchangeEntry('AA1RB')), 'a one-digit check, two digits');
+      CheckEquals('SCV 72', Trim(InitialExchangeEntry('N6TV')), 'N6TV prefills section and check');
+      CheckEquals('WCF 80', Trim(InitialExchangeEntry('NY4I')), 'NY4I');
+      CheckEquals('VA 08', Trim(InitialExchangeEntry('AA1RB')), 'a one-digit check, two digits');
+      CheckEquals('U MO 60', Trim(InitialExchangeEntry('AA0A')), 'a row with a precedence');
 
       (* THE STRIP, no spot: the file's section. *)
       Settings.Cluster.SpotCommentMultiplier := True;
@@ -2936,7 +3082,7 @@ begin
       header := StripFor('N4AF');
       CheckTrue(Pos('WY', header) > 0, 'the spot''s WY beats the file: ' + header);
       CheckTrue(Pos(' NC', header) = 0, 'and the file''s NC is not shown: ' + header);
-      CheckEquals('58 NC', Trim(InitialExchangeEntry('N4AF')),
+      CheckEquals('NC 58', Trim(InitialExchangeEntry('N4AF')),
                   'the PREFILL still offers the file''s text (no spot section in the prefill)');
 
       (* THE SETTING OFF: the file answers again. *)
@@ -3771,6 +3917,7 @@ begin
    Test_EUHFCYearNeedFollowsTheRememberedExchange;
    Test_TheNeedsStripTakesASpotsSection;
    Test_ACallHistoryEntryPrefillsAndYieldsToASpot;
+   Test_TheSweepstakesPrefillTakesTheSerialInFront;
    Test_TypingACallNeverChangesASpotsM;
    Test_AnInhibitedKeyUpTurnsThePTTIndicator;
    Test_ARadioSpeedChangeIsDrawnOnTheMainThread;

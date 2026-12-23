@@ -3744,6 +3744,26 @@ type
                                        const aCountryID: string;
                                        out aExchange: string): boolean; virtual;
 
+      (* THE EXCHANGE THIS CONTEST REMEMBERS FOR A STATION IN THE LOG, as it is
+         offered the next time the station is worked -- issue 518. Asked first
+         by LOGDUPE.GetInitialExchangeStringFromContestExchange. True: aText is
+         the whole answer ('' for nothing worth remembering). The base answers
+         False, and the engine joins the fields of ReceivedExchangeFields in
+         its own order. Sweepstakes states its text because the engine's
+         fields have no precedence and put the check first. No station
+         decides it, so it is asked of ContestIdentity. *)
+      function RememberedExchange(const aQso: ContestExchange;
+                                  out aText: string): boolean; virtual;
+
+      (* DOES WHAT IS TYPED AT THE START OF THIS PREFILL JOIN ITS FIRST WORD?
+         -- issue 518. LOGEDIT.InitialExchangeEntry puts a blank ahead of a
+         remembered exchange so that a serial typed at the start stands as a
+         word of its own; True leaves the blank out. The base answers False.
+         Sweepstakes answers True for a prefill that begins with a precedence:
+         28 typed before 'A WCF 92' is '28A WCF 92', and as '28 A WCF 92' the
+         serial could not be told from the check. *)
+      function PrefillJoinsTypedText(const aPrefill: string): boolean; virtual;
+
       (* WHAT THIS CONTEST PREFILLS FROM A CALL HISTORY FILE -- 2026-11-07
          (NY4I, for the ARRL Sweepstakes; uCallHistory has the format).
 
@@ -3751,8 +3771,9 @@ type
          written, joined with one blank -- so the text must be the shape this
          contest's prefill and its multiplier hint already read for a QSO the
          log remembers (LOGDUPE.GetInitialExchangeStringFromContestExchange).
-         Sweepstakes: CK then Sect, '72 SCV', as the log remembers '18 UT'.
-         A row missing any of the fields is not prefilled.
+         Sweepstakes: Exch1 (its precedence), Sect and CK, 'U MDC 89', as the
+         log remembers 'A WCF 92' (RememberedExchange). A field the row lacks
+         is left out; a row with none of them is not prefilled.
 
          THE BASE ANSWERS NONE: the contest does not use a call history file,
          and LOGDUPE.LoadCallHistoryFile reads nothing for it whatever USE
@@ -9668,6 +9689,20 @@ end;
 function TContestBase.MayBeACallsign(const aWord: string): boolean;
 begin
    Result := True;
+end;
+
+function TContestBase.RememberedExchange(const aQso: ContestExchange;
+                                         out aText: string): boolean;
+begin
+   (* The engine joins the received fields -- see the declaration. *)
+   aText := '';
+   Result := False;
+end;
+
+function TContestBase.PrefillJoinsTypedText(const aPrefill: string): boolean;
+begin
+   (* What is typed at the start is a word of its own. *)
+   Result := False;
 end;
 
 function TContestBase.InitialExchangeFromCall(const aCall: string;

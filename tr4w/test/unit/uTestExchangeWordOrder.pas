@@ -1067,17 +1067,22 @@ begin
       CheckEquals('UT', UpperCase(string(rx.DomMultQTH)), 'after SetMultFlags, still the section alone');
       mo.ClearAllMults;
 
-      (* THE REMEMBERED EXCHANGE is check + section, as uProgramMain's field
-         list makes it -- the prefill when W7ST is worked again. *)
+      (* THE REMEMBERED EXCHANGE is precedence, section, check (issue 518) --
+         the prefill when W7ST is worked again. *)
       ExchangeInformation := ContestReceivedExchangeFields(ActiveContest(Contest));
       remembered := GetInitialExchangeStringFromContestExchange(rx);
-      CheckEquals('18 UT', remembered, 'the remembered exchange');
+      CheckEquals('M UT 18', remembered, 'the remembered exchange');
 
       (* WHAT THE HEADER IS HANDED: the section's MULTIPLIER KEY, as the
          list spells it (issue 207) -- the header upper-cases it to show. *)
       CheckEquals('Ut', DomStringParse(Str14(remembered)), 'DomStringParse of the remembered exchange');
+      CheckHint('M UT 18', 'UT');
+      CheckHint('UT 18', 'UT');
+      CheckHint('A WCF 07', 'WCF');
+      CheckHint('A 07', '');
+      CheckHint('A', '');
+      (* THE OLD ORDER, which an INITIAL.EX file may still hold. *)
       CheckHint('18 UT', 'UT');
-      (* A check of 07 is remembered as '7' (IntToStr). *)
       CheckHint('7 UT', 'UT');
       CheckHint('59 WCF', 'WCF');
       (* NO SECTION, NO HINT -- ShowNeedsForCall then shows no header. *)
