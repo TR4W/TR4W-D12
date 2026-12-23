@@ -141,7 +141,7 @@ type
       FRows: TList;           (* of TContestValueRow, owned; grid row - 1 *)
       FCorrectRows: TList;    (* of TContestValueRow, NOT owned; grdCorrect row - 1 *)
       FCorrected: boolean;
-      (* A picture of no size: what the Park row shows for "Follow the station". *)
+      (* A picture of no size: "Follow the station" of the Park and Operator rows. *)
       FNoCheckBox: TBitmap;
       (* The "..." of the Park and the State row; nil where the contest asks for
         no parks. *)
@@ -945,8 +945,8 @@ begin
    grdValues.Invalidate;
 end;
 
-(* NO CHECK BOX ON THE PARK ROW (NY4I, 2026-12-23): the parks are the log's and
-  there is no station default to follow. A grid draws a grayed box, ticked, for
+(* NO CHECK BOX WHERE THERE IS NO STATION DEFAULT TO FOLLOW (NY4I, 2026-12-23):
+  the parks are the log's, the operator is this position's. A grid draws a grayed box, ticked, for
   a cell that holds neither of its two values. *)
 procedure TfrmContestValues.grdValuesUserCheckboxBitmap(Sender: TObject;
    const aCol, aRow: integer; const aState: TCheckboxState; var aBitmap: TBitmap);
@@ -954,8 +954,7 @@ var
    row: TContestValueRow;
 begin
    row := RowOf(aRow);
-   if (aCol = COL_FOLLOW) and (row <> nil) and
-      (not row.Key.IsOperator) and NothingToFollow(row) then
+   if (aCol = COL_FOLLOW) and (row <> nil) and NothingToFollow(row) then
       begin
       if FNoCheckBox = nil then
          begin

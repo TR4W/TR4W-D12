@@ -1042,7 +1042,7 @@ var
 begin
    grid := aForm.ColorGrid;
    rows := grid.RowCount;
-   last := grid.Cols[COLORS_COL_ELEMENT].IndexOf(LclText(SColorsFunctionKeysMiddle));
+   last := grid.Cols[COLORS_COL_ELEMENT].IndexOf(LclText(UnicodeUpperCase(SColorsFunctionKeysMiddle)));
    CheckTrue(last > 1, 'F5 to F8 has a row');
    if last <= 1 then
       begin
@@ -1069,8 +1069,8 @@ begin
       CheckEquals(tr4wColorsSA[FunctionKeyColors[g].Back], string(grid.Cells[COLORS_COL_BG, last - 1 + Ord(g)]),
                   FUNCTION_KEY_COLOR_NAMES[g] + ', background');
       end;
-   CheckEquals(SColorsFunctionKeysMiddle, string(grid.Cells[COLORS_COL_ELEMENT, last]), 'F5 to F8');
-   CheckEquals(RC_FKEYS, string(grid.Cells[COLORS_COL_ELEMENT, last - 1]), 'the other keys, above it');
+   CheckEquals(UnicodeUpperCase(SColorsFunctionKeysMiddle), string(grid.Cells[COLORS_COL_ELEMENT, last]), 'F5 to F8');
+   CheckEquals(UnicodeUpperCase(RC_FKEYS), string(grid.Cells[COLORS_COL_ELEMENT, last - 1]), 'the other keys, above it');
 
    aForm.ShowInDarkSample(True);
    CheckEquals(5, grid.ColCount, 'asked for, the column is there');

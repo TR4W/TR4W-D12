@@ -5015,6 +5015,7 @@ begin
    FColorGrid.Canvas.Font.Color  := fore;
 end;
 
+(* In capitals, as every other name in the list (NY4I, 2026-12-23). *)
 function FunctionKeyRowCaption(const aGroup: TFunctionKeyGroup): string;
 begin
    Result := RC_FKEYS;
@@ -5022,6 +5023,7 @@ begin
       begin
       Result := SColorsFunctionKeysMiddle;
       end;
+   Result := UnicodeUpperCase(Result);
 end;
 
 procedure TPrefsForm.LoadColorRows;

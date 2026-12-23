@@ -361,6 +361,13 @@ begin
          form.grdValuesUserCheckboxBitmap(form.grdValues, COL_FOLLOW, parks, cbGrayed, picture);
          CheckTrue((picture <> nil) and (picture.Width = 0), 'and no check box is drawn there');
          picture := nil;
+         form.grdValuesUserCheckboxBitmap(form.grdValues, COL_FOLLOW, form.grdValues.RowCount - 1,
+                                          cbGrayed, picture);
+         CheckTrue((picture <> nil) and (picture.Width = 0), 'nor on the last row, the operator''s');
+         picture := nil;
+         form.grdValuesUserCheckboxBitmap(form.grdValues, COL_FOLLOW, state, cbUnchecked, picture);
+         CheckTrue(picture = nil, 'the state row keeps its own');
+         picture := nil;
          form.grdValuesUserCheckboxBitmap(form.grdValues, COL_FOLLOW, 0, cbGrayed, picture);
          CheckTrue(picture = nil, 'the header draws as ever');
 
