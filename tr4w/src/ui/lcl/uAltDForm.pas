@@ -74,6 +74,7 @@ implementation
 {$R *.lfm}
 
 uses
+  uDrawnColors,      (* DrawnFill, DrawnTextOn -- light or dark, issue 408 *)
   uLCLFormHelpers,   // ShowModalOverWin32Parent -- ownership and centring
   uSettingsModel,    // Settings.AltD
   LCLType,           // wParam -- the only thing Windows was here for
@@ -107,7 +108,8 @@ begin
 
    // WM_CTLCOLOREDIT painted this yellow; the control has a Color.  Same
    // palette entry, so the shade is unchanged.
-   edtCall.Color := TColor(tr4wColorsArray[trYellow]);
+   edtCall.Color := DrawnFill(trYellow);
+   edtCall.Font.Color := DrawnTextOn(edtCall.Color, edtCall.Font.Color);
 
    if Settings.AltD.BufferEnable then
       begin

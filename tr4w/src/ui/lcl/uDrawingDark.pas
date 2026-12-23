@@ -7,8 +7,9 @@ unit uDrawingDark;
   Windows or Linux, which therefore always draw as they did. A test may say so
   on any platform; it must put False back.
 
-  The colors are uDrawnColors'. This is a unit of its own, with nothing of
-  TR4W's in it, so that uElementPanel can ask and build/lintlfm still links it.
+  The colors are uDrawnColors'. This is a unit of its own, with only the LCL and
+  leaves under it, so that uElementPanel and uSearchBox can ask and
+  build/lintlfm still links them.
 
   MAIN THREAD ONLY: an answer to a change is a repaint. *)
 
@@ -17,9 +18,14 @@ unit uDrawingDark;
 interface
 
 uses
-   Classes;
+   Classes, Graphics;
 
 function DrawingDark: boolean;
+
+(* THE COLOR OF A HINT OR OF A ROW THAT DOES NOT COUNT: the system's gray, which
+  on the Mac's dark windows is 2.3:1 and does not read. There it is the
+  window's text moved toward aBack as far as it still reads. *)
+function QuietText(const aBack: TColor = clWindow): TColor;
 
 (* Says it, and tells every watcher when it changed. *)
 procedure SetDrawingDark(const aDark: boolean);
@@ -30,6 +36,9 @@ procedure SetDrawingDark(const aDark: boolean);
 procedure WatchDrawingDark(const aOwner: TComponent; const aApply: TNotifyEvent);
 
 implementation
+
+uses
+   uScoreCellStyle;   (* QuietTextRGB *)
 
 type
    (* Owned by the window it watches for, so it goes with the window. The
@@ -83,6 +92,15 @@ end;
 function DrawingDark: boolean;
 begin
    Result := GDark;
+end;
+
+function QuietText(const aBack: TColor): TColor;
+begin
+   Result := clGrayText;
+   if GDark then
+      begin
+      Result := TColor(QuietTextRGB(ColorToRGB(aBack), ColorToRGB(clWindowText)));
+      end;
 end;
 
 procedure SetDrawingDark(const aDark: boolean);

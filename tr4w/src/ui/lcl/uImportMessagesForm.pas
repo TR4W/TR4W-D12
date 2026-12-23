@@ -78,6 +78,7 @@ implementation
 {$R *.lfm}
 
 uses
+  uDrawingDark,      (* QuietText *)
   uLCLFormHelpers,   (* ShowModalOverWin32Parent *)
   uAppStrings,       (* SImport* *)
   utils_text,        (* LclText *)
@@ -194,7 +195,7 @@ begin
    item := RowItem(aRow);
    if (item <> nil) and (not item.CanImport) then
       begin
-      grdItems.Canvas.Font.Color := clGrayText;
+      grdItems.Canvas.Font.Color := QuietText;
       end;
 end;
 

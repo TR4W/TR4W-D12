@@ -914,6 +914,9 @@ type
       procedure FormShow(Sender: TObject);
       procedure FormClose(Sender: TObject; var Action: TCloseAction);
    private
+      (* The labels designed in the system's gray: the hints under a setting. *)
+      FHintLabels: array of TLabel;
+      procedure FindHintLabels;
       procedure ApplyDrawnColors(Sender: TObject);
    private
       FLoggerLegacyStatus: string;
@@ -1891,7 +1894,7 @@ uses
    uExternalLoggerConfig, uPasswordReveal, uLogStore,
    uExternalLoggerFactory, // ApplyExternalLoggerConfiguration (issue 233)
    uSettingsModel,      // Settings.AllowedValuesForCommand -- the level list
-   uDrawingDark,        (* WatchDrawingDark *)
+   uDrawingDark,        (* WatchDrawingDark, QuietText *)
    uDrawnColors,        (* RoleColor -- light or dark, issue 408 *)
    uMacAppearance,      // MacAppearanceOffered -- the row is macOS's
    uAppStrings,         (* SBackupDestinationDialogTitle -- the folder chooser *)
@@ -2594,9 +2597,31 @@ const
    (* Between the levels of a Where path: 'Hardware > CW keyers'. *)
    SEARCH_PATH_SEPARATOR = ' > ';
 
-(* The designed colors that are not the system's: the rest follow by themselves. *)
-procedure TPrefsForm.ApplyDrawnColors(Sender: TObject);
+(* As the form is designed, before anything gives a label another color. *)
+procedure TPrefsForm.FindHintLabels;
+var
+   i: integer;
 begin
+   for i := 0 to ComponentCount - 1 do
+      begin
+      if (Components[i] is TLabel) and (TLabel(Components[i]).Font.Color = clGrayText) then
+         begin
+         SetLength(FHintLabels, Length(FHintLabels) + 1);
+         FHintLabels[High(FHintLabels)] := TLabel(Components[i]);
+         end;
+      end;
+end;
+
+(* The designed colors that are not the system's, and the hints: the rest follow
+  by themselves. *)
+procedure TPrefsForm.ApplyDrawnColors(Sender: TObject);
+var
+   hint: TLabel;
+begin
+   for hint in FHintLabels do
+      begin
+      hint.Font.Color := QuietText;
+      end;
    lblStationProblem.Font.Color  := RoleColor(crErrorText);
    lblClusterNameNote.Font.Color := RoleColor(crErrorText);
    lblScoreVerifyNote.Font.Color := RoleColor(crWarningText);
@@ -2634,6 +2659,7 @@ begin
      One pair of handlers for the list, assigned here so the list in
      StationFields is the only place that names the fields. *)
    WireStationFieldEvents;
+   FindHintLabels;
    WatchDrawingDark(Self, ApplyDrawnColors);
    LogPhase(FTiming, 'stream .lfm');
 
@@ -2733,7 +2759,7 @@ begin
    FSearchStatus.Parent      := FSearchPanel;
    FSearchStatus.Align       := alBottom;
    FSearchStatus.BorderSpacing.Around := SEARCH_FOOTER_PAD_96;
-   FSearchStatus.Font.Color  := clGrayText;
+   FSearchStatus.Font.Color  := QuietText;
    FSearchStatus.Caption     := '';
    FSearchStatus.Visible     := False;
 
@@ -7158,7 +7184,7 @@ begin
      colours, so a dark or high-contrast theme still reads. *)
    if (aCol = SEARCH_COL_WHERE) and not (gdSelected in aState) then
       begin
-      FSearchGrid.Canvas.Font.Color := clGrayText;
+      FSearchGrid.Canvas.Font.Color := QuietText;
       end;
 end;
 
@@ -9069,7 +9095,7 @@ begin
    if FileTextExists(ClusterDirectoryPath) then
       begin
       lblClusterServerHint.Caption   := TC_CLUSTERSERVERHINT;
-      lblClusterServerHint.Font.Color := clGrayText;
+      lblClusterServerHint.Font.Color := QuietText;
       end
    else
       begin
