@@ -504,7 +504,16 @@ it. Pinned by `uTestStatusAndNotice`'s `Test_ARadioSpeedChangeIsDrawnOnTheMainTh
   strip's font is the only native lever; reshuffling panel widths cannot work
   (the four panels need more than the strip has). The test is unchanged and the
   Linux pins are gone. Do not "fix" the test.
-- `TStringList.Sort` is locale collation on Linux and ordinal on Windows; a test that
+- **No message box opens in the unit tests** (`uTestMessageBoxes`, 2026-12-23). A test that
+  expects one sets `OnTestBox`; any other box, and any `ShowModal`, fails the running test
+  by name. Do not replace `InterfaceBase.PromptDialogFunction`: gtk2 and Cocoa never look
+  at it, and the Linux suite waited for ever. It overrides the widget set's own
+  `PromptUser`, `PromptUserAtXY` and `AskUser`.
+- **gtk2 lays a window out after `OnShow`**: a control placed there from another one's
+  `ClientToScreen` stood 2 px off (a grid's border not yet counted). Place it again from
+  `QueueAsyncCall`, and `RemoveAsyncCalls` in the destroy (`uContestValuesForm`).
+- `TStringList.Sort` is locale collation on Linux and ordinal on Windows; a list an operator
+  sees in order uses `CustomSort` with `CompareText` (Preferences > Colors); a test that
   pins an order uses `CustomSort` with `CompareStr`. `TStringList.Text` joins with
   `LineEnding`, not `#13#10`.
 
