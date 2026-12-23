@@ -962,6 +962,7 @@ uTestContestFileKind       in 'uTestContestFileKind.pas',
    uTestStationFactChange in 'uTestStationFactChange.pas',
    (* The contest values window's rules (plan 2.4 / 2.5, stage 4). *)
    uContestValues       in '..\..\src\uContestValues.pas',
+   uStationZones       in '..\..\src\uStationZones.pas',
    uTestContestValues   in 'uTestContestValues.pas',
    (* Passing the mic: whom the swap-operator command logs in (issue 508). *)
    uOperatorSwap        in '..\..\src\uOperatorSwap.pas',

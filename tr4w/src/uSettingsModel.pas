@@ -6246,10 +6246,9 @@ end;
 
 procedure TMySettings.SetZone(const aValue: string);
 begin
-   if aValue <> '' then
-      begin
-      FZoneWasSet := True;
-      end;
+   (* CLEARED IS NOT STATED (issue 530): the flag used to stay up, so a zone once
+     typed could not be given back to the country file. *)
+   FZoneWasSet := aValue <> '';
    SetStr(FZone, aValue, 'Zone');
 end;
 

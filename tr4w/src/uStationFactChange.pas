@@ -225,6 +225,7 @@ function ClearContestValue(aSettings: TR4WSettings; aFact: TStationFact): boolea
 implementation
 
 uses
+   uStationZones,       (* StationValueShown -- the station's own zones *)
    SysUtils;
 
 constructor TStationFactsBefore.Create(aSettings: TR4WSettings);
@@ -292,6 +293,7 @@ end;
 function TStationFactsShown.DifferingFromStation(aSettings: TR4WSettings): TStationFacts;
 var
    fact: TStationFact;
+   stated: boolean;
 begin
    Result := [];
    if aSettings = nil then
@@ -301,7 +303,7 @@ begin
    for fact := Low(TStationFact) to High(TStationFact) do
       begin
       if FShowsContest[fact] and
-         (Trim(FShown[fact]) <> Trim(aSettings.My.StationValue(fact))) then
+         (Trim(FShown[fact]) <> Trim(StationValueShown(aSettings, fact, stated))) then
          begin
          Include(Result, fact);
          end;

@@ -1021,6 +1021,13 @@ begin
       Inc(judged);
       CheckTrue(aForm.LoadedCommandValue(COMMANDS[i], loaded),
                 COMMANDS[i] + ' is in the load snapshot, so an unedited save does not write it');
+      if (edits[i] = aForm.edtMyZone) and (not Settings.My.ZoneWasSet) then
+         begin
+         (* SHOWN, NOT STATED (issue 530): the box has the country file's zone,
+           and what a save compares with is "nobody stated one". *)
+         CheckEquals('', loaded, 'MY ZONE from the callsign is not taken for a stated one');
+         Continue;
+         end;
       CheckEquals(string(edits[i].Text), loaded,
                   COMMANDS[i] + ': the snapshot is what the box shows');
       end;

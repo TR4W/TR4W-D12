@@ -433,7 +433,8 @@ uses
    uRotatorRegistry,    // RotatorUsesSerialPort
    uRotatorControl,     // ConfigureRotators -- what Preferences' save does
    VC,                  // ContinentTypeSA
-   uctydat,             // ctyGetCountryID, ctyGetCQZone, ctyGetITUZone, ctyGetContinent
+   uctydat,             // ctyGetCountryID, ctyGetContinent
+   uStationZones,       // ZoneOfCallsign -- the station's zones, not the contest's
    uCallSignRoutines,   // IsAGoodCall
    uTR4WConfigFile,     // LoadConfig, SaveConfig
    uRadioRegistry,      // SupportsForId -- which radios can do CW by CAT
@@ -899,13 +900,11 @@ begin
 
    if aCommand = 'MY ZONE' then
       begin
-      (* Not ctyGetZone: that is the zone the OPEN CONTEST counts, the ITU zone
-        in some of them. *)
-      Result := IntToStr(ctyGetCQZone(aCall));
+      Result := ZoneOfCallsign(sfZone, aCall);
       end
    else if aCommand = 'MY ITU ZONE' then
       begin
-      Result := IntToStr(ctyGetITUZone(aCall));
+      Result := ZoneOfCallsign(sfItuZone, aCall);
       end
    else if aCommand = 'MY COUNTRY' then
       begin

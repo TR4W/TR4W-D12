@@ -28,6 +28,7 @@ type
       procedure Test_AnEditWaitsForSave;
       procedure Test_NoControlReachesTheSettingsUnsaved;
       procedure Test_ChoosingAProfileKeepsOtherEdits;
+      procedure Test_BothZonesAreTheStations;
    public
       procedure RunAllTests; override;
    end;
@@ -41,6 +42,9 @@ uses
    Log4D,
    MainUnit,              (* logger *)
    LogRadio,              (* Radio1 *)
+   uctydat,
+   uCFG,                  (* ClearContestCFGCommands *)
+   uContestValues,        (* StationDefaultText *)
    uSettingsEffects,
    uRadioConfigStore,
    uKeyerConfigStore,
@@ -691,6 +695,8 @@ type
       FValues: TStringList;
       FLevel: TLogLevel;
       FTelnet, FHamLib, FHamLibTrace, FHamLibAsync, FTCI: boolean;
+      FZone: string;
+      FZoneStated: boolean;
       procedure Read(aInto: TStringList);
    public
       constructor Create;
@@ -773,6 +779,8 @@ begin
    FHamLibTrace := TR4W_HAMLIB_TRACE;
    FHamLibAsync := TR4W_HAMLIB_ASYNC_ONLY;
    FTCI := TR4W_TCI_DEBUG;
+   FZone := Settings.My.Zone;
+   FZoneStated := Settings.My.ZoneWasSet;
 end;
 
 destructor TLiveSnapshot.Destroy;
@@ -868,6 +876,12 @@ begin
    TR4W_HAMLIB_TRACE := FHamLibTrace;
    TR4W_HAMLIB_ASYNC_ONLY := FHamLibAsync;
    TR4W_TCI_DEBUG := FTCI;
+   if not FZoneStated then
+      begin
+      (* Written back above as if somebody had stated it. *)
+      Settings.My.Zone := '';
+      Settings.My.DeriveZone(FZone);
+      end;
 end;
 
 (* A tick in Station Profile, which is what carries the other pages' edits
@@ -1084,6 +1098,107 @@ begin
    end;
 end;
 
+(* ISSUE 530. An open contest leaves two things behind: the country table's zone
+  mode, and MY ZONE worked out in it while the operator has stated none. NY4I
+  is CQ 5 and ITU 8, DL1AAA CQ 14 and ITU 28. *)
+procedure TPrefsPagesTests.Test_BothZonesAreTheStations;
+var
+   bench: TPrefsBench;
+   my: TMySettings;
+   live: TLiveSnapshot;
+   oldMode, mode: ZoneModeType;
+   who: string;
+
+   procedure CheckBoxes(const aCQ, aITU, aWhen: string);
+   begin
+      CheckEquals(aCQ, string(bench.Form.edtMyZone.Text), who + aWhen + ': the CQ zone');
+      CheckEquals(aITU, string(bench.Form.edtMyITUZone.Text), who + aWhen + ': the ITU zone');
+   end;
+
+   procedure CheckNotStated(const aWhen: string);
+   begin
+      CheckFalse(my.ZoneWasSet, who + aWhen + ': no CQ zone is taken for the operator''s');
+      CheckEquals(0, my.ItuZone, who + aWhen + ': nor an ITU zone');
+   end;
+
+   procedure SaveWithName(const aName: string);
+   begin
+      bench.Form.edtMyName.Text := aName;
+      bench.Form.btnApply.Click;
+      CheckFalse(bench.Form.HasEdits, who + 'saved');
+   end;
+
+begin
+   BeginTest('Test_BothZonesAreTheStations');
+   CheckTrue(ctyLoadInCountryFile(ExtractFilePath(ParamStr(0)) + '..' + PathDelim + '..' +
+             PathDelim + 'target' + PathDelim + 'cty.dat', False, False, True),
+             'the country file loads');
+   my := Settings.My;
+   (* No contest holds the callsign: a save then changes the live one. *)
+   ClearContestCFGCommands;
+   live := TLiveSnapshot.Create;
+   oldMode := CTY.ctyZoneMode;
+   try
+      for mode in [CQZoneMode, ITUZoneMode] do
+         begin
+         who := 'zone mode ' + IntToStr(Ord(mode)) + ', ';
+         CTY.ctyZoneMode := mode;
+         my.Zone := '';
+         my.ItuZone := 0;
+         my.Call := 'NY4I';
+         my.DeriveZone(IntToStr(ctyGetZone('NY4I')));
+         CheckEquals('5 (from MY CALL)', StationDefaultText(Settings, sfZone),
+                     who + 'This contest''s values: the CQ zone');
+         CheckEquals('8 (from MY CALL)', StationDefaultText(Settings, sfItuZone),
+                     who + 'This contest''s values: the ITU zone');
+
+         bench := TPrefsBench.Create;
+         try
+            CheckBoxes('5', '8', 'opened');
+            CheckEquals('', string(bench.Form.lblStationProblem.Caption), who + 'no complaint');
+            SaveWithName('ONE');
+            CheckNotStated('another field saved');
+            CheckBoxes('5', '8', 'after that save');
+
+            bench.Form.edtMyCall.Text := 'DL1AAA';
+            CheckBoxes('14', '28', 'another callsign typed');
+            SaveWithName('TWO');
+            CheckEquals('DL1AAA', my.Call, who + 'the callsign is saved');
+            CheckNotStated('the callsign saved');
+
+            bench.Form.edtMyZone.Text := '4';
+            SaveWithName('THREE');
+            CheckTrue(my.ZoneWasSet, who + 'a typed zone is the operator''s');
+            CheckEquals('4', my.Zone, who + 'as typed');
+            CheckEquals('4', StationDefaultText(Settings, sfZone), who + 'and says so elsewhere');
+            bench.Form.edtMyCall.Text := 'NY4I';
+            CheckBoxes('4', '8', 'the callsign changed under a typed zone');
+
+            bench.Form.edtMyZone.Text := '';
+            bench.Form.edtMyZone.OnExit(bench.Form.edtMyZone);
+            CheckBoxes('5', '8', 'the typed zone cleared');
+            SaveWithName('FOUR');
+            CheckNotStated('cleared and saved');
+
+            bench.Form.edtMyITUZone.Text := '7';
+            SaveWithName('FIVE');
+            CheckEquals(7, my.ItuZone, who + 'a typed ITU zone is saved');
+            CheckFalse(my.ZoneWasSet, who + 'and the CQ zone is not touched by it');
+            bench.Form.edtMyITUZone.Text := '';
+            SaveWithName('SIX');
+            CheckNotStated('the ITU zone cleared, saved from inside the box');
+            CheckBoxes('5', '8', 'and both show again');
+         finally
+            bench.Free;
+         end;
+         end;
+   finally
+      CTY.ctyZoneMode := oldMode;
+      live.Restore;
+      live.Free;
+   end;
+end;
+
 procedure TPrefsPagesTests.RunAllTests;
 begin
    Test_AStateIsSavedWhateverTheParks;
@@ -1097,6 +1212,7 @@ begin
    Test_AnEditWaitsForSave;
    Test_NoControlReachesTheSettingsUnsaved;
    Test_ChoosingAProfileKeepsOtherEdits;
+   Test_BothZonesAreTheStations;
 end;
 
 end.

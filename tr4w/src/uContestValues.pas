@@ -79,8 +79,9 @@ function ContestValueSourceText(aSettings: TR4WSettings; aFact: TStationFact): s
 function OperatorSourceText: string;
 
 (* THE STATION DEFAULT COLUMN: the station's value, and for MY ZONE worked out
-  from MY CALL (ZoneWasSet False) it says so (plan risk 2), so it does not
-  read as a stated default. *)
+  from MY CALL (not typed) it says so (plan risk 2), so it does not read as a
+  stated default. Both zones are the station's, whichever the contest counts
+  (uStationZones, issue 530). *)
 function StationDefaultText(aSettings: TR4WSettings; aFact: TStationFact): string;
 
 (* A VALUE AS THE LOG COLUMN STORES IT, in words: the UTF-8 decoded, '' as
@@ -155,6 +156,7 @@ function StatedCategoriesText(aSettings: TR4WSettings): string;
 implementation
 
 uses
+   uStationZones,       (* StationValueShown -- the station's own zones *)
    SysUtils,
    utils_text,          (* UnicodeFormat *)
    uAppStrings,
@@ -235,14 +237,16 @@ begin
 end;
 
 function StationDefaultText(aSettings: TR4WSettings; aFact: TStationFact): string;
+var
+   stated: boolean;
 begin
    Result := '';
    if aSettings = nil then
       begin
       Exit;
       end;
-   Result := aSettings.My.StationValue(aFact);
-   if (aFact = sfZone) and (not aSettings.My.ZoneWasSet) and (Trim(Result) <> '') then
+   Result := StationValueShown(aSettings, aFact, stated);
+   if (not stated) and (Trim(Result) <> '') then
       begin
       Result := UnicodeFormat(SContestValuesFromMyCall, [Result]);
       end;

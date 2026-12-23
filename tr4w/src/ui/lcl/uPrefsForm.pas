@@ -101,6 +101,7 @@ uses
    uSettingsRegistry,         (* TSettingBase -- the generated-row builders' parameter *)
    uStationFieldCheck,        (* StationFieldProblem; TStationFocusDestination, a
                                  method parameter type below *)
+   uSettingsModel,            (* TStationFact, TStationFacts *)
    uStationFactChange,        (* TStationFactsShown -- a field below; and the
                                  Station page's "also this contest" rule *)
   uTR4WStrings,
@@ -988,6 +989,7 @@ type
 
       (* EACH STATION FIELD'S CURRENT PROBLEM, at StationFields' index ('' for
         none) -- what its red mark means, and what lblStationProblem says. *)
+      FZonesFollowing: TStationFacts;
       FStationProblems: array of string;
       (* WHAT THE STATION PAGE SHOWS FOR EACH VALUE -- the contest's where it
         states one -- taken at load, kept current by each save, and what
@@ -1290,6 +1292,12 @@ type
       (* A STATION FIELD'S VALUE, read (trimmed) and written. Every loop over
         StationFields goes through these. *)
       function  StationFieldText(const aField: TStationField): string;
+      (* THE TWO ZONE BOXES (issue 530). One in FZonesFollowing holds what the
+        country file gives for the callsign in the box above, not something the
+        operator typed: it is written as "not stated" and follows the callsign. *)
+      function  IsZoneField(const aField: TStationField; out aFact: TStationFact): boolean;
+      function  StationFieldSaveText(const aField: TStationField): string;
+      procedure FillFollowingZones;
       procedure SetStationFieldText(const aField: TStationField; const aText: string);
       function  StationFocusDestination: TStationFocusDestination;
       procedure HoldStationFocusAsync(aIndex: PtrInt);
@@ -1883,6 +1891,7 @@ uses
    uTelnet,     // TelnetRefreshClusterList -- the cluster window's drop-down
    uUDPBroadcaster,   // TestDestination, and Configure once the settings are saved
    uN1MMLogListener,  // N1MMLogListenerApply, when the settings are saved
+   uStationZones,     // the station's CQ and ITU zones, for the two boxes
    uTCIServer,        // started/stopped when the check box is saved
    uFileText,          // FileTextExists -- System.IOUtils is Delphi-only
    LCLIntf,     // OpenDocument -- open the log in the operator's editor
@@ -1904,7 +1913,6 @@ uses
    MainUnit,    // logger, and `appender` for the log file's real path
    uExternalLoggerConfig, uPasswordReveal, uLogStore,
    uExternalLoggerFactory, // ApplyExternalLoggerConfiguration (issue 233)
-   uSettingsModel,      // Settings.AllowedValuesForCommand -- the level list
    uMacAppearance,      // MacAppearanceOffered -- the row is macOS's
    uAppStrings,         (* SBackupDestinationDialogTitle -- the folder chooser *)
    uSettingsCaptions,   (* RS_OPERATING_CTRLJ_FREQUENCYPOLLRATE -- the radio
@@ -8231,6 +8239,56 @@ begin
    Result := Trim(aField.Edit.Text);
 end;
 
+function TPrefsForm.IsZoneField(const aField: TStationField; out aFact: TStationFact): boolean;
+begin
+   Result := Settings.StationFactOfCommand(aField.Command, aFact) and
+             (aFact in [sfZone, sfItuZone]);
+end;
+
+(* How MY ZONE and MY ITU ZONE say that nobody stated one. *)
+function UnstatedZone(aFact: TStationFact): string;
+begin
+   if aFact = sfItuZone then
+      begin
+      Result := '0';
+      end
+   else
+      begin
+      Result := '';
+      end;
+end;
+
+function TPrefsForm.StationFieldSaveText(const aField: TStationField): string;
+var
+   fact: TStationFact;
+begin
+   Result := StationFieldText(aField);
+   if IsZoneField(aField, fact) and
+      ((Result = '') or (fact in FZonesFollowing)) then
+      begin
+      Result := UnstatedZone(fact);
+      end;
+end;
+
+procedure TPrefsForm.FillFollowingZones;
+var
+   f: TStationField;
+   fact: TStationFact;
+begin
+   BeginLoading;
+   try
+      for f in StationFields do
+         begin
+         if IsZoneField(f, fact) and (fact in FZonesFollowing) then
+            begin
+            SetStationFieldText(f, ZoneOfCallsign(fact, Trim(edtMyCall.Text)));
+            end;
+         end;
+   finally
+      EndLoading;
+   end;
+end;
+
 (* ALWAYS INSIDE BeginLoading/EndLoading: the program filling a field is no
   edit. *)
 procedure TPrefsForm.SetStationFieldText(const aField: TStationField;
@@ -8262,11 +8320,10 @@ end;
   Save, and the park 'abcdedf' that had been LOADED from the file was saved
   with it, because it never lost focus.
 
-  THE ONE EXCEPTION IS A DERIVATION. MY ZONE and MY COUNTRY show what TR4W
-  worked out from the callsign when the operator stated none -- MY ZONE is an
-  ITU zone (up to 90) in CW Open's and EUHFC's zone mode, see
-  LoadStationPanel. That text is the program's, not the operator's, so it is
-  not judged while it is still what the page loaded. *)
+  THE ONE EXCEPTION IS A DERIVATION. MY COUNTRY shows what TR4W worked out from
+  the callsign when the operator stated none. That text is the program's, not
+  the operator's, so it is not judged while it is still what the page loaded.
+  (The zones need none: a zone from the callsign is always one the box takes.) *)
 (* THE MAIN CALLSIGN ROW'S TEXT (issue 278): the heading from the group's
   resourcestring and the caption from the registered setting's own caption --
   the same two strings the generated row showed, so a language that reached
@@ -8306,10 +8363,6 @@ begin
    text := StationFieldText(aField);
    if LoadedValueIs(aField.Command, text) then
       begin
-      if UnicodeSameText(aField.Command, 'MY ZONE') and (not Settings.My.ZoneWasSet) then
-         begin
-         Exit;
-         end;
       if UnicodeSameText(aField.Command, 'MY COUNTRY') and (not Settings.My.CountryWasSet) then
          begin
          Exit;
@@ -8457,6 +8510,7 @@ procedure TPrefsForm.StationFieldExit(Sender: TObject);
 var
    fields: TArray<TStationField>;
    i: integer;
+   fact: TStationFact;
 begin
    if Loading then
       begin
@@ -8467,6 +8521,11 @@ begin
    if i < 0 then
       begin
       Exit;
+      end;
+   (* A zone box left empty shows the country file's zone again. *)
+   if IsZoneField(fields[i], fact) and (StationFieldText(fields[i]) = '') then
+      begin
+      FillFollowingZones;
       end;
    SetStationProblem(fields, i, StationFieldProblemOf(fields[i]));
    ShowStationProblem(fields, i, False);
@@ -8582,6 +8641,7 @@ procedure TPrefsForm.StationFieldChange(Sender: TObject);
 var
    fields: TArray<TStationField>;
    i: integer;
+   fact: TStationFact;
 begin
    if Loading then
       begin
@@ -8595,6 +8655,23 @@ begin
    MarkDirty(Sender);
    fields := StationFields;
    i := StationFieldIndex(fields, Sender);
+   if Sender = edtMyCall then
+      begin
+      FillFollowingZones;
+      end
+   else if (i >= 0) and IsZoneField(fields[i], fact) then
+      begin
+      (* Typed is the operator's; emptied is the country file's again, shown once
+        he leaves the box (StationFieldExit) or saves. *)
+      if StationFieldText(fields[i]) = '' then
+         begin
+         Include(FZonesFollowing, fact);
+         end
+      else
+         begin
+         Exclude(FZonesFollowing, fact);
+         end;
+      end;
    if (i < 0) or (StationFieldProblemOf(fields[i]) <> '') then
       begin
       Exit;
@@ -10963,7 +11040,9 @@ var
    c: ContinentType;
    fact: TStationFact;
    text: string;
+   stated: boolean;
 begin
+   FZonesFollowing := [];
    if FStationShown = nil then
       begin
       FStationShown := TStationFactsShown.Create;
@@ -10978,13 +11057,24 @@ begin
       //
       // THROUGH CommandText, SO THE SNAPSHOT HOLDS IT (issue 319). This read
       // StationCommandValue directly, so no Station row was in FLoaded and
-      // ApplyIfChanged wrote EVERY row on any save. MY ZONE's displayed value
-      // is often DERIVED (FCONTEST.RecalculateMyCountryContinentAndZoneNew,
-      // in the contest's zone mode -- an ITU zone in CW Open and EUHFC), and
-      // writing it back through the MY ZONE command latched it as STATED:
-      // W1AW's QSOs captured my_cq_zone 8 (its ITU zone) after a save that
-      // changed only MY NAME. MY COUNTRY was latched the same way.
+      // ApplyIfChanged wrote EVERY row on any save. MY COUNTRY's displayed
+      // value is often DERIVED, and writing it back latched it as STATED.
       text := CommandText(f.Command);
+      (* THE ZONES ARE THE STATION'S, not what the open contest worked out
+        (issue 530). MY CALL is the first field, so its box is filled. The
+        snapshot holds "not stated", which is what a following box saves. *)
+      if IsZoneField(f, fact) then
+         begin
+         text := StationZoneText(Settings, fact, edtMyCall.Text, stated);
+         if not stated then
+            begin
+            Include(FZonesFollowing, fact);
+            if FLoaded <> nil then
+               begin
+               FLoaded.Values[AnsiString(f.Command)] := AnsiString(UnstatedZone(fact));
+               end;
+            end;
+         end;
       (* THE CONTEST'S VALUE WHERE IT STATES ONE (NY4I's bench, 2026-11-17):
         what the box shows is what the contest sends; FLoaded still holds the
         station's default, which is what ApplyIfChanged writes against. See
@@ -10992,6 +11082,10 @@ begin
       if Settings.StationFactOfCommand(f.Command, fact) then
          begin
          text := FStationShown.Take(Settings, fact, text);
+         if FStationShown.ShowsContest(fact) then
+            begin
+            Exclude(FZonesFollowing, fact);
+            end;
          end;
       SetStationFieldText(f, text);
       end;
@@ -11051,6 +11145,7 @@ var
    differing: TStationFacts;
    fact: TStationFact;
    defaults: string;
+   stated: boolean;
 begin
    differing := [];
    if FStationShown <> nil then
@@ -11074,7 +11169,7 @@ begin
             end;
          defaults := defaults + UnicodeFormat(SStationContestNoteItem,
                         [StationFactCaption(fact),
-                         ShownLicenseYear(Settings.My.StationValue(fact))]);
+                         ShownLicenseYear(StationValueShown(Settings, fact, stated))]);
          end;
       end;
    lblStationContestNote.Caption :=
@@ -11109,6 +11204,7 @@ begin
    finally
       EndLoading;
    end;
+   FillFollowingZones;
    ShowStationContestNote;
 end;
 
@@ -11439,7 +11535,7 @@ begin
                Include(shownChanged, fact);
                end;
             end;
-         if not ApplyIfChanged(f.Command, StationFieldText(f)) then
+         if not ApplyIfChanged(f.Command, StationFieldSaveText(f)) then
             begin
             bad := bad + ' ' + f.Command + ' = "' + StationFieldText(f) + '"';
             Result := False;

@@ -1128,6 +1128,19 @@ the other positions, the file, the once-per-Save calls).
   editor and This contest's values (own windows with their own OK), and grid
   column widths (a view, not a setting).
 
+## The station's two zones are `uStationZones` on every screen (issue 530, 2026-12-23)
+
+`Settings.My.Zone` UNSTATED is filled by FCONTEST in the zones the OPEN CONTEST
+counts, so with an ITU-zone log open it is the ITU zone. **A screen never shows
+it raw**: `StationZoneText` / `StationValueShown` answer the typed zone, else the
+country file's for the callsign, and whether it was typed. Users: the Station
+page, This contest's values, the setup wizard. What a contest SENDS and scores is
+`uContestFactory.EngineMyCQZone` / `SessionMyITUZone`, untouched.
+- On the Station page a zone that only came from the callsign is in
+  `FZonesFollowing`: saved as "not stated" (`''` / `0`), refilled when the callsign
+  changes. Emptying a typed one gives it back: `SetZone('')` now clears
+  `ZoneWasSet`. **`SetCountry('')` still does not clear `CountryWasSet`** (open).
+
 ## A saved change reaches live state by ONE of three routes (issue 487, 2026-12-23)
 
 - **The setter raises it and `uSettingsEffects` has an arm** -- right for a value
