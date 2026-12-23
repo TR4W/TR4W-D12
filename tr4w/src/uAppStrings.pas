@@ -1234,7 +1234,7 @@ resourcestring
      Open Log does nothing for the log that is open, so it is not offered. *)
    SOpenLogKeepsExchange =
       'You changed: %0:s.' + sLineBreak + sLineBreak +
-      'The open log (%1:s) keeps the exchange it was opened with. To use the ' +
+      'The open log (%1:s) still uses its original exchange. To use the ' +
       'new one, close TR4W and start it again with this log.' + sLineBreak +
       sLineBreak +
       'Contacts already logged do not change.';
