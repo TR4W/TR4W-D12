@@ -80,6 +80,11 @@ function  RunAllSuites: Boolean;  // Returns True if every test passes.
    real one in the log. *)
 procedure RunSuite(Suite: TTestCase; Quiet: Boolean = False);
 
+(* A FAILED CHECK OF THE TEST THAT IS RUNNING, said by code that is not a test:
+   what stands in for a message box, for one (uTestMessageBoxes). With no suite
+   running it raises, which ends the run. *)
+procedure FailRunningTest(const Msg: string);
+
 (* A temp file name no OTHER test process can be handed. FPC's GetTempFileName
    only picks the first <prefix>NNNNN.tmp that does not exist yet, so two suites
    running at once both got ...00000.tmp (issue 212). The process id in the
@@ -107,6 +112,8 @@ var
    GSuiteCount : Integer = 0;
    (* True only while RunSuite is run Quiet; read by RecordPass/RecordFail. *)
    GQuiet      : Boolean = False;
+   (* The suite RunSuite is in, or nil. *)
+   GRunning    : TTestCase = nil;
 
 // ---------------------------------------------------------------------------
 // TTestCase
@@ -226,14 +233,26 @@ begin
    Inc(GSuiteCount);
 end;
 
+procedure FailRunningTest(const Msg: string);
+begin
+   if GRunning = nil then
+      begin
+      raise ETestFailed.Create(Msg);
+      end;
+   GRunning.RecordFail(GRunning.FCurrentMethod, Msg);
+end;
+
 procedure RunSuite(Suite: TTestCase; Quiet: Boolean);
 var
    RunningTest : string;
    WasQuiet    : Boolean;
+   WasRunning  : TTestCase;
    i           : integer;
 begin
-   WasQuiet := GQuiet;
-   GQuiet   := Quiet;
+   WasQuiet   := GQuiet;
+   GQuiet     := Quiet;
+   WasRunning := GRunning;
+   GRunning   := Suite;
    try
       try
          Suite.RunAllTests;
@@ -270,7 +289,8 @@ begin
             end;
       end;
    finally
-      GQuiet := WasQuiet;
+      GQuiet   := WasQuiet;
+      GRunning := WasRunning;
    end;
 end;
 

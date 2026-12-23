@@ -67,7 +67,7 @@ uses
    uKeyerConfigStore,
    uUDPBroadcastConfig,
    uTCIServer,
-   InterfaceBase,         (* PromptDialogFunction *)
+   uTestMessageBoxes,     (* OnTestBox *)
    IdTCPClient,
    uN1MMLogListener,
    uSpots,                (* SpotsList *)
@@ -113,7 +113,6 @@ type
       FOldCalls: string;
       FOldContest: TContestHandle;
       FRedirected: boolean;
-      FOldPrompt: TPromptDialogFunction;
    public
       Form: TPrefsForm;
       (* aProfiles: the settings file already holds two station profiles. *)
@@ -135,8 +134,7 @@ begin
 end;
 
 var
-   (* What the message boxes of a Save said. A box with nobody to press OK would
-     hold the whole suite, so in this bench it is answered and written down. *)
+   (* What the message boxes of a Save said. *)
    GBoxes: string = '';
    (* For the one setting still saved through the form's store (STEREO PIN HIGH):
      its provider looks for the program's own Preferences, not this bench's. *)
@@ -147,12 +145,9 @@ begin
    Result := GBenchStore;
 end;
 
-function AnswerBox(const DialogCaption, DialogMessage: AnsiString; DialogType: longint;
-                   Buttons: PLongint; ButtonCount, DefaultIndex, EscapeResult: Longint;
-                   UseDefaultPos: boolean; X, Y: Longint): Longint;
+procedure WriteBoxDown(const aMessage: string);
 begin
-   GBoxes := GBoxes + UTF8Decode(DialogMessage) + ' | ';
-   Result := EscapeResult;
+   GBoxes := GBoxes + aMessage + ' | ';
 end;
 
 (* A settings file with the profiles ONE and TWO, ONE active. *)
@@ -187,8 +182,7 @@ constructor TPrefsBench.Create(const aCalls: string; aProfiles: boolean);
 begin
    inherited Create;
    Application.Initialize;
-   FOldPrompt := PromptDialogFunction;
-   PromptDialogFunction := @AnswerBox;
+   OnTestBox := WriteBoxDown;
    GBoxes := '';
    FOldIni      := CharBufferText(TR4W_INI_FILENAME);
    FOldProvider := uSettingsLegacy.ActiveStoreProvider;
@@ -223,7 +217,7 @@ destructor TPrefsBench.Destroy;
 begin
    FreeAndNil(Form);
    FreeAndNil(GBenchStore);
-   PromptDialogFunction := FOldPrompt;
+   OnTestBox := nil;
    uSettingsLegacy.ActiveStoreProvider := FOldProvider;
    Contest := FOldContest;
    Settings.My.State := FOldState;

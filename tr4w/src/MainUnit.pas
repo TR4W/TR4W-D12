@@ -919,6 +919,9 @@ uses
    jwawinuser,       // AllowSetForegroundWindow -- FPC's Windows unit lacks it
 {$ENDIF}
    uDrawnColors,     (* DrawnElement, DrawnFill -- light or dark, issue 408 *)
+{$IFDEF LINUX}
+   uDrawingDark,     (* DrawingDark *)
+{$ENDIF}
    uMacAppearance,   (* FollowMacAppearance *)
    uSettingsModel,   // Settings -- where retired CFGCA rows live
    uOtherMessages,   // OtherMessageToSend -- the eight templates by mode (issue 464)
@@ -6009,6 +6012,17 @@ begin
        beside the entry fields from the first moment, not only at the first
        refused Enter. *)
      RefreshEntryStatus;
+
+     {$IFDEF LINUX}
+     (* THE ENTRY FIELDS ON A DARK DESKTOP (issue 408). CreateMainWindow gives
+       them their colors before they have a window, which SetEntryColors skips,
+       so they stood in the theme's own gray until the first change of mode. On
+       a light desktop they are left as they always were. *)
+     if DrawingDark then
+        begin
+        RefreshEntryFieldColors;
+        end;
+     {$ENDIF}
 
      (* THE EXCHANGE ABOUT TO BE SENT, once the contest is open (issue 355). *)
      RefreshSentExchange;

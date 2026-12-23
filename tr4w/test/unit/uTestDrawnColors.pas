@@ -7,8 +7,8 @@ unit uTestDrawnColors;
   one rule, that text reads (MIN_TEXT_CONTRAST), over every main window element
   and the pairs of the other windows, with TR4W's own colors.
 
-  SetDrawingDark is what macOS says through uMacAppearance; here the test says
-  it, and says False again before it ends. *)
+  SetDrawingDark is what macOS says through uMacAppearance and Linux through
+  DrawAsTheDesktop; here the test says it, and says False again before it ends. *)
 
 interface
 
@@ -38,6 +38,9 @@ type
       procedure Test_TheSampleIsWhatTheKeysShow;
       procedure Test_TheSampleIsWhatAnElementShows;
       procedure Test_LightCanBeAskedForInDark;
+      procedure Test_LightWhenItBeganDark;
+      procedure Test_WhatALookIsCalled;
+      procedure Test_OnlyLinuxAsksTheDesktop;
    end;
 
 implementation
@@ -901,8 +904,71 @@ begin
    end;
 end;
 
+(* A dark Linux desktop: the program never drew light, and Sample still has to
+  show a light row. FIRST, because any other test says "light" once. *)
+procedure TDrawnColorsTests.Test_LightWhenItBeganDark;
+const
+   ASKED: array[0..1] of TColor = (clBtnFace, clHighlight);
+var
+   i: integer;
+   back, fore: TColor;
+begin
+   BeginTest('Test_LightWhenItBeganDark');
+   SetDrawingDark(True);
+   try
+      CheckFalse(IsDarkLook(LightSystemColor(clBtnFace), LightSystemColor(clWindowText)),
+                 'the light surface under the light text is a light look');
+      for i := Low(ASKED) to High(ASKED) do
+         begin
+         CheckTrue(LightSystemColor(ASKED[i]) <> ASKED[i], 'a value and not the name of a dark color');
+         end;
+      ColorsRowLook(ElementName(mweClock), 'BLACK', 'BTNFACE', False, back, fore);
+      Reads(longint(back), longint(fore), 'Sample, BLACK on BTNFACE');
+      CheckFalse(IsDarkLook(back, fore), 'and it is light');
+   finally
+      SetDrawingDark(False);
+   end;
+end;
+
+procedure TDrawnColorsTests.Test_WhatALookIsCalled;
+begin
+   BeginTest('Test_WhatALookIsCalled');
+   CheckFalse(IsDarkLook(clWhite, clBlack), 'black on white');
+   CheckTrue(IsDarkLook(clBlack, clWhite), 'white on black');
+   CheckTrue(IsDarkLook($3F3F3F, $DADADA), 'light gray on dark gray');
+   CheckTrue(IsDarkLook($362B00, $969483), 'a blue-gray theme with muted text');
+   CheckFalse(IsDarkLook($E3F6FD, $837B65), 'and its light sister');
+   CheckFalse(IsDarkLook($C0C0C0, $000000), 'a gray window with black text');
+   CheckTrue(IsDarkLook($000000, $00FFFF), 'high contrast, yellow on black');
+   CheckTrue(IsDarkLook($800000, $FFFFFF), 'white on navy');
+   CheckFalse(IsDarkLook(clGray, clGray), 'one color for both says nothing: light');
+end;
+
+procedure TDrawnColorsTests.Test_OnlyLinuxAsksTheDesktop;
+begin
+   BeginTest('Test_OnlyLinuxAsksTheDesktop');
+   {$IFDEF WINDOWS}
+   CheckFalse(CanDrawDark, 'Windows draws light');
+   {$ELSE}
+   CheckTrue(CanDrawDark, 'macOS and Linux can draw dark');
+   {$ENDIF}
+   DrawAsTheDesktop;
+   try
+      {$IFDEF LINUX}
+      CheckTrue(DrawingDark = IsDarkLook(clWindow, clWindowText), 'as the desktop does');
+      {$ELSE}
+      CheckFalse(DrawingDark, 'the desktop is not asked');
+      {$ENDIF}
+   finally
+      SetDrawingDark(False);
+   end;
+end;
+
 procedure TDrawnColorsTests.RunAllTests;
 begin
+   Test_LightWhenItBeganDark;
+   Test_WhatALookIsCalled;
+   Test_OnlyLinuxAsksTheDesktop;
    Test_LightIsWhatItWas;
    Test_LightElementsAreTheirPaletteEntries;
    Test_DarkEveryElementReads;

@@ -504,7 +504,16 @@ it. Pinned by `uTestStatusAndNotice`'s `Test_ARadioSpeedChangeIsDrawnOnTheMainTh
   strip's font is the only native lever; reshuffling panel widths cannot work
   (the four panels need more than the strip has). The test is unchanged and the
   Linux pins are gone. Do not "fix" the test.
-- `TStringList.Sort` is locale collation on Linux and ordinal on Windows; a test that
+- **No message box opens in the unit tests** (`uTestMessageBoxes`, 2026-12-23). A test that
+  expects one sets `OnTestBox`; any other box, and any `ShowModal`, fails the running test
+  by name. Do not replace `InterfaceBase.PromptDialogFunction`: gtk2 and Cocoa never look
+  at it, and the Linux suite waited for ever. It overrides the widget set's own
+  `PromptUser`, `PromptUserAtXY` and `AskUser`.
+- **gtk2 lays a window out after `OnShow`**: a control placed there from another one's
+  `ClientToScreen` stood 2 px off (a grid's border not yet counted). Place it again from
+  `QueueAsyncCall`, and `RemoveAsyncCalls` in the destroy (`uContestValuesForm`).
+- `TStringList.Sort` is locale collation on Linux and ordinal on Windows; a list an operator
+  sees in order uses `CustomSort` with `CompareText` (Preferences > Colors); a test that
   pins an order uses `CustomSort` with `CompareStr`. `TStringList.Text` joins with
   `LineEnding`, not `#13#10`.
 
@@ -1476,6 +1485,29 @@ Every other agent — each owns a window. `i18n` on any caption.
   (`FollowMacAppearance`). That has never been seen to work: mac-ci could not be
   turned dark over ssh.
 
+### Linux goes with the desktop (2026-12-23; run under Xvfb, NOT ON A DESKTOP)
+
+- gtk draws the standard controls in the desktop's theme whatever TR4W does, so there
+  is NO setting. `uDrawingDark.DrawAsTheDesktop`, straight after `InitLCLApplication`,
+  says dark where `clWindowText` is lighter than `clWindow` (`IsDarkLook`, by
+  luminance; no theme names). `tr4w.log`: "TR4W starts with its dark colors".
+- **Once a run.** The gtk2 widget set reads the theme's colors as it starts and never
+  again, and raises nothing at a change: asked later, it gives the old answer. A
+  switch of the theme takes a restart.
+- On a dark desktop the program never said "light", so `LightSystemColor` answers
+  with fixed stand-ins (`GLightValues`), and Sample is still a light row.
+- **`SetEntryColors` skips a field with no window yet**, so the colors given in
+  `CreateMainWindow` are lost until the next change of mode. On a dark Linux
+  `RestoreToolWindows` gives them again; elsewhere it is as it always was, an
+  operator's own CALL color included (not looked at on Windows or macOS).
+- **The Colors page is full there**: Preferences has a fixed width and gtk's font is wider,
+  so with the longest color names In Dark is cut (31 of 180 pixels left). Not solved.
+- **A picture of Linux in the dark**: Xvfb, a gtkrc with `bg`, `fg`, `base` and `text`
+  under `class "GtkWidget"`, `GTK2_RC_FILES` pointing at it, `HOME` and `--settings` in
+  a folder of its own, and the program copied into `tr4w/target`. There is no window
+  manager on the builder: raise and focus with `xdotool windowraise` and
+  `windowfocus`, then `import -window`.
+
 ### TR4W's own colors in Dark: ask `uDrawnColors` (step 2)
 
 - **A pair of colors is asked for as a pair.** What looked bad was one half fixed
@@ -1494,12 +1526,12 @@ Every other agent — each owns a window. `i18n` on any caption.
   `ElementPairAs` / `FunctionKeyPairAs`, which take `aDark` and which the windows
   draw through too. Sample is Light also on a dark Mac: `LightSystemColor` holds what
   the system colors were when the program last said light.
-- **The In Dark column is there where `MacAppearanceOffered`**;
+- **The In Dark column is there where `uDrawingDark.CanDrawDark`** (macOS, Linux);
   `TPrefsForm.ShowInDarkSample` shows it on any platform, for a test or a picture.
   The last column fills the row and has no width token.
 - **An operator's color is kept in Dark**: pass `aOurs` False when the entry is not
   the default. The other half then moves until it reads.
-- **`uDrawingDark` is the state**, and macOS alone sets it. `WatchDrawingDark(Self,
+- **`uDrawingDark` is the state**; macOS and Linux set it. `WatchDrawingDark(Self,
   Apply)` in a window's create calls Apply now and at every change, and goes with
   the window. A window on `clWindow` / `clWindowText` alone needs nothing.
 - **`clGrayText` does not read on the Mac's dark windows** (2.3:1). Use `QuietText`.

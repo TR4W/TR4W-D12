@@ -269,6 +269,7 @@ uses
    uTestSpotText        in 'uTestSpotText.pas',
    uTestCrashLogGone    in 'uTestCrashLogGone.pas',
    uTestFrameworkIsolation in 'uTestFrameworkIsolation.pas',
+   uTestMessageBoxes in 'uTestMessageBoxes.pas',
    uTestRoverDupeKey    in 'uTestRoverDupeKey.pas',
    uTestNYQPRover       in 'uTestNYQPRover.pas',
    uTestOperatorCQMemory in 'uTestOperatorCQMemory.pas',
@@ -1457,6 +1458,9 @@ begin
      with its backtrace and fails the run -- see uTestNoExceptionDialog. *)
    InstallUnattendedExceptionHandler;
 
+   (* AND NO MESSAGE BOX OPENS: one nobody expects fails its test by name. *)
+   KeepBoxesFromOpening;
+
    WriteLn('=== TR4W Unit Tests ===');
    WriteLn('');
 
@@ -1772,6 +1776,7 @@ begin
    RegisterSuite(TSpotTextTests.Create('SpotText'));
    RegisterSuite(TCrashLogGoneTests.Create('CrashLogGone'));
    RegisterSuite(TFrameworkIsolationTests.Create('FrameworkIsolation'));
+   RegisterSuite(TMessageBoxTests.Create('MessageBoxes'));
    RegisterSuite(TRoverDupeKeyTests.Create('RoverDupeKey'));
    RegisterSuite(TNYQPRoverTests.Create('NYQPRover'));
    RegisterSuite(TOperatorCQMemoryTests.Create('OperatorCQMemory'));
