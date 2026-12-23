@@ -87,6 +87,7 @@ uses
    uContestIN7QPNE,
    uAppStrings,
    uGridShape,         (* IsGoodLookingGrid -- code k's grid test *)
+   uExchangeTokens,    (* SplitExchangeInThree -- codes a and x *)
    uTR4WStrings,
    uTestContestObjects,
    uTestContestKindPin,
@@ -290,6 +291,8 @@ begin
    session.CallWindowHasCall := aLive;
    session.MarkRefusedWord := nil;
    session.RefuseDomesticQTH := nil;
+   session.ResolveDomesticQTH := nil;
+   session.CountryOfPrefix := nil;
    Result := aContestObject.ParseReceivedExchange(aText, session, aExch, aMessage);
 end;
 
@@ -375,12 +378,14 @@ const
      r  the composite's parse, then refused: no party (IN7QPNE)
      i  both parses, then Indiana's out-of-state refusal (IN7QPNE)
      e  both parses, then Delaware's out-of-state refusal (IN7QPNE)
-     f  the plain parse, then Florida's DX rule (NY4I, 2026-11-27): a call
+     f  the plain parse, then a party's DX rule (NY4I, 2026-11-27): a call
         from a known country outside the USA, Canada, Hawaii and Alaska, not
         maritime mobile, is refused when the location it gave is neither that
-        country's prefix nor a domestic key (no battery call's country has a
+        country's prefix, nor DX, nor a domestic key (no battery country has a
         '/x' tail)
-     h  as f, but 'DX' is taken too (the prefix-or-DX parties)
+     a  the plain parse, then a DX station's typed word is refused
+        unless there is none, or it is DX or its own prefix (the California
+        QSO Party in state; the battery hands no country table)
      g  the plain parse, then refused when it left no grid in the domestic
         QTH -- the class requires one (Q115: the ARRL VHF runnings, CQ VHF,
         the Stew Perry)
@@ -478,6 +483,30 @@ begin
    end;
 end;
 
+(* THE FIRST OF THE EXCHANGE'S THREE WORDS THAT IS NOT ALL DIGITS -- codes a
+   and x, for a parser that does not keep a DX station's word. *)
+function FirstWordWithALetter(const aText: string): string;
+var
+   words: array[0..2] of Str10;
+   i: integer;
+begin
+   Result := '';
+   SplitExchangeInThree(ShortString(aText), words[0], words[1], words[2]);
+   for i := High(words) downto Low(words) do
+      begin
+      if (words[i] <> '') and (not StringIsDigitsAndBlanks(string(words[i]))) then
+         begin
+         Result := UpperCase(Trim(string(words[i])));
+         end;
+      end;
+end;
+
+function IsBatteryDX(aRow: integer): boolean;
+begin
+   Result := (BATTERY_CALL[aRow mod CALLS].Country <> 'K') and
+             (BATTERY_CALL[aRow mod CALLS].Country <> 'VE');
+end;
+
 function ExpectedOutcome(aCode: char; const aHelper: string;
                          const aHostState: string; aRow: integer): string;
 var
@@ -487,6 +516,7 @@ var
    msg: string;
    call: string;
    country: string;
+   word: string;
 begin
    ResetRow(aRow);
    exch := RowExchange(aRow);
@@ -509,7 +539,7 @@ begin
          begin
          ok := PinBehaviour('ParseRSTDomesticQTH', RowText(aRow), exch);
          end;
-      'f', 'h':
+      'f':
          begin
          ok := PinBehaviour(aHelper, RowText(aRow), exch);
          (* THE RULE SPELLED OUT HERE, not asked of the class. *)
@@ -520,10 +550,22 @@ begin
             (country <> 'KH6') and (country <> 'KL') and
             (Pos('/MM', call) = 0) and
             (string(exch.QTHString) <> country) and
-            ((aCode = 'f') or (string(exch.QTHString) <> 'DX')) then
+            (string(exch.QTHString) <> 'DX') then
             begin
             ok := False;
             msg := Format(SExchangeDXSendsPrefix, [country]);
+            end;
+         end;
+      'a':
+         begin
+         ok := PinBehaviour(aHelper, RowText(aRow), exch);
+         word := FirstWordWithALetter(RowText(aRow));
+         if ok and IsBatteryDX(aRow) and
+            (word <> '') and (word <> 'DX') and
+            (word <> BATTERY_CALL[aRow mod CALLS].Country) then
+            begin
+            ok := False;
+            msg := Format(SExchangeDXSendsDXOrPrefix, [word]);
             end;
          end;
       'n':
@@ -662,6 +704,7 @@ begin
          ok := PinBehaviour(aHelper, RowText(aRow), exch);
          if ok and
             (string(exch.QTHString) <> 'DX') and
+            (not (IsBatteryDX(aRow) and (FirstWordWithALetter(RowText(aRow)) = ''))) and
             ((string(exch.QTHString) = 'VA') or
              (not PinIsDomesticQTH(string(exch.QTHString)))) then
             begin
@@ -1661,17 +1704,17 @@ begin
       begin
       Result := StringReplace(Result, '.', 'Z', [rfReplaceAll]);
       end;
-   (* FLORIDA'S PLAIN PARSE CARRIES ITS DX RULE -- code f. Its other codes
-      (out of state) stand: that refusal comes first. *)
-   if aContest = FLORIDAQSOPARTY then
+   (* A PARTY WITH A DX RULE: its plain parse carries it -- code f. Its other
+      codes (out of state) stand: that refusal comes first. *)
+   if aContest in [FLORIDAQSOPARTY, ArizonaQsoParty, IDAHOQSOPARTY, SALMONRUN,
+                   TENNESSEEQSOPARTY, TEXASQSOPARTY, WISCONSINQSOPARTY,
+                   NEBRASKAQSO] then
       begin
       Result := StringReplace(Result, '.', 'f', [rfReplaceAll]);
       end;
-   (* And the parties that take a prefix or DX -- code h. *)
-   if aContest in [ArizonaQsoParty, IDAHOQSOPARTY, SALMONRUN, TENNESSEEQSOPARTY,
-                   TEXASQSOPARTY, WISCONSINQSOPARTY, NEBRASKAQSO] then
+   if (aContest = CALQSOPARTY) and (aStation = psHost) then
       begin
-      Result := StringReplace(Result, '.', 'h', [rfReplaceAll]);
+      Result := StringReplace(Result, '.', 'a', [rfReplaceAll]);
       end;
 end;
 

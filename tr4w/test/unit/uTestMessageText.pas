@@ -105,6 +105,9 @@ begin
    CheckEquals('T[599 ]K[ROVERQTH]', PartsOf('599 {ROVERQTH}'), 'ROVERQTH');
    CheckEquals('T[DE ]K[ROVERCALL]T[ K]', PartsOf('DE {ROVERCALL} K'), 'ROVERCALL');
    CheckEquals('K[ROVERCALL]', PartsOf('{rovercall}'), 'any case');
+   CheckEquals('T[5NN ]K[MY_DXCC_PREFIX]', PartsOf('5NN {MY_DXCC_PREFIX}'), 'MY_DXCC_PREFIX (issue 481)');
+   CheckEquals(' 5NN DL \ {ROVERQTH}', string(ExpandMessageToken(' 5NN {my_dxcc_prefix} \ {ROVERQTH}',
+               MESSAGE_TOKEN_MY_DXCC_PREFIX, 'DL')), 'ExpandMessageToken writes out that word alone');
    CheckEquals('C[MM_GRABLASTCALL]', PartsOf('{MM_GRABLASTCALL}'), 'a table command');
    CheckEquals('C[BANDUP]C[BANDDOWN]', PartsOf('{bandup}{BandDown}'), 'BANDUP / BANDDOWN exist');
    CheckEquals('C[SPOTME]', PartsOf('{SPOTME}'), 'SPOTME');
@@ -219,6 +222,7 @@ begin
      the picker adds the braces (NY4I, 2026-11-27). *)
    CheckEquals('{ROVERCALL}', string(MessagePickerText('ROVERCALL')), 'a rover token');
    CheckEquals('{ROVERQTH}', string(MessagePickerText('ROVERQTH')), 'the other one');
+   CheckEquals('{MY_DXCC_PREFIX}', string(MessagePickerText('MY_DXCC_PREFIX')), 'the station''s prefix');
    CheckEquals('{ROVERCALL}', string(MessagePickerText('{ROVERCALL}')),
                'a word already braced is not braced twice');
 end;

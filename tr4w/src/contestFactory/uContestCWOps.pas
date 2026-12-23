@@ -232,15 +232,10 @@ uses
    for those. Its own copy, because that rule differs from the party's. *)
 function CWTDXPrefix(const aQso: ContestExchange): string;
 var
-   slash: integer;
    country: string;
 begin
    Result := '';
-   country := Trim(string(aQso.QTH.CountryID));
-   if (country <> '') and (country[1] = '*') then
-      begin
-      Delete(country, 1, 1);
-      end;
+   country := CountryIDAsSent(string(aQso.QTH.CountryID));
    if (country = '')    or
       (country = 'K')   or
       (country = 'VE')  or
@@ -249,11 +244,6 @@ begin
       MaritimeMobileStation(string(aQso.Callsign)) then
       begin
       Exit;
-      end;
-   slash := Pos('/', country);
-   if slash > 0 then
-      begin
-      country := Copy(country, 1, slash - 1);
       end;
    Result := UpperCase(country);
 end;

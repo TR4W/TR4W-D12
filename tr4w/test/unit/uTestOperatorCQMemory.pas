@@ -1744,7 +1744,7 @@ begin
       SetUpRSTQSONumberExchange(CW_DEFAULT_REPORT);
       CheckMessages('serial CW', ' 5NN #', ' 5NN #', ' 5NN #', '5NN');
       (* The state sent depends on the session, so only the report is pinned. *)
-      SetUpRSTMyStateExchange(RTTY_DEFAULT_REPORT);
+      SetUpRSTLocationExchange(RTTY_DEFAULT_REPORT, SentMyState);
       CheckEquals(1, Pos(' 599 ', string(Settings.Messages.CqExchangeCw)), 'state CQ exchange');
       CheckEquals(1, Pos('~ %599 ', string(Settings.Messages.SpExchangeCw)), 'state S&P exchange');
       CheckEquals('599', string(GetEXMemoryString(CW, F3)), 'state exchange F3');

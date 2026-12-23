@@ -1049,6 +1049,9 @@ type
       (* row -> its name in the colors section, owned: an element's mweName, or
         one of FUNCTION_KEY_COLOR_NAMES, whose cell shows a caption instead. *)
       FColorElements: TStringList;
+      (* The two colors of each row as they are in force, "text|background":
+        what a choice is compared with to know whether it changed anything. *)
+      FColorsInForce: TStringList;
       { Set once, the first time the rows are known. See SizeColorColumns. }
       FColorColumnsSized: boolean;
       { THE VALUE BEING CHOSEN RIGHT NOW, before the grid has taken it. The
@@ -1428,6 +1431,8 @@ type
       procedure ColorGridEditingDone(Sender: TObject);
       procedure LoadColorRows;
       procedure SaveColorRows;
+      function ColorRowText(const aRow: integer): string;
+      procedure NoteColorsInForce;
       function  BuildGeneratedSection(const aTag: NativeInt; const aHeading: string;
                                       const aPrefixes: array of string): integer;
       function  BuildPlacedSection(const aTag: NativeInt; const aHeading: string): integer;
@@ -3008,6 +3013,7 @@ begin
    FreeAndNil(FLoaded);
    FreeAndNil(FStationShown);
    FreeAndNil(FExchangeWatch);
+   FreeAndNil(FColorsInForce);
    FreeAndNil(FColorElements);
    FreeAndNil(FPalette);
    FreeAndNil(FEditClone);
@@ -4785,6 +4791,8 @@ begin
    // and goes with it; the pointer is re-assigned below.
    FreeAndNil(FColorElements);
    FColorElements := TStringList.Create;
+   FreeAndNil(FColorsInForce);
+   FColorsInForce := TStringList.Create;
 
    FColorGrid := TStringGrid.Create(box);
    FColorGrid.Parent      := box;
@@ -4835,6 +4843,8 @@ begin
       begin
       FColorElements.Add(LclText(FUNCTION_KEY_COLOR_NAMES[g]));
       end;
+   (* ONE LIST, IN ORDER (NY4I, 2026-12-23): the function keys stood after WSJTX. *)
+   FColorElements.Sort;
 
    ShowInDarkSample(CanDrawDark);
 
@@ -5041,6 +5051,7 @@ begin
    finally
       FColorGrid.EndUpdate;
    end;
+   NoteColorsInForce;
 
    SizeColorColumns;
 end;
@@ -5067,6 +5078,23 @@ end;
   preview. The chosen value is remembered and the row redrawn; nothing is
   written to the grid here, because the grid owns the cell and writing it
   underneath its own editor is how editors get confused. }
+function TPrefsForm.ColorRowText(const aRow: integer): string;
+begin
+   Result := UpperCase(Trim(string(FColorGrid.Cells[COLORS_COL_FG, aRow])) + '|' +
+                       Trim(string(FColorGrid.Cells[COLORS_COL_BG, aRow])));
+end;
+
+procedure TPrefsForm.NoteColorsInForce;
+var
+   row: integer;
+begin
+   FColorsInForce.Clear;
+   for row := 1 to FColorGrid.RowCount - 1 do
+      begin
+      FColorsInForce.Add(LclText(ColorRowText(row)));
+      end;
+end;
+
 procedure TPrefsForm.ColorGridSetEditText(Sender: TObject; aCol, aRow: integer;
                                           const aValue: AnsiString);
 begin
@@ -5074,6 +5102,14 @@ begin
    FPreviewRow  := aRow;
    FPreviewText := string(aValue);
    FColorGrid.InvalidateRow(aRow);
+   (* A GRID HAS NO OnChange, so HookDirtyMarker passes it by, and Save stayed
+     gray (issue 537). The grid has put the text in the cell already. Opening a
+     cell, or choosing the color it has, changes nothing. *)
+   if (aRow >= 1) and (aRow <= FColorsInForce.Count) and
+      (ColorRowText(aRow) <> string(FColorsInForce[aRow - 1])) then
+      begin
+      MarkDirty(Sender);
+      end;
 end;
 
 { The cell holds the value now, so the override has to go -- otherwise a stale
@@ -5137,6 +5173,7 @@ begin
    // visible without a restart -- the same reason ApplyLoggingSettings is
    // called from here.
    ApplyElementColors(FStore);
+   NoteColorsInForce;
 end;
 
 // Build one generated page and return how many controls it carries.

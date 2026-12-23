@@ -227,7 +227,7 @@ begin
       my.MyState := '';
       CheckEquals('599 DL     ', party.FormatCabrilloSentExchange(my, qso, ctx), 'DX sends its prefix');
       CheckEquals('599 DL     ', party.FormatADIFSentExchange(my, qso), 'ADIF agrees');
-      CheckEquals(' 5NN DL', party.CQExchangeDefault(station), 'CW exchange agrees');
+      CheckEquals(' 5NN {MY_DXCC_PREFIX}', party.CQExchangeDefault(station), 'CW exchange agrees');
       my.MyState := 'PA';
       CheckEquals('599 PA     ', party.FormatCabrilloSentExchange(my, qso, ctx), 'stated state kept');
    finally

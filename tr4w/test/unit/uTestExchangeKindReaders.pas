@@ -188,6 +188,7 @@ type
       procedure WriteNameAndState; override;
       procedure WriteRSTQSONumber; override;
       procedure WriteRSTStateOrQSONumber; override;
+      procedure WriteRSTLocation(const aLocation: string); override;
       procedure WriteRSTZone(aStateAfterZone: boolean); override;
       procedure WriteRSTStateOrZone(aStateAfterZone: boolean); override;
    end;
@@ -214,6 +215,11 @@ end;
 procedure TRecordingMessageWriters.WriteRSTStateOrQSONumber;
 begin
    Note('RSTStateOrQSONumber');
+end;
+
+procedure TRecordingMessageWriters.WriteRSTLocation(const aLocation: string);
+begin
+   Note('RSTLocation ' + aLocation);
 end;
 
 procedure TRecordingMessageWriters.WriteRSTZone(aStateAfterZone: boolean);
@@ -331,6 +337,23 @@ begin
          Result := 'RSTStateOrQSONumber';
          end;
       Exit;
+      end;
+
+   (* A DX ENTRANT OF FOUR PARTIES sends the location its sponsor asks for, not
+      a serial number (issue 481): its prefix, and DX in New England. The 7QP's
+      still gets the state-or-serial. *)
+   if aStation in [psDX, psPA, psJA] then
+      begin
+      if aContest in [ArizonaQsoParty, SALMONRUN, TEXASQSOPARTY] then
+         begin
+         Result := 'RSTLocation {MY_DXCC_PREFIX}';
+         Exit;
+         end;
+      if aContest = NEWENGLANDQSO then
+         begin
+         Result := 'RSTLocation DX';
+         Exit;
+         end;
       end;
 
    (* FIVE PARTIES: inside the host state none; outside it the
@@ -494,8 +517,12 @@ begin
          (* TENNESSEE AND WISCONSIN IN STATE, by hand 2026-11-20: they take a
             DX country now (the domestic-or-DX shape, which had no default
             messages) and KEEP their default exchange messages, which are
-            pinned in Test_EveryContestWritesItsPinnedExchangeMessages. *)
-         if not ((c in [TENNESSEEQSOPARTY, WISCONSINQSOPARTY]) and (s = psHost)) then
+            pinned in Test_EveryContestWritesItsPinnedExchangeMessages.
+            AND A DX ENTRANT OF FOUR PARTIES (issue 481) sends the location its
+            sponsor asks for, not a serial number; pinned there too. *)
+         if (not ((c in [TENNESSEEQSOPARTY, WISCONSINQSOPARTY]) and (s = psHost))) and
+            (not ((c in [ArizonaQsoParty, SALMONRUN, TEXASQSOPARTY, NEWENGLANDQSO]) and
+                  (s in [psDX, psPA, psJA])))                                      then
             begin
             CheckEquals(LegacyMessages(c, station), ProgramMessages(c, station),
                         Who(c, s) + ' messages as the shape chose them');

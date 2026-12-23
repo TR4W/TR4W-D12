@@ -473,7 +473,18 @@ begin
       (the old `case` had no arm for its shape). *)
    if not CountsDXMultiplier then
       begin
-      aMessages.WriteRSTStateOrQSONumber;
+      if (Trim(Station.MyState) = '') and
+         (Station.MyCountry <> '')    and
+         (not IsUSACanadaHawaiiOrAlaskaCountry(Station.MyCountry)) then
+         begin
+         (* "DX stations send signal report and "DX"" (NEWE-2026-Rules.txt:10).
+            It was given a serial number (issue 481). *)
+         aMessages.WriteRSTLocation('DX');
+         end
+      else
+         begin
+         aMessages.WriteRSTStateOrQSONumber;
+         end;
       end;
 end;
 

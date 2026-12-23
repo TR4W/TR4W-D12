@@ -646,6 +646,23 @@ the target shape, the M-step migration order and the open questions.
   whose DX stations send the letters DX states nothing. New England and the
   7QP are not on that base. Maritime mobiles are logged as typed, DX when
   nothing was, with no region multiplier (NY4I, 2026-11-27).
+- **WHAT A DX STATION SENDS, SINCE 2026-12-23 (NY4I, issue 481; supersedes the
+  refusals above).** TWO rules: `dxrPrefix` (AL, AZ, FL, ID, OK, TX, the Salmon
+  Run, VT) stores the prefix of the call's country for nothing or DX, and
+  `SuppliedDXPrefix` gives it to every export of a row that holds DX (an
+  imported DX is in `DomesticQTH` too); `dxrPrefixOrDX` (the sponsors that say
+  "country") keeps DX. Both take ANY country's prefix as typed --
+  `TReceivedExchangeSession.CountryOfPrefix`, CTY.DAT's exact answer
+  (`uctydat.ctyCountryOfPrefix`), never a shape test; nil means none is known
+  -- but none of the USA's or Canada's. **A DX rule never goes with
+  `ParseQSONumberDomesticOrDXQTH`**, which puts the call's country in
+  `QTHString` whatever was typed: on the typed text California calls
+  `DXStationSentDXOrPrefix` and Virginia `DXStationSentDXOrNothing` (its sponsor
+  takes DX only: `12 DL` stays refused, NY4I 2026-12-16 and 2026-12-23). A country id is sent through ONE
+  routine, `uCallSignRoutines.CountryIDAsSent` (no tail, no '*'). A DX
+  entrant's default message is `MessageLocation` / `WriteRSTLocation`. All of
+  it: `uTestDXStationExchange`. Eleven parties still give a DX entrant a serial
+  number (`docs/QSO_PARTY_RULES_STATUS.md`, "Still open").
 - **THE ZONE MULTIPLIER IS THE CLASS'S (M11 S5, 2026-10-14).** Four
   virtuals, each with a nil-safe `Contest...` free function:
   `HasZoneMultiplier: boolean` (base False -- part 2, which DELETED

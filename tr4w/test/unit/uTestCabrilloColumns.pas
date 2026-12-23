@@ -1279,7 +1279,29 @@ begin
                '579 DX     '],
               aSent, aRec);
          end;
-      MINNQSOPARTY, NAQSOCW, NAQSOSSB, NAQSORTTY, LQP, CWOPS, SST:
+      (* "DX for non-W/VE" (issue 481): no MY STATE sends DX. *)
+      MINNQSOPARTY:
+         begin
+         Take(aVariant,
+              ['  TOM        FL  ',
+               '             DX  ',
+               '  TOMASZ-THE-VERY-LONG-NAME ABCDEFGHIJKLMNOPQRSTUVWXYZ',
+               '  TOM        TRC ',
+               '  TOM        FL  ',
+               '  TOM        99  ',
+               '  TOM        DX  ',
+               '  TOM        FL  '],
+              ['  BOB        GA  ',
+               '                 ',
+               '  TOMASZ-THE ABCDEFGHIJ',
+               '  BOB        TRC ',
+               '  BOB        GA  ',
+               '  BOB        GA  ',
+               '  BOB            ',
+               '  BOB        GA  '],
+              aSent, aRec);
+         end;
+            NAQSOCW, NAQSOSSB, NAQSORTTY, LQP, CWOPS, SST:
          begin
          Take(aVariant,
               ['  TOM        FL  ',
@@ -1635,12 +1657,12 @@ begin
             begin
             Take(aVariant,
                  ['7    FL    ',
-                  '123        ',
+                  '123  DX    ',
                   '4567 ABCDEFGHIJKLMNOPQRSTUVWXYZ',
                   '7    TRC   ',
                   '7    FL    ',
                   '-5   99    ',
-                  '7          ',
+                  '7    DX    ',
                   '7    FL    '],
                  ['0012 DX    ',
                   '0000 DX    ',
@@ -1656,12 +1678,12 @@ begin
             begin
             Take(aVariant,
                  ['7    FL    ',
-                  '123        ',
+                  '123  DX    ',
                   '4567 ABCDEFGHIJKLMNOPQRSTUVWXYZ',
                   '7    TRC   ',
                   '7    FL    ',
                   '-5   99    ',
-                  '7          ',
+                  '7    DX    ',
                   '7    FL    '],
                  ['0012 GA    ',
                   '0000       ',
@@ -1871,7 +1893,11 @@ begin
    CheckHelper('CabrilloSentRSTGrid', CabrilloSentRSTGrid, ARRLVHFJAN, psUS, True);
    CheckHelper('CabrilloSentStateQSONumber2', CabrilloSentStateQSONumber2, YOUTHCHAMPIONSHIPRF, psUS, True);
    CheckHelper('CabrilloSentQSONumberStateShort', CabrilloSentQSONumberStateShort, CUPRFCW, psUS, True);
-   CheckHelper('CabrilloSentQSONumberState', CabrilloSentQSONumberState, VAQP, psUS, True);
+   (* No contest prints this one as it stands: each puts DX in for no MY STATE. *)
+   CheckEquals('7    FL    ', CabrilloSentQSONumberState(PinMy(0), PinQso(0), PinCtx(0)),
+               'CabrilloSentQSONumberState, input 0');
+   CheckEquals('123        ', CabrilloSentQSONumberState(PinMy(1), PinQso(1), PinCtx(1)),
+               'CabrilloSentQSONumberState, input 1');
    CheckHelper('CabrilloSentStateQSONumber', CabrilloSentStateQSONumber, CUPURAL, psUS, True);
    CheckHelper('CabrilloSentRSTQSONumberState', CabrilloSentRSTQSONumberState, UBACW, psUS, True);
    CheckHelper('CabrilloSentRSTZoneStateDX', CabrilloSentRSTZoneStateDX, CQWWRTTY, psUS, True);

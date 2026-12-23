@@ -314,7 +314,16 @@ begin
       (the old `case` had no arm for its shape). *)
    if not CountsDXMultiplier then
       begin
-      aMessages.WriteRSTStateOrQSONumber;
+      if EntrantSendsPrefix(Station.MyState, Station.MyCountry) then
+         begin
+         (* A DX entrant sends its prefix; it was given a serial number, which
+            the sponsor does not use (issue 481). *)
+         aMessages.WriteRSTLocation(MessageLocation(Station));
+         end
+      else
+         begin
+         aMessages.WriteRSTStateOrQSONumber;
+         end;
       end;
 end;
 
@@ -370,7 +379,7 @@ end;
 (* The sponsor: "DX stations should send the primary prefix assigned to their country." *)
 function TContestTexasQP.GetDXExchangeRule: TDXExchangeRule;
 begin
-   Result := dxrPrefixOrDX;
+   Result := dxrPrefix;
 end;
 
 function TContestTexasQP.GetInStateDomesticFileName: string;

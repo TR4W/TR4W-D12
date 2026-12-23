@@ -1028,17 +1028,31 @@ begin
    CheckTrue(found, 'the Colors page has its grid');
 end;
 
-(* ISSUE 408: the last two rows are the function keys', and the In Dark column is
+(* ISSUE 408: the function keys' two rows, in the list's order, and the In Dark column is
   there where the program can draw dark. ShowInDarkSample is asked for both here,
   so the page of a Mac and of Linux is built on Windows too. *)
 procedure TPrefsPlacementTests.CheckFunctionKeyRowsOnTheColorsPage(const aForm: TPrefsForm);
 var
    grid: TStringGrid;
    last: integer;
+   rows: integer;
+   r: integer;
+   before: string;
    g: TFunctionKeyGroup;
 begin
    grid := aForm.ColorGrid;
-   last := grid.RowCount - 1;
+   rows := grid.RowCount;
+   last := grid.Cols[COLORS_COL_ELEMENT].IndexOf(LclText(SColorsFunctionKeysMiddle));
+   CheckTrue(last > 1, 'F5 to F8 has a row');
+   if last <= 1 then
+      begin
+      Exit;
+      end;
+   for r := 2 to rows - 1 do
+      begin
+      CheckTrue(CompareText(grid.Cells[COLORS_COL_ELEMENT, r - 1], grid.Cells[COLORS_COL_ELEMENT, r]) <= 0,
+                'the list is in order: ' + string(grid.Cells[COLORS_COL_ELEMENT, r]));
+      end;
    if CanDrawDark then
       begin
       CheckEquals(5, grid.ColCount, 'macOS and Linux have the In Dark column');
@@ -1055,12 +1069,12 @@ begin
       CheckEquals(tr4wColorsSA[FunctionKeyColors[g].Back], string(grid.Cells[COLORS_COL_BG, last - 1 + Ord(g)]),
                   FUNCTION_KEY_COLOR_NAMES[g] + ', background');
       end;
-   CheckEquals(SColorsFunctionKeysMiddle, string(grid.Cells[COLORS_COL_ELEMENT, last]), 'F5 to F8, the last row');
+   CheckEquals(SColorsFunctionKeysMiddle, string(grid.Cells[COLORS_COL_ELEMENT, last]), 'F5 to F8');
    CheckEquals(RC_FKEYS, string(grid.Cells[COLORS_COL_ELEMENT, last - 1]), 'the other keys, above it');
 
    aForm.ShowInDarkSample(True);
    CheckEquals(5, grid.ColCount, 'asked for, the column is there');
-   CheckEquals(last + 1, grid.RowCount, 'with the same rows');
+   CheckEquals(rows, grid.RowCount, 'with the same rows');
    CheckEquals(SColorsInDark, string(grid.Columns[COLORS_COL_IN_DARK].Title.Caption), 'its heading');
    CheckEquals(string(grid.Cells[COLORS_COL_SAMPLE, last]), string(grid.Cells[COLORS_COL_IN_DARK, last]),
                'and the same text to read');
@@ -1077,7 +1091,20 @@ begin
    CheckTrue(longint(grid.Canvas.Brush.Color) <> longint(tr4wColorsArray[trLightCyan]), 'given up, the row''s own again');
 
    aForm.ShowInDarkSample(CanDrawDark);
-   CheckEquals(last + 1, grid.RowCount, 'and as the page has it');
+   CheckEquals(rows, grid.RowCount, 'and as the page has it');
+
+   (* ISSUE 537: choosing a color turns Save on; the color it has does not. *)
+   before := string(grid.Cells[COLORS_COL_BG, last]);
+   (* The checks before this one left Save on. Off here, so that what turns it
+     on is seen; that it is off on opening is uTestPrefsPages'. *)
+   aForm.btnApply.Enabled := False;
+   grid.OnSetEditText(grid, COLORS_COL_BG, last, grid.Cells[COLORS_COL_BG, last]);
+   CheckFalse(aForm.btnApply.Enabled, 'the color it has is no change');
+   grid.Cells[COLORS_COL_BG, last] := 'LIGHT CYAN';
+   grid.OnSetEditText(grid, COLORS_COL_BG, last, 'LIGHT CYAN');
+   CheckTrue(aForm.btnApply.Enabled, 'another color turns Save on');
+   grid.Cells[COLORS_COL_BG, last] := LclText(before);
+   grid.OnEditingDone(grid);
 end;
 
 procedure TPrefsPlacementTests.CheckStationRowsAreSnapshotted(const aForm: TPrefsForm);
