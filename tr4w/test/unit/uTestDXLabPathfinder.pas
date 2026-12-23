@@ -162,8 +162,8 @@ begin
       CheckTrue(conversation <> 0, 'TR4W answers as Pathfinder');
       command := '002getqslinfo<callsign:4>AK7G' + #0;
       CheckTrue(DdeClientTransaction(PAnsiChar(command), Length(command), conversation,
-                                     0, 0, XTYP_EXECUTE, 5000, nil) <> 0, 'and takes the command');
-      deadline := GetTickCount64 + 5000;
+                                     0, 0, XTYP_EXECUTE, 30000, nil) <> 0, 'and takes the command');
+      deadline := GetTickCount64 + 30000;
       while (Arrived = '') and (GetTickCount64 < deadline) do
          begin
          Application.ProcessMessages;

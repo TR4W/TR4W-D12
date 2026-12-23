@@ -126,7 +126,7 @@ const
 
 
  // sCommands                             =  67  {$IF MMTYMODE} + 5  {$IFEND};
-  sCommands                             =  72 + 2 + 1 + 5 + 1 + 4 + 1 + 2 + 2;  // + NEXTBANDMAP_ACTIVE / _INACTIVE (issue 406). + SPOTME (issue 188). Issue 61 Added OTRSP command + 5 display entries + BOOLSWAP + SPAN and its 3 display rows (issue 192) + the {ROVERCALL} / {ROVERQTH} display rows (2026-11-20)
+  sCommands                             =  72 + 2 + 1 + 5 + 1 + 4 + 1 + 2 + 2 + 1;  // + the {MY_DXCC_PREFIX} display row (issue 481). + NEXTBANDMAP_ACTIVE / _INACTIVE (issue 406). + SPOTME (issue 188). Issue 61 Added OTRSP command + 5 display entries + BOOLSWAP + SPAN and its 3 display rows (issue 192) + the {ROVERCALL} / {ROVERQTH} display rows (2026-11-20)
 
   sCommandsArray                        : array[0..sCommands - 1] of TsCommandsArrayType =
     (
@@ -150,11 +150,12 @@ const
 (caCommand: ' : = Send from K.B.'; caAddress: scEXCHANGERADIOS),
 (caCommand: ' ~ = Salutation - no name'; caAddress: scEXCHANGERADIOS),
 (caCommand: '  \ = My Call (never the rover''s places)'; caAddress: scEXCHANGERADIOS),
-// The two TOKENS (2026-11-20) -- display rows like the cryptic characters
+// The TOKENS (2026-11-20) -- display rows like the cryptic characters
 // above, and the CW sender keys them. Listed bare, as a command is: the picker
 // adds the braces (NY4I, 2026-11-27).
 (caCommand: ' ROVERCALL = My call, with the rover''s places while roving'; caAddress: scEXCHANGERADIOS),
 (caCommand: ' ROVERQTH = The place sent now (the rover''s places while roving)'; caAddress: scEXCHANGERADIOS),
+(caCommand: ' MY_DXCC_PREFIX = My DXCC prefix (DL, KP4), from my call'; caAddress: scEXCHANGERADIOS),
 (caCommand: ' | = Name from Exch Window'; caAddress: scEXCHANGERADIOS),
 (caCommand: ' [ = Wait for # (RST)'; caAddress: scEXCHANGERADIOS),
 (caCommand: ' ] = Repeat last RST from ['; caAddress: scEXCHANGERADIOS),
@@ -397,7 +398,7 @@ end;
   a SWAPRADIOS or an ESCAPE in a message acts before the text is queued, not
   half-way through it.
 
-  A TOKEN ({ROVERCALL}, {ROVERQTH}) is left in the text, where the CW sender
+  A TOKEN ({ROVERCALL}, {ROVERQTH}, {MY_DXCC_PREFIX}) is left in the text, where the CW sender
   keys it in place. An UNKNOWN word is taken out, never keyed, and named in a
   notice -- one per word.
 

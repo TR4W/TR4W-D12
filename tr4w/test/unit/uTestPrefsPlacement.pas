@@ -1095,7 +1095,9 @@ begin
 
    (* ISSUE 537: choosing a color turns Save on; the color it has does not. *)
    before := string(grid.Cells[COLORS_COL_BG, last]);
-   CheckFalse(aForm.btnApply.Enabled, 'nothing to save yet');
+   (* The checks before this one left Save on. Off here, so that what turns it
+     on is seen; that it is off on opening is uTestPrefsPages'. *)
+   aForm.btnApply.Enabled := False;
    grid.OnSetEditText(grid, COLORS_COL_BG, last, grid.Cells[COLORS_COL_BG, last]);
    CheckFalse(aForm.btnApply.Enabled, 'the color it has is no change');
    grid.Cells[COLORS_COL_BG, last] := 'LIGHT CYAN';

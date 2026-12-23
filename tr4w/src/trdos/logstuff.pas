@@ -8437,6 +8437,8 @@ begin
   (* LOGDUPE's, the lookup typed entry runs -- IN7QPNE's county line asks
     it which party a queued county belongs to (issue 85). *)
   session.ResolveDomesticQTH := @DomesticQTHAndKeyOf;
+  (* CTY.DAT's: is the word a DX station sent a country's prefix (issue 481)? *)
+  session.CountryOfPrefix := @ctyCountryOfPrefix;
 
   Result := contestRules.ParseReceivedExchange(string(ExchangeString),
                                                session, RData, refusal);

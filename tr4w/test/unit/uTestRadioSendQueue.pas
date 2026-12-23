@@ -44,6 +44,7 @@ type
       FWritten: TStringList;
       FTicks: array of QWord;
       FHeld: TEvent;           // a write whose wire starts with 'HOLD' waits for this
+      FPickedUp: TEvent;       // set when such a write has begun
       FBefore: Integer;
       FDelayMs: Integer;
    public
@@ -54,6 +55,9 @@ type
       procedure Before;
       function Delay: Integer;
       procedure Release;
+      (* Until the thread has the HOLD in its hands: "being written", no longer
+         "queued". A sleep of 50 ms stood here and was too short on a busy PC. *)
+      procedure WaitUntilHeld;
       function Count: Integer;
       function At(aIndex: Integer): string;
       function TickAt(aIndex: Integer): QWord;
@@ -117,12 +121,14 @@ begin
    FLock := TCriticalSection.Create;
    FWritten := TStringList.Create;
    FHeld := TEvent.Create(nil, True, False, '');
+   FPickedUp := TEvent.Create(nil, True, False, '');
 end;
 
 destructor TFakeLink.Destroy;
 begin
    FHeld.SetEvent;   // never leave a thread parked on a freed event
    FHeld.Free;
+   FPickedUp.Free;
    FWritten.Free;
    FLock.Free;
    inherited Destroy;
@@ -141,6 +147,7 @@ begin
       end;
    if Copy(aWire, 1, Length(HOLD)) = HOLD then
       begin
+      FPickedUp.SetEvent;
       FHeld.WaitFor(WAIT_MS);
       end;
    FLock.Enter;
@@ -171,6 +178,11 @@ end;
 procedure TFakeLink.Release;
 begin
    FHeld.SetEvent;
+end;
+
+procedure TFakeLink.WaitUntilHeld;
+begin
+   FPickedUp.WaitFor(WAIT_MS);
 end;
 
 function TFakeLink.Count: Integer;
@@ -229,8 +241,7 @@ function MakeHeldQueue(aLink: TFakeLink): TRadioSendQueue;
 begin
    Result := TRadioSendQueue.Create('test', aLink.Write);
    Result.Enqueue(HOLD);
-   // let the thread pick HOLD up, so it is "being written" and not "queued"
-   Sleep(50);
+   aLink.WaitUntilHeld;
 end;
 
 procedure TRadioSendQueueTests.Test_EnqueueNeverWaitsOnABlockedWrite;
@@ -697,7 +708,7 @@ begin
    r := TQueueProbeRadio.Create(link);
    try
       r.SendToRadio('HOLD');          // the write blocks, like a dead network radio
-      Sleep(50);
+      link.WaitUntilHeld;
       started := GetTickCount64;
       for i := 1 to 10 do
          begin
@@ -727,7 +738,7 @@ begin
    r := TQueueProbeRadio.Create(link);
    try
       r.SendToRadio('HOLD');
-      Sleep(50);
+      link.WaitUntilHeld;
       r.QueueToRadio('KY CQ;', skCWText);
       r.QueueToRadio('TX;', skKeyUp);
       r.SendStopToRadio('KY ABORT;RX;', skAbortUnkey, 0);
@@ -752,7 +763,7 @@ begin
    r := TQueueProbeRadio.Create(link);
    try
       r.SendToRadio('HOLD');
-      Sleep(50);
+      link.WaitUntilHeld;
       r.SendToRadio('stale tune;');
       r.ForgetTheLink;                 // the link is made again
       r.SendToRadio('##CN;');
@@ -777,7 +788,7 @@ begin
    r := TQueueProbeRadio.Create(link);
    try
       r.SendToRadio('HOLD');
-      Sleep(50);
+      link.WaitUntilHeld;
       r.SendToRadio('a');
       r.SendToRadio('b');
       link.Release;       // the blocked write returns, as InterruptLink makes it

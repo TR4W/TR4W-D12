@@ -72,6 +72,8 @@ uses
   uContestRegistry,    // ContestIdentity -- the QSO's contest
   (* SessionLicenseYearSent -- the year the session sends (issue 300). *)
   uContestFactory,
+  uMessageText,        // ExpandMessageToken
+  FCONTEST,            // MyDXCCPrefix
   uCanonicalExchange;  // CollapseWhitespace
 
 (* THE ONE BUILDER: the session's CQ template, and a grid and a sent licence
@@ -86,7 +88,11 @@ begin
       instead, with no RST (its HamScore organizer, 2026-05); a contest that
       sends a licence year builds from the QSO's RST and the year (issue
       300). *)
-   ctx.CQExchangeTemplate := string(Settings.Messages.CqExchangeCw);
+   (* {MY_DXCC_PREFIX} is written out: a DX entrant's default message holds it
+      in several QSO parties (issue 481). *)
+   ctx.CQExchangeTemplate := UTF8Decode(ExpandMessageToken(
+      UTF8Encode(Settings.Messages.CqExchangeCw), MESSAGE_TOKEN_MY_DXCC_PREFIX,
+      UTF8Encode(MyDXCCPrefix)));
    ctx.MyGrid := aGrid;
    ctx.SentYearText := aSentYearText;
    Result := ContestIdentity(RXData.ceContest).CanonicalSentExchange(RXData, ctx);
