@@ -31,6 +31,7 @@ interface
 uses
    Classes, SysUtils, LCLType, Forms, Controls, StdCtrls, ExtCtrls, Graphics, VC,
   uTR4WStrings,
+  uElementPanel,     (* TTextPanel *)
   uLCLFormHelpers;   { TDesignLayout -- named in the class declaration below,
                        so it belongs here rather than in the implementation }
 
@@ -38,8 +39,9 @@ type
    TfrmRadioPanel = class(TForm)
       lblVFOACaption: TPanel;
       lblVFOBCaption: TPanel;
-      lblVFOA: TPanel;
-      lblVFOB: TPanel;
+      (* TTextPanel: the inactive VFO's readout is disabled, and still read. *)
+      lblVFOA: TTextPanel;
+      lblVFOB: TTextPanel;
       lblModeA: TPanel;
       lblModeB: TPanel;
       lblRITFreq: TPanel;
@@ -64,6 +66,8 @@ type
       FDesign: TDesignLayout;
       FDesignW, FDesignH: integer;
       procedure SpectrumTimerTick(Sender: TObject);
+      procedure DrawnColorsChanged(Sender: TObject);
+      procedure ApplyInk;
    public
       { Called once, at construction, while the form is still at its designed
         size -- see CreateTR4WRadioPanelWindow. }
@@ -106,6 +110,8 @@ uses
      a later unit in a uses list wins an identifier clash. *)
    uAppStrings,         (* SRadioPanelActive, SRadioPanelActiveName *)
    uRadioPanelState,    (* the active-radio label and VFO weight rules *)
+   uDrawingDark,        (* WatchDrawingDark *)
+   uDrawnColors,        (* RoleColor, DrawnFill -- light or dark, issue 408 *)
    MainUnit,
    LOGRADIO,
    uFactoryRadioBase,   { rcSpectrum / SpectrumAvailable -- the two radio gates }
@@ -303,7 +309,7 @@ begin
    if aOn then
       begin
       lab.ParentColor := False;
-      lab.Color := clYellow;
+      lab.Color := RoleColor(crFlagSet);
       end
    else
       begin
@@ -331,11 +337,11 @@ begin
 
    if mine then
       begin
-      Color := TColor(tr4wColorsArray[trLightBlue]);
+      Color := DrawnFill(trLightBlue);
       end
    else
       begin
-      Color := clBtnFace;
+      Color := RoleColor(crControl);
       end;
 
    (* THE "ACTIVE" LABEL SAYS IN WORDS WHAT THE TINT SAYS IN COLOUR, so the
@@ -365,6 +371,44 @@ begin
       begin
       SetFlag(i, FFlagOn[i]);
       end;
+   ApplyInk;
+end;
+
+(* THE TEXT THAT READS ON EACH CONTROL'S OWN BACKGROUND. Light, every one keeps
+  what the form was designed with, and nothing is written. *)
+procedure TfrmRadioPanel.ApplyInk;
+var
+   i: integer;
+
+   procedure SetInk(const aFont: TFont; const aInk: TColor);
+   begin
+      if aFont.Color <> aInk then
+         begin
+         aFont.Color := aInk;
+         end;
+   end;
+
+begin
+   for i := 0 to ControlCount - 1 do
+      begin
+      if Controls[i] = lblStatus then
+         begin
+         SetInk(lblStatus.Font, DrawnTextOn(lblStatus.Color, RoleColor(crErrorText)));
+         end
+      else if Controls[i] is TPanel then
+         begin
+         SetInk(TPanel(Controls[i]).Font, DrawnTextOn(Controls[i].Color, clDefault));
+         end
+      else if Controls[i] is TLabel then
+         begin
+         SetInk(TLabel(Controls[i]).Font, DrawnTextOn(Color, clDefault));
+         end;
+      end;
+end;
+
+procedure TfrmRadioPanel.DrawnColorsChanged(Sender: TObject);
+begin
+   SyncActiveTint;
 end;
 
 (* THE RIG'S VFO A/B, AS WEIGHT. Kept off the active-radio path on purpose:
@@ -551,9 +595,21 @@ begin
       end;
 
    case aControlId of
-     121: f.SetFlag(0, aEnabled);
-     122: f.SetFlag(1, aEnabled);
-     123: f.SetFlag(2, aEnabled);
+     121:
+        begin
+        f.SetFlag(0, aEnabled);
+        f.ApplyInk;
+        end;
+     122:
+        begin
+        f.SetFlag(1, aEnabled);
+        f.ApplyInk;
+        end;
+     123:
+        begin
+        f.SetFlag(2, aEnabled);
+        f.ApplyInk;
+        end;
      102: f.lblVFOA.Enabled := aEnabled;
      104: f.lblVFOB.Enabled := aEnabled;
    else
@@ -590,6 +646,9 @@ begin
    FSpectrumTimer.Interval := 1000;
    FSpectrumTimer.OnTimer  := SpectrumTimerTick;
    FSpectrumTimer.Enabled  := True;
+   (* After the capture: a control that is given a color of its own must not
+     change what was designed. *)
+   WatchDrawingDark(Self, DrawnColorsChanged);
 end;
 
 procedure TfrmRadioPanel.SpectrumTimerTick(Sender: TObject);

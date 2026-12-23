@@ -93,7 +93,17 @@ type
      by a checker that has only the LCL. *)
    TElementCaptionChanged = procedure;
 
-   TElementPanel = class(TPanel)
+   (* A PANEL WHOSE TEXT READS WHILE IT IS DISABLED, drawing dark (issue 408).
+     TCustomPanel writes a disabled caption in the system's gray, which was
+     "barely visible" on the Mac's dark window. Drawing light it is a TPanel. *)
+   TTextPanel = class(TPanel)
+   protected
+      procedure Paint; override;
+      (* The bevel and the caption, the caption inside aArea. *)
+      procedure PaintCaptionIn(const aArea: TRect);
+   end;
+
+   TElementPanel = class(TTextPanel)
    private
       FBaseFontHeight: integer;
       (* Set when a caption could not be shrunk far enough to fit; cleared on
@@ -101,6 +111,9 @@ type
       FOverflowReported: boolean;
       (* See FlatRule. *)
       FFlatRule: boolean;
+      (* The rule is drawn because the program draws dark, not because the panel
+        is flat. See UpdateFlatRule. *)
+      FDarkRule: boolean;
       procedure FitCaption;
       procedure ApplyBevel(const aRequested: TPanelBevel);
       procedure SetFlatRule(const aValue: boolean);
@@ -209,6 +222,7 @@ implementation
 uses
    SysUtils,
    InterfaceBase,     (* WidgetSet -- see the finalization *)
+   uDrawingDark,      (* DrawingDark -- a leaf, like the next *)
    uScoreCellStyle;   (* FlatRuleRGB -- a leaf, so lintlfm still links this *)
 
 const
@@ -456,6 +470,7 @@ begin
       else
          begin
          BevelColor := clDefault;
+         UpdateFlatRule;   (* drawing dark there is a rule all the same *)
          end;
       end;
 end;
@@ -472,9 +487,17 @@ end;
   not flat has no business touching it. SetFlatRule(False) puts clDefault back. *)
 procedure TElementPanel.UpdateFlatRule;
 begin
-   if FFlatRule then
+   if FFlatRule or DrawingDark then
       begin
+      (* DRAWING DARK, EVERY PANEL: the widget set's groove is a light edge
+        there, much brighter than the light window's. *)
+      FDarkRule  := not FFlatRule;
       BevelColor := TColor(FlatRuleRGB(ColorToRGB(Color), ColorToRGB(Font.Color)));
+      end
+   else if FDarkRule then
+      begin
+      FDarkRule  := False;
+      BevelColor := clDefault;
       end;
 end;
 
@@ -544,16 +567,38 @@ begin
 end;
 
 procedure TElementPanel.Paint;
-var
-   area: TRect;
-   style: TTextStyle;
 begin
    if (Alignment = taCenter) or (Caption = '') then
       begin
       inherited Paint;
       Exit;
       end;
+   PaintCaptionIn(CaptionArea);
+end;
 
+procedure TTextPanel.Paint;
+var
+   area: TRect;
+begin
+   if Enabled or (Caption = '') or (not DrawingDark) then
+      begin
+      inherited Paint;
+      Exit;
+      end;
+   (* Where TCustomPanel.Paint puts it. *)
+   area := ClientRect;
+   if BevelOuter <> bvNone then
+      begin
+      area.Inflate(-BevelWidth, -BevelWidth);
+      end;
+   PaintCaptionIn(area);
+end;
+
+procedure TTextPanel.PaintCaptionIn(const aArea: TRect);
+var
+   area: TRect;
+   style: TTextStyle;
+begin
    area := ClientRect;
    (* The bevel as TCustomPanel's private PaintBevel draws it. *)
    if BevelOuter <> bvNone then
@@ -567,7 +612,7 @@ begin
          Canvas.Frame3D(area, BevelColor, BevelColor, BevelWidth);
          end;
       end;
-   area := CaptionArea;
+   area := aArea;
 
    style := Canvas.TextStyle;
    style.Alignment  := Alignment;
@@ -581,6 +626,10 @@ begin
    if Enabled then
       begin
       Canvas.Font.Color := Font.Color;
+      end
+   else if DrawingDark then
+      begin
+      Canvas.Font.Color := TColor(QuietTextRGB(ColorToRGB(Color), ColorToRGB(Font.Color)));
       end
    else
       begin
@@ -702,6 +751,7 @@ initialization
      this one 43 times. Without the registration the form fails to load at the
      FIRST of them, with the window half built. *)
    RegisterClass(TElementPanel);
+   RegisterClass(TTextPanel);
 
 finalization
    (* ONLY WHILE THERE IS STILL A WIDGETSET TO FREE IT WITH.

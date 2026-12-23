@@ -110,6 +110,7 @@ implementation
 
 uses
    Math,                  { Max -- a button is its caption or the floor }
+   uDrawnColors,          (* DrawnFill, DrawnTextOn -- light or dark, issue 408 *)
    Graphics,
    LCLType,               { VK_PRIOR, VK_NEXT, VK_F10 }
    VC,                    { tr4wColorsArray, the menu ids }
@@ -341,7 +342,7 @@ begin
    FArrow.Alignment   := taCenter;
    FArrow.Layout      := tlCenter;
    FArrow.Caption     := TC_NEXT;
-   FArrow.Color       := TColor(tr4wColorsArray[trBlue]);
+   FArrow.Color       := DrawnFill(trBlue);
    FArrow.Font.Color  := clWhite;
    FArrow.SetBounds(ARROW_LEFT, ROW_TOP, ARROW_W, ARROW_H);
 end;
@@ -371,12 +372,14 @@ begin
          begin
          { WM_CTLCOLORSTATIC returned the yellow brush for every row up to the
            one just sent.  Same palette entry, as a property. }
-         FRowText[i].Color := TColor(tr4wColorsArray[trYellow]);
+         FRowText[i].Color := DrawnFill(trYellow);
+         FRowText[i].Font.Color := DrawnTextOn(FRowText[i].Color, clDefault);
          FRowButton[i].Enabled := True;
          end
       else
          begin
          FRowText[i].Color := pnlRows.Color;
+         FRowText[i].Font.Color := DrawnTextOn(pnlRows.Color, clDefault);
          FRowButton[i].Enabled := False;
          end;
       end;

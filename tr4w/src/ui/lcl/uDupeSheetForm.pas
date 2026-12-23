@@ -81,6 +81,7 @@ type
       procedure HandleKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
       procedure DupesPrepareCanvas(Sender: TObject; aCol, aRow: integer;
                                    aState: TGridDrawState);
+      procedure ApplyDrawnColors(Sender: TObject);
    private
       FIndex: WindowsType;
    public
@@ -125,6 +126,8 @@ implementation
 
 uses
    MainUnit,          { CloseTR4WWindow }
+   uDrawingDark,      (* WatchDrawingDark *)
+   uDrawnColors,      (* RoleColor, DrawnFill -- light or dark, issue 408 *)
    uDupesheet,        { VDColorsArray -- the district colours, unchanged }
    uLCLFormHelpers;   // LeaveFormUnowned
 
@@ -160,6 +163,14 @@ begin
    // LimitToVisible stays FALSE: a dupe sheet scrolls.  The SCP window sets it,
    // because that one shows what fits and drops the rest.
    Calls := TFlowGrid.Create(grdDupes, CELL_WIDTH, CELL_HEIGHT);   // owns its TDupeSheetCell cells
+   WatchDrawingDark(Self, ApplyDrawnColors);
+end;
+
+procedure TfrmDupeSheet.ApplyDrawnColors(Sender: TObject);
+begin
+   Color := RoleColor(crWindow);
+   grdDupes.Color := RoleColor(crWindow);
+   grdDupes.Invalidate;
 end;
 
 procedure TfrmDupeSheet.HandleDestroy(Sender: TObject);
@@ -258,12 +269,14 @@ procedure TfrmDupeSheet.DupesPrepareCanvas(Sender: TObject; aCol, aRow: integer;
 var
    idx: integer;
    district: byte;
+   back: TColor;
+   fore: TColor;
 begin
    idx := Calls.IndexAt(aCol, aRow);
    if idx < 0 then
       begin
-      grdDupes.Canvas.Brush.Color := clWindow;
-      grdDupes.Canvas.Font.Color  := clBlack;
+      grdDupes.Canvas.Brush.Color := RoleColor(crWindow);
+      grdDupes.Canvas.Font.Color  := DrawnInk(trBlack);
       Exit;
       end;
 
@@ -273,8 +286,9 @@ begin
       district := Ord('0');
       end;
 
-   grdDupes.Canvas.Brush.Color := tr4wColorsArray[VDColorsArray[district]];
-   grdDupes.Canvas.Font.Color  := clBlack;
+   DrawnPair(VDColorsArray[district], trBlack, True, True, back, fore);
+   grdDupes.Canvas.Brush.Color := back;
+   grdDupes.Canvas.Font.Color  := fore;
 end;
 
 procedure CreateTR4WDupeSheetWindow(const aIndex: WindowsType);

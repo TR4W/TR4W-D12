@@ -131,6 +131,7 @@ uses
    SysUtils,
    Types,
    Graphics,
+   uDrawingDark,   (* QuietText *)
    Forms;
 
 type
@@ -366,7 +367,7 @@ begin
      button is for. *)
    if Enabled then
       begin
-      ink := clGrayText;
+      ink := QuietText(FEdit.Color);
       end
    else
       begin

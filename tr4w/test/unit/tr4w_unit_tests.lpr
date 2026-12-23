@@ -844,6 +844,7 @@ uses
    uTestSearchBox       in 'uTestSearchBox.pas',
    uMacScrollGuard,       (* InstallMacScrollGuard, below *)
    uTestMacAppearance   in 'uTestMacAppearance.pas',
+   uTestDrawnColors     in 'uTestDrawnColors.pas',
    uParkHint            in '..\..\src\ui\lcl\uParkHint.pas',
    uListOrder           in '..\..\src\uListOrder.pas',
    uTestListOrder       in 'uTestListOrder.pas',
@@ -1534,6 +1535,7 @@ begin
    (* Issue 519: the drop-down that can be searched. *)
    RegisterSuite(TSearchBoxTests.Create('SearchBox'));
    RegisterSuite(TMacAppearanceTests.Create('MacAppearance'));
+   RegisterSuite(TDrawnColorsTests.Create('DrawnColors'));
    RegisterSuite(TSettingsBindingTests.Create('SettingsBinding'));
    RegisterSuite(TDXCCEntitiesTests.Create('DXCCEntities'));
    RegisterSuite(TContestDelawareQPTests.Create('ContestDelawareQP'));

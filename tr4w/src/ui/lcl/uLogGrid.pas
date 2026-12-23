@@ -117,6 +117,9 @@ type
       FMatchColumn:    LogColumnsType;
       FMatchColor:     TColor;
       FMatchTextColor: TColor;
+      (* UseElementColors was called, and with what. *)
+      FHasElement:     boolean;
+      FElement:        TMainWindowElement;
 
       (* Re-entrancy guard. Writing ColWidths repaints, a repaint fetches, and
         a fetch may ask to be re-sized -- which would be unbounded. *)
@@ -193,6 +196,7 @@ type
         Font, with LogCellFontStyle's weight. Painting and every measurement
         of a value go through it, so a column is never sized in one font and
         drawn in another. Headers stay in the grid's own Font. *)
+      procedure ApplyDrawnColors(Sender: TObject);
       procedure AssignCellFont(const aColumn: LogColumnsType);
       (* WHERE THE COLUMN SHOWN AT aIndex PUTS ITS TEXT (LogColumnAlignment). *)
       function  ColumnAlignmentAt(const aIndex: integer): TAlignment;
@@ -238,6 +242,10 @@ type
       procedure AutoAdjustColumn(aCol: integer); override;
    public
       constructor Create(aOwner: TComponent); override;
+
+      (* Take the colors of a main window element, as the log does, instead of
+        TR4W's black on white; kept when the program turns dark or light. *)
+      procedure UseElementColors(const aElement: TMainWindowElement);
 
       (* Rebuild the visible columns from ColumnsArray and distribute the
         width. Call after a contest changes which columns are enabled. *)
@@ -434,6 +442,8 @@ uses
    uCrashLog,        (* LogCaughtException -- a list column that could not be read *)
    uAppStrings,      (* SLogColumnITURegion, SLogColumnMemberNumber, the SLogColumnRST* pair
                         and SLogColumnState -- the headings ColumnsArray's tokens are not *)
+   uDrawingDark,     (* WatchDrawingDark *)
+   uDrawnColors,     (* RoleColor, DrawnElement -- light or dark, issue 408 *)
    uSettingsModel,   (* Settings.Log.ColumnAutoSize -- was the global ColumnAutoSize *)
    uColumnHeaders,   (* ApplyColumnHeaders -- NO COLUMN HEADER, issue 352 *)
    uColumnWidthStore, (* TColumnWidthStore, ClampRestoredWidth -- issue 234 *)
@@ -665,8 +675,6 @@ begin
 
    FMatchText      := '';
    FMatchColumn    := logColCallsign;
-   FMatchColor     := $0080FFFF;   (* BGR: a soft yellow *)
-   FMatchTextColor := clBlack;
    FNeedsFit  := True;
 
    FixedCols     := 0;
@@ -709,9 +717,6 @@ begin
      agrees. *)
    DefaultRowHeight := LogRowHeight(ws);
 
-   Color      := tr4wColorsArray[trWhite];
-   Font.Color := tr4wColorsArray[trBlack];
-
    (* A TINT, NOT A SYSTEM COLOUR. It has to say "this row is current" while
      remaining obviously part of the log, and it has to do that against black,
      red (deleted) and grey (X-QSO) text, which is why the row keeps its own
@@ -724,14 +729,46 @@ begin
 
      FadeUnfocusedSelection OFF so the LCL leaves the choice alone: its own
      unfocused path substitutes clBtnFace, which is the colour this is
-     avoiding. *)
-   SelectedColor           := $00FFDEC5;   (* BGR: a pale blue *)
+     avoiding. It is crLogSelection, with every other color of this grid. *)
    FadeUnfocusedSelection  := False;
+   WatchDrawingDark(Self, ApplyDrawnColors);
 
    (* THE FONT IS THE MAIN WINDOW'S, applied by the owner through
      MainUnit.ApplyMainFontTo -- the operator chooses it, and a log in a
      different typeface from the rest of the window is exactly what the first
      version of this looked like. *)
+end;
+
+(* EVERY COLOR THIS GRID HAS, light or dark: when it is made and when that
+  changes. *)
+procedure TLogGrid.ApplyDrawnColors(Sender: TObject);
+var
+   back: TColor;
+   fore: TColor;
+begin
+   if FHasElement then
+      begin
+      DrawnElement(FElement, back, fore);
+      end
+   else
+      begin
+      DrawnPair(trWhite, trBlack, True, True, back, fore);
+      end;
+   Color           := back;
+   Font.Color      := fore;
+   FixedColor      := RoleColor(crGridHeader);
+   GridLineColor   := RoleColor(crGridLine);
+   SelectedColor   := RoleColor(crLogSelection);
+   FMatchColor     := RoleColor(crMatch);
+   FMatchTextColor := RoleColor(crMatchText);
+   Invalidate;
+end;
+
+procedure TLogGrid.UseElementColors(const aElement: TMainWindowElement);
+begin
+   FHasElement := True;
+   FElement    := aElement;
+   ApplyDrawnColors(Self);
 end;
 
 (* WHICH COLUMNS ARE SHOWN, AND IN WHICH ORDER.
@@ -1912,11 +1949,11 @@ begin
 
    if aDeleted then
       begin
-      aForeRGB := longint(clRed);
+      aForeRGB := longint(RoleColor(crDeletedText));
       end
    else if aXQSO then
       begin
-      aForeRGB := longint(clGray);
+      aForeRGB := longint(RoleColor(crXQSOText));
       end
    else
       begin
@@ -2590,7 +2627,7 @@ begin
         it. *)
       inherited DrawCell(aCol, aRow, aRect, aState);
       Canvas.Brush.Style := bsClear;
-      Canvas.Font.Color  := Font.Color;
+      Canvas.Font.Color  := DrawnTextOn(FixedColor, Font.Color);
       (* A heading is a label: regular (LogHeadingFontStyle). The widths are
         still measured in the grid's Font, which is never narrower, so no
         column moves and no heading clips. *)
@@ -2699,7 +2736,7 @@ begin
                 longint(ColorToRGB(Color)), longint(ColorToRGB(Font.Color)),
                 longint(ColorToRGB(SelectedColor)), back, fore);
    Canvas.Brush.Color := TColor(back);
-   Canvas.Font.Color  := TColor(fore);
+   Canvas.Font.Color  := DrawnTextOn(TColor(back), TColor(fore));
 
    Canvas.FillRect(aRect);
 

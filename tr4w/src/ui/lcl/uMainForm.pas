@@ -362,6 +362,7 @@ type
       form that is only streamed -- as the unit tests do -- carries it too.
       See ApplyStatusStripFont. *)
     procedure Loaded; override;
+    procedure DrawnColorsChanged(Sender: TObject);
 
     (* THE WINDOW CHANGED SIZE: if the client now holds another scale, lay
       the window out at it. See RescaleToClient. *)
@@ -1226,6 +1227,9 @@ uses
    uLogSource,         // the virtual log list reads through the seam
    uLogDatabase,       // SQLiteIsBusy -- TR4WEditableLogRefreshCount on a busy log
    uConfigValues,      // Config.ShowGridLines
+   uMainGrids,         (* RefreshMainGridColors *)
+   uDrawingDark,       (* WatchDrawingDark *)
+   uDrawnColors,       (* DrawnElement, RoleColor -- light or dark, issue 408 *)
    uSettingsModel,     // Settings.Font.Face -- the strip's face, ApplyStatusStripFont
    uTR4WStrings,       // TC_CONNECTINGTO and siblings -- what the strip must hold
    uPanelUpdate,       // StatusSubsystemName -- the name each status ends with
@@ -2979,6 +2983,31 @@ begin
    ApplyStatusStripFont(sbStatus, MainWindowLayoutWidth);
    pnlCurrentOperator.OnClick := CurrentOperatorClick;
    pnlCurrentOperator.Cursor := crHandPoint;
+   WatchDrawingDark(Self, DrawnColorsChanged);
+end;
+
+(* LIGHT OR DARK (issue 408): now, as the form is loaded, and when it changes.
+  The log grids and the tool windows watch for themselves. *)
+procedure TTR4WMainForm.DrawnColorsChanged(Sender: TObject);
+begin
+   (* THE PANELS THAT SAY NOTHING LOOK LIKE THIS, so it goes first. On macOS the
+     designed clBtnFace is white; crMainWindow is the window's own surface. *)
+   Color := RoleColor(crMainWindow);
+   if pnlSentExchange.Font.Color <> RoleColor(crPlainText) then
+      begin
+      pnlSentExchange.Font.Color := RoleColor(crPlainText);
+      end;
+
+   if TR4WMainForm <> Self then
+      begin
+      Exit;   (* being created: each element gets its colors as it is made *)
+      end;
+   RefreshMainGridColors;
+   CreateTR4WPossibleCallList;
+   RefreshEntryFieldColors;
+   RefreshMainWindowElementColors;
+   RefreshEntryStatus;
+   Invalidate;
 end;
 
 procedure TTR4WMainForm.StatusBarDrawPanel(StatusBar: TStatusBar;
@@ -3733,6 +3762,8 @@ procedure TTR4WMainForm.lstPossibleCallPrepareCanvas(Sender: TObject;
                                                      aState: TGridDrawState);
 var
    style: TTextStyle;
+   back: TColor;
+   fore: TColor;
 begin
    if (aCol < Low(GPossibleDupe)) or (aCol > High(GPossibleDupe)) then
       begin
@@ -3741,15 +3772,14 @@ begin
 
    if GPossibleDupe[aCol] then
       begin
-      lstPossibleCall.Canvas.Brush.Color := clRed;
-      lstPossibleCall.Canvas.Font.Color  := clWhite;
+      lstPossibleCall.Canvas.Brush.Color := RoleColor(crDupeFill);
+      lstPossibleCall.Canvas.Font.Color  := RoleColor(crDupeText);
       end
    else
       begin
-      lstPossibleCall.Canvas.Brush.Color :=
-         tr4wColorsArray[TWindows[mwePossibleCall].mweBackG];
-      lstPossibleCall.Canvas.Font.Color :=
-         tr4wColorsArray[TWindows[mwePossibleCall].mweColor];
+      DrawnElement(mwePossibleCall, back, fore);
+      lstPossibleCall.Canvas.Brush.Color := back;
+      lstPossibleCall.Canvas.Font.Color := fore;
       end;
 
    if aCol = lstPossibleCall.Col then
@@ -4156,8 +4186,7 @@ begin
 
    ApplyMainFontTo(TR4WPreviousDupes.Font);
    TR4WPreviousDupes.DefaultRowHeight := LogRowHeight(ws);
-   TR4WPreviousDupes.Color      := tr4wColorsArray[TWindows[mweEditableLog].mweBackG];
-   TR4WPreviousDupes.Font.Color := tr4wColorsArray[TWindows[mweEditableLog].mweColor];
+   TR4WPreviousDupes.UseElementColors(mweEditableLog);
    TR4WPreviousDupes.BuildColumns;
 
    (* THE LOG'S RECTANGLE, for a form that has not been shown and so has not
@@ -4333,9 +4362,7 @@ begin
       Exit;
       end;
 
-   TR4WEditableLog.Color      := tr4wColorsArray[TWindows[mweEditableLog].mweBackG];
-   TR4WEditableLog.Font.Color := tr4wColorsArray[TWindows[mweEditableLog].mweColor];
-   TR4WEditableLog.Invalidate;
+   TR4WEditableLog.UseElementColors(mweEditableLog);
 end;
 
 procedure TR4WEditableLogSetGridLines(const aOn: boolean);
@@ -4540,11 +4567,16 @@ begin
 end;
 
 procedure CreateTR4WPossibleCallList;
+var
+   back: TColor;
+   fore: TColor;
 begin
    if TR4WMainForm = nil then
       begin
       Exit;
       end;
+
+   DrawnElement(mwePossibleCall, back, fore);
 
    with TR4WMainForm.lstPossibleCall do
       begin
@@ -4553,8 +4585,8 @@ begin
          Without them the LCL would answer WM_CTLCOLORLISTBOX from the form
          default rather than from the table, which is the regression that
          forwarding the message would otherwise introduce. *)
-      Color      := tr4wColorsArray[TWindows[mwePossibleCall].mweBackG];
-      Font.Color := tr4wColorsArray[TWindows[mwePossibleCall].mweColor];
+      Color      := back;
+      Font.Color := fore;
 
       // NO ITEM TEXT is set anywhere, and that is faithful rather than lazy.
       // The Win32 control was created WITHOUT LBS_HASSTRINGS: LB_ADDSTRING's
@@ -4974,7 +5006,7 @@ begin
    (* THE OPERATOR'S ALERT COLOR, read at every show so a change in
      Preferences reaches the next one. ColorToRGB first: ReadableTextOn
      takes a resolved colour, and a system colour is an index. *)
-   back := tr4wColorsArray[AlertColor];
+   back := DrawnAlertFill;
    panel.Color := back;
    panel.Font.Color := TColor(uRemMultWorkState.ReadableTextOn(ColorToRGB(back)));
    panel.Font.Style := [fsBold];
@@ -5696,8 +5728,8 @@ begin
    //          the editable-log ListView exists and has been measured.
    TR4WMainForm := TTR4WMainForm.Create(nil);
 
-   {$IFDEF DARWIN}
-   (* THE WINDOW SURFACE, WHICH THE .lfm CANNOT SAY DIFFERENTLY PER PLATFORM.
+   (* THE WINDOW SURFACE, WHICH THE .lfm CANNOT SAY DIFFERENTLY PER PLATFORM,
+     is set as the form is loaded (DrawnColorsChanged, crMainWindow).
 
      The designed Color is clBtnFace, correct on Windows where that IS the
      window grey. On macOS the LCL resolves it to white (measured: $FFFFFF),
@@ -5706,8 +5738,6 @@ begin
 
      The panels follow through TElementPanel.SetColor, and the two have to
      agree: a grey window with white panels is worse than either. *)
-   TR4WMainForm.Color := clForm;
-   {$ENDIF}
 
    (* THE DESIGNED PANELS ARE NOW MATCHED TO THEIR ELEMENTS. Before anything
      asks for one -- CreateMainElement, SetMainWindowText, the colour pass --

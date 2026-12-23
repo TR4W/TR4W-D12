@@ -103,6 +103,7 @@ implementation
 {$R *.lfm}
 
 uses
+  uDrawingDark,      (* QuietText *)
   uLCLFormHelpers,   // ShowModalOverWin32Parent -- ownership and centring
   uCaptionText,     (* DisplayedText -- the title is a menu row's string *)
   VC,          // UTC, RC_BEACONSM, CW
@@ -189,7 +190,7 @@ begin
       end
    else
       begin
-      grdBeacons.Canvas.Font.Color := clGrayText;
+      grdBeacons.Canvas.Font.Color := QuietText;
       end;
 end;
 

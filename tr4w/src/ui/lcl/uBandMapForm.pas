@@ -214,6 +214,7 @@ type
     procedure DrawSpotCell(const aSpot: TSpotRecord; const aRect: TRect;
                            const aSelected, aNearest, aSpecial: boolean);
     function  AgeColor(const aSpot: TSpotRecord): TColor;
+    procedure ApplyDrawnColors(Sender: TObject);
   end;
 
 const
@@ -289,6 +290,8 @@ implementation
 
 uses
    uRotatorControl,    (* RotatorPoll, RotatorReadHeading -- first, so it shadows nothing *)
+   uDrawingDark,       (* WatchDrawingDark *)
+   uDrawnColors,       (* RoleColor, DrawnTextOn -- light or dark, issue 408 *)
    uSettingsModel,     // Settings.BandMap -- the eight display filters
   SysUtils,
   uLCLFormHelpers,   // LeaveFormUnowned -- a tool window has no owner form
@@ -400,6 +403,17 @@ begin
    FBeamCommanded := NO_HEADING;
    FOutlineHeading := NO_HEADING;
    RebuildSnapshot;
+   WatchDrawingDark(Self, ApplyDrawnColors);
+end;
+
+(* The window's own colors, light or dark; the spots ask as they are drawn. *)
+procedure TfrmBandMap.ApplyDrawnColors(Sender: TObject);
+begin
+   Color                  := RoleColor(crWindow);
+   grdSpots.Color         := RoleColor(crWindow);
+   pnlWhyEmpty.Color      := RoleColor(crWindow);
+   lblWhyEmpty.Font.Color := RoleColor(crWindowText);
+   grdSpots.Invalidate;
 end;
 
 (* A RESIZE CAN CHANGE HOW MANY SPOTS SHOW (issue 65): the display limit is a
@@ -977,18 +991,20 @@ var
    life: integer;
    frac: double;
    grey: integer;
+   first: integer;
+   last: integer;
 begin
    life := Settings.BandMap.DecayTime * 60;
    if life <= FRESH_SECONDS then
       begin
       // A decay time inside the fresh band leaves nothing to ramp over.
-      Result := clBlue;
+      Result := RoleColor(crRecentSpot);
       Exit;
       end;
 
    if aSpot.FAgeSeconds <= FRESH_SECONDS then
       begin
-      Result := clWhite;
+      Result := RoleColor(crFreshSpotText);
       Exit;
       end;
 
@@ -1005,13 +1021,16 @@ begin
 
    // The first fifth stays blue -- the old <= 10 minute step of a 60 minute
    // map -- and the rest fades $50 -> $C0 grey, the range the steps covered.
+   // Drawn dark it fades the other way, toward the dark window.
    if frac <= 0.2 then
       begin
-      Result := clBlue;
+      Result := RoleColor(crRecentSpot);
       Exit;
       end;
 
-   grey := $50 + Round(((frac - 0.2) / 0.8) * ($C0 - $50));
+   first := RoleColor(crAgedSpot) and $FF;
+   last  := RoleColor(crExpiringSpot) and $FF;
+   grey := first + Round(((frac - 0.2) / 0.8) * (last - first));
    Result := TColor(grey or (grey shl 8) or (grey shl 16));
 end;
 
@@ -1022,6 +1041,7 @@ var
    freqText: string;
    flagText: string;
    bandColor: TColor;
+   flagFill: TColor;
    callColor: TColor;
    y: integer;
 begin
@@ -1063,11 +1083,11 @@ begin
    if ((aSpot.FBand = InactiveRadioPtr.BandMemory) and Settings.So2r.TwoRadioMode) or
       ((aSpot.FBand = BandmapBand) and (not Settings.So2r.TwoRadioMode)) then
       begin
-      bandColor := tr4wColorsArray[BandMapRoleColor(bmcActiveBand)];
+      bandColor := BandMapDrawnColor(bmcActiveBand);
       end
    else
       begin
-      bandColor := tr4wColorsArray[BandMapRoleColor(bmcOtherBand)];
+      bandColor := BandMapDrawnColor(bmcOtherBand);
       end;
 
    (* INSIDE THE GUARD BAND, THE VFO MARKER COLOUR (issue 65 (a), NY4I
@@ -1077,7 +1097,7 @@ begin
      defaults to the same red. *)
    if SpotNearRadio(aSpot.FFrequency, FRadioFreq, Settings.BandMap.GuardBand) then
       begin
-      bandColor := tr4wColorsArray[BandMapRoleColor(bmcVFOMarker)];
+      bandColor := BandMapDrawnColor(bmcVFOMarker);
       end;
 
    grdSpots.Canvas.Brush.Color := bandColor;
@@ -1085,7 +1105,7 @@ begin
 
    freqText := FreqToPChar2(aSpot.FFrequency);
    grdSpots.Canvas.Brush.Style := bsClear;
-   grdSpots.Canvas.Font.Color  := clWhite;
+   grdSpots.Canvas.Font.Color  := DrawnTextOn(bandColor, clWhite);
    grdSpots.Canvas.TextOut(freqRect.Right - CELL_PAD -
                            grdSpots.Canvas.TextWidth(freqText), y, freqText);
    grdSpots.Canvas.Brush.Style := bsSolid;
@@ -1116,6 +1136,7 @@ begin
    grdSpots.Canvas.FillRect(flagRect);
 
    flagText := '';
+   flagFill := grdSpots.Color;
 
    if aSpot.FMult then
       begin
@@ -1124,9 +1145,9 @@ begin
         the interface's, so pulling it in here silently redefined TColor for the
         whole unit and AgeColor's header stopped matching its declaration.
         TCanvas.GradientFill is native, needs no HDC, and has no type to clash. }
-      grdSpots.Canvas.GradientFill(flagRect,
-                                   tr4wColorsArray[BandMapRoleColor(bmcMultiplier)],
-                                   clWhite, gdHorizontal);
+      flagFill := BandMapDrawnColor(bmcMultiplier);
+      grdSpots.Canvas.GradientFill(flagRect, flagFill,
+                                   DrawnFadeTo(flagFill, clWhite), gdHorizontal);
       flagText := 'M';
       end
    else if aSpot.FWorkedMult then
@@ -1136,7 +1157,8 @@ begin
          The SAME letter M, on a flat fill in BAND MAP WORKED MULT COLOR -- the
          orange B of f89121be is gone. Never with the red M, and a dupe still
          overrides it below. *)
-      grdSpots.Canvas.Brush.Color := tr4wColorsArray[WorkedMultColor];
+      flagFill := WorkedMultDrawnColor;
+      grdSpots.Canvas.Brush.Color := flagFill;
       grdSpots.Canvas.FillRect(flagRect);
       flagText := 'M';
       end;
@@ -1148,7 +1170,8 @@ begin
 
    if aSpot.FDupe then
       begin
-      grdSpots.Canvas.Brush.Color := tr4wColorsArray[BandMapRoleColor(bmcDupe)];
+      flagFill := BandMapDrawnColor(bmcDupe);
+      grdSpots.Canvas.Brush.Color := flagFill;
       grdSpots.Canvas.FillRect(flagRect);
       flagText := 'D';
       end;
@@ -1156,7 +1179,7 @@ begin
    if flagText <> '' then
       begin
       grdSpots.Canvas.Brush.Style := bsClear;
-      grdSpots.Canvas.Font.Color  := clBlack;
+      grdSpots.Canvas.Font.Color  := DrawnTextOn(flagFill, clBlack);
       grdSpots.Canvas.TextOut(flagRect.Left +
          ((FLAG_WIDTH - grdSpots.Canvas.TextWidth(flagText)) div 2), y, flagText);
       grdSpots.Canvas.Brush.Style := bsSolid;
@@ -1180,13 +1203,13 @@ begin
          (* THE SELECTION ROLE (issue 59); its text stays the system's
             highlight text, which a light selection colour can make hard to
             read -- there is no text role for it yet. *)
-         grdSpots.Canvas.Brush.Color := tr4wColorsArray[BandMapRoleColor(bmcSelection)];
-         callColor := clHighlightText;
+         grdSpots.Canvas.Brush.Color := BandMapDrawnColor(bmcSelection);
+         callColor := DrawnTextOn(BandMapDrawnColor(bmcSelection), clHighlightText);
          end
       else if aSpot.FAgeSeconds <= 120 then
          begin
-         grdSpots.Canvas.Brush.Color := clBlack;
-         callColor := clWhite;
+         grdSpots.Canvas.Brush.Color := RoleColor(crFreshSpot);
+         callColor := RoleColor(crFreshSpotText);
          end
       else
          begin
@@ -1218,7 +1241,7 @@ begin
       begin
       grdSpots.Canvas.Pen.Style := psSolid;
       grdSpots.Canvas.Pen.Width := 1;
-      grdSpots.Canvas.Pen.Color := tr4wColorsArray[BandMapRoleColor(bmcVFOMarker)];
+      grdSpots.Canvas.Pen.Color := BandMapDrawnColor(bmcVFOMarker);
       (* HOLLOW, SAID HERE: Rectangle fills with the brush it finds, and a
         special call's star leaves a solid one, which blanked the whole row. *)
       grdSpots.Canvas.Brush.Style := bsClear;

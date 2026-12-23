@@ -458,6 +458,8 @@ begin
                     // arrived with the main window's 43 status readouts and
                     // failed every property on all of them.
                     TElementPanel,
+                    // TTextPanel: its base, the radio window's VFO readouts (408).
+                    TTextPanel,
                     // TInputCaption: a TStaticText that answers Windows as a
                     // static, so UIA names the input after it (issue 278).
                     TInputCaption,

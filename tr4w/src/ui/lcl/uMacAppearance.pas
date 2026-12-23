@@ -15,7 +15,7 @@ unit uMacAppearance;
   AppKit names its two looks Aqua and DarkAqua. No appearance (nil) follows
   the Mac.
 
-  Off macOS both routines do nothing: Windows and Linux draw as they did. *)
+  Off macOS these routines do nothing: Windows and Linux draw as they did. *)
 
 {$MODE OBJFPC}{$H+}
 {$IFDEF DARWIN}
@@ -34,22 +34,47 @@ function MacAppearanceOffered: boolean;
   Windows already open change at once; one opened later follows. *)
 procedure ApplyMacAppearance(const aAppearance: TMacAppearance);
 
+(* ONCE A SECOND (MainUnit.OneSecondTick): with System chosen, the Mac may have
+  turned dark or light since. Lazarus 4.8 does not say so -- see below -- and
+  TR4W's own colors would then stand on the other look's background. One
+  question and nothing more while the answer is what it was. *)
+procedure FollowMacAppearance;
+
 implementation
 
 {$IFDEF DARWIN}
 uses
    CocoaAll,
    Cocoa_Extra,     (* NSApplication's appearance methods *)
-   CocoaThemes;     (* TCocoaThemeServices -- the LCL's own redraw *)
+   CocoaThemes,     (* TCocoaThemeServices -- the LCL's own redraw *)
+   uDrawingDark;    (* SetDrawingDark -- TR4W's own colors follow *)
 
 function MacAppearanceOffered: boolean;
 begin
    Result := True;
 end;
 
+(* WHAT THE LCL DOES FOR A CHANGE OF APPEARANCE
+  (TCocoaApplication.observeValueForKeyPath, cocoaapplication.pas). Nothing in
+  Lazarus 4.8 registers that observer, so it is said here: the colors the LCL
+  reads are the new look's, and its controls draw again. Then TR4W's own. *)
+procedure TakeTheLook;
+begin
+   NSAppearance.setCurrentAppearance(NSApplication.sharedApplication.effectiveAppearance);
+   TCocoaThemeServices.darwinThemeChangedNotify;
+   SetDrawingDark(TCocoaThemeServices.isDark);
+end;
+
+procedure FollowMacAppearance;
+begin
+   if TCocoaThemeServices.isDark <> DrawingDark then
+      begin
+      TakeTheLook;
+      end;
+end;
+
 procedure ApplyMacAppearance(const aAppearance: TMacAppearance);
 var
-   app:  NSApplication;
    look: NSAppearance;
 begin
    look := nil;
@@ -64,15 +89,8 @@ begin
          end;
    end;
 
-   app := NSApplication.sharedApplication;
-   app.setAppearance(look);
-
-   (* WHAT THE LCL DOES FOR A CHANGE OF APPEARANCE
-     (TCocoaApplication.observeValueForKeyPath, cocoaapplication.pas). Nothing
-     in Lazarus 4.8 registers that observer, so it is said here: the colors
-     the LCL reads are the new look's, and its controls draw again. *)
-   NSAppearance.setCurrentAppearance(app.effectiveAppearance);
-   TCocoaThemeServices.darwinThemeChangedNotify;
+   NSApplication.sharedApplication.setAppearance(look);
+   TakeTheLook;
 end;
 {$ELSE}
 function MacAppearanceOffered: boolean;
@@ -83,6 +101,11 @@ end;
 procedure ApplyMacAppearance(const aAppearance: TMacAppearance);
 begin
    (* Nothing to choose here. *)
+end;
+
+procedure FollowMacAppearance;
+begin
+   (* Nothing to follow here. *)
 end;
 {$ENDIF}
 

@@ -915,6 +915,11 @@ type
       procedure FormShow(Sender: TObject);
       procedure FormClose(Sender: TObject; var Action: TCloseAction);
    private
+      (* The labels designed in the system's gray: the hints under a setting. *)
+      FHintLabels: array of TLabel;
+      procedure FindHintLabels;
+      procedure ApplyDrawnColors(Sender: TObject);
+   private
       FLoggerLegacyStatus: string;
       procedure LoggerTypeChanged(Sender: TObject);
       procedure UpdateLoggerControls;
@@ -1917,6 +1922,8 @@ uses
    MainUnit,    // logger, and `appender` for the log file's real path
    uExternalLoggerConfig, uPasswordReveal, uLogStore,
    uExternalLoggerFactory, // ApplyExternalLoggerConfiguration (issue 233)
+   uDrawingDark,        (* WatchDrawingDark, QuietText *)
+   uDrawnColors,        (* RoleColor -- light or dark, issue 408 *)
    uMacAppearance,      // MacAppearanceOffered -- the row is macOS's
    uAppStrings,         (* SBackupDestinationDialogTitle -- the folder chooser *)
    uSettingsCaptions,   (* RS_OPERATING_CTRLJ_FREQUENCYPOLLRATE -- the radio
@@ -2618,6 +2625,37 @@ const
    (* Between the levels of a Where path: 'Hardware > CW keyers'. *)
    SEARCH_PATH_SEPARATOR = ' > ';
 
+(* As the form is designed, before anything gives a label another color. *)
+procedure TPrefsForm.FindHintLabels;
+var
+   i: integer;
+begin
+   for i := 0 to ComponentCount - 1 do
+      begin
+      if (Components[i] is TLabel) and (TLabel(Components[i]).Font.Color = clGrayText) then
+         begin
+         SetLength(FHintLabels, Length(FHintLabels) + 1);
+         FHintLabels[High(FHintLabels)] := TLabel(Components[i]);
+         end;
+      end;
+end;
+
+(* The designed colors that are not the system's, and the hints: the rest follow
+  by themselves. *)
+procedure TPrefsForm.ApplyDrawnColors(Sender: TObject);
+var
+   hint: TLabel;
+begin
+   for hint in FHintLabels do
+      begin
+      hint.Font.Color := QuietText;
+      end;
+   lblStationProblem.Font.Color  := RoleColor(crErrorText);
+   lblClusterNameNote.Font.Color := RoleColor(crErrorText);
+   lblScoreVerifyNote.Font.Color := RoleColor(crWarningText);
+   cardDVK.Color                 := RoleColor(crCardEdge);
+end;
+
 constructor TPrefsForm.Create(AOwner: TComponent);
 begin
    // Create, NOT CreateNew -- the inherited constructor streams uPrefsForm.fmx.
@@ -2649,6 +2687,8 @@ begin
      One pair of handlers for the list, assigned here so the list in
      StationFields is the only place that names the fields. *)
    WireStationFieldEvents;
+   FindHintLabels;
+   WatchDrawingDark(Self, ApplyDrawnColors);
    LogPhase(FTiming, 'stream .lfm');
 
    // English lives in the .fmx; TranslateForm overrides only what a language
@@ -2747,7 +2787,7 @@ begin
    FSearchStatus.Parent      := FSearchPanel;
    FSearchStatus.Align       := alBottom;
    FSearchStatus.BorderSpacing.Around := SEARCH_FOOTER_PAD_96;
-   FSearchStatus.Font.Color  := clGrayText;
+   FSearchStatus.Font.Color  := QuietText;
    FSearchStatus.Caption     := '';
    FSearchStatus.Visible     := False;
 
@@ -7212,7 +7252,7 @@ begin
      colours, so a dark or high-contrast theme still reads. *)
    if (aCol = SEARCH_COL_WHERE) and not (gdSelected in aState) then
       begin
-      FSearchGrid.Canvas.Font.Color := clGrayText;
+      FSearchGrid.Canvas.Font.Color := QuietText;
       end;
 end;
 
@@ -8402,7 +8442,7 @@ begin
    FStationProblems[aIndex] := aProblem;
    if aProblem <> '' then
       begin
-      aFields[aIndex].Edit.Font.Color := clRed;
+      aFields[aIndex].Edit.Font.Color := RoleColor(crErrorText);
       end
    else
       begin
@@ -9201,12 +9241,12 @@ begin
    if FileTextExists(ClusterDirectoryPath) then
       begin
       lblClusterServerHint.Caption   := TC_CLUSTERSERVERHINT;
-      lblClusterServerHint.Font.Color := clGrayText;
+      lblClusterServerHint.Font.Color := QuietText;
       end
    else
       begin
       lblClusterServerHint.Caption   := TC_CLUSTERDIRMISSING;
-      lblClusterServerHint.Font.Color := clRed;
+      lblClusterServerHint.Font.Color := RoleColor(crErrorText);
       end;
 end;
 

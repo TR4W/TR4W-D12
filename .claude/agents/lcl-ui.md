@@ -1442,7 +1442,7 @@ Every other agent — each owns a window. `i18n` on any caption.
 - **`ParamStr(0)` on macOS is as typed**, possibly relative. `uAppPaths` makes it absolute at startup;
   go through it.
 
-## Light or dark windows on macOS (issue 408 step 1, 2026-12-23; NOT YET COMPILED ON A MAC)
+## Light or dark windows on macOS (issue 408, 2026-12-23; photographed on mac-ci, NY4I HAS NOT SEEN IT)
 
 - `Settings.Display.MacAppearance` (System / Light / Dark, default Light) reaches
   AppKit through `uMacAppearance.ApplyMacAppearance`, the only place that calls
@@ -1455,8 +1455,33 @@ Every other agent — each owns a window. `i18n` on any caption.
   `uSettingsEffects`.
 - Lazarus 4.8 has the code that answers a change of appearance but registers no
   observer for it, so the unit tells the LCL itself. With System chosen, a Mac
-  switched to dark while TR4W runs is therefore NOT announced to the LCL.
-- The main window's own colors are step 2.
+  switched to dark while TR4W runs is found by the once a second tick
+  (`FollowMacAppearance`). That has never been seen to work: mac-ci could not be
+  turned dark over ssh.
+
+### TR4W's own colors in Dark: ask `uDrawnColors` (step 2)
+
+- **A pair of colors is asked for as a pair.** What looked bad was one half fixed
+  and the other the system's. `DrawnElement` (a main window element, with or
+  without a live rule's colors), `DrawnPair` / `DrawnFill` / `DrawnInk` (palette
+  entries), `RoleColor` (what was a literal), `DrawnTextOn` (text on a given
+  background). Light answers exactly what was there before. Never write
+  `tr4wColorsArray[...]`, `clRed`, `clBlack` or `clWhite` at a place that draws.
+- **An operator's color is kept in Dark**: pass `aOurs` False when the entry is not
+  the default. The other half then moves until it reads.
+- **`uDrawingDark` is the state**, and macOS alone sets it. `WatchDrawingDark(Self,
+  Apply)` in a window's create calls Apply now and at every change, and goes with
+  the window. A window on `clWindow` / `clWindowText` alone needs nothing.
+- **`clGrayText` does not read on the Mac's dark windows** (2.3:1). Use `QuietText`.
+  A `TPanel` writes a disabled caption in it: use `TTextPanel` or `TElementPanel`.
+- `uDrawingDark` holds nothing of TR4W's, so `uElementPanel` and `uSearchBox` may use
+  it; `uDrawnColors` uses VC, and `build/lintlfm` would no longer link.
+- Tests: `uTestDrawnColors` (every Light color pinned, 4.5:1 in Dark). A test turns
+  Dark on with `SetDrawingDark(True)` on any platform and must turn it off again.
+- **Pictures of a Mac**: `~/tr4w-dark-408/maclook.py` on mac-ci runs a bundle through the
+  approved helper. Its jobs and answers must be two folders, under
+  `~/tr4w-gui-test/jobs` and `/artifacts`; in one folder the answer has the job's
+  name, and is read as "no windows".
 
 ## Minimise and the tool windows (#422)
 

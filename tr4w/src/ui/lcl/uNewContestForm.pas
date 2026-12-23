@@ -378,6 +378,7 @@ uses
   Types,            (* TPoint -- the grid cell under the mouse *)
   LCLType,          (* VK_DOWN, SM_CXVSCROLL *)
   LCLIntf,          (* GetSystemMetrics -- the LCL's, on every widget set *)
+  uDrawnColors,     (* DrawnAlertFill -- issue 408 *)
   uSettingsModel,   // the Cabrillo category settings and their spellings
   MainUnit,   // logger
   Log4D,
@@ -1498,7 +1499,7 @@ begin
    shpAlertRow.Parent := box.Parent;
    shpAlertRow.SetBounds(box.Left - room, box.Top - room,
                          box.Width + (2 * room), box.Height + (2 * room));
-   shpAlertRow.Pen.Color   := tr4wColorsArray[AlertColor];
+   shpAlertRow.Pen.Color   := DrawnAlertFill;
    shpAlertRow.Pen.Width   := room;
    shpAlertRow.Brush.Style := bsClear;
    shpAlertRow.Visible := True;
@@ -2076,7 +2077,7 @@ begin
 
    if FAlert then
       begin
-      pnlComment.Color      := tr4wColorsArray[AlertColor];
+      pnlComment.Color      := DrawnAlertFill;
       lblComment.Font.Color := clWhite;
       if ContrastRatio(ColorToRGB(pnlComment.Color), RGB_WHITE) < MIN_BOLD_CONTRAST then
          begin
