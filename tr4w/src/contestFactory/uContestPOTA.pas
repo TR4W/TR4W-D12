@@ -466,10 +466,17 @@ end;
      DXCC                               the worked station's, from its
                                         CALLSIGN (Q62) -- every QSO, a park
                                         hunter's too
-     STATE                              a hunter who sent a state, as sent
+     STATE                              the state typed in the exchange, with
+                                        a park or without one
      GRIDSQUARE                         a hunter who sent a grid
 
-   The state or grid is looked for only when the QSO's QTH is not a park.
+   THE TYPED STATE (NY4I, 2026-12-22: "A state typed in the exchange should go
+   in the ADIF state") is DomesticQTH, where ProcessRSTAndPOTAPark keeps it.
+   Until then only ExchString was read, and not at all for a QSO with a park,
+   so '599 OH' and '599 US-1880 FL' wrote no STATE. A section ('EMA') is no
+   state and is not written. A park's own '@US-CA' is not turned into a STATE
+   here: it stays in POTA_REF. A lone state or a grid in ExchString is looked
+   for only when the QSO's QTH is not a park.
 
    Q62 (NY4I, 2026-10-17): DXCC used to be the literal 291 for anything that
    LOOKED like a state, so a hunter in Ontario was the USA, and a hunter who
@@ -487,6 +494,7 @@ function TContestPOTA.EmitADIFExchangeFields(const aMy: TMyStationExchange;
                                              aExchangeCarriesRST: boolean): string;
 var
    myState: string;
+   typedState: string;
 begin
    (* On first need: a headless /EXPORT never starts the startup load. *)
    EnsurePOTAParksLoaded;
@@ -510,6 +518,13 @@ begin
    Result := Result + EmitADIFField('SRX_STRING',
       FormatADIFReceivedExchange(aQso, aExchangeCarriesRST));
    Result := Result + EmitADIFField('DXCC', ADIFWorkedStationDXCC(aQso));
+
+   typedState := UnicodeUpperCase(Trim(string(aQso.DomesticQTH)));
+   if LooksLikeAState(typedState) then
+      begin
+      Result := Result + EmitADIFField('STATE', typedState);
+      Exit;
+      end;
 
    if ReceivedParkList(aQso) <> '' then
       begin

@@ -56,7 +56,8 @@ unknown reference refuses the WHOLE contact (`UNKNOWN_ACTIVITY_REFERENCE`).
 ## State
 
 `state` is the contacted station's state or province. TR4W sends the ADIF `STATE` when the
-record has one. Otherwise, when the `POTA_REF` parks carry a location and EVERY located park
+record has one; POTA writes the state typed in the exchange there (`599 OH`,
+`599 US-1880 FL`). Otherwise, when the `POTA_REF` parks carry a location and EVERY located park
 names the SAME US state or Canadian province (`US-4562@US-CA` gives `CA`), that subdivision
 (`uPOTAReference.SharedStateOfPOTAReferences`); two different states, or a location that is
 not a state, give no state. A guess is never sent. The `@location` itself is dropped from

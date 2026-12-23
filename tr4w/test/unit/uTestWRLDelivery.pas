@@ -53,8 +53,9 @@ uses
    (* FIRST, so every unit below still wins a name it shares.
       DateUtils: DateTimeToUnix. uLogSchema: the v5 index DDL.
       uDeliveryStatusForm: DeliveryRowCells, the Edit QSO delivery window.
-      uExternalLoggerConfig: the definitions that name a delivery. *)
-   Classes, DateUtils, uLogSchema, uDeliveryStatusForm, uExternalLoggerConfig, uAppStrings,
+      uExternalLoggerConfig: the definitions that name a delivery.
+      PostUnit: ADIFContactForExternal, the record WRL is given. *)
+   PostUnit, Classes, DateUtils, uLogSchema, uDeliveryStatusForm, uExternalLoggerConfig, uAppStrings,
    fpjson, uJSON, uWRLContact, uWRLExternalLogger, uLogRepository,
    uSettingsModel, VC, LogDupe, SyncObjs, uWRLWorker, uQsoMyFacts,
    uContestRegistry, Tree, uExternalLoggerRegistry, uExternalLoggerActions,
@@ -548,17 +549,28 @@ end;
 (* THE POTA PATH, END TO END: an exchange typed as an operator types it (the
    engine's own parse), the contest's ADIF, then WRL's JSON. WRL gets each park
    WITHOUT its '@location', and its state is the ADIF STATE, else the one state
-   every located park names. The ADIF itself is the contest's and unchanged. *)
+   every located park names. The ADIF itself is the contest's. *)
 procedure TWRLDeliveryTests.TestPOTAActivitiesAndState;
 var
    adif: string;
 
+   function CountOf(const aWord, aText: string): integer;
+   var
+      at: integer;
+   begin
+      Result := 0;
+      at := Pos(aWord, aText);
+      while at > 0 do
+         begin
+         Inc(Result);
+         at := Pos(aWord, aText, at + Length(aWord));
+         end;
+   end;
+
    function Payload(const aExchange, aExtraADIF: string): TJSONObject;
    var
       rx: ContestExchange;
-      contest: TContestBase;
    begin
-      contest := ContestIdentity(POTA);
       CheckTrue(Enter('K6RB', aExchange, rx), 'accepted: ' + aExchange);
       rx.ceRecordKind := rkQSO;
       rx.ceContest := ContestHandleOf(POTA);
@@ -570,7 +582,12 @@ var
       rx.tSysTime.qtHour := 12;
       rx.tSysTime.qtMinute := 30;
       rx.tSysTime.qtSecond := 15;
-      adif := EmitADIFRecord(rx, contest) + contest.EmitADIFContestFields(rx) +
+      (* THE RECORD WRL IS GIVEN: uWRLExternalLogger's own call. Until
+         2026-12-22 the test put one together without
+         EmitADIFExchangeFields, where POTA writes STATE. *)
+      adif := ADIFContactForExternal(rx, Default(TQsoMyFacts), '');
+      CheckEquals(1, CountOf('<EOR>', UnicodeUpperCase(adif)), 'one record: ' + adif);
+      adif := Copy(adif, 1, Pos('<EOR>', UnicodeUpperCase(adif)) - 1) +
               aExtraADIF + '<EOR>';
       Result := TJSONObject(GetJSON(UTF8Encode(WRLContactFromADIF(adif, 'N1MM'))));
    end;
@@ -623,14 +640,12 @@ begin
    BeginTest('WRL: POTA refs lose their location; the state is the ADIF STATE, else the parks location');
    SetUpSession(POTA, ['K', 'VE'], '');
    try
-      (* MEASURED 2026-12-22, NOT CHANGED: the contest writes no STATE for a
-         hunter's typed state (it lands in DomesticQTH; the ADIF reads
-         ExchString) and none for a contact with a park. WRL's state therefore
-         comes from the parks' location alone for now. *)
+      (* A STATE TYPED IN THE EXCHANGE IS THE ADIF STATE (NY4I, 2026-12-22),
+         with a park or without one, and WRL takes it from there. *)
       obj := Payload('599 OH', '');
       try
-         CheckEquals('<none>', ADIFState, 'ADIF today: a typed hunter state');
-         CheckEquals('<none>', WRLState(obj), 'WRL: nothing to take it from');
+         CheckEquals('OH', ADIFState, 'ADIF: a typed hunter state');
+         CheckEquals('OH', WRLState(obj), 'WRL: the same');
          CheckEquals('', Refs(obj, 'theirActivities'), 'no park');
       finally
          obj.Free;
@@ -638,9 +653,17 @@ begin
 
       obj := Payload('599 US-1880 FL', '');
       try
-         CheckEquals('<none>', ADIFState, 'ADIF today: a park and a typed state');
+         CheckEquals('FL', ADIFState, 'ADIF: a park and a typed state');
          CheckEquals('US-1880', Refs(obj, 'theirActivities'));
-         CheckEquals('<none>', WRLState(obj));
+         CheckEquals('FL', WRLState(obj));
+      finally
+         obj.Free;
+      end;
+
+      (* A SECTION IS NOT A STATE: nothing is written for it. *)
+      obj := Payload('599 EMA', '');
+      try
+         CheckEquals('<none>', ADIFState, 'ADIF: a section is no STATE');
       finally
          obj.Free;
       end;
