@@ -61,7 +61,7 @@ class Frame:
 
    def beside_add(self):
       """[the parks chosen, the matches]: the lists above and below the Add
-      line, in New Contest and in Preferences > Station alike."""
+      line."""
       add = self.button("Add").rectangle()
       found = sorted([c for c in self.lists() if c.rectangle().left < add.left - 20 < c.rectangle().right],
          key=lambda c: c.rectangle().top)

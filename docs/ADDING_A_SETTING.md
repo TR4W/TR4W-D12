@@ -217,6 +217,9 @@ MY PREC, MY PARK, MY IOTA, MY POSTAL CODE, MY FOC NUMBER and MY LICENSE YEAR
 it was MY ZONE until then). That is every field the New Contest dialog can ask
 for, plus MY ITU ZONE.
 
+**MY PARK is the exception: it has no station default** (issue 512). Only a
+contest's log states it, and only a contest that has parks uses it.
+
 - **The published property is the station's value.** Preferences edits it
   and `settings/tr4w.json` stores it. A contest never writes it.
 - **The contest's value is an override held beside it**

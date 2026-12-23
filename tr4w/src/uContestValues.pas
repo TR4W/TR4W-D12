@@ -117,6 +117,11 @@ procedure StationFactChoices(aFact: TStationFact; aList: TStrings);
 function ContestValueProblem(aContest: TContestBase; aFact: TStationFact;
                              const aText: string): string;
 
+(* A TYPED VALUE AS THE CONTEST STATES IT: trimmed, and a park list in the form
+  New Contest stores ('us-1234, US-0100' is 'US-1234,US-0100'), so a contact
+  and its ADIF read the same whichever window the parks came from. *)
+function ContestValueToState(aFact: TStationFact; const aText: string): string;
+
 (* WHY A TYPED OPERATOR CALL IS REFUSED, or '' -- Login's two tiers (a US
   prefix is held to the US form; anything else need only be a good call),
   and the column's width. A blank is refused: an operator is never none. *)
@@ -155,6 +160,7 @@ uses
    uAppStrings,
    uStationFactChange,  (* ContestValueSource *)
    uStationFieldCheck,  (* StationFieldProblem, PRECEDENCE_LETTERS *)
+   uPOTAReference,      (* IsPOTAParkList, NormalizedPOTAParkList *)
    uARRLSections,       (* CurrentARRLSection *)
    uCallSignRoutines;   (* IsAUSPrefix, IsAGoodUSCall, IsAGoodCall *)
 
@@ -195,6 +201,18 @@ end;
 
 function ContestValueSourceText(aSettings: TR4WSettings; aFact: TStationFact): string;
 begin
+   if not StationHoldsFact(aFact) then
+      begin
+      (* THE CONTEST'S, OR NONE: there is no station value to follow or to
+        match (issue 512). *)
+      Result := SContestValuesValueNone;
+      if (aSettings <> nil) and
+         (Trim(aSettings.My.ContestOverride(aFact)) <> '') then
+         begin
+         Result := SContestValuesSourceStated;
+         end;
+      Exit;
+      end;
    case ContestValueSource(aSettings, aFact) of
       cvsStated:
          begin
@@ -386,6 +404,15 @@ begin
    if (Result = '') and (aContest <> nil) then
       begin
       Result := aContest.StationFactProblem(aFact, text);
+      end;
+end;
+
+function ContestValueToState(aFact: TStationFact; const aText: string): string;
+begin
+   Result := Trim(aText);
+   if (aFact = sfPark) and IsPOTAParkList(Result) then
+      begin
+      Result := UpperCase(NormalizedPOTAParkList(Result));
       end;
 end;
 

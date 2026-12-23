@@ -2160,6 +2160,14 @@ begin
       end;
 end;
 
+(* DOES THE OPEN CONTEST HAVE PARKS -- the contest's own answer, for
+  TMySettings.Resolved (issue 512). No contest open has none. *)
+function OpenContestOffersParkTools: boolean;
+begin
+   Result := (Contest <> NoContest) and
+             ContestIdentity(Contest).OffersParkTools;
+end;
+
 (* THE VALIDATOR THAT USED TO BE A HOOK INDEX.
 
   Registered HERE because this is the unit that knows about CTY.DAT, and
@@ -2167,6 +2175,7 @@ end;
   before any configuration is read, so the check is in force for the very
   first MY COUNTRY line of the first file. *)
 initialization
+   RegisterOpenContestHasParks(@OpenContestOffersParkTools);
    RegisterSettingValueCheck('My.Country', @MyCountryIsAKnownPrefix);
    RegisterSettingValueCheck('My.LicenseYear', @LicenseYearIsDigits);
    (* Schema 14, the ALL JA: the shapes only (uStationFieldCheck). *)

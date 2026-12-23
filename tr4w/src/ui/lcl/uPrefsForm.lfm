@@ -1616,14 +1616,6 @@ object PrefsForm: TPrefsForm
         FocusControl = edtMyPostalCode
         TabOrder = 18
       end
-      object pnlMyParks: TPanel
-        Left = 12
-        Height = 233
-        Top = 336
-        Width = 352
-        BevelOuter = bvNone
-        TabOrder = 20
-      end
       object lblContestHeading: TLabel
         Left = 380
         Height = 21
@@ -1641,7 +1633,7 @@ object PrefsForm: TPrefsForm
         Top = 34
         Width = 150
         AutoSize = False
-        TabOrder = 24
+        TabOrder = 23
       end
       object lblMyCheck: TInputCaption
         Left = 380
@@ -1651,7 +1643,7 @@ object PrefsForm: TPrefsForm
         AutoSize = False
         Caption = 'Check:'
         FocusControl = edtMyCheck
-        TabOrder = 23
+        TabOrder = 22
       end
       object edtMyPrec: TEdit
         Left = 496
@@ -1659,7 +1651,7 @@ object PrefsForm: TPrefsForm
         Top = 64
         Width = 150
         AutoSize = False
-        TabOrder = 26
+        TabOrder = 25
       end
       object lblMyPrec: TInputCaption
         Left = 380
@@ -1669,7 +1661,7 @@ object PrefsForm: TPrefsForm
         AutoSize = False
         Caption = 'Precedence:'
         FocusControl = edtMyPrec
-        TabOrder = 25
+        TabOrder = 24
       end
       object edtMyFDClass: TEdit
         Left = 496
@@ -1677,7 +1669,7 @@ object PrefsForm: TPrefsForm
         Top = 94
         Width = 150
         AutoSize = False
-        TabOrder = 28
+        TabOrder = 27
       end
       object lblMyFDClass: TInputCaption
         Left = 380
@@ -1687,7 +1679,7 @@ object PrefsForm: TPrefsForm
         AutoSize = False
         Caption = 'FD class:'
         FocusControl = edtMyFDClass
-        TabOrder = 27
+        TabOrder = 26
       end
       object edtMyFOCNumber: TEdit
         Left = 496
@@ -1695,7 +1687,7 @@ object PrefsForm: TPrefsForm
         Top = 124
         Width = 150
         AutoSize = False
-        TabOrder = 30
+        TabOrder = 29
       end
       object lblMyFOCNumber: TInputCaption
         Left = 380
@@ -1705,7 +1697,7 @@ object PrefsForm: TPrefsForm
         AutoSize = False
         Caption = 'FOC number:'
         FocusControl = edtMyFOCNumber
-        TabOrder = 29
+        TabOrder = 28
       end
       object edtMyIOTA: TEdit
         Left = 496
@@ -1713,7 +1705,7 @@ object PrefsForm: TPrefsForm
         Top = 154
         Width = 150
         AutoSize = False
-        TabOrder = 32
+        TabOrder = 31
       end
       object lblMyIOTA: TInputCaption
         Left = 380
@@ -1723,7 +1715,7 @@ object PrefsForm: TPrefsForm
         AutoSize = False
         Caption = 'IOTA:'
         FocusControl = edtMyIOTA
-        TabOrder = 31
+        TabOrder = 30
       end
       object edtMyLicenseYear: TEdit
         Left = 496
@@ -1732,7 +1724,7 @@ object PrefsForm: TPrefsForm
         Width = 150
         AutoSize = False
         MaxLength = 4
-        TabOrder = 34
+        TabOrder = 33
       end
       object lblMyLicenseYear: TInputCaption
         Left = 380
@@ -1742,7 +1734,7 @@ object PrefsForm: TPrefsForm
         AutoSize = False
         Caption = 'License year:'
         FocusControl = edtMyLicenseYear
-        TabOrder = 33
+        TabOrder = 32
       end
       object edtMyPrefecture: TEdit
         Left = 496
@@ -1750,7 +1742,7 @@ object PrefsForm: TPrefsForm
         Top = 214
         Width = 150
         AutoSize = False
-        TabOrder = 36
+        TabOrder = 35
       end
       object lblMyPrefecture: TInputCaption
         Left = 380
@@ -1760,7 +1752,7 @@ object PrefsForm: TPrefsForm
         AutoSize = False
         Caption = 'Prefecture:'
         FocusControl = edtMyPrefecture
-        TabOrder = 35
+        TabOrder = 34
       end
       object edtMyPowerClass: TEdit
         Left = 496
@@ -1768,7 +1760,7 @@ object PrefsForm: TPrefsForm
         Top = 244
         Width = 150
         AutoSize = False
-        TabOrder = 38
+        TabOrder = 37
       end
       object lblMyPowerClass: TInputCaption
         Left = 380
@@ -1778,7 +1770,7 @@ object PrefsForm: TPrefsForm
         AutoSize = False
         Caption = 'Power class:'
         FocusControl = edtMyPowerClass
-        TabOrder = 37
+        TabOrder = 36
       end
       object edtMyMemberNo: TEdit
         Left = 496
@@ -1786,7 +1778,7 @@ object PrefsForm: TPrefsForm
         Top = 274
         Width = 150
         AutoSize = False
-        TabOrder = 40
+        TabOrder = 39
       end
       object lblMyMemberNo: TInputCaption
         Left = 380
@@ -1796,7 +1788,7 @@ object PrefsForm: TPrefsForm
         AutoSize = False
         Caption = 'Member number:'
         FocusControl = edtMyMemberNo
-        TabOrder = 39
+        TabOrder = 38
       end
       object lblStationContestNote: TLabel
         Left = 380
@@ -1817,16 +1809,16 @@ object PrefsForm: TPrefsForm
         AutoSize = True
         Constraints.MinWidth = 92
         Caption = '(assigned at run time)'
-        TabOrder = 41
+        TabOrder = 40
         OnClick = btnContestValuesClick
       end
       object lblStationProblem: TLabel
         AnchorSideTop.Control = btnContestValues
         AnchorSideTop.Side = asrBottom
-        Left = 380
-        Height = 120
+        Left = 12
+        Height = 34
         Top = 396
-        Width = 276
+        Width = 640
         AutoSize = False
         BorderSpacing.Top = 8
         Caption = ''
@@ -1835,11 +1827,11 @@ object PrefsForm: TPrefsForm
         WordWrap = True
       end
       object lblStationHint: TLabel
-        AnchorSideTop.Control = pnlMyParks
+        AnchorSideTop.Control = lblStationProblem
         AnchorSideTop.Side = asrBottom
         Left = 12
         Height = 68
-        Top = 577
+        Top = 438
         Width = 640
         AutoSize = False
         BorderSpacing.Top = 8
@@ -1853,7 +1845,7 @@ object PrefsForm: TPrefsForm
         AnchorSideTop.Side = asrBottom
         Left = 12
         Height = 18
-        Top = 657
+        Top = 518
         Width = 640
         AutoSize = False
         BorderSpacing.Top = 12
@@ -1866,23 +1858,23 @@ object PrefsForm: TPrefsForm
         AnchorSideTop.Side = asrBottom
         Left = 140
         Height = 22
-        Top = 683
+        Top = 544
         Width = 200
         AutoSize = False
         BorderSpacing.Top = 8
-        TabOrder = 22
+        TabOrder = 21
       end
       object lblMainCallsign: TInputCaption
         AnchorSideTop.Control = edtMainCallsign
         AnchorSideTop.Side = asrCenter
         Left = 12
         Height = 17
-        Top = 685
+        Top = 546
         Width = 120
         AutoSize = False
         Caption = '(set at run time)'
         FocusControl = edtMainCallsign
-        TabOrder = 21
+        TabOrder = 20
       end
     end
     object layWSJTX: TPanel

@@ -20,9 +20,8 @@ from bench_preferences import search_control
 from bench_uia278 import dlgcode
 
 # The 19 Station captions in their designed Tab order (uPrefsForm.lfm). The
-# left column is the first ten, the right column the last nine. The parks are
-# not among them: they are a list with headings of its own (uParkListFrame),
-# between the two columns in Tab order (bench_prefs_parks.py checks it).
+# left column is the first ten, the right column the last nine. There is no
+# park: parks belong to the POTA log (issue 512).
 CAPTIONS = ("Callsign:", "First name:", "Grid square:", "Continent:", "CQ zone:", "ITU zone:",
    "State/Province:", "ARRL section:", "Country:", "Postal code:",
    "Check:", "Precedence:", "FD class:", "FOC number:", "IOTA:", "License year:", "Prefecture:", "Power class:",
@@ -132,8 +131,8 @@ def station_rows(prefs, left_anchor, right_anchor):
 
    The inputs are the two columns the searched Callsign (left_anchor) and
    License year (right_anchor) boxes stand in, top to bottom: the top 10 and
-   9. The left column's x is shared by edtMainCallsign (below the park
-   list, issue 278), which is not a station field, so only the top
+   9. The left column's x is shared by edtMainCallsign (below the
+   hint, issue 278), which is not a station field, so only the top
    ten count there; too FEW is still an error. The
    caption windows (TStaticText since 68e0a232; TLabel before, so no window)
    are found by their text and must sit on their input's row. Neither step

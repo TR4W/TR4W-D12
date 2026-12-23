@@ -14,14 +14,15 @@ class StationFieldTable(unittest.TestCase):
       commands = [field["command"] for field in STATION_FIELDS]
       self.assertEqual(len(commands), len(set(commands)))
       self.assertEqual(set(commands), {"MY GRID", "MY ZONE", "MY ITU ZONE", "MY STATE", "MY SECTION",
-         "MY COUNTRY", "MY CHECK", "MY PREC", "MY FD CLASS", "MY FOC NUMBER", "MY IOTA", "MY PARK",
+         "MY COUNTRY", "MY CHECK", "MY PREC", "MY FD CLASS", "MY FOC NUMBER", "MY IOTA",
          "MY LICENSE YEAR", "MY PREFECTURE", "MY POWER CLASS"})
 
    def test_nyai_values(self):
       by_command = {field["command"]: field for field in STATION_FIELDS}
       self.assertEqual(by_command["MY SECTION"]["bad"], "okh")
       self.assertIn("WCF", by_command["MY SECTION"]["goods"])
-      self.assertEqual(by_command["MY PARK"]["bad"], "abcdedf")
+      # The station has no park (issue 512).
+      self.assertNotIn("MY PARK", by_command)
       self.assertEqual(by_command["MY LICENSE YEAR"]["bad"], "alph")
       self.assertEqual(by_command["MY STATE"]["bad"], "AA")
       self.assertIn("FL", by_command["MY STATE"]["goods"])

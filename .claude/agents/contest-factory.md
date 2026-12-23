@@ -1849,11 +1849,15 @@ the target shape, the M-step migration order and the open questions.
   `@US-CA` in `MY_POTA_REF` only on a park listed in several states;
   `MY_SIG_INFO` stays plain. **A chosen park NOT in the state entered is
   REFUSED (issue 502, NY4I: block)**: `uPOTAActivation.ParkStateConflict`
-  names the park and where it is, and both New Contest's OK rule and
-  Preferences' Station Save gate (marked on MY STATE) ask it, of the parks as
+  names the park and where it is, and both New Contest's OK rule and Tools >
+  This contest's values ask it, of the parks as
   they stand, so removing the wrong park clears it. It never judges a park the
   list lacks or holds with no location, a park outside the US and Canada, or a
-  value that is not a state code (Preferences' MY STATE may be a county).
+  value that is not a state code (MY STATE may be a county).
+  **`OffersParkTools` ALSO DECIDES WHETHER A PARK IS IN FORCE (issue 512)**:
+  `Settings.My.ResolvedPark` is '' for every contest that answers False, and
+  for a POTA log that states none. There is no station park. See
+  settings-config.md.
   **THE LOG'S FILE NAME CARRIES THE PARKS (issue 503)**: `LogNameDetail`
   (base `''`, pinned by `Test_OnlyPOTAAddsADetailToItsLogName`, a registry
   walk) answers every park joined with `_`; a hunter's log keeps the plain

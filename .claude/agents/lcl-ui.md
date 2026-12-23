@@ -132,17 +132,18 @@ and the "I am in" box is `uNewContest.RenderPrompt`.
 
 **Since M9b (2026-10-02) the UI asks the contest for the rest** (design 8.2n):
 
-- **Preferences > Station uses the same frame for MY PARK** (2026-12-21,
-  `TPrefsForm.fraMyParks` in the designed `pnlMyParks`). It stays a row of
-  `StationFields`; `StationFieldText` / `SetStationFieldText` are the one way
-  to a station field's value, because this row's `Edit` is a search box. The
-  value is `ValueToStore`, not `ParkList`: untouched text comes back letter
-  for letter, so a save of another field writes no park. `OnParksChanged` also
-  comes when the names arrive, so dirty means "the value differs"
-  (`StationParksEdited`). Save's enabled state and the close question both ask
-  `HasUnsavedWork` (edits, a typed special call, a typed park). **The special
-  calls list follows `uSpecialCallStatus.AddSpecialCallsObserver`**, taken off
-  in the destructor. `uTestPrefsParks`.
+- **Preferences > Station HAS NO PARK** (issue 512, 2026-12-22; it had the
+  park list for a day). Parks are the POTA log's: New Contest, and the **Park**
+  row of Tools > This contest's values (`uContestValuesForm`), an ordinary text
+  cell taking `US-1234,US-5678`. That row follows nothing -- its Follow cell is
+  empty and stays so (`NothingToFollow`, shared with Operator), its Source is
+  "this contest" or "(none)" -- and `RowProblem` asks `ParkStateConflict` of
+  the parks and the state OK would leave in force (`StateAfterOK`).
+  `StationFieldText` / `SetStationFieldText` are still the one way to a Station
+  field's value. `uTestPrefsPages`, `uTestContestValues`.
+- **The special calls list follows `uSpecialCallStatus.AddSpecialCallsObserver`**,
+  taken off in the form's destructor. Save's enabled state and the close
+  question both ask `HasUnsavedWork` (edits, a typed special call).
 - **The log's QTH column wraps where the contest says it holds a list**
   (issue 400: `QTHColumnItemsPerLine`, POTA alone; heading `QTHColumnHeading`).
   Rows then differ in height, so `TLogGrid` reads EVERY record before it

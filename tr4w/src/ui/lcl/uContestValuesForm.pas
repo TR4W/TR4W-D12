@@ -140,6 +140,12 @@ type
       function CorrectRowOf(aGridRow: integer): TContestValueRow;
       function SendsText(aGridRow: integer): string;
       function Follows(aGridRow: integer): boolean;
+      (* No station value behind this row: Operator, and the parks of a POTA
+        log (issue 512). Its Follow cell stays empty. *)
+      function NothingToFollow(aRow: TContestValueRow): boolean;
+      (* The state this contest will use once OK is pressed, for the parks'
+        check: the row's, or the station's where the row follows it. *)
+      function StateAfterOK: string;
       function RowProblem(aGridRow: integer): string;
       function FirstProblem: string;
       function RowChanged(aGridRow: integer): boolean;
@@ -185,6 +191,8 @@ uses
    uContestRegistry,    (* ContestIdentity *)
    uStationFactChange,  (* ContestValueRows, ContestValueSource, ClearContestValue *)
    uContestValues,      (* the rules *)
+   uPOTAActivation,     (* ParkStateConflict -- the parks against the state (issue 502) *)
+   uPOTAParks,          (* RequestPOTAParkList *)
    uLogStore,           (* the statements, the tally, the correction *)
    uEditQSO,            (* AnnounceStationCorrection *)
    uLCLFormHelpers,     (* OwnFormByMainWindow *)
@@ -284,6 +292,12 @@ var
    i: integer;
 begin
    AssignCaptions;
+   (* The list is what knows which state a park is in. Nothing when it is
+     loaded already, which it is once the program has started. *)
+   if ContestIdentity(Contest).OffersParkTools then
+      begin
+      RequestPOTAParkList;
+      end;
    LoadRows;
    ShowStatedLines;
    pnlCorrect.Visible := False;
@@ -394,7 +408,11 @@ begin
             end
          else
             begin
-            if row.FollowedAtOpen then
+            if NothingToFollow(row) then
+               begin
+               grdValues.Cells[COL_FOLLOW, grdValues.FixedRows + r] := '';
+               end
+            else if row.FollowedAtOpen then
                begin
                grdValues.Cells[COL_FOLLOW, grdValues.FixedRows + r] := CHECKED;
                end
@@ -481,6 +499,37 @@ begin
              (grdValues.Cells[COL_FOLLOW, aGridRow] = CHECKED);
 end;
 
+function TfrmContestValues.NothingToFollow(aRow: TContestValueRow): boolean;
+begin
+   Result := aRow.Key.IsOperator or (not StationHoldsFact(aRow.Key.Fact));
+end;
+
+function TfrmContestValues.StateAfterOK: string;
+var
+   r: integer;
+   row: TContestValueRow;
+begin
+   Result := Settings.My.ResolvedState;
+   for r := grdValues.FixedRows to grdValues.RowCount - 1 do
+      begin
+      row := RowOf(r);
+      if (row <> nil) and (not row.Key.IsOperator) and
+         (row.Key.Fact = sfState) then
+         begin
+         (* A blank follows the station too (RowChanged). *)
+         if Follows(r) or (SendsText(r) = '') then
+            begin
+            Result := Settings.My.StationValue(sfState);
+            end
+         else
+            begin
+            Result := SendsText(r);
+            end;
+         Exit;
+         end;
+      end;
+end;
+
 function TfrmContestValues.RowProblem(aGridRow: integer): string;
 var
    row: TContestValueRow;
@@ -502,6 +551,13 @@ begin
       begin
       Result := ContestValueProblem(ContestIdentity(Contest), row.Key.Fact,
                                     SendsText(aGridRow));
+      (* A PARK THAT IS NOT IN THE STATE YOU ARE IN IS REFUSED, as New Contest
+        refuses it (issue 502, NY4I: block). Marked on the parks; correcting
+        the state clears it as well. *)
+      if (Result = '') and (row.Key.Fact = sfPark) then
+         begin
+         Result := ParkStateConflict(SendsText(aGridRow), StateAfterOK);
+         end;
       end;
 end;
 
@@ -552,7 +608,11 @@ var
    row: TContestValueRow;
 begin
    row := RowOf(aGridRow);
-   if (row <> nil) and (not row.Key.IsOperator) and
+   if (row <> nil) and NothingToFollow(row) and (SendsText(aGridRow) = '') then
+      begin
+      Result := SContestValuesValueNone;
+      end
+   else if (row <> nil) and (not row.Key.IsOperator) and
       (Follows(aGridRow) or (SendsText(aGridRow) = '')) then
       begin
       Result := UnicodeFormat(SContestValuesFollowText,
@@ -614,12 +674,15 @@ var
 begin
    (* Typing a value states it: the row no longer follows the station. *)
    row := RowOf(aRow);
-   if (aCol = COL_SENDS) and (row <> nil) and (not row.Key.IsOperator) and
+   if (aCol = COL_SENDS) and (row <> nil) and (not NothingToFollow(row)) and
       (Trim(UTF8Decode(aValue)) <> '') then
       begin
       grdValues.Cells[COL_FOLLOW, aRow] := UNCHECKED;
       end;
    lblProblem.Caption := LclText(FirstProblem);
+   (* The state decides whether the PARKS row is red, and the grid redraws
+     only the cell being typed in. *)
+   grdValues.Invalidate;
 end;
 
 procedure TfrmContestValues.grdValuesCheckboxToggled(Sender: TObject; aCol, aRow: integer;
@@ -632,9 +695,9 @@ begin
       begin
       Exit;
       end;
-   if row.Key.IsOperator then
+   if NothingToFollow(row) then
       begin
-      (* Operator has no station default to follow. *)
+      (* No station default to follow. *)
       grdValues.Cells[COL_FOLLOW, aRow] := '';
       Exit;
       end;
@@ -808,7 +871,8 @@ begin
          end
       else
          begin
-         row.Edited := Settings.TryOverrideForContest(command, SendsText(r));
+         row.Edited := Settings.TryOverrideForContest(command,
+                          ContestValueToState(row.Key.Fact, SendsText(r)));
          end;
       if row.Edited then
          begin

@@ -1,0 +1,375 @@
+unit uTestPrefsPages;
+{$I ..\..\src\tr4w.inc}
+
+(*
+  TWO PAGES OF THE REAL PREFERENCES FORM: the Station page without a park
+  (issue 512), and the special calls list that follows a right-click on a spot.
+
+  Both drive the real form against a settings folder of the test's own, so a
+  Save writes there and nowhere else.
+*)
+
+interface
+
+uses
+   uTR4WTestFramework;
+
+type
+   TPrefsPagesTests = class(TTestCase)
+   protected
+      procedure Test_AStateIsSavedWhateverTheParks;
+      procedure Test_TheStationPageHoldsItsFields;
+      procedure Test_TheSpecialCallsListFollowsAChange;
+      procedure Test_TheObserverIsAddedAndRemoved;
+   public
+      procedure RunAllTests; override;
+   end;
+
+implementation
+
+uses
+   Classes,
+   Types,                 (* IntersectRect *)
+   SysUtils,
+   Forms,
+   Controls,
+   StdCtrls,
+   Grids,
+   Graphics,
+   LCLType,
+   uLCLFormHelpers,       (* TNavNode *)
+   uSettingsLegacy,       (* ActiveStoreProvider -- the form sets and clears it *)
+   uSettingsModel,
+   uSpecialCalls,
+   uSpecialCallStatus,
+   uTestPOTAParkChoice,   (* LoadTestParks *)
+   uTestShowOffScreen,
+   uTR4WConfigFile,
+   uFileText,
+   utils_text,
+   uPrefsForm,
+   PostUnit,              (* Contest *)
+   VC;
+
+type
+   (* One Preferences form over its own settings folder, and everything a Save
+     can change put back. *)
+   TPrefsBench = class
+   private
+      FOldIni: string;
+      FDir: string;
+      FOldProvider: TActiveStoreProvider;
+      FOldState: string;
+      FOldCalls: string;
+      FOldContest: TContestHandle;
+      FRedirected: boolean;
+   public
+      Form: TPrefsForm;
+      constructor Create(const aCalls: string = '');
+      destructor Destroy; override;
+      (* The tree's own way to a page; it raises OnChange from a timer. *)
+      procedure ShowPage(aPage: TWinControl);
+      function  Find(const aName: string; aRoot: TWinControl): TControl;
+   end;
+
+   TCounter = class
+      Count: integer;
+      procedure Changed(Sender: TObject);
+   end;
+
+procedure TCounter.Changed(Sender: TObject);
+begin
+   Inc(Count);
+end;
+
+constructor TPrefsBench.Create(const aCalls: string);
+begin
+   inherited Create;
+   Application.Initialize;
+   FOldIni      := CharBufferText(TR4W_INI_FILENAME);
+   FOldProvider := uSettingsLegacy.ActiveStoreProvider;
+   FOldState    := Settings.My.State;
+   FOldCalls    := Settings.BandMap.SpecialCalls.Text;
+   FOldContest  := Contest;
+
+   FDir := CombinePath(TempDirectory, 'tr4wprefspages_' + TGUID.NewGuid.ToString);
+   ForceDirectories(FDir);
+   SetCharBuffer(TR4W_INI_FILENAME, CombinePath(FDir, 'tr4w.ini'));
+   FRedirected := Pos(FDir, TR4WConfigFileName) = 1;
+   if not FRedirected then
+      begin
+      (* Destroy runs, and puts everything back. *)
+      raise Exception.Create('the settings file was not redirected ('
+                             + TR4WConfigFileName + ')');
+      end;
+
+   (* No contest is open: a Save asks no question about one. *)
+   Contest := NoContest;
+   Settings.BandMap.SpecialCalls.Text := aCalls;
+   Form := TPrefsForm.Create(nil);
+end;
+
+destructor TPrefsBench.Destroy;
+begin
+   FreeAndNil(Form);
+   uSettingsLegacy.ActiveStoreProvider := FOldProvider;
+   Contest := FOldContest;
+   Settings.My.State := FOldState;
+   Settings.My.ClearContestOverride(sfPark);
+   Settings.BandMap.SpecialCalls.Text := FOldCalls;
+   SetCharBuffer(TR4W_INI_FILENAME, FOldIni);
+   DeleteFileIfExists(CombinePath(FDir, 'tr4w.json'));
+   RemoveDir(FDir);
+   inherited Destroy;
+end;
+
+procedure TPrefsBench.ShowPage(aPage: TWinControl);
+var
+   i: integer;
+begin
+   for i := 0 to Form.tvNav.Items.Count - 1 do
+      begin
+      if TNavNode(Form.tvNav.Items[i]).Tag = aPage.Tag then
+         begin
+         Form.tvNav.Items[i].Selected := True;
+         Break;
+         end;
+      end;
+   for i := 1 to 200 do
+      begin
+      Application.ProcessMessages;
+      if aPage.IsVisible then
+         begin
+         Break;
+         end;
+      Sleep(5);
+      end;
+   Application.ProcessMessages;
+end;
+
+function TPrefsBench.Find(const aName: string; aRoot: TWinControl): TControl;
+var
+   i: integer;
+begin
+   Result := nil;
+   for i := 0 to aRoot.ControlCount - 1 do
+      begin
+      if SameText(string(aRoot.Controls[i].Name), aName) then
+         begin
+         Result := aRoot.Controls[i];
+         Exit;
+         end;
+      if aRoot.Controls[i] is TWinControl then
+         begin
+         Result := Find(aName, TWinControl(aRoot.Controls[i]));
+         if Result <> nil then
+            begin
+            Exit;
+            end;
+         end;
+      end;
+end;
+
+(* What a right-click on a spot does; True when the call is listed after it. *)
+function Toggle(const aCall: string): boolean;
+var
+   saved: boolean;
+begin
+   if ToggleSpecialCall(aCall, Result, saved) <> scpNone then
+      begin
+      raise Exception.Create('the call was refused: ' + aCall);
+      end;
+end;
+
+(* NY4I, 2026-12-22: with parks in two states, saving Preferences in Winter
+  Field Day was refused whatever MY STATE said. The page has no park now, and
+  neither a park given to the station nor one a log states refuses a state. *)
+procedure TPrefsPagesTests.Test_AStateIsSavedWhateverTheParks;
+var
+   bench: TPrefsBench;
+   saved: string;
+begin
+   BeginTest('Test_AStateIsSavedWhateverTheParks');
+   LoadTestParks;
+   bench := TPrefsBench.Create;
+   try
+      (* A Florida park and a Tennessee one: no state suits both. *)
+      Settings.My.Park := 'US-1234,US-0100';
+      CheckTrue(Settings.TryOverrideForContest('MY PARK', 'US-1234,US-0100'),
+                'and a log that states them too');
+
+      bench.Form.edtMyState.Text := 'GA';
+      bench.Form.btnApply.Click;
+      CheckEquals('GA', Settings.My.State, 'the state is saved');
+      CheckFalse(bench.Form.HasEdits, 'the page is clean');
+      CheckEquals('', string(bench.Form.lblStationProblem.Caption), 'and nothing is refused');
+
+      saved := ReadAllTextUTF8(TR4WConfigFileName);
+      CheckTrue(Pos('"GA"', saved) > 0, 'the file holds the state');
+      CheckEquals(0, Pos('US-1234', saved), 'and no park');
+      CheckEquals(0, Pos('"Park"', saved), 'nor a place for one');
+   finally
+      bench.Free;
+   end;
+end;
+
+procedure TPrefsPagesTests.Test_TheStationPageHoldsItsFields;
+var
+   bench: TPrefsBench;
+   page: TWinControl;
+   i, j: integer;
+   a, b: TControl;
+   overlap: TRect;
+
+begin
+   BeginTest('Test_TheStationPageHoldsItsFields');
+   bench := TPrefsBench.Create;
+   try
+      ShowOffScreen(bench.Form);
+      bench.ShowPage(bench.Form.layStation);
+      page := bench.Form.PageHost(bench.Form.layStation);
+      for i := 0 to page.ControlCount - 1 do
+         begin
+         a := page.Controls[i];
+         if not a.Visible then
+            begin
+            Continue;
+            end;
+         CheckTrue(a.Left + a.Width <= page.ClientWidth,
+                   Format('%s ends inside the page (%d of %d)',
+                          [string(a.Name), a.Left + a.Width, page.ClientWidth]));
+         for j := i + 1 to page.ControlCount - 1 do
+            begin
+            b := page.Controls[j];
+            if b.Visible then
+               begin
+               CheckFalse(IntersectRect(overlap, a.BoundsRect, b.BoundsRect),
+                          Format('%s (%d,%d %dx%d) and %s (%d,%d %dx%d) do not overlap',
+                                 [string(a.Name), a.Left, a.Top, a.Width, a.Height,
+                                  string(b.Name), b.Left, b.Top, b.Width, b.Height]));
+               end;
+            end;
+         end;
+
+      (* The reason for a refused save is on screen as the page opens. *)
+      CheckTrue(bench.Form.lblStationProblem.Top + bench.Form.lblStationProblem.Height
+                <= page.ClientHeight,
+                Format('the reason ends at %d, the page shows %d',
+                       [bench.Form.lblStationProblem.Top + bench.Form.lblStationProblem.Height,
+                        page.ClientHeight]));
+
+      (* A long reason, in the room it has. *)
+      bench.Form.edtMySection.Text := 'some other text';
+      bench.Form.btnApply.Click;
+      CheckTrue(bench.Form.lblStationProblem.Caption <> '', 'the save is refused');
+      i := WrappedTextHeight(bench.Form.lblStationProblem.Font,
+                             bench.Form.lblStationProblem.Caption,
+                             bench.Form.lblStationProblem.Width);
+      CheckTrue(i <= bench.Form.lblStationProblem.Height,
+                Format('the reason needs %d px and has %d: %s',
+                       [i, bench.Form.lblStationProblem.Height,
+                        string(bench.Form.lblStationProblem.Caption)]));
+   finally
+      bench.Free;
+   end;
+end;
+
+procedure TPrefsPagesTests.Test_TheSpecialCallsListFollowsAChange;
+var
+   bench: TPrefsBench;
+   grid: TStringGrid;
+   callBox, noteBox: TCustomEdit;
+   before: integer;
+begin
+   BeginTest('Test_TheSpecialCallsListFollowsAChange');
+   bench := TPrefsBench.Create('K1ABC club friend' + LineEnding + 'W9XYZ' + LineEnding);
+   try
+      grid    := TStringGrid(bench.Find('gen_specialCalls', bench.Form));
+      callBox := TCustomEdit(bench.Find('edtSpecialCall', bench.Form));
+      noteBox := TCustomEdit(bench.Find('edtSpecialNote', bench.Form));
+      CheckEquals(3, grid.RowCount, 'the heading and two calls');
+
+      (* What a right-click on a spot does. *)
+      CheckTrue(Toggle('N4AF'), 'N4AF is added');
+      CheckEquals(4, grid.RowCount, 'and is in the open list');
+      CheckTrue(grid.Cols[0].IndexOf('N4AF') > 0, 'by its call');
+
+      (* Typed text is the operator's. *)
+      callBox.Text := 'G0DVJ';
+      noteBox.Text := 'half typed';
+      CheckFalse(Toggle('N4AF'), 'N4AF is removed');
+      CheckEquals(3, grid.RowCount, 'and is out of the open list');
+      CheckEquals('G0DVJ', string(callBox.Text), 'the typed call is kept');
+      CheckEquals('half typed', string(noteBox.Text), 'and the typed note');
+      callBox.Text := '';
+      noteBox.Text := '';
+
+      (* A row only looked at. *)
+      grid.Row := grid.Cols[0].IndexOf('K1ABC');
+      grid.OnClick(grid);
+      CheckEquals('K1ABC', string(callBox.Text), 'the row is in the boxes');
+      CheckFalse(Toggle('W9XYZ'), 'another call is removed');
+      CheckEquals('K1ABC', string(callBox.Text), 'the boxes still show their row');
+      CheckEquals('club friend', string(noteBox.Text), 'with its note');
+      CheckFalse(Toggle('K1ABC'), 'now that one is removed');
+      CheckEquals('', string(callBox.Text), 'and the boxes are empty');
+      CheckEquals('', string(noteBox.Text), 'both');
+      CheckEquals(1, grid.RowCount, 'only the heading is left');
+      CheckFalse(bench.Form.HasEdits, 'none of it is an edit of this form');
+      CheckFalse(bench.Form.btnApply.Enabled, 'and there is nothing to save');
+   finally
+      bench.Free;
+   end;
+
+   (* THE FORM IS GONE: a change must not reach it. *)
+   before := SpecialCallsObserverCount;
+   bench := TPrefsBench.Create;
+   try
+      CheckEquals(before + 1, SpecialCallsObserverCount, 'the form listens, once');
+      FreeAndNil(bench.Form);
+      CheckEquals(before, SpecialCallsObserverCount, 'freed, it does not');
+      CheckTrue(Toggle('N4AF'), 'added with no form to tell');
+   finally
+      bench.Free;
+   end;
+end;
+
+procedure TPrefsPagesTests.Test_TheObserverIsAddedAndRemoved;
+var
+   bench: TPrefsBench;
+   counter: TCounter;
+   call: string;
+   saved: boolean;
+begin
+   BeginTest('Test_TheObserverIsAddedAndRemoved');
+   counter := TCounter.Create;
+   bench := TPrefsBench.Create;
+   try
+      AddSpecialCallsObserver(counter.Changed);
+      Toggle('K1ABC');
+      CheckEquals(1, counter.Count, 'a toggle tells once');
+      CheckTrue(PutSpecialCall('K1ABC a note', call, saved) = scpNone, 'a note is put');
+      CheckEquals(2, counter.Count, 'a new note tells once');
+      RemoveSpecialCall('K1ABC', saved);
+      CheckEquals(3, counter.Count, 'a removal tells once');
+      CheckTrue(PutSpecialCall('', call, saved) <> scpNone, 'an empty entry is refused');
+      CheckEquals(3, counter.Count, 'and tells nobody');
+      RemoveSpecialCallsObserver(counter.Changed);
+      Toggle('K1ABC');
+      CheckEquals(3, counter.Count, 'taken off, it hears nothing');
+   finally
+      RemoveSpecialCallsObserver(counter.Changed);
+      bench.Free;
+      counter.Free;
+   end;
+end;
+
+procedure TPrefsPagesTests.RunAllTests;
+begin
+   Test_AStateIsSavedWhateverTheParks;
+   Test_TheStationPageHoldsItsFields;
+   Test_TheSpecialCallsListFollowsAChange;
+   Test_TheObserverIsAddedAndRemoved;
+end;
+
+end.

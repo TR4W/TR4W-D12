@@ -41,11 +41,6 @@ STATION_FIELDS = (
       "words": ("focnumber", "digitsonly")},
    {"caption": "IOTA:", "command": "MY IOTA", "key": "Iota", "bad": "NA-01", "goods": ("NA-001", "NA-002"),
       "words": ("iota", "na001")},
-   # Not an edit with a caption: New Contest's park list (uParkListFrame). Its
-   # box is a search box, so leaving it judges nothing; Enter adds, and a Save
-   # with a bad text in it is refused (bench_station_check.probe_park).
-   {"caption": "Parks you are activating:", "command": "MY PARK", "key": "Park", "bad": "abcdedf",
-      "goods": ("US-0001", "US-0002"), "words": ("parksyouareactivating", "us1234"), "park_list": True},
    {"caption": "License year:", "command": "MY LICENSE YEAR", "key": "LicenseYear", "bad": "alph",
       "goods": ("1985", "1986"), "words": ("licenseyear", "1985")},
    {"caption": "Prefecture:", "command": "MY PREFECTURE", "key": "Prefecture", "bad": "H",
@@ -61,7 +56,7 @@ STATION_FIELDS = (
 # for My.Country and My.LicenseYear, which would refuse the value on load),
 # and not MY ZONE/MY COUNTRY, which are exempt while they show what they
 # loaded. NY4I's own values. Section is first in page order.
-PRELOADED_BAD = (("Section", "okh"), ("Park", "abcdedf"))
+PRELOADED_BAD = (("Section", "okh"), ("Iota", "abcdedf"))
 
 # The sentence the line starts with when Save is refused (SStationPageNotSaved).
 NOT_SAVED_WORDS = ("stationsettingsnotsaved",)

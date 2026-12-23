@@ -343,7 +343,7 @@ uses
    uTestSupportBundle in 'uTestSupportBundle.pas',
    uTestPrefsPlacement in 'uTestPrefsPlacement.pas',
    uTestPrefsLayout in 'uTestPrefsLayout.pas',
-   uTestPrefsParks in 'uTestPrefsParks.pas',
+   uTestPrefsPages in 'uTestPrefsPages.pas',
    uAccelerators in '..\..\src\uAccelerators.pas',
    uTestAccelerators in 'uTestAccelerators.pas',
    uMenu in '..\..\src\uMenu.pas',
@@ -1762,7 +1762,7 @@ begin
    RegisterSuite(TSupportBundleTests.Create('SupportBundle'));
    RegisterSuite(TPrefsPlacementTests.Create('PrefsPlacement'));
    RegisterSuite(TPrefsLayoutTests.Create('PrefsLayout'));
-   RegisterSuite(TPrefsParksTests.Create('PrefsParks'));
+   RegisterSuite(TPrefsPagesTests.Create('PrefsPages'));
    RegisterSuite(TRadioStatusTests.Create('RadioStatus'));
    RegisterSuite(TElecraftIFTests.Create('ElecraftIF'));
    RegisterSuite(TAutoInfoTests.Create('AutoInfo'));

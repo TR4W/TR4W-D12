@@ -533,6 +533,14 @@ begin
       CheckTrue(ClearContestValue(s, sfItuZone), 'the ITU zone cleared');
       rows := ContestValueRows(s, ContestIdentity(ARRLSSCW));
       CheckFalse(sfItuZone in rows, 'and its row goes with the statement');
+
+      (* THE PARKS ARE POTA'S ALONE (issue 512), and the state beside them. *)
+      rows := ContestValueRows(s, ContestIdentity(POTA));
+      CheckTrue(sfPark in rows, 'POTA asks the parks');
+      CheckTrue(sfState in rows, 'and the state they are in');
+      CheckTrue(s.TryOverrideForContest('MY PARK', 'US-1234'), 'another contest''s log states a park');
+      rows := ContestValueRows(s, ContestIdentity(ARRLSSCW));
+      CheckFalse(sfPark in rows, 'it is not in force there, so it is no row');
    finally
       s.Free;
    end;

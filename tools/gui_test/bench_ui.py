@@ -36,10 +36,6 @@ def run(root, run_name, phase):
       # Issue 398, the park list; launches itself (bench_parks398.py).
       from bench_parks398 import run as run_parks
       return run_parks(root, run_name, output, journal, phase)
-   if phase.startswith("bench-myparks-"):
-      # MY PARK's list in Preferences > Station; launches itself (bench_prefs_parks.py).
-      from bench_prefs_parks import run as run_myparks
-      return run_myparks(root, run_name, output, journal, phase)
    if phase.startswith("bench-special-"):
       # Special calls with a 127.0.0.1 mock cluster; launches itself (bench_specialcalls.py).
       from bench_specialcalls import run as run_special

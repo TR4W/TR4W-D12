@@ -92,12 +92,13 @@ function ParksWithLocation(const aParks, aState: string): string;
   JUDGED, so never a refusal: a park the list does not hold, or holds with no
   location (the list may be out of date, as ParkStateQuestion says), a park
   outside the US and Canada, and an aState that is not a state code
-  (LooksLikeAState) -- Preferences' MY STATE may be a county or another QTH
-  for other contests, and New Contest's state row refuses a non-state itself.
+  (LooksLikeAState) -- MY STATE may be a county or another QTH, and New
+  Contest's state row refuses a non-state itself.
 
   Asked of the parks as they stand, so removing the park that caused it
   clears it (NY4I: it may have been added by mistake). The callers: New
-  Contest's OK rule and Preferences' Station Save gate. *)
+  Contest's OK rule and Tools > This contest's values, the two places where a
+  POTA log's parks or state are edited (issue 512). *)
 function ParkStateConflict(const aParks, aState: string): string;
 
 implementation

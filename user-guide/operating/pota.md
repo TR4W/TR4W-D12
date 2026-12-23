@@ -4,7 +4,9 @@ Select **POTA** when [starting your contest](../start/first-contest.md). Use a p
 
 ## Set your own park
 
-Open **Ctrl+J → Station** and enter your full park reference in **Park** under **Contest exchange**, for example `US-0663`. This identifies your park in the ADIF export and supplies the country prefix when you enter a digits-only worked-park reference. [See the Station Preferences page](../start/preferences.md#contest-pages-and-station-defaults).
+Your parks belong to the log, not to the station. When you start a new POTA log, tick **Activator** and add your park, for example `US-0663`, or several. This identifies your parks in the ADIF export and supplies the country prefix when you enter a digits-only worked-park reference. A log with no park is a hunter's log.
+
+To change the parks of a log that is open, use **Tools > This contest's values** and type them in the **Park** row, separated by commas. A park that is not in the state you are in is refused until you correct the park or the state. Contacts already logged keep the parks they were logged with.
 
 Use **Download POTA Parks** in the Tools menu to update the park-name database before operating. The current code resolves the data location for the platform; the older wiki instruction that the download always lives beside the executable should not be assumed for this build.
 
@@ -80,7 +82,7 @@ This command saves typing; it does not switch your own station identity or your 
 | `SIG_INFO`, `POTA_REF` | The worked park, or a comma-separated list when there are several, for example `US-0663,US-1234`. |
 | `SRX_STRING` | The same park or list. |
 
-Set **MY PARK** for the location before logging. ADIF uses the recorded park where available, and the current value for older rows that never recorded a station. Check representative entries from each activation before upload.
+Set the parks for the location before logging. ADIF uses the recorded park where available, and the log's current parks for older rows that never recorded a station. Check representative entries from each activation before upload.
 
 ??? info "Evidence and review status"
-    Adapted from the wiki's `POTA-Operation.md`. Current checks: `uPOTAParks.pas`; `ProcessRSTAndPOTAPark` in `trdos/logstuff.pas`; `uReceivedParks.pas`; `HandleRepeatPOTAParks` in `MainUnit.pas`; ADIF tail fields in `trdos/postunit.pas`; MY PARK binding in `ui/lcl/uPrefsForm.pas`. A field activation, multi-park sequence, and exported file still need an operator walkthrough.
+    Adapted from the wiki's `POTA-Operation.md`. Current checks: `uPOTAParks.pas`; `ProcessRSTAndPOTAPark` in `trdos/logstuff.pas`; `uReceivedParks.pas`; `HandleRepeatPOTAParks` in `MainUnit.pas`; ADIF tail fields in `trdos/postunit.pas`; the Park row in `ui/lcl/uContestValuesForm.pas`. A field activation, multi-park sequence, and exported file still need an operator walkthrough.

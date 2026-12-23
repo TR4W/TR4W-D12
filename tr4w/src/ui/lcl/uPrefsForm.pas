@@ -101,8 +101,6 @@ uses
    uSettingsRegistry,         (* TSettingBase -- the generated-row builders' parameter *)
    uStationFieldCheck,        (* StationFieldProblem; TStationFocusDestination, a
                                  method parameter type below *)
-   uParkListFrame,            (* TfraParkList -- MY PARK, as New Contest shows it *)
-   uPOTAActivation,           (* ParkStateConflict -- MY PARK against MY STATE (issue 502) *)
    uStationFactChange,        (* TStationFactsShown -- a field below; and the
                                  Station page's "also this contest" rule *)
   uTR4WStrings,
@@ -136,11 +134,7 @@ type
      and the control, and those belong in data. }
    TStationField = record
       Command: string;
-      (* The box: what is marked, focused, indexed and hinted. *)
       Edit: TEdit;
-      (* MY PARK only: the list whose search box Edit is. The value is the
-        list's, never the box's text (StationFieldText). nil elsewhere. *)
-      Parks: TfraParkList;
    end;
 
    { What ForEachNavItem calls for each item. }
@@ -408,10 +402,9 @@ type
       edtMyFOCNumber: TEdit;
       lblMyIOTA: TInputCaption;
       edtMyIOTA: TEdit;
-      (* MY PARK (issue 398) is New Contest's park list, made in code in this
-        panel (fraMyParks): in the left column, which has the width a park's
-        name needs and the room under it. It has its own headings. *)
-      pnlMyParks: TPanel;
+      (* NO MY PARK: the station has no park (issue 512, NY4I 2026-12-22).
+        Parks are the POTA log's -- New Contest, or Tools > This contest's
+        values. *)
       lblMyLicenseYear: TInputCaption;
       edtMyLicenseYear: TEdit;
       (* MY PREFECTURE and MY POWER CLASS (2026-11-23, the ALL JA): contest
@@ -1007,10 +1000,6 @@ type
       FHoldPending: boolean;
       FRestoringFocus: boolean;
       FHoldIndex: integer;
-      (* MY PARK's value as the page last knew it: loaded, or edited and marked
-        dirty. The list's events also come when the names arrive, and those
-        are no edit (StationParksEdited). *)
-      FParksShown: string;
       // The keyer library, sharing settings\tr4w.json with the radios.
       // uTR4WConfigFile owns the root; neither store knows about the other.
       //
@@ -1286,14 +1275,10 @@ type
       procedure StationFieldExit(Sender: TObject);
       procedure StationFieldEnter(Sender: TObject);
       procedure StationFieldChange(Sender: TObject);
-      procedure StationParksEdited(Sender: TObject);
-      (* A STATION FIELD'S VALUE, read and written: a box's trimmed text, or
-        the park list's. Every loop over StationFields goes through these. *)
+      (* A STATION FIELD'S VALUE, read (trimmed) and written. Every loop over
+        StationFields goes through these. *)
       function  StationFieldText(const aField: TStationField): string;
       procedure SetStationFieldText(const aField: TStationField; const aText: string);
-      (* The park list as tall as its parts in the running font; the rows
-        under it hang from it. *)
-      procedure FitMyParks;
       function  StationFocusDestination: TStationFocusDestination;
       procedure HoldStationFocusAsync(aIndex: PtrInt);
       procedure WireStationFieldEvents;
@@ -1310,8 +1295,7 @@ type
         is retaken, without marking the page dirty. *)
       procedure ShowStationValuesInForce;
       function  StationFields: TArray<TStationField>;
-      function  MakeStationField(const aCommand: string; const aEdit: TEdit;
-                                 const aParks: TfraParkList = nil): TStationField;
+      function  MakeStationField(const aCommand: string; const aEdit: TEdit): TStationField;
 
       // The nav expander drawn as a chevron rather than the style's filled
       // triangle -- see the implementation.
@@ -1546,8 +1530,6 @@ type
       procedure ShowParentOverview(const aNode: TTreeNode);
       procedure OverviewLinkClick(Sender: TObject);
    public
-      (* MY PARK's list, in pnlMyParks. Public for the tests. *)
-      fraMyParks: TfraParkList;
       (* A setting on some page was changed and not saved. *)
       property HasEdits: boolean read FDirty;
       constructor Create(AOwner: TComponent); override;
@@ -2626,11 +2608,6 @@ begin
      (NY4I, 2026-11-16: "Why not do the edit when focus leaves the field").
      One pair of handlers for the list, assigned here so the list in
      StationFields is the only place that names the fields. *)
-   (* Made before the form is scaled (its designed sizes are 96 DPI ones) and
-     before StationFields is first asked, which names its box. *)
-   fraMyParks := TfraParkList.Create(Self);
-   fraMyParks.Align  := alClient;
-   fraMyParks.Parent := pnlMyParks;
    WireStationFieldEvents;
    LogPhase(FTiming, 'stream .lfm');
 
@@ -2809,7 +2786,6 @@ procedure TPrefsForm.AfterConstruction;
 begin
    inherited AfterConstruction;
    FitNavWidth;
-   FitMyParks;
 end;
 
 // The nav sections are DESIGNED, not built here -- add one in the IDE, set its
@@ -4105,8 +4081,7 @@ end;
 
 function TPrefsForm.HasUnsavedWork: boolean;
 begin
-   Result := FDirty or (not SpecialCallTypedIsStored) or
-             ((fraMyParks <> nil) and fraMyParks.HasTyped);
+   Result := FDirty or (not SpecialCallTypedIsStored);
 end;
 
 procedure TPrefsForm.ShowUnsavedWork;
@@ -8175,7 +8150,6 @@ begin
       MakeStationField('MY FD CLASS',     edtMyFDClass),
       MakeStationField('MY FOC NUMBER',   edtMyFOCNumber),
       MakeStationField('MY IOTA',         edtMyIOTA),
-      MakeStationField('MY PARK',         fraMyParks.edtPark, fraMyParks),
       MakeStationField('MY LICENSE YEAR', edtMyLicenseYear),
       MakeStationField('MY PREFECTURE',   edtMyPrefecture),
       MakeStationField('MY POWER CLASS',  edtMyPowerClass),
@@ -8184,24 +8158,15 @@ begin
 end;
 
 function TPrefsForm.MakeStationField(const aCommand: string;
-                                     const aEdit: TEdit;
-                                     const aParks: TfraParkList): TStationField;
+                                     const aEdit: TEdit): TStationField;
 begin
    Result.Command := aCommand;
    Result.Edit    := aEdit;
-   Result.Parks   := aParks;
 end;
 
 function TPrefsForm.StationFieldText(const aField: TStationField): string;
 begin
-   if aField.Parks <> nil then
-      begin
-      Result := aField.Parks.ValueToStore;
-      end
-   else
-      begin
-      Result := Trim(aField.Edit.Text);
-      end;
+   Result := Trim(aField.Edit.Text);
 end;
 
 (* ALWAYS INSIDE BeginLoading/EndLoading: the program filling a field is no
@@ -8209,26 +8174,7 @@ end;
 procedure TPrefsForm.SetStationFieldText(const aField: TStationField;
                                          const aText: string);
 begin
-   if aField.Parks <> nil then
-      begin
-      (* A stored piece that is no park stays in the box, marked, where it can
-        be corrected or deleted, as a bad value in any other field does. *)
-      aField.Parks.SetParkList(aText, True);
-      FParksShown := aField.Parks.ValueToStore;
-      end
-   else
-      begin
-      aField.Edit.Text := LclText(aText);
-      end;
-end;
-
-procedure TPrefsForm.FitMyParks;
-const
-   (* Three rows of matches keep the whole list, and the reason a save was
-     refused beside it, in the page as it opens. The rows scroll. *)
-   MATCH_ROWS = 3;
-begin
-   pnlMyParks.Height := fraMyParks.HeightForMatchRows(MATCH_ROWS);
+   aField.Edit.Text := LclText(aText);
 end;
 
 (* THE STATION FIELDS ARE CHECKED INLINE (NY4I, 2026-11-16).
@@ -8282,16 +8228,8 @@ procedure TPrefsForm.WireStationFieldEvents;
 var
    f: TStationField;
 begin
-   fraMyParks.OnParksChanged := StationParksEdited;
-   fraMyParks.OnBoxChanged   := StationParksEdited;
    for f in StationFields do
       begin
-      (* The park list's box is a search box with handlers of its own; its
-        text is no value to judge when focus leaves it. *)
-      if f.Parks <> nil then
-         begin
-         Continue;
-         end;
       f.Edit.OnExit   := StationFieldExit;
       f.Edit.OnEnter  := StationFieldEnter;
       f.Edit.OnChange := StationFieldChange;
@@ -8377,10 +8315,6 @@ begin
       end;
 
    caption := aFields[shown].Command;
-   if aFields[shown].Parks <> nil then
-      begin
-      caption := Trim(UTF8Decode(aFields[shown].Parks.lblParks.Caption));
-      end;
    parent := aFields[shown].Edit.Parent;
    for i := 0 to parent.ControlCount - 1 do
       begin
@@ -8425,45 +8359,9 @@ function TPrefsForm.StationPageReadyToSave: boolean;
 var
    fields: TArray<TStationField>;
    first: integer;
-   parks: integer;
-   state: integer;
-   conflict: string;
-   typedIsTaken: boolean;
 begin
-   (* A PARK TYPED AND NOT ADDED IS ADDED; what cannot be stays in the box and
-     refuses the save, in the list's own words. *)
-   typedIsTaken := fraMyParks.CommitTyped;
-
    fields := StationFields;
    first := CheckAllStationFields(fields);
-   if not typedIsTaken then
-      begin
-      parks := StationFieldIndex(fields, fraMyParks.edtPark);
-      SetStationProblem(fields, parks, UTF8Decode(fraMyParks.lblStatus.Caption));
-      if (first < 0) or (parks < first) then
-         begin
-         first := parks;
-         end;
-      end;
-
-   (* A PARK THAT IS NOT IN MY STATE -- issue 502, NY4I: block, wherever the
-     parks or the state can be changed, not only in New Contest. Marked on
-     MY STATE, which is the one value both sides name; asked of the parks as
-     they stand, so removing the park clears it at the next Save. Only when
-     MY STATE has no problem of its own: a malformed state says that first. *)
-   state := StationFieldIndex(fields, edtMyState);
-   if (state >= 0) and (FStationProblems[state] = '') then
-      begin
-      conflict := ParkStateConflict(fraMyParks.ParkList, UTF8Decode(edtMyState.Text));
-      if conflict <> '' then
-         begin
-         SetStationProblem(fields, state, conflict);
-         if (first < 0) or (state < first) then
-            begin
-            first := state;
-            end;
-         end;
-      end;
    ShowStationProblem(fields, first, first >= 0);
    Result := first < 0;
    if not Result then
@@ -8641,31 +8539,6 @@ begin
       end;
    SetStationProblem(fields, i, '');
    ShowStationProblem(fields, -1, False);
-end;
-
-(* THE PARK LIST, OR WHAT IS TYPED IN ITS BOX, CHANGED. Dirty only when the
-  value did: the same events come when POTA's list arrives and the names are
-  known, and a search is not an edit (it is offered to Save by
-  HasUnsavedWork). *)
-procedure TPrefsForm.StationParksEdited(Sender: TObject);
-var
-   fields: TArray<TStationField>;
-   i: integer;
-begin
-   if Loading then
-      begin
-      Exit;
-      end;
-   if fraMyParks.ValueToStore <> FParksShown then
-      begin
-      FParksShown := fraMyParks.ValueToStore;
-      MarkDirty(Sender);
-      end;
-   fields := StationFields;
-   i := StationFieldIndex(fields, fraMyParks.edtPark);
-   SetStationProblem(fields, i, StationFieldProblemOf(fields[i]));
-   ShowStationProblem(fields, -1, False);
-   ShowUnsavedWork;
 end;
 
 
@@ -11080,8 +10953,7 @@ function ShownLicenseYear(const aYear: string): string; forward;
 
 procedure ReloadPreferencesStationPage;
 begin
-   (* A park typed and not added is the operator's too. *)
-   if (gPrefsForm = nil) or gPrefsForm.Dirty or gPrefsForm.fraMyParks.HasTyped then
+   if (gPrefsForm = nil) or gPrefsForm.Dirty then
       begin
       Exit;
       end;
@@ -12508,9 +12380,6 @@ end;
 
 procedure TPrefsForm.FormShow(Sender: TObject);
 begin
-   (* Measured again with a window behind it, as New Contest does. *)
-   FitMyParks;
-
    // A FRESH SEARCH BOX ON EVERY OPENING.  This form is a cached singleton
    // shown modeless (ShowPreferences reuses gPrefsForm), so everything about it
    // survives a close -- including the search text.  Reopening Preferences

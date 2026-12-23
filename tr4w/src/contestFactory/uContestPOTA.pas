@@ -655,7 +655,7 @@ end;
 
 (* A PARK VALUE THAT IS NOT ONE IS NOT QUEUED (issue 398). The park list can
    only give a good one; this is the contest's own statement of the rule,
-   the export's and the Station page's (IsPOTAParkList). *)
+   the export's and Tools > This contest's values' (IsPOTAParkList). *)
 function TContestPOTA.NewContestValueRefusal(aField: TNewContestField;
                                              const aValue: string): string;
 begin

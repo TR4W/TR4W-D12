@@ -2600,6 +2600,11 @@ type
      continent, zone -- would move with it), MY COUNTRY and MAIN CALLSIGN.
      See docs/CONTEST_FACTORY_OPEN_QUESTIONS.md Q65.
 
+     sfPark IS THE ONE WITH NO STATION DEFAULT (issue 512, NY4I 2026-12-22:
+     "the POTA parks need to stay with the contest log after all"). It is
+     stated by a contest or it is nothing: see StationHoldsFact and
+     TMySettings.Park.
+
      STATION_FACT_PROPERTY names each member's property in TMySettings;
      uTestStationFactOverrides checks every name is a published property, so
      the two cannot drift apart unnoticed. *)
@@ -2643,7 +2648,8 @@ type
       FFocNumber: string;
       FLicenseYear: string;
       FIota: string;
-      FPark: string;
+      (* A station park that was offered and dropped. See Park. *)
+      FIgnoredStationPark: string;
       FCheck: string;
       FPrec: string;
       FFdClass: string;
@@ -2670,6 +2676,8 @@ type
       procedure SetCall(const aValue: string);
       procedure SetCountry(const aValue: string);
       procedure SetZone(const aValue: string);
+      function GetStationPark: string;
+      procedure SetStationPark(const aValue: string);
       function GetResolvedText(aIndex: integer): string;
       function GetResolvedItuZone: integer;
    public
@@ -2704,7 +2712,13 @@ type
       function HasContestOverride(aFact: TStationFact): boolean;
       function ContestOverride(aFact: TStationFact): string;
       (* THE ONE RESOLVER. The contest's override if stated, else the
-        station's value, as text (MY ITU ZONE as its number). *)
+        station's value, as text (MY ITU ZONE as its number).
+
+        A PARK IS IN FORCE ONLY IN A CONTEST THAT HAS PARKS, AND ONLY WHEN
+        THAT LOG STATES IT (issue 512). Every other contest, and a POTA log
+        that states none, resolves to no park -- whatever its config rows
+        hold. A statement a log of another contest carries is kept, and is
+        written back as it was; it is only not in force. *)
       function Resolved(aFact: TStationFact): string;
       (* THE STATION'S OWN VALUE of a fact, as text, whatever the contest
         stated -- public since schema 9 phase 2, for the Station page's
@@ -2723,6 +2737,10 @@ type
       property ResolvedCheck: string index Ord(sfCheck) read GetResolvedText;
       property ResolvedPrec: string index Ord(sfPrec) read GetResolvedText;
       property ResolvedPark: string index Ord(sfPark) read GetResolvedText;
+      (* The park an old settings file, the legacy bucket, an ini or a peer
+        gave the station, and which was dropped; '' when none was. For the one
+        log line the startup load writes -- this unit has no logger. *)
+      property IgnoredStationPark: string read FIgnoredStationPark;
       property ResolvedIota: string index Ord(sfIota) read GetResolvedText;
       property ResolvedPostalCode: string index Ord(sfPostalCode) read GetResolvedText;
       property ResolvedFocNumber: string index Ord(sfFocNumber) read GetResolvedText;
@@ -2796,10 +2814,19 @@ type
         command keeps working, an operator's .cfg keeps being understood,
         and the value is waiting when an IOTA contest wants it. *)
       property Iota: string read FIota write FIota;
-      (* Was MyPark in logwind.pas -- the POTA reference being activated.
-        NormalizePOTAPark already took a string, so two of its readers lose
-        a widening cast rather than gaining anything. *)
-      property Park: string read FPark write FPark;
+      (* MY PARK -- THE POTA PARKS BEING ACTIVATED, AND THE STATION HAS NONE
+        (issue 512). Parks belong to one log; a station park followed the
+        operator into every other contest, whose contacts then recorded it and
+        were exported as an activation.
+
+        THE PROPERTY STAYS because it is what gives the command its name: a
+        contest .cfg, New Contest and the log's own rows all say MY PARK, and
+        it reaches SetContestOverride through this path. It reads '' always. A
+        value written to it -- an old settings file, the legacy bucket, a peer
+        -- is accepted, dropped, and remembered in IgnoredStationPark, so
+        nothing fails on it. It is not streamed (StreamPropertyHook), so the
+        next save of the settings file drops the old member. *)
+      property Park: string read GetStationPark write SetStationPark;
       (* Was MyCheck in logwind.pas -- the year first licensed, sent in
         Sweepstakes. A station fact that only one contest asks for. *)
       property Check: string read FCheck write FCheck;
@@ -4913,6 +4940,21 @@ const
   can ask it directly. *)
 function TailcatAddressLengthIsAllowed(const aValue: string): boolean;
 
+(* DOES THE STATION HOLD A DEFAULT FOR THIS FACT? True for every one but the
+  POTA parks, which only a contest's log states (issue 512; see
+  TMySettings.Park). An editor asks it before it offers "follow the station". *)
+function StationHoldsFact(aFact: TStationFact): boolean;
+
+type
+   (* DOES THE OPEN CONTEST HAVE PARKS OF ITS OWN? *)
+   TOpenContestQuestion = function: boolean;
+
+(* Who answers it, for TMySettings.Resolved. uCFG registers the open contest's
+  own answer (TContestBase.OffersParkTools); this unit knows no contest. ASKED
+  AT EACH READ, never copied, so it cannot be stale. With nobody registered --
+  tr4wconvert -- the answer is no, and no park is in force. *)
+procedure RegisterOpenContestHasParks(aQuestion: TOpenContestQuestion);
+
 (* A STATION FACT'S COMMAND NAME -- 'MY PREC' for sfPrec -- derived from its
   property path by the one rule every command name follows (CommandNameOf),
   so no second table names them. *)
@@ -4945,6 +4987,8 @@ const
 
 var
    GSettings: TR4WSettings = nil;
+   (* See RegisterOpenContestHasParks. *)
+   OpenContestHasParks: TOpenContestQuestion = nil;
 
 type
    TRegisteredCheck = record
@@ -6113,7 +6157,7 @@ begin
    FFocNumber  := '';
    FLicenseYear := '';
    FIota       := '';
-   FPark       := '';
+   FIgnoredStationPark := '';
    FCheck      := '';
    FPrec       := '';
    FFdClass    := '';
@@ -6170,6 +6214,20 @@ begin
    SetStr(FZone, aValue, 'Zone');
 end;
 
+(* See Park: the station has none, whatever it was given. *)
+function TMySettings.GetStationPark: string;
+begin
+   Result := '';
+end;
+
+procedure TMySettings.SetStationPark(const aValue: string);
+begin
+   if Trim(aValue) <> '' then
+      begin
+      FIgnoredStationPark := Trim(aValue);
+      end;
+end;
+
 (* THE STATION'S OWN VALUE OF ONE FACT, as text -- the published property.
   A case rather than RTTI so the compiler sees every member named. *)
 function TMySettings.StationValue(aFact: TStationFact): string;
@@ -6214,7 +6272,7 @@ begin
          end;
       sfPark:
          begin
-         Result := FPark;
+         Result := GetStationPark;
          end;
       sfIota:
          begin
@@ -6281,7 +6339,12 @@ end;
 
 function TMySettings.Resolved(aFact: TStationFact): string;
 begin
-   if FContestStated[aFact] then
+   if (aFact = sfPark) and
+      not (Assigned(OpenContestHasParks) and OpenContestHasParks()) then
+      begin
+      Result := '';
+      end
+   else if FContestStated[aFact] then
       begin
       Result := FContestValue[aFact];
       end
@@ -6870,6 +6933,16 @@ begin
       Result := Result + c;
       end;
    Result := UpperCase(Result);
+end;
+
+function StationHoldsFact(aFact: TStationFact): boolean;
+begin
+   Result := aFact <> sfPark;
+end;
+
+procedure RegisterOpenContestHasParks(aQuestion: TOpenContestQuestion);
+begin
+   OpenContestHasParks := aQuestion;
 end;
 
 function StationFactCommand(aFact: TStationFact): string;
@@ -8211,6 +8284,13 @@ procedure TR4WSettings.StreamPropertyHook(aSender: TObject; aObject: TObject;
                                           aInfo: PPropInfo; var aResult: TJSONData);
 begin
    SkipContestScoped(aSender, aObject, aInfo, aResult);
+   (* THE STATION HAS NO PARK, so the file says nothing about one (issue 512;
+     see TMySettings.Park). *)
+   if (aObject is TMySettings) and
+      UnicodeSameText(string(aInfo^.Name), STATION_FACT_PROPERTY[sfPark]) then
+      begin
+      FreeAndNil(aResult);
+      end;
    WriteUnsetCharAsEmpty(aObject, aInfo, aResult);
    WriteUnstatedDerivationAsEmpty(aObject, aInfo, aResult);
 end;

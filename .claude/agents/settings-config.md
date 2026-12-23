@@ -614,6 +614,23 @@ in Utah for one contest.
   name of the fact (MY STATE is also MY QTH). On reopen,
   a fact row is routed before the no-op skip, so **a fact is never
   demoted** (see Open).
+- **THE PARK IS THE ONE FACT WITH NO STATION DEFAULT (issue 512, NY4I
+  2026-12-22: "the POTA parks need to stay with the contest log after all").**
+  `StationHoldsFact` answers False for `sfPark` alone.
+  - **In force** = the open contest `OffersParkTools` AND its log states a
+    park. `TMySettings.Resolved` decides, asking the question uCFG registers
+    (`RegisterOpenContestHasParks`) at every read; with nobody registered no
+    park is in force. A statement in another contest's log is KEPT (it is
+    written back as `contest`) and only not in force.
+  - **`Settings.My.Park` reads '' always and drops what it is given**,
+    remembering it in `IgnoredStationPark` for the one Info line
+    `LoadSettingsForStartup` writes. It stays published only because it gives
+    MY PARK its name; it is not streamed, so the next save drops an old
+    member. A `.cfg`'s, New Contest's and a log's `contest` MY PARK go to the
+    override as before; a `station` row was never read back.
+  - `tr4wconvert` reports MY PARK as `contest`. Not on `SHARED_WITH_PEERS`.
+  - **A test that wants a park sets `Contest := ContestHandleOf(POTA)` and
+    `TryOverrideForContest`**; assigning `My.Park` does nothing.
 - **It is not 7.11's SentState.** `FCONTEST.SentMyState` is the contest's
   SentState when set-up states one, else `ResolvedState`. The override is
   where the station IS; SentState is what the contest's rule SENDS. Never

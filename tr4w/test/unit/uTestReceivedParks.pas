@@ -333,14 +333,12 @@ procedure TReceivedParksTests.Test_TheMostThatCanBeTypedFits;
 var
    rx: ContestExchange;
    text: string;
-   savedPark: string;
    i: integer;
 begin
    BeginTest('Test_TheMostThatCanBeTypedFits');
    SetUpSession(POTA, ['K', 'VE'], '');
-   savedPark := Settings.My.Park;
    try
-      Settings.My.Park := 'US-0001';
+      CheckTrue(Settings.TryOverrideForContest('MY PARK', 'US-0001'), 'this log''s park');
       text := '';
       for i := 1 to 32 do
          begin
@@ -351,7 +349,7 @@ begin
       CheckTrue(ProcessExchange(ShortString(text), rx), 'accepted: ' + ExchangeErrorMessage);
       CheckEquals(32, Length(SplitPOTAParkList(ReceivedParkList(rx))), 'every one of them kept');
    finally
-      Settings.My.Park := savedPark;
+      Settings.My.ClearContestOverride(sfPark);
       RestoreSession;
    end;
 end;

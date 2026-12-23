@@ -207,7 +207,11 @@ function ContestValueSource(aSettings: TR4WSettings; aFact: TStationFact): TCont
 (* THE WINDOW'S ROWS: every fact aContest's New Contest prompts ask for
   (ContestUsesStationFact) PLUS every fact it states by any other route (a
   .cfg import, an ITU zone), so every statement is visible and can be
-  cleared. No second list: the enumeration and the prompts decide. *)
+  cleared. No second list: the enumeration and the prompts decide.
+
+  A FACT THE STATION DOES NOT HOLD (the POTA parks, issue 512) IS A ROW ONLY
+  WHERE THE CONTEST ASKS FOR IT: a log of another contest may still state a
+  park, and it is not in force there. *)
 function ContestValueRows(aSettings: TR4WSettings; aContest: TContestBase): TStationFacts;
 
 (* "FOLLOW THE STATION": withdraw the contest's statement of aFact (ruling Q1:
@@ -443,7 +447,8 @@ begin
    Result := [];
    for fact := Low(TStationFact) to High(TStationFact) do
       begin
-      if ((aSettings <> nil) and aSettings.My.HasContestOverride(fact)) or
+      if ((aSettings <> nil) and StationHoldsFact(fact) and
+          aSettings.My.HasContestOverride(fact)) or
          ContestUsesStationFact(aContest, fact) then
          begin
          Include(Result, fact);

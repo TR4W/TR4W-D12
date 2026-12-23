@@ -63,6 +63,9 @@ type
       procedure Test_StationContextCarriesTheResolvedCQZone;
       procedure Test_TheStateSentFallsBackToTheResolvedState;
       procedure Test_ContestResetClearsTheOverrides;
+      procedure Test_AParkIsInForceOnlyInAPOTALogThatStatesIt;
+      procedure Test_AStationParkIsIgnoredAndNotWritten;
+      procedure Test_AnOldLogsStationParkRowIsNoStatement;
    public
       procedure RunAllTests; override;
    end;
@@ -78,7 +81,10 @@ uses
    uLogContestStatements,
    uContestBase,      (* TStationContext *)
    uContestFactory,   (* CurrentStation *)
-   FCONTEST;          (* SentMyState, ClearContestSentState *)
+   FCONTEST,          (* SentMyState, ClearContestSentState *)
+   uContestRegistry,    (* ContestHandleOf *)
+   VC,                (* POTA, CQWWCW, TContestHandle *)
+   PostUnit;          (* Contest *)
 
 function TStationFactOverrideTests.TempLogName(const aLeaf: string): string;
 begin
@@ -812,6 +818,126 @@ begin
    end;
 end;
 
+(* ISSUE 512, NY4I 2026-12-22: "the POTA parks need to stay with the contest
+  log after all." *)
+procedure TStationFactOverrideTests.Test_AParkIsInForceOnlyInAPOTALogThatStatesIt;
+var
+   s: TR4WSettings;
+   savedContest: TContestHandle;
+   stated: string;
+begin
+   BeginTest('a park is in force only in a POTA log that states it');
+   savedContest := Contest;
+   s := TR4WSettings.Create;
+   try
+      s.My.Park := 'US-0001';
+
+      Contest := ContestHandleOf(POTA);
+      CheckEquals('', s.My.ResolvedPark, 'POTA with no park stated has none, whatever the station was given');
+      CheckTrue(s.TryOverrideForContest('MY PARK', 'US-1234,US-0100'), 'the log states two');
+      CheckEquals('US-1234,US-0100', s.My.ResolvedPark, 'and they are in force');
+
+      Contest := ContestHandleOf(CQWWCW);
+      CheckEquals('', s.My.ResolvedPark, 'another contest has no park, even if its log states one');
+      CheckTrue(s.TryGetContestOverride('MY PARK', stated), 'the statement is kept');
+      CheckEquals('US-1234,US-0100', stated, 'as it was');
+      s.My.ClearContestOverride(sfPark);
+      CheckEquals('', s.My.ResolvedPark, 'nor with a station park and no statement');
+
+      Contest := NoContest;
+      CheckTrue(s.TryOverrideForContest('MY PARK', 'US-1234'), 'stated before the contest is known');
+      CheckEquals('', s.My.ResolvedPark, 'no contest, no park');
+      Contest := ContestHandleOf(POTA);
+      CheckEquals('US-1234', s.My.ResolvedPark, 'asked again when it is POTA, not remembered');
+   finally
+      Contest := savedContest;
+      s.Free;
+   end;
+end;
+
+procedure TStationFactOverrideTests.Test_AStationParkIsIgnoredAndNotWritten;
+var
+   s: TR4WSettings;
+   doc: TJSONObject;
+begin
+   BeginTest('a park saved for the station is ignored, remembered for the log line, and not written again');
+   s := TR4WSettings.Create;
+   try
+      CheckEquals('', s.My.IgnoredStationPark, 'nothing was given');
+      doc := TJSONObject(GetJSON('{"My": {"State": "FL", "Park": "US-1880", "Iota": "NA-001"}}'));
+      try
+         s.FromJSON(doc);
+      finally
+         doc.Free;
+      end;
+      CheckEquals('', s.My.Park, 'the old file''s park is not the station''s');
+      CheckEquals('US-1880', s.My.IgnoredStationPark, 'it is what the load reports');
+      CheckEquals('FL', s.My.State, 'what stands before it is loaded');
+      CheckEquals('NA-001', s.My.Iota, 'and what stands after it');
+
+      (* The legacy bucket's way, and a peer's. *)
+      CheckTrue(s.TrySetByCommand('MY PARK', 'US-0100'), 'the command is still accepted');
+      CheckEquals('', s.My.StationValue(sfPark), 'and still sets nothing');
+
+      doc := s.ToJSON;
+      try
+         CheckTrue(doc.FindPath('My.Park') = nil, 'the file gets no Park member');
+         CheckEquals('NA-001', string(doc.FindPath('My.Iota').AsString), 'and keeps the others');
+      finally
+         doc.Free;
+      end;
+   finally
+      s.Free;
+   end;
+end;
+
+procedure TStationFactOverrideTests.Test_AnOldLogsStationParkRowIsNoStatement;
+var
+   db: TLogDatabase;
+   repo: TLogRepository;
+   s: TR4WSettings;
+   savedContest: TContestHandle;
+   fn, v, src: string;
+begin
+   BeginTest('a POTA log''s MY PARK row counts when its origin is the contest, not the station');
+   fn := TempLogName('parkrows.db');
+   Scrub(fn);
+   savedContest := Contest;
+   s := TR4WSettings.Create;
+   db := TLogDatabase.Create;
+   try
+      Contest := ContestHandleOf(POTA);
+      db.CreateNew(fn);
+      repo := TLogRepository.Create(db);
+      try
+         repo.SaveConfigValue('MY PARK', 'US-1880', 'station');
+         repo.Commit;
+         ApplyStoredRows(s, repo);
+         CheckFalse(s.My.HasContestOverride(sfPark), 'a station row states nothing');
+         CheckEquals('', s.My.ResolvedPark, 'so the log has no park');
+
+         repo.SaveConfigValue('MY PARK', 'US-1234', 'contest');
+         repo.Commit;
+         ApplyStoredRows(s, repo);
+         CheckEquals('US-1234', s.My.ResolvedPark, 'a contest row is the log''s park');
+
+         (* The close writes it back as the contest's. *)
+         CaptureStationFactRows(s, repo);
+         repo.Commit;
+         v := StoredRow(repo, 'MY PARK', src);
+         CheckEquals('contest', src, 'and it is still the contest''s');
+         CheckEquals('US-1234', v, 'with its value');
+      finally
+         repo.Free;
+      end;
+   finally
+      Contest := savedContest;
+      db.Free;
+      s.Free;
+   end;
+   Scrub(fn);
+end;
+
 procedure TStationFactOverrideTests.RunAllTests;
 begin
    Test_EveryFactIsAPublishedStationProperty;
@@ -830,6 +956,9 @@ begin
    Test_StationContextCarriesTheResolvedCQZone;
    Test_TheStateSentFallsBackToTheResolvedState;
    Test_ContestResetClearsTheOverrides;
+   Test_AParkIsInForceOnlyInAPOTALogThatStatesIt;
+   Test_AStationParkIsIgnoredAndNotWritten;
+   Test_AnOldLogsStationParkRowIsNoStatement;
 
    if (FDir <> '') and DirectoryExists(FDir) then
       begin

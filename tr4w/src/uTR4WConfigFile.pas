@@ -765,6 +765,16 @@ begin
    (* AND THE SECTION OVER THE TOP, through the one routine that reads it. *)
    Result := LoadSettingsSection(aFileName, aSettings);
 
+   (* A PARK SAVED FOR THE STATION, FROM EITHER HOME, IS NOT USED (issue 512):
+     parks belong to the log. The next save drops it from the file. *)
+   if aSettings.My.IgnoredStationPark <> '' then
+      begin
+      TLogLogger.GetLogger('uTR4WConfigFile').Info(
+         '[Config] MY PARK = ' + aSettings.My.IgnoredStationPark +
+         ' is saved for the station and is ignored: POTA parks belong to ' +
+         'the contest log');
+      end;
+
    (* WHAT THE SAVES ASK, set only once the load has SUCCEEDED (review M1,
      2026-11-16; it was set before the file was read). A missing or blank
      file is a fresh install, and its defaults are what that station has. A

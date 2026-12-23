@@ -279,6 +279,8 @@ begin
       f.Add('MY GRID=AA00');
       (* MY SECTION is only in the ini, so it fills a gap. *)
       f.Add('MY SECTION=WCF');
+      (* MY PARK is a contest log's, never the station's (issue 512). *)
+      f.Add('MY PARK=US-1234');
       f.SaveToFile(iniFile);
    finally
       f.Free;
@@ -294,6 +296,10 @@ begin
 
       CheckTrue(OutcomeOf(report, 'MY SECTION', e), 'MY SECTION is reported');
       CheckEquals('WCF', e.NewValue, 'and the ini filled the gap');
+
+      CheckTrue(OutcomeOf(report, 'MY PARK', e), 'MY PARK is reported');
+      CheckEquals(Ord(coContestScoped), Ord(e.Outcome), 'as the contest''s');
+      CheckEquals('', s.My.IgnoredStationPark, 'and was not offered to the station');
    finally
       s.Free;
       DeleteFile(iniFile);

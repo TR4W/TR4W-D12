@@ -71,8 +71,7 @@ POTA's log grid gains three columns before Park: `RST S` (token `RSTS`), `RST R`
 ## Added 2026-12-22 -- POTA: A PARK NOT IN THE STATE YOU ARE IN IS REFUSED (issue 502; contest-factory, lcl-ui)
 
 - [ ] **New Contest, POTA, Activator: US-3791, GA, then add US-1880**: the line under the fields says US-1880 Honeymoon Island State Park is in FL, not GA, and OK stays disabled. Remove US-1880: OK is enabled again with GA.
-- [ ] **Preferences > Station: MY PARK US-1880, MY STATE GA, Save**: refused, the line names the park, focus on MY STATE. Change MY STATE to FL, or take the park out: Save works.
-- [ ] **A county in MY STATE with a park** (other contests use MY STATE as a QTH): Save is not refused for it.
+- The Preferences > Station half of this went with issue 512: see "POTA PARKS BELONG TO THE LOG".
 
 ## Added 2026-12-22 -- MAC: THE BACKUP SNAPSHOT IS FLUSHED BEFORE IT IS PUBLISHED (issue 504; log-database)
 
@@ -117,16 +116,20 @@ A station in several parks was a row per park. It is one row, one QSO and one po
 - [ ] **ADIF export** of a log that also has contacts from 5.1.23 or earlier: one record for each contact, `POTA_REF` the comma list.
 - [ ] **Two networked stations, one of them 5.1.23 or earlier**: the older one holds ten characters of a QTH. Do not edit a two-fer there: what it sends back may be one park.
 
-## Added 2026-12-21 -- PREFERENCES > STATION: MY PARK IS THE PARK LIST; THE SPECIAL CALLS LIST FOLLOWS A RIGHT-CLICK (issue 398; lcl-ui)
+## Added 2026-12-22 -- POTA PARKS BELONG TO THE LOG, NOT THE STATION (issue 512; settings-config, lcl-ui)
 
-New Contest's `uParkListFrame` replaces the one-line Park box, in the left column under Postal code. The right column's rows below IOTA moved up one row, and the red "what is wrong" line moved under "This contest's values...". Unit-pinned over the real form (`uTestPrefsParks`) and driven on the Windows test VM (GUI cases `myparks-*`, `parks-*`, `special-*`); not yet judged by eye.
+Preferences > Station has no parks and no park check. A park counts only in a POTA log that states it. Unit-pinned (`uTestStationFactOverrides`, `uTestContestValues`, `uTestPrefsPages`); no window has been seen by eye.
 
-- [ ] **Look**: Preferences > Station. The list, search box, matches and status are readable; nothing is cut or overlaps; the note and Main Callsign are below, reached by scrolling. Say whether the new place suits you.
-- [ ] **Add and save**: type `cumberland gap`, choose it, Save. Reopen: it is there. `US-1234, US-3432` with Enter adds both, and Enter does not close the window. X, then No: the old list is back.
-- [ ] **Typed, not added**: type `US-0001` and press Save and close: it is stored. Type `nowhere` and Save: refused, the red line says why, the caret is in the box.
-- [ ] **No park list file**: adding by reference still works and Download list is offered.
+- [ ] **Look at Preferences > Station**: no park list; the red line is back under both columns, with the note and Main Callsign below it. Say whether it suits you.
+- [ ] **Winter Field Day (or any other contest) with parks saved by 5.1.25 or 5.1.26**: change MY STATE, Save: it saves. `tr4w.log` says once at the start that MY PARK is ignored; after a save and a restart it does not.
+- [ ] **A contact in that contest**: its ADIF has no `MY_SIG`, `MY_SIG_INFO` or `MY_POTA_REF`. Contacts logged BEFORE this version keep the park they recorded, and still export it.
+- [ ] **An open POTA log: Tools > This contest's values**. The Park row holds the log's parks, its Follow the station cell is empty, and its Source is "this contest" or "(none)". Type a park in another state: the cell is red and the line names the park and its state. Correct the State row or the park, OK. The next contact carries the new parks. Restart: they are still there.
+- [ ] **Clear the Park row, OK**: the question reads `Park: US-1234 -> (none)` and the log is a hunter's.
+- [ ] **A POTA log made before this version whose parks came only from Preferences**: it has no park now. State it in Tools > This contest's values.
+
+## Added 2026-12-21 -- PREFERENCES: THE SPECIAL CALLS LIST FOLLOWS A RIGHT-CLICK (lcl-ui)
+
 - [ ] **Special calls**: with Preferences open on DX Cluster > Special calls, right-click a spot and add it, then remove it. The open list follows at once and half-typed text in the boxes stays.
-- [ ] **gtk2, cocoa, German, higher DPI**: the same page.
 
 ## Added 2026-12-20 -- NEW CONTEST: AN ACTIVATOR'S PARKS ARE A LIST (issue 398; lcl-ui)
 
@@ -140,7 +143,7 @@ File > New Contest, POTA, tick Activator: `uParkListFrame` stands where the MY P
 - [ ] **A bad one**: `US-12` is named in the status line and stays in the box; OK does not go on while it is there.
 - [ ] **No park list** (rename `pota_parks.csv` in the settings folder): the status says so, adding by reference works, Download list fetches it, and the names appear beside the parks already added. Close the dialog during a download: nothing happens.
 - [ ] **What is stored**: the new log's MY PARK reads `US-1234,US-3432`, and an ADIF export carries both.
-- [ ] **Starts empty** (NY4I, 2026-12-21): with My Park set in Preferences > Station, ticking Activator still shows an empty list, and OK waits for a park.
+- [ ] **Starts empty** (NY4I, 2026-12-21): ticking Activator shows an empty list, and OK waits for a park.
 - [ ] **gtk2 and cocoa**: the list heights, and that Enter in the search box does not press OK.
 
 ## Added 2026-12-20 -- SPECIAL CALLS: A LISTED CALL IN A COLOR WITH A STAR, BAND MAP AND CONSOLE (dx-cluster, lcl-ui, i18n)

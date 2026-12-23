@@ -32,6 +32,8 @@ type
       procedure Test_RefusedValuesAndOperatorCalls;
       procedure Test_WhichRowsMayBeCorrected;
       procedure Test_TheCategoryLine;
+      procedure Test_TheParksHaveNoStationValue;
+      procedure Test_TheWindowChecksTheParksAgainstTheState;
    public
       procedure RunAllTests; override;
    end;
@@ -46,6 +48,14 @@ uses
    uLogRepository,
    uAppStrings,
    utils_text,          (* UnicodeFormat *)
+   Forms,
+   uContestRegistry,    (* ContestHandleOf *)
+   VC,                  (* POTA, TR4W_LOG_FILENAME *)
+   PostUnit,            (* Contest *)
+   uLogStore,           (* LogStoreClose *)
+   uPOTAActivation,     (* ParkStateConflict *)
+   uTestPOTAParkChoice, (* LoadTestParks *)
+   uContestValuesForm,
    uContestValues;
 
 function FactKey(aFact: TStationFact): TLoggedValueKey;
@@ -216,6 +226,130 @@ begin
    end;
 end;
 
+(* ISSUE 512: the parks are the log's, so the row neither follows a station nor
+  says it does. *)
+procedure TContestValuesTests.Test_TheParksHaveNoStationValue;
+var
+   s: TR4WSettings;
+begin
+   BeginTest('contest values: the parks have no station value');
+   s := TR4WSettings.Create;
+   try
+      s.My.Park := 'US-0001';
+      CheckEquals('', StationDefaultText(s, sfPark), 'no station default');
+      CheckEquals(SContestValuesValueNone, ContestValueSourceText(s, sfPark), 'none stated');
+      s.TryOverrideForContest('MY PARK', 'US-1234');
+      CheckEquals(SContestValuesSourceStated, ContestValueSourceText(s, sfPark), 'stated');
+      s.TryOverrideForContest('MY PARK', '');
+      CheckEquals(SContestValuesValueNone, ContestValueSourceText(s, sfPark),
+                  'an empty statement is none');
+   finally
+      s.Free;
+   end;
+   CheckEquals('US-1234,US-0100', ContestValueToState(sfPark, ' us-1234, US-0100 '),
+               'stated in New Contest''s form');
+   CheckEquals('U', ContestValueToState(sfPrec, ' U '), 'any other value as typed');
+end;
+
+(* The real window over a scratch POTA log. *)
+procedure TContestValuesTests.Test_TheWindowChecksTheParksAgainstTheState;
+const
+   COL_SENDS  = 1;
+   COL_FOLLOW = 2;
+var
+   form: TfrmContestValues;
+   savedContest: TContestHandle;
+   savedLog, savedState, dir, db: string;
+   savedSilent: boolean;
+   parks, state: integer;
+
+   function RowNamed(aFact: TStationFact): integer;
+   var
+      r: integer;
+   begin
+      Result := -1;
+      for r := form.grdValues.FixedRows to form.grdValues.RowCount - 1 do
+         begin
+         if UTF8Decode(form.grdValues.Cells[0, r]) = StationFactCaption(aFact) then
+            begin
+            Result := r;
+            end;
+         end;
+   end;
+
+   procedure TypeIn(aRow: integer; const aText: string);
+   begin
+      form.grdValues.Cells[COL_SENDS, aRow] := UTF8Encode(aText);
+      form.grdValuesSetEditText(form.grdValues, COL_SENDS, aRow, UTF8Encode(aText));
+   end;
+
+   function Problem: string;
+   begin
+      Result := UTF8Decode(form.lblProblem.Caption);
+   end;
+
+begin
+   BeginTest('contest values: the window refuses a park that is not in the state');
+   Application.Initialize;
+   LoadTestParks;
+   savedContest := Contest;
+   savedLog     := CharBufferText(TR4W_LOG_FILENAME);
+   savedState   := Settings.My.State;
+   savedSilent  := tSilentExport;
+   LogStoreClose;
+   dir := IncludeTrailingPathDelimiter(GetTempDir) + 'tr4w_values_' + IntToStr(GetProcessID);
+   ForceDirectories(dir);
+   db := IncludeTrailingPathDelimiter(dir) + 'values.db';
+   form := nil;
+   try
+      SetCharBuffer(TR4W_LOG_FILENAME, IncludeTrailingPathDelimiter(dir) + 'values.trw');
+      tSilentExport := True;
+      Contest := ContestHandleOf(POTA);
+      Settings.My.State := 'FL';
+      Settings.TryOverrideForContest('MY PARK', 'US-1234');
+      Settings.TryOverrideForContest('MY STATE', 'FL');
+
+      form := TfrmContestValues.Create(nil);
+      form.Prepare(cvoValues);
+      parks := RowNamed(sfPark);
+      state := RowNamed(sfState);
+      CheckTrue(parks > 0, 'a POTA log has a Park row');
+      CheckTrue(state > 0, 'and a state row');
+      if (parks > 0) and (state > 0) then
+         begin
+         CheckEquals('US-1234', string(form.grdValues.Cells[COL_SENDS, parks]), 'the log''s park');
+         CheckEquals('', string(form.grdValues.Cells[COL_FOLLOW, parks]), 'with nothing to follow');
+
+         TypeIn(parks, 'US-1234,US-0100');
+         CheckTrue(Pos(ParkStateConflict('US-0100', 'FL'), Problem) > 0,
+                   'a Tennessee park, in FL, is refused: ' + Problem);
+         CheckEquals('', string(form.grdValues.Cells[COL_FOLLOW, parks]), 'still nothing to follow');
+         TypeIn(parks, 'US-0100');
+         TypeIn(state, 'TN');
+         CheckEquals('', Problem, 'the state corrected clears it');
+         TypeIn(state, '');
+         CheckTrue(Problem <> '', 'a blank state follows the station''s FL, and is refused');
+         TypeIn(parks, 'abcdedf');
+         CheckTrue(Pos(SStationFieldPark, Problem) > 0, 'a park that is none says so: ' + Problem);
+         TypeIn(parks, '');
+         CheckEquals('', Problem, 'no park is a hunter''s log');
+         end;
+   finally
+      form.Free;
+      LogStoreClose;
+      Settings.My.ClearContestOverride(sfPark);
+      Settings.My.ClearContestOverride(sfState);
+      Settings.My.State := savedState;
+      Contest := savedContest;
+      tSilentExport := savedSilent;
+      SetCharBuffer(TR4W_LOG_FILENAME, savedLog);
+      DeleteFile(db);
+      DeleteFile(db + '-wal');
+      DeleteFile(db + '-shm');
+      RemoveDir(dir);
+   end;
+end;
+
 procedure TContestValuesTests.RunAllTests;
 begin
    Test_TakesEffectIsAStaticPerFactTable;
@@ -225,6 +359,8 @@ begin
    Test_RefusedValuesAndOperatorCalls;
    Test_WhichRowsMayBeCorrected;
    Test_TheCategoryLine;
+   Test_TheParksHaveNoStationValue;
+   Test_TheWindowChecksTheParksAgainstTheState;
 end;
 
 end.

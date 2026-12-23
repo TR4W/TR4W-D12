@@ -385,6 +385,7 @@ var
    current: string;
    after: string;
    changed: boolean;
+   fact: TStationFact;
 begin
    Result := False;
    aError := '';
@@ -438,7 +439,12 @@ begin
          aReport[i].OldValue := '';
          aReport[i].NewValue := '';
 
-         if aSettings.CommandIsContestScoped(cmd) then
+         (* AND MY PARK, which is a contest log's and never the station's
+           (issue 512): the property would drop it, and "unchanged" would be a
+           false report of that. *)
+         if aSettings.CommandIsContestScoped(cmd) or
+            (aSettings.StationFactOfCommand(cmd, fact) and
+             (not StationHoldsFact(fact))) then
             begin
             aReport[i].Outcome := coContestScoped;
             Continue;

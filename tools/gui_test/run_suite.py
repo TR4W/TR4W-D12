@@ -107,12 +107,6 @@ CASES = {
    "parks-state": "bench-parks-state",
    "parks-nolist": "bench-parks-nolist",
    "parks-prefill": "bench-parks-prefill",
-   # MY PARK in Preferences > Station is the same list (bench_prefs_parks.py),
-   # on the seed's CW Open log. Needs the same file on the guest.
-   "myparks-look": "bench-myparks-look",
-   "myparks-edit": "bench-myparks-edit",
-   "myparks-stored": "bench-myparks-stored",
-   "myparks-nolist": "bench-myparks-nolist",
    # Issue 311: the log, exports, settings and backup on a 96 MB virtual disk
    # filled to the last byte (bench_full_disk.py, full_disk_volume.py). Makes
    # and removes that disk with diskpart on the guest, so opt-in.
@@ -203,7 +197,7 @@ OPT_IN_CASES = {"wizard-download", "wizard-callbook", "wizard-keyer", "wizard-ex
    "enter-k4-cq", "enter-k4-sp", "enter-k4-escape", "enter-k4-autosend", "enter-k4-txon",
    "backup-mult-slides", "full-disk",
    "parks-list", "parks-create", "parks-state", "parks-nolist", "parks-prefill", "special-light", "special-dark", "special-leftover",
-   "special-follow", "station-names", "myparks-look", "myparks-edit", "myparks-stored", "myparks-nolist"}
+   "special-follow", "station-names"}
 # The public cluster list the DX cluster pickers read. On Windows it is found
 # in the WORKING folder (DataFilePath), the shipped tier CTY.DAT and dom come
 # from, so it is staged into each run folder with them (prepare_fixture).

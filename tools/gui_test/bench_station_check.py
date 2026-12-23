@@ -14,8 +14,6 @@ for every checked field (input_checks.STATION_FIELDS):
    (d) Save and close (and Save, when enabled) with a bad value keeps the
        dialog open, says "Station settings not saved" and leaves tr4w.json
        byte-identical
-   The parks are a list with a search box: there a bad text is marked, and
-       named by the line, when a Save is refused, and leaving the box is let go
    (e) bad values written into tr4w.json before a launch are marked when
        the page opens and block Save until each is fixed
    (f) every field fixed, Save and close closes, and the values are in
@@ -44,7 +42,6 @@ from preferences_audit import focus_info
 from bench_station_names import anchors, station_rows
 from input_checks import (STATION_FIELDS, PRELOADED_BAD, NOT_SAVED_WORDS, choose_good, keys_for,
    names_all, names_any, red_pixels, stored_matches)
-from bench_parks398 import Frame
 from input_ui import dismiss, ensure_foreground, new_windows, ocr, owned_windows, problem_line_region, window_body
 from contest_logs import logs_in
 
@@ -97,9 +94,6 @@ class StationProbe:
       by_caption = {row["caption"]: row for row in rows}
       fields = []
       for spec in STATION_FIELDS:
-         if spec.get("park_list"):
-            fields.append(dict(spec, handle=Frame(self.prefs).box().handle))
-            continue
          row = by_caption.get(spec["caption"])
          if row is None or row["input_class"] != "Edit":
             raise RuntimeError("Station input not found as an Edit: " + spec["caption"])
@@ -177,8 +171,6 @@ class StationProbe:
 
    def probe(self, index, field, value, bad):
       """Type VALUE, leave the field and observe (a), (b), (c)."""
-      if field.get("park_list"):
-         return self.probe_park(index, field, value, bad)
       keys = "+{TAB}" if index == len(self.fields) - 1 else "{TAB}"
       self.sequence += 1
       name = "{:03d}-{:02d}-{}-{}".format(self.sequence, index, field["key"], "bad" if bad else "good")
@@ -213,41 +205,6 @@ class StationProbe:
             self.fail("(c) " + field["caption"] + " good " + repr(value) + ": focus was held on a valid value")
          if observation["field_red"] > 2:
             self.fail("(a) " + field["caption"] + " good " + repr(value) + ": the field is still red")
-      return observation, path
-
-   def probe_park(self, index, field, value, bad):
-      """The park list's box. BAD: Tab is let go and opens no window, and a Save
-      is refused with the box red and the line naming the parks. GOOD: Enter
-      adds the park, empties the box and leaves Preferences open."""
-      self.sequence += 1
-      name = "{:03d}-{:02d}-{}-{}".format(self.sequence, index, field["key"], "bad" if bad else "good")
-      frame = Frame(self.prefs)
-      HwndWrapper(field["handle"]).set_focus()
-      self.type_into(field, value)
-      keys = "{TAB}" if bad else "{ENTER}"
-      self.leave(field, keys)
-      time.sleep(0.8)
-      observation = {"field": field["caption"], "value": value, "bad": bad, "leave": keys,
-         "focus_held": self.focused() == field["handle"],
-         "no_new_window": self.check_windows(field["caption"] + " " + repr(value))}
-      if bad:
-         if observation["focus_held"]:
-            self.fail("(c) the park box is a search box and must let Tab go")
-         observation["refused"] = self.save_refused("Save and close", field, "probe-park")
-         self.journal.perform("deselect the park box", lambda: HwndWrapper(field["handle"]).type_keys("{END}"))
-      observation["field_red"] = self.field_red(field, name)
-      path, observation["line_red"] = self.line(name)
-      observation["after"] = text_of(field["handle"])
-      observation["chosen"] = frame.chosen().item_texts()
-      if bad:
-         if observation["after"] != value or observation["field_red"] < FIELD_RED_MIN:
-            self.fail("(a) the park box is not red with " + repr(value) + " in it: " + repr(observation))
-         self.expect_line(path, "(a) the parks and " + repr(value) + " are named", field["words"])
-      else:
-         if not win32gui.IsWindowVisible(self.handle):
-            self.fail("(a) Enter in the park box closed Preferences")
-         if observation["after"] or [row.split()[0] for row in observation["chosen"]] != [value]:
-            self.fail("(a) Enter did not add " + value + ": " + repr(observation))
       return observation, path
 
    def save_refused(self, button, field, label):
@@ -325,16 +282,16 @@ def fresh_page(probe, root, run_name):
             + str(good["line_red"]) + " red pixels) with every field so far right")
       observations += [bad, good]
 
-   park = next(field for field in probe.fields if field["key"] == "Park")
-   index = probe.fields.index(park)
-   probe.probe(index, park, park["bad"], True)
+   iota = next(field for field in probe.fields if field["key"] == "Iota")
+   index = probe.fields.index(iota)
+   probe.probe(index, iota, iota["bad"], True)
    save_enabled = probe.prefs.child_window(title="Save").is_enabled()
-   refusals = [probe.save_refused("Save and close", park, "typed")]
+   refusals = [probe.save_refused("Save and close", iota, "typed")]
    if save_enabled:
-      refusals.append(probe.save_refused("Save", park, "typed"))
+      refusals.append(probe.save_refused("Save", iota, "typed"))
    probe.journal.perform("capture the whole page with the problem line up",
       lambda: capture(probe.prefs, probe.output / "station-page-problem.png"))
-   probe.probe(index, park, goods["Park"], False)
+   probe.probe(index, iota, goods["Iota"], False)
    # Each new field ALONE wrong, so the refusal can only be its own.
    for key, bad_value in (("PowerClass", "1/2"), ("Prefecture", "H")):
       field = next(item for item in probe.fields if item["key"] == key)

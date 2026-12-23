@@ -62,6 +62,7 @@ uses
    uContestBase,
    uContestRegistry,       (* ContestHandleOf, ContestIdentity *)
    uADIF,                  (* the import's parse steps *)
+   PostUnit,               (* Contest *)
    uTestLatestContest,     (* MakeTestContestLog, DowngradeTestLog, ScrubTestLog, TestLogHasColumn *)
    uTestLogDatabase,       (* CommitFramesInWal *)
    uTestLogReceivedYear;   (* MakeRow, QueryText *)
@@ -270,12 +271,16 @@ end;
 procedure TLogStationFactsTests.Test_TheStoreCapturesEveryFactKeptAsTyped;
 var
    saved: TOverrideState;
+   savedContest: TContestHandle;
    f: TStationFact;
    facts: TQsoMyFacts;
 begin
    BeginTest('a QSO logged now records every fact kept as typed, as the contest resolves it');
    saved := SaveOverrides;
+   savedContest := Contest;
    try
+      (* The one contest that has parks (issue 512). *)
+      Contest := ContestHandleOf(POTA);
       for f := Low(TStationFact) to High(TStationFact) do
          begin
          if STATION_FACT_IN_RECORD[f].Keeping = sfkAsTyped then
@@ -293,7 +298,13 @@ begin
                         STATION_FACT_IN_RECORD[f].Column + ': the contest''s value now');
             end;
          end;
+
+      Contest := ContestHandleOf(CQWWCW);
+      facts := LogStoreCurrentMyFacts;
+      CheckEquals('', StationFactAsTypedOf(facts, sfPark),
+                  'my_park: a contact in another contest records none');
    finally
+      Contest := savedContest;
       RestoreOverrides(saved);
    end;
 end;

@@ -306,7 +306,7 @@ a colour and a background cell in the Colours grid (`BuildColorsSection`, uPrefs
 | Options (cfAll) | MY IOTA | hand-wired designed control edtMyIOTA |
 | Options (cfAll) | MY ITU ZONE | hand-wired designed control edtMyITUZone |
 | Options (cfAll) | MY NAME | hand-wired designed control edtMyName |
-| Options (cfAll) | MY PARK | hand-wired designed control edtMyPark |
+| Options (cfAll) | MY PARK | the POTA log's, not the station's (issue 512): New Contest, and Tools > This contest's values |
 | Options (cfAll) | MY POSTAL CODE | hand-wired designed control edtMyPostalCode |
 | Options (cfAll) | MY PREC | hand-wired designed control edtMyPrec |
 | Options (cfAll) | MY SECTION | hand-wired designed control edtMySection |
