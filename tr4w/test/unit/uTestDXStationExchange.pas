@@ -1,0 +1,820 @@
+(*
+ Copyright Thomas M. Schaefer, NY4I (c) 2026.
+
+ This file is part of TR4W  (SRC)
+
+ TR4W is free software: you can redistribute it and/or
+ modify it under the terms of the GNU General Public License as
+ published by the Free Software Foundation, either version 2 of the
+ License, or (at your option) any later version.
+
+ TR4W is distributed in the hope that it will be useful,
+ but WITHOUT ANY WARRANTY; without even the implied warranty of
+ MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ GNU General Public License for more details.
+
+ You should have received a copy of the GNU General
+     Public License along with TR4W in  GPL_License.TXT.
+If not, ref:
+http://www.gnu.org/licenses/gpl-3.0.txt
+ *)
+
+(* WHAT A DX STATION SENDS IN A QSO PARTY -- issue 481.
+
+  NY4I, 2026-12-23: "Since we know the prefix from the call, we do not actually
+  have to log it. We just store a prefix from the exchange from the callsign
+  country. If they give a prefix, and it does not match, we should use that",
+  and for California "I would accept DX or a prefix. And note if they are
+  missing and it is DX, then we take the implied DX".
+
+  The typed half runs the real engine (TQSOPartyEngine: ParametersOkay, the
+  shipped .dom files and CTY.DAT) for every party; the export half reads what
+  it stored, and what an imported older log holds. *)
+unit uTestDXStationExchange;
+
+{$I ..\..\src\tr4w.inc}
+
+interface
+
+uses
+   uTR4WTestFramework;
+
+type
+   TDXStationExchangeTests = class(TTestCase)
+   public
+      procedure RunAllTests; override;
+   private
+      procedure Test_TheRulesAreTheSponsors;
+      procedure Test_NoDXRuleWithAFormatThatDropsTheWord;
+      procedure Test_ACountryPrefixIsJudgedByTheTable;
+      procedure Test_PrefixPartiesStoreThePrefix;
+      procedure Test_CountryPartiesKeepDXAsLogged;
+      procedure Test_AnImportedDXIsTakenAndExportsThePrefix;
+      procedure Test_CaliforniaInState;
+      procedure Test_VirginiaInStateTakesTheSame;
+      procedure Test_ADXEntrantsMessagesSendThePrefix;
+      procedure Test_TheMacroKeysTheOwnPrefix;
+      procedure Test_MinnesotaLocationIsDX;
+      procedure Test_VirginiaDXEntrantSendsDX;
+   end;
+
+implementation
+
+uses
+   SysUtils,
+   uSettingsModel,
+   VC,
+   uContestBase,
+   uContestStateQSOPartyBase,
+   uContestRegistry,
+   uContestFactory,
+   uCTYDAT,
+   uCallSignRoutines,   (* CountryIDAsSent *)
+   uADIF,
+   MainUnit,            (* ParseADIFRecord *)
+   LogStuff,            (* ExchangeErrorMessage *)
+   LogWind,             (* ActiveMode *)
+   LogSend,             (* SendCrypticCWString *)
+   FCONTEST,            (* MyDXCCPrefix *)
+   uDigitalEngine,
+   uMessageText,
+   uExchangeBuilder,    (* BuildSentExchangeText *)
+   uAppStrings,
+   uTestContestObjects,
+   uTestQSOPartyEngine,
+   uTestQSOPartyRules,
+   uTestRegisteredContests,
+   uTestExchangeParserStub;
+
+const
+   (* THE SPONSORS THAT ASK FOR THE PREFIX, or list it in the log (Vermont). *)
+   PREFIX_PARTIES: array[0..7] of string = (
+      'AL-QSO-PARTY', 'ARIZONA QSO PARTY', 'FLORIDA QSO PARTY', 'IDAHO QSO PARTY',
+      'OK-QSO-PARTY', 'SALMON RUN', 'TEXAS QSO PARTY', 'VT-QSO-PARTY');
+
+   (* THE SPONSORS THAT SAY "COUNTRY" OR "ENTITY" and not how it is written. *)
+   COUNTRY_PARTIES: array[0..9] of string = (
+      'IL-QSO-PARTY', 'LA-QSO-PARTY', 'MS-QSO-PARTY', 'NE-QSO-PARTY', 'ND-QSO-PARTY',
+      'ON-QSO-PARTY', 'SD-QSO-PARTY', 'TENNESSEE QSO PARTY', 'WV-QSO-PARTY',
+      'WISCONSIN QSO PARTY');
+
+   MACRO = '{MY_DXCC_PREFIX}';
+
+type
+   TCaptureText = class(TDigitalEngine)
+   public
+      Sent: string;
+      procedure SendText(const aText: AnsiString); override;
+      procedure EndMessage; override;
+      procedure Abort; override;
+      function IsBusy: boolean; override;
+      function Name: string; override;
+   end;
+
+procedure TCaptureText.SendText(const aText: AnsiString);
+begin
+   Sent := Sent + string(aText);
+end;
+
+procedure TCaptureText.EndMessage;
+begin
+end;
+
+procedure TCaptureText.Abort;
+begin
+end;
+
+function TCaptureText.IsBusy: boolean;
+begin
+   Result := False;
+end;
+
+function TCaptureText.Name: string;
+begin
+   Result := 'capture481';
+end;
+
+function PartyHandle(const aId: string): TContestHandle;
+begin
+   if not FindContestById(aId, Result) then
+      begin
+      raise Exception.Create('no contest ' + aId);
+      end;
+end;
+
+function IsNamed(const aId: string; const aNames: array of string): boolean;
+var
+   i: integer;
+begin
+   Result := False;
+   for i := Low(aNames) to High(aNames) do
+      begin
+      Result := Result or (aNames[i] = aId);
+      end;
+end;
+
+function RuleOf(aContest: TContestBase): TDXExchangeRule;
+begin
+   Result := dxrNotChecked;
+   if aContest is TContestStateQSOPartyBase then
+      begin
+      Result := TContestStateQSOPartyBase(aContest).DXExchangeRule;
+      end;
+end;
+
+(* What the ADIF export writes for the location: the QTH field, then the
+   SRX_STRING. *)
+function ADIFLocation(const aRX: ContestExchange): string;
+var
+   party: TContestBase;
+   fields: string;
+   start: integer;
+begin
+   party := ActiveContest(aRX.ceContest);
+   fields := party.EmitADIFReceivedFields(aRX);
+   start := Pos('<QTH:', fields);
+   Result := '(no QTH)';
+   if start > 0 then
+      begin
+      Result := Copy(fields, start, Length(fields));
+      Result := Copy(Result, Pos('>', Result) + 1, Length(Result));
+      Result := Trim(Copy(Result, 1, Pos('<', Result + '<') - 1));
+      end;
+   Result := Result + '|' + Trim(party.FormatADIFReceivedExchange(aRX, True));
+end;
+
+function EntrantIn(const aCountry, aState: string): TStationContext;
+begin
+   Result := NoStation;
+   Result.MyCountry := CallString(aCountry);
+   Result.MyState := aState;
+end;
+
+(* --------------------------------------------------------------------------- *)
+
+procedure TDXStationExchangeTests.Test_TheRulesAreTheSponsors;
+var
+   contests: TContestIdentityList;
+   i: integer;
+   id: string;
+   expected: TDXExchangeRule;
+begin
+   BeginTest('Test_TheRulesAreTheSponsors');
+   contests := ContestsToWalk;
+   for i := Low(contests) to High(contests) do
+      begin
+      id := ContestId(HandleOf(contests[i]));
+      expected := dxrNotChecked;
+      if IsNamed(id, PREFIX_PARTIES) then
+         begin
+         expected := dxrPrefix;
+         end
+      else if IsNamed(id, COUNTRY_PARTIES) then
+         begin
+         expected := dxrPrefixOrDX;
+         end;
+      CheckEquals(Ord(expected), Ord(RuleOf(contests[i])), id);
+      end;
+end;
+
+var
+   GParserAsked: string;
+
+function RecordParser(const aHelper: string; const aText: string;
+                      var aExch: ContestExchange): boolean;
+begin
+   GParserAsked := aHelper;
+   Result := False;
+end;
+
+(* THE ENGINE'S NUMBER-AND-LOCATION PARSER REPLACES WHAT A DX STATION SENT WITH
+   THE CALL'S COUNTRY (LOGSTUFF.ProcessQSONumberAndDomesticOrDXQTHExchange), so
+   a DX rule would judge a word nobody typed: it could never fail. A party that
+   needs both calls DXStationSentDXOrPrefix, as California and Virginia do. *)
+procedure TDXStationExchangeTests.Test_NoDXRuleWithAFormatThatDropsTheWord;
+const
+   DROPS_THE_WORD = 'ParseQSONumberDomesticOrDXQTH';
+var
+   contests: TContestIdentityList;
+   i: integer;
+   inState: boolean;
+   station: TStationContext;
+   party: TContestBase;
+   session: TReceivedExchangeSession;
+   rx: ContestExchange;
+   refusal: string;
+   id: string;
+   dropping: integer;
+begin
+   BeginTest('Test_NoDXRuleWithAFormatThatDropsTheWord');
+   session := Default(TReceivedExchangeSession);
+   session.Parsers := StubExchangeParsers(@RecordParser);
+   dropping := 0;
+   contests := ContestsToWalk;
+   for i := Low(contests) to High(contests) do
+      begin
+      if not (contests[i] is TContestStateQSOPartyBase) then
+         begin
+         Continue;
+         end;
+      id := ContestId(HandleOf(contests[i]));
+      for inState := False to True do
+         begin
+         station := NoStation;
+         station.InHostState := inState;
+         party := Make(HandleOf(contests[i]), station);
+         try
+            GParserAsked := '';
+            rx := Default(ContestExchange);
+            rx.Callsign := 'DL1ABC';
+            party.ParseReceivedExchange('123 DL', session, rx, refusal);
+            CheckTrue(GParserAsked <> '', id + ': a parser was asked');
+            if GParserAsked = DROPS_THE_WORD then
+               begin
+               Inc(dropping);
+               CheckEquals(Ord(dxrNotChecked), Ord(RuleOf(party)),
+                           id + ' states a DX rule and runs ' + DROPS_THE_WORD +
+                           ', which discards the word it would check: call DXStationSentDXOrPrefix');
+               end;
+         finally
+            party.Free;
+         end;
+         end;
+      end;
+   (* California in state, Virginia on both sides: the walk does see them. *)
+   CheckEquals(3, dropping, 'the entrants that run that format');
+end;
+
+procedure TDXStationExchangeTests.Test_ACountryPrefixIsJudgedByTheTable;
+var
+   engine: TQSOPartyEngine;
+   i: integer;
+   id: string;
+begin
+   BeginTest('Test_ACountryPrefixIsJudgedByTheTable');
+   engine := TQSOPartyEngine.Create(PartyHandle('OK-QSO-PARTY'));
+   try
+      CheckEquals('DL', ctyCountryOfPrefix('DL'), 'a country id');
+      CheckEquals('DL', ctyCountryOfPrefix('dk'), 'another prefix of it, in any case');
+      CheckEquals('F', ctyCountryOfPrefix('F'), 'one letter');
+      CheckEquals('KP4', ctyCountryOfPrefix('WP4'), 'a US possession');
+      CheckEquals('K', ctyCountryOfPrefix('N'), 'the USA');
+      CheckEquals('UA', ctyCountryOfPrefix('RZ'), 'a Russian block with no record of its own');
+      CheckEquals('UA', ctyCountryOfPrefix('RA3'), 'and with its digit');
+      CheckEquals('UA9', ctyCountryOfPrefix('RA9'), 'Asiatic Russia has its own');
+      CheckEquals('', ctyCountryOfPrefix('RST'), 'not a prefix');
+      CheckTrue(Pos('E5/', ctyCountryOfPrefix('E5')) = 1, 'an id without its tail');
+      CheckEquals('', ctyCountryOfPrefix('XYZZY'), 'a word that only starts with one');
+      CheckEquals('', ctyCountryOfPrefix('DL1ABC'), 'a call');
+      CheckEquals('', ctyCountryOfPrefix('ZZZ'), 'not a prefix');
+      CheckEquals('', ctyCountryOfPrefix('E5/S'), 'nobody sends the tail');
+      CheckEquals('', ctyCountryOfPrefix('123'), 'a number');
+      CheckEquals('', ctyCountryOfPrefix(''), 'nothing');
+      for i := 0 to ctyGetTotalCountries - 1 do
+         begin
+         id := CountryIDAsSent(ctyGetCountryIdByIndex(i));
+         CheckTrue(ctyCountryOfPrefix(id) <> '', 'every country''s own prefix is one: ' + id);
+         end;
+   finally
+      engine.Free;
+   end;
+end;
+
+(* NOTHING OR DX STORES THE CALL'S PREFIX; A PREFIX OF ANOTHER COUNTRY IS TAKEN
+   AS TYPED; anything else is refused. Every party of the list, in its host
+   state, and both exports of what was stored. *)
+procedure TDXStationExchangeTests.Test_PrefixPartiesStoreThePrefix;
+var
+   engine: TQSOPartyEngine;
+   h: TContestHandle;
+   p: integer;
+   id: string;
+   rx: ContestExchange;
+   accepted: boolean;
+
+   procedure Taken(const aCall, aTyped, aLocation, aWhat: string);
+   begin
+      engine.Enter(aCall, aTyped, Band20, CW, eCW, accepted, rx);
+      CheckTrue(accepted, id + ': ' + aWhat + ': ' + string(ExchangeErrorMessage));
+      CheckEquals(aLocation, string(rx.QTHString), id + ': stored, ' + aWhat);
+      CheckEquals('599 ' + aLocation, Trim(PartyReceivedCabrilloColumn(h, rx)),
+                  id + ': Cabrillo, ' + aWhat);
+      CheckEquals(aLocation + '|599 ' + aLocation, ADIFLocation(rx),
+                  id + ': ADIF, ' + aWhat);
+   end;
+
+begin
+   BeginTest('Test_PrefixPartiesStoreThePrefix');
+   for p := Low(PREFIX_PARTIES) to High(PREFIX_PARTIES) do
+      begin
+      id := PREFIX_PARTIES[p];
+      h := PartyHandle(id);
+      engine := TQSOPartyEngine.Create(h);
+      try
+         engine.Activate(True);
+         Taken('DL1AAA', '599', 'DL', 'a report alone');
+         Taken('DL2BBB', '599 DX', 'DL', 'DX');
+         Taken('DL3CCC', '599 DL', 'DL', 'the prefix');
+         Taken('DL4DDD', '599 F', 'F', 'a prefix of another country');
+         Taken('DL5EEE', '599 DK', 'DK', 'another prefix of its own');
+         Taken('KP4AAA', '599', 'KP4', 'Puerto Rico');
+         Taken('E51AAA', '599 DX', 'E5', 'a country whose id has a tail');
+         engine.Enter('DL6FFF', '599 XYZZY', Band20, CW, eCW, accepted, rx);
+         CheckFalse(accepted, id + ': a word that is no prefix is refused');
+         CheckEquals('A DX station sends its country prefix: DL',
+                     string(ExchangeErrorMessage), id + ': and says what is sent');
+         engine.Enter('DL7GGG', '599 VA9', Band20, CW, eCW, accepted, rx);
+         CheckFalse(accepted, id + ': a prefix of Canada is not a DX station''s');
+      finally
+         engine.Free;
+      end;
+      end;
+end;
+
+(* A SPONSOR THAT SAYS "COUNTRY": DX stays DX, in the log and in both exports.
+   Wisconsin's own Cabrillo page shows DX for every DX station, and it carries
+   no report. *)
+procedure TDXStationExchangeTests.Test_CountryPartiesKeepDXAsLogged;
+var
+   engine: TQSOPartyEngine;
+   h: TContestHandle;
+   p: integer;
+   id: string;
+   rx: ContestExchange;
+   accepted: boolean;
+begin
+   BeginTest('Test_CountryPartiesKeepDXAsLogged');
+   for p := Low(COUNTRY_PARTIES) to High(COUNTRY_PARTIES) do
+      begin
+      id := COUNTRY_PARTIES[p];
+      h := PartyHandle(id);
+      engine := TQSOPartyEngine.Create(h);
+      try
+         engine.Activate(True);
+         engine.Enter('DL1AAA', '599 DX', Band20, CW, eCW, accepted, rx);
+         CheckTrue(accepted, id + ': DX is taken: ' + string(ExchangeErrorMessage));
+         CheckEquals('DX', string(rx.QTHString), id + ': and stays DX');
+         CheckTrue(Pos('DX', PartyReceivedCabrilloColumn(h, rx)) > 0, id + ': Cabrillo DX');
+         engine.Enter('DL2BBB', '599 F', Band20, CW, eCW, accepted, rx);
+         CheckTrue(accepted, id + ': a prefix of another country: ' + string(ExchangeErrorMessage));
+         CheckEquals('F', string(rx.QTHString), id + ': as typed');
+         engine.Enter('DL3CCC', '599 XYZZY', Band20, CW, eCW, accepted, rx);
+         CheckFalse(accepted, id + ': a word that is no prefix is refused');
+      finally
+         engine.Free;
+      end;
+      end;
+end;
+
+(* AN OLDER LOG, or another program's, HOLDS DX. It is never refused -- the
+   import asks LoggedQSORefusal and stops the whole file on a refusal -- and it
+   exports the prefix. *)
+procedure TDXStationExchangeTests.Test_AnImportedDXIsTakenAndExportsThePrefix;
+
+   function Tag(const aName, aValue: string): string;
+   begin
+      Result := '<' + aName + ':' + IntToStr(Length(aValue)) + '>' + aValue + ' ';
+   end;
+
+var
+   engine: TQSOPartyEngine;
+   h: TContestHandle;
+   p: integer;
+   id: string;
+   party: TContestBase;
+
+   procedure Imported(const aTags, aColumn, aADIF, aWhat: string);
+   var
+      rx: ContestExchange;
+   begin
+      rx.Clear;
+      rx.ceContest := h;
+      CheckTrue(ParseADIFRecord(Tag('CALL', 'DL1ABC') + Tag('BAND', '20m') +
+                   Tag('MODE', 'CW') + Tag('QSO_DATE', '20261105') +
+                   Tag('TIME_ON', '120000') + Tag('RST_SENT', '599') +
+                   Tag('RST_RCVD', '599') + Tag('CONTEST_ID', party.ADIFContestId) +
+                   aTags + '<EOR>', rx), id + ': parsed, ' + aWhat);
+      CheckEquals('', ContestLoggedQSORefusal(ActiveContest(h), rx), id + ': not refused, ' + aWhat);
+      CheckEquals(aColumn, Trim(PartyReceivedCabrilloColumn(h, rx)), id + ': Cabrillo, ' + aWhat);
+      if aADIF <> '' then
+         begin
+         CheckEquals(aADIF, ADIFLocation(rx), id + ': ADIF, ' + aWhat);
+         end;
+   end;
+
+begin
+   BeginTest('Test_AnImportedDXIsTakenAndExportsThePrefix');
+   for p := Low(PREFIX_PARTIES) to High(PREFIX_PARTIES) do
+      begin
+      id := PREFIX_PARTIES[p];
+      h := PartyHandle(id);
+      engine := TQSOPartyEngine.Create(h);
+      try
+         engine.Activate(True);
+         party := ContestIdentity(h);
+         Imported(Tag('QTH', 'DX') + Tag('SRX_STRING', '599 DX'), '599 DL', 'DL|599 DL', 'DX in both fields');
+         Imported(Tag('SRX_STRING', '599 DX'), '599 DL', '', 'DX in SRX_STRING');
+         Imported('', '599 DL', '', 'no location');
+         Imported(Tag('QTH', 'DL') + Tag('SRX_STRING', '599 DL'), '599 DL', '', 'the prefix');
+      finally
+         engine.Free;
+      end;
+      end;
+
+   (* California and Virginia write DX for a DX station whatever was logged. *)
+   for p := 0 to 1 do
+      begin
+      if p = 0 then
+         begin
+         id := 'CALIFORNIA QSO PARTY';
+         end
+      else
+         begin
+         id := 'VAQP';
+         end;
+      h := PartyHandle(id);
+      engine := TQSOPartyEngine.Create(h);
+      try
+         engine.Activate(True);
+         party := ContestIdentity(h);
+         Imported(Tag('SRX', '12') + Tag('SRX_STRING', '0012 DX'), '0012 DX', '', 'DX');
+      finally
+         engine.Free;
+      end;
+      end;
+end;
+
+(* "number and 2-letter State, Canadian province/territory, or "DX""
+   (CA-QSO-PARTY-Rules.txt:94), and NY4I: DX, a prefix, or nothing. *)
+procedure TDXStationExchangeTests.Test_CaliforniaInState;
+var
+   engine: TQSOPartyEngine;
+   h: TContestHandle;
+   rx: ContestExchange;
+   accepted: boolean;
+
+   procedure Taken(const aCall, aTyped, aWhat: string);
+   begin
+      engine.Enter(aCall, aTyped, Band20, CW, eCW, accepted, rx);
+      CheckTrue(accepted, aWhat + ': ' + string(ExchangeErrorMessage));
+      CheckEquals('0123 DX', Trim(PartyReceivedCabrilloColumn(h, rx)), aWhat + ': the log says DX');
+   end;
+
+   procedure Refused(const aCall, aTyped, aWord: string);
+   begin
+      engine.Enter(aCall, aTyped, Band20, CW, eCW, accepted, rx);
+      CheckFalse(accepted, aTyped + ' from ' + aCall + ' is refused');
+      CheckEquals('A DX station sends DX or its country prefix, not ' + aWord,
+                  string(ExchangeErrorMessage), 'and says why');
+   end;
+
+begin
+   BeginTest('Test_CaliforniaInState');
+   h := PartyHandle('CALIFORNIA QSO PARTY');
+   engine := TQSOPartyEngine.Create(h);
+   try
+      engine.Activate(True);
+      Taken('DL1AAA', '123 DX', 'DX');
+      Taken('DL2BBB', '123 DL', 'its prefix');
+      Taken('DL3CCC', '123 F', 'another country''s prefix');
+      Taken('DL4DDD', '123', 'nothing: DX is implied');
+      Taken('E51AAA', '123 E5', 'a prefix whose id has a tail');
+      Refused('DL5EEE', '123 ZZZ', 'ZZZ');
+      Refused('DL6FFF', '123 NC', 'NC');
+      engine.Enter('W1AW', '123 CT', Band20, CW, eCW, accepted, rx);
+      CheckTrue(accepted, 'a state from a US station: ' + string(ExchangeErrorMessage));
+      engine.Enter('K6AAA', '123 MEND', Band20, CW, eCW, accepted, rx);
+      CheckTrue(accepted, 'a county from a California station: ' + string(ExchangeErrorMessage));
+   finally
+      engine.Free;
+   end;
+end;
+
+(* 'QTH (... State, Province or "DX" for others)' (VA-QSO-PARTY-Rules.txt:113):
+   the log says DX; at entry a prefix or nothing is taken as DX too. *)
+procedure TDXStationExchangeTests.Test_VirginiaInStateTakesTheSame;
+var
+   engine: TQSOPartyEngine;
+   h: TContestHandle;
+   rx: ContestExchange;
+   accepted: boolean;
+
+   procedure Taken(const aCall, aTyped: string);
+   begin
+      engine.Enter(aCall, aTyped, Band20, CW, eCW, accepted, rx);
+      CheckTrue(accepted, aTyped + ': ' + string(ExchangeErrorMessage));
+      CheckEquals('0012 DX', Trim(PartyReceivedCabrilloColumn(h, rx)), aTyped + ': the log says DX');
+   end;
+
+begin
+   BeginTest('Test_VirginiaInStateTakesTheSame');
+   h := PartyHandle('VAQP');
+   engine := TQSOPartyEngine.Create(h);
+   try
+      engine.Activate(True);
+      Taken('DL1AAA', '12 DX');
+      Taken('DL2BBB', '12 DL');
+      Taken('DL3CCC', '12');
+      engine.Enter('DL4DDD', '12 ZZZ', Band20, CW, eCW, accepted, rx);
+      CheckFalse(accepted, 'a word that is neither is refused');
+      CheckEquals(SExchangeImproperVAQPLocation, string(ExchangeErrorMessage), 'in Virginia''s words');
+      engine.Enter('W1AW', '12', Band20, CW, eCW, accepted, rx);
+      CheckFalse(accepted, 'a US station''s missing location is not implied');
+   finally
+      engine.Free;
+   end;
+end;
+
+(* WHEN WE ARE THE DX STATION. *)
+type
+   TNotingWriters = class(TExchangeMessageWriters)
+   public
+      Text: string;
+      procedure WriteNameAndState; override;
+      procedure WriteRSTQSONumber; override;
+      procedure WriteRSTStateOrQSONumber; override;
+      procedure WriteRSTLocation(const aLocation: string); override;
+      procedure WriteRSTZone(aStateAfterZone: boolean); override;
+      procedure WriteRSTStateOrZone(aStateAfterZone: boolean); override;
+   end;
+
+procedure TNotingWriters.WriteNameAndState;
+begin
+   Text := Text + 'name';
+end;
+
+procedure TNotingWriters.WriteRSTQSONumber;
+begin
+   Text := Text + 'number';
+end;
+
+procedure TNotingWriters.WriteRSTStateOrQSONumber;
+begin
+   Text := Text + 'state or number';
+end;
+
+procedure TNotingWriters.WriteRSTLocation(const aLocation: string);
+begin
+   Text := Text + aLocation;
+end;
+
+procedure TNotingWriters.WriteRSTZone(aStateAfterZone: boolean);
+begin
+   Text := Text + 'zone';
+end;
+
+procedure TNotingWriters.WriteRSTStateOrZone(aStateAfterZone: boolean);
+begin
+   Text := Text + 'state or zone';
+end;
+
+procedure TDXStationExchangeTests.Test_ADXEntrantsMessagesSendThePrefix;
+
+   (* The set FoundContest writes, else the CQ exchange LogCfg offers. *)
+   function MessageOf(const aId: string; const aStation: TStationContext): string;
+   var
+      party: TContestBase;
+      writers: TNotingWriters;
+   begin
+      party := Make(PartyHandle(aId), aStation);
+      writers := TNotingWriters.Create;
+      try
+         ContestSetUpDefaultExchangeMessages(party, writers);
+         Result := writers.Text;
+         if Result = '' then
+            begin
+            Result := party.CQExchangeDefault(aStation);
+            end;
+         Result := Trim(StringReplace(Result, '5NN', '', []));
+      finally
+         writers.Free;
+         party.Free;
+      end;
+   end;
+
+   function SentColumn(const aId, aCountry, aState: string): string;
+   var
+      party: TContestBase;
+      my: TMyStationExchange;
+      ctx: TCabrilloQSOContext;
+      qso: ContestExchange;
+   begin
+      party := Make(PartyHandle(aId), EntrantIn(aCountry, aState));
+      try
+         my := Default(TMyStationExchange);
+         my.MyState := aState;
+         ctx := Default(TCabrilloQSOContext);
+         ctx.RSTSent := '599';
+         qso := Default(ContestExchange);
+         qso.RSTSent := 599;
+         Result := Trim(party.FormatCabrilloSentExchange(my, qso, ctx));
+      finally
+         party.Free;
+      end;
+   end;
+
+var
+   p: integer;
+   id: string;
+begin
+   BeginTest('Test_ADXEntrantsMessagesSendThePrefix');
+   for p := Low(PREFIX_PARTIES) to High(PREFIX_PARTIES) do
+      begin
+      id := PREFIX_PARTIES[p];
+      if id = 'VT-QSO-PARTY' then
+         begin
+         (* "DX stations ... send signal report": nothing after it on the air. *)
+         CheckEquals('', MessageOf(id, EntrantIn('DL', '')), id + ': a report only');
+         end
+      else
+         begin
+         CheckEquals(MACRO, MessageOf(id, EntrantIn('DL', '')), id + ': a DX entrant');
+         CheckEquals(MACRO, MessageOf(id, EntrantIn('DL', 'DX')), id + ': MY STATE says DX');
+         end;
+      CheckTrue(Pos(MACRO, MessageOf(id, EntrantIn('K', 'PA'))) = 0, id + ': a US entrant has none');
+      CheckEquals('599 DL', SentColumn(id, 'DL', ''), id + ': Cabrillo sent');
+      CheckEquals('599 DL', SentColumn(id, 'DL', 'DX'), id + ': Cabrillo sent, MY STATE says DX');
+      CheckEquals('599 E5', SentColumn(id, 'E5/s', ''), id + ': no CTY.DAT tail');
+      CheckEquals('599 PA', SentColumn(id, 'K', 'PA'), id + ': a stated state');
+      end;
+
+   (* A sponsor that only says "country": as before, less the tail. *)
+   CheckEquals('SV', MessageOf('IL-QSO-PARTY', EntrantIn('SV/a', '')), 'Illinois: the country');
+
+   (* "DX stations send signal report and "DX"" (NEWE-2026-Rules.txt:10). *)
+   CheckEquals('DX', MessageOf('NEWEQP', EntrantIn('DL', '')), 'New England: DX');
+   CheckEquals('state or number', MessageOf('NEWEQP', EntrantIn('K', 'KS')), 'New England: a US entrant');
+end;
+
+procedure TDXStationExchangeTests.Test_TheMacroKeysTheOwnPrefix;
+var
+   capture: TCaptureText;
+   previous: TDigitalEngine;
+   savedMode: ModeType;
+   savedCountry: string;
+   savedMessage: string;
+   rx: ContestExchange;
+
+   function Keyed(const aCountry, aText: string): string;
+   begin
+      Settings.My.DeriveCountry(aCountry);
+      capture.Sent := '';
+      SendCrypticCWString(ShortString(UTF8Encode(aText)));
+      Result := capture.Sent;
+   end;
+
+begin
+   BeginTest('Test_TheMacroKeysTheOwnPrefix');
+   savedMode := ActiveMode;
+   savedCountry := Settings.My.Country;
+   savedMessage := Settings.Messages.CqExchangeCw;
+   capture := TCaptureText.Create;
+   previous := InstallDigitalEngine(capture);
+   try
+      ActiveMode := Digital;
+      CheckEquals('5NN DL', Trim(Keyed('DL', '5NN {MY_DXCC_PREFIX}')), 'Germany');
+      CheckEquals('KP4 KP4', Trim(Keyed('KP4', '{MY_DXCC_PREFIX} {my_dxcc_prefix}')), 'twice, in any case');
+      CheckEquals('E5', Trim(Keyed('E5/s', '{MY_DXCC_PREFIX}')), 'the tail is not sent');
+      CheckEquals('K', Trim(Keyed('K', '{MY_DXCC_PREFIX}')), 'a US station''s own message');
+      CheckEquals('GM', Trim(Keyed('*GM/s', '{MY_DXCC_PREFIX}')), 'nor the CQ list''s star');
+
+      (* The scoreboard's copy of what was sent. *)
+      Settings.My.DeriveCountry('DL');
+      Settings.Messages.CqExchangeCw := ' 5NN {MY_DXCC_PREFIX}';
+      rx.Clear;
+      rx.ceContest := PartyHandle('OK-QSO-PARTY');
+      CheckEquals('599 DL', BuildSentExchangeText(rx), 'BuildSentExchangeText');
+   finally
+      InstallDigitalEngine(previous);
+      capture.Free;
+      ActiveMode := savedMode;
+      Settings.My.DeriveCountry(savedCountry);
+      Settings.Messages.CqExchangeCw := savedMessage;
+   end;
+end;
+
+(* MN-QSO-PARTY-Rules.txt:51 -- "DX Stations: First name only. Section should be
+   logged as DX." -- and :195, the Cabrillo template's ex2 -- "MN - 3 letter
+   county abbrev., W/VE - 2 letter state/province, DX for non-W/VE". *)
+procedure TDXStationExchangeTests.Test_MinnesotaLocationIsDX;
+var
+   engine: TQSOPartyEngine;
+   h: TContestHandle;
+   rx: ContestExchange;
+   accepted: boolean;
+   party: TContestBase;
+   my: TMyStationExchange;
+   ctx: TCabrilloQSOContext;
+begin
+   BeginTest('Test_MinnesotaLocationIsDX');
+   h := PartyHandle('MINNESOTA QSO PARTY');
+   engine := TQSOPartyEngine.Create(h);
+   try
+      engine.Activate(True);
+      engine.Enter('DL1AAA', 'HANS', Band20, CW, eCW, accepted, rx);
+      CheckTrue(accepted, 'a first name only: ' + string(ExchangeErrorMessage));
+      CheckEquals('HANS       DX', Trim(PartyReceivedCabrilloColumn(h, rx)), 'received: the name and DX');
+      engine.Enter('W1AW', 'BOB CT', Band20, CW, eCW, accepted, rx);
+      CheckTrue(accepted, 'a state: ' + string(ExchangeErrorMessage));
+      CheckEquals('BOB        CT', Trim(PartyReceivedCabrilloColumn(h, rx)), 'received: the state');
+   finally
+      engine.Free;
+   end;
+
+   party := Make(h, EntrantIn('DL', ''));
+   try
+      my := Default(TMyStationExchange);
+      my.MyName := 'HANS';
+      ctx := Default(TCabrilloQSOContext);
+      rx := Default(ContestExchange);
+      CheckEquals('HANS       DX', Trim(party.FormatCabrilloSentExchange(my, rx, ctx)),
+                  'sent: a DX entrant with no MY STATE');
+      my.MyState := 'TX';
+      CheckEquals('HANS       TX', Trim(party.FormatCabrilloSentExchange(my, rx, ctx)), 'sent: a state');
+   finally
+      party.Free;
+   end;
+end;
+
+(* VA-QSO-PARTY-Rules.txt:113 -- 'QTH (Virginia County or Independent City for
+   VA stations; State, Province or "DX" for others).' *)
+procedure TDXStationExchangeTests.Test_VirginiaDXEntrantSendsDX;
+var
+   party: TContestBase;
+   my: TMyStationExchange;
+   ctx: TCabrilloQSOContext;
+   qso: ContestExchange;
+begin
+   BeginTest('Test_VirginiaDXEntrantSendsDX');
+   party := Make(PartyHandle('VAQP'), EntrantIn('DL', ''));
+   try
+      my := Default(TMyStationExchange);
+      ctx := Default(TCabrilloQSOContext);
+      qso := Default(ContestExchange);
+      qso.NumberSent := 12;
+      CheckEquals('12   DX', Trim(party.FormatCabrilloSentExchange(my, qso, ctx)), 'Cabrillo');
+      CheckTrue(Pos('DX', party.FormatADIFSentExchange(my, qso)) > 0, 'ADIF STX_STRING');
+      my.MyState := 'KS';
+      CheckEquals('12   KS', Trim(party.FormatCabrilloSentExchange(my, qso, ctx)), 'a state');
+   finally
+      party.Free;
+   end;
+end;
+
+procedure TDXStationExchangeTests.RunAllTests;
+begin
+   Test_TheRulesAreTheSponsors;
+   Test_NoDXRuleWithAFormatThatDropsTheWord;
+   Test_ACountryPrefixIsJudgedByTheTable;
+   Test_PrefixPartiesStoreThePrefix;
+   Test_CountryPartiesKeepDXAsLogged;
+   Test_AnImportedDXIsTakenAndExportsThePrefix;
+   Test_CaliforniaInState;
+   Test_VirginiaInStateTakesTheSame;
+   Test_ADXEntrantsMessagesSendThePrefix;
+   Test_TheMacroKeysTheOwnPrefix;
+   Test_MinnesotaLocationIsDX;
+   Test_VirginiaDXEntrantSendsDX;
+end;
+
+end.

@@ -63,7 +63,12 @@ http://www.gnu.org/licenses/gpl-3.0.txt
     number of QSO Points multiplied by the total number of scored
     multipliers (58 maximum)." CombineWithMultipliers caps the sum. An
     entrant outside California counts the 58 counties, so the cap never
-    bites there. *)
+    bites there.
+
+  A DX STATION'S LOCATION -- "QSO number and 2-letter State, Canadian
+    province/territory, or "DX"" (line 94). NY4I, 2026-12-23 (issue 481): DX, a
+    country prefix or nothing is taken, nothing meaning DX; another word is
+    refused (ParseReceivedExchange). The log line says DX for all three. *)
 unit uContestCaliforniaQP;
 
 {$I tr4w.inc}
@@ -150,6 +155,12 @@ type
                                            const aQso: ContestExchange;
                                            const aCtx: TCabrilloQSOContext): string; override;
    public
+      (* WHAT A CALIFORNIA ENTRANT TAKES FROM A DX STATION -- the header. *)
+      function ParseReceivedExchange(const aText: string;
+                                     const aSession: TReceivedExchangeSession;
+                                     var aExch: ContestExchange;
+                                     out aErrorMessage: string): boolean; override;
+   public
       (* SET-UP -- see TContestBase.DescribeSession. *)
       procedure DescribeSession(const aStation: TStationContext;
                                 aSession: TSessionDefaults); override;
@@ -189,6 +200,7 @@ uses
    uExchangeFields,
    uCabrilloExchange,
    uADIFExchange,
+   uAppStrings,     (* SExchangeDXSendsDXOrPrefix *)
    uContestRegistry;
 
 const
@@ -330,6 +342,28 @@ begin
    else
       begin
       Result := aParsers.ParseQSONumberDomesticQTH(aText, aExch);
+      end;
+end;
+
+(* The word is read from the typed text: for a DX call the engine's parser
+   keeps the number and puts the call's country in QTHString. *)
+function TContestCaliforniaQP.ParseReceivedExchange(const aText: string;
+                                                    const aSession: TReceivedExchangeSession;
+                                                    var aExch: ContestExchange;
+                                                    out aErrorMessage: string): boolean;
+var
+   word: string;
+begin
+   Result := inherited ParseReceivedExchange(aText, aSession, aExch, aErrorMessage);
+   if Result                                                     and
+      Station.InHostState                                        and
+      IsDXStation(string(aExch.Callsign), aExch.QTH.CountryID)   and
+      (not DXStationSentDXOrPrefix(aText, aSession, aExch))      then
+      begin
+      Result := False;
+      word := TypedLocationWord(aText);
+      RefuseReceivedWord(aSession, word,
+                         UnicodeFormat(SExchangeDXSendsDXOrPrefix, [word]), aErrorMessage);
       end;
 end;
 

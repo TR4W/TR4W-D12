@@ -12252,6 +12252,11 @@ msgstr "Quel QSO è con noi: un QTC non può riportarlo"
 msgid "A DX station sends its country prefix: %s"
 msgstr "Una stazione DX passa il prefisso del proprio paese: %s"
 
+#: uappstrings.sexchangedxsendsdxorprefix
+#, fuzzy
+msgid "A DX station sends DX or its country prefix, not %s"
+msgstr ""
+
 #: uappstrings.snewcontestenterpowersent
 msgid "Enter the power you send: a number, or an abbreviation such as K or KW:"
 msgstr "Inserisci la potenza che passi: un numero o un'abbreviazione come K o KW:"

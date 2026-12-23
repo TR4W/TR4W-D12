@@ -69,8 +69,10 @@ http://www.gnu.org/licenses/gpl-3.0.txt
     up, light included; VHFBandsEnabled. DXLog lists only 50 MHz above 10 m;
     the sponsor wins. 60 m has no BandType.
 
-  EXCHANGE -- out-of-state stations send their state, Canadian province or
-    "DX"; Nebraska stations send their county (four-letter abbreviation).
+  EXCHANGE -- "stations outside of Nebraska send State, Canadian Province or
+    DXCC Country (S/P/C). Stations in Nebraska send NE county" (NEQP
+    Rules.txt:30; this comment said "DX" until 2026-12-23). How a country is
+    written is not stated, so a logged DX is kept: dxrPrefixOrDX.
     Signal report optional. RSTDomesticOrDXQTHExchange, as Delaware: the
     shape takes a county, state or province through the session's domestic
     table and a DX QTH otherwise; for an out-of-state entrant that table is
@@ -523,7 +525,7 @@ begin
 end;
 
 (* The sponsor: "stations outside of Nebraska send State, Canadian Province or
-   DXCC Country (S/P/C)" -- nebraskaqsoparty.com, read 2026-11-27. *)
+   DXCC Country (S/P/C)" (NEQP Rules.txt:30). *)
 function TContestNebraskaQP.GetDXExchangeRule: TDXExchangeRule;
 begin
    Result := dxrPrefixOrDX;

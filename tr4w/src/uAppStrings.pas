@@ -1053,6 +1053,10 @@ resourcestring
      2026-11-27).  %s is the prefix expected of the call. *)
    SExchangeDXSendsPrefix = 'A DX station sends its country prefix: %s';
 
+   (* The California QSO Party (issue 481): the sponsor's DX stations send DX,
+     and a prefix or nothing is taken as DX.  %s is the word as typed. *)
+   SExchangeDXSendsDXOrPrefix = 'A DX station sends DX or its country prefix, not %s';
+
    (* AN EXCHANGE WITH NO UTC TIME AT ITS END -- the BARTG HF RTTY Contest
      (2026-12-14): "A full four figure UTC (GMT) time must be sent as part
      of the exchange", after the RST and the serial. *)

@@ -403,7 +403,7 @@ end;
 (* The sponsor: "DX stations (including KH2/KP4) send signal report and DXCC prefix." *)
 function TContestOklahomaQP.GetDXExchangeRule: TDXExchangeRule;
 begin
-   Result := dxrPrefixOrDX;
+   Result := dxrPrefix;
 end;
 
 function TContestOklahomaQP.GetInStateDomesticFileName: string;
@@ -481,7 +481,7 @@ begin
       Oklahoma station's county, anyone else's state or province. A DX
       entrant has none and sends its country -- the party base's
       LocationOrOwnCountry. *)
-   Result := ' 5NN ' + LocationOrOwnCountry(aStation.MyState, aStation.MyCountry);
+   Result := ' 5NN ' + MessageLocation(aStation);
 end;
 
 function TContestOklahomaQP.CountsDXMultiplier: boolean;

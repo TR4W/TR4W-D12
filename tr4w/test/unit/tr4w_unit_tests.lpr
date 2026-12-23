@@ -1266,6 +1266,8 @@ uTestContestFileKind       in 'uTestContestFileKind.pas',
    uTestContestTennesseeQP in 'uTestContestTennesseeQP.pas',
    uTestContestTexasQP in 'uTestContestTexasQP.pas',
    uTestContestVirginiaQP in 'uTestContestVirginiaQP.pas',
+   (* What a DX station sends in a QSO party (issue 481). *)
+   uTestDXStationExchange in 'uTestDXStationExchange.pas',
    (* The Arizona QSO Party's 2026 rules (the state-party audit,
       2026-11-20). *)
    uTestContestArizonaQP in 'uTestContestArizonaQP.pas',
@@ -1599,6 +1601,7 @@ begin
    RegisterSuite(TContestTennesseeQPTests.Create('ContestTennesseeQP'));
    RegisterSuite(TContestTexasQPTests.Create('ContestTexasQP'));
    RegisterSuite(TContestVirginiaQPTests.Create('ContestVirginiaQP'));
+   RegisterSuite(TDXStationExchangeTests.Create('DXStationExchange'));
    RegisterSuite(TContestArizonaQPTests.Create('ContestArizonaQP'));
    RegisterSuite(TContestRTCTests.Create('ContestRTC'));
    RegisterSuite(TFieldDaySectionRefusalTests.Create('FieldDaySectionRefusal'));

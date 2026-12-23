@@ -251,41 +251,12 @@ uses
       was MarineOrAirMobileStation, D7's /AM and /MM arm.) *)
    uCallSignRoutines,
    uContestRegistry,
-   (* SplitExchangeInThree -- the engine's own three-word split. *)
-   uExchangeTokens,
-   (* StringIsAllNumbers -- the serial word is not the location. *)
-   utils_text,
    (* SExchangeImproperVAQPLocation, SExchangeOutOfStateWorksVirginiaCountiesOnly *)
    uAppStrings;
 
 function TContestVirginiaQP.HostAreaRefusalText: string;
 begin
    Result := SExchangeOutOfStateWorksVirginiaCountiesOnly;
-end;
-
-(* THE LOCATION WORD AS TYPED: the first of the exchange's words (the
-   engine's three-word split) that is not all digits, upper case; '' when
-   there is none. *)
-function TypedLocationWord(const aText: string): string;
-var
-   firstWord, secondWord, thirdWord: Str10;
-begin
-   Result := '';
-   (* The cast is a typed exchange returning to the width it was typed in. *)
-   SplitExchangeInThree(ShortString(aText), firstWord, secondWord, thirdWord);
-   if (firstWord <> '') and (not StringIsAllNumbers(string(firstWord))) then
-      begin
-      Result := string(firstWord);
-      end
-   else if (secondWord <> '') and (not StringIsAllNumbers(string(secondWord))) then
-      begin
-      Result := string(secondWord);
-      end
-   else if (thirdWord <> '') and (not StringIsAllNumbers(string(thirdWord))) then
-      begin
-      Result := string(thirdWord);
-      end;
-   Result := UpperCase(Trim(Result));
 end;
 
 (* A VIRGINIA ENTRANT'S RECEIVED QTH (NY4I, 2026-12-16; 2026_VAQP_Rules.md):
@@ -303,9 +274,12 @@ end;
    number and sets QTHString to the call's CTY country id ('DL'), whatever
    word was typed -- so QTHString never holds 'DX' and the rule refused every
    DX station. The record is left as the parser made it: the country id is
-   what the DX multiplier and the received column (DX) are built from. Every
-   other location is still judged by the record's QTHString, so a DX call
-   typed with a prefix ('12 DL') or a state ('12 NC') is refused -- its
+   what the DX multiplier and the received column (DX) are built from.
+
+   A DX STATION MAY ALSO SEND ITS PREFIX, OR NOTHING, which means DX (NY4I,
+   2026-12-23, issue 481; '12 DL' and '12' were refused before): the log line
+   says DX for all three. Every other location is still judged by the record's
+   QTHString, so a DX call typed with a state ('12 NC') is refused -- its
    QTHString is the country id, which va.dom does not know -- and a rover
    whose county came from its call is still judged by that county. *)
 function TContestVirginiaQP.ParseReceivedExchange(const aText: string;
@@ -324,6 +298,11 @@ begin
 
    located := TypedLocationWord(aText);
    if located = 'DX' then
+      begin
+      Exit;
+      end;
+   if IsDXStation(string(aExch.Callsign), aExch.QTH.CountryID) and
+      DXStationSentDXOrPrefix(aText, aSession, aExch)          then
       begin
       Exit;
       end;
@@ -436,15 +415,26 @@ end;
 
 function TContestVirginiaQP.GetADIFSentExchange(const aMy: TMyStationExchange;
                                                 const aQso: ContestExchange): string;
+var
+   sent: TMyStationExchange;
 begin
-   Result := ADIFSentQSONumberThenState(aMy, aQso);
+   (* 'QTH (... State, Province or "DX" for others)': a DX entrant has no MY
+      STATE and sends DX -- the column was blank (issue 481). *)
+   sent := aMy;
+   sent.MyState := SentStateOrDX(aMy);
+   Result := ADIFSentQSONumberThenState(sent, aQso);
 end;
 
 function TContestVirginiaQP.GetCabrilloSentExchange(const aMy: TMyStationExchange;
                                                     const aQso: ContestExchange;
                                                     const aCtx: TCabrilloQSOContext): string;
+var
+   sent: TMyStationExchange;
 begin
-   Result := CabrilloSentQSONumberState(aMy, aQso, aCtx);
+   (* A DX entrant sends DX -- see GetADIFSentExchange. *)
+   sent := aMy;
+   sent.MyState := SentStateOrDX(aMy);
+   Result := CabrilloSentQSONumberState(sent, aQso, aCtx);
 end;
 
 function TContestVirginiaQP.GetCabrilloReceivedExchange(const aMy: TMyStationExchange;

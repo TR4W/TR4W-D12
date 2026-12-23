@@ -244,6 +244,11 @@ type
       procedure CalculateQSOPoints(var aQso: ContestExchange); override;
    public
 
+      (* A DX ENTRANT'S DEFAULT MESSAGE (issue 481) -- ' 5NN ' and the brace
+         word that keys its prefix, as the sponsor asks. Everyone else still
+         gets no default from this class. *)
+      function CQExchangeDefault(const aStation: TStationContext): string; override;
+
       (* 160, 80, 40, 20, 15 and 10 m -- the sponsor's list, quoted in the
          header. *)
       function UsesBand(aBand: BandType): boolean; override;
@@ -499,10 +504,20 @@ begin
    Result := CabrilloReceivedLoggedLocation(aMy, aQso, aCtx);
 end;
 
-(* The sponsor: DX send "DXCC prefix/country". *)
+(* The sponsor, rule 7.C: "DX stations (including KH2/KP4, etc.) send your
+   DXCC prefix/country" (Idaho QSO Party Rules.txt:117). *)
 function TContestIdahoQP.GetDXExchangeRule: TDXExchangeRule;
 begin
-   Result := dxrPrefixOrDX;
+   Result := dxrPrefix;
+end;
+
+function TContestIdahoQP.CQExchangeDefault(const aStation: TStationContext): string;
+begin
+   Result := '';
+   if EntrantSendsPrefix(aStation.MyState, aStation.MyCountry) then
+      begin
+      Result := ' 5NN ' + MessageLocation(aStation);
+      end;
 end;
 
 function TContestIdahoQP.GetInStateDomesticFileName: string;

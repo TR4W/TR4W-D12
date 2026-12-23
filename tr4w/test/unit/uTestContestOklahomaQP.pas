@@ -347,9 +347,9 @@ begin
                   'outside OK, the state ("W/VE stations ... state or province")');
       (* "DX stations (including KH2/KP4) send signal report and DXCC
          prefix" -- their own (NY4I). *)
-      CheckEquals(' 5NN DL', contestObject.CQExchangeDefault(DXStation('DL')),
+      CheckEquals(' 5NN {MY_DXCC_PREFIX}', contestObject.CQExchangeDefault(DXStation('DL')),
                   'a DX entrant with no MY STATE sends its prefix');
-      CheckEquals(' 5NN KP4', contestObject.CQExchangeDefault(DXStation('KP4')),
+      CheckEquals(' 5NN {MY_DXCC_PREFIX}', contestObject.CQExchangeDefault(DXStation('KP4')),
                   'KP4 is a DX entrant too');
    finally
       contestObject.Free;
