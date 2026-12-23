@@ -646,6 +646,9 @@ begin
    FSpectrumTimer.Interval := 1000;
    FSpectrumTimer.OnTimer  := SpectrumTimerTick;
    FSpectrumTimer.Enabled  := True;
+   (* After the capture: a control that is given a color of its own must not
+     change what was designed. *)
+   WatchDrawingDark(Self, DrawnColorsChanged);
 end;
 
 procedure TfrmRadioPanel.SpectrumTimerTick(Sender: TObject);
@@ -700,7 +703,6 @@ begin
         after that would record a resized layout as the design. }
 
       GForms[slot].CaptureDesign;
-      WatchDrawingDark(GForms[slot], GForms[slot].DrawnColorsChanged);
       end;
 
    // A TOOL WINDOW HAS NO OWNER FORM (issue #1).  See LeaveFormUnowned.
