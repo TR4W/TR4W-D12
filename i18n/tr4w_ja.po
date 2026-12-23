@@ -16040,13 +16040,13 @@ msgstr "追加されたが、公園のリストにはありません: %s. 番号
 
 #: uappstrings.sparklistpressadd
 #, fuzzy
-msgid "Press Enter to add what you typed."
-msgstr "Enterを押して入力したものを追加します。"
+msgid "Press Add to add what is in the box."
+msgstr ""
 
 #: uappstrings.sparklistprompt
 #, fuzzy
-msgid "Add every park you are activating. Type part of a park's name, or its reference (e.g. US-1234), and choose it from the list. You can also type or paste several references, separated by commas or spaces."
-msgstr "アクティブにしているすべての公園を追加します。 公園の名前、またはその参照(US-1234)の部分を入力し、リストから選択します。 また、コンマやスペースで区切って複数の参照をタイプしたり、貼り付けたりすることもできます。"
+msgid "Add every park you are activating. Type part of a park's name, or its reference (e.g. US-1234), choose it from the list, then press Add. You can also type or paste several references, separated by commas or spaces, and press Add."
+msgstr ""
 
 #: uappstrings.sparklistreading
 #, fuzzy

@@ -15543,13 +15543,13 @@ msgstr "Adaugat, dar nu în lista de parc: %sVerifică numărul."
 
 #: uappstrings.sparklistpressadd
 #, fuzzy
-msgid "Press Enter to add what you typed."
-msgstr "Apăsați Enter pentru a adăuga ceea ce ați scris."
+msgid "Press Add to add what is in the box."
+msgstr ""
 
 #: uappstrings.sparklistprompt
 #, fuzzy
-msgid "Add every park you are activating. Type part of a park's name, or its reference (e.g. US-1234), and choose it from the list. You can also type or paste several references, separated by commas or spaces."
-msgstr "Adaugă fiecare parc pe care îl activezi. Tastați o parte a numelui unui parc sau a referinței acestuia (de exemplu, US-1234) și alegeți-l din listă. De asemenea, puteți tasta sau lipi mai multe referințe, separate de virgule sau spații."
+msgid "Add every park you are activating. Type part of a park's name, or its reference (e.g. US-1234), choose it from the list, then press Add. You can also type or paste several references, separated by commas or spaces, and press Add."
+msgstr ""
 
 #: uappstrings.sparklistreading
 #, fuzzy

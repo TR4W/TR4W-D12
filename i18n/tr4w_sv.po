@@ -13372,13 +13372,13 @@ msgstr "Lägg till, men inte i parklistan: %skontrollera numret."
 
 #: uappstrings.sparklistpressadd
 #, fuzzy
-msgid "Press Enter to add what you typed."
-msgstr "Tryck på Enter för att lägga till vad du skrev."
+msgid "Press Add to add what is in the box."
+msgstr ""
 
 #: uappstrings.sparklistprompt
 #, fuzzy
-msgid "Add every park you are activating. Type part of a park's name, or its reference (e.g. US-1234), and choose it from the list. You can also type or paste several references, separated by commas or spaces."
-msgstr "Lägg till varje park du aktiverar. Skriv en del av en parks namn, eller dess referens (t.ex. US-1234), och välj den från listan. Du kan också skriva eller klistra in flera referenser, separerade med kommatecken eller utrymmen."
+msgid "Add every park you are activating. Type part of a park's name, or its reference (e.g. US-1234), choose it from the list, then press Add. You can also type or paste several references, separated by commas or spaces, and press Add."
+msgstr ""
 
 #: uappstrings.sparklistreading
 #, fuzzy

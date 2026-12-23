@@ -160,7 +160,10 @@ and the "I am in" box is `uNewContest.RenderPrompt`.
   **The matches are a pop-up under the box** (issue 516, 2026-12-22,
   `uSearchBox.TSearchPopup`), over the CATEGORY rows, so they take no height of
   the window and never a sideways scroll bar; at 150% on a small screen the old
-  list was cut to one row. While it is open it hides the status line, so what
+  list was cut to one row. **Choosing a match puts it in the box; only Add (or
+  Enter with the list closed) adds it** (NY4I, 2026-12-23). The reference is
+  kept beside the text (`ParkInTheBox`), never parsed back out of it. OK adds
+  what stands there. While it is open it hides the status line, so what
   must be read then goes into its `Note` as well.
   The parks' state row (issue 400: `AskParkStateWhenInside`, `nitParkState`;
   `uNewContest.ShowParkState` makes it a list, a box or hidden as the parks

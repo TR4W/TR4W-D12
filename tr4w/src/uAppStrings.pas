@@ -1299,8 +1299,9 @@ resourcestring
      more references, 'US-1234, US-5678'. *)
    SParkListPrompt =
       'Add every park you are activating. Type part of a park''s name, or ' +
-      'its reference (e.g. US-1234), and choose it from the list. You can ' +
-      'also type or paste several references, separated by commas or spaces.';
+      'its reference (e.g. US-1234), choose it from the list, then press Add. ' +
+      'You can also type or paste several references, separated by commas or ' +
+      'spaces, and press Add.';
    SParkListChosen = 'Parks you are activating:';
    SParkListAddLabel = 'Add a park:';
    SParkListSearchHint = 'Part of a name, or US-1234, US-5678';
@@ -1318,7 +1319,7 @@ resourcestring
    SParkListMoreMatches =
       'Showing %0:d of %1:d parks that match. Type more to narrow the list.';
    SParkListNoMatch = 'No park has "%s" in its name or reference.';
-   SParkListPressAdd = 'Press Enter to add what you typed.';
+   SParkListPressAdd = 'Press Add to add what is in the box.';
    SParkListChooseOne = 'Several parks match. Choose one from the list.';
    SParkListRefused =
       'Not a park reference: %s. A reference is two letters, a hyphen and four ' +

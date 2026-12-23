@@ -15981,13 +15981,13 @@ msgstr "추가, 하지만 공원 목록에: %s. 번호 확인."
 
 #: uappstrings.sparklistpressadd
 #, fuzzy
-msgid "Press Enter to add what you typed."
-msgstr "Press 입력한 내용을 추가합니다."
+msgid "Press Add to add what is in the box."
+msgstr ""
 
 #: uappstrings.sparklistprompt
 #, fuzzy
-msgid "Add every park you are activating. Type part of a park's name, or its reference (e.g. US-1234), and choose it from the list. You can also type or paste several references, separated by commas or spaces."
-msgstr "모든 공원을 추가하면 활성화됩니다. 공원의 이름의 유형 부분, 또는 그것의 참고 (예를들면 US-1234), 명부에서 그것을 선택하십시오. 쉼표 또는 공간에 의해 분리되는 몇몇 참고를 유형 또는 풀 수 있습니다."
+msgid "Add every park you are activating. Type part of a park's name, or its reference (e.g. US-1234), choose it from the list, then press Add. You can also type or paste several references, separated by commas or spaces, and press Add."
+msgstr ""
 
 #: uappstrings.sparklistreading
 #, fuzzy

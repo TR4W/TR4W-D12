@@ -14808,13 +14808,13 @@ msgstr "添加,但不在公园列表中: %s检查号码"
 
 #: uappstrings.sparklistpressadd
 #, fuzzy
-msgid "Press Enter to add what you typed."
-msgstr "按 Enter 键可添加您输入的内容。"
+msgid "Press Add to add what is in the box."
+msgstr ""
 
 #: uappstrings.sparklistprompt
 #, fuzzy
-msgid "Add every park you are activating. Type part of a park's name, or its reference (e.g. US-1234), and choose it from the list. You can also type or paste several references, separated by commas or spaces."
-msgstr "添加您激活的每一个公园 。 类型一个公园名称的一部分,或其参考文献(如US-1234),并从列表中选择. 也可以输入或粘贴多个引用,用逗号或空格分隔."
+msgid "Add every park you are activating. Type part of a park's name, or its reference (e.g. US-1234), choose it from the list, then press Add. You can also type or paste several references, separated by commas or spaces, and press Add."
+msgstr ""
 
 #: uappstrings.sparklistreading
 #, fuzzy

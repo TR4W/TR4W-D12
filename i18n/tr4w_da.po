@@ -15259,13 +15259,13 @@ msgstr "Tilføjet, men ikke på parkeringslisten: %sTjek nummeret."
 
 #: uappstrings.sparklistpressadd
 #, fuzzy
-msgid "Press Enter to add what you typed."
-msgstr "Tryk på Enter for at tilføje det du skrev."
+msgid "Press Add to add what is in the box."
+msgstr ""
 
 #: uappstrings.sparklistprompt
 #, fuzzy
-msgid "Add every park you are activating. Type part of a park's name, or its reference (e.g. US-1234), and choose it from the list. You can also type or paste several references, separated by commas or spaces."
-msgstr "Tilføj hver park du aktiverer. Skriv en del af en parks navn eller reference (f.eks. US- 1234) og vælg den fra listen. Du kan også skrive eller indsætte flere referencer, adskilt af kommaer eller mellemrum."
+msgid "Add every park you are activating. Type part of a park's name, or its reference (e.g. US-1234), choose it from the list, then press Add. You can also type or paste several references, separated by commas or spaces, and press Add."
+msgstr ""
 
 #: uappstrings.sparklistreading
 #, fuzzy

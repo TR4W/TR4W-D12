@@ -8,6 +8,7 @@
 - [ ] **A list at the bottom of a small window** opens upwards; at 150% scaling its rows are whole.
 - [ ] **GUI scripts (519)**: `bench_setup_wizard.py`, `bench_search.py` and `bench_specialcalls.py` find drop-downs by the window class `LCLComboBox`; the converted ones are an edit and a button now, so those scripts must change before their next run.
 - [ ] **New Contest, Activator, at 150% scaling (516)**: search `honeymoon`: the matches drop down over the fields below, whole rows, no sideways bar.
+- [ ] **Choosing a park waits for Add (516, 2026-12-23)**: click a match, or press Enter on one: it stands in the box and nothing is added. Add, or Enter again, adds it. OK with a park still in the box adds it first.
 - [ ] **New Contest (517)**: US-1880 with GA: red box, warning sign, framed state. FL: pale yellow at once. With another Alert Color, from File > Open Log.
 - [ ] **POTA exchange (515)**: `1880 4345`: the line names the second park; Left and Home go back to the first. Point at each number in the box, and at each park of a two-line Park cell in the log.
 - [ ] **Port lists (521)**: at 150% scaling, the setup wizard's Keyer output port and the radio editor's: is the open list as wide as its longest line?

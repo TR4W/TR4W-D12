@@ -33,7 +33,9 @@ http://www.gnu.org/licenses/gpl-3.0.txt
   contest log's alone.
 
   THE MATCHES ARE A POP-UP UNDER THE BOX (issue 516, uSearchBox.TSearchPopup),
-  over what stands below, so they take no height of the window's.
+  over what stands below, so they take no height of the window's. CHOOSING ONE
+  PUTS IT IN THE BOX AND ADDS NOTHING (NY4I, 2026-12-23): Add, or Enter once the
+  list is closed, adds it.
 
   THE RULES ARE NOT HERE. What a text means, adding, removing and the same
   park twice are uPOTAParkChoice's (unit tested); the search and the list
@@ -91,6 +93,10 @@ type
       (* THE REFERENCE OF EACH ROW OF THE POP-UP, filled in the same pass as
         its rows -- never read back out of the row's text. *)
       FMatches: TPOTAParkArray;
+      (* THE PARK PUT IN THE BOX BY A CHOICE, and the text it was shown as. It
+        counts only while the box still holds that text (ParkInTheBox). *)
+      FPicked: string;
+      FPickedText: string;
       FOnParksChanged: TNotifyEvent;
       (* The box is being written by this unit, not typed into. *)
       FWritingBox: boolean;
@@ -106,6 +112,9 @@ type
       procedure AddText(const aText: string);
       function  AddWhatIsInTheBox(aClosing: boolean = False): boolean;
       function  AddTheChosenMatch: boolean;
+      function  PutInTheBox(aRow: integer): boolean;
+      function  ParkInTheBox: string;
+      procedure EnterPressed;
       procedure RemoveTheSelectedPark;
       procedure SizeRows(aList: TListBox);
    public
@@ -371,6 +380,15 @@ var
 begin
    ShowListState;
    text := BoxText;
+   if ParkInTheBox <> '' then
+      begin
+      (* Found and chosen. Its name is not a search. *)
+      SetLength(FMatches, 0);
+      FPopup.Close;
+      FPopup.Row := -1;
+      ShowStatus(SParkListPressAdd);
+      Exit;
+      end;
    isReferences := IsParkReferenceText(text);
    more := '';
 
@@ -502,16 +520,63 @@ begin
       end;
 end;
 
+(* A ROW CHOSEN: its reference and name stand in the box, selected so that
+  typing starts another search, and the list closes. Nothing is added. *)
+function TfraParkList.PutInTheBox(aRow: integer): boolean;
+begin
+   Result := (aRow >= 0) and
+             (aRow <= High(FMatches));
+   if Result then
+      begin
+      FPicked     := FMatches[aRow];
+      FPickedText := Trim(ParkLine(FPicked, GetPOTAParkName(FPicked), ''));
+      SetBoxText(FPickedText);
+      edtPark.SelectAll;
+      end;
+end;
+
+(* The park a choice put in the box; '' once the text was edited, which makes
+  it ordinary typed text. The reference is kept, never read out of the text:
+  a park's name may hold commas and digits. *)
+function TfraParkList.ParkInTheBox: string;
+begin
+   Result := '';
+   if (FPicked <> '') and
+      (BoxText = FPickedText) then
+      begin
+      Result := FPicked;
+      end;
+end;
+
 procedure TfraParkList.PopupChoose(aSender: TObject; aRow: integer);
 begin
-   FPopup.Row := aRow;
-   AddTheChosenMatch;
+   PutInTheBox(aRow);
    FocusSearch;
 end;
 
-(* THE BOX'S CONTENT BECOMES PARKS: the row chosen below it, else the
-  references typed, else the one park a name finds. False, and the operator
-  told, when it is none of those or part of it was refused.
+(* ENTER CHOOSES WHILE THE LIST IS OPEN AND ADDS WHEN IT IS NOT. With no row
+  gone to, a name that finds one park chooses that one; references typed in
+  full were not chosen from the list, and are added. *)
+procedure TfraParkList.EnterPressed;
+begin
+   if FPopup.IsOpen and PutInTheBox(FPopup.Row) then
+      begin
+      Exit;
+      end;
+   if FPopup.IsOpen and
+      (Length(FMatches) = 1) and
+      (not IsParkReferenceText(BoxText)) then
+      begin
+      PutInTheBox(0);
+      Exit;
+      end;
+   AddWhatIsInTheBox;
+end;
+
+(* THE BOX'S CONTENT BECOMES PARKS: the park chosen into it, else the row gone
+  to below it, else the references typed, else the one park a name finds.
+  False, and the operator told, when it is none of those or part of it was
+  refused.
 
   aClosing: THE WINDOW IS ABOUT TO CLOSE, so a park found by its NAME and not
   chosen is not taken: nobody would see which one it was. It is offered
@@ -521,7 +586,11 @@ var
    text: string;
 begin
    text := BoxText;
-   if AddTheChosenMatch then
+   if ParkInTheBox <> '' then
+      begin
+      AddText(ParkInTheBox);
+      end
+   else if AddTheChosenMatch then
       begin
       (* Added. *)
       end
@@ -629,14 +698,14 @@ begin
       end;
 end;
 
-(* ENTER ADDS, and does not reach the window's OK button, which would create
-  the contest: the key is consumed on the way down (see
+(* ENTER (EnterPressed) does not reach the window's OK button, which would
+  create the contest: the key is consumed on the way down (see
   uNewContestForm.grdFilesKeyDown). With nothing typed it is left alone, so
   Enter in an empty box presses OK as everywhere else.
 
   THE ARROWS MOVE IN THE MATCHES while they are listed, and DOWN lists them
-  again; the focus stays here. ESCAPE closes the list, not the window. TAB adds
-  a match the arrows went to. *)
+  again; the focus stays here. ESCAPE closes the list, not the window. TAB
+  chooses the match the arrows went to, and goes on to Add. *)
 procedure TfraParkList.edtParkKeyDown(Sender: TObject; var Key: Word;
                                       Shift: TShiftState);
 begin
@@ -647,7 +716,7 @@ begin
    if (Key = VK_RETURN) and (Trim(edtPark.Text) <> '') then
       begin
       Key := 0;
-      AddWhatIsInTheBox;
+      EnterPressed;
       end
    else if (Key = VK_ESCAPE) and FPopup.IsOpen then
       begin
@@ -657,7 +726,7 @@ begin
       end
    else if (Key = VK_TAB) and FPopup.IsOpen then
       begin
-      AddTheChosenMatch;
+      PutInTheBox(FPopup.Row);
       end
    else if (Key = VK_DOWN) and (Length(FMatches) > 0) then
       begin

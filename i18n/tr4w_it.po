@@ -13837,13 +13837,13 @@ msgstr "Aggiunto, ma non nella lista del parco: %sControlla il numero."
 
 #: uappstrings.sparklistpressadd
 #, fuzzy
-msgid "Press Enter to add what you typed."
-msgstr "Premere Invio per aggiungere quello che hai digitato."
+msgid "Press Add to add what is in the box."
+msgstr ""
 
 #: uappstrings.sparklistprompt
 #, fuzzy
-msgid "Add every park you are activating. Type part of a park's name, or its reference (e.g. US-1234), and choose it from the list. You can also type or paste several references, separated by commas or spaces."
-msgstr "Aggiungete ogni parco che state attivando. Digitare parte del nome di un parco, o il suo riferimento (ad esempio US-1234), e scegliere dalla lista. È inoltre possibile digitare o incollare diversi riferimenti, separati da virgole o spazi."
+msgid "Add every park you are activating. Type part of a park's name, or its reference (e.g. US-1234), choose it from the list, then press Add. You can also type or paste several references, separated by commas or spaces, and press Add."
+msgstr ""
 
 #: uappstrings.sparklistreading
 #, fuzzy

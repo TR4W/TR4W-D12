@@ -30,6 +30,8 @@ type
       procedure FreeActivation(aForm: TfrmNewContest);
 
       procedure Test_SearchThenPick;
+      procedure Test_AChoiceWaitsForAdd;
+      procedure Test_ChoosingInNewContestWaitsForAdd;
       procedure Test_SeveralReferencesAtOnce;
       procedure Test_ABadReferenceIsRefusedOnTheSpot;
       procedure Test_AnUnlistedParkIsAddedWithAWarning;
@@ -106,8 +108,14 @@ begin
       key := VK_DOWN;
       frame.edtPark.OnKeyDown(frame.edtPark, key, []);
       CheckEquals(0, integer(key), 'Down is the list''s');
-      CheckTrue(PressEnter(frame), 'and Enter');
-      CheckEquals('US-0014', frame.ParkList, 'the park picked');
+      CheckTrue(PressEnter(frame), 'and Enter, which chooses');
+      CheckEquals('', frame.ParkList, 'and adds nothing');
+      CheckEquals(0, FChanges, 'nothing changed');
+      CheckEquals('US-0014  Cumberland Gap National Historical Park',
+                  string(frame.edtPark.Text), 'the park stands in the box');
+      CheckFalse(frame.Popup.IsOpen, 'the list is closed by the choice');
+      CheckTrue(PressEnter(frame), 'Enter with the list closed is taken, not OK''s');
+      CheckEquals('US-0014', frame.ParkList, 'and adds the park picked');
       CheckEquals('US-0014  Cumberland Gap National Historical Park (US-KY, US-TN, US-VA)',
                   string(frame.lstParks.Items[0]), 'shown with its name and places');
       CheckEquals('', string(frame.edtPark.Text), 'the search is done with');
@@ -129,6 +137,125 @@ begin
       CheckTrue(key = VK_ESCAPE, 'the next Escape is the window''s');
    finally
       form.Free;
+   end;
+end;
+
+(* NY4I, 2026-12-23: "simply selecting the park is adding it ... It is not
+  waiting for me to press Add." *)
+procedure TParkListFrameTests.Test_AChoiceWaitsForAdd;
+var
+   form: TForm;
+   frame: TfraParkList;
+   key: Word;
+
+   procedure ChooseFirst;
+   begin
+      TypeIn(frame, 'cumberland');
+      frame.Popup.OnChoose(frame.Popup, 0);
+   end;
+
+begin
+   BeginTest('Test_AChoiceWaitsForAdd');
+   LoadTestParks;
+   FChanges := 0;
+   form := TForm.CreateNew(nil);
+   frame := TfraParkList.Create(form);
+   try
+      frame.Parent := form;
+      frame.OnParksChanged := CountChange;
+
+      ChooseFirst;
+      CheckEquals('', frame.ParkList, 'a click adds nothing');
+      CheckEquals(0, FChanges, 'and tells no change');
+      CheckEquals('US-0014  Cumberland Gap National Historical Park',
+                  string(frame.edtPark.Text), 'reference and name are in the box');
+      CheckFalse(frame.Popup.IsOpen, 'the list is closed');
+      CheckEquals(SParkListPressAdd, UTF8Decode(frame.lblStatus.Caption), 'what to do is said');
+
+      frame.btnAdd.OnClick(frame.btnAdd);
+      CheckEquals('US-0014', frame.ParkList, 'Add adds that one park');
+      CheckEquals(1, Length(frame.ChosenParks), 'and only it');
+      CheckEquals('', string(frame.edtPark.Text), 'and clears the box');
+      CheckEquals(1, FChanges, 'one change told');
+
+      ChooseFirst;
+      frame.btnAdd.OnClick(frame.btnAdd);
+      CheckEquals('US-0014', frame.ParkList, 'the same one is not added twice');
+
+      (* EDITED, IT IS TYPED TEXT AGAIN: the choice is not remembered. *)
+      frame.SetParkList('');
+      ChooseFirst;
+      TypeIn(frame, 'US-0014  Cumberland Gap Nowhere');
+      frame.btnAdd.OnClick(frame.btnAdd);
+      CheckEquals('US-0014', frame.ParkList, 'the reference in it is taken');
+      CheckTrue(Pos('Nowhere', string(frame.edtPark.Text)) > 0,
+                'and the words, no references, stay to be corrected');
+      frame.SetParkList('');
+      ChooseFirst;
+      TypeIn(frame, 'US-1234');
+      frame.btnAdd.OnClick(frame.btnAdd);
+      CheckEquals('US-1234', frame.ParkList, 'what is typed over it is what is added');
+
+      (* TAB GOES ON TO THE ADD BUTTON WITH THE PARK IN THE BOX. *)
+      frame.SetParkList('');
+      TypeIn(frame, 'cumberland');
+      key := VK_DOWN;
+      frame.edtPark.OnKeyDown(frame.edtPark, key, []);
+      key := VK_TAB;
+      frame.edtPark.OnKeyDown(frame.edtPark, key, []);
+      CheckTrue(key = VK_TAB, 'Tab still moves on');
+      CheckEquals('', frame.ParkList, 'and adds nothing');
+      frame.btnAdd.OnClick(frame.btnAdd);
+      CheckEquals('US-0014', frame.ParkList, 'Add does');
+
+      (* A WINDOW ACCEPTED WITH THE CHOICE STILL IN THE BOX TAKES IT. *)
+      frame.SetParkList('');
+      ChooseFirst;
+      CheckTrue(frame.CommitTyped, 'a chosen park is as good as a typed reference');
+      CheckEquals('US-0014', frame.ParkList, 'and is not lost');
+   finally
+      form.Free;
+   end;
+end;
+
+(* The wrong-state check belongs to the list of parks: it runs when a park is
+  added, not when one is chosen. *)
+procedure TParkListFrameTests.Test_ChoosingInNewContestWaitsForAdd;
+var
+   form: TfrmNewContest;
+   list: TfraParkList;
+begin
+   BeginTest('Test_ChoosingInNewContestWaitsForAdd');
+   LoadTestParks;
+   form := NewActivation;
+   try
+      list := form.ParkListShown;
+      if list = nil then
+         begin
+         CheckTrue(False, 'the park list is up');
+         Exit;
+         end;
+      list.SetParkList('US-1234');
+      CheckTrue(form.btnOK.Enabled, 'one Florida park');
+      TypeIn(list, 'cumberland');
+      list.Popup.OnChoose(list.Popup, 0);
+      CheckEquals('US-1234', form.RowText(1), 'chosen: not in the list');
+      CheckEquals(clInfoBk, form.pnlComment.Color, 'so nothing is wrong yet');
+      CheckTrue(PressEnter(list), 'Enter is taken');
+      CheckEquals(Ord(mrNone), Ord(form.ModalResult), 'and does not press OK');
+      CheckEquals('US-1234,US-0014', form.RowText(1), 'it adds');
+      CheckFalse(form.btnOK.Enabled, 'no state in common');
+
+      (* OK WITH A CHOSEN PARK STILL IN THE BOX: added first, then checked. *)
+      list.SetParkList('US-1234');
+      CheckTrue(form.btnOK.Enabled, 'OK can be pressed');
+      TypeIn(list, 'cumberland');
+      list.Popup.OnChoose(list.Popup, 0);
+      form.btnOK.OnClick(form.btnOK);
+      CheckEquals('US-1234,US-0014', form.RowText(1), 'not lost');
+      CheckEquals(Ord(mrNone), Ord(form.ModalResult), 'and its state is checked: OK waits');
+   finally
+      FreeActivation(form);
    end;
 end;
 
@@ -521,6 +648,8 @@ procedure TParkListFrameTests.RunAllTests;
 begin
    Application.Initialize;
    Test_SearchThenPick;
+   Test_AChoiceWaitsForAdd;
+   Test_ChoosingInNewContestWaitsForAdd;
    Test_SeveralReferencesAtOnce;
    Test_ABadReferenceIsRefusedOnTheSpot;
    Test_AnUnlistedParkIsAddedWithAWarning;
