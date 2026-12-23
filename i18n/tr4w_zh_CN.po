@@ -3388,6 +3388,21 @@ msgstr "发送键盘输入"
 msgid "Clear dupesheet"
 msgstr "清除套装表"
 
+#: uappstrings.ssearchlisthint
+#, fuzzy
+msgid "Type to search"
+msgstr ""
+
+#: uappstrings.ssearchlistnone
+#, fuzzy
+msgid "Nothing in the list matches."
+msgstr ""
+
+#: uappstrings.ssearchlistnonefree
+#, fuzzy
+msgid "No match. You can type your own."
+msgstr ""
+
 #. Section: UEDITMESSAGE
 #. RECOVERED from a bit-corrupted lang file -- a suggestion, not a translation. VERIFY EVERY CHARACTER before clearing 'needs work'; wrong hanzi look exactly like right ones.
 #: tr4w/src/lang/tr4w_consts_eng.pas:665

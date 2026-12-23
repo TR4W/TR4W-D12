@@ -61,6 +61,7 @@ uses
    StdCtrls,
    ExtCtrls,
    ComCtrls,
+   uSearchBox,     (* TSearchBox -- the radio type list *)
    uRadioConfigStore,
   uTR4WStrings;
 
@@ -89,7 +90,7 @@ type
       lblName: TLabel;
       edtName: TEdit;
       lblType: TLabel;
-      cbxType: TComboBox;
+      cbxType: TSearchBox;
       // The TABS are the transport selector -- there is no separate combo.
       // Transport is exclusive, so a combo plus a visible group would be two
       // controls expressing one fact and free to disagree.  Choosing the tab IS
@@ -763,7 +764,7 @@ begin
    // must make it selectable here with no change to this file.  RegisteredIds
    // covers enum-backed and string-id radios alike, which is what makes TCI
    // appear without a special case.
-   ClearComboItems(cbxType);
+   cbxType.ClearItems;
    ids := RegisteredIds;
 
    labels := TStringList.Create;
@@ -777,9 +778,8 @@ begin
 
       for i := 0 to labels.Count - 1 do
          begin
-         AddComboItem(cbxType,
-                      Copy(labels[i], 1, Pos(#9, labels[i]) - 1),
-                      Copy(labels[i], Pos(#9, labels[i]) + 1, MaxInt));
+         cbxType.AddItem(Copy(labels[i], 1, Pos(#9, labels[i]) - 1),
+                         Copy(labels[i], Pos(#9, labels[i]) + 1, MaxInt));
          end;
    finally
       labels.Free;
@@ -926,7 +926,7 @@ begin
       end
    else
       begin
-      SelectByTag(cbxType, FRadio.RegistryId);
+      cbxType.SelectValue(FRadio.RegistryId);
       end;
    Transport := FRadio.Transport;
    if FTransport = rtNetwork then
@@ -1053,7 +1053,7 @@ end;
 
 function TRadioEditForm.SelectedRegistryId: string;
 begin
-   Result := SelectedTag(cbxType);
+   Result := cbxType.Value;
 end;
 
 destructor TRadioEditForm.Destroy;

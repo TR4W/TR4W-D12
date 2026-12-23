@@ -3650,6 +3650,21 @@ msgstr "Chapitre"
 msgid "Another cluster is already named \"%s\". Type a different name."
 msgstr ""
 
+#: uappstrings.ssearchlisthint
+#, fuzzy
+msgid "Type to search"
+msgstr ""
+
+#: uappstrings.ssearchlistnone
+#, fuzzy
+msgid "Nothing in the list matches."
+msgstr ""
+
+#: uappstrings.ssearchlistnonefree
+#, fuzzy
+msgid "No match. You can type your own."
+msgstr ""
+
 #: tfrmeditqso.lblcheck.caption
 #: uappstrings.sverifycolumncheck
 #: tfrmeditqso.lblmycheck.caption

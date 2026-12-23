@@ -155,7 +155,7 @@ begin
                      'the IC-7100''s own override is shown, not cleared by loading');
          CheckTrue(editor.edtHamLibID.Enabled, 'and it can be changed');
 
-         SelectByTag(editor.cbxType, 'K3');
+         editor.cbxType.SelectValue('K3');
          editor.HandleTypeChange(editor.cbxType);
          CheckEquals('K3', editor.SelectedRegistryId, 'the type really changed');
          CheckEquals('', editor.edtHamLibID.Text,

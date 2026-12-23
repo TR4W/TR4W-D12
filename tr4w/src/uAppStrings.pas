@@ -3317,6 +3317,10 @@ resourcestring
    SSpecialCallsNotKept       = 'Not kept: %s';
    (* Preferences > DX Cluster, beside the Name box (issue 514). *)
    SClusterNameTaken          = 'Another cluster is already named "%s". Type a different name.';
+   (* THE SEARCHABLE DROP-DOWN (uSearchBox, issue 519). The hint stands in an empty box. *)
+   SSearchListHint            = 'Type to search';
+   SSearchListNone            = 'Nothing in the list matches.';
+   SSearchListNoneFree        = 'No match. You can type your own.';
 
 implementation
 

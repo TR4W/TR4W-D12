@@ -2855,13 +2855,13 @@ object PrefsForm: TPrefsForm
         AutoSize = False
         Caption = 'Server:'
       end
-      object cbxClusterServer: TComboBox
+      object cbxClusterServer: TSearchBox
         Left = 140
         Height = 22
         Top = 210
         Width = 300
+        FreeText = True
         AutoSize = False
-        ItemHeight = 0
         TabOrder = 5
         OnChange = cbxClusterServerChange
         OnEnter = cbxClusterServerEnter

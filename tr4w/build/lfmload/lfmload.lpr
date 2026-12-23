@@ -60,7 +60,8 @@ uses
    Dialogs,
    DateTimePicker,
    uElementPanel,
-   uInputCaption;   (* TInputCaption -- the Preferences Station page's captions *)
+   uInputCaption,   (* TInputCaption -- the Preferences Station page's captions *)
+   uSearchBox;      (* TSearchBox -- the searchable drop-down *)
 
 var
    gFiles: integer = 0;
@@ -193,7 +194,7 @@ begin
                     TListView, TProgressBar, TTrackBar, TStatusBar, TToolBar,
                     TUpDown,
                     TSpinEdit, TFloatSpinEdit,
-                    TElementPanel, TInputCaption,
+                    TElementPanel, TInputCaption, TSearchBox,
                     TStringGrid, TDrawGrid,
                     TSpeedButton, TBitBtn,
                     TPopupMenu, TMenuItem, TMainMenu,

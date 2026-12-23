@@ -837,6 +837,9 @@ uses
    uCallbookHamDB       in '..\..\src\uCallbookHamDB.pas',
    uCallbookFactory     in '..\..\src\uCallbookFactory.pas',
    uTestCallbook        in 'uTestCallbook.pas',
+   uSearchMatch         in '..\..\src\uSearchMatch.pas',
+   uSearchBox           in '..\..\src\ui\lcl\uSearchBox.pas',
+   uTestSearchBox       in 'uTestSearchBox.pas',
    uListOrder           in '..\..\src\uListOrder.pas',
    uTestListOrder       in 'uTestListOrder.pas',
    uSetupWizard         in '..\..\src\uSetupWizard.pas',
@@ -1514,6 +1517,8 @@ begin
    RegisterSuite(TLogGridWrapTests.Create('LogGridWrap'));
    RegisterSuite(TPOTAParkChoiceTests.Create('POTAParkChoice'));
    RegisterSuite(TParkListFrameTests.Create('ParkListFrame'));
+   (* Issue 519: the drop-down that can be searched. *)
+   RegisterSuite(TSearchBoxTests.Create('SearchBox'));
    RegisterSuite(TSettingsBindingTests.Create('SettingsBinding'));
    RegisterSuite(TDXCCEntitiesTests.Create('DXCCEntities'));
    RegisterSuite(TContestDelawareQPTests.Create('ContestDelawareQP'));

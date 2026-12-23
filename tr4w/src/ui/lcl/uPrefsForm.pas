@@ -80,7 +80,7 @@ uses
    Spin,           // TSpinEdit -- the Appearance page's two size boxes
    uInputCaption,  // TInputCaption -- the Station page's captions (issue 278)
    Grids,          // TStringGrid -- the colors page is one grid, not 100 combos
-   // TComboBox -- the cluster server picker is editable
+   uSearchBox,     (* TSearchBox -- the cluster server picker *)
    ComCtrls,
    ExtCtrls,       // TPath -- the nav expander chevron
    Graphics,      // TBrushKind / TStrokeCap / TStrokeJoin for that chevron
@@ -483,7 +483,7 @@ type
       // A TComboBox, not a TComboBox: FMX's TComboBox.Text is READ-ONLY
       // (it reflects the selection), and this field has to accept a server
       // that is not in TRCLUSTER.DAT -- a club node, or a private one.
-      cbxClusterServer: TComboBox;
+      cbxClusterServer: TSearchBox;
       lblClusterServerHint: TLabel;
       lblClusterLogin: TLabel;
       edtClusterLogin: TEdit;
@@ -9100,7 +9100,7 @@ begin
    ShowBusyCursor;
    cbxClusterServer.Items.BeginUpdate;
    try
-      cbxClusterServer.Clear;
+      cbxClusterServer.ClearItems;
       LoadClusterDirectory(cbxClusterServer.Items);
    finally
       cbxClusterServer.Items.EndUpdate;

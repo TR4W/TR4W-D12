@@ -46,7 +46,8 @@ uses
    Dialogs,         // TOpenDialog -- the New Contest file picker
    DateTimePicker,  // TDateTimePicker -- the Edit QSO date/time field
    uElementPanel,   // TElementPanel -- the main window's status readouts
-   uInputCaption;   // TInputCaption -- the Preferences Station page's captions
+   uInputCaption,   // TInputCaption -- the Preferences Station page's captions
+   uSearchBox;      // TSearchBox -- the searchable drop-down
 
 const
    { Stands in for a collection item's unnamed class -- see the parser. Not a
@@ -460,6 +461,8 @@ begin
                     // TInputCaption: a TStaticText that answers Windows as a
                     // static, so UIA names the input after it (issue 278).
                     TInputCaption,
+                    // TSearchBox: the drop-down that can be searched (519).
+                    TSearchBox,
                     // Grids
                     TStringGrid, TDrawGrid,
                     // Buttons

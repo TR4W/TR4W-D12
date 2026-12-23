@@ -42,7 +42,7 @@
         <PackageName Value="LCL"/>
       </Item1>
     </RequiredPackages>
-    <Units Count="433">
+    <Units Count="435">
       <Unit0>
         <Filename Value="tr4w.lpr"/>
         <IsPartOfProject Value="True"/>
@@ -1906,6 +1906,14 @@
         <HasResources Value="True"/>
         <ResourceBaseClass Value="Form"/>
       </Unit432>
+      <Unit433>
+        <Filename Value="src/uSearchMatch.pas"/>
+        <IsPartOfProject Value="True"/>
+      </Unit433>
+      <Unit434>
+        <Filename Value="src/ui/lcl/uSearchBox.pas"/>
+        <IsPartOfProject Value="True"/>
+      </Unit434>
     </Units>
   </ProjectOptions>
   <CompilerOptions>

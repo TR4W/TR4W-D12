@@ -796,6 +796,30 @@ token -> width at 96 dpi. **A token is never an index or a caption** --
   `TR4WConfigFileName` landed there (a `--settings` switch wins over the redirect), then
   flush -- `uTestColumnWidthStore.Test_Flush_AMarkReachesTheFileAndAFreshGridReadsIt`.
 
+## The searchable drop-down is `uSearchBox` (issues 519 and 516, 2026-12-22; run on Windows only)
+
+- **`TSearchBox` replaces a `TComboBox` whose list is long.** `FreeText` False: a
+  value of the list (`AddItem(text, value)`, `Value`, `SelectValue`); typing only
+  narrows, and leaving without a choice puts the old text back. True: any text is
+  a value, the list offers. `OnChange` is the operator's choice (and, with
+  FreeText, typing), never a value the program writes.
+- **`TSearchPopup` is the list alone**, for a plain edit (`uParkListFrame`). It is a
+  child of the FORM, so no window is activated and it cannot leave the form; focus
+  stays in the box; `MoveKey` moves a row that may be none (-1), which a grid's own
+  selection cannot be, so `OnPrepareCanvas` draws the highlight. A click chooses
+  through `QueueAsyncCall`, because choosing empties the grid that is still in its
+  `MouseUp`. Closed, it has no rows, or `ControlValuesSignature` would see a change.
+- **What matches is `uSearchMatch`** (a leaf): anywhere, case, spaces and dashes
+  ignored.
+- **Not a filtered `TComboBox`, on purpose:** each widget set opens, closes and
+  completes its own drop-down (Windows writes the nearest item over the typed text
+  as an open list closes). This is GroupedEdit's box and button plus an LCL-drawn
+  grid on every platform.
+- Tab takes the highlighted row only when it was moved to or is the only match.
+- On it so far: the DX cluster Server box and the radio type. NY4I looks at those
+  before the rest.
+- A new custom class in an `.lfm` goes into `build/lintlfm` and `build/lfmload`.
+
 ## Preferences: where a setting's control goes (issue 235, 2026-11-06)
 
 **UI location is not stored identity.** A setting reaches Preferences in one of

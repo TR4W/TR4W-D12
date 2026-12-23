@@ -2970,6 +2970,21 @@ msgstr "Indicativo"
 msgid "Chapter"
 msgstr "Capítulo"
 
+#: uappstrings.ssearchlisthint
+#, fuzzy
+msgid "Type to search"
+msgstr ""
+
+#: uappstrings.ssearchlistnone
+#, fuzzy
+msgid "Nothing in the list matches."
+msgstr ""
+
+#: uappstrings.ssearchlistnonefree
+#, fuzzy
+msgid "No match. You can type your own."
+msgstr ""
+
 # 2026-11-02: po_dedupe merged a duplicate (msgctxt, msgid) entry (issue 153); the copy for tfrmeditqso.lblcheck.caption said: "Cheque"
 #: tfrmeditqso.lblcheck.caption
 #: uappstrings.sverifycolumncheck

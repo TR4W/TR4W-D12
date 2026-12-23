@@ -45,13 +45,12 @@ object RadioEditForm: TRadioEditForm
       AutoSize = False
       Caption = 'Radio type'
     end
-    object cbxType: TComboBox
+    object cbxType: TSearchBox
       Left = 140
       Height = 22
       Top = 42
       Width = 340
       AutoSize = False
-      ItemHeight = 0
       TabOrder = 1
       OnChange = HandleTypeChange
     end

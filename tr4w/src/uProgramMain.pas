@@ -353,6 +353,8 @@ uses
   uProgramMessageForm,
   uKeyerEditForm,
   uRadioEditForm,
+  uSearchMatch,
+  uSearchBox,         (* the drop-down that can be searched *)
   uListOrder,         (* the order Preferences shows its lists in *)
   uSetupWizard,       (* SetupWizardDueAtStartup -- the first-run rule *)
   uSetupWizardForm,   (* ShowSetupWizard *)
