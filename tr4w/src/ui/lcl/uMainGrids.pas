@@ -109,6 +109,10 @@ procedure SetTotalsHeader(const aColumn: integer; const aText: TCaption);
   no such gap. *)
 procedure HighlightTotalsColumn(const aColumn: integer);
 
+(* EVERY PANEL OF THE GRIDS IN ITS COLORS AGAIN, each saying what it says now:
+  the program began to draw dark, or light (issue 408). *)
+procedure RefreshMainGridColors;
+
 (* SHOW EXACTLY THE BANDS IN aBandMask, in one call.
 
   aBandMask is the value CreateModeSpecificQSOInfo and
@@ -133,6 +137,7 @@ implementation
 
 uses
    SysUtils, Graphics, Log4D, utils_text, uElementPanel, uMainForm, MainUnit,
+   uDrawnColors,   (* DrawnElement, DrawnPair *)
    uAppStrings;   (* SMultStripBothModes *)
 
 type
@@ -191,14 +196,18 @@ end;
   that branch fell through to. *)
 procedure ApplyElementColors(const aPanel: TElementPanel;
                             const aElement: TMainWindowElement);
+var
+   back: TColor;
+   fore: TColor;
 begin
    if aPanel = nil then
       begin
       Exit;
       end;
 
-   aPanel.Color := tr4wColorsArray[TWindows[aElement].mweBackG];
-   aPanel.Font.Color := tr4wColorsArray[TWindows[aElement].mweColor];
+   DrawnElement(aElement, back, fore);
+   aPanel.Color := back;
+   aPanel.Font.Color := fore;
 end;
 
 (* ONE FONT SIZE ACROSS ALL FOUR ROW LABELS.
@@ -334,6 +343,8 @@ procedure SetNeedCell(const aPanel: TElementPanel; const aBand: BandType;
                       const aNeeded: boolean);
 var
    wanted: TCaption;
+   back: TColor;
+   fore: TColor;
 begin
    if aPanel = nil then
       begin
@@ -343,8 +354,8 @@ begin
    if aNeeded then
       begin
       wanted := LclText(BandStringsArray[aBand]);
-      if aPanel.ParentColor or
-         (aPanel.Color <> tr4wColorsArray[TWindows[aElement].mweBackG]) then
+      DrawnElement(aElement, back, fore);
+      if aPanel.ParentColor or (aPanel.Color <> back) then
          begin
          ApplyElementColors(aPanel, aElement);
          end;
@@ -729,6 +740,8 @@ end;
 procedure HighlightTotalsColumn(const aColumn: integer);
 var
    c: integer;
+   back: TColor;
+   fore: TColor;
 begin
    for c := TOTALS_FIRST_HEADER to TOTALS_COLUMNS - 1 do
       begin
@@ -745,13 +758,76 @@ begin
       if c = aColumn then
          begin
          GTotalsHead[c].FlatRule := False;
-         GTotalsHead[c].Color := tr4wColorsArray[trBlue];
-         GTotalsHead[c].Font.Color := tr4wColorsArray[trWhite];
+         DrawnPair(trBlue, trWhite, True, True, back, fore);
+         GTotalsHead[c].Color := back;
+         GTotalsHead[c].Font.Color := fore;
          end
       else
          begin
          GTotalsHead[c].FlatRule := True;
          ApplyElementColors(GTotalsHead[c], mweWholeScreen);
+         end;
+      end;
+end;
+
+procedure RefreshMainGridColors;
+var
+   c, r: integer;
+   active: integer;
+   row: TNeedRow;
+   band: BandType;
+
+   (* A cell that is not needed looks like the window, and follows it. *)
+   procedure RefreshNeedCell(const aPanel: TElementPanel; const aElement: TMainWindowElement);
+   begin
+      if (aPanel <> nil) and (not aPanel.ParentColor) then
+         begin
+         ApplyElementColors(aPanel, aElement);
+         end;
+   end;
+
+begin
+   if not GBound then
+      begin
+      Exit;
+      end;
+
+   for c := 0 to TOTALS_COLUMNS - 1 do
+      begin
+      for r := 0 to TOTALS_ROWS - 1 do
+         begin
+         ApplyElementColors(GTotalsCell[c, r], mweWholeScreen);
+         end;
+      end;
+
+   (* The band in play is the one header with no rule (HighlightTotalsColumn). *)
+   active := -1;
+   for c := TOTALS_FIRST_HEADER to TOTALS_COLUMNS - 1 do
+      begin
+      if (GTotalsHead[c] <> nil) and (not GTotalsHead[c].FlatRule) then
+         begin
+         active := c;
+         end;
+      end;
+   HighlightTotalsColumn(active);
+
+   for row := Low(TNeedRow) to High(TNeedRow) do
+      begin
+      ApplyElementColors(GQSONeedLabel[row], mweWholeScreen);
+      if (row = Low(TNeedRow)) and (GMultNeedLabel[row] <> nil) and
+         (GMultNeedLabel[row].Caption = '') then
+         begin
+         (* No label, no yellow block: ConfigureNeedRows' rule. *)
+         ApplyElementColors(GMultNeedLabel[row], mweWholeScreen);
+         end
+      else
+         begin
+         ApplyElementColors(GMultNeedLabel[row], mweNewMultStatus);
+         end;
+      for band := Band160 to Band10 do
+         begin
+         RefreshNeedCell(GQSONeed[row, band], mweWholeScreen);
+         RefreshNeedCell(GMultNeed[row, band], mweNewMultStatus);
          end;
       end;
 end;

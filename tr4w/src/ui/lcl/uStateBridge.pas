@@ -86,7 +86,9 @@ implementation
 
 uses
    SysUtils, StrUtils, Forms,
-   VC,             // TMainWindowElement, tr4wColorsArray -- the APPEARANCE side
+   VC,             // TMainWindowElement, TWindows -- the APPEARANCE side
+   Graphics,       (* TColor *)
+   uDrawnColors,   (* DrawnElement *)
    TF,             // SetMainWindowText
    uCrashLog,      // OnMainThread, LogCaughtException
    MainUnit,       // WSJTXIndicatorBack -- the one colour rule
@@ -123,6 +125,9 @@ var
 { ------------------------------------------------------------- WSJT-X ------ }
 
 procedure TStateBridge.ApplyWSJTX(Data: PtrInt);
+var
+   back: TColor;
+   fore: TColor;
 begin
    // THE APPEARANCE DECISIONS -- ALL FOUR OF THEM -- in the layer that owns
    // them: a live link is captioned and GREEN, a dead one is blank and hidden.
@@ -198,9 +203,8 @@ begin
    { THE SAME RULE THE SWEEP USES -- MainUnit.WSJTXIndicatorBack.  Not a second
      copy of "green means connected": two writers for one property is how they
      come to disagree. }
-   SetElementColors(mweWSJTX,
-                    tr4wColorsArray[WSJTXIndicatorBack],
-                    tr4wColorsArray[TWindows[mweWSJTX].mweColor]);
+   DrawnElement(mweWSJTX, WSJTXIndicatorBack, TWindows[mweWSJTX].mweColor, back, fore);
+   SetElementColors(mweWSJTX, back, fore);
    ShowElement(mweWSJTX, True);
 end;
 
@@ -226,6 +230,8 @@ end;
 procedure TStateBridge.ApplyPTT(Data: PtrInt);
 var
    caption: string;
+   back: TColor;
+   fore: TColor;
 begin
    { THE RENDERING LIVES HERE, and it reuses PTTStatusString rather than
      restating it. Two spellings of "PTT_ON looks like this" is how they come to
@@ -269,9 +275,8 @@ begin
    (* THE COLOUR HERE TOO.  INH is shown both idle and keyed, so a key-up can
      change the colour without changing the caption, and the caption was what
      used to bring the colour sweep. *)
-   SetElementColors(mwePTTStatus,
-                    tr4wColorsArray[PTTIndicatorBack],
-                    tr4wColorsArray[TWindows[mwePTTStatus].mweColor]);
+   DrawnElement(mwePTTStatus, PTTIndicatorBack, TWindows[mwePTTStatus].mweColor, back, fore);
+   SetElementColors(mwePTTStatus, back, fore);
 end;
 
 procedure TStateBridge.PTTChanged;

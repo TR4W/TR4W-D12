@@ -1,0 +1,114 @@
+unit uDrawingDark;
+
+(* IS THE PROGRAM DRAWING DARK, AND WHO MUST DRAW AGAIN WHEN THAT CHANGES
+  (issue 408 step 2).
+
+  uMacAppearance says so on macOS, after it has told AppKit. Nothing says so on
+  Windows or Linux, which therefore always draw as they did. A test may say so
+  on any platform; it must put False back.
+
+  The colors are uDrawnColors'. This is a unit of its own, with nothing of
+  TR4W's in it, so that uElementPanel can ask and build/lintlfm still links it.
+
+  MAIN THREAD ONLY: an answer to a change is a repaint. *)
+
+{$I ..\..\tr4w.inc}
+
+interface
+
+uses
+   Classes;
+
+function DrawingDark: boolean;
+
+(* Says it, and tells every watcher when it changed. *)
+procedure SetDrawingDark(const aDark: boolean);
+
+(* CALLED NOW, AND AT EVERY CHANGE, for as long as aOwner lives. A window that
+  gives its controls colors does that in aApply and calls this once, when it is
+  created; there is nothing to take off again. *)
+procedure WatchDrawingDark(const aOwner: TComponent; const aApply: TNotifyEvent);
+
+implementation
+
+type
+   (* Owned by the window it watches for, so it goes with the window. The
+     watchers are a chain through themselves: no list outlives them, whatever
+     the order the units are finalized in. *)
+   TDarkWatch = class(TComponent)
+   private
+      FApply: TNotifyEvent;
+      FNext:  TDarkWatch;
+   public
+      constructor CreateWatch(const aOwner: TComponent; const aApply: TNotifyEvent);
+      destructor Destroy; override;
+   end;
+
+var
+   GDark:    boolean = False;
+   GWatches: TDarkWatch = nil;
+
+constructor TDarkWatch.CreateWatch(const aOwner: TComponent; const aApply: TNotifyEvent);
+begin
+   inherited Create(aOwner);
+   FApply   := aApply;
+   FNext    := GWatches;
+   GWatches := Self;
+end;
+
+destructor TDarkWatch.Destroy;
+var
+   w: TDarkWatch;
+begin
+   if GWatches = Self then
+      begin
+      GWatches := FNext;
+      end
+   else
+      begin
+      w := GWatches;
+      while w <> nil do
+         begin
+         if w.FNext = Self then
+            begin
+            w.FNext := FNext;
+            Break;
+            end;
+         w := w.FNext;
+         end;
+      end;
+   inherited Destroy;
+end;
+
+function DrawingDark: boolean;
+begin
+   Result := GDark;
+end;
+
+procedure SetDrawingDark(const aDark: boolean);
+var
+   w:    TDarkWatch;
+   next: TDarkWatch;
+begin
+   if GDark = aDark then
+      begin
+      Exit;
+      end;
+   GDark := aDark;
+
+   w := GWatches;
+   while w <> nil do
+      begin
+      next := w.FNext;
+      w.FApply(w.Owner);
+      w := next;
+      end;
+end;
+
+procedure WatchDrawingDark(const aOwner: TComponent; const aApply: TNotifyEvent);
+begin
+   TDarkWatch.CreateWatch(aOwner, aApply);
+   aApply(aOwner);
+end;
+
+end.

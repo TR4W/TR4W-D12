@@ -777,6 +777,9 @@ procedure RefreshEntryFieldColors;
   colour depends on live state.  See the implementation. }
 procedure RefreshMainWindowElementColors;
 
+(* The entry area's log status panel: see the implementation. *)
+procedure RefreshEntryStatus;
+
 { See the implementation: the one rule both the sweep and uStateBridge use. }
 function WSJTXIndicatorBack: tr4wColors;
 
@@ -915,6 +918,8 @@ uses
    (* FIRST, so every unit after it wins a name they share. Used QUALIFIED. *)
    jwawinuser,       // AllowSetForegroundWindow -- FPC's Windows unit lacks it
 {$ENDIF}
+   uDrawnColors,     (* DrawnElement, DrawnFill -- light or dark, issue 408 *)
+   uMacAppearance,   (* FollowMacAppearance *)
    uSettingsModel,   // Settings -- where retired CFGCA rows live
    uOtherMessages,   // OtherMessageToSend -- the eight templates by mode (issue 464)
    uQTCSeries,      (* QTCRecordCounts, QTCSeriesHighWater -- LoadinLog *)
@@ -1243,18 +1248,17 @@ begin
    case aWarning of
       ctwAmber:
          begin
-         aBack := tr4wColorsArray[trOrange];
+         aBack := DrawnFill(trOrange);
          aFore := TColor(uRemMultWorkState.ReadableTextOn(ColorToRGB(aBack)));
          end;
       ctwRed:
          begin
-         aBack := tr4wColorsArray[AlertColor];
+         aBack := DrawnAlertFill;
          aFore := TColor(uRemMultWorkState.ReadableTextOn(ColorToRGB(aBack)));
          end;
       else
          begin
-         aBack := tr4wColorsArray[TWindows[mweContestTimeLeft].mweBackG];
-         aFore := tr4wColorsArray[TWindows[mweContestTimeLeft].mweColor];
+         DrawnElement(mweContestTimeLeft, aBack, aFore);
          end;
    end;
 end;
@@ -2415,6 +2419,8 @@ var
    e: TMainWindowElement;
    back: tr4wColors;
    fore: tr4wColors;
+   drawnBack: TColor;
+   drawnFore: TColor;
 begin
    for e := Low(TMainWindowElement) to High(TMainWindowElement) do
       begin
@@ -2461,30 +2467,31 @@ begin
          Continue;
          end;
 
-      SetElementColors(e, tr4wColorsArray[back], tr4wColorsArray[fore]);
+      DrawnElement(e, back, fore, drawnBack, drawnFore);
+      SetElementColors(e, drawnBack, drawnFore);
       end;
 end;
 
 procedure RefreshEntryFieldColors;
 var
-   exchBack: TColor;
+   exchBack: tr4wColors;
+   back: TColor;
+   fore: TColor;
 begin
-   SetEntryColors(TR4WCallEdit,
-                  tr4wColorsArray[TWindows[mweCall].mweBackG],
-                  tr4wColorsArray[TWindows[mweCall].mweColor]);
+   DrawnElement(mweCall, back, fore);
+   SetEntryColors(TR4WCallEdit, back, fore);
 
    if OpMode = SearchAndPounceOpMode then
       begin
-      exchBack := tr4wColorsArray[trGreen];
+      exchBack := trGreen;
       end
    else
       begin
-      exchBack := tr4wColorsArray[TWindows[mweExchange].mweBackG];
+      exchBack := TWindows[mweExchange].mweBackG;
       end;
 
-   SetEntryColors(TR4WExchangeEdit,
-                  exchBack,
-                  tr4wColorsArray[TWindows[mweExchange].mweColor]);
+   DrawnElement(mweExchange, exchBack, TWindows[mweExchange].mweColor, back, fore);
+   SetEntryColors(TR4WExchangeEdit, back, fore);
 end;
 
 procedure SetOpMode(OperationMode: OpModeType);
@@ -3971,6 +3978,7 @@ procedure OneSecondTick;
 begin
   UpdateTimeAndRateDisplays(True, True);
   RefreshContestTimeLeft;   (* the CONTEST TIME LEFT panel, issue 243 *)
+  FollowMacAppearance;      (* the Mac turned dark or light, issue 408 *)
   HamScoreScoreTick;   { builds the score the HamScore uploader posts -- see uHamScore }
   SelfSpotTick;        (* the automatic self-spot, issue 188; a no-op unless CLUSTER AUTO SELF SPOT is on *)
 
@@ -5532,6 +5540,8 @@ var
   e: TMainWindowElement;
   (* The operating aids the contest allows -- M9a. *)
   aids: TOperatingAids;
+  elementBack: TColor;
+  elementFore: TColor;
   // OffsetY : integer;
 begin
   // PHASE 3a: the main window is an LCL TForm, and tr4whandle is its Handle.
@@ -5607,9 +5617,8 @@ begin
        e,
        TWindows[e].mweiStyle and (not (Cardinal(Settings.MainWindow.NoBorder) * SS_SUNKEN)));
 
-     SetElementColors(e,
-                      tr4wColorsArray[TWindows[e].mweBackG],
-                      tr4wColorsArray[TWindows[e].mweColor]);
+     DrawnElement(e, elementBack, elementFore);
+     SetElementColors(e, elementBack, elementFore);
 
      if TWindows[e].mweText <> '' then
         begin
@@ -11842,7 +11851,7 @@ begin
      end
   else
      begin
-     TR4WCallEdit.Color := tr4wColorsArray[trAlert];
+     TR4WCallEdit.Color := DrawnFill(trAlert);
      end;
 end;
 
