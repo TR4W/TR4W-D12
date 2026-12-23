@@ -621,6 +621,17 @@ begin
          finally
             frm.Free;
          end;
+
+         (* No callsign: nothing to work a zone out from, so nothing shown. *)
+         my.Call := '';
+         my.DeriveZone('8');
+         frm := TfrmSetupWizard.Create(nil);
+         try
+            CheckEquals('', string(frm.edtZone.Text),
+                        'no callsign, zone mode ' + IntToStr(Ord(mode)) + ': no CQ zone');
+         finally
+            frm.Free;
+         end;
          end;
    finally
       CTY.ctyZoneMode := oldMode;

@@ -841,6 +841,12 @@ begin
       for f in FFields do
          begin
          f.Loaded := Trim(StationCommandValue(readFrom, f.Command));
+         (* MY ZONE UNSTATED IS NOBODY'S, whatever it holds: an open contest
+           works it out for itself, as an ITU zone where it counts those. *)
+         if (f.Command = 'MY ZONE') and (not Settings.My.ZoneWasSet) then
+            begin
+            f.Loaded := '';
+            end;
          (* A zone that has never been set reads "0": a number, but one that
            means "nothing yet", and a new operator would read it as an answer.
            Shown BLANK.  f.Loaded keeps the real value, so the comparison at
@@ -862,18 +868,14 @@ begin
       (* A DERIVED FIELD IS THE OPERATOR'S ONLY IF IT SAYS SOMETHING THE
         CALLSIGN DOES NOT: empty, or equal to what the country file gives
         for the loaded callsign, is still derived and will follow the
-        callsign.  Anything else was stated before, and stays.
-
-        MY ZONE UNSTATED IS NOT HIS EITHER, whatever it holds: an open contest
-        works it out for itself, as an ITU zone where it counts those. *)
+        callsign.  Anything else was stated before, and stays. *)
       call := FFields[0].Loaded;
       for f in FFields do
          begin
          f.OperatorOwned := f.Derivable                                  and
                             (f.Loaded <> '')                             and
                             (f.Loaded <> '0')                            and
-                            (f.Loaded <> DerivedValue(f.Command, call))  and
-                            ((f.Command <> 'MY ZONE') or Settings.My.ZoneWasSet);
+                            (f.Loaded <> DerivedValue(f.Command, call));
          end;
       FContinentOwned := (FContinentLoaded <> '')                                and
                          (FContinentLoaded <> 'NONE')                            and
