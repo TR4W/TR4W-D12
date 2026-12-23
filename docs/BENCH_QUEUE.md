@@ -1,5 +1,11 @@
 # Bench queue — what is waiting for a real run
 
+## Added 2026-12-23 -- THE DXLAB LINK ON ITS OWN THREAD (issue 252) AND CLEARING tr4w.log (issue 523; integrations)
+
+- [ ] **Start with SpotCollector enabled**: the main window appears at once, also while another program is not responding. `tr4w.log` still has the two `DdeConnect took` lines.
+- [ ] **DXLab SpotCollector**: double-click a spot; the call goes into the call window and the exchange is cleared first. Tested only with a stand-in for SpotCollector.
+- [ ] **Clear the log**: Preferences > Logging > Open log file, delete everything, save, keep using TR4W. The next lines start the file; no blanks before them.
+
 ## Added 2026-12-23 -- macOS: LIGHT OR DARK MODE (issue 408 step 1; lcl-ui)
 
 Needs a Mac build; none of it has been compiled there.
@@ -8257,7 +8263,7 @@ The old station-wide box was read by nothing: every start connected the active p
 
 ## Added 2026-11-11 -- DX LAB PATHFINDER DDE TIMING LINES (issue 252, on hold)
 
-`uDXLabPathfinder` now logs how long each DDE connect takes (debug level). One start with SpotCollector enabled showed 47 ms (Pathfinder probe) and 16 ms (SpotCollector). Issue 252 is on hold until a slow start recurs.
+`uDXLabPathfinder` now logs how long each DDE connect takes (debug level). One start with SpotCollector enabled showed 47 ms (Pathfinder probe) and 16 ms (SpotCollector). A slow start recurred on 2026-12-23 (20.9 s) and the work moved to its own thread; see the top of this file.
 
 - [ ] **Collect the lines whenever a start feels slow** (DEBUG LOG LEVEL on, SpotCollector enabled): `rg -a --no-ignore -g "*.log*" "DdeConnect took"` from the repo root (cmd.exe: double quotes; `-a` because tr4w.log can hold a NUL byte). Seconds = the DDE call is the cause; near zero = machine load, close the issue.
 

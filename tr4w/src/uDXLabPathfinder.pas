@@ -38,6 +38,17 @@ function  StartDXLabPathfinder: boolean;
 procedure StopDXLabPathfinder;
 function  IsDXLabPathfinderRunning: boolean;
 
+(* FOR THE TEST PROGRAM, AND ONLY FOR IT: names of its own, so a test neither
+  finds nor tells a DXLab that is running, and the call instead of the entry
+  window. The program never assigns them. *)
+type
+   TSpotCollectorCallEvent = procedure(const aCall: string);
+
+var
+   PathfinderService: AnsiString = 'Pathfinder';
+   SpotCollectorService: AnsiString = 'SpotCollector';
+   OnSpotCollectorCall: TSpotCollectorCallEvent = nil;
+
 (* THE WHOLE IMPLEMENTATION IS WINDOWS-ONLY, AND SO IS THE FEATURE
   (gated 2026-09-08).
 
@@ -66,7 +77,7 @@ implementation
   never a reason to have two clauses; only the DDE imports and bodies below
   need gating. *)
 uses
-  LCLType, SysUtils, VC, MainUnit, utils_text;
+  {$IFDEF WINDOWS}Windows,{$ENDIF} LCLType, SysUtils, Classes, Forms, VC, MainUnit, utils_text;
 
 {$IFNDEF WINDOWS}
 function StartDXLabPathfinder: boolean;
@@ -149,10 +160,41 @@ function DdeGetData(hData: THandle; pDst: Pointer; cbMax: DWORD;
 // Module-level state
 // ---------------------------------------------------------------------------
 
+type
+   (* One call from SpotCollector, on its way to the main thread. Frees itself. *)
+   TSpotCollectorCall = class
+   public
+      Call: string;
+      procedure Deliver(aData: PtrInt);
+   end;
+
+procedure PutCallInTheCallWindow(const aCall: string);
 var
-  GInstId  : DWORD   = 0;
-  GHszSvc  : THandle = 0;
-  GRunning : boolean = false;
+   cs: CallString;
+begin
+   cs := aCall;
+   logger.debug('[uDXLabPathfinder] Calling PutCallToCallWindow with "%s"', [aCall]);
+   (* A new call is a new entry: clear the exchange first, as the band map's
+     tune path does (issue 48), then prefill from the call. *)
+   tCleareExchangeWindow;
+   PutCallToCallWindow(cs);
+end;
+
+procedure TSpotCollectorCall.Deliver(aData: PtrInt);
+begin
+   try
+      if Assigned(OnSpotCollectorCall) then
+         begin
+         OnSpotCollectorCall(Call);
+         end
+      else
+         begin
+         PutCallInTheCallWindow(Call);
+         end;
+   finally
+      Free;
+   end;
+end;
 
 // ---------------------------------------------------------------------------
 // Parse callsign from SpotCollector EXECUTE command
@@ -187,13 +229,13 @@ end;
 
 function DdeCallback(uType: UINT; uFmt: UINT; hConv: THandle;
   hsz1: THandle; hsz2: THandle; hData: THandle;
-  dwData1: DWORD; dwData2: DWORD): THandle; stdcall;
+  dwData1: PtrUInt; dwData2: PtrUInt): THandle; stdcall;
 var
   dataSize : DWORD;
   buf      : array[0..511] of AnsiChar;
   cmd      : string;
   callsign : string;
-  cs       : CallString;
+  arrived  : TSpotCollectorCall;
 begin
   Result := DDE_FNOTPROCESSED;
 
@@ -245,12 +287,10 @@ begin
         logger.debug('[uDXLabPathfinder] XTYP_EXECUTE: parsed callsign="%s"', [callsign]);
         if callsign <> '' then
            begin
-           cs := callsign;
-           logger.debug('[uDXLabPathfinder] Calling PutCallToCallWindow with "%s"', [callsign]);
-           (* A new call is a new entry: clear the exchange first, as the band
-              map's tune path does (issue 48), then prefill from the call. *)
-           tCleareExchangeWindow;
-           PutCallToCallWindow(cs);
+           (* The main thread owns the entry windows. *)
+           arrived := TSpotCollectorCall.Create;
+           arrived.Call := callsign;
+           Application.QueueAsyncCall(arrived.Deliver, 0);
            end;
       end;
 
@@ -266,7 +306,7 @@ end;
 // Send "002start" handshake to SpotCollector
 // ---------------------------------------------------------------------------
 
-procedure InformSpotCollector;
+procedure InformSpotCollector(aInst: DWORD);
 var
   hszSvc, hszTop : THandle;
   hConv          : THandle;
@@ -275,23 +315,23 @@ var
   tStart         : QWord;
 begin
   logger.debug('[uDXLabPathfinder] InformSpotCollector: connecting to SpotCollector|DDEClient');
-  hszSvc := DdeCreateStringHandleA(GInstId, 'SpotCollector', CP_WINANSI_);
-  hszTop := DdeCreateStringHandleA(GInstId, 'DDEClient',     CP_WINANSI_);
+  hszSvc := DdeCreateStringHandleA(aInst, PAnsiChar(SpotCollectorService), CP_WINANSI_);
+  hszTop := DdeCreateStringHandleA(aInst, 'DDEClient',     CP_WINANSI_);
   if (hszSvc = 0) or (hszTop = 0) then
      begin
      logger.debug('[uDXLabPathfinder] InformSpotCollector: failed to create string handles');
      if hszSvc <> 0 then
         begin
-        DdeFreeStringHandle(GInstId, hszSvc);
+        DdeFreeStringHandle(aInst, hszSvc);
         end;
      if hszTop <> 0 then
         begin
-        DdeFreeStringHandle(GInstId, hszTop);
+        DdeFreeStringHandle(aInst, hszTop);
         end;
      Exit;
      end;
   tStart := GetTickCount64;
-  hConv  := DdeConnect(GInstId, hszSvc, hszTop, nil);
+  hConv  := DdeConnect(aInst, hszSvc, hszTop, nil);
   logger.debug('[uDXLabPathfinder] SpotCollector DdeConnect took %d ms',
                [Integer(GetTickCount64 - tStart)]);
   if hConv = 0 then
@@ -314,8 +354,141 @@ begin
         end;
      DdeDisconnect(hConv);
      end;
-  DdeFreeStringHandle(GInstId, hszSvc);
-  DdeFreeStringHandle(GInstId, hszTop);
+  DdeFreeStringHandle(aInst, hszSvc);
+  DdeFreeStringHandle(aInst, hszTop);
+end;
+
+// ---------------------------------------------------------------------------
+// The DDE thread
+// ---------------------------------------------------------------------------
+
+(* ALL OF THE DDE WORK IS THIS THREAD'S (issue 252). DdeConnect asks every
+  top-level window on the desktop and waits for each, so one program that does
+  not answer held TR4W's start for 20.9 s (2026-12-23) while it ran on the main
+  thread. DDEML ties an instance to the thread that made it and calls back
+  through that thread's message loop, so the probe, the registration, the
+  handshake and the loop stay together here and nothing outside waits.
+
+  It touches no window: a call from SpotCollector is queued to the main thread
+  (DeliverCall). *)
+
+(* THE PROBE'S CALLBACK. DDEML requires one of every instance and calls it when
+  a service comes or goes while the probe waits; a nil one is an access
+  violation then. There is nothing to answer. *)
+function ProbeCallback(uType, uFmt: UINT; hConv, hsz1, hsz2, hData: THandle;
+   dwData1, dwData2: PtrUInt): THandle; stdcall;
+begin
+   Result := 0;
+end;
+
+type
+   TPathfinderThread = class(TThread)
+   private
+      function RealPathfinderIsRunning: boolean;
+   protected
+      procedure Execute; override;
+   end;
+
+var
+   GThread: TPathfinderThread = nil;
+
+function TPathfinderThread.RealPathfinderIsRunning: boolean;
+var
+   checkInst: DWORD;
+   hszSvc, hszTop, hTest: THandle;
+   tStart: QWord;
+begin
+   Result := False;
+   checkInst := 0;
+   if DdeInitializeA(checkInst, @ProbeCallback, APPCMD_CLIENTONLY, 0) <> DMLERR_NO_ERROR then
+      begin
+      Exit;
+      end;
+   hszSvc := DdeCreateStringHandleA(checkInst, PAnsiChar(PathfinderService), CP_WINANSI_);
+   hszTop := DdeCreateStringHandleA(checkInst, 'DDEServer', CP_WINANSI_);
+   if (hszSvc <> 0) and (hszTop <> 0) then
+      begin
+      (* TIMED, so a slow desktop still names itself in the log. *)
+      tStart := GetTickCount64;
+      hTest  := DdeConnect(checkInst, hszSvc, hszTop, nil);
+      logger.debug('[uDXLabPathfinder] Pathfinder probe DdeConnect took %d ms',
+                   [Integer(GetTickCount64 - tStart)]);
+      if hTest <> 0 then
+         begin
+         Result := True;
+         DdeDisconnect(hTest);
+         end;
+      end;
+   if hszSvc <> 0 then
+      begin
+      DdeFreeStringHandle(checkInst, hszSvc);
+      end;
+   if hszTop <> 0 then
+      begin
+      DdeFreeStringHandle(checkInst, hszTop);
+      end;
+   DdeUninitialize(checkInst);
+end;
+
+procedure TPathfinderThread.Execute;
+var
+   msg: Windows.MSG;   (* VC and LCLType have a TMsg of their own *)
+   inst: DWORD;
+   hszSvc: THandle;
+begin
+   (* MAKES THIS THREAD'S MESSAGE QUEUE, so StopDXLabPathfinder's WM_QUIT has
+     somewhere to go. A stop before this line is seen by Terminated. *)
+   PeekMessage(msg, 0, WM_USER, WM_USER, PM_NOREMOVE);
+
+   if RealPathfinderIsRunning then
+      begin
+      logger.debug('[uDXLabPathfinder] Real PathFinder already running - not registering');
+      Exit;
+      end;
+   if Terminated then
+      begin
+      Exit;
+      end;
+
+   inst := 0;
+   if DdeInitializeA(inst, @DdeCallback, APPCLASS_STANDARD, 0) <> DMLERR_NO_ERROR then
+      begin
+      logger.debug('[uDXLabPathfinder] DdeInitializeA failed');
+      Exit;
+      end;
+   try
+      hszSvc := DdeCreateStringHandleA(inst, PAnsiChar(PathfinderService), CP_WINANSI_);
+      if hszSvc = 0 then
+         begin
+         logger.debug('[uDXLabPathfinder] DdeCreateStringHandleA for Pathfinder failed');
+         Exit;
+         end;
+      try
+         if DdeNameService(inst, hszSvc, 0, DNS_REGISTER) = 0 then
+            begin
+            logger.debug('[uDXLabPathfinder] DdeNameService registration failed');
+            Exit;
+            end;
+         logger.debug('[uDXLabPathfinder] Registered as Pathfinder DDE server OK');
+         if not Terminated then
+            begin
+            InformSpotCollector(inst);
+            end;
+         (* Terminated is asked before each wait: DDEML pumps messages of its own
+           during the handshake and may have taken a WM_QUIT with them. *)
+         while (not Terminated) and (Integer(GetMessage(msg, 0, 0, 0)) > 0) do
+            begin
+            TranslateMessage(msg);
+            DispatchMessage(msg);
+            end;
+         DdeNameService(inst, hszSvc, 0, DNS_UNREGISTER);
+      finally
+         DdeFreeStringHandle(inst, hszSvc);
+      end;
+   finally
+      DdeUninitialize(inst);
+   end;
+   logger.debug('[uDXLabPathfinder] Stopped');
 end;
 
 // ---------------------------------------------------------------------------
@@ -323,113 +496,43 @@ end;
 // ---------------------------------------------------------------------------
 
 function StartDXLabPathfinder: boolean;
-var
-  checkInst      : DWORD;
-  hszSvc, hszTop : THandle;
-  hTest          : THandle;
-  tStart         : QWord;
 begin
-  Result := false;
-  logger.debug('[uDXLabPathfinder] StartDXLabPathfinder called');
-
-  if GRunning then
-     begin
-     logger.debug('[uDXLabPathfinder] Already running, returning true');
-     Result := true;
-     Exit;
-     end;
-
-  // Check if the real PathFinder is already running — if so, do nothing
-  checkInst := 0;
-  if DdeInitializeA(checkInst, nil, APPCMD_CLIENTONLY, 0) = DMLERR_NO_ERROR then
-     begin
-     hszSvc := DdeCreateStringHandleA(checkInst, 'Pathfinder', CP_WINANSI_);
-     hszTop := DdeCreateStringHandleA(checkInst, 'DDEServer',  CP_WINANSI_);
-     hTest  := 0;
-     if (hszSvc <> 0) and (hszTop <> 0) then
-        begin
-        (* TIMED (issue 252): DdeConnect broadcasts to every top-level
-          window and waits for each, so one hung window stalls the main
-          thread. The log line makes a slow start name its cause. *)
-        tStart := GetTickCount64;
-        hTest  := DdeConnect(checkInst, hszSvc, hszTop, nil);
-        logger.debug('[uDXLabPathfinder] Pathfinder probe DdeConnect took %d ms',
-                     [Integer(GetTickCount64 - tStart)]);
-        end;
-     if hszSvc <> 0 then
-        begin
-        DdeFreeStringHandle(checkInst, hszSvc);
-        end;
-     if hszTop <> 0 then
-        begin
-        DdeFreeStringHandle(checkInst, hszTop);
-        end;
-     if hTest <> 0 then
-        begin
-        DdeDisconnect(hTest);
-        DdeUninitialize(checkInst);
-        logger.debug('[uDXLabPathfinder] Real PathFinder already running - not registering');
-        Exit;
-        end;
-     DdeUninitialize(checkInst);
-     end;
-
-  // Register TR4W as the "Pathfinder" DDE server
-  logger.debug('[uDXLabPathfinder] Calling DdeInitializeA as server');
-  if DdeInitializeA(GInstId, @DdeCallback, APPCLASS_STANDARD, 0) <> DMLERR_NO_ERROR then
-     begin
-     logger.debug('[uDXLabPathfinder] DdeInitializeA failed');
-     Exit;
-     end;
-
-  GHszSvc := DdeCreateStringHandleA(GInstId, 'Pathfinder', CP_WINANSI_);
-  if GHszSvc = 0 then
-     begin
-     logger.debug('[uDXLabPathfinder] DdeCreateStringHandleA for Pathfinder failed');
-     DdeUninitialize(GInstId);
-     GInstId := 0;
-     Exit;
-     end;
-
-  if DdeNameService(GInstId, GHszSvc, 0, DNS_REGISTER) = 0 then
-     begin
-     logger.debug('[uDXLabPathfinder] DdeNameService registration failed');
-     DdeFreeStringHandle(GInstId, GHszSvc);
-     GHszSvc := 0;
-     DdeUninitialize(GInstId);
-     GInstId := 0;
-     Exit;
-     end;
-
-  GRunning := true;
-  Result   := true;
-  logger.debug('[uDXLabPathfinder] Registered as Pathfinder DDE server OK');
-
-  InformSpotCollector;
+   logger.debug('[uDXLabPathfinder] StartDXLabPathfinder called');
+   if GThread = nil then
+      begin
+      GThread := TPathfinderThread.Create(False);
+      end;
+   Result := True;
 end;
 
+(* MAIN THREAD, at exit. A thread inside DdeConnect is waiting for another
+  program and cannot be hurried, so it is given a moment and then left for the
+  end of the process to take: closing TR4W must not wait on it either. *)
 procedure StopDXLabPathfinder;
+const
+   STOP_WAIT_MS = 500;
 begin
-  logger.debug('[uDXLabPathfinder] StopDXLabPathfinder called');
-  if not GRunning then Exit;
-  if GHszSvc <> 0 then
-     begin
-     DdeNameService(GInstId, GHszSvc, 0, DNS_UNREGISTER);
-     DdeFreeStringHandle(GInstId, GHszSvc);
-     GHszSvc := 0;
-     end;
-  if GInstId <> 0 then
-     begin
-     DdeUninitialize(GInstId);
-     GInstId := 0;
-     end;
-  GRunning := false;
-  logger.debug('[uDXLabPathfinder] Stopped');
+   logger.debug('[uDXLabPathfinder] StopDXLabPathfinder called');
+   if GThread = nil then
+      begin
+      Exit;
+      end;
+   GThread.Terminate;
+   PostThreadMessage(GThread.ThreadID, WM_QUIT, 0, 0);
+   if WaitForSingleObject(GThread.Handle, STOP_WAIT_MS) = WAIT_OBJECT_0 then
+      begin
+      GThread.Free;
+      end
+   else
+      begin
+      logger.info('[uDXLabPathfinder] the DDE thread is still waiting for another program; left to end with TR4W');
+      end;
+   GThread := nil;
 end;
 
 function IsDXLabPathfinderRunning: boolean;
 begin
-  Result := GRunning;
+   Result := GThread <> nil;
 end;
 {$ENDIF}
 

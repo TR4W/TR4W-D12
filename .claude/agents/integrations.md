@@ -1102,3 +1102,18 @@ REFUSES to run without it, so it cannot reach the real service. Run recipe: `doc
 "Probe". First run, against the local mock, 30 checks, all passed (two-fer, `@location` dropped and
 state CA, my side, 8 parks -> 7 plus the notice, a one-field PATCH, a DELETE, and the readback). The
 mock is someone else's project: never edit it. A defect the probe finds is reported, not fixed.
+
+## DXLab SpotCollector: `uDXLabPathfinder` (issue 252, 2026-12-23)
+
+- **All of the DDE is one thread's** (`TPathfinderThread`): the probe for a real
+  Pathfinder, the registration, the SpotCollector handshake and the message
+  loop. `DdeConnect` asks every top-level window on the desktop and waits for
+  each; on the main thread one hung program held the start for 20.9 s. DDEML ties
+  an instance to its thread, so do not split the pieces over two threads.
+- The thread touches no window: a call goes to the main thread by
+  `Application.QueueAsyncCall`. Exit gives the thread 500 ms and then leaves it.
+- **Every `DdeInitializeA` needs a callback, a client-only one too.** DDEML calls
+  it when a service comes or goes; nil is an access violation, sometimes much
+  later and in unrelated code.
+- `uTestDXLabPathfinder` has a stuck window and a stand-in SpotCollector, under
+  service names of its own. The real SpotCollector is a bench item.
