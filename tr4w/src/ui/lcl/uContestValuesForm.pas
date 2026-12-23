@@ -158,6 +158,7 @@ type
       procedure MakeParkButtons;
       function MakeParkButton(aGridRow: integer): TButton;
       procedure PlaceParkButtons;
+      procedure PlaceParkButtonsAgain(Data: PtrInt);
       procedure ParkButtonClick(Sender: TObject);
       function CorrectRowOf(aGridRow: integer): TContestValueRow;
       function SendsText(aGridRow: integer): string;
@@ -310,6 +311,7 @@ procedure TfrmContestValues.FormDestroy(Sender: TObject);
 var
    i: integer;
 begin
+   Application.RemoveAsyncCalls(Self);
    FreeAndNil(FNoCheckBox);
    if FRows <> nil then
       begin
@@ -571,6 +573,15 @@ begin
 end;
 
 procedure TfrmContestValues.FormShow(Sender: TObject);
+begin
+   PlaceParkButtons;
+   (* AND ONCE THE WINDOW IS UP. gtk2 lays the grid out after this event, and
+     until then does not count the grid's border: the buttons stood two pixels
+     high and to the left of their cells until something moved. *)
+   Application.QueueAsyncCall(PlaceParkButtonsAgain, 0);
+end;
+
+procedure TfrmContestValues.PlaceParkButtonsAgain(Data: PtrInt);
 begin
    PlaceParkButtons;
 end;
