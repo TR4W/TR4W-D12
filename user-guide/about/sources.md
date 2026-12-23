@@ -7,9 +7,10 @@
 | Original reference baseline | `24f06a30081b607dbca5020fe583d97944be97d8`, version 5.0.22 |
 | Earlier operator review | 5.0.26 through 3753d2ba; September 29, 2026 |
 | Earlier operator review | 5.0.37 plus source through `48806af1`, November 8, 2026 |
-| Current guide and regenerated reference | `v5.1.0`, commit `4a0707be141d12c48327358c23deeddd2f0af0b7`, November 22, 2026 |
+| November 22 guide review and language reference | `v5.1.0`, commit `4a0707be141d12c48327358c23deeddd2f0af0b7` |
+| Command, radio and contest references | Regenerated from the development tree on December 19 and refreshed from the current checkout on December 23, 2026; each generated page names its source revision |
 | Getting started and installation downloads | Published `v5.1.13` assets and release notes, December 6, 2026; operating example from `docs/TR4W-for-CWOPS.md` |
-| Operating pages added December 18 | `RELEASE_NOTES.md` for 5.1.14 to 5.1.22 (source through `9912b0be3`). Screenshots are from a development build reporting 5.1.19; still to do: a published 5.1.22 build, real fldigi with received Digital text, and the Convert now offer. |
+| Operating pages added December 18 | `RELEASE_NOTES.md` for 5.1.14 to 5.1.22 (source through `9912b0be3`). Screenshots are from a development build reporting 5.1.19; still to do: a published-release check, received Digital text capture, and the Convert now offer. A separate [real fldigi observation](https://github.com/TR4W/TR4W-D12/issues/463) covered Escape and an earlier Ctrl+= failure, fixed for 5.1.26; it did not cover the complete workflow. |
 | TR4W wiki | `d512ef6d6adfa8c187b6c9c7992af0cc9d60d791`, fetched September 24, 2026 |
 | Public website | [tr4w.net](https://tr4w.net/), consulted September 24, 2026; describes 4.x |
 | Local documentation | Files in the development snapshot above; includes historical manuals and design proposals |
@@ -34,10 +35,10 @@ The command generator verifies accepted names against the settings model test, r
 | Connect a radio | `uRadioEditForm.lfm`, TCP/IP wiki guide | Menu route and hardware tests per transport |
 | WSJT-X | Wiki `WSJT-X-Integration.md`; `TWsjtxSettings` and aliases in `uSettingsModel.pas` | Actual UDP/log/highlight behavior |
 | Earlier manuals | Wiki Home and `docs/MANUAL_UPDATE_SUMMARY.md` | Topic-by-topic reconciliation |
-| POTA | `uPOTAParks.pas`, `MainUnit.pas`, `trdos/logstuff.pas`, `trdos/postunit.pas`; wiki POTA page | Park entry, repeat action, multiple parks, and ADIF in a running build |
+| POTA | `uPOTAParks.pas`, `MainUnit.pas`, `trdos/logstuff.pas`, `uContestPOTA.pas`, `uADIF.pas`; wiki POTA page; POTA's activator, hunter and submission guides; [November 2026 POTA_REF uploader update](https://forums.ham2k.com/t/my-sig-info-my-pota-ref/1922) | Current-build activator/hunter screenshots; live pota.app upload, multi-park submission and mic passing remain operator checks |
 | Keyboard essentials | `uAccelerators.pas`, `uMenu.pas`, `uTR4WStrings.pas`, `MainUnit.pas` | Focus and desktop handling on each platform |
 | Backup | `domain/uLogBackup.pas`, `uLogStore.pas`, `trdos/logstuff.pas`, `trdos/logsubs2.pas`, Preferences form | Destination selection, periodic trigger, and restore rehearsal |
-| Export | `uMenu.pas`, `MainUnit.pas`, `trdos/postunit.pas`, `uADIF.pas` | Export dialogs, output comparison, and receiver acceptance |
+| Export | `uMenu.pas`, `MainUnit.pas`, `trdos/postunit.pas`, `uADIF.pas`; Windows ADIF/Cabrillo GUI runs in `docs/GUI_BENCH_RESULTS.md` | Other contest exports and receiving-service acceptance; no sponsor upload in the GUI runs |
 | About TR4W | Project positioning supplied for this experiment; repository history context | Release-specific platform availability before strengthening native-support claims |
 | Command reference | `tr4w/docs/SETTINGS_INVENTORY.md`, `uSettingsModel.pas`, frozen vocabulary in `uTestSettingsModel.pas`, `uCFG.pas`, English help, v4.01 contents | Inherited descriptions, unextracted values, specialized command routes |
 | Radio support | Initialization registrations in `tr4w/src/radioFactory/`; `uRadioRegistry.pas` | Runtime linking, backend availability, per-model hardware verification |
@@ -73,6 +74,6 @@ The earlier HamScore status-window resync limitation has been fixed in the revie
 - The wiki's INI-oriented setup needs reconciliation with the current settings store.
 - The local keyboard inventory dates from April 2026. The selected keyboard page now uses the current accelerator table; a full context-sensitive key audit remains open.
 - Proposal files such as `NETWORK_LOG_AUTO_SYNC.md` describe intended changes, not proof of implemented behavior.
-- Backup and export now have source-checked procedures. Hands-on migration, backup, recovery, and export checks remain open.
+- Backup and export have source-checked procedures. Windows GUI runs exercised ADIF and Cabrillo exports from disposable logs (see `docs/GUI_BENCH_RESULTS.md`, "CW Open exports and remaining multipliers"). Representative 4.x migration, backup and recovery rehearsals, other contest exports, and receiving-service acceptance remain open.
 - Language review policy changed after the translator guide: this testing build includes fuzzy UI text unless built with `-ReviewedOnly`.
 - Current path code places native Unix contest files in `~/tr4w`; the older Linux installation paragraph locating them beside the binary is stale.

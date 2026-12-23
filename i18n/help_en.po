@@ -432,8 +432,8 @@ msgstr "TRUE sends cut numbers in a digital message, using the same SHORT 0, SHO
 
 #. Config command: DIGITAL ENGINE   (default: MMTTY)
 msgctxt "TC_HELP_DIGITAL_ENGINE"
-msgid "The program a digital message is sent through: MMTTY or FLDIGI. Default MMTTY. The FLDIGI choice is not built yet; until it is, messages still go to MMTTY and the log says so once."
-msgstr "The program a digital message is sent through: MMTTY or FLDIGI. Default MMTTY. The FLDIGI choice is not built yet; until it is, messages still go to MMTTY and the log says so once."
+msgid "Choose where TR4W sends Digital messages: MMTTY or FLDIGI. Default MMTTY. Choose FLDIGI to send through fldigi; set DIGITAL FLDIGI HOST and DIGITAL FLDIGI PORT to match its XML-RPC server."
+msgstr "Choose where TR4W sends Digital messages: MMTTY or FLDIGI. Default MMTTY. Choose FLDIGI to send through fldigi; set DIGITAL FLDIGI HOST and DIGITAL FLDIGI PORT to match its XML-RPC server."
 
 #. Config command: DIGITAL FLDIGI HOST   (default: 127.0.0.1)
 msgctxt "TC_HELP_DIGITAL_FLDIGI_HOST"
@@ -552,8 +552,8 @@ msgstr "This parameter tells TR4W what kind of exchange data to expect. It is no
 
 #. Config command: EXTERNAl LOGGER   (default: None)
 msgctxt "TC_HELP_EXTERNAL_LOGGER"
-msgid "The external logger type (currently DXKeeper, ACLog and HRD but ACLog andHRD are not yet implemented)"
-msgstr "The external logger type (currently DXKeeper, ACLog and HRD but ACLog andHRD are not yet implemented)"
+msgid "This legacy setting selects one external logger type. DXKeeper and ACLog have delivery providers; HRD remains listed but has no delivery provider. For named or multiple destinations, use Add on the External Logger page in Preferences."
+msgstr "This legacy setting selects one external logger type. DXKeeper and ACLog have delivery providers; HRD remains listed but has no delivery provider. For named or multiple destinations, use Add on the External Logger page in Preferences."
 
 #. Config command: EXTERNAl LOGGER ADDRESS   (default: 127.0.0.1)
 msgctxt "TC_HELP_EXTERNAL_LOGGER_ADDRESS"
@@ -2627,8 +2627,8 @@ msgstr "The most lines the DX cluster window keeps, from 1000 to 100000. When th
 
 #. Config command: TUNE WITH DITS   (default: FALSE)
 msgctxt "TC_HELP_TUNE_WITH_DITS"
-msgid "If this parameter is TRUE, TR4W sends a string of dits at 75 WPM when you press Ctrl-Left-Shift, instead of a solid carrier. (Not yet implemented.)"
-msgstr "If this parameter is TRUE, TR4W sends a string of dits at 75 WPM when you press Ctrl-Left-Shift, instead of a solid carrier. (Not yet implemented.)"
+msgid "This retained setting currently has no effect. TR4W does not send a 75 WPM dit string when TUNE WITH DITS is enabled."
+msgstr "This retained setting currently has no effect. TR4W does not send a 75 WPM dit string when TUNE WITH DITS is enabled."
 
 #. Config command: USE CALL HISTORY FILE   (default: FALSE)
 msgctxt "TC_HELP_USE_CALL_HISTORY_FILE"

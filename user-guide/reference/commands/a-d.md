@@ -1974,7 +1974,7 @@ Order band-map spots by beam heading. Centering on the radio is unavailable whil
 | Other accepted names | None listed |
 
 !!! quote "English settings help"
-    The program a digital message is sent through: MMTTY or FLDIGI. Default MMTTY. The FLDIGI choice is not built yet; until it is, messages still go to MMTTY and the log says so once.
+    Choose where TR4W sends Digital messages: MMTTY or FLDIGI. Default MMTTY. Choose FLDIGI to send through fldigi; set DIGITAL FLDIGI HOST and DIGITAL FLDIGI PORT to match its XML-RPC server.
 
 ??? info "Evidence and historical context"
     Model path: `Settings.Digital.SelectedEngine`. Source type: `string`.

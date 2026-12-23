@@ -25,6 +25,7 @@ Learn a small set of commands in a practice contest before adding more. These bi
 | **Alt+K** | In CW mode, turn CW sending off or on. In Phone, Digital and FM modes, turn the voice keyer (DVK) off or on instead. The menu item reads **Toggle CW** or **Toggle Voice Keyer** to match the current mode. |
 | **Ctrl+U** | View packet spots. |
 | **Ctrl+Y** | Refresh band map. |
+| **Ctrl+O** | Switch back to the previous operator; if there is none yet, open operator sign-in. |
 | **Ctrl+T** | Repeat the saved POTA park exchange for another callsign. |
 | **Ctrl+Enter** | Log QSO without CW. |
 

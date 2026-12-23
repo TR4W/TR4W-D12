@@ -1,6 +1,6 @@
 # Connect fldigi for PSK31 and other keyboard modes
 
-TR4W can send your function-key messages through fldigi, so you can work PSK31 and the other keyboard modes from the logging window. **This first version has not yet been tried against a real fldigi, so treat it as a preview and report what you see.**
+TR4W can send your function-key messages through fldigi, so you can work PSK31 and other keyboard modes from the logging window. A real fldigi session confirmed that **Esc** stopped transmission; it was not a complete on-air or end-to-end qualification. That session also exposed a resend problem that was fixed for the published 5.1.26 release. See [issue 463](https://github.com/TR4W/TR4W-D12/issues/463) and the 5.1.24 Digital-mode entry in `RELEASE_NOTES.md`.
 
 FT8 and FT4 are different: WSJT-X runs those modes, and TR4W accepts its logged contacts. See [Connect WSJT-X](wsjtx.md).
 
@@ -23,6 +23,8 @@ FT8 and FT4 are different: WSJT-X runs those modes, and TR4W accepts its logged 
 1. Press **Alt+P** with the mode set to digital. The editor opens the DIGITAL bank. The first time a log is opened, TR4W copies your CW messages into it so you have a starting set; after that the two banks are independent.
 2. Send with the F-keys as you do for CW. TR4W ends each message so fldigi returns to receive by itself.
 3. Press **Esc** to stop at once. fldigi stops transmitting and drops anything waiting.
+
+In 5.1.26 and later, press **Ctrl+=** to resend the last Digital message, as in CW. The earlier fldigi test found that this shortcut failed; [issue 463](https://github.com/TR4W/TR4W-D12/issues/463) is closed, and the current key handler accepts Digital mode.
 
 In digital modes the speed setting does not apply. Two options are on the same page: **Send cut numbers in digital modes** (off by default) and **Leading zero character in digital modes** (`0` by default).
 

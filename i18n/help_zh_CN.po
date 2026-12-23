@@ -553,8 +553,8 @@ msgstr "这个参数告诉TR4W期望什么样的交换数据. 通常由 CONTEST 
 #. Config command: EXTERNAl LOGGER   (default: None)
 #, fuzzy
 msgctxt "TC_HELP_EXTERNAL_LOGGER"
-msgid "The external logger type (currently DXKeeper, ACLog and HRD but ACLog andHRD are not yet implemented)"
-msgstr "外部日志类型(目前DXkeeper、ACLog和HRD尚未执行)"
+msgid "This legacy setting selects one external logger type. DXKeeper and ACLog have delivery providers; HRD remains listed but has no delivery provider. For named or multiple destinations, use Add on the External Logger page in Preferences."
+msgstr ""
 
 #. Config command: EXTERNAl LOGGER ADDRESS   (default: 127.0.0.1)
 #, fuzzy
@@ -2925,9 +2925,12 @@ msgctxt "TC_HELP_TELNET_DEBUG"
 msgid "Writes every line sent to and received from the DX cluster to tr4w.log. The lines are written at the INFO level, so they appear only when the log level is INFO, DEBUG or TRACE. Applies when you save."
 msgstr "将DX集群发送和收到的每行写入tr4w.log. 该行被写入INFO级别,因此仅在日志级别为INFO,DEBUG或TRACE时才会出现. 保存时适用."
 
+# 2026-12-23: the English was reworded; this translates the previous English, shown on the #| line
 #. Config command: TUNE WITH DITS   (default: FALSE)
+#, fuzzy
+#| msgid "If this parameter is TRUE, TR4W sends a string of dits at 75 WPM when you press Ctrl-Left-Shift, instead of a solid carrier. (Not yet implemented.)"
 msgctxt "TC_HELP_TUNE_WITH_DITS"
-msgid "If this parameter is TRUE, TR4W sends a string of dits at 75 WPM when you press Ctrl-Left-Shift, instead of a solid carrier. (Not yet implemented.)"
+msgid "This retained setting currently has no effect. TR4W does not send a 75 WPM dit string when TUNE WITH DITS is enabled."
 msgstr "如果此参数是 TRUE,TR4W在75WPM时发送一串dits,当你按下Ctrl-Left-Shift,而不是一个固态的载体. (尚未执行。 )"
 
 #. Config command: UDP DESTINATION PORT
@@ -3001,8 +3004,9 @@ msgid "TRUE sends cut numbers in a digital message, using the same SHORT 0, SHOR
 msgstr ""
 
 #. Config command: DIGITAL ENGINE   (default: MMTTY)
+#, fuzzy
 msgctxt "TC_HELP_DIGITAL_ENGINE"
-msgid "The program a digital message is sent through: MMTTY or FLDIGI. Default MMTTY. The FLDIGI choice is not built yet; until it is, messages still go to MMTTY and the log says so once."
+msgid "Choose where TR4W sends Digital messages: MMTTY or FLDIGI. Default MMTTY. Choose FLDIGI to send through fldigi; set DIGITAL FLDIGI HOST and DIGITAL FLDIGI PORT to match its XML-RPC server."
 msgstr ""
 
 #. Config command: DIGITAL FLDIGI HOST   (default: 127.0.0.1)
