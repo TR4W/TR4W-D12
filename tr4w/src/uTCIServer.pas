@@ -337,6 +337,16 @@ function TrxToRadio(Trx: integer): RadioPtr;
 function RadioToTrx(rig: RadioPtr): integer;
 function ConfiguredRadioCount: integer;
 
+type
+   (* How a radio is put in receive, or in transmit: tPTTVIACATForRadio. *)
+   TRadioPTTCommand = function(aRadio: RadioPtr; PTTOn: boolean): boolean;
+
+(* BOTH RADIOS IN RECEIVE, ALWAYS BOTH (issue 548): radio 2 is told whatever
+  radio 1 answered, and also when the command to radio 1 raised. True when
+  either took it. The watchdog asked "not radio 1 and not radio 2" in one
+  condition, so a radio 1 that took the command left radio 2 transmitting. *)
+function UnkeyBothRadios(aCommand: TRadioPTTCommand): boolean;
+
 implementation
 
 uses
@@ -1159,17 +1169,9 @@ begin
       //
       // Safe because the transport is the thread-safe part: SendToRadio takes
       // SocketLock, and uWSJTX already calls tPTTVIACAT from its Indy thread.
-      try
-         // Both radios: the dropped client may have been holding either, and
-         // this path exists to fail closed.
-         tPTTVIACATForRadio(@Radio1, False);
-         tPTTVIACATForRadio(@Radio2, False);
-      except
-         on E: Exception do
-            begin
-            logger.Error('[TCI-SRV] unkey on disconnect failed: %s', [E.Message]);
-            end;
-      end;
+      // Both radios: the dropped client may have been holding either, and
+      // this path exists to fail closed.
+      UnkeyBothRadios(tPTTVIACATForRadio);
       end;
 end;
 
@@ -1831,6 +1833,30 @@ begin
    PostTCIApply(TTCIApplyPTT.Create(Self, rig, Trx, KeyDown, Session));
 end;
 
+function UnkeyOneRadio(aCommand: TRadioPTTCommand; aRadio: RadioPtr;
+                       const aName: string): boolean;
+begin
+   Result := False;
+   try
+      Result := aCommand(aRadio, False);
+   except
+      on E: Exception do
+         begin
+         logger.Error('[TCI-SRV] unkey of %s failed: %s', [aName, E.Message]);
+         end;
+   end;
+end;
+
+function UnkeyBothRadios(aCommand: TRadioPTTCommand): boolean;
+var
+   first:  boolean;
+   second: boolean;
+begin
+   first  := UnkeyOneRadio(aCommand, @Radio1, 'radio 1');
+   second := UnkeyOneRadio(aCommand, @Radio2, 'radio 2');
+   Result := first or second;
+end;
+
 { ------------------------------------------------------------ broadcast -- }
 
 procedure TTCIServer.CheckTransmitTimeout;
@@ -1896,22 +1922,14 @@ begin
    // it.  This is safe because the transport is the thread-safe part --
    // SendToRadio takes SocketLock, and uWSJTX already calls tPTTVIACAT from
    // its Indy connection thread.
-   try
-      // Both radios, for the same reason as the disconnect path: a
-      // watchdog that unkeys only the active radio is not a watchdog.
-      if (not tPTTVIACATForRadio(@Radio1, False)) and
-         (not tPTTVIACATForRadio(@Radio2, False)) then
-         begin
-         logger.Error('[TCI-SRV] WATCHDOG: the unkey was REFUSED -- ' +
-                      'check "PTT VIA COMMANDS", NO POLL DURING PTT and whether ' +
-                      'the radio is in CW (no CAT PTT there)');
-         end;
-   except
-      on E: Exception do
-         begin
-         logger.Error('[TCI-SRV] WATCHDOG: unkey failed: %s', [E.Message]);
-         end;
-   end;
+   // Both radios, for the same reason as the disconnect path: a
+   // watchdog that unkeys only the active radio is not a watchdog.
+   if not UnkeyBothRadios(tPTTVIACATForRadio) then
+      begin
+      logger.Error('[TCI-SRV] WATCHDOG: the unkey was REFUSED -- ' +
+                   'check "PTT VIA COMMANDS", NO POLL DURING PTT and whether ' +
+                   'the radio is in CW (no CAT PTT there)');
+      end;
 
    // Tell every client, including the one that was holding it: its next
    // trx:<n>,false would otherwise be refused as unowned and it would never
