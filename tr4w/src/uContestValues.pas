@@ -118,6 +118,12 @@ procedure StationFactChoices(aFact: TStationFact; aList: TStrings);
 function ContestValueProblem(aContest: TContestBase; aFact: TStationFact;
                              const aText: string): string;
 
+(* DOES THIS CONTEST ASK AN OPERATOR FOR A LIST OF PARKS, and for the state they
+  are in? The two steps as the contest words them for New Contest (nitParkList,
+  nitParkState), so the park picker of this window reads the same (issue 524).
+  aState.InputType is nitAny for a contest that asks for no state. *)
+function ParkPromptsOf(aContest: TContestBase; out aParks, aState: TNewContestPrompt): boolean;
+
 (* A TYPED VALUE AS THE CONTEST STATES IT: trimmed, and a park list in the form
   New Contest stores ('us-1234, US-0100' is 'US-1234,US-0100'), so a contact
   and its ADIF read the same whichever window the parks came from. *)
@@ -409,6 +415,38 @@ begin
       begin
       Result := aContest.StationFactProblem(aFact, text);
       end;
+end;
+
+function ParkPromptsOf(aContest: TContestBase; out aParks, aState: TNewContestPrompt): boolean;
+var
+   prompts: TNewContestPrompts;
+   i: integer;
+begin
+   Result := False;
+   aParks := Default(TNewContestPrompt);
+   aState := Default(TNewContestPrompt);
+   if aContest = nil then
+      begin
+      Exit;
+      end;
+   prompts := TNewContestPrompts.Create;
+   try
+      aContest.DescribeNewContestPrompts(prompts);
+      for i := 0 to prompts.InsideCount - 1 do
+         begin
+         if prompts.Inside(i).InputType = nitParkList then
+            begin
+            aParks := prompts.Inside(i);
+            Result := True;
+            end
+         else if prompts.Inside(i).InputType = nitParkState then
+            begin
+            aState := prompts.Inside(i);
+            end;
+         end;
+   finally
+      prompts.Free;
+   end;
 end;
 
 function ContestValueToState(aFact: TStationFact; const aText: string): string;

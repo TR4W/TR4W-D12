@@ -1129,7 +1129,11 @@ uTestContestFileKind       in 'uTestContestFileKind.pas',
    uTestParksWorked     in 'uTestParksWorked.pas',
    uPOTAActivation      in '..\..\src\uPOTAActivation.pas',
    uPOTAListOffer       in '..\..\src\uPOTAListOffer.pas',
+   uParkStateRow        in '..\..\src\uParkStateRow.pas',
+   uAlertNote           in '..\..\src\ui\lcl\uAlertNote.pas',
    uParkListFrame       in '..\..\src\ui\lcl\uParkListFrame.pas' {fraParkList: TFrame},
+   uParkPickerForm      in '..\..\src\ui\lcl\uParkPickerForm.pas' {frmParkPicker},
+   uTestParkPicker      in 'uTestParkPicker.pas',
    uTestPOTAParkChoice  in 'uTestPOTAParkChoice.pas',
    uTestParkListFrame   in 'uTestParkListFrame.pas',
    uTestSettingsBinding in 'uTestSettingsBinding.pas',
@@ -1532,6 +1536,7 @@ begin
    RegisterSuite(TLogGridWrapTests.Create('LogGridWrap'));
    RegisterSuite(TPOTAParkChoiceTests.Create('POTAParkChoice'));
    RegisterSuite(TParkListFrameTests.Create('ParkListFrame'));
+   RegisterSuite(TParkPickerTests.Create('ParkPicker'));
    (* Issue 519: the drop-down that can be searched. *)
    RegisterSuite(TSearchBoxTests.Create('SearchBox'));
    RegisterSuite(TMacAppearanceTests.Create('MacAppearance'));

@@ -42,7 +42,7 @@
         <PackageName Value="LCL"/>
       </Item1>
     </RequiredPackages>
-    <Units Count="436">
+    <Units Count="439">
       <Unit0>
         <Filename Value="tr4w.lpr"/>
         <IsPartOfProject Value="True"/>
@@ -1918,6 +1918,21 @@
         <Filename Value="src/ui/lcl/uParkHint.pas"/>
         <IsPartOfProject Value="True"/>
       </Unit435>
+      <Unit436>
+        <Filename Value="src/uParkStateRow.pas"/>
+        <IsPartOfProject Value="True"/>
+      </Unit436>
+      <Unit437>
+        <Filename Value="src/ui/lcl/uAlertNote.pas"/>
+        <IsPartOfProject Value="True"/>
+      </Unit437>
+      <Unit438>
+        <Filename Value="src/ui/lcl/uParkPickerForm.pas"/>
+        <IsPartOfProject Value="True"/>
+        <ComponentName Value="frmParkPicker"/>
+        <HasResources Value="True"/>
+        <ResourceBaseClass Value="Form"/>
+      </Unit438>
     </Units>
   </ProjectOptions>
   <CompilerOptions>

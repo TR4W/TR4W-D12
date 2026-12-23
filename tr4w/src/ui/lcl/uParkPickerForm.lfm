@@ -1,0 +1,114 @@
+object frmParkPicker: TfrmParkPicker
+  Left = 0
+  Height = 440
+  Top = 0
+  Width = 480
+  BorderIcons = [biSystemMenu]
+  Caption = '(assigned at run time)'
+  ClientHeight = 440
+  ClientWidth = 480
+  Constraints.MinWidth = 400
+  Position = poOwnerFormCenter
+  OnShow = FormShow
+  LCLVersion = '4.8.0.0'
+  object pnlNote: TPanel
+    Left = 12
+    Height = 52
+    Top = 12
+    Width = 456
+    Align = alTop
+    BevelOuter = bvNone
+    BorderSpacing.Left = 12
+    BorderSpacing.Top = 12
+    BorderSpacing.Right = 12
+    BorderStyle = bsSingle
+    ClientHeight = 50
+    ClientWidth = 454
+    Color = clInfoBk
+    ParentBackground = False
+    ParentColor = False
+    TabOrder = 0
+    object lblAlert: TLabel
+      Left = 8
+      Height = 50
+      Top = 0
+      Width = 15
+      Align = alLeft
+      BorderSpacing.Left = 8
+      Layout = tlCenter
+      ParentFont = False
+      Visible = False
+    end
+    object lblNote: TLabel
+      Left = 8
+      Height = 40
+      Top = 5
+      Width = 438
+      Align = alClient
+      Alignment = taCenter
+      AutoSize = False
+      BorderSpacing.Left = 8
+      BorderSpacing.Top = 5
+      BorderSpacing.Right = 8
+      BorderSpacing.Bottom = 5
+      Layout = tlCenter
+      ParentFont = False
+      ShowAccelChar = False
+      WordWrap = True
+    end
+  end
+  object lblNewOnly: TLabel
+    Left = 12
+    Height = 30
+    Top = 358
+    Width = 456
+    Align = alBottom
+    BorderSpacing.Left = 12
+    BorderSpacing.Right = 12
+    Caption = '(assigned at run time)'
+    ShowAccelChar = False
+    WordWrap = True
+  end
+  object pnlButtons: TPanel
+    Left = 0
+    Height = 52
+    Top = 388
+    Width = 480
+    Align = alBottom
+    BevelOuter = bvNone
+    ClientHeight = 52
+    ClientWidth = 480
+    TabOrder = 1
+    object btnOK: TButton
+      AnchorSideRight.Control = btnCancel
+      AnchorSideRight.Side = asrTop
+      Left = 276
+      Height = 28
+      Top = 12
+      Width = 92
+      Anchors = [akTop, akRight]
+      AutoSize = True
+      BorderSpacing.Right = 8
+      Caption = '(assigned at run time)'
+      Constraints.MinHeight = 28
+      Constraints.MinWidth = 92
+      Default = True
+      TabOrder = 0
+      OnClick = btnOKClick
+    end
+    object btnCancel: TButton
+      Left = 376
+      Height = 28
+      Top = 12
+      Width = 92
+      Anchors = [akTop, akRight]
+      AutoSize = True
+      Cancel = True
+      Caption = '(assigned at run time)'
+      Constraints.MinHeight = 28
+      Constraints.MinWidth = 92
+      ModalResult = 2
+      TabOrder = 1
+    end
+  end
+end

@@ -38,6 +38,10 @@ unit uContestValuesForm;
   (ClearContestValue; the log row becomes 'station', ruling Q1). A refused
   value is drawn red by OnPrepareCanvas and named under the grid, no modal.
 
+  THE PARK AND STATE ROWS OF A LOG WHOSE CONTEST ASKS FOR PARKS have a "..."
+  button at the end of that cell (issue 524), which opens "Parks of this log"
+  (uParkPickerForm). It writes to the cells and applies nothing.
+
   OK (NY4I's ruling, 2026-12-02): one confirmation listing every edited
   row, old and new; then NEW CONTACTS -- each fact through
   TR4WSettings.TryOverrideForContest or ClearContestValue, followed by
@@ -64,6 +68,7 @@ uses
    Classes, SysUtils, Forms, Controls, StdCtrls, ExtCtrls, Grids, Graphics,
    uSettingsModel,      (* TStationFact *)
    uStationFactRecord,  (* TLoggedValueKey, TLoggedValueCorrections *)
+   uParkPickerForm,     (* TfrmParkPicker -- the parks and their state *)
    uLogRepository;      (* TLoggedValueTally *)
 
 type
@@ -109,6 +114,7 @@ type
       btnApplyCorrect: TButton;
       btnCloseCorrect: TButton;
       procedure FormDestroy(Sender: TObject);
+      procedure FormShow(Sender: TObject);
       procedure grdValuesSelectEditor(Sender: TObject; aCol, aRow: integer;
                                       var Editor: TWinControl);
       procedure grdValuesPrepareCanvas(Sender: TObject; aCol, aRow: integer;
@@ -119,6 +125,8 @@ type
                                      const aValue: AnsiString);
       procedure grdValuesCheckboxToggled(Sender: TObject; aCol, aRow: integer;
                                          aState: TCheckboxState);
+      procedure grdValuesButtonClick(Sender: TObject; aCol, aRow: integer);
+      procedure grdValuesMoved(Sender: TObject);
       procedure grdCorrectSelectEditor(Sender: TObject; aCol, aRow: integer;
                                        var Editor: TWinControl);
       procedure btnEditCabrilloClick(Sender: TObject);
@@ -131,12 +139,22 @@ type
       FRows: TList;           (* of TContestValueRow, owned; grid row - 1 *)
       FCorrectRows: TList;    (* of TContestValueRow, NOT owned; grdCorrect row - 1 *)
       FCorrected: boolean;
+      (* The "..." of the Park and the State row; nil where the contest asks for
+        no parks. *)
+      btnParkRow: TButton;
+      btnStateRow: TButton;
       (* The close question's Save: OK's own path, which may ask more. *)
       function SaveForClose: boolean;
       procedure AssignCaptions;
       procedure LoadRows;
       procedure ShowStatedLines;
       function RowOf(aGridRow: integer): TContestValueRow;
+      (* The grid row of a station fact, -1 for none. *)
+      function RowOfFact(aFact: TStationFact): integer;
+      procedure MakeParkButtons;
+      function MakeParkButton(aGridRow: integer): TButton;
+      procedure PlaceParkButtons;
+      procedure ParkButtonClick(Sender: TObject);
       function CorrectRowOf(aGridRow: integer): TContestValueRow;
       function SendsText(aGridRow: integer): string;
       function Follows(aGridRow: integer): boolean;
@@ -163,6 +181,13 @@ type
       (* Rows, captions and cells, and the opening step. Public so a test
         can drive the streamed form. *)
       procedure Prepare(aOpening: TContestValuesOpening);
+      (* The "Parks of this log" window, holding what the cells show; the
+        caller frees it. An open cell is ended first, so what it holds counts.
+        TakeParksFrom puts its answer in the cells. *)
+      function NewParkPicker: TfrmParkPicker;
+      procedure TakeParksFrom(aPicker: TfrmParkPicker);
+      property ParkButton: TButton read btnParkRow;
+      property StateButton: TButton read btnStateRow;
       (* Did the correction change logged contacts? *)
       property Corrected: boolean read FCorrected;
    end;
@@ -196,9 +221,9 @@ uses
    uContestRegistry,    (* ContestIdentity *)
    uStationFactChange,  (* ContestValueRows, ContestValueSource, ClearContestValue *)
    uContestValues,      (* the rules *)
-   uPOTAReference,      (* TPOTAParkArray *)
-   uPOTAParkChoice,     (* ParksForDisplay *)
    uPOTAActivation,     (* ParkStateConflict -- the parks against the state (issue 502) *)
+   uParkStateRow,       (* UnlistedParksNotice *)
+   uPOTAListOffer,      (* OfferParkListDownloadOnce *)
    uPOTAParks,          (* RequestPOTAParkList *)
    uLogStore,           (* the statements, the tally, the correction *)
    uEditQSO,            (* AnnounceStationCorrection *)
@@ -440,6 +465,169 @@ begin
    finally
       grdValues.EndUpdate;
    end;
+   MakeParkButtons;
+end;
+
+function TfrmContestValues.RowOfFact(aFact: TStationFact): integer;
+var
+   r: integer;
+   row: TContestValueRow;
+begin
+   Result := -1;
+   for r := grdValues.FixedRows to grdValues.RowCount - 1 do
+      begin
+      row := RowOf(r);
+      if (row <> nil) and (not row.Key.IsOperator) and
+         (row.Key.Fact = aFact) then
+         begin
+         Result := r;
+         Exit;
+         end;
+      end;
+end;
+
+(* ---------------------------------------------- the parks (issue 524) -- *)
+
+(* THE CONTEST SAYS WHETHER IT ASKS FOR PARKS, by New Contest's own prompts. *)
+procedure TfrmContestValues.MakeParkButtons;
+var
+   parks, state: TNewContestPrompt;
+begin
+   if (not ParkPromptsOf(ContestIdentity(Contest), parks, state)) or
+      (RowOfFact(sfPark) < 0) then
+      begin
+      Exit;
+      end;
+   btnParkRow := MakeParkButton(RowOfFact(sfPark));
+   if (state.InputType = nitParkState) and
+      (RowOfFact(sfState) >= 0) then
+      begin
+      btnStateRow := MakeParkButton(RowOfFact(sfState));
+      end;
+end;
+
+(* A REAL BUTTON OVER THE END OF THE CELL, not the grid's own cbsEllipsis: that
+  one is there only while the cell is being edited, and nobody would find it.
+  It stands on the panel, so scrolling the grid does not carry it along. *)
+function TfrmContestValues.MakeParkButton(aGridRow: integer): TButton;
+begin
+   Result := TButton.Create(Self);
+   Result.Visible  := False;
+   Result.Parent   := pnlValues;
+   Result.Caption  := '...';
+   Result.Hint     := UTF8Encode(SParkPickerOpenHint);
+   Result.ShowHint := True;
+   Result.AccessibleName := grdValues.Cells[COL_VALUE, aGridRow];
+   Result.OnClick  := ParkButtonClick;
+   (* Tab goes from the grid to them. *)
+   Result.TabOrder := btnEditCabrillo.TabOrder;
+end;
+
+(* AT THE END OF THEIR CELLS, or hidden while the cell is scrolled out of view.
+  The grid scrolls by whole columns and rows (no goSmoothScroll in the .lfm),
+  because it reports nothing while it scrolls within one. *)
+procedure TfrmContestValues.PlaceParkButtons;
+
+   procedure Place(aButton: TButton; aRow: integer);
+   var
+      cell: TRect;
+      corner: TPoint;
+      size: integer;
+   begin
+      if aButton = nil then
+         begin
+         Exit;
+         end;
+      cell := grdValues.CellRect(COL_SENDS, aRow);
+      if (cell.Right <= cell.Left)             or
+         (cell.Left < 0)                       or
+         (cell.Top < 0)                        or
+         (cell.Right > grdValues.ClientWidth)  or
+         (cell.Bottom > grdValues.ClientHeight) then
+         begin
+         aButton.Visible := False;
+         Exit;
+         end;
+      size   := cell.Bottom - cell.Top;
+      corner := pnlValues.ScreenToClient(
+                   grdValues.ClientToScreen(Point(cell.Right - size - 1, cell.Top)));
+      aButton.SetBounds(corner.X, corner.Y, size, size - 1);
+      aButton.Visible := True;
+      aButton.BringToFront;
+   end;
+
+begin
+   if (btnParkRow = nil) or (not grdValues.HandleAllocated) then
+      begin
+      Exit;
+      end;
+   Place(btnParkRow, RowOfFact(sfPark));
+   Place(btnStateRow, RowOfFact(sfState));
+end;
+
+procedure TfrmContestValues.FormShow(Sender: TObject);
+begin
+   PlaceParkButtons;
+end;
+
+procedure TfrmContestValues.grdValuesMoved(Sender: TObject);
+begin
+   PlaceParkButtons;
+end;
+
+procedure TfrmContestValues.grdValuesButtonClick(Sender: TObject; aCol, aRow: integer);
+begin
+   ParkButtonClick(Sender);
+end;
+
+procedure TfrmContestValues.ParkButtonClick(Sender: TObject);
+var
+   picker: TfrmParkPicker;
+begin
+   OfferParkListDownloadOnce;
+   picker := NewParkPicker;
+   try
+      if picker.ShowModal = mrOk then
+         begin
+         TakeParksFrom(picker);
+         end;
+   finally
+      picker.Free;
+   end;
+end;
+
+function TfrmContestValues.NewParkPicker: TfrmParkPicker;
+begin
+   grdValues.EditorMode := False;
+   Result := TfrmParkPicker.Create(Self);
+   Result.PopupMode   := pmExplicit;
+   Result.PopupParent := Self;
+   Result.Prepare(ContestIdentity(Contest), SendsText(RowOfFact(sfPark)), StateAfterOK);
+end;
+
+(* INTO THE CELLS, AS IF TYPED THERE: nothing is applied before this window's own
+  OK. A state that is the one this log would use anyway changes nothing, so a
+  State row that follows the station goes on following it; another one is this
+  contest's own, and its Follow is cleared (NY4I, 2026-12-23). *)
+procedure TfrmContestValues.TakeParksFrom(aPicker: TfrmParkPicker);
+var
+   parks, state: integer;
+begin
+   parks := RowOfFact(sfPark);
+   state := RowOfFact(sfState);
+   if (state >= 0) and aPicker.StateAsked and
+      (UpperCase(aPicker.State) <> UpperCase(Trim(StateAfterOK))) then
+      begin
+      grdValues.Cells[COL_SENDS, state]  := LclText(aPicker.State);
+      grdValues.Cells[COL_FOLLOW, state] := UNCHECKED;
+      end;
+   (* The same parks written another way are not a change. *)
+   if ContestValueToState(sfPark, SendsText(parks)) <> aPicker.Parks then
+      begin
+      grdValues.Cells[COL_SENDS, parks] := LclText(aPicker.Parks);
+      end;
+   ShowProblemLine(FirstProblem);
+   grdValues.Invalidate;
 end;
 
 procedure TfrmContestValues.ShowStatedLines;
@@ -515,26 +703,21 @@ end;
 function TfrmContestValues.StateAfterOK: string;
 var
    r: integer;
-   row: TContestValueRow;
 begin
    Result := Settings.My.ResolvedState;
-   for r := grdValues.FixedRows to grdValues.RowCount - 1 do
+   r := RowOfFact(sfState);
+   if r < 0 then
       begin
-      row := RowOf(r);
-      if (row <> nil) and (not row.Key.IsOperator) and
-         (row.Key.Fact = sfState) then
-         begin
-         (* A blank follows the station too (RowChanged). *)
-         if Follows(r) or (SendsText(r) = '') then
-            begin
-            Result := Settings.My.StationValue(sfState);
-            end
-         else
-            begin
-            Result := SendsText(r);
-            end;
-         Exit;
-         end;
+      Exit;
+      end;
+   (* A blank follows the station too (RowChanged). *)
+   if Follows(r) or (SendsText(r) = '') then
+      begin
+      Result := Settings.My.StationValue(sfState);
+      end
+   else
+      begin
+      Result := SendsText(r);
       end;
 end;
 
@@ -589,22 +772,12 @@ end;
 function TfrmContestValues.UnlistedParksText: string;
 var
    r: integer;
-   row: TContestValueRow;
-   unlisted: TPOTAParkArray;
 begin
    Result := '';
-   for r := grdValues.FixedRows to grdValues.RowCount - 1 do
+   r := RowOfFact(sfPark);
+   if r >= 0 then
       begin
-      row := RowOf(r);
-      if (row <> nil) and (not row.Key.IsOperator) and (row.Key.Fact = sfPark) then
-         begin
-         unlisted := ParksNotInTheList(SendsText(r));
-         if Length(unlisted) > 0 then
-            begin
-            Result := UnicodeFormat(SParkListNotInList, [ParksForDisplay(unlisted)]);
-            end;
-         Exit;
-         end;
+      Result := UnlistedParksNotice(SendsText(r));
       end;
 end;
 
@@ -684,6 +857,8 @@ procedure TfrmContestValues.grdValuesSelectEditor(Sender: TObject; aCol, aRow: i
 var
    row: TContestValueRow;
    choices: TStringList;
+   button: TButton;
+   i: integer;
 begin
    (* A drop-down where the choices are known: the grid's own pick-list
      editor, refilled for this row. Otherwise the grid's text editor. *)
@@ -696,6 +871,31 @@ begin
       begin
       Exit;
       end;
+
+   (* A row with a "..." is edited short of it: the grid's text editor with a
+     button of its own, as wide, under ours. *)
+   button := nil;
+   if row.Key.Fact = sfPark then
+      begin
+      button := btnParkRow;
+      end
+   else if row.Key.Fact = sfState then
+      begin
+      button := btnStateRow;
+      end;
+   if button <> nil then
+      begin
+      Editor := grdValues.EditorByStyle(cbsEllipsis);
+      for i := 0 to Editor.ControlCount - 1 do
+         begin
+         if Editor.Controls[i] is TButtonCellEditor then
+            begin
+            Editor.Controls[i].Width := button.Width;
+            end;
+         end;
+      Exit;
+      end;
+
    choices := TStringList.Create;
    try
       StationFactChoices(row.Key.Fact, choices);
@@ -791,7 +991,7 @@ begin
      mouse click moves the focus to the button first, which ends the edit, so
      this test does not stop it. *)
    if grdValues.EditorMode and (ActiveControl <> nil) and
-      (ActiveControl.Parent = grdValues) then
+      grdValues.IsParentOf(ActiveControl) then
       begin
       grdValues.EditorMode := False;
       Exit;

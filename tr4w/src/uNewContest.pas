@@ -205,8 +205,8 @@ uses
   uAppStrings,         // SNewContestHostArea* -- issue 217
   uDomFileKeys,        // DOM_EXTENSION -- the county file's name, as set-up builds it
   uPOTAReference,      (* TPOTAParkArray *)
-  uPOTAParkChoice,     (* ParksForDisplay *)
-  uPOTAActivation,     (* ParkStateQuestion -- the state of the parks (issue 400) *)
+  uPOTAActivation,     (* psqNone *)
+  uParkStateRow,       (* the rules of the parks' state row (issues 400, 524) *)
   uPOTAListOffer,      (* OfferParkListDownloadOnce *)
   uNewContestHostArea, // THostAreaPlaces, HostAreaOutsideRefusal -- issue 217
   uNewContestHome,     (* HomeHoldsCall, IAmInVerdict -- issue 167 *)
@@ -294,18 +294,13 @@ var
   (* Where the county file is read from -- see AttachNewContestForm. *)
   NewContestDomDir                      : string = '';
   (* THE STATE ROW OF A PARK ACTIVATION -- issue 400. It follows the parks:
-    shown as a list, as a box, or not at all (ShowParkState). 0 while the
-    contest asks for none.
-      ParkStateAsked   what it was last set up for, so a change that leaves the
-                       question as it was does not clear the answer
-      ParkStatePrompt  the contest's text for typing it
-      ParkStateLabel   the row's label *)
+    shown as a list, as a box, or not at all (uParkStateRow, whose rules the
+    "Parks of this log" window shares). 0 while the contest asks for none.
+      ParkStateLabel   the row's label
+      ParkState        the rules, over that row (ParkStateRules makes it) *)
   ParkStateRow                          : integer = 0;
-  ParkStateAsked                        : string = '';
-  ParkStatePrompt                       : string = '';
   ParkStateLabel                        : string = '';
-  ParkStateQuestionNow                  : TParkStateQuestion = psqNone;
-  ParksShareNoState                     : boolean = False;
+  ParkState                             : TParkStateRow = nil;
   (* THE REGION OF THE CHOSEN CONTEST'S "I AM IN" BOX, as its prompts named
     it (npkIAmIn); '' when it offers none -- issue 167. The box's own caption
     carries the accelerator, so the confirmation names the region. *)
@@ -346,139 +341,92 @@ begin
    IAmInCaption := '';
 end;
 
+type
+   (* THE ROW THE RULES WRITE TO: row ParkStateRow of the form. *)
+   TNewContestStateBox = class(TParkStateBox)
+   public
+      function  Text: string; override;
+      procedure Hide; override;
+      procedure ShowChoices(const aStates: TPOTAParkArray); override;
+      procedure Choose(const aState: string); override;
+      procedure ShowEntry; override;
+      procedure SetText(const aState: string); override;
+   end;
+
+function TNewContestStateBox.Text: string;
+begin
+   Result := frmNewContest.RowText(ParkStateRow);
+end;
+
+procedure TNewContestStateBox.Hide;
+begin
+   frmNewContest.HideRow(ParkStateRow);
+end;
+
+procedure TNewContestStateBox.ShowChoices(const aStates: TPOTAParkArray);
+var
+   choices: TStringList;
+   i: integer;
+begin
+   choices := TStringList.Create;
+   try
+      for i := 0 to High(aStates) do
+         begin
+         choices.Add(UTF8Encode(aStates[i]));
+         end;
+      frmNewContest.ShowRowPick(ParkStateRow, ParkStateLabel, choices, choices);
+   finally
+      choices.Free;
+   end;
+end;
+
+procedure TNewContestStateBox.Choose(const aState: string);
+begin
+   frmNewContest.PickRowValue(ParkStateRow, aState);
+end;
+
+procedure TNewContestStateBox.ShowEntry;
+begin
+   frmNewContest.ShowRowEntry(ParkStateRow, ParkStateLabel);
+end;
+
+procedure TNewContestStateBox.SetText(const aState: string);
+begin
+   frmNewContest.SetRowText(ParkStateRow, aState);
+end;
+
+function ParkStateRules: TParkStateRow;
+begin
+   if ParkState = nil then
+      begin
+      ParkState := TParkStateRow.Create(TNewContestStateBox.Create);
+      end;
+   Result := ParkState;
+end;
+
 (* THE STATE ROW, SET FOR THE PARKS CHOSEN SO FAR -- issue 400. Called when the
   row is asked for and again whenever a park is added or removed, or the park
   list arrives.
 
   THE KEYBOARD STAYS WHERE IT IS: the operator is choosing parks, and may have
-  more to add. A state already given is kept when it is still possible. *)
+  more to add. *)
 procedure ShowParkState;
 var
-   states: TPOTAParkArray;
-   choices: TStringList;
-   parks: string;
-   asked: string;
-   given: string;
-   wasFilledIn: boolean;
    hadKeepFocus: boolean;
-   i: integer;
 begin
    if (ParkStateRow = 0) or
       (frmNewContest.ParkListShown = nil) then
       begin
       Exit;
       end;
-
-   parks := frmNewContest.ParkListShown.ParkList;
-   wasFilledIn := ParkStateQuestionNow = psqKnown;
-   ParkStateQuestionNow := ParkStateQuestion(parks, states, ParksShareNoState);
-   asked := IntToStr(Ord(ParkStateQuestionNow)) + ':';
-   for i := 0 to High(states) do
-      begin
-      asked := asked + states[i] + ',';
-      end;
-   if asked = ParkStateAsked then
-      begin
-      Exit;
-      end;
-   (* FIRST: filling the row raises the change event that calls this. *)
-   ParkStateAsked := asked;
-   given := frmNewContest.RowText(ParkStateRow);
 
    hadKeepFocus := frmNewContest.KeepFocus;
    frmNewContest.KeepFocus := True;
    try
-      case ParkStateQuestionNow of
-         psqNone:
-            begin
-            frmNewContest.HideRow(ParkStateRow);
-            end;
-         psqKnown,
-         psqChoose:
-            begin
-            choices := TStringList.Create;
-            try
-               for i := 0 to High(states) do
-                  begin
-                  choices.Add(UTF8Encode(states[i]));
-                  end;
-               frmNewContest.ShowRowPick(ParkStateRow, ParkStateLabel, choices, choices);
-            finally
-               choices.Free;
-            end;
-            if ParkStateQuestionNow = psqKnown then
-               begin
-               given := states[0];
-               end;
-            frmNewContest.PickRowValue(ParkStateRow, given);
-            end;
-         psqType:
-            begin
-            (* A STATE TR4W FILLED IN IS NOT THE OPERATOR'S. It came from the
-              parks chosen before, and the one just added is why it is asked. *)
-            if wasFilledIn then
-               begin
-               given := '';
-               end;
-            frmNewContest.ShowRowEntry(ParkStateRow, ParkStateLabel);
-            frmNewContest.SetRowText(ParkStateRow, given);
-            end;
-      end;
+      ParkStateRules.ParksChanged(frmNewContest.ParkListShown.ParkList);
    finally
       frmNewContest.KeepFocus := hadKeepFocus;
    end;
-end;
-
-(* WHAT THE OPERATOR READS ABOUT THE STATE, '' when there is nothing to say.
-  aConflict: the parks cannot all be right (no state in common); otherwise the
-  state is only still to be given, which is no mistake. *)
-function ParkStateNotice(out aConflict: boolean): string;
-begin
-   Result := '';
-   aConflict := False;
-   if (ParkStateRow = 0) or
-      (frmNewContest.ParkListShown = nil) then
-      begin
-      Exit;
-      end;
-   if ParksShareNoState and (ParkStateQuestionNow = psqType) then
-      begin
-      Result := SParkStateNoneShared;
-      aConflict := True;
-      end
-   else if Trim(frmNewContest.RowText(ParkStateRow)) = '' then
-      begin
-      if ParkStateQuestionNow = psqChoose then
-         begin
-         Result := SParkStateChoose;
-         if Pos(',', frmNewContest.ParkListShown.ParkList) = 0 then
-            begin
-            Result := SParkStateChooseOnePark;
-            end;
-         end
-      else if ParkStateQuestionNow = psqType then
-         begin
-         Result := ParkStatePrompt;
-         end;
-      end;
-end;
-
-(* A CHOSEN PARK THE LIST DOES NOT HOLD (issue 516, NY4I 2026-12-23: 'IS-2710'
-  went in unseen). A caution and not a refusal: the park may be newer than the
-  list. It stands as long as the park does. *)
-function UnlistedParksNotice: string;
-var
-   unlisted: TPOTAParkArray;
-begin
-   Result := '';
-   if frmNewContest.ParkListShown <> nil then
-      begin
-      unlisted := ParksNotInTheList(frmNewContest.ParkListShown.ParkList);
-      if Length(unlisted) > 0 then
-         begin
-         Result := UnicodeFormat(SParkListNotInList, [ParksForDisplay(unlisted)]);
-         end;
-      end;
 end;
 
 (* THE NEXT ROW IS THE PARKS' STATE. The row is taken even while it is hidden,
@@ -489,9 +437,8 @@ begin
    NewContestRowFields[NewContestDisplayedCommands] := aPrompt.Field;
    NewContestRowPatterns[NewContestDisplayedCommands] := aPrompt.Pattern;
    ParkStateRow := NewContestDisplayedCommands;
-   ParkStatePrompt := aPrompt.Text;
    ParkStateLabel := aPrompt.RowLabel;
-   ParkStateAsked := '';
+   ParkStateRules.Start(aPrompt.Text);
    (* DIRECTLY UNDER THE CHOSEN PARKS, beside the note that asks for it
      (issue 501), not below the search and its matches. *)
    frmNewContest.PutRowUnderParks(ParkStateRow);
@@ -950,6 +897,7 @@ procedure ClearFields;
 begin
   NewContestDisplayedCommands := 0;
   ParkStateRow := 0;
+  ParkStateRules.Stop;
   frmNewContest.ClearRows;
 end;
 
@@ -966,7 +914,8 @@ var
   refusal: string;
   refusedRow: integer;
   notice: string;
-  conflict: boolean;
+  verdict: TParkVerdict;
+  blocks: boolean;
 begin
   res  := frmNewContest.ContestChosen;
   Call := frmNewContest.MyCall;
@@ -986,7 +935,7 @@ begin
      begin
      (* The parks' state row while it is hidden asks nothing (issue 400). *)
      if (Trim(frmNewContest.RowText(i)) = '') and
-        not ((i = ParkStateRow) and (ParkStateQuestionNow = psqNone)) then
+        not ((i = ParkStateRow) and (ParkStateRules.Question = psqNone)) then
         begin
         res := False;
         end;
@@ -1043,36 +992,30 @@ begin
            end;
         end;
      end;
-  (* A CHOSEN PARK NOT IN THE STATE YOU ARE IN -- issue 502, NY4I: block.
+  (* THE PARKS AND THE STATE, once nothing else is refused: issues 502, 516.
     Asked of the parks in the list now, so it is asked again on every add and
-    remove (FieldsChanged) and removing the park that caused it lets OK go.
-    A state the parks decide (psqKnown) or offer (psqChoose) is one of
-    theirs and is never refused here; what is judged is a state TYPED. *)
+    remove (FieldsChanged) and removing the park that caused it lets OK go. *)
+  verdict := pvFine;
   if (refusal = '') and
-     (ParkStateRow > 0) and
-     (ParkStateQuestionNow <> psqNone) and
      (frmNewContest.ParkListShown <> nil) then
      begin
-     refusal := ParkStateConflict(frmNewContest.ParkListShown.ParkList,
-                                  frmNewContest.RowText(ParkStateRow));
-     refusedRow := ParkStateRow;
+     verdict := ParkStateRules.Judge(frmNewContest.ParkListShown.ParkList, notice, blocks);
+     if blocks then
+        begin
+        res := False;
+        end;
      end;
 
-  notice := ParkStateNotice(conflict);
-  if not conflict then
-     begin
-     notice := Trim(UnlistedParksNotice + ' ' + notice);
-     end;
   if refusal <> '' then
      begin
      res := False;
      frmNewContest.SetProblem(refusal, refusedRow);
      end
-  else if conflict then
+  else if verdict = pvProblem then
      begin
      frmNewContest.SetProblem(notice, ParkStateRow);
      end
-  else if notice <> '' then
+  else if verdict = pvCaution then
      begin
      (* The state is still to be given, and OK waits for it; or a park is not
        in the park list, which keeps nobody waiting. *)
@@ -1882,5 +1825,7 @@ begin
       SetCharBuffer(TR4W_CFG_FILENAME, chosen);
       end;
 end;
-end.
+finalization
+   FreeAndNil(ParkState);
 
+end.

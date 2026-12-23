@@ -12,6 +12,7 @@ object frmContestValues: TfrmContestValues
   Position = poScreenCenter
   OnCloseQuery = FormCloseQuery
   OnDestroy = FormDestroy
+  OnShow = FormShow
   LCLVersion = '4.8.0.0'
   object pnlValues: TPanel
     Left = 0
@@ -77,13 +78,16 @@ object frmContestValues: TfrmContestValues
           Width = 200
         end>
       FixedCols = 0
-      Options = [goFixedVertLine, goFixedHorzLine, goVertLine, goHorzLine, goEditing, goSmoothScroll, goThumbTracking]
+      Options = [goFixedVertLine, goFixedHorzLine, goVertLine, goHorzLine, goEditing, goThumbTracking]
       RowCount = 1
       TabOrder = 0
+      OnButtonClick = grdValuesButtonClick
       OnCheckboxToggled = grdValuesCheckboxToggled
       OnPrepareCanvas = grdValuesPrepareCanvas
+      OnResize = grdValuesMoved
       OnSelectEditor = grdValuesSelectEditor
       OnSetEditText = grdValuesSetEditText
+      OnTopLeftChanged = grdValuesMoved
     end
     object lblProblem: TLabel
       Left = 12

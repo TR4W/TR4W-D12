@@ -1373,6 +1373,14 @@ resourcestring
    SParkStateRefused =
       '%s is not a US state or a Canadian province. Enter its two-letter code, ' +
       'e.g. GA or ON.';
+   (* THE PARKS OF A LOG ALREADY OPEN (uParkPickerForm, issue 524): the window's
+     title, the line above its buttons, and the hint of the "..." button that
+     opens it from Tools > This contest's values. *)
+   SParkPickerTitle = 'Parks of this log';
+   SParkPickerNewContactsOnly =
+      'New contacts only. Contacts already logged keep the parks they were ' +
+      'logged with.';
+   SParkPickerOpenHint = 'Choose the parks and the state from the park list';
    (* ASKED ONCE, of an activator with no park list. *)
    SParkListOffer =
       'TR4W has no list of the POTA parks. With it you can search for a park ' +

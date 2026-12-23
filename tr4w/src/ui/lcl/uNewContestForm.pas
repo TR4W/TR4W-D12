@@ -378,14 +378,13 @@ uses
   Types,            (* TPoint -- the grid cell under the mouse *)
   LCLType,          (* VK_DOWN, SM_CXVSCROLL *)
   LCLIntf,          (* GetSystemMetrics -- the LCL's, on every widget set *)
-  uDrawnColors,     (* DrawnAlertFill -- issue 408 *)
+  uAlertNote,       (* ShowNote, FrameTheBox -- the note and its frame *)
   uSettingsModel,   // the Cabrillo category settings and their spellings
   MainUnit,   // logger
   Log4D,
   Version,    (* TR4W_CURRENTVERSION -- the title names the build *)
   uAppStrings,      (* SNewContestContestLabel, SNewContestSearchHint,
                        SNewContestShowInactive *)
-  uRemMultWorkState, (* ContrastRatio -- the text color on the Alert Color *)
   uContestRegistry; (* ContestId -- the chosen contest's token, Q108 S2 *)
 
 var
@@ -411,11 +410,6 @@ begin
 end;
 
 const
-
-  (* The sign of a message that keeps OK disabled, and the frame around the box
-     it is about, 96 DPI (issue 517). *)
-  ALERT_SIGN       = #$26A0;
-  ALERT_FRAME_96   = 3;
 
   (* A title bar and its frame -- what Height leaves out. *)
   TITLE_BAR_96     = 40;
@@ -548,7 +542,6 @@ begin
    shpAlertRow.Visible := False;
    shpAlertRow.Parent  := pnlDetails;
    shpAlertRow.Anchors := [akTop, akLeft, akRight];
-   lblAlert.Caption := UTF8Encode(ALERT_SIGN);
 end;
 
 procedure TfrmNewContest.HandleCreate(Sender: TObject);
@@ -1387,7 +1380,6 @@ end;
   This stays the one routine that places the rows. *)
 procedure TfrmNewContest.FitComment;
 var
-   w, h:   integer;
    labelH: integer;
    shift:  integer;
    rowTop: integer;
@@ -1396,16 +1388,7 @@ var
 begin
    CaptureGeometry;
 
-   labelH := FCommentLabelHeight;
-   if lblComment.Caption <> '' then
-      begin
-      (* A measurement taken before the handle existed answered 0 and may be
-        cached; ask afresh. *)
-      lblComment.InvalidatePreferredSize;
-      ControlPreferredSize(lblComment, w, h);
-      labelH := Max(FCommentLabelHeight, h);
-      end;
-
+   labelH := NoteTextHeight(lblComment, FCommentLabelHeight);
    shift := labelH - FCommentLabelHeight;
    pnlComment.Height := FCommentPanelHeight + shift;
 
@@ -1471,7 +1454,6 @@ end;
 procedure TfrmNewContest.PlaceAlertFrame;
 var
    box: TControl;
-   room: integer;
 begin
    box := nil;
    if FAlert and (FAlertRow >= Low(FRows)) and (FAlertRow < FIRST_CHOICE_ROW) then
@@ -1489,20 +1471,7 @@ begin
          box := FRows[FAlertRow].Field;
          end;
       end;
-   if (box = nil) or (not box.Visible) then
-      begin
-      shpAlertRow.Visible := False;
-      Exit;
-      end;
-
-   room := Scale96ToForm(ALERT_FRAME_96);
-   shpAlertRow.Parent := box.Parent;
-   shpAlertRow.SetBounds(box.Left - room, box.Top - room,
-                         box.Width + (2 * room), box.Height + (2 * room));
-   shpAlertRow.Pen.Color   := DrawnAlertFill;
-   shpAlertRow.Pen.Width   := room;
-   shpAlertRow.Brush.Style := bsClear;
-   shpAlertRow.Visible := True;
+   FrameTheBox(shpAlertRow, box);
 end;
 
 (* THE FORM AS TALL AS THE ROWS UNDER A PARK LIST NEED, and its own height
@@ -1618,31 +1587,15 @@ begin
 end;
 
 (* THE SLOT SHOWN, AS HIGH AS ITS ROW, WHILE THE ROW IS SHOWN, and hidden
-  while it is not, so a park in one state leaves no gap under the list.
-  Hidden, not 0 high: gtk2 gives a shown widget at least 1 pixel, and that
-  pixel made the dialog one taller each time the list came back. Lays the
-  dialog out again only when that changes. *)
+  while it is not. Lays the dialog out again only when that changes. *)
 procedure TfrmNewContest.SyncRowSlot;
-var
-   slot: TPanel;
-   shown: boolean;
 begin
    if FSlotRow = 0 then
       begin
       Exit;
       end;
-   slot  := fraParks.pnlRowSlot;
-   shown := FRows[FSlotRow].Caption.Visible;
-   if slot.Visible <> shown then
+   if fraParks.ShowRowSlot(FRows[FSlotRow].Caption.Visible, Scale96ToForm(ROW_HEIGHT)) then
       begin
-      if shown then
-         begin
-         (* alTop places by Top: a hidden slot kept the Top it last had, which
-           can be below "Add a park" once the list has changed height. *)
-         slot.Top    := fraParks.pnlParks.Top + fraParks.pnlParks.Height;
-         slot.Height := Scale96ToForm(ROW_HEIGHT);
-         end;
-      slot.Visible := shown;
       FitComment;
       end;
 end;
@@ -2061,40 +2014,25 @@ begin
       end;
 end;
 
-(* THE COLOR IS READ EACH TIME, from the operator's settings as they are now:
-  the first New Contest of a start runs before they are loaded, and shows the
-  default. The text is WHITE where white reads at all on it, else black: on the
-  default red black measures the higher contrast and NY4I could not read it. *)
+(* How a note looks is uAlertNote's. *)
 procedure TfrmNewContest.ShowComment(const aText: string; aAlert: boolean; aRow: integer;
                                      aCaution: boolean);
-const
-   (* WCAG's least contrast for bold or large text. *)
-   MIN_BOLD_CONTRAST = 3.0;
+var
+   kind: TNoteKind;
 begin
    FAlert    := aAlert;
    FAlertRow := aRow;
-   lblComment.Caption := aText;
 
+   kind := nkTip;
    if FAlert then
       begin
-      pnlComment.Color      := DrawnAlertFill;
-      lblComment.Font.Color := clWhite;
-      if ContrastRatio(ColorToRGB(pnlComment.Color), RGB_WHITE) < MIN_BOLD_CONTRAST then
-         begin
-         lblComment.Font.Color := clBlack;
-         end;
-      lblComment.Font.Style := [fsBold];
+      kind := nkProblem;
       end
-   else
+   else if aCaution then
       begin
-      pnlComment.Color      := clInfoBk;
-      lblComment.Font.Color := clDefault;
-      lblComment.Font.Style := [];
+      kind := nkCaution;
       end;
-   lblAlert.Font.Color  := lblComment.Font.Color;
-   lblAlert.Font.Height := -2 * TextHeightInFont(lblComment.Font, 'W');
-   (* The sign takes its room at the left, the text has the rest. *)
-   lblAlert.Visible := FAlert or aCaution;
+   ShowNote(pnlComment, lblAlert, lblComment, aText, kind);
    FitComment;
 end;
 
