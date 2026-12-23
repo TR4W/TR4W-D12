@@ -47,23 +47,27 @@ type
         there is no copy to set -- and a speed set by CW SPEED SYNC, which
         calls no SetSpeed, is keyed on the next element, not the next message. *)
       // No tune: Settings.Cw.TuneWithDits is functionally dead -- out of scope.
-      (* ActiveRadioPtr, swapped or not: the CPU keyer drives the ACTIVE radio's
-        keying line (LOGK1EA DriveCWLine(ActiveRadioPtr, ...)), and the port
-        swap in SetUpToSendOnInactiveRadio is commented out, as it was in D7. *)
+      (* LogCW.KeyerOutputRadioPtr, as for CW-by-CAT and the WinKeyer (issue
+        546): the inactive radio while the keyers are swapped, on that radio's
+        own keyer port. nil when that radio cannot be keyed, because SendString
+        then keys nothing. Until then this was the ACTIVE radio whatever the
+        swap said, as in D7, so a message for the inactive radio keyed the
+        active one. *)
       function KeyedRadio: RadioPtr; override;
-      (* THE LINE THAT CARRIES CW for the active radio -- 'DTR' or 'RTS', by
+      (* THE LINE THAT CARRIES CW for the radio being keyed -- the active one
+        when no message is being sent -- 'DTR' or 'RTS', by
         LogRadio.CWKeyingLine, the rule DriveCWLine keys by -- or
         uAppStrings.SCWMethodNone when nothing is configured (no radio, no
         keyer port, no line set to CW). A port that will not open still names
         its line; CanKeyNow is what greys it. DTR/RTS are signal names, not
         translated. *)
       function MethodLabel: string; override;
-      (* CPUKeyerCannotKeyReason(KeyedRadio) = ''. *)
+      (* CPUKeyerCannotKeyReason = '', for the radio MethodLabel names. *)
       function CanKeyNow: boolean; override;
    end;
 
 (* THE CPU KEYER'S METHOD LABEL FOR aRadio. Pure -- reads only the radio
-  record; TCWKeyerCPU.MethodLabel is this for the active radio. *)
+  record; TCWKeyerCPU.MethodLabel is this for the radio it names. *)
 function CPUKeyerMethodLabel(const aRadio: RadioPtr): string;
 
 (* WHY THE CPU KEYER CANNOT KEY THIS RADIO, or '' when it can: an open keyer
@@ -77,6 +81,11 @@ function CPUKeyerCannotKeyReason(const aRadio: RadioPtr): string;
   THREAD ONLY, and never from the element timing path. *)
 procedure WarnIfCPUKeyerCannotKey(const aRadio: RadioPtr);
 
+(* WHY A MESSAGE FOR A RADIO THAT IS NOT ACTIVE IS REFUSED, or ''.
+  CPUKeyerCannotKeyReason, and a keyer port that is there but closed (a CAT port
+  it borrows, whose radio is not connected). *)
+function CPUKeyerRefusalReason(const aRadio: RadioPtr): string;
+
 implementation
 
 uses
@@ -88,6 +97,8 @@ uses
    MainUnit,   // PTTOn, logger
    uConfigValues, // Config.PTTEnable and the paddle settings
    LogK1EA,    // CPUKeyer, CWThreadProc, CPUKeyerCannotKeyReported
+   LogCW,      // KeyerOutputRadioPtr
+   uKeyerState, // NoteKeyingMayHaveChanged
    uWinKey,    // wkBusy (Q8)
    uAppStrings, // SCWMethodNone -- the CW method cell's "nothing to key"
    uPortAddress; // pkSerial, EffectiveDeviceName -- the one port-name rule
@@ -152,14 +163,36 @@ begin
    end;
 end;
 
+function CPUKeyerRefusalReason(const aRadio: RadioPtr): string;
+begin
+   Result := CPUKeyerCannotKeyReason(aRadio);
+   if (Result = '') and (not aRadio^.tKeyerSerialPort.IsOpen) then
+      begin
+      Result := 'keyer port ' +
+                EffectiveDeviceName(aRadio^.tKeyerPortName, aRadio^.tKeyerPort) +
+                ' is not open';
+      end;
+end;
+
+(* THE RADIO THE CW METHOD CELL SPEAKS OF: the one a message is on while it is
+  being sent, else the active one. *)
+function CPUKeyerCellRadio: RadioPtr;
+begin
+   Result := ActiveRadioPtr;
+   if (CPUKeyerRadio <> nil) and ThreadStarted(CWThreadID) then
+      begin
+      Result := CPUKeyerRadio;
+      end;
+end;
+
 function TCWKeyerCPU.MethodLabel: string;
 begin
-   Result := CPUKeyerMethodLabel(KeyedRadio);
+   Result := CPUKeyerMethodLabel(CPUKeyerCellRadio);
 end;
 
 function TCWKeyerCPU.CanKeyNow: boolean;
 begin
-   Result := CPUKeyerCannotKeyReason(KeyedRadio) = '';
+   Result := CPUKeyerCannotKeyReason(CPUKeyerCellRadio) = '';
 end;
 
 procedure WarnIfCPUKeyerCannotKey(const aRadio: RadioPtr);
@@ -201,7 +234,11 @@ end;
 
 function TCWKeyerCPU.KeyedRadio: RadioPtr;
 begin
-   Result := ActiveRadioPtr;
+   Result := KeyerOutputRadioPtr;
+   if (Result <> ActiveRadioPtr) and (CPUKeyerRefusalReason(Result) <> '') then
+      begin
+      Result := nil;
+      end;
 end;
 
 constructor TCWKeyerCPU.Create;
@@ -212,33 +249,84 @@ begin
 end;
 
 procedure TCWKeyerCPU.SendString(const Msg: Str160; Tone: integer);
+var
+   radio: RadioPtr;
+   reason: string;
+   slot: integer;
 begin
+   (* THE RADIO OF THIS TEXT (issue 546), asked once. The active one unless the
+     message is for the inactive radio. *)
+   radio := KeyerOutputRadioPtr;
+
+   if radio <> ActiveRadioPtr then
+      begin
+      if Msg = '' then
+         begin
+         (* The sidetone toggle: the tone, and nothing is keyed for it. *)
+         CPUKeyer.AddStringToCWBuffer(Msg, Tone);
+         Exit;
+         end;
+
+      (* NOTHING IS KEYED ANYWHERE when that radio cannot be, and least of all
+        the active one. *)
+      reason := CPUKeyerRefusalReason(radio);
+      if reason <> '' then
+         begin
+         WarnIfCPUKeyerCannotKey(radio);
+         RefuseCWForRadio(radio, reason);
+         Exit;
+         end;
+      end;
+
    (* SAID BEFORE ANYTHING IS QUEUED, once per radio per keyer initialisation:
      a CPU keyer with no line to drive used to run its thread and key nothing,
      in silence (a network K4 with its keyer port never applied, 2026-11-26).
      Not for '' -- the sidetone toggle sends one. *)
    if Msg <> '' then
       begin
-      WarnIfCPUKeyerCannotKey(KeyedRadio);
+      WarnIfCPUKeyerCannotKey(radio);
 
       (* WHICH PORT OBJECT KEYS THIS MESSAGE (issue #438): the radio's own CAT
         port (#427) or a separate keyer port. Here, on the main thread, and not
         on the CW thread: it asks each radio's factory object. The CW thread
         writes its own run summary when the run ends. *)
-      if logger.IsTraceEnabled and (KeyedRadio <> nil) then
+      if logger.IsTraceEnabled and (radio <> nil) then
          begin
          logger.Trace('[Keyer] CPU keyer message for %s keys on %s (%s)',
-                      [string(KeyedRadio^.RadioName),
-                       KeyerPortObjectText(KeyedRadio),
-                       KeyerLinesText(KeyedRadio^.tr4w_keyer_DTR_state,
-                                      KeyedRadio^.tr4w_keyer_rts_state)]);
+                      [string(radio^.RadioName),
+                       KeyerPortObjectText(radio),
+                       KeyerLinesText(radio^.tr4w_keyer_DTR_state,
+                                      radio^.tr4w_keyer_rts_state)]);
          end;
       end;
 
-   // Verbatim move of LogCW.AddStringToBuffer's CPU arm.
-   if ActiveRadioPtr.tPTTStatus = PTT_OFF then
+   (* ONE MESSAGE, ONE RADIO. While the CW thread runs, text for the same radio
+     joins the message being sent. Text for the other radio, or text that finds
+     a message already told to end, waits for that thread to have gone, with its
+     key and PTT down; if it will not go, nothing is sent. *)
+   if ThreadStarted(CWThreadID) and
+      ((CWRunSuperseded) or ((CPUKeyerRadio <> nil) and (CPUKeyerRadio <> radio))) then
       begin
-      PTTOn;
+      if not EndCPUKeyerRun('the next one is for ' + string(radio^.RadioName)) then
+         begin
+         RefuseCWForRadio(radio, 'the message before it is still being keyed');
+         Exit;
+         end;
+      end;
+   if not ThreadStarted(CWThreadID) then
+      begin
+      slot := 1;
+      if radio = @Radio2 then
+         begin
+         slot := 2;
+         end;
+      HoldCPUKeyerRadio(slot);
+      end;
+
+   // Verbatim move of LogCW.AddStringToBuffer's CPU arm.
+   if radio^.tPTTStatus = PTT_OFF then
+      begin
+      PTTOnFor(radio);
       end;
    CPUKeyer.AddStringToCWBuffer(Msg, Tone);
 
@@ -271,6 +359,10 @@ begin
          StartAppTimer(atNetCWStatus, 250, @SendMessageStatus);
          end;
 {$IFEND}
+      if radio <> ActiveRadioPtr then
+         begin
+         NoteKeyingMayHaveChanged;      (* the cell names this radio's line *)
+         end;
       end;
 end;
 

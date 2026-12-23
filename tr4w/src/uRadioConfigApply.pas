@@ -2737,6 +2737,11 @@ begin
    // Save and restore it: this unit is not the CAT dialog and must not leave
    // that global pointing somewhere the dialog does not expect.
    previousCATWTR := CATWTR;
+
+   (* A CW MESSAGE BEING KEYED ENDS HERE, key and PTT down, before its port is
+     closed -- and the next one starts on the active radio. *)
+   EndCPUKeyerRun('a station profile is being applied');
+   ReturnKeyersToActiveRadio;
    try
       for slot := 1 to 2 do
          begin

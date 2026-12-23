@@ -433,8 +433,8 @@ and never for `''` (the sidetone toggle sends one) or the CAT terminator.
 nil when it keys none. CW-by-CAT and the WinKeyer follow the swap
 (`LogCW.KeyerOutputRadioPtr`: inactive while `KeyersSwapped`); CW-by-CAT also
 answers nil when `CATCanKey` says `CWByCATSend` will send nothing. The CPU
-keyer is ALWAYS `ActiveRadioPtr` -- it drives the active radio's line and the
-port swap in `SetUpToSendOnInactiveRadio` is commented out, as in D7. The YCCC
+keyer follows the swap too since issue 546 (next section), and answers nil when
+the inactive radio cannot be keyed. The YCCC
 box keys its own TX radio (`uYCCCSO2R.YCCCTxRadio`). `LogCW.KeyedRadioPtr` asks
 `ActiveCWKeyer`. `uTestCWKeyer` pins each adapter both ways and the CAT routing.
 
@@ -445,9 +445,58 @@ the inactive radio's text was never sent. Every other terminator goes through
 `AddStringToBuffer`, so it already matched. `TCWKeyerCAT.SendChar` still sends
 char and terminator to `ActiveRadioPtr` -- consistent, and unswapped.
 
+**`SendStringAndStop` returns the keyers to the ACTIVE radio first** (issue 546):
+every caller sends a QTC, QRV or DE and the call. So do the auto-send start, `B4`
+and the CW window, through `LogCW.ReturnKeyersToActiveRadio`. `KeyersSwapped`
+outlives its message, so any new text that does not come through
+`SendCrypticMessage` needs that call, or it goes to the inactive radio. The
+repeat of the last message does NOT call it: it goes where that message went.
+
 `uYCCCSO2R.logger` is assigned at unit load now; it was assigned only in
 `YCCCOpen`, so calling `YCCCSetActiveRadio` before the box opened was a nil
 dereference (the program only calls it while `ycccActive`).
+
+## One CPU keyer message, one radio (issue 546, 2026-12-23)
+
+Until then the CPU keyer drove `ActiveRadioPtr`'s lines whatever the message was
+for, so with DTR keying a message for the inactive radio was SENT ON THE ACTIVE
+ONE. D7 did the same: its port lines are commented out from its first commit on,
+with no reason given.
+
+- **`LogRadio.CPUKeyerRadio` holds the radio of the message.**
+  `TCWKeyerCPU.SendString` decides it once (`KeyerOutputRadioPtr`) and
+  `LOGK1EA.HoldCPUKeyerRadio` writes it, on the main thread and ONLY while no CW
+  thread runs; the thread reads it (`CWRunRadio`). That order is the whole
+  protection: write, start the thread, no write until `CWThreadID` is clear. Never
+  write it anywhere else, and never use `ActiveRadioPtr` on the CW thread's path.
+- **Text for the same radio joins the message being sent; text for the other radio
+  ends it first.** `EndCPUKeyerRun` raises `CWRunSuperseded`, flushes, and WAITS for
+  the thread to have gone (what is left of one element; 2 s at most, and then the
+  new text is refused). An ended message re-arms no auto-CQ, swaps no radio and
+  sets no speed. Reset Radio Ports, `ApplyProfile`, `ExitProgram` and
+  `UnInitializeKeyer` call it too.
+- **Key and PTT go together.** `MainUnit.PTTOnFor` / `PTTOffFor(radio)`: the active
+  radio takes `PTTOn` / `PTTOff` unchanged; the other one its keyer's PTT line only,
+  never a CAT TX. The thread's end releases the key line and then that radio's PTT;
+  a fault while keying ends the message by the same road.
+- **A radio that cannot be keyed is refused, never replaced by the active one**
+  (`CPUKeyerRefusalReason`, `uCWKeyerBase.RefuseCWForRadio`: a Warn and one notice
+  per message). For the ACTIVE radio nothing is refused: the thread runs and keys
+  nothing, as before.
+- **Two kinds of keyer in one station.** `ActiveCWKeyer` goes by the ACTIVE radio.
+  Where the other one is keyed another way (DTR and CAT, WinKeyer and CAT), its
+  message is refused with the same notice. Choosing the keyer by the radio of the
+  message is an open design question: `StillBeingSent`, the terminator gates and
+  the end-of-message jobs all ask the active radio.
+- **The invert flag is the keyed radio's** (`RadioKeyingIsInverted`). The one global
+  that held the last radio's flag is gone.
+- **Not changed, and the same mistake**: the YCCC box (a message for the inactive
+  radio is keyed on the box's TX radio), voice messages and digital (`PTTOn` /
+  `PTTOff` are the active radio's), and `SetSpeed`, which sends the inactive radio's
+  speed to the ACTIVE radio when that one has CW SPEED SYNC.
+- Pinned by `uTestCPUKeyerTwoRadios`: the shipped thread on two recording ports
+  (`TSerialPort.GetIsOpen` is virtual for it), with a check that no two radios were
+  ever on at once.
 
 Autosend characters after the first (`ActiveCWKeyer.SendChar`) and PTT raised
 directly through `tPTTVIACATForRadio` (WSJT-X, the TCI server, `TXON`) are NOT

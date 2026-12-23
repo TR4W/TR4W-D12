@@ -696,7 +696,6 @@ begin
      ActiveMode := Radio2.ModeMemory {ModeMemory[RadioTwo]};
      //   ActiveKeyerPort := Radio2.tKeyerPort;
      //   tActiveKeyerHandle := Radio2.tKeyerPortHandle;
-     SerialInvert := Radio2SerialInvert;
      ActiveRadio := RadioTwo;
      InactiveRadio := RadioOne;
      CodeSpeed := Radio2.SpeedMemory;
@@ -713,7 +712,6 @@ begin
      InActiveRadioPtr := @Radio2;
      ActiveBand := Radio1.BandMemory {BandMemory[RadioOne]};
      ActiveMode := Radio1.ModeMemory {ModeMemory[RadioOne]};
-     SerialInvert := Radio1SerialInvert;
      ActiveRadio := RadioOne;
      InactiveRadio := RadioTwo; {KK1L: 6.73}
      CodeSpeed := Radio1.SpeedMemory; {KK1L: 6.73}

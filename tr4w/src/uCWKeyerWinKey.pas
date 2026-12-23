@@ -59,6 +59,7 @@ uses
    SysUtils,     // UnicodeFormat -- string is UnicodeString here
    uWinKey, TF,
    uKeyerState,  // GetIdentity -- what the keyer said it was
+   uCWKeyerCAT,  // CATCanKey
    LogCW;     // KeyerOutputRadioPtr
 
 function TCWKeyerWinKey.KeyedRadio: RadioPtr;
@@ -96,7 +97,20 @@ begin
 end;
 
 procedure TCWKeyerWinKey.SendString(const Msg: Str160; Tone: integer);
+var
+   radio: RadioPtr;
 begin
+   (* THE OTHER RADIO IS KEYED BY CAT (issue 546), so the WinKeyer's second
+     output is not wired to it. *)
+   radio := KeyerOutputRadioPtr;
+   if (radio <> ActiveRadioPtr) and CATCanKey(radio) then
+      begin
+      if Msg <> '' then
+         begin
+         RefuseCWForRadio(radio, 'the active radio is keyed by the WinKeyer and this one by CAT');
+         end;
+      Exit;
+      end;
    wkAddCWMessageToInternalBuffer(Msg);   // Tone is a CPU-keyer concept; ignored
 end;
 

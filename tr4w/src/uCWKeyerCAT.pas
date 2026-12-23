@@ -296,13 +296,28 @@ begin
 end;
 
 procedure TCWKeyerCAT.SendString(const Msg: Str160; Tone: integer);
+var
+   radio: RadioPtr;
 begin
    // From LogCW.AddStringToBuffer's CAT arm; Tone is not a CAT concept and is
    // ignored.  The radio is LogCW.KeyerOutputRadioPtr -- the KeyersSwapped rule
    // this carried inline (InactiveRadioPtr when swapped, else ActiveRadioPtr),
    // stated once for this keyer and the WinKeyer.  uTestCWKeyer pins the
    // routing both ways.
-   CWByCATSend(KeyerOutputRadioPtr, Msg);
+   radio := KeyerOutputRadioPtr;
+   (* A STATION THAT KEYS ITS RADIOS IN TWO WAYS (issue 546): the active radio
+     by CAT, the other one not. ActiveCWKeyer goes by the ACTIVE radio, so a
+     message for the other one comes here, and CWByCATSend drops it without a
+     word. *)
+   if (radio <> ActiveRadioPtr) and (not CATCanKey(radio)) then
+      begin
+      if (Msg <> '') and (Msg <> CWByCATBufferTerminator) then
+         begin
+         RefuseCWForRadio(radio, 'the active radio is keyed by CAT and this one is not');
+         end;
+      Exit;
+      end;
+   CWByCATSend(radio, Msg);
 end;
 
 function TCWKeyerCAT.KeyedRadio: RadioPtr;

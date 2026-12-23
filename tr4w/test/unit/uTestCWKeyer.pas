@@ -879,8 +879,9 @@ begin
 end;
 
 (* ITEM 3: EACH KEYER STATES THE RADIO IT KEYS, swapped and not.  CW-by-CAT and
-  the WinKeyer follow the swap; the CPU keyer drives the active radio's line
-  whatever the swap says; the YCCC box keys its own TX radio; and a CAT radio
+  the WinKeyer follow the swap, and so does the CPU keyer since issue 546, which
+  keys nothing when the other radio has no keyer port (uTestCPUKeyerTwoRadios has
+  the case where it has one); the YCCC box keys its own TX radio; and a CAT radio
   whose CAT keying is off keys nothing. *)
 procedure TCWKeyerTests.Test_EachKeyerStatesTheRadioItKeys;
 var
@@ -903,8 +904,8 @@ begin
       CheckTrue(KeyerCAT.KeyedRadio = @Radio2, 'CAT, swapped: radio 2');
       CheckTrue(KeyerWinKey.KeyedRadio = @Radio2,
                 'WinKeyer, swapped: radio 2 (wkSetKeyerOutput(InActiveRadioPtr))');
-      CheckTrue(KeyerCPU.KeyedRadio = @Radio1,
-                'CPU keyer, swapped: STILL radio 1 -- it drives the active radio''s line');
+      CheckTrue(KeyerCPU.KeyedRadio = nil,
+                'CPU keyer, swapped onto a radio with no keyer port: nothing, never radio 1');
 
       Radio2.CWByCAT := False;
       CheckTrue(KeyerCAT.KeyedRadio = nil,
@@ -961,26 +962,29 @@ begin
    end;
 end;
 
-(* ITEM 4: SendStringAndStop with the keyers swapped sends its text AND its
-  terminator to the same radio, so the message goes out.  It sent the
-  terminator to ActiveRadioPtr, and the swapped radio's text waited for one
-  that never came. *)
+(* ITEM 4: SendStringAndStop sends its text AND its terminator to the same
+  radio, so the message goes out.  It sent the terminator to ActiveRadioPtr,
+  and the swapped radio's text waited for one that never came.
+
+  THAT RADIO IS THE ACTIVE ONE (issue 546), also when the swap is still set from
+  the last message: every caller sends a QTC, QRV or DE and the call, for the
+  radio the operator is on. *)
 procedure TCWKeyerTests.Test_SendStringAndStopKeysOneRadio;
 var
    fx: TTwoRadioFixture;
 begin
-   BeginTest('SendStringAndStop with the keyers swapped: text and terminator reach one radio');
+   BeginTest('SendStringAndStop with the keyers swapped: text and terminator reach the active radio');
    fx := TTwoRadioFixture.Create;
    try
       KeyersSwapped := True;
       SendStringAndStop('QRV');
-      CheckTrue((Pos('BufferCW(QRV', fx.Rec2.Log) = 1) and (Pos('SendCW;', fx.Rec2.Log) > 0),
-                'radio 2 -- the swapped radio -- got the text AND keyed it: ' + fx.Rec2.Log);
-      CheckEquals('', Radio2.CWByCATBuffer, 'nothing is left waiting in its buffer');
-      CheckEquals('', fx.Rec1.Log, 'and radio 1 was not touched');
+      CheckTrue((Pos('BufferCW(QRV', fx.Rec1.Log) > 0) and (Pos('SendCW;', fx.Rec1.Log) > 0),
+                'radio 1 -- the active radio -- got the text AND keyed it: ' + fx.Rec1.Log);
+      CheckEquals('', Radio1.CWByCATBuffer, 'nothing is left waiting in its buffer');
+      CheckEquals('', fx.Rec2.Log, 'and radio 2 was not touched');
+      CheckFalse(KeyersSwapped, 'the keyers are back on the active radio');
 
-      fx.Rec2.Log := '';
-      KeyersSwapped := False;
+      fx.Rec1.Log := '';
       SendStringAndStop('QRU');
       CheckTrue((Pos('BufferCW(QRU', fx.Rec1.Log) = 1) and (Pos('SendCW;', fx.Rec1.Log) > 0),
                 'not swapped: radio 1 keys it: ' + fx.Rec1.Log);

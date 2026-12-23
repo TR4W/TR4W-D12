@@ -14340,6 +14340,11 @@ msgstr ""
 msgid "CW: none"
 msgstr ""
 
+#: uappstrings.scwnotsentradiocannotbekeyed
+#, fuzzy
+msgid "CW not sent: %s cannot be keyed"
+msgstr ""
+
 #: uappstrings.simportmessagesallfiles
 #, fuzzy
 msgid "All files"

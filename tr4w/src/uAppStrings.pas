@@ -1762,6 +1762,12 @@ resourcestring
      signal names and are not translated. *)
    SCWMethodNone = 'CW: none';
 
+   (* A CW MESSAGE FOR THE INACTIVE RADIO THAT CANNOT BE KEYED THERE (issue 546):
+     no open keyer port with DTR or RTS set to CW, or the two radios are keyed
+     in different ways. Nothing was sent on either radio. %s is the radio's
+     name. ON THE NOTICE LINE, so keep it short. *)
+   SCWNotSentRadioCannotBeKeyed = 'CW not sent: %s cannot be keyed';
+
    (* ------------------------------------ Preferences, Online scoring - *)
 
    (* THE NOTE UNDER THE HAMSCORE SERVICE URL, shown only while that URL is
