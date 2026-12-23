@@ -27,6 +27,11 @@ function DrawingDark: boolean;
   window's text moved toward aBack as far as it still reads. *)
 function QuietText(const aBack: TColor = clWindow): TColor;
 
+(* A system color as it is while the program draws light. Turned dark, the
+  system answers with its dark ones, and what shows how Light looks (Preferences
+  > Colors) must not. Drawing light, aColor itself. *)
+function LightSystemColor(const aColor: TColor): TColor;
+
 (* Says it, and tells every watcher when it changed. *)
 procedure SetDrawingDark(const aDark: boolean);
 
@@ -53,7 +58,15 @@ type
       destructor Destroy; override;
    end;
 
+const
+   (* The system colors that LightSystemColor is asked for. *)
+   KEPT_COLORS: array[0..2] of TColor = (clBtnFace, clHighlight, clWindowText);
+
 var
+   (* KEPT_COLORS as they were when the program last said "light"; clNone until
+     it has. macOS says it as it starts, before a setting is read. *)
+   GLightValues: array[0..2] of TColor = (clNone, clNone, clNone);
+
    GDark:    boolean = False;
    GWatches: TDarkWatch = nil;
 
@@ -103,11 +116,43 @@ begin
       end;
 end;
 
+function LightSystemColor(const aColor: TColor): TColor;
+var
+   i: integer;
+begin
+   Result := aColor;
+   if not GDark then
+      begin
+      Exit;
+      end;
+   for i := Low(KEPT_COLORS) to High(KEPT_COLORS) do
+      begin
+      if (KEPT_COLORS[i] = aColor) and (GLightValues[i] <> clNone) then
+         begin
+         Result := GLightValues[i];
+         end;
+      end;
+end;
+
+procedure KeepTheLightValues;
+var
+   i: integer;
+begin
+   for i := Low(KEPT_COLORS) to High(KEPT_COLORS) do
+      begin
+      GLightValues[i] := TColor(ColorToRGB(KEPT_COLORS[i]));
+      end;
+end;
+
 procedure SetDrawingDark(const aDark: boolean);
 var
    w:    TDarkWatch;
    next: TDarkWatch;
 begin
+   if not aDark then
+      begin
+      KeepTheLightValues;
+      end;
    if GDark = aDark then
       begin
       Exit;

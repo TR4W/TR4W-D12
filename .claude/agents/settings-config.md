@@ -1084,6 +1084,16 @@ Second member of the early readers' group: `uTR4WConfigFile.StartupMacAppearance
 reads the file before the load and answers `DEFAULT_MAC_APPEARANCE` for a value it
 does not know. `uMacAppearance` applies it (see `lcl-ui`).
 
+## The `colors` section also holds the function keys (issue 408, 2026-12-23)
+
+`colors` is keyed by NAME: each main window element's `mweName`, and since this
+issue `FUNCTION KEYS` and `FUNCTION KEYS F5 TO F8`
+(`uFunctionKeyColors.FUNCTION_KEY_COLOR_NAMES`), each with `fg` and `bg` spellings.
+They are not in `TMainWindowElement`, on purpose: the keys are a window of their own.
+`uRadioConfigApply.ApplyElementColors` puts both kinds in force, at start and at
+Save. A name the file lacks keeps the default. There is no `FUNCTION KEYS COLOR`
+command: `CheckCommand` still knows only the elements, whose commands old files have.
+
 ## MINITOUR DURATION is editable, and "0 or 5..60" is a VOCABULARY (issue 484, 2026-12-16)
 
 - No longer `ReadOnly`. A contest's class still states its duration

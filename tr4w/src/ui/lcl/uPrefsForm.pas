@@ -1045,7 +1045,9 @@ type
         '' when it cleared them. Boxes that still hold it were not typed in. *)
       FSpecialCallChosen: string;
       FSpecialNoteChosen: string;
-      FColorElements: TStringList;   // row -> mweName, owned
+      (* row -> its name in the colors section, owned: an element's mweName, or
+        one of FUNCTION_KEY_COLOR_NAMES, whose cell shows a caption instead. *)
+      FColorElements: TStringList;
       { Set once, the first time the rows are known. See SizeColorColumns. }
       FColorColumnsSized: boolean;
       { THE VALUE BEING CHOSEN RIGHT NOW, before the grid has taken it. The
@@ -1565,6 +1567,10 @@ type
    public
       (* A setting on some page was changed and not saved. *)
       property HasEdits: boolean read FDirty;
+      (* The Colours grid with or without its In Dark column, filled again. The
+        page asks for it where a dark look is offered; a test, anywhere. *)
+      procedure ShowInDarkSample(const aShown: boolean);
+      property ColorGrid: TStringGrid read FColorGrid;
       (* What Cancel, Escape and the X do once the operator has said no to
         saving. Public for the tests. *)
       procedure DiscardChanges;
@@ -1767,6 +1773,9 @@ const
      side by side do not answer "is that readable" -- LIGHT GRAY on WHITE reads
      fine as words and is nearly invisible on screen. *)
    COLORS_COL_SAMPLE  = 3;
+   (* MACOS ONLY (issue 408): the same row as Dark shows it, whatever the
+     program is drawing now. Sample is how Light shows it. *)
+   COLORS_COL_IN_DARK = 4;
 
    (* THE NAME AND TOKENS the grid's dragged widths are kept under in the
      'columns' section of settings\tr4w.json (issue 234). On disk, so never
@@ -1774,18 +1783,34 @@ const
      reordered column cannot move a width onto the wrong column. Sample has
      none: it is the FILL column, and AutoFillColumns owns its width, so a
      saved one would fight the fill (a 'Sample' width an earlier build saved
-     is simply never read). *)
+     is simply never read).
+
+     With the In Dark column that one is last and fills, and Sample's width is
+     kept under a token of its own. *)
    COLORS_GRID_COLUMNS_NAME = 'Colors';
    COLORS_COLUMN_TOKENS: array[COLORS_COL_ELEMENT .. COLORS_COL_SAMPLE] of string =
       ('Element', 'Text', 'Background', '');
+   COLORS_COLUMN_TOKENS_IN_DARK: array[COLORS_COL_ELEMENT .. COLORS_COL_IN_DARK] of string =
+      ('Element', 'Text', 'Background', 'LightSample', '');
 
-(* The Colours grid's four columns, their headers, and which ones edit. *)
-procedure AddColorsGridColumns(const aGrid: TStringGrid);
+(* The Colours grid's columns, their headers, and which ones edit. aInDark: with
+  the In Dark column, which the page has where a dark look is offered
+  (MacAppearanceOffered). *)
+procedure AddColorsGridColumns(const aGrid: TStringGrid; const aInDark: boolean);
 
 (* Fit the Colours grid's columns to their content, lay the widths the operator
-  dragged over that, and let Sample take the rest of the row. Once the rows are
-  loaded; TPrefsForm.SizeColorColumns says why only once. *)
+  dragged over that, and let the last one take the rest of the row. Once the rows
+  are loaded; TPrefsForm.SizeColorColumns says why only once. *)
 procedure SizeColorsGridColumns(const aGrid: TStringGrid);
+
+(* Mark the width of a column the operator dragged. *)
+procedure KeepColorsGridColumn(const aGrid: TStringGrid; const aCol: integer);
+
+(* HOW A ROW OF THE COLOURS GRID LOOKS with these two colors: what the window it
+  belongs to draws with them, light or dark. aName is the row's name in the
+  "colors" section. False: a name or a color this build does not know. *)
+function ColorsRowLook(const aName, aFore, aBack: string; const aDark: boolean;
+                       out aDrawnBack, aDrawnFore: Graphics.TColor): boolean;
 
 
 // Opens Preferences, creating it on first use.  Called from the PREF
@@ -1923,7 +1948,8 @@ uses
    uExternalLoggerConfig, uPasswordReveal, uLogStore,
    uExternalLoggerFactory, // ApplyExternalLoggerConfiguration (issue 233)
    uDrawingDark,        (* WatchDrawingDark, QuietText *)
-   uDrawnColors,        (* RoleColor -- light or dark, issue 408 *)
+   uDrawnColors,        (* RoleColor, ElementPairAs, FunctionKeyPairAs -- issue 408 *)
+   uFunctionKeyColors,
    uMacAppearance,      // MacAppearanceOffered -- the row is macOS's
    uAppStrings,         (* SBackupDestinationDialogTitle -- the folder chooser *)
    uSettingsCaptions,   (* RS_OPERATING_CTRLJ_FREQUENCYPOLLRATE -- the radio
@@ -4606,18 +4632,19 @@ begin
    logger.Debug('[Prefs] placement check: %d setting(s), %d fault(s)', [checked, faults]);
 end;
 
-procedure AddColorsGridColumns(const aGrid: TStringGrid);
+procedure AddColorsGridColumns(const aGrid: TStringGrid; const aInDark: boolean);
 begin
    (* THE Columns COLLECTION DEFINES THE COLUMN COUNT. Never set ColCount beside
      it: the first version set ColCount := 3 AND added three Columns, and the
      grid ended up with the three configured columns plus three empty ones --
      white space to the right of the values -- and a content width that no
      longer matched what was drawn, so it never worked out that it needed to
-     scroll (NY4I, 2026-08-22). The collection is what lets Sample alone take
+     scroll (NY4I, 2026-08-22). The collection is what lets one column alone take
      the slack (FillGridFromColumn) and lets a column say it does not edit.
 
      The pick list still arrives through OnSelectEditor: one editor for the
      whole grid rather than a control per cell. *)
+   aGrid.AutoFillColumns := False;   (* a grid that was filled before *)
    aGrid.Columns.Clear;
    aGrid.Columns.Add.Title.Caption := 'Element';
    aGrid.Columns.Add.Title.Caption := 'Text';
@@ -4627,6 +4654,11 @@ begin
      editing it would offer to change a picture. *)
    aGrid.Columns[COLORS_COL_ELEMENT].ReadOnly := True;
    aGrid.Columns[COLORS_COL_SAMPLE].ReadOnly := True;
+   if aInDark then
+      begin
+      aGrid.Columns.Add.Title.Caption := SColorsInDark;
+      aGrid.Columns[COLORS_COL_IN_DARK].ReadOnly := True;
+      end;
 end;
 
 procedure SizeColorsGridColumns(const aGrid: TStringGrid);
@@ -4635,7 +4667,7 @@ const
      is the margin that stops a cell reading as though it were clipped. *)
    COLOR_COL_PADDING = 14;
 var
-   c, sampleWidth: integer;
+   c, last: integer;
 begin
    aGrid.AutoSizeColumns;
    for c := 0 to aGrid.ColCount - 1 do
@@ -4645,14 +4677,34 @@ begin
 
    (* THEN THE WIDTHS THE OPERATOR DRAGGED LAST TIME, over the measured ones
      (issue 234): measured is the default, dragged is the choice. *)
-   RestoreGridColumnWidths(aGrid, COLORS_GRID_COLUMNS_NAME, COLORS_COLUMN_TOKENS);
+   last := aGrid.ColCount - 1;
+   if last = COLORS_COL_IN_DARK then
+      begin
+      RestoreGridColumnWidths(aGrid, COLORS_GRID_COLUMNS_NAME, COLORS_COLUMN_TOKENS_IN_DARK);
+      end
+   else
+      begin
+      RestoreGridColumnWidths(aGrid, COLORS_GRID_COLUMNS_NAME, COLORS_COLUMN_TOKENS);
+      end;
 
-   (* SAMPLE TAKES THE REST OF THE ROW, so the row ends at the grid's right edge
-     at any width (NY4I's bench, issue 234: a white band past Sample). Its
-     measured width is its floor, so the sample text is never cut off; below
-     that the row clips, because a filled grid shows no horizontal bar. *)
-   sampleWidth := aGrid.ColWidths[COLORS_COL_SAMPLE];
-   FillGridFromColumn(aGrid, COLORS_COL_SAMPLE, sampleWidth);
+   (* THE LAST COLUMN, A SAMPLE, TAKES THE REST OF THE ROW, so the row ends at the
+     grid's right edge at any width (NY4I's bench, issue 234: a white band past
+     Sample). Its measured width is its floor, so the sample text is never cut
+     off; below that the row clips, because a filled grid shows no horizontal
+     bar. *)
+   FillGridFromColumn(aGrid, last, aGrid.ColWidths[last]);
+end;
+
+procedure KeepColorsGridColumn(const aGrid: TStringGrid; const aCol: integer);
+begin
+   if aGrid.ColCount > COLORS_COL_IN_DARK then
+      begin
+      SaveGridColumnWidth(aGrid, COLORS_GRID_COLUMNS_NAME, COLORS_COLUMN_TOKENS_IN_DARK, aCol);
+      end
+   else
+      begin
+      SaveGridColumnWidth(aGrid, COLORS_GRID_COLUMNS_NAME, COLORS_COLUMN_TOKENS, aCol);
+      end;
 end;
 
 function TPrefsForm.BuildColorsSection: integer;
@@ -4660,9 +4712,9 @@ var
    box: TPanel;
    head: TLabel;
    e: TMainWindowElement;
+   g: TFunctionKeyGroup;
    palette: TArray<string>;
-   v, name: string;
-   row: integer;
+   v: string;
    rolesHost: TPanel;
    rolesY, roles: integer;
 begin
@@ -4744,7 +4796,6 @@ begin
    FColorGrid.FixedCols   := 0;
    FColorGrid.Options     := FColorGrid.Options + [goEditing, goVertLine, goHorzLine,
                                                    goColSizing, goSmoothScroll];
-   AddColorsGridColumns(FColorGrid);
    (* No fixed widths: SizeColorColumns measures the real content once the rows
      are loaded. Four numbers guessed here cannot survive a font-size change. *)
    FColorGrid.OnSelectEditor  := ColorGridSelectEditor;
@@ -4754,10 +4805,6 @@ begin
    FColorGrid.OnSetEditText    := ColorGridSetEditText;
    FColorGrid.OnEditingDone    := ColorGridEditingDone;
    FColorGrid.OnHeaderSized    := ColorGridHeaderSized;
-   (* A NEW GRID HAS NEVER BEEN SIZED. The flag outlived the grid it was set
-     for: this builder runs again on a reload and the old grid went with its
-     scroll box, so the new one kept the LCL's default widths. *)
-   FColorColumnsSized := False;
    FPreviewCol := -1;
    FPreviewRow := -1;
 
@@ -4768,7 +4815,6 @@ begin
       FPalette.Add(v);
       end;
 
-   row := 1;
    for e := Low(TMainWindowElement) to High(TMainWindowElement) do
       begin
       // A nameless element has no window of its own; there is nothing to color
@@ -4777,23 +4823,35 @@ begin
          begin
          Continue;
          end;
-      name := TWindows[e].mweName;
-      FColorElements.Add(name);
-      Inc(row);
+      FColorElements.Add(TWindows[e].mweName);
+      end;
+   for g := Low(TFunctionKeyGroup) to High(TFunctionKeyGroup) do
+      begin
+      FColorElements.Add(LclText(FUNCTION_KEY_COLOR_NAMES[g]));
       end;
 
-   FColorGrid.RowCount := FColorElements.Count + 1;
-   LoadColorRows;
+   ShowInDarkSample(MacAppearanceOffered);
 
    Result := FColorElements.Count + roles;
    logger.Debug('[Prefs] colors page: %d element(s) in one grid, %d band map role(s)',
                 [FColorElements.Count, roles]);
 end;
 
+procedure TPrefsForm.ShowInDarkSample(const aShown: boolean);
+begin
+   AddColorsGridColumns(FColorGrid, aShown);
+   FColorGrid.RowCount := FColorElements.Count + 1;
+   (* A NEW GRID HAS NEVER BEEN SIZED, nor have new columns. The flag outlived the
+     grid it was set for: the builder runs again on a reload and the old grid went
+     with its scroll box, so the new one kept the LCL's default widths. *)
+   FColorColumnsSized := False;
+   LoadColorRows;
+end;
+
 procedure TPrefsForm.ColorGridSelectEditor(Sender: TObject; aCol, aRow: integer;
                                            var Editor: TWinControl);
 begin
-   (* Only Text and Background reach here: Element and Sample are ReadOnly
+   (* Only Text and Background reach here: the others are ReadOnly
      columns (AddColorsGridColumns), and the grid asks for no editor there. *)
 
    // ONE editor, borrowed from the grid and refilled each time it is shown.
@@ -4824,6 +4882,60 @@ begin
       end;
 end;
 
+function ElementNamed(const aName: string; out aElement: TMainWindowElement): boolean;
+var
+   e: TMainWindowElement;
+begin
+   Result := False;
+   aElement := Low(TMainWindowElement);
+   for e := Low(TMainWindowElement) to High(TMainWindowElement) do
+      begin
+      if (TWindows[e].mweName <> '') and UnicodeSameText(TWindows[e].mweName, aName) then
+         begin
+         aElement := e;
+         Result := True;
+         Exit;
+         end;
+      end;
+end;
+
+function ColorsRowLook(const aName, aFore, aBack: string; const aDark: boolean;
+                       out aDrawnBack, aDrawnFore: Graphics.TColor): boolean;
+var
+   fg, bg: integer;
+   g: TFunctionKeyGroup;
+   e: TMainWindowElement;
+begin
+   aDrawnBack := clWindow;
+   aDrawnFore := clWindowText;
+   fg := ColorIndexForName(aFore);
+   bg := ColorIndexForName(aBack);
+   Result := (fg >= 0) and (bg >= 0);
+   if not Result then
+      begin
+      Exit;
+      end;
+
+   if FunctionKeyGroupNamed(aName, g) then
+      begin
+      FunctionKeyPairAs(aDark, g, tr4wColors(bg), tr4wColors(fg), aDrawnBack, aDrawnFore);
+      end
+   else if ElementNamed(aName, e) then
+      begin
+      ElementPairAs(aDark, e, tr4wColors(bg), tr4wColors(fg), aDrawnBack, aDrawnFore);
+      end
+   else
+      begin
+      Result := False;
+      end;
+
+   if aDrawnFore = clDefault then
+      begin
+      (* No color said: a label takes the window's text color. *)
+      aDrawnFore := LightSystemColor(clWindowText);
+      end;
+end;
+
 { PAINT THE SAMPLE CELL IN THE COLOURS ITS ROW DESCRIBES.
 
   OnPrepareCanvas rather than OnDrawCell: the grid still does the drawing, this
@@ -4833,10 +4945,10 @@ end;
 procedure TPrefsForm.ColorGridPrepareCanvas(Sender: TObject; aCol, aRow: integer;
                                             aState: TGridDrawState);
 var
-   fg, bg: integer;
+   back, fore: Graphics.TColor;
    fgName, bgName: string;
 begin
-   if (aCol <> COLORS_COL_SAMPLE) or (aRow < 1) then
+   if (aCol < COLORS_COL_SAMPLE) or (aRow < 1) or (aRow > FColorElements.Count) then
       begin
       Exit;
       end;
@@ -4859,21 +4971,30 @@ begin
          end;
       end;
 
-   fg := ColorIndexForName(fgName);
-   bg := ColorIndexForName(bgName);
-   if (fg < 0) or (bg < 0) then
+   if not ColorsRowLook(FColorElements[aRow - 1], fgName, bgName,
+                        aCol = COLORS_COL_IN_DARK, back, fore) then
       begin
       Exit;
       end;
 
-   FColorGrid.Canvas.Brush.Color := tr4wColorsArray[tr4wColors(bg)];
-   FColorGrid.Canvas.Font.Color  := tr4wColorsArray[tr4wColors(fg)];
+   FColorGrid.Canvas.Brush.Color := back;
+   FColorGrid.Canvas.Font.Color  := fore;
+end;
+
+function FunctionKeyRowCaption(const aGroup: TFunctionKeyGroup): string;
+begin
+   Result := RC_FKEYS;
+   if aGroup = fkgMiddle then
+      begin
+      Result := SColorsFunctionKeysMiddle;
+      end;
 end;
 
 procedure TPrefsForm.LoadColorRows;
 var
-   i: integer;
+   i, c: integer;
    e: TMainWindowElement;
+   g: TFunctionKeyGroup;
 begin
    if (FColorGrid = nil) or (FColorElements = nil) then
       begin
@@ -4887,21 +5008,28 @@ begin
    try
       for i := 0 to FColorElements.Count - 1 do
          begin
-         FColorGrid.Cells[0, i + 1] := FColorElements[i];
-         for e := Low(TMainWindowElement) to High(TMainWindowElement) do
+         if FunctionKeyGroupNamed(FColorElements[i], g) then
             begin
-            if (TWindows[e].mweName <> '') and
-               SameText(TWindows[e].mweName, FColorElements[i]) then
+            FColorGrid.Cells[COLORS_COL_ELEMENT, i + 1] := LclText(FunctionKeyRowCaption(g));
+            FColorGrid.Cells[COLORS_COL_FG, i + 1] := LclText(tr4wColorsSA[FunctionKeyColors[g].Fore]);
+            FColorGrid.Cells[COLORS_COL_BG, i + 1] := LclText(tr4wColorsSA[FunctionKeyColors[g].Back]);
+            end
+         else
+            begin
+            FColorGrid.Cells[COLORS_COL_ELEMENT, i + 1] := FColorElements[i];
+            if ElementNamed(FColorElements[i], e) then
                begin
-               FColorGrid.Cells[1, i + 1] := tr4wColorsSA[TWindows[e].mweColor];
-               FColorGrid.Cells[2, i + 1] := tr4wColorsSA[TWindows[e].mweBackG];
-               { SOMETHING TO READ, not a swatch. The question the sample has to
-                 answer is "can I read this during a contest", so it carries
-                 letters and digits at the size the grid draws -- a plain block
-                 of colour would not answer it. }
-               FColorGrid.Cells[COLORS_COL_SAMPLE, i + 1] := 'W1AW 599 14.025';
-               Break;
+               FColorGrid.Cells[COLORS_COL_FG, i + 1] := LclText(tr4wColorsSA[TWindows[e].mweColor]);
+               FColorGrid.Cells[COLORS_COL_BG, i + 1] := LclText(tr4wColorsSA[TWindows[e].mweBackG]);
                end;
+            end;
+         { SOMETHING TO READ, not a swatch. The question the sample has to
+           answer is "can I read this during a contest", so it carries
+           letters and digits at the size the grid draws -- a plain block
+           of colour would not answer it. }
+         for c := COLORS_COL_SAMPLE to FColorGrid.ColCount - 1 do
+            begin
+            FColorGrid.Cells[c, i + 1] := 'W1AW 599 14.025';
             end;
          end;
    finally
@@ -4968,9 +5096,9 @@ begin
 end;
 
 (* A COLOURS COLUMN WAS DRAGGED: marked for the settings file, written when
-  this window closes, at exit or by the layout autosave (issue 234). Sample has
-  no token, so a drag of the fill column marks nothing. There is no zero-width
-  column after Sample for the LCL to widen instead (the External logger grid's
+  this window closes, at exit or by the layout autosave (issue 234). The last
+  column has no token, so a drag of the fill column marks nothing. There is no
+  zero-width column after it for the LCL to widen instead (the External logger grid's
   StartColSizing case), so no guard is needed here. *)
 procedure TPrefsForm.ColorGridHeaderSized(Sender: TObject; IsColumn: boolean;
                                           Index: integer);
@@ -4980,7 +5108,7 @@ begin
       Exit;
       end;
 
-   SaveGridColumnWidth(FColorGrid, COLORS_GRID_COLUMNS_NAME, COLORS_COLUMN_TOKENS, Index);
+   KeepColorsGridColumn(FColorGrid, Index);
 end;
 
 procedure TPrefsForm.SaveColorRows;

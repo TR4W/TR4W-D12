@@ -1467,6 +1467,19 @@ Every other agent — each owns a window. `i18n` on any caption.
   entries), `RoleColor` (what was a literal), `DrawnTextOn` (text on a given
   background). Light answers exactly what was there before. Never write
   `tr4wColorsArray[...]`, `clRed`, `clBlack` or `clWhite` at a place that draws.
+- **The function keys have two rows in Preferences > Colors** (2026-12-23,
+  `uFunctionKeyColors`): "Function keys" and "Function keys F5 to F8". They are NOT
+  `TMainWindowElement`s; the grid's rows go by the name in the `colors` section
+  (`FColorElements`). `DrawnFunctionKey` is what the window draws. Both colors at
+  their defaults: the roles `crKey` / `crKeyMiddle` / `crKeyText`, so the text is
+  still `clDefault` in Light and F5 to F8 the dark gold in Dark.
+- **A sample asks for a look, it never turns the program.** `ColorsRowLook` goes to
+  `ElementPairAs` / `FunctionKeyPairAs`, which take `aDark` and which the windows
+  draw through too. Sample is Light also on a dark Mac: `LightSystemColor` holds what
+  the system colors were when the program last said light.
+- **The In Dark column is there where `MacAppearanceOffered`**;
+  `TPrefsForm.ShowInDarkSample` shows it on any platform, for a test or a picture.
+  The last column fills the row and has no width token.
 - **An operator's color is kept in Dark**: pass `aOurs` False when the entry is not
   the default. The other half then moves until it reads.
 - **`uDrawingDark` is the state**, and macOS alone sets it. `WatchDrawingDark(Self,

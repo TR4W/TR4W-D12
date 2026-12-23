@@ -15,7 +15,11 @@ unit uDrawnColors;
   A COLOR THE OPERATOR CHOSE IS KEPT in Dark, and only the other half of its
   pair moves, until the text reads (4.5:1). Only TR4W's own colors have a dark
   counterpart. "Chose" means: not what TR4W starts with. BTNFACE and HIGHLIGHT
-  are names of system colors, so they follow Dark whoever picked them. *)
+  are names of system colors, so they follow Dark whoever picked them.
+
+  WHAT HAS A SAMPLE IN PREFERENCES > COLORS CAN BE ASKED FOR IN EITHER LOOK: the
+  ...As routines take the colors and the look, and the windows draw through the
+  same ones. So a sample cannot differ from its window. *)
 
 {$I ..\..\tr4w.inc}
 
@@ -23,7 +27,8 @@ interface
 
 uses
    Graphics,
-   VC;   (* tr4wColors, TMainWindowElement, TWindows *)
+   uFunctionKeyColors,   (* TFunctionKeyGroup *)
+   VC;                   (* tr4wColors, TMainWindowElement, TWindows *)
 
 type
    (* A color that is TR4W's own and not a palette entry: what was a literal at
@@ -88,6 +93,12 @@ procedure DrawnPair(const aBack, aFore: tr4wColors;
                     const aBackOurs, aForeOurs: boolean;
                     out aDrawnBack, aDrawnFore: TColor);
 
+(* A main window element with the colors aBack and aFore, chosen for it or its
+  own, in the look asked for. *)
+procedure ElementPairAs(const aDark: boolean; const aElement: TMainWindowElement;
+                        const aBack, aFore: tr4wColors;
+                        out aDrawnBack, aDrawnFore: TColor);
+
 (* A main window element's own colors. *)
 procedure DrawnElement(const aElement: TMainWindowElement;
                        out aBack, aFore: TColor); overload;
@@ -103,6 +114,19 @@ procedure DrawnElement(const aElement: TMainWindowElement;
 function DefaultElementBack(const aElement: TMainWindowElement): tr4wColors;
 function DefaultElementFore(const aElement: TMainWindowElement): tr4wColors;
 
+(* THE FUNCTION KEYS (issue 408). A group of keys with the colors aBack and
+  aFore, chosen for it or its own, in the look asked for; and as it is now.
+
+  Light, with both colors as TR4W starts: exactly what the keys always were,
+  crKey or crKeyMiddle under crKeyText. crKeyText is clDefault there, no color
+  said, so BLACK as the default is the window's own text color and not a black
+  that a dark Linux theme never had. Once either is chosen, both are what their
+  names say. *)
+procedure FunctionKeyPairAs(const aDark: boolean; const aGroup: TFunctionKeyGroup;
+                            const aBack, aFore: tr4wColors;
+                            out aDrawnBack, aDrawnFore: TColor);
+procedure DrawnFunctionKey(const aGroup: TFunctionKeyGroup; out aBack, aFore: TColor);
+
 (* ALERT COLOR as a background. *)
 function DrawnAlertFill: TColor;
 
@@ -111,7 +135,7 @@ implementation
 uses
    uRemMultWorkState,   (* ContrastRatio, ReadableTextOn, MIN_TEXT_CONTRAST *)
    uScoreCellStyle,     (* BlendRGB *)
-   uDrawingDark;
+   uDrawingDark;         (* DrawingDark, LightSystemColor *)
 
 type
    TLightAndDark = record
@@ -239,9 +263,9 @@ begin
    Result := (not aOurs) and (not (aColor in [trBtnFace, trHighlight]));
 end;
 
-function RoleColor(const aRole: TColorRole): TColor;
+function RoleColorAs(const aDark: boolean; const aRole: TColorRole): TColor;
 begin
-   if DrawingDark then
+   if aDark then
       begin
       Result := ROLES[aRole].Dark;
       end
@@ -251,27 +275,43 @@ begin
       end;
 end;
 
-function DrawnFill(const aColor: tr4wColors; const aOurs: boolean): TColor;
+function RoleColor(const aRole: TColorRole): TColor;
 begin
-   if (not DrawingDark) or KeepsItsValue(aColor, aOurs) then
+   Result := RoleColorAs(DrawingDark, aRole);
+end;
+
+(* A palette entry, light, or in Dark its counterpart unless it is kept. *)
+function PaletteColorAs(const aDark: boolean; const aColor: tr4wColors;
+                        const aOurs: boolean; const aInDark: TColor): TColor;
+begin
+   Result := aInDark;
+   if (not aDark) or KeepsItsValue(aColor, aOurs) then
       begin
       Result := tr4wColorsArray[aColor];
-      end
-   else
-      begin
-      Result := DARK_FILL[aColor];
+      if not aDark then
+         begin
+         Result := LightSystemColor(Result);
+         end;
       end;
+end;
+
+function DrawnFill(const aColor: tr4wColors; const aOurs: boolean): TColor;
+begin
+   Result := PaletteColorAs(DrawingDark, aColor, aOurs, DARK_FILL[aColor]);
 end;
 
 function DrawnInk(const aColor: tr4wColors; const aOurs: boolean): TColor;
 begin
-   if (not DrawingDark) or KeepsItsValue(aColor, aOurs) then
+   Result := PaletteColorAs(DrawingDark, aColor, aOurs, DARK_INK[aColor]);
+end;
+
+(* aWanted where it reads on aBack, or else black or white. *)
+function TextThatReads(const aBack, aWanted: TColor): TColor;
+begin
+   Result := aWanted;
+   if not Reads(aBack, Result) then
       begin
-      Result := tr4wColorsArray[aColor];
-      end
-   else
-      begin
-      Result := DARK_INK[aColor];
+      Result := TColor(ReadableTextOn(longint(ColorToRGB(aBack))));
       end;
 end;
 
@@ -286,10 +326,7 @@ begin
       begin
       Result := RoleColor(crPlainText);
       end;
-   if not Reads(aBack, Result) then
-      begin
-      Result := TColor(ReadableTextOn(longint(ColorToRGB(aBack))));
-      end;
+   Result := TextThatReads(aBack, Result);
 end;
 
 (* aMoving, moved toward black or white until it reads against aFixed. *)
@@ -349,16 +386,19 @@ begin
       end;
 end;
 
-procedure DrawnPair(const aBack, aFore: tr4wColors;
-                    const aBackOurs, aForeOurs: boolean;
-                    out aDrawnBack, aDrawnFore: TColor);
+(* THE RULE FOR A PAIR. aBackInDark and aForeInDark are the dark counterparts of
+  the two entries, which a color of TR4W's own takes in Dark. *)
+procedure PairAs(const aDark: boolean; const aBack, aFore: tr4wColors;
+                 const aBackOurs, aForeOurs: boolean;
+                 const aBackInDark, aForeInDark: TColor;
+                 out aDrawnBack, aDrawnFore: TColor);
 var
    backKept: boolean;
    foreKept: boolean;
 begin
-   aDrawnBack := DrawnFill(aBack, aBackOurs);
-   aDrawnFore := DrawnInk(aFore, aForeOurs);
-   if not DrawingDark then
+   aDrawnBack := PaletteColorAs(aDark, aBack, aBackOurs, aBackInDark);
+   aDrawnFore := PaletteColorAs(aDark, aFore, aForeOurs, aForeInDark);
+   if not aDark then
       begin
       Exit;
       end;
@@ -382,7 +422,15 @@ begin
       aDrawnFore := tr4wColorsArray[aFore];
       Exit;
       end;
-   aDrawnFore := DrawnTextOn(aDrawnBack, aDrawnFore);
+   aDrawnFore := TextThatReads(aDrawnBack, aDrawnFore);
+end;
+
+procedure DrawnPair(const aBack, aFore: tr4wColors;
+                    const aBackOurs, aForeOurs: boolean;
+                    out aDrawnBack, aDrawnFore: TColor);
+begin
+   PairAs(DrawingDark, aBack, aFore, aBackOurs, aForeOurs,
+          DARK_FILL[aBack], DARK_INK[aFore], aDrawnBack, aDrawnFore);
 end;
 
 function DefaultElementBack(const aElement: TMainWindowElement): tr4wColors;
@@ -419,11 +467,62 @@ begin
              aBack, aFore);
 end;
 
+procedure ElementPairAs(const aDark: boolean; const aElement: TMainWindowElement;
+                        const aBack, aFore: tr4wColors;
+                        out aDrawnBack, aDrawnFore: TColor);
+begin
+   PairAs(aDark, aBack, aFore,
+          aBack = GDefaults[aElement].Back, aFore = GDefaults[aElement].Fore,
+          DARK_FILL[aBack], DARK_INK[aFore], aDrawnBack, aDrawnFore);
+end;
+
 procedure DrawnElement(const aElement: TMainWindowElement;
                        out aBack, aFore: TColor);
 begin
-   DrawnElement(aElement, TWindows[aElement].mweBackG, TWindows[aElement].mweColor,
-                aBack, aFore);
+   ElementPairAs(DrawingDark, aElement, TWindows[aElement].mweBackG,
+                 TWindows[aElement].mweColor, aBack, aFore);
+end;
+
+procedure FunctionKeyPairAs(const aDark: boolean; const aGroup: TFunctionKeyGroup;
+                            const aBack, aFore: tr4wColors;
+                            out aDrawnBack, aDrawnFore: TColor);
+const
+   KEY_ROLES: array[TFunctionKeyGroup] of TColorRole = (crKey, crKeyMiddle);
+var
+   backOurs:   boolean;
+   foreOurs:   boolean;
+   backInDark: TColor;
+   foreInDark: TColor;
+begin
+   backOurs := aBack = FUNCTION_KEY_DEFAULTS[aGroup].Back;
+   foreOurs := aFore = FUNCTION_KEY_DEFAULTS[aGroup].Fore;
+   if backOurs and foreOurs then
+      begin
+      aDrawnBack := RoleColorAs(aDark, KEY_ROLES[aGroup]);
+      aDrawnFore := RoleColorAs(aDark, crKeyText);
+      Exit;
+      end;
+
+   (* A key's own dark colors are not the palette's: F5 to F8 are a dark gold
+     where YELLOW is amber. The one not chosen keeps its own. *)
+   backInDark := DARK_FILL[aBack];
+   if backOurs then
+      begin
+      backInDark := RoleColorAs(True, KEY_ROLES[aGroup]);
+      end;
+   foreInDark := DARK_INK[aFore];
+   if foreOurs then
+      begin
+      foreInDark := RoleColorAs(True, crKeyText);
+      end;
+   PairAs(aDark, aBack, aFore, backOurs, foreOurs, backInDark, foreInDark,
+          aDrawnBack, aDrawnFore);
+end;
+
+procedure DrawnFunctionKey(const aGroup: TFunctionKeyGroup; out aBack, aFore: TColor);
+begin
+   FunctionKeyPairAs(DrawingDark, aGroup, FunctionKeyColors[aGroup].Back,
+                     FunctionKeyColors[aGroup].Fore, aBack, aFore);
 end;
 
 function DrawnAlertFill: TColor;

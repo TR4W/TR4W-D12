@@ -15671,3 +15671,13 @@ msgstr ""
 msgid "Exchange not understood: %s"
 msgstr ""
 
+#: uappstrings.scolorsfunctionkeysmiddle
+#, fuzzy
+msgid "Function keys F5 to F8"
+msgstr ""
+
+#: uappstrings.scolorsindark
+#, fuzzy
+msgid "In Dark"
+msgstr ""
+

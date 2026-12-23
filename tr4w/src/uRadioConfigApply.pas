@@ -390,6 +390,7 @@ uses
                  lived; the applier reads the same table the row did.
                  tr4w_RTSDTRTypeSA comes from LOGRADIO, already listed below *)
    VC,
+   uFunctionKeyColors,   (* the function keys' two rows of the colors section *)
    uCFG,
    uCAT,
    uRadioRegistry,
@@ -1215,11 +1216,53 @@ begin
                [aStore.ColorCount]);
 end;
 
+(* One entry of the colors section into aFore and aBack. What it does not say
+  stays as it is. An UNRECOGNISED spelling leaves the color alone and says so: a
+  hand-edited file with a typo in it should not silently repaint the callsign
+  window black. *)
+procedure TakeStoredColors(const aStore: TRadioConfigStore; const aName: string;
+                           var aFore, aBack: tr4wColors);
+var
+   entry: TElementColors;
+   col: tr4wColors;
+begin
+   entry := aStore.FindElementColors(aName);
+   if entry = nil then
+      begin
+      Exit;
+      end;
+
+   if entry.Foreground <> '' then
+      begin
+      if ColorFromSpelling(entry.Foreground, col) then
+         begin
+         aFore := col;
+         end
+      else
+         begin
+         logger.Warn('[Colors] %s: "%s" is not a color this build knows',
+                     [entry.Element, entry.Foreground]);
+         end;
+      end;
+
+   if entry.Background <> '' then
+      begin
+      if ColorFromSpelling(entry.Background, col) then
+         begin
+         aBack := col;
+         end
+      else
+         begin
+         logger.Warn('[Colors] %s background: "%s" is not a color this build knows',
+                     [entry.Element, entry.Background]);
+         end;
+      end;
+end;
+
 procedure ApplyElementColors(const aStore: TRadioConfigStore);
 var
    e: TMainWindowElement;
-   entry: TElementColors;
-   col: tr4wColors;
+   g: TFunctionKeyGroup;
 begin
    SeedElementColorsFromGlobals(aStore);
 
@@ -1230,40 +1273,16 @@ begin
          Continue;
          end;
 
-      entry := aStore.FindElementColors(TWindows[e].mweName);
-      if entry = nil then
-         begin
-         Continue;
-         end;
+      TakeStoredColors(aStore, TWindows[e].mweName, TWindows[e].mweColor,
+                       TWindows[e].mweBackG);
+      end;
 
-      // An UNRECOGNISED spelling leaves the element alone and says so.  A
-      // hand-edited file with a typo in it should not silently repaint the
-      // callsign window black.
-      if entry.Foreground <> '' then
-         begin
-         if ColorFromSpelling(entry.Foreground, col) then
-            begin
-            TWindows[e].mweColor := col;
-            end
-         else
-            begin
-            logger.Warn('[Colors] %s: "%s" is not a color this build knows',
-                        [entry.Element, entry.Foreground]);
-            end;
-         end;
-
-      if entry.Background <> '' then
-         begin
-         if ColorFromSpelling(entry.Background, col) then
-            begin
-            TWindows[e].mweBackG := col;
-            end
-         else
-            begin
-            logger.Warn('[Colors] %s background: "%s" is not a color this build knows',
-                        [entry.Element, entry.Background]);
-            end;
-         end;
+   (* The function keys: a window of their own, kept in the same section. A file
+     from before they were there says nothing, and they stay as they are. *)
+   for g := Low(TFunctionKeyGroup) to High(TFunctionKeyGroup) do
+      begin
+      TakeStoredColors(aStore, FUNCTION_KEY_COLOR_NAMES[g], FunctionKeyColors[g].Fore,
+                       FunctionKeyColors[g].Back);
       end;
 
    // ON SCREEN NOW, not at the next start.  Assigning TWindows changes what the
