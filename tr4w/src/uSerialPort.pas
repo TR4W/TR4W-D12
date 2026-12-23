@@ -103,10 +103,14 @@ type
     function WinReadTimeout(var aBuffer; aCount: integer): integer;
     function WinWrite(const aBuffer; aCount: integer): integer;
     {$ENDIF}
-    function GetIsOpen: Boolean;
     procedure CheckHandle;
     function DeviceName: string;
     class function OpenFailed(AHandle: TSerialHandle): Boolean; static;
+  protected
+    (* VIRTUAL FOR THE TEST SEAM SetDTR AND SetRTS HAVE (issue 546): a recording
+      port that is never opened must be able to answer that it is, because the
+      CPU keyer refuses a message for a radio whose port is not open. *)
+    function GetIsOpen: Boolean; virtual;
   public
     constructor Create(const APortName: string);
     destructor Destroy; override;

@@ -11,6 +11,19 @@ Tested with stand-in radios only. Two real radios, two radio mode on, both in CW
 - [ ] **Two radio mode off**: the key sends nothing on either radio, a CW message going out goes on, and the notice is readable to its end on the status line. Start Auto-CQ on such a key: it does not start.
 - [ ] **An old message** with `<01>` in Alt-P: it now shows `{INACTIVE}`. List of commands offers INACTIVE and INACTIVE_SWAP, and no `<05>`.
 
+## Added 2026-12-23 -- TWO RADIOS BY DTR: A MESSAGE FOR THE INACTIVE RADIO (issue 546; cw-keying). NEVER RUN ON A RADIO
+
+**Both transmitters on dummy loads, low power, before anything else.** Radio 1 and radio 2 each with its own keyer port, DTR = CW and RTS = PTT, two radio mode on, no WinKeyer. Know how to switch each radio off by hand.
+
+- [ ] **The other radio, and only it.** Radio 1 active. Send a function key whose message starts with the inactive-radio mark (Ctrl-A). Radio 2 transmits, radio 1 does not. The CW method cell and, with the log level at TRACE, the line `CPU keyer run on <name>` name radio 2. An ordinary function key next: radio 1. Alt-R, and the same two again: the other way round.
+- [ ] **One after the other.** Start a long message on radio 1 and, while it is sent, press the function key for radio 2. Radio 1 stops and is back in receive, then radio 2 starts. Never both. The same from radio 2 to radio 1. How long is the pause (it is what is left of one element), and does the window feel stuck?
+- [ ] **Escape** in the middle of a message on radio 2: key and PTT go down on radio 2 at once. Again with radio 1 in SSB. Again with Alt-R instead of Escape, and with Reset Radio Ports, a change of station profile, and closing TR4W in the middle of a message.
+- [ ] **A radio that cannot be keyed.** Take radio 2's keyer port out of its settings (or pull its cable before the start) and send it a message: nothing is keyed on either radio, and the notice line says `CW not sent: <name> cannot be keyed`, once per message.
+- [ ] **Speed and weight.** Different speeds on the two radios: each message at its own radio's speed. With CW SPEED SYNC on for radio 1, does radio 1 get radio 2's speed? (It is expected to; not part of this change.)
+- [ ] **A keyer on the CAT port** (DTR and RTS of the port the radio is polled on), as radio 2: the first two items again, and radio 2's frequency keeps following while it is keyed.
+- [ ] **Typed text after a message for radio 2**: auto-send of a callsign, the CW window and a QTC go to radio 1.
+- [ ] **One radio, two radio mode off**: F1, a chain of messages, Escape, auto-CQ, auto-send: as before.
+
 ## Added 2026-12-23 -- A TCI SERVER THAT CLOSES THE CONNECTION WITH A REASON (issue 539; tci-interface, radio-factory)
 
 - [ ] **A real TCI server with no radio session, then start one.** Radio set to TCI at that server. Expected: Radio panel status `Closed by server`, ONE notice `<radio>: the server closed the connection: <its text>` with a beep, ONE Warn in `tr4w.log` naming the reason, and the tries spaced 2, 4, 8, then 15 s apart (not one a second, not one "connected" line each). Then start a session on the server: within 15 s the radio connects, the status clears, `tr4w.log` says the server now accepts the connection with the count of refused tries, and a normal drop in the middle of a session still retries at 1 s. Unit-pinned on loopback (`uTestTCIRefusal`) and by `tools/tcimock` (`refuse 1008 no active session`); NOT SEEN ON SCREEN, so also check that `Closed by server` fits the status panel.

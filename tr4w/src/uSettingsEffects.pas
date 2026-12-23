@@ -579,6 +579,12 @@ begin
          begin
          SwapActiveRadio;
          end;
+      (* With radio 1 active already, the last message may still have been one
+        for radio 2 (issue 546): with one radio nothing is keyed there. *)
+      if not Settings.So2r.TwoRadioMode then
+         begin
+         ReturnKeyersToActiveRadio;
+         end;
       Exit;
       end;
 

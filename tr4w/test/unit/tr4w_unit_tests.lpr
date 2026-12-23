@@ -690,6 +690,7 @@ uses
    uTestDigitalClick in 'uTestDigitalClick.pas',
    uTestCPUKeyerRing in 'uTestCPUKeyerRing.pas',
    uTestKeyerPortApply in 'uTestKeyerPortApply.pas',
+   uTestCPUKeyerTwoRadios in 'uTestCPUKeyerTwoRadios.pas',
    uRadioIcom78 in '..\..\src\radioFactory\uRadioIcom78.pas',
    uRadioIcom707 in '..\..\src\radioFactory\uRadioIcom707.pas',
    uRadioIcom725 in '..\..\src\radioFactory\uRadioIcom725.pas',
@@ -1931,6 +1932,7 @@ begin
    RegisterSuite(TRadioConnectionCheckTests.Create('RadioConnectionCheck'));
    RegisterSuite(TRadioConfigLegacyMapTests.Create('RadioConfigLegacyMap'));
    RegisterSuite(TKeyerPortApplyTests.Create('KeyerPortApply'));
+   RegisterSuite(TCPUKeyerTwoRadiosTests.Create('CPUKeyerTwoRadios'));
    RegisterSuite(TKeyerConfigStoreTests.Create('KeyerConfigStore'));
    RegisterSuite(TWebSocketFramingTests.Create('WebSocketFraming'));
    RegisterSuite(TWebSocketLoopbackTests.Create('WebSocketLoopback'));

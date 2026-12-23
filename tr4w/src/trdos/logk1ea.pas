@@ -428,7 +428,6 @@ var
   RememberCodeSpeed                     : integer;
   RITEnable                             : boolean = True;
 
-  SerialInvert                          : boolean;
   (* ShiftKeyEnable is gone (2026-09-12) --
     Settings.Operating.ShiftKeyEnable. *)
   StereoPinState                        : boolean;
@@ -539,6 +538,33 @@ procedure BackToInactiveRadioAfterQSO;
   as well. A no-op whose only live content was a DWORD parameter. *)
 
 procedure TurnOnActivePort;
+
+(* ONE CPU KEYER MESSAGE, ONE RADIO (issue 546). All three are MAIN THREAD.
+
+  A message in the ring is keyed by the CW thread on LogRadio.CPUKeyerRadio.
+  A message for the OTHER radio may not join it: EndCPUKeyerRun ends the one
+  being sent and WAITS for the CW thread to be gone, so its key line and its
+  PTT are down before the next radio's go up. *)
+
+(* END THE MESSAGE BEING SENT AND WAIT FOR THE CW THREAD, at most
+  CW_RUN_END_WAIT_MS -- in practice what is left of one element. True when no
+  CW thread runs, with the held radio's key and PTT lines down; False on a
+  timeout (reported at Error), and then nothing more may be keyed: the caller
+  refuses. The ended message starts no auto-CQ and swaps no radio.
+
+  Called for a message on the other radio, by Reset Radio Ports, a profile
+  change, the program's end, and before the keyer ports are freed. Nothing to
+  do, and True, when no message is being sent. *)
+function EndCPUKeyerRun(const aWhy: string): boolean;
+
+(* THE HELD RADIO'S PTT, WHEN IT IS NOT THE ACTIVE RADIO. Beside PTTOff in
+  LogCW.FlushCWBufferAndClearPTT, which drops the active radio's. *)
+procedure ReleaseCPUKeyerPTT;
+
+(* THE NEXT MESSAGE GOES TO THIS SLOT'S RADIO (1 or 2). Only with no CW thread
+  running. When it is another radio than the last one, the last one's lines
+  are put down first. *)
+procedure HoldCPUKeyerRadio(const aSlot: integer);
 (* MAIN THREAD ONLY (issue #132): it arms an LCL TTimer.  A keying thread
   requests its own uMainThreadWork job, which runs this. *)
 procedure tStartAutoCQ;
@@ -557,6 +583,13 @@ function AutoCallTerminateIsDue: boolean;
 function CWAutoCallTerminatePending: boolean;
 
 var
+  (* THE CW THREAD IS TO STOP: set by EndCPUKeyerRun, read by CWThreadProc on
+    every step, cleared by HoldCPUKeyerRadio with no thread running. The ring
+    alone cannot say it -- FlushCWBuffer's write of CWBufferStart can be lost
+    under the thread's own step -- and a thread waiting for auto-send text or
+    for the main thread would not look at the ring's end. *)
+  CWRunSuperseded                       : boolean;
+
   (* ONE "THE CPU KEYER CANNOT KEY THIS RADIO" WARN PER RADIO (index 1, 2),
     set by uCWKeyerCPU.WarnIfCPUKeyerCannotKey and cleared by InitializeKeyer,
     so a re-applied profile or Reset Radio Ports reports again. Main thread
@@ -604,6 +637,7 @@ uses
   LogRadio,
   uHPTimer,        (* HPTicks -- the CW TIMING LOG's clock *)
   uCWTimingLog,    (* TCWTimingRun and its CSV / summary builders *)
+  uKeyerState,     (* NoteKeyingMayHaveChanged *)
   uLogTime,        (* LogUtcNow -- the CW TIMING LOG file's name *)
   uAppPaths,       (* LogFilePath -- the CSV goes beside tr4w.log *)
   uFileText,       (* WriteAllTextUTF8 -- the CSV itself *)
@@ -784,34 +818,67 @@ end;
 (* DRIVE THE LINE THE OPERATOR NOMINATED FOR CW.
 
   aKeyDown is what the KEY is doing; whether that asserts or releases the line
-  is SerialInvert's business, for a keying interface wired the other way up.
+  is the radio's own invert flag's business (RadioKeyingIsInverted), for a
+  keying interface wired the other way up.
 
   The old code said this by arithmetic on a Win32 escape CODE -- CLRDTR is 6
   and SETDTR is 5, so `dec` turned a release into an assert, and `inc` in the
   other routine turned an assert into a release. It worked and it explained
-  nothing; `aKeyDown xor SerialInvert` is the same truth table with the meaning
+  nothing; `aKeyDown xor inverted` is the same truth table with the meaning
   left in.
+
+  THE FLAG IS THE KEYED RADIO'S (issue 546). One global, SerialInvert, held the
+  flag of whichever radio was set up last, so a line could be driven with the
+  other radio's.
 
   WHICH LINE is LogRadio.CWKeyingLine -- the one rule, also what the main
   window's CW method cell names (RTS wins if both are CW). The line choice
   and the write are LogRadio.DriveCWLineLevel (issue #446, so a test can see
-  them); the inversion stays here, with SerialInvert. *)
-procedure DriveCWLine(const aRadio: RadioPtr; const aKeyDown: boolean);
+  them); the inversion stays here.
+
+  SERIAL ONLY.  The parallel arm went with the LPT ports (NY4I, 2026-09-13); a
+  station keying through a box rather than a radio line uses the YCCC or
+  WinKeyer path, neither of which comes through here. *)
+function RadioKeyingIsInverted(const aRadio: RadioPtr): boolean;
 begin
-  DriveCWLineLevel(aRadio, aKeyDown xor SerialInvert);
+  if aRadio = @Radio2 then
+     begin
+     Result := Radio2SerialInvert;
+     end
+  else
+     begin
+     Result := Radio1SerialInvert;
+     end;
 end;
 
-procedure TurnOffActivePort;
-
-var
-  TempByte                              : Byte;
+procedure DriveCWLine(const aRadio: RadioPtr; const aKeyDown: boolean);
 begin
-   (* SERIAL ONLY.  The parallel arm went with the LPT ports (NY4I,
-     2026-09-13); a station keying through a box rather than a radio line uses
-     the YCCC or WinKeyer path, neither of which comes through here. *)
-   if ActiveRadioPtr.KeyerPortKind = pkSerial then
+  if (aRadio = nil) or (aRadio^.KeyerPortKind <> pkSerial) then
+     begin
+     Exit;
+     end;
+  DriveCWLineLevel(aRadio, aKeyDown xor RadioKeyingIsInverted(aRadio));
+end;
+
+(* THE RADIO THE CW THREAD KEYS. The active one only when no message has ever
+  been started through TCWKeyerCPU.SendString. *)
+function CWRunRadio: RadioPtr;
+begin
+  Result := CPUKeyerRadio;
+  if Result = nil then
+     begin
+     Result := ActiveRadioPtr;
+     end;
+end;
+
+(* KEY UP, EVERYWHERE THE CPU KEYER MAY HAVE KEYED: the active radio, as
+  always, and the radio the last message was on when that is another one. *)
+procedure TurnOffActivePort;
+begin
+   DriveCWLine(ActiveRadioPtr, False);
+   if (CPUKeyerRadio <> nil) and (CPUKeyerRadio <> ActiveRadioPtr) then
       begin
-      DriveCWLine(ActiveRadioPtr, False);
+      DriveCWLine(CPUKeyerRadio, False);
       end;
 end;
 
@@ -875,21 +942,100 @@ begin
      }
 end;
 
+(* THE PADDLE'S KEY-DOWN, on the active radio. A message is keyed on its own
+  radio instead -- CWRunRadio, in SendCWBufferStart. *)
 procedure TurnOnActivePort;
-
-var
-  { PTT will always be on if Settings.Ptt.Enable. }
-  TempByte                              : Byte;
 begin
-  if ActiveRadioPtr.KeyerPortKind = pkSerial then
+  { PTT will always be on if Settings.Ptt.Enable. }
+  DriveCWLine(ActiveRadioPtr, True);
+end;
+
+procedure ReleaseCPUKeyerPTT;
+begin
+  if (CPUKeyerRadio = nil) or (CPUKeyerRadio = ActiveRadioPtr) then
      begin
-     DriveCWLine(ActiveRadioPtr, True);
+     Exit;
+     end;
+  if ThreadStarted(CWThreadID) or (CPUKeyerRadio^.tPTTStatus = PTT_ON) then
+     begin
+     PTTOffFor(CPUKeyerRadio);
      end
   else
      begin
-     (* NOTHING TO DO FOR A NON-SERIAL PORT.  This was the LPT arm. *)
+     (* Not believed to be transmitting -- the radio's own report writes that
+       status too -- so only the line, which is harmless when it is low. *)
+     DrivePTTLine(CPUKeyerRadio, False);
+     end;
+end;
+
+procedure HoldCPUKeyerRadio(const aSlot: integer);
+var
+  radio                                 : RadioPtr;
+begin
+  if aSlot = 2 then
+     begin
+     radio := @Radio2;
+     end
+  else
+     begin
+     radio := @Radio1;
+     end;
+  if (CPUKeyerRadio <> nil) and (CPUKeyerRadio <> radio) then
+     begin
+     DriveCWLine(CPUKeyerRadio, False);
+     DrivePTTLine(CPUKeyerRadio, False);
+     end;
+  CPUKeyerRadio := radio;
+  CWRunSuperseded := False;
+end;
+
+const
+  (* A dah at 5 WPM is 720 ms, and the wait is for what is left of one element. *)
+  CW_RUN_END_WAIT_MS = 2000;
+
+function EndCPUKeyerRun(const aWhy: string): boolean;
+var
+  started                               : QWord;
+begin
+  Result := True;
+  if not ThreadStarted(CWThreadID) then
+     begin
+     Exit;
      end;
 
+  logger.Info('[Keyer] CPU keyer: the message on %s is ended -- %s',
+              [string(CWRunRadio^.RadioName), aWhy]);
+  (* First the flag, then the ring: the thread may keep nothing alive on
+    auto-send or on the main thread's answer, which cannot come while the main
+    thread stands here. *)
+  CWRunSuperseded := True;
+  tAutoSendMode := False;
+  CPUKeyer.FlushCWBuffer;            (* the key line goes down now *)
+
+  started := GetTickCount64;
+  while ThreadStarted(CWThreadID) and
+        (GetTickCount64 - started < CW_RUN_END_WAIT_MS) do
+     begin
+     Sleep(1);
+     end;
+  Result := not ThreadStarted(CWThreadID);
+  if not Result then
+     begin
+     logger.Error('[Keyer] CPU keyer: the CW thread did not end within %d ms; ' +
+                  'nothing is keyed until it does', [CW_RUN_END_WAIT_MS]);
+     end;
+
+  (* AGAIN, after the thread: it puts both down itself as it ends, and this
+    holds when it did not end. *)
+  TurnOffActivePort;
+  if CWRunRadio <> ActiveRadioPtr then
+     begin
+     ReleaseCPUKeyerPTT;
+     end
+  else
+     begin
+     PTTOff;
+     end;
 end;
 
 (* THE SO2R RELAY WAS AN LPT CONTROL LINE AND IS GONE, 2026-09-13.
@@ -2047,6 +2193,8 @@ end;
 procedure K1EAKeyer.UnInitializeKeyer;
 
 begin
+  (* The CW thread may be keying on a port that is freed below. *)
+  EndCPUKeyerRun('the keyer ports are being closed');
   (* IT NEVER ACTUALLY CLOSED ANYTHING. The old body set the array slot to
     INVALID_HANDLE_VALUE and THEN called CloseHandle on the slot it had just
     overwritten -- so every serial keyer port TR4W opened stayed open for the
@@ -2162,7 +2310,7 @@ begin
              begin
              timingBefore := HPTicks;
              end;
-          TurnOnActivePort;
+          DriveCWLine(CWRunRadio, True);
           if CWTimingRun then
              begin
              timingAfter := HPTicks;
@@ -2215,7 +2363,7 @@ begin
              begin
              timingBefore := HPTicks;
              end;
-          TurnOffActivePort;
+          DriveCWLine(CWRunRadio, False);
           if CWTimingRun then
              begin
              timingAfter := HPTicks;
@@ -2308,7 +2456,7 @@ var
    radioName: string;
    linesText: string;
 begin
-   radio := ActiveRadioPtr;
+   radio := CWRunRadio;
    if radio = nil then
       begin
       radioName := '(no radio)';
@@ -2395,7 +2543,7 @@ begin
         not whatever else is in the directory. *)
       NoteCWTimingFileWritten(path);
 
-      radio := ActiveRadioPtr;
+      radio := CWRunRadio;
       if radio = nil then
          begin
          radioName := '(no radio)';
@@ -2419,13 +2567,51 @@ end;
 (* Below, with the flag it sets -- see "THE CW THREAD'S AUTO CALL TERMINATE". *)
 procedure RequestCWAutoCallTerminate; forward;
 
+(* ONE ELEMENT, AND A FAULT IN IT ENDS THE MESSAGE INSTEAD OF THE THREAD. An
+  exception that left CWThreadProc would leave the key down, PTT up and
+  CWThreadID set for the rest of the session. *)
+function KeyedCWBufferStart: boolean;
+begin
+  Result := True;
+  try
+     SendCWBufferStart;
+  except
+     on E: Exception do
+        begin
+        Result := False;
+        logger.Error('[CWThreadProc] keying stopped by %s: %s',
+                     [string(E.ClassName), string(E.Message)]);
+        end;
+  end;
+end;
+
+(* KEY UP AS THE RUN ENDS. A flush can land between the thread's test of the
+  ring and its key-down, and the run then ends with the key still down. A fault
+  here must not stop the PTT release that follows. *)
+procedure ReleaseCWRunKey;
+begin
+  try
+     DriveCWLine(CWRunRadio, False);
+  except
+     on E: Exception do
+        begin
+        logger.Error('[CWThreadProc] the key line of %s could not be released: %s',
+                     [string(CWRunRadio^.RadioName), string(E.Message)]);
+        end;
+  end;
+end;
+
 function CWThreadProc(aParameter: Pointer): DWORD; stdcall;
 label
   SendNext, ExitAndPTTof;
 var
   b                                     : boolean;
+  failed                                : boolean;
+  superseded                            : boolean;
+  otherRadio                            : boolean;
 begin
   Result := 0;   (* the thread exit code -- see TF.TTR4WThreadStart *)
+  failed := False;
 //tCWSleep(15, tCW_Event);
 
 {$IFDEF WINDOWS}
@@ -2457,9 +2643,17 @@ begin
 
 //  tCWSleep(1, tCW_Event);
   SendNext:
+  if CWRunSuperseded then
+     begin
+     goto ExitAndPTTof;      (* EndCPUKeyerRun is waiting *)
+     end;
   if CWBufferStart <> CWBufferEnd then
      begin
-     SendCWBufferStart;
+     if not KeyedCWBufferStart then
+        begin
+        failed := True;
+        goto ExitAndPTTof;
+        end;
      if CWBufferStart <> CWBufferEnd then
         begin
         CWBufferStart := NextRingSlot(CWBufferStart);
@@ -2504,9 +2698,11 @@ begin
   AddStringToTelnetConsole('ExitAndPTTof', tstReceived);
 {$IFEND}
   CWBufferStart := CWBufferEnd;
+  (* THE KEY AND THE PTT OF THE SAME RADIO, whichever is active by now. *)
+  ReleaseCWRunKey;
   if not PaddlePTTOn then
      begin
-     PTTOff;
+     PTTOffFor(CWRunRadio);
      end;
 
   (* Issue #438: after the last element and PTT -- nothing is timed now. *)
@@ -2523,7 +2719,15 @@ begin
      end;
 
 //  ExitFromCWThread := False;
-   SetSpeed(DisplayedCodeSpeed);   // 4.50.1
+  (* AN ENDED OR FAILED MESSAGE HAS NO "AFTER": what replaces it is already
+    being set up on the main thread, speed included, and an auto-CQ re-armed or
+    a radio swapped by it would act on the next message. Read once: the main
+    thread clears the flag as soon as CWThreadID is clear. *)
+  superseded := CWRunSuperseded;
+  if not superseded then
+     begin
+     SetSpeed(DisplayedCodeSpeed);   // 4.50.1
+     end;
   (* tStartAutoCQ stood here ("It appears we go here everytime we finish a CW
     buffer no matter if we just CQ'ed or not" -- ny4i 4.44.5).  It arms an LCL
     TTimer, so it runs in mtCWMessageEnded now, requested as this thread's
@@ -2579,7 +2783,19 @@ begin
   CloseThread(CWThreadHandle);
 {$ENDIF}
 
+  otherRadio := CWRunRadio <> ActiveRadioPtr;
+  superseded := superseded or CWRunSuperseded;   (* asked last thing, see above *)
   ClearThread(CWThreadID);
+  if otherRadio then
+     begin
+     (* The CW method cell named this message's radio while it ran. *)
+     NoteKeyingMayHaveChanged;
+     end;
+
+  if superseded or failed then
+     begin
+     Exit;
+     end;
 
   (* THE MESSAGE IS OVER; THE MAIN THREAD DOES WHAT FOLLOWS IT (issue #132).
     tStartAutoCQ and BackToInactiveRadioAfterQSO ran here: the first arms an

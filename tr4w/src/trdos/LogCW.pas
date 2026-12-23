@@ -345,6 +345,12 @@ function GetEXCaptionMemoryString(Mode: ModeType; Key: AnsiChar): AnsiString;
 procedure SetNewCodeSpeed;
 procedure SetUpToSendOnActiveRadio;
 procedure SetUpToSendOnInactiveRadio;
+(* TEXT THAT IS FOR THE ACTIVE RADIO AND DOES NOT COME THROUGH A MESSAGE --
+  auto-send, a QTC, the CW window. KeyersSwapped stays set after a message for
+  the inactive radio until something is sent on the active one, so without this
+  such text went to the inactive radio (issue 546). Nothing happens when the
+  keyers are not swapped, which is always so with one radio. *)
+procedure ReturnKeyersToActiveRadio;
 
 procedure SetCWState(Enable, DisplayPrompt: boolean);
 procedure ToggleCW(DisplayPrompt: boolean);
@@ -756,6 +762,7 @@ begin
      end;
   FlushCWBuffer;
   PTTOff;
+  ReleaseCPUKeyerPTT;   (* a CPU keyer message on the radio that is not active *)
 end;
 
 procedure FinishRTTYTransmission(Msg: Str160);
@@ -856,6 +863,8 @@ begin
      if CWEnabled then
         begin
         //            CPUKeyer.AddStringToCWBuffer (MSG, Config.CWTone);
+    (* Every caller means the active radio: a QTC, DE and the call, QRV. *)
+    ReturnKeyersToActiveRadio;
     AddStringToBuffer(Msg, CWToneNow);
     if IsCWByCATActive then
        begin
@@ -2468,7 +2477,6 @@ end;
 procedure InitializeKeyer;
 begin
 //  ActiveKeyerPort                                         := Radio1.tKeyerPort;
-  SerialInvert                                              := Radio1SerialInvert;
   CPUKeyer.InitializeKeyer;
   // Runs after the config is loaded (LogCfg calls this), so the warning can
   // see the final keyer settings: one Warn per conflicting combination, rather
@@ -2501,7 +2509,6 @@ begin
         FlushCWBufferAndClearPTT('LogCW: SetUpToSendOn*Radio - clear CW on the radio being left');
   //      ActiveKeyerPort                                     := Radio1.tKeyerPort;
   //      tActiveKeyerHandle                                  := Radio1.tKeyerPortHandle;
-        SerialInvert                                          := Radio1SerialInvert;
             {CodeSpeed                                        := RadioOneSpeed;}
         if not Radio1.CWSpeedSync then     // ny4i: radio is master → don't push speed back
            begin
@@ -2527,8 +2534,6 @@ begin
        begin
        FlushCWBufferAndClearPTT('LogCW: SetUpToSendOn*Radio - clear CW on the radio being left');
 
-       SerialInvert                                          := Radio2SerialInvert;
-        
        if not Radio2.CWSpeedSync then     // ny4i: radio is master → don't push speed back
           begin
           CodeSpeed := Radio2.SpeedMemory; {KK1L: 6.73}
@@ -2574,7 +2579,6 @@ begin
         FlushCWBufferAndClearPTT('LogCW: SetUpToSendOnInactiveRadio - clear CW on the active radio');
   //      ActiveKeyerPort                                     := Radio2.tKeyerPort;
   //      tActiveKeyerHandle                                  := Radio2.tKeyerPortHandle;
-        SerialInvert                                          := Radio2SerialInvert;
             {CodeSpeed                                        := RadioTwoSpeed;}
         CodeSpeed                                             := Radio2.SpeedMemory; {KK1L: 6.73}
         SetSpeed(CodeSpeed);
@@ -2590,8 +2594,7 @@ begin
     if not SendingOnRadioOne then
        begin
        FlushCWBufferAndClearPTT('LogCW: SetUpToSendOnInactiveRadio - clear CW on the active radio');
- 
-       SerialInvert                                          := Radio1SerialInvert;
+
          {CodeSpeed                                          := RadioOneSpeed;}
        CodeSpeed                                             := Radio1.SpeedMemory; {KK1L: 6.73}
        SetSpeed(CodeSpeed);
@@ -2604,6 +2607,14 @@ begin
 
   KeyersSwapped                                             := True;
   DebugMsg('<<<<< EXIT SetUpToSendOnInactiveRadio');
+end;
+
+procedure ReturnKeyersToActiveRadio;
+begin
+  if KeyersSwapped then
+     begin
+     SetUpToSendOnActiveRadio;
+     end;
 end;
 
 // Single owner of the CW on/off state (the SESSION gate CWEnabled -- issue 487

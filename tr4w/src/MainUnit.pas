@@ -891,6 +891,14 @@ function ctyLocateCallStripRover(const Call: CallString; var QTH: QTHRecord): Bo
 
 procedure PTTOn;
 procedure PTTOff;
+(* PTT ON A NAMED RADIO, for the CPU keyer (issue 546): a message can be keyed
+  on the radio that is not active, and its PTT line goes with its key line. The
+  ACTIVE radio takes PTTOn / PTTOff, unchanged. For the other one only the PTT
+  LINE of its keyer port is raised -- this is CW keyed on its own line, and CAT
+  PTT is never sent for that (issue #427) -- and an RX goes out only if a CAT TX
+  is outstanding there. *)
+procedure PTTOnFor(const aRadio: RadioPtr);
+procedure PTTOffFor(const aRadio: RadioPtr);
 
 procedure ResetRadioPorts;
 
@@ -1916,6 +1924,9 @@ end;
 procedure ResetRadioPorts;
 begin
   logger.info('Resetting radio ports');
+  (* A CW message being keyed ends first, key and PTT down: a port it keys on
+    may be the one closed below. *)
+  EndCPUKeyerRun('the radio ports are being reset');
   // CheckAndInitializePorts_ForThisRadio -> SetUpRadioInterface handles stopping
   // the old polling thread, disconnecting, freeing, and recreating the radio object.
   ActiveRadioPtr.CheckAndInitializePorts_ForThisRadio;
@@ -1975,7 +1986,11 @@ begin
   // other CAT busy test -- plan quirk Q6), the YCCC box is now included, and a
   // stale latch on an UNSELECTED backend can no longer make Escape think CW is
   // still going out.
+  (* AND CW ON THE INACTIVE RADIO, WHATEVER THE ACTIVE ONE'S MODE (issue 546):
+    a message for that radio sets ActiveMode to its mode, and the active radio's
+    next report puts it back -- to Phone, with the CW still going out. *)
   if ((ActiveMode = CW) and CWStillBeingSent) or
+    (KeyersSwapped and CWStillBeingSent)      or
     ((ActiveMode in [Phone, FM]) and (DVPOn = True)) then
      begin
      if tAutoSendMode then
@@ -3066,6 +3081,7 @@ begin
            begin
            if Settings.Qtc.Enable and (MyContinent = Europe) then
               begin
+              ReturnKeyersToActiveRadio;
               AddStringToBuffer(' B4 ', CWToneNow);
               // WAEQTC (CallWindowString);
               end
@@ -7782,6 +7798,9 @@ begin
              if Settings.Message.Enable then
                 begin
                 CheckInactiveRigCallingCQ;
+                (* Typed for the active radio, whatever radio the last message
+                  was sent on. *)
+                ReturnKeyersToActiveRadio;
                 DebugMsg('[CallWindowKeyDownProc] Call AddStringToBuffer with ' +
                   CallWindowString);
                 AddStringToBuffer(CallWindowString, CWToneNow);
@@ -13491,6 +13510,48 @@ begin
      NoteTransmitEnded(ActiveRadioPtr);
 
      end;
+end;
+
+procedure PTTOnFor(const aRadio: RadioPtr);
+begin
+  if aRadio = ActiveRadioPtr then
+     begin
+     PTTOn;
+     Exit;
+     end;
+  if (aRadio = nil) or (not Settings.Ptt.Enable) then
+     begin
+     Exit;
+     end;
+  if not DrivePTTLine(aRadio, True) then
+     begin
+     Exit;      (* no PTT line there: CW alone keys it, as in PTTOn *)
+     end;
+  aRadio^.tPTTStatus := PTT_ON;
+  NoteTransmitStarting(aRadio);
+  Sleep(Settings.Ptt.TurnOnDelay);
+end;
+
+procedure PTTOffFor(const aRadio: RadioPtr);
+begin
+  if aRadio = ActiveRadioPtr then
+     begin
+     PTTOff;
+     end;
+  (* ASKED AGAIN, because the CW thread runs this and the main thread may swap
+    the radios inside PTTOff, which reads ActiveRadioPtr as it goes. Releasing
+    a line twice does no harm; missing it leaves a transmitter on. *)
+  if (aRadio = nil) or (aRadio = ActiveRadioPtr) or (not Settings.Ptt.Enable) then
+     begin
+     Exit;
+     end;
+  if aRadio^.CATPTTKeyed then
+     begin
+     tPTTVIACATForRadio(aRadio, False);
+     end;
+  DrivePTTLine(aRadio, False);
+  aRadio^.tPTTStatus := PTT_OFF;
+  NoteTransmitEnded(aRadio);
 end;
 
 procedure CreateLogfile(aLine: string);

@@ -141,6 +141,13 @@ begin
       Caption := RC_SENDINGCW;
       end;
 
+   (* What is typed here is for the active radio. Before auto-send goes on: it
+     flushes, and a flush turns auto-send off. *)
+   if ActiveMode = CW then
+      begin
+      ReturnKeyersToActiveRadio;
+      end;
+
    tAutoSendMode := True;
    ControlAMode  := True;
 

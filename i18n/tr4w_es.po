@@ -14155,6 +14155,11 @@ msgstr "La tecla %0:d del teclado numérico envía %1:s: esa memoria está vací
 msgid "CW: none"
 msgstr "CW: no"
 
+#: uappstrings.scwnotsentradiocannotbekeyed
+#, fuzzy
+msgid "CW not sent: %s cannot be keyed"
+msgstr ""
+
 # mt-seed: skip -- 2026-12-07, hand draft, not the engine: format specifiers, the line breaks, the .cfg literal and the accelerator checked by hand; fuzzy until a native reader checks it
 #: uappstrings.simportmessagesallfiles
 #, fuzzy

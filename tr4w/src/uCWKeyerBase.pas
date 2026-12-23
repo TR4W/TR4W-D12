@@ -89,9 +89,9 @@ type
       (* WHICH RADIO THIS KEYER WILL KEY WITH THE NEXT MESSAGE, OR nil WHEN
         IT WILL KEY NONE.  Each adapter STATES it, because the answer differs
         by keyer and nothing outside the factory may branch on keyer type:
-        CW-by-CAT and the WinKeyer follow the SO2R swap (LogCW.
-        KeyerOutputRadioPtr), the CPU keyer always drives the ACTIVE radio
-        line, and the YCCC box keys its own TX radio.  Asked by the TX-inhibit
+        CW-by-CAT, the WinKeyer and the CPU keyer (issue 546) follow the SO2R
+        swap (LogCW.KeyerOutputRadioPtr), and the YCCC box keys its own TX
+        radio.  Asked by the TX-inhibit
         warning (issue #97) so it checks the radio that is really keyed.
         Default nil: a keyer that does not say keys nothing we can name, and
         uTestCWKeyer pins that all four adapters say. *)
@@ -147,6 +147,14 @@ var
 // Separated from the logging so the RULE can be tested; the Warn itself cannot.
 function CATAndHardwareKeyerIsAmbiguous: boolean;
 
+(* A MESSAGE FOR THE INACTIVE RADIO THAT THIS KEYER CANNOT KEY THERE IS
+  REFUSED, NEVER SENT ON THE ACTIVE RADIO INSTEAD (issue 546): said on the
+  notice line, with a beep, and at Warn in the log, naming the radio. ONCE PER
+  MESSAGE, not per call -- a function key reaches SendString a character at a
+  time -- so a repeat within NOTICE_GAP_MS for the same radio is not shown.
+  Main thread. *)
+procedure RefuseCWForRadio(const aRadio: RadioPtr; const aReason: string);
+
 // Once, after config load (LogCfg): a single Warn per conflicting keyer
 // configuration, so the log explains surprising keying instead of the operator
 // discovering precedence by experiment.
@@ -156,7 +164,9 @@ implementation
 
 uses
    uSettingsModel,   // Settings -- where retired CFGCA rows live
-   SysUtils, Log4D, MainUnit, uWinKey, uYCCCSO2R, uRadioRegistry;
+   SysUtils, Log4D, MainUnit, uWinKey, uYCCCSO2R, uRadioRegistry,
+   LogWind,          // QuickDisplayError
+   uAppStrings;      // SCWNotSentRadioCannotBeKeyed
 
 var
    // Log-on-change memory for ActiveCWKeyer.  Read/written from more than one
@@ -273,6 +283,37 @@ begin
 
    Result := catConfigured and
              (WinKeySettings.wksWinKey2Enable or Settings.Yccc.So2rEnable);
+end;
+
+const
+   NOTICE_GAP_MS = 1500;
+
+var
+   GRefusedRadio: RadioPtr = nil;
+   GRefusedTick: QWord = 0;
+
+procedure RefuseCWForRadio(const aRadio: RadioPtr; const aReason: string);
+var
+   tick: QWord;
+   repeated: boolean;
+begin
+   if aRadio = nil then
+      begin
+      Exit;
+      end;
+   tick := GetTickCount64;
+   repeated := (aRadio = GRefusedRadio) and (tick - GRefusedTick < NOTICE_GAP_MS);
+   GRefusedRadio := aRadio;
+   GRefusedTick := tick;
+   if repeated then
+      begin
+      Exit;
+      end;
+
+   logger.Warn('[Keyer] CW for %s was not sent, and nothing was keyed: %s',
+               [string(aRadio^.RadioName), aReason]);
+   QuickDisplayError(UnicodeFormat(SCWNotSentRadioCannotBeKeyed,
+                                   [string(aRadio^.RadioName)]));
 end;
 
 procedure WarnIfKeyerConfigsConflict;

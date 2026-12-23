@@ -14565,6 +14565,11 @@ msgstr "Klávesnice %0:d odešle %1:s: tato paměť je prázdná"
 msgid "CW: none"
 msgstr "CW: není"
 
+#: uappstrings.scwnotsentradiocannotbekeyed
+#, fuzzy
+msgid "CW not sent: %s cannot be keyed"
+msgstr ""
+
 # mt-seed: skip -- 2026-12-07, hand draft, not the engine: format specifiers, the line breaks, the .cfg literal and the accelerator checked by hand; fuzzy until a native reader checks it
 #: uappstrings.simportmessagesallfiles
 #, fuzzy

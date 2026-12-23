@@ -838,15 +838,29 @@ function DrivePTTLine(const aRadio: RadioPtr; const aOn: boolean): boolean;
 (* PUT aRadio's CW LINE AT aLevel -- the line CWKeyingLine names, on whatever
   port object the radio's keyer holds: its own, or the CAT port it borrowed
   (AttachKeyerToCATPort). False, touching nothing, with no port or no CW
-  line. The ELECTRICAL level: LOGK1EA.DriveCWLine applies SerialInvert before
-  calling. Here, beside DrivePTTLine, so a unit test can drive a recording
+  line. The ELECTRICAL level: LOGK1EA.DriveCWLine applies that radio's invert
+  before calling. Here, beside DrivePTTLine, so a unit test can drive a recording
   port (issue #446); LOGK1EA's implementation is not reachable from one. *)
 function DriveCWLineLevel(const aRadio: RadioPtr; const aLevel: boolean): boolean;
+
+var
+   (* THE RADIO THE CPU KEYER'S MESSAGE IS ON (issue 546) -- the one whose CW
+     line and PTT line it drives, decided once, when the message starts, and
+     kept until the message has ended and its PTT is down. A radio swap, or
+     KeyersSwapped changing, in between does not move the lines.
+
+     WRITTEN BY THE MAIN THREAD, AND ONLY WHILE NO CW THREAD RUNS
+     (LOGK1EA.HoldCPUKeyerRadio); the CW thread only reads it. That is what
+     makes it safe to read without a lock: tCreateThread comes after the write
+     and the next write waits for the thread to have gone. It keeps its value
+     after the message, so that Escape can still put that radio's lines down.
+     nil until the first message. *)
+   CPUKeyerRadio: RadioPtr = nil;
 
 (* THE LEVEL A KEYER LINE RESTS AT, for a line the keyer configures. Pure.
   False for RtsDtr_Nothing (the keyer leaves that line alone, so aLevel is not
   set). ON is high, OFF and PTT are low, and a CW line rests at key-up, which
-  is aInvert -- DriveCWLine asserts `aKeyDown xor SerialInvert`. *)
+  is aInvert -- DriveCWLine asserts the key state xor the radio's invert. *)
 function KeyerLineIdleLevel(const aState: tr4w_RTSDTRType; const aInvert: boolean;
                             out aLevel: boolean): boolean;
 
