@@ -10868,6 +10868,21 @@ msgstr "Copiado"
 msgid "%0:s  (%1:d deg)"
 msgstr "%0:s (G)%1:d deg)"
 
+#: uappstrings.sbandmapdoubleclickinactive
+#, fuzzy
+msgid "Double-click tunes the inactive radio"
+msgstr ""
+
+#: uappstrings.sbandmaptuneinactive
+#, fuzzy
+msgid "Tune inactive radio to %s"
+msgstr ""
+
+#: uappstrings.sbandmaptuneinactivenospot
+#, fuzzy
+msgid "Tune inactive radio to the selected spot"
+msgstr ""
+
 # 2026-11-16 issue 175: English reworded from "Exchange in comment" (the tick sends only the section/state/county); this text translates the old wording -- review it
 #: uappstrings.ssendspotlocationincomment
 #: tfrmsendspot.chklocation.caption

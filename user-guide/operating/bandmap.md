@@ -10,7 +10,7 @@ Open **Band map** from the Windows menu. Connect a [DX cluster](dxcluster.md) or
 
 Each row shows a frequency in kHz and a spotted callsign. In this practice feed, the blue selection is **N4ZZ** on **7020.0 kHz**. On the bottom line you can read its age, country and beam heading, and the spotting station. The outline around **K1TTT** marks the spot nearest the radio's **7025.0 kHz** frequency.
 
-In a two-radio setup, double-click behavior can target the inactive radio when the corresponding SO2R setting is enabled and both radios have frequency information. The context menu also offers **Send spot to inactive radio**. Verify which radio moves before relying on this during a contest.
+In a two-radio setup, double-click behavior can target the inactive radio when the corresponding SO2R setting is enabled and both radios have frequency information. Two items on the right-click menu sit side by side. **Tune inactive radio to** (followed by the call of the spot under the pointer) tunes the inactive radio to that spot once, whatever the switch below says; it is grayed without two radio mode, without a frequency on both radios, or on a CQ or NEW marker. **Double-click tunes the inactive radio** is the switch (the setting QSY INACTIVE RADIO) that decides what a double-click does. Either way the active radio does not move and the operator stays in CQ on it. Verify which radio moves before relying on this during a contest.
 
 Tuning to a spot does not complete or log a contact. Confirm the station's callsign and exchange on the air.
 

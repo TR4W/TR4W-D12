@@ -204,6 +204,23 @@ You own how spots reach TR4W and how they are shown.
   pass `TuneRadioToSpot(..., strNamed)`: without it the routine picks the radio
   and the call-window write from BAND MAP SO2R DISPLAY and QSY INACTIVE RADIO.
 
+- **TUNE THE INACTIVE RADIO IS ONE ROUTINE, `uBandmap.TuneInactiveRadioToSpot`**
+  (issue 544): the double-click's inactive branch (`strBySettings`) and the
+  right-click item "Tune inactive radio to <call>" (`strNamed`, so the switch and
+  BAND MAP SO2R DISPLAY play no part and neither is written). **The switch
+  QSY INACTIVE RADIO is captioned "Double-click tunes the inactive radio"**
+  (`SBandMapDoubleClickInactive`); `RC_SENDINRIG` stays only for `Tr4w.rc` and the
+  language tables. It TUNES FIRST and loads Alt-D after, because the in-band
+  lockout (`InBandLockoutRefuses`, the one rule) compares the inactive radio's
+  `BandMemory` with the spot's band: the old order wrote `BandMemory` first, so the
+  lockout never refused an inactive double-click. `TuneToSpot` gives `aRefused`.
+  A tune of the inactive radio no longer clears the exchange window or the
+  call-sent flags (they are the active contact's). The item holds a COPY of the
+  spot (`FTuneSpot`, set in `MenuPopup`), never a row. Still true: with the switch
+  on, SO2R display on and the spot on the active band, the double-click's
+  `strBySettings` tune goes to the ACTIVE radio and the Alt-D work follows for the
+  inactive one -- unfixed, pinned nowhere.
+
 - **SELF-SPOTTING** (issue 188, NY4I 2026-11-19; the leaf `uSelfSpotRule`, glue
   `uSelfSpot`, pins `uTestSelfSpot`). Three triggers -- the `SPOTME` command in a
   function-key memory (`uProcessCommand`), Control -> Self-spot (`menu_self_spot`),

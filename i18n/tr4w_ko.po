@@ -11750,6 +11750,21 @@ msgstr ""
 msgid "%0:s  (%1:d deg)"
 msgstr "%0:s (%1:d deg)"
 
+#: uappstrings.sbandmapdoubleclickinactive
+#, fuzzy
+msgid "Double-click tunes the inactive radio"
+msgstr ""
+
+#: uappstrings.sbandmaptuneinactive
+#, fuzzy
+msgid "Tune inactive radio to %s"
+msgstr ""
+
+#: uappstrings.sbandmaptuneinactivenospot
+#, fuzzy
+msgid "Tune inactive radio to the selected spot"
+msgstr ""
+
 # mt-seed: skip -- 2026-11-15 engine returned unrelated website text; translate by hand
 #: uappstrings.ssendspotlocationincomment
 #: tfrmsendspot.chklocation.caption

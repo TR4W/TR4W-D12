@@ -1,5 +1,11 @@
 # Bench queue — what is waiting for a real run
 
+## Added 2026-12-23 -- band map: "Tune inactive radio to <call>" and the renamed switch (issue 544; dx-cluster, lcl-ui). BUILT, NEVER RUN ON TWO REAL RADIOS
+
+- [ ] **The item, switch off and on.** Two radios connected, two radio mode on. Right-click a spot: "Tune inactive radio to <call>" sits above "Double-click tunes the inactive radio". Choose it with the switch OFF and then ON, and with BAND MAP SO2R DISPLAY on, once with the spot on the active radio's band: the INACTIVE radio goes to the spot every time; the active radio does not move; whatever is typed in the call and exchange fields stays; the mode stays CQ; Alt-D shows the call and, for a dupe, says so on the inactive radio's band. The switch's check mark and its stored value (QSY INACTIVE RADIO) are as they were.
+- [ ] **Grayed, and the lockout.** The item is gray with two radio mode off, with a radio that has no frequency, on a CQ or NEW marker, and with no spot under the pointer. With IN BAND LOCKOUT on and both radios connected, a spot on the band the active radio is on is refused with the usual notice and the inactive radio does not move, from the item AND from a double-click with the switch on (a double-click was never refused before: see dx-cluster.md).
+- [ ] **A double-click with the switch on** still tunes the inactive radio, loads the Alt-D call and keeps CQ; the exchange the operator had typed is no longer cleared by it.
+
 ## Added 2026-12-23 -- TWO RADIO MODE IS THE STATION PROFILE'S (issue 538; settings-config)
 
 - [ ] **On a station with two radios and two profiles.** First start on the present settings file: Alt-R does what it did before, and "SO2R enabled" of the profile in use agrees with Preferences > Operating > Two Radio Mode. Tick either box: the other follows at once; Save: Alt-R works, and the radios were not disconnected. Activate a profile with the box clear while radio 2 is active: radio 1 becomes active and Alt-R says where the setting is. Activate the first profile again: Alt-R works. On radio 2, clear either box and Save: radio 1 becomes active, its frequency and mode on the main window, and no radio disconnects. Restart: as left. The same text is shown for SWAPRADIOS in a message, and it fits the status line.
