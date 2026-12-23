@@ -90,7 +90,7 @@ uses
    uAppStrings,           (* SPrefsPageHasNoSettingsYet -- issue 279 *)
    uTR4WStrings,          (* RC_FKEYS *)
    uFunctionKeyColors,
-   uMacAppearance,        (* MacAppearanceOffered *)
+   uDrawingDark,          (* CanDrawDark *)
    uSettingsBinding,      (* CaptionOfLabelFor -- issue 278 *)
    FileUtil,              (* CopyFile, DeleteDirectory -- the staged help, issue 280 *)
    Classes,               (* TFPList -- the Station page's tab order *)
@@ -1029,8 +1029,8 @@ begin
 end;
 
 (* ISSUE 408: the last two rows are the function keys', and the In Dark column is
-  there where a dark look is offered. ShowInDarkSample is asked for both here, so
-  a Mac's page is built on Windows too. *)
+  there where the program can draw dark. ShowInDarkSample is asked for both here,
+  so the page of a Mac and of Linux is built on Windows too. *)
 procedure TPrefsPlacementTests.CheckFunctionKeyRowsOnTheColorsPage(const aForm: TPrefsForm);
 var
    grid: TStringGrid;
@@ -1039,13 +1039,13 @@ var
 begin
    grid := aForm.ColorGrid;
    last := grid.RowCount - 1;
-   if MacAppearanceOffered then
+   if CanDrawDark then
       begin
-      CheckEquals(5, grid.ColCount, 'a Mac has the In Dark column');
+      CheckEquals(5, grid.ColCount, 'macOS and Linux have the In Dark column');
       end
    else
       begin
-      CheckEquals(4, grid.ColCount, 'no In Dark column off the Mac');
+      CheckEquals(4, grid.ColCount, 'Windows has no In Dark column');
       end;
 
    for g := Low(TFunctionKeyGroup) to High(TFunctionKeyGroup) do
@@ -1076,7 +1076,7 @@ begin
    grid.OnPrepareCanvas(grid, COLORS_COL_IN_DARK, last, []);
    CheckTrue(longint(grid.Canvas.Brush.Color) <> longint(tr4wColorsArray[trLightCyan]), 'given up, the row''s own again');
 
-   aForm.ShowInDarkSample(MacAppearanceOffered);
+   aForm.ShowInDarkSample(CanDrawDark);
    CheckEquals(last + 1, grid.RowCount, 'and as the page has it');
 end;
 

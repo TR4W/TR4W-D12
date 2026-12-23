@@ -1,5 +1,17 @@
 # Bench queue — what is waiting for a real run
 
+## Added 2026-12-23 -- LINUX: TR4W'S COLORS ON A DARK DESKTOP (issue 408; lcl-ui)
+
+Photographed on a virtual display with a dark theme written for it. Not seen on a desktop.
+
+- [ ] **Linux Mint, a dark theme** (System Settings > Themes, for example Mint-Y-Dark), then start TR4W: main window, log grid, radio windows, function keys, DX cluster, band map with spots. No black text on gray, no white boxes. `tr4w.log` says "TR4W starts with its dark colors".
+- [ ] **A light theme**, start again: exactly as before.
+- [ ] **Entry fields**: the call and exchange boxes are the same dark gray from the start as after Escape and a change between CQ and S&P; in S&P the exchange box is dark green. The text cursor can be seen in them.
+- [ ] **Preferences > Colors**: "In Dark (macOS/Linux)" after Sample, on both kinds of theme. Sample looks light on a dark desktop too.
+- [ ] **A color of your own** on a dark desktop: it is kept, and the text on it reads.
+- [ ] **Switch the theme while TR4W runs**: buttons and menus turn at once, TR4W's own colors at the next start. Is that good enough?
+- [ ] **Raspberry Pi desktop, dark**: the same look.
+
 ## Added 2026-12-23 -- THE OPEN LOG KEEPS ITS EXCHANGE (issue 535; settings-config)
 
 - [ ] **ARRL 160 log open, MY COUNTRY clear and a US callsign that is the station's own** (not one New Contest stated for this log). In Preferences > Station change the callsign to a DX one and Save: ONE box names Callsign, says the log keeps its exchange, and says to close TR4W and start it again. Save again: nothing. Put the callsign back and Save: nothing. Change it to the DX one, restart on the log: the DX exchange is in use and the contacts already logged are as they were. The Setup Wizard's result page says the same after the same change.
@@ -60,7 +72,7 @@ Tools > This contest's values, in a POTA log. The rules are unit tested; the win
 Seen as pictures only, drawn on Windows. The Mac column has not been built on a Mac.
 
 - [ ] **Function keys** (any platform): Preferences > Colors, the last two rows. Change one color with the function key window open and Save: the keys change at once. Restart: kept. Back to BLACK on WHITE and BLACK on YELLOW: exactly as before.
-- [ ] **In Dark** (Mac): a second sample after Sample; no sideways scroll bar and no cut text as the window opens. It follows a color while the list is open.
+- [ ] **In Dark** (Mac, Linux): a second sample after Sample; no sideways scroll bar and no cut text as the window opens. It follows a color while the list is open.
 - [ ] **It tells the truth** (Mac): switch to Dark; the main window and the keys look like In Dark, and Sample still looks like Light, the BTNFACE rows included.
 - [ ] **Drag Sample wider** (Mac), close, reopen: kept.
 
@@ -85,7 +97,7 @@ Needs a Mac build.
 - [ ] **Mac set to Dark, fresh settings**: the New Contest dialog, its lists and the main window open light, with no dark flash first.
 - [ ] **Preferences > Appearance, "Light or dark mode"** is under "Show time left in contest" and can be searched. Dark, then Save: open windows change at once, the Preferences window included; Light changes them back.
 - [ ] **Dark, then restart**: New Contest itself opens dark. **System** follows the Mac at start.
-- [ ] **Windows and Linux**: no such row, and nothing looks different.
+- [ ] **Windows and Linux**: no such row. Windows looks as it did; Linux goes with the desktop.
 
 ## Added 2026-12-22 -- WHAT NY4I FOUND IN 5.1.25: CLUSTERS, SEARCHABLE LISTS, PARKS (issues 514, 515, 516, 517, 519, 521, 522; lcl-ui)
 

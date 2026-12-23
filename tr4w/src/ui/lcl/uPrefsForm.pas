@@ -1573,7 +1573,7 @@ type
       (* A setting on some page was changed and not saved. *)
       property HasEdits: boolean read FDirty;
       (* The Colours grid with or without its In Dark column, filled again. The
-        page asks for it where a dark look is offered; a test, anywhere. *)
+        page asks for it where the program can draw dark; a test, anywhere. *)
       procedure ShowInDarkSample(const aShown: boolean);
       property ColorGrid: TStringGrid read FColorGrid;
       (* What Cancel, Escape and the X do once the operator has said no to
@@ -1778,7 +1778,7 @@ const
      side by side do not answer "is that readable" -- LIGHT GRAY on WHITE reads
      fine as words and is nearly invisible on screen. *)
    COLORS_COL_SAMPLE  = 3;
-   (* MACOS ONLY (issue 408): the same row as Dark shows it, whatever the
+   (* MACOS AND LINUX (issue 408): the same row as Dark shows it, whatever the
      program is drawing now. Sample is how Light shows it. *)
    COLORS_COL_IN_DARK = 4;
 
@@ -1799,8 +1799,8 @@ const
       ('Element', 'Text', 'Background', 'LightSample', '');
 
 (* The Colours grid's columns, their headers, and which ones edit. aInDark: with
-  the In Dark column, which the page has where a dark look is offered
-  (MacAppearanceOffered). *)
+  the In Dark column, which the page has where the program can draw dark
+  (CanDrawDark). *)
 procedure AddColorsGridColumns(const aGrid: TStringGrid; const aInDark: boolean);
 
 (* Fit the Colours grid's columns to their content, lay the widths the operator
@@ -1952,7 +1952,7 @@ uses
    MainUnit,    // logger, and `appender` for the log file's real path
    uExternalLoggerConfig, uPasswordReveal, uLogStore,
    uExternalLoggerFactory, // ApplyExternalLoggerConfiguration (issue 233)
-   uDrawingDark,        (* WatchDrawingDark, QuietText *)
+   uDrawingDark,        (* WatchDrawingDark, QuietText, CanDrawDark *)
    uDrawnColors,        (* RoleColor, ElementPairAs, FunctionKeyPairAs -- issue 408 *)
    uFunctionKeyColors,
    uMacAppearance,      // MacAppearanceOffered -- the row is macOS's
@@ -4836,7 +4836,7 @@ begin
       FColorElements.Add(LclText(FUNCTION_KEY_COLOR_NAMES[g]));
       end;
 
-   ShowInDarkSample(MacAppearanceOffered);
+   ShowInDarkSample(CanDrawDark);
 
    Result := FColorElements.Count + roles;
    logger.Debug('[Prefs] colors page: %d element(s) in one grid, %d band map role(s)',
