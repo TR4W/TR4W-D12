@@ -393,6 +393,56 @@ matrix_check_no_credentials(){
    return 0
 }
 
+# matrix_compare <frozen-dir> <fresh-dir> -- THE COMPARISON, byte for byte, in
+# one place so test-matrix-compare.sh can exercise the very code the run uses.
+# Prints one line per MISSING (frozen, no fresh record), DIFF and UNFROZEN
+# (fresh, never frozen) record; sets MATRIX_SAME, MATRIX_DIFFER,
+# MATRIX_MISSING, MATRIX_UNFROZEN and MATRIX_FAILED (the names). Returns 1
+# when anything differs, is missing or is unfrozen, and ALSO when the frozen
+# directory holds no record at all (a compare of nothing is a guard that
+# failed open).
+matrix_compare(){
+   local frozen="$1" fresh="$2" f name n=0
+   MATRIX_SAME=0; MATRIX_DIFFER=0; MATRIX_MISSING=0; MATRIX_UNFROZEN=0
+   MATRIX_FAILED=""
+
+   for f in "$frozen"/*.matrix; do
+      [ -f "$f" ] || continue
+      n=$((n+1))
+      name=$(basename "$f")
+      if [ ! -f "$fresh/$name" ]; then
+         printf '  MISSING  %-28s (frozen, but this run produced no record)\n' "${name%.matrix}"
+         MATRIX_MISSING=$((MATRIX_MISSING+1)); MATRIX_FAILED="$MATRIX_FAILED ${name%.matrix}"
+      elif cmp -s "$f" "$fresh/$name"; then
+         MATRIX_SAME=$((MATRIX_SAME+1))
+      else
+         printf '  DIFF     %-28s\n' "${name%.matrix}"
+         # THE FIRST FEW CHANGED LINES, to say what moved.  Display only -- cmp
+         # above decided, byte for byte; --strip-trailing-cr keeps a line-ending
+         # change from drowning the content change in this excerpt.
+         diff --strip-trailing-cr "$f" "$fresh/$name" | tr -d '\r' | head -8 | sed 's/^/           /'
+         MATRIX_DIFFER=$((MATRIX_DIFFER+1)); MATRIX_FAILED="$MATRIX_FAILED ${name%.matrix}"
+      fi
+   done
+
+   for f in "$fresh"/*.matrix; do
+      [ -f "$f" ] || continue
+      name=$(basename "$f")
+      if [ ! -f "$frozen/$name" ]; then
+         printf '  UNFROZEN %-28s (a contest this run found that was never frozen)\n' "${name%.matrix}"
+         MATRIX_UNFROZEN=$((MATRIX_UNFROZEN+1)); MATRIX_FAILED="$MATRIX_FAILED ${name%.matrix}"
+      fi
+   done
+
+   if [ "$n" -eq 0 ]; then
+      MATRIX_MISSING=$((MATRIX_MISSING+1)); MATRIX_FAILED="$MATRIX_FAILED (nothing frozen)"
+   fi
+   if [ $((MATRIX_DIFFER + MATRIX_MISSING + MATRIX_UNFROZEN)) -ne 0 ]; then
+      return 1
+   fi
+   return 0
+}
+
 # matrix_report_failures <dir> -- every record line that says something raised
 # or a run failed, so neither is ever a quiet pass.  Prints the count.
 matrix_report_failures(){
