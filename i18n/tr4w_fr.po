@@ -11768,6 +11768,11 @@ msgstr "Départ"
 msgid "Some details were filled in from the callbook (hamdb.org). Please check them."
 msgstr "Quelques détails ont été fournis à partir du callbook (hamdb.org). Vérifiez-les."
 
+#: uappstrings.swizlookupcredit
+#, fuzzy
+msgid "Online lookup provided by hamdb.org"
+msgstr ""
+
 #: uappstrings.sincompleteinstallhint
 #, fuzzy
 msgid ""

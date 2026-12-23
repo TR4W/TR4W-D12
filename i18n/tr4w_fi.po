@@ -11004,6 +11004,11 @@ msgstr "pois"
 msgid "Some details were filled in from the callbook (hamdb.org). Please check them."
 msgstr "Joitakin yksityiskohtia täytettiin puhelinluettelosta (hamdb.org). Tarkistakaa ne."
 
+#: uappstrings.swizlookupcredit
+#, fuzzy
+msgid "Online lookup provided by hamdb.org"
+msgstr ""
+
 #: uappstrings.sincompleteinstallhint
 #, fuzzy
 msgid ""

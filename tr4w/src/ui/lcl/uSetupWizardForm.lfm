@@ -320,6 +320,23 @@ object frmSetupWizard: TfrmSetupWizard
         Constraints.MinHeight = 76
         WordWrap = True
       end
+      object lblLookupCredit: TLabel
+        AnchorSideLeft.Control = lblDerived
+        AnchorSideTop.Control = lblDerived
+        AnchorSideTop.Side = asrBottom
+        AnchorSideRight.Control = lblDerived
+        AnchorSideRight.Side = asrBottom
+        Left = 300
+        Height = 15
+        Top = 251
+        Width = 296
+        Anchors = [akTop, akLeft, akRight]
+        BorderSpacing.Top = 8
+        Caption = 'lblLookupCredit'
+        Font.Color = clGrayText
+        ParentFont = False
+        WordWrap = True
+      end
     end
     object tsChecklist: TTabSheet
       Caption = 'tsChecklist'

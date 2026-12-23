@@ -11748,6 +11748,11 @@ msgstr "オフ"
 msgid "Some details were filled in from the callbook (hamdb.org). Please check them."
 msgstr "コールブック(hamdb.org)から詳細が記入されました。 お問い合わせ"
 
+#: uappstrings.swizlookupcredit
+#, fuzzy
+msgid "Online lookup provided by hamdb.org"
+msgstr ""
+
 #: uappstrings.sincompleteinstallhint
 #, fuzzy
 msgid ""

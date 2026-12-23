@@ -10193,6 +10193,11 @@ msgstr "spento"
 msgid "Some details were filled in from the callbook (hamdb.org). Please check them."
 msgstr "Alcuni dati sono stati presi dal callbook (hamdb.org). Controllali."
 
+#: uappstrings.swizlookupcredit
+#, fuzzy
+msgid "Online lookup provided by hamdb.org"
+msgstr ""
+
 #: uappstrings.sincompleteinstallhint
 msgid ""
 "The folder is missing too, so this copy of TR4W is probably not completely installed.\n"

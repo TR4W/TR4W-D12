@@ -10558,6 +10558,11 @@ msgstr "关"
 msgid "Some details were filled in from the callbook (hamdb.org). Please check them."
 msgstr "一些细节由电话簿(hamdb.org)填写。 请检查一下"
 
+#: uappstrings.swizlookupcredit
+#, fuzzy
+msgid "Online lookup provided by hamdb.org"
+msgstr ""
+
 #: uappstrings.sincompleteinstallhint
 #, fuzzy
 msgid ""

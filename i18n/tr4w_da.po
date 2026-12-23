@@ -10991,6 +10991,11 @@ msgstr "af"
 msgid "Some details were filled in from the callbook (hamdb.org). Please check them."
 msgstr "Nogle detaljer blev udfyldt fra kalenderen (hamdb.org). Tjek dem."
 
+#: uappstrings.swizlookupcredit
+#, fuzzy
+msgid "Online lookup provided by hamdb.org"
+msgstr ""
+
 #: uappstrings.sincompleteinstallhint
 #, fuzzy
 msgid ""

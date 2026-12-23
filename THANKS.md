@@ -35,6 +35,11 @@ Many open-source projects like KF5O's amazing QK4 (K4 Spectrum), AetherSDR (TCI)
 - **QSO Party calendar** (https://qsoparty.eqth.net). The state and province
   calendar and the links to each sponsor's rules.
 
+## Callsign information
+
+- **HamDB** (https://www.hamdb.org). Its free callsign lookup fills in the station
+  details in TR4W's Setup Wizard.
+
 ## Code and tools we build on
 
 - **K1MU's ADIF validator** (https://github.com/k1mu/adifvalidator, MIT),

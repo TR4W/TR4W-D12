@@ -11263,6 +11263,11 @@ msgstr "off"
 msgid "Some details were filled in from the callbook (hamdb.org). Please check them."
 msgstr "Unele detalii au fost completate din cartea de apeluri (hamdb.org). Te rog verifică-le."
 
+#: uappstrings.swizlookupcredit
+#, fuzzy
+msgid "Online lookup provided by hamdb.org"
+msgstr ""
+
 #: uappstrings.sincompleteinstallhint
 #, fuzzy
 msgid ""

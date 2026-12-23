@@ -9422,6 +9422,11 @@ msgstr "off"
 msgid "Some details were filled in from the callbook (hamdb.org). Please check them."
 msgstr "Vissa detaljer fylldes i från callbook (hamdb.org). Vänligen kontrollera dem."
 
+#: uappstrings.swizlookupcredit
+#, fuzzy
+msgid "Online lookup provided by hamdb.org"
+msgstr ""
+
 #: uappstrings.sincompleteinstallhint
 msgid ""
 "The folder is missing too, so this copy of TR4W is probably not completely installed.\n"

@@ -11005,6 +11005,11 @@ msgstr "εκτός"
 msgid "Some details were filled in from the callbook (hamdb.org). Please check them."
 msgstr "Μερικές λεπτομέρειες συμπληρώθηκαν από το βιβλίο κλήσεων (handb.org). Παρακαλώ ελέγξτε τα."
 
+#: uappstrings.swizlookupcredit
+#, fuzzy
+msgid "Online lookup provided by hamdb.org"
+msgstr ""
+
 #: uappstrings.sincompleteinstallhint
 #, fuzzy
 msgid ""

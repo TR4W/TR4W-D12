@@ -11711,6 +11711,11 @@ msgstr "uit"
 msgid "Some details were filled in from the callbook (hamdb.org). Please check them."
 msgstr "Enkele details werden ingevuld uit het callbook (hamdb.org). Controleer ze alsjeblieft."
 
+#: uappstrings.swizlookupcredit
+#, fuzzy
+msgid "Online lookup provided by hamdb.org"
+msgstr ""
+
 #: uappstrings.sincompleteinstallhint
 #, fuzzy
 msgid ""

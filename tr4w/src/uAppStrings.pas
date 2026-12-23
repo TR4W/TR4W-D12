@@ -2893,6 +2893,8 @@ resourcestring
    SWizCountry           = 'Country:';
    SWizContinent         = 'Continent:';
    SWizPostal            = 'Postal code:';
+   (* On the wizard's station page, whether or not a lookup was made. *)
+   SWizLookupCredit      = 'Online lookup provided by hamdb.org';
    SWizCallbookFilled    = 'Some details were filled in from the callbook (hamdb.org). Please check them.';
    SWizCallRequired      ='Enter your callsign to continue.';
    (* %s is the callsign as typed.  Queried, never refused: special-event and

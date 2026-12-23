@@ -11694,6 +11694,11 @@ msgstr "뚱 베어"
 msgid "Some details were filled in from the callbook (hamdb.org). Please check them."
 msgstr "몇몇 세부사항은 콜북 (hamdb.org)에서 채워졌습니다. 자주 묻는 질문"
 
+#: uappstrings.swizlookupcredit
+#, fuzzy
+msgid "Online lookup provided by hamdb.org"
+msgstr ""
+
 #: uappstrings.sincompleteinstallhint
 #, fuzzy
 msgid ""

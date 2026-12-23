@@ -11087,6 +11087,11 @@ msgstr ""
 msgid "Some details were filled in from the callbook (hamdb.org). Please check them."
 msgstr ""
 
+#: uappstrings.swizlookupcredit
+#, fuzzy
+msgid "Online lookup provided by hamdb.org"
+msgstr ""
+
 #: uappstrings.sincompleteinstallhint
 #, fuzzy
 msgid "The folder is missing too, so this copy of TR4W is probably not completely installed.\n\nStart TR4W from the folder the installer put it in (it holds CTY.DAT, TRMASTER.DTA and a dom folder), or run the installer again."

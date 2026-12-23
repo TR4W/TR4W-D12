@@ -139,6 +139,7 @@ type
       lblCtyStatus: TLabel;
       btnCtyDownload: TButton;
       lblDerived: TLabel;
+      lblLookupCredit: TLabel;
 
       tsChecklist: TTabSheet;
       chkRadio: TCheckBox;
@@ -759,6 +760,7 @@ begin
    lblCountry.Caption     := SWizCountry;
    lblContinent.Caption   := SWizContinent;
    lblDerived.Caption     := SWizDerivedNote;
+   lblLookupCredit.Caption := SWizLookupCredit;
    chkCWByCAT.Caption     := SWizRadioCWByCAT;
    chkSpeedSync.Caption   := SWizRadioSpeedSync;
    chkDetails.Caption     := SWizResShowDetails;
@@ -1601,7 +1603,7 @@ begin
                      lblZone, lblITUZone, lblCountry, lblContinent],
                     [edtCall, edtName, edtGrid, edtState, edtSection, edtPostal,
                      edtZone, edtITUZone, edtCountry, cbxContinent,
-                     lblLookup, lblCtyStatus, btnCtyDownload, lblDerived]);
+                     lblLookup, lblCtyStatus, btnCtyDownload, lblDerived, lblLookupCredit]);
 
    FitCaptionColumn([lblServer, lblLogin, lblPassword, lblCommand],
                     [cbxServer, lblPort, edtPort, edtLogin, edtPassword, edtCommand]);

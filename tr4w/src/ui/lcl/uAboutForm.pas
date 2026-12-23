@@ -94,6 +94,8 @@ begin
       memAbout.Lines.Add('TR4WSERVER version - ' + TR4WSERVER_CURRENTVERSION);
       memAbout.Lines.Add('');
       memAbout.Lines.Add('Current development team = N4AF, NY4I, Claude Code');
+      memAbout.Lines.Add('');
+      memAbout.Lines.Add('Online callsign lookup provided by hamdb.org');
 
       // THE TRANSLATOR, AND ONLY WHEN THERE IS ONE. An English run loads no
       // catalogue, so ActiveUILanguage is empty and this adds nothing -- the
