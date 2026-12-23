@@ -112,7 +112,7 @@ county-ky, parks-state, wizard-station, -hardware, -done-serial, -done-network, 
 -preserve, -partial, sweep-a, and
 the bench-prefs-save/-verify and -station-save/-verify phases. FAIL for the program's sake: `loggers` (the
 grid runs past the Preferences window), `station-names` (Continent has no accessible name), `search` (the
-band falls back to All and the grid stays empty) and `wizard-tools` (CQ zone filled with the ITU zone).
+band falls back to All and the grid stays empty) and `wizard-tools` (CQ zone filled with the ITU zone; fixed since, issue 525, not run again).
 `search` reaches its end now; its 14 baselines wait for a review by eye, and `logger-empty.png` shows the
 grid before Resync. `hints` needs a new term: ALWAYS CALL BLIND CQ is grayed out without two radio mode.
 

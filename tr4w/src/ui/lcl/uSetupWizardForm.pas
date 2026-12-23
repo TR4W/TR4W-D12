@@ -432,7 +432,7 @@ uses
    uRotatorRegistry,    // RotatorUsesSerialPort
    uRotatorControl,     // ConfigureRotators -- what Preferences' save does
    VC,                  // ContinentTypeSA
-   uctydat,             // ctyGetCountryID, ctyGetZone, ctyGetITUZone, ctyGetContinent
+   uctydat,             // ctyGetCountryID, ctyGetCQZone, ctyGetITUZone, ctyGetContinent
    uCallSignRoutines,   // IsAGoodCall
    uTR4WConfigFile,     // LoadConfig, SaveConfig
    uRadioRegistry,      // SupportsForId -- which radios can do CW by CAT
@@ -856,14 +856,18 @@ begin
       (* A DERIVED FIELD IS THE OPERATOR'S ONLY IF IT SAYS SOMETHING THE
         CALLSIGN DOES NOT: empty, or equal to what the country file gives
         for the loaded callsign, is still derived and will follow the
-        callsign.  Anything else was stated before, and stays. *)
+        callsign.  Anything else was stated before, and stays.
+
+        MY ZONE UNSTATED IS NOT HIS EITHER, whatever it holds: an open contest
+        works it out for itself, as an ITU zone where it counts those. *)
       call := FFields[0].Loaded;
       for f in FFields do
          begin
          f.OperatorOwned := f.Derivable                                  and
                             (f.Loaded <> '')                             and
                             (f.Loaded <> '0')                            and
-                            (f.Loaded <> DerivedValue(f.Command, call));
+                            (f.Loaded <> DerivedValue(f.Command, call))  and
+                            ((f.Command <> 'MY ZONE') or Settings.My.ZoneWasSet);
          end;
       FContinentOwned := (FContinentLoaded <> '')                                and
                          (FContinentLoaded <> 'NONE')                            and
@@ -893,7 +897,9 @@ begin
 
    if aCommand = 'MY ZONE' then
       begin
-      Result := IntToStr(ctyGetZone(aCall));
+      (* Not ctyGetZone: that is the zone the OPEN CONTEST counts, the ITU zone
+        in some of them. *)
+      Result := IntToStr(ctyGetCQZone(aCall));
       end
    else if aCommand = 'MY ITU ZONE' then
       begin

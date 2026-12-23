@@ -1060,6 +1060,11 @@ written for it but never attached), so the profile advice note follows the box.
 
 ## The setup wizard is OWNED by the main window, on purpose (2026-11-14)
 
+**A box that says "CQ zone" asks `ctyGetCQZone`, never `ctyGetZone`** (issue 525):
+`ctyGetZone` answers in the OPEN CONTEST's zones. An unstated `MY ZONE`
+(`ZoneWasSet` False) is the contest's derivation in the same way, so the wizard
+does not count it as the operator's.
+
 `uSetupWizardForm` is modeless (it hosts the modeless radio and keyer editors)
 but, unlike a tool window (issue #1), it calls `OwnFormByMainWindow`: a wizard
 must stay in front of the window it is setting up, and at startup the main

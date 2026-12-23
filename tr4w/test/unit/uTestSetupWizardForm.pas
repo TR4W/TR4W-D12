@@ -40,6 +40,7 @@ type
       procedure TestShownWSJTXPageFitsItsNotes;
       procedure TestCloseDecision;
       procedure TestCloseAsksOnlyAfterAChange;
+      procedure TestTheCQZoneIsNotTheContests;
    public
       procedure RunAllTests; override;
    end;
@@ -58,6 +59,8 @@ uses
    uRotatorRegistry,     (* RegisteredCount *)
    uLCLFormHelpers,      (* SelectByTag *)
    uExternalLoggersForm, (* TExternalLoggersForm -- the editor the page hosts *)
+   uctydat,              (* CTY.ctyZoneMode, the shipped country file *)
+   VC,                   (* ZoneModeType *)
    uTestShowOffScreen;   (* ShowOffScreen *)
 
 function TSetupWizardFormTests.NewForm: TfrmSetupWizard;
@@ -567,8 +570,68 @@ begin
    end;
 end;
 
+(* THE CQ ZONE BOX HOLDS THE CQ ZONE, whichever zones the open contest counts
+  (issue 525).  An open contest leaves two things behind: the country table's
+  zone mode, and MY ZONE worked out in that mode while the operator has stated
+  none.  NY4I is CQ 5 and ITU 8. *)
+procedure TSetupWizardFormTests.TestTheCQZoneIsNotTheContests;
+var
+   frm: TfrmSetupWizard;
+   path, oldCall, oldZone: string;
+   oldMode, mode: ZoneModeType;
+   my: TMySettings;
+begin
+   BeginTest('TestTheCQZoneIsNotTheContests');
+   path := ExtractFilePath(ParamStr(0)) + '..' + PathDelim + '..' + PathDelim +
+           'target' + PathDelim + 'cty.dat';
+   CheckTrue(ctyLoadInCountryFile(path, False, False, True), 'the country file loads');
+   Application.Initialize;
+   oldMode := CTY.ctyZoneMode;
+   my := Settings.My;
+   oldCall := my.Call;
+   oldZone := my.Zone;
+   try
+      for mode in [CQZoneMode, ITUZoneMode] do
+         begin
+         CTY.ctyZoneMode := mode;
+
+         (* The station has a callsign and no zone of its own: the contest's
+           derivation is what MY ZONE holds. *)
+         my.Call := 'NY4I';
+         my.DeriveZone(IntToStr(ctyGetZone('NY4I')));
+         frm := TfrmSetupWizard.Create(nil);
+         try
+            CheckEquals('5', string(frm.edtZone.Text),
+                        'opened, zone mode ' + IntToStr(Ord(mode)) + ': the CQ zone');
+            CheckEquals('8', string(frm.edtITUZone.Text),
+                        'opened, zone mode ' + IntToStr(Ord(mode)) + ': the ITU zone');
+
+            (* Another callsign typed. These four filled, so no callbook is
+              asked: the lookup would go out on the network. *)
+            frm.edtName.Text   := 'Tom';
+            frm.edtGrid.Text   := 'EL88';
+            frm.edtState.Text  := 'FL';
+            frm.edtPostal.Text := '33333';
+            frm.edtCall.Text   := 'DL1AAA';
+            frm.tmrLookup.OnTimer(frm.tmrLookup);
+            CheckEquals('14', string(frm.edtZone.Text),
+                        'typed, zone mode ' + IntToStr(Ord(mode)) + ': the CQ zone');
+            CheckEquals('28', string(frm.edtITUZone.Text),
+                        'typed, zone mode ' + IntToStr(Ord(mode)) + ': the ITU zone');
+         finally
+            frm.Free;
+         end;
+         end;
+   finally
+      CTY.ctyZoneMode := oldMode;
+      my.Call := oldCall;
+      my.DeriveZone(oldZone);
+   end;
+end;
+
 procedure TSetupWizardFormTests.RunAllTests;
 begin
+   TestTheCQZoneIsNotTheContests;
    TestNewItemsAreUntickedAndInOrder;
    TestLoggerPageHostsTheEditor;
    TestShownLoggerPageFitsItsNote;
