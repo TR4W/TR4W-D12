@@ -1,5 +1,9 @@
 # Bench queue — what is waiting for a real run
 
+## Added 2026-12-23 -- STEREO PIN AT START-UP ON A YCCC BOX (issue 487; cw-keying)
+
+- [ ] **Needs a YCCC box; NY4I has one to set up, no date.** Save STEREO PIN HIGH on, restart TR4W, and look at the box before touching the setting: is the pin high? Then off, restart: is it low? Reading the code, the box may be told only when the setting changes later.
+
 ## Added 2026-12-23 -- macOS: CLOSING A WINDOW STRAIGHT AFTER IT OPENS (lcl-ui)
 
 - [ ] **On a Mac with scroll bars always shown** (System Settings > Appearance): open and close Preferences, New Contest, Log Search and the radio editor quickly, a few times each. EXPECT no error box and no exit. The cause was found and fixed with the unit tests only.
