@@ -11717,8 +11717,9 @@ msgid "Prefecture must be 02-48 or 101-114"
 msgstr "La prefettura deve essere 02-48 o 101-114"
 
 #: uappstrings.smultstripbothmodes
+#, fuzzy
 msgid "Both:"
-msgstr "Entrambi:"
+msgstr "Tutti:"
 
 #: uappstrings.sprefsnavadvanced
 msgid "Advanced"

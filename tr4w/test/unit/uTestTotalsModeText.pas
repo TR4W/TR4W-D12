@@ -21,6 +21,7 @@ type
    TTotalsModeTextTests = class(TTestCase)
    protected
       procedure Test_OneCountIsWhatTheCellAlwaysShowed;
+      procedure Test_AnAlignedCaptionKeepsItsRoom;
       procedure Test_BothModesShareOneCell;
       procedure Test_AZeroBesideACountIsShown;
       procedure Test_EveryZeroIsBlank;
@@ -40,6 +41,10 @@ implementation
 uses
    Forms,
    Graphics,
+   Controls,
+   ExtCtrls,
+   Classes,
+   uTestShowOffScreen,
    uElementPanel,
    uMainLayout,
    uTotalsModeText;
@@ -203,8 +208,67 @@ begin
              'a band column at the smallest scale holds 99/99');
 end;
 
+(* Issue 522: at the edge it is aligned to, a caption leaves free columns. *)
+procedure TTotalsModeTextTests.Test_AnAlignedCaptionKeepsItsRoom;
+var
+   form: TForm;
+   panel: TElementPanel;
+   shown: TBitmap;
+
+   (* The columns with nothing but background, from aFrom towards aStep. *)
+   function FreeColumns(aFrom, aStep: integer): integer;
+   var
+      x, y: integer;
+   begin
+      Result := 0;
+      x := aFrom;
+      while (x >= 0) and (x < panel.Width) do
+         begin
+         for y := 0 to panel.Height - 1 do
+            begin
+            if shown.Canvas.Pixels[x, y] <> clWhite then
+               begin
+               Exit;
+               end;
+            end;
+         Inc(Result);
+         x := x + aStep;
+         end;
+   end;
+
+begin
+   BeginTest('Test_AnAlignedCaptionKeepsItsRoom');
+   Application.Initialize;
+   form := TForm.CreateNew(nil);
+   try
+      panel := TElementPanel.Create(form);
+      panel.Parent := form;
+      panel.BevelOuter := bvNone;
+      panel.SetBounds(0, 0, 48, 24);
+      panel.Color := clWhite;
+      panel.Font.Name := 'Arial';
+      panel.Font.Color := clBlack;
+      panel.Alignment := taRightJustify;
+      panel.Caption := 'Entrambi:';
+      panel.SetFittedFontHeight(20);
+      ShowOffScreen(form);
+      shown := form.GetFormImage;
+      try
+         WriteLn('  [Element] free columns: left ', FreeColumns(0, 1), ', right ',
+                 FreeColumns(panel.Width - 1, -1));
+         CheckTrue(FreeColumns(panel.Width - 1, -1) >= 3, 'right aligned: room at the right');
+         CheckTrue(FreeColumns(0, 1) >= 1, 'and it still fits');
+      finally
+         shown.Free;
+      end;
+   finally
+      form.Free;
+   end;
+end;
+
 procedure TTotalsModeTextTests.RunAllTests;
 begin
+   Test_AnAlignedCaptionKeepsItsRoom;
    Test_OneCountIsWhatTheCellAlwaysShowed;
    Test_BothModesShareOneCell;
    Test_AZeroBesideACountIsShown;

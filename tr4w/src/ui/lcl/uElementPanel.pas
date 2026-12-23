@@ -109,6 +109,8 @@ type
       (* A font colour change re-derives the flat rule. See FlatRule. *)
       procedure FontChanged(Sender: TObject); override;
       procedure RealSetText(const aValue: TCaption); override;
+      (* ROOM BESIDE A CAPTION THAT IS NOT CENTERED (issue 522). See the body. *)
+      procedure Paint; override;
       (* Re-measure the caption when the panel changes size. *)
       procedure Resize; override;
       (* The neutral background follows the window on macOS. See the body. *)
@@ -210,6 +212,10 @@ const
    (* Below this the text is not worth reading, and a caption that still does
      not fit is better clipped than illegible. *)
    MIN_FONT_HEIGHT = 9;
+   (* What a caption leaves free inside the frame: CAPTION_ROOM on the side it is
+     aligned to, the rest on the other. A centered one has half on each. *)
+   CAPTION_SPARE = 4;
+   CAPTION_ROOM  = 3;
 
 var
    (* A canvas to measure on.
@@ -511,6 +517,65 @@ begin
    FitCaption;
 end;
 
+(* A PANEL DRAWS A LEFT OR RIGHT ALIGNED CAPTION AGAINST ITS VERY EDGE, whatever
+  FitCaption kept free: all of it fell on the other side, and the Italian label
+  beside the multiplier bands touched the first band (issue 522). TCustomPanel
+  has no inset of its own for one side, so this is its Paint with one. A
+  centered caption is the LCL's. *)
+procedure TElementPanel.Paint;
+var
+   area: TRect;
+   style: TTextStyle;
+begin
+   if (Alignment = taCenter) or (Caption = '') then
+      begin
+      inherited Paint;
+      Exit;
+      end;
+
+   area := ClientRect;
+   (* The bevel as TCustomPanel's private PaintBevel draws it. *)
+   if BevelOuter <> bvNone then
+      begin
+      if BevelColor = clDefault then
+         begin
+         Canvas.Frame3D(area, BevelWidth, BevelOuter);
+         end
+      else
+         begin
+         Canvas.Frame3D(area, BevelColor, BevelColor, BevelWidth);
+         end;
+      end;
+   (* From the panel's edge, so a frame is part of the room. *)
+   if Alignment = taRightJustify then
+      begin
+      area.Right := ClientWidth - CAPTION_ROOM;
+      end
+   else
+      begin
+      area.Left := CAPTION_ROOM;
+      end;
+
+   style := Canvas.TextStyle;
+   style.Alignment  := Alignment;
+   style.Layout     := tlCenter;
+   style.Opaque     := False;
+   style.Clipping   := False;
+   style.SingleLine := True;
+   style.Wordbreak  := False;
+   style.ShowPrefix := ShowAccelChar;
+   style.SystemFont := Canvas.Font.IsDefault;
+   if Enabled then
+      begin
+      Canvas.Font.Color := Font.Color;
+      end
+   else
+      begin
+      Canvas.Font.Color := clGrayText;
+      end;
+   Canvas.TextRect(area, area.Left, area.Top, Caption, style);
+end;
+
 procedure TElementPanel.FitCaption;
 var
    avail:        integer;
@@ -525,7 +590,7 @@ begin
 
    (* Less the bevel, so a caption is not judged to fit and then drawn over the
      border it was measured against. *)
-   avail := Width - 4;
+   avail := Width - CAPTION_SPARE;
    if avail <= 0 then
       begin
       Exit;

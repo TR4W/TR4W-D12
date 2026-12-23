@@ -1243,6 +1243,13 @@ Abutting cells each draw a frame, so the line between them is 2 px. This
 mechanism was rejected on the Mac in 2026-09 with a fixed colour (`uElementPanel`'s
 bevel note), and the verdict on this one is on `BENCH_QUEUE.md`.
 
+## A caption that is not centered keeps room at its own side (issue 522, 2026-12-22)
+
+`TElementPanel.Paint` draws a left or right aligned caption `CAPTION_ROOM` (3 px)
+off the edge it is aligned to; `TCustomPanel` draws it against the edge, so all of
+`FitCaption`'s spare fell on the far side. A centered caption is still the LCL's.
+The LCL's `PaintBevel` is private, hence the four lines that repeat it.
+
 ## Multipliers by mode share one totals cell (issue 55, NY4I's option (a), 2026-11-22)
 
 The totals grid stays four rows. Where `Settings.Mult.ByMode`, each multiplier

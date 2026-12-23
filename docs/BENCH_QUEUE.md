@@ -1,5 +1,16 @@
 # Bench queue — what is waiting for a real run
 
+## Added 2026-12-22 -- WHAT NY4I FOUND IN 5.1.25: CLUSTERS, SEARCHABLE LISTS, PARKS (issues 514, 515, 516, 517, 519, 521, 522; lcl-ui)
+
+- [ ] **Clusters (514)**: Preferences > DX Cluster: Add a second cluster and type the first one's name over the one it was given: one row keeps the mark, the name is refused beside the box, and Save goes back to it. A cluster with a password, renamed and saved, still logs in after a restart.
+- [ ] **Searchable lists (519)**: the Server box there (`dx`, then a name of your own) and Radio type in the radio editor and in the setup wizard (`890`): arrows, Enter, Escape, Tab, mouse, wheel, the arrow button. Say whether the other drop-downs should work this way.
+- [ ] **New Contest, Activator, at 150% scaling (516)**: search `honeymoon`: the matches drop down over the fields below, whole rows, no sideways bar.
+- [ ] **New Contest (517)**: US-1880 with GA: red box, warning sign, framed state. FL: pale yellow at once. With another Alert Color, from File > Open Log.
+- [ ] **POTA exchange (515)**: `1880 4345`: the line names the second park; Left and Home go back to the first. Point at each number in the box, and at each park of a two-line Park cell in the log.
+- [ ] **Port lists (521)**: at 150% scaling, the setup wizard's Keyer output port and the radio editor's: is the open list as wide as its longest line?
+- [ ] **Italian main window (522)**: "Tutti:" beside the multiplier bands, clear of the first band. Does it read naturally to an Italian operator?
+- [ ] **Linux and Mac**: all of the lists above. They are drawn by the LCL, and were only run on Windows.
+
 ## Added 2026-12-22 -- POTA: Ctrl-T REPEATS THE CONTACT AS CORRECTED (issue 510; log-database)
 
 - [ ] **Edit, then Ctrl-T**: log a contact with two parks, correct one in Edit QSO, press Ctrl-T: the corrected parks are filled in. The same for a corrected state.
