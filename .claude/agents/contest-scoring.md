@@ -207,6 +207,15 @@ freeze) first. **A unit test can drive the REAL parsers too:**
 with a shipped `.dom` loaded -- `uTestExchangeParse` is a STUB of the parsers
 and cannot see a defect inside one.
 
+**A FIELD DAY'S SECTION IS FOUND FIRST (issue 513, 2026-12-22).**
+`ProcessClassAndDomesticOrDXQTHExchange`, domestic branch: when exactly one of
+the two words is in the contest's file it is the section and the other the class
+(`FieldDaySectionIsFirst`); a class of letter then digits (`O3`) is stored as
+`3O` before the contest's `ValidateClass` judges it; a wrong class beside a good
+section gets the class message. When neither word is a section the refusal names
+the one without a class's shape. One word that is a section (`WPA`) is refused
+for its class, not as "no QTH". The DX branch is as it was.
+
 **WORD ORDER (2026-11-04, issues #174/#169/#170).** Sweepstakes reads a
 precedence joined to digits, EITHER ORDER, as precedence + SERIAL: `U123`,
 `U12`, `A99`, `M43`, `43M` -- NY4I: *"a check would NEVER be entered with the
@@ -229,12 +238,17 @@ entry is refused with `SExchangeCallOrExchange` ("enter 99A CT").
 `uTestExchangeWordOrder.Test_SweepstakesEveryOrdering` drives every ordering
 of 25 token sets through `ParametersOkay`, update on and off, against an
 independent two-stage model (set `TR4W_SS_ORDERING_REPORT` to a path to dump
-every reading). A check joined to its section (`31CT`) is unchanged as a word. An unknown section
-through this parser is refused with NO message (pre-existing, not this
-change), and so is a missing serial (`M 31 CT`); a refused entry with NO
-check says `SExchangeNoCheck` (`A99CT`, `123 A CT`) and with no section
-`SExchangeNoSection` (`A99 32`) -- after the no-precedence and bad-check
-reasons, in the class (#174 bench, 2026-11-04). `ParseNameAndDomesticOrDXQTH` (NAQP x3, CWOps, SST,
+every reading). A check joined to its section (`31CT`) is unchanged as a word. A refused
+entry says why, in the class, in this order: no precedence, a bad check, no
+check (`SExchangeNoCheck`: `A99CT`, `123 A CT`), no section
+(`SExchangeNoSection`: `A99 32`), no serial (`SExchangeNoSerial`: `A 92 WCF`),
+and a section the file does not hold (`59A DP1 80`), which goes through the
+session's `RefuseDomesticQTH` service -- LOGSTUFF's one refusal, in Field Day's
+words -- and marks the caret's word (issue 509). **For EVERY contest,
+`ParametersOkay` gives `SExchangeNotUnderstood` when a parser refuses a
+non-empty exchange without a reason; an EMPTY one is still refused in silence
+(issue 292).** It is a net, not a reason: a parser that can name the fault
+must. Pinned over the registry by `uTestRefusedExchangeMessage`. `ParseNameAndDomesticOrDXQTH` (NAQP x3, CWOps, SST,
 Locust, Minnesota) tries `QTH NAME` only when the name-first reading found no
 QTH, the entry is exactly two words, and the first word is a QTH -- `DE CA` is
 still Del in California. NA Sprint's `FL TOM 4` was already right: QTH,
@@ -1274,14 +1288,23 @@ counts it at start-up; at 0 the Mult strip is never written). Pinned by
 EXCHANGE, NOT THE QSO'S `DomMultQTH`** (NY4I bench, ARRL SS, 2026-11-04).
 `ShowNeedsForCall` reads `CallsignsList.GetIniitialExchange(call)` -- built by
 `LOGDUPE.GetInitialExchangeStringFromContestExchange` for the PREFILL, so it
-joins every field the field list marks (SS: `18 UT`) -- and shows
+joins every field the field list marks (SS then: `18 UT`) -- and shows
 `DomStringParse` of it = the class's `DomesticMultiplierHint`, whose base
 answers the text WHOLE. The header read `18 UT` while the QSO's
 `DomesticQTH`/`DomMultQTH` and the sheet were `Ut`/`UT` (arrlsect.dom: `Ut =
 UT`). `LogContact`'s own `ShowDomesticMultiplierStatus(RXData.DomMultQTH)` is
 gated on MULT BY BAND / BY MODE and does not run for SS. Fixed for SS only:
 `TContestARRLSSBase.DomesticMultiplierHint` answers `ScanSweepstakesExchange`'s
-section. **Do not "fix" the prefill text** -- check + section is right there.
+section. **The prefill text is the contest's when it states one (issue 518,
+2026-12-22): `TContestBase.RememberedExchange`, asked first by
+`GetInitialExchangeStringFromContestExchange`.** Sweepstakes: `A WCF 92`
+(precedence, section, check in two digits), `WCF 92` with no precedence, the
+same order from a call history file (Exch1 is the precedence in both published
+layouts). The cursor is at the start (`InitialExchangeCursorAtStart`) and
+`PrefillJoinsTypedText` drops `InitialExchangeEntry`'s leading blank when the
+text begins with a precedence, so 28 typed there is `28A WCF 92`; as
+`28 A WCF 92` it would be refused as ambiguous. With no precedence the blank
+stays, or `28A` would join the section. TRMASTER's prefill is still `80WCF`.
 Other contests whose remembered text carries a field before the QTH (NAQP's
 `TOM CA`, by reading) and the alias-vs-multiplier gap (`WF` filed as `WcF`)
 are issue 207. Pinned by

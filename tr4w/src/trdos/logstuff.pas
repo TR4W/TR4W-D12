@@ -1787,11 +1787,89 @@ begin
   ProcessKidsExchange := True;
 end;
 
+(* HAS THE WORD THE SHAPE OF A FIELD DAY CLASS -- one or two digits and one
+  letter, in either order ('3O', '12A', 'O3')? The SHAPE only: which letters a
+  contest takes is its ValidateClass. aClass is the class as it is sent, the
+  digits first; the word itself when it has another shape. Issue 513. *)
+function HasFieldDayClassShape(const aWord: Str10; out aClass: Str10): boolean;
+var
+  digits: Str10;
+  letter: AnsiChar;
+  i: integer;
+begin
+  aClass := aWord;
+  Result := False;
+  if not (Length(aWord) in [2, 3]) then
+     begin
+     Exit;
+     end;
+  if aWord[1] in ['0'..'9'] then
+     begin
+     letter := aWord[Length(aWord)];
+     digits := Copy(aWord, 1, Length(aWord) - 1);
+     end
+  else
+     begin
+     letter := aWord[1];
+     digits := Copy(aWord, 2, Length(aWord) - 1);
+     end;
+  if not (letter in ['A'..'Z', 'a'..'z']) then
+     begin
+     Exit;
+     end;
+  for i := 1 to Length(digits) do
+     begin
+     if not (digits[i] in ['0'..'9']) then
+        begin
+        Exit;
+        end;
+     end;
+  aClass := digits + letter;
+  Result := True;
+end;
+
+(* WHICH OF A FIELD DAY EXCHANGE'S TWO WORDS IS THE SECTION -- issue 513, NY4I:
+  "the exchange parser should be able to figure this out since the first string
+  is a valid section." The swap asked only whether the second word began with a
+  digit, so 'WPA O3' was refused for a section 'O3'.
+
+  True: the FIRST word is the section and the second the class. In order:
+    1. exactly one of the words is in the contest's file: it is the section;
+    2. neither is, and exactly one has a class's shape: the other one is the
+       section, so it is the one the refusal names;
+    3. the rule that stood here: the second word begins with a digit. *)
+function FieldDaySectionIsFirst(const aFirst, aSecond: Str10): boolean;
+var
+  firstIsSection, secondIsSection: boolean;
+  firstIsClass, secondIsClass: boolean;
+  ignored: Str10;
+begin
+  firstIsSection := (aFirst <> '') and DomesticTableKnowsQTH(string(aFirst));
+  secondIsSection := (aSecond <> '') and DomesticTableKnowsQTH(string(aSecond));
+  if firstIsSection <> secondIsSection then
+     begin
+     Result := firstIsSection;
+     Exit;
+     end;
+
+  firstIsClass := HasFieldDayClassShape(aFirst, ignored);
+  secondIsClass := HasFieldDayClassShape(aSecond, ignored);
+  if (not firstIsSection)            and
+     (aSecond <> '')                 and
+     (firstIsClass <> secondIsClass) then
+     begin
+     Result := secondIsClass;
+     Exit;
+     end;
+
+  Result := (aSecond <> '') and (aSecond[1] in ['0'..'9']);
+end;
+
 function ProcessClassAndDomesticOrDXQTHExchange(Exchange: string {Str80}; var
   RXData: ContestExchange): boolean;
 
-{ If the call is a domestic call, there must be a space with the Class
-  before the space and the Domestic QTH after it.  If it is a not a domestic
+{ If the call is a domestic call, there must be a space between the Class
+  and the Domestic QTH, in either order (issue 513).  If it is a not a domestic
   call the exchange must just be the Class.  In both cases, the Class must
   be at least two characters in length. }
 {KK1L: 6.68 This needed to change for the new FD rules which allow all of Region 2 to participate.}
@@ -1815,6 +1893,8 @@ var
   // Pascal behaviour and what the 3-character field was asking for.
   // (FPC rejects the cast outright: "Typecast has different size (4 -> 11)".)
   classTemp: Str10;
+  typedClass: Str10;   (* the class word as typed: where the caret goes *)
+  thirdWord: Str10;
 begin
   ProcessClassAndDomesticOrDXQTHExchange := False;
   logger.debug('Entered ProcessClassAndDomesticOrDXQTHExchange with Exchange of (%s)', [Exchange]);
@@ -1824,25 +1904,23 @@ begin
      FillChar(RXData.ceClass, SizeOf(RXData.ceClass), 0);
      // Both ZOT added to prevent errors with bad data in log from corrected entry ny4i
      FillChar(RXData.QTHString, SizeOf(RXData.QTHString), 0);
-     classTemp := '';
-     ParseExchange(Exchange, classTemp, RXData.QTHString, TempString);
-     RXData.ceClass := classTemp;   // truncates to 3; see classTemp's note
-
-     if RXData.QTHString[1] in ['0'..'9'] then
-       // This is the code that flips it around if given in section class order // ny4i
+     (* THE CLASS AND THE SECTION IN EITHER ORDER, found by the section --
+       FieldDaySectionIsFirst. *)
+     ParseExchange(Exchange, TempString, TempString2, thirdWord);
+     if FieldDaySectionIsFirst(TempString, TempString2) then
         begin
-        FillChar(TempString, SizeOf(TempString), 0);
-        FillChar(TempString2, SizeOf(TempString2), 0);
-
-        TempString := RXData.ceClass;
-        TempString2 := RXData.QTHString;
-
-        FillChar(RXData.ceClass, SizeOf(RXData.ceClass), 0);
-        FillChar(RXData.QTHString, SizeOf(RXData.QTHString), 0);
-
-        RXData.ceClass := TempString2;
         RXData.QTHString := TempString;
+        typedClass := TempString2;
+        end
+     else
+        begin
+        typedClass := TempString;
+        RXData.QTHString := TempString2;
         end;
+     (* A REVERSED CLASS ('O3') IS READ AS '3O', whatever its letter: the
+       contest's ValidateClass judges the letter. *)
+     HasFieldDayClassShape(typedClass, classTemp);
+     RXData.ceClass := classTemp;   // truncates to 3; see classTemp's note
      // if I enter 999D wtx, then correct it to 99d wtx, then length is of class is still 4. Fix that.
      logger.debug('Calling FoundDomesticQTH from ProcessClassAndDomesticOrDXQTHExchange - QTHString = (%s)', [RXData.QTHString]);
      if not FoundDomesticQTH(RXData) then
@@ -1865,7 +1943,7 @@ begin
      isClassValid := ValidClass(RXData.ceClass);
      if not isClassValid then
         begin
-        ExchangeErrorToken := RXData.ceClass;   // Issue #1010: caret goes after the bad class
+        ExchangeErrorToken := typedClass;   // Issue #1010: caret goes after the bad class, as typed
         end;
      Result := IsClassValid;
      end
@@ -8310,6 +8388,13 @@ begin
   ExchangeErrorToken := Str40(aWord);
 end;
 
+(* RefuseDomesticQTH for a contest class -- the TReceivedExchangeSession
+  service Sweepstakes' unknown section asks for (issue 509). *)
+procedure ParseSessionRefuseDomesticQTH(const aStem, aQTH, aExchange: string);
+begin
+  RefuseDomesticQTH('ParseReceivedExchange', aStem, aQTH, aExchange);
+end;
+
 (* THE CONTEST PARSES AND VALIDATES ITS RECEIVED EXCHANGE -- M5b, 2026-10-02.
 
   An empty exchange is refused here, contest-blind, unless the contest accepts
@@ -8348,6 +8433,7 @@ begin
   session.IsDomesticQTH := @DomesticTableKnowsQTH;
   session.CallWindowHasCall := CallWindowString <> '';
   session.MarkRefusedWord := @ParseSessionMarkRefusedWord;
+  session.RefuseDomesticQTH := @ParseSessionRefuseDomesticQTH;
   (* LOGDUPE's, the lookup typed entry runs -- IN7QPNE's county line asks
     it which party a queued county belongs to (issue 85). *)
   session.ResolveDomesticQTH := @DomesticQTHAndKeyOf;

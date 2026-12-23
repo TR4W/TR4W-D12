@@ -50,6 +50,7 @@ type
       procedure RunAllTests; override;
    private
       procedure Test_FieldDaysNameTheReasonForABadSection;
+      procedure Test_TheSectionIsFoundInEitherOrder;
    end;
 
 implementation
@@ -77,7 +78,9 @@ uses
    LogStuff,
    PostUnit,
    FCONTEST,
-   MainUnit;
+   MainUnit,
+   (* The shared entry harness; the older test below keeps its own. *)
+   uTestEngineEntry;
 
 procedure TFieldDaySectionRefusalTests.Test_FieldDaysNameTheReasonForABadSection;
 const
@@ -226,8 +229,121 @@ begin
    end;
 end;
 
+(* ISSUE 513: 'WPA O3' was refused with "Invalid ARRL Section (O3 ...)" though
+   WPA is a section. The word the file knows is the section, on either side;
+   the other is the class, and a reversed class is read the right way round. *)
+procedure TFieldDaySectionRefusalTests.Test_TheSectionIsFoundInEitherOrder;
+const
+   FIELD_DAYS: array[0..1] of ContestType = (ARRLFIELDDAY, WINTERFIELDDAY);
+   (* A letter each contest takes, and one it does not. *)
+   GOOD_LETTER: array[0..1] of string = ('A', 'O');
+   BAD_LETTER: array[0..1] of string = ('O', 'A');
+var
+   badClass: string;
+   fd: integer;
+   update: boolean;
+   savedUpdate: boolean;
+   good, bad: string;
+
+   function Named(const aExch: string): string;
+   begin
+      Result := ContestIdentity(Contest).FriendlyName + ' "' + aExch + '": ';
+   end;
+
+   procedure Taken(const aExch, aClass: string);
+   var
+      rx: ContestExchange;
+      accepted: boolean;
+   begin
+      accepted := uTestEngineEntry.Enter('W1AW', aExch, rx);
+      CheckTrue(accepted, Named(aExch) + 'is taken: ' + string(ExchangeErrorMessage));
+      CheckEquals(aClass, string(rx.ceClass), Named(aExch) + 'the class');
+      CheckEquals('WPA', string(rx.QTHString), Named(aExch) + 'the section');
+      CheckEquals('WPA', UpperCase(string(rx.DomesticQTH)), Named(aExch) + 'the section the file holds');
+   end;
+
+   procedure Refused(const aExch, aMessage, aToken: string);
+   var
+      rx: ContestExchange;
+      accepted: boolean;
+   begin
+      accepted := uTestEngineEntry.Enter('W1AW', aExch, rx);
+      CheckFalse(accepted, Named(aExch) + 'is refused');
+      CheckEquals(aMessage, string(ExchangeErrorMessage), Named(aExch) + 'the message');
+      CheckEquals(aToken, string(ExchangeErrorToken), Named(aExch) + 'the caret''s word');
+   end;
+
+   procedure RefusedSection(const aExch, aWord: string);
+   begin
+      Refused(aExch, 'Invalid ARRL Section (' + aWord + ' not in arrlsect.dom)', aWord);
+   end;
+
+   procedure DXTaken(const aExch, aClass: string);
+   var
+      rx: ContestExchange;
+      accepted: boolean;
+   begin
+      accepted := uTestEngineEntry.Enter('DL1ABC', aExch, rx);
+      CheckTrue(accepted, Named(aExch) + 'from DL is taken: ' + string(ExchangeErrorMessage));
+      CheckEquals(aClass, string(rx.ceClass), Named(aExch) + 'from DL, the class');
+      CheckEquals('DX', string(rx.QTHString), Named(aExch) + 'from DL, DX');
+   end;
+
+begin
+   BeginTest('Test_TheSectionIsFoundInEitherOrder');
+   CheckTrue(LoadCountryFile, 'cty.dat loads');
+   for fd := Low(FIELD_DAYS) to High(FIELD_DAYS) do
+      begin
+      good := GOOD_LETTER[fd];
+      bad := BAD_LETTER[fd];
+      badClass := TC_IMPROPERARRLFIELDDAYCLASS;
+      if FIELD_DAYS[fd] = WINTERFIELDDAY then
+         begin
+         badClass := TC_IMPROPERWINTERFIELDDAYCLASS;
+         end;
+      SetUpSession(FIELD_DAYS[fd], DomesticCountriesARRLSections, 'arrlsect.dom');
+      savedUpdate := Settings.CallWindow.CallsignUpdateEnable;
+      try
+         for update := False to True do
+            begin
+            Settings.CallWindow.CallsignUpdateEnable := update;
+
+            Taken('3' + good + ' WPA', '3' + good);
+            Taken('WPA 3' + good, '3' + good);
+            Taken('WPA ' + good + '3', '3' + good);
+            Taken(good + '3 WPA', '3' + good);
+            Taken('WPA ' + good + '12', '12' + good);
+            Taken('12' + good + ' WPA', '12' + good);
+
+            (* A WRONG CLASS BESIDE A GOOD SECTION: the class's own message,
+               the caret on the word as it was typed. *)
+            Refused('WPA 3' + bad, badClass, '3' + bad);
+            Refused('WPA ' + bad + '3', badClass, bad + '3');
+            Refused(bad + '3 WPA', badClass, bad + '3');
+            Refused('WPA 3', badClass, '3');
+
+            (* NEITHER WORD IS A SECTION: the one that is not a class. *)
+            RefusedSection('WSX 3' + good, 'WSX');
+            RefusedSection('WSX ' + good + '3', 'WSX');
+            RefusedSection('3' + good + ' WSX', 'WSX');
+            RefusedSection(good + '3 WSX', 'WSX');
+            RefusedSection('WSX QQQ', 'QQQ');
+            Refused('3' + good, 'Invalid ARRL Section (no QTH)', '');
+            end;
+
+         (* A DX STATION IS READ AS BEFORE: the class, then DX or nothing. *)
+         DXTaken('1' + good + ' DX', '1' + good);
+         DXTaken('1' + good, '1' + good);
+      finally
+         Settings.CallWindow.CallsignUpdateEnable := savedUpdate;
+         RestoreSession;
+      end;
+      end;
+end;
+
 procedure TFieldDaySectionRefusalTests.RunAllTests;
 begin
+   Test_TheSectionIsFoundInEitherOrder;
    Test_FieldDaysNameTheReasonForABadSection;
 end;
 

@@ -15844,3 +15844,13 @@ msgstr ""
 msgid "WRL takes at most 7 parks per side: %d left out of the contact with %s."
 msgstr ""
 
+#: uappstrings.sexchangenoserial
+#, fuzzy
+msgid "Missing serial number"
+msgstr ""
+
+#: uappstrings.sexchangenotunderstood
+#, fuzzy
+msgid "Exchange not understood: %s"
+msgstr ""
+

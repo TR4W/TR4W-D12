@@ -2389,8 +2389,17 @@ var
   (* The received member number's text, '' when none -- see below. *)
   MemberText                            : string;
   PowerText                             : ShortString;
+  (* The contest's own statement of the text, when it makes one. *)
+  StatedText                            : string;
 
 begin
+  (* THE CONTEST FIRST -- issue 518, TContestBase.RememberedExchange. *)
+  if ContestIdentity(Contest).RememberedExchange(RData, StatedText) then
+     begin
+     Result := StatedText;
+     Exit;
+     end;
+
   GetInitialExchangeStringFromContestExchange := '';
   TempString := '';
   MemberText := '';

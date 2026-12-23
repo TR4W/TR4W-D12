@@ -31,7 +31,7 @@ http://www.gnu.org/licenses/gpl-3.0.txt
     * the STORE and the LOADER: an entry already known is not replaced, a
       logged QSO replaces the file's, the setting off reads nothing, a missing
       file is no crash, and the real loader fills CallsignsList from the
-      fixture with Sweepstakes' text ('72 SCV').
+      fixture with Sweepstakes' text ('SCV 72').
 
   The typed-call prefill and the needs strip through a real session are
   uTestStatusAndNotice's (they need the main form); the spot-comment order is
@@ -283,7 +283,7 @@ begin
       CheckEquals(2, reader.DataRows, 'both rows read: a directive stops nothing');
       CheckEquals('MapStateToSect, FourCharGridSq', reader.UnknownDirectives,
                   'each unknown directive named once');
-      CheckEquals('N6TV=72 SCV', string(gCollected[0]), 'the order still in force');
+      CheckEquals('N6TV=SCV 72', string(gCollected[0]), 'the order still in force');
    finally
       reader.Free;
    end;
@@ -301,17 +301,17 @@ begin
                        '!!Order!!,Call,CK,Sect'#13#10 +
                        'N4AF,58,NC', SweepstakesFields);
       CheckEquals(2, gCollected.Count, 'two rows');
-      CheckEquals('N6TV=72 SCV', string(gCollected[0]), 'the first order');
-      CheckEquals('N4AF=58 NC', string(gCollected[1]), 'the second order');
+      CheckEquals('N6TV=SCV 72', string(gCollected[0]), 'the first order');
+      CheckEquals('N4AF=NC 58', string(gCollected[1]), 'the second order');
    finally
       reader.Free;
    end;
 end;
 
 (* NY4I'S ROWS (2026-11-07, verbatim from his SSCW.txt) GIVE SWEEPSTAKES'
-   REMEMBERED TEXT: check then section, the State column ignored -- the
-   shape LOGDUPE.GetInitialExchangeStringFromContestExchange writes for a
-   logged SS QSO ('18 UT'). *)
+   REMEMBERED TEXT: the precedence (Exch1), the section and the check, the
+   State column ignored -- the shape the class remembers for a logged SS QSO
+   ('A WCF 92', TContestARRLSSBase.RememberedExchange; issue 518). *)
 procedure TCallHistoryTests.Test_ExchangeText_SweepstakesShape;
 var
    reader: TCallHistoryReader;
@@ -327,17 +327,17 @@ begin
                        'AA0A,MO,MO,60,U,'#13#10 +
                        'KK6L,,CA,95,'#13#10 +
                        'K0QL,SC,SC,', SweepstakesFields);
-      CheckEquals(7, gCollected.Count, 'five complete rows and two partial');
-      CheckEquals('NY4I=80 WCF', string(gCollected[0]), 'NY4I');
-      CheckEquals('N6TV=72 SCV', string(gCollected[1]), 'N6TV');
-      CheckEquals('N4AF=58 NC', string(gCollected[2]), 'N4AF');
-      CheckEquals('4U1WB=89 MDC', string(gCollected[3]), 'Sect MDC, not State DC');
-      CheckEquals('AA0A=60 MO', string(gCollected[4]), 'Exch1 is not asked');
+      CheckEquals(7, gCollected.Count, 'every row, complete or not');
+      CheckEquals('NY4I=WCF 80', string(gCollected[0]), 'NY4I');
+      CheckEquals('N6TV=SCV 72', string(gCollected[1]), 'N6TV');
+      CheckEquals('N4AF=NC 58', string(gCollected[2]), 'N4AF');
+      CheckEquals('4U1WB=MDC 89', string(gCollected[3]), 'Sect MDC, not State DC');
+      CheckEquals('AA0A=U MO 60', string(gCollected[4]), 'Exch1 is the precedence');
       CheckEquals('KK6L=95', string(gCollected[5]), 'no Sect (KK6L): prefilled with the check alone');
       CheckEquals('K0QL=SC', string(gCollected[6]), 'no CK (K0QL): prefilled with the section alone');
       CheckEquals(7, reader.DataRows, 'seven rows with a call');
-      CheckEquals(0, reader.Incomplete, 'every row carries one of the two');
-      CheckEquals(2, reader.Partial, 'two rows carry only one');
+      CheckEquals(0, reader.Incomplete, 'every row carries one of the three');
+      CheckEquals(6, reader.Partial, 'only AA0A carries all three');
       CheckEquals(7, reader.Added, 'the store took seven');
    finally
       reader.Free;
@@ -347,10 +347,9 @@ end;
 (* THE TWO LAYOUTS IN CIRCULATION GIVE ONE PREFILL: NY4I's SSCW.txt
    (Call,Sect,State,CK,Exch1) and supercheckhistory.com's ARRL-SS-CW.txt
    (Call,Exch1,CK,Sect,UserText, 2026-11-07), whose rows often lack the
-   precedence, the check or the section. Exch1 is the precedence there and
-   is read, though Sweepstakes does not prefill it today. A row missing the
-   check OR the section is not prefilled; a missing precedence does not
-   matter, since the class does not ask it. *)
+   precedence, the check or the section. Exch1 is the precedence in both, and
+   Sweepstakes prefills it (issue 518). A row missing one of the three is
+   prefilled with the rest. *)
 procedure TCallHistoryTests.Test_Reader_BothPublishedLayoutsGiveOnePrefill;
 var
    reader: TCallHistoryReader;
@@ -362,8 +361,8 @@ begin
       ReadText(reader, '!!Order!!,Call,Sect,State,CK,Exch1,'#13#10 +
                        '4U1WB,MDC,DC,89,'#13#10 +
                        'AA0AO,MN,MN,14,', SweepstakesFields);
-      CheckEquals('4U1WB=89 MDC', string(gCollected[0]), 'NY4I''s layout: 4U1WB');
-      CheckEquals('AA0AO=14 MN', string(gCollected[1]), 'NY4I''s layout: AA0AO');
+      CheckEquals('4U1WB=MDC 89', string(gCollected[0]), 'NY4I''s layout: 4U1WB');
+      CheckEquals('AA0AO=MN 14', string(gCollected[1]), 'NY4I''s layout: AA0AO');
    finally
       reader.Free;
    end;
@@ -378,16 +377,17 @@ begin
                        'AA0YY,A,,MO,'#13#10 +
                        'AE2NY,A,24,,'#13#10 +
                        'K1IP,U,,,', SweepstakesFields);
-      CheckEquals(4, gCollected.Count, 'two rows carry both, two carry one');
-      CheckEquals('4U1WB=89 MDC', string(gCollected[0]), 'the site''s layout: 4U1WB, the same text');
-      CheckEquals('AA0AO=14 MN', string(gCollected[1]), 'a blank precedence does not matter');
-      CheckEquals('AA0YY=MO', string(gCollected[2]), 'no check: the section alone');
-      CheckEquals('AE2NY=24', string(gCollected[3]), 'no section: the check alone');
+      CheckEquals(5, gCollected.Count, 'every row carries something');
+      CheckEquals('4U1WB=U MDC 89', string(gCollected[0]), 'the site''s layout: 4U1WB, with its precedence');
+      CheckEquals('AA0AO=MN 14', string(gCollected[1]), 'no precedence: the section and the check');
+      CheckEquals('AA0YY=A MO', string(gCollected[2]), 'no check');
+      CheckEquals('AE2NY=A 24', string(gCollected[3]), 'no section');
+      CheckEquals('K1IP=U', string(gCollected[4]), 'the precedence alone');
       CheckEquals(5, reader.DataRows, 'five rows');
-      CheckEquals(1, reader.Incomplete, 'neither (K1IP): nothing to prefill');
-      CheckEquals(2, reader.Partial, 'AA0YY and AE2NY');
+      CheckEquals(0, reader.Incomplete, 'no row carries nothing');
+      CheckEquals(4, reader.Partial, 'all but 4U1WB');
       reader.ReadLine('4U1WB,U,89,MDC,', values);
-      CheckEquals('U', values[chfExch1], 'the precedence is read into Exch1, ready for a class that asks it');
+      CheckEquals('U', values[chfExch1], 'the precedence is read into Exch1');
    finally
       reader.Free;
    end;
@@ -441,7 +441,7 @@ const
       'QSOP_SC', 'QSOP_SD', 'QSOP_VT', 'QSOP_WV', 'QSOP_AC', 'QSOP_IA', 'QSOP_ND', 'QSOP_NM',
       'QSOP_ON', 'QSOP_QC', 'MCD-QSO-PARTY');
    CALL_HISTORY_FIELD_NAMES: array[0..61] of string = (
-      'CK Sect', 'CK Sect', 'Exch1', 'Exch1 Sect', 'Name', 'Sect', 'Name State', 'Name State',
+      'Exch1 Sect CK', 'Exch1 Sect CK', 'Exch1', 'Exch1 Sect', 'Name', 'Sect', 'Name State', 'Name State',
       'Name State', 'Exch1', 'Exch1', 'Loc1', 'Name Exch1', 'Name State', 'Name State',
       'Name State', 'Name Exch1', 'Exch1 Sect', 'Exch1', 'Exch1', 'Exch1', 'Exch1', 'Exch1',
       'Exch1', 'Exch1', 'Exch1', 'Exch1', 'Exch1', 'Exch1', 'Exch1', 'Exch1', 'Exch1', 'Exch1',
@@ -810,12 +810,13 @@ begin
 
       CheckEquals(7, LoadCallHistoryFile,
                   'N6TV N4AF 4U1WB AA0A AA1RB added, KK6L and K1IEB added partial; NY4I known; N4AF''s second row known');
-      CheckEquals('72 SCV', CallsignsList.GetIniitialExchange('N6TV'), 'N6TV');
-      CheckEquals('58 NC', CallsignsList.GetIniitialExchange('N4AF'), 'N4AF: the first of its two rows');
-      CheckEquals('08 VA', CallsignsList.GetIniitialExchange('AA1RB'), 'a one-digit CK, padded');
+      CheckEquals('SCV 72', CallsignsList.GetIniitialExchange('N6TV'), 'N6TV');
+      CheckEquals('NC 58', CallsignsList.GetIniitialExchange('N4AF'), 'N4AF: the first of its two rows');
+      CheckEquals('VA 08', CallsignsList.GetIniitialExchange('AA1RB'), 'a one-digit CK, padded');
       CheckEquals('80 NFL', CallsignsList.GetIniitialExchange('NY4I'), 'INITIAL.EX''s entry stands');
       CheckFalse(CallsignsList.InitialExchangeIsFromCallHistory('NY4I'), 'and is not the file''s');
       CheckTrue(CallsignsList.InitialExchangeIsFromCallHistory('N6TV'), 'N6TV is the file''s');
+      CheckEquals('U MO 60', CallsignsList.GetIniitialExchange('AA0A'), 'AA0A: its precedence too');
       CheckEquals('95', CallsignsList.GetIniitialExchange('KK6L'), 'no Sect: the check alone');
       CheckEquals('AZ', CallsignsList.GetIniitialExchange('K1IEB'), 'CK -1: the section alone');
 

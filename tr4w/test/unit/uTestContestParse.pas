@@ -182,6 +182,7 @@ begin
    Result.IsDomesticQTH := @StubIsDomesticQTH;
    Result.CallWindowHasCall := aLive;
    Result.MarkRefusedWord := nil;
+   Result.RefuseDomesticQTH := nil;
    Result.ResolveDomesticQTH := nil;
 end;
 
@@ -590,8 +591,16 @@ begin
       CheckFalse(ok, string(ContestTypeSA[c]) + ' 99 32: refused');
       CheckEquals(SExchangeNoPrecedence, msg, string(ContestTypeSA[c]) + ' 99 32: no precedence first');
 
+      (* NO SERIAL (issue 509). *)
+      ResetStub;
+      GShapeResult := False;
+      ok := Parse(c, True, 'A 92 CT', exch, msg);
+      CheckFalse(ok, string(ContestTypeSA[c]) + ' A 92 CT: refused');
+      CheckEquals('Missing serial number', msg, string(ContestTypeSA[c]) + ' A 92 CT: says the serial is missing');
+
       (* A SECTION THAT IS PRESENT BUT UNKNOWN is not "missing": the class
-         adds nothing (the refusal it had is the domestic-QTH lookup's). *)
+         asks the engine's refusal to say it, and this session has none
+         (uTestRefusedExchangeMessage has the engine's). *)
       ResetStub;
       GShapeResult := False;
       ok := Parse(c, True, 'A99 32 XYZ', exch, msg);

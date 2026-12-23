@@ -44,7 +44,7 @@ interface
 
 uses
    VC, uContestBase,
-   (* TCallHistoryFields, chfCK, chfSect -- CallHistoryFields. *)
+   (* TCallHistoryFields, chfExch1, chfSect, chfCK -- CallHistoryFields. *)
    uCallHistory;
 
 type
@@ -122,21 +122,28 @@ type
       (* THE NEED-MULTIPLIER HINT IS THE SECTION, AND ONLY THE SECTION --
          see TContestBase.DomesticMultiplierHint. The text it is handed is
          the exchange the log remembers for a call, which for Sweepstakes is
-         the CHECK and the section ('18 UT', LOGDUPE's
-         GetInitialExchangeStringFromContestExchange) -- the right text to
-         prefill when the station is worked again, and the wrong one to name
-         a multiplier: the base answered it whole, so the "Mult needs for"
-         header read '18 UT' after every logged QSO (NY4I bench, 2026-11-04).
+         the precedence, the section and the check ('A WCF 92',
+         RememberedExchange) -- the right text to prefill when the station is
+         worked again, and the wrong one to name a multiplier: the base
+         answered it whole, so the "Mult needs for" header read '18 UT' (the
+         text then) after every logged QSO (NY4I bench, 2026-11-04).
          The section is the multiplier; the check never is. *)
       function DomesticMultiplierHint(const aText: Str14): string; override;
 
-      (* THE CALL HISTORY FILE GIVES THE CHECK AND THE SECTION -- NY4I,
-         2026-11-07: what other loggers prefill for Sweepstakes. In that
-         order, because that is the text the log remembers for a worked
-         station ('18 UT', above), so the prefill, the hint and the parse
-         read a history entry exactly as they read a logged one. The file's
-         State column is not the section and is not asked. See
-         TContestBase.CallHistoryFields. *)
+      (* PRECEDENCE, SECTION, CHECK -- NY4I, 2026-12-22 (issue 518): the
+         exchange a known station is offered is 'A WCF 92', with the cursor
+         right before the A, so that typing 28 gives '28A WCF 92'. The check
+         always has two digits. 'WCF 92' with no precedence known. *)
+      function RememberedExchange(const aQso: ContestExchange;
+                                  out aText: string): boolean; override;
+      function PrefillJoinsTypedText(const aPrefill: string): boolean; override;
+
+      (* THE CALL HISTORY FILE GIVES THE SAME TEXT -- NY4I, 2026-11-07 for the
+         check and the section, 2026-12-22 for the precedence, which both
+         published layouts carry in Exch1. In the order of RememberedExchange,
+         so the prefill, the hint and the parse read a history entry exactly
+         as they read a logged one. The file's State column is not the section
+         and is not asked. See TContestBase.CallHistoryFields. *)
       function CallHistoryFields: TCallHistoryFields; override;
 
       (* THE SITE'S FILE FOR THIS RUNNING: supercheckhistory.com names it by the
@@ -174,9 +181,9 @@ uses
    precedence is looked for with uExchangeTokens.ScanSweepstakesExchange --
    the same word reading the shape parser applies -- so this says "no
    precedence" exactly when the parser found none. Then, in order: a
-   mal-sent check, no check, no section (issue #174, 2026-11-04). An exchange
-   refused for another reason (an unknown section, no serial) keeps whatever
-   the parser said.
+   mal-sent check, no check, no section (issue #174, 2026-11-04), no serial,
+   and -- all four being there -- a section the file does not hold (issue 509).
+   So every refusal has its reason.
 
    ONE REFUSAL COMES FIRST, WHATEVER THE PARSE SAID: an ambiguous serial
    (2026-11-04, below). *)
@@ -240,8 +247,24 @@ begin
    else if fields.Section = '' then
       begin
       (* NO SECTION -- 'A99 32'. A section that is present but unknown is
-         not empty here, so it keeps the refusal it had. *)
+         not empty here: the last branch. *)
       aErrorMessage := SExchangeNoSection;
+      end
+   else if fields.Number = '' then
+      begin
+      aErrorMessage := SExchangeNoSerial;
+      end
+   else if Assigned(aSession.RefuseDomesticQTH) then
+      begin
+      (* ALL FOUR FIELDS ARE THERE, so the parse refused for the section: the
+         engine's parser asks nothing else of a whole exchange. The refusal is
+         the engine's own, in Field Day's words, and it writes the message, so
+         aErrorMessage stays empty. *)
+      aSession.RefuseDomesticQTH(TC_INVALIDARRLSECTION, string(fields.Section), aText);
+      if Assigned(aSession.MarkRefusedWord) then
+         begin
+         aSession.MarkRefusedWord(string(fields.Section));
+         end;
       end;
 end;
 
@@ -446,6 +469,9 @@ procedure TContestARRLSSBase.DescribeSession(const aStation: TStationContext;
 begin
    aSession.AddDomesticCountries(DomesticCountriesARRLSections);
 
+   (* The serial is typed in front of the prefill -- RememberedExchange. *)
+   aSession.InitialExchangeCursorAtStart := True;
+
    aSession.CQExchangeCW := '_# ' + aStation.MyPrec + '  ' + aStation.MyCall
                             + '  ' + aStation.MyCheck + ' ' + aStation.MySection;
    aSession.SPExchangeCW := 'NR # ' + aStation.MyPrec + ' ' + aStation.MyCall
@@ -542,9 +568,39 @@ begin
    Result := string(fields.Section);
 end;
 
+(* A QSO with no precedence, section or check (a record another program wrote,
+   an entry logged unread) is remembered as nothing. *)
+function TContestARRLSSBase.RememberedExchange(const aQso: ContestExchange;
+                                               out aText: string): boolean;
+begin
+   Result := True;
+   aText := '';
+   if aQso.Precedence in SweepstakesPrecedences then
+      begin
+      aText := string(aQso.Precedence) + ' ';
+      end;
+   if aQso.QTHString <> '' then
+      begin
+      aText := aText + string(aQso.QTHString) + ' ';
+      end;
+   if (aText <> '') or (aQso.Check <> 0) then
+      begin
+      aText := aText + Format('%.2d', [aQso.Check]);
+      end;
+end;
+
+(* Only a precedence takes the serial in front of it: '28' before 'WCF 92'
+   must stay a word of its own. *)
+function TContestARRLSSBase.PrefillJoinsTypedText(const aPrefill: string): boolean;
+begin
+   Result := (aPrefill <> '')                                       and
+             (Pos(' ', aPrefill + ' ') = 2)                         and
+             (AnsiChar(aPrefill[1]) in SweepstakesPrecedences);
+end;
+
 function TContestARRLSSBase.CallHistoryFields: TCallHistoryFields;
 begin
-   Result := CallHistoryFieldList([chfCK, chfSect]);
+   Result := CallHistoryFieldList([chfExch1, chfSect, chfCK]);
 end;
 
 function TContestARRLSSBase.CallHistorySiteName: string;

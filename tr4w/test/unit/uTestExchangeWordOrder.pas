@@ -270,7 +270,7 @@ begin
          (* NO SECTION -- issue #174: 'A99 32' was refused with no message. *)
          CheckRefused('A99 32', 'Missing section');
          (* WITH THE CALL TYPED LAST, the call is read as the section. *)
-         CheckRefused('A99CT 32 W1AW', '');
+         CheckRefused('A99CT 32 W1AW', 'Invalid ARRL Section (W1AW not in arrlsect.dom)');
          (* A PRECEDENCE, A CHECK AND A99CT: the engine stops at the first
             complete reading, last first -- A99CT gives serial 99, the bare
             99 the check; 123 is never reached. *)
@@ -322,7 +322,7 @@ end;
         word's letters, a joined word's letters, a callsign left in the
         exchange), the LATER TYPED is the section -- so with CALLSIGN UPDATE
         off a call typed after the section becomes the section, and the
-        entry is refused with no message.
+        entry is refused naming it (issue 509; it had no message before).
    --------------------------------------------------------------------------- *)
 
 const
@@ -629,9 +629,13 @@ begin
          begin
          message := SExchangeNoSection;
          end
+      else if serial = '' then
+         begin
+         message := SExchangeNoSerial;
+         end
       else
          begin
-         message := '';
+         message := 'Invalid ARRL Section (' + section + ' not in arrlsect.dom)';
          end;
       Result := 'NO call=' + call + ' msg=' + message;
       end;
@@ -719,7 +723,7 @@ begin
    Pin('W1AW', '12 W1AW CT M 4', True, 'OK call=W1AW n=4 p=M c=12 s=CT');
    Pin('W1AW', '80 WCF U12', False, 'OK call=W1AW n=12 p=U c=80 s=WCF');
    Pin('K1ABC', 'U12 W1AW 80 CT', True, 'OK call=W1AW n=12 p=U c=80 s=CT');
-   Pin('W1AW', 'U12 80 CT W1AW', False, 'NO call=W1AW msg=');
+   Pin('W1AW', 'U12 80 CT W1AW', False, 'NO call=W1AW msg=Invalid ARRL Section (W1AW not in arrlsect.dom)');
    (* Issue #174, 2026-11-04 bench: a missing section or check says so. *)
    Pin('W1AW', 'A99 32', True, 'NO call=W1AW msg=Missing section');
    Pin('W1AW', '123 A CT', False, 'NO call=W1AW msg=Missing check (two digits)');
@@ -1063,17 +1067,22 @@ begin
       CheckEquals('UT', UpperCase(string(rx.DomMultQTH)), 'after SetMultFlags, still the section alone');
       mo.ClearAllMults;
 
-      (* THE REMEMBERED EXCHANGE is check + section, as uProgramMain's field
-         list makes it -- the prefill when W7ST is worked again. *)
+      (* THE REMEMBERED EXCHANGE is precedence, section, check (issue 518) --
+         the prefill when W7ST is worked again. *)
       ExchangeInformation := ContestReceivedExchangeFields(ActiveContest(Contest));
       remembered := GetInitialExchangeStringFromContestExchange(rx);
-      CheckEquals('18 UT', remembered, 'the remembered exchange');
+      CheckEquals('M UT 18', remembered, 'the remembered exchange');
 
       (* WHAT THE HEADER IS HANDED: the section's MULTIPLIER KEY, as the
          list spells it (issue 207) -- the header upper-cases it to show. *)
       CheckEquals('Ut', DomStringParse(Str14(remembered)), 'DomStringParse of the remembered exchange');
+      CheckHint('M UT 18', 'UT');
+      CheckHint('UT 18', 'UT');
+      CheckHint('A WCF 07', 'WCF');
+      CheckHint('A 07', '');
+      CheckHint('A', '');
+      (* THE OLD ORDER, which an INITIAL.EX file may still hold. *)
       CheckHint('18 UT', 'UT');
-      (* A check of 07 is remembered as '7' (IntToStr). *)
       CheckHint('7 UT', 'UT');
       CheckHint('59 WCF', 'WCF');
       (* NO SECTION, NO HINT -- ShowNeedsForCall then shows no header. *)

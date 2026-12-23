@@ -8919,6 +8919,9 @@ function ParametersOkay(Call: CallString;
 var
   RST: Word;
   callRefusal: string;
+  (* The exchange as typed, less an on-deck call: what a refusal with no reason
+    of its own names. The words below are taken out of ExchangeString. *)
+  typedExchange: string;
   //s1, s2, s3, s4: str20;
 begin
   logger.debug('>>>Entering ParametersOkay');
@@ -8933,6 +8936,7 @@ begin
      begin
      LookForOnDeckCall(ExchangeString);
      end;
+  typedExchange := string(ExchangeString);
 
   ExchangeErrorMessage := '';
   ExchangeErrorToken := '';   // Issue #1010
@@ -9206,6 +9210,19 @@ begin
      begin
      logger.debug('Calling ProcessExchange from ParametersOkay');
      ParametersOkay := ProcessExchange(ExchangeString, RData);
+
+     (* THE SAFETY NET -- issue 509. A parser that refuses without a reason
+        left Enter doing nothing and saying nothing. An EMPTY exchange is still
+        refused in silence (issue 292): it left above, and typedExchange is
+        empty when only an on-deck call was typed. *)
+     if (not Result)                and
+        (ExchangeErrorMessage = '') and
+        (typedExchange <> '')       then
+        begin
+        ExchangeErrorMessage := UnicodeFormat(SExchangeNotUnderstood, [typedExchange]);
+        logger.Info('[ParametersOkay] %s: the exchange (%s) was refused and the parser gave no reason',
+                    [ContestIdentity(Contest).FriendlyName, typedExchange]);
+        end;
 
      if ExchangeErrorMessage <> '' then
         begin

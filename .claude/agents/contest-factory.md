@@ -1569,8 +1569,9 @@ the target shape, the M-step migration order and the open questions.
   Sweepstakes).** `TContestBase.CallHistoryFields: TCallHistoryFields`
   (base `nil` = reads no file) names the N1MM call-history fields a row
   prefills, IN THE ORDER the remembered exchange is written -- the shape the
-  log remembers for a worked station (`TContestARRLSSBase`: `[chfCK,
-  chfSect]` -> `'72 SCV'`, as the log's `'18 UT'`); `CallHistorySiteName`
+  log remembers for a worked station (`TContestARRLSSBase`: `[chfExch1,
+  chfSect, chfCK]` -> `'U MDC 89'`, as its `RememberedExchange`'s
+  `'A WCF 92'`, issue 518); `CallHistorySiteName`
   (base `''` = no site file, no download) is supercheckhistory.com's file stem
   (`TContestARRLSSBase`: its `CabrilloName`, `ARRL-SS-CW` / `ARRL-SS-SSB`);
   `CallHistoryFileName` is DERIVED (`SiteName + '.txt'`, never overridden) and

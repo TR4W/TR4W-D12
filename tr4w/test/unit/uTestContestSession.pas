@@ -786,6 +786,20 @@ begin
       session.Free;
       end;
 
+   (* The serial is typed in front of the prefill (issue 518). *)
+   session := Describe(ARRLSSCW, KansasStation);
+   try
+      CheckTrue(session.InitialExchangeCursorAtStart, 'SS CW: the cursor at the start');
+   finally
+      session.Free;
+      end;
+   session := Describe(ARRLSSSSB, KansasStation);
+   try
+      CheckTrue(session.InitialExchangeCursorAtStart, 'SS SSB: the cursor at the start');
+   finally
+      session.Free;
+      end;
+
    session := Describe(RAEM, KansasStation);
    try
       CheckTrue(session.InitialExchangeCursorAtStart, 'RAEM: the cursor at the start');

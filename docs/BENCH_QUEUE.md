@@ -15,6 +15,20 @@
 
 - [ ] **Edit, then Ctrl-T**: log a contact with two parks, correct one in Edit QSO, press Ctrl-T: the corrected parks are filled in. The same for a corrected state.
 - [ ] **Delete, then Ctrl-T**: delete the last contact (Alt-Y), press Ctrl-T: the status line says it has been deleted, and the exchange box is unchanged.
+## Added 2026-12-22 -- A REFUSED EXCHANGE ALWAYS SAYS WHY (issue 509; contest-scoring)
+
+- [ ] **Sweepstakes**: `59A DP1 80` and `59A DX 80` name the section ("Invalid ARRL Section (DP1 not in arrlsect.dom)") with the cursor right after it; `A 92 WCF` says the serial is missing.
+- [ ] **An empty exchange** in CQ and in S&P behaves as before: no new message on the first Enter.
+
+## Added 2026-12-22 -- FIELD DAY: CLASS AND SECTION IN EITHER ORDER (issue 513; contest-scoring)
+
+- [ ] **Winter Field Day**: `WPA O3`, `WPA 3O`, `O3 WPA` and `3O WPA` all log class 3O, section WPA. `WPA 3A` gives the class message, not the section one.
+
+## Added 2026-12-22 -- SWEEPSTAKES: THE PREFILL TAKES THE SERIAL IN FRONT (issue 518; contest-scoring)
+
+- [ ] **A station already in the log** (`1A WCF 92` on one band, worked again): the exchange holds `A WCF 92` with the cursor right before the A; type `28`, Enter: logged as serial 28, precedence A, check 92, section WCF. In CQ and in S&P.
+- [ ] **A call history file with precedences**: the same for a station not yet worked. One with no precedence in the file is offered `WCF 92`, cursor at the start: type `28A` and it reads `28A WCF 92`.
+- [ ] **The Mult needs strip** still names the section alone.
 
 ## Added 2026-12-22 -- WORLD RADIO LEAGUE: PARKS, AND THE MOCK SERVER (integrations)
 
@@ -1914,14 +1928,14 @@ Help > Download call history for this contest (SS CW and SS SSB only). Manual on
 
 ## Added 2026-11-07 -- CALL HISTORY FILE PREFILLS SWEEPSTAKES' CHECK AND SECTION
 
-A call history file (N1MM format) is read at contest open into the initial-exchange store; Sweepstakes takes CK then Sect from each row (`uCallHistory`, `TContestBase.CallHistoryFields`). Off by default.
+A call history file (N1MM format) is read at contest open into the initial-exchange store; Sweepstakes takes Exch1 (the precedence), Sect and CK from each row (`uCallHistory`, `TContestBase.CallHistoryFields`). Off by default.
 
 - [ ] **Load.** Put `SSCW.txt` in `tr4w\target\CallHistoryFiles\` (beside the program). With the SS log OPEN (the two settings are contest-scoped, so they are stored in that log), Preferences > Contest > Initial exchange: tick USE CALL HISTORY FILE and set CALL HISTORY FILENAME to `SSCW.txt`. Reopen the log. `tr4w.log` has a `[CallHistory]` Info line: rows, entries added, rows skipped for a missing field, and the time taken (expect well under a second), plus a line naming `!!`directives that are ignored, if any.
 - [ ] **Browse picks the file.** Preferences > Contest > Initial exchange: the CALL HISTORY FILENAME row has a Browse... button at its right, inside the page (the edit box is shorter to make room; in German the button reads "Durchsuchen..." and must not be clipped). Blank, the box shows the contest's default greyed (`ARRL-SS-CW.txt` in an SS CW log, `ARRL-SS-SSB.txt` in an SS SSB log; changed 2026-11-08, the old `SSCW.txt` / `SSSSB.txt` are the fallback). Browse opens in the `CallHistoryFiles` folder; pick `SSCW.txt`: the box reads `SSCW.txt` (a BARE name, not a path). Pick a file in any other folder: the box holds its full path. Save, reopen the log: the `[CallHistory]` line names the picked file. INITIAL EXCHANGE FILENAME's Browse... stores the full path of the `.ex` picked. The DVK recorder and MMTTY Browse buttons still work (they now share the same picker).
 - [ ] **The contest's default file.** Leave CALL HISTORY FILENAME blank with `SSCW.txt` in the `CallHistoryFiles` folder: SS CW reads it by itself through the LEGACY fallback (the default is now `ARRL-SS-CW.txt`; SS SSB falls back to `SSSSB.txt` -- N1MM's names, NY4I 2026-11-07), and `tr4w.log` says `reading the legacy file`. Then set CALL HISTORY FILENAME to supercheckhistory.com's `ARRL-SS-CW.txt` (its column order differs: `Call,Exch1,CK,Sect,UserText`): same prefill for a call in both files.
-- [ ] **Prefill.** Type `N6TV` and move to the exchange: it holds `72 SCV`. `NY4I` gives `80 WCF`, `N4AF` gives `58 NC`. A station whose file row has a one-digit check (e.g. `AA1RB,VA,VA,8`) gives `08 VA`.
+- [ ] **Prefill.** Type `N6TV` and move to the exchange: it holds `SCV 72`. `NY4I` gives `WCF 80`, `N4AF` gives `NC 58` (the order since issue 518). A station whose file row has a one-digit check (e.g. `AA1RB,VA,VA,8`) gives `VA 08`.
 - [ ] **Mult needs strip.** Typing `N6TV` names SCV in the "Mult needs for" header, with no check in it.
-- [ ] **A spot comment outranks the file.** With CLUSTER SPOT COMMENT MULTIPLIER on and a spot for N4AF whose comment says `WY`, type N4AF: the strip names WY, not the file's NC (the exchange window still offers `58 NC`). Log a QSO with N4AF as NC: the strip then shows NC whatever the spot says.
+- [ ] **A spot comment outranks the file.** With CLUSTER SPOT COMMENT MULTIPLIER on and a spot for N4AF whose comment says `WY`, type N4AF: the strip names WY, not the file's NC (the exchange window still offers `NC 58`). Log a QSO with N4AF as NC: the strip then shows NC whatever the spot says.
 - [ ] **Nothing changes when off.** Untick USE CALL HISTORY FILE and reopen: no `[CallHistory]` line, no prefill for N6TV.
 - [ ] **A missing file** (a misspelt name) gives one `[CallHistory]` Warning in `tr4w.log` and no dialog.
 - [ ] **FLUSH INITIAL EX** does NOT write the history entries into INITIAL.EX (only what the log remembers).
