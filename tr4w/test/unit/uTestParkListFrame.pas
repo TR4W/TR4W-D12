@@ -433,9 +433,11 @@ begin
         to correct is marked. *)
       CheckEquals(tr4wColorsArray[AlertColor], form.pnlComment.Color, 'in the Alert Color');
       CheckTrue(form.lblAlert.Visible, 'with a warning sign');
+      CheckEquals(clWhite, form.lblComment.Font.Color, 'in white on the default red');
       CheckEquals(2, form.ProblemRow, 'about the state');
       form.ParkListShown.SetParkList('US-1234');
       CheckEquals(clInfoBk, form.pnlComment.Color, 'corrected: a tip again');
+      CheckFalse(form.lblAlert.Visible, 'with no sign');
       CheckEquals(0, form.ProblemRow, 'about no box');
       CheckTrue(form.btnOK.Enabled, 'Cumberland Gap removed: OK is legal');
       CheckEquals('FL', form.RowText(2), 'with the state the park gives');
@@ -568,7 +570,10 @@ begin
       CheckTrue(form.RowIsPick(2), 'several: a list of them');
       CheckEquals('', form.RowText(2), 'none chosen for the operator');
       CheckFalse(form.btnOK.Enabled, 'OK waits');
-      CheckEquals(SParkStateChoose, string(form.lblComment.Caption), 'and says why');
+      CheckEquals(SParkStateChooseOnePark, string(form.lblComment.Caption), 'and says why, of one park');
+      CheckEquals(clInfoBk, form.pnlComment.Color, 'as a caution: nothing is wrong yet');
+      CheckTrue(form.lblAlert.Visible, 'with the sign');
+      CheckEquals(0, form.ProblemRow, 'and no frame');
       CheckFalse(form.PickRowValue(2, 'FL'), 'only the park''s own states');
       CheckTrue(form.PickRowValue(2, 'VA'), 'Virginia');
       CheckEquals('VA', form.RowText(2), 'chosen');
@@ -581,6 +586,8 @@ begin
 
       Choose('US-0014,US-1234');
       CheckEquals(SParkStateNoneShared, string(form.lblComment.Caption), 'no state in common');
+      CheckEquals(tr4wColorsArray[AlertColor], form.pnlComment.Color, 'a conflict: the Alert Color');
+      CheckEquals(2, form.ProblemRow, 'and the state framed');
       CheckFalse(form.RowIsPick(2), 'typed: the list may be out of date');
 
       (* A LISTED PARK AND AN UNLISTED ONE. The state filled in for the first

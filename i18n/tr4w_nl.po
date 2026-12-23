@@ -16201,6 +16201,11 @@ msgstr ""
 msgid "These parks are in more than one state. Choose the state you are in."
 msgstr "Deze parken liggen in meer dan één staat. Kies de staat waarin u bent."
 
+#: uappstrings.sparkstatechooseonepark
+#, fuzzy
+msgid "This park is in more than one state. Choose the state you are in."
+msgstr ""
+
 #: uappstrings.sparkstatelabel
 #, fuzzy
 msgid "State you are in"

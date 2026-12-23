@@ -1355,6 +1355,9 @@ resourcestring
    SParkStateLabel = 'State you are in';
    SParkStateChoose =
       'These parks are in more than one state. Choose the state you are in.';
+   (* The same of a single park. *)
+   SParkStateChooseOnePark =
+      'This park is in more than one state. Choose the state you are in.';
    SParkStateType =
       'Enter the state or province you are in: two letters, e.g. GA or ON.';
    SParkStateNoneShared =

@@ -227,7 +227,8 @@ type
     function  LatestCaptionFits(const aCaption: string): boolean;
     procedure BuildRows;
     procedure CaptureGeometry;
-    procedure ShowComment(const aText: string; aAlert: boolean; aRow: integer);
+    procedure ShowComment(const aText: string; aAlert: boolean; aRow: integer;
+                          aCaution: boolean = False);
     procedure PlaceAlertFrame;
     procedure FitComment;
     procedure FitFormToParks(aLastRowBottom: integer);
@@ -292,6 +293,10 @@ type
     (* WHY OK IS DISABLED (issue 517), in the operator's Alert Color, with the
        box of row aRow framed in it; 0 for no row. SetComment ends it. *)
     procedure SetProblem(const aText: string; aRow: integer);
+    (* SOMETHING STILL TO BE GIVEN, not a mistake (NY4I, 2026-12-23: "the red
+       is too much until I make an error"): the tip's own color and text, with
+       the sign, and no frame. *)
+    procedure SetCaution(const aText: string);
     (* The row framed now, 0 for none. *)
     function  ProblemRow: integer;
     (* TRUE WHILE ROWS ARE ASKED AGAIN AS THE OPERATOR TYPES MY CALL: a row
@@ -379,7 +384,7 @@ uses
   Version,    (* TR4W_CURRENTVERSION -- the title names the build *)
   uAppStrings,      (* SNewContestContestLabel, SNewContestSearchHint,
                        SNewContestShowInactive *)
-  uRemMultWorkState, (* ReadableTextOn -- black or white, whichever reads *)
+  uRemMultWorkState, (* ContrastRatio -- the text color on the Alert Color *)
   uContestRegistry; (* ContestId -- the chosen contest's token, Q108 S2 *)
 
 var
@@ -2035,6 +2040,11 @@ begin
    ShowComment(aText, False, 0);
 end;
 
+procedure TfrmNewContest.SetCaution(const aText: string);
+begin
+   ShowComment(aText, False, 0, True);
+end;
+
 procedure TfrmNewContest.SetProblem(const aText: string; aRow: integer);
 begin
    ShowComment(aText, True, aRow);
@@ -2051,8 +2061,13 @@ end;
 
 (* THE COLOR IS READ EACH TIME, from the operator's settings as they are now:
   the first New Contest of a start runs before they are loaded, and shows the
-  default. The text is black or white, whichever reads on it. *)
-procedure TfrmNewContest.ShowComment(const aText: string; aAlert: boolean; aRow: integer);
+  default. The text is WHITE where white reads at all on it, else black: on the
+  default red black measures the higher contrast and NY4I could not read it. *)
+procedure TfrmNewContest.ShowComment(const aText: string; aAlert: boolean; aRow: integer;
+                                     aCaution: boolean);
+const
+   (* WCAG's least contrast for bold or large text. *)
+   MIN_BOLD_CONTRAST = 3.0;
 begin
    FAlert    := aAlert;
    FAlertRow := aRow;
@@ -2061,10 +2076,12 @@ begin
    if FAlert then
       begin
       pnlComment.Color      := tr4wColorsArray[AlertColor];
-      lblComment.Font.Color := TColor(ReadableTextOn(ColorToRGB(pnlComment.Color)));
+      lblComment.Font.Color := clWhite;
+      if ContrastRatio(ColorToRGB(pnlComment.Color), RGB_WHITE) < MIN_BOLD_CONTRAST then
+         begin
+         lblComment.Font.Color := clBlack;
+         end;
       lblComment.Font.Style := [fsBold];
-      lblAlert.Font.Color   := lblComment.Font.Color;
-      lblAlert.Font.Height  := -2 * TextHeightInFont(lblComment.Font, 'W');
       end
    else
       begin
@@ -2072,8 +2089,10 @@ begin
       lblComment.Font.Color := clDefault;
       lblComment.Font.Style := [];
       end;
+   lblAlert.Font.Color  := lblComment.Font.Color;
+   lblAlert.Font.Height := -2 * TextHeightInFont(lblComment.Font, 'W');
    (* The sign takes its room at the left, the text has the rest. *)
-   lblAlert.Visible := FAlert;
+   lblAlert.Visible := FAlert or aCaution;
    FitComment;
 end;
 

@@ -428,23 +428,32 @@ begin
    end;
 end;
 
-(* WHAT THE OPERATOR READS ABOUT THE STATE, '' when there is nothing to say. *)
-function ParkStateNotice: string;
+(* WHAT THE OPERATOR READS ABOUT THE STATE, '' when there is nothing to say.
+  aConflict: the parks cannot all be right (no state in common); otherwise the
+  state is only still to be given, which is no mistake. *)
+function ParkStateNotice(out aConflict: boolean): string;
 begin
    Result := '';
-   if ParkStateRow = 0 then
+   aConflict := False;
+   if (ParkStateRow = 0) or
+      (frmNewContest.ParkListShown = nil) then
       begin
       Exit;
       end;
    if ParksShareNoState and (ParkStateQuestionNow = psqType) then
       begin
       Result := SParkStateNoneShared;
+      aConflict := True;
       end
    else if Trim(frmNewContest.RowText(ParkStateRow)) = '' then
       begin
       if ParkStateQuestionNow = psqChoose then
          begin
          Result := SParkStateChoose;
+         if Pos(',', frmNewContest.ParkListShown.ParkList) = 0 then
+            begin
+            Result := SParkStateChooseOnePark;
+            end;
          end
       else if ParkStateQuestionNow = psqType then
          begin
@@ -937,6 +946,8 @@ var
   Call : string;
   refusal: string;
   refusedRow: integer;
+  notice: string;
+  conflict: boolean;
 begin
   res  := frmNewContest.ContestChosen;
   Call := frmNewContest.MyCall;
@@ -1028,15 +1039,20 @@ begin
      refusedRow := ParkStateRow;
      end;
 
+  notice := ParkStateNotice(conflict);
   if refusal <> '' then
      begin
      res := False;
      frmNewContest.SetProblem(refusal, refusedRow);
      end
-  else if ParkStateNotice <> '' then
+  else if conflict then
+     begin
+     frmNewContest.SetProblem(notice, ParkStateRow);
+     end
+  else if notice <> '' then
      begin
      (* The parks chosen ask for it, and OK waits. *)
-     frmNewContest.SetProblem(ParkStateNotice, ParkStateRow);
+     frmNewContest.SetCaution(notice);
      end
   else
      begin

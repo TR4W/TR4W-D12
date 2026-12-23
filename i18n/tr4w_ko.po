@@ -16187,6 +16187,11 @@ msgstr ""
 msgid "These parks are in more than one state. Choose the state you are in."
 msgstr "이 공원들은 둘 이상의 주에 걸쳐 있습니다. 현재 있는 주를 선택하십시오."
 
+#: uappstrings.sparkstatechooseonepark
+#, fuzzy
+msgid "This park is in more than one state. Choose the state you are in."
+msgstr ""
+
 #: uappstrings.sparkstatelabel
 #, fuzzy
 msgid "State you are in"

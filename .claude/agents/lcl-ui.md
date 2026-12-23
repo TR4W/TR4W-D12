@@ -192,10 +192,13 @@ and the "I am in" box is `uNewContest.RenderPrompt`.
   `SetComment`** (issue 517, 2026-12-22). A problem is shown in the operator's
   Alert Color (`tr4wColorsArray[AlertColor]`, read each time; the start-up
   dialog runs before the settings are loaded and shows the default) with
-  `ReadableTextOn` text, bold, a warning sign (`lblAlert`), and a frame around the
+  WHITE bold text (black only where white has under 3:1), a warning sign
+  (`lblAlert`), and a frame around the
   row's box. The frame is a `TShape` (`PlaceAlertFrame`, called by `FitComment`)
   on whatever the box stands on, because a drop-down's `Color` is the widget
-  set's to ignore. A row merely still empty is a tip, except the parks' state.
+  set's to ignore. A row merely still empty is a tip; the parks' state still to
+  be given is a CAUTION, `SetCaution`: the tip's color plus the sign, no frame
+  (NY4I, 2026-12-23: red only for a mistake).
   `lblComment` is alClient: do not set its bounds.
 - **The New Contest list is a `TListBox` under a search box** (Q103 and Q52,
   2026-10-19) listing `DisplayName`s, built by `uContestChoices` (no LCL,
