@@ -31,13 +31,26 @@ type
       procedure Test_TheMainWindowTurnsAndTurnsBack;
       procedure Test_AWatcherGoesWithItsWindow;
       procedure Test_OnlyAMacTurnsDark;
+      procedure Test_TheKeysAsTheyStart;
+      procedure Test_AChosenKeyColorIsKept;
+      procedure Test_KeyColorsAreStoredWithTheOthers;
+      procedure Test_AnOpenKeyWindowTakesASave;
+      procedure Test_TheSampleIsWhatTheKeysShow;
+      procedure Test_TheSampleIsWhatAnElementShows;
+      procedure Test_LightCanBeAskedForInDark;
    end;
 
 implementation
 
 uses
-   Classes, SysUtils, Graphics, Forms,
+   Classes, SysUtils, Graphics, Forms, Controls, ExtCtrls, StdCtrls,
    VC,
+   uJSON,              (* TJSONObject *)
+   uRadioConfigStore,
+   uRadioConfigApply,  (* ApplyElementColors *)
+   uFunctionKeyColors,
+   uFunctionKeysForm,
+   uPrefsForm,         (* ColorsRowLook *)
    uSettingsModel,     (* maDark *)
    uRemMultWorkState,  (* ContrastRatio, RelativeLuminance *)
    uScoreCellStyle,    (* QuietTextRGB *)
@@ -481,6 +494,413 @@ begin
    {$ENDIF}
 end;
 
+type
+   TKeyColors = array[TFunctionKeyGroup] of TFunctionKeyColorPair;
+
+const
+   (* What the window drew before the keys had rows of their own. *)
+   KEY_ROLE: array[TFunctionKeyGroup] of TColorRole = (crKey, crKeyMiddle);
+
+procedure SetKeys(const aGroup: TFunctionKeyGroup; const aBack, aFore: tr4wColors);
+begin
+   FunctionKeyColors[aGroup].Back := aBack;
+   FunctionKeyColors[aGroup].Fore := aFore;
+end;
+
+(* Every group as TR4W starts; the answer is what was in force. *)
+function SetTheKeyDefaults: TKeyColors;
+var
+   g: TFunctionKeyGroup;
+begin
+   Result := TKeyColors(FunctionKeyColors);
+   for g := Low(TFunctionKeyGroup) to High(TFunctionKeyGroup) do
+      begin
+      FunctionKeyColors[g] := FUNCTION_KEY_DEFAULTS[g];
+      end;
+end;
+
+procedure PutKeysBack(const aSaved: TKeyColors);
+var
+   g: TFunctionKeyGroup;
+begin
+   for g := Low(TFunctionKeyGroup) to High(TFunctionKeyGroup) do
+      begin
+      FunctionKeyColors[g] := aSaved[g];
+      end;
+end;
+
+(* The key window, with its labels, and never shown. The answer: made here. *)
+function EnsureKeyWindow: boolean;
+begin
+   Application.Initialize;
+   Result := TR4WFunctionKeysForm = nil;
+   if Result then
+      begin
+      CreateTR4WFunctionKeysWindow;
+      end;
+   TR4WFunctionKeysForm.HandleShow(nil);
+end;
+
+(* The key's panel, and the text of the label on it. *)
+procedure KeyShows(const aPanel: TPanel; out aBack, aFore: TColor);
+var
+   i: integer;
+begin
+   aBack := aPanel.Color;
+   aFore := clNone;
+   for i := 0 to aPanel.ControlCount - 1 do
+      begin
+      if aPanel.Controls[i] is TLabel then
+         begin
+         aFore := TLabel(aPanel.Controls[i]).Font.Color;
+         end;
+      end;
+end;
+
+procedure TDrawnColorsTests.Test_TheKeysAsTheyStart;
+var
+   saved: TKeyColors;
+   g: TFunctionKeyGroup;
+   back, fore: TColor;
+   k: integer;
+begin
+   BeginTest('Test_TheKeysAsTheyStart');
+   CheckTrue(FUNCTION_KEY_DEFAULTS[fkgOuter].Back = trWhite, 'F1 to F4 and F9 to F12 start WHITE');
+   CheckTrue(FUNCTION_KEY_DEFAULTS[fkgMiddle].Back = trYellow, 'F5 to F8 start YELLOW');
+   for k := 112 to 123 do
+      begin
+      CheckTrue((FunctionKeyGroupOf(k) = fkgMiddle) = (k in [116..119]), Format('the group of key %d', [k]));
+      end;
+   for g := Low(TFunctionKeyGroup) to High(TFunctionKeyGroup) do
+      begin
+      CheckTrue(FUNCTION_KEY_DEFAULTS[g].Fore = trBlack, FUNCTION_KEY_COLOR_NAMES[g] + ' text starts BLACK');
+      (* The palette's WHITE and YELLOW are the literals the window drew. *)
+      CheckEquals(longint(RoleColor(KEY_ROLE[g])), longint(tr4wColorsArray[FUNCTION_KEY_DEFAULTS[g].Back]),
+                  FUNCTION_KEY_COLOR_NAMES[g] + ', the name of its color');
+      end;
+
+   saved := SetTheKeyDefaults;
+   try
+      for g := Low(TFunctionKeyGroup) to High(TFunctionKeyGroup) do
+         begin
+         DrawnFunctionKey(g, back, fore);
+         CheckEquals(longint(RoleColor(KEY_ROLE[g])), longint(back), FUNCTION_KEY_COLOR_NAMES[g] + ' in Light');
+         CheckEquals(longint(clDefault), longint(fore), 'and its text, which is no color said');
+         SetDrawingDark(True);
+         DrawnFunctionKey(g, back, fore);
+         CheckEquals(longint(RoleColor(KEY_ROLE[g])), longint(back), FUNCTION_KEY_COLOR_NAMES[g] + ' in Dark');
+         CheckEquals(longint(RoleColor(crKeyText)), longint(fore), 'and its text');
+         SetDrawingDark(False);
+         end;
+   finally
+      SetDrawingDark(False);
+      PutKeysBack(saved);
+   end;
+end;
+
+procedure TDrawnColorsTests.Test_AChosenKeyColorIsKept;
+var
+   saved: TKeyColors;
+   g: TFunctionKeyGroup;
+   c: tr4wColors;
+   back, fore: TColor;
+   what: string;
+begin
+   BeginTest('Test_AChosenKeyColorIsKept');
+   saved := SetTheKeyDefaults;
+   try
+      for g := Low(TFunctionKeyGroup) to High(TFunctionKeyGroup) do
+         begin
+         for c := Low(tr4wColors) to High(tr4wColors) do
+            begin
+            what := FUNCTION_KEY_COLOR_NAMES[g] + ', ' + tr4wColorsSA[c];
+            if c <> FUNCTION_KEY_DEFAULTS[g].Back then
+               begin
+               SetKeys(g, c, trBlack);
+               DrawnFunctionKey(g, back, fore);
+               CheckEquals(longint(tr4wColorsArray[c]), longint(back), what + ' background, Light');
+               CheckEquals(longint(tr4wColorsArray[trBlack]), longint(fore), what + ' background, Light, its text');
+               SetDrawingDark(True);
+               DrawnFunctionKey(g, back, fore);
+               if not (c in [trBtnFace, trHighlight]) then
+                  begin
+                  CheckEquals(longint(tr4wColorsArray[c]), longint(back), what + ' background, Dark');
+                  end;
+               Reads(longint(back), longint(fore), what + ' background, Dark');
+               SetDrawingDark(False);
+               end;
+
+            if c <> trBlack then
+               begin
+               SetKeys(g, FUNCTION_KEY_DEFAULTS[g].Back, c);
+               DrawnFunctionKey(g, back, fore);
+               CheckEquals(longint(tr4wColorsArray[FUNCTION_KEY_DEFAULTS[g].Back]), longint(back), what + ' text, Light, its background');
+               CheckEquals(longint(tr4wColorsArray[c]), longint(fore), what + ' text, Light');
+               SetDrawingDark(True);
+               DrawnFunctionKey(g, back, fore);
+               if not (c in [trBtnFace, trHighlight]) then
+                  begin
+                  CheckEquals(longint(tr4wColorsArray[c]), longint(fore), what + ' text, Dark');
+                  end;
+               Reads(longint(back), longint(fore), what + ' text, Dark');
+               SetDrawingDark(False);
+               end;
+            end;
+
+         SetDrawingDark(True);
+         SetKeys(g, FUNCTION_KEY_DEFAULTS[g].Back, trWhite);
+         DrawnFunctionKey(g, back, fore);
+         CheckEquals(longint(RoleColor(KEY_ROLE[g])), longint(back), 'WHITE text leaves the key its own dark color');
+         SetKeys(g, trBlue, trBlack);
+         SetKeys(g, trGreen, trRed);
+         DrawnFunctionKey(g, back, fore);
+         CheckEquals(longint(tr4wColorsArray[trGreen]), longint(back), 'both chosen: the background');
+         CheckEquals(longint(tr4wColorsArray[trRed]), longint(fore), 'both chosen: the text');
+         SetDrawingDark(False);
+         end;
+   finally
+      SetDrawingDark(False);
+      PutKeysBack(saved);
+   end;
+end;
+
+(* Out of one store as JSON and into another, then into the program. *)
+procedure TDrawnColorsTests.Test_KeyColorsAreStoredWithTheOthers;
+var
+   saved: TKeyColors;
+   savedElements: TElementInfo;
+   first, second: TRadioConfigStore;
+   root: TJSONObject;
+begin
+   BeginTest('Test_KeyColorsAreStoredWithTheOthers');
+   saved := SetTheKeyDefaults;
+   savedElements := SetTheDefaults;
+   first  := TRadioConfigStore.Create;
+   second := TRadioConfigStore.Create;
+   root   := nil;
+   try
+      (* As TPrefsForm.SaveColorRows writes every row, by its name. *)
+      first.SetElementColors(TWindows[mweClock].mweName, 'BLUE', 'YELLOW');
+      first.SetElementColors(FUNCTION_KEY_COLOR_NAMES[fkgMiddle], 'WHITE', 'GREEN');
+      root := first.SaveToJSON;
+      second.LoadFromJSON(root);
+      CheckEquals(2, second.ColorCount, 'both rows came back');
+
+      ApplyElementColors(second);
+      CheckTrue(TWindows[mweClock].mweColor = trBlue, 'an element, beside it');
+      CheckTrue(FunctionKeyColors[fkgMiddle].Fore = trWhite, 'F5 to F8, the text');
+      CheckTrue(FunctionKeyColors[fkgMiddle].Back = trGreen, 'F5 to F8, the background');
+      CheckTrue((FunctionKeyColors[fkgOuter].Fore = trBlack) and (FunctionKeyColors[fkgOuter].Back = trWhite),
+                'a file that says nothing of the other keys leaves them as they start');
+
+      second.SetElementColors(FUNCTION_KEY_COLOR_NAMES[fkgMiddle], 'RED', 'NO SUCH COLOR');
+      ApplyElementColors(second);
+      CheckTrue(FunctionKeyColors[fkgMiddle].Fore = trRed, 'the half that is a color is taken');
+      CheckTrue(FunctionKeyColors[fkgMiddle].Back = trGreen, 'the half that is not leaves it alone');
+   finally
+      root.Free;
+      first.Free;
+      second.Free;
+      PutBack(savedElements);
+      PutKeysBack(saved);
+   end;
+end;
+
+procedure TDrawnColorsTests.Test_AnOpenKeyWindowTakesASave;
+var
+   saved: TKeyColors;
+   savedElements: TElementInfo;
+   store: TRadioConfigStore;
+   made: boolean;
+   back, fore: TColor;
+begin
+   BeginTest('Test_AnOpenKeyWindowTakesASave');
+   saved := SetTheKeyDefaults;
+   savedElements := SetTheDefaults;
+   store := TRadioConfigStore.Create;
+   EnsureTestMainForm;
+   TR4WMainForm.HandleNeeded;
+   BindMainGrids;
+   made := EnsureKeyWindow;
+   try
+      KeyShows(TR4WFunctionKeysForm.pnlF1, back, fore);
+      CheckEquals(longint(clWhite), longint(back), 'F1 to begin with');
+      CheckEquals(longint(clDefault), longint(fore), 'and its text');
+
+      store.SetElementColors(FUNCTION_KEY_COLOR_NAMES[fkgOuter], 'WHITE', 'BLUE');
+      ApplyElementColors(store);   (* what Save calls *)
+      KeyShows(TR4WFunctionKeysForm.pnlF1, back, fore);
+      CheckEquals(longint(tr4wColorsArray[trBlue]), longint(back), 'F1 after the Save');
+      CheckEquals(longint(tr4wColorsArray[trWhite]), longint(fore), 'and its text');
+      KeyShows(TR4WFunctionKeysForm.pnlF12, back, fore);
+      CheckEquals(longint(tr4wColorsArray[trBlue]), longint(back), 'F12 is in the same group');
+      KeyShows(TR4WFunctionKeysForm.pnlF5, back, fore);
+      CheckEquals(longint(clYellow), longint(back), 'F5 is not');
+      CheckEquals(longint(clDefault), longint(fore), 'nor is its text');
+
+      store.SetElementColors(FUNCTION_KEY_COLOR_NAMES[fkgOuter], 'BLACK', 'WHITE');
+      ApplyElementColors(store);
+      KeyShows(TR4WFunctionKeysForm.pnlF1, back, fore);
+      CheckEquals(longint(clWhite), longint(back), 'and back');
+      CheckEquals(longint(clDefault), longint(fore), 'to exactly what it was');
+   finally
+      store.Free;
+      if made then
+         begin
+         FreeAndNil(TR4WFunctionKeysForm);
+         end;
+      ReleaseTestMainForm;
+      PutBack(savedElements);
+      PutKeysBack(saved);
+   end;
+end;
+
+(* Every pair of colors, both groups, both looks: the sample, asked for while the
+  program draws light, against the window drawn in that look. *)
+procedure TDrawnColorsTests.Test_TheSampleIsWhatTheKeysShow;
+var
+   saved: TKeyColors;
+   made: boolean;
+   g: TFunctionKeyGroup;
+   b, f: tr4wColors;
+   dark: boolean;
+   back, fore, sampleBack, sampleFore: TColor;
+   panel: TPanel;
+   wrong: string;
+   pairs: integer;
+begin
+   BeginTest('Test_TheSampleIsWhatTheKeysShow');
+   saved := SetTheKeyDefaults;
+   made  := EnsureKeyWindow;
+   wrong := '';
+   pairs := 0;
+   try
+      for g := Low(TFunctionKeyGroup) to High(TFunctionKeyGroup) do
+         begin
+         panel := TR4WFunctionKeysForm.pnlF1;
+         if g = fkgMiddle then
+            begin
+            panel := TR4WFunctionKeysForm.pnlF5;
+            end;
+         for b := Low(tr4wColors) to High(tr4wColors) do
+            begin
+            for f := Low(tr4wColors) to High(tr4wColors) do
+               begin
+               SetKeys(g, b, f);
+               for dark := False to True do
+                  begin
+                  if not ColorsRowLook(FUNCTION_KEY_COLOR_NAMES[g], tr4wColorsSA[f], tr4wColorsSA[b],
+                                       dark, sampleBack, sampleFore) then
+                     begin
+                     wrong := wrong + ' no sample';
+                     end;
+                  SetDrawingDark(dark);
+                  TR4WFunctionKeysForm.ApplyDrawnColors(nil);
+                  KeyShows(panel, back, fore);
+                  SetDrawingDark(False);
+                  if fore = clDefault then
+                     begin
+                     fore := clWindowText;
+                     end;
+                  Inc(pairs);
+                  if (ColorToRGB(back) <> ColorToRGB(sampleBack)) or (ColorToRGB(fore) <> ColorToRGB(sampleFore)) then
+                     begin
+                     wrong := wrong + Format(' %s on %s, dark %s;', [tr4wColorsSA[f], tr4wColorsSA[b], BoolToStr(dark, True)]);
+                     end;
+                  end;
+               end;
+            end;
+         end;
+      CheckTrue(pairs > 1000, 'every pair was drawn');
+      CheckEquals('', wrong, 'pairs whose sample is not what the key shows');
+      CheckFalse(ColorsRowLook(FUNCTION_KEY_COLOR_NAMES[fkgOuter], 'BLACK', 'WHI', True, back, fore),
+                 'half a color name has no sample');
+      CheckFalse(ColorsRowLook('NO SUCH ROW', 'BLACK', 'WHITE', True, back, fore), 'nor has an unknown row');
+   finally
+      SetDrawingDark(False);
+      if made then
+         begin
+         FreeAndNil(TR4WFunctionKeysForm);
+         end;
+      PutKeysBack(saved);
+   end;
+end;
+
+(* In Dark, asked for in Light, is what DrawnElement gives once it is dark; and
+  asking has not turned anything. *)
+procedure TDrawnColorsTests.Test_TheSampleIsWhatAnElementShows;
+var
+   saved: TElementInfo;
+   e: TMainWindowElement;
+   c: tr4wColors;
+   back, fore, sampleBack, sampleFore: TColor;
+
+   procedure Compare(const aWhat: string);
+   var
+      dark: boolean;
+   begin
+      if TWindows[e].mweName = '' then
+         begin
+         Exit;   (* it has no row *)
+         end;
+      for dark := False to True do
+         begin
+         CheckTrue(ColorsRowLook(TWindows[e].mweName, tr4wColorsSA[TWindows[e].mweColor],
+                                 tr4wColorsSA[TWindows[e].mweBackG], dark, sampleBack, sampleFore), aWhat);
+         CheckFalse(DrawingDark, 'asking turned nothing');
+         SetDrawingDark(dark);
+         DrawnElement(e, back, fore);
+         SetDrawingDark(False);
+         CheckEquals(longint(ColorToRGB(back)), longint(ColorToRGB(sampleBack)), aWhat + ', background');
+         CheckEquals(longint(ColorToRGB(fore)), longint(ColorToRGB(sampleFore)), aWhat + ', text');
+         end;
+   end;
+
+begin
+   BeginTest('Test_TheSampleIsWhatAnElementShows');
+   saved := SetTheDefaults;
+   try
+      for e := Low(TMainWindowElement) to High(TMainWindowElement) do
+         begin
+         Compare(ElementName(e));
+         end;
+      e := mweClock;
+      for c := Low(tr4wColors) to High(tr4wColors) do
+         begin
+         TWindows[e].mweBackG := c;
+         Compare('the clock on ' + tr4wColorsSA[c]);
+         end;
+   finally
+      SetDrawingDark(False);
+      PutBack(saved);
+   end;
+end;
+
+(* Sample shows Light in Dark too, a system color included: what the system said
+  while the program was light. *)
+procedure TDrawnColorsTests.Test_LightCanBeAskedForInDark;
+var
+   back, fore, darkBack, darkFore: TColor;
+   lightText: longint;
+begin
+   BeginTest('Test_LightCanBeAskedForInDark');
+   SetDrawingDark(False);
+   lightText := longint(ColorToRGB(clWindowText));
+   CheckEquals(longint(clBtnFace), longint(LightSystemColor(clBtnFace)), 'drawing light it is the color itself');
+   SetDrawingDark(True);
+   try
+      CheckEquals(longint(ColorToRGB(clBtnFace)), longint(LightSystemColor(clBtnFace)), 'and in Dark, its light value');
+      CheckEquals(longint(clRed), longint(LightSystemColor(clRed)), 'a color of its own stays');
+      ColorsRowLook(FUNCTION_KEY_COLOR_NAMES[fkgOuter], 'BLACK', 'WHITE', False, back, fore);
+      CheckEquals(longint(clWhite), longint(back), 'the keys in Light, asked for in Dark');
+      CheckEquals(lightText, longint(fore), 'and their text');
+      ColorsRowLook(FUNCTION_KEY_COLOR_NAMES[fkgOuter], 'BLACK', 'WHITE', True, darkBack, darkFore);
+      CheckEquals(longint(RoleColor(crKey)), longint(darkBack), 'and in Dark');
+   finally
+      SetDrawingDark(False);
+   end;
+end;
+
 procedure TDrawnColorsTests.RunAllTests;
 begin
    Test_LightIsWhatItWas;
@@ -493,6 +913,13 @@ begin
    Test_TheMainWindowTurnsAndTurnsBack;
    Test_AWatcherGoesWithItsWindow;
    Test_OnlyAMacTurnsDark;
+   Test_TheKeysAsTheyStart;
+   Test_AChosenKeyColorIsKept;
+   Test_KeyColorsAreStoredWithTheOthers;
+   Test_AnOpenKeyWindowTakesASave;
+   Test_TheSampleIsWhatTheKeysShow;
+   Test_TheSampleIsWhatAnElementShows;
+   Test_LightCanBeAskedForInDark;
 end;
 
 end.

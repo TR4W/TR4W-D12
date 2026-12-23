@@ -87,8 +87,9 @@ type
     procedure SetWatchModifiers(const aWatch: boolean);
     procedure BuildCaptionLabels;
     procedure LayOutKeys;
-    procedure ApplyDrawnColors(Sender: TObject);
   public
+    (* The keys take their colors again: a Save, or the look turned. *)
+    procedure ApplyDrawnColors(Sender: TObject);
     property ShownBank: byte read FShownBank write FShownBank;
     property WatchModifiers: boolean read GetWatchModifiers write SetWatchModifiers;
     { Caption and colour for one key, addressed the way the rest of the program
@@ -131,7 +132,8 @@ implementation
 
 uses
   uDrawingDark,      (* WatchDrawingDark *)
-  uDrawnColors,      (* RoleColor -- light or dark, issue 408 *)
+  uDrawnColors,      (* RoleColor, DrawnFunctionKey -- light or dark, issue 408 *)
+  uFunctionKeyColors,
   uLCLFormHelpers;   // LeaveFormUnowned -- a tool window has no owner form
 
 procedure TfrmFunctionKeys.HandleShow(Sender: TObject);
@@ -230,29 +232,26 @@ begin
    FCaptions[aKey].Caption := aText;
 end;
 
-(* THE KEYS' COLORS, light or dark: F5 to F8 stand out as the middle group of
-  four. The window asks for them itself, so they are right as it opens and when
-  the program turns dark or light. *)
+(* THE KEYS' COLORS, light or dark: the operator's (Preferences > Colors), or
+  TR4W's, where F5 to F8 stand out as the middle group of four. The window asks
+  for them itself, so they are right as it opens, when the program turns dark or
+  light and after a Save (LOGWIND.RefreshMainWindowColors). *)
 procedure TfrmFunctionKeys.ApplyDrawnColors(Sender: TObject);
 var
    k: integer;
-   role: TColorRole;
+   back, fore: TColor;
 begin
    Color := RoleColor(crControl);
    for k := Low(FKeys) to High(FKeys) do
       begin
-      role := crKey;
-      if (k >= 116) and (k <= 119) then
-         begin
-         role := crKeyMiddle;
-         end;
+      DrawnFunctionKey(FunctionKeyGroupOf(k), back, fore);
       if FKeys[k] <> nil then
          begin
-         FKeys[k].Color := RoleColor(role);
+         FKeys[k].Color := back;
          end;
-      if (FCaptions[k] <> nil) and (FCaptions[k].Font.Color <> RoleColor(crKeyText)) then
+      if (FCaptions[k] <> nil) and (FCaptions[k].Font.Color <> fore) then
          begin
-         FCaptions[k].Font.Color := RoleColor(crKeyText);
+         FCaptions[k].Font.Color := fore;
          end;
       end;
 end;

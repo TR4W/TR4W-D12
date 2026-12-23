@@ -61,6 +61,7 @@ type
       procedure CheckColoursFill(const aForm: TForm; const aGrid: TStringGrid;
          aFormWidth: integer; const aWhere: string);
       procedure Test_ColoursGrid_SampleFillsTheRowAndIsNotKept;
+      procedure Test_ColoursGrid_InDarkFillsAndSampleIsKept;
    public
       procedure RunAllTests; override;
    end;
@@ -1330,7 +1331,7 @@ begin
       grid.FixedRows := 1;
       grid.FixedCols := 0;
       grid.Options := grid.Options + [goEditing, goVertLine, goHorzLine, goColSizing];
-      AddColorsGridColumns(grid);
+      AddColorsGridColumns(grid, False);
       CheckEquals(4, grid.ColCount, 'the Columns collection alone makes four columns');
       CheckEquals('', COLORS_COLUMN_TOKENS[COLORS_COL_SAMPLE],
          'Sample, the fill column, has no token');
@@ -1394,6 +1395,72 @@ begin
    end;
 end;
 
+(* ISSUE 408: macOS's fifth column, on any platform. It is last, so it fills and
+  is not kept; Sample then has a width and a token of its own. *)
+procedure TExternalLoggerGridTests.Test_ColoursGrid_InDarkFillsAndSampleIsKept;
+var
+   form: TForm;
+   grid: TStringGrid;
+   row, c, measured, w: integer;
+begin
+   BeginTest('Colours grid with In Dark: it fills the row, no sideways bar, and Sample''s width is kept');
+   InitWidgetSet;
+   PendingColumnWidths.Clear;
+   form := TForm.CreateNew(nil);
+   try
+      form.ClientWidth := 674;
+      form.ClientHeight := 300;
+      grid := TStringGrid.Create(form);
+      grid.Parent := form;
+      grid.Align := alClient;
+      grid.BorderSpacing.Around := 12;
+      grid.FixedRows := 1;
+      grid.FixedCols := 0;
+      AddColorsGridColumns(grid, True);
+      CheckEquals(5, grid.ColCount, 'five columns');
+      CheckTrue(grid.Columns[COLORS_COL_IN_DARK].ReadOnly, 'the sample is not edited');
+      grid.RowCount := 52;
+      for row := 1 to grid.RowCount - 1 do
+         begin
+         grid.Cells[COLORS_COL_ELEMENT, row] := 'Function keys F5 to F8';
+         grid.Cells[COLORS_COL_FG, row] := 'LIGHT MAGENTA';
+         grid.Cells[COLORS_COL_BG, row] := 'LIGHT MAGENTA';
+         grid.Cells[COLORS_COL_SAMPLE, row] := 'W1AW 599 14.025';
+         grid.Cells[COLORS_COL_IN_DARK, row] := 'W1AW 599 14.025';
+         end;
+      SizeColorsGridColumns(grid);
+      measured := 0;
+      for c := 0 to COLORS_COL_SAMPLE do
+         begin
+         measured := measured + grid.ColWidths[c];
+         end;
+      ShowOffScreen(form);
+      CheckTrue(grid.ScrollBars = ssVertical, 'no sideways bar');
+      CheckEquals(grid.ClientWidth, SumOfColumnWidths(grid), 'the columns fill the row');
+      CheckEquals(grid.ClientWidth - measured, grid.ColWidths[COLORS_COL_IN_DARK], 'In Dark has the rest');
+      CheckTrue(grid.ColWidths[COLORS_COL_IN_DARK] >= grid.ColWidths[COLORS_COL_SAMPLE],
+                'and all of its text');
+
+      KeepColorsGridColumn(grid, COLORS_COL_IN_DARK);
+      CheckEquals(0, PendingColumnWidths.EntryCount, 'the column that fills is never kept');
+      grid.ColWidths[COLORS_COL_SAMPLE] := grid.ColWidths[COLORS_COL_SAMPLE] + 9;
+      KeepColorsGridColumn(grid, COLORS_COL_SAMPLE);
+      w := 0;
+      CheckTrue(PendingColumnWidths.TryGetWidth(COLORS_GRID_COLUMNS_NAME, 'LightSample', w), 'Sample is, here');
+      CheckEquals(grid.ScaleFormTo96(grid.ColWidths[COLORS_COL_SAMPLE]), w, 'as wide as it was made');
+
+      (* Back to four columns: Sample fills again and is not kept. *)
+      PendingColumnWidths.Clear;
+      AddColorsGridColumns(grid, False);
+      CheckEquals(4, grid.ColCount, 'four columns again');
+      KeepColorsGridColumn(grid, COLORS_COL_SAMPLE);
+      CheckEquals(0, PendingColumnWidths.EntryCount, 'Sample is not kept when it fills');
+   finally
+      PendingColumnWidths.Clear;
+      form.Free;
+   end;
+end;
+
 procedure TExternalLoggerGridTests.Test_Grid_StateColoursAreDistinct;
 var
    a, b: TExternalLoggerState;
@@ -1421,6 +1488,7 @@ begin
    Test_Grid_HeaderDragResizesAndHiddenColumnsStayHidden;
    Test_Grid_ADraggedWidthComesBackInAFreshGrid;
    Test_ColoursGrid_SampleFillsTheRowAndIsNotKept;
+   Test_ColoursGrid_InDarkFillsAndSampleIsKept;
    Test_Model_DisplayOrderIsActiveFirst;
    Test_Model_SetActiveAppendsAndIsIdempotent;
    Test_Model_ApplyOrderWritesBackDeliveryOrder;

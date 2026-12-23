@@ -54,6 +54,7 @@ type
       procedure CheckLicenseYearHasItsOwnBox(const aForm: TPrefsForm);
       procedure CheckDigitalRowsOnTheMMTTYPage(const aForm: TPrefsForm);
       procedure CheckColorsGridIsFirstInTabOrder(const aForm: TPrefsForm);
+      procedure CheckFunctionKeyRowsOnTheColorsPage(const aForm: TPrefsForm);
       procedure CheckStationRowsAreSnapshotted(const aForm: TPrefsForm);
       procedure CheckBoundControlsAreNamed(const aForm: TPrefsForm);
       procedure CheckStationCaptionsAreWindowsBeforeTheirInputs(const aForm: TPrefsForm);
@@ -87,6 +88,9 @@ uses
    uCommandHelp,          (* TCommandHelp -- the License year command's own help *)
    uAppPaths,             (* BesideProgramFilePath -- where help is staged *)
    uAppStrings,           (* SPrefsPageHasNoSettingsYet -- issue 279 *)
+   uTR4WStrings,          (* RC_FKEYS *)
+   uFunctionKeyColors,
+   uMacAppearance,        (* MacAppearanceOffered *)
    uSettingsBinding,      (* CaptionOfLabelFor -- issue 278 *)
    FileUtil,              (* CopyFile, DeleteDirectory -- the staged help, issue 280 *)
    Classes,               (* TFPList -- the Station page's tab order *)
@@ -1024,6 +1028,58 @@ begin
    CheckTrue(found, 'the Colors page has its grid');
 end;
 
+(* ISSUE 408: the last two rows are the function keys', and the In Dark column is
+  there where a dark look is offered. ShowInDarkSample is asked for both here, so
+  a Mac's page is built on Windows too. *)
+procedure TPrefsPlacementTests.CheckFunctionKeyRowsOnTheColorsPage(const aForm: TPrefsForm);
+var
+   grid: TStringGrid;
+   last: integer;
+   g: TFunctionKeyGroup;
+begin
+   grid := aForm.ColorGrid;
+   last := grid.RowCount - 1;
+   if MacAppearanceOffered then
+      begin
+      CheckEquals(5, grid.ColCount, 'a Mac has the In Dark column');
+      end
+   else
+      begin
+      CheckEquals(4, grid.ColCount, 'no In Dark column off the Mac');
+      end;
+
+   for g := Low(TFunctionKeyGroup) to High(TFunctionKeyGroup) do
+      begin
+      CheckEquals(tr4wColorsSA[FunctionKeyColors[g].Fore], string(grid.Cells[COLORS_COL_FG, last - 1 + Ord(g)]),
+                  FUNCTION_KEY_COLOR_NAMES[g] + ', text');
+      CheckEquals(tr4wColorsSA[FunctionKeyColors[g].Back], string(grid.Cells[COLORS_COL_BG, last - 1 + Ord(g)]),
+                  FUNCTION_KEY_COLOR_NAMES[g] + ', background');
+      end;
+   CheckEquals(SColorsFunctionKeysMiddle, string(grid.Cells[COLORS_COL_ELEMENT, last]), 'F5 to F8, the last row');
+   CheckEquals(RC_FKEYS, string(grid.Cells[COLORS_COL_ELEMENT, last - 1]), 'the other keys, above it');
+
+   aForm.ShowInDarkSample(True);
+   CheckEquals(5, grid.ColCount, 'asked for, the column is there');
+   CheckEquals(last + 1, grid.RowCount, 'with the same rows');
+   CheckEquals(SColorsInDark, string(grid.Columns[COLORS_COL_IN_DARK].Title.Caption), 'its heading');
+   CheckEquals(string(grid.Cells[COLORS_COL_SAMPLE, last]), string(grid.Cells[COLORS_COL_IN_DARK, last]),
+               'and the same text to read');
+
+   (* A color being picked, which the cell does not hold yet. *)
+   grid.OnSetEditText(grid, COLORS_COL_BG, last, 'LIGHT CYAN');
+   grid.OnPrepareCanvas(grid, COLORS_COL_IN_DARK, last, []);
+   CheckEquals(longint(tr4wColorsArray[trLightCyan]), longint(grid.Canvas.Brush.Color),
+               'In Dark follows the color being picked');
+   grid.OnPrepareCanvas(grid, COLORS_COL_SAMPLE, last, []);
+   CheckEquals(longint(tr4wColorsArray[trLightCyan]), longint(grid.Canvas.Brush.Color), 'and so does Sample');
+   grid.OnEditingDone(grid);
+   grid.OnPrepareCanvas(grid, COLORS_COL_IN_DARK, last, []);
+   CheckTrue(longint(grid.Canvas.Brush.Color) <> longint(tr4wColorsArray[trLightCyan]), 'given up, the row''s own again');
+
+   aForm.ShowInDarkSample(MacAppearanceOffered);
+   CheckEquals(last + 1, grid.RowCount, 'and as the page has it');
+end;
+
 procedure TPrefsPlacementTests.CheckStationRowsAreSnapshotted(const aForm: TPrefsForm);
 const
    COMMANDS: array[0..5] of string =
@@ -1141,6 +1197,7 @@ begin
       CheckLicenseYearHasItsOwnBox(form);
       CheckDigitalRowsOnTheMMTTYPage(form);
       CheckColorsGridIsFirstInTabOrder(form);
+      CheckFunctionKeyRowsOnTheColorsPage(form);
       CheckStationRowsAreSnapshotted(form);
 
       CheckTrue(CheckGeneratedLabelsFit(form) > 0,

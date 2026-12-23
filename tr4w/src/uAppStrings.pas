@@ -3374,6 +3374,12 @@ resourcestring
    SSearchListNoneFree        = 'No match. You can type your own.';
    (* A park typed in the exchange, or pointed at (issue 515). *)
    SParkNotInParkList         = '%s is not in the park list.';
+   (* Preferences > Colors (issue 408). SColorsFunctionKeysMiddle is the row of
+     the keys F5 to F8; the row of the others is RC_FKEYS, "Function keys".
+     SColorsInDark heads a second sample column, on macOS: the same colors as
+     they look with the window's dark mode on. *)
+   SColorsFunctionKeysMiddle  = 'Function keys F5 to F8';
+   SColorsInDark              = 'In Dark';
 
 implementation
 

@@ -44,6 +44,15 @@
 - [ ] **DXLab SpotCollector**: double-click a spot; the call goes into the call window and the exchange is cleared first. Tested only with a stand-in for SpotCollector.
 - [x] **Clear the log**: Preferences > Logging > Open log file, delete everything, save, keep using TR4W. The next lines start the file; no blanks before them. -- NY4I, 2026-12-23, Windows.
 
+## Added 2026-12-23 -- FUNCTION KEY COLORS, AND "IN DARK" ON THE COLORS PAGE (issue 408; lcl-ui)
+
+Seen as pictures only, drawn on Windows. The Mac column has not been built on a Mac.
+
+- [ ] **Function keys** (any platform): Preferences > Colors, the last two rows. Change one color with the function key window open and Save: the keys change at once. Restart: kept. Back to BLACK on WHITE and BLACK on YELLOW: exactly as before.
+- [ ] **In Dark** (Mac): a second sample after Sample; no sideways scroll bar and no cut text as the window opens. It follows a color while the list is open.
+- [ ] **It tells the truth** (Mac): switch to Dark; the main window and the keys look like In Dark, and Sample still looks like Light, the BTNFACE rows included.
+- [ ] **Drag Sample wider** (Mac), close, reopen: kept.
+
 ## Added 2026-12-23 -- macOS: TR4W'S OWN COLORS IN DARK (issue 408 step 2; lcl-ui)
 
 Photographed on mac-ci with a practice log; no radio, no spots, nothing typed.
