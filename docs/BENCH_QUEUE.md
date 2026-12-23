@@ -31,15 +31,27 @@
 - [ ] **DXLab SpotCollector**: double-click a spot; the call goes into the call window and the exchange is cleared first. Tested only with a stand-in for SpotCollector.
 - [x] **Clear the log**: Preferences > Logging > Open log file, delete everything, save, keep using TR4W. The next lines start the file; no blanks before them. -- NY4I, 2026-12-23, Windows.
 
+## Added 2026-12-23 -- macOS: TR4W'S OWN COLORS IN DARK (issue 408 step 2; lcl-ui)
+
+Photographed on mac-ci with a practice log; no radio, no spots, nothing typed.
+
+- [ ] **Is it pleasant?** Preferences > Appearance > Dark. Main window, radio window, function keys, DX Cluster, band map.
+- [ ] **In use**: type a new multiplier and a dupe: MULT is amber, QSO B4 red, the needs strips dark with amber bands. S&P: the exchange box is dark green.
+- [ ] **Spots coming in**: the band map's flags (M, S, D), a selected spot, the outline at the radio's frequency; the cluster's red, orange and gray lines.
+- [ ] **Two radios**: the active one's window is dark teal, the other gray. Is the teal enough?
+- [ ] **Switch Dark to Light and back in Preferences** with every window open: all follow at Save, and nothing keeps the old color.
+- [ ] **System, and switch the Mac while TR4W runs**: everything follows within a second or two. Not tested at all.
+- [ ] **A color of your own** (Preferences > Colors), in Dark: it is kept, and the text on it reads.
+- [ ] **Remaining multipliers**: a worked one is gray in Dark, not the white block the Light rule would give. Right?
+
 ## Added 2026-12-23 -- macOS: LIGHT OR DARK MODE (issue 408 step 1; lcl-ui)
 
-Needs a Mac build; none of it has been compiled there.
+Needs a Mac build.
 
-- [ ] **It compiles and starts** on Apple silicon and Intel (`uMacAppearance.pas`).
+- [ ] **It compiles and starts** on Intel (`uMacAppearance.pas`; Apple silicon does, 2026-12-23).
 - [ ] **Mac set to Dark, fresh settings**: the New Contest dialog, its lists and the main window open light, with no dark flash first.
 - [ ] **Preferences > Appearance, "Light or dark mode"** is under "Show time left in contest" and can be searched. Dark, then Save: open windows change at once, the Preferences window included; Light changes them back.
 - [ ] **Dark, then restart**: New Contest itself opens dark. **System** follows the Mac at start.
-- [ ] **System, and switch the Mac while TR4W runs**: note what does not change. The LCL is not told of it.
 - [ ] **Windows and Linux**: no such row, and nothing looks different.
 
 ## Added 2026-12-22 -- WHAT NY4I FOUND IN 5.1.25: CLUSTERS, SEARCHABLE LISTS, PARKS (issues 514, 515, 516, 517, 519, 521, 522; lcl-ui)

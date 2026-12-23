@@ -31,6 +31,10 @@ user gets to pick.**
 
 ---
 
+> **2026-12-23 (issue 408).** `src/ui/lcl/uDrawnColors.pas` holds the first real
+> roles (`TColorRole`) and each color's dark counterpart. Only macOS draws dark
+> so far. The operator still picks colors, not roles.
+
 ## The critique that started it, and why it must not be applied literally
 
 An external design review of the radio panel recommended, among other things:
