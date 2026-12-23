@@ -31,6 +31,8 @@ type
       procedure Test_BothZonesAreTheStations;
       procedure Test_ARefusedEntryIsNamedOnEveryPage;
       procedure Test_AClearedCountryIsTheCallsigns;
+      procedure Test_ASaveSaysTheOpenLogKeepsItsExchange;
+      procedure Test_WhichContestsKeepAnExchange;
    public
       procedure RunAllTests; override;
    end;
@@ -44,6 +46,8 @@ uses
    uContestFactory,       (* ActiveContest, CurrentStation *)
    uContestRegistry,      (* ContestHandleOf *)
    uContestSession,
+   uOpenLogExchange,      (* RecordOpenLogExchange, TOpenLogExchangeWatch *)
+   uAppStrings,           (* SOpenLogKeepsExchange *)
    Tree,                  (* CodeSpeed; first, so the units below win a shared name *)
    LogWind,               (* CWEnabled *)
    Log4D,
@@ -1412,6 +1416,241 @@ begin
    end;
 end;
 
+(* ISSUE 535. The open log keeps the exchange it was set up with; Save says so
+  when, and only when, the next start would choose another. *)
+procedure TPrefsPagesTests.Test_ASaveSaysTheOpenLogKeepsItsExchange;
+var
+   bench: TPrefsBench;
+   live: TLiveSnapshot;
+   my: TMySettings;
+   oldChanged: TSettingChanged;
+   oldContinent: ContinentType;
+   oldSpeed: integer;
+   oldEnabled: boolean;
+
+   function Expected(const aNames: string): string;
+   begin
+      Result := UnicodeFormat(SOpenLogKeepsExchange,
+                              [aNames, ContestIdentity(ARRL160).DisplayName]) + ' | ';
+   end;
+
+   procedure SaveAndSee(const aExpected, aWhen: string);
+   begin
+      GBoxes := '';
+      bench.Form.btnApply.Click;
+      CheckFalse(bench.Form.HasEdits, aWhen + ': saved');
+      CheckEquals(aExpected, GBoxes, aWhen);
+   end;
+
+begin
+   BeginTest('Test_ASaveSaysTheOpenLogKeepsItsExchange');
+   CheckTrue(ctyLoadInCountryFile(ExtractFilePath(ParamStr(0)) + '..' + PathDelim + '..' +
+             PathDelim + 'target' + PathDelim + 'cty.dat', False, False, True),
+             'the country file loads');
+   my := Settings.My;
+   ClearContestCFGCommands;
+   live := TLiveSnapshot.Create;
+   oldChanged := Settings.OnChanged;
+   oldContinent := MyContinent;
+   oldSpeed := CodeSpeed;
+   oldEnabled := CWEnabled;
+   bench := nil;
+   try
+      InstallSettingsEffects;
+      my.Country := '';
+      my.Zone := '';
+      my.Call := 'NY4I';
+      bench := TPrefsBench.Create;
+
+      (* No log open. *)
+      RecordOpenLogExchange;
+      bench.Form.edtMyCall.Text := 'DL1AAA';
+      SaveAndSee('', 'no log open');
+      bench.Form.edtMyCall.Text := 'NY4I';
+      SaveAndSee('', 'no log open, and back');
+
+      Contest := ContestHandleOf(ARRL160);
+      ReleaseActiveContest;
+      RecordOpenLogExchange;
+
+      bench.Form.edtMyName.Text := 'ONE';
+      SaveAndSee('', 'a name the contest does not use');
+      bench.Form.edtMyCall.Text := 'K1ABC';
+      SaveAndSee('', 'another US callsign: the same exchange');
+
+      bench.Form.edtMyCall.Text := 'DL1AAA';
+      SaveAndSee(Expected('Callsign'), 'a DX callsign');
+      bench.Form.edtMyName.Text := 'TWO';
+      SaveAndSee('', 'said once: the next Save changed nothing of it');
+      bench.Form.edtMyCall.Text := 'G3ABC';
+      SaveAndSee('', 'another DX callsign: the next start is as it was');
+      bench.Form.edtMyCall.Text := 'NY4I';
+      SaveAndSee('', 'back to the station the log was opened with');
+
+      bench.Form.edtMyCountry.Text := 'DL';
+      SaveAndSee(Expected('Country'), 'a typed country');
+
+      (* Started again on this log: the DX exchange is in force. *)
+      RecordOpenLogExchange;
+      bench.Form.edtMyCountry.Text := '';
+      SaveAndSee(Expected('Country'), 'the other way: DX to US');
+      bench.Form.edtMyCountry.Text := 'DL';
+      SaveAndSee('', 'and back');
+
+      (* A Save another page refuses says that; the one that goes through says
+        this. One box each time. *)
+      GBoxes := '';
+      bench.Form.edtMyCountry.Text := '';
+      bench.Form.edtNetPort.Text := 'abc';
+      bench.Form.btnApply.Click;
+      CheckEquals(0, Pos(Expected('Country'), GBoxes), 'refused: not said yet');
+      CheckTrue(Pos('SERVER PORT', GBoxes) > 0, 'refused: the entry is');
+      bench.Form.edtNetPort.Text := UTF8Encode(IntToStr(Settings.Server.Port));
+      SaveAndSee(Expected('Country'), 'corrected: said now');
+   finally
+      InstallTokenEffects;
+      Settings.OnChanged := oldChanged;
+      bench.Free;
+      RecordOpenLogExchange;
+      ClearContestCFGCommands;
+      live.Restore;
+      live.Free;
+      MyContinent := oldContinent;
+      CodeSpeed := oldSpeed;
+      CWEnabled := oldEnabled;
+      ReleaseActiveContest;
+   end;
+end;
+
+(* EVERY REGISTERED CONTEST, asked by its own class what it would choose. The
+  lists are printed: they say who can meet the notice. *)
+procedure TPrefsPagesTests.Test_WhichContestsKeepAnExchange;
+var
+   live: TLiveSnapshot;
+   my: TMySettings;
+   oldChanged: TSettingChanged;
+   oldContest: TContestHandle;
+   oldContinent: ContinentType;
+   oldMode: ZoneModeType;
+   oldSpeed: integer;
+   oldEnabled: boolean;
+   byCountry, byCall, byState: string;
+   countryCount, callCount, stateCount, total: integer;
+   obj: TContestBase;
+   handle: TContestHandle;
+
+   procedure Home;
+   begin
+      my.Country := '';
+      my.Zone := '';
+      my.Call := 'NY4I';
+      my.State := 'FL';
+   end;
+
+   (* The station changed by one value: is it said, and is nothing said when it
+     is put back? *)
+   function Said(const aCall, aState: string): boolean;
+   var
+      watch: TOpenLogExchangeWatch;
+   begin
+      Home;
+      RecordOpenLogExchange;
+      watch := TOpenLogExchangeWatch.Create;
+      try
+         CheckEquals('', watch.Notice, obj.DisplayName + ': nothing changed');
+         my.Call := aCall;
+         my.State := aState;
+         Result := watch.Notice <> '';
+      finally
+         watch.Free;
+      end;
+      watch := TOpenLogExchangeWatch.Create;
+      try
+         Home;
+         CheckEquals('', watch.Notice, obj.DisplayName + ': put back');
+      finally
+         watch.Free;
+      end;
+   end;
+
+   procedure Note(aSaid: boolean; var aList: string; var aCount: integer);
+   begin
+      if aSaid then
+         begin
+         Inc(aCount);
+         aList := aList + ' ' + ContestId(Contest) + ';';
+         end;
+   end;
+
+begin
+   BeginTest('Test_WhichContestsKeepAnExchange');
+   CheckTrue(ctyLoadInCountryFile(ExtractFilePath(ParamStr(0)) + '..' + PathDelim + '..' +
+             PathDelim + 'target' + PathDelim + 'cty.dat', False, False, True),
+             'the country file loads');
+   my := Settings.My;
+   ClearContestCFGCommands;
+   live := TLiveSnapshot.Create;
+   oldChanged := Settings.OnChanged;
+   oldContest := Contest;
+   oldContinent := MyContinent;
+   oldMode := CTY.ctyZoneMode;
+   oldSpeed := CodeSpeed;
+   oldEnabled := CWEnabled;
+   countryCount := 0;
+   callCount := 0;
+   stateCount := 0;
+   total := 0;
+   try
+      InstallSettingsEffects;
+      my.Name := 'TOM';
+      my.Section := 'WCF';
+      my.Grid := 'EL88PA';
+      my.FdClass := '3A';
+      my.Prec := 'A';
+      my.Check := '80';
+      for handle in KnownContests do
+         begin
+         if ContestClassFor(handle) = nil then
+            begin
+            Continue;
+            end;
+         obj := ContestIdentity(handle);
+         Contest := handle;
+         ReleaseActiveContest;
+         CTY.ctyZoneMode := obj.ZoneMode;
+         Inc(total);
+         Note(Said('DL1AAA', 'FL'), byCountry, countryCount);
+         Note(Said('N4AAA', 'FL'), byCall, callCount);
+         Note(Said('NY4I', 'GA'), byState, stateCount);
+         end;
+      WriteLn('   535 US to DX: ', countryCount, ' of ', total, ':', byCountry);
+      WriteLn('   535 US to US: ', callCount, ' of ', total, ':', byCall);
+      WriteLn('   535 FL to GA: ', stateCount, ' of ', total, ':', byState);
+
+      CheckTrue(Pos(' ' + ContestId(ContestHandleOf(ARRL160)) + ';', byCountry) > 0,
+                'the ARRL 160 chooses by country');
+      CheckTrue(Pos(' ' + ContestId(ContestHandleOf(CQWWCW)) + ';', byCountry) > 0,
+                'CQ WW CW: the zone in its messages');
+      CheckEquals(0, Pos(' ' + ContestId(ContestHandleOf(CQWWSSB)) + ';', byCountry),
+                  'CQ WW SSB: nothing it sends or asks for moves');
+      CheckEquals(0, Pos(' ' + ContestId(ContestHandleOf(ARRL160)) + ';', byCall),
+                  'the ARRL 160: another US callsign is the same exchange');
+      CheckTrue(callCount < countryCount, 'a callsign alone is not enough for most');
+   finally
+      Contest := oldContest;
+      CTY.ctyZoneMode := oldMode;
+      InstallTokenEffects;
+      Settings.OnChanged := oldChanged;
+      ReleaseActiveContest;
+      RecordOpenLogExchange;
+      live.Restore;
+      live.Free;
+      MyContinent := oldContinent;
+      CodeSpeed := oldSpeed;
+      CWEnabled := oldEnabled;
+   end;
+end;
+
 procedure TPrefsPagesTests.RunAllTests;
 begin
    Test_AStateIsSavedWhateverTheParks;
@@ -1428,6 +1667,8 @@ begin
    Test_BothZonesAreTheStations;
    Test_ARefusedEntryIsNamedOnEveryPage;
    Test_AClearedCountryIsTheCallsigns;
+   Test_ASaveSaysTheOpenLogKeepsItsExchange;
+   Test_WhichContestsKeepAnExchange;
 end;
 
 end.

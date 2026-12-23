@@ -104,6 +104,7 @@ uses
    uSettingsModel,            (* TStationFact, TStationFacts *)
    uStationFactChange,        (* TStationFactsShown -- a field below; and the
                                  Station page's "also this contest" rule *)
+   uOpenLogExchange,          (* TOpenLogExchangeWatch -- a field below *)
   uTR4WStrings,
   utils_text;
 
@@ -1187,6 +1188,10 @@ type
       (* How many switched-on external loggers the last SaveStore left not
         working as saved (ApplyExternalLoggerConfiguration's answer). *)
       FLoggersNotApplied: integer;
+      (* The station as it was before a Save wrote it, until that Save has said
+        whether the open log keeps its exchange (issue 535). Kept over a Save
+        that was refused after the Station page: the next one says it. *)
+      FExchangeWatch: TOpenLogExchangeWatch;
       (* What the hand-wired pages refused in this Save, one line each, and the
         first control of them. ApplyIfChanged fills them, SaveStore says them. *)
       FPagesRefused: string;
@@ -2976,6 +2981,7 @@ begin
    FreeAndNil(FSearchRanker);
    FreeAndNil(FLoaded);
    FreeAndNil(FStationShown);
+   FreeAndNil(FExchangeWatch);
    FreeAndNil(FColorElements);
    FreeAndNil(FPalette);
    FreeAndNil(FEditClone);
@@ -11571,6 +11577,10 @@ begin
      contestSentBefore is the license year the contest SENDS (64 for a stated
      1964), the text the export uses. *)
    before := TStationFactsBefore.Create(Settings);
+   if FExchangeWatch = nil then
+      begin
+      FExchangeWatch := TOpenLogExchangeWatch.Create;
+      end;
    try
       contestSentBefore := SessionZoneTextSent(ContestIdentity(Contest));
 
@@ -12354,7 +12364,7 @@ end;
 function TPrefsForm.ApplyNow(const aActivate: boolean): boolean;
 var
    prof, active: TStationProfile;
-   err, conflicts, changed: string;
+   err, conflicts, changed, notice: string;
 begin
    Result := False;
 
@@ -12417,10 +12427,26 @@ begin
 
    (* SAID IN A BOX (issue 393): the status line alone is on one page, and OK
      closes the window over it.  Here, so it is said once per Save however the
-     rest of this goes -- Activate saves a second time below. *)
+     rest of this goes -- Activate saves a second time below. ONE BOX for all
+     that was saved and is not in use yet: the exchange of the open log (issue
+     535) is said in it too. *)
+   notice := '';
+   if FExchangeWatch <> nil then
+      begin
+      notice := FExchangeWatch.Notice;
+      FreeAndNil(FExchangeWatch);
+      end;
    if FLoggersNotApplied > 0 then
       begin
-      ShowMessage(UnicodeFormat(SLoggerGridSavedNotApplied, [FLoggersNotApplied]));
+      if notice <> '' then
+         begin
+         notice := notice + sLineBreak + sLineBreak;
+         end;
+      notice := notice + UnicodeFormat(SLoggerGridSavedNotApplied, [FLoggersNotApplied]);
+      end;
+   if notice <> '' then
+      begin
+      ShowMessage(notice);
       end;
 
    if not aActivate then

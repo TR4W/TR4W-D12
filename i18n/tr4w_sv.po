@@ -9805,6 +9805,26 @@ msgstr ""
 msgid "%0:s: %1:s (this contest: %2:s)"
 msgstr "%0:s: %1:s (this contest: %2:s)"
 
+#: uappstrings.sopenlogkeepsexchange
+#, fuzzy
+msgid ""
+"You changed: %0:s.\n"
+"\n"
+"The open log (%1:s) keeps the exchange it was opened with. To use the new one, close TR4W and start it again with this log.\n"
+"\n"
+"Contacts already logged do not change."
+msgstr ""
+
+#: uappstrings.sstationcountry
+#, fuzzy
+msgid "Country"
+msgstr ""
+
+#: uappstrings.sstationcontinent
+#, fuzzy
+msgid "Continent"
+msgstr ""
+
 #: uappstrings.sstationscopetitle
 msgid "Station values"
 msgstr "Station värden"

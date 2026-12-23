@@ -198,6 +198,7 @@ uses
    uInitialExchangeSource,
    uDomFileKeys,       // FoundMyStateInDomFile's reading rule
    uRoverState,        // RoverState -- SentPlaceNow
+   uOpenLogExchange,   (* RecordOpenLogExchange (issue 535) *)
    SysUtils,      // ExtractFilePath/ExtractFileName -- see SetUpFileNames
    uConfigValues, LogGrid,
   LogStuff,
@@ -1292,6 +1293,10 @@ begin
   FoundContest := Contest <> NoContest;
 
   SetContestTitle;
+
+  (* The exchange just chosen, so a later change of the station can be compared
+    with it (issue 535). *)
+  RecordOpenLogExchange;
 
 end;
 

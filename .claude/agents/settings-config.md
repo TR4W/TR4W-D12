@@ -1160,6 +1160,17 @@ page, This contest's values, the setup wizard. What a contest SENDS and scores i
   exchange, the domestic countries, the CQ messages) waits for the next start.
   The Station page says so under its fields. Pinned with the ARRL 160 by
   `uTestPrefsPages.Test_AClearedCountryIsTheCallsigns`.
+- **AND SAVE SAYS SO WHEN IT MATTERS (issue 535, NY4I: say it, do not change the
+  exchange).** `uOpenLogExchange.TOpenLogExchangeWatch`: created before the
+  station is written, `Notice` after. `ExchangeChoiceNow` asks a FRESH object of
+  the contest's class what it would choose for the station now (shape, sent
+  state, domestic file and countries, messages) and assigns nothing;
+  `FoundContest` records the same text as its last act. The notice needs both
+  "this Save changed it" and "it differs from what is in force", so going back
+  says nothing. No list of contests. Used by Preferences (one box, shared with
+  the loggers' notice in `ApplyNow`) and the Setup Wizard's result page; This
+  contest's values has its own "takes effect" column. **Only a restart reopens
+  the log**: File > Open Log answers "already open" for the open one.
 
 ## A saved change reaches live state by ONE of three routes (issue 487, 2026-12-23)
 
