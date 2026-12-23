@@ -1633,6 +1633,10 @@ begin
                 'CQ WW CW: the zone in its messages');
       CheckEquals(0, Pos(' ' + ContestId(ContestHandleOf(CQWWSSB)) + ';', byCountry),
                   'CQ WW SSB: nothing it sends or asks for moves');
+      CheckTrue(Pos(' NAQP-CW;', byState) > 0,
+                'the NAQP CW: the state in its messages');
+      CheckEquals(0, Pos(' NAQP-SSB;', byState),
+                  'the NAQP SSB sends no message');
       CheckEquals(0, Pos(' ' + ContestId(ContestHandleOf(ARRL160)) + ';', byCall),
                   'the ARRL 160: another US callsign is the same exchange');
       CheckTrue(callCount < countryCount, 'a callsign alone is not enough for most');

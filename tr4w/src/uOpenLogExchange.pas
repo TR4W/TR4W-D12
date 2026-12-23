@@ -36,9 +36,9 @@ http://www.gnu.org/licenses/gpl-3.0.txt
 
   WHAT COUNTS AS THE EXCHANGE: the exchange shape, the state sent, the initial
   exchange, the domestic file and countries (what a received exchange is read
-  with), and the messages and function keys the contest writes -- those only
-  where the contest uses CW or Digital, since a phone contest sends none of
-  them. Bands, dupes and points are not the exchange and are not here.
+  with), and the messages and function keys the contest writes -- not for a
+  phone contest (its CATEGORY-MODE), which sends none of them. Bands, dupes and
+  points are not the exchange and are not here.
 
   NOT SEEN HERE: a message the operator wrote over the contest's own. It comes
   back from the log at the next start, so for that message nothing would change;
@@ -290,7 +290,7 @@ begin
          Result := Result + sLineBreak + 'sends ' + session.SentState;
          end;
 
-      if obj.UsesMode(CW, eNoMode) or obj.UsesMode(Digital, eNoMode) then
+      if obj.DefaultCategoryMode <> cmSSB then
          begin
          Result := Result + sLineBreak + MessagesText(obj, session, station);
          end;
