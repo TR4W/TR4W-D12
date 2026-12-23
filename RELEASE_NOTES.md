@@ -48,9 +48,18 @@ user-facing — no file paths or source-level jargon.
 
 ## 5.1.x — December 2026
 
-### 5.1.25 (2026-12-22) - NY4I
+### 5.1.26 (2026-12-22) - NY4I
 
-5.1.24 was never published. If you are coming from 5.1.23, read the 5.1.24 section below too.
+5.1.24 and 5.1.25 were never published. If you are coming from 5.1.23, read those two
+sections below too.
+
+#### POTA
+
+- A state you type in the exchange is now written to the ADIF file as the station's state,
+  with a park or without one. World Radio League gets it too.
+- Importing an ADIF file now keeps the state of a contact that also has a park.
+
+### 5.1.25 (2026-12-22) - NY4I
 
 #### POTA
 

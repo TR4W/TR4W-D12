@@ -41,6 +41,19 @@ rename this "## Unreleased" to "### X.X.X (YYYY-MM-DD) — HANDLE", move it unde
 appropriate month group below, and bump tr4w/src/Version.pas to match.
 -->
 
+### 5.1.26 (2026-12-22) - NY4I
+
+5.1.25 built on every platform but its draft release was not published, so that this could
+go out with it.
+
+#### POTA state in ADIF (`uContestPOTA.pas`)
+
+- **Export**: `EmitADIFExchangeFields` writes `STATE` from `DomesticQTH`, where the parser
+  keeps a typed state, with a park or without one. It read `ExchString`, and stopped before
+  `STATE` for a contact with a park. An ARRL section is not a state and is not written.
+- **Import**: `ApplyADIFImport` keeps `STATE` beside a park. It was read only without one.
+- **`uTestWRLDelivery`** uses `ADIFContactForExternal`, the record the WRL logger is given.
+
 ### 5.1.25 (2026-12-22) - NY4I
 
 5.1.24 was tagged but its draft release was never published: the Linux and Raspberry Pi
