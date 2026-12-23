@@ -41,6 +41,7 @@ type
       procedure Test_WrappingTakesAsManyWholeItemsAsFit;
       procedure Test_TheColumnIsTwoItemsWideAndTheRestWrap;
       procedure Test_RowHeightsFollowTheColumnWidth;
+      procedure Test_TheParkPointedAt;
       procedure Test_ATallNewestQSOIsWholeAtStartup;
       procedure Test_ATallNewestQSOIsWholeAfterItIsLogged;
       procedure Test_ATallNewestQSOStaysWholeAsTheGridChanges;
@@ -55,7 +56,7 @@ type
 implementation
 
 uses
-   SysUtils,           (* IntToStr *)
+   SysUtils, Types,           (* IntToStr *)
    Forms,              (* TForm, Application *)
    VC,                 (* LogColumnsType, ColumnsArray, the contest names *)
    PostUnit,           (* Contest *)
@@ -425,6 +426,35 @@ begin
    end;
 end;
 
+(* Issue 515: FOUR_PARKS is two lines of two. *)
+procedure TLogGridWrapTests.Test_TheParkPointedAt;
+var
+   rig:  TWrapRig;
+   cell: Types.TRect;
+   line: integer;
+begin
+   BeginTest('LogGridWrap: the one park the mouse is on');
+   rig := TWrapRig.Create(POTA);
+   try
+      rig.Log.Parks[0] := FOUR_PARKS;
+      rig.Load;
+      rig.ShowIt;
+      rig.Grid.TopRow := rig.Grid.FixedRows;
+      cell := rig.Grid.CellRect(QTH_COLUMN, RowOfRecord(rig.Grid, 0));
+      line := rig.Grid.DefaultRowHeight;
+      CheckEquals('US-1323', rig.Grid.ParkAtPoint(cell.Left + 12, cell.Top + 3), 'the first');
+      CheckEquals('US-2343', rig.Grid.ParkAtPoint(cell.Right - 16, cell.Top + 3), 'beside it');
+      CheckEquals('US-2156', rig.Grid.ParkAtPoint(cell.Left + 12, cell.Top + line + 3),
+                  'on the second line');
+      CheckEquals('US-3265', rig.Grid.ParkAtPoint(cell.Right - 20, cell.Top + line + 3),
+                  'and beside that');
+      CheckEquals('', rig.Grid.ParkAtPoint(cell.Left - 5, cell.Top + 3), 'not in another column');
+      CheckEquals('', rig.Grid.ParkAtPoint(cell.Left + 12, 2), 'nor in the heading');
+   finally
+      rig.Free;
+   end;
+end;
+
 procedure TLogGridWrapTests.Test_RowHeightsFollowTheColumnWidth;
 var
    rig:  TWrapRig;
@@ -720,6 +750,7 @@ begin
    Test_WrappingTakesAsManyWholeItemsAsFit;
    Test_TheColumnIsTwoItemsWideAndTheRestWrap;
    Test_RowHeightsFollowTheColumnWidth;
+   Test_TheParkPointedAt;
    Test_ATallNewestQSOIsWholeAtStartup;
    Test_ATallNewestQSOIsWholeAfterItIsLogged;
    Test_ATallNewestQSOStaysWholeAsTheGridChanges;

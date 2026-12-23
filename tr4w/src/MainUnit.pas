@@ -680,6 +680,7 @@ function MainWindowHandle: THandle;
 procedure tr4w_ShutDown;
 procedure CallWindowChange;
 procedure ExchangeWindowChange;
+procedure ShowParkAtCaret;
 procedure CreateFonts;
 //procedure CreateMWFonts;
 function MainFontCellHeight: integer;
@@ -1015,7 +1016,8 @@ uses
   // Country9,
   FCONTEST,
   uPOTAParks,
-  uPOTAReference,   (* NormalizePOTAReference, POTAParkOfReference *)
+  uPOTAReference,   (* POTAParksInComment *)
+  uPOTAParkChoice,  (* TypedParkAt *)
   uReceivedParks,   (* ReceivedQTHText -- the log grid's QTH column; RepeatedLocationText *)
   uPendingCounties,
   uCTYUpdate,
@@ -5104,6 +5106,40 @@ begin
      end;
 end;
 
+(* THE PARK AT THE CARET OF THE EXCHANGE, in the line under the entry fields --
+  issue 515: the park just typed, not the first one. A word that is no park,
+  or not yet one, leaves the line as it is, so nothing flickers on the way. *)
+procedure ShowParkAtCaret;
+var
+  park: string;
+  complete: boolean;
+begin
+  (* THE CONTEST SAYS WHETHER IT HAS PARKS -- OffersParkTools, the answer the
+    Tools menu asks (True for POTA alone); this was a test of the session's
+    exchange shape, RSTAndPOTAPark, which POTA alone runs (M11 S7). Its
+    identity: the answer depends on no station. *)
+  if (TR4WExchangeEdit = nil) or
+     (not ContestIdentity(Contest).OffersParkTools) or
+     (not POTAParksLoaded) then
+     begin
+     Exit;
+     end;
+  park := TypedParkAt(EntryText(TR4WExchangeEdit), TR4WExchangeEdit.SelStart,
+                      Settings.My.ResolvedPark, complete);
+  if park = '' then
+     begin
+     Exit;
+     end;
+  if GetPOTAParkName(park) <> '' then
+     begin
+     QuickDisplay(park + ' ' + GetPOTAParkName(park));
+     end
+  else if complete then
+     begin
+     QuickDisplay(UnicodeFormat(SParkNotInParkList, [park]));
+     end;
+end;
+
 procedure ExchangeWindowChange;
 var
   TestString: Str80;
@@ -5154,30 +5190,7 @@ begin
           end;
        end;
 
-  // POTA: look up park name from exchange as typed and show via QuickDisplay.
-  (* THE CONTEST SAYS WHETHER IT HAS PARKS -- OffersParkTools, the answer the
-    Tools menu asks (True for POTA alone); this was a test of the session's
-    exchange shape, RSTAndPOTAPark, which POTA alone runs (M11 S7). Its
-    identity: the answer depends on no station. *)
-  if ContestIdentity(Contest).OffersParkTools and POTAParksLoaded then
-     begin
-     TempString := ExchangeWindowString;
-     while TempString <> '' do
-        begin
-        TestString := RemoveFirstString(TempString);
-        TestString := POTAParkOfReference(
-                         NormalizePOTAReference(TestString, Settings.My.ResolvedPark));
-        if TestString <> '' then
-           begin
-           if GetPOTAParkName(TestString) <> '' then
-              begin
-              QuickDisplay(GetPOTAParkName(TestString));
-              Exit;
-              end;
-           end;
-        end;
-     end;
-
+  ShowParkAtCaret;
 end;
 
 (* THE CONTEST'S WARNING FOR THE RADIO'S FREQUENCY, AS A NOTICE -- M9b.

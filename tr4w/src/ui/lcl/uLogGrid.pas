@@ -224,6 +224,8 @@ type
       procedure DrawCell(aCol, aRow: integer; aRect: TRect;
                          aState: TGridDrawState); override;
       procedure DoOnResize; override;
+      (* The name of the park under the mouse, as a hint (issue 515). *)
+      procedure MouseMove(Shift: TShiftState; X, Y: integer); override;
 
       (* The last moment the OLD geometry is still true -- see the body. *)
       procedure DoSetBounds(aLeft, aTop, aWidth, aHeight: integer); override;
@@ -254,6 +256,11 @@ type
         Measured the same way lgsFitAndFill measures, so the two agree by
         construction rather than by both being kept up to date. *)
       function MinimumWidth: integer;
+
+      (* THE PARK DRAWN AT A POINT of a contest whose QTH column is a list of
+        parks: the one item, 'US-4562@US-CA', of the line it stands on. ''
+        anywhere else, and in every other contest. *)
+      function ParkAtPoint(aX, aY: integer): string;
 
       (* Forget every cached row and repaint. The log changed under us. *)
       procedure Reload;
@@ -430,6 +437,7 @@ uses
    uSettingsModel,   (* Settings.Log.ColumnAutoSize -- was the global ColumnAutoSize *)
    uColumnHeaders,   (* ApplyColumnHeaders -- NO COLUMN HEADER, issue 352 *)
    uColumnWidthStore, (* TColumnWidthStore, ClampRestoredWidth -- issue 234 *)
+   uParkHint,        (* ParkHintText, ShowParkHint *)
    uLCLFormHelpers,  (* LoadSavedColumnWidths, NoteColumnWidth, the 96-dpi scaling *)
    utils_text,       (* LclText -- a header's text, converted for the LCL once *)
    PostUnit,         (* Contest -- the open contest's handle *)
@@ -1484,6 +1492,68 @@ end;
 function TLogGrid.IsListColumn(const aColumn: LogColumnsType): boolean;
 begin
    Result := (FListItems > 0) and (aColumn = logColQTH);
+end;
+
+function TLogGrid.ParkAtPoint(aX, aY: integer): string;
+var
+   col, row, rec: Longint;
+   cell: TRect;
+   lines, items: TLogListLines;
+   i, line, left: integer;
+   before: string;
+begin
+   Result := '';
+   if (FListItems <= 0) or (not HandleAllocated) or
+      (not ContestIdentity(Contest).OffersParkTools) then
+      begin
+      Exit;
+      end;
+   MouseToCell(aX, aY, col, row);
+   rec := row - FixedRows;
+   if (col < 0) or (col > High(FColumnOf)) or
+      (rec < 0) or (rec >= FListKnown) or
+      (not IsListColumn(FColumnOf[col])) then
+      begin
+      Exit;
+      end;
+   cell := CellRect(col, row);
+   if not PtInRect(cell, Point(aX, aY)) then
+      begin
+      (* Below the last row the grid answers with that row. *)
+      Exit;
+      end;
+
+   (* DrawCell's pad, font and lines. *)
+   Canvas.Font.Assign(Font);
+   left := cell.Left + CellPad;
+   AssignCellFont(logColQTH);
+   lines := LogListWrapped(FListText[rec], (cell.Right - CellPad) - left, ListTextWidth);
+   line  := (aY - cell.Top) div DefaultRowHeight;
+   if line > High(lines) then
+      begin
+      Exit;
+      end;
+   items  := LogListItems(lines[line]);
+   before := '';
+   for i := 0 to High(items) do
+      begin
+      if (aX >= left + ListTextWidth(before)) and
+         (aX < left + ListTextWidth(before + items[i])) then
+         begin
+         Result := Trim(UnicodeStringReplace(items[i], ',', '', [rfReplaceAll]));
+         Exit;
+         end;
+      before := before + items[i];
+      end;
+end;
+
+procedure TLogGrid.MouseMove(Shift: TShiftState; X, Y: integer);
+begin
+   inherited MouseMove(Shift, X, Y);
+   if FListItems > 0 then
+      begin
+      ShowParkHint(Self, ParkHintText(ParkAtPoint(X, Y)), X, Y);
+      end;
 end;
 
 (* In the canvas's current font, which the caller has assigned. *)

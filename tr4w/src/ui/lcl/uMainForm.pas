@@ -4706,6 +4706,9 @@ begin
       edit.OnKeyDown  := EntryEvents.ExchangeKeyDown;
       edit.OnChange   := EntryEvents.ExchangeChange;
       edit.OnEnter    := EntryEvents.ExchangeEnter;
+      edit.OnKeyUp    := EntryEvents.ExchangeKeyUp;
+      edit.OnClick    := EntryEvents.ExchangeClick;
+      edit.OnMouseMove := EntryEvents.ExchangeMouseMove;
       TR4WExchangeEdit := edit;
       end;
 

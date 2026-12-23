@@ -3241,6 +3241,11 @@ msgstr "Sezione"
 msgid "Another cluster is already named \"%s\". Type a different name."
 msgstr ""
 
+#: uappstrings.sparknotinparklist
+#, fuzzy
+msgid "%s is not in the park list."
+msgstr ""
+
 #: uappstrings.ssearchlisthint
 #, fuzzy
 msgid "Type to search"

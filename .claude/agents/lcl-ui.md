@@ -1442,6 +1442,21 @@ Every other agent — each owns a window. `i18n` on any caption.
 - The panel's click is wired in `TTR4WMainForm.Loaded` (with `crHandPoint`):
   its `.lfm` block is `gen_main_elements.py`'s and carries no event.
 
+## The park at the cursor, and the park pointed at (issue 515, 2026-12-22)
+
+- **`MainUnit.ShowParkAtCaret`** writes the line under the entry fields: the park
+  at the caret with its number, on every change, on Left, Right, Home and End and
+  on a click. The rule is `uPOTAParkChoice.TypedParkAt` (a leaf, unit tested): a word that
+  is no park yet leaves the line alone, and "not in the park list" waits until no
+  digit can follow (`US-1234` may become `US-12345`).
+- **Hints: `uParkHint.ShowParkHint`**, called from a mouse move. The LCL shows one
+  hint per control, so a new text cancels it and starts the next.
+  `TLogGrid.ParkAtPoint` answers the one park of a wrapped Park cell, in
+  `DrawCell`'s font, pad and lines. In the exchange box a character's place is
+  MEASURED, which holds only while the text fits the box: longer, the LCL cannot
+  say how far it is scrolled and the hint lists every park.
+- All of it asks `OffersParkTools`.
+
 ## The POTA Ctrl-T reminder (issue 507, 2026-12-22; NOT SEEN ON SCREEN YET)
 
 - `pnlParkReminder` (`mweParkReminder`, `'PARK REMINDER'`, uVisStyle, so

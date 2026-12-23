@@ -3327,6 +3327,11 @@ msgstr "初始化 QSO"
 msgid "Delete the last QSO"
 msgstr "删除最后一个 QSO"
 
+#: uappstrings.sparknotinparklist
+#, fuzzy
+msgid "%s is not in the park list."
+msgstr ""
+
 #. Section: UEDITMESSAGE
 #. RECOVERED from a bit-corrupted lang file -- a suggestion, not a translation. VERIFY EVERY CHARACTER before clearing 'needs work'; wrong hanzi look exactly like right ones.
 #: tr4w/src/lang/tr4w_consts_eng.pas:655

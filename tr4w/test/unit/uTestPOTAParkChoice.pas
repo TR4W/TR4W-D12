@@ -21,6 +21,7 @@ type
       procedure CheckAdd(const aText, aList, aRefused, aAlready: string);
       procedure Test_SplittingATypedText;
       procedure Test_ReferencesOrAName;
+      procedure Test_TheParkAtTheCaret;
       procedure Test_AddingWhatIsTyped;
       procedure Test_ABareNumberTakesTheFirstParksPrefix;
       procedure Test_TheSameParkIsNotAddedTwice;
@@ -206,6 +207,37 @@ begin
    Result := Trim(Result);
 end;
 
+(* Issue 515: '|' is the caret; '!' after the park says it is complete. *)
+procedure TPOTAParkChoiceTests.Test_TheParkAtTheCaret;
+
+   function At(const aText: string): string;
+   var
+      caret: integer;
+      complete: boolean;
+   begin
+      caret := Pos('|', aText) - 1;
+      Result := TypedParkAt(Copy(aText, 1, caret) + Copy(aText, caret + 2, MaxInt),
+                            caret, 'US-0001', complete);
+      if complete then
+         begin
+         Result := Result + '!';
+         end;
+   end;
+
+begin
+   BeginTest('Test_TheParkAtTheCaret');
+   CheckEquals('US-1880', At('1880|'), 'typed so far');
+   CheckEquals('US-1880!', At('1880 |'), 'and left');
+   CheckEquals('', At('1880 434|'), 'half a number is no park');
+   CheckEquals('US-4345', At('1880 4345|'), 'the second one, not the first');
+   CheckEquals('US-1880', At('18|80 4345'), 'the caret moved back');
+   CheckEquals('US-1880', At('|1880 4345'), 'to the start');
+   CheckEquals('US-43456!', At('1880 43456|'), 'five digits are all there are');
+   CheckEquals('', At('1880 599|'), 'a report is no park');
+   CheckEquals('US-4562!', At('us4562@us-ca|'), 'with its location');
+   CheckEquals('', At('|'), 'nothing typed');
+end;
+
 procedure TPOTAParkChoiceTests.Test_TheSearchFindsByNameAndReference;
 var
    search: TPOTAParkSearch;
@@ -290,6 +322,7 @@ procedure TPOTAParkChoiceTests.RunAllTests;
 begin
    Test_SplittingATypedText;
    Test_ReferencesOrAName;
+   Test_TheParkAtTheCaret;
    Test_AddingWhatIsTyped;
    Test_ABareNumberTakesTheFirstParksPrefix;
    Test_TheSameParkIsNotAddedTwice;

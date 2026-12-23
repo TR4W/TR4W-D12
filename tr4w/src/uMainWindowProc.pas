@@ -82,6 +82,11 @@ type
       procedure CallExit(Sender: TObject);
       procedure ExchangeChange(Sender: TObject);
       procedure ExchangeEnter(Sender: TObject);
+      (* The caret moved without a change: the park it stands at now. *)
+      procedure ExchangeKeyUp(Sender: TObject; var Key: word; Shift: TShiftState);
+      procedure ExchangeClick(Sender: TObject);
+      (* The name of the park the mouse is on, as a hint (issue 515). *)
+      procedure ExchangeMouseMove(Sender: TObject; Shift: TShiftState; X, Y: integer);
    end;
 
 var
@@ -138,6 +143,11 @@ implementation
   reading the missing identifiers.  A window procedure that pulls in everything
   is a window procedure nothing can be moved out of. }
 uses
+  StdCtrls,           (* TEdit -- the exchange box *)
+  uLCLFormHelpers,    (* TextWidthInFont *)
+  uPOTAParkChoice,    (* TypedWords, TypedParkAt *)
+  uParkHint,          (* ParkHintText, ShowParkHint *)
+  uMainForm,          (* TR4WExchangeEdit, EntryText *)
   SysUtils,
   uCrashLog,          // LogCaughtException -- see the guard on WindowProc
   (* Messages stood here and had NOTHING left to declare (2026-09-08). Every
@@ -249,6 +259,66 @@ end;
 procedure TTR4WEntryEvents.ExchangeChange(Sender: TObject);
 begin
    ExchangeWindowChange;
+end;
+
+procedure TTR4WEntryEvents.ExchangeKeyUp(Sender: TObject; var Key: word;
+                                         Shift: TShiftState);
+begin
+   if (Key = VK_LEFT) or (Key = VK_RIGHT) or
+      (Key = VK_HOME) or (Key = VK_END) then
+      begin
+      ShowParkAtCaret;
+      end;
+end;
+
+procedure TTR4WEntryEvents.ExchangeClick(Sender: TObject);
+begin
+   ShowParkAtCaret;
+end;
+
+(* WHERE A CHARACTER STANDS IS MEASURED, because the LCL has no way to ask a box
+  which one the mouse is on. That holds while the whole text fits the box;
+  longer, the box is scrolled by an amount nobody tells, and the hint lists
+  every park, one a line. *)
+procedure TTR4WEntryEvents.ExchangeMouseMove(Sender: TObject; Shift: TShiftState;
+                                             X, Y: integer);
+var
+   edit: TEdit;
+   text, found, line, hint: string;
+   words: TTypedWords;
+   complete, whole: boolean;
+   i, left: integer;
+begin
+   edit := TR4WExchangeEdit;
+   hint := '';
+   if (edit <> nil) and POTAParksLoaded and
+      ContestIdentity(Contest).OffersParkTools then
+      begin
+      text  := EntryText(edit);
+      whole := TextWidthInFont(edit.Font, edit.Text) <= edit.ClientWidth;
+      words := TypedWords(text);
+      for i := 0 to High(words) do
+         begin
+         found := TypedParkAt(text, words[i].Start, Settings.My.ResolvedPark, complete);
+         left  := TextWidthInFont(edit.Font, UTF8Encode(Copy(text, 1, words[i].Start - 1)));
+         if (found <> '') and
+            ((not whole) or
+             ((X >= left) and
+              (X <= left + TextWidthInFont(edit.Font, UTF8Encode(words[i].Text))))) then
+            begin
+            line := ParkHintText(found);
+            if hint <> '' then
+               begin
+               hint := hint + LineEnding;
+               end;
+            hint := hint + line;
+            end;
+         end;
+      end;
+   if edit <> nil then
+      begin
+      ShowParkHint(edit, hint, X, Y);
+      end;
 end;
 
 procedure TTR4WEntryEvents.ExchangeEnter(Sender: TObject);

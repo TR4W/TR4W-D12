@@ -840,6 +840,7 @@ uses
    uSearchMatch         in '..\..\src\uSearchMatch.pas',
    uSearchBox           in '..\..\src\ui\lcl\uSearchBox.pas',
    uTestSearchBox       in 'uTestSearchBox.pas',
+   uParkHint            in '..\..\src\ui\lcl\uParkHint.pas',
    uListOrder           in '..\..\src\uListOrder.pas',
    uTestListOrder       in 'uTestListOrder.pas',
    uSetupWizard         in '..\..\src\uSetupWizard.pas',

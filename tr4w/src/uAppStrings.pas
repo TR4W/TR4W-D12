@@ -3321,6 +3321,8 @@ resourcestring
    SSearchListHint            = 'Type to search';
    SSearchListNone            = 'Nothing in the list matches.';
    SSearchListNoneFree        = 'No match. You can type your own.';
+   (* A park typed in the exchange, or pointed at (issue 515). *)
+   SParkNotInParkList         = '%s is not in the park list.';
 
 implementation
 

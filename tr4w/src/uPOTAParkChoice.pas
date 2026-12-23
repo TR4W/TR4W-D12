@@ -68,6 +68,27 @@ type
   space, in any number. Empty pieces are dropped. *)
 function SplitTypedParks(const aText: string): TPOTAParkArray;
 
+(* THE PARK AT THE CARET of a typed exchange -- issue 515: 'US-4345' in
+  'FL 1880 4345' with the caret in or at an end of 4345, or after it with
+  nothing typed since. '' when that word is no park. aCaret counts the
+  characters before it; a bare number takes aMyPark's prefix.
+
+  aComplete: no digit can follow -- the caret has left the word, or it has the
+  five digits a reference may have. 'US-1234' may still become 'US-12345', so
+  "not in the list" is not said of it yet. *)
+function TypedParkAt(const aText: string; aCaret: integer; const aMyPark: string;
+                     out aComplete: boolean): string;
+
+type
+   (* The words of a typed text, and where each starts, from 1. *)
+   TTypedWord = record
+      Text: string;
+      Start: integer;
+   end;
+   TTypedWords = array of TTypedWord;
+
+function TypedWords(const aText: string): TTypedWords;
+
 (* IS THE TEXT PARK REFERENCES, OR PART OF A PARK'S NAME? The one box takes
   both. References when any piece is a whole one ('US-1234 rubbish'), or when
   every piece holds a digit ('US-12', '1234'), so a slip in a reference is
@@ -107,13 +128,13 @@ begin
       end;
 end;
 
-function SplitTypedParks(const aText: string): TPOTAParkArray;
+function TypedWords(const aText: string): TTypedWords;
 var
    i: integer;
-   piece: string;
+   inWord: boolean;
 begin
    Result := nil;
-   piece := '';
+   inWord := False;
    for i := 1 to Length(aText) do
       begin
       (* #160: the no-break space a web page's text carries. *)
@@ -122,21 +143,66 @@ begin
          (aText[i] = ';')    or
          (Ord(aText[i]) = 160) then
          begin
-         if piece <> '' then
-            begin
-            AppendPark(Result, piece);
-            piece := '';
-            end;
+         inWord := False;
          end
       else
          begin
-         piece := piece + aText[i];
+         if not inWord then
+            begin
+            SetLength(Result, Length(Result) + 1);
+            Result[High(Result)].Start := i;
+            inWord := True;
+            end;
+         Result[High(Result)].Text := Result[High(Result)].Text + aText[i];
          end;
       end;
-   if piece <> '' then
+end;
+
+function SplitTypedParks(const aText: string): TPOTAParkArray;
+var
+   words: TTypedWords;
+   i: integer;
+begin
+   Result := nil;
+   words := TypedWords(aText);
+   for i := 0 to High(words) do
       begin
-      AppendPark(Result, piece);
+      AppendPark(Result, words[i].Text);
       end;
+end;
+
+function TypedParkAt(const aText: string; aCaret: integer; const aMyPark: string;
+                     out aComplete: boolean): string;
+var
+   words: TTypedWords;
+   i, at: integer;
+begin
+   Result := '';
+   aComplete := False;
+   words := TypedWords(aText);
+   (* The last word that starts before the caret; at the very start, the first. *)
+   at := -1;
+   for i := 0 to High(words) do
+      begin
+      if (i = 0) or (words[i].Start <= aCaret) then
+         begin
+         at := i;
+         end;
+      end;
+   if at < 0 then
+      begin
+      Exit;
+      end;
+   Result := NormalizePOTAReference(words[at].Text, aMyPark);
+   if not IsPOTAReference(Result) then
+      begin
+      Result := '';
+      Exit;
+      end;
+   aComplete := (aCaret >= words[at].Start + Length(words[at].Text)) or
+                (Pos('@', Result) > 0) or
+                (Length(Result) = Length('US-12345'));
+   Result := POTAParkOfReference(Result);
 end;
 
 function IsParkReferenceText(const aText: string): boolean;

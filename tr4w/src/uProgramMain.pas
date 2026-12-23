@@ -355,6 +355,7 @@ uses
   uRadioEditForm,
   uSearchMatch,
   uSearchBox,         (* the drop-down that can be searched *)
+  uParkHint,          (* the name of the park pointed at *)
   uListOrder,         (* the order Preferences shows its lists in *)
   uSetupWizard,       (* SetupWizardDueAtStartup -- the first-run rule *)
   uSetupWizardForm,   (* ShowSetupWizard *)
