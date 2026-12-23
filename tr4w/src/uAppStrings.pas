@@ -1227,6 +1227,19 @@ resourcestring
       'Shown as %0:s uses them: this contest states its own value for some ' +
       'of these. Station defaults: %1:s.';
    SStationContestNoteItem = '%0:s %1:s';
+   (* AFTER A SAVE THAT CHANGED THE STATION while a contest log is open whose
+     contest would now choose another exchange (issue 535, uOpenLogExchange).
+     %0:s the names of the values changed (RC_CALLSIGN, the two below,
+     StationFactCaption) joined by ', '; %1:s the contest's name. File >
+     Open Log does nothing for the log that is open, so it is not offered. *)
+   SOpenLogKeepsExchange =
+      'You changed: %0:s.' + sLineBreak + sLineBreak +
+      'The open log (%1:s) still uses its original exchange. To use the ' +
+      'new one, close TR4W and start it again with this log.' + sLineBreak +
+      sLineBreak +
+      'Contacts already logged do not change.';
+   SStationCountry = 'Country';
+   SStationContinent = 'Continent';
    SStationCorrectLine = '%0:s: %1:d QSO(s) sent %2:s, now %3:s';
    SStationCorrectBody =
       'QSOs already logged in this contest sent the old values:' + sLineBreak +

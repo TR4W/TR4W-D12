@@ -961,6 +961,7 @@ uTestContestFileKind       in 'uTestContestFileKind.pas',
       Edit QSO's check of a changed value, and the station-value correction. *)
    uStationFactChange   in '..\..\src\uStationFactChange.pas',
    uTestStationFactChange in 'uTestStationFactChange.pas',
+   uOpenLogExchange     in '..\..\src\uOpenLogExchange.pas',
    (* The contest values window's rules (plan 2.4 / 2.5, stage 4). *)
    uContestValues       in '..\..\src\uContestValues.pas',
    uStationZones       in '..\..\src\uStationZones.pas',

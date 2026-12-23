@@ -161,6 +161,7 @@ uses
   uLicenseYearChange in 'src\uLicenseYearChange.pas',
   uStationFactRecord in 'src\uStationFactRecord.pas',
   uStationFactChange in 'src\uStationFactChange.pas',
+  uOpenLogExchange in 'src\uOpenLogExchange.pas',
   uContestReadiness in 'src\uContestReadiness.pas',
   uRadioPolling in 'src\uRadioPolling.pas',
   uRadioLinkRetry in 'src\uRadioLinkRetry.pas',

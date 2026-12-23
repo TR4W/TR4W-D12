@@ -440,6 +440,7 @@ uses
    uRadioRegistry,      // SupportsForId -- which radios can do CW by CAT
    uDXLabCommanderProtocol,   // COMMANDER_DEFAULT_PORT -- the port WSJT-X's radio control connects to
    uRadioConfigApply,   // ApplyAndStoreCommand, StationCommandValue, ApplyProfile ...
+   uOpenLogExchange,    (* TOpenLogExchangeWatch (issue 535) *)
    uPrefsForm,          // PreferencesIsShowing, LoadClusterDirectory ...
    uLCLFormHelpers,     // OwnFormByMainWindow, FitCaptionColumn, WrappedTextHeight
    TypInfo,             // GetEnumName -- a page's and an item's name in the log
@@ -2676,8 +2677,11 @@ var
    f: TWizStationField;
    value: string;
    refused: string;
+   watch: TOpenLogExchangeWatch;
+   notice: string;
 begin
    refused := '';
+   watch := TOpenLogExchangeWatch.Create;
    for f in FFields do
       begin
       if f.Derivable and (not f.OperatorOwned) then
@@ -2715,6 +2719,13 @@ begin
    if refused <> '' then
       begin
       AddReportLine(aReport, refused);
+      end;
+   (* On the result page, as Preferences says it in a box. '' with no log open. *)
+   notice := watch.Notice;
+   watch.Free;
+   if notice <> '' then
+      begin
+      AddReportLine(aReport, notice);
       end;
 end;
 
