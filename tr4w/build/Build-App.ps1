@@ -457,7 +457,9 @@ if ($countsAreComplete -and ($warnLines.Count -lt $WARN_CEILING))
 # LclText); measured by the full build of that work.
 # 1117 -> 1116, 2026-12-21: uFileText writes <file>.new through utils_file's
 # checked report file, not a TFileStream (issue 311); measured by the full build.
-$NARROW_CEILING = 1116
+# 1116 -> 1109, 2026-12-22: clusters are compared by id, the exchange's park is
+# read without the ShortString walk (issues 514, 515); measured by the full build.
+$NARROW_CEILING = 1109
 
 $narrowLines = $output | Select-String -Pattern 'Implicit string type conversion with potential data loss'
 Write-Host "narrowing string conversions: $($narrowLines.Count) (ceiling $NARROW_CEILING)"
