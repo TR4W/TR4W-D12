@@ -13,13 +13,15 @@ type
       running service plus the configured flag; nothing stores it. *)
    TExternalLoggerState = (
       elsDisabled,       (* switched off, and the running service agrees *)
-      elsRestartNeeded,  (* the running service cannot take what is configured *)
-      elsApplyOnSave,    (* the flag was changed here; Save applies it live (233) *)
+      elsOldSettings,  (* sending with the settings it started with: it could not take what was saved (issue 511) *)
+      elsApplyOnSave,    (* changed here and not saved yet; Save applies it live (233, 511) *)
       elsIdle,          (* on, nothing pending, nothing wrong *)
       elsSending,        (* a request is out, or work is waiting its turn *)
       elsRetrying,       (* the last attempt failed in a way that will be retried *)
       elsPaused,         (* stopped until the operator acts (credentials, URL...) *)
-      elsFailed);        (* the last delivery was refused, or the worker died *)
+      elsFailed,         (* the last delivery was refused, or the worker died *)
+      elsNotSending,     (* no service runs this definition: it could not be started (issue 511) *)
+      elsResyncing);     (* switched off, and running a one-off resync batch (issue 520) *)
 
    (* A VALUE COPIED OUT OF A RUNNING SERVICE, on the main thread. Everything
       a worker thread owns is read under that worker's own lock; nothing here
@@ -28,9 +30,16 @@ type
    TExternalLoggerSnapshot = record
       (* The running service was started switched on. *)
       Active: boolean;
-      (* The service was started with settings that differ from the ones last
-         applied (issue 233): its connection fields change only on restart. *)
+      (* The service holds settings that differ from the ones last saved and
+         could not take them in place (issue 511: only an empty, unreadable key
+         is left; every destination change is a new service). KeptReason says
+         why, as a fixed code (KEPT_KEY_EMPTY, KEPT_NOT_REFRESHABLE). *)
       Stale: boolean;
+      KeptReason: string;
+      (* The destination has no running service because building it failed;
+         the operator's sentence, shown after "Not sending: " (issue 511).
+         Active, Stale and the worker fields mean nothing then. *)
+      NotStartedReason: string;
       (* The worker thread exists and has not exited. *)
       WorkerRunning: boolean;
       (* A request to the destination is out right now. *)
@@ -48,6 +57,12 @@ type
       Code: string;
       (* Operations waiting in a service that keeps an in-memory queue. *)
       QueueDepth: integer;
+      (* Issue 520. A one-off resync batch of a switched-off logger is queued or
+         running; and, once one has ended on a stop, its code (a delivery that
+         must be retried later, or a refusal), kept until the next batch or
+         until the log closes. Not Halted: "off beats a stale halt". *)
+      Resyncing: boolean;
+      ResyncStopCode: string;
    end;
 
    (* Protocol-neutral contract. The factory selects the implementation;
@@ -78,6 +93,12 @@ type
          cannot. Main thread. *)
       function RefreshSettings(const aDefinition: TExternalLoggerDefinition): boolean;
          virtual;
+      (* WHY RefreshSettings said no (issue 511), as a fixed code the status
+         text words: KEPT_KEY_EMPTY when the saved credential is empty (an
+         unreadable vault must never replace a working key) and
+         KEPT_NOT_REFRESHABLE otherwise. Called only after a refusal. *)
+      function KeptOldReason(const aDefinition: TExternalLoggerDefinition): string;
+         virtual;
       (* Fills the parts of aSnapshot only this service knows. Main thread. *)
       procedure FillSnapshot(var aSnapshot: TExternalLoggerSnapshot); virtual;
       (* The snapshot of the destination aDeliveryId names; False when this
@@ -89,12 +110,14 @@ type
          there is at least one, so an empty list never reads as "never tried".
          Main thread. *)
       function ConfiguredCount: integer; virtual;
-      (* Issues 233 and 393. Applies a SAVED configuration to the running
-         service, on the main thread: the Enabled flag, the delivery order, and
-         new settings for a destination that can take them (RefreshSettings).
-         Returns the number of definitions that still need a restart (new, a
-         changed destination, or settings the service cannot take). The base
-         runs nothing and needs none. *)
+      (* Issues 233, 393 and 511. Applies a SAVED configuration to the running
+         service, on the main thread: the Enabled flag, the delivery order,
+         new settings for a destination that can take them (RefreshSettings),
+         a new service for an added definition or a changed destination, and
+         the retirement of one that no definition names any more. Returns the
+         number of switched-on definitions that are NOT being served as saved
+         (one that could not be started, or one that kept an old key). The
+         base runs nothing and needs none. *)
       function ApplyConfiguration(const aConfig: TExternalLoggerConfig): integer; virtual;
       procedure SetActive(aActive: boolean); virtual;
       function QueuesCommands: boolean; virtual;
@@ -137,6 +160,13 @@ type
       function ResendQsos(aDatabase: TLogDatabase; aRepository: TLogRepository;
          const aDeliveryId: string; aMode: TResendMode; const aTally: TResendTally;
          out aRefusal: string): boolean; virtual;
+      (* Issue 520: can this service run a one-off resync batch while it is
+         switched OFF (TResendTally.WhileOff)? Only one with a durable outbox
+         whose deliveries are acknowledged, so a batch can be counted, bounded
+         to this destination and ended: False here; True for WRL, Club Log,
+         Cloudlog and QRZ; False again for ACLog (hand-off only) and DXKeeper
+         (an in-memory queue). *)
+      function ResyncsWhileOff: boolean; virtual;
       procedure LogClosed; virtual;
       procedure RequestStop; virtual;
       function StopFinished: boolean; virtual;
@@ -148,10 +178,13 @@ type
    has this destination, and aSnapshot is meaningful only then. aCounts are the
    durable queue counts (zero when the log is not open).
 
-   In order: a destination the service does not run (and the flag is on), or
-   one started with settings that differ from the saved ones, needs a restart;
+   In order: a destination whose service could not be built is NotSending
+   (issue 511); one the service does not know (and the flag is on) is a change
+   made here that Save will apply; one holding settings that differ from the
+   saved ones (a key it could not read) is OldSettings;
    one whose running switch differs from the flag was changed here and Save
-   applies it live (issue 233); switched off is Disabled; a halted worker is Paused, unless it died
+   applies it live (issue 233); switched off is Disabled, or Resyncing while a
+   one-off batch runs (issue 520); a halted worker is Paused, unless it died
    (DELIVERY_STOPPED), which is Failed; a request out is Sending; the last
    delivery refused is Failed, and one to be retried is Retrying; work waiting
    is Sending; otherwise Idle. Old failed or uncertain rows do NOT make a row
@@ -163,6 +196,9 @@ function DeriveExternalLoggerState(aConfigEnabled, aKnown: boolean;
 const
    (* The worker's code when it stopped on a fault rather than on a refusal. *)
    DELIVERY_STOPPED_CODE = 'DELIVERY_STOPPED';
+   (* Why a running service kept its old settings (TExternalLoggerSnapshot.KeptReason). *)
+   KEPT_KEY_EMPTY = 'KEPT_KEY_EMPTY';
+   KEPT_NOT_REFRESHABLE = 'KEPT_NOT_REFRESHABLE';
 
 implementation
 
@@ -172,9 +208,12 @@ function DeriveExternalLoggerState(aConfigEnabled, aKnown: boolean;
 begin
    if not aKnown then
       begin
+      (* No service runs it. A saved definition always has one (or a recorded
+         failure), so this is a definition added or changed in an open
+         Preferences window: Save builds its service. *)
       if aConfigEnabled then
          begin
-         Result := elsRestartNeeded;
+         Result := elsApplyOnSave;
          end
       else
          begin
@@ -182,12 +221,27 @@ begin
          end;
       Exit;
       end;
-   (* Known, but its settings differ from the saved ones: only a restart helps,
-      whatever the flag says. (Switching it OFF is applied anyway, so a stale
-      service that is on here and off there reads as restart, not Disabled.) *)
+   if aSnapshot.NotStartedReason <> '' then
+      begin
+      (* Only a switched-on definition is "not sending"; a switched-off one
+         that could not be built is simply off. *)
+      if aConfigEnabled then
+         begin
+         Result := elsNotSending;
+         end
+      else
+         begin
+         Result := elsDisabled;
+         end;
+      Exit;
+      end;
+   (* Known, but it holds settings that differ from the saved ones and could
+      not take them: it keeps sending with what it has. (Switching it OFF is
+      applied anyway, so one that is on here and off there reads as old
+      settings, not Disabled.) *)
    if aSnapshot.Stale and (aConfigEnabled or aSnapshot.Active) then
       begin
-      Result := elsRestartNeeded;
+      Result := elsOldSettings;
       Exit;
       end;
    if aConfigEnabled <> aSnapshot.Active then
@@ -198,7 +252,14 @@ begin
       end;
    if not aConfigEnabled then
       begin
-      Result := elsDisabled;
+      if aSnapshot.Resyncing then
+         begin
+         Result := elsResyncing;
+         end
+      else
+         begin
+         Result := elsDisabled;
+         end;
       end
    else if aSnapshot.Halted then
       begin
@@ -254,6 +315,12 @@ function TExternalLoggerService.RefreshSettings(
    const aDefinition: TExternalLoggerDefinition): boolean;
 begin
    Result := False;
+end;
+
+function TExternalLoggerService.KeptOldReason(
+   const aDefinition: TExternalLoggerDefinition): string;
+begin
+   Result := KEPT_NOT_REFRESHABLE;
 end;
 
 procedure TExternalLoggerService.FillSnapshot(var aSnapshot: TExternalLoggerSnapshot);
@@ -335,6 +402,11 @@ function TExternalLoggerService.ResendQsos(aDatabase: TLogDatabase;
    const aTally: TResendTally; out aRefusal: string): boolean;
 begin
    aRefusal := 'RESEND_NOT_SUPPORTED';
+   Result := False;
+end;
+
+function TExternalLoggerService.ResyncsWhileOff: boolean;
+begin
    Result := False;
 end;
 

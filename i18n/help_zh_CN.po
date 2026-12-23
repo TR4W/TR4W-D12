@@ -2537,9 +2537,10 @@ msgid "The language TR4W's menus, windows, messages and these tooltips are shown
 msgstr "语言TR4W的菜单,窗口,消息和这些工具提示都显示在其中. Blank遵循操作系统的语言. 语言在启动时被选中, 因此在下一次 TR4W 启动时, 更改会生效; 命令行上的 -- lang 切换会覆盖此设置 。"
 
 #. Config command: EXTERNAL LOGGER EDITOR ACTIVE
+#, fuzzy
 msgctxt "TC_HELP_EXTERNAL_LOGGER_EDITOR_ACTIVE"
-msgid "When ticked, each newly logged QSO is also sent to this logger. Each active logger sends on its own. For a logger that was running when TR4W started, a change takes effect when it is saved, with no restart; a logger added since then, or one whose key, host or logbook changed, applies after TR4W is restarted."
-msgstr "选中时, 每个新登录的 QSO 也会发送到此日志 。 每个活动日志员自己发送. 对于在TR4W开始运行时运行的日志器,更改在保存时生效,没有重启;此后添加的日志器,或者一个键,主机或日志已更改的日志,在TR4W重新启动后适用."
+msgid "When ticked, each newly logged QSO is also sent to this logger. Each active logger sends on its own. For a logger that was running when TR4W started, a change takes effect when it is saved, with no restart; a logger added since then, or one whose host or logbook changed, starts at once; contacts still waiting for the old logbook stay with it and are never sent to the new one."
+msgstr ""
 
 #. Config command: EXTERNAL LOGGER EDITOR NAME
 msgctxt "TC_HELP_EXTERNAL_LOGGER_EDITOR_NAME"

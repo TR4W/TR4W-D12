@@ -2349,9 +2349,10 @@ msgid "The language TR4W's menus, windows, messages and these tooltips are shown
 msgstr "Limba meniurile TR4W, ferestrele, mesajele și aceste vârfuri de instrumente sunt afișate în. Blank urmează limba sistemului de operare. Limbajul este ales o dată la pornire, astfel încât o schimbare are efect data viitoare când TR4W începe; un --lang comutator pe linia de comandă suprascrie această setare."
 
 #. Config command: EXTERNAL LOGGER EDITOR ACTIVE
+#, fuzzy
 msgctxt "TC_HELP_EXTERNAL_LOGGER_EDITOR_ACTIVE"
-msgid "When ticked, each newly logged QSO is also sent to this logger. Each active logger sends on its own. For a logger that was running when TR4W started, a change takes effect when it is saved, with no restart; a logger added since then, or one whose key, host or logbook changed, applies after TR4W is restarted."
-msgstr "Când bifați, fiecare QSO nou conectat este, de asemenea, trimis la acest logger. Fiecare logger activ trimite pe cont propriu. Pentru un logger care a fost difuzate atunci când a început TR4W, o schimbare are efect atunci când este salvat, fără repornire; un logger adăugat de atunci, sau unul a cărui cheie, gazdă sau jurnal de bord schimbat, se aplică după ce TR4W este repornit."
+msgid "When ticked, each newly logged QSO is also sent to this logger. Each active logger sends on its own. For a logger that was running when TR4W started, a change takes effect when it is saved, with no restart; a logger added since then, or one whose host or logbook changed, starts at once; contacts still waiting for the old logbook stay with it and are never sent to the new one."
+msgstr ""
 
 #. Config command: EXTERNAL LOGGER EDITOR NAME
 msgctxt "TC_HELP_EXTERNAL_LOGGER_EDITOR_NAME"

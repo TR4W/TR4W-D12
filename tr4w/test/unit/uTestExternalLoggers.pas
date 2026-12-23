@@ -7,6 +7,7 @@ type
    private
       procedure LiveApplyTests;
       procedure RefreshInPlaceTests;
+      procedure OffResyncTests;
       procedure WrlLogSwitchTests;
    public
       procedure RunAllTests; override;
@@ -19,7 +20,8 @@ uses Classes, SysUtils, SyncObjs, sqldb, Forms, VC, uExternalDeliveryWorker,
    uExternalLoggerFactory, uExternalLoggerRegistry, uClubLogClient,
    uClubLogExternalLogger, uWRLExternalLogger, uHTTPDownload,
    uExternalDeliveryClient, uExternalDelivery, uLogDatabase, uLogRepository,
-   uWRLLogSwitch;
+   uWRLLogSwitch, uExternalLoggerActions, uExternalLoggerResendUI,
+   uExternalLoggerStatusModel;
 type
    TRecordingService = class(TExternalLoggerService)
    public
@@ -81,6 +83,19 @@ var
       thread, so locked. nil except while a test wants it. *)
    KeyLog: TStringList;
    KeyLock: TCriticalSection;
+   (* Issue 511: how many services FixtureBuilder made, and an id it refuses. *)
+   BuiltCount: integer;
+   FailBuildFor: string;
+   (* Issue 520: the gate client answers "retry later" while set; and the log and
+      repository the stub resend runs against. *)
+   GateRetry: boolean;
+   OffDatabase: TLogDatabase;
+   OffRepository: TLogRepository;
+   OffService: TExternalLoggerService;
+   OffAsked: integer;
+   OffAnswer: boolean;
+   OffAskedCount: integer;
+   OffAskedDestination, OffAskedLog: string;
 procedure TRecordingService.SetActive(aActive: boolean);
 begin
    if aActive then
@@ -130,6 +145,14 @@ begin
       Gate.WaitFor(10000);
       end;
    Result := Default(TExternalDeliveryResult);
+   if GateRetry then
+      begin
+      (* Issue 520: a delivery that must be retried later. *)
+      Result.Outcome := doRetry;
+      Result.RetrySeconds := 300;
+      Result.ErrorCode := 'FIXTURE_RETRY';
+      Exit;
+      end;
    Result.Outcome := doConfirmed;
    Result.RemoteId := 'fixture-remote';
 end;
@@ -759,6 +782,7 @@ begin
    end;
    LiveApplyTests;
    RefreshInPlaceTests;
+   OffResyncTests;
    WrlLogSwitchTests;
 end;
 
@@ -791,6 +815,8 @@ type
       WorkerFileName: string;
       function CreateWorker: TExternalDeliveryWorker; override;
       procedure Tick;
+      (* What the watchdog does when it gives up on the running worker. *)
+      procedure Stall;
       (* The two things that stop a logger until a restart. *)
       procedure ForcePaused;
    end;
@@ -842,6 +868,11 @@ begin
    WatchdogTick(nil);
 end;
 
+procedure TWorkerProbe.Stall;
+begin
+   WorkerStalled(FWorker.Watch);
+end;
+
 function FixtureDefinition(const aConfig: TExternalLoggerConfig; const aId: string;
    aActive: boolean): TExternalLoggerDefinition;
 begin
@@ -856,6 +887,28 @@ begin
       begin
       aConfig.ActiveIds.Add(AnsiString(aId));
       end;
+end;
+
+(* The builder Save uses for a definition that has no service (issue 511): a
+   recording service tagged with the definition's id, and a '*' when its address
+   is not the one FixtureDefinition gave it, so a test can tell the service for
+   the OLD destination from the one for the NEW. Never a real service. *)
+function FixtureBuilder(const aDefinition: TExternalLoggerDefinition): TExternalLoggerService;
+var
+   service: TRecordingService;
+begin
+   if (FailBuildFor <> '') and (aDefinition.Id = FailBuildFor) then
+      begin
+      raise EArgumentException.Create('fixture refused');
+      end;
+   Inc(BuiltCount);
+   service := TRecordingService.Create;
+   service.Tag := aDefinition.Id;
+   if aDefinition.Address <> 'host-' + aDefinition.Id then
+      begin
+      service.Tag := aDefinition.Id + '*';
+      end;
+   Result := service;
 end;
 
 (* One running service per definition, in the order start-up would add them
@@ -975,10 +1028,13 @@ begin
          config.Free;
       end;
 
-      BeginTest('live apply: changed connection settings keep the old service until restart; off always applies; removed goes off');
+      BeginTest('live apply (issue 511): an unreadable key keeps the old service and says so; a new destination, an added and a removed logger apply at Save with no restart');
       SubmitLog.Clear;
+      BuiltCount := 0;
+      FailBuildFor := '';
       config := TExternalLoggerConfig.Create;
       manager := TExternalLoggers.Create;
+      manager.Builder := FixtureBuilder;
       try
          defA := FixtureDefinition(config, 'a', True);
          defB := FixtureDefinition(config, 'b', True);
@@ -987,14 +1043,15 @@ begin
          sb := FixtureService(manager, defB, True);
          sc := FixtureService(manager, defC, False);
          defA.ApiKey := 'a-new-key';
-         CheckEquals(1, manager.ApplyConfiguration(config), 'an edited key needs a restart');
+         CheckEquals(1, manager.ApplyConfiguration(config), 'a service that cannot take the new key is counted');
          CheckTrue(manager.StateSnapshot(defA.DeliveryId, snapshot));
          CheckTrue(snapshot.Stale, 'the grid is told');
          CheckTrue(snapshot.Active, 'and a keeps running with what it was started with');
-         CheckEquals(Ord(elsRestartNeeded),
+         CheckTrue(snapshot.KeptReason <> '', 'and says why');
+         CheckEquals(Ord(elsOldSettings),
             Ord(DeriveExternalLoggerState(True, True, snapshot, Default(TDeliveryCounts))));
          config.SetActive('a', False);
-         CheckEquals(0, manager.ApplyConfiguration(config), 'switching a stale logger off needs no restart');
+         CheckEquals(0, manager.ApplyConfiguration(config), 'switching a stale logger off needs nothing');
          CheckEquals(1, sa.SwitchedOff, 'off applies');
          config.SetActive('a', True);
          CheckEquals(1, manager.ApplyConfiguration(config));
@@ -1003,19 +1060,78 @@ begin
          CheckEquals(0, manager.ApplyConfiguration(config), 'putting the key back clears it');
          CheckEquals(2, sa.SwitchedOn, 'and a comes back on');
          (* A new destination under the same definition: the old service is
-            frozen as it was, the new id is not running. *)
+            retired, a new one is built under the new delivery id. *)
          defB.Address := 'elsewhere';
-         CheckEquals(1, manager.ApplyConfiguration(config));
-         CheckFalse(manager.StateSnapshot(defB.DeliveryId, snapshot), 'the new destination is not running');
+         CheckEquals(0, manager.ApplyConfiguration(config), 'nothing is left unapplied');
+         CheckEquals(1, BuiltCount, 'one service was built, for the new destination');
+         CheckTrue(manager.StateSnapshot(defB.DeliveryId, snapshot), 'the new destination is running');
+         CheckTrue(snapshot.Active);
+         CheckEquals(1, sb.SwitchedOff, 'the old service was switched off');
          SendOne(manager, 'W5');
-         CheckEquals('b:W5,a:W5', SubmitsSoFar,
-            'b still goes to the destination it started with (a was re-enabled after it: Order b, a)');
-         (* Removing b, and adding d. *)
+         CheckEquals('b*:W5,a:W5', SubmitsSoFar,
+            'b goes to the NEW destination only (a was re-enabled after it: Order b, a)');
+         (* Removing b, and adding d: d is built at Save and takes the next contact. *)
          config.RemoveDefinition('b');
          defD := FixtureDefinition(config, 'd', True);
-         CheckEquals(1, manager.ApplyConfiguration(config), 'd was never built: restart');
+         CheckEquals(0, manager.ApplyConfiguration(config), 'an added logger needs no restart');
+         CheckEquals(2, BuiltCount);
          SendOne(manager, 'W6');
-         CheckEquals('b:W5,a:W5,a:W6', SubmitsSoFar, 'a removed logger is switched off');
+         CheckEquals('b*:W5,a:W5,a:W6,d:W6', SubmitsSoFar,
+            'the removed logger is retired, the added one gets the next contact');
+         (* Repeated Saves change nothing and build nothing. *)
+         CheckEquals(0, manager.ApplyConfiguration(config));
+         CheckEquals(0, manager.ApplyConfiguration(config));
+         CheckEquals(2, BuiltCount, 'a repeated Save builds nothing');
+         SendOne(manager, 'W7');
+         CheckEquals('b*:W5,a:W5,a:W6,d:W6,a:W7,d:W7', SubmitsSoFar);
+         (* OFF TO ON WITH A NEW LOGBOOK IN ONE SAVE: c was off at its old destination;
+            one Save moves it AND switches it on. The old service is never switched
+            on (it would send to the old destination); the new one takes the next contact. *)
+         defC.Address := 'elsewhere';
+         config.SetActive('c', True);
+         CheckEquals(0, manager.ApplyConfiguration(config));
+         CheckEquals(0, sc.SwitchedOn, 'the old destination was never switched on');
+         CheckEquals(3, BuiltCount, 'a service for the new destination');
+         SendOne(manager, 'W8');
+         CheckEquals('b*:W5,a:W5,a:W6,d:W6,a:W7,d:W7,a:W8,d:W8,c*:W8', SubmitsSoFar,
+            'only the new c takes it');
+      finally
+         manager.Free;
+         config.Free;
+      end;
+
+      BeginTest('live apply (issue 511): a destination that comes back revives its service; a failed build says so and sends nothing');
+      SubmitLog.Clear;
+      BuiltCount := 0;
+      FailBuildFor := '';
+      config := TExternalLoggerConfig.Create;
+      manager := TExternalLoggers.Create;
+      manager.Builder := FixtureBuilder;
+      try
+         defA := FixtureDefinition(config, 'a', True);
+         sa := FixtureService(manager, defA, True);
+         defA.Address := 'elsewhere';
+         CheckEquals(0, manager.ApplyConfiguration(config));
+         CheckEquals(1, BuiltCount);
+         defA.Address := 'host-a';
+         CheckEquals(0, manager.ApplyConfiguration(config), 'back to the first destination');
+         CheckEquals(1, BuiltCount, 'it is the SAME service again, never a second one on the same queue');
+         SendOne(manager, 'W1');
+         CheckEquals('a:W1', SubmitsSoFar, 'only the revived service takes the contact');
+         (* A build that fails: the definition is on, nothing sends, and the row says why. *)
+         FailBuildFor := 'z';
+         defD := FixtureDefinition(config, 'z', True);
+         CheckEquals(1, manager.ApplyConfiguration(config), 'counted: on but not being served as saved');
+         CheckTrue(manager.StateSnapshot(defD.DeliveryId, snapshot), 'it is known');
+         CheckTrue(snapshot.NotStartedReason <> '', 'with the reason');
+         CheckEquals(Ord(elsNotSending),
+            Ord(DeriveExternalLoggerState(True, True, snapshot, Default(TDeliveryCounts))));
+         SendOne(manager, 'W2');
+         CheckEquals('a:W1,a:W2', SubmitsSoFar, 'nothing is handed to the one that did not start');
+         FailBuildFor := '';
+         CheckEquals(0, manager.ApplyConfiguration(config), 'the next Save builds it');
+         CheckTrue(manager.StateSnapshot(defD.DeliveryId, snapshot));
+         CheckEquals('', snapshot.NotStartedReason);
       finally
          manager.Free;
          config.Free;
@@ -1053,6 +1169,59 @@ begin
          CheckTrue(dispatcher.WaitIdle(3000), 'both delivered');
          CheckEquals('a:W1,b:W2', SubmitsSoFar,
             'W1 went to a once and not to b; W2 went to b and not to a: nothing lost, nothing doubled');
+      finally
+         if sa <> nil then
+            begin
+            sa.Gate.SetEvent;
+            end;
+         dispatcher.Free;
+         if sa <> nil then
+            begin
+            sa.Gate.Free;
+            sa.Entered.Free;
+            sa.Gate := nil;
+            sa.Entered := nil;
+            end;
+         manager.Free;
+         config.Free;
+      end;
+
+      BeginTest('live apply (issue 511): a message prepared for the old destination goes there once, mid-delivery, while Save moves the logger; shutdown settles the retired service too');
+      SubmitLog.Clear;
+      BuiltCount := 0;
+      FailBuildFor := '';
+      config := TExternalLoggerConfig.Create;
+      manager := TExternalLoggers.Create;
+      manager.Builder := FixtureBuilder;
+      dispatcher := TQsoDispatcher.Create;
+      sa := nil;
+      try
+         defA := FixtureDefinition(config, 'a', True);
+         sa := FixtureService(manager, defA, True);
+         sa.Gate := TEvent.Create(nil, True, False, '');
+         sa.Entered := TEvent.Create(nil, True, False, '');
+         dispatcher.AddSink(TCompositeSink.Create(manager));
+         rec := Default(ContestExchange);
+         rec.Callsign := 'W1';
+         msg := TQsoMessage.Create(qmNew, 'W1');
+         manager.PrepareMessage(msg, rec, NotCapturedMyFacts, '');
+         dispatcher.Post(msg);
+         CheckTrue(sa.Entered.WaitFor(3000) = wrSignaled, 'the dispatcher is inside the old service');
+         (* Save moves the logger to another destination while that delivery is open. *)
+         defA.Address := 'elsewhere';
+         CheckEquals(0, manager.ApplyConfiguration(config), 'applied on this thread meanwhile');
+         CheckEquals(1, BuiltCount, 'a new service for the new destination');
+         rec.Callsign := 'W2';
+         msg := TQsoMessage.Create(qmNew, 'W2');
+         manager.PrepareMessage(msg, rec, NotCapturedMyFacts, '');
+         dispatcher.Post(msg);
+         sa.Gate.SetEvent;
+         CheckTrue(dispatcher.WaitIdle(3000), 'both delivered');
+         CheckEquals('a:W1,a*:W2', SubmitsSoFar,
+            'W1 reached the destination it was prepared for, once, and never the new one; W2 went only to the new one');
+         CheckTrue(manager.StateSnapshot(defA.DeliveryId, snapshot), 'the saved destination is known');
+         CheckTrue(snapshot.Active, 'and it is the new, running one');
+         CheckEquals('', snapshot.NotStartedReason);
       finally
          if sa <> nil then
             begin
@@ -1197,20 +1366,74 @@ begin
    end;
 end;
 
-procedure TExternalLoggersTests.RefreshInPlaceTests;
+(* A comma list in a fixed order. The order a worker takes queued contacts in
+   is not a contract (two rows of one second tie), so a test compares sets. *)
+function CanonList(const aList: string): string;
+var
+   items: TStringList;
+begin
+   items := TStringList.Create;
+   try
+      items.Delimiter := ',';
+      items.StrictDelimiter := True;
+      items.DelimitedText := aList;
+      items.Sort;
+      Result := items.DelimitedText;
+   finally
+      items.Free;
+   end;
+end;
+
+(* The stand-in for uLogStore.LogStoreResendToExternalLogger (issue 520): the
+   same steps against the test's own log and service, nothing global. *)
+function OffRun(const aDeliveryId: string; aMode: TResendMode;
+   const aTally: TResendTally; out aRefusal: string): boolean;
+begin
+   Result := OffService.ResendQsos(OffDatabase, OffRepository, aDeliveryId, aMode,
+      aTally, aRefusal);
+   if Result then
+      begin
+      OffRepository.Commit;
+      OffDatabase.EndTransaction;
+      if not aTally.DryRun then
+         begin
+         OffService.AfterLogCommit(OffDatabase);
+         end;
+      end
+   else
+      begin
+      OffDatabase.EndTransaction;
+      end;
+end;
+
+function OffAsk(const aLogName, aDestination: string; aCount: integer;
+   const aLoggerName: string): boolean;
+begin
+   Inc(OffAsked);
+   OffAskedLog := aLogName;
+   OffAskedDestination := aDestination;
+   OffAskedCount := aCount;
+   Result := OffAnswer;
+end;
+
+(* ISSUE 520: a one-off resync of a logger that is switched OFF. Stub client,
+   a temporary log, nothing real is contacted. *)
+procedure TExternalLoggersTests.OffResyncTests;
 var
    config: TExternalLoggerConfig;
-   def, added: TExternalLoggerDefinition;
-   manager: TExternalLoggers;
+   def: TExternalLoggerDefinition;
    probe: TWorkerProbe;
    database: TLogDatabase;
    repository: TLogRepository;
    entered, gate: TEvent;
    snapshot: TExternalLoggerSnapshot;
-   path, oldId: string;
+   counts: TDeliveryCounts;
+   tally: TResendTally;
+   path, oldId, refusal: string;
+   toSend, startedBefore, round: integer;
    deadline: QWord;
 
-   procedure LogOne(const aCall: string);
+   procedure LogOff(const aCall: string);
    var
       rec: ContestExchange;
       rowId: Int64;
@@ -1246,11 +1469,306 @@ var
       end;
    end;
 
+   procedure TickUntil(const aWanted: string);
+   begin
+      deadline := GetTickCount64 + 8000;
+      while (CanonList(Delivered) <> CanonList(aWanted)) and (GetTickCount64 < deadline) do
+         begin
+         probe.Tick;
+         Sleep(10);
+         end;
+   end;
+
+   (* Ticks the watchdog until the batch is no longer reported. *)
+   procedure TickUntilBatchEnds;
+   begin
+      deadline := GetTickCount64 + 8000;
+      repeat
+         probe.Tick;
+         Sleep(10);
+         probe.FillSnapshot(snapshot);
+      until (not snapshot.Resyncing) or (GetTickCount64 > deadline);
+   end;
+
+   procedure Snap;
+   begin
+      snapshot := Default(TExternalLoggerSnapshot);
+      probe.FillSnapshot(snapshot);
+      counts := ExternalDeliveryCounts(path, oldId);
+   end;
+
+begin
+   BeginTest('off resync (issue 520): a logger that is off sends its batch once, stays off and ends by itself');
+   if Application <> nil then
+      begin
+      Application.Initialize;
+      end;
+   path := UniqueTempFileName('tr4wextlog');
+   DeleteFile(path);
+   KeyLog := TStringList.Create;
+   KeyLock := TCriticalSection.Create;
+   entered := TEvent.Create(nil, True, False, '');
+   gate := TEvent.Create(nil, True, True, '');
+   config := TExternalLoggerConfig.Create;
+   database := TLogDatabase.Create;
+   repository := nil;
+   probe := nil;
+   tally := nil;
+   GateRetry := False;
+   try
+      def := FixtureDefinition(config, 'a', False);
+      def.Account := 'account';
+      def.Logbook := 'book';
+      def.LogbookName := 'My Logbook';
+      def.ApiKey := 'old-key';
+      oldId := def.DeliveryId;
+      probe := TWorkerProbe.Create('account', 'book', 'old-key', 'A', False, oldId);
+      probe.WorkerEntered := entered;
+      probe.WorkerGate := gate;
+      database.CreateNew(path);
+      repository := TLogRepository.Create(database);
+      OffDatabase := database;
+      OffRepository := repository;
+      OffService := probe;
+      LogOff('W1');
+      LogOff('W2');
+      LogOff('W3');
+      CheckEquals(0, ExternalDeliveryCounts(path, oldId).Pending,
+         'contacts logged while it is off are neither queued nor sent');
+      CheckEquals(0, probe.Started, 'and no worker runs');
+
+      (* CANCEL AT THE CONFIRMATION: the dry run counts, the question names the
+         log, the destination and the number, and a No queues nothing. *)
+      OffAnswer := False;
+      OffAsked := 0;
+      CheckFalse(ConfirmOffResync(def, rmUndelivered, 'contest.db', OffRun, OffAsk,
+         refusal, toSend), 'Cancel is not a yes');
+      CheckEquals(1, OffAsked, 'the operator was asked once');
+      CheckEquals(3, OffAskedCount, 'with how many contacts');
+      CheckEquals('contest.db', OffAskedLog, 'for which contest log');
+      CheckTrue(Pos('My Logbook', OffAskedDestination) > 0, 'to which logbook (its name)');
+      CheckEquals('', refusal, 'a Cancel is not a refusal');
+      Snap;
+      CheckEquals(0, counts.Pending, 'Cancel queued nothing');
+      CheckEquals(0, probe.Started, 'and started nothing');
+      CheckFalse(snapshot.Resyncing, 'and the logger is not resyncing');
+
+      (* THE BATCH: agreed, sent once, ends by itself, stays off. *)
+      OffAnswer := True;
+      CheckTrue(ConfirmOffResync(def, rmUndelivered, 'contest.db', OffRun, OffAsk,
+         refusal, toSend), 'agreed');
+      CheckEquals(3, toSend);
+      tally := TResendTally.Create;
+      tally.WhileOff := True;
+      CheckTrue(OffRun(oldId, rmUndelivered, tally, refusal), 'the batch is queued');
+      CheckEquals(3, tally.Queued);
+      tally.Free;
+      tally := TResendTally.Create;
+      tally.WhileOff := True;
+      CheckFalse(OffRun(oldId, rmUndelivered, tally, refusal), 'a second batch is refused while one runs');
+      CheckEquals('RESEND_BATCH_RUNNING', refusal);
+      tally.Free;
+      tally := nil;
+      TickUntil('old-key:W3,old-key:W2,old-key:W1');
+      CheckEquals(CanonList('old-key:W3,old-key:W2,old-key:W1'), CanonList(Delivered), 'every contact of the batch went out');
+      TickUntilBatchEnds;
+      Snap;
+      CheckFalse(snapshot.Resyncing, 'the batch ended by itself');
+      CheckEquals('', snapshot.ResyncStopCode, 'ended because the queue was empty, not on an error');
+      CheckEquals(0, counts.Pending, 'nothing is left queued');
+      CheckEquals(Ord(elsDisabled), Ord(DeriveExternalLoggerState(False, True, snapshot, counts)),
+         'and it reads Disabled again');
+      CheckEquals(1, probe.Started, 'one worker, and it is gone');
+      LogOff('W4');
+      probe.Tick;
+      CheckEquals(CanonList('old-key:W3,old-key:W2,old-key:W1'), CanonList(Delivered), 'a new contact is still not sent: it stays off');
+      CheckEquals(1, probe.Started);
+
+      BeginTest('off resync (issue 520): a contact logged DURING the batch is neither queued nor sent');
+      gate.ResetEvent;
+      entered.ResetEvent;
+      LogOff('X1');
+      tally := TResendTally.Create;
+      tally.WhileOff := True;
+      CheckTrue(OffRun(oldId, rmUndelivered, tally, refusal));
+      tally.Free;
+      tally := nil;
+      CheckTrue(entered.WaitFor(5000) = wrSignaled, 'the batch is sending');
+      Snap;
+      CheckTrue(snapshot.Resyncing, 'it reads as resyncing');
+      CheckEquals(Ord(elsResyncing), Ord(DeriveExternalLoggerState(False, True, snapshot, counts)),
+         'Resyncing (logger stays off)');
+      LogOff('LATE');
+      gate.SetEvent;
+      TickUntilBatchEnds;
+      Snap;
+      CheckFalse(Pos('LATE', Delivered) > 0, 'the late contact was not sent');
+      CheckEquals(0, counts.Pending, 'and was not queued');
+
+      BeginTest('off resync (issue 520): a delivery that must be retried stops the batch with its reason; the rest stays queued');
+      GateRetry := True;
+      gate.SetEvent;
+      LogOff('Y1');
+      tally := TResendTally.Create;
+      tally.WhileOff := True;
+      CheckTrue(OffRun(oldId, rmUndelivered, tally, refusal));
+      tally.Free;
+      tally := nil;
+      deadline := GetTickCount64 + 8000;
+      repeat
+         probe.Tick;
+         Sleep(10);
+         Snap;
+      until ((not snapshot.Resyncing) and (snapshot.ResyncStopCode <> '')) or
+         (GetTickCount64 > deadline);
+      CheckEquals('FIXTURE_RETRY', snapshot.ResyncStopCode, 'the stop says why');
+      CheckEquals(Ord(elsDisabled), Ord(DeriveExternalLoggerState(False, True, snapshot, counts)),
+         'and the logger reads Disabled');
+      CheckTrue(Pos('FIXTURE_RETRY', ExternalLoggerStateText(elsDisabled, snapshot, counts)) > 0,
+         'with the reason in the text');
+      CheckTrue(counts.Pending >= 1, 'what was not sent stays queued');
+      GateRetry := False;
+
+      BeginTest('off resync (issue 520): a second Resync sends the put-off contact now, not after its retry delay');
+      tally := TResendTally.Create;
+      tally.WhileOff := True;
+      CheckTrue(OffRun(oldId, rmUndelivered, tally, refusal));
+      tally.Free;
+      tally := nil;
+      TickUntilBatchEnds;
+      Snap;
+      CheckFalse(snapshot.Resyncing, 'the batch ended');
+      CheckEquals('', snapshot.ResyncStopCode, 'because nothing was left');
+      CheckEquals(0, counts.Pending, 'the put-off contact was sent');
+
+      BeginTest('off resync (issue 520): a worker the watchdog gives up on ends the batch, and Resync works again');
+      (* REPEATED because the old worker settles its delivery while the new
+         batch is being queued: a resend that read before it took the write
+         lock was refused about once in thirteen rounds. *)
+      for round := 1 to 40 do
+         begin
+         gate.ResetEvent;
+         entered.ResetEvent;
+         LogOff('S1');
+         tally := TResendTally.Create;
+         tally.WhileOff := True;
+         CheckTrue(OffRun(oldId, rmUndelivered, tally, refusal));
+         tally.Free;
+         tally := nil;
+         CheckTrue(entered.WaitFor(5000) = wrSignaled, 'the batch is sending');
+         probe.Stall;
+         Snap;
+         CheckFalse(snapshot.Resyncing, 'it no longer reads as resyncing');
+         CheckEquals('DELIVERY_STALLED', snapshot.ResyncStopCode, 'and says why it stopped');
+         gate.SetEvent;
+         LogOff('S2');
+         tally := TResendTally.Create;
+         tally.WhileOff := True;
+         OffRun(oldId, rmUndelivered, tally, refusal);
+         CheckEquals('', refusal, 'a new batch is accepted');
+         tally.Free;
+         tally := nil;
+         TickUntilBatchEnds;
+         Snap;
+         CheckEquals('', snapshot.ResyncStopCode, 'the new batch ended normally');
+         CheckEquals(0, counts.Pending, 'with nothing left queued');
+         end;
+
+      BeginTest('off resync (issue 520): closing the log ends the batch and nothing resumes it');
+      gate.ResetEvent;
+      entered.ResetEvent;
+      LogOff('Z1');
+      tally := TResendTally.Create;
+      tally.WhileOff := True;
+      CheckTrue(OffRun(oldId, rmUndelivered, tally, refusal));
+      tally.Free;
+      tally := nil;
+      CheckTrue(entered.WaitFor(5000) = wrSignaled, 'a batch is in flight');
+      gate.SetEvent;
+      probe.LogClosed;
+      Snap;
+      CheckFalse(snapshot.Resyncing, 'the batch is over');
+      startedBefore := probe.Started;
+      probe.AfterLogCommit(database);
+      probe.Tick;
+      CheckEquals(startedBefore, probe.Started, 'and it is not started again by itself');
+   finally
+      gate.SetEvent;
+      tally.Free;
+      repository.Free;
+      probe.Free;
+      database.Free;
+      config.Free;
+      entered.Free;
+      gate.Free;
+      OffService := nil;
+      OffDatabase := nil;
+      OffRepository := nil;
+      FreeAndNil(KeyLog);
+      FreeAndNil(KeyLock);
+      DeleteFile(path);
+      DeleteFile(path + '-wal');
+      DeleteFile(path + '-shm');
+   end;
+end;
+
+procedure TExternalLoggersTests.RefreshInPlaceTests;
+var
+   config: TExternalLoggerConfig;
+   def, added: TExternalLoggerDefinition;
+   manager: TExternalLoggers;
+   probe: TWorkerProbe;
+   database: TLogDatabase;
+   repository: TLogRepository;
+   entered, gate: TEvent;
+   snapshot: TExternalLoggerSnapshot;
+   counts: TDeliveryCounts;
+   rowW5: Int64;
+   path, oldId: string;
+   deadline: QWord;
+
+   function LogOne(const aCall: string): Int64;
+   var
+      rec: ContestExchange;
+      rowId: Int64;
+   begin
+      rec := Default(ContestExchange);
+      rec.Callsign := ShortString(aCall);
+      rec.ceRecordKind := rkQSO;
+      rec.ceComputerID := 'A';
+      rowId := repository.SaveQSO(rec);
+      probe.CaptureSavedQso(database, repository, rowId, True);
+      repository.Commit;
+      database.EndTransaction;
+      probe.AfterLogCommit(database);
+      Result := rowId;
+   end;
+
+   function Delivered: string;
+   var
+      i: integer;
+   begin
+      Result := '';
+      KeyLock.Enter;
+      try
+         for i := 0 to KeyLog.Count - 1 do
+            begin
+            if Result <> '' then
+               begin
+               Result := Result + ',';
+               end;
+            Result := Result + string(KeyLog[i]);
+            end;
+      finally
+         KeyLock.Leave;
+      end;
+   end;
+
    (* Ticks the watchdog, as its timer would, until the log reads aWanted. *)
    procedure TickUntil(const aWanted: string);
    begin
       deadline := GetTickCount64 + 8000;
-      while (Delivered <> aWanted) and (GetTickCount64 < deadline) do
+      while (CanonList(Delivered) <> CanonList(aWanted)) and (GetTickCount64 < deadline) do
          begin
          probe.Tick;
          Sleep(10);
@@ -1346,7 +1864,7 @@ begin
       CheckEquals(1, probe.Started, 'the old worker is mid-request: no second worker beside it');
       gate.SetEvent;
       TickUntil('old-key:W1,new-key:W2');
-      CheckEquals('old-key:W1,new-key:W2', Delivered,
+      CheckEquals(CanonList('old-key:W1,new-key:W2'), CanonList(Delivered),
          'the request in flight finished; the queued one went out with the new key');
       CheckEquals(2, probe.Started);
 
@@ -1358,36 +1876,90 @@ begin
       CheckFalse(snapshot.Halted, 'pause and notice are gone');
       LogOne('W3');
       TickUntil('old-key:W1,new-key:W2,third-key:W3');
-      CheckEquals('old-key:W1,new-key:W2,third-key:W3', Delivered, 'and it delivers again');
+      CheckEquals(CanonList('old-key:W1,new-key:W2,third-key:W3'), CanonList(Delivered), 'and it delivers again');
       CheckEquals(3, probe.Started);
 
       BeginTest('refresh: a key the vault could not read never replaces a working one');
       def.ApiKey := '';
       def.ApiKeyProtected := True;
-      CheckEquals(1, manager.ApplyConfiguration(config), 'it waits for a restart');
+      CheckEquals(1, manager.ApplyConfiguration(config), 'it is counted: on, but not served as saved');
       CheckTrue(manager.StateSnapshot(oldId, snapshot));
       CheckTrue(snapshot.Stale);
+      CheckEquals(KEPT_KEY_EMPTY, snapshot.KeptReason, 'and the row says the key is the reason');
       LogOne('W4');
       TickUntil('old-key:W1,new-key:W2,third-key:W3,third-key:W4');
-      CheckEquals('old-key:W1,new-key:W2,third-key:W3,third-key:W4', Delivered,
+      CheckEquals(CanonList('old-key:W1,new-key:W2,third-key:W3,third-key:W4'), CanonList(Delivered),
          'the running logger still has its key');
       CheckEquals(3, probe.Started, 'and its worker was left alone');
 
-      BeginTest('refresh: a changed destination waits; the count is exactly the definitions that need a restart');
+      BeginTest('refresh (issue 511): a changed destination retires the old service and builds a new one; the old queue stays parked and comes back with its own destination');
+      manager.Builder := FixtureBuilder;
+      BuiltCount := 0;
+      FailBuildFor := '';
+      (* W5 is in flight and W6 is queued behind it when Save moves the logger. *)
+      gate.ResetEvent;
+      entered.ResetEvent;
+      rowW5 := LogOne('W5');
+      CheckTrue(entered.WaitFor(5000) = wrSignaled, 'W5 is in flight');
+      LogOne('W6');
       def.ApiKey := 'fourth-key';
       def.Logbook := 'another';
-      CheckEquals(1, manager.ApplyConfiguration(config), 'a new logbook is a new destination');
-      CheckTrue(manager.StateSnapshot(oldId, snapshot));
-      CheckTrue(snapshot.Stale);
-      CheckFalse(manager.StateSnapshot(def.DeliveryId, snapshot), 'the new one is not running');
+      CheckEquals(0, manager.ApplyConfiguration(config), 'a new logbook is a new destination, served at Save');
+      CheckFalse(manager.StateSnapshot(oldId, snapshot), 'the old service is retired: it is no longer a row');
+      CheckTrue(manager.StateSnapshot(def.DeliveryId, snapshot), 'the new one is running');
+      CheckEquals(1, BuiltCount);
+      gate.SetEvent;
+      TickUntil('old-key:W1,new-key:W2,third-key:W3,third-key:W4,third-key:W5');
+      CheckEquals(CanonList('old-key:W1,new-key:W2,third-key:W3,third-key:W4,third-key:W5'), CanonList(Delivered),
+         'the request in flight settled to the OLD destination, and W6 did not follow it anywhere');
+      Sleep(200);
+      TickUntil('old-key:W1,new-key:W2,third-key:W3,third-key:W4,third-key:W5');
+      counts := ExternalDeliveryCounts(path, oldId);
+      CheckEquals(1, counts.Pending, 'W6 stays parked under the old delivery id');
+      CheckEquals(0, counts.InFlight, 'nothing is left in flight');
+      counts := ExternalDeliveryCounts(path, def.DeliveryId);
+      CheckEquals(0, counts.Pending + counts.InFlight + counts.Synced + counts.Uncertain + counts.Failed,
+         'the new destination has no rows: the old queue was never moved');
+      (* An edit of a contact bound to the old destination is captured nowhere while
+         it is retired (as after a restart, when no service exists for it). *)
+      manager.CaptureSavedQso(database, repository, rowW5, False);
+      repository.Commit;
+      database.EndTransaction;
+      counts := ExternalDeliveryCounts(path, oldId);
+      CheckEquals(1, counts.Pending, 'the edit queued nothing under the old id');
+      counts := ExternalDeliveryCounts(path, def.DeliveryId);
+      CheckEquals(0, counts.Pending + counts.InFlight + counts.Synced + counts.Uncertain + counts.Failed,
+         'and nothing under the new one');
       added := FixtureDefinition(config, 'd', True);
-      CheckEquals(2, manager.ApplyConfiguration(config), 'the changed one and the added one');
+      CheckEquals(0, manager.ApplyConfiguration(config), 'the added one is served at Save too');
+      CheckEquals(2, BuiltCount);
       def.Logbook := 'book';
-      CheckEquals(1, manager.ApplyConfiguration(config),
-         'back at its own destination the key is taken; only the added one waits');
-      LogOne('W5');
-      TickUntil('old-key:W1,new-key:W2,third-key:W3,third-key:W4,fourth-key:W5');
-      CheckEquals('old-key:W1,new-key:W2,third-key:W3,third-key:W4,fourth-key:W5', Delivered);
+      CheckEquals(0, manager.ApplyConfiguration(config),
+         'back at its own destination the old service returns, and takes the key');
+      CheckEquals(2, BuiltCount, 'it was revived, not built again');
+      CheckTrue(manager.StateSnapshot(oldId, snapshot));
+      CheckFalse(snapshot.Stale, 'the revived service holds the saved settings');
+      LogOne('W7');
+      TickUntil('old-key:W1,new-key:W2,third-key:W3,third-key:W4,third-key:W5,fourth-key:W6,fourth-key:W7');
+      CheckEquals(CanonList('old-key:W1,new-key:W2,third-key:W3,third-key:W4,third-key:W5,fourth-key:W6,fourth-key:W7'),
+         CanonList(Delivered), 'the parked contact goes out when its own destination returns, with the key now saved');
+      counts := ExternalDeliveryCounts(path, oldId);
+      CheckEquals(0, counts.Pending, 'the old queue is empty');
+
+      BeginTest('shutdown (issue 511): a retired service is settled at close, and what it still holds stays on disk');
+      gate.ResetEvent;
+      entered.ResetEvent;
+      LogOne('W8');
+      CheckTrue(entered.WaitFor(5000) = wrSignaled, 'W8 is in flight');
+      LogOne('W9');
+      def.Logbook := 'another';
+      CheckEquals(0, manager.ApplyConfiguration(config), 'moved away again, with W8 in flight');
+      gate.SetEvent;
+      manager.LogClosed;
+      Sleep(200);
+      counts := ExternalDeliveryCounts(path, oldId);
+      CheckEquals(0, counts.InFlight, 'the delivery in flight was settled, not abandoned');
+      CheckEquals(1, counts.Pending, 'and the queued contact survives for the next session');
    finally
       gate.SetEvent;
       repository.Free;

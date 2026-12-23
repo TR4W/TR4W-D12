@@ -1800,7 +1800,11 @@ begin
 
    snapshot := Default(TExternalLoggerSnapshot);
    CheckEquals('off', UnsentReasonToken(False, False, snapshot));
-   CheckEquals('restart', UnsentReasonToken(True, False, snapshot));
+   CheckEquals('notrunning', UnsentReasonToken(True, False, snapshot));
+   snapshot.NotStartedReason := 'could not be started';
+   CheckEquals('notrunning', UnsentReasonToken(True, True, snapshot),
+      'a service that could not be built is not running');
+   snapshot.NotStartedReason := '';
    snapshot.Active := True;
    CheckEquals('notqueued', UnsentReasonToken(True, True, snapshot));
    snapshot.Halted := True;
@@ -1846,7 +1850,7 @@ begin
       CheckEquals('not sent: switched off', DeliveryStateText(listed[2]), 'QRZ was never switched on');
       StandingKnown := False;
       listed := WithUnlistedLoggers(rows, config, TestStanding);
-      CheckEquals('not sent: not running (restart TR4W)', DeliveryStateText(listed[1]));
+      CheckEquals('not sent: not running (see the Connection column in Preferences)', DeliveryStateText(listed[1]));
       CheckEquals(1, Length(WithUnlistedLoggers(rows, nil, TestStanding)), 'no configuration, no extra rows');
       (* A row whose key carries the definition's id belongs to it even after the
          destination was edited (a new delivery id). *)

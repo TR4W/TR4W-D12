@@ -35,8 +35,24 @@ type
         owner asked a healthy worker to stop; only the first is reported as a
         stalled delivery. *)
       FGaveUp: boolean;
+      (* ISSUE 520, a ONE-OFF RESYNC BATCH of a logger that is switched OFF.
+         Never FEnabled: the logger stays off (new contacts are neither queued
+         nor sent), and these three are memory only, so a restart never resumes
+         a batch. FBatchPending: queued, waiting for the commit and for any
+         retiring worker to leave. FBatchRunning: FWorker is a drain-only
+         worker. FBatchStopCode: why the last batch ended on a stop ('' = it
+         ended because nothing was left, or was cancelled). Main thread. *)
+      FBatchPending, FBatchRunning: boolean;
+      FBatchStopCode: string;
       (* THE ONE WAY A WORKER IS RETIRED while the log stays open. *)
       procedure RetireWorker;
+      (* Starts the drain-only worker for a pending batch when nothing else
+         holds the slot: a worker still retiring (FStalled) keeps it pending
+         for WatchdogTick. Needs FFileName. *)
+      procedure StartPendingBatch;
+      (* The batch is over or cancelled; its worker, if any, is left to the
+         caller (RetireWorker) or the tick. *)
+      procedure DropBatch;
       (* The credential this provider's workers are given: the definition's API
         key, unless a provider has none. '' means there is none to use. *)
       function CredentialOf(const aDefinition: TExternalLoggerDefinition): string; virtual;
@@ -46,7 +62,7 @@ type
       procedure ReadDefinition(const aDefinition: TExternalLoggerDefinition); virtual;
       procedure QueueDeliveryNotice;
       procedure ShowDeliveryNotice(aData: PtrInt);
-      procedure StartWorker;
+      procedure StartWorker(aDrainOnly: boolean = False);
       (* A WORKER THAT STOPPED ON A FAILURE OF ITS OWN (DELIVERY_STOPPED) and
         has exited is freed and a new one started; True when it did. See the
         body for why, and for the stops it leaves alone. Main thread. *)
@@ -95,7 +111,10 @@ type
       procedure SetActive(aActive: boolean); override;
       function RefreshSettings(const aDefinition: TExternalLoggerDefinition): boolean;
          override;
+      function KeptOldReason(const aDefinition: TExternalLoggerDefinition): string;
+         override;
       procedure FillSnapshot(var aSnapshot: TExternalLoggerSnapshot); override;
+      function ResyncsWhileOff: boolean; override;
       function QueuesCommands: boolean; override;
       function StopFinished: boolean; override;
       procedure DetachOwner; override;
@@ -229,7 +248,7 @@ var
    key: TDeliveryKey;
    verdict: TResendVerdict;
    lastId: Int64;
-   canUpdate, savepointOpen: boolean;
+   canUpdate, savepointOpen, writing, offBatch: boolean;
    payload, code: string;
 begin
    Result := False;
@@ -239,10 +258,31 @@ begin
       aRefusal := 'RESEND_NOT_RUNNING';
       Exit;
       end;
+   (* ISSUE 520. A logger that is OFF resyncs only as a one-off batch the
+      operator asked for (TResendTally.WhileOff), only where the provider can
+      count and end one, and only one at a time. A dry run decides and counts
+      like the real thing and writes nothing. *)
+   writing := not aTally.DryRun;
+   offBatch := False;
    if not FEnabled then
       begin
-      aRefusal := 'RESEND_NOT_ACTIVE';
-      Exit;
+      if not (aTally.WhileOff and ResyncsWhileOff) then
+         begin
+         aRefusal := 'RESEND_NOT_ACTIVE';
+         Exit;
+         end;
+      if FBatchPending or FBatchRunning then
+         begin
+         aRefusal := 'RESEND_BATCH_RUNNING';
+         Exit;
+         end;
+      if FApiKey = '' then
+         begin
+         (* Nothing could be sent, and the status would read "Resyncing" for ever. *)
+         aRefusal := 'LOGGER_SETUP_REQUIRED';
+         Exit;
+         end;
+      offBatch := True;
       end;
    if (FAccount = '') or (FLogbook = '') then
       begin
@@ -254,6 +294,17 @@ begin
    savepointOpen := False;
    try
       try
+         if writing then
+            begin
+            aDatabase.Connection.ExecuteDirect('SAVEPOINT external_resend');
+            savepointOpen := True;
+            (* THE WRITE LOCK BEFORE THE READ. A delivery worker that commits
+               between the read below and the first write makes this snapshot
+               stale, and SQLite then refuses the write at once ("database is
+               locked"), whatever the busy timeout. A write that changes no row
+               takes the lock here, waiting for a worker if it must. *)
+            aDatabase.Connection.ExecuteDirect('DELETE FROM external_delivery WHERE 0');
+            end;
          (* Read every QSO and its row first and close the cursor: the capture
             below runs its own statements on this connection. A contact with
             two rows for this logger (a hand edit; capture keeps edits on the
@@ -291,8 +342,6 @@ begin
          finally
             q.Free;
          end;
-         aDatabase.Connection.ExecuteDirect('SAVEPOINT external_resend');
-         savepointOpen := True;
          delivery := TExternalDelivery.Create(aDatabase);
          try
             for row in rows do
@@ -319,7 +368,11 @@ begin
                      key.Account := FAccount;
                      key.Logbook := FLogbook;
                      key.Contact := row.Guid;
-                     if PayloadFor(aRepository, row.RowId, rec, payload, code) then
+                     if not writing then
+                        begin
+                        (* a dry run counts the verdict and queues nothing *)
+                        end
+                     else if PayloadFor(aRepository, row.RowId, rec, payload, code) then
                         begin
                         delivery.Enqueue(key, payload, False);
                         end
@@ -342,7 +395,11 @@ begin
                      key.Account := row.Account;
                      key.Logbook := row.Logbook;
                      key.Contact := row.Guid;
-                     if PayloadFor(aRepository, row.RowId, rec, payload, code) then
+                     if not writing then
+                        begin
+                        (* a dry run counts the verdict and queues nothing *)
+                        end
+                     else if PayloadFor(aRepository, row.RowId, rec, payload, code) then
                         begin
                         delivery.Enqueue(key, payload, False);
                         delivery.Requeue(key);
@@ -356,10 +413,17 @@ begin
                end;
                aTally.Add(verdict);
                end;
+            if writing and offBatch then
+               begin
+               (* A contact the last batch had to put off waits out its retry
+                  delay (minutes). A batch does not wait, so without this a second
+                  Resync would skip it and end at once. *)
+               delivery.MakePendingDueNow(FLoggerId, FAccount);
+               end;
          finally
             delivery.Free;
          end;
-         if FPaused then
+         if writing and FPaused then
             begin
             (* THE OPERATOR'S EXPLICIT ACTION is what resumes a logger paused
                after a storage failure: this resend has just looked at every QSO
@@ -377,10 +441,19 @@ begin
                q.Free;
             end;
             end;
-         aDatabase.Connection.ExecuteDirect('RELEASE SAVEPOINT external_resend');
-         savepointOpen := False;
+         if writing then
+            begin
+            aDatabase.Connection.ExecuteDirect('RELEASE SAVEPOINT external_resend');
+            savepointOpen := False;
+            end;
          Result := True;
-         if FPaused then
+         if writing and offBatch then
+            begin
+            (* The caller commits, then AfterLogCommit starts the one-off worker. *)
+            FBatchPending := True;
+            FBatchStopCode := '';
+            end;
+         if writing and FPaused then
             begin
             FPaused := False;
             FReported := False;
@@ -570,6 +643,14 @@ begin
       end;
    if not FEnabled then
       begin
+      (* SWITCHED OFF: nothing is woken and no new contact is sent. The one
+         exception is the batch the operator just asked for (issue 520), which
+         starts HERE, after the commit that made its rows visible. *)
+      if FBatchPending then
+         begin
+         FFileName := aDatabase.FileName;
+         StartPendingBatch;
+         end;
       Exit;
       end;
    if (FAccount = '') or (FLogbook = '') or (FApiKey = '') then
@@ -602,9 +683,37 @@ begin
       end;
 end;
 
-procedure TDurableExternalLogger.StartWorker;
+procedure TDurableExternalLogger.StartPendingBatch;
+begin
+   if FWorker <> nil then
+      begin
+      (* Not expected while off; whatever it is, it is not the batch's worker. *)
+      RetireWorker;
+      end;
+   if (FStalled <> nil) or (FFileName = '') then
+      begin
+      (* A worker is still leaving: WatchdogTick starts the batch once it has,
+         so there is never a second worker beside it. *)
+      Exit;
+      end;
+   FBatchPending := False;
+   FBatchRunning := True;
+   FBatchStopCode := '';
+   StartWorker(True);
+   TLogLogger.GetLogger(FLoggerId).Info('[ExternalDelivery] One-off resync started while ' +
+      'the logger is switched off; it stops when the queue is empty.');
+end;
+
+procedure TDurableExternalLogger.DropBatch;
+begin
+   FBatchPending := False;
+   FBatchRunning := False;
+end;
+
+procedure TDurableExternalLogger.StartWorker(aDrainOnly: boolean);
 begin
    FWorker := CreateWorker;
+   FWorker.DrainOnly := aDrainOnly;
    (* THE DEFINITION'S CERTIFICATE CHOICE reaches every HTTP request through
       here: worker, then client, then THttpRequest (issue 256). *)
    FWorker.VerifyServer := VerifyServer;
@@ -665,11 +774,29 @@ procedure TDurableExternalLogger.WatchdogTick(Sender: TObject);
 var
    events: TLogWatchEvents;
    i: integer;
+   ended: TExternalLoggerSnapshot;
 begin
    events := nil;
    if FWorker <> nil then
       begin
       events := RunLogWatchdog(GetTickCount64, FWorker.Watch);
+      end;
+   (* A FINISHED ONE-OFF BATCH IS REAPED HERE (issue 520), or its dead worker
+      would sit in FWorker and block every later normal start. Its halt, if it
+      had one, is the reason the batch stopped. *)
+   if FBatchRunning and (FWorker <> nil) and FWorker.Finished then
+      begin
+      ended := Default(TExternalLoggerSnapshot);
+      FWorker.FillSnapshot(ended);
+      FBatchStopCode := '';
+      if ended.Halted then
+         begin
+         FBatchStopCode := ended.Code;
+         end;
+      FBatchRunning := False;
+      FreeAndNil(FWorker);
+      TLogLogger.GetLogger(FLoggerId).Info('[ExternalDelivery] One-off resync ended' +
+         ' (%s); the logger stays switched off.', [FBatchStopCode]);
       end;
    for i := 0 to High(events) do
       begin
@@ -691,6 +818,11 @@ begin
          FWorker.Wake;
          end;
       end;
+   if FBatchPending and (not FEnabled) and (FWorker = nil) and (FStalled = nil) and
+      (FFileName <> '') then
+      begin
+      StartPendingBatch;
+      end;
 end;
 
 procedure TDurableExternalLogger.WorkerStalled(aWatch: TLogConnectionWatch);
@@ -706,6 +838,14 @@ begin
       end;
    TLogLogger.GetLogger(FLoggerId).Error('[LogWatchdog] the delivery worker''s transaction will ' +
       'not end; stopping the worker. Pending deliveries remain in the log.');
+   if FBatchRunning then
+      begin
+      (* The batch ends here (issue 520): its worker leaves FWorker, so the
+         tick would never reap it and it would read "Resyncing" until the log
+         closed. *)
+      DropBatch;
+      FBatchStopCode := 'DELIVERY_STALLED';
+      end;
    RetireWorker;
    FGaveUp := True;
 end;
@@ -761,6 +901,9 @@ begin
       end;
    ReadDefinition(aDefinition);
    TakeCommonSettings(aDefinition);
+   (* A one-off batch holds the old key: it is cancelled, and what it did not
+      send stays queued (issue 520). *)
+   DropBatch;
    RetireWorker;
    (* WHAT A RESTART WOULD CLEAR: the pause, the notices and their latches. The
      gap marker of a paused logger stays in the log, and the new worker reports
@@ -771,6 +914,19 @@ begin
    FNoticeTick := 0;
    FNoticeHeld := 0;
    Result := True;
+end;
+
+function TDurableExternalLogger.KeptOldReason(
+   const aDefinition: TExternalLoggerDefinition): string;
+begin
+   if CredentialOf(aDefinition) = '' then
+      begin
+      Result := KEPT_KEY_EMPTY;
+      end
+   else
+      begin
+      Result := KEPT_NOT_REFRESHABLE;
+      end;
 end;
 
 procedure TDurableExternalLogger.QueueDeliveryNotice;
@@ -842,10 +998,20 @@ end;
 procedure TDurableExternalLogger.SetActive(aActive: boolean);
 begin
    FEnabled := aActive;
-   if not aActive then
+   (* A one-off batch ends whichever way the switch moves (issue 520): off
+      cancels it, and on must not leave its drain-only worker as the logger's
+      worker, which would stop at the end of the queue. What it did not send
+      stays queued. *)
+   if (not aActive) or FBatchRunning then
       begin
       RetireWorker;
       end;
+   DropBatch;
+end;
+
+function TDurableExternalLogger.ResyncsWhileOff: boolean;
+begin
+   Result := True;
 end;
 
 (* Main thread, so FPaused, FLocalNotice and the worker pointers cannot change
@@ -863,6 +1029,8 @@ begin
       aSnapshot.Halted := True;
       aSnapshot.Code := 'DELIVERY_STALLED';
       end;
+   aSnapshot.Resyncing := FBatchPending or FBatchRunning;
+   aSnapshot.ResyncStopCode := FBatchStopCode;
    if FPaused then
       begin
       aSnapshot.Halted := True;
@@ -925,6 +1093,10 @@ begin
    FGaveUp := False;
    Application.RemoveAsyncCalls(Self);
    FFileName := '';
+   (* CLOSING THE LOG ENDS A ONE-OFF BATCH and nothing resumes it at the next
+      start: what is left stays queued (issue 520). *)
+   DropBatch;
+   FBatchStopCode := '';
    FPaused := False;
    FReported := False;
    FLocalNotice := '';

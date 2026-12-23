@@ -1,40 +1,82 @@
 unit uExternalLoggers;
 {$I tr4w.inc}
 interface
-uses SysUtils, Generics.Collections, VC, uQsoDispatcher, uExternalLoggerService, uQsoMyFacts,
-   uExternalLoggerConfig, uLogDatabase, uLogRepository, uExternalLoggerActions;
+uses SysUtils, Generics.Collections, SyncObjs, VC, uQsoDispatcher, uExternalLoggerService,
+   uQsoMyFacts, uExternalLoggerConfig, uLogDatabase, uLogRepository, uExternalLoggerActions;
 type
-   (* THE SET OF SERVICES IS FIXED once started; THEIR SWITCHES ARE NOT (issue
-      233). Every saved definition gets a service at start-up (an inactive one
-      owns no worker), and Save then applies live, on the main thread: each
-      service's Enabled flag, the delivery order, and -- for a destination that
-      is unchanged and whose service can take them -- its other settings, the
-      key included (ApplyConfiguration, issue 393). No service object is added,
-      removed or replaced, so a queued message can never find a replacement
-      object under its destination id, and the QSO dispatcher thread -- which
-      reads FServices and FIds, and nothing else here -- sees a list that never
-      changes. A definition added since start, a changed destination, or new
-      settings a service cannot take (DXKeeper) wait for a restart.
+   (* BUILDS THE SERVICE FOR ONE DEFINITION (issue 511). The composite cannot
+      name the factory (the factory names the composite), so whoever creates the
+      composite hands it this; a test hands it a stub. It raises when the
+      definition cannot be served. Main thread. *)
+   TServiceBuilder = function(const aDefinition: TExternalLoggerDefinition): TExternalLoggerService;
 
-      MAIN-THREAD ONLY: FActive, FStale, FOrder, FCommandCount and every
-      method but SubmitMessage. SubmitMessage runs on the dispatcher thread
-      and works from the message's own targets. *)
+   (* ONE DESTINATION THE COMPOSITE KNOWS: its delivery id, its service and what
+      Save last decided about it. Main thread only, except that Service is read
+      through the published table (below), never through this object. *)
+   TLoggerEntry = class
+   public
+      DeliveryId, Stamp, KeptReason: string;
+      Service: TExternalLoggerService;
+      (* Active: switched on. Stale: holds old settings it could not take.
+         Retired: no saved definition names this destination any more (it was
+         changed or removed): switched off, and out of every fan-out, but KEPT
+         so its delivery in flight can settle and a message prepared for it
+         before Save still finds it. Matched is scratch for ApplyConfiguration. *)
+      Active, Stale, Retired, Matched: boolean;
+      destructor Destroy; override;
+   end;
+
+   (* THE ONLY THING THE DISPATCHER THREAD READS (issue 511): an immutable
+      id-to-service table. Never changed after it is published; replaced as a
+      whole. *)
+   TServiceTable = class
+   public
+      Ids: array of string;
+      Services: array of TExternalLoggerService;
+      function Find(const aId: string): TExternalLoggerService;
+   end;
+
+   (* THE SET OF SERVICES GROWS DURING A SESSION, AND THE DISPATCHER THREAD
+      STILL READS NO LOCK-FREE MUTABLE STATE (issue 511, which replaced the
+      "fixed set" of issue 233).
+
+      THE INVARIANT. Every service ever added stays alive, owned by FEntries,
+      until Destroy: Save RETIRES a service (switched off, no longer asked to
+      capture, resend or start; its delivery in flight settles on its own) and
+      never frees or replaces it. The dispatcher thread reaches a service only
+      through FTable, an immutable TServiceTable that lists EVERY entry, retired
+      ones included, and that the main thread REPLACES (never edits) under
+      FTableLock after each change. The dispatcher copies the reference under
+      the same lock, so it sees one whole table; a table it holds is never
+      freed (superseded tables are parked in FOldTables until Destroy), and the
+      services it names are never freed either. So a message prepared before
+      Save finds the destination it was prepared for, once, whatever Save did
+      since. The one exception, a service that would not stop in time at
+      LogClosed, is dropped from the NEXT table and deliberately leaked.
+
+      One service per delivery id, ever: a destination that comes back (A, B,
+      A) revives its entry, so two workers never serve one durable queue.
+
+      MAIN-THREAD ONLY: FEntries, FOrder, FFailures, FBuilder and every method
+      but SubmitMessage. SubmitMessage runs on the dispatcher thread and works
+      from the message's own targets and the published table. *)
    TExternalLoggers = class(TExternalLoggerService)
    private
-      FServices: TObjectList<TExternalLoggerService>;
-      FIds: array of string;
-      FActive: array of boolean;
-      (* The SettingsStamp each service was started with, and whether the
-         last applied configuration differs from it. *)
-      FStamps: array of string;
-      FStale: array of boolean;
-      (* Delivery order, as delivery ids; PrepareMessage walks this. Keyed by
-         id, not by index, because LogClosed can extract a stuck service. *)
-      FOrder: array of string;
-      FCommandCount: integer;
-      function IndexOfId(const aId: string): integer;
-      procedure RemoveEntry(aIndex: integer);
-      procedure RecountCommands;
+      FEntries: TObjectList<TLoggerEntry>;
+      (* Delivery order: PrepareMessage walks this. Entries, not ids, so
+         LogClosed can drop a stuck one. *)
+      FOrder: TList<TLoggerEntry>;
+      FTable: TServiceTable;
+      FTableLock: TCriticalSection;
+      FOldTables: TObjectList<TServiceTable>;
+      (* Delivery id -> why no service could be built for it (issue 511). *)
+      FFailures: TDictionary<string, string>;
+      FBuilder: TServiceBuilder;
+      function EntryFor(const aId: string): TLoggerEntry;
+      function CurrentTable: TServiceTable;
+      procedure PublishTable;
+      function BuildEntry(const aDefinition: TExternalLoggerDefinition): TLoggerEntry;
+      procedure Retire(aEntry: TLoggerEntry);
    public
       constructor Create;
       destructor Destroy; override;
@@ -52,9 +94,10 @@ type
       procedure SubmitOp(const aOp: TQsoExternalOp;
          const aCommand1, aCommand2, aDescription: string); override;
       function LookupCallsign(ce: ContestExchange): integer; override;
-      (* Issue 226. Keyed by the DELIVERY id the service was Added under. The
-         list changes only in Add (start-up) and LogClosed, both main thread,
-         and so does this. *)
+      (* Issue 226. Keyed by the DELIVERY id the service was Added under. A
+         retired destination answers False: nothing saved names it. A
+         destination whose service could not be built answers True with
+         NotStartedReason set. *)
       function StateSnapshot(const aDeliveryId: string;
          out aSnapshot: TExternalLoggerSnapshot): boolean; override;
       function ConfiguredCount: integer; override;
@@ -62,232 +105,311 @@ type
          aRowId: Int64; aNew: boolean); override;
       procedure AfterLogCommit(aDatabase: TLogDatabase); override;
       (* Issue 356: hands the resend to the ONE service aDeliveryId names; an
-         id this composite does not run is refused (RESEND_NOT_RUNNING). *)
+         id this composite does not run (or has retired) is refused
+         (RESEND_NOT_RUNNING). *)
       function ResendQsos(aDatabase: TLogDatabase; aRepository: TLogRepository;
          const aDeliveryId: string; aMode: TResendMode; const aTally: TResendTally;
          out aRefusal: string): boolean; override;
       procedure LogClosed; override;
+      (* How a definition becomes a service (issue 511). Without one, Save can
+         not start a service and says so ("Not sending"). *)
+      property Builder: TServiceBuilder read FBuilder write FBuilder;
    end;
 implementation
-uses Log4D;
-constructor TExternalLoggers.Create;
+uses Log4D, uAppStrings;
+
+destructor TLoggerEntry.Destroy;
 begin
-   inherited Create;
-   FServices := TObjectList<TExternalLoggerService>.Create(True);
-end;
-destructor TExternalLoggers.Destroy;
-begin
-   if FServices <> nil then
-      begin
-      LogClosed;
-      end;
-   FServices.Free;
+   Service.Free;
    inherited Destroy;
 end;
-function TExternalLoggers.IndexOfId(const aId: string): integer;
+
+function TServiceTable.Find(const aId: string): TExternalLoggerService;
 var
    i: integer;
 begin
-   Result := -1;
-   for i := 0 to High(FIds) do
+   Result := nil;
+   for i := 0 to High(Ids) do
       begin
-      if FIds[i] = aId then
+      if Ids[i] = aId then
          begin
-         Result := i;
+         Result := Services[i];
          Exit;
          end;
       end;
 end;
-procedure TExternalLoggers.RecountCommands;
+
+constructor TExternalLoggers.Create;
+begin
+   inherited Create;
+   FEntries := TObjectList<TLoggerEntry>.Create(True);
+   FOrder := TList<TLoggerEntry>.Create;
+   FTableLock := TCriticalSection.Create;
+   FOldTables := TObjectList<TServiceTable>.Create(True);
+   FFailures := TDictionary<string, string>.Create;
+   FTable := TServiceTable.Create;
+end;
+
+destructor TExternalLoggers.Destroy;
+begin
+   if FEntries <> nil then
+      begin
+      LogClosed;
+      end;
+   (* The dispatcher is shut down before this runs (ExitProgram), so nothing
+      reads FTable any more; the services are freed with their entries. *)
+   FEntries.Free;
+   FOrder.Free;
+   FOldTables.Free;
+   FTable.Free;
+   FTableLock.Free;
+   FFailures.Free;
+   inherited Destroy;
+end;
+
+function TExternalLoggers.EntryFor(const aId: string): TLoggerEntry;
 var
+   entry: TLoggerEntry;
+begin
+   Result := nil;
+   for entry in FEntries do
+      begin
+      if entry.DeliveryId = aId then
+         begin
+         Result := entry;
+         Exit;
+         end;
+      end;
+end;
+
+function TExternalLoggers.CurrentTable: TServiceTable;
+begin
+   FTableLock.Enter;
+   try
+      Result := FTable;
+   finally
+      FTableLock.Leave;
+   end;
+end;
+
+(* Builds a new table from FEntries and swaps it in. The old table is parked,
+   not freed: the dispatcher thread may be reading it. *)
+procedure TExternalLoggers.PublishTable;
+var
+   table: TServiceTable;
    i: integer;
 begin
-   FCommandCount := 0;
-   for i := 0 to FServices.Count - 1 do
+   table := TServiceTable.Create;
+   SetLength(table.Ids, FEntries.Count);
+   SetLength(table.Services, FEntries.Count);
+   for i := 0 to FEntries.Count - 1 do
       begin
-      if FActive[i] and FServices[i].QueuesCommands then
-         begin
-         Inc(FCommandCount);
-         end;
+      table.Ids[i] := FEntries[i].DeliveryId;
+      table.Services[i] := FEntries[i].Service;
       end;
+   FTableLock.Enter;
+   try
+      FOldTables.Add(FTable);
+      FTable := table;
+   finally
+      FTableLock.Leave;
+   end;
 end;
+
 procedure TExternalLoggers.Add(const aId: string; aService: TExternalLoggerService;
    aActive: boolean = True; const aStamp: string = '');
-begin
-   SetLength(FIds, Length(FIds) + 1);
-   SetLength(FActive, Length(FIds));
-   SetLength(FStamps, Length(FIds));
-   SetLength(FStale, Length(FIds));
-   SetLength(FOrder, Length(FIds));
-   FIds[High(FIds)] := aId;
-   FActive[High(FActive)] := aActive;
-   FStamps[High(FStamps)] := aStamp;
-   FStale[High(FStale)] := False;
-   FOrder[High(FOrder)] := aId;
-   aService.SetActive(aActive);
-   if aActive and aService.QueuesCommands then
-      begin
-      Inc(FCommandCount);
-      end;
-   FServices.Add(aService);
-end;
-(* Removes the bookkeeping of entry aIndex (not the service: the caller has
-   already extracted or freed it). *)
-procedure TExternalLoggers.RemoveEntry(aIndex: integer);
 var
-   j, k: integer;
-   id: string;
+   entry: TLoggerEntry;
 begin
-   id := FIds[aIndex];
-   for j := aIndex to High(FIds) - 1 do
+   if EntryFor(aId) <> nil then
       begin
-      FIds[j] := FIds[j + 1];
-      FActive[j] := FActive[j + 1];
-      FStamps[j] := FStamps[j + 1];
-      FStale[j] := FStale[j + 1];
+      raise EArgumentException.Create(UTF8Encode('Destination already running: ' + aId));
       end;
-   SetLength(FIds, Length(FIds) - 1);
-   SetLength(FActive, Length(FIds));
-   SetLength(FStamps, Length(FIds));
-   SetLength(FStale, Length(FIds));
-   for k := 0 to High(FOrder) do
-      begin
-      if FOrder[k] = id then
-         begin
-         for j := k to High(FOrder) - 1 do
-            begin
-            FOrder[j] := FOrder[j + 1];
-            end;
-         SetLength(FOrder, Length(FOrder) - 1);
-         Break;
-         end;
-      end;
+   entry := TLoggerEntry.Create;
+   entry.DeliveryId := aId;
+   entry.Stamp := aStamp;
+   entry.Service := aService;
+   entry.Active := aActive;
+   aService.SetActive(aActive);
+   FEntries.Add(entry);
+   FOrder.Add(entry);
+   PublishTable;
 end;
-(* THE ONE RULE (issue 233), applied to every running service in turn:
 
-   - the saved definition for it is found by its delivery id; failing that, by
-     the definition's own id (the destination changed, so it is the same
-     definition under a new delivery id); failing that it was REMOVED;
-   - REMOVED switches it off; a definition whose settings differ from what the
-     service was started with is STALE, unless it names the same destination
-     and the service takes the new settings in place (RefreshSettings, issue
-     393);
-   - the wanted flag is the saved one, EXCEPT that a stale service is never
-     switched ON (it would send to the old settings the operator just edited):
-     off always applies, on waits for the restart;
-   - the delivery order is the saved active list, then whatever else is still
-     on, in its previous relative order.
+(* A new destination for a saved definition: the service is built, added
+   switched off, and ApplyConfiguration then switches it on if it is wanted.
+   A definition that cannot be built is remembered with the reason, so the
+   status says "Not sending: ..." instead of showing nothing. *)
+function TExternalLoggers.BuildEntry(
+   const aDefinition: TExternalLoggerDefinition): TLoggerEntry;
+var
+   service: TExternalLoggerService;
+   reason: string;
+begin
+   Result := nil;
+   service := nil;
+   reason := '';
+   if not Assigned(FBuilder) then
+      begin
+      reason := UnicodeFormat(SLoggerNotStarted, ['no builder']);
+      end
+   else
+      begin
+      try
+         service := FBuilder(aDefinition);
+      except
+         on E: EArgumentException do
+            begin
+            (* A definition the provider refuses: its message is our own text
+               (the missing field, the port range), never a secret. *)
+            reason := UnicodeFormat(SLoggerNotStarted, [string(E.Message)]);
+            end;
+         on E: Exception do
+            begin
+            reason := UnicodeFormat(SLoggerNotStarted, [E.ClassName]);
+            end;
+      end;
+      end;
+   if service = nil then
+      begin
+      if reason = '' then
+         begin
+         reason := UnicodeFormat(SLoggerNotStarted, ['no service']);
+         end;
+      FFailures.AddOrSetValue(aDefinition.DeliveryId, reason);
+      TLogLogger.GetLogger('ExternalLoggers').Error(
+         'Destination %s (%s) could not be started: %s',
+         [aDefinition.DeliveryId, aDefinition.Name, reason]);
+      Exit;
+      end;
+   Add(aDefinition.DeliveryId, service, False, aDefinition.SettingsStamp);
+   Result := EntryFor(aDefinition.DeliveryId);
+   TLogLogger.GetLogger('ExternalLoggers').Info(
+      'Destination %s (%s) started', [aDefinition.DeliveryId, aDefinition.Name]);
+end;
 
-   Returns how many definitions still need a restart: stale ones that are
-   switched on, plus switched-on definitions that no running service matches.
-   No service is added, removed or replaced, and a destination never moves, so
-   queued work is neither dropped nor redirected; a durable one drains or keeps
-   it as the lifecycle already says. *)
+(* The destination no saved definition names: switched off, and out of every
+   fan-out from now on. The service is kept (see the invariant). What a restart
+   would do is the same: no service would exist for it, so no edit or delete of
+   a contact bound to it would be captured, and its queue stays parked under
+   its own id. *)
+procedure TExternalLoggers.Retire(aEntry: TLoggerEntry);
+begin
+   aEntry.Retired := True;
+   aEntry.Stale := False;
+   aEntry.KeptReason := '';
+   if aEntry.Active then
+      begin
+      aEntry.Active := False;
+      aEntry.Service.SetActive(False);
+      end;
+   FOrder.Remove(aEntry);
+   TLogLogger.GetLogger('ExternalLoggers').Info(
+      'Destination %s retired: no saved definition names it', [aEntry.DeliveryId]);
+end;
+
+(* THE ONE RULE (issues 233, 393 and 511), applied to the saved definitions:
+
+   - a definition whose delivery id has no service gets one (a new definition,
+     or a changed destination: the delivery id is the destination). A build
+     that fails is remembered and the definition is not served;
+   - an entry no definition names is RETIRED (removed, or its destination
+     changed): switched off, kept, never given another contact, edit, delete or
+     resend. Its queue stays parked under its old id and is never sent
+     anywhere else; the delivery in flight settles with the old destination;
+   - an entry a definition names again is revived (A, B, A);
+   - an entry whose settings differ from the definition's takes them in place
+     when its service can (RefreshSettings); one that cannot keeps what it has
+     and is never switched ON (it would send with the old settings): off
+     always applies, on waits;
+   - the wanted flag is the saved one; the delivery order is the saved active
+     list.
+
+   Returns how many switched-on definitions are NOT being served as saved: ones
+   that could not be started, and ones that kept old settings. Nothing is
+   joined and nothing is waited for here. *)
 function TExternalLoggers.ApplyConfiguration(const aConfig: TExternalLoggerConfig): integer;
 var
-   i, k, index: integer;
-   definition, candidate: TExternalLoggerDefinition;
-   exact, want: boolean;
+   definition: TExternalLoggerDefinition;
+   entry: TLoggerEntry;
+   wanted, want: boolean;
    id: AnsiString;
-   newOrder: array of string;
-   function InOrder(const aEntryId: string): boolean;
-   var
-      n: integer;
-   begin
-      Result := False;
-      for n := 0 to High(newOrder) do
-         begin
-         if newOrder[n] = aEntryId then
-            begin
-            Result := True;
-            Exit;
-            end;
-         end;
-   end;
-   function EntryFor(const aDefinition: TExternalLoggerDefinition): integer;
-   var
-      n: integer;
-   begin
-      Result := -1;
-      for n := 0 to High(FIds) do
-         begin
-         if (FIds[n] = aDefinition.DeliveryId) or
-            (Pos('/' + aDefinition.Id + '/', FIds[n]) > 0) then
-            begin
-            Result := n;
-            Exit;
-            end;
-         end;
-   end;
 begin
    Result := 0;
-   for i := 0 to FServices.Count - 1 do
+   for entry in FEntries do
       begin
-      definition := nil;
-      exact := False;
-      for k := 0 to aConfig.Definitions.Count - 1 do
+      entry.Matched := False;
+      end;
+   FFailures.Clear;
+   for definition in aConfig.Definitions do
+      begin
+      wanted := aConfig.ActivePosition(definition.Id) > 0;
+      entry := EntryFor(definition.DeliveryId);
+      if entry = nil then
          begin
-         candidate := aConfig.Definitions[k];
-         if candidate.DeliveryId = FIds[i] then
+         entry := BuildEntry(definition);
+         if entry = nil then
             begin
-            definition := candidate;
-            exact := True;
-            Break;
-            end;
-         if (definition = nil) and (Pos('/' + candidate.Id + '/', FIds[i]) > 0) then
-            begin
-            definition := candidate;
-            end;
-         end;
-      if definition = nil then
-         begin
-         FStale[i] := False;
-         want := False;
-         end
-      else
-         begin
-         FStale[i] := (not exact) or (definition.SettingsStamp <> FStamps[i]);
-         (* SAME DESTINATION, OTHER SETTINGS (issue 393): the service takes
-            them in place if it can, and is then no longer stale. A changed
-            destination (not exact) is never offered. *)
-         if FStale[i] and exact and FServices[i].RefreshSettings(definition) then
-            begin
-            FStamps[i] := definition.SettingsStamp;
-            FStale[i] := False;
-            TLogLogger.GetLogger('ExternalLoggers').Info(
-               'Destination %s took its changed settings without a restart', [FIds[i]]);
-            end;
-         want := aConfig.ActivePosition(definition.Id) > 0;
-         if FStale[i] then
-            begin
-            if want then
+            if wanted then
                begin
                Inc(Result);
                end;
-            want := want and FActive[i];
+            Continue;
+            end;
+         end
+      else if entry.Retired then
+         begin
+         entry.Retired := False;
+         TLogLogger.GetLogger('ExternalLoggers').Info(
+            'Destination %s is named again: its service takes it back', [entry.DeliveryId]);
+         end;
+      entry.Matched := True;
+      entry.KeptReason := '';
+      entry.Stale := entry.Stamp <> definition.SettingsStamp;
+      (* SAME DESTINATION, OTHER SETTINGS (issue 393): the service takes them
+         in place if it can, and is then no longer stale. *)
+      if entry.Stale then
+         begin
+         if entry.Service.RefreshSettings(definition) then
+            begin
+            entry.Stamp := definition.SettingsStamp;
+            entry.Stale := False;
+            TLogLogger.GetLogger('ExternalLoggers').Info(
+               'Destination %s took its changed settings without a restart', [entry.DeliveryId]);
+            end
+         else
+            begin
+            entry.KeptReason := entry.Service.KeptOldReason(definition);
+            TLogLogger.GetLogger('ExternalLoggers').Warn(
+               'Destination %s keeps its old settings (%s)', [entry.DeliveryId, entry.KeptReason]);
             end;
          end;
-      if want <> FActive[i] then
+      want := wanted;
+      if entry.Stale then
          begin
-         FActive[i] := want;
-         FServices[i].SetActive(want);
+         if wanted then
+            begin
+            Inc(Result);
+            end;
+         want := wanted and entry.Active;
+         end;
+      if want <> entry.Active then
+         begin
+         entry.Active := want;
+         entry.Service.SetActive(want);
          TLogLogger.GetLogger('ExternalLoggers').Info(
             'Destination %s switched %s without a restart',
-            [FIds[i], BoolToStr(want, 'on', 'off')]);
+            [entry.DeliveryId, BoolToStr(want, 'on', 'off')]);
          end;
       end;
-   (* Definitions switched on that no running service knows: start-up built
-      none for them. *)
-   for id in aConfig.ActiveIds do
+   for entry in FEntries do
       begin
-      definition := aConfig.Find(string(id));
-      if (definition <> nil) and (EntryFor(definition) < 0) then
+      if (not entry.Matched) and (not entry.Retired) then
          begin
-         Inc(Result);
+         Retire(entry);
          end;
       end;
-   RecountCommands;
-   newOrder := nil;
+   FOrder.Clear;
    for id in aConfig.ActiveIds do
       begin
       definition := aConfig.Find(string(id));
@@ -295,43 +417,42 @@ begin
          begin
          Continue;
          end;
-      index := EntryFor(definition);
-      if (index >= 0) and not InOrder(FIds[index]) then
+      entry := EntryFor(definition.DeliveryId);
+      if (entry <> nil) and (not entry.Retired) and (FOrder.IndexOf(entry) < 0) then
          begin
-         SetLength(newOrder, Length(newOrder) + 1);
-         newOrder[High(newOrder)] := FIds[index];
+         FOrder.Add(entry);
          end;
       end;
-   for k := 0 to High(FOrder) do
-      begin
-      if not InOrder(FOrder[k]) then
-         begin
-         SetLength(newOrder, Length(newOrder) + 1);
-         newOrder[High(newOrder)] := FOrder[k];
-         end;
-      end;
-   FOrder := newOrder;
 end;
+
 procedure TExternalLoggers.PrepareMessage(const aMessage: TQsoMessage;
    const ce: ContestExchange; const aFacts: TQsoMyFacts;
    const aRecordedSent: AnsiString);
 var
-   k, i, target: integer;
+   entry: TLoggerEntry;
+   count, target: integer;
 begin
-   SetLength(aMessage.ExtDeliveries, FCommandCount);
-   if FCommandCount = 0 then
+   count := 0;
+   for entry in FOrder do
+      begin
+      if entry.Active and (not entry.Retired) and entry.Service.QueuesCommands then
+         begin
+         Inc(count);
+         end;
+      end;
+   SetLength(aMessage.ExtDeliveries, count);
+   if count = 0 then
       begin
       Exit;
       end;
    target := 0;
-   for k := 0 to High(FOrder) do
+   for entry in FOrder do
       begin
-      i := IndexOfId(FOrder[k]);
-      if (i < 0) or not FActive[i] or not FServices[i].QueuesCommands then
+      if (not entry.Active) or entry.Retired or (not entry.Service.QueuesCommands) then
          begin
          Continue;
          end;
-      aMessage.ExtDeliveries[target].TargetId := FIds[i];
+      aMessage.ExtDeliveries[target].TargetId := entry.DeliveryId;
       (* A delete or a lookup leaves no delivery record: only a QSO that is new
          or was edited names its row. *)
       if aMessage.Kind in [qmNew, qmEdited] then
@@ -340,51 +461,61 @@ begin
          aMessage.ExtDeliveries[target].SessionSeq := ce.ceQSOID2;
          end;
       try
-         aMessage.ExtDeliveries[target].Op := FServices[i].PrepareOp(aMessage.Kind, ce,
+         aMessage.ExtDeliveries[target].Op := entry.Service.PrepareOp(aMessage.Kind, ce,
             aFacts, aRecordedSent, aMessage.ExtDeliveries[target].Command1, aMessage.ExtDeliveries[target].Command2);
       except
          on E: Exception do
             begin
             aMessage.ExtDeliveries[target].Op := xoNone;
             TLogLogger.GetLogger('ExternalLoggers').Error(
-               'Destination %s could not prepare its contact (%s)', [FIds[i], E.ClassName]);
+               'Destination %s could not prepare its contact (%s)', [entry.DeliveryId, E.ClassName]);
             end;
       end;
       Inc(target);
       end;
 end;
+
+(* DISPATCHER THREAD. Reads the published table and the message, nothing else
+   of this object. A retired destination is still in the table, so a message
+   prepared for it before Save is delivered to it once. *)
 procedure TExternalLoggers.SubmitMessage(const aMessage: TQsoMessage);
 var
-   i, j: integer;
+   i: integer;
+   table: TServiceTable;
+   service: TExternalLoggerService;
 begin
+   table := CurrentTable;
    for i := 0 to High(aMessage.ExtDeliveries) do
       begin
       if aMessage.ExtDeliveries[i].Op = xoNone then
          begin
          Continue;
          end;
-      for j := 0 to FServices.Count - 1 do
+      service := table.Find(aMessage.ExtDeliveries[i].TargetId);
+      if service = nil then
          begin
-         if FIds[j] = aMessage.ExtDeliveries[i].TargetId then
-            begin
-            try
-               FServices[j].SubmitOpFor(aMessage.ExtDeliveries[i].TargetId,
-                  aMessage.ExtDeliveries[i].SessionId, aMessage.ExtDeliveries[i].SessionSeq,
-                  aMessage.ExtDeliveries[i].Op,
-                  aMessage.ExtDeliveries[i].Command1, aMessage.ExtDeliveries[i].Command2,
-                  aMessage.Description);
-            except
-               on E: Exception do
-                  begin
-                  TLogLogger.GetLogger('ExternalLoggers').Error(
-                     'Destination %s could not enqueue (%s)', [FIds[j], E.ClassName]);
-                  end;
-            end;
-            Break;
-            end;
+         TLogLogger.GetLogger('ExternalLoggers').Error(
+            'Destination %s is no longer running; its contact was not handed over',
+            [aMessage.ExtDeliveries[i].TargetId]);
+         Continue;
          end;
+      try
+         service.SubmitOpFor(aMessage.ExtDeliveries[i].TargetId,
+            aMessage.ExtDeliveries[i].SessionId, aMessage.ExtDeliveries[i].SessionSeq,
+            aMessage.ExtDeliveries[i].Op,
+            aMessage.ExtDeliveries[i].Command1, aMessage.ExtDeliveries[i].Command2,
+            aMessage.Description);
+      except
+         on E: Exception do
+            begin
+            TLogLogger.GetLogger('ExternalLoggers').Error(
+               'Destination %s could not enqueue (%s)',
+               [aMessage.ExtDeliveries[i].TargetId, E.ClassName]);
+            end;
+      end;
       end;
 end;
+
 function TExternalLoggers.PrepareOp(const aKind: TQsoMessageKind;
    const ce: ContestExchange; const aFacts: TQsoMyFacts;
    const aRecordedSent: AnsiString; out aCommand1, aCommand2: string): TQsoExternalOp;
@@ -393,118 +524,152 @@ begin
    aCommand2 := '';
    Result := xoNone;
 end;
+
 procedure TExternalLoggers.SubmitOp(const aOp: TQsoExternalOp;
    const aCommand1, aCommand2, aDescription: string);
 begin
    raise EInvalidOp.Create('Use destination-addressed external logger messages');
 end;
+
 function TExternalLoggers.LookupCallsign(ce: ContestExchange): integer;
 begin
    Result := -1;
 end;
+
 function TExternalLoggers.StateSnapshot(const aDeliveryId: string;
    out aSnapshot: TExternalLoggerSnapshot): boolean;
 var
-   i: integer;
+   entry: TLoggerEntry;
+   reason: string;
 begin
    aSnapshot := Default(TExternalLoggerSnapshot);
    Result := False;
-   for i := 0 to FServices.Count - 1 do
+   entry := EntryFor(aDeliveryId);
+   if (entry <> nil) and (not entry.Retired) then
       begin
-      if FIds[i] = aDeliveryId then
-         begin
-         aSnapshot.Active := FActive[i];
-         aSnapshot.Stale := FStale[i];
-         FServices[i].FillSnapshot(aSnapshot);
-         Result := True;
-         Exit;
-         end;
+      aSnapshot.Active := entry.Active;
+      aSnapshot.Stale := entry.Stale;
+      aSnapshot.KeptReason := entry.KeptReason;
+      entry.Service.FillSnapshot(aSnapshot);
+      Result := True;
+      end
+   else if (entry = nil) and FFailures.TryGetValue(aDeliveryId, reason) then
+      begin
+      aSnapshot.NotStartedReason := reason;
+      Result := True;
       end;
 end;
 
 function TExternalLoggers.ConfiguredCount: integer;
+var
+   entry: TLoggerEntry;
 begin
-   Result := FServices.Count;
+   Result := FFailures.Count;
+   for entry in FEntries do
+      begin
+      if not entry.Retired then
+         begin
+         Inc(Result);
+         end;
+      end;
 end;
 
 procedure TExternalLoggers.CaptureSavedQso(aDatabase: TLogDatabase;
    aRepository: TLogRepository; aRowId: Int64; aNew: boolean);
 var
-   service: TExternalLoggerService;
+   entry: TLoggerEntry;
 begin
-   for service in FServices do
+   (* A retired destination captures nothing: after a restart no service would
+      exist for it, so an edit or delete of a contact bound to it is not
+      queued anywhere (the new destination has no row for that contact). *)
+   for entry in FEntries do
       begin
-      service.CaptureSavedQso(aDatabase, aRepository, aRowId, aNew);
+      if not entry.Retired then
+         begin
+         entry.Service.CaptureSavedQso(aDatabase, aRepository, aRowId, aNew);
+         end;
       end;
 end;
+
 procedure TExternalLoggers.AfterLogCommit(aDatabase: TLogDatabase);
 var
-   i: integer;
+   entry: TLoggerEntry;
 begin
-   for i := 0 to FServices.Count - 1 do
+   for entry in FEntries do
       begin
+      if entry.Retired then
+         begin
+         Continue;
+         end;
       try
-         FServices[i].AfterLogCommit(aDatabase);
+         entry.Service.AfterLogCommit(aDatabase);
       except
          on E: Exception do
             begin
             TLogLogger.GetLogger('ExternalLoggers').Error(
-               'Destination %s could not start delivery (%s)', [FIds[i], E.ClassName]);
+               'Destination %s could not start delivery (%s)', [entry.DeliveryId, E.ClassName]);
             end;
       end;
       end;
 end;
+
 function TExternalLoggers.ResendQsos(aDatabase: TLogDatabase;
    aRepository: TLogRepository; const aDeliveryId: string; aMode: TResendMode;
    const aTally: TResendTally; out aRefusal: string): boolean;
 var
-   at: integer;
+   entry: TLoggerEntry;
 begin
-   at := IndexOfId(aDeliveryId);
-   if at < 0 then
+   entry := EntryFor(aDeliveryId);
+   if (entry = nil) or entry.Retired then
       begin
       aRefusal := 'RESEND_NOT_RUNNING';
       Result := False;
       Exit;
       end;
-   Result := FServices[at].ResendQsos(aDatabase, aRepository, aDeliveryId, aMode,
+   Result := entry.Service.ResendQsos(aDatabase, aRepository, aDeliveryId, aMode,
       aTally, aRefusal);
 end;
+
 procedure TExternalLoggers.LogClosed;
 var
-   service: TExternalLoggerService;
+   entry: TLoggerEntry;
    deadline: QWord;
    i: integer;
+   dropped: boolean;
 begin
-   for service in FServices do
+   for entry in FEntries do
       begin
-      service.RequestStop;
+      entry.Service.RequestStop;
       end;
    deadline := GetTickCount64 + 1000;
-   for i := FServices.Count - 1 downto 0 do
+   dropped := False;
+   for i := FEntries.Count - 1 downto 0 do
       begin
-      service := FServices[i];
-      while not service.StopFinished and (GetTickCount64 < deadline) do
+      entry := FEntries[i];
+      while (not entry.Service.StopFinished) and (GetTickCount64 < deadline) do
          begin
          Sleep(10);
          end;
-      if service.StopFinished then
+      if entry.Service.StopFinished then
          begin
-         service.LogClosed;
+         entry.Service.LogClosed;
          end
       else
          begin
-         service.DetachOwner;
-         if FActive[i] and service.QueuesCommands then
-            begin
-            Dec(FCommandCount);
-            end;
-         FServices.Extract(service);
+         entry.Service.DetachOwner;
          TLogLogger.GetLogger('ExternalLoggers').Error(
             'Destination %s did not stop within the shared deadline; retained until process exit',
-            [FIds[i]]);
-         RemoveEntry(i);
+            [entry.DeliveryId]);
+         FOrder.Remove(entry);
+         (* Retained, never freed: the worker may still be running. *)
+         entry.Service := nil;
+         FEntries.Delete(i);
+         dropped := True;
          end;
+      end;
+   if dropped then
+      begin
+      PublishTable;
       end;
 end;
 end.

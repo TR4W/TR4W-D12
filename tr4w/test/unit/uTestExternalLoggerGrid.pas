@@ -649,7 +649,7 @@ begin
    BeginTest('State: every input combination derives the state the operator should read');
    (*                what                         expected          enab  known active busy  halted result outcome      code                 queue pend fail *)
    CheckDerive('off, not running',               elsDisabled,      False, False, False, False, False, False, doConfirmed, '',                    0, 0, 0);
-   CheckDerive('on, not running (restart)',      elsRestartNeeded, True,  False, False, False, False, False, doConfirmed, '',                    0, 0, 0);
+   CheckDerive('on, not running yet (Save builds it)', elsApplyOnSave, True,  False, False, False, False, False, doConfirmed, '',                    0, 0, 0);
    CheckDerive('switched off here, running on',  elsApplyOnSave   , False, True,  True,  False, False, False, doConfirmed, '',                    0, 0, 0);
    CheckDerive('switched on here, running off',  elsApplyOnSave   , True,  True,  False, False, False, False, doConfirmed, '',                    0, 0, 0);
    CheckDerive('off and running off',            elsDisabled,      False, True,  False, False, False, False, doConfirmed, '',                    0, 0, 0);
@@ -667,21 +667,31 @@ begin
    CheckDerive('the worker died',                elsFailed,        True,  True,  True,  False, True,  False, doConfirmed, 'DELIVERY_STOPPED',    0, 0, 0);
    CheckDerive('halted beats a request in flight', elsPaused,      True,  True,  True,  True,  True,  False, doConfirmed, 'AUTHENTICATION_REQUIRED', 0, 0, 0);
    CheckDerive('off beats a stale halt',         elsDisabled,      False, True,  False, False, True,  True,  doRetry,     'WRL_AUTH_POLICY',     0, 1, 0);
-   (* Issue 233: a service started with other connection settings than the
-      saved ones needs a restart whenever it is on; off applies live. *)
+   (* Issues 233 and 511: a service holding old settings it could not take
+      (a key it could not read) reads as such whenever it is on; off applies
+      live. *)
    snapshot := Default(TExternalLoggerSnapshot);
    snapshot.Active := True;
    snapshot.Stale := True;
-   CheckEquals(Ord(elsRestartNeeded),
+   CheckEquals(Ord(elsOldSettings),
       Ord(DeriveExternalLoggerState(True, True, snapshot, Default(TDeliveryCounts))),
-      'stale and on: restart');
+      'stale and on: old settings kept');
    snapshot.Active := False;
-   CheckEquals(Ord(elsRestartNeeded),
+   CheckEquals(Ord(elsOldSettings),
       Ord(DeriveExternalLoggerState(True, True, snapshot, Default(TDeliveryCounts))),
-      'stale, wanted on, held off: restart');
+      'stale, wanted on, held off: old settings kept');
    CheckEquals(Ord(elsDisabled),
       Ord(DeriveExternalLoggerState(False, True, snapshot, Default(TDeliveryCounts))),
-      'stale but off on both sides: nothing to restart for');
+      'stale but off on both sides: nothing kept');
+   (* Issue 511: a definition whose service could not be built. *)
+   snapshot := Default(TExternalLoggerSnapshot);
+   snapshot.NotStartedReason := 'it could not be started (fixture)';
+   CheckEquals(Ord(elsNotSending),
+      Ord(DeriveExternalLoggerState(True, True, snapshot, Default(TDeliveryCounts))),
+      'on and not started: not sending');
+   CheckEquals(Ord(elsDisabled),
+      Ord(DeriveExternalLoggerState(False, True, snapshot, Default(TDeliveryCounts))),
+      'off and not started: simply off');
 end;
 
 procedure TExternalLoggerGridTests.Test_Grid_BuildsTheColumns;
@@ -880,8 +890,8 @@ begin
       (* Switching c on here: the running service never heard of it. *)
       grid.Row := 3;
       view.ToggleSendSelected;
-      CheckEquals('Restart TR4W to apply', string(grid.Cells[LOGGER_COL_STATE, 3]));
-      CheckEquals(IntToStr(Ord(elsRestartNeeded)), string(grid.Cells[LOGGER_COL_STATEKIND, 3]));
+      CheckEquals('Applies on Save', string(grid.Cells[LOGGER_COL_STATE, 3]));
+      CheckEquals(IntToStr(Ord(elsApplyOnSave)), string(grid.Cells[LOGGER_COL_STATEKIND, 3]));
       (* Switching a off here: the service is still running it, and Save
          switches it off live (issue 233). *)
       grid.Row := 1;
@@ -891,8 +901,8 @@ begin
       CheckEquals(IntToStr(Ord(elsApplyOnSave)), string(grid.Cells[LOGGER_COL_STATEKIND, grid.Row]));
       view.OnQueryState := nil;
       view.RefreshStates;
-      CheckEquals('Restart TR4W to apply', string(grid.Cells[LOGGER_COL_STATE, 1]),
-         'with no source every enabled row is "not running"');
+      CheckEquals('Applies on Save', string(grid.Cells[LOGGER_COL_STATE, 1]),
+         'with no source every enabled row waits for Save to build it');
    finally
       states.Free;
       config.Free;

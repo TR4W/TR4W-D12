@@ -14,11 +14,11 @@ unit uExternalLoggerGrid;
    with the box. The LCL draws the box from the cell's text ('1'/'0'); the
    click is ours, because the LCL's own toggle needs goEditing and writes the
    cell before the model has had its say. A change reaches the Preferences
-   working copy only; Save writes it and APPLIES IT LIVE (issue 233: the
-   composite's set of services is fixed, its switches and order are not), so
-   the State column says "Applies on Save" until then. "Restart TR4W to apply"
-   is kept for what only a restart changes: a logger added since start, a
-   changed destination, or settings a running service cannot take (issue 393).
+   working copy only; Save writes it and APPLIES IT LIVE (issues 233 and 511: a
+   new definition or a changed destination gets a new service, the old one is
+   retired), so the State column says "Applies on Save" until then. What Save
+   cannot apply says so: "Not sending: ..." for a service that could not be
+   started, "Still using the old key" for a saved key that could not be read.
 
    THE STATE COLUMN is read-only text, derived by DeriveExternalLoggerState
    from a snapshot of the running service (OnQueryState, set by the owner) and
@@ -147,7 +147,8 @@ function ExternalLoggerStateColour(aState: TExternalLoggerState): TColor;
    implementation behind the Preferences grid and the standalone External
    loggers window. The service is the composite started at launch, so it knows
    nothing of an unsaved edit: a destination it does not run is reported as
-   unknown, which reads "restart to apply". The counts are a status read, never
+   unknown, which reads "Applies on Save". With no composite at all (start-up
+   could not read the settings) every destination reads "Not sending". The counts are a status read, never
    a reason to fail: with no log open, or on any error, they are zero. Main
    thread. *)
 function QueryExternalLoggerState(const aDeliveryId: string;
@@ -176,7 +177,7 @@ begin
          begin
          Result := clGrayText;
          end;
-      elsRestartNeeded:
+      elsOldSettings:
          begin
          Result := RGBToColor(170, 95, 0);
          end;
@@ -204,6 +205,14 @@ begin
          begin
          Result := RGBToColor(190, 0, 0);
          end;
+      elsNotSending:
+         begin
+         Result := RGBToColor(150, 0, 100);
+         end;
+      elsResyncing:
+         begin
+         Result := RGBToColor(0, 110, 150);
+         end;
    else
       begin
       Result := clWindowText;
@@ -216,9 +225,14 @@ function QueryExternalLoggerState(const aDeliveryId: string;
 begin
    aSnapshot := Default(TExternalLoggerSnapshot);
    aCounts := Default(TDeliveryCounts);
-   Result := (externalLogger <> nil) and
-      externalLogger.StateSnapshot(aDeliveryId, aSnapshot);
-   if Result and (LogStoreRepository <> nil) then
+   if externalLogger = nil then
+      begin
+      aSnapshot.NotStartedReason := SLoggerNoService;
+      Result := True;
+      Exit;
+      end;
+   Result := externalLogger.StateSnapshot(aDeliveryId, aSnapshot);
+   if Result and (aSnapshot.NotStartedReason = '') and (LogStoreRepository <> nil) then
       begin
       try
          aCounts := ExternalDeliveryCounts(LogStoreRepository.Database.FileName, aDeliveryId);
@@ -842,7 +856,9 @@ end;
    standalone External loggers window. *)
 procedure TExternalLoggerGrid.ResendClick(aSender: TObject);
 begin
-   ResendQsosDialog(FConfig.Find(SelectedId));
+   (* The popup item is the Resync button's other door: the same refusal and
+      the same one-off batch for a switched-off logger (issue 520). *)
+   ResyncSelected;
 end;
 
 (* CREATE LOGBOOK (issue 358). Name first (InputQuery, defaulted from the open
@@ -911,8 +927,8 @@ end;
    WORKING COPY the way the editor's Logbook choice is (Logbook = the id,
    LogbookName = the name, Account only when it was empty), and the owner is
    told through OnChanged; Save writes it. A changed logbook is a changed
-   destination (a new DeliveryId), so a running logger keeps its old one
-   until TR4W restarts, which the text says. If the definition is gone from the
+   destination (a new DeliveryId): Save builds a new service for it and retires
+   the old one, whose queue stays with the old logbook (issue 511). If the definition is gone from the
    working copy (removed meanwhile) the logbook still exists at WRL: its name
    and id are shown so nothing is lost. *)
 procedure TExternalLoggerGrid.CreateLogbookFinished(const aAnswer: TWRLCreateLogbookResult);

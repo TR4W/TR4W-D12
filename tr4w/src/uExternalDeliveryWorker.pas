@@ -56,6 +56,10 @@ type
          under FStatusLock. Never the notice (TakeNotice consumes that). *)
       FStatusLock: TCriticalSection;
       FBusy, FHalted, FHasResult: boolean;
+      (* Issue 520. A worker that sends what is queued now and then EXITS (a
+         one-off resync of a logger that is switched off) instead of waiting for
+         more. Set by the owner before Start. *)
+      FDrainOnly: boolean;
       FLastOutcome: TDeliveryOutcome;
       FCode: string;
       function GetVerifyServer: boolean;
@@ -63,6 +67,9 @@ type
       procedure SetBusy(aBusy: boolean);
       procedure RecordResult(aOutcome: TDeliveryOutcome; const aCode: string);
       procedure MarkHalted(const aCode: string);
+      (* The code of the last delivery's answer, or RESYNC_RETRY_LATER when it
+         had none: why a one-off batch stopped (issue 520). *)
+      function DrainStopCode: string;
       (* AFTER A FAILURE INSIDE A TRANSACTION: roll it back, and say whether
         to try the unit of work again -- True for a busy failure within
         DELIVERY_WORKER_BUSY_ATTEMPTS (after a 50 ms pause), False otherwise, when
@@ -93,6 +100,11 @@ type
          BEFORE Start; the worker copies them onto the client it builds. *)
       property VerifyServer: boolean read GetVerifyServer write SetVerifyServer;
       property Destination: string read FDestination write FDestination;
+      (* ONE-OFF BATCH (issue 520). The worker sends what is due and exits when
+         nothing is queued, or stops on the first delivery that must be retried
+         later, with that delivery's code shown as its halt (the rest stays
+         queued). The owner sets it BEFORE Start; the thread only reads it. *)
+      property DrainOnly: boolean read FDrainOnly write FDrainOnly;
       (* Registered with the watchdog from Create to Destroy. Its OnGiveUp
         belongs to the owner. *)
       property Watch: TLogConnectionWatch read FWatch;
@@ -242,6 +254,20 @@ begin
    finally
       FStatusLock.Leave;
    end;
+end;
+
+function TExternalDeliveryWorker.DrainStopCode: string;
+begin
+   FStatusLock.Enter;
+   try
+      Result := FCode;
+   finally
+      FStatusLock.Leave;
+   end;
+   if Result = '' then
+      begin
+      Result := 'RESYNC_RETRY_LATER';
+      end;
 end;
 
 procedure TExternalDeliveryWorker.FillSnapshot(var aSnapshot: TExternalLoggerSnapshot);
@@ -414,6 +440,18 @@ begin
                begin
                due := delivery.NextAttempt(FLoggerId, FAccount);
                database.Transaction.Commit;
+               if FDrainOnly then
+                  begin
+                  (* The batch is over: nothing is due. Empty (due < 0) is a
+                     normal end; a row waiting for a later attempt is a stop,
+                     and the operator is told why. *)
+                  if due >= 0 then
+                     begin
+                     MarkHalted(DrainStopCode);
+                     Notice(DrainStopCode);
+                     end;
+                  Break;
+                  end;
                waitMs := High(Cardinal);
                if due >= 0 then
                   begin
@@ -543,6 +581,16 @@ begin
                   MarkHalted('AUTHENTICATION_REQUIRED');
                   Notice('AUTHENTICATION_REQUIRED');
                   end;
+               Break;
+               end;
+            if FDrainOnly and (answer.Outcome = doRetry) then
+               begin
+               (* A one-off batch does not wait out a retry: it stops here, the
+                  rest stays queued, and the delivery's own code is the reason. *)
+               MarkHalted(DrainStopCode);
+               (* The client's own sentence, when it gave one: Notice keeps only
+                  the last text, and some are shown once per session. *)
+               Notice(DeliveryNoticeText(answer));
                Break;
                end;
             end;

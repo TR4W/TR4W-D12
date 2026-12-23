@@ -3,7 +3,7 @@ unit uExternalLogger;
 
 interface
 uses uExternalLoggerBase, uExternalLoggerActions, uLogDatabase, uLogRepository, StrUtils, SysUtils, Math, TF, VC, LOGSUBS2, LogWind, LogDupe, Tree, uCFG, PostUnit,
-     IdTCPClient, uQsoDispatcher, uHostResolve, uQsoMyFacts;
+     IdTCPClient, uQsoDispatcher, uHostResolve, uQsoMyFacts, uExternalLoggerConfig;
 
 
 Type TExternalLogger = class(TExternalLoggerBase)
@@ -66,6 +66,13 @@ Type TExternalLogger = class(TExternalLoggerBase)
                          out aCommand1: string; out aCommand2: string): TQsoExternalOp; override;
       procedure SubmitOp(const aOp: TQsoExternalOp; const aCommand1: string;
                          const aCommand2: string; const aDescription: string); override;
+      (* Issue 511. DXKeeper reads only its address, port and name, and a
+         definition with the same DeliveryId has the same address and port, so
+         there is nothing a running one has to re-read: it takes the name and
+         is what a restart would have built. A changed address or port is a
+         new DeliveryId, so a new service (TExternalLoggers). *)
+      function RefreshSettings(const aDefinition: TExternalLoggerDefinition): boolean;
+         override;
       (* RESYNC FOR DXKEEPER (NY4I, 2026-11-25). DXKeeper keeps no delivery
          queue and cannot say whether a QSO is already there, so ONLY the QSOs
          whose hand-off row is FAILED are sent again, whatever aMode says (a
@@ -108,7 +115,7 @@ var
 implementation
 
 Uses
-   uExternalLoggerRegistry, uExternalLoggerConfig, uExternalLoggerService,
+   uExternalLoggerRegistry, uExternalLoggerService,
    uAppStrings,
    sqldb,            // the failed-row query of ResendQsos
    Forms,           // Application.QueueAsyncCall -- the hand-off record
@@ -430,6 +437,13 @@ begin
          Self.QueueReplace(aCommand1, aCommand2, aDescription);
          end;
    end;
+end;
+
+function TExternalLogger.RefreshSettings(
+   const aDefinition: TExternalLoggerDefinition): boolean;
+begin
+   TakeCommonSettings(aDefinition);
+   Result := True;
 end;
 
 function TExternalLogger.ResendQsos(aDatabase: TLogDatabase; aRepository: TLogRepository;

@@ -2721,6 +2721,7 @@ var
    loadErr, err, conflicts: string;
    report, details: string;
    ticked, staged: TSetupItems;
+   notApplied: integer;
    radio: TRadioDefinition;
    keyer: TKeyerDefinition;
    cluster: TClusterDefinition;
@@ -2926,12 +2927,18 @@ begin
          end;
       if siLogger in staged then
          begin
-         ApplyExternalLoggerConfiguration(store.ExternalLoggers);
-         (* A definition added since start runs from the next start (issue
-           233): the set of running services is fixed for the session. *)
+         notApplied := ApplyExternalLoggerConfiguration(store.ExternalLoggers);
+         (* A definition added since start gets its service now (issue 511). *)
          if FLoggerDraftActive then
             begin
-            AddReportLine(report, SWizResLoggerRestart);
+            if notApplied = 0 then
+               begin
+               AddReportLine(report, SWizResLoggerOn);
+               end
+            else
+               begin
+               AddReportLine(report, SWizResLoggerNotStarted);
+               end;
             end;
          end;
 

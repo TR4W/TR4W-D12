@@ -37,7 +37,7 @@ implementation
 
 uses
    SysUtils, VC, uExternalLoggerConfig, uExternalLoggerService, uExternalDelivery,
-   uExternalLoggerStatusModel, uAppStrings;
+   uExternalLoggerStatusModel, uAppStrings, uExternalLoggerRegistry;
 
 type
    (* Answers the question the way the running composite does: a destination is
@@ -87,7 +87,13 @@ begin
    snap := Default(TExternalLoggerSnapshot);
    counts := Default(TDeliveryCounts);
    CheckEquals(SLoggerStateDisabled, ExternalLoggerStateText(elsDisabled, snap, counts));
-   CheckEquals(SLoggerStateRestart, ExternalLoggerStateText(elsRestartNeeded, snap, counts));
+   CheckEquals(SLoggerStateKeptOld, ExternalLoggerStateText(elsOldSettings, snap, counts));
+   snap.KeptReason := KEPT_KEY_EMPTY;
+   CheckEquals(SLoggerStateKeptKey, ExternalLoggerStateText(elsOldSettings, snap, counts));
+   snap.NotStartedReason := 'it could not be started (fixture)';
+   CheckEquals('Not sending: it could not be started (fixture)',
+      ExternalLoggerStateText(elsNotSending, snap, counts));
+   snap := Default(TExternalLoggerSnapshot);
    CheckEquals(SLoggerStateApplyOnSave, ExternalLoggerStateText(elsApplyOnSave, snap, counts));
    CheckEquals(SLoggerStateIdle, ExternalLoggerStateText(elsIdle, snap, counts));
    counts.Pending := 2;
@@ -144,8 +150,8 @@ begin
       ExternalLoggerStateText(elsIdle, snap, counts));
    CheckEquals(SLoggerStateDisabled, ExternalLoggerStateText(elsDisabled, snap, counts),
       'a switched-off logger carries no counts');
-   CheckEquals(SLoggerStateRestart, ExternalLoggerStateText(elsRestartNeeded, snap, counts),
-      'nor one that needs a restart');
+   CheckEquals(SLoggerStateKeptOld, ExternalLoggerStateText(elsOldSettings, snap, counts),
+      'nor one that kept its old settings');
    counts.LastFailedCode := 'DXKEEPER_NOT_DELIVERED';
    CheckEquals(UnicodeFormat(SLoggerStateCountsWhy,
       [SLoggerStateIdle, 3, 5, SLoggerWhyDXKeeperBrief]),
@@ -222,8 +228,8 @@ begin
       CheckTrue(rows[0].State = elsPaused, 'Alpha: paused');
       CheckEquals(UnicodeFormat(SLoggerStatePaused, [SLoggerWhyInsecure]), rows[0].StateText,
          'in words, so no one reads the log to learn why');
-      CheckTrue(rows[1].State = elsRestartNeeded, 'Charlie: on, not running: restart');
-      CheckEquals(SLoggerStateRestart, rows[1].StateText);
+      CheckTrue(rows[1].State = elsApplyOnSave, 'Charlie: on, not running yet: Save builds it');
+      CheckEquals(SLoggerStateApplyOnSave, rows[1].StateText);
       CheckTrue(rows[2].State = elsDisabled, 'Bravo: off');
       CheckEquals(SLoggerStateDisabled, rows[2].StateText);
    finally
@@ -239,7 +245,7 @@ var
    rows: TLoggerStatusRows;
    a: TExternalLoggerDefinition;
 begin
-   BeginTest('Rows: with no query nothing is running (an enabled logger reads restart)');
+   BeginTest('Rows: with no query nothing is running (an enabled logger waits for Save)');
    config := TExternalLoggerConfig.Create;
    rows := TLoggerStatusRows.Create(True);
    try
@@ -247,7 +253,7 @@ begin
       config.SetActive(a.Id, True);
       BuildLoggerStatusRows(config, nil, rows);
       CheckEquals(1, rows.Count);
-      CheckTrue(rows[0].State = elsRestartNeeded);
+      CheckTrue(rows[0].State = elsApplyOnSave);
    finally
       rows.Free;
       config.Free;
@@ -273,14 +279,31 @@ procedure TExternalLoggerStatusModelTests.Test_ResyncPreflight;
 var
    state: TExternalLoggerState;
 begin
-   BeginTest('Resync preflight: off, not running and not applied are refused with their reason; every running state may go on');
-   CheckTrue(ResyncPreflight(elsDisabled) = rpSwitchedOff);
-   CheckTrue(ResyncPreflight(elsRestartNeeded) = rpNotRunning);
-   CheckTrue(ResyncPreflight(elsApplyOnSave) = rpNotActive);
+   BeginTest('Resync preflight: off, not running, not applied and old settings are refused with their reason; every running state may go on');
+   CheckTrue(ResyncPreflight(elsDisabled, False) = rpSwitchedOff);
+   CheckTrue(ResyncPreflight(elsNotSending, True) = rpNotRunning);
+   CheckTrue(ResyncPreflight(elsOldSettings, True) = rpOldSettings);
+   CheckTrue(ResyncPreflight(elsApplyOnSave, True) = rpNotActive);
    for state in [elsIdle, elsSending, elsRetrying, elsPaused, elsFailed] do
       begin
-      CheckTrue(ResyncPreflight(state) = rpOk, 'a running logger may be resynced (the service refuses with its own reason)');
+      CheckTrue(ResyncPreflight(state, False) = rpOk, 'a running logger may be resynced (the service refuses with its own reason)');
+      CheckEquals('', ResyncUnavailableText(state, False), 'no reason is given when it can run');
       end;
+   for state in [elsDisabled, elsNotSending, elsOldSettings, elsApplyOnSave, elsResyncing] do
+      begin
+      CheckTrue(ResyncUnavailableText(state, False) <> '', 'a refused state always says why: the disabled button has a hint');
+      end;
+   (* ISSUE 520: a switched-off logger of a provider that can run a one-off
+      batch is allowed; one that is running its batch is not, and says so. *)
+   CheckTrue(ResyncPreflight(elsDisabled, True) = rpOk);
+   CheckEquals('', ResyncUnavailableText(elsDisabled, True));
+   CheckTrue(ResyncPreflight(elsResyncing, True) = rpBatchRunning);
+   CheckTrue(ResyncUnavailableText(elsResyncing, True) <> '');
+   CheckTrue(ResyncUnavailableText(elsDisabled, False) <> '', 'DXKeeper and AC Log say why');
+   CheckTrue(ExternalLoggerResyncsWhileOff('WRL'), 'WRL resyncs while off');
+   CheckTrue(ExternalLoggerResyncsWhileOff('CLUBLOG'), 'Club Log resyncs while off');
+   CheckFalse(ExternalLoggerResyncsWhileOff('DXKEEPER'), 'DXKeeper does not');
+   CheckFalse(ExternalLoggerResyncsWhileOff('ACLOG'), 'AC Log does not');
 end;
 
 procedure TExternalLoggerStatusModelTests.Test_ResyncButtonNeedsASelection;

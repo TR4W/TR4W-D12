@@ -48,7 +48,8 @@ type
    (* Whether Resync may go ahead for a logger in a given state, and if not,
       why. The reasons are the ones the Preferences button has always given,
       said before the confirmation is asked. *)
-   TResyncPreflight = (rpOk, rpSwitchedOff, rpNotRunning, rpNotActive);
+   TResyncPreflight = (rpOk, rpSwitchedOff, rpNotRunning, rpNotActive, rpOldSettings,
+      rpBatchRunning);
 
 (* The text for a state. The reason is a fixed delivery code, never server text
    (a code with words shows them: DeliveryFailureReasonText). Old uncertain or
@@ -68,7 +69,14 @@ procedure BuildLoggerStatusRows(const aConfig: TExternalLoggerConfig;
 function LoggerStateTextFor(const aProviderId, aText: string;
    aOverridden: boolean; const aBase: string): string;
 
-function ResyncPreflight(aState: TExternalLoggerState): TResyncPreflight;
+function ResyncPreflight(aState: TExternalLoggerState;
+   aResyncsWhileOff: boolean): TResyncPreflight;
+
+(* WHY RESYNC CANNOT RUN for a logger in this state, as the sentence the operator
+   reads (a message, and the disabled button's hint); '' when it can run
+   (issue 511: the reason is always said, never a silent grey button). *)
+function ResyncUnavailableText(aState: TExternalLoggerState;
+   aResyncsWhileOff: boolean): string;
 
 (* The Resync button is enabled when a logger is selected. *)
 function LoggerStatusCanResync(const aSelectedId: string): boolean;
@@ -79,8 +87,14 @@ uses uAppStrings, uExternalLoggerActions;
 function ExternalLoggerStateText(aState: TExternalLoggerState;
    const aSnapshot: TExternalLoggerSnapshot; const aCounts: TDeliveryCounts): string;
 var
-   code, why: string;
+   code, code2, why: string;
 begin
+   (* The code a one-off resync stopped on, in words where it has them. *)
+   code2 := aSnapshot.ResyncStopCode;
+   if DeliveryFailureReasonText(code2) <> '' then
+      begin
+      code2 := DeliveryFailureReasonText(code2);
+      end;
    code := aSnapshot.Code;
    if code = '' then
       begin
@@ -95,11 +109,34 @@ begin
    case aState of
       elsDisabled:
          begin
-         Result := SLoggerStateDisabled;
+         if aSnapshot.ResyncStopCode <> '' then
+            begin
+            (* A one-off resync ended on a stop (issue 520): off, and why. *)
+            Result := UnicodeFormat(SLoggerStateDisabledResyncStopped, [code2]);
+            end
+         else
+            begin
+            Result := SLoggerStateDisabled;
+            end;
          end;
-      elsRestartNeeded:
+      elsResyncing:
          begin
-         Result := SLoggerStateRestart;
+         Result := SLoggerStateResyncing;
+         end;
+      elsOldSettings:
+         begin
+         if aSnapshot.KeptReason = KEPT_KEY_EMPTY then
+            begin
+            Result := SLoggerStateKeptKey;
+            end
+         else
+            begin
+            Result := SLoggerStateKeptOld;
+            end;
+         end;
+      elsNotSending:
+         begin
+         Result := UnicodeFormat(SLoggerStateNotSending, [aSnapshot.NotStartedReason]);
          end;
       elsApplyOnSave:
          begin
@@ -217,18 +254,37 @@ begin
       end;
 end;
 
-function ResyncPreflight(aState: TExternalLoggerState): TResyncPreflight;
+function ResyncPreflight(aState: TExternalLoggerState;
+   aResyncsWhileOff: boolean): TResyncPreflight;
 begin
-   (* Not running (added or changed since start) or not yet applied: the same
-      reasons the service would give, said before the question is asked. *)
+   (* Not running (it could not be started), not yet applied, or holding old
+      settings: the same reasons the service would give, said before the
+      question is asked. *)
    case aState of
       elsDisabled:
          begin
-         Result := rpSwitchedOff;
+         (* Issue 520: switched off is a one-off batch where the provider can
+            run one; DXKeeper and AC Log are refused, with the reason. *)
+         if aResyncsWhileOff then
+            begin
+            Result := rpOk;
+            end
+         else
+            begin
+            Result := rpSwitchedOff;
+            end;
          end;
-      elsRestartNeeded:
+      elsResyncing:
+         begin
+         Result := rpBatchRunning;
+         end;
+      elsNotSending:
          begin
          Result := rpNotRunning;
+         end;
+      elsOldSettings:
+         begin
+         Result := rpOldSettings;
          end;
       elsApplyOnSave:
          begin
@@ -237,6 +293,37 @@ begin
    else
       begin
       Result := rpOk;
+      end;
+   end;
+end;
+
+function ResyncUnavailableText(aState: TExternalLoggerState;
+   aResyncsWhileOff: boolean): string;
+begin
+   case ResyncPreflight(aState, aResyncsWhileOff) of
+      rpSwitchedOff:
+         begin
+         Result := SLoggerResyncWhySwitchedOff;
+         end;
+      rpNotRunning:
+         begin
+         Result := UnicodeFormat(SLoggerResyncUnavailable, [SLoggerResendWhyNotRunning]);
+         end;
+      rpNotActive:
+         begin
+         Result := SLoggerResyncWhyNotSaved;
+         end;
+      rpOldSettings:
+         begin
+         Result := SLoggerResyncWhyOldSettings;
+         end;
+      rpBatchRunning:
+         begin
+         Result := SLoggerResyncWhyBatchRunning;
+         end;
+   else
+      begin
+      Result := '';
       end;
    end;
 end;

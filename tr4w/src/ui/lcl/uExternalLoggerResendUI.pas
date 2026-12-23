@@ -11,7 +11,7 @@ unit uExternalLoggerResendUI;
 {$I ..\..\tr4w.inc}
 interface
 uses
-   uExternalLoggerConfig, uExternalLoggerService;
+   uExternalLoggerConfig, uExternalLoggerService, uExternalLoggerActions;
 
 (* THE RESYNC BUTTON. A logger that is switched off, not running yet or not
    applied yet is refused first with the reason (the dialog would only say the
@@ -23,14 +23,34 @@ procedure ResyncLogger(const aDefinition: TExternalLoggerDefinition;
 (* RESEND QSOs (issue 356): two choices and a confirmation. 'Resend all' asks
    again, because it can put a contact at the destination twice. Cancel is both
    the default and Escape. *)
-procedure ResendQsosDialog(const aDefinition: TExternalLoggerDefinition);
+procedure ResendQsosDialog(const aDefinition: TExternalLoggerDefinition;
+   aWhileOff: boolean);
+
+type
+   (* The question put to the operator before a switched-off logger sends its
+      one-off batch (issue 520): the contest log, the destination, how many
+      contacts and the logger's name; True when they agree. *)
+   TOffResyncAsk = function(const aLogName, aDestination: string; aCount: integer;
+      const aLoggerName: string): boolean;
+   (* The resend itself (production: uLogStore.LogStoreResendToExternalLogger),
+      so a test can stand a stub in and nothing real is touched. *)
+   TOffResyncRun = function(const aDeliveryId: string; aMode: TResendMode;
+      const aTally: TResendTally; out aRefusal: string): boolean;
+
+(* Issue 520: counts the batch with a dry run (nothing is written), asks aAsk,
+   and returns True only when it says yes. False with aRefusal naming why
+   (RESEND_NOTHING when nothing needs sending; the service's own code when it
+   refused); '' for a plain Cancel. Cancel queues nothing. *)
+function ConfirmOffResync(const aDefinition: TExternalLoggerDefinition;
+   aMode: TResendMode; const aLogName: string; aRun: TOffResyncRun;
+   aAsk: TOffResyncAsk; out aRefusal: string; out aToSend: integer): boolean;
 
 (* The operator's words for a refusal code of LogStoreResendToExternalLogger. *)
 function ResendRefusalText(const aCode: string): string;
 
 implementation
 uses
-   SysUtils, Forms, Dialogs, Controls, LCLType, uAppStrings, uExternalLoggerActions,
+   SysUtils, Forms, Dialogs, Controls, LCLType, uAppStrings,
    uExternalLoggerStatusModel, uExternalLoggerRegistry, uLogStore, utils_text;
 
 function ResendRefusalText(const aCode: string): string;
@@ -55,6 +75,10 @@ begin
       begin
       Result := SLoggerResendWhyUnsupported;
       end
+   else if aCode = 'RESEND_BATCH_RUNNING' then
+      begin
+      Result := SLoggerResendWhyBatchRunning;
+      end
    else if aCode = 'RESEND_NO_LOG' then
       begin
       Result := SLoggerResendWhyNoLog;
@@ -67,29 +91,22 @@ end;
 
 procedure ResyncLogger(const aDefinition: TExternalLoggerDefinition;
    aState: TExternalLoggerState);
+var
+   reason: string;
 begin
    if aDefinition = nil then
       begin
       Exit;
       end;
-   case ResyncPreflight(aState) of
-      rpSwitchedOff:
-         begin
-         MessageDlg(UTF8Encode(SLoggerResyncWhySwitchedOff), mtInformation, [mbOK], 0);
-         Exit;
-         end;
-      rpNotRunning:
-         begin
-         MessageDlg(UTF8Encode(ResendRefusalText('RESEND_NOT_RUNNING')), mtInformation, [mbOK], 0);
-         Exit;
-         end;
-      rpNotActive:
-         begin
-         MessageDlg(UTF8Encode(ResendRefusalText('RESEND_NOT_ACTIVE')), mtInformation, [mbOK], 0);
-         Exit;
-         end;
-   end;
-   ResendQsosDialog(aDefinition);
+   reason := ResyncUnavailableText(aState,
+      ExternalLoggerResyncsWhileOff(aDefinition.ProviderId));
+   if reason <> '' then
+      begin
+      MessageDlg(UTF8Encode(reason), mtInformation, [mbOK], 0);
+      Exit;
+      end;
+   (* ISSUE 520: a switched-off logger resyncs as a one-off batch. *)
+   ResendQsosDialog(aDefinition, aState = elsDisabled);
 end;
 
 (* The decisions are uExternalLoggerActions's; the queueing is
@@ -142,13 +159,65 @@ begin
    end;
 end;
 
-procedure ResendQsosDialog(const aDefinition: TExternalLoggerDefinition);
+(* ISSUE 520. THE CONFIRMATION BEFORE A SWITCHED-OFF LOGGER SENDS ANYTHING:
+   the contest log, the destination and how many contacts, so a batch cannot
+   reach a logbook the operator did not mean (WRL is switched off when another
+   contest log opens, for exactly this reason). The count comes from a DRY RUN
+   that writes nothing. Returns True when the operator agreed; aToSend is the
+   count. aAsk is the question (a test replaces it, so nothing is ever shown). *)
+function ConfirmOffResync(const aDefinition: TExternalLoggerDefinition;
+   aMode: TResendMode; const aLogName: string; aRun: TOffResyncRun;
+   aAsk: TOffResyncAsk; out aRefusal: string; out aToSend: integer): boolean;
+var
+   dry: TResendTally;
+begin
+   Result := False;
+   aToSend := 0;
+   dry := TResendTally.Create;
+   try
+      dry.WhileOff := True;
+      dry.DryRun := True;
+      if not aRun(aDefinition.DeliveryId, aMode, dry, aRefusal) then
+         begin
+         Exit;
+         end;
+      aToSend := dry.Queued + dry.AlreadyQueued;
+   finally
+      dry.Free;
+   end;
+   if aToSend = 0 then
+      begin
+      aRefusal := 'RESEND_NOTHING';
+      Exit;
+      end;
+   Result := aAsk(aLogName, ExternalLoggerDestinationText(aDefinition), aToSend,
+      aDefinition.Name);
+   if not Result then
+      begin
+      aRefusal := '';
+      end;
+end;
+
+function AskOffResyncInDialog(const aLogName, aDestination: string; aCount: integer;
+   const aLoggerName: string): boolean;
+begin
+   Result := QuestionDlg('TR4W',
+      LclText(UnicodeFormat(SLoggerResendOffConfirm,
+         [aLogName, aDestination, aCount, aLoggerName])),
+      mtConfirmation,
+      [mrOk, LclText(SLoggerResyncColumn), mrCancel, 'IsDefault', 'IsCancel'],
+      0) = mrOk;
+end;
+
+procedure ResendQsosDialog(const aDefinition: TExternalLoggerDefinition;
+   aWhileOff: boolean);
 var
    registration: TExternalLoggerRegistration;
    answer: TModalResult;
    mode: TResendMode;
    tally: TResendTally;
    refusal, summary: string;
+   toSend: integer;
 begin
    if aDefinition = nil then
       begin
@@ -186,13 +255,38 @@ begin
       begin
       Exit;
       end;
+   if aWhileOff then
+      begin
+      (* Count, then confirm; Cancel (or nothing to send) queues nothing. *)
+      if not ConfirmOffResync(aDefinition, mode, ExtractFileName(LogStoreFileName),
+         LogStoreResendToExternalLogger, AskOffResyncInDialog, refusal, toSend) then
+         begin
+         if refusal = 'RESEND_NOTHING' then
+            begin
+            MessageDlg(UTF8Encode(UnicodeFormat(SLoggerResendOffNone, [aDefinition.Name])),
+               mtInformation, [mbOK], 0);
+            end
+         else if refusal <> '' then
+            begin
+            MessageDlg(UTF8Encode(UnicodeFormat(SLoggerResendRefused,
+               [aDefinition.Name, ResendRefusalText(refusal)])), mtWarning, [mbOK], 0);
+            end;
+         Exit;
+         end;
+      end;
    tally := TResendTally.Create;
    try
+      tally.WhileOff := aWhileOff;
       if LogStoreResendToExternalLogger(aDefinition.DeliveryId, mode, tally, refusal) then
          begin
          summary := UnicodeFormat(SLoggerResendDone,
             [aDefinition.Name, tally.Queued, tally.Created, tally.Requeued,
              tally.Delivered, tally.AlreadyQueued, tally.Uncertain, tally.NotOurs]);
+         if aWhileOff then
+            begin
+            summary := UnicodeFormat(SLoggerResendOffStarted,
+               [aDefinition.Name, tally.Queued + tally.AlreadyQueued]);
+            end;
          if tally.NotDeliverable > 0 then
             begin
             summary := summary + #10#10 +

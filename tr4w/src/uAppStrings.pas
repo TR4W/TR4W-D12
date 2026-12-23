@@ -76,7 +76,10 @@ resourcestring
    SLoggerResendHandOffDone = '%s: %d QSO(s) are being sent now, one attempt each. If DXKeeper does not answer, a line at the bottom says so and the QSO stays failed (see the Connection column); start DXKeeper with its TCP server on and press Resync again.';
    // %d how many.
    SLoggerResendHandOffHalfDone = '%d of them were edits whose old record was already deleted in DXKeeper; they are sent as new QSOs.';
-   SLoggerResendWhyNotRunning = 'it is not running. Save Preferences, and restart TR4W if it was added or its connection settings changed since start.';
+   SLoggerResendWhyNotRunning = 'it is not running: it has not been saved yet, or it could not be started (the Connection column says which).';
+   SLoggerResyncUnavailable = 'Resync is not available: %s';
+   SLoggerResyncWhyNotSaved = 'Resync is not available: this logger has a change that is not saved yet. Save Preferences first.';
+   SLoggerResyncWhyOldSettings = 'Resync is not available: this logger is still using its old settings because the saved key could not be read (see the Connection column).';
    SLoggerResendWhyNotActive = 'Send new QSOs is off for it. Switch it on and save Preferences first.';
    SLoggerResendWhyPaused = 'its delivery is paused after a capture failure (see tr4w.log).';
    SLoggerResendWhySetup  = 'its account or logbook is not set up.';
@@ -92,7 +95,18 @@ resourcestring
    SLoggerResendResumed   = 'Delivery, which was paused after a failure, is resumed.';
    // Appended to the Resend dialog's question, so the operator knows before answering.
    SLoggerResendDuplicateNote = 'A QSO that already has a delivery row at this logger is never created a second time. If this logger''s delivery was paused after a failure, answering Not yet delivered or Resend all also resumes it.';
-   SLoggerResyncWhySwitchedOff = 'Resync is not available: this logger is switched off. Switch it on and save Preferences first.';
+   SLoggerResyncWhySwitchedOff = 'Resync is not available: this logger is switched off, and this kind of logger gives no reply that lets a one-off resync be counted and ended. Switch it on and save Preferences first.';
+   (* ISSUE 520: a one-off resync of a logger that is switched off. *)
+   SLoggerResyncWhyBatchRunning = 'Resync is not available: a one-off resync of this logger is still running. Wait until the Connection column says it has ended.';
+   SLoggerResendWhyBatchRunning = 'a one-off resync of it is still running.';
+   SLoggerStateResyncing  = 'Resyncing (logger stays off)';
+   // %s: why the one-off resync stopped.
+   SLoggerStateDisabledResyncStopped = 'Disabled (resync stopped: %s)';
+   // %s contest log file, %s destination, %d contacts, then the logger's name.
+   SLoggerResendOffConfirm = 'Contest log: %s' + #10 + 'Destination: %s' + #10 + 'Contacts to send: %d' + #10#10 +
+      '%s is switched off. This sends those contacts now, and the changes and deletions of earlier contacts already waiting for this destination, and then stops. The logger stays off, and contacts logged meanwhile are not sent.';
+   SLoggerResendOffNone   = '%s: no contact of this contest log needs sending.';
+   SLoggerResendOffStarted = '%s: sending %d contacts now. The logger stays switched off and the Connection column returns to Disabled when the batch ends or stops on an error.';
    (* CREATE LOGBOOK (issue 358): the WRL logger row's popup item and its dialogs.
       %s is the logger's name, the logbook's name, or the logbook's id as marked. *)
    SLoggerGridCreateLogbook = 'Create logbook...';
@@ -102,7 +116,7 @@ resourcestring
    SWRLCreateKeyMissing   = 'This logger has no API key available. Enter the key in the logger''s editor (unlock the password vault if it is locked) first.';
    SWRLCreateBusy         = 'A logbook is already being created for a logger. Wait for it to finish.';
    (* logbook name, logbook id, logger name. *)
-   SWRLCreateDone         = 'Created logbook "%s" (id %s) at World Radio League and chose it for %s. Save Preferences to keep it. The new logbook is used after you restart TR4W: a running logger keeps the settings it started with.';
+   SWRLCreateDone         = 'Created logbook "%s" (id %s) at World Radio League and chose it for %s. Save Preferences to keep it and start using it. Contacts already queued for the old logbook stay with it and are never sent to the new one.';
    SWRLCreateFailed       = 'The logbook was not created: %s';
    SWRLCreateUncertain    = 'World Radio League did not confirm the logbook, so it may have been created. Look at your logbooks on the World Radio League web site (or use Refresh in the logger''s editor) before trying again, so you do not make a second one.';
    SWRLWhyNameRequired    = 'the name is empty.';
@@ -122,17 +136,26 @@ resourcestring
    SWRLWhyOther           = 'the request failed (%s).';
    (* World Radio League's request id, for a support request. *)
    SWRLRequestId          = '(request id %s)';
-   SLoggerGridHint        = 'Right-click a logger to edit it, change Send new QSOs, move or remove it; drag the Order cell to reorder. Active loggers send in Order. Save Preferences to apply changes; a new logger, or a changed host, address, account or logbook, applies after a restart.';
-   SLoggerGridChanged     = 'Logger definitions changed. Save Preferences to apply them; a new logger or a changed destination applies after a restart.';
-   (* After a save (issue 233). %d is how many loggers still wait for a restart. *)
-   SLoggerGridSavedRestart = 'Saved, but %d logger(s) will not use the new settings until you restart TR4W. The Connection column on the External Logger page shows which.';
+   SLoggerGridHint        = 'Right-click a logger to edit it, change Send new QSOs, move or remove it; drag the Order cell to reorder. Active loggers send in Order. Save Preferences to apply changes, with no restart. A changed host, address, account or logbook starts a new queue: contacts waiting for the old one stay with it and are never sent to the new one.';
+   SLoggerGridChanged     = 'Logger definitions changed. Save Preferences to apply them.';
+   (* After a save (issues 233 and 511). %d is how many switched-on loggers are not being served as saved. *)
+   SLoggerGridSavedNotApplied = 'Saved, but %d logger(s) are not working as saved. The Connection column on the External Logger page says why.';
    (* THE ENABLED CHECKBOX AND THE CONNECTION STATE COLUMN (issue 226). The
       state text names what the running delivery worker last did; the colour
       only repeats it. %d is a count, %s a fixed delivery code. *)
    SLoggerGridEnabled     = 'Enabled';
    SLoggerGridState       = 'Connection';
    SLoggerStateDisabled   = 'Disabled';
-   SLoggerStateRestart    = 'Restart TR4W to apply';
+   (* Issue 511. Still sending, with the old key; the saved key is empty or the
+      vault could not read it. *)
+   SLoggerStateKeptKey    = 'Still using the old key: the saved key is empty or could not be read';
+   SLoggerStateKeptOld    = 'Still using its old settings: it cannot take the new ones while it runs';
+   (* %s: why no service could be started for it. *)
+   SLoggerStateNotSending = 'Not sending: %s';
+   (* The Connection column text of a logger whose service could not be built. *)
+   SLoggerNotStarted      = 'it could not be started (%s)';
+   (* The logger service did not start with TR4W (its settings could not be read). *)
+   SLoggerNoService       = 'the external logger service did not start (see tr4w.log); fix the settings file and restart TR4W';
    SLoggerStateApplyOnSave = 'Applies on Save';
    SLoggerStateIdle       = 'Idle';
    SLoggerStateSending    = 'Sending (%d pending)';
@@ -185,7 +208,7 @@ resourcestring
    // lists every configured logger, so an empty list never reads as "never tried").
    SDeliveryNotSentPaused = 'not sent: paused (review needed)';
    SDeliveryNotSentOff = 'not sent: switched off';
-   SDeliveryNotSentRestart = 'not sent: not running (restart TR4W)';
+   SDeliveryNotSentNotRunning = 'not sent: not running (see the Connection column in Preferences)';
    SDeliveryNotSentSetup = 'not sent: setup incomplete';
    SDeliveryNotSentNotQueued = 'not sent: not queued for this QSO';
    { ---------------------------------------------- retiring the legacy ini - }
@@ -2424,9 +2447,9 @@ resourcestring
       saved before the editor kept names). It still works. *)
    SLoggerChoiceSaved        = 'Saved choice (refresh to see its name)';
    (* The editor's note under the Active box. What applies on the Preferences
-      Save and what waits for a restart is issue 233's rule, the one
+      Save (live, issues 233 and 511) is the rule, the one
       SLoggerGridHint states for the grid. *)
-   SLoggerEditorNote         = 'Save to Preferences returns this logger to the Preferences window. Click Save there to store it; Active, a new key and the check boxes take effect then. A new logger, or a changed host, address or logbook, applies after a restart. Each logger sends independently.';
+   SLoggerEditorNote         = 'Save to Preferences returns this logger to the Preferences window. Click Save there to store it; Active, a new key and the check boxes take effect then, with no restart. A changed host, address or logbook starts a new queue: contacts waiting for the old one stay with it and are never sent to the new one. Each logger sends independently.';
    (* The editor's delivery status line for this logger in the open contest
       log. The five %d are counts. *)
    SLoggerEditorNoLog        = 'No contest log is open.';
@@ -3062,7 +3085,8 @@ resourcestring
    SWizResLoggerInactive = 'External logger "%0:s" (%1:s) is saved but not switched on. Switch it on in Preferences.';
    (* %s is the reason. *)
    SWizResLoggerFailed   = 'The external logger was not saved: %s';
-   SWizResLoggerRestart  = 'The external logger starts sending the next time TR4W starts.';
+   SWizResLoggerOn  = 'The external logger is on: it sends the contacts you log from now on.';
+   SWizResLoggerNotStarted = 'The external logger could not be started; the Connection column in Preferences says why.';
    (* %s is the UDP port. *)
    SWizResWSJTXOn        = 'WSJT-X: TR4W listens on UDP port %s.';
    SWizResWSJTXOff       = 'WSJT-X: the integration is off.';
