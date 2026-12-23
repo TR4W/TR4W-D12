@@ -1866,6 +1866,7 @@ uses
    uCAT,        // DiscoverNetworkRadios
    uTelnet,     // TelnetRefreshClusterList -- the cluster window's drop-down
    uUDPBroadcaster,   // TestDestination, and Configure once the settings are saved
+   uN1MMLogListener,  // N1MMLogListenerApply, when the settings are saved
    uTCIServer,        // started/stopped when the check box is saved
    uFileText,          // FileTextExists -- System.IOUtils is Delphi-only
    LCLIntf,     // OpenDocument -- open the log in the operator's editor
@@ -3067,9 +3068,11 @@ begin
          end;
       end;
 
-   (* The cluster window's lines are painted with a colour chosen here, and
-     nothing else asks it to draw them again (the band map redraws itself). *)
+   (* The cluster window's lines and the band map are painted with colours
+     chosen here, and nothing else asks for them to be drawn again. The band
+     map's decay time and cell sizes show at the same redraw. *)
    TelnetConsoleRepaint;
+   SpotsList.RequestRepaint;
 
    (* AND TELL THE OTHER POSITIONS what changed among the shared settings
      (issue 315) -- HERE, once per explicit save, because the values were
@@ -3141,6 +3144,8 @@ begin
          begin
          wsjtx.ApplySettings;
          end;
+      (* And the N1MM log listener, on the same page (issue 528). *)
+      N1MMLogListenerApply;
 
       // Rotators rebuilt on save, for the same reason the TCI server is
       // started and stopped here: a library the operator just edited that does

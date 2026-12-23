@@ -23,6 +23,8 @@ type
       procedure Test_TheObserverIsAddedAndRemoved;
       procedure Test_OneClusterIsInUseWhileAnotherIsNamed;
       procedure Test_ASettingIsWrittenOnAChoiceOnly;
+      procedure Test_TheN1MMListenerFollowsASave;
+      procedure Test_ASaveRedrawsTheBandMap;
    public
       procedure RunAllTests; override;
    end;
@@ -30,6 +32,12 @@ type
 implementation
 
 uses
+   IdTCPClient,
+   uN1MMLogListener,
+   uSpots,                (* SpotsList *)
+   uMainForm,             (* MainElement *)
+   uTestMainFormHarness,  (* EnsureTestMainForm -- the status line *)
+   uTestWSJTXThreading,   (* FreeTcpPort, TwoFreePorts *)
    uSearchBox,
    uTestSearchBox,        (* TypeInSearchBox *)
    Classes,
@@ -460,6 +468,139 @@ begin
    end;
 end;
 
+type
+   (* Takes the listener's records, so none is logged. *)
+   TRecordCounter = class
+      procedure Take(const aAdif: string);
+   end;
+
+procedure TRecordCounter.Take(const aAdif: string);
+begin
+end;
+
+(* ISSUE 528, through the real form: the box and the address are the operator's,
+  the Save button applies them, and the listener's sockets are the consumer.
+  Loopback, on ports the system gave out; never 2333 or 52001. *)
+procedure TPrefsPagesTests.Test_TheN1MMListenerFollowsASave;
+const
+   ADIF = '<Call:5>K1ABC<EOR>';
+   (* TEST-NET-1: no computer has it, so nothing can be opened on it. *)
+   NOT_OURS = '192.0.2.1';
+var
+   bench: TPrefsBench;
+   listener: TN1MMLogListener;
+   sink: TRecordCounter;
+   client: TIdTCPClient;
+   enabled: TCheckBox;
+   address: TEdit;
+   oldEnabled: boolean;
+   oldAddress: string;
+   udp, spare, waited: integer;
+
+   procedure SaveWith(const aState: string);
+   begin
+      (* Another edit, so there is always something to save. *)
+      bench.Form.edtMyState.Text := aState;
+      bench.Form.btnApply.Click;
+   end;
+
+begin
+   BeginTest('Test_TheN1MMListenerFollowsASave');
+   oldEnabled := Settings.Wsjtx.N1mmListenerEnabled;
+   oldAddress := Settings.Wsjtx.N1mmListenAddress;
+   Settings.Wsjtx.N1mmListenerEnabled := False;
+   Settings.Wsjtx.N1mmListenAddress := '127.0.0.1';
+   bench := nil;
+   client := nil;
+   sink := TRecordCounter.Create;
+   try
+      EnsureTestMainForm;
+      N1MMLogListenerStartup;
+      listener := ProgramN1MMLogListener;
+      TwoFreePorts(udp, spare);
+      listener.UdpPort := udp;
+      listener.TcpPort := FreeTcpPort;
+      listener.RecordHook := sink.Take;
+      CheckFalse(listener.Running, 'off at start-up');
+
+      bench := TPrefsBench.Create;
+      enabled := bench.Find('gen_wsjtx_n1mmListenerEnabled', bench.Form) as TCheckBox;
+      address := bench.Find('gen_wsjtx_n1mmListenAddress', bench.Form) as TEdit;
+      CheckTrue((enabled <> nil) and (address <> nil), 'the page has both controls');
+
+      enabled.Checked := True;
+      CheckFalse(listener.Running, 'ticked, not saved: nothing is opened');
+      SaveWith('GA');
+      CheckTrue(listener.Running, 'saved: it listens, with no restart');
+
+      if listener.Running then
+         begin
+         client := TIdTCPClient.Create(nil);
+         client.ConnectTimeout := 3000;
+         client.Connect('127.0.0.1', listener.TcpPort);
+
+         address.Text := '127.0.0.';
+         CheckEquals('127.0.0.1', listener.BoundAddress, 'a half-typed address is not opened');
+         address.Text := '127.0.0.1';
+         SaveWith('FL');
+         client.IOHandler.Write(AnsiString('<command:3>Log<parameters:'
+                                + IntToStr(Length(ADIF)) + '>' + ADIF));
+         waited := 0;
+         while (listener.Received = 0) and (waited < 3000) do
+            begin
+            Sleep(20);
+            Inc(waited, 20);
+            end;
+         CheckEquals(1, listener.Received,
+                     'a connected sender is still heard after an unrelated Save');
+         client.Disconnect;
+         end;
+
+      address.Text := NOT_OURS;
+      SaveWith('GA');
+      CheckFalse(listener.Running, 'an address that is not this computer''s: nothing listens');
+      CheckTrue(Pos(NOT_OURS, string(MainElement(mweQuickCommand).Caption)) > 0,
+                'and the status line names it: "'
+                + string(MainElement(mweQuickCommand).Caption) + '"');
+
+      address.Text := '';
+      SaveWith('FL');
+      CheckTrue(listener.Running, 'blank is this computer: it listens again');
+      CheckEquals('127.0.0.1', listener.BoundAddress, 'on the loopback');
+
+      enabled.Checked := False;
+      SaveWith('GA');
+      CheckFalse(listener.Running, 'unticked and saved: it stops');
+   finally
+      client.Free;
+      bench.Free;
+      N1MMLogListenerShutdown;
+      sink.Free;
+      ReleaseTestMainForm;
+      Settings.Wsjtx.N1mmListenerEnabled := oldEnabled;
+      Settings.Wsjtx.N1mmListenAddress := oldAddress;
+   end;
+end;
+
+(* The band map's colours, decay time and cell sizes raise no change; what
+  shows them is a redraw, and the map draws only when it is asked to. *)
+procedure TPrefsPagesTests.Test_ASaveRedrawsTheBandMap;
+var
+   bench: TPrefsBench;
+begin
+   BeginTest('Test_ASaveRedrawsTheBandMap');
+   bench := TPrefsBench.Create;
+   try
+      bench.Form.edtMyState.Text := 'GA';
+      SpotsList.MarkPainted;
+      CheckFalse(SpotsList.NeedsRepaint, 'the map is up to date');
+      bench.Form.btnApply.Click;
+      CheckTrue(SpotsList.NeedsRepaint, 'a Save asks for it to be drawn again');
+   finally
+      bench.Free;
+   end;
+end;
+
 procedure TPrefsPagesTests.RunAllTests;
 begin
    Test_AStateIsSavedWhateverTheParks;
@@ -468,6 +609,8 @@ begin
    Test_TheObserverIsAddedAndRemoved;
    Test_OneClusterIsInUseWhileAnotherIsNamed;
    Test_ASettingIsWrittenOnAChoiceOnly;
+   Test_TheN1MMListenerFollowsASave;
+   Test_ASaveRedrawsTheBandMap;
 end;
 
 end.

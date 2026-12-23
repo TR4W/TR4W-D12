@@ -74,6 +74,11 @@ type
       procedure RunAllTests; override;
    end;
 
+(* A TCP port on the loopback that the system says is free. *)
+function FreeTcpPort: integer;
+(* Two different free UDP ports: both held at once, then let go. *)
+procedure TwoFreePorts(out aFirst, aSecond: integer);
+
 implementation
 
 uses
@@ -447,18 +452,25 @@ type
    public
       Port: integer;
       Held: boolean;
-      constructor Create(aPort: integer);
+      constructor Create(aPort: integer; aStream: boolean = False);
       destructor Destroy; override;
    end;
 
-constructor THeldPort.Create(aPort: integer);
+constructor THeldPort.Create(aPort: integer; aStream: boolean);
 begin
    inherited Create;
    FOwner := TIdUDPServer.Create(nil);
    FHandles := TIdSocketHandles.Create(FOwner);
    FHandle := FHandles.Add;
    try
-      FHandle.AllocateSocket(Id_SOCK_DGRAM);
+      if aStream then
+         begin
+         FHandle.AllocateSocket(Id_SOCK_STREAM);
+         end
+      else
+         begin
+         FHandle.AllocateSocket(Id_SOCK_DGRAM);
+         end;
       {$IFDEF WINDOWS}
       (* SO_EXCLUSIVEADDRUSE (not SO_REUSEADDR). Without it Windows lets the
         server's SO_REUSEADDR socket share this port. *)
@@ -499,7 +511,18 @@ begin
    end;
 end;
 
-(* Two different free ports: both held at once, then let go. *)
+function FreeTcpPort: integer;
+var
+   held: THeldPort;
+begin
+   held := THeldPort.Create(0, True);
+   try
+      Result := held.Port;
+   finally
+      held.Free;
+   end;
+end;
+
 procedure TwoFreePorts(out aFirst, aSecond: integer);
 var
    a, b: THeldPort;

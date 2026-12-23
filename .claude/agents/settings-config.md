@@ -1106,13 +1106,18 @@ does not know. `uMacAppearance` applies it (see `lcl-ui`).
 - **The setter raises it and `uSettingsEffects` has an arm** -- right for a value
   that is harmless half-typed. **AN ARM WITHOUT A RAISING SETTER IS DEAD CODE
   AND NOTHING SAYS SO**: check for `write SetXxx`, not `write FXxx`, before
-  believing one. Dead on 2026-12-23 and left open: `MainWindow.AlertColor` (so
-  ALERT COLOR changes nothing, not even at start-up),
-  `Operating.AutoQsoNumberDecrement`, and the two N1MM listener settings.
+  believing one. Eight arms were dead that way (issues 487 and 528), among them
+  ALERT COLOR's, whose color was never used at all. **`uTestLiveSettings.
+  Test_EveryEffectHasASettingThatReportsAChange` reads this unit's source and
+  fails on one**; the `BandMap.` group arm has a short list of members that may
+  stay silent, because Preferences asks the map to redraw at each Save.
+- **A value a window shows BEFORE the settings load needs its own early read**:
+  `StartupUILanguage`, `StartupMacAppearance`, and `StartupAlertColor` for New
+  Contest's refusal box (`uSettingsEffects.ApplyAlertColorToken`).
 - **An `ApplySettings` called once by `TPrefsForm.SaveStore`** -- for anything
   that opens a socket or a port, because Preferences applies hand-wired and
-  bound controls at every KEYSTROKE (`CaptureProfileFields`). WSJT-X, UDP
-  broadcast, rotators, external loggers and the TCI server are here.
+  bound controls at every KEYSTROKE (`CaptureProfileFields`). WSJT-X, the
+  N1MM listener, UDP broadcast, rotators, external loggers and the TCI server are here.
 - **Read `Settings` at the point of use**, with no copy at all.
 
 **QTC ENABLE** raises `Qtc.Enable`; the arm runs `MainUnit.SetColumnsWidth` and

@@ -4,6 +4,13 @@
 
 - [ ] **On a Mac with scroll bars always shown** (System Settings > Appearance): open and close Preferences, New Contest, Log Search and the radio editor quickly, a few times each. EXPECT no error box and no exit. The cause was found and fixed with the unit tests only.
 
+## Added 2026-12-23 -- FOUR SETTINGS THAT DID NOTHING (issue 528; settings-config, integrations)
+
+- [ ] **ALERT COLOR**: choose another one in Preferences > Colors and Save: a disconnected radio's name on the main window changes at once. Restart: it is kept, and New Contest's refusal box and frame are in it too. Is white or black text on it readable?
+- [ ] **AUTO QSO NUMBER DECREMENT**: switch it: the star before the QSO number comes and goes at Save.
+- [ ] **N1MM log listener**: with JTDX or JTAlert, tick the box and Save: a QSO it logs arrives with no restart. Another Save of something else does not disconnect it. An address that is not this computer's is named on the status line.
+- [ ] **Band map colors**: change one with the band map open and no new spots coming in: the map is redrawn at Save.
+
 ## Added 2026-12-23 -- SETTINGS THAT NOW APPLY AT SAVE (issue 487; settings-config, integrations)
 
 - [ ] **WSJT-X port**: WSJT-X running and its box green. Change the Broadcast port in Preferences and Save, then the UDP port in WSJT-X: the box goes red at Save and green again at WSJT-X's next heartbeat, with no restart. Decodes and logged QSOs arrive.

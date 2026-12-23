@@ -233,10 +233,12 @@ and flagged, never refused (NY4I: a refusal over UDP only hides a problem).
 **OFF by default** (`ENABLE N1MM LOG LISTENER`, `Settings.Wsjtx.N1mmListenerEnabled`), bound to
 `N1MM LISTEN ADDRESS` (`N1mmListenAddress`, default 127.0.0.1; a LAN address is an explicit choice).
 Both live in the WSJT-X settings group because the WSJT-X / JTDX Preferences page edits them (placed
-block, `uPrefsForm.PrefsPlacements`). **MEANT TO APPLY LIVE AND DOES NOT (found by issue
-487, open)**: `uSettingsEffects` has the arm, but neither setter raises its change, so it
-never runs and a Save waits for a restart. The arm would call
-`N1MMLogListenerApply`, which does nothing when the enabled state and bound address are unchanged
+block, `uPrefsForm.PrefsPlacements`). **Applied once per Preferences Save (issue 528,
+2026-12-23)**: `TPrefsForm.SaveStore` calls `N1MMLogListenerApply` ->
+`TN1MMLogListener.ApplySettings`, as WSJT-X does, and never from a setter (a keystroke). Until
+then it waited for a restart. The setup wizard edits neither setting. Each transport is opened
+only when it is not open, so one whose port was taken is tried again at the next Save.
+`UdpPort` / `TcpPort` are for the tests. Apply which does nothing when the enabled state and bound address are unchanged
 (every Preferences save re-applies every setting and must not drop a sender); the object is created by
 `N1MMLogListenerStartup` (`uProgramMain`, after the window) and freed by `N1MMLogListenerShutdown`
 (`tr4w_ShutDown`, before the log closes). The handlers run on Indy threads and only copy: ADIF text on

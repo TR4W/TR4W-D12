@@ -70,6 +70,9 @@ unit uSettingsEffects;
   prefix and there are no eight cases to keep in step with eight properties.
   Reach for an exact path only where one setting in a group genuinely differs.
 
+  THE SETTER MUST REPORT THE CHANGE, or the arm is dead and nothing says so:
+  uTestLiveSettings reads this unit and fails on one that does not.
+
   AND NOTHING HERE MAY ASSUME ITS WINDOW EXISTS.  Every seam this unit calls is
   a procedure variable that is nil until the form opens, so a setting changed
   with the band map closed is a no-op rather than a fault.  That is not
@@ -98,6 +101,12 @@ procedure InstallTokenEffects;
   repaint for every value the load assigns, against windows that do not exist
   yet. *)
 procedure InstallSettingsEffects;
+
+(* VC'S AlertColor FROM ITS SPELLING; one that is not in the palette, or is
+  blank, changes nothing. The effect of ALERT COLOR, and what start-up calls
+  with the stored value before New Contest opens, when there are no settings
+  yet (uTR4WConfigFile.StartupAlertColor). *)
+procedure ApplyAlertColorToken(const aToken: string);
 
 (* ReplayContestStatements IS GONE (M10 S2, 2026-10-14). It replayed the
   seven contest tokens an operator had stated -- QSO POINT METHOD, EXCHANGE
@@ -145,7 +154,6 @@ uses
                      RebuildLogColumnsInOpenWindows -- QTC ENABLE *)
    uMacAppearance, // ApplyMacAppearance -- light or dark windows on macOS
    MainUnit,       // SetColumnsWidth, ApplyMinitourSetting and the like
-   uN1MMLogListener,   // N1MMLogListenerApply -- the N1MM log listener (issue 45)
    uBackupCopyService, (* BackupCopyDestinationChanged -- the new folder is
                          probed *)
    uMmttyLink,     (* MmttyLinkUpdatePorts -- DIGITAL MMTTY OWNS PTT PORT *)
@@ -245,13 +253,8 @@ const
      port would open a socket. Preferences and the setup wizard call
      TWSJTXServer.ApplySettings once, when they save. *)
 
-   (* THE N1MM LOG LISTENER (issue 45), in the WSJT-X group because the page that
-     edits it is that one. Both re-run the same Apply, which touches nothing when
-     the answer has not changed.
-     THESE TWO DO NOT RUN EITHER (found by issue 487, not fixed there): neither
-     setter raises its change, so the listener follows a Save at the next start. *)
-   N1MM_LISTENER_ENABLED = 'Wsjtx.N1mmListenerEnabled';
-   N1MM_LISTEN_ADDRESS   = 'Wsjtx.N1mmListenAddress';
+   (* NOR HAS THE N1MM LOG LISTENER, for the same reason (issue 528): Preferences
+     calls N1MMLogListenerApply when it saves. *)
 
    (* THE LOG GRID'S LINES, crP: 3. An exact path: NO BORDER and NO CAPTION
      are read when a window is BUILT, so matching the group would call a
@@ -388,6 +391,20 @@ begin
       end;
 end;
 
+procedure ApplyAlertColorToken(const aToken: string);
+var
+   i: tr4wColors;
+begin
+   for i := Low(tr4wColorsSA) to High(tr4wColorsSA) do
+      begin
+      if UnicodeSameText(tr4wColorsSA[i], Trim(aToken)) then
+         begin
+         AlertColor := i;
+         Break;
+         end;
+      end;
+end;
+
 (* THE TOKEN ARMS -- the half of SettingChanged that turns a token into the
   ordinal the engine reads, and that must run during a config load.
 
@@ -398,7 +415,6 @@ end;
   repaints gated on GEffectsLive. *)
 procedure ApplyTokenSetting(const aPath: string);
 var
-   i: tr4wColors;   // the ALERT COLOR token search, below
    chosen: TContestHandle;   // the CONTEST arm's answer
 begin
    (* THE TEN ckList TOKENS, each assigning the ordinal its row assigned.
@@ -533,14 +549,7 @@ begin
      colour is wanted before anything is drawn. *)
    if UnicodeSameText(aPath, ALERT_COLOR) then
       begin
-      for i := Low(tr4wColorsSA) to High(tr4wColorsSA) do
-         begin
-         if UnicodeSameText(tr4wColorsSA[i], Trim(Settings.MainWindow.AlertColor)) then
-            begin
-            AlertColor := i;
-            Break;
-            end;
-         end;
+      ApplyAlertColorToken(Settings.MainWindow.AlertColor);
       end;
 end;
 
@@ -664,12 +673,6 @@ begin
       begin
       SetColumnsWidth;
       RebuildLogColumnsInOpenWindows;
-      end;
-
-   if UnicodeSameText(aPath, N1MM_LISTENER_ENABLED) or
-      UnicodeSameText(aPath, N1MM_LISTEN_ADDRESS) then
-      begin
-      N1MMLogListenerApply;
       end;
 
    if UnicodeSameText(aPath, AUTO_QSO_NUMBER_DECREMENT) then

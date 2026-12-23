@@ -58,6 +58,8 @@ type
       FTcp: TIdTCPServer;
       FRunning: boolean;
       FBoundAddress: string;
+      FUdpPort: integer;
+      FTcpPort: integer;
       FLock: TRTLCriticalSection;
       FPending: TStringList;
       FRecordHook: TN1MMRecordHook;
@@ -77,9 +79,17 @@ type
       constructor Create;
       (* override: without it Free never reaches this destructor. *)
       destructor Destroy; override;
-      (* Binds UDP and TCP to aAddress.  A bind that fails is reported (log and
-        the status line, never a dialog) and the other transport still runs. *)
+      (* Binds UDP and TCP to aAddress, each only when it is not open yet.  A
+        bind that fails is reported (log and the status line, never a dialog)
+        and the other transport still runs. *)
       procedure Start(const aAddress: string);
+      (* THE SAVED SETTINGS, TAKEN BY THE RUNNING LISTENER (issue 528), as
+        TWSJTXServer.ApplySettings does: called once per Save, never from the
+        settings' own setters, which run at every keystroke.  Sockets that are
+        open on the right address are left alone, so an unrelated Save does not
+        drop a connected sender; one that could not be opened is tried again.
+        Main thread. *)
+      procedure ApplySettings;
       (* Main thread: stops listening, then logs what is still queued. *)
       procedure Stop;
       (* What a UDP handler does with one datagram: one envelope, one record. *)
@@ -93,6 +103,9 @@ type
                                   const aFrom: string): boolean;
       property Running: boolean read FRunning;
       property BoundAddress: string read FBoundAddress;
+      (* N1MM's own ports.  Only a test changes them. *)
+      property UdpPort: integer read FUdpPort write FUdpPort;
+      property TcpPort: integer read FTcpPort write FTcpPort;
       (* Records handed on, and refused, since the object was made. *)
       property Received: integer read FReceived;
       property Rejected: integer read FRejected;
@@ -107,8 +120,9 @@ function N1MMListenAddressFromSetting(const aSetting: string): string;
 function N1MMBytesToRaw(const aBytes: TIdBytes): RawByteString;
 
 (* The program's one listener.  Startup is called once, after the main window
-  exists (uProgramMain); Apply is the settings effect and does nothing before
-  that; Shutdown is tr4w_ShutDown's, before the log closes. *)
+  exists (uProgramMain); Apply is the Preferences Save's and does nothing
+  before that; Shutdown is tr4w_ShutDown's, before the log closes. *)
+function  ProgramN1MMLogListener: TN1MMLogListener;   (* nil before Startup *)
 procedure N1MMLogListenerStartup;
 procedure N1MMLogListenerApply;
 procedure N1MMLogListenerShutdown;
@@ -159,6 +173,8 @@ begin
    InitCriticalSection(FLock);
    FPending := TStringList.Create;
    FRecordHook := Self.PostRecord;
+   FUdpPort := N1MM_LISTEN_UDP_PORT;
+   FTcpPort := N1MM_LISTEN_TCP_PORT;
 
    FUdp := TIdUDPServer.Create(nil);
    FUdp.OnUDPRead := Self.OnUdpRead;
@@ -188,58 +204,74 @@ end;
 procedure TN1MMLogListener.Start(const aAddress: string);
 var
    binding: TIdSocketHandle;
-   bound: integer;
 begin
-   if FRunning then
-      begin
-      Exit;
-      end;
-
-   bound := 0;
    FBoundAddress := aAddress;
 
    (* ReuseSocket is left at its default on purpose: an N1MM already holding
      2333 or 52001 on this machine is reported as a bind error, not silently
      shared. *)
-   try
-      FUdp.Bindings.Clear;
-      binding := FUdp.Bindings.Add;
-      binding.IP := AnsiString(aAddress);
-      binding.Port := N1MM_LISTEN_UDP_PORT;
-      FUdp.Active := True;
-      Inc(bound);
-      logger.Info('[N1MM listener] UDP listening on %s:%d',
-                  [aAddress, N1MM_LISTEN_UDP_PORT]);
-   except
-      on E: Exception do
-         begin
-         logger.Error('[N1MM listener] could not bind UDP %s:%d: %s',
-                      [aAddress, N1MM_LISTEN_UDP_PORT, E.Message]);
-         QuickDisplay('N1MM log listener: UDP ' + aAddress + ':' +
-                      IntToStr(N1MM_LISTEN_UDP_PORT) + ' - ' + E.Message);
-         end;
-   end;
+   if not FUdp.Active then
+      begin
+      try
+         FUdp.Bindings.Clear;
+         binding := FUdp.Bindings.Add;
+         binding.IP := AnsiString(aAddress);
+         binding.Port := FUdpPort;
+         FUdp.Active := True;
+         logger.Info('[N1MM listener] UDP listening on %s:%d',
+                     [aAddress, FUdpPort]);
+      except
+         on E: Exception do
+            begin
+            logger.Error('[N1MM listener] could not bind UDP %s:%d: %s',
+                         [aAddress, FUdpPort, E.Message]);
+            QuickDisplay('N1MM log listener: UDP ' + aAddress + ':' +
+                         IntToStr(FUdpPort) + ' - ' + E.Message);
+            end;
+      end;
+      end;
 
-   try
-      FTcp.Bindings.Clear;
-      binding := FTcp.Bindings.Add;
-      binding.IP := AnsiString(aAddress);
-      binding.Port := N1MM_LISTEN_TCP_PORT;
-      FTcp.Active := True;
-      Inc(bound);
-      logger.Info('[N1MM listener] TCP listening on %s:%d',
-                  [aAddress, N1MM_LISTEN_TCP_PORT]);
-   except
-      on E: Exception do
-         begin
-         logger.Error('[N1MM listener] could not bind TCP %s:%d: %s',
-                      [aAddress, N1MM_LISTEN_TCP_PORT, E.Message]);
-         QuickDisplay('N1MM log listener: TCP ' + aAddress + ':' +
-                      IntToStr(N1MM_LISTEN_TCP_PORT) + ' - ' + E.Message);
-         end;
-   end;
+   if not FTcp.Active then
+      begin
+      try
+         FTcp.Bindings.Clear;
+         binding := FTcp.Bindings.Add;
+         binding.IP := AnsiString(aAddress);
+         binding.Port := FTcpPort;
+         FTcp.Active := True;
+         logger.Info('[N1MM listener] TCP listening on %s:%d',
+                     [aAddress, FTcpPort]);
+      except
+         on E: Exception do
+            begin
+            logger.Error('[N1MM listener] could not bind TCP %s:%d: %s',
+                         [aAddress, FTcpPort, E.Message]);
+            QuickDisplay('N1MM log listener: TCP ' + aAddress + ':' +
+                         IntToStr(FTcpPort) + ' - ' + E.Message);
+            end;
+      end;
+      end;
 
-   FRunning := bound > 0;
+   FRunning := FUdp.Active or FTcp.Active;
+end;
+
+procedure TN1MMLogListener.ApplySettings;
+var
+   address: string;
+begin
+   address := N1MMListenAddressFromSetting(Settings.Wsjtx.N1mmListenAddress);
+
+   if FRunning and
+      ((not Settings.Wsjtx.N1mmListenerEnabled) or
+       (address <> FBoundAddress)) then
+      begin
+      Stop;
+      end;
+
+   if Settings.Wsjtx.N1mmListenerEnabled then
+      begin
+      Start(address);
+      end;
 end;
 
 procedure TN1MMLogListener.Stop;
@@ -504,6 +536,11 @@ begin
    end;
 end;
 
+function ProgramN1MMLogListener: TN1MMLogListener;
+begin
+   Result := GListener;
+end;
+
 procedure N1MMLogListenerStartup;
 begin
    if GListener = nil then
@@ -514,32 +551,10 @@ begin
 end;
 
 procedure N1MMLogListenerApply;
-var
-   address: string;
 begin
-   (* Settings are applied while they load, before the program is ready: with
-     no listener yet there is nothing to start. *)
-   if GListener = nil then
+   if GListener <> nil then
       begin
-      Exit;
-      end;
-
-   address := N1MMListenAddressFromSetting(Settings.Wsjtx.N1mmListenAddress);
-   if Settings.Wsjtx.N1mmListenerEnabled then
-      begin
-      if GListener.Running and (address = GListener.BoundAddress) then
-         begin
-         Exit;
-         end;
-      GListener.Stop;
-      GListener.Start(address);
-      end
-   else
-      begin
-      if GListener.Running then
-         begin
-         GListener.Stop;
-         end;
+      GListener.ApplySettings;
       end;
 end;
 

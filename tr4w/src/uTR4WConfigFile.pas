@@ -390,6 +390,10 @@ function StartupUILanguage(const aFileName: string): string;
   the file does not say or says something this build does not know. *)
 function StartupMacAppearance(const aFileName: string): TMacAppearance;
 
+(* ALERT COLOR AS STORED, for the same early windows (issue 528): New Contest
+  shows a refusal in it. '' when the file does not say. *)
+function StartupAlertColor(const aFileName: string): string;
+
 function LoadUDPForStartup(const aFileName, aIniFileName: string): TUDPBroadcastConfig;
 
 implementation
@@ -1275,7 +1279,8 @@ begin
    Result := StartupMyValue(aFileName, 'Section', 'MY SECTION');
 end;
 
-function StartupUILanguage(const aFileName: string): string;
+(* One member of the settings section, trimmed; '' when it is not there. *)
+function StartupSettingText(const aFileName, aGroup, aName: string): string;
 var
    root: TJSONObject;
    value: TJSONValue;
@@ -1289,7 +1294,7 @@ begin
      nothing about the file's handling is new. *)
    root := ReadRootOrEmpty(aFileName);
    try
-      value := StoredSettingValue(root, 'Display', 'Language');
+      value := StoredSettingValue(root, aGroup, aName);
       if value <> nil then
          begin
          Result := Trim(value.Value);
@@ -1299,28 +1304,27 @@ begin
    end;
 end;
 
+function StartupUILanguage(const aFileName: string): string;
+begin
+   Result := StartupSettingText(aFileName, 'Display', 'Language');
+end;
+
+function StartupAlertColor(const aFileName: string): string;
+begin
+   Result := StartupSettingText(aFileName, 'MainWindow', 'AlertColor');
+end;
+
 function StartupMacAppearance(const aFileName: string): TMacAppearance;
 var
-   root: TJSONObject;
-   value: TJSONValue;
    ordinal: integer;
 begin
    Result := DEFAULT_MAC_APPEARANCE;
-   root := ReadRootOrEmpty(aFileName);
-   try
-      value := StoredSettingValue(root, 'Display', 'MacAppearance');
-      if value <> nil then
-         begin
-         ordinal := GetEnumValue(TypeInfo(TMacAppearance),
-                                 AnsiString(Trim(value.Value)));
-         if ordinal >= 0 then
-            begin
-            Result := TMacAppearance(ordinal);
-            end;
-         end;
-   finally
-      root.Free;
-   end;
+   ordinal := GetEnumValue(TypeInfo(TMacAppearance),
+      AnsiString(StartupSettingText(aFileName, 'Display', 'MacAppearance')));
+   if ordinal >= 0 then
+      begin
+      Result := TMacAppearance(ordinal);
+      end;
 end;
 
 function StartupLogLevel(const aFileName: string): string;

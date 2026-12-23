@@ -534,7 +534,8 @@ type
      NONE OF THEM RAISES A CHANGE, ON PURPOSE (issue 487). Preferences writes a
      setting at every keystroke, so a port with a raising setter would open 2,
      22 and 224 on the way to 2240. The server reads the whole group once per
-     Save instead: TWSJTXServer.ApplySettings.
+     Save instead: TWSJTXServer.ApplySettings, and TN1MMLogListener's for the
+     listener's two (issue 528).
    *)
    TWsjtxSettings = class(TSettingsGroup)
    private
@@ -577,8 +578,8 @@ type
       (* THE N1MM LOG LISTENER (issue 45, 2026-11-22): JTDX and JTAlert log a QSO
         by sending N1MM's "Log" envelope (TCP 52001, UDP 2333). OFF unless the
         operator turns it on, and it binds ONLY the address below, 127.0.0.1 by
-        default -- a LAN address is an explicit change. Both apply live
-        (uSettingsEffects). They live in this group because the page that edits
+        default -- a LAN address is an explicit change. Both apply when
+        Preferences saves. They live in this group because the page that edits
         them is the WSJT-X / JTDX one; the command names are the ones NY4I
         specified, so both carry an Alias. *)
       property N1mmListenerEnabled: boolean
@@ -617,6 +618,7 @@ type
       procedure SetNoColumnHeader(aValue: boolean);
       procedure SetShowGridlines(aValue: boolean);
       procedure SetShowContestTimeLeft(aValue: boolean);
+      procedure SetAlertColor(const aValue: string);
    public
       constructor Create;
    published
@@ -686,8 +688,12 @@ type
         the enum is VC's, so uCFG registers the vocabulary and uSettingsEffects
         turns the token back into the ordinal. Moving tr4wColors itself here
         would drag a type a hundred sites use into the settings model for no
-        gain -- the same reasoning as the four multiplier modes. *)
-      property AlertColor: string read FAlertColor write FAlertColor;
+        gain -- the same reasoning as the four multiplier modes.
+
+        THE SETTER MUST REPORT THE CHANGE (issue 528): that is what turns the
+        token into the ordinal, at start-up as well as later. Until then it did
+        not, and the color chosen was never used. *)
+      property AlertColor: string read FAlertColor write SetAlertColor;
       (* Was the global HourDisplay in logwind -- WHAT THE HOUR BOX COUNTS
         OVER: this clock hour, the last sixty minutes, or band changes (all
         of them, or only this position's). HOUR DISPLAY, aliased. *)
@@ -837,6 +843,7 @@ type
       FFrequencyMemoryEnable: boolean;
       FLogSubTitle: string;
       FStandardEditKeys: boolean;
+      procedure SetAutoQsoNumberDecrement(aValue: boolean);
    public
       constructor Create;
    published
@@ -898,7 +905,7 @@ type
         when a QSO is abandoned, so the next one reuses it. It carried
         crP: 5, the next-number display, which is a setter arm now. *)
       property AutoQsoNumberDecrement: boolean
-         read FAutoQsoNumberDecrement write FAutoQsoNumberDecrement;
+         read FAutoQsoNumberDecrement write SetAutoQsoNumberDecrement;
       (* Was CustomUserString, a Str40 -- text the operator puts in the
         user-defined field of the log display. *)
       property CustomUserString: string
@@ -1632,10 +1639,8 @@ type
       (* THE THREE BELOW CARRIED crP: 0 AND crJ: 1 -- no redraw, restart
         required -- so they are plain field writes with no notification.
 
-        That asymmetry is REAL rather than an oversight like HF BAND ENABLE's:
-        the grid's geometry is computed once in LayOutGrid, and a repaint
-        would not re-run it.  Making them take effect live is a UI change, not
-        a settings change, and it is not one to make blind. *)
+        They apply all the same: the band map lays its grid out at every
+        redraw, and Preferences asks for one when it saves (issue 528). *)
       // Was BandMapItemHeight in uBandmap.pas.
       property ItemHeight: TBandMapItemHeight read FItemHeight write FItemHeight;
       (* Was the global BandMapDecayTime in logwind.pas. BAND MAP DECAY
@@ -1645,8 +1650,8 @@ type
         commented out and it returns True -- the two lines that once
         derived a multiplier and divided by it are gone. So this needs no
         setter side effect, and AdditionalProcsArray entry 5 now has no
-        user. Its crP was 1, the band map redraw, which uSettingsEffects
-        already raises for the whole BandMap group. *)
+        user. Its crP was 1, the band map redraw; Preferences asks for that
+        when it saves. *)
       property DecayTime: TBandMapDecayTime read FDecayTime write FDecayTime;
       (* Was the global BandMapGuardBand in logwind.pas, in Hz. BAND MAP
         GUARD BAND derives exactly, so no alias. Zero means no guard band:
@@ -5936,6 +5941,11 @@ begin
    FSelfSpotInterval       := 10;
 end;
 
+procedure TOperatingSettings.SetAutoQsoNumberDecrement(aValue: boolean);
+begin
+   SetBool(FAutoQsoNumberDecrement, aValue, 'AutoQsoNumberDecrement');
+end;
+
 constructor TOperatingSettings.Create;
 begin
    inherited Create;
@@ -6157,6 +6167,11 @@ end;
 procedure TMainWindowSettings.SetShowContestTimeLeft(aValue: boolean);
 begin
    SetBool(FShowContestTimeLeft, aValue, 'ShowContestTimeLeft');
+end;
+
+procedure TMainWindowSettings.SetAlertColor(const aValue: string);
+begin
+   SetStr(FAlertColor, aValue, 'AlertColor');
 end;
 
 procedure TMessageSettings.SetAutoQslInterval(aValue: TAutoQslInterval);

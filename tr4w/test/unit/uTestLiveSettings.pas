@@ -37,6 +37,10 @@ type
    protected
       procedure Test_QtcEnableAddsAndRemovesTheLogColumn;
       procedure Test_ACwValueStatedByTheLogReachesTheSession;
+      procedure Test_AlertColorIsUsedFromTheFileAndWhenItChanges;
+      procedure Test_NewContestHasTheStoredAlertColor;
+      procedure Test_AutoQsoNumberDecrementRedrawsTheNumber;
+      procedure Test_EveryEffectHasASettingThatReportsAChange;
    public
       procedure RunAllTests; override;
    end;
@@ -45,10 +49,17 @@ implementation
 
 uses
    SysUtils,
+   TypInfo,
+   Classes,
    Forms,
    Tree,                 (* CodeSpeed; first, so the units below win a shared name *)
    VC,
    LogK1EA,              (* StereoPinState *)
+   LogRadio,             (* Radio1 *)
+   uJSON,
+   uTR4WConfigFile,      (* StartupAlertColor, SaveSettings *)
+   uMainForm,            (* MainElement *)
+   uTestMainFormHarness, (* EnsureTestMainForm *)
    LogWind,              (* CWEnabled *)
    MainUnit,             (* SetColumnsWidth, LogRowTextFor *)
    PostUnit,             (* Contest *)
@@ -238,10 +249,370 @@ begin
    end;
 end;
 
+(* ISSUE 528. The consumer is a radio that is not connected: the main window
+  writes its name in the Alert Color. *)
+procedure TLiveSettingsTests.Test_AlertColorIsUsedFromTheFileAndWhenItChanges;
+var
+   saved: TSavedLive;
+   savedToken: string;
+   savedColor: tr4wColors;
+   savedDown: boolean;
+   root, group: TJSONObject;
+begin
+   BeginTest('ALERT COLOR is used from the settings file, and at once when it changes');
+   saved := SaveLive;
+   savedToken := Settings.MainWindow.AlertColor;
+   savedColor := AlertColor;
+   savedDown := Radio1.RadioDisconnected;
+   root := TJSONObject.Create;
+   try
+      EnsureTestMainForm;
+      Radio1.RadioDisconnected := True;
+
+      (* AS START-UP: subscribed, then the file is read, then the window. *)
+      InstallTokenEffects;
+      group := TJSONObject.Create;
+      root.AddPair('MainWindow', group);
+      group.AddPair('AlertColor', tr4wColorsSA[trBlue]);
+      Settings.FromJSON(root);
+      CheckEquals(tr4wColorsSA[trBlue], Settings.MainWindow.AlertColor, 'the file''s color loaded');
+      RefreshMainWindowElementColors;
+      CheckEquals(tr4wColorsArray[trBlue], MainElement(mweRadioOne).Font.Color,
+                  'and the main window draws with it');
+
+      InstallSettingsEffects;
+      CheckTrue(Settings.TrySetByCommand('ALERT COLOR', tr4wColorsSA[trYellow]), 'changed');
+      CheckEquals(tr4wColorsArray[trYellow], MainElement(mweRadioOne).Font.Color,
+                  'the window is redrawn in the new color at once');
+   finally
+      root.Free;
+      RestoreLive(saved);
+      Settings.MainWindow.AlertColor := savedToken;
+      AlertColor := savedColor;
+      Radio1.RadioDisconnected := savedDown;
+      ReleaseTestMainForm;
+   end;
+end;
+
+(* NEW CONTEST OPENS BEFORE THE SETTINGS ARE LOADED, so start-up reads this one
+  value out of the file first. That the window draws its refusal in VC's
+  AlertColor is uTestParkListFrame's. *)
+procedure TLiveSettingsTests.Test_NewContestHasTheStoredAlertColor;
+var
+   stored: TR4WSettings;
+   savedColor: tr4wColors;
+   fn: string;
+begin
+   BeginTest('the stored ALERT COLOR is in force before the settings are loaded');
+   savedColor := AlertColor;
+   fn := IncludeTrailingPathDelimiter(GetTempDir) + 'tr4w_alert528_' +
+         IntToStr(GetProcessID) + '.json';
+   stored := TR4WSettings.Create;
+   try
+      AlertColor := trAlert;
+      CheckEquals('', StartupAlertColor(fn), 'no file, a first run');
+      ApplyAlertColorToken(StartupAlertColor(fn));
+      CheckTrue(AlertColor = trAlert, 'keeps the default');
+
+      stored.MainWindow.AlertColor := tr4wColorsSA[trBlue];
+      CheckTrue(SaveSettings(fn, stored), 'a settings file with another color');
+      ApplyAlertColorToken(StartupAlertColor(fn));
+      CheckTrue(AlertColor = trBlue, 'and that is the color');
+
+      ApplyAlertColorToken('NO SUCH COLOR');
+      CheckTrue(AlertColor = trBlue, 'an unknown one changes nothing');
+   finally
+      stored.Free;
+      AlertColor := savedColor;
+      SysUtils.DeleteFile(fn);
+   end;
+end;
+
+procedure TLiveSettingsTests.Test_AutoQsoNumberDecrementRedrawsTheNumber;
+var
+   saved: TSavedLive;
+   savedOn: boolean;
+
+   function Shown: string;
+   begin
+      Result := string(TR4WMainForm.pnlQSONumber.Caption);
+   end;
+
+begin
+   BeginTest('AUTO QSO NUMBER DECREMENT marks the number on screen at once');
+   saved := SaveLive;
+   savedOn := Settings.Operating.AutoQsoNumberDecrement;
+   try
+      EnsureTestMainForm;
+      Settings.Operating.AutoQsoNumberDecrement := False;
+      DisplayNextQSONumber;
+      InstallSettingsEffects;
+      CheckTrue(Pos('*', Shown) = 0, 'off: no mark, "' + Shown + '"');
+
+      CheckTrue(Settings.TrySetByCommand('AUTO QSO NUMBER DECREMENT', 'TRUE'), 'turned on');
+      CheckTrue(Pos('*', Shown) = 1, 'the number has its star: "' + Shown + '"');
+      CheckTrue(Settings.TrySetByCommand('AUTO QSO NUMBER DECREMENT', 'FALSE'), 'turned off');
+      CheckTrue(Pos('*', Shown) = 0, 'and loses it: "' + Shown + '"');
+   finally
+      RestoreLive(saved);
+      Settings.Operating.AutoQsoNumberDecrement := savedOn;
+      ReleaseTestMainForm;
+   end;
+end;
+
+(* ------------------------------------------------------------ THE GUARD ---
+
+  AN ARM OF uSettingsEffects RUNS ONLY WHEN THE SETTING IT NAMES REPORTS A
+  CHANGE, and nothing else in the tree said so when one did not: the compiler
+  sees a string, and the setting saves and reads back correctly. Eight arms were
+  dead that way (issues 487 and 528).
+
+  The settings are read out of the unit's own source, so a new arm is checked
+  without anybody remembering this test. *)
+
+const
+   (* The BandMap arm serves a group. These members report nothing, and may:
+     reading them is enough. All but the last are read as the map is drawn, and
+     Preferences asks for that at each Save
+     (uTestPrefsPages.Test_ASaveRedrawsTheBandMap); the last is read when the
+     operator tunes to a spot. *)
+   GROUP_MEMBERS_THAT_REPORT_NOTHING: array[0..13] of string =
+      (
+      'BandMap.SelectionColor', 'BandMap.DupeColor', 'BandMap.MultColor',
+      'BandMap.ActiveBandColor', 'BandMap.OtherBandColor',
+      'BandMap.VfoMarkerColor', 'BandMap.SpecialCallColor',
+      'BandMap.SpecialCallBonusStations', 'BandMap.DecayTime',
+      'BandMap.GuardBand', 'BandMap.ItemHeight', 'BandMap.ItemWidth',
+      'BandMap.Size', 'BandMap.ClickGoesToExchange'
+      );
+
+var
+   GReported: string = '';
+
+procedure NoteReported(const aPath: string);
+begin
+   GReported := GReported + aPath + ';';
+end;
+
+(* The quoted texts of a Pascal source, comments left out. *)
+procedure CollectLiterals(const aSource: string; aInto: TStrings);
+var
+   i, start: integer;
+begin
+   i := 1;
+   while i <= Length(aSource) do
+      begin
+      if Copy(aSource, i, 2) = '(*' then
+         begin
+         while (i <= Length(aSource)) and (Copy(aSource, i, 2) <> '*)') do
+            begin
+            Inc(i);
+            end;
+         Inc(i, 2);
+         end
+      else if aSource[i] = '{' then
+         begin
+         while (i <= Length(aSource)) and (aSource[i] <> '}') do
+            begin
+            Inc(i);
+            end;
+         Inc(i);
+         end
+      else if Copy(aSource, i, 2) = '//' then
+         begin
+         while (i <= Length(aSource)) and (aSource[i] <> #10) do
+            begin
+            Inc(i);
+            end;
+         end
+      else if aSource[i] = '''' then
+         begin
+         start := i + 1;
+         Inc(i);
+         while (i <= Length(aSource)) and (aSource[i] <> '''') do
+            begin
+            Inc(i);
+            end;
+         aInto.Add(AnsiString(Copy(aSource, start, i - start)));
+         Inc(i);
+         end
+      else
+         begin
+         Inc(i);
+         end;
+      end;
+end;
+
+function GroupOf(aSettings: TR4WSettings; const aName: string): TObject;
+var
+   info: PPropInfo;
+begin
+   Result := nil;
+   info := GetPropInfo(aSettings, AnsiString(aName));
+   if (info <> nil) and (info^.PropType^.Kind = tkClass) then
+      begin
+      Result := GetObjectProp(aSettings, info);
+      end;
+end;
+
+(* '' when a new value on aPath is reported, else what is wrong. *)
+function WhyNotReported(aSettings: TR4WSettings; const aPath: string): string;
+var
+   group: TObject;
+   info: PPropInfo;
+   data: PTypeData;
+   dot, now: integer;
+begin
+   Result := '';
+   dot := Pos('.', aPath);
+   info := nil;
+   group := GroupOf(aSettings, Copy(aPath, 1, dot - 1));
+   if group <> nil then
+      begin
+      info := GetPropInfo(group, AnsiString(Copy(aPath, dot + 1, MaxInt)));
+      end;
+   if info = nil then
+      begin
+      Result := 'there is no such setting';
+      Exit;
+      end;
+
+   GReported := '';
+   case info^.PropType^.Kind of
+      tkBool:
+         begin
+         SetOrdProp(group, info, 1 - GetOrdProp(group, info));
+         end;
+      tkInteger, tkEnumeration, tkChar, tkWChar, tkUChar:
+         begin
+         data := GetTypeData(info^.PropType);
+         now := GetOrdProp(group, info);
+         if now < data^.MaxValue then
+            begin
+            SetOrdProp(group, info, now + 1);
+            end
+         else
+            begin
+            SetOrdProp(group, info, now - 1);
+            end;
+         end;
+      tkString, tkLString, tkAString, tkUString, tkWString:
+         begin
+         SetUnicodeStrProp(group, info, GetUnicodeStrProp(group, info) + '1');
+         end;
+      else
+         begin
+         Result := 'this test cannot change a setting of its type';
+         Exit;
+         end;
+   end;
+
+   if Pos(SysUtils.UpperCase(aPath) + ';', SysUtils.UpperCase(GReported)) = 0 then
+      begin
+      Result := 'its setter reports no change, so the effect never runs';
+      end;
+end;
+
+function MayReportNothing(const aPath: string): boolean;
+var
+   i: integer;
+begin
+   Result := False;
+   for i := Low(GROUP_MEMBERS_THAT_REPORT_NOTHING) to High(GROUP_MEMBERS_THAT_REPORT_NOTHING) do
+      begin
+      if UnicodeSameText(GROUP_MEMBERS_THAT_REPORT_NOTHING[i], aPath) then
+         begin
+         Result := True;
+         Exit;
+         end;
+      end;
+end;
+
+procedure TLiveSettingsTests.Test_EveryEffectHasASettingThatReportsAChange;
+const
+   (* Far below today's count: a source this cannot read must not pass. *)
+   FEWEST_PATHS = 30;
+var
+   s: TR4WSettings;
+   literals, lines: TStringList;
+   source, text, path, why: string;
+   props: PPropList;
+   i, p, count, paths, groups, dot: integer;
+begin
+   BeginTest('every effect names a setting that reports its change');
+   source := ExpandFileName(ExtractFilePath(ParamStr(0)) + '..' + PathDelim + '..'
+                            + PathDelim + 'src' + PathDelim + 'uSettingsEffects.pas');
+   s := TR4WSettings.Create;
+   literals := TStringList.Create;
+   lines := TStringList.Create;
+   try
+      s.OnChanged := @NoteReported;
+      lines.LoadFromFile(AnsiString(source));
+      CollectLiterals(string(lines.Text), literals);
+      paths := 0;
+      groups := 0;
+      for i := 0 to literals.Count - 1 do
+         begin
+         text := string(literals[i]);
+         dot := Pos('.', text);
+         if (dot < 2) or (Pos(' ', text) > 0) then
+            begin
+            Continue;
+            end;
+
+         if dot < Length(text) then
+            begin
+            Inc(paths);
+            why := WhyNotReported(s, text);
+            CheckEquals('', why, text);
+            Continue;
+            end;
+
+         (* 'BandMap.' -- an arm for every member of the group. *)
+         Inc(groups);
+         text := Copy(text, 1, dot - 1);
+         CheckTrue(GroupOf(s, text) <> nil, text + ' is a group of settings');
+         count := GetPropList(GroupOf(s, text).ClassInfo, props);
+         try
+            for p := 0 to count - 1 do
+               begin
+               path := text + '.' + string(props^[p]^.Name);
+               if props^[p]^.PropType^.Kind = tkClass then
+                  begin
+                  Continue;
+                  end;
+               why := WhyNotReported(s, path);
+               if MayReportNothing(path) then
+                  begin
+                  CheckTrue(why <> '', path + ' reports its change now: take it off the list');
+                  end
+               else
+                  begin
+                  CheckEquals('', why, path);
+                  end;
+               end;
+         finally
+            FreeMem(props);
+         end;
+         end;
+      CheckTrue(paths >= FEWEST_PATHS, 'the effects were read: ' + IntToStr(paths));
+      CheckEquals(2, groups, 'and both groups');
+   finally
+      lines.Free;
+      literals.Free;
+      s.Free;
+      GReported := '';
+   end;
+end;
+
 procedure TLiveSettingsTests.RunAllTests;
 begin
    Test_QtcEnableAddsAndRemovesTheLogColumn;
    Test_ACwValueStatedByTheLogReachesTheSession;
+   Test_AlertColorIsUsedFromTheFileAndWhenItChanges;
+   Test_NewContestHasTheStoredAlertColor;
+   Test_AutoQsoNumberDecrementRedrawsTheNumber;
+   Test_EveryEffectHasASettingThatReportsAChange;
 end;
 
 end.

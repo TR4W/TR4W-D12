@@ -1547,6 +1547,13 @@ var
     below, which the build counts. *)
   capt                                  : AnsiString;
 begin
+  (* A setting's effect calls this (AUTO QSO NUMBER DECREMENT), and a setting can
+    change before there is a window -- as DisplayInsertMode. *)
+  if TR4WMainForm = nil then
+     begin
+     Exit;
+     end;
+
   // Issue #954: show the next serial we will actually send (high-water mark of
   // numbers sent + 1), NOT a QSO count.  Count-based display reverted the number
   // whenever a QSO stopped counting (X-QSO, mid-log delete).  NextSerialToSend

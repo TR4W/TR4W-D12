@@ -2220,6 +2220,9 @@ begin
     loaded. *)
   ApplyMacAppearance(StartupMacAppearance(TR4WConfigFileName));
 
+  (* AND THE ALERT COLOR (issue 528), which New Contest shows a refusal in. *)
+  ApplyAlertColorToken(StartupAlertColor(TR4WConfigFileName));
+
   (* Before anything saves the settings. *)
   OfferToMakeSettingsWritable;
 
