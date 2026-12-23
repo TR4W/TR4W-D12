@@ -6237,10 +6237,9 @@ end;
 
 procedure TMySettings.SetCountry(const aValue: string);
 begin
-   if aValue <> '' then
-      begin
-      FCountryWasSet := True;
-      end;
+   (* CLEARED IS NOT STATED (issue 533), as for the zone below: the callsign's
+     country is worked out again, at once. *)
+   FCountryWasSet := aValue <> '';
    SetStr(FCountry, aValue, 'Country');
 end;
 

@@ -1149,7 +1149,17 @@ page, This contest's values, the setup wizard. What a contest SENDS and scores i
 - On the Station page a zone that only came from the callsign is in
   `FZonesFollowing`: saved as "not stated" (`''` / `0`), refilled when the callsign
   changes. Emptying a typed one gives it back: `SetZone('')` now clears
-  `ZoneWasSet`. **`SetCountry('')` still does not clear `CountryWasSet`** (open).
+  `ZoneWasSet`.
+- **MY COUNTRY THE SAME (issue 533):** `SetCountry('')` clears `CountryWasSet`,
+  the effect works the country and continent out from the callsign at once, and
+  the Station page shows it after the Save. **WHAT A RUNNING CONTEST TAKES FROM IT
+  IS TWO THINGS AT TWO TIMES**, whichever way the country changes (typed,
+  cleared, another callsign): what a contest asks per QSO (points, whether a DX
+  country counts) follows at the next QSO, because `ActiveContest` is handed
+  `CurrentStation` at every request; what `DescribeSession` chose at set-up (the
+  exchange, the domestic countries, the CQ messages) waits for the next start.
+  The Station page says so under its fields. Pinned with the ARRL 160 by
+  `uTestPrefsPages.Test_AClearedCountryIsTheCallsigns`.
 
 ## A saved change reaches live state by ONE of three routes (issue 487, 2026-12-23)
 

@@ -30,6 +30,7 @@ type
       procedure Test_ChoosingAProfileKeepsOtherEdits;
       procedure Test_BothZonesAreTheStations;
       procedure Test_ARefusedEntryIsNamedOnEveryPage;
+      procedure Test_AClearedCountryIsTheCallsigns;
    public
       procedure RunAllTests; override;
    end;
@@ -39,6 +40,10 @@ implementation
 uses
    TypInfo,
    uTR4WStrings,          (* TC_THESEENTRIES... *)
+   uContestBase,          (* TContestBase, TSessionDefaults *)
+   uContestFactory,       (* ActiveContest, CurrentStation *)
+   uContestRegistry,      (* ContestHandleOf *)
+   uContestSession,
    Tree,                  (* CodeSpeed; first, so the units below win a shared name *)
    LogWind,               (* CWEnabled *)
    Log4D,
@@ -699,6 +704,8 @@ type
       FTelnet, FHamLib, FHamLibTrace, FHamLibAsync, FTCI: boolean;
       FZone: string;
       FZoneStated: boolean;
+      FCountry: string;
+      FCountryStated: boolean;
       procedure Read(aInto: TStringList);
    public
       constructor Create;
@@ -783,6 +790,8 @@ begin
    FTCI := TR4W_TCI_DEBUG;
    FZone := Settings.My.Zone;
    FZoneStated := Settings.My.ZoneWasSet;
+   FCountry := Settings.My.Country;
+   FCountryStated := Settings.My.CountryWasSet;
 end;
 
 destructor TLiveSnapshot.Destroy;
@@ -883,6 +892,11 @@ begin
       (* Written back above as if somebody had stated it. *)
       Settings.My.Zone := '';
       Settings.My.DeriveZone(FZone);
+      end;
+   if not FCountryStated then
+      begin
+      Settings.My.Country := '';
+      Settings.My.DeriveCountry(FCountry);
       end;
 end;
 
@@ -1281,6 +1295,123 @@ begin
    end;
 end;
 
+(* ISSUE 533, with the ARRL 160 open: it asks the station's country both at its
+  set-up (which exchange) and at every QSO (does a DX country count). The
+  running program's effects are on, as they are when Preferences is used. *)
+procedure TPrefsPagesTests.Test_AClearedCountryIsTheCallsigns;
+var
+   bench: TPrefsBench;
+   live: TLiveSnapshot;
+   my: TMySettings;
+   oldChanged: TSettingChanged;
+   oldExchange: ExchangeType;
+   oldContinent: ContinentType;
+   oldSpeed: integer;
+   oldEnabled: boolean;
+
+   procedure SaveCountry(const aText: string);
+   begin
+      bench.Form.edtMyCountry.Text := UTF8Encode(aText);
+      bench.Form.btnApply.Click;
+      CheckEquals('', string(bench.Form.lblStationProblem.Caption), aText + ': no complaint');
+      CheckFalse(bench.Form.HasEdits, aText + ': saved');
+   end;
+
+   (* What the contest would be set up with if TR4W started now. *)
+   function ExchangeAtStart: ExchangeType;
+   var
+      session: TSessionDefaults;
+   begin
+      session := TSessionDefaults.Create;
+      try
+         ActiveContest(Contest).DescribeSession(CurrentStation, session);
+         Result := session.Exchange;
+      finally
+         session.Free;
+      end;
+   end;
+
+   procedure CheckContest(const aWhen: string; aCountsDX: boolean; aAtStart: ExchangeType);
+   begin
+      CheckTrue(ActiveContest(Contest).HasDXMultiplier = aCountsDX,
+                aWhen + ': what counts follows the country at the next QSO');
+      CheckEquals(Ord(aAtStart), Ord(ExchangeAtStart), aWhen + ': the exchange of the next start');
+      CheckEquals(Ord(RSTDomesticOrDXQTHExchange), Ord(ContestSession.Exchange),
+                  aWhen + ': the open log keeps the exchange it was set up with');
+   end;
+
+begin
+   BeginTest('Test_AClearedCountryIsTheCallsigns');
+   CheckTrue(ctyLoadInCountryFile(ExtractFilePath(ParamStr(0)) + '..' + PathDelim + '..' +
+             PathDelim + 'target' + PathDelim + 'cty.dat', False, False, True),
+             'the country file loads');
+   my := Settings.My;
+   ClearContestCFGCommands;
+   live := TLiveSnapshot.Create;
+   oldChanged := Settings.OnChanged;
+   oldExchange := ContestSession.Exchange;
+   oldContinent := MyContinent;
+   oldSpeed := CodeSpeed;
+   oldEnabled := CWEnabled;
+   bench := nil;
+   try
+      InstallSettingsEffects;
+      my.Call := 'NY4I';
+      my.Country := '';
+      bench := TPrefsBench.Create;
+      Contest := ContestHandleOf(ARRL160);
+      ContestSession.WriteExchange(RSTDomesticOrDXQTHExchange);
+      ReleaseActiveContest;
+
+      CheckEquals('K', my.Country, 'the callsign''s country');
+      CheckFalse(my.CountryWasSet, 'not stated');
+      CheckContest('from the callsign', True, RSTDomesticOrDXQTHExchange);
+
+      SaveCountry('DL');
+      CheckEquals('DL', my.Country, 'typed: in force');
+      CheckTrue(my.CountryWasSet, 'and stated');
+      CheckEquals(Ord(Europe), Ord(MyContinent), 'with its continent');
+      CheckContest('typed', False, RSTDomesticQTHExchange);
+
+      SaveCountry('');
+      CheckEquals('K', my.Country, 'cleared: the callsign''s again, at once');
+      CheckFalse(my.CountryWasSet, 'not stated');
+      CheckEquals(Ord(NorthAmerica), Ord(MyContinent), 'and its continent');
+      CheckContest('cleared', True, RSTDomesticOrDXQTHExchange);
+      CheckEquals('K', string(bench.Form.edtMyCountry.Text), 'and the box shows it');
+      CheckEquals(0, Pos('"Country" : "K"', ReadAllTextUTF8(TR4WConfigFileName)),
+                  'the file does not hold it as stated');
+
+      (* Shown, not stated: the next Save must not make it the operator's. *)
+      bench.Form.edtMyCall.Text := 'DL1AAA';
+      bench.Form.btnApply.Click;
+      CheckEquals('DL', my.Country, 'another callsign saved: its country');
+      CheckFalse(my.CountryWasSet, 'still not stated');
+      CheckEquals('DL', string(bench.Form.edtMyCountry.Text), 'and the box follows');
+
+      (* A country the open contest states is the contest's; the box is the
+        station's. *)
+      CheckTrue(ApplyContestStatement('MY COUNTRY', 'I'), 'the contest states one');
+      bench.Form.DiscardChanges;
+      SaveCountry('VE');
+      SaveCountry('');
+      CheckEquals('I', my.Country, 'the contest''s own country is not touched');
+      CheckTrue(my.CountryWasSet, 'and is still stated');
+   finally
+      InstallTokenEffects;
+      Settings.OnChanged := oldChanged;
+      bench.Free;
+      ClearContestCFGCommands;
+      live.Restore;
+      live.Free;
+      ContestSession.WriteExchange(oldExchange);
+      MyContinent := oldContinent;
+      CodeSpeed := oldSpeed;
+      CWEnabled := oldEnabled;
+      ReleaseActiveContest;
+   end;
+end;
+
 procedure TPrefsPagesTests.RunAllTests;
 begin
    Test_AStateIsSavedWhateverTheParks;
@@ -1296,6 +1427,7 @@ begin
    Test_ChoosingAProfileKeepsOtherEdits;
    Test_BothZonesAreTheStations;
    Test_ARefusedEntryIsNamedOnEveryPage;
+   Test_AClearedCountryIsTheCallsigns;
 end;
 
 end.

@@ -11206,6 +11206,14 @@ begin
                begin
                SetStationFieldText(f, inForce);
                end;
+            end
+         (* A COUNTRY NOBODY STATED IS THE CALLSIGN'S (issue 533), and either may
+           just have been saved. Through CommandText, so it is known as shown
+           and the next Save does not make it the operator's. *)
+         else if UnicodeSameText(f.Command, 'MY COUNTRY') and
+                 (not Settings.My.CountryWasSet) then
+            begin
+            SetStationFieldText(f, CommandText(f.Command));
             end;
          end;
    finally
