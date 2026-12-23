@@ -190,6 +190,16 @@ The matrix is not run here for now; **NOTHING ELSE RUNS IT TODAY** (neither `rel
 unchecked until it does. Run it for a named contest when a change reaches one, or ask NY4I.
 `.claude/gates-preapproved` (untracked) pre-approves the matrix for an unattended run.
 
+**WHAT THE MATRIX IS NOW (NY4I, 2026-12-23, issue 477): A SHARED-ENGINE SIDE-EFFECT DETECTOR.** Its
+record per contest and station keeps what a change in code every contest shares would move and
+nothing else pins: identity, set-up, per-QSO scoring, what ADIF import and typed exchanges parse
+into, the keys, the totals and the initial exchange. **It no longer holds the text of either export**
+(no `export.adif`, no `export.cabrillo` section); each contest's own Cabrillo and ADIF lines are the
+business of its unit tests, the golden corpus and the ADIF round trip. The ADIF a run writes still
+goes to `<record>.adi` beside the record, compared by nothing, so that the ADIF validator keeps its
+coverage of all the contests. `bash tr4w/test/contest-matrix/test-matrix-compare.sh` is a dry check
+of the comparison (no app, no contest) and is free.
+
 ### Iterating
 
 `.\build\Build-App.ps1` (full rebuild, the safe default; `-Incremental` for seconds instead of

@@ -13,12 +13,13 @@
 #
 #   corpus     build-out/corpus-work/<slug>/*.ADI   export-d12-corpus.sh
 #   roundtrip  build-out/adif-validate/roundtrip/   test-adif-roundtrip.sh
-#   matrix     the "== export.adif" sections of build-out/contest-matrix-work/fresh/*.matrix
+#   matrix     build-out/contest-matrix-work/fresh/*.adi, written beside each
+#              .matrix record (which does not hold them since issue 477)
 #                                                   run-contest-matrix.sh
 #
 # Each producer calls this at the end of its own run with its own source,
 # because that is the only moment its files exist (the round trip deletes its
-# work files as it goes, and the matrix keeps its ADIF inside .matrix records).
+# work files as it goes, and the matrix keeps its ADIF beside its .matrix records).
 # With no argument it checks all three.
 #
 # WHAT FAILS THE RUN: any adifmt ERROR that is not EXPECTED, and any expected
@@ -111,13 +112,13 @@ if [ "$what" = "matrix" ] || [ "$what" = "all" ]; then
    n0=$(wc -l < "$LIST")
    mkdir -p "$WORK/matrix" || die "cannot create $WORK/matrix"
    rm -f "$WORK"/matrix/*.adi 2>/dev/null
-   for m in "$MATRIX_FRESH"/*.matrix; do
+   for m in "$MATRIX_FRESH"/*.adi; do
       [ -f "$m" ] || continue
-      out="$WORK/matrix/$(basename "$m" .matrix).adi"
-      # Only the records of the export.adif sections: a line that opens with '<'.
-      # Four station variants per contest are concatenated into one file.
-      awk '/^== /{ keep = ($0 == "== export.adif" || $0 == "== export.adif\r"); next }
-           keep && /^</ { print }' "$m" > "$out"
+      # The records the matrix run left beside each .matrix (issue 477: the
+      # record no longer holds them). Four station variants per contest are
+      # concatenated into one file; a line that opens with '<' is a record.
+      out="$WORK/matrix/$(basename "$m")"
+      awk '/^</ { print }' "$m" > "$out"
       if [ -s "$out" ]; then
          printf 'matrix %s\n' "$out" >> "$LIST"
       else

@@ -320,7 +320,8 @@ optional like the other Unix jobs); see `docs/CI_RUNNER_SETUP.md`. gtk2 on the P
 ## The ADIF validator is a gate step (2026-10-23)
 
 `tr4w/test/adif-validate/validate-adif-outputs.sh` is called at the END of `export-d12-corpus.sh`,
-`test-adif-roundtrip.sh` and `run-contest-matrix.sh` (each has its own output only then), and runs
+`test-adif-roundtrip.sh` and `run-contest-matrix.sh` (each has its own output only then; the matrix's is
+the `<record>.adi` files written beside its records, which the compare does not read -- issue 477), and runs
 the vendored `tools/adifvalidator/` (see its `VENDORED.md`). It needs python on PATH and fails
 closed without it, without the validator, with no files, or on a validator crash -- a runner that
 runs those scripts must have python. Any `Compliance error` fails the run; `Consistency error`
