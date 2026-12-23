@@ -45,12 +45,15 @@ http://www.gnu.org/licenses/gpl-3.0.txt
 
   USE IT FOR A CAPTION THAT NAMES AN INPUT: FocusControl set, and streamed
   AFTER its input in the .lfm (the LCL's child list is the reverse of window
-  z-order -- see uPrefsForm's Station block). uLCLFormHelpers.CaptionFocusControl
+  z-order -- see uPrefsForm's Station block). CaptionFocusControl
   pairs it with its input because it IS a TStaticText.
 
+  WHICH CAPTION NAMES WHICH INPUT, and how it is read, is below too: a form, the
+  Preferences search and TSearchBox all ask these three routines.
+
   NEAR-LEAF ON PURPOSE: build/lintlfm and build/lfmload link this unit to
-  resolve the class, and they link the LCL and nothing else. Its one other
-  dependency, uInputCaptionWin32, uses only the LCL's win32 interface. *)
+  resolve the class, and they link the LCL and nothing else. Its two other
+  dependencies, uInputCaptionWin32 and uCaptionText, use only the LCL. *)
 unit uInputCaption;
 
 {$MODE Delphi}
@@ -59,7 +62,7 @@ unit uInputCaption;
 interface
 
 uses
-   Classes, StdCtrls;
+   Classes, Controls, StdCtrls;
 
 type
    TInputCaption = class(TStaticText)
@@ -69,13 +72,42 @@ type
 {$ENDIF}
    end;
 
+(* THE INPUT A CAPTION NAMES: the FocusControl of a TLabel or a TStaticText,
+  nil for any other control (or a caption that names nothing).
+
+  TWO CLASSES, because they are two kinds of caption (issue 278). A TLabel is
+  painted by its parent and has no window, so Windows UI Automation cannot see
+  it and the input beside it reads as unnamed. A TStaticText IS a window (a
+  Win32 STATIC), and UIA names an input from the static immediately before it
+  in z-order. A form that wants its inputs named on Windows uses TStaticText;
+  everything that pairs a caption with its input asks this, so it does not
+  care which. *)
+function CaptionFocusControl(const aCaption: TControl): TWinControl;
+
+(* THE CAPTION OF THE LABEL THAT NAMES aControl: the sibling TLabel or
+  TStaticText whose FocusControl is aControl (CaptionFocusControl)
+  -- the LCL's own label-to-input link, the same one
+  TPrefsForm.HighlightSearchedRow follows. '' when there is none. *)
+function CaptionOfLabelFor(const aControl: TControl): TCaption;
+
+(* A CAPTION AS A NAME: the text as it is drawn (uCaptionText.DisplayedText,
+  so '&' markup is gone), with leading spaces and a trailing ':' or space
+  dropped -- 'Log level:' becomes 'Log level'. The accessible names and the
+  Preferences search rows (TPrefsForm.AddStoreBackedToSearchIndex) are
+  both this, so the name a screen reader says and the row search lists
+  cannot differ. *)
+function AccessibleNameFromCaption(const aCaption: TCaption): TCaption;
+
 implementation
 
-{$IFDEF WINDOWS}
 uses
+{$IFDEF WINDOWS}
    WSLCLClasses,
-   uInputCaptionWin32;
+   uInputCaptionWin32,
+{$ENDIF}
+   uCaptionText;   (* DisplayedText -- the caption as it is drawn *)
 
+{$IFDEF WINDOWS}
 var
    GRegistered: boolean = False;   (* main thread only, as all form creation is *)
 
@@ -95,6 +127,63 @@ begin
    GRegistered := True;
 end;
 {$ENDIF}
+
+function CaptionFocusControl(const aCaption: TControl): TWinControl;
+begin
+   Result := nil;
+   if aCaption is TLabel then
+      begin
+      Result := TLabel(aCaption).FocusControl;
+      end
+   else if aCaption is TStaticText then
+      begin
+      Result := TStaticText(aCaption).FocusControl;
+      end;
+end;
+
+(* The caption as an accessible name. Byte-wise on the UTF-8 text, which is
+  safe: ' ' and ':' are ASCII and never occur inside a multi-byte sequence. *)
+function AccessibleNameFromCaption(const aCaption: TCaption): TCaption;
+var
+   first, last: integer;
+   shown: TCaption;
+begin
+   shown := DisplayedText(aCaption);
+   first := 1;
+   last  := Length(shown);
+   while (first <= last) and (shown[first] = ' ') do
+      begin
+      Inc(first);
+      end;
+   while (last >= first) and ((shown[last] = ' ') or (shown[last] = ':')) do
+      begin
+      Dec(last);
+      end;
+   Result := Copy(shown, first, last - first + 1);
+end;
+
+function CaptionOfLabelFor(const aControl: TControl): TCaption;
+var
+   i: integer;
+   sibling: TControl;
+begin
+   Result := '';
+   if (aControl = nil) or (aControl.Parent = nil) then
+      begin
+      Exit;
+      end;
+   for i := 0 to aControl.Parent.ControlCount - 1 do
+      begin
+      sibling := aControl.Parent.Controls[i];
+      (* A TLabel or a TStaticText -- the Station page's captions are the
+        windowed kind, so Windows UI Automation can read them (issue 278). *)
+      if CaptionFocusControl(sibling) = aControl then
+         begin
+         Result := sibling.Caption;
+         Exit;
+         end;
+      end;
+end;
 
 initialization
    (* THE STREAMING LOADER RESOLVES A CLASS BY NAME. uPrefsForm's fields give

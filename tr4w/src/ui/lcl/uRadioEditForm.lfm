@@ -44,6 +44,7 @@ object RadioEditForm: TRadioEditForm
       Width = 120
       AutoSize = False
       Caption = 'Radio type'
+      FocusControl = cbxType
     end
     object cbxType: TSearchBox
       Left = 140
@@ -74,6 +75,7 @@ object RadioEditForm: TRadioEditForm
           Width = 120
           AutoSize = False
           Caption = 'Port'
+          FocusControl = cbxPort
         end
         object cbxPort: TSearchBox
           Left = 140
@@ -145,6 +147,7 @@ object RadioEditForm: TRadioEditForm
           Width = 70
           AutoSize = False
           Caption = 'CAT RTS'
+          FocusControl = cbxCatRTS
         end
         object cbxCatRTS: TSearchBox
           Left = 360
@@ -161,6 +164,7 @@ object RadioEditForm: TRadioEditForm
           Width = 70
           AutoSize = False
           Caption = 'CAT DTR'
+          FocusControl = cbxCatDTR
         end
         object cbxCatDTR: TSearchBox
           Left = 360
@@ -299,6 +303,7 @@ object RadioEditForm: TRadioEditForm
           Width = 120
           AutoSize = False
           Caption = 'Found'
+          FocusControl = cbxFound
         end
         object cbxFound: TSearchBox
           Left = 140
@@ -522,6 +527,7 @@ object RadioEditForm: TRadioEditForm
       Width = 130
       AutoSize = False
       Caption = 'Keyer output port'
+      FocusControl = cbxKeyerPort
     end
     object cbxKeyerPort: TSearchBox
       Left = 150
@@ -554,6 +560,7 @@ object RadioEditForm: TRadioEditForm
       Width = 130
       AutoSize = False
       Caption = 'Keyer RTS line'
+      FocusControl = cbxKeyerRTS
     end
     object cbxKeyerRTS: TSearchBox
       Left = 150
@@ -570,6 +577,7 @@ object RadioEditForm: TRadioEditForm
       Width = 70
       AutoSize = False
       Caption = 'Stop bits'
+      FocusControl = cbxKeyerStopBits
     end
     object cbxKeyerStopBits: TSearchBox
       Left = 435
@@ -586,6 +594,7 @@ object RadioEditForm: TRadioEditForm
       Width = 130
       AutoSize = False
       Caption = 'Keyer DTR line'
+      FocusControl = cbxKeyerDTR
     end
     object cbxKeyerDTR: TSearchBox
       Left = 150

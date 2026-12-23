@@ -111,7 +111,7 @@ one only puts it in the box. `parks-state` is ported and passes; **`parks-list` 
 county-ky, parks-state, wizard-station, -hardware, -done-serial, -done-network, -extras, -switch,
 -preserve, -partial, sweep-a, and
 the bench-prefs-save/-verify and -station-save/-verify phases. FAIL for the program's sake: `loggers` (the
-grid runs past the Preferences window; fixed since, issue 527), `station-names` (Continent has no accessible name), `search` (the
+grid runs past the Preferences window; fixed since, issue 527), `station-names` (Continent has no accessible name; fixed since, issue 519), `search` (the
 band falls back to All and the grid stays empty; fixed since, issue 526) and `wizard-tools` (CQ zone filled with the ITU zone; fixed since, issue 525, not run again).
 `search` reaches its end now; its 14 baselines wait for a review by eye, and `logger-empty.png` shows the
 grid before Resync. `hints` needs a new term: ALWAYS CALL BLIND CQ is grayed out without two radio mode.

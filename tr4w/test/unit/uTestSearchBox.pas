@@ -27,6 +27,7 @@ type
       procedure Test_FilledAsACombo;
       procedure Test_FreeText;
       procedure Test_TheListStandsUnderTheBox;
+      procedure Test_EveryBoxOfEveryFormIsNamed;
    end;
 
 implementation
@@ -35,11 +36,24 @@ uses
    SysUtils, Classes, Forms, Controls, StdCtrls, LCLType,
    uAppStrings,
    uSearchMatch,
+   {$IFDEF WINDOWS}Windows,{$ENDIF}
+   ExtCtrls,
+   uInputCaption,
+   uCommonValuesForm, uEditQSOForm, uExternalLoggersForm, uKeyerEditForm,
+   uLogSearchForm, uNewContestForm, uPrefsForm, uRadioEditForm, uSetupWizardForm,
+   uExternalLoggerConfig,
+   uSettingsLegacy, uTR4WConfigFile, uFileText, utils_text, VC,
    uTestShowOffScreen;
 
 type
    (* The box's own key and leaving, as its edit raises them. *)
    TBoxAccess = class(TSearchBox);
+
+(* By code point: TStringList.Sort is the locale's. *)
+function CompareNames(aList: TStringList; aIndex1, aIndex2: integer): integer;
+begin
+   Result := CompareStr(aList[aIndex1], aList[aIndex2]);
+end;
 
 function RowsText(const aEntries: TStrings; const aTyped: string): string;
 var
@@ -353,8 +367,190 @@ begin
    end;
 end;
 
+(* The forms' resources that hold a drop-down: every .lfm linked into this
+  program, which is every one the unit tests reach. *)
+function CollectBoxForms(hModule: TFPResourceHMODULE; lpType, lpName: PAnsiChar;
+                         lParam: PtrInt): LongBool; stdcall;
+var
+   data: TResourceStream;
+   bytes: AnsiString;
+begin
+   Result := True;
+   if Is_IntResource(lpName) then
+      begin
+      Exit;
+      end;
+   data := TResourceStream.Create(hModule, string(AnsiString(lpName)), RT_RCDATA);
+   try
+      SetLength(bytes, data.Size);
+      if data.Size > 0 then
+         begin
+         data.ReadBuffer(bytes[1], data.Size);
+         end;
+   finally
+      data.Free;
+   end;
+   if (Copy(bytes, 1, 4) = 'TPF0') and (Pos(AnsiString('TSearchBox'), bytes) > 0) then
+      begin
+      TStringList(lParam).Add(UpperCase(string(AnsiString(lpName))));
+      end;
+end;
+
+(* A SCREEN READER IS TOLD WHAT EVERY DROP-DOWN IS (issue 519). What has the
+  focus is the edit INSIDE the box, so that is what must be named:
+
+  - AccessibleName, which the LCL's win32, gtk2 and cocoa widget sets pass to
+    nobody today;
+  - on Windows, the window immediately above that edit, inside the box: a
+    TInputCaption with the name, which is what UI Automation reads. Measured
+    2026-12-23 on a window of its own: without it the edit's name is empty.
+
+  Over the real forms, and a form with a drop-down that is not in the list
+  below fails the first check. *)
+procedure TSearchBoxTests.Test_EveryBoxOfEveryFormIsNamed;
+var
+   oldIni, dir: string;
+   oldProvider: TActiveStoreProvider;
+   wanted, seen: TStringList;
+   boxes: integer;
+
+   procedure CheckBox(const aForm: TCustomForm; const aBox: TSearchBox);
+   var
+      name, where: string;
+      i: integer;
+      sibling: TControl;
+{$IFDEF WINDOWS}
+      above: TWinControl;
+{$ENDIF}
+   begin
+      Inc(boxes);
+      where := aForm.ClassName + '.' + aBox.Name;
+      if aForm is TfrmNewContest then
+         begin
+         (* A row's caption is the contest's, given when it asks. *)
+         for i := 0 to aBox.Parent.ControlCount - 1 do
+            begin
+            sibling := aBox.Parent.Controls[i];
+            if (sibling is TLabel) and (TLabel(sibling).FocusControl = aBox) then
+               begin
+               TLabel(sibling).Caption := 'State:';
+               end;
+            end;
+         end;
+      aBox.HandleNeeded;
+      TBoxAccess(aBox).EditEnter;
+      name := string(TBoxAccess(aBox).BaseEditor.AccessibleName);
+      CheckTrue(name <> '', where + ': the edit has a name');
+      CheckTrue((name = Trim(name)) and (Pos(':', name) = 0) and (Pos('&', name) = 0),
+                where + ': as it is read, "' + name + '"');
+{$IFDEF WINDOWS}
+      TBoxAccess(aBox).BaseEditor.HandleNeeded;
+      above := FindControl(GetWindow(TBoxAccess(aBox).BaseEditor.Handle, GW_HWNDPREV));
+      CheckTrue(above is TInputCaption, where + ': a caption is the window above the edit');
+      if above is TInputCaption then
+         begin
+         CheckEquals(name, string(above.Caption), where + ': with the name');
+         CheckTrue(above.Visible and (above.Width = 0) and (above.Height = 0) and
+                   (not above.TabStop), where + ': nothing to see, no Tab stop');
+         end;
+{$ENDIF}
+   end;
+
+   procedure Walk(const aForm: TCustomForm; const aParent: TWinControl);
+   var
+      i: integer;
+   begin
+      for i := 0 to aParent.ControlCount - 1 do
+         begin
+         if aParent.Controls[i] is TSearchBox then
+            begin
+            CheckBox(aForm, TSearchBox(aParent.Controls[i]));
+            end
+         else if aParent.Controls[i] is TWinControl then
+            begin
+            Walk(aForm, TWinControl(aParent.Controls[i]));
+            end;
+         end;
+   end;
+
+   procedure CheckForm(const aClass: TFormClass);
+   var
+      form: TForm;
+      d: TExternalLoggerDefinition;
+      before: integer;
+   begin
+      seen.Add(UpperCase(string(aClass.ClassName)));
+      form := aClass.Create(nil);
+      try
+         form.OnClose := nil;
+         form.OnCloseQuery := nil;
+         if form is TExternalLoggersForm then
+            begin
+            (* World Radio League: its Logbook row is a drop-down made in code. *)
+            TExternalLoggersForm(form).AutoLoadChoices := False;
+            d := TExternalLoggerDefinition.Create;
+            d.Name := 'WRL';
+            d.ProviderId := 'WRL';
+            TExternalLoggersForm(form).Config.Definitions.Add(d);
+            TExternalLoggersForm(form).BeginEdit(d);
+            end;
+         before := boxes;
+         Walk(form, form);
+         CheckTrue(boxes > before, aClass.ClassName + ': its drop-downs were found');
+      finally
+         form.Free;
+      end;
+   end;
+
+begin
+   BeginTest('Test_EveryBoxOfEveryFormIsNamed');
+   Application.Initialize;
+   boxes := 0;
+   oldIni      := CharBufferText(TR4W_INI_FILENAME);
+   oldProvider := uSettingsLegacy.ActiveStoreProvider;
+   dir := CombinePath(TempDirectory, 'tr4wboxnames_' + TGUID.NewGuid.ToString);
+   wanted := TStringList.Create;
+   seen   := TStringList.Create;
+   try
+      SetCharBuffer(TR4W_INI_FILENAME, CombinePath(dir, 'tr4w.ini'));
+      if Pos(dir, TR4WConfigFileName) <> 1 then
+         begin
+         CheckTrue(False, 'the settings file was not redirected -- no form is built');
+         Exit;
+         end;
+      CheckForm(TfrmCommonValues);
+      CheckForm(TfrmEditQSO);
+      CheckForm(TExternalLoggersForm);
+      CheckForm(TfrmKeyerEdit);
+      CheckForm(TfrmLogSearch);
+      CheckForm(TPrefsForm);
+      CheckForm(TRadioEditForm);
+      CheckForm(TfrmSetupWizard);
+
+      EnumResourceNames(HInstance, RT_RCDATA, @CollectBoxForms, PtrInt(wanted));
+      wanted.CustomSort(CompareNames);
+      seen.CustomSort(CompareNames);
+      CheckEquals(string(wanted.CommaText), string(seen.CommaText),
+                  'every form with a designed drop-down was judged');
+
+      (* No drop-down in its .lfm: three made in code. *)
+      CheckForm(TfrmNewContest);
+   finally
+      seen.Free;
+      wanted.Free;
+      uSettingsLegacy.ActiveStoreProvider := oldProvider;
+      SetCharBuffer(TR4W_INI_FILENAME, oldIni);
+      if DirectoryExists(dir) then
+         begin
+         DeleteFileIfExists(CombinePath(dir, 'tr4w.json'));
+         RemoveDir(dir);
+         end;
+   end;
+end;
+
 procedure TSearchBoxTests.RunAllTests;
 begin
+   Test_EveryBoxOfEveryFormIsNamed;
    Test_WhatATextKeeps;
    Test_AValueFromTheList;
    Test_FilledAsACombo;

@@ -515,6 +515,7 @@ begin
             Visible  := False;
             OnChange := FieldChanged;
             end;
+         FRows[i].Caption.FocusControl := FRows[i].Pick;   (* what names it *)
          end
       else
          begin

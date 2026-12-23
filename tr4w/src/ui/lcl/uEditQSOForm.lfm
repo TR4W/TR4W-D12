@@ -57,6 +57,7 @@ object frmEditQSO: TfrmEditQSO
     Width = 75
     AutoSize = False
     Caption = 'Band'
+    FocusControl = cboBand
     Layout = tlCenter
   end
   object cboBand: TSearchBox
@@ -101,6 +102,7 @@ object frmEditQSO: TfrmEditQSO
     Width = 75
     AutoSize = False
     Caption = 'Mode'
+    FocusControl = cboMode
     Layout = tlCenter
   end
   object cboMode: TSearchBox

@@ -859,6 +859,13 @@ token -> width at 96 dpi. **A token is never an index or a caption** --
   `SearchListIsOpen(ActiveControl)` first (Log Search does).
 - `CalculatePreferredSize` asks the edit alone. The LCL's asks the speed button too,
   which measures on a canvas and so makes the whole form's handles before it shows.
+- **A new one needs a label whose `FocusControl` is the box** (or a group box around
+  it): `TSearchBox.EditName` is the one place that names a drop-down to a screen
+  reader. The focus is in the edit INSIDE the box, so a caption window beside the box
+  names nothing; on Windows the box holds a `TInputCaption` of no size above that edit
+  (measured with UI Automation, 2026-12-23: `AccessibleName` alone read as empty). A
+  hidden one is skipped by Windows. `uTestSearchBox` judges every form with a
+  `TSearchBox` in its `.lfm` and fails on a form it does not know.
 - A new custom class in an `.lfm` goes into `build/lintlfm` and `build/lfmload`.
 
 ## Log Search: a filter that falls back is searched again (issue 526, 2026-12-23)
@@ -1060,7 +1067,7 @@ written for it but never attached), so the profile advice note follows the box.
   AFTER it in the `.lfm`. Streamed before it, the window above each Station box was the next row's caption --
   UIA would have named the Callsign box "First name". Tab order is `TabOrder`, not stream order; a `TStaticText`
   has no Tab stop. Keep the component NAME when changing a caption's class: the form translator keys
-  `tprefsform.<name>.caption`, not the class. Pairing code asks `uLCLFormHelpers.CaptionFocusControl` (a `TLabel`
+  `tprefsform.<name>.caption`, not the class. Pairing code asks `uInputCaption.CaptionFocusControl` (a `TLabel`
   or a `TStaticText`). The Station page is converted and pinned by `uTestPrefsPlacement`
   (`CheckStationCaptionsAreWindowsBeforeTheirInputs`, which shows the form and reads `GetWindow`); the generated
   rows (`AddSettingRows`) are still `TLabel`.

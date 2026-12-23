@@ -44,6 +44,7 @@ object ExternalLoggersForm: TExternalLoggersForm
       AutoSize = False
       Layout = tlCenter
       Caption = 'Provider'
+      FocusControl = cbProvider
     end
     object cbProvider: TSearchBox
       Left = 216

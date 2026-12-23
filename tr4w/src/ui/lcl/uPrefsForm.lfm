@@ -128,6 +128,7 @@ object PrefsForm: TPrefsForm
         Width = 180
         AutoSize = False
         Caption = 'Speed step:'
+        FocusControl = cbxCWSpeedIncrement
       end
       object cbxCWSpeedIncrement: TSearchBox
         Left = 200
@@ -443,6 +444,7 @@ object PrefsForm: TPrefsForm
           Top = 66
           Width = 70
           Caption = 'Radio 1'
+          FocusControl = cbxRadio1
           Constraints.MinWidth = 70
         end
         object cbxRadio1: TSearchBox
@@ -466,6 +468,7 @@ object PrefsForm: TPrefsForm
           Width = 90
           BorderSpacing.Left = 10
           Caption = 'CW output 1'
+          FocusControl = cbxCW1
           Constraints.MinWidth = 90
         end
         object cbxCW1: TSearchBox
@@ -500,6 +503,7 @@ object PrefsForm: TPrefsForm
           Top = 126
           Width = 70
           Caption = 'Radio 2'
+          FocusControl = cbxRadio2
           Constraints.MinWidth = 70
         end
         object cbxRadio2: TSearchBox
@@ -523,6 +527,7 @@ object PrefsForm: TPrefsForm
           Width = 90
           BorderSpacing.Left = 10
           Caption = 'CW output 2'
+          FocusControl = cbxCW2
           Constraints.MinWidth = 90
         end
         object cbxCW2: TSearchBox
@@ -682,6 +687,7 @@ object PrefsForm: TPrefsForm
         Width = 120
         AutoSize = False
         Caption = 'Type:'
+        FocusControl = cbxRotatorType
       end
       object cbxRotatorType: TSearchBox
         Left = 140
@@ -699,6 +705,7 @@ object PrefsForm: TPrefsForm
         Width = 120
         AutoSize = False
         Caption = 'Port:'
+        FocusControl = cbxRotatorPort
       end
       object cbxRotatorPort: TSearchBox
         Left = 140
@@ -979,6 +986,7 @@ object PrefsForm: TPrefsForm
         Width = 120
         AutoSize = False
         Caption = 'Turned by:'
+        FocusControl = cbxAntennaRotator
       end
       object cbxAntennaRotator: TSearchBox
         Left = 140
@@ -2002,6 +2010,7 @@ object PrefsForm: TPrefsForm
         Width = 140
         AutoSize = False
         Caption = 'Program:'
+        FocusControl = cbxLoggerType
       end
       object cbxLoggerType: TSearchBox
         Left = 160
@@ -2841,6 +2850,7 @@ object PrefsForm: TPrefsForm
         Width = 120
         AutoSize = False
         Caption = 'Server:'
+        FocusControl = cbxClusterServer
       end
       object cbxClusterServer: TSearchBox
         Left = 140
@@ -3232,6 +3242,7 @@ object PrefsForm: TPrefsForm
         Width = 180
         AutoSize = False
         Caption = 'Start matching after:'
+        FocusControl = cbxSCPMinLetters
       end
       object cbxSCPMinLetters: TSearchBox
         Left = 200
@@ -4191,6 +4202,7 @@ object PrefsForm: TPrefsForm
         Width = 180
         AutoSize = False
         Caption = 'Leading zeros:'
+        FocusControl = cbxLeadingZeros
       end
       object cbxLeadingZeros: TSearchBox
         Left = 200
@@ -4253,6 +4265,7 @@ object PrefsForm: TPrefsForm
         Width = 180
         AutoSize = False
         Caption = 'Dit/dah ratio:'
+        FocusControl = cbxDitDah
       end
       object cbxDitDah: TSearchBox
         Left = 200

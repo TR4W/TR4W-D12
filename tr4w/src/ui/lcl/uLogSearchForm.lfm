@@ -37,6 +37,7 @@ object frmLogSearch: TfrmLogSearch
     Top = 14
     Width = 34
     Caption = 'Mode'
+    FocusControl = cboMode
     ParentColor = False
   end
   object cboMode: TSearchBox
@@ -53,6 +54,7 @@ object frmLogSearch: TfrmLogSearch
     Top = 14
     Width = 31
     Caption = 'Band'
+    FocusControl = cboBand
     ParentColor = False
   end
   object cboBand: TSearchBox

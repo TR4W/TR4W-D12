@@ -180,25 +180,10 @@ procedure ApplyCommandHelpHint(const aControl: TControl;
   setting's caption, the hand-wired controls with CaptionOfLabelFor. *)
 procedure ApplyAccessibleName(const aControl: TControl; const aCaption: TCaption);
 
-(* THE CAPTION OF THE LABEL THAT NAMES aControl: the sibling TLabel or
-  TStaticText whose FocusControl is aControl (uLCLFormHelpers.CaptionFocusControl)
-  -- the LCL's own label-to-input link, the same one
-  TPrefsForm.HighlightSearchedRow follows. '' when there is none. *)
-function CaptionOfLabelFor(const aControl: TControl): TCaption;
-
-(* A CAPTION AS A NAME: the text as it is drawn (uCaptionText.DisplayedText,
-  so '&' markup is gone), with leading spaces and a trailing ':' or space
-  dropped -- 'Log level:' becomes 'Log level'. The accessible name above and
-  the Preferences search rows (TPrefsForm.AddStoreBackedToSearchIndex) are
-  both this, so the name a screen reader says and the row search lists
-  cannot differ. *)
-function AccessibleNameFromCaption(const aCaption: TCaption): TCaption;
-
 implementation
 
 uses
-   uCaptionText,   // DisplayedText -- the caption as it is drawn
-   uLCLFormHelpers, // CaptionFocusControl -- a TLabel's or a TStaticText's input
+   uInputCaption,  // AccessibleNameFromCaption -- the caption as it is read
    MainUnit,       // logger
    uCFG;           // NoteSharedPreferenceChange -- an edit the peers are told of
 
@@ -222,27 +207,6 @@ begin
    aControl.Hint     := UTF8Encode(FormatHelpHint(text));
    aControl.ShowHint := True;
    aControl.AccessibleDescription := UTF8Encode(Trim(text));
-end;
-
-(* The caption as an accessible name. Byte-wise on the UTF-8 text, which is
-  safe: ' ' and ':' are ASCII and never occur inside a multi-byte sequence. *)
-function AccessibleNameFromCaption(const aCaption: TCaption): TCaption;
-var
-   first, last: integer;
-   shown: TCaption;
-begin
-   shown := DisplayedText(aCaption);
-   first := 1;
-   last  := Length(shown);
-   while (first <= last) and (shown[first] = ' ') do
-      begin
-      Inc(first);
-      end;
-   while (last >= first) and ((shown[last] = ' ') or (shown[last] = ':')) do
-      begin
-      Dec(last);
-      end;
-   Result := Copy(shown, first, last - first + 1);
 end;
 
 procedure ApplyAccessibleName(const aControl: TControl; const aCaption: TCaption);
@@ -269,29 +233,6 @@ begin
       Exit;
       end;
    aControl.AccessibleName := name;
-end;
-
-function CaptionOfLabelFor(const aControl: TControl): TCaption;
-var
-   i: integer;
-   sibling: TControl;
-begin
-   Result := '';
-   if (aControl = nil) or (aControl.Parent = nil) then
-      begin
-      Exit;
-      end;
-   for i := 0 to aControl.Parent.ControlCount - 1 do
-      begin
-      sibling := aControl.Parent.Controls[i];
-      (* A TLabel or a TStaticText -- the Station page's captions are the
-        windowed kind, so Windows UI Automation can read them (issue 278). *)
-      if CaptionFocusControl(sibling) = aControl then
-         begin
-         Result := sibling.Caption;
-         Exit;
-         end;
-      end;
 end;
 
 { --------------------------------------------------------- TSettingBinding - }

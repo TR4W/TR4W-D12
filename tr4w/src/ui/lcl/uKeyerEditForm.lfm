@@ -44,6 +44,7 @@ object frmKeyerEdit: TfrmKeyerEdit
       Width = 130
       AutoSize = False
       Caption = 'Keyer type'
+      FocusControl = cbxKind
     end
     object cbxKind: TSearchBox
       Left = 150
@@ -61,6 +62,7 @@ object frmKeyerEdit: TfrmKeyerEdit
       Width = 130
       AutoSize = False
       Caption = 'Port'
+      FocusControl = cbxPort
     end
     object cbxPort: TSearchBox
       Left = 150
@@ -86,6 +88,7 @@ object frmKeyerEdit: TfrmKeyerEdit
         Width = 120
         AutoSize = False
         Caption = 'Keyer mode'
+        FocusControl = cbxWKKeyerMode
       end
       object cbxWKKeyerMode: TSearchBox
         Left = 140
@@ -102,6 +105,7 @@ object frmKeyerEdit: TfrmKeyerEdit
         Width = 80
         AutoSize = False
         Caption = 'Sidetone'
+        FocusControl = cbxWKSidetone
       end
       object cbxWKSidetone: TSearchBox
         Left = 395

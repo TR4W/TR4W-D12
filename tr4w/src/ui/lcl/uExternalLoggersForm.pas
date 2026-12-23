@@ -533,6 +533,7 @@ begin
       begin
       Result.Combo := TSearchBox.Create(Result.Panel);
       Result.Combo.Parent := Result.Panel;
+      Result.CaptionLabel.FocusControl := Result.Combo;
       Result.Combo.Anchors := [akTop, akLeft];
       Result.Combo.OnChange := RowChanged;
       Result.RefreshButton := TButton.Create(Result.Panel);

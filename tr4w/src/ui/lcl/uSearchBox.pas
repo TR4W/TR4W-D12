@@ -50,8 +50,15 @@ http://www.gnu.org/licenses/gpl-3.0.txt
   ItemIndex, Text, Clear, OnChange, OnSelect. The value of a row lives IN the
   row (AddItem; issue 216), so a sort, a move or a delete takes it along.
 
-  A LEAF but for uSearchMatch and uAppStrings: build/lintlfm and build/lfmload
-  link it to resolve TSearchBox. *)
+  WHAT NAMES IT TO A SCREEN READER is EditName, for every box: the label whose
+  FocusControl is this box, else the caption of the group box it stands in. The
+  focus is in the edit INSIDE the box, so that is what is named. The LCL's
+  AccessibleName reaches nobody today; on Windows an edit is named by the static
+  window immediately above it, so the box holds one, a TInputCaption of no size.
+  A box in no form is not named. (uTestSearchBox judges every form.)
+
+  A LEAF but for uSearchMatch, uInputCaption and uAppStrings: build/lintlfm and
+  build/lfmload link it to resolve TSearchBox. *)
 unit uSearchBox;
 
 {$MODE Delphi}
@@ -61,6 +68,7 @@ interface
 
 uses
    Classes, Types, Controls, StdCtrls, ExtCtrls, Grids, EditBtn, Forms,
+   uInputCaption,  (* TInputCaption, CaptionOfLabelFor *)
    uSearchMatch;   (* TSearchRows, MatchingRows *)
 
 type
@@ -141,11 +149,16 @@ type
       FMoved: boolean;       (* the operator moved the highlighted row *)
       FNarrowed: boolean;    (* the list shows what was typed, not everything *)
       FWriting: boolean;     (* the box is being written, not typed into *)
+{$IFDEF WINDOWS}
+      FEditCaption: TInputCaption;
+{$ENDIF}
       procedure SetFreeText(aValue: boolean);
       procedure SetItemIndex(aIndex: integer);
       function  GetItems: TStrings;
       function  GetItemIndex: integer;
       procedure WriteBox(const aText: TCaption);
+      function  EditName: TCaption;
+      procedure NameTheEdit;
       procedure ItemsCleared(Sender: TObject);
       procedure PopupChoose(aSender: TObject; aRow: integer);
       procedure PopupLeave(Sender: TObject);
@@ -153,6 +166,7 @@ type
    protected
       procedure EditChange; override;
       procedure EditKeyDown(var Key: Word; Shift: TShiftState); override;
+      procedure EditEnter; override;
       procedure EditExit; override;
       procedure ButtonClick; override;
       function  RealGetText: TCaption; override;
@@ -647,6 +661,13 @@ begin
    ButtonCaption := UTF8Encode(ARROW);
    Spacing := 0;
    TextHint := SSearchListHint;
+{$IFDEF WINDOWS}
+   (* Made last, so it is above the edit: the last child is the top window. *)
+   FEditCaption := TInputCaption.Create(Self);
+   FEditCaption.AutoSize := False;
+   FEditCaption.SetBounds(0, 0, 0, 0);
+   FEditCaption.Parent := Self;
+{$ENDIF}
    FPopup := TSearchPopup.CreateFor(Self);
    FPopup.OnChoose := PopupChoose;
    FPopup.OnLeave  := PopupLeave;
@@ -670,12 +691,40 @@ begin
    aWidth := 0;
 end;
 
-(* What names this box names the edit that has the focus. *)
+function TSearchBox.EditName: TCaption;
+begin
+   Result := AccessibleName;
+   if Result = '' then
+      begin
+      Result := AccessibleNameFromCaption(CaptionOfLabelFor(Self));
+      end;
+   if (Result = '') and (Parent is TCustomGroupBox) then
+      begin
+      Result := AccessibleNameFromCaption(Parent.Caption);
+      end;
+end;
+
+procedure TSearchBox.NameTheEdit;
+begin
+   BaseEditor.AccessibleName        := EditName;
+   BaseEditor.AccessibleDescription := AccessibleDescription;
+{$IFDEF WINDOWS}
+   FEditCaption.Caption := EditName;
+{$ENDIF}
+end;
+
 procedure TSearchBox.InitializeWnd;
 begin
    inherited InitializeWnd;
-   BaseEditor.AccessibleName        := AccessibleName;
-   BaseEditor.AccessibleDescription := AccessibleDescription;
+   NameTheEdit;
+end;
+
+(* Again on every entry: a form may word its captions after its windows exist,
+  or change one with what it asks for. *)
+procedure TSearchBox.EditEnter;
+begin
+   NameTheEdit;
+   inherited EditEnter;
 end;
 
 (* The LCL disables the frame only, and its parts keep looking enabled. *)
