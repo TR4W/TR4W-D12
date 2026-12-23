@@ -995,7 +995,6 @@ type
   private
     FMaxFileSize : integer;
     FMaxBackupIndex : integer;
-    FCurrentSize : integer;
   protected
     procedure SetOption(const Name, Value: string); override;
     procedure DoAppend(const msg: string); override;
@@ -3431,6 +3430,13 @@ end;
 procedure TLogFileAppender.DoAppend(const Message: string);
 begin
   ReopenIfDue;
+  (* AT THE END OF THE FILE AS IT IS NOW (issue 523), not where this stream last
+    wrote. An operator may clear the log in an editor while the program runs;
+    writing on at the old position filled everything before it with zeros. *)
+  if FStream <> nil then
+     begin
+     FStream.Seek(Int64(0), soEnd);
+     end;
   inherited DoAppend(Message);
 end;
 
@@ -3468,18 +3474,15 @@ begin
   (* COUNT ONLY WHAT IS WRITTEN. The size used to grow with every message while
     the file could not be opened, so the first append after a reopen found the
     count over the limit and rolled a nearly empty file over -- and with one
-    backup, that overwrote tr4w.log.1, the log from before the failure. With
-    no stream the count stays 0, and the next append reads the real size. *)
+    backup, that overwrote tr4w.log.1, the log from before the failure.
+
+    THE SIZE IS ASKED OF THE FILE EACH TIME (issue 523). A count kept here did
+    the same damage after an operator cleared the log: the real file was nearly
+    empty and the count still said nearly full. *)
   if FStream <> nil then
      begin
-     if FCurrentSize = 0 then
+     if FStream.Seek(Int64(0), soEnd) + Length(msg) > FMaxFileSize then
         begin
-        FCurrentSize := FStream.Size;
-        end;
-     FCurrentSize := FCurrentSize + Length(msg);   // should be faster than TFileStream.Size
-     if FCurrentSize > FMaxFileSize then
-        begin
-        FCurrentSize := 0;
         RollOver;
         end;
      end;

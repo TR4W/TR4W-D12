@@ -40,6 +40,7 @@ type
       procedure Test_LoggingWithNoFileDoesNotRaise;
       procedure Test_ReopensOnceThePathIsUsable;
       procedure Test_AFailedWriteDoesNotRaise;
+      procedure Test_TheLogMayBeClearedWhileItIsOpen;
    end;
 
 implementation
@@ -224,8 +225,78 @@ begin
    end;
 end;
 
+(* ISSUE 523: AN OPERATOR CLEARS tr4w.log IN AN EDITOR AND SAVES IT WHILE TR4W
+  RUNS. The next line starts the file again; it used to land at the old
+  position behind a file full of zeros. Nor may the size from before the clear
+  roll a nearly empty log over, which would replace tr4w.log.1. *)
+procedure TLog4DFileAppenderTests.Test_TheLogMayBeClearedWhileItIsOpen;
+var
+   path:     string;
+   appender: TLogFileAppender;
+   keep:     ILogAppender;
+   lg:       TLogLogger;
+   other:    TFileStream;
+   text:     TBytes;
+   i, zeros: integer;
+begin
+   BeginTest('Test_TheLogMayBeClearedWhileItIsOpen');
+   path := IncludeTrailingPathDelimiter(GetTempDir(False))
+           + 'tr4w-log4d-cleared-' + IntToStr(GetProcessID) + '.log';
+   DeleteFile(path);
+   DeleteFile(path + '.1');
+   appender := TLogRollingFileAppender.Create('cleared', path);
+   keep := appender;
+   appender.Layout := TLogSimpleLayout.Create;
+   (keep as ILogOptionHandler).SetOption(MaxFileSizeOpt, '2000');
+   (keep as ILogOptionHandler).SetOption(MaxBackupIndexOpt, '1');
+   lg := TLogLogger.GetLogger('Log4DFileAppenderTests.Cleared');
+   try
+      lg.Additive := False;
+      lg.Level := All;
+      lg.AddAppender(keep);
+      lg.Info('before ' + StringOfChar('x', 1500));
+
+      other := TFileStream.Create(path, fmOpenReadWrite or fmShareDenyNone);
+      try
+         CheckTrue(other.Size > 1500, 'the log holds something to clear');
+         other.Size := 0;
+      finally
+         other.Free;
+      end;
+      lg.Info('after ' + StringOfChar('y', 600));
+
+      other := TFileStream.Create(path, fmOpenRead or fmShareDenyNone);
+      try
+         SetLength(text, other.Size);
+         other.ReadBuffer(text[0], Length(text));
+      finally
+         other.Free;
+      end;
+      zeros := 0;
+      for i := 0 to High(text) do
+         begin
+         if text[i] = 0 then
+            begin
+            Inc(zeros);
+            end;
+         end;
+      CheckEquals(0, zeros, 'no blanks before the new line');
+      CheckTrue((Length(text) > 600) and (Length(text) < 700), 'only the new line is there');
+      CheckFalse(FileExists(path + '.1'), 'and a cleared log is not rolled over');
+
+      lg.Info('more ' + StringOfChar('z', 1500));
+      CheckTrue(FileExists(path + '.1'), 'one that is really full is');
+   finally
+      lg.RemoveAllAppenders;
+      keep := nil;
+      DeleteFile(path);
+      DeleteFile(path + '.1');
+   end;
+end;
+
 procedure TLog4DFileAppenderTests.RunAllTests;
 begin
+   Test_TheLogMayBeClearedWhileItIsOpen;
    Test_AFailedWriteDoesNotRaise;
    Test_UnopenablePathDoesNotRaise;
    Test_LoggingWithNoFileDoesNotRaise;
