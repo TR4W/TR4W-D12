@@ -442,6 +442,11 @@ end;
 function StoredSettingValue(const aRoot: TJSONObject;
                             const aGroup, aName: string): TJSONValue; forward;
 
+(* The settings section, and with it the two radio mode of the profile in use. *)
+procedure PutSettingsSection(const aRoot: TJSONObject;
+                             const aSettings: TR4WSettings); forward;
+function ProfileInUseWithTwoRadioMode(const aRoot: TJSONObject): TJSONObject; forward;
+
 // The document as it stands on disk, or an empty one.
 //
 // An ABSENT file is simply a first run.  A file that is PRESENT but does not
@@ -688,7 +693,7 @@ begin
    // preserved. See the one-writer note in the unit header.
    root := ReadRootOrEmpty(aFileName);
    try
-      JSONSetSection(root, JSONKEY_SETTINGS, aSettings.ToJSON);
+      PutSettingsSection(root, aSettings);
       Result := WriteConfigDocument(aFileName, root);
    finally
       root.Free;
@@ -813,6 +818,7 @@ function LoadSettingsSection(const aFileName: string;
 var
    root: TJSONObject;
    section: TJSONValue;
+   prof: TJSONObject;
 begin
    Result := False;
    if aSettings = nil then
@@ -845,6 +851,16 @@ begin
                aSettings.Score.PostingUrlMigratedFrom + ' to ' +
                aSettings.Score.PostingUrl);
             end;
+         end;
+
+      (* THE PROFILE IN USE SAYS WHETHER TWO RADIO MODE IS ON (issue 538). Here,
+        before any .cfg and before the log's own settings, so a contest that
+        states TWO RADIO MODE is still heard, and heard as the contest's. *)
+      prof := ProfileInUseWithTwoRadioMode(root);
+      if prof <> nil then
+         begin
+         aSettings.So2r.TwoRadioMode :=
+            TJSONBool(prof.GetValue(JSONKEY_TWORADIOMODE)).AsBoolean;
          end;
    finally
       root.Free;
@@ -914,7 +930,7 @@ begin
         that were just consumed, and the pruned bucket no longer does; writing
         one without the other would lose them if the process died in
         between. *)
-      JSONSetSection(root, JSONKEY_SETTINGS, aSettings.ToJSON);
+      PutSettingsSection(root, aSettings);
       (* A refused write consumed nothing: the bucket is still on disk, so
         the next start converts it again. Reported by WriteConfigDocument. *)
       if WriteConfigDocument(aFileName, root) then
@@ -1243,6 +1259,74 @@ begin
       Exit;
       end;
    Result := TJSONObject(group).GetValue(aName);
+end;
+
+(* TWO RADIO MODE IS THE PROFILE'S IN USE (issue 538): the profile's box and
+  Settings.So2r.TwoRadioMode are one value, and this unit is where the two copies
+  in the file meet. Loading takes the profile's; writing the settings section
+  gives the section's to the profile, whoever changed it -- Preferences, a
+  function key, another position, tr4wconvert. A profile without the key has not
+  been given a value yet (see JSONKEY_TWORADIOMODE) and both leave it alone:
+  the start-up step gives it the mode the station is in.
+
+  nil when there is no profile in use, or it has no value. *)
+function ProfileInUseWithTwoRadioMode(const aRoot: TJSONObject): TJSONObject;
+var
+   general, profiles, name: TJSONValue;
+   active: string;
+   i: integer;
+   prof: TJSONObject;
+begin
+   Result := nil;
+   general  := aRoot.GetValue(JSONKEY_GENERAL);
+   profiles := aRoot.GetValue(JSONKEY_PROFILES);
+   if (not (general is TJSONObject)) or (not (profiles is TJSONArray)) then
+      begin
+      Exit;
+      end;
+   name := TJSONObject(general).GetValue(JSONKEY_ACTIVEPROFILE);
+   if (name = nil) or (Trim(name.Value) = '') then
+      begin
+      Exit;
+      end;
+   active := Trim(name.Value);
+
+   for i := 0 to TJSONArray(profiles).Count - 1 do
+      begin
+      if not (TJSONArray(profiles).Items[i] is TJSONObject) then
+         begin
+         Continue;
+         end;
+      prof := TJSONObject(TJSONArray(profiles).Items[i]);
+      name := prof.GetValue(JSONKEY_NAME);
+      if (name <> nil) and UnicodeSameText(Trim(name.Value), active) then
+         begin
+         if prof.GetValue(JSONKEY_TWORADIOMODE) is TJSONBool then
+            begin
+            Result := prof;
+            end;
+         Exit;
+         end;
+      end;
+end;
+
+procedure PutSettingsSection(const aRoot: TJSONObject;
+                             const aSettings: TR4WSettings);
+var
+   prof: TJSONObject;
+   mode: TJSONValue;
+begin
+   JSONSetSection(aRoot, JSONKEY_SETTINGS, aSettings.ToJSON);
+
+   (* FROM THE SECTION JUST WRITTEN, not from the live property: where the open
+     contest states TWO RADIO MODE the section holds the station's own value,
+     and the profile is the station's. *)
+   prof := ProfileInUseWithTwoRadioMode(aRoot);
+   mode := StoredSettingValue(aRoot, 'So2r', 'TwoRadioMode');
+   if (prof <> nil) and (mode <> nil) then
+      begin
+      JSONSetSection(prof, JSONKEY_TWORADIOMODE, JSONClone(mode));
+      end;
 end;
 
 (* A MY value of the settings file: settings/My/<aProperty>, else the legacy

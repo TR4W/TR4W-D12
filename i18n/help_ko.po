@@ -2682,9 +2682,10 @@ msgid "For a network rotator (PstRotator), the UDP port it listens on. Blank use
 msgstr "네트워크 rotator (PstRotator)의 경우 UDP 포트가 듣습니다. 빈 용도 PSTROTATOR UDP PORT 설정, 변경하지 않는 12000."
 
 #. Config command: PREFERENCES SO2R ENABLED
+#, fuzzy
 msgctxt "TC_HELP_PREFERENCES_SO2R_ENABLED"
-msgid "Marks this profile as a two-radio (SO2R) station. The flag is saved with the profile, but in this build nothing else reads it, so ticking or clearing it changes no behaviour."
-msgstr "이 프로필을 두 개의 라디오 (SO2R) 역으로 표시합니다. 플래그는 프로필에 저장되지만,이 빌드에서 아무것도 다른 읽기, 그래서  ticking or clearing it changes no behavior."
+msgid "Two radio mode (SO2R) while this profile is in use: Alt-R then swaps the radios. For the profile in use this is the same setting as Two radio mode under Operating, and a change takes effect at Save. Another profile's box takes effect when that profile is activated."
+msgstr ""
 
 #. Config command: PREFERENCES TCI LISTEN ON NETWORK   (default: FALSE)
 msgctxt "TC_HELP_PREFERENCES_TCI_LISTEN_ON_NETWORK"

@@ -439,6 +439,10 @@ type
      Radio1Name/Radio2Name refer to definitions BY NAME; '' means the slot is
      empty, which is how a single-radio profile is expressed. }
    TStationProfile = class(TObject)
+   private
+      FTwoRadioMode: boolean;
+      FTwoRadioModeStated: boolean;
+      procedure SetTwoRadioMode(const aValue: boolean);
    public
       Name: string;
       { THE REFERENCE IS THE ID. The two names below are a MIRROR kept for the
@@ -464,7 +468,6 @@ type
       CWOutput2Id: string;
       SpeedSync1: boolean;
       SpeedSync2: boolean;
-      SO2REnabled: boolean;
       (* WHETHER STARTUP CONNECTS THIS PROFILE'S RADIOS (issue 286, NY4I).
         On the PROFILE because a profile is what names the radios in the
         slots; a station-wide flag (the old general.autoConnect, which nothing
@@ -484,6 +487,14 @@ type
       function RadioNameForSlot(const aSlot: integer): string;
       function ReferencesRadioId(const aRadioId: string): boolean;
       function ReferencesRadio(const aRadioName: string): boolean;
+
+      (* TWO RADIO MODE WHILE THIS PROFILE IS IN USE (issue 538), the box
+        "SO2R enabled". Giving it a value states it. A profile that has never
+        stated one -- a file from before the box did anything, a profile just
+        created -- is given the mode the station is in, by
+        TRadioConfigStore.StateTwoRadioModeWhereMissing. *)
+      property TwoRadioMode: boolean read FTwoRadioMode write SetTwoRadioMode;
+      property TwoRadioModeStated: boolean read FTwoRadioModeStated;
    end;
 
    (* THE START-UP RULE, as a function so it is testable without a radio. No
@@ -771,6 +782,9 @@ type
       function AddProfile(const aProfile: TStationProfile; out aError: string): boolean;
       function DeleteProfile(const aName: string; out aError: string): boolean;
       function ActiveProfile: TStationProfile;
+      (* aMode for every profile that has not stated its two radio mode; how
+        many that were. *)
+      function StateTwoRadioModeWhereMissing(const aMode: boolean): integer;
 
       // --- whole-store checks ------------------------------------------------
       // Everything that makes a store unusable: duplicate names, profiles
@@ -1049,6 +1063,12 @@ const
    JSONKEY_RADIOS        = 'radios';
    JSONKEY_PROFILES      = 'profiles';
    JSONKEY_NAME          = 'name';
+   JSONKEY_ACTIVEPROFILE = 'activeProfile';
+   (* A NEW NAME ON PURPOSE (issue 538). The old key, so2rEnabled, was written
+     for a box nothing acted on, and often without anybody having ticked it. Its
+     value is not read. A profile without THIS key has stated nothing, and an
+     older TR4W, which writes profiles from its own list of keys, drops it. *)
+   JSONKEY_TWORADIOMODE  = 'twoRadioMode';
    JSONKEY_TCI           = 'tci';
    JSONKEY_LOGGING       = 'logging';
    JSONKEY_COMMANDS      = 'commands';
@@ -1462,6 +1482,12 @@ begin
    ConnectAtStartup  := True;
 end;
 
+procedure TStationProfile.SetTwoRadioMode(const aValue: boolean);
+begin
+   FTwoRadioMode       := aValue;
+   FTwoRadioModeStated := True;
+end;
+
 procedure TStationProfile.Assign(const aSource: TStationProfile);
 begin
    if aSource = nil then
@@ -1482,7 +1508,8 @@ begin
    CWOutput2         := aSource.CWOutput2;
    SpeedSync1        := aSource.SpeedSync1;
    SpeedSync2        := aSource.SpeedSync2;
-   SO2REnabled       := aSource.SO2REnabled;
+   FTwoRadioMode       := aSource.FTwoRadioMode;
+   FTwoRadioModeStated := aSource.FTwoRadioModeStated;
    ConnectAtStartup  := aSource.ConnectAtStartup;
 end;
 
@@ -1497,7 +1524,7 @@ begin
       (CWOutput2         = aOther.CWOutput2)             and
       (SpeedSync1        = aOther.SpeedSync1)            and
       (SpeedSync2        = aOther.SpeedSync2)            and
-      (SO2REnabled       = aOther.SO2REnabled)           and
+      (TwoRadioMode      = aOther.TwoRadioMode)          and
       (ConnectAtStartup  = aOther.ConnectAtStartup);
 end;
 
@@ -3001,6 +3028,21 @@ begin
    Result := FindProfile(FActiveProfileName);
 end;
 
+function TRadioConfigStore.StateTwoRadioModeWhereMissing(const aMode: boolean): integer;
+var
+   i: integer;
+begin
+   Result := 0;
+   for i := 0 to FProfiles.Count - 1 do
+      begin
+      if not FProfiles[i].TwoRadioModeStated then
+         begin
+         FProfiles[i].TwoRadioMode := aMode;
+         Inc(Result);
+         end;
+      end;
+end;
+
 function TRadioConfigStore.Validate(out aError: string): boolean;
 var
    i, j: integer;
@@ -3235,7 +3277,6 @@ begin
    aIni.WriteString(section,  'CWOutput2',         aProfile.CWOutput2);
    aIni.WriteBool(section,    'SpeedSync1',        aProfile.SpeedSync1);
    aIni.WriteBool(section,    'SpeedSync2',        aProfile.SpeedSync2);
-   aIni.WriteBool(section,    'SO2REnabled',       aProfile.SO2REnabled);
 end;
 
 procedure TRadioConfigStore.LoadProfile(const aIni: TCustomIniFile; const aSection, aName: string);
@@ -3255,7 +3296,6 @@ begin
    prof.CWOutput2         := aIni.ReadString(aSection,  'CWOutput2',         CWOUTPUT_NONE);
    prof.SpeedSync1        := aIni.ReadBool(aSection,    'SpeedSync1',        False);
    prof.SpeedSync2        := aIni.ReadBool(aSection,    'SpeedSync2',        False);
-   prof.SO2REnabled       := aIni.ReadBool(aSection,    'SO2REnabled',       False);
 
    if prof.DefaultActiveSlot <> 2 then
       begin
@@ -3485,7 +3525,10 @@ begin
      when the key is absent. *)
    Result.AddPair('speedSync1',        TJSONBool.Create(aProfile.SpeedSync1));
    Result.AddPair('speedSync2',        TJSONBool.Create(aProfile.SpeedSync2));
-   Result.AddPair('so2rEnabled',       TJSONBool.Create(aProfile.SO2REnabled));
+   if aProfile.TwoRadioModeStated then
+      begin
+      Result.AddPair(JSONKEY_TWORADIOMODE, TJSONBool.Create(aProfile.TwoRadioMode));
+      end;
    Result.AddPair('connectAtStartup',  TJSONBool.Create(aProfile.ConnectAtStartup));
 end;
 
@@ -3649,7 +3692,7 @@ begin
    // Whether to connect the radios at startup is the PROFILE's (issue 286);
    // the old general.autoConnect is read and dropped -- see LoadFromJSON.
    general := TJSONObject.Create;
-   general.AddPair('activeProfile', FActiveProfileName);
+   general.AddPair(JSONKEY_ACTIVEPROFILE, FActiveProfileName);
    general.AddPair('keepLegacyIni', TJSONBool.Create(FKeepLegacyIni));
    Result.AddPair(JSONKEY_GENERAL, general);
 
@@ -3980,7 +4023,7 @@ begin
       begin
       general := TJSONObject(v);
       end;
-   FActiveProfileName    := JSONStr(general,  'activeProfile', '');
+   FActiveProfileName    := JSONStr(general,  JSONKEY_ACTIVEPROFILE, '');
    (* general.autoConnect is NOT read: nothing ever acted on it, and its
      default False carried into a profile would stop that profile's radios
      connecting on upgrade. It stays a KNOWN key below, so an older file is
@@ -4050,7 +4093,7 @@ begin
    FUnknownKeys.Clear;
 
    CollectUnknownKeys('general', general,
-      ['activeProfile', 'keepLegacyIni', 'activeCluster', 'activeClusterId',
+      [JSONKEY_ACTIVEPROFILE, 'keepLegacyIni', 'activeCluster', 'activeClusterId',
        'activeRotatorId', 'activeRotator', 'latestConfigFile',
        'gridPromptShown',
        (* NOT written by SaveToJSON since 2026-11-14 -- the setup wizard's
@@ -4476,13 +4519,9 @@ begin
             begin
             profile.SpeedSync2 := radioDef.CWSpeedSync;
             end;
-         if obj.GetValue('so2rEnabled') <> nil then
+         if obj.GetValue(JSONKEY_TWORADIOMODE) <> nil then
             begin
-            profile.SO2REnabled := JSONBool(obj, 'so2rEnabled', False);
-            end
-         else
-            begin
-            profile.SO2REnabled := (profile.Radio1Name <> '') and (profile.Radio2Name <> '');
+            profile.TwoRadioMode := JSONBool(obj, JSONKEY_TWORADIOMODE, False);
             end;
          (* ABSENT MEANS TRUE, NOT FALSE: a file written before issue 286 has
            no key, and every start before it connected the active profile's
@@ -4984,9 +5023,9 @@ begin
          end;
       end;
 
-   // Two configured slots is what SO2R means in the legacy configuration, so
-   // seed the flag from that rather than leave the operator to set it.
-   prof.SO2REnabled := (prof.Radio1Name <> '') and (prof.Radio2Name <> '');
+   (* TWO RADIO MODE IS NOT STATED HERE (issue 538): two configured radios used
+     to tick the box, and two radios is not what two radio mode says. The
+     station's own TWO RADIO MODE is what this profile is given. *)
 
    if (prof.Radio1Name = '') and (prof.Radio2Name = '') then
       begin

@@ -2093,12 +2093,15 @@ msgctxt "TC_RECORDDVPPRESSESCAPEORRETURNTOSTOP"
 msgid "Recording DVP. Press ESCAPE or RETURN to stop."
 msgstr "Nehme DVP auf . ESCAPE oder RETURN zum Stoppen druecken."
 
+# 2026-12-23: English reworded (issue 538); the old translation is kept for review.
 #. Section: LOGSUBS1
 #: utr4wstrings:tc_altrcommanddisabled
 #: tr4w/src/lang/tr4w_consts_eng.pas:357
 #: utr4wstrings.tc_altrcommanddisabled
+#, fuzzy
+#| msgid "Alt-R command requires TWO RADIO MODE = TRUE"
 msgctxt "TC_ALTRCOMMANDDISABLED"
-msgid "Alt-R command requires TWO RADIO MODE = TRUE"
+msgid "Swapping radios needs two radio mode: Preferences > Operating > Two Radio Mode"
 msgstr "Alt-R Kommando erfordert TWO RADIO MODE = TRUE"
 
 #. Section: LOGSUBS1
@@ -2117,12 +2120,15 @@ msgctxt "TC_THIS_FILE_DOES_NOT_EXIST"
 msgid "This file does not exist. Create an empty file for editing?"
 msgstr "Diese Datei existiert nicht. Eine leere Datei zum Bearbeiten anlegen?"
 
+# 2026-12-23: English reworded (issue 538); the old translation is kept for review.
 #. Section: LOGSUBS2
 #: utr4wstrings:tc_altdcommanddisabled
 #: tr4w/src/lang/tr4w_consts_eng.pas:364
 #: utr4wstrings.tc_altdcommanddisabled
+#, fuzzy
+#| msgid "Alt-D command requires TWO RADIO MODE = TRUE"
 msgctxt "TC_ALTDCOMMANDDISABLED"
-msgid "Alt-D command requires TWO RADIO MODE = TRUE"
+msgid "Dupe check on the inactive radio needs two radio mode: Preferences > Operating > Two Radio Mode"
 msgstr "Alt-D Kommando erfordert TWO RADIO MODE = TRUE"
 
 #. Section: LOGSUBS2

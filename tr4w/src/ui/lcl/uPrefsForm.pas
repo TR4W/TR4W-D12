@@ -909,6 +909,12 @@ type
       (* The options under Two radio mode are grey while it is off: they are
         not applied then (NY4I, 2026-11-28). *)
       procedure ShowTwoRadioEnables;
+      (* "SO2R enabled" of the profile in use and "Two radio mode" are one value
+        (issue 538): a tick in either is a tick in the other. *)
+      procedure ShowTwoRadioModeInBothBoxes(aOn: boolean);
+      (* Both boxes as the station is now, on opening with nothing unsaved: a
+        function key can have changed it while the window was closed. *)
+      procedure ReloadTwoRadioMode;
 
       procedure btnOKClick(Sender: TObject);
       procedure btnCancelClick(Sender: TObject);
@@ -3241,6 +3247,14 @@ begin
       // colors but when I started up again, they were reverted black").
       SaveColorRows;
 
+      (* THE PROFILE IN USE RECORDS THE TWO RADIO MODE THE SETTINGS NOW HOLD: an
+        edit of either box was saved above, as the bound one; without an edit
+        this is what a function key made of it meanwhile. *)
+      if FStore.ActiveProfile <> nil then
+         begin
+         FStore.ActiveProfile.TwoRadioMode := StationTwoRadioMode;
+         end;
+
       // Every library in one atomic write -- see uTR4WConfigFile.
       (* SaveConfig REPORTS a refused write instead of raising (issue 165),
         so the handler below no longer sees it: the same report is made
@@ -3990,7 +4004,7 @@ begin
          FillCWOutputCombo(cbxCW2, prof.CWOutput2, prof.Radio2Id);
          chkSpeedSync1.Checked := prof.SpeedSync1;
          chkSpeedSync2.Checked := prof.SpeedSync2;
-         chkSO2R.Checked  := prof.SO2REnabled;
+         chkSO2R.Checked  := prof.TwoRadioMode;
          chkAutoConnect.Checked := prof.ConnectAtStartup;
          chkAutoConnect.Enabled := True;
          end;
@@ -4062,6 +4076,10 @@ end;
 
 procedure TPrefsForm.RefreshLibraries;
 begin
+   (* Start-up has done this for the file; not for a library just read from an
+     old ini. *)
+   FStore.StateTwoRadioModeWhereMissing(StationTwoRadioMode);
+
    { THE WHOLE SEQUENCE IS A REFILL, so nothing in it may be mistaken for the
      operator editing something.
 
@@ -4353,7 +4371,7 @@ begin
       end;
    prof.SpeedSync1  := chkSpeedSync1.Checked;
    prof.SpeedSync2  := chkSpeedSync2.Checked;
-   prof.SO2REnabled := chkSO2R.Checked;
+   prof.TwoRadioMode := chkSO2R.Checked;
    prof.ConnectAtStartup := chkAutoConnect.Checked;
 
    Dirty := True;
@@ -7912,6 +7930,8 @@ begin
 
    prof := TStationProfile.Create;
    prof.Name := name;
+   (* As the station works now, or is about to when this is saved. *)
+   prof.TwoRadioMode := chkTwoRadioMode.Checked;
    if FStore.AddProfile(prof, err) then
       begin
       Dirty := True;
@@ -8035,6 +8055,12 @@ end;
 procedure TPrefsForm.chkSO2RChange(Sender: TObject);
 begin
    CaptureProfileFields;
+   if (not Loading)                                  and
+      (FStore.ActiveProfile <> nil)                  and
+      (CurrentProfile = FStore.ActiveProfile)        then
+      begin
+      ShowTwoRadioModeInBothBoxes(chkSO2R.Checked);
+      end;
 end;
 
 procedure TPrefsForm.chkAutoConnectChange(Sender: TObject);
@@ -12440,6 +12466,46 @@ procedure TPrefsForm.chkTwoRadioModeChange(Sender: TObject);
 begin
    ShowTwoRadioEnables;
    MarkDirty(Sender);
+   if not Loading then
+      begin
+      ShowTwoRadioModeInBothBoxes(chkTwoRadioMode.Checked);
+      end;
+end;
+
+procedure TPrefsForm.ShowTwoRadioModeInBothBoxes(aOn: boolean);
+var
+   active: TStationProfile;
+begin
+   active := FStore.ActiveProfile;
+   BeginLoading;
+   try
+      chkTwoRadioMode.Checked := aOn;
+      if active <> nil then
+         begin
+         active.TwoRadioMode := aOn;
+         if CurrentProfile = active then
+            begin
+            chkSO2R.Checked := aOn;
+            end;
+         end;
+   finally
+      EndLoading;
+   end;
+end;
+
+procedure TPrefsForm.ReloadTwoRadioMode;
+var
+   i: integer;
+begin
+   ShowTwoRadioModeInBothBoxes(StationTwoRadioMode);
+   (* And the binding, which compares an edit with what it loaded. *)
+   for i := 0 to FBindings.Count - 1 do
+      begin
+      if FBindings.Item(i).Control = chkTwoRadioMode then
+         begin
+         FBindings.Item(i).Load;
+         end;
+      end;
 end;
 
 procedure TPrefsForm.ShowTwoRadioEnables;
@@ -12855,6 +12921,7 @@ begin
       BeginLoading;
       try
          LoadStationPanel;
+         ReloadTwoRadioMode;
       finally
          EndLoading;
       end;

@@ -1861,11 +1861,13 @@ msgid "Recording DVP. Press ESCAPE or RETURN to stop."
 msgstr "录制DVP. 按ESCAPE或回电停止."
 
 # 2026-10-19: config command names restored to their exact English spelling -- an operator types them in a .cfg or looks them up by name; only the sentence around them is translated. Still fuzzy. Previous text: "Alt-R命令需要两个RADIO MODE = TRUE"
+# 2026-12-23: English reworded (issue 538); the old translation is kept for review.
 #. Section: LOGSUBS1
 #: tr4w/src/lang/tr4w_consts_eng.pas:357
 #: utr4wstrings.tc_altrcommanddisabled
 #, fuzzy
-msgid "Alt-R command requires TWO RADIO MODE = TRUE"
+#| msgid "Alt-R command requires TWO RADIO MODE = TRUE"
+msgid "Swapping radios needs two radio mode: Preferences > Operating > Two Radio Mode"
 msgstr "Alt-R 命令需要 TWO RADIO MODE = TRUE"
 
 #. Section: LOGSUBS1
@@ -1883,11 +1885,13 @@ msgid "This file does not exist. Create an empty file for editing?"
 msgstr "此文件不存在 。 创建用于编辑的空文件 ?"
 
 # 2026-10-19: config command names restored to their exact English spelling -- an operator types them in a .cfg or looks them up by name; only the sentence around them is translated. Still fuzzy. Previous text: "Alt-D 命令需要两个 RADIO MODE = TRUE"
+# 2026-12-23: English reworded (issue 538); the old translation is kept for review.
 #. Section: LOGSUBS2
 #: tr4w/src/lang/tr4w_consts_eng.pas:364
 #: utr4wstrings.tc_altdcommanddisabled
 #, fuzzy
-msgid "Alt-D command requires TWO RADIO MODE = TRUE"
+#| msgid "Alt-D command requires TWO RADIO MODE = TRUE"
+msgid "Dupe check on the inactive radio needs two radio mode: Preferences > Operating > Two Radio Mode"
 msgstr "Alt-D 命令需要 TWO RADIO MODE = TRUE"
 
 #. Section: LOGSUBS2

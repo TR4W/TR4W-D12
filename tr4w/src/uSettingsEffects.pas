@@ -123,6 +123,8 @@ uses
      already call. They are here for ApplySavedCWEnable, ApplySavedCodeSpeed
      and SetStereoPinState only. *)
    LogCW,
+   LogSubs1,       (* SwapActiveRadio *)
+   LogK1EA,        (* ActiveRadio *)
    LogSubs2,
    LogCfg,         (* StartCWSessionFromSettings *)
    uSettingsModel,
@@ -176,6 +178,11 @@ const
      settings repaint nothing, so matching the group would repaint for all
      of them. *)
    QSY_INACTIVE_RADIO = 'So2r.QsyInactiveRadio';
+
+   (* TWO RADIO MODE GOING OFF ON RADIO 2 (issue 538): Alt-R is refused with the
+     mode off, so the operator could not leave. Radio 1 becomes active, however
+     the mode went off. *)
+   TWO_RADIO_MODE = 'So2r.TwoRadioMode';
 
    (* THE DERIVED STATION FACTS. Country, continent and zone are computed
      from the callsign unless the operator has stated one, and changing any
@@ -563,6 +570,15 @@ begin
      and deliberately sit before this gate. *)
    if not GEffectsLive then
       begin
+      Exit;
+      end;
+
+   if UnicodeSameText(aPath, TWO_RADIO_MODE) then
+      begin
+      if (not Settings.So2r.TwoRadioMode) and (ActiveRadio = RadioTwo) then
+         begin
+         SwapActiveRadio;
+         end;
       Exit;
       end;
 

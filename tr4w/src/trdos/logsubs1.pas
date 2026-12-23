@@ -87,6 +87,9 @@ function Send73Message: boolean;
 function SendDigitalSPCall: boolean;
 procedure AddOnCQExchange;
 procedure SwapRadios;
+(* The swap itself, whether two radio mode is on or not: for leaving radio 2 when
+  the mode has just gone off (issue 538). An operator's swap is SwapRadios. *)
+procedure SwapActiveRadio;
 
 implementation
 
@@ -651,16 +654,20 @@ begin
 end;
 
 procedure SwapRadios;
-
 begin
-  DebugMsg('>>>>Entering SWAPRADIOS');
   if not Settings.So2r.TwoRadioMode then
      begin
+     (* Alt-R, or SWAPRADIOS in a message: the text is right for both. *)
      QuickDisplay(TC_ALTRCOMMANDDISABLED);
      //      Wait(3000); {KK1L: 6.71}
      Exit;
      end;
+  SwapActiveRadio;
+end;
 
+procedure SwapActiveRadio;
+begin
+  DebugMsg('>>>>Entering SWAPRADIOS');
   TryKillAutoCQ;
   if ActiveMode = CW then
      begin

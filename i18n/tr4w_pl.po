@@ -1606,10 +1606,13 @@ msgctxt "TC_RECORDDVPPRESSESCAPEORRETURNTOSTOP"
 msgid "Recording DVP. Press ESCAPE or RETURN to stop."
 msgstr "Zapisywanie wiadomości głosowych DVP. Naciśnij ESCAPE lub RETURN aby zatrzymać."
 
+# 2026-12-23: English reworded (issue 538); the old translation is kept for review.
 #. Section: LOGSUBS1
 #: utr4wstrings:tc_altrcommanddisabled tr4w/src/lang/tr4w_consts_eng.pas:357
+#, fuzzy
+#| msgid "Alt-R command requires TWO RADIO MODE = TRUE"
 msgctxt "TC_ALTRCOMMANDDISABLED"
-msgid "Alt-R command requires TWO RADIO MODE = TRUE"
+msgid "Swapping radios needs two radio mode: Preferences > Operating > Two Radio Mode"
 msgstr "Polecenie Alt-R wymaga aby TWO RADIO MODE = TRUE"
 
 #. Section: LOGSUBS1
@@ -1626,10 +1629,13 @@ msgctxt "TC_THIS_FILE_DOES_NOT_EXIST"
 msgid "This file does not exist. Create an empty file for editing?"
 msgstr "Ten plik nie istnieje. Utworzyć pusty plik do edycji?"
 
+# 2026-12-23: English reworded (issue 538); the old translation is kept for review.
 #. Section: LOGSUBS2
 #: utr4wstrings:tc_altdcommanddisabled tr4w/src/lang/tr4w_consts_eng.pas:364
+#, fuzzy
+#| msgid "Alt-D command requires TWO RADIO MODE = TRUE"
 msgctxt "TC_ALTDCOMMANDDISABLED"
-msgid "Alt-D command requires TWO RADIO MODE = TRUE"
+msgid "Dupe check on the inactive radio needs two radio mode: Preferences > Operating > Two Radio Mode"
 msgstr "Polecenie Alt-D wymaga aby TWO RADIO MODE = TRUE"
 
 #. Section: LOGSUBS2
@@ -8574,14 +8580,18 @@ msgstr ""
 "\n"
 "Możesz usunąć?"
 
+# 2026-12-23: English reworded (issue 538); the old translation is kept for review.
 #: utr4wstrings.tc_altdcommanddisabled
 #, fuzzy
-msgid "Alt-D command requires TWO RADIO MODE = TRUE"
+#| msgid "Alt-D command requires TWO RADIO MODE = TRUE"
+msgid "Dupe check on the inactive radio needs two radio mode: Preferences > Operating > Two Radio Mode"
 msgstr "Polecenie Alt-D wymaga TWO RADIO MODE = TRUE"
 
+# 2026-12-23: English reworded (issue 538); the old translation is kept for review.
 #: utr4wstrings.tc_altrcommanddisabled
 #, fuzzy
-msgid "Alt-R command requires TWO RADIO MODE = TRUE"
+#| msgid "Alt-R command requires TWO RADIO MODE = TRUE"
+msgid "Swapping radios needs two radio mode: Preferences > Operating > Two Radio Mode"
 msgstr "Polecenie Alt-R wymaga TWO RADIO MODE = TRUE"
 
 #: utr4wstrings.tc_appendimportedqsostocurrentlog

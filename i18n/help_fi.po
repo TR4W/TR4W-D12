@@ -2682,9 +2682,10 @@ msgid "For a network rotator (PstRotator), the UDP port it listens on. Blank use
 msgstr "Verkkorotaattori (PstRotator), UDP-portti se kuuntelee. Tyhjä PSTROTATOR UDP PORT asetus 12000, ellei sitä muuteta."
 
 #. Config command: PREFERENCES SO2R ENABLED
+#, fuzzy
 msgctxt "TC_HELP_PREFERENCES_SO2R_ENABLED"
-msgid "Marks this profile as a two-radio (SO2R) station. The flag is saved with the profile, but in this build nothing else reads it, so ticking or clearing it changes no behaviour."
-msgstr "Merkitse tämä profiili kaksiradioasemaksi (SO2R). Lippu on tallennettu profiili, mutta tässä rakentaa mitään muuta lukee sitä, joten tikittäminen tai puhdistaminen se ei muuta käyttäytymistä."
+msgid "Two radio mode (SO2R) while this profile is in use: Alt-R then swaps the radios. For the profile in use this is the same setting as Two radio mode under Operating, and a change takes effect at Save. Another profile's box takes effect when that profile is activated."
+msgstr ""
 
 #. Config command: PREFERENCES TCI LISTEN ON NETWORK   (default: FALSE)
 msgctxt "TC_HELP_PREFERENCES_TCI_LISTEN_ON_NETWORK"

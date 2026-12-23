@@ -490,7 +490,7 @@ begin
          prof.CWOutput2         := 'SERIAL 4';
          prof.SpeedSync1        := True;
          prof.SpeedSync2        := False;
-         prof.SO2REnabled       := True;
+         prof.TwoRadioMode       := True;
          CheckTrue(store.AddProfile(prof, err), 'profile added: ' + err);
 
          store.ActiveProfileName    := 'Home SO2R';
@@ -514,7 +514,7 @@ begin
             CheckEquals('SERIAL 4',  loaded.CWOutput2, 'CWOutput2');
             CheckTrue(loaded.SpeedSync1,       'SpeedSync1');
             CheckFalse(loaded.SpeedSync2,      'SpeedSync2');
-            CheckTrue(loaded.SO2REnabled,      'SO2REnabled');
+            CheckFalse(loaded.TwoRadioModeStated, 'the old ini states no two radio mode');
             end;
          CheckEquals('Home SO2R', store.ActiveProfileName, 'ActiveProfileName');
          CheckTrue(store.ActiveProfile = loaded, 'ActiveProfile resolves');
@@ -1778,7 +1778,7 @@ begin
       prof.Name        := 'Remote SO2R';
       store.SetProfileRadioByName(prof, 1, 'K4 Remote');
       store.SetProfileRadioByName(prof, 2, 'Flex Remote');
-      prof.SO2REnabled := True;
+      prof.TwoRadioMode := True;
       store.AddProfile(prof, err);
       store.ActiveProfileName := 'Remote SO2R';
 
@@ -1862,7 +1862,7 @@ begin
          begin
          CheckEquals('Shack IC-7100', prof.Radio1Name, 'slot one');
          CheckEquals('K3',            prof.Radio2Name, 'slot two');
-         CheckTrue(prof.SO2REnabled,  'two configured slots means SO2R');
+         CheckFalse(prof.TwoRadioModeStated, 'two radios do not say two radio mode');
          // Slot one keys by CAT, so its CW output is CAT rather than the port.
          CheckEquals(CWOUTPUT_CAT, prof.CWOutput1, 'CW output follows CW BY CAT');
          CheckEquals('SERIAL 6',   prof.CWOutput2, 'slot two keys on its keyer port');
@@ -1901,7 +1901,7 @@ begin
          begin
          CheckEquals('K3', prof.Radio1Name, 'slot one filled');
          CheckEquals('',   prof.Radio2Name, 'slot two left empty');
-         CheckFalse(prof.SO2REnabled, 'one radio is not SO2R');
+         CheckFalse(prof.TwoRadioModeStated, 'nor does one say it is off');
          end;
    finally
       store.Free;
@@ -3887,7 +3887,7 @@ begin
       store.SetProfileRadioByName(prof, 2, 'B');
       prof.SpeedSync1  := False;
       prof.SpeedSync2  := True;
-      prof.SO2REnabled := True;
+      prof.TwoRadioMode := True;
       CheckTrue(store.AddProfile(prof, err), 'profile Mixed: ' + err);
 
       prof := TStationProfile.Create;
@@ -3896,7 +3896,7 @@ begin
       store.SetProfileRadioByName(prof, 2, 'B');
       prof.SpeedSync1  := True;
       prof.SpeedSync2  := False;
-      prof.SO2REnabled := False;
+      prof.TwoRadioMode := False;
       CheckTrue(store.AddProfile(prof, err), 'profile Flipped: ' + err);
 
       root := store.SaveToJSON;
@@ -3912,13 +3912,13 @@ begin
          CheckTrue(loaded <> nil, 'Mixed came back');
          CheckFalse(loaded.SpeedSync1,  'Mixed: slot 1 off, though its radio says on');
          CheckTrue(loaded.SpeedSync2,   'Mixed: slot 2 on');
-         CheckTrue(loaded.SO2REnabled,  'Mixed: SO2R on');
+         CheckTrue(loaded.TwoRadioMode,  'Mixed: SO2R on');
 
          loaded := store.FindProfile('Flipped');
          CheckTrue(loaded <> nil, 'Flipped came back');
          CheckTrue(loaded.SpeedSync1,   'Flipped: slot 1 on');
          CheckFalse(loaded.SpeedSync2,  'Flipped: slot 2 off, though its radio says on');
-         CheckFalse(loaded.SO2REnabled, 'Flipped: SO2R off, though two radios are set');
+         CheckFalse(loaded.TwoRadioMode, 'Flipped: SO2R off, though two radios are set');
       finally
          store.Free;
       end;
@@ -3929,8 +3929,7 @@ end;
 
 (* A tr4w.json written before the keys existed has none.  False would silently
    turn off a sync the radio definition still says is on, so a missing key is
-   seeded from the slot's radio and, for SO2R, from two configured slots -- the
-   rule the ini seeding uses.  A key that IS there is the operator's word. *)
+   seeded from the slot's radio, the rule the ini seeding uses.  A key that IS there is the operator's word. *)
 procedure TRadioConfigStoreTests.Test_JSONProfileWithoutSpeedSyncKeysSeedsFromTheRadios;
 var
    store: TRadioConfigStore;
@@ -3954,13 +3953,13 @@ begin
          CheckTrue(loaded <> nil, 'Old is there');
          CheckTrue(loaded.SpeedSync1,  'seeded on from K3');
          CheckFalse(loaded.SpeedSync2, 'seeded off from the IC-7100');
-         CheckTrue(loaded.SO2REnabled, 'two radios configured means SO2R');
+         CheckFalse(loaded.TwoRadioModeStated, 'no key: nothing stated (issue 538)');
 
          loaded := store.FindProfile('Chosen');
          CheckTrue(loaded <> nil, 'Chosen is there');
          CheckFalse(loaded.SpeedSync1,  'the file says off, whatever K3 says');
          CheckTrue(loaded.SpeedSync2,   'the file says on, whatever the IC-7100 says');
-         CheckFalse(loaded.SO2REnabled, 'the file says SO2R off');
+         CheckFalse(loaded.TwoRadioModeStated, 'the old key is not a statement');
       finally
          store.Free;
       end;

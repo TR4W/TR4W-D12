@@ -2230,13 +2230,15 @@ type
       FInBandLockout: boolean;
       FWaitForStrength: boolean;
       procedure SetQsyInactiveRadio(aValue: boolean);
+      procedure SetTwoRadioMode(aValue: boolean);
    public
       constructor Create;
    published
       (* Was Config.TwoRadioMode. uConfigValues calls it "the sole mode
         knob" -- SINGLE RADIO MODE, its deprecated inverse, was withdrawn
-        in the same commit that said so. *)
-      property TwoRadioMode: boolean read FTwoRadioMode write FTwoRadioMode;
+        in the same commit that said so. A change is reported: with the mode
+        going off, radio 2 is left (issue 538). *)
+      property TwoRadioMode: boolean read FTwoRadioMode write SetTwoRadioMode;
       (* Was Config.QSYInactiveRadio. THE ONLY ONE WITH A SIDE EFFECT: its
         row carried crP:1, so changing it repainted the band map. The setter
         raises that now, however the value was set -- which the hook could
@@ -6539,6 +6541,11 @@ begin
    FSwapRelaySense       := False;
    FInBandLockout        := True;
    FWaitForStrength      := True;
+end;
+
+procedure TSo2rSettings.SetTwoRadioMode(aValue: boolean);
+begin
+   SetBool(FTwoRadioMode, aValue, 'TwoRadioMode');
 end;
 
 procedure TSo2rSettings.SetQsyInactiveRadio(aValue: boolean);
