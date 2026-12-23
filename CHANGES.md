@@ -41,6 +41,63 @@ rename this "## Unreleased" to "### X.X.X (YYYY-MM-DD) — HANDLE", move it unde
 appropriate month group below, and bump tr4w/src/Version.pas to match.
 -->
 
+### 5.1.25 (2026-12-22) - NY4I
+
+5.1.24 was tagged but its draft release was never published: the Linux and Raspberry Pi
+jobs failed the unit-test gate (see the layout test below).
+
+#### POTA: reports, repeat location, grid (`logstuff.pas`, `uReceivedParks.pas`, `uContestPOTA.pas`) — Issues #505, #506, #507
+
+- **Reports**: `ProcessRSTAndPOTAPark` stores a report typed alone in `RSTReceived` (it was
+  `RSTSent`). `IsReportPairWord` reads `559/549`, `559/` and `/549` as sent/received; two
+  plain reports are refused (`SPOTATwoReports`).
+- **Ctrl-T**: `logsubs2.tAddQSOsToLog` stores the last logged contact's parks and state
+  (`RepeatedLocationText`, `SetLastLoggedLocation`) once the record has committed. The parks
+  were stored while an exchange was parsed and never cleared.
+- **Log columns**: `logColRSTSent`, `logColRSTReceived` and `logColState`, stated by POTA
+  alone.
+- **`TContestBase.HasQSOPoints`**: True by default, False for POTA, pinned over the whole
+  registry; `ContestLogColumns` drops `logColPoints` where it is False. Scoring is unchanged.
+- **Parks worked**: `uParksWorked.TParksWorked` counts distinct parks per band; `uTotal`
+  shows the row where `OffersParkTools` is True. `US-4562@US-CA` counts as `US-4562`.
+- **The reminder** is `mweParkReminder`; its right edge is `uMainLayout.TotalsGridRight`.
+
+#### On-deck call (`trdos/logwind.pas`) — Issue #505
+
+- **`IsOnDeckCallWord`**: a `/` word of digits only is not an on-deck call.
+  `LookForOnDeckCall` runs before any contest reads the exchange and removed POTA's `/549`.
+
+#### Passing the mic (`uOperatorSwap.pas`, `MainUnit.pas`) — Issue #508
+
+- **Swap operator** (`menu_swap_operator`, Ctrl+O) logs in `GPreviousOperator`. Login, OPON,
+  a click on `pnlCurrentOperator` and Swap share `PromptOperatorLogin`.
+
+#### Sent exchange above the call field (`uSentExchangeDisplay.pas`)
+
+- **`OnAirCWReportText`** shows the report as keyed (5NN) on CW. It replaces only the report
+  word, so a serial number of 599 stays. Logged and exported values are unchanged.
+
+#### World Radio League (`uWRLContact.pas`, `uWRLClient.pas`, `uExternalLoggerActions.pas`)
+
+- **Activities**: references go without `@location`; `state` is the ADIF `STATE`, else the
+  one state every located park names (`SharedStateOfPOTAReferences`); at most 7 per side,
+  with an operator notice for the rest. The ADIF record is unchanged.
+- **`--wrl-api <url>`**: replaces the API address for one run, command line only, for a mock
+  server. It is logged as a warning and shown in the WRL status. A key is still sent over
+  https only. File > Open Log passes it on.
+- **`bench_wrl`** runs the real WRL client against a mock server; `docs/WRL_API.md` is new.
+
+#### Zones (`trdos/logstuff.pas`)
+
+- `ProcessRSTAndZoneExchange` logs why it refused a zone. A registry-walk test pins that
+  every contest looks up the zones it counts.
+
+#### Tests
+
+- **`uTestParkListFrame`** measured a form that was never shown, so its children were never
+  aligned: it passed on Windows and failed on gtk2. It shows the form off screen now, and
+  an empty State row slot in `uParkListFrame` is hidden instead of 0 high (#501).
+
 ### 5.1.24 (2026-12-22) - NY4I
 
 #### Language resource (`tr4w/build/`) — Linux and macOS can now regenerate it

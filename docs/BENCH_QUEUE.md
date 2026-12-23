@@ -1,11 +1,27 @@
 # Bench queue — what is waiting for a real run
 
+## Added 2026-12-22 -- WORLD RADIO LEAGUE: PARKS, AND THE MOCK SERVER (integrations)
+
+The WRL code has been run against a mock WRL server over https (`tr4w/test/bench/bench_wrl.lpr`, 30 checks passed, hand-written contacts). The program itself has not. How to run the mock: `docs/WRL_API.md`.
+
+- [ ] **From the program, against the mock** (`--wrl-api https://127.0.0.1:8765/v1`, Verify server certificate off): log a two-fer, a located park (`US-4562@US-CA`), 8 parks, then edit one and delete one. The mock holds each as logged; 8 parks says 1 was left out; `tr4w.log` and the WRL row's status name the mock's address.
+- [ ] **File > Open Log with `--wrl-api` in force**: the relaunched program still names the mock's address.
+
+## Added 2026-12-22 -- POTA: REPORTS AS TYPED, NO POINTS COLUMN, PARKS WORKED (issues 505, 506, 507)
+
+- [x] **CW reports**: `/579 FL` and `579 FL` log 599 sent and 579 received; `559/ CA` logs 559 sent and 599 received; `559/549 US-1880` logs both. -- NY4I, 2026-12-22, Windows.
+- [x] **An on-deck call in POTA**: `579 FL /W1AW`, Enter: the contact logs and W1AW is in the call field. -- NY4I, 2026-12-22, Windows.
+- [x] **The log grid has no Pts column; the totals grid has a Parks row; the Ctrl-T strip ends at the All column.** -- NY4I, 2026-12-22, Windows.
+- [ ] **Two plain reports** (`559 549 US-1880`): refused, and the message shows the slash form.
+- [ ] **The Parks row** after an edit that changes a park and after a delete: the count follows.
+- [ ] **Any other contest** keeps its Pts column and its totals rows.
+
 ## Added 2026-12-22 -- POTA: THE LOG GRID SHOWS BOTH REPORTS AND THE STATE (issue 506; lcl-ui, contest-factory)
 
-POTA's log grid gains three columns before Park: `RST S` (token `RSTS`), `RST R` (`RSTR`) and `State` (`STATE`). No other contest shows them. The cells are unit-pinned through `LogRowTextFor` and the real entry (`uTestPOTALogColumns`). The grid itself has not been seen.
+POTA's log grid gains three columns before Park: `RST S` (token `RSTS`), `RST R` (`RSTR`) and `State` (`STATE`). No other contest shows them. The cells are unit-pinned through `LogRowTextFor` and the real entry (`uTestPOTALogColumns`).
 
-- [ ] **A park, then a hunter**: log `57 US-1880`, then a station in no park with `55 OH` (on CW, `579` and `559`: a two-digit word is not a CW report and is kept as a note). The first row shows its park and no state. The second shows OH and NO park. Both show the report typed under RST S.
-- [ ] **Say whether the report columns read right.** The FIRST report typed is stored as sent and only a second as received (D7's rule). So `57 OH` shows 57 under RST S and the default 59 under RST R.
+- [x] **A park, then a hunter**: log `57 US-1880`, then a station in no park with `55 OH` (on CW, `579` and `559`: a two-digit word is not a CW report and is kept as a note). The first row shows its park and no state. The second shows OH and NO park. -- NY4I, 2026-12-22, Windows.
+- [x] **Say whether the report columns read right.** They did not: the first report typed was stored as sent. NY4I ruled, 2026-12-22, that a report alone is the one RECEIVED (`57 OH` shows 57 under RST R) and `559/549` is sent/received; rebuilt that way.
 - [ ] **An imported hunter** (ADIF with STATE, no POTA_REF): the state shows under BOTH State and Park. Say whether Park should be empty.
 - [ ] **A WSJT-X FT8 QSO in POTA**: State is expected EMPTY. POTA uses no domestic file, so `uWSJTX.DeriveStateFromWSJTXGrid` does not take a state from the grid, and POTA's import reads only a STATE tag. This was read from the code, not run.
 - [ ] **Widths**: drag the three columns wider and reopen the log; the widths are kept. Any other contest (ARRL DX, a QSO party) shows none of them.
@@ -13,7 +29,8 @@ POTA's log grid gains three columns before Park: `RST S` (token `RSTS`), `RST R`
 
 ## Added 2026-12-22 -- POTA: A STANDING Ctrl-T REMINDER ON THE MAIN WINDOW (issue 507; lcl-ui)
 
-- [ ] **A POTA log**: under the totals grid, left of the contest time left, the main window reads "Ctrl-T: repeat the last contact's parks (2nd op)" from the first moment. It is readable at the smallest window size (ws 13: 13 px text in a 13 px row, measured for width only).
+- [x] **A POTA log**: under the totals grid, left of the contest time left, the main window reads "Ctrl-T: repeat the last contact's location (2nd op)". -- NY4I, 2026-12-22, Windows.
+- [ ] **The smallest window size** (ws 13: 13 px text in a 13 px row, measured for width only): the strip is readable.
 - [ ] **Any other contest**: that strip is empty.
 - [ ] **Preferences > Colors** has a PARK REMINDER row, and changing its colors changes the strip.
 
@@ -86,10 +103,10 @@ Compiled 2026-12-21 (run 50846091229). Apple Silicon passed every test; on the I
 
 A station in several parks was a row per park. It is one row, one QSO and one point now. Unit-pinned through the real entry, the log, the wire and the ADIF (`uTestReceivedParks`); the items below need the program.
 
-- [ ] **A two-fer**: `59 US-1234 US-3432`, Enter. ONE line in the log, QTH column showing both parks; the QSO count goes up by one.
+- [x] **A two-fer**: `59 US-1234 US-3432`, Enter. ONE line in the log, QTH column showing both parks; the QSO count goes up by one. -- NY4I, 2026-12-21, Windows, with a 4-fer.
 - [ ] **A long list**: the exchange box takes a report and ten parks (it stopped at 35 characters).
 - [ ] **Edit QSO**: Parks worked, under Contest specific, holds both parks and the QTH box is empty and grey. Take one out and save; the line shows one. Clear the box: the QTH box can be typed in again. `US-12` is refused in words.
-- [ ] **Repeat POTA Parks (2nd Op)**, Ctrl-T, fills in every park of the last contact LOGGED, and no report: type the second operator's call and report (the report may go before or after the parks). After a contact at no park it fills nothing and says so (issue 505: it repeated an older contact's park).
+- [x] **Repeat Last Location (2nd Op)**, Ctrl-T, fills in the parks and the state of the last contact LOGGED, and no report: type the second operator's call and report (the report may go before or after the parks). After a contact that gave neither it fills nothing and says so (issue 505: it repeated an older contact's park). -- NY4I, 2026-12-22, Windows.
 - [ ] **ADIF export** of a log that also has contacts from 5.1.23 or earlier: one record for each contact, `POTA_REF` the comma list.
 - [ ] **Two networked stations, one of them 5.1.23 or earlier**: the older one holds ten characters of a QTH. Do not edit a two-fer there: what it sends back may be one park.
 

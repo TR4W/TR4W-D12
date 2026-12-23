@@ -48,6 +48,46 @@ user-facing — no file paths or source-level jargon.
 
 ## 5.1.x — December 2026
 
+### 5.1.25 (2026-12-22) - NY4I
+
+5.1.24 was never published. If you are coming from 5.1.23, read the 5.1.24 section below too.
+
+#### POTA
+
+- The log shows the report you sent (RST S), the report you received (RST R) and the state,
+  beside the parks. The Points column is gone from the POTA log.
+- A signal report typed on its own is now the one you received, as in every other contest.
+  Until now POTA stored it as the one you sent.
+- To log both reports, type sent/received: 559/549. Type 559/ when only the report you sent
+  is not the usual 599, or /549 for the one you received. Two reports with no slash are
+  refused with a message.
+- Ctrl-T (Repeat Last Location, for a second operator) fills in the parks and the state of
+  the last contact you logged. It used to bring back parks from an older contact. A line on
+  the main window reminds you of the key.
+- The totals show how many different parks you have worked, on each band and in all.
+
+#### Operators
+
+- Passing the mic: click the operator name on the main window to log in another operator, or
+  press Ctrl+O to switch back to the previous one.
+
+#### CW
+
+- The exchange shown above the call field now gives the report as you send it, 5NN. The log,
+  Cabrillo and ADIF still say 599.
+
+#### World Radio League
+
+- A park entered with its state (US-4562@US-CA) is uploaded as the park, with the state in
+  its own field.
+- World Radio League takes at most 7 parks on each side of a contact. A contact with more is
+  uploaded with the first 7, and the logger status says how many were left out.
+
+#### Usability
+
+- A word of digits after a slash in the exchange, such as /549, is no longer taken as the
+  call of the next station. Typing /W1AW still puts W1AW in the call field after you log.
+
 ### 5.1.24 (2026-12-22) - NY4I
 
 #### POTA
