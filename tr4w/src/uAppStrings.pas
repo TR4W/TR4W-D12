@@ -2167,6 +2167,8 @@ resourcestring
    SReceivedParksTooMany        = 'Too many parks for one contact.';
    (* "Repeat Last Location (2nd Op)", Ctrl-T -- issue 505. *)
    SRepeatParksNone             = 'The last contact logged gave no park and no state: nothing to repeat.';
+   (* The same key when that contact was deleted since -- issue 510. *)
+   SRepeatParksDeleted          = 'The last contact logged has been deleted: nothing to repeat.';
    (* The Commands menu row, Ctrl-T. It was an English literal in uMenu. *)
    SMenuRepeatLastLocation      = 'Repeat Last Location (2nd Op)';
    (* POTA's reports (NY4I, 2026-12-22): one report typed is the report

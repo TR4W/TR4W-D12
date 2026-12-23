@@ -42,6 +42,9 @@ type
    TReceivedParksTests = class(TTestCase)
    private
       FDir: string;
+      procedure CheckRepeats(const aLocation, aWhat: string);
+      procedure CheckRepeatsNothing(const aRefusal, aWhat: string);
+      procedure LogHere(const aParks, aState: string; aSeq: integer);
       function TempLogName(const aLeaf: string): string;
       procedure Scrub(const aFileName: string);
       procedure Test_AListIsKeptWhole;
@@ -60,6 +63,7 @@ type
       procedure Test_AnOldLogsRowPerParkIsOneRecord;
       procedure Test_OnlyPOTAHasTheWiderExchangeBox;
       procedure Test_CtrlTRepeatsTheLastContactsLocation;
+      procedure Test_CtrlTReadsTheContactFromTheLog;
       procedure Test_AReportAloneIsTheOneReceived;
    public
       procedure RunAllTests; override;
@@ -81,8 +85,14 @@ uses
    uQsoMyFacts,
    uPOTAReference,
    uReceivedParks,
-   (* GetLastLoggedLocation -- issue 505. *)
-   uPOTAParks,
+   (* The store Ctrl-T reads -- issue 510. *)
+   uLogStore,
+   uLogSource,
+   (* Contest. *)
+   PostUnit,
+   (* LocationToRepeat, tSilentExport. *)
+   MainUnit,
+   utils_text,
    (* ActiveMode. *)
    LogWind,
    (* ExchangeErrorMessage. *)
@@ -727,8 +737,8 @@ end;
 (* CTRL-T, "REPEAT LAST LOCATION (2ND OP)" -- issue 505 (NY4I, 2026-12-22): a
    contact at a park, then one at no park, and Ctrl-T put back the first
    contact's park. What it puts back is where the LAST LOGGED contact was
-   (logsubs2.tAddQSOsToLog sets it): its parks and its state, no report;
-   nothing only when it gave neither. Parsing an exchange does not set it. *)
+   (MainUnit.LocationToRepeat; the next test): its parks and its state, no
+   report; nothing only when it gave neither. *)
 procedure TReceivedParksTests.Test_CtrlTRepeatsTheLastContactsLocation;
 var
    rx: ContestExchange;
@@ -754,14 +764,165 @@ begin
       (* The first report typed is the one sent, the second the one received
          (ProcessRSTAndPOTAPark), wherever they stand among the parks. *)
       CheckEquals(579, Integer(rx.RSTReceived), 'and the report typed after them');
-
-      (* A PARSE IS NOT A LOGGED CONTACT. *)
-      SetLastLoggedLocation('US-9999');
-      CheckTrue(Enter('K6RB', '599 US-0663', rx), 'an exchange parsed, not logged');
-      CheckEquals('US-9999', GetLastLoggedLocation, 'leaves what Ctrl-T repeats alone');
-      SetLastLoggedLocation('');
    finally
       RestoreSession;
+   end;
+end;
+
+procedure TReceivedParksTests.CheckRepeats(const aLocation, aWhat: string);
+var
+   location, refusal: string;
+begin
+   CheckTrue(LocationToRepeat(location, refusal), aWhat + ': there is something to repeat');
+   CheckEquals(aLocation, location, aWhat);
+   CheckEquals('', refusal, aWhat + ': and no refusal');
+end;
+
+procedure TReceivedParksTests.CheckRepeatsNothing(const aRefusal, aWhat: string);
+var
+   location, refusal: string;
+begin
+   CheckFalse(LocationToRepeat(location, refusal), aWhat + ': nothing to repeat');
+   CheckEquals('', location, aWhat + ': fills nothing');
+   CheckEquals(aRefusal, refusal, aWhat);
+end;
+
+(* A CONTACT LOGGED AT THIS STATION, through the store's live append. *)
+procedure TReceivedParksTests.LogHere(const aParks, aState: string; aSeq: integer);
+var
+   qso: ContestExchange;
+begin
+   qso := PotaRow('K6RB', aParks, aSeq);
+   qso.ceComputerID := Settings.Computer.Id;
+   qso.DomesticQTH := ShortString(aState);
+   CheckTrue(LogStoreAppendQSO(qso), 'logged: ' + aParks + ' ' + aState);
+end;
+
+(* THE CONTACT IS READ FROM THE LOG WHEN CTRL-T IS PRESSED -- issue 510 (NY4I,
+   2026-12-22): a park corrected in Edit QSO was repeated as first logged. On
+   a real store and its real edit path (LogStoreUpdateQSOAtIndex, what Edit
+   QSO's Save calls). *)
+procedure TReceivedParksTests.Test_CtrlTReadsTheContactFromTheLog;
+var
+   savedName, savedPath: string;
+   savedSilent: boolean;
+   savedContest: TContestHandle;
+   savedId: AnsiChar;
+   qso: ContestExchange;
+   peer: TWireValues;
+   rowId: Int64;
+   save: TWireSave;
+   db: TLogDatabase;
+   found: TSearchRec;
+
+   procedure OpenLog(const aLeaf: string);
+   begin
+      LogStoreClose;
+      SetCharBuffer(TR4W_LOG_FILENAME, TempLogName(aLeaf));
+      SetCharBuffer(TR4W_LOG_PATH_NAME, IncludeTrailingPathDelimiter(FDir));
+      CheckTrue(LogStoreEnsureOpen, 'the log opens');
+   end;
+
+begin
+   BeginTest('Test_CtrlTReadsTheContactFromTheLog');
+   LogStoreClose;
+   savedName := CharBufferText(TR4W_LOG_FILENAME);
+   savedPath := CharBufferText(TR4W_LOG_PATH_NAME);
+   savedSilent := tSilentExport;
+   savedContest := Contest;
+   savedId := Settings.Computer.Id;
+   try
+      tSilentExport := True;
+      Contest := ContestHandleOf(POTA);
+      Settings.Computer.Id := 'A';
+      OpenLog('repeat1.trw');
+      CheckRepeatsNothing(SRepeatParksNone, 'nothing logged since the log was opened');
+
+      (* THE PARK CORRECTED. *)
+      LogHere('US-1880,US-4345', '', 1);
+      CheckRepeats('US-1880 US-4345', 'as logged');
+      CheckTrue(LogSourceReadAtIndex(0, qso), 'Edit QSO reads the row');
+      CheckTrue(SetReceivedParks(qso, 'US-1880,US-4346'), 'the park corrected');
+      CheckTrue(LogStoreUpdateQSOAtIndex(0, qso), 'and saved');
+      CheckRepeats('US-1880 US-4346', 'the corrected park');
+
+      (* THE STATE CORRECTED, and then the contact left with neither. *)
+      LogHere('US-0663', 'PA', 2);
+      CheckRepeats('US-0663 PA', 'the newer contact');
+      CheckTrue(LogSourceReadAtIndex(1, qso), 'read for the edit');
+      qso.DomesticQTH := 'FL';
+      CheckTrue(LogStoreUpdateQSOAtIndex(1, qso), 'the state saved');
+      CheckRepeats('US-0663 FL', 'the corrected state');
+      LogHere('', '', 3);
+      CheckRepeatsNothing(SRepeatParksNone, 'a contact with neither, never the one before it');
+
+      (* THE NETWORK'S CONTACTS ARE NOT OURS, whichever way they are stored:
+        a peer's row as it arrives (LogStoreSaveWireRow), and a record of
+        another computer id through the append. *)
+      LogHere('US-4562', '', 4);
+      CheckTrue(LogStoreReadWireValues(LogStoreNewestRowId, peer), 'a row to send');
+      peer[QsoWireColumns.IndexOfName('guid')] := '01900000-0000-7000-8000-000000000510';
+      LogHere('US-1234', '', 5);
+      CheckTrue(LogStoreSaveWireRow(peer, 510, 1, rowId, save), 'a peer''s contact arrives');
+      CheckTrue(save = wsInserted, 'and is the newest row');
+      CheckEquals(rowId, LogStoreNewestRowId, 'of this log');
+      CheckRepeats('US-1234', 'still our own last contact');
+      qso := PotaRow('K6RB', 'US-9999', 6);
+      qso.ceComputerID := 'B';
+      CheckTrue(LogStoreAppendQSO(qso), 'a record of another station');
+      CheckRepeats('US-1234', 'our own, still');
+
+      (* A NOTE IS NOT A CONTACT. *)
+      qso := PotaRow('K6RB', '', 7);
+      qso.ceRecordKind := rkNote;
+      CheckTrue(LogStoreAppendQSO(qso), 'a note');
+      CheckRepeats('US-1234', 'the contact before the note');
+
+      (* DELETED: said, and never an older contact. Undeleted, it is back. *)
+      LogHere('US-0663', '', 8);
+      CheckTrue(LogSourceReadFromEnd(1, qso), 'the newest row');
+      qso.ceQSO_Deleted := True;
+      CheckTrue(LogStoreUpdateNewestQSO(qso), 'deleted, as Alt-Y does');
+      CheckRepeatsNothing(SRepeatParksDeleted, 'the contact was deleted');
+      qso.ceQSO_Deleted := False;
+      CheckTrue(LogStoreUpdateNewestQSO(qso), 'and restored');
+      CheckRepeats('US-0663', 'the restored contact');
+
+      (* A READ THAT FAILS. Another connection changes the schema, and the
+        store's prepared SELECT cannot run again (FPC prepares with the
+        legacy call, which never prepares twice). *)
+      db := TLogDatabase.Create;
+      try
+         db.Open(LogDatabaseFileName(TempLogName('repeat1.trw')));
+         db.Connection.ExecuteDirect('CREATE TABLE test_510 (id INTEGER PRIMARY KEY)');
+         db.Transaction.Commit;
+      finally
+         db.Free;
+      end;
+      CheckRepeatsNothing(SEditQSOCannotRead, 'the log could not be read');
+
+      (* ANOTHER LOG, and the first one opened again as a restart does. *)
+      OpenLog('repeat2.trw');
+      CheckRepeatsNothing(SRepeatParksNone, 'another log: not the last log''s contact');
+      LogHere('US-10001', '', 9);
+      CheckRepeats('US-10001', 'its own');
+      OpenLog('repeat1.trw');
+      CheckRepeatsNothing(SRepeatParksNone, 'nothing is remembered across a restart');
+   finally
+      LogStoreClose;
+      LogStoreForgetFailureForTests;
+      SetCharBuffer(TR4W_LOG_FILENAME, savedName);
+      SetCharBuffer(TR4W_LOG_PATH_NAME, savedPath);
+      tSilentExport := savedSilent;
+      Contest := savedContest;
+      Settings.Computer.Id := savedId;
+      if (FDir <> '') and (FindFirst(TempLogName('repeat*'), faAnyFile, found) = 0) then
+         begin
+         repeat
+            Scrub(TempLogName(found.Name));
+         until FindNext(found) <> 0;
+         FindClose(found);
+         end;
    end;
 end;
 
@@ -838,6 +999,7 @@ begin
    Test_AnOldLogsRowPerParkIsOneRecord;
    Test_OnlyPOTAHasTheWiderExchangeBox;
    Test_CtrlTRepeatsTheLastContactsLocation;
+   Test_CtrlTReadsTheContactFromTheLog;
    Test_AReportAloneIsTheOneReceived;
 end;
 

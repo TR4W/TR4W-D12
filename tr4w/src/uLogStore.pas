@@ -95,6 +95,31 @@ function LogStoreAppendQSO(const aQso: ContestExchange): boolean;
 function LogStoreLastAppendedMyFacts: TQsoMyFacts;
 
 type
+   (* What LogStoreReadLastLoggedQSO found. *)
+   TLastLoggedQso = (
+      llqNone,         // nothing logged here since this log was opened
+      llqRead,         // the contact as the log holds it now
+      llqDeleted,      // that contact is deleted, or not in the log any more
+      llqUnreadable);  // the log could not be read (tr4w.log says why)
+
+(* THE LAST CONTACT THIS STATION LOGGED, READ FROM THE LOG NOW -- issue 510,
+  for "Repeat Last Location (2nd Op)". The store remembers that contact's
+  GUID when the append commits and nothing else about it, so an edit made
+  since is in what this returns.
+
+  THE GUID, because no edit can change it: it is in no UPDATE (Edit QSO, a
+  peer's edit, a rescore). (ceQSOID1, ceQSOID2) is written again by every
+  edit and is not unique in old logs.
+
+  Only a QSO logged HERE is remembered: not a note, a QTC record, an import
+  or a contact from the network. LogStoreClose forgets it, so it never
+  outlives its log, and nothing keeps it across a restart.
+
+  A deleted contact is NEVER replaced by an older one. aQso is clear unless
+  llqRead. Never raises, and a failed read never disables the store. *)
+function LogStoreReadLastLoggedQSO(out aQso: ContestExchange): TLastLoggedQso;
+
+type
    (* One per leg of LogStoreAppendLiveQSOs, in the legs' order. *)
    TLiveQsoFacts = array of TQsoMyFacts;
    TLiveQsoRowIds = uLogRepository.TInt64Array;
@@ -1231,6 +1256,10 @@ var
      LogStoreLastAppendedMyFacts. (GPendingMyFacts, the one being written,
      went with plan commit 2: each leg's capture is in its TLogQsoAppends.) *)
    GLastAppendedMyFacts: TQsoMyFacts;
+
+   (* THE GUID OF THE LAST QSO LOGGED HERE, '' for none -- see
+     LogStoreReadLastLoggedQSO. *)
+   GLastLoggedGuid: AnsiString = '';
 
    (* THERE IS NO "written already" FLAG, ON PURPOSE -- see EnsureOpen. *)
 
@@ -4320,6 +4349,12 @@ begin
 
       (* AND ONLY NOW. *)
       GLastAppendedMyFacts := aFacts[High(aFacts)];
+      (* LastGuid is the last row the batch wrote: the entry's last leg. *)
+      if (aLegs[High(aLegs)].ceRecordKind = rkQSO) and
+         QsoWasLoggedHere(aLegs[High(aLegs)].ceComputerID, Settings.Computer.Id) then
+         begin
+         GLastLoggedGuid := GRepository.LastGuid;
+         end;
       Result := True;
       LogStoreStartExternalDelivery;
    except
@@ -4547,6 +4582,53 @@ end;
 function LogStoreLastAppendedMyFacts: TQsoMyFacts;
 begin
    Result := GLastAppendedMyFacts;
+end;
+
+function LogStoreReadLastLoggedQSO(out aQso: ContestExchange): TLastLoggedQso;
+var
+   rebuilt: boolean;
+begin
+   aQso.Clear;
+   if GLastLoggedGuid = '' then
+      begin
+      Result := llqNone;
+      Exit;
+      end;
+
+   Result := llqUnreadable;
+   try
+      if GDisabled or (not EnsureOpen(rebuilt)) then
+         begin
+         if logger <> nil then
+            begin
+            logger.Error('[LogStore] could not read the last contact logged (%s): ' +
+                         'the log is not open', [GLastLoggedGuid]);
+            end;
+         Exit;
+         end;
+
+      if GRepository.LoadQSOByGuid(GLastLoggedGuid, aQso) and
+         (not aQso.ceQSO_Deleted) then
+         begin
+         Result := llqRead;
+         end
+      else
+         begin
+         aQso.Clear;
+         Result := llqDeleted;
+         end;
+   except
+      on E: Exception do
+         begin
+         aQso.Clear;
+         Result := llqUnreadable;
+         if logger <> nil then
+            begin
+            logger.Error('[LogStore] could not read the last contact logged (%s): %s',
+                         [GLastLoggedGuid, E.Message]);
+            end;
+         end;
+   end;
 end;
 
 (* AN UPDATE THAT CHANGED NO ROW SAVED NOTHING, and is not committed as if it
@@ -7396,6 +7478,9 @@ begin
    CaptureConfigurationOnClose;
    FreeAndNil(GRepository);
    FreeAndNil(GDatabase);
+
+   (* The last contact logged was in THAT log -- LogStoreReadLastLoggedQSO. *)
+   GLastLoggedGuid := '';
 
    (* The closed log's main-log widths go with it -- see the open's replay. *)
    if ContestColumnWidths <> nil then

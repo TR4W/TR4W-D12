@@ -6270,9 +6270,9 @@ begin
         Result := False;
         Exit;
         end;
-     (* What "Repeat Last Location (2nd Op)" puts back is set when the
-       contact is LOGGED, not here (issue 505): see
-       uPOTAParks.SetLastLoggedLocation. *)
+     (* What "Repeat Last Location (2nd Op)" puts back is not decided here
+       (issue 505): it is read from the last LOGGED contact when the key is
+       pressed (MainUnit.LocationToRepeat). *)
      end;
 end;
 

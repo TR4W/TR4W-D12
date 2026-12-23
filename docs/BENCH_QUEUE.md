@@ -1,5 +1,10 @@
 # Bench queue — what is waiting for a real run
 
+## Added 2026-12-22 -- POTA: Ctrl-T REPEATS THE CONTACT AS CORRECTED (issue 510; log-database)
+
+- [ ] **Edit, then Ctrl-T**: log a contact with two parks, correct one in Edit QSO, press Ctrl-T: the corrected parks are filled in. The same for a corrected state.
+- [ ] **Delete, then Ctrl-T**: delete the last contact (Alt-Y), press Ctrl-T: the status line says it has been deleted, and the exchange box is unchanged.
+
 ## Added 2026-12-22 -- WORLD RADIO LEAGUE: PARKS, AND THE MOCK SERVER (integrations)
 
 The WRL code has been run against a mock WRL server over https (`tr4w/test/bench/bench_wrl.lpr`, 30 checks passed, hand-written contacts). The program itself has not. How to run the mock: `docs/WRL_API.md`.

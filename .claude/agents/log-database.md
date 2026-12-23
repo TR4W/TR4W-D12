@@ -2090,6 +2090,26 @@ linkable~~ -- **it IS linkable** (2026-10-17, `uTestLogStore`). Since
 (`Test_R2_ACommitThatFailsIsNotReportedSaved` is the pattern), so nothing
 blocks those tests now; they are simply not written.
 
+## CTRL-T READS THE LAST CONTACT LOGGED FROM THE LOG (issue 510, 2026-12-22)
+
+"Repeat Last Location (2nd Op)" kept a copy of the contact's text, made when it
+was logged (`uPOTAParks.SetLastLoggedLocation`, deleted), so a park corrected in
+Edit QSO was repeated wrong. The store now remembers the contact's **guid**
+(`GLastLoggedGuid`) and `LogStoreReadLastLoggedQSO` reads the row when asked
+(`LoadQSOByGuid`): `llqNone`, `llqRead`, `llqDeleted`, `llqUnreadable`.
+`MainUnit.LocationToRepeat` turns that into the text
+(`uReceivedParks.RepeatedLocationText`) or the refusal.
+- **The guid, not (session_id, session_seq)**: no UPDATE writes the guid; every
+  edit writes the pair again, and the pair is not unique in old logs.
+- **Set in ONE place**, `AppendLiveQSOsOnce` after the commit, from the
+  repository's `LastGuid` (the entry's last leg), for an `rkQSO` of this
+  computer id only. A note, a QTC record, an import and a peer's row
+  (`SaveWireRow`) do not touch it. A refused entry leaves it.
+- `LogStoreClose` clears it: no other log, no restart. `ReopenForWriting` (the
+  same log) keeps it.
+- Deleted, or gone (Clear Log), is `llqDeleted`; never an older contact.
+- Pinned: `uTestReceivedParks.Test_CtrlTReadsTheContactFromTheLog`.
+
 ## A data step WITHOUT a schema bump (issue 486, 2026-12-20)
 
 The received member number (CWT, Marconi Day, FOC Marathon) lives in

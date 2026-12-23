@@ -278,8 +278,7 @@ implementation
 
 uses
    uRoverState,    // RoverState -- LogContact stamps ceRoverQTH (issues 133, 87)
-   uReceivedParks,   (* ReceivedQTHText -- the UDP contact message; RepeatedLocationText *)
-   uPOTAParks,       (* SetLastLoggedLocation -- issue 505 *)
+   uReceivedParks,   (* ReceivedQTHText -- the UDP contact message *)
    uN1MMMode,      // N1MMModeName -- the mode name the UDP broadcast sends
    uPortAddress,   // TPortKind -- see the radio port kind accessors
   uSettingsModel,     // Settings.ExternalLogger -- see the note in logstuff
@@ -3032,14 +3031,6 @@ begin
                      [aQsos[0].Callsign, Length(aQsos)]);
         end;
      Exit;
-     end;
-
-  (* WHAT "REPEAT LAST LOCATION (2ND OP)" PUTS BACK is where the last
-    logged contact was: its parks and its state, or nothing (issue 505).
-    Set here, once the contact has committed, and nowhere else. *)
-  if Length(aQsos) > 0 then
-     begin
-     SetLastLoggedLocation(RepeatedLocationText(aQsos[High(aQsos)]));
      end;
 
   ShowRecordsAppendedToLog(Length(aQsos));

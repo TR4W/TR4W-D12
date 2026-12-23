@@ -15320,6 +15320,11 @@ msgstr ""
 msgid "The last contact logged gave no park and no state: nothing to repeat."
 msgstr ""
 
+#: uappstrings.srepeatparksdeleted
+#, fuzzy
+msgid "The last contact logged has been deleted: nothing to repeat."
+msgstr ""
+
 #: uappstrings.srepeatparksfilled
 #, fuzzy
 msgid "2nd op: type the call and the report, then Enter - %s"

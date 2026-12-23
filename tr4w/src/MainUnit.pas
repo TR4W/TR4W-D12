@@ -858,6 +858,9 @@ procedure tSetExchWindInitExchangeEntry;
 (* A CLICKED SPOT'S PARKS IN THE EXCHANGE -- issue 500. See the body. *)
 procedure tSetExchWindSpotParks(const aCall, aComment: string; aCommentMayBeCut: boolean);
 procedure HandleRepeatPOTAParks;
+(* WHAT "REPEAT LAST LOCATION (2ND OP)" FILLS IN -- issue 510: True with
+  aLocation, or False with the words for the operator in aRefusal. *)
+function LocationToRepeat(out aLocation, aRefusal: string): boolean;
 //function AddCallsignAndExchangeToInitialExchangesList(Call: CallString; InitialExchangeString: CallString): boolean;
 //function FindStringInInitCallsignListBox(s: CallString; var Index: integer): boolean;
 
@@ -1013,7 +1016,7 @@ uses
   FCONTEST,
   uPOTAParks,
   uPOTAReference,   (* NormalizePOTAReference, POTAParkOfReference *)
-  uReceivedParks,   (* ReceivedQTHText -- the log grid's QTH column *)
+  uReceivedParks,   (* ReceivedQTHText -- the log grid's QTH column; RepeatedLocationText *)
   uPendingCounties,
   uCTYUpdate,
   uTRMasterUpdate,  // Download TRMASTER.DTA (Super Check Partial)
@@ -9550,6 +9553,40 @@ begin
      end;
 end;
 
+(* THE LAST CONTACT LOGGED IS READ FROM THE LOG WHEN THE KEY IS PRESSED: a copy
+  of its text, taken when it was logged, kept a park that Edit QSO had since
+  corrected (issue 510). *)
+function LocationToRepeat(out aLocation, aRefusal: string): boolean;
+var
+  qso : ContestExchange;
+begin
+  aLocation := '';
+  aRefusal := '';
+  case LogStoreReadLastLoggedQSO(qso) of
+     llqRead:
+        begin
+        aLocation := RepeatedLocationText(qso);
+        if aLocation = '' then
+           begin
+           aRefusal := SRepeatParksNone;
+           end;
+        end;
+     llqDeleted:
+        begin
+        aRefusal := SRepeatParksDeleted;
+        end;
+     llqUnreadable:
+        begin
+        aRefusal := SEditQSOCannotRead;
+        end;
+     llqNone:
+        begin
+        aRefusal := SRepeatParksNone;
+        end;
+     end;
+  Result := aLocation <> '';
+end;
+
 procedure HandleRepeatPOTAParks;
 (* "Repeat Last Location (2nd Op)", Ctrl-T: the exchange box gets where the
   LAST CONTACT LOGGED was -- its parks and its state -- for a second operator
@@ -9559,11 +9596,11 @@ procedure HandleRepeatPOTAParks;
   older contact's parks). *)
 var
   location : string;
+  refusal : string;
 begin
-  location := GetLastLoggedLocation;
-  if location = '' then
+  if not LocationToRepeat(location, refusal) then
      begin
-     QuickDisplay(SRepeatParksNone);
+     QuickDisplay(refusal);
      Exit;
      end;
 
