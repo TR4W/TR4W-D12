@@ -48,9 +48,7 @@ def main():
        str(source / "window_capture.py"),
        str(source / "guide_capture.py"),
        str(source / "bench_ui.py"),
-       # bench_release_ui.py is NOT TRACKED (it exists on one clone only), so
-       # it is sent where present; release-ui then fails to import elsewhere.
-       *([str(source / "bench_release_ui.py")] if (source / "bench_release_ui.py").is_file() else []),
+       str(source / "bench_release_ui.py"),
        str(source / "bench_preferences.py"),
        str(source / "contest_forms.py"),
        str(source / "contest_logs.py"), str(source / "bench_move_logs.py"),

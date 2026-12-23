@@ -387,3 +387,18 @@ Of the four findings above, three are gone: both Tab orders and the blank Resync
 with a callsign. LEFT: with no callsign stored, the Setup Wizard still opens with the contest's ITU zone, 8, as the CQ
 zone; Preferences > Station leaves both boxes empty then. `TfrmSetupWizard.LoadStation` shows the live MY ZONE, and with
 no callsign nothing takes its place.
+
+### The reference pictures approved, 2026-12-23
+
+Exe SHA-256 `ac7f7c0a561697088546cb4ec56ee5033228912f92d09385153e5691e93965fd`, built from main `281f1179b`.
+Suite `20261223T181433-a53d04`.
+
+NY4I approved the 15 pictures of suite `20261223T135226-fb5fde`: one of the empty logger list and 14 of Log Search.
+They are in `tools/gui_test/fixtures/ui-baselines`. `bench_release_ui.py` is in the repository now.
+
+| Cases | Result |
+| --- | --- |
+| loggers, search, release-ui | PASS |
+
+The LEFT item above, the CQ zone in the Setup Wizard with no callsign stored, was changed in `281f1179b` (issue 525).
+It has not been seen on screen.

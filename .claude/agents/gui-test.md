@@ -110,8 +110,8 @@ match only FILLS THE BOX; Add, or Enter with the list closed, adds it. All five 
 
 ## 2026-12-23, exe 7e5b9346 (issue 458): the whole default run in one suite
 
-Table, evidence names and defects: `docs/GUI_BENCH_RESULTS.md`, the sections of that date. Not green on the
-next build (exe 53247fe0): `loggers` and `search`, on reference pictures nobody has approved. What it taught:
+Table, evidence names and defects: `docs/GUI_BENCH_RESULTS.md`, the sections of that date. `loggers` and
+`search` passed once NY4I had approved their 15 reference pictures (exe ac7f7c0a). What it taught:
 
 - **After a change to a control the drivers know by shape, run one case that uses it.** Naming the
   drop-downs (fcddbec6d) put a window of no size beside the edit; `frame_of` accepted one child only, and
@@ -126,7 +126,6 @@ next build (exe 53247fe0): `loggers` and `search`, on reference pictures nobody 
   `app.windows(..., visible_only=True)` anew each time, or bind by handle.
 - **A driver on a staged copy of the tree** (`git archive` of tools, i18n, tr4w/target and the corpus) can be
   corrected in the worktree while a suite runs: each case copies its scripts to the guest as it starts.
-- `release-ui` is in the default run but its script, `bench_release_ui.py`, is tracked nowhere.
 
 ## Reporting
 
