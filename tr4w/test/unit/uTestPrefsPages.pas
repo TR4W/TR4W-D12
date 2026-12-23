@@ -1699,6 +1699,7 @@ procedure TPrefsPagesTests.Test_TwoRadioModeIsTheProfilesInUse;
 var
    bench: TPrefsBench;
    savedMode, savedDriven: boolean;
+   oldChanged: TSettingChanged;
 
    procedure Boxes(aProfileBox, aModeBox: boolean; const aWhat: string);
    begin
@@ -1720,6 +1721,8 @@ begin
    Settings.So2r.TwoRadioMode := False;
    (* Activate writes the radios' names on the main window. *)
    EnsureTestMainForm;
+   oldChanged := Settings.OnChanged;
+   InstallSettingsEffects;
    bench := TPrefsBench.Create('', True);
    try
       Boxes(False, False, 'as the station is');
@@ -1804,6 +1807,53 @@ begin
       ShowProfile('ONE');
       bench.Form.btnActivate.Click;
 
+      (* AND BY SAVE, from either box, with no radio restarted. *)
+      SwapRadios;
+      CheckTrue(ActiveRadio = RadioTwo, 'on radio 2 again');
+      KeyerSelectionIsProfileDriven := False;
+      bench.Form.edtNetAddress.Text := '192.0.2.11';
+      bench.Form.btnApply.Click;
+      CheckTrue(ActiveRadio = RadioTwo, 'a Save that leaves the mode on stays on radio 2');
+      bench.Form.chkTwoRadioMode.Checked := False;
+      CheckTrue(ActiveRadio = RadioTwo, 'nothing before Save');
+      bench.Form.btnApply.Click;
+      CheckFalse(Settings.So2r.TwoRadioMode, 'saved: off');
+      CheckTrue(ActiveRadio = RadioOne, 'and back on radio 1');
+      bench.Form.chkSO2R.Checked := True;
+      bench.Form.btnApply.Click;
+      CheckTrue(ActiveRadio = RadioOne, 'the mode going on moves nothing');
+      SwapRadios;
+      CheckTrue(ActiveRadio = RadioTwo, 'on radio 2');
+      bench.Form.chkSO2R.Checked := False;
+      bench.Form.btnApply.Click;
+      CheckTrue(ActiveRadio = RadioOne, 'the profile''s box does the same');
+      CheckFalse(KeyerSelectionIsProfileDriven, 'and no radio was restarted');
+
+      (* A FUNCTION KEY, and another position's message. *)
+      SetCFGCommandValue('TWO RADIO MODE', 'TRUE');
+      SetCFGCommandValue('TWO RADIO MODE', 'FALSE');
+      CheckTrue(ActiveRadio = RadioOne, 'off while on radio 1: it stays there');
+      SetCFGCommandValue('TWO RADIO MODE', 'TRUE');
+      SwapRadios;
+      SetCFGCommandValue('TWO RADIO MODE', 'FALSE');
+      CheckTrue(ActiveRadio = RadioOne, 'a function key on radio 2');
+      SetCFGCommandValue('TWO RADIO MODE', 'TRUE');
+      SwapRadios;
+      ApplyPeerCommand('TWO RADIO MODE', 'FALSE');
+      CheckTrue(ActiveRadio = RadioOne, 'another position, on radio 2');
+
+      (* START-UP AND A LOG'S VALUES come before the effects are live. *)
+      SetCFGCommandValue('TWO RADIO MODE', 'TRUE');
+      SwapRadios;
+      InstallTokenEffects;
+      Settings.So2r.TwoRadioMode := False;
+      CheckTrue(ActiveRadio = RadioTwo, 'not live: nothing is swapped');
+      Settings.So2r.TwoRadioMode := True;
+      InstallSettingsEffects;
+      SwapRadios;
+      CheckTrue(ActiveRadio = RadioOne, 'on radio 1 for the rest');
+      bench.Form.FormShow(nil);
+
       (* A CONTEST THAT STATES IT keeps it to itself. *)
       CheckTrue(ApplyContestStatement('TWO RADIO MODE', 'FALSE'), 'the contest''s own');
       SaveSettings(TR4WConfigFileName, Settings);
@@ -1814,6 +1864,8 @@ begin
       CheckEquals('TRUE', ProfileModeInFile('ONE'), 'nor by a Save in Preferences');
       CheckFalse(Settings.So2r.TwoRadioMode, 'and the contest still has it off');
    finally
+      InstallTokenEffects;
+      Settings.OnChanged := oldChanged;
       ClearContestCFGCommands;
       if ActiveRadio = RadioTwo then
          begin

@@ -1606,10 +1606,13 @@ msgid "This file does not exist. Create an empty file for editing?"
 msgstr "Denna fil existerar inte. Skapa en tom fil för redigering?"
 
 # 2026-10-19: config command names restored to their exact English spelling -- an operator types them in a .cfg or looks them up by name; only the sentence around them is translated. Still fuzzy. Previous text: "Alt-D-kommandot kräver TWO RADIO MODE = SANT"
+# 2026-12-23: English reworded (issue 538); the old translation is kept for review.
 #. Section: LOGSUBS2
 #: tr4w/src/lang/tr4w_consts_eng.pas:360
 #: utr4wstrings.tc_altdcommanddisabled
-msgid "Alt-D command requires TWO RADIO MODE = TRUE"
+#, fuzzy
+#| msgid "Alt-D command requires TWO RADIO MODE = TRUE"
+msgid "Dupe check on the inactive radio needs two radio mode: Preferences > Operating > Two Radio Mode"
 msgstr "Alt-D-kommandot kräver TWO RADIO MODE = TRUE"
 
 # 2026-10-19: config command names restored to their exact English spelling -- an operator types them in a .cfg or looks them up by name; only the sentence around them is translated. Still fuzzy. Previous text: "Bandförändring kräver MULTIPLE BANDS = SANT när loggen har QSOs"
@@ -11613,6 +11616,11 @@ msgstr "That QSO is with us: a QTC may not report it back"
 #, fuzzy
 msgid "A DX station sends its country prefix: %s"
 msgstr "A DX station sends its country prefix: %s"
+
+#: uappstrings.sexchangedxsendsdxorprefix
+#, fuzzy
+msgid "A DX station sends DX or its country prefix, not %s"
+msgstr ""
 
 #: uappstrings.snewcontestenterpowersent
 #, fuzzy

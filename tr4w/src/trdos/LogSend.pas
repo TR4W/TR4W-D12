@@ -513,7 +513,9 @@ begin
         (* A BRACE WORD, read whole (uMessageText.MessageWordAt -- the one
           grammar, 2026-11-20). The TOKENS key in place: {ROVERCALL} is the
           call on the air (NY4I/KOH while roving, the plain call otherwise),
-          {ROVERQTH} the place sent now, so 599 {ROVERQTH} keys 599 KOH.
+          {ROVERQTH} the place sent now, so 599 {ROVERQTH} keys 599 KOH;
+          {MY_DXCC_PREFIX} the station's own prefix, so 5NN {MY_DXCC_PREFIX}
+          keys 5NN DL (issue 481).
           FoundCommand has already run and taken out every command and
           unknown word; one that reaches here anyway is skipped, NEVER keyed
           as its letters. A '{' that starts no word keys the worked call, as
@@ -532,7 +534,12 @@ begin
                  if WordName = MESSAGE_TOKEN_ROVERQTH then
                     begin
                     AddStringToBuffer(UTF8Encode(SentPlaceNow), CWToneNow);
-                    end;
+                    end
+                 else
+                    if WordName = MESSAGE_TOKEN_MY_DXCC_PREFIX then
+                       begin
+                       AddStringToBuffer(UTF8Encode(MyDXCCPrefix), CWToneNow);
+                       end;
               (* A pass word was filled in before the loop (ExpandNetPassWords);
                 one that reaches here is skipped, never keyed as letters. *)
               CharacterCount := CharacterCount + WordLength - 1;

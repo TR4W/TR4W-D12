@@ -189,10 +189,8 @@ begin
    try
       engine.Activate(True);
       (* A DX STATION SENDS THE WORD DX (the 2026 rules: "State, Province or
-         "DX" for others"; NY4I, 2026-12-16) -- since that day a Virginia
-         entrant's typed prefix is refused (SExchangeImproperVAQPLocation),
-         so '12 DL' is no longer the entry; the entity still comes from the
-         call. *)
+         "DX" for others"; NY4I, 2026-12-16) -- so '12 DL' is not the entry;
+         the entity comes from the call. *)
       engine.Enter('DL1AAA', '12 DX', Band20, CW, eCW, accepted, rx);
       CheckTrue(accepted, 'a Virginia entrant logs a DX country: ' + string(ExchangeErrorMessage));
       CheckTrue(rx.DXMult, 'its entity is a DXCC multiplier');
@@ -200,8 +198,8 @@ begin
                   'and the received column says DX');
       (* THE ENGINE'S PARSER PUTS THE CALL'S COUNTRY ID IN QTHString FOR A DX
          CALL, whatever was typed, so the class reads the word DX from the
-         typed text. A typed prefix or a state is still refused, in
-         Virginia's words (new calls: no dupe of the QSO above). *)
+         typed text. A typed prefix or a state is refused, in Virginia's words
+         (new calls: no dupe of the QSO above). *)
       engine.Enter('DL2BBB', '16 DL', Band20, CW, eCW, accepted, rx);
       CheckFalse(accepted, 'a DX station''s typed prefix is refused');
       CheckEquals(SExchangeImproperVAQPLocation, string(ExchangeErrorMessage),

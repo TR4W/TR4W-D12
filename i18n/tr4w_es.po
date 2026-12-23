@@ -1929,11 +1929,14 @@ msgctxt "TC_THIS_FILE_DOES_NOT_EXIST"
 msgid "This file does not exist. Create an empty file for editing?"
 msgstr "Este archivo no existe. ¿Crear un archivo vacío para edición?"
 
+# 2026-12-23: English reworded (issue 538); the old translation is kept for review.
 #. Section: LOGSUBS2
 #: utr4wstrings:tc_altdcommanddisabled tr4w/src/lang/tr4w_consts_eng.pas:364
 #: utr4wstrings.tc_altdcommanddisabled
+#, fuzzy
+#| msgid "Alt-D command requires TWO RADIO MODE = TRUE"
 msgctxt "TC_ALTDCOMMANDDISABLED"
-msgid "Alt-D command requires TWO RADIO MODE = TRUE"
+msgid "Dupe check on the inactive radio needs two radio mode: Preferences > Operating > Two Radio Mode"
 msgstr "El comando Alt-D requiere TWO RADIO MODE = TRUE"
 
 #. Section: LOGSUBS2
@@ -13262,6 +13265,11 @@ msgstr ""
 #: uappstrings.sexchangedxsendsprefix
 #, fuzzy
 msgid "A DX station sends its country prefix: %s"
+msgstr ""
+
+#: uappstrings.sexchangedxsendsdxorprefix
+#, fuzzy
+msgid "A DX station sends DX or its country prefix, not %s"
 msgstr ""
 
 #: uappstrings.snewcontestenterpowersent

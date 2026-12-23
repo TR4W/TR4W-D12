@@ -459,8 +459,8 @@ begin
    try
       my := Default(TMyStationExchange);
       my.MyState := '';
-      CheckEquals(' 5NN KP4', contestObject.CQExchangeDefault(station),
-                  'CQ exchange: the DXCC prefix');
+      CheckEquals(' 5NN {MY_DXCC_PREFIX}', contestObject.CQExchangeDefault(station),
+                  'CQ exchange: the word that keys the DXCC prefix');
       CheckEquals('599 KP4    ', contestObject.FormatCabrilloSentExchange(my, qso, ctx),
                   'Cabrillo sent: RST and the prefix');
       CheckEquals('599 KP4    ', contestObject.FormatADIFSentExchange(my, qso),
@@ -939,17 +939,20 @@ begin
       CheckTrue(accepted, 'a DX station is taken: ' + string(ExchangeErrorMessage));
       CheckTrue(rx.DXMult, 'Germany is a DX multiplier');
 
-      (* A DX STATION SENDS ITS PREFIX (NY4I, 2026-11-27): "DX" is not an
-         exchange it can send, and nor is another prefix or a typo. A report
-         alone is still taken; so is a maritime mobile's region. *)
+      (* A DX STATION SENDS ITS PREFIX, WHICH THE CALL GIVES (NY4I,
+         2026-12-23, issue 481): DX typed stores it; any country's prefix is
+         taken as typed; a typing error is refused. A report alone is taken; so
+         is a maritime mobile's region. *)
       EnterFloridaLeg('DL2BBB', '599 DX', Band20, CW, '', accepted, rx);
-      CheckFalse(accepted, 'a DX station cannot send DX');
+      CheckTrue(accepted, 'DX is taken: ' + string(ExchangeErrorMessage));
+      CheckEquals('DL', string(rx.QTHString), 'and stores the prefix');
+      EnterFloridaLeg('DL3CCC', '599 DJ', Band20, CW, '', accepted, rx);
+      CheckTrue(accepted, 'an alternative prefix is taken: ' + string(ExchangeErrorMessage));
+      CheckEquals('DJ', string(rx.QTHString), 'as typed');
+      EnterFloridaLeg('DL4DDD', '599 XYZZY', Band20, CW, '', accepted, rx);
+      CheckFalse(accepted, 'a typing error is refused');
       CheckEquals('A DX station sends its country prefix: DL',
                   string(ExchangeErrorMessage), 'and the refusal says what it sends');
-      EnterFloridaLeg('DL3CCC', '599 DJ', Band20, CW, '', accepted, rx);
-      CheckFalse(accepted, 'nor an alternative prefix');
-      EnterFloridaLeg('DL4DDD', '599 XYZZY', Band20, CW, '', accepted, rx);
-      CheckFalse(accepted, 'nor a typo');
       EnterFloridaLeg('KP4AAA', '599 KP4', Band20, CW, '', accepted, rx);
       CheckTrue(accepted, 'the rule''s own example: ' + string(ExchangeErrorMessage));
       EnterFloridaLeg('DL5EEE', '599', Band20, CW, '', accepted, rx);

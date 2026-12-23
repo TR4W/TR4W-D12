@@ -2,11 +2,12 @@
 
 ## Added 2026-12-23 -- TWO RADIO MODE IS THE STATION PROFILE'S (issue 538; settings-config)
 
-- [ ] **On a station with two radios and two profiles.** First start on the present settings file: Alt-R does what it did before, and "SO2R enabled" of the profile in use agrees with Preferences > Operating > Two Radio Mode. Tick either box: the other follows at once; Save: Alt-R works, and the radios were not disconnected. Activate a profile with the box clear while radio 2 is active: radio 1 becomes active and Alt-R says where the setting is. Activate the first profile again: Alt-R works. Restart: as left. The same text is shown for SWAPRADIOS in a message, and it fits the status line.
+- [ ] **On a station with two radios and two profiles.** First start on the present settings file: Alt-R does what it did before, and "SO2R enabled" of the profile in use agrees with Preferences > Operating > Two Radio Mode. Tick either box: the other follows at once; Save: Alt-R works, and the radios were not disconnected. Activate a profile with the box clear while radio 2 is active: radio 1 becomes active and Alt-R says where the setting is. Activate the first profile again: Alt-R works. On radio 2, clear either box and Save: radio 1 becomes active, its frequency and mode on the main window, and no radio disconnects. Restart: as left. The same text is shown for SWAPRADIOS in a message, and it fits the status line.
 
 ## Added 2026-12-23 -- THE OPEN LOG KEEPS ITS EXCHANGE (issue 535; settings-config)
 
 - [ ] **ARRL 160 log open, MY COUNTRY clear and a US callsign that is the station's own** (not one New Contest stated for this log). In Preferences > Station change the callsign to a DX one and Save: ONE box names Callsign, says the log keeps its exchange, and says to close TR4W and start it again. Save again: nothing. Put the callsign back and Save: nothing. Change it to the DX one, restart on the log: the DX exchange is in use and the contacts already logged are as they were. The Setup Wizard's result page says the same after the same change.
+
 ## Added 2026-12-23 -- PARKS OF THIS LOG (issue 524; lcl-ui)
 
 Tools > This contest's values, in a POTA log. The rules are unit tested; the windows were only drawn off the screen.
@@ -18,6 +19,14 @@ Tools > This contest's values, in a POTA log. The rules are unit tested; the win
 - [ ] **Remove every park, OK**: the Park cell is empty and the State cell is as it was.
 - [ ] **New Contest, POTA, Activator**: as before. Its state row and its note now come from the same code.
 - [ ] **Linux and macOS**: the buttons stand over the grid, the state row is between the chosen parks and the search, and at 150% nothing is cut.
+
+## Added 2026-12-23 -- WHAT A DX STATION SENDS IN A QSO PARTY (issue 481; contest-factory, cw-keying)
+
+- [ ] **We are the DX station**: a German call, New Contest, Texas QSO Party. The CQ and S&P exchanges in Alt-P hold `5NN {MY_DXCC_PREFIX}`. On CW the radio or side tone sends `5NN DL`. Change the callsign to a Puerto Rico one: it sends `KP4`, with the message untouched.
+- [ ] **The macro in the list**: Alt-P, List of commands: `MY_DXCC_PREFIX` is there, and choosing it puts `{MY_DXCC_PREFIX}` in the message.
+- [ ] **We are in the state**: a Texas station works DL1ABC. Erase the prefilled `DL`, type `599 DX`, Enter: the log shows `DL`. `599 F` is logged as `F`; `599 ZZZ` is refused and says what a DX station sends.
+- [ ] **California, in state**: `123 DX`, `123 DL` and `123` from DL1ABC are all taken; `123 ZZZ` is refused.
+- [ ] **Virginia, in state**: `12 DX` and `12` from DL1ABC are taken; `12 DL` is refused.
 
 ## Added 2026-12-23 -- STEREO PIN AT START-UP ON A YCCC BOX (issue 487; cw-keying)
 
@@ -114,6 +123,7 @@ Needs a Mac build.
 
 - [x] **Edit, then Ctrl-T**: log a contact with two parks, correct one in Edit QSO, press Ctrl-T: the corrected parks are filled in. The same for a corrected state. -- NY4I, 2026-12-23, Windows.
 - [ ] **Delete, then Ctrl-T**: delete the last contact (Alt-Y), press Ctrl-T: the status line says it has been deleted, and the exchange box is unchanged.
+
 ## Added 2026-12-22 -- A REFUSED EXCHANGE ALWAYS SAYS WHY (issue 509; contest-scoring)
 
 - [ ] **Sweepstakes**: `59A DP1 80` and `59A DX 80` name the section ("Invalid ARRL Section (DP1 not in arrlsect.dom)") with the cursor right after it; `A 92 WCF` says the serial is missing.

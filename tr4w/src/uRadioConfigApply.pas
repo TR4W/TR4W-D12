@@ -413,7 +413,6 @@ uses
    uWinKey,        // wkStop / wkStart -- a profile apply reopens the WinKeyer
    LogCW,
    LOGWIND,
-   LogSubs1,       // SwapRadios -- leaves radio 2 before two radio mode goes off
    uBandLookup,   // CalculateBandMode -- the extracted, unit-tested copy, not tree.pas
    MainUnit,   // logger, RefreshRadioWindowCaptions
    uRadioPolling;   // ClearRadioPanel -- an emptied slot must stop showing a frequency
@@ -2672,15 +2671,6 @@ end;
   the new active profile in it, and the next save of the settings follows. *)
 procedure ApplyTwoRadioMode(const aProfile: TStationProfile);
 begin
-   (* ON RADIO 2 WITH THE MODE GOING OFF, Alt-R would be refused from there and
-     the operator could not leave. *)
-   if Settings.So2r.TwoRadioMode                          and
-      (not aProfile.TwoRadioMode)                         and
-      (not Settings.StationValueIsKept('TWO RADIO MODE')) and
-      (ActiveRadio = RadioTwo)                            then
-      begin
-      SwapRadios;
-      end;
    Settings.TrySetStationValue('TWO RADIO MODE', string(BA[aProfile.TwoRadioMode]));
 end;
 

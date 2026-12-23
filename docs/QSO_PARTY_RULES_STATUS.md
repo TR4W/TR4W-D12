@@ -1,8 +1,7 @@
 # QSO party rules: what we have, and what a DX station sends
 
-Written 2026-12-23 for issue 481, from the tree at `cd3caae5f` and the files on disk that day.
-No web page was read. No program code was changed and nothing was run: statements about the
-program come from reading the code.
+Written 2026-12-23 for issue 481. NY4I answered its questions the same day and the program was changed;
+this describes it after that change. Class line numbers were read before it and may be a few lines out.
 
 47 QSO parties are covered: the 44 classes on `TContestStateQSOPartyBase`, plus the 7QP, New England
 and the combined IN7QPNE, which are on `TContestBase`. Events that are QSO parties only by name
@@ -12,19 +11,19 @@ and the combined IN7QPNE, which are on `TContestBase`. Events that are QSO parti
 development PC; a fresh clone does not have it. File names without a folder are under
 `docs/ContestRules/QSOParties/<party>/`. Class units are under `tr4w/src/contestFactory/`.
 
-## Rules to fetch (we have nothing)
+## Rules fetched 2026-12-23
 
-| Party | Address recorded in the tree | Where it is recorded |
+NY4I put these in the main checkout. They are UNTRACKED, so no other clone has them yet.
+
+| Party | Files | Year the file states |
 | --- | --- | --- |
-| Idaho | https://www.idahoqsoparty.org/rules.htm | `tr4w/build/referenced-urls.txt:108`, `uContestIdahoQP.pas:40` |
-| Nebraska | https://nebraskaqsoparty.com | `tr4w/build/referenced-urls.txt:117`, `uContestNebraskaQP.pas:41` |
-| New England | https://neqp.org/rules/ | `tr4w/build/referenced-urls.txt:163`, `uContestNewEnglandQP.pas:377` |
-| IN7QPNE (combined log) | https://qsoparty.eqth.net/index.html (a calendar, not a sponsor's rules page) | `tr4w/build/referenced-urls.txt:167` |
+| Idaho | `Idaho/Idaho QSO Party Rules.txt` | 2026 (one line says 2025) |
+| Nebraska | `Nebraska/NEQP Rules.txt`, and a county list as PDF | 2026 |
+| New England | `New England/NEWE-2026-Rules.txt`, `FAQ.txt` (April 2024), `counties.txt` | 2026 |
 
-- The Idaho, Nebraska and New England classes quote their sponsors in comments, but no copy of the rules is in the tree.
-- IN7QPNE combines four parties (Indiana, 7QP, New England, Delaware). Whether it has rules of its own
-  is not recorded. Fetching New England completes its four parts.
-- The class notes say the Nebraska page builds its text in the browser, so a plain download may be empty.
+Nothing is left to fetch for a single party. IN7QPNE combines four (Indiana, 7QP, New England, Delaware), and
+all four are now on file. Whether it has rules of its own is not recorded; the address in the tree is a calendar,
+https://qsoparty.eqth.net/index.html.
 
 ## We have it, but not as .md (conversion only)
 
@@ -89,7 +88,7 @@ North Dakota, Pennsylvania, Vermont, Virginia.
 | Florida | `uContestFloridaQP` | `FL-QSO-PARTY-Rules.txt` | 2026 | Tracked |
 | Georgia | `uContestGeorgiaQP` | `GA-QSO-PARTY-Rules.txt` | None stated (sample lines are from 2016) | Tracked |
 | Hawaii | `uContestHawaiiQP` | `hawaii-qso-party-rules.md` | 2026 | Tracked |
-| Idaho | `uContestIdahoQP` | None | - | - |
+| Idaho | `uContestIdahoQP` | `Idaho QSO Party Rules.txt` | 2026 | UNTRACKED |
 | Illinois | `uContestIllinoisQP` | `IL-QSO-PARTY-Rules.txt` | 2026 | Tracked |
 | Indiana | `uContestIndianaQP` | `IN-QSO-PARTY-Rules.txt` | 2026 | Tracked |
 | Iowa | `uContestIowaQP` | `IA-QSO-PARTY-Rules.txt` | 2026 | Tracked |
@@ -100,8 +99,8 @@ North Dakota, Pennsylvania, Vermont, Virginia.
 | Minnesota | `uContestMinnesotaQP` | `MN-QSO-PARTY-Rules.txt` | 2027 | Tracked |
 | Mississippi | `uContestMississippiQP` | `msqp-rules.md` | 2026 | Tracked |
 | Missouri | `uContestMissouriQP` | `MO-QSO-PARTY-Rules.txt` | 2026 | Tracked |
-| Nebraska | `uContestNebraskaQP` | None | - | - |
-| New England | `uContestNewEnglandQP` | None | - | - |
+| Nebraska | `uContestNebraskaQP` | `NEQP Rules.txt` | 2026 | UNTRACKED |
+| New England | `uContestNewEnglandQP` | `NEWE-2026-Rules.txt` | 2026 | UNTRACKED |
 | New Hampshire | `uContestNewHampshireQP` | `NH-QSO-PARTY-Rules.txt` | 2026 | Tracked |
 | New Jersey | `uContestNewJerseyQP` | `NJ-QSO-PARTY-Rules.txt` | 2026 | Tracked |
 | New Mexico | `uContestNewMexicoQP` | `NM-QSO-PARTY-Rules.txt` | 2026 | Tracked |
@@ -133,8 +132,8 @@ How to read the table:
 
 - **Rules say**: the location a DX station sends, after the report or serial number, with the line in the
   main rules file named above. PDF pages are given as "p2".
-- **DX rule**: the class's `GetDXExchangeRule`, with its line. "None" means the class states none, so the
-  party base checks nothing (`uContestStateQSOPartyBase.pas:730`).
+- **DX rule**: the class's `GetDXExchangeRule`. "None" means the class states none, so the party base checks
+  nothing. `dxrPrefix`: the log holds the country prefix. `dxrPrefixOrDX`: DX is kept as logged.
 - **Format**: the exchange parser the class calls, with its line. Two lines mean in state / out of state.
   "RST or DX" is `ParseRSTDomesticOrDXQTH`: a DX call's typed word is kept. "RST file" is
   `ParseRSTDomesticQTH`: the word must be in the party's domestic file, for DX calls too.
@@ -144,131 +143,113 @@ How to read the table:
 
 | Party | Rules say a DX station sends | DX rule | Format | Agree? |
 | --- | --- | --- | --- | --- |
-| Alabama | "prefix of country" (52) | `dxrPrefixOnly` (192) | RST or DX (230) | Yes |
-| Arizona | "DXCC prefix" (PDF p2) | `dxrPrefixOrDX` (391) | RST or DX (320) / RST file (324) | Looser: DX is accepted too |
+| Alabama | "prefix of country" (52) | `dxrPrefix` | RST or DX (230) | Yes |
+| Arizona | "DXCC prefix" (PDF p2) | `dxrPrefix` | RST or DX (320) / RST file (324) | Yes |
 | Arkansas | "DX" (55) | None | RST file (215) | Yes |
 | Atlantic Canada | "DX" (75) | None | RST or DX (409) | Yes, any word accepted |
 | British Columbia | "DX" (126-128) | None | RST file (409) | Yes |
-| California | "DX" (93-94) | None | Number or DX (328) / number file (332) | Yes, any word accepted |
+| California | "DX" (93-94) | None; own check | Number or DX (328) / number file (332) | Yes: DX, a prefix or nothing |
 | Canadian Prairies | "DX" (20) | None | RST or DX (373) | Yes, any word accepted |
 | Colorado | "DX" (33) | None | RST file (317) | Yes |
 | Delaware | "DX" (48-49) | None | RST or DX (370) | Yes, any word accepted |
-| Florida | "DXCC prefix"; maritime mobile sends ITU region (153) | `dxrPrefixOnly` (519) | RST or DX (459) | Yes; a maritime mobile is logged as typed |
+| Florida | "DXCC prefix"; maritime mobile sends ITU region (153) | `dxrPrefix` | RST or DX (459) | Yes; a maritime mobile is logged as typed |
 | Georgia | "DX" (41) | None | RST or DX (294) | Yes, any word accepted |
 | Hawaii | "DX" (20) | None | RST or DX (595) | Yes, any word accepted |
-| Idaho | No rules on file; class comment quotes "DXCC prefix/country" | `dxrPrefixOrDX` (503) | RST or DX (473) | Cannot check |
-| Illinois | "country" (19-20) | `dxrPrefixOrDX` (367) | RST or DX (409) | Yes; rules do not say prefix or DX |
+| Idaho | "DXCC prefix/country" (117) | `dxrPrefix` | RST or DX (473) | Yes |
+| Illinois | "country" (19-20) | `dxrPrefixOrDX` | RST or DX (409) | Yes; rules do not say prefix or DX |
 | Indiana | "DX" (67) | None | RST file (258) | Yes |
 | Iowa | "DX" (62) | None | RST or DX (246) | Yes, any word accepted |
 | Kansas | "DX" (38) | None | RST file (237) | Yes |
 | Kentucky | "DX" (53) | None | RST or DX (219) | Yes, any word accepted |
-| Louisiana | "country" (56) | `dxrPrefixOrDX` (390) | RST or DX (432) | Yes; rules do not say prefix or DX |
+| Louisiana | "country" (56) | `dxrPrefixOrDX` | RST or DX (432) | Yes; rules do not say prefix or DX |
 | Michigan | "DX" (67) | None | RST file (234) | Yes |
-| Minnesota | "First name only"; logged as DX (51) | None | Name or DX (306) | Entry yes; exported QTH column is blank, see below |
-| Mississippi | "Country" (25) | `dxrPrefixOrDX` (455) | RST or DX (497) | Yes; rules do not say prefix or DX |
+| Minnesota | "First name only"; logged as DX (51) | None | Name or DX (306) | Yes |
+| Mississippi | "Country" (25) | `dxrPrefixOrDX` | RST or DX (497) | Yes; rules do not say prefix or DX |
 | Missouri | "DX" (50) | None | RST file (327) | Yes |
-| Nebraska | No rules on file; class comments disagree, see below | `dxrPrefixOrDX` (527) | RST or DX (496) | Cannot check |
-| New England | No rules on file | Not on the party base | RST or DX (461) / RST file (465) | Cannot check |
+| Nebraska | "DXCC Country" (30) | `dxrPrefixOrDX` | RST or DX (496) | Yes; rules do not say prefix or DX |
+| New England | "DX" (10) | Not on the party base | RST or DX (461) / RST file (465) | Yes, any word accepted |
 | New Hampshire | "DX" (101) | None | RST or DX (395) | Yes, any word accepted |
 | New Jersey | "DX" (158) | None | RST file (223) | Yes |
 | New Mexico | "DXCC entity" (110); logged as "DX" (350) | None | RST or DX (483) | Export yes; the typed word is not checked |
 | New York | "DX" (61) | None | RST file (363) | Yes |
 | North Carolina | "DX" (84; 2027 PDF p2 says the same) | None | RST file (378) | Yes |
-| North Dakota | "DX country" (5) | `dxrPrefixOrDX` (340) | RST or DX (304) | Yes; rules do not say prefix or DX |
+| North Dakota | "DX country" (5) | `dxrPrefixOrDX` | RST or DX (304) | Yes; rules do not say prefix or DX |
 | Ohio | "DX" (93) | None | RST file (305) | Yes |
-| Oklahoma | "DXCC prefix" (39) | `dxrPrefixOrDX` (404) | RST or DX (368) | Looser: DX is accepted too |
-| Ontario | "DXCC country or abbreviation"; DX "also acceptable" in the log (98-101) | `dxrPrefixOrDX` (436) | RST or DX (401) | Yes |
+| Oklahoma | "DXCC prefix" (39) | `dxrPrefix` | RST or DX (368) | Yes |
+| Ontario | "DXCC country or abbreviation"; DX "also acceptable" in the log (98-101) | `dxrPrefixOrDX` | RST or DX (401) | Yes |
 | Pennsylvania | "DX" (25) | None | Number file (300) | Yes |
 | Quebec | "DX" (103) | None | RST file (389) | Yes |
 | 7QP | "DX" (44) | Not on the party base | RST or DX (401) / RST file (405) | Yes, any word accepted |
 | South Carolina | "DX" (not country) (54) | None | RST or DX (237) | Yes, but a typed country is not refused |
-| South Dakota | "DXCC country" (20) | `dxrPrefixOrDX` (399) | RST or DX (440) | Yes; rules do not say prefix or DX |
-| Tennessee | "DXCC entity" (27-28) | `dxrPrefixOrDX` (356) | RST or DX (307) / RST file (311) | Yes; rules do not say prefix or DX |
-| Texas | "primary prefix assigned to their country" (25) | `dxrPrefixOrDX` (371) | RST or DX (302) / RST file (306) | Looser: DX is accepted too |
-| Vermont | Signal report only; the software lists the prefix (53-55) | `dxrPrefixSupplied` (701) | RST or DX (664) | Yes |
-| Virginia | "DX" (55) | None; own check in `ParseReceivedExchange` | Number or DX (424) | Entry yes; a DX entrant's sent column can be blank, see below |
-| Washington (Salmon Run) | "DXCC entity prefix" (38) | `dxrPrefixOrDX` (467) | RST or DX (398) / RST file (402) | Looser: DX is accepted too |
-| West Virginia | "DXCC country" (82) | `dxrPrefixOrDX` (198) | RST or DX (250) | Yes; rules do not say prefix or DX |
-| Wisconsin | "Country" (131); the sponsor's Cabrillo page shows DX | `dxrPrefixOrDX` (369) | RST or DX (314) / RST file (318) | Yes |
-| IN7QPNE | None of its own; each QSO is judged by its party | Not on the party base | RST file (930) | Cannot check as a whole |
+| South Dakota | "DXCC country" (20) | `dxrPrefixOrDX` | RST or DX (440) | Yes; rules do not say prefix or DX |
+| Tennessee | "DXCC entity" (27-28) | `dxrPrefixOrDX` | RST or DX (307) / RST file (311) | Yes; rules do not say prefix or DX |
+| Texas | "primary prefix assigned to their country" (25) | `dxrPrefix` | RST or DX (302) / RST file (306) | Yes |
+| Vermont | Signal report only; the software lists the prefix (53-55) | `dxrPrefix` | RST or DX (664) | Yes |
+| Virginia | "DX" (55) | None; own check | Number or DX (424) | Yes: DX or nothing; a prefix is refused |
+| Washington (Salmon Run) | "DXCC entity prefix" (38) | `dxrPrefix` | RST or DX (398) / RST file (402) | Yes |
+| West Virginia | "DXCC country" (82) | `dxrPrefixOrDX` | RST or DX (250) | Yes; rules do not say prefix or DX |
+| Wisconsin | "Country" (131); the sponsor's Cabrillo page shows DX | `dxrPrefixOrDX` | RST or DX (314) / RST file (318) | Yes |
+| IN7QPNE | None of its own; each QSO is judged by its party | Not on the party base | RST file (930) | By party |
 
 "Any word accepted" means: for a DX call the class takes whatever location is typed and says nothing.
 Each of these parties writes DX in the received Cabrillo column for such a QSO, so the submitted log
 still agrees with the rules. The operator just gets no warning about a wrong word.
 
-### Disagreements and open points
+### What was decided, 2026-12-23
 
-1. **Arizona, Oklahoma, Texas and the Salmon Run** say a DX station sends its prefix, and nothing about DX. Our
-   classes accept the prefix or the letters DX, and export DX if DX was logged. Alabama and Florida have
-   the same kind of rule and refuse DX. The four classes give no reason for the difference.
-   Question for NY4I: should these four refuse DX as well?
-2. **Minnesota, Cabrillo.** The template says the location is "DX for non-W/VE"
-   (`MN-QSO-PARTY-Rules.txt:195`). The received column prints the record's domestic QTH
-   (`uContestMinnesotaQP.pas:336`), and the parser does not fill that for a DX call, so the column is
-   blank. The frozen contest matrix shows it for DL1ABC and JA1ABC
-   (`tr4w/test/contest-matrix/frozen/MINNESOTA_QSO_PARTY.matrix:423-424`). From the code, a DX entrant with
-   an empty MY STATE also sends a blank one (`:329`); that half was not run.
-3. **Virginia, Cabrillo and ADIF.** A DX entrant sends "DX". The class prints MY STATE as it stands (`uContestVirginiaQP.pas:440`
-   and `:447`), so an empty MY STATE gives a blank column.
-   With MY STATE set to DX it is right, and the export test covers that case. California and Pennsylvania, with the same
-   exchange, put DX there. Read from the code, not run.
-4. **Nebraska's class contradicts itself.** Its header says outside stations send state, province or "DX"
-   (`uContestNebraskaQP.pas:72`); a later note quotes the sponsor's page as "DXCC Country" (`:525`), and the code
-   follows the later one. The rules file would settle it.
-5. **New Mexico** is the only party whose rules name a country or entity while the class states no DX rule. The DX in the Cabrillo
-   columns is deliberate (class header, NY4I). Only the entry check is missing.
-6. **Rules that say only "country" or "entity"** (Illinois, Louisiana, Mississippi, North Dakota, South Dakota, Tennessee,
-   West Virginia, Wisconsin) do not say whether that means the prefix, the name or the letters DX. The classes
-   take the prefix or DX. The rules do not contradict that, and do not confirm it.
+NY4I: "Since we know the prefix from the call, we do not actually have to log it. ... If they give a prefix, and it
+does not match, we should use that". For California: "I would accept DX or a prefix. And note if they are missing
+and it is DX, then we take the implied DX (just like we do in field day for example). On MN and VA, we follow what
+the sponsor wants."
+
+1. **The sponsor asks for the prefix** (Alabama, Arizona, Florida, Idaho, Oklahoma, Texas, the Salmon Run), **or lists it
+   in the log** (Vermont). Nothing or DX typed stores the prefix of the call's country. A log that already holds DX,
+   imported or older, exports the prefix, in Cabrillo and in ADIF.
+2. **The sponsor says "country" or "entity"** and not how it is written: Illinois, Louisiana, Mississippi, Nebraska,
+   North Dakota, Ontario, South Dakota, Tennessee, West Virginia, Wisconsin. DX is kept and exported as logged. (Ontario
+   says DX is acceptable in the log, and Wisconsin's Cabrillo page shows it.)
+3. **In both groups any country's prefix is taken as typed.** CTY.DAT decides what a prefix is. A prefix of the USA or
+   Canada is not one a DX station sends. A word that is no prefix and no location the party knows is refused.
+4. **California, in state:** DX, a prefix or nothing. **Virginia, in state:** DX or nothing; a prefix is refused, as the
+   sponsor's text and NY4I's 2026-12-16 ruling say. The log line says DX for all of them.
+5. **Minnesota's Cabrillo** says DX for a DX station, sent and received. **Virginia's** says DX for a DX entrant with no
+   MY STATE, and so does its ADIF.
+6. **When we are the DX station:** the default messages of group 1 hold `{MY_DXCC_PREFIX}`, which keys the station's own
+   prefix. Vermont's DX entrant sends a report only. New England's sends DX.
+
+### Still open
+
+- **New Mexico** names an entity (110) and logs DX (350); its class states no DX rule, so the typed word is not checked.
+- **A DX entrant's default messages send a serial number** in ten parties that use none: British Columbia,
+  Colorado, Indiana, Michigan, Missouri, New York, North Carolina, Ohio, Tennessee and Wisconsin, and in the 7QP. They run
+  `WriteRSTStateOrQSONumber` with an empty MY STATE. Read from the code, not run. With MY STATE set to DX they send DX.
+- **The parties marked "any word accepted"** give no warning about a wrong word. The log line says DX whatever was typed.
 
 ## The issue's question: which DX rules check nothing today?
 
-**None.** No party both states `GetDXExchangeRule` and uses the number-and-location format.
+**None**, and `uTestDXStationExchange` keeps it so. For a DX call,
+`ProcessQSONumberAndDomesticOrDXQTHExchange` reads the number and then sets the received location to the call's country,
+whatever was typed (`tr4w/src/trdos/logstuff.pas`). Only California (in state) and Virginia run that format. Neither states a
+DX rule: they read the typed word themselves (`DXStationSentDXOrPrefix`, `DXStationSentDXOrNothing`). The engine was left alone. The test fails if a
+party states a DX rule and runs that format.
 
-- The engine behavior in the issue is real. For a DX call,
-  `ProcessQSONumberAndDomesticOrDXQTHExchange` reads the number and then sets the received location to
-  the call's country id, whatever was typed (`tr4w/src/trdos/logstuff.pas:3280`).
-- Only two classes call that parser: **California** (in state, `uContestCaliforniaQP.pas:328`) and **Virginia**
-  (`uContestVirginiaQP.pas:424`). Neither states a DX rule.
-- All 18 classes that state a DX rule use the RST format, which keeps the typed word
-  (`logstuff.pas:4595`, `ProcessRSTAndQTHExchange`). Their check works.
-- Pennsylvania also uses a serial number, but through `ParseQSONumberDomesticQTH`, which looks the word up in the file.
+## The three new rules against our classes
 
-So the issue describes a trap for a future class, not a live fault. If such a class were added, one detail
-in the issue would be slightly off: the check would not always pass. Some country ids carry a tail, as in `SV/a`. The base
-compares against the id without the tail (`SV`), so those stations would always be refused, and every other DX
-station always accepted.
+Only the DX handling was changed. Everything else that differs is listed here; nothing was done about it. Both county
+lists (Nebraska 93, New England 68) match our `.dom` files code for code. Idaho's file holds no county list.
 
-**California is unchecked in another way.** Its rules say a DX station sends "DX", and an in-state entry such as
-`123 ZZZ` for a DX call is accepted. The log exports DX (`uContestCaliforniaQP.pas:220`), so the submitted line is right.
-
-## Recommendation
-
-**Leave the engine alone, and read the typed word in the party base, as Virginia does.**
-
-| Choice | Contests touched | Effect |
+| Party | The rules | Our class |
 | --- | --- | --- |
-| Keep the typed word in the engine | California (in state) and Virginia | Both change at once, though neither has the fault |
-| Read the typed word in the party base | None today; Virginia only by calling the shared routine | A later party with this format and a DX rule is checked correctly |
-
-Changing the engine would have side effects in those two parties:
-
-- **Virginia's refusal would weaken.** It refuses a DX call typed with a state (`12 NC`) because the record holds the
-  country id. With the typed word kept, `NC` is a known location and would be accepted.
-- **Dupes could be missed.** The dupe key uses the received location (`uContestBase.pas:9125`). One DX station logged once as
-  `DX` and once as `DL` would become two different stations.
-- **The ADIF QTH field** (`uContestBase.pas:9489`) would hold the typed word instead of the country.
-- It would also need the contest matrix run for both.
-
-Steps, if NY4I agrees:
-
-1. Move Virginia's `TypedLocationWord` (`uContestVirginiaQP.pas:269`) to `TContestStateQSOPartyBase`, and have Virginia call it.
-2. In the base's DX check, compare that word when the class uses the number format. Leave the RST format as it is.
-3. Add a unit test that covers the number format with a DX rule: a right prefix, a wrong one, DX, and a country id with a tail.
-4. Separately, decide whether California should refuse anything but DX from a DX station.
-
-Step 2 has no user today. The smaller alternative is a test that fails when a party states a DX rule with the number
-format, so that whoever adds one has to deal with it then.
+| Idaho | "No FT-8 type modes" (106-107) | States no modes, so an FT8 QSO scores 2 |
+| Idaho | Dormant county bonus for "MORE THAN 10 contacts" (84) | Ten or more: NY4I, from the sponsor's rovers page |
+| Idaho | Final score "QSO x Mode multiplier x Mults" (142) | Points x multipliers |
+| Idaho | Saturday start "xxxxZ" (13), end 03:59Z (22), 12 noon to 11:59 pm Eastern | 1600Z for 12 hours, which fits the UTC end; the local times are an hour later |
+| Nebraska | Satellite QSOs are 4 points (28, 48) | Not built: NY4I, "leave satellite alone" |
+| Nebraska | Separate FT8/FT4 grid competition (90-104) | Not built |
+| Nebraska | "Spotting, including self spotting, is encouraged" (134) | Does not say self-spotting is allowed |
+| New England | "Use of spotting assistance and self-spotting is permitted" (8) | Does not say self-spotting is allowed |
+| New England | New England stations "must copy the county for New England stations worked" (12) | In New England a state alone (`59 MA`) is taken |
+| New England | Logs by e-mail to logs@neqp.org (22) | States no address |
 
 ## QSO parties by name only
 

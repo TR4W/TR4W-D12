@@ -619,7 +619,7 @@ picks the NAME KNOWN exchange from `CD.GetName` alone.
 `<03>BODY<04>` runs (`{SPEED+}`, `{ALT-D}`, `{SRS=PB1;}`); the name (up to the
 first `=`) matches in any case, the rest is verbatim. A leading `$` is the
 inactive radio, the old Ctrl-A (`{$SPEED+}`). A body is a TOKEN (`ROVERCALL`,
-`ROVERQTH`), a COMMAND (every `sCommandsArray` row, registered by
+`ROVERQTH`, `MY_DXCC_PREFIX`), a COMMAND (every `sCommandsArray` row, registered by
 `uProcessCommand`'s initialization -- the old lookup -- plus `QSY` and
 `SPEED` + digits or `+`/`-`), or UNKNOWN. **A `{` with no body is still the
 cryptic worked call** (`{}`, unclosed, the first `{` of `{{X}}`); the cryptic
@@ -643,6 +643,11 @@ before.
   bar, `DEPlusMyCall`, `Send_DE` and `logsubs2.ProcessExchangeFunctionKey`.
   Never change `Settings.My.Call` itself for a rover.
 - `&` and `{ROVERQTH}` key `FCONTEST.SentPlaceNow`.
+- `{MY_DXCC_PREFIX}` keys `FCONTEST.MyDXCCPrefix`, MY COUNTRY without CTY.DAT's
+  tail (NY4I, 2026-12-23, issue 481). A DX entrant's default messages hold it in
+  the QSO parties that ask for the prefix, so **a reader of a CQ exchange
+  memory that is not the CW sender must write it out**
+  (`uMessageText.ExpandMessageToken`; `uExchangeBuilder` does).
 - Phone (DVP) runs commands but does not expand tokens.
 
 ## Coordinate with

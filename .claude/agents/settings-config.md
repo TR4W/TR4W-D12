@@ -680,7 +680,12 @@ asks the setting; the profile remembers it.
 - **Preferences:** a tick in either box goes to the other and into the form's own
   active profile; only the bound one writes the setting, at Save, and `SaveStore`
   records the result in the active profile. No radio is restarted.
-  `ApplyProfile` sets it, and leaves radio 2 first when the mode goes off.
+  `ApplyProfile` sets it.
+- **The mode going off on radio 2 makes radio 1 active**, however it went off
+  (Save, Activate, BOOLSWAP, a peer, a contest value edited): the setter raises the
+  change and `uSettingsEffects` calls `LogSubs1.SwapActiveRadio`, the swap
+  without `SwapRadios`' two-radio-mode question. Below the live gate, so not at
+  start-up and not while a log's own values are replayed.
 - **One radio with the mode on is allowed:** `SwapRadios` is safe with an empty
   slot, and a second radio without CAT is a real station.
 
