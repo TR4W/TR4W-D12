@@ -219,6 +219,13 @@ matrix_run_one(){
    fi
    if [ "$rc" -eq 0 ] && [ -f "$run/out.matrix" ]; then
       cat "$run/out.matrix" >> "$rec"
+      # THE ADIF THE EXPORT WROTE is NOT part of the record (issue 477); the
+      # program leaves it beside the record for the ADIF validator. The
+      # variants are concatenated the same way, into <record-name>.adi, which
+      # neither the compare nor the freeze reads.
+      if [ -f "$run/out.adi" ]; then
+         cat "$run/out.adi" >> "${rec%.matrix}.adi"
+      fi
    else
       # RECORDED, NOT SKIPPED.  A contest that cannot be opened today is a
       # fact about today, and freezing it means the day it starts opening --
