@@ -289,13 +289,13 @@ begin
       CheckEquals(1, rx.NumberReceived, 'serial 1');
       CheckEquals('', string(ExchangeErrorToken), 'no caret');
 
-      (* NO SERIAL AT ALL -- the format's own refusal, unchanged and measured
-         2026-10-23: refused, and WITHOUT a message (LOGSTUFF's
-         ProcessRSTAndQSONumberExchange exits on Val('') before it names
-         one -- the positional parsers' known silence, Q115). *)
+      (* NO SERIAL AT ALL -- the format's own refusal: LOGSTUFF's
+         ProcessRSTAndQSONumberExchange exits on Val('') before it names a
+         reason (the positional parsers' known silence, Q115), so the
+         operator gets ParametersOkay's general message (issue 509). *)
       Enter('DL4DDD', 'FN31', Band20, CW, accepted, rx);
       CheckFalse(accepted, 'FN31 alone is refused (no serial)');
-      CheckEquals('', string(ExchangeErrorMessage), 'with no message today');
+      CheckEquals('Exchange not understood: FN31', string(ExchangeErrorMessage), 'with the general message');
    finally
       DomesticCountries.Clear;
       for i := 0 to savedCountries.Count - 1 do

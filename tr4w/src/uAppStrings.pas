@@ -937,6 +937,14 @@ resourcestring
    SExchangeNoCheck = 'Missing check (two digits)';
    SExchangeNoSection = 'Missing section';
 
+   (* A SWEEPSTAKES EXCHANGE WITH NO SERIAL ('A 92 WCF') -- issue 509. *)
+   SExchangeNoSerial = 'Missing serial number';
+
+   (* ANY CONTEST: THE EXCHANGE WAS REFUSED AND ITS PARSER GAVE NO REASON --
+     issue 509. MainUnit.ParametersOkay's last resort, so that Enter never
+     does nothing without a word. %s is the exchange as typed. *)
+   SExchangeNotUnderstood = 'Exchange not understood: %s';
+
    (* A SERIAL-AND-NAME EXCHANGE WITH NO NAME (CW Open and the other
      LOGSTUFF.ProcessQSONumberAndNameExchange contests). '123' alone was
      refused with no message, so Enter appeared to do nothing. A missing

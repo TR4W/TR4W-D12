@@ -270,7 +270,7 @@ begin
          (* NO SECTION -- issue #174: 'A99 32' was refused with no message. *)
          CheckRefused('A99 32', 'Missing section');
          (* WITH THE CALL TYPED LAST, the call is read as the section. *)
-         CheckRefused('A99CT 32 W1AW', '');
+         CheckRefused('A99CT 32 W1AW', 'Invalid ARRL Section (W1AW not in arrlsect.dom)');
          (* A PRECEDENCE, A CHECK AND A99CT: the engine stops at the first
             complete reading, last first -- A99CT gives serial 99, the bare
             99 the check; 123 is never reached. *)
@@ -322,7 +322,7 @@ end;
         word's letters, a joined word's letters, a callsign left in the
         exchange), the LATER TYPED is the section -- so with CALLSIGN UPDATE
         off a call typed after the section becomes the section, and the
-        entry is refused with no message.
+        entry is refused naming it (issue 509; it had no message before).
    --------------------------------------------------------------------------- *)
 
 const
@@ -629,9 +629,13 @@ begin
          begin
          message := SExchangeNoSection;
          end
+      else if serial = '' then
+         begin
+         message := SExchangeNoSerial;
+         end
       else
          begin
-         message := '';
+         message := 'Invalid ARRL Section (' + section + ' not in arrlsect.dom)';
          end;
       Result := 'NO call=' + call + ' msg=' + message;
       end;
@@ -719,7 +723,7 @@ begin
    Pin('W1AW', '12 W1AW CT M 4', True, 'OK call=W1AW n=4 p=M c=12 s=CT');
    Pin('W1AW', '80 WCF U12', False, 'OK call=W1AW n=12 p=U c=80 s=WCF');
    Pin('K1ABC', 'U12 W1AW 80 CT', True, 'OK call=W1AW n=12 p=U c=80 s=CT');
-   Pin('W1AW', 'U12 80 CT W1AW', False, 'NO call=W1AW msg=');
+   Pin('W1AW', 'U12 80 CT W1AW', False, 'NO call=W1AW msg=Invalid ARRL Section (W1AW not in arrlsect.dom)');
    (* Issue #174, 2026-11-04 bench: a missing section or check says so. *)
    Pin('W1AW', 'A99 32', True, 'NO call=W1AW msg=Missing section');
    Pin('W1AW', '123 A CT', False, 'NO call=W1AW msg=Missing check (two digits)');

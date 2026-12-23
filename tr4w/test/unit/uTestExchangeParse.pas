@@ -289,6 +289,7 @@ begin
    session.IsDomesticQTH := @PinIsDomesticQTH;
    session.CallWindowHasCall := aLive;
    session.MarkRefusedWord := nil;
+   session.RefuseDomesticQTH := nil;
    Result := aContestObject.ParseReceivedExchange(aText, session, aExch, aMessage);
 end;
 

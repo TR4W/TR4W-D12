@@ -174,9 +174,9 @@ uses
    precedence is looked for with uExchangeTokens.ScanSweepstakesExchange --
    the same word reading the shape parser applies -- so this says "no
    precedence" exactly when the parser found none. Then, in order: a
-   mal-sent check, no check, no section (issue #174, 2026-11-04). An exchange
-   refused for another reason (an unknown section, no serial) keeps whatever
-   the parser said.
+   mal-sent check, no check, no section (issue #174, 2026-11-04), no serial,
+   and -- all four being there -- a section the file does not hold (issue 509).
+   So every refusal has its reason.
 
    ONE REFUSAL COMES FIRST, WHATEVER THE PARSE SAID: an ambiguous serial
    (2026-11-04, below). *)
@@ -240,8 +240,24 @@ begin
    else if fields.Section = '' then
       begin
       (* NO SECTION -- 'A99 32'. A section that is present but unknown is
-         not empty here, so it keeps the refusal it had. *)
+         not empty here: the last branch. *)
       aErrorMessage := SExchangeNoSection;
+      end
+   else if fields.Number = '' then
+      begin
+      aErrorMessage := SExchangeNoSerial;
+      end
+   else if Assigned(aSession.RefuseDomesticQTH) then
+      begin
+      (* ALL FOUR FIELDS ARE THERE, so the parse refused for the section: the
+         engine's parser asks nothing else of a whole exchange. The refusal is
+         the engine's own, in Field Day's words, and it writes the message, so
+         aErrorMessage stays empty. *)
+      aSession.RefuseDomesticQTH(TC_INVALIDARRLSECTION, string(fields.Section), aText);
+      if Assigned(aSession.MarkRefusedWord) then
+         begin
+         aSession.MarkRefusedWord(string(fields.Section));
+         end;
       end;
 end;
 

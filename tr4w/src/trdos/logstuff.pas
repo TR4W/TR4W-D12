@@ -8310,6 +8310,13 @@ begin
   ExchangeErrorToken := Str40(aWord);
 end;
 
+(* RefuseDomesticQTH for a contest class -- the TReceivedExchangeSession
+  service Sweepstakes' unknown section asks for (issue 509). *)
+procedure ParseSessionRefuseDomesticQTH(const aStem, aQTH, aExchange: string);
+begin
+  RefuseDomesticQTH('ParseReceivedExchange', aStem, aQTH, aExchange);
+end;
+
 (* THE CONTEST PARSES AND VALIDATES ITS RECEIVED EXCHANGE -- M5b, 2026-10-02.
 
   An empty exchange is refused here, contest-blind, unless the contest accepts
@@ -8348,6 +8355,7 @@ begin
   session.IsDomesticQTH := @DomesticTableKnowsQTH;
   session.CallWindowHasCall := CallWindowString <> '';
   session.MarkRefusedWord := @ParseSessionMarkRefusedWord;
+  session.RefuseDomesticQTH := @ParseSessionRefuseDomesticQTH;
   (* LOGDUPE's, the lookup typed entry runs -- IN7QPNE's county line asks
     it which party a queued county belongs to (issue 85). *)
   session.ResolveDomesticQTH := @DomesticQTHAndKeyOf;

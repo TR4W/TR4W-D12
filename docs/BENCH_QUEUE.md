@@ -4,6 +4,10 @@
 
 - [ ] **Edit, then Ctrl-T**: log a contact with two parks, correct one in Edit QSO, press Ctrl-T: the corrected parks are filled in. The same for a corrected state.
 - [ ] **Delete, then Ctrl-T**: delete the last contact (Alt-Y), press Ctrl-T: the status line says it has been deleted, and the exchange box is unchanged.
+## Added 2026-12-22 -- A REFUSED EXCHANGE ALWAYS SAYS WHY (issue 509; contest-scoring)
+
+- [ ] **Sweepstakes**: `59A DP1 80` and `59A DX 80` name the section ("Invalid ARRL Section (DP1 not in arrlsect.dom)") with the cursor right after it; `A 92 WCF` says the serial is missing.
+- [ ] **An empty exchange** in CQ and in S&P behaves as before: no new message on the first Enter.
 
 ## Added 2026-12-22 -- WORLD RADIO LEAGUE: PARKS, AND THE MOCK SERVER (integrations)
 

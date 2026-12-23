@@ -844,6 +844,13 @@ type
       it themselves; a CLASS's refusal names its word through this. *)
    TRefusedWordMark = procedure(const aWord: string);
 
+   (* THE ENGINE'S ONE REFUSAL OF A DOMESTIC QTH, for a class whose own rule
+      finds the QTH is the word at fault (issue 509): LOGSTUFF's
+      RefuseDomesticQTH, which logs the full sentence and shows aStem with the
+      brief reason ('Invalid ARRL Section (DP1 not in arrlsect.dom)'). It
+      writes the message itself, so the class leaves aErrorMessage empty. *)
+   TDomesticQTHRefuse = procedure(const aStem, aQTH, aExchange: string);
+
    (* A TEXT ANSWER ABOUT A CALL THAT ONLY THE ENGINE HOLDS -- M8. '' when the
       engine has none. *)
    TCallTextLookup = function(const aCall: string): string;
@@ -945,6 +952,10 @@ type
       caret service; a class asks Assigned first). RTC's serial-0 refusal is
       its first reader (2026-10-23).
 
+      RefuseDomesticQTH refuses a QTH the contest's file does not hold, in
+      the words every engine parser uses (nil: no service; a class asks
+      Assigned first). Sweepstakes' unknown section is its reader.
+
       ResolveDomesticQTH is the session's domestic table's answer for a word
       (LOGDUPE.DomesticQTHAndKeyOf, the lookup typed entry runs; the ADIF
       import's TADIFImportSession carries the same one). nil: no service, so
@@ -958,6 +969,7 @@ type
       IsDomesticQTH: TDomesticQTHTest;
       CallWindowHasCall: boolean;
       MarkRefusedWord: TRefusedWordMark;
+      RefuseDomesticQTH: TDomesticQTHRefuse;
       ResolveDomesticQTH: TDomesticQTHResolve;
    end;
 

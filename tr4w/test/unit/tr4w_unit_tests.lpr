@@ -1268,6 +1268,8 @@ uTestContestFileKind       in 'uTestContestFileKind.pas',
    (* An exchange's words in another order: Sweepstakes U123, Sprint and
       NAQP state first (issues #174, #170, #169; 2026-11-04). *)
    uTestExchangeWordOrder in 'uTestExchangeWordOrder.pas',
+   (* A refused exchange always says why (issue 509). *)
+   uTestRefusedExchangeMessage in 'uTestRefusedExchangeMessage.pas',
    (* The engine-entry harness both above and below share (issue 13). *)
    uTestEngineEntry     in 'uTestEngineEntry.pas',
    (* A section typed as an alias -- EM is EMA (issue 13, 2026-11-10). *)
@@ -1581,6 +1583,7 @@ begin
    RegisterSuite(TContestRTCTests.Create('ContestRTC'));
    RegisterSuite(TFieldDaySectionRefusalTests.Create('FieldDaySectionRefusal'));
    RegisterSuite(TExchangeWordOrderTests.Create('ExchangeWordOrder'));
+   RegisterSuite(TRefusedExchangeMessageTests.Create('RefusedExchangeMessage'));
    RegisterSuite(TARRLSectionAliasTests.Create('ARRLSectionAlias'));
    RegisterSuite(TSpotCommentMultiplierTests.Create('SpotCommentMultiplier'));
    RegisterSuite(TClearMultSheetTests.Create('ClearMultSheet'));

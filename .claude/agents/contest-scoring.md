@@ -229,12 +229,17 @@ entry is refused with `SExchangeCallOrExchange` ("enter 99A CT").
 `uTestExchangeWordOrder.Test_SweepstakesEveryOrdering` drives every ordering
 of 25 token sets through `ParametersOkay`, update on and off, against an
 independent two-stage model (set `TR4W_SS_ORDERING_REPORT` to a path to dump
-every reading). A check joined to its section (`31CT`) is unchanged as a word. An unknown section
-through this parser is refused with NO message (pre-existing, not this
-change), and so is a missing serial (`M 31 CT`); a refused entry with NO
-check says `SExchangeNoCheck` (`A99CT`, `123 A CT`) and with no section
-`SExchangeNoSection` (`A99 32`) -- after the no-precedence and bad-check
-reasons, in the class (#174 bench, 2026-11-04). `ParseNameAndDomesticOrDXQTH` (NAQP x3, CWOps, SST,
+every reading). A check joined to its section (`31CT`) is unchanged as a word. A refused
+entry says why, in the class, in this order: no precedence, a bad check, no
+check (`SExchangeNoCheck`: `A99CT`, `123 A CT`), no section
+(`SExchangeNoSection`: `A99 32`), no serial (`SExchangeNoSerial`: `A 92 WCF`),
+and a section the file does not hold (`59A DP1 80`), which goes through the
+session's `RefuseDomesticQTH` service -- LOGSTUFF's one refusal, in Field Day's
+words -- and marks the caret's word (issue 509). **For EVERY contest,
+`ParametersOkay` gives `SExchangeNotUnderstood` when a parser refuses a
+non-empty exchange without a reason; an EMPTY one is still refused in silence
+(issue 292).** It is a net, not a reason: a parser that can name the fault
+must. Pinned over the registry by `uTestRefusedExchangeMessage`. `ParseNameAndDomesticOrDXQTH` (NAQP x3, CWOps, SST,
 Locust, Minnesota) tries `QTH NAME` only when the name-first reading found no
 QTH, the entry is exactly two words, and the first word is a QTH -- `DE CA` is
 still Del in California. NA Sprint's `FL TOM 4` was already right: QTH,
