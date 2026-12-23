@@ -545,7 +545,7 @@ begin
               CharacterCount := CharacterCount + WordLength - 1;
               end;
 
-            mwCommand, mwUnknown:
+            mwCommand, mwRadio, mwUnknown:
               begin
               CharacterCount := CharacterCount + WordLength - 1;
               end;

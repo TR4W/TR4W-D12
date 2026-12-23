@@ -341,7 +341,7 @@ uses
   TF,                (* ReadLinesFile / NextLineSpan -- the loader's own reader *)
   utils_text,        (* AnsiStringFromBytes *)
   CfgCmd,            (* SniffOutControlCharacters -- what the setters do *)
-  uMessageText,      (* UpgradeMessageBookends -- likewise *)
+  uMessageText,      (* UpgradeOldMessageCodes -- likewise *)
   LogCW,             (* TryParseMessageMemoryName / MessageMemoryCommand, the memories *)
   uEditMessageForm,  (* MessageEditFits / ApplyAcceptedMessageEdit -- what OK runs *)
   uFunctionKeys,     (* FunctionKeyDisplayName -- 'Ctrl-F5' *)
@@ -378,18 +378,16 @@ const
 (* ------------------------------------------------------------- helpers *)
 
 (* WHAT THE SETTER WILL STORE for a memory text as the file spells it: the
-  '<hh>' escapes as bytes, and an old bookend in braces -- the two steps
+  '<hh>' escapes as bytes, and the old codes as words -- the two steps
   SetCQMemoryString / SetEXMemoryString take, so "same" means same. *)
 function StoredSpelling(const aText: AnsiString): AnsiString;
 var
    converted, leftAlone: integer;
+   radioCode: TRadioCodeUpgrade;
 begin
    Result := aText;
    SniffOutControlCharacters(Result);
-   if Pos(MESSAGE_OLD_COMMAND_START, Result) > 0 then
-      begin
-      Result := UpgradeMessageBookends(Result, converted, leftAlone);
-      end;
+   Result := UpgradeOldMessageCodes(Result, converted, leftAlone, radioCode);
 end;
 
 (* A memory's bytes as the Alt-P editor spells them: a byte below 32 or of

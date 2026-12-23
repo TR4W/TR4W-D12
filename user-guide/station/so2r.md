@@ -20,7 +20,15 @@ For a band map focused on the search radio, review **SO2R DISPLAY**, disable **A
 
 ## Add message automation gradually
 
-Program ordinary CQ and exchange messages first, then add inactive-radio sending or radio-swap commands through the [message editor](cw-messages.md). The earlier wiki warns that combining inactive-radio transmission with a focus switch while entering the running radio's exchange can associate that contact with the other radio. Finish or deliberately preserve the current contact before changing context.
+Program ordinary CQ and exchange messages first, then add inactive-radio sending or radio-swap commands through the [message editor](cw-messages.md). Three to begin with:
+
+- `{INACTIVE}CQ \` calls CQ on the other radio while you copy a long exchange on this one.
+- `{INACTIVE}5NN #` repeats the exchange on the other radio while you keep running on this one.
+- `{SWAPRADIOS}` moves you to the other radio, as **Alt+R** does.
+
+The rest are in [Messages for two radios](cw-messages.md#messages-for-two-radios). They need two radio mode; with it off, a message for the inactive radio is not sent and TR4W says why.
+
+The earlier wiki warns that combining inactive-radio transmission with a focus switch while entering the running radio's exchange can associate that contact with the other radio. Finish or deliberately preserve the current contact before changing context.
 
 Practice stopping messages with **Esc**, recovering from a mistaken swap, and checking the logged band/mode. The old recommendation to use WinKey is an operating suggestion, not a requirement that every SO2R installation use that hardware: the current application also has CAT and YCCC sending paths. Their availability and routing depend on the configured hardware and driver.
 

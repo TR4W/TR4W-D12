@@ -12951,6 +12951,16 @@ msgstr "TR4W는 단어를 알 수 없습니다 {%0:s}. 명령, {ROVERCALL} 또�
 msgid "The message names {%0:s}, which TR4W does not know. It was skipped and not sent."
 msgstr "메시지 이름 {%0:sTR4W는 알고 있지 않습니다. 그것은 건너 뛰고 보내지 않았습니다."
 
+#: uappstrings.smessageradiowordnotfirst
+#, fuzzy
+msgid "{%0:s} chooses the radio for the whole message, so it must be at the start, before any text."
+msgstr ""
+
+#: uappstrings.smessageneedstworadiomode
+#, fuzzy
+msgid "Message not sent: the inactive radio needs two radio mode: Preferences > Operating > Two Radio Mode"
+msgstr ""
+
 #: uappstrings.snewcontesthostareaentrynotasection
 #, fuzzy
 msgid "%s is not an ARRL or RAC section or DX. Enter your section, e.g. WCF or ONE, or DX."

@@ -163,6 +163,10 @@ function MessageEditRefusalText(const aText: AnsiString; aIsCaption: boolean): s
   from the dialog, like the length refusal, so a test can read it. *)
 function MessageEditUnknownWordText(const aText: AnsiString): string;
 
+(* WHAT THE OPERATOR IS TOLD when aText has {INACTIVE} or {INACTIVE_SWAP}
+  after some text, where it does nothing (issue 545): '' otherwise. *)
+function MessageEditRadioWordText(const aText: AnsiString): string;
+
 (* WHAT THE OPERATOR IS TOLD when a SAVED message keys a name ('$' or '%',
   uMessageText.MessageUsesNameToken) and SAY HI is off, so the name will not
   be sent (2026-12-03): '' otherwise. The save is NOT refused. A pure
@@ -584,6 +588,19 @@ begin
    Result := UnicodeFormat(SMessageEditUnknownWord, [string(word)]);
 end;
 
+function MessageEditRadioWordText(const aText: AnsiString): string;
+var
+   word: AnsiString;
+begin
+   Result := '';
+   word := FirstMisplacedRadioWord(aText);
+   if word = '' then
+      begin
+      Exit;
+      end;
+   Result := UnicodeFormat(SMessageRadioWordNotFirst, [string(word)]);
+end;
+
 function MessageEditNameNeedsSayHiText(const aText: AnsiString;
                                        aSayHiEnabled: boolean): string;
 begin
@@ -646,6 +663,18 @@ begin
       logger.Warn('[EditMessage] %s: the message names {%s}, which is no command ' +
                   'or token -- not saved, the dialog stays open',
                   [lblKeyName.Caption, FirstUnknownMessageWord(stored)]);
+      MessageDlg(LclText(refusal), mtWarning, [mbOK], 0);
+      edtMessage.SetFocus;
+      Exit;
+      end;
+
+   (* THE SAME for a word that chooses the radio and is not first. *)
+   refusal := MessageEditRadioWordText(stored);
+   if refusal <> '' then
+      begin
+      logger.Warn('[EditMessage] %s: {%s} is not at the start of the message ' +
+                  '-- not saved, the dialog stays open',
+                  [lblKeyName.Caption, FirstMisplacedRadioWord(stored)]);
       MessageDlg(LclText(refusal), mtWarning, [mbOK], 0);
       edtMessage.SetFocus;
       Exit;

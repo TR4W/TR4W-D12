@@ -1,5 +1,16 @@
 # Bench queue — what is waiting for a real run
 
+## Added 2026-12-23 -- MESSAGES FOR THE INACTIVE RADIO: {INACTIVE} AND {INACTIVE_SWAP} (issue 545; cw-keying)
+
+Tested with stand-in radios only. Two real radios, two radio mode on, both in CW, low power. After each press look at which radio transmits, which is active, CQ or S&P, and the call and exchange boxes.
+
+- [ ] **Each row of "Messages for two radios"** in the user guide (station/cw-messages.md), put on spare keys.
+- [ ] **By keyer.** CW by CAT and a WinKeyer should key the other radio. Read from the code, a DTR/RTS keyer still keys the ACTIVE radio's line, and a YCCC box the radio it was last switched to.
+- [ ] **`{INACTIVE_SWAP}CQ \`, then a call.** Type it while the CQ goes out, and after it ended, then Enter; once with auto-send on. Reading the code, auto-send after the CQ has ended may swap twice.
+- [ ] **The two radios in different modes** (one CW, one SSB): `{INACTIVE}` takes the other radio's mode for the message. Does the main window go back to the active radio's mode?
+- [ ] **Two radio mode off**: the key sends nothing on either radio, a CW message going out goes on, and the notice is readable to its end on the status line. Start Auto-CQ on such a key: it does not start.
+- [ ] **An old message** with `<01>` in Alt-P: it now shows `{INACTIVE}`. List of commands offers INACTIVE and INACTIVE_SWAP, and no `<05>`.
+
 ## Added 2026-12-23 -- A TCI SERVER THAT CLOSES THE CONNECTION WITH A REASON (issue 539; tci-interface, radio-factory)
 
 - [ ] **A real TCI server with no radio session, then start one.** Radio set to TCI at that server. Expected: Radio panel status `Closed by server`, ONE notice `<radio>: the server closed the connection: <its text>` with a beep, ONE Warn in `tr4w.log` naming the reason, and the tries spaced 2, 4, 8, then 15 s apart (not one a second, not one "connected" line each). Then start a session on the server: within 15 s the radio connects, the status clears, `tr4w.log` says the server now accepts the connection with the count of refused tries, and a normal drop in the middle of a session still retries at 1 s. Unit-pinned on loopback (`uTestTCIRefusal`) and by `tools/tcimock` (`refuse 1008 no active session`); NOT SEEN ON SCREEN, so also check that `Closed by server` fits the status panel.
