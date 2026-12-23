@@ -148,6 +148,10 @@ type
       function StateAfterOK: string;
       function RowProblem(aGridRow: integer): string;
       function FirstProblem: string;
+      (* The line under the grid: aProblem in red, else the parks that are not in
+        the park list as a caution, which stops nothing (issue 516). *)
+      procedure ShowProblemLine(const aProblem: string);
+      function UnlistedParksText: string;
       function RowChanged(aGridRow: integer): boolean;
       function NewValueText(aGridRow: integer): string;
       procedure ApplyToNewContacts;
@@ -191,6 +195,8 @@ uses
    uContestRegistry,    (* ContestIdentity *)
    uStationFactChange,  (* ContestValueRows, ContestValueSource, ClearContestValue *)
    uContestValues,      (* the rules *)
+   uPOTAReference,      (* TPOTAParkArray *)
+   uPOTAParkChoice,     (* ParksForDisplay *)
    uPOTAActivation,     (* ParkStateConflict -- the parks against the state (issue 502) *)
    uPOTAParks,          (* RequestPOTAParkList *)
    uLogStore,           (* the statements, the tally, the correction *)
@@ -299,6 +305,7 @@ begin
       RequestPOTAParkList;
       end;
    LoadRows;
+   ShowProblemLine('');
    ShowStatedLines;
    pnlCorrect.Visible := False;
    pnlValues.Visible := True;
@@ -578,6 +585,53 @@ begin
       end;
 end;
 
+function TfrmContestValues.UnlistedParksText: string;
+var
+   r: integer;
+   row: TContestValueRow;
+   unlisted: TPOTAParkArray;
+begin
+   Result := '';
+   for r := grdValues.FixedRows to grdValues.RowCount - 1 do
+      begin
+      row := RowOf(r);
+      if (row <> nil) and (not row.Key.IsOperator) and (row.Key.Fact = sfPark) then
+         begin
+         unlisted := ParksNotInTheList(SendsText(r));
+         if Length(unlisted) > 0 then
+            begin
+            Result := UnicodeFormat(SParkListNotInList, [ParksForDisplay(unlisted)]);
+            end;
+         Exit;
+         end;
+      end;
+end;
+
+procedure TfrmContestValues.ShowProblemLine(const aProblem: string);
+var
+   caution: string;
+begin
+   caution := '';
+   if aProblem = '' then
+      begin
+      caution := UnlistedParksText;
+      end;
+   if caution = '' then
+      begin
+      lblProblem.Transparent := True;
+      lblProblem.Font.Color  := clRed;
+      lblProblem.Caption     := LclText(aProblem);
+      end
+   else
+      begin
+      (* New Contest's caution: the tip's color and the warning sign. *)
+      lblProblem.Transparent := False;
+      lblProblem.Color       := clInfoBk;
+      lblProblem.Font.Color  := clInfoText;
+      lblProblem.Caption     := LclText(' ' + WideChar($26A0) + ' ' + caution);
+      end;
+end;
+
 function TfrmContestValues.RowChanged(aGridRow: integer): boolean;
 var
    row: TContestValueRow;
@@ -679,7 +733,7 @@ begin
       begin
       grdValues.Cells[COL_FOLLOW, aRow] := UNCHECKED;
       end;
-   lblProblem.Caption := LclText(FirstProblem);
+   ShowProblemLine(FirstProblem);
    (* The state decides whether the PARKS row is red, and the grid redraws
      only the cell being typed in. *)
    grdValues.Invalidate;
@@ -706,7 +760,7 @@ begin
       (* Following: the cell shows what will be sent, the station's value. *)
       grdValues.Cells[COL_SENDS, aRow] := LclText(Settings.My.StationValue(row.Key.Fact));
       end;
-   lblProblem.Caption := LclText(FirstProblem);
+   ShowProblemLine(FirstProblem);
 end;
 
 procedure TfrmContestValues.btnEditCabrilloClick(Sender: TObject);
@@ -743,7 +797,7 @@ begin
       end;
    grdValues.EditorMode := False;
    problem := FirstProblem;
-   lblProblem.Caption := LclText(problem);
+   ShowProblemLine(problem);
    if problem <> '' then
       begin
       Say(SContestValuesFixFirst);

@@ -448,9 +448,7 @@ end;
 procedure TfraParkList.AddText(const aText: string);
 var
    report: TParkAddReport;
-   unlisted: TPOTAParkArray;
    say: string;
-   i: integer;
 
    procedure Tell(const aSentence: string; const aParks: TPOTAParkArray);
    begin
@@ -470,19 +468,6 @@ begin
    try
       FChoice.AddTyped(aText, report);
 
-      SetLength(unlisted, 0);
-      if POTAParksLoaded then
-         begin
-         for i := 0 to High(report.Added) do
-            begin
-            if GetPOTAParkName(report.Added[i]) = '' then
-               begin
-               SetLength(unlisted, Length(unlisted) + 1);
-               unlisted[High(unlisted)] := report.Added[i];
-               end;
-            end;
-         end;
-
       if Length(report.Added) > 0 then
          begin
          ShowParks(-1);
@@ -495,7 +480,8 @@ begin
       say := '';
       Tell(SParkListRefused, report.Refused);
       Tell(SParkListAlreadyThere, report.AlreadyThere);
-      Tell(SParkListNotInList, unlisted);
+      (* A park added that the list does not hold is New Contest's to say, for
+        as long as it is chosen (UnlistedParksNotice). *)
       if say <> '' then
          begin
          ShowStatus(say);

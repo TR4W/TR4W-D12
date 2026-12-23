@@ -49,6 +49,7 @@ uses
    uAppStrings,
    utils_text,          (* UnicodeFormat *)
    Forms,
+   Graphics,            (* clInfoBk *)
    uContestRegistry,    (* ContestHandleOf *)
    VC,                  (* POTA, TR4W_LOG_FILENAME *)
    PostUnit,            (* Contest *)
@@ -324,6 +325,12 @@ begin
          CheckTrue(Pos(ParkStateConflict('US-0100', 'FL'), Problem) > 0,
                    'a Tennessee park, in FL, is refused: ' + Problem);
          CheckEquals('', string(form.grdValues.Cells[COL_FOLLOW, parks]), 'still nothing to follow');
+         CheckEquals(clRed, form.lblProblem.Font.Color, 'in red');
+         TypeIn(parks, 'US-1234,IS-2710');
+         CheckTrue(Pos('IS-2710', Problem) > 0, 'a park the list does not hold is named: ' + Problem);
+         CheckFalse(Pos('US-1234', Problem) > 0, 'and the listed one is not');
+         CheckEquals(clInfoBk, form.lblProblem.Color, 'as a caution');
+         CheckEquals(clInfoText, form.lblProblem.Font.Color, 'not in red');
          TypeIn(parks, 'US-0100');
          TypeIn(state, 'TN');
          CheckEquals('', Problem, 'the state corrected clears it');

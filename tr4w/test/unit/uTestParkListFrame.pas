@@ -56,6 +56,8 @@ uses
    uContestBase,
    uContestRegistry,
    uNewContest,
+   uPOTAParkChoice,       (* ParksForDisplay *)
+   uPOTAActivation,       (* ParksNotInTheList *)
    uAppStrings,
    uTestContestObjects,   (* ShippedDomDir *)
    uTestPOTAParkChoice,   (* LoadTestParks *)
@@ -311,7 +313,7 @@ begin
       TypeIn(frame, 'US-9999');
       PressEnter(frame);
       CheckEquals('US-9999', frame.ParkList, 'added');
-      CheckTrue(Pos('US-9999', string(frame.lblStatus.Caption)) > 0, 'with a warning');
+      CheckEquals('US-9999', ParksForDisplay(ParksNotInTheList(frame.ParkList)), 'and known to be unlisted');
    finally
       frame.Free;
    end;
@@ -597,8 +599,14 @@ begin
       Choose('US-1234,US-9999');
       CheckEquals('', form.RowText(2), 'and taken back when an unlisted one joins it');
       CheckFalse(form.btnOK.Enabled, 'OK waits for the operator');
+      CheckTrue(Pos('US-9999', UTF8Decode(form.lblComment.Caption)) > 0, 'the unlisted park is named');
+      CheckFalse(Pos('US-1234', UTF8Decode(form.lblComment.Caption)) > 0, 'and not the listed one');
+      CheckTrue(form.lblAlert.Visible, 'with the sign');
       form.SetRowText(2, 'FL');
       CheckTrue(form.btnOK.Enabled, 'who says Florida');
+      CheckTrue(Pos('US-9999', UTF8Decode(form.lblComment.Caption)) > 0, 'still named once the state is given');
+      CheckEquals(clInfoBk, form.pnlComment.Color, 'as a caution');
+      CheckEquals(0, form.ProblemRow, 'with no frame');
       CheckEquals('MY STATE', QueuedCommandOfRow(2), 'for this log');
 
       Choose('US-1234');

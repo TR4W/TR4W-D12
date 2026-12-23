@@ -1,10 +1,15 @@
 # Bench queue — what is waiting for a real run
 
+## Added 2026-12-23 -- A PARK THE LIST DOES NOT HOLD (issue 516; lcl-ui)
+
+- [ ] **New Contest, Activator**: add `IS-2710`. EXPECT the pale yellow note with the sign, naming IS-2710, for as long as it is in the list; OK still works. Remove it: the usual tip again.
+- [ ] **Tools > This contest's values, Park row** of a POTA log: type `US-3791,US-0663,IS-2710`. EXPECT a pale yellow line under the grid naming IS-2710; OK still works. It shows on opening too.
+
 ## Added 2026-12-23 -- THE DXLAB LINK ON ITS OWN THREAD (issue 252) AND CLEARING tr4w.log (issue 523; integrations)
 
-- [ ] **Start with SpotCollector enabled**: the main window appears at once, also while another program is not responding. `tr4w.log` still has the two `DdeConnect took` lines.
+- [x] **Start with SpotCollector enabled**: the main window appears at once, also while another program is not responding. `tr4w.log` still has the two `DdeConnect took` lines. -- NY4I, 2026-12-23, Windows.
 - [ ] **DXLab SpotCollector**: double-click a spot; the call goes into the call window and the exchange is cleared first. Tested only with a stand-in for SpotCollector.
-- [ ] **Clear the log**: Preferences > Logging > Open log file, delete everything, save, keep using TR4W. The next lines start the file; no blanks before them.
+- [x] **Clear the log**: Preferences > Logging > Open log file, delete everything, save, keep using TR4W. The next lines start the file; no blanks before them. -- NY4I, 2026-12-23, Windows.
 
 ## Added 2026-12-23 -- macOS: LIGHT OR DARK MODE (issue 408 step 1; lcl-ui)
 
@@ -19,22 +24,22 @@ Needs a Mac build; none of it has been compiled there.
 
 ## Added 2026-12-22 -- WHAT NY4I FOUND IN 5.1.25: CLUSTERS, SEARCHABLE LISTS, PARKS (issues 514, 515, 516, 517, 519, 521, 522; lcl-ui)
 
-- [ ] **Clusters (514)**: Preferences > DX Cluster: Add a second cluster and type the first one's name over the one it was given: one row keeps the mark, the name is refused beside the box, and Save goes back to it. A cluster with a password, renamed and saved, still logs in after a restart.
-- [ ] **Searchable lists (519)**: the Server box there (`dx`, then a name of your own) and Radio type in the radio editor and in the setup wizard (`890`): arrows, Enter, Escape, Tab, mouse, wheel, the arrow button. (NY4I, 2026-12-23: works.)
+- [x] **Clusters (514)**: Preferences > DX Cluster: Add a second cluster and type the first one's name over the one it was given: one row keeps the mark, the name is refused beside the box, and Save goes back to it. A cluster with a password, renamed and saved, still logs in after a restart. -- NY4I, 2026-12-23, Windows.
+- [x] **Searchable lists (519)**: the Server box there (`dx`, then a name of your own) and Radio type in the radio editor and in the setup wizard (`890`): arrows, Enter, Escape, Tab, mouse, wheel, the arrow button. -- NY4I, 2026-12-23, Windows.
 - [ ] **All other drop-downs (519, second stage)**: search in each of Edit QSO (band `15`, mode `psk`), the radio, keyer and logger editors, the setup wizard, Change Common Values, Log Search (band, mode), New Contest's county list, and the Preferences pages. Escape closes the list and not the window; Enter in Log Search's list chooses and logs nothing; leaving without a choice changes nothing and does not ask to save.
 - [ ] **A list at the bottom of a small window** opens upwards; at 150% scaling its rows are whole.
 - [ ] **GUI scripts (519)**: `bench_setup_wizard.py`, `bench_search.py` and `bench_specialcalls.py` find drop-downs by the window class `LCLComboBox`; the converted ones are an edit and a button now, so those scripts must change before their next run.
 - [ ] **New Contest, Activator, at 150% scaling (516)**: search `honeymoon`: the matches drop down over the fields below, whole rows, no sideways bar.
-- [ ] **Choosing a park waits for Add (516, 2026-12-23)**: click a match, or press Enter on one: it stands in the box and nothing is added. Add, or Enter again, adds it. OK with a park still in the box adds it first.
-- [ ] **New Contest (517)**: one park in several states (US-3791): pale yellow with the sign, no frame. Add a park that shares no state with it: red box, white text, framed state. Remove it: pale yellow at once. With another Alert Color, from File > Open Log.
-- [ ] **POTA exchange (515)**: `1880 4345`: the line names the second park; Left and Home go back to the first. Point at each number in the box, and at each park of a two-line Park cell in the log.
-- [ ] **Port lists (521)**: at 150% scaling, the setup wizard's Keyer output port and the radio editor's: is the open list as wide as its longest line?
-- [ ] **Italian main window (522)**: "Tutti:" beside the multiplier bands, clear of the first band. Does it read naturally to an Italian operator?
+- [x] **Choosing a park waits for Add (516, 2026-12-23)**: click a match, or press Enter on one: it stands in the box and nothing is added. Add, or Enter again, adds it. OK with a park still in the box adds it first. -- NY4I, 2026-12-23, Windows.
+- [x] **New Contest (517)**: one park in several states (US-3791): pale yellow with the sign, no frame. Add a park that shares no state with it: red box, white text, framed state. Remove it: pale yellow at once. With another Alert Color, from File > Open Log. -- NY4I, 2026-12-23, Windows.
+- [x] **POTA exchange (515)**: `1880 4345`: the line names the second park; Left and Home go back to the first. Point at each number in the box, and at each park of a two-line Park cell in the log. -- NY4I, 2026-12-23, Windows.
+- [x] **Port lists (521)**: at 150% scaling, the setup wizard's Keyer output port and the radio editor's: is the open list as wide as its longest line? -- NY4I, 2026-12-23, Windows.
+- [x] **Italian main window (522)**: "Tutti:" beside the multiplier bands, clear of the first band. Does it read naturally to an Italian operator? -- NY4I, 2026-12-23, Windows.
 - [ ] **Linux and Mac**: all of the lists above. They are drawn by the LCL, and were only run on Windows.
 
 ## Added 2026-12-22 -- POTA: Ctrl-T REPEATS THE CONTACT AS CORRECTED (issue 510; log-database)
 
-- [ ] **Edit, then Ctrl-T**: log a contact with two parks, correct one in Edit QSO, press Ctrl-T: the corrected parks are filled in. The same for a corrected state.
+- [x] **Edit, then Ctrl-T**: log a contact with two parks, correct one in Edit QSO, press Ctrl-T: the corrected parks are filled in. The same for a corrected state. -- NY4I, 2026-12-23, Windows.
 - [ ] **Delete, then Ctrl-T**: delete the last contact (Alt-Y), press Ctrl-T: the status line says it has been deleted, and the exchange box is unchanged.
 ## Added 2026-12-22 -- A REFUSED EXCHANGE ALWAYS SAYS WHY (issue 509; contest-scoring)
 
@@ -43,11 +48,11 @@ Needs a Mac build; none of it has been compiled there.
 
 ## Added 2026-12-22 -- FIELD DAY: CLASS AND SECTION IN EITHER ORDER (issue 513; contest-scoring)
 
-- [ ] **Winter Field Day**: `WPA O3`, `WPA 3O`, `O3 WPA` and `3O WPA` all log class 3O, section WPA. `WPA 3A` gives the class message, not the section one.
+- [x] **Winter Field Day**: `WPA O3`, `WPA 3O`, `O3 WPA` and `3O WPA` all log class 3O, section WPA. `WPA 3A` gives the class message, not the section one. -- NY4I, 2026-12-23, Windows.
 
 ## Added 2026-12-22 -- SWEEPSTAKES: THE PREFILL TAKES THE SERIAL IN FRONT (issue 518; contest-scoring)
 
-- [ ] **A station already in the log** (`1A WCF 92` on one band, worked again): the exchange holds `A WCF 92` with the cursor right before the A; type `28`, Enter: logged as serial 28, precedence A, check 92, section WCF. In CQ and in S&P.
+- [x] **A station already in the log** (`1A WCF 92` on one band, worked again): the exchange holds `A WCF 92` with the cursor right before the A; type `28`, Enter: logged as serial 28, precedence A, check 92, section WCF. In CQ and in S&P. -- NY4I, 2026-12-23, Windows.
 - [ ] **A call history file with precedences**: the same for a station not yet worked. One with no precedence in the file is offered `WCF 92`, cursor at the start: type `28A` and it reads `28A WCF 92`.
 - [ ] **The Mult needs strip** still names the section alone.
 

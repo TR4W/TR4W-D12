@@ -101,6 +101,11 @@ function ParksWithLocation(const aParks, aState: string): string;
   POTA log's parks or state are edited (issue 512). *)
 function ParkStateConflict(const aParks, aState: string): string;
 
+(* THE PARKS OF aParks THAT THE PARK LIST DOES NOT HOLD, in their order: a
+  mistyped number, or a park newer than the list. None while no list is
+  loaded: nothing can be judged then. *)
+function ParksNotInTheList(const aParks: string): TPOTAParkArray;
+
 implementation
 
 uses
@@ -294,6 +299,26 @@ begin
    else if Length(aStates) > 1 then
       begin
       Result := psqChoose;
+      end;
+end;
+
+function ParksNotInTheList(const aParks: string): TPOTAParkArray;
+var
+   parks: TPOTAParkArray;
+   i: integer;
+begin
+   SetLength(Result, 0);
+   if not POTAParksLoaded then
+      begin
+      Exit;
+      end;
+   parks := SplitPOTAParkList(aParks);
+   for i := 0 to High(parks) do
+      begin
+      if GetPOTAParkName(parks[i]) = '' then
+         begin
+         Append(Result, parks[i]);
+         end;
       end;
 end;
 

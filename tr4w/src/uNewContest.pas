@@ -205,6 +205,7 @@ uses
   uAppStrings,         // SNewContestHostArea* -- issue 217
   uDomFileKeys,        // DOM_EXTENSION -- the county file's name, as set-up builds it
   uPOTAReference,      (* TPOTAParkArray *)
+  uPOTAParkChoice,     (* ParksForDisplay *)
   uPOTAActivation,     (* ParkStateQuestion -- the state of the parks (issue 400) *)
   uPOTAListOffer,      (* OfferParkListDownloadOnce *)
   uNewContestHostArea, // THostAreaPlaces, HostAreaOutsideRefusal -- issue 217
@@ -458,6 +459,24 @@ begin
       else if ParkStateQuestionNow = psqType then
          begin
          Result := ParkStatePrompt;
+         end;
+      end;
+end;
+
+(* A CHOSEN PARK THE LIST DOES NOT HOLD (issue 516, NY4I 2026-12-23: 'IS-2710'
+  went in unseen). A caution and not a refusal: the park may be newer than the
+  list. It stands as long as the park does. *)
+function UnlistedParksNotice: string;
+var
+   unlisted: TPOTAParkArray;
+begin
+   Result := '';
+   if frmNewContest.ParkListShown <> nil then
+      begin
+      unlisted := ParksNotInTheList(frmNewContest.ParkListShown.ParkList);
+      if Length(unlisted) > 0 then
+         begin
+         Result := UnicodeFormat(SParkListNotInList, [ParksForDisplay(unlisted)]);
          end;
       end;
 end;
@@ -1040,6 +1059,10 @@ begin
      end;
 
   notice := ParkStateNotice(conflict);
+  if not conflict then
+     begin
+     notice := Trim(UnlistedParksNotice + ' ' + notice);
+     end;
   if refusal <> '' then
      begin
      res := False;
@@ -1051,7 +1074,8 @@ begin
      end
   else if notice <> '' then
      begin
-     (* The parks chosen ask for it, and OK waits. *)
+     (* The state is still to be given, and OK waits for it; or a park is not
+       in the park list, which keeps nobody waiting. *)
      frmNewContest.SetCaution(notice);
      end
   else
