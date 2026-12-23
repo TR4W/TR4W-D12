@@ -857,6 +857,14 @@ token -> width at 96 dpi. **A token is never an index or a caption** --
   which measures on a canvas and so makes the whole form's handles before it shows.
 - A new custom class in an `.lfm` goes into `build/lintlfm` and `build/lfmload`.
 
+## Log Search: a filter that falls back is searched again (issue 526, 2026-12-23)
+
+`RebuildFilterLists` puts a band or mode the results no longer offer back to All,
+so `RunSearch` compares what it filtered on with what the boxes say now and runs
+again. When the OTHER filters admit nothing at all the lists fall back to every
+band and mode, the choice stands and the list is rightly empty. Showing the form
+reads the log, so a test gives it one first (`StartEmptyLog`).
+
 ## Preferences: where a setting's control goes (issue 235, 2026-11-06)
 
 **UI location is not stored identity.** A setting reaches Preferences in one of

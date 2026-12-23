@@ -59,6 +59,8 @@ type
       procedure Test_AnEmptySearchListsWhatTheLogHolds;
       procedure Test_AnEmptyLogFallsBackAsBefore;
       procedure Test_ATypedSearchStillListsWhatTheOtherFiltersAdmit;
+      procedure Test_AFilterThatFellBackIsSearchedAgain;
+      procedure Test_TheStatusLineIsAsWideAsTheWindow;
    public
       procedure RunAllTests; override;
    end;
@@ -72,6 +74,7 @@ uses
    uLogDatabase,      (* LogDatabaseFileName *)
    utils_text,        (* SetCharBuffer, CharBufferText *)
    uAppStrings,       (* SLogSearchCallHint *)
+   uTestShowOffScreen,
    uLogSearchForm;
 
 function NewForm: TfrmLogSearch;
@@ -584,8 +587,123 @@ begin
    end;
 end;
 
+(* ISSUE 526: THE LIST MATCHES THE BOXES ABOVE IT. A band or a mode the new
+  search does not offer goes back to All, and the contacts All admits are the
+  ones listed. Operator is typed text and never changed by a search, so its
+  list may be empty -- and the box says why. *)
+procedure TLogSearchFilterTests.Test_AFilterThatFellBackIsSearchedAgain;
+var
+   f: TfrmLogSearch;
+
+   procedure Search(const aCall: string);
+   begin
+      f.edtCall.Text := aCall;
+      f.tmrSearch.Enabled := False;
+      f.RunSearch;
+   end;
+
+   procedure CheckMatches(const aCount: integer; const aWhere: string);
+   begin
+      CheckEquals(1, Pos(IntToStr(aCount) + ' ', f.lblStatus.Caption),
+                  aWhere + ': ' + f.lblStatus.Caption);
+   end;
+
+begin
+   BeginTest('Search Log: a band or mode that fell back to All is searched again');
+   StartEmptyLog('fallback');
+   try
+      AppendQSO(1, 'K6RAA', Band20, CW,    'NY4I');
+      AppendQSO(2, 'K6RBB', Band40, CW,    'NY4I');
+      AppendQSO(3, 'K1CCC', Band80, CW,    'NY4I');
+      AppendQSO(4, 'W9DDD', Band80, Phone, 'K4XYZ');
+      f := NewForm;
+      try
+         Search('K6R');
+         f.cboBand.ItemIndex := f.cboBand.Items.IndexOf(BandText(Band20));
+         Search('K6R');
+         CheckMatches(1, 'K6R on 20');
+
+         (* The issue's own case. *)
+         Search('K1');
+         CheckEquals(Ord(AllBands), Ord(f.SelectedBand), 'K1 is not on 20: the band is All');
+         CheckMatches(1, 'and the K1 on 80 is listed');
+         CheckEquals(BandText(Band80), RowsText(f.cboBand.Items, 1), 'its band is offered');
+         CheckEquals(ModeText(CW), RowsText(f.cboMode.Items, 1), 'and its mode');
+
+         (* The same for the mode. *)
+         f.cboMode.ItemIndex := f.cboMode.Items.IndexOf(ModeText(CW));
+         Search('W9');
+         CheckEquals(Ord(Both), Ord(f.SelectedMode), 'W9 is not in CW: the mode is All');
+         CheckMatches(1, 'and the W9 in phone is listed');
+
+         (* Both chosen, and the call is on neither. The other filters admit
+           nothing, so neither list falls back: the boxes keep what was chosen
+           and the empty list is their answer. *)
+         Search('K6R');
+         f.cboBand.ItemIndex := f.cboBand.Items.IndexOf(BandText(Band40));
+         f.cboMode.ItemIndex := f.cboMode.Items.IndexOf(ModeText(CW));
+         Search('W9');
+         CheckTrue((f.SelectedBand = Band40) and (f.SelectedMode = CW),
+                   'the boxes still say 40 and CW');
+         CheckMatches(0, 'and no W9 is on 40 in CW');
+         f.cboBand.ItemIndex := 0;
+         f.cboMode.ItemIndex := 0;
+
+         (* The operator typed stays, and is what the empty list follows. *)
+         f.cboOperator.Text := 'NY4I';
+         Search('W9');
+         CheckEquals('NY4I', f.cboOperator.Text, 'the operator is never changed');
+         CheckMatches(0, 'NY4I did not work the W9');
+      finally
+         f.Free;
+      end;
+   finally
+      StopLog;
+   end;
+end;
+
+(* ISSUE 526, SECOND PART: the whole count can be read, whatever the size. *)
+procedure TLogSearchFilterTests.Test_TheStatusLineIsAsWideAsTheWindow;
+var
+   f: TfrmLogSearch;
+
+   procedure CheckWidth(const aWhere: string);
+   begin
+      Application.ProcessMessages;
+      CheckEquals(f.ClientWidth - (2 * f.lblStatus.Left), f.lblStatus.Width,
+                  aWhere + ': the line has the window''s width');
+      CheckTrue(f.lblStatus.Top + f.lblStatus.Height <= f.ClientHeight,
+                aWhere + ': and lies inside it');
+   end;
+
+begin
+   BeginTest('Search Log: the line under the list is as wide as the window');
+   (* A log of its own: showing the window reads it. *)
+   StartEmptyLog('width');
+   f := NewForm;
+   try
+      f.OnClose := nil;   (* it would save this test's bounds *)
+      ShowOffScreen(f);
+      f.lblStatus.Caption := '3 match(es) in 1 ms';
+      CheckWidth('as opened');
+      f.ClientWidth := f.ClientWidth + 200;
+      f.ClientHeight := f.ClientHeight + 60;
+      CheckWidth('larger');
+      f.ClientWidth := f.ClientWidth - 200;
+      f.lblStatus.Caption := '';
+      CheckWidth('smaller, no text');
+      f.lblStatus.Caption := '3 match(es) in 1 ms';
+      CheckWidth('and with text again');
+   finally
+      f.Free;
+      StopLog;
+   end;
+end;
+
 procedure TLogSearchFilterTests.RunAllTests;
 begin
+   Test_AFilterThatFellBackIsSearchedAgain;
+   Test_TheStatusLineIsAsWideAsTheWindow;
    Test_EveryBandRowNamesTheBandItShows;
    Test_EveryModeRowNamesTheModeItShows;
    Test_TheFirstRowIsDoNotFilter;

@@ -85,7 +85,7 @@ object frmLogSearch: TfrmLogSearch
     Left = 10
     Height = 15
     Top = 356
-    Width = 4
+    Width = 800
     Anchors = [akLeft, akRight, akBottom]
     Caption = ''
     ParentColor = False

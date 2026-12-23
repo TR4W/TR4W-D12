@@ -1057,6 +1057,15 @@ begin
       RebuildFilterLists(facets.Bands, facets.Modes, facets.Operators);
       ApplyMinimumWidth;
 
+      (* A FILTER NO LONGER OFFERED WENT BACK TO All, and this search was made
+        with it. The list must show what the boxes say, so it is made again. A
+        filter is only ever widened here, so that is twice more at the most. *)
+      if (SelectedBand <> band) or (SelectedMode <> mode) then
+         begin
+         RunSearch;
+         Exit;
+         end;
+
       if logger <> nil then
          begin
          logger.Info('[LogSearch] call="%s" op="%s" band=%d mode=%d -> %d match(es) ' +
