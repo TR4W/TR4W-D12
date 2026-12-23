@@ -4,9 +4,9 @@ This ledger tracks the nine groups NY4I asked to take to a conclusion, using Pyt
 
 | Group | Status | Required automated observations |
 | --- | --- | --- |
-| Preferences hints and semantic focus | Hints PASS; focus FAIL on two pages (Appearance, Colors: Tab order) | Seven settings' tooltips, one grayed out until Two radio mode is ticked, and a button that must show none; every page's forward/reverse Tab walk and reading order |
+| Preferences hints and semantic focus | PASS | Seven settings' tooltips, one grayed out until Two radio mode is ticked, and a button that must show none; every page's forward/reverse Tab walk and reading order |
 | Online scoring | PASS | Fields, certificate state, Save/Cancel, restart and three isolated HTTP Test requests without credentials |
-| Offline external loggers | FAIL only on the empty-grid picture: the grid has a Resync column now, the new picture waits for approval | Five provider field sets, Club Log masking/reveal, inactive ordering/restart and reviewed empty-grid baseline |
+| Offline external loggers | FAIL only on the empty-grid picture: it has a Resync column now, and the new picture waits for approval | Five provider field sets, Club Log masking/reveal, inactive ordering/restart and reviewed empty-grid baseline |
 | Radio definition editor | PASS | Polling-rate bounds, tooltip/Tab, HamLib toggle, blank default and restart; no active profile |
 | Multi-band/mode log search | FAIL only on 14 reference pictures nobody has approved yet | Filter choices, fallback to All, a new band while open, a dragged column after restart |
 | Log switching | PASS | Valid new-log/back round trip; an invalid database is refused without a restart (issue 306) |

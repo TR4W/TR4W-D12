@@ -855,7 +855,7 @@ def offer_no(root, run_name, output, journal, facts, failures, incomplete, owned
    journal.perform("wizard closes", lambda: wizard.wait_not("visible", timeout=15))
    # A first run left unfinished says so, and where to finish it (issue 440).
    facts["not_finished_notice"] = acknowledge_notice(app, ("The setup was not finished, so nothing was saved",
-      "Tools > Setup Wizard", "Settings > CAT and CW Keying"), journal, output / "not-finished-notice.png")
+      "Tools > Setup Wizard. A radio", "Settings > CAT and CW Keying."), journal, output / "not-finished-notice.png")
    cancel_new_contest(app, wait_new_contest(app, journal), output, journal, facts, failures, "after-wizard-cancel")
    check_no_callsign_stored(root, run_name, facts, failures, "stored_after_wizard_cancel")
    common_log_checks(root, run_name, facts, failures, 2)
@@ -1988,6 +1988,68 @@ def tools_menu(root, run_name, output, journal, facts, failures, incomplete, own
    if settings is not None and settings.get("radios") != facts["radios_before"]:
       failures.append("Cancel from the Tools wizard changed radios[]: " + repr(facts["radios_before"]) + " -> "
          + repr(settings.get("radios")))
+   zones_as_opened(root, run_name, output, journal, facts, failures, owned, databases[0].name)
+
+
+def zones_as_opened(root, run_name, output, journal, facts, failures, owned, log_name):
+   """A station with a callsign and NO ZONE OF ITS OWN, and a log open whose
+   contest counts ITU zones (CW Open): the wizard (issue 525) and Preferences >
+   Station (issue 530) show the CQ zone and the ITU zone of the callsign as
+   opened, before anything is typed. Looking stores nothing."""
+   path = run_dir(root, run_name) / "tr4w.json"
+   settings = json.loads(path.read_text(encoding="utf-8-sig"))
+   my = settings["settings"]["My"]
+   my["Call"] = CALL
+   for name in ("Zone", "ItuZone"):
+      my.pop(name, None)
+   path.write_text(json.dumps(settings, indent=3), encoding="utf-8")
+   app = journal.perform("start with a stored callsign and no zone", lambda: launch(root, run_name, log_name))
+   owned.append(app)
+   (run_dir(root, run_name) / "bench-workflow.json").write_text(json.dumps({"pid": app.process}), encoding="utf-8")
+   main = app.window(title_re=r"TR4W v.*CWOPEN.*")
+   main.wait("visible enabled", timeout=45)
+   time.sleep(1)
+
+   def judge(window, where):
+      shown = {caption: field_by_caption(window, caption).window_text()
+         for caption in ("Callsign:", "CQ zone:", "ITU zone:")}
+      facts["zones_as_opened_" + where] = shown
+      if shown != {"Callsign:": CALL, "CQ zone:": "5", "ITU zone:": "8"}:
+         failures.append(where + " as opened shows " + repr(shown) + "; " + CALL + " is in CQ 5 and ITU 8")
+
+   def leave(window, where, title):
+      # Handle-bound: a question has the window's title. None is due.
+      window = app.window(handle=window.handle)
+      journal.perform("Cancel " + where, button(window, "Cancel").click_input)
+      time.sleep(0.8)
+      if app.window(class_name="#32770", visible_only=True).exists(timeout=0):
+         _, asked = dialog_facts(app, title, class_name="#32770")
+         facts["zones_question_" + where] = asked
+         raise AssertionError(where + ": Cancel asked although nothing was changed")
+      window.wait_not("visible", timeout=10)
+
+   select_menu(main, ["Tools", "Setup Wizard"], journal)
+   wizard = wait_wizard(app, journal)
+   time.sleep(0.5)
+   journal.perform("capture the wizard as opened", lambda: capture(wizard, output / "zones-wizard-as-opened.png"))
+   judge(wizard, "wizard")
+   leave(wizard, "wizard", WIZARD)
+
+   main.type_keys("^j")
+   prefs = app.window(title="TR4W Preferences", class_name="Window", visible_only=True)
+   prefs.wait("visible enabled", timeout=10)
+   # It opens on another page; Station is tag 1.
+   from preferences_audit import select_page
+   select_page(prefs, run_dir(root, run_name) / "tr4w.log", 1)
+   time.sleep(0.5)
+   journal.perform("capture Station as opened", lambda: capture(prefs, output / "zones-station-as-opened.png"))
+   judge(prefs, "station")
+   leave(prefs, "station", "TR4W Preferences")
+   close_normally(app, main, journal)
+   after = ((read_settings(root, run_name) or {}).get("settings") or {}).get("My") or {}
+   facts["zones_stored_after"] = {name: after.get(name) for name in ("Zone", "ItuZone")}
+   if after.get("Zone") or after.get("ItuZone"):
+      failures.append("Looking stored a zone nobody typed: " + repr(facts["zones_stored_after"]))
 
 
 def station_empty_folder(root, run_name, output, journal, facts, failures, incomplete, owned):

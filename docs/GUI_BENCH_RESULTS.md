@@ -362,3 +362,28 @@ Found in the program:
 - Preferences > External logger with no logger: the empty row draws a blank Resync button. The column is a button
   column on every row (`uExternalLoggerGrid.pas`).
 - The CQ zone as opened, in Preferences > Station and in the Setup Wizard, is 8 for W1AW with a CW Open log: issue 530.
+
+### The affected cases on the next build, 2026-12-23
+
+Exe SHA-256 `53247fe0208bb7a507ac3c59f65f4622160127d667783b9bce93d746104cd695`, built from main `ec7ac8195`.
+Suites `20261223T133131-8c3a80` and `20261223T135226-fb5fde`.
+
+| Cases | Result |
+| --- | --- |
+| focus | PASS: Appearance and Colors are in reading order now, and so is every other page |
+| hints, online, radio, station-check, edit-qso, edit-qso-475, locked, release-ui | PASS |
+| wizard-no, -station, -empty, -hardware, -done-serial, -done-network, -extras, -switch, -preserve, -partial | PASS |
+| wizard-tools | PASS in the second suite; the first stopped on a new step of the driver, which looked for the Station boxes while another page was shown |
+| loggers, search | FAIL only on reference pictures nobody has approved. The 14 search pictures are the same, pixel for pixel, as on exe 7e5b9346 |
+
+New checks:
+
+- `wizard-tools` starts a second time with a callsign stored, no zone of the station's own and the CW Open log open.
+  The Setup Wizard (issue 525) and Preferences > Station (issue 530) must show CQ zone 5 and ITU zone 8 for NY4I before
+  anything is typed; Cancel must not ask; no zone may be stored.
+- `wizard-no`: the notice names the menu item with one dot after it.
+
+Of the four findings above, three are gone: both Tab orders and the blank Resync button. The fourth is gone for a station
+with a callsign. LEFT: with no callsign stored, the Setup Wizard still opens with the contest's ITU zone, 8, as the CQ
+zone; Preferences > Station leaves both boxes empty then. `TfrmSetupWizard.LoadStation` shows the live MY ZONE, and with
+no callsign nothing takes its place.

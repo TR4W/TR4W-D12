@@ -110,9 +110,8 @@ match only FILLS THE BOX; Add, or Enter with the list closed, adds it. All five 
 
 ## 2026-12-23, exe 7e5b9346 (issue 458): the whole default run in one suite
 
-Table, evidence names and defects: `docs/GUI_BENCH_RESULTS.md`, the section of that date. Not green: `focus`
-(Tab order on Appearance and Colors, the program's), `loggers` and `search` (reference pictures nobody has
-approved). What it taught:
+Table, evidence names and defects: `docs/GUI_BENCH_RESULTS.md`, the sections of that date. Not green on the
+next build (exe 53247fe0): `loggers` and `search`, on reference pictures nobody has approved. What it taught:
 
 - **After a change to a control the drivers know by shape, run one case that uses it.** Naming the
   drop-downs (fcddbec6d) put a window of no size beside the edit; `frame_of` accepted one child only, and
