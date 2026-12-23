@@ -123,7 +123,8 @@ type
                               // Its friendly name is still available, which is what
                               // lets the UI say WHICH radio used to be on that port
                               // instead of an anonymous "not connected".
-      function Describe: string;   // 'COM14 - Silicon Labs CP210x...'
+      (* 'COM14 - Silicon Labs CP210x...': the port first, always. *)
+      function Describe: string;
    end;
 
    TComPortInfoArray = TArray<TComPortInfo>;
@@ -351,11 +352,11 @@ function TComPortInfo.Describe: string;
 var
    detail: string;
 begin
-   (* Windows folds the port into its friendly name already -- 'Silicon Labs
-     CP210x USB to UART Bridge (COM14)' -- and repeating it would read badly.
-     A Linux description names the ADAPTER only ('FTDI FT232R USB UART'), so
-     there the device node has to be prefixed or the entry does not say which
-     port it is.  Testing the text rather than the platform keeps one rule.
+   (* THE PORT FIRST (issue 521): it is the part the operator needs, and at the
+     end of a long name it was the part a narrow list cut off. Windows puts it
+     there -- 'Silicon Labs CP210x USB to UART Bridge (COM14)' -- so it is
+     taken off the end and put in front, where a Linux description, which
+     names the ADAPTER only ('FTDI FT232R USB UART'), has always had it.
 
      macOS has no description at all: Refresh takes it from the node name, so
      '/dev/cu.usbserial-51100' was followed by ' - usbserial-51100' and the
@@ -366,15 +367,13 @@ begin
       begin
       detail := DeviceDesc;
       end;
+   detail := Trim(UnicodeStringReplace(detail, '(' + PortName + ')', '', [rfIgnoreCase]));
 
    if (detail = '') or (Pos(UpperCase(detail), UpperCase(PortName)) > 0) then
       begin
       Result := PortName;
       end
-   else if Pos(UpperCase(PortName), UpperCase(detail)) > 0 then
-      begin
-      Result := detail;
-      end
+
    else
       begin
       Result := PortName + ' - ' + detail;

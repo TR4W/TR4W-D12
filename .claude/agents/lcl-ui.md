@@ -1368,7 +1368,11 @@ any other way out. A scrolling form must not take scroll events while its handle
 
 Cocoa ignores `ItemWidth` for a `csDropDownList` combo, so the closed box itself must be wide enough for
 `/dev/cu.usbserial-...`. Elsewhere `uLCLFormHelpers.FitDropDownToItems` widens the list to its longest row; call it
-after filling a port list. `ComPortEnumerator.Describe` leaves out a description the name already contains.
+after filling a port list. **It measures again each time the list opens** (issue
+521, 2026-12-22, through `OnDropDown`): a list filled in a form's constructor was
+measured before the form was scaled or hosted elsewhere. The LCL sends the width to
+the list at `CBN_DROPDOWN`, so a missing handle at fill time costs nothing on
+Windows (measured). `ComPortEnumerator.Describe` leaves out a description the name already contains.
 
 ## Coordinate with
 

@@ -51,6 +51,7 @@ type
 
       // No filler can double a list on a refill (issue 237's shape).
       procedure Test_TheSharedFillersNeverDouble;
+      procedure Test_TheOpenListFitsTheFontItIsDrawnIn;
 
       procedure Test_ListBoxAddAndSelectedTag;
       procedure Test_ListBoxRawClearThenRefill;
@@ -66,6 +67,7 @@ type
 implementation
 
 uses
+   uTestShowOffScreen,
    uLCLFormHelpers;
 
 // A combo with no owner and no parent.  Freed by every test that makes one.
@@ -454,6 +456,31 @@ begin
    end;
 end;
 
+(* A PORT LIST IS FILLED IN ITS EDITOR'S CONSTRUCTOR, before the form is scaled
+  or hosted in another window (issue 521). *)
+procedure TComboTagTests.Test_TheOpenListFitsTheFontItIsDrawnIn;
+var
+   form: TForm;
+   c: TComboBox;
+begin
+   BeginTest('the open list is measured again when it opens');
+   Application.Initialize;
+   form := TForm.CreateNew(nil);
+   try
+      c := TComboBox.Create(form);
+      c.Parent := form;
+      AddComboItem(c, 'COM5 - a serial port with a long name', 'COM5');
+      FitDropDownToItems(c);
+      form.Font.Height := -32;
+      ShowOffScreen(form);
+      c.DroppedDown := True;
+      CheckTrue(c.ItemWidth > WidestText(c.Font, c.Items), 'as wide as the text is now');
+      c.DroppedDown := False;
+   finally
+      form.Free;
+   end;
+end;
+
 // ---------------------------------------------------------------------------
 // TListBox carries the same trio, so it gets the same two questions.
 // ---------------------------------------------------------------------------
@@ -599,6 +626,7 @@ begin
    Test_AnInsertOrDeleteShiftsNoTag;
 
    Test_TheSharedFillersNeverDouble;
+   Test_TheOpenListFitsTheFontItIsDrawnIn;
 
    Test_ListBoxAddAndSelectedTag;
    Test_ListBoxRawClearThenRefill;

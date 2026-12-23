@@ -69,7 +69,7 @@ begin
    BeginTest('an entry names its port exactly once');
 
    info := MakePort('COM14', 'Silicon Labs CP210x USB to UART Bridge (COM14)', '');
-   CheckEquals('Silicon Labs CP210x USB to UART Bridge (COM14)', info.Describe,
+   CheckEquals('COM14 - Silicon Labs CP210x USB to UART Bridge', info.Describe,
                'the Windows friendly name already contains the port');
 
    info := MakePort('/dev/ttyUSB0', 'FTDI FT232R USB UART', '');

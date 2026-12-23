@@ -567,7 +567,10 @@ function ComNameToPortValue(const aComName: string): string;
 procedure FillSerialPortCombo(const aCombo: TComboBox;
                               const aEnumerator: TComPortEnumerator);
 (* THE OPEN LIST AS WIDE AS ITS WIDEST ITEM, whatever the closed box is. Call it
-  after the items change. ItemWidth is the LCL's least drop-down width; win32
+  after the items change. It is measured again each time the list opens (issue
+  521): a list filled in a constructor was measured before the form was scaled
+  or put in another window, in a font that need not be the one it is drawn in.
+  A combo with an OnDropDown of its own is measured here only. ItemWidth is the LCL's least drop-down width; win32
   and gtk2 honor it. Cocoa does not for this kind of combo, so there the box
   itself has to be wide enough. *)
 procedure FitDropDownToItems(const aCombo: TComboBox);
@@ -1876,10 +1879,33 @@ end;
   dropping them silently turns "TR4W cannot address my port yet" into "TR4W
   cannot see my adapter", and only one of those is true.  It is also the rule
   ComPortEnumerator's own header lays down (note 1). *)
+type
+   (* OnDropDown is an event and needs an object; this one holds nothing. *)
+   TDropDownFitter = class
+      procedure Refit(Sender: TObject);
+   end;
+
+var
+   GDropDownFitter: TDropDownFitter = nil;
+
+procedure TDropDownFitter.Refit(Sender: TObject);
+begin
+   (* The LCL sends the width to the list right after this event. *)
+   FitDropDownToItems(TComboBox(Sender));
+end;
+
 procedure FitDropDownToItems(const aCombo: TComboBox);
 begin
    aCombo.ItemWidth := WidestText(aCombo.Font, aCombo.Items) +
                        aCombo.Scale96ToFont(DROPDOWN_CHROME_96);
+   if not Assigned(aCombo.OnDropDown) then
+      begin
+      if GDropDownFitter = nil then
+         begin
+         GDropDownFitter := TDropDownFitter.Create;
+         end;
+      aCombo.OnDropDown := GDropDownFitter.Refit;
+      end;
 end;
 
 procedure FillSerialPortCombo(const aCombo: TComboBox;
@@ -3030,5 +3056,6 @@ finalization
      torn down. *)
    FreeAndNil(GPendingColumnWidths);
    FreeAndNil(gNavNodeFactory);
+   FreeAndNil(GDropDownFitter);
 
 end.
