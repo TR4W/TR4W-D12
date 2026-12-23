@@ -2656,6 +2656,17 @@ resourcestring
       not know: the word is skipped and nothing of it is sent. %0:s is the
       word, without its braces. *)
    SMessageUnknownWordSkipped = 'The message names {%0:s}, which TR4W does not know. It was skipped and not sent.';
+   (* {INACTIVE} or {INACTIVE_SWAP} after some text (issue 545): in a box when
+      the message is saved, which is refused, and on the status line when such
+      a message is sent, where the word is skipped. %0:s is the word, without
+      its braces. *)
+   SMessageRadioWordNotFirst =
+      '{%0:s} chooses the radio for the whole message, so it must be at the start, before any text.';
+   (* On the status line when a message for the inactive radio is not sent
+      because two radio mode is off. The end is the way to the setting, as in
+      the Alt-R notice (TC_ALTRCOMMANDDISABLED). *)
+   SMessageNeedsTwoRadioMode =
+      'Message not sent: the inactive radio needs two radio mode: Preferences > Operating > Two Radio Mode';
    (* $ (a greeting and the name) and % (the name) in a CW message send the
       other station's name only when Say Hi is on (Preferences). Shown in a
       box when a message holding one is SAVED while Say Hi is off; the message

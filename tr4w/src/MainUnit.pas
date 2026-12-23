@@ -4466,6 +4466,13 @@ procedure RunAutoCQ;
 begin
   if tAutoCQMode = False then
      begin
+     (* Not started on a message that would be refused (issue 545): the send
+       says why. *)
+     if MessageNeedsTwoRadioMode(FunctionKeyMemoryText(AutoCQMemory, ActiveMode, CQOpMode)) then
+        begin
+        SendFunctionKeyMessage(AutoCQMemory, CQOpMode);
+        Exit;
+        end;
      SetUpToSendOnActiveRadio;
      SetOpMode(CQOpMode);
      tAutoCQMode := True;

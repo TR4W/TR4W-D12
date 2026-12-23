@@ -638,6 +638,27 @@ before.
   `$`); only an unknown name, or a body holding a brace or another control
   character, stays old.
 - The Alt-P editor refuses an unknown word; the picker inserts `{NAME}`.
+- **`{INACTIVE}` = the leading Ctrl-A, `{INACTIVE_SWAP}` = the leading Ctrl-B**
+  (issue 545, 2026-12-23). A kind of their own (`mwRadio`), not a command and not
+  a token. `FoundCommand` puts the BYTE back; `logsubs1.SendCrypticMessage`'s
+  loop stays the only code that acts on it. They count only at the start, which
+  is what is left once commands are taken out (`TMessagePart.Leading`); after
+  text the editor refuses, and a send skips the word and says so. A raw Ctrl-A
+  or Ctrl-B after text is still handed to the keyer as a character: the
+  WinKeyer drops it, CW by CAT puts it in the text sent to the radio.
+- **On load a leading Ctrl-A/Ctrl-B becomes the word** (`UpgradeOldMessageCodes`,
+  the one call for `LogCW` and `uMessageImport`) unless the message would pass
+  160 bytes, what a `Str160` send keeps; then the byte stays and the log says so.
+- **Two radio mode OFF refuses a message for the inactive radio** (NY4I,
+  2026-12-23; 4.x sent it on the active one). `MessageNeedsTwoRadioMode` is
+  asked in `SendFunctionKeyMessage` before the flush and the swap flags, and in
+  `SendCrypticMessage` before `FoundCommand`, so no command runs.
+  `AutoCQTick` and `RunAutoCQ` ask it too: a refused message arms no next tick,
+  and the window would say it repeats for ever. NOT covered: a caller that
+  flushes, or sets `ExchangeHasBeenSent`, before or after its own
+  `SendCrypticMessage` (S&P F2, Enter) with a refused text in the exchange.
+- **THE CPU KEYER DOES NOT FOLLOW `{INACTIVE}`**: it keys `ActiveRadioPtr`'s
+  line, swapped or not. CW by CAT and the WinKeyer do follow it.
 - `\` keys the PLAIN `Settings.My.Call`, always. `{ROVERCALL}` keys
   `uRoverState.RovingCall` (NY4I/KOH while roving), and so do the S&P space
   bar, `DEPlusMyCall`, `Send_DE` and `logsubs2.ProcessExchangeFunctionKey`.

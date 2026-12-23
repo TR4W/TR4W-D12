@@ -12315,6 +12315,16 @@ msgstr "TR4W não sabe a palavra {%0:sUse um comando da lista de comandos e pres
 msgid "The message names {%0:s}, which TR4W does not know. It was skipped and not sent."
 msgstr "Os nomes das mensagens%0:sQue TR4W não sabe. Foi ignorada e não enviada."
 
+#: uappstrings.smessageradiowordnotfirst
+#, fuzzy
+msgid "{%0:s} chooses the radio for the whole message, so it must be at the start, before any text."
+msgstr ""
+
+#: uappstrings.smessageneedstworadiomode
+#, fuzzy
+msgid "Message not sent: the inactive radio needs two radio mode: Preferences > Operating > Two Radio Mode"
+msgstr ""
+
 #: uappstrings.snewcontesthostareaentrynotasection
 #, fuzzy
 msgid "%s is not an ARRL or RAC section or DX. Enter your section, e.g. WCF or ONE, or DX."

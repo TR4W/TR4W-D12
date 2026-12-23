@@ -394,7 +394,7 @@ uses
      to the log as it is made (R2, 2026-10-23). *)
   uLogStore,
   uTXInhibitView,   (* NoteTransmitStarting -- issue #97, trigger 1 *)
-  uMessageText,     (* UpgradeMessageBookends -- <03>X<04> becomes {X} on load *)
+  uMessageText,     (* UpgradeOldMessageCodes -- <03>X<04> becomes {X} on load *)
   MainUnit; {KK1L: 6.72 Allows use of SniffOutControlCharacters}
 
 type
@@ -2229,22 +2229,31 @@ end;
   byte by then. Byte for byte ({ for Ctrl-C, } for Ctrl-D, $ for a leading
   Ctrl-A), so the length does not change. A pair whose body names no
   command (a typo) or holds a brace or another control character stays as
-  it was and still runs as before; the log says so. *)
-procedure UpgradeMemoryBookends(const aBank: string; Mode: ModeType; Key: AnsiChar;
+  it was and still runs as before; the log says so.
+
+  A LEADING <01> OR <02> BECOMES {INACTIVE} OR {INACTIVE_SWAP} (issue 545), and
+  that IS longer: where the message would pass the 160 bytes a message is
+  sent as, the byte stays, works as before, and the log says so. *)
+procedure UpgradeMemoryOldCodes(const aBank: string; Mode: ModeType; Key: AnsiChar;
                                 var MemoryString: AnsiString);
 var
-  upgraded: AnsiString;
   converted, leftAlone: integer;
+  radioCode: TRadioCodeUpgrade;
 begin
-  if Pos(MESSAGE_OLD_COMMAND_START, MemoryString) = 0 then
+  MemoryString := UpgradeOldMessageCodes(MemoryString, converted, leftAlone, radioCode);
+  if radioCode = rcuConverted then
      begin
-     Exit;
+     logger.Info('[Messages] %s memory %d/%d: the leading <01> or <02> is now {INACTIVE} or {INACTIVE_SWAP}',
+                 [aBank, Ord(Mode), Ord(Key)]);
      end;
-
-  upgraded := UpgradeMessageBookends(MemoryString, converted, leftAlone);
+  if radioCode = rcuNoRoom then
+     begin
+     logger.Warn('[Messages] %s memory %d/%d: the leading <01> or <02> is kept as it was -- ' +
+                 'with {INACTIVE} or {INACTIVE_SWAP} the message would pass the %d bytes that are sent',
+                 [aBank, Ord(Mode), Ord(Key), MESSAGE_SENT_MAX_BYTES]);
+     end;
   if converted > 0 then
      begin
-     MemoryString := upgraded;
      logger.Info('[Messages] %s memory %d/%d: %d <03>..<04> command(s) now written in braces',
                  [aBank, Ord(Mode), Ord(Key), converted]);
      end;
@@ -2270,7 +2279,7 @@ begin
     it were being read from LOGCFG.DAT *)
   text := MemoryString;
   SniffOutControlCharacters(text); (* KK1L: 6.72 *)
-  UpgradeMemoryBookends('CQ', Mode, Key, text);
+  UpgradeMemoryOldCodes('CQ', Mode, Key, text);
   CQMemory[Mode, Key] := text;
 end;
 
@@ -2452,7 +2461,7 @@ begin
     it were being read from LOGCFG.DAT *)
   text := MemoryString;
   SniffOutControlCharacters(text); (* KK1L: 6.72 *)
-  UpgradeMemoryBookends('EX', Mode, Key, text);
+  UpgradeMemoryOldCodes('EX', Mode, Key, text);
   EXMemory[Mode, Key] := text;
 end;
 

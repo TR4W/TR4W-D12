@@ -733,6 +733,8 @@ begin
       rx.Clear;
       rx.ceContest := PartyHandle('OK-QSO-PARTY');
       CheckEquals('599 DL', BuildSentExchangeText(rx), 'BuildSentExchangeText');
+      Settings.Messages.CqExchangeCw := '{INACTIVE} 5NN {MY_DXCC_PREFIX}';
+      CheckEquals('599 DL', BuildSentExchangeText(rx), 'nor the word that chooses the radio (issue 545)');
    finally
       InstallDigitalEngine(previous);
       capture.Free;

@@ -21,6 +21,7 @@ interface
 uses
    SysUtils, Contnrs,
    uTR4WTestFramework, VC, uMessageText, uProcessCommand,
+   uMessagesList,      // GetInsertableCommand -- what the list hands the picker
    uEditMessageForm,   // MessageEditNameNeedsSayHiText -- the save warning
    uAppStrings;        // SMessageEditNameNeedsSayHi
 
@@ -39,6 +40,10 @@ type
       procedure Test_NameToSendPrefersTheExchangeWindow;
       procedure Test_MessageUsesNameToken;
       procedure Test_SaveWarnsOnlyWithSayHiOff;
+      procedure Test_545_TheRadioWords;
+      procedure Test_545_TheLeadingCodesBecomeWords;
+      procedure Test_545_TheListOffersTheWords;
+      procedure Test_545_FoundCommandPutsTheByteBack;
    public
       procedure RunAllTests; override;
    end;
@@ -73,6 +78,18 @@ begin
             mpCommand:
                begin
                Result := Result + 'C[' + line + ']';
+               end;
+            mpRadioWord:
+               begin
+               line := StringReplace(line, #2, '^B', []);
+               if p.Leading then
+                  begin
+                  Result := Result + 'R[' + line + ']';
+                  end
+               else
+                  begin
+                  Result := Result + 'misplaced[' + string(p.Name) + ']';
+                  end;
                end;
             mpUnknownWord:
                begin
@@ -286,8 +303,144 @@ begin
    CheckEquals('', MessageEditNameNeedsSayHiText('5NN #', False), 'no name token: nothing');
 end;
 
+(* {INACTIVE} AND {INACTIVE_SWAP} (issue 545): what they are, and where they
+  count. "The start" is what is left when the commands are taken out. *)
+procedure TMessageTextTests.Test_545_TheRadioWords;
+begin
+   BeginTest('Test_545_TheRadioWords');
+   CheckEquals('R[^A]T[CQ \]', PartsOf('{INACTIVE}CQ \'), 'the Ctrl-A it stands for');
+   CheckEquals('R[^B]T[CQ \]', PartsOf('{inactive_swap}CQ \'), 'the Ctrl-B, in any case');
+   CheckEquals('C[SAPMODE]R[^A]T[\]', PartsOf('{SAPMODE}{INACTIVE}\'), 'behind a command');
+   CheckEquals('R[^A]C[SAPMODE]T[\]', PartsOf('{INACTIVE}{SAPMODE}\'), 'in front of one');
+   CheckEquals('O[SAPMODE]R[^A]T[\]', PartsOf(#3'SAPMODE'#4'{INACTIVE}\'), 'behind an old one');
+   CheckEquals('R[^A]R[^B]T[CQ]', PartsOf('{INACTIVE}{INACTIVE_SWAP}CQ'), 'both, as both bytes');
+   CheckEquals('T['#1']R[^A]T[CQ]', PartsOf(#1'{INACTIVE}CQ'), 'behind the byte itself');
+   CheckEquals('T[TU ]misplaced[INACTIVE]T[CQ]', PartsOf('TU {INACTIVE}CQ'), 'after text');
+   CheckEquals('T[ ]misplaced[INACTIVE]T[CQ]', PartsOf(' {INACTIVE}CQ'),
+               'a space is text: the byte does nothing after one either');
+   CheckEquals('K[ROVERCALL]misplaced[INACTIVE_SWAP]', PartsOf('{ROVERCALL}{INACTIVE_SWAP}'),
+               'after a token');
+   CheckEquals('U[$INACTIVE]U[INACTIVE=1]', PartsOf('{$INACTIVE}{INACTIVE=1}'),
+               'no mark and no argument');
+   CheckEquals('C[^ASPEED+]', PartsOf('{$SPEED+}'), 'a command on the inactive radio is another thing');
+
+   CheckEquals('', string(FirstUnknownMessageWord('{INACTIVE}CQ \')), 'a known word');
+   CheckEquals('', string(FirstMisplacedRadioWord('{SAPMODE}{INACTIVE}\')), 'in its place');
+   CheckEquals('inactive', string(FirstMisplacedRadioWord('TU {inactive}CQ')), 'named as written');
+   CheckEquals('', MessageEditRadioWordText('{INACTIVE}CQ \'), 'saved');
+   CheckEquals('{INACTIVE} chooses the radio for the whole message, so it must be at the start, before any text.',
+               MessageEditRadioWordText('TU {INACTIVE}CQ'), 'refused, and why');
+
+   CheckTrue(MessageIsForInactiveRadio('{INACTIVE}CQ'), 'the word');
+   CheckTrue(MessageIsForInactiveRadio(#1'CQ'), 'the byte');
+   CheckTrue(MessageIsForInactiveRadio(#2'CQ'), 'the other byte');
+   CheckTrue(MessageIsForInactiveRadio('{SAPMODE}{INACTIVE_SWAP}\'), 'behind a command');
+   CheckTrue(MessageIsForInactiveRadio(#3'SAPMODE'#4#1'\'), 'the byte behind one');
+   CheckTrue(MessageIsForInactiveRadio(#5#1'CQ'), 'behind a Ctrl-E, which is stripped');
+   CheckFalse(MessageIsForInactiveRadio('TU {INACTIVE}CQ'), 'not one after text');
+   CheckFalse(MessageIsForInactiveRadio('TU '#1'CQ'), 'nor its byte');
+   CheckFalse(MessageIsForInactiveRadio('{$SPEED+}CQ'), 'nor a command on the inactive radio');
+   CheckFalse(MessageIsForInactiveRadio(#5'CQ'), 'nor Ctrl-E');
+   CheckFalse(MessageIsForInactiveRadio(''), 'nor nothing');
+
+   (* The CW going out is left alone, or not, as for the byte form. *)
+   CheckFalse(MessageChainsOrCommands(#1'CQ'), 'the byte flushes');
+   CheckFalse(MessageChainsOrCommands('{INACTIVE}CQ'), 'and so does the word');
+   CheckTrue(MessageChainsOrCommands(#1#3'SAPMODE'#4'\'), 'the byte with a command does not');
+   CheckTrue(MessageChainsOrCommands('{INACTIVE}{SAPMODE}\'), 'nor the word with one');
+
+   CheckEquals(' 5NN #', string(ExpandMessageToken('{INACTIVE} 5NN #', MESSAGE_WORD_INACTIVE, '')),
+               'taken out of the scoreboard''s copy');
+end;
+
+(* ON LOAD: the leading byte becomes the word, when there is room for it. *)
+procedure TMessageTextTests.Test_545_TheLeadingCodesBecomeWords;
+
+   function Up(const aText: AnsiString; aWant: TRadioCodeUpgrade; const aWhat: string): string;
+   var
+      converted, leftAlone: integer;
+      code: TRadioCodeUpgrade;
+   begin
+      Result := string(UpgradeOldMessageCodes(aText, converted, leftAlone, code));
+      CheckEquals(Ord(aWant), Ord(code), aWhat + ': the outcome');
+   end;
+
+var
+   longOne: AnsiString;
+begin
+   BeginTest('Test_545_TheLeadingCodesBecomeWords');
+   CheckEquals('{INACTIVE}CQ \', Up(#1'CQ \', rcuConverted, 'A'), 'Ctrl-A');
+   CheckEquals('{INACTIVE_SWAP}CQ \', Up(#2'CQ \', rcuConverted, 'B'), 'Ctrl-B');
+   CheckEquals('{INACTIVE}{SAPMODE}\', Up(#1#3'SAPMODE'#4'\', rcuConverted, 'A cmd'),
+               'with the old command behind it');
+   CheckEquals('{SAPMODE}{INACTIVE}\', Up(#3'SAPMODE'#4#1'\', rcuConverted, 'cmd A'),
+               'and in front of it');
+   CheckEquals('{$SRS=X}CQ', Up(#3#1'SRS=X'#4'CQ', rcuNone, 'cmd'),
+               'the Ctrl-A inside a command is the $, as ever');
+   CheckEquals('TU '#1'CQ', Up('TU '#1'CQ', rcuNone, 'middle'), 'one after text is left');
+   CheckEquals('{ROVERCALL}'#1, Up('{ROVERCALL}'#1, rcuNone, 'token'), 'and one after a token');
+   CheckEquals(#5'CQ', Up(#5'CQ', rcuNone, 'E'), 'Ctrl-E is left, to be stripped');
+   CheckEquals(#5'{INACTIVE}CQ', Up(#5#1'CQ', rcuConverted, 'E A'), 'and does not hide a Ctrl-A');
+   CheckEquals('{INACTIVE}CQ', Up('{INACTIVE}CQ', rcuNone, 'done'), 'a second load changes nothing');
+   CheckEquals('', Up('', rcuNone, 'empty'), 'empty');
+
+   (* {INACTIVE} is ten bytes for one: 151 bytes with the code just fit. *)
+   longOne := #1 + StringOfChar(AnsiChar('A'), 150);
+   CheckEquals('{INACTIVE}' + StringOfChar('A', 150), Up(longOne, rcuConverted, 'room'),
+               '160 bytes after it');
+   longOne := #1 + StringOfChar(AnsiChar('A'), 151);
+   CheckTrue(Up(longOne, rcuNoRoom, 'no room') = string(longOne), '161 would be cut: left as it was');
+   CheckEquals(MESSAGE_SENT_MAX_BYTES, High(Str160), 'the limit is the type a message is sent as');
+   (* The equal-length upgrade is still made when the word has no room. *)
+   longOne := #1 + StringOfChar(AnsiChar('A'), 151) + #3'BANDUP'#4;
+   CheckTrue(Up(longOne, rcuNoRoom, 'no room, command') =
+             #1 + StringOfChar('A', 151) + '{BANDUP}', 'its command is written in braces');
+end;
+
+(* THE LIST OF COMMANDS: the two words as rows, chosen in braces; no row for a
+  control code any more. *)
+procedure TMessageTextTests.Test_545_TheListOffersTheWords;
+var
+   i, words: integer;
+   token: AnsiString;
+begin
+   BeginTest('Test_545_TheListOffersTheWords');
+   words := 0;
+   for i := 0 to sCommands - 1 do
+      begin
+      CheckEquals(0, Pos('<0', sCommandsArray[i].caCommand), 'no code: ' + sCommandsArray[i].caCommand);
+      token := AnsiString(GetInsertableCommand(sCommandsArray[i].caCommand));
+      if (token = MESSAGE_WORD_INACTIVE) or (token = MESSAGE_WORD_INACTIVE_SWAP) then
+         begin
+         Inc(words);
+         CheckEquals('{' + string(token) + '}', string(MessagePickerText(token)), 'inserted in braces');
+         end;
+      end;
+   CheckEquals(2, words, 'both words are listed');
+end;
+
+procedure TMessageTextTests.Test_545_FoundCommandPutsTheByteBack;
+var
+   s: Str160;
+begin
+   BeginTest('Test_545_FoundCommandPutsTheByteBack');
+   s := '{INACTIVE}CQ \';
+   CheckFalse(FoundCommand(s), 'it is no command: nothing is taken out');
+   CheckEquals(#1'CQ \', string(s), 'the byte, for the loop that acts on it');
+   s := '{INACTIVE_SWAP}CQ';
+   CheckFalse(FoundCommand(s), 'nor is this one');
+   CheckEquals(#2'CQ', string(s), 'the other byte');
+   s := 'TU {INACTIVE}CQ';
+   CheckTrue(FoundCommand(s), 'one after text is taken out');
+   CheckEquals('TU CQ', string(s), 'and never keyed');
+end;
+
 procedure TMessageTextTests.RunAllTests;
 begin
+   Test_545_TheRadioWords;
+   Test_545_TheLeadingCodesBecomeWords;
+   Test_545_TheListOffersTheWords;
+   Test_545_FoundCommandPutsTheByteBack;
    Test_CrypticCharactersAreText;
    Test_TokensAndCommands;
    Test_TheInactiveRadioMark;

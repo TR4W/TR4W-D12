@@ -126,7 +126,7 @@ const
 
 
  // sCommands                             =  67  {$IF MMTYMODE} + 5  {$IFEND};
-  sCommands                             =  72 + 2 + 1 + 5 + 1 + 4 + 1 + 2 + 2 + 1;  // + the {MY_DXCC_PREFIX} display row (issue 481). + NEXTBANDMAP_ACTIVE / _INACTIVE (issue 406). + SPOTME (issue 188). Issue 61 Added OTRSP command + 5 display entries + BOOLSWAP + SPAN and its 3 display rows (issue 192) + the {ROVERCALL} / {ROVERQTH} display rows (2026-11-20)
+  sCommands                             =  72 + 2 + 1 + 5 + 1 + 4 + 1 + 2 + 2 + 1 - 1;  // - the ' <05>' row (issue 545). + the {MY_DXCC_PREFIX} display row (issue 481). + NEXTBANDMAP_ACTIVE / _INACTIVE (issue 406). + SPOTME (issue 188). Issue 61 Added OTRSP command + 5 display entries + BOOLSWAP + SPAN and its 3 display rows (issue 192) + the {ROVERCALL} / {ROVERQTH} display rows (2026-11-20)
 
   sCommandsArray                        : array[0..sCommands - 1] of TsCommandsArrayType =
     (
@@ -140,9 +140,11 @@ const
 //{$IFEND}
 
    //24
-(caCommand: ' <01>   =  Send on other radio- focus d/n change';caAddress:scexchangeradios),      // n4af 4.42.11
-(caCommand: ' <02>   =  Send on other radio,switch radio if called';caAddress:scexchangeradios), // n4af 4.42.11
-(caCommand: ' <05>   =  Same as <02> but subsequent enter triggers cq on other radio';caAddress:scexchangeradios), // n4af 4.42.11
+// THE RADIO WORDS (issue 545), which were the rows ' <01>' and ' <02>'
+// (n4af 4.42.11). Display rows: SendCrypticMessage acts on them. The ' <05>'
+// row is gone: Ctrl-E is stripped from a message and does nothing.
+(caCommand: ' INACTIVE = Put it first: the message goes out on the other radio'; caAddress: scEXCHANGERADIOS),
+(caCommand: ' INACTIVE_SWAP = The same, and a call typed next makes the other radio active'; caAddress: scEXCHANGERADIOS),
 (caCommand: '  # = QSO Number '; caAddress: scEXCHANGERADIOS),     //n4af 04.33.2    DUMMY @ entries
 (caCommand: '  @ = HisCall '; caAddress: scEXCHANGERADIOS),          // really done by LOGSEND.PAS
 (caCommand: '  $ = Salutation/Name '; caAddress: scEXCHANGERADIOS),
@@ -254,7 +256,7 @@ uses
    uSelfSpot,          // SPOTME: SelfSpotNow
    Contnrs,            // TObjectList -- the parsed message's parts
    uMessageText,       // ParseMessage, RegisterMessageCommandWord -- brace words
-   uAppStrings;        // SMessageUnknownWordSkipped
+   uAppStrings;        // SMessageUnknownWordSkipped, SMessageRadioWordNotFirst
 
 var
   (* A COMMAND'S OWN ANSWER, shown AFTER the generic '"X" command is executed.'
@@ -402,6 +404,11 @@ end;
   keys it in place. An UNKNOWN word is taken out, never keyed, and named in a
   notice -- one per word.
 
+  A RADIO WORD ({INACTIVE}, {INACTIVE_SWAP}; issue 545) BECOMES ITS BYTE HERE,
+  AND NOWHERE ELSE: Ctrl-A or Ctrl-B, which SendCrypticMessage acts on next. It
+  is not "taken out", so a message of one alone goes on as its byte does. One
+  that does not lead the message is skipped and named, like an unknown word.
+
   TRUE WHEN ANYTHING WAS TAKEN OUT (a command or an unknown word), so a
   message that held nothing else sends nothing: the caller exits on True and
   an empty remainder, as it did for a message of bookends only.
@@ -440,6 +447,22 @@ begin
               begin
               FoundCommand := True;
               RunMessageCommand(ShortString(part.CommandLine));
+              end;
+
+           mpRadioWord:
+              begin
+              if part.Leading then
+                 begin
+                 rest := rest + part.CommandLine;
+                 end
+              else
+                 begin
+                 FoundCommand := True;
+                 logger.Warn('[Message] {%s} is not at the start of the message -- skipped, not keyed',
+                             [part.Body]);
+                 QuickDisplayError(UnicodeFormat(SMessageRadioWordNotFirst,
+                                                 [string(part.Body)]));
+                 end;
               end;
 
            mpUnknownWord:

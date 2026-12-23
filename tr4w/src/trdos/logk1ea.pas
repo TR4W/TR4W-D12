@@ -2823,7 +2823,17 @@ begin
      TempChar := AutoCQMemory;
      end;
   //   Windows.SetWindowTextA(VC.InsertWindowHandle, inttopchar(ord(TempChar)));
-  tDisplayAutoCQStatus;
+  (* A MESSAGE THAT IS REFUSED ENDS THE AUTO-CQ (issue 545). Nothing goes out,
+    so nothing would arm the next tick, and the window would say it repeats
+    while it is silent. Before the send, whose notice must be the last word. *)
+  if MessageNeedsTwoRadioMode(FunctionKeyMemoryText(TempChar, ActiveMode, OpMode)) then
+     begin
+     TryKillAutoCQ;
+     end
+  else
+     begin
+     tDisplayAutoCQStatus;
+     end;
   SendFunctionKeyMessage(TempChar, OpMode);
 end;
 

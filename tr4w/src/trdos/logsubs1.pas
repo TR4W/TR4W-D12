@@ -79,6 +79,11 @@ procedure SendFunctionKeyMessage(Key: AnsiChar; OpMode: OpModeType);
 function FunctionKeyMemoryText(aKey: AnsiChar; aMode: ModeType; aOpMode: OpModeType): AnsiString;
 procedure CheckTwoRadioState(Action: TwoRadioAction);
 function SendCrypticMessage(Message: Str160): boolean;
+(* WILL aMessage BE REFUSED? It is for the inactive radio -- {INACTIVE},
+  {INACTIVE_SWAP}, or a leading Ctrl-A or Ctrl-B -- and two radio mode is off
+  (NY4I, 2026-12-23, issue 545). Until then it went out on the ACTIVE radio,
+  as in 4.x. Nothing is said here; the send says it. *)
+function MessageNeedsTwoRadioMode(const aMessage: AnsiString): boolean;
 procedure SendCorrectCallIfNeeded;
 function Send73Message: boolean;
 (* THE DIGITAL S&P CALL, for Enter (MainUnit.Send_DE) and F1 alike (issue 464):
@@ -106,6 +111,7 @@ uses
   uOtherMessages,   // OtherMessageToSend -- the eight templates by mode (issue 464)
   uRoverState,      // RovingCall -- the call on the air (issues 133, 87)
   uMessageText,   // MessageChainsOrCommands -- the brace words (2026-11-20)
+  uAppStrings,    // SMessageNeedsTwoRadioMode
   uDigitalEngine,   // ActiveDigitalEngine.Abort -- Digital chaining (issue #460)
   MainUnit;
 
@@ -144,6 +150,23 @@ begin
   VisibleDupeSheetRemoved := False;
 end;
 
+function MessageNeedsTwoRadioMode(const aMessage: AnsiString): boolean;
+begin
+  Result := (not Settings.So2r.TwoRadioMode) and MessageIsForInactiveRadio(aMessage);
+end;
+
+(* TRUE, AND SAID, when aMessage is not sent for want of two radio mode. *)
+function RefusedForTwoRadioMode(const aMessage: AnsiString): boolean;
+begin
+  Result := MessageNeedsTwoRadioMode(aMessage);
+  if Result then
+     begin
+     logger.Warn('[Message] not sent: it is for the inactive radio and two radio mode is off (%s)',
+                 [aMessage]);
+     QuickDisplayError(SMessageNeedsTwoRadioMode);
+     end;
+end;
+
 function SendCrypticMessage(Message: Str160): boolean;
 
 var
@@ -154,6 +177,12 @@ label
 
 begin // 1
   Result := False;
+  (* BEFORE FoundCommand, which runs the message's commands: a refused message
+    does nothing at all. *)
+  if RefusedForTwoRadioMode(AnsiString(Message)) then
+     begin
+     Exit;
+     end;
   if FoundCommand(Message) and (Message = '') then
      begin
      Exit;
@@ -316,6 +345,14 @@ begin
 
 
   begin
+    (* Refused HERE as well as in SendCrypticMessage: everything between the two
+      -- the swap flags, the flush of the CW going out, the CQ count -- belongs
+      to a message that is sent. *)
+    Message := FunctionKeyMemoryText(Key, ActiveMode, OpMode);
+    if RefusedForTwoRadioMode(AnsiString(Message)) then
+       begin
+       Exit;
+       end;
     SwitchNext := False;
     Switch := False;
     MessageKey := Key;
@@ -324,7 +361,6 @@ begin
     //wli         if (Key >= ControlF1) and (Key <= ControlF10) then MessageKey := CHR(Ord(Key) - 35);
 
     Switch := False; // n4af 4.44.7
-    Message := FunctionKeyMemoryText(MessageKey, ActiveMode, OpMode);
 
     //{WLI}           FoundCommand (Message);
 

@@ -65,5 +65,27 @@ In a contest that sends a signal report and location, insert `{ROVERQTH}` after 
 
 If a required pass frequency cannot be resolved, TR4W displays the reason and skips sending the message. Check the radio and the [SO2R workflow](so2r.md) before testing a command that changes radio focus.
 
+### Messages for two radios
+
+These need [two radio mode](so2r.md). The active radio is the one you are working with; the inactive radio is the other one.
+
+| Message text | Effect |
+| --- | --- |
+| `{INACTIVE}CQ \` | Call CQ on the inactive radio. The active radio stays active. |
+| `{INACTIVE}{SAPMODE}\` | Send your call on the inactive radio and change to search and pounce. |
+| `{INACTIVE}5NN #` | Send the exchange, or repeat it, on the inactive radio. |
+| `{INACTIVE_SWAP}CQ \` | Call CQ on the inactive radio, and make that radio active when you answer a caller in CQ mode: type the call and press **Enter**. If the CQ is still going out, typing stops it and swaps. |
+| `{SWAPRADIOS}` | Swap the active and the inactive radio. Nothing is sent. |
+| `{SWAPRADIOS}{SAPMODE}\` | Swap, change to search and pounce, and send your call on the radio that is now active. |
+| `{SWAPRADIOS}{CQMODE}CQ \` | Swap, change to CQ mode, and call CQ on the radio that is now active. |
+| `{SWAPRADIOS}CQ TEST \` | Call CQ on the two radios in turn: each press swaps and calls. A swap ends an automatic CQ, so press the key for each call. |
+| `{EXCHANGERADIOS}` | Trade the frequencies and modes of the two radios. The active radio stays active. Both radios must report their frequency. This one works without two radio mode. |
+
+- `{INACTIVE}` and `{INACTIVE_SWAP}` go at the start, before any text. A command may stand on either side of them. The editor refuses a message with one of them after text.
+- Commands run before any text is sent, wherever they stand in the message.
+- With two radio mode off, a message for the inactive radio is not sent and its commands do not run; TR4W tells you where to turn the mode on. This differs from TR4W 4.x, which sent it on the active radio.
+- The old codes `<01>` and `<02>` still work. TR4W writes them as `{INACTIVE}` and `{INACTIVE_SWAP}` when it loads the message, unless the longer word would not leave room for the whole message.
+- Try each message at low power first, and check that the radio you mean is the one that transmits.
+
 ??? info "Source check"
-    Earlier wiki SO2R tips and reference manual message concepts. Current chooser/editor: `uProgramMessageForm`, `uEditMessageForm` (`SaveToConfig`), and `uMessagesListForm`; expansions: `trdos/logsend.pas`; stopping: `MainUnit.Escape_proc`. These examples have been checked against code, not transmitted on a radio.
+    Earlier wiki SO2R tips and reference manual message concepts. Current chooser/editor: `uProgramMessageForm`, `uEditMessageForm` (`SaveToConfig`), and `uMessagesListForm`; expansions: `trdos/logsend.pas`; two-radio messages: `trdos/logsubs1.pas` (`SendCrypticMessage`, `SwapRadios`) and `uProcessCommand.scEXCHANGERADIOS`; stopping: `MainUnit.Escape_proc`. These examples have been checked against code, not transmitted on a radio.
