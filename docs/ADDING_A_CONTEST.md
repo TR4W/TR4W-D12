@@ -865,10 +865,18 @@ The five exchange statements must agree. These sets are in use:
   Missouri ...) the DX station is looked up in the `.dom`, the record carries
   its `Dx` key and `CabrilloReceivedRSTQTHDX` is right.
 - **DX STATIONS THAT SEND A COUNTRY: state `GetDXExchangeRule`** (the party
-  base, 2026-11-27): `dxrPrefixOrDX`, `dxrPrefixOnly` (the sponsor leaves no
-  room for DX) or `dxrPrefixSupplied` (DX stations send a report only), and
-  write the received column with `CabrilloReceivedLoggedLocation`. That gives
-  the prefill, the refusal and the export together. Do not write
+  base, 2026-11-27; NY4I's 2026-12-23 ruling, issue 481): `dxrPrefix` (the
+  sponsor asks for the prefix, or lists it in the log: nothing or DX typed
+  stores the prefix of the call's country) or `dxrPrefixOrDX` (it says
+  "country" and not how it is written: DX is kept as logged), and write the
+  received column with `CabrilloReceivedLoggedLocation`. That gives the
+  prefill, the refusal and both exports together. Any country's prefix is
+  taken as typed. For the default messages call `MessageLocation(aStation)`
+  in `CQExchangeDefault`, and `aMessages.WriteRSTLocation(MessageLocation(
+  Station))` where the class writes the default set and `EntrantSendsPrefix`.
+  NEVER with the number-and-location format: its parser discards a DX
+  station's word. Call `DXStationSentDXOrPrefix` instead, as California does.
+  Do not write
   `aCtx.HisQTH` for a DX station (it is empty: a blank column) or
   `CabrilloReceivedRSTDomesticQTHOrDXQTH` (it writes over what was typed).
   The rows below that name those helpers describe parties before this change.

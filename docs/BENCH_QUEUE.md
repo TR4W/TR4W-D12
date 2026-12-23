@@ -1,5 +1,12 @@
 # Bench queue — what is waiting for a real run
 
+## Added 2026-12-23 -- WHAT A DX STATION SENDS IN A QSO PARTY (issue 481; contest-factory, cw-keying)
+
+- [ ] **We are the DX station**: a German call, New Contest, Texas QSO Party. The CQ and S&P exchanges in Alt-P hold `5NN {MY_DXCC_PREFIX}`. On CW the radio or side tone sends `5NN DL`. Change the callsign to a Puerto Rico one: it sends `KP4`, with the message untouched.
+- [ ] **The macro in the list**: Alt-P, List of commands: `MY_DXCC_PREFIX` is there, and choosing it puts `{MY_DXCC_PREFIX}` in the message.
+- [ ] **We are in the state**: a Texas station works DL1ABC. Erase the prefilled `DL`, type `599 DX`, Enter: the log shows `DL`. `599 F` is logged as `F`; `599 ZZZ` is refused and says what a DX station sends.
+- [ ] **California, in state**: `123 DX`, `123 DL` and `123` from DL1ABC are all taken; `123 ZZZ` is refused.
+
 ## Added 2026-12-23 -- STEREO PIN AT START-UP ON A YCCC BOX (issue 487; cw-keying)
 
 - [ ] **Needs a YCCC box; NY4I has one to set up, no date.** Save STEREO PIN HIGH on, restart TR4W, and look at the box before touching the setting: is the pin high? Then off, restart: is it low? Reading the code, the box may be told only when the setting changes later.
