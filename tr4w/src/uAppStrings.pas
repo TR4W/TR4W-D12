@@ -3393,6 +3393,13 @@ resourcestring
    SColorsFunctionKeysMiddle  = 'Function keys F5 to F8';
    SColorsInDark              = 'In Dark (macOS/Linux)';
 
+   (* A radio's server accepted the connection and closed it with a reason
+     (issue 539). The first is the radio's status panel, a bounded condition;
+     the second is the notice, "<radio>: " in front, and %s is the server's own
+     text, as sent. *)
+   SRadioLinkClosedByServer    = 'Closed by server';
+   SRadioLinkClosedByServerWhy = 'the server closed the connection: %s';
+
 implementation
 
 end.

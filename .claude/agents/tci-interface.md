@@ -79,6 +79,36 @@ and the unit-test `.lpr` (verified 2026-08-02, no shared-file change).
 - Keep-alive stays generic: no server-specific path. Tests:
   `uTestRadioTCI` (`Test_LinkSilence*`, `Test_AnyFrame*`, `Test_Undeclared*`).
 
+## A server that closes the connection with a reason (issue 539, 2026-12-23) -- implemented, not bench-verified
+
+- **What a server does without a radio session:** answers the handshake with 101
+  and at once sends a CLOSE frame, code 1008, text `no active session`. TR4W
+  used to echo the frame, forget the payload, log "connected" and retry every 1 s.
+- **Road of the reason (all generic, no server is named):**
+  `WSParseClosePayload` (uWebSocketFraming: code big-endian, text capped at 100
+  characters, bad UTF-8 -> `?`, control characters dropped; the peer is not
+  trusted) -> `TWebSocketClient.OnPeerClose` (before `OnDisconnected`, which now
+  also fires after a close frame; `PeerClosed/CloseCode/CloseText`, cleared by
+  `Connect`) -> `TTCIRadio.WSPeerClose` -> base `NoteLinkRefusal` /
+  `TakeLinkRefusal` (own lock) -> the polling thread -> `TRadioLinkRetry.NoteRefused`.
+- **A refusal is a close frame BEFORE `ready;`.** After `ready;` a close is an
+  ordinary end of a session: logged, retried at 1 s, never reported.
+- **Logging:** the bare socket is Debug (`[WebSocket] socket open`); "connected"
+  at Info is `NoteServerTalking`, on the first text the server sends. A refusal is
+  one Warn per distinct reason, an Info with the count of refused tries when the
+  reason changes or the link works.
+- **Waits:** 1 s, then 2, 4, 8, 15 s (`REFUSED_RETRY_MAX_DELAY`), back to 1 s at
+  the next good session; never below an authentication wait.
+- **Operator:** the radio's status panel shows `Closed by server` (bounded, holds
+  until the link works, cleared by `ClearRadioLinkFailure`); the notice channel
+  shows `<radio>: the server closed the connection: <text as sent>` once per reason.
+  Same place as the authentication refusal; a status panel cannot hold the
+  server's text (see VC.pas, `TStatusOwner`).
+- **Test tools:** `tools/tcimock` `refuse 1008 no active session` / `refuse off`;
+  `TWSServerSession.CloseWithReason` for the loopback tests (`uTestTCIRefusal`).
+- `TWebSocketClient.Connect` now calls `Disconnect` first, so a link that ended on
+  its own does not leave its reader object behind on every retry.
+
 ## Coordinate with
 
 `radio-factory` (registration, capabilities) · `cw-keying` (framing, prosigns,

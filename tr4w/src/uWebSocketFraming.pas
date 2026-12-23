@@ -155,6 +155,21 @@ function WSBuildHandshakeResponse(const ClientKey: string): string;
 function WSStringToUtf8Bytes(const S: string): TBytes;
 function WSUtf8BytesToString(const B: TBytes): string;
 
+(* THE PAYLOAD OF A CLOSE FRAME (RFC 6455 section 5.5.1): two bytes, the status
+  code big-endian, then optionally a UTF-8 reason.  The peer is not trusted:
+  the payload may be empty, one byte long (no code can be read), carry bad
+  UTF-8 or run to the frame limit.
+
+  Result is True when a code was read; Code is 0 and Text empty otherwise.
+  Text is made safe to put on a screen or in a log: invalid UTF-8 comes out as
+  '?', every control character is dropped (a reason is one line, whatever the
+  peer sent) and it is cut to WS_CLOSE_TEXT_MAX characters. *)
+const
+   WS_CLOSE_TEXT_MAX = 100;
+
+function WSParseClosePayload(const Payload: TBytes; out Code: integer;
+                             out Text: string): boolean;
+
 implementation
 
 uses
@@ -177,6 +192,55 @@ begin
       Exit;
       end;
    Result := TEncoding.UTF8.GetString(B);
+end;
+
+function WSParseClosePayload(const Payload: TBytes; out Code: integer;
+                             out Text: string): boolean;
+var
+   body:    TBytes;
+   decoded: string;
+   i:       integer;
+   ch:      char;
+begin
+   Result := False;
+   Code := 0;
+   Text := '';
+   if Length(Payload) < 2 then
+      begin
+      Exit;
+      end;
+
+   Code := (Payload[0] shl 8) or Payload[1];
+   Result := True;
+
+   SetLength(body, Length(Payload) - 2);
+   if Length(body) > 0 then
+      begin
+      Move(Payload[2], body[0], Length(body));
+      try
+         decoded := WSUtf8BytesToString(body);
+      except
+         decoded := '?';
+      end;
+      for i := 1 to Length(decoded) do
+         begin
+         ch := decoded[i];
+         if ch = #$FFFD then
+            begin
+            Text := Text + '?';
+            end
+         else if (Ord(ch) >= 32) and (Ord(ch) <> 127) and
+                 ((Ord(ch) < $80) or (Ord(ch) > $9F)) then
+            begin
+            Text := Text + ch;
+            end;
+         if Length(Text) >= WS_CLOSE_TEXT_MAX then
+            begin
+            Break;
+            end;
+         end;
+      Text := Trim(Text);
+      end;
 end;
 
 { -------------------------------------------------------------- encoding -- }
