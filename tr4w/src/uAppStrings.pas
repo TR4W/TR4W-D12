@@ -3138,6 +3138,13 @@ resourcestring
       spots by the beam heading (issue 82). *)
    SBandMapCenterOnRadio  = 'Center on radio frequency';
    SBandMapSortByBeam     = 'Sort by beam heading';
+   (* THE BAND MAP'S TWO INACTIVE-RADIO ITEMS (issue 544). The first tunes the
+      inactive radio to the spot under the pointer, once, and names its call
+      (%s); with no usable spot it has no call to name. The second is the switch
+      QSY INACTIVE RADIO, which decides what a double-click tunes. *)
+   SBandMapTuneInactive       = 'Tune inactive radio to %s';
+   SBandMapTuneInactiveNoSpot = 'Tune inactive radio to the selected spot';
+   SBandMapDoubleClickInactive = 'Double-click tunes the inactive radio';
    (* THE TEXT SIZE SUBMENU on the same menu: BAND MAP SIZE stepped up or
       down, or put back to its default. *)
    SBandMapTextSize       = 'Text size';

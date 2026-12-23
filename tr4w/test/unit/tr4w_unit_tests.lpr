@@ -260,6 +260,7 @@ uses
    uTestPostalCodeEntry in 'uTestPostalCodeEntry.pas',
    uTestRSTWordReading in 'uTestRSTWordReading.pas',
    uTestTwoRadioBand in 'uTestTwoRadioBand.pas',
+   uTestBandMapTuneInactive in 'uTestBandMapTuneInactive.pas',
    uTestSortedStringList in 'uTestSortedStringList.pas',
    uTestCallsignsList   in 'uTestCallsignsList.pas',
    uTestOffBandCredit   in 'uTestOffBandCredit.pas',
@@ -1677,6 +1678,7 @@ begin
    RegisterSuite(TPostalCodeEntryTests.Create('PostalCodeEntry'));
    RegisterSuite(TRSTWordReadingTests.Create('RSTWordReading'));
    RegisterSuite(TTwoRadioBandTests.Create('TwoRadioBand'));
+   RegisterSuite(TBandMapTuneInactiveTests.Create('BandMapTuneInactive'));
    RegisterSuite(TSortedStringListTests.Create('SortedStringList'));
    RegisterSuite(TCallsignsListTests.Create('CallsignsList'));
    RegisterSuite(TTestNetFraming.Create('NetFraming'));

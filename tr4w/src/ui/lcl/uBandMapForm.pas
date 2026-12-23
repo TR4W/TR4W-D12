@@ -123,9 +123,17 @@ type
     procedure MenuDeleteSpotClick(Sender: TObject);
     procedure MenuRemoveAllClick(Sender: TObject);
     procedure MenuQSYInactiveClick(Sender: TObject);
+    procedure MenuTuneInactiveClick(Sender: TObject);
     procedure MenuSO2RDisplayClick(Sender: TObject);
     procedure MenuSpecialCallClick(Sender: TObject);
   private
+    (* "Tune inactive radio to <call>" (issue 544), built in code like the
+      special-call item: its caption names the spot. FTuneSpot is the COPY of
+      the spot the menu opened on, so a rebuild or an expiry while the menu is
+      open cannot change what the click tunes to. *)
+    miTuneInactive: TMenuItem;
+    FTuneSpot: TSpotRecord;
+    FTuneSpotHeld: boolean;
     (* THE SPECIAL-CALL MENU ITEM is built in code, not in the .lfm: its caption
       is a translated format made per spot ("Add N4AF to special calls"). *)
     miSpecialCall: TMenuItem;
@@ -327,6 +335,20 @@ begin
              (not SpotCallIsNewMarker(aSpot.FCall));
 end;
 
+(* A CQ OR NEW MARKER: a row that is not a station, so nothing to tune to. *)
+function SpotIsMarker(const aSpot: TSpotRecord): boolean;
+begin
+   Result := not SpotHasCountry(aSpot);
+end;
+
+(* BOTH RADIOS ARE READING A FREQUENCY: the double-click's test for sending a
+  spot to the inactive radio, and the right-click item's (issue 544). *)
+function BothRadiosHaveFrequency: boolean;
+begin
+   Result := (Radio1.FilteredStatus.Freq <> 0) and
+             (Radio2.FilteredStatus.Freq <> 0);
+end;
+
 const
   { The status bar: six panels, fixed position, varying content -- the same six
     the Win32 STATUSCLASSNAME bar had, with one addition.  The split frequency
@@ -378,7 +400,13 @@ begin
    grdSpots.OnMouseMove := SpotsMouseMove;
    miDeleteSpot.Caption  := RC_DELETESELSPOT;
    miRemoveAll.Caption   := RC_REMOVEALLSP;
-   miQSYInactive.Caption := RC_SENDINRIG;
+   (* THE SWITCH (QSY INACTIVE RADIO) says what it does (issue 544); the item
+     above it is the action. *)
+   miQSYInactive.Caption := LclText(SBandMapDoubleClickInactive);
+   miTuneInactive := TMenuItem.Create(pmBandMap);
+   miTuneInactive.Caption := LclText(SBandMapTuneInactiveNoSpot);
+   miTuneInactive.OnClick := MenuTuneInactiveClick;
+   pmBandMap.Items.Insert(pmBandMap.Items.IndexOf(miQSYInactive), miTuneInactive);
    miCenterOnRadio.Caption := SBandMapCenterOnRadio;
    miSortByBeam.Caption    := SBandMapSortByBeam;
    miTextSize.Caption      := SBandMapTextSize;
@@ -1367,20 +1395,13 @@ begin
       Exit;
       end;
 
-   if ((Radio1.FilteredStatus.Freq <> 0) and (Radio2.FilteredStatus.Freq <> 0)) and
+   if BothRadiosHaveFrequency and
       Settings.So2r.QsyInactiveRadio and Settings.So2r.TwoRadioMode then
       begin
-      InactiveRadioPtr.BandMemory := spot.FBand;
-      tClearDupeInfoCall;
-      ClearAltD;
-      DupeInfoCall := spot.FCall;
-      DupeCheckOnInactiveRadio(True);
       (* The inactive radio: the operator stays in CQ on this one, so the
         cursor stays in the call window whatever the option says -- callPlaced
-        is left False. *)
-      TuneRadioToSpot(spot, InActiveRadio);
-      NoteBandMapTune(spot, InActiveRadio, True);
-      SetOpMode(CQOpMode);
+        is left False. The right-click item runs the same routine (issue 544). *)
+      TuneInactiveRadioToSpot(spot, strBySettings);
       end
    else
       begin
@@ -1532,6 +1553,22 @@ begin
    // Both SO2R items were only ever meaningful with two radios; the old window
    // expressed that by not ticking them, which is not the same as saying why.
    miQSYInactive.Enabled := Settings.So2r.TwoRadioMode;
+   (* THE ITEM THAT TUNES ONCE (issue 544) holds the spot the menu opened on:
+     the click may come after the map rebuilt, and must not read a row number. *)
+   FTuneSpotHeld := miCopySpot.Enabled;
+   if FTuneSpotHeld then
+      begin
+      FTuneSpot := spot;
+      end;
+   miTuneInactive.Enabled := InactiveTuneItemEnabled(
+      Settings.So2r.TwoRadioMode, BothRadiosHaveFrequency, FTuneSpotHeld,
+      FTuneSpotHeld and SpotIsMarker(FTuneSpot));
+   miTuneInactive.Caption := LclText(SBandMapTuneInactiveNoSpot);
+   if miTuneInactive.Enabled then
+      begin
+      miTuneInactive.Caption := LclText(Format(SBandMapTuneInactive,
+                                               [string(FTuneSpot.FCall)]));
+      end;
    miSO2RDisplay.Enabled := Settings.So2r.TwoRadioMode;
    miQSYInactive.Checked := Settings.So2r.QsyInactiveRadio and Settings.So2r.TwoRadioMode;
    miSO2RDisplay.Checked := Settings.BandMap.So2rDisplay and Settings.So2r.TwoRadioMode;
@@ -1672,6 +1709,24 @@ begin
       ToggleAndStoreCommand(BANDMAP_QSY_INACTIVE);
       SpotsList.RequestRepaint;
       end;
+end;
+
+(* TUNE THE INACTIVE RADIO TO THE SPOT THE MENU WAS OPENED ON (issue 544), once.
+  The spot is the copy MenuPopup held, not a row: the map may have rebuilt, or
+  the spot expired, while the menu was open, and neither may send the tune
+  elsewhere. strNamed: the radio is the inactive one whatever QSY INACTIVE
+  RADIO and BAND MAP SO2R DISPLAY say, and neither setting is written. *)
+procedure TfrmBandMap.MenuTuneInactiveClick(Sender: TObject);
+begin
+   if (not FTuneSpotHeld) or
+      (not InactiveTuneItemEnabled(Settings.So2r.TwoRadioMode,
+                                   BothRadiosHaveFrequency, True,
+                                   SpotIsMarker(FTuneSpot))) then
+      begin
+      Exit;
+      end;
+   TuneInactiveRadioToSpot(FTuneSpot, strNamed);
+   FocusEntryAfterSpotTune(False);
 end;
 
 procedure TfrmBandMap.MenuSO2RDisplayClick(Sender: TObject);
