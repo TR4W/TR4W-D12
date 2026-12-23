@@ -38,6 +38,7 @@ type
    TPrefsLayoutTests = class(TTestCase)
    protected
       procedure Test_PlacedBlocksFitTheirPages;
+      procedure Test_DesignedControlsFitTheirPages;
    public
       procedure RunAllTests; override;
    end;
@@ -46,6 +47,11 @@ implementation
 
 uses
    uSearchBox,
+   Grids,
+   uExternalLoggerConfig, (* TExternalLoggerDefinition *)
+   uExternalLoggerGrid,   (* LOGGER_COL_STATE *)
+   uRadioConfigStore,
+   uKeyerConfigStore,
    SysUtils,
    Classes,
    Forms,
@@ -271,8 +277,154 @@ begin
    end;
 end;
 
+(* ISSUE 527: A DESIGNED CONTROL ANCHORED TO THE RIGHT ENDS INSIDE ITS PAGE.
+
+  MakeDesignedPagesScroll moves each page's controls into a scroll box. The box
+  had its class's default width (150) until the page was laid out, so a control
+  anchored left and right kept its distance from THAT edge and grew by the
+  difference, 525 pixels: the logger grid, with its Connection column, and the
+  hints of the Appearance and Language pages.
+
+  Every designed page is walked, with none and with six loggers, as opened and
+  with the window wider and narrower. *)
+procedure TPrefsLayoutTests.Test_DesignedControlsFitTheirPages;
+var
+   oldIni, dir: string;
+   oldProvider: TActiveStoreProvider;
+   form: TPrefsForm;
+   loggers, i, walked: integer;
+
+   procedure WriteStore(const aLoggers: integer);
+   var
+      store: TRadioConfigStore;
+      keyers: TKeyerConfigStore;
+      d: TExternalLoggerDefinition;
+      n: integer;
+   begin
+      store  := TRadioConfigStore.Create;
+      keyers := TKeyerConfigStore.Create;
+      try
+         store.ExternalLoggers.Present := True;
+         for n := 1 to aLoggers do
+            begin
+            d := TExternalLoggerDefinition.Create;
+            d.Id := 'x' + IntToStr(n);
+            d.Name := 'Logger ' + IntToStr(n);
+            d.ProviderId := 'DXKEEPER';
+            d.Address := '127.0.0.1';
+            d.Port := 52001 + n;
+            store.ExternalLoggers.Definitions.Add(d);
+            end;
+         CheckTrue(SaveConfig(TR4WConfigFileName, store, keyers),
+                   'the settings file with ' + IntToStr(aLoggers) + ' logger(s) is written');
+      finally
+         keyers.Free;
+         store.Free;
+      end;
+   end;
+
+   procedure CheckPages(const aWhere: string);
+   var
+      p, c: integer;
+      page, box: TWinControl;
+      ctl: TControl;
+      grid: TStringGrid;
+      col, columns: integer;
+   begin
+      for p := 0 to form.layContent.ControlCount - 1 do
+         begin
+         if not (form.layContent.Controls[p] is TPanel) then
+            begin
+            Continue;
+            end;
+         page := TWinControl(form.layContent.Controls[p]);
+         box := form.PageHost(page);
+         if box = page then
+            begin
+            Continue;
+            end;
+         for c := 0 to box.ControlCount - 1 do
+            begin
+            ctl := box.Controls[c];
+            if not ((akLeft in ctl.Anchors) and (akRight in ctl.Anchors)) then
+               begin
+               Continue;
+               end;
+            Inc(walked);
+            (* The page itself is laid out only when it shows. *)
+            page.Visible := True;
+            page.BringToFront;
+            Application.ProcessMessages;
+            CheckTrue(ctl.Left + ctl.Width <= box.ClientWidth,
+                      aWhere + ', ' + string(page.Name) + ': ' + BoundsText(ctl) +
+                      ' ends inside the page (' + IntToStr(box.ClientWidth) + ' wide)');
+            CheckTrue(ctl.Width >= 100,
+                      aWhere + ', ' + string(page.Name) + ': ' + BoundsText(ctl) + ' has a width');
+            end;
+         end;
+
+      grid := form.grdExternalLoggers;
+      form.layExternalLogger.Visible := True;
+      form.layExternalLogger.BringToFront;
+      Application.ProcessMessages;
+      CheckTrue(grid.IsVisible, aWhere + ': the logger grid shows');
+      columns := 0;
+      for col := 0 to grid.ColCount - 1 do
+         begin
+         columns := columns + grid.ColWidths[col];
+         end;
+      CheckEquals(grid.ClientWidth, columns, aWhere + ': the columns fill the grid');
+      CheckTrue(grid.ColWidths[LOGGER_COL_STATE] >= 150,
+                aWhere + ': Connection has room (' +
+                IntToStr(grid.ColWidths[LOGGER_COL_STATE]) + ')');
+   end;
+
+begin
+   BeginTest('Preferences: a designed control anchored right ends inside its page, at any size');
+   Application.Initialize;
+   oldIni      := CharBufferText(TR4W_INI_FILENAME);
+   oldProvider := uSettingsLegacy.ActiveStoreProvider;
+   dir := CombinePath(TempDirectory, 'tr4wprefsright_' + TGUID.NewGuid.ToString);
+   form := nil;
+   try
+      SetCharBuffer(TR4W_INI_FILENAME, CombinePath(dir, 'tr4w.ini'));
+      if Pos(dir, TR4WConfigFileName) <> 1 then
+         begin
+         CheckTrue(False, 'the settings file was not redirected -- the form is not built');
+         Exit;
+         end;
+      for i := 0 to 1 do
+         begin
+         loggers := i * 6;
+         WriteStore(loggers);
+         walked := 0;
+         form := TPrefsForm.Create(nil);
+         ShowOffScreen(form);
+         CheckEquals(loggers + 1 + Ord(loggers = 0), form.grdExternalLoggers.RowCount,
+                     'a row for each logger, or one that says there is none');
+         CheckPages(IntToStr(loggers) + ' logger(s), as opened');
+         CheckTrue(walked >= 3, 'the anchored controls were found (' + IntToStr(walked) + ')');
+         form.ClientWidth := form.ClientWidth + 220;
+         CheckPages(IntToStr(loggers) + ' logger(s), wider');
+         form.ClientWidth := form.ClientWidth - 220;
+         CheckPages(IntToStr(loggers) + ' logger(s), back');
+         FreeAndNil(form);
+         end;
+   finally
+      form.Free;
+      uSettingsLegacy.ActiveStoreProvider := oldProvider;
+      SetCharBuffer(TR4W_INI_FILENAME, oldIni);
+      if DirectoryExists(dir) then
+         begin
+         DeleteFileIfExists(CombinePath(dir, 'tr4w.json'));
+         RemoveDir(dir);
+         end;
+   end;
+end;
+
 procedure TPrefsLayoutTests.RunAllTests;
 begin
+   Test_DesignedControlsFitTheirPages;
    Test_PlacedBlocksFitTheirPages;
 end;
 

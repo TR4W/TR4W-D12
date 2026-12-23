@@ -648,6 +648,10 @@ both sides from the parent's edges (`AnchorSideLeft`/`AnchorSideRight` to the pa
 re-points any anchor to the page at the scroll box**: the LCL silently ignores an anchor
 to a control that is neither parent nor sibling (`TAnchorSide.CheckSidePosition`).
 `uTestPrefsLayout` shows the form and measures every placed block.
+**The same 150 px caught the DESIGNED controls** (issue 527): moved into a box still at
+its class default, one anchored left and right grew by 525 px, the logger grid and two
+Appearance hints among them, from v5.1.1 on. The box takes the page's size before the
+controls move in, and the test walks every page for such a control.
 
 **A test that streams a form and never shows it cannot see geometry.** Position, anchors
 and alignment are applied when the form is shown. `uTestPasswordRevealLayout` shows the

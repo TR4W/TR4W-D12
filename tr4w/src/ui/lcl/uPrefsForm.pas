@@ -5023,6 +5023,10 @@ begin
       box := TScrollBox.Create(Self);
       box.Name        := AnsiString(PageScrollName(page));
       box.Parent      := page;
+      (* The page's size BEFORE the controls move in. The page is not laid out
+        yet, so alClient alone leaves the class default (150 wide), and a control
+        anchored left and right grew by the difference (issue 527). *)
+      box.SetBounds(0, 0, page.ClientWidth, page.ClientHeight);
       box.Align       := alClient;
       box.BorderStyle := bsNone;
       box.Color       := clWindow;
