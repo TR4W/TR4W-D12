@@ -39,14 +39,17 @@ function DdeCreateStringHandleA(idInst: DWORD; psz: PAnsiChar; iCodePage: intege
    stdcall; external 'user32.dll';
 function DdeConnect(idInst: DWORD; hszService, hszTopic: THandle; pCC: Pointer): THandle;
    stdcall; external 'user32.dll';
+function DdeNameService(idInst: DWORD; hsz1, hsz2: THandle; afCmd: UINT): THandle;
+   stdcall; external 'user32.dll';
 function DdeDisconnect(hConv: THandle): BOOL; stdcall; external 'user32.dll';
 function DdeClientTransaction(pData: Pointer; cbData: DWORD; hConv, hszItem: THandle;
    wFmt, wType: UINT; dwTimeout: DWORD; pdwResult: PDWORD): THandle;
    stdcall; external 'user32.dll';
 
 type
-   (* A program that has stopped answering: a window whose thread never reads
-     its messages until it is let go. *)
+   (* A program that has stopped answering: a DDE server, so Windows gives it a
+     window that is asked, whose thread never reads its messages until it is let
+     go. *)
    TStuckWindow = class(TThread)
    protected
       procedure Execute; override;
@@ -71,13 +74,32 @@ end;
 
 procedure TStuckWindow.Execute;
 var
-   window: HWND;
+   inst: DWORD;
+   service: THandle;
 begin
-   window := CreateWindowExW(0, 'STATIC', 'TR4W test: a stuck program', WS_OVERLAPPED,
-                             0, 0, 10, 10, 0, 0, HInstance, nil);
+   inst := 0;
+   DdeInitializeA(inst, @ClientCallback, 0, 0);
+   service := DdeCreateStringHandleA(inst, 'TR4WTestStuckProgram', 1004 (* CP_WINANSI *));
+   DdeNameService(inst, service, 0, 1 (* DNS_REGISTER *));
    RTLEventSetEvent(Ready);
    RTLEventWaitFor(Release, 60000);
-   DestroyWindow(window);
+   DdeUninitialize(inst);
+end;
+
+(* How long one DdeConnect takes now, in ms, to a service nobody has. *)
+function ConnectMs: QWord;
+var
+   inst: DWORD;
+   service: THandle;
+   began: QWord;
+begin
+   inst := 0;
+   DdeInitializeA(inst, @ClientCallback, $00000010 (* APPCMD_CLIENTONLY *), 0);
+   service := DdeCreateStringHandleA(inst, 'TR4WTestNoSuchService', 1004 (* CP_WINANSI *));
+   began := GetTickCount64;
+   DdeConnect(inst, service, service, nil);
+   Result := GetTickCount64 - began;
+   DdeUninitialize(inst);
 end;
 
 procedure TDXLabPathfinderTests.Test_AStuckProgramHoldsNothingUp;
@@ -92,6 +114,8 @@ begin
    stuck.Start;
    try
       RTLEventWaitFor(stuck.Ready, 5000);
+      began := ConnectMs;
+      CheckTrue(began > 250, 'the stand-in really holds a connect up: ' + IntToStr(began) + ' ms');
       began := GetTickCount64;
       CheckTrue(StartDXLabPathfinder, 'started');
       CheckTrue(GetTickCount64 - began < 250, 'starting does not wait for the stuck program: '

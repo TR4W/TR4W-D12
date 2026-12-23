@@ -511,6 +511,8 @@ end;
 procedure StopDXLabPathfinder;
 const
    STOP_WAIT_MS = 500;
+var
+   began: QWord;
 begin
    logger.debug('[uDXLabPathfinder] StopDXLabPathfinder called');
    if GThread = nil then
@@ -519,7 +521,12 @@ begin
       end;
    GThread.Terminate;
    PostThreadMessage(GThread.ThreadID, WM_QUIT, 0, 0);
-   if WaitForSingleObject(GThread.Handle, STOP_WAIT_MS) = WAIT_OBJECT_0 then
+   began := GetTickCount64;
+   while (not GThread.Finished) and (GetTickCount64 - began < STOP_WAIT_MS) do
+      begin
+      Sleep(5);
+      end;
+   if GThread.Finished then
       begin
       GThread.Free;
       end

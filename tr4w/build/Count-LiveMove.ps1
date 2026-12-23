@@ -84,7 +84,7 @@ param(
 # 417 -> 296, 2026-11-26: issue 386 -- ContestExchange gained Clear, so every
 # whole-record FillChar in src and the tests became .Clear, and Edit QSO's
 # field-by-field FillChar before an assignment went (Lint-ContestExchangeBytes).
-$MOVE_CEILING = 292
+$MOVE_CEILING = 288
 # Floors for -Gate: the tree has ~800 Pascal files and several hundred live
 # calls, so fewer than these means the reader failed, not that the tree is clean.
 $FILE_FLOOR  = 300
