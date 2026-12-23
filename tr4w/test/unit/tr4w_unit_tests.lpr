@@ -1354,6 +1354,7 @@ uTestContestFileKind       in 'uTestContestFileKind.pas',
    uTestClusterTokens   in 'uTestClusterTokens.pas',
    uClusterHostList     in '..\..\src\uClusterHostList.pas',
    uTestClusterHostList in 'uTestClusterHostList.pas',
+   uTestClusterHostForm in 'uTestClusterHostForm.pas',
    uClusterCommandsFile in '..\..\src\uClusterCommandsFile.pas',
    uTestClusterCommandsFile in 'uTestClusterCommandsFile.pas',
    // Kenwood + Elecraft model units: listed so their initialization sections
@@ -1885,6 +1886,7 @@ begin
    RegisterSuite(TScoringMyFactsTests.Create('ScoringMyFacts'));
    RegisterSuite(TClusterTokensTests.Create('ClusterTokens'));
    RegisterSuite(TClusterHostListTests.Create('ClusterHostList'));
+   RegisterSuite(TClusterHostFormTests.Create('ClusterHostForm'));
    RegisterSuite(TClusterCommandsFileTests.Create('ClusterCommandsFile'));
    RegisterSuite(TSplitReassertTests.Create('SplitReassert'));
    RegisterSuite(TTXInhibitTests.Create('TXInhibit'));

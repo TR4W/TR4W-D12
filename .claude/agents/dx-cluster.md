@@ -236,6 +236,12 @@ You own how spots reach TR4W and how they are shown.
   `Disconnect` calls `ReleaseKeptClusterHost`, because auto-reconnect dials the combo
   text. A connect failure's reason travels on the `cekClosed` event (it was queued as
   `''`) and is logged before the `cekConnectFailed` line.
+  `uTelnet.ShowClusterHosts(servers, names, activeName, chosen)` is the half of the
+  window's refresh that needs no file (show handler and Preferences' save both run
+  it); `uTestClusterHostForm` fills the REAL form's box through it. Preferences
+  applies the active cluster's address to `Settings.Telnet.Server` BEFORE the
+  refresh (`SaveClusterPanels`, then `SaveStore`) -- the "current server" the list
+  is built from is the edited one only because of that order.
 
 - **THE LOGIN IS THE DIALLED CLUSTER'S, NEVER THE ACTIVE ONE'S** (2026-12-21):
   `ChooseSessionCluster`, called by `StartTelnetConnect` for every attempt, copies the

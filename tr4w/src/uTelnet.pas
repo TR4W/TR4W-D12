@@ -117,6 +117,14 @@ procedure AppendTelnetPopupMenu(const MenuText: string);
 { Rebuild the cluster drop-down after the library has been edited, KEEPING the
   operator's current choice. Called by Preferences when it saves. }
 procedure TelnetRefreshClusterList;
+(* FILL THE DROP-DOWN FROM A LIBRARY AND SELECT AN ENTRY, in the open form
+  (issue 415).  aServers and aNames are the defined clusters, aActiveName the
+  active one's name, aChosen what the box said before ('' on a first show).
+  The current server is Settings.Telnet.Server.  This is the half of
+  TelnetRefreshClusterList that needs no file, so a test can drive the real
+  window's box. *)
+procedure ShowClusterHosts(const aServers, aNames: array of string;
+                           const aActiveName, aChosen: string);
 procedure EmunDXCLUSTERALERTLISTTXT(var FileString: ShortString);
 procedure EnumCLUSTERCOMMANDSTXT(var FileString: ShortString);
 
@@ -586,17 +594,20 @@ var
     a file. *)
   GClusterSampleOffered: boolean = False;
 
-procedure AddDefinedClustersToHostList;
+type
+   TClusterTexts = array of string;
+
+(* THE CLUSTER LIBRARY, AS THE FILE HOLDS IT: the servers and names in library
+  order, GClusters (the logins the connect path reads) and GActiveClusterName. *)
+procedure ReadClusterLibrary(out servers, names: TClusterTexts);
 var
    store: TRadioConfigStore;
    keyers: TKeyerConfigStore;
    udp: TUDPBroadcastConfig;
    cluster: TClusterDefinition;
    loadErr: string;
-   i, defined: integer;
-   servers, names: array of string;
+   i: integer;
 begin
-   defined := 0;
    SetLength(servers, 0);
    SetLength(names, 0);
    GActiveClusterName := '';
@@ -631,6 +642,15 @@ begin
          store.Free;
       end;
       end;
+end;
+
+(* THE ENTRIES, ADDED TO THE STAGING LIST (between TelnetBeginHostList and
+  TelnetEndHostList), and the "define a cluster" prompt shown or withdrawn. *)
+procedure AddDefinedClustersToHostList(const servers, names: array of string);
+var
+   i, defined: integer;
+begin
+   defined := 0;
 
    { THE SERVER ACTUALLY IN USE IS OFFERED WHEN NO DEFINED CLUSTER HAS ITS
      ADDRESS. An operator upgrading from a version without a library has TELNET
@@ -740,20 +760,28 @@ end;
 
   DOES NOTHING IF THE WINDOW HAS NEVER BEEN OPENED -- there is no list to
   rebuild, and TelnetFormShowHandler will build it correctly when it is. }
+procedure ShowClusterHosts(const aServers, aNames: array of string;
+                           const aActiveName, aChosen: string);
+begin
+   GActiveClusterName := aActiveName;
+   TelnetBeginHostList;
+   AddDefinedClustersToHostList(aServers, aNames);
+   TelnetEndHostList;
+   SelectClusterHost(aChosen);
+end;
+
 procedure TelnetRefreshClusterList;
 var
    chosen: string;
+   servers, names: TClusterTexts;
 begin
    { NO 'does the window exist' TEST HERE. Every accessor below guards itself --
      TelnetHostText returns '' and the list calls no-op when there is no form --
      so a second check would only be a second place to get it wrong. }
    chosen := TelnetHostText;
 
-   TelnetBeginHostList;
-   AddDefinedClustersToHostList;
-   TelnetEndHostList;
-
-   SelectClusterHost(chosen);
+   ReadClusterLibrary(servers, names);
+   ShowClusterHosts(servers, names, GActiveClusterName, chosen);
 end;
 
 (* THE LINK IS DOWN: A KEPT ADDRESS HAS DONE ITS JOB.  Called from Disconnect,
@@ -957,6 +985,7 @@ end;
 procedure TelnetFormShowHandler;
 var
   i: integer;
+  clusterServers, clusterNames: TClusterTexts;
 begin
   telnet_callsign_alert_list_loaded := False;
   ItemsInTelnetPopupMenu := 0;
@@ -982,11 +1011,8 @@ begin
   // BATCHED.  Adding hosts one at a time blocked the main thread for 1.7 s on
   // every open -- and start-up opens this window before the message loop runs,
   // so that was 1.7 s of unpainted main window.  See TelnetBeginHostList.
-  TelnetBeginHostList;
-  AddDefinedClustersToHostList;
-  TelnetEndHostList;
-
-  SelectClusterHost('');
+  ReadClusterLibrary(clusterServers, clusterNames);
+  ShowClusterHosts(clusterServers, clusterNames, GActiveClusterName, '');
 
   BuildClusterCommandsMenu;
 

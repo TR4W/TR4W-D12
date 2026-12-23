@@ -508,7 +508,8 @@ Run with fldigi as the engine, in Digital mode. NOT RUN. **The MMTTY half has it
   (5) Orion and PstRotator: dash and a disabled Stop button. (6) The window's layout at its minimum size.
 
 - [ ] **DX cluster window: server list and commands file (#415, #404, 2026-12-02).** Needs a real
-  cluster and a window to look at; the leaves are unit-tested, the window and the link are not.
+  cluster and a window to look at; the leaves are unit-tested, and (2026-12-23) so is the real form's
+  box while DISCONNECTED (`uTestClusterHostForm`); the live link, (3) and (4) are not.
   (1) One defined cluster with a name, current server the same address: the drop-down shows ONE entry,
   the named one. (2) Correct the address in Preferences and save while DISCONNECTED: the window selects
   the new address, Connect dials it, and tr4w.log shows no attempt at the old one. (3) Same while
