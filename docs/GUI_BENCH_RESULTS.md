@@ -317,3 +317,48 @@ Driver errors fixed along the way:
 - The first message-length attempt was capped at 255 by the box.
 
 The refactored export driver re-passed the existing `bench-export-discover` and `bench-export-cabrillo` phases (suite `20261113T221533-8bd35d`). No application source changed.
+
+## Whole default suite on one build, 2026-12-23 (issue 458)
+
+Exe SHA-256 `7e5b934609f7577d7159305098b2256c325221d036ae9cb9b45d7b138f5814af`, built from main `fcddbec6d`.
+Three suites on that exe: `20261223T105024-402a8d` (all 62 default cases), `20261223T123754-4028d9` and
+`20261223T125442-7eb924` (corrected drivers, and the opt-in cases). The drivers were corrected during the first
+suite, after `fldigi-rx`. No radio, keyer, cluster login, logger or callbook was used; the K4 of `arrl10-k4*`
+is simulated.
+
+| Cases | Result | Class |
+| --- | --- | --- |
+| seed, switch, import, move-logs, messages, taskbar, fldigi-rx, station-check, allja, mcdok-* (6), mcd-prefill, edit-qso, edit-qso-475, wizard-station, -empty, -hardware, -tools, -done-serial, -done-network, -extras, -switch, -preserve, -partial | PASS, first run | |
+| enter-* (13), arrl10-a to -d | PASS; text sent, entry fields and logged contacts equal to the runs of 2026-12-22 | |
+| sweep-a, -b, -c | PASS: 231 rows recorded, no crash or hang | |
+| hints, online, radio, locked, wizard-no, install-dom, release-ui | failed first, PASS with a corrected driver | driver |
+| arrl10-k4cq, -k4sp, -k4b, -k4c | passed first over a link that dropped every 6 s; PASS with the simulator corrected, frames equal to the run of 2026-12-12 | driver |
+| focus | FAIL twice, the same two pages | program |
+| loggers, search | FAIL only on reference pictures nobody has approved | picture |
+| station-names, county, county-ky, county-texas, parks-list, parks-create, parks-nolist, parks-prefill (opt-in) | PASS | |
+
+What the corrected checks prove now:
+
+- `hints`: Always call a blind CQ is grayed out until Two radio mode is ticked, then shows its shortened text; Cancel
+  asks and No keeps the settings. Main window has no border and Draw gridlines have help since, and it is checked.
+  Every setting has help today, so the control that must show nothing is the Save and close button.
+- `focus`, Station page: eleven stops down the left column, Main Callsign last (8345c761f), then ten down the right.
+- `online`: Cancel asks about the changed box before the old values are looked for.
+- `locked`: a contact on a read-only log is refused with no dialog, is kept in the entry fields, is told on the main
+  window (read by OCR) and in tr4w.log, and changes nothing in the log; twice (c411a172f).
+- `wizard-no`: canceling the first-run wizard says that nothing was saved, and where to finish (issue 440).
+- `parks-list`: a match chosen by mouse or by Down and Enter fills the box and adds nothing; Add or Enter adds it;
+  Escape closes the list only (issue 516).
+- `arrl10-*`: fails when a part raised or, with the simulated K4, when the link was dropped.
+- `install-dom`: a race in finding the main window is gone; what it asserts is unchanged.
+
+Found in the program:
+
+- Preferences > Appearance: Tab goes to "Show time left in contest" before "Draw gridlines in the log".
+  `uPrefsForm.lfm`: the page's TabOrder values are 0, 1, 2, 4 to 9 for nine controls. The LCL ignores a value that is
+  not below the number of controls (`TWinControl.FixupTabList`), so the 9 is dropped.
+- Preferences > Colors: Tab goes through the drop-downs under the grid before the grid. `uPrefsForm.pas` creates the
+  block below the grid first, and nothing sets a TabOrder.
+- Preferences > External logger with no logger: the empty row draws a blank Resync button. The column is a button
+  column on every row (`uExternalLoggerGrid.pas`).
+- The CQ zone as opened, in Preferences > Station and in the Setup Wizard, is 8 for W1AW with a CW Open log: issue 530.

@@ -377,5 +377,11 @@ def run_phase(root, run, run_name, output, journal, phase, facts, sim):
             shutil.copy2(path, output / ("run-" + path.name))
       observer.save()
    close_normally(app, main, journal)
-   return {"passed": True, "failures": [], "pid": app.process,
+   # What was sent is judged by eye; that every part ran, and over one unbroken
+   # link, is judged here. CW typed while the link is down is never sent.
+   failures = list(facts.get("part_errors", []))
+   dropped = log.read_bytes().count(b"treating the link as down")
+   if sim is not None and dropped:
+      failures.append("TR4W dropped the link to the simulated K4 " + str(dropped) + " times")
+   return {"passed": not failures, "failures": failures, "pid": app.process,
       "note": "Observation only; facts in enter-arrl10-*.json, rows in arrl10-rows.json"}

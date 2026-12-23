@@ -9,7 +9,7 @@ from pywinauto import Application, mouse
 from pywinauto.timings import wait_until
 
 from preferences_audit import select_page
-from session import capture, close_normally, launch, wait_for_hint
+from session import answer_question, capture, close_normally, launch, wait_for_hint
 from contest_logs import logs_in
 
 
@@ -65,7 +65,12 @@ def check(app, main, prefs, root, run_name, output, journal):
       if not prefs.child_window(title="Save", class_name="Button").is_enabled():
          raise AssertionError("Certificate change did not arm Save")
       capture(prefs, output / "certificate-warning.png")
-      prefs.child_window(title="Cancel").click_input()
+      # Handle-bound: the question on Cancel has the window's title.
+      opened = app.window(handle=prefs.handle)
+      opened.child_window(title="Cancel").click_input()
+      if not answer_question(app, "Save your changes", journal, output / "cancel-question.png"):
+         raise AssertionError("Cancel did not ask about the changed certificate box")
+      opened.wait_not("visible", timeout=10)
       main.type_keys("^j")
       prefs.wait("visible enabled", timeout=10)
       select_page(prefs, log, 22)

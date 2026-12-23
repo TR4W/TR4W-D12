@@ -1,10 +1,11 @@
 """Issue 398: New Contest's park list for a POTA activator (uParkListFrame).
 
 Five phases, each its own start with no contest log:
-   bench-parks-list      tick/untick geometry, search, double-click, Down+Enter,
-                         Enter, paste, duplicate, a bad reference and OK, Remove;
-                         ends with Cancel. NOT PORTED to the pop-up of issue
-                         516: its search steps fail and say so (Frame.matches).
+   bench-parks-list      tick/untick geometry, search, a match chosen by the mouse
+                         and by Down+Enter (either only FILLS THE BOX, issue 516;
+                         Add or a second Enter adds it), Escape, Enter on a typed
+                         reference, paste, duplicate, a bad reference and OK,
+                         Remove; ends with Cancel.
    bench-parks-create    paste two parks, OK, one QSO without CW, ADIF export.
    bench-parks-state     issue 400: US-4562 is in CA, OR and WA, so OK waits for
                          the state; then a two-fer and a four-fer, the Park
@@ -36,7 +37,7 @@ from pywinauto.controls.win32_controls import ListBoxWrapper
 from bench_mcd_ok import edits, type_into, ok_button, LB_SETTOPINDEX
 from bench_year_sent import select_band_mode
 from input_ui import ocr
-from search_box import plain_edits, search_boxes
+from search_box import EditWithList, plain_edits, search_boxes
 from session import answer_question, capture, close_normally, launch
 from contest_logs import logs_in
 
@@ -70,9 +71,9 @@ class Frame:
          raise RuntimeError("Not one list above Add: " + repr([str(c.rectangle()) for c in found]))
       return ListBoxWrapper(found[0].handle)
 
-   def matches(self):
-      raise RuntimeError("DRIVER: the matches are a pop-up the LCL paints since issue 516, no list box; "
-         "bench-parks-list's search steps are not ported to it")
+   def finder(self):
+      """The search box with its pop-up of matches."""
+      return EditWithList(self.box().handle)
 
    def box(self):
       middle = self.button("Add").rectangle().mid_point().y
@@ -205,13 +206,18 @@ def tick(job, name):
    return dict(job.state(name), size=height(job.startup), controls=job.controls())
 
 
-def pick_by_double_click(job, wanted):
-   matches = job.frame.matches()
-   texts = matches.item_texts()
-   index = next(i for i, text in enumerate(texts) if text.startswith(wanted))
-   rect = matches.item_rect(index)
-   job.journal.perform("double-click " + texts[index],
-      lambda: matches.double_click_input(coords=(rect.left + 30, (rect.top + rect.bottom) // 2)))
+def choose_first_by_mouse(job, wanted):
+   """The top match of the open list clicked: WANTED stands in the box, the list
+   closes and NOTHING IS ADDED (NY4I, 2026-12-23). Returns what the box shows."""
+   count = len(job.frame.chosen().item_texts())
+   shown = job.journal.perform("click the first match", lambda: job.frame.finder().click_first_row())
+   expect(shown.startswith(wanted + "  "), "A click on the first match put " + repr(shown) + " in the box")
+   expect(len(job.frame.chosen().item_texts()) == count, "Choosing a match added it without Add")
+   return shown
+
+
+def press_add(job):
+   job.journal.perform("click Add", job.frame.button("Add").click_input)
    time.sleep(0.5)
 
 
@@ -234,32 +240,50 @@ def phase_list(job, app):
       expect(job.startup.rectangle().bottom <= seen["screen"][1], "The window runs off the screen")
       return seen
 
-   def b_double():
+   def b_mouse():
       took = job.search("cumberland gap")
+      expect(job.frame.finder().list_window(), "No list of matches under the box")
       seen = job.state("03-search-cumberland")
       seen["typing_seconds"] = took
-      expect(any(t.startswith("US-0019") for t in seen["matches"]), "US-0019 not found: " + repr(seen["matches"]))
-      pick_by_double_click(job, "US-0019")
-      seen["after"] = job.state("04-added-by-double-click")
+      seen["in_the_box"] = choose_first_by_mouse(job, "US-0019")
+      seen["filled"] = job.state("04-chosen-by-mouse")
+      press_add(job)
+      seen["after"] = job.state("04b-added")
+      expect(seen["after"]["box"] == "", "Add left the box filled: " + repr(seen["after"]["box"]))
       expect(seen["after"]["chosen"] == ["US-0019  Cumberland Gap National Historical Park (US-KY, US-TN, US-VA)"],
          "Chosen: " + repr(seen["after"]["chosen"]))
       return seen
 
    def b_down_enter():
+      finder = job.frame.finder()
+      before_rows = job.frame.chosen().item_texts()
       job.search("honeymoon")
       seen = job.state("05-search-honeymoon")
-      expect(any(t.startswith("US-1880") for t in seen["matches"]), "US-1880 not found: " + repr(seen["matches"]))
-      job.journal.perform("Down", lambda: job.frame.box().type_keys("{DOWN}"))
+      job.journal.perform("Down", lambda: finder.press("{DOWN}"))
       time.sleep(0.3)
-      seen["selected_after_down"] = job.frame.matches().selected_indices()
-      first = seen["matches"][0]
       job.shot("06-honeymoon-down")
-      from pywinauto.keyboard import send_keys
-      job.journal.perform("Enter on the match", lambda: send_keys("{ENTER}"))
+      job.journal.perform("Escape", finder.escape)
+      seen["after_escape"] = job.state("06b-escape-closes-the-list")
+      expect(job.startup.is_visible() and seen["after_escape"]["box"] == "honeymoon",
+         "Escape did more than close the list: " + repr(seen["after_escape"]["box"]))
+      # Read by choosing each: every one names the word searched for.
+      seen["matches"] = job.journal.perform("read the matches", lambda: list(finder.walk("honeymoon")))
+      expect(seen["matches"] and all("honeymoon" in t.lower() for t in seen["matches"]),
+         "A match without the word: " + repr(seen["matches"]))
+      wanted = [t for t in seen["matches"] if t.startswith("US-1880  ")]
+      expect(len(wanted) == 1, "US-1880 not found: " + repr(seen["matches"]))
+      finder.search("honeymoon")
+      keys = "{DOWN %d}{ENTER}" % (seen["matches"].index(wanted[0]) + 1)
+      job.journal.perform("Down to US-1880 and Enter", lambda: finder.press(keys))
       time.sleep(0.5)
-      seen["after"] = job.state("07-added-by-down-enter")
-      expect(first in seen["after"]["chosen"] and len(seen["after"]["chosen"]) == 2,
-         "Down then Enter did not add " + first + ": " + repr(seen["after"]["chosen"]))
+      seen["filled"] = job.state("07-chosen-by-down-enter")
+      expect(seen["filled"]["box"] == wanted[0] and not finder.list_window(),
+         "Down then Enter put " + repr(seen["filled"]["box"]) + " in the box")
+      expect(seen["filled"]["chosen"] == before_rows, "Choosing a match added it: " + repr(seen["filled"]["chosen"]))
+      job.journal.perform("Enter adds it", lambda: finder.press("{ENTER}"))
+      seen["after"] = job.state("07b-added-by-enter")
+      expect(len(seen["after"]["chosen"]) == len(before_rows) + 1 and seen["after"]["chosen"][-1].startswith(wanted[0]),
+         "Enter did not add " + wanted[0] + ": " + repr(seen["after"]["chosen"]))
       return seen
 
    def c_enter():
@@ -290,7 +314,8 @@ def phase_list(job, app):
       for index, park in enumerate(("US-0002", "US-0003", "US-0004")):
          job.search(park)
          if index == 1:
-            pick_by_double_click(job, park)
+            choose_first_by_mouse(job, park)
+            press_add(job)
          else:
             job.journal.perform("Enter", lambda: job.frame.box().type_keys("{ENTER}"))
          time.sleep(0.4)
@@ -363,7 +388,7 @@ def phase_list(job, app):
       expect(seen["lists_shown"] == 1, "The park list is still shown")
       return seen
 
-   for name, action in (("a-tick", a_tick), ("b-double-click", b_double), ("b-down-enter", b_down_enter),
+   for name, action in (("a-tick", a_tick), ("b-choose-by-mouse", b_mouse), ("b-down-enter", b_down_enter),
       ("c-enter", c_enter), ("d-two", d_two), ("i-added-in-view", i_added_in_view), ("d-repeat", d_repeat), ("d-bad", d_bad), ("e-remove", e_remove),
       ("a-untick", a_untick)):
       job.step(name, action)

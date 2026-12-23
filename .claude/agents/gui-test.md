@@ -92,7 +92,8 @@ Most drop-downs are TR4W's own searchable box (`uSearchBox.TSearchBox`), not a c
 drives it through `tools/gui_test/search_box.py`**: `search_boxes(window)`, `SearchBox` (`choose`, `matches`,
 `walk`, `choose_by_mouse`, `click_arrow`, `escape`) and `plain_edits(window)`. Never a copy of it.
 
-- To Windows it is a frame of class `Window` with one `Edit` in it; the arrow is drawn. So a script that
+- To Windows it is a frame of class `Window` with one `Edit` in it, and a window of no size that holds its
+  name for a screen reader; the arrow is drawn. So a script that
   COUNTS or SORTS edits now meets one edit more per drop-down: use `plain_edits`.
 - **The rows of an open list cannot be read** (the LCL paints them; no message, no accessibility element).
   `matches()` reads them by choosing each in turn, which the form reacts to, and puts the first choice back.
@@ -104,17 +105,29 @@ drives it through `tools/gui_test/search_box.py`**: `search_boxes(window)`, `Sea
 - Cancel after a change asks "Save your changes": in Preferences and in the logger editor alike, in a window
   with the SAME title. Bind the window by handle first, then `session.answer_question`.
 
-New Contest's park picker (`bench_parks398.py`): the matches are a pop-up now, not a list box, and choosing
-one only puts it in the box. `parks-state` is ported and passes; **`parks-list` is not**, and says so.
+New Contest's park search is a plain edit with the same list under it: `search_box.EditWithList`. Choosing a
+match only FILLS THE BOX; Add, or Enter with the list closed, adds it. All five `parks-*` cases pass.
 
-2026-12-23, exe 89c04e66: PASS radio, station-check, special-light, special-leftover, county, county-texas,
-county-ky, parks-state, wizard-station, -hardware, -done-serial, -done-network, -extras, -switch,
--preserve, -partial, sweep-a, and
-the bench-prefs-save/-verify and -station-save/-verify phases. FAIL for the program's sake: `loggers` (the
-grid runs past the Preferences window; fixed since, issue 527), `station-names` (Continent has no accessible name; fixed since, issue 519), `search` (the
-band falls back to All and the grid stays empty; fixed since, issue 526) and `wizard-tools` (CQ zone filled with the ITU zone; fixed since, issue 525, not run again).
-`search` reaches its end now; its 14 baselines wait for a review by eye, and `logger-empty.png` shows the
-grid before Resync. `hints` needs a new term: ALWAYS CALL BLIND CQ is grayed out without two radio mode.
+## 2026-12-23, exe 7e5b9346 (issue 458): the whole default run in one suite
+
+Table, evidence names and defects: `docs/GUI_BENCH_RESULTS.md`, the section of that date. Not green: `focus`
+(Tab order on Appearance and Colors, the program's), `loggers` and `search` (reference pictures nobody has
+approved). What it taught:
+
+- **After a change to a control the drivers know by shape, run one case that uses it.** Naming the
+  drop-downs (fcddbec6d) put a window of no size beside the edit; `frame_of` accepted one child only, and
+  every case with a drop-down failed. The rule now: one Edit, and nothing else that takes room.
+- **PASS from an observation-only case is not evidence.** `enter-*` and `arrl10-*` pass when they finish.
+  Compare what was sent and logged with the last run and `docs/ENTER_BEHAVIOUR_MAP.md`. That is how it came
+  out that the simulated K4 never answered `PING;`: since the 5 s silence limit (issue 455) TR4W dropped the
+  link every 6 s and CW was lost, under four PASSes. It answers `PONG;` now, and `arrl10-*` fails on a
+  dropped link or on a part that raised.
+- **pywinauto's `exists()` turns a specification's `visible_only` off for good.** The program's hidden
+  application window ('TR4W') matches from then on: an ambiguous match, now and then. Ask
+  `app.windows(..., visible_only=True)` anew each time, or bind by handle.
+- **A driver on a staged copy of the tree** (`git archive` of tools, i18n, tr4w/target and the corpus) can be
+  corrected in the worktree while a suite runs: each case copies its scripts to the guest as it starts.
+- `release-ui` is in the default run but its script, `bench_release_ui.py`, is tracked nowhere.
 
 ## Reporting
 

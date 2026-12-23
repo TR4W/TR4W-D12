@@ -4,8 +4,9 @@ behind a TCP listener, recording EVERY frame TR4W sends (KY included).
 radiosim's core has only a serial transport, so the listener is here. The
 personality answers what it knows (IF, FA, FB, MD, DT, FT, ...); this wrapper
 adds what the network K4 driver also sends: KY (CW text, accepted), TS (TX test
-query, answered TS1 like the bench K4), PING (accepted). Anything else is
-recorded and not answered. Nothing here can key anything: there is no radio.
+query, answered TS1 like the bench K4), PING (answered PONG: TR4W drops a
+network K4 that is silent for 5 s, issue 455). Anything else is recorded and
+not answered. Nothing here can key anything: there is no radio.
 
 Frames go to <output>/k4sim-frames.jsonl: {"t": UTC, "conn": n, "rx": frame,
 "reply": text or null}.
@@ -64,7 +65,7 @@ class K4Sim:
       if head == "TS":
          return "TS1;"
       if text.upper().startswith("PING"):
-         return ""
+         return "PONG;"
       reply = self.personality.handle(text.encode("ascii", "replace"))
       if reply is None:
          return None

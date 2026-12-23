@@ -66,7 +66,9 @@ def my_station_fields(editor):
    return matches[0]
 
 
-def log_without_cw(main, call, exchange, journal):
+def enter_without_cw(main, call, exchange, journal):
+   """CALL and EXCHANGE typed and logged with Ctrl+Enter. Returns the two entry
+   fields; whether the contact was taken is the caller's to judge."""
    call_field, exchange_field = entry_fields(main)
    if call_field.window_text() or exchange_field.window_text():
       raise AssertionError("Practice entry must be empty before starting a new contact")
@@ -82,5 +84,10 @@ def log_without_cw(main, call, exchange, journal):
    journal.perform("log without CW", lambda: exchange_field.type_keys("^{ENTER}"))
    if call_field.window_text():
       journal.perform("complete CQ logging stage without CW", lambda: exchange_field.type_keys("^{ENTER}"))
+   return call_field, exchange_field
+
+
+def log_without_cw(main, call, exchange, journal):
+   call_field, exchange_field = enter_without_cw(main, call, exchange, journal)
    if call_field.window_text() or exchange_field.window_text():
       raise AssertionError("Entry fields did not clear after logging " + call)

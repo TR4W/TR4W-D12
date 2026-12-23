@@ -2,7 +2,8 @@
 keys and mouse as an operator does. EVERY script uses this module; a box is
 found by its shape, because it has no window class of its own.
 
-WHAT IT IS TO WINDOWS: a frame of class 'Window' whose only child is an Edit;
+WHAT IT IS TO WINDOWS: a frame of class 'Window' with one Edit in it, and a
+caption window of no size that names the edit to a screen reader (fcddbec6d);
 the arrow button right of the edit is drawn, not a window. The open list is a
 panel that is the FORM'S child, brought to the front, directly under or over
 the box, with a grid in it.
@@ -61,6 +62,19 @@ def children(handle):
    return found
 
 
+def the_edit(inside):
+   """The one Edit of a frame's children (class, left, top, right, bottom,
+   handle); 0 when there is another child that takes any room."""
+   edits = [child[5] for child in inside if child[0] == "Edit"]
+   others = [child for child in inside if child[0] != "Edit" and child[3] > child[1] and child[4] > child[2]]
+   return edits[0] if len(edits) == 1 and not others else 0
+
+
+def edit_in(frame):
+   import win32gui
+   return the_edit([(win32gui.GetClassName(child), *win32gui.GetWindowRect(child), child) for child in children(frame)])
+
+
 def frame_of(handle):
    """The frame of the searchable drop-down HANDLE is, or is the edit of; 0 for
    any other window."""
@@ -69,10 +83,10 @@ def frame_of(handle):
       handle = win32gui.GetParent(handle)
    if not handle or win32gui.GetClassName(handle) != "Window":
       return 0
-   inside = children(handle)
-   if len(inside) != 1 or win32gui.GetClassName(inside[0]) != "Edit":
+   edit = edit_in(handle)
+   if not edit:
       return 0
-   return handle if is_frame_shape(win32gui.GetWindowRect(handle), win32gui.GetWindowRect(inside[0])) else 0
+   return handle if is_frame_shape(win32gui.GetWindowRect(handle), win32gui.GetWindowRect(edit)) else 0
 
 
 def search_boxes(window):
@@ -103,7 +117,7 @@ class SearchBox:
          raise RuntimeError("Not a searchable drop-down: " + hex(handle))
       self.handle = frame
       self.frame = HwndWrapper(frame)
-      self.edit = HwndWrapper(children(frame)[0])
+      self.edit = HwndWrapper(edit_in(frame))
 
    # -- what it is ----------------------------------------------------------
    def rectangle(self):
@@ -252,3 +266,29 @@ class SearchBox:
       if value.strip() != wanted.strip():
          raise AssertionError("A click on the first match of " + repr(wanted) + " chose " + repr(value))
       return value
+
+
+class EditWithList(SearchBox):
+   """A plain edit with the same list under it (uSearchBox.TSearchPopup alone):
+   New Contest's park search (issue 516). It holds no value of its own. A row
+   chosen is written into the edit, no row is highlighted until Down, and
+   Escape closes the list and leaves the typed text."""
+
+   def __init__(self, handle):
+      from pywinauto.controls.hwndwrapper import HwndWrapper
+      self.handle = handle
+      self.frame = self.edit = HwndWrapper(handle)
+
+   def walk(self, text=""):
+      """The rows a search for TEXT leaves, each read by choosing it: what the
+      edit shows then, the row without its places. TEXT is typed anew for each,
+      because a choice replaces it."""
+      last = None
+      for count in range(1, MOST_ROWS + 1):
+         self.search(text)
+         value = self._choose_row("{DOWN %d}" % count)
+         if value is None or value == last:
+            return
+         yield value
+         last = value
+      raise RuntimeError("The list did not end after " + str(MOST_ROWS) + " rows")

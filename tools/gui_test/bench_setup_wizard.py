@@ -853,6 +853,9 @@ def offer_no(root, run_name, output, journal, facts, failures, incomplete, owned
    journal.perform("capture wizard before Cancel", lambda: capture(wizard, output / "wizard-before-cancel.png"))
    journal.perform("press the wizard's Cancel", button(wizard, "Cancel").click_input)
    journal.perform("wizard closes", lambda: wizard.wait_not("visible", timeout=15))
+   # A first run left unfinished says so, and where to finish it (issue 440).
+   facts["not_finished_notice"] = acknowledge_notice(app, ("The setup was not finished, so nothing was saved",
+      "Tools > Setup Wizard", "Settings > CAT and CW Keying"), journal, output / "not-finished-notice.png")
    cancel_new_contest(app, wait_new_contest(app, journal), output, journal, facts, failures, "after-wizard-cancel")
    check_no_callsign_stored(root, run_name, facts, failures, "stored_after_wizard_cancel")
    common_log_checks(root, run_name, facts, failures, 2)
@@ -2696,7 +2699,13 @@ def install_dom(root, run_name, output, journal, facts, failures, incomplete, ow
    (folder / "bench-workflow.json").write_text(json.dumps({"pid": app.process}), encoding="utf-8")
    # The main window is titled plain 'TR4W' until the contest is loaded, so the
    # notices (message boxes, #32770) are told apart by class.
-   main = app.window(title_re=r"TR4W( v.*)?", class_name="Window", visible_only=True)
+
+   def loaded_main():
+      """The main window once a contest is loaded. Asked afresh every time:
+      exists() turns a specification's visible_only off for good, and the
+      program's hidden application window, 'TR4W', matches then too."""
+      return app.windows(title_re=r"TR4W v.*", class_name="Window", visible_only=True)
+
    notices = []
    deadline = time.monotonic() + 60
    quiet_since = None
@@ -2716,7 +2725,8 @@ def install_dom(root, run_name, output, journal, facts, failures, incomplete, ow
             raise AssertionError("A question while opening the log (not answered): " + repr(body))
          click_dialog_button(app, dialog, "OK", journal)
          continue
-      if main.exists(timeout=0) and main.is_enabled() and main.window_text().startswith("TR4W v"):
+      found = loaded_main()
+      if len(found) == 1 and found[0].is_enabled():
          quiet_since = quiet_since or time.monotonic()
          if time.monotonic() - quiet_since > 3:
             break
@@ -2733,9 +2743,10 @@ def install_dom(root, run_name, output, journal, facts, failures, incomplete, ow
    elif FOLDER_MISSING not in matches[0]["body"].replace("\r\n", " ").replace("\n", " "):
       failures.append("The not-found notice lacks '" + FOLDER_MISSING + "': " + repr(matches[0]["body"]))
    if app.is_process_running():
-      if not main.exists(timeout=0):
+      found = loaded_main()
+      if len(found) != 1:
          raise AssertionError("Neither the main window nor an exit after the notices")
-      main = app.window(handle=main.handle)
+      main = app.window(handle=found[0].handle)
       facts["main_title"] = main.window_text()
       journal.perform("capture main window", lambda: capture(main, output / "miqp-main.png"))
       close_normally(app, main, journal)

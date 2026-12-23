@@ -5,9 +5,36 @@ import sqlite3
 import time
 
 from fixture_data import contact_digest, log_state
-from qso_entry import log_without_cw
-from session import launch, capture, close_normally, describe_windows, notice_text, acknowledge_notice
+from input_ui import ocr
+from qso_entry import enter_without_cw, log_without_cw
+from session import launch, capture, close_normally, describe_windows
 from contest_logs import logs_in
+
+
+REFUSAL = "Log is read-only (locked): not saved."
+
+
+def refused_entry(app, main, call, exchange, journal, log, picture):
+   """A contact on the read-only log: refused before anything is posted, SAID on
+   the main window with no dialog, and KEPT in the entry fields (c411a172f)."""
+   already = log.read_text(encoding="utf-8", errors="replace").count("[QuickDisplay] (" + REFUSAL)
+   call_field, exchange_field = enter_without_cw(main, call, exchange, journal)
+   time.sleep(0.5)
+   if app.window(class_name="#32770", visible_only=True).exists(timeout=0):
+      raise AssertionError("A dialog opened for the refused " + call)
+   if (call_field.window_text(), exchange_field.window_text()) != (call, exchange):
+      raise AssertionError("The refused entry was not kept: "
+         + repr((call_field.window_text(), exchange_field.window_text())))
+   text = log.read_text(encoding="utf-8", errors="replace")
+   if text.count("[QuickDisplay] (" + REFUSAL) <= already:
+      raise AssertionError("The refusal of " + call + " did not reach the quick display")
+   if "REFUSING " + call + " before it is posted anywhere" not in text:
+      raise AssertionError("tr4w.log does not name the refused " + call)
+   capture(main, picture)
+   shown = ocr(picture)
+   if "not saved" not in shown.casefold() or "read-only" not in shown.casefold():
+      raise AssertionError("The refusal was not read on the main window: " + shown)
+   return call_field, exchange_field
 
 
 def run(root, run_name, output, journal):
@@ -60,23 +87,15 @@ def run(root, run_name, output, journal):
       main.wait("visible enabled", timeout=30)
       from bench_exports import check as export_adif
       export_adif(app, main, root, run_name, output, journal, "bench-export-discover", expected_records=4)
-      log_without_cw(main, "N1GUI", "13 BOB", journal)
-      warning = app.window(class_name="#32770")
-      warning.wait("visible", timeout=10)
-      text = notice_text(app, warning)
-      if "read-only" not in text.casefold():
-         raise AssertionError("Read-only entry warning missing: " + text)
-      acknowledge_notice(app, (text,), journal, output / "read-only-refusal.png")
+      log_file = directory / "tr4w.log"
+      fields = refused_entry(app, main, "N1GUI", "13 BOB", journal, log_file, output / "read-only-refusal.png")
       if contact_digest(database) != before:
          raise AssertionError("Read-only logging changed the contacts")
-      log_without_cw(main, "N2GUI", "14 AMY", journal)
-      time.sleep(0.5)
-      if app.window(class_name="#32770", visible_only=True).exists(timeout=0):
-         raise AssertionError("Read-only warning repeated for another QSO")
-      log = (directory / "tr4w.log").read_text(encoding="utf-8", errors="replace")
-      if "[QuickDisplay] (NOT LOGGED" not in log:
-         raise AssertionError("Read-only refusal did not reach the quick display")
-      capture(main, output / "read-only-no-entry.png")
+      for field in fields:
+         field.set_edit_text("")
+      refused_entry(app, main, "N2GUI", "14 AMY", journal, log_file, output / "read-only-second-refusal.png")
+      if contact_digest(database) != before:
+         raise AssertionError("The second read-only entry changed the contacts")
       close_normally(app, main, journal)
       if contact_digest(database) != before:
          raise AssertionError("Read-only close changed contacts")
