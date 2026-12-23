@@ -207,6 +207,15 @@ freeze) first. **A unit test can drive the REAL parsers too:**
 with a shipped `.dom` loaded -- `uTestExchangeParse` is a STUB of the parsers
 and cannot see a defect inside one.
 
+**A FIELD DAY'S SECTION IS FOUND FIRST (issue 513, 2026-12-22).**
+`ProcessClassAndDomesticOrDXQTHExchange`, domestic branch: when exactly one of
+the two words is in the contest's file it is the section and the other the class
+(`FieldDaySectionIsFirst`); a class of letter then digits (`O3`) is stored as
+`3O` before the contest's `ValidateClass` judges it; a wrong class beside a good
+section gets the class message. When neither word is a section the refusal names
+the one without a class's shape. One word that is a section (`WPA`) is refused
+for its class, not as "no QTH". The DX branch is as it was.
+
 **WORD ORDER (2026-11-04, issues #174/#169/#170).** Sweepstakes reads a
 precedence joined to digits, EITHER ORDER, as precedence + SERIAL: `U123`,
 `U12`, `A99`, `M43`, `43M` -- NY4I: *"a check would NEVER be entered with the

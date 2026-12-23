@@ -9,6 +9,10 @@
 - [ ] **Sweepstakes**: `59A DP1 80` and `59A DX 80` name the section ("Invalid ARRL Section (DP1 not in arrlsect.dom)") with the cursor right after it; `A 92 WCF` says the serial is missing.
 - [ ] **An empty exchange** in CQ and in S&P behaves as before: no new message on the first Enter.
 
+## Added 2026-12-22 -- FIELD DAY: CLASS AND SECTION IN EITHER ORDER (issue 513; contest-scoring)
+
+- [ ] **Winter Field Day**: `WPA O3`, `WPA 3O`, `O3 WPA` and `3O WPA` all log class 3O, section WPA. `WPA 3A` gives the class message, not the section one.
+
 ## Added 2026-12-22 -- WORLD RADIO LEAGUE: PARKS, AND THE MOCK SERVER (integrations)
 
 The WRL code has been run against a mock WRL server over https (`tr4w/test/bench/bench_wrl.lpr`, 30 checks passed, hand-written contacts). The program itself has not. How to run the mock: `docs/WRL_API.md`.
