@@ -21,7 +21,8 @@ unit uMessageText;
      {$BODY}    the same command on the INACTIVE radio -- the job of the
                 Ctrl-A byte in <03><01>BODY<04>.
 
-  A body is a TOKEN (ROVERCALL, ROVERQTH -- keyed in place by the CW sender),
+  A body is a TOKEN (ROVERCALL, ROVERQTH, MY_DXCC_PREFIX -- keyed in place by
+  the CW sender),
   a COMMAND (a name the command table registers, which is the lookup the old
   bookend used, plus QSY and SPEED followed by digits or by '+'/'-' -- the
   two FoundCommand answers outside its table), or UNKNOWN.
@@ -50,9 +51,12 @@ uses
    Contnrs;
 
 const
-   (* The two TOKENS -- keyed in place by the CW sender. *)
+   (* The TOKENS -- keyed in place by the CW sender. *)
    MESSAGE_TOKEN_ROVERCALL = 'ROVERCALL';
    MESSAGE_TOKEN_ROVERQTH = 'ROVERQTH';
+   (* The station's own DXCC prefix, as it is sent (FCONTEST.MyDXCCPrefix;
+     NY4I, 2026-12-23, issue 481). *)
+   MESSAGE_TOKEN_MY_DXCC_PREFIX = 'MY_DXCC_PREFIX';
    (* The network pass tokens, N1MM's spellings (issue 71, NY4I 2026-11-22):
      {PASS NAME} and {PASS 14000} (the argument follows a SPACE, not '=', and
      is kept in aArgument) and {LASTPASSEDFREQ}. Keyed in place, like the
@@ -76,7 +80,7 @@ type
    (* ONE PART OF A PARSED MESSAGE. Text is always the part AS WRITTEN, so the
      parts joined are the message.
      mpText        literal text, cryptic characters included
-     mpToken       Name: ROVERCALL or ROVERQTH
+     mpToken       Name: ROVERCALL, ROVERQTH or MY_DXCC_PREFIX
      mpCommand     Name (upper case, without '$'), Argument (as written,
                    after the first '='), HasArgument, InactiveRadio ('$');
                    CommandLine: what FoundCommand runs
@@ -137,6 +141,11 @@ function MessageChainsOrCommands(const aText: AnsiString): boolean;
   Ctrl-D, are not pairs and are not counted. *)
 function UpgradeMessageBookends(const aText: AnsiString;
                                 out aConverted, aLeftAlone: integer): AnsiString;
+
+(* aText WITH EVERY {aName} WRITTEN OUT AS aValue, the rest as written -- for a
+  reader of a message that is not the CW sender (the scoreboard's copy of what
+  was sent). *)
+function ExpandMessageToken(const aText, aName, aValue: AnsiString): AnsiString;
 
 (* WHAT THE COMMAND PICKER INSERTS for aInsertable (the picker row's own
   token): {aInsertable} when it names a registered command, with or without
@@ -261,7 +270,9 @@ begin
       Exit;
       end;
 
-   if (aName = MESSAGE_TOKEN_ROVERCALL) or (aName = MESSAGE_TOKEN_ROVERQTH) then
+   if (aName = MESSAGE_TOKEN_ROVERCALL) or
+      (aName = MESSAGE_TOKEN_ROVERQTH)  or
+      (aName = MESSAGE_TOKEN_MY_DXCC_PREFIX) then
       begin
       if (not aHasArgument) and (not aInactiveRadio) then
          begin
@@ -537,6 +548,33 @@ begin
             begin
             Result := Result + part.Text;
             Inc(aLeftAlone);
+            end;
+         end;
+   finally
+      parts.Free;
+   end;
+end;
+
+function ExpandMessageToken(const aText, aName, aValue: AnsiString): AnsiString;
+var
+   parts: TObjectList;
+   part: TMessagePart;
+   i: integer;
+begin
+   Result := '';
+   parts := TObjectList.Create(True);
+   try
+      ParseMessage(aText, parts);
+      for i := 0 to parts.Count - 1 do
+         begin
+         part := TMessagePart(parts[i]);
+         if (part.Kind = mpToken) and (part.Name = aName) then
+            begin
+            Result := Result + aValue;
+            end
+         else
+            begin
+            Result := Result + part.Text;
             end;
          end;
    finally

@@ -184,6 +184,7 @@ begin
    Result.MarkRefusedWord := nil;
    Result.RefuseDomesticQTH := nil;
    Result.ResolveDomesticQTH := nil;
+   Result.CountryOfPrefix := nil;
 end;
 
 function NewExch(const aCall, aCountry: string): ContestExchange;

@@ -109,6 +109,11 @@ function SentMyState: string;
   in-area test knows. *)
 function SentPlaceNow: string;
 
+(* THIS STATION'S OWN DXCC PREFIX, AS IT IS SENT -- {MY_DXCC_PREFIX} in a
+  message (NY4I, 2026-12-23, issue 481). MY COUNTRY, which is stated or
+  follows MY CALL, without CTY.DAT's tail: DL, KP4, E5. *)
+function MyDXCCPrefix: string;
+
 (* WHAT THE APPLIER DOES WITH TSessionDefaults.SentState -- exported so a
   unit test can pin that set-up never writes MY STATE (design 7.11). *)
 procedure ApplyContestSentState(aSession: TSessionDefaults);
@@ -179,7 +184,7 @@ function FoundMyStateInDomFile: boolean;
 
 procedure SetUpNameAndStateExchange;
 procedure SetUpRSTQSONumberExchange(const aReport: string);
-procedure SetUpRSTMyStateExchange(const aReport: string);
+procedure SetUpRSTLocationExchange(const aReport, aLocation: string);
 procedure SetUpRSTMyZoneExchange(const aZoneText: string;
                                  aSendsStateAfterZone: boolean;
                                  const aReport: string);
@@ -470,6 +475,11 @@ begin
      end;
 end;
 
+function MyDXCCPrefix: string;
+begin
+  Result := CountryIDAsSent(string(Settings.My.Country));
+end;
+
 procedure ApplyContestSentState(aSession: TSessionDefaults);
 begin
   if aSession.IsStated(svSentState) then
@@ -544,18 +554,20 @@ begin
   Settings.Messages.SpExchangeCw := Settings.Messages.CqExchangeCw;
 end;
 
-procedure SetUpRSTMyStateExchange(const aReport: string);
+(* THE RST AND ONE LOCATION: the state this contest sends, or what the contest
+  names (TExchangeMessageWriters.WriteRSTLocation). *)
+procedure SetUpRSTLocationExchange(const aReport, aLocation: string);
 begin
-  Settings.Messages.CqExchangeCw := UTF8Encode(' ' + aReport + ' ' + SentMyState);
-  Settings.Messages.RepeatSpExchangeCw := UTF8Encode(aReport + ' ' + SentMyState);
+  Settings.Messages.CqExchangeCw := UTF8Encode(' ' + aReport + ' ' + aLocation);
+  Settings.Messages.RepeatSpExchangeCw := UTF8Encode(aReport + ' ' + aLocation);
   (* '~' and '%' are the greeting and the name; the report follows them. *)
-  Settings.Messages.SpExchangeCw := UTF8Encode('~ %' + aReport + ' ' + SentMyState);
+  Settings.Messages.SpExchangeCw := UTF8Encode('~ %' + aReport + ' ' + aLocation);
 
-  SetContestDefaultCQMemoryString(CW, F3, UTF8Encode(aReport + ' ' + SentMyState));
+  SetContestDefaultCQMemoryString(CW, F3, UTF8Encode(aReport + ' ' + aLocation));
 
   SetContestDefaultEXMemoryString(CW, F3, UTF8Encode(aReport));
-  SetContestDefaultEXMemoryString(CW, F4, UTF8Encode(SentMyState));
-  SetContestDefaultEXMemoryString(CW, F5, UTF8Encode('@ DE \ ' + aReport + ' ' + SentMyState));
+  SetContestDefaultEXMemoryString(CW, F4, UTF8Encode(aLocation));
+  SetContestDefaultEXMemoryString(CW, F5, UTF8Encode('@ DE \ ' + aReport + ' ' + aLocation));
   SetContestDefaultEXMemoryString(CW, AltF3, 'RST?');
   SetContestDefaultEXMemoryString(CW, AltF4, 'QTH?');
 end;
@@ -604,6 +616,7 @@ type
     procedure WriteNameAndState; override;
     procedure WriteRSTQSONumber; override;
     procedure WriteRSTStateOrQSONumber; override;
+    procedure WriteRSTLocation(const aLocation: string); override;
     procedure WriteRSTZone(aStateAfterZone: boolean); override;
     procedure WriteRSTStateOrZone(aStateAfterZone: boolean); override;
   end;
@@ -637,8 +650,13 @@ begin
      end
   else
      begin
-     SetUpRSTMyStateExchange(Report);
+     SetUpRSTLocationExchange(Report, SentMyState);
      end;
+end;
+
+procedure TEngineExchangeMessageWriters.WriteRSTLocation(const aLocation: string);
+begin
+  SetUpRSTLocationExchange(Report, aLocation);
 end;
 
 procedure TEngineExchangeMessageWriters.WriteRSTZone(aStateAfterZone: boolean);
@@ -656,7 +674,7 @@ begin
      end
   else
      begin
-     SetUpRSTMyStateExchange(Report);
+     SetUpRSTLocationExchange(Report, SentMyState);
      end;
 end;
 
