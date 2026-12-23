@@ -496,6 +496,19 @@ begin
       CheckEquals(Parks(COUNTS[i]), ReceivedParkList(back), 'and back in, one record with all of them');
       end;
 
+   (* A PARK AND A STATE, OUT AND BACK: both survive. *)
+   qso := PotaRow('K6RB', 'US-1880', 1);
+   qso.DomesticQTH := 'FL';
+   tags := contest.EmitADIFExchangeFields(Default(TMyStationExchange), qso, True) +
+           contest.EmitADIFContestFields(qso);
+   InitContestExchangeForParse(back);
+   ParseADIFFieldsList('<CALL:4>K6RB ' + tags + '<EOR>', fields);
+   CheckEquals('FL', ADIFFieldValue(fields, 'STATE'), 'the state is exported');
+   ApplyADIFFieldsToExchange(fields, back, temps);
+   contest.ApplyADIFImport(temps, NeutralADIFImportSession, back);
+   CheckEquals('US-1880', ReceivedParkList(back), 'the park is back');
+   CheckEquals('FL', string(back.DomesticQTH), 'and so is the state');
+
    (* ANOTHER LOGGER'S RECORD: SIG and SIG_INFO alone, a space after the comma. *)
    InitContestExchangeForParse(back);
    ParseADIFFieldsList('<CALL:4>K6RB <SIG:4>POTA <SIG_INFO:16>US-0663, us-1234 <EOR>', fields);

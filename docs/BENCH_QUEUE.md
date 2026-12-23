@@ -13,6 +13,7 @@ The WRL code has been run against a mock WRL server over https (`tr4w/test/bench
 - [x] **An on-deck call in POTA**: `579 FL /W1AW`, Enter: the contact logs and W1AW is in the call field. -- NY4I, 2026-12-22, Windows.
 - [x] **The log grid has no Pts column; the totals grid has a Parks row; the Ctrl-T strip ends at the All column.** -- NY4I, 2026-12-22, Windows.
 - [ ] **ADIF export** of a log holding `599 OH` and `599 US-1880 FL`: each record has its `STATE`.
+- [ ] **ADIF import** of that file, or of another logger's record with a park and a `STATE`: the log shows the park and the state.
 - [ ] **Two plain reports** (`559 549 US-1880`): refused, and the message shows the slash form.
 - [ ] **The Parks row** after an edit that changes a park and after a delete: the count follows.
 - [ ] **Any other contest** keeps its Pts column and its totals rows.

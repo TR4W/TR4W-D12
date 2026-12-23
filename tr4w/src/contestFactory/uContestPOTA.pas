@@ -581,7 +581,10 @@ end;
    there rather than adding to it, so this does not call inherited: a record
    naming neither keeps what the generic import gave it.
    A LIST TOO LONG FOR THE RECORD (more than 28 parks) KEEPS ITS FIRST PARK
-   and is reported in the log by name, never cut without a word. *)
+   and is reported in the log by name, never cut without a word.
+   A PARK'S RECORD KEEPS ITS STATE TOO (NY4I, 2026-12-22: "imports will most
+   likely not have the full park definition with @us-ar so the state should be
+   set from the <state> field"). It was read only when there was no park. *)
 procedure TContestPOTA.ApplyADIFImport(const aTemps: TADIFRecordTemps;
                                        const aSession: TADIFImportSession;
                                        var aExch: ContestExchange);
@@ -597,6 +600,10 @@ begin
          logger.Error(Format('POTA ADIF import: %s names more parks than one ' +
             'contact holds. Only the first was kept, of: %s',
             [string(aExch.Callsign), parkRef]));
+         end;
+      if LooksLikeAState(aTemps.State) then
+         begin
+         aExch.DomesticQTH := ShortString(aTemps.State);
          end;
       end
    else

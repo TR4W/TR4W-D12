@@ -636,7 +636,9 @@ An ADIF import resolves an ARRL section the way typed entry does (#265): `TADIFI
 `uWRLContact.WRLContactFromADIF` is the only place that changes anything for WRL; the POTA
 ADIF is not changed for it (`POTA_REF` keeps `US-4562@US-CA`). **POTA's ADIF `STATE` is the
 state typed in the exchange** (`DomesticQTH`), with a park or without one (NY4I, 2026-12-22);
-a section is not a state, and a park's `@US-CA` alone writes no `STATE`. WRL gets each POTA ref without
+a section is not a state, and a park's `@US-CA` alone writes no `STATE`. **Its import reads
+`STATE` into `DomesticQTH` beside a park as well as without one** (`ApplyADIFImport`): another
+logger's record seldom carries the `@` form. WRL gets each POTA ref without
 its `@location`; its `state` is the ADIF `STATE`, else `uPOTAReference.SharedStateOfPOTAReferences`
 (every located park names the SAME state; two states or a non-state location give none). At
 most 7 activities per side go out; the rest are counted in the payload's `activitiesLeftOut`,

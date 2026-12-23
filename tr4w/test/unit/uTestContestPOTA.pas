@@ -916,7 +916,16 @@ begin
    BeginTest('Test_POTAImportsAParkOrAState');
    x := Imported('US-1234', 'POTA', 'US-9999', 'PA');
    CheckEquals('US-1234', string(x.QTHString), 'POTA_REF wins');
-   CheckEquals('KEPT', string(x.DomesticQTH), 'a park leaves the domestic QTH');
+   CheckEquals('PA', string(x.DomesticQTH), 'and the STATE beside a park is kept');
+
+   x := Imported('US-3791', '', '', 'AR');
+   CheckEquals('US-3791', string(x.QTHString), 'a park with no @location');
+   CheckEquals('AR', string(x.DomesticQTH), 'its state is the STATE field');
+
+   x := Imported('US-1234', '', '', '');
+   CheckEquals('KEPT', string(x.DomesticQTH), 'a park and no STATE: the domestic QTH is left');
+   x := Imported('US-1234', '', '', 'XX');
+   CheckEquals('KEPT', string(x.DomesticQTH), 'a park and no real state: the same');
 
    x := Imported('', 'POTA', 'US-5678', '');
    CheckEquals('US-5678', string(x.QTHString), 'SIG/SIG_INFO when SIG is POTA');
