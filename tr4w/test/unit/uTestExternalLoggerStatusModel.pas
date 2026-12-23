@@ -37,7 +37,7 @@ implementation
 
 uses
    SysUtils, VC, uExternalLoggerConfig, uExternalLoggerService, uExternalDelivery,
-   uExternalLoggerStatusModel, uAppStrings;
+   uExternalLoggerStatusModel, uAppStrings, uExternalLoggerRegistry;
 
 type
    (* Answers the question the way the running composite does: a destination is
@@ -280,19 +280,30 @@ var
    state: TExternalLoggerState;
 begin
    BeginTest('Resync preflight: off, not running, not applied and old settings are refused with their reason; every running state may go on');
-   CheckTrue(ResyncPreflight(elsDisabled) = rpSwitchedOff);
-   CheckTrue(ResyncPreflight(elsNotSending) = rpNotRunning);
-   CheckTrue(ResyncPreflight(elsOldSettings) = rpOldSettings);
-   CheckTrue(ResyncPreflight(elsApplyOnSave) = rpNotActive);
+   CheckTrue(ResyncPreflight(elsDisabled, False) = rpSwitchedOff);
+   CheckTrue(ResyncPreflight(elsNotSending, True) = rpNotRunning);
+   CheckTrue(ResyncPreflight(elsOldSettings, True) = rpOldSettings);
+   CheckTrue(ResyncPreflight(elsApplyOnSave, True) = rpNotActive);
    for state in [elsIdle, elsSending, elsRetrying, elsPaused, elsFailed] do
       begin
-      CheckTrue(ResyncPreflight(state) = rpOk, 'a running logger may be resynced (the service refuses with its own reason)');
-      CheckEquals('', ResyncUnavailableText(state), 'no reason is given when it can run');
+      CheckTrue(ResyncPreflight(state, False) = rpOk, 'a running logger may be resynced (the service refuses with its own reason)');
+      CheckEquals('', ResyncUnavailableText(state, False), 'no reason is given when it can run');
       end;
-   for state in [elsDisabled, elsNotSending, elsOldSettings, elsApplyOnSave] do
+   for state in [elsDisabled, elsNotSending, elsOldSettings, elsApplyOnSave, elsResyncing] do
       begin
-      CheckTrue(ResyncUnavailableText(state) <> '', 'a refused state always says why: the disabled button has a hint');
+      CheckTrue(ResyncUnavailableText(state, False) <> '', 'a refused state always says why: the disabled button has a hint');
       end;
+   (* ISSUE 520: a switched-off logger of a provider that can run a one-off
+      batch is allowed; one that is running its batch is not, and says so. *)
+   CheckTrue(ResyncPreflight(elsDisabled, True) = rpOk);
+   CheckEquals('', ResyncUnavailableText(elsDisabled, True));
+   CheckTrue(ResyncPreflight(elsResyncing, True) = rpBatchRunning);
+   CheckTrue(ResyncUnavailableText(elsResyncing, True) <> '');
+   CheckTrue(ResyncUnavailableText(elsDisabled, False) <> '', 'DXKeeper and AC Log say why');
+   CheckTrue(ExternalLoggerResyncsWhileOff('WRL'), 'WRL resyncs while off');
+   CheckTrue(ExternalLoggerResyncsWhileOff('CLUBLOG'), 'Club Log resyncs while off');
+   CheckFalse(ExternalLoggerResyncsWhileOff('DXKEEPER'), 'DXKeeper does not');
+   CheckFalse(ExternalLoggerResyncsWhileOff('ACLOG'), 'AC Log does not');
 end;
 
 procedure TExternalLoggerStatusModelTests.Test_ResyncButtonNeedsASelection;

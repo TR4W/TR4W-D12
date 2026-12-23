@@ -95,7 +95,18 @@ resourcestring
    SLoggerResendResumed   = 'Delivery, which was paused after a failure, is resumed.';
    // Appended to the Resend dialog's question, so the operator knows before answering.
    SLoggerResendDuplicateNote = 'A QSO that already has a delivery row at this logger is never created a second time. If this logger''s delivery was paused after a failure, answering Not yet delivered or Resend all also resumes it.';
-   SLoggerResyncWhySwitchedOff = 'Resync is not available: this logger is switched off. Switch it on and save Preferences first.';
+   SLoggerResyncWhySwitchedOff = 'Resync is not available: this logger is switched off, and this kind of logger gives no reply that lets a one-off resync be counted and ended. Switch it on and save Preferences first.';
+   (* ISSUE 520: a one-off resync of a logger that is switched off. *)
+   SLoggerResyncWhyBatchRunning = 'Resync is not available: a one-off resync of this logger is still running. Wait until the Connection column says it has ended.';
+   SLoggerResendWhyBatchRunning = 'a one-off resync of it is still running.';
+   SLoggerStateResyncing  = 'Resyncing (logger stays off)';
+   // %s: why the one-off resync stopped.
+   SLoggerStateDisabledResyncStopped = 'Disabled (resync stopped: %s)';
+   // %s contest log file, %s destination, %d contacts, then the logger's name.
+   SLoggerResendOffConfirm = 'Contest log: %s' + #10 + 'Destination: %s' + #10 + 'Contacts to send: %d' + #10#10 +
+      '%s is switched off. This sends those contacts now, and the changes and deletions of earlier contacts already waiting for this destination, and then stops. The logger stays off, and contacts logged meanwhile are not sent.';
+   SLoggerResendOffNone   = '%s: no contact of this contest log needs sending.';
+   SLoggerResendOffStarted = '%s: sending %d contacts now. The logger stays switched off and the Connection column returns to Disabled when the batch ends or stops on an error.';
    (* CREATE LOGBOOK (issue 358): the WRL logger row's popup item and its dialogs.
       %s is the logger's name, the logbook's name, or the logbook's id as marked. *)
    SLoggerGridCreateLogbook = 'Create logbook...';
@@ -2427,7 +2438,7 @@ resourcestring
       saved before the editor kept names). It still works. *)
    SLoggerChoiceSaved        = 'Saved choice (refresh to see its name)';
    (* The editor's note under the Active box. What applies on the Preferences
-      Save and what waits for a restart is issue 233's rule, the one
+      Save (live, issues 233 and 511) is the rule, the one
       SLoggerGridHint states for the grid. *)
    SLoggerEditorNote         = 'Save to Preferences returns this logger to the Preferences window. Click Save there to store it; Active, a new key and the check boxes take effect then, with no restart. A changed host, address or logbook starts a new queue: contacts waiting for the old one stay with it and are never sent to the new one. Each logger sends independently.';
    (* The editor's delivery status line for this logger in the open contest

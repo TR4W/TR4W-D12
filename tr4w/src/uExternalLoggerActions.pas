@@ -67,6 +67,13 @@ type
       (* DXKeeper only: how many of the Requeued were a replace that had already
          deleted the old record, sent as a plain new log. *)
       HalfDone: integer;
+      (* ISSUE 520. INPUT, not output. WhileOff: the logger is switched off and
+         the operator asked for a one-off batch; the service runs it for this
+         batch only and then stops (it stays off). DryRun: decide and count
+         every QSO exactly as a real resend would, and write NOTHING (not a
+         row, not a savepoint), so the confirmation can name how many contacts
+         will go before anything is queued. *)
+      WhileOff, DryRun: boolean;
       procedure Add(aVerdict: TResendVerdict);
       function Total: integer;
       (* What was put on the queue. *)

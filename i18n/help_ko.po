@@ -2537,9 +2537,10 @@ msgid "The language TR4W's menus, windows, messages and these tooltips are shown
 msgstr "언어 TR4W의 메뉴, 창, 메시지 및 도구 팁이 표시됩니다. 공백은 운영 체제의 언어를 따릅니다. 언어는 시작시 한 번 선택되므로 변경은 다음 시간 TR4W가 시작됩니다. 명령줄에 --lang 스위치는이 설정을 오버라이드합니다."
 
 #. Config command: EXTERNAL LOGGER EDITOR ACTIVE
+#, fuzzy
 msgctxt "TC_HELP_EXTERNAL_LOGGER_EDITOR_ACTIVE"
-msgid "When ticked, each newly logged QSO is also sent to this logger. Each active logger sends on its own. For a logger that was running when TR4W started, a change takes effect when it is saved, with no restart; a logger added since then, or one whose key, host or logbook changed, applies after TR4W is restarted."
-msgstr "진지한 경우, 각 새로 로그인한 QSO는 이 로거로 보내집니다. 각 활성 로거는 자체에 보냅니다. TR4W가 시작될 때 실행된 로거를 위해, 변경은 재시작 없이 저장될 때 효력이 걸립니다; 그 후에 추가된 로거, 또는 그 열쇠, 주인 또는 로그북이 변경된 것, TR4W가 재시작한 후에 적용합니다."
+msgid "When ticked, each newly logged QSO is also sent to this logger. Each active logger sends on its own. For a logger that was running when TR4W started, a change takes effect when it is saved, with no restart; a logger added since then, or one whose host or logbook changed, starts at once; contacts still waiting for the old logbook stay with it and are never sent to the new one."
+msgstr ""
 
 #. Config command: EXTERNAL LOGGER EDITOR NAME
 msgctxt "TC_HELP_EXTERNAL_LOGGER_EDITOR_NAME"

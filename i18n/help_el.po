@@ -2537,9 +2537,10 @@ msgid "The language TR4W's menus, windows, messages and these tooltips are shown
 msgstr "Τα μενού, τα παράθυρα, τα μηνύματα και αυτές οι υποδείξεις του TR4W εμφανίζονται στη γλώσσα. Ο Μπλανκ ακολουθεί τη γλώσσα του λειτουργικού συστήματος. Η γλώσσα επιλέγεται μία φορά κατά την εκκίνηση, οπότε μια αλλαγή αρχίζει να ισχύει την επόμενη φορά που ξεκινά το TR4W. Ένας διακόπτης -- lang στη γραμμή εντολών παρακάμπτει αυτή τη ρύθμιση."
 
 #. Config command: EXTERNAL LOGGER EDITOR ACTIVE
+#, fuzzy
 msgctxt "TC_HELP_EXTERNAL_LOGGER_EDITOR_ACTIVE"
-msgid "When ticked, each newly logged QSO is also sent to this logger. Each active logger sends on its own. For a logger that was running when TR4W started, a change takes effect when it is saved, with no restart; a logger added since then, or one whose key, host or logbook changed, applies after TR4W is restarted."
-msgstr "Όταν ενεργοποιηθεί, κάθε νέο καταχωρημένο QSO αποστέλλεται επίσης σε αυτόν τον καταγραφέα. Κάθε ενεργός καταγραφέας στέλνει μόνος του. Για έναν καταγραφέα που έτρεχε όταν ξεκίνησε το TR4W, μια αλλαγή τίθεται σε ισχύ όταν αποθηκευτεί, χωρίς επανεκκίνηση· ένας καταγραφέας προστέθηκε από τότε, ή κάποιος του οποίου το κλειδί, ο υπολογιστής ή το ημερολόγιο άλλαξε, ισχύει μετά την επανεκκίνηση του TR4W."
+msgid "When ticked, each newly logged QSO is also sent to this logger. Each active logger sends on its own. For a logger that was running when TR4W started, a change takes effect when it is saved, with no restart; a logger added since then, or one whose host or logbook changed, starts at once; contacts still waiting for the old logbook stay with it and are never sent to the new one."
+msgstr ""
 
 #. Config command: EXTERNAL LOGGER EDITOR NAME
 msgctxt "TC_HELP_EXTERNAL_LOGGER_EDITOR_NAME"

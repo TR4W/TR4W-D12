@@ -209,6 +209,10 @@ begin
          begin
          Result := RGBToColor(150, 0, 100);
          end;
+      elsResyncing:
+         begin
+         Result := RGBToColor(0, 110, 150);
+         end;
    else
       begin
       Result := clWindowText;
@@ -852,7 +856,9 @@ end;
    standalone External loggers window. *)
 procedure TExternalLoggerGrid.ResendClick(aSender: TObject);
 begin
-   ResendQsosDialog(FConfig.Find(SelectedId));
+   (* The popup item is the Resync button's other door: the same refusal and
+      the same one-off batch for a switched-off logger (issue 520). *)
+   ResyncSelected;
 end;
 
 (* CREATE LOGBOOK (issue 358). Name first (InputQuery, defaulted from the open
@@ -921,8 +927,8 @@ end;
    WORKING COPY the way the editor's Logbook choice is (Logbook = the id,
    LogbookName = the name, Account only when it was empty), and the owner is
    told through OnChanged; Save writes it. A changed logbook is a changed
-   destination (a new DeliveryId), so a running logger keeps its old one
-   until TR4W restarts, which the text says. If the definition is gone from the
+   destination (a new DeliveryId): Save builds a new service for it and retires
+   the old one, whose queue stays with the old logbook (issue 511). If the definition is gone from the
    working copy (removed meanwhile) the logbook still exists at WRL: its name
    and id are shown so nothing is lost. *)
 procedure TExternalLoggerGrid.CreateLogbookFinished(const aAnswer: TWRLCreateLogbookResult);

@@ -1653,7 +1653,13 @@ begin
       end;
    Result := externalLogger.ResendQsos(GDatabase, GRepository, aDeliveryId, aMode,
       aTally, aRefusal);
-   if Result then
+   if Result and aTally.DryRun then
+      begin
+      (* Issue 520: a count only. The service wrote nothing; end the read
+         transaction and wake nobody. *)
+      RollBackAfterBusy;
+      end
+   else if Result then
       begin
       GRepository.Commit;
       LogStoreStartExternalDelivery;

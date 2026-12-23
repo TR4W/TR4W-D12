@@ -20,7 +20,8 @@ type
       elsRetrying,       (* the last attempt failed in a way that will be retried *)
       elsPaused,         (* stopped until the operator acts (credentials, URL...) *)
       elsFailed,         (* the last delivery was refused, or the worker died *)
-      elsNotSending);    (* no service runs this definition: it could not be started (issue 511) *)
+      elsNotSending,     (* no service runs this definition: it could not be started (issue 511) *)
+      elsResyncing);     (* switched off, and running a one-off resync batch (issue 520) *)
 
    (* A VALUE COPIED OUT OF A RUNNING SERVICE, on the main thread. Everything
       a worker thread owns is read under that worker's own lock; nothing here
@@ -56,6 +57,12 @@ type
       Code: string;
       (* Operations waiting in a service that keeps an in-memory queue. *)
       QueueDepth: integer;
+      (* Issue 520. A one-off resync batch of a switched-off logger is queued or
+         running; and, once one has ended on a stop, its code (a delivery that
+         must be retried later, or a refusal), kept until the next batch or
+         until the log closes. Not Halted: "off beats a stale halt". *)
+      Resyncing: boolean;
+      ResyncStopCode: string;
    end;
 
    (* Protocol-neutral contract. The factory selects the implementation;
@@ -153,6 +160,13 @@ type
       function ResendQsos(aDatabase: TLogDatabase; aRepository: TLogRepository;
          const aDeliveryId: string; aMode: TResendMode; const aTally: TResendTally;
          out aRefusal: string): boolean; virtual;
+      (* Issue 520: can this service run a one-off resync batch while it is
+         switched OFF (TResendTally.WhileOff)? Only one with a durable outbox
+         whose deliveries are acknowledged, so a batch can be counted, bounded
+         to this destination and ended: False here; True for WRL, Club Log,
+         Cloudlog and QRZ; False again for ACLog (hand-off only) and DXKeeper
+         (an in-memory queue). *)
+      function ResyncsWhileOff: boolean; virtual;
       procedure LogClosed; virtual;
       procedure RequestStop; virtual;
       function StopFinished: boolean; virtual;
@@ -169,7 +183,8 @@ type
    made here that Save will apply; one holding settings that differ from the
    saved ones (a key it could not read) is OldSettings;
    one whose running switch differs from the flag was changed here and Save
-   applies it live (issue 233); switched off is Disabled; a halted worker is Paused, unless it died
+   applies it live (issue 233); switched off is Disabled, or Resyncing while a
+   one-off batch runs (issue 520); a halted worker is Paused, unless it died
    (DELIVERY_STOPPED), which is Failed; a request out is Sending; the last
    delivery refused is Failed, and one to be retried is Retrying; work waiting
    is Sending; otherwise Idle. Old failed or uncertain rows do NOT make a row
@@ -237,7 +252,14 @@ begin
       end;
    if not aConfigEnabled then
       begin
-      Result := elsDisabled;
+      if aSnapshot.Resyncing then
+         begin
+         Result := elsResyncing;
+         end
+      else
+         begin
+         Result := elsDisabled;
+         end;
       end
    else if aSnapshot.Halted then
       begin
@@ -380,6 +402,11 @@ function TExternalLoggerService.ResendQsos(aDatabase: TLogDatabase;
    const aTally: TResendTally; out aRefusal: string): boolean;
 begin
    aRefusal := 'RESEND_NOT_SUPPORTED';
+   Result := False;
+end;
+
+function TExternalLoggerService.ResyncsWhileOff: boolean;
+begin
    Result := False;
 end;
 

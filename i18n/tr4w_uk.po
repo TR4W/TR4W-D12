@@ -12778,7 +12778,42 @@ msgstr ""
 
 #: uappstrings.sloggerresyncwhyswitchedoff
 #, fuzzy
-msgid "Resync is not available: this logger is switched off. Switch it on and save Preferences first."
+msgid "Resync is not available: this logger is switched off, and this kind of logger gives no reply that lets a one-off resync be counted and ended. Switch it on and save Preferences first."
+msgstr ""
+
+#: uappstrings.sloggerresyncwhybatchrunning
+#, fuzzy
+msgid "Resync is not available: a one-off resync of this logger is still running. Wait until the Connection column says it has ended."
+msgstr ""
+
+#: uappstrings.sloggerresendwhybatchrunning
+#, fuzzy
+msgid "a one-off resync of it is still running."
+msgstr ""
+
+#: uappstrings.sloggerstateresyncing
+#, fuzzy
+msgid "Resyncing (logger stays off)"
+msgstr ""
+
+#: uappstrings.sloggerstatedisabledresyncstopped
+#, fuzzy
+msgid "Disabled (resync stopped: %s)"
+msgstr ""
+
+#: uappstrings.sloggerresendoffconfirm
+#, fuzzy
+msgid "Contest log: %sDestination: %sContacts to send: %d%s is switched off. This sends those contacts now, and the changes and deletions of earlier contacts already waiting for this destination, and then stops. The logger stays off, and contacts logged meanwhile are not sent."
+msgstr ""
+
+#: uappstrings.sloggerresendoffnone
+#, fuzzy
+msgid "%s: no contact of this contest log needs sending."
+msgstr ""
+
+#: uappstrings.sloggerresendoffstarted
+#, fuzzy
+msgid "%s: sending %d contacts now. The logger stays switched off and the Connection column returns to Disabled when the batch ends or stops on an error."
 msgstr ""
 
 #: uappstrings.sloggerwhynofrequency

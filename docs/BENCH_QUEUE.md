@@ -576,6 +576,18 @@ Run with fldigi as the engine, in Digital mode. NOT RUN. **The MMTTY half has it
   "Not sending" or pauses with its reason, never a plain "On". Open the External loggers window on a
   row that cannot Resync: the button is grey and its hint says why.
 
+- [ ] **Resync on demand while a logger is switched off (#520, 2026-12-22).** Unit-tested with stub
+  services and a temporary log; NEVER run against a real service, and the dialogs are bench-only. With a
+  real WRL (or Club Log test) logger switched OFF and a few contacts that were never sent: Resync (the
+  button, or the row's popup) asks first, naming the contest log file, the logbook (its name for WRL),
+  and the count. Cancel: nothing is sent, nothing is queued, the row stays Disabled. Agree: the row
+  reads "Resyncing (logger stays off)", the contacts arrive at THAT logbook and nowhere else, and the
+  row returns to Disabled by itself. A contact logged meanwhile is not sent. Make the destination refuse
+  (a wrong key): the row reads "Disabled (resync stopped: ...)" with the reason, and what was not sent
+  stays queued. Close the log mid-batch: nothing resumes at the next start. DXKeeper and AC Log: Resync
+  is grey while off, and the hint says why. Check the status colors (teal for resyncing) read apart
+  from the others.
+
 - [ ] **Linux keyring time limit in the app (#392, 2026-11-28).** The unit was measured on its own with an
   unanswered keyring prompt (30 s, then later calls at once) and with a working keyring. Not run: a true
   first start of the program on an account with no keyring. The original hang did not recur that day.

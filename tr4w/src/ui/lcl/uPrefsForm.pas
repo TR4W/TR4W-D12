@@ -1187,8 +1187,8 @@ type
       procedure LoadStore;
       function SaveStore(out aError: string): boolean;
    private
-      (* How many external loggers the last SaveStore left waiting for a
-        restart (ApplyExternalLoggerConfiguration's answer). *)
+      (* How many switched-on external loggers the last SaveStore left not
+        working as saved (ApplyExternalLoggerConfiguration's answer). *)
       FLoggersNotApplied: integer;
       (* LiveRotatorEndpointKey of the store as last loaded or saved. *)
       FSavedRotatorEndpoint: string;
@@ -3151,9 +3151,10 @@ begin
       uRotatorControl.ConfigureRotators(FStore);
 
       // External loggers, on the same footing (issues 233 and 393): what the
-      // loggers already running can take, takes effect now.  What waits for a
-      // restart is counted here, shown on the status line, and said to the
-      // operator by ApplyNow.  Not for a settings file with no definition
+      // loggers already running can take, takes effect now, and a new
+      // definition or destination gets its own service (issue 511).  What
+      // could not be applied is counted here, shown on the status line, and
+      // said to the operator by ApplyNow.  Not for a settings file with no definition
       // library: there is nothing saved to apply, and an empty one would
       // switch the running loggers off.
       if FStore.ExternalLoggers.Present then
@@ -10681,7 +10682,7 @@ end;
 (* The running program's answer for one destination (issue 226). The service
    is the composite started at launch, so it knows nothing of an edit made in
    this dialog: a destination it does not run is reported as unknown, which
-   the grid shows as "restart to apply". The counts are a status read, never a
+   the grid shows as "Applies on Save". The counts are a status read, never a
    reason to fail: with no log open, or on any error, they are zero. *)
 function TPrefsForm.QueryLoggerState(const aDeliveryId: string;
    out aSnapshot: TExternalLoggerSnapshot; out aCounts: TDeliveryCounts): boolean;

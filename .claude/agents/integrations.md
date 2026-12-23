@@ -1017,6 +1017,21 @@ State, Id, StateKind (`LOGGER_COL_*`); the hidden-column rules index from `LOGGE
 `uTestWRLDelivery.TestNotDeliverableQso` / `TestUnlistedLoggersAreListed`. UNBENCHED: the button
 column's real click and look (LCL), and WRL's reply to a corrected, re-sent QSO.
 
+## Resync while a logger is switched off (issue 520, 2026-12-22)
+
+A one-off batch, never a switch-on (`docs/EXTERNAL_LOGGERS_DESIGN.md`, "Resync while a logger is switched
+off"). Facts that bite: `FEnabled` stays False for the whole batch, so `CaptureSavedQso` (new contacts)
+and `AfterLogCommit` (normal worker) still do nothing for the logger; the batch has its own flags
+(`FBatchPending` / `FBatchRunning` / `FBatchStopCode`, memory only, cleared by `SetActive`,
+`RefreshSettings`, `LogClosed`) and its own drain-only worker (`DrainOnly`), started by `AfterLogCommit`
+after the commit and reaped by `WatchdogTick`. `ResendQsos` with `DryRun` writes nothing (no savepoint) and
+`LogStoreResendToExternalLogger` rolls back instead of committing. The provider switch is
+`ResyncsWhileOff` on the service (False for the base, DXKeeper and ACLog) and
+`ExternalLoggerResyncsWhileOff` in the registry (not HandOffOnly); `ResyncPreflight` /
+`ResyncUnavailableText` take it. The destination text in the confirmation is built from the definition's
+fields, never from a provider name. The tests use a stub client and a temp log
+(`uTestExternalLoggers.OffResyncTests`); the dialogs are bench-only.
+
 ## What an upload leaves in the log (2026-11-28)
 
 A Club Log test key looked like success, with nothing in the log to say

@@ -35,6 +35,9 @@ type
       function CreateWorker: TExternalDeliveryWorker; override;
       (* No edit call exists: 'resend all' must not hand a delivered contact over a second time. *)
       function CanUpdateDelivered: boolean; override;
+      (* Issue 520: AC Log gives no reply, so a batch cannot be counted as
+         delivered, only handed off; it stays refused while switched off. *)
+      function ResyncsWhileOff: boolean; override;
       function CredentialOf(const aDefinition: TExternalLoggerDefinition): string; override;
       procedure ReadDefinition(const aDefinition: TExternalLoggerDefinition); override;
    public
@@ -59,6 +62,11 @@ begin
    Result := TACLogClient.Create(FHost, FPort);
 end;
 function TACLogExternalLogger.CanUpdateDelivered: boolean;
+begin
+   Result := False;
+end;
+
+function TACLogExternalLogger.ResyncsWhileOff: boolean;
 begin
    Result := False;
 end;

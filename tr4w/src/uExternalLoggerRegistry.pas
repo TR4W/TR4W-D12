@@ -115,6 +115,16 @@ procedure RegisterExternalLogger(const aId, aDisplayName: string;
 function FindExternalLoggerRegistration(const aId: string;
    out aRegistration: TExternalLoggerRegistration): boolean;
 function ExternalLoggerRegistration(aIndex: integer): TExternalLoggerRegistration;
+(* Issue 520: whether a logger of this provider can run a one-off resync batch
+   while it is switched off. The durable providers that are acknowledged (not
+   HandOffOnly) can; DXKeeper and AC Log cannot, and the services say the same
+   (TExternalLoggerService.ResyncsWhileOff). *)
+function ExternalLoggerResyncsWhileOff(const aProviderId: string): boolean;
+(* Issue 520: WHERE a definition sends, in the operator's words, built from what
+   the definition holds and no provider's name: the logbook (its name when
+   known), the account, the address. Shown in the confirmation of a resync of
+   a switched-off logger. *)
+function ExternalLoggerDestinationText(const aDefinition: TExternalLoggerDefinition): string;
 function ExternalLoggerProviderCount: integer;
 function ExternalLoggerDefinitionError(const aDefinition: TExternalLoggerDefinition): string;
 function CreateExternalLogger(const aDefinition: TExternalLoggerDefinition;
@@ -268,6 +278,45 @@ begin
    registration.HandOffOnly := aHandOffOnly;
    Providers.Add(registration);
 end;
+function ExternalLoggerResyncsWhileOff(const aProviderId: string): boolean;
+var
+   registration: TExternalLoggerRegistration;
+begin
+   Result := FindExternalLoggerRegistration(aProviderId, registration) and
+      (not registration.HandOffOnly);
+end;
+
+function ExternalLoggerDestinationText(const aDefinition: TExternalLoggerDefinition): string;
+   procedure Part(var aList: string; const aText: string);
+   begin
+      if (aText <> '') and (Pos(aText, aList) = 0) then
+         begin
+         if aList <> '' then
+            begin
+            aList := aList + ', ';
+            end;
+         aList := aList + aText;
+         end;
+   end;
+begin
+   Result := '';
+   if aDefinition.LogbookName <> '' then
+      begin
+      Part(Result, aDefinition.LogbookName);
+      end
+   else
+      begin
+      Part(Result, aDefinition.Logbook);
+      end;
+   Part(Result, aDefinition.Account);
+   Part(Result, aDefinition.Address);
+   Part(Result, aDefinition.URL);
+   if Result = '' then
+      begin
+      Result := aDefinition.Name;
+      end;
+end;
+
 function FindExternalLoggerRegistration(const aId: string;
    out aRegistration: TExternalLoggerRegistration): boolean;
 var

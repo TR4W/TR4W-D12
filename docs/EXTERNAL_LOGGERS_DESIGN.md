@@ -175,6 +175,35 @@ Rules that follow: a resend never creates a contact that has a delivery row, so 
 * **Name:** `uWRLLogbookSuggest.SuggestedWRLLogbookName` = `WRLDefaultLogbookName(year, ADIF id, modes)` with the year from `ReadLogFileFacts(LogStoreFileName).ContestYear` (the current year when no log answers), the id from `ContestIdentity(Contest).ADIFContestId`, the modes from `UsesMode` asked with no submode (CW, SSB for phone, DIGI for digital; a contest that states nothing credits all three, so `MIXED`). Editable in the `InputQuery` box.
 * **Not built / not known:** the request has never been sent to the real service; what WRL does with a DUPLICATE name is not documented (the text covers `CONFLICT` and `LOGBOOK_NOT_EMPTY` as "a logbook with that name may already exist"). No editor button: issue 231 removed the old setup dialog and this is deliberately a popup action, not a way back to it.
 
+## Resync while a logger is switched off (issue 520, 2026-12-22)
+
+TR4W switches WRL off when another contest log opens, so contacts do not reach the wrong logbook; a
+resync on demand must not get around that. Rules, as built:
+
+* **A one-off batch, never a switch-on.** `TResendTally.WhileOff` asks a durable service that is OFF
+  to queue the batch (same two choices as now) and run it; `FEnabled` is never set. The service starts
+  a **drain-only** worker (`TExternalDeliveryWorker.DrainOnly`) after the commit that made the rows
+  visible: it exits when nothing is queued, and stops on the first delivery that must be retried later,
+  leaving the rest queued. The watchdog tick reaps it and records why it stopped
+  (`ResyncStopCode`). All of this is memory only: closing the log (`LogClosed`), switching the logger on
+  (`SetActive`), or a refreshed key cancels the batch, and **nothing resumes it at the next start**.
+* **Confirmation first, from a dry run.** `TResendTally.DryRun` decides and counts exactly as a real
+  resend and writes nothing (the log store rolls back instead of committing). The dialog
+  (`uExternalLoggerResendUI.ConfirmOffResync`) then names the contest log file, the destination
+  (`ExternalLoggerDestinationText`: the logbook's name, account and address from the definition, no
+  provider named) and the count. Cancel sends and queues nothing.
+* **What goes out:** the batch, plus any edit or delete already queued for the same destination (the
+  drain worker takes whatever is queued). A new contact logged meanwhile is neither queued nor sent
+  (`CaptureSavedQso` still skips new contacts while off).
+* **Status.** `elsResyncing`: "Resyncing (logger stays off)"; it returns to Disabled when the queue is
+  empty, and "Disabled (resync stopped: <reason>)" when the batch stopped on a delivery that must be
+  retried or on a refusal. A second batch is refused while one runs (`RESEND_BATCH_RUNNING`).
+* **Providers.** WRL, Club Log, QRZ, Cloudlog (`ResyncsWhileOff` true; the registry's
+  `ExternalLoggerResyncsWhileOff` is "not hand-off only"). **DXKeeper and AC Log stay refused** while off,
+  with the reason in the button's hint. DXKeeper would need a durable record of what it holds (its queue
+  is in memory and the program cannot ask it what it has), and AC Log would need an acknowledgement
+  (it gives no reply, so a batch could not be counted as delivered or ended).
+
 ## The External loggers window (NY4I, 2026-11-24)
 
 "While testing this, I find myself constantly going into the external loggers settings page." A standalone, non-modal tool window (Windows > External loggers; its position is kept like the other tool windows) shows every configured logger: Order, Logger, Provider, Enabled and the same Connection text Preferences shows (counts of uncertain and failed rows included), refreshed every five seconds while it is open. It has **Resync...** for the selected logger and **Edit / add...**, which opens Preferences on the External Logger page with that logger's row selected (a double-click on a row does the same). It is a view: it reads the SAVED configuration (the settings file, re-read when its time changes; Preferences' unsaved edits carry other delivery ids), asks the running program through the one function Preferences also asks (`QueryExternalLoggerState`), words a state through the one function Preferences also uses (`ExternalLoggerStateText`, `uExternalLoggerStatusModel`) and Resync is the one implementation both windows share (`uExternalLoggerResendUI`: the same preflight, confirmation and summary). It never takes focus from the call window. Edit QSO's per-QSO External loggers window is unchanged. Real-run checks are in BENCH_QUEUE.
