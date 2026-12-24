@@ -15844,3 +15844,8 @@ msgstr ""
 msgid "Not tuned: radio %0:d would move to %1:s, where radio %2:d is. In Band Lockout is on."
 msgstr ""
 
+#: uappstrings.sreadinessmysectionmissing
+#, fuzzy
+msgid "MY SECTION is empty and this contest sends your section."
+msgstr ""
+

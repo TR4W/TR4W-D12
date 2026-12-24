@@ -80,12 +80,14 @@ uses
   is nothing to be ready for and nothing is reported. *)
 procedure CollectContestSettingsGaps(const aContestActive: boolean;
                                      const aCarriesDomesticQTH: boolean;
+                                     const aSendsSection: boolean;
                                      const aCarriesZone: boolean;
                                      const aCarriesGridSquare: boolean;
                                      const aUsesDomesticFile: boolean;
                                      const aCall: string;
                                      const aCountry: string;
                                      const aState: string;
+                                     const aSection: string;
                                      const aZone: string;
                                      const aGrid: string;
                                      const aDomesticFile: string;
@@ -163,12 +165,14 @@ const
 
 procedure CollectContestSettingsGaps(const aContestActive: boolean;
                                      const aCarriesDomesticQTH: boolean;
+                                     const aSendsSection: boolean;
                                      const aCarriesZone: boolean;
                                      const aCarriesGridSquare: boolean;
                                      const aUsesDomesticFile: boolean;
                                      const aCall: string;
                                      const aCountry: string;
                                      const aState: string;
+                                     const aSection: string;
                                      const aZone: string;
                                      const aGrid: string;
                                      const aDomesticFile: string;
@@ -209,9 +213,16 @@ begin
      empty MY STATE it silently falls back to SetUpRSTQSONumberExchange -- so
      this reports a substitution that already happens rather than predicting
      one. *)
-   if aCarriesDomesticQTH and (Trim(aState) = '') then
+   if aCarriesDomesticQTH and (not aSendsSection) and (Trim(aState) = '') then
       begin
       aGaps.Add(SReadinessMyStateMissing);
+      end;
+
+   (* SWEEPSTAKES AND THE FIELD DAYS SEND MY SECTION, whatever MY STATE holds
+     (TContestBase.SendsSectionNotState). *)
+   if aSendsSection and (Trim(aSection) = '') then
+      begin
+      aGaps.Add(SReadinessMySectionMissing);
       end;
 
    if aCarriesZone and (Trim(aZone) = '') then

@@ -3541,6 +3541,16 @@ type
          RSTZoneAndPossibleDomesticQTH shape: CQ WW RTTY. *)
       function SendsStateAfterZone: boolean; virtual;
 
+      (* DOES THE ENTRANT SEND MY SECTION, AND NOT MY STATE? -- issue 553. The
+         readiness check asked every contest whose exchange carries a domestic
+         QTH for MY STATE, so a Sweepstakes set up in full (precedence, check
+         and section) was told that its state was missing. True: Sweepstakes,
+         Field Day and Winter Field Day, whose DescribeSession sends
+         aStation.MySection. THE BASE ANSWERS FALSE, and
+         uTestContestFactory.Test_TheContestsThatSendTheSectionSaySo holds
+         every contest's answer against the exchange it really sends. *)
+      function SendsSectionNotState: boolean; virtual;
+
       (* WHAT THE EXCHANGE CARRIES -- M11 S9d, 2026-10-15
          (docs/CONTEST_FACTORY_M11_PLAN.md S9d). The S7 treatment for the
          last readers of the session's shape that decided a rule: each was a
@@ -5792,6 +5802,8 @@ function ContestMultiplierModeOf(aContest: TContestBase; aMode: ModeType): ModeT
    answers False to each: the classless DUMMYCONTEST ran UnknownExchange,
    which none of the old sets held. *)
 function ContestExchangeCarriesDomesticQTH(aContest: TContestBase): boolean;
+(* TContestBase.SendsSectionNotState; nil answers False. *)
+function ContestSendsSectionNotState(aContest: TContestBase): boolean;
 function ContestExchangeCarriesZone(aContest: TContestBase): boolean;
 function ContestExchangeCarriesGridSquare(aContest: TContestBase): boolean;
 function ContestPerQSOExchangeLeadsWithSerial(aContest: TContestBase): boolean;
@@ -7846,6 +7858,18 @@ begin
       end;
 end;
 
+function ContestSendsSectionNotState(aContest: TContestBase): boolean;
+begin
+   if aContest = nil then
+      begin
+      Result := False;
+      end
+   else
+      begin
+      Result := aContest.SendsSectionNotState;
+      end;
+end;
+
 function ContestExchangeCarriesZone(aContest: TContestBase): boolean;
 begin
    if aContest = nil then
@@ -9365,6 +9389,12 @@ end;
 function TContestBase.SendsStateAfterZone: boolean;
 begin
    (* The zone alone -- see the declaration. *)
+   Result := False;
+end;
+
+function TContestBase.SendsSectionNotState: boolean;
+begin
+   (* The state, where it sends one -- see the declaration. *)
    Result := False;
 end;
 

@@ -4095,7 +4095,7 @@ begin
    CollectUnknownKeys('general', general,
       [JSONKEY_ACTIVEPROFILE, 'keepLegacyIni', 'activeCluster', 'activeClusterId',
        'activeRotatorId', 'activeRotator', 'latestConfigFile',
-       'gridPromptShown',
+       'gridPromptShown', 'parkListOfferShown',
        (* NOT written by SaveToJSON since 2026-11-14 -- the setup wizard's
           once-only flag, withdrawn when the wizard became "offered until a
           callsign is stored".  A file written by the build that had it

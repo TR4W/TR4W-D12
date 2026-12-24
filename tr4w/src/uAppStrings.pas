@@ -574,6 +574,9 @@ resourcestring
       'MY STATE is empty and this contest sends your state, province or ' +
       'section. TR4W will send a serial number instead.';
 
+   SReadinessMySectionMissing =
+      'MY SECTION is empty and this contest sends your section.';
+
    SReadinessMyZoneMissing =
       'MY ZONE is empty and this contest sends your zone.';
 

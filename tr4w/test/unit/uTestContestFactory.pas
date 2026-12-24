@@ -110,6 +110,7 @@ type
       procedure Test_FieldDayHasNoDXMultiplier;
       procedure Test_EveryQSOPartyNamesBothDomesticFiles;
       procedure Test_EveryDomesticFileAContestCanLoadExists;
+      procedure Test_TheContestsThatSendTheSectionSaySo;
       procedure Test_ShippedDomFilePathHasItsSeparator;
       procedure Test_DomFileKeysAreEnumDOM2sRule;
       procedure Test_AnInStateStationIsFoundInItsCountyFile;
@@ -2832,6 +2833,51 @@ begin
       end;
 end;
 
+(* THE ANSWER AGAINST THE EXCHANGE ITSELF, 2026-12-24: a contest says that it
+   sends MY SECTION (SendsSectionNotState) exactly when the exchange it sets up
+   carries the station's section. The readiness check asks for the one or the
+   other by it. *)
+procedure TContestFactoryTests.Test_TheContestsThatSendTheSectionSaySo;
+const
+   SECTION_MARK = 'ZQX';
+var
+   contests: TContestIdentityList;
+   station: TStationContext;
+   session: TSessionDefaults;
+   k: integer;
+   sending: integer;
+   sends: boolean;
+begin
+   BeginTest('Test_TheContestsThatSendTheSectionSaySo');
+   station := NoStation;
+   station.MyCall := 'K0AAA';
+   station.MyCountry := 'K';
+   station.MySection := SECTION_MARK;
+   sending := 0;
+   contests := ContestsToWalk;
+   for k := 0 to High(contests) do
+      begin
+      session := TSessionDefaults.Create;
+      try
+         contests[k].DescribeSession(station, session);
+         sends := Pos(SECTION_MARK, string(session.CQExchangeCW) +
+                                    string(session.SPExchangeCW)) > 0;
+      finally
+         session.Free;
+         end;
+      CheckEquals(BoolToStr(sends, True),
+                  BoolToStr(contests[k].SendsSectionNotState, True),
+                  ContestWho(contests[k]) + ' sends MY SECTION');
+      if sends then
+         begin
+         Inc(sending);
+         end;
+      end;
+   (* Both Sweepstakes, Field Day and Winter Field Day at least: the walk cannot
+      pass by finding nobody who sends one. *)
+   CheckTrue(sending >= 4, IntToStr(sending) + ' contests send the section');
+end;
+
 (* M2 -- DEFECT #1, THE SEPARATOR ITSELF. FCONTEST built 'DOM' + name and no
    file of that name exists, so no station was ever in state. A name that is
    not on disk comes back unchanged from the case-tolerant lookup, so this
@@ -4330,6 +4376,7 @@ begin
    Test_FieldDayHasNoDXMultiplier;
    Test_EveryQSOPartyNamesBothDomesticFiles;
    Test_EveryDomesticFileAContestCanLoadExists;
+   Test_TheContestsThatSendTheSectionSaySo;
    Test_ShippedDomFilePathHasItsSeparator;
    Test_DomFileKeysAreEnumDOM2sRule;
    Test_AnInStateStationIsFoundInItsCountyFile;

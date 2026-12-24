@@ -115,6 +115,9 @@ type
       (* THE DOMESTIC FILE -- see TContestBase.UsesDomesticFile (M11 S6). *)
       function UsesDomesticFile: boolean; override;
 
+      (* MY SECTION IS SENT -- see TContestBase.SendsSectionNotState. *)
+      function SendsSectionNotState: boolean; override;
+
       (* SELF-SPOTTING, issue 188 -- see TContestBase.AllowsSelfSpotting. *)
       function AllowsSelfSpotting: boolean; override;
       function SelfSpotMinimumMinutes: integer; override;
@@ -527,6 +530,11 @@ end;
    S6 part 1b, 2026-10-14. Once, on the family base, as both runnings'
    traits said DomesticFile. See TContestBase.UsesDomesticFile. *)
 function TContestARRLSSBase.UsesDomesticFile: boolean;
+begin
+   Result := True;
+end;
+
+function TContestARRLSSBase.SendsSectionNotState: boolean;
 begin
    Result := True;
 end;

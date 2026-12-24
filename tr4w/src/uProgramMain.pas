@@ -3449,6 +3449,7 @@ begin
      yearContest := ContestReceivedYearKind(readinessContest) <> rykNone;
      CollectContestSettingsGaps(Contest <> NoContest,
                                 ContestExchangeCarriesDomesticQTH(readinessContest),
+                                ContestSendsSectionNotState(readinessContest),
                                 ContestExchangeCarriesZone(readinessContest) and
                                    (not yearContest),
                                 ContestExchangeCarriesGridSquare(readinessContest),
@@ -3457,6 +3458,7 @@ begin
                                 Settings.My.Country,
                                 (* The state SENT -- design 7.11 (M9a). *)
                                 SentMyState,
+                                Settings.My.ResolvedSection,
                                 Settings.My.ResolvedZone,
                                 Settings.My.ResolvedGrid,
                                 Settings.Contest.DomesticFilename,

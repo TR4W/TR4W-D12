@@ -202,6 +202,9 @@ type
       (* WHAT THE EXCHANGE CARRIES -- see TContestBase.ExchangeCarriesDomesticQTH
          and its neighbours (M11 S9d). *)
       function ExchangeCarriesDomesticQTH: boolean; override;
+
+      (* MY SECTION IS SENT -- see TContestBase.SendsSectionNotState. *)
+      function SendsSectionNotState: boolean; override;
    public
       (* WHAT THE CALL HISTORY FILE PREFILLS --
          THE CLASS THEN THE SECTION -- the site file WFD carries Call, Exch1, Sect, UserText
@@ -488,6 +491,11 @@ begin
 end;
 
 function TContestWinterFieldDay.ExchangeCarriesDomesticQTH: boolean;
+begin
+   Result := True;
+end;
+
+function TContestWinterFieldDay.SendsSectionNotState: boolean;
 begin
    Result := True;
 end;

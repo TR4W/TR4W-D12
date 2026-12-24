@@ -190,6 +190,9 @@ type
       (* WHAT THE EXCHANGE CARRIES -- see TContestBase.ExchangeCarriesDomesticQTH
          and its neighbours (M11 S9d). *)
       function ExchangeCarriesDomesticQTH: boolean; override;
+
+      (* MY SECTION IS SENT -- see TContestBase.SendsSectionNotState. *)
+      function SendsSectionNotState: boolean; override;
    protected
       (* THE SPONSOR'S LOG PORTAL -- see TContestBase.SubmitsLogToARRL. *)
       function GetSubmitsLogToARRL: boolean; override;
@@ -422,6 +425,11 @@ begin
 end;
 
 function TContestARRLFieldDay.ExchangeCarriesDomesticQTH: boolean;
+begin
+   Result := True;
+end;
+
+function TContestARRLFieldDay.SendsSectionNotState: boolean;
 begin
    Result := True;
 end;

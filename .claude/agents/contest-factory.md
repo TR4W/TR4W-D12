@@ -782,7 +782,9 @@ the target shape, the M-step migration order and the open questions.
   `ExchangeCarriesZone`, `ExchangeCarriesGridSquare` (the readiness check;
   the first also LOGSTUFF's improper-QTH attribution) and
   `PerQSOExchangeLeadsWithSerial` (`MainUnit.PerQSOExchString`) -- plan F28
-  says why they are transcriptions. **S9e part 1 (2026-10-15) moved the last
+  says why they are transcriptions. `SendsSectionNotState` (issue 553) says that
+  the entrant sends MY SECTION: the readiness check asks Sweepstakes and the two
+  Field Days for it and not for MY STATE. **S9e part 1 (2026-10-15) moved the last
   readers outside the initial exchange:** `WriteDefaultExchangeMessages(
   aMessages: TExchangeMessageWriters)` (protected; the base writes none) --
   the default CW exchange messages FoundContest's closing `case` chose by

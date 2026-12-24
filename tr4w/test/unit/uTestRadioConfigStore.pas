@@ -63,6 +63,7 @@ type
       procedure Test_SaveRemovesDeletedSections;
       procedure Test_LoadOfEmptyFileYieldsEmptyStore;
       procedure Test_UnknownJSONKeysAreCollected;
+      procedure Test_EveryKeyWrittenIsKnown;
       procedure Test_AddRejectsBlankAndDuplicateNames;
       procedure Test_ADuplicateHasItsOwnId;
       procedure Test_ASharedIdIsRepairedOnLoad;
@@ -563,6 +564,29 @@ begin
       end;
    finally
       ini.Free;
+   end;
+end;
+
+(* WHAT SaveToJSON WRITES, LoadFromJSON KNOWS. 'parkListOfferShown' was written
+  and read but missing from the list of known keys, so every start logged an
+  error about TR4W's own setting (GUI run, 2026-12-24). *)
+procedure TRadioConfigStoreTests.Test_EveryKeyWrittenIsKnown;
+var
+   store: TRadioConfigStore;
+   root:  TJSONObject;
+begin
+   BeginTest('Test_EveryKeyWrittenIsKnown');
+   store := TRadioConfigStore.Create;
+   try
+      root := store.SaveToJSON;
+      try
+         store.LoadFromJSON(root);
+         CheckEquals('', Trim(store.UnknownKeys.Text), 'nothing TR4W writes is unknown to it');
+      finally
+         root.Free;
+      end;
+   finally
+      store.Free;
    end;
 end;
 
@@ -4121,6 +4145,7 @@ begin
    Test_SaveRemovesDeletedSections;
    Test_LoadOfEmptyFileYieldsEmptyStore;
    Test_UnknownJSONKeysAreCollected;
+   Test_EveryKeyWrittenIsKnown;
    Test_IniImportStillReadsAPlaintextPassword;
    Test_NetworkPasswordIsNeverWrittenToTheFile;
    Test_NetworkPasswordComesBackFromTheVault;

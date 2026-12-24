@@ -65,6 +65,7 @@ type
       procedure Test_Readiness_ContestThatDoesNotNeedStateIsSilent;
       procedure Test_Readiness_DomesticFileContestWithNoFile;
       procedure Test_Readiness_ZoneAndGrid;
+      procedure Test_Readiness_SweepstakesAsksForTheSection;
 
       (* the rejection's attribution *)
       procedure Test_Attribution_NamesMyCountry;
@@ -334,8 +335,8 @@ begin
    try
       (* aContestActive False is DUMMYCONTEST: nothing is set up, so there is
         nothing to be ready for. Everything else here is missing on purpose. *)
-      CollectContestSettingsGaps(False, True, False, False, True,
-                                 '', '', '', '', '', '', gaps);
+      CollectContestSettingsGaps(False, True, False, False, False, True,
+                                 '', '', '', '', '', '', '', gaps);
       CheckEquals(0, gaps.Count, 'no contest, nothing reported');
    finally
       gaps.Free;
@@ -351,8 +352,8 @@ begin
    try
       (* NY4I's session: ARRL DX SSB on the DX arm -- RSTDomesticQTHExchange
         with the S48P14DC file -- and an empty MY COUNTRY. *)
-      CollectContestSettingsGaps(True, True, False, False, True,
-                                 'NY4I', '', 'FL', '5', 'EL88',
+      CollectContestSettingsGaps(True, True, False, False, False, True,
+                                 'NY4I', '', 'FL', '', '5', 'EL88',
                                  's48p14dc.dom', gaps);
       CheckTrue(gaps.Count > 0, 'an empty MY COUNTRY is reported');
       CheckTrue(Pos('MY COUNTRY', gaps.Text) > 0,
@@ -371,8 +372,8 @@ begin
    try
       (* THE SAME CONTEST, CONFIGURED. It must not nag: this is the state
         every correctly set up station is in. *)
-      CollectContestSettingsGaps(True, False, False, False, False,
-                                 'NY4I', 'K', 'FL', '5', 'EL88', '', gaps);
+      CollectContestSettingsGaps(True, False, False, False, False, False,
+                                 'NY4I', 'K', 'FL', '', '5', 'EL88', '', gaps);
       CheckEquals(0, gaps.Count, 'nothing to report: ' + gaps.Text);
    finally
       gaps.Free;
@@ -388,8 +389,8 @@ begin
    try
       (* A serial-number contest with no state, no zone and no grid. The
         rules are derived from the EXCHANGE, so none of them fires. *)
-      CollectContestSettingsGaps(True, False, False, False, False,
-                                 'NY4I', 'K', '', '', '', '', gaps);
+      CollectContestSettingsGaps(True, False, False, False, False, False,
+                                 'NY4I', 'K', '', '', '', '', '', gaps);
       CheckEquals(0, gaps.Count,
                   'a serial-number contest asks for none of it: ' + gaps.Text);
    finally
@@ -404,8 +405,8 @@ begin
    BeginTest('Test_Readiness_DomesticFileContestWithNoFile');
    gaps := TStringList.Create;
    try
-      CollectContestSettingsGaps(True, False, False, False, True,
-                                 'NY4I', 'K', 'FL', '5', 'EL88', '', gaps);
+      CollectContestSettingsGaps(True, False, False, False, False, True,
+                                 'NY4I', 'K', 'FL', '', '5', 'EL88', '', gaps);
       CheckEquals(1, gaps.Count, 'exactly the domestic-file gap');
       CheckTrue(Pos('.DOM', gaps.Text) > 0, 'and it says which file');
    finally
@@ -420,16 +421,44 @@ begin
    BeginTest('Test_Readiness_ZoneAndGrid');
    gaps := TStringList.Create;
    try
-      CollectContestSettingsGaps(True, False, True, False, False,
-                                 'NY4I', 'K', '', '', '', '', gaps);
+      CollectContestSettingsGaps(True, False, False, True, False, False,
+                                 'NY4I', 'K', '', '', '', '', '', gaps);
       CheckEquals(1, gaps.Count, 'a zone contest with no zone');
       CheckTrue(Pos('MY ZONE', gaps.Text) > 0, 'names MY ZONE');
 
       gaps.Clear;
-      CollectContestSettingsGaps(True, False, False, True, False,
-                                 'NY4I', 'K', '', '', '', '', gaps);
+      CollectContestSettingsGaps(True, False, False, False, True, False,
+                                 'NY4I', 'K', '', '', '', '', '', gaps);
       CheckEquals(1, gaps.Count, 'a grid contest with no grid');
       CheckTrue(Pos('MY GRID', gaps.Text) > 0, 'names MY GRID');
+   finally
+      gaps.Free;
+   end;
+end;
+
+(* A Sweepstakes log set up in full, by a station with no MY STATE (GUI case
+  ss-refused, 2026-12-24): it was told that MY STATE was missing. *)
+procedure TContestReadinessTests.Test_Readiness_SweepstakesAsksForTheSection;
+var
+   gaps: TStringList;
+begin
+   BeginTest('Test_Readiness_SweepstakesAsksForTheSection');
+   gaps := TStringList.Create;
+   try
+      CollectContestSettingsGaps(True, True, True, False, False, True,
+                                 'NY4I', 'K', '', 'CT', '5', '', 'arrlsect.dom', gaps);
+      CheckEquals(0, gaps.Count, 'the section is there: ' + gaps.Text);
+
+      CollectContestSettingsGaps(True, True, True, False, False, True,
+                                 'NY4I', 'K', 'FL', '', '5', '', 'arrlsect.dom', gaps);
+      CheckEquals(1, gaps.Count, 'a state does not stand for the section');
+      CheckTrue(Pos('MY SECTION', gaps.Text) > 0, 'names MY SECTION');
+
+      gaps.Clear;
+      CollectContestSettingsGaps(True, True, False, False, False, True,
+                                 'NY4I', 'K', '', 'CT', '5', '', 'x.dom', gaps);
+      CheckEquals(1, gaps.Count, 'a contest that sends the state still asks for it');
+      CheckTrue(Pos('MY STATE', gaps.Text) > 0, 'names MY STATE');
    finally
       gaps.Free;
    end;
@@ -580,6 +609,7 @@ begin
    Test_Readiness_ContestThatDoesNotNeedStateIsSilent;
    Test_Readiness_DomesticFileContestWithNoFile;
    Test_Readiness_ZoneAndGrid;
+   Test_Readiness_SweepstakesAsksForTheSection;
 
    Test_Attribution_NamesMyCountry;
    Test_Attribution_EmptyForAnUnrelatedExchange;

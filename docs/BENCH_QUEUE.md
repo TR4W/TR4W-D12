@@ -119,29 +119,29 @@ Tools > This contest's values, in a POTA log. The rules are unit tested; the win
 
 ## Added 2026-12-23 -- FOUR SETTINGS THAT DID NOTHING (issue 528; settings-config, integrations)
 
-- [ ] **ALERT COLOR**: choose another one in Preferences > Colors and Save: a disconnected radio's name on the main window changes at once. Restart: it is kept, and New Contest's refusal box and frame are in it too. Is white or black text on it readable?
-- [ ] **AUTO QSO NUMBER DECREMENT**: switch it: the star before the QSO number comes and goes at Save.
-- [ ] **N1MM log listener**: with JTDX or JTAlert, tick the box and Save: a QSO it logs arrives with no restart. Another Save of something else does not disconnect it. An address that is not this computer's is named on the status line.
+- [ ] **ALERT COLOR**: choose another one in Preferences > Colors and Save: a disconnected radio's name on the main window changes at once. Restart: it is kept, and New Contest's refusal box and frame are in it too. Is white or black text on it readable? -- GUI suite, Windows VM at 96 DPI, 2026-12-24, exe b83bba59: a disconnected radio's name changes at Save and is kept after a restart. New Contest's refusal box in that color, and whether text on it is readable, were not judged.
+- [x] **AUTO QSO NUMBER DECREMENT**: switch it: the star before the QSO number comes and goes at Save. -- GUI suite, Windows VM at 96 DPI, 2026-12-24, exe b83bba59.
+- [ ] **N1MM log listener**: with JTDX or JTAlert, tick the box and Save: a QSO it logs arrives with no restart. Another Save of something else does not disconnect it. An address that is not this computer's is named on the status line. -- GUI suite, Windows VM at 96 DPI, 2026-12-24, exe b83bba59: the listener opens, moves and closes at Save, another Save keeps the link, and an address that is not this computer's is named. JTDX or JTAlert itself, and a logged QSO, were not tried.
 - [ ] **Band map colors**: change one with the band map open and no new spots coming in: the map is redrawn at Save.
 
 ## Added 2026-12-23 -- SETTINGS THAT NOW APPLY AT SAVE (issue 487; settings-config, integrations)
 
-- [ ] **WSJT-X port**: WSJT-X running and its box green. Change the Broadcast port in Preferences and Save, then the UDP port in WSJT-X: the box goes red at Save and green again at WSJT-X's next heartbeat, with no restart. Decodes and logged QSOs arrive.
-- [ ] **WSJT-X on and off**: untick "Exchange data with WSJT-X", Save: the box goes. Tick it, Save: the box is back and WSJT-X is heard, with no restart. This never worked before; it always needed a restart.
-- [ ] **A port another program holds**: Save it: the status line names the port, and nothing listens until a port that can be opened is saved.
-- [ ] **QTC ENABLE**: in a WAE log, change it in Preferences: the log's QTC column goes and comes back at once.
+- [ ] **WSJT-X port**: WSJT-X running and its box green. Change the Broadcast port in Preferences and Save, then the UDP port in WSJT-X: the box goes red at Save and green again at WSJT-X's next heartbeat, with no restart. Decodes and logged QSOs arrive. -- GUI suite, Windows VM at 96 DPI, 2026-12-24, exe b83bba59 with test datagrams: red at Save, green at the next heartbeat on the new port. WSJT-X itself, decodes and logged QSOs were not tried.
+- [x] **WSJT-X on and off**: untick "Exchange data with WSJT-X", Save: the box goes. Tick it, Save: the box is back and WSJT-X is heard, with no restart. This never worked before; it always needed a restart. -- GUI suite, Windows VM at 96 DPI, 2026-12-24, exe b83bba59 with test datagrams.
+- [x] **A port another program holds**: Save it: the status line names the port, and nothing listens until a port that can be opened is saved. -- GUI suite, Windows VM at 96 DPI, 2026-12-24, exe b83bba59.
+- [x] **QTC ENABLE**: in a WAE log, change it in Preferences: the log's QTC column goes and comes back at once. -- GUI suite, Windows VM at 96 DPI, 2026-12-24, exe b83bba59.
 - [ ] **CODE SPEED in a contest's .cfg**: open that contest's log with the .cfg gone: CW starts at the .cfg's speed.
-- [ ] **Both zones (issue 530)**: with an ITU-zone contest open and no zone typed, Preferences > Station shows CQ 5 and ITU 8 for NY4I, and so does "Station default" in Tools > This contest's values. Change the callsign: both follow. Type a CQ zone, save, empty the box and leave it: the country file's is back. -- GUI suite, Windows VM at 96 DPI, 2026-12-23, exe 53247fe0: Preferences > Station shows 5 and 8 as opened, CW Open log, and looking stores no zone. The rest was not tried.
-- [ ] **Nothing before Save (issue 529)**: Preferences, type 35 in Code speed, then tick SO2R in Station Profile: the speed on the main window does not change. Cancel, No: it is still the old one, and Preferences opened again shows the old one. Once more with Save: the speed changes, once (with CW SPEED SYNC the radio too).
-- [ ] **Country cleared (issue 533)**: Preferences > Station, type DL in Country, Save, empty the box, Save: the box shows K again. After a restart it still follows the callsign.
-- [ ] **A refused value (issue 532)**: Preferences > Network, type letters in the port, change something on another page too, Save: one box names SERVER PORT and what you typed, the window stays open on that page with the text still there, and the other change is saved. Correct it, Save: no box.
-- [ ] **Log level (issue 529)**: choose another level: `tr4w.log` changes only after Save.
-- [ ] **Another station profile (issue 529)**: type something on another page, then choose another profile: what you typed is still there.
+- [x] **Both zones (issue 530)**: with an ITU-zone contest open and no zone typed, Preferences > Station shows CQ 5 and ITU 8 for NY4I, and so does "Station default" in Tools > This contest's values. Change the callsign: both follow. Type a CQ zone, save, empty the box and leave it: the country file's is back. -- GUI suite, Windows VM at 96 DPI, 2026-12-23, exe 53247fe0: Preferences > Station shows 5 and 8 as opened, CW Open log, and looking stores no zone. The rest was not tried. GUI suite, exe b83bba59, 2026-12-24: all of it, with a CW Open and with a CQ WW log.
+- [x] **Nothing before Save (issue 529)**: Preferences, type 35 in Code speed, then tick SO2R in Station Profile: the speed on the main window does not change. Cancel, No: it is still the old one, and Preferences opened again shows the old one. Once more with Save: the speed changes, once (with CW SPEED SYNC the radio too). -- GUI suite, Windows VM at 96 DPI, 2026-12-24, exe b83bba59. CW SPEED SYNC was not tried (no radio).
+- [x] **Country cleared (issue 533)**: Preferences > Station, type DL in Country, Save, empty the box, Save: the box shows K again. After a restart it still follows the callsign. -- GUI suite, Windows VM at 96 DPI, 2026-12-24, exe b83bba59.
+- [x] **A refused value (issue 532)**: Preferences > Network, type letters in the port, change something on another page too, Save: one box names SERVER PORT and what you typed, the window stays open on that page with the text still there, and the other change is saved. Correct it, Save: no box. -- GUI suite, Windows VM at 96 DPI, 2026-12-24, exe b83bba59: SERVER PORT, WSJT-X BROADCAST PORT, BAND MAP DECAY TIME and BACKUP LOG FREQUENCY.
+- [x] **Log level (issue 529)**: choose another level: `tr4w.log` changes only after Save. -- GUI suite, Windows VM at 96 DPI, 2026-12-24, exe b83bba59.
+- [x] **Another station profile (issue 529)**: type something on another page, then choose another profile: what you typed is still there. -- GUI suite, Windows VM at 96 DPI, 2026-12-24, exe b83bba59.
 
 ## Added 2026-12-23 -- A PARK THE LIST DOES NOT HOLD (issue 516; lcl-ui)
 
-- [ ] **New Contest, Activator**: add `IS-2710`. EXPECT the pale yellow note with the sign, naming IS-2710, for as long as it is in the list; OK still works. Remove it: the usual tip again.
-- [ ] **Tools > This contest's values, Park row** of a POTA log: type `US-3791,US-0663,IS-2710`. EXPECT a pale yellow line under the grid naming IS-2710; OK still works. It shows on opening too.
+- [x] **New Contest, Activator**: add `IS-2710`. EXPECT the pale yellow note with the sign, naming IS-2710, for as long as it is in the list; OK still works. Remove it: the usual tip again. -- GUI suite, Windows VM at 96 DPI, 2026-12-24, exe b83bba59.
+- [x] **Tools > This contest's values, Park row** of a POTA log: type `US-3791,US-0663,IS-2710`. EXPECT a pale yellow line under the grid naming IS-2710; OK still works. It shows on opening too. -- GUI suite, Windows VM at 96 DPI, 2026-12-24, exe b83bba59.
 
 ## Added 2026-12-23 -- THE DXLAB LINK ON ITS OWN THREAD (issue 252) AND CLEARING tr4w.log (issue 523; integrations)
 
@@ -207,8 +207,8 @@ Needs a Mac build.
 
 ## Added 2026-12-22 -- A REFUSED EXCHANGE ALWAYS SAYS WHY (issue 509; contest-scoring)
 
-- [ ] **Sweepstakes**: `59A DP1 80` and `59A DX 80` name the section ("Invalid ARRL Section (DP1 not in arrlsect.dom)") with the cursor right after it; `A 92 WCF` says the serial is missing.
-- [ ] **An empty exchange** in CQ and in S&P behaves as before: no new message on the first Enter.
+- [x] **Sweepstakes**: `59A DP1 80` and `59A DX 80` name the section ("Invalid ARRL Section (DP1 not in arrlsect.dom)") with the cursor right after it; `A 92 WCF` says the serial is missing. -- GUI suite, Windows VM at 96 DPI, 2026-12-24, exe b83bba59, with Enter and with Ctrl-Enter.
+- [ ] **An empty exchange** in CQ and in S&P behaves as before: no new message on the first Enter. -- GUI suite, Windows VM at 96 DPI, 2026-12-24, exe b83bba59: seen with Ctrl-Enter only.
 
 ## Added 2026-12-22 -- FIELD DAY: CLASS AND SECTION IN EITHER ORDER (issue 513; contest-scoring)
 
@@ -266,26 +266,26 @@ POTA's log grid gains three columns before Park: `RST S` (token `RSTS`), `RST R`
 ## Added 2026-12-22 -- POTA: THE STATE ROW STANDS UNDER THE PARKS (issue 501; lcl-ui)
 
 - [ ] **New Contest, POTA, Activator, US-4562 (CA, OR, WA)**: "State you are in" is directly under the chosen parks, beside the note asking for it, and above "Add a park"; its label and box line up with the CATEGORY rows.
-- [ ] **Remove it and add US-1234 (FL alone)**: the row shows FL. With no park the row is gone and leaves no gap.
-- [ ] **Tab** from the chosen parks goes to the state row, then to the search box.
+- [x] **Remove it and add US-1234 (FL alone)**: the row shows FL. With no park the row is gone and leaves no gap. -- GUI suite, Windows VM at 96 DPI, 2026-12-24, exe b83bba59. (US-1234 is in CO: the row showed CO.)
+- [x] **Tab** from the chosen parks goes to the state row, then to the search box. -- GUI suite, Windows VM at 96 DPI, 2026-12-24, exe b83bba59.
 - [ ] **On Linux and macOS** (gtk2, Cocoa): the same, since the row is moved into the list at run time.
 
 ## Added 2026-12-22 -- POTA: THE LOG'S FILE NAME CARRIES THE PARKS (issue 503; log-database, contest-factory)
 
-- [ ] **New Contest, POTA, Activator, parks US-3791 and US-1880**: the log is `POTA <UTC date> US-3791_US-1880 <call>.db`.
-- [ ] **The same again**: the dialog offers `... US-3791_US-1880 <call> 2.db`, the existing log, or Cancel.
-- [ ] **A hunter POTA log (no park)**, and any other contest: the name is as before.
+- [x] **New Contest, POTA, Activator, parks US-3791 and US-1880**: the log is `POTA <UTC date> US-3791_US-1880 <call>.db`. -- GUI suite, Windows VM at 96 DPI, 2026-12-24, exe b83bba59, with another pair of parks.
+- [x] **The same again**: the dialog offers `... US-3791_US-1880 <call> 2.db`, the existing log, or Cancel. -- GUI suite, Windows VM at 96 DPI, 2026-12-24, exe b83bba59.
+- [x] **A hunter POTA log (no park)**, and any other contest: the name is as before. -- GUI suite, Windows VM at 96 DPI, 2026-12-24, exe b83bba59.
 
 ## Added 2026-12-22 -- POTA: A CLICKED SPOT FILLS THE EXCHANGE WITH ITS PARKS (issue 500; dx-cluster, contest-factory)
 
-- [ ] **POTA log, a spot whose comment names a park** (`US-3014 Garner State P`): double-click it in the band map: the call goes in and the exchange reads `US-3014`. The same from a double-click on the cluster console line.
-- [ ] **An n-fer spot** (`US-0663 US-1234`): both, in that order.
+- [ ] **POTA log, a spot whose comment names a park** (`US-3014 Garner State P`): double-click it in the band map: the call goes in and the exchange reads `US-3014`. The same from a double-click on the cluster console line. -- GUI suite, Windows VM at 96 DPI, 2026-12-24, exe b83bba59: seen on the cluster console line; the band map click runs the same routine and was not made.
+- [x] **An n-fer spot** (`US-0663 US-1234`): both, in that order. -- GUI suite, Windows VM at 96 DPI, 2026-12-24, exe b83bba59.
 - [ ] **A station call history knows at another park**: the spot's park is what the exchange shows.
-- [ ] **A spot with no park, and any other contest**: the exchange is as before.
+- [ ] **A spot with no park, and any other contest**: the exchange is as before. -- GUI suite, Windows VM at 96 DPI, 2026-12-24, exe b83bba59: a spot with no park is seen; another contest was not tried.
 
 ## Added 2026-12-22 -- POTA: A PARK NOT IN THE STATE YOU ARE IN IS REFUSED (issue 502; contest-factory, lcl-ui)
 
-- [ ] **New Contest, POTA, Activator: US-3791, GA, then add US-1880**: the line under the fields says US-1880 Honeymoon Island State Park is in FL, not GA, and OK stays disabled. Remove US-1880: OK is enabled again with GA.
+- [x] **New Contest, POTA, Activator: US-3791, GA, then add US-1880**: the line under the fields says US-1880 Honeymoon Island State Park is in FL, not GA, and OK stays disabled. Remove US-1880: OK is enabled again with GA. -- GUI suite, Windows VM at 96 DPI, 2026-12-24, exe b83bba59.
 - The Preferences > Station half of this went with issue 512: see "POTA PARKS BELONG TO THE LOG".
 
 ## Added 2026-12-22 -- MAC: THE BACKUP SNAPSHOT IS FLUSHED BEFORE IT IS PUBLISHED (issue 504; log-database)
@@ -338,7 +338,7 @@ Preferences > Station has no parks and no park check. A park counts only in a PO
 - [ ] **Look at Preferences > Station**: no park list; the red line is back under both columns, with the note and Main Callsign below it. Say whether it suits you.
 - [ ] **Winter Field Day (or any other contest) with parks saved by 5.1.25 or 5.1.26**: change MY STATE, Save: it saves. `tr4w.log` says once at the start that MY PARK is ignored; after a save and a restart it does not.
 - [ ] **A contact in that contest**: its ADIF has no `MY_SIG`, `MY_SIG_INFO` or `MY_POTA_REF`. Contacts logged BEFORE this version keep the park they recorded, and still export it.
-- [ ] **An open POTA log: Tools > This contest's values**. The Park row holds the log's parks, its Follow the station cell is empty, and its Source is "this contest" or "(none)". Type a park in another state: the cell is red and the line names the park and its state. Correct the State row or the park, OK. The next contact carries the new parks. Restart: they are still there.
+- [ ] **An open POTA log: Tools > This contest's values**. The Park row holds the log's parks, its Follow the station cell is empty, and its Source is "this contest" or "(none)". Type a park in another state: the cell is red and the line names the park and its state. Correct the State row or the park, OK. The next contact carries the new parks. Restart: they are still there. -- GUI suite, Windows VM at 96 DPI, 2026-12-24, exe b83bba59: a park in another state is refused and named, the corrected one is stored. A contact with the new parks and a restart were not tried.
 - [ ] **Clear the Park row, OK**: the question reads `Park: US-1234 -> (none)` and the log is a hunter's.
 - [ ] **A POTA log made before this version whose parks came only from Preferences**: it has no park now. State it in Tools > This contest's values.
 
