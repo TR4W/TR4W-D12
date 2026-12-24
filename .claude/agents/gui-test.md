@@ -127,6 +127,20 @@ Table, evidence names and defects: `docs/GUI_BENCH_RESULTS.md`, the sections of 
 - **A driver on a staged copy of the tree** (`git archive` of tools, i18n, tr4w/target and the corpus) can be
   corrected in the worktree while a suite runs: each case copies its scripts to the guest as it starts.
 
+## 2026-12-24, exe b83bba59: `save-*`, `park-*`, `ss-refused`, `keyer-editor`
+
+Table, evidence and findings: `docs/GUI_BENCH_RESULTS.md`, that date. What it taught:
+
+- **`enter-k4-*` run on the simulated K4** with `--k4-settings tools/gui_test/fixtures/tr4w-k4sim.json`; before, their
+  gate asked a fixed address, a real radio's, whatever the settings said. They still only observe: compare what was sent
+  and logged with an earlier run.
+- **Compare `tr4w.json` as data, without `windows`** (`PrefsRun.expect_unchanged`): the program stores where its windows
+  stand as they open, and any save writes the defaults of values that were never stored.
+- **A step that fails after a Save leaves its value stored**, so later steps of the case may fail for that alone. Read the
+  first failure first.
+- **After `child.set_focus()` the main window may not be the foreground window to Windows**, and `capture(focus=False)`
+  refuses. Where the cursor's place matters, save the whole screen instead.
+
 ## Reporting
 
 Hand back: which cases ran, exe SHA256, exit codes, per case pass/fail with the assertion that failed,

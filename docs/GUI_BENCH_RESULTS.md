@@ -402,3 +402,52 @@ They are in `tools/gui_test/fixtures/ui-baselines`. `bench_release_ui.py` is in 
 
 The LEFT item above, the CQ zone in the Setup Wizard with no callsign stored, was changed in `281f1179b` (issue 525).
 It has not been seen on screen.
+
+## What Save does, the POTA checks and the WinKeyer editor, 2026-12-24
+
+Exe SHA-256 `b83bba596bbcdd4ab00ab76a389ec441b42ae2151c6f6fe077d1d470da91254a`. Suites `20261224T111205-549da4` (the
+existing cases) and `20261224T114540-990ea0` (the new ones, final scripts). No radio, keyer or outside program was used.
+
+| Cases | Issue | Result |
+| --- | --- | --- |
+| save-apply, save-refused, save-country | 529, 532, 533 | PASS |
+| save-zones-cwopen, save-zones-cqww | 530 | PASS |
+| save-listeners, save-star, save-qtc, save-alert | 487, 528 | PASS |
+| park-setup | 501, 502, 503, 516 | PASS |
+| park-values, park-spot | 512, 516, 500 | PASS |
+| ss-refused | 509 | Every step of issue 509 PASS; FAIL on a false warning at startup, below |
+| keyer-editor (new) | 550 | FAIL on the edge of the group, below; everything else in it is right |
+| edit-qso, hints, radio, messages, online, switch, import, locked, station-check, special-follow | | PASS |
+| loggers, search | | PASS against the approved pictures |
+| parks-list, parks-create, parks-prefill, wizard-no, -station, -tools, -done-serial, -done-network | | PASS |
+| enter-cq, enter-sp | | PASS; what was sent, shown and logged is equal, step by step, to the run of 2026-12-23 |
+| enter-k4-cq, -sp, -escape | | PASS on the simulated K4; equal, step by step, to the live run of 2026-12-11 |
+
+Found in the program:
+
+- A new ARRL Sweepstakes log, with MY PREC, MY CHECK and MY SECTION filled in, warns when it opens: "MY STATE is empty and
+  this contest sends your state, province or section. TR4W will send a serial number instead." The main window shows the
+  right exchange, `#1 A NY4I 85 CT`. `uContestReadiness` asks for MY STATE wherever the contest carries a domestic QTH.
+- The WinKeyer editor: the last row of check boxes (Sidetone on, Paddle-only sidetone, Swap paddles) reaches one pixel
+  below its group and hides the group's bottom line. It stood two pixels higher before the key port row was added. Ignore
+  speed pot and Swap paddles also reach 12 pixels past the group's right side and hide that line; that is older. In
+  Preferences and in the wizard alike.
+- Every start on a settings file the program has saved writes an error line to `tr4w.log`: "general.parkListOfferShown" is
+  not a setting this build knows, is IGNORED, and will be REMOVED. The program writes and reads that setting itself;
+  `uRadioConfigStore` leaves it out of the list of keys it knows.
+
+The key ports themselves are right: Radio 1 on Port 1 and Radio 2 on Port 2 as opened, each offers both, no caption is cut
+off, and Tab goes in reading order.
+
+What the first run corrected in the scripts, none of it a finding in the program:
+
+- the two radio mode is stored as `twoRadioMode` (issue 538);
+- where the windows stand is written to `tr4w.json` as they open, and is no setting: "nothing before Save" leaves it out;
+- a Save may write the default of a value that was never stored;
+- CW Open is listed as "CWOps CW Open";
+- with a CQ WW log open, a Save that changes the CQ zone says that the log keeps its exchange (issue 535), and says nothing
+  when the zone goes back to the log's own;
+- the `enter-k4-*` cases asked a fixed address whether the radio was in TX TEST; they ask the radio of the run's settings.
+
+NOT CHECKED by any case: the red and yellow of the main window's TX box with two radios keyed, the TX box of the radio
+windows, the tooltips of the main window's boxes, and the In Band Lockout notice.
