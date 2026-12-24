@@ -143,6 +143,7 @@ uses
   uNewContest,
   uNewContestCommands,
   uContestReadiness,   // the startup "is this contest ready" check
+  uOpenLogExchange,    // DXEntrantSendsNoState
   uTextFitAudit,
   uRadioPolling,
   uEditQSO,
@@ -3448,7 +3449,8 @@ begin
        is not required of it. *)
      yearContest := ContestReceivedYearKind(readinessContest) <> rykNone;
      CollectContestSettingsGaps(Contest <> NoContest,
-                                ContestExchangeCarriesDomesticQTH(readinessContest),
+                                ContestExchangeCarriesDomesticQTH(readinessContest) and
+                                   (not DXEntrantSendsNoState),
                                 ContestSendsSectionNotState(readinessContest),
                                 ContestExchangeCarriesZone(readinessContest) and
                                    (not yearContest),

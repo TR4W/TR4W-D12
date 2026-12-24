@@ -1562,7 +1562,7 @@ var
    oldMode: ZoneModeType;
    oldSpeed: integer;
    oldEnabled: boolean;
-   byCountry, byCall, byState: string;
+   byCountry, byCall, byState, noStateNeeded: string;
    countryCount, callCount, stateCount, total: integer;
    obj: TContestBase;
    handle: TContestHandle;
@@ -1655,10 +1655,28 @@ begin
            error here, and TR4W could not create that log. *)
          Said('DL1AAA', '');
          Said('DL1AAA', 'DX');
+
+         (* AND IS IT TOLD THAT MY STATE IS EMPTY (issue 559)? *)
+         ForgetOpenLogExchange;
+         Home;
+         my.State := '';
+         CheckFalse(DXEntrantSendsNoState, obj.DisplayName + ': a US entrant needs its state');
+         my.Call := 'DL1AAA';
+         if DXEntrantSendsNoState then
+            begin
+            noStateNeeded := noStateNeeded + ' ' + ContestId(Contest) + ';';
+            CheckTrue(obj.IsUSQSOParty or (ContestId(Contest) = 'NEWEQP'),
+                      obj.DisplayName + ': only a QSO party');
+            end;
          end;
       WriteLn('   535 US to DX: ', countryCount, ' of ', total, ':', byCountry);
       WriteLn('   535 US to US: ', callCount, ' of ', total, ':', byCall);
       WriteLn('   535 FL to GA: ', stateCount, ' of ', total, ':', byState);
+      WriteLn('   559 a DX entrant sends no state:', noStateNeeded);
+      CheckTrue(Pos(' NEWEQP;', noStateNeeded) > 0, 'New England: DX');
+      CheckTrue(Pos(' TEXAS QSO PARTY;', noStateNeeded) > 0, 'Texas: the prefix');
+      CheckTrue(Pos(' VAQP;', noStateNeeded) > 0, 'Virginia: a number and DX');
+      CheckEquals(0, Pos(' 7QP;', noStateNeeded), 'the 7QP gives a DX entrant a serial number');
 
       CheckTrue(Pos(' ' + ContestId(ContestHandleOf(ARRL160)) + ';', byCountry) > 0,
                 'the ARRL 160 chooses by country');

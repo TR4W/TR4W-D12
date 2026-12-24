@@ -73,6 +73,12 @@ procedure ForgetOpenLogExchange;
 (* THE CALLSIGN, COUNTRY OR CONTINENT CHANGED (uSettingsEffects). *)
 procedure HoldOrReleaseStation;
 
+(* ARE WE A DX ENTRANT WHOSE QSO PARTY SENDS SOMETHING ELSE THAN A STATE -- the
+  prefix, or DX? Then an empty MY STATE is no gap (issue 559: the New England
+  party warned of a serial number and sent 5NN DX). A party that gives a DX
+  entrant the state-or-serial set does send a serial number, and is False. *)
+function DXEntrantSendsNoState: boolean;
+
 type
    (* Created before the station's values are written, asked after. *)
    TOpenLogExchangeWatch = class
@@ -102,9 +108,13 @@ uses
    uStationFactRecord,  (* StationFactCaption *)
    uContestBase,
    uContestRegistry,    (* ContestClassFor, ContestIdentity *)
+   uDXMultiplierKey,    (* IsUSACanadaHawaiiOrAlaskaCountry *)
    uContestFactory,     (* StationInSettings, HoldOpenLogStation *)
    FCONTEST,            (* FoundMyStateInDomFile *)
    PostUnit;            (* Contest *)
+
+const
+   NOTED_LOCATION = 'location ';
 
 var
    GInForce: string = '';
@@ -165,7 +175,7 @@ end;
   country, and so is the choice. *)
 procedure TExchangeSetNoted.WriteRSTLocation(const aLocation: string);
 begin
-   Text := 'location ' + aLocation;
+   Text := NOTED_LOCATION + aLocation;
 end;
 
 procedure TExchangeSetNoted.WriteRSTZone(aStateAfterZone: boolean);
@@ -335,6 +345,39 @@ procedure ForgetOpenLogExchange;
 begin
    ReleaseOpenLogStation;
    GInForce := '';
+end;
+
+function DXEntrantSendsNoState: boolean;
+var
+   party: TContestBase;
+   station: TStationContext;
+   noted: TExchangeSetNoted;
+begin
+   Result := False;
+   party := ActiveContest(Contest);
+   station := CurrentStation;
+   if (party = nil) or (station.MyCountry = '') or
+      IsUSACanadaHawaiiOrAlaskaCountry(station.MyCountry) then
+      begin
+      Exit;
+      end;
+
+   noted := TExchangeSetNoted.Create(party, '');
+   try
+      ContestSetUpDefaultExchangeMessages(party, noted);
+      if noted.Text = '' then
+         begin
+         (* Only a party's: other contests' defaults say nothing of a state. *)
+         Result := party.IsUSQSOParty and
+                   (Trim(party.CQExchangeDefault(station)) <> '');
+         end
+      else
+         begin
+         Result := Pos(NOTED_LOCATION, noted.Text) = 1;
+         end;
+   finally
+      noted.Free;
+   end;
 end;
 
 procedure HoldOrReleaseStation;
