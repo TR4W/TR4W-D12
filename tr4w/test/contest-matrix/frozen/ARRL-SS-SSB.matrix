@@ -179,7 +179,7 @@ parse ss.packed W1AW Band20/CW "123A 99CT" | ok=TRUE err="" token="" pending="" 
 parse ss.no.precedence W1AW Band20/CW "123 99 CT" | ok=FALSE err="Missing precedence (Q A B U M S)" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1
 parse ss.wrong.order W1AW Band20/CW "CT 99 A 123" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=123 qth=CT domqth=Ct dommultqth=Ct exch=CT 99 A 123 check=99 prec=A cty=K/8/NorthAmerica/W1
 parse ss.no.check W1AW Band20/CW "123 A CT" | ok=FALSE err="Missing check (two digits)" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1
-parse ss.bad.section W1AW Band20/CW "123 A 99 XYZ" | ok=FALSE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 nr.rcvd=123 qth=XYZ check=99 prec=A cty=K/8/NorthAmerica/W1
+parse ss.bad.section W1AW Band20/CW "123 A 99 XYZ" | ok=FALSE err="Invalid ARRL Section (XYZ not in arrlsect.dom)" token="XYZ" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 nr.rcvd=123 qth=XYZ check=99 prec=A cty=K/8/NorthAmerica/W1
 parse county W1AW Band20/CW "BC" | ok=FALSE err="Missing precedence (Q A B U M S)" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1
 parse rst.county W1AW Band20/CW "599 BC" | ok=FALSE err="Missing precedence (Q A B U M S)" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1
 parse serial.county W1AW Band20/CW "123 BC" | ok=FALSE err="Missing precedence (Q A B U M S)" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1
@@ -259,17 +259,17 @@ totals.cabrillo = CLAIMED-SCORE: 42
 initialexchange.trmaster.program = FALSE
 initialexchange.trmaster.indexopen = FALSE
 initialexchange.trmaster.fixture = TRUE
-iex W1AW | none=" " trmaster=" 14CT " logged=" 00 " custom=" 00 "
-iex K4ABC | none=" " trmaster=" 85NFL " logged=" 99 FL " custom=" 99 FL "
-iex VE3ABC | none=" " trmaster=" 72ONE " logged=" 99 ON " custom=" 99 ON "
-iex XE1ABC | none=" " trmaster=" " logged=" 99 " custom=" 99 "
-iex G3ABC | none=" " trmaster=" " logged=" 00 " custom=" 00 "
-iex DL1ABC | none=" " trmaster=" " logged=" 99 " custom=" 99 "
-iex JA1ABC | none=" " trmaster=" " logged=" 99 " custom=" 99 "
-iex PY2ABC | none=" " trmaster=" " logged=" 99 " custom=" 99 "
-iex VK2ABC | none=" " trmaster=" " logged=" 99 " custom=" 99 "
-iex ZS6ABC | none=" " trmaster=" " logged=" 99 " custom=" 99 "
-iex KH6ABC | none=" " trmaster=" " logged=" 99 HI " custom=" 99 HI "
+iex W1AW | none=" " trmaster=" 14CT " logged=" 14CT " custom=" 14CT "
+iex K4ABC | none=" " trmaster=" 85NFL " logged="A FL 99 " custom="A FL 99 "
+iex VE3ABC | none=" " trmaster=" 72ONE " logged="A ON 99 " custom="A ON 99 "
+iex XE1ABC | none=" " trmaster=" " logged="A 99 " custom="A 99 "
+iex G3ABC | none=" " trmaster=" " logged=" " custom=" "
+iex DL1ABC | none=" " trmaster=" " logged="A 99 " custom="A 99 "
+iex JA1ABC | none=" " trmaster=" " logged="A 99 " custom="A 99 "
+iex PY2ABC | none=" " trmaster=" " logged="A 99 " custom="A 99 "
+iex VK2ABC | none=" " trmaster=" " logged="A 99 " custom="A 99 "
+iex ZS6ABC | none=" " trmaster=" " logged="A 99 " custom="A 99 "
+iex KH6ABC | none=" " trmaster=" " logged="A HI 99 " custom="A HI 99 "
 iex ON4ABC | none=" " trmaster=" " logged=" " custom=" "
 iex YB1ABC | none=" " trmaster=" " logged=" " custom=" "
 iex JT1ABC | none=" " trmaster=" " logged=" " custom=" "
@@ -473,7 +473,7 @@ parse ss.packed W1AW Band20/CW "123A 99CT" | ok=TRUE err="" token="" pending="" 
 parse ss.no.precedence W1AW Band20/CW "123 99 CT" | ok=FALSE err="Missing precedence (Q A B U M S)" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1
 parse ss.wrong.order W1AW Band20/CW "CT 99 A 123" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=123 qth=CT domqth=Ct dommultqth=Ct exch=CT 99 A 123 check=99 prec=A cty=K/8/NorthAmerica/W1
 parse ss.no.check W1AW Band20/CW "123 A CT" | ok=FALSE err="Missing check (two digits)" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1
-parse ss.bad.section W1AW Band20/CW "123 A 99 XYZ" | ok=FALSE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 nr.rcvd=123 qth=XYZ check=99 prec=A cty=K/8/NorthAmerica/W1
+parse ss.bad.section W1AW Band20/CW "123 A 99 XYZ" | ok=FALSE err="Invalid ARRL Section (XYZ not in arrlsect.dom)" token="XYZ" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 nr.rcvd=123 qth=XYZ check=99 prec=A cty=K/8/NorthAmerica/W1
 parse county W1AW Band20/CW "BC" | ok=FALSE err="Missing precedence (Q A B U M S)" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1
 parse rst.county W1AW Band20/CW "599 BC" | ok=FALSE err="Missing precedence (Q A B U M S)" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1
 parse serial.county W1AW Band20/CW "123 BC" | ok=FALSE err="Missing precedence (Q A B U M S)" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1
@@ -553,17 +553,17 @@ totals.cabrillo = CLAIMED-SCORE: 42
 initialexchange.trmaster.program = FALSE
 initialexchange.trmaster.indexopen = FALSE
 initialexchange.trmaster.fixture = TRUE
-iex W1AW | none=" " trmaster=" 14CT " logged=" 00 " custom=" 00 "
-iex K4ABC | none=" " trmaster=" 85NFL " logged=" 99 FL " custom=" 99 FL "
-iex VE3ABC | none=" " trmaster=" 72ONE " logged=" 99 ON " custom=" 99 ON "
-iex XE1ABC | none=" " trmaster=" " logged=" 99 " custom=" 99 "
-iex G3ABC | none=" " trmaster=" " logged=" 00 " custom=" 00 "
-iex DL1ABC | none=" " trmaster=" " logged=" 99 " custom=" 99 "
-iex JA1ABC | none=" " trmaster=" " logged=" 99 " custom=" 99 "
-iex PY2ABC | none=" " trmaster=" " logged=" 99 " custom=" 99 "
-iex VK2ABC | none=" " trmaster=" " logged=" 99 " custom=" 99 "
-iex ZS6ABC | none=" " trmaster=" " logged=" 99 " custom=" 99 "
-iex KH6ABC | none=" " trmaster=" " logged=" 99 HI " custom=" 99 HI "
+iex W1AW | none=" " trmaster=" 14CT " logged=" 14CT " custom=" 14CT "
+iex K4ABC | none=" " trmaster=" 85NFL " logged="A FL 99 " custom="A FL 99 "
+iex VE3ABC | none=" " trmaster=" 72ONE " logged="A ON 99 " custom="A ON 99 "
+iex XE1ABC | none=" " trmaster=" " logged="A 99 " custom="A 99 "
+iex G3ABC | none=" " trmaster=" " logged=" " custom=" "
+iex DL1ABC | none=" " trmaster=" " logged="A 99 " custom="A 99 "
+iex JA1ABC | none=" " trmaster=" " logged="A 99 " custom="A 99 "
+iex PY2ABC | none=" " trmaster=" " logged="A 99 " custom="A 99 "
+iex VK2ABC | none=" " trmaster=" " logged="A 99 " custom="A 99 "
+iex ZS6ABC | none=" " trmaster=" " logged="A 99 " custom="A 99 "
+iex KH6ABC | none=" " trmaster=" " logged="A HI 99 " custom="A HI 99 "
 iex ON4ABC | none=" " trmaster=" " logged=" " custom=" "
 iex YB1ABC | none=" " trmaster=" " logged=" " custom=" "
 iex JT1ABC | none=" " trmaster=" " logged=" " custom=" "
@@ -765,7 +765,7 @@ parse ss.packed W1AW Band20/CW "123A 99CT" | ok=TRUE err="" token="" pending="" 
 parse ss.no.precedence W1AW Band20/CW "123 99 CT" | ok=FALSE err="Missing precedence (Q A B U M S)" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1
 parse ss.wrong.order W1AW Band20/CW "CT 99 A 123" | ok=TRUE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 rst.rcvd=599 nr.sent=1 nr.rcvd=123 qth=CT domqth=Ct dommultqth=Ct exch=CT 99 A 123 check=99 prec=A cty=K/8/NorthAmerica/W1
 parse ss.no.check W1AW Band20/CW "123 A CT" | ok=FALSE err="Missing check (two digits)" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1
-parse ss.bad.section W1AW Band20/CW "123 A 99 XYZ" | ok=FALSE err="" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 nr.rcvd=123 qth=XYZ check=99 prec=A cty=K/8/NorthAmerica/W1
+parse ss.bad.section W1AW Band20/CW "123 A 99 XYZ" | ok=FALSE err="Invalid ARRL Section (XYZ not in arrlsect.dom)" token="XYZ" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 nr.rcvd=123 qth=XYZ check=99 prec=A cty=K/8/NorthAmerica/W1
 parse county W1AW Band20/CW "BC" | ok=FALSE err="Missing precedence (Q A B U M S)" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1
 parse rst.county W1AW Band20/CW "599 BC" | ok=FALSE err="Missing precedence (Q A B U M S)" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1
 parse serial.county W1AW Band20/CW "123 BC" | ok=FALSE err="Missing precedence (Q A B U M S)" token="" pending="" call=W1AW band=Band20 mode=CW/eNoMode freq=14025000 rst.sent=599 nr.sent=1 cty=K/8/NorthAmerica/W1
@@ -845,17 +845,17 @@ totals.cabrillo = CLAIMED-SCORE: 42
 initialexchange.trmaster.program = FALSE
 initialexchange.trmaster.indexopen = FALSE
 initialexchange.trmaster.fixture = TRUE
-iex W1AW | none=" " trmaster=" 14CT " logged=" 00 " custom=" 00 "
-iex K4ABC | none=" " trmaster=" 85NFL " logged=" 99 FL " custom=" 99 FL "
-iex VE3ABC | none=" " trmaster=" 72ONE " logged=" 99 ON " custom=" 99 ON "
-iex XE1ABC | none=" " trmaster=" " logged=" 99 " custom=" 99 "
-iex G3ABC | none=" " trmaster=" " logged=" 00 " custom=" 00 "
-iex DL1ABC | none=" " trmaster=" " logged=" 99 " custom=" 99 "
-iex JA1ABC | none=" " trmaster=" " logged=" 99 " custom=" 99 "
-iex PY2ABC | none=" " trmaster=" " logged=" 99 " custom=" 99 "
-iex VK2ABC | none=" " trmaster=" " logged=" 99 " custom=" 99 "
-iex ZS6ABC | none=" " trmaster=" " logged=" 99 " custom=" 99 "
-iex KH6ABC | none=" " trmaster=" " logged=" 99 HI " custom=" 99 HI "
+iex W1AW | none=" " trmaster=" 14CT " logged=" 14CT " custom=" 14CT "
+iex K4ABC | none=" " trmaster=" 85NFL " logged="A FL 99 " custom="A FL 99 "
+iex VE3ABC | none=" " trmaster=" 72ONE " logged="A ON 99 " custom="A ON 99 "
+iex XE1ABC | none=" " trmaster=" " logged="A 99 " custom="A 99 "
+iex G3ABC | none=" " trmaster=" " logged=" " custom=" "
+iex DL1ABC | none=" " trmaster=" " logged="A 99 " custom="A 99 "
+iex JA1ABC | none=" " trmaster=" " logged="A 99 " custom="A 99 "
+iex PY2ABC | none=" " trmaster=" " logged="A 99 " custom="A 99 "
+iex VK2ABC | none=" " trmaster=" " logged="A 99 " custom="A 99 "
+iex ZS6ABC | none=" " trmaster=" " logged="A 99 " custom="A 99 "
+iex KH6ABC | none=" " trmaster=" " logged="A HI 99 " custom="A HI 99 "
 iex ON4ABC | none=" " trmaster=" " logged=" " custom=" "
 iex YB1ABC | none=" " trmaster=" " logged=" " custom=" "
 iex JT1ABC | none=" " trmaster=" " logged=" " custom=" "
