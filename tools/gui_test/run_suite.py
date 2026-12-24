@@ -135,9 +135,15 @@ CASES = {
    "open-log-160": "bench-openlog160",
    # Issues 553 and 554: a new Field Day log warns of nothing, and a second start knows its keys.
    "field-day": "bench-fieldday",
+   # One contact in search and pounce, Texas QSO Party (bench_open_log.py).
+   "sp-enter-texas": "bench-sp-enter-texas",
    # Issue 481: what a DX station sends in a QSO party (bench_dx_party.py).
    "dx-party-dx": "bench-dxparty-dx",
    "dx-party-dx-florida": "bench-dxparty-dx-florida",
+   # Issue 555: the other parties that crashed for a DX station.
+   "dx-party-dx-arizona": "bench-dxparty-dx-arizona",
+   "dx-party-dx-salmon": "bench-dxparty-dx-salmon",
+   "dx-party-dx-newengland": "bench-dxparty-dx-newengland",
    "dx-party-texas": "bench-dxparty-texas",
    "dx-party-california": "bench-dxparty-california",
    "dx-party-virginia": "bench-dxparty-virginia",
@@ -219,7 +225,8 @@ NO_DATABASE_CASES = {"wizard-switch", "wizard-preserve", "wizard-partial", "rele
    "county", "county-texas", "county-ky",
    "save-zones-cwopen", "save-zones-cqww", "save-qtc", "ss-refused",
    "park-setup", "park-values", "park-spot",
-   "open-log-160", "field-day", "dx-party-dx", "dx-party-dx-florida", "dx-party-texas", "dx-party-california", "dx-party-virginia",
+   "open-log-160", "field-day", "sp-enter-texas", "dx-party-dx", "dx-party-dx-florida",
+   "dx-party-dx-arizona", "dx-party-dx-salmon", "dx-party-dx-newengland", "dx-party-texas", "dx-party-california", "dx-party-virginia",
    "initial-exchange", "log-parks"}
 # Another settings template of tools/gui_test/fixtures: a K4 at 127.0.0.1 that
 # nobody answers for, so its name is drawn in ALERT COLOR.
@@ -254,7 +261,8 @@ OPT_IN_CASES = {"wizard-download", "wizard-callbook", "wizard-keyer", "wizard-ex
    "log-parks",
    # Not passed yet, each on a finding in the program (docs/GUI_BENCH_RESULTS.md,
    # 2026-12-24, second part): in the default run once they have.
-   "open-log-160", "dx-party-dx", "dx-party-dx-florida", "dx-party-texas", "dx-party-virginia"}
+   "open-log-160", "sp-enter-texas", "dx-party-dx", "dx-party-dx-newengland", "dx-party-texas",
+   "dx-party-virginia"}
 # The public cluster list the DX cluster pickers read. On Windows it is found
 # in the WORKING folder (DataFilePath), the shipped tier CTY.DAT and dom come
 # from, so it is staged into each run folder with them (prepare_fixture).

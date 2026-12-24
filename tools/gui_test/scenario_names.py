@@ -28,8 +28,9 @@ SCENARIOS = (
    "bench-save-apply", "bench-save-refused", "bench-save-country",
    "bench-save-zones-cwopen", "bench-save-zones-cqww",
    "bench-save-listeners", "bench-save-star", "bench-save-qtc", "bench-save-alert",
-   "bench-keyer-editor", "bench-openlog160", "bench-fieldday", "bench-initial-exchange", "bench-log-parks",
-   "bench-dxparty-dx", "bench-dxparty-dx-florida", "bench-dxparty-texas", "bench-dxparty-california", "bench-dxparty-virginia", "bench-save-bandmap",
+   "bench-keyer-editor", "bench-openlog160", "bench-sp-enter-texas", "bench-fieldday", "bench-initial-exchange", "bench-log-parks",
+   "bench-dxparty-dx", "bench-dxparty-dx-florida", "bench-dxparty-dx-arizona", "bench-dxparty-dx-salmon",
+   "bench-dxparty-dx-newengland", "bench-dxparty-texas", "bench-dxparty-california", "bench-dxparty-virginia", "bench-save-bandmap",
    # Issue 509 (bench_ss_refused.py).
    "bench-ss-refused",
    # Issues 502, 503, 512, 516, 500 (bench_park_checks.py).
